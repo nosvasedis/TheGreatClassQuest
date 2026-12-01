@@ -354,6 +354,8 @@
     background: #05020a;
     opacity: 0;
     transition: opacity 0.8s ease;
+    /* Kept on its own layer: drawn once, then only faded (no repaint on every duel beat). */
+    will-change: opacity;
 }
 .cer-screen.is-drumroll .cer-dim { opacity: 0.62; }
 .cer-screen.is-revealed .cer-dim { opacity: 0.25; }
@@ -368,6 +370,7 @@
     clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
     opacity: 0;
     transition: opacity 0.25s ease;
+    will-change: opacity;
 }
 .cer-spot--l { left: 2%; }
 .cer-spot--r { right: 2%; }
@@ -375,7 +378,7 @@
 .cer-screen[data-spot="r"] .cer-spot--r,
 .cer-screen[data-spot="both"] .cer-spot { opacity: 1; }
 
-.cer-flash { position: absolute; inset: 0; z-index: 2; background: #fffbe8; opacity: 0; }
+.cer-flash { position: absolute; inset: 0; z-index: 2; background: #fffbe8; opacity: 0; will-change: opacity; }
 .cer-screen.is-flashing .cer-flash { animation: cer-flash 0.9s ease-out both; }
 
 /* Lite machines and reduced motion: still scenery. */

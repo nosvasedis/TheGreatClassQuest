@@ -1496,6 +1496,7 @@ button.tg-scrap:hover { transform: rotate(0deg) translateY(-3px); }
    over the page where that API is missing (.is-board, iPhone Safari). The play area
    ([data-tg-fit]) is the only part that may scroll; features/trainingGrounds.js zooms it to fit,
    and each round's buttons stick to its bottom edge, so nothing ever hides below the screen. */
+#reward-ideas-tab.tg-no-class [data-tg-action="fullscreen"] { display: none !important; }
 html.tg-board-open,
 html.tg-board-open body { overflow: hidden !important; }
 /* A pinned board must sit on the screen itself, so no ancestor may hold it in a transformed box. */

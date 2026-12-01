@@ -186,6 +186,9 @@ export function renderTrainingGrounds() {
     root.querySelectorAll('.tg-layout').forEach((el) => el.classList.toggle('sw--lite', LITE));
     addScenery(root);
     const classId = currentClassId();
+    // With General chosen in the header there is no class to play, so no full screen either.
+    root.classList.toggle('tg-no-class', !classId);
+    if (!classId && activeBoard()) exitBoard();
     if (classId !== tg.classId) {
         clearTimers();
         tg.classId = classId;
@@ -854,7 +857,7 @@ function bindOnce(root) {
         }
         const btn = event.target.closest('[data-tg-action]');
         if (!btn || btn.disabled || !root.contains(btn)) return;
-        if (!tg.classId && btn.dataset.tgAction !== 'fullscreen') return;
+        if (!tg.classId) return;
         handleAction(btn.dataset.tgAction, btn);
     });
     root.querySelector('#tg-tabs')?.addEventListener('keydown', (event) => {

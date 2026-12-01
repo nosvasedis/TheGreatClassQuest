@@ -3,7 +3,7 @@
 //   npx vite --config ceremony-preview.vite.mjs --port 3007 → /ceremony-preview.html
 // ?league=A|B|C|D|Junior A|Junior B|Pre-Junior   ?classes=1..8   ?heroes=2..24   ?tie=1
 // ?cross=0 (no Portal crossing)   ?sky=1 (our class far past its goal, on the Starward Way)   ?quiet=1 (no month moments)   ?tier=lite   ?shot=1   ?resume=phase:index
-// ?guild=owl_wisdom|...|none   ?guildtie=1 (the Guild of the Month)
+// ?guild=owl_wisdom|...|none   ?guildtie=1 (the Guild of the Month)   ?gate=1 (open/close through the gate)
 const params = new URLSearchParams(location.search);
 if (params.has('shot')) document.body.classList.add('pv-shot');
 if (params.get('tier') === 'lite') {
@@ -185,10 +185,21 @@ const ceremony = await import('./features/ceremony.js');
 window.__pvCeremony = ceremony;
 window.__pvOurIds = ourIds;
 
+// ?gate=1: a stand-in Home badge; the ceremony opens through the golden gate when it is pressed.
+const gateBtn = params.has('gate') ? (() => {
+    const btn = document.createElement('button');
+    btn.id = 'trigger-ceremony-btn';
+    btn.textContent = '🏆 The October Ceremony';
+    btn.style.cssText = 'position:fixed;left:48px;top:120px;z-index:10;padding:12px 20px;border-radius:999px;border:0;background:linear-gradient(180deg,#fde68a,#f59e0b);font:700 15px system-ui;color:#3b1d03;cursor:pointer';
+    document.body.append(btn);
+    return btn;
+})() : null;
+
 async function open() {
     const pending = await ceremony.checkAndInitCeremony('c1');
     if (!pending) { console.warn('[preview] no ceremony pending'); return; }
-    window.__pvStarted = ceremony.startCeremony(pending);
+    if (gateBtn) gateBtn.onclick = () => { window.__pvStarted = ceremony.startCeremony(pending, { origin: gateBtn }); };
+    else window.__pvStarted = ceremony.startCeremony(pending);
 }
 document.getElementById('pv-restart')?.addEventListener('click', () => { window.__pvStore?.clear(); location.reload(); });
 await open();

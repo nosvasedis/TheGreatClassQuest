@@ -34,6 +34,8 @@
 }
 .cer-screen.hidden { display: none; }
 .cer-screen.is-open { opacity: 1; }
+/* Opening through the golden gate (ui/ceremonyPortal.js): unseen until the gate covers the screen. */
+.cer-screen.is-gated { opacity: 0 !important; transition: none !important; }
 .cer-screen.is-skipping,
 .cer-screen.is-skipping *,
 .cer-screen.is-skipping *::before,

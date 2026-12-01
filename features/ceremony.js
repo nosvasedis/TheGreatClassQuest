@@ -32,6 +32,7 @@ import { canUseFeature } from '../utils/subscription.js';
 import * as utils from '../utils.js';
 import { showToast } from '../ui/effects.js';
 import { createCeremonyFx } from '../ui/ceremonyFx.js';
+import { portalAvailable, pointOf as gatePoint, openGate, closeGate } from '../ui/ceremonyPortal.js';
 import { getNormalizedPercentForScore } from './assessmentConfig.js';
 import { buildHeroTieStats, rankHeroes } from './heroRanking.js';
 import { formatTeacherBoonReason, getTeacherBoonForMonth } from './boons.js';
@@ -143,9 +144,9 @@ export async function checkAndInitCeremony(classId, { replay = false } = {}) {
     };
 }
 
-export async function replayCeremony(classId) {
+export async function replayCeremony(classId, { origin = null } = {}) {
     const params = await checkAndInitCeremony(classId, { replay: true });
-    if (params) startCeremony(params);
+    if (params) startCeremony(params, { origin });
     return params;
 }
 // --- 2. DATA LOADING ---
@@ -932,7 +933,11 @@ function handleCeremonyKeys(e) {
     }
 }
 
-export function startCeremony(params) {
+/**
+ * Opens the ceremony. `origin` is the button that called it (the Home badge): the ceremony then
+ * opens through a golden gate that grows out of it, and closes back into it.
+ */
+export function startCeremony(params, { origin = null } = {}) {
     const modeResult = resolveCeremonyMode(params.league);
     if (!modeResult.ok) {
         if (typeof document !== 'undefined') showToast(modeResult.reason, 'warning');
@@ -965,11 +970,29 @@ export function startCeremony(params) {
     if (!screen) return false;
     const isGarden = modeResult.mode === 'growth_festival';
     prepareGuildCrown();
+    const gateFrom = origin && portalAvailable() ? gatePoint(origin) : null;
+    ceremonyData.gateHome = origin || null;
     screen.classList.remove('hidden', 'is-closing');
+    // Through the gate, the screen waits unseen until the gate covers everything.
+    screen.classList.toggle('is-gated', Boolean(gateFrom));
     document.documentElement.classList.add('cer-open');
     mountShell(isGarden ? 'garden' : 'arena');
     freezeAppBackdrop(screen);
     requestAnimationFrame(() => screen.classList.add('is-open'));
+    if (gateFrom) {
+        openGate(gateFrom, {
+            lite: (ceremonyFx?.tier || 'lite') === 'lite',
+            variant: isGarden ? 'garden' : 'arena',
+            sound: () => playCeremonySfx('whoosh'),
+            cover: () => {
+                screen.style.transition = 'none';
+                screen.classList.remove('is-gated');
+                void screen.offsetWidth;
+                ceremonyFx?.resize();
+                requestAnimationFrame(() => { screen.style.transition = ''; });
+            }
+        }).then((ok) => { if (!ok) screen.classList.remove('is-gated'); }).catch(() => screen.classList.remove('is-gated'));
+    }
 
     const closeBtn = $('ceremony-close-btn');
     const soundBtn = $('ceremony-sound-btn');
@@ -1021,7 +1044,26 @@ export function startCeremony(params) {
     return true;
 }
 
+/** Where the gate goes home on close: the button that opened it, else the Home badge or cloud. */
+function gateHomePoint() {
+    if (!portalAvailable()) return null;
+    const candidates = [
+        ceremonyData.gateHome,
+        document.getElementById('trigger-ceremony-btn'),
+        document.getElementById('ceremony-seen-pill'),
+        ...document.querySelectorAll('.nav-button[data-tab="about-tab"]')
+    ];
+    for (const el of candidates) {
+        if (!el?.isConnected) continue;
+        const at = gatePoint(el);
+        if (at) return { at, el };
+    }
+    return null;
+}
+
 function closeCeremony() {
+    if (ceremonyData.closing) return;
+    ceremonyData.closing = true;
     // Closing once the class has seen its results (final standings / Golden Bloom) counts as watched.
     if (ceremonyData.reachedFinale && !ceremonyData.replay) saveCeremonyComplete();
     ceremonyData.active = false;
@@ -1031,15 +1073,31 @@ function closeCeremony() {
     window.removeEventListener('keydown', handleCeremonyKeys);
     stopCeremonyAudio({ fade: 0.6 });
     guildCrownView?.stopGuildAnthemExcerpt({ fade: 500 });
-    ceremonyFx?.clear();
     const screen = screenEl();
-    if (screen) {
-        screen.classList.remove('is-open');
-        screen.classList.add('hidden');
-    }
-    document.documentElement.classList.remove('cer-open');
-    resumeAppBackdrop();
-    import('../features/home.js').then((m) => m.renderHomeTab());
+    const putAway = () => {
+        ceremonyFx?.clear();
+        if (screen) {
+            screen.classList.remove('is-open', 'is-gated');
+            screen.classList.add('hidden');
+        }
+        document.documentElement.classList.remove('cer-open');
+        resumeAppBackdrop();
+        import('../features/home.js').then((m) => m.renderHomeTab());
+    };
+    const home = gateHomePoint();
+    if (!home) { putAway(); return; }
+    // The gate gathers over the stage, the ceremony is put away under it, and it winds home.
+    if (screen) screen.style.pointerEvents = 'none';
+    closeGate(home.at, {
+        lite: (ceremonyFx?.tier || 'lite') === 'lite',
+        variant: screen?.dataset.mode === 'garden' ? 'garden' : 'arena',
+        instant: Boolean(screen?.classList.contains('is-gated')),
+        button: home.el,
+        covered: () => {
+            if (screen) screen.style.pointerEvents = '';
+            putAway();
+        }
+    }).catch(() => { if (screen) screen.style.pointerEvents = ''; putAway(); });
 }
 
 function showLoadError() {
@@ -1741,20 +1799,17 @@ function renderGuildCrown(finishLabel) {
         musicOff: () => { ceremonyData.guildAnthemOn = true; stopCeremonyMusic({ fade: 1.2 }); },
         musicBack: resumeMusic,
     };
-    setAction('The banners are hung…', null, { disabled: true });
-    runTimeline(guildCrownView.guildCrownRevealSteps(box, crown, hooks), () => {
+    // The crowning in steps; each press starts the next stage (or fast-forwards the running one).
+    const stages = guildCrownView.guildCrownStages(box, crown, hooks);
+    let at = 0;
+    const next = () => {
         if (!ceremonyData.active || !box.isConnected) return;
-        setAction('👑 Crown the Guild of the Month', () => {
-            setAction(finishLabel, advanceCeremony);
-            runTimeline(guildCrownView.guildCrownCrownSteps(box, crown, hooks));
-        });
-    });
-    // Next (or Space) while the banners are told fast-forwards them, as everywhere else.
-    const btn = $('ceremony-action-btn');
-    if (btn) {
-        btn.disabled = false;
-        btn.onclick = () => { if (!pressTooSoon()) finishTimeline(); };
-    }
+        const stage = stages[at++];
+        const after = stages[at];
+        runTimeline(stage.steps);
+        setAction(after ? after.label : finishLabel, after ? next : advanceCeremony);
+    };
+    next();
 }
 
 function renderArenaOutro() {

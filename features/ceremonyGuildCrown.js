@@ -86,24 +86,66 @@ function emblemHtml(gid, cls) {
         : `<span class="${cls} ${cls}--emoji">${esc(g.emoji || '🛡️')}</span>`;
 }
 
-function bannerHtml(row, i, maxPerMember) {
+function bannerHtml(row, i, maxPerMember, { tag = 'li', extra = '' } = {}) {
     const fill = maxPerMember > 0 ? Math.max(0.04, Math.min(1, row.perMember / maxPerMember)) : 0;
     const place = row.place ? ORDINAL[row.place] || `#${row.place}` : '—';
     const crowns = row.crowns ? `<span class="gcr-ban__crowns">+${row.crowns}<i class="fas fa-crown" aria-hidden="true"></i></span>` : '';
-    return `<li class="gcr-ban" data-guild="${esc(row.guildId)}" data-place="${row.place || 0}" style="${guildVars(row.guildId)};--i:${i};--p:${fill.toFixed(3)}">
+    return `<${tag} class="gcr-ban${extra}" data-guild="${esc(row.guildId)}" data-place="${row.place || 0}" style="${guildVars(row.guildId)};--i:${i};--p:${fill.toFixed(3)}">
+        ${extra ? '<span class="gcr-ban__pillar" aria-hidden="true"></span>' : ''}
         <span class="gcr-ban__rod" aria-hidden="true"><i></i><i></i></span>
         <div class="gcr-ban__cloth">
             <span class="gcr-ban__shine" aria-hidden="true"></span>
             ${crownSvg('gcr-crown gcr-ban__crown')}
             <span class="gcr-ban__seal">${emblemHtml(row.guildId, 'gcr-ban__emblem')}</span>
             <b class="gcr-ban__name">${esc(row.name)}</b>
-            <span class="gcr-ban__place" aria-label="Place">${esc(place)}</span>
+            <span class="gcr-ban__medal"><span class="gcr-ban__q" aria-hidden="true">?</span><span class="gcr-ban__place" aria-label="Place">${esc(place)}</span></span>
             <span class="gcr-ban__meter" aria-hidden="true"><span class="gcr-ban__fill"></span></span>
             <span class="gcr-ban__glory">${row.place ? `<b class="gcr-count" data-to="${row.perMember}">0</b> Glory each` : 'No Glory yet'}</span>
             ${crowns}
         </div>
         <span class="gcr-ban__tail" aria-hidden="true"></span>
-    </li>`;
+    </${tag}>`;
+}
+
+const GUILD_ORDER = ['dragon_flame', 'grizzly_might', 'owl_wisdom', 'phoenix_rising'];
+const inGuildOrder = (rows) => GUILD_ORDER.map((gid) => rows.find((r) => r.guildId === gid)).filter(Boolean);
+
+/**
+ * The banners still hanging when the duel begins, in the guilds' own order (no hint): every
+ * guild sharing first place, or the winner and the best of the rest. Empty when only one
+ * guild earned Glory (then the crown simply falls in the row).
+ */
+export function guildCrownFinalists(crown) {
+    if (!crown?.winners?.length) return [];
+    if (crown.winners.length > 1) return inGuildOrder(crown.rows.filter((r) => crown.winners.includes(r.guildId)));
+    const runner = crown.rows.find((r) => r.place && !crown.winners.includes(r.guildId));
+    return runner ? inGuildOrder(crown.rows.filter((r) => r.guildId === crown.winners[0] || r.guildId === runner.guildId)) : [];
+}
+
+function swordsSvg() {
+    const blade = `<g><path d="M60 6 L66 13 L66 76 L60 84 L54 76 L54 13 Z" fill="#e2e8f0" stroke="#334155" stroke-width="2.5"/>
+        <path d="M60 10 L60 80" stroke="#fff" stroke-width="2" opacity=".7"/>
+        <rect x="40" y="82" width="40" height="8" rx="3.5" fill="#f59e0b" stroke="#78350f" stroke-width="2.5"/>
+        <rect x="56" y="90" width="8" height="20" rx="3" fill="#7c2d12"/>
+        <circle cx="60" cy="114" r="6.5" fill="#fbbf24" stroke="#78350f" stroke-width="2.5"/></g>`;
+    return `<svg class="gcr-vs__swords" viewBox="0 0 120 124" aria-hidden="true">
+        <g transform="rotate(-40 60 62)">${blade}</g><g transform="rotate(40 60 62)">${blade}</g>
+    </svg>`;
+}
+
+function duelHtml(finalists, maxPerMember) {
+    if (!finalists.length) return '';
+    const parts = [];
+    finalists.forEach((row, i) => {
+        if (i) parts.push(`<div class="gcr-vs" aria-hidden="true">${swordsSvg()}<b>VS</b></div>`);
+        parts.push(bannerHtml(row, i, maxPerMember, { tag: 'div', extra: ` gcr-ban--duel gcr-ban--${i === 0 ? 'left' : 'right'}` }));
+    });
+    return `<section class="gcr__duel" data-count="${finalists.length}">
+        <span class="gcr__spot gcr__spot--l" aria-hidden="true"></span>
+        <span class="gcr__spot gcr__spot--r" aria-hidden="true"></span>
+        <p class="gcr__duel-kicker"><i class="fas fa-khanda" aria-hidden="true"></i> ${finalists.length > 2 ? 'The Final Banners' : 'The Final Two'}</p>
+        <div class="gcr__duel-row">${parts.join('')}</div>
+    </section>`;
 }
 
 function championHtml(row, heroes, className) {
@@ -150,8 +192,7 @@ function standingsStripHtml(rows) {
 export function guildCrownHtml(crown, { className = '', variant = 'night' } = {}) {
     const maxPerMember = Math.max(0, ...crown.rows.map((r) => r.perMember || 0));
     // Banners hang in the guilds' own order so the row gives nothing away.
-    const order = ['dragon_flame', 'grizzly_might', 'owl_wisdom', 'phoenix_rising'];
-    const banners = order.map((gid) => crown.rows.find((r) => r.guildId === gid)).filter(Boolean);
+    const banners = inGuildOrder(crown.rows);
     const tie = crown.winners.length > 1;
     const winnerRows = crown.winners.map((gid) => crown.rows.find((r) => r.guildId === gid));
     const lead = winnerRows[0];
@@ -165,6 +206,7 @@ export function guildCrownHtml(crown, { className = '', variant = 'night' } = {}
         </header>
         <div class="gcr__body">
             <ol class="gcr__banners">${banners.map((row, i) => bannerHtml(row, i, maxPerMember)).join('')}</ol>
+            ${duelHtml(guildCrownFinalists(crown), maxPerMember)}
             <section class="gcr__crowned" aria-live="polite">
                 ${tie ? '<p class="gcr__cochamps"><i class="fas fa-crown" aria-hidden="true"></i> Co-Champions</p>' : ''}
                 <div class="gcr__champs">${winnerRows.map((row) => championHtml(row, crown.classHeroes?.[row.guildId] || [], className)).join('')}</div>
@@ -258,78 +300,134 @@ function countUp(el, to, fast) {
 
 const PLACE_SFX = { 2: 'medal_silver', 3: 'medal_bronze', 4: 'stamp' };
 
-function tellBanner(box, row, hooks, fast) {
-    const el = box.querySelector(`.gcr-ban[data-guild="${row.guildId}"]`);
-    if (!el) return;
+/** One banner shows its place: medal stamped, Glory counted, a puff of its colours. */
+function tellBanner(box, row, hooks, fast, { where = 'row', quiet = false } = {}) {
+    const scope = box.querySelector(where === 'duel' ? '.gcr__duel' : '.gcr__banners');
+    const el = scope?.querySelector(`.gcr-ban[data-guild="${row.guildId}"]`);
+    if (!el) return null;
     el.classList.add('is-told');
     countUp(el.querySelector('.gcr-count'), row.perMember, fast);
-    if (fast) return;
+    if (fast || quiet) return el;
     hooks.sfx?.(row.place ? (PLACE_SFX[row.place] || 'stamp') : 'drop');
     if (row.place) {
-        const p = hooks.pointOf?.(el.querySelector('.gcr-ban__place'));
-        if (p) hooks.fx?.burst(p.x, p.y, { colors: [GUILDS[row.guildId]?.glow || '#fff', '#ffffff'], count: 26, speed: 170 });
+        const p = hooks.pointOf?.(el.querySelector('.gcr-ban__medal'));
+        if (p) hooks.fx?.burst(p.x, p.y, { colors: [GUILDS[row.guildId]?.glow || '#fff', '#ffffff'], count: 30, speed: 190 });
     }
+    return el;
 }
 
-/** Opening: the banners drop in, then every place but first is told, last place first. */
-export function guildCrownRevealSteps(box, crown, hooks = {}) {
-    const others = crown.rows.filter((r) => !crown.winners.includes(r.guildId)).reverse();
-    const steps = [
+function placeWords(row) {
+    if (!row.place) return `${row.name} earned no Glory this Chapter.`;
+    return `${row.name} takes ${ORDINAL[row.place] || `#${row.place}`} place · ${row.perMember} Glory each.`;
+}
+
+function startAnthem(box, crown, hooks) {
+    if (hooks.muted?.()) { hooks.musicBack?.(); return; }
+    box.classList.add('is-singing');
+    playGuildAnthemExcerpt(crown.winners, {
+        onEnd: () => { box.classList.remove('is-singing'); hooks.musicBack?.(); },
+    });
+}
+
+/**
+ * The crowning in steps, like the Team Quest and Hero's Challenge reveals. Each stage is
+ * `{ label, steps }`: `label` names the button that starts it (the first stage starts on its
+ * own), `steps` is a timeline ([{ at, run(fast) }]) the caller runs; pressing during a
+ * timeline fast-forwards it.
+ *   1. the four banners rise;
+ *   2. one press per place, last place first (all but the final two);
+ *   3. The Final Two: the two banners still hiding their place face each other;
+ *   4. drumroll, both revealed at once: silver steps back, the crown falls on gold, its anthem starts;
+ *   5. the Guild of the Month: champion crest, Crowns, the class's members.
+ */
+export function guildCrownStages(box, crown, hooks = {}) {
+    const finalists = guildCrownFinalists(crown);
+    const finalIds = new Set(finalists.map((r) => r.guildId));
+    const winnersRows = crown.rows.filter((r) => crown.winners.includes(r.guildId));
+    const others = crown.rows.filter((r) => !finalIds.has(r.guildId) && !crown.winners.includes(r.guildId)).reverse();
+    const colors = winnersRows.flatMap((r) => [GUILDS[r.guildId]?.primary, GUILDS[r.guildId]?.glow]).filter(Boolean).concat(['#fde68a', '#ffffff']);
+    const stages = [];
+
+    stages.push({ label: null, steps: [
         { at: 80, run: (fast) => {
             box.classList.add('is-open');
-            if (!fast) { hooks.sfx?.('grand_unfurl'); hooks.fx?.stars?.({ count: 26, colors: ['#fde68a', '#fef3c7', '#ffffff'], duration: 1800 }); }
+            if (fast) return;
+            hooks.sfx?.('grand_unfurl');
+            hooks.fx?.stars?.({ count: 26, colors: ['#fde68a', '#fef3c7', '#ffffff'], duration: 1800 });
         } },
-    ];
-    others.forEach((row, i) => steps.push({ at: 1500 + i * 1250, run: (fast) => tellBanner(box, row, hooks, fast) }));
-    steps.push({ at: 1500 + others.length * 1250, run: () => {
-        box.classList.add('is-waiting');
-        hooks.herald?.(crown.winners.length > 1 ? 'Two banners still wait…' : 'One banner still waits…');
-    } });
-    return steps;
-}
+        { at: 1300, run: () => hooks.herald?.(`Four banners, one crown. Who rules the ${crown.monthName} Chapter?`) },
+    ] });
 
-/** The crowning: drumroll, the crown drops on the winner, the champion rises with its anthem. */
-export function guildCrownCrownSteps(box, crown, hooks = {}) {
-    const winners = crown.rows.filter((r) => crown.winners.includes(r.guildId));
-    const colors = winners.flatMap((r) => [GUILDS[r.guildId]?.primary, GUILDS[r.guildId]?.glow]).filter(Boolean).concat(['#fde68a', '#ffffff']);
-    return [
+    others.forEach((row, i) => stages.push({ label: i === 0 ? 'Reveal the places' : 'Next', steps: [
+        { at: 60, run: (fast) => {
+            const el = tellBanner(box, row, hooks, fast);
+            box.querySelectorAll('.gcr__banners .gcr-ban.is-spot').forEach((b) => b.classList.remove('is-spot'));
+            el?.classList.add('is-spot');
+            hooks.herald?.(placeWords(row));
+        } },
+    ] }));
+
+    if (finalists.length) {
+        stages.push({ label: finalists.length > 2 ? 'The Final Banners ⚔️' : 'The Final Two ⚔️', steps: [
+            { at: 60, run: (fast) => {
+                box.classList.add('is-duel');
+                hooks.herald?.(finalists.length > 2 ? 'The last banners are level. Who will wear the crown?' : 'Only two banners remain…');
+                if (!fast) hooks.sfx?.('whoosh');
+            } },
+            { at: 950, run: (fast) => {
+                box.classList.add('is-facing');
+                if (fast) return;
+                hooks.sfx?.('boom');
+                const p = hooks.pointOf?.(box.querySelector('.gcr-vs'));
+                if (p) hooks.fx?.burst(p.x, p.y, { colors: ['#fde68a', '#f97316', '#ffffff'], count: 60, speed: 260, ring: true });
+            } },
+        ] });
+    }
+
+    const where = finalists.length ? 'duel' : 'row';
+    stages.push({ label: '🥁 Drumroll…', steps: [
         { at: 60, run: (fast) => {
             box.classList.add('is-drumroll');
             hooks.herald?.('');
             hooks.musicOff?.();
             if (!fast) hooks.drumroll?.(true);
         } },
-        { at: 2500, run: (fast) => {
+        { at: 1200, run: (fast) => { if (!fast) hooks.sfx?.('heartbeat'); } },
+        { at: 2200, run: (fast) => { if (!fast) hooks.sfx?.('heartbeat'); } },
+        { at: 3100, run: (fast) => {
             box.classList.remove('is-drumroll');
             box.classList.add('is-won');
             hooks.drumroll?.(false, { crash: !fast });
-            winners.forEach((row) => {
-                tellBanner(box, row, hooks, true);
-                const el = box.querySelector(`.gcr-ban[data-guild="${row.guildId}"]`);
+            // Silver and gold at once, as in the duels: the runner-up steps back...
+            finalists.filter((r) => !crown.winners.includes(r.guildId)).forEach((row) => {
+                tellBanner(box, row, hooks, fast, { where, quiet: true })?.classList.add('is-second');
+            });
+            // ...and the crown falls on the winner.
+            winnersRows.forEach((row) => {
+                const el = tellBanner(box, row, hooks, fast, { where, quiet: true });
                 el?.classList.add('is-winner');
                 if (fast || !el) return;
                 const p = hooks.pointOf?.(el.querySelector('.gcr-ban__seal'));
-                if (p) hooks.fx?.burst(p.x, p.y, { colors, count: 120, speed: 360, ring: true });
+                if (p) hooks.fx?.burst(p.x, p.y, { colors, count: 140, speed: 380, ring: true });
             });
-            if (!fast) hooks.sfx?.('grand_crown');
-        } },
-        { at: 3900, run: (fast) => {
-            box.classList.add('is-crowned');
             hooks.herald?.(guildCrownLine(crown));
-            if (!hooks.muted?.()) {
-                box.classList.add('is-singing');
-                playGuildAnthemExcerpt(crown.winners, {
-                    onEnd: () => { box.classList.remove('is-singing'); hooks.musicBack?.(); },
-                });
-            } else {
-                hooks.musicBack?.();
-            }
+            startAnthem(box, crown, hooks);
             if (fast) return;
-            hooks.fx?.confetti?.({ count: 140, colors, duration: 2200 });
-            hooks.fx?.fireworks?.({ count: 5, colors, spread: 2600 });
+            hooks.sfx?.('grand_crown');
+            hooks.fx?.fireworks?.({ count: 4, colors, spread: 2000 });
         } },
-        { at: 4700, run: () => box.classList.add('is-heroes') },
-    ];
+    ] });
+
+    stages.push({ label: 'Hail the Guild of the Month 👑', steps: [
+        { at: 60, run: (fast) => {
+            box.classList.add('is-crowned');
+            if (fast) return;
+            hooks.sfx?.('fanfare');
+            hooks.fx?.confetti?.({ count: 150, colors, duration: 2400 });
+        } },
+        { at: 900, run: () => box.classList.add('is-heroes') },
+    ] });
+    return stages;
 }
 
 // ─── On its own, over the Guild Hall ─────────────────────────────────────────
@@ -438,17 +536,15 @@ export async function openGuildCrownOverlay(crown, { markKey = crown?.key, class
             paintSound();
         };
         requestAnimationFrame(() => root.classList.add('is-open'));
-        run(guildCrownRevealSteps(box, crown, hooks), () => {
-            setAction('👑 Crown the Guild of the Month', () => {
-                setAction('The drums roll…', null);
-                action.onclick = () => skip();
-                action.disabled = false;
-                run(guildCrownCrownSteps(box, crown, hooks), () => setAction('Close', close));
-            });
-        });
-        setAction('The banners are hung…', null);
-        action.disabled = false;
-        action.onclick = () => skip();
+        const stages = guildCrownStages(box, crown, hooks);
+        let at = 0;
+        const next = () => {
+            const stage = stages[at++];
+            const after = stages[at];
+            run(stage.steps, null);
+            setAction(after ? after.label : 'Close', after ? next : close);
+        };
+        next();
     });
 }
 

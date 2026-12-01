@@ -1356,7 +1356,7 @@ function wireCeremonyPill(classId) {
         btn.dataset.opening = '1';
         import('./ceremony.js')
             .then(m => m.checkAndInitCeremony(classId).then(params => {
-                if (params) m.startCeremony(params);
+                if (params) m.startCeremony(params, { origin: btn });
                 else toast('No ceremony is waiting for this class right now.', 'info');
             }))
             .catch(() => toast('The ceremony could not load. Check the connection and try again.', 'error'))
@@ -1375,7 +1375,7 @@ function wireCeremonySeenPill(classId) {
         if (btn.dataset.opening) return;
         btn.dataset.opening = '1';
         import('./ceremony.js')
-            .then((m) => m.replayCeremony(classId).then((params) => {
+            .then((m) => m.replayCeremony(classId, { origin: btn }).then((params) => {
                 if (!params) toast('This ceremony cannot be replayed right now.', 'info');
             }))
             .catch(() => toast('The ceremony could not load. Check the connection and try again.', 'error'))

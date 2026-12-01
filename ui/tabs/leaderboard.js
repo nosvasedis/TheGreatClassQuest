@@ -1006,6 +1006,7 @@ export async function renderStudentLeaderboardTab({ freshVisit = false, classCha
         const skill = s.stats.topSkill ? (reasonInfo[s.stats.topSkill] || { icon: 'fa-star', name: 'Star' }) : null;
         return renderHeroTraitsHtml({
             prodigy: Boolean(prodigyByClass[s.classId]?.has(s.id)),
+            coProdigy: Boolean(prodigyByClass[s.classId]?.has(s.id)) && prodigyByClass[s.classId].size > 1,
             risingStar: risingByClass[s.classId]?.id === s.id ? risingByClass[s.classId].monthName || true : false,
             weekStars: s.stats.weeklyStars || 0,
             streak: s.stats.streak || 0,

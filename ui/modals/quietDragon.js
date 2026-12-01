@@ -19,6 +19,7 @@ import '../../styles/quiet_dragon.css';
 import { quietDragonSound, warmQuietDragonSounds } from '../../features/quietDragonSounds.js';
 import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { quietDragonHtml } from '../quietDragonArt.js';
+import { portalAvailable, pointOf, openGate, closeGate, frames } from '../quietDragonPortal.js';
 import { lairBackHtml, lairFrontHtml, journeyHtml, flyCamera, settleCamera, CAVE_Z_END, easeInCamera } from '../quietDragonCave.js';
 import {
     QUIET_LEVELS, QUIET_MINUTES, DEFAULT_MINUTES, CALIBRATE_SECONDS, HOARD_GIFTS, HOARD_PIECES, CLASS_TREATS,
@@ -70,7 +71,7 @@ const $ = (sel) => stage?.querySelector(sel);
 // ─── Open / close ─────────────────────────────────────────────────────────────
 
 /** Opens the Quiet Dragon. `from` is 'wallpaper' or 'header' (only changes the wording of the way out). */
-export function openQuietDragon({ from = 'header', lite: forceLite = null, origin = null, journey: wantJourney = true } = {}) {
+export function openQuietDragon({ from = 'header', lite: forceLite = null, origin = null, journey: wantJourney = true, gate: wantGate = true } = {}) {
     if (stage) return;
     const prefs = readPrefs();
     ui = {
@@ -96,22 +97,42 @@ export function openQuietDragon({ from = 'header', lite: forceLite = null, origi
     stage.dataset.journey = journey ? 'on' : 'done';
     stage.innerHTML = sceneHtml(lite, journey);
     setOrigin(origin);
+    // The moon gate (ui/quietDragonPortal.js) opens out of the button that called it, the lair is
+    // shown underneath once it covers the screen, and it dissolves into the cave mouth as the
+    // camera starts its journey. Reduced motion: a quick fade.
+    const gate = wantGate && portalAvailable() && !reducedMotion();
+    const seq = ++openSeq;
+    if (gate) stage.classList.add('qd-stage--portal', 'qd-stage--waiting');
     document.body.appendChild(stage);
-    document.body.classList.add('qd-open');
-    // The story opens from the button that called it: a circle of darkness opens onto a cave mouth,
-    // and the camera travels through the tunnel to the lair where the dragon sleeps (two frames so
-    // the closed circle paints first).
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (!stage) return;
+    // The camera waits at the tunnel's first view, so the lair never flashes before the journey.
+    if (journey) {
+        camera = flyCamera(stage, { duration: lite ? 2000 : 4200, story: true, paused: true });
+        camera.done.then(() => arrive());
+    }
+    const reveal = () => {
+        if (!stage || seq !== openSeq) return;
+        document.body.classList.add('qd-open');
+        stage.classList.remove('qd-stage--waiting');
         stage.classList.add('is-in');
-        warmQuietDragonSounds().then(() => quietDragonSound('open', { at: journey ? 0.2 : 0 }));
-        if (journey) {
-            camera = flyCamera(stage, { duration: lite ? 2000 : 4200, story: true });
-            camera.done.then(() => arrive());
-        } else {
-            arrive();
-        }
-    }));
+    };
+    const begin = () => {
+        if (!stage || seq !== openSeq) return;
+        if (camera) camera.play();
+        else arrive();
+    };
+    // The sounds are built before anything moves (building them mid-animation dropped frames).
+    const warmed = Promise.race([warmQuietDragonSounds().catch(() => {}), new Promise((r) => setTimeout(r, 320))]);
+    if (gate) {
+        const at = pointOf(origin) || { x: window.innerWidth / 2, y: window.innerHeight * 0.62, size: 30 };
+        warmed.then(() => (stage && seq === openSeq ? openGate(at, { lite, cover: reveal, sound: () => quietDragonSound('open') }) : false))
+            .then((ok) => { if (ok) begin(); });
+    } else {
+        warmed.then(() => frames(2)).then(() => {
+            reveal();
+            quietDragonSound('open');
+            begin();
+        });
+    }
 
     stage.addEventListener('click', onClick);
     stage.addEventListener('input', onInput);
@@ -127,6 +148,7 @@ export function openQuietDragon({ from = 'header', lite: forceLite = null, origi
 }
 
 let camera = null;
+let openSeq = 0;
 
 /** The camera has reached the lair: the cinema bars lift and the lullaby card slides in. */
 function arrive() {
@@ -153,17 +175,20 @@ function setOrigin(origin) {
 
 function closeQuietDragon() {
     if (!stage) return;
+    openSeq += 1;
     // Back into the button if it is still on screen.
     const btn = ui?.from === 'header' ? document.getElementById('quiet-dragon-btn') : null;
     if (btn?.getClientRects().length) setOrigin(btn);
+    const neverShown = stage.classList.contains('qd-stage--waiting');
     camera?.cancel();
     camera = null;
-    // The camera pulls back out of the lair as the circle closes (not on weak or still screens).
-    const pullBack = !stage.classList.contains('qd-stage--lite') && !stage.classList.contains('qd-stage--still');
+    const gate = stage.classList.contains('qd-stage--portal');
+    // The camera pulls back out of the lair as the gate gathers (not on weak or still screens).
+    const pullBack = !neverShown && !stage.classList.contains('qd-stage--lite') && !stage.classList.contains('qd-stage--still');
     if (pullBack) {
         settleCamera(stage);
         stage.classList.add('is-leaving-lair');
-        flyCamera(stage, { from: CAVE_Z_END, to: CAVE_Z_END - 2.2, duration: 1000, ease: easeInCamera });
+        flyCamera(stage, { from: CAVE_Z_END, to: CAVE_Z_END - 2.2, duration: 1100, ease: easeInCamera });
     }
     const wasListening = Boolean(run?.timer);
     stopListening();
@@ -176,13 +201,22 @@ function closeQuietDragon() {
     document.removeEventListener('fullscreenchange', syncFullscreen);
     if (document.fullscreenElement === stage) leaveFullscreen();
     const el = stage;
+    const lite = el.classList.contains('qd-stage--lite');
     stage = null;
     run = null;
-    document.body.classList.remove('qd-open');
     el.classList.add('is-out');
     el.classList.remove('is-in');
-    const still = el.classList.contains('qd-stage--lite') || el.classList.contains('qd-stage--still');
-    setTimeout(() => el.remove(), still ? 260 : 1050);
+    const putAway = () => {
+        el.remove();
+        document.body.classList.remove('qd-open');
+    };
+    if (gate) {
+        const home = pointOf(btn) || { x: window.innerWidth / 2, y: window.innerHeight * 0.62, size: 30 };
+        closeGate(home, { lite, covered: putAway, delay: pullBack ? 240 : 0, instant: neverShown, button: btn });
+        return;
+    }
+    // Reduced motion: the stage fades (the page shows again only once it has gone).
+    setTimeout(putAway, 260);
 }
 
 // ─── Markup ───────────────────────────────────────────────────────────────────

@@ -168,7 +168,7 @@ const easeIn = (t) => t * t * t;
  * Flies the camera between two depths. `from`/`to` are camera positions (0 = cave mouth, Z_END = the
  * lair). Returns { skip(), cancel(), done: Promise }.
  */
-export function flyCamera(stage, { from = 0, to = Z_END, duration = 3600, ease = easeInOut, story = false } = {}) {
+export function flyCamera(stage, { from = 0, to = Z_END, duration = 3600, ease = easeInOut, story = false, paused = false } = {}) {
     const world = stage.querySelector('.qd-world');
     const arches = [...stage.querySelectorAll('.qd-arch')].map((el) => ({ el, depth: Number(el.dataset.depth) }));
     const lines = [...stage.querySelectorAll('.qd-story__line')];
@@ -220,10 +220,13 @@ export function flyCamera(stage, { from = 0, to = Z_END, duration = 3600, ease =
         if (world) world.style.willChange = '';
         resolveDone();
     };
+    // The first view is placed at once (a paused camera waits there for play()).
     place(0);
-    raf = requestAnimationFrame(frame);
+    let playing = !paused;
+    if (playing) raf = requestAnimationFrame(frame);
     return {
         done,
+        play() { if (!playing) { playing = true; raf = requestAnimationFrame(frame); } },
         skip() { speed = Math.max(speed, Math.max(1, (duration - elapsed) / 420)); },
         cancel() { cancelAnimationFrame(raf); resolveDone(); }
     };

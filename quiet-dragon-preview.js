@@ -17,7 +17,21 @@ state.set('globalSelectedClassId', 'c1');
 const links = ['setup', 'calibrating', 'asleep', 'stirring', 'peeking', 'awake', 'held', 'ending', 'gift', 'waking', 'woke'];
 document.getElementById('pv-toolbar').innerHTML = links.map((v) => `<a href="?view=${v}${params.has('lite') ? '&lite=1' : ''}">${v}</a>`).join('');
 
-openQuietDragon({ from: 'wallpaper', lite: params.has('lite'), journey: params.has('journey') });
+// &gate=1: a stand-in header button (top right) opens and closes the stage through the moon gate.
+if (params.has('gate')) {
+    const btn = document.createElement('button');
+    btn.id = 'quiet-dragon-btn';
+    btn.type = 'button';
+    btn.innerHTML = '<i class="fas fa-dragon"></i>';
+    btn.style.cssText = 'position:fixed;top:14px;right:90px;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.15);color:#fff;z-index:10';
+    document.body.append(btn);
+    const open = () => openQuietDragon({ from: 'header', origin: btn, lite: params.has('lite'), journey: params.has('journey') });
+    btn.addEventListener('click', open);
+    window.__openDragon = open;
+    if (!params.has('wait')) open();
+} else {
+    openQuietDragon({ from: 'wallpaper', lite: params.has('lite'), journey: params.has('journey'), gate: false });
+}
 const p = Number(params.get('p') ?? 0.55);
 setTimeout(() => {
     if (view === 'calibrating') hooks.showCalibrating();

@@ -1430,3 +1430,100 @@ body.qd-open #dynamic-wallpaper-screen { visibility: hidden; transition: visibil
     .qd-stage[data-phase="gift"] .qd-rays { left: 30%; }
     .qd-stage[data-phase="gift"] .qd-hud__title { opacity: 1; }
 }
+
+/* ═══ The moon gate (ui/quietDragonPortal.js): the way in and out, from the header's dragon button.
+   Replaces the clip-path circle, which repainted the whole cave on every frame (the glitches and
+   flashes). The stage itself no longer animates: it waits hidden, appears in one frame under the
+   covering gate, and is removed under it on the way out. ═══ */
+.qd-stage.qd-stage--portal,
+.qd-stage.qd-stage--portal:is(.is-in, .is-out) { opacity: 1; clip-path: none; transition: none; }
+/* Waiting under the gate: transparent, not visibility:hidden (the arches set visibility:visible on
+   themselves, which would show through a hidden parent). */
+.qd-stage.qd-stage--portal.qd-stage--waiting { opacity: 0; pointer-events: none; }
+.qd-stage--portal .qd-veil { display: none; }
+
+.qd-gate {
+    position: fixed;
+    inset: 0;
+    z-index: 401;
+    pointer-events: none;
+    overflow: hidden;
+    contain: strict;
+}
+/* While it opens or closes it swallows clicks, so nothing underneath is pressed by accident. */
+.qd-gate.is-opening, .qd-gate.is-closing { pointer-events: auto; cursor: progress; }
+.qd-gate__layer {
+    position: absolute;
+    border-radius: 50%;
+    transform: scale(0);
+    opacity: 0;
+    will-change: transform, opacity;
+    backface-visibility: hidden;
+}
+/* Cave-night: the dark heart is the tunnel's own dark (#05050f), so the gate clears straight into
+   the cave mouth; moonstone colours rise towards the edge. One plain gradient, cheap to draw. */
+.qd-gate__disk {
+    background: radial-gradient(circle closest-side,
+        #05050f 0,
+        #05050f 34%,
+        #080a1e 52%,
+        #0f1238 66%,
+        #1b1a52 77%,
+        #2c2470 86%,
+        #31527a 92%,
+        #5fb8b6 96.5%,
+        #c9b8ff 98.6%,
+        #ffe2a0 100%);
+}
+/* The moonstone rim, with a ring of little stars just inside it (a dotted outline). */
+.qd-gate__rim {
+    border: 12px solid #b9a6ff;
+    outline: 6px dotted #fff4d6;
+    outline-offset: -28px;
+    box-shadow:
+        inset 0 0 0 3px #5fd4cf,
+        inset 0 0 46px 8px rgba(127, 227, 217, .55),
+        0 0 0 3px #1a1640,
+        0 0 36px 6px rgba(185, 166, 255, .55);
+}
+.qd-gate__ring {
+    position: absolute;
+    left: calc(var(--qd-gx) - 7.5rem);
+    top: calc(var(--qd-gy) - 7.5rem);
+    width: 15rem;
+    height: 15rem;
+    border-radius: 50%;
+    border: 4px solid #c9f4ef;
+    box-shadow: 0 0 26px rgba(127, 227, 217, .8), inset 0 0 24px rgba(185, 166, 255, .6);
+    opacity: 0;
+    will-change: transform, opacity;
+}
+.qd-gate__dust {
+    position: absolute;
+    left: 0;
+    top: 0;
+    margin: -.6em 0 0 -.5em;
+    font-size: 20px;
+    line-height: 1;
+    color: #e8fbff;
+    text-shadow: 0 0 10px #7fe3d9, 0 0 22px rgba(185, 166, 255, .85);
+    opacity: 0;
+    will-change: transform, opacity;
+}
+.qd-gate__dust--gold { color: #ffe7ad; font-size: 24px; text-shadow: 0 0 10px #f4c95d, 0 0 22px rgba(255, 181, 71, .7); }
+.qd-gate__dust--moon { color: #fff4d6; font-size: 28px; text-shadow: 0 0 12px #fff1c2, 0 0 26px rgba(185, 166, 255, .9); }
+.qd-gate__spark {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 9px;
+    height: 9px;
+    margin: -4.5px;
+    border-radius: 50%;
+    background: #f2fffd;
+    box-shadow: 0 0 8px #7fe3d9, 0 0 16px rgba(185, 166, 255, .9);
+    will-change: transform, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+    .qd-gate { display: none !important; }
+}

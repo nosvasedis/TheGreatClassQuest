@@ -1,5 +1,6 @@
 /* styles/ceremony_gate.css — the golden laurel gate the Ceremony of the Month opens and closes
-   through (ui/ceremonyPortal.js). Two big layers only (disk, rim), plain gradients and borders. */
+   through (ui/ceremonyPortal.js). The disk and rim are painted on one screen-sized canvas; only the
+   small stars, crowns, ring and sparks are styled here. */
 
 .cer-gate {
     position: fixed;
@@ -10,61 +11,11 @@
     contain: strict;
 }
 .cer-gate.is-opening, .cer-gate.is-closing { pointer-events: auto; cursor: progress; }
-.cer-gate__layer {
+.cer-gate__canvas {
     position: absolute;
-    border-radius: 50%;
-    transform: scale(0);
-    opacity: 0;
-    will-change: transform, opacity;
-    backface-visibility: hidden;
-}
-/* Arena night: the heart is the ceremony screen's own colour (#0b0716), so the gate clears
-   straight into the torchlit arena; crimson and violet rings rise to a gold edge. */
-.cer-gate__disk {
-    background: radial-gradient(circle closest-side,
-        #0b0716 0,
-        #0b0716 36%,
-        #140a2a 52%,
-        #241042 64%,
-        #3b1456 75%,
-        #5b1747 84%,
-        #8a1d2f 90%,
-        #c2410c 94.5%,
-        #f59e0b 97.5%,
-        #fff3c4 100%);
-}
-.cer-gate__rim {
-    border: 12px solid #f5c542;
-    outline: 7px dotted #fff3c4;
-    outline-offset: -30px;
-    box-shadow:
-        inset 0 0 0 3px #a86b12,
-        inset 0 0 50px 10px rgba(245, 197, 66, .5),
-        0 0 0 3px #3b1456,
-        0 0 40px 8px rgba(245, 158, 11, .55);
-}
-/* Growth Festival: a sunny sky heart (the garden's own #bfe9ff), meadow and blossom rings. */
-.cer-gate--garden .cer-gate__disk {
-    background: radial-gradient(circle closest-side,
-        #bfe9ff 0,
-        #bfe9ff 38%,
-        #d6f2ff 54%,
-        #e9f9e4 66%,
-        #bbf7d0 76%,
-        #86efac 84%,
-        #f9a8d4 91%,
-        #fbcfe8 95%,
-        #fde68a 98%,
-        #fff7d6 100%);
-}
-.cer-gate--garden .cer-gate__rim {
-    border-color: #fbbf24;
-    outline-color: #ffffff;
-    box-shadow:
-        inset 0 0 0 3px #22c55e,
-        inset 0 0 46px 8px rgba(253, 230, 138, .55),
-        0 0 0 3px #16a34a,
-        0 0 36px 6px rgba(251, 191, 36, .5);
+    inset: 0;
+    width: 100%;
+    height: 100%;
 }
 .cer-gate__ring {
     position: absolute;

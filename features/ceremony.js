@@ -975,7 +975,9 @@ export function startCeremony(params, { origin = null } = {}) {
     screen.classList.remove('hidden', 'is-closing');
     // Through the gate, the screen waits unseen until the gate covers everything.
     screen.classList.toggle('is-gated', Boolean(gateFrom));
-    document.documentElement.classList.add('cer-open');
+    // cer-open hides the app behind the ceremony: through the gate only once the gate covers it,
+    // or the page would vanish (and its scrollbar jump) while the gate is still growing.
+    if (!gateFrom) document.documentElement.classList.add('cer-open');
     mountShell(isGarden ? 'garden' : 'arena');
     freezeAppBackdrop(screen);
     requestAnimationFrame(() => screen.classList.add('is-open'));
@@ -987,11 +989,12 @@ export function startCeremony(params, { origin = null } = {}) {
             cover: () => {
                 screen.style.transition = 'none';
                 screen.classList.remove('is-gated');
+                document.documentElement.classList.add('cer-open');
                 void screen.offsetWidth;
                 ceremonyFx?.resize();
                 requestAnimationFrame(() => { screen.style.transition = ''; });
             }
-        }).then((ok) => { if (!ok) screen.classList.remove('is-gated'); }).catch(() => screen.classList.remove('is-gated'));
+        }).then((ok) => { if (!ok) revealUngated(screen); }).catch(() => revealUngated(screen));
     }
 
     const closeBtn = $('ceremony-close-btn');
@@ -1042,6 +1045,13 @@ export function startCeremony(params, { origin = null } = {}) {
     }
     triggerAICommentary('intro', { month: params.monthName });
     return true;
+}
+
+/** A gate that could not finish: show the ceremony plainly. */
+function revealUngated(screen) {
+    if (!ceremonyData.active || !screen?.classList.contains('is-gated')) return;
+    screen.classList.remove('is-gated');
+    document.documentElement.classList.add('cer-open');
 }
 
 /** Where the gate goes home on close: the button that opened it, else the Home badge or cloud. */

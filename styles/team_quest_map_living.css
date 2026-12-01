@@ -105,8 +105,8 @@
     height: 114.8%;
 }
 
-.tq-unroll__side--left { transform: translate3d(calc(45.17% * (1 - var(--tq-open))), 0, 0); }
-.tq-unroll__side--right { transform: translate3d(calc(-45.17% * (1 - var(--tq-open))), 0, 0); }
+.tq-unroll__side--left { transform: translate3d(calc(42.46% * (1 - var(--tq-open))), 0, 0); }
+.tq-unroll__side--right { transform: translate3d(calc(-42.46% * (1 - var(--tq-open))), 0, 0); }
 
 .tq-unroll__side::after {
     /* The paper darkens a little where it curls off each rod. */
@@ -114,17 +114,17 @@
     position: absolute;
     top: 6.45%;
     bottom: 6.45%;
-    width: 2.6%;
+    width: 3.4%;
     opacity: min(1, calc(var(--tq-open) * 6), calc((1 - var(--tq-open)) * 3));
 }
 
 .tq-unroll__side--left::after {
-    left: 4.83%;
+    left: 11.4%;
     background: linear-gradient(90deg, rgba(62, 36, 12, 0.4), rgba(62, 36, 12, 0));
 }
 
 .tq-unroll__side--right::after {
-    right: 4.83%;
+    right: 11.4%;
     background: linear-gradient(270deg, rgba(62, 36, 12, 0.4), rgba(62, 36, 12, 0));
 }
 
@@ -147,26 +147,27 @@
     position: absolute;
     top: 9%;
     bottom: 3%;
-    width: 6%;
+    width: 11%;
     border-radius: 50%;
     background: radial-gradient(closest-side, rgba(74, 42, 13, 0.3), rgba(74, 42, 13, 0.12) 60%, rgba(74, 42, 13, 0));
     transform: translateY(1.2rem);
     pointer-events: none;
 }
 
-.tq-unroll__side--left::before { left: -0.6%; }
-.tq-unroll__side--right::before { right: -0.6%; }
+.tq-unroll__side--left::before { left: 2%; }
+.tq-unroll__side--right::before { right: 2%; }
 
-.tq-unroll__side--left .tq-unroll__roll { clip-path: inset(0 95.17% 0 0); }
-.tq-unroll__side--right .tq-unroll__roll { clip-path: inset(0 0 0 95.17%); }
+/* The whole rolled end, gold caps and finials too, so nothing pops in when it lands. */
+.tq-unroll__side--left .tq-unroll__roll { clip-path: inset(0 87.6% 0 0); }
+.tq-unroll__side--right .tq-unroll__roll { clip-path: inset(0 0 0 87.6%); }
 
 .tq-living-map:not([data-scroll='open']) .tq-living-map__frame {
-    /* Reaching a little under each rod keeps the map's shadow from ending in a hard edge. */
-    clip-path: inset(-4rem calc(50% - 52.5% * var(--tq-open)) -4rem calc(50% - 52.5% * var(--tq-open)));
+    /* The paper runs into each roll: its edge stays hidden under the roll's middle. */
+    clip-path: inset(-4rem calc(50% - 47% * var(--tq-open)) -4rem calc(50% - 47% * var(--tq-open)));
 }
 
 .tq-living-map:not([data-scroll='open']) .tq-living-map__parchment-backing {
-    clip-path: inset(-8% calc(50% - 45.16% * var(--tq-open)) -8% calc(50% - 45.16% * var(--tq-open)));
+    clip-path: inset(-8% calc(50% - 42.46% * var(--tq-open)) -8% calc(50% - 42.46% * var(--tq-open)));
 }
 
 .tq-living-map[data-scroll='rolled'] .tq-living-map__frame,

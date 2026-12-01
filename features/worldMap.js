@@ -172,10 +172,16 @@ const LITE_FX_STORAGE_KEY = 'gcq-team-quest-map-fx'; // retired, cleared on load
 
 let activeLivingMapController = null;
 // How long the map takes to unroll, and to roll up before unrolling again.
-const SCROLL_UNROLL_MS = 1300;
+const SCROLL_UNROLL_MS = 1500;
 const SCROLL_FURL_MS = 380;
 // Rolling up for good (the header left this league): slower, so the class sees it go.
-const SCROLL_ROLL_UP_MS = 900;
+const SCROLL_ROLL_UP_MS = 1150;
+// Before the rods move, the colours drain back to ink and the map's buttons fold away.
+const SCROLL_DRAIN_MS = 340;
+// The rods knock together, then the ribbon is tied and the seal stamped on.
+const SCROLL_RESEAL_MS = 900;
+// The rods land at the paper's edges with a puff of dust.
+const SCROLL_LAND_MS = 900;
 // The wax seal cracks and the ribbon falls before the rods part; then the ink
 // sketch on the paper blooms into the painted world.
 const SEAL_BREAK_MS = 560;
@@ -183,10 +189,10 @@ const SEAL_BREAK_LITE_MS = 320;
 const INK_BLOOM_MS = 1600;
 const easeInCubic = (t) => t * t * t;
 // A quick flick off the rods that slows as the paper flattens out.
-const easeUnroll = cubicBezier(0.3, 0.02, 0.16, 1);
+const easeUnroll = cubicBezier(0.22, 0.12, 0.1, 1);
 // The parties' walk (the same curve as their travel animation), for the footsteps.
 const easeTravel = cubicBezier(0.37, 0.08, 0.22, 1);
-const easeFurl = cubicBezier(0.55, 0, 0.35, 1);
+const easeFurl = cubicBezier(0.6, 0.02, 0.32, 1);
 // Where each party was last drawn, so live updates walk tokens forward from
 // there instead of replaying the whole journey from the start of the road.
 const mapMemory = { leagueKey: null, tokens: new Map(), pinnedKey: null, mineKey: null };
@@ -629,10 +635,13 @@ export function generateLeagueMapHtml(classes, options = {}) {
         <div class="tq-unroll" aria-hidden="true">
             <span class="tq-unroll__side tq-unroll__side--left">
                 <img class="tq-unroll__roll" src="${LIVING_MAP_ASSETS.parchmentBacking}" alt="" draggable="false" decoding="async">
+                <span class="tq-unroll__sheen"></span>
             </span>
             <span class="tq-unroll__side tq-unroll__side--right">
                 <img class="tq-unroll__roll" src="${LIVING_MAP_ASSETS.parchmentBacking}" alt="" draggable="false" decoding="async">
+                <span class="tq-unroll__sheen"></span>
             </span>
+            <span class="tq-unroll__thud"><i></i><i></i><i></i><i></i><i></i><i></i></span>
             <span class="tq-unroll__ribbon" style="--ribbon:url('${PAINTED_PROPS.ribbon}')">
                 <span class="tq-unroll__ribbon-half tq-unroll__ribbon-half--l"></span>
                 <span class="tq-unroll__ribbon-half tq-unroll__ribbon-half--r"></span>
@@ -643,6 +652,10 @@ export function generateLeagueMapHtml(classes, options = {}) {
                 <img class="tq-unroll__seal-half tq-unroll__seal-half--r" src="${PAINTED_PROPS.seal}" alt="" draggable="false" decoding="async">
                 <span class="tq-unroll__seal-sparks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
             </span>
+        </div>
+        <div class="tq-scroll-dust" aria-hidden="true">
+            <span class="tq-scroll-dust__side tq-scroll-dust__side--l"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="tq-scroll-dust__side tq-scroll-dust__side--r"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
         </div>
         <div class="tq-sparks" data-map-sparks aria-hidden="true"></div>
         <div class="tq-tip" data-map-tip role="tooltip" id="tq-place-tip" hidden>
@@ -832,7 +845,7 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
     if (root) {
         setIdleNote(root, '');
         // A map that was rolling up when this one took over leaves no pose behind.
-        root.classList.remove('is-idle', 'is-furling', 'is-resealing');
+        root.classList.remove('is-idle', 'is-furling', 'is-resealing', 'is-landing');
         // Peeking at another league: only the parties answer (no realm cards, no road pin).
         if (peeking) root.dataset.peek = 'true';
         else delete root.dataset.peek;
@@ -1048,6 +1061,11 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
                     if (destroyed || !finished) { resolve(); return; }
                     setScrollPose('open');
                     bloomInk();
+                    // The rods land at the paper's edges in a puff of dust.
+                    root.classList.remove('is-landing');
+                    void root.offsetWidth;
+                    root.classList.add('is-landing');
+                    later(() => root.classList.remove('is-landing'), SCROLL_LAND_MS);
                     later(resolve, 260);
                 });
             }, root.dataset.fx === 'lite' ? SEAL_BREAK_LITE_MS : SEAL_BREAK_MS);
@@ -1939,20 +1957,26 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
                 setScrollPose('rolled');
                 return Promise.resolve(true);
             }
+            root.classList.remove('is-landing', 'is-blooming');
             root.classList.add('is-furling');
-            rollingUp = moveScroll(0, SCROLL_ROLL_UP_MS, easeFurl).then((finished) => new Promise((resolve) => {
-                root.classList.remove('is-furling');
-                // A newer map took over while this one rolled up: leave the scroll to it.
-                if (destroyed || !finished) { rollingUp = null; resolve(false); return; }
-                setScrollPose('rolled');
-                // The seal is pressed back on.
-                root.classList.add('is-resealing');
-                setTimeout(() => {
-                    root.classList.remove('is-resealing');
-                    rollingUp = null;
-                    resolve(true);
-                }, 520);
-            }));
+            // First the colours drain back to ink and the buttons fold away, then the
+            // rods roll in. Plain timers, so a takeover (destroy) still settles this.
+            const drained = new Promise((resolve) => { setTimeout(() => resolve(!destroyed), SCROLL_DRAIN_MS); });
+            rollingUp = drained
+                .then((ok) => (ok ? moveScroll(0, SCROLL_ROLL_UP_MS, easeFurl) : false))
+                .then((finished) => new Promise((resolve) => {
+                    root.classList.remove('is-furling');
+                    // A newer map took over while this one rolled up: leave the scroll to it.
+                    if (destroyed || !finished) { rollingUp = null; resolve(false); return; }
+                    setScrollPose('rolled');
+                    // The rods knock together, the ribbon is tied and the seal stamped on.
+                    root.classList.add('is-resealing');
+                    setTimeout(() => {
+                        root.classList.remove('is-resealing');
+                        rollingUp = null;
+                        resolve(true);
+                    }, SCROLL_RESEAL_MS);
+                }));
             return rollingUp;
         },
         destroy() {

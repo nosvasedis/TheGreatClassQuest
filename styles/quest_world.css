@@ -2037,13 +2037,152 @@
 
 /* Rolling up for the general view: the colours drain back to ink, the scroll
    rolls onto its rods, the ribbon is tied and the seal pressed on again. */
-.tq-living-map.is-furling .tq-living-map__ink { animation: tqw-ink-return 480ms ease-out both; }
-.tq-living-map.is-resealing .tq-unroll__ribbon { animation: tqw-ribbon-tie 420ms cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+/* Rolling up for good: the colours drain to ink (a band of light sweeping back
+   the way it came) while the buttons fold away; only then do the rods roll in
+   (features/worldMap.js#rollUp). */
+.tq-living-map.is-furling .tq-living-map__ink { animation: tqw-ink-return 380ms ease-in-out both; }
+.tq-living-map[data-fx='full'].is-furling .tq-living-map__sweep {
+    display: block;
+    background: linear-gradient(255deg, rgba(255, 236, 180, 0) 32%, rgba(255, 236, 180, 0.4) 46%, rgba(255, 252, 236, 0.6) 50%, rgba(255, 236, 180, 0.4) 54%, rgba(255, 236, 180, 0) 68%);
+    animation: tqw-sweep-back 620ms cubic-bezier(0.45, 0, 0.25, 1) both;
+}
+.tq-living-map.is-resealing .tq-unroll__ribbon { animation: tqw-ribbon-tie 440ms cubic-bezier(0.3, 1.4, 0.5, 1) 90ms both; }
+
+/* The map's buttons are not painted on the paper: they rise in once the
+   colours arrive and fold away before the scroll rolls up. */
+.tq-map-controls { transition: opacity 420ms ease 380ms, translate 560ms cubic-bezier(0.3, 1.4, 0.5, 1) 380ms; }
+.tq-living-map:not([data-scroll='open']) .tq-map-controls,
+.tq-living-map.is-furling .tq-map-controls {
+    opacity: 0;
+    translate: 0 0.7rem;
+    pointer-events: none;
+    transition-duration: 200ms;
+    transition-delay: 0ms;
+}
+
+/* While it moves, each rolled end turns: faint paper layers slide round the
+   roll (driven by --tq-open, so it turns exactly as far as the paper travels),
+   and the paper shows a lit lip where it curls off the roll. */
+.tq-unroll__sheen {
+    position: absolute;
+    top: 13%;
+    bottom: 13%;
+    width: 6.8%;
+    opacity: min(1, calc(var(--tq-open) * 7), calc((1 - var(--tq-open)) * 7));
+    background: repeating-linear-gradient(90deg,
+        rgba(255, 246, 214, 0) 0, rgba(255, 246, 214, 0.55) 4px, rgba(255, 246, 214, 0) 8px,
+        rgba(110, 66, 20, 0) 13px, rgba(110, 66, 20, 0.3) 16px, rgba(110, 66, 20, 0) 19px, rgba(255, 246, 214, 0) 26px);
+    background-size: 26px 100%;
+    mix-blend-mode: soft-light;
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 14%, #000 86%, transparent);
+    mask-image: linear-gradient(180deg, transparent, #000 14%, #000 86%, transparent);
+    pointer-events: none;
+}
+.tq-unroll__side--left .tq-unroll__sheen { left: 4.4%; background-position-x: calc(var(--tq-open) * 520px); }
+.tq-unroll__side--right .tq-unroll__sheen { right: 4.4%; background-position-x: calc(var(--tq-open) * -520px); }
+.tq-living-map[data-scroll='rolled'] .tq-unroll__sheen,
+.tq-living-map[data-fx='lite'] .tq-unroll__sheen { display: none; }
+
+.tq-unroll__side--left::after {
+    background: linear-gradient(90deg, rgba(62, 36, 12, 0.46), rgba(62, 36, 12, 0.12) 30%, rgba(255, 248, 222, 0.42) 46%, rgba(255, 248, 222, 0) 100%);
+}
+.tq-unroll__side--right::after {
+    background: linear-gradient(270deg, rgba(62, 36, 12, 0.46), rgba(62, 36, 12, 0.12) 30%, rgba(255, 248, 222, 0.42) 46%, rgba(255, 248, 222, 0) 100%);
+}
+
+/* The seal about to break: the scroll draws a breath (swells a touch) first. */
+.tq-living-map.is-unsealing .tq-unroll { animation: tqw-scroll-gather 620ms cubic-bezier(0.3, 0.6, 0.3, 1) both; }
+
+/* The rolled ends sit over the paper's edge while they move; the open map
+   tucks that edge over its rods instead. So the rolled ends fade out as the
+   map lands (and fade in before it rolls up) rather than swapping at once. */
+.tq-living-map.is-landing[data-scroll='open'] .tq-unroll { display: block; animation: tqw-rods-fade 420ms ease-in 120ms reverse both; }
+.tq-living-map.is-furling .tq-unroll { display: block; animation: tqw-rods-fade 260ms ease-out both; }
+
+/* Landing: the rods reach the paper's edges with a soft glow and a puff of dust. */
+.tq-scroll-dust { position: absolute; inset: 0; z-index: 3; display: none; pointer-events: none; }
+.tq-living-map.is-landing .tq-scroll-dust { display: block; }
+.tq-scroll-dust__side {
+    position: absolute;
+    top: 4%;
+    bottom: 4%;
+    width: 8%;
+}
+.tq-scroll-dust__side--l { left: -1%; }
+.tq-scroll-dust__side--r { right: -1%; }
+.tq-scroll-dust__side::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 232, 160, 0.55), rgba(255, 232, 160, 0));
+    opacity: 0;
+    animation: tqw-land-glow 760ms ease-out both;
+}
+.tq-scroll-dust__side i {
+    position: absolute;
+    left: 50%;
+    top: var(--y);
+    width: var(--s, 0.7rem);
+    aspect-ratio: 1;
+    margin: calc(var(--s, 0.7rem) / -2) 0 0 calc(var(--s, 0.7rem) / -2);
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 246, 220, 0.95), rgba(236, 206, 150, 0.6) 55%, rgba(236, 206, 150, 0));
+    opacity: 0;
+    animation: tqw-land-dust 820ms cubic-bezier(0.2, 0.7, 0.3, 1) var(--d, 0ms) both;
+}
+.tq-scroll-dust__side--l i { --dx: -1; }
+.tq-scroll-dust__side--r i { --dx: 1; }
+.tq-scroll-dust__side i:nth-child(1) { --y: 12%; --s: 0.6rem; --d: 30ms; }
+.tq-scroll-dust__side i:nth-child(2) { --y: 26%; --s: 0.9rem; }
+.tq-scroll-dust__side i:nth-child(3) { --y: 40%; --s: 0.55rem; --d: 60ms; }
+.tq-scroll-dust__side i:nth-child(4) { --y: 53%; --s: 1rem; --d: 20ms; }
+.tq-scroll-dust__side i:nth-child(5) { --y: 66%; --s: 0.65rem; --d: 80ms; }
+.tq-scroll-dust__side i:nth-child(6) { --y: 79%; --s: 0.85rem; --d: 10ms; }
+.tq-scroll-dust__side i:nth-child(7) { --y: 90%; --s: 0.5rem; --d: 50ms; }
+.tq-living-map[data-fx='lite'] .tq-scroll-dust__side i { display: none; }
+
+/* Rolled shut: the two rods knock together (a little squash and a puff from
+   the seam), the ribbon is tied and the seal stamped on with a ring of light. */
+.tq-unroll__thud { position: absolute; top: 8%; bottom: 8%; left: 50%; width: 0; display: none; }
+.tq-living-map.is-resealing .tq-unroll__thud { display: block; }
+.tq-unroll__thud i {
+    position: absolute;
+    left: 0;
+    top: var(--y);
+    width: 0.75rem;
+    aspect-ratio: 1;
+    margin: -0.375rem 0 0 -0.375rem;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 246, 220, 0.95), rgba(236, 206, 150, 0.55) 55%, rgba(236, 206, 150, 0));
+    opacity: 0;
+    animation: tqw-thud-dust 700ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.tq-unroll__thud i:nth-child(odd) { --dx: -1; }
+.tq-unroll__thud i:nth-child(even) { --dx: 1; }
+.tq-unroll__thud i:nth-child(1) { --y: 14%; }
+.tq-unroll__thud i:nth-child(2) { --y: 30%; }
+.tq-unroll__thud i:nth-child(3) { --y: 47%; }
+.tq-unroll__thud i:nth-child(4) { --y: 62%; }
+.tq-unroll__thud i:nth-child(5) { --y: 78%; }
+.tq-unroll__thud i:nth-child(6) { --y: 92%; }
+.tq-living-map[data-fx='lite'] .tq-unroll__thud { display: none !important; }
+
+.tq-living-map.is-resealing[data-scroll='rolled']:not(.is-unsealing) .tq-unroll {
+    animation: tqw-scroll-thud 560ms cubic-bezier(0.3, 0.7, 0.4, 1) both, tq-scroll-float 3.2s ease-in-out 560ms infinite alternate;
+}
+.tq-living-map.is-resealing[data-scroll='rolled'] .tq-unroll__seal { transition-delay: 260ms; }
+.tq-living-map.is-resealing .tq-unroll__seal-flash {
+    display: block;
+    inset: -40%;
+    background: radial-gradient(closest-side, rgba(255, 236, 180, 0) 52%, rgba(255, 226, 150, 0.85) 64%, rgba(255, 210, 120, 0) 78%);
+    animation: tqw-seal-stamp 620ms ease-out 420ms both;
+}
 
 .tq-idle-note {
     position: absolute;
-    /* Just under the sealed scroll's lower finial, clear of the rods. */
-    top: calc(100% + 0.5rem);
+    /* Just under the sealed scroll's lower finial (the rolled ends reach 7.4% below the map). */
+    top: calc(107.4% + 0.4rem);
     left: 50%;
     z-index: 5;
     margin: 0;
@@ -2061,6 +2200,8 @@
 }
 
 .tq-idle-note i { margin-right: 0.35rem; color: #b7791f; }
+/* Room for the note under the rolled scroll's finial. */
+.tq-living-map[data-scroll='rolled']:has(> .tq-idle-note) { margin-bottom: calc(7.4% * 0.5625 + 4rem); }
 .tq-living-map:not([data-scroll='rolled']) .tq-idle-note { display: none; }
 
 /* ── Parties breathe while they wait ─────────────────────────────────────
@@ -2113,6 +2254,10 @@
     .tq-idle-note,
     .tq-living-map.is-furling .tq-living-map__ink,
     .tq-living-map.is-resealing .tq-unroll__ribbon { animation: none !important; }
+    .tq-scroll-dust,
+    .tq-unroll__thud,
+    .tq-unroll__sheen { display: none !important; }
+    .tq-map-controls { transition: none !important; }
     .tq-lantern-light,
     .tq-dust { display: none; }
     .tq-world__paint,
@@ -2259,6 +2404,22 @@
 @keyframes tqw-ground-spin { from { transform: translate(-50%, 50%) rotateX(68deg) rotate(0deg); } to { transform: translate(-50%, 50%) rotateX(68deg) rotate(360deg); } }
 @keyframes tqw-rune-spin { from { transform: translate(-50%, -50%) rotateX(68deg) rotate(0deg); } to { transform: translate(-50%, -50%) rotateX(68deg) rotate(360deg); } }
 @keyframes tqw-ink-return { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tqw-rods-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tqw-sweep-back { from { transform: translate3d(100%, 0, 0); } to { transform: translate3d(-100%, 0, 0); } }
+@keyframes tqw-scroll-gather { 0% { transform: none; } 45% { transform: scale(1.035, 1.02); } 100% { transform: none; } }
+@keyframes tqw-scroll-thud { 0% { transform: none; } 28% { transform: scale(0.93, 1.015); } 58% { transform: scale(1.025, 0.995); } 100% { transform: none; } }
+@keyframes tqw-land-glow { 0% { opacity: 0; transform: scaleX(0.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: scaleX(1.4); } }
+@keyframes tqw-land-dust {
+    0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+    20% { opacity: 0.95; }
+    100% { opacity: 0; transform: translate(calc(var(--dx) * 2.6rem), -0.9rem) scale(1.5); }
+}
+@keyframes tqw-thud-dust {
+    0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+    18% { opacity: 0.9; }
+    100% { opacity: 0; transform: translate(calc(var(--dx) * 3.4rem), -0.6rem) scale(1.6); }
+}
+@keyframes tqw-seal-stamp { 0% { opacity: 0; transform: scale(0.55); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.35); } }
 @keyframes tqw-ribbon-tie { from { opacity: 0; transform: translate(-50%, -50%) scaleX(0.4); } to { opacity: 1; transform: translate(-50%, -50%); } }
 @keyframes tqw-note-in { from { opacity: 0; transform: translate(-50%, 0.5rem); } to { opacity: 1; transform: translate(-50%, 0); } }
 @keyframes tqw-flash { 0% { opacity: 0; } 6% { opacity: 1; } 14% { opacity: 0.2; } 20% { opacity: 0.85; } 100% { opacity: 0; } }

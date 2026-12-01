@@ -413,9 +413,11 @@ export function openTeacherBoonModal() {
     renderTeacherBoonModal();
     showAnimatedModal('teacher-boon-modal');
     // Last month's Prodigy crowns come from the same cache as the Hero's Challenge.
-    const prodigiesShown = peekReigningProdigies();
+    const prodigiesShown = peekReigningProdigies()[classId];
     getReigningProdigies().then((prodigies) => {
-        if (prodigies !== prodigiesShown && teacherBoonModalState.classId === classId) renderTeacherBoonStudentGrid();
+        const now = prodigies[classId];
+        const same = (now?.size || 0) === (prodigiesShown?.size || 0) && [...(now || [])].every((id) => prodigiesShown?.has(id));
+        if (!same && teacherBoonModalState.classId === classId) renderTeacherBoonStudentGrid();
     }).catch(quietly('ui/modals/teacherBoon.js'));
     const risingShown = peekRisingStar(classId);
     getRisingStar(classId).then((star) => {

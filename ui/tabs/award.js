@@ -47,7 +47,7 @@ import { playAttendanceTurn, readCloudPalette } from '../awardFx.js';
 import { renderAwardPhoneStage, syncAwardPhoneStage } from '../awardPhoneStage.js';
 import { bindAwardRollTips, hideAwardRollTip, refreshAwardRollTip, registerAwardTipBuilder } from '../awardRollTip.js';
 import { classHeroBoonEligibility } from '../../features/heroMonthStandings.js';
-import { getRisingStar, peekRisingStar } from '../../features/risingStars.js';
+import { ceremonyCrownedClass, getRisingStar, peekRisingStar } from '../../features/risingStars.js';
 
 // --- REIGNING PRODIGY CACHE (previous month, with tie-breaker) ---
 let _awardProdigyCacheKey = null;
@@ -117,6 +117,8 @@ async function getReigningProdigyForClass(classId) {
         }
     }
 
+    // Hidden until this class has watched last month's Ceremony (no spoilers).
+    if (!ceremonyCrownedClass(classId)) return new Set();
     return _awardProdigyCache[classId] || new Set();
 }
 
@@ -132,6 +134,7 @@ function getCachedProdigySet(classId) {
     const now = new Date();
     const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const cacheKey = `${prevMonth.getFullYear()}-${prevMonth.getMonth()}`;
+    if (!ceremonyCrownedClass(classId)) return new Set();
     return _awardProdigyCacheKey === cacheKey ? (_awardProdigyCache[classId] || new Set()) : null;
 }
 

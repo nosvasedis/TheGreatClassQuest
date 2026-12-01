@@ -39,6 +39,24 @@ function shape(star, monthName) {
     };
 }
 
+/**
+ * True once this class has watched last month's Ceremony. Last month's honours
+ * (Prodigy, Co-Prodigy, Rising Star) stay hidden until then, so no badge spoils it.
+ */
+export function ceremonyCrownedClass(classId, now = new Date()) {
+    if (!classId) return false;
+    return Boolean(classRecord(classId, risingStarMonth(now).monthKey)?.complete);
+}
+
+/** Keeps only the classes whose Ceremony has crowned last month's winners. */
+export function onlyCrownedClasses(byClass = {}, now = new Date()) {
+    const out = {};
+    Object.entries(byClass || {}).forEach(([classId, value]) => {
+        if (ceremonyCrownedClass(classId, now)) out[classId] = value;
+    });
+    return out;
+}
+
 /** What is known right now: the star, null (none), or undefined (not read yet). */
 export function peekRisingStar(classId, now = new Date()) {
     const { monthKey } = risingStarMonth(now);

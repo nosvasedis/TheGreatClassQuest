@@ -19,6 +19,7 @@ import {
     rankHeroes
 } from './heroRanking.js';
 import { heroBoonEligibleIds } from './heroBoonEligibility.js';
+import { onlyCrownedClasses } from './risingStars.js';
 
 /** Stars this month from a student_scores doc, kept to two decimals so half stars (19.5) rank and tie exactly. */
 export function heroMonthStars(scoreData, monthStart = utils.getStartOfMonthString()) {
@@ -82,11 +83,16 @@ export function classHeroBoonEligibility(classId, options = {}) {
 let prodigyCacheKey = null;
 let prodigyCache = {};
 
+// Crowns show only after a class has watched last month's Ceremony (no spoilers).
 export function peekReigningProdigies() {
-    return prodigyCache;
+    return onlyCrownedClasses(prodigyCache);
 }
 
 export async function getReigningProdigies() {
+    return onlyCrownedClasses(await readReigningProdigies());
+}
+
+async function readReigningProdigies() {
     const now = new Date();
     const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const cacheKey = `${state.getActiveSchoolYearKey() || 'legacy'}:${prevMonth.getFullYear()}-${prevMonth.getMonth()}`;

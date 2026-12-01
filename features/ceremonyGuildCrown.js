@@ -557,7 +557,10 @@ export async function maybeCrownLastChapterInHall(now = new Date()) {
     const { hallCrownChapterKey } = await import('./guildCrownCore.mjs');
     const key = hallCrownChapterKey(now, guildCrownSeenKey());
     if (!key) return false;
-    const classId = state.get('globalSelectedClassId') || null;
+    // The Hall is the whole school's: the crowning plays there for every teacher. The selected
+    // class's members are named only when that class has been sorted into guilds.
+    const selected = state.get('globalSelectedClassId') || null;
+    const classId = selected && classHasGuildMembers(state.get('allStudents') || [], selected) ? selected : null;
     const crown = await loadGuildCrown({ monthKey: key, classId }).catch(() => null);
     if (!crown) { markSeen(key); return false; }
     const className = classId ? ((state.get('allSchoolClasses') || []).find((c) => c.id === classId)?.name || '') : '';

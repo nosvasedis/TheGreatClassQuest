@@ -116,9 +116,16 @@ export function buildGuildCrown({
     return { key, monthName: chapterName(key), sealed, rows, winners, classHeroes };
 }
 
-/** True when a class has anyone in a guild (a class with no guild members skips the scene). */
+/**
+ * True when a class has been sorted into guilds: at least half of its students wear a guild.
+ * A class that never held the Sorting Quiz (or has one stray test student in a guild) skips the
+ * Guild of the Month; a sorted class still shows it when a few newcomers are not sorted yet.
+ */
 export function classHasGuildMembers(students = [], classId) {
-    return students.some((s) => s && s.classId === classId && GUILD_IDS.includes(s.guildId));
+    const roster = students.filter((s) => s && s.classId === classId);
+    if (!roster.length) return false;
+    const sorted = roster.filter((s) => GUILD_IDS.includes(s.guildId)).length;
+    return sorted > 0 && sorted * 2 >= roster.length;
 }
 
 /**

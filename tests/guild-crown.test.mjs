@@ -73,7 +73,14 @@ test('the Guild Hall crowns last month once, in the first two weeks', () => {
     assert.equal(hallCrownChapterKey(new Date(2026, 11, 20)), null);
 });
 
-test('class guild check', () => {
+test('only a class sorted into guilds gets the Guild of the Month', () => {
     assert.equal(classHasGuildMembers(students, 'c1'), true);
     assert.equal(classHasGuildMembers(students, 'c9'), false);
+    const unsorted = Array.from({ length: 10 }, (_, i) => ({ id: `u${i}`, classId: 'u', guildId: null }));
+    assert.equal(classHasGuildMembers(unsorted, 'u'), false);
+    // One stray student in a guild is not a sorted class.
+    assert.equal(classHasGuildMembers([...unsorted.slice(1), { id: 'x', classId: 'u', guildId: 'owl_wisdom' }], 'u'), false);
+    // A sorted class with two newcomers still waiting for the Sorting Quiz.
+    const sorted = unsorted.map((s, i) => ({ ...s, guildId: i < 8 ? 'dragon_flame' : null }));
+    assert.equal(classHasGuildMembers(sorted, 'u'), true);
 });

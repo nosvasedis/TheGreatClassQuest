@@ -964,6 +964,7 @@ export function startCeremony(params) {
     const screen = screenEl();
     if (!screen) return false;
     const isGarden = modeResult.mode === 'growth_festival';
+    prepareGuildCrown();
     screen.classList.remove('hidden', 'is-closing');
     document.documentElement.classList.add('cer-open');
     mountShell(isGarden ? 'garden' : 'arena');
@@ -985,7 +986,8 @@ export function startCeremony(params) {
         soundBtn.onclick = () => {
             toggleCeremonyAudioMute();
             paintSound();
-            if (!isCeremonyAudioMuted()) playCeremonyTrack(ceremonyData.music || (isGarden ? 'garden_theme' : 'arena_theme'));
+            if (isCeremonyAudioMuted()) guildCrownView?.stopGuildAnthemExcerpt({ fade: 200 });
+            else if (!ceremonyData.guildAnthemOn) playCeremonyTrack(ceremonyData.music || (isGarden ? 'garden_theme' : 'arena_theme'));
         };
     }
     paintSound();
@@ -1028,6 +1030,7 @@ function closeCeremony() {
     cancelTimeline();
     window.removeEventListener('keydown', handleCeremonyKeys);
     stopCeremonyAudio({ fade: 0.6 });
+    guildCrownView?.stopGuildAnthemExcerpt({ fade: 500 });
     ceremonyFx?.clear();
     const screen = screenEl();
     if (screen) {
@@ -1669,6 +1672,91 @@ function glideStandings(list) {
     }, 1400 + Math.min(rows, 14) * 70);
 }
 
+// ---------------------------------------------------------------- THE GUILD OF THE MONTH
+
+let guildCrownView = null;
+const GUILD_CROWN_LABEL = 'The Guild of the Month 👑';
+
+/**
+ * Read which guild won the month's Crown Race Chapter while the ceremony plays. Never blocks
+ * the ceremony: when the read is late or fails (or the class has no guild members), the scene
+ * is simply left out.
+ */
+function prepareGuildCrown() {
+    ceremonyData.guildCrown = null;
+    if (!canUseFeature('guilds')) return;
+    const forMonth = ceremonyData.monthKey;
+    import('./ceremonyGuildCrown.js')
+        .then((view) => {
+            guildCrownView = view;
+            return view.loadGuildCrown({ monthKey: forMonth, classId: ceremonyData.classId });
+        })
+        .then((crown) => {
+            if (!crown || ceremonyData.monthKey !== forMonth || !ceremonyData.active) return;
+            ceremonyData.guildCrown = crown;
+            guildCrownView?.preloadGuildAnthemExcerpt(crown.winners);
+        })
+        .catch((error) => console.warn('Guild of the Month skipped:', error));
+}
+
+function hasGuildCrown() {
+    return Boolean(ceremonyData.guildCrown && guildCrownView);
+}
+
+function gardenFinishLabel() {
+    return hasGuildCrown() && !ceremonyData.guildCrownShown ? GUILD_CROWN_LABEL : 'Finish Ceremony 🌿';
+}
+
+/**
+ * The month's Crown Race Chapter: guild banners told last place first, then the teacher crowns
+ * the winner (drumroll, crown, champion crest, the guild's anthem without voices).
+ * `finishLabel` is the button that follows; the phase is already set by the caller.
+ */
+function renderGuildCrown(finishLabel) {
+    const crown = ceremonyData.guildCrown;
+    const stage = $('ceremony-stage-area');
+    if (!crown || !guildCrownView || !stage) { advanceCeremony(); return; }
+    const garden = ceremonyData.mode === 'growth_festival';
+    ceremonyData.guildCrownShown = true;
+    ladderOff();
+    silenceAICommentary();
+    stopCeremonyOneShots({ fade: 0.8 });
+    setScene('guild', { realm: garden ? 'day' : 'violet' });
+    stage.innerHTML = guildCrownView.guildCrownHtml(crown, { className: ceremonyData.className, variant: garden ? 'day' : 'night' });
+    stage.scrollTop = 0;
+    setHeading('', '');
+    setHerald('');
+    const box = stage.querySelector('.gcr');
+    const resumeMusic = () => {
+        ceremonyData.guildAnthemOn = false;
+        if (ceremonyData.active && !isCeremonyAudioMuted()) playCeremonyTrack(ceremonyData.music || (garden ? 'garden_theme' : 'arena_theme'), { fade: 1.6 });
+    };
+    const hooks = {
+        fx: ceremonyFx,
+        sfx: (name) => playCeremonySfx(name),
+        drumroll: (on, { crash = true } = {}) => (on ? startCeremonyDrumroll(2.4) : stopCeremonyDrumroll({ crash })),
+        herald: (text) => setHerald(text),
+        pointOf: (el) => fxPoint(el),
+        muted: () => isCeremonyAudioMuted(),
+        musicOff: () => { ceremonyData.guildAnthemOn = true; stopCeremonyMusic({ fade: 1.2 }); },
+        musicBack: resumeMusic,
+    };
+    setAction('The banners are hung…', null, { disabled: true });
+    runTimeline(guildCrownView.guildCrownRevealSteps(box, crown, hooks), () => {
+        if (!ceremonyData.active || !box.isConnected) return;
+        setAction('👑 Crown the Guild of the Month', () => {
+            setAction(finishLabel, advanceCeremony);
+            runTimeline(guildCrownView.guildCrownCrownSteps(box, crown, hooks));
+        });
+    });
+    // Next (or Space) while the banners are told fast-forwards them, as everywhere else.
+    const btn = $('ceremony-action-btn');
+    if (btn) {
+        btn.disabled = false;
+        btn.onclick = () => { if (!pressTooSoon()) finishTimeline(); };
+    }
+}
+
 function renderArenaOutro() {
     const stage = $('ceremony-stage-area');
     ladderOff();
@@ -1836,8 +1924,19 @@ function advanceCeremony() {
     if (ceremonyData.phase === 'final_leaderboard') {
         renderStandings();
         ceremonyData.reachedFinale = true;
+        if (hasGuildCrown()) {
+            ceremonyData.phase = 'guild_crown';
+            setAction(GUILD_CROWN_LABEL, advanceCeremony);
+        } else {
+            ceremonyData.phase = 'end';
+            setAction('Finish Ceremony', advanceCeremony);
+        }
+        return;
+    }
+
+    if (ceremonyData.phase === 'guild_crown') {
         ceremonyData.phase = 'end';
-        setAction('Finish Ceremony', advanceCeremony);
+        renderGuildCrown('Finish Ceremony');
         return;
     }
 
@@ -2137,23 +2236,27 @@ function advanceGrowthCeremony() {
             setAction(`Our ${ceremonyData.monthName} Story 📖`, advanceCeremony);
             ceremonyData.phase = 'growth_moments';
         } else {
-            setAction('Finish Ceremony 🌿', advanceCeremony);
+            setAction(gardenFinishLabel(), advanceCeremony);
             ceremonyData.phase = 'growth_end';
         }
         return;
     }
     if (ceremonyData.phase === 'growth_ascent') {
         ceremonyData.phase = hasMoments() ? 'growth_moments' : 'growth_end';
-        renderAscent(hasMoments() ? `Our ${ceremonyData.monthName} Story 📖` : 'Finish Ceremony 🌿');
+        renderAscent(hasMoments() ? `Our ${ceremonyData.monthName} Story 📖` : gardenFinishLabel());
         return;
     }
     if (ceremonyData.phase === 'growth_moments') {
         ceremonyData.phase = 'growth_end';
         if (!hasMoments()) { advanceGrowthCeremony(); return; }
-        renderMoments('Finish Ceremony 🌿');
+        renderMoments(gardenFinishLabel());
         return;
     }
     if (ceremonyData.phase === 'growth_end') {
+        if (hasGuildCrown() && !ceremonyData.guildCrownShown) {
+            renderGuildCrown('Finish Ceremony 🌿');
+            return;
+        }
         if (!ceremonyData.replay) saveCeremonyComplete();
         renderGardenEnd();
         setAction('Close', closeCeremony);

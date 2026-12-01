@@ -1176,6 +1176,27 @@ export function renderGuildsTab({ reason = 'open' } = {}) {
     _initFortuneLedgerCollapse();
     _initFortuneLedgerNav();
     _renderFortunesLog();
+    if (reason === 'open') _maybeCrownLastChapter();
+}
+
+/**
+ * In the first days of a new month the Hall opens with last month's crowning (the Guild of
+ * the Month), once per device. The scene and its sounds load only then.
+ */
+let _crownChecked = false;
+function _maybeCrownLastChapter() {
+    if (_crownChecked) return;
+    _crownChecked = true;
+    setTimeout(() => {
+        const tab = document.getElementById('guilds-tab');
+        if (!tab || tab.classList.contains('hidden') || document.documentElement.classList.contains('cer-open')) {
+            _crownChecked = false;
+            return;
+        }
+        import('../../features/ceremonyGuildCrown.js')
+            .then((m) => m.maybeCrownLastChapterInHall())
+            .catch((err) => console.warn('Guild of the Month skipped:', err));
+    }, 900);
 }
 
 /** A Wheel or Spotlight covering the Hall, or a hidden window: the news waits to be seen. */

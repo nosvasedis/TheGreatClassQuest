@@ -3,6 +3,7 @@
 //   npx vite --config ceremony-preview.vite.mjs --port 3007 → /ceremony-preview.html
 // ?league=A|B|C|D|Junior A|Junior B|Pre-Junior   ?classes=1..8   ?heroes=2..24   ?tie=1
 // ?cross=0 (no Portal crossing)   ?sky=1 (our class far past its goal, on the Starward Way)   ?quiet=1 (no month moments)   ?tier=lite   ?shot=1   ?resume=phase:index
+// ?guild=owl_wisdom|...|none   ?guildtie=1 (the Guild of the Month)
 const params = new URLSearchParams(location.search);
 if (params.has('shot')) document.body.classList.add('pv-shot');
 if (params.get('tier') === 'lite') {
@@ -139,7 +140,27 @@ const quizzes = quiet ? [] : [
 ];
 
 window.__pvLogs = logs;
-window.__pvCollections = { quest_history: [], quiz_of_the_week: quizzes, ember_oaths: oaths, quest_bounties: bounties };
+// The Crown Race Chapter of the month: Glory per member decides the Guild of the Month.
+// ?guild=dragon_flame|grizzly_might|owl_wisdom|phoenix_rising picks the winner, ?guildtie=1 makes two share it, ?guild=none leaves the scene out.
+const guildWinner = params.get('guild') || 'owl_wisdom';
+const guildScores = guildWinner === 'none' ? [] : GUILDS.map((gid, gi) => {
+    const members = {};
+    let glory = 0;
+    students.filter((s) => s.guildId === gid).forEach((s, i) => {
+        const base = gid === guildWinner ? 14 : 6 + gi * 2;
+        const g = Math.round((base + ((i * 7 + gi * 3) % 9)) * 10) / 10;
+        members[s.id] = g;
+        glory += g;
+    });
+    if (params.has('guildtie') && gid === GUILDS[(GUILDS.indexOf(guildWinner) + 1) % 4]) {
+        const winners = students.filter((s) => s.guildId === guildWinner);
+        const winnerGlory = winners.reduce((sum, s, i) => sum + Math.round((14 + ((i * 7 + GUILDS.indexOf(guildWinner) * 3) % 9)) * 10) / 10, 0);
+        const ids = Object.keys(members);
+        glory = (winnerGlory / winners.length) * ids.length;
+    }
+    return { id: gid, activeSchoolYearKey: year, chapters: { m2026_10: { glory, members } }, sealedChapters: { m2026_09: { crowns: [3, 5, 2, 1][gi], place: [2, 1, 3, 4][gi] } } };
+});
+window.__pvCollections = { quest_history: [], quiz_of_the_week: quizzes, ember_oaths: oaths, quest_bounties: bounties, guild_scores: guildScores };
 window.__pvHerald = () => pickOf(['The arena roars!', 'What a month, heroes!', 'Legends are made here.', '']);
 
 const { applySubscriptionPreview } = await import('./utils/subscription.js');

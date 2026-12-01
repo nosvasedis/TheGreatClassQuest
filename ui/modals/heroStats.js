@@ -21,6 +21,7 @@ import {
     isBonusOnlyAwardLog,
 } from '../../features/awardLogReasonMeta.js';
 import { getTeacherBoonForMonth } from '../../features/boons.js';
+import { getRisingStar, peekRisingStar } from '../../features/risingStars.js';
 import {
     getAssessmentAverage,
     getAssessmentValueLabel,
@@ -285,6 +286,15 @@ function portraitHtml(ctx) {
     return `<div class="hx-portrait${path ? ' hx-portrait--path' : ''}" style="--hx-ring:${Math.round(ring * 360)}deg">${face}${level}</div>`;
 }
 
+/** Crowned Rising Star at last month's Ceremony: a comet-gold tag that lands with a spark. */
+function risingStarTagHtml(star) {
+    return `
+                    <span class="hx-tag hx-tag--rising" data-hx-rising>
+                        <span class="hx-tag__coin" aria-hidden="true"><i class="fas fa-meteor"></i></span>
+                        <span class="hx-tag__text"><small>${esc(star.monthName ? `${star.monthName}'s` : 'Ceremony')}</small>Rising Star</span>
+                    </span>`;
+}
+
 function renderHead(ctx) {
     const { hero, classData, guild, path, gentle, today, staleMonth } = ctx;
     const monthName = today.toLocaleDateString('en-GB', { month: 'long' });
@@ -294,10 +304,12 @@ function renderHead(ctx) {
                         <span class="hx-tag__coin" aria-hidden="true">${coin}</span>
                         <span class="hx-tag__text"><small>${kicker}</small>${text}</span>
                     </span>`;
+    const rising = peekRisingStar(classData.id);
     const tags = [
         tag('class', esc(classData.logo || '📚'), 'Class', esc(classData.name || 'Class')),
         guild ? tag('guild', emblem ? `<img src="${esc(emblem)}" alt="">` : esc(guild.emoji || '🛡️'), 'Guild', esc(guild.name), `--hx-guild:${esc(guild.primary)}`) : '',
         hero.isHero ? tag('gold', '👑', 'Honour', 'Latest Hero of the Day') : '',
+        rising?.id === hero.id ? risingStarTagHtml(rising) : '',
         hero.isBirthday ? tag('rose', '🎂', 'Today', 'Birthday') : '',
         hero.isNameday ? tag('rose', '🫒', 'Today', 'Name day') : '',
     ].join('');
@@ -701,6 +713,14 @@ export async function openHeroStatsModal(studentId, opts = {}) {
         // Without the archive the current month still shows; past months stay unknown, never 0.
         fillYear({}, 'failed');
     });
+
+    // Last month's Rising Star: read once per class; the tag joins the banner when it lands.
+    if (peekRisingStar(ctx.classData.id) === undefined) {
+        getRisingStar(ctx.classData.id).then((star) => {
+            if (disposed || star?.id !== ctx.hero.id || shell.querySelector('[data-hx-rising]')) return;
+            shell.querySelector('.hx-tags')?.insertAdjacentHTML('beforeend', risingStarTagHtml(star));
+        }).catch(() => {});
+    }
 
     const close = () => { session?.dispose(); hideModal(MODAL_ID); };
     const onClick = (event) => {

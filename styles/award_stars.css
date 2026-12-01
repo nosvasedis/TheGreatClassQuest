@@ -728,11 +728,11 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 
 /* Each hero's cloud is lit a little differently: snow, lilac, aqua, dawn or mist.
    Heroes, prodigies, special days and the absent keep their own colours. */
-.aw-card[data-hue="snow"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--party):not(.is-absent) { --awc-belly: #d3dcf2; }
-.aw-card[data-hue="lilac"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--party):not(.is-absent) { --awc-mid: #f8f5ff; --awc-bot: #e9e2fc; --awc-belly: #d8ccf5; --awc-rim: rgba(176, 160, 230, 0.6); }
-.aw-card[data-hue="aqua"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--party):not(.is-absent) { --awc-mid: #f3fbff; --awc-bot: #dcf0fb; --awc-belly: #c2e0f4; --awc-rim: rgba(130, 190, 228, 0.62); }
-.aw-card[data-hue="dawn"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--party):not(.is-absent) { --awc-mid: #fffaf6; --awc-bot: #f6e7e9; --awc-belly: #ecd2d8; --awc-rim: rgba(214, 170, 190, 0.55); }
-.aw-card[data-hue="mist"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--party):not(.is-absent) { --awc-mid: #f6f9fc; --awc-bot: #e4eaf2; --awc-belly: #cdd7e5; --awc-rim: rgba(150, 170, 200, 0.58); }
+.aw-card[data-hue="snow"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising):not(.aw-card--party):not(.is-absent) { --awc-belly: #d3dcf2; }
+.aw-card[data-hue="lilac"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising):not(.aw-card--party):not(.is-absent) { --awc-mid: #f8f5ff; --awc-bot: #e9e2fc; --awc-belly: #d8ccf5; --awc-rim: rgba(176, 160, 230, 0.6); }
+.aw-card[data-hue="aqua"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising):not(.aw-card--party):not(.is-absent) { --awc-mid: #f3fbff; --awc-bot: #dcf0fb; --awc-belly: #c2e0f4; --awc-rim: rgba(130, 190, 228, 0.62); }
+.aw-card[data-hue="dawn"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising):not(.aw-card--party):not(.is-absent) { --awc-mid: #fffaf6; --awc-bot: #f6e7e9; --awc-belly: #ecd2d8; --awc-rim: rgba(214, 170, 190, 0.55); }
+.aw-card[data-hue="mist"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising):not(.aw-card--party):not(.is-absent) { --awc-mid: #f6f9fc; --awc-bot: #e4eaf2; --awc-belly: #cdd7e5; --awc-rim: rgba(150, 170, 200, 0.58); }
 
 /* Pre-drawn glow behind the cloud (hero, prodigy, and the award flare). */
 .aw-cloud__halo {
@@ -761,12 +761,26 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     --awc-halo: rgba(110, 231, 183, 0.45);
 }
 
+/* Rising Star: a twilight lilac cloud with gold glints, the colour of the ceremony's comet. */
+.aw-card--rising:not(.aw-card--hero) {
+    --awc-top: #fefcff;
+    --awc-mid: #f6f0ff;
+    --awc-bot: #e2d4fb;
+    --awc-belly: #d4c2f7;
+    --awc-rim: rgba(167, 139, 250, 0.72);
+    --awc-shelf: rgba(91, 33, 182, 0.16);
+    --awc-halo: rgba(196, 181, 253, 0.55);
+}
+
+.aw-card--rising .aw-cloud__glints path { fill: #fbbf24; }
+
 .aw-card--hero .aw-cloud__halo,
-.aw-card--prodigy .aw-cloud__halo { opacity: 1; }
+.aw-card--prodigy .aw-cloud__halo,
+.aw-card--rising .aw-cloud__halo { opacity: 1; }
 
 /* Birthday: a rose-pink cloud with pink glints. Name day: an Aegean olive-gold cloud.
    Hero of the Day and Prodigy colours win when a hero holds both. */
-.aw-card--birthday:not(.aw-card--hero):not(.aw-card--prodigy) {
+.aw-card--birthday:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising) {
     --awc-top: #fffafc;
     --awc-mid: #fff0f7;
     --awc-bot: #fbd3e7;
@@ -775,7 +789,7 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     --awc-halo: rgba(249, 168, 212, 0.5);
 }
 
-.aw-card--nameday:not(.aw-card--hero):not(.aw-card--prodigy) {
+.aw-card--nameday:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising) {
     --awc-top: #fdfdf6;
     --awc-mid: #f6f8e8;
     --awc-bot: #dfe8bf;
@@ -804,10 +818,10 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     --awc-glint: #fef9c3;
 }
 
-#app-screen.header-night .aw-card[data-hue="lilac"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--party):not(.is-absent) { --awc-mid: #ebe6ff; --awc-bot: #c3b6ef; }
-#app-screen.header-night .aw-card[data-hue="aqua"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--party):not(.is-absent) { --awc-mid: #e3f1ff; --awc-bot: #a9c8ec; }
-#app-screen.header-night .aw-card[data-hue="dawn"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--party):not(.is-absent) { --awc-mid: #f1e9fb; --awc-bot: #cdb6dc; }
-#app-screen.header-night .aw-card[data-hue="mist"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--party):not(.is-absent) { --awc-mid: #e6ebf7; --awc-bot: #b5c0db; }
+#app-screen.header-night .aw-card[data-hue="lilac"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising):not(.aw-card--party):not(.is-absent) { --awc-mid: #ebe6ff; --awc-bot: #c3b6ef; }
+#app-screen.header-night .aw-card[data-hue="aqua"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising):not(.aw-card--party):not(.is-absent) { --awc-mid: #e3f1ff; --awc-bot: #a9c8ec; }
+#app-screen.header-night .aw-card[data-hue="dawn"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising):not(.aw-card--party):not(.is-absent) { --awc-mid: #f1e9fb; --awc-bot: #cdb6dc; }
+#app-screen.header-night .aw-card[data-hue="mist"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising):not(.aw-card--party):not(.is-absent) { --awc-mid: #e6ebf7; --awc-bot: #b5c0db; }
 
 #app-screen.header-night .aw-card--hero {
     --awc-top: #fffbeb;
@@ -821,13 +835,19 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     --awc-bot: #a9dcc4;
 }
 
-#app-screen.header-night .aw-card--birthday:not(.aw-card--hero):not(.aw-card--prodigy) {
+#app-screen.header-night .aw-card--rising:not(.aw-card--hero) {
+    --awc-top: #f8f4ff;
+    --awc-mid: #e9dfff;
+    --awc-bot: #bba6ee;
+}
+
+#app-screen.header-night .aw-card--birthday:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising) {
     --awc-top: #fff6fb;
     --awc-mid: #fbe3ef;
     --awc-bot: #e9b3cf;
 }
 
-#app-screen.header-night .aw-card--nameday:not(.aw-card--hero):not(.aw-card--prodigy) {
+#app-screen.header-night .aw-card--nameday:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising) {
     --awc-top: #fbfcf1;
     --awc-mid: #eef2d8;
     --awc-bot: #cdd8a2;
@@ -1140,6 +1160,85 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 
 .aw-portrait__laurel { animation: aw-laurel-grow 0.7s cubic-bezier(0.34, 1.4, 0.64, 1) both; transform-origin: 50% 50%; }
 
+/*
+ * Rising Star: a comet climbs the portrait's left side. On arrival its trail draws upward
+ * and the star lands with a spin (once, transform/opacity/dash only); it twinkles only while
+ * the cloud is pointed at, like everything else on the Award clouds.
+ */
+.aw-portrait__rising {
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    top: 50%;
+    width: 8rem;
+    height: 8rem;
+    margin: -4rem 0 0 -4rem;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.aw-rise__trail {
+    fill: none;
+    stroke: #c4b5fd;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 0;
+    opacity: 0.85;
+    animation: aw-rise-trail 0.9s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+
+.aw-rise__bead {
+    fill: #fde68a;
+    stroke: #8b5cf6;
+    stroke-width: 0.7;
+    animation: aw-rise-bead 0.5s ease-out both;
+    animation-delay: calc(var(--b) * 70ms + 150ms);
+}
+
+.aw-rise__glow { fill: rgba(250, 204, 21, 0.28); }
+.aw-rise__star { fill: #fcd34d; stroke: #7c3aed; stroke-width: 1.6; stroke-linejoin: round; }
+.aw-rise__core { fill: #fffbeb; }
+.aw-rise__glint { fill: none; stroke: #fef3c7; stroke-width: 1.6; stroke-linecap: round; opacity: 0; }
+
+.aw-rise__head {
+    transform-box: fill-box;
+}
+
+.aw-rise__spin {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: aw-rise-land 0.75s cubic-bezier(0.34, 1.5, 0.64, 1) 0.55s both;
+}
+
+@keyframes aw-rise-trail {
+    from { stroke-dashoffset: 100; opacity: 0; }
+    to { stroke-dashoffset: 0; opacity: 0.85; }
+}
+
+@keyframes aw-rise-bead {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes aw-rise-land {
+    from { opacity: 0; transform: translateY(14px) scale(0.3) rotate(-160deg); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes aw-rise-twinkle {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    50% { transform: scale(1.16) rotate(18deg); }
+}
+
+@keyframes aw-rise-glint {
+    0%, 100% { opacity: 0; }
+    50% { opacity: 0.9; }
+}
+
+.aw-card.is-afloat:is(:hover, :focus-within) .aw-rise__spin { animation: aw-rise-twinkle 1.8s ease-in-out infinite; }
+.aw-card.is-afloat:is(:hover, :focus-within) .aw-rise__glint { animation: aw-rise-glint 1.8s ease-in-out infinite; }
+
 /* Gold purse: a minted coin on a little tag. */
 .aw-purse {
     position: absolute;
@@ -1186,7 +1285,8 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 }
 
 /* A Prodigy's laurel curls round the portrait's left side, so the familiar steps a little aside. */
-.aw-card--prodigy .aw-familiar { right: calc(50% + 3.7rem); }
+.aw-card--prodigy .aw-familiar,
+.aw-card--rising .aw-familiar { right: calc(50% + 3.7rem); }
 
 /* Familiars rest on the tab and walk only when pointed at, to keep the page calm and cheap. */
 .aw-familiar .familiar-sprite { animation-play-state: paused !important; }
@@ -1279,6 +1379,15 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 }
 
 .aw-honour--prodigy { color: #065f46; background: #d1fae5; border-color: #6ee7b7; }
+
+.aw-honour--rising {
+    color: #4c1d95;
+    background: linear-gradient(180deg, #faf5ff, #e9d5ff);
+    border-color: #a78bfa;
+    box-shadow: inset 0 -1px 0 rgba(251, 191, 36, 0.55);
+}
+
+.aw-honour--rising .fa-meteor { color: #d97706; }
 .aw-honour--party { color: #9d174d; background: #fce7f3; border-color: #f9a8d4; }
 .aw-honour--welcome { color: #075985; background: #e0f2fe; border-color: #7dd3fc; }
 
@@ -2298,6 +2407,10 @@ body.projector-mode .aw-desk__arrive {
     .aw-card .aw-boon__heart,
     .aw-card .aw-portrait__levelup,
     .aw-card .aw-portrait__laurel,
+    .aw-card .aw-rise__trail,
+    .aw-card .aw-rise__bead,
+    .aw-card .aw-rise__spin,
+    .aw-card .aw-rise__glint,
     .aw-card .aw-desk__sun,
     .aw-card .aw-desk__welcome::after,
     .aw-card .aw-desk__moon,

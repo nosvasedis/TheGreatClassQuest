@@ -4,6 +4,7 @@
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import { getQuestLeagueDefinition } from '../../constants.js';
+import { getRisingStar, peekRisingStar } from '../../features/risingStars.js';
 import { getGuildById, getGuildEmblemUrl } from '../../features/guilds.js';
 import { HERO_CLASSES } from '../../features/heroClasses.js';
 import { getHeroTitle } from '../../features/heroSkillTree.js';
@@ -108,6 +109,7 @@ function gatherContext(classData) {
     return {
         classData,
         isMine,
+        risingStar: peekRisingStar(classId) || null,
         league,
         gentle,
         view,
@@ -262,6 +264,7 @@ function renderHeroCard(hero, ctx) {
     const title = heroClass ? (hero.heroLevel > 0 ? getHeroTitle(hero.heroClass, hero.heroLevel) : hero.heroClass) : '';
     const badges = [
         hero.isHero ? '<span class="crm-badge crm-badge--crown" title="Latest Hero of the Day">👑</span>' : '',
+        ctx.risingStar?.id === hero.id ? `<span class="crm-badge crm-badge--rising" title="${escapeHtml(ctx.risingStar.monthName ? `${ctx.risingStar.monthName}'s Rising Star` : 'Rising Star')}">🌠</span>` : '',
         hero.isBirthday ? '<span class="crm-badge" title="Birthday today">🎂</span>' : '',
         hero.isNameday ? '<span class="crm-badge" title="Name day today">🎈</span>' : ''
     ].join('');
@@ -378,6 +381,15 @@ export function openClassRosterModal(classId, hooks = {}) {
         if (host) host.innerHTML = renderRosterList(ctx, ui);
         shell.querySelectorAll('[data-crm-sort]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.crmSort === ui.sort)));
     };
+
+    // Last month's Rising Star wears a comet badge once the Ceremony's answer is read.
+    if (peekRisingStar(classId) === undefined) {
+        getRisingStar(classId).then((star) => {
+            if (!star || ctx.risingStar?.id === star.id || !shell.isConnected || ctx.classData.id !== classId) return;
+            ctx.risingStar = star;
+            refreshRoster();
+        }).catch(() => {});
+    }
 
     const close = () => { session?.dispose(); hideModal(MODAL_ID); };
     let heroStats = null;

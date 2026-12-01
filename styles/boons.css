@@ -1118,6 +1118,15 @@
 
 .tb-student__prodigy .fa-crown { color: #f59e0b; font-size: 0.6rem; }
 
+/* Last month's Rising Star, crowned at the Ceremony. */
+.tb-student__rising {
+    color: #5b21b6;
+    background: linear-gradient(180deg, #faf5ff, #e9d5ff);
+    box-shadow: inset 0 -1px 0 rgba(251, 191, 36, 0.6);
+}
+
+.tb-student__rising .fa-meteor { color: #d97706; font-size: 0.6rem; }
+
 .tb-empty {
     grid-column: 1 / -1;
     display: flex;

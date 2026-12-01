@@ -129,6 +129,11 @@ const ARRIVE = {
         { opacity: 1, scale: '1.2', rotate: '5deg', filter: 'brightness(1.7)', offset: 0.55 },
         { opacity: 1, scale: '1', rotate: '0deg', filter: 'brightness(1)' }
     ],
+    comet: [
+        { opacity: 0, translate: '-26px 18px', scale: '0.5', rotate: '-24deg', filter: 'brightness(2.4)' },
+        { opacity: 1, translate: '3px -3px', scale: '1.12', rotate: '4deg', filter: 'brightness(1.6)', offset: 0.6 },
+        { opacity: 1, translate: '0 0', scale: '1', rotate: '0deg', filter: 'brightness(1)' }
+    ],
     drop: [
         { opacity: 0, translate: '0 -28px', scale: '1.5', rotate: '-20deg' },
         { opacity: 1, translate: '0 3px', scale: '0.94', rotate: '5deg', offset: 0.6 },
@@ -250,6 +255,13 @@ const BADGES = {
             ? (sparkle(list, centre(r).x, centre(r).y, { count: 12, colors: GOLD, spread: 42 }),
                 sparkle(list, centre(r).x, centre(r).y, { count: 1, shape: 'ring', colors: ['#fcd34d'], size: 14, spread: 40, duration: 700 }))
             : sparkle(list, centre(r).x, centre(r).y, { count: 9, colors: GOLD, shape: 'dot', spread: 22, fall: 22, duration: 1000, size: 6 })
+    },
+    'rising-star': {
+        arrive: 'comet', ms: 820, leave: 'goldDust', leaveMs: 640,
+        fx: (list, r, arriving) => arriving
+            ? (sparkle(list, r.left + 8, r.top + r.height * 0.8, { count: 7, colors: ['#c4b5fd', '#a78bfa', '#ffffff'], shape: 'dot', spread: 16, rise: 10, size: 5, duration: 700 }),
+                sparkle(list, centre(r).x, centre(r).y, { count: 10, colors: ['#fde047', '#c4b5fd', '#fff7c2'], spread: 36, delay: 380 }))
+            : sparkle(list, centre(r).x, centre(r).y, { count: 7, colors: ['#c4b5fd', '#fde047'], shape: 'dot', spread: 18, rise: 16, size: 5 })
     },
     crown: {
         arrive: 'drop', ms: 820, leave: 'rise', leaveMs: 600,

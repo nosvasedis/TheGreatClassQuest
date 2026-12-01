@@ -212,6 +212,18 @@
 .hx-tag--guild .hx-tag__text { text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); }
 .hx-tag--gold { --hx-t1: #fff3c4; --hx-t2: #f6b93b; --hx-tedge: #a8640b; --hx-tink: #4a2f02; }
 .hx-tag--rose { --hx-t1: #ffe4f1; --hx-t2: #f472b6; --hx-tedge: #9d174d; --hx-tink: #500724; }
+.hx-tag--rising { --hx-t1: #f5efff; --hx-t2: #a78bfa; --hx-tedge: #5b21b6; --hx-tink: #2e1065; }
+.hx-tag--rising .hx-tag__coin { color: #fde68a; font-size: 0.85rem; text-shadow: 0 0 6px rgba(253, 224, 71, 0.8); background: radial-gradient(circle at 35% 30%, #8b5cf6, #3b0764 80%); }
+.hx-tag--rising { animation: hx-rising-land 0.8s cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+
+@keyframes hx-rising-land {
+    from { opacity: 0; transform: translate(-14px, 10px) scale(0.7); filter: brightness(1.8); }
+    to { opacity: 1; transform: none; filter: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hx-tag--rising { animation: none; }
+}
 
 /* Wax seal: the hero's place in the class this month. */
 .hx-seal {

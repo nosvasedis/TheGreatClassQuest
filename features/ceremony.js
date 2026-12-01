@@ -44,6 +44,7 @@ import { resolveCeremonyMode, buildGrowthSpotlights, chooseCanonicalWinners, cho
 import { getCeremonyStarVerdict, ensureCeremonyStarVerdict } from './ceremonyStarCheck.js';
 import { rankForLevel } from './questRanksCore.mjs';
 import { buildQuestAscent, crossedPortalInMonth, hasNextQuestMonth, nextMonthKeyOf } from './ceremonyAscentCore.mjs';
+import { noteRisingStarCrowned } from './risingStars.js';
 import { prepareCeremonySnapshot, lockCeremonySnapshot, saveCeremonyPlayback, ceremonySnapshotId, stripUndefinedDeep } from './ceremonySnapshots.js';
 import { buildMonthMoments, buildMonthHonours } from './ceremonyMomentsCore.mjs';
 import { buildHeroMarks, earlierSchoolMonths } from './ceremonyMarksCore.mjs';
@@ -2183,6 +2184,8 @@ async function saveCeremonyComplete() {
         if (!c.ceremonyHistory) c.ceremonyHistory = {};
         c.ceremonyHistory[monthKey] = { ...(c.ceremonyHistory[monthKey] || {}), complete: true, watchedAt };
     }
+    // The crowned Rising Star wears the badge from now on (clouds, Hero's Challenge, Hero stats).
+    if (ceremonyData.mode !== 'growth_festival') noteRisingStarCrowned(classId, monthKey, ceremonyData.risingStar || null);
     updateCeremonyStatus();
     try {
         await updateDoc(doc(db, `${PUBLIC_DATA_PATH}/classes`, classId), {

@@ -11,6 +11,7 @@ import { buildAwardCloudSvg } from '../../features/awardCloudCard.mjs';
 import { isMonthFinaleLesson, monthFinaleContextFrom } from '../../features/monthFinale.js';
 import { getReigningProdigies, peekReigningProdigies, rankClassHeroesThisMonth } from '../../features/heroMonthStandings.js';
 import { formatStandingsStars } from '../tabs/heroStandings.js';
+import { getRisingStar, peekRisingStar } from '../../features/risingStars.js';
 
 const TEACHER_BOON_FIXED_STARS = 2;
 const TEACHER_BOON_STEPS = [
@@ -140,11 +141,15 @@ function renderTeacherBoonStudentGrid() {
     }
 
     const prodigies = peekReigningProdigies()[teacherBoonModalState.classId];
+    const rising = peekRisingStar(teacherBoonModalState.classId) || null;
     grid.innerHTML = students.map((student, index) => {
         const isSelected = teacherBoonModalState.selectedStudentId === student.id;
         const rankBadge = sealed ? '' : renderTeacherBoonRankBadge(student, students);
         const prodigyChip = prodigies?.has(student.id)
             ? `<span class="tb-student__prodigy" title="${prodigies.size > 1 ? 'Reigning Co-Prodigy' : 'Reigning Prodigy of the Month'}"><i class="fas fa-crown" aria-hidden="true"></i>${prodigies.size > 1 ? 'Co-Prodigy' : 'Prodigy'}</span>`
+            : '';
+        const risingChip = rising?.id === student.id
+            ? `<span class="tb-student__prodigy tb-student__rising" title="${escapeHtml(rising.monthName ? `${rising.monthName}'s Rising Star` : 'Rising Star')}"><i class="fas fa-meteor" aria-hidden="true"></i>Rising Star</span>`
             : '';
 
         return `
@@ -158,7 +163,7 @@ function renderTeacherBoonStudentGrid() {
                 ${rankBadge}
                 <span class="tb-student__avatar-wrap">${renderAvatar(student, 'tb-student__avatar')}</span>
                 <span class="tb-student__name">${escapeHtml(student.name)}</span>
-                ${prodigyChip}
+                ${prodigyChip}${risingChip}
                 ${sealed ? '' : `<span class="tb-student__stars"><i class="fas fa-star" aria-hidden="true"></i>${formatStandingsStars(student.stars)}<span class="sr-only"> stars this month</span></span>`}
             </button>
         `;
@@ -411,6 +416,10 @@ export function openTeacherBoonModal() {
     const prodigiesShown = peekReigningProdigies();
     getReigningProdigies().then((prodigies) => {
         if (prodigies !== prodigiesShown && teacherBoonModalState.classId === classId) renderTeacherBoonStudentGrid();
+    }).catch(quietly('ui/modals/teacherBoon.js'));
+    const risingShown = peekRisingStar(classId);
+    getRisingStar(classId).then((star) => {
+        if ((star?.id || null) !== (risingShown?.id || null) && teacherBoonModalState.classId === classId) renderTeacherBoonStudentGrid();
     }).catch(quietly('ui/modals/teacherBoon.js'));
 }
 

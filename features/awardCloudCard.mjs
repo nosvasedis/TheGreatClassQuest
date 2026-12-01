@@ -196,6 +196,45 @@ const PRODIGY_LAUREL_SVG = (() => {
     return `<svg class="aw-portrait__laurel" viewBox="0 0 128 128" aria-hidden="true" focusable="false">${stem}${leaves.join('')}${berries}${knot}</svg>`;
 })();
 
+/*
+ * Rising Star: a little comet climbing the portrait's left side, its trail of beads
+ * rising from under the portrait to a gold star at nine o'clock (below the level-up badge).
+ * Never shares a cloud with the Prodigy laurel: the ceremony never crowns both.
+ * Board: 128 x 128 like the laurel, portrait centre at 64,64.
+ */
+const RISING_STAR_SVG = (() => {
+    const cx = 64; const cy = 64; const R = 52;
+    const rad = (d) => (d * Math.PI) / 180;
+    const pt = (deg, r = R) => [cx + r * Math.cos(rad(deg)), cy + r * Math.sin(rad(deg))];
+    const f = (n) => n.toFixed(1);
+    const from = 112; const to = 176; // 7 o'clock up to 9 o'clock
+    const [sx, sy] = pt(from); const [ex, ey] = pt(to - 6);
+    const trail = `<path class="aw-rise__trail" pathLength="100" d="M${f(sx)} ${f(sy)}A${R} ${R} 0 0 1 ${f(ex)} ${f(ey)}"/>`;
+    const beads = [];
+    const n = 7;
+    for (let i = 0; i < n; i += 1) {
+        const t = i / (n - 1);
+        const [x, y] = pt(from + 4 + t * (to - from - 14), R + (i % 2 ? 3.2 : -3.2));
+        beads.push(`<circle class="aw-rise__bead" style="--b:${i}" cx="${f(x)}" cy="${f(y)}" r="${f(1.1 + t * 2)}"/>`);
+    }
+    const [hx, hy] = pt(to);
+    const star = (r) => {
+        const pts = [];
+        for (let k = 0; k < 10; k += 1) {
+            const a = rad(-90 + k * 36);
+            const rr = k % 2 ? r * 0.46 : r;
+            pts.push(`${f(rr * Math.cos(a))} ${f(rr * Math.sin(a))}`);
+        }
+        return `M${pts.join('L')}Z`;
+    };
+    const head = `<g class="aw-rise__head" transform="translate(${f(hx)} ${f(hy)})">`
+        + `<circle class="aw-rise__glow" r="13"/>`
+        + `<g class="aw-rise__spin"><path class="aw-rise__star" d="${star(13)}"/>`
+        + `<path class="aw-rise__core" d="${star(5.6)}"/></g>`
+        + `<path class="aw-rise__glint" d="M0 -18v6M0 12v6M-18 0h6M12 0h6"/></g>`;
+    return `<svg class="aw-portrait__rising" viewBox="0 0 128 128" aria-hidden="true" focusable="false">${trail}${beads.join('')}${head}</svg>`;
+})();
+
 /* Hero of the Day crown: a small drawn gold crown resting on the portrait ring. */
 const HERO_CROWN_SVG = '<svg class="aw-portrait__crown" viewBox="0 0 40 30" aria-hidden="true" focusable="false">'
     + '<path class="aw-crown__body" d="M5 23L3 7l9 7 8-11 8 11 9-7-2 16z"/>'
@@ -222,7 +261,7 @@ function portraitHtml(view) {
     const crown = view.honours?.heroOfDay
         ? HERO_CROWN_SVG
         : '';
-    const laurel = view.honours?.prodigy ? PRODIGY_LAUREL_SVG : '';
+    const laurel = view.honours?.prodigy ? PRODIGY_LAUREL_SVG : (view.honours?.risingStar ? RISING_STAR_SVG : '');
     const aura = view.heroClass?.aura ? ` style="--aura:${esc(view.heroClass.aura)}"` : '';
     return `<div class="aw-portrait"${aura}>${laurel}<span class="aw-portrait__ring" aria-hidden="true"></span>${face}${guild}${levelUp}${crown}</div>`;
 }
@@ -245,7 +284,7 @@ function heroRibbonHtml(view) {
         + `<span class="aw-ribbon__text">${esc(view.heroClass.title)}</span></span>`;
 }
 
-/** Small honours under the name: Hero of the Day, last month's Prodigy, special days, a welcome back. */
+/** Small honours under the name: Hero of the Day, last month's Prodigy and Rising Star, special days, a welcome back. */
 export function buildAwardHonoursHtml(honours = {}) {
     const chips = [];
     if (honours.heroOfDay) {
@@ -254,6 +293,9 @@ export function buildAwardHonoursHtml(honours = {}) {
     if (honours.prodigy) {
         const epithet = honours.coProdigy ? 'Co-Prodigy' : 'Prodigy of the Month';
         chips.push(`<span class="aw-honour aw-honour--prodigy" title="${esc(honours.prodigyMonth ? `${honours.prodigyMonth}'s ${epithet}` : epithet)}"><i class="fas fa-medal" aria-hidden="true"></i>${epithet}</span>`);
+    }
+    if (honours.risingStar) {
+        chips.push(`<span class="aw-honour aw-honour--rising" title="${esc(honours.risingStarMonth ? `${honours.risingStarMonth}'s Rising Star: the biggest climb of the month` : 'Rising Star: the biggest climb of the month')}"><i class="fas fa-meteor" aria-hidden="true"></i>Rising Star</span>`);
     }
     if (honours.occasion === 'birthday') {
         chips.push('<span class="aw-honour aw-honour--party" title="Birthday today: the first star opens a +2.5 bonus"><i class="fas fa-cake-candles" aria-hidden="true"></i>Birthday!</span>');
@@ -426,6 +468,7 @@ export function buildAwardCloudCardHtml(view) {
         locked ? 'is-locked' : '',
         honours.heroOfDay ? 'aw-card--hero' : '',
         honours.prodigy ? 'aw-card--prodigy' : '',
+        honours.risingStar ? 'aw-card--rising' : '',
         honours.occasion ? 'aw-card--party' : '',
         honours.occasion ? `aw-card--${honours.occasion === 'nameday' ? 'nameday' : 'birthday'}` : ''
     ].filter(Boolean).join(' ');

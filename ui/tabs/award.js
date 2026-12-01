@@ -47,6 +47,7 @@ import { playAttendanceTurn, readCloudPalette } from '../awardFx.js';
 import { renderAwardPhoneStage, syncAwardPhoneStage } from '../awardPhoneStage.js';
 import { bindAwardRollTips, hideAwardRollTip, refreshAwardRollTip, registerAwardTipBuilder } from '../awardRollTip.js';
 import { classHeroBoonEligibility } from '../../features/heroMonthStandings.js';
+import { getRisingStar, peekRisingStar } from '../../features/risingStars.js';
 
 // --- REIGNING PRODIGY CACHE (previous month, with tie-breaker) ---
 let _awardProdigyCacheKey = null;
@@ -291,6 +292,7 @@ function buildAwardClassContext(classId, studentsInClass) {
         reigningHero: state.get('reigningHero'),
         prodigySet: getCachedProdigySet(classId) || new Set(),
         prodigyMonth: getProdigyMonthName(),
+        risingStar: peekRisingStar(classId) || null,
         heroProgressionEnabled: canUseFeature('heroProgression'),
         familiarsEnabled: canUseFeature('familiars'),
         modifier: getAwardDayModifier(classId)
@@ -377,6 +379,8 @@ function buildStudentCloudView(student, ctx, index = 0) {
             prodigy: ctx.prodigySet.has(student.id),
             coProdigy: ctx.prodigySet.has(student.id) && ctx.prodigySet.size > 1,
             prodigyMonth: ctx.prodigyMonth,
+            risingStar: Boolean(ctx.risingStar && ctx.risingStar.id === student.id),
+            risingStarMonth: ctx.risingStar?.monthName || '',
             occasion: getOccasion(student, ctx),
             welcomedBack: reasonToday === 'welcome_back'
         },
@@ -876,6 +880,15 @@ export function renderAwardStarsStudentList(selectedClassId, fullRender = true) 
             // A tie turns every winner into a Co-Prodigy, so a size change repaints them all.
             if (prodigies.size !== known.size) changed.push(...prodigies);
             new Set(changed).forEach((id) => refreshAwardCloud(id));
+        }).catch(quietly('ui/tabs/award.js'));
+
+        // Last month's Rising Star (crowned at the Ceremony): read once, then the comet lands.
+        const knownRising = ctx.risingStar?.id || null;
+        void getRisingStar(selectedClassId).then((star) => {
+            if (state.get('globalSelectedClassId') !== selectedClassId) return;
+            const id = star?.id || null;
+            if (id === knownRising) return;
+            [knownRising, id].filter(Boolean).forEach((sid) => refreshAwardCloud(sid));
         }).catch(quietly('ui/tabs/award.js'));
     };
 

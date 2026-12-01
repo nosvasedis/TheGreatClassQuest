@@ -27,6 +27,7 @@ import {
     rankHeroes
 } from '../../features/heroRanking.js';
 import { getReigningProdigies, heroMonthRecords, heroMonthStars } from '../../features/heroMonthStandings.js';
+import { getRisingStars } from '../../features/risingStars.js';
 import {
     annotateStandingsChanges,
     buildStandingsSnapshot,
@@ -736,6 +737,27 @@ async function reigningProdigiesQuickly() {
     return {};
 }
 
+// Last month's Rising Stars (one finished-ceremony read per class, cached for the
+// month). Same rule as the Prodigies: the board never waits long; late news redraws it.
+let _risingPending = null;
+async function reigningRisingStarsQuickly(classIds) {
+    const fetch = getRisingStars(classIds);
+    const late = Symbol('late');
+    const first = await Promise.race([fetch, new Promise((resolve) => setTimeout(() => resolve(late), 140))]);
+    if (first !== late) return first;
+    if (!_risingPending) {
+        _risingPending = fetch
+            .then((stars) => {
+                if (!Object.keys(stars || {}).length) return;
+                const tab = document.getElementById('student-leaderboard-tab');
+                if (tab && !tab.classList.contains('hidden')) renderStudentLeaderboardTab();
+            })
+            .catch(() => {})
+            .finally(() => { _risingPending = null; });
+    }
+    return {};
+}
+
 /** A header class pick: bring that class's standings into view with a soft glow. */
 function spotlightPickedClass(list) {
     const classId = state.get('globalSelectedClassId');
@@ -907,7 +929,10 @@ export async function renderStudentLeaderboardTab({ freshVisit = false, classCha
             };
         });
     // --- REIGNING PRODIGY (previous month's winners, with co-prodigy/tie support) ---
-    const prodigyByClass = await reigningProdigiesQuickly();
+    const [prodigyByClass, risingByClass] = await Promise.all([
+        reigningProdigiesQuickly(),
+        reigningRisingStarsQuickly(classesInLeague.map((c) => c.id))
+    ]);
     if (seq !== _heroRenderSeq) return;
 
     // --- RENDER HELPERS ---
@@ -981,6 +1006,7 @@ export async function renderStudentLeaderboardTab({ freshVisit = false, classCha
         const skill = s.stats.topSkill ? (reasonInfo[s.stats.topSkill] || { icon: 'fa-star', name: 'Star' }) : null;
         return renderHeroTraitsHtml({
             prodigy: Boolean(prodigyByClass[s.classId]?.has(s.id)),
+            risingStar: risingByClass[s.classId]?.id === s.id ? risingByClass[s.classId].monthName || true : false,
             weekStars: s.stats.weeklyStars || 0,
             streak: s.stats.streak || 0,
             skill: skill ? { key: s.stats.topSkill, icon: skill.icon, name: skill.name } : null,

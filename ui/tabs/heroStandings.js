@@ -415,13 +415,14 @@ function traitHtml(tone, icon, text, title, kind = tone) {
 }
 
 /**
- * The little trait chips a hero carries (rows and podium): reigning Prodigy,
+ * The little trait chips a hero carries (rows and podium): reigning Prodigy, Rising Star,
  * stars this week, perfect-lesson streak, top skill this month, egg news.
  * skill: { key, icon, name } · egg: { kind: 'ready' | 'soon', remaining }
  */
-export function renderHeroTraitsHtml({ prodigy = false, weekStars = 0, streak = 0, skill = null, egg = null } = {}) {
+export function renderHeroTraitsHtml({ prodigy = false, risingStar = false, weekStars = 0, streak = 0, skill = null, egg = null } = {}) {
     const out = [];
     if (prodigy) out.push(traitHtml('crown', 'fa-crown', 'Prodigy', 'Reigning Prodigy of the Month', 'prodigy'));
+    if (risingStar) out.push(traitHtml('rising', 'fa-meteor', 'Rising Star', typeof risingStar === 'string' ? `${risingStar}'s Rising Star: the biggest climb of the month` : 'Rising Star: the biggest climb of the month', 'rising-star'));
     if (weekStars > 0) out.push(traitHtml('fire', 'fa-fire', `+${weekStars} this week`, `${weekStars} star${weekStars === 1 ? '' : 's'} this week`));
     if (streak > 1) out.push(traitHtml('bolt', 'fa-bolt', `${streak} perfect`, `${streak} perfect 3-star lessons in a row`));
     if (skill?.name) out.push(traitHtml(SKILL_TONES[skill.key] || 'sky', skill.icon || 'fa-star', skill.name, 'Top skill this month', 'skill'));

@@ -104,3 +104,17 @@ test('Star Manager rows are tagged and never adopted as the day\'s Award Stars r
     assert.match(override, /\.\.\.monthStamp,\n\s*monthlyStars: values\.monthly/);
     assert.match(override, /throw new StarCountsChangedError\(\)/, 'a stale form never overwrites fresh stars');
 });
+
+test('a new month shows 0 stars until the first award, without touching the saved counter', async () => {
+    const { liveMonthlyStars, withLiveMonthlyStars } = await import('../features/monthlyStarsCore.mjs');
+    const november = { id: 'a', monthlyStars: 23, totalStars: 90, lastMonthlyResetDate: '2026-11-01' };
+    assert.equal(liveMonthlyStars(november, '2026-12-01'), 0);
+    assert.equal(liveMonthlyStars(november, '2026-11-01'), 23);
+    assert.equal(liveMonthlyStars({ monthlyStars: 4 }, '2026-12-01'), 4, 'no stamp counts as this month');
+    assert.equal(liveMonthlyStars(null, '2026-12-01'), 0);
+    const view = withLiveMonthlyStars(november, '2026-12-01');
+    assert.equal(view.monthlyStars, 0);
+    assert.equal(view.totalStars, 90);
+    assert.equal(november.monthlyStars, 23, 'the Ceremony still reads November from the real doc');
+    assert.equal(withLiveMonthlyStars(november, '2026-11-01'), november);
+});

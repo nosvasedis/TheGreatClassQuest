@@ -1,6 +1,7 @@
 // ui/modals/classTools.js — shared bits for the two everyday class tools (Team Maker, Fair Picker):
 // which class to open on, who is here today, faces, and saving a small field on the class document.
 import * as state from '../../state.js';
+import { liveMonthlyStars } from '../../features/monthlyStarsCore.mjs';
 import * as utils from '../../utils.js';
 import { db, doc, updateDoc } from '../../firebase.js';
 import { escapeHtml } from '../../features/roles/shared.js';
@@ -47,7 +48,7 @@ export function classRoster(classId) {
             first: String(s.name || 'Hero').split(/\s+/)[0],
             avatar: s.avatar || '',
             guildId: s.guildId || '',
-            stars: Number(scores.get(s.id)?.monthlyStars) || 0,
+            stars: liveMonthlyStars(scores.get(s.id)),
             away: away.has(s.id)
         }));
 }

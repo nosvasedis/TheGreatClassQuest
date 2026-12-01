@@ -2,6 +2,7 @@
 // Avatar enlargement: the portrait flies out of the list into the Hero Stage card
 // (markup: ui/core/heroStageView.mjs, satchel model: features/trophyRoomCore.mjs).
 import * as state from '../../state.js';
+import { liveMonthlyStars } from '../../features/monthlyStarsCore.mjs';
 import { getLocalMonthKey } from '../../utils.js';
 import { currentArtifactFor, isItemUsable } from '../../features/powerUps.js';
 import { renderFamiliarSprite, openFamiliarStatsOverlay } from '../../features/familiars.js';
@@ -98,7 +99,7 @@ async function buildStageBody(studentId) {
     return {
         firstName: String(student.name || 'Hero').trim().split(/\s+/)[0] || 'Hero',
         stats: {
-            monthlyStars: scoreData.monthlyStars,
+            monthlyStars: liveMonthlyStars(scoreData),
             totalStars: scoreData.totalStars,
             gold: getLiveYearGoldFromAppState(scoreData, state),
             todayStars: Number(today?.stars) || 0,

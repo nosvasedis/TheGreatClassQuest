@@ -1,4 +1,5 @@
 import { quietly } from '../utils/runtimeMetrics.js';
+import { liveMonthlyStars } from '../features/monthlyStarsCore.mjs';
 import * as state from '../state.js';
 import * as utils from '../utils.js';
 import { escapeHtml } from '../features/roles/shared.js';
@@ -377,7 +378,7 @@ function renderClassView(classData) {
 
     const partyHeroes = students.map((s) => {
         const score = scores.find((sc) => sc.id === s.id);
-        return { id: s.id, name: s.name, avatar: s.avatar, monthlyStars: score?.monthlyStars || 0, pendingSkillChoice: !!score?.pendingSkillChoice };
+        return { id: s.id, name: s.name, avatar: s.avatar, monthlyStars: liveMonthlyStars(score), pendingSkillChoice: !!score?.pendingSkillChoice };
     });
 
     return `

@@ -1,5 +1,6 @@
 // Pure view model for the Home "class roster" peek modal (no DOM, no Firestore).
 // Kept free of app imports so `node --test` can exercise it directly.
+import { liveMonthlyStars, monthStartOf } from './monthlyStarsCore.mjs';
 
 const round1 = (n) => Math.round((Number(n) || 0) * 10) / 10;
 
@@ -63,7 +64,7 @@ export function buildClassRosterView({
                 guildId: s.guildId || null,
                 heroClass: s.heroClass || null,
                 heroLevel: Number(score.heroLevel || 0),
-                monthlyStars: round1(score.monthlyStars),
+                monthlyStars: round1(liveMonthlyStars(score, monthStartOf(today))),
                 totalStars: round1(score.totalStars),
                 gold: Math.round(Number(goldFor(score)) || 0),
                 isBirthday: typeof s.birthday === 'string' && s.birthday.endsWith(suffix),

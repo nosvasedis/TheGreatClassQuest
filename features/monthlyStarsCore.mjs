@@ -26,6 +26,22 @@ export function isMonthlyCounterStale(scoreData, monthStart) {
     return Boolean(stamp && monthStart && stamp !== monthStart);
 }
 
+/** This month's stars from a score doc: a stale counter (last month's) reads as 0. */
+export function liveMonthlyStars(scoreData, monthStart = monthStartOf()) {
+    if (!scoreData || isMonthlyCounterStale(scoreData, monthStart)) return 0;
+    return Number(scoreData.monthlyStars) || 0;
+}
+
+/**
+ * A display copy of a score doc whose monthlyStars is this month's (0 while the counter
+ * still holds last month's). The original doc is never changed, so the Ceremony and the
+ * League Archive can still read last month from the live counter.
+ */
+export function withLiveMonthlyStars(scoreData, monthStart = monthStartOf()) {
+    if (!scoreData || !isMonthlyCounterStale(scoreData, monthStart)) return scoreData;
+    return { ...scoreData, monthlyStars: 0 };
+}
+
 /** Month key ('YYYY-MM') a stale counter belongs to. */
 export function closingMonthKey(lastMonthlyResetDate, currentMonthStart) {
     if (typeof lastMonthlyResetDate === 'string' && lastMonthlyResetDate.length >= 7) {

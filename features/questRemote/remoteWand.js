@@ -7,6 +7,7 @@
 // Markup: remoteWandView.mjs. Styles: styles/quest_remote_wand.css.
 
 import { quietly } from '../../utils/runtimeMetrics.js';
+import { liveMonthlyStars } from '../monthlyStarsCore.mjs';
 import '../../styles/quest_remote_wand.css';
 import * as state from '../../state.js';
 import { canUseFeature } from '../../utils/subscription.js';
@@ -505,7 +506,7 @@ function forgeRoster(classId) {
         .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
         .map((x) => ({
             id: x.id, first: String(x.name || 'Hero').split(/\s+/)[0], guildId: x.guildId || '',
-            stars: Number(scores.get(x.id)?.monthlyStars) || 0, away: away.has(x.id)
+            stars: liveMonthlyStars(scores.get(x.id)), away: away.has(x.id)
         }));
 }
 

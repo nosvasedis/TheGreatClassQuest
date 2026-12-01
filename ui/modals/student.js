@@ -1,5 +1,6 @@
 // /ui/modals/student.js
 import '../../styles/student_profile.css';
+import { liveMonthlyStars } from '../../features/monthlyStarsCore.mjs';
 import '../../styles/quest_board.css';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
@@ -326,7 +327,7 @@ export function openEditStudentModal(studentId, options = {}) {
     const statHeroLevel = document.getElementById('edit-student-stat-hero-level');
 
     if (statTotal) statTotal.textContent = `${scoreData.totalStars ?? 0} ⭐`;
-    if (statMonthly) statMonthly.textContent = `${scoreData.monthlyStars ?? 0} 🌟`;
+    if (statMonthly) statMonthly.textContent = `${liveMonthlyStars(scoreData)} 🌟`;
     if (statGold) statGold.innerHTML = goldAmountHtml(getLiveYearGoldFromAppState(scoreData, state));
     if (statHeroLevel) statHeroLevel.textContent = `Lvl ${scoreData.heroLevel ?? 1}`;
 

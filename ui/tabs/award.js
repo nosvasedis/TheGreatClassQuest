@@ -38,6 +38,7 @@ import {
 } from '../../features/awardLogReasonMeta.js';
 import { buildHeroTieStats, pickProdigyWinners, rankHeroes } from '../../features/heroRanking.js';
 import { withPendingAwards } from '../../features/awardPending.mjs';
+import { withLiveMonthlyStars } from '../../features/monthlyStarsCore.mjs';
 import { withPendingAttendance } from '../../features/attendancePending.mjs';
 import { describeLessonChange } from '../../features/lessonChangesCore.mjs';
 import { lessonChipHtml } from '../lessonChangeMarks.js';
@@ -239,8 +240,12 @@ function buildAwardClassContext(classId, studentsInClass) {
     // Hero's Challenge standings, so the Ceremony next lesson keeps its surprise.
     const monthSealed = isMonthFinaleLesson(classId, monthFinaleContextFrom((key) => state.get(key)));
 
+    // A new month's counter still holds last month's stars until its first award rolls it
+    // over (and files them in monthly_history), so the tab reads a stale counter as 0 for
+    // this month. Display copies only: nothing here writes these back.
+    const monthStart = utils.getStartOfMonthString();
     const scoreMap = new Map();
-    for (const sc of state.get('allStudentScores') || []) scoreMap.set(sc.id, sc);
+    for (const sc of state.get('allStudentScores') || []) scoreMap.set(sc.id, withLiveMonthlyStars(sc, monthStart));
     // When a hero's year total is just this month's stars (the first month of
     // stars, or a newcomer), the Total chip would give the month away, so the
     // whole class's Total chips are sealed too.

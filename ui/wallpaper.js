@@ -1,4 +1,5 @@
 import { quietly } from '../utils/runtimeMetrics.js';
+import { liveMonthlyStars } from '../features/monthlyStarsCore.mjs';
 import { onSecond } from '../utils/clock.mjs';
 import { db, collection, query, where, getDocs, writeBatch, serverTimestamp, limit, doc } from '../firebase.js';
 import * as state from '../state.js';
@@ -1733,12 +1734,12 @@ function getStudentSpotlightCard(studentId, questLevel) {
 
     // Calculate Rank
     const allClassStudents = state.get('allStudents').filter(x => x.classId === s.classId);
-    const scored = allClassStudents.map(stu => ({ id: stu.id, stars: state.get('allStudentScores').find(x => x.id === stu.id)?.monthlyStars || 0 }))
+    const scored = allClassStudents.map(stu => ({ id: stu.id, stars: liveMonthlyStars(state.get('allStudentScores').find(x => x.id === stu.id)) }))
         .sort((a, b) => b.stars - a.stars);
     const rank = scored.findIndex(x => x.id === studentId) + 1;
 
     const totalStars = sc.totalStars || 0;
-    const monthlyStars = sc.monthlyStars || 0;
+    const monthlyStars = liveMonthlyStars(sc);
     const hero = s.hero || 'Adventurer';
 
     // Superlatives
@@ -1777,9 +1778,9 @@ function getStudentFunFactCard(studentId, classId, questLevel) {
     const scores = state.get('allStudentScores');
     const allClassStudents = state.get('allStudents').filter(x => x.classId === classId);
 
-    const sorted = allClassStudents.map(stu => ({ id: stu.id, stars: scores.find(sc => sc.id === stu.id)?.monthlyStars || 0 })).sort((a, b) => b.stars - a.stars);
+    const sorted = allClassStudents.map(stu => ({ id: stu.id, stars: liveMonthlyStars(scores.find(sc => sc.id === stu.id)) })).sort((a, b) => b.stars - a.stars);
     const rank = sorted.findIndex(x => x.id === studentId) + 1;
-    const monthlyStars = sc?.monthlyStars || 0;
+    const monthlyStars = liveMonthlyStars(sc);
     const totalStars = sc?.totalStars || 0;
 
     const tier = getLevelTier(questLevel);

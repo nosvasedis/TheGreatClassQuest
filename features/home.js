@@ -1,4 +1,5 @@
 import { quietly } from '../utils/runtimeMetrics.js';
+import { liveMonthlyStars } from './monthlyStarsCore.mjs';
 import { onSecond } from '../utils/clock.mjs';
 import { db, doc, getDoc } from '../firebase.js';
 import { resolvePendingCeremonyMonth, ceremonyWatchedOnDay } from './ceremonyDomain.js';
@@ -673,7 +674,7 @@ function getActiveDashboard(classData, theme, spice) {
 
     const partyHeroes = students.map(s => {
         const scoreData = scores.find(sc => sc.id === s.id);
-        return { id: s.id, name: s.name, avatar: s.avatar, monthlyStars: scoreData?.monthlyStars || 0, pendingSkillChoice: !!scoreData?.pendingSkillChoice };
+        return { id: s.id, name: s.name, avatar: s.avatar, monthlyStars: liveMonthlyStars(scoreData), pendingSkillChoice: !!scoreData?.pendingSkillChoice };
     });
 
     // This month only: the Calendar can load the whole year's logs into the same list.

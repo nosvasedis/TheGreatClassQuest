@@ -1,4 +1,5 @@
 import * as state from '../../state.js';
+import { monthStartOf, withLiveMonthlyStars } from '../monthlyStarsCore.mjs';
 import { getAssessmentValueLabel } from '../assessmentConfig.js';
 
 export function getStudentMap() {
@@ -10,7 +11,9 @@ export function getClassMap() {
 }
 
 export function getStudentScoreMap() {
-    return new Map((state.get('allStudentScores') || []).map((item) => [item.id, item]));
+    // Display copies: a counter still holding last month's stars reads as 0 this month.
+    const monthStart = monthStartOf();
+    return new Map((state.get('allStudentScores') || []).map((item) => [item.id, withLiveMonthlyStars(item, monthStart)]));
 }
 
 export function getLatestScoresByStudent() {

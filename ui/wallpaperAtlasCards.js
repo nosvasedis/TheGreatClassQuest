@@ -4,6 +4,7 @@
 // English-speaking world's clocks; word games, puzzles, wonders, calm breaks and the night sky.
 // Every builder returns null when it has nothing real to show, so the Director picks another.
 import * as state from '../state.js';
+import { liveMonthlyStars } from '../features/monthlyStarsCore.mjs';
 import * as utils from '../utils.js';
 import { getAwardLogMonthlyStarCredit } from '../features/awardLogReasonMeta.js';
 import { GUILD_IDS, getGuildById } from '../features/guilds.js';
@@ -574,7 +575,7 @@ function realmClassLeague(now = new Date()) {
 function realmInNumbers(now = new Date()) {
     const classes = (state.get('allSchoolClasses') || []).length;
     const heroes = (state.get('allStudents') || []).length;
-    const stars = (state.get('allStudentScores') || []).reduce((sum, s) => sum + (Number(s.monthlyStars) || 0), 0);
+    const stars = (state.get('allStudentScores') || []).reduce((sum, s) => sum + liveMonthlyStars(s), 0);
     if (!classes || !heroes) return null;
     const name = state.get('schoolName');
     return {
@@ -590,7 +591,7 @@ function realmInNumbers(now = new Date()) {
 }
 
 function realmGuildBanners() {
-    const scores = new Map((state.get('allStudentScores') || []).map((s) => [s.id, Number(s.monthlyStars) || 0]));
+    const scores = new Map((state.get('allStudentScores') || []).map((s) => [s.id, liveMonthlyStars(s)]));
     const banners = GUILD_IDS.map((id) => {
         const members = (state.get('allStudents') || []).filter((s) => s.guildId === id);
         return { guild: getGuildById(id), members: members.length, stars: members.reduce((sum, s) => sum + (scores.get(s.id) || 0), 0) };

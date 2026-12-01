@@ -1,5 +1,6 @@
 // /features/boons.js
 import { db, doc, runTransaction, increment, serverTimestamp, collection, query, where, getDocs, deleteField } from '../firebase.js';
+import { liveMonthlyStars, monthStartOf } from './monthlyStarsCore.mjs';
 import * as state from '../state.js';
 import { showToast, showPraiseToast } from '../ui/effects.js';
 import { playSound } from '../audio.js';
@@ -227,7 +228,10 @@ export async function handleBestowBoon(senderId, receiverId) {
         const receiverIdx = allScores.findIndex(s => s.id === receiverId);
         if (receiverIdx !== -1) {
             allScores[receiverIdx].totalStars = (allScores[receiverIdx].totalStars || 0) + receiverStarDelta;
-            allScores[receiverIdx].monthlyStars = (allScores[receiverIdx].monthlyStars || 0) + receiverStarDelta;
+            // The transaction rolled a stale counter over first, so mirror that locally.
+            const monthStart = monthStartOf();
+            allScores[receiverIdx].monthlyStars = liveMonthlyStars(allScores[receiverIdx], monthStart) + receiverStarDelta;
+            allScores[receiverIdx].lastMonthlyResetDate = monthStart;
         }
         state.setAllStudentScores(allScores);
 

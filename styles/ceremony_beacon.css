@@ -1,0 +1,392 @@
+/* "A ceremony awaits": the Home button's beacon while the selected class has a Ceremony of the Month
+   (or Growth Festival) waiting. Markup + lazy load: features/ceremonyStatus.js (lightBeacon).
+   Desktop cloud: the lining turns to gold, slow sun rays fan out behind the dome, a gold sheen
+   sweeps across, star motes rise like a fanfare, a gold ring ripples out, and a ribbon with a
+   trophy (seedling) seal reads "Ceremony awaits" ("Festival awaits"). While the cloud dock sleeps the
+   Home cloud stays peeking so the ribbon never hides. Phone dock: gold halo, seal badge, motes.
+   Only transform and opacity animate; body.gcq-lite and reduced motion keep it still. */
+
+.nav-button.ceremony-star-ring > .cer-beacon {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    /* No z-index here: each layer stacks inside the button on its own (rays behind the cloud). */
+    --cb-gold: #fbbf24;
+    --cb-gold-hi: #fde68a;
+    --cb-gold-deep: #b45309;
+    --cb-ink: #78350f;
+}
+
+/* ── Desktop cloud ─────────────────────────────────────────── */
+
+#bottom-nav-bar .nav-button.ceremony-star-ring,
+body.night-mode:not(.projector-mode) #bottom-nav-bar .nav-button.ceremony-star-ring.active {
+    filter:
+        drop-shadow(0 0 1.5px #fff7cc)
+        drop-shadow(0 0 10px rgba(251, 191, 36, 0.75))
+        drop-shadow(0 4px 5px var(--cloud-shadow));
+}
+
+/* The silver lining turns to a thicker gold one. */
+#bottom-nav-bar .nav-button.ceremony-star-ring .nav-cloud::before {
+    background: linear-gradient(to bottom, #fffbeb 0%, #fcd34d 40%, rgba(245, 158, 11, 0) 78%);
+    -webkit-mask: var(--cloud-shape) 0 0 / 100% 100% no-repeat, var(--cloud-shape) 0 3px / 100% 100% no-repeat;
+    -webkit-mask-composite: xor;
+    mask: var(--cloud-shape) 0 0 / 100% 100% no-repeat exclude, var(--cloud-shape) 0 3px / 100% 100% no-repeat;
+    opacity: 1;
+}
+
+/* Sun rays fanning slowly behind the dome. */
+#bottom-nav-bar .cer-beacon__rays {
+    position: absolute;
+    left: 50%;
+    top: 40%;
+    z-index: -1;
+    width: 8.5rem;
+    height: 8.5rem;
+    margin: -4.25rem 0 0 -4.25rem;
+    border-radius: 50%;
+    background: repeating-conic-gradient(from 0deg, rgba(253, 224, 71, 0.7) 0deg 7deg, rgba(253, 224, 71, 0) 7deg 24deg);
+    -webkit-mask: radial-gradient(circle, #000 18%, rgba(0, 0, 0, 0.5) 42%, transparent 68%);
+    mask: radial-gradient(circle, #000 18%, rgba(0, 0, 0, 0.5) 42%, transparent 68%);
+    opacity: 0.85;
+    animation: cb-rays-turn 40s linear infinite;
+}
+
+@keyframes cb-rays-turn {
+    to { transform: rotate(360deg); }
+}
+
+/* A gold ring ripples out every few seconds: the herald's call. */
+#bottom-nav-bar .cer-beacon__ring {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    top: 18%;
+    bottom: 4%;
+    z-index: -1;
+    border: 2px solid rgba(253, 224, 71, 0.95);
+    border-radius: 50%;
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.6), inset 0 0 10px rgba(251, 191, 36, 0.45);
+    opacity: 0;
+    animation: cb-ring-call 5.2s ease-out 1.2s infinite;
+}
+
+@keyframes cb-ring-call {
+    0% { opacity: 0; transform: scale(0.7, 0.6); }
+    8% { opacity: 1; }
+    45% { opacity: 0; transform: scale(1.35, 1.55); }
+    100% { opacity: 0; transform: scale(1.35, 1.55); }
+}
+
+/* The cloud body takes a warm gold wash, and a sheen of light sweeps across it now and then. */
+#bottom-nav-bar .cer-beacon__gild {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse 50% 40% at 50% 20%, rgba(254, 240, 138, 0.55), rgba(254, 240, 138, 0) 72%),
+        linear-gradient(to top, rgba(245, 158, 11, 0.3), rgba(253, 224, 71, 0.08) 60%, rgba(253, 224, 71, 0));
+    -webkit-mask: var(--cloud-shape) center / 100% 100% no-repeat;
+    mask: var(--cloud-shape) center / 100% 100% no-repeat;
+}
+
+#bottom-nav-bar .cer-beacon__gild::before {
+    content: '';
+    position: absolute;
+    top: -20%;
+    bottom: -20%;
+    left: 0;
+    width: 38%;
+    background: linear-gradient(100deg, rgba(255, 251, 235, 0) 0%, rgba(255, 251, 235, 0.85) 50%, rgba(255, 251, 235, 0) 100%);
+    transform: translateX(-130%) skewX(-18deg);
+    animation: cb-sheen 6s ease-in-out 0.8s infinite;
+}
+
+@keyframes cb-sheen {
+    0%, 52% { transform: translateX(-130%) skewX(-18deg); }
+    78%, 100% { transform: translateX(330%) skewX(-18deg); }
+}
+
+/* Star motes rising off the dome. */
+#bottom-nav-bar .cer-beacon__motes {
+    position: absolute;
+    left: 18%;
+    right: 18%;
+    top: 4%;
+    height: 50%;
+    z-index: 2;
+}
+
+.cer-beacon__motes i {
+    position: absolute;
+    bottom: 0;
+    left: var(--x, 50%);
+    width: var(--s, 8px);
+    height: var(--s, 8px);
+    background: var(--c, #fde047);
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    opacity: 0;
+    animation: cb-mote-rise var(--t, 3.6s) ease-out var(--d, 0s) infinite;
+}
+
+.cer-beacon__motes i:nth-child(1) { --x: 8%;  --d: 0s;   --dx: -10px; --s: 8px; }
+.cer-beacon__motes i:nth-child(2) { --x: 34%; --d: 0.6s; --dx: 6px;   --s: 6px; --c: #fffbeb; }
+.cer-beacon__motes i:nth-child(3) { --x: 62%; --d: 1.2s; --dx: -4px;  --s: 9px; }
+.cer-beacon__motes i:nth-child(4) { --x: 88%; --d: 1.8s; --dx: 10px;  --s: 7px; --c: #fcd34d; }
+.cer-beacon__motes i:nth-child(5) { --x: 22%; --d: 2.4s; --dx: 4px;   --s: 6px; --c: #fffbeb; }
+.cer-beacon__motes i:nth-child(6) { --x: 74%; --d: 3s;   --dx: -8px;  --s: 8px; --c: #fcd34d; }
+
+@keyframes cb-mote-rise {
+    0% { opacity: 0; transform: translate(0, 0) scale(0.3) rotate(0deg); }
+    15% { opacity: 1; transform: translate(0, -0.4rem) scale(1) rotate(30deg); }
+    100% { opacity: 0; transform: translate(var(--dx, 0), var(--rise, -3.4rem)) scale(0.45) rotate(160deg); }
+}
+
+/* The ribbon: a little gold banner perched over the cloud, with the ceremony's seal. */
+.cer-beacon__ribbon {
+    position: absolute;
+    /* Nudged right: Home is the first cloud, so its left tail stays on screen. */
+    left: calc(50% + 0.35rem);
+    bottom: calc(100% - 0.2rem);
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.14rem 0.62rem 0.14rem 0.16rem;
+    white-space: nowrap;
+    border-radius: 999px;
+    border: 1px solid #f59e0b;
+    background: linear-gradient(to bottom, #fffbeb 0%, #fde68a 48%, #fbbf24 100%);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        0 2px 0 var(--cb-gold-deep),
+        0 5px 12px rgba(146, 64, 14, 0.35);
+    font-family: 'Fredoka', 'Fredoka One', 'Trebuchet MS', system-ui, sans-serif;
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: 0.01em;
+    color: var(--cb-ink);
+    transform: translateX(-50%);
+    transform-origin: 50% 100%;
+    animation:
+        cb-ribbon-in 720ms cubic-bezier(0.34, 1.56, 0.64, 1) both,
+        cb-ribbon-bob 3.4s ease-in-out 720ms infinite;
+}
+
+/* Swallowtail ends tucked behind the banner. */
+.cer-beacon__ribbon::before,
+.cer-beacon__ribbon::after {
+    content: '';
+    position: absolute;
+    top: 0.32rem;
+    z-index: -1;
+    width: 0.8rem;
+    height: 0.95rem;
+    background: linear-gradient(to bottom, #f59e0b, #b45309);
+}
+
+.cer-beacon__ribbon::before {
+    left: -0.42rem;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 38% 50%);
+}
+
+.cer-beacon__ribbon::after {
+    right: -0.42rem;
+    clip-path: polygon(0 0, 100% 0, 62% 50%, 100% 100%, 0 100%);
+}
+
+.cer-beacon__words b {
+    font-weight: 700;
+    color: #92400e;
+}
+
+@keyframes cb-ribbon-in {
+    0% { opacity: 0; scale: 0.2 0.4; translate: 0 0.8rem; }
+    100% { opacity: 1; scale: 1 1; translate: 0 0; }
+}
+
+@keyframes cb-ribbon-bob {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -3px; }
+}
+
+/* The seal: a minted gold medallion with the ceremony's emblem; a glint crosses it. */
+.cer-beacon__seal {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fffbeb 0%, #fcd34d 40%, #f59e0b 72%, #b45309 100%);
+    box-shadow: 0 0 0 1.5px #fff7ed, 0 0 0 2.5px #d97706, 0 0 8px rgba(251, 191, 36, 0.8);
+    color: #92400e;
+    font-size: 0.66rem;
+    animation: cb-seal-rock 3.4s ease-in-out 720ms infinite;
+}
+
+.cer-beacon__seal i {
+    position: relative;
+    z-index: 1;
+    filter: drop-shadow(0 1px 0 rgba(255, 251, 235, 0.8));
+}
+
+.cer-beacon__seal::after {
+    content: '';
+    position: absolute;
+    inset: -20%;
+    background: linear-gradient(115deg, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, 0.95) 50%, rgba(255, 255, 255, 0) 60%);
+    transform: translateX(-90%);
+    animation: cb-seal-glint 4.5s ease-in-out 1.6s infinite;
+}
+
+@keyframes cb-seal-rock {
+    0%, 100% { transform: rotate(-8deg); }
+    50% { transform: rotate(8deg); }
+}
+
+@keyframes cb-seal-glint {
+    0%, 60% { transform: translateX(-90%); }
+    85%, 100% { transform: translateX(90%); }
+}
+
+/* Growth Festival: a spring-green banner with a seedling seal, petals among the motes. */
+.ceremony-star-ring--growth .cer-beacon__ribbon {
+    border-color: #65a30d;
+    background: linear-gradient(to bottom, #f7fee7 0%, #d9f99d 50%, #a3e635 100%);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        0 2px 0 #4d7c0f,
+        0 5px 12px rgba(63, 98, 18, 0.35);
+    color: #365314;
+}
+
+.ceremony-star-ring--growth .cer-beacon__ribbon::before,
+.ceremony-star-ring--growth .cer-beacon__ribbon::after {
+    background: linear-gradient(to bottom, #84cc16, #4d7c0f);
+}
+
+.ceremony-star-ring--growth .cer-beacon__words b { color: #3f6212; }
+.ceremony-star-ring--growth .cer-beacon__seal { color: #3f6212; }
+.ceremony-star-ring--growth .cer-beacon__motes i:nth-child(even) { --c: #f9a8d4; }
+
+/* While the dock sleeps, the Home cloud keeps peeking above the edge so the ribbon stays in sight. */
+#bottom-nav-bar.cloud-dock--asleep .nav-button.ceremony-star-ring {
+    top: 3.1rem;
+    opacity: 1;
+    pointer-events: auto;
+    transition:
+        transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1),
+        opacity 300ms ease,
+        top 620ms cubic-bezier(0.34, 1.3, 0.64, 1) 200ms,
+        filter 300ms ease;
+}
+
+#bottom-nav-bar.cloud-dock--asleep .nav-button.ceremony-star-ring.qr-summoned { top: 0; }
+
+/* ── Phone sky-island dock ─────────────────────────────────── */
+
+body.gcq-mobile .m-dock .m-dock-btn.ceremony-star-ring .cer-beacon__rays,
+body.gcq-mobile .m-dock .m-dock-btn.ceremony-star-ring .cer-beacon__gild,
+body.gcq-mobile .m-dock .m-dock-btn.ceremony-star-ring .cer-beacon__words,
+body.gcq-mobile .m-dock .m-dock-btn.ceremony-star-ring .cer-beacon__ribbon::before,
+body.gcq-mobile .m-dock .m-dock-btn.ceremony-star-ring .cer-beacon__ribbon::after {
+    display: none;
+}
+
+/* A gold halo breathing round the Home icon. */
+body.gcq-mobile .m-dock .m-dock-btn.ceremony-star-ring .cer-beacon__ring {
+    position: absolute;
+    left: 50%;
+    right: auto;
+    top: 0.36rem;
+    bottom: auto;
+    z-index: 0;
+    width: 3.2rem;
+    height: 2.05rem;
+    margin-left: -1.6rem;
+    border: 2px solid #fbbf24;
+    border-radius: 1rem;
+    box-shadow: 0 0 10px rgba(251, 191, 36, 0.7), inset 0 0 8px rgba(253, 224, 71, 0.5);
+    animation: cb-halo-breathe 2.8s ease-in-out infinite;
+}
+
+@keyframes cb-halo-breathe {
+    0%, 100% { opacity: 0.55; transform: scale(0.96); }
+    50% { opacity: 1; transform: scale(1.06); }
+}
+
+/* The seal sits on the icon's shoulder like a badge. */
+body.gcq-mobile .m-dock .m-dock-btn.ceremony-star-ring .cer-beacon__ribbon {
+    left: calc(50% + 0.95rem);
+    bottom: auto;
+    top: -0.05rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+
+body.gcq-mobile .m-dock .m-dock-btn.ceremony-star-ring .cer-beacon__seal {
+    width: 1.15rem;
+    height: 1.15rem;
+    font-size: 0.54rem;
+}
+
+body.gcq-mobile .m-dock .m-dock-btn.ceremony-star-ring .cer-beacon__motes {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    z-index: 2;
+    width: 3.2rem;
+    height: 1.6rem;
+    margin-left: -1.6rem;
+    --rise: -1.9rem;
+}
+
+body.gcq-mobile .m-dock .m-dock-btn.ceremony-star-ring .cer-beacon__motes i:nth-child(n + 5) { display: none; }
+
+body.gcq-mobile .m-dock .m-dock-btn.ceremony-star-ring .text {
+    color: #b45309 !important;
+}
+
+body.gcq-mobile .m-dock .m-dock-btn.ceremony-star-ring.ceremony-star-ring--growth .text {
+    color: #4d7c0f !important;
+}
+
+body.gcq-mobile .m-dock .m-dock-btn.ceremony-star-ring.ceremony-star-ring--growth .cer-beacon__ring {
+    border-color: #a3e635;
+    box-shadow: 0 0 10px rgba(163, 230, 53, 0.7), inset 0 0 8px rgba(217, 249, 157, 0.5);
+}
+
+/* ── Calm modes: everything stays, nothing moves (motes go). ── */
+body.gcq-lite .cer-beacon *,
+body.gcq-lite .cer-beacon *::before,
+body.gcq-lite .cer-beacon *::after {
+    animation: none !important;
+}
+
+body.gcq-lite .cer-beacon__motes,
+body.gcq-lite .cer-beacon__gild::before,
+body.gcq-lite .cer-beacon__seal::after { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .cer-beacon *,
+    .cer-beacon *::before,
+    .cer-beacon *::after {
+        animation: none !important;
+    }
+
+    .cer-beacon__motes,
+    .cer-beacon__ring,
+    .cer-beacon__gild::before,
+    .cer-beacon__seal::after { display: none; }
+
+    body.gcq-mobile .m-dock .m-dock-btn.ceremony-star-ring .cer-beacon__ring { display: block; opacity: 1; }
+}

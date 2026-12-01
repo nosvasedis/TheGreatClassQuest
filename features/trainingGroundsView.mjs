@@ -882,3 +882,136 @@ export function howToHtml(gameKey, { forClass = '' } = {}) {
     </div>`;
 }
 
+
+// ─── The four places (scenery behind each board) ─────────────────────────────
+// Decoration only (aria-hidden, no pointer events). Injected once per stage by
+// features/trainingGrounds.js so the startup template stays small.
+
+function stalactites(seed = 0, depth = 1) {
+    // A ragged cave roof across the top of the lair: long and short teeth, never in step.
+    const teeth = [];
+    let x = -10 * seed;
+    let i = seed;
+    while (x < 1200) {
+        const w = 28 + ((i * 37) % 46);
+        const h = (14 + ((i * 53) % 9) * 5 + (i % 4 === 0 ? 22 : 0)) * depth;
+        teeth.push(`L${(x + w * 0.42).toFixed(1)},${10 + (i % 3) * 3} L${(x + w * 0.55).toFixed(1)},${h.toFixed(1)} L${(x + w * 0.68).toFixed(1)},${8 + (i % 2) * 4}`);
+        x += w;
+        i += 1;
+    }
+    return `M0,0 L0,8 ${teeth.join(' ')} L1200,8 L1200,0 Z`;
+}
+
+function coinPile(side) {
+    const coins = [[46, 70], [70, 58], [96, 50], [122, 46], [150, 50], [176, 58], [202, 70], [84, 76], [134, 66], [168, 78], [110, 84], [60, 88], [196, 90]]
+        .map(([cx, cy], i) => `<ellipse cx="${cx}" cy="${cy}" rx="11" ry="4" fill="url(#tgsc${side})" stroke="#92400e" stroke-width="1" transform="rotate(${(i % 3 - 1) * 9} ${cx} ${cy})"/>`).join('');
+    const sparkles = [[78, 40], [150, 30], [200, 56]].map(([x, y], i) =>
+        `<path class="tg-scene__twinkle" style="--d:${i * 1.3}s" d="M${x},${y - 7} L${x + 1.6},${y - 1.6} L${x + 7},${y} L${x + 1.6},${y + 1.6} L${x},${y + 7} L${x - 1.6},${y + 1.6} L${x - 7},${y} L${x - 1.6},${y - 1.6} Z" fill="#fff7d6"/>`).join('');
+    return `<svg class="tg-scene__pile tg-scene__pile--${side}" viewBox="0 0 260 110" preserveAspectRatio="xMidYMax meet">
+        <defs>
+            <linearGradient id="tgsm${side}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="0.35" stop-color="#f59e0b"/><stop offset="1" stop-color="#7c2d12"/></linearGradient>
+            <linearGradient id="tgsc${side}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#e3a008"/></linearGradient>
+        </defs>
+        <path d="M0,110 C26,70 78,44 130,42 C182,44 234,70 260,110 Z" fill="url(#tgsm${side})"/>
+        ${coins}
+        <circle cx="${side === 'l' ? 120 : 140}" cy="36" r="9" fill="url(#tgsc${side})" stroke="#92400e" stroke-width="1.2"/>
+        <path d="M${side === 'l' ? 176 : 70},64 l9,-11 l9,11 l-9,9 z" fill="${side === 'l' ? '#e11d48' : '#0ea5e9'}" stroke="#fff" stroke-width="1" opacity="0.95"/>
+        ${sparkles}
+    </svg>`;
+}
+
+function compassRose() {
+    const points = Array.from({ length: 16 }, (_, i) => {
+        const a = (i * 22.5 - 90) * Math.PI / 180;
+        const long = i % 4 === 0 ? 92 : i % 2 === 0 ? 64 : 44;
+        const w = i % 4 === 0 ? 11 : 7;
+        const x = Math.cos(a) * long;
+        const y = Math.sin(a) * long;
+        const lx = Math.cos(a + Math.PI / 2) * w;
+        const ly = Math.sin(a + Math.PI / 2) * w;
+        return `<path d="M${x.toFixed(1)},${y.toFixed(1)} L${lx.toFixed(1)},${ly.toFixed(1)} L0,0 Z" fill="currentColor" opacity="${i % 4 === 0 ? 0.95 : 0.6}"/><path d="M${x.toFixed(1)},${y.toFixed(1)} L${(-lx).toFixed(1)},${(-ly).toFixed(1)} L0,0 Z" fill="currentColor" opacity="${i % 4 === 0 ? 0.55 : 0.3}"/>`;
+    }).join('');
+    const ticks = Array.from({ length: 72 }, (_, i) => {
+        const a = (i * 5) * Math.PI / 180;
+        const r1 = i % 6 === 0 ? 100 : 104;
+        return `<path d="M${(Math.cos(a) * r1).toFixed(1)},${(Math.sin(a) * r1).toFixed(1)} L${(Math.cos(a) * 109).toFixed(1)},${(Math.sin(a) * 109).toFixed(1)}"/>`;
+    }).join('');
+    return `<svg class="tg-scene__rose" viewBox="-120 -130 240 250">
+        <g fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.8"><circle r="110"/><circle r="99"/><circle r="70" stroke-dasharray="3 4"/>${ticks}</g>
+        ${points}
+        <circle r="6" fill="currentColor"/>
+        <text y="-114" text-anchor="middle" font-size="18" font-family="Georgia, serif" font-weight="700" fill="currentColor">N</text>
+    </svg>`;
+}
+
+function councilWindow() {
+    return `<svg class="tg-scene__window" viewBox="0 0 200 250">
+        <defs>
+            <radialGradient id="tgwglow" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#fef3c7" stop-opacity="0.9"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient>
+            <linearGradient id="tgwray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef3c7" stop-opacity="0.5"/><stop offset="1" stop-color="#fef3c7" stop-opacity="0"/></linearGradient>
+        </defs>
+        <circle cx="100" cy="90" r="96" fill="url(#tgwglow)" opacity="0.5"/>
+        <path d="M30,250 V96 C30,40 62,12 100,6 C138,12 170,40 170,96 V250 Z" fill="#0b2f25" stroke="#c9a24a" stroke-width="5"/>
+        <g opacity="0.92">
+            <path d="M40,240 V98 C40,50 66,24 100,17 V240 Z" fill="#059669"/>
+            <path d="M160,240 V98 C160,50 134,24 100,17 V240 Z" fill="#10b981"/>
+            <path d="M40,150 H160 V200 H40 Z" fill="#b45309" opacity="0.85"/>
+            <path d="M40,200 H160 V240 H40 Z" fill="#1d4ed8" opacity="0.7"/>
+            <circle cx="100" cy="88" r="30" fill="#fbbf24"/>
+            <path d="M100,64 L106,82 L124,82 L110,93 L115,111 L100,100 L85,111 L90,93 L76,82 L94,82 Z" fill="#fff7d6"/>
+        </g>
+        <g fill="none" stroke="#1a120a" stroke-width="3" opacity="0.85">
+            <path d="M100,17 V240 M40,150 H160 M40,200 H160"/><circle cx="100" cy="88" r="30"/>
+            <path d="M40,98 C40,50 66,24 100,17 C134,24 160,50 160,98"/>
+        </g>
+    </svg>`;
+}
+
+function councilBanner(side) {
+    return `<svg class="tg-scene__flag tg-scene__flag--${side}" viewBox="0 0 70 200">
+        <defs><linearGradient id="tgfb${side}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#064e3b"/><stop offset="0.5" stop-color="#059669"/><stop offset="1" stop-color="#064e3b"/></linearGradient></defs>
+        <rect x="2" y="6" width="66" height="7" rx="3.5" fill="#c9a24a"/><circle cx="4" cy="9.5" r="5" fill="#fcd34d"/><circle cx="66" cy="9.5" r="5" fill="#fcd34d"/>
+        <path class="tg-scene__cloth" d="M8,13 H62 V186 L35,166 L8,186 Z" fill="url(#tgfb${side})" stroke="#fcd34d" stroke-width="2"/>
+        <path d="M14,20 H56 V178 L35,160 L14,178 Z" fill="none" stroke="rgba(253,230,138,0.5)" stroke-width="1" stroke-dasharray="3 3"/>
+        <g transform="translate(35 70)" fill="#fcd34d"><path d="M0,-18 L14,-12 V2 C14,12 7,18 0,22 C-7,18 -14,12 -14,2 V-12 Z" opacity="0.95"/><path d="M0,-6 C-6,-12 -12,-4 0,6 C12,-4 6,-12 0,-6 Z" fill="#065f46"/></g>
+    </svg>`;
+}
+
+/** The scenery for one game's board. */
+export function sceneHtml(gameKey) {
+    if (gameKey === 'hoard') {
+        return `<div class="tg-scene tg-scene--hoard" aria-hidden="true">
+            <span class="tg-scene__lava"></span>
+            <svg class="tg-scene__roof" viewBox="0 0 1200 80" preserveAspectRatio="none"><path class="tg-scene__roof-back" d="${stalactites(5, 1.35)}"/><path d="${stalactites()}"/></svg>
+            ${coinPile('l')}${coinPile('r')}
+        </div>`;
+    }
+    if (gameKey === 'map') {
+        return `<div class="tg-scene tg-scene--map" aria-hidden="true">
+            <span class="tg-scene__grid"></span>
+            ${compassRose()}
+            <svg class="tg-scene__route" viewBox="0 0 300 120"><path d="M8,100 C60,96 70,40 120,48 S190,104 236,60 S270,24 286,20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="7 7" stroke-linecap="round"/><path d="M276,10 l16,16 M292,10 l-16,16" stroke="#fb7185" stroke-width="4" stroke-linecap="round"/></svg>
+            <svg class="tg-scene__waves" viewBox="0 0 200 40"><path d="M4,14 q10,-8 20,0 t20,0 M70,30 q10,-8 20,0 t20,0 M140,12 q10,-8 20,0 t20,0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span class="tg-scene__corner tg-scene__corner--tl"></span><span class="tg-scene__corner tg-scene__corner--tr"></span>
+            <span class="tg-scene__corner tg-scene__corner--bl"></span><span class="tg-scene__corner tg-scene__corner--br"></span>
+        </div>`;
+    }
+    if (gameKey === 'council') {
+        return `<div class="tg-scene tg-scene--council" aria-hidden="true">
+            <span class="tg-scene__stones"></span>
+            <span class="tg-scene__rays"></span>
+            ${councilWindow()}
+            ${councilBanner('l')}${councilBanner('r')}
+            <span class="tg-scene__hearth"></span>
+        </div>`;
+    }
+    if (gameKey === 'story') {
+        return `<div class="tg-scene tg-scene--story" aria-hidden="true">
+            <span class="tg-scene__beam"></span>
+            <span class="tg-scene__warp"></span>
+            <svg class="tg-scene__thread" viewBox="0 0 1200 40" preserveAspectRatio="none"><path d="M0,24 C150,4 250,38 400,22 S650,6 800,22 S1050,38 1200,16" fill="none" stroke="#fcd34d" stroke-width="2.4" vector-effect="non-scaling-stroke"/><path d="M0,28 C170,12 260,40 420,28 S660,12 820,28 S1060,40 1200,22" fill="none" stroke="#f472b6" stroke-width="1.6" vector-effect="non-scaling-stroke" opacity="0.8"/></svg>
+            <span class="tg-scene__weft"></span>
+        </div>`;
+    }
+    return '';
+}

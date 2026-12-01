@@ -24,7 +24,7 @@ const helpButton = (key, name) => `<button type="button" class="tg-help" data-tg
 
 const TG_PANELS = TG_GAME_PANELS.map((g) => `
                     <section id="tg-panel-${g.key}" class="tg-panel hidden" data-tg-panel="${g.key}" role="tabpanel" aria-labelledby="tg-tab-${g.key}">
-                        <div class="sw-layout tg-layout tg-layout--${g.key}">
+                        <div class="sw-layout tg-layout tg-layout--${g.key}" data-tg-board="${g.key}">
                             <section class="sw-stage tg-stage tg-stage--${g.key}" aria-labelledby="tg-${g.key}-heading" data-tg-stage="${g.key}">
                                 <div class="sw-stage__motes" aria-hidden="true">
                                     <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
@@ -39,12 +39,12 @@ const TG_PANELS = TG_GAME_PANELS.map((g) => `
                                         <p class="sw-stage__sub">${g.sub}</p>
                                     </div>
                                     <div class="sw-stage__tools">
-                                        <button type="button" class="sw-reveal-btn" data-tg-action="fullscreen" title="Show the game full screen on the board">
+                                        <button type="button" class="sw-reveal-btn tg-board-btn" data-tg-action="fullscreen" aria-pressed="false" title="Show the game full screen on the board">
                                             <i class="fas fa-expand" aria-hidden="true"></i><span>Full screen</span>
                                         </button>
                                     </div>
                                 </div>
-                                <div class="tg-arena" data-tg-slot="stage" aria-live="polite"></div>
+                                <div class="tg-arena" data-tg-slot="stage" data-tg-fit aria-live="polite"></div>
                                 <div class="sw-milestone" data-tg-slot="milestone"></div>
                             </section>
 
@@ -126,7 +126,7 @@ ${TG_TABS}
                     <section id="tg-panel-story" class="tg-panel" data-tg-panel="story" role="tabpanel" aria-labelledby="tg-tab-story">
                     <div id="sw-root" class="sw-layout">
                         <!-- The stage: the class storybook lying open on a woven tapestry -->
-                        <section class="sw-stage" aria-labelledby="sw-book-heading">
+                        <section class="sw-stage sw-stage--story" aria-labelledby="sw-book-heading" data-tg-board="story">
                             <div class="sw-stage__motes" aria-hidden="true">
                                 <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
                             </div>
@@ -146,13 +146,16 @@ ${TG_TABS}
                                     <button type="button" id="story-weavers-redraw-btn" class="sw-tool" disabled title="Paint a new picture for the latest page">
                                         <i class="fas fa-palette" aria-hidden="true"></i><span>Redraw</span>
                                     </button>
-                                    <button type="button" id="story-weavers-reveal-btn" class="sw-reveal-btn" aria-label="Reveal story to class">
+                                    <button type="button" id="story-weavers-reveal-btn" class="sw-reveal-btn sw-reveal-btn--soft" aria-label="Reveal story to class">
                                         <i class="fas fa-eye" aria-hidden="true"></i><span>Reveal to class</span>
+                                    </button>
+                                    <button type="button" class="sw-reveal-btn tg-board-btn" data-tg-action="fullscreen" aria-pressed="false" title="Show the storybook full screen on the board">
+                                        <i class="fas fa-expand" aria-hidden="true"></i><span>Full screen</span>
                                     </button>
                                 </div>
                             </div>
 
-                            <div id="story-weavers-main-content" class="hidden">
+                            <div id="story-weavers-main-content" class="hidden" data-tg-fit>
                                 <div id="sw-book" class="sw-book">
                                     <span class="sw-book__corner sw-book__corner--tl" aria-hidden="true"></span>
                                     <span class="sw-book__corner sw-book__corner--tr" aria-hidden="true"></span>
@@ -202,7 +205,7 @@ ${TG_TABS}
                                 <div id="sw-spark" class="sw-spark hidden" aria-live="polite"></div>
                             </div>
 
-                            <div id="story-weavers-placeholder" class="sw-book-placeholder">
+                            <div id="story-weavers-placeholder" class="sw-book-placeholder" data-tg-fit>
                                 <div class="sw-closed-book" aria-hidden="true">
                                     <span class="sw-closed-book__clasp"></span>
                                     <i class="fas fa-feather-pointed"></i>

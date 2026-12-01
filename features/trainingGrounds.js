@@ -25,7 +25,7 @@ import {
 } from './trainingGroundsCore.mjs';
 import {
     knotsHtml, milestoneHtml, noClassHtml, loadingStageHtml, hoardStageHtml, mapStageHtml, councilStageHtml,
-    controlsHtml, controlsNoClassHtml, logHtml, shelfHtml, printableScrapsHtml, howToHtml
+    controlsHtml, controlsNoClassHtml, logHtml, shelfHtml, printableScrapsHtml, howToHtml, sceneHtml
 } from './trainingGroundsView.mjs';
 import { dataPath } from '../utils/tenant.mjs';
 
@@ -184,6 +184,7 @@ export function renderTrainingGrounds() {
     if (!root) return;
     bindOnce(root);
     root.querySelectorAll('.tg-layout').forEach((el) => el.classList.toggle('sw--lite', LITE));
+    addScenery(root);
     const classId = currentClassId();
     if (classId !== tg.classId) {
         clearTimers();
@@ -193,6 +194,15 @@ export function renderTrainingGrounds() {
     showActiveTab();
     renderKnots();
     for (const key of ROUND_GAME_KEYS) renderGame(key, { keepStage: true });
+}
+
+/** Each board gets its own place behind it once: the lair, the chart, the hall, the loom. */
+function addScenery(root) {
+    root.querySelectorAll('[data-tg-board]').forEach((board) => {
+        const stage = board.matches('.sw-stage') ? board : board.querySelector('.tg-stage');
+        if (!stage || stage.querySelector(':scope > .tg-scene')) return;
+        stage.insertAdjacentHTML('afterbegin', sceneHtml(board.dataset.tgBoard));
+    });
 }
 
 function showActiveTab() {
@@ -265,6 +275,7 @@ function renderGame(gameKey, { keepStage = false } = {}) {
     slot(gameKey, 'controls').innerHTML = controlsHtml(gameKey, current);
     slot(gameKey, 'log').innerHTML = logHtml(s.log, true);
     slot(gameKey, 'shelf').innerHTML = shelfHtml(gameKey, s.shelf, true);
+    if (activeBoard()) fitBoard();
 }
 
 function settingsLine(gameKey) {
@@ -363,6 +374,8 @@ async function saveRound(gameKey, payload) {
 
 function offerStar(gameKey, classId) {
     const game = TRAINING_GAMES[gameKey];
+    // The star question is a page modal, so the board steps out of full screen to show it.
+    if (activeBoard()) exitBoard();
     modals.showModal(
         `${game.skillLabel} Milestone!`,
         `Two rounds won in ${game.name}! Award a +${TRAINING_BONUS_STARS} ${game.skillLabel} Bonus Star to every student in the class?`,
@@ -600,14 +613,111 @@ function selectGame(key) {
     if (key !== 'story') renderGame(key, { keepStage: true });
 }
 
-function toggleFullscreen(btn) {
-    const stage = btn.closest('[data-tg-stage]');
-    if (!stage) return;
+// ─── Full screen on the board ────────────────────────────────────────────────
+// The three round games fill the screen with the whole layout (board + a slim Game Master dock);
+// Story Weavers fills it with its book. Where the browser has no Fullscreen API for elements
+// (iPhone Safari), the same layout is pinned over the page instead (.is-board). Either way the
+// board is zoomed to fit the screen, so every button stays in view on a laptop, a projector or a phone.
+
+const BOARD_CLASS = 'is-board';
+
+function activeBoard() {
+    const fs = document.fullscreenElement;
+    if (fs?.matches?.('[data-tg-board]')) return fs;
+    return document.querySelector(`#reward-ideas-tab [data-tg-board].${BOARD_CLASS}`);
+}
+
+function setBoardLabels() {
+    const on = Boolean(activeBoard());
+    document.querySelectorAll('#reward-ideas-tab [data-tg-action="fullscreen"]').forEach((btn) => {
+        const span = btn.querySelector('span');
+        if (span) span.textContent = on ? 'Exit full screen' : 'Full screen';
+        btn.querySelector('i')?.classList.toggle('fa-expand', !on);
+        btn.querySelector('i')?.classList.toggle('fa-compress', on);
+        btn.setAttribute('aria-pressed', String(on));
+    });
+}
+
+function leavePinnedBoard() {
+    document.querySelectorAll(`#reward-ideas-tab [data-tg-board].${BOARD_CLASS}`).forEach((el) => el.classList.remove(BOARD_CLASS));
+    document.documentElement.classList.remove('tg-board-open');
+    document.removeEventListener('keydown', onPinnedKey, true);
+}
+
+function onPinnedKey(event) {
+    if (event.key !== 'Escape' || howTo) return;
+    event.preventDefault();
+    exitBoard();
+}
+
+/** Leaves full screen (real or pinned). Resolves once the page is back. */
+function exitBoard() {
     if (document.fullscreenElement) {
-        document.exitFullscreen?.().catch(quietly('features/trainingGrounds.js'));
-    } else {
-        stage.requestFullscreen?.().catch(() => showToast('Full screen is not available in this browser.', 'info'));
+        return (document.exitFullscreen?.() || Promise.resolve()).catch(quietly('features/trainingGrounds.js'));
     }
+    if (activeBoard()) {
+        leavePinnedBoard();
+        onBoardChange();
+    }
+    return Promise.resolve();
+}
+
+function enterBoard(board) {
+    const pin = () => {
+        board.classList.add(BOARD_CLASS);
+        document.documentElement.classList.add('tg-board-open');
+        document.addEventListener('keydown', onPinnedKey, true);
+        onBoardChange();
+    };
+    if (typeof board.requestFullscreen === 'function' && document.fullscreenEnabled !== false) {
+        board.requestFullscreen({ navigationUI: 'hide' }).catch(pin);
+    } else {
+        pin();
+    }
+}
+
+function toggleFullscreen(btn) {
+    const board = btn.closest('[data-tg-board]');
+    if (!board) return;
+    if (activeBoard()) exitBoard();
+    else enterBoard(board);
+}
+
+let fitFrame = 0;
+/** Zooms the board's play area so its whole content fits the screen. */
+function fitBoard() {
+    cancelAnimationFrame(fitFrame);
+    fitFrame = requestAnimationFrame(() => {
+        document.querySelectorAll('#reward-ideas-tab [data-tg-fit]').forEach((el) => {
+            if (!el.closest(`[data-tg-board]:fullscreen, [data-tg-board].${BOARD_CLASS}`)) el.style.removeProperty('zoom');
+        });
+        const board = activeBoard();
+        const area = board?.querySelector('[data-tg-fit]:not(.hidden)');
+        if (!area) return;
+        const fits = (z) => {
+            area.style.zoom = String(z);
+            return area.scrollHeight <= area.clientHeight + 1 && area.scrollWidth <= area.clientWidth + 1;
+        };
+        // Big screens may grow the board; small ones shrink it, but text stays readable.
+        const roomy = Math.min(window.innerWidth / 1100, window.innerHeight / 700);
+        const max = Math.max(1, Math.min(1.75, roomy));
+        if (fits(max)) return;
+        // Phones keep text readable and scroll a little instead (the buttons stay pinned).
+        let lo = window.innerWidth < 600 ? 0.8 : 0.6;
+        let hi = max;
+        if (!fits(lo)) return;
+        for (let i = 0; i < 7; i += 1) {
+            const mid = (lo + hi) / 2;
+            if (fits(mid)) lo = mid; else hi = mid;
+        }
+        area.style.zoom = String(Math.floor(lo * 100) / 100);
+    });
+}
+
+function onBoardChange() {
+    if (!document.fullscreenElement) document.documentElement.classList.toggle('tg-board-open', Boolean(activeBoard()));
+    setBoardLabels();
+    fitBoard();
 }
 
 function toggleIn(list, item) {
@@ -776,9 +886,24 @@ function bindOnce(root) {
         const area = event.target.closest('[data-tg-input="hoard-words"]');
         if (area) view('hoard').wordsText = area.value;
     });
-    document.addEventListener('fullscreenchange', () => {
-        document.querySelectorAll('#reward-ideas-tab [data-tg-action="fullscreen"] span').forEach((s) => {
-            s.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
-        });
-    });
+    document.addEventListener('fullscreenchange', onBoardChange);
+    // Story Weavers asks for a refit when its page changes (it does not import this module).
+    document.addEventListener('tg:refit', () => { if (activeBoard()) fitBoard(); });
+    window.addEventListener('resize', () => { if (activeBoard()) fitBoard(); });
 }
+
+/** For training-grounds-preview.html only: put a game straight into a phase, no Firestore. */
+export const trainingGroundsTestHooks = {
+    loadContent,
+    view: (gameKey) => view(gameKey),
+    setView(gameKey, patch) {
+        tg.views[gameKey] = { ...view(gameKey), ...patch };
+        renderGame(gameKey);
+    },
+    act(action, data = {}) {
+        const btn = document.createElement('button');
+        Object.assign(btn.dataset, data);
+        handleAction(action, btn);
+    },
+    select: selectGame
+};

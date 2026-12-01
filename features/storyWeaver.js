@@ -213,6 +213,8 @@ function renderStoryWeaversUI(classId) {
     const redrawBtn = document.getElementById('story-weavers-redraw-btn');
     if (redrawBtn) redrawBtn.disabled = !page || !isLatest || sw.weaving || sw.redrawing;
 
+    document.dispatchEvent(new CustomEvent('tg:refit'));
+
     // Story Spark on an empty book, Twist cards once it has pages (lazy helpers module).
     loadStoryHelpers()
         .then((helpers) => { if (sw.classId === classId) helpers.renderStorySpark(classId, pages.length); })
@@ -1205,3 +1207,15 @@ async function handlePrintStorybook(storyId) {
         btn.innerHTML = `<i class="fas fa-print mr-2"></i> Print Storybook`;
     }
 }
+
+/** For training-grounds-preview.html only: show a story without Firestore. */
+export const storyWeaverTestHooks = {
+    show(classId, story, history = []) {
+        state.get('currentStoryData')[classId] = story;
+        sw.classId = classId;
+        sw.history = history;
+        document.getElementById('story-weavers-main-content')?.classList.remove('hidden');
+        document.getElementById('story-weavers-placeholder')?.classList.add('hidden');
+        renderStoryWeaversUI(classId);
+    }
+};

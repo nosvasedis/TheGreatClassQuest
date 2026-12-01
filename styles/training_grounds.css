@@ -258,14 +258,74 @@
     --tg-glow: rgba(52, 211, 153, 0.35);
 }
 
+/* ─── Four places: each board is somewhere of its own ─────────────────────────
+   The lair (hoard), the sea chart (map), the council hall (council) and the loom (story).
+   The scenery markup comes from sceneHtml() in features/trainingGroundsView.mjs. */
+.tg-scene {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+.tg-scene > * { position: absolute; }
+@keyframes tg-twinkle {
+    0%, 100% { opacity: 0.2; transform: scale(0.6) rotate(0deg); }
+    50% { opacity: 1; transform: scale(1.15) rotate(20deg); }
+}
+
+/* The Vanishing Hoard: a dragon's cave, lava glow below, gold heaped in the corners */
 .tg-stage--hoard {
     color: #fff7ed;
     background:
-        radial-gradient(70% 60% at 50% 45%, rgba(251, 146, 60, 0.22), transparent 70%),
-        radial-gradient(50% 40% at 100% 100%, rgba(245, 185, 58, 0.18), transparent 70%),
-        repeating-radial-gradient(circle at 50% 120%, rgba(0, 0, 0, 0.08) 0 3px, transparent 3px 14px),
-        linear-gradient(165deg, #8a2f0f 0%, #4a140a 48%, #1c0605 100%);
+        radial-gradient(55% 40% at 50% 112%, rgba(251, 113, 33, 0.6), transparent 72%),
+        radial-gradient(45% 38% at 50% 42%, rgba(251, 191, 36, 0.13), transparent 72%),
+        radial-gradient(130% 95% at 50% 35%, transparent 52%, rgba(10, 2, 0, 0.6) 100%),
+        radial-gradient(14px 10px at 22% 30%, rgba(255, 255, 255, 0.035), transparent 70%),
+        repeating-radial-gradient(ellipse at 30% 140%, rgba(0, 0, 0, 0.09) 0 4px, transparent 4px 19px),
+        linear-gradient(180deg, #2b0e08 0%, #4b190b 42%, #3b1209 72%, #1c0604 100%);
+    box-shadow:
+        0 30px 60px -28px rgba(42, 13, 6, 0.85),
+        inset 0 0 0 1px rgba(252, 211, 77, 0.35),
+        inset 0 0 0 7px rgba(20, 6, 4, 0.45),
+        inset 0 0 0 8px rgba(252, 211, 77, 0.2);
 }
+.tg-scene__roof {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: clamp(2.6rem, 6vw, 4.4rem);
+    fill: #160604;
+    stroke: rgba(251, 146, 60, 0.28);
+    stroke-width: 1.2;
+    vector-effect: non-scaling-stroke;
+    filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.55));
+}
+.tg-scene__roof-back { fill: #4a1a0c; stroke: none; opacity: 0.9; }
+.tg-scene__lava {
+    left: 10%;
+    right: 10%;
+    bottom: -3rem;
+    height: 6rem;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(253, 186, 116, 0.55), rgba(234, 88, 12, 0.25) 55%, transparent);
+    filter: blur(6px);
+    animation: tg-lava 5s ease-in-out infinite;
+}
+@keyframes tg-lava { 0%, 100% { opacity: 0.65; transform: scaleX(1); } 50% { opacity: 1; transform: scaleX(1.08); } }
+.tg-scene__pile {
+    bottom: -0.4rem;
+    width: clamp(7.5rem, 17vw, 14rem);
+    height: auto;
+    filter: drop-shadow(0 0 18px rgba(251, 191, 36, 0.4));
+}
+.tg-scene__pile--l { left: -1.2rem; }
+.tg-scene__pile--r { right: -1.2rem; transform: scaleX(-1); }
+.tg-scene__twinkle { transform-box: fill-box; transform-origin: center; animation: tg-twinkle 2.8s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.tg-stage--hoard .sw-stage__motes span { width: 5px; height: 5px; background: radial-gradient(circle, #fff1c2 0%, #fb923c 45%, transparent 70%); }
+.tg-stage--hoard .tg-treasure { box-shadow: 0 0 0 3px rgba(120, 53, 15, 0.55), 0 14px 22px -10px rgba(0, 0, 0, 0.7), 0 0 28px -6px rgba(251, 146, 60, 0.7); }
+
+/* The Torn Map: a navigator's sea chart at night, grid lines, a compass rose and a route */
 .tg-stage--map {
     color: #eef2ff;
     background:
@@ -273,19 +333,193 @@
         radial-gradient(1px 1px at 32% 72%, rgba(255, 255, 255, 0.7), transparent 60%),
         radial-gradient(1.5px 1.5px at 68% 24%, rgba(255, 255, 255, 0.75), transparent 60%),
         radial-gradient(1px 1px at 86% 62%, rgba(255, 255, 255, 0.7), transparent 60%),
-        radial-gradient(1px 1px at 52% 90%, rgba(255, 255, 255, 0.6), transparent 60%),
-        radial-gradient(70% 60% at 50% 0%, rgba(167, 139, 250, 0.28), transparent 65%),
-        radial-gradient(60% 50% at 0% 100%, rgba(56, 189, 248, 0.14), transparent 70%),
-        linear-gradient(165deg, #4338ca 0%, #1e1b4b 52%, #0b0820 100%);
+        radial-gradient(70% 55% at 25% 10%, rgba(167, 139, 250, 0.3), transparent 65%),
+        radial-gradient(60% 55% at 90% 95%, rgba(45, 212, 191, 0.14), transparent 70%),
+        radial-gradient(130% 95% at 50% 40%, transparent 55%, rgba(6, 4, 24, 0.6) 100%),
+        linear-gradient(168deg, #3b33a0 0%, #23205c 46%, #0e0c2b 100%);
 }
+.tg-scene__grid {
+    inset: 0;
+    background:
+        repeating-linear-gradient(0deg, rgba(196, 181, 253, 0.1) 0 1px, transparent 1px 72px),
+        repeating-linear-gradient(90deg, rgba(196, 181, 253, 0.1) 0 1px, transparent 1px 72px);
+    -webkit-mask-image: radial-gradient(120% 90% at 50% 50%, #000 40%, transparent 85%);
+    mask-image: radial-gradient(120% 90% at 50% 50%, #000 40%, transparent 85%);
+}
+.tg-scene__rose {
+    right: -3.5rem;
+    bottom: -4.5rem;
+    width: clamp(13rem, 28vw, 23rem);
+    color: #fcd34d;
+    opacity: 0.14;
+    animation: tg-rose 90s linear infinite;
+}
+@keyframes tg-rose { to { transform: rotate(360deg); } }
+.tg-scene__route { left: 2.5%; bottom: 9%; width: clamp(9rem, 20vw, 16rem); color: rgba(253, 230, 138, 0.3); }
+.tg-scene__waves { left: 40%; top: 12%; width: clamp(6rem, 12vw, 9rem); color: rgba(165, 180, 252, 0.32); }
+.tg-scene--map::before {
+    content: "";
+    position: absolute;
+    inset: 0.5rem;
+    border: 1px solid rgba(252, 211, 77, 0.22);
+    border-radius: 1.6rem;
+}
+.tg-scene__corner { width: 1.9rem; height: 1.9rem; border: 2.5px solid rgba(252, 211, 77, 0.6); }
+.tg-scene__corner--tl { top: 0.5rem; left: 0.5rem; border-right: 0; border-bottom: 0; border-top-left-radius: 1.6rem; }
+.tg-scene__corner--tr { top: 0.5rem; right: 0.5rem; border-left: 0; border-bottom: 0; border-top-right-radius: 1.6rem; }
+.tg-scene__corner--bl { bottom: 0.5rem; left: 0.5rem; border-right: 0; border-top: 0; border-bottom-left-radius: 1.6rem; }
+.tg-scene__corner--br { bottom: 0.5rem; right: 0.5rem; border-left: 0; border-top: 0; border-bottom-right-radius: 1.6rem; }
+.tg-stage--map .sw-stage__motes span { width: 3px; height: 3px; background: radial-gradient(circle, #fff 0%, #c4b5fd 50%, transparent 70%); }
+
+/* The Round Table: a stone council hall, a stained-glass window, banners on the walls */
 .tg-stage--council {
     color: #ecfdf5;
     background:
-        radial-gradient(60% 55% at 50% 50%, rgba(252, 211, 77, 0.14), transparent 70%),
-        radial-gradient(70% 60% at 50% 0%, rgba(52, 211, 153, 0.25), transparent 65%),
-        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 12px),
-        linear-gradient(165deg, #047857 0%, #064e3b 50%, #021f18 100%);
+        radial-gradient(42% 46% at 50% -6%, rgba(254, 243, 199, 0.28), transparent 70%),
+        radial-gradient(70% 45% at 50% 108%, rgba(251, 146, 60, 0.2), transparent 70%),
+        radial-gradient(130% 95% at 50% 40%, transparent 52%, rgba(0, 10, 7, 0.6) 100%),
+        linear-gradient(180deg, #11463a 0%, #0b3129 52%, #051913 100%);
 }
+.tg-scene__stones {
+    inset: 0;
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='112' height='84'%3E%3Cpath d='M0 1H112M0 43H112M1 0V42M57 43V84' stroke='%23000' stroke-opacity='.32' stroke-width='2.5' fill='none'/%3E%3Cpath d='M0 3.5H112M0 45.5H112M3.5 0V42M59.5 43V84' stroke='%23fff' stroke-opacity='.05' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+    -webkit-mask-image: radial-gradient(75% 65% at 50% 55%, transparent 20%, #000 80%);
+    mask-image: radial-gradient(75% 65% at 50% 55%, transparent 20%, #000 80%);
+}
+.tg-scene__window {
+    top: -0.6rem;
+    left: 50%;
+    width: clamp(5.5rem, 10vw, 8.5rem);
+    transform: translateX(-50%);
+    opacity: 0.32;
+    filter: drop-shadow(0 0 24px rgba(254, 243, 199, 0.35));
+}
+.tg-scene__rays {
+    top: 0;
+    left: 50%;
+    width: min(70%, 44rem);
+    height: 85%;
+    transform: translateX(-50%);
+    background: linear-gradient(180deg, rgba(254, 243, 199, 0.16), transparent 85%);
+    clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+    animation: tg-rays 7s ease-in-out infinite;
+}
+@keyframes tg-rays { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+.tg-stage.tg-stage--council .sw-stage__sub { max-width: min(38rem, calc(50% - 5.5rem)); }
+.tg-scene__flag { top: 9.5rem; width: clamp(2.6rem, 4.6vw, 4rem); opacity: 0.7; transform-origin: 50% 0; animation: tg-flag 6s ease-in-out infinite; }
+.tg-scene__flag--l { left: clamp(0.5rem, 1.6vw, 1.4rem); }
+.tg-scene__flag--r { right: clamp(0.5rem, 1.6vw, 1.4rem); animation-delay: -3s; }
+@keyframes tg-flag { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
+.tg-scene__hearth {
+    left: 20%;
+    right: 20%;
+    bottom: -2.5rem;
+    height: 5rem;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(253, 186, 116, 0.35), transparent);
+    filter: blur(8px);
+    animation: tg-lava 4s ease-in-out infinite;
+}
+.tg-stage--council .sw-stage__motes span { background: radial-gradient(circle, #fffbe6 0%, #fbbf24 45%, transparent 70%); }
+
+/* Story Weavers: a storyteller's loom, warp threads hanging from a golden beam */
+#sw-root {
+    --sw-deep: #2a0a24;
+    --sw-ink: #5b1543;
+    --sw-teal: #be185d;
+    --sw-teal-2: #9d174d;
+    --sw-aqua: #f9a8d4;
+}
+.sw-stage--story {
+    color: #fdf2f8;
+    background:
+        radial-gradient(90% 70% at 50% 0%, rgba(244, 114, 182, 0.24), transparent 62%),
+        radial-gradient(60% 50% at 100% 100%, rgba(245, 185, 58, 0.16), transparent 70%),
+        radial-gradient(130% 95% at 50% 40%, transparent 55%, rgba(20, 4, 18, 0.55) 100%),
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.04) 0 2px, transparent 2px 7px),
+        repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.08) 0 2px, transparent 2px 7px),
+        linear-gradient(165deg, #8a1c4f 0%, #551441 46%, #230a2a 100%);
+    box-shadow:
+        0 30px 60px -28px rgba(42, 10, 36, 0.8),
+        inset 0 0 0 1px rgba(252, 211, 77, 0.35),
+        inset 0 0 0 7px rgba(42, 10, 36, 0.35),
+        inset 0 0 0 8px rgba(252, 211, 77, 0.22);
+}
+.sw-stage--story .sw-stage__heading { text-shadow: 0 2px 0 rgba(42, 10, 36, 0.6), 0 0 18px rgba(252, 211, 77, 0.35); }
+.sw-stage--story .sw-stage__sub,
+.sw-stage--story .sw-milestone { color: rgba(253, 242, 248, 0.82); }
+.sw-stage--story .sw-tool { color: #fdf2f8; border-color: rgba(249, 168, 212, 0.4); }
+.tg-scene__beam {
+    top: 0.45rem;
+    left: 1.4rem;
+    right: 1.4rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    background: linear-gradient(180deg, #fde68a, #d4a017 60%, #8a5a0b);
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
+}
+.tg-scene__beam::before,
+.tg-scene__beam::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 0.95rem;
+    height: 0.95rem;
+    border-radius: 50%;
+    transform: translateY(-50%);
+    background: radial-gradient(circle at 35% 30%, #fff7d6, #d4a017 60%, #8a5a0b);
+}
+.tg-scene__beam::before { left: -0.45rem; }
+.tg-scene__beam::after { right: -0.45rem; }
+.tg-scene__warp {
+    top: 0.9rem;
+    left: 2rem;
+    right: 2rem;
+    height: 5.5rem;
+    background: repeating-linear-gradient(90deg,
+        rgba(249, 168, 212, 0.55) 0 2px, transparent 2px 22px,
+        rgba(252, 211, 77, 0.5) 22px 24px, transparent 24px 44px,
+        rgba(196, 181, 253, 0.5) 44px 46px, transparent 46px 66px,
+        rgba(94, 234, 212, 0.42) 66px 68px, transparent 68px 88px);
+    -webkit-mask-image: linear-gradient(180deg, #000, transparent);
+    mask-image: linear-gradient(180deg, #000, transparent);
+}
+.tg-scene__thread { left: 0; bottom: 0.9rem; width: 100%; height: 2.2rem; opacity: 0.55; }
+.tg-scene__weft {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 0.7rem;
+    opacity: 0.55;
+    background: repeating-linear-gradient(90deg, #be185d 0 12px, #fcd34d 12px 15px, #7c3aed 15px 27px, #fcd34d 27px 30px, #0d9488 30px 42px, #fcd34d 42px 45px);
+}
+
+/* The loom's rose and gold reach the rest of the Story Weavers tab too */
+#sw-root .sw-illustration { background: linear-gradient(160deg, #fff7fb, #fde7f3 60%, #fef3c7); }
+#sw-root .sw-illustration__empty { color: #9d174d; }
+#sw-root .sw-browse-note { border-color: rgba(249, 168, 212, 0.35); }
+#sw-root .sw-bead__label,
+#sw-root .sw-book-placeholder__sub { color: rgba(253, 242, 248, 0.75); }
+#sw-root .sw-bead--next .sw-bead__frame { border-color: rgba(249, 168, 212, 0.6); color: rgba(253, 242, 248, 0.75); }
+#sw-root .sw-chip-btn:not(.sw-chip-btn--magic):not(.sw-chip-btn--twist) { background: #fdf2f8; border-color: #fbcfe8; }
+#sw-root .sw-chip-btn:not(.sw-chip-btn--magic):not(.sw-chip-btn--twist):hover:not(:disabled) { background: #fce7f3; }
+#sw-root .sw-structure-card:hover { border-color: #f9a8d4; }
+#sw-root .sw-structure-card.is-active { background: linear-gradient(135deg, #fdf2f8, #fce7f3); box-shadow: 0 8px 16px -8px rgba(190, 24, 93, 0.55); }
+
+/* Each keepsake shelf stands on a ledge from its own place (no wooden planks here) */
+.tg-layout--hoard .sw-shelf__plank { background: linear-gradient(180deg, #fcd34d 0 3px, #7c2d12 3px, #3b1209 70%, #1c0604); }
+.tg-layout--map .sw-shelf__plank { background: linear-gradient(180deg, #fde68a 0 3px, #4338ca 3px, #1e1b4b 75%); }
+.tg-layout--council .sw-shelf__plank { background: linear-gradient(180deg, #fcd34d 0 3px, #5b6b66 3px, #36423e 60%, #1f2926); }
+#sw-root .sw-shelf__plank { background: linear-gradient(180deg, #fcd34d 0 3px, #be185d 3px, #831843 60%, #4a0d2e); }
+
+@media (max-width: 767px) {
+    .tg-scene__flag, .tg-scene__waves, .tg-scene__route { display: none; }
+    .tg-scene__window { opacity: 0.25; }
+    .tg-scene__pile { width: 6.5rem; }
+}
+.sw--lite .tg-scene *, .sw--lite .tg-scene::before { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .tg-scene * { animation: none !important; } }
 .tg-stage .sw-stage__heading { text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45), 0 0 18px rgba(252, 211, 77, 0.35); }
 .tg-stage .sw-stage__sub { color: rgba(255, 255, 255, 0.78); max-width: 38rem; }
 
@@ -1009,7 +1243,7 @@ button.tg-scrap:hover { transform: rotate(0deg) translateY(-3px); }
     25% { opacity: 1; }
     100% { opacity: 0; transform: scale(1.25) translateY(-20px); }
 }
-.tg-stage > *:not(.sw-stage__motes) { position: relative; z-index: 1; }
+.tg-stage > *:not(.sw-stage__motes):not(.tg-scene) { position: relative; z-index: 1; }
 
 .tg-milestone__today {
     display: inline-flex;
@@ -1257,16 +1491,149 @@ button.tg-scrap:hover { transform: rotate(0deg) translateY(-3px); }
     border: 2px dashed var(--sw-parch-edge);
 }
 
-/* ─── Full screen on the board ───────────────────────────────────────────── */
-.tg-stage:fullscreen {
+/* ─── Full screen on the board ───────────────────────────────────────────────
+   [data-tg-board] fills the screen, either through the Fullscreen API (:fullscreen) or pinned
+   over the page where that API is missing (.is-board, iPhone Safari). The play area
+   ([data-tg-fit]) is the only part that may scroll; features/trainingGrounds.js zooms it to fit,
+   and each round's buttons stick to its bottom edge, so nothing ever hides below the screen. */
+html.tg-board-open,
+html.tg-board-open body { overflow: hidden !important; }
+/* A pinned board must sit on the screen itself, so no ancestor may hold it in a transformed box. */
+html.tg-board-open *:has(.is-board) {
+    animation: none !important;
+    transform: none !important;
+    filter: none !important;
+    contain: none !important;
+    will-change: auto !important;
+    backdrop-filter: none !important;
+}
+[data-tg-board].is-board {
+    position: fixed !important;
+    inset: 0;
+    z-index: 5000;
+}
+:is([data-tg-board]:fullscreen, [data-tg-board].is-board) {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    max-width: none;
+    margin: 0;
     border-radius: 0;
-    padding: 3vh 4vw;
+    overflow: hidden;
+}
+[data-tg-board]::backdrop { background: #000; }
+
+/* The three round games: the board on top, a slim Game Master dock below */
+.tg-layout:is(:fullscreen, .is-board) {
     display: flex;
     flex-direction: column;
-    overflow: auto;
+    gap: 0;
+    background: var(--sw-deep);
 }
-.tg-stage:fullscreen .tg-arena { flex: 1; zoom: 1.3; }
-.tg-stage:fullscreen .sw-milestone { font-size: 1rem; }
+.tg-layout:is(:fullscreen, .is-board) > .tg-bottom { display: none; }
+.tg-layout:is(:fullscreen, .is-board) > .tg-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-radius: 0;
+    padding: max(0.7rem, env(safe-area-inset-top)) max(clamp(0.9rem, 3vw, 2.6rem), env(safe-area-inset-right)) 0.55rem max(clamp(0.9rem, 3vw, 2.6rem), env(safe-area-inset-left));
+    box-shadow: none;
+}
+:is([data-tg-board]:fullscreen, [data-tg-board].is-board) .sw-stage__bar {
+    flex: none;
+    align-items: center;
+    margin-bottom: 0.35rem;
+}
+:is([data-tg-board]:fullscreen, [data-tg-board].is-board) .sw-stage__sub { display: none; }
+:is([data-tg-board]:fullscreen, [data-tg-board].is-board) .sw-stage__heading { font-size: clamp(1.05rem, 2vw, 1.55rem); }
+:is([data-tg-board]:fullscreen, [data-tg-board].is-board) .sw-class-chip { margin-bottom: 0.2rem; }
+:is([data-tg-board]:fullscreen, [data-tg-board].is-board) .tg-board-btn { min-height: 2.3rem; padding: 0.4rem 0.9rem; }
+.tg-layout:is(:fullscreen, .is-board) .tg-arena {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    align-items: flex-start;
+    padding: 0.4rem 0.2rem 0;
+    scrollbar-width: thin;
+}
+/* Auto margins centre the round but never push its top out of reach when it is tall. */
+.tg-layout:is(:fullscreen, .is-board) .tg-arena > * { margin-block: auto; }
+.tg-layout:is(:fullscreen, .is-board) .tg-play__foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    margin-top: 0.6rem;
+    padding: 0.35rem 0 0.5rem;
+}
+.tg-layout:is(:fullscreen, .is-board) .sw-milestone { flex: none; margin-top: 0.35rem; font-size: 0.85rem; }
+.tg-layout:is(:fullscreen, .is-board) .tg-milestone__today { display: none; }
+
+/* The Game Master dock: where the round is, plus Stop / Print / Side path */
+.tg-layout:is(:fullscreen, .is-board) > .tg-gm {
+    flex: none;
+    margin: 0;
+    padding: 0.45rem max(clamp(0.9rem, 3vw, 2.6rem), env(safe-area-inset-right)) max(0.45rem, env(safe-area-inset-bottom)) max(clamp(0.9rem, 3vw, 2.6rem), env(safe-area-inset-left));
+    border: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 0;
+    background: rgba(0, 0, 0, 0.42);
+    box-shadow: 0 -10px 30px -12px rgba(0, 0, 0, 0.6);
+    color: #fff;
+}
+.tg-layout:is(:fullscreen, .is-board) > .tg-gm :is(.tg-gm__hint, .tg-gm__pickers, .tg-gm__drawer, .tg-switch) { display: none; }
+.tg-layout:is(:fullscreen, .is-board) .tg-gm__row { flex-wrap: nowrap; gap: 0.8rem; }
+.tg-layout:is(:fullscreen, .is-board) .tg-gm__label { flex-shrink: 0; }
+.tg-layout:is(:fullscreen, .is-board) .tg-gm__step { color: rgba(255, 255, 255, 0.6); }
+.tg-layout:is(:fullscreen, .is-board) .tg-gm__step.is-now { color: #fff; }
+.tg-layout:is(:fullscreen, .is-board) .tg-gm__step:not(:last-child)::after { background: rgba(255, 255, 255, 0.2); }
+.tg-layout:is(:fullscreen, .is-board) .tg-gm__n { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.25); color: rgba(255, 255, 255, 0.7); }
+.tg-layout:is(:fullscreen, .is-board) .tg-gm__tools { flex-wrap: nowrap; }
+.tg-layout:is(:fullscreen, .is-board) .tg-gm .tg-ghost { min-height: 2.2rem; color: #fff; background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.28); white-space: nowrap; }
+.tg-layout:is(:fullscreen, .is-board) .tg-gm .tg-ghost[data-tg-action$="-abandon"] { color: #fecdd3; background: transparent; border-color: rgba(254, 205, 211, 0.35); }
+.tg-layout:is(:fullscreen, .is-board) .tg-gm .tg-ghost[data-tg-action$="-abandon"]:hover { color: #fff; background: rgba(225, 29, 72, 0.4); }
+
+/* Story Weavers: the book alone fills the screen */
+.sw-stage--story:is(:fullscreen, .is-board) {
+    display: flex;
+    flex-direction: column;
+    padding: max(0.7rem, env(safe-area-inset-top)) max(clamp(0.9rem, 3vw, 2.6rem), env(safe-area-inset-right)) max(0.7rem, env(safe-area-inset-bottom)) max(clamp(0.9rem, 3vw, 2.6rem), env(safe-area-inset-left));
+    box-shadow: none;
+}
+.sw-stage--story:is(:fullscreen, .is-board) #story-weavers-reveal-btn,
+.sw-stage--story:is(:fullscreen, .is-board) #story-weavers-redraw-btn { display: none; }
+.sw-stage--story:is(:fullscreen, .is-board) > [data-tg-fit] {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    scrollbar-width: thin;
+}
+.sw-stage--story:is(:fullscreen, .is-board) > [data-tg-fit].hidden { display: none; }
+.sw-stage--story:is(:fullscreen, .is-board) #sw-book { margin-top: auto; width: 100%; }
+.sw-stage--story:is(:fullscreen, .is-board) .sw-milestone { margin-bottom: auto; }
+.sw-stage--story:is(:fullscreen, .is-board) .sw-book-placeholder { margin: auto; }
+
+@media (max-width: 767px) {
+    .tg-layout:is(:fullscreen, .is-board) .tg-gm__label { display: none; }
+    .tg-layout:is(:fullscreen, .is-board) .tg-gm__steps { flex: 1 1 auto; order: 0; flex-basis: auto; }
+    .tg-layout:is(:fullscreen, .is-board) .tg-gm__step:not(.is-now) { display: none; }
+    .tg-layout:is(:fullscreen, .is-board) .tg-gm__step::after { display: none; }
+    .tg-layout:is(:fullscreen, .is-board) .tg-gm__tools { order: 0; width: auto; margin-left: auto; }
+    .tg-layout:is(:fullscreen, .is-board) .tg-gm .tg-ghost span { display: none; }
+    .tg-layout:is(:fullscreen, .is-board) .tg-gm .tg-ghost { width: 2.3rem; padding: 0; justify-content: center; }
+    :is([data-tg-board]:fullscreen, [data-tg-board].is-board) .tg-board-btn span { display: none; }
+    :is([data-tg-board]:fullscreen, [data-tg-board].is-board) .tg-board-btn { width: 2.4rem; padding: 0; justify-content: center; }
+    :is([data-tg-board]:fullscreen, [data-tg-board].is-board) .sw-stage__bar { flex-direction: row; }
+    :is([data-tg-board]:fullscreen, [data-tg-board].is-board) .sw-tool span { display: none; }
+}
+@media (max-height: 560px) {
+    :is([data-tg-board]:fullscreen, [data-tg-board].is-board) .sw-class-chip { display: none; }
+    .tg-layout:is(:fullscreen, .is-board) .sw-milestone { display: none; }
+}
 
 /* ─── Smaller screens ────────────────────────────────────────────────────── */
 @media (max-width: 1100px) {

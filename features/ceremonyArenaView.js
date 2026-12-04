@@ -496,12 +496,13 @@ export function arenaQuestScoreHtml(entry, { hideScore = false } = {}) {
 export function arenaRevealHtml(entry, type, options = {}) {
     const isHero = type === 'student';
     const metal = arenaMetalForRank(entry.rank);
+    const { banner = true, ...faceOptions } = options;
     return `<div class="cer-reveal is-sealed" data-metal="${metal}">
-        <div class="cer-herald-banner cer-metal--${metal}">
+        ${banner ? `<div class="cer-herald-banner cer-metal--${metal}">
             <span class="cer-herald-banner__kicker">${isHero ? "Hero's Challenge" : 'Team Quest'}</span>
             <span class="cer-herald-banner__rank">#${Number(entry.rank) || '?'}</span>
             <span class="cer-herald-banner__label">${metal === 'steel' ? 'Place' : `${METAL_LABEL[metal]} place`}</span>
-        </div>
+        </div>` : ''}
         <div class="cer-flip">
             ${arenaRaysHtml(metal)}
             <div class="cer-flip__inner">
@@ -510,8 +511,41 @@ export function arenaRevealHtml(entry, type, options = {}) {
                     ${waxSealSvg()}
                     <p class="cer-flip__whisper">${isHero ? 'Which hero?' : 'Which class?'}</p>
                 </div>
-                <div class="cer-flip__front">${arenaCardFaceHtml(entry, type, options)}</div>
+                <div class="cer-flip__front">${arenaCardFaceHtml(entry, type, faceOptions)}</div>
             </div>
+        </div>
+    </div>`;
+}
+
+/**
+ * Heroes (or classes) who share a place: one herald banner, their sealed cards side by side,
+ * opened in the same breath, then a golden knot between them saying why they share it.
+ */
+export function arenaTiedRevealHtml(entries, type, { myClassId = null } = {}) {
+    const isHero = type === 'student';
+    const rank = Number(entries[0]?.rank) || 0;
+    const metal = arenaMetalForRank(rank);
+    const n = entries.length;
+    const compact = n >= 3;
+    const why = isHero
+        ? 'Same stars, same 3★ and 2★ lessons, same variety: a truly shared place'
+        : 'Exactly the same share of their quest goals';
+    const cards = entries.map((entry, i) => `<div class="cer-tied__slot" style="--i:${i}">
+            ${arenaRevealHtml(entry, type, { isMyClass: type === 'class' && entry.id === myClassId, banner: false, compact })}
+        </div>`).join('');
+    return `<div class="cer-tied cer-metal--${metal}${compact ? ' is-compact' : ''}" data-count="${n}" data-metal="${metal}" style="--n:${n}">
+        <div class="cer-herald-banner cer-tied__banner cer-metal--${metal}">
+            <span class="cer-herald-banner__kicker">${isHero ? "Hero's Challenge" : 'Team Quest'}</span>
+            <span class="cer-herald-banner__rank">#${rank || '?'}</span>
+            <span class="cer-herald-banner__label">${n === 2 ? 'Shared' : `${n} share`} ${metal === 'steel' ? 'place' : `${METAL_LABEL[metal]} place`}</span>
+        </div>
+        <div class="cer-tied__row">
+            ${cards}
+            <span class="cer-tied__ribbon" aria-hidden="true"></span>
+        </div>
+        <div class="cer-tied__knot">
+            <span class="cer-tied__knot-icon" aria-hidden="true"><i class="fas fa-link"></i></span>
+            <span class="cer-tied__knot-text"><b>Tied at #${rank || '?'}</b><small>${why}</small></span>
         </div>
     </div>`;
 }

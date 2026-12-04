@@ -1672,3 +1672,103 @@
 .cer-duel .cer-quest-score__why { display: none; }
 /* The class card's dial already gives the share: the trail keeps its road and zone. */
 .cer-card--class .cer-trail__row > b { display: none; }
+
+/* ---------------------------------------------------------------- shared places (ties)
+   Heroes or classes who share a place are revealed together (features/ceremony.js
+   revealRanks): one banner, sealed cards side by side that drop a beat apart but crack and
+   flip at the same moment, then a golden ribbon and knot tie them together. */
+.cer-tied {
+    --gap: clamp(12px, 2.2vw, 30px);
+    --cols: min(var(--n), 4);
+    container-type: inline-size;
+    width: 100%;
+    max-width: calc(100% - 2 * (min(300px, 24vw) + 24px));
+    display: flex; flex-direction: column; align-items: center;
+    gap: clamp(10px, 2vh, 20px);
+}
+@media (max-width: 900px) { .cer-tied { max-width: 100%; } }
+.cer-tied.is-dropping .cer-tied__banner { transform: none; opacity: 1; }
+.cer-tied__row {
+    position: relative;
+    isolation: isolate;
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start;
+    gap: var(--gap);
+    width: 100%;
+}
+.cer-tied .cer-card { --card-w: min(320px, calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols))); max-width: none; }
+.cer-tied.is-compact .cer-card { --emblem: clamp(56px, 10vh, 96px); }
+.cer-tied .cer-reveal { gap: 0; }
+/* Cards fall one beat apart, so the eye sees a row land, then all crack open together. */
+.cer-tied .cer-flip { transition-delay: calc(var(--i, 0) * 90ms); }
+.cer-tied .cer-reveal.is-open .cer-flip__inner { transition-delay: 0s; }
+.cer-tied__ribbon {
+    position: absolute;
+    z-index: -1;
+    left: 8%; right: 8%; top: 44%;
+    height: 12px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, transparent, var(--m3) 8%, var(--m2) 30%, var(--m1) 50%, var(--m2) 70%, var(--m3) 92%, transparent);
+    box-shadow: 0 0 22px var(--mglow);
+    transform: scaleX(0);
+    opacity: 0;
+    transition: transform 0.7s cubic-bezier(.2, .9, .3, 1), opacity 0.3s ease;
+}
+.cer-tied.is-knotted .cer-tied__ribbon { transform: none; opacity: 0.95; }
+.cer-tied__knot {
+    display: inline-flex; align-items: center; gap: 10px;
+    max-width: min(560px, 100%);
+    padding: 6px 18px 6px 6px;
+    border-radius: 999px;
+    border: 1.5px solid transparent;
+    background:
+        linear-gradient(180deg, rgba(30, 16, 52, 0.94), rgba(14, 8, 28, 0.94)) padding-box,
+        linear-gradient(135deg, var(--m1), var(--m2) 50%, var(--m3)) border-box;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45), 0 0 26px var(--mglow);
+    opacity: 0;
+    transform: translateY(14px) scale(0.9);
+    transition: transform 0.55s cubic-bezier(.2, .9, .3, 1.3), opacity 0.35s ease;
+}
+.cer-tied.is-knotted .cer-tied__knot { opacity: 1; transform: none; }
+.cer-tied__knot-icon {
+    flex: none;
+    width: 34px; height: 34px; border-radius: 50%;
+    display: grid; place-items: center;
+    color: #3b1d06;
+    background: radial-gradient(circle at 34% 28%, var(--m1), var(--m2) 60%, var(--m3));
+    box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.3), 0 0 12px var(--mglow);
+}
+.cer-tied__knot-text { display: flex; flex-direction: column; text-align: left; line-height: 1.2; min-width: 0; }
+.cer-tied__knot-text b { font-family: var(--cer-caps-font); font-size: 0.92rem; letter-spacing: 0.08em; color: var(--mink); }
+.cer-tied__knot-text small { font-size: 0.76rem; color: var(--cer-muted); }
+/* Compact tied cards: name, face and stars only, so a whole row fits. */
+.cer-tied.is-compact .cer-quest-score__why,
+.cer-tied.is-compact .cer-card__meta { display: none; }
+@media (max-height: 820px) {
+    .cer-tied .cer-card__details { display: none; }
+}
+@media (max-width: 640px) {
+    .cer-tied { --gap: 8px; --cols: min(var(--n), 2); }
+    .cer-tied__banner { display: none; }
+    .cer-tied .cer-card__details, .cer-tied .cer-card__class, .cer-tied .cer-card__you { display: none; }
+    .cer-tied .cer-card__frame { padding: 24px 8px 12px; }
+    .cer-tied .cer-card__name { font-size: clamp(0.7rem, 3.4vw, 0.95rem); letter-spacing: 0.01em; }
+    .cer-tied .cer-card__score small { display: none; }
+    .cer-tied .cer-card { --emblem: 64px; }
+    .cer-tied[data-count="3"] .cer-tied__slot:last-of-type { flex-basis: 100%; display: flex; justify-content: center; }
+    .cer-tied__knot-text small { font-size: 0.68rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cer-tied__ribbon, .cer-tied__knot { transition: none; }
+}
+
+/* Two or more heroes sharing bronze stand together on the one step. */
+.cer-duelist--bronze.is-shared .cer-bronze-row { display: flex; justify-content: center; gap: 6px; }
+.cer-duel.is-podium .cer-duelist--bronze.is-shared .cer-card { --card-w: calc(clamp(170px, 22vw, 280px) / min(var(--n), 3) - 4px); --emblem: clamp(40px, 7vh, 64px); }
+.cer-duelist--bronze.is-shared .cer-card__name { font-size: 0.78rem; letter-spacing: 0; }
+.cer-duelist--bronze.is-shared .cer-card__score small,
+.cer-duelist--bronze.is-shared .cer-quest-score__sum,
+.cer-duelist--bronze.is-shared .cer-quest-score__why { display: none; }
+@media (max-width: 640px) {
+    .cer-duel.is-podium .cer-duelist--bronze.is-shared .cer-card { --card-w: calc(30vw / min(var(--n), 3)); --emblem: 34px; }
+    .cer-duelist--bronze.is-shared .cer-card__name { font-size: 0.55rem; }
+}

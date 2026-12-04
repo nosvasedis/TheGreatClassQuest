@@ -1,7 +1,7 @@
 // Ceremony of the Month preview: the real ceremony (features/ceremony.js) on a made-up league,
 // with Firestore, the award log and the AI herald replaced by ceremony-preview.vite.mjs.
 //   npx vite --config ceremony-preview.vite.mjs --port 3007 → /ceremony-preview.html
-// ?league=A|B|C|D|Junior A|Junior B|Pre-Junior   ?classes=1..8   ?heroes=2..24   ?tie=1
+// ?league=A|B|C|D|Junior A|Junior B|Pre-Junior   ?classes=1..8   ?heroes=2..24   ?tie=1   ?ties=1|2 (shared places)
 // ?cross=0 (no Portal crossing)   ?sky=1 (our class far past its goal, on the Starward Way)   ?quiet=1 (no month moments)   ?tier=lite   ?shot=1   ?resume=phase:index
 // ?guild=owl_wisdom|...|none   ?guildtie=1 (the Guild of the Month)   ?gate=1 (open/close through the gate)
 const params = new URLSearchParams(location.search);
@@ -107,7 +107,17 @@ classes.forEach((c, ci) => {
             logs.splice(0, logs.length, ...logs.filter((l) => !['s0', 's1'].includes(l.studentId)));
             [1, 5, 7, 12].forEach((day) => logs.push({ id: `t${id}${day}`, studentId: id, classId: c.id, reason: 'teamwork', stars: 3, date: dmy(at(day, 17)), createdAt: at(day, 17), schoolYearKey: year }));
         }
-        if (ci === 0 && i === heroCount - 2) {
+        if (params.has('ties') && ci === 0) {
+            // ?ties=1: shared places all down the roll (two share bronze, two share 6th, three share 8th).
+            // ?ties=2: two heroes share 2nd, so there is no Final Duel.
+            const table = params.get('ties') === '2' ? [7, 5, 5, 4, 4, 3, 2, 2, 2, 1, 1, 1] : [9, 8, 6, 6, 5, 4, 4, 3, 3, 3, 2, 1];
+            logs.splice(0, logs.length, ...logs.filter((l) => l.studentId !== id));
+            for (let k = 0; k < (table[i] ?? 0); k += 1) {
+                const d = at(1 + k * 2, 17);
+                logs.push({ id: `x${id}${k}`, studentId: id, classId: c.id, reason: 'teamwork', stars: 3, date: dmy(d), createdAt: d, schoolYearKey: year });
+            }
+        }
+        if (ci === 0 && i === heroCount - 2 && !params.has('ties')) {
             // A Rising Star: a quiet September, a bright October with a Growth Starfall.
             [7, 12, 14, 19, 21].forEach((day) => logs.push({ id: `r${day}`, studentId: id, classId: c.id, reason: 'focus', stars: 2, date: dmy(at(day, 17)), createdAt: at(day, 17), schoolYearKey: year }));
             logs.push({ id: 'rsf', studentId: id, classId: c.id, reason: 'scholar_s_bonus', stars: 1, note: 'Growth Starfall: a big step up', date: dmy(at(22, 17)), createdAt: at(22, 17), schoolYearKey: year });

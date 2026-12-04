@@ -54,6 +54,7 @@ import {
     arenaIntroHtml,
     arenaSummonHtml,
     arenaRevealHtml,
+    arenaTiedRevealHtml,
     arenaDuelHtml,
     arenaCardFaceHtml,
     arenaTransitionHtml,
@@ -1138,6 +1139,39 @@ function getLadder() {
     return $('ceremony-ladder');
 }
 
+function ordinalPlace(rank) {
+    const n = Number(rank) || 0;
+    const tail = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
+    return `${n}${tail}`;
+}
+
+function joinNames(names) {
+    const list = names.filter(Boolean);
+    if (list.length <= 2) return list.join(' & ');
+    return `${list.slice(0, -1).join(', ')} & ${list[list.length - 1]}`;
+}
+
+/**
+ * Where the Final Duel starts: the last two places. When a tie reaches across that line
+ * (two heroes share 2nd, three share 1st…) there is no duel: the tied heroes are revealed
+ * together, like every other shared place, and the champion comes last.
+ */
+function finalsStart(queue) {
+    const n = queue?.length || 0;
+    if (n < 2) return n;
+    const start = n - 2;
+    if (start > 0 && Number(queue[start - 1].rank) === Number(queue[start].rank)) return n;
+    return start;
+}
+
+/** Everyone from `from` on who shares that place (never reaching into the duel). */
+function tiedGroup(queue, from, end = queue.length) {
+    const rank = Number(queue[from]?.rank);
+    let to = from + 1;
+    while (to < end && Number(queue[to]?.rank) === rank) to += 1;
+    return queue.slice(from, to);
+}
+
 function ladderReset(type, upTo = 0) {
     const ladder = getLadder();
     const screen = screenEl();
@@ -1163,7 +1197,7 @@ function ladderNext(type, nextIndex, { fresh = true } = {}) {
     ladder.querySelector('.cer-token--next')?.remove();
     const queue = type === 'student' ? ceremonyData.studentQueue : ceremonyData.classQueue;
     if (!queue?.length || queue.length === 1 || nextIndex >= queue.length) return;
-    const final = nextIndex >= queue.length - 2;
+    const final = nextIndex >= finalsStart(queue);
     ladder.insertAdjacentHTML('beforeend', arenaLadderNextHtml(final ? 1 : queue[nextIndex].rank, type, { final }));
     if (fresh) ladder.lastElementChild?.classList.add('is-new');
 }
@@ -1188,40 +1222,86 @@ function ladderOff() {
     if (screen) screen.dataset.ladder = 'off';
 }
 
-/** Herald banner drops, the wax seal cracks, the card flips, stars count up. */
+/**
+ * Herald banner drops, the wax seal cracks, the card flips, stars count up.
+ * Heroes (or classes) who share a place are revealed in the same breath: their cards drop
+ * side by side, the seals crack together, both flip at once and a golden knot ties them.
+ */
 function revealRank(entry, type) {
+    revealRanks([entry], type);
+}
+
+function revealRanks(entries, type) {
     const stage = $('ceremony-stage-area');
-    const isMyClass = type === 'class' && entry.id === ceremonyData.currentAppClassId;
-    stage.innerHTML = arenaRevealHtml(entry, type, { isMyClass });
-    const reveal = stage.querySelector('.cer-reveal');
-    const card = reveal.querySelector('.cer-card');
-    const metal = reveal.dataset.metal;
+    const myClass = ceremonyData.currentAppClassId;
+    const tied = entries.length > 1;
+    stage.innerHTML = tied
+        ? arenaTiedRevealHtml(entries, type, { myClassId: myClass })
+        : arenaRevealHtml(entries[0], type, { isMyClass: type === 'class' && entries[0].id === myClass });
+    const wrap = stage.querySelector(tied ? '.cer-tied' : '.cer-reveal');
+    const reveals = [...stage.querySelectorAll('.cer-reveal')];
+    const cards = reveals.map((r) => r.querySelector('.cer-card'));
+    const top = entries[0];
+    const metal = reveals[0]?.dataset.metal;
     const screen = screenEl();
     runTimeline([
-        { at: 30, run: (fast) => { reveal.classList.add('is-dropping'); if (!fast) playCeremonySfx('drop'); } },
-        { at: 720, run: (fast) => { reveal.classList.add('is-breaking'); if (!fast) playCeremonySfx('crack'); } },
+        { at: 30, run: (fast) => {
+            wrap?.classList.add('is-dropping');
+            reveals.forEach((r) => r.classList.add('is-dropping'));
+            if (!fast) playCeremonySfx('drop');
+        } },
+        { at: 720, run: (fast) => {
+            reveals.forEach((r) => r.classList.add('is-breaking'));
+            if (!fast) playCeremonySfx('crack');
+        } },
         { at: 1080, run: (fast) => {
-            reveal.classList.remove('is-sealed');
-            reveal.classList.add('is-open');
+            reveals.forEach((r) => { r.classList.remove('is-sealed'); r.classList.add('is-open'); });
+            wrap?.classList.add('is-open');
             if (!fast) {
-                playCeremonySfx(entry.rank <= 3 ? 'reveal' : 'chime');
+                playCeremonySfx(top.rank <= 3 ? 'reveal' : 'chime');
                 if (['gold', 'silver', 'bronze'].includes(metal)) setTimeout(() => playCeremonySfx(`medal_${metal}`), 380);
-                const p = fxPoint(card);
-                ceremonyFx?.burst(p.x, p.y, { colors: METAL_SPARKS[metal] || METAL_SPARKS.steel, count: entry.rank <= 3 ? 90 : 50, speed: 300 });
+                const share = tied ? Math.max(0.45, 1 / entries.length) : 1;
+                cards.forEach((card) => {
+                    const p = fxPoint(card);
+                    ceremonyFx?.burst(p.x, p.y, { colors: METAL_SPARKS[metal] || METAL_SPARKS.steel, count: Math.round((top.rank <= 3 ? 90 : 50) * share), speed: 300 });
+                });
                 replay(screen, 'is-cheering');
+                // Crowned without a duel (a lone class, or a tie that reached the top): the
+                // champion's moment still gets its fanfare and fireworks.
+                if (Number(top.rank) === 1) {
+                    playCeremonyTrack('victory');
+                    setTimeout(() => playCeremonySfx('gold'), 200);
+                    ceremonyFx?.fireworks({ count: 5, spread: 2200 });
+                    ceremonyFx?.confetti({ count: 120, duration: 1300 });
+                }
             }
-            const count = card.querySelector('.cer-count');
-            countUp(count, count?.dataset.count, { fast, tally: true });
+            cards.forEach((card, i) => {
+                const count = card?.querySelector('.cer-count');
+                countUp(count, count?.dataset.count, { fast, tally: i === 0 });
+            });
         } },
         { at: 1650, run: (fast) => {
-            reveal.classList.add('is-settled');
-            ladderAdd(entry, type);
+            reveals.forEach((r) => r.classList.add('is-settled'));
+            entries.forEach((entry) => ladderAdd(entry, type));
+            if (tied) {
+                wrap?.classList.add('is-knotted');
+                if (!fast) {
+                    playCeremonySfx('chime');
+                    const knot = wrap?.querySelector('.cer-tied__knot');
+                    if (knot) {
+                        const p = fxPoint(knot);
+                        ceremonyFx?.burst(p.x, p.y, { colors: ['#fef3c7', '#fde68a', '#f5c542'], count: 34, speed: 180, ring: true });
+                    }
+                }
+            }
             // A class that stepped through the Portal this month: its rank-up mark lands.
-            const mark = card.querySelector('.cer-chip--rankup');
-            if (mark && !fast) {
+            const marks = cards.map((card) => card?.querySelector('.cer-chip--rankup')).filter(Boolean);
+            if (marks.length && !fast) {
                 playCeremonySfx('stamp');
-                const p = fxPoint(mark);
-                ceremonyFx?.burst(p.x, p.y, { colors: ['#fef3c7', '#a5f3fc', '#c4b5fd'], count: 28, speed: 160 });
+                marks.forEach((mark) => {
+                    const p = fxPoint(mark);
+                    ceremonyFx?.burst(p.x, p.y, { colors: ['#fef3c7', '#a5f3fc', '#c4b5fd'], count: 28, speed: 160 });
+                });
             }
         } }
     ]);
@@ -1233,8 +1313,11 @@ function setupDuel(silver, gold, type) {
     const left = flip ? gold : silver;
     const right = flip ? silver : gold;
     const queue = type === 'student' ? ceremonyData.studentQueue : ceremonyData.classQueue;
-    const bronze = queue.length >= 3 && queue[queue.length - 3]?.rank === 3 ? queue[queue.length - 3] : null;
-    ceremonyData.duel = { type, bronze };
+    // Bronze joins the podium: every hero who shares 3rd, side by side on the one step.
+    const before = queue.slice(0, Math.max(0, queue.length - 2));
+    const bronzes = [];
+    for (let i = before.length - 1; i >= 0 && Number(before[i]?.rank) === 3; i -= 1) bronzes.unshift(before[i]);
+    ceremonyData.duel = { type, bronze: bronzes[0] || null, bronzes };
     setScene('duel');
     stage.innerHTML = arenaDuelHtml(left, right, type, { myClassId: ceremonyData.currentAppClassId });
     setHeading(type === 'student' ? "Hero's Challenge" : 'Team Quest', 'The Final Duel');
@@ -1350,7 +1433,8 @@ function handleDuelReveal() {
     // the finalists step onto them, bronze takes its place, a fanfare and a pillar of light.
     const PODIUM_AT = REVEAL_AT + 2500;
     steps.push({ at: PODIUM_AT, run: (fast) => {
-        const bronze = isTie ? null : ceremonyData.duel?.bronze;
+        const bronzes = isTie ? [] : (ceremonyData.duel?.bronzes || (ceremonyData.duel?.bronze ? [ceremonyData.duel.bronze] : []));
+        const bronze = bronzes[0] || null;
         const duelists = [left, right].filter(Boolean);
         if (!fast) playCeremonySfx('podium_rise');
         flipLayout(duelists, () => {
@@ -1359,21 +1443,25 @@ function handleDuelReveal() {
             duelists.forEach((d) => { d.dataset.place = String(Number(d.dataset.rank) === 1 ? (isTie && d === right ? '1b' : '1') : '2'); });
         }, { fast });
         if (bronze) {
-            duel.insertAdjacentHTML('beforeend', `<div class="cer-duelist cer-duelist--bronze is-runnerup" data-place="3" data-rank="3">
+            const shared = bronzes.length > 1;
+            const faces = bronzes.map((b3) => arenaCardFaceHtml(b3, type, { metal: 'bronze', compact: shared, isMyClass: type === 'class' && b3.id === ceremonyData.currentAppClassId })).join('');
+            duel.insertAdjacentHTML('beforeend', `<div class="cer-duelist cer-duelist--bronze is-runnerup${shared ? ' is-shared' : ''}" data-place="3" data-rank="3" style="--n:${bronzes.length}">
                 <div class="cer-pedestal" aria-hidden="true"><span></span></div>
                 ${arenaRaysHtml('bronze')}
-                ${arenaCardFaceHtml(bronze, type, { metal: 'bronze', isMyClass: type === 'class' && bronze.id === ceremonyData.currentAppClassId })}
+                ${shared ? `<div class="cer-bronze-row">${faces}</div>` : faces}
             </div>`);
-            const bronzeCard = duel.querySelector('.cer-duelist--bronze .cer-card');
+            const bronzeCards = [...duel.querySelectorAll('.cer-duelist--bronze .cer-card')];
             if (!fast) {
                 setTimeout(() => {
-                    if (!bronzeCard?.isConnected) return;
                     playCeremonySfx('medal_bronze');
-                    const p = fxPoint(bronzeCard);
-                    ceremonyFx?.burst(p.x, p.y, { colors: METAL_SPARKS.bronze, count: 60, speed: 240 });
+                    bronzeCards.forEach((card) => {
+                        if (!card.isConnected) return;
+                        const p = fxPoint(card);
+                        ceremonyFx?.burst(p.x, p.y, { colors: METAL_SPARKS.bronze, count: shared ? 36 : 60, speed: 240 });
+                    });
                 }, 620);
             }
-            countUp(bronzeCard?.querySelector('.cer-count'), bronzeCard?.querySelector('.cer-count')?.dataset.count, { fast });
+            bronzeCards.forEach((card) => countUp(card.querySelector('.cer-count'), card.querySelector('.cer-count')?.dataset.count, { fast }));
         } else {
             duel.classList.add('is-duo');
         }
@@ -1891,19 +1979,33 @@ function advanceCeremony() {
             return;
         }
         const pointer = ceremonyData.classPointer;
-        if (pointer >= queue.length - 2) {
+        const finals = finalsStart(queue);
+        if (pointer >= finals) {
             ceremonyData.phase = 'class_showdown';
             ladderOff();
             setupDuel(queue[queue.length - 2], queue[queue.length - 1], 'class');
             setAction('🥁 Drumroll…', handleDuelReveal);
             return;
         }
-        const entry = queue[pointer];
-        revealRank(entry, 'class');
-        setHeading(`Team Quest · League ${ceremonyData.league}`, 'The League Rises');
-        triggerAICommentary('class_rank', { id: entry.id, name: entry.name, rank: entry.rank, score: entry.score, progress: formatPercent(entry.progress), rankUp: entry.rankUp ? rankForLevel(entry.rankUp).title : '' });
-        ceremonyData.classPointer += 1;
-        setAction('Next', advanceCeremony);
+        // Classes sharing a place step out together.
+        const group = tiedGroup(queue, pointer, finals);
+        const entry = group[0];
+        revealRanks(group, 'class');
+        ceremonyData.classPointer += group.length;
+        const last = ceremonyData.classPointer >= queue.length;
+        if (group.length > 1) {
+            setHeading(`Team Quest · League ${ceremonyData.league}`, Number(entry.rank) === 1 ? 'Shared Champions!' : `Shared ${ordinalPlace(entry.rank)} Place`);
+            triggerAICommentary('shared_rank', { names: joinNames(group.map((g) => g.name)), rank: entry.rank });
+        } else {
+            setHeading(`Team Quest · League ${ceremonyData.league}`, last && Number(entry.rank) === 1 ? 'Champion of the League' : 'The League Rises');
+            triggerAICommentary('class_rank', { id: entry.id, name: entry.name, rank: entry.rank, score: entry.score, progress: formatPercent(entry.progress), rankUp: entry.rankUp ? rankForLevel(entry.rankUp).title : '' });
+        }
+        if (last) {
+            ceremonyData.phase = afterTeamQuestPhase();
+            setAction(afterTeamQuestLabel(), advanceCeremony);
+        } else {
+            setAction('Next', advanceCeremony);
+        }
         return;
     }
 
@@ -1956,16 +2058,36 @@ function advanceCeremony() {
             return;
         }
         const pointer = ceremonyData.studentPointer;
-        if (pointer >= queue.length - 2) {
+        const finals = finalsStart(queue);
+        if (pointer >= finals) {
             ceremonyData.phase = 'student_showdown';
             ladderOff();
             setupDuel(queue[queue.length - 2], queue[queue.length - 1], 'student');
             setAction('Crown the Champion', handleDuelReveal);
             return;
         }
-        const entry = queue[pointer];
-        revealRank(entry, 'student');
-        setHeading(`Hero's Challenge · ${ceremonyData.className}`, entry.rank === 3 ? 'The Bronze Hero' : 'Heroes of the Month');
+        // Heroes sharing a place are revealed at the same moment, never one after the other.
+        const group = tiedGroup(queue, pointer, finals);
+        const entry = group[0];
+        revealRanks(group, 'student');
+        ceremonyData.studentPointer += group.length;
+        const last = ceremonyData.studentPointer >= queue.length;
+        const nextAction = () => {
+            if (last) {
+                ceremonyData.phase = afterHeroesPhase();
+                setAction(ceremonyData.phase === 'final_leaderboard' ? 'See Full Results' : afterHeroesLabel(), advanceCeremony);
+            } else {
+                setAction('Next', advanceCeremony);
+            }
+        };
+        if (group.length > 1) {
+            const rank = Number(entry.rank);
+            setHeading(`Hero's Challenge · ${ceremonyData.className}`, rank === 1 ? 'Co-Prodigies of the Month' : (rank === 3 ? 'The Bronze Heroes' : `Sharing ${ordinalPlace(rank)} Place`));
+            triggerAICommentary(rank === 1 ? 'tie' : 'shared_rank', { names: joinNames(group.map((g) => g.name)), rank });
+            nextAction();
+            return;
+        }
+        setHeading(`Hero's Challenge · ${ceremonyData.className}`, last && Number(entry.rank) === 1 ? 'Prodigy of the Month' : (entry.rank === 3 ? 'The Bronze Hero' : 'Heroes of the Month'));
         let tieReason = '';
         if (pointer > 0) {
             const prev = queue[pointer - 1];
@@ -1976,9 +2098,8 @@ function advanceCeremony() {
                 else if (entry.stats.uniqueReasons > prev.stats.uniqueReasons) tieReason = 'tie_variety';
             }
         }
-        triggerAICommentary('student_rank', { name: entry.name, rank: entry.rank, score: entry.score, tieReason });
-        ceremonyData.studentPointer += 1;
-        setAction('Next', advanceCeremony);
+        triggerAICommentary(last && Number(entry.rank) === 1 ? 'student_winner' : 'student_rank', { name: entry.name, rank: entry.rank, score: entry.score, tieReason });
+        nextAction();
         return;
     }
 
@@ -2486,6 +2607,7 @@ async function triggerAICommentary(phase, data) {
         else if (phase === 'rising_star') userPrompt = `Celebrate ${data.name} as this month's Rising Star: the hero who grew the most compared with their own last month. Warm and proud, not competitive.`;
         else if (phase === 'outro') userPrompt = "Sign off with energy. See you next month.";
         else if (phase === 'showdown_build') userPrompt = `It's down to ${data.name1} vs ${data.name2}. The tension is maximum! Build extreme suspense but DO NOT announce the winner yet.`;
+        else if (phase === 'shared_rank') userPrompt = `${data.names} share Rank #${data.rank} with exactly equal results! Celebrate them together, as one team.`;
         else if (phase === 'tie') userPrompt = `UNBELIEVABLE! It's a tie between ${data.names}! Two Co-Prodigies!`;
 
         const genericByPhase = {
@@ -2498,7 +2620,8 @@ async function triggerAICommentary(phase, data) {
             rising_star: `${data.name} climbed higher than ever. Our Rising Star!`,
             outro: 'See you next month!',
             showdown_build: `${data.name1} vs ${data.name2} — the final showdown!`,
-            tie: `Two crowns! ${data.names || 'Our Co-Prodigies'} share the glory!`
+            tie: `Two crowns! ${data.names || 'Our Co-Prodigies'} share the glory!`,
+            shared_rank: `Side by side at #${data.rank}: ${data.names}!`
         };
         const genericMessage = genericByPhase[phase] || 'Congratulations to our heroes!';
 

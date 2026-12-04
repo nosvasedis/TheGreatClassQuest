@@ -18,6 +18,14 @@
     --cer-panel-2: #1f1336;
     --cer-title-font: 'Cinzel Decorative', 'Cinzel', Georgia, serif;
     --cer-caps-font: 'Cinzel', Georgia, serif;
+    /* Every plain line of the ceremony reads in rounded Fredoka (Greek falls back to Open Sans),
+       so no sentence looks like a bare web page next to the painted titles. Fredoka has no
+       italic, so italics stay upright instead of a smeared fake slant. */
+    --cer-body-font: 'Fredoka', 'Open Sans', system-ui, sans-serif;
+    --gcq-font-body: var(--cer-body-font);
+    --gcq-font-serif: var(--cer-body-font);
+    font-synthesis-style: none;
+    font-weight: 500;
     font-feature-settings: "liga" 0, "dlig" 0;
     position: fixed;
     inset: 0;
@@ -25,7 +33,7 @@
     overflow: hidden;
     color: var(--cer-ink);
     background: #0b0716;
-    font-family: var(--gcq-font-body);
+    font-family: var(--cer-body-font);
     opacity: 0;
     transition: opacity 0.5s ease;
     contain: layout paint;
@@ -657,16 +665,16 @@
 }
 .cer-chip__gem .cer-chip__crest { width: 17px; height: 17px; }
 .cer-chip__val {
-    font-family: var(--cer-caps-font);
-    font-weight: 700;
-    font-size: 0.78rem;
-    letter-spacing: 0.03em;
+    font-family: var(--cer-body-font);
+    font-weight: 600;
+    font-size: 0.8rem;
+    letter-spacing: 0.02em;
     color: var(--t1);
 }
 .cer-chip__lbl {
-    font-size: 0.6rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: color-mix(in srgb, var(--t1) 70%, #94a3b8);
 }

@@ -14,7 +14,7 @@ state.setAllSchoolClasses([cls]);
 state.setAllStudents(names.map((name, i) => ({ id: `s${i}`, name, classId: 'c1' })));
 state.set('globalSelectedClassId', 'c1');
 
-const links = ['setup', 'calibrating', 'asleep', 'stirring', 'peeking', 'awake', 'held', 'ending', 'gift', 'waking', 'woke'];
+const links = ['setup', 'calibrating', 'asleep', 'stirring', 'peeking', 'awake', 'held', 'ending', 'finale', 'countdown', 'gift', 'waking', 'woke'];
 document.getElementById('pv-toolbar').innerHTML = links.map((v) => `<a href="?view=${v}${params.has('lite') ? '&lite=1' : ''}">${v}</a>`).join('');
 
 // &gate=1: a stand-in header button (top right) opens and closes the stage through the moon gate.
@@ -38,6 +38,8 @@ setTimeout(() => {
     else if (view === 'ending') { hooks.showMood('asleep'); hooks.showProgress(p); hooks.showEnding(); }
     else if (view === 'gift') hooks.showGift({ hoard: { key: params.get('hoard') || 'gold', amount: Number(params.get('amount') || 2) }, treat: params.get('treat') ?? 'A game at the end of the lesson' }, Number(params.get('heroes') || 23), { fail: params.has('fail'), sound: params.has('sound') });
     else if (view === 'woke' || view === 'waking') hooks.showWoke(p, { card: view === 'woke' });
+    else if (view === 'finale') hooks.showFinale(Number(params.get('left') || 7.4), { mood: params.get('mood') || 'asleep', held: params.has('held') });
+    else if (view === 'countdown') hooks.runFinale(Number(params.get('from') || 10.5), Number(params.get('speed') || 1));
     else if (view === 'held') { hooks.showMood('asleep'); hooks.showProgress(p, 0); hooks.hold(true); }
     else if (view !== 'setup') {
         const ratio = { asleep: 0.25, stirring: 0.7, peeking: 1.05, awake: 1.4 }[view] ?? 0.3;
@@ -45,5 +47,5 @@ setTimeout(() => {
         hooks.showProgress(p, ratio);
         if (params.has('toast')) hooks.toast(params.get('toast') || 'A new treasure for the hoard!');
     }
-    if (['asleep', 'stirring', 'peeking', 'awake', 'held'].includes(view)) hooks.awakeUi();
+    if (['asleep', 'stirring', 'peeking', 'awake', 'held', 'finale', 'countdown'].includes(view)) hooks.awakeUi();
 }, 300);

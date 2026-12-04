@@ -1527,3 +1527,215 @@ body.qd-open #dynamic-wallpaper-screen { visibility: hidden; transition: visibil
 @media (prefers-reduced-motion: reduce) {
     .qd-gate { display: none !important; }
 }
+
+/* ─── The finale: the last ten calm seconds ───────────────────────────────
+   A full-screen moonlit countdown. Ten hoard gems ring a great golden number; one lights for every
+   calm second, the gold ring drains, and at zero the gems flare and light floods the cave into the
+   gift. Silent (the microphone is still listening). Only transforms and opacity animate. */
+.qd-finale {
+    --qd-fin-d: min(58vh, 74vw, 560px);
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .9s var(--qd-ease), visibility 0s linear .9s;
+}
+.qd-stage.is-finale[data-phase="listening"] .qd-finale,
+.qd-stage.is-finale-burst .qd-finale {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity .9s var(--qd-ease), visibility 0s;
+}
+.qd-stage.is-finale-burst .qd-finale { animation: qd-fin-leave 1.5s ease both; }
+@keyframes qd-fin-leave { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
+
+/* While it counts, the HUD steps back; the hush meter and the dock stay for the teacher. */
+.qd-hud__title, .qd-ring, .qd-ring__text { transition: opacity .7s ease; }
+.qd-stage.is-finale .qd-hud__title,
+.qd-stage.is-finale .qd-ring,
+.qd-stage.is-finale .qd-ring__text { opacity: 0; }
+.qd-stage.is-finale .qd-banner__held,
+.qd-stage.is-finale .qd-toast { display: none; }
+
+.qd-finale__shade {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(closest-side at 50% 47%, rgba(20, 16, 64, .2) 0%, rgba(10, 8, 36, .62) 62%, rgba(3, 3, 16, .9) 100%);
+}
+.qd-finale__beam {
+    position: absolute;
+    left: 50%;
+    top: -10%;
+    width: calc(var(--qd-fin-d) * 1.05);
+    height: 85%;
+    transform: translateX(-50%);
+    background: linear-gradient(180deg, rgba(210, 220, 255, .22), rgba(255, 226, 150, .08) 60%, transparent);
+    clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+    opacity: .8;
+}
+.qd-finale__stage {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: clamp(.4rem, 1.6vh, 1rem);
+    transform: translateY(-3vh);
+}
+.qd-finale__kicker {
+    margin: 0;
+    font-family: var(--gcq-font-rune);
+    font-size: clamp(.9rem, 1.7vw, 1.35rem);
+    letter-spacing: .32em;
+    text-transform: uppercase;
+    color: #f6dfa2;
+    text-shadow: 0 0 18px rgba(255, 210, 120, .45);
+}
+.qd-finale__kicker span { display: inline-flex; align-items: center; gap: .9em; }
+.qd-finale__kicker span::before,
+.qd-finale__kicker span::after { content: ''; width: clamp(28px, 5vw, 70px); height: 1px; background: linear-gradient(90deg, transparent, rgba(246, 223, 162, .8), transparent); }
+
+.qd-finale__dial {
+    position: relative;
+    width: var(--qd-fin-d);
+    height: var(--qd-fin-d);
+    display: grid;
+    place-items: center;
+}
+.qd-finale__halo {
+    position: absolute;
+    inset: 12%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 222, 140, .3) 0%, rgba(255, 200, 100, .1) 45%, transparent 70%);
+    animation: qd-fin-breathe 2s ease-in-out infinite;
+}
+@keyframes qd-fin-breathe { 0%, 100% { transform: scale(.92); opacity: .75; } 50% { transform: scale(1.06); opacity: 1; } }
+.qd-finale__dial svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.qd-finale__track { fill: rgba(12, 12, 40, .35); stroke: rgba(201, 196, 239, .18); stroke-width: 2.2; }
+.qd-finale__fill {
+    fill: none;
+    stroke: var(--qd-gold);
+    stroke-width: 3.4;
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 5px rgba(255, 205, 100, .85));
+    transition: stroke-dashoffset .2s linear, stroke .5s ease;
+}
+
+/* Ten gems, one for every second. */
+.qd-finale__gems { position: absolute; inset: 0; }
+.qd-finale__gems i {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(var(--qd-fin-d) * .068);
+    height: calc(var(--qd-fin-d) * .068);
+    margin: calc(var(--qd-fin-d) * -.034) 0 0 calc(var(--qd-fin-d) * -.034);
+    transform: rotate(calc(var(--i) * 36deg)) translateY(calc(var(--qd-fin-d) * -.46));
+}
+.qd-finale__gems b {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 18%;
+    transform: rotate(45deg) scale(.78);
+    background: linear-gradient(135deg, #3a3970, #1b1a44);
+    border: 1px solid rgba(201, 196, 239, .35);
+    box-shadow: inset 0 0 6px rgba(0, 0, 0, .5);
+    transition: transform .5s var(--qd-pop, cubic-bezier(.3, 1.6, .5, 1)), background .4s ease, box-shadow .4s ease, border-color .4s ease;
+}
+.qd-finale__gems i.is-lit b {
+    transform: rotate(45deg) scale(1);
+    background: linear-gradient(135deg, #fffbe6 0%, #ffe08a 40%, #d9962f 100%);
+    border-color: #fff4cc;
+    box-shadow: 0 0 14px rgba(255, 214, 120, .95), 0 0 34px rgba(255, 190, 80, .55), inset 0 -3px 5px rgba(160, 90, 20, .45);
+    animation: qd-fin-gem 0.7s ease-out;
+}
+@keyframes qd-fin-gem { 0% { transform: rotate(45deg) scale(1.9); } 100% { transform: rotate(45deg) scale(1); } }
+
+/* A ripple of moonlight every second. */
+.qd-finale__wave {
+    position: absolute;
+    inset: 22%;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 226, 150, .7);
+    opacity: 0;
+}
+.qd-finale__wave.is-on { animation: qd-fin-wave 1s ease-out both; }
+@keyframes qd-fin-wave { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(1.55); opacity: 0; } }
+
+/* The great number. */
+.qd-finale__num { position: absolute; inset: 0; display: grid; place-items: center; }
+.qd-finale__digit {
+    grid-area: 1 / 1;
+    font-family: var(--gcq-font-title);
+    font-size: calc(var(--qd-fin-d) * .5);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #fffaf0 0%, #ffe9a8 38%, #f4c95d 62%, #c58d2e 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 22px rgba(255, 205, 110, .6)) drop-shadow(0 6px 0 rgba(90, 50, 10, .55));
+    transform-origin: 50% 55%;
+}
+.qd-finale__digit.is-now { animation: qd-fin-in .55s cubic-bezier(.2, 1.4, .4, 1) .12s both; }
+.qd-finale__digit.is-gone { animation: qd-fin-out .32s ease-in both; }
+@keyframes qd-fin-in { 0% { opacity: 0; transform: scale(1.9); } 60% { opacity: 1; } 100% { opacity: 1; transform: scale(1); } }
+@keyframes qd-fin-out { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translateY(-14%) scale(.55); } }
+
+.qd-finale__line {
+    margin: 0;
+    min-height: 1.3em;
+    font-family: var(--gcq-font-serif);
+    font-style: italic;
+    font-size: clamp(1.15rem, 2.4vw, 2rem);
+    color: #e7e2ff;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, .55);
+    transition: color .4s ease;
+}
+
+/* It stirs: everything blushes and the gems shiver; the clock waits. */
+.qd-stage[data-finale="stir"] .qd-finale__fill { stroke: var(--qd-rose); filter: drop-shadow(0 0 6px rgba(255, 122, 138, .9)); }
+.qd-stage[data-finale="stir"] .qd-finale__line { color: #ffb3bd; }
+.qd-stage[data-finale="stir"] .qd-finale__halo { background: radial-gradient(circle, rgba(255, 122, 138, .32) 0%, rgba(255, 122, 138, .08) 45%, transparent 70%); }
+.qd-stage[data-finale="stir"] .qd-finale__dial { animation: qd-fin-shiver .35s linear infinite; }
+@keyframes qd-fin-shiver { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+/* The teacher speaks: the number rests in moonlight. */
+.qd-stage[data-finale="held"] .qd-finale__num { opacity: .4; transition: opacity .4s ease; }
+.qd-stage[data-finale="held"] .qd-finale__line { color: #9ff3ec; }
+.qd-stage[data-finale="held"] .qd-finale__halo { animation-play-state: paused; }
+
+/* Zero: the gems flare and light floods the cave into the gift. */
+.qd-finale__flash {
+    position: absolute;
+    left: 50%;
+    top: 47%;
+    width: var(--qd-fin-d);
+    height: var(--qd-fin-d);
+    margin: calc(var(--qd-fin-d) * -.5) 0 0 calc(var(--qd-fin-d) * -.5);
+    border-radius: 50%;
+    background: radial-gradient(circle, #fffdf2 0%, rgba(255, 232, 160, .9) 30%, rgba(255, 200, 90, .35) 55%, transparent 72%);
+    opacity: 0;
+}
+.qd-stage.is-finale-burst .qd-finale__flash { animation: qd-fin-flash 1.4s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes qd-fin-flash { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(4.2); } }
+.qd-stage.is-finale-burst .qd-finale__gems { animation: qd-fin-spin 1.4s cubic-bezier(.3, 0, .2, 1) both; }
+@keyframes qd-fin-spin { 0% { transform: scale(1) rotate(0); } 100% { transform: scale(1.5) rotate(60deg); opacity: 0; } }
+.qd-stage.is-finale-burst .qd-finale__fill { stroke: #fff4cc; }
+
+/* Light machines: no glow filters on the big parts; reduced motion: no motion at all. */
+.qd-stage--lite .qd-finale__digit { filter: none; text-shadow: none; }
+.qd-stage--lite .qd-finale__fill { filter: none; }
+.qd-stage--lite .qd-finale__halo { animation: none; }
+.qd-stage--still .qd-finale *,
+.qd-stage--still.is-finale-burst .qd-finale { animation: none !important; transition: none !important; }
+.qd-finale__kicker, .qd-finale__line, .qd-finale__num { transition: opacity .35s ease; }
+.qd-stage.is-finale-burst .qd-finale__kicker,
+.qd-stage.is-finale-burst .qd-finale__line { opacity: 0; }
+/* Phones: the hush meter sits over the top, so the countdown drops below it. */
+@media (max-width: 700px) {
+    .qd-finale__kicker { display: none; }
+    .qd-finale__stage { transform: translateY(6vh); }
+}

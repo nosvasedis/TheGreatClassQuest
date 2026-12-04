@@ -39,7 +39,28 @@ function keyIsBusy(event) {
     return false;
 }
 
+/**
+ * Gifts that could not be saved at the end of a session (no connection, or the app was updated
+ * mid-session) wait in this browser. Once the teacher is signed in and the school year is known,
+ * they are paid. Only the save code is loaded, and only when a gift is waiting.
+ */
+async function payWaitingGifts() {
+    const { readPendingGifts, payPendingGifts } = await import('../features/quietDragonPending.js');
+    if (!readPendingGifts().length) return;
+    const state = await import('../state.js');
+    const ready = () => state.get('currentUserId') && state.getActiveSchoolYearKey() && (state.get('allStudents') || []).length;
+    for (let i = 0; i < 60 && !ready(); i++) await new Promise((r) => setTimeout(r, 2000));
+    if (!ready()) return;
+    const { payQuietDragonGift } = await import('../db/actions/quietDragon.js');
+    const saved = await payPendingGifts(state.get('currentUserId'), payQuietDragonGift);
+    if (saved) {
+        const { showToast } = await import('./effects.js');
+        showToast(`The Quiet Dragon's gift${saved === 1 ? '' : 's'} from earlier ${saved === 1 ? 'is' : 'are'} now saved.`, 'success', 5000);
+    }
+}
+
 export function initQuietDragonButton() {
+    setTimeout(() => payWaitingGifts().catch((e) => console.warn('Quiet Dragon: waiting gifts not paid yet', e)), 4000);
     const btn = document.getElementById('quiet-dragon-btn');
     if (btn) {
         btn.classList.remove('hidden');

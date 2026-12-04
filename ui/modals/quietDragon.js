@@ -26,6 +26,12 @@ import {
     levelByKey, clampMinutes, rmsDb, calibrateFloor, tuneBy, createDragonEars, countsAsCalm, hoardPiecesFor,
     formatClock, normalizeGift, giftIsReady, hoardGiftLine, hoardGiftByKey
 } from '../../features/quietDragonCore.mjs';
+// The gift's save code is part of the stage itself (loaded when the stage opens), never fetched
+// at the end of a session: a deploy during a 15-minute quiet time used to leave the tab asking for
+// a file that no longer existed, and the Gold was never saved.
+import { payQuietDragonGift } from '../../db/actions/quietDragon.js';
+import { keepPendingGift, dropPendingGift, isChunkLoadError } from '../../features/quietDragonPending.js';
+import * as state from '../../state.js';
 import { esc, myClasses, classById, classRoster, selectedToolClassId, followSelectedClass, reducedMotion, enterFullscreen, leaveFullscreen } from './classTools.js';
 
 const STAGE_ID = 'quiet-dragon-stage';
@@ -37,6 +43,10 @@ const CAL_R = 30;
 const CAL_LENGTH = 2 * Math.PI * CAL_R;
 const DEFAULT_AMOUNTS = { gold: 2, stars: 0.5, quest: 1 };
 const METER_MAX = 1.5; // the hush meter shows loudness up to 1.5× the limit
+const FINALE_SECONDS = 10; // the last calm seconds become a full-screen countdown
+const FINALE_R = 92;
+const FINALE_LENGTH = 2 * Math.PI * FINALE_R;
+const FINALE_FLASH_MS = 750; // the gift card appears as the countdown's light peaks
 const ROLL_START = 2.35; // seconds into the gift when the first hero's share lands (matches the CSS)
 
 const MOOD_TEXT = {
@@ -285,6 +295,7 @@ function sceneHtml(lite, journey) {
     <div class="qd-flash" aria-hidden="true"></div>
     ${journey ? journeyHtml(lite) : ''}
     <div class="qd-veil" aria-hidden="true"></div>
+    ${finaleHtml()}
 
     <header class="qd-hud">
         <div class="qd-hud__title">
@@ -345,6 +356,31 @@ function sceneHtml(lite, journey) {
     </div>
 
     <div class="qd-panel-wrap"><section class="qd-panel" data-qd-panel></section></div>`;
+}
+
+/** The last ten calm seconds: a moonlit dial of ten hoard gems around a great golden number. */
+function finaleHtml() {
+    const gems = Array.from({ length: FINALE_SECONDS }, (_, i) => `<i style="--i:${i}"><b></b></i>`).join('');
+    return `
+    <div class="qd-finale" data-qd-finale aria-hidden="true">
+        <div class="qd-finale__shade"></div>
+        <div class="qd-finale__beam"></div>
+        <div class="qd-finale__stage">
+            <p class="qd-finale__kicker"><span>The last calm seconds</span></p>
+            <div class="qd-finale__dial">
+                <span class="qd-finale__halo"></span>
+                <svg viewBox="0 0 200 200">
+                    <circle class="qd-finale__track" cx="100" cy="100" r="${FINALE_R}"/>
+                    <circle class="qd-finale__fill" data-qd-finale-fill cx="100" cy="100" r="${FINALE_R}" style="stroke-dasharray:${FINALE_LENGTH.toFixed(1)};stroke-dashoffset:0"/>
+                </svg>
+                <div class="qd-finale__gems" data-qd-finale-gems>${gems}</div>
+                <span class="qd-finale__wave" data-qd-finale-wave></span>
+                <div class="qd-finale__num" data-qd-finale-num></div>
+            </div>
+            <p class="qd-finale__line" data-qd-finale-line>Not a sound…</p>
+        </div>
+        <span class="qd-finale__flash"></span>
+    </div>`;
 }
 
 function classLine(classId) {
@@ -582,11 +618,12 @@ function giftStatusHtml(result) {
     const gift = run.gift;
     if (!result) return `<span class="qd-status qd-pending"><i class="fas fa-feather-pointed" aria-hidden="true"></i> ${gift.hoard.key === 'none' ? 'Writing it in the class log…' : 'Placing it in the hoard…'}</span>`;
     const paid = result.paid || result.alreadyPaid;
-    if (!paid && gift.hoard.key === 'none') return '<span class="qd-status is-bad"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> This could not be saved. Check the connection and try again.</span>';
+    if (!paid && result.stale) return '<span class="qd-status is-bad"><i class="fas fa-box-archive" aria-hidden="true"></i> The app was updated during the quiet time. The gift is kept safe: refresh and it is saved.</span>';
+    if (!paid && gift.hoard.key === 'none') return '<span class="qd-status is-bad"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Not saved yet. It is kept safe and saved the next time the app opens, or try again now.</span>';
     if (gift.hoard.key === 'none') return '<span class="qd-status is-ok"><i class="fas fa-circle-check" aria-hidden="true"></i> Saved in the class log</span>';
     if (!paid) {
         const some = result.heroes > 0 ? ` ${result.heroes} of ${run.heroIds.length} heroes have theirs.` : '';
-        return `<span class="qd-status is-bad"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Not everything could be saved.${esc(some)} Check the connection and try again.</span>`;
+        return `<span class="qd-status is-bad"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Not everything could be saved yet.${esc(some)} The rest is kept safe and saved the next time the app opens, or try again now.</span>`;
     }
     if (gift.hoard.key === 'quest') return '<span class="qd-status is-ok"><i class="fas fa-circle-check" aria-hidden="true"></i> Added to this month’s Team Quest</span>';
     const heroes = result.heroes || run.heroIds.length;
@@ -595,6 +632,7 @@ function giftStatusHtml(result) {
 
 function giftActionsHtml(result) {
     const failed = result && !(result.paid || result.alreadyPaid);
+    if (failed && result.stale) return `<button type="button" class="qd-btn qd-btn--gold" data-qd="refresh-pay"><span class="qd-btn__gem" aria-hidden="true"><i class="fas fa-rotate"></i></span><span>Refresh and save</span></button>`;
     return `${failed ? '<button type="button" class="qd-btn qd-btn--gold" data-qd="retry-pay"><span class="qd-btn__gem" aria-hidden="true"><i class="fas fa-rotate"></i></span><span>Try again</span></button>' : ''}
         <button type="button" class="qd-btn qd-btn--go" data-qd="close"><span>${ui.from === 'wallpaper' ? 'Back to the projector' : 'Close'}</span></button>`;
 }
@@ -717,6 +755,7 @@ function onClick(e) {
         case 'gift-now': finish(); break;
         case 'again': tryAgain(); break;
         case 'retry-pay': payGift(); break;
+        case 'refresh-pay': window.location.reload(); break;
         default: break;
     }
 }
@@ -949,6 +988,7 @@ function tick() {
     if (countsAsCalm(snap.mood, run.held)) run.calm = Math.min(run.goal, run.calm + dt);
     // While the teacher speaks the dragon simply sleeps on; the clock and its ears wait.
     paint(run.held ? { ...snap, mood: 'asleep', ratio: 0, annoyance: 0 } : snap);
+    paintFinale(snap);
     if (run.calm >= run.goal) finish();
 }
 
@@ -1024,6 +1064,78 @@ function paint(snap) {
     }
 }
 
+/** Shows the full-screen countdown for the last calm seconds (the dragon's ears still decide). */
+function paintFinale(snap) {
+    const left = Math.max(0, run.goal - run.calm);
+    const on = left <= FINALE_SECONDS && run.goal > FINALE_SECONDS;
+    if (on !== stage.classList.contains('is-finale')) {
+        stage.classList.toggle('is-finale', on);
+        if (on) { run.finaleShown = -1; $('[data-qd-toast]')?.classList.remove('is-on'); }
+    }
+    if (!on) return;
+    const n = Math.max(1, Math.ceil(left - 1e-6));
+    const fill = $('[data-qd-finale-fill]');
+    // The gold arc is the time still to go: it starts where the lit gems end and shrinks towards the top.
+    if (fill) fill.style.strokeDashoffset = (-FINALE_LENGTH * (1 - left / FINALE_SECONDS)).toFixed(1);
+    const mood = run.held ? 'held' : (snap.mood === 'asleep' ? 'calm' : 'stir');
+    if (stage.dataset.finale !== mood) stage.dataset.finale = mood;
+    const line = $('[data-qd-finale-line]');
+    const text = mood === 'held' ? 'The clock waits while the teacher speaks'
+        : mood === 'stir' ? 'Shhh! It stirs… the clock waits'
+            : n > 6 ? 'Not a sound… the hoard is almost full'
+                : n > 3 ? 'Still as stone…'
+                    : 'Hold your breath…';
+    if (line && line.textContent !== text) line.textContent = text;
+    if (n === run.finaleShown) return;
+    run.finaleShown = n;
+    setFinaleNumber(String(n));
+    const lit = FINALE_SECONDS - n;
+    stage.querySelectorAll('[data-qd-finale-gems] i').forEach((gem, i) => gem.classList.toggle('is-lit', i < lit));
+    const wave = $('[data-qd-finale-wave]');
+    if (wave && !stage.classList.contains('qd-stage--still')) {
+        wave.classList.remove('is-on');
+        void wave.offsetWidth;
+        wave.classList.add('is-on');
+    }
+}
+
+function setFinaleNumber(text) {
+    const box = $('[data-qd-finale-num]');
+    if (!box) return;
+    box.querySelectorAll('.is-now').forEach((old) => {
+        old.classList.remove('is-now');
+        old.classList.add('is-gone');
+        setTimeout(() => old.remove(), 700);
+    });
+    const digit = document.createElement('span');
+    digit.className = 'qd-finale__digit is-now';
+    digit.textContent = text;
+    box.append(digit);
+}
+
+/** The countdown reaches the hoard: every gem flares, light floods the cave and the gift appears. */
+function finaleBurst() {
+    if (!stage?.classList.contains('is-finale')) return false;
+    stage.querySelectorAll('[data-qd-finale-gems] i').forEach((gem) => gem.classList.add('is-lit'));
+    const fill = $('[data-qd-finale-fill]');
+    if (fill) fill.style.strokeDashoffset = (-FINALE_LENGTH).toFixed(1);
+    setFinaleNumber('');
+    stage.classList.add('is-finale-burst');
+    setTimeout(() => {
+        if (!stage?.classList.contains('is-finale-burst')) return;
+        stage.classList.remove('is-finale', 'is-finale-burst');
+        delete stage.dataset.finale;
+    }, stage.classList.contains('qd-stage--still') ? 300 : 1500);
+    return true;
+}
+
+function clearFinale() {
+    stage?.classList.remove('is-finale', 'is-finale-burst');
+    if (stage) delete stage.dataset.finale;
+    const box = $('[data-qd-finale-num]');
+    if (box) box.innerHTML = '';
+}
+
 function toggleHold() {
     if (!run || stage?.dataset.phase !== 'listening') return;
     run.held = !run.held;
@@ -1066,6 +1178,7 @@ function resume() {
 function dragonWoke(snap) {
     if (!run || !stage) return;
     stopListening();
+    clearFinale();
     run.woke = true;
     stage.classList.remove('is-held', 'qd-woke-card');
     stage.dataset.phase = 'woke';
@@ -1086,6 +1199,7 @@ function tryAgain() {
     if (!stage || stage.dataset.phase !== 'woke') return;
     clearTimeout(run?.wokeTimer);
     run = null;
+    clearFinale();
     stage.classList.remove('qd-woke-card', 'is-jolt');
     stage.dataset.mood = 'asleep';
     stage.dataset.zone = 'calm';
@@ -1104,6 +1218,7 @@ function tryAgain() {
 async function finish() {
     if (!run || !stage) return;
     stopListening();
+    const burst = run.calm >= run.goal ? finaleBurst() : (clearFinale(), false);
     run.minutes = run.calm >= run.goal ? Math.round(run.goal / 60) : Math.max(1, Math.round(run.calm / 60));
     stage.classList.remove('is-held');
     stage.dataset.phase = 'gift';
@@ -1116,11 +1231,19 @@ async function finish() {
     if (leftLabel) leftLabel.textContent = 'calm minutes given';
     const fill = $('.qd-ring__fill');
     if (fill) fill.style.strokeDashoffset = '0';
-    // The microphone is off now: the dragon may purr and the hoard may sing.
-    playGiftSounds(run);
-    run.giftShownAt = performance.now();
-    setPanel(giftHtml(null));
-    await payGift();
+    // The save starts at once (closing the stage early never stops it); the card waits for the
+    // countdown's flash of light to bloom first.
+    const r = run;
+    const flash = burst && !stage.classList.contains('qd-stage--still') ? FINALE_FLASH_MS : 0;
+    r.giftShownAt = performance.now() + flash;
+    const paying = payGift();
+    if (flash) await new Promise((resolve) => setTimeout(resolve, flash));
+    if (run === r && stage?.dataset.phase === 'gift') {
+        // The microphone is off now: the dragon may purr and the hoard may sing.
+        playGiftSounds(r);
+        setPanel(giftHtml(null));
+    }
+    await paying;
 }
 
 /** The gift's music, and a soft coin for every hero as their name lights up on the roll. */
@@ -1140,20 +1263,23 @@ async function payGift() {
     const status = $('[data-qd-status]');
     if (status && r.paid) status.innerHTML = giftStatusHtml(null);
     // Always saved, even for a classroom treat only: the calm session counts as a completed bounty.
+    // The gift waits in this browser until it is saved, so nothing is lost if this save fails.
+    const args = {
+        classId: r.classId,
+        sessionId: r.sessionId,
+        gift: r.gift,
+        heroIds: r.heroIds,
+        minutes: r.minutes,
+        levelKey: r.level.key,
+        wakes: r.ears?.wakes || 0
+    };
+    keepPendingGift(args, state.get('currentUserId'));
     try {
-        const { payQuietDragonGift } = await import('../../db/actions/quietDragon.js');
-        r.paid = await payQuietDragonGift({
-            classId: r.classId,
-            sessionId: r.sessionId,
-            gift: r.gift,
-            heroIds: r.heroIds,
-            minutes: r.minutes,
-            levelKey: r.level.key,
-            wakes: r.ears?.wakes || 0
-        });
+        r.paid = await payQuietDragonGift(args);
+        if (r.paid.paid || r.paid.alreadyPaid) dropPendingGift(r.sessionId);
     } catch (error) {
         console.error('Quiet Dragon gift failed:', error);
-        r.paid = { paid: false, heroes: 0 };
+        r.paid = { paid: false, heroes: 0, stale: isChunkLoadError(error) };
     }
     // Let the reveal (medal, title, the roll of names) play before the card says it is saved.
     const wait = Math.max(0, 3600 - (performance.now() - (r.giftShownAt || 0)));
@@ -1223,6 +1349,31 @@ export const quietDragonTestHooks = {
         stage.dataset.phase = 'woke';
         paint({ mood: 'awake', ratio: 1.4, annoyance: 1 });
         if (card) { stage.classList.add('qd-woke-card'); setPanel(wokeHtml()); } else setPanel('');
+    },
+    showFinale(left = 7.4, { mood = 'asleep', held = false } = {}) {
+        if (!stage) return;
+        run = { calm: 900 - left, goal: 900, tune: 0, lastMood: 'asleep', shownSecond: -1, shownPieces: -1, held };
+        stage.dataset.phase = 'listening';
+        setPanel('');
+        stage.classList.toggle('is-held', held);
+        paint({ mood, ratio: mood === 'asleep' ? 0.3 : 0.8, annoyance: mood === 'asleep' ? 0 : 0.4 });
+        paintFinale({ mood });
+    },
+    runFinale(from = 10.5, speed = 1) {
+        if (!stage) return;
+        this.showFinale(from);
+        const startedAt = performance.now();
+        const timer = setInterval(() => {
+            if (!run || !stage) { clearInterval(timer); return; }
+            run.calm = Math.min(run.goal, 900 - from + ((performance.now() - startedAt) / 1000) * speed);
+            paintFinale({ mood: 'asleep' });
+            paintClock();
+            if (run.calm >= run.goal) {
+                clearInterval(timer);
+                finaleBurst();
+                setTimeout(() => this.showGift({ hoard: { key: 'gold', amount: 2 }, treat: '' }, 23), FINALE_FLASH_MS);
+            }
+        }, TICK_MS);
     },
     showEnding() { if (stage) { run = run || { calm: 420 }; stage.dataset.phase = 'ending'; setPanel(confirmEndHtml()); } },
     showCalibrating(p = 0.45) {

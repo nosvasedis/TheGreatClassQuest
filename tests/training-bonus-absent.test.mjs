@@ -21,5 +21,5 @@ test('Training Grounds bonus passes by heroes marked absent today', () => {
     assert.match(src, /HEROES_PER_WRITE = 5/, 'five heroes per write, inside the rules lookup limit');
     const card = read('../ui/modals/trainingMilestone.js');
     assert.match(card, /actions\.trainingBonusRoll\(classId\)/, 'the card counts only heroes here');
-    assert.match(card, /Away today, no star/);
+    assert.doesNotMatch(card, /awayNames|Away today/, 'absent heroes are never named on the card');
 });

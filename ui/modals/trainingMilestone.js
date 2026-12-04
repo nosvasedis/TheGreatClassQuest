@@ -163,7 +163,7 @@ function starSvg(gameKey) {
  * Opens the milestone card for one game. `award()` pays the class and resolves
  * { paid, missed, waitingNames }; the card shows the outcome and offers Try again.
  */
-export function showTrainingMilestone({ gameKey, className = '', heroCount = 0, awayNames = [], award, onClose = null }) {
+export function showTrainingMilestone({ gameKey, className = '', heroCount = 0, award, onClose = null }) {
     const game = TRAINING_GAMES[gameKey] || TRAINING_GAMES.story;
     const key = game.key;
     const copy = COPY[key];
@@ -190,7 +190,6 @@ export function showTrainingMilestone({ gameKey, className = '', heroCount = 0, 
                 <h2 class="tgm__title" id="tgm-title">${esc(copy.title)}</h2>
                 <p class="tgm__line">${esc(copy.line)}</p>
                 <p class="tgm__gift"><b>+${fmt(TRAINING_BONUS_STARS)} ${esc(game.skillLabel)} Star</b> for ${esc(heroes)}${className ? ` in <span class="tgm__class">${esc(className)}</span>` : ''}</p>
-                ${awayNames.length ? `<p class="tgm__away"><span aria-hidden="true">☁️</span> Away today, no star: ${awayNames.map(esc).join(', ')}</p>` : ''}
                 <p class="tgm__note">A bonus star: it adds to the month and the total, never to today's stars.</p>
                 <p class="tgm__status" aria-live="polite"></p>
                 <div class="tgm__actions">
@@ -276,15 +275,13 @@ export async function offerTrainingMilestoneStar({ gameKey, classId, round = 0 }
     const [state, actions] = await Promise.all([import('../../state.js'), import('../../db/actions/trainingBonus.js')]);
     const cls = (state.get('allSchoolClasses') || []).find((c) => c.id === classId)
         || (state.get('allTeachersClasses') || []).find((c) => c.id === classId);
-    const { here, away } = actions.trainingBonusRoll(classId);
-    const heroCount = here.length;
-    const awayNames = away.map((s) => String(s.name || '').split(' ')[0]).filter(Boolean);
+    // Heroes absent today are simply left out (never named here).
+    const heroCount = actions.trainingBonusRoll(classId).here.length;
     const milestoneKey = actions.trainingMilestoneKey(classId, gameKey, round || Date.now());
     return showTrainingMilestone({
         gameKey,
         className: cls?.name || '',
         heroCount,
-        awayNames,
         award: () => actions.awardTrainingBonusToClass(classId, gameKey, { milestoneKey, quiet: true })
     });
 }

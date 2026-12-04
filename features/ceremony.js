@@ -31,7 +31,7 @@ import { callGeminiApi } from '../api.js';
 import { canUseFeature } from '../utils/subscription.js';
 import * as utils from '../utils.js';
 import { showToast } from '../ui/effects.js';
-import { createCeremonyFx } from '../ui/ceremonyFx.js';
+import { createCeremonyFx, detectCeremonyFxTier } from '../ui/ceremonyFx.js';
 import { portalAvailable, pointOf as gatePoint, openGate, closeGate } from '../ui/ceremonyPortal.js';
 import { getNormalizedPercentForScore } from './assessmentConfig.js';
 import { buildHeroTieStats, rankHeroes } from './heroRanking.js';
@@ -969,34 +969,50 @@ export function startCeremony(params, { origin = null } = {}) {
     const screen = screenEl();
     if (!screen) return false;
     const isGarden = modeResult.mode === 'growth_festival';
-    prepareGuildCrown();
     const gateFrom = origin && portalAvailable() ? gatePoint(origin) : null;
     ceremonyData.gateHome = origin || null;
+    // Everything heavy (the stage, the scenery, the sound engine, the guild read) is built only
+    // once the badge's light covers the screen, so the light never stutters while it grows.
+    let built = false;
+    const build = () => {
+        if (built || !ceremonyData.active) return;
+        built = true;
+        prepareGuildCrown();
+        mountShell(isGarden ? 'garden' : 'arena');
+        freezeAppBackdrop(screen);
+        buildCeremonyStart(params, isGarden);
+    };
+    ceremonyData.buildStart = build;
     screen.classList.remove('hidden', 'is-closing');
-    // Through the gate, the screen waits unseen until the gate covers everything.
+    // Through the light, the screen waits unseen until the light covers everything.
     screen.classList.toggle('is-gated', Boolean(gateFrom));
-    // cer-open hides the app behind the ceremony: through the gate only once the gate covers it,
-    // or the page would vanish (and its scrollbar jump) while the gate is still growing.
-    if (!gateFrom) document.documentElement.classList.add('cer-open');
-    mountShell(isGarden ? 'garden' : 'arena');
-    freezeAppBackdrop(screen);
+    // cer-open hides the app behind the ceremony: through the light only once the light covers it,
+    // or the page would vanish (and its scrollbar jump) while the light is still growing.
+    if (!gateFrom) {
+        document.documentElement.classList.add('cer-open');
+        build();
+    }
     requestAnimationFrame(() => screen.classList.add('is-open'));
     if (gateFrom) {
         openGate(gateFrom, {
-            lite: (ceremonyFx?.tier || 'lite') === 'lite',
+            lite: detectCeremonyFxTier() === 'lite',
             variant: isGarden ? 'garden' : 'arena',
-            sound: () => playCeremonySfx('whoosh'),
             cover: () => {
                 screen.style.transition = 'none';
                 screen.classList.remove('is-gated');
                 document.documentElement.classList.add('cer-open');
+                build();
                 void screen.offsetWidth;
                 ceremonyFx?.resize();
                 requestAnimationFrame(() => { screen.style.transition = ''; });
             }
         }).then((ok) => { if (!ok) revealUngated(screen); }).catch(() => revealUngated(screen));
     }
+    return true;
+}
 
+/** The ceremony's first scene, sound and controls (run once the screen is covered or shown). */
+function buildCeremonyStart(params, isGarden) {
     const closeBtn = $('ceremony-close-btn');
     const soundBtn = $('ceremony-sound-btn');
     const soundIcon = $('ceremony-sound-icon');
@@ -1052,6 +1068,7 @@ function revealUngated(screen) {
     if (!ceremonyData.active || !screen?.classList.contains('is-gated')) return;
     screen.classList.remove('is-gated');
     document.documentElement.classList.add('cer-open');
+    ceremonyData.buildStart?.();
 }
 
 /** Where the gate goes home on close: the button that opened it, else the Home badge or cloud. */

@@ -243,11 +243,11 @@ async function renderNext() {
     scheduleNextRender();
 }
 
-function queueSfxRender(keys, { first = false } = {}) {
+function queueSfxRender(keys, { first = false, delay } = {}) {
     const fresh = keys.filter((k) => SFX_SECONDS[k] && !sfxBuffers.has(k) && !sfxFailed.has(k) && !renderQueue.includes(k));
     if (!fresh.length) return;
     renderQueue = first ? [...fresh, ...renderQueue] : [...renderQueue, ...fresh];
-    scheduleNextRender(first ? 400 : 150);
+    scheduleNextRender(delay ?? (first ? 400 : 150));
 }
 
 function playRenderedSfx(key) {
@@ -288,7 +288,8 @@ export async function prepareCeremonyAudio(bank) {
     Tone = Tone || await loadTone();
     fxReady = true;
     if (sfxFreeTimer) { clearTimeout(sfxFreeTimer); sfxFreeTimer = 0; }
-    queueSfxRender(BANK_SFX[bank] || []);
+    // Start recording after the opening has settled, never during it.
+    queueSfxRender(BANK_SFX[bank] || [], { delay: 1500 });
     const tracks = CEREMONY_TRACKS[bank] || {};
     Object.entries(tracks).forEach(([key, def]) => {
         if (players.has(key)) return;

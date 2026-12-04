@@ -1354,13 +1354,16 @@ function wireCeremonyPill(classId) {
         e.stopPropagation();
         if (btn.dataset.opening) return;
         btn.dataset.opening = '1';
+        // The badge lights up at once (the ceremony may take a moment to load), then fills the screen.
+        btn.classList.add('is-igniting');
+        const unlight = () => setTimeout(() => btn.classList.remove('is-igniting'), 1600);
         import('./ceremony.js')
             .then(m => m.checkAndInitCeremony(classId).then(params => {
                 if (params) m.startCeremony(params, { origin: btn });
                 else toast('No ceremony is waiting for this class right now.', 'info');
             }))
             .catch(() => toast('The ceremony could not load. Check the connection and try again.', 'error'))
-            .finally(() => { delete btn.dataset.opening; });
+            .finally(() => { delete btn.dataset.opening; unlight(); });
     };
 }
 
@@ -1374,12 +1377,15 @@ function wireCeremonySeenPill(classId) {
         e.stopPropagation();
         if (btn.dataset.opening) return;
         btn.dataset.opening = '1';
+        // The badge lights up at once (the ceremony may take a moment to load), then fills the screen.
+        btn.classList.add('is-igniting');
+        const unlight = () => setTimeout(() => btn.classList.remove('is-igniting'), 1600);
         import('./ceremony.js')
             .then((m) => m.replayCeremony(classId, { origin: btn }).then((params) => {
                 if (!params) toast('This ceremony cannot be replayed right now.', 'info');
             }))
             .catch(() => toast('The ceremony could not load. Check the connection and try again.', 'error'))
-            .finally(() => { delete btn.dataset.opening; });
+            .finally(() => { delete btn.dataset.opening; unlight(); });
     };
     if (ceremonySeenMidnight) clearTimeout(ceremonySeenMidnight);
     const now = new Date();

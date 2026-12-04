@@ -15,6 +15,7 @@ import { applyAwardOutwardSkillEffects, applyReasonAwardScoreTransaction, showHe
 import { heroClassEarnsFrom } from '../../features/heroSkillTree.js';
 import { TRAINING_BONUS_STARS, TRAINING_GAMES } from '../../features/trainingGroundsCore.mjs';
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
+import { absentIdsOn } from '../../features/attendancePending.mjs';
 
 const trainingBonusInFlight = new Set();
 // The security rules may look up at most 20 documents in one request, and every hero's score
@@ -44,6 +45,21 @@ export function trainingAwardLogId(milestoneKey, studentId) {
 }
 
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+/**
+ * Who in the class gets a Training Grounds bonus: the heroes here today. A hero marked absent
+ * today (the Award tab's rain cloud) was not in the game, so the bonus passes them by.
+ */
+export function trainingBonusRoll(classId) {
+    const today = getTodayDateString();
+    // Today's absences (including a mark still saving); only this class's heroes are checked.
+    const awayIds = absentIdsOn(state.get('allAttendanceRecords') || [], today);
+    const inClass = (state.get('allStudents') || []).filter((s) => s.classId === classId);
+    return {
+        here: inClass.filter((s) => !awayIds.has(String(s.id))),
+        away: inClass.filter((s) => awayIds.has(String(s.id)))
+    };
+}
+
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 
@@ -62,14 +78,15 @@ export function awardStoryWeaverBonusStarToClass(classId, options = {}) {
 /**
  * Gives every student in the class the Training Grounds bonus for one game: +0.5 stars
  * (+1 with an Archivist's Quill, in any of the four games), logged under the game's own reason so it
- * never touches the daily skill award. Vanguards also get their Gold, skills and Hero Path.
+ * never touches the daily skill award. Heroes marked absent today get nothing. Vanguards also get their Gold, skills and Hero Path.
  */
 export async function awardTrainingBonusToClass(classId, gameKey = 'story', { milestoneKey = '', quiet = false } = {}) {
     const game = TRAINING_GAMES[gameKey];
     if (!game) return { paid: 0, missed: 0 };
-    const studentsInClass = state.get('allStudents').filter(s => s.classId === classId);
+    // Only the heroes here today: an absent hero was not in the game.
+    const { here: studentsInClass } = trainingBonusRoll(classId);
     if (studentsInClass.length === 0) {
-        showToast("No students in class to award bonus stars to.", "info");
+        showToast("No heroes here today to award bonus stars to.", "info");
         return { paid: 0, missed: 0 };
     }
 

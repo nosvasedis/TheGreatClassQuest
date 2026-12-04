@@ -12,7 +12,8 @@ const outcomes = {
 const { root } = showTrainingMilestone({
     gameKey: game,
     className: 'Junior B · Owls',
-    heroCount: 14,
+    heroCount: 12,
+    awayNames: params.has('noaway') ? [] : ['Morena', 'Alexandros'],
     award: () => new Promise((resolve) => {
         if (phase === 'busy') return;
         setTimeout(() => resolve(outcomes[phase] || outcomes.done), 400);

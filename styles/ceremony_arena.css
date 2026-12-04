@@ -1579,3 +1579,88 @@
 @media (prefers-reduced-motion: reduce) {
     .cer-medal, .cer-medal__coin, .cer-medal__glint, .cer-rays, .cer-duelist.is-winner .cer-card__name { animation: none !important; }
 }
+
+/* ---------------------------------------------------------------- Team Quest: what wins a place
+   Classes are ranked by how far they got towards their OWN quest goal (set by their heroes and
+   lessons), so the card leads with that share in a filling dial, and the stars against the goal
+   sit under it. The ladder tokens carry the same number (heroes: their stars). */
+.cer-quest-score { gap: 2px; }
+.cer-quest-score__dial {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: clamp(78px, 11vh, 104px);
+    aspect-ratio: 1;
+}
+.cer-quest-score__ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+    overflow: visible;
+}
+.cer-quest-score__track,
+.cer-quest-score__fill { fill: none; stroke-width: 9; }
+.cer-quest-score__track { stroke: rgba(255, 255, 255, 0.12); }
+.cer-quest-score__fill {
+    stroke: var(--m1);
+    stroke-linecap: round;
+    stroke-dasharray: 100 100;
+    stroke-dashoffset: calc(100 - var(--q, 0) * 100);
+    filter: drop-shadow(0 0 4px var(--mglow));
+    transition: stroke-dashoffset 1.1s cubic-bezier(.2, .8, .3, 1) 0.15s;
+}
+.cer-quest-score.is-over .cer-quest-score__fill { stroke: #a5f3fc; }
+/* Empty until the card is shown (sealed reveal, veiled duel), then it fills. */
+.cer-reveal:not(.is-open) .cer-quest-score__fill,
+.cer-quest-score.is-veiled .cer-quest-score__fill { stroke-dashoffset: 100; }
+.cer-quest-score__pct { gap: 0; font-size: clamp(1.5rem, 3.6vh, 2.1rem); line-height: 1; }
+.cer-quest-score__pct em { font-style: normal; font-size: 0.55em; margin-left: 1px; opacity: 0.85; }
+.cer-quest-score__sum {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(12, 6, 24, 0.55);
+    border: 1px solid var(--m2);
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #fff;
+}
+.cer-quest-score__sum span { display: inline-flex; align-items: center; gap: 4px; }
+.cer-quest-score__sum i { font-size: 0.8em; color: #fbbf24; }
+.cer-quest-score__sum .fa-flag-checkered { color: var(--mink); }
+.cer-quest-score__of { font-weight: 500; color: var(--cer-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.cer-quest-score.is-veiled .cer-quest-score__sum,
+.cer-card.cer-metal--mystery .cer-trail { visibility: hidden; }
+.cer-duel .cer-quest-score__dial { width: clamp(64px, 9vh, 88px); }
+
+/* Ladder tokens: the stars (or the goal share) that earned the place. */
+.cer-token__tally {
+    margin-left: auto;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--m2);
+    font-weight: 700;
+    font-size: 0.78rem;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+}
+.cer-token__tally i { font-size: 0.72em; color: #fbbf24; }
+.cer-token__tally--quest i { color: var(--mink); }
+.cer-token.is-new .cer-token__tally { animation: cer-tally-pop 0.5s cubic-bezier(.34, 1.56, .64, 1) 0.35s both; }
+@keyframes cer-tally-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
+.cer-ladder[data-dense="on"] .cer-token__tally { padding: 1px 6px; font-size: 0.7rem; }
+.cer-quest-score__why { margin-top: 3px; font-size: 0.68rem; font-style: italic; color: var(--cer-muted); }
+.cer-quest-score.is-veiled .cer-quest-score__why,
+.cer-duel .cer-quest-score__why { display: none; }
+/* The class card's dial already gives the share: the trail keeps its road and zone. */
+.cer-card--class .cer-trail__row > b { display: none; }

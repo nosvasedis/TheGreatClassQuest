@@ -1210,7 +1210,8 @@ function revealRank(entry, type) {
                 ceremonyFx?.burst(p.x, p.y, { colors: METAL_SPARKS[metal] || METAL_SPARKS.steel, count: entry.rank <= 3 ? 90 : 50, speed: 300 });
                 replay(screen, 'is-cheering');
             }
-            countUp(card.querySelector('.cer-count'), entry.score, { fast, tally: true });
+            const count = card.querySelector('.cer-count');
+            countUp(count, count?.dataset.count, { fast, tally: true });
         } },
         { at: 1650, run: (fast) => {
             reveal.classList.add('is-settled');
@@ -1372,7 +1373,7 @@ function handleDuelReveal() {
                     ceremonyFx?.burst(p.x, p.y, { colors: METAL_SPARKS.bronze, count: 60, speed: 240 });
                 }, 620);
             }
-            countUp(bronzeCard?.querySelector('.cer-count'), bronze.score, { fast });
+            countUp(bronzeCard?.querySelector('.cer-count'), bronzeCard?.querySelector('.cer-count')?.dataset.count, { fast });
         } else {
             duel.classList.add('is-duo');
         }
@@ -1642,7 +1643,9 @@ async function renderMoments(nextLabel) {
             ? `What a wonderful ${ceremonyData.monthName} we had together! 🌸`
             : `${ceremonyData.monthName}, written in deeds. Well done, ${ceremonyData.className}!`;
         setHerald(cheer);
-        if (!fast) playCeremonySfx(garden ? 'chime' : 'reveal');
+        // The Quest Master signs the letter and presses its seal.
+        box?.classList.add('is-signed');
+        if (!fast) playCeremonySfx(garden ? 'chime' : 'stamp');
     } });
     runTimeline(steps);
 }

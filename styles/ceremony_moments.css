@@ -1,13 +1,14 @@
 /* ==========================================================================
-   Ceremony of the Month — "The Chronicle of the Month" and "Honours of the Month"
+   Ceremony of the Month — "The Chronicle of the Month" (a letter from the Quest Master on a
+   parchment that unrolls) and "Honours of the Month" (heraldic banners on gilded poles).
    Markup: features/ceremonyMoments.js (loaded on demand with this file).
-   Only transform and opacity animate; tiles stamp in through .is-pending → .is-in.
+   Only transform and opacity animate; entries stamp in through .is-pending → .is-in.
    ========================================================================== */
 
 .cer-mom,
 .cer-hon {
     position: relative;
-    width: min(1180px, 100%);
+    width: min(1140px, 100%);
     max-height: 100%;
     display: flex;
     flex-direction: column;
@@ -16,74 +17,311 @@
     min-height: 0;
 }
 
-/* ---------------------------------------------------------------- heading on a scroll */
+/* ---------------------------------------------------------------- the letter */
 
-.cer-mom__scroll {
-    position: absolute;
-    top: -4px; left: 50%;
-    width: min(620px, 92%);
-    height: clamp(74px, 12vh, 104px);
-    transform: translateX(-50%) scaleX(0.08);
-    opacity: 0;
-    transition: transform 0.9s cubic-bezier(.2, .85, .25, 1), opacity 0.3s ease;
-    pointer-events: none;
+.cer-mom__letter {
+    position: relative;
+    width: 100%;
+    padding: 14px 0;
 }
-.cer-mom.is-open .cer-mom__scroll { transform: translateX(-50%) scaleX(1); opacity: 1; }
-.cer-mom__sheet {
-    position: absolute;
-    inset: 8px 12px;
-    border-radius: 6px;
-    background:
-        radial-gradient(ellipse at 50% 40%, rgba(255, 255, 255, 0.35), transparent 70%),
-        linear-gradient(180deg, #f6e7c1, #e8cf95 60%, #d9b874);
-    box-shadow: inset 0 0 18px rgba(120, 72, 12, 0.35), 0 10px 28px rgba(0, 0, 0, 0.45);
-}
+.cer-mom[data-count="1"] .cer-mom__letter,
+.cer-mom[data-count="2"] .cer-mom__letter { width: min(720px, 100%); }
+.cer-mom[data-count="3"] .cer-mom__letter,
+.cer-mom[data-count="4"] .cer-mom__letter { width: min(860px, 100%); }
+
+/* The wooden rods the parchment hangs between. */
 .cer-mom__rod {
     position: absolute;
-    top: 0; bottom: 0;
-    width: 22px;
-    border-radius: 11px;
-    background: linear-gradient(90deg, #6b3a10, #c7882f 45%, #7c4413);
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+    left: -10px;
+    right: -10px;
+    height: 20px;
+    z-index: 2;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #a8641f 0%, #e0a24a 30%, #8a4a12 70%, #5a2c08 100%);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transition: opacity 0.35s ease;
 }
-.cer-mom__rod--l { left: 0; }
-.cer-mom__rod--r { right: 0; }
+.cer-mom__rod::before,
+.cer-mom__rod::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 26px;
+    height: 26px;
+    margin-top: -13px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff1c7, #f5c542 45%, #9a5b12);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+}
+.cer-mom__rod::before { left: -14px; }
+.cer-mom__rod::after { right: -14px; }
+.cer-mom__rod--top { top: 2px; }
+.cer-mom__rod--bottom { bottom: 2px; transition-delay: 0.75s; }
+.cer-mom.is-open .cer-mom__rod { opacity: 1; }
+
+/* The parchment unrolls from the top rod (only this plain sheet is scaled, never the words). */
+.cer-mom__paper {
+    position: absolute;
+    inset: 12px 0;
+    border-radius: 4px;
+    background:
+        radial-gradient(ellipse 70% 55% at 50% 38%, rgba(255, 251, 235, 0.75), transparent 72%),
+        radial-gradient(ellipse 120% 90% at 50% 50%, transparent 62%, rgba(146, 84, 20, 0.28) 100%),
+        linear-gradient(180deg, #f8ecc9 0%, #efdcab 55%, #e2c483 100%);
+    box-shadow: 0 22px 46px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(120, 72, 12, 0.25), inset 0 0 40px rgba(120, 72, 12, 0.22);
+    transform: scaleY(0.04);
+    transform-origin: 50% 0;
+    transition: transform 0.85s cubic-bezier(.25, .85, .3, 1);
+    will-change: transform;
+}
+.cer-mom.is-open .cer-mom__paper { transform: none; }
+
+.cer-mom__page {
+    position: relative;
+    z-index: 1;
+    padding: clamp(18px, 3vh, 30px) clamp(18px, 3.2vw, 46px) clamp(14px, 2.4vh, 24px);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(8px, 1.6vh, 14px);
+    color: #3b1f06;
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: opacity 0.5s ease 0.45s, transform 0.6s ease 0.45s;
+}
+.cer-mom.is-open .cer-mom__page { opacity: 1; transform: none; }
 
 .cer-mom__head,
 .cer-hon__head {
     position: relative;
     text-align: center;
-    min-height: clamp(74px, 12vh, 104px);
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    opacity: 0;
-    transform: translateY(10px);
-    transition: opacity 0.5s ease 0.35s, transform 0.6s ease 0.35s;
+    align-items: center;
 }
-.cer-mom.is-open .cer-mom__head,
-.cer-hon.is-open .cer-hon__head { opacity: 1; transform: none; }
 .cer-mom__kicker {
     margin: 0;
     font-family: var(--cer-caps-font);
-    font-size: clamp(0.66rem, 1.4vh, 0.8rem);
+    font-size: clamp(0.64rem, 1.4vh, 0.78rem);
     font-weight: 700;
     letter-spacing: 0.22em;
     text-transform: uppercase;
-    color: #7c4413;
+    color: #8a4b14;
 }
 .cer-mom__title {
-    margin: 0;
+    margin: 2px 0 0;
     font-family: var(--cer-title-font);
-    font-size: clamp(1.35rem, 4.2vh, 2.3rem);
-    line-height: 1.1;
-    color: #4a2508;
-    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+    font-size: clamp(1.4rem, 4.4vh, 2.4rem);
+    line-height: 1.08;
+    color: #3b1f06;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
 }
-.cer-hon__head { min-height: 0; }
-.cer-hon .cer-mom__kicker { color: #c4b5fd; }
+.cer-mom__flourish {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 2px;
+    color: #9a5b12;
+    font-size: 1rem;
+    line-height: 1;
+}
+.cer-mom__flourish i {
+    width: clamp(50px, 9vw, 110px);
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #9a5b12);
+}
+.cer-mom__flourish i + i { background: linear-gradient(90deg, #9a5b12, transparent); }
+.cer-mom__opening {
+    margin: 0;
+    text-align: center;
+    font-size: clamp(0.82rem, 1.9vh, 1.02rem);
+    font-style: italic;
+    line-height: 1.4;
+    color: #5a3410;
+}
+.cer-mom__dropcap {
+    font-family: var(--cer-title-font);
+    font-style: normal;
+    font-size: 1.7em;
+    line-height: 0.8;
+    margin-right: 0;
+    color: #a3261a;
+}
+
+/* The deeds: each entry stamped with a wax seal. */
+.cer-mom__grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+    gap: clamp(8px, 1.4vh, 14px) clamp(10px, 1.4vw, 16px);
+}
+.cer-mom__tile {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: clamp(8px, 1.4vh, 12px) clamp(10px, 1.2vw, 14px);
+    border-radius: 14px;
+    border: 1.5px dashed rgba(138, 75, 20, 0.35);
+    background: rgba(255, 250, 235, 0.55);
+    transition: transform 0.55s cubic-bezier(.2, .9, .3, 1.25), opacity 0.3s ease;
+}
+.cer-mom__tile.is-pending { opacity: 0; transform: translateY(-14px) scale(1.08); }
+.cer-mom__tile.is-in { opacity: 1; transform: none; }
+
+.cer-mom__seal {
+    position: relative;
+    width: clamp(48px, 7.6vh, 64px);
+    height: clamp(48px, 7.6vh, 64px);
+    display: grid;
+    place-items: center;
+    flex: none;
+}
+.cer-mom__ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 47% 53% 50% 50% / 52% 48% 52% 48%;
+    background: radial-gradient(circle at 36% 30%, #ef6a5a, #b4231a 55%, #6d0f0a);
+    box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.35), inset 0 3px 6px rgba(255, 255, 255, 0.25), 0 4px 10px rgba(80, 20, 6, 0.4);
+}
+.cer-mom__ring::after {
+    content: '';
+    position: absolute;
+    inset: 13%;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 220, 200, 0.35);
+}
+.cer-mom__icon { position: relative; font-size: clamp(1.3rem, 3.6vh, 1.8rem); line-height: 1; }
+.cer-mom__tile.is-in .cer-mom__seal { animation: cer-mom-press 0.6s cubic-bezier(.2, .9, .3, 1.3) both; }
+
+.cer-mom__body { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; flex: 1; }
+.cer-mom__label {
+    font-family: var(--cer-caps-font);
+    font-size: clamp(0.6rem, 1.3vh, 0.72rem);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #8a4b14;
+    line-height: 1.25;
+}
+.cer-mom__value {
+    font-family: var(--cer-title-font);
+    font-size: clamp(1.3rem, 3.8vh, 2rem);
+    line-height: 1.05;
+    color: #3b1f06;
+}
+.cer-mom__value em {
+    font-family: var(--gcq-font-body);
+    font-style: normal;
+    font-size: clamp(0.72rem, 1.6vh, 0.88rem);
+    font-weight: 700;
+    color: #5a3410;
+    margin-left: 2px;
+}
+.cer-mom__line {
+    font-size: clamp(0.7rem, 1.5vh, 0.84rem);
+    font-style: italic;
+    color: #6b4a2a;
+    line-height: 1.3;
+    overflow-wrap: break-word;
+}
+.cer-mom__items { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.cer-mom__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: clamp(0.62rem, 1.3vh, 0.72rem);
+    font-weight: 700;
+    background: rgba(163, 38, 26, 0.08);
+    border: 1px solid rgba(163, 38, 26, 0.3);
+    color: #5a1d0e;
+}
+.cer-mom__item b { color: #a3261a; }
+.cer-mom__item.is-ahead { opacity: 0.45; border-style: dashed; }
+
+/* The signature and the letter's own seal. */
+.cer-mom__sign {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    color: #5a3410;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.cer-mom.is-signed .cer-mom__sign { opacity: 1; transform: none; }
+.cer-mom__quill { color: #8a4b14; font-size: 1.05rem; transform: rotate(-12deg); }
+.cer-mom__signed { font-family: var(--cer-title-font); font-style: italic; font-size: clamp(0.9rem, 2vh, 1.1rem); }
+.cer-mom__stamp {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 47% 53% 50% 50%;
+    background: radial-gradient(circle at 36% 30%, #ef6a5a, #b4231a 55%, #6d0f0a);
+    color: #ffe4d6;
+    font-size: 1rem;
+    box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.35), 0 3px 8px rgba(80, 20, 6, 0.4);
+}
+.cer-mom.is-signed .cer-mom__stamp { animation: cer-mom-press 0.6s cubic-bezier(.2, .9, .3, 1.3) both; }
+
+/* ---------------------------------------------------------------- the garden skin (storybook) */
+
+.cer-mom--garden .cer-mom__rod { background: linear-gradient(180deg, #86efac, #22c55e 45%, #15803d); }
+.cer-mom--garden .cer-mom__rod::before,
+.cer-mom--garden .cer-mom__rod::after { background: radial-gradient(circle at 35% 30%, #ffffff, #f9a8d4 50%, #db2777); }
+.cer-mom--garden .cer-mom__paper {
+    background:
+        radial-gradient(ellipse 70% 55% at 50% 38%, rgba(255, 255, 255, 0.9), transparent 72%),
+        linear-gradient(180deg, #fffdf5, #fef6e4);
+    box-shadow: 0 16px 34px rgba(20, 83, 45, 0.22), inset 0 0 0 3px #f9a8d4, inset 0 0 0 7px #fffdf5, inset 0 0 0 8px #bbf7d0;
+}
+.cer-mom--garden .cer-mom__page { color: #3f2a14; }
+.cer-mom--garden .cer-mom__kicker { font-family: var(--gdn-font); letter-spacing: 0.1em; color: #be185d; }
+.cer-mom--garden .cer-mom__title { font-family: var(--gdn-font); font-weight: 700; color: #14532d; }
+.cer-mom--garden .cer-mom__flourish { color: #be185d; }
+.cer-mom--garden .cer-mom__flourish i { background: linear-gradient(90deg, transparent, #f9a8d4); }
+.cer-mom--garden .cer-mom__flourish i + i { background: linear-gradient(90deg, #f9a8d4, transparent); }
+.cer-mom--garden .cer-mom__opening { font-family: var(--gdn-font); color: #6b4a2a; }
+.cer-mom--garden .cer-mom__dropcap { font-family: var(--gdn-font); font-weight: 700; color: #db2777; }
+.cer-mom--garden .cer-mom__tile { border: 2.5px solid #f9a8d4; background: #ffffff; box-shadow: 0 4px 0 rgba(236, 72, 153, 0.18); }
+.cer-mom--garden .cer-mom__ring { background: radial-gradient(circle at 36% 30%, #fff7d6, #fde68a 55%, #f59e0b); }
+.cer-mom--garden .cer-mom__ring::after { border-color: rgba(255, 255, 255, 0.6); }
+.cer-mom--garden .cer-mom__label { font-family: var(--gdn-font); letter-spacing: 0.06em; color: #be185d; }
+.cer-mom--garden .cer-mom__value { font-family: var(--gdn-font); font-weight: 700; color: #b45309; }
+.cer-mom--garden .cer-mom__value em { font-family: var(--gdn-font); color: #3f2a14; }
+.cer-mom--garden .cer-mom__line { color: #6b4a2a; }
+.cer-mom--garden .cer-mom__item { background: #fdf2f8; border-color: #f9a8d4; color: #831843; }
+.cer-mom--garden .cer-mom__item b { color: #be185d; }
+.cer-mom--garden .cer-mom__signed { font-family: var(--gdn-font); color: #14532d; }
+.cer-mom--garden .cer-mom__quill { color: #16a34a; }
+.cer-mom--garden .cer-mom__stamp { background: radial-gradient(circle at 36% 30%, #fff7d6, #fde68a 55%, #f59e0b); }
+
+/* ---------------------------------------------------------------- honours: banners */
+
+.cer-hon__head { gap: 2px; opacity: 0; transform: translateY(10px); transition: opacity 0.5s ease 0.2s, transform 0.6s ease 0.2s; }
+.cer-hon.is-open .cer-hon__head { opacity: 1; transform: none; }
+.cer-hon__crest {
+    display: grid;
+    place-items: center;
+    width: clamp(38px, 6vh, 50px);
+    height: clamp(38px, 6vh, 50px);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff7d6, #f5c542 50%, #9a5b12);
+    color: #4a2508;
+    font-size: clamp(1rem, 2.4vh, 1.3rem);
+    box-shadow: 0 0 0 3px rgba(245, 197, 66, 0.25), 0 0 26px rgba(245, 197, 66, 0.55);
+}
+.cer-hon .cer-mom__kicker { color: #c4b5fd; margin-top: 4px; }
 .cer-hon .cer-mom__title {
-    font-size: clamp(1.6rem, 5.4vh, 3rem);
+    font-size: clamp(1.6rem, 5.2vh, 3rem);
     background: linear-gradient(180deg, #fff7d6, #f5c542 55%, #b7791f);
     -webkit-background-clip: text;
     background-clip: text;
@@ -92,226 +330,143 @@
     filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35));
 }
 
-/* ---------------------------------------------------------------- moment tiles */
-
-.cer-mom__grid {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
-    gap: clamp(10px, 1.6vh, 16px);
-    min-height: 0;
-}
-.cer-mom[data-count="1"] .cer-mom__grid { width: min(360px, 100%); }
-.cer-mom[data-count="2"] .cer-mom__grid { width: min(720px, 100%); }
-.cer-mom[data-count="3"] .cer-mom__grid { width: min(980px, 100%); }
-.cer-mom[data-count="5"] .cer-mom__grid,
-.cer-mom[data-count="6"] .cer-mom__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(980px, 100%); }
-
-.cer-mom__tile {
-    --tile-pad: clamp(10px, 1.8vh, 16px);
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 6px;
-    min-width: 0;
-    padding: var(--tile-pad);
-    border-radius: 20px;
-    border: 2px solid rgba(245, 197, 66, 0.45);
-    background:
-        radial-gradient(120% 60% at 50% 0%, rgba(245, 197, 66, 0.16), transparent 70%),
-        linear-gradient(180deg, rgba(36, 22, 74, 0.94), rgba(20, 12, 38, 0.94));
-    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
-    transition: transform 0.55s cubic-bezier(.2, .9, .3, 1.25), opacity 0.3s ease;
-}
-.cer-mom__tile.is-pending { opacity: 0; transform: translateY(-26px) scale(1.25); }
-.cer-mom__tile.is-in { opacity: 1; transform: none; }
-
-.cer-mom__seal {
-    position: relative;
-    width: clamp(54px, 9vh, 76px);
-    height: clamp(54px, 9vh, 76px);
-    display: grid;
-    place-items: center;
-    flex: none;
-}
-.cer-mom__ring {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: radial-gradient(circle at 36% 30%, #ef6a5a, #b4231a 55%, #6d0f0a);
-    box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.35), inset 0 3px 6px rgba(255, 255, 255, 0.25), 0 6px 14px rgba(0, 0, 0, 0.4);
-}
-.cer-mom__ring::after {
-    content: '';
-    position: absolute;
-    inset: 12%;
-    border-radius: 50%;
-    border: 2px solid rgba(255, 220, 200, 0.35);
-}
-.cer-mom__icon { position: relative; font-size: clamp(1.5rem, 4.2vh, 2.1rem); line-height: 1; }
-.cer-mom__tile.is-in .cer-mom__seal { animation: cer-mom-press 0.6s cubic-bezier(.2, .9, .3, 1.3) both; }
-
-.cer-mom__body { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; width: 100%; }
-.cer-mom__label {
-    font-family: var(--cer-caps-font);
-    font-size: clamp(0.62rem, 1.35vh, 0.76rem);
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: #c4b5fd;
-}
-.cer-mom__value {
-    font-family: var(--cer-title-font);
-    font-size: clamp(1.5rem, 4.6vh, 2.4rem);
-    line-height: 1.05;
-    color: #fde68a;
-    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
-}
-.cer-mom__value em {
-    display: block;
-    font-family: var(--gcq-font-body);
-    font-style: normal;
-    font-size: clamp(0.72rem, 1.6vh, 0.9rem);
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    color: var(--cer-ink);
-}
-.cer-mom__line {
-    font-size: clamp(0.7rem, 1.5vh, 0.85rem);
-    color: var(--cer-muted);
-    line-height: 1.3;
-    max-width: 100%;
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-}
-.cer-mom__items { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 4px; }
-.cer-mom__item {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: clamp(0.62rem, 1.35vh, 0.74rem);
-    font-weight: 700;
-    background: rgba(245, 197, 66, 0.16);
-    border: 1px solid rgba(245, 197, 66, 0.45);
-    color: #fef3c7;
-    white-space: nowrap;
-}
-.cer-mom__item b { color: #fde68a; }
-.cer-mom__item.is-ahead { opacity: 0.4; border-style: dashed; }
-
-/* Many tiles: a calmer, smaller tile with the seal beside the words. */
-.cer-mom--many .cer-mom__tile { flex-direction: row; text-align: left; align-items: center; gap: 12px; }
-.cer-mom--many .cer-mom__body { align-items: flex-start; }
-.cer-mom--many .cer-mom__items { justify-content: flex-start; }
-.cer-mom--many .cer-mom__value { font-size: clamp(1.3rem, 3.8vh, 2rem); }
-.cer-mom--many .cer-mom__value em { display: inline; margin-left: 4px; }
-
-/* ---------------------------------------------------------------- the garden skin */
-
-.cer-mom--garden .cer-mom__tile {
-    border: 3px solid #f9a8d4;
-    background: #fffdf5;
-    box-shadow: 0 6px 0 rgba(236, 72, 153, 0.22), 0 12px 24px rgba(20, 83, 45, 0.15);
-}
-.cer-mom--garden .cer-mom__ring { background: radial-gradient(circle at 36% 30%, #fff7d6, #fde68a 55%, #f59e0b); }
-.cer-mom--garden .cer-mom__ring::after { border-color: rgba(255, 255, 255, 0.6); }
-.cer-mom--garden .cer-mom__label { font-family: var(--gdn-font); letter-spacing: 0.08em; color: #be185d; }
-.cer-mom--garden .cer-mom__value { font-family: var(--gdn-font); font-weight: 700; color: #b45309; text-shadow: none; }
-.cer-mom--garden .cer-mom__value em { font-family: var(--gdn-font); color: #3f2a14; }
-.cer-mom--garden .cer-mom__line { color: #6b4a2a; }
-.cer-mom--garden .cer-mom__item { background: #fdf2f8; border-color: #f9a8d4; color: #831843; }
-.cer-mom--garden .cer-mom__item b { color: #be185d; }
-.cer-mom--garden .cer-mom__title { font-family: var(--gdn-font); font-weight: 700; color: #14532d; }
-.cer-mom--garden .cer-mom__kicker { font-family: var(--gdn-font); color: #be185d; }
-
-/* ---------------------------------------------------------------- honours */
-
 .cer-hon__cols {
     width: 100%;
     display: grid;
     grid-template-columns: repeat(var(--sections, 3), minmax(0, 1fr));
-    gap: clamp(12px, 2vw, 22px);
-    min-height: 0;
+    gap: clamp(14px, 2.4vw, 30px);
     align-items: start;
+    padding: 0 12px;
 }
-.cer-hon[data-sections="1"] .cer-hon__cols { width: min(460px, 100%); }
-.cer-hon[data-sections="2"] .cer-hon__cols { width: min(880px, 100%); }
+.cer-hon[data-sections="1"] .cer-hon__cols { width: min(440px, 100%); }
+.cer-hon[data-sections="2"] .cer-hon__cols { width: min(860px, 100%); }
+
+/* A heraldic banner: a cloth with a gold trim and a swallow-tail, hanging from a gilded pole. */
 .cer-hon__col {
+    --tone-1: #8a5a0a;
+    --tone-2: #3d2604;
+    --tone-ring: #f5c542;
+    --tail: clamp(22px, 3.6vh, 34px);
+    position: relative;
+    min-width: 0;
+    padding-top: 10px;
+    transition: opacity 0.35s ease, transform 0.6s cubic-bezier(.2, .9, .3, 1.15);
+}
+.cer-hon__col[data-honour="seals"] { --tone-1: #9b1c1c; --tone-2: #3b0909; --tone-ring: #fca5a5; }
+.cer-hon__col[data-honour="legends"] { --tone-1: #5b21b6; --tone-2: #1e0b45; --tone-ring: #c4b5fd; }
+.cer-hon__col.is-pending { opacity: 0; transform: translateY(-18px); }
+.cer-hon__col.is-in { opacity: 1; transform: none; }
+
+.cer-hon__pole {
+    position: absolute;
+    top: 0;
+    left: -4px;
+    right: -4px;
+    height: 12px;
+    z-index: 2;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #fff1c7, #f5c542 40%, #9a5b12);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+.cer-hon__pole i {
+    position: absolute;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    margin-top: -9px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fffbeb, #f5c542 50%, #8a4a12);
+}
+.cer-hon__pole i:first-child { left: -9px; }
+.cer-hon__pole i:last-child { right: -9px; }
+
+.cer-hon__cloth {
+    padding: 3px 3px 0;
+    background: linear-gradient(180deg, #fff1c7, #f5c542 30%, #b7791f);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - var(--tail)), 0 100%);
+    transform: scaleY(0.06);
+    transform-origin: 50% 0;
+    transition: transform 0.7s cubic-bezier(.25, .85, .3, 1.08);
+    filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.45));
+}
+.cer-hon__col.is-in .cer-hon__cloth { transform: none; }
+.cer-hon__inner {
+    padding: clamp(12px, 2vh, 18px) clamp(10px, 1.2vw, 16px) calc(var(--tail) + clamp(14px, 2vh, 22px));
+    background:
+        radial-gradient(120% 60% at 50% 0%, rgba(255, 255, 255, 0.16), transparent 65%),
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 6px),
+        linear-gradient(180deg, var(--tone-1), var(--tone-2));
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - var(--tail) + 3px), 0 100%);
     display: flex;
     flex-direction: column;
     gap: 8px;
-    min-width: 0;
-    padding: 0 clamp(10px, 1.4vw, 16px) clamp(10px, 1.8vh, 16px);
-    border-radius: 20px;
-    border: 2px solid rgba(245, 197, 66, 0.4);
-    background: linear-gradient(180deg, rgba(36, 22, 74, 0.94), rgba(20, 12, 38, 0.94));
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
-    transition: transform 0.6s cubic-bezier(.2, .9, .3, 1.15), opacity 0.35s ease;
 }
-.cer-hon__col.is-pending { opacity: 0; transform: translateY(30px); }
-.cer-hon__col.is-in { opacity: 1; transform: none; }
+
 .cer-hon__banner {
-    margin: -2px -6px 4px;
-    padding: 8px 12px;
+    margin: 0 0 4px;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 8px;
-    border-radius: 0 0 14px 14px;
-    background: linear-gradient(180deg, #fff4c2, #f5c542 55%, #b7791f);
-    color: #3b2104;
-    font-family: var(--cer-caps-font);
-    font-size: clamp(0.78rem, 1.8vh, 0.98rem);
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+    gap: 3px;
+    text-align: center;
 }
-.cer-hon__col[data-honour="seals"] .cer-hon__banner { background: linear-gradient(180deg, #ffd6cc, #e25a43 55%, #8c1d10); color: #fff7ed; }
-.cer-hon__col[data-honour="legends"] .cer-hon__banner { background: linear-gradient(180deg, #ede9fe, #a78bfa 55%, #5b21b6); color: #fff; }
+.cer-hon__emblem {
+    display: grid;
+    place-items: center;
+    width: clamp(40px, 6.4vh, 52px);
+    height: clamp(40px, 6.4vh, 52px);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff7d6, #f5c542 52%, #9a5b12);
+    color: #3b2104;
+    font-size: clamp(1rem, 2.4vh, 1.3rem);
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.2), 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+.cer-hon__title {
+    font-family: var(--cer-caps-font);
+    font-size: clamp(0.86rem, 2vh, 1.08rem);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #fff7d6;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+.cer-hon__motto { font-size: clamp(0.66rem, 1.4vh, 0.76rem); font-style: italic; color: rgba(255, 247, 214, 0.72); }
+
 .cer-hon__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .cer-hon__hero {
     display: flex;
     align-items: center;
     gap: 10px;
     min-width: 0;
-    padding: 6px 8px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.05);
+    padding: 6px 10px 6px 6px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.22);
+    border: 1px solid rgba(255, 247, 214, 0.16);
     transition: transform 0.5s cubic-bezier(.2, .9, .3, 1.3), opacity 0.3s ease;
 }
-.cer-hon__hero.is-pending { opacity: 0; transform: translateX(-18px) scale(0.92); }
+.cer-hon__hero.is-pending { opacity: 0; transform: translateY(8px) scale(0.9); }
 .cer-hon__hero.is-in { opacity: 1; transform: none; }
 .cer-hon__face-wrap {
     flex: none;
-    width: clamp(36px, 6vh, 48px);
-    height: clamp(36px, 6vh, 48px);
+    width: clamp(36px, 6vh, 46px);
+    height: clamp(36px, 6vh, 46px);
     border-radius: 50%;
-    padding: 2px;
-    background: linear-gradient(135deg, #fff4c2, #f5c542, #b7791f);
+    padding: 2.5px;
+    background: conic-gradient(from 200deg, #fff7d6, var(--tone-ring), #b7791f, #fff7d6);
+    box-shadow: 0 0 12px rgba(245, 197, 66, 0.35);
 }
 .cer-hon__face { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: #2a1b4d; color: #fde68a; font-weight: 800; }
 .cer-hon__who { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .cer-hon__who b {
-    font-size: clamp(0.82rem, 1.9vh, 1rem);
-    color: var(--cer-ink);
+    font-size: clamp(0.82rem, 1.9vh, 0.98rem);
+    color: #fffaf0;
     overflow-wrap: break-word;
     line-height: 1.2;
 }
-.cer-hon__who small { font-size: clamp(0.66rem, 1.45vh, 0.78rem); color: var(--cer-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cer-hon__who small { font-size: clamp(0.66rem, 1.45vh, 0.76rem); color: rgba(255, 247, 214, 0.75); line-height: 1.25; overflow-wrap: break-word; }
 .cer-hon__seals { display: flex; flex-wrap: wrap; justify-content: flex-end; flex: none; max-width: 46%; margin-left: auto; row-gap: 2px; }
 .cer-hon__seals .hs-seal + .hs-seal { margin-left: -10px; }
-.cer-hon__more { margin: 2px 0 0; text-align: center; font-size: 0.78rem; color: var(--cer-muted); }
-.cer-hon__cols.is-dense .cer-hon__hero { padding: 3px 6px; }
+.cer-hon__cols.is-dense .cer-hon__hero { padding: 3px 8px 3px 4px; }
 .cer-hon__cols.is-dense .cer-hon__face-wrap { width: 32px; height: 32px; }
 
 @keyframes cer-mom-press {
@@ -323,39 +478,54 @@
 /* ---------------------------------------------------------------- sizes */
 
 @media (max-width: 1100px) {
-    .cer-mom[data-count="4"] .cer-mom__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(720px, 100%); }
+    .cer-mom.cer-mom--many .cer-mom__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@media (max-width: 760px) {
-    .cer-mom__grid, .cer-mom[data-count] .cer-mom__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .cer-hon__cols { grid-template-columns: 1fr; }
+@media (max-width: 860px) {
+    .cer-mom[data-count] .cer-mom__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cer-hon__cols { grid-template-columns: 1fr; width: min(460px, 100%); row-gap: 18px; }
 }
 @media (max-width: 560px) {
-    /* A phone: one column of slim tiles, seal beside the words, scroll title that fits. */
-    .cer-mom__grid, .cer-mom[data-count] .cer-mom__grid { grid-template-columns: 1fr; width: 100%; gap: 8px; }
-    .cer-mom__tile { flex-direction: row; text-align: left; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 16px; }
-    .cer-mom__body { align-items: flex-start; }
-    .cer-mom__items { justify-content: flex-start; }
-    .cer-mom__seal { width: 48px; height: 48px; }
-    .cer-mom__icon { font-size: 1.4rem; }
-    .cer-mom__label { letter-spacing: 0.1em; }
-    .cer-mom__value { font-size: 1.35rem; }
-    .cer-mom__value em { display: inline; margin-left: 4px; }
-    .cer-mom__line { -webkit-line-clamp: 1; }
-    .cer-mom__title { font-size: clamp(1rem, 5.4vw, 1.5rem); padding: 0 26px; }
-    .cer-mom__kicker { font-size: 0.6rem; }
-    .cer-hon .cer-mom__title { font-size: clamp(1.4rem, 8vw, 2.2rem); padding: 0; }
+    /* A phone: one column of entries; the letter uses the full width. */
+    .cer-mom__letter { width: 100%; }
+    .cer-mom__rod { left: -4px; right: -4px; }
+    .cer-mom__rod::before { left: -6px; }
+    .cer-mom__rod::after { right: -6px; }
+    .cer-mom__page { padding: 18px 14px 14px; }
+    .cer-mom[data-count] .cer-mom__grid { grid-template-columns: 1fr; gap: 7px; }
+    .cer-mom__tile { padding: 7px 10px; }
+    .cer-mom__seal { width: 44px; height: 44px; }
+    .cer-mom__icon { font-size: 1.25rem; }
+    .cer-mom__title { font-size: clamp(1.15rem, 6vw, 1.6rem); }
+    .cer-mom__opening { font-size: 0.8rem; }
+    .cer-hon .cer-mom__title { font-size: clamp(1.4rem, 8vw, 2.2rem); }
+    .cer-hon__cols { padding: 0 14px; }
 }
-@media (max-height: 880px) {
+/* A laptop screen: the many-deeds letter tightens so its signature stays on screen. */
+@media (max-height: 860px) and (min-width: 561px) {
     .cer-mom--many .cer-mom__items { display: none; }
-    .cer-mom--many .cer-mom__line { -webkit-line-clamp: 1; }
-    .cer-mom--many .cer-mom__scroll, .cer-mom--many .cer-mom__head { height: clamp(62px, 9.5vh, 90px); min-height: clamp(62px, 9.5vh, 90px); }
+    .cer-mom--many .cer-mom__page { gap: 8px; padding-top: 16px; padding-bottom: 12px; }
+    .cer-mom--many .cer-mom__tile { padding-top: 6px; padding-bottom: 6px; }
+    .cer-mom--many .cer-mom__seal { width: 46px; height: 46px; }
+    .cer-mom--many .cer-mom__flourish { display: none; }
 }
-@media (max-height: 700px) {
-    .cer-mom__line { -webkit-line-clamp: 1; }
-    .cer-mom__items { display: none; }
-    .cer-hon__who small { display: none; }
+@media (max-height: 700px) and (min-width: 561px) {
+    .cer-mom--many .cer-mom__opening { display: none; }
+    .cer-mom--many .cer-mom__line { display: none; }
+}
+/* Laptop heights: tighter banners so the title and every name fit without scrolling. */
+@media (max-height: 860px) and (min-width: 861px) {
+    .cer-hon { gap: 8px; }
+    .cer-hon__crest { display: none; }
+    .cer-hon .cer-mom__title { font-size: clamp(1.4rem, 4.6vh, 2.4rem); }
+    .cer-hon__inner { gap: 5px; padding-top: 10px; }
+    .cer-hon__emblem { width: 36px; height: 36px; font-size: 0.95rem; }
+    .cer-hon__banner { margin-bottom: 2px; }
+    .cer-hon__hero { padding: 3px 10px 3px 4px; }
+    .cer-hon__face-wrap { width: 36px; height: 36px; }
+    .cer-hon__list { gap: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .cer-mom__tile, .cer-hon__hero, .cer-hon__col, .cer-mom__scroll { transition: opacity 0.3s ease !important; }
-    .cer-mom__tile.is-in .cer-mom__seal { animation: none; }
+    .cer-mom__tile, .cer-hon__hero, .cer-hon__col, .cer-mom__paper, .cer-hon__cloth, .cer-mom__page { transition: opacity 0.3s ease !important; }
+    .cer-mom__paper, .cer-hon__cloth { transform: none !important; }
+    .cer-mom__tile.is-in .cer-mom__seal, .cer-mom.is-signed .cer-mom__stamp { animation: none; }
 }

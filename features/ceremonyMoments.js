@@ -27,57 +27,90 @@ function tileItemsHtml(tile) {
 }
 
 /**
- * The class's month as stamped tiles. `garden` is the Growth Festival (storybook) skin.
- * Tiles start hidden (.is-pending); the ceremony stamps them in one by one.
+ * The Chronicle: a letter from the Quest Master to the class, on a parchment that unrolls. Each
+ * of the month's deeds is an entry stamped with a wax seal; the letter is signed and sealed at
+ * the end. `garden` is the Growth Festival (storybook) skin. Entries start hidden (.is-pending);
+ * the ceremony stamps them in one by one. Every line is written in full (nothing cut short).
  */
 export function monthMomentsHtml(tiles = [], { monthName = '', className = '', garden = false } = {}) {
     const many = tiles.length > 4;
-    const cols = tiles.length <= 4 ? Math.max(1, tiles.length) : (tiles.length <= 6 ? 3 : 4);
+    const cols = tiles.length <= 2 ? Math.max(1, tiles.length) : (tiles.length <= 4 ? 2 : (tiles.length <= 6 ? 3 : 4));
+    const opening = garden
+        ? `Dear ${esc(className)}, look at everything we grew together in ${esc(monthName)}:`
+        : `To the heroes of ${esc(className)}: this ${esc(monthName)}, your class wrote its story in deeds.`;
     return `<div class="cer-mom${garden ? ' cer-mom--garden' : ''}${many ? ' cer-mom--many' : ''}" data-count="${tiles.length}">
-        <div class="cer-mom__scroll" aria-hidden="true">
-            <span class="cer-mom__rod cer-mom__rod--l"></span>
-            <span class="cer-mom__sheet"></span>
-            <span class="cer-mom__rod cer-mom__rod--r"></span>
+        <div class="cer-mom__letter">
+            <span class="cer-mom__rod cer-mom__rod--top" aria-hidden="true"></span>
+            <span class="cer-mom__paper" aria-hidden="true"></span>
+            <div class="cer-mom__page">
+                <header class="cer-mom__head">
+                    <p class="cer-mom__kicker">${garden ? 'A letter from the garden' : 'A letter from the Quest Master'}</p>
+                    <h2 class="cer-mom__title">${garden ? `Our ${esc(monthName)} Story` : `The Chronicle of ${esc(monthName)}`}</h2>
+                    <span class="cer-mom__flourish" aria-hidden="true"><i></i>${garden ? '🌸' : '❦'}<i></i></span>
+                </header>
+                <p class="cer-mom__opening"><span class="cer-mom__dropcap" aria-hidden="true">${esc(opening.charAt(0))}</span>${opening.slice(1)}</p>
+                <ol class="cer-mom__grid" style="--cols:${cols}">
+                    ${tiles.map((tile, i) => `<li class="cer-mom__tile is-pending" data-moment="${esc(tile.id)}" style="--i:${i}">
+                        <span class="cer-mom__seal" aria-hidden="true"><span class="cer-mom__ring"></span><span class="cer-mom__icon">${esc(tile.icon)}</span></span>
+                        <span class="cer-mom__body">
+                            <small class="cer-mom__label">${esc(tile.title)}</small>
+                            <b class="cer-mom__value"><span class="cer-count" data-count="${fmt(tile.value)}">${fmt(tile.value)}</span> <em>${esc(tile.unit)}</em></b>
+                            ${tile.line ? `<span class="cer-mom__line">${esc(tile.line)}</span>` : ''}
+                            ${tileItemsHtml(tile)}
+                        </span>
+                    </li>`).join('')}
+                </ol>
+                <footer class="cer-mom__sign">
+                    <span class="cer-mom__quill" aria-hidden="true"><i class="fas fa-feather-pointed"></i></span>
+                    <span class="cer-mom__signed">${garden ? 'With love, the Garden Keeper' : 'Sealed by the Quest Master'}</span>
+                    <span class="cer-mom__stamp" aria-hidden="true">${garden ? '🌼' : '✦'}</span>
+                </footer>
+            </div>
+            <span class="cer-mom__rod cer-mom__rod--bottom" aria-hidden="true"></span>
         </div>
-        <header class="cer-mom__head">
-            <p class="cer-mom__kicker">${esc(className)}</p>
-            <h2 class="cer-mom__title">${garden ? `Our ${esc(monthName)} Story` : `The Chronicle of ${esc(monthName)}`}</h2>
-        </header>
-        <ol class="cer-mom__grid" style="--cols:${cols}">
-            ${tiles.map((tile, i) => `<li class="cer-mom__tile is-pending" data-moment="${esc(tile.id)}" style="--i:${i}">
-                <span class="cer-mom__seal" aria-hidden="true"><span class="cer-mom__ring"></span><span class="cer-mom__icon">${esc(tile.icon)}</span></span>
-                <span class="cer-mom__body">
-                    <small class="cer-mom__label">${esc(tile.title)}</small>
-                    <b class="cer-mom__value"><span class="cer-count" data-count="${fmt(tile.value)}">${fmt(tile.value)}</span> <em>${esc(tile.unit)}</em></b>
-                    <span class="cer-mom__line">${esc(tile.line || '')}</span>
-                    ${tileItemsHtml(tile)}
-                </span>
-            </li>`).join('')}
-        </ol>
     </div>`;
 }
 
-/** Named honours: one column per section (Quiz Champions, Seal Bearers, New Legends). */
+const HONOUR_LINES = {
+    quiz: 'Sharpest minds of the week',
+    seals: 'New seals pressed in wax',
+    legends: 'Names now told in legend'
+};
+
+/**
+ * Named honours: one heraldic banner per honour (Quiz Champions, Seal Bearers, New Legends),
+ * hanging from a gilded pole. Each banner unfurls, then its heroes are called one by one, each in
+ * a laurel ring. Every hero is named: no "and N more".
+ */
 export function monthHonoursHtml(honours = { sections: [] }, { monthName = '' } = {}) {
     const sections = honours.sections || [];
     const total = sections.reduce((sum, s) => sum + s.heroes.length, 0);
     let k = 0;
     return `<div class="cer-hon" data-sections="${sections.length}" style="--sections:${sections.length}">
         <header class="cer-hon__head">
+            <span class="cer-hon__crest" aria-hidden="true"><i class="fas fa-crown"></i></span>
             <p class="cer-mom__kicker">${esc(monthName)}</p>
             <h2 class="cer-mom__title">Honours of the Month</h2>
         </header>
         <div class="cer-hon__cols${total > 10 ? ' is-dense' : ''}">
             ${sections.map((section, si) => `<section class="cer-hon__col is-pending" data-honour="${esc(section.id)}" style="--si:${si}">
-                <h3 class="cer-hon__banner"><i class="fas ${esc(section.icon)}" aria-hidden="true"></i>${esc(section.title)}</h3>
-                <ul class="cer-hon__list">
-                    ${section.heroes.map((hero) => `<li class="cer-hon__hero is-pending" style="--k:${k++}">
-                        <span class="cer-hon__face-wrap">${faceHtml(hero, 'cer-hon__face')}</span>
-                        <span class="cer-hon__who"><b>${esc(hero.name)}</b><small>${esc(hero.note || '')}</small></span>
-                        ${hero.sealIds?.length ? `<span class="cer-hon__seals">${hero.sealIds.map((id) => sealArtHtml(id, { size: 34 })).join('')}</span>` : ''}
-                    </li>`).join('')}
-                </ul>
-                ${section.more ? `<p class="cer-hon__more">and ${section.more} more</p>` : ''}
+                <span class="cer-hon__pole" aria-hidden="true"><i></i><i></i></span>
+                <div class="cer-hon__cloth">
+                    <div class="cer-hon__inner">
+                        <h3 class="cer-hon__banner">
+                            <span class="cer-hon__emblem" aria-hidden="true"><i class="fas ${esc(section.icon)}"></i></span>
+                            <span class="cer-hon__title">${esc(section.title)}</span>
+                            <small class="cer-hon__motto">${esc(HONOUR_LINES[section.id] || '')}</small>
+                        </h3>
+                        <ul class="cer-hon__list">
+                            ${section.heroes.map((hero) => `<li class="cer-hon__hero is-pending" style="--k:${k++}">
+                                <span class="cer-hon__face-wrap">${faceHtml(hero, 'cer-hon__face')}</span>
+                                <span class="cer-hon__who"><b>${esc(hero.name)}</b>${hero.note ? `<small>${esc(hero.note)}</small>` : ''}</span>
+                                ${hero.sealIds?.length ? `<span class="cer-hon__seals">${hero.sealIds.map((id) => sealArtHtml(id, { size: 34 })).join('')}</span>` : ''}
+                            </li>`).join('')}
+                        </ul>
+                    </div>
+                </div>
             </section>`).join('')}
         </div>
     </div>`;

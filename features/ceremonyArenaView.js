@@ -433,9 +433,8 @@ export function arenaCardFaceHtml(entry, type, { isMyClass = false, compact = fa
     const classStrip = isHero && entry.className
         ? `<div class="cer-card__class"><span aria-hidden="true">${esc(entry.classLogo || '📚')}</span>${esc(entry.className)}</div>`
         : '';
-    const meta = isHero
-        ? ''
-        : `<div class="cer-card__meta"><i class="fas fa-users" aria-hidden="true"></i>${Number(entry.studentCount) || 0} heroes</div>`;
+    // A class's hero count now sits in its quest dial ("a goal sized for its N heroes").
+    const meta = '';
     const details = compact
         ? ''
         : `<div class="cer-card__details">
@@ -451,14 +450,46 @@ export function arenaCardFaceHtml(entry, type, { isMyClass = false, compact = fa
             ${classStrip}
             ${emblem}
             <h3 class="cer-card__name">${esc(entry.name)}</h3>
-            <div class="cer-card__score${hideScore ? ' is-veiled' : ''}">
+            ${isHero ? `<div class="cer-card__score${hideScore ? ' is-veiled' : ''}">
                 <span class="cer-card__stars"><i class="fas fa-star" aria-hidden="true"></i><span class="cer-count" data-count="${score}">${hideScore ? '?' : score}</span></span>
-                <small>${isHero ? 'stars this month' : 'stars collected'}</small>
-            </div>
+                <small>stars this month</small>
+            </div>` : arenaQuestScoreHtml(entry, { hideScore })}
             ${meta}
             ${details}
         </div>
     </article>`;
+}
+
+/**
+ * A class's headline: how far it got towards its OWN quest goal, which is what the Team Quest
+ * ranks by. Every class's goal is set by its number of heroes and lessons, so a small class with
+ * 50 stars can beat a big one with 235. A ring fills to the share; under it, stars against goal.
+ */
+export function arenaQuestScoreHtml(entry, { hideScore = false } = {}) {
+    const real = Math.max(0, Number(entry.progress) || 0);
+    const pct = Math.round(real);
+    const score = Number(entry.score) || 0;
+    const goal = Number(entry.goal) || 0;
+    const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+    const ring = Math.min(1, real / 100);
+    const over = real > 100.5;
+    const heroes = Number(entry.studentCount) || 0;
+    return `<div class="cer-card__score cer-quest-score${hideScore ? ' is-veiled' : ''}${over ? ' is-over' : ''}" style="--q:${ring.toFixed(3)}">
+        <span class="cer-quest-score__dial">
+            <svg class="cer-quest-score__ring" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="cer-quest-score__track" cx="60" cy="60" r="52" pathLength="100"></circle>
+                <circle class="cer-quest-score__fill" cx="60" cy="60" r="52" pathLength="100"></circle>
+            </svg>
+            <span class="cer-card__stars cer-quest-score__pct"><span class="cer-count" data-count="${pct}">${hideScore ? '?' : pct}</span><em>%</em></span>
+        </span>
+        <small>of its quest goal</small>
+        <span class="cer-quest-score__sum" aria-label="${fmt(score)} stars of a ${fmt(goal)} star goal">
+            <span><i class="fas fa-star" aria-hidden="true"></i>${fmt(score)}</span>
+            <span class="cer-quest-score__of">of</span>
+            <span><i class="fas fa-flag-checkered" aria-hidden="true"></i>${fmt(goal)}</span>
+        </span>
+        ${heroes ? `<span class="cer-quest-score__why">A goal sized for its ${heroes} ${heroes === 1 ? 'hero' : 'heroes'} and their lessons</span>` : ''}
+    </div>`;
 }
 
 /** The sealed card + herald banner used for every rank below the final duel. */
@@ -549,7 +580,11 @@ export function arenaLadderTokenHtml(entry, type) {
     const face = type === 'student'
         ? avatarHtml(entry, 'cer-token__face')
         : `<span class="cer-token__face cer-token__face--emoji">${esc(entry.logo || '📚')}</span>`;
-    return `<li class="cer-token cer-metal--${metal}"><b>#${Number(entry.rank)}</b>${face}<span class="cer-token__name">${esc(entry.name)}</span></li>`;
+    // What earned the place sits beside the name: a hero's stars, a class's share of its quest goal.
+    const tally = type === 'student'
+        ? `<span class="cer-token__tally" title="Stars this month"><i class="fas fa-star" aria-hidden="true"></i>${Number(entry.score) || 0}</span>`
+        : `<span class="cer-token__tally cer-token__tally--quest" title="${Number(entry.score) || 0} of ${Number(entry.goal) || 0} goal stars"><i class="fas fa-flag-checkered" aria-hidden="true"></i>${Math.round(Number(entry.progress) || 0)}%</span>`;
+    return `<li class="cer-token cer-metal--${metal}"><b>#${Number(entry.rank)}</b>${face}<span class="cer-token__name">${esc(entry.name)}</span>${tally}</li>`;
 }
 
 /**

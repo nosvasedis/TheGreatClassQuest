@@ -700,7 +700,12 @@ export async function handleLockInSentence() {
 
         const newAdditionsCount = (currentStory.storyAdditionsCount || 0) + 1;
         if (newAdditionsCount > 0 && newAdditionsCount % 2 === 0) {
-            modals.showModal('Story Milestone!', 'Award a +0.5 Creativity Bonus Star to every student in the class?', () => awardStoryWeaverBonusStarToClass(classId), 'Yes, Award Bonus!', 'No, Thanks');
+            import('../ui/modals/trainingMilestone.js')
+                .then((m) => m.offerTrainingMilestoneStar({ gameKey: 'story', classId, round: newAdditionsCount }))
+                .catch((error) => {
+                    console.error('Story milestone card failed to open:', error);
+                    modals.showModal('Story Milestone!', 'Award a +0.5 Creativity Bonus Star to every student in the class?', () => awardStoryWeaverBonusStarToClass(classId, { milestoneKey: `story_${classId}_${newAdditionsCount}_${Date.now()}` }), 'Yes, Award Bonus!', 'No, Thanks');
+                });
         } else if (imageUrl) {
             showToast("Story updated successfully!", "success");
         }

@@ -518,6 +518,7 @@ export async function getPreviousQuizReview(classId) {
 // =============================================================================
 
 const QUIZ_ALREADY_PAID = 'quiz-rewards-already-paid';
+const QUIZ_HEROES_PER_WRITE = 5;
 
 /** One treasure from the league's stall for the champion, or Gold when the stall is empty. */
 async function grantQuizPrize(classId, studentId, tier, league) {
@@ -541,59 +542,78 @@ export async function distributeQuizRewards(classId, results, { attempts = [] } 
     const goldContext = getLiveYearGoldContextFromState(state);
 
     try {
-        // ── Stars and Gold for every hero who took a turn, and the paid mark, in one transaction ──
-        await runTransaction(db, async (transaction) => {
-            const quizSnap = await transaction.get(quizDocRef(classId));
-            if (quizSnap.exists() && (quizSnap.data().rewardsPaidAt || quizSnap.data().status === 'completed')) {
-                throw new Error(QUIZ_ALREADY_PAID);
-            }
-            const reads = await Promise.all(heroRewards.map(async (hero) => {
-                const scoreRef = doc(db, `${PUBLIC_DATA_PATH}/student_scores`, hero.studentId);
-                return { hero, scoreRef, scoreSnap: await transaction.get(scoreRef) };
-            }));
+        // ── Stars and Gold for every hero who took a turn, five heroes per transaction ──
+        // The rules may look up at most 20 documents in one request and every hero's score costs
+        // one, so a whole class in one transaction was refused. The quiz doc keeps the heroes
+        // already paid (rewardsPaidIds), so a retry carries on and pays nobody twice; the paid
+        // mark (rewardsPaidAt) is set once everyone has theirs.
+        const payable = heroRewards.filter((hero) => hero.stars > 0 || hero.gold > 0);
+        const groups = [];
+        for (let i = 0; i < payable.length; i += QUIZ_HEROES_PER_WRITE) groups.push(payable.slice(i, i + QUIZ_HEROES_PER_WRITE));
+        if (!groups.length) groups.push([]);
+        for (const [index, group] of groups.entries()) {
+            const last = index === groups.length - 1;
+            await runTransaction(db, async (transaction) => {
+                const quizSnap = await transaction.get(quizDocRef(classId));
+                const quizData = quizSnap.exists() ? quizSnap.data() : {};
+                if (quizData.rewardsPaidAt || quizData.status === 'completed') {
+                    throw new Error(QUIZ_ALREADY_PAID);
+                }
+                const already = new Set((quizData.rewardsPaidIds || []).map(String));
+                const todo = group.filter((hero) => !already.has(String(hero.studentId)));
+                const reads = await Promise.all(todo.map(async (hero) => {
+                    const scoreRef = doc(db, `${PUBLIC_DATA_PATH}/student_scores`, hero.studentId);
+                    return { hero, scoreRef, scoreSnap: await transaction.get(scoreRef) };
+                }));
 
-            for (const { hero, scoreRef, scoreSnap } of reads) {
-                if (!(hero.stars > 0) && !(hero.gold > 0)) continue;
-                if (scoreSnap.exists()) {
-                    const current = getLiveYearGold(scoreSnap.data(), goldContext);
-                    const updates = { gold: current + hero.gold };
-                    if (hero.stars > 0) {
-                        updates.totalStars = increment(hero.stars);
-                        Object.assign(updates, monthlyStarsChange(transaction, hero.studentId, scoreSnap.data(), hero.stars));
+                for (const { hero, scoreRef, scoreSnap } of reads) {
+                    if (!(hero.stars > 0) && !(hero.gold > 0)) continue;
+                    if (scoreSnap.exists()) {
+                        const current = getLiveYearGold(scoreSnap.data(), goldContext);
+                        const updates = { gold: current + hero.gold };
+                        if (hero.stars > 0) {
+                            updates.totalStars = increment(hero.stars);
+                            Object.assign(updates, monthlyStarsChange(transaction, hero.studentId, scoreSnap.data(), hero.stars));
+                        }
+                        transaction.update(scoreRef, updates);
+                    } else {
+                        const student = state.get('allStudents')?.find((s) => s.id === hero.studentId);
+                        transaction.set(scoreRef, withActiveScoreYear({
+                            totalStars: hero.stars,
+                            monthlyStars: hero.stars,
+                            lastMonthlyResetDate: getStartOfMonthString(),
+                            gold: hero.gold,
+                            inventory: [],
+                            createdBy: student?.createdBy || teacher
+                        }, yearKey));
                     }
-                    transaction.update(scoreRef, updates);
-                } else {
-                    const student = state.get('allStudents')?.find((s) => s.id === hero.studentId);
-                    transaction.set(scoreRef, withActiveScoreYear({
-                        totalStars: hero.stars,
-                        monthlyStars: hero.stars,
-                        lastMonthlyResetDate: getStartOfMonthString(),
-                        gold: hero.gold,
-                        inventory: [],
-                        createdBy: student?.createdBy || teacher
-                    }, yearKey));
+                    if (hero.stars > 0) {
+                        const parts = [
+                            hero.firstTry ? `${hero.firstTry} first try` : '',
+                            hero.rescues ? `${hero.rescues} rescue${hero.rescues === 1 ? '' : 's'}` : ''
+                        ].filter(Boolean).join(', ');
+                        transaction.set(doc(collection(db, `${PUBLIC_DATA_PATH}/award_log`)), withSchoolYear({
+                            studentId: hero.studentId,
+                            classId,
+                            teacherId: teacher.uid,
+                            stars: hero.stars,
+                            appliedStarCredit: hero.stars,
+                            reason: 'quiz_of_the_week',
+                            note: `Quiz of the Week: top of the show (${parts})`,
+                            date: getTodayDateString(),
+                            createdAt: serverTimestamp(),
+                            createdBy: teacher
+                        }, yearKey));
+                    }
                 }
-                if (hero.stars > 0) {
-                    const parts = [
-                        hero.firstTry ? `${hero.firstTry} first try` : '',
-                        hero.rescues ? `${hero.rescues} rescue${hero.rescues === 1 ? '' : 's'}` : ''
-                    ].filter(Boolean).join(', ');
-                    transaction.set(doc(collection(db, `${PUBLIC_DATA_PATH}/award_log`)), withSchoolYear({
-                        studentId: hero.studentId,
-                        classId,
-                        teacherId: teacher.uid,
-                        stars: hero.stars,
-                        appliedStarCredit: hero.stars,
-                        reason: 'quiz_of_the_week',
-                        note: `Quiz of the Week: top of the show (${parts})`,
-                        date: getTodayDateString(),
-                        createdAt: serverTimestamp(),
-                        createdBy: teacher
-                    }, yearKey));
-                }
-            }
-            transaction.set(quizDocRef(classId), { rewardsPaidAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true });
-        });
+                const paidIds = [...already, ...todo.map((hero) => String(hero.studentId))];
+                transaction.set(quizDocRef(classId), {
+                    rewardsPaidIds: paidIds,
+                    ...(last ? { rewardsPaidAt: serverTimestamp() } : {}),
+                    updatedAt: serverTimestamp()
+                }, { merge: true });
+            });
+        }
 
         // ── Glory comes from the stars (only the top of the show), the same as any other star ──
         const guildGloryByGuild = {};

@@ -1,6 +1,7 @@
 // /db/actions/trainingBonus.js — Training Grounds class bonus (Story Weavers, Hoard, Torn Map, Round Table).
 // Moved here from the legacy db/actions.js facade (2026-10-31); behaviour unchanged.
-import { db, doc, collection, runTransaction, serverTimestamp, deleteField } from '../../firebase.js';
+import { db, doc, runTransaction, serverTimestamp, deleteField } from '../../firebase.js';
+import * as modals from '../../ui/modals/base.js';
 import * as state from '../../state.js';
 import { showToast, showPraiseToast } from '../../ui/effects.js';
 import { playSound } from '../../audio.js';
@@ -16,6 +17,35 @@ import { TRAINING_BONUS_STARS, TRAINING_GAMES } from '../../features/trainingGro
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
 
 const trainingBonusInFlight = new Set();
+// The security rules may look up at most 20 documents in one request, and every hero's score
+// costs a lookup (their student record). A whole class in one transaction was refused
+// ("Missing or insufficient permissions"), so heroes are paid a few at a time. Each hero's
+// logbook row has a fixed id for this milestone, so a retry carries on with the heroes still
+// waiting and never pays anyone twice.
+const HEROES_PER_WRITE = 5;
+const WRITE_TRIES = 3;
+
+function chunk(list, size) {
+    const out = [];
+    for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+    return out;
+}
+
+const cleanId = (value) => String(value || '').replace(/[^\w-]/g, '').slice(0, 60);
+
+/** The milestone a bonus belongs to: one game, one class, one day, one round count. */
+export function trainingMilestoneKey(classId, gameKey, round = 0, date = getTodayDateString()) {
+    return `${cleanId(gameKey)}_${cleanId(classId)}_${cleanId(date)}_${Math.max(0, Math.floor(Number(round) || 0))}`;
+}
+
+/** The award_log id of one hero's bonus for one milestone. */
+export function trainingAwardLogId(milestoneKey, studentId) {
+    return `tg_${cleanId(milestoneKey).slice(0, 110)}_${cleanId(studentId)}`;
+}
+
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 
 const TRAINING_PRAISE = {
     story: { emoji: '✒️', fallback: 'Another chapter in your story — well done!', moment: 'A class just successfully added to their story.' },
@@ -25,8 +55,8 @@ const TRAINING_PRAISE = {
 };
 
 /** Story Weavers keeps its own entry point; it is the Creativity game of the Training Grounds. */
-export function awardStoryWeaverBonusStarToClass(classId) {
-    return awardTrainingBonusToClass(classId, 'story');
+export function awardStoryWeaverBonusStarToClass(classId, options = {}) {
+    return awardTrainingBonusToClass(classId, 'story', options);
 }
 
 /**
@@ -34,69 +64,63 @@ export function awardStoryWeaverBonusStarToClass(classId) {
  * (+1 with an Archivist's Quill, in any of the four games), logged under the game's own reason so it
  * never touches the daily skill award. Vanguards also get their Gold, skills and Hero Path.
  */
-export async function awardTrainingBonusToClass(classId, gameKey = 'story') {
+export async function awardTrainingBonusToClass(classId, gameKey = 'story', { milestoneKey = '', quiet = false } = {}) {
     const game = TRAINING_GAMES[gameKey];
-    if (!game) return;
-    playSound('star2');
+    if (!game) return { paid: 0, missed: 0 };
     const studentsInClass = state.get('allStudents').filter(s => s.classId === classId);
     if (studentsInClass.length === 0) {
         showToast("No students in class to award bonus stars to.", "info");
-        return;
+        return { paid: 0, missed: 0 };
     }
 
+    const key = milestoneKey || trainingMilestoneKey(classId, gameKey, Date.now());
     const flightKey = `${classId}:${gameKey}`;
-    if (trainingBonusInFlight.has(flightKey)) return;
+    if (trainingBonusInFlight.has(flightKey)) return { paid: 0, missed: 0, busy: true, waitingNames: [] };
     trainingBonusInFlight.add(flightKey);
+    playSound('star2');
 
     try {
-        const publicDataPath = PUBLIC_DATA_PATH;
-        let awards = [];
-
-        // A transaction (not read-then-batch) so a concurrent award cannot make
-        // us consume the Archivist's Quill (storyWeaverDoubleNext, kept name) twice or from a stale read.
-        await runTransaction(db, async (transaction) => {
-            awards = [];
-            const scoreRefs = studentsInClass.map((student) => doc(db, `${publicDataPath}/student_scores`, student.id));
-            const scoreSnaps = [];
-            for (const scoreRef of scoreRefs) scoreSnaps.push(await transaction.get(scoreRef));
-
-            studentsInClass.forEach((student, index) => {
-                const scoreRef = scoreRefs[index];
-                const scoreData = scoreSnaps[index].exists() ? scoreSnaps[index].data() : null;
-                const doubleNext = scoreData?.storyWeaverDoubleNext === true;
-                const starAmount = doubleNext ? TRAINING_BONUS_STARS * 2 : TRAINING_BONUS_STARS;
-
-                const { levelUpInfo, totalStarsDelta } = applyReasonAwardScoreTransaction(transaction, {
-                    scoreRef,
-                    studentId: student.id,
-                    studentData: student,
-                    scoreData,
-                    reason: game.reason,
-                    awardedStars: starAmount
+        const awards = [];
+        const waiting = [];
+        for (const group of chunk(studentsInClass, HEROES_PER_WRITE)) {
+            let done = null;
+            let lastError = null;
+            for (let attempt = 0; attempt < WRITE_TRIES && !done; attempt++) {
+                if (attempt) await wait(600 * attempt);
+                done = await payTrainingGroup({ group, classId, game, milestoneKey: key }).catch((error) => {
+                    lastError = error;
+                    return null;
                 });
-                if (doubleNext) transaction.update(scoreRef, { storyWeaverDoubleNext: deleteField() });
-                awards.push({ student, starAmount, totalStarsDelta, levelUpInfo, quill: doubleNext });
-
-                const logRef = doc(collection(db, `${publicDataPath}/award_log`));
-                transaction.set(logRef, withSchoolYear({
-                    studentId: student.id,
-                    classId: classId,
-                    teacherId: state.get('currentUserId'),
-                    stars: starAmount,
-                    appliedStarCredit: totalStarsDelta,
-                    reason: game.reason,
-                    date: getTodayDateString(),
-                    createdAt: serverTimestamp(),
-                    createdBy: { uid: state.get('currentUserId'), name: state.get('currentTeacherName') }
-                }, state.getActiveSchoolYearKey()));
-            });
-        });
+            }
+            if (done) awards.push(...done);
+            else {
+                console.error('Error awarding bonus stars to a group of heroes:', lastError);
+                waiting.push(...group);
+            }
+        }
 
         awards.forEach(({ student, totalStarsDelta }) => {
-            updateGuildScores(student.id, totalStarsDelta, game.reason).catch((e) => console.warn('Training Grounds Guild Glory update failed:', e));
+            updateGuildScores(student.id, totalStarsDelta, game.reason, { idempotencyKey: trainingAwardLogId(key, student.id) }).catch((e) => console.warn('Training Grounds Guild Glory update failed:', e));
             reconcileFamiliarLifecycle(student.id, { announce: true, source: 'training-grounds' }).catch((e) => console.warn('Training Grounds familiar reconciliation failed:', e));
         });
-        showToast(`${game.skillLabel} bonus stars awarded!`, "success");
+        const waitingNames = waiting.map((s) => String(s.name || '').split(' ')[0]);
+        if (quiet) {
+            // The milestone card shows the outcome itself.
+        } else if (waiting.length) {
+            const names = waiting.map((s) => escapeHtml(String(s.name || '').split(' ')[0])).join(', ');
+            modals.showModal(
+                'Some stars are still waiting',
+                `The bonus could not be saved for ${waiting.length} hero${waiting.length === 1 ? '' : 'es'} (${names}). Check the connection and try again. Nobody will get it twice.`,
+                () => awardTrainingBonusToClass(classId, gameKey, { milestoneKey: key }),
+                'Try again',
+                'Later'
+            );
+        } else if (awards.length) {
+            showToast(`${game.skillLabel} bonus stars awarded!`, "success");
+        } else {
+            showToast('This bonus was already given to every hero.', 'info');
+        }
+        if (!awards.length) return { paid: 0, missed: waiting.length, waitingNames };
         const quillNames = awards.filter((a) => a.quill).map((a) => a.student.name.split(' ')[0]);
         if (quillNames.length) {
             setTimeout(() => showPraiseToast(`Archivist's Quill: a full star for ${quillNames.join(', ')}!`, '✒️'), 900);
@@ -126,10 +150,63 @@ export async function awardTrainingBonusToClass(classId, gameKey = 'story') {
             showPraiseToast(praise.fallback, praise.emoji);
         }
 
+        return { paid: awards.length, missed: waiting.length, waitingNames };
     } catch (error) {
         console.error("Error awarding bonus stars:", error);
         showToast("Failed to award bonus stars.", "error");
+        return { paid: 0, missed: studentsInClass.length };
     } finally {
         trainingBonusInFlight.delete(flightKey);
     }
+}
+
+/**
+ * One small transaction: pays these heroes the game's bonus. A hero whose logbook row for this
+ * milestone already exists was paid before and is skipped. The Archivist's Quill
+ * (storyWeaverDoubleNext, kept name) is spent in the same write, so it is never used twice.
+ */
+function payTrainingGroup({ group, classId, game, milestoneKey }) {
+    const yearKey = state.getActiveSchoolYearKey();
+    const teacher = { uid: state.get('currentUserId'), name: state.get('currentTeacherName') };
+    return runTransaction(db, async (transaction) => {
+        const awards = [];
+        const reads = [];
+        for (const student of group) {
+            const scoreRef = doc(db, `${PUBLIC_DATA_PATH}/student_scores`, student.id);
+            const logRef = doc(db, `${PUBLIC_DATA_PATH}/award_log`, trainingAwardLogId(milestoneKey, student.id));
+            reads.push({ student, scoreRef, logRef, scoreSnap: await transaction.get(scoreRef), logSnap: await transaction.get(logRef) });
+        }
+        for (const { student, scoreRef, logRef, scoreSnap, logSnap } of reads) {
+            if (logSnap.exists()) continue;
+            const scoreData = scoreSnap.exists() ? scoreSnap.data() : null;
+            const doubleNext = scoreData?.storyWeaverDoubleNext === true;
+            const starAmount = doubleNext ? TRAINING_BONUS_STARS * 2 : TRAINING_BONUS_STARS;
+
+            // Monthly and total stars only, never today's stars.
+            const { levelUpInfo, totalStarsDelta } = applyReasonAwardScoreTransaction(transaction, {
+                scoreRef,
+                studentId: student.id,
+                studentData: student,
+                scoreData,
+                reason: game.reason,
+                awardedStars: starAmount
+            });
+            if (doubleNext) transaction.update(scoreRef, { storyWeaverDoubleNext: deleteField() });
+            awards.push({ student, starAmount, totalStarsDelta, levelUpInfo, quill: doubleNext });
+
+            transaction.set(logRef, withSchoolYear({
+                studentId: student.id,
+                classId,
+                teacherId: teacher.uid,
+                stars: starAmount,
+                appliedStarCredit: totalStarsDelta,
+                reason: game.reason,
+                trainingMilestone: milestoneKey,
+                date: getTodayDateString(),
+                createdAt: serverTimestamp(),
+                createdBy: teacher
+            }, yearKey));
+        }
+        return awards;
+    });
 }

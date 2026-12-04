@@ -11,13 +11,12 @@ import { quietly } from '../utils/runtimeMetrics.js';
 import '../styles/training_grounds.css';
 import { db, doc, runTransaction } from '../firebase.js';
 import * as state from '../state.js';
-import * as modals from '../ui/modals/index.js';
 import { showToast } from '../ui/effects.js';
 import { playSound } from '../audio.js';
 import { getTodayDateString } from '../utils.js';
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
 import {
-    TRAINING_GAMES, TRAINING_GAME_KEYS, ROUND_GAME_KEYS, TRAINING_BONUS_STARS,
+    TRAINING_GAME_KEYS, ROUND_GAME_KEYS,
     getLeagueKey, normalizeGameState, recordRound, keepsakeName, canCountRound,
     hoardLevel, hoardSettings, hoardModesFor, hoardThemesFor, buildHoard, parseLessonWords,
     mapAdventure, mapAdventureName, mapRiddleForStep, scrapCount, hintScrapIndex, MAP_TRIES,
@@ -375,17 +374,15 @@ async function saveRound(gameKey, payload) {
     return outcome;
 }
 
-function offerStar(gameKey, classId) {
-    const game = TRAINING_GAMES[gameKey];
-    // The star question is a page modal, so the board steps out of full screen to show it.
+function offerStar(gameKey, classId, round = 0) {
+    // The star card is a page overlay, so the board steps out of full screen to show it.
     if (activeBoard()) exitBoard();
-    modals.showModal(
-        `${game.skillLabel} Milestone!`,
-        `Two rounds won in ${game.name}! Award a +${TRAINING_BONUS_STARS} ${game.skillLabel} Bonus Star to every student in the class?`,
-        () => import('../db/actions/index.js').then((m) => m.awardTrainingBonusToClass(classId, gameKey)),
-        'Yes, Award Bonus!',
-        'No, Thanks'
-    );
+    import('../ui/modals/trainingMilestone.js')
+        .then((m) => m.offerTrainingMilestoneStar({ gameKey, classId, round }))
+        .catch((error) => {
+            console.error('Training Grounds milestone card failed to open:', error);
+            showToast('The milestone star could not open. Refresh the page and try again.', 'error');
+        });
 }
 
 async function finishRound(gameKey, payload, applyResult) {
@@ -401,7 +398,7 @@ async function finishRound(gameKey, payload, applyResult) {
     } else {
         playSound('award_undo');
     }
-    if (outcome.starMoment) later(() => offerStar(gameKey, classId), 1400);
+    if (outcome.starMoment) later(() => offerStar(gameKey, classId, outcome.next?.rounds), 1400);
 }
 
 function celebrate(gameKey) {

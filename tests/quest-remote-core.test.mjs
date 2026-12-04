@@ -1021,7 +1021,8 @@ test('Showdown stars go to monthly and total stars with a logbook row, never to 
     assert.match(pay, /\.\.\.monthlyStarsChange\(transaction, studentId, scoreSnap\.data\(\), amount\)/, 'this month, after any monthly rollover');
     assert.match(pay, /totalStars: increment\(amount\)/);
     assert.match(pay, /award_log`, showdownAwardLogId\(showId, studentId\)/);
-    assert.match(pay, /if \(logSnap\.exists\(\)\) \{ already\.push/, 'paid once per show');
+    assert.match(pay, /if \(logSnap\.exists\(\)\) \{ groupAlready\.push/, 'paid once per show');
+    assert.match(pay, /HEROES_PER_WRITE = 5/, 'five heroes per write, inside the rules lookup limit');
     const show = read('../features/questRemote/showdown.js');
     assert.doesNotMatch(show, /ctx\.award\(/, 'no longer through the Award Stars cloud');
     assert.match(show, /ctx\.payStars\(/);

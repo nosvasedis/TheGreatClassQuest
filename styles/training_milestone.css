@@ -1,0 +1,284 @@
+/* Training Grounds milestone star (ui/modals/trainingMilestone.js), loaded on demand.
+   One card, four places: the dragon's lair, the night sea chart, the stone council hall, the rose loom.
+   Motion is transform + opacity only; reduced motion keeps the still picture. */
+
+.tgm {
+    --tgm-bg: #1c0a05;
+    --tgm-bg2: #431407;
+    --tgm-ink: #fff7ed;
+    --tgm-soft: rgba(255, 237, 213, 0.78);
+    --tgm-accent: #fbbf24;
+    --tgm-accent2: #f97316;
+    --tgm-edge: rgba(251, 191, 36, 0.55);
+    --tgm-btn-ink: #431407;
+    --tgm-star-hi: #fff7d6;
+    --tgm-star-lo: #f59e0b;
+    --tgm-kicker-font: var(--gcq-font-rune, 'Cinzel', serif);
+    position: fixed;
+    inset: 0;
+    z-index: 9600;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    font-family: var(--gcq-font-display, 'Fredoka', sans-serif);
+    color: var(--tgm-ink);
+}
+.tgm[data-game="map"] {
+    --tgm-bg: #0b1733; --tgm-bg2: #12305c; --tgm-ink: #f8fafc; --tgm-soft: rgba(224, 242, 254, 0.8);
+    --tgm-accent: #fde68a; --tgm-accent2: #38bdf8; --tgm-edge: rgba(253, 230, 138, 0.5); --tgm-btn-ink: #0b1733;
+    --tgm-star-hi: #fffbeb; --tgm-star-lo: #eab308;
+}
+.tgm[data-game="council"] {
+    --tgm-bg: #1e2433; --tgm-bg2: #334155; --tgm-ink: #fffbeb; --tgm-soft: rgba(254, 243, 199, 0.8);
+    --tgm-accent: #fcd34d; --tgm-accent2: #f43f5e; --tgm-edge: rgba(252, 211, 77, 0.5); --tgm-btn-ink: #3b2508;
+    --tgm-star-hi: #fffbeb; --tgm-star-lo: #f59e0b;
+}
+.tgm[data-game="story"] {
+    --tgm-bg: #3b0a2a; --tgm-bg2: #831843; --tgm-ink: #fff1f2; --tgm-soft: rgba(252, 231, 243, 0.85);
+    --tgm-accent: #fcd34d; --tgm-accent2: #f472b6; --tgm-edge: rgba(249, 168, 212, 0.6); --tgm-btn-ink: #500724;
+    --tgm-star-hi: #fff1f2; --tgm-star-lo: #f472b6;
+}
+
+.tgm__veil {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 40%, rgba(15, 10, 25, 0.55), rgba(5, 5, 12, 0.82));
+    opacity: 0;
+    transition: opacity 0.35s ease;
+}
+.tgm.is-open .tgm__veil { opacity: 1; }
+.tgm.is-leaving .tgm__veil { opacity: 0; }
+
+.tgm__card {
+    position: relative;
+    width: min(460px, 100%);
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    border-radius: 28px;
+    background: linear-gradient(180deg, var(--tgm-bg2), var(--tgm-bg) 62%);
+    box-shadow: 0 0 0 2px var(--tgm-edge), 0 0 0 7px rgba(0, 0, 0, 0.25), 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 90px -20px var(--tgm-accent2);
+    opacity: 0;
+    transform: translateY(26px) scale(0.92);
+    transition: opacity 0.4s ease, transform 0.55s cubic-bezier(0.2, 1.3, 0.4, 1);
+    scrollbar-width: none;
+}
+.tgm.is-open .tgm__card { opacity: 1; transform: none; }
+.tgm.is-leaving .tgm__card { opacity: 0; transform: translateY(14px) scale(0.96); transition-duration: 0.35s; }
+
+/* ── Stage: the place + the star ── */
+.tgm__stage {
+    position: relative;
+    height: 210px;
+    overflow: hidden;
+    border-radius: 28px 28px 0 0;
+    isolation: isolate;
+}
+.tgm__stage::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 46px;
+    background: linear-gradient(180deg, transparent, var(--tgm-bg2));
+    pointer-events: none;
+}
+.tgm[data-game="map"] .tgm__stage::after,
+.tgm[data-game="council"] .tgm__stage::after { background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--tgm-bg2) 70%, var(--tgm-bg))); }
+.tgm-scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.tgm__star-wrap {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 112px;
+    height: 112px;
+    margin: -64px 0 0 -56px;
+    z-index: 2;
+    opacity: 0;
+    transform: translateY(46px) scale(0.4);
+    animation: tgm-star-rise 1s 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
+}
+.tgm-star { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 14px var(--tgm-accent)) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); }
+.tgm-star__hi { stop-color: var(--tgm-star-hi); }
+.tgm-star__lo { stop-color: var(--tgm-star-lo); }
+.tgm-star__body { stroke: rgba(255, 255, 255, 0.85); stroke-width: 2.5; stroke-linejoin: round; }
+.tgm-star__rays { fill: var(--tgm-accent); opacity: 0.55; transform-origin: 0 0; animation: tgm-spin 14s linear infinite; }
+.tgm__amount {
+    position: absolute;
+    left: 50%;
+    bottom: -4px;
+    transform: translateX(-50%);
+    padding: 2px 12px;
+    border-radius: 999px;
+    font: 700 15px/1.3 var(--gcq-font-title, 'Fredoka One', sans-serif);
+    color: var(--tgm-btn-ink);
+    background: linear-gradient(180deg, #fff7d6, var(--tgm-accent));
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3), 0 0 0 2px rgba(255, 255, 255, 0.6);
+    white-space: nowrap;
+}
+
+.tgm__sparks { position: absolute; left: 50%; top: 46%; z-index: 3; pointer-events: none; }
+.tgm__sparks i {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    margin: -4px;
+    border-radius: 50%;
+    background: var(--tgm-accent);
+    box-shadow: 0 0 8px var(--tgm-accent);
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 25.7deg)) translateY(0) scale(0.5);
+}
+.tgm[data-phase="done"] .tgm__sparks i { animation: tgm-spark 1.1s calc(var(--i) * 18ms) ease-out forwards; }
+.tgm[data-phase="done"] .tgm__sparks i:nth-child(even) { background: var(--tgm-accent2); box-shadow: 0 0 8px var(--tgm-accent2); }
+.tgm[data-phase="busy"] .tgm__star-wrap { animation: tgm-star-busy 0.9s ease-in-out infinite alternate; opacity: 1; transform: none; }
+.tgm[data-phase="done"] .tgm__star-wrap { animation: tgm-star-done 0.9s cubic-bezier(0.2, 1.5, 0.4, 1) forwards; opacity: 1; }
+.tgm[data-phase="waiting"] .tgm__star-wrap { opacity: 0.85; transform: none; animation: none; filter: saturate(0.6); }
+
+/* ── Body ── */
+.tgm__body { position: relative; padding: 6px 26px 24px; text-align: center; }
+.tgm__kicker { margin: 0 0 4px; display: flex; align-items: center; justify-content: center; gap: 10px; font: 700 12px/1.2 var(--tgm-kicker-font); letter-spacing: 0.18em; text-transform: uppercase; color: var(--tgm-accent); }
+.tgm__kicker::before, .tgm__kicker::after { content: ''; width: 34px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--tgm-accent)); }
+.tgm__kicker::after { transform: scaleX(-1); }
+.tgm__title { margin: 0 0 6px; font: 400 clamp(1.45rem, 5vw, 1.8rem)/1.15 var(--gcq-font-title, 'Fredoka One', sans-serif); color: var(--tgm-ink); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 0 22px color-mix(in srgb, var(--tgm-accent) 45%, transparent); }
+.tgm__line { margin: 0 auto 12px; max-width: 34ch; font-size: 1rem; line-height: 1.4; color: var(--tgm-soft); }
+.tgm__gift {
+    margin: 0 auto 6px;
+    display: inline-block;
+    padding: 8px 16px;
+    border-radius: 14px;
+    font-size: 0.98rem;
+    line-height: 1.35;
+    color: var(--tgm-ink);
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 0 0 1px var(--tgm-edge);
+}
+.tgm__gift b { color: var(--tgm-accent); font-weight: 700; }
+.tgm__class { font-weight: 600; }
+.tgm__note { margin: 4px 0 0; font-size: 0.78rem; color: var(--tgm-soft); opacity: 0.8; }
+.tgm__status { min-height: 1.3em; margin: 10px 0 0; font-weight: 600; font-size: 0.98rem; color: var(--tgm-accent); }
+.tgm__status:empty { min-height: 0; margin: 0; }
+.tgm[data-phase="waiting"] .tgm__status { color: #fecaca; }
+.tgm[data-phase="done"] .tgm__note, .tgm[data-phase="done"] .tgm__line { opacity: 0.55; }
+
+.tgm__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
+.tgm__btn {
+    min-height: 46px;
+    padding: 10px 22px;
+    border: 0;
+    border-radius: 999px;
+    font: 600 1rem/1.2 var(--gcq-font-display, 'Fredoka', sans-serif);
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease;
+}
+.tgm__btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.tgm__btn:disabled { opacity: 0.6; cursor: progress; }
+.tgm__btn--ok {
+    color: var(--tgm-btn-ink);
+    background: linear-gradient(180deg, #fffbeb, var(--tgm-accent) 55%, color-mix(in srgb, var(--tgm-accent) 70%, var(--tgm-accent2)));
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--tgm-accent2) 55%, #000), 0 8px 20px -6px var(--tgm-accent);
+}
+.tgm__btn--ok:hover:not(:disabled) { transform: translateY(-2px); }
+.tgm__btn--ok:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 color-mix(in srgb, var(--tgm-accent2) 55%, #000); }
+.tgm__btn--later { color: var(--tgm-soft); background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.22); }
+.tgm__btn--later:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
+
+/* ═════ The dragon's lair (Vanishing Hoard) ═════ */
+.tgm[data-game="hoard"] .tgm__stage { background: radial-gradient(ellipse at 50% 30%, #3b1206, #140603 70%); }
+.tgm-hoard__roof { fill: #0c0402; }
+.tgm-hoard__glow { animation: tgm-breathe 3.2s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.tgm-hoard__eye { transform-origin: 200px 58px; }
+.tgm-hoard__lid { transform-origin: 200px 58px; transform: scaleY(1); animation: tgm-eye-open 1.4s 0.15s ease forwards; }
+.tgm-hoard__pupil { transform-origin: 200px 58px; animation: tgm-pupil 3.4s 1.4s ease-in-out infinite; }
+.tgm-hoard__iris { transform-origin: 200px 58px; }
+.tgm[data-game="hoard"] .tgm__star-wrap { top: 58%; }
+.tgm[data-game="hoard"][data-phase="done"] .tgm-hoard__lid { animation: tgm-eye-dazzle 0.9s ease forwards; }
+.tgm-hoard__pile ellipse:nth-child(5n) { fill: #fef3c7; }
+.tgm-hoard__gems path { animation: tgm-twinkle 2.4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+.tgm-hoard__gems path:nth-child(2) { animation-delay: 0.6s; }
+.tgm-hoard__gems path:nth-child(3) { animation-delay: 1.1s; }
+.tgm-hoard__gems path:nth-child(4) { animation-delay: 0.3s; }
+.tgm-hoard__embers circle { fill: #fdba74; opacity: 0; animation: tgm-ember 3.6s calc(var(--i) * 0.55s) ease-out infinite; }
+
+/* ═════ The night sea chart (Torn Map) ═════ */
+.tgm[data-game="map"] .tgm__stage { background: radial-gradient(ellipse at 50% 40%, #1d4ed8 -40%, #0f2547 45%, #091327 100%); }
+.tgm-map__rose { opacity: 0.9; }
+.tgm-map__rose-spin { animation: tgm-rose-settle 1.6s 0.1s cubic-bezier(0.2, 1.2, 0.3, 1) both; }
+.tgm-map__piece { fill: #f5e6c4; stroke: #a16207; stroke-width: 1.5; }
+.tgm-map__piece--a { animation: tgm-piece-a 0.9s 0.2s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.tgm-map__piece--b { animation: tgm-piece-b 0.9s 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.tgm-map__route { stroke-dashoffset: 0; opacity: 0; animation: tgm-fade-in 0.5s 1s ease forwards; }
+.tgm-map__x { opacity: 0; transform-box: fill-box; transform-origin: center; animation: tgm-x-pop 0.5s 1.35s cubic-bezier(0.2, 1.6, 0.4, 1) forwards; }
+.tgm-map__waves path { animation: tgm-bob 2.8s ease-in-out infinite alternate; }
+.tgm-map__waves path:nth-child(2n) { animation-delay: 1.1s; }
+.tgm-map__ship { animation: tgm-sail 6s ease-in-out infinite alternate; }
+.tgm[data-game="map"] .tgm__star-wrap { top: 44%; }
+.tgm[data-game="map"][data-phase="done"] .tgm-map__ship { animation: tgm-sail-home 1.2s ease-in-out forwards; }
+
+/* ═════ The stone council hall (Round Table) ═════ */
+.tgm[data-game="council"] .tgm__stage {
+    background:
+        repeating-linear-gradient(0deg, transparent 0 27px, rgba(15, 23, 42, 0.45) 27px 29px),
+        repeating-linear-gradient(90deg, transparent 0 54px, rgba(15, 23, 42, 0.35) 54px 56px),
+        linear-gradient(180deg, #4b5563, #283141 80%);
+}
+.tgm-council__rays { opacity: 0.12; animation: tgm-breathe 3.6s ease-in-out infinite alternate; transform-origin: 200px 70px; }
+.tgm-council__glow { opacity: 0.5; animation: tgm-breathe 3s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+.tgm-council__petals path { opacity: 0.35; animation: tgm-petal 0.4s calc(0.2s + var(--i) * 0.07s) ease forwards; }
+.tgm-council__banner { transform-box: fill-box; transform-origin: 50% 0; animation: tgm-sway 3.4s ease-in-out infinite alternate; }
+.tgm-council__banner.is-r { animation-delay: 1.2s; }
+.tgm-council__flame, .tgm-council__halo { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; }
+.tgm-council__flame { animation: tgm-flame-on 0.35s calc(0.5s + var(--i) * 0.12s) ease-out forwards, tgm-flicker 0.9s calc(1s + var(--i) * 0.13s) ease-in-out infinite alternate; }
+.tgm-council__halo { transform-origin: center; animation: tgm-halo-on 0.6s calc(0.5s + var(--i) * 0.12s) ease-out forwards; }
+.tgm[data-game="council"] .tgm__star-wrap { top: 38%; width: 92px; height: 92px; margin: -52px 0 0 -46px; }
+
+/* ═════ The rose loom (Story Weavers) ═════ */
+.tgm[data-game="story"] .tgm__stage { background: radial-gradient(ellipse at 50% 30%, #be185d -20%, #6b0f3f 50%, #3b0a2a 100%); }
+.tgm-loom__weft { stroke-dasharray: 420; stroke-dashoffset: 420; animation: tgm-draw 1.1s calc(0.15s + var(--i) * 0.16s) ease-out forwards; opacity: 0.9; }
+.tgm-loom__shuttle { animation: tgm-shuttle 2.6s 0.2s ease-in-out infinite alternate; }
+.tgm-loom__quill { animation: tgm-quill 2.2s ease-in-out infinite alternate; }
+.tgm-loom__ink { stroke-dasharray: 120; stroke-dashoffset: 120; animation: tgm-draw 1.4s 0.9s ease-out forwards; }
+.tgm[data-game="story"] .tgm__star-wrap { top: 44%; }
+
+/* ── Keyframes ── */
+@keyframes tgm-star-rise { to { opacity: 1; transform: none; } }
+@keyframes tgm-star-busy { from { transform: scale(0.94); } to { transform: scale(1.06) translateY(-4px); } }
+@keyframes tgm-star-done { 0% { transform: scale(1); } 40% { transform: scale(1.35) rotate(-8deg); } 100% { transform: scale(1.12); } }
+@keyframes tgm-spark { 0% { opacity: 1; transform: rotate(calc(var(--i) * 25.7deg)) translateY(0) scale(1); } 100% { opacity: 0; transform: rotate(calc(var(--i) * 25.7deg)) translateY(-120px) scale(0.3); } }
+@keyframes tgm-spin { to { transform: rotate(360deg); } }
+@keyframes tgm-breathe { from { opacity: 0.65; } to { opacity: 1; } }
+@keyframes tgm-eye-open { 0% { transform: scaleY(1); } 100% { transform: scaleY(0); } }
+@keyframes tgm-eye-dazzle { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(0.55); } }
+@keyframes tgm-pupil { 0%, 70%, 100% { transform: scaleX(1); } 80% { transform: scaleX(2.6); } }
+@keyframes tgm-twinkle { from { opacity: 0.55; transform: scale(0.85); } to { opacity: 1; transform: scale(1.15); } }
+@keyframes tgm-ember { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateY(-150px); } }
+@keyframes tgm-rose-settle { 0% { transform: rotate(-200deg) scale(0.4); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes tgm-piece-a { 0% { transform: translate(-90px, 40px) rotate(-18deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes tgm-piece-b { 0% { transform: translate(90px, 40px) rotate(16deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes tgm-fade-in { to { opacity: 1; } }
+@keyframes tgm-x-pop { 0% { opacity: 0; transform: scale(2.2); } 100% { opacity: 1; transform: none; } }
+@keyframes tgm-bob { from { transform: translateY(-2px); } to { transform: translateY(3px); } }
+@keyframes tgm-sail { from { transform: translate(56px, 92px) rotate(-3deg); } to { transform: translate(74px, 86px) rotate(3deg); } }
+@keyframes tgm-sail-home { to { transform: translate(250px, 120px) scale(0.6); opacity: 0.7; } }
+@keyframes tgm-petal { to { opacity: 1; } }
+@keyframes tgm-sway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+@keyframes tgm-flame-on { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: none; } }
+@keyframes tgm-flicker { from { transform: scale(1, 1) skewX(-3deg); } to { transform: scale(0.88, 1.12) skewX(3deg); } }
+@keyframes tgm-halo-on { from { opacity: 0; } to { opacity: 0.35; } }
+@keyframes tgm-draw { to { stroke-dashoffset: 0; } }
+@keyframes tgm-shuttle { from { transform: translate(40px, 128px); } to { transform: translate(360px, 140px); } }
+@keyframes tgm-quill { from { transform: translate(322px, 104px) rotate(28deg); } to { transform: translate(312px, 108px) rotate(18deg); } }
+
+@media (max-width: 480px) {
+    .tgm { padding: 10px; }
+    .tgm__stage { height: 176px; }
+    .tgm__body { padding: 4px 18px 20px; }
+    .tgm__btn { flex: 1 1 100%; }
+}
+@media (max-height: 560px) {
+    .tgm__stage { height: 140px; }
+    .tgm__star-wrap { transform: scale(0.8); }
+    .tgm__note { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tgm *, .tgm *::before, .tgm *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
+}

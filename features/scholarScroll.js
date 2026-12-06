@@ -116,8 +116,10 @@ import {
     listScheduledAssessmentsNeedingGrades
 } from './assessmentConfig.js';
 import { buildMakeupGroups, makeupDismissKey } from './testDeskCore.mjs';
+import { selectPendingTestsToLog } from './scheduledTestsCore.mjs';
 import { testDeskHtml } from './testDeskView.mjs';
 import {
+    pendingTestPromptHtml,
     trialDateLabel,
     trialRowHtml,
     trialScaleLegendHtml,
@@ -156,44 +158,39 @@ function formatYmdFromAnyDateString(dateStr) {
 }
 
 function pickBulkTestLogContext(classId) {
+    const todayIso = todayIsoDate();
     const todayStr = utils.getTodayDateString();
     const incompletes = listScheduledAssessmentsNeedingGrades(classId);
+    const pending = selectPendingTestsToLog(incompletes);
 
-    const urgent = incompletes.filter((s) => s.phase === 'missed' || s.phase === 'window_passed');
-    urgent.sort((a, b) => a.dayDiff - b.dayDiff);
-
-    if (urgent.length > 0) {
-        const s = urgent[0];
+    if (pending.length > 0) {
+        const first = pending[0];
         return {
-            initialDate: formatYmdFromAnyDateString(s.testData.date),
-            suggestedTitle: String(s.testData.title || '').trim(),
-            status: s
-        };
-    }
-
-    const todayIncomplete = incompletes.find((s) => utils.datesMatch(s.testData.date, todayStr));
-    if (todayIncomplete) {
-        return {
-            initialDate: todayStr,
-            suggestedTitle: String(todayIncomplete.testData.title || '').trim(),
-            status: todayIncomplete
+            initialDate: first.presetDate || todayIso,
+            suggestedTitle: first.title,
+            status: first.status,
+            pending
         };
     }
 
     const todayAssignment = getScheduledAssignmentForClassOnDate(classId, todayStr);
     if (todayAssignment?.testData) {
         const st = getScheduledAssessmentStatus(todayAssignment);
-        return {
-            initialDate: todayStr,
-            suggestedTitle: String(todayAssignment.testData.title || '').trim(),
-            status: st
-        };
+        if (st && !st.isConcluded) {
+            return {
+                initialDate: todayIso,
+                suggestedTitle: String(todayAssignment.testData.title || '').trim(),
+                status: st,
+                pending: []
+            };
+        }
     }
 
     return {
-        initialDate: todayStr,
+        initialDate: todayIso,
         suggestedTitle: '',
-        status: null
+        status: null,
+        pending: []
     };
 }
 
@@ -1086,7 +1083,13 @@ function renderTestDesk(classId) {
             return;
         }
         if (e.target.closest('.ss-testdesk-log') && model.scheduled) {
-            openBulkLogModal(classId, 'test', { presetDate: model.scheduled.presetDate, presetTitle: model.scheduled.title });
+            const cls = findScrollClass(classId);
+            const usage = cls ? getClassAssessmentUsage(cls) : { tests: true, dictations: false };
+            openBulkLogModal(classId, 'test', {
+                allowTypeSwitch: Boolean(usage.tests && usage.dictations),
+                presetDate: model.scheduled.presetDate,
+                presetTitle: model.scheduled.title
+            });
             return;
         }
         const log = e.target.closest('.makeup-trigger');
@@ -1122,7 +1125,83 @@ function renderTestDesk(classId) {
 
 // --- NEW MODAL LOGIC ---
 
-/** Log New Trial: one marking board; a Dictation / Test tab pair when the class uses both. */
+let _pendingPromptCleanup = null;
+
+function closePendingTestPrompt() {
+    if (_pendingPromptCleanup) {
+        _pendingPromptCleanup();
+        _pendingPromptCleanup = null;
+    }
+    const existing = document.getElementById('pending-test-prompt-modal');
+    if (existing) existing.remove();
+}
+
+/**
+ * Show a warm parchment-and-wax-seal prompt before opening Log New Trial whenever
+ * the class has pending (ungraded) tests from an earlier lesson or today.
+ */
+function openPendingTestPrompt({ classData, pendingTests, hasDictations, onLogPending, onLogOther }) {
+    closePendingTestPrompt();
+    if (!Array.isArray(pendingTests) || pendingTests.length === 0) return;
+
+    let selectedIndex = 0;
+    const overlay = document.createElement('div');
+    overlay.id = 'pending-test-prompt-modal';
+    overlay.className = 'ptp-overlay fixed inset-0 z-[74] flex items-center justify-center p-3 sm:p-4';
+    overlay.innerHTML = pendingTestPromptHtml({ classData, pendingTests, hasDictations, selectedIndex });
+    document.body.appendChild(overlay);
+
+    const onKeyDown = (e) => {
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            closePendingTestPrompt();
+        }
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    _pendingPromptCleanup = () => document.removeEventListener('keydown', onKeyDown, true);
+
+    overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) {
+            closePendingTestPrompt();
+            return;
+        }
+        const pick = e.target.closest('[data-ptp-index]');
+        if (pick && pendingTests.length > 1) {
+            const idx = Number(pick.dataset.ptpIndex);
+            if (Number.isInteger(idx) && idx >= 0 && idx < pendingTests.length) {
+                selectedIndex = idx;
+                overlay.querySelectorAll('[data-ptp-index]').forEach((el) => {
+                    const active = Number(el.dataset.ptpIndex) === selectedIndex;
+                    el.classList.toggle('is-selected', active);
+                    el.setAttribute('aria-pressed', active ? 'true' : 'false');
+                });
+            }
+            return;
+        }
+        const actionEl = e.target.closest('[data-ptp-action]');
+        if (!actionEl) return;
+        const action = actionEl.dataset.ptpAction;
+        if (action === 'dismiss') {
+            closePendingTestPrompt();
+            return;
+        }
+        if (action === 'log') {
+            const chosen = pendingTests[selectedIndex] || pendingTests[0];
+            closePendingTestPrompt();
+            onLogPending?.(chosen);
+            return;
+        }
+        if (action === 'other') {
+            closePendingTestPrompt();
+            onLogOther?.();
+        }
+    });
+
+    const primaryBtn = overlay.querySelector('[data-ptp-action="log"]');
+    if (primaryBtn) setTimeout(() => primaryBtn.focus({ preventScroll: true }), 40);
+}
+
+/** Log New Trial: asks first when a pending test is waiting; otherwise opens the marking board directly. */
 export function openTrialTypeModal(classId) {
     if (!classId) return;
     const classData = state.get('allSchoolClasses').find(c => c.id === classId);
@@ -1132,6 +1211,34 @@ export function openTrialTypeModal(classId) {
         showToast('This class does not use tests or dictations.', 'info');
         return;
     }
+    const allowTypeSwitch = Boolean(usage.tests && usage.dictations);
+
+    if (usage.tests) {
+        const pendingTests = selectPendingTestsToLog(listScheduledAssessmentsNeedingGrades(classId));
+        if (pendingTests.length > 0) {
+            openPendingTestPrompt({
+                classData,
+                pendingTests,
+                hasDictations: usage.dictations,
+                onLogPending: (chosen) => {
+                    openBulkLogModal(classId, 'test', {
+                        allowTypeSwitch,
+                        presetDate: chosen.presetDate,
+                        presetTitle: chosen.title
+                    });
+                },
+                onLogOther: () => {
+                    const fallbackType = usage.dictations ? 'dictation' : 'test';
+                    openBulkLogModal(classId, fallbackType, {
+                        allowTypeSwitch,
+                        skipPendingPrefill: true
+                    });
+                }
+            });
+            return;
+        }
+    }
+
     if (usage.tests && !usage.dictations) {
         openBulkLogModal(classId, 'test');
         return;
@@ -1140,10 +1247,8 @@ export function openTrialTypeModal(classId) {
         openBulkLogModal(classId, 'dictation');
         return;
     }
-    // A test on the calendar (today or overdue) wins; otherwise the kind last logged for this class.
-    const scheduled = pickBulkTestLogContext(classId).status;
     const last = recallTrialType(classId);
-    const type = scheduled ? 'test' : (last === 'test' || last === 'dictation' ? last : 'dictation');
+    const type = last === 'test' || last === 'dictation' ? last : 'dictation';
     openBulkLogModal(classId, type, { allowTypeSwitch: true });
 }
 
@@ -1319,12 +1424,18 @@ export function openBulkLogModal(classId, type, options = {}) {
     else resetTrialBoard({ tabsFor: type, scheme: assessmentScheme });
     rememberTrialType(classId, type);
 
+    const skipPendingPrefill = options.skipPendingPrefill === true || (isSwitch && modal.dataset.skipPendingPrefill === '1');
+    const pendingCtx = type === 'test' && !skipPendingPrefill ? pickBulkTestLogContext(classId) : null;
+
     const dateInput = document.getElementById('bulk-trial-date');
     if (!isSwitch) {
         let initialDate =
             typeof options.presetDate === 'string' && options.presetDate.trim()
                 ? formatYmdFromAnyDateString(options.presetDate.trim())
                 : null;
+        if (!initialDate && pendingCtx?.status && pendingCtx.initialDate) {
+            initialDate = formatYmdFromAnyDateString(pendingCtx.initialDate);
+        }
         if (!initialDate) initialDate = todayIsoDate();
         dateInput.value = initialDate;
     }
@@ -1340,7 +1451,8 @@ export function openBulkLogModal(classId, type, options = {}) {
             titleInput.value = presetTitle;
         } else {
             const assignmentOnDate = getScheduledAssignmentForClassOnDate(classId, dateInput.value);
-            titleInput.value = String(assignmentOnDate?.testData?.title || pickBulkTestLogContext(classId).suggestedTitle || '').trim();
+            const fallbackTitle = !skipPendingPrefill && pendingCtx?.status ? pendingCtx.suggestedTitle : '';
+            titleInput.value = String(assignmentOnDate?.testData?.title || fallbackTitle || '').trim();
         }
     } else {
         titleWrapper.classList.add('hidden');
@@ -1370,7 +1482,11 @@ export function openBulkLogModal(classId, type, options = {}) {
             const next = tab?.dataset.trialType;
             if (!next || next === modal.dataset.type) return;
             const marks = readTrialSheet();
-            const switchNow = () => openBulkLogModal(classId, next, { allowTypeSwitch: true, carry: { marks, keepAbsences: true } });
+            const switchNow = () => openBulkLogModal(classId, next, {
+                allowTypeSwitch: true,
+                skipPendingPrefill,
+                carry: { marks, keepAbsences: true }
+            });
             const hasMarks = [...marks.values()].some((m) => !m.absent && m.value !== '');
             if (hasMarks) {
                 modals.showModal(
@@ -1391,6 +1507,7 @@ export function openBulkLogModal(classId, type, options = {}) {
     modal.dataset.classId = classId;
     modal.dataset.type = type;
     modal.dataset.gradingMode = assessmentScheme.mode;
+    modal.dataset.skipPendingPrefill = skipPendingPrefill ? '1' : '';
 
     if (isSwitch) {
         const sheet = modal.querySelector('.tl-sheet');
@@ -2016,6 +2133,7 @@ function openMakeupModal(classId, studentId, type, title) {
     modal.dataset.classId = classId;
     modal.dataset.type = type;
     modal.dataset.gradingMode = assessmentScheme.mode;
+    modal.dataset.skipPendingPrefill = '';
 
     // Bind Save Button
     const saveBtn = document.getElementById('bulk-trial-save-btn');

@@ -19,7 +19,8 @@ import { callGeminiApiDetailed } from '../../api.js';
 import { syncQuestAssignmentToParentHomework } from '../../utils/adminRuntime.js';
 import { withActiveScoreYear, withSchoolYear } from '../../utils/schoolYear.js';
 import { nextHeroOfDayWinWrite, getYearLegendContextFromState } from '../../utils/yearLegend.js';
-import { classUsesTests } from '../../features/assessmentConfig.js';
+import { classUsesTests, getScheduledAssessmentStatus } from '../../features/assessmentConfig.js';
+import { decidePreservedTestData, mergeTestHistory } from '../../features/scheduledTestsCore.mjs';
 import { PAGE_AWAITING, PAGE_WRITTEN, buildAwaitingPagePayload, isAwaitingAdventurePage } from '../../features/adventurePageCore.mjs';
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
 
@@ -57,26 +58,33 @@ export async function handleSaveQuestAssignment() {
             .filter(a => a.classId === classId && a.createdBy?.uid === state.get('currentUserId'))
             .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
-        let testDataToSave = null;
-        const existingTest = existingDocs.length > 0 ? existingDocs[0].testData : null;
+        const existingDoc = existingDocs.length > 0 ? existingDocs[0] : null;
+        const existingTest = existingDoc ? existingDoc.testData : null;
+        const existingStatus = existingDoc?.testData ? getScheduledAssessmentStatus(existingDoc) : null;
+        const existingIsConcluded = Boolean(existingStatus?.isConcluded);
+        const testExplicitlyCleared = document.getElementById('quest-assignment-modal')?.dataset.testCleared === '1';
         const usesTests = classUsesTests(classData);
 
-        // LOGIC: Determine which Test Data to use
-        if (usesTests && formTestDate && formTestTitle) {
-            // A. User entered a NEW test in the form -> Use it
-            testDataToSave = { date: formTestDate, title: formTestTitle, curriculum: formCurriculum || '' };
-        } else if (usesTests && existingTest) {
-            // B. User left form blank, but there was an OLD test. Check if it's still in the future.
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            const oldTestDate = new Date(existingTest.date);
-            oldTestDate.setHours(0, 0, 0, 0);
+        // Preserve any upcoming OR still-ungraded (pending) test when writing new homework,
+        // unless the teacher entered a new test or explicitly cleared the test fields.
+        const testDataToSave = decidePreservedTestData({
+            usesTests,
+            formTestDate,
+            formTestTitle,
+            formCurriculum,
+            existingTest,
+            existingIsConcluded,
+            testExplicitlyCleared
+        });
 
-            // Keep it if it is Today or in the Future
-            if (oldTestDate >= today) {
-                testDataToSave = existingTest;
-            }
-        }
+        // Keep every announced test in testHistory so past calendar months always show
+        // when tests were scheduled, even after later homework or newer tests are posted.
+        const testHistoryToSave = mergeTestHistory({
+            existingDocs,
+            existingTest,
+            nextTest: testDataToSave,
+            clearedTest: testExplicitlyCleared && !existingIsConcluded ? existingTest : null
+        });
 
         const batch = writeBatch(db);
 
@@ -88,6 +96,7 @@ export async function handleSaveQuestAssignment() {
             classId,
             text,
             testData: testDataToSave, // Saves either the new one OR the preserved old one
+            ...(testHistoryToSave.length ? { testHistory: testHistoryToSave } : {}),
             createdAt: serverTimestamp(),
             createdBy: { uid: state.get('currentUserId'), name: state.get('currentTeacherName') }
         }, state.getActiveSchoolYearKey()));
@@ -99,6 +108,7 @@ export async function handleSaveQuestAssignment() {
             classId,
             text,
             testData: testDataToSave,
+            ...(testHistoryToSave.length ? { testHistory: testHistoryToSave } : {}),
             schoolYearKey: state.getActiveSchoolYearKey(),
             createdAt: { seconds: Math.floor(Date.now() / 1000) },
             createdBy: { uid: state.get('currentUserId'), name: state.get('currentTeacherName') }

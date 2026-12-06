@@ -4,6 +4,7 @@ import * as constants from '../constants.js';
 import { datesMatch, getDDMMYYYY, parseDDMMYYYY, getClassesOnDay, simpleHashCode } from '../utils.js';
 import { getAwardLogMonthlyStarCredit } from '../features/awardLogReasonMeta.js';
 import { classUsesTests } from '../features/assessmentConfig.js';
+import { resolveCalendarTestForClass } from '../features/scheduledTestsCore.mjs';
 import { normalizeQuestType, QUEST_TYPE_LABELS } from '../features/specialQuestEngine.js';
 import { describeSchoolDay } from './schoolCalendar.mjs';
 
@@ -53,6 +54,7 @@ export function getDayAgenda({
     schoolHolidayRanges = [],
     allQuestEvents = [],
     allQuestAssignments = [],
+    allWrittenScores = [],
     awardLogs = [],
     classEndDates = {},
     today = new Date(),
@@ -109,24 +111,54 @@ export function getDayAgenda({
         }
     }
 
-    const classes = classesOnThisDay.map((c) => {
+    const cancelledIds = new Set(myCancellations.map((o) => o.classId));
+    const enrichLesson = (c, extra = {}) => {
         const color = c.color || constants.classColorPalettes[simpleHashCode(c.id) % constants.classColorPalettes.length];
         const timeDisplay = (c.timeStart && c.timeEnd)
             ? `${c.timeStart}-${c.timeEnd}`
             : (c.timeStart || '');
-        const testAssignment = (allQuestAssignments || []).find((a) =>
-            a.classId === c.id
-            && a.testData
-            && datesMatch(dateString, a.testData.date),
-        );
-        const showTest = testAssignment && classUsesTests(c);
+        const resolvedTest = classUsesTests(c)
+            ? resolveCalendarTestForClass({
+                classId: c.id,
+                dateString,
+                allQuestAssignments,
+                allWrittenScores,
+                today: todayStart,
+            })
+            : null;
         return {
             ...c,
+            ...extra,
             color,
             timeDisplay,
-            testAssignment: showTest ? testAssignment : null,
+            testAssignment: resolvedTest ? resolvedTest.testAssignment : null,
+            testTitle: resolvedTest ? resolvedTest.testTitle : '',
+            testState: resolvedTest ? resolvedTest.testState : null,
         };
-    });
+    };
+
+    const classes = classesOnThisDay.map((c) => enrichLesson(c));
+    const includedIds = new Set(classes.map((c) => c.id));
+
+    // Also include any class that has a scheduled or logged test on this day even if its
+    // weekly timetable changed later (skipping days where the school was closed or lesson cancelled).
+    if (!isNoSchool) {
+        (allSchoolClasses || []).forEach((c) => {
+            if (!c?.id || includedIds.has(c.id) || cancelledIds.has(c.id)) return;
+            if (!classUsesTests(c)) return;
+            const resolvedTest = resolveCalendarTestForClass({
+                classId: c.id,
+                dateString,
+                allQuestAssignments,
+                allWrittenScores,
+                today: todayStart,
+            });
+            if (!resolvedTest) return;
+            classes.push(enrichLesson(c, { testOnlyDay: true }));
+            includedIds.add(c.id);
+        });
+        classes.sort((a, b) => (a.timeStart || '99:99').localeCompare(b.timeStart || '99:99'));
+    }
 
     // Your lessons that didn't happen this day (with a make-up date when one is booked).
     const cancelledLessons = isNoSchool ? [] : myCancellations.map((o) => {

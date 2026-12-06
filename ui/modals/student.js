@@ -97,6 +97,10 @@ export function refreshQuestTestPanelSummary() {
     const hasTitle = !!testTitle?.value?.trim();
     const hasDate = !!testDate?.value;
     const hasAnyValue = hasTitle || hasDate;
+    if (hasAnyValue) {
+        const assignmentModal = document.getElementById('quest-assignment-modal');
+        if (assignmentModal) assignmentModal.dataset.testCleared = '';
+    }
 
     if (summaryCard) summaryCard.classList.toggle('hidden', !hasAnyValue);
     if (headerBadge) headerBadge.classList.toggle('hidden', !hasAnyValue);
@@ -120,6 +124,8 @@ export function clearQuestTestFields(options = {}) {
     if (testDate) testDate.value = '';
     if (testTitle) testTitle.value = '';
     if (testCurriculum) testCurriculum.value = '';
+    const assignmentModal = document.getElementById('quest-assignment-modal');
+    if (assignmentModal) assignmentModal.dataset.testCleared = options.explicit ? '1' : '';
     refreshQuestTestPanelSummary();
     if (options.hide !== false) {
         setQuestTestModalVisible(false);
@@ -638,6 +644,7 @@ export async function openQuestAssignmentModal() {
 
     const modal = document.getElementById('quest-assignment-modal');
     modal.dataset.editingId = '';
+    modal.dataset.testCleared = '';
     document.getElementById('quest-assignment-confirm-btn').innerText = 'Save Assignment';
 
     document.getElementById('quest-assignment-class-id').value = classId;

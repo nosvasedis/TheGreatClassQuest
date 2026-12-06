@@ -1432,6 +1432,14 @@ export async function setupDataListeners(
                         ),
                 );
                 refreshAdventureLogClassTools();
+                if (isTabVisible("calendar-tab")) renderCalendarTab();
+                const scrollClassId = state.get("globalSelectedClassId");
+                if (scrollClassId && isTabVisible("scholars-scroll-tab")) {
+                    void renderScholarsScrollTab(scrollClassId).catch((e) =>
+                        console.warn("Scholar scroll render:", e),
+                    );
+                }
+                scheduleHomeRender();
             },
             (error) =>
                 console.error("Error listening to quest assignments:", error),
@@ -1471,6 +1479,7 @@ export async function setupDataListeners(
                         )?.dataset.view || "test";
                     void renderTrialHistoryContent(classId, activeView).catch((e) => console.warn("Trial history render:", e));
                 }
+                if (isTabVisible("calendar-tab")) renderCalendarTab();
                 scheduleHomeRender();
                 if (isSecretary) {
                     maybeRenderSecretaryPortal("grades");

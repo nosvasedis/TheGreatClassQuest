@@ -13,6 +13,7 @@ import { describeLessonChange } from '../../features/lessonChangesCore.mjs';
 import { lessonReasonHtml, lessonRouteHtml, noLessonStampHtml, makeupTagHtml, extraTagHtml } from '../lessonChangeMarks.js';
 import { QUEST_DEFINITIONS, normalizeQuestType, isSchoolWideModifierType } from '../../features/specialQuestEngine.js';
 import { getDayAgenda } from '../../utils/calendarDay.js';
+import { resolveCalendarTestForClass } from '../../features/scheduledTestsCore.mjs';
 import { filterDocsForActiveYear } from '../../utils/schoolYear.js';
 
 const QUEST_EVENT_INSIGHTS = {
@@ -105,6 +106,7 @@ function renderPlannerGlance(dateString) {
         schoolHolidayRanges: state.get('schoolHolidayRanges'),
         allQuestEvents: state.get('allQuestEvents'),
         allQuestAssignments: state.get('allQuestAssignments'),
+        allWrittenScores: state.get('allWrittenScores'),
         awardLogs: filterDocsForActiveYear(state.get('allAwardLogs'), state.get('schoolYearState')),
         classEndDates: state.get('teacherSettings')?.schoolYearSettings?.classEndDates || {},
     });
@@ -486,6 +488,7 @@ function renderScheduleManagerList(dateString) {
         const students = state.get('allStudents') || [];
         const dayEvents = (state.get('allQuestEvents') || []).filter(e => e.status !== 'cancelled' && utils.datesMatch(e.dateKey || e.date, dateString));
         const tests = state.get('allQuestAssignments') || [];
+        const writtenScores = state.get('allWrittenScores') || [];
         const palette = constants.classColorPalettes;
 
         const card = (c, isMine) => {
@@ -503,14 +506,19 @@ function renderScheduleManagerList(dateString) {
                 : phase === 'next' ? '<span class="schedule-lesson-card__phase schedule-lesson-card__phase--next">Up next</span>'
                 : phase === 'done' ? '<span class="schedule-lesson-card__phase schedule-lesson-card__phase--done"><i class="fas fa-check" aria-hidden="true"></i> Done</span>' : '';
             const heroes = students.filter(st => st.classId === c.id && st.enrollmentStatus !== 'inactive').length;
-            const test = tests.find(a => a.classId === c.id && a.testData && utils.datesMatch(dateString, a.testData.date));
+            const resolvedTest = resolveCalendarTestForClass({
+                classId: c.id,
+                dateString,
+                allQuestAssignments: tests,
+                allWrittenScores: writtenScores,
+            });
             const events = dayEvents.filter(e => e.classId === c.id);
             // The same colour as the class's chip on the calendar tile.
             const color = c.color || palette[utils.simpleHashCode(c.id) % palette.length] || {};
             const extras = [
                 c.questLevel ? `<span class="schedule-tag"><i class="fas fa-shield-halved" aria-hidden="true"></i> ${escapeHtml(c.questLevel)}</span>` : '',
                 heroes ? `<span class="schedule-tag"><i class="fas fa-user-group" aria-hidden="true"></i> ${heroes} heroes</span>` : '',
-                test ? `<span class="schedule-tag schedule-tag--test">📝 ${escapeHtml(test.testData.title || 'Test')}</span>` : '',
+                resolvedTest ? `<span class="schedule-tag schedule-tag--test">📝 ${escapeHtml(resolvedTest.testTitle || 'Test')}${resolvedTest.testState === 'pending' ? ' · Pending' : (resolvedTest.testState === 'logged' ? ' · Logged' : '')}</span>` : '',
                 lessonChangeTag(c.id, dateString),
                 ...events.map(e => `<span class="schedule-tag schedule-tag--event">${escapeHtml(e.type === 'day_treasure' ? (e.details?.icon || '🎁') : '✨')} ${escapeHtml(e.details?.title || 'Quest Event')}</span>`),
             ].filter(Boolean).join('');

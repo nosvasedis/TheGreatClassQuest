@@ -200,3 +200,82 @@ export function trialTallyText({ graded, unmarkable = 0, absent, present }) {
     if (absent) text += ` · ${absent} absent`;
     return text;
 }
+
+function pendingLeafHtml(date, fallbackIso = '') {
+    let d = date instanceof Date && !Number.isNaN(date.getTime()) ? date : null;
+    if (!d && fallbackIso) {
+        const [y, m, day] = String(fallbackIso).split('-').map(Number);
+        if (y && m && day) d = new Date(y, m - 1, day);
+    }
+    if (!d) {
+        return '<span class="ptp-leaf" aria-hidden="true"><b>?</b></span>';
+    }
+    return `<span class="ptp-leaf" aria-hidden="true">
+        <small>${esc(d.toLocaleDateString('en-GB', { weekday: 'short' }))}</small>
+        <b>${d.getDate()}</b>
+        <small>${esc(d.toLocaleDateString('en-GB', { month: 'short' }))}</small>
+    </span>`;
+}
+
+/**
+ * Markup for the parchment-and-wax-seal modal shown before Log New Trial when a class
+ * has one or more ungraded (pending) tests from today or an earlier lesson.
+ */
+export function pendingTestPromptHtml({ classData = {}, pendingTests = [], hasDictations = true, selectedIndex = 0 } = {}) {
+    const list = Array.isArray(pendingTests) ? pendingTests : [];
+    const multiple = list.length > 1;
+    const safeIdx = Math.min(Math.max(0, Number(selectedIndex) || 0), Math.max(0, list.length - 1));
+    const className = String(classData?.name || 'Class').trim();
+    const classLogo = String(classData?.logo || '📜').trim();
+    const kicker = multiple ? `${list.length} pending tests` : 'Pending test';
+    const heading = multiple ? 'Pending tests waiting' : 'Log your pending test?';
+    const lead = multiple
+        ? 'This class has ungraded tests waiting for marks. Pick one to jump straight there with its date and title already filled in.'
+        : 'This class has an ungraded test waiting for its marks. Want to go straight there with the date and title already filled in?';
+    const otherLabel = hasDictations ? 'No, log another trial' : 'No, log a different test';
+
+    const slipsHtml = list.map((item, idx) => {
+        const selected = idx === safeIdx;
+        const inner = `
+            ${pendingLeafHtml(item.scheduledDate, item.presetDate)}
+            <span class="ptp-slip__main">
+                <span class="ptp-slip__meta">
+                    <span class="ptp-slip__status">${esc(item.statusLabel || 'Ready to mark')}</span>
+                    ${item.chipLabel ? `<span class="ptp-slip__chip">${esc(item.chipLabel)}</span>` : ''}
+                </span>
+                <strong class="ptp-slip__title">${esc(item.title || 'Scheduled Test')}</strong>
+                ${item.dateLabel ? `<span class="ptp-slip__date"><i class="far fa-calendar" aria-hidden="true"></i> ${esc(item.dateLabel)}</span>` : ''}
+                ${item.curriculum ? `<span class="ptp-slip__topics"><b>Topics</b> ${esc(item.curriculum)}</span>` : ''}
+            </span>
+            ${multiple ? `<span class="ptp-slip__check" aria-hidden="true"><i class="fas fa-check"></i></span>` : ''}`;
+        if (multiple) {
+            return `<button type="button" class="ptp-slip ptp-slip--pickable${selected ? ' is-selected' : ''}" data-ptp-index="${idx}" aria-pressed="${selected ? 'true' : 'false'}">${inner}</button>`;
+        }
+        return `<div class="ptp-slip" data-ptp-index="0">${inner}</div>`;
+    }).join('');
+
+    return `
+        <div class="ptp-card pop-in" role="dialog" aria-modal="true" aria-labelledby="pending-test-prompt-title">
+            <span class="ptp-card__glow" aria-hidden="true"></span>
+            <button type="button" class="ptp-close" data-ptp-action="dismiss" aria-label="Close">
+                <i class="fas fa-times" aria-hidden="true"></i>
+            </button>
+            <div class="ptp-seal" aria-hidden="true">
+                <i class="fas fa-clipboard-check"></i>
+            </div>
+            <p class="ptp-kicker">${esc(kicker)}</p>
+            <h2 id="pending-test-prompt-title" class="ptp-title font-title">${esc(heading)}</h2>
+            <p class="ptp-class"><span aria-hidden="true">${esc(classLogo)}</span><span>${esc(className)}</span></p>
+            <p class="ptp-lead">${esc(lead)}</p>
+            <div class="ptp-slips" role="${multiple ? 'radiogroup' : 'group'}" aria-label="Pending tests">${slipsHtml}</div>
+            <div class="ptp-actions">
+                <button type="button" class="ptp-btn ptp-btn--ghost" data-ptp-action="other">
+                    <span>${esc(otherLabel)}</span>
+                </button>
+                <button type="button" class="ptp-btn ptp-btn--seal" data-ptp-action="log">
+                    <i class="fas fa-feather-alt" aria-hidden="true"></i>
+                    <span>Yes, log this test</span>
+                </button>
+            </div>
+        </div>`;
+}

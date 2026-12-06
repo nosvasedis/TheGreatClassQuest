@@ -85,6 +85,7 @@ function renderMobileCalendarDay(customLogs = null) {
         schoolHolidayRanges: state.get('schoolHolidayRanges'),
         allQuestEvents: state.get('allQuestEvents'),
         allQuestAssignments: state.get('allQuestAssignments'),
+        allWrittenScores: state.get('allWrittenScores'),
         awardLogs: logsToRender,
         classEndDates,
         today,
@@ -141,9 +142,14 @@ function renderMobileCalendarDay(customLogs = null) {
 
     const lessonsHtml = agenda.classes.length
         ? agenda.classes.map((c) => {
-            const testTitle = c.testAssignment?.testData?.title;
+            const testTitle = c.testTitle || c.testAssignment?.testData?.title;
+            const testState = c.testState || 'upcoming';
+            const testBadgeText = testState === 'pending' ? '📝 PENDING TEST' : (testState === 'logged' ? '📝 TEST ✓' : '📝 TEST');
+            const testTip = testTitle
+                ? `${testTitle}${testState === 'pending' ? ' · Pending results' : (testState === 'logged' ? ' · Results logged' : '')}`
+                : 'Test';
             const testHtml = c.testAssignment
-                ? `<span class="m-cal-lesson__test" title="${escapeHtml(testTitle || 'Test')}">📝 TEST</span>`
+                ? `<span class="m-cal-lesson__test${testState === 'pending' ? ' m-cal-lesson__test--pending' : (testState === 'logged' ? ' m-cal-lesson__test--logged' : '')}" title="${escapeHtml(testTip)}">${testBadgeText}</span>`
                 : '';
             return `<article class="m-cal-lesson ${c.color?.bg || ''} ${c.color?.text || ''} ${c.color?.border ? `border-l-4 ${c.color.border}` : ''}">
                 <div class="m-cal-lesson__meta">
@@ -287,16 +293,26 @@ function renderQuestEventRibbon(e) {
 
 
 function renderLessonChip(c) {
-    const testTitle = c.testAssignment?.testData?.title || 'Test';
+    const testTitle = c.testTitle || c.testAssignment?.testData?.title || 'Test';
+    const testState = c.testState || 'upcoming';
+    const testSuffix = testState === 'pending'
+        ? ' · Pending results'
+        : (testState === 'logged' ? ' · Logged' : '');
+    const testBadgeClass = testState === 'pending'
+        ? ' qc-lesson__test--pending'
+        : (testState === 'logged' ? ' qc-lesson__test--logged' : '');
     const test = c.testAssignment
-        ? `<span class="qc-lesson__test" title="Test: ${escapeHtml(testTitle)}">📝</span>`
+        ? `<span class="qc-lesson__test${testBadgeClass}" title="Test: ${escapeHtml(testTitle)}${testSuffix}">📝</span>`
         : '';
     // A make-up carries a teal ribbon with the day it replaces (ui/lessonChangeMarks.js).
     const change = c.makeupFor
         ? `<span class="qc-lesson__ribbon" aria-label="Make-up for ${escapeHtml(lessonDayLabel(c.makeupFor))}"><i class="fas fa-rotate" aria-hidden="true"></i>make-up</span>`
         : '';
+    const lessonTestClass = c.testAssignment
+        ? ` qc-lesson--test${testState === 'pending' ? ' qc-lesson--test-pending' : (testState === 'logged' ? ' qc-lesson--test-logged' : '')}`
+        : '';
     return `
-        <div class="qc-lesson ${c.color?.bg || ''} ${c.color?.text || ''} ${c.color?.border || ''}${c.testAssignment ? ' qc-lesson--test' : ''}${c.makeupFor ? ' qc-lesson--makeup' : ''}" title="${escapeHtml(c.name)}${c.timeDisplay ? ` · ${escapeHtml(c.timeDisplay)}` : ''}${c.makeupFor ? ` · make-up for ${escapeHtml(lessonDayLabel(c.makeupFor))}` : ''}">
+        <div class="qc-lesson ${c.color?.bg || ''} ${c.color?.text || ''} ${c.color?.border || ''}${lessonTestClass}${c.makeupFor ? ' qc-lesson--makeup' : ''}" title="${escapeHtml(c.name)}${c.timeDisplay ? ` · ${escapeHtml(c.timeDisplay)}` : ''}${c.testAssignment ? ` · 📝 ${escapeHtml(testTitle)}${testSuffix}` : ''}${c.makeupFor ? ` · make-up for ${escapeHtml(lessonDayLabel(c.makeupFor))}` : ''}">
             <span class="qc-lesson__logo" aria-hidden="true">${escapeHtml(c.logo || '🏫')}</span>
             <span class="qc-lesson__text">
                 ${c.timeDisplay || change ? `<span class="qc-lesson__time">${escapeHtml(c.timeDisplay || '')}${change}</span>` : ''}
@@ -508,8 +524,13 @@ function renderMonthStats({ stars, events, schoolDays, tests, daysOff = 0, detai
             statTipHtml('days', `${schoolDays} lesson ${schoolDays === 1 ? 'day' : 'days'}`, `Days when at least one of your classes meets. ${detail.lessonTotal || 0} lessons in all.`,
                 lessonRows, 'None of your classes meet this month.')),
         tests ? pill('tests', '📝', tests, tests === 1 ? 'test' : 'tests',
-            statTipHtml('tests', `${tests} ${tests === 1 ? 'test' : 'tests'}`, 'Tests set for your classes this month.',
-                (detail.tests || []).map((t) => ({ when: STAT_DAY(t.day), icon: classLogo(t.classId), what: t.title ? `${className(t.classId)} · ${t.title}` : className(t.classId) })), '')) : '',
+            statTipHtml('tests', `${tests} ${tests === 1 ? 'test' : 'tests'}`, 'Tests set or written for your classes this month.',
+                (detail.tests || []).map((t) => ({
+                    when: STAT_DAY(t.day),
+                    icon: classLogo(t.classId),
+                    what: t.title ? `${className(t.classId)} · ${t.title}` : className(t.classId),
+                    value: t.state === 'pending' ? 'pending' : (t.state === 'logged' ? 'logged' : null)
+                })), '')) : '',
         daysOff ? pill('off', '<i class="fas fa-umbrella-beach"></i>', daysOff, daysOff === 1 ? 'day off' : 'days off',
             statTipHtml('off', `${daysOff} ${daysOff === 1 ? 'weekday' : 'weekdays'} off`, 'School days with no lessons: holidays and breaks. Weekends are not counted.',
                 (detail.daysOff || []).map((d) => ({ when: d.when, icon: d.icon, what: d.label })), '')) : '',
@@ -599,6 +620,7 @@ export function renderCalendarTab(customLogs = null) {
         schoolHolidayRanges: state.get('schoolHolidayRanges'),
         allQuestEvents: state.get('allQuestEvents'),
         allQuestAssignments: state.get('allQuestAssignments'),
+        allWrittenScores: state.get('allWrittenScores'),
         awardLogs: logsToRender,
         classEndDates,
         today,
@@ -708,7 +730,12 @@ export function renderCalendarTab(customLogs = null) {
             detail.lessonTotal += 1;
         });
         events.forEach((e) => detail.events.push({ day: agenda.day, title: e.title, icon: e.icon }));
-        agenda.classes.filter(c => c.testAssignment).forEach((c) => detail.tests.push({ day: agenda.day, classId: c.id, title: c.testAssignment.testData?.title || '' }));
+        agenda.classes.filter(c => c.testAssignment).forEach((c) => detail.tests.push({
+            day: agenda.day,
+            classId: c.id,
+            title: c.testTitle || c.testAssignment.testData?.title || '',
+            state: c.testState || 'upcoming'
+        }));
 
         const summaryBits = [
             agenda.classes.length ? `${agenda.classes.length} lesson${agenda.classes.length === 1 ? '' : 's'}` : 'no lessons',

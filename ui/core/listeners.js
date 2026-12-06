@@ -231,6 +231,7 @@ export function setupUIListeners() {
             return;
         }
 
+        calDate.setDate(1);
         calDate.setMonth(calDate.getMonth() + direction);
         state.set('calendarCurrentDate', calDate);
 
@@ -1059,7 +1060,7 @@ export function setupUIListeners() {
     document.getElementById('open-quest-test-modal-btn').addEventListener('click', () => modals.setQuestTestModalVisible(true));
     document.getElementById('edit-quest-test-btn').addEventListener('click', () => modals.setQuestTestModalVisible(true));
     document.getElementById('quest-test-done-btn').addEventListener('click', () => modals.setQuestTestModalVisible(false));
-    document.getElementById('quest-test-clear-btn').addEventListener('click', () => modals.clearQuestTestFields({ hide: true }));
+    document.getElementById('quest-test-clear-btn').addEventListener('click', () => modals.clearQuestTestFields({ hide: true, explicit: true }));
     document.getElementById('quest-test-date-btn')?.addEventListener('click', (event) => {
         const trigger = event.currentTarget;
         import('../../features/questDatePicker.js')

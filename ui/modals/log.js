@@ -12,10 +12,12 @@ import {
     PATHFINDER_CLASS_QUEST_BONUS_STARS,
     shouldShowInStarAwardLog
 } from '../../features/awardLogReasonMeta.js';
-import { showAnimatedModal } from './base.js';
+import { showAnimatedModal, hideModal } from './base.js';
 import { fetchLogsForDate } from '../../db/queries.js';
 import { filterDocsForActiveYear } from '../../utils/schoolYear.js';
 import { describeLessonChange } from '../../features/lessonChangesCore.mjs';
+import { classUsesTests, getClassAssessmentUsage } from '../../features/assessmentConfig.js';
+import { resolveCalendarTestForClass } from '../../features/scheduledTestsCore.mjs';
 import { lessonReasonHtml, lessonRouteHtml, noLessonStampHtml, makeupTagHtml, extraTagHtml } from '../lessonChangeMarks.js';
 
 
@@ -90,6 +92,8 @@ function logbookLessonsStripHtml(dateString) {
     const mine = state.get('allTeachersClasses') || [];
     if (!mine.length) return '';
     const overrides = state.get('allScheduleOverrides') || [];
+    const assignments = state.get('allQuestAssignments') || [];
+    const writtenScores = state.get('allWrittenScores') || [];
     const classEndDates = state.get('teacherSettings')?.schoolYearSettings?.classEndDates || {};
     const ran = new Map(utils.getClassesOnDay(dateString, state.get('allSchoolClasses') || [], overrides, classEndDates).map((c) => [c.id, c]));
     const rows = mine.map((c) => {
@@ -108,14 +112,28 @@ function logbookLessonsStripHtml(dateString) {
                 <button type="button" class="lcx-ticket__btn${change.makeupDate || school ? '' : ' lcx-ticket__btn--go'}" data-log-lesson="${escapeLogText(c.id)}"><i class="fas ${change.makeupDate || school ? 'fa-pen' : 'fa-rotate'}" aria-hidden="true"></i><span>${change.makeupDate || school ? 'Edit' : 'Make it up'}</span></button>
             </article>` };
         }
-        const lesson = ran.get(c.id);
+        const resolvedTest = classUsesTests(c)
+            ? resolveCalendarTestForClass({
+                classId: c.id,
+                dateString,
+                allQuestAssignments: assignments,
+                allWrittenScores: writtenScores,
+            })
+            : null;
+        const lesson = ran.get(c.id) || (resolvedTest ? c : null);
         if (!lesson) return null;
         const tag = change?.kind === 'makeup' ? makeupTagHtml(change.makeupFor, { on: dateString }) : change?.kind === 'extra' ? extraTagHtml() : '';
-        return { t: lesson.timeStart || '99', html: `<div class="qc-log-lesson${change?.kind === 'makeup' ? ' qc-log-lesson--makeup' : ''}">
+        const testTag = resolvedTest
+            ? `<span class="qc-log-lesson__test qc-log-lesson__test--${resolvedTest.testState}" title="${escapeLogText(resolvedTest.testTitle)}">📝 ${escapeLogText(resolvedTest.testTitle)}${resolvedTest.testState === 'pending' ? ' · Pending' : (resolvedTest.testState === 'logged' ? ' · Logged' : '')}</span>`
+            : '';
+        const logTestBtn = resolvedTest?.testState === 'pending'
+            ? `<button type="button" class="qc-log-lesson__log-test" data-log-test-class="${escapeLogText(c.id)}" data-log-test-date="${escapeLogText(resolvedTest.testDate)}" data-log-test-title="${escapeLogText(resolvedTest.testTitle)}"><i class="fas fa-feather-alt" aria-hidden="true"></i> Log results</button>`
+            : '';
+        return { t: lesson.timeStart || '99', html: `<div class="qc-log-lesson${change?.kind === 'makeup' ? ' qc-log-lesson--makeup' : ''}${resolvedTest ? ` qc-log-lesson--test qc-log-lesson--test-${resolvedTest.testState}` : ''}">
             <span class="qc-log-lesson__time">${escapeLogText(lesson.timeStart || '')}</span>
             <span class="qc-log-lesson__logo" aria-hidden="true">${escapeLogText(c.logo || '🏫')}</span>
             <span class="qc-log-lesson__name">${escapeLogText(c.name)}</span>
-            ${tag}
+            ${tag}${testTag}${logTestBtn}
             <button type="button" class="qc-log-lesson__btn" data-log-lesson="${escapeLogText(c.id)}"><i class="fas fa-calendar-xmark" aria-hidden="true"></i> Didn't happen?</button>
         </div>` };
     }).filter(Boolean).sort((a, b) => String(a.t).localeCompare(String(b.t)));
@@ -408,6 +426,24 @@ export function handleLogbookToolbarClick(target) {
             btn.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
         applyLogbookFilters();
+        return true;
+    }
+    const logTestBtn = target.closest('[data-log-test-class]');
+    if (logTestBtn) {
+        const classId = logTestBtn.dataset.logTestClass;
+        const presetDate = logTestBtn.dataset.logTestDate || '';
+        const presetTitle = logTestBtn.dataset.logTestTitle || '';
+        const classData = (state.get('allSchoolClasses') || []).find((c) => c.id === classId)
+            || (state.get('allTeachersClasses') || []).find((c) => c.id === classId);
+        const usage = classData ? getClassAssessmentUsage(classData) : { tests: true, dictations: false };
+        hideModal('logbook-modal');
+        import('../../features/scholarScroll.js').then((m) => {
+            m.openBulkLogModal(classId, 'test', {
+                allowTypeSwitch: Boolean(usage.tests && usage.dictations),
+                presetDate,
+                presetTitle,
+            });
+        });
         return true;
     }
     const lessonBtn = target.closest('[data-log-lesson]');

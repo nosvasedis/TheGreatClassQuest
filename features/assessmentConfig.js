@@ -2,6 +2,7 @@ import * as state from '../state.js';
 import * as utils from '../utils.js';
 import { EARLY_LEAGUES, JUNIOR_LEAGUES, questLeagues } from '../constants.js';
 import { normalizePaperTitle, paperTitlesForScheduledTest } from './testDeskCore.mjs';
+import { extractScheduledTestsFromAssignments } from './scheduledTestsCore.mjs';
 
 export const ASSESSMENT_NONE_MIGRATION_KEY = 'assessmentNoneMigrationV1';
 
@@ -482,6 +483,10 @@ function toDayKey(dateValue) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+function getAllScheduledTestAssignments() {
+    return extractScheduledTestsFromAssignments(state.get('allQuestAssignments') || []);
+}
+
 /**
  * Every (normalised) name an announced test was logged under: the announced title, plus
  * marks logged on the test day under a matching name ("Unit 7" → "Unit 7 (CPP1)").
@@ -490,7 +495,7 @@ export function getScheduledPaperTitles(assignment) {
     const dayKey = toDayKey(assignment?.testData?.date);
     if (!dayKey) return new Set();
     const ownTitle = normalizePaperTitle(assignment.testData.title);
-    const otherTitlesThatDay = (state.get('allQuestAssignments') || [])
+    const otherTitlesThatDay = getAllScheduledTestAssignments()
         .filter((item) => item.classId === assignment.classId && item.testData && toDayKey(item.testData.date) === dayKey)
         .map((item) => item.testData.title)
         .filter((t) => normalizePaperTitle(t) !== ownTitle);
@@ -503,7 +508,7 @@ export function getScheduledPaperTitles(assignment) {
 /** Normalised logged title → the title it was announced with, for this class's announced tests. */
 export function getAnnouncedPaperLinks(classId) {
     const links = new Map();
-    dedupeScheduledAssignments((state.get('allQuestAssignments') || [])
+    dedupeScheduledAssignments(getAllScheduledTestAssignments()
         .filter((item) => item.classId === classId && item.testData?.date))
         .forEach((assignment) => {
             const announced = String(assignment.testData.title || '').trim();
@@ -552,7 +557,7 @@ function getScoresFulfillingScheduledAssessment(assignment, type = 'test', eligi
     const paperTitles = getScheduledPaperTitles(assignment);
 
     const scheduledAssignments = dedupeScheduledAssignments(
-        (state.get('allQuestAssignments') || [])
+        getAllScheduledTestAssignments()
             .filter((item) => item.classId === assignment.classId && item.testData)
             .filter((item) => normalizePaperTitle(item.testData?.title) === scheduledKey)
     ).sort((a, b) => {
@@ -616,7 +621,7 @@ export function dedupeScheduledAssignments(assignments = []) {
 
 /** Most recent assignment for this class on the given calendar day (quest board can have revisits). */
 export function getScheduledAssignmentForClassOnDate(classId, dateStr) {
-    const list = (state.get('allQuestAssignments') || [])
+    const list = getAllScheduledTestAssignments()
         .filter((assignment) =>
             assignment.classId === classId &&
             assignment.testData &&
@@ -649,7 +654,7 @@ export function getStudentsAwaitingGradeForScheduledStatus(status) {
 export function listScheduledAssessmentsNeedingGrades(classId = null) {
     const myClassIds = new Set((state.get('allTeachersClasses') || []).map((item) => item.id));
     const assignments = dedupeScheduledAssignments(
-        (state.get('allQuestAssignments') || [])
+        getAllScheduledTestAssignments()
             .filter((assignment) => assignment.testData)
             .filter((assignment) => myClassIds.has(assignment.classId))
             .filter((assignment) => !classId || assignment.classId === classId)
@@ -838,7 +843,7 @@ export function getScheduledAssessmentStatus(assignment, options = {}) {
 export function getUpcomingScheduledAssessment(classId = null) {
     const myClassIds = new Set((state.get('allTeachersClasses') || []).map((item) => item.id));
     const assignments = dedupeScheduledAssignments(
-        (state.get('allQuestAssignments') || [])
+        getAllScheduledTestAssignments()
             .filter((assignment) => assignment.testData)
             .filter((assignment) => myClassIds.has(assignment.classId))
             .filter((assignment) => !classId || assignment.classId === classId)
@@ -871,7 +876,7 @@ export function getUpcomingScheduledAssessment(classId = null) {
 export function getNextAssessmentOccurrenceForToday(classId = null) {
     const today = utils.getTodayDateString();
     const myClassIds = new Set((state.get('allTeachersClasses') || []).map((item) => item.id));
-    const assignments = dedupeScheduledAssignments((state.get('allQuestAssignments') || [])
+    const assignments = dedupeScheduledAssignments(getAllScheduledTestAssignments()
         .filter((assignment) => assignment.testData && utils.datesMatch(assignment.testData.date, today))
         .filter((assignment) => myClassIds.has(assignment.classId))
         .filter((assignment) => !classId || assignment.classId === classId));

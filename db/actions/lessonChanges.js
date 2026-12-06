@@ -10,6 +10,7 @@ import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
 import { datesMatch, doesClassMeetOnDate, getDDMMYYYY, calculateMonthlyClassGoalForDate, getMonthlyLessonBalanceForDate } from '../../utils.js';
 import { syncQuestAssignmentToParentHomework } from '../../utils/adminRuntime.js';
 import { findCancellation, findOneTime, findMakeupFor, dmyToIso, lessonDayLabel, reasonInfo, overridesAfterLessonChange, monthsTouchedByLessonChange } from '../../features/lessonChangesCore.mjs';
+import { moveTestInHistory } from '../../features/scheduledTestsCore.mjs';
 
 const overridesPath = () => `${PUBLIC_DATA_PATH}/schedule_overrides`;
 const me = () => ({ uid: state.get('currentUserId'), name: state.get('currentTeacherName') });
@@ -160,11 +161,14 @@ export async function saveLessonChange({ classId, missedDate = null, reason = 't
     const test = missedDate && moveTest && makeup?.date ? testOn(classId, missedDate) : null;
     if (test) {
         const { id, ...rest } = test;
-        const testData = { ...test.testData, date: dmyToIso(makeup.date) };
+        const newIsoDate = dmyToIso(makeup.date);
+        const testData = { ...test.testData, date: newIsoDate };
+        const testHistory = moveTestInHistory(rest.testHistory, test.testData?.date, test.testData?.title, newIsoDate);
         batch.delete(doc(db, `${PUBLIC_DATA_PATH}/quest_assignments`, id));
         const ref = doc(collection(db, `${PUBLIC_DATA_PATH}/quest_assignments`));
-        batch.set(ref, { ...rest, testData, schoolYearKey: rest.schoolYearKey || yearKey, createdBy: rest.createdBy || createdBy });
-        movedTest = { title: testData.title || 'Test', to: makeup.date, assignment: { ...rest, id: ref.id, testData } };
+        const updatedDoc = { ...rest, testData, ...(testHistory.length ? { testHistory } : {}), schoolYearKey: rest.schoolYearKey || yearKey, createdBy: rest.createdBy || createdBy };
+        batch.set(ref, updatedDoc);
+        movedTest = { title: testData.title || 'Test', to: makeup.date, assignment: { ...updatedDoc, id: ref.id } };
     }
 
     await batch.commit();

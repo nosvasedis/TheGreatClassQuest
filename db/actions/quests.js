@@ -49,6 +49,30 @@ export async function handleSaveQuestAssignment() {
         return;
     }
 
+    // Not editing, and this class already has homework pinned: when it isn't obvious whether this
+    // updates it or replaces it (pinned today, or only photocopies added), ask.
+    const editing = Boolean(document.getElementById('quest-assignment-modal')?.dataset.editingId);
+    const ms = (a) => (a?.createdAt?.toMillis ? a.createdAt.toMillis() : (a?.createdAt?.seconds || 0) * 1000);
+    const pinned = editing ? null : (state.get('allQuestAssignments') || [])
+        .filter((a) => a.classId === classId && a.createdBy?.uid === state.get('currentUserId'))
+        .sort((a, b) => ms(b) - ms(a))[0] || null;
+    let choice = 'new';
+    if (pinned) {
+        const pinnedDay = ms(pinned) ? new Date(ms(pinned)) : null;
+        const pinnedToday = pinnedDay && pinnedDay.toDateString() === new Date().toDateString();
+        if (pinnedToday || !rawText) {
+            const { askUpdateOrNew } = await import('../../ui/modals/questBoardChoice.js');
+            choice = await askUpdateOrNew({
+                pinnedText: pinned.text === PHOTOCOPY_ONLY_TEXT ? '' : pinned.text,
+                pinnedPages: pinned.photocopies?.pages?.length || 0,
+                pinnedWhen: pinnedToday ? 'today' : (pinnedDay ? `on ${pinnedDay.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}` : ''),
+                addingPages: tray?.hasTrayPages() ? (tray.trayPageCount?.() || 0) : 0,
+                hasText: Boolean(rawText)
+            });
+            if (!choice) return;
+        }
+    }
+
     const btn = document.getElementById('quest-assignment-confirm-btn');
     btn.disabled = true;
     btn.innerHTML = trayHasPages
@@ -64,23 +88,14 @@ export async function handleSaveQuestAssignment() {
         btn.innerText = document.getElementById('quest-assignment-modal')?.dataset.editingId ? 'Update Assignment' : 'Save Assignment';
         return;
     }
-    // Only photocopies, no words: the pages join the homework already pinned for this class
-    // (typed earlier, maybe on another device). Its words, test and earlier pages all stay.
     let text = rawText;
-    if (!rawText && photocopies) {
-        const pinned = (state.get('allQuestAssignments') || [])
-            .filter((a) => a.classId === classId && a.createdBy?.uid === state.get('currentUserId'))
-            .sort((a, b) => (b.createdAt?.toMillis ? b.createdAt.toMillis() : (b.createdAt?.seconds || 0) * 1000)
-                - (a.createdAt?.toMillis ? a.createdAt.toMillis() : (a.createdAt?.seconds || 0) * 1000))[0];
-        if (pinned?.text) {
-            text = pinned.text;
-            // Editing already brought the pinned pages onto the tray (some maybe taken off on purpose).
-            const editing = Boolean(document.getElementById('quest-assignment-modal')?.dataset.editingId);
-            if (!editing) photocopies = mergePhotocopies(pinned.photocopies, photocopies);
-        } else {
-            text = PHOTOCOPY_ONLY_TEXT;
-        }
+    if (choice === 'update' && pinned) {
+        // Update: the pinned homework keeps its words (unless new ones were typed), its pages stay
+        // and the new pages join them.
+        text = rawText || pinned.text || '';
+        photocopies = mergePhotocopies(pinned.photocopies, photocopies);
     }
+    if (!text && photocopies) text = PHOTOCOPY_ONLY_TEXT;
     if (!text) {
         showToast("Please write an assignment before saving.", "info");
         btn.disabled = false;

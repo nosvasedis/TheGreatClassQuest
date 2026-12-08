@@ -1739,80 +1739,183 @@ async function forEachLimited(items, limit, worker) {
   if (firstError) throw firstError;
 }
 
-exports.syncQuestAssignmentToParentHomework = callable(async (request) => {
-  await requireFeatureEnabled('parentAccess');
-  const classId = String(request.data?.classId || '').trim();
-  const text = String(request.data?.text || '').trim();
-  const lessonDate = String(request.data?.lessonDate || '').trim();
-  const title = String(request.data?.title || '').trim();
-  const testData = request.data?.testData && typeof request.data.testData === 'object'
-    ? request.data.testData
-    : null;
+// ── Homework → families ───────────────────────────────────────────────────────────────
+// Every saved homework (a quest_assignments doc) is copied to each pupil's parent_homework by
+// the server itself (syncHomeworkToFamiliesOnSave), retried automatically if anything fails.
+// The callable below stays for open tabs on older app versions and for the app's quiet
+// "catch-up" check, which asks the server to finish any homework it has not marked synced.
+// One pupil failing never stops the others; the homework doc records the outcome in familySync.
 
-  if (!classId || !text) {
-    throw new HttpsError('invalid-argument', 'Class and assignment text are required.');
-  }
+function homeworkLessonDate(assignment) {
+  const testDate = String(assignment?.testData?.date || '').trim();
+  if (testDate) return testDate;
+  const created = assignment?.createdAt?.toDate ? assignment.createdAt.toDate() : new Date();
+  const { year, month, day } = schoolDateParts(created);
+  return `${String(day).padStart(2, '0')}-${String(month).padStart(2, '0')}-${year}`;
+}
 
-  const { caller, classData } = await requireClassManager(request, classId);
-  // Photocopy pages a teacher uploaded to their own homework_sheets folder (anything else is dropped).
-  // The class teacher's own pages stay when someone else (the Secretary moving a test) syncs it.
-  const photocopyOwners = [caller.uid, classData.createdBy?.uid].filter(Boolean);
-  const photocopies = photocopyOwners
-    .map((uid) => sanitizePhotocopies(request.data?.photocopies, { uid }))
-    .find(Boolean) || null;
+async function syncHomeworkToFamilies({ classId, classData, text, testData, photocopies: rawPhotocopies, lessonDate, title, publisher }) {
   const className = classData.name || '';
   const effectiveLessonDate = lessonDate || String(testData?.date || '').trim();
   const effectiveTitle = title || normalizeHomeworkTitleFromAssignment(className, testData);
   const effectiveBody = normalizeHomeworkBodyFromAssignment(text, testData);
-
   if (!effectiveLessonDate || !effectiveBody) {
     throw new HttpsError('invalid-argument', 'A lesson date and assignment details are required for the parent portal.');
   }
+  // Photocopy pages a teacher uploaded to their own homework_sheets folder (anything else is
+  // dropped). The class teacher's pages stay when someone else (the Secretary moving a test) syncs.
+  const photocopyOwners = [publisher.uid, classData.createdBy?.uid].filter(Boolean);
+  const photocopies = photocopyOwners
+    .map((uid) => sanitizePhotocopies(rawPhotocopies, { uid }))
+    .find(Boolean) || null;
 
   const [studentsSnap, schoolYearKey] = await Promise.all([
     db.collection(`${dataRoot()}/students`).where('classId', '==', classId).get(),
     classData.schoolYearKey || getActiveSchoolYearKey()
   ]);
 
-  // Students are synced several at a time rather than one after another, so a full class
-  // takes about as long as a few students used to.
   let syncedCount = 0;
+  const failed = [];
+  // Several pupils at a time; each pupil on their own, so one bad record never blocks the class.
   await forEachLimited(studentsSnap.docs, HOMEWORK_SYNC_CONCURRENCY, async (studentDoc) => {
     const studentId = studentDoc.id;
-    const existingSnap = await db.collection(`${dataRoot()}/parent_homework`)
-      .where('studentId', '==', studentId)
-      .where('sourceType', '==', 'quest-assignment')
-      .where('sourceClassId', '==', classId)
-      .limit(1)
-      .get();
-
-    const payload = {
-      studentId,
-      classId,
-      schoolYearKey,
-      lessonDate: effectiveLessonDate,
-      title: effectiveTitle,
-      body: effectiveBody,
-      status: 'published',
-      sourceType: 'quest-assignment',
-      sourceClassId: classId,
-      sourceTestDate: String(testData?.date || '').trim() || null,
-      photocopies: photocopies || null,
-      publishedBy: { uid: caller.uid, role: caller.profile.role || 'teacher' },
-      publishedAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp()
-    };
-
-    if (existingSnap.empty) {
-      await db.collection(`${dataRoot()}/parent_homework`).add(payload);
-    } else {
-      await existingSnap.docs[0].ref.set(payload, { merge: true });
+    try {
+      const existingSnap = await db.collection(`${dataRoot()}/parent_homework`)
+        .where('studentId', '==', studentId)
+        .where('sourceType', '==', 'quest-assignment')
+        .where('sourceClassId', '==', classId)
+        .limit(1)
+        .get();
+      const payload = {
+        studentId,
+        classId,
+        schoolYearKey,
+        lessonDate: effectiveLessonDate,
+        title: effectiveTitle,
+        body: effectiveBody,
+        status: 'published',
+        sourceType: 'quest-assignment',
+        sourceClassId: classId,
+        sourceTestDate: String(testData?.date || '').trim() || null,
+        photocopies: photocopies || null,
+        publishedBy: { uid: publisher.uid, role: publisher.role || 'teacher' },
+        publishedAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp()
+      };
+      if (existingSnap.empty) {
+        await db.collection(`${dataRoot()}/parent_homework`).add(payload);
+      } else {
+        await existingSnap.docs[0].ref.set(payload, { merge: true });
+      }
+      syncedCount += 1;
+    } catch (error) {
+      failed.push(studentId);
+      console.warn('homework sync: one pupil failed', { classId, studentId, error: error?.message || String(error) });
+      return;
     }
-    await upsertParentSnapshot(studentId);
-    syncedCount += 1;
+    // The family's summary is a nicety on top: the homework itself is already there.
+    try {
+      await upsertParentSnapshot(studentId);
+    } catch (error) {
+      console.warn('homework sync: summary refresh failed', { classId, studentId, error: error?.message || String(error) });
+    }
   });
+  return { syncedCount, failed, total: studentsSnap.size };
+}
 
-  return { ok: true, syncedCount };
+/** Syncs one saved homework doc and records the outcome on it. Skips homework already replaced. */
+async function syncSavedHomework(assignmentRef, { force = false } = {}) {
+  const snap = await assignmentRef.get();
+  if (!snap.exists) return { skipped: 'replaced' };
+  const assignment = snap.data();
+  if (!force && assignment.familySync?.status === 'done') return { skipped: 'done' };
+  const classId = String(assignment.classId || '').trim();
+  if (!classId || !String(assignment.text || '').trim()) return { skipped: 'empty' };
+  try {
+    await requireFeatureEnabled('parentAccess');
+  } catch {
+    return { skipped: 'no-family-access' };
+  }
+  const classSnap = await db.doc(`${dataRoot()}/classes/${classId}`).get();
+  if (!classSnap.exists) return { skipped: 'no-class' };
+  const classData = classSnap.data();
+  const testData = assignment.testData && typeof assignment.testData === 'object' ? assignment.testData : null;
+  const result = await syncHomeworkToFamilies({
+    classId,
+    classData,
+    text: assignment.text,
+    testData,
+    photocopies: assignment.photocopies || null,
+    lessonDate: homeworkLessonDate(assignment),
+    title: String(testData?.title || '').trim() || (classData.name ? `${classData.name} Homework` : 'Quest Assignment'),
+    publisher: { uid: assignment.createdBy?.uid || classData.createdBy?.uid || '', role: 'teacher' }
+  });
+  // Saved again meanwhile? Then the newer homework carries its own sync; leave this one alone.
+  const still = await assignmentRef.get();
+  if (still.exists) {
+    await assignmentRef.update({
+      familySync: {
+        status: result.failed.length ? 'partial' : 'done',
+        synced: result.syncedCount,
+        total: result.total,
+        at: FieldValue.serverTimestamp()
+      }
+    }).catch(() => null);
+  }
+  return result;
+}
+
+exports.syncHomeworkToFamiliesOnSave = onDocumentCreated({
+  ...functionOptions({ timeoutSeconds: 300 }),
+  document: 'artifacts/{schoolId}/public/data/quest_assignments/{assignmentId}',
+  retry: true
+}, (event) => runInSchool(event.params.schoolId, async () => {
+  const assignmentRef = db.doc(`${dataRoot()}/quest_assignments/${event.params.assignmentId}`);
+  // Retries stop after a day; the app's catch-up check covers anything still missing after that.
+  const ageMs = Date.now() - new Date(event.time || Date.now()).getTime();
+  const result = await syncSavedHomework(assignmentRef);
+  if (result.failed?.length && ageMs < 24 * 60 * 60 * 1000) {
+    // Throwing makes Cloud Functions run this again (with back-off); finished pupils are just rewritten.
+    throw new Error(`Homework reached ${result.syncedCount} of ${result.total} families; retrying.`);
+  }
+  return null;
+}));
+
+exports.syncQuestAssignmentToParentHomework = callable(async (request) => {
+  await requireFeatureEnabled('parentAccess');
+  const classId = String(request.data?.classId || '').trim();
+  const assignmentId = String(request.data?.assignmentId || '').trim();
+
+  // Catch-up mode: the app asks for a saved homework the server hasn't marked synced yet.
+  if (assignmentId) {
+    if (!classId) throw new HttpsError('invalid-argument', 'Class is required.');
+    await requireClassManager(request, classId);
+    const ref = db.doc(`${dataRoot()}/quest_assignments/${assignmentId}`);
+    const snap = await ref.get();
+    if (snap.exists && snap.data().classId !== classId) {
+      throw new HttpsError('permission-denied', 'That homework belongs to another class.');
+    }
+    const result = await syncSavedHomework(ref);
+    return { ok: !result.failed?.length, syncedCount: result.syncedCount || 0, skipped: result.skipped || null };
+  }
+
+  // Older app versions send the homework itself.
+  const text = String(request.data?.text || '').trim();
+  const lessonDate = String(request.data?.lessonDate || '').trim();
+  const title = String(request.data?.title || '').trim();
+  const testData = request.data?.testData && typeof request.data.testData === 'object'
+    ? request.data.testData
+    : null;
+  if (!classId || !text) {
+    throw new HttpsError('invalid-argument', 'Class and assignment text are required.');
+  }
+  const { caller, classData } = await requireClassManager(request, classId);
+  const result = await syncHomeworkToFamilies({
+    classId, classData, text, testData, lessonDate, title,
+    photocopies: request.data?.photocopies,
+    publisher: { uid: caller.uid, role: caller.profile.role || 'teacher' }
+  });
+  return { ok: !result.failed.length, syncedCount: result.syncedCount };
 });
 
 exports.postCommunicationMessage = callable(async (request) => {

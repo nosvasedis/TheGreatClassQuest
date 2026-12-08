@@ -8,7 +8,6 @@ import { showToast } from '../../ui/effects.js';
 import { withSchoolYear } from '../../utils/schoolYear.js';
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
 import { datesMatch, doesClassMeetOnDate, getDDMMYYYY, calculateMonthlyClassGoalForDate, getMonthlyLessonBalanceForDate } from '../../utils.js';
-import { syncQuestAssignmentToParentHomework } from '../../utils/adminRuntime.js';
 import { findCancellation, findOneTime, findMakeupFor, dmyToIso, lessonDayLabel, reasonInfo, overridesAfterLessonChange, monthsTouchedByLessonChange } from '../../features/lessonChangesCore.mjs';
 import { moveTestInHistory } from '../../features/scheduledTestsCore.mjs';
 
@@ -176,15 +175,7 @@ export async function saveLessonChange({ classId, missedDate = null, reason = 't
     if (movedTest) {
         const next = (state.get('allQuestAssignments') || []).filter((a) => a.id !== test.id).concat(movedTest.assignment);
         state.setAllQuestAssignments(next);
-        const classData = (state.get('allSchoolClasses') || []).find((c) => c.id === classId);
-        syncQuestAssignmentToParentHomework({
-            classId,
-            text: movedTest.assignment.text || '',
-            lessonDate: movedTest.assignment.testData.date,
-            title: movedTest.assignment.testData.title || (classData?.name ? `${classData.name} Homework` : 'Quest Assignment'),
-            testData: movedTest.assignment.testData,
-            photocopies: movedTest.assignment.photocopies || null,
-        }).catch((error) => console.warn('Lesson change: family homework did not sync', error));
+        // The moved test is a new homework doc: the server sends it to the families by itself.
     }
 
     const bits = [];

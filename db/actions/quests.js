@@ -16,7 +16,6 @@ import { showToast } from '../../ui/effects.js';
 import * as utils from '../../utils.js';
 import { getTodayDateString, getAgeTierForLeague } from '../../utils.js';
 import { callGeminiApiDetailed } from '../../api.js';
-import { syncQuestAssignmentToParentHomework } from '../../utils/adminRuntime.js';
 import { withActiveScoreYear, withSchoolYear } from '../../utils/schoolYear.js';
 import { nextHeroOfDayWinWrite, getYearLegendContextFromState } from '../../utils/yearLegend.js';
 import { classUsesTests, getScheduledAssessmentStatus } from '../../features/assessmentConfig.js';
@@ -155,17 +154,8 @@ export async function handleSaveQuestAssignment() {
         showToast("Quest assignment updated!", "success");
         import('../../ui/modals/index.js').then(m => m.hideModal('quest-assignment-modal'));
 
-        syncQuestAssignmentToParentHomework({
-            classId,
-            text,
-            lessonDate: testDataToSave?.date || getTodayDateString(),
-            title: testDataToSave?.title || (classData?.name ? `${classData.name} Homework` : 'Quest Assignment'),
-            testData: testDataToSave,
-            photocopies
-        }).catch((syncError) => {
-            console.error('Error syncing quest assignment to parent homework:', syncError);
-            showToast('Quest assignment saved, but parent homework did not sync.', 'error');
-        });
+        // Families get the homework from the server itself (it copies every saved homework and
+        // retries on its own); the teacher's app double-checks a few minutes later, quietly.
 
     } catch (error) {
         console.error("Error updating quest assignment:", error);

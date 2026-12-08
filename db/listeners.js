@@ -1432,6 +1432,12 @@ export async function setupDataListeners(
                         ),
                 );
                 refreshAdventureLogClassTools();
+                // Quiet catch-up: homework the server hasn't marked as delivered to families is handed back to it.
+                if (!isSecretary) {
+                    import("../features/homeworkFamilySync.js")
+                        .then((m) => m.scheduleHomeworkFamilyCheck(30000))
+                        .catch(() => {});
+                }
                 if (isTabVisible("calendar-tab")) renderCalendarTab();
                 const scrollClassId = state.get("globalSelectedClassId");
                 if (scrollClassId && isTabVisible("scholars-scroll-tab")) {

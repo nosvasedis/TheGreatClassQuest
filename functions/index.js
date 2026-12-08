@@ -4,6 +4,7 @@ const { FieldPath, FieldValue, Timestamp, getFirestore } = require('firebase-adm
 const crypto = require('node:crypto');
 const { publicEmberNote, mergePublishedEmber } = require('./campfireCore.cjs');
 const { sanitizePhotocopies } = require('./photocopies.cjs');
+const { planAssignmentSync } = require('./homeworkSyncCore.cjs');
 // Every function is 2nd gen (Cloud Run functions), which is what lets them run on Node.js 24.
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
@@ -1720,6 +1721,7 @@ exports.publishParentHomework = callable(async (request) => {
 });
 
 const HOMEWORK_SYNC_CONCURRENCY = 8;
+const HOMEWORK_SAFETY_NET_MS = 3 * 24 * 60 * 60 * 1000;
 
 // Runs worker over items with at most `limit` in flight; the first failure is thrown once all settle.
 async function forEachLimited(items, limit, worker) {
@@ -1739,26 +1741,15 @@ async function forEachLimited(items, limit, worker) {
   if (firstError) throw firstError;
 }
 
-exports.syncQuestAssignmentToParentHomework = callable(async (request) => {
-  await requireFeatureEnabled('parentAccess');
-  const classId = String(request.data?.classId || '').trim();
-  const text = String(request.data?.text || '').trim();
-  const lessonDate = String(request.data?.lessonDate || '').trim();
-  const title = String(request.data?.title || '').trim();
-  const testData = request.data?.testData && typeof request.data.testData === 'object'
-    ? request.data.testData
-    : null;
-
-  if (!classId || !text) {
-    throw new HttpsError('invalid-argument', 'Class and assignment text are required.');
-  }
-
-  const { caller, classData } = await requireClassManager(request, classId);
+// Copies one homework to every family in the class (one parent_homework doc per student, kept up
+// to date in place) and refreshes each family's snapshot. Shared by the browser call and the
+// server trigger below; running it twice with the same homework changes nothing.
+async function syncHomeworkToFamilies({ classId, classData, text, testData, lessonDate, title, photocopiesRaw, photocopyOwners, publishedBy, assignmentId = null }) {
   // Photocopy pages a teacher uploaded to their own homework_sheets folder (anything else is dropped).
   // The class teacher's own pages stay when someone else (the Secretary moving a test) syncs it.
-  const photocopyOwners = [caller.uid, classData.createdBy?.uid].filter(Boolean);
   const photocopies = photocopyOwners
-    .map((uid) => sanitizePhotocopies(request.data?.photocopies, { uid }))
+    .filter(Boolean)
+    .map((uid) => sanitizePhotocopies(photocopiesRaw, { uid }))
     .find(Boolean) || null;
   const className = classData.name || '';
   const effectiveLessonDate = lessonDate || String(testData?.date || '').trim();
@@ -1797,8 +1788,9 @@ exports.syncQuestAssignmentToParentHomework = callable(async (request) => {
       sourceType: 'quest-assignment',
       sourceClassId: classId,
       sourceTestDate: String(testData?.date || '').trim() || null,
+      ...(assignmentId ? { sourceAssignmentId: assignmentId } : {}),
       photocopies: photocopies || null,
-      publishedBy: { uid: caller.uid, role: caller.profile.role || 'teacher' },
+      publishedBy,
       publishedAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp()
     };
@@ -1811,9 +1803,123 @@ exports.syncQuestAssignmentToParentHomework = callable(async (request) => {
     await upsertParentSnapshot(studentId);
     syncedCount += 1;
   });
+  return syncedCount;
+}
 
+exports.syncQuestAssignmentToParentHomework = callable(async (request) => {
+  await requireFeatureEnabled('parentAccess');
+  const classId = String(request.data?.classId || '').trim();
+  const text = String(request.data?.text || '').trim();
+  const lessonDate = String(request.data?.lessonDate || '').trim();
+  const title = String(request.data?.title || '').trim();
+  const testData = request.data?.testData && typeof request.data.testData === 'object'
+    ? request.data.testData
+    : null;
+
+  if (!classId || !text) {
+    throw new HttpsError('invalid-argument', 'Class and assignment text are required.');
+  }
+
+  const { caller, classData } = await requireClassManager(request, classId);
+  const syncedCount = await syncHomeworkToFamilies({
+    classId,
+    classData,
+    text,
+    testData,
+    lessonDate,
+    title,
+    photocopiesRaw: request.data?.photocopies,
+    photocopyOwners: [caller.uid, classData.createdBy?.uid],
+    publishedBy: { uid: caller.uid, role: caller.profile.role || 'teacher' }
+  });
   return { ok: true, syncedCount };
 });
+
+
+// Sends one saved homework to its class's families (used by the trigger and the nightly safety net).
+async function sendAssignmentToFamilies(assignmentId) {
+  const assignmentRef = db.doc(`${dataRoot()}/quest_assignments/${assignmentId}`);
+  // Read it fresh: on a retry the homework may have been replaced (deleted) since.
+  const assignmentSnap = await assignmentRef.get();
+  if (!assignmentSnap.exists) return 'replaced';
+  const assignment = assignmentSnap.data() || {};
+  if (assignment.familySync?.status === 'synced') return 'already';
+
+  try {
+    await requireFeatureEnabled('parentAccess');
+  } catch {
+    return 'no-family-portal'; // This school's plan has no Family Portal: nothing to send.
+  }
+
+  const classId = String(assignment.classId || '').trim();
+  const classSnap = classId ? await db.doc(`${dataRoot()}/classes/${classId}`).get() : null;
+  if (!classSnap?.exists) return 'no-class';
+  const classData = classSnap.data() || {};
+  const plan = planAssignmentSync(assignment, { className: classData.name || '' });
+  if (plan.skip) return plan.skip;
+
+  let role = 'teacher';
+  if (plan.publisherUid) {
+    const profileSnap = await db.collection(PROFILE_COLLECTION).doc(plan.publisherUid).get().catch(() => null);
+    role = profileSnap?.data()?.role || 'teacher';
+  }
+
+  let syncedCount;
+  try {
+    syncedCount = await syncHomeworkToFamilies({
+      classId,
+      classData,
+      text: plan.text,
+      testData: plan.testData,
+      lessonDate: plan.lessonDate,
+      title: plan.title,
+      photocopiesRaw: plan.photocopies,
+      photocopyOwners: [plan.publisherUid, classData.createdBy?.uid],
+      publishedBy: { uid: plan.publisherUid || 'system', role },
+      assignmentId
+    });
+  } catch (error) {
+    // A homework with nothing families could read will never succeed: do not retry it.
+    if (error instanceof HttpsError && error.code === 'invalid-argument') {
+      console.warn(`Homework ${assignmentId} not sent to families:`, error.message);
+      return 'unreadable';
+    }
+    console.error(`Homework ${assignmentId} did not reach families yet (will retry):`, error?.message || error);
+    throw error;
+  }
+  await assignmentRef.set({
+    familySync: { status: 'synced', count: syncedCount, at: FieldValue.serverTimestamp() }
+  }, { merge: true }).catch(() => { /* replaced meanwhile: the families already have it */ });
+  return 'synced';
+}
+
+// Nightly safety net (run by purgeLeftSchoolStudents): homework from the last few days that has
+// no familySync note yet is sent now. The trigger already retries; this catches anything else.
+async function resendUnsyncedHomework() {
+  const since = Timestamp.fromMillis(Date.now() - HOMEWORK_SAFETY_NET_MS);
+  const recentSnap = await db.collection(`${dataRoot()}/quest_assignments`).where('createdAt', '>=', since).get();
+  let sent = 0;
+  for (const assignmentDoc of recentSnap.docs) {
+    if (assignmentDoc.data()?.familySync?.status === 'synced') continue;
+    try {
+      if (await sendAssignmentToFamilies(assignmentDoc.id) === 'synced') sent += 1;
+    } catch (error) {
+      console.error(`Safety net: homework ${assignmentDoc.id} still not sent:`, error?.message || error);
+    }
+  }
+  if (sent) console.log(JSON.stringify({ event: 'homeworkSafetyNet', sent }));
+}
+/**
+ * Every new homework reaches the families from the server, whatever happens in the browser
+ * (network drop, tab closed, a failed call). A failed run is retried automatically (retry: true)
+ * until it succeeds; a homework already replaced by a newer one is skipped, so a late retry never
+ * puts old homework back. The result is noted on the homework doc as `familySync`.
+ */
+exports.syncQuestAssignmentOnCreate = onDocumentCreated({
+  document: 'artifacts/{schoolId}/public/data/quest_assignments/{assignmentId}',
+  ...functionOptions({ timeoutSeconds: 120 }),
+  retry: true
+}, (event) => runInSchool(event.params.schoolId, () => sendAssignmentToFamilies(event.params.assignmentId)));
 
 exports.postCommunicationMessage = callable(async (request) => {
   const caller = await requireAuthedCaller(request);
@@ -3263,6 +3369,8 @@ exports.purgeLeftSchoolStudents = scheduled({
   timeoutSeconds: 540,
   memory: '512MiB'
 }, () => forEachSchool(async () => {
+    // Nightly safety net: any homework from the last 3 days that never reached families goes now.
+    await resendUnsyncedHomework().catch((error) => console.error('Homework safety net failed:', error));
     if (!AUTO_PURGE_LEFT_STUDENTS) {
       // Automatic deletion is off: clear any removal dates set by the old policy
       // so former students are only ever deleted by the Secretary.

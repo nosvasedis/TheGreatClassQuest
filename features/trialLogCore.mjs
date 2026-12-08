@@ -201,6 +201,28 @@ export function trialTallyText({ graded, unmarkable = 0, absent, present }) {
     return text;
 }
 
+/**
+ * Live class average for a numeric paper ("Class average 14.6/20"), from the scores typed so far.
+ * Blank, "?" and over-the-maximum boxes are left out. Empty string when nothing counts yet.
+ */
+export function trialAverageText(values = [], maxScore = 100) {
+    const max = Number(maxScore) || 100;
+    const nums = values
+        .map((v) => String(v ?? '').trim().replace(',', '.'))
+        .filter((v) => /^\d+(\.\d+)?$/.test(v))
+        .map(Number)
+        .filter((v) => v >= 0 && v <= max);
+    if (!nums.length) return '';
+    const avg = nums.reduce((sum, v) => sum + v, 0) / nums.length;
+    const shown = Math.round(avg * 10) / 10;
+    return `Class average ${shown}/${max}`;
+}
+
+/** Rows per column when the sheet shows two columns (the list fills down the left column first). */
+export function trialColumnRows(count) {
+    return Math.max(1, Math.ceil((Number(count) || 0) / 2));
+}
+
 function pendingLeafHtml(date, fallbackIso = '') {
     let d = date instanceof Date && !Number.isNaN(date.getTime()) ? date : null;
     if (!d && fallbackIso) {

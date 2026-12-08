@@ -16,7 +16,7 @@ import { callGeminiApi, extractJsonFromAiText } from '../../api.js';
 import { shopRestockToast, shopItemStock } from '../../utils/shopRestock.js';
 import { requireEliteAI } from '../../utils/upgradePrompt.js';
 import { canUseFeature } from '../../utils/subscription.js';
-import { getTodayDateString, parseFlexibleDate, getSeasonalShopPriceMeta, normalizeToDateString, getLocalIsoDateString } from '../../utils.js';
+import { getTodayDateString, getSeasonalShopPriceMeta, normalizeToDateString, getLocalIsoDateString } from '../../utils.js';
 import { handleMarkAbsent } from './log.js';
 import { playSound } from '../../audio.js';
 import { reconcileFamiliarLifecycle } from '../../features/familiars.js';
@@ -24,8 +24,6 @@ import { classUsesDictations, classUsesTests, createAssessmentScorePayload, getN
 import { withSchoolYear, isGameplaySeasonLiveFromAppState } from '../../utils/schoolYear.js';
 import { getLiveYearGold, getLiveYearGoldContextFromState } from '../../utils/yearGold.js';
 import { getYearScopedHeroOfDayWinsFromAppState } from '../../utils/yearLegend.js';
-import { isGrowthStarfallNote } from '../../features/growthStarfallCore.mjs';
-import { countPendingInMonth } from '../../features/pendingStarfallCore.mjs';
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
 import { monthlyStarsChange } from './monthlyStars.js';
 import { planMonthlyRollover } from '../../features/monthlyStarsCore.mjs';
@@ -201,61 +199,21 @@ async function celebrateBulkTrialSave({ savedScoresData, potentialStarfallStuden
         }
     });
 
-    // --- PROCESS STARFALL FOR BATCH ---
-    const finalEligibleStudents = [];
-
-    // Test Bonuses
-    const testWinners = potentialStarfallStudents.filter(p => p.type === 'test');
-    testWinners.forEach(w => {
-        const s = state.get('allStudents').find(st => st.id === w.studentId);
-        if (s) finalEligibleStudents.push({ studentId: s.id, name: s.name, bonusAmount: w.bonusAmount, trialType: 'test' });
-    });
-
-    // Dictation Bonuses
-    const dictationCandidates = potentialStarfallStudents.filter(p => p.type === 'dictation');
-    if (dictationCandidates.length > 0) {
-        const refDate = parseFlexibleDate(date);
-        const refYear = refDate ? refDate.getFullYear() : 0;
-        const refMonth = refDate ? refDate.getMonth() : -1;
-
-        dictationCandidates.forEach(cand => {
-            const studentScoresThisMonth = state.get('allWrittenScores').filter(s => {
-                const d = parseFlexibleDate(s.date);
-                return s.studentId === cand.studentId && s.type === 'dictation' && d && d.getFullYear() === refYear && d.getMonth() === refMonth;
-            });
-
-            let highCount = 1; // Current one counts
-            highCount += studentScoresThisMonth.filter(s => qualifiesForHighScore(s, 'dictation', classData)).length;
-
-            if (highCount >= 3) {
-                // A bonus counts toward the month of its trial; stars still waiting for the lesson count too.
-                const bonusLogsThisMonth = state.get('allAwardLogs').filter(log => {
-                    const d = parseFlexibleDate(log.trialDate || log.date);
-                    return log.studentId === cand.studentId && log.reason === 'scholar_s_bonus' && d && d.getFullYear() === refYear && d.getMonth() === refMonth && log.note && log.note.includes('dictation') && !isGrowthStarfallNote(log.note);
-                }).length + countPendingInMonth(pendingStarfallsInSchool(), {
-                    studentId: cand.studentId, trialType: 'dictation', kind: 'shine', year: refYear, month: refMonth, parseDate: parseFlexibleDate
-                });
-
-                if (bonusLogsThisMonth < 2) {
-                    const s = state.get('allStudents').find(st => st.id === cand.studentId);
-                    if (s) finalEligibleStudents.push({ studentId: s.id, name: s.name, bonusAmount: 0.5, trialType: 'dictation' });
-                }
-            }
-        });
-    }
-
-    // Growth Starfall: a clear jump above the student's own recent average (see growthStarfallCore).
-    // Optional: if its chunk cannot load, the regular Starfall proposals still show.
+    // --- STARFALL ---
+    // The judge (starfallJudgeCore) weighs each scholar against their own history: ½ star for a
+    // dictation, 1 for a test, one per paper, monthly caps and a 2-star monthly ceiling.
+    let finalEligibleStudents = [];
     try {
-        const { findGrowthStarfallStudents } = await import('../../features/growthStarfall.js');
-        finalEligibleStudents.push(...findGrowthStarfallStudents({
-            savedScoresData,
-            classData,
-            trialDate: date,
-            alreadyProposedIds: new Set(finalEligibleStudents.map((entry) => entry.studentId))
-        }));
+        const { findStarfallStudents } = await import('../../features/starfallJudge.js');
+        finalEligibleStudents = findStarfallStudents({ savedScoresData, classData, trialDate: date });
     } catch (error) {
-        console.warn('Growth Starfall skipped:', error);
+        // The judge could not load: only a top test score still earns its star.
+        console.warn('Starfall judge skipped:', error);
+        finalEligibleStudents = potentialStarfallStudents
+            .filter((p) => p.type === 'test')
+            .map((p) => state.get('allStudents').find((st) => st.id === p.studentId))
+            .filter(Boolean)
+            .map((s) => ({ studentId: s.id, name: s.name, bonusAmount: 1, trialType: 'test', kind: 'shine', story: 'excellence' }));
     }
 
     if (finalEligibleStudents.length > 0) {
@@ -273,10 +231,6 @@ async function celebrateBulkTrialSave({ savedScoresData, potentialStarfallStuden
                 });
         }, 500);
     }
-}
-
-function pendingStarfallsInSchool() {
-    return (state.get('allSchoolClasses') || []).flatMap((c) => (Array.isArray(c.pendingStarfalls) ? c.pendingStarfalls : []));
 }
 
 export async function handleBulkSaveTrial() {

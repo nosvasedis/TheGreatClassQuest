@@ -302,7 +302,7 @@ export const GUIDE_CHAPTERS = {
                 {
                     id: 'starfall', icon: 'fa-meteor', name: 'Starfall', tier: 'pro',
                     where: "After you save a trial on Scholar's Scroll", go: 'tab:scholars-scroll-tab',
-                    text: `The app may offer bonus stars: +1 for a test at 95% or more, +0.5 for a run of strong dictations, and +0.5 Growth Starfall for a child who climbed well above their own average. You confirm each one; nothing is forced. Marking at home? The stars wait for the class's next lesson: a Starfall button lights up in the Scholar's Scroll, and the class watches them fall together.`,
+                    text: `The app may offer a bonus star after marking: 1 star for a test, ½ for a dictation, never more than one per paper. It falls for a test at 95% or more, every third strong dictation in a row, or growth: a child well above their own usual level, three better papers in a row, or a comeback after a hard paper. An easy paper the whole class aced doesn't count as growth, growth stars come once a month, and no child gets more than 2 Starfall stars a month. You confirm each one; nothing is forced. Marking at home? The stars wait for the class's next lesson: a Starfall button lights up in the Scholar's Scroll, and the class watches them fall together.`,
                     keys: 'scholar bonus growth starfall bonus stars'
                 },
                 {

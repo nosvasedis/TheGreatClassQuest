@@ -26,9 +26,15 @@ export const attendanceModalsHTML = `
             <div class="tl-sheet">
                 <div class="tl-sheet__head">
                     <div class="tl-sheet__heading">
-                        <p class="tl-kicker"><i class="fas fa-feather-alt" aria-hidden="true"></i> Marking sheet</p>
-                        <h2 id="bulk-trial-title" class="tl-title font-title">Log Results</h2>
-                        <p id="bulk-trial-subtitle" class="tl-subtitle"></p>
+                        <span class="tl-seal" aria-hidden="true">
+                            <i class="fas fa-file-signature tl-seal__icon tl-seal__icon--test"></i>
+                            <i class="fas ${TRIAL_TYPES.dictation.icon} tl-seal__icon tl-seal__icon--dictation"></i>
+                        </span>
+                        <div class="tl-sheet__titles">
+                            <p class="tl-kicker">Marking sheet</p>
+                            <h2 id="bulk-trial-title" class="tl-title">Log Results</h2>
+                            <p id="bulk-trial-subtitle" class="tl-subtitle"></p>
+                        </div>
                     </div>
 
                     <div class="tl-fields">
@@ -92,6 +98,10 @@ export const attendanceModalsHTML = `
                 </div>
 
                 <div class="tl-sheet__lines scrollbar-custom">
+                    <div class="tl-colheads" aria-hidden="true">
+                        <span class="tl-colhead"><span>#</span><span>Scholar</span><span>Mark</span></span>
+                        <span class="tl-colhead tl-colhead--second"><span>#</span><span>Scholar</span><span>Mark</span></span>
+                    </div>
                     <div id="bulk-student-list" class="tl-list"></div>
                 </div>
 
@@ -100,6 +110,7 @@ export const attendanceModalsHTML = `
                         <div class="tl-tally__bar"><span id="bulk-trial-tally-fill" class="tl-tally__fill"></span></div>
                         <span id="bulk-trial-tally" class="tl-tally__text"></span>
                     </div>
+                    <span id="bulk-trial-average" class="tl-average hidden" aria-live="polite"></span>
                     <span class="tl-school" data-school-name>Your School</span>
                     <div class="tl-actions">
                         <button id="bulk-trial-close-btn" type="button" class="tl-btn tl-btn--ghost">Cancel</button>

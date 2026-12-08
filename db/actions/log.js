@@ -34,7 +34,7 @@ import { withSchoolYear } from '../../utils/schoolYear.js';
 import { normalizeChroniclerText } from '../../features/adventurePageCore.mjs';
 import { recordGuildGloryEvent, updateGuildScores } from '../../features/guildScoring.js';
 import { createQuestEventDocument, normalizeQuestType, isSpecialQuestType, isSchoolWideModifierType, QUEST_DEFINITIONS, validateQuestEvent } from '../../features/specialQuestEngine.js';
-import { buildGrowthStarfallNote } from '../../features/growthStarfallCore.mjs';
+import { buildGrowthStarfallNote, buildShineStarfallNote } from '../../features/growthStarfallCore.mjs';
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
 import { monthlyStarsChange } from './monthlyStars.js';
 import { breakLookFor } from '../../utils/schoolCalendar.mjs';
@@ -295,7 +295,7 @@ export async function handleAwardBonusStar(studentId, bonusAmount, trialType) {
                 stars: finalBonus,
                 appliedStarCredit: txResult.totalStarsDelta,
                 reason: "scholar_s_bonus",
-                note: `Awarded for exceptional performance on a ${trialType}.`,
+                note: buildShineStarfallNote({ trialType }),
                 date: getTodayDateString(),
                 createdAt: serverTimestamp(),
                 createdBy: { uid: state.get('currentUserId'), name: state.get('currentTeacherName') }
@@ -322,7 +322,7 @@ export async function handleBatchAwardBonus(students) {
     const awarded = [];
 
     try {
-        for (const { studentId, bonusAmount, trialType, kind, jump, trialDate } of students) {
+        for (const { studentId, bonusAmount, trialType, kind, jump, story, trialDate } of students) {
             const student = state.get('allStudents').find(s => s.id === studentId);
             if (!student) continue;
 
@@ -352,8 +352,8 @@ export async function handleBatchAwardBonus(students) {
                     appliedStarCredit: txResult.totalStarsDelta,
                     reason: "scholar_s_bonus",
                     note: kind === 'growth'
-                        ? buildGrowthStarfallNote({ trialType, jump })
-                        : `Awarded for exceptional performance on a ${trialType}.`,
+                        ? buildGrowthStarfallNote({ trialType, jump, story })
+                        : buildShineStarfallNote({ trialType, story }),
                     date: today,
                     // The trial's own day: monthly Starfall caps follow it, even when the stars waited for a lesson.
                     ...(trialDate ? { trialDate: normalizeToDateString(trialDate) || String(trialDate) } : {}),

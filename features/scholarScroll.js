@@ -126,6 +126,8 @@ import {
     trialTipHtml,
     trialTally,
     trialTallyText,
+    trialAverageText,
+    trialColumnRows,
     trialRowValue,
     numericBandFor,
     sanitizeScoreInput,
@@ -241,6 +243,19 @@ function updateTrialTally() {
     const fill = document.getElementById('bulk-trial-tally-fill');
     if (text) text.textContent = rows.length ? trialTallyText(tally) : '';
     if (fill) fill.style.width = tally.present ? `${Math.round((tally.graded / tally.present) * 100)}%` : '0%';
+    // Two columns fill down the left side first, so the order reads like a class register.
+    document.getElementById('bulk-student-list')?.style.setProperty('--tl-rows', String(trialColumnRows(rows.length)));
+    const average = document.getElementById('bulk-trial-average');
+    if (average) {
+        const numeric = rows
+            .filter((row) => !row.querySelector('.toggle-absent-btn')?.classList.contains('is-absent') && !row.classList.contains('is-unmarkable'))
+            .map((row) => row.querySelector('.bulk-grade-numeric'))
+            .filter(Boolean);
+        const max = Number(numeric[0]?.dataset.max) || 100;
+        const avgText = numeric.length ? trialAverageText(numeric.map((input) => input.value), max) : '';
+        average.textContent = avgText;
+        average.classList.toggle('hidden', !avgText);
+    }
     const saveBtn = document.getElementById('bulk-trial-save-btn');
     if (saveBtn) saveBtn.classList.toggle('is-ready', tally.graded > 0 && tally.graded === tally.present);
 }

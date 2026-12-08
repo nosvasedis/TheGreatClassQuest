@@ -17,7 +17,7 @@ const names = ['Maria Papadopoulou', 'Nikos Georgiou', 'Eleni Dimitriou', 'Kosta
     'Ioanna Makri', 'Petros Karras'];
 const batch = names.slice(0, view === 'many' ? 12 : 5).map((name, i) => ({
     studentId: `s${i}`, name, bonusAmount: i % 3 === 1 ? 0.5 : 1, trialType: i % 2 ? 'dictation' : 'test',
-    ...(i === 2 || i === 4 || i === 9 ? { kind: 'growth', jump: 18 + i, bonusAmount: 0.5 } : {}),
+    ...(i === 2 || i === 4 || i === 9 ? { kind: 'growth', jump: 18 + i, bonusAmount: i % 2 ? 0.5 : 1, story: ['leap', 'climb', 'comeback'][[2, 4, 9].indexOf(i)] } : {}),
 }));
 const students = view === 'single'
     ? [{ studentId: 's0', name: names[0], bonusAmount: 1, trialType: 'test', ...(params.has('growth') ? { kind: 'growth', jump: 21 } : {}) }]

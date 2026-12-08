@@ -71,6 +71,7 @@ export function showBulkTrial(kind = 'dictation') {
   if (!modal) return;
   modal.classList.remove('hidden');
   modal.classList.add('capture-bulk');
+  modal.dataset.type = kind === 'test' ? 'test' : 'dictation';
   const isTest = kind === 'test';
   const scheme = isTest ? CAPTURE_TEST_SCHEME : CAPTURE_DICTATION_SCHEME;
   const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
@@ -98,6 +99,7 @@ export function showBulkTrial(kind = 'dictation') {
     absent: value === null,
     value: value || ''
   }));
+  list.style.setProperty('--tl-rows', String(Math.ceil(rows.length / 2)));
   list.innerHTML = rows.map((r) => trialRowHtml({ student: r.student, scheme, isAbsent: r.absent, value: r.value })).join('');
   const tally = trialTally(rows);
   set('bulk-trial-tally', trialTallyText(tally));

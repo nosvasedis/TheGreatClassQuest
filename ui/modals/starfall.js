@@ -46,9 +46,20 @@ function faceHtml(student) {
     return `<span class="sfl-jar__face sfl-jar__face--letter" style="--tone:${tone}">${esc(name.charAt(0).toUpperCase())}</span>`;
 }
 
+/** Why this star fell, in a few words (the chip's tooltip and the single-scholar message). */
+export function starfallReason(student = {}) {
+    const jump = Math.round(Number(student.jump) || 0);
+    if (student.kind === 'growth') {
+        if (student.story === 'climb') return `Steady climb: three better papers in a row (+${jump} points)`;
+        if (student.story === 'comeback') return `Comeback: +${jump} points after a hard paper`;
+        return `Growth Starfall: about ${jump} points above their usual level`;
+    }
+    if (student.story === 'run') return 'Three strong dictations in a row';
+    return student.trialType === 'dictation' ? 'A brilliant dictation' : 'A test at 95% or more';
+}
+
 function jarHtml(student, index) {
     const growth = student.kind === 'growth';
-    const jump = Math.round(Number(student.jump) || 0);
     return `
         <figure class="sfl-jar" style="--i:${Math.min(index, 14)}" data-kind="${growth ? 'growth' : 'shine'}">
             <div class="sfl-jar__vessel">
@@ -77,7 +88,7 @@ function jarHtml(student, index) {
             <figcaption class="sfl-jar__label">
                 ${nameHtml(student.name)}
                 <span class="sfl-jar__tags">
-                    <span class="sfl-coin${growth ? ' starfall-growth-chip' : ''}"${growth ? ` title="${esc(`Growth Starfall: about ${jump} points above their recent average`)}"` : ''}>${growth ? '<span aria-hidden="true">🌱</span>' : ''}+${formatStarAmount(student.bonusAmount)} <b aria-hidden="true">★</b><span class="sr-only">${growth ? ' growth' : ''} bonus star${plural(student.bonusAmount)}</span></span>
+                    <span class="sfl-coin${growth ? ' starfall-growth-chip' : ''}" title="${esc(starfallReason(student))}">${growth ? '<span aria-hidden="true">🌱</span>' : ''}+${formatStarAmount(student.bonusAmount)} <b aria-hidden="true">★</b><span class="sr-only">${growth ? ' growth' : ''} bonus star${plural(student.bonusAmount)}</span></span>
                 </span>
             </figcaption>
         </figure>`;
@@ -142,9 +153,17 @@ export function prepareStarfall({ mode, students, onBestow, close, delayed = nul
         const trial = TRIAL_WORDS[s.trialType] || 'trial';
         const msg = document.getElementById('starfall-message');
         if (msg) {
+            const who = `<b id="starfall-student-name" class="sfl-name">${esc(s.name)}</b>`;
+            const growthLine = s.story === 'climb'
+                ? `${who} has done better on three ${TRIAL_PLURAL[s.trialType] || 'trials'} in a row`
+                : s.story === 'comeback'
+                    ? `${who} bounced back after a hard ${trial}`
+                    : `${who} climbed far above their own usual level on this ${trial}`;
             msg.innerHTML = s.kind === 'growth'
-                ? `<b id="starfall-student-name" class="sfl-name">${esc(s.name)}</b> climbed far above their own recent best on this ${trial}, and a star slipped from the sky just for them.`
-                : `The stars noticed <b id="starfall-student-name" class="sfl-name">${esc(s.name)}</b>'s brilliant ${trial}, and one slipped from the sky just for them.`;
+                ? `${growthLine}, and a star slipped from the sky just for them.`
+                : s.story === 'run'
+                    ? `${who} wrote three strong dictations in a row, and a star slipped from the sky just for them.`
+                    : `The stars noticed ${who}'s brilliant ${trial}, and one slipped from the sky just for them.`;
         }
     } else {
         const msg = document.querySelector('#starfall-batch-view .starfall-message');
@@ -153,7 +172,7 @@ export function prepareStarfall({ mode, students, onBestow, close, delayed = nul
                 ? `When your ${delayedTrialWords(delayed.trialTypes)} were marked, ${list.length === 1 ? 'one scholar' : `${list.length} scholars`} shone so brightly that stars slipped from the sky. They waited up there for this lesson, so you could watch them fall.`
                 : `${list.length} scholar${list.length === 1 ? '' : 's'} shone so brightly that stars slipped from the sky.`;
             msg.innerHTML = lead
-                + (hasGrowth ? ' <span class="sfl-message__growth">🌱 Growth stars go to those who climbed far above their own recent best.</span>' : '');
+                + (hasGrowth ? ' <span class="sfl-message__growth">🌱 Growth stars go to those who beat their own usual level, climbed steadily or bounced back.</span>' : '');
         }
     }
 

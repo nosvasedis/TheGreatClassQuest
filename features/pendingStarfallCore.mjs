@@ -113,6 +113,7 @@ function cleanEntry(entry, queuedAt, queuedBy) {
         queuedBy: String(entry.queuedBy || queuedBy || '')
     };
     if (kind === 'growth') out.jump = Math.round(Number(entry.jump) || 0);
+    if (['excellence', 'run', 'leap', 'climb', 'comeback'].includes(entry.story)) out.story = entry.story;
     out.id = String(entry.id || `${starfallEntryKey(out)}|${out.queuedAt}`);
     return out;
 }

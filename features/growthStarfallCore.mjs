@@ -1,72 +1,34 @@
 /**
- * Growth Starfall: a Scholar's Bonus for clear improvement, not only for top scores.
- * Pure logic; covered by tests/growth-starfall-core.test.mjs.
- *
- * A student qualifies when a new trial is well above their own recent average for the same
- * trial type. Classic Starfall (≥ 95% tests, > 85% dictations) still wins when both apply,
- * so a single trial never earns two bonuses.
+ * Starfall award-log notes (small, loaded with the app). Who earns a Starfall is decided in
+ * starfallJudgeCore.mjs (lazy). Growth notes start with "Growth Starfall" and never contain the
+ * word "dictation", so the dictation-run cap counts only Shine stars.
  */
-
-export const GROWTH_STARFALL_RULES = Object.freeze({
-    /** Prior trials of the same type needed before growth can be judged fairly. */
-    minPriorTrials: 3,
-    /** How many of the most recent prior trials form the personal baseline. */
-    baselineWindow: 5,
-    /** Percentage points above the baseline that count as real growth. */
-    minJumpPoints: 15,
-    /** Stars proposed for a Growth Starfall (the teacher still confirms). */
-    bonusStars: 0.5,
-    /** At most this many Growth Starfalls per student per calendar month. */
-    maxPerMonth: 1
-});
 
 /** Award-log note prefix; also used to keep growth bonuses out of the dictation cap. */
 export const GROWTH_STARFALL_NOTE_PREFIX = 'Growth Starfall';
+
+/** Note prefix of a Shine Starfall (test at 95%+ or a strong dictation run). */
+export const SHINE_STARFALL_NOTE_PREFIX = 'Awarded for exceptional performance';
 
 export function isGrowthStarfallNote(note) {
     return String(note || '').startsWith(GROWTH_STARFALL_NOTE_PREFIX);
 }
 
-export function buildGrowthStarfallNote({ trialType = 'test', jump = 0 } = {}) {
-    const points = Math.round(Number(jump) || 0);
-    return `${GROWTH_STARFALL_NOTE_PREFIX}: +${points} points above their recent average on a ${trialType === 'dictation' ? 'spelling trial' : 'test'}.`;
+/** Any Starfall (shine or growth), as opposed to other scholar bonuses such as celebrations. */
+export function isStarfallNote(note) {
+    const text = String(note || '');
+    return text.startsWith(GROWTH_STARFALL_NOTE_PREFIX) || text.startsWith(SHINE_STARFALL_NOTE_PREFIX);
 }
 
-/**
- * @param {object} input
- * @param {number} input.newPercent            normalised score of the new trial (0–100)
- * @param {number[]} input.previousPercents    earlier scores of the same type, oldest → newest
- * @param {boolean} [input.alreadyHighScore]   true when classic Starfall already applies
- * @param {number} [input.growthAwardsThisMonth] Growth Starfalls already given this month
- * @returns {{ eligible: boolean, reason: string, baseline: number|null, jump: number|null, bonusStars: number }}
- */
-export function evaluateGrowthStarfall({
-    newPercent,
-    previousPercents = [],
-    alreadyHighScore = false,
-    growthAwardsThisMonth = 0
-} = {}, rules = GROWTH_STARFALL_RULES) {
-    const result = (eligible, reason, baseline = null, jump = null) => ({
-        eligible,
-        reason,
-        baseline,
-        jump,
-        bonusStars: eligible ? rules.bonusStars : 0
-    });
+export function buildGrowthStarfallNote({ trialType = 'test', jump = 0, story = 'leap' } = {}) {
+    const points = Math.round(Number(jump) || 0);
+    const paper = trialType === 'dictation' ? 'spelling trial' : 'test';
+    if (story === 'climb') return `${GROWTH_STARFALL_NOTE_PREFIX}: a steady climb, three better papers in a row (+${points} points) on a ${paper}.`;
+    if (story === 'comeback') return `${GROWTH_STARFALL_NOTE_PREFIX}: a comeback, +${points} points after a hard paper on a ${paper}.`;
+    return `${GROWTH_STARFALL_NOTE_PREFIX}: +${points} points above their usual level on a ${paper}.`;
+}
 
-    const score = Number(newPercent);
-    if (!Number.isFinite(score)) return result(false, 'no_score');
-    if (alreadyHighScore) return result(false, 'classic_starfall');
-    if ((Number(growthAwardsThisMonth) || 0) >= rules.maxPerMonth) return result(false, 'monthly_cap');
-
-    const prior = previousPercents.map(Number).filter(Number.isFinite);
-    if (prior.length < rules.minPriorTrials) return result(false, 'not_enough_history');
-
-    const recent = prior.slice(-rules.baselineWindow);
-    const baseline = recent.reduce((sum, value) => sum + value, 0) / recent.length;
-    const jump = score - baseline;
-    const roundedBaseline = Math.round(baseline * 10) / 10;
-    const roundedJump = Math.round(jump * 10) / 10;
-    if (jump < rules.minJumpPoints) return result(false, 'below_growth_bar', roundedBaseline, roundedJump);
-    return result(true, 'growth', roundedBaseline, roundedJump);
+export function buildShineStarfallNote({ trialType = 'test', story = 'excellence' } = {}) {
+    if (trialType === 'dictation' && story === 'run') return `${SHINE_STARFALL_NOTE_PREFIX} on a dictation: three strong dictations in a row.`;
+    return `${SHINE_STARFALL_NOTE_PREFIX} on a ${trialType === 'dictation' ? 'dictation' : 'test'}.`;
 }

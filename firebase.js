@@ -41,6 +41,7 @@ import {
     getStorage, 
     ref, 
     uploadString, 
+    uploadBytesResumable,
     getDownloadURL,
     deleteObject
 } from "firebase/storage";
@@ -198,6 +199,7 @@ export {
     // NEW: Storage functions
     ref,
     uploadString,
+    uploadBytesResumable,
     getDownloadURL,
     deleteObject
     ,

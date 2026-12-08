@@ -50,6 +50,7 @@
     "firebase": "13.2.0",
     "html2canvas-pro": "2.6.0",
     "jspdf": "4.2.1",
+    "pdfjs-dist": "6.5.438",
     "qrcode-generator": "2.0.4",
     "tone": "15.1.22"
   }

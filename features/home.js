@@ -662,6 +662,11 @@ function getActiveDashboard(classData, theme, spice) {
             </div>`;
     }
 
+    const copyPages = lastAssignment?.photocopies?.pages?.length || 0;
+    if (lastAssignment && (copyPages || lastAssignment.photocopies?.files?.length)) {
+        assignmentText = `${assignmentText}<span class="flex w-fit items-center gap-1 mt-1.5 px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[11px] font-bold self-start"><i class="fas fa-copy" aria-hidden="true"></i> Photocopy${copyPages ? ` · ${copyPages} ${copyPages === 1 ? 'page' : 'pages'}` : ''}</span>`;
+    }
+
     const logs = state.get('allAdventureLogs').filter(l => l.classId === classId).sort((a, b) => utils.parseDDMMYYYY(b.date) - utils.parseDDMMYYYY(a.date));
     const lastLogText = logs.length > 0 ? normalizeChroniclerText(logs[0].text) : "No adventures chronicled yet.";
     const lastLogDate = logs.length > 0 ? new Date(utils.parseDDMMYYYY(logs[0].date)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }) : '';

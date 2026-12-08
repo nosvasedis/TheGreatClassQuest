@@ -246,6 +246,10 @@ function getChronicleHtml(classId) {
     const testChip = scheduledTest
         ? `<span class="m-hpage__chip"><i class="fas fa-${escapeHtml(scheduledTest.icon)}" aria-hidden="true"></i>${escapeHtml(scheduledTest.testData.title)} · ${escapeHtml(scheduledTest.statusLabel)}</span>`
         : '';
+    const copyPages = lastAssignment?.photocopies?.pages?.length || 0;
+    const copyChip = lastAssignment && (copyPages || lastAssignment.photocopies?.files?.length)
+        ? `<span class="m-hpage__chip"><i class="fas fa-copy" aria-hidden="true"></i>Photocopy${copyPages ? ` · ${copyPages} ${copyPages === 1 ? 'page' : 'pages'}` : ''}</span>`
+        : '';
     const logDay = lastLog
         ? new Date(utils.parseDDMMYYYY(lastLog.date)).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })
         : '';
@@ -272,7 +276,7 @@ function getChronicleHtml(classId) {
         page({
             kind: 'homework', icon: 'fa-book', kicker: 'Homework',
             text: escapeHtml(lastAssignment ? lastAssignment.text : 'No homework set yet.'),
-            empty: !lastAssignment, extra: testChip, tab: 'adventure-log-tab', tabLabel: 'Adventure Log'
+            empty: !lastAssignment, extra: testChip + copyChip, tab: 'adventure-log-tab', tabLabel: 'Adventure Log'
         }),
         richPage(training),
         page({

@@ -136,6 +136,9 @@ export const miscModalsHTML = `
                     </section>
                 </div>
 
+                <!-- Photocopies for the families (features/photocopies/questBoardTray.js) -->
+                <section id="qb-photocopies" class="qbp is-empty" aria-label="Photocopies for the families"></section>
+
                 <!-- Test notice (shown when a test is scheduled in this session) -->
                 <div id="quest-test-summary-card" class="qb-notice hidden">
                     <span class="qb-pin qb-pin--notice" aria-hidden="true"></span>

@@ -6,7 +6,7 @@ const { FOUNDING_SCHOOL_ID, normalizeSchoolId } = require('./tenant');
 // Storage folders keyed by an id the school owns (see storage.rules).
 const STUDENT_FOLDERS = ['avatars', 'familiars'];
 const CLASS_FOLDERS = ['story_images'];
-const USER_FOLDERS = ['adventure_logs', 'shop_items', 'quiz_images'];
+const USER_FOLDERS = ['adventure_logs', 'shop_items', 'quiz_images', 'homework_sheets'];
 
 function createPlatformAdminHandlers({
   db, auth, getBucket, FieldValue, HttpsError,

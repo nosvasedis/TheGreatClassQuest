@@ -183,6 +183,7 @@ export async function saveLessonChange({ classId, missedDate = null, reason = 't
             lessonDate: movedTest.assignment.testData.date,
             title: movedTest.assignment.testData.title || (classData?.name ? `${classData.name} Homework` : 'Quest Assignment'),
             testData: movedTest.assignment.testData,
+            photocopies: movedTest.assignment.photocopies || null,
         }).catch((error) => console.warn('Lesson change: family homework did not sync', error));
     }
 

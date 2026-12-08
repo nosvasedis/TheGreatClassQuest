@@ -32,6 +32,7 @@ function lazyOpen(loading, open) {
 }
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
 import { setupLeagueHomeworkImport } from './questBoardImport.js';
+import { PHOTOCOPY_ONLY_TEXT } from '../../features/photocopies/photocopyCore.mjs';
 import { prepareStarfall } from './starfall.js';
 import { goldAmountHtml } from '../../utils/goldCoin.js';
 
@@ -635,6 +636,25 @@ export function openEditStudentModal(studentId, options = {}) {
     switchEditStudentTab(options.tab || 'profile');
 }
 
+/** "Photocopy · 3 pages" with a little fan of the first pages; opens the light table. */
+function photocopiesChipHtml(photocopies) {
+    const pages = Array.isArray(photocopies?.pages) ? photocopies.pages : [];
+    const files = Array.isArray(photocopies?.files) ? photocopies.files : [];
+    if (!pages.length && !files.length) return '';
+    const fan = pages.slice(0, 3).map((p) => `<img src="${escapeHtml(p.thumb || p.url)}" alt="" loading="lazy">`).join('');
+    const label = pages.length ? `${pages.length} ${pages.length === 1 ? 'page' : 'pages'}` : `${files.length} PDF`;
+    return `<button type="button" class="qb-card__copies" data-qb-copies>
+        <span class="qb-card__copies-fan" aria-hidden="true">${fan || '<i class="fas fa-file-pdf"></i>'}</span>
+        <span>Photocopy · ${label}<small>Families can see it. Tap to look.</small></span>
+    </button>`;
+}
+
+function openPhotocopiesForTeacher(photocopies) {
+    import('../../features/photocopies/viewer.js').then((m) => m.openPhotocopyViewer({
+        pages: photocopies?.pages || [], files: photocopies?.files || [], lang: 'en', title: 'Photocopy'
+    })).catch((error) => console.warn('Photocopy viewer failed to open:', error));
+}
+
 export async function openQuestAssignmentModal() {
     const classId = state.get('globalSelectedClassId');
     if (!classId) {
@@ -670,6 +690,9 @@ export async function openQuestAssignmentModal() {
     }
 
     setupLeagueHomeworkImport(classId);
+    const trayReady = import('../../features/photocopies/questBoardTray.js')
+        .then((m) => { m.mountPhotocopyTray(modal); return m; })
+        .catch((error) => { console.warn('Photocopy tray could not load:', error); return null; });
     showAnimatedModal('quest-assignment-modal');
     import('../../features/bookProgress.js').then(m => m.attachBookRecognition(classId)).catch(console.error);
 
@@ -774,11 +797,17 @@ export async function openQuestAssignmentModal() {
                 </div>
                 ${testBadgeHtml}
                 ${formattedContent}
+                ${photocopiesChipHtml(lastAssignment.photocopies)}
             `;
+            previousAssignmentTextEl.querySelector('[data-qb-copies]')?.addEventListener('click', () => {
+                openPhotocopiesForTeacher(lastAssignment.photocopies);
+            });
             // --- SMART FORMATTER END ---
 
             document.getElementById('edit-last-assignment-btn').onclick = () => {
-                currentAssignmentTextarea.value = stripLegacyAssignmentDatePrefix(lastAssignment.text || '');
+                const lastText = stripLegacyAssignmentDatePrefix(lastAssignment.text || '');
+                currentAssignmentTextarea.value = lastText === PHOTOCOPY_ONLY_TEXT ? '' : lastText;
+                trayReady.then((m) => m?.loadPhotocopies(lastAssignment.photocopies || null));
                 modal.dataset.editingId = lastAssignmentDoc.id;
                 document.getElementById('quest-assignment-confirm-btn').innerText = 'Update Assignment';
                 

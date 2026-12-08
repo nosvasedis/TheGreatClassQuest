@@ -170,7 +170,7 @@ function renderSecondTile(homework, parts) {
                 <div class="fp-tile__copy">
                     <p class="fp-tile__kicker">${tr('Homework', 'Εργασία')}</p>
                     <p class="fp-tile__title">${escapeHtml(parts.title === 'Homework' ? tr('Homework', 'Εργασία για το σπίτι') : parts.title)}</p>
-                    <p class="fp-tile__meta">${tr('Set', 'Δόθηκε')} ${escapeHtml(relativeDay(parts.setOn))}</p>
+                    <p class="fp-tile__meta">${tr('Set', 'Δόθηκε')} ${escapeHtml(relativeDay(parts.setOn))}${homework.photocopies?.pages?.length || homework.photocopies?.files?.length ? ` · <i class="fas fa-copy" aria-hidden="true"></i> ${tr('with a photocopy', 'με φωτοτυπία')}` : ''}</p>
                 </div>
             </button>`;
     }

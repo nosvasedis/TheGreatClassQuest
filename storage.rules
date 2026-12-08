@@ -169,6 +169,21 @@ service firebase.storage {
       allow write: if isValidImageWrite() && (ownsFolder(userId) || (hasFullSecretaryConsole() && sameSchoolUser(userId)));
     }
 
+    // Homework photocopies (pages as JPEG pictures, original PDFs) live in the teacher's own
+    // folder: writing needs no Firestore lookup. Families read them (one profile lookup), like
+    // every other school picture; which homework shows them is decided by firestore.rules.
+    function isValidPhotocopyWrite() {
+      return request.resource == null || (
+        (request.resource.size <= 2 * 1024 * 1024 && request.resource.contentType.matches('image/.*')) ||
+        (request.resource.size <= 15 * 1024 * 1024 && request.resource.contentType == 'application/pdf')
+      );
+    }
+
+    match /homework_sheets/{userId}/{fileName} {
+      allow read: if ownsFolder(userId) || hasActiveProfile();
+      allow write: if ownsFolder(userId) && isValidPhotocopyWrite();
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }

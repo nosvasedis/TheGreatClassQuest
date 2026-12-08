@@ -1,0 +1,148 @@
+/* Family Portal: the homework's photocopy clipped to the fridge note (features/parent/homework.js).
+   One big tappable card: the real first page under a black binder clip, the rest stacked behind. */
+
+.fp-copy {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    margin-top: 1rem;
+    padding: 1.15rem 0.95rem 0.95rem;
+    border: 0;
+    border-radius: 0.9rem;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.6)),
+        var(--fp-sky-soft, #deedf8);
+    box-shadow: 0 0 0 2px rgba(63, 130, 181, 0.35), 0 6px 14px rgba(63, 90, 120, 0.15);
+    color: var(--fp-ink, #3f2d24);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fp-copy:hover { transform: translateY(-1px); box-shadow: 0 0 0 2px rgba(63, 130, 181, 0.6), 0 10px 20px rgba(63, 90, 120, 0.2); }
+.fp-copy:active { transform: translateY(1px) scale(0.99); }
+.fp-copy:focus-visible { outline: 3px solid var(--fp-amber, #e3a02f); outline-offset: 3px; }
+
+/* Black binder clip holding the copy to the note */
+.fp-copy__clip {
+    position: absolute;
+    z-index: 2;
+    top: -0.7rem;
+    left: 1.35rem;
+    width: 2.6rem;
+    height: 1.3rem;
+    border-radius: 0.25rem 0.25rem 0.45rem 0.45rem;
+    background: linear-gradient(180deg, #4b4f57, #23252b);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+.fp-copy__clip::before,
+.fp-copy__clip::after {
+    content: '';
+    position: absolute;
+    top: -0.75rem;
+    width: 0.95rem;
+    height: 1rem;
+    border: 2px solid #b9bec7;
+    border-bottom: 0;
+    border-radius: 0.5rem 0.5rem 0 0;
+}
+
+.fp-copy__clip::before { left: 0.2rem; transform: rotate(-12deg); }
+.fp-copy__clip::after { right: 0.2rem; transform: rotate(12deg); }
+
+.fp-copy__pages {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 5.6rem;
+    aspect-ratio: 210 / 297;
+    border-radius: 0.2rem;
+    background: #fff;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06), 0 5px 12px rgba(40, 50, 70, 0.28);
+    color: #c0392b;
+    font-size: 2rem;
+    transform: rotate(-2deg);
+}
+
+.fp-copy__pages img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 0.2rem; }
+
+.fp-copy__pages--stack::before,
+.fp-copy__pages--stack::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 0.2rem;
+    background: #fbfaf6;
+    box-shadow: 0 3px 8px rgba(40, 50, 70, 0.22);
+}
+
+.fp-copy__pages--stack::before { transform: rotate(6deg) translate(6px, 2px); }
+.fp-copy__pages--stack::after { transform: rotate(11deg) translate(11px, 5px); background: #f3f1ea; }
+
+.fp-copy__more {
+    position: absolute;
+    right: -0.55rem;
+    bottom: -0.45rem;
+    min-width: 2rem;
+    height: 2rem;
+    padding: 0 0.35rem;
+    border-radius: 999px;
+    background: var(--fp-terracotta, #cf653d);
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 800;
+    line-height: 2rem;
+    text-align: center;
+    box-shadow: 0 2px 5px rgba(90, 40, 20, 0.35);
+}
+
+.fp-copy__copy { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; padding-right: 2.9rem; }
+
+.fp-copy__kicker {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--fp-sky, #3f82b5);
+}
+
+.fp-copy__title {
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--fp-ink, #3f2d24);
+}
+
+.fp-copy__title small { display: block; font-size: 0.72rem; font-weight: 600; opacity: 0.6; }
+.fp-copy__note { font-size: 0.85rem; line-height: 1.35; color: var(--fp-ink-soft, #7a6557); }
+
+.fp-copy__cta {
+    position: absolute;
+    right: 0.9rem;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 2.7rem;
+    height: 2.7rem;
+    margin-top: -1.35rem;
+    border-radius: 50%;
+    background: var(--fp-sky, #3f82b5);
+    color: #fff;
+    font-size: 1.1rem;
+    box-shadow: 0 3px 0 #2b5f86;
+}
+
+/* Phones: the whole card is the button, so the round eye steps aside for the words. */
+@media (max-width: 480px) {
+    .fp-copy { gap: 0.85rem; padding: 1.1rem 0.8rem 0.85rem; }
+    .fp-copy__pages { width: 4.9rem; }
+    .fp-copy__copy { padding-right: 0; }
+    .fp-copy__cta { display: none; }
+    .fp-copy__title { font-size: 1.05rem; }
+}

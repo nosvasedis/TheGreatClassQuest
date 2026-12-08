@@ -23,6 +23,7 @@ import { classUsesTests, getScheduledAssessmentStatus } from '../../features/ass
 import { decidePreservedTestData, mergeTestHistory } from '../../features/scheduledTestsCore.mjs';
 import { PAGE_AWAITING, PAGE_WRITTEN, buildAwaitingPagePayload, isAwaitingAdventurePage } from '../../features/adventurePageCore.mjs';
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
+import { PHOTOCOPY_ONLY_TEXT } from '../../features/photocopies/photocopyCore.mjs';
 
 const ADVENTURE_LOG_AI_RETRY_DELAYS_MS = [30000, 90000, 240000];
 
@@ -40,14 +41,37 @@ export async function handleSaveQuestAssignment() {
         || state.get('allTeachersClasses').find((item) => item.id === classId)
         || null;
 
-    if (!rawText) {
-        showToast("Please write an assignment before saving.", "info");
+    // The photocopy tray is loaded with the Quest Board; without it there are simply no photocopies.
+    const tray = await import('../../features/photocopies/questBoardTray.js').catch(() => null);
+    const trayHasPages = Boolean(tray?.hasTrayPages());
+
+    if (!rawText && !trayHasPages) {
+        showToast("Please write an assignment (or add a photocopy) before saving.", "info");
         return;
     }
-    const text = rawText;
 
     const btn = document.getElementById('quest-assignment-confirm-btn');
     btn.disabled = true;
+    btn.innerHTML = trayHasPages
+        ? `<i class="fas fa-spinner fa-spin mr-2"></i> Pinning the photocopies...`
+        : `<i class="fas fa-spinner fa-spin mr-2"></i> Saving...`;
+
+    let photocopies = null;
+    try {
+        photocopies = tray ? await tray.collectPhotocopiesForSave() : null;
+    } catch (error) {
+        showToast(error.message, 'error');
+        btn.disabled = false;
+        btn.innerText = document.getElementById('quest-assignment-modal')?.dataset.editingId ? 'Update Assignment' : 'Save Assignment';
+        return;
+    }
+    const text = rawText || (photocopies ? PHOTOCOPY_ONLY_TEXT : '');
+    if (!text) {
+        showToast("Please write an assignment before saving.", "info");
+        btn.disabled = false;
+        btn.innerText = 'Save Assignment';
+        return;
+    }
     btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i> Saving...`;
 
     try {
@@ -97,11 +121,14 @@ export async function handleSaveQuestAssignment() {
             text,
             testData: testDataToSave, // Saves either the new one OR the preserved old one
             ...(testHistoryToSave.length ? { testHistory: testHistoryToSave } : {}),
+            ...(photocopies ? { photocopies } : {}),
             createdAt: serverTimestamp(),
             createdBy: { uid: state.get('currentUserId'), name: state.get('currentTeacherName') }
         }, state.getActiveSchoolYearKey()));
 
         await batch.commit();
+        // Pages taken off, and the photocopies of the homework this one replaced, are tidied away.
+        tray?.afterPhotocopiesSaved(photocopies, existingDocs.map((a) => a.photocopies).filter(Boolean));
 
         const optimisticAssignment = {
             id: newDocRef.id,
@@ -109,6 +136,7 @@ export async function handleSaveQuestAssignment() {
             text,
             testData: testDataToSave,
             ...(testHistoryToSave.length ? { testHistory: testHistoryToSave } : {}),
+            ...(photocopies ? { photocopies } : {}),
             schoolYearKey: state.getActiveSchoolYearKey(),
             createdAt: { seconds: Math.floor(Date.now() / 1000) },
             createdBy: { uid: state.get('currentUserId'), name: state.get('currentTeacherName') }
@@ -132,7 +160,8 @@ export async function handleSaveQuestAssignment() {
             text,
             lessonDate: testDataToSave?.date || getTodayDateString(),
             title: testDataToSave?.title || (classData?.name ? `${classData.name} Homework` : 'Quest Assignment'),
-            testData: testDataToSave
+            testData: testDataToSave,
+            photocopies
         }).catch((syncError) => {
             console.error('Error syncing quest assignment to parent homework:', syncError);
             showToast('Quest assignment saved, but parent homework did not sync.', 'error');

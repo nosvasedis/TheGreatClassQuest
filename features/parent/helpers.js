@@ -1,4 +1,5 @@
 // features/parent/helpers.js — shared data helpers for the Family Portal
+import { PHOTOCOPY_ONLY_TEXT } from '../photocopies/photocopyCore.mjs';
 import * as state from '../../state.js';
 import { TRAINING_HERO, normalizeHeroClass } from '../heroClassNames.mjs';
 
@@ -359,6 +360,8 @@ export function splitHomework(item = {}) {
         const topics = line.match(/^Curriculum:\s*(.+)$/i);
         if (test) testTitle = test[1].trim();
         else if (topics) curriculum = topics[1].trim();
+        // Homework that is only a photocopy carries a stand-in line; the photocopy says it all.
+        else if (line.trim() === PHOTOCOPY_ONLY_TEXT) return;
         else kept.push(line);
     });
     const testDate = item.sourceTestDate || null;

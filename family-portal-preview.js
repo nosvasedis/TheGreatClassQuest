@@ -1,5 +1,5 @@
 // Dev-only preview of the Family Portal with sample data. Open /family-portal-preview.html under `npm run dev`.
-// ?tab=home|homework|progress|messages  ?lang=el  ?empty=1  ?holiday=1  ?view=thread|compose  ?bare=1 (no new fields)
+// ?tab=home|homework|progress|messages  ?copies=0|N  ?lang=el  ?empty=1  ?holiday=1  ?view=thread|compose  ?bare=1 (no new fields)
 import { roleShellsHTML } from './templates/roles.js';
 import * as state from './state.js';
 
@@ -95,6 +95,25 @@ if (lastYear) {
     snapshot.recentCelebrations = [...(snapshot.recentCelebrations || []), { reason: 'focus', stars: 1, note: 'Last June', date: '2026-06-10' }];
 }
 state.setCurrentParentSnapshot(snapshot);
+// ?copies=0 hides the sample photocopy; ?copies=N gives the homework N worksheet pages.
+const sampleSheet = (n) => {
+    const c = document.createElement('canvas');
+    c.width = 840; c.height = 1188;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#222'; g.font = 'bold 44px Arial'; g.fillText(`Unit 3 · Worksheet ${n}`, 60, 110);
+    g.font = '28px Arial'; g.fillText('Name: ____________________   Class: ________', 60, 175);
+    for (let i = 0; i < 9; i += 1) {
+        g.fillText(`${i + 1}. Yesterday I ______ (go) to the park with my ______.`, 60, 270 + i * 95);
+        g.strokeStyle = '#bbb'; g.beginPath(); g.moveTo(90, 300 + i * 95); g.lineTo(780, 300 + i * 95); g.stroke();
+    }
+    return c.toDataURL('image/jpeg', 0.85);
+};
+const copyCount = Number(params.get('copies') ?? 3);
+const samplePhotocopies = copyCount > 0 ? {
+    pages: Array.from({ length: copyCount }, (_, i) => { const url = sampleSheet(i + 1); return { url, thumb: url, path: `homework_sheets/t/${i}.jpg`, w: 840, h: 1188 }; }),
+    files: []
+} : null;
 state.setCurrentParentHomework(empty ? [] : [
     ...(lastYear ? [{
         id: 'hw-old', classId: 'class_keys', sourceClassId: 'class_keys', title: 'Quest Assignment: Homework', publishedAt: '2026-06-05T10:00:00.000Z', updatedAt: '2026-06-05T10:00:00.000Z',
@@ -103,7 +122,8 @@ state.setCurrentParentHomework(empty ? [] : [
     {
         id: 'hw1', title: 'Quest Assignment: Homework', publishedAt: day(-1).toISOString(),
         body: 'Workbook page 24, exercises 1 to 3.\nLearn the new words on page 22.\nUpcoming test: Unit 3 Test on Tuesday.\nCurriculum: Unit 3 vocabulary, past simple',
-        sourceTestDate: iso(6), ...(lastYear ? { classId: 'class_jb' } : {})
+        sourceTestDate: iso(6), ...(lastYear ? { classId: 'class_jb' } : {}),
+        ...(samplePhotocopies ? { photocopies: samplePhotocopies } : {})
     },
     { id: 'hw2', ...(lastYear ? { classId: 'class_jb' } : {}), title: 'Quest Assignment: Homework', publishedAt: day(-5).toISOString(), body: 'Read pages 18-19 aloud to someone at home.' }
 ]);

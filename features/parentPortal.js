@@ -4,7 +4,7 @@ import { postCommunicationMessage, sendFamilyMessage } from '../utils/adminRunti
 import { showToast } from '../ui/effects.js';
 import { activateParentTab as activateRoleParentTab, getStoredRoleTab } from '../ui/roles/navigation.js';
 import { renderParentHome, updateParentHeader } from './parent/home.js';
-import { renderParentHomework, downloadTestCalendarEvent } from './parent/homework.js';
+import { renderParentHomework, downloadTestCalendarEvent, openHomeworkPhotocopy } from './parent/homework.js';
 import { renderParentProgress } from './parent/progress.js';
 import { renderParentMessages, getActiveThread, absenceStarter } from './parent/messages.js';
 import { renderParentTips, toggleTipTried, showNextQuestion, handleTipsControl } from './parent/tips.js';
@@ -350,6 +350,12 @@ export function wireParentPortalListeners({ onLogout, onRefresh, onSelectThread 
         if (composeLink) {
             openMessagesView('compose', { composeTopic: composeLink.dataset.parentCompose });
             prefillCompose(composeLink.dataset.parentCompose);
+            return;
+        }
+
+        const copyBtn = event.target.closest('[data-parent-photocopy]');
+        if (copyBtn) {
+            openHomeworkPhotocopy(copyBtn.dataset.parentPhotocopy);
             return;
         }
 

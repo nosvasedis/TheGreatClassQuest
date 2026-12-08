@@ -3,6 +3,7 @@ const { getAuth } = require('firebase-admin/auth');
 const { FieldPath, FieldValue, Timestamp, getFirestore } = require('firebase-admin/firestore');
 const crypto = require('node:crypto');
 const { publicEmberNote, mergePublishedEmber } = require('./campfireCore.cjs');
+const { sanitizePhotocopies } = require('./photocopies.cjs');
 // Every function is 2nd gen (Cloud Run functions), which is what lets them run on Node.js 24.
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
@@ -1753,6 +1754,12 @@ exports.syncQuestAssignmentToParentHomework = callable(async (request) => {
   }
 
   const { caller, classData } = await requireClassManager(request, classId);
+  // Photocopy pages a teacher uploaded to their own homework_sheets folder (anything else is dropped).
+  // The class teacher's own pages stay when someone else (the Secretary moving a test) syncs it.
+  const photocopyOwners = [caller.uid, classData.createdBy?.uid].filter(Boolean);
+  const photocopies = photocopyOwners
+    .map((uid) => sanitizePhotocopies(request.data?.photocopies, { uid }))
+    .find(Boolean) || null;
   const className = classData.name || '';
   const effectiveLessonDate = lessonDate || String(testData?.date || '').trim();
   const effectiveTitle = title || normalizeHomeworkTitleFromAssignment(className, testData);
@@ -1790,6 +1797,7 @@ exports.syncQuestAssignmentToParentHomework = callable(async (request) => {
       sourceType: 'quest-assignment',
       sourceClassId: classId,
       sourceTestDate: String(testData?.date || '').trim() || null,
+      photocopies: photocopies || null,
       publishedBy: { uid: caller.uid, role: caller.profile.role || 'teacher' },
       publishedAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp()

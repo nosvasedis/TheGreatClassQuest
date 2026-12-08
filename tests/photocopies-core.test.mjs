@@ -72,3 +72,14 @@ test('storage rules give photocopies a teacher-owned folder with no Firestore lo
     assert.match(write, /ownsFolder\(userId\) && isValidPhotocopyWrite\(\)/);
     assert.doesNotMatch(write, /firestore|hasActiveProfile|isTeacher/);
 });
+
+test('PDFs and Word files are recognised; old .doc is told apart', async () => {
+    const { documentKind } = await import('../features/photocopies/photocopyCore.mjs');
+    assert.equal(documentKind({ name: 'Unit 3.PDF' }), 'pdf');
+    assert.equal(documentKind({ name: 'x', type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), 'docx');
+    assert.equal(documentKind({ name: 'homework_sheets/t1/abc.docx' }), 'docx');
+    assert.equal(documentKind({ name: 'old.doc' }), 'doc');
+    assert.equal(documentKind({ name: 'photo.jpg', type: 'image/jpeg' }), '');
+    const rules = readFileSync(new URL('../storage.rules', import.meta.url), 'utf8');
+    assert.match(rules, /wordprocessingml\.document/);
+});

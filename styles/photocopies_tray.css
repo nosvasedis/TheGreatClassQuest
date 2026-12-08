@@ -321,6 +321,7 @@
 
 .qbp-file.is-error { box-shadow: 0 0 0 2px #d63a3a; }
 .qbp-file__icon { color: #c0392b; font-size: 1.2rem; }
+.qbp-file__icon--word { color: #2b579a; }
 .qbp-file__text { display: flex; flex-direction: column; min-width: 0; font-size: 0.78rem; color: #6b5330; }
 .qbp-file__text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #3b2a10; font-size: 0.86rem; }
 

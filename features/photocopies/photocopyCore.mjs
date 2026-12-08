@@ -17,6 +17,22 @@ export const MAX_PAGE_BYTES = 2 * 1024 * 1024;
 export const PAGE_LONG_SIDE = 2000;
 export const THUMB_LONG_SIDE = 480;
 
+/** Original files kept beside their page pictures, by kind. */
+export const DOCUMENT_TYPES = {
+    pdf: { ext: 'pdf', type: 'application/pdf' },
+    docx: { ext: 'docx', type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }
+};
+
+/** 'pdf', 'docx', 'doc' (old Word: not readable here) or '' for anything else. Takes a File or { name }. */
+export function documentKind(file) {
+    const name = String(file?.name || '').toLowerCase();
+    const type = String(file?.type || '').toLowerCase();
+    if (type === DOCUMENT_TYPES.pdf.type || name.endsWith('.pdf')) return 'pdf';
+    if (type === DOCUMENT_TYPES.docx.type || name.endsWith('.docx')) return 'docx';
+    if (type === 'application/msword' || name.endsWith('.doc')) return 'doc';
+    return '';
+}
+
 /** Homework saved with photocopies and no words gets this text (families see a Greek line instead). */
 export const PHOTOCOPY_ONLY_TEXT = 'Photocopy: see the pages.';
 

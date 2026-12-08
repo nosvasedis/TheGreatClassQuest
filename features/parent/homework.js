@@ -20,6 +20,7 @@ import {
 } from './helpers.js';
 import { bi, getLang } from './i18n.js';
 import '../../styles/family_portal_photocopies.css';
+import { documentKind } from '../photocopies/photocopyCore.mjs';
 
 /** The homework's photocopy, clipped to the note: the first page, the rest stacked behind it. */
 function renderPhotocopies(item) {
@@ -31,12 +32,12 @@ function renderPhotocopies(item) {
     const first = pages[0];
     const label = count
         ? tr(count === 1 ? '1 page' : `${count} pages`, count === 1 ? '1 σελίδα' : `${count} σελίδες`)
-        : tr('PDF file', 'Αρχείο PDF');
+        : (documentKind({ name: files[0].path || files[0].name }) === 'docx' ? tr('Word file', 'Αρχείο Word') : tr('PDF file', 'Αρχείο PDF'));
     return `
         <button type="button" class="fp-copy" data-parent-photocopy="${escapeHtml(item.id)}" aria-label="${escapeHtml(tr(`Look at the photocopy (${label})`, `Δείτε τη φωτοτυπία (${label})`))}">
             <span class="fp-copy__clip" aria-hidden="true"></span>
             <span class="fp-copy__pages${count > 1 ? ' fp-copy__pages--stack' : ''}" aria-hidden="true">
-                ${first ? `<img src="${escapeHtml(first.thumb || first.url)}" alt="" loading="lazy">` : '<i class="fas fa-file-pdf"></i>'}
+                ${first ? `<img src="${escapeHtml(first.thumb || first.url)}" alt="" loading="lazy">` : `<i class="fas ${documentKind({ name: files[0].path || files[0].name }) === 'docx' ? 'fa-file-word' : 'fa-file-pdf'}"></i>`}
                 ${count > 1 ? `<span class="fp-copy__more">+${count - 1}</span>` : ''}
             </span>
             <span class="fp-copy__copy">

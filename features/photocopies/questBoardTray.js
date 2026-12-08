@@ -1,5 +1,5 @@
 // features/photocopies/questBoardTray.js — the Quest Board's photocopy tray: a teacher snaps or
-// drops a worksheet (photos, scans or PDFs), and the pages upload in the background while they
+// drops a worksheet (photos, scans, PDFs or Word documents), and the pages upload in the background while they
 // write the homework. Saving the homework attaches them; families see them in the Family Portal.
 import '../../styles/photocopies_tray.css';
 import { storage, ref as storageRef, uploadBytesResumable, getDownloadURL, deleteObject } from '../../firebase.js';
@@ -12,6 +12,8 @@ import {
     MAX_FILES,
     MAX_PDF_BYTES,
     sanitizePhotocopies,
+    documentKind,
+    DOCUMENT_TYPES,
     droppedPhotocopyPaths,
     photocopyPaths,
     pageCountLabel
@@ -30,7 +32,7 @@ function newTray(root, board) {
         files: [],        // { id, name, size, status, progress, uploaded }
         orphans: new Set(), // uploaded this session, no longer used: deleted after save or close
         saved: null,      // photocopies of the homework being edited (still in use until saved)
-        busy: 0,          // PDFs being drawn
+        busy: 0,          // PDFs / Word files being drawn
         committed: false
     };
 }
@@ -107,11 +109,12 @@ async function uploadPage(page) {
     render();
 }
 
-async function uploadPdfFile(entry, file) {
+async function uploadDocumentFile(entry, file) {
     entry.status = 'uploading';
     try {
-        const path = `${PHOTOCOPY_FOLDER}/${uid()}/${stamp()}.pdf`;
-        const url = await uploadBlob(file, path, 'application/pdf', (p) => { entry.progress = p; });
+        const { ext, type } = DOCUMENT_TYPES[entry.kind];
+        const path = `${PHOTOCOPY_FOLDER}/${uid()}/${stamp()}.${ext}`;
+        const url = await uploadBlob(file, path, type, (p) => { entry.progress = p; });
         if (!tray || !tray.files.includes(entry)) {
             forget([path]);
             return;
@@ -119,7 +122,7 @@ async function uploadPdfFile(entry, file) {
         entry.uploaded = { url, path, name: entry.name, size: entry.size };
         entry.status = 'done';
     } catch (error) {
-        console.warn('Photocopy PDF upload failed:', error);
+        console.warn('Photocopy document upload failed:', error);
         if (tray) entry.status = 'error';
     }
     render();
@@ -143,31 +146,36 @@ function addPageFromSource(source, { clean = false, fromPdf = '' } = {}) {
     return page;
 }
 
-async function addPdf(file) {
+const KIND_WORD = { pdf: 'PDF', docx: 'Word file' };
+
+async function addDocument(file, kind) {
     if (file.size > MAX_PDF_BYTES) {
         showToast(`"${file.name}" is too big (over ${Math.round(MAX_PDF_BYTES / 1048576)} MB). Try saving it smaller, or snap the pages instead.`, 'info');
         return;
     }
     if (tray.files.length >= MAX_FILES) {
-        showToast(`Up to ${MAX_FILES} PDFs per homework.`, 'info');
+        showToast(`Up to ${MAX_FILES} files (PDF or Word) per homework.`, 'info');
         return;
     }
-    const entry = { id: nextId(), name: file.name || 'photocopy.pdf', size: file.size, status: 'drawing', progress: 0, uploaded: null };
+    const entry = { id: nextId(), kind, name: file.name || `photocopy.${DOCUMENT_TYPES[kind].ext}`, size: file.size, status: 'drawing', progress: 0, uploaded: null };
     tray.files.push(entry);
     tray.busy += 1;
     render();
-    uploadPdfFile(entry, file);
+    uploadDocumentFile(entry, file);
+    const word = KIND_WORD[kind];
     try {
-        const { drawPdfPages } = await import('./pdfPages.js');
-        const { total, drawn } = await drawPdfPages(file, (canvas) => {
+        const draw = kind === 'docx'
+            ? (await import('./docxPages.js')).drawDocxPages
+            : (await import('./pdfPages.js')).drawPdfPages;
+        const { total, drawn } = await draw(file, (canvas) => {
             if (!tray) return;
             addPageFromSource(canvas, { fromPdf: entry.id });
             render();
         });
-        if (total > drawn) showToast(`Only the first ${drawn} pages of "${entry.name}" are shown as pictures; families can still open the whole PDF.`, 'info');
+        if (total > drawn) showToast(`Only the first ${drawn} pages of "${entry.name}" are shown as pictures; families can still open the whole ${word}.`, 'info');
     } catch (error) {
-        console.warn('PDF pages could not be drawn:', error);
-        showToast(`The pages of "${entry.name}" could not be shown as pictures; families get the PDF to open instead.`, 'info');
+        console.warn(`${word} pages could not be drawn:`, error);
+        showToast(`The pages of "${entry.name}" could not be shown as pictures; families get the ${word} to open instead.`, 'info');
     } finally {
         if (tray) {
             tray.busy -= 1;
@@ -182,8 +190,13 @@ async function addFiles(list, { fromCamera = false } = {}) {
     if (!files.length) return;
     let skipped = 0;
     for (const file of files) {
-        if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '')) {
-            await addPdf(file);
+        const kind = documentKind(file);
+        if (kind === 'doc') {
+            showToast(`"${file.name}" is an old Word file (.doc). In Word choose Save As → Word Document (.docx) or PDF, then add it again.`, 'info');
+            continue;
+        }
+        if (kind) {
+            await addDocument(file, kind);
             continue;
         }
         if (!IMAGE_TYPES.test(file.type || '') && !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name || '')) {
@@ -205,7 +218,7 @@ async function addFiles(list, { fromCamera = false } = {}) {
             showToast(`"${file.name || 'That picture'}" could not be opened. Try a JPG or PNG.`, 'info');
         }
     }
-    if (skipped) showToast('Only photos, scans and PDFs can be added as photocopies.', 'info');
+    if (skipped) showToast('Photocopies can be photos, scans, PDFs or Word (.docx) files.', 'info');
     render();
 }
 
@@ -258,7 +271,7 @@ function removePage(page) {
     tray.pages = tray.pages.filter((p) => p !== page);
     page.uploadToken = (page.uploadToken || 0) + 1;
     if (page.uploaded && !page.existing) photocopyPaths({ pages: [page.uploaded] }).forEach((p) => tray.orphans.add(p));
-    // A PDF whose pages are all gone goes too.
+    // A PDF or Word file whose pages are all gone goes too.
     if (page.fromPdf && !tray.pages.some((p) => p.fromPdf === page.fromPdf)) {
         const file = tray.files.find((f) => f.id === page.fromPdf);
         if (file && tray.busy === 0) removeFile(file);
@@ -325,7 +338,7 @@ function fileHtml(file) {
             : 'Uploading…';
     return `
         <li class="qbp-file${file.status === 'error' ? ' is-error' : ''}" data-qbp-file="${file.id}">
-            <span class="qbp-file__icon" aria-hidden="true"><i class="fas fa-file-pdf"></i></span>
+            <span class="qbp-file__icon qbp-file__icon--${file.kind === 'docx' ? 'word' : 'pdf'}" aria-hidden="true"><i class="fas ${file.kind === 'docx' ? 'fa-file-word' : 'fa-file-pdf'}"></i></span>
             <span class="qbp-file__text"><strong>${escapeHtml(file.name)}</strong><span>${kb ? `${kb} · ` : ''}${note}</span></span>
             <button type="button" class="qbp-file__bin" data-qbp-remove-file aria-label="Remove ${escapeHtml(file.name)}"><i class="fas fa-xmark"></i></button>
         </li>`;
@@ -349,16 +362,16 @@ function render() {
                 <span class="qbp-tray__stack" aria-hidden="true"><span></span><span></span><span></span></span>
                 <div class="qbp-tray__copy">
                     <p class="qbp-tray__title">Giving out a photocopy?</p>
-                    <p class="qbp-tray__hint">${touch ? 'Snap each page with the camera, or pick photos or a PDF.' : 'Drop a scan, photo or PDF here, paste a picture (Ctrl+V), or choose files.'} Families see it with the homework.</p>
+                    <p class="qbp-tray__hint">${touch ? 'Snap each page with the camera, or pick photos, a PDF or a Word file.' : 'Drop a scan, photo, PDF or Word file here, paste a picture (Ctrl+V), or choose files.'} Families see it with the homework.</p>
                 </div>
                 <div class="qbp-tray__actions">
                     <button type="button" class="qbp-btn qbp-btn--camera" data-qbp-camera><i class="fas fa-camera" aria-hidden="true"></i><span>${touch ? 'Snap a page' : 'Take a photo'}</span></button>
-                    <button type="button" class="qbp-btn" data-qbp-pick><i class="fas fa-paperclip" aria-hidden="true"></i><span>Photos or PDF</span></button>
+                    <button type="button" class="qbp-btn" data-qbp-pick><i class="fas fa-paperclip" aria-hidden="true"></i><span>Photos, PDF or Word</span></button>
                 </div>
             </div>` : `
             <ol class="qbp-sheets" data-qbp-drop>
                 ${pages.map((page, i) => sheetHtml(page, i, count)).join('')}
-                ${tray.busy ? '<li class="qbp-sheet qbp-sheet--drawing" aria-label="Reading the PDF pages"><span class="qbp-sheet__paper"><i class="fas fa-file-pdf"></i><span>Reading the PDF…</span></span></li>' : ''}
+                ${tray.busy ? '<li class="qbp-sheet qbp-sheet--drawing" aria-label="Reading the pages"><span class="qbp-sheet__paper"><i class="fas fa-file-lines"></i><span>Reading the pages…</span></span></li>' : ''}
                 ${count < MAX_PAGES ? `
                 <li class="qbp-add">
                     <button type="button" class="qbp-add__btn qbp-add__btn--camera" data-qbp-camera><i class="fas fa-camera" aria-hidden="true"></i><span>${count ? 'Snap next page' : 'Snap a page'}</span></button>
@@ -368,7 +381,7 @@ function render() {
             ${files.length ? `<ul class="qbp-files">${files.map(fileHtml).join('')}</ul>` : ''}
             ${pages.some((p) => p.clean) ? '<p class="qbp-note"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Photos are cleaned to look photocopied (white paper, dark ink). Tap the wand on a page to keep the original photo.</p>' : ''}`}
         <input type="file" class="hidden" data-qbp-input-camera accept="image/*" capture="environment">
-        <input type="file" class="hidden" data-qbp-input-files accept="image/*,application/pdf,.pdf,.heic,.heif" multiple>`;
+        <input type="file" class="hidden" data-qbp-input-files accept="image/*,application/pdf,.pdf,.heic,.heif,.docx,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" multiple>`;
 }
 
 // ── Viewer for the teacher (same light table families get) ──────────────────────────
@@ -459,7 +472,7 @@ function wire(root, board) {
     // A picture pasted while the board is open (a screenshot, a copied scan) becomes a page.
     board.addEventListener('paste', (event) => {
         if (!tray) return;
-        const files = [...(event.clipboardData?.files || [])].filter((f) => IMAGE_TYPES.test(f.type) || f.type === 'application/pdf');
+        const files = [...(event.clipboardData?.files || [])].filter((f) => IMAGE_TYPES.test(f.type) || documentKind(f));
         if (!files.length) return;
         event.preventDefault();
         addFiles(files);
@@ -506,7 +519,7 @@ export function loadPhotocopies(photocopies) {
         id: nextId(), source: null, turns: 0, clean: false, fromPdf: '',
         preview: page.thumb, status: 'done', progress: 1, uploaded: page, existing: true
     }));
-    tray.files = (clean?.files || []).map((file) => ({ id: nextId(), name: file.name, size: file.size, status: 'done', uploaded: file, existing: true }));
+    tray.files = (clean?.files || []).map((file) => ({ id: nextId(), kind: documentKind({ name: file.path }) || 'pdf', name: file.name, size: file.size, status: 'done', uploaded: file, existing: true }));
     render();
 }
 

@@ -3,7 +3,7 @@
 // teacher's Quest Board. Built for parents who are not at home with apps: every button says what
 // it does in words, in Greek first for Greek families.
 import '../../styles/photocopies_viewer.css';
-import { pageCountLabel } from './photocopyCore.mjs';
+import { pageCountLabel, documentKind } from './photocopyCore.mjs';
 
 const WORDS = {
     close: ['Close', 'Κλείσιμο'],
@@ -12,6 +12,7 @@ const WORDS = {
     save: ['Save page', 'Αποθήκευση'],
     print: ['Print', 'Εκτύπωση'],
     pdf: ['Open PDF', 'Άνοιγμα PDF'],
+    word: ['Open in Word', 'Άνοιγμα Word'],
     page: ['Page', 'Σελίδα'],
     of: ['of', 'από'],
     zoom: ['Double-tap or pinch to zoom', 'Πατήστε δύο φορές ή ανοίξτε με δύο δάχτυλα για μεγέθυνση'],
@@ -83,7 +84,10 @@ export function openPhotocopyViewer({ pages = [], files = [], start = 0, lang = 
         <div class="pcv__bar">
             <button type="button" class="pcv__btn" data-pcv-save><i class="fas fa-download" aria-hidden="true"></i><span>${sayBi('save', lang)}</span></button>
             <button type="button" class="pcv__btn" data-pcv-print><i class="fas fa-print" aria-hidden="true"></i><span>${sayBi('print', lang)}</span></button>
-            ${files.length ? `<a class="pcv__btn" href="${esc(files[0].url)}" target="_blank" rel="noopener"><i class="fas fa-file-pdf" aria-hidden="true"></i><span>${sayBi('pdf', lang)}</span></a>` : ''}
+            ${files.slice(0, 2).map((file) => {
+                const word = documentKind({ name: file.path || file.name }) === 'docx';
+                return `<a class="pcv__btn" href="${esc(file.url)}" target="_blank" rel="noopener" ${word ? `download="${esc(file.name || 'photocopy.docx')}"` : ''}><i class="fas ${word ? 'fa-file-word' : 'fa-file-pdf'}" aria-hidden="true"></i><span>${sayBi(word ? 'word' : 'pdf', lang)}</span></a>`;
+            }).join('')}
             <span class="pcv__zoom">
                 <button type="button" class="pcv__btn pcv__btn--round" data-pcv-zoom="-1" aria-label="${esc(say('zoomOut', lang))}"><i class="fas fa-magnifying-glass-minus" aria-hidden="true"></i></button>
                 <button type="button" class="pcv__btn pcv__btn--round" data-pcv-zoom="1" aria-label="${esc(say('zoomIn', lang))}"><i class="fas fa-magnifying-glass-plus" aria-hidden="true"></i></button>

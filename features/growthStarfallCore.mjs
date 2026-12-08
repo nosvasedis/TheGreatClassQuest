@@ -29,6 +29,6 @@ export function buildGrowthStarfallNote({ trialType = 'test', jump = 0, story = 
 }
 
 export function buildShineStarfallNote({ trialType = 'test', story = 'excellence' } = {}) {
-    if (trialType === 'dictation' && story === 'run') return `${SHINE_STARFALL_NOTE_PREFIX} on a dictation: three strong dictations in a row.`;
+    if (trialType === 'dictation' && story === 'run') return `${SHINE_STARFALL_NOTE_PREFIX} on a dictation: two strong dictations in a row.`;
     return `${SHINE_STARFALL_NOTE_PREFIX} on a ${trialType === 'dictation' ? 'dictation' : 'test'}.`;
 }

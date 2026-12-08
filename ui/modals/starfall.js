@@ -54,7 +54,7 @@ export function starfallReason(student = {}) {
         if (student.story === 'comeback') return `Comeback: +${jump} points after a hard paper`;
         return `Growth Starfall: about ${jump} points above their usual level`;
     }
-    if (student.story === 'run') return 'Three strong dictations in a row';
+    if (student.story === 'run') return 'Two strong dictations in a row';
     return student.trialType === 'dictation' ? 'A brilliant dictation' : 'A test at 95% or more';
 }
 
@@ -162,7 +162,7 @@ export function prepareStarfall({ mode, students, onBestow, close, delayed = nul
             msg.innerHTML = s.kind === 'growth'
                 ? `${growthLine}, and a star slipped from the sky just for them.`
                 : s.story === 'run'
-                    ? `${who} wrote three strong dictations in a row, and a star slipped from the sky just for them.`
+                    ? `${who} wrote two strong dictations in a row, and a star slipped from the sky just for them.`
                     : `The stars noticed ${who}'s brilliant ${trial}, and one slipped from the sky just for them.`;
         }
     } else {

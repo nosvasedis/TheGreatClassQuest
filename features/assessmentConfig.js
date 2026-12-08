@@ -433,7 +433,7 @@ export function getWeightedAcademicAverage(testScores = [], dictationScores = []
 export function qualifiesForHighScore(scoreRecord, type = scoreRecord?.type || 'test', classData = null, schoolDefaults = getSchoolAssessmentDefaults()) {
     const normalized = getNormalizedPercentForScore(scoreRecord, classData, schoolDefaults);
     if (!Number.isFinite(normalized)) return false;
-    if (type === 'dictation') return normalized > 85;
+    if (type === 'dictation') return normalized > 84;
     return normalized >= 95;
 }
 

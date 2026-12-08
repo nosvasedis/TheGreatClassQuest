@@ -72,15 +72,16 @@ test('comeback: back above the usual level after a hard paper', () => {
     assert.equal(judgeStarfall({ type: 'test', percent: 70, history: h(70, 72, 68, 71, 52) }).eligible, false);
 });
 
-test('dictation runs pay on every third strong dictation in a row, at most twice a month', () => {
+test('dictation runs pay on every second strong dictation in a row, at most twice a month', () => {
     const strong = (n) => Array.from({ length: n }, () => ({ percent: 90, high: true }));
-    assert.equal(strongRunLength([...strong(2)], true), 3);
-    assert.equal(judgeStarfall({ type: 'dictation', percent: 90, high: true, history: strong(2) }).story, 'run');
-    assert.equal(judgeStarfall({ type: 'dictation', percent: 90, high: true, history: strong(3) }).eligible, false);
-    assert.equal(judgeStarfall({ type: 'dictation', percent: 90, high: true, history: strong(5) }).story, 'run');
+    assert.equal(strongRunLength(strong(1), true), 2);
+    assert.equal(judgeStarfall({ type: 'dictation', percent: 90, high: true, history: strong(1) }).story, 'run');
+    assert.equal(judgeStarfall({ type: 'dictation', percent: 90, high: true, history: strong(2) }).eligible, false);
+    assert.equal(judgeStarfall({ type: 'dictation', percent: 90, high: true, history: strong(3) }).story, 'run');
+    assert.equal(judgeStarfall({ type: 'dictation', percent: 90, high: true, history: [] }).eligible, false);
     // A weak one in between restarts the run.
-    assert.equal(judgeStarfall({ type: 'dictation', percent: 90, high: true, history: [...strong(4), { percent: 60, high: false }, ...strong(1)] }).eligible, false);
-    assert.equal(judgeStarfall({ type: 'dictation', percent: 90, high: true, history: strong(2), month: { dictationShine: 2 } }).reason, 'dictation_monthly_cap');
+    assert.equal(judgeStarfall({ type: 'dictation', percent: 90, high: true, history: [...strong(3), { percent: 60, high: false }] }).eligible, false);
+    assert.equal(judgeStarfall({ type: 'dictation', percent: 90, high: true, history: strong(1), month: { dictationShine: 2 } }).reason, 'dictation_monthly_cap');
 });
 
 test('growth once a month, and a 2-star monthly ceiling over everything', () => {
@@ -109,6 +110,7 @@ test('notes tell the stories and keep growth out of the dictation cap', () => {
     assert.match(buildGrowthStarfallNote({ trialType: 'test', jump: 12, story: 'climb' }), /steady climb/);
     assert.match(buildGrowthStarfallNote({ trialType: 'dictation', jump: 23, story: 'comeback' }), /comeback/);
     assert.equal(buildGrowthStarfallNote({ trialType: 'dictation', story: 'comeback' }).includes('dictation'), false);
+    assert.match(buildShineStarfallNote({ trialType: 'dictation', story: 'run' }), /two strong/);
     const run = buildShineStarfallNote({ trialType: 'dictation', story: 'run' });
     assert.equal(run.includes('dictation'), true);
     assert.equal(isStarfallNote(run), true);

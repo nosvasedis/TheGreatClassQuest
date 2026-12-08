@@ -7,7 +7,7 @@
  *
  *   Shine (excellence)
  *     - Test at 95% or more.
- *     - Dictation run: every third strong dictation (over 85%) in a row, across month ends.
+ *     - Dictation run: every second strong dictation (over 84%) in a row, across month ends.
  *       At most 2 of these a month.
  *   Growth (the scholar against their own history, never against classmates)
  *     - Leap: well above their usual level (median of their last 5 papers of the same kind).
@@ -27,7 +27,7 @@
 export const STARFALL_RULES = Object.freeze({
     stars: Object.freeze({ test: 1, dictation: 0.5 }),
     /** A strong dictation run pays on every Nth strong dictation in a row. */
-    dictationRun: 3,
+    dictationRun: 2,
     dictationShinePerMonth: 2,
     growth: Object.freeze({
         minPrior: 3,
@@ -130,7 +130,7 @@ function growthStory({ percent, history, ease, rules }) {
  * @param {object} input
  * @param {'test'|'dictation'} input.type
  * @param {number} input.percent            the new mark, 0-100
- * @param {boolean} input.high              classic high score (test ≥ 95, dictation > 85)
+ * @param {boolean} input.high              classic high score (test ≥ 95, dictation > 84)
  * @param {Array<{percent:number, high?:boolean, classMean?:number}>} input.history
  *        earlier papers of the same kind, oldest first (class average of each paper when known)
  * @param {number} [input.classMeanNow]     classmates' average on this paper (when enough sat it)

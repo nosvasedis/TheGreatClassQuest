@@ -120,6 +120,14 @@ export function droppedPhotocopyPaths(before, after) {
     return photocopyPaths(before).filter((path) => !keep.has(path));
 }
 
+/** Earlier photocopies first, then the new pages; a page already there is not added twice. */
+export function mergePhotocopies(earlier, added) {
+    const seen = new Set();
+    const pages = [...(earlier?.pages || []), ...(added?.pages || [])].filter((p) => p?.path && !seen.has(p.path) && seen.add(p.path));
+    const files = [...(earlier?.files || []), ...(added?.files || [])].filter((f) => f?.path && !seen.has(f.path) && seen.add(f.path));
+    return sanitizePhotocopies({ pages, files });
+}
+
 /** "1 page" / "3 pages", in English or Greek. */
 export function pageCountLabel(count, greek = false) {
     if (greek) return count === 1 ? '1 σελίδα' : `${count} σελίδες`;

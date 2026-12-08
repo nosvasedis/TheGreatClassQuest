@@ -22,7 +22,7 @@ import { classUsesTests, getScheduledAssessmentStatus } from '../../features/ass
 import { decidePreservedTestData, mergeTestHistory } from '../../features/scheduledTestsCore.mjs';
 import { PAGE_AWAITING, PAGE_WRITTEN, buildAwaitingPagePayload, isAwaitingAdventurePage } from '../../features/adventurePageCore.mjs';
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
-import { PHOTOCOPY_ONLY_TEXT } from '../../features/photocopies/photocopyCore.mjs';
+import { PHOTOCOPY_ONLY_TEXT, mergePhotocopies } from '../../features/photocopies/photocopyCore.mjs';
 
 const ADVENTURE_LOG_AI_RETRY_DELAYS_MS = [30000, 90000, 240000];
 
@@ -64,7 +64,23 @@ export async function handleSaveQuestAssignment() {
         btn.innerText = document.getElementById('quest-assignment-modal')?.dataset.editingId ? 'Update Assignment' : 'Save Assignment';
         return;
     }
-    const text = rawText || (photocopies ? PHOTOCOPY_ONLY_TEXT : '');
+    // Only photocopies, no words: the pages join the homework already pinned for this class
+    // (typed earlier, maybe on another device). Its words, test and earlier pages all stay.
+    let text = rawText;
+    if (!rawText && photocopies) {
+        const pinned = (state.get('allQuestAssignments') || [])
+            .filter((a) => a.classId === classId && a.createdBy?.uid === state.get('currentUserId'))
+            .sort((a, b) => (b.createdAt?.toMillis ? b.createdAt.toMillis() : (b.createdAt?.seconds || 0) * 1000)
+                - (a.createdAt?.toMillis ? a.createdAt.toMillis() : (a.createdAt?.seconds || 0) * 1000))[0];
+        if (pinned?.text) {
+            text = pinned.text;
+            // Editing already brought the pinned pages onto the tray (some maybe taken off on purpose).
+            const editing = Boolean(document.getElementById('quest-assignment-modal')?.dataset.editingId);
+            if (!editing) photocopies = mergePhotocopies(pinned.photocopies, photocopies);
+        } else {
+            text = PHOTOCOPY_ONLY_TEXT;
+        }
+    }
     if (!text) {
         showToast("Please write an assignment before saving.", "info");
         btn.disabled = false;

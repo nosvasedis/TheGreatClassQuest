@@ -379,6 +379,7 @@ function render() {
                 </li>` : ''}
             </ol>
             ${files.length ? `<ul class="qbp-files">${files.map(fileHtml).join('')}</ul>` : ''}
+            ${tray.saved ? '' : '<p class="qbp-note"><i class="fas fa-circle-info" aria-hidden="true"></i> Nothing typed in the note? Then these pages are added to the homework pinned last time, and its words stay as they are.</p>'}
             ${pages.some((p) => p.clean) ? '<p class="qbp-note"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Photos are cleaned to look photocopied (white paper, dark ink). Tap the wand on a page to keep the original photo.</p>' : ''}`}
         <input type="file" class="hidden" data-qbp-input-camera accept="image/*" capture="environment">
         <input type="file" class="hidden" data-qbp-input-files accept="image/*,application/pdf,.pdf,.heic,.heif,.docx,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" multiple>`;

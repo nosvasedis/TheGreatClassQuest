@@ -83,3 +83,13 @@ test('PDFs and Word files are recognised; old .doc is told apart', async () => {
     const rules = readFileSync(new URL('../storage.rules', import.meta.url), 'utf8');
     assert.match(rules, /wordprocessingml\.document/);
 });
+
+test('photo-only pages join the pinned homework without losing or doubling pages', async () => {
+    const { mergePhotocopies } = await import('../features/photocopies/photocopyCore.mjs');
+    const earlier = { pages: [page('t1', 'a')], files: [] };
+    const added = { pages: [page('t1', 'a'), page('t1', 'b')], files: [] };
+    assert.deepEqual(mergePhotocopies(earlier, added).pages.map((p) => p.path), ['homework_sheets/t1/a.jpg', 'homework_sheets/t1/b.jpg']);
+    assert.equal(mergePhotocopies(null, added).pages.length, 2);
+    const save = readFileSync(new URL('../db/actions/quests.js', import.meta.url), 'utf8');
+    assert.match(save, /text = pinned\.text/);
+});

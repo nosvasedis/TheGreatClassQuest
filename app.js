@@ -1385,6 +1385,12 @@ function setupAuthListeners() {
                         if (isCurrentSession()) maybeOpenOperatorConsole();
                         if (isCurrentSession() && profile.role !== ROLE_SECRETARY) {
                             import('./ui/questRemoteButton.js').then((m) => m.onTeacherAppReady()).catch(quietly('app.js'));
+                            // Scholar + Nomad paths: one quiet catch-up to the Dec 2026 thresholds, on idle.
+                            setTimeout(() => {
+                                const run = () => { if (isCurrentSession()) import('./features/scholarPath.js').then((m) => m.catchUpHeroPathLevels()).catch(quietly('app.js')); };
+                                if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 30000 });
+                                else run();
+                            }, 15000);
                             // The weekly deep reading of Chronicle notes (Elite): a quiet check, once a day, on idle.
                             setTimeout(() => {
                                 const run = () => { if (isCurrentSession()) import('./ui/modals/noteAiReader.js').then((m) => m.maybeRunReadingRound()).catch(quietly('app.js')); };

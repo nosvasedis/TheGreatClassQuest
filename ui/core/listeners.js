@@ -3,7 +3,7 @@
 // --- IMPORTS ---
 import { quietly } from '../../utils/runtimeMetrics.js';
 import * as state from '../../state.js';
-import { db, auth, signOut, doc, collection, runTransaction, serverTimestamp } from '../../firebase.js';
+import { auth, signOut } from '../../firebase.js';
 import { walkOutThroughGate } from '../authGate.js';
 import { setupHomeListeners } from '../../features/home.js';
 import { wireHeaderClassSelector } from '../headerClassSelector.js';
@@ -19,8 +19,7 @@ import * as utils from '../../utils.js';
 import { playSound } from '../../audio.js';
 import { clearLocalAppData, getDeviceCacheChoice } from '../../utils/deviceCache.js';
 import { getLiveYearGoldFromAppState } from '../../utils/yearGold.js';
-import { withSchoolYear } from '../../utils/schoolYear.js';
-import { showToast, triggerDynamicPraise, showWelcomeBackMessage } from '../effects.js';
+import { showToast, triggerDynamicPraise } from '../effects.js';
 import { triggerAwardEffects, playVirtuePick } from '../awardFx.js';
 import { confirmAwardPending, markAwardPending, runAwardWriteInOrder, settleAwardPending } from '../../features/awardPending.mjs';
 import { confirmAttendancePending, markAttendancePending, settleAttendancePending, withPendingAttendance } from '../../features/attendancePending.mjs';
@@ -47,18 +46,13 @@ import {
   handleAddOneTimeLesson,
   handleEndStory,
   addOrUpdateHeroChronicleNote,
-  deleteHeroChronicleNote,
-  applyReasonAwardScoreTransaction,
-  applyAwardOutwardSkillEffects,
-  showHeroLevelUpCelebration
+  deleteHeroChronicleNote
 } from '../../db/actions/index.js';
 import { handleAvatarClick } from './avatar.js';
 import {
-    reconcileFamiliarLifecycle,
     updateFamiliarOptionsState,
     handleRegenerateFamiliarFromOptions
 } from '../../features/familiars.js';
-import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
 
 // --- MAIN UI EVENT LISTENERS SETUP ---
 
@@ -759,91 +753,14 @@ export function setupUIListeners() {
                 return;
             }
 
-            // --- CASE 3: WELCOME BACK ---
-            // --- CASE 3: WELCOME BACK (Escalated) ---
+            // --- CASE 3: WELCOME BACK --- (stars by lessons missed in a row; lazy: features/welcomeBackAward.js)
             if (actionBtn.dataset.action === 'welcome-back') {
-                const studentClass = state.get('allSchoolClasses').find(c => c.id === student.classId);
-                const firstName = student.name.split(' ')[0];
                 playSound('award_2');
-
-                // 1. Calculate Streak of Missed Lessons
-                let missedLessons = 0;
-                const scheduleDays = studentClass.scheduleDays || [];
-                const attendanceRecords = state.get('allAttendanceRecords');
-
-                // Look back up to 30 days
-                for (let i = 1; i <= 30; i++) {
-                    let checkDate = new Date();
-                    checkDate.setDate(checkDate.getDate() - i);
-                    const checkDateString = utils.getDDMMYYYY(checkDate);
-
-                    // If it was a scheduled day (never before the school year's opening day)
-                    if (!utils.isBeforeSchoolYearOpening(checkDate) && scheduleDays.includes(checkDate.getDay().toString())) {
-                        const wasAbsent = attendanceRecords.some(r => r.studentId === studentId && r.date === checkDateString);
-                        if (wasAbsent) {
-                            missedLessons++;
-                        } else {
-                            // Found a day present (or no record), streak ends
-                            // But check if it was cancelled? Assuming simple logic for now.
-                            // If user wasn't marked absent, streak breaks.
-                            break;
-                        }
-                    }
-                }
-
-                // 2. Determine Bonus
-                let stars = 0.5;
-                if (missedLessons === 1) {
-                    // Random 0.5 or 1.0
-                    stars = Math.random() > 0.5 ? 1.0 : 0.5;
-                } else if (missedLessons === 2) {
-                    stars = 1.5;
-                } else if (missedLessons >= 3) {
-                    stars = 2.0;
-                }
-
-
                 try {
-                    const publicDataPath = PUBLIC_DATA_PATH;
-                    let levelUpInfo = null;
-                    await runTransaction(db, async (transaction) => {
-                        const scoreRef = doc(db, `${publicDataPath}/student_scores`, studentId);
-                        const newLogRef = doc(collection(db, `${publicDataPath}/award_log`));
-
-                        const scoreDoc = await transaction.get(scoreRef);
-                        const txResult = applyReasonAwardScoreTransaction(transaction, {
-                            scoreRef,
-                            studentId,
-                            studentData: student,
-                            scoreData: scoreDoc.exists() ? scoreDoc.data() : null,
-                            reason: 'welcome_back',
-                            awardedStars: stars
-                        });
-                        levelUpInfo = txResult.levelUpInfo;
-
-                        transaction.set(newLogRef, withSchoolYear({
-                            studentId, classId: student.classId, teacherId: state.get('currentUserId'),
-                            stars: stars, reason: 'welcome_back', date: utils.getTodayDateString(),
-                            appliedStarCredit: txResult.totalStarsDelta,
-                            createdAt: serverTimestamp(), createdBy: { uid: state.get('currentUserId'), name: state.get('currentTeacherName') }
-                        }, state.getActiveSchoolYearKey()));
-
-                        // Unlock card
-                        const todayStarsRef = doc(collection(db, `${publicDataPath}/today_stars`));
-                        transaction.set(todayStarsRef, withSchoolYear({
-                            studentId, stars: 0, date: utils.getTodayDateString(), reason: 'welcome_back',
-                            teacherId: state.get('currentUserId'),
-                            createdBy: { uid: state.get('currentUserId'), name: state.get('currentTeacherName') }
-                        }, state.getActiveSchoolYearKey()));
-                    });
-
-                    applyAwardOutwardSkillEffects(studentId, student.classId, 'welcome_back', stars).catch((e) => console.warn('Welcome back outward skill effect failed:', e));
-                    showWelcomeBackMessage(firstName, stars);
-                    reconcileFamiliarLifecycle(studentId, { announce: true, source: 'welcome-back' }).catch((e) => console.warn('Welcome back familiar reconciliation failed:', e));
-                    showHeroLevelUpCelebration(levelUpInfo);
-
+                    const { giveWelcomeBack } = await import('../../features/welcomeBackAward.js');
+                    await giveWelcomeBack(student);
                 } catch (error) {
-                    console.error("Welcome back bonus failed:", error);
+                    console.error('Welcome back failed to load:', error);
                     showToast('Could not apply welcome back bonus.', 'error');
                 }
                 return;

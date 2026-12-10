@@ -414,6 +414,12 @@ export async function handleBulkSaveTrial() {
                 console.warn('Trial saved; celebrations skipped:', celebrationError);
             }
 
+            // Scholars climb their Hero Path on every marked paper, Starfall or not.
+            const pathStudentIds = [...new Set([...savedScoresData.map((s) => s.studentId), ...absentStudentIds])];
+            import('../../features/scholarPath.js')
+                .then((m) => m.refreshScholarPathsAndCelebrate(pathStudentIds))
+                .catch((e) => console.warn('Scholar path refresh skipped:', e));
+
         } else if (absentStudentIds.length > 0) {
             import('../../ui/modals/index.js').then(m => m.hideModal('bulk-trial-modal'));
         }

@@ -5,7 +5,7 @@ import * as state from '../../state.js';
 import { showToast } from '../effects.js';
 import { showAnimatedModal } from './index.js';
 import { playSound, playHeroFanfare } from '../../audio.js';
-import { HERO_SKILL_TREE, getReasonDisplayName } from '../../features/heroSkillTree.js';
+import { HERO_SKILL_TREE, getHeroPathLabel } from '../../features/heroSkillTree.js';
 import { HERO_CLASSES } from '../../features/heroClasses.js';
 import { buildSkillTreeModel } from '../../features/skillTreeCore.mjs';
 import {
@@ -74,7 +74,7 @@ function modelFor(student, scoreData) {
         studentName: student.name,
         heroSkills: scoreData.heroSkills || [],
         starsInReason: tree ? (scoreData.starsByReason || {})[tree.reason] || 0 : 0,
-        reasonLabel: tree ? getReasonDisplayName(tree.reason) : '',
+        reasonLabel: tree ? getHeroPathLabel(heroClass) : '',
         titles: tree?.titles || []
     });
 }
@@ -187,13 +187,15 @@ async function _handleChooseSkill(studentId, branchId, levelIndex, card) {
         const latest = state.get('allStudentScores').find(s => s.id === studentId) || scoreData;
         const currentSkills = [...(latest.heroSkills || [])];
         currentSkills[levelIndex] = branchId;
+        // A path that jumped several seals at once keeps its "new skill" mark until each is chosen.
+        const unchosenSeal = model.tiers.some((t, i) => i !== levelIndex && (t.state === 'choosing' || t.state === 'waiting'));
 
         await updateDoc(scoreRef, {
             heroSkills: currentSkills,
-            pendingSkillChoice: false
+            pendingSkillChoice: unchosenSeal
         });
 
-        const updatedScore = { ...latest, heroSkills: currentSkills, pendingSkillChoice: false };
+        const updatedScore = { ...latest, heroSkills: currentSkills, pendingSkillChoice: unchosenSeal };
         syncLocalStudentScore(studentId, updatedScore);
         refreshVisibleSkillIndicators().catch((error) => console.warn('Could not refresh skill indicators:', error));
 

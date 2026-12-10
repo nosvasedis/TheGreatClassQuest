@@ -8,10 +8,13 @@ const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = (relativePath) => fs.readFileSync(path.join(rootDir, relativePath), 'utf8');
 
 function welcomeBackBlock() {
-  const src = read('ui/core/listeners.js');
-  const block = src.split("dataset.action === 'welcome-back'")[1];
-  assert.ok(block, 'welcome-back handler is missing');
-  return block.split('// 3. Handle Undo Button')[0];
+  const listeners = read('ui/core/listeners.js');
+  assert.ok(listeners.includes("dataset.action === 'welcome-back'"), 'welcome-back handler is missing');
+  assert.match(listeners, /import\('\.\.\/\.\.\/features\/welcomeBackAward\.js'\)/);
+  const src = read('features/welcomeBackAward.js');
+  const block = src.split('export async function giveWelcomeBack')[1];
+  assert.ok(block, 'giveWelcomeBack is missing');
+  return block;
 }
 
 function teacherBoonAwardFn() {
@@ -30,9 +33,9 @@ function lockInSentenceFn() {
 
 test('Welcome Back tags award_log and today_stars with the active school year', () => {
   const block = welcomeBackBlock();
-  assert.match(block, /transaction\.set\(\s*newLogRef\s*,\s*withSchoolYear\(/);
+  assert.match(block, /transaction\.set\(\s*logRef\s*,\s*withSchoolYear\(/);
   assert.match(block, /transaction\.set\(\s*todayStarsRef\s*,\s*withSchoolYear\(/);
-  assert.match(read('ui/core/listeners.js'), /withSchoolYear/);
+  assert.match(read('features/welcomeBackAward.js'), /withSchoolYear/);
 });
 
 test('Teacher Boon tags its award_log with the active school year', () => {

@@ -278,16 +278,20 @@ export const HERO_SKILL_TREE = {
     },
 
     // ─── SCHOLAR (Scholar Bonus) — The Academic ──────────────────────────────
-    // Identity: Gets star_bonus at L1 (earliest of ANY class). Capstone +4 stars.
-    // Significantly stronger since tests are rare events (3 levels, 30 stars to max).
+    // Identity: levels on trial MARKS. Every marked test or dictation adds path stars by
+    // its mark (features/heroPathCore.mjs), with or without a Starfall; the Starfall
+    // stays a bonus of real stars + Gold and never moves the path a second time.
+    // 3 levels at 4 / 8 / 13 path stars (was 10 / 20 / 30 Starfall stars).
     Scholar: {
         reason: 'scholar_s_bonus',
+        pathFromTrials: true,
+        pathLabel: 'Trial',
         auraColor: '#0891b2',
         auraGlow: '0 0 18px 6px #0891b288',
         titles: ['Scribe', 'Research Mentor', 'Grand Scholar'],
         levels: [
             {
-                threshold: 10,
+                threshold: 4,
                 branches: [
                     { id: 'scholar_1a', name: 'Academic Edge', icon: '📝',
                       desc: 'Earn +5 Gold whenever you receive a Scholar Bonus star.',
@@ -298,7 +302,7 @@ export const HERO_SKILL_TREE = {
                 ]
             },
             {
-                threshold: 20,
+                threshold: 8,
                 branches: [
                     { id: 'scholar_2a', name: 'Research Grant', icon: '🔬',
                       desc: '+8 Gold when you earn Scholar Bonus AND +1 bonus star added to your total.',
@@ -309,14 +313,14 @@ export const HERO_SKILL_TREE = {
                 ]
             },
             {
-                threshold: 30,
+                threshold: 13,
                 branches: [
                     { id: 'scholar_5a', name: "Grand Scholar's Mark", icon: '🌟',
                       desc: '+12 Gold when you earn Scholar Bonus AND +5 Gold to all guildmates earning it.',
                       effect: { type: 'self_gold_on_reason', amount: 12 }, secondaryEffect: { type: 'guildmate_gold_on_reason', amount: 5 } },
                     { id: 'scholar_5b', name: 'Academic Legacy', icon: '👑',
-                      desc: '+4 bonus stars added to your total whenever you earn a Scholar Bonus.',
-                      effect: { type: 'star_bonus_on_reason', amount: 4 } }
+                      desc: '+2 bonus stars added to your total whenever you earn a Scholar Bonus.',
+                      effect: { type: 'star_bonus_on_reason', amount: 2 } }
                 ]
             }
         ]
@@ -393,8 +397,9 @@ export const HERO_SKILL_TREE = {
     },
 
     // ─── NOMAD (Welcome Back) — The Wanderer ─────────────────────────────────
-    // Identity: Gets random_classmate_gold at EVERY level. Capstone +4 stars.
-    // Significantly stronger since attendance is rare (3 levels, 30 stars to max).
+    // Identity: levels on Welcome Back stars (½ to 2 per return, about 1 on average).
+    // 3 levels at 2 / 4 / 7 Welcome Back stars (was 10 / 20 / 30): roughly 2, 4 and 7
+    // returns. Capstone +2 stars, like the other classes' capstones.
     Nomad: {
         reason: 'welcome_back',
         auraColor: '#7c3aed',
@@ -402,7 +407,7 @@ export const HERO_SKILL_TREE = {
         titles: ['Wanderer', 'Pathfinder', 'Legendary Nomad'],
         levels: [
             {
-                threshold: 10,
+                threshold: 2,
                 branches: [
                     { id: 'nomad_1a', name: 'Road Ready', icon: '🥾',
                       desc: 'Earn +5 Gold whenever you receive a Welcome Back star.',
@@ -413,7 +418,7 @@ export const HERO_SKILL_TREE = {
                 ]
             },
             {
-                threshold: 20,
+                threshold: 4,
                 branches: [
                     { id: 'nomad_4a', name: 'Trail Blazer', icon: '🌄',
                       desc: '+6 Gold to a random classmate every time you earn a Welcome Back star.',
@@ -424,14 +429,14 @@ export const HERO_SKILL_TREE = {
                 ]
             },
             {
-                threshold: 30,
+                threshold: 7,
                 branches: [
                     { id: 'nomad_5a', name: "Legendary Nomad's Path", icon: '🌟',
                       desc: '+12 Gold when you earn Welcome Back AND +5 Gold to all guildmates earning it.',
                       effect: { type: 'self_gold_on_reason', amount: 12 }, secondaryEffect: { type: 'guildmate_gold_on_reason', amount: 5 } },
                     { id: 'nomad_5b', name: 'Eternal Wanderer', icon: '👑',
-                      desc: '+4 bonus stars added to your total whenever you earn a Welcome Back star.',
-                      effect: { type: 'star_bonus_on_reason', amount: 4 } }
+                      desc: '+2 bonus stars added to your total whenever you earn a Welcome Back star.',
+                      effect: { type: 'star_bonus_on_reason', amount: 2 } }
                 ]
             }
         ]
@@ -533,6 +538,23 @@ export function getHeroReasons(heroClass) {
 export function heroClassEarnsFrom(heroClass, reason) {
     const key = String(reason || '').trim();
     return Boolean(key) && getHeroReasons(heroClass).includes(key);
+}
+
+/**
+ * True when an award of this reason also climbs the Hero Path. The Scholar's path
+ * climbs on trial marks instead (features/scholarPath.js), so its Starfall award
+ * still pays Gold and skills but does not move the path a second time.
+ */
+export function heroPathCountsAward(heroClass, reason) {
+    if (HERO_SKILL_TREE[heroClass]?.pathFromTrials) return false;
+    return heroClassEarnsFrom(heroClass, reason);
+}
+
+/** The word shown for a path's stars ("4 more Trial stars"). */
+export function getHeroPathLabel(heroClass) {
+    const tree = HERO_SKILL_TREE[heroClass];
+    if (!tree) return '';
+    return tree.pathLabel || (tree.reason ? getReasonDisplayName(tree.reason) : '');
 }
 
 /** Returns all chosen skill branch objects for a student (from heroSkills array). */

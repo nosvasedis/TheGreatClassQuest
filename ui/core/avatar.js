@@ -8,7 +8,7 @@ import { currentArtifactFor, isItemUsable } from '../../features/powerUps.js';
 import { renderFamiliarSprite, openFamiliarStatsOverlay } from '../../features/familiars.js';
 import { getGuildById } from '../../features/guilds.js';
 import { HERO_CLASSES } from '../../features/heroClasses.js';
-import { HERO_SKILL_TREE, getHeroTitle, getReasonDisplayName } from '../../features/heroSkillTree.js';
+import { HERO_SKILL_TREE, getHeroTitle, getHeroPathLabel } from '../../features/heroSkillTree.js';
 import { buildTrophySatchel, buildActiveEffects } from '../../features/trophyRoomCore.mjs';
 import { canUseFeature } from '../../utils/subscription.js';
 import { openSkillTreeModal } from '../modals/skillTree.js';
@@ -84,7 +84,7 @@ export function buildPath(student, scoreData) {
         toNext: Math.max(0, to - stars),
         nextLevel: level + 1,
         nextTitle: getHeroTitle(student.heroClass, level + 1),
-        reasonLabel: tree.reason ? getReasonDisplayName(tree.reason) : '',
+        reasonLabel: getHeroPathLabel(student.heroClass),
     };
     return path;
 }

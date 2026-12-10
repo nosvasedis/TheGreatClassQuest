@@ -1,0 +1,134 @@
+// /features/scholarPath.js — keeps the Scholar's Hero Path in step with their trial papers.
+// Lazy: loaded after a marking sheet is saved or a trial is deleted.
+// Rules (pure, tested) live in features/heroPathCore.mjs.
+
+import { db, doc, collection, query, where, getDocs, runTransaction, updateDoc } from '../firebase.js';
+import * as state from '../state.js';
+import { PUBLIC_DATA_PATH } from '../utils/tenant.mjs';
+import { canUseFeature } from '../utils/subscription.js';
+import { normalizeHeroClass } from './heroClassNames.mjs';
+import { computeHeroLevel, getHeroReason } from './heroSkillTree.js';
+import { getNormalizedPercentForScore } from './assessmentConfig.js';
+import { scholarTrialPath, nextScholarPath } from './heroPathCore.mjs';
+
+const SCHOLAR = 'Scholar';
+
+async function papersFor(studentId) {
+    const yearKey = state.getActiveSchoolYearKey();
+    const snap = await getDocs(query(
+        collection(db, `${PUBLIC_DATA_PATH}/written_scores`),
+        where('studentId', '==', studentId),
+        ...(yearKey ? [where('schoolYearKey', '==', yearKey)] : [])
+    ));
+    return snap.docs.map((d, i) => {
+        const data = { id: d.id, ...d.data() };
+        const created = data.createdAt?.toMillis?.() ?? (Number(data.createdAt?.seconds) * 1000 || i);
+        return { id: d.id, type: data.type, date: data.date, percent: getNormalizedPercentForScore(data), order: created };
+    });
+}
+
+/**
+ * Re-counts the Scholar path of each given student from all their papers this school year.
+ * Safe to call again: the count is rebuilt from the papers, never added twice.
+ * @returns {Promise<Array>} level-up infos for the celebration
+ */
+export async function refreshScholarTrialPaths(studentIds = []) {
+    if (!canUseFeature('heroProgression')) return [];
+    const students = state.get('allStudents') || [];
+    const ids = [...new Set(studentIds)].filter((id) => {
+        const s = students.find((st) => st.id === id);
+        return s && normalizeHeroClass(s.heroClass) === SCHOLAR;
+    });
+    const levelUps = [];
+    for (const studentId of ids) {
+        try {
+            const student = students.find((s) => s.id === studentId);
+            const { credit } = scholarTrialPath(await papersFor(studentId));
+            const reason = getHeroReason(SCHOLAR);
+            const scoreRef = doc(db, `${PUBLIC_DATA_PATH}/student_scores`, studentId);
+            let levelUp = null;
+            await runTransaction(db, async (tx) => {
+                levelUp = null;
+                const snap = await tx.get(scoreRef);
+                if (!snap.exists()) return;
+                const score = snap.data();
+                const currentLevel = Number(score.heroLevel) || 0;
+                const next = nextScholarPath({
+                    storedPathStars: score.starsByReason?.[reason],
+                    storedTrialCredit: score.scholarTrialPath,
+                    storedCarry: score.scholarPathCarry,
+                    trialCredit: credit,
+                    currentLevel,
+                    levelFor: (stars) => computeHeroLevel(SCHOLAR, stars)
+                });
+                const unchanged = Number(score.scholarTrialPath) === credit
+                    && Number(score.scholarPathCarry || 0) === next.carry
+                    && Math.abs((Number(score.starsByReason?.[reason]) || 0) - next.pathStars) < 0.001
+                    && currentLevel === next.heroLevel;
+                if (unchanged) return;
+                const patch = {
+                    [`starsByReason.${reason}`]: next.pathStars,
+                    scholarTrialPath: credit,
+                    scholarPathCarry: next.carry,
+                    heroLevel: next.heroLevel
+                };
+                if (next.leveledUp) {
+                    patch.pendingSkillChoice = true;
+                    levelUp = { studentId, studentName: student.name, newHeroLevel: next.heroLevel, heroClass: SCHOLAR };
+                }
+                tx.update(scoreRef, patch);
+            });
+            if (levelUp) levelUps.push(levelUp);
+        } catch (error) {
+            console.warn('Scholar path re-count failed for', studentId, error);
+        }
+    }
+    return levelUps;
+}
+
+/** Re-counts and shows any level-up. Never throws: the marks are already saved. */
+export async function refreshScholarPathsAndCelebrate(studentIds = []) {
+    try {
+        const levelUps = await refreshScholarTrialPaths(studentIds);
+        if (!levelUps.length) return;
+        const { showHeroLevelUpCelebration } = await import('../db/actions/stars.js');
+        levelUps.forEach(showHeroLevelUpCelebration);
+    } catch (error) {
+        console.warn('Scholar path refresh skipped:', error);
+    }
+}
+
+let caughtUp = false;
+
+/**
+ * Once a session, on idle: brings the Scholar and Nomad paths of this teacher's heroes
+ * up to the lower thresholds (Dec 2026), and gives every Scholar their first count from
+ * papers. Quiet: no celebration, the "new skill" mark shows on the cloud.
+ */
+export async function catchUpHeroPathLevels() {
+    if (caughtUp || !canUseFeature('heroProgression')) return;
+    caughtUp = true;
+    const uid = state.get('currentUserId');
+    const scores = new Map((state.get('allStudentScores') || []).map((s) => [s.id, s]));
+    const mine = (state.get('allStudents') || []).filter((s) => s.createdBy?.uid === uid);
+    const scholarsToCount = [];
+    for (const student of mine) {
+        const heroClass = normalizeHeroClass(student.heroClass);
+        const score = scores.get(student.id);
+        if (!score) continue;
+        if (heroClass === SCHOLAR) {
+            if (score.scholarTrialPath === undefined) scholarsToCount.push(student.id);
+            continue;
+        }
+        if (heroClass !== 'Nomad') continue;
+        const reason = getHeroReason('Nomad');
+        const level = computeHeroLevel('Nomad', Number(score.starsByReason?.[reason]) || 0);
+        if (level <= (Number(score.heroLevel) || 0)) continue;
+        try {
+            await updateDoc(doc(db, `${PUBLIC_DATA_PATH}/student_scores`, student.id), { heroLevel: level, pendingSkillChoice: true });
+        } catch (error) {
+            console.warn('Nomad path catch-up failed for', student.id, error);
+        }
+    }
+    if (scholarsToCount.length) await refreshScholarTrialPaths(scholarsToCount);
+}

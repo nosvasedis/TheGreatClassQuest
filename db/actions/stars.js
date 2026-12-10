@@ -40,7 +40,7 @@ import {
     getHeroReason,
     getHeroReasons,
     getOutwardEffects,
-    heroClassEarnsFrom,
+    heroPathCountsAward,
 } from "../../features/heroSkillTree.js";
 import { TRAINING_REASONS } from "../../features/trainingGroundsCore.mjs";
 import { reconcileFamiliarLifecycle } from "../../features/familiars.js";
@@ -322,7 +322,7 @@ async function writeStudentStarsForToday(
                         heroProgressionEnabled &&
                         heroClass &&
                         classReason &&
-                        heroClassEarnsFrom(heroClass, reason) &&
+                        heroPathCountsAward(heroClass, reason) &&
                         difference > 0
                     ) {
                         const currentReasonStars =
@@ -604,7 +604,7 @@ export function applyReasonAwardScoreTransaction(
         heroProgressionEnabled &&
         heroClass &&
         classReason &&
-        heroClassEarnsFrom(heroClass, reason) &&
+        heroPathCountsAward(heroClass, reason) &&
         awardedStars > 0
     ) {
         const newReasonStars =
@@ -676,7 +676,8 @@ export async function reconcileScholarAndNomadProgressFromLogs() {
 
     const targetStudents = state
         .get("allStudents")
-        .filter((student) => ["Scholar", "Nomad", "Patron", TRAINING_HERO].includes(normalizeHeroClass(student.heroClass)));
+        // The Scholar's path counts trial marks, not award logs (features/scholarPath.js).
+        .filter((student) => ["Nomad", "Patron", TRAINING_HERO].includes(normalizeHeroClass(student.heroClass)));
     if (targetStudents.length === 0) return;
 
     const publicDataPath = PUBLIC_DATA_PATH;

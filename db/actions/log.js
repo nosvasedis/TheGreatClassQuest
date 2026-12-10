@@ -241,8 +241,14 @@ export async function handleDeleteCompletedStory(storyId) {
 export function handleDeleteTrial(trialId, onDeleted = null) {
     showModal('Delete Trial Record?', 'Are you sure you want to permanently delete this score? This cannot be undone.', async () => {
         try {
+            const paper = (state.get('allWrittenScores') || []).find((s) => s.id === trialId);
             await deleteDoc(doc(db, `${PUBLIC_DATA_PATH}/written_scores`, trialId));
             showToast('Trial record deleted.', 'success');
+            if (paper?.studentId) {
+                import('../../features/scholarPath.js')
+                    .then((m) => m.refreshScholarPathsAndCelebrate([paper.studentId]))
+                    .catch((e) => console.warn('Scholar path refresh skipped:', e));
+            }
             if (typeof onDeleted === 'function') onDeleted(trialId);
         } catch (error) {
             console.error("Error deleting trial record:", error);

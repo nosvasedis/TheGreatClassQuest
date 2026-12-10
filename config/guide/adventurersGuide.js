@@ -205,7 +205,7 @@ export const GUIDE_CHAPTERS = {
                 {
                     id: 'hero-classes', icon: 'fa-shield', name: 'Hero Classes', tier: 'pro',
                     where: 'The Class shield on the roster', go: 'options:classes',
-                    text: `Eight vocations, each tied to one way of earning stars: Guardian (Respect), Sage (Creativity), Paladin (Teamwork), Artificer (Focus), Vanguard (every Training Grounds game), Scholar (Starfall), Nomad (Welcome Back) and Patron (giving a Hero's Boon). A matching star pays +10 Gold. The class can change twice a school year, and No Class is a fine choice too.`,
+                    text: `Eight vocations, each tied to one way of earning stars: Guardian (Respect), Sage (Creativity), Paladin (Teamwork), Artificer (Focus), Vanguard (every Training Grounds game), Scholar (marked trials: every test and dictation counts), Nomad (Welcome Back) and Patron (giving a Hero's Boon). A matching star pays +10 Gold. The class can change twice a school year, and No Class is a fine choice too.`,
                     why: 'Help each child choose how they already shine, not the path with the most Gold.',
                     keys: 'hero path vocation guardian sage paladin artificer weaver scholar nomad patron'
                 },

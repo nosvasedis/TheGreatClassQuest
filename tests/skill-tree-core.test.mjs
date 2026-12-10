@@ -91,3 +91,18 @@ test('formatPathStars', () => {
     assert.equal(formatPathStars(12.46), '12.5');
     assert.equal(formatPathStars('x'), '0');
 });
+
+test('a level already won stays open when a corrected mark lowers the stars', () => {
+    const scholar = HERO_SKILL_TREE.Scholar;
+    const model = buildSkillTreeModel({
+        heroClass: 'Scholar', tree: scholar, heroSkills: ['scholar_1a'],
+        starsInReason: 3, heroLevel: 1, reasonLabel: 'Trial', titles: scholar.titles
+    });
+    assert.equal(model.level, 1);
+    assert.equal(model.tiers[0].state, 'awakened');
+    assert.equal(model.tiers[0].branches.find((b) => b.id === 'scholar_1a').state, 'chosen');
+    assert.equal(model.tiers[1].state, 'sealed');
+    assert.equal(model.toNext, 5);
+    // A stored level never invents more than the path has.
+    assert.equal(buildSkillTreeModel({ heroClass: 'Scholar', tree: scholar, starsInReason: 0, heroLevel: 9, titles: scholar.titles }).level, 3);
+});

@@ -74,6 +74,7 @@ function modelFor(student, scoreData) {
         studentName: student.name,
         heroSkills: scoreData.heroSkills || [],
         starsInReason: tree ? (scoreData.starsByReason || {})[tree.reason] || 0 : 0,
+        heroLevel: scoreData.heroLevel || 0,
         reasonLabel: tree ? getHeroPathLabel(heroClass) : '',
         titles: tree?.titles || []
     });

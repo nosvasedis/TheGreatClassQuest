@@ -80,7 +80,7 @@ export function buildPath(student, scoreData) {
     const to = Number(levels[level]?.threshold) || 0;
     if (!to) return path;
     path.progress = {
-        pct: to > from ? (stars - from) / (to - from) : 0,
+        pct: to > from ? Math.min(1, Math.max(0, (stars - from) / (to - from))) : 0,
         toNext: Math.max(0, to - stars),
         nextLevel: level + 1,
         nextTitle: getHeroTitle(student.heroClass, level + 1),

@@ -26,6 +26,7 @@ export function buildSkillTreeModel({
     studentName = '',
     heroSkills = [],
     starsInReason = 0,
+    heroLevel = 0,
     reasonLabel = '',
     titles = []
 } = {}) {
@@ -51,13 +52,15 @@ export function buildSkillTreeModel({
         if (stars >= thresholds[i]) level = i + 1;
         else break;
     }
+    // A level already won stays won, even if a corrected mark lowers the stars after it.
+    level = Math.max(level, Math.min(maxLevel, Math.max(0, Math.floor(Number(heroLevel) || 0))));
     const isMax = level >= maxLevel;
     const titleAt = (lvl) => titles[lvl - 1] || heroClass || 'Hero';
 
     const tiers = tree.levels.map((lvl, idx) => {
         const threshold = thresholds[idx];
         const prev = idx > 0 ? thresholds[idx - 1] : 0;
-        const unlocked = stars >= threshold;
+        const unlocked = idx < level;
         const chosenId = skills[idx] || null;
         const previousDone = idx === 0 || !!skills[idx - 1];
 
@@ -88,7 +91,7 @@ export function buildSkillTreeModel({
             threshold,
             state,
             // How full the climb from the previous seal up to this one is (0..1).
-            fill: threshold > prev ? clamp01((stars - prev) / (threshold - prev)) : (unlocked ? 1 : 0),
+            fill: unlocked ? 1 : (threshold > prev ? clamp01((stars - prev) / (threshold - prev)) : 0),
             // Where this seal sits on the overall meter (0..100).
             meterPos: thresholds[maxLevel - 1] > 0 ? Math.round((threshold / thresholds[maxLevel - 1]) * 1000) / 10 : 0,
             branches

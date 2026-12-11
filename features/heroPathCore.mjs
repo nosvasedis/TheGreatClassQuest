@@ -102,6 +102,19 @@ export function nextScholarPath({ storedPathStars = 0, storedTrialCredit, stored
     return { carry, pathStars, heroLevel, leveledUp: heroLevel > (Number(currentLevel) || 0) };
 }
 
+/**
+ * May a path count made from papers at `versionBefore` be saved now?
+ * 'changed': a paper was saved or deleted after the count read them (count again).
+ * 'older':   a count from newer papers is already saved (drop this one).
+ * 'ok':      the papers it read are still the latest.
+ */
+export function scholarCountVerdict({ versionBefore = 0, versionNow = 0, countedVersion = 0 }) {
+    const before = Number(versionBefore) || 0;
+    if ((Number(versionNow) || 0) !== before) return 'changed';
+    if ((Number(countedVersion) || 0) > before) return 'older';
+    return 'ok';
+}
+
 // ─── Nomad ───────────────────────────────────────────────────────────────────
 
 /** Days looked back for missed lessons (attendance is kept live for 30 days). */

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     scholarPaperCredit, scholarTrialPath, nextScholarPath, paperDayKey,
-    countMissedLessonStreak, welcomeBackStars
+    countMissedLessonStreak, welcomeBackStars, scholarCountVerdict
 } from '../features/heroPathCore.mjs';
 
 test('a paper earns path stars by its mark', () => {
@@ -71,4 +71,34 @@ test('welcome back stars follow the streak, at least one lesson', () => {
     assert.equal(welcomeBackStars(1, () => 0.9), 1);
     assert.equal(welcomeBackStars(1, () => 0.1), 0.5);
     assert.equal(welcomeBackStars(0, () => 0.9), 1);
+});
+
+test('the paper version, not a clock, decides whether a count may be saved', () => {
+    assert.equal(scholarCountVerdict({ versionBefore: 3, versionNow: 3, countedVersion: 2 }), 'ok');
+    // A paper was deleted on another screen after this count read the papers.
+    assert.equal(scholarCountVerdict({ versionBefore: 3, versionNow: 4, countedVersion: 2 }), 'changed');
+    // A count from newer papers is already saved.
+    assert.equal(scholarCountVerdict({ versionBefore: 3, versionNow: 3, countedVersion: 4 }), 'older');
+    // Heroes from before the version existed start at 0.
+    assert.equal(scholarCountVerdict({}), 'ok');
+});
+
+test('two screens, clocks far apart: the deleted paper can never give a level', () => {
+    // A store with the paper version and the saved path, as in student_scores.
+    const levelFor = (s) => (s >= 4 ? 1 : 0);
+    const store = { version: 1, papers: 4, path: 0, level: 0, countedVersion: 0 };
+    const read = () => ({ versionBefore: store.version, credit: store.papers });
+    const save = (count) => {
+        const verdict = scholarCountVerdict({ versionBefore: count.versionBefore, versionNow: store.version, countedVersion: store.countedVersion });
+        if (verdict !== 'ok') return verdict;
+        const next = nextScholarPath({ storedPathStars: store.path, storedTrialCredit: store.path, storedCarry: 0, trialCredit: count.credit, currentLevel: store.level, levelFor });
+        Object.assign(store, { path: next.pathStars, level: next.heroLevel, countedVersion: count.versionBefore });
+        return verdict;
+    };
+    const slowScreen = read();                 // reads 4 papers' worth of stars, then stalls
+    store.papers = 3; store.version += 1;      // the paper is deleted (same batch raises the version)
+    assert.equal(save(read()), 'ok');          // the deleting screen counts 3
+    assert.equal(save(slowScreen), 'changed'); // the stalled count is refused, whatever its clock says
+    assert.equal(store.path, 3);
+    assert.equal(store.level, 0);
 });

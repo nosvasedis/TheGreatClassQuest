@@ -2,14 +2,14 @@
 // Lazy: loaded after a marking sheet is saved or a trial is deleted.
 // Rules (pure, tested) live in features/heroPathCore.mjs.
 
-import { db, doc, collection, query, where, getDocs, runTransaction, updateDoc } from '../firebase.js';
+import { db, doc, collection, query, where, getDoc, getDocs, runTransaction, updateDoc, deleteField } from '../firebase.js';
 import * as state from '../state.js';
 import { PUBLIC_DATA_PATH } from '../utils/tenant.mjs';
 import { canUseFeature } from '../utils/subscription.js';
 import { normalizeHeroClass } from './heroClassNames.mjs';
 import { computeHeroLevel, getHeroReason } from './heroSkillTree.js';
 import { getNormalizedPercentForScore } from './assessmentConfig.js';
-import { scholarTrialPath, nextScholarPath } from './heroPathCore.mjs';
+import { scholarTrialPath, nextScholarPath, scholarCountVerdict } from './heroPathCore.mjs';
 
 const SCHOLAR = 'Scholar';
 
@@ -28,31 +28,37 @@ async function papersFor(studentId) {
 }
 
 /**
- * One count of one Scholar's path. The count is stamped with the moment its papers were
- * read: a count read earlier than the one already saved (an older save or delete
- * finishing late, here or on another screen) is dropped before it writes.
- * minStamp: a recount started after seeing a newer saved count (screens' clocks can
- * differ), so its papers are certainly the newer read.
- * @returns {Promise<{ wrote: boolean, stale: number, credit: number, levelUp: object|null }>}
+ * One count of one Scholar's path, tied to the paper version kept in the database.
+ * Every save or delete of the hero's paper raises student_scores.scholarPapersVersion in
+ * the same batch (db/actions/scholarPaperVersion.js). The version is read before the
+ * papers and checked again inside the transaction: if any paper changed in between, on
+ * this screen or another, this count is dropped before it writes and is made again.
+ * No device clock decides the order.
+ * @returns {Promise<{ changed: boolean, levelUp: object|null }>}
  */
-async function recountOnce(student, minStamp = 0) {
+async function recountOnce(student) {
     const studentId = student.id;
-    const countedAt = Math.max(Date.now(), minStamp + 1);
+    const scoreRef = doc(db, `${PUBLIC_DATA_PATH}/student_scores`, studentId);
+    const before = await getDoc(scoreRef);
+    if (!before.exists()) return { changed: false, levelUp: null };
+    const versionBefore = Number(before.data().scholarPapersVersion) || 0;
     const { credit } = scholarTrialPath(await papersFor(studentId));
     const reason = getHeroReason(SCHOLAR);
-    const scoreRef = doc(db, `${PUBLIC_DATA_PATH}/student_scores`, studentId);
     let levelUp = null;
-    let wrote = false;
-    let stale = 0;
+    let changed = false;
     await runTransaction(db, async (tx) => {
         levelUp = null;
-        wrote = false;
-        stale = 0;
+        changed = false;
         const snap = await tx.get(scoreRef);
         if (!snap.exists()) return;
         const score = snap.data();
-        const savedAt = Number(score.scholarPathCountedAt) || 0;
-        if (savedAt > countedAt) { stale = savedAt; return; } // a newer count is already saved
+        const verdict = scholarCountVerdict({
+            versionBefore,
+            versionNow: score.scholarPapersVersion,
+            countedVersion: score.scholarPathVersion
+        });
+        if (verdict === 'changed') { changed = true; return; }
+        if (verdict === 'older') return;
         const currentLevel = Number(score.heroLevel) || 0;
         const next = nextScholarPath({
             storedPathStars: score.starsByReason?.[reason],
@@ -65,43 +71,38 @@ async function recountOnce(student, minStamp = 0) {
         const unchanged = Number(score.scholarTrialPath) === credit
             && Number(score.scholarPathCarry || 0) === next.carry
             && Math.abs((Number(score.starsByReason?.[reason]) || 0) - next.pathStars) < 0.001
-            && currentLevel === next.heroLevel;
+            && currentLevel === next.heroLevel
+            && (Number(score.scholarPathVersion) || 0) === versionBefore;
         if (unchanged) return;
         const patch = {
             [`starsByReason.${reason}`]: next.pathStars,
             scholarTrialPath: credit,
             scholarPathCarry: next.carry,
-            scholarPathCountedAt: countedAt,
+            scholarPathVersion: versionBefore,
             heroLevel: next.heroLevel
         };
+        if (score.scholarPathCountedAt !== undefined) patch.scholarPathCountedAt = deleteField();
         if (next.leveledUp) {
             patch.pendingSkillChoice = true;
             levelUp = { studentId, studentName: student.name, newHeroLevel: next.heroLevel, heroClass: SCHOLAR };
         }
         tx.update(scoreRef, patch);
-        wrote = true;
     });
-    return { wrote, stale, credit, levelUp };
+    return { changed, levelUp };
 }
 
 // One count at a time per hero on this screen, in the order they were asked for.
 const queues = new Map();
+const MAX_COUNT_TRIES = 4;
 
 function queuedRecount(student) {
     const run = async () => {
-        let result = await recountOnce(student);
-        // Dropped as stale: read the papers again now, after the newer count was saved.
-        if (result.stale) result = await recountOnce(student, result.stale);
-        let levelUp = result.levelUp;
-        // After writing, read the papers once more: if they changed meanwhile (a save or a
-        // delete on another screen), count again so the newest papers always have the last word.
-        for (let pass = 0; result.wrote && pass < 2; pass++) {
-            const { credit } = scholarTrialPath(await papersFor(student.id));
-            if (credit === result.credit) break;
-            result = await recountOnce(student);
-            levelUp = result.levelUp || levelUp;
+        for (let attempt = 0; attempt < MAX_COUNT_TRIES; attempt++) {
+            const result = await recountOnce(student);
+            if (!result.changed) return result.levelUp;
+            // The papers changed while counting: count again from the new papers.
         }
-        return levelUp;
+        return null;
     };
     const prior = queues.get(student.id) || Promise.resolve();
     const job = prior.catch(() => {}).then(run);

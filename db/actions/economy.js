@@ -18,6 +18,7 @@ import { requireEliteAI } from '../../utils/upgradePrompt.js';
 import { canUseFeature } from '../../utils/subscription.js';
 import { getTodayDateString, getSeasonalShopPriceMeta, normalizeToDateString, getLocalIsoDateString } from '../../utils.js';
 import { handleMarkAbsent } from './log.js';
+import { bumpScholarPaperVersion } from './scholarPaperVersion.js';
 import { playSound } from '../../audio.js';
 import { reconcileFamiliarLifecycle } from '../../features/familiars.js';
 import { classUsesDictations, classUsesTests, createAssessmentScorePayload, getNormalizedPercentForScore, qualifiesForHighScore } from '../../features/assessmentConfig.js';
@@ -313,6 +314,7 @@ export async function handleBulkSaveTrial() {
                 absentStudentIds.push(studentId);
                 if (trialId) {
                     batch.delete(doc(scoresCollection, trialId));
+                    bumpScholarPaperVersion(batch, studentId);
                     operationsCount++;
                 }
                 return;
@@ -365,6 +367,7 @@ export async function handleBulkSaveTrial() {
                 scoreData.createdAt = serverTimestamp();
                 batch.set(newRef, withSchoolYear(scoreData, state.getActiveSchoolYearKey()));
             }
+            bumpScholarPaperVersion(batch, studentId);
             operationsCount++;
         });
 

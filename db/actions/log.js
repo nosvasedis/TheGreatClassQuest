@@ -27,6 +27,7 @@ import { handleStoryWeaversClassSelect } from '../../features/storyWeaver.js';
 import { getTodayDateString, parseFlexibleDate, normalizeToDateString, parseDDMMYYYY, doesClassMeetOnDate, datesMatch } from '../../utils.js';
 import { reconcileFamiliarLifecycle } from '../../features/familiars.js';
 import { applyAwardOutwardSkillEffects, applyReasonAwardScoreTransaction, showHeroLevelUpCelebration } from './stars.js';
+import { bumpScholarPaperVersion } from './scholarPaperVersion.js';
 import { getAwardLogMonthlyStarCredit } from '../../features/awardLogReasonMeta.js';
 import { retryAdventureLogGeneration } from './quests.js';
 import { bindDiaryHighlightPreview, diaryEditorHeroHtml, diaryPageEditorHtml, formatDiaryEditorDate } from '../../features/diaryPageEditor.js';
@@ -241,8 +242,17 @@ export async function handleDeleteCompletedStory(storyId) {
 export function handleDeleteTrial(trialId, onDeleted = null) {
     showModal('Delete Trial Record?', 'Are you sure you want to permanently delete this score? This cannot be undone.', async () => {
         try {
-            const paper = (state.get('allWrittenScores') || []).find((s) => s.id === trialId);
-            await deleteDoc(doc(db, `${PUBLIC_DATA_PATH}/written_scores`, trialId));
+            const paperRef = doc(db, `${PUBLIC_DATA_PATH}/written_scores`, trialId);
+            let paper = (state.get('allWrittenScores') || []).find((s) => s.id === trialId);
+            if (!paper) {
+                // An older paper (not kept on this screen): read whose it is, for the Scholar path.
+                const snap = await getDoc(paperRef).catch(() => null);
+                paper = snap?.exists?.() ? { id: trialId, ...snap.data() } : null;
+            }
+            const batch = writeBatch(db);
+            batch.delete(paperRef);
+            if (paper?.studentId) bumpScholarPaperVersion(batch, paper.studentId);
+            await batch.commit();
             showToast('Trial record deleted.', 'success');
             if (paper?.studentId) {
                 import('../../features/scholarPath.js')

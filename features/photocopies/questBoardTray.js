@@ -504,7 +504,10 @@ export function mountPhotocopyTray(modal) {
         wire(root, board);
         // The board closing (Cancel, ✕, Esc, saving) hides the modal: tidy what wasn't saved.
         new MutationObserver(() => {
-            if (modal.classList.contains('hidden')) tidyUnsaved();
+            if (modal.classList.contains('hidden')) {
+                if (tray) tray.closed = true;
+                tidyUnsaved();
+            }
         }).observe(modal, { attributes: true, attributeFilter: ['class'] });
     }
     render();
@@ -537,44 +540,51 @@ function currentPhotocopies(onlyReady = true) {
  * on the tray from the same source are not added twice.
  */
 export async function importPhotocopies(photocopies) {
-    if (!tray) return;
+    const target = tray;
+    if (!target) return;
     const clean = sanitizePhotocopies(photocopies);
     if (!clean) return;
-    const fileIds = new Map();
+    // The board was closed or opened for another class while pictures were still coming:
+    // stop, so nothing lands on a board it wasn't meant for.
+    const stillHere = () => tray === target && !target.closed;
     (clean.files || []).forEach((file) => {
-        if (tray.files.length >= MAX_FILES || tray.files.some((f) => f.importedFrom === file.path)) return;
+        if (target.files.length >= MAX_FILES || target.files.some((f) => f.importedFrom === file.path)) return;
         const kind = documentKind({ name: file.path }) || 'pdf';
         const entry = { id: nextId(), kind, name: file.name, size: file.size, status: 'uploading', progress: 0, uploaded: null, importedFrom: file.path };
-        tray.files.push(entry);
-        fileIds.set(file.path, entry.id);
+        target.files.push(entry);
         fetch(file.url).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`HTTP ${r.status}`))))
-            .then((blob) => uploadDocumentFile(entry, blob))
+            .then((blob) => {
+                if (!stillHere() || !target.files.includes(entry)) return;
+                return uploadDocumentFile(entry, blob);
+            })
             .catch((error) => {
                 console.warn('League photocopy file could not be copied:', error);
-                if (tray) { entry.status = 'error'; render(); }
+                if (stillHere()) { entry.status = 'error'; render(); }
             });
     });
-    // A file's pages stay tied to it (removing the file removes its pages) when they came together.
-    const onlyFileId = fileIds.size === 1 ? [...fileIds.values()][0] : '';
+    // Saved homework doesn't record which page came from which file, so imported pages stand on
+    // their own: removing the PDF never takes an unrelated photo with it.
     for (const original of clean.pages) {
-        if (roomLeft() <= 0) break;
-        if (tray.pages.some((p) => p.importedFrom === original.path)) continue;
+        if (!stillHere() || MAX_PAGES - target.pages.length <= 0) break;
+        if (target.pages.some((p) => p.importedFrom === original.path)) continue;
         const page = {
-            id: nextId(), source: null, turns: 0, clean: false, fromPdf: onlyFileId, importedFrom: original.path, originalUrl: original.url,
+            id: nextId(), source: null, turns: 0, clean: false, fromPdf: '', importedFrom: original.path, originalUrl: original.url,
             preview: original.thumb, status: 'uploading', progress: 0.02, uploaded: null, existing: false
         };
-        tray.pages.push(page);
+        target.pages.push(page);
         render();
         try {
             const blob = await (await fetch(original.url)).blob();
-            page.source = await decodeImage(blob);
-            if (tray && tray.pages.includes(page)) uploadPage(page);
+            const source = await decodeImage(blob);
+            if (!stillHere()) break;
+            page.source = source;
+            if (target.pages.includes(page)) uploadPage(page);
         } catch (error) {
             console.warn('League photocopy page could not be copied:', error);
-            if (tray) { page.status = 'error'; render(); }
+            if (stillHere()) { page.status = 'error'; render(); }
         }
     }
-    render();
+    if (stillHere()) render();
 }
 
 export function trayPageCount() {

@@ -1,5 +1,6 @@
-/* Photocopy light table (features/photocopies/viewer.js, lazy).
-   A warm walnut desk under a reading lamp; one clean sheet at a time, big plain buttons. */
+/* Photocopy reader (features/photocopies/viewer.js, lazy).
+   A calm reading desk: pages stacked like a stapled worksheet, scroll down for the next one.
+   One clear bar on top (Close + "Page 2 of 3"), one bar below with big plain buttons. */
 
 html.pcv-open, html.pcv-open body { overflow: hidden; }
 
@@ -9,15 +10,11 @@ html.pcv-open, html.pcv-open body { overflow: hidden; }
     z-index: 9000;
     display: flex;
     flex-direction: column;
-    background:
-        radial-gradient(ellipse 70% 55% at 50% 38%, rgba(255, 226, 168, 0.22), transparent 70%),
-        repeating-linear-gradient(92deg, rgba(255, 255, 255, 0.025) 0 3px, transparent 3px 11px),
-        linear-gradient(180deg, #3a2a1f 0%, #2a1d15 100%);
-    color: #fff7ea;
+    background: #e9e1d4;
+    color: #3f2d24;
     font-family: 'Fredoka', 'Open Sans', system-ui, sans-serif;
     opacity: 0;
     transition: opacity 0.2s ease;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     -webkit-user-select: none;
     user-select: none;
 }
@@ -26,206 +23,235 @@ html.pcv-open, html.pcv-open body { overflow: hidden; }
 .pcv.is-in { opacity: 1; }
 .pcv.is-leaving { opacity: 0; }
 
+/* ── Top bar ── */
 .pcv__top {
+    position: relative;
+    z-index: 2;
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.7rem 0.8rem 0.4rem 1.1rem;
+    gap: 0.8rem;
+    padding: calc(0.55rem + env(safe-area-inset-top)) calc(0.9rem + env(safe-area-inset-right)) 0.55rem calc(0.7rem + env(safe-area-inset-left));
+    background: #fffaf2;
+    box-shadow: 0 1px 0 rgba(63, 45, 36, 0.12), 0 4px 14px rgba(63, 45, 36, 0.08);
 }
 
-.pcv__title {
-    flex: 1 1 auto;
-    min-width: 0;
+.pcv__heading { flex: 1 1 auto; min-width: 0; }
+
+.pcv__title,
+.pcv__count {
     margin: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-weight: 700;
-    font-size: 1.05rem;
 }
 
-.pcv__count { font-weight: 500; opacity: 0.8; }
+.pcv__title { font-weight: 700; font-size: 1.02rem; line-height: 1.25; }
+.pcv__count { font-size: 0.9rem; font-weight: 600; color: #b5532f; }
 
-.pcv__close,
+.pcv__close {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.9rem;
+    padding: 0.4rem 1rem 0.4rem 0.85rem;
+    border: 0;
+    border-radius: 999px;
+    background: #3f2d24;
+    color: #fffaf2;
+    font: inherit;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pcv__close i { font-size: 1.05rem; }
+.pcv__close span, .pcv__btn span { display: flex; flex-direction: column; line-height: 1.05; text-align: left; }
+.pcv__close small, .pcv__btn small { font-size: 0.66rem; font-weight: 500; opacity: 0.7; }
+.pcv__close:active { transform: scale(0.97); }
+
+.pcv button:focus-visible, .pcv a:focus-visible { outline: 3px solid #e8954f; outline-offset: 2px; }
+.pcv__scroll:focus { outline: none; }
+
+/* ── The pages ── */
+.pcv__scroll {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    /* One finger scrolls; two-finger pinch is ours (the whole app page must not zoom). */
+    touch-action: pan-x pan-y;
+}
+
+.pcv__scroll.is-dragging { cursor: grabbing; }
+.pcv.is-zoomed .pcv__scroll { cursor: grab; }
+
+.pcv__pages {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin: 0 auto;
+    padding: 0.9rem 0 1.4rem;
+    box-sizing: content-box;
+}
+
+.pcv.is-zoomed .pcv__pages { padding-inline: 0.75rem; }
+
+.pcv__page {
+    position: relative;
+    margin: 0;
+    width: 100%;
+    border-radius: 3px;
+    background: #fff center / 100% 100% no-repeat;
+    box-shadow: 0 0 0 1px rgba(63, 45, 36, 0.1), 0 6px 18px rgba(63, 45, 36, 0.18);
+    overflow: hidden;
+}
+
+.pcv__page img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #fff;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    -webkit-user-drag: none;
+    pointer-events: none;
+}
+
+.pcv__page.is-loaded img { opacity: 1; }
+
+.pcv__page figcaption {
+    position: absolute;
+    right: 0.55rem;
+    bottom: 0.55rem;
+    padding: 0.18rem 0.6rem;
+    border-radius: 999px;
+    background: rgba(63, 45, 36, 0.78);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    pointer-events: none;
+}
+
+.pcv.is-zoomed .pcv__page figcaption { display: none; }
+
+.pcv__hint {
+    position: sticky;
+    bottom: 0.6rem;
+    left: 0;
+    width: max-content;
+    max-width: calc(100% - 2rem);
+    margin: -2.6rem auto 0.6rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: 999px;
+    background: rgba(63, 45, 36, 0.86);
+    color: #fff;
+    font-size: 0.85rem;
+    line-height: 1.3;
+    text-align: center;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+}
+
+.pcv.is-moved .pcv__hint { opacity: 0; }
+
+/* ── Bottom bar ── */
+.pcv__bar {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem calc(0.8rem + env(safe-area-inset-right)) calc(0.6rem + env(safe-area-inset-bottom)) calc(0.8rem + env(safe-area-inset-left));
+    background: #fffaf2;
+    box-shadow: 0 -1px 0 rgba(63, 45, 36, 0.12), 0 -4px 14px rgba(63, 45, 36, 0.08);
+}
+
+.pcv__zoom,
+.pcv__steps {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.2rem;
+    border-radius: 999px;
+    background: #f1e8da;
+}
+
+.pcv__actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-left: auto;
+}
+
+.pcv__round,
+.pcv__level {
+    display: inline-grid;
+    place-items: center;
+    height: 2.6rem;
+    min-width: 2.6rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #3f2d24;
+    font: inherit;
+    font-size: 1rem;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pcv__level { min-width: 3.6rem; font-weight: 700; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.pcv__round:hover:not(:disabled), .pcv__level:hover { background: #fff; }
+.pcv__round:active:not(:disabled), .pcv__level:active { background: #fff; transform: scale(0.94); }
+.pcv__round:disabled { opacity: 0.3; cursor: default; }
+
 .pcv__btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    min-height: 3rem;
-    padding: 0.5rem 1.05rem;
+    min-height: 2.9rem;
+    padding: 0.4rem 1.05rem;
     border: 0;
     border-radius: 999px;
-    background: #fff7ea;
-    color: #3f2d24;
+    background: #cf653d;
+    color: #fff;
     font: inherit;
     font-weight: 700;
-    font-size: 1rem;
+    font-size: 0.98rem;
     text-decoration: none;
+    white-space: nowrap;
     cursor: pointer;
-    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
     -webkit-tap-highlight-color: transparent;
 }
 
-.pcv__close i, .pcv__btn i { font-size: 1.15rem; color: #cf653d; }
-.pcv__close span, .pcv__btn span { display: flex; flex-direction: column; line-height: 1.05; text-align: left; }
-.pcv__close small, .pcv__btn small { font-size: 0.68rem; font-weight: 500; opacity: 0.65; }
-.pcv__close:active, .pcv__btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3); }
-.pcv button:focus-visible, .pcv a:focus-visible { outline: 3px solid #ffd27a; outline-offset: 3px; }
+.pcv__btn + .pcv__btn { background: #fff; color: #3f2d24; box-shadow: inset 0 0 0 2px #e4d6c3; }
+.pcv__btn + .pcv__btn i { color: #cf653d; }
+.pcv__btn:active { transform: scale(0.97); }
 
-.pcv__stage {
-    position: relative;
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: hidden;
-    touch-action: none;
+/* ── Phones: zoom by fingers, so the bar keeps only what fingers can't do. ── */
+@media (max-width: 640px) {
+    .pcv__top { gap: 0.6rem; }
+    .pcv__close { padding: 0.4rem 0.85rem 0.4rem 0.75rem; }
+    .pcv__pages { gap: 0.75rem; padding-top: 0.6rem; }
+    .pcv__bar { flex-wrap: wrap; gap: 0.45rem; }
+    .pcv__steps { display: none; }
+    .pcv__actions { flex: 1 1 100%; order: -1; margin: 0; }
+    .pcv__actions .pcv__btn { flex: 1 1 0; min-width: 0; padding: 0.4rem 0.5rem; font-size: 0.92rem; }
+    .pcv__zoom { margin: 0 auto; }
 }
 
-.pcv__track {
-    display: flex;
-    height: 100%;
-    will-change: transform;
-}
-
-.pcv__slide {
-    flex: 0 0 100%;
-    display: grid;
-    place-items: center;
-    height: 100%;
-    margin: 0;
-    padding: 0.6rem 0.9rem 1.6rem;
-}
-
-.pcv__paper {
-    display: grid;
-    place-items: center;
-    max-width: 100%;
-    max-height: 100%;
-    height: 100%;
-}
-
-.pcv__paper img {
-    display: block;
-    max-width: 100%;
-    max-height: 100%;
-    width: auto;
-    height: auto;
-    border-radius: 0.2rem;
-    background: #fff center / contain no-repeat;
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 18px 40px rgba(0, 0, 0, 0.5), 0 4px 10px rgba(0, 0, 0, 0.3);
-    transform-origin: center;
-    -webkit-user-drag: none;
-    pointer-events: none;
-}
-
-/* While the full page loads, its small preview fills the paper so there is never a blank sheet. */
-.pcv__paper img:not([src]) { width: min(100%, 70vh * 0.707); aspect-ratio: var(--pcv-ratio, 210 / 297); }
-
-.pcv__arrow {
-    position: absolute;
-    top: 50%;
-    width: 3.4rem;
-    height: 3.4rem;
-    margin-top: -1.7rem;
-    border: 0;
-    border-radius: 50%;
-    background: rgba(255, 247, 234, 0.94);
-    color: #3f2d24;
-    font-size: 1.25rem;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-    cursor: pointer;
-    transition: opacity 0.2s ease;
-}
-
-.pcv__arrow--prev { left: 0.6rem; }
-.pcv__arrow--next { right: 0.6rem; }
-.pcv__arrow:disabled { opacity: 0; pointer-events: none; }
-.pcv.is-zoomed .pcv__arrow { opacity: 0.25; }
-
-.pcv__hint {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0.2rem;
-    margin: 0;
-    font-size: 0.78rem;
-    text-align: center;
-    opacity: 0.6;
-    pointer-events: none;
-}
-
-.pcv.is-zoomed .pcv__hint { opacity: 0; }
-
-.pcv__dots {
-    display: flex;
-    justify-content: safe center;
-    gap: 0.5rem;
-    padding: 0.4rem 1rem;
-    overflow-x: auto;
-}
-
-.pcv__dot {
-    position: relative;
-    flex: 0 0 auto;
-    width: 2.6rem;
-    height: 3.5rem;
-    padding: 0;
-    border: 0;
-    border-radius: 0.2rem;
-    background: #fff;
-    opacity: 0.55;
-    cursor: pointer;
-    transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.pcv__dot img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 0.2rem; }
-
-.pcv__dot span {
-    position: absolute;
-    right: -0.35rem;
-    bottom: -0.35rem;
-    min-width: 1.2rem;
-    height: 1.2rem;
-    border-radius: 999px;
-    background: #3f2d24;
-    color: #fff;
-    font-size: 0.7rem;
-    font-weight: 700;
-    line-height: 1.2rem;
-    text-align: center;
-}
-
-.pcv__dot.is-on { opacity: 1; transform: translateY(-3px); box-shadow: 0 0 0 3px #ffd27a; }
-.pcv__dot.is-on span { background: #cf653d; }
-
-.pcv__bar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.55rem 0.8rem 0.85rem;
-}
-
-.pcv__zoom { display: inline-flex; gap: 0.4rem; }
-.pcv__btn--round { width: 3rem; padding: 0; }
-
-/* Phones: zoom buttons give way to fingers; save/print share the row evenly. */
-@media (pointer: coarse) {
-    .pcv__zoom { display: none; }
-    .pcv__bar .pcv__btn { flex: 1 1 0; min-width: 0; padding: 0.5rem 0.6rem; }
-}
-
-@media (max-width: 520px) {
-    .pcv__arrow { width: 2.9rem; height: 2.9rem; margin-top: -1.45rem; }
-    .pcv__arrow--prev { left: 0.25rem; }
-    .pcv__arrow--next { right: 0.25rem; }
-    .pcv__slide { padding: 0.4rem 0.4rem 1.5rem; }
-    .pcv__close { padding: 0.5rem 0.85rem; }
+@media (pointer: coarse) and (max-width: 640px) {
+    /* Fingers pinch; the small zoom row only shows once someone has zoomed, to get back. */
+    .pcv:not(.is-zoomed) .pcv__zoom { display: none; }
 }
 
 .pcv-print-frame { position: fixed; right: 0; bottom: 0; width: 0; height: 0; border: 0; visibility: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
-    .pcv, .pcv__track, .pcv__paper img { transition: none !important; }
+    .pcv, .pcv__page img, .pcv__hint { transition: none !important; }
 }

@@ -1,12 +1,14 @@
 // /ui/modals/questBoardImport.js — Quest Board "Copy from league":
 // fills the notepad with the homework another class in the same league has right now.
-// It only fills the textarea; nothing is saved until the teacher presses Save.
+// It fills the textarea and copies the photocopies onto this board's tray (as the teacher's own
+// copies, so they stay even if the other class's homework changes); nothing is saved until Save.
 import '../../styles/quest_board.css';
 import * as state from '../../state.js';
 import { db, query, collection, where, getDocs } from '../../firebase.js';
 import { showToast } from '../effects.js';
 import { escapeHtml } from '../../features/roles/shared.js';
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
+import { PHOTOCOPY_ONLY_TEXT } from '../../features/photocopies/photocopyCore.mjs';
 
 const LEGACY_DATE_PREFIX = /^\s*\d{1,2}[/-]\d{1,2}[/-]\d{4}\s*[:-]?\s*/; // same as the Edit button strips
 
@@ -85,8 +87,12 @@ function renderRows(panel, rows, leagueName) {
         <p class="qb-import__hint">Tap a class to copy its homework onto your notepad. Nothing is saved until you press Save.</p>
         <ul class="qb-import__list">
             ${rows.map(({ classData, assignment }, index) => {
-                const text = String(assignment.text || '').replace(LEGACY_DATE_PREFIX, '').trim();
-                const preview = text.replace(/\s+/g, ' ');
+                const rawText = String(assignment.text || '').replace(LEGACY_DATE_PREFIX, '').trim();
+                const text = rawText === PHOTOCOPY_ONLY_TEXT ? '' : rawText;
+                const pages = assignment.photocopies?.pages?.length || 0;
+                const files = assignment.photocopies?.files?.length || 0;
+                const copies = pages ? `📄 Photocopy · ${pages} ${pages === 1 ? 'page' : 'pages'}` : files ? '📄 Photocopy file' : '';
+                const preview = [text.replace(/\s+/g, ' '), copies].filter(Boolean).join(' · ');
                 const teacher = assignment.createdBy?.name ? ` · ${escapeHtml(assignment.createdBy.name)}` : '';
                 return `
                 <li>
@@ -108,7 +114,17 @@ function renderRows(panel, rows, leagueName) {
             const row = rows[Number(rowBtn.dataset.importIndex)];
             const { textarea } = getEls();
             if (!row || !textarea) return;
-            textarea.value = String(row.assignment.text || '').replace(LEGACY_DATE_PREFIX, '');
+            const copied = String(row.assignment.text || '').replace(LEGACY_DATE_PREFIX, '');
+            textarea.value = copied.trim() === PHOTOCOPY_ONLY_TEXT ? '' : copied;
+            const copies = row.assignment.photocopies;
+            if (copies?.pages?.length || copies?.files?.length) {
+                import('../../features/photocopies/questBoardTray.js')
+                    .then((m) => m.importPhotocopies(copies))
+                    .catch((error) => {
+                        console.warn('League photocopies could not be copied:', error);
+                        showToast('The homework was copied, but its photocopy could not be. Add it again from the folder.', 'info');
+                    });
+            }
             textarea.dispatchEvent(new Event('input', { bubbles: true }));
             closePanel();
             textarea.focus();
@@ -120,7 +136,8 @@ function renderRows(panel, rows, leagueName) {
                 void pad.offsetWidth;
                 pad.classList.add('qb-notepad--imported');
             }
-            showToast(`Copied ${row.classData.name || 'the class'}'s homework. Press Save to pin it.`, 'success');
+            const n = copies?.pages?.length || 0;
+            showToast(`Copied ${row.classData.name || 'the class'}'s homework${n ? ` and its ${n}-page photocopy` : ''}. Press Save to pin it.`, 'success');
         });
     });
 }

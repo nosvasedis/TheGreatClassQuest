@@ -242,7 +242,7 @@ async function ensureSource(page) {
     if (page.source) return true;
     // A page saved earlier: fetch it back so it can be turned or cleaned.
     try {
-        const blob = await (await fetch(page.uploaded.url)).blob();
+        const blob = await (await fetch(page.uploaded?.url || page.originalUrl)).blob();
         page.source = await decodeImage(blob);
         return true;
     } catch {
@@ -427,7 +427,7 @@ function wire(root, board) {
         const sheet = t.closest('[data-qbp-page]');
         const page = sheet ? findPage(sheet.dataset.qbpPage) : null;
         if (!page) return;
-        if (t.closest('[data-qbp-retry]')) { uploadPage(page); return; }
+        if (t.closest('[data-qbp-retry]')) { ensureSource(page).then((ok) => ok && uploadPage(page)); return; }
         if (t.closest('[data-qbp-remove]')) { removePage(page); return; }
         if (t.closest('[data-qbp-turn]')) { turnPage(page); return; }
         if (t.closest('[data-qbp-clean]')) { toggleClean(page); return; }
@@ -529,6 +529,52 @@ function currentPhotocopies(onlyReady = true) {
         pages: tray.pages.filter((p) => p.uploaded && (!onlyReady || p.status === 'done')).map((p) => p.uploaded),
         files: tray.files.filter((f) => f.uploaded).map((f) => f.uploaded)
     }, { uid: uid() });
+}
+
+/**
+ * Copy from league: another class's photocopies are fetched and uploaded again into this
+ * teacher's own folder, so they stay even when the other class's homework changes. Pages already
+ * on the tray from the same source are not added twice.
+ */
+export async function importPhotocopies(photocopies) {
+    if (!tray) return;
+    const clean = sanitizePhotocopies(photocopies);
+    if (!clean) return;
+    const fileIds = new Map();
+    (clean.files || []).forEach((file) => {
+        if (tray.files.length >= MAX_FILES || tray.files.some((f) => f.importedFrom === file.path)) return;
+        const kind = documentKind({ name: file.path }) || 'pdf';
+        const entry = { id: nextId(), kind, name: file.name, size: file.size, status: 'uploading', progress: 0, uploaded: null, importedFrom: file.path };
+        tray.files.push(entry);
+        fileIds.set(file.path, entry.id);
+        fetch(file.url).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`HTTP ${r.status}`))))
+            .then((blob) => uploadDocumentFile(entry, blob))
+            .catch((error) => {
+                console.warn('League photocopy file could not be copied:', error);
+                if (tray) { entry.status = 'error'; render(); }
+            });
+    });
+    // A file's pages stay tied to it (removing the file removes its pages) when they came together.
+    const onlyFileId = fileIds.size === 1 ? [...fileIds.values()][0] : '';
+    for (const original of clean.pages) {
+        if (roomLeft() <= 0) break;
+        if (tray.pages.some((p) => p.importedFrom === original.path)) continue;
+        const page = {
+            id: nextId(), source: null, turns: 0, clean: false, fromPdf: onlyFileId, importedFrom: original.path, originalUrl: original.url,
+            preview: original.thumb, status: 'uploading', progress: 0.02, uploaded: null, existing: false
+        };
+        tray.pages.push(page);
+        render();
+        try {
+            const blob = await (await fetch(original.url)).blob();
+            page.source = await decodeImage(blob);
+            if (tray && tray.pages.includes(page)) uploadPage(page);
+        } catch (error) {
+            console.warn('League photocopy page could not be copied:', error);
+            if (tray) { page.status = 'error'; render(); }
+        }
+    }
+    render();
 }
 
 export function trayPageCount() {

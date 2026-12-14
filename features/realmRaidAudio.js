@@ -227,15 +227,53 @@ export function stopRaidMusic({ fade = 0.5 } = {}) {
 }
 
 /**
+ * Each hero art's own sound: 'cast' when the hero moves, 'hit' when it lands ({ sprite, step, big }).
+ * Only the bank's cheap voices: a few notes each, so a combo stays light on weak laptops.
+ */
+function artSfx(v, { sprite = 'adventurer', step = 'hit', big = false } = {}, t) {
+    const sweep = (from, to, len, vel = 0.7) => {
+        v.swishFilter.frequency.cancelScheduledValues(t);
+        v.swishFilter.frequency.setValueAtTime(from, t);
+        v.swishFilter.frequency.exponentialRampToValueAtTime(to, t + len);
+        v.swish.triggerAttackRelease(len, t, vel);
+    };
+    if (step === 'cast') {
+        if (sprite === 'guardian') { v.kick.triggerAttackRelease('A1', 0.2, t, 0.7); sweep(200, 900, 0.35, 0.6); }
+        else if (sprite === 'sage') ['E5', 'G#5', 'B5', 'E6'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.25, t + i * 0.05, 0.4));
+        else if (sprite === 'paladin' || sprite === 'nomad') sweep(sprite === 'nomad' ? 600 : 400, sprite === 'nomad' ? 3800 : 2600, 0.3, 0.8);
+        else if (sprite === 'artificer') [0, 0.08, 0.16].forEach((d, i) => v.arp.triggerAttackRelease(['G5', 'D6', 'G5'][i], 0.03, t + d, 0.5));
+        else if (sprite === 'scholar') { sweep(500, 4200, 0.45, 0.55); v.bell.triggerAttackRelease('B5', 0.5, t, 0.3); }
+        else if (sprite === 'vanguard') [0, 0.07, 0.14, 0.21].forEach((d) => v.hat.triggerAttackRelease(0.03, t + d, 0.8));
+        else if (sprite === 'patron') ['C5', 'E5', 'A5'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.4, t + i * 0.07, 0.35));
+        else { sweep(3000, 500, 0.4, 0.5); v.bell.triggerAttackRelease('E7', 0.2, t, 0.3); }
+        return;
+    }
+    // The hit: the shared thump, then the art's colour.
+    v.kick.triggerAttackRelease(big ? 'C2' : 'D2', 0.15, t, 0.85);
+    v.snare.triggerAttackRelease(0.08, t, big ? 0.95 : 0.75);
+    if (sprite === 'guardian') { v.kick.triggerAttackRelease('G1', 0.3, t + 0.02, 1); v.brass.triggerAttackRelease(['D3', 'A3'], 0.3, t + 0.02, 0.7); }
+    else if (sprite === 'sage') ['B5', 'E6', 'G#6', 'B6'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.35, t + 0.02 + i * 0.04, 0.4));
+    else if (sprite === 'paladin') { v.arp.triggerAttackRelease('E6', 0.04, t, 0.7); v.arp.triggerAttackRelease('E6', 0.04, t + 0.09, 0.7); v.brass.triggerAttackRelease(['E4', 'B4'], 0.25, t + 0.05, 0.75); }
+    else if (sprite === 'artificer') [0, 0.06, 0.12].forEach((d, i) => { v.arp.triggerAttackRelease(['C6', 'F#6', 'C7'][i], 0.03, t + d, 0.6); v.hat.triggerAttackRelease(0.03, t + d, 0.9); });
+    else if (sprite === 'scholar') { v.bell.triggerAttackRelease(['E6', 'B6'], 0.6, t, 0.45); v.arp.triggerAttackRelease('E7', 0.05, t + 0.05, 0.4); }
+    else if (sprite === 'vanguard') [0, 0.08, 0.16, 0.24].forEach((d, i) => { v.snare.triggerAttackRelease(0.04, t + d, 0.6); v.arp.triggerAttackRelease(['A5', 'C#6', 'E6', 'A6'][i], 0.04, t + d, 0.5); });
+    else if (sprite === 'nomad') { v.arp.triggerAttackRelease('D6', 0.05, t, 0.6); v.bell.triggerAttackRelease('A6', 0.4, t + 0.04, 0.4); }
+    else if (sprite === 'patron') ['A5', 'C#6', 'E6'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.5, t + i * 0.06, 0.45));
+    else ['E7', 'B6', 'G6', 'E6'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.3, t + i * 0.045, 0.45));
+    if (big) { v.cymbal.triggerAttackRelease(0.7, t + 0.04, 0.5); v.brass.triggerAttackRelease(['A4', 'E5'], 0.2, t + 0.08, 0.75); }
+}
+
+/**
  * Battle sound effects.
  * 'appear' the boss appears · 'cursor' a class is picked · 'turn' a new turn · 'hit' a class strikes
  * ({ big }) · 'chest' a chest opens ({ step }) · 'shatter' the shield breaks · 'fanfare' victory
- * ({ legendary }) · 'open' a window opens.
+ * ({ legendary }) · 'open' a window opens · 'rally' a class steps up ({ tier }) · 'art' a hero art
+ * ({ sprite, step: 'cast'|'hit', big }) · 'combo' the total ({ big }) · 'ready' · 'cheer' ({ legendary }) · 'salute'.
  */
 export async function playRaidSfx(name, opts = {}) {
     if (isCeremonyMuted() || !isAudioReady()) return;
     try { Tone = Tone || await loadTone(); } catch (_) { return; }
-    const v = bank.get(name === 'fanfare' ? 8 : 3);
+    const v = bank.get(name === 'fanfare' || name === 'cheer' ? 8 : 3);
     const t = Tone.now() + 0.03;
     if (!music) {
         v.bus.gain.cancelScheduledValues(t - 0.03);
@@ -271,6 +309,37 @@ export async function playRaidSfx(name, opts = {}) {
                 v.bell.triggerAttackRelease(['E6', 'A6'], 0.5, t + 0.1, 0.5);
                 v.cymbal.triggerAttackRelease(0.6, t + 0.08, 0.5);
             }
+        } else if (name === 'rally') {
+            // The class steps up: a snare roll into a brass call (brighter for the young leagues).
+            [0, 0.07, 0.14, 0.21].forEach((d, i) => v.snare.triggerAttackRelease(0.05, t + d, 0.45 + i * 0.12));
+            const call = opts.tier === 'young' ? ['G4', 'C5', 'E5'] : opts.tier === 'senior' ? ['D4', 'A4', 'D5'] : ['F4', 'A4', 'C5'];
+            v.brass.triggerAttackRelease(call, 0.45, t + 0.28, 0.8);
+            v.kick.triggerAttackRelease('C2', 0.2, t + 0.28, 0.8);
+        } else if (name === 'art') {
+            artSfx(v, opts, t);
+        } else if (name === 'combo') {
+            // The total: a rising run and a bright chord.
+            ['C5', 'E5', 'G5', 'C6'].forEach((n, i) => v.arp.triggerAttackRelease(n, 0.06, t + i * 0.05, 0.6));
+            v.brass.triggerAttackRelease(opts.big ? ['C4', 'G4', 'C5', 'E5'] : ['C4', 'G4', 'E5'], 0.9, t + 0.22, 0.85);
+            v.kick.triggerAttackRelease('C1', 0.3, t + 0.22, 1);
+            v.cymbal.triggerAttackRelease(1, t + 0.22, opts.big ? 0.7 : 0.45);
+            ['E6', 'G6', 'C7'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.4, t + 0.3 + i * 0.07, 0.4));
+        } else if (name === 'ready') {
+            v.snare.triggerAttackRelease(0.08, t, 0.6);
+            v.snare.triggerAttackRelease(0.08, t + 0.18, 0.7);
+            v.brass.triggerAttackRelease(['D4', 'A4'], 0.25, t + 0.36, 0.75);
+            v.brass.triggerAttackRelease(['G4', 'D5'], 0.6, t + 0.62, 0.8);
+            v.bell.triggerAttackRelease('A6', 0.6, t + 0.2, 0.35);
+        } else if (name === 'cheer') {
+            ['C5', 'E5', 'G5', 'C6', 'E6', 'G6'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.35, t + i * 0.08, 0.45));
+            v.brass.triggerAttackRelease(['C4', 'E4', 'G4', 'C5'], 1.1, t + 0.5, 0.8);
+            v.kick.triggerAttackRelease('C1', 0.3, t + 0.5, 1);
+            v.cymbal.triggerAttackRelease(1.2, t + 0.5, 0.6);
+            if (opts.legendary) ['G6', 'C7', 'E7'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.6, t + 1.1 + i * 0.09, 0.4));
+        } else if (name === 'salute') {
+            v.brass.triggerAttackRelease(['A3', 'E4', 'A4'], 0.5, t, 0.6);
+            v.brass.triggerAttackRelease(['D4', 'F#4', 'A4'], 1, t + 0.55, 0.65);
+            ['A5', 'D6'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.6, t + 0.6 + i * 0.12, 0.35));
         } else if (name === 'chest') {
             const k = Number(opts.step) || 0;
             ['C5', 'E5', 'G5', 'C6', 'E6'].forEach((n, i) => v.bell.triggerAttackRelease(up(n, k > 1 ? 1 : 0), 0.35, t + i * 0.055, 0.45));

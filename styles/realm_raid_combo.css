@@ -1,0 +1,153 @@
+/* Realm Raid: the Raid Hall's opening attack (ui/modals/realmRaidCombo.js). Lazy.
+   One fixed layer above the hall; transform and opacity only. .rrc-lite: no projectiles or sparks;
+   .rrc-still (reduced motion): words, numbers and sound only. */
+
+.rrc-layer { position: fixed; inset: 0; z-index: 2350; pointer-events: none; overflow: hidden; transition: opacity .3s ease; }
+.rrc-layer.is-leaving { opacity: 0; }
+/* While the class attacks, its banner takes the class card's place at the bottom
+   (filter, not opacity: the hall's own entrance animation holds the dock's opacity.) */
+.rr-host .rr-dock { transition: filter .3s ease; }
+.rr-host.rrc-on .rr-dock { filter: opacity(0); }
+
+/* The class's banner: flag, call, then each art as a chip, then the total. */
+.rrc-banner {
+    position: absolute; left: 50%; bottom: clamp(.5rem, 2vh, 1.2rem);
+    translate: -50% 0;
+    display: grid; justify-items: center; gap: .15rem;
+    min-width: min(26rem, 88vw); max-width: 92vw;
+    padding: .55rem 1.4rem .7rem;
+    border-radius: 1.1rem;
+    background: linear-gradient(180deg, rgba(15, 23, 42, .88), rgba(30, 41, 59, .82));
+    border: 2px solid rgba(253, 230, 138, .75);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .15);
+    color: #fff; text-align: center;
+    animation: rrc-banner-in .5s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.rrc-banner b { font: 400 clamp(1.3rem, 2.6vw, 2.3rem)/1.1 var(--gcq-font-title); letter-spacing: .01em; text-shadow: 0 3px 0 rgba(0, 0, 0, .35); }
+.rrc-banner small { font: 600 clamp(.8rem, 1.3vw, 1.05rem)/1.2 var(--gcq-font-display); color: #fde68a; }
+.rrc-banner__flag { position: absolute; left: -1.1rem; top: 50%; translate: 0 -50%; font-size: clamp(2rem, 3.6vw, 3rem); filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .5)); animation: rrc-flag 1.2s ease-in-out infinite; }
+.rrc-banner__chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; margin-top: .3rem; }
+.rrc-banner__chips:empty { display: none; }
+.rrc-chip {
+    display: inline-flex; align-items: center; gap: .3rem;
+    padding: .2rem .65rem .22rem .35rem; border-radius: 99px;
+    background: var(--art-deep, #334155); border: 2px solid var(--art, #fde68a);
+    font: 600 clamp(.78rem, 1.2vw, 1rem)/1 var(--gcq-font-display);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--art, #fde68a) 55%, transparent);
+    animation: rrc-chip .45s cubic-bezier(.2, 1.6, .4, 1) both;
+}
+.rrc-chip i { font-style: normal; font-size: 1.15em; }
+.rrc-chip b { font: 400 1.1em/1 var(--gcq-font-title); color: #fde68a; }
+.rrc-total { margin-top: .3rem; font: 400 clamp(1.4rem, 3vw, 2.6rem)/1 var(--gcq-font-title); color: #fde68a; -webkit-text-stroke: 2px #92400e; paint-order: stroke fill; animation: rrc-total .7s cubic-bezier(.2, 1.7, .4, 1) both; }
+.rrc-banner.is-docked { max-height: 80vh; }
+.rrc-banner--victory { border-color: #fde68a; background: linear-gradient(180deg, rgba(120, 53, 15, .9), rgba(146, 64, 14, .85)); }
+.rrc-banner--held { border-color: rgba(191, 219, 254, .8); }
+.rrc-tier--young .rrc-banner b { font-size: clamp(1.5rem, 3vw, 2.6rem); }
+
+/* Projectiles. */
+.rrc-orb {
+    position: absolute; display: grid; place-items: center;
+    width: 4rem; height: 4rem; border-radius: 50%;
+    font-size: 2.1rem; line-height: 1;
+    background: radial-gradient(circle, #fff 0 18%, var(--art) 45%, transparent 72%);
+    filter: drop-shadow(0 0 10px var(--art));
+    will-change: transform, opacity;
+}
+.rrc-orb--big { width: 5.4rem; height: 5.4rem; font-size: 2.8rem; }
+.rrc-orb--glow { background: radial-gradient(circle, #fff 0 22%, var(--art) 50%, transparent 74%); }
+.rrc-orb--heart, .rrc-orb--star { background: none; font-size: 2.5rem; }
+.rrc-wave {
+    position: absolute; width: 5rem; height: 8rem; border-radius: 50%;
+    background: radial-gradient(ellipse at 30% 50%, transparent 40%, var(--art) 55%, rgba(255, 255, 255, .9) 62%, transparent 72%);
+    opacity: .9; will-change: transform, opacity;
+}
+.rrc-beam {
+    position: absolute; height: .9rem; margin-top: -.45rem; transform-origin: 0 50%;
+    border-radius: 1rem;
+    background: linear-gradient(90deg, transparent, var(--art) 15%, #fff 50%, var(--art) 85%, rgba(255, 255, 255, .9));
+    box-shadow: 0 0 18px var(--art), 0 0 36px var(--art);
+    will-change: transform, opacity;
+}
+.rrc-rune { position: absolute; font: 400 1.6rem/1 var(--gcq-font-rune); color: #fff; text-shadow: 0 0 8px var(--art), 0 0 16px var(--art); will-change: transform, opacity; }
+.rrc-streak { position: absolute; width: 9rem; height: .35rem; transform-origin: 0 50%; border-radius: 1rem; background: linear-gradient(90deg, transparent, var(--art), #fff); will-change: transform, opacity; }
+
+/* Impacts. */
+.rrc-ring { position: absolute; width: 8rem; height: 8rem; translate: -50% -50%; border-radius: 50%; border: 6px solid var(--art); box-shadow: 0 0 20px var(--art), inset 0 0 20px var(--art); animation: rrc-ring .6s ease-out both; }
+.rrc-ring--guardian { border-width: 10px; border-radius: 42% 42% 50% 50%; }
+.rrc-ring--patron { border-style: dotted; }
+.rrc-ring--lite { box-shadow: none; animation-duration: .45s; }
+.rrc-sparks { position: absolute; width: 0; height: 0; }
+.rrc-sparks i { position: absolute; left: 0; top: 0; translate: -50% -50%; font-style: normal; font-size: 1.25rem; color: #fff; text-shadow: 0 0 6px var(--art), 0 0 14px var(--art); animation: rrc-spark .9s cubic-bezier(.2, .7, .3, 1) both; }
+.rrc-sparks i:nth-child(3n) { color: var(--art); font-size: .9rem; }
+.rrc-sparks--fw i { animation-duration: 1.25s; font-size: 1.4rem; }
+.rrc-slash {
+    position: absolute; width: 13rem; height: 13rem; translate: -50% -50%;
+    border-radius: 50%; border-top: 7px solid #fff; border-right: 3px solid var(--art);
+    filter: drop-shadow(0 0 10px var(--art));
+    rotate: var(--rot);
+    animation: rrc-slash .45s cubic-bezier(.3, 0, .3, 1) both;
+}
+.rrc-num {
+    position: absolute; translate: -50% -50%;
+    display: grid; justify-items: center;
+    font: 400 clamp(2rem, 3.6vw, 3.1rem)/1 var(--gcq-font-title);
+    color: #fff; -webkit-text-stroke: 3px var(--art, #7c2d12); paint-order: stroke fill;
+    text-shadow: 0 4px 0 rgba(0, 0, 0, .35);
+    animation: rrc-num 1.45s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.rrc-num i { font-style: normal; font-size: .55em; -webkit-text-stroke: 0; }
+.rrc-num.is-big { font-size: clamp(2.6rem, 5vw, 4.2rem); color: #fde68a; }
+.rrc-num small { font: 700 .9rem var(--gcq-font-display); -webkit-text-stroke: 0; text-shadow: 0 1px 2px #000; }
+
+/* The heroes' moves (on .rr-unit__sprite, which keeps its band offsets in translate/scale). */
+.rr-unit__sprite.rrc-melee { animation: rrc-melee .9s cubic-bezier(.3, 0, .3, 1); }
+.rr-unit__sprite.rrc-dash { animation: rrc-dash 1s cubic-bezier(.3, 0, .2, 1); }
+.rr-unit__sprite.rrc-cast { animation: rrc-cast 1s ease-in-out; }
+.rr-unit__sprite.rrc-throw { animation: rrc-throw .9s cubic-bezier(.3, 0, .3, 1); }
+.rr-unit__sprite.rrc-leap, .rr-unit__sprite.rrc-rally { animation: rrc-leap .8s cubic-bezier(.3, 0, .3, 1); }
+.rr-unit__sprite.rrc-ready { animation: rrc-ready .85s ease-in-out; }
+.rr-unit__sprite.rrc-cheer { animation: rr-cheer .55s ease-in-out infinite; }
+.rr-unit__sprite.rrc-salute { animation: rrc-salute 1.1s ease-in-out; }
+.rr-unit__sprite.rrc-melee .rr-u__weapon, .rr-unit__sprite.rrc-dash .rr-u__weapon, .rr-unit__sprite.rrc-throw .rr-u__weapon { animation: rr-swing .8s ease-out; }
+.rr-unit__sprite.rrc-cast .rr-u__weapon, .rr-unit__sprite.rrc-ready .rr-u__weapon { animation: rrc-raise 1s ease-in-out; }
+.rr-unit__sprite.rrc-cast { filter: drop-shadow(0 0 10px var(--strike, #fde68a)); }
+.rr-stage__shield.rrc-glint { animation: rrc-glint 1.1s ease-out; }
+.rr-stage__guardian.rrc-bow { animation: rrc-bow 1.3s ease-in-out; transform-origin: 50% 100%; }
+
+@keyframes rrc-banner-in { from { opacity: 0; transform: translateY(30px) scale(.85); } to { opacity: 1; transform: none; } }
+@keyframes rrc-flag { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes rrc-chip { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+@keyframes rrc-total { from { opacity: 0; transform: scale(2.2); } to { opacity: 1; transform: none; } }
+@keyframes rrc-ring { from { opacity: 1; transform: scale(.2); } to { opacity: 0; transform: scale(1.7); } }
+@keyframes rrc-spark { 0% { transform: rotate(var(--a)) translateX(0) scale(.4); opacity: 1; } 70% { opacity: 1; } 100% { transform: rotate(var(--a)) translateX(var(--r)) scale(1); opacity: 0; } }
+@keyframes rrc-slash { 0% { opacity: 0; transform: scale(.5) rotate(-60deg); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.15) rotate(40deg); } }
+@keyframes rrc-num { 0% { opacity: 0; transform: translateY(20px) scale(.4); } 18% { opacity: 1; transform: translateY(-14px) scale(1.15); } 30% { transform: translateY(-8px) scale(1); } 78% { opacity: 1; } 100% { opacity: 0; transform: translateY(-42px); } }
+@keyframes rrc-melee { 0% { transform: none; } 18% { transform: translateX(-10%) scale(1.05, .88); } 40% { transform: translateX(130%) translateY(-18%) scale(.95, 1.08); } 55% { transform: translateX(150%) translateY(-2%); } 75% { transform: translateX(135%); } 100% { transform: none; } }
+@keyframes rrc-dash { 0% { transform: none; } 15% { transform: translateX(-14%) scale(1.06, .86); } 38% { transform: translateX(220%) skewX(-14deg); opacity: .85; } 60% { transform: translateX(205%) skewX(0); opacity: 1; } 100% { transform: none; } }
+@keyframes rrc-cast { 0% { transform: none; } 25% { transform: translateY(-14%) scale(1.06); } 60% { transform: translateY(-16%) scale(1.08); } 100% { transform: none; } }
+@keyframes rrc-throw { 0% { transform: none; } 25% { transform: translateX(-12%) rotate(-8deg); } 45% { transform: translateX(16%) rotate(10deg); } 100% { transform: none; } }
+@keyframes rrc-leap { 0%, 100% { transform: none; } 20% { transform: scale(1.06, .86); } 50% { transform: translateY(-22%) scale(.96, 1.06); } 80% { transform: translateY(0) scale(1.05, .92); } }
+@keyframes rrc-ready { 0%, 100% { transform: none; } 30% { transform: translateY(-8%); } 55% { transform: none; } 75% { transform: translateY(-5%); } }
+@keyframes rrc-salute { 0%, 100% { transform: none; } 35%, 65% { transform: rotate(-12deg) translateY(4%); } }
+@keyframes rrc-raise { 0%, 100% { transform: rotate(0); } 35%, 70% { transform: rotate(-28deg) translateY(-6px); } }
+@keyframes rrc-glint { 0% { filter: none; } 35% { filter: brightness(1.6) drop-shadow(0 0 18px #fff); } 100% { filter: none; } }
+@keyframes rrc-bow { 0%, 100% { transform: none; } 40%, 70% { transform: rotate(4deg) translateY(3%); } }
+
+/* Weak laptops and reduced motion. */
+.rrc-lite .rrc-banner, .rrc-still .rrc-banner { animation-duration: .25s; box-shadow: 0 6px 16px rgba(0, 0, 0, .4); }
+.rrc-lite .rrc-banner__flag, .rrc-still .rrc-banner__flag { animation: none; }
+.rrc-lite .rrc-orb { filter: none; }
+.rrc-still .rrc-num { animation: rrc-fade 1.4s ease both; }
+@keyframes rrc-fade { 0% { opacity: 0; } 15%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .rr-unit__sprite.rrc-melee, .rr-unit__sprite.rrc-dash, .rr-unit__sprite.rrc-cast, .rr-unit__sprite.rrc-throw,
+    .rr-unit__sprite.rrc-leap, .rr-unit__sprite.rrc-rally, .rr-unit__sprite.rrc-ready, .rr-unit__sprite.rrc-cheer, .rr-unit__sprite.rrc-salute { animation: none; }
+}
+
+/* Phones: a smaller banner under the HUD. */
+@media (max-width: 640px) {
+    .rrc-banner { bottom: .5rem; padding: .4rem .9rem .5rem; min-width: 0; width: 90vw; }
+    .rrc-banner__flag { left: -.4rem; font-size: 1.7rem; }
+    .rrc-slash { width: 8rem; height: 8rem; }
+    .rrc-ring { width: 5.5rem; height: 5.5rem; }
+}

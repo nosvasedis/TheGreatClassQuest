@@ -95,7 +95,9 @@ passed.forEach((d) => {
     shares.forEach((sh) => { if (byClass[sh.classId] && sh.lessonDates.includes(key)) byDayClass[key][sh.classId] = Math.round(byClass[sh.classId] / Math.max(1, sh.lessonDates.filter((k) => k <= today).length) * 2) / 2; });
 });
 const byClassReason = Object.fromEntries(rows.map((r) => [r.classId, r.reasons]));
-const view = { raid: live, status, rows, guilds: { dragon_flame: 64, grizzly_might: 51.5, owl_wisdom: 72, phoenix_rising: 58 }, tally: { byClass, byHero: {}, byDay, byDayClass, byClassReason }, record: {}, loading: false, next, brokenOn: ['broken', 'legendary', 'won'].includes(phase) ? addDays(raid.start, 3).getTime() : null };
+// Today's stars by reason (the hall's opening attack strikes with these); ?today=0 leaves today empty.
+const byDayClassReason = params.get('today') === '0' ? {} : { [today]: Object.fromEntries(Object.entries(byDayClass[today] || {}).map(([id, n]) => [id, splitReasons(n, idx(id) + 1)])) };
+const view = { raid: live, status, rows, guilds: { dragon_flame: 64, grizzly_might: 51.5, owl_wisdom: 72, phoenix_rising: 58 }, tally: { byClass, byHero: {}, byDay, byDayClass, byClassReason, byDayClassReason }, record: {}, loading: false, next, brokenOn: ['broken', 'legendary', 'won'].includes(phase) ? addDays(raid.start, 3).getTime() : null };
 const HEROES = ['Maria Papadopoulou', 'Nikos Georgiou', 'Eleni Dimitriou', 'Giorgos Ioannou', 'Sofia Konstantinou', 'Dimitris Nikolaou', 'Katerina Pappa', 'Yannis Vlachos', 'Anna Michailidou', 'Kostas Karras', 'Maria Antoniou', 'Christina Lamprou', 'Petros Alexiou', 'Ioanna Zervou'];
 const struck = phase === 'herald' ? 0 : phase === 'active' ? 9 : 12;
 const roster = HEROES.map((full, i) => {

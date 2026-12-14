@@ -20,6 +20,29 @@ const VICTORY_ID = 'realm-raid-victory';
 const MAX_BOLTS = 8;
 
 let hall = null; // { root, unsub, focusId, last, revealing, heroCard, onKey, onResize, intro }
+let comboMod = null; // ./realmRaidCombo.js once loaded (the opening attack)
+let comboToken = 0;
+
+/**
+ * The chosen class's attack (its hero arts strike the shield, with sound): when the hall opens and
+ * when a class is picked. Lazy; a newer call or closing the hall cancels it.
+ */
+function startCombo({ delay = 0, short = false } = {}) {
+    if (!hall) return;
+    const token = ++comboToken;
+    import('./realmRaidCombo.js').then((mod) => {
+        comboMod = mod;
+        if (!hall || token !== comboToken || hall.menu || hall.root.querySelector('.rr-help')) return;
+        const view = hall.view();
+        if (!view || !hall.focusId) return;
+        mod.playRaidCombo({ host: hall.root, view, classId: hall.focusId, lite: hall.lite, still: reducedMotion(), delay, short, today: hall.now ? hall.now() : new Date() });
+    }).catch((error) => console.warn('Realm Raid attack failed:', error));
+}
+
+function stopCombo() {
+    comboToken++;
+    comboMod?.stopRaidCombo();
+}
 
 function reducedMotion() {
     try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
@@ -414,8 +437,10 @@ function focusClass(classId) {
     if (!classId || classId === hall.focusId) return;
     hall.focusId = classId;
     hall.heroCard = null;
+    stopCombo();
     playRaidSfx('cursor');
     render(hall.view());
+    startCombo({ delay: 250, short: true });
 }
 
 /** The previous or next class on the card (youngest league first, as on the field from back to front). */
@@ -430,6 +455,7 @@ function stepClass(dir) {
 function setMenu(open) {
     if (!hall) return;
     hall.menu = open;
+    if (open) stopCombo();
     playRaidSfx(open ? 'open' : 'cursor');
     render(hall.view());
     if (open) hall.root.querySelector('.rr-sheet [data-rr-menu-close]')?.focus({ preventScroll: true });
@@ -450,6 +476,7 @@ function toggleMusic() {
 
 function openHelp() {
     const view = hall.view();
+    stopCombo();
     playRaidSfx('open');
     hall.root.querySelector('.rr-help')?.remove();
     hall.root.querySelector('.rr-hall')?.insertAdjacentHTML('beforeend', howItWorksHtml(view));
@@ -537,11 +564,14 @@ export async function openRaidHall({ view: given = null, focusId = '', raidId = 
     else requestAnimationFrame(() => root.classList.add('is-open'));
     if (keepSound) playRaidSfx('cursor');
     else setTimeout(() => playRaidSfx('appear'), hall.lite ? 200 : 650);
+    // The chosen class attacks once the title card has wiped away.
+    startCombo({ delay: keepSound ? 300 : (reducedMotion() ? 600 : 2300) });
     return true;
 }
 
 export function closeRaidHall({ instant = false } = {}) {
     if (!hall) return;
+    stopCombo();
     hall.unsub?.();
     document.removeEventListener('keydown', hall.onKey);
     window.removeEventListener('resize', hall.onResize);

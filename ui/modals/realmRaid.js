@@ -429,9 +429,13 @@ function watchStory() {
     const view = hall?.view();
     const classId = hall?.focusId;
     if (!view || !classId) return;
+    const selected = state.get('globalSelectedClassId');
     closeRaidHall();
     import('../../features/raidCutscenes.js')
-        .then(({ replayCutscene }) => replayCutscene(view, classId))
+        .then(({ replayCutscene }) => {
+            if (state.get('globalSelectedClassId') !== selected) return false;
+            return replayCutscene(view, classId, { selected });
+        })
         .catch((error) => console.warn('Realm Raid story failed:', error));
 }
 

@@ -99,8 +99,9 @@ export async function playCutsceneFor(view, classId, pick, { onOpenHall = () => 
 }
 
 /** The Raid Hall's "Watch the story" button: the opening (or the week's ending) again, on demand. */
-export async function replayCutscene(view, classId) {
+export async function replayCutscene(view, classId, { selected = state.get('globalSelectedClassId') } = {}) {
     if (!view?.raid || !classId) return false;
+    if (state.get('globalSelectedClassId') !== selected || document.getElementById('raid-cutscene')) return false;
     const { status, raid } = view;
     let kind = 'opening';
     if (raid.phase === 'herald') kind = 'herald';
@@ -109,9 +110,8 @@ export async function replayCutscene(view, classId) {
     else if (raid.phase !== 'active') kind = 'held';
     const pick = { kind, covers: ['victory'], fresh: kind === 'victory' || kind === 'legendary' };
     // Like the automatic films: if the class on the header changed (or another film opened) while
-    // the player loaded, this story is no longer the one asked for. (The Raid Hall is still fading
-    // out here, so not the full screenBusy check.)
-    const selected = state.get('globalSelectedClassId');
+    // the replay module or player loaded, this story is no longer the one asked for. (The Raid Hall
+    // is still fading out here, so not the full screenBusy check.)
     const ready = () => {
         if (state.get('globalSelectedClassId') !== selected || document.getElementById('raid-cutscene')) return null;
         const fresh = getRaidView();

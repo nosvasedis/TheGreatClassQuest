@@ -1,0 +1,58 @@
+// Realm Raid cutscenes preview on a made-up school, no Firebase.
+// /raid-cutscene-preview.html?season=winter|carnival|summer&kind=opening|turn|final|brace|strain|valor|victory|legendary|held|herald
+//   &league=Pre-Junior|B|D [&lite=1] [&shot=1] [&fresh=1] [&names=30]   (→ / Space: next beat)
+import './styles/tokens.css';
+import './styles/gold_coin.css';
+import './styles/realm_raid_card.css';
+import { raidWindow, raidOn, computeShares, raidStatus, addDays, dayKey, raidDays } from './features/realmRaidCore.mjs';
+import { cutsceneContext, cutsceneScript } from './features/raidCutsceneCore.mjs';
+import { playRaidCutscene } from './ui/modals/raidCutscene.js';
+
+const params = new URLSearchParams(location.search);
+const seasonId = params.get('season') || 'winter';
+const kind = params.get('kind') || 'opening';
+const league = params.get('league') || 'B';
+const lite = params.has('lite');
+if (params.has('shot')) document.body.classList.add('pv-shot');
+
+const holidays = [{ start: '2026-12-23', end: '2027-01-07' }];
+const raid = raidWindow(seasonId, 2026, { holidays });
+const dayOf = { herald: -3, opening: 0, turn: 2, final: 4, brace: 2, strain: 3, valor: 2, victory: 3, legendary: 4, held: 6 };
+const day = addDays(raid.start, dayOf[kind] ?? 0);
+const fillOf = { herald: 0, opening: 0.05, turn: 0.3, final: 0.7, brace: 0.5, strain: 0.8, valor: 0.6, victory: 1.05, legendary: 1.25, held: 0.7 };
+const CLASSES = [
+    ['c1', 'Little Owls', '🦉', 'Pre-Junior', ['1', '3'], 9], ['c2', 'Star Foxes', '🦊', 'A', ['2', '4'], 12],
+    ['c3', 'Dragon Riders', '🐉', league, ['1', '2', '3', '4', '5'], 14], ['c4', 'Sea Turtles', '🐢', 'Junior A', ['5'], 7],
+    ['c5', 'Moon Wolves', '🐺', 'C', ['2'], 11], ['c6', 'Sun Lions', '🦁', 'D', ['3', '5'], 15],
+    ['c7', 'Bright Bees', '🐝', 'Junior B', ['1'], 8], ['c8', 'Thunder Hawks', '🦅', 'B', ['2', '5'], 13]
+];
+const classes = CLASSES.map(([id, name, logo, questLevel, scheduleDays, heroes]) => ({ id, name, logo, questLevel, scheduleDays, heroes }));
+const meets = (id, d) => classes.find((c) => c.id === id).scheduleDays.includes(String(d.getDay()));
+const shares = computeShares({ raid, classes, heroCounts: Object.fromEntries(classes.map((c) => [c.id, c.heroes])), meets });
+const byClass = {};
+shares.forEach((s, i) => { byClass[s.classId] = Math.round(s.share * (fillOf[kind] ?? 0.3) * (i % 2 ? 0.85 : 1.15) * 2) / 2; });
+if (kind === 'valor') byClass.c3 = shares.find((s) => s.classId === 'c3').share + 2;
+const status = raidStatus({ shares, tally: { byClass } });
+const today = dayKey(day);
+const rows = status.classes.map((r) => {
+    const c = classes.find((x) => x.id === r.classId);
+    return { ...r, name: c.name, logo: c.logo, league: c.questLevel, heroMix: { Guardian: 5, Sage: 3, Paladin: 2, '': 1 }, nextLesson: r.lessonDates.find((d) => d >= today) || null };
+});
+const byDay = {};
+raidDays(raid).filter((d) => dayKey(d) <= today).forEach((d) => { byDay[dayKey(d)] = 20; });
+const view = { raid: raidOn(raid, day), status, rows, tally: { byClass, byDay } };
+const NAMES = ['Maria', 'Nikos', 'Eleni', 'Giorgos', 'Sofia', 'Dimitris', 'Katerina', 'Yannis', 'Anna', 'Kostas', 'Christina', 'Petros', 'Ioanna', 'Vasilis', 'Despina', 'Thanos', 'Marina', 'Alexandros', 'Zoe', 'Stelios', 'Irini', 'Michalis', 'Fotini', 'Lefteris', 'Chrysa', 'Panos', 'Rena', 'Takis', 'Evi', 'Manos'];
+const names = NAMES.slice(0, Number(params.get('names')) || 14).map((name, i) => ({ name, heroClass: 'Guardian', stars: i % 3 ? 2 : 0 }));
+const next = raidWindow(seasonId === 'winter' ? 'carnival' : 'summer', 2026, { holidays });
+const ctx = cutsceneContext(view, 'c3', { names, now: day, next, fresh: params.has('fresh') });
+ctx.shardRows = rows;
+const script = cutsceneScript(kind, ctx, { covers: kind === 'legendary' ? ['victory'] : [] });
+
+window.__cutscene = playRaidCutscene(script, ctx, { lite, onOpenHall: () => console.log('open hall') });
+
+const links = [];
+for (const s of ['winter', 'carnival', 'summer']) links.push(`<a class="${s === seasonId ? 'is-on' : ''}" href="?season=${s}&kind=${kind}&league=${league}">${s}</a>`);
+for (const k of ['herald', 'opening', 'turn', 'final', 'brace', 'strain', 'valor', 'victory', 'legendary', 'held']) links.push(`<a class="${k === kind ? 'is-on' : ''}" href="?season=${seasonId}&kind=${k}&league=${league}">${k}</a>`);
+for (const l of ['Pre-Junior', 'B', 'D']) links.push(`<a class="${l === league ? 'is-on' : ''}" href="?season=${seasonId}&kind=${kind}&league=${l}">${l}</a>`);
+links.push(`<a href="?season=${seasonId}&kind=${kind}&league=${league}&lite=1">lite</a>`);
+document.getElementById('pv-toolbar').innerHTML = links.join('');

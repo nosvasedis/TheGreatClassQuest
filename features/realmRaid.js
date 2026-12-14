@@ -434,8 +434,21 @@ function maybeCelebrate(v, now) {
     if (celebrated(v.raid.raidId, kind)) return;
     if (kind === 'legendary' && !celebrated(v.raid.raidId, 'victory')) markCelebrated(v.raid.raidId, 'victory');
     markCelebrated(v.raid.raidId, kind);
-    import('../ui/modals/realmRaid.js').then(({ playRaidVictory }) => playRaidVictory(v, { legendary: kind === 'legendary' }))
-        .catch((error) => console.warn('Realm Raid celebration failed:', error));
+    // The chosen class sees the moment as its own film (features/raidCutscenes.js); the old
+    // one-device victory window only plays when no class is chosen.
+    import('./raidCutscenes.js').then(({ cutsceneWillCover, nudgeRaidCutscenes }) => {
+        if (cutsceneWillCover(v, kind)) { nudgeRaidCutscenes(); return null; }
+        return import('../ui/modals/realmRaid.js').then(({ playRaidVictory }) => playRaidVictory(v, { legendary: kind === 'legendary' }));
+    }).catch((error) => console.warn('Realm Raid celebration failed:', error));
+}
+
+let cutscenesStarted = false;
+/** The cutscene director loads only when a raid is near and a teacher is signed in. */
+function startCutscenes(v) {
+    if (cutscenesStarted || !v || state.get('currentUserRole') !== 'teacher') return;
+    cutscenesStarted = true;
+    import('./raidCutscenes.js').then(({ startRaidCutscenes }) => startRaidCutscenes())
+        .catch((error) => { cutscenesStarted = false; console.warn('Realm Raid cutscenes failed to start:', error); });
 }
 
 /** Raids that ended recently, still checked for unpaid rewards. */
@@ -474,6 +487,7 @@ function evaluate() {
     watchRecord(raid);
     if (raid) ensureRaidLogs(raid, now);
     view = raid ? buildRaidView(raid, now) : null;
+    startCutscenes(view);
     emit();
     if (Date.now() - startedAt < SETTLE_MS) { schedule(SETTLE_MS); return; }
     if (view && !view.loading && view.raid.phase !== 'herald') {

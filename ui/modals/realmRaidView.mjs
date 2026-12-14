@@ -372,6 +372,7 @@ export function menuSheetHtml(view, { year = [], musicOn = true } = {}) {
             <section><h4>Hero arts in this raid</h4><ul class="rr-bars">${artRows}</ul></section>
             <section><h4>Guild banners</h4><ul class="rr-bars rr-bars--guilds">${guilds}</ul></section>
             <section class="rr-sheet__actions">
+                <button type="button" class="rr-action rr-action--ghost" data-rr-story><i class="fas fa-film" aria-hidden="true"></i> Watch the story</button>
                 <button type="button" class="rr-action rr-action--ghost" data-rr-help><i class="fas fa-circle-question" aria-hidden="true"></i> How the raid works</button>
                 <button type="button" class="rr-action rr-action--ghost rr-music${musicOn ? '' : ' is-off'}" data-rr-music aria-pressed="${musicOn}"><i class="fas fa-music" aria-hidden="true"></i> Music</button>
             </section>

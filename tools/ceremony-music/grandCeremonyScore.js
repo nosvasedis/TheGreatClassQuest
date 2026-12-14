@@ -307,4 +307,4 @@ export async function renderGrandTrack(key, sampleRate = 44100) {
     return { sampleRate, channels };
 }
 
-export { repeat as _repeat, voice as _voice };
+export { repeat as _repeat, voice as _voice, desk as _desk, instruments as _instruments, bassOf as _bassOf, CHORDS as _CHORDS };

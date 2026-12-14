@@ -1,0 +1,298 @@
+/* Realm Raid cutscenes (ui/modals/raidCutscene.js): a letterboxed film over any screen.
+   The world is a 1600 × 900 picture scaled to cover the screen; a camera inside it glides between
+   shots with transform only. Captions, cards and buttons sit outside the world so text stays sharp.
+   .rc-lite (weak devices) and .rc-still (reduced motion) cut between shots and drop the effects. */
+
+.rc-host {
+    position: fixed;
+    inset: 0;
+    z-index: 2600;
+    opacity: 0;
+    transition: opacity .4s ease;
+    font-family: 'Fredoka', system-ui, sans-serif;
+    color: #fff;
+    -webkit-user-select: none;
+    user-select: none;
+}
+.rc-host.is-open { opacity: 1; }
+.rc-film { position: absolute; inset: 0; overflow: hidden; background: var(--rr-sky1, #071029); cursor: pointer; }
+
+/* ─── The world and the camera ────────────────────────────────────────────── */
+
+.rc-world {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 1600px; height: 900px;
+    transform: translate(-50%, -50%) scale(var(--k, 1));
+    transform-origin: 50% 50%;
+}
+.rc-shake { position: absolute; inset: 0; }
+.rc-cam {
+    position: absolute; inset: 0;
+    transform-origin: 0 0;
+    transition: transform 2.4s cubic-bezier(.45, 0, .2, 1);
+}
+.rc-film.is-cut .rc-cam { transition: none; }
+.rc-cam > .rr-sky { position: absolute; inset: -120px -200px; }
+.rc-cam > .rr-scene { position: absolute; inset: 0 -80px -20px; }
+.rc-cam .rr-sky__peaks { height: 40%; }
+
+/* Eldhorn's stage: the Raid Hall's own 1000 × 820 box, at the right of the place. */
+.rc-stagewrap { position: absolute; left: 800px; top: 170px; width: 700px; }
+.rc-stage { width: 100%; }
+.rc-stage .rr-stage__shield { z-index: 2; }
+.rc-stage .rr-stage__front { z-index: 3; }
+.rc-g { transition: opacity .8s ease, transform 1.2s cubic-bezier(.3, .8, .3, 1); }
+.rc-g--after { opacity: 0; }
+
+/* The opening: the guardian arrives his season's way, then the shield wakes. */
+.rc-entrance .rc-film:not(.fx-arrive) .rc-g,
+.rc-entrance .rc-film:not(.fx-arrive) .rr-stage__shield,
+.rc-entrance .rc-film:not(.fx-arrive) .rr-stage__rays { opacity: 0; }
+.rc-entrance .rc-film:not(.fx-arrive) .rc-g--before { transform: translateY(-38%) scale(.9); }
+.rc-entrance .rr-hall--carnival.rc-film:not(.fx-arrive) .rc-g--before { transform: translateX(40%) rotate(8deg) scale(.9); }
+.rc-entrance .rr-hall--summer.rc-film:not(.fx-arrive) .rc-g--before { transform: translateY(22%) scale(.92); }
+.rc-entrance .fx-arrive .rc-g--before { animation: rc-land 1.3s cubic-bezier(.2, 1.1, .35, 1) both; }
+.rc-entrance .fx-arrive .rr-stage__shield { animation: rc-shield-up .9s cubic-bezier(.2, 1.4, .4, 1) .9s both; }
+.rc-entrance .rc-film:not(.fx-shards) .rr-shard { opacity: .18; }
+.rc-entrance .fx-shards .rr-shard { animation: rc-shard-in .5s ease-out both; animation-delay: calc(var(--i) * 70ms); }
+@keyframes rc-land { 0% { opacity: 0; } 60% { opacity: 1; transform: translateY(3%) scale(1.01); } 100% { opacity: 1; transform: none; } }
+@keyframes rc-shield-up { from { opacity: 0; transform: scale(.4) rotate(-40deg); } to { opacity: 1; transform: none; } }
+@keyframes rc-shard-in { 0% { opacity: .18; } 40% { opacity: 1; filter: brightness(2.2); } 100% { opacity: 1; filter: none; } }
+
+/* The herald: only a dark shape on the horizon, two eyes glowing. */
+.fx-silhouette .rc-g { filter: brightness(.12) saturate(0) drop-shadow(0 0 18px rgba(186, 230, 253, .55)); }
+.fx-silhouette .rr-stage__shield { opacity: .35; filter: brightness(.3); }
+.fx-silhouette .rr-stage__rays { opacity: 0; }
+.fx-silhouette .rc-stagewrap { transform: translate(150px, -60px) scale(.62); transform-origin: 50% 100%; }
+
+/* Our shard: a ring of light over the shield, its own layer (the shield never repaints). */
+.rc-shardglow {
+    position: absolute; left: 30%; top: 49.6%; width: 40%; aspect-ratio: 1;
+    border-radius: 50%;
+    box-shadow: 0 0 0 6px rgba(253, 230, 138, .7), 0 0 60px 18px rgba(253, 230, 138, .45);
+    opacity: 0; pointer-events: none; z-index: 4;
+}
+.fx-focus .rc-shardglow { animation: rc-glow 1.6s ease-in-out infinite; will-change: opacity, transform; }
+.fx-focus .rr-shard:not(.is-focus) { opacity: .55; transition: opacity .6s ease; }
+@keyframes rc-glow { 0%, 100% { opacity: .35; transform: scale(.98); } 50% { opacity: .95; transform: scale(1.03); } }
+
+/* Cracks run out from the core; the second wave covers the whole shield. */
+.rc-cracks { position: absolute; left: 32%; width: 36%; top: 51.8%; aspect-ratio: 1; z-index: 3; pointer-events: none; opacity: 0; }
+.rc-cracks svg { display: block; width: 100%; height: 100%; }
+.rc-cracks .rr-crack { stroke-dasharray: 400; stroke-dashoffset: 400; }
+.fx-crack1 .rc-cracks, .fx-crack2 .rc-cracks { opacity: 1; }
+.fx-crack1 .rc-cracks .rr-crack:nth-child(-n+4) { animation: rc-crack 1s ease-out calc(var(--i) * 120ms) both; }
+.fx-crack2 .rc-cracks .rr-crack { animation: rc-crack .9s ease-out calc(var(--i) * 90ms) both; }
+@keyframes rc-crack { to { stroke-dashoffset: 0; } }
+
+/* The shield breaks: it bursts outward and fades; the hands leave it; Eldhorn bows. */
+.fx-shatter .rr-stage__shield, .fx-shatter .rc-cracks, .fx-shatter .rc-shardglow { animation: rc-shatter .9s cubic-bezier(.2, .7, .3, 1) both; }
+.fx-shatter .rc-g--before { opacity: 0; }
+.fx-shatter .rc-g--after, .fx-bow .rc-g--after { opacity: 1; }
+.fx-bow:not(.fx-shatter) .rc-g--before { transform: translateY(4%); }
+.rc-kind--held .fx-bow .rc-g--before { opacity: 0; }
+.rc-kind--held .rr-stage__shield { opacity: .7; }
+@keyframes rc-shatter { 0% { opacity: 1; transform: scale(1); } 30% { opacity: 1; transform: scale(1.12); filter: brightness(2.4); } 100% { opacity: 0; transform: scale(1.6); filter: brightness(2.4); } }
+.rc-burst { position: absolute; left: 50%; top: 70%; width: 0; height: 0; z-index: 5; pointer-events: none; }
+.rc-burst i { position: absolute; left: -16px; top: -26px; width: 32px; height: 52px; clip-path: polygon(50% 0, 100% 70%, 30% 100%, 0 40%); background: linear-gradient(160deg, #fff, var(--rr-accent, #7dd3fc)); opacity: 0; }
+.fx-shatter .rc-burst i { animation: rc-shard-fly 1.2s cubic-bezier(.15, .7, .3, 1) both; animation-delay: calc(var(--i) * 12ms); }
+@keyframes rc-shard-fly { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0) rotate(0); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-430px) rotate(300deg); } }
+
+/* The crown settles between the antlers (legendary). */
+.rc-g--after .rr-g__crown { transform-box: view-box; transition: transform 1.2s cubic-bezier(.2, 1.3, .4, 1), opacity .6s ease; }
+.rc-film:not(.fx-crown) .rc-g--after .rr-g__crown { opacity: 0; transform: translateY(-120px); }
+
+/* He leaves (the shield held): back to his peaks. */
+.fx-leave .rc-stagewrap { transition: transform 4.5s ease-in, opacity 4.5s ease-in; transform: translate(260px, -40px) scale(.7); opacity: .25; }
+
+/* The class's band of heroes, its banner and its name. */
+.rc-band { position: absolute; left: 190px; top: 400px; width: 470px; height: 380px; }
+.rc-band__heroes { position: absolute; left: 60px; right: 0; bottom: 34px; height: 300px; }
+.rc-band__hero { position: absolute; bottom: 0; height: 100%; aspect-ratio: 104 / 126; left: calc(130px - var(--k) * 105px); transform-origin: 50% 100%; }
+.rc-band__hero--1 { height: 84%; }
+.rc-band__hero--2 { height: 70%; }
+.rc-band__hero .rr-u__svg { width: 100%; height: 100%; }
+.rc-band__flag {
+    position: absolute; left: 0; top: 6px;
+    display: grid; place-items: center;
+    width: 96px; height: 120px;
+    border-radius: 14px 14px 48px 48px;
+    background: linear-gradient(180deg, var(--art), var(--art-deep));
+    border: 4px solid #f8fafc;
+    box-shadow: 0 6px 0 rgba(2, 6, 23, .45);
+    transform-origin: 50% 0;
+}
+.rc-band__flag b { font-size: 52px; line-height: 1; }
+.rc-band__name {
+    position: absolute; left: 50%; bottom: 0; translate: -50% 0;
+    padding: 4px 18px; border-radius: 999px;
+    background: rgba(2, 6, 23, .78); box-shadow: inset 0 0 0 2px var(--art);
+    font: 400 30px/1.2 'Fredoka One', 'Fredoka', sans-serif; white-space: nowrap;
+}
+.rc-film:not(.fx-march) .rc-band { opacity: 0; transform: translateX(-280px); }
+.fx-march .rc-band { opacity: 1; transform: none; transition: transform 1.4s cubic-bezier(.2, 1, .3, 1), opacity .6s ease; }
+.fx-march .rc-band__hero { animation: rr-idle 1.6s ease-in-out infinite; animation-delay: calc(var(--k) * -.5s); }
+.fx-cheer .rc-band__hero { animation: rr-cheer .9s ease-in-out infinite; animation-delay: calc(var(--k) * -.2s); }
+.fx-march .rc-band__flag { animation: rc-flag 3s ease-in-out infinite; }
+@keyframes rc-flag { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+
+/* One-off kicks: the flash, the shake, the clash, the cut veil. */
+.rc-flash, .rc-veil { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.rc-flash { background: #fff; z-index: 3; }
+.rc-veil { background: #020617; z-index: 3; }
+.kick-flash .rc-flash { animation: rc-flash .7s ease-out; }
+.kick-cut .rc-veil { animation: rc-cut .36s ease-out; }
+.kick-shake .rc-shake { animation: rr-shake .5s steps(7, end); }
+.kick-clash .rc-band__hero--0 { animation: rc-lunge 1.2s cubic-bezier(.3, 0, .3, 1); }
+.kick-clash .rc-flash { animation: rc-flash .7s ease-out .45s; }
+@keyframes rc-flash { 0% { opacity: .85; } 100% { opacity: 0; } }
+@keyframes rc-cut { 0% { opacity: .9; } 100% { opacity: 0; } }
+@keyframes rc-lunge { 0%, 100% { transform: none; } 35% { transform: translateX(140px) translateY(-6%); } 55% { transform: translateX(160px); } }
+
+/* ─── Letterbox, captions and cards ───────────────────────────────────────── */
+
+.rc-bar { position: absolute; left: 0; right: 0; height: clamp(2.4rem, 9vh, 6rem); background: #000; z-index: 4; transition: transform .8s cubic-bezier(.3, .8, .3, 1); }
+.rc-bar--top { top: 0; transform: translateY(-100%); }
+.rc-bar--bottom { bottom: 0; transform: translateY(100%); }
+.rc-host.is-open .rc-bar { transform: none; }
+
+.rc-sub {
+    position: absolute; left: 50%; bottom: clamp(.8rem, 3vh, 2rem);
+    translate: -50% 0;
+    z-index: 6;
+    width: min(62rem, calc(100vw - 2rem));
+    padding: .8rem 1.3rem 1rem;
+    border-radius: 1.2rem;
+    background: linear-gradient(180deg, rgba(8, 14, 36, .9), rgba(4, 8, 22, .94));
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rr-accent, #7dd3fc) 55%, transparent), 0 14px 40px rgba(0, 0, 0, .5);
+    pointer-events: auto;
+}
+.rc-sub__who { position: absolute; left: 1.1rem; top: 0; translate: 0 -60%; display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .8rem .2rem .3rem; border-radius: 999px; background: var(--rr-accent, #7dd3fc); color: #0b1534; font: 400 1rem 'Fredoka One', 'Fredoka', sans-serif; }
+.rc-who__icon { display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 999px; background: #0b1534; color: #fde68a; font-size: 1rem; font-weight: 400; }
+.rc-film[data-who="guardian"] .rc-sub__who { background: #fde68a; }
+.rc-sub__text { margin: .3rem 0 0; min-height: 2.6em; font: 500 clamp(1.05rem, 2.1vw, 1.75rem)/1.3 'Fredoka', sans-serif; text-wrap: balance; }
+.rc-tier--young .rc-sub__text { font-size: clamp(1.15rem, 2.4vw, 2rem); }
+.rc-film[data-who="guardian"] .rc-sub__text { font-family: var(--gcq-font-title); font-weight: 400; color: #fef3c7; }
+.rc-sub__end { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; }
+.rc-sub__end:not(:empty) { margin-top: .6rem; }
+.rc-cmd { display: inline-flex; align-items: center; gap: .45rem; padding: .55rem 1.1rem; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .35); color: #fff; font: 600 1rem 'Fredoka', sans-serif; cursor: pointer; }
+.rc-cmd--gold { background: linear-gradient(180deg, #fde68a, #f59e0b); color: #3b1d02; box-shadow: 0 3px 0 #92400e; }
+.rc-cmd:hover { filter: brightness(1.1); }
+.rc-cmd:focus-visible, .rc-skip:focus-visible, .rc-gate:focus-visible { outline: 3px solid #fde68a; outline-offset: 3px; }
+
+.rc-ui { position: absolute; top: calc(clamp(2.4rem, 9vh, 6rem) + .7rem); right: 1rem; z-index: 7; display: flex; align-items: center; gap: .8rem; }
+.rc-pips { display: flex; gap: .3rem; }
+.rc-pips i { width: .5rem; height: .5rem; border-radius: 999px; background: rgba(255, 255, 255, .3); transition: width .3s ease, background .3s ease; }
+.rc-pips i.is-past { background: rgba(255, 255, 255, .7); }
+.rc-pips i.is-on { width: 1.3rem; background: var(--rr-accent, #7dd3fc); }
+.rc-skip { padding: .4rem .9rem; border: 0; border-radius: 999px; background: rgba(2, 6, 23, .6); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .35); color: #fff; font: 600 .95rem 'Fredoka', sans-serif; cursor: pointer; }
+.rc-skip:hover { background: rgba(2, 6, 23, .85); }
+.rc-next { position: absolute; inset: 0; z-index: 1; border: 0; background: transparent; cursor: pointer; }
+
+.rc-cards { position: absolute; inset: calc(clamp(2.4rem, 9vh, 6rem) + 3.2rem) 1rem calc(clamp(2.4rem, 9vh, 6rem) + 7rem); z-index: 5; display: grid; place-items: center; pointer-events: none; }
+.rc-card { animation: rc-card-in .7s cubic-bezier(.2, 1.2, .4, 1) both; }
+@keyframes rc-card-in { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
+
+.rc-card--title { display: grid; justify-items: center; text-align: center; align-self: start; margin-top: 2vh; }
+.rc-card--title small { font: 600 clamp(.9rem, 1.6vw, 1.2rem) 'Fredoka', sans-serif; letter-spacing: .3em; text-transform: uppercase; color: var(--rr-accent, #7dd3fc); }
+.rc-card--title b {
+    font: 400 clamp(2.6rem, 7.5vw, 6.4rem)/1.05 'Fredoka One', 'Fredoka', sans-serif;
+    background: linear-gradient(180deg, #fff 30%, #fde68a 70%, #f59e0b);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 0 rgba(2, 6, 23, .55));
+}
+.rc-card--title span { margin-top: .2rem; padding: .2rem 1rem; border-radius: 999px; background: rgba(2, 6, 23, .6); font: 600 clamp(1rem, 1.8vw, 1.35rem) 'Fredoka', sans-serif; }
+.rc-card--title b { animation: rc-title 1s cubic-bezier(.2, 1.3, .4, 1) .1s both; }
+@keyframes rc-title { from { letter-spacing: .3em; opacity: 0; } to { letter-spacing: 0; opacity: 1; } }
+
+.rc-card--shard { justify-self: end; align-self: start; margin: 2vh 3vw 0 0; display: flex; align-items: center; gap: .9rem; padding: .7rem 1.4rem .7rem .7rem; border-radius: 1.2rem; background: rgba(2, 6, 23, .72); box-shadow: inset 0 0 0 2px #fde68a; }
+.rc-card__logo { display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 1rem; background: rgba(253, 230, 138, .2); font-size: 2.4rem; }
+.rc-card--shard small { display: block; font: 600 1.1rem 'Fredoka', sans-serif; color: #e2e8f0; }
+.rc-card--shard b { font: 400 clamp(1.8rem, 3.6vw, 2.8rem) 'Fredoka One', sans-serif; color: #fde68a; }
+
+/* Every hero by name: the list shrinks to fit, nobody hides behind "+N". */
+.rc-card--names { justify-self: end; align-self: center; width: min(38rem, 46vw); max-height: 100%; overflow: hidden; padding: .9rem 1.1rem; border-radius: 1.2rem; background: rgba(2, 6, 23, .72); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .22); }
+.rc-names__head { margin: 0 0 .5rem; display: flex; align-items: center; gap: .5rem; font: 400 clamp(1.1rem, 2vw, 1.5rem) 'Fredoka One', sans-serif; }
+.rc-names__head span { font-size: 1.4em; }
+.rc-card--names ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: .35rem; }
+.rc-card--names li { padding: .2rem .7rem; border-radius: 999px; background: rgba(255, 255, 255, .12); font: 600 clamp(.95rem, 1.6vw, 1.2rem) 'Fredoka', sans-serif; animation: rc-name .45s ease-out both; animation-delay: calc(var(--i) * 45ms + .2s); }
+.rc-card--names.is-some li { font-size: clamp(.85rem, 1.35vw, 1.05rem); }
+.rc-card--names.is-many li { font-size: clamp(.75rem, 1.15vw, .92rem); padding: .12rem .5rem; }
+.rc-card--names li.is-lit { background: linear-gradient(180deg, #fde68a, #f59e0b); color: #3b1d02; }
+@keyframes rc-name { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.rc-card--road { align-self: start; margin: 2vh 0 0; padding: .8rem; display: flex; gap: .5rem; list-style: none; border-radius: 1.2rem; background: rgba(2, 6, 23, .72); }
+.rc-card--road li { display: grid; justify-items: center; gap: .15rem; width: clamp(3.6rem, 9vw, 6.4rem); padding: .5rem .3rem; border-radius: .9rem; background: rgba(255, 255, 255, .08); animation: rc-name .5s ease-out both; animation-delay: calc(var(--i) * 120ms); }
+.rc-card--road b { font: 400 clamp(1rem, 1.8vw, 1.4rem) 'Fredoka One', sans-serif; }
+.rc-card--road span { font: 400 clamp(1.4rem, 2.6vw, 2.1rem) 'Fredoka One', sans-serif; }
+.rc-card--road small { font-weight: 600; opacity: .75; }
+.rc-card--road li.is-past { background: rgba(125, 211, 252, .18); }
+.rc-card--road li.is-rest { opacity: .55; }
+.rc-card--road li.is-today { background: linear-gradient(180deg, #fde68a, #f59e0b); color: #3b1d02; transform: translateY(-6px); box-shadow: 0 6px 0 #92400e; }
+
+.rc-card--stakes { align-self: start; margin-top: 2vh; display: grid; justify-items: center; gap: .5rem; }
+.rc-card--stakes ul, .rc-card--spoils { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; }
+.rc-card--stakes li, .rc-card--spoils li { display: grid; justify-items: center; text-align: center; gap: .1rem; width: clamp(9rem, 19vw, 14rem); padding: .9rem .6rem; border-radius: 1.1rem; background: rgba(2, 6, 23, .74); box-shadow: inset 0 0 0 1.5px rgba(253, 230, 138, .5); animation: rc-card-in .6s cubic-bezier(.2, 1.3, .4, 1) both; animation-delay: calc(var(--i) * 220ms + .15s); }
+.rc-stake__icon, .rc-spoil__icon { font-size: clamp(1.8rem, 3.4vw, 2.6rem); line-height: 1.1; }
+.rc-card--stakes b, .rc-card--spoils b { font: 400 clamp(1.1rem, 2vw, 1.6rem) 'Fredoka One', sans-serif; color: #fde68a; }
+.rc-card--stakes small, .rc-card--spoils small { font: 600 clamp(.8rem, 1.3vw, 1rem)/1.25 'Fredoka', sans-serif; color: #e2e8f0; }
+.rc-card--stakes p { margin: 0; padding: .2rem .9rem; border-radius: 999px; background: rgba(2, 6, 23, .6); font-weight: 600; }
+.rc-card--spoils { align-self: start; margin-top: 2vh; }
+
+.rc-card--meter { align-self: start; justify-self: start; margin: 2vh 0 0 3vw; display: grid; gap: .3rem; width: min(26rem, 40vw); padding: .8rem 1.1rem; border-radius: 1.1rem; background: rgba(2, 6, 23, .74); }
+.rc-card--meter small { font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--rr-accent, #7dd3fc); }
+.rc-card--meter b { font: 400 clamp(1.8rem, 3.4vw, 2.6rem) 'Fredoka One', sans-serif; color: #fde68a; }
+.rc-meter { position: relative; height: 1rem; border-radius: 999px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+.rc-meter span { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--p)); background: linear-gradient(90deg, #f59e0b, #fde68a); animation: rc-meter 1.6s cubic-bezier(.3, .8, .3, 1) .3s both; }
+@keyframes rc-meter { from { transform: scaleX(0); } }
+
+/* The gate: the film waits here until a tap wakes the sound. */
+.rc-gate {
+    position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 8;
+    display: grid; justify-items: center; gap: .3rem;
+    padding: 1.6rem 2.6rem; border: 0; border-radius: 1.6rem;
+    background: rgba(2, 6, 23, .82); box-shadow: inset 0 0 0 2px var(--rr-accent, #7dd3fc), 0 20px 60px rgba(0, 0, 0, .6);
+    color: #fff; cursor: pointer;
+    animation: rc-card-in .7s cubic-bezier(.2, 1.2, .4, 1) .3s both;
+}
+.rc-gate__emoji { font-size: 3.4rem; line-height: 1; }
+.rc-gate small { font: 600 1rem 'Fredoka', sans-serif; letter-spacing: .3em; text-transform: uppercase; color: var(--rr-accent, #7dd3fc); }
+.rc-gate b { font: 400 clamp(2rem, 5vw, 3.6rem) 'Fredoka One', sans-serif; }
+.rc-gate__play { margin-top: .6rem; padding: .55rem 1.4rem; border-radius: 999px; background: linear-gradient(180deg, #fde68a, #f59e0b); color: #3b1d02; font: 600 1.15rem 'Fredoka', sans-serif; box-shadow: 0 3px 0 #92400e; }
+.rc-host.is-waiting .rc-sub { opacity: 0; }
+
+/* ─── Phones ──────────────────────────────────────────────────────────────── */
+
+@media (max-width: 640px) {
+    .rc-card--names { justify-self: center; width: calc(100vw - 2rem); align-self: start; }
+    .rc-card--shard { justify-self: center; margin-right: 0; }
+    .rc-card--meter { justify-self: center; margin-left: 0; width: calc(100vw - 3rem); }
+    .rc-card--stakes li, .rc-card--spoils li { width: calc(50vw - 1.8rem); padding: .6rem .4rem; }
+    .rc-ui { gap: .5rem; }
+    .rc-pips { display: none; }
+}
+@media (max-height: 520px) {
+    .rc-cards { inset: 2.6rem 1rem 6.6rem; }
+    .rc-card--names li { font-size: .8rem; }
+}
+
+/* ─── Weak devices and reduced motion ─────────────────────────────────────── */
+
+.rc-lite .rc-sky__bits, .rc-lite .rr-sky__glow, .rc-lite .rr-sky__aurora { animation: none; }
+.rc-lite .fx-focus .rc-shardglow { animation: none; opacity: .8; }
+.rc-lite .fx-march .rc-band__hero, .rc-lite .fx-cheer .rc-band__hero, .rc-lite .fx-march .rc-band__flag { animation: none; }
+.rc-lite .fx-shards .rr-shard { animation: none; }
+.rc-lite .fx-shatter .rr-stage__shield, .rc-lite .fx-shatter .rc-cracks, .rc-lite .fx-shatter .rc-shardglow { animation: none; opacity: 0; }
+.rc-lite .fx-crack1 .rc-cracks .rr-crack:nth-child(-n+4), .rc-lite .fx-crack2 .rc-cracks .rr-crack { animation: none; stroke-dashoffset: 0; }
+.rc-lite .fx-silhouette .rc-g { filter: brightness(.12) saturate(0); }
+.rc-lite .rc-card, .rc-lite .rc-card li, .rc-lite .rc-card--title b { animation-duration: .25s; animation-delay: 0s; }
+.rc-lite .rc-sub { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .3); }
+.rc-lite.rc-entrance .fx-arrive .rc-g--before, .rc-lite.rc-entrance .fx-arrive .rr-stage__shield { animation: rr-in .4s ease both; }
+.rc-lite .fx-leave .rc-stagewrap { transition: opacity 1s ease; transform: none; }
+.rc-still .rc-sky__bits, .rc-still .rr-sky__bits { display: none; }
+.rc-still .rc-shake, .rc-still .rc-band__hero, .rc-still .rc-band__flag { animation: none !important; }
+.rc-still .rc-flash { display: none; }
+@media (prefers-reduced-motion: reduce) {
+    .rc-host *, .rc-host *::before, .rc-host *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .2s !important; }
+}

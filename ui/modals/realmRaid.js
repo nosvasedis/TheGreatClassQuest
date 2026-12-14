@@ -384,6 +384,7 @@ function onClick(event) {
     const step = target.closest('[data-rr-step]');
     if (step) { stepClass(Number(step.dataset.rrStep) || 1); return; }
     if (target.closest('[data-rr-music]')) { toggleMusic(); return; }
+    if (target.closest('[data-rr-story]')) { watchStory(); return; }
     if (target.closest('[data-rr-help]')) { hall.menu = false; hall.root.querySelector('.rr-sheet')?.remove(); openHelp(); return; }
     if (target.closest('[data-rr-help-close]') || target.classList.contains('rr-help')) { hall.root.querySelector('.rr-help')?.remove(); return; }
     const other = target.closest('[data-rr-raid]');
@@ -395,6 +396,17 @@ function onClick(event) {
     const banner = target.closest('[data-banner]');
     if (banner) { focusClass(banner.dataset.banner); return; }
     if (target.closest('[data-rr-reveal]')) revealHero();
+}
+
+/** "Watch the story": the focused class's film again (its opening, or the raid's ending). */
+function watchStory() {
+    const view = hall?.view();
+    const classId = hall?.focusId;
+    if (!view || !classId) return;
+    closeRaidHall();
+    import('../../features/raidCutscenes.js')
+        .then(({ replayCutscene }) => replayCutscene(view, classId))
+        .catch((error) => console.warn('Realm Raid story failed:', error));
 }
 
 /** Picks a class to feature (a row of the alliance): its window, its words, its heroes. */

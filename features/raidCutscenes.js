@@ -20,6 +20,7 @@ let startedAt = 0;
 let timer = null;
 let playing = false;
 let lastInput = 0;
+let retryAt = 0; // after a failed load, wait before trying again
 
 function readSeen(raidId, classId) {
     try { return parseSeen(localStorage.getItem(seenKey(raidId, classId))); } catch { return new Set(); }
@@ -73,8 +74,17 @@ function rosterNames(classId, view) {
     });
 }
 
-/** Builds the film for a class and plays it. Resolves when it closes. */
-export async function playCutsceneFor(view, classId, pick, { onOpenHall = () => openRealmRaid() } = {}) {
+/**
+ * Builds the film for a class and plays it. Resolves with how it closed ('done', 'skipped', 'hall'),
+ * or 'cancelled' when `ready()` says no once the player has loaded (the class changed, a window
+ * opened). `onOpen` runs only once the film is really on screen.
+ */
+export async function playCutsceneFor(view, classId, pick, { onOpenHall = () => openRealmRaid(), ready = () => true, onOpen = () => {} } = {}) {
+    const { playRaidCutscene } = await import('../ui/modals/raidCutscene.js');
+    // Loading took a moment: check again, and build the film from what is true now.
+    const live = ready();
+    if (!live) return 'cancelled';
+    if (live !== true) ({ view, pick } = live);
     const ctx = cutsceneContext(view, classId, {
         names: rosterNames(classId, view),
         now: new Date(),
@@ -83,8 +93,9 @@ export async function playCutsceneFor(view, classId, pick, { onOpenHall = () => 
     });
     ctx.shardRows = view.rows;
     const script = cutsceneScript(pick.kind, ctx, pick);
-    const { playRaidCutscene } = await import('../ui/modals/raidCutscene.js');
-    return playRaidCutscene(script, ctx, { onOpenHall });
+    const done = playRaidCutscene(script, ctx, { onOpenHall });
+    if (document.getElementById('raid-cutscene')) onOpen();
+    return done;
 }
 
 /** The Raid Hall's "Watch the story" button: the opening (or the week's ending) again, on demand. */
@@ -113,12 +124,27 @@ function evaluate() {
     if (now - startedAt < SETTLE_MS) { schedule(SETTLE_MS - (now - startedAt) + 50); return; }
     if (now - lastInput < QUIET_MS) { schedule(QUIET_MS - (now - lastInput) + 50); return; }
     if (screenBusy()) { schedule(4000); return; }
-    // Marked before it plays: a skipped film, or a reload in the middle, never comes back.
-    markSeen(view.raid.raidId, classId, pick.covers);
+    if (now < retryAt) { schedule(retryAt - now + 50); return; }
     playing = true;
-    playCutsceneFor(view, classId, pick)
-        .catch((error) => console.warn('Realm Raid cutscene failed:', error))
-        .finally(() => { playing = false; schedule(1500); });
+    const raidId = view.raid.raidId;
+    // Right before it plays: still the same class, same raid, and nothing else on screen.
+    // Gives back the live view and the film due now, or null to cancel.
+    let livePick = pick;
+    const ready = () => {
+        const fresh = getRaidView();
+        if (state.get('globalSelectedClassId') !== classId || fresh?.raid?.raidId !== raidId || screenBusy()) return null;
+        livePick = pickCutscene(fresh, classId, seenFor(raidId, classId));
+        return livePick ? { view: fresh, pick: livePick } : null;
+    };
+    let opened = false;
+    // Marked seen only once the film is on screen (a skipped film counts as seen; a failed load does not).
+    playCutsceneFor(getRaidView() || view, classId, pick, { ready, onOpen: () => { opened = true; markSeen(raidId, classId, livePick.covers); } })
+        .then((how) => { playing = false; schedule(how === 'cancelled' ? 1000 : 1500); })
+        .catch((error) => {
+            console.warn('Realm Raid cutscene failed:', error);
+            playing = false;
+            if (!opened) { retryAt = Date.now() + 60000; schedule(60050); } // try again later, not in a tight loop
+        });
 }
 
 function schedule(ms = 800) {

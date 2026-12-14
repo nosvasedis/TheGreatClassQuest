@@ -261,6 +261,13 @@ function strikeMove({ host, layer, unit, move, fx, still, pace, plan, i, classId
         kick(striker, 'is-striker', pace);
         kick(striker, `rrc-${kind}`, pace);
     }
+    if (fx) {
+        const aura = unit?.querySelector('.rr-unit__aura');
+        if (aura) {
+            aura.style.setProperty('--strike', art.color);
+            kick(aura, 'rrc-surge', Math.round(pace * 0.75));
+        }
+    }
     playRaidSfx('art', { sprite: art.sprite, step: 'cast' });
     const aim = () => mid(host.querySelector(`[data-shard="${CSS.escape(classId)}"]`)) || mid(host.querySelector('.rr-stage__shield'));
     const to = aim();
@@ -268,7 +275,7 @@ function strikeMove({ host, layer, unit, move, fx, still, pace, plan, i, classId
     const travel = still ? 0 : Math.round(pace * 0.42);
     const lead = still ? 150 : Math.round(pace * 0.2);
     if (fx && from && to) projectile(layer, art, from, to, { delay: lead, travel, finale: move.finale, big: move.big });
-    if (!still && to && !fx) {
+    if (!still && from && to && !fx) {
         // Lite: one plain orb, no trail.
         const orb = piece(layer, 'rrc-orb', { ...from, color: art.color, text: art.icon });
         fly(orb, [{ transform: 'translate(-50%,-50%) scale(.6)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.2 }, { transform: `translate(calc(-50% + ${to.x - from.x}px), calc(-50% + ${to.y - from.y}px)) scale(.9)`, opacity: 1 }], { duration: travel, delay: lead, easing: 'ease-in' });

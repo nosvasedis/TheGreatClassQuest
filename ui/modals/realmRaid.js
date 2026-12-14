@@ -14,7 +14,7 @@ import { clashHtml } from '../../features/realmRaidClash.mjs';
 import { classArt, strikeArts, isBigHit, caption } from '../../features/realmRaidBattle.mjs';
 import { startRaidMusic, stopRaidMusic, setRaidMusicMode, raidMusicOn, setRaidMusicOn, playRaidSfx } from '../../features/realmRaidAudio.js';
 import { faceHtml } from './classTools.js';
-import { partyFormation } from '../../features/realmRaidParty.mjs';
+import { spotlightFormation } from '../../features/realmRaidParty.mjs';
 
 const HALL_ID = 'realm-raid-hall';
 const VICTORY_ID = 'realm-raid-victory';
@@ -182,10 +182,10 @@ function layoutParty() {
     const box = party.getBoundingClientRect();
     if (!box.width || !box.height) return;
     const units = [...party.querySelectorAll('.rr-unit')];
-    // On a narrow field (phones) each class sends only its front hero, so the heroes stay big.
     const band = box.width >= 480;
     party.classList.toggle('is-solo', !band);
-    const spots = partyFormation(units.length, { aspect: box.width / box.height, band });
+    const focusIdx = Math.max(0, units.findIndex((u) => u.classList.contains('is-focus')));
+    const spots = spotlightFormation(units.length, focusIdx, { aspect: box.width / box.height, band });
     units.forEach((unit, i) => {
         const spot = spots[i];
         unit.style.left = `${spot.x}%`;
@@ -193,13 +193,14 @@ function layoutParty() {
         unit.style.setProperty('--h', spot.h);
         unit.style.setProperty('--d', (spot.y / 100).toFixed(3));
         unit.style.zIndex = spot.z;
+        unit.classList.toggle('is-spotlight', Boolean(spot.spotlight));
+        unit.classList.toggle('is-ally', !spot.spotlight);
     });
-    // Names never run into the next hero's: each may be as wide as the gap to its neighbour, and
-    // when heroes stand too close for names, only the chosen class keeps its name (the rest on hover).
-    const row = spots.filter((s) => Math.abs(s.y - spots[0].y) < 1);
-    const pitch = row.length > 1 ? Math.abs(row[1].x - row[0].x) * box.width / 100 : box.width;
-    party.style.setProperty('--rr-pitch', `${Math.max(48, pitch - 6).toFixed(0)}px`);
-    party.classList.toggle('is-tiny', (spots[0]?.h || 0) * box.height / 100 < 70 || pitch < 62);
+    const allies = spots.filter((s) => !s.spotlight);
+    const row = allies.length ? allies.filter((s) => Math.abs(s.y - allies[0].y) < 3) : spots;
+    const pitch = row.length > 1 ? Math.abs(row[1].x - row[0].x) * box.width / 100 : box.width * 0.35;
+    party.style.setProperty('--rr-pitch', `${Math.max(76, pitch - 4).toFixed(0)}px`);
+    party.classList.toggle('is-tiny', allies.length > 14 && pitch < 60);
 }
 
 /**

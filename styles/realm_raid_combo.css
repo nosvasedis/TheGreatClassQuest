@@ -13,18 +13,19 @@
 .rrc-banner {
     position: absolute; left: 50%; bottom: clamp(.5rem, 2vh, 1.2rem);
     translate: -50% 0;
-    display: grid; justify-items: center; gap: .15rem;
-    min-width: min(26rem, 88vw); max-width: 92vw;
-    padding: .55rem 1.4rem .7rem;
-    border-radius: 1.1rem;
-    background: linear-gradient(180deg, rgba(15, 23, 42, .88), rgba(30, 41, 59, .82));
-    border: 2px solid rgba(253, 230, 138, .75);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .15);
+    display: grid; justify-items: center; gap: .18rem;
+    min-width: min(28rem, 88vw); max-width: 92vw;
+    padding: .65rem 1.6rem .78rem;
+    border-radius: 1.25rem;
+    background: linear-gradient(180deg, rgba(13, 30, 68, .94), rgba(5, 13, 34, .97));
+    border: 2px solid rgba(253, 230, 138, .82);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 251, 235, .28), 0 0 28px rgba(253, 230, 138, .16);
     color: #fff; text-align: center;
     animation: rrc-banner-in .5s cubic-bezier(.2, 1.4, .4, 1) both;
 }
-.rrc-banner b { font: 400 clamp(1.3rem, 2.6vw, 2.3rem)/1.1 var(--gcq-font-title); letter-spacing: .01em; text-shadow: 0 3px 0 rgba(0, 0, 0, .35); }
-.rrc-banner small { font: 600 clamp(.8rem, 1.3vw, 1.05rem)/1.2 var(--gcq-font-display); color: #fde68a; }
+.rrc-banner.is-total { box-shadow: 0 14px 36px rgba(0, 0, 0, .58), inset 0 1px 0 rgba(255, 251, 235, .35), 0 0 36px rgba(253, 230, 138, .35); }
+.rrc-banner b { font: 400 clamp(1.35rem, 2.6vw, 2.35rem)/1.1 var(--gcq-font-title); letter-spacing: .01em; color: #fffbeb; text-shadow: 0 3px 0 rgba(0, 0, 0, .38); }
+.rrc-banner small { font: 600 clamp(.82rem, 1.3vw, 1.05rem)/1.2 var(--gcq-font-display); color: #fde68a; }
 .rrc-banner__flag { position: absolute; left: -1.1rem; top: 50%; translate: 0 -50%; font-size: clamp(2rem, 3.6vw, 3rem); filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .5)); animation: rrc-flag 1.2s ease-in-out infinite; }
 .rrc-banner__chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; margin-top: .3rem; }
 .rrc-banner__chips:empty { display: none; }
@@ -124,6 +125,18 @@
 @keyframes rrc-num { 0% { opacity: 0; transform: translateY(20px) scale(.4); } 18% { opacity: 1; transform: translateY(-14px) scale(1.15); } 30% { transform: translateY(-8px) scale(1); } 78% { opacity: 1; } 100% { opacity: 0; transform: translateY(-42px); } }
 @keyframes rrc-melee { 0% { transform: none; } 18% { transform: translateX(-10%) scale(1.05, .88); } 40% { transform: translateX(130%) translateY(-18%) scale(.95, 1.08); } 55% { transform: translateX(150%) translateY(-2%); } 75% { transform: translateX(135%); } 100% { transform: none; } }
 @keyframes rrc-dash { 0% { transform: none; } 15% { transform: translateX(-14%) scale(1.06, .86); } 38% { transform: translateX(220%) skewX(-14deg); opacity: .85; } 60% { transform: translateX(205%) skewX(0); opacity: 1; } 100% { transform: none; } }
+/* Spotlight heroes stand closer and taller, so calibrate their lunge/dash right to Eldhorn's shield rim. */
+.rr-unit.is-spotlight .rr-unit__sprite.rrc-melee { animation-name: rrc-spot-melee; }
+.rr-unit.is-spotlight .rr-unit__sprite.rrc-dash { animation-name: rrc-spot-dash; }
+@keyframes rrc-spot-melee { 0% { transform: none; } 18% { transform: translateX(-10%) scale(1.05, .88); } 40% { transform: translateX(74%) translateY(-14%) scale(.95, 1.07); } 55% { transform: translateX(88%) translateY(-2%); } 75% { transform: translateX(78%); } 100% { transform: none; } }
+@keyframes rrc-spot-dash { 0% { transform: none; } 15% { transform: translateX(-12%) scale(1.06, .86); } 38% { transform: translateX(118%) skewX(-12deg); opacity: .88; } 60% { transform: translateX(108%) skewX(0); opacity: 1; } 100% { transform: none; } }
+/* Spotlight rune circle surges with the active Hero Art's colour when casting. */
+.rr-unit__aura.rrc-surge { animation: rrc-aura-surge .7s ease-out both; }
+@keyframes rrc-aura-surge {
+    0% { transform: scale(.95); box-shadow: inset 0 0 0 2px var(--strike, #fde68a), 0 0 0 var(--strike, #fde68a); }
+    35% { transform: scale(1.18); box-shadow: inset 0 0 0 3px #fff, 0 0 28px var(--strike, #fde68a); }
+    100% { transform: scale(1); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--art, #fde68a) 75%, #fff7cc); }
+}
 @keyframes rrc-cast { 0% { transform: none; } 25% { transform: translateY(-14%) scale(1.06); } 60% { transform: translateY(-16%) scale(1.08); } 100% { transform: none; } }
 @keyframes rrc-throw { 0% { transform: none; } 25% { transform: translateX(-12%) rotate(-8deg); } 45% { transform: translateX(16%) rotate(10deg); } 100% { transform: none; } }
 @keyframes rrc-leap { 0%, 100% { transform: none; } 20% { transform: scale(1.06, .86); } 50% { transform: translateY(-22%) scale(.96, 1.06); } 80% { transform: translateY(0) scale(1.05, .92); } }

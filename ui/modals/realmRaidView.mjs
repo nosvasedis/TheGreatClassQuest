@@ -6,7 +6,7 @@ import { bossSvg, bossFrontSvg, arenaSvg, shieldSvg, raysSvg, crackSvg, peaksSvg
 import { RAID_REWARDS, LEGENDARY_AT, RAID_EFFORT, RAID_LENGTH_DAYS, guardianMood, raidCountdown, readDate, raidDays, dayKey, raidDayPlan } from '../../features/realmRaidCore.mjs';
 import { HERO_ARTS, STAR_ART, heroArt, classArt, classBand, strikeArts, leagueRank, wordTier, battleMessages, battleTitle, bossLine, caption } from '../../features/realmRaidBattle.mjs';
 import { sceneHtml } from '../../features/realmRaidScene.mjs';
-import { heroSpriteSvg, partyFormation } from '../../features/realmRaidParty.mjs';
+import { heroSpriteSvg, spotlightFormation } from '../../features/realmRaidParty.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
 
 export function esc(value) {
@@ -162,7 +162,7 @@ function bossBarHtml(view, rounds) {
                 <span class="rr-hp__fill" style="--p:${hpPct.toFixed(4)}"></span>
                 ${marks}
             </span>
-            <span class="rr-hp__num">${status.broken ? `<b class="rr-hp__won">${status.legendary ? 'LEGENDARY' : 'BROKEN'}</b>` : `<b>${fmt(left)}</b><small>/${fmt(status.hp)}</small>`}</span>
+            <span class="rr-hp__num">${status.broken ? `<b class="rr-hp__won">${status.legendary ? 'LEGENDARY' : 'BROKEN'}</b>` : `<b>${fmt(left)}</b><small> / ${fmt(status.hp)} ★</small>`}</span>
             <span class="rr-hp__goal${status.broken ? ' is-open' : ''}" title="Victory: +${r.victoryGold} Gold for every hero, a map step, a treasure for each Raid Hero" aria-hidden="true">🛡️</span>
         </div>
         ${status.broken ? `<div class="rr-crown${status.legendary ? ' is-full' : ''}" title="${esc(legendTip)}">
@@ -196,7 +196,7 @@ function roadHtml(view, rounds, now, tier) {
         </li>`;
     }).join('');
     return `<div class="rr-roadbox">
-        <p class="rr-roadbox__head"><span>${esc(eyebrow)}</span>${big ? `<b>${esc(big)}</b>` : ''}${raid.phase === 'active' && big ? `<small>/${RAID_TURNS}</small>` : ''}</p>
+        <p class="rr-roadbox__head"><span>${esc(eyebrow)}</span>${big ? `<b>${esc(big)}</b>` : ''}${raid.phase === 'active' && big ? `<small> / ${RAID_TURNS}</small>` : ''}</p>
         <ol class="rr-road">${segs}</ol>
     </div>`;
 }
@@ -239,9 +239,9 @@ function ringHtml(fill, logo, art) {
 
 /** The arts a class struck with this raid (from the reasons of its stars), biggest first. */
 function classArtsHtml(row) {
-    const arts = strikeArts(row.reasons || {}).slice(0, 4);
+    const arts = strikeArts(row.reasons || {}).slice(0, 3);
     if (!arts.length) return '';
-    return `<ul class="rr-arts">${arts.map(({ art, stars }) => `<li style="${artStyle(art)}" title="${esc(`${art.art}: ${art.virtue} stars`)}"><span aria-hidden="true">${art.icon}</span>${esc(art.art)}<b>${fmt(stars)}</b></li>`).join('')}</ul>`;
+    return `<ul class="rr-arts">${arts.map(({ art, stars }) => `<li style="${artStyle(art)}" title="${esc(`${art.art}: ${art.virtue} stars`)}"><span aria-hidden="true">${art.icon}</span><span class="rr-arts__name">${esc(art.art)}</span><b>${fmt(stars)}</b></li>`).join('')}</ul>`;
 }
 
 /** The class card under the field: who they are, how they fight, their shard, their heroes. */
@@ -249,8 +249,8 @@ function classCardHtml(view, row, { heroCard = null, canReveal = false, roster =
     if (!row) return '<section class="rr-dock"></section>';
     const band = classBand(row);
     const art = band[0].art;
-    // Every hero class in the class, with how many chose it (the band on the field shows the first three).
-    const mix = band.filter((b) => b.count).map((b) => {
+    // Top 3 hero classes in the class, with counts (keeps the card crisp on classroom projectors).
+    const mix = band.filter((b) => b.count).slice(0, 3).map((b) => {
         const name = b.art.heroClass || 'Adventurer';
         return `<span class="rr-card__art" style="${artStyle(b.art)}" title="${esc(`${b.count} ${name}${b.count === 1 ? '' : 's'}`)}">${b.art.icon} ${b.count} <span class="rr-card__artname">${esc(name)}${b.count === 1 ? '' : 's'}</span></span>`;
     }).join('');
@@ -271,14 +271,16 @@ function classCardHtml(view, row, { heroCard = null, canReveal = false, roster =
             <div class="rr-card__who">
                 ${ringHtml(fill, row.logo, art)}
                 <div class="rr-card__id">
-                    <h3>${esc(row.name)}</h3>
-                    <p><span class="rr-tag">${esc(row.league || 'Class')}</span>${mix || `<span class="rr-card__art">${art.icon} ${esc(art.heroClass ? `${art.heroClass}s` : 'Heroes')}</span>`}</p>
+                    <div class="rr-card__titlebar"><h3>${esc(row.name)}</h3><span class="rr-tag">${esc(row.league || 'Class')}</span></div>
+                    <p>${mix || `<span class="rr-card__art">${art.icon} ${esc(art.heroClass ? `${art.heroClass}s` : 'Heroes')}</span>`}</p>
                 </div>
             </div>
             <div class="rr-card__shard">
-                <p class="rr-card__num"><b>${fmt(row.stars)}</b>${row.share ? `<small>/ ${fmt(row.share)} ★</small>` : '<small>★</small>'}</p>
+                <div class="rr-card__shardhead">
+                    <p class="rr-card__num"><b>${fmt(row.stars)}</b>${row.share ? `<small> / ${fmt(row.share)} ★</small>` : '<small> ★</small>'}</p>
+                    <p class="rr-card__goal${row.valor ? ' is-done' : ''}">${row.valor ? '<span aria-hidden="true">✨</span> ' : ''}${esc(goal)}</p>
+                </div>
                 <span class="rr-card__bar"><span style="--p:${fill.toFixed(4)}"></span></span>
-                <p class="rr-card__goal${row.valor ? ' is-done' : ''}">${row.valor ? '<span aria-hidden="true">✨</span> ' : ''}${esc(goal)}</p>
                 ${classArtsHtml(row)}
             </div>
             <div class="rr-card__heroes">
@@ -311,34 +313,37 @@ function fieldBannerHtml(view, tier, rounds) {
     return `<div class="rr-fieldbanner is-round${kind ? ` is-${kind}` : ''}"><b>${esc(big)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
 }
 
-/** One class on the battlefield: its hero (its students' hero class), its banner, its name and gauge. */
+/** One class on the battlefield: its hero band, clean inline crest nameplate, and shard gauge. */
 function unitHtml(row, spot, { focusId = '', phase = 'active', i = 0 } = {}) {
     const band = classBand(row);
     const art = band[0].art;
     const fill = Math.min(1, row.pct || 0);
     const away = !row.share;
+    const isFocus = row.classId === focusId;
+    const isSpotlight = Boolean(spot.spotlight ?? isFocus);
     const mix = band.filter((b) => b.count).map((b) => `${b.count} ${b.art.heroClass ? `${b.art.heroClass}${b.count === 1 ? '' : 's'}` : `Adventurer${b.count === 1 ? '' : 's'}`}`).join(', ');
     const words = `${row.name}${mix ? ` (${mix})` : ''}: ${fmt(row.stars)}${row.share ? ` of ${fmt(row.share)}` : ''} stars${row.valor ? ', shard broken' : ''}`;
-    // The class marches as a little band: its most chosen hero class in front, the next two behind.
+    // The spotlight class marches as a full band of up to 3 hero classes; allies show their lead hero cleanly.
     const heroes = band.slice(0, 3).map((b, k) => `<span class="rr-unit__sprite rr-unit__sprite--${k}" data-sprite="${esc(b.art.sprite)}" style="--k:${k}">${heroSpriteSvg(b.art)}</span>`).reverse().join('');
-    return `<button type="button" class="rr-unit${row.classId === focusId ? ' is-focus' : ''}${row.valor ? ' is-full' : ''}${away ? ' is-away' : ''}${row.own ? ' is-own' : ''}" data-banner="${esc(row.classId)}"
+    return `<button type="button" class="rr-unit${isFocus ? ' is-focus' : ''}${isSpotlight ? ' is-spotlight' : ' is-ally'}${row.valor ? ' is-full' : ''}${away ? ' is-away' : ''}${row.own ? ' is-own' : ''}" data-banner="${esc(row.classId)}"
         style="left:${spot.x}%;top:${spot.y}%;--h:${spot.h};--d:${(spot.y / 100).toFixed(3)};z-index:${spot.z};--i:${i};${artStyle(art)}" aria-label="${esc(words)}" title="${esc(words)}">
         <span class="rr-unit__body">
+            ${isSpotlight ? '<span class="rr-unit__aura" aria-hidden="true"></span>' : ''}
             ${heroes}
-            <span class="rr-unit__flag" aria-hidden="true">${esc(row.logo)}</span>
             ${row.valor ? '<span class="rr-unit__badge" aria-hidden="true">✨</span>' : ''}
             ${away && phase === 'active' ? `<span class="rr-unit__zz" aria-hidden="true">${esc(caption('away', 'young'))}</span>` : ''}
         </span>
-        <span class="rr-unit__name">${esc(row.name)}</span>
+        <span class="rr-unit__name"><span class="rr-unit__emblem" aria-hidden="true">${esc(row.logo)}</span><span>${esc(row.name)}</span></span>
         <span class="rr-unit__bar" aria-hidden="true"><span style="--p:${fill.toFixed(4)}"></span></span>
-        ${row.classId === focusId ? '<span class="rr-unit__cursor" aria-hidden="true">▼</span>' : ''}
+        ${isFocus ? '<span class="rr-unit__cursor" aria-hidden="true">▼</span>' : ''}
     </button>`;
 }
 
-/** The party: every class in the raid, in formation on the left (older leagues in front, nearest Eldhorn). */
+/** The party: focused class in the Hero Spotlight up front, all other classes in the Allied Rank behind. */
 function partyHtml(view, focusId) {
     const rows = raidClasses(view).reverse();
-    const spots = partyFormation(rows.length, { aspect: 1.5, band: true });
+    const focusIdx = Math.max(0, rows.findIndex((r) => r.classId === focusId));
+    const spots = spotlightFormation(rows.length, focusIdx, { aspect: 1.5, band: true });
     return `<div class="rr-party${rows.length > 15 ? ' is-many' : ''}${rows.length > 6 ? ' is-crowd' : ''}" aria-label="The party">${rows.map((row, i) => unitHtml(row, spots[i], { focusId, phase: view.raid.phase, i })).join('')}</div>`;
 }
 
@@ -523,7 +528,7 @@ function victoryPartyHtml(view) {
     if (!rows.length) return '';
     return `<ul class="rr-vparty${rows.length > 12 ? ' is-many' : ''}" aria-label="The party">${rows.map((row, i) => {
         const art = classBand(row)[0].art;
-        return `<li style="--i:${i};${artStyle(art)}"><span class="rr-vparty__sprite" aria-hidden="true">${heroSpriteSvg(art)}<i>${esc(row.logo)}</i></span><b>${esc(row.name)}</b></li>`;
+        return `<li style="--i:${i};${artStyle(art)}"><span class="rr-vparty__sprite" aria-hidden="true">${heroSpriteSvg(art)}</span><b><span aria-hidden="true">${esc(row.logo)}</span> ${esc(row.name)}</b></li>`;
     }).join('')}</ul>`;
 }
 

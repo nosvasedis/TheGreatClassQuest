@@ -221,3 +221,78 @@ export function partyFormation(count, { aspect = 1.2, band = false } = {}) {
     }
     return spots;
 }
+
+/**
+ * Spotlight + Alliance formation: the focused class stands heroically up front nearest Eldhorn
+ * (full band, larger scale, clear spotlight zone), while all other classes form a clean, well-spaced
+ * allied rank behind them on the left. Returns one spot { x, y, h, z, spotlight } per input index.
+ */
+export function spotlightFormation(count, focusIndex = 0, { aspect = 1.4, band = true } = {}) {
+    const n = Math.max(0, Math.floor(count));
+    if (!n) return [];
+    const fi = focusIndex >= 0 && focusIndex < n ? focusIndex : 0;
+    if (n === 1) {
+        return [{ x: 56, y: 64, h: 56, z: 20, spotlight: true }];
+    }
+    const others = n - 1;
+    // Narrow phone layout: spotlight at bottom-right, allies neatly arrayed above/left.
+    if (!band) {
+        const allySpots = partyFormation(others, { aspect: Math.max(0.7, aspect * 1.1), band: false });
+        const out = new Array(n);
+        let k = 0;
+        for (let i = 0; i < n; i++) {
+            if (i === fi) {
+                out[i] = { x: 64, y: 74, h: 42, z: 20, spotlight: true };
+            } else {
+                const s = allySpots[k++];
+                out[i] = {
+                    x: Number((6 + s.x * 0.72).toFixed(2)),
+                    y: Number((10 + s.y * 0.56).toFixed(2)),
+                    h: Number(Math.min(28, s.h * 0.72).toFixed(2)),
+                    z: s.z,
+                    spotlight: false
+                };
+            }
+        }
+        return out;
+    }
+
+    // Wide classroom / desktop layout:
+    // Allies occupy x: 8%..56%, y: 16%..82%; Spotlight hero band occupies x: 79%, y: 62%.
+    const cols = others <= 3 ? 1 : others <= 8 ? 2 : others <= 15 ? 3 : 4;
+    const rows = Math.ceil(others / cols);
+    const zoneLeft = 9;
+    const zoneWidth = 45;
+    const zoneTop = 18;
+    const zoneHeight = 64;
+    const cellW = zoneWidth / cols;
+    const cellH = zoneHeight / rows;
+    const allyH = Math.min(27, Math.max(16, (zoneHeight / rows) * 0.86));
+
+    const out = new Array(n);
+    let k = 0;
+    for (let i = 0; i < n; i++) {
+        if (i === fi) {
+            out[i] = { x: 78, y: 62, h: 48, z: 20, spotlight: true };
+            continue;
+        }
+        const col = Math.floor(k / rows);
+        const row = k % rows;
+        const inCol = Math.min(rows, others - col * rows);
+        const topPad = ((rows - inCol) * cellH) / 2;
+        // Gentle diagonal stagger so each allied hero has a clear silhouette.
+        const stagger = (row % 2 === 0 ? -1 : 1) * Math.min(2.6, cellW * 0.14);
+        const x = zoneLeft + (cols - 1 - col + 0.5) * cellW + stagger;
+        const y = zoneTop + topPad + (row + 0.5) * cellH;
+        out[i] = {
+            x: Number(x.toFixed(2)),
+            y: Number(y.toFixed(2)),
+            h: Number(allyH.toFixed(2)),
+            z: row + 2,
+            spotlight: false
+        };
+        k++;
+    }
+    return out;
+}
+

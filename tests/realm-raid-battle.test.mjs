@@ -107,6 +107,31 @@ test('the party formation fits any number of classes inside its area', async () 
     }
 });
 
+test('spotlightFormation stages the focused class up front and allies cleanly behind', async () => {
+    const { spotlightFormation } = await import('../features/realmRaidParty.mjs');
+    assert.deepEqual(spotlightFormation(0), []);
+    const solo = spotlightFormation(1, 0, { aspect: 1.5, band: true });
+    assert.equal(solo.length, 1);
+    assert.equal(solo[0].spotlight, true);
+    for (const band of [true, false]) {
+        for (const n of [2, 5, 10, 18]) {
+            const focusIdx = Math.floor(n / 2);
+            const spots = spotlightFormation(n, focusIdx, { aspect: band ? 1.5 : 0.7, band });
+            assert.equal(spots.length, n);
+            const spotlights = spots.filter((s) => s.spotlight);
+            assert.equal(spotlights.length, 1, `n=${n} band=${band} exactly one spotlight`);
+            assert.equal(spots[focusIdx].spotlight, true);
+            for (const s of spots) {
+                assert.ok(s.x > 0 && s.x < 100 && s.y > 0 && s.y < 100, `n=${n} band=${band} inside bounds`);
+                assert.ok(s.h > 0 && s.h <= 56);
+            }
+            const allies = spots.filter((s) => !s.spotlight);
+            assert.ok(allies.every((a) => spots[focusIdx].h > a.h), `n=${n} band=${band} spotlight taller than allies`);
+            if (band) assert.ok(allies.every((a) => spots[focusIdx].x > a.x), `n=${n} spotlight stands ahead of allies`);
+        }
+    }
+});
+
 test('captions are short and fit the class', async () => {
     const { caption } = await import('../features/realmRaidBattle.mjs');
     assert.equal(caption('round', 'young', { n: 2 }), 'Round 2!');

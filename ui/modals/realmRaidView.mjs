@@ -1,6 +1,7 @@
 // ui/modals/realmRaidView.mjs — Realm Raid markup: the Raid Hall (a JRPG boss battle), the victory
 // moment, "How to play" and the projector card. Pure string builders from a raid view (features/realmRaid.js#buildRaidView);
 // no state, no Firebase, so the preview page can use them as they are.
+import { clashHtml } from '../../features/realmRaidClash.mjs';
 import { bossSvg, bossFrontSvg, arenaSvg, shieldSvg, raysSvg, crackSvg, peaksSvg } from '../../features/realmRaidArt.mjs';
 import { RAID_REWARDS, LEGENDARY_AT, RAID_EFFORT, RAID_LENGTH_DAYS, guardianMood, raidCountdown, readDate, raidDays, dayKey, raidDayPlan } from '../../features/realmRaidCore.mjs';
 import { HERO_ARTS, STAR_ART, heroArt, classArt, classBand, strikeArts, leagueRank, wordTier, battleMessages, battleTitle, bossLine, caption } from '../../features/realmRaidBattle.mjs';
@@ -291,18 +292,23 @@ function classCardHtml(view, row, { heroCard = null, canReveal = false, roster =
 }
 
 /** The banner across the battlefield: the boss is coming, today's round, or the end. */
-function fieldBannerHtml(view, tier, rounds) {
+/** The big words of the moment: the round ("Round 3", "Last round!", "Rest day") or the raid's state. */
+function bannerWords(view, tier, rounds) {
     const { raid, status } = view;
     if (raid.phase === 'active') {
         const playing = rounds.filter((r) => !r.rest);
         const last = playing.length && raid.dayNumber === playing[playing.length - 1].n;
         const today = rounds[raid.dayNumber - 1];
         const big = today?.rest ? caption('rest', tier) : last ? caption('lastRound', tier) : caption('round', tier, { n: raid.dayNumber });
-        return `<div class="rr-fieldbanner is-round"><b>${esc(big)}</b></div>`;
+        return { big, sub: '', kind: '' };
     }
-    const title = battleTitle({ raid, status, tier });
     const sub = raid.phase === 'herald' ? `${raid.daysToStart} ${raid.daysToStart === 1 ? 'day' : 'days'}` : '';
-    return `<div class="rr-fieldbanner is-round is-${raid.phase === 'herald' ? 'herald' : status.broken ? 'won' : 'held'}"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
+    return { big: battleTitle({ raid, status, tier }), sub, kind: raid.phase === 'herald' ? 'herald' : status.broken ? 'won' : 'held' };
+}
+
+function fieldBannerHtml(view, tier, rounds) {
+    const { big, sub, kind } = bannerWords(view, tier, rounds);
+    return `<div class="rr-fieldbanner is-round${kind ? ` is-${kind}` : ''}"><b>${esc(big)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
 }
 
 /** One class on the battlefield: its hero (its students' hero class), its banner, its name and gauge. */
@@ -417,7 +423,7 @@ export function hallHtml(view, { focusId = '', heroCard = null, canReveal = fals
                 </div>
                 <p class="rr-bubble">${esc(said)}</p>
             </div>
-            ${fieldBannerHtml(view, tier, rounds)}
+            ${intro ? '' : fieldBannerHtml(view, tier, rounds)}
             <div class="rr-cast" aria-hidden="true"></div>
             <div class="rr-dmg-layer" aria-hidden="true"></div>
             <span class="rr-flash" aria-hidden="true"></span>
@@ -431,7 +437,7 @@ export function hallHtml(view, { focusId = '', heroCard = null, canReveal = fals
         ${classCardHtml(view, focusRow, { heroCard, canReveal, roster, tier, count })}
         ${menu ? menuSheetHtml(view, { year, musicOn }) : ''}
         <ol class="rr-sr" aria-live="polite">${story.map((l) => `<li>${esc(l.text)}</li>`).join('')}</ol>
-        ${intro ? `<div class="rr-intro" aria-hidden="true">${Array.from({ length: 8 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}<p class="rr-intro__title"><small>${esc(season.name)}</small><b>${esc(raid.phase === 'herald' ? battleTitle({ raid, status, tier }) : `${season.guardian}!`)}</b><span class="rr-intro__line"></span></p></div>` : ''}
+        ${intro ? clashHtml(season.id, { mode: 'open', small: `${season.name}${raid.phase === 'herald' ? ` · ${bannerWords(view, tier, rounds).sub}` : ''}`, title: bannerWords(view, tier, rounds).big, lite }) : ''}
     </div>`;
 }
 

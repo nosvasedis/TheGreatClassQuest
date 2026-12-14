@@ -419,7 +419,7 @@ function standard(seasonId, c, x, i) {
     </g>`;
 }
 
-function sigilShape(seasonId, colour, c) {
+export function sigilShape(seasonId, colour, c) {
     if (seasonId === 'winter') {
         const arms = [0, 60, 120].map((r) => `<path d="M0,-17 L0,17 M-6,-12 L0,-6 L6,-12 M-6,12 L0,6 L6,12" transform="rotate(${r})"/>`).join('');
         return `<g stroke="${colour}" stroke-width="3" stroke-linecap="round" fill="none">${arms}</g>`;

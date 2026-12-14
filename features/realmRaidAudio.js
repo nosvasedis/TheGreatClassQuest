@@ -268,19 +268,23 @@ function artSfx(v, { sprite = 'adventurer', step = 'hit', big = false } = {}, t)
  * 'appear' the boss appears · 'cursor' a class is picked · 'turn' a new turn · 'hit' a class strikes
  * ({ big }) · 'chest' a chest opens ({ step }) · 'shatter' the shield breaks · 'fanfare' victory
  * ({ legendary }) · 'open' a window opens · 'rally' a class steps up ({ tier }) · 'art' a hero art
- * ({ sprite, step: 'cast'|'hit', big }) · 'combo' the total ({ big }) · 'ready' · 'cheer' ({ legendary }) · 'salute'.
+ * ({ sprite, step: 'cast'|'hit', big }) · 'whoosh' · 'clash' the hall opens/closes ({ close }) · 'combo' the total ({ big }) · 'ready' · 'cheer' ({ legendary }) · 'salute'.
  */
 export async function playRaidSfx(name, opts = {}) {
     if (isCeremonyMuted() || !isAudioReady()) return;
     try { Tone = Tone || await loadTone(); } catch (_) { return; }
-    const v = bank.get(name === 'fanfare' || name === 'cheer' ? 8 : 3);
+    const v = bank.get(name === 'fanfare' || name === 'cheer' || name === 'clash' ? 8 : 3);
     const t = Tone.now() + 0.03;
     if (!music) {
         v.bus.gain.cancelScheduledValues(t - 0.03);
         v.bus.gain.setValueAtTime(0.75, t - 0.03);
     }
     try {
-        if (name === 'appear') {
+        if (name === 'appear' && opts.soft) {
+            // After the clash: Eldhorn steps in (no second crash).
+            ['A5', 'F5', 'D5', 'A4', 'F4'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.3, t + i * 0.06, 0.4));
+            v.brass.triggerAttackRelease(['D3', 'A3', 'D4'], 0.8, t + 0.3, 0.6);
+        } else if (name === 'appear') {
             v.swishFilter.frequency.cancelScheduledValues(t);
             v.swishFilter.frequency.setValueAtTime(300, t);
             v.swishFilter.frequency.exponentialRampToValueAtTime(3200, t + 0.5);
@@ -308,6 +312,25 @@ export async function playRaidSfx(name, opts = {}) {
                 v.brass.triggerAttackRelease(['A4', 'E5'], 0.18, t + 0.08, 0.8);
                 v.bell.triggerAttackRelease(['E6', 'A6'], 0.5, t + 0.1, 0.5);
                 v.cymbal.triggerAttackRelease(0.6, t + 0.08, 0.5);
+            }
+        } else if (name === 'whoosh') {
+            // Sword and shield fly in.
+            v.swishFilter.frequency.cancelScheduledValues(t);
+            v.swishFilter.frequency.setValueAtTime(250, t);
+            v.swishFilter.frequency.exponentialRampToValueAtTime(2600, t + 0.34);
+            v.swish.triggerAttackRelease(0.36, t, 0.85);
+        } else if (name === 'clash') {
+            // Steel on the shield: a hard thump, a bright metal ring (bells a little out of tune with
+            // each other, like struck metal) and a crash; the closing one is shorter and lower.
+            const close = Boolean(opts.close);
+            v.kick.triggerAttackRelease(close ? 'D1' : 'C1', 0.4, t, 1);
+            v.snare.triggerAttackRelease(0.12, t, 1);
+            const ring = close ? ['G5', 'C#6', 'F6'] : ['A5', 'D#6', 'G#6', 'C#7'];
+            ring.forEach((n, i) => v.bell.triggerAttackRelease(n, close ? 0.5 : 0.9, t + 0.005 + i * 0.012, 0.6));
+            v.cymbal.triggerAttackRelease(close ? 0.6 : 1.2, t, close ? 0.55 : 0.8);
+            if (!close) {
+                v.brass.triggerAttackRelease(['D3', 'A3', 'D4'], 0.6, t + 0.05, 0.75);
+                ['D6', 'A6'].forEach((n, i) => v.arp.triggerAttackRelease(n, 0.04, t + 0.03 + i * 0.03, 0.5));
             }
         } else if (name === 'rally') {
             // The class steps up: a snare roll into a brass call (brighter for the young leagues).

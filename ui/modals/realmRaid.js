@@ -10,6 +10,7 @@ import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { getRaidView, subscribeRaid, revealRaidHero, currentRaid, buildRaidView, ensureRaidLogs, raidViewById, raidOptions } from '../../features/realmRaid.js';
 import { owedRaidRewards, raidsOfYear, raidOn, raidOutcome } from '../../features/realmRaidCore.mjs';
 import { hallHtml, howItWorksHtml, victoryHtml, raidClasses } from './realmRaidView.mjs';
+import { clashHtml } from '../../features/realmRaidClash.mjs';
 import { classArt, strikeArts, isBigHit, caption } from '../../features/realmRaidBattle.mjs';
 import { startRaidMusic, stopRaidMusic, setRaidMusicMode, raidMusicOn, setRaidMusicOn, playRaidSfx } from '../../features/realmRaidAudio.js';
 import { faceHtml } from './classTools.js';
@@ -139,15 +140,16 @@ function render(view) {
         strike(hall.last, view, { lite: hall.lite });
     }
     // The "Round N" banner plays once per round, not on every new star.
-    const banner = hall.root.querySelector('.rr-fieldbanner.is-round');
+    // (When the hall opens, the clash's title says it instead.)
+    const banner = hall.root.querySelector('.rr-fieldbanner.is-round b') || hall.root.querySelector('.rr-clash__title b');
     if (banner) {
         const seen = `${view.raid.raidId}:${banner.textContent}`;
-        if (hall.roundSeen === seen) banner.remove();
+        if (hall.roundSeen === seen) banner.closest('.rr-fieldbanner')?.remove();
         hall.roundSeen = seen;
     }
     layoutParty();
     followPointer();
-    if (intro) setTimeout(() => hall?.root.querySelector('.rr-intro')?.remove(), 2400);
+    if (intro) setTimeout(() => hall?.root.querySelector('.rr-clash--open')?.remove(), 2400);
     syncMusic(view);
     hall.last = view;
 }
@@ -563,7 +565,12 @@ export async function openRaidHall({ view: given = null, focusId = '', raidId = 
     if (keepSound) root.classList.add('is-open', 'is-swap');
     else requestAnimationFrame(() => root.classList.add('is-open'));
     if (keepSound) playRaidSfx('cursor');
-    else setTimeout(() => playRaidSfx('appear'), hall.lite ? 200 : 650);
+    else if (root.querySelector('.rr-clash--open')) {
+        // The sword and shield meet at .5s; the curtain splits and Eldhorn appears at 1.15s.
+        setTimeout(() => playRaidSfx('whoosh'), 120);
+        setTimeout(() => playRaidSfx('clash'), 470);
+        setTimeout(() => playRaidSfx('appear', { soft: true }), 1150);
+    } else setTimeout(() => playRaidSfx('appear'), hall.lite ? 200 : 650);
     // The chosen class attacks once the title card has wiped away.
     startCombo({ delay: keepSound ? 300 : (reducedMotion() ? 600 : 2300) });
     return true;
@@ -575,10 +582,21 @@ export function closeRaidHall({ instant = false } = {}) {
     hall.unsub?.();
     document.removeEventListener('keydown', hall.onKey);
     window.removeEventListener('resize', hall.onResize);
-    const { root } = hall;
+    const { root, lite } = hall;
     hall = null;
     if (!instant) stopRaidMusic();
     if (instant) { root.remove(); return; }
+    // The curtain slams shut and the sword and shield cross once more, then the hall fades.
+    const inside = root.querySelector('.rr-hall');
+    if (inside && !reducedMotion()) {
+        root.classList.add('is-closing');
+        inside.querySelector('.rr-clash')?.remove();
+        inside.insertAdjacentHTML('beforeend', clashHtml(inside.className.match(/rr-hall--(\w+)/)?.[1] || 'winter', { mode: 'close', lite }));
+        setTimeout(() => playRaidSfx('clash', { close: true }), 280);
+        setTimeout(() => root.classList.remove('is-open'), 520);
+        setTimeout(() => root.remove(), 800);
+        return;
+    }
     root.classList.remove('is-open');
     setTimeout(() => root.remove(), 260);
 }

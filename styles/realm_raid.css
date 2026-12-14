@@ -518,7 +518,8 @@
 .rr-fieldbanner b { font: 400 clamp(1.3rem, 2.6vw, 2.2rem)/1.1 'Fredoka One', sans-serif; letter-spacing: .04em; color: #fde68a; }
 .rr-fieldbanner small { font-weight: 600; color: #e2e8f0; }
 .rr-fieldbanner.is-held b { color: #e2e8f0; }
-.rr-fieldbanner { left: calc((98% - min(48%, calc(108cqh - 5rem))) / 2); top: 30%; z-index: 7; }
+.rr-fieldbanner { left: 50%; top: 46%; translate: -50% -50%; z-index: 7; padding: .45rem 2.6rem .55rem; border-radius: 999px; border-width: 3px; background: linear-gradient(180deg, rgba(15, 23, 42, .88), rgba(2, 6, 23, .82)); box-shadow: 0 12px 34px rgba(0, 0, 0, .45), 0 0 0 4px rgba(253, 230, 138, .25); }
+.rr-fieldbanner b { font-size: clamp(1.6rem, 3.4vw, 3rem); }
 .rr-fieldbanner.is-round { animation: rr-round-banner 2.6s ease both; pointer-events: none; }
 .rr-hall.is-intro .rr-fieldbanner.is-round { animation-delay: 2.7s; }
 @keyframes rr-round-banner { 0% { opacity: 0; transform: scale(1.6); } 15% { opacity: 1; transform: scale(1); } 75% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.95); visibility: hidden; } }
@@ -680,16 +681,80 @@
 .rr-sheet__actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: auto; }
 .rr-sheet__actions .rr-action { flex: 1 1 10rem; }
 
-/* The opening: bars wipe away, the boss steps in, the HUD and the card slide in */
-.rr-intro { position: absolute; inset: 0; z-index: 30; pointer-events: none; display: grid; place-items: center; }
-.rr-intro i { position: absolute; left: 0; right: 0; top: calc(var(--i) * 12.5%); height: 12.6%; background: #020617; animation: rr-wipe .55s cubic-bezier(.7, 0, .3, 1) calc(.95s + var(--i) * .04s) both; }
-.rr-intro i:nth-child(even) { --rr-dir: -1; }
-.rr-intro__title { position: relative; margin: 0; display: grid; justify-items: center; gap: .2rem; animation: rr-intro-text 1.7s cubic-bezier(.2, .8, .3, 1) both; }
-.rr-intro__title small { font: 600 clamp(.75rem, 1.4vw, 1rem) 'Fredoka', sans-serif; letter-spacing: .4em; text-transform: uppercase; color: var(--rr-accent, #7dd3fc); }
-.rr-intro__title b { font: 400 clamp(2.4rem, 6vw, 4.6rem)/1 'Fredoka One', sans-serif; color: #fde68a; -webkit-text-stroke: 3px #7c2d12; paint-order: stroke fill; text-shadow: 0 5px 0 rgba(0, 0, 0, .4), 0 0 40px rgba(253, 230, 138, .35); }
-.rr-intro__line { width: min(60vw, 26rem); height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, #fde68a, transparent); transform-origin: center; animation: rr-intro-line .7s ease-out .15s both; }
-@keyframes rr-intro-text { 0% { opacity: 0; transform: scale(1.4); letter-spacing: .1em; } 22% { opacity: 1; transform: scale(1); } 72% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.12); filter: blur(4px); } }
-@keyframes rr-intro-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* The opening: a hero's sword and Eldhorn's shield fly in and clash; the dark curtain splits along
+   the clash line and the field comes in. Closing: the curtain slams shut and they cross again.
+   (features/realmRaidClash.mjs draws them.) Transform and opacity only. */
+.rr-clash { position: absolute; inset: 0; z-index: 80; pointer-events: none; overflow: hidden; --rr-clash-a: atan2(-16vh, 100vw); --cu: min(1vh, .9vw); }
+.rr-clash__half { position: absolute; inset: -2%; background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--rr-sky2, #12275a) 75%, #000) 0%, var(--rr-sky1, #071029) 55%, #020617 100%); will-change: transform; }
+.rr-clash__half--a { clip-path: polygon(0 0, 100% 0, 100% 42.6%, 0 58.6%); }
+.rr-clash__half--b { clip-path: polygon(0 57.4%, 100% 41.4%, 100% 100%, 0 100%); }
+.rr-clash__half::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .025) 0 2px, transparent 2px 22px); }
+.rr-clash__seam { position: absolute; left: -10%; right: -10%; top: 50%; height: 4px; margin-top: -2px; rotate: var(--rr-clash-a); background: linear-gradient(90deg, transparent, var(--rr-accent, #7dd3fc) 20%, #fff 50%, var(--rr-accent, #7dd3fc) 80%, transparent); box-shadow: 0 0 18px var(--rr-accent, #7dd3fc), 0 0 40px var(--rr-accent, #7dd3fc); opacity: 0; transform: scaleX(0); }
+.rr-clash__flash { position: absolute; left: 50%; top: 50%; width: 160vmax; height: 160vmax; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, #fff 0, rgba(255, 255, 255, .85) 8%, color-mix(in srgb, var(--rr-accent, #7dd3fc) 45%, transparent) 22%, transparent 45%); opacity: 0; }
+.rr-clash__ring { position: absolute; left: 50%; top: 50%; width: 22vmin; height: 22vmin; translate: -50% -50%; border-radius: 50%; border: 6px solid #fff; box-shadow: 0 0 24px var(--rr-accent, #7dd3fc), inset 0 0 24px var(--rr-accent, #7dd3fc); opacity: 0; }
+.rr-clash__sparks { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.rr-clash__sparks i { position: absolute; left: 0; top: 0; width: 3.4rem; height: 4px; margin: -2px 0 0 0; border-radius: 4px; transform-origin: 0 50%; background: linear-gradient(90deg, #fff, var(--rr-accent, #fde68a), transparent); opacity: 0; rotate: var(--a); }
+.rr-clash__sword, .rr-clash__shield { position: absolute; left: 50%; top: 50%; will-change: transform, opacity; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .55)); }
+.rr-clash__sword { z-index: 2; width: min(calc(var(--cu) * 15), 104px); height: min(calc(var(--cu) * 60), 416px); margin: calc(min(calc(var(--cu) * 60), 416px) / -2) 0 0 calc(min(calc(var(--cu) * 15), 104px) / -2); }
+.rr-clash__shield { width: min(calc(var(--cu) * 38), 270px); height: min(calc(var(--cu) * 38), 270px); margin: calc(min(calc(var(--cu) * 38), 270px) / -2) 0 0 calc(min(calc(var(--cu) * 38), 270px) / -2); }
+.rr-clash__sword svg, .rr-clash__shield svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.rr-clash__title { position: absolute; left: 0; right: 0; top: calc(50% + min(calc(var(--cu) * 28), 200px)); margin: 0; display: grid; justify-items: center; gap: .15rem; opacity: 0; }
+.rr-clash__title small { font: 600 clamp(.75rem, 1.4vw, 1rem) var(--gcq-font-display, 'Fredoka', sans-serif); letter-spacing: .4em; text-transform: uppercase; color: var(--rr-accent, #7dd3fc); }
+.rr-clash__title b { font: 400 clamp(2.2rem, 5.6vw, 4.4rem)/1 var(--gcq-font-title, 'Fredoka One', sans-serif); color: #fde68a; -webkit-text-stroke: 3px #7c2d12; paint-order: stroke fill; text-shadow: 0 5px 0 rgba(0, 0, 0, .4), 0 0 40px rgba(253, 230, 138, .35); }
+
+/* Opening: in (0 to .5s), clash (.5s), hold, split (1.15s to 1.65s). */
+.rr-clash--open .rr-clash__half--a { animation: rr-clash-up .55s cubic-bezier(.7, 0, .25, 1) 1.15s both; }
+.rr-clash--open .rr-clash__half--b { animation: rr-clash-down .55s cubic-bezier(.7, 0, .25, 1) 1.15s both; }
+.rr-clash--open .rr-clash__seam { animation: rr-clash-seam 1.1s ease .48s both; }
+.rr-clash--open .rr-clash__flash { animation: rr-clash-flash .5s ease-out .5s both; }
+.rr-clash--open .rr-clash__ring { animation: rr-clash-ring .6s ease-out .5s both; }
+.rr-clash--open .rr-clash__sparks i { animation: rr-clash-spark .6s cubic-bezier(.2, .8, .3, 1) .5s both; }
+.rr-clash--open .rr-clash__sword { animation: rr-clash-sword 1.7s both; }
+.rr-clash--open .rr-clash__shield { animation: rr-clash-shield 1.7s both; }
+.rr-clash--open .rr-clash__title { animation: rr-clash-title 1.05s cubic-bezier(.2, 1.4, .4, 1) .55s both; }
+@keyframes rr-clash-up { to { transform: translateY(-78%); } }
+@keyframes rr-clash-down { to { transform: translateY(78%); } }
+@keyframes rr-clash-seam { 0% { opacity: 0; transform: scaleX(0); } 14% { opacity: 1; transform: scaleX(1); } 60% { opacity: 1; transform: scaleX(1); } 100% { opacity: 0; transform: scaleX(1.1); } }
+@keyframes rr-clash-flash { 0% { opacity: 0; transform: scale(.3); } 18% { opacity: 1; } 100% { opacity: 0; transform: scale(1); } }
+@keyframes rr-clash-ring { 0% { opacity: 0; transform: scale(.2); } 8% { opacity: 1; } 100% { opacity: 0; transform: scale(3.2); } }
+@keyframes rr-clash-spark { 0% { opacity: 0; transform: translateX(1rem) scaleX(.3); } 6%, 60% { opacity: 1; } 100% { opacity: 0; transform: translateX(var(--r)) scaleX(1); } }
+@keyframes rr-clash-sword {
+    0% { opacity: 0; transform: translate(-62vw, calc(var(--cu) * 34)) rotate(18deg) scale(.9); animation-timing-function: cubic-bezier(.55, 0, .9, .6); }
+    8% { opacity: 1; }
+    29% { transform: translate(calc(var(--cu) * -8), calc(var(--cu) * 3)) rotate(42deg) scale(1); animation-timing-function: ease-out; }
+    35% { transform: translate(calc(var(--cu) * -11), calc(var(--cu) * 5)) rotate(37deg) scale(1.02); animation-timing-function: ease-in-out; }
+    66% { transform: translate(calc(var(--cu) * -9.5), calc(var(--cu) * 4)) rotate(40deg) scale(1); opacity: 1; animation-timing-function: cubic-bezier(.6, 0, .4, 1); }
+    100% { transform: translate(-48vw, calc(var(--cu) * -62)) rotate(-10deg) scale(.85); opacity: 0; }
+}
+@keyframes rr-clash-shield {
+    0% { opacity: 0; transform: translate(62vw, calc(var(--cu) * -22)) rotate(-30deg) scale(.9); animation-timing-function: cubic-bezier(.55, 0, .9, .6); }
+    8% { opacity: 1; }
+    29% { transform: translate(calc(var(--cu) * 11), 0) rotate(-6deg) scale(1); animation-timing-function: ease-out; }
+    35% { transform: translate(calc(var(--cu) * 14), calc(var(--cu) * 1)) rotate(4deg) scale(1.03); animation-timing-function: ease-in-out; }
+    66% { transform: translate(calc(var(--cu) * 12.5), .calc(var(--cu) * 5)) rotate(0) scale(1); opacity: 1; animation-timing-function: cubic-bezier(.6, 0, .4, 1); }
+    100% { transform: translate(52vw, calc(var(--cu) * 62)) rotate(24deg) scale(.85); opacity: 0; }
+}
+@keyframes rr-clash-title { 0% { opacity: 0; transform: scale(1.7); } 30% { opacity: 1; transform: scale(1); } 62% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.06) translateY(30%); } }
+
+/* Closing (.75s): the curtain slams shut, sword and shield cross on the seam with a spark. */
+.rr-clash--close .rr-clash__half--a { animation: rr-clash-shut-a .32s cubic-bezier(.6, 0, .9, .5) both; }
+.rr-clash--close .rr-clash__half--b { animation: rr-clash-shut-b .32s cubic-bezier(.6, 0, .9, .5) both; }
+.rr-clash--close .rr-clash__seam { animation: rr-clash-seam .5s ease .28s both; }
+.rr-clash--close .rr-clash__flash { animation: rr-clash-flash .4s ease-out .3s both; }
+.rr-clash--close .rr-clash__ring { animation: rr-clash-ring .45s ease-out .3s both; }
+.rr-clash--close .rr-clash__sparks i { animation: rr-clash-spark .45s cubic-bezier(.2, .8, .3, 1) .3s both; }
+.rr-clash--close .rr-clash__sword { animation: rr-clash-sword-shut .5s both; }
+.rr-clash--close .rr-clash__shield { animation: rr-clash-shield-shut .5s both; }
+@keyframes rr-clash-shut-a { from { transform: translateY(-78%); } to { transform: none; } }
+@keyframes rr-clash-shut-b { from { transform: translateY(78%); } to { transform: none; } }
+@keyframes rr-clash-sword-shut { 0% { opacity: 0; transform: translate(-48vw, calc(var(--cu) * -62)) rotate(-10deg) scale(.85); animation-timing-function: cubic-bezier(.55, 0, .9, .6); } 20% { opacity: 1; } 62% { transform: translate(calc(var(--cu) * -8), calc(var(--cu) * 3)) rotate(42deg) scale(1); animation-timing-function: ease-out; } 100% { opacity: 1; transform: translate(calc(var(--cu) * -10.5), calc(var(--cu) * 4.5)) rotate(38deg); } }
+@keyframes rr-clash-shield-shut { 0% { opacity: 0; transform: translate(52vw, calc(var(--cu) * 62)) rotate(24deg) scale(.85); animation-timing-function: cubic-bezier(.55, 0, .9, .6); } 20% { opacity: 1; } 62% { transform: translate(calc(var(--cu) * 11), 0) rotate(-6deg) scale(1); animation-timing-function: ease-out; } 100% { opacity: 1; transform: translate(calc(var(--cu) * 13.5), calc(var(--cu) * 1)) rotate(2deg); } }
+.rr-host.is-closing { pointer-events: none; }
+.rr-host.is-closing .rr-hall > :not(.rr-clash) { transition: opacity .3s ease; }
+
+/* Weak laptops: no sparks, no drop shadows. */
+.rr-lite .rr-clash__sword, .rr-lite .rr-clash__shield { filter: none; }
+.rr-lite .rr-clash__half::after { display: none; }
 .rr-hall.is-intro .rr-stage__guardian, .rr-hall.is-intro .rr-stage__front { animation: rr-boss-in 1s cubic-bezier(.2, 1.2, .4, 1) 1.3s both; }
 .rr-hall.is-intro .rr-stage__shield { animation: rr-pop .7s cubic-bezier(.2, 1.4, .4, 1) 1.8s both; }
 .rr-hall.is-intro .rr-hud { animation: rr-from-top .5s ease-out 1.9s both; }
@@ -972,12 +1037,12 @@
 .rr-lite .rr-stage__shield { animation: none !important; }
 .rr-lite .rr-stage.is-struck .rr-stage__guardian, .rr-lite .rr-stage.is-struck .rr-stage__front { animation: rr-recoil-lite .3s ease-out; }
 @keyframes rr-recoil-lite { 0%, 100% { transform: none; } 30% { transform: translateX(8px); } }
-.rr-lite.rr-hall.is-intro .rr-stage__guardian, .rr-lite.rr-hall.is-intro .rr-stage__front { animation: rr-in .4s ease .5s both; }
-.rr-lite.rr-hall.is-intro .rr-hud, .rr-lite.rr-hall.is-intro .rr-dock, .rr-lite.rr-hall.is-intro .rr-unit { animation: rr-in .3s ease .7s both; }
+.rr-lite.rr-hall.is-intro .rr-stage__guardian, .rr-lite.rr-hall.is-intro .rr-stage__front { animation: rr-in .4s ease 1.25s both; }
+.rr-lite.rr-hall.is-intro .rr-hud, .rr-lite.rr-hall.is-intro .rr-dock, .rr-lite.rr-hall.is-intro .rr-unit { animation: rr-in .3s ease 1.4s both; }
 .rr-lite .rr-sheet__panel, .rr-lite .rr-card { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
-    .rr-dmg-layer, .rr-intro { display: none; }
+    .rr-dmg-layer, .rr-intro, .rr-clash { display: none; }
     .rr-hall *, .rr-victory *, .rr-qc * { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
     .rr-victory, .rr-victory * { animation-delay: 0s !important; }
     .rr-victory__flash, .rr-victory__wave, .rr-victory__burst, .rr-victory__coins, .rr-victory__cracks, .rr-sky__fw, .rr-stage__rays { display: none; }
@@ -993,3 +1058,21 @@
 .rr-unit:focus-visible .rr-unit__sprite { filter: drop-shadow(0 0 6px #fde68a); }
 .rr-unit:hover .rr-unit__body { translate: 0 -3%; transition: translate .15s ease; }
 @media (hover: none) { .rr-unit:hover .rr-unit__body { translate: none; } }
+
+/* Phones on their side (and other short, wide screens): the field takes the whole screen height
+   (the class card is below, a scroll away) and the HUD stays on one slim row. */
+@media (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
+    .rr-field { height: calc(100dvh - 1rem); }
+    .rr-hall:has(.rr-party.is-crowd) .rr-field { height: calc(100dvh - 1rem); }
+    .rr-hud { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "road boss tools"; gap: .4rem; }
+    .rr-roadbox { display: flex; align-items: center; gap: .45rem; min-width: 0; padding: .3rem .55rem; }
+    .rr-roadbox__head { margin: 0; }
+    .rr-roadbox__head b { font-size: 1.1rem; }
+    .rr-roadbox__head small { display: none; }
+    .rr-boss { padding: .3rem .6rem .4rem; }
+    .rr-boss__name span { display: none; }
+    .rr-btn { width: 2.2rem; height: 2.2rem; }
+    .rr-party { top: 3.6rem; }
+    .rr-bubble { display: none; }
+    .rr-clash__title { top: calc(50% + 24vh); }
+}

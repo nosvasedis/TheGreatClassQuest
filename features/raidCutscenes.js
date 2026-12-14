@@ -107,8 +107,18 @@ export async function replayCutscene(view, classId) {
     else if (status.legendary) kind = 'legendary';
     else if (status.broken && raid.phase !== 'active') kind = 'victory';
     else if (raid.phase !== 'active') kind = 'held';
-    await playCutsceneFor(view, classId, { kind, covers: ['victory'], fresh: kind === 'victory' || kind === 'legendary' });
-    return true;
+    const pick = { kind, covers: ['victory'], fresh: kind === 'victory' || kind === 'legendary' };
+    // Like the automatic films: if the class on the header changed (or another film opened) while
+    // the player loaded, this story is no longer the one asked for. (The Raid Hall is still fading
+    // out here, so not the full screenBusy check.)
+    const selected = state.get('globalSelectedClassId');
+    const ready = () => {
+        if (state.get('globalSelectedClassId') !== selected || document.getElementById('raid-cutscene')) return null;
+        const fresh = getRaidView();
+        return { view: fresh?.raid?.raidId === raid.raidId ? fresh : view, pick };
+    };
+    const how = await playCutsceneFor(view, classId, pick, { ready });
+    return how !== 'cancelled';
 }
 
 function evaluate() {

@@ -145,6 +145,22 @@ export function summarizePatronPathFromLogDates(dateStrings, now = new Date()) {
     };
 }
 
+/**
+ * The fields a Hero's Boon changes on the giver. If they differ between the read
+ * before the recount's log query and the read inside its transaction, a boon was
+ * given in between and the recount must start again from fresh logs.
+ */
+export function patronRecountFingerprint(scoreData = {}) {
+    return JSON.stringify([
+        Number(scoreData?.starsByReason?.peer_boon) || 0,
+        String(scoreData?.lastPatronPathCreditDay || ''),
+        String(scoreData?.lastPatronPathCreditWeekKey || ''),
+        Number(scoreData?.patronPathWeekCredits) || 0,
+        String(scoreData?.lastPeerBoonRecipientId || ''),
+        Number(scoreData?.heroLevel) || 0
+    ]);
+}
+
 /** Bumped when the Patron's counting rule changes; a hero counted under an older rule is recounted once. */
 export const PATRON_PATH_RULE_VERSION = 2;
 
@@ -164,11 +180,16 @@ export function recountPatronPath({ dates = [], scoreData = {}, heroClass = 'Pat
         heroLevel,
         patronPathRule: PATRON_PATH_RULE_VERSION
     };
-    if (summary.giftedThisWeek) {
+    // The live stamps may already know a boon the log read missed: never move them back.
+    const liveWeekCredits = patronCreditsInWeek(scoreData, summary.thisWeekKey);
+    const weekCredits = Math.min(PATRON_PATH_MAX_PER_WEEK, Math.max(summary.thisWeekCredits, liveWeekCredits));
+    if (weekCredits > 0) {
         patch.lastPatronPathCreditWeekKey = summary.thisWeekKey;
-        patch.patronPathWeekCredits = summary.thisWeekCredits;
+        patch.patronPathWeekCredits = weekCredits;
     }
-    if (summary.lastDay) patch.lastPatronPathCreditDay = summary.lastDay;
+    const liveDay = parseDayKey(scoreData?.lastPatronPathCreditDay)?.key || '';
+    const lastDay = liveDay > summary.lastDay ? liveDay : summary.lastDay;
+    if (lastDay) patch.lastPatronPathCreditDay = lastDay;
     return { pathStars, heroLevel, leveledUp: heroLevel > currentLevel, patch };
 }
 

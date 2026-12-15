@@ -10,7 +10,7 @@ import { normalizeHeroClass } from './heroClassNames.mjs';
 import { computeHeroLevel, getHeroReason } from './heroSkillTree.js';
 import { getNormalizedPercentForScore } from './assessmentConfig.js';
 import { scholarTrialPath, nextScholarPath, scholarCountVerdict } from './heroPathCore.mjs';
-import { PATRON_PATH_RULE_VERSION, recountPatronPath } from './heroClasses.js';
+import { PATRON_PATH_RULE_VERSION, recountPatronPath, patronRecountFingerprint } from './heroClasses.js';
 
 const SCHOLAR = 'Scholar';
 
@@ -197,24 +197,38 @@ export async function catchUpHeroPathLevels() {
 /**
  * Patron path, Dec 2026: counted in boons given (one a day, two a week), not one
  * point a week. Counts this year's boons once and lifts the path; never lowers it.
+ * The hero's score is read before the boon logs and again inside the transaction:
+ * if a boon was given in between, the count is dropped and made again from fresh
+ * logs, so an old count never overwrites the week's tally.
  */
-async function recountPatronOnce(student) {
+async function recountPatronOnce(student, attempts = 3) {
     const yearKey = state.getActiveSchoolYearKey();
-    const snap = await getDocs(query(
-        collection(db, `${PUBLIC_DATA_PATH}/award_log`),
-        where('giverId', '==', student.id),
-        where('reason', '==', 'peer_boon'),
-        ...(yearKey ? [where('schoolYearKey', '==', yearKey)] : [])
-    ));
-    const dates = snap.docs.map((d) => d.data().date);
     const scoreRef = doc(db, `${PUBLIC_DATA_PATH}/student_scores`, student.id);
-    await runTransaction(db, async (tx) => {
-        const live = await tx.get(scoreRef);
-        if (!live.exists()) return;
-        const score = live.data();
-        if ((Number(score.patronPathRule) || 0) >= PATRON_PATH_RULE_VERSION) return;
-        const { leveledUp, patch } = recountPatronPath({ dates, scoreData: score, heroClass: normalizeHeroClass(student.heroClass) });
-        if (leveledUp) patch.pendingSkillChoice = true;
-        tx.update(scoreRef, patch);
-    });
+    for (let attempt = 0; attempt < attempts; attempt++) {
+        const before = await getDoc(scoreRef);
+        if (!before.exists()) return;
+        if ((Number(before.data().patronPathRule) || 0) >= PATRON_PATH_RULE_VERSION) return;
+        const stampBefore = patronRecountFingerprint(before.data());
+        const snap = await getDocs(query(
+            collection(db, `${PUBLIC_DATA_PATH}/award_log`),
+            where('giverId', '==', student.id),
+            where('reason', '==', 'peer_boon'),
+            ...(yearKey ? [where('schoolYearKey', '==', yearKey)] : [])
+        ));
+        const dates = snap.docs.map((d) => d.data().date);
+        let changed = false;
+        await runTransaction(db, async (tx) => {
+            changed = false;
+            const live = await tx.get(scoreRef);
+            if (!live.exists()) return;
+            const score = live.data();
+            if ((Number(score.patronPathRule) || 0) >= PATRON_PATH_RULE_VERSION) return;
+            if (patronRecountFingerprint(score) !== stampBefore) { changed = true; return; }
+            const { leveledUp, patch } = recountPatronPath({ dates, scoreData: score, heroClass: normalizeHeroClass(student.heroClass) });
+            if (leveledUp) patch.pendingSkillChoice = true;
+            tx.update(scoreRef, patch);
+        });
+        if (!changed) return;
+    }
+    // Boons kept landing: leave it for the next session's catch-up.
 }

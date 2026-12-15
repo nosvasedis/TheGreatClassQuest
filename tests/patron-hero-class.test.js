@@ -475,3 +475,48 @@ test('A paid boon never makes the Patron Gold; free boons keep the full bonus', 
   assert.equal(free.patronGift.giverGoldBonus, 18);
   assert.equal(free.giverGoldAfter, 58);
 });
+
+test('Patron recount during a boon: a stale count never lowers the week tally', async () => {
+  const { recountPatronPath, patronRecountFingerprint, computePeerBoonSettlement, getPatronPathWeekKeyFromDateString } = await import('../features/heroClasses.js');
+  const mon = '2026-12-14';
+  const tue = '2026-12-15';
+  const thu = '2026-12-17';
+  const week = getPatronPathWeekKeyFromDateString(mon);
+  const now = new Date(2026, 11, 15);
+
+  // Old-rule hero: gave Monday (week stamp only). The recount reads logs: just Monday.
+  const before = { heroLevel: 0, heroSkills: [], starsByReason: { peer_boon: 4 }, lastPatronPathCreditWeekKey: week, lastPeerBoonRecipientId: 'a' };
+  const staleDates = [mon];
+
+  // Meanwhile a second boon on Tuesday lands: week tally 2, path 5.
+  const second = computePeerBoonSettlement({ senderId: 'giver', receiverId: 'b', currentGold: 40, senderStudent: { heroClass: 'Patron' },
+    senderScoreData: before, heroProgressionEnabled: true, weekKey: week, dayKey: tue });
+  assert.equal(second.patronGift.pathCredit, 1);
+  assert.equal(second.patronGift.pathWeekCredits, 2);
+  const live = { ...before, starsByReason: { peer_boon: 5 }, heroLevel: 1, lastPatronPathCreditDay: tue, patronPathWeekCredits: 2, lastPeerBoonRecipientId: 'b' };
+
+  // The transaction sees the score changed since the log read: it must count again.
+  assert.notEqual(patronRecountFingerprint(before), patronRecountFingerprint(live));
+  assert.equal(patronRecountFingerprint(before), patronRecountFingerprint({ ...before }));
+
+  // Even if a stale count were applied, it keeps the live tally and day.
+  const stale = recountPatronPath({ dates: staleDates, scoreData: live, now });
+  assert.equal(stale.patch.patronPathWeekCredits, 2);
+  assert.equal(stale.patch.lastPatronPathCreditDay, tue);
+  assert.equal(stale.pathStars, 5);
+  assert.equal(stale.heroLevel, 1);
+
+  // So a third boon on Thursday does not move the path (two a week).
+  const afterRecount = { ...live, starsByReason: { peer_boon: stale.pathStars }, heroLevel: stale.heroLevel,
+    lastPatronPathCreditDay: stale.patch.lastPatronPathCreditDay, lastPatronPathCreditWeekKey: stale.patch.lastPatronPathCreditWeekKey,
+    patronPathWeekCredits: stale.patch.patronPathWeekCredits };
+  const third = computePeerBoonSettlement({ senderId: 'giver', receiverId: 'c', currentGold: 40, senderStudent: { heroClass: 'Patron' },
+    senderScoreData: afterRecount, heroProgressionEnabled: true, weekKey: week, dayKey: thu });
+  assert.equal(third.patronGift.pathCredit, 0);
+
+  // A fresh recount (logs Monday + Tuesday) agrees.
+  const fresh = recountPatronPath({ dates: [mon, tue], scoreData: live, now });
+  assert.equal(fresh.patch.patronPathWeekCredits, 2);
+  assert.equal(fresh.pathStars, 5);
+});
+

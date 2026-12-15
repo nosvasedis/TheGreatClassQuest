@@ -46,26 +46,6 @@ export function turnMs(tier) {
     return [0, 2400, 2900, 3500, 6200][tier] || 2400;
 }
 
-/**
- * The projector run: the heroes march in small groups so a whole class fits in about 15-20 seconds
- * (1-3 heroes: one at a time; up to 8: pairs; up to 15: threes; more: fours). Order is kept, so the
- * ultimates still come last.
- */
-export function paradeGroups(turns = []) {
-    const n = turns.length;
-    const size = n <= 3 ? 1 : n <= 8 ? 2 : n <= 15 ? 3 : 4;
-    const groups = [];
-    for (let i = 0; i < n; i += size) groups.push(turns.slice(i, i + size));
-    // A lonely last hero joins the group before (no group of one after pairs).
-    if (size > 1 && groups.length > 1 && groups[groups.length - 1].length === 1) groups[groups.length - 2].push(...groups.pop());
-    return groups;
-}
-
-/** How long one projector group lasts (ms): a beat more when it holds an ultimate. */
-export function groupMs(group = []) {
-    return 2300 + Math.max(0, group.length - 1) * 260 + (group.some((t) => t.tier === 4) ? 900 : 0);
-}
-
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /**

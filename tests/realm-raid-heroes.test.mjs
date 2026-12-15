@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HERO_MOVES, attackTier, moveFor, turnMs, heroBattle, attackCall, bossReaction, heroStandeeHtml, bandHeroes, paradeGroups, groupMs } from '../features/realmRaidHeroes.mjs';
+import { HERO_MOVES, attackTier, moveFor, turnMs, heroBattle, attackCall, bossReaction, heroStandeeHtml, bandHeroes } from '../features/realmRaidHeroes.mjs';
 
 const today = new Date(2026, 11, 16, 11);
 const heroes = {
@@ -89,18 +89,13 @@ test("a class's battle only plays stars logged in that class, even before its ro
     assert.equal(other.total, 4);
 });
 
-test('the projector run marches in small groups and keeps the ultimates last', () => {
-    const mk = (n) => Array.from({ length: n }, (_, i) => ({ studentId: `s${i}`, stars: i + 1, tier: Math.min(4, i + 1) }));
-    assert.deepEqual(paradeGroups(mk(3)).map((g) => g.length), [1, 1, 1]);
-    assert.deepEqual(paradeGroups(mk(7)).map((g) => g.length), [2, 2, 3]);
-    assert.deepEqual(paradeGroups(mk(11)).map((g) => g.length), [3, 3, 3, 2]);
-    assert.deepEqual(paradeGroups(mk(16)).map((g) => g.length), [4, 4, 4, 4]);
-    const groups = paradeGroups(mk(11));
-    assert.equal(groups.flat().map((t) => t.studentId).join(), mk(11).map((t) => t.studentId).join());
-    // A class of 11 (Dot's Junior A) fits in about 15-20 seconds with its finale.
-    const ms = groups.reduce((sum, g) => sum + groupMs(g), 0) + 800 + 2700;
-    assert.ok(ms >= 12000 && ms <= 21000, `parade lasts ${ms} ms`);
-    assert.ok(groupMs([{ tier: 4 }, { tier: 1 }]) > groupMs([{ tier: 1 }, { tier: 1 }]));
+test('when the hall opens every hero gets their own turn, and a class of 11 still fits in about a minute', () => {
+    const heroes11 = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`h${i}`, { name: `Hero ${i}`, heroClass: 'Sage' }]));
+    const stars = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`h${i}`, [1, 1.5, 2, 3, 4][i % 5]]));
+    const b = heroBattle(view({ '2026-12-16': stars }), 'c1', { today, heroes: heroes11 });
+    assert.equal(b.turns.length, 11);
+    const ms = b.turns.reduce((sum, t) => sum + turnMs(t.tier), 0);
+    assert.ok(ms > 25000 && ms < 60000, `${ms} ms`);
 });
 
 test('the standee is the avatar as it is, with the class tool beside it (no drawn body)', () => {

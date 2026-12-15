@@ -292,6 +292,74 @@ function artSfx(v, { sprite = 'adventurer', step = 'hit', big = false, tier = 1 
     }
 }
 
+/**
+ * Each hero move's own sound (36: three attacks and an ultimate per hero class), timed so it builds
+ * into the hit `hit` seconds from now (`pace` < 1 when the battle plays at 2x). Only the bank's cheap
+ * voices, a handful of notes each, so a long battle stays light on weak laptops.
+ */
+function moveSfx(v, { sprite = 'adventurer', tier = 1, hit = 0.5, pace = 1 } = {}, t) {
+    const at = (sec) => t + Math.max(0, sec) * pace;
+    const H = Math.max(0.05, hit);
+    const sweep = (from, to, start, len, vel = 0.7) => {
+        const a = at(start);
+        const l = Math.max(0.05, len * pace);
+        v.swishFilter.frequency.cancelScheduledValues(a);
+        v.swishFilter.frequency.setValueAtTime(from, a);
+        v.swishFilter.frequency.exponentialRampToValueAtTime(to, a + l);
+        v.swish.triggerAttackRelease(l, a, vel);
+    };
+    const run = (voice, notes, start, step, len = 0.12, vel = 0.45) => notes.forEach((n, i) => voice.triggerAttackRelease(n, len, at(start + i * step), vel));
+    const ticks = (n, start, step, vel = 0.5) => { for (let i = 0; i < n; i++) v.hat.triggerAttackRelease(0.03, at(start + i * step), vel); };
+    const key = `${sprite}${Math.min(4, Math.max(1, tier))}`;
+    switch (key) {
+    // Guardian: metal, stone and dawn.
+    case 'guardian1': sweep(300, 1400, 0, H, 0.6); run(v.bell, ['A5', 'D#6'], H - 0.02, 0.01, 0.4, 0.5); break;
+    case 'guardian2': v.bass.triggerAttackRelease('D2', H, at(0), 0.7); for (let i = 0; i < 6; i++) v.kick.triggerAttackRelease('A1', 0.1, at(0.05 + i * H / 6), 0.35 + i * 0.07); sweep(150, 700, 0.05, H, 0.5); break;
+    case 'guardian3': for (let i = 1; i <= 4; i++) { v.kick.triggerAttackRelease(i === 4 ? 'D1' : 'G1', 0.2, at(0.26 + i * 0.13), 0.7 + i * 0.06); v.snare.triggerAttackRelease(0.05, at(0.26 + i * 0.13), 0.35); } v.brass.triggerAttackRelease(['D3', 'A3'], 0.5, at(0.26), 0.6); break;
+    case 'guardian4': run(v.bell, ['D5', 'F#5', 'A5', 'D6', 'F#6', 'A6'], 0.05, 0.16, 0.5, 0.4); v.brass.triggerAttackRelease(['D3', 'A3', 'D4'], 0.7, at(0.1), 0.55); v.brass.triggerAttackRelease(['D4', 'F#4', 'A4', 'D5'], 0.6, at(0.75), 0.65); sweep(250, 3600, 0.85, H - 0.85, 0.7); break;
+    // Sage: crackle, orbiting chimes, falling stars, a sky of wishes.
+    case 'sage1': ticks(7, 0, 0.035, 0.8); run(v.arp, ['E7', 'B6', 'E7', 'G#6'], 0.02, 0.05, 0.03, 0.5); break;
+    case 'sage2': run(v.bell, ['G#5', 'B5', 'E6', 'G#6', 'B6', 'E7'], 0, 0.12, 0.2, 0.4); sweep(800, 3000, 0.45, H - 0.45, 0.4); break;
+    case 'sage3': v.brass.triggerAttackRelease(['E3', 'B3'], 0.8, at(0), 0.45); run(v.bell, ['E7', 'D#7', 'B6', 'G#6', 'E6', 'B5'], 0.45, (H - 0.45) / 6, 0.3, 0.4); break;
+    case 'sage4': run(v.bell, ['B6', 'E7', 'G#6', 'B6', 'E6', 'G#7', 'B6', 'E7', 'F#6', 'B5', 'E6', 'G#6'], 0.05, 0.08, 0.35, 0.32); sweep(400, 5200, 0.95, H - 0.95, 0.75); v.brass.triggerAttackRelease(['E3', 'B3', 'E4', 'G#4'], 0.7, at(H - 0.1), 0.7); break;
+    // Paladin: steel, holy light, the band's one blade.
+    case 'paladin1': sweep(2200, 6500, 0.05, 0.16, 0.85); v.arp.triggerAttackRelease('B6', 0.05, at(0.08), 0.55); break;
+    case 'paladin2': sweep(2200, 6500, 0.0, 0.14, 0.85); v.arp.triggerAttackRelease('B6', 0.04, at(0.05), 0.5); v.arp.triggerAttackRelease('E7', 0.04, at(0.16), 0.55); v.snare.triggerAttackRelease(0.04, at(0.13), 0.5); break;
+    case 'paladin3': run(v.bell, ['E5', 'B5', 'E6'], 0.15, 0.08, 0.6, 0.45); sweep(6000, 500, 0.35, H - 0.35, 0.8); break;
+    case 'paladin4': [0, 0.09, 0.18, 0.27].forEach((d, i) => v.brass.triggerAttackRelease([['E3', 'B3'], ['G#3', 'E4'], ['B3', 'G#4'], ['E4', 'B4']][i], 0.5, at(d * 2), 0.5)); run(v.arp, ['E5', 'G#5', 'B5', 'E6', 'G#6', 'B6'], 0.5, 0.07, 0.05, 0.45); sweep(800, 5000, 1.0, H - 1.0, 0.85); break;
+    // Artificer: ratchets, a drill, a cannon built and fired, a great machine.
+    case 'artificer1': ticks(6, 0, 0.05, 0.7); run(v.arp, ['G5', 'D6', 'G6'], 0.05, 0.1, 0.03, 0.45); break;
+    case 'artificer2': sweep(900, 3400, 0.15, H - 0.15, 0.55); ticks(Math.round((H - 0.15) / 0.04), 0.15, 0.04, 0.45); break;
+    case 'artificer3': for (let i = 0; i < 4; i++) { v.snare.triggerAttackRelease(0.04, at(0.83 * 0.55 + i * 0.09), 0.55); v.bell.triggerAttackRelease(['C5', 'G5', 'D5', 'A5'][i], 0.08, at(0.83 * 0.55 + i * 0.09), 0.35); } v.kick.triggerAttackRelease('C1', 0.4, at(0.88), 1); v.cymbal.triggerAttackRelease(0.5, at(0.88), 0.55); sweep(4000, 400, 0.88, 0.3, 0.8); break;
+    case 'artificer4': for (let i = 0; i < 4; i++) { v.kick.triggerAttackRelease('A1', 0.15, at(0.36 + i * 0.2), 0.85); v.bell.triggerAttackRelease(['C4', 'E4', 'G4', 'C5'][i], 0.12, at(0.36 + i * 0.2), 0.4); } run(v.arp, ['G4', 'C5', 'E5', 'G5', 'C6', 'E6', 'G6'], 1.0, 0.03, 0.04, 0.5); sweep(600, 3200, 1.05, H - 1.05, 0.8); break;
+    // Scholar: pages, letters, an organ of light, a library of rays.
+    case 'scholar1': v.bell.triggerAttackRelease('B5', 0.4, at(0), 0.35); sweep(600, 3200, 0.02, H, 0.35); break;
+    case 'scholar2': ticks(4, 0, 0.03, 0.35); run(v.bell, ['E5', 'G#5', 'B5', 'E6', 'G#6'], 0.2, 0.07, 0.25, 0.38); v.brass.triggerAttackRelease(['B3', 'F#4'], 0.4, at(0.64), 0.5); break;
+    case 'scholar3': ticks(6, 0.35, 0.04, 0.35); v.brass.triggerAttackRelease(['B2', 'F#3', 'B3', 'D#4'], 0.9, at(0.2), 0.55); run(v.bell, ['B6', 'F#6', 'D#6', 'B5'], 0.64, 0.05, 0.4, 0.4); break;
+    case 'scholar4': ticks(8, 0, 0.06, 0.3); run(v.bell, ['B4', 'C#5', 'D#5', 'E5', 'F#5', 'G#5', 'A#5', 'B5'], 0.65, 0.07, 0.4, 0.35); v.brass.triggerAttackRelease(['B2', 'F#3', 'B3', 'D#4', 'F#4'], 0.8, at(1.22), 0.7); break;
+    // Vanguard: a spear, the four winds, a charge with drums, the storm of four arts.
+    case 'vanguard1': sweep(1500, 5200, 0, 0.14, 0.85); v.snare.triggerAttackRelease(0.04, at(0.1), 0.5); break;
+    case 'vanguard2': [0, 1, 2, 3].forEach((i) => run(v.arp, [['A5'], ['C#6'], ['E6'], ['A6']][i], 0.15 + i * 0.09, 0.01, 0.05, 0.5)); sweep(500, 4000, 0.15, H - 0.15, 0.7); break;
+    case 'vanguard3': v.snare.triggerAttackRelease(0.06, at(0.13), 0.7); v.brass.triggerAttackRelease(['A3', 'E4'], 0.4, at(0.3), 0.6); for (let d = 0.3; d < H; d += 0.09) v.kick.triggerAttackRelease('E2', 0.06, at(d), 0.55); break;
+    case 'vanguard4': for (let i = 0; i < 9; i++) v.bell.triggerAttackRelease(['A5', 'C#6', 'E6', 'A6'][i % 4], 0.15, at(i * 0.12), 0.35); sweep(300, 4500, 0.6, H - 0.6, 0.8); v.cymbal.triggerAttackRelease(0.9, at(H - 0.4), 0.5); break;
+    // Nomad: wind, a comet, a road of light, the endless road.
+    case 'nomad1': sweep(600, 4200, 0, 0.18, 0.75); sweep(800, 5000, 0.2, 0.16, 0.6); break;
+    case 'nomad2': sweep(400, 5200, 0, H, 0.75); v.bell.triggerAttackRelease('A6', 0.3, at(H - 0.08), 0.4); break;
+    case 'nomad3': run(v.arp, ['D5', 'E5', 'F#5', 'A5', 'B5', 'D6'], 0, 0.1, 0.05, 0.45); ticks(5, 0.38, 0.08, 0.4); sweep(500, 4800, 0.65, H - 0.65, 0.75); break;
+    case 'nomad4': run(v.arp, ['D5', 'E5', 'F#5', 'A5', 'B5', 'D6', 'E6', 'F#6', 'E6', 'D6', 'B5', 'A5'], 0.5, 0.085, 0.05, 0.45); sweep(300, 5200, 0.5, H - 0.5, 0.75); break;
+    // Patron: hearts, a rain of chimes, warm hands, a gift that bursts with light.
+    case 'patron1': run(v.bell, ['A5', 'C#6', 'E6'], 0, 0.08, 0.5, 0.35); break;
+    case 'patron2': run(v.bell, ['E6', 'A6', 'C#6', 'E7', 'B6', 'A6', 'C#7', 'E6', 'A5'], 0.16, (H - 0.16) / 9, 0.25, 0.33); break;
+    case 'patron3': v.brass.triggerAttackRelease(['A3', 'C#4', 'E4'], 0.9, at(0.12), 0.55); run(v.bell, ['A5', 'E6', 'A6'], 0.55, 0.08, 0.5, 0.4); break;
+    case 'patron4': sweep(3000, 450, 0, 0.6, 0.6); v.kick.triggerAttackRelease('A1', 0.2, at(0.62), 0.9); run(v.arp, ['A5', 'B5', 'C#6', 'E6'], 0.9, 0.08, 0.04, 0.45); v.snare.triggerAttackRelease(0.05, at(1.25), 0.7); run(v.bell, ['A5', 'C#6', 'E6', 'A6', 'C#7', 'E7'], 1.27, 0.05, 0.4, 0.4); break;
+    // Adventurer: a twinkle, shooting stars, a bursting star, a supernova.
+    case 'adventurer1': run(v.bell, ['E7', 'B6'], 0, 0.06, 0.3, 0.4); break;
+    case 'adventurer2': [0, 0.11, 0.22].forEach((d, i) => v.bell.triggerAttackRelease(['B6', 'G#6', 'E6'][i], 0.3, at(d + 0.3), 0.35)); sweep(4000, 600, 0, H, 0.6); break;
+    case 'adventurer3': v.bell.triggerAttackRelease(['E5', 'B5', 'E6'], 0.6, at(0), 0.35); run(v.arp, ['E6', 'G#6', 'B6', 'E7', 'B6', 'G#6'], 0.6, 0.04, 0.04, 0.5); break;
+    default: sweep(200, 5200, 0, H, 0.7); v.brass.triggerAttackRelease(['D3', 'A3', 'D4'], H, at(0.05), 0.45); v.brass.triggerAttackRelease(['D4', 'F#4', 'A4', 'D5'], 0.6, at(H - 0.35), 0.6); run(v.bell, ['D6', 'A6', 'D7'], 0.3, 0.25, 0.4, 0.35); // adventurer4: Supernova
+    }
+}
+
 /** Each hero class's own ultimate call: its run and its chord. */
 const ULT_RUNS = {
     guardian: ['D4', 'A4', 'D5', 'F#5', 'A5', 'D6'],
@@ -316,7 +384,7 @@ const ULT_CHORD = { guardian: ['D3', 'A3', 'D4'], sage: ['E3', 'B3', 'E4'], pala
 export async function playRaidSfx(name, opts = {}) {
     if (isCeremonyMuted() || !isAudioReady()) return;
     try { Tone = Tone || await loadTone(); } catch (_) { return; }
-    const v = bank.get(name === 'fanfare' || name === 'cheer' || name === 'clash' || name === 'ultimate' || name === 'gather' || name === 'crack' ? 8 : 3);
+    const v = bank.get(name === 'fanfare' || name === 'cheer' || name === 'clash' || name === 'ultimate' || name === 'gather' || name === 'crack' || name === 'move' ? 8 : 3);
     const t = Tone.now() + 0.03;
     if (!music) {
         v.bus.gain.cancelScheduledValues(t - 0.03);
@@ -418,6 +486,8 @@ export async function playRaidSfx(name, opts = {}) {
             v.kick.triggerAttackRelease('C2', 0.2, t + 0.28, 0.8);
         } else if (name === 'art') {
             artSfx(v, opts, t);
+        } else if (name === 'move') {
+            moveSfx(v, opts, t);
         } else if (name === 'combo') {
             // The total: a rising run and a bright chord.
             ['C5', 'E5', 'G5', 'C6'].forEach((n, i) => v.arp.triggerAttackRelease(n, 0.06, t + i * 0.05, 0.6));

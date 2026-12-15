@@ -12,7 +12,7 @@
 import '../../styles/realm_raid_combo.css';
 import { comboPlan } from '../../features/realmRaidCombo.mjs';
 import { playRaidSfx, hushRaidMusic } from '../../features/realmRaidAudio.js';
-import { heroStandeeHtml, heroPicHtml, turnMs, attackCall, bossReaction, paradeGroups, groupMs } from '../../features/realmRaidHeroes.mjs';
+import { heroStandeeHtml, heroPicHtml, turnMs, attackCall, bossReaction } from '../../features/realmRaidHeroes.mjs';
 import { castMove, bodyMove } from './realmRaidMoves.js';
 
 const MOVE = {
@@ -456,9 +456,9 @@ function hpDrain(host, view, plan) {
 // more than 3. Eldhorn reacts to every hit.
 //
 // Two ways to watch:
-// - 'parade' (the hall opens, a class is picked): made for the projector. A big class marches in
-//   twos, threes or fours (about 15-20 s for a whole class); then the class strikes together: the
-//   light gathers, the music holds its breath, and the shield cracks as the bar drops.
+// - 'parade' (the hall opens, a class is picked): every hero has their own turn in the spotlight,
+//   one at a time (the user's rule: they all shine); then the class strikes together: the light
+//   gathers, the music holds its breath, and the shield cracks as the bar drops.
 // - 'full' (the ⚔️ button): every hero has their own turn; the bar drops with each hit.
 // The hero's name, move and stars sit in one fixed card under the top bar (never over the boss bar).
 // Skip ends at once: every effect is cut, the real bar comes back and the total shows.
@@ -473,8 +473,6 @@ function playHeroBattle({ host, view, classId, lite, still, delay, battle, onSee
     const fx = !lite && !still;
     const turns = battle.turns;
     const parade = mode !== 'full';
-    const groups = parade ? paradeGroups(turns) : turns.map((t) => [t]);
-    const solo = groups.every((g) => g.length === 1);
     const total = turns.reduce((sum, t) => sum + t.stars, 0);
     // In the parade the bar holds still until the class strikes together; in the full battle it drops hit by hit.
     const hp = hpDrain(host, view, { total, moves: turns });
@@ -516,15 +514,13 @@ function playHeroBattle({ host, view, classId, lite, still, delay, battle, onSee
             rally(unitOf(host, classId), 'rrc-rally');
             playRaidSfx('rally', { tier: battle.tier });
             await sleep(800);
-            let done = 0;
-            for (let g = 0; g < groups.length && go(); g++) {
-                const group = groups[g];
+            // Every hero has their own turn and their own spotlight, one at a time.
+            for (let i = 0; i < turns.length && go(); i++) {
+                const turn = turns[i];
                 const count = top.querySelector('.rrb-head__count b');
-                if (count) count.textContent = String(Math.min(turns.length, done + group.length));
-                if (group.length === 1) await heroTurn({ c, host, layer, top, turn: group[0], i: done, fx, still, lite, classId, battle, sleep, go, hp: parade ? null : hp });
-                else await groupTurn({ c, host, layer, top, group, i: done, fx, still, lite, classId, battle, sleep, go });
-                if (go()) group.forEach(markSeen);
-                done += group.length;
+                if (count) count.textContent = String(i + 1);
+                await heroTurn({ c, host, layer, top, turn, i, fx, still, lite, classId, battle, sleep, go, hp: parade ? null : hp });
+                if (go()) markSeen(turn);
             }
             if (!live()) return;
             const skipped = c.skip;
@@ -535,7 +531,7 @@ function playHeroBattle({ host, view, classId, lite, still, delay, battle, onSee
             if (fast) fast.disabled = true;
             // Skip stays on through the class's strike together, until the total shows.
             if (parade && !skipped && total > 0) {
-                await together({ c, host, layer, top, view, classId, battle, turns, fx, still, lite, sleep, hp, solo });
+                await together({ c, host, layer, top, view, classId, battle, turns, fx, still, lite, sleep, hp });
                 if (!live()) return;
             } else {
                 hp.end();
@@ -687,6 +683,7 @@ async function heroTurn({ c, host, layer, top, turn, i, fx, still, lite, classId
     const { H, W } = place;
     const spot = place.spots[0];
     const art = turn.art;
+    const spotlight = still ? null : spotOn(layer, host, spot, H, W, art.color);
     const fighter = makeFighter(layer, host, turn, spot, H, W);
     const own = hop(c, host, classId, turn, fighter, spot, H, W, { still });
     playRaidSfx('whoosh');
@@ -723,43 +720,25 @@ async function heroTurn({ c, host, layer, top, turn, i, fx, still, lite, classId
     if (!go()) return;
     if (dim) { dim.classList.add('is-leaving'); setTimeout(() => dim.remove(), 400); }
     fighter.classList.add('is-leaving');
+    spotlight?.classList.add('is-leaving');
     hop(c, host, classId, turn, fighter, spot, H, W, { back: true, still });
     await sleep(360);
     own?.classList.remove('rrb-away');
     fighter.remove();
+    spotlight?.remove();
 }
 
-/** A group of the parade: the heroes step out together and strike one after another. */
-async function groupTurn({ c, host, layer, top, group, i, fx, still, lite, classId, battle, sleep, go }) {
-    c.turnNo += 1;
-    const myTurn = c.turnNo;
-    setCards(top, group, battle.tier);
-    const place = arena(host, top, group.length, group.length > 2 ? 0.8 : 0.9);
-    const to = shardAim(host, classId);
-    if (!place || !to) return;
-    const { H, W } = place;
-    const fighters = group.map((turn, k) => {
-        const spot = place.spots[k];
-        const el = makeFighter(layer, host, turn, spot, H, W);
-        el.style.zIndex = String(3 - Math.min(2, k));
-        return { turn, el, spot, own: hop(c, host, classId, turn, el, spot, H, W, { still }) };
-    });
-    playRaidSfx('whoosh');
-    await sleep(500);
-    if (!go()) return;
-    fighters.forEach(({ turn, el, spot }, k) => c.later(k * 280, () => {
-        el.classList.add('is-called');
-        if (turn.ultimate) el.classList.add('is-ult');
-        playRaidSfx(turn.ultimate ? 'ultimate' : 'art', { sprite: turn.art.sprite, step: 'cast', tier: turn.tier, quick: true });
-        const from = { x: spot.x + W * 0.8, y: spot.y + H * 0.42 };
-        const hitIn = strike(c, host, layer, { turn, fighter: el, from, to, H, fx, still, lite, classId, myTurn });
-        c.at(hitIn, () => land(c, host, layer, { turn, i: i + k, fx, still, classId, battle }));
-    }));
-    await sleep(Math.max(900, groupMs(group) - 500 - 380));
-    if (!go()) return;
-    fighters.forEach(({ turn, el, spot }) => { el.classList.add('is-leaving'); hop(c, host, classId, turn, el, spot, H, W, { back: true, still }); });
-    await sleep(360);
-    fighters.forEach(({ el, own }) => { own?.classList.remove('rrb-away'); el.remove(); });
+/** The spotlight: a cone of light from the sky onto the hero's place at the front, a pool at their feet. */
+function spotOn(layer, host, spot, H, W, color) {
+    const field = host.querySelector('.rr-field')?.getBoundingClientRect();
+    if (!field) return null;
+    const el = document.createElement('div');
+    el.className = 'rrb-spot';
+    const top = field.top;
+    el.style.cssText = `left:${spot.x + W / 2}px;top:${top}px;height:${Math.max(40, spot.y + H - top)}px;width:${Math.round(W * 1.7)}px;--art:${color}`;
+    el.innerHTML = '<span class="rrb-spot__cone"></span><span class="rrb-spot__pool"></span>';
+    layer.appendChild(el);
+    return el;
 }
 
 function shardAim(host, classId) {
@@ -772,15 +751,18 @@ function strike(c, host, layer, { turn, fighter, from, to, H, fx, still, lite, c
     kick(fighter, `rrb-act--${bodyMove(art.sprite, turn.tier)}`, 1200 / c.speed);
     const aura = unitOf(host, classId)?.querySelector('.rr-unit__aura');
     if (aura && fx) { aura.style.setProperty('--strike', art.color); kick(aura, 'rrc-surge', 700); }
-    if (still) return 150;
+    if (still) { playRaidSfx('move', { sprite: art.sprite, tier: turn.tier, hit: 0.15, pace: 1 }); return 150; }
     const ground = parseFloat(fighter.style.top) + H;
     const band = turn.ultimate && art.sprite === 'paladin'
         ? [...(unitOf(host, classId)?.querySelectorAll('.rr-unit__sprite') || [])].map((s) => s.innerHTML).filter(Boolean).slice(0, 4)
         : [];
-    return castMove({
+    const hitIn = castMove({
         layer, sprite: art.sprite, tier: turn.tier, from, to, ground, size: H, color: art.color, deep: art.deep, icon: art.icon,
         lite, speed: c.speed, band, heroHtml: fighter.querySelector('.rrb-fighter__hero')?.innerHTML || '', timers: c.timers, alive: () => !c.stopped && !c.skip && c.turnNo === myTurn
     });
+    // The move's own sound, built so it lands on the hit.
+    playRaidSfx('move', { sprite: art.sprite, tier: turn.tier, hit: hitIn / 1000, pace: 1 / c.speed });
+    return hitIn;
 }
 
 /** The hit: the burst grows with the attack, the number is the hero's stars, Eldhorn reacts. */
@@ -839,7 +821,7 @@ function charge(layer, at, color) {
  * gathers over them, the music holds its breath, then the light flies and the shield cracks: the
  * crack, the bar's drop and the sound land on the same frame. Then the total.
  */
-async function together({ c, host, layer, top, view, classId, battle, turns, fx, still, lite, sleep, hp, solo }) {
+async function together({ c, host, layer, top, view, classId, battle, turns, fx, still, lite, sleep, hp }) {
     const unit = unitOf(host, classId);
     const u = mid(unit?.querySelector('.rr-unit__sprite--0') || unit, 0.5, 0.2);
     const to = shardAim(host, classId);
@@ -849,7 +831,7 @@ async function together({ c, host, layer, top, view, classId, battle, turns, fx,
     if (box) {
         box.classList.remove('is-many');
         box.innerHTML = `<span class="rrb-card rrb-card--class"><span class="rrb-card__pic rrb-card__pic--logo">${esc(row?.logo || '⚔️')}</span>
-            <span class="rrb-card__txt"><b>${esc(row?.name || battle.title)}</b><span>${esc({ young: 'All together!', mid: 'All together now!', senior: 'As one' }[battle.tier])}</span><i>${solo ? '' : `${turns.length} heroes`}</i></span></span>`;
+            <span class="rrb-card__txt"><b>${esc(row?.name || battle.title)}</b><span>${esc({ young: 'All together!', mid: 'All together now!', senior: 'As one' }[battle.tier])}</span><i>${turns.length > 1 ? `${turns.length} heroes` : ''}</i></span></span>`;
     }
     rally(unit, 'rrc-rally');
     if (!still && u) {

@@ -225,6 +225,15 @@
 .rrb-cards.is-many .rrb-card__pic { width: clamp(2.8rem, 6vh, 3.8rem); }
 .rrb-cards.is-many .rrb-card__txt b { font-size: clamp(1.05rem, 1.9vw, 1.6rem); }
 
+/* The spotlight on the hero at the front. */
+.rrb-spot { position: absolute; z-index: 1; translate: -50% 0; pointer-events: none; animation: rrb-spot-in .45s ease-out both; }
+.rrb-spot__cone { position: absolute; inset: 0 0 4% 0; clip-path: polygon(43% 0, 57% 0, 100% 100%, 0 100%); background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 250, 225, .22) 35%, color-mix(in srgb, var(--art) 30%, rgba(255, 255, 255, .38))); mix-blend-mode: screen; }
+.rrb-spot__pool { position: absolute; left: 50%; bottom: 0; width: 100%; height: 16%; translate: -50% 35%; border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 255, 255, .75), color-mix(in srgb, var(--art) 50%, transparent) 48%, transparent 72%); }
+.rrb-spot.is-leaving { animation: rrb-spot-out .35s ease both; }
+@keyframes rrb-spot-in { from { opacity: 0; transform: scaleX(.3); } to { opacity: 1; transform: none; } }
+@keyframes rrb-spot-out { to { opacity: 0; } }
+.rrc-lite .rrb-spot__cone { mix-blend-mode: normal; opacity: .7; }
+
 /* The heroes at the front. */
 .rrb-fighter { position: absolute; z-index: 2; will-change: transform, opacity; transform-origin: 50% 100%; }
 .rrb-fighter__hero { position: absolute; inset: 0; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .45)); }

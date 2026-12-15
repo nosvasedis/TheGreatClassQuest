@@ -204,7 +204,7 @@ test('the tally keeps each raid day\'s stars for the battle log', () => {
     ], raid);
     assert.deepEqual(tally.byDay, { '2026-12-16': 3.5, '2026-12-18': 1 });
     assert.deepEqual(tally.byDayClass, { '2026-12-16': { c1: 2, c2: 1.5 }, '2026-12-18': { c2: 1 } });
-    assert.deepEqual(tally.byDayHero, { '2026-12-16': { s1: 2, s2: 1.5 }, '2026-12-18': { s2: 1 } });
+    assert.deepEqual(tally.byDayClassHero, { '2026-12-16': { c1: { s1: 2 }, c2: { s2: 1.5 } }, '2026-12-18': { c2: { s2: 1 } } });
 });
 
 test('raid rounds follow the lessons: a small day is a small round, the rounds make the whole shield', async () => {

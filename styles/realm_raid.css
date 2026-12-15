@@ -1194,17 +1194,22 @@
     .rr-clash__title { top: calc(50% + 24vh); }
 }
 
-/* ─── Heroes: the students' avatars in their hero class's look (field + battle) ─── */
-.rrh { position: absolute; left: 50%; bottom: 0; height: 100%; max-width: 100%; aspect-ratio: 100 / 120; translate: -50% 0; display: block; }
-.rrh__body, .rrh__gear { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.rrh__gear { z-index: 2; }
-.rrh__face {
-    position: absolute; z-index: 1; left: 26%; top: 13.3%; width: 48%; aspect-ratio: 1;
-    border-radius: 50%; overflow: hidden; background: #fde7d3;
-    box-shadow: 0 0 0 2.5px #1b1630, 0 0 0 5px var(--art, #fbbf24), 0 3px 6px rgba(0, 0, 0, .35);
+/* ─── Heroes: each student's own avatar, framed in their hero class, tool beside it (field + battle) ─── */
+.rrh { position: absolute; left: 50%; bottom: 0; height: 100%; max-width: 100%; aspect-ratio: 100 / 120; translate: -50% 0; display: block; container-type: size; }
+.rrh__base { position: absolute; left: 4%; right: 10%; bottom: 0; height: 9%; border-radius: 50%; background: radial-gradient(ellipse, rgba(11, 7, 22, .45), transparent 70%); }
+.rrh__card {
+    position: absolute; z-index: 1; left: 3%; bottom: 5%; width: 76%; aspect-ratio: 1;
+    border-radius: 18%; overflow: hidden; background: color-mix(in srgb, var(--art, #fbbf24) 25%, #fff);
+    box-shadow: 0 0 0 2px #1b1630, 0 0 0 calc(2px + 4cqw) var(--art, #fbbf24), 0 0 0 calc(4px + 4cqw) #1b1630, 0 4px 10px rgba(0, 0, 0, .4);
 }
-.rrh__face img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.rrh__face b { display: grid; place-items: center; width: 100%; height: 100%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tone, #f97316) 70%, #fff), var(--tone, #f97316)); color: #fff; font: 400 var(--fs, 1.1rem)/1 var(--gcq-font-title); text-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
-.rr-unit__sprite.is-hero .rrh__face b { font-size: calc(var(--h, 20) * .2cqh); }
+.rrh__card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rrh__card b { display: grid; place-items: center; width: 100%; height: 100%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tone, #f97316) 70%, #fff), var(--tone, #f97316)); color: #fff; font: 400 45cqw/1 var(--gcq-font-title); text-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
+.rrh__tool { position: absolute; z-index: 2; right: -4%; bottom: 1%; width: 34%; height: 92%; overflow: visible; transform: rotate(8deg); transform-origin: 50% 100%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .35)); }
+.rrh__sigil {
+    position: absolute; z-index: 3; left: -3%; top: calc(100% - 5% - 76cqw * 1 - 6cqw); width: 24cqw; height: 24cqw;
+    display: grid; place-items: center; border-radius: 50%; font-size: 13cqw; line-height: 1;
+    background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--art) 55%, #fff), var(--art-deep, #92400e));
+    box-shadow: 0 0 0 1.5px #1b1630, 0 2px 4px rgba(0, 0, 0, .35);
+}
 .rr-unit__sprite.rrb-away { opacity: .15; transition: opacity .2s ease; }
 

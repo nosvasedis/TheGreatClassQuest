@@ -108,10 +108,10 @@ const studentsByClass = Object.fromEntries(classes.map((c, ci) => [c.id, Array.f
     heroClass: [...HERO_CLASSES, ''][(ci + k * 2) % 9]
 }))]));
 const DAY_STARS = [1, 1.5, 2, 3, 4.5, 1, 6];
-const byDayHero = { [today]: {} };
-Object.entries(byDayClass[today] || {}).forEach(([id]) => studentsByClass[id].forEach((s, k) => { if (k < (params.get('heroes') ? Number(params.get('heroes')) : 7)) byDayHero[today][s.id] = DAY_STARS[k % DAY_STARS.length]; }));
+const byDayClassHero = { [today]: {} };
+Object.entries(byDayClass[today] || {}).forEach(([id]) => studentsByClass[id].forEach((s, k) => { if (k < (params.get('heroes') ? Number(params.get('heroes')) : 7)) (byDayClassHero[today][id] ||= {})[s.id] = DAY_STARS[k % DAY_STARS.length]; }));
 const byHeroAll = Object.fromEntries(Object.values(studentsByClass).flat().map((s, k) => [s.id, { studentId: s.id, stars: (k * 7) % 9 }]));
-const view = { raid: live, status, rows, guilds: { dragon_flame: 64, grizzly_might: 51.5, owl_wisdom: 72, phoenix_rising: 58 }, tally: { byClass, byHero: byHeroAll, byDay, byDayClass, byClassReason, byDayClassReason, byDayHero }, record: {}, loading: false, next, brokenOn: ['broken', 'legendary', 'won'].includes(phase) ? addDays(raid.start, 3).getTime() : null };
+const view = { raid: live, status, rows, guilds: { dragon_flame: 64, grizzly_might: 51.5, owl_wisdom: 72, phoenix_rising: 58 }, tally: { byClass, byHero: byHeroAll, byDay, byDayClass, byClassReason, byDayClassReason, byDayClassHero }, record: {}, loading: false, next, brokenOn: ['broken', 'legendary', 'won'].includes(phase) ? addDays(raid.start, 3).getTime() : null };
 const HEROES = ['Maria Papadopoulou', 'Nikos Georgiou', 'Eleni Dimitriou', 'Giorgos Ioannou', 'Sofia Konstantinou', 'Dimitris Nikolaou', 'Katerina Pappa', 'Yannis Vlachos', 'Anna Michailidou', 'Kostas Karras', 'Maria Antoniou', 'Christina Lamprou', 'Petros Alexiou', 'Ioanna Zervou'];
 const struck = phase === 'herald' ? 0 : phase === 'active' ? 9 : 12;
 const roster = HEROES.map((full, i) => {

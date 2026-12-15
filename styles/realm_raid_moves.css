@@ -1,0 +1,85 @@
+/* Realm Raid battle: each hero class's own moves (lazy, with ui/modals/realmRaidMoves.js). */
+.rm { position: absolute; z-index: 3; width: var(--s, 3rem); height: var(--s, 3rem); pointer-events: none; will-change: transform, opacity; transform: translate(-50%, -50%); }
+.rm svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.rm-svg { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; overflow: visible; }
+
+.rm-glyph { display: grid; place-items: center; font-size: var(--s); line-height: 1; width: auto; height: auto; filter: drop-shadow(0 0 8px var(--art)) drop-shadow(0 0 16px color-mix(in srgb, var(--art) 60%, transparent)); }
+.rm-glyph--star { color: #fde68a; text-shadow: 0 0 10px #fff; }
+.rm-glyph--gear { width: var(--s); height: var(--s); filter: drop-shadow(0 0 6px var(--art)); }
+.rm-orb { border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff 0 18%, color-mix(in srgb, var(--art) 70%, #fff) 35%, var(--art) 62%, transparent 72%); box-shadow: 0 0 22px var(--art), 0 0 44px color-mix(in srgb, var(--art) 50%, transparent); }
+.rm-shieldfx { filter: drop-shadow(0 0 14px var(--art)) drop-shadow(0 0 28px var(--art)); }
+
+.rm-wall { width: calc(var(--s) * .34); height: var(--s); border-radius: 40% 40% 12% 12% / 20% 20% 6% 6%; background: linear-gradient(180deg, rgba(255, 255, 255, .95), color-mix(in srgb, var(--art) 80%, #fff) 30%, color-mix(in srgb, var(--art) 70%, transparent) 75%, transparent); box-shadow: 0 0 26px var(--art), inset 0 0 16px #fff; transform-origin: 50% 100%; }
+.rm-pillar { width: calc(var(--s) * .3); height: var(--s); border-radius: 30% 30% 6% 6%; background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--art) 75%, #fff) 35%, transparent); box-shadow: 0 0 22px var(--art); transform-origin: 50% 100%; }
+.rm-dome { height: calc(var(--s) * .55); border-radius: 50% 50% 0 0 / 100% 100% 0 0; background: radial-gradient(ellipse at 50% 100%, rgba(255, 255, 255, .25), color-mix(in srgb, var(--art) 35%, transparent) 60%, color-mix(in srgb, var(--art) 70%, transparent) 98%); border: 4px solid #fff7cc; border-bottom: 0; box-shadow: 0 0 40px var(--art), inset 0 0 40px color-mix(in srgb, var(--art) 60%, transparent); }
+.rm-sun { border-radius: 50%; background: radial-gradient(circle, #fff 0 25%, #fde68a 45%, rgba(251, 191, 36, .5) 62%, transparent 72%); box-shadow: 0 0 60px #fde68a, 0 0 120px rgba(251, 191, 36, .6); }
+
+.rm-sigil { filter: drop-shadow(0 0 12px var(--art)) drop-shadow(0 0 24px var(--art)); }
+.rm-bolt { fill: none; stroke: color-mix(in srgb, var(--art) 70%, #fff); stroke-width: 12; stroke-linejoin: round; stroke-linecap: round; opacity: .55; filter: drop-shadow(0 0 10px var(--art)); }
+.rm-bolt--core { stroke: #fff; stroke-width: 4; opacity: 1; }
+
+.rm-crescent { border-radius: 50%; border-right: calc(var(--s) * .14) solid #fff; box-shadow: 10px 0 18px -6px var(--art); filter: drop-shadow(0 0 10px var(--art)) drop-shadow(0 0 20px var(--art)); }
+.rm-crescent--big { border-right-width: calc(var(--s) * .1); }
+.rm-crescent--wind { border-right-color: color-mix(in srgb, var(--art) 40%, #fff); }
+.rm-bigsword { width: calc(var(--s) * .34); height: var(--s); filter: drop-shadow(0 0 16px var(--art)) drop-shadow(0 0 36px #fff7cc); }
+.rm-bigsword--bond { filter: drop-shadow(0 0 22px var(--art)) drop-shadow(0 0 48px #fde68a); }
+.rm-ghost { width: calc(var(--s) * .84); height: var(--s); filter: brightness(1.6) saturate(.6) drop-shadow(0 0 14px var(--art)); }
+.rm-ghost .rrh { opacity: .9; }
+.rm-ghost--dash { filter: brightness(1.4) saturate(.7) drop-shadow(0 0 10px var(--art)); }
+.rm-streak--wide { height: 10px; }
+.rm-link { border-radius: 50%; background: #fff; box-shadow: 0 0 14px var(--art), 0 0 26px var(--art); }
+
+.rm-drill { width: var(--s); height: calc(var(--s) * .5); filter: drop-shadow(0 0 8px var(--art)); }
+.rm-spark { border-radius: 50%; background: #fde68a; box-shadow: 0 0 10px #f59e0b; }
+.rm-puff { border-radius: 50%; background: radial-gradient(circle, rgba(241, 245, 249, .95), rgba(148, 163, 184, .5) 60%, transparent 72%); }
+.rm-cannon { opacity: 0; }
+.rm-part { width: calc(var(--s) * .5); height: calc(var(--s) * .5); }
+.rm-part--barrel { width: calc(var(--s) * .9); height: calc(var(--s) * .32); border-radius: 30% 14% 14% 30% / 50%; background: linear-gradient(180deg, #a8a29e, #57534e); border: 3px solid #1b1630; box-shadow: inset 0 4px 0 rgba(255, 255, 255, .35), 0 0 12px var(--art); rotate: -12deg; }
+.rm-part--wheel { width: calc(var(--s) * .4); height: calc(var(--s) * .4); border-radius: 50%; background: radial-gradient(circle, var(--art) 0 22%, #7c4a1e 24% 60%, #3b2a1a 62%); border: 3px solid #1b1630; margin-top: calc(var(--s) * .22); }
+.rm-part--back { margin-left: calc(var(--s) * -.32); }
+.rm-part--gear { margin-left: calc(var(--s) * -.1); margin-top: calc(var(--s) * -.18); width: calc(var(--s) * .3); height: calc(var(--s) * .3); }
+.rm-cogball { filter: drop-shadow(0 0 10px var(--art)) drop-shadow(0 0 20px #fde68a); }
+.rm-mech { width: calc(var(--s) * .6); height: calc(var(--s) * .6); border: 4px solid #1b1630; background: linear-gradient(180deg, #d6d3d1, #78716c); box-shadow: inset 0 5px 0 rgba(255, 255, 255, .4), 0 0 16px var(--art); }
+.rm-mech--legs { width: calc(var(--s) * .55); height: calc(var(--s) * .5); border-radius: 12px 12px 6px 6px; background: linear-gradient(90deg, #78716c 0 40%, transparent 40% 60%, #78716c 60%); border-color: transparent; box-shadow: none; }
+.rm-mech--body { border-radius: 18%; background: linear-gradient(180deg, color-mix(in srgb, var(--art) 70%, #fff), var(--art)); }
+.rm-mech--body::after { content: ''; position: absolute; inset: 30%; border-radius: 50%; background: radial-gradient(circle, #fff, #fde68a 50%, transparent 70%); }
+.rm-mech--head { width: calc(var(--s) * .4); height: calc(var(--s) * .32); border-radius: 30% 30% 14% 14%; }
+.rm-mech--head::before, .rm-mech--head::after { content: ''; position: absolute; top: 34%; width: 20%; height: 30%; border-radius: 50%; background: #38bdf8; box-shadow: 0 0 10px #38bdf8, 0 0 20px #38bdf8; }
+.rm-mech--head::before { left: 20%; }
+.rm-mech--head::after { right: 20%; }
+.rm-mech--arm { width: calc(var(--s) * .5); height: calc(var(--s) * .2); border-radius: 999px; }
+.rm-fist { width: auto; height: auto; font-size: var(--s); line-height: 1; filter: drop-shadow(0 0 12px var(--art)) drop-shadow(0 0 24px #fde68a); }
+
+.rm-rune { display: grid; place-items: center; width: auto; height: auto; font: 700 var(--s)/1 Georgia, serif; color: #fff; text-shadow: 0 0 8px var(--art), 0 0 18px var(--art), 0 0 30px var(--art); }
+.rm-rune--letter { font-family: var(--gcq-font-title); }
+.rm-book { display: grid; place-items: center; width: auto; height: auto; font-size: var(--s); line-height: 1; filter: drop-shadow(0 0 10px var(--art)); }
+.rm-book--giant { filter: drop-shadow(0 0 18px #fff7cc) drop-shadow(0 0 40px var(--art)); }
+.rm-page { width: calc(var(--s) * .8); height: var(--s); border-radius: 3px; background: #fffbeb; box-shadow: 0 0 10px #fff7cc; }
+.rm-column { border-radius: 40% 40% 12% 12% / 8%; background: linear-gradient(180deg, rgba(255, 255, 255, .2), #fff 40%, color-mix(in srgb, var(--art) 60%, #fff)); box-shadow: 0 0 40px var(--art), 0 0 80px #fff7cc; }
+.rm-beam { transform-origin: 0 50%; border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--art) 50%, transparent), #fff 20%, color-mix(in srgb, var(--art) 70%, #fff)); box-shadow: 0 0 16px var(--art), 0 0 30px var(--art); }
+.rm-beam--spear { background: linear-gradient(90deg, transparent, #fff 50%, #fde68a); }
+
+.rm-storm { border-radius: 50%; background: conic-gradient(from 0deg, #f97316, #38bdf8, #22c55e, #fde68a, #f97316); mask: radial-gradient(circle, transparent 0 28%, #000 30% 46%, transparent 48% 58%, #000 60% 70%, transparent 72%); -webkit-mask: radial-gradient(circle, transparent 0 28%, #000 30% 46%, transparent 48% 58%, #000 60% 70%, transparent 72%); filter: drop-shadow(0 0 14px #fff); }
+.rm-banner { width: calc(var(--s) * .5); height: var(--s); filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .4)); }
+.rm-banner__cloth { animation: rm-wave .5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 0 50%; }
+.rm-dust { border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .85), rgba(203, 213, 225, .5) 55%, transparent 70%); }
+
+.rm-streak { width: var(--s); height: 6px; transform-origin: 0 50%; border-radius: 999px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--art) 60%, #fff), #fff); box-shadow: 0 0 10px var(--art); }
+.rm-comet { display: grid; place-items: center; border-radius: 50%; font-size: calc(var(--s) * .8); background: radial-gradient(circle, #fff 0 25%, color-mix(in srgb, var(--art) 70%, #fff) 45%, transparent 70%); box-shadow: 0 0 24px var(--art), 0 0 48px var(--art); }
+.rm-comet::after { content: ''; position: absolute; right: 50%; top: 50%; width: calc(var(--s) * 3); height: 40%; translate: 0 -50%; border-radius: 999px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--art) 70%, transparent), #fff); z-index: -1; }
+.rm-road { fill: none; stroke: color-mix(in srgb, var(--art) 60%, #fff); stroke-width: 14; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; filter: drop-shadow(0 0 10px var(--art)); opacity: .9; animation: rm-draw .6s cubic-bezier(.3, 0, .3, 1) forwards; }
+.rm-road--sky { stroke-width: 18; animation-duration: .9s; }
+.rm-step { display: grid; place-items: center; width: auto; height: auto; font-size: var(--s); line-height: 1; filter: drop-shadow(0 0 6px var(--art)); }
+
+.rm-hand { display: grid; place-items: center; width: auto; height: auto; font-size: var(--s); line-height: 1; filter: drop-shadow(0 0 14px var(--art)) drop-shadow(0 0 28px #fff7cc) brightness(1.15); }
+.rm-gift { filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .4)) drop-shadow(0 0 16px var(--art)); }
+.rm-fountain { width: calc(var(--s) * .5); height: var(--s); border-radius: 50% 50% 20% 20%; background: linear-gradient(0deg, #fff, #fde68a 40%, transparent); box-shadow: 0 0 40px #fde68a; transform-origin: 50% 100%; }
+.rm-nova { border-radius: 50%; background: radial-gradient(circle, #fff 0 30%, #fef9c3 45%, rgba(253, 224, 71, .6) 60%, transparent 72%); box-shadow: 0 0 60px #fff, 0 0 120px #fde68a; z-index: 4; }
+
+.rm-ring { border-radius: 50%; border: 5px solid color-mix(in srgb, var(--art) 50%, #fff); box-shadow: 0 0 16px var(--art), inset 0 0 12px var(--art); }
+.rm-ring--ground { height: calc(var(--s) * .3); }
+
+@keyframes rm-draw { to { stroke-dashoffset: 0; } }
+@keyframes rm-wave { from { transform: skewY(0); } to { transform: skewY(-5deg) scaleX(.94); } }
+
+.rrc-still .rm, .rrc-still .rm-svg { display: none; }

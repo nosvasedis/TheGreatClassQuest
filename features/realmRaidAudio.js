@@ -201,6 +201,26 @@ export async function startRaidMusic(seasonId = 'winter', mode = 'battle', { lit
     return true;
 }
 
+/**
+ * The music holds its breath: from `fromSec` from now, for `lenSec`, everything goes quiet (the music
+ * is scheduled seconds ahead, so the whole bus dips), then comes straight back for the crack.
+ */
+export function hushRaidMusic(fromSec = 1, lenSec = 0.8) {
+    if (!music || !Tone || !bank.awake) return;
+    try {
+        const v = bank.get(4);
+        const g = v.bus.gain;
+        const now = Tone.now();
+        const a = now + Math.max(0.05, fromSec);
+        const b = a + Math.max(0.2, lenSec);
+        g.cancelScheduledValues(a - 0.01);
+        g.setValueAtTime(0.75, a);
+        g.linearRampToValueAtTime(0.0001, a + 0.16);
+        g.setValueAtTime(0.0001, b - 0.02);
+        g.linearRampToValueAtTime(0.75, b);
+    } catch (_) { /* gone */ }
+}
+
 export function setRaidMusicMode(mode) {
     if (music) music.mode = mode;
 }
@@ -272,6 +292,20 @@ function artSfx(v, { sprite = 'adventurer', step = 'hit', big = false, tier = 1 
     }
 }
 
+/** Each hero class's own ultimate call: its run and its chord. */
+const ULT_RUNS = {
+    guardian: ['D4', 'A4', 'D5', 'F#5', 'A5', 'D6'],
+    sage: ['E5', 'G#5', 'B5', 'E6', 'G#6', 'B6', 'E7'],
+    paladin: ['E4', 'B4', 'E5', 'G#5', 'B5', 'E6'],
+    artificer: ['G5', 'D6', 'G5', 'D6', 'G6', 'D7'],
+    scholar: ['B4', 'E5', 'F#5', 'B5', 'E6', 'F#6', 'B6'],
+    vanguard: ['A4', 'C#5', 'E5', 'A5', 'C#6', 'E6', 'A6'],
+    nomad: ['D5', 'E5', 'F#5', 'A5', 'B5', 'D6', 'E6'],
+    patron: ['A4', 'C#5', 'E5', 'A5', 'C#6', 'E6'],
+    adventurer: ['D5', 'F#5', 'A5', 'D6', 'F#6', 'A6', 'D7']
+};
+const ULT_CHORD = { guardian: ['D3', 'A3', 'D4'], sage: ['E3', 'B3', 'E4'], paladin: ['E3', 'B3', 'G#4'], artificer: ['G3', 'D4', 'G4'], scholar: ['B2', 'F#3', 'B3'], vanguard: ['A3', 'E4', 'A4'], nomad: ['D3', 'A3', 'E4'], patron: ['A3', 'C#4', 'E4'], adventurer: ['D3', 'A3', 'D4'] };
+
 /**
  * Battle sound effects.
  * 'appear' the boss appears · 'cursor' a class is picked · 'turn' a new turn · 'hit' a class strikes
@@ -282,7 +316,7 @@ function artSfx(v, { sprite = 'adventurer', step = 'hit', big = false, tier = 1 
 export async function playRaidSfx(name, opts = {}) {
     if (isCeremonyMuted() || !isAudioReady()) return;
     try { Tone = Tone || await loadTone(); } catch (_) { return; }
-    const v = bank.get(name === 'fanfare' || name === 'cheer' || name === 'clash' || name === 'ultimate' ? 8 : 3);
+    const v = bank.get(name === 'fanfare' || name === 'cheer' || name === 'clash' || name === 'ultimate' || name === 'gather' || name === 'crack' ? 8 : 3);
     const t = Tone.now() + 0.03;
     if (!music) {
         v.bus.gain.cancelScheduledValues(t - 0.03);
@@ -342,14 +376,35 @@ export async function playRaidSfx(name, opts = {}) {
                 ['D6', 'A6'].forEach((n, i) => v.arp.triggerAttackRelease(n, 0.04, t + 0.03 + i * 0.03, 0.5));
             }
         } else if (name === 'ultimate') {
-            // An ultimate charges: a long rising sweep, a climbing arpeggio, a held chord.
+            // An ultimate charges: a long rising sweep, a climbing run in the hero class's own scale,
+            // a held chord (quick: the parade's shorter call).
+            const len = opts.quick ? 0.7 : 1.2;
+            const run = ULT_RUNS[opts.sprite] || ULT_RUNS.adventurer;
             v.swishFilter.frequency.cancelScheduledValues(t);
             v.swishFilter.frequency.setValueAtTime(200, t);
-            v.swishFilter.frequency.exponentialRampToValueAtTime(5000, t + 1.2);
-            v.swish.triggerAttackRelease(1.2, t, 0.8);
-            ['D5', 'F#5', 'A5', 'D6', 'F#6', 'A6', 'D7'].forEach((n, i) => v.arp.triggerAttackRelease(n, 0.05, t + 0.15 + i * 0.13, 0.5 + i * 0.05));
-            v.brass.triggerAttackRelease(['D3', 'A3', 'D4'], 1.2, t + 0.1, 0.6);
-            [0, 0.3, 0.6, 0.85, 1.05].forEach((d, i) => v.snare.triggerAttackRelease(0.05, t + d, 0.4 + i * 0.12));
+            v.swishFilter.frequency.exponentialRampToValueAtTime(5000, t + len);
+            v.swish.triggerAttackRelease(len, t, 0.8);
+            run.forEach((n, i) => (opts.sprite === 'sage' || opts.sprite === 'patron' || opts.sprite === 'scholar' ? v.bell : v.arp).triggerAttackRelease(n, 0.08, t + 0.1 + i * (len - 0.2) / run.length, 0.5 + i * 0.05));
+            v.brass.triggerAttackRelease(ULT_CHORD[opts.sprite] || ['D3', 'A3', 'D4'], len, t + 0.1, 0.6);
+            if (!opts.quick) [0, 0.3, 0.6, 0.85, 1.05].forEach((d, i) => v.snare.triggerAttackRelease(0.05, t + d, 0.4 + i * 0.12));
+        } else if (name === 'gather') {
+            // The class's light gathers: a slow rise of bells over a swelling chord.
+            v.swishFilter.frequency.cancelScheduledValues(t);
+            v.swishFilter.frequency.setValueAtTime(300, t);
+            v.swishFilter.frequency.exponentialRampToValueAtTime(4200, t + 1.25);
+            v.swish.triggerAttackRelease(1.25, t, 0.55);
+            ['C5', 'E5', 'G5', 'C6', 'E6', 'G6', 'C7'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.3, t + i * 0.17, 0.3 + i * 0.04));
+            v.brass.triggerAttackRelease(['C3', 'G3', 'C4'], 1.2, t + 0.05, 0.55);
+        } else if (name === 'crack') {
+            // The shield cracks: one clean, bright crack (a sharp burst of noise and struck glass) on a deep boom.
+            v.swishFilter.frequency.cancelScheduledValues(t);
+            v.swishFilter.frequency.setValueAtTime(6000, t);
+            v.swishFilter.frequency.exponentialRampToValueAtTime(1200, t + 0.18);
+            v.swish.triggerAttackRelease(0.18, t, 1);
+            v.snare.triggerAttackRelease(0.06, t, 1);
+            v.kick.triggerAttackRelease('C1', 0.6, t, 1);
+            ['C#7', 'G6', 'D#7', 'A6'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.5, t + 0.004 + i * 0.018, 0.55));
+            v.cymbal.triggerAttackRelease(1.3, t + 0.01, 0.8);
         } else if (name === 'react') {
             // Eldhorn feels a big one: a gentle low "oof" of two falling notes.
             const big = Number(opts.tier) >= 4;

@@ -48,7 +48,8 @@ function startCombo({ delay = 0, short = false, all = false } = {}) {
             if (battle && !all) battle = heroBattle(view, classId, { today, heroes, all: false, seen: readBattleSeen(view, classId, battle.day) });
         }
         const onSeen = battle ? (turn) => saveBattleSeen(view, classId, battle.day, turn) : null;
-        mod.playRaidCombo({ host: hall.root, view, classId, lite: hall.lite, still: reducedMotion(), delay, short: short || Boolean(battle), today, battle: battle?.turns?.length ? battle : null, onSeen });
+        // On open (and a class picked) the projector run; the ⚔️ button plays every hero's own turn.
+        mod.playRaidCombo({ host: hall.root, view, classId, lite: hall.lite, still: reducedMotion(), delay, short: short || Boolean(battle), today, battle: battle?.turns?.length ? battle : null, onSeen, mode: all ? 'full' : 'parade' });
     }).catch((error) => console.warn('Realm Raid attack failed:', error));
 }
 

@@ -6,6 +6,7 @@ import './styles/gold_coin.css';
 import './styles/realm_raid.css';
 import './styles/realm_raid_card.css';
 import { raidWindow, findRaid, computeShares, raidStatus, addDays, dayKey, getRaidSeason, raidDays } from './features/realmRaidCore.mjs';
+import { bandHeroes } from './features/realmRaidHeroes.mjs';
 import { menuSheetHtml, hallHtml, howItWorksHtml, victoryHtml, raidCardHtml, skyHtml, stageHtml } from './ui/modals/realmRaidView.mjs';
 
 const params = new URLSearchParams(location.search);
@@ -98,7 +99,19 @@ passed.forEach((d) => {
 const byClassReason = Object.fromEntries(rows.map((r) => [r.classId, r.reasons]));
 // Today's stars by reason (the hall's opening attack strikes with these); ?today=0 leaves today empty.
 const byDayClassReason = params.get('today') === '0' ? {} : { [today]: Object.fromEntries(Object.entries(byDayClass[today] || {}).map(([id, n]) => [id, splitReasons(n, idx(id) + 1)])) };
-const view = { raid: live, status, rows, guilds: { dragon_flame: 64, grizzly_might: 51.5, owl_wisdom: 72, phoenix_rising: 58 }, tally: { byClass, byHero: {}, byDay, byDayClass, byClassReason, byDayClassReason }, record: {}, loading: false, next, brokenOn: ['broken', 'legendary', 'won'].includes(phase) ? addDays(raid.start, 3).getTime() : null };
+
+// Every class's heroes (a few with picture avatars), and who struck today, for the hero battle.
+const FACE = (hue) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='hsl(${hue},70%,78%)'/><circle cx='32' cy='38' r='20' fill='#f6c9a6'/><path d='M12,30 C12,10 52,10 52,30 C46,22 18,22 12,30 Z' fill='hsl(${(hue + 180) % 360},45%,30%)'/><circle cx='25' cy='38' r='3' fill='#1b1630'/><circle cx='39' cy='38' r='3' fill='#1b1630'/><path d='M25,47 C29,51 35,51 39,47' stroke='#1b1630' stroke-width='2.5' fill='none' stroke-linecap='round'/></svg>`)}`;
+const FIRST = ['Maria', 'Nikos', 'Eleni', 'Giorgos', 'Sofia', 'Dimitris', 'Katerina', 'Yannis', 'Anna', 'Kostas', 'Christina', 'Petros'];
+const studentsByClass = Object.fromEntries(classes.map((c, ci) => [c.id, Array.from({ length: 7 }, (_, k) => ({
+    id: `${c.id}s${k}`, name: FIRST[(ci * 3 + k) % FIRST.length], avatar: (k + ci) % 3 === 2 ? '' : FACE((ci * 47 + k * 61) % 360),
+    heroClass: [...HERO_CLASSES, ''][(ci + k * 2) % 9]
+}))]));
+const DAY_STARS = [1, 1.5, 2, 3, 4.5, 1, 6];
+const byDayHero = { [today]: {} };
+Object.entries(byDayClass[today] || {}).forEach(([id]) => studentsByClass[id].forEach((s, k) => { if (k < (params.get('heroes') ? Number(params.get('heroes')) : 7)) byDayHero[today][s.id] = DAY_STARS[k % DAY_STARS.length]; }));
+const byHeroAll = Object.fromEntries(Object.values(studentsByClass).flat().map((s, k) => [s.id, { studentId: s.id, stars: (k * 7) % 9 }]));
+const view = { raid: live, status, rows, guilds: { dragon_flame: 64, grizzly_might: 51.5, owl_wisdom: 72, phoenix_rising: 58 }, tally: { byClass, byHero: byHeroAll, byDay, byDayClass, byClassReason, byDayClassReason, byDayHero }, record: {}, loading: false, next, brokenOn: ['broken', 'legendary', 'won'].includes(phase) ? addDays(raid.start, 3).getTime() : null };
 const HEROES = ['Maria Papadopoulou', 'Nikos Georgiou', 'Eleni Dimitriou', 'Giorgos Ioannou', 'Sofia Konstantinou', 'Dimitris Nikolaou', 'Katerina Pappa', 'Yannis Vlachos', 'Anna Michailidou', 'Kostas Karras', 'Maria Antoniou', 'Christina Lamprou', 'Petros Alexiou', 'Ioanna Zervou'];
 const struck = phase === 'herald' ? 0 : phase === 'active' ? 9 : 12;
 const roster = HEROES.map((full, i) => {
@@ -146,7 +159,11 @@ document.getElementById('pv-toolbar').innerHTML = links.join('');
 if (params.has('hit') || params.has('real')) {
     const { openRaidHall, rerenderRaidHall } = await import('./ui/modals/realmRaid.js');
     root.innerHTML = '';
-    await openRaidHall({ view, focusId, roster: () => roster, year: () => year, now: () => day });
+    await openRaidHall({
+        view, focusId, roster: () => roster, year: () => year, now: () => day,
+        heroes: (v, id) => Object.fromEntries((studentsByClass[id] || []).map((s) => [s.id, s])),
+        bands: (v) => Object.fromEntries(v.rows.map((r) => [r.classId, bandHeroes(studentsByClass[r.classId] || [], byHeroAll, 3)]))
+    });
     if (params.has('hit')) setTimeout(() => {
         const rowsMore = view.rows.map((r, i) => (i % 3 === 0 && r.share ? { ...r, stars: r.stars + 2 + i, reasons: { ...r.reasons, [REASONS[i % 4]]: (r.reasons[REASONS[i % 4]] || 0) + 2 + i } } : r));
         const gained = rowsMore.reduce((sum, r, i) => sum + r.stars - view.rows[i].stars, 0);

@@ -387,6 +387,7 @@ export function tallyRaidStars(logs = [], raid, { credit = (log) => Number(log?.
     const byDayClass = {};
     const byClassReason = {};
     const byDayClassReason = {};
+    const byDayHero = {};
     const seen = new Set();
     for (const log of logs) {
         if (!log?.classId || (log.id && seen.has(log.id))) continue;
@@ -413,13 +414,16 @@ export function tallyRaidStars(logs = [], raid, { credit = (log) => Number(log?.
             hero.stars += stars;
             hero.days.add(dayKey(day));
             byHero[log.studentId] = hero;
+            const dayHeroes = byDayHero[key] || (byDayHero[key] = {});
+            dayHeroes[log.studentId] = (dayHeroes[log.studentId] || 0) + stars;
         }
     }
     Object.keys(byClass).forEach((id) => { byClass[id] = half(byClass[id]); });
     Object.keys(byDay).forEach((key) => { byDay[key] = half(byDay[key]); });
     Object.values(byDayClass).forEach((day) => Object.keys(day).forEach((id) => { day[id] = half(day[id]); }));
     Object.values(byClassReason).forEach((m) => Object.keys(m).forEach((r) => { m[r] = half(m[r]); }));
-    return { byClass, byHero, byDay, byDayClass, byClassReason, byDayClassReason };
+    Object.values(byDayHero).forEach((day) => Object.keys(day).forEach((id) => { day[id] = half(day[id]); }));
+    return { byClass, byHero, byDay, byDayClass, byClassReason, byDayClassReason, byDayHero };
 }
 
 /**

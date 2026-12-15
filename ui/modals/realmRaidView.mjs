@@ -7,6 +7,7 @@ import { RAID_REWARDS, LEGENDARY_AT, RAID_EFFORT, RAID_LENGTH_DAYS, guardianMood
 import { HERO_ARTS, STAR_ART, heroArt, classArt, classBand, strikeArts, leagueRank, wordTier, battleMessages, battleTitle, bossLine, caption } from '../../features/realmRaidBattle.mjs';
 import { sceneHtml } from '../../features/realmRaidScene.mjs';
 import { heroSpriteSvg, spotlightFormation } from '../../features/realmRaidParty.mjs';
+import { heroStandeeHtml } from '../../features/realmRaidHeroes.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
 
 export function esc(value) {
@@ -202,8 +203,9 @@ function roadHtml(view, rounds, now, tier) {
 }
 
 /** The three buttons over the field: menu, music, close. */
-function toolsHtml({ musicOn = true } = {}) {
+function toolsHtml({ musicOn = true, battle = false } = {}) {
     return `<div class="rr-tools">
+        ${battle ? '<button type="button" class="rr-btn rr-btn--battle" data-rr-battle aria-label="Watch the battle" title="Watch the battle: every hero\'s attack"><span aria-hidden="true">⚔️</span></button>' : ''}
         <button type="button" class="rr-btn" data-rr-menu aria-label="Menu" title="Menu"><i class="fas fa-bars" aria-hidden="true"></i></button>
         <button type="button" class="rr-btn rr-music${musicOn ? '' : ' is-off'}" data-rr-music aria-pressed="${musicOn}" aria-label="Battle music" title="Battle music"><i class="fas fa-music" aria-hidden="true"></i></button>
         <button type="button" class="rr-btn" data-rr-close aria-label="Close" title="Close (Esc)"><i class="fas fa-xmark" aria-hidden="true"></i></button>
@@ -314,7 +316,7 @@ function fieldBannerHtml(view, tier, rounds) {
 }
 
 /** One class on the battlefield: its hero band, clean inline crest nameplate, and shard gauge. */
-function unitHtml(row, spot, { focusId = '', phase = 'active', i = 0 } = {}) {
+function unitHtml(row, spot, { focusId = '', phase = 'active', i = 0, students = null } = {}) {
     const band = classBand(row);
     const art = band[0].art;
     const fill = Math.min(1, row.pct || 0);
@@ -324,7 +326,10 @@ function unitHtml(row, spot, { focusId = '', phase = 'active', i = 0 } = {}) {
     const mix = band.filter((b) => b.count).map((b) => `${b.count} ${b.art.heroClass ? `${b.art.heroClass}${b.count === 1 ? '' : 's'}` : `Adventurer${b.count === 1 ? '' : 's'}`}`).join(', ');
     const words = `${row.name}${mix ? ` (${mix})` : ''}: ${fmt(row.stars)}${row.share ? ` of ${fmt(row.share)}` : ''} stars${row.valor ? ', shard broken' : ''}`;
     // The spotlight class marches as a full band of up to 3 hero classes; allies show their lead hero cleanly.
-    const heroes = band.slice(0, 3).map((b, k) => `<span class="rr-unit__sprite rr-unit__sprite--${k}" data-sprite="${esc(b.art.sprite)}" style="--k:${k}">${heroSpriteSvg(b.art)}</span>`).reverse().join('');
+    // With the class's students known, its own heroes stand there: their avatars in their hero class's look.
+    const heroes = students?.length
+        ? students.slice(0, isSpotlight ? 3 : 1).map((s, k) => `<span class="rr-unit__sprite rr-unit__sprite--${k} is-hero" data-sprite="${esc(heroArt(s.heroClass).sprite)}" data-hero="${esc(s.id)}" style="--k:${k}">${heroStandeeHtml(s)}</span>`).reverse().join('')
+        : band.slice(0, 3).map((b, k) => `<span class="rr-unit__sprite rr-unit__sprite--${k}" data-sprite="${esc(b.art.sprite)}" style="--k:${k}">${heroSpriteSvg(b.art)}</span>`).reverse().join('');
     return `<button type="button" class="rr-unit${isFocus ? ' is-focus' : ''}${isSpotlight ? ' is-spotlight' : ' is-ally'}${row.valor ? ' is-full' : ''}${away ? ' is-away' : ''}${row.own ? ' is-own' : ''}" data-banner="${esc(row.classId)}"
         style="left:${spot.x}%;top:${spot.y}%;--h:${spot.h};--d:${(spot.y / 100).toFixed(3)};z-index:${spot.z};--i:${i};${artStyle(art)}" aria-label="${esc(words)}" title="${esc(words)}">
         <span class="rr-unit__body">
@@ -340,11 +345,11 @@ function unitHtml(row, spot, { focusId = '', phase = 'active', i = 0 } = {}) {
 }
 
 /** The party: focused class in the Hero Spotlight up front, all other classes in the Allied Rank behind. */
-function partyHtml(view, focusId) {
+function partyHtml(view, focusId, bands = {}) {
     const rows = raidClasses(view).reverse();
     const focusIdx = Math.max(0, rows.findIndex((r) => r.classId === focusId));
     const spots = spotlightFormation(rows.length, focusIdx, { aspect: 1.5, band: true });
-    return `<div class="rr-party${rows.length > 15 ? ' is-many' : ''}${rows.length > 6 ? ' is-crowd' : ''}" aria-label="The party">${rows.map((row, i) => unitHtml(row, spots[i], { focusId, phase: view.raid.phase, i })).join('')}</div>`;
+    return `<div class="rr-party${rows.length > 15 ? ' is-many' : ''}${rows.length > 6 ? ' is-crowd' : ''}" aria-label="The party">${rows.map((row, i) => unitHtml(row, spots[i], { focusId, phase: view.raid.phase, i, students: bands[row.classId] })).join('')}</div>`;
 }
 
 const GUILD_LOOK = Object.freeze({
@@ -396,7 +401,7 @@ export function menuSheetHtml(view, { year = [], musicOn = true } = {}) {
  * Raid Hero; `roster` every hero of it by name; `year` the year's three raids; `intro` plays the
  * opening; `menu` opens the menu sheet.
  */
-export function hallHtml(view, { focusId = '', heroCard = null, canReveal = false, lite = false, roster = [], year = [], now = new Date(), intro = false, musicOn = true, menu = false } = {}) {
+export function hallHtml(view, { focusId = '', heroCard = null, canReveal = false, lite = false, roster = [], year = [], now = new Date(), intro = false, musicOn = true, menu = false, bands = {} } = {}) {
     const { raid, status } = view;
     const season = raid.season;
     const mood = moodFor(view);
@@ -411,7 +416,7 @@ export function hallHtml(view, { focusId = '', heroCard = null, canReveal = fals
         <h2 class="rr-sr" id="rr-hall-title">Realm Raid: ${esc(season.name)}. ${esc(battleTitle({ raid, status, tier }))}</h2>
         <div class="rr-field">
             ${sceneHtml(season.id, { id: 'rrscene', lite })}
-            ${partyHtml(view, focusId)}
+            ${partyHtml(view, focusId, bands)}
             <div class="rr-bossside">
                 <div class="rr-arena rr-stage">
                     ${stageHtml(season, {
@@ -436,7 +441,7 @@ export function hallHtml(view, { focusId = '', heroCard = null, canReveal = fals
             <header class="rr-hud">
                 ${roadHtml(view, rounds, now, tier)}
                 ${bossBarHtml(view, rounds)}
-                ${toolsHtml({ musicOn })}
+                ${toolsHtml({ musicOn, battle: raid.phase === 'active' })}
             </header>
         </div>
         ${classCardHtml(view, focusRow, { heroCard, canReveal, roster, tier, count })}

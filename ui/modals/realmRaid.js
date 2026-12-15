@@ -14,6 +14,7 @@ import { clashHtml } from '../../features/realmRaidClash.mjs';
 import { classArt, strikeArts, isBigHit, caption } from '../../features/realmRaidBattle.mjs';
 import { startRaidMusic, stopRaidMusic, setRaidMusicMode, raidMusicOn, setRaidMusicOn, playRaidSfx } from '../../features/realmRaidAudio.js';
 import { faceHtml } from './classTools.js';
+import { heroBattle, bandHeroes } from '../../features/realmRaidHeroes.mjs';
 import { spotlightFormation } from '../../features/realmRaidParty.mjs';
 
 const HALL_ID = 'realm-raid-hall';
@@ -28,16 +29,55 @@ let comboToken = 0;
  * The chosen class's attack (its hero arts strike the shield, with sound): when the hall opens and
  * when a class is picked. Lazy; a newer call or closing the hall cancels it.
  */
-function startCombo({ delay = 0, short = false } = {}) {
+function startCombo({ delay = 0, short = false, all = false } = {}) {
     if (!hall) return;
     const token = ++comboToken;
     import('./realmRaidCombo.js').then((mod) => {
         comboMod = mod;
         if (!hall || token !== comboToken || hall.menu || hall.root.querySelector('.rr-help')) return;
         const view = hall.view();
-        if (!view || !hall.focusId) return;
-        mod.playRaidCombo({ host: hall.root, view, classId: hall.focusId, lite: hall.lite, still: reducedMotion(), delay, short, today: hall.now ? hall.now() : new Date() });
+        const classId = hall.focusId;
+        if (!view || !classId) return;
+        const today = hall.now ? hall.now() : new Date();
+        // The hero battle: every hero of the class who struck today (else on the latest raid day)
+        // takes a turn. On this device, heroes already watched sit out unless asked again (`all`).
+        let battle = null;
+        if (view.raid.phase === 'active') {
+            const heroes = hall.heroes ? hall.heroes(view, classId) : heroesOf(classId);
+            battle = heroBattle(view, classId, { today, heroes, all: true });
+            if (battle && !all) battle = heroBattle(view, classId, { today, heroes, all: false, seen: readBattleSeen(view, classId, battle.day) });
+        }
+        const onSeen = battle ? (turn) => saveBattleSeen(view, classId, battle.day, turn) : null;
+        mod.playRaidCombo({ host: hall.root, view, classId, lite: hall.lite, still: reducedMotion(), delay, short: short || Boolean(battle), today, battle: battle?.turns?.length ? battle : null, onSeen });
     }).catch((error) => console.warn('Realm Raid attack failed:', error));
+}
+
+const BATTLE_SEEN = 'gcq.raidBattle.v1';
+
+function readBattleSeen(view, classId, day) {
+    try { return JSON.parse(localStorage.getItem(`${BATTLE_SEEN}.${view.raid.raidId}.${classId}.${day}`) || '{}') || {}; } catch { return {}; }
+}
+
+function saveBattleSeen(view, classId, day, turn) {
+    const seen = readBattleSeen(view, classId, day);
+    seen[turn.studentId] = Math.max(Number(seen[turn.studentId]) || 0, turn.stars);
+    try { localStorage.setItem(`${BATTLE_SEEN}.${view.raid.raidId}.${classId}.${day}`, JSON.stringify(seen)); } catch { /* private mode */ }
+}
+
+/** A class's students as heroes: short unique names, avatars, hero classes. */
+function heroesOf(classId) {
+    const list = (state.get('allStudents') || []).filter((s) => s.classId === classId);
+    const names = shortNames(list);
+    return Object.fromEntries(list.map((s, i) => [s.id, { id: s.id, name: names[i].name, avatar: s.avatar || '', heroClass: s.heroClass || '' }]));
+}
+
+/** The heroes each class shows on the field (its stars leaders first), when its students are known. */
+function bandsFor(view) {
+    const byHero = view.tally?.byHero || {};
+    return Object.fromEntries(view.rows.map((r) => {
+        const list = Object.values(heroesOf(r.classId));
+        return [r.classId, list.length ? bandHeroes(list, byHero, 3) : null];
+    }));
 }
 
 function stopCombo() {
@@ -133,7 +173,8 @@ function render(view) {
         now: hall.now ? hall.now() : new Date(),
         intro,
         musicOn: raidMusicOn(),
-        menu: Boolean(hall.menu)
+        menu: Boolean(hall.menu),
+        bands: hall.bands ? hall.bands(view) : bandsFor(view)
     });
     if (hall.last) {
         animateHp(hall.last, view);
@@ -411,6 +452,7 @@ function onClick(event) {
     if (step) { stepClass(Number(step.dataset.rrStep) || 1); return; }
     if (target.closest('[data-rr-music]')) { toggleMusic(); return; }
     if (target.closest('[data-rr-story]')) { watchStory(); return; }
+    if (target.closest('[data-rr-battle]')) { stopCombo(); startCombo({ delay: 150, all: true }); return; }
     if (target.closest('[data-rr-help]')) { hall.menu = false; hall.root.querySelector('.rr-sheet')?.remove(); openHelp(); return; }
     if (target.closest('[data-rr-help-close]') || target.classList.contains('rr-help')) { hall.root.querySelector('.rr-help')?.remove(); return; }
     const other = target.closest('[data-rr-raid]');
@@ -521,7 +563,7 @@ async function revealHero() {
  * Opens the Raid Hall on the live raid. `view` (and `focusId`) let the preview page open it on a
  * made-up raid. Returns false when no raid is near.
  */
-export async function openRaidHall({ view: given = null, focusId = '', raidId = '', keepSound = false, roster = null, year = null, now = null } = {}) {
+export async function openRaidHall({ view: given = null, focusId = '', raidId = '', keepSound = false, roster = null, year = null, now = null, heroes = null, bands = null } = {}) {
     // A raid other than the live one (from the Calendar or the year's medallions): a still view.
     if (!given && raidId && raidId !== (getRaidView()?.raid?.raidId || currentRaid()?.raidId)) {
         given = await raidViewById(raidId);
@@ -546,7 +588,7 @@ export async function openRaidHall({ view: given = null, focusId = '', raidId = 
     root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-labelledby', 'rr-hall-title');
     document.body.appendChild(root);
-    hall = { root, focusId, last: null, revealing: false, heroCard: null, lite: isLite(), view: source, roster, year, now, intro: !keepSound && !reducedMotion(), musicSeason: '' };
+    hall = { root, focusId, last: null, revealing: false, heroCard: null, lite: isLite(), view: source, roster, year, now, heroes, bands, intro: !keepSound && !reducedMotion(), musicSeason: '' };
     hall.onKey = (event) => {
         if (event.key === 'Escape') {
             if (root.querySelector('.rr-help')) root.querySelector('.rr-help').remove();

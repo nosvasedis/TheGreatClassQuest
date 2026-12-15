@@ -12,6 +12,7 @@
 import '../../styles/realm_raid_combo.css';
 import { comboPlan } from '../../features/realmRaidCombo.mjs';
 import { playRaidSfx } from '../../features/realmRaidAudio.js';
+import { heroStandeeHtml, turnMs, attackCall, bossReaction } from '../../features/realmRaidHeroes.mjs';
 
 const MOVE = {
     guardian: 'melee', paladin: 'dash', vanguard: 'melee', nomad: 'dash',
@@ -44,8 +45,9 @@ export function isRaidComboPlaying() {
  * motion), delay (ms before the first move), short (a picked class: fewer moves, quicker).
  * Resolves when it ends or is stopped.
  */
-export function playRaidCombo({ host, view, classId, lite = false, still = false, delay = 0, short = false, today = new Date() } = {}) {
+export function playRaidCombo({ host, view, classId, lite = false, still = false, delay = 0, short = false, today = new Date(), battle = null, onSeen = null } = {}) {
     stopRaidCombo();
+    if (battle?.turns?.length && host) return playHeroBattle({ host, view, classId, lite, still, delay, battle, onSeen });
     const plan = comboPlan(view, classId, { today, max: short ? 3 : 4 });
     if (!plan || !host) return Promise.resolve('none');
     const layer = document.createElement('div');
@@ -136,6 +138,13 @@ export function playRaidCombo({ host, view, classId, lite = false, still = false
 }
 
 /** The class's heroes jump or brace once (all of them, or the one in front on phones). */
+/** A hero's stars on the plate: ★ per star with ½ for a half (exact, never rounded up); big days as ★ ×n. */
+function plateStars(n) {
+    const v = Math.round((Number(n) || 0) * 2) / 2;
+    if (v > 5) return `★ <small>×${fmt(v)}</small>`;
+    return '★'.repeat(Math.floor(v)) + (v % 1 ? '½' : '');
+}
+
 function rally(unit, cls) {
     if (!unit) return;
     unit.querySelectorAll('.rr-unit__sprite').forEach((s) => kick(s, cls, 900));
@@ -424,4 +433,285 @@ function hpDrain(host, view, plan) {
         },
         end() { set(end); }
     };
+}
+
+
+// ─── The hero battle ─────────────────────────────────────────────────────────
+// Turn by turn, each hero who earned stars that day steps out of the class to the front, calls the
+// move, and strikes the shield: the attack grows with the hero's stars (three per hero class) and
+// more than 3 stars is the hero's ultimate. Eldhorn reacts to every hit.
+
+const ULT_RAIN = { guardian: '🛡️', sage: '✨', paladin: '⚔️', artificer: '⚙️', scholar: '📜', vanguard: '⚜️', nomad: '💨', patron: '💖', adventurer: '⭐' };
+
+function playHeroBattle({ host, view, classId, lite, still, delay, battle, onSeen }) {
+    const layer = document.createElement('div');
+    layer.className = `rrc-layer rrb-layer rrc-tier--${battle.tier}${lite ? ' rrc-lite' : ''}${still ? ' rrc-still' : ''}`;
+    layer.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(layer);
+    const c = { layer, timers: [], cleanup: [() => host.classList.remove('rrc-on', 'rrb-on')], stopped: false, speed: 1, skip: false };
+    current = c;
+    const q = (sel) => host.querySelector(sel);
+    const unit = () => q(`.rr-unit[data-banner="${CSS.escape(classId)}"]`);
+    const fx = !lite && !still;
+    const sleep = (ms) => new Promise((r) => { c.timers.push(setTimeout(r, Math.max(0, ms / (c.skip ? 8 : c.speed)))); });
+    const alive = () => !c.stopped && host.isConnected;
+    const turns = battle.turns;
+
+    return new Promise((resolve) => {
+        c.cleanup.push(() => resolve('stopped'));
+        (async () => {
+            await sleep(delay);
+            if (!alive()) return;
+            host.classList.add('rrb-on');
+            // The heading with the count, the 2x button and Skip.
+            layer.insertAdjacentHTML('beforeend', `<div class="rrb-head">
+                <span class="rrb-head__flag">⚔️</span>
+                <span class="rrb-head__text"><b>${esc(battle.title)}</b><small>${esc(battle.sub)}</small></span>
+                <span class="rrb-head__count"><b>0</b>/${turns.length}</span>
+                <button type="button" class="rrb-btn" data-rrb="fast" aria-pressed="false" title="Faster">⏩</button>
+                <button type="button" class="rrb-btn" data-rrb="skip" title="Skip to the end">Skip ⏭</button>
+            </div>`);
+            const head = layer.querySelector('.rrb-head');
+            head.addEventListener('click', (event) => {
+                const btn = event.target.closest('[data-rrb]');
+                if (!btn) return;
+                event.stopPropagation();
+                if (btn.dataset.rrb === 'fast') {
+                    c.speed = c.speed === 1 ? 2 : 1;
+                    btn.setAttribute('aria-pressed', String(c.speed > 1));
+                    btn.classList.toggle('is-on', c.speed > 1);
+                } else {
+                    c.skip = true;
+                    btn.disabled = true;
+                }
+            });
+            rally(unit(), 'rrc-rally');
+            playRaidSfx('rally', { tier: battle.tier });
+            const hp = hpDrain(host, view, { total: turns.reduce((sum, t) => sum + t.stars, 0), moves: turns });
+            await sleep(900);
+            for (let i = 0; i < turns.length && alive(); i++) {
+                const turn = turns[i];
+                const count = head.querySelector('.rrb-head__count b');
+                if (count) count.textContent = String(i + 1);
+                if (c.skip) {
+                    hp.step(i);
+                    onSeen?.(turn);
+                    continue;
+                }
+                await heroTurn({ c, host, layer, unit: unit(), turn, i, fx, still, lite, classId, battle, sleep, alive, hp });
+                onSeen?.(turn);
+            }
+            if (!alive()) return;
+            hp.end();
+            // The total, the band cheers.
+            layer.querySelector('.rrb-fighter')?.remove();
+            layer.insertAdjacentHTML('beforeend', `<div class="rrb-total"><small>${esc(battle.title)}</small><b>${esc(battle.totalLine)}</b></div>`);
+            rally(unit(), 'rrc-rally');
+            if (fx) kick(q('.rr-field'), 'is-cam', 1150);
+            playRaidSfx('combo', { big: turns.some((t) => t.tier >= 3), tier: battle.tier });
+            c.skip = false;
+            await sleep(2600);
+            if (!alive()) return;
+            stopRaidCombo();
+            resolve('done');
+        })().catch((error) => { console.warn('Raid battle stopped:', error); stopRaidCombo(); resolve('error'); });
+    });
+}
+
+/** One hero's turn: steps to the front, calls the move, strikes, Eldhorn reacts, steps back. */
+async function heroTurn({ c, host, layer, unit, turn, i, fx, still, lite, classId, battle, sleep, alive, hp }) {
+    const field = host.querySelector('.rr-field')?.getBoundingClientRect();
+    const target = () => mid(host.querySelector(`[data-shard="${CSS.escape(classId)}"]`)) || mid(host.querySelector('.rr-stage__shield'));
+    const shield = mid(host.querySelector('.rr-stage__shield'));
+    const to = target();
+    if (!field || !to || !shield) return;
+    const art = turn.art;
+    const sprite = art.sprite;
+    const total = turnMs(turn.tier);
+    // Where the hero stands in the class (their own standee, else the class's front hero).
+    const own = unit?.querySelector(`.rr-unit__sprite[data-hero="${CSS.escape(turn.studentId)}"]`);
+    const startEl = own || unit?.querySelector('.rr-unit__sprite--0') || unit;
+    const start = startEl?.getBoundingClientRect() || { left: field.left, top: field.bottom - 100, width: 60, height: 72 };
+    // The front: before the shield, feet on the ground under it.
+    const H = Math.max(100, Math.min(field.height * 0.38, window.innerHeight * 0.3, 270));
+    const W = H * 100 / 120;
+    const spotX = Math.max(field.left + W * 0.2, shield.x - shield.w * 0.5 - W * 1.4);
+    const spotY = Math.max(field.top + 90, Math.min(field.bottom - H - 6, shield.y - H * 0.5));
+    const fighter = document.createElement('div');
+    fighter.className = `rrb-fighter rrb-fighter--${sprite} rrb-tier-${turn.tier}`;
+    fighter.style.cssText = `left:${spotX}px;top:${spotY}px;width:${W}px;height:${H}px;--art:${art.color};--art-deep:${art.deep};--fs:${(H * 0.2).toFixed(0)}px`;
+    fighter.innerHTML = `<span class="rrb-fighter__aura"></span><span class="rrb-fighter__hero">${heroStandeeHtml({ id: turn.studentId, name: turn.name, avatar: turn.avatar, heroClass: turn.heroClass })}</span>
+        <span class="rrb-plate"><b>${esc(turn.name)}</b><span>${esc(attackCall(turn, battle.tier))}</span><i>${plateStars(turn.stars)}</i></span>`;
+    layer.querySelector('.rrb-fighter')?.remove();
+    layer.appendChild(fighter);
+    own?.classList.add('rrb-away');
+    // 1. Step out: from their place in the class to the front, with a hop.
+    const dx = start.left + start.width / 2 - (spotX + W / 2);
+    const dy = start.top + start.height - (spotY + H);
+    const sc = Math.max(0.2, Math.min(1, start.height / H));
+    if (!still) {
+        fighter.animate([
+            { transform: `translate(${dx}px, ${dy}px) scale(${sc})`, opacity: 0.4 },
+            { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - H * 0.35}px) scale(${(sc + 1) / 2})`, opacity: 1, offset: 0.5 },
+            { transform: 'translate(0, 0) scale(1)', opacity: 1 }
+        ], { duration: (turn.ultimate ? 620 : 480) / c.speed, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'backwards' });
+    }
+    playRaidSfx('whoosh');
+    await sleep(turn.ultimate ? 640 : 500);
+    if (!alive()) return;
+    fighter.classList.add('is-called');
+    // 2. Wind-up: the aura gathers; the ultimate dims the hall and charges.
+    const from = { x: spotX + W * 0.78, y: spotY + H * 0.45 };
+    let dim = null;
+    if (turn.ultimate) {
+        dim = document.createElement('div');
+        dim.className = `rrb-dim${fx ? '' : ' is-plain'}`;
+        dim.style.setProperty('--art', art.color);
+        dim.innerHTML = `<span class="rrb-dim__rays"></span><b class="rrb-dim__call">${esc(attackCall(turn, battle.tier))}</b><small class="rrb-dim__move">${esc(turn.move)}</small>`;
+        layer.insertBefore(dim, fighter);
+        fighter.classList.add('is-ult');
+        playRaidSfx('ultimate');
+        if (fx) charge(layer, from, art.color);
+        await sleep(1300);
+        if (!alive()) return;
+    } else {
+        playRaidSfx('art', { sprite, step: 'cast', tier: turn.tier });
+        await sleep(turn.tier >= 3 ? 420 : 300);
+        if (!alive()) return;
+    }
+    // 3. The attack (an ultimate's darkness lifts so the hit shows).
+    dim?.classList.add('is-strike');
+    const kind = MOVE[sprite] || 'melee';
+    kick(fighter, `rrb-act--${kind}`, 900);
+    const aura = unit?.querySelector('.rr-unit__aura');
+    if (aura && fx) { aura.style.setProperty('--strike', art.color); kick(aura, 'rrc-surge', 700); }
+    const travelBase = turn.ultimate ? 620 : 480;
+    const travel = still ? 0 : Math.round(travelBase / (c.skip ? 8 : c.speed));
+    if (!still) {
+        const shots = lite ? 1 : turn.tier >= 3 ? 3 : turn.tier;
+        for (let k = 0; k < shots; k++) {
+            projectile(layer, art, from, to, { delay: k * 120 / c.speed, travel, finale: false, big: turn.tier >= 3 });
+        }
+        if (fx && turn.tier >= 3) rain(layer, art, to, turn.ultimate ? 9 : 4, travel * 0.4, travel, ULT_RAIN[sprite] || art.icon);
+    }
+    await sleep(still ? 150 : travelBase + (turn.tier >= 2 ? 160 : 40));
+    if (!alive()) return;
+    // 4. The hit, Eldhorn reacts, the bar drops.
+    heroImpact({ host, layer, to: target() || to, turn, fx, i, classId });
+    hp.step(i);
+    react(host, turn.tier, battle.tier, i);
+    if (turn.ultimate && fx) {
+        setTimeout(() => { if (layer.isConnected) heroImpact({ host, layer, to: target() || to, turn: { ...turn, echo: true }, fx, i: i + 1, classId }); }, 260);
+    }
+    await sleep(Math.max(500, total - (turn.ultimate ? 640 + 1300 : 800) - travelBase - 450));
+    if (!alive()) return;
+    // 5. Back to the class.
+    if (dim) { dim.classList.add('is-leaving'); setTimeout(() => dim.remove(), 400); }
+    fighter.classList.add('is-leaving');
+    if (!still) {
+        fighter.animate([
+            { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+            { transform: `translate(${dx}px, ${dy}px) scale(${sc})`, opacity: 0 }
+        ], { duration: 380 / c.speed, easing: 'ease-in', fill: 'forwards' });
+    }
+    await sleep(360);
+    own?.classList.remove('rrb-away');
+    fighter.remove();
+}
+
+/** Light gathering into the hero before an ultimate. */
+function charge(layer, at, color) {
+    for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2;
+        const r = 140 + (k % 3) * 30;
+        const p = piece(layer, 'rrb-mote', { x: at.x + Math.cos(a) * r, y: at.y + Math.sin(a) * r, color });
+        fly(p, [
+            { transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 },
+            { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.3 },
+            { transform: `translate(calc(-50% + ${-Math.cos(a) * r}px), calc(-50% + ${-Math.sin(a) * r}px)) scale(.3)`, opacity: 0.9 }
+        ], { duration: 1100, delay: k * 35, easing: 'cubic-bezier(.5,0,.8,.6)' });
+    }
+}
+
+/** Things of the hero's art falling from the sky onto the shield (tier 3 and the ultimate). */
+function rain(layer, art, to, n, delay, travel, glyph) {
+    for (let k = 0; k < n; k++) {
+        const sx = to.x + ((k * 53) % 260) - 130;
+        const sy = Math.max(-20, to.y - 380 - (k % 3) * 40);
+        const el = piece(layer, 'rrc-orb rrc-orb--star', { x: sx, y: sy, color: art.color, text: glyph });
+        fly(el, [
+            { transform: 'translate(-50%,-50%) scale(.5) rotate(0)', opacity: 0 },
+            { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.2 },
+            { transform: `translate(calc(-50% + ${to.x - sx + (k - n / 2) * 10}px), calc(-50% + ${to.y - sy}px)) scale(.9) rotate(200deg)`, opacity: 1 }
+        ], { duration: travel + 120, delay: delay + k * 70, easing: 'cubic-bezier(.5,0,.9,.6)' });
+    }
+}
+
+/** The hit of one hero: the burst grows with the attack; the number is the hero's stars. */
+function heroImpact({ host, layer, to, turn, fx, i, classId }) {
+    const art = turn.art;
+    const big = turn.tier >= 3;
+    const shard = host.querySelector(`[data-shard="${CSS.escape(classId)}"]`);
+    if (shard) kick(shard, 'is-hit', 600);
+    if (fx) {
+        burst(layer, to, art, big);
+        if (turn.tier >= 2) {
+            const ring = piece(layer, 'rrc-ring', { ...to, color: art.color });
+            ring.style.animationDelay = '90ms';
+            ring.style.width = ring.style.height = turn.ultimate ? '16rem' : '11rem';
+            setTimeout(() => ring.remove(), 800);
+        }
+        if (big) {
+            const flash = host.querySelector('.rr-flash');
+            if (flash) { flash.classList.remove('is-on'); void flash.offsetWidth; flash.classList.add('is-on'); }
+            kick(host.querySelector('.rr-field'), 'is-shake', 420);
+        }
+        if (turn.ultimate && !turn.echo) {
+            const emblem = piece(layer, 'rrb-emblem', { ...to, color: art.color, text: art.icon });
+            setTimeout(() => emblem.remove(), 1200);
+        }
+    } else {
+        const ring = piece(layer, 'rrc-ring rrc-ring--lite', { ...to, color: art.color });
+        setTimeout(() => ring.remove(), 600);
+    }
+    if (!turn.echo) {
+        const side = i % 2 ? 1 : -1;
+        const num = piece(layer, `rrc-num${big ? ' is-big' : ''}${turn.ultimate ? ' is-ult' : ''}`, { x: to.x + side * Math.max(70, to.w * 0.55), y: to.y - Math.max(40, to.h * 0.3), color: art.deep });
+        num.innerHTML = `<i>${esc(art.icon)}</i>+${fmt(turn.stars)}${turn.ultimate ? '<small>ULTIMATE!</small>' : big ? '<small>Critical!</small>' : ''}`;
+        setTimeout(() => num.remove(), 1600);
+    }
+    playRaidSfx('art', { sprite: art.sprite, step: 'hit', big, tier: turn.tier });
+}
+
+/** Eldhorn reacts to the hit: a nudge, a recoil, a stagger, or a reel for an ultimate. */
+const REACT = {
+    1: [[0, 0, 0], [6, 0, 0.8], [0, 0, 0]],
+    2: [[0, 0, 0], [16, -2, 2], [-4, 0, -0.5], [0, 0, 0]],
+    3: [[0, 0, 0], [26, -4, 3.5], [10, 0, -1], [16, 0, 1], [0, 0, 0]],
+    4: [[0, 0, 0], [42, -8, 6], [22, 0, -3], [30, -2, 2], [8, 0, 0], [0, 0, 0]]
+};
+
+/** Plays on top of whatever the element is already doing (its breathing, the opening). */
+function addAnim(el, frames, opts) {
+    try { return el.animate(frames, { ...opts, composite: 'add' }); } catch { return el.animate(frames, opts); }
+}
+
+function react(host, tier, wordsTier, k) {
+    const steps = REACT[tier] || REACT[1];
+    const frames = steps.map(([x, y, r]) => ({ transform: `translate(${x}px, ${y}px) rotate(${r}deg)` }));
+    const duration = [0, 450, 600, 750, 1050][tier] || 500;
+    host.querySelectorAll('.rr-stage__guardian, .rr-stage__front').forEach((el) => addAnim(el, frames, { duration, easing: 'ease-out' }));
+    if (tier >= 3) {
+        host.querySelectorAll('.rr-stage__shield').forEach((el) => addAnim(el, [{ transform: 'rotate(0)' }, { transform: 'rotate(-6deg) scale(.97)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(0)' }], { duration: 700, easing: 'ease-out' }));
+    }
+    if (tier === 4) host.querySelector('.rr-arena')?.animate([{ filter: 'none' }, { filter: 'brightness(1.5) saturate(1.2)', offset: 0.2 }, { filter: 'none' }], { duration: 1000 });
+    const bubble = host.querySelector('.rr-bubble');
+    if (bubble) {
+        if (!bubble.dataset.said) bubble.dataset.said = bubble.textContent;
+        bubble.textContent = `“${bossReaction(tier, wordsTier, k)}”`;
+        kick(bubble, 'rrb-say', 1400);
+        clearTimeout(bubble._rrbBack);
+        bubble._rrbBack = setTimeout(() => { if (bubble.isConnected) bubble.textContent = bubble.dataset.said; }, 1600);
+    }
+    if (tier >= 3) setTimeout(() => playRaidSfx('react', { tier }), 120);
 }

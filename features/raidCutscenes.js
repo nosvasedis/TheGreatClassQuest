@@ -70,7 +70,7 @@ function rosterNames(classId, view) {
     return students.map((s) => {
         const parts = String(s.name || '').trim().split(/\s+/);
         const name = counts[first(s)] > 1 && parts[1] ? `${first(s)} ${parts[1][0]}.` : first(s);
-        return { name, heroClass: s.heroClass || '', stars: Number(byHero[s.id]?.stars) || 0 };
+        return { id: s.id, name, avatar: s.avatar || '', heroClass: s.heroClass || '', stars: Number(byHero[s.id]?.stars) || 0 };
     });
 }
 

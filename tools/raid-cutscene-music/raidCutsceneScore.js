@@ -17,6 +17,7 @@
 //   sting-valor       bells up and a bright chord: a class breaks its own shard
 //   sting-shatter     crash, timpani and the victory fanfare
 //   sting-crown       choir, brass and bells: legendary
+//   sting-strike      a harp swish, a soft drum hit and a bell: one hero's strike on the strikes card
 
 /* global Tone */
 import { _desk as desk, _instruments as instruments } from '../ceremony-music/grandCeremonyScore.js';
@@ -222,6 +223,15 @@ function shatter(I, t0, beat) {
     I.bass.triggerAttackRelease('C2', beat * 2.8, at(4.5), 1);
 }
 
+function strike(I, t0, beat) {
+    const at = (b) => t0 + b * beat;
+    ['D5', 'F#5', 'A5', 'D6'].forEach((n, i) => I.harp.triggerAttackRelease(n, beat * 0.25, at(i * 0.07), 0.38 + i * 0.06));
+    I.timp.triggerAttackRelease('D2', beat * 0.6, at(0.32), 0.55);
+    I.drum.triggerAttackRelease('A1', '16n', at(0.32), 0.5);
+    I.bells.triggerAttackRelease('A6', beat * 0.6, at(0.34), 0.5);
+    I.bells.triggerAttackRelease('D7', beat * 0.6, at(0.46), 0.32);
+}
+
 function crown(I, t0, beat) {
     const at = (b) => t0 + b * beat;
     I.choir.triggerAttackRelease(voice('D', 4), beat * 6, at(0), 0.55);
@@ -250,6 +260,7 @@ export const RAID_SCORE = {
     'sting-fight': { file: 'sting-fight', bpm: 110, beats: 3, tail: 1.8, play: fight, desk: { decay: 2.4, wet: 0.26 } },
     'sting-valor': { file: 'sting-valor', bpm: 104, beats: 4, tail: 2, play: valor, desk: { decay: 2.8, wet: 0.3 } },
     'sting-shatter': { file: 'sting-shatter', bpm: 108, beats: 7.5, tail: 2.6, play: shatter, desk: { decay: 3, wet: 0.32 } },
+    'sting-strike': { file: 'sting-strike', bpm: 120, beats: 1, tail: 0.9, play: strike, desk: { decay: 1.8, wet: 0.22 } },
     'sting-crown': { file: 'sting-crown', bpm: 96, beats: 7, tail: 3, play: crown, desk: { decay: 3.4, wet: 0.36 } }
 };
 

@@ -130,6 +130,30 @@
     background: rgba(2, 6, 23, .78); box-shadow: inset 0 0 0 2px var(--art);
     font: 400 30px/1.2 'Fredoka One', 'Fredoka', sans-serif; white-space: nowrap;
 }
+/* The students' own avatars, each with their hero class's tool, top hero in front (like the Raid Hall). */
+.rc-band--av { left: 40px; width: 560px; }
+.rc-band--av .rc-band__heroes { left: 110px; right: auto; width: 430px; }
+.rc-band__hero--av { left: var(--x); bottom: var(--y); height: var(--h); width: calc(var(--h) * 100 / 120); aspect-ratio: auto; }
+.rc-band__hero--av .rrh { height: calc(100% - 26px); bottom: 26px; }
+.rc-band__tag {
+    position: absolute; left: 50%; bottom: 0; translate: -50% 0; max-width: 150%;
+    padding: 1px 12px; border-radius: 999px; overflow: hidden; text-overflow: ellipsis;
+    background: rgba(2, 6, 23, .8); box-shadow: inset 0 0 0 2px var(--art, #fde68a);
+    font: 400 19px/1.25 'Fredoka One', 'Fredoka', sans-serif; white-space: nowrap;
+}
+.rc-band__hero--0 .rc-band__tag { font-size: 23px; background: linear-gradient(180deg, #fde68a, #f59e0b); color: #3b1d02; box-shadow: 0 3px 0 #92400e; }
+.rc-band--av .rc-band__name { bottom: -40px; }
+.rc-band--av .rc-band__flag { left: 0; top: 30px; }
+/* A cone of light on the band while its heroes' strikes are shown. */
+.rc-band__spot {
+    position: absolute; left: 345px; bottom: 10px; width: 400px; height: 760px; translate: -50% 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255, 247, 214, 0), rgba(255, 247, 214, .3) 70%, rgba(255, 236, 170, .45));
+    clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); opacity: 0; transition: opacity .6s ease;
+}
+.rc-band__spot::after { content: ''; position: absolute; left: 0; right: 0; bottom: -20px; height: 60px; border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 240, 190, .6), transparent 70%); }
+.fx-spot .rc-band__spot { opacity: 1; }
+.fx-spot .rc-band__hero--0 .rrh { animation: rc-hero-glow 1.6s ease-in-out infinite alternate; }
+@keyframes rc-hero-glow { from { filter: drop-shadow(0 0 0 rgba(253, 230, 138, 0)); } to { filter: drop-shadow(0 0 14px rgba(253, 230, 138, .9)); } }
 .rc-film:not(.fx-march) .rc-band { opacity: 0; transform: translateX(-280px); }
 .fx-march .rc-band { opacity: 1; transform: none; transition: transform 1.4s cubic-bezier(.2, 1, .3, 1), opacity .6s ease; }
 .fx-march .rc-band__hero { animation: rr-idle 1.6s ease-in-out infinite; animation-delay: calc(var(--k) * -.5s); }
@@ -212,7 +236,7 @@
 .rc-card--shard b { font: 400 clamp(1.8rem, 3.6vw, 2.8rem) 'Fredoka One', sans-serif; color: #fde68a; }
 
 /* Every hero by name: the list shrinks to fit, nobody hides behind "+N". */
-.rc-card--names { justify-self: end; align-self: center; width: min(38rem, 46vw); max-height: 100%; overflow: hidden; padding: .9rem 1.1rem; border-radius: 1.2rem; background: rgba(2, 6, 23, .72); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .22); }
+.rc-card--names { justify-self: end; align-self: center; width: min(36rem, 43vw); max-height: 100%; overflow: hidden; padding: .9rem 1.1rem; border-radius: 1.2rem; background: rgba(2, 6, 23, .72); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .22); }
 .rc-names__head { margin: 0 0 .5rem; display: flex; align-items: center; gap: .5rem; font: 400 clamp(1.1rem, 2vw, 1.5rem) 'Fredoka One', sans-serif; }
 .rc-names__head span { font-size: 1.4em; }
 .rc-card--names ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: .35rem; }
@@ -220,6 +244,42 @@
 .rc-card--names.is-some li { font-size: clamp(.85rem, 1.35vw, 1.05rem); }
 .rc-card--names.is-many li { font-size: clamp(.75rem, 1.15vw, .92rem); padding: .12rem .5rem; }
 .rc-card--names li.is-lit { background: linear-gradient(180deg, #fde68a, #f59e0b); color: #3b1d02; }
+/* A small face beside each name (the student's avatar, else their initial). */
+.rc-names__pic { display: inline-block; vertical-align: -.28em; width: 1.45em; height: 1.45em; margin: 0 .35em 0 -.45em; border-radius: 50%; overflow: hidden; background: rgba(255, 255, 255, .2); }
+.rc-names__pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rc-names__pic b { display: grid; place-items: center; width: 100%; height: 100%; background: var(--tone, #f97316); color: #fff; font: 400 .8em/1 'Fredoka One', sans-serif; }
+
+/* The class's last strikes: every hero who struck, lit one after another (weakest first). */
+.rc-card--strikes { justify-self: end; align-self: center; width: min(36rem, 43vw); max-height: 100%; overflow: hidden; padding: .9rem 1.1rem; border-radius: 1.2rem; background: rgba(2, 6, 23, .76); box-shadow: inset 0 0 0 1.5px rgba(253, 230, 138, .45); }
+.rc-card--strikes .rc-names__head small { margin-left: auto; padding: .1rem .7rem; border-radius: 999px; background: rgba(253, 230, 138, .18); color: #fde68a; font: 600 clamp(.85rem, 1.4vw, 1.05rem) 'Fredoka', sans-serif; }
+.rc-card--strikes ol { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); gap: .4rem; }
+.rc-strike {
+    display: flex; align-items: center; gap: .55rem; min-width: 0; padding: .3rem .6rem .3rem .3rem; border-radius: .9rem;
+    background: rgba(255, 255, 255, .1); animation: rc-strike .7s cubic-bezier(.2, 1.3, .4, 1) both; animation-delay: calc(var(--i) * var(--step, 500ms) + .25s);
+}
+.rc-strike__pic { flex: none; width: 2.6rem; height: 2.6rem; border-radius: .7rem; overflow: hidden; background: rgba(255, 255, 255, .2); box-shadow: 0 0 0 2px rgba(253, 230, 138, .7); }
+.rc-strike__pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rc-strike__pic b { display: grid; place-items: center; width: 100%; height: 100%; background: var(--tone, #f97316); color: #fff; font: 400 1.3rem/1 'Fredoka One', sans-serif; }
+.rc-strike__txt { display: grid; min-width: 0; }
+.rc-strike__txt b { font: 400 clamp(.95rem, 1.6vw, 1.2rem)/1.15 'Fredoka One', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-strike__txt small { font: 600 clamp(.75rem, 1.2vw, .92rem)/1.2 'Fredoka', sans-serif; color: #fde68a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-strike__stars { margin-left: auto; flex: none; font: 400 clamp(.95rem, 1.6vw, 1.2rem) 'Fredoka One', sans-serif; color: #fde68a; }
+.rc-strike.is-ult { background: linear-gradient(100deg, rgba(253, 230, 138, .35), rgba(245, 158, 11, .25)); box-shadow: inset 0 0 0 2px #fde68a, 0 0 18px rgba(253, 230, 138, .45); }
+.rc-card--strikes.is-some ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; }
+.rc-card--strikes.is-some .rc-strike { padding: .15rem .5rem .15rem .15rem; }
+.rc-card--strikes.is-some .rc-strike__pic { width: 2rem; height: 2rem; border-radius: .55rem; }
+.rc-card--strikes.is-some .rc-strike__txt b, .rc-card--strikes.is-some .rc-strike__stars { font-size: clamp(.85rem, 1.35vw, 1.02rem); }
+.rc-card--strikes.is-some .rc-strike__txt small { font-size: clamp(.7rem, 1.05vw, .82rem); }
+.rc-card--strikes.is-many ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; }
+.rc-card--strikes.is-many .rc-strike { padding: .12rem .35rem .12rem .12rem; gap: .35rem; }
+.rc-card--strikes.is-many .rc-strike__pic { width: 1.6rem; height: 1.6rem; border-radius: .45rem; }
+.rc-card--strikes.is-many .rc-strike__txt b, .rc-card--strikes.is-many .rc-strike__stars { font-size: clamp(.75rem, 1.15vw, .9rem); }
+.rc-card--strikes.is-many .rc-strike__txt small { font-size: clamp(.62rem, .9vw, .74rem); }
+@keyframes rc-strike {
+    0% { opacity: 0; transform: translateX(26px) scale(.9); filter: brightness(2.2); }
+    45% { opacity: 1; transform: translateX(-4px) scale(1.04); filter: brightness(1.6); }
+    100% { opacity: 1; transform: none; filter: none; }
+}
 @keyframes rc-name { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 .rc-card--road { align-self: start; margin: 2vh 0 0; padding: .8rem; display: flex; gap: .5rem; list-style: none; border-radius: 1.2rem; background: rgba(2, 6, 23, .72); }
@@ -265,7 +325,10 @@
 /* ─── Phones ──────────────────────────────────────────────────────────────── */
 
 @media (max-width: 640px) {
-    .rc-card--names { justify-self: center; width: calc(100vw - 2rem); align-self: start; }
+    .rc-card--names, .rc-card--strikes { justify-self: center; width: calc(100vw - 2rem); align-self: start; }
+    .rc-card--strikes ol, .rc-card--strikes.is-some ol, .rc-card--strikes.is-many ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; }
+    .rc-card--strikes .rc-strike { gap: .35rem; padding: .15rem .35rem .15rem .15rem; }
+    .rc-card--strikes .rc-strike__pic { width: 1.6rem; height: 1.6rem; border-radius: .45rem; }
     .rc-card--shard { justify-self: center; margin-right: 0; }
     .rc-card--meter { justify-self: center; margin-left: 0; width: calc(100vw - 3rem); }
     .rc-card--stakes li, .rc-card--spoils li { width: calc(50vw - 1.8rem); padding: .6rem .4rem; }
@@ -275,6 +338,8 @@
 @media (max-height: 520px) {
     .rc-cards { inset: 2.6rem 1rem 6.6rem; }
     .rc-card--names li { font-size: .8rem; }
+    .rc-strike__pic { width: 1.8rem; height: 1.8rem; }
+    .rc-strike { padding-block: .15rem; }
 }
 
 /* ─── Weak devices and reduced motion ─────────────────────────────────────── */
@@ -287,12 +352,17 @@
 .rc-lite .fx-crack1 .rc-cracks .rr-crack:nth-child(-n+4), .rc-lite .fx-crack2 .rc-cracks .rr-crack { animation: none; stroke-dashoffset: 0; }
 .rc-lite .fx-silhouette .rc-g { filter: brightness(.12) saturate(0); }
 .rc-lite .rc-card, .rc-lite .rc-card li, .rc-lite .rc-card--title b { animation-duration: .25s; animation-delay: 0s; }
+.rc-lite .rc-card .rc-strike { animation: rc-fade .25s ease-out both; animation-delay: calc(var(--i) * var(--step, 500ms) + .25s); }
+.rc-lite .fx-spot .rc-band__hero--0 .rrh { animation: none; filter: drop-shadow(0 0 10px rgba(253, 230, 138, .8)); }
+.rc-lite .rc-band__spot { transition: none; }
+@keyframes rc-fade { from { opacity: 0; } to { opacity: 1; } }
 .rc-lite .rc-sub { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .3); }
 .rc-lite.rc-entrance .fx-arrive .rc-g--before, .rc-lite.rc-entrance .fx-arrive .rr-stage__shield { animation: rr-in .4s ease both; }
 .rc-lite .fx-leave .rc-stagewrap { transition: opacity 1s ease; transform: none; }
 .rc-still .rc-sky__bits, .rc-still .rr-sky__bits { display: none; }
 .rc-still .rc-shake, .rc-still .rc-band__hero, .rc-still .rc-band__flag { animation: none !important; }
 .rc-still .rc-flash { display: none; }
+.rc-still .rc-band .rrh { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
     .rc-host *, .rc-host *::before, .rc-host *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .2s !important; }
 }

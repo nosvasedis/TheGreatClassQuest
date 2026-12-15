@@ -1,6 +1,6 @@
 // Realm Raid cutscenes preview on a made-up school, no Firebase.
 // /raid-cutscene-preview.html?season=winter|carnival|summer&kind=opening|turn|final|brace|strain|valor|victory|legendary|held|herald
-//   &league=Pre-Junior|B|D [&lite=1] [&shot=1] [&fresh=1] [&names=30]   (→ / Space: next beat)
+//   &league=Pre-Junior|B|D [&lite=1] [&shot=1] [&fresh=1] [&names=30] [&struck=0]   (→ / Space: next beat)
 import './styles/tokens.css';
 import './styles/gold_coin.css';
 import './styles/realm_raid_card.css';
@@ -40,9 +40,21 @@ const rows = status.classes.map((r) => {
 });
 const byDay = {};
 raidDays(raid).filter((d) => dayKey(d) <= today).forEach((d) => { byDay[dayKey(d)] = 20; });
-const view = { raid: raidOn(raid, day), status, rows, tally: { byClass, byDay } };
 const NAMES = ['Maria', 'Nikos', 'Eleni', 'Giorgos', 'Sofia', 'Dimitris', 'Katerina', 'Yannis', 'Anna', 'Kostas', 'Christina', 'Petros', 'Ioanna', 'Vasilis', 'Despina', 'Thanos', 'Marina', 'Alexandros', 'Zoe', 'Stelios', 'Irini', 'Michalis', 'Fotini', 'Lefteris', 'Chrysa', 'Panos', 'Rena', 'Takis', 'Evi', 'Manos'];
-const names = NAMES.slice(0, Number(params.get('names')) || 14).map((name, i) => ({ name, heroClass: 'Guardian', stars: i % 3 ? 2 : 0 }));
+const CLASSES_OF_HEROES = ['Guardian', 'Sage', 'Paladin', 'Artificer', 'Scholar', 'Vanguard', 'Nomad', 'Patron', ''];
+// Most heroes have a picture avatar (a made-up face here); every third has none (their initial shows).
+const FACE = (hue) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='hsl(${hue},70%,78%)'/><circle cx='32' cy='38' r='20' fill='#f6c9a6'/><path d='M12,30 C12,10 52,10 52,30 C46,22 18,22 12,30 Z' fill='hsl(${(hue + 180) % 360},45%,30%)'/><circle cx='25' cy='38' r='3' fill='#1b1630'/><circle cx='39' cy='38' r='3' fill='#1b1630'/><path d='M25,47 C29,51 35,51 39,47' stroke='#1b1630' stroke-width='2.5' fill='none' stroke-linecap='round'/></svg>`)}`;
+const names = NAMES.slice(0, Number(params.get('names')) || 14).map((name, i) => ({
+    id: `h${i}`, name, avatar: i % 3 === 2 ? '' : FACE((i * 61) % 360), heroClass: CLASSES_OF_HEROES[i % CLASSES_OF_HEROES.length], stars: i % 3 ? 2 + (i % 4) : 0
+}));
+// The class's last raid day of strikes (the day before; ?struck=0 for none): every other hero.
+const DAY_STARS = [1, 1.5, 2, 3, 4.5, 1, 2.5];
+const byDayClassHero = {};
+if (params.get('struck') !== '0' && kind !== 'herald' && kind !== 'opening') {
+    const last = dayKey(addDays(day, -1));
+    byDayClassHero[last] = { c3: Object.fromEntries(names.filter((_, i) => i % 2 === 0).map((n, k) => [n.id, DAY_STARS[k % DAY_STARS.length]])) };
+}
+const view = { raid: raidOn(raid, day), status, rows, tally: { byClass, byDay, byDayClassHero } };
 const next = raidWindow(seasonId === 'winter' ? 'carnival' : 'summer', 2026, { holidays });
 const ctx = cutsceneContext(view, 'c3', { names, now: day, next, fresh: params.has('fresh') });
 ctx.shardRows = rows;

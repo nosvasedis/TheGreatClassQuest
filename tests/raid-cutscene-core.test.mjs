@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { raidWindow, raidOn, computeShares, raidStatus, addDays } from '../features/realmRaidCore.mjs';
-import { dueCutscenes, pickCutscene, parseSeen, cutsceneContext, cutsceneScript, scriptWords, seenKey } from '../features/raidCutsceneCore.mjs';
+import { dueCutscenes, pickCutscene, parseSeen, cutsceneContext, cutsceneScript, scriptWords, seenKey, frontHeroes, BAND_SIZE } from '../features/raidCutsceneCore.mjs';
+import { dayKey } from '../features/realmRaidCore.mjs';
 
 const holidays = [{ start: '2026-12-23', end: '2027-01-07' }];
 const raid = raidWindow('winter', 2026, { holidays });
@@ -97,4 +98,38 @@ test('seen lists survive bad storage', () => {
     assert.equal(parseSeen('nope').size, 0);
     assert.equal(parseSeen('{"a":1}').size, 0);
     assert.equal(seenKey('winter_2026', 'c1'), 'gcq.raidScene.v1.winter_2026.c1');
+});
+
+test('the band is the class\'s own heroes (avatars), top stars first; the names card keeps everyone', () => {
+    const names = ['Zoe', 'Anna', 'Bob', 'Chris', 'Dora', 'Eleni', 'Fotis'].map((name, i) => ({ id: `s${i}`, name, avatar: i ? `a${i}.png` : '', heroClass: 'Sage', stars: [5, 1, 1, 3, 0, 2, 0][i] }));
+    const front = frontHeroes(names);
+    assert.equal(front.length, BAND_SIZE);
+    assert.deepEqual(front.map((h) => h.name), ['Zoe', 'Chris', 'Eleni', 'Anna', 'Bob']);
+    const ctx = cutsceneContext(view(addDays(raid.start, 2), { a: 0.3 }), 'a', { names });
+    assert.equal(ctx.cls.front[1].avatar, 'a3.png');
+    assert.equal(ctx.names.length, names.length);
+    assert.equal(ctx.names[2].id, 's2');
+});
+
+test('turn and crack films show the class\'s last strikes, hero by hero, and only its own heroes', () => {
+    const names = ['Anna', 'Bob', 'Chris'].map((name, i) => ({ id: `s${i}`, name, heroClass: ['Guardian', 'Scholar', 'Nomad'][i], stars: 2 }));
+    const tue = addDays(raid.start, 1);
+    const wed = addDays(raid.start, 2);
+    const v = view(wed, { a: 0.5, b: 0.5, c: 0.5 });
+    v.tally.byDayClassHero = { [dayKey(tue)]: { a: { s0: 1, s2: 4.5 }, b: { x9: 3 } } };
+    const ctx = cutsceneContext(v, 'a', { names, now: wed });
+    assert.equal(ctx.strikes.when, 'yesterday');
+    assert.equal(ctx.strikes.total, 5.5);
+    assert.deepEqual(ctx.strikes.heroes.map((h) => [h.name, h.move, h.ultimate]), [['Anna', 'Shield Bash', false], ['Chris', 'The Endless Road', true]]);
+    for (const kind of ['turn', 'brace', 'strain']) {
+        const beat = cutsceneScript(kind, ctx, {}).beats.find((b) => b.card?.type === 'strikes');
+        assert.ok(beat, kind);
+        assert.ok(beat.fx.includes('spot'));
+        assert.match(beat.text, /2 heroes/);
+        assert.equal(beat.card.heroes.length, 2);
+    }
+    // Another class's heroes never show; a class nobody struck for has no strikes beat.
+    const other = cutsceneContext(v, 'c', { names, now: wed });
+    assert.equal(other.strikes, null);
+    assert.ok(!cutsceneScript('turn', other, {}).beats.some((b) => b.card?.type === 'strikes'));
 });

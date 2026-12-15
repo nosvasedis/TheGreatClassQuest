@@ -15,6 +15,7 @@ import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { isCeremonyMuted } from '../../audio.js';
 import { bossSvg, bossFrontSvg, crackSvg } from '../../features/realmRaidArt.mjs';
 import { heroSpriteSvg } from '../../features/realmRaidParty.mjs';
+import { heroStandeeHtml, heroPicHtml } from '../../features/realmRaidHeroes.mjs';
 import { skyHtml, stageHtml, esc } from './realmRaidView.mjs';
 import { sceneHtml } from '../../features/realmRaidScene.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
@@ -64,6 +65,7 @@ function createSound(seasonId, script) {
     script.beats.forEach((b) => {
         if (b.bed) names.add(b.bed === 'theme' ? `theme-${seasonId}` : b.bed);
         if (b.sting) names.add(`sting-${b.sting}`);
+        if (b.card?.type === 'strikes') names.add('sting-strike');
     });
     const buffers = new Map();
     const loading = new Map();
@@ -126,6 +128,20 @@ function createSound(seasonId, script) {
                 bed.gain.gain.linearRampToValueAtTime(0.55, t + buffer.duration + 0.4);
             }
         },
+        /** One hero's strike on the strikes card: short, a little higher for bigger moves; the music stays. */
+        async hit(rate = 1, at = 0) {
+            const buffer = await load('sting-strike');
+            // Too late (the file came in slowly): skip it rather than pile every strike up at once.
+            if (!buffer || ctx.state === 'closed' || (at && at < ctx.currentTime - 0.05)) return null;
+            const src = ctx.createBufferSource();
+            src.buffer = buffer;
+            src.playbackRate.value = rate;
+            const g = ctx.createGain();
+            g.gain.value = 0.7;
+            src.connect(g).connect(master);
+            src.start(Math.max(ctx.currentTime, at));
+            return src;
+        },
         close(seconds = 0.6) {
             if (ctx.state === 'closed') return;
             fade(master, 0, seconds);
@@ -136,11 +152,30 @@ function createSound(seasonId, script) {
 
 // ─── Markup ──────────────────────────────────────────────────────────────────
 
+/**
+ * Where the band's heroes stand (inside .rc-band__heroes, 430 x 300; all left of the cards): the class's top hero in front,
+ * the next two beside and a step back, two more behind (like the Raid Hall's band).
+ */
+const BAND_SLOTS = [
+    { x: 120, h: 232, y: 0, z: 5 },
+    { x: 40, h: 192, y: 14, z: 4 },
+    { x: 228, h: 192, y: 14, z: 4 },
+    { x: -14, h: 158, y: 30, z: 3 },
+    { x: 296, h: 158, y: 30, z: 3 }
+];
 function bandHtml(cls) {
-    const band = (cls.band || []).slice(0, 3);
-    const heroes = band.map((b, k) => `<span class="rc-band__hero rc-band__hero--${k}" style="--k:${k};--art:${b.color};--art-deep:${b.deep}">${heroSpriteSvg(b)}</span>`).reverse().join('');
-    const art = band[0] || { color: '#fbbf24', deep: '#92400e' };
-    return `<div class="rc-band" style="--art:${art.color};--art-deep:${art.deep}">
+    const front = (cls.front || []).slice(0, BAND_SLOTS.length);
+    const art = cls.band?.[0] || { color: '#fbbf24', deep: '#92400e' };
+    // The students' own avatars, each with their hero class's tool (never a drawn body). Before the
+    // roster loads (or in a class with no students yet), the class's hero-class sprites stand in.
+    const heroes = front.length
+        ? front.map((h, k) => {
+            const slot = BAND_SLOTS[k];
+            return `<span class="rc-band__hero rc-band__hero--av rc-band__hero--${k}" style="--k:${k};--x:${slot.x}px;--h:${slot.h}px;--y:${slot.y}px;z-index:${slot.z}">${heroStandeeHtml(h)}<span class="rc-band__tag">${esc(h.name)}</span></span>`;
+        }).join('')
+        : (cls.band || []).slice(0, 3).map((b, k) => `<span class="rc-band__hero rc-band__hero--${k}" style="--k:${k};--art:${b.color};--art-deep:${b.deep}">${heroSpriteSvg(b)}</span>`).reverse().join('');
+    return `<div class="rc-band${front.length ? ' rc-band--av' : ''}" style="--art:${art.color};--art-deep:${art.deep}">
+        <span class="rc-band__spot" aria-hidden="true"></span>
         <span class="rc-band__flag" aria-hidden="true"><b>${esc(cls.logo)}</b></span>
         <div class="rc-band__heroes">${heroes}</div>
         <span class="rc-band__name">${esc(cls.name)}</span>
@@ -211,6 +246,9 @@ const WHO = {
     class: (ctx) => `<b class="rc-who__icon">${esc(ctx.cls.logo)}</b><span>${esc(ctx.cls.name)}</span>`
 };
 
+/** Time between two heroes on the strikes card: slower for a few, quicker for a big class. */
+const strikeStep = (n) => Math.round(Math.max(260, Math.min(700, 6500 / Math.max(1, n))));
+
 const fmt = (n) => (Math.round((Number(n) || 0) * 2) / 2).toLocaleString('en-GB', { maximumFractionDigits: 1 });
 
 function cardHtml(card, ctx) {
@@ -227,7 +265,21 @@ function cardHtml(card, ctx) {
         const size = names.length > 24 ? 'is-many' : names.length > 14 ? 'is-some' : '';
         return `<div class="rc-card rc-card--names ${size}">
             <p class="rc-names__head"><span>${esc(card.logo)}</span>${esc(card.title)}</p>
-            <ul>${names.map((n, i) => `<li style="--i:${i}" class="${card.lit && n.stars > 0 ? 'is-lit' : ''}">${esc(n.name)}</li>`).join('')}</ul>
+            <ul>${names.map((n, i) => `<li style="--i:${i}" class="${card.lit && n.stars > 0 ? 'is-lit' : ''}"><span class="rc-names__pic">${heroPicHtml(n)}</span>${esc(n.name)}</li>`).join('')}</ul>
+        </div>`;
+    }
+    if (card.type === 'strikes') {
+        // Every hero who struck, one at a time (weakest first, the biggest move last), like the
+        // Raid Hall's spotlight. Never "+N": the tiles shrink instead.
+        const heroes = card.heroes || [];
+        const size = heroes.length > 18 ? 'is-many' : heroes.length > 8 ? 'is-some' : '';
+        return `<div class="rc-card rc-card--strikes ${size}" style="--step:${strikeStep(heroes.length)}ms">
+            <p class="rc-names__head"><span>${esc(card.logo)}</span>${esc(card.title)}<small>${esc(card.when)} · ${fmt(card.total)} ★</small></p>
+            <ol>${heroes.map((h, i) => `<li style="--i:${i}" class="rc-strike${h.ultimate ? ' is-ult' : ''}">
+                <span class="rc-strike__pic">${heroPicHtml(h)}</span>
+                <span class="rc-strike__txt"><b>${esc(h.name)}</b><small>${esc(h.icon)} ${esc(h.move)}</small></span>
+                <span class="rc-strike__stars">${fmt(h.stars)}★</span>
+            </li>`).join('')}</ol>
         </div>`;
     }
     if (card.type === 'road') {
@@ -280,7 +332,29 @@ export function playRaidCutscene(script, ctx, { lite: forceLite = null, onOpenHa
     let timer = 0;
     let typing = 0;
     let closed = false;
+    let hits = [];
     let resolve;
+    // Each hero's tile on the strikes card lands with its own little strike (timed to the card's
+    // CSS steps; an ultimate rings higher). Scheduled on the audio clock, stopped on the next beat.
+    const strikeSounds = (card) => {
+        const list = card.heroes || [];
+        const step = strikeStep(list.length) / 1000;
+        const t0 = sound.ctx.currentTime + 0.25;
+        const out = [];
+        list.forEach((h, i) => {
+            const rate = h.ultimate ? 1.26 : 0.9 + Math.min(3, h.stars) * 0.06 + (i % 3) * 0.02;
+            sound.hit(rate, t0 + i * step).then((src) => {
+                if (!src) return;
+                if (out.stopped) { try { src.stop(); } catch { /* done */ } } else out.push(src);
+            });
+        });
+        return out;
+    };
+    const stopHits = () => {
+        hits.stopped = true;
+        hits.forEach((src) => { try { src.stop(); } catch { /* done */ } });
+        hits = [];
+    };
     const done = new Promise((r) => { resolve = r; });
 
     const fit = () => {
@@ -327,6 +401,10 @@ export function playRaidCutscene(script, ctx, { lite: forceLite = null, onOpenHa
         let ms = 1900 + words * (ctx.tier === 'young' ? 62 : 52);
         if (beat.card?.type === 'names') ms += Math.min(3000, (beat.card.names?.length || 0) * 90);
         if (beat.card?.type === 'stakes' || beat.card?.type === 'spoils') ms += 1500;
+        if (beat.card?.type === 'strikes') {
+            const n = beat.card.heroes?.length || 0;
+            return Math.min(16000, Math.max(ms, 600 + n * strikeStep(n) + 2600));
+        }
         return Math.max(4200, Math.min(15000, ms));
     };
 
@@ -335,6 +413,7 @@ export function playRaidCutscene(script, ctx, { lite: forceLite = null, onOpenHa
         closed = true;
         clearTimeout(timer);
         cancelAnimationFrame(typing);
+        stopHits();
         document.removeEventListener('keydown', onKey, true);
         window.removeEventListener('resize', fit);
         sound?.close(how === 'skipped' ? 0.3 : 0.8);
@@ -355,6 +434,7 @@ export function playRaidCutscene(script, ctx, { lite: forceLite = null, onOpenHa
         const set = new Set(script.beats.slice(0, i + 1).flatMap((b) => b.fx || []).filter((f) => PERSIST.includes(f)));
         PERSIST.forEach((f) => film.classList.toggle(`fx-${f}`, set.has(f)));
         (beat.fx || []).forEach((f) => { if (KICKS[f]) kick(f, KICKS[f]); });
+        film.classList.toggle('fx-spot', (beat.fx || []).includes('spot'));
         film.classList.toggle('is-cut', lite || reduced);
         if ((lite || reduced) && i > 0) kick('cut', 360);
         shot(beat.shot);
@@ -366,6 +446,8 @@ export function playRaidCutscene(script, ctx, { lite: forceLite = null, onOpenHa
         if (sound) {
             if (beat.bed) sound.bed(beat.bed);
             if (beat.sting) sound.sting(beat.sting);
+            stopHits();
+            if (beat.card?.type === 'strikes') hits = strikeSounds(beat.card);
         }
         endBox.innerHTML = beat.end
             ? `${onOpenHall ? '<button type="button" class="rc-cmd rc-cmd--gold" data-rc-hall><span aria-hidden="true">⚔️</span> Open the Raid Hall</button>' : ''}<button type="button" class="rc-cmd" data-rc-close>Continue <i class="fas fa-play" aria-hidden="true"></i></button>`

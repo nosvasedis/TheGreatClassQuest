@@ -19,6 +19,7 @@
  */
 import { RAID_LENGTH_DAYS, RAID_REWARDS, LEGENDARY_AT, dayKey, guardianMood, raidDayPlan, readDate } from './realmRaidCore.mjs';
 import { classBand, wordTier, bossLine } from './realmRaidBattle.mjs';
+import { heroBattle } from './realmRaidHeroes.mjs';
 
 export const SEEN_PREFIX = 'gcq.raidScene.v1';
 
@@ -107,9 +108,39 @@ export function parseSeen(text) {
 const WEEKDAY = (d) => readDate(d)?.toLocaleDateString('en-GB', { weekday: 'long' }) || '';
 const SHORT_DATE = (d) => readDate(d)?.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) || '';
 
+/** How many heroes stand in the class's band on the field (the names card shows every one). */
+export const BAND_SIZE = 5;
+
+/**
+ * The heroes at the front of the class's band: most raid stars first, then A to Z. They stand as
+ * their own avatars with their class's tool, like in the Raid Hall.
+ */
+export function frontHeroes(names = [], max = BAND_SIZE) {
+    return [...names]
+        .sort((a, b) => (Number(b.stars) || 0) - (Number(a.stars) || 0) || String(a.name).localeCompare(String(b.name)))
+        .slice(0, max);
+}
+
+/**
+ * The class's last raid day of strikes, hero by hero (weakest first, like the Raid Hall's
+ * spotlight), for the films' "strikes" card: { when, total, heroes: [{ id, name, avatar,
+ * heroClass, stars, move, ultimate }] }, or null before anyone struck.
+ */
+export function lastStrikes(view, classId, names = [], now = new Date()) {
+    const byId = Object.fromEntries(names.filter((n) => n.id).map((n) => [n.id, n]));
+    const battle = heroBattle(view, classId, { today: now, heroes: byId });
+    if (!battle?.allTurns?.length) return null;
+    return {
+        when: battle.when,
+        isToday: battle.isToday,
+        total: battle.total,
+        heroes: battle.allTurns.map((t) => ({ id: t.studentId, name: t.name, avatar: t.avatar, heroClass: t.heroClass, stars: t.stars, move: t.move, icon: t.art?.icon || '⭐', ultimate: t.ultimate }))
+    };
+}
+
 /**
  * Everything a film needs to know about the class and the school. `names` are every hero of the
- * class ({ name, heroClass, stars }), all of them shown; `next` the raid after this one.
+ * class ({ id, name, avatar, heroClass, stars }), all of them shown; `next` the raid after this one.
  */
 export function cutsceneContext(view, classId, { names = [], now = new Date(), next = null, fresh = false } = {}) {
     const { raid, status } = view;
@@ -143,8 +174,10 @@ export function cutsceneContext(view, classId, { names = [], now = new Date(), n
             heroes: Number(row.heroes) || names.length,
             lessonToday: (row.lessonDates || []).includes(today),
             nextLesson: row.nextLesson || null,
-            band
+            band,
+            front: frontHeroes(names).map((n) => ({ id: n.id || '', name: n.name, avatar: n.avatar || '', heroClass: n.heroClass || '', stars: Number(n.stars) || 0 }))
         },
+        strikes: lastStrikes(view, classId, names, now),
         school: {
             classes: inRaid.length,
             heroes: inRaid.reduce((sum, r) => sum + (Number(r.heroes) || 0), 0),
@@ -155,7 +188,7 @@ export function cutsceneContext(view, classId, { names = [], now = new Date(), n
             legendary: Boolean(status.legendary),
             mood: guardianMood(status)
         },
-        names: names.map((n) => ({ name: n.name, heroClass: n.heroClass || '', stars: Number(n.stars) || 0 })),
+        names: names.map((n) => ({ id: n.id || '', name: n.name, avatar: n.avatar || '', heroClass: n.heroClass || '', stars: Number(n.stars) || 0 })),
         next: next ? { name: next.season?.name || '', start: next.start } : null,
         fresh
     };
@@ -208,6 +241,36 @@ function guardianSays(ctx, extra = {}) {
 
 function namesCard(ctx, { lit = false } = {}) {
     return { type: 'names', logo: ctx.cls.logo, title: ctx.cls.name, names: ctx.names, lit };
+}
+
+/** The class's last day of strikes: every hero who struck, one by one, with their class move. */
+function strikesCard(ctx) {
+    const st = ctx.strikes;
+    return { type: 'strikes', logo: ctx.cls.logo, title: ctx.cls.name, when: st.when, total: st.total, heroes: st.heroes };
+}
+
+/** The beat that shows the class's last strikes (null when nobody has struck yet). */
+function strikesBeat(ctx, fx = ['march']) {
+    const st = ctx.strikes;
+    if (!st?.heroes?.length) return null;
+    const say = sayer(ctx.tier);
+    const n = st.heroes.length;
+    const heroes = `${n} ${n === 1 ? 'hero' : 'heroes'}`;
+    const top = st.heroes.at(-1);
+    const ult = st.heroes.filter((h) => h.ultimate).length;
+    const star = (v) => `${fmt(v)} ${v === 1 ? 'star' : 'stars'}`;
+    const extra = ult > 1
+        ? say(` ${ult} super moves!`, ` ${ult} heroes even used their ultimate!`, ` ${ult} of them closed with an ultimate.`)
+        : ult
+        ? say(` ${top.name} used a super move!`, ` ${top.name} even used an ultimate: ${top.move}!`, ` ${top.name} closed with an ultimate: ${top.move}.`)
+        : '';
+    return {
+        shot: 'party',
+        who: 'narrator',
+        fx: [...fx, 'spot'],
+        card: strikesCard(ctx),
+        text: say(`${heroes} hit the shield ${st.when}! ${star(st.total)}!`, `${heroes} stepped into the spotlight ${st.when}: ${star(st.total)} of light!`, `${heroes} struck ${st.when}, each with their own move: ${star(st.total)}.`) + extra
+    };
 }
 
 function titleCard(kicker, big, sub = '') {
@@ -303,8 +366,8 @@ function openingFilm(ctx) {
         fx: ['march'],
         card: namesCard(ctx),
         text: say('Every star you get this week is a magic hit! Good work, kind words, teamwork… everything!',
-            'Every star you earn this week, in any lesson, strikes the shield: respect, teamwork, creativity, trials, games… all of it!',
-            `Every star you earn in any lesson strikes the shield, each in the art of its hero class. ${c.band[0]?.icon || '⭐'} ${c.band[0]?.art || 'Star Strike'} leads your band.`)
+            'Every star you earn this week, in any lesson, strikes the shield: respect, teamwork, creativity, trials, games… In the Raid Hall, every hero gets their own turn!',
+            `Every star you earn in any lesson strikes the shield. In the Raid Hall, each hero steps into the spotlight alone and strikes with their own hero class's move.`)
     });
     beats.push({
         shot: 'wide',
@@ -366,6 +429,8 @@ function turnFilm(ctx, { final = false } = {}) {
     else if (!c.share) line = say(`${c.name} has no raid lesson, but every star helps!`, `${c.name} has no raid lessons, but every star you earn still helps.`, `${c.name} has no raid lessons; every star still strikes.`);
     else if (c.lessonToday) line = say(`${c.name}, it's your turn! ${fmt(toGo)} more stars to break our piece!`, `${c.name} is in battle today: ${fmt(toGo)} more stars to break your shard!`, `${c.name} takes the field today: ${fmt(toGo)} stars stand between you and your shard.`);
     else line = say(`No raid lesson for ${c.name} today. The others fight on!`, `No raid lesson for ${c.name} today, but the school fights on.${c.nextLesson ? ` Your next turn: ${WEEKDAY(c.nextLesson)}.` : ''}`, `${c.name} rests today while the school fights on.${c.nextLesson ? ` Your next turn: ${WEEKDAY(c.nextLesson)}.` : ''}`);
+    const struck = strikesBeat(ctx);
+    if (struck) beats.push(struck);
     beats.push({ shot: 'party', who: 'narrator', fx: ['march'], card: namesCard(ctx), text: line });
     beats.push({ shot: 'guardian', who: 'guardian', fx: ['arrive'], text: guardianSays(ctx), end: true });
     return beats;
@@ -387,6 +452,7 @@ function crackFilm(ctx, { strain = false } = {}) {
                 : say(`Look! The shield is cracking! ${pct}%!`, `${pct}% of the shield is gone. It's cracking!`, `${pct}% of the shield has fallen. Cracks are spreading.`)
         },
         { shot: 'guardian', who: 'guardian', fx: ['arrive'], text: guardianSays(ctx, { mood: strain ? 'strain' : 'brace' }) },
+        strikesBeat(ctx),
         {
             shot: 'party',
             who: 'narrator',
@@ -397,7 +463,7 @@ function crackFilm(ctx, { strain = false } = {}) {
                 : say(`Keep going, ${ctx.cls.name}!`, `Keep the stars coming, ${ctx.cls.name}!`, `Keep up the pressure, ${ctx.cls.name}.`),
             end: true
         }
-    ];
+    ].filter(Boolean);
 }
 
 function valorFilm(ctx) {
@@ -583,5 +649,5 @@ export function cutsceneScript(kind, ctx, { covers = [] } = {}) {
 
 /** Every word a film shows, for the gentle-words test. */
 export function scriptWords(script) {
-    return script.beats.flatMap((b) => [b.text, b.card?.big, b.card?.sub, b.card?.kicker, b.card?.foot, ...(b.card?.items || []).flatMap((i) => [i.big, i.small])]).filter(Boolean).join(' ');
+    return script.beats.flatMap((b) => [b.text, b.card?.big, b.card?.sub, b.card?.kicker, b.card?.foot, ...(b.card?.items || []).flatMap((i) => [i.big, i.small]), ...(b.card?.heroes || []).flatMap((h) => [h.name, h.move])]).filter(Boolean).join(' ');
 }

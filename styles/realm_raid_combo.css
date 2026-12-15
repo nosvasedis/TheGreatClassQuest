@@ -167,6 +167,13 @@
 
 /* ─── The hero battle ─────────────────────────────────────────────────────── */
 .rr-host.rrb-on .rr-unit:not(.is-focus) { opacity: .45; transition: opacity .4s ease; }
+.rrc-hp-replay {
+    position: absolute; top: 0; bottom: 0; left: calc(var(--a, 0) * 100%); width: calc(var(--r, 0) * 100%); z-index: 1;
+    border-radius: 0 999px 999px 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .6) 0 34%, transparent 38%), linear-gradient(90deg, #fbbf24, #fde68a);
+    box-shadow: 0 0 10px rgba(253, 230, 138, .9);
+    transition: width .35s ease-out, left .35s ease-out;
+}
 .rr-host.rrb-hush .rr-field { filter: brightness(.7) saturate(.85); transition: filter .35s ease; }
 
 /* The fixed card under the top bar (at the bottom on phones): never over the boss bar. */

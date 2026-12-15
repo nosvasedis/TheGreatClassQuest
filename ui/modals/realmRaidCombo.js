@@ -409,40 +409,42 @@ function firework(layer, color, k, lite = false) {
 }
 
 /**
- * The boss HP bar starts where it stood before this class's strikes and drains with each one,
- * ending at the true value (when the shield isn't broken already).
+ * The replay's own bar: a bright segment of this class's stars laid on the end of the live bar,
+ * which drains with each strike. The live bar itself is never touched, so stars that arrive during a
+ * replay move it as usual (the replay segment just follows its end), and a stop removes the segment.
  */
 function hpDrain(host, view, plan) {
     const status = view.status || {};
     const hp = Number(status.hp) || 0;
     const noop = { step() {}, end() {}, restore() {} };
-    if (!hp || status.broken || plan.total <= 0) return noop;
-    const end = Math.max(0, hp - (Number(status.dealt) || 0)) / hp;
-    const start = Math.min(1, end + plan.total / hp);
-    if (start - end < 0.002) return noop;
-    // Every bar we touch keeps its own value, so a stop (or a skip) puts the real one back at once.
-    const touched = new Map();
-    const bars = () => [...host.querySelectorAll('.rr-hp__fill, .rr-hp__ghost')];
-    const write = (bar, value, instant) => {
-        if (instant) bar.style.transition = 'none';
-        bar.style.setProperty('--p', value);
-        if (instant) { void bar.offsetWidth; bar.style.transition = ''; }
-    };
-    const set = (p, instant) => bars().forEach((bar) => {
-        if (!touched.has(bar)) touched.set(bar, bar.style.getPropertyValue('--p'));
-        write(bar, p.toFixed(4), instant);
+    if (!hp || status.broken || !(plan.total > 0)) return noop;
+    let left = plan.total;
+    const draw = (instant = false) => host.querySelectorAll('.rr-hp__track').forEach((track) => {
+        let seg = track.querySelector('.rrc-hp-replay');
+        let fresh = instant;
+        if (!seg) {
+            seg = document.createElement('span');
+            seg.className = 'rrc-hp-replay';
+            seg.setAttribute('aria-hidden', 'true');
+            track.appendChild(seg);
+            fresh = true;
+        }
+        const live = Math.max(0, Math.min(1, parseFloat(track.querySelector('.rr-hp__fill')?.style.getPropertyValue('--p')) || 0));
+        const share = Math.max(0, Math.min(1 - live, left / hp));
+        if (fresh) seg.style.transition = 'none';
+        seg.style.setProperty('--a', live.toFixed(4));
+        seg.style.setProperty('--r', share.toFixed(4));
+        if (fresh) { void seg.offsetWidth; seg.style.transition = ''; }
     });
-    set(start, true);
-    let spent = 0;
+    draw(true);
+    // Follows the live bar between strikes too (new stars, a re-render of the hall).
+    const follow = setInterval(() => { if (host.isConnected) draw(); }, 400);
     return {
-        step(i) {
-            spent += plan.moves[i]?.stars || 0;
-            set(Math.max(end, start - (start - end) * (spent / plan.total)));
-        },
-        end() { set(end); },
+        step(i) { left = Math.max(0, left - (plan.moves[i]?.stars || 0)); draw(); },
+        end() { left = 0; draw(); },
         restore() {
-            touched.forEach((value, bar) => { if (bar.isConnected) write(bar, value || end.toFixed(4), true); });
-            touched.clear();
+            clearInterval(follow);
+            host.querySelectorAll('.rrc-hp-replay').forEach((seg) => seg.remove());
         }
     };
 }
@@ -529,7 +531,9 @@ function playHeroBattle({ host, view, classId, lite, still, delay, battle, onSee
             turns.forEach(markSeen);
             c.skip = false;
             c.speed = 1;
-            top.querySelectorAll('[data-rrb]').forEach((b) => { b.disabled = true; });
+            const fast = top.querySelector('[data-rrb="fast"]');
+            if (fast) fast.disabled = true;
+            // Skip stays on through the class's strike together, until the total shows.
             if (parade && !skipped && total > 0) {
                 await together({ c, host, layer, top, view, classId, battle, turns, fx, still, lite, sleep, hp, solo });
                 if (!live()) return;
@@ -538,6 +542,8 @@ function playHeroBattle({ host, view, classId, lite, still, delay, battle, onSee
                 showTotal(host, layer, top, battle, classId, fx);
                 playRaidSfx('combo', { big: turns.some((t) => t.tier >= 3), tier: battle.tier });
             }
+            c.skip = false;
+            top.querySelectorAll('[data-rrb]').forEach((b) => { b.disabled = true; });
             await sleep(2800);
             if (!live()) return;
             stopRaidCombo();
@@ -866,13 +872,25 @@ async function together({ c, host, layer, top, view, classId, battle, turns, fx,
     }
     playRaidSfx('gather');
     hushRaidMusic(1.35, 0.95);
+    // Skip during the strike together: straight to the total (cut() has already cleared the effects).
+    const bail = () => {
+        if (c.stopped) return true;
+        if (!c.skip) return false;
+        host.classList.remove('rrb-hush');
+        hp.end();
+        if (!layer.querySelector('.rrb-total')) {
+            showTotal(host, layer, top, battle, classId, fx);
+            playRaidSfx('combo', { big: true, tier: battle.tier });
+        }
+        return true;
+    };
     await sleep(1300);
-    if (c.stopped) return;
+    if (bail()) return;
     // The held breath: everything waits.
     host.classList.add('rrb-hush');
     c.cleanup.push(() => host.classList.remove('rrb-hush'));
     await sleep(700);
-    if (c.stopped) return;
+    if (bail()) return;
     // The light flies.
     const orb = c.orb;
     if (orb && to && !still) {
@@ -883,7 +901,7 @@ async function together({ c, host, layer, top, view, classId, battle, turns, fx,
         ], { duration: 280, easing: 'cubic-bezier(.6,0,1,1)' });
     }
     await sleep(still ? 0 : 280);
-    if (c.stopped) return;
+    if (bail()) return;
     // The crack: sound, bar and crack together.
     host.classList.remove('rrb-hush');
     playRaidSfx('crack');
@@ -897,7 +915,7 @@ async function together({ c, host, layer, top, view, classId, battle, turns, fx,
     }
     react(c, host, 4, battle.tier, 0, still);
     await sleep(380);
-    if (c.stopped) return;
+    if (bail()) return;
     showTotal(host, layer, top, battle, classId, fx);
     playRaidSfx('combo', { big: true, tier: battle.tier });
 }

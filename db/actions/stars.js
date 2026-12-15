@@ -722,9 +722,13 @@ export async function reconcileScholarAndNomadProgressFromLogs() {
             );
             reasonStars = summary.reasonStars;
             const currentStamp = String(scoreData.lastPatronPathCreditWeekKey || "");
-            if (summary.giftedThisWeek && currentStamp !== summary.thisWeekKey) {
-                patronWeekPatch = { lastPatronPathCreditWeekKey: summary.thisWeekKey };
-            } else if (!summary.giftedThisWeek && currentStamp === summary.thisWeekKey) {
+            if (summary.giftedThisWeek) {
+                patronWeekPatch = {
+                    lastPatronPathCreditWeekKey: summary.thisWeekKey,
+                    patronPathWeekCredits: summary.thisWeekCredits,
+                    lastPatronPathCreditDay: summary.lastDay,
+                };
+            } else if (currentStamp === summary.thisWeekKey) {
                 patronWeekPatch = { lastPatronPathCreditWeekKey: deleteField() };
             }
         } else {

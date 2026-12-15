@@ -28,6 +28,7 @@ export function buildSkillTreeModel({
     starsInReason = 0,
     heroLevel = 0,
     reasonLabel = '',
+    unit = null,
     titles = []
 } = {}) {
     const stars = Math.max(0, Number(starsInReason) || 0);
@@ -112,6 +113,11 @@ export function buildSkillTreeModel({
         aura: tree.auraColor || '#6366f1',
         auraRgb: hexToRgb(tree.auraColor),
         reasonLabel,
+        // What one step of the path is called: stars of the reason, or (Patron) boons given.
+        unitOne: unit?.one || `${reasonLabel ? `${reasonLabel} ` : ''}star`,
+        unitMany: unit?.many || `${reasonLabel ? `${reasonLabel} ` : ''}stars`,
+        unitIcon: unit?.icon || 'fa-star',
+        originNote: unit?.origin || `Every ${reasonLabel ? `${reasonLabel} ` : ''}star climbs the path`,
         stars,
         level,
         maxLevel,

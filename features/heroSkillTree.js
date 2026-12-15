@@ -443,18 +443,26 @@ export const HERO_SKILL_TREE = {
     },
 
     // ─── PATRON (Hero's Boon) — The Giver ────────────────────────────────────
-    // Identity: Levels from GIVING a Hero's Boon, not receiving. Path credit
-    // is 1 per calendar week with a gift; extra gifts that week still fire
-    // gold/skills. Rank stars stay on the receiver. Stronger capstones like
-    // Scholar/Nomad (3 levels). Self-gold max +5 so a paid gift never profits.
+    // Identity: Levels from GIVING a Hero's Boon, not receiving. The path counts
+    // boons given, not stars: one step per boon, at most one a day and two a week
+    // (features/heroClasses.js). Extra boons still fire gold/skills. Rank stars stay
+    // on the receiver. 3 levels at 5 / 12 / 20 boons (was 10 / 20 / 30 weeks).
+    // Self-gold max +5 so a paid gift never profits.
     Patron: {
         reason: 'peer_boon',
         auraColor: '#e11d48',
         auraGlow: '0 0 18px 6px #e11d4888',
         titles: ['Giver', 'Benefactor', 'Grand Patron'],
+        // The path is counted in boons given, not stars.
+        pathUnit: Object.freeze({
+            one: 'boon given',
+            many: 'boons given',
+            icon: 'fa-hand-holding-heart',
+            origin: "Every Hero's Boon you give climbs the path (one a day, two a week)"
+        }),
         levels: [
             {
-                threshold: 10,
+                threshold: 5,
                 branches: [
                     { id: 'patron_1a', name: 'Open Hand', icon: '🤲',
                       desc: '+3 Gold to you whenever you give a Hero\'s Boon.',
@@ -465,7 +473,7 @@ export const HERO_SKILL_TREE = {
                 ]
             },
             {
-                threshold: 20,
+                threshold: 12,
                 branches: [
                     { id: 'patron_2a', name: 'Guild Alms', icon: '🏠',
                       desc: '+3 Gold to every guildmate whenever you give a Hero\'s Boon.',
@@ -476,7 +484,7 @@ export const HERO_SKILL_TREE = {
                 ]
             },
             {
-                threshold: 30,
+                threshold: 20,
                 branches: [
                     { id: 'patron_3a', name: "Grand Patron's Purse", icon: '🌟',
                       desc: '+5 Gold to you and +3 Gold to the classmate who received your Hero\'s Boon.',
@@ -555,6 +563,32 @@ export function getHeroPathLabel(heroClass) {
     const tree = HERO_SKILL_TREE[heroClass];
     if (!tree) return '';
     return tree.pathLabel || (tree.reason ? getReasonDisplayName(tree.reason) : '');
+}
+
+/**
+ * How a hero's path is counted, for UI words. Most paths count stars of their reason;
+ * the Patron's counts boons given.
+ * @returns {{ one: string, many: string, icon: string, origin: string, countsStars: boolean }}
+ */
+export function getHeroPathUnit(heroClass) {
+    const tree = HERO_SKILL_TREE[heroClass];
+    if (tree?.pathUnit) return { ...tree.pathUnit, countsStars: false };
+    const label = getHeroPathLabel(heroClass);
+    const lead = label ? `${label} ` : '';
+    return {
+        one: `${lead}star`,
+        many: `${lead}stars`,
+        icon: 'fa-star',
+        origin: `Every ${lead}star climbs the path`,
+        countsStars: true
+    };
+}
+
+/** "3 boons given", "1 Respect star", "2.5 Trial stars". */
+export function formatHeroPathAmount(heroClass, amount) {
+    const unit = getHeroPathUnit(heroClass);
+    const n = Number(amount) || 0;
+    return `${Number.isInteger(n) ? n : n.toFixed(1)} ${n === 1 ? unit.one : unit.many}`;
 }
 
 /** Returns all chosen skill branch objects for a student (from heroSkills array). */

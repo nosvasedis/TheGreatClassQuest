@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HERO_SKILL_TREE } from '../features/heroSkillTree.js';
+import { HERO_SKILL_TREE, getHeroPathUnit, formatHeroPathAmount } from '../features/heroSkillTree.js';
 import { buildSkillTreeModel, formatPathStars } from '../features/skillTreeCore.mjs';
 import { renderSkillTreeStage, renderSkillRiteHtml, renderAwakenBurstHtml, escTree } from '../ui/modals/skillTreeView.mjs';
 
@@ -105,4 +105,31 @@ test('a level already won stays open when a corrected mark lowers the stars', ()
     assert.equal(model.toNext, 5);
     // A stored level never invents more than the path has.
     assert.equal(buildSkillTreeModel({ heroClass: 'Scholar', tree: scholar, starsInReason: 0, heroLevel: 9, titles: scholar.titles }).level, 3);
+});
+
+test('Patron path speaks in boons given, other paths in stars', () => {
+    const patron = HERO_SKILL_TREE.Patron;
+    const model = buildSkillTreeModel({
+        heroClass: 'Patron', tree: patron, classIcon: '💝', studentName: 'Eleni',
+        starsInReason: 3, reasonLabel: "Hero's Boon", unit: getHeroPathUnit('Patron'), titles: patron.titles
+    });
+    assert.equal(model.toNext, 2);
+    assert.equal(model.unitMany, 'boons given');
+    const html = renderSkillTreeStage(model);
+    assert.match(html, /2<\/b> more boons given to break the first seal/);
+    assert.match(html, /fa-hand-holding-heart/);
+    assert.match(html, /Every Hero&#39;s Boon you give climbs the path|Every Hero's Boon you give climbs the path/);
+    assert.doesNotMatch(html, /Hero&#39;s Boon stars|Hero's Boon stars/);
+
+    const one = renderSkillTreeStage(buildSkillTreeModel({
+        heroClass: 'Patron', tree: patron, starsInReason: 4, reasonLabel: "Hero's Boon", unit: getHeroPathUnit('Patron'), titles: patron.titles
+    }));
+    assert.match(one, /1<\/b> more boon given to break the first seal/);
+
+    assert.equal(getHeroPathUnit('Guardian').many, 'Respect stars');
+    assert.equal(getHeroPathUnit('Guardian').countsStars, true);
+    assert.equal(formatHeroPathAmount('Patron', 1), '1 boon given');
+    assert.equal(formatHeroPathAmount('Scholar', 2.5), '2.5 Trial stars');
+    const guardianHtml = renderSkillTreeStage(build({ starsInReason: 2 }));
+    assert.match(guardianHtml, /more Respect stars to break the first seal/);
 });

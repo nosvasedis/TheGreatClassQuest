@@ -467,7 +467,7 @@ function renderPath(ctx) {
         const n = i + 1;
         const done = path.level >= n;
         const next = path.level + 1 === n;
-        return `<li class="hx-stone${done ? ' is-done' : ''}${next ? ' is-next' : ''}" title="Level ${n}: ${esc(tree.titles?.[i] || '')} at ${lvl.threshold} ${esc(path.progress?.reasonLabel || '')} stars"><b>${n}</b><span>${esc(tree.titles?.[i] || `Level ${n}`)}</span></li>`;
+        return `<li class="hx-stone${done ? ' is-done' : ''}${next ? ' is-next' : ''}" title="Level ${n}: ${esc(tree.titles?.[i] || '')} at ${lvl.threshold} ${esc(path.progress?.unitMany || `${path.progress?.reasonLabel || ''} stars`)}"><b>${n}</b><span>${esc(tree.titles?.[i] || `Level ${n}`)}</span></li>`;
     }).join('');
     const pct = path.progress?.mastered ? 100 : Math.round(Math.max(0, Math.min(1, Number(path.progress?.pct) || 0)) * 100);
     // The road runs from stone 1 to the last stone; level L sits at (L-1)/(n-1) along it.
@@ -477,7 +477,7 @@ function renderPath(ctx) {
     const status = path.progress?.mastered
         ? `<p class="hx-path__status"><b>Path mastered.</b> ${esc(hero.firstName)} reached every level of the ${esc(path.name)} path.</p>`
         : path.progress
-            ? `<p class="hx-path__status"><b>${plural(Math.ceil(path.progress.toNext * 10) / 10, `${path.progress.reasonLabel} star`)}</b> to Level ${path.progress.nextLevel}, ${esc(path.progress.nextTitle)}.</p>`
+            ? `<p class="hx-path__status"><b>${plural(Math.ceil(path.progress.toNext * 10) / 10, path.progress.unitOne || `${path.progress.reasonLabel} star`, path.progress.unitMany || `${path.progress.reasonLabel} stars`)}</b> to Level ${path.progress.nextLevel}, ${esc(path.progress.nextTitle)}.</p>`
             : '';
     const learned = skills.length
         ? `<div class="hx-skills"><span class="hx-extras__label">Skills learned</span>${skills.map((s) => `<span class="hx-skill" title="${esc(s.desc || '')}"><span aria-hidden="true">${esc(s.icon || '✨')}</span>${esc(s.name)}</span>`).join('')}</div>`

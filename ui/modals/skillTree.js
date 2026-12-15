@@ -5,7 +5,7 @@ import * as state from '../../state.js';
 import { showToast } from '../effects.js';
 import { showAnimatedModal } from './index.js';
 import { playSound, playHeroFanfare } from '../../audio.js';
-import { HERO_SKILL_TREE, getHeroPathLabel } from '../../features/heroSkillTree.js';
+import { HERO_SKILL_TREE, getHeroPathLabel, getHeroPathUnit } from '../../features/heroSkillTree.js';
 import { HERO_CLASSES } from '../../features/heroClasses.js';
 import { buildSkillTreeModel } from '../../features/skillTreeCore.mjs';
 import {
@@ -76,6 +76,7 @@ function modelFor(student, scoreData) {
         starsInReason: tree ? (scoreData.starsByReason || {})[tree.reason] || 0 : 0,
         heroLevel: scoreData.heroLevel || 0,
         reasonLabel: tree ? getHeroPathLabel(heroClass) : '',
+        unit: tree ? getHeroPathUnit(heroClass) : null,
         titles: tree?.titles || []
     });
 }

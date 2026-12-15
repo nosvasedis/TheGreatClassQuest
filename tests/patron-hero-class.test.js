@@ -23,7 +23,7 @@ test('Patron tree has three gift thresholds and two branches per level', async (
   assert.equal(getReasonDisplayName('peer_boon'), "Hero's Boon");
   assert.deepEqual(tree.titles, ['Giver', 'Benefactor', 'Grand Patron']);
   assert.equal(tree.levels.length, 3);
-  assert.deepEqual(tree.levels.map((level) => level.threshold), [10, 20, 30]);
+  assert.deepEqual(tree.levels.map((level) => level.threshold), [5, 12, 20]);
 
   for (const level of tree.levels) {
     assert.equal(level.branches.length, 2);
@@ -66,7 +66,7 @@ test('Patron Open Hand refunds gold to the giver only', async () => {
 
   const result = calculatePatronGiftEffects(
     { heroClass: 'Patron' },
-    { heroSkills: ['patron_1a'], heroLevel: 1, starsByReason: { peer_boon: 10 } }
+    { heroSkills: ['patron_1a'], heroLevel: 1, starsByReason: { peer_boon: 5 } }
   );
   assert.equal(result.giverGoldBonus, 13);
   assert.equal(result.extraStarsForReceiver, 0);
@@ -83,16 +83,19 @@ test('Overflowing Heart enlarges the receiver gift, not the Patron totals', asyn
 
   const result = calculatePatronGiftEffects(
     { heroClass: 'Patron' },
-    { heroSkills: ['patron_3b'], heroLevel: 2, starsByReason: { peer_boon: 29 } }
+    { heroSkills: ['patron_3b'], heroLevel: 2, starsByReason: { peer_boon: 19 } }
   );
   assert.equal(result.giverGoldBonus, 10);
   assert.equal(result.extraStarsForReceiver, 1);
-  assert.equal(result.newReasonStars, 30);
+  assert.equal(result.newReasonStars, 20);
   assert.equal(result.newHeroLevel, 3);
   assert.equal(result.leveledUp, true);
-  assert.equal(computeHeroLevel('Patron', 9), 0);
-  assert.equal(computeHeroLevel('Patron', 10), 1);
-  assert.equal(computeHeroLevel('Patron', 30), 3);
+  assert.equal(computeHeroLevel('Patron', 4), 0);
+  assert.equal(computeHeroLevel('Patron', 5), 1);
+  assert.equal(computeHeroLevel('Patron', 11), 1);
+  assert.equal(computeHeroLevel('Patron', 12), 2);
+  assert.equal(computeHeroLevel('Patron', 19), 2);
+  assert.equal(computeHeroLevel('Patron', 20), 3);
 });
 
 test('Patron star bonus does not apply to other reasons', async () => {
@@ -108,7 +111,7 @@ test('Grand Patron purse is break-even gold and gifts the receiver', async () =>
 
   const result = calculatePatronGiftEffects(
     { heroClass: 'Patron' },
-    { heroSkills: ['patron_3a'], heroLevel: 3, starsByReason: { peer_boon: 30 } }
+    { heroSkills: ['patron_3a'], heroLevel: 3, starsByReason: { peer_boon: 20 } }
   );
   assert.equal(result.giverGoldBonus, 15);
   assert.equal(result.extraStarsForReceiver, 0);
@@ -278,94 +281,174 @@ test('locked daily-cap consecutive and self gifts do not credit the Patron path'
   assert.equal(noHeroPath.giverGoldAfter, 25);
 });
 
-test('Patron path credits the first gift each calendar week, not every gift', async () => {
-  const { computePeerBoonSettlement, calculatePatronGiftEffects, summarizePatronPathFromLogDates, getPatronPathWeekKeyFromDateString } = await import('../features/heroClasses.js');
-  const weekKey = '2026-W16';
-  const nextWeekKey = '2026-W17';
+test('Patron path counts boons given: one a day, two a week', async () => {
+  const { computePeerBoonSettlement, calculatePatronGiftEffects, getPatronPathWeekKeyFromDateString } = await import('../features/heroClasses.js');
+  const mon = '2026-04-13';
+  const thu = '2026-04-16';
+  const fri = '2026-04-17';
+  const nextMon = '2026-04-20';
+  const week = getPatronPathWeekKeyFromDateString(mon);
+  assert.equal(week, getPatronPathWeekKeyFromDateString(thu));
+  assert.notEqual(week, getPatronPathWeekKeyFromDateString(nextMon));
 
-  const firstGift = computePeerBoonSettlement({
+  const give = (scoreData, dayKey, receiverId = 'receiver-a') => computePeerBoonSettlement({
     senderId: 'giver',
-    receiverId: 'receiver-a',
+    receiverId,
     currentGold: 40,
     senderStudent: { heroClass: 'Patron' },
-    senderScoreData: { heroSkills: [], heroLevel: 0, starsByReason: { peer_boon: 4 } },
+    senderScoreData: { heroSkills: [], heroLevel: 0, ...scoreData },
     heroProgressionEnabled: true,
-    weekKey
+    weekKey: getPatronPathWeekKeyFromDateString(dayKey),
+    dayKey
   });
-  assert.equal(firstGift.patronGift.pathCredit, 1);
-  assert.equal(firstGift.patronGift.skillEventCredit, 1);
-  assert.equal(firstGift.patronGift.newReasonStars, 5);
-  assert.equal(firstGift.patronGift.pathWeekKey, weekKey);
-  assert.equal(firstGift.giverGoldAfter, 35);
 
-  const extraSameWeek = computePeerBoonSettlement({
-    senderId: 'giver',
-    receiverId: 'receiver-b',
-    currentGold: 40,
-    senderStudent: { heroClass: 'Patron' },
-    senderScoreData: {
-      heroSkills: ['patron_1a', 'patron_3b'],
-      heroLevel: 3,
-      starsByReason: { peer_boon: 5 },
-      lastPatronPathCreditWeekKey: weekKey
-    },
-    heroProgressionEnabled: true,
-    weekKey
-  });
-  assert.equal(extraSameWeek.ok, true);
-  assert.equal(extraSameWeek.patronGift.pathCredit, 0);
-  assert.equal(extraSameWeek.patronGift.skillEventCredit, 1);
-  assert.equal(extraSameWeek.patronGift.creditsPath, false);
-  assert.equal(extraSameWeek.patronGift.newReasonStars, 5);
-  assert.equal(extraSameWeek.patronGift.leveledUp, false);
-  assert.equal(extraSameWeek.patronGift.extraStarsForReceiver, 1);
-  assert.equal(extraSameWeek.receiverStarDelta, 1.5);
-  assert.equal(extraSameWeek.patronGift.giverGoldBonus, 13);
-  assert.equal(extraSameWeek.giverGoldAfter, 38);
+  // First boon of the week: one step.
+  const first = give({ starsByReason: { peer_boon: 4 } }, mon);
+  assert.equal(first.patronGift.pathCredit, 1);
+  assert.equal(first.patronGift.newReasonStars, 5);
+  assert.equal(first.patronGift.newHeroLevel, 1);
+  assert.equal(first.patronGift.leveledUp, true);
+  assert.equal(first.patronGift.pathDayKey, mon);
+  assert.equal(first.patronGift.pathWeekKey, week);
+  assert.equal(first.patronGift.pathWeekCredits, 1);
+  assert.equal(first.giverGoldAfter, 35);
 
-  const nextWeek = computePeerBoonSettlement({
-    senderId: 'giver',
-    receiverId: 'receiver-c',
-    currentGold: 40,
-    senderStudent: { heroClass: 'Patron' },
-    senderScoreData: {
-      heroSkills: [],
-      heroLevel: 0,
-      starsByReason: { peer_boon: 5 },
-      lastPatronPathCreditWeekKey: weekKey
-    },
-    heroProgressionEnabled: true,
-    weekKey: nextWeekKey
-  });
+  const afterMon = { starsByReason: { peer_boon: 5 }, heroLevel: 1, lastPatronPathCreditDay: mon, lastPatronPathCreditWeekKey: week, patronPathWeekCredits: 1 };
+
+  // Same day again: gold and skills still fire, the path does not move.
+  const sameDay = give(afterMon, mon, 'receiver-b');
+  assert.equal(sameDay.ok, true);
+  assert.equal(sameDay.patronGift.pathCredit, 0);
+  assert.equal(sameDay.patronGift.skillEventCredit, 1);
+  assert.equal(sameDay.patronGift.newReasonStars, 5);
+  assert.equal(sameDay.patronGift.leveledUp, false);
+  assert.equal(sameDay.patronGift.giverGoldBonus, 10);
+
+  // Next lesson, same week: a second step.
+  const secondLesson = give(afterMon, thu);
+  assert.equal(secondLesson.patronGift.pathCredit, 1);
+  assert.equal(secondLesson.patronGift.newReasonStars, 6);
+  assert.equal(secondLesson.patronGift.pathWeekCredits, 2);
+
+  // Third lesson that week: two a week is the most.
+  const afterThu = { ...afterMon, starsByReason: { peer_boon: 6 }, lastPatronPathCreditDay: thu, patronPathWeekCredits: 2 };
+  const thirdLesson = give(afterThu, fri);
+  assert.equal(thirdLesson.patronGift.pathCredit, 0);
+  assert.equal(thirdLesson.patronGift.newReasonStars, 6);
+
+  // A new week opens the path again.
+  const nextWeek = give(afterThu, nextMon);
   assert.equal(nextWeek.patronGift.pathCredit, 1);
-  assert.equal(nextWeek.patronGift.newReasonStars, 6);
-  assert.equal(nextWeek.patronGift.leveledUp, false);
+  assert.equal(nextWeek.patronGift.pathWeekCredits, 1);
+  assert.equal(nextWeek.patronGift.newReasonStars, 7);
 
-  const capstoneHeld = calculatePatronGiftEffects(
+  // A stamp from the old weekly rule (week key, no count) counts as one step this week.
+  const legacy = give({ starsByReason: { peer_boon: 3 }, lastPatronPathCreditWeekKey: week }, thu);
+  assert.equal(legacy.patronGift.pathCredit, 1);
+  assert.equal(legacy.patronGift.pathWeekCredits, 2);
+
+  // A level won is never taken away by a lower stored count.
+  const kept = calculatePatronGiftEffects(
     { heroClass: 'Patron' },
-    { heroSkills: ['patron_3b'], heroLevel: 2, starsByReason: { peer_boon: 29 }, lastPatronPathCreditWeekKey: weekKey },
-    { weekKey }
+    { heroSkills: ['patron_3b'], heroLevel: 3, starsByReason: { peer_boon: 2 }, lastPatronPathCreditDay: mon },
+    { dayKey: mon }
   );
-  assert.equal(capstoneHeld.pathCredit, 0);
-  assert.equal(capstoneHeld.newReasonStars, 29);
-  assert.equal(capstoneHeld.leveledUp, false);
-  assert.equal(capstoneHeld.extraStarsForReceiver, 1);
+  assert.equal(kept.pathCredit, 0);
+  assert.equal(kept.newHeroLevel, 3);
+  assert.equal(kept.leveledUp, false);
+  assert.equal(kept.extraStarsForReceiver, 1);
+});
 
-  const monday = getPatronPathWeekKeyFromDateString('2026-04-13');
-  const thursday = getPatronPathWeekKeyFromDateString('2026-04-16');
-  const nextMonday = getPatronPathWeekKeyFromDateString('2026-04-20');
-  assert.equal(monday, thursday);
-  assert.notEqual(monday, nextMonday);
+test('Patron path from boon logs: one step a day, two a week', async () => {
+  const { summarizePatronPathFromLogDates } = await import('../features/heroClasses.js');
 
-  const sameWeekLogs = summarizePatronPathFromLogDates(['2026-04-13', '2026-04-16', '2026-04-13'], new Date(2026, 3, 16));
-  assert.equal(sameWeekLogs.reasonStars, 1);
-  assert.equal(sameWeekLogs.giftedThisWeek, true);
+  const sameDay = summarizePatronPathFromLogDates(['2026-04-13', '2026-04-13', '2026-04-13'], new Date(2026, 3, 13));
+  assert.equal(sameDay.reasonStars, 1);
+  assert.equal(sameDay.giftedThisWeek, true);
+  assert.equal(sameDay.thisWeekCredits, 1);
+  assert.equal(sameDay.lastDay, '2026-04-13');
 
-  const twoWeeks = summarizePatronPathFromLogDates(['2026-04-13', '2026-04-20'], new Date(2026, 3, 20));
-  assert.equal(twoWeeks.reasonStars, 2);
-  assert.equal(twoWeeks.giftedThisWeek, true);
+  const threeLessons = summarizePatronPathFromLogDates(['2026-04-13', '2026-04-15', '2026-04-17'], new Date(2026, 3, 17));
+  assert.equal(threeLessons.reasonStars, 2);
+  assert.equal(threeLessons.thisWeekCredits, 2);
+
+  const twoWeeks = summarizePatronPathFromLogDates(['2026-04-13', '2026-04-16', '2026-04-20'], new Date(2026, 3, 20));
+  assert.equal(twoWeeks.reasonStars, 3);
+  assert.equal(twoWeeks.thisWeekCredits, 1);
 
   const laterWeek = summarizePatronPathFromLogDates(['2026-04-13'], new Date(2026, 3, 20));
   assert.equal(laterWeek.reasonStars, 1);
   assert.equal(laterWeek.giftedThisWeek, false);
+  assert.equal(laterWeek.thisWeekCredits, 0);
+
+  const junk = summarizePatronPathFromLogDates(['', null, 'not a date', '2026-13-01'], new Date(2026, 3, 20));
+  assert.equal(junk.reasonStars, 0);
+});
+
+test('Patron recount lifts heroes from the old weekly rule and never lowers them', async () => {
+  const { recountPatronPath, PATRON_PATH_RULE_VERSION } = await import('../features/heroClasses.js');
+  // Old rule: 4 weeks with a gift = 4 points, level 0. Those weeks held 7 giving days (2 capped to 2/week).
+  const dates = ['2026-10-05', '2026-10-07', '2026-10-12', '2026-10-14', '2026-10-16', '2026-10-19', '2026-11-02'];
+  const lifted = recountPatronPath({ dates, scoreData: { heroLevel: 0, starsByReason: { peer_boon: 4 } }, now: new Date(2026, 10, 3) });
+  assert.equal(lifted.pathStars, 6); // W41: 2, W42: 2 (3 days capped), W43: 1, W45: 1
+  assert.equal(lifted.heroLevel, 1);
+  assert.equal(lifted.leveledUp, true);
+  assert.equal(lifted.patch['starsByReason.peer_boon'], 6);
+  assert.equal(lifted.patch.patronPathRule, PATRON_PATH_RULE_VERSION);
+  assert.equal(lifted.patch.lastPatronPathCreditDay, '2026-11-02');
+  assert.equal(lifted.patch.patronPathWeekCredits, 1);
+
+  const keptHigher = recountPatronPath({ dates: ['2026-10-05'], scoreData: { heroLevel: 2, starsByReason: { peer_boon: 14 } } });
+  assert.equal(keptHigher.pathStars, 14);
+  assert.equal(keptHigher.heroLevel, 2);
+  assert.equal(keptHigher.leveledUp, false);
+
+  const nothing = recountPatronPath({ dates: [], scoreData: {} });
+  assert.equal(nothing.pathStars, 0);
+  assert.equal(nothing.heroLevel, 0);
+  assert.equal('lastPatronPathCreditDay' in nothing.patch, false);
+});
+
+test('Patron pace over a school year: not too fast, not out of reach', async () => {
+  const { calculatePatronGiftEffects, getPatronPathDayKey } = await import('../features/heroClasses.js');
+
+  // Simulates a Patron giving a boon on the given lesson days (Mon=1 ... Fri=5) for `weeks` weeks.
+  function weeksToLevels(lessonDays, everyNthWeek = 1, weeks = 34, boonsPerLesson = 1) {
+    let score = { heroSkills: [], heroLevel: 0, starsByReason: { peer_boon: 0 } };
+    const reachedAt = {};
+    const start = new Date(2026, 8, 14); // Monday 14 Sept 2026
+    for (let w = 0; w < weeks; w++) {
+      if (w % everyNthWeek !== 0) continue;
+      for (const dow of lessonDays) {
+        const day = new Date(start);
+        day.setDate(start.getDate() + w * 7 + (dow - 1));
+        const dayKey = getPatronPathDayKey(day);
+        for (let b = 0; b < boonsPerLesson; b++) {
+          const g = calculatePatronGiftEffects({ heroClass: 'Patron' }, score, { dayKey });
+          if (g.pathCredit > 0) {
+            score = { ...score, starsByReason: { peer_boon: g.newReasonStars }, heroLevel: g.newHeroLevel,
+              lastPatronPathCreditDay: g.pathDayKey, lastPatronPathCreditWeekKey: g.pathWeekKey, patronPathWeekCredits: g.pathWeekCredits };
+          }
+          for (let lvl = 1; lvl <= score.heroLevel; lvl++) if (!reachedAt[lvl]) reachedAt[lvl] = w + 1;
+        }
+      }
+    }
+    return reachedAt;
+  }
+
+  // Gives every lesson, 4 boons a lesson, class meets 3 times a week: still capped at 2 a week.
+  const greedy = weeksToLevels([1, 3, 5], 1, 34, 4);
+  assert.deepEqual(greedy, { 1: 3, 2: 6, 3: 10 });
+
+  // One boon a week (a steady, generous Patron): Giver ~1 month, Benefactor ~3, Grand Patron ~5.
+  const weekly = weeksToLevels([2]);
+  assert.deepEqual(weekly, { 1: 5, 2: 12, 3: 20 });
+
+  // A boon every other week: two levels in the year; the capstone stays for the most generous.
+  const fortnightly = weeksToLevels([2], 2);
+  assert.equal(fortnightly[1], 9);
+  assert.equal(fortnightly[2], 23);
+  assert.equal(fortnightly[3], undefined);
+
+  // The old rule (one point a week, 10/20/30) needed 30 weeks of giving for Grand Patron.
 });

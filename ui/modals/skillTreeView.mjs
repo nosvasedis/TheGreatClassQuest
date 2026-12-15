@@ -52,11 +52,18 @@ function headerHtml(model, legend) {
         </header>`;
 }
 
+/** "boons given" / "Trial stars": the name of the path's steps, singular for exactly 1. */
+function stepWord(model, n) {
+    const many = model.unitMany || `${model.reasonLabel} stars`;
+    const one = model.unitOne || `${model.reasonLabel} star`;
+    return Number(n) === 1 ? one : many;
+}
+
 function meterHtml(model, legend) {
     if (!model.hasPath) return '';
     const seals = model.tiers.map((tier) => `
         <span class="st-meter-seal${tier.state === 'sealed' ? '' : ' is-lit'}" style="left:${tier.meterPos}%"
-              title="${escTree(`${tier.title} · ${tier.threshold} stars`)}">
+              title="${escTree(`${tier.title} · ${tier.threshold} ${tier.threshold === 1 ? model.unitOne : model.unitMany}`)}">
             <span class="st-meter-seal-gem"></span>
             <span class="st-meter-seal-num">${tier.level}</span>
         </span>`).join('');
@@ -67,13 +74,13 @@ function meterHtml(model, legend) {
                 ? `<i class="fas fa-crown"></i> Every seal is broken. One Legend Quest remains.`
                 : `<i class="fas fa-crown"></i> The path is complete. Every seal is broken.`
         : model.level === 0
-            ? `<b>${formatPathStars(model.toNext)}</b> more ${escTree(model.reasonLabel)} stars to break the first seal`
-            : `<b>${formatPathStars(model.toNext)}</b> more ${escTree(model.reasonLabel)} stars to become <b>${escTree(model.nextTitle)}</b>`;
+            ? `<b>${formatPathStars(model.toNext)}</b> more ${escTree(stepWord(model, model.toNext))} to break the first seal`
+            : `<b>${formatPathStars(model.toNext)}</b> more ${escTree(stepWord(model, model.toNext))} to become <b>${escTree(model.nextTitle)}</b>`;
     return `
         <div class="st-meter">
             <div class="st-meter-top">
                 <span class="st-meter-level">Level <b>${model.level}</b><small>/ ${model.maxLevel}</small></span>
-                <span class="st-meter-stars"><i class="fas fa-star"></i> ${formatPathStars(model.stars)} <small>${escTree(model.reasonLabel)}</small></span>
+                <span class="st-meter-stars"><i class="fas ${escTree(model.unitIcon || 'fa-star')}"></i> ${formatPathStars(model.stars)} <small>${escTree(model.unitIcon && model.unitIcon !== 'fa-star' ? stepWord(model, model.stars) : model.reasonLabel)}</small></span>
             </div>
             <div class="st-meter-track" style="--st-pct:${model.overallPct}%">
                 <span class="st-meter-fill"><span class="st-meter-spark"></span></span>
@@ -119,7 +126,7 @@ const SEAL_NOTES = {
 
 function tierHtml(tier, model) {
     const note = tier.state === 'sealed'
-        ? `<i class="fas fa-star"></i> ${tier.threshold} ${escTree(model.reasonLabel)}`
+        ? `<i class="fas ${escTree(model.unitIcon || 'fa-star')}"></i> ${tier.threshold} ${escTree(model.unitIcon && model.unitIcon !== 'fa-star' ? stepWord(model, tier.threshold) : model.reasonLabel)}`
         : SEAL_NOTES[tier.state];
     const [left, right] = tier.branches;
     return `
@@ -146,7 +153,7 @@ function originHtml(model) {
         <li class="st-origin" style="--st-i:0">
             <div class="st-origin-orb" aria-hidden="true">${escTree(model.icon)}</div>
             <p class="st-origin-title">The journey begins</p>
-            <p class="st-origin-note">Every ${escTree(model.reasonLabel)} star climbs the path</p>
+            <p class="st-origin-note">${escTree(model.originNote || `Every ${model.reasonLabel} star climbs the path`)}</p>
         </li>`;
 }
 

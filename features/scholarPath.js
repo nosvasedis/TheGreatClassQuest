@@ -10,6 +10,7 @@ import { normalizeHeroClass } from './heroClassNames.mjs';
 import { computeHeroLevel, getHeroReason } from './heroSkillTree.js';
 import { getNormalizedPercentForScore } from './assessmentConfig.js';
 import { scholarTrialPath, nextScholarPath, scholarCountVerdict } from './heroPathCore.mjs';
+import { PATRON_PATH_RULE_VERSION, recountPatronPath } from './heroClasses.js';
 
 const SCHOLAR = 'Scholar';
 
@@ -150,8 +151,8 @@ let caughtUp = false;
 
 /**
  * Once a session, on idle: brings the Scholar and Nomad paths of this teacher's heroes
- * up to the lower thresholds (Dec 2026), and gives every Scholar their first count from
- * papers. Quiet: no celebration, the "new skill" mark shows on the cloud.
+ * up to the lower thresholds (Dec 2026), gives every Scholar their first count from
+ * papers, and recounts every Patron once in boons given. Quiet: no celebration, the "new skill" mark shows on the cloud.
  */
 export async function catchUpHeroPathLevels() {
     if (caughtUp || !canUseFeature('heroProgression')) return;
@@ -160,12 +161,17 @@ export async function catchUpHeroPathLevels() {
     const scores = new Map((state.get('allStudentScores') || []).map((s) => [s.id, s]));
     const mine = (state.get('allStudents') || []).filter((s) => s.createdBy?.uid === uid);
     const scholarsToCount = [];
+    const patronsToCount = [];
     for (const student of mine) {
         const heroClass = normalizeHeroClass(student.heroClass);
         const score = scores.get(student.id);
         if (!score) continue;
         if (heroClass === SCHOLAR) {
             if (score.scholarTrialPath === undefined) scholarsToCount.push(student.id);
+            continue;
+        }
+        if (heroClass === 'Patron') {
+            if ((Number(score.patronPathRule) || 0) < PATRON_PATH_RULE_VERSION) patronsToCount.push(student);
             continue;
         }
         if (heroClass !== 'Nomad') continue;
@@ -179,4 +185,36 @@ export async function catchUpHeroPathLevels() {
         }
     }
     if (scholarsToCount.length) await refreshScholarTrialPaths(scholarsToCount);
+    for (const student of patronsToCount) {
+        try {
+            await recountPatronOnce(student);
+        } catch (error) {
+            console.warn('Patron path catch-up failed for', student.id, error);
+        }
+    }
+}
+
+/**
+ * Patron path, Dec 2026: counted in boons given (one a day, two a week), not one
+ * point a week. Counts this year's boons once and lifts the path; never lowers it.
+ */
+async function recountPatronOnce(student) {
+    const yearKey = state.getActiveSchoolYearKey();
+    const snap = await getDocs(query(
+        collection(db, `${PUBLIC_DATA_PATH}/award_log`),
+        where('giverId', '==', student.id),
+        where('reason', '==', 'peer_boon'),
+        ...(yearKey ? [where('schoolYearKey', '==', yearKey)] : [])
+    ));
+    const dates = snap.docs.map((d) => d.data().date);
+    const scoreRef = doc(db, `${PUBLIC_DATA_PATH}/student_scores`, student.id);
+    await runTransaction(db, async (tx) => {
+        const live = await tx.get(scoreRef);
+        if (!live.exists()) return;
+        const score = live.data();
+        if ((Number(score.patronPathRule) || 0) >= PATRON_PATH_RULE_VERSION) return;
+        const { leveledUp, patch } = recountPatronPath({ dates, scoreData: score, heroClass: normalizeHeroClass(student.heroClass) });
+        if (leveledUp) patch.pendingSkillChoice = true;
+        tx.update(scoreRef, patch);
+    });
 }

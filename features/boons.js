@@ -127,7 +127,8 @@ export async function handleBestowBoon(senderId, receiverId) {
                 senderStudent: sender,
                 senderScoreData: senderData,
                 heroProgressionEnabled: canUseFeature('heroProgression'),
-                weekKey: giftWeekKey || undefined
+                weekKey: giftWeekKey || undefined,
+                dayKey: todayStr
             });
             if (!settlement.ok) throw settlement.error;
 
@@ -153,7 +154,9 @@ export async function handleBestowBoon(senderId, receiverId) {
                     senderUpdate.heroLevel = patronGift.newHeroLevel;
                     if (patronGift.pathWeekKey) {
                         senderUpdate.lastPatronPathCreditWeekKey = patronGift.pathWeekKey;
+                        senderUpdate.patronPathWeekCredits = patronGift.pathWeekCredits;
                     }
+                    if (patronGift.pathDayKey) senderUpdate.lastPatronPathCreditDay = patronGift.pathDayKey;
                     if (patronGift.leveledUp) {
                         senderUpdate.pendingSkillChoice = true;
                         patronLevelUpInfo = {
@@ -218,7 +221,9 @@ export async function handleBestowBoon(senderId, receiverId) {
                     allScores[senderIdx].heroLevel = patronGiftResult.newHeroLevel;
                     if (patronGiftResult.pathWeekKey) {
                         allScores[senderIdx].lastPatronPathCreditWeekKey = patronGiftResult.pathWeekKey;
+                        allScores[senderIdx].patronPathWeekCredits = patronGiftResult.pathWeekCredits;
                     }
+                    if (patronGiftResult.pathDayKey) allScores[senderIdx].lastPatronPathCreditDay = patronGiftResult.pathDayKey;
                     if (patronGiftResult.leveledUp) {
                         allScores[senderIdx].pendingSkillChoice = true;
                     }

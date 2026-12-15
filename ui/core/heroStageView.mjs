@@ -112,7 +112,7 @@ function pathHtml(path) {
                 <span class="hs-path-fill" style="--pct:${pct.toFixed(3)}"></span>
                 <span class="hs-path-goal" aria-hidden="true">${p.nextLevel}</span>
             </div>
-            <p class="hs-path-note">${toNext} more ${escStage(p.reasonLabel || '')} star${toNext === '1' ? '' : 's'} to <b>${escStage(p.nextTitle || `Level ${p.nextLevel}`)}</b></p>`;
+            <p class="hs-path-note">${toNext} more ${escStage(toNext === '1' ? (p.unitOne || `${p.reasonLabel || ''} star`) : (p.unitMany || `${p.reasonLabel || ''} stars`))} to <b>${escStage(p.nextTitle || `Level ${p.nextLevel}`)}</b></p>`;
     } else {
         road = '';
     }

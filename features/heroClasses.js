@@ -29,10 +29,17 @@ export const HERO_CLASSES = {
 withLegacyHeroAliases(HERO_CLASSES);
 
 /**
- * Path points credited to a Patron for the first successful Hero's Boon
- * in a calendar week (Monday–Sunday, same ISO week as Fortune's Wheel).
+ * The Patron's path counts the Hero's Boons the hero GIVES (one boon = one step),
+ * not stars. To keep it fair against a hero with a big purse, at most one boon a
+ * day and two a week (Monday to Sunday, the same ISO week as Fortune's Wheel)
+ * move the path. Extra boons still pay Gold and fire skills. Levels at 5 / 12 / 20
+ * boons: a hero who gives about one boon a week becomes Giver in about a month,
+ * Benefactor in about three, Grand Patron in about five. Even giving at the most
+ * the path allows (2 a week, and 15 Gold each) Grand Patron takes 10 weeks.
  */
 export const PATRON_PATH_CREDIT_PER_GIFT = 1;
+export const PATRON_PATH_MAX_PER_DAY = 1;
+export const PATRON_PATH_MAX_PER_WEEK = 2;
 export const PEER_BOON_COST = 15;
 export const PEER_BOON_DAILY_CAP = 4;
 export const PEER_BOON_BASE_STARS = 0.5;
@@ -45,6 +52,8 @@ const EMPTY_PATRON_GIFT = {
     skillEventCredit: 0,
     creditsPath: false,
     pathWeekKey: '',
+    pathDayKey: '',
+    pathWeekCredits: 0,
     newReasonStars: 0,
     newHeroLevel: 0,
     leveledUp: false
@@ -62,39 +71,113 @@ export function getPatronPathWeekKey(d = new Date()) {
     return `${date.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
 }
 
-export function getPatronPathWeekKeyFromDateString(dateStr) {
+/** Local calendar day YYYY-MM-DD (same shape as the award log's date). */
+export function getPatronPathDayKey(d = new Date()) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function parseDayKey(dateStr) {
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr || '').trim());
     if (!match) return null;
     const year = Number(match[1]);
     const month = Number(match[2]);
     const day = Number(match[3]);
     if (!year || month < 1 || month > 12 || day < 1 || day > 31) return null;
-    return getPatronPathWeekKey(new Date(year, month - 1, day));
+    return { year, month, day, key: `${match[1]}-${match[2]}-${match[3]}` };
+}
+
+export function getPatronPathWeekKeyFromDateString(dateStr) {
+    const parsed = parseDayKey(dateStr);
+    if (!parsed) return null;
+    return getPatronPathWeekKey(new Date(parsed.year, parsed.month - 1, parsed.day));
 }
 
 /**
- * Unique ISO weeks that already have a Patron gift. Live path credit is
- * one point per week, not one point per log.
+ * Path steps already taken in `weekKey`, from the stamps on student_scores.
+ * A week stamp from before the per-boon rule (no count beside it) was one step.
+ */
+function patronCreditsInWeek(scoreData, weekKey) {
+    if (String(scoreData?.lastPatronPathCreditWeekKey || '') !== weekKey) return 0;
+    const n = Number(scoreData?.patronPathWeekCredits);
+    return Number.isFinite(n) && n > 0 ? n : 1;
+}
+
+/**
+ * Does a boon given on `dayKey` move the Patron's path?
+ * @returns {{ pathCredit: number, dayKey: string, weekKey: string, weekCredits: number }}
+ */
+export function patronPathCreditFor(scoreData, { dayKey, weekKey } = {}) {
+    const day = parseDayKey(dayKey)?.key || getPatronPathDayKey();
+    const week = weekKey || getPatronPathWeekKeyFromDateString(day);
+    const doneThisWeek = patronCreditsInWeek(scoreData, week);
+    const doneToday = String(scoreData?.lastPatronPathCreditDay || '') === day ? PATRON_PATH_MAX_PER_DAY : 0;
+    const pathCredit = (doneToday >= PATRON_PATH_MAX_PER_DAY || doneThisWeek >= PATRON_PATH_MAX_PER_WEEK)
+        ? 0
+        : PATRON_PATH_CREDIT_PER_GIFT;
+    return { pathCredit, dayKey: day, weekKey: week, weekCredits: doneThisWeek + pathCredit };
+}
+
+/**
+ * The Patron's path from the dates of every boon they gave this school year
+ * (award_log, giverId). One step per day with a gift, at most two per week.
  */
 export function summarizePatronPathFromLogDates(dateStrings, now = new Date()) {
-    const weeks = new Set();
+    const days = new Set();
     for (const dateStr of dateStrings || []) {
-        const key = getPatronPathWeekKeyFromDateString(dateStr);
-        if (key) weeks.add(key);
+        const parsed = parseDayKey(dateStr);
+        if (parsed) days.add(parsed.key);
     }
+    const perWeek = new Map();
+    for (const day of [...days].sort()) {
+        const week = getPatronPathWeekKeyFromDateString(day);
+        perWeek.set(week, Math.min(PATRON_PATH_MAX_PER_WEEK, (perWeek.get(week) || 0) + 1));
+    }
+    let reasonStars = 0;
+    for (const n of perWeek.values()) reasonStars += n;
     const thisWeekKey = getPatronPathWeekKey(now);
+    const sortedDays = [...days].sort();
     return {
-        reasonStars: weeks.size,
+        reasonStars,
         thisWeekKey,
-        giftedThisWeek: weeks.has(thisWeekKey)
+        giftedThisWeek: perWeek.has(thisWeekKey),
+        thisWeekCredits: perWeek.get(thisWeekKey) || 0,
+        lastDay: sortedDays.length ? sortedDays[sortedDays.length - 1] : ''
     };
+}
+
+/** Bumped when the Patron's counting rule changes; a hero counted under an older rule is recounted once. */
+export const PATRON_PATH_RULE_VERSION = 2;
+
+/**
+ * One recount of a Patron's path from the boons they gave this year, under the
+ * per-boon rule. Never takes ground away: the path and the level only go up.
+ * @returns {{ pathStars: number, heroLevel: number, leveledUp: boolean, patch: object }}
+ */
+export function recountPatronPath({ dates = [], scoreData = {}, heroClass = 'Patron', now = new Date() } = {}) {
+    const summary = summarizePatronPathFromLogDates(dates, now);
+    const stored = Number(scoreData?.starsByReason?.peer_boon) || 0;
+    const pathStars = Math.max(stored, summary.reasonStars);
+    const currentLevel = Number(scoreData?.heroLevel) || 0;
+    const heroLevel = Math.max(currentLevel, computeHeroLevel(heroClass, pathStars));
+    const patch = {
+        'starsByReason.peer_boon': pathStars,
+        heroLevel,
+        patronPathRule: PATRON_PATH_RULE_VERSION
+    };
+    if (summary.giftedThisWeek) {
+        patch.lastPatronPathCreditWeekKey = summary.thisWeekKey;
+        patch.patronPathWeekCredits = summary.thisWeekCredits;
+    }
+    if (summary.lastDay) patch.lastPatronPathCreditDay = summary.lastDay;
+    return { pathStars, heroLevel, leveledUp: heroLevel > currentLevel, patch };
 }
 
 /**
  * Patron levels from GIVING a Hero's Boon. Rank stars stay on the receiver.
  * Returns giver gold (class +10 plus self_gold skills), receiver star bonus,
- * and path progress. Extra gifts in the same week still pay gold and skills;
- * they do not add another path point. Does not include the 15 Gold spend.
+ * and path progress (see patronPathCreditFor). Boons past the day/week limit still
+ * pay gold and skills; they do not add a path step. Does not include the 15 Gold
+ * spend. A level already won is never taken away.
  */
 export function calculatePatronGiftEffects(studentData, scoreData = null, options = {}) {
     const heroClass = studentData?.heroClass;
@@ -102,9 +185,9 @@ export function calculatePatronGiftEffects(studentData, scoreData = null, option
     const classInfo = HERO_CLASSES[heroClass];
     if (classInfo.reason !== 'peer_boon') return { ...EMPTY_PATRON_GIFT };
 
-    const weekKey = options.weekKey || getPatronPathWeekKey(options.now);
-    const alreadyCreditedThisWeek = String(scoreData?.lastPatronPathCreditWeekKey || '') === weekKey;
-    const pathCredit = alreadyCreditedThisWeek ? 0 : PATRON_PATH_CREDIT_PER_GIFT;
+    const dayKey = options.dayKey || getPatronPathDayKey(options.now || new Date());
+    const credit = patronPathCreditFor(scoreData, { dayKey, weekKey: options.weekKey });
+    const pathCredit = credit.pathCredit;
     const skillEventCredit = PATRON_PATH_CREDIT_PER_GIFT;
 
     const { extraGold, extraStars } = calculateSkillBonus(
@@ -116,7 +199,7 @@ export function calculatePatronGiftEffects(studentData, scoreData = null, option
     const currentReasonStars = Number(scoreData?.starsByReason?.peer_boon) || 0;
     const newReasonStars = currentReasonStars + pathCredit;
     const currentHeroLevel = Number(scoreData?.heroLevel) || 0;
-    const newHeroLevel = computeHeroLevel(heroClass, newReasonStars);
+    const newHeroLevel = Math.max(currentHeroLevel, computeHeroLevel(heroClass, newReasonStars));
     return {
         applies: true,
         giverGoldBonus: classInfo.bonus + extraGold,
@@ -124,7 +207,9 @@ export function calculatePatronGiftEffects(studentData, scoreData = null, option
         pathCredit,
         skillEventCredit,
         creditsPath: pathCredit > 0,
-        pathWeekKey: weekKey,
+        pathWeekKey: credit.weekKey,
+        pathDayKey: credit.dayKey,
+        pathWeekCredits: credit.weekCredits,
         newReasonStars,
         newHeroLevel,
         leveledUp: pathCredit > 0 && newHeroLevel > currentHeroLevel
@@ -148,6 +233,7 @@ export function computePeerBoonSettlement({
     senderScoreData = null,
     heroProgressionEnabled = false,
     weekKey = null,
+    dayKey = null,
     now = null
 } = {}) {
     if (senderId === receiverId) {
@@ -174,6 +260,7 @@ export function computePeerBoonSettlement({
     const patronGift = heroProgressionEnabled
         ? calculatePatronGiftEffects(senderStudent, senderScoreData, {
             weekKey: weekKey || undefined,
+            dayKey: dayKey || undefined,
             now: now || undefined
         })
         : { ...EMPTY_PATRON_GIFT };

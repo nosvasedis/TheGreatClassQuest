@@ -799,7 +799,7 @@ export function openBestowBoonModal(receiverId) {
                 gold,
                 status: isAway ? 'away' : (isDisabled ? 'locked' : (hasFreeBoon ? 'free' : 'ready')),
                 reason: isAway ? 'Away today' : (isConsecutiveLimit ? 'Gave them the last one' : `Needs ${PEER_BOON_COST} Gold`),
-                patronGoldBack: patronGift?.applies ? patronGift.giverGoldBonus : 0,
+                patronGoldBack: patronGift?.applies ? (hasFreeBoon ? patronGift.giverGoldBonus : Math.min(patronGift.giverGoldBonus, PEER_BOON_COST)) : 0,
                 extraStars: patronGift?.applies ? patronGift.extraStarsForReceiver : 0
             });
 

@@ -257,13 +257,17 @@ export function computePeerBoonSettlement({
         goldAfterSpend = Math.max(0, goldAfterSpend - PEER_BOON_COST);
     }
 
-    const patronGift = heroProgressionEnabled
+    const rawPatronGift = heroProgressionEnabled
         ? calculatePatronGiftEffects(senderStudent, senderScoreData, {
             weekKey: weekKey || undefined,
             dayKey: dayKey || undefined,
             now: now || undefined
         })
         : { ...EMPTY_PATRON_GIFT };
+    // A paid boon gives back at most what it cost: generosity never makes Gold.
+    const patronGift = goldSpend > 0 && rawPatronGift.applies
+        ? { ...rawPatronGift, giverGoldBonus: Math.min(rawPatronGift.giverGoldBonus, goldSpend) }
+        : rawPatronGift;
 
     return {
         ok: true,

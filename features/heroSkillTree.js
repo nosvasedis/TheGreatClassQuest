@@ -487,7 +487,7 @@ export const HERO_SKILL_TREE = {
                 threshold: 20,
                 branches: [
                     { id: 'patron_3a', name: "Grand Patron's Purse", icon: '🌟',
-                      desc: '+5 Gold to you and +3 Gold to the classmate who received your Hero\'s Boon.',
+                      desc: '+5 Gold to you and +3 Gold to the classmate who received your Hero\'s Boon. A paid boon never gives you back more than it cost.',
                       effect: { type: 'self_gold_on_reason', amount: 5 }, secondaryEffect: { type: 'classmate_gold_on_reason', amount: 3 } },
                     { id: 'patron_3b', name: 'Overflowing Heart', icon: '💝',
                       desc: 'Your Hero\'s Boon gives the receiver +1 bonus star (1.5 instead of 0.5). This moves their ranks, not yours.',

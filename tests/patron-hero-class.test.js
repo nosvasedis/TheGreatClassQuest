@@ -452,3 +452,26 @@ test('Patron pace over a school year: not too fast, not out of reach', async () 
 
   // The old rule (one point a week, 10/20/30) needed 30 weeks of giving for Grand Patron.
 });
+
+test('A paid boon never makes the Patron Gold; free boons keep the full bonus', async () => {
+  const { computePeerBoonSettlement, PEER_BOON_COST } = await import('../features/heroClasses.js');
+  const base = {
+    senderId: 'giver', receiverId: 'receiver', currentGold: 40,
+    senderStudent: { heroClass: 'Patron' },
+    senderScoreData: { heroSkills: ['patron_1a', 'patron_2a', 'patron_3a'], heroLevel: 3, starsByReason: { peer_boon: 20 } },
+    heroProgressionEnabled: true
+  };
+  const paid = computePeerBoonSettlement(base);
+  assert.equal(paid.goldSpend, PEER_BOON_COST);
+  assert.equal(paid.patronGift.giverGoldBonus, PEER_BOON_COST); // 10 + 3 + 5 = 18, capped at 15
+  assert.equal(paid.giverGoldAfter, 40);
+
+  const plain = computePeerBoonSettlement({ ...base, senderScoreData: { heroSkills: [], heroLevel: 0, starsByReason: {} } });
+  assert.equal(plain.patronGift.giverGoldBonus, 10);
+  assert.equal(plain.giverGoldAfter, 35);
+
+  const free = computePeerBoonSettlement({ ...base, freeBoonUses: 1 });
+  assert.equal(free.goldSpend, 0);
+  assert.equal(free.patronGift.giverGoldBonus, 18);
+  assert.equal(free.giverGoldAfter, 58);
+});

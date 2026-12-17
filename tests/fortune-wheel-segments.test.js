@@ -388,3 +388,25 @@ test('Team Quest map moves stay small, and setbacks never go back past the start
   assert.match(io, /Math\.min\(current, Math\.max\(low, current \+ delta\)\)/, 'a setback stops at the floor and never raises the bonus');
   assert.match(wheelSrc, /floor: -Math\.max\(0, Number\(studentStars\) \|\| 0\)/, 'the floor is the heroes\' own stars this month');
 });
+
+test('tailwind follows this month: last month\'s stars on a counter that has not rolled over count as 0', async () => {
+  const { tailwindsFor } = await import('../features/guildScoringCore.js');
+  const { liveMonthlyStars, monthStartOf } = await import('../features/monthlyStarsCore.mjs');
+  const dec = monthStartOf(new Date(2026, 11, 17));
+  const per = (rows) => rows.reduce((sum, s) => sum + liveMonthlyStars(s, dec), 0) / rows.length;
+  // Grizzlies had a huge November but nobody has a December star yet: calm until December says otherwise.
+  const winds = tailwindsFor({
+    grizzly: per([{ monthlyStars: 30, lastMonthlyResetDate: '2026-11-01' }, { monthlyStars: 9, lastMonthlyResetDate: '2026-12-01' }]),
+    owl: per([{ monthlyStars: 5, lastMonthlyResetDate: '2026-12-01' }, { monthlyStars: 5, lastMonthlyResetDate: '2026-12-01' }]),
+  });
+  assert.equal(winds.grizzly.starsPerMember, 4.5);
+  assert.ok(winds.grizzly.pct > 0, 'behind this month, so the wind blows for them');
+  assert.equal(winds.owl.pct, 0, 'the month\'s leader has calm air');
+});
+
+test('the Guild Hall wind reads this month\'s stars, never the year\'s', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'features', 'guildScoring.js'), 'utf8');
+  const fn = src.slice(src.indexOf('export function getGuildTailwinds'), src.indexOf('export function getGuildTailwind('));
+  assert.match(fn, /liveMonthlyStars\(sc, monthStart\)/);
+  assert.doesNotMatch(fn, /totalStars/);
+});

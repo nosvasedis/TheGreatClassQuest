@@ -45,7 +45,7 @@ export function guildPowerExplainerCardHtml() {
         },
         {
             key: 'wind', icon: '🌬️', name: 'The Tailwind',
-            copy: `A guild behind in stars per member this year earns a little more on every Glory, up to +${Math.round(TAILWIND.cap * 100)}%. It closes about two thirds of the gap, never all of it, so effort still decides the race.`,
+            copy: `A guild behind in stars per member this month earns a little more on every Glory, up to +${Math.round(TAILWIND.cap * 100)}%. It closes about two thirds of the gap, never all of it, so effort still decides the race.`,
         },
         {
             key: 'momentum', icon: '🏰', name: 'The June crown',
@@ -782,11 +782,11 @@ function _patchBanner(el, row, model, { fresh }) {
     _morph(q('detailsInner'), _detailsHtml(row));
 }
 
-/** The Tailwind chip on a banner: only while the guild is behind in the year. */
+/** The Tailwind chip on a banner: only while the guild is behind this month. */
 function _windChipHtml(wind) {
     const pct = Math.round((Number(wind?.pct) || 0) * 100);
     if (!pct) return '';
-    const tip = `Tailwind: this guild is behind in stars per member this year (${formatGlory(wind.starsPerMember)} against ${formatGlory(wind.leaderStarsPerMember)}), so every Glory its members earn grows by ${pct}%. It closes about two thirds of the gap, never all of it.`;
+    const tip = `Tailwind: this guild is behind in stars per member this month (${formatGlory(wind.starsPerMember)} against ${formatGlory(wind.leaderStarsPerMember)}), so every Glory its members earn grows by ${pct}%. It closes about two thirds of the gap, never all of it.`;
     const key = wind.key || 'breeze';
     return `<span class="gh-wind gh-wind--${key}" title="${_escapeHtml(tip)}" role="img" aria-label="Tailwind +${pct}%, ${_escapeHtml(wind.name || 'Breeze')}">`
         + '<span class="gh-wind__streaks" aria-hidden="true"><i></i><i></i><i></i></span>'

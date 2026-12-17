@@ -508,14 +508,14 @@ test('pending and result cards carry the rarity colours, the guild and the outco
   assert.match(card, /is-settled is-prismatic has-heroes/);
   assert.match(card, /fw-result-decision">Silver chest/);
   assert.match(card, /fw-result-description">Done!/);
-  assert.match(card, /because Lions is behind this year and earns \+10% on every Glory/);
+  assert.match(card, /because Lions is behind this month and earns \+10% on every Glory/);
   assert.ok(card.indexOf('<STATS>') < card.indexOf('<ART>') && card.indexOf('<ART>') < card.indexOf('<LEDGER>') && card.indexOf('<LEDGER>') < card.indexOf('<CHIPS>'));
   const plain = view.resultCardHtml({ segment: { ...segment, isPrismatic: false }, result: { guildId: 'g9', braved: true }, guildDef: null, emblemUrl: '', rarityConf, ribbon: 'x', family: 'storm', outcome: 'braved', settled: false, big: true, heroLedger: '', stats: '', artifactShowcase: '', studentChips: '' });
   assert.doesNotMatch(plain, /is-settled|has-heroes|is-prismatic/);
   assert.match(plain, /fw-result-guild-row__name">g9</);
   assert.match(plain, /fw-result-description">Stars!</, 'the wedge text shows when the fate gave none');
   assert.equal(view.resultWindHtml({}, guildDef), '');
-  assert.match(view.resultWindHtml({ wind: { total: 2 } }, guildDef), /for guilds that are behind this year/);
+  assert.match(view.resultWindHtml({ wind: { total: 2 } }, guildDef), /for guilds that are behind this month/);
 });
 
 test('final ledger: delta chips, hero names and the progress strip', () => {

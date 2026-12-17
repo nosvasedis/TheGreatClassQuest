@@ -268,12 +268,16 @@ export function rankChapter(tallies = {}) {
 /**
  * Guilds are for life, so a guild that drew fewer star-collectors would trail all year. The
  * Tailwind gives such a guild a share more on every Glory its members earn (stars, Quiz, Wheel,
- * Market), sized by how far behind it is this year in stars per member:
+ * Market), sized by how far behind it is this month (the running Chapter) in stars per member:
  *   pct = closes × (leader's stars per member ÷ ours − 1), in 5% steps, at most `cap`.
  * `closes` (2/3) means it makes up about two thirds of the gap in earning speed and never all of
  * it, so the Tailwind alone can never carry a guild past one that earns more: the last third is
  * always effort. The leader, and anyone within a step of it, has calm air. Before the leader has
- * `minStars` stars per member this year, every guild has calm air.
+ * `minStars` stars per member this month, every guild has calm air.
+ * It is measured on the month, like the Crown Race itself: every new Chapter starts calm and the
+ * wind follows that month's race, so a guild that leads this month never sails on last months'
+ * deficit. (It was measured on the school year until 2026-12-17, so a guild that had just won a
+ * month could still carry a wind it no longer needed.)
  * Checked by simulation (8 classes, 4 guilds, 1500 school years, 2026-11-02): the strongest guild
  * won 75% of months with no wind and 51% with the Tailwind; all four guilds won a month in
  * 41% of years instead of 4%. The old Wheel-only wind did little unless every class spun weekly.
@@ -290,7 +294,7 @@ export function tailwindLevel(pct = 0) {
 }
 
 /**
- * Tailwind for every guild from its stars per member this year: `{ [guildId]: { pct, ...level,
+ * Tailwind for every guild from its stars per member this month: `{ [guildId]: { pct, ...level,
  * starsPerMember, leaderStarsPerMember } }`. Guilds with no members are left out of the race.
  */
 export function tailwindsFor(starsPerMember = {}) {

@@ -297,7 +297,7 @@ export function studentChipsHtml(affectedStudents) {
 
 /** The Tailwind's line on the result card ('' without one). */
 export function resultWindHtml(result, guildDef) {
-    return result.wind ? `<div class="fw-result-wind fw-wind--${result.wind.key || 'breeze'}"><span class="fw-result-wind__orb">${tailwindGlyphSvg()}</span><span>And the Tailwind: +${result.wind.total} Glory more${result.wind.pct > 0 ? `, because ${guildDef?.name || 'the guild'} is behind this year and earns ${pctText(result.wind.pct)} on every Glory` : ' for guilds that are behind this year'}.</span></div>` : '';
+    return result.wind ? `<div class="fw-result-wind fw-wind--${result.wind.key || 'breeze'}"><span class="fw-result-wind__orb">${tailwindGlyphSvg()}</span><span>And the Tailwind: +${result.wind.total} Glory more${result.wind.pct > 0 ? `, because ${guildDef?.name || 'the guild'} is behind this month and earns ${pctText(result.wind.pct)} on every Glory` : ' for guilds that are behind this month'}.</span></div>` : '';
 }
 
 /** The card shown at once on landing, while the fate's Glory, gold and stars are written. */

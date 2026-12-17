@@ -1196,7 +1196,7 @@ export async function applyWheelResult(guildId, segment, classId, { favored = fa
     try {
         const effect = wheelTestHooks.effect || segment.effect || SEGMENTS_BY_ID.get(segment.id)?.effect;
         const result = (await effect(ctx, decision || {}, segment)) || {};
-        // The Tailwind: a guild behind in the year's race earns a share more on every Glory, here
+        // The Tailwind: a guild behind in this month's race earns a share more on every Glory, here
         // as everywhere. It is shown apart from the fate (its own badge per hero and its own tile).
         const windRows = Object.entries(ctx.windOut).filter(([, w]) => w > 0);
         if (windRows.length) {

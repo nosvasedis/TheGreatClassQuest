@@ -4,6 +4,7 @@
 import * as state from '../state.js';
 import { getGuildLeaderboardData } from './guildScoring.js';
 import { GUILD_IDS, getGuildById } from './guilds.js';
+import { liveMonthlyStars } from './monthlyStarsCore.mjs';
 
 /**
  * @typedef {Object} HeroRow
@@ -46,7 +47,8 @@ function _getCurrentMonthKey() {
 
 function _toHeroRow(student, score, guildTotal, className, glory = {}) {
     const totalStars = Number(score?.totalStars) || 0;
-    const monthlyStars = Number(score?.monthlyStars) || 0;
+    // This month's stars: a counter still holding last month's (it rolls over lazily) counts as 0.
+    const monthlyStars = liveMonthlyStars(score);
     const contributionPct = guildTotal > 0 ? Math.round((totalStars / guildTotal) * 1000) / 10 : 0;
     return {
         studentId: student.id,
@@ -64,32 +66,15 @@ function _toHeroRow(student, score, guildTotal, className, glory = {}) {
     };
 }
 
-function _pickMonthlyChampion(persisted, heroesSortedByMonthly) {
-    if (persisted?.studentId) {
-        const fromRows = heroesSortedByMonthly.find(h => h.studentId === persisted.studentId);
-        if (fromRows) {
-            return {
-                ...fromRows,
-                monthlyStars: Number(persisted.monthlyStars) || fromRows.monthlyStars
-            };
-        }
-        return {
-            studentId: persisted.studentId,
-            name: persisted.studentName || 'Unknown Hero',
-            avatar: persisted.avatar || null,
-            heroClass: 'Novice',
-            classId: null,
-            className: 'Unknown Class',
-            totalStars: 0,
-            monthlyStars: Number(persisted.monthlyStars) || 0,
-            contributionPct: 0
-        };
-    }
-
-    const fallback = heroesSortedByMonthly[0] || null;
-    if (!fallback) return null;
-    if (fallback.monthlyStars <= 0) return null;
-    return fallback;
+/**
+ * This month's champion, always from this month's live stars. The saved guild_champions docs are
+ * not trusted: they were written at each child's monthly rollover from counters that still held
+ * last month's stars, and filed under the new month, so last month's top hero stayed "champion"
+ * all month.
+ */
+function _pickMonthlyChampion(heroesSortedByMonthly) {
+    const top = heroesSortedByMonthly[0] || null;
+    return top && top.monthlyStars > 0 ? top : null;
 }
 
 /**
@@ -100,7 +85,6 @@ export function getGuildHeroAnalytics() {
     const allStudents = state.get('allStudents') || [];
     const allStudentScores = state.get('allStudentScores') || [];
     const allSchoolClasses = state.get('allSchoolClasses') || [];
-    const guildChampions = state.get('guildChampions') || {};
 
     const scoreById = new Map(allStudentScores.map(s => [s.id, s]));
     const classById = new Map(allSchoolClasses.map(c => [c.id, c]));
@@ -198,7 +182,7 @@ export function getGuildHeroAnalytics() {
                 yearGloryPerMember: Number(lb.yearGloryPerMember) || 0,
             },
             champions: {
-                monthlyChampion: _pickMonthlyChampion(guildChampions[guildId], heroesByMonthly),
+                monthlyChampion: _pickMonthlyChampion(heroesByMonthly),
                 allTimeChampion: heroesByTotal[0] || null
             },
             // The guild's full Crown Race row: sealed Chapters, the live Chapter, per-member Glory.

@@ -822,9 +822,9 @@ export async function renderStudentLeaderboardTab({ freshVisit = false, classCha
     const allScores = state.get('allWrittenScores');
     const allStudents = state.get('allStudents') || [];
     const allStudentScores = state.get('allStudentScores') || [];
-    const persistedGuildChampions = state.get('guildChampions') || {};
-    const computedGuildChampions = getGuildChampionsForMonth(allStudents, allStudentScores);
-    const guildChampions = { ...computedGuildChampions, ...persistedGuildChampions };
+    // This month's live stars only: the saved guild_champions docs were filed under the new month
+    // from counters still holding last month's stars, so they named last month's top hero.
+    const guildChampions = getGuildChampionsForMonth(allStudents, allStudentScores);
     const topHeroByGuild = {};
     getGuildLeaderboardData().forEach((guildRow) => {
         const topHero = guildRow.topContributors?.[0];

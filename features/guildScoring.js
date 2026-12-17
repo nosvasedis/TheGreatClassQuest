@@ -19,6 +19,7 @@ import * as state from '../state.js';
 import { GUILDS, GUILD_IDS } from './guilds.js';
 import { GLORY_PER_STAR } from '../constants.js';
 import { isGameplaySeasonLiveFromAppState } from '../utils/schoolYear.js';
+import { liveMonthlyStars, monthStartOf } from './monthlyStarsCore.mjs';
 import {
     calculateGuildGloryDelta,
     chapterKeyFor,
@@ -708,7 +709,7 @@ export function getGuildLeaderboardData(now = new Date()) {
                 const sc = scoreById.get(id) || {};
                 const glory = memberGlory ? (Number(memberGlory[id]) || 0) : (Number(sc.totalStars) || 0) * GLORY_PER_STAR;
                 const p = person(id, glory);
-                return p ? { ...p, gloryEstimate: Math.round(glory), totalStars: Number(sc.totalStars) || 0, monthlyStars: Number(sc.monthlyStars) || 0 } : null;
+                return p ? { ...p, gloryEstimate: Math.round(glory), totalStars: Number(sc.totalStars) || 0, monthlyStars: liveMonthlyStars(sc, monthStartOf(new Date(now))) } : null;
             })
             .filter(Boolean)
             .sort((a, b) => b.gloryEstimate - a.gloryEstimate || b.totalStars - a.totalStars || a.name.localeCompare(b.name))
@@ -732,7 +733,7 @@ export function getGuildLeaderboardData(now = new Date()) {
             chapterTop,
             topContributors,
             standards,
-            // The Tailwind: a share more on every Glory while this guild is behind in the year.
+            // The Tailwind: a share more on every Glory while this guild is behind this month.
             tailwind: winds[gid] || { pct: 0, ...tailwindLevel(0) },
             // Per-member Glory, for the Guild Spotlight (this Chapter and the year).
             liveMemberGlory: Object.fromEntries(memberIds.map((id) => [id, roundTo(Number(liveMembers[id]) || 0, 1)])),
@@ -749,15 +750,17 @@ export function getGuildLeaderboardData(now = new Date()) {
 }
 
 /**
- * The Tailwind for every guild now, from each guild's stars per member this school year
- * (current members only, so a child who joins brings their stars and one who leaves takes them).
- * Calm everywhere before the Crown Race's first Chapter.
+ * The Tailwind for every guild now, from each guild's stars per member this month, the month the
+ * running Chapter is about (current members only, so a child who joins brings their stars and one
+ * who leaves takes them). A counter still holding last month's stars counts as 0, so every new
+ * month starts calm. Calm everywhere before the Crown Race's first Chapter.
  */
 export function getGuildTailwinds(now = new Date()) {
     const schoolYearKey = state.getActiveSchoolYearKey();
     const firstKey = getFirstCrownChapter(schoolYearKey);
     const members = _memberIdsByGuild();
-    const stars = new Map((state.get('allStudentScores') || []).map((sc) => [sc.id, Math.max(0, Number(sc.totalStars) || 0)]));
+    const monthStart = monthStartOf(new Date(now));
+    const stars = new Map((state.get('allStudentScores') || []).map((sc) => [sc.id, Math.max(0, liveMonthlyStars(sc, monthStart))]));
     const perMember = {};
     for (const gid of GUILD_IDS) {
         const ids = members[gid] || [];
@@ -796,7 +799,8 @@ export function getGuildChampionsForMonth(allStudents, allStudentScores) {
         let topStars = -1;
         for (const member of members) {
             const score = allStudentScores.find(sc => sc.id === member.id);
-            const monthlyStars = score?.monthlyStars || 0;
+            // A counter still holding last month's stars counts as 0 (it rolls over lazily).
+            const monthlyStars = liveMonthlyStars(score);
             if (monthlyStars > topStars) {
                 topStars = monthlyStars;
                 topStudent = { studentId: member.id, studentName: member.name, avatar: member.avatar || null, monthlyStars };

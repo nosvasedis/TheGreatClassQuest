@@ -1674,28 +1674,8 @@ export async function setupDataListeners(
         ),
     );
 
-    // Guild Champions — current month
-    const currentMonthKey = utils.getLocalIsoDateString().substring(0, 7);
-    const guildChampionsQuery = query(
-        collection(db, `${publicDataPath}/guild_champions`),
-        where("monthKey", "==", currentMonthKey),
-    );
-    state.setUnsubscribeGuildChampions(
-        onSnapshot(
-            guildChampionsQuery,
-            (snapshot) => {
-                const champions = {};
-                snapshot.docs.forEach((d) => {
-                    champions[d.data().guildId] = { ...d.data() };
-                });
-                state.setGuildChampions(champions);
-                if (isTabVisible("student-leaderboard-tab"))
-                    renderStudentLeaderboardTab();
-            },
-            (error) =>
-                console.error("Error listening to guild_champions:", error),
-        ),
-    );
+    // Guild Champions are worked out from this month's live stars (features/guildScoring.js
+    // getGuildChampionsForMonth), so the old guild_champions collection is no longer read.
 
     // Fortune's Wheel Log — this school year only. Sort client-side so the
     // listener can use the automatic schoolYearKey index (no composite needed).

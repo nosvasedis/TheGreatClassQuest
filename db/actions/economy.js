@@ -2,7 +2,6 @@
 import {
     db,
     doc,
-    setDoc,
     updateDoc,
     collection,
     runTransaction,
@@ -744,53 +743,9 @@ export async function checkAndResetMonthlyStars(studentId, currentMonthStart) {
             }
         });
 
-        // After resetting this student, check and persist guild champions for the closing month
-        // Fire-and-forget — runs once per student reset but only writes if this student is a guild champion
-        _checkAndPersistGuildChampion(studentId, currentMonthStart).catch(e => console.warn('Guild champion persist failed:', e));
-
     } catch (error) {
         console.error(`Failed monthly reset & archive for ${studentId}:`, error);
     }
-}
-
-/** Persists the current guild champion for the student's guild to guild_champions collection. */
-async function _checkAndPersistGuildChampion(studentId, currentMonthStart) {
-    const publicDataPath = PUBLIC_DATA_PATH;
-    const student = state.get('allStudents').find(s => s.id === studentId);
-    if (!student?.guildId) return;
-
-    const allStudents = state.get('allStudents');
-    const allStudentScores = state.get('allStudentScores');
-
-    // Find top monthly earner in this student's guild
-    const guildId = student.guildId;
-    const guildMembers = allStudents.filter(s => s.guildId === guildId);
-    let champion = null;
-    let topStars = -1;
-
-    for (const member of guildMembers) {
-        const score = allStudentScores.find(sc => sc.id === member.id);
-        const monthlyStars = score?.monthlyStars || 0;
-        if (monthlyStars > topStars) {
-            topStars = monthlyStars;
-            champion = { studentId: member.id, studentName: member.name, monthlyStars };
-        }
-    }
-
-    if (!champion || champion.monthlyStars <= 0) return;
-
-    const closingMonthKey = currentMonthStart.substring(0, 7); // e.g. "2026-01"
-    const docId = `${closingMonthKey}_${guildId}`;
-    const champRef = doc(db, `${publicDataPath}/guild_champions`, docId);
-
-    await setDoc(champRef, withSchoolYear({
-        guildId,
-        monthKey: closingMonthKey,
-        studentId: champion.studentId,
-        studentName: champion.studentName,
-        monthlyStars: champion.monthlyStars,
-        updatedAt: serverTimestamp()
-    }, state.getActiveSchoolYearKey()), { merge: true });
 }
 
 export async function handleManualGoldUpdate() {

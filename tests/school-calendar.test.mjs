@@ -27,9 +27,10 @@ test('the 2026-27 frontistirio year closes on the days the law sets', () => {
     // Three Hierarchs was dropped for frontistiria in 2024: marked, lessons on.
     assert.equal(closedOn(cal, '2027-01-30'), null);
     assert.equal(describeSchoolDay('2027-01-30', cal).headline.name, 'Three Hierarchs Day');
-    // Christmas runs to 8 January (and its weekend); 11 January is a school day.
+    // Christmas runs to 7 January (Thursday in 2027); 8 January is a school day.
     assert.ok(closedOn(cal, '2027-01-04'));
-    assert.equal(closedOn(cal, '2027-01-11'), null);
+    assert.ok(closedOn(cal, '2027-01-07'));
+    assert.equal(closedOn(cal, '2027-01-08'), null);
 });
 
 test('the Easter break runs two weeks, Holy Monday to Thomas Sunday', () => {
@@ -108,14 +109,19 @@ test('lessons stop on holidays everywhere, but a one-time lesson still runs', as
     assert.equal(doesClassMeetOnDate('c1', '28-10-2026', classes, makeup, [{ start: '2026-10-28', end: '2026-10-28' }]), true);
 });
 
-test('Christmas runs to 8 January and through the weekend after it', () => {
+test('Christmas runs to 7 January and through the weekend when it falls on a Friday', () => {
     const cal = buildSchoolCalendar([], NOW);
     const xmas = cal.ranges.find((r) => r.key === 'christmas-break');
     assert.equal(xmas.start, '2026-12-24');
-    // 8 January 2027 is a Friday: lessons start again on Monday 11 January.
-    assert.equal(xmas.end, '2027-01-10');
-    assert.equal(describeSchoolDay('2027-01-11', cal).breakEdge.edge, 'back-from');
+    // 7 January 2027 is a Thursday: lessons start again on Friday 8 January.
+    assert.equal(xmas.end, '2027-01-07');
+    assert.equal(describeSchoolDay('2027-01-08', cal).breakEdge.edge, 'back-from');
     assert.equal(describeSchoolDay('2027-01-06', cal).headline.name, 'Epiphany');
+    // 7 January 2028 is a Friday: throughWeekend extends the break to Sunday 9 January.
+    const cal28 = buildSchoolCalendar([], { now: new Date(2027, 9, 1), yearsBack: 0, yearsAhead: 0 });
+    const xmas28 = cal28.ranges.find((r) => r.key === 'christmas-break');
+    assert.equal(xmas28.end, '2028-01-09');
+    assert.equal(describeSchoolDay('2028-01-10', cal28).breakEdge.edge, 'back-from');
 });
 
 test('every day of the two Easter weeks has its own name, and shared dates show both days', () => {

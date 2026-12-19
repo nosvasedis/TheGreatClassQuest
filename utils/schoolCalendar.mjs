@@ -3,7 +3,7 @@
 // frontistiria and foreign-language centres (decision 219434/Α5, ΦΕΚ Β΄ 4212/2016, amended by
 // 8778/Ν1/2024 which dropped Three Hierarchs): 28 Oct, 17 Nov, Epiphany, Clean Monday, 25 Mar,
 // 1 May, Holy Spirit Monday, 15 Aug and the town's patron saint. Christmas and Easter follow
-// practice rather than the decree: Christmas runs 24 Dec–8 Jan (plus the weekend after, so
+// practice rather than the decree: Christmas runs 24 Dec–7 Jan (plus the weekend after, so
 // lessons restart on a school day), and Easter is two weeks, Holy Monday to Thomas Sunday. Some fun days get a mark on the Quest Calendar too.
 //
 // The School Office keeps its own breaks in school_settings/holidays `ranges` (entries with
@@ -107,7 +107,7 @@ const BUILT_IN = [
     { key: 'polytechnic', kind: 'closure', md: '11-17', name: 'Polytechnic Day', nameEl: 'Επέτειος του Πολυτεχνείου', icon: '🕊️', theme: 'remembrance',
         blurb: 'Greece remembers the students of the Athens Polytechnic (1973). A day of memory, and no lessons.' },
     // --- winter
-    { key: 'christmas-break', kind: 'closure', break: true, startMd: '12-24', endMd: '01-08', throughWeekend: true, name: 'Christmas holidays', nameEl: 'Διακοπές Χριστουγέννων', icon: '🎄', theme: 'winter', type: 'christmas',
+    { key: 'christmas-break', kind: 'closure', break: true, startMd: '12-24', endMd: '01-07', throughWeekend: true, name: 'Christmas holidays', nameEl: 'Διακοπές Χριστουγέννων', icon: '🎄', theme: 'winter', type: 'christmas',
         blurb: 'Snowflakes, carols and melomakarona. The heroes are on winter leave!' },
     { key: 'christmas-eve', kind: 'feast', parent: 'christmas-break', md: '12-24', name: 'Christmas Eve', nameEl: 'Παραμονή Χριστουγέννων', icon: '🔔', theme: 'winter',
         blurb: 'Children sing the kalanta from door to door. The winter holidays begin!' },

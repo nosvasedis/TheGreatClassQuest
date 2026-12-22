@@ -56,9 +56,27 @@ export function firstPicturesReady(wait = 1500) {
     return Promise.race([Promise.all(FIRST.map(fetchPicture)), new Promise((resolve) => setTimeout(resolve, wait))]);
 }
 
-/** Resolves true once the waking and thanking poses can be painted whole (never a head without a body). */
+/** Resolves when every picture has arrived or failed. */
 export function allPicturesReady() {
-    return Promise.all(Object.keys(DRAGON_PICTURES).map(fetchPicture)).then((all) => all.every(Boolean));
+    return Promise.all(Object.keys(DRAGON_PICTURES).map(fetchPicture));
+}
+
+/** One <img> on the stage, asked for once more if it failed. Resolves whether it can be painted. */
+async function paintable(img, wait) {
+    const decoded = () => img.decode().then(() => true, () => false);
+    if (await decoded()) return true;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    const { src } = img;
+    img.src = src;
+    return decoded();
+}
+
+/**
+ * Resolves true only if every one of these <img> can be painted, so a pose is never shown with a
+ * part missing. It asks the stage's own pictures: a preloaded copy says nothing about a broken one.
+ */
+export function picturesWhole(imgs, { wait = 1200 } = {}) {
+    return Promise.all([...imgs].map((img) => paintable(img, wait))).then((all) => all.every(Boolean));
 }
 
 /** Lets go of the decoded pictures when the stage closes (the browser's cache keeps the files). */

@@ -19,6 +19,7 @@ import * as channel from './remoteChannel.js';
 import {
     validateCommand, CLASS_GENERAL, CLASS_FOLLOW, classifyFlick, slingshotPower, SLINGSHOT_MIN_POWER, createShakeDetector,
     isHostLive, HEARTBEAT_MS, HOST_LIVE_MS, formatTimerClock, clampTimerMinutes, pushSpellLog,
+    UNDO_MS, undoOffer, awardWithout,
     SHOWDOWN_SPLITS, SHOWDOWN_GOAL_MIN, SHOWDOWN_GOAL_MAX, normalizeShowdownRules, forgeShowdownTeams, showdownTeamLooks,
     packShowdownTeams, isGrowthLeague, showdownModeFor
 } from './remoteCore.mjs';
@@ -43,7 +44,6 @@ const LITE = (() => { try { return detectLowPowerTier(); } catch { return false;
 const STILL = (() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })();
 const ROOT_ID = 'quest-wand';
 const HOLD_MS = 1500;
-const UNDO_MS = 60_000;
 
 let wand = null;
 
@@ -95,10 +95,11 @@ export async function openWand({ sessionId = '' } = {}) {
         lastPanelKind: '',
         sheetKind: '',
         award: { heroIds: [], reason: '' },
-        // the last star sent, while it can still be taken back from the strip: { ids, who, stars, at }
+        // the last star sent, while it can still be taken back from the strip (remoteCore.mjs#undoOffer)
         lastAward: null,
         pending: new Map(),
         classOverride: '',
+        classSeq: 0,
         gesture: false,
         renderQueued: false,
         timers: [],
@@ -346,7 +347,6 @@ function onSession(data, { fromCache = false } = {}) {
         // Another class is in the room: last class's picks and award sheet go.
         wand.picked.clear();
         wand.multi = false;
-        wand.lastAward = null;
         if (wand.sheetKind === 'award') closeSheet();
     }
     syncLink();
@@ -417,10 +417,9 @@ function showResult(result) {
     if (result.message) wand.spells = pushSpellLog(wand.spells, { at: Date.now(), ok: result.ok, text: result.message });
     if (wand.sheetKind === 'spells') wand.sheet.innerHTML = spellsSheetHtml(wand.spells, Date.now(), { bound: wand.root.dataset.phase === 'bound' });
     if (!result.ok) {
-        // The projector said no: undo anything shown optimistically.
-        wand.pending.clear();
-        wand.lastAward = null;
-        wand.classOverride = '';
+        // The projector said no: undo what that one command showed optimistically, and nothing else.
+        dropAward(result.seq);
+        if (result.seq === wand.classSeq) wand.classOverride = '';
         if (wand.mode === 'stars') render();
         buzz([40, 50, 40]);
         if (result.message) toast(result.message, 'warn');
@@ -428,6 +427,12 @@ function showResult(result) {
     }
     if (result.message && !wand.suppressNextOk) toast(result.message, 'ok');
     wand.suppressNextOk = false;
+}
+
+/** The star carried by command `seq` never landed: its hero stops shining and leaves the Undo. */
+function dropAward(seq) {
+    for (const [id, p] of wand.pending) if (p.seq === seq) wand.pending.delete(id);
+    wand.lastAward = awardWithout(wand.lastAward, (s) => s.seq === seq);
 }
 
 // ─── Sending ────────────────────────────────────────────────────────────────
@@ -446,7 +451,7 @@ function send(type, payload = {}) {
     channel.sendCommand(wand.sessionId, cmd).catch((e) => {
         console.warn('Quest Remote: send failed', e);
         if (!wand) return;
-        if (type === 'award' && payload.studentId) { wand.pending.delete(payload.studentId); render(); }
+        if (type === 'award') { dropAward(cmd.clientSeq); render(); }
         // Refused (not offline): the school's Firestore rules are older than this Wand.
         toast(isRefused(e) ? 'The projector refused this spell: the school rules need updating' : 'Not sent: check the connection', 'warn');
     });
@@ -837,7 +842,7 @@ function render({ fresh = false } = {}) {
     }
     wand.centredTab = onTab;
     if (wand.lastAward && Date.now() - wand.lastAward.at > UNDO_MS) wand.lastAward = null;
-    const now = nowStripHtml(wand.stage, { mode: wand.mode, lastStar: wand.lastAward });
+    const now = nowStripHtml(wand.stage, { mode: wand.mode, lastStar: undoOffer(wand.lastAward, currentClassId(), Date.now()) });
     if (now !== wand.lastNow) {
         wand.lastNow = now;
         const strip = wand.root.querySelector('[data-qw-now]');
@@ -1076,22 +1081,21 @@ function sendStar(stars) {
     const { reason } = wand.award;
     const heroes = awardHeroes().filter((h) => !(h.stars > 0) && !h.away);
     if (!reason || ![1, 2, 3].includes(stars) || !heroes.length) return;
-    let sent = 0;
+    const sent = [];
     for (const hero of heroes) {
         if (!send('award', { studentId: hero.id, reason, stars })) continue;
-        wand.pending.set(hero.id, { stars, at: Date.now() });
-        sent += 1;
+        wand.pending.set(hero.id, { stars, at: Date.now(), seq: wand.seq });
+        sent.push({ id: hero.id, first: hero.first, seq: wand.seq });
     }
-    if (!sent) return;
+    if (!sent.length) return;
     buzz(stars >= 3 ? [20, 30, 20, 30, 60] : stars === 2 ? [20, 30, 40] : [30]);
     const starEl = wand.sheet.querySelector('[data-qw-star]');
     starEl?.classList.add('is-flying');
     // one star per award: a second tap while it flies must not send another
     wand.sheet.querySelectorAll('[data-qw-give], [data-qw-star]').forEach((b) => { b.disabled = true; });
-    wand.suppressNextOk = sent === 1;
-    const ids = heroes.map((h) => h.id);
-    const who = sent === 1 ? heroes[0].first : `${sent} heroes`;
-    wand.lastAward = { ids, who, stars, at: Date.now() };
+    wand.suppressNextOk = sent.length === 1;
+    const who = sent.length === 1 ? sent[0].first : `${sent.length} heroes`;
+    wand.lastAward = { classId: currentClassId(), sent, stars, at: Date.now() };
     setTimeout(() => {
         closeSheet();
         wand.multi = false;
@@ -1103,14 +1107,12 @@ function sendStar(stars) {
 
 /** Takes back the star just sent (the strip's Undo): one command per hero, and only what was sent stays undone. */
 function undoLastAward() {
-    const last = wand?.lastAward;
-    if (!last) return;
-    const left = last.ids.filter((id) => {
-        if (!send('undo', { studentId: id })) return true;
+    if (!wand || !undoOffer(wand.lastAward, currentClassId(), Date.now())) return;
+    wand.lastAward = awardWithout(wand.lastAward, ({ id }) => {
+        if (!send('undo', { studentId: id })) return false;
         wand.pending.delete(id);
-        return false;
+        return true;
     });
-    wand.lastAward = left.length ? { ...last, ids: left, who: left.length === 1 ? last.who : `${left.length} heroes` } : null;
     buzz(15);
     render();
 }
@@ -1205,7 +1207,7 @@ function wireEvents(root) {
         }
         if (act === 'undo') {
             const id = t.closest('[data-id]')?.dataset.id;
-            if (id && send('undo', { studentId: id })) { wand.pending.delete(id); if (wand.lastAward?.ids.includes(id)) wand.lastAward = null; buzz(15); closeSheet(); render(); }
+            if (id && send('undo', { studentId: id })) { wand.pending.delete(id); wand.lastAward = awardWithout(wand.lastAward, (s) => s.id === id); buzz(15); closeSheet(); render(); }
             return;
         }
         if (act === 'shake-pick') { enableMotionPermission(); summon(); return; }
@@ -1257,7 +1259,7 @@ function wireEvents(root) {
             // General view and Follow the schedule are settled by the projector; a class shows at once.
             const special = id === CLASS_GENERAL || id === CLASS_FOLLOW;
             if (send('class', { classId: id })) {
-                if (!special) { wand.classOverride = id; wand.classOverrideAt = Date.now(); }
+                if (!special) { wand.classOverride = id; wand.classOverrideAt = Date.now(); wand.classSeq = wand.seq; }
                 wand.picked.clear(); buzz(10); closeSheet(); render();
             }
             return;

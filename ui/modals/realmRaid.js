@@ -145,7 +145,7 @@ function render(view) {
         hall.parts = { '.rr-hud': hudHtml(view, options), '.rr-dockbox': dockHtml(view, options) };
     } else {
         const breaks = hall.last && !hall.last.status.broken && view.status.broken;
-        if (key !== hall.worldKey && !breaks) root.querySelector('.rr-worldbox').innerHTML = hallWorldHtml(view, options);
+        if (key !== hall.worldKey && !breaks) drawWorld(view);
         else updateGlass(view, focusId);
         if (breaks) breakShield(view);
         root.querySelector('.rr-hall').classList.toggle('is-broken', view.status.broken);
@@ -156,6 +156,12 @@ function render(view) {
     hall.worldKey = key;
     syncMusic(view);
     hall.last = view;
+}
+
+/** Paints the whole place again, as this view has it. */
+function drawWorld(view) {
+    hall.worldDue = false;
+    hall.root.querySelector('.rr-worldbox').innerHTML = hallWorldHtml(view, { focusId: hall.focusId, lite: hall.lite });
 }
 
 /** Lets the light in each pane move to where it is now, instead of drawing the picture again. */
@@ -174,12 +180,13 @@ function updateGlass(view, focusId) {
 
 /** The shield breaks while the hall is open: the glass flies apart, then Eldhorn bows. */
 function breakShield(view) {
+    hall.worldDue = true;
     hall.root.querySelector('.rr-worldbox .eld-shield')?.classList.add('is-broken');
     playRaidSfx('shatter');
     strikesModule().then((mod) => mod.shatterFx(hall?.root, view, { lite: hall?.lite, still: reducedMotion() })).catch(warn('light'));
     const { root } = hall;
     setTimeout(() => {
-        if (hall?.root === root && !hall.battle) root.querySelector('.rr-worldbox').innerHTML = hallWorldHtml(hall.view(), { focusId: hall.focusId, lite: hall.lite });
+        if (hall?.root === root && hall.worldDue) drawWorld(hall.view());
     }, 1900);
 }
 
@@ -238,6 +245,8 @@ async function strike(mode) {
         const { playStrikes } = await strikesModule();
         if (hall !== mine || hall.focusId !== focusId) return;
         closeOver();
+        // The shield broke a moment ago: the heroes step into the place as it is now, not behind the old glass.
+        if (hall.worldDue) drawWorld(view);
         hall.battle = playStrikes({
             root: hall.root, view, classId: focusId, battle, lite: hall.lite, still: reducedMotion(),
             onSeen: (turn) => saveBattleSeen(view, focusId, battle.day, turn)
@@ -420,7 +429,7 @@ export async function openRaidHall({ view: given = null, focusId = '', raidId = 
     root.setAttribute('aria-labelledby', 'rr-hall-title');
     document.body.appendChild(root);
     hall = {
-        root, focusId, opener, last: null, parts: {}, worldKey: '', battle: null, starting: false, revealing: false, heroCard: null,
+        root, focusId, opener, last: null, parts: {}, worldKey: '', worldDue: false, battle: null, starting: false, revealing: false, heroCard: null,
         lite: detectLowPowerTier() || reducedMotion(), view: source, given: Boolean(given), roster, year, now, musicSeason: ''
     };
     root.addEventListener('click', onClick);

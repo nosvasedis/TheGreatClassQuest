@@ -7,6 +7,7 @@ import {
     classifyFlick, slingshotPower, SLINGSHOT_MIN_POWER, createShakeDetector,
     cleanPadLabel, buildPadActions, buildStageSummary, stageFingerprint,
     createShowdown, scoreShowdown, showdownStandings, showdownWinners, showdownBarLevels, showdownPanel,
+    undoOffer, awardWithout, UNDO_MS,
     isGrowthLeague, formatTimerClock, timerFraction, CAST_TAB_IDS
 } from '../features/questRemote/remoteCore.mjs';
 import { showdownHtml, showdownFinaleHtml, growthFlower, bindingHtml, timerHtml } from '../features/questRemote/remoteStageView.mjs';
@@ -20,6 +21,19 @@ test('command types match the Firestore rules allowlist', () => {
     assert.ok(block, 'validRemoteCommand lists the types');
     const ruleTypes = [...block[1].matchAll(/'([a-z]+)'/g)].map((m) => m[1]).sort();
     assert.deepEqual(ruleTypes, [...REMOTE_COMMAND_TYPES].sort());
+});
+
+test('Undo belongs to its award and its class', () => {
+    const award = { classId: 'A', stars: 2, at: 1000, sent: [{ id: 's1', first: 'Maria', seq: 5 }, { id: 's2', first: 'Nikos', seq: 6 }] };
+    assert.deepEqual(undoOffer(award, 'A', 2000), { stars: 2, who: '2 heroes' });
+    assert.equal(undoOffer(award, 'B', 2000), null, 'never offered in another class');
+    assert.equal(undoOffer(award, '', 2000), null);
+    assert.equal(undoOffer(award, 'A', 1001 + UNDO_MS), null);
+    assert.equal(undoOffer(null, 'A', 2000), null);
+    assert.equal(awardWithout(award, (s) => s.seq === 9), award, 'another command failing leaves it alone');
+    const one = awardWithout(award, (s) => s.seq === 5);
+    assert.deepEqual(undoOffer(one, 'A', 2000), { stars: 2, who: 'Nikos' });
+    assert.equal(awardWithout(one, (s) => s.seq === 6), null);
 });
 
 test('validateCommand accepts good commands and refuses bad ones', () => {

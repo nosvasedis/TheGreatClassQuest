@@ -20,7 +20,7 @@ import '../../styles/quiet_dragon_lair.css';
 import { quietDragonSound, warmQuietDragonSounds } from '../../features/quietDragonSounds.js';
 import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { quietDragonHtml } from '../quietDragonArt.js';
-import { firstPicturesReady, allPicturesReady, releasePictures } from '../quietDragonPictures.js';
+import { firstPicturesReady, allPicturesReady, picturesWhole, releasePictures } from '../quietDragonPictures.js';
 import { portalAvailable, pointOf, openGate, closeGate, frames } from '../quietDragonPortal.js';
 import { lairBackHtml, lairFrontHtml, journeyHtml, flyCamera, settleCamera, CAVE_Z_END, easeInCamera } from '../quietDragonCave.js';
 import {
@@ -138,9 +138,11 @@ export function openQuietDragon({ from = 'header', lite: forceLite = null, origi
         Promise.race([warmQuietDragonSounds().catch(() => {}), new Promise((r) => setTimeout(r, 320))]),
         firstPicturesReady(1500)
     ]);
-    // The other poses follow. Until they are here the sleeping dragon only opens its eye.
+    // The other poses follow. Until they are here, all of them whole, the sleeping dragon only opens its eye.
     const el = stage;
-    warmed.then(allPicturesReady).then(() => el.classList.add('has-poses'));
+    warmed.then(allPicturesReady)
+        .then(() => picturesWhole(el.querySelectorAll('.qd-pose--awake .qd-pic, .qd-pose--pleased .qd-pic')))
+        .then((whole) => { if (whole) el.classList.add('has-poses'); });
     if (gate) {
         const at = pointOf(origin) || { x: window.innerWidth / 2, y: window.innerHeight * 0.62, size: 30 };
         warmed.then(() => (stage && seq === openSeq ? openGate(at, { lite, cover: reveal, sound: () => quietDragonSound('open') }) : false))

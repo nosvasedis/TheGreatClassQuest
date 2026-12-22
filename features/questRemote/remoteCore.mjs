@@ -494,6 +494,26 @@ export function timerLabelFor(seconds) {
     return seconds % 60 === 0 && m >= 1 ? `${m} min` : 'Timer';
 }
 
+// ─── The last star, while it can still be taken back ────────────────────────
+// An award is { classId, stars, at, sent: [{ id, first, seq }] }: it belongs to the class it was given
+// in, and each hero to the command (`seq`) that carried their star.
+
+export const UNDO_MS = 60_000;
+
+/** What the strip's Undo offers in this class right now: { who, stars }, or null. */
+export function undoOffer(award, classId, now) {
+    if (!award?.sent?.length || !classId || award.classId !== classId || now - award.at > UNDO_MS) return null;
+    return { stars: award.stars, who: award.sent.length === 1 ? award.sent[0].first : `${award.sent.length} heroes` };
+}
+
+/** The award without the heroes `drop` picks out; null once nobody is left in it. */
+export function awardWithout(award, drop) {
+    if (!award) return null;
+    const sent = award.sent.filter((s) => !drop(s));
+    if (sent.length === award.sent.length) return award;
+    return sent.length ? { ...award, sent } : null;
+}
+
 /** Recent spells: newest first, at most `max`, each { at, ok, text }. Pure, so the Wand and tests share it. */
 export function pushSpellLog(log, entry, max = 12) {
     const text = cleanPadLabel(entry?.text, 90);

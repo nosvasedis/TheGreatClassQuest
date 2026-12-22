@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { PLACES, ANCHORS } from '../ui/quietDragonLayers.mjs';
-import { DRAGON_PICTURES } from '../ui/quietDragonPictures.js';
+import { DRAGON_PICTURES, picturesWhole } from '../ui/quietDragonPictures.js';
 import { quietDragonHtml } from '../ui/quietDragonArt.js';
 import { lairBackHtml, lairFrontHtml, journeyHtml } from '../ui/quietDragonCave.js';
 import { HOARD_PIECES } from '../features/quietDragonCore.mjs';
@@ -27,6 +27,14 @@ test('the stage uses every picture and holds all eight treasures', () => {
     for (const [name, url] of Object.entries(DRAGON_PICTURES)) assert.ok(html.includes(url), name);
     for (let n = 1; n <= HOARD_PIECES; n++) assert.equal(html.split(`data-hoard="${n}"`).length, 2, `treasure ${n}`);
     assert.ok(!/NaN|undefined/.test(html));
+});
+
+test('a pose counts as whole only when every one of its pictures can be painted', async () => {
+    // `fails`: how many times this picture fails before it loads
+    const img = (fails) => ({ src: 'x.webp', tries: 0, decode() { this.tries += 1; return this.tries > fails ? Promise.resolve() : Promise.reject(new Error('broken')); } });
+    assert.equal(await picturesWhole([img(0), img(0)], { wait: 0 }), true);
+    assert.equal(await picturesWhole([img(0), img(1)], { wait: 0 }), true, 'a failed picture is asked for once more');
+    assert.equal(await picturesWhole([img(0), img(9)], { wait: 0 }), false);
 });
 
 test('joints and nostrils lie inside the picture', () => {

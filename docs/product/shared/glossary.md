@@ -76,7 +76,7 @@ Use these names exactly, in the classroom and when you talk to parents. Mixing t
 | **Showdown Arena** | Quest Remote team race on the projector; the teacher gives the points; optional Teamwork star for winners | Quiz of the Week (Elite, individual turns); Bounties (class star-vs-timer) |
 | **Ember Oath** | A small personal promise a child chooses; checked in with 🔥 / 🕯️ / 🌙 | Quest Assignment (homework); Hero’s Goal (Oracle text) |
 | **Star-Ember** | Keepsake in the Trophy Room for a kept oath (the Star Path gifts of Gold and rare stars come separately) | Stars; Starfall; Growth Starfall |
-| **Realm Raid** | Three times a year (before Christmas, before Clean Monday, the last school week) every class fights Eldhorn the Realm Guardian together; one shield shard per class, sized to that class's own Team Quest pace | Team Quest (class vs class each month); Bounty |
+| **Realm Raid** | Three school weeks a year (before Christmas, before Clean Monday, early June) every class fights Eldhorn the Realm Guardian together; one shield shard per class, sized to that class's own Team Quest pace | Team Quest (class vs class each month); Bounty |
 | **Raid Hero** | The child in each class who struck the Realm Raid shield in the most raid lessons; wins one festival treasure when the school wins | Quiz Champion; Prodigy |
 | **Hero Seal** | A wax-seal milestone in a child's Seal Book (Scholar's Folio → Seals, Trophy Room); worth no stars or Gold | Hero Path seals (the stages of a Hero Path); Map Journal stamps |
 | **Class constellation** | The Campfire sky: one star per oath kept this year. The telescope zooms those same stars; each promise kind has its own figure | Team Quest map; Hall of Heroes |

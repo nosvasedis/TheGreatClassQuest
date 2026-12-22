@@ -36,7 +36,7 @@ import { shouldShowQuizButton } from './quizOfTheWeek.js';
 import { quizLaunchButtonHtml } from '../ui/modals/quizStageMarkup.js';
 import { sumLiveMonthlyStarsFromStudentScores, getAwardLogMonthlyStarCredit } from './awardLogReasonMeta.js';
 import { escapeHtml } from './roles/shared.js';
-import { getRaidView, raidPill, subscribeRaid, openRealmRaid } from './realmRaid.js';
+import { getRaidView, raidPill, subscribeRaid, openRealmRaid, hasNewRaidStory } from './realmRaid.js';
 import {
     resolveScheduleEmptyState
 } from '../utils/scheduleEmptyState.js';
@@ -1412,13 +1412,13 @@ function raidPillHtml() {
         title: pill.title,
         tag: pill.tag,
         tagName: 'button',
-        extraClass: pill.won ? 'is-won' : '',
-        attrs: `id="home-raid-pill" data-home-raid data-sig="${escapeHtml(raidPillSig(pill))}" aria-label="Open the Realm Raid"`
+        extraClass: `${pill.won ? 'is-won' : ''}${hasNewRaidStory() ? ' has-story' : ''}`,
+        attrs: `id="home-raid-pill" data-home-raid data-sig="${escapeHtml(raidPillSig(pill))}" aria-label="${escapeHtml(`Open the Realm Raid. ${pill.title}${hasNewRaidStory() ? '. A new story is waiting' : ''}`)}"`
     });
 }
 
 function raidPillSig(pill) {
-    return pill ? [pill.eyebrow, pill.title, pill.won ? 1 : 0].join('|') : '';
+    return pill ? [pill.eyebrow, pill.title, pill.won ? 1 : 0, hasNewRaidStory() ? 1 : 0].join('|') : '';
 }
 
 let raidPillWatch = false;

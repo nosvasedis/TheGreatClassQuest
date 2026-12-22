@@ -122,19 +122,19 @@ Team Quest **resets each calendar month**. Guild Hall does **not**. Do not mix t
 
 ## Realm Raid: the whole school on one side
 
-Three times a year the whole school stops racing and fights together. **Eldhorn**, a great crystal-antlered stag who guards the Realm, comes for one week in a festival coat:
+Three times a year the whole school stops racing and fights together. **Eldhorn**, a great crystal-antlered stag who guards the Realm, comes for one school week, Monday to Friday, in a festival coat:
 
 | Raid | When |
 |------|------|
-| **The Winter Raid** | The 7 days before the Christmas holiday starts (from the school's holiday list; 16 to 22 December if none is saved) |
-| **The Carnival Raid** | The 7 days before Clean Monday |
-| **The Summer Raid** | The last school week: the 7 days before the school year closes, never later than 14 June |
+| **The Winter Raid** | The week before the last school week before Christmas (from the school's holiday list) |
+| **The Carnival Raid** | The last school week before Clean Monday |
+| **The Summer Raid** | The first week of June, or earlier if the school year closes before it ends |
 
-A week before, a **Realm Raid** pill appears on Home ("Eldhorn arrives in 5 days"). It stays for ten days after the raid with the result. On the projector the remote gets a shield button, and the deck has a Realm Raid card.
+A week before, a **Realm Raid** pill appears on Home ("Eldhorn arrives in 5 days"). It stays for ten days after the raid with the result. A small gold dot on it means there is a new story to watch. On the projector the remote gets a shield button, and the deck has a Realm Raid card.
 
-**The shield is fair by design.** It is made of one **shard** per class. A shard's size is what that class's own Team Quest map expects from it in its raid lessons, at 80%: heroes × raid lessons × the class's normal stars per lesson. A class of 8 that meets once has a small shard; a class of 16 that meets twice has a big one. The same normal, good week breaks either of them. Leagues don't change it, and a cancelled lesson or a holiday shrinks the shard.
+**The shield is fair by design.** It is a ring of glass with one **shard** per class. A shard's size is what that class's own Team Quest map expects from it in its raid lessons, at 80%: heroes × raid lessons × the class's normal stars per lesson. A class of 8 that meets once has a small shard; a class of 16 that meets twice has a big one. The same normal, good week breaks either of them. Leagues don't change it, and a cancelled lesson or a holiday shrinks the shard.
 
-**Every star counts.** Every star any class earns that week sends light into its shard. Stars past a class's shard keep helping the school. When all the stars together fill the whole shield, it breaks for everyone, and the victory moment plays on whichever screen is open (once per device).
+**Every star counts.** Every star any class earns that week sends light into its shard. Stars past a class's shard keep helping the school. When all the stars together fill the whole shield, it breaks for everyone, and the victory film waits until you press the raid pill.
 
 | Spoils | Who | What |
 |--------|-----|------|
@@ -146,7 +146,13 @@ The **Raid Hero** is the child who struck the shield in the most of the class's 
 
 Each teacher's app pays its own classes, once, and you get the usual notification when it does. **Nothing is ever taken away**: if the shield holds, Eldhorn bows and comes back next term.
 
-Tap the pill to open the **Raid Hall**: Eldhorn and the shield, the stars so far, your class's shard, the spoils, and **The Alliance**, a banner for every class. Tap a banner to feature that class. While the hall is open, new stars fly from a class's banner into its shard.
+**Nothing starts on its own.** Press the pill (or the shield button on the projector remote, or the raid on the Quest Calendar). If the class chosen in the header has a new story, a short film plays first, once; Skip or Esc closes it. Then the **Raid Hall** opens.
+
+In the hall Eldhorn stands inside his shield of glass. The big number is how many stars are left to break it. At the bottom is one class: its glass, its stars, and every hero by name. Press any piece of the glass, or the arrows, to see another class.
+
+- **Strike the shield!** Each hero who earned stars today steps up alone and strikes with their own hero class's move. More stars that day, a bigger move. Tap for the next hero, or press Skip all. If nobody has struck today, it shows the class's last raid day.
+- While the hall is open, new stars fly into their class's glass as you give them.
+- The buttons at the top play the story again, turn the music on or off, and open the other raids of the year, what the stars were for, and how the raid works.
 
 ## Plan notes
 

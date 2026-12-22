@@ -1,19 +1,18 @@
-// Realm Raid preview: the hall, the victory moment and the projector card on a made-up school,
-// no Firebase. /realm-raid-preview.html?season=winter|carnival|summer&phase=herald|active|broken|legendary|won|held
-//   &view=hall|victory|card|help[&lite=1][&shot=1][&focus=<classId>]
+// Realm Raid preview: the hall and the projector card on a made-up school, no Firebase.
+// /realm-raid-preview.html?season=winter|carnival|summer&phase=herald|active|broken|legendary|won|held
+//   &view=hall|menu|card|help[&shot=1][&focus=<classId>][&many=1][&count=n][&heroes=n][&names=n][&hero=1][&hit=ms][&break=ms]
 import './styles/tokens.css'; // shared fonts + tokens (this preview skips style.css)
 import './styles/gold_coin.css';
-import './styles/realm_raid.css';
+import './styles/realm_raid_world.css';
 import './styles/realm_raid_card.css';
-import { raidWindow, findRaid, computeShares, raidStatus, addDays, dayKey, getRaidSeason, raidDays } from './features/realmRaidCore.mjs';
-import { bandHeroes } from './features/realmRaidHeroes.mjs';
-import { menuSheetHtml, hallHtml, howItWorksHtml, victoryHtml, raidCardHtml, skyHtml, stageHtml } from './ui/modals/realmRaidView.mjs';
+import { raidWindow, findRaid, computeShares, raidStatus, addDays, dayKey, raidDays } from './features/realmRaidCore.mjs';
+import { raidCardHtml } from './ui/modals/realmRaidView.mjs';
+import { openRaidHall, rerenderRaidHall } from './ui/modals/realmRaid.js';
 
 const params = new URLSearchParams(location.search);
 const seasonId = ['winter', 'carnival', 'summer'].includes(params.get('season')) ? params.get('season') : 'winter';
 const phase = params.get('phase') || 'active';
 const viewName = params.get('view') || 'hall';
-const lite = params.has('lite');
 if (params.has('shot')) document.body.classList.add('pv-shot');
 
 const holidays = [{ start: '2026-12-23', end: '2027-01-07' }];
@@ -104,72 +103,49 @@ const byDayClassReason = params.get('today') === '0' ? {} : { [today]: Object.fr
 const FACE = (hue) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='hsl(${hue},70%,78%)'/><circle cx='32' cy='38' r='20' fill='#f6c9a6'/><path d='M12,30 C12,10 52,10 52,30 C46,22 18,22 12,30 Z' fill='hsl(${(hue + 180) % 360},45%,30%)'/><circle cx='25' cy='38' r='3' fill='#1b1630'/><circle cx='39' cy='38' r='3' fill='#1b1630'/><path d='M25,47 C29,51 35,51 39,47' stroke='#1b1630' stroke-width='2.5' fill='none' stroke-linecap='round'/></svg>`)}`;
 const FIRST = ['Maria', 'Nikos', 'Eleni', 'Giorgos', 'Sofia', 'Dimitris', 'Katerina', 'Yannis', 'Anna', 'Kostas', 'Christina', 'Petros'];
 const studentsByClass = Object.fromEntries(classes.map((c, ci) => [c.id, Array.from({ length: 7 }, (_, k) => ({
-    id: `${c.id}s${k}`, name: FIRST[(ci * 3 + k) % FIRST.length], avatar: (k + ci) % 3 === 2 ? '' : FACE((ci * 47 + k * 61) % 360),
+    id: `${c.id}s${k}`, name: FIRST[(ci * 3 + k) % FIRST.length], fullName: FIRST[(ci * 3 + k) % FIRST.length], avatar: (k + ci) % 3 === 2 ? '' : FACE((ci * 47 + k * 61) % 360),
     heroClass: [...HERO_CLASSES, ''][(ci + k * 2) % 9]
 }))]));
 const DAY_STARS = [1, 1.5, 2, 3, 4.5, 1, 6];
 const byDayClassHero = { [today]: {} };
-Object.entries(byDayClass[today] || {}).forEach(([id]) => studentsByClass[id].forEach((s, k) => { if (k < (params.get('heroes') ? Number(params.get('heroes')) : 7)) (byDayClassHero[today][id] ||= {})[s.id] = DAY_STARS[k % DAY_STARS.length]; }));
+if (params.get('today') !== '0' && phase !== 'herald') shares.filter((sh) => sh.share).forEach(({ classId: id }) => studentsByClass[id].forEach((s, k) => { if (k < (params.get('heroes') ? Number(params.get('heroes')) : 7)) (byDayClassHero[today][id] ||= {})[s.id] = DAY_STARS[k % DAY_STARS.length]; }));
 const byHeroAll = Object.fromEntries(Object.values(studentsByClass).flat().map((s, k) => [s.id, { studentId: s.id, stars: (k * 7) % 9 }]));
 const view = { raid: live, status, rows, guilds: { dragon_flame: 64, grizzly_might: 51.5, owl_wisdom: 72, phoenix_rising: 58 }, tally: { byClass, byHero: byHeroAll, byDay, byDayClass, byClassReason, byDayClassReason, byDayClassHero }, record: {}, loading: false, next, brokenOn: ['broken', 'legendary', 'won'].includes(phase) ? addDays(raid.start, 3).getTime() : null };
-const HEROES = ['Maria Papadopoulou', 'Nikos Georgiou', 'Eleni Dimitriou', 'Giorgos Ioannou', 'Sofia Konstantinou', 'Dimitris Nikolaou', 'Katerina Pappa', 'Yannis Vlachos', 'Anna Michailidou', 'Kostas Karras', 'Maria Antoniou', 'Christina Lamprou', 'Petros Alexiou', 'Ioanna Zervou'];
-const struck = phase === 'herald' ? 0 : phase === 'active' ? 9 : 12;
-const roster = HEROES.map((full, i) => {
-    const first = full.split(' ')[0];
-    const dup = HEROES.filter((h) => h.split(' ')[0] === first).length > 1;
-    return { id: `s${i}`, name: dup ? `${first} ${full.split(' ')[1][0]}.` : first, fullName: full, heroClass: HERO_CLASSES[(i * 3) % HERO_CLASSES.length], stars: i < struck ? 1 + (i % 3) : 0 };
-}).sort((a, b) => a.name.localeCompare(b.name));
+// The class on the card: its heroes, with the stars of the week (never fewer than today's).
+const EXTRA = ['Vasilis', 'Despina', 'Thanos', 'Marina', 'Alexandros', 'Zoe', 'Stelios', 'Irini', 'Michalis', 'Fotini', 'Lefteris', 'Chrysa', 'Panos', 'Rena', 'Takis', 'Evi', 'Manos', 'Ioanna'];
+const rosterOf = (v, id) => [...(studentsByClass[id] || []), ...EXTRA.slice(0, Math.max(0, (Number(params.get('names')) || 12) - 7)).map((name, k) => ({ id: `${id}x${k}`, name, avatar: k % 3 ? FACE(k * 47 % 360) : '', heroClass: HERO_CLASSES[k % 8] }))]
+    .map((h, k) => ({ ...h, stars: phase === 'herald' ? 0 : Math.max(byDayClassHero[today]?.[id]?.[h.id] || 0, k < 9 ? k % 4 : 0) }));
 const yearState = { winter: 'won', carnival: 'soon', summer: 'soon' };
 const year = ['winter', 'carnival', 'summer'].map((s) => {
     const w = raidWindow(s, 2026, { holidays });
     return { raidId: w.raidId, season: w.season, start: w.start, state: s === seasonId ? (phase === 'active' || phase === 'broken' || phase === 'legendary' ? 'live' : phase === 'won' ? 'won' : phase === 'held' ? 'held' : 'soon') : yearState[s] };
 });
 const focusId = params.get('focus') || 'c3';
-const heroCard = params.has('hero') ? {
-    name: 'Maria Papadopoulou', days: 2, stars: 5.5,
-    faceHtml: '<span class="ct-face rr-hero__face" style="--ct-tone:#ec4899">M</span>',
-    prize: { kind: 'treasure', name: seasonId === 'winter' ? 'Starlit Snow Globe' : 'Masquerade Mask', icon: seasonId === 'winter' ? '🌟' : '🎭' }
-} : null;
+if (params.has('hero')) view.rows.forEach((r) => { r.receipt = { hero: { studentId: 'x', days: 2, stars: 5.5, prize: { kind: 'treasure', name: 'Starlit Snow Globe', icon: '🌟' } } }; });
 
 const root = document.getElementById('pv-root');
-if (viewName === 'coats') {
-    root.innerHTML = `<div style="position:fixed;inset:0;display:grid;grid-template-columns:repeat(3,1fr);">${['winter', 'carnival', 'summer'].map((s, i) => `
-        <div class="rr-hall--${s}" style="position:relative;overflow:hidden;display:grid;place-items:center;">
-            ${skyHtml(s, { lite })}
-            <div class="rr-stage" style="width:96%;">${stageHtml(getRaidSeason(s), { mood: i === 1 ? 'brace' : 'proud', rows, pct: [0.35, 0.6, 0.8][i], prefix: 'pc' + s, lite })}</div>
-            <p style="position:absolute;bottom:4%;left:0;right:0;text-align:center;color:#fff;font:400 1.4rem 'Fredoka One',sans-serif;">${getRaidSeason(s).coat}</p>
-        </div>`).join('')}</div>`;
-} else if (viewName === 'victory') {
-    root.innerHTML = `<div class="rr-host rr-host--victory is-open">${victoryHtml(view, { legendary: phase === 'legendary', lite })}</div>`;
-} else if (viewName === 'card') {
+if (viewName === 'card') {
     root.innerHTML = `<div class="pv-card"><div class="sky-card"><h3>🛡️ ${live.season.name}</h3>${raidCardHtml(view, { focusId })}</div></div>`;
 } else {
-    root.innerHTML = `<div class="rr-host is-open">${hallHtml(view, { focusId, heroCard, canReveal: params.has('reveal'), lite, roster, year, now: day, intro: params.has('intro') })}</div>`;
-    if (viewName === 'help') root.querySelector('.rr-hall').insertAdjacentHTML('beforeend', howItWorksHtml(view));
-    if (viewName === 'menu') root.querySelector('.rr-hall').insertAdjacentHTML('beforeend', menuSheetHtml(view, { year }));
+    await openRaidHall({ view, focusId, roster: rosterOf, year: () => year, now: () => day });
+    if (viewName !== 'hall') document.querySelector('[data-rr-menu]').click();
+    if (viewName === 'help') document.querySelector('[data-rr-help]').click();
+    // ?hit=ms: a few more stars arrive while the hall is open. ?break=ms: enough to break the shield.
+    const more = (share) => {
+        const rowsMore = view.rows.map((r, i) => {
+            const extra = share ? Math.max(0, Math.ceil(r.share * 1.05 - r.stars)) : i % 3 === 0 && r.share ? 2 + i : 0;
+            const stars = r.stars + extra;
+            return { ...r, stars, pct: r.share ? stars / r.share : 0, valor: stars >= r.share, reasons: { ...r.reasons, [REASONS[i % 4]]: (r.reasons[REASONS[i % 4]] || 0) + extra } };
+        });
+        const dealt = rowsMore.reduce((sum, r) => sum + r.stars, 0);
+        rerenderRaidHall({ ...view, rows: rowsMore, status: { ...view.status, dealt, broken: dealt >= view.status.hp }, tally: { ...view.tally, byClassReason: Object.fromEntries(rowsMore.map((r) => [r.classId, r.reasons])) } });
+    };
+    if (params.has('hit')) setTimeout(() => more(false), Number(params.get('hit')) || 2500);
+    if (params.has('break')) setTimeout(() => more(true), Number(params.get('break')) || 2500);
 }
 
 const links = [];
 for (const s of ['winter', 'carnival', 'summer']) links.push(`<a href="?season=${s}&phase=${phase}&view=${viewName}">${s}</a>`);
 for (const p of ['herald', 'active', 'broken', 'legendary', 'won', 'held']) links.push(`<a href="?season=${seasonId}&phase=${p}&view=${viewName}">${p}</a>`);
-for (const v of ['hall', 'menu', 'victory', 'card', 'help', 'coats']) links.push(`<a href="?season=${seasonId}&phase=${phase}&view=${v}">${v}</a>`);
+for (const v of ['hall', 'menu', 'card', 'help']) links.push(`<a href="?season=${seasonId}&phase=${phase}&view=${v}">${v}</a>`);
 document.getElementById('pv-toolbar').innerHTML = links.join('');
-
-// ?hit=1 opens the real hall, then sends a few more stars to show the bolts and damage numbers.
-if (params.has('hit') || params.has('real')) {
-    const { openRaidHall, rerenderRaidHall } = await import('./ui/modals/realmRaid.js');
-    root.innerHTML = '';
-    await openRaidHall({
-        view, focusId, roster: () => roster, year: () => year, now: () => day,
-        heroes: (v, id) => Object.fromEntries((studentsByClass[id] || []).map((s) => [s.id, s])),
-        bands: (v) => Object.fromEntries(v.rows.map((r) => [r.classId, bandHeroes(studentsByClass[r.classId] || [], byHeroAll, 3)]))
-    });
-    if (params.has('hit')) setTimeout(() => {
-        const rowsMore = view.rows.map((r, i) => (i % 3 === 0 && r.share ? { ...r, stars: r.stars + 2 + i, reasons: { ...r.reasons, [REASONS[i % 4]]: (r.reasons[REASONS[i % 4]] || 0) + 2 + i } } : r));
-        const gained = rowsMore.reduce((sum, r, i) => sum + r.stars - view.rows[i].stars, 0);
-        const todayHits = { ...(byDayClass[today] || {}) };
-        rowsMore.forEach((r, i) => { if (r.stars > view.rows[i].stars) todayHits[r.classId] = (todayHits[r.classId] || 0) + r.stars - view.rows[i].stars; });
-        const more = { ...view, rows: rowsMore, status: { ...view.status, dealt: view.status.dealt + gained }, tally: { ...view.tally, byClassReason: Object.fromEntries(rowsMore.map((r) => [r.classId, r.reasons])), byDayClass: { ...byDayClass, [today]: todayHits } } };
-        rerenderRaidHall(more);
-    }, Number(params.get('hitAt')) || 3600);
-}

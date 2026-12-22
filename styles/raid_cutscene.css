@@ -1,368 +1,174 @@
-/* Realm Raid cutscenes (ui/modals/raidCutscene.js): a letterboxed film over any screen.
-   The world is a 1600 × 900 picture scaled to cover the screen; a camera inside it glides between
-   shots with transform only. Captions, cards and buttons sit outside the world so text stays sharp.
-   .rc-lite (weak devices) and .rc-still (reduced motion) cut between shots and drop the effects. */
+/* The Realm Raid films (ui/modals/raidCutscene.js): the Raid Hall's painted world, a camera, and big
+   clear words. Eldhorn stands left when a card needs the right side. Transform and opacity only. */
 
-.rc-host {
-    position: fixed;
-    inset: 0;
-    z-index: 2600;
-    opacity: 0;
-    transition: opacity .4s ease;
-    font-family: 'Fredoka', system-ui, sans-serif;
-    color: #fff;
-    -webkit-user-select: none;
-    user-select: none;
-}
+.rc-host { position: fixed; inset: 0; z-index: 2600; opacity: 0; transition: opacity .55s ease; color: #fff; background: #050817; font-family: var(--gcq-font-display); }
 .rc-host.is-open { opacity: 1; }
-.rc-film { position: absolute; inset: 0; overflow: hidden; background: var(--rr-sky1, #071029); cursor: pointer; }
+.rc-host button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+.rc-host :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+:where(.rc-host, .rc-host *) { box-sizing: border-box; }
+:where(.rc-host) ul, :where(.rc-host) ol { list-style: none; margin: 0; padding: 0; }
+.rc-host p { margin: 0; }
+.rc-film { position: absolute; inset: 0; overflow: hidden; cursor: pointer; }
 
-/* ─── The world and the camera ────────────────────────────────────────────── */
+/* ─── The camera ──────────────────────────────────────────────────────────── */
 
-.rc-world {
-    position: absolute;
-    left: 50%; top: 50%;
-    width: 1600px; height: 900px;
-    transform: translate(-50%, -50%) scale(var(--k, 1));
-    transform-origin: 50% 50%;
-}
-.rc-shake { position: absolute; inset: 0; }
-.rc-cam {
-    position: absolute; inset: 0;
-    transform-origin: 0 0;
-    transition: transform 2.4s cubic-bezier(.45, 0, .2, 1);
-}
-.rc-film.is-cut .rc-cam { transition: none; }
-.rc-cam > .rr-sky { position: absolute; inset: -120px -200px; }
-.rc-cam > .rr-scene { position: absolute; inset: 0 -80px -20px; }
-.rc-cam .rr-sky__peaks { height: 40%; }
+.rc-world.rr-worldbox { transform: none; }
+.rc-film .eld-place, .rc-film .eld-stage { transform-origin: 0 0; transition: transform 2.1s cubic-bezier(.45, .05, .2, 1), opacity 1.2s ease; }
+.rc-film.is-cut .eld-place, .rc-film.is-cut .eld-stage { transition: none; }
+.rc-film.kick-cut .rc-world { animation: rc-cut .36s ease-out; }
+@keyframes rc-cut { from { opacity: 0; } }
+.rc-shade { position: absolute; inset: auto 0 0; height: 46%; background: linear-gradient(0deg, rgba(4, 7, 24, .94) 12%, rgba(4, 7, 24, .7) 48%, transparent); pointer-events: none; }
+.rc-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 42%, #fff, #fff6d8 50%, transparent 85%); opacity: 0; pointer-events: none; }
+.kick-flash .rc-flash { animation: rc-flash .8s ease-out; }
+.kick-clash .rc-flash { animation: rc-flash 1s ease-out; }
+@keyframes rc-flash { 0% { opacity: 0; } 12% { opacity: .75; } 100% { opacity: 0; } }
+.kick-shake .rc-world, .kick-clash .rc-world { animation: rr-quake .6s linear; }
 
-/* Eldhorn's stage: the Raid Hall's own 1000 × 820 box, at the right of the place. */
-.rc-stagewrap { position: absolute; left: 800px; top: 170px; width: 700px; }
-.rc-stage { width: 100%; }
-.rc-stage .rr-stage__shield { z-index: 2; }
-.rc-stage .rr-stage__front { z-index: 3; }
-.rc-g { transition: opacity .8s ease, transform 1.2s cubic-bezier(.3, .8, .3, 1); }
-.rc-g--after { opacity: 0; }
+/* ─── What Eldhorn and the shield do ──────────────────────────────────────── */
 
-/* The opening: the guardian arrives his season's way, then the shield wakes. */
-.rc-entrance .rc-film:not(.fx-arrive) .rc-g,
-.rc-entrance .rc-film:not(.fx-arrive) .rr-stage__shield,
-.rc-entrance .rc-film:not(.fx-arrive) .rr-stage__rays { opacity: 0; }
-.rc-entrance .rc-film:not(.fx-arrive) .rc-g--before { transform: translateY(-38%) scale(.9); }
-.rc-entrance .rr-hall--carnival.rc-film:not(.fx-arrive) .rc-g--before { transform: translateX(40%) rotate(8deg) scale(.9); }
-.rc-entrance .rr-hall--summer.rc-film:not(.fx-arrive) .rc-g--before { transform: translateY(22%) scale(.92); }
-.rc-entrance .fx-arrive .rc-g--before { animation: rc-land 1.3s cubic-bezier(.2, 1.1, .35, 1) both; }
-.rc-entrance .fx-arrive .rr-stage__shield { animation: rc-shield-up .9s cubic-bezier(.2, 1.4, .4, 1) .9s both; }
-.rc-entrance .rc-film:not(.fx-shards) .rr-shard { opacity: .18; }
-.rc-entrance .fx-shards .rr-shard { animation: rc-shard-in .5s ease-out both; animation-delay: calc(var(--i) * 70ms); }
-@keyframes rc-land { 0% { opacity: 0; } 60% { opacity: 1; transform: translateY(3%) scale(1.01); } 100% { opacity: 1; transform: none; } }
-@keyframes rc-shield-up { from { opacity: 0; transform: scale(.4) rotate(-40deg); } to { opacity: 1; transform: none; } }
-@keyframes rc-shard-in { 0% { opacity: .18; } 40% { opacity: 1; filter: brightness(2.2); } 100% { opacity: 1; filter: none; } }
+/* The first film: an empty place, then he walks out of the light, then the glass comes together. */
+.rc-film .eld-stage__stag { transition: opacity 1.2s ease, transform 1.8s cubic-bezier(.16, .8, .3, 1); }
+.rc-film .eld-stage__shield { transition: opacity .9s ease; }
+.rc-kind--opening .rc-film:not(.fx-arrive) .eld-stage__stag { opacity: 0; transform: translateY(16%) scale(.86); }
+.rc-kind--opening .rc-film:not(.fx-arrive) .eld-stage__halo { opacity: 0; animation: none; }
+.rc-kind--opening .rc-film:not(.fx-shards) .eld-stage__shield { opacity: 0; }
+.rc-kind--opening .rc-film:not(.fx-shards) .eld-pane { transform: translate(calc(var(--tx) * 5), calc(var(--ty) * 5)) rotate(calc(var(--tr) * 4)); opacity: 0; }
+.rc-kind--opening .rc-film.fx-shards .eld-pane { transition-delay: calc(var(--i) * 110ms); }
+.rc-kind--herald .eld-stage__shield { display: none; }
+.rc-kind--herald .eld-stage__stag { filter: brightness(.16) saturate(.6); }
+.rc-film[data-shot="shard"] .eld-pane:not(.is-focus) { opacity: .4; }
+.rc-film[data-shot="shard"] .eld-pane.is-focus .eld-pane__dark { opacity: .7; }
+.rc-film.fx-crack1 .eld-crack--1, .rc-film.fx-crack2 .eld-crack { opacity: .75; }
+.rc-film .eld-stag__crown { opacity: 0; translate: 0 -14%; transition: opacity .6s ease .3s, translate 1.1s cubic-bezier(.3, 1.3, .5, 1) .3s; }
+.rc-film.fx-crown .eld-stag__crown { opacity: 1; translate: 0 0; }
+.rc-film.fx-leave .eld-stage { opacity: 0; transition: transform 4.5s ease-in, opacity 4.5s ease-in; }
 
-/* The herald: only a dark shape on the horizon, two eyes glowing. */
-.fx-silhouette .rc-g { filter: brightness(.12) saturate(0) drop-shadow(0 0 18px rgba(186, 230, 253, .55)); }
-.fx-silhouette .rr-stage__shield { opacity: .35; filter: brightness(.3); }
-.fx-silhouette .rr-stage__rays { opacity: 0; }
-.fx-silhouette .rc-stagewrap { transform: translate(150px, -60px) scale(.62); transform-origin: 50% 100%; }
+/* ─── The class's heroes ──────────────────────────────────────────────────── */
 
-/* Our shard: a ring of light over the shield, its own layer (the shield never repaints). */
-.rc-shardglow {
-    position: absolute; left: 30%; top: 49.6%; width: 40%; aspect-ratio: 1;
-    border-radius: 50%;
-    box-shadow: 0 0 0 6px rgba(253, 230, 138, .7), 0 0 60px 18px rgba(253, 230, 138, .45);
-    opacity: 0; pointer-events: none; z-index: 4;
-}
-.fx-focus .rc-shardglow { animation: rc-glow 1.6s ease-in-out infinite; will-change: opacity, transform; }
-.fx-focus .rr-shard:not(.is-focus) { opacity: .55; transition: opacity .6s ease; }
-@keyframes rc-glow { 0%, 100% { opacity: .35; transform: scale(.98); } 50% { opacity: .95; transform: scale(1.03); } }
+.rc-band { position: absolute; left: 0; width: 62%; bottom: 25%; display: flex; justify-content: center; align-items: flex-end; gap: clamp(.4rem, 1vw, 1.1rem); opacity: 0; pointer-events: none; transition: opacity .4s ease; --hw: clamp(4.4rem, 7.6vw, 9rem); }
+.rc-film:not([data-card="names"]):not([data-card="strikes"]) .rc-band { width: 100%; }
+.rc-film.fx-march[data-shot="party"] .rc-band { opacity: 1; }
+.rc-hero { position: relative; display: grid; justify-items: center; transform: translateY(70%); transition: transform .9s cubic-bezier(.16, .9, .3, 1.1) calc(var(--k) * 120ms); }
+.fx-march[data-shot="party"] .rc-hero { transform: none; }
+.rc-hero__pic { display: block; width: var(--hw); height: calc(var(--hw) * 1.14); overflow: hidden; border-radius: calc(var(--hw) * .5) calc(var(--hw) * .5) .8rem .8rem; background: #dbe4f4; box-shadow: 0 0 0 4px var(--art), 0 0 0 6px rgba(255, 255, 255, .85); }
+.rc-hero:nth-child(odd) { margin-bottom: 1.2rem; }
+.rc-hero__pic img, .rc-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.rc-hero__pic b, .rc-pic b { display: grid; place-items: center; width: 100%; height: 100%; background: var(--tone, #f97316); font: 400 calc(var(--hw, 2.2rem) * .5)/1 var(--gcq-font-title); }
+.rc-hero > b { margin-top: .5rem; font: 400 clamp(1rem, 1.5vw, 1.6rem)/1 var(--gcq-font-title); text-shadow: 0 2px 6px #050817; }
+.rc-hero__tool { position: absolute; right: -16%; top: 0; height: calc(var(--hw) * 1.04); overflow: visible; transform: rotate(9deg); }
+.fx-cheer[data-shot="party"] .rc-hero__pic { animation: rc-cheer .7s ease-in-out calc(.9s + var(--k) * 130ms) 4; }
+@keyframes rc-cheer { 45% { transform: translateY(-13%) rotate(-2deg); } }
 
-/* Cracks run out from the core; the second wave covers the whole shield. */
-.rc-cracks { position: absolute; left: 32%; width: 36%; top: 51.8%; aspect-ratio: 1; z-index: 3; pointer-events: none; opacity: 0; }
-.rc-cracks svg { display: block; width: 100%; height: 100%; }
-.rc-cracks .rr-crack { stroke-dasharray: 400; stroke-dashoffset: 400; }
-.fx-crack1 .rc-cracks, .fx-crack2 .rc-cracks { opacity: 1; }
-.fx-crack1 .rc-cracks .rr-crack:nth-child(-n+4) { animation: rc-crack 1s ease-out calc(var(--i) * 120ms) both; }
-.fx-crack2 .rc-cracks .rr-crack { animation: rc-crack .9s ease-out calc(var(--i) * 90ms) both; }
-@keyframes rc-crack { to { stroke-dashoffset: 0; } }
+/* ─── Words ───────────────────────────────────────────────────────────────── */
 
-/* The shield breaks: it bursts outward and fades; the hands leave it; Eldhorn bows. */
-.fx-shatter .rr-stage__shield, .fx-shatter .rc-cracks, .fx-shatter .rc-shardglow { animation: rc-shatter .9s cubic-bezier(.2, .7, .3, 1) both; }
-.fx-shatter .rc-g--before { opacity: 0; }
-.fx-shatter .rc-g--after, .fx-bow .rc-g--after { opacity: 1; }
-.fx-bow:not(.fx-shatter) .rc-g--before { transform: translateY(4%); }
-.rc-kind--held .fx-bow .rc-g--before { opacity: 0; }
-.rc-kind--held .rr-stage__shield { opacity: .7; }
-@keyframes rc-shatter { 0% { opacity: 1; transform: scale(1); } 30% { opacity: 1; transform: scale(1.12); filter: brightness(2.4); } 100% { opacity: 0; transform: scale(1.6); filter: brightness(2.4); } }
-.rc-burst { position: absolute; left: 50%; top: 70%; width: 0; height: 0; z-index: 5; pointer-events: none; }
-.rc-burst i { position: absolute; left: -16px; top: -26px; width: 32px; height: 52px; clip-path: polygon(50% 0, 100% 70%, 30% 100%, 0 40%); background: linear-gradient(160deg, #fff, var(--rr-accent, #7dd3fc)); opacity: 0; }
-.fx-shatter .rc-burst i { animation: rc-shard-fly 1.2s cubic-bezier(.15, .7, .3, 1) both; animation-delay: calc(var(--i) * 12ms); }
-@keyframes rc-shard-fly { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0) rotate(0); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-430px) rotate(300deg); } }
+.rc-sub { position: absolute; left: 50%; bottom: clamp(1.2rem, 4vh, 2.6rem); translate: -50% 0; width: min(76rem, 92vw); text-align: center; min-height: clamp(7rem, 17vh, 10.5rem); }
+.rc-sub__who { display: inline-flex; align-items: center; gap: .45rem; font: 400 clamp(1.05rem, 1.5vw, 1.55rem)/1 var(--gcq-font-title); color: #ffd166; }
+.rc-who__icon { font-weight: 400; }
+.rc-film[data-who="narrator"] .rc-sub__who { visibility: hidden; }
+.rc-sub__text { margin-top: .5rem !important; font-size: clamp(1.35rem, 2.35vw, 2.5rem); line-height: 1.25; font-weight: 500; text-wrap: balance; }
+.rc-film[data-who="guardian"] .rc-sub__text { font-weight: 600; color: #fff3cf; }
+.rc-sub__end { margin-top: .8rem; }
+.rc-cmd { padding: .7rem 1.8rem; border-radius: 2rem; background: linear-gradient(180deg, #ffe08a, #ffb52e); color: #4a2a00 !important; font: 400 1.25rem/1 var(--gcq-font-title) !important; }
+.rc-ui { position: absolute; right: clamp(.9rem, 2vw, 2rem); top: clamp(.8rem, 2vh, 1.6rem); display: flex; align-items: center; gap: 1.1rem; }
+.rc-pips { display: flex; gap: .4rem; }
+.rc-pips i { width: .55rem; height: .55rem; border-radius: 50%; background: rgba(255, 255, 255, .35); }
+.rc-pips i.is-past, .rc-pips i.is-on { background: #ffd166; }
+.rc-pips i.is-on { transform: scale(1.5); }
+.rc-skip { padding: .6rem 1.2rem; border-radius: 2rem; background: rgba(6, 12, 36, .7); font-size: 1.05rem !important; font-weight: 600; }
+.rc-skip:hover { background: rgba(255, 255, 255, .28); }
 
-/* The crown settles between the antlers (legendary). */
-.rc-g--after .rr-g__crown { transform-box: view-box; transition: transform 1.2s cubic-bezier(.2, 1.3, .4, 1), opacity .6s ease; }
-.rc-film:not(.fx-crown) .rc-g--after .rr-g__crown { opacity: 0; transform: translateY(-120px); }
+/* ─── Cards, on the right ─────────────────────────────────────────────────── */
 
-/* He leaves (the shield held): back to his peaks. */
-.fx-leave .rc-stagewrap { transition: transform 4.5s ease-in, opacity 4.5s ease-in; transform: translate(260px, -40px) scale(.7); opacity: .25; }
+.rc-cards { position: absolute; right: clamp(1rem, 4vw, 5rem); left: 56%; top: 9%; bottom: 27%; display: grid; place-items: center; pointer-events: none; }
+.rc-card { max-width: 100%; animation: rc-card .7s cubic-bezier(.16, .8, .3, 1) .15s both; }
+@keyframes rc-card { from { transform: translateX(40px); opacity: 0; } }
+.rc-card--title { display: grid; justify-items: center; text-align: center; text-shadow: 0 3px 18px rgba(4, 7, 24, .85), 0 1px 3px rgba(4, 7, 24, .7); }
+.rc-card--title small { font-size: clamp(1.1rem, 1.9vw, 2rem); font-weight: 600; color: #ffd166; }
+.rc-card--title b { font: 400 clamp(2.4rem, 5.4vw, 6rem)/1.02 var(--gcq-font-title); text-wrap: balance; }
+.rc-card--title span { margin-top: .5rem; font-size: clamp(1.1rem, 1.9vw, 2rem); font-weight: 500; }
+.rc-card--shard { display: flex; align-items: center; gap: 1.2rem; text-shadow: 0 2px 14px rgba(4, 7, 24, .8); }
+.rc-card--shard .rc-card__logo { font-size: clamp(4rem, 8vw, 8.5rem); line-height: 1; }
+.rc-card--shard small { display: block; font: 400 clamp(1.4rem, 2.5vw, 2.7rem)/1.1 var(--gcq-font-title); }
+.rc-card--shard b { font: 400 clamp(2.6rem, 5vw, 5.4rem)/1 var(--gcq-font-title); color: #ffd166; }
 
-/* The class's band of heroes, its banner and its name. */
-.rc-band { position: absolute; left: 190px; top: 400px; width: 470px; height: 380px; }
-.rc-band__heroes { position: absolute; left: 60px; right: 0; bottom: 34px; height: 300px; }
-.rc-band__hero { position: absolute; bottom: 0; height: 100%; aspect-ratio: 104 / 126; left: calc(130px - var(--k) * 105px); transform-origin: 50% 100%; }
-.rc-band__hero--1 { height: 84%; }
-.rc-band__hero--2 { height: 70%; }
-.rc-band__hero .rr-u__svg { width: 100%; height: 100%; }
-.rc-band__flag {
-    position: absolute; left: 0; top: 6px;
-    display: grid; place-items: center;
-    width: 96px; height: 120px;
-    border-radius: 14px 14px 48px 48px;
-    background: linear-gradient(180deg, var(--art), var(--art-deep));
-    border: 4px solid #f8fafc;
-    box-shadow: 0 6px 0 rgba(2, 6, 23, .45);
-    transform-origin: 50% 0;
-}
-.rc-band__flag b { font-size: 52px; line-height: 1; }
-.rc-band__name {
-    position: absolute; left: 50%; bottom: 0; translate: -50% 0;
-    padding: 4px 18px; border-radius: 999px;
-    background: rgba(2, 6, 23, .78); box-shadow: inset 0 0 0 2px var(--art);
-    font: 400 30px/1.2 'Fredoka One', 'Fredoka', sans-serif; white-space: nowrap;
-}
-/* The students' own avatars, each with their hero class's tool, top hero in front (like the Raid Hall). */
-.rc-band--av { left: 40px; width: 560px; }
-.rc-band--av .rc-band__heroes { left: 110px; right: auto; width: 430px; }
-.rc-band__hero--av { left: var(--x); bottom: var(--y); height: var(--h); width: calc(var(--h) * 100 / 120); aspect-ratio: auto; }
-.rc-band__hero--av .rrh { height: calc(100% - 26px); bottom: 26px; }
-.rc-band__tag {
-    position: absolute; left: 50%; bottom: 0; translate: -50% 0; max-width: 150%;
-    padding: 1px 12px; border-radius: 999px; overflow: hidden; text-overflow: ellipsis;
-    background: rgba(2, 6, 23, .8); box-shadow: inset 0 0 0 2px var(--art, #fde68a);
-    font: 400 19px/1.25 'Fredoka One', 'Fredoka', sans-serif; white-space: nowrap;
-}
-.rc-band__hero--0 .rc-band__tag { font-size: 23px; background: linear-gradient(180deg, #fde68a, #f59e0b); color: #3b1d02; box-shadow: 0 3px 0 #92400e; }
-.rc-band--av .rc-band__name { bottom: -40px; }
-.rc-band--av .rc-band__flag { left: 0; top: 30px; }
-/* A cone of light on the band while its heroes' strikes are shown. */
-.rc-band__spot {
-    position: absolute; left: 345px; bottom: 10px; width: 400px; height: 760px; translate: -50% 0; pointer-events: none;
-    background: linear-gradient(180deg, rgba(255, 247, 214, 0), rgba(255, 247, 214, .3) 70%, rgba(255, 236, 170, .45));
-    clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); opacity: 0; transition: opacity .6s ease;
-}
-.rc-band__spot::after { content: ''; position: absolute; left: 0; right: 0; bottom: -20px; height: 60px; border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 240, 190, .6), transparent 70%); }
-.fx-spot .rc-band__spot { opacity: 1; }
-.fx-spot .rc-band__hero--0 .rrh { animation: rc-hero-glow 1.6s ease-in-out infinite alternate; }
-@keyframes rc-hero-glow { from { filter: drop-shadow(0 0 0 rgba(253, 230, 138, 0)); } to { filter: drop-shadow(0 0 14px rgba(253, 230, 138, .9)); } }
-.rc-film:not(.fx-march) .rc-band { opacity: 0; transform: translateX(-280px); }
-.fx-march .rc-band { opacity: 1; transform: none; transition: transform 1.4s cubic-bezier(.2, 1, .3, 1), opacity .6s ease; }
-.fx-march .rc-band__hero { animation: rr-idle 1.6s ease-in-out infinite; animation-delay: calc(var(--k) * -.5s); }
-.fx-cheer .rc-band__hero { animation: rr-cheer .9s ease-in-out infinite; animation-delay: calc(var(--k) * -.2s); }
-.fx-march .rc-band__flag { animation: rc-flag 3s ease-in-out infinite; }
-@keyframes rc-flag { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+.rc-card--names, .rc-card--strikes, .rc-card--stakes, .rc-card--road, .rc-card--spoils, .rc-card--meter { padding: 1.1rem 1.4rem 1.2rem; border-radius: 1.4rem; background: rgba(6, 12, 36, .8); max-height: 100%; overflow: auto; pointer-events: auto; }
+.rc-names__head { display: flex; align-items: baseline; gap: .55rem; font: 400 clamp(1.3rem, 2.1vw, 2.2rem)/1.1 var(--gcq-font-title); }
+.rc-names__head small { margin-left: auto; padding-left: 1.2rem; font: 600 clamp(.95rem, 1.2vw, 1.25rem)/1 var(--gcq-font-display); color: #ffd166; }
+.rc-card--names ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1.3rem; margin-top: .8rem; font-size: clamp(1.1rem, 1.6vw, 1.7rem); --pw: 2.6rem; }
+.rc-card--names.is-some ul { grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: clamp(1rem, 1.25vw, 1.3rem); --pw: 2.1rem; }
+.rc-card--names.is-many ul { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem .8rem; font-size: clamp(.9rem, 1vw, 1.1rem); --pw: 1.8rem; }
+.rc-card--names li { display: flex; align-items: center; gap: .5rem; font-weight: 600; overflow-wrap: anywhere; }
+.rc-card--names li.is-lit { color: #ffe28a; }
+.rc-names__pic, .rc-strike__pic { flex: none; display: block; width: var(--pw); height: calc(var(--pw) * 1.12); overflow: hidden; border-radius: calc(var(--pw) * .5) calc(var(--pw) * .5) .35rem .35rem; background: #dbe4f4; }
+.rc-names__pic img, .rc-strike__pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.rc-names__pic b, .rc-strike__pic b { display: grid; place-items: center; width: 100%; height: 100%; background: var(--tone); color: #fff; font: 400 calc(var(--pw) * .5)/1 var(--gcq-font-title); }
 
-/* One-off kicks: the flash, the shake, the clash, the cut veil. */
-.rc-flash, .rc-veil { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
-.rc-flash { background: #fff; z-index: 3; }
-.rc-veil { background: #020617; z-index: 3; }
-.kick-flash .rc-flash { animation: rc-flash .7s ease-out; }
-.kick-cut .rc-veil { animation: rc-cut .36s ease-out; }
-.kick-shake .rc-shake { animation: rr-shake .5s steps(7, end); }
-.kick-clash .rc-band__hero--0 { animation: rc-lunge 1.2s cubic-bezier(.3, 0, .3, 1); }
-.kick-clash .rc-flash { animation: rc-flash .7s ease-out .45s; }
-@keyframes rc-flash { 0% { opacity: .85; } 100% { opacity: 0; } }
-@keyframes rc-cut { 0% { opacity: .9; } 100% { opacity: 0; } }
-@keyframes rc-lunge { 0%, 100% { transform: none; } 35% { transform: translateX(140px) translateY(-6%); } 55% { transform: translateX(160px); } }
+.rc-card--strikes ol { display: grid; gap: .5rem; margin-top: .8rem; --pw: 2.9rem; }
+.rc-strike { display: flex; align-items: center; gap: .8rem; animation: rc-strike .45s cubic-bezier(.2, 1.3, .4, 1) calc(.25s + var(--i) * var(--step)) both; }
+@keyframes rc-strike { from { transform: translateX(-46px) scale(1.12); opacity: 0; } }
+.rc-strike__txt { flex: 1; min-width: 0; display: grid; }
+.rc-strike__txt b { font-weight: 700; font-size: clamp(1.05rem, 1.45vw, 1.5rem); line-height: 1.1; }
+.rc-strike__txt small { font-size: clamp(.9rem, 1.1vw, 1.15rem); }
+.rc-strike__stars { font: 400 clamp(1.2rem, 1.8vw, 1.9rem)/1 var(--gcq-font-title); color: #ffd166; }
+.rc-strike.is-ult .rc-strike__pic { box-shadow: 0 0 0 3px #ffd166; }
+.rc-strike.is-ult .rc-strike__txt small { color: #ffe28a; font-weight: 600; }
+.rc-card--strikes.is-some ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem 1.3rem; --pw: 2.2rem; }
+.rc-card--strikes.is-many ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem .9rem; --pw: 1.7rem; }
+.rc-card--strikes.is-many .rc-strike__txt small { display: none; }
 
-/* ─── Letterbox, captions and cards ───────────────────────────────────────── */
+.rc-card--road { display: flex; gap: clamp(.5rem, 1.1vw, 1.2rem); }
+.rc-card--road li { display: grid; justify-items: center; gap: .3rem; font-weight: 600; font-size: clamp(1rem, 1.3vw, 1.4rem); }
+.rc-card--road li b { font-weight: 600; }
+.rc-card--road li span { display: grid; place-items: center; width: clamp(2.9rem, 5vw, 5.4rem); aspect-ratio: 5 / 6; border-radius: 50% 50% .6rem .6rem; background: rgba(255, 255, 255, .14); font: 400 clamp(1.4rem, 2.4vw, 2.6rem)/1 var(--gcq-font-title); }
+.rc-card--road li.is-past span { background: rgba(255, 209, 102, .4); }
+.rc-card--road li.is-today span { background: linear-gradient(0deg, #ffb02e, #ffe9a8); color: #5b3200; box-shadow: 0 0 0 4px #fff; }
+.rc-card--road li.is-rest { opacity: .6; }
 
-.rc-bar { position: absolute; left: 0; right: 0; height: clamp(2.4rem, 9vh, 6rem); background: #000; z-index: 4; transition: transform .8s cubic-bezier(.3, .8, .3, 1); }
-.rc-bar--top { top: 0; transform: translateY(-100%); }
-.rc-bar--bottom { bottom: 0; transform: translateY(100%); }
-.rc-host.is-open .rc-bar { transform: none; }
+.rc-card--stakes ul, .rc-card--spoils { display: grid; gap: .8rem; }
+.rc-card--stakes li, .rc-card--spoils li { display: grid; grid-template-columns: 3.4rem auto; column-gap: 1rem; align-items: center; animation: rc-card .5s ease-out calc(.4s + var(--i) * .35s) both; }
+.rc-stake__icon, .rc-spoil__icon { grid-row: span 2; justify-self: center; font-size: clamp(2rem, 2.9vw, 3rem); line-height: 1; }
+.rc-card--stakes b, .rc-card--spoils b { align-self: end; font: 400 clamp(1.3rem, 2.1vw, 2.2rem)/1.1 var(--gcq-font-title); }
+.rc-card--spoils b { color: #ffd166; }
+.rc-card--stakes small, .rc-card--spoils small { grid-column: 2; align-self: start; font-size: clamp(1rem, 1.35vw, 1.4rem); }
+.rc-card--stakes p { margin-top: 1rem; text-align: center; font-size: clamp(1rem, 1.35vw, 1.4rem); font-weight: 600; color: #ffe28a; }
 
-.rc-sub {
-    position: absolute; left: 50%; bottom: clamp(.8rem, 3vh, 2rem);
-    translate: -50% 0;
-    z-index: 6;
-    width: min(62rem, calc(100vw - 2rem));
-    padding: .8rem 1.3rem 1rem;
-    border-radius: 1.2rem;
-    background: linear-gradient(180deg, rgba(8, 14, 36, .9), rgba(4, 8, 22, .94));
-    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rr-accent, #7dd3fc) 55%, transparent), 0 14px 40px rgba(0, 0, 0, .5);
-    pointer-events: auto;
-}
-.rc-sub__who { position: absolute; left: 1.1rem; top: 0; translate: 0 -60%; display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .8rem .2rem .3rem; border-radius: 999px; background: var(--rr-accent, #7dd3fc); color: #0b1534; font: 400 1rem 'Fredoka One', 'Fredoka', sans-serif; }
-.rc-who__icon { display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 999px; background: #0b1534; color: #fde68a; font-size: 1rem; font-weight: 400; }
-.rc-film[data-who="guardian"] .rc-sub__who { background: #fde68a; }
-.rc-sub__text { margin: .3rem 0 0; min-height: 2.6em; font: 500 clamp(1.05rem, 2.1vw, 1.75rem)/1.3 'Fredoka', sans-serif; text-wrap: balance; }
-.rc-tier--young .rc-sub__text { font-size: clamp(1.15rem, 2.4vw, 2rem); }
-.rc-film[data-who="guardian"] .rc-sub__text { font-family: var(--gcq-font-title); font-weight: 400; color: #fef3c7; }
-.rc-sub__end { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; }
-.rc-sub__end:not(:empty) { margin-top: .6rem; }
-.rc-cmd { display: inline-flex; align-items: center; gap: .45rem; padding: .55rem 1.1rem; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .35); color: #fff; font: 600 1rem 'Fredoka', sans-serif; cursor: pointer; }
-.rc-cmd--gold { background: linear-gradient(180deg, #fde68a, #f59e0b); color: #3b1d02; box-shadow: 0 3px 0 #92400e; }
-.rc-cmd:hover { filter: brightness(1.1); }
-.rc-cmd:focus-visible, .rc-skip:focus-visible, .rc-gate:focus-visible { outline: 3px solid #fde68a; outline-offset: 3px; }
-
-.rc-ui { position: absolute; top: calc(clamp(2.4rem, 9vh, 6rem) + .7rem); right: 1rem; z-index: 7; display: flex; align-items: center; gap: .8rem; }
-.rc-pips { display: flex; gap: .3rem; }
-.rc-pips i { width: .5rem; height: .5rem; border-radius: 999px; background: rgba(255, 255, 255, .3); transition: width .3s ease, background .3s ease; }
-.rc-pips i.is-past { background: rgba(255, 255, 255, .7); }
-.rc-pips i.is-on { width: 1.3rem; background: var(--rr-accent, #7dd3fc); }
-.rc-skip { padding: .4rem .9rem; border: 0; border-radius: 999px; background: rgba(2, 6, 23, .6); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .35); color: #fff; font: 600 .95rem 'Fredoka', sans-serif; cursor: pointer; }
-.rc-skip:hover { background: rgba(2, 6, 23, .85); }
-.rc-next { position: absolute; inset: 0; z-index: 1; border: 0; background: transparent; cursor: pointer; }
-
-.rc-cards { position: absolute; inset: calc(clamp(2.4rem, 9vh, 6rem) + 3.2rem) 1rem calc(clamp(2.4rem, 9vh, 6rem) + 7rem); z-index: 5; display: grid; place-items: center; pointer-events: none; }
-.rc-card { animation: rc-card-in .7s cubic-bezier(.2, 1.2, .4, 1) both; }
-@keyframes rc-card-in { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
-
-.rc-card--title { display: grid; justify-items: center; text-align: center; align-self: start; margin-top: 2vh; }
-.rc-card--title small { font: 600 clamp(.9rem, 1.6vw, 1.2rem) 'Fredoka', sans-serif; letter-spacing: .3em; text-transform: uppercase; color: var(--rr-accent, #7dd3fc); }
-.rc-card--title b {
-    font: 400 clamp(2.6rem, 7.5vw, 6.4rem)/1.05 'Fredoka One', 'Fredoka', sans-serif;
-    background: linear-gradient(180deg, #fff 30%, #fde68a 70%, #f59e0b);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    filter: drop-shadow(0 4px 0 rgba(2, 6, 23, .55));
-}
-.rc-card--title span { margin-top: .2rem; padding: .2rem 1rem; border-radius: 999px; background: rgba(2, 6, 23, .6); font: 600 clamp(1rem, 1.8vw, 1.35rem) 'Fredoka', sans-serif; }
-.rc-card--title b { animation: rc-title 1s cubic-bezier(.2, 1.3, .4, 1) .1s both; }
-@keyframes rc-title { from { letter-spacing: .3em; opacity: 0; } to { letter-spacing: 0; opacity: 1; } }
-
-.rc-card--shard { justify-self: end; align-self: start; margin: 2vh 3vw 0 0; display: flex; align-items: center; gap: .9rem; padding: .7rem 1.4rem .7rem .7rem; border-radius: 1.2rem; background: rgba(2, 6, 23, .72); box-shadow: inset 0 0 0 2px #fde68a; }
-.rc-card__logo { display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 1rem; background: rgba(253, 230, 138, .2); font-size: 2.4rem; }
-.rc-card--shard small { display: block; font: 600 1.1rem 'Fredoka', sans-serif; color: #e2e8f0; }
-.rc-card--shard b { font: 400 clamp(1.8rem, 3.6vw, 2.8rem) 'Fredoka One', sans-serif; color: #fde68a; }
-
-/* Every hero by name: the list shrinks to fit, nobody hides behind "+N". */
-.rc-card--names { justify-self: end; align-self: center; width: min(36rem, 43vw); max-height: 100%; overflow: hidden; padding: .9rem 1.1rem; border-radius: 1.2rem; background: rgba(2, 6, 23, .72); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .22); }
-.rc-names__head { margin: 0 0 .5rem; display: flex; align-items: center; gap: .5rem; font: 400 clamp(1.1rem, 2vw, 1.5rem) 'Fredoka One', sans-serif; }
-.rc-names__head span { font-size: 1.4em; }
-.rc-card--names ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: .35rem; }
-.rc-card--names li { padding: .2rem .7rem; border-radius: 999px; background: rgba(255, 255, 255, .12); font: 600 clamp(.95rem, 1.6vw, 1.2rem) 'Fredoka', sans-serif; animation: rc-name .45s ease-out both; animation-delay: calc(var(--i) * 45ms + .2s); }
-.rc-card--names.is-some li { font-size: clamp(.85rem, 1.35vw, 1.05rem); }
-.rc-card--names.is-many li { font-size: clamp(.75rem, 1.15vw, .92rem); padding: .12rem .5rem; }
-.rc-card--names li.is-lit { background: linear-gradient(180deg, #fde68a, #f59e0b); color: #3b1d02; }
-/* A small face beside each name (the student's avatar, else their initial). */
-.rc-names__pic { display: inline-block; vertical-align: -.28em; width: 1.45em; height: 1.45em; margin: 0 .35em 0 -.45em; border-radius: 50%; overflow: hidden; background: rgba(255, 255, 255, .2); }
-.rc-names__pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.rc-names__pic b { display: grid; place-items: center; width: 100%; height: 100%; background: var(--tone, #f97316); color: #fff; font: 400 .8em/1 'Fredoka One', sans-serif; }
-
-/* The class's last strikes: every hero who struck, lit one after another (weakest first). */
-.rc-card--strikes { justify-self: end; align-self: center; width: min(36rem, 43vw); max-height: 100%; overflow: hidden; padding: .9rem 1.1rem; border-radius: 1.2rem; background: rgba(2, 6, 23, .76); box-shadow: inset 0 0 0 1.5px rgba(253, 230, 138, .45); }
-.rc-card--strikes .rc-names__head small { margin-left: auto; padding: .1rem .7rem; border-radius: 999px; background: rgba(253, 230, 138, .18); color: #fde68a; font: 600 clamp(.85rem, 1.4vw, 1.05rem) 'Fredoka', sans-serif; }
-.rc-card--strikes ol { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); gap: .4rem; }
-.rc-strike {
-    display: flex; align-items: center; gap: .55rem; min-width: 0; padding: .3rem .6rem .3rem .3rem; border-radius: .9rem;
-    background: rgba(255, 255, 255, .1); animation: rc-strike .7s cubic-bezier(.2, 1.3, .4, 1) both; animation-delay: calc(var(--i) * var(--step, 500ms) + .25s);
-}
-.rc-strike__pic { flex: none; width: 2.6rem; height: 2.6rem; border-radius: .7rem; overflow: hidden; background: rgba(255, 255, 255, .2); box-shadow: 0 0 0 2px rgba(253, 230, 138, .7); }
-.rc-strike__pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.rc-strike__pic b { display: grid; place-items: center; width: 100%; height: 100%; background: var(--tone, #f97316); color: #fff; font: 400 1.3rem/1 'Fredoka One', sans-serif; }
-.rc-strike__txt { display: grid; min-width: 0; }
-.rc-strike__txt b { font: 400 clamp(.95rem, 1.6vw, 1.2rem)/1.15 'Fredoka One', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rc-strike__txt small { font: 600 clamp(.75rem, 1.2vw, .92rem)/1.2 'Fredoka', sans-serif; color: #fde68a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rc-strike__stars { margin-left: auto; flex: none; font: 400 clamp(.95rem, 1.6vw, 1.2rem) 'Fredoka One', sans-serif; color: #fde68a; }
-.rc-strike.is-ult { background: linear-gradient(100deg, rgba(253, 230, 138, .35), rgba(245, 158, 11, .25)); box-shadow: inset 0 0 0 2px #fde68a, 0 0 18px rgba(253, 230, 138, .45); }
-.rc-card--strikes.is-some ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; }
-.rc-card--strikes.is-some .rc-strike { padding: .15rem .5rem .15rem .15rem; }
-.rc-card--strikes.is-some .rc-strike__pic { width: 2rem; height: 2rem; border-radius: .55rem; }
-.rc-card--strikes.is-some .rc-strike__txt b, .rc-card--strikes.is-some .rc-strike__stars { font-size: clamp(.85rem, 1.35vw, 1.02rem); }
-.rc-card--strikes.is-some .rc-strike__txt small { font-size: clamp(.7rem, 1.05vw, .82rem); }
-.rc-card--strikes.is-many ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; }
-.rc-card--strikes.is-many .rc-strike { padding: .12rem .35rem .12rem .12rem; gap: .35rem; }
-.rc-card--strikes.is-many .rc-strike__pic { width: 1.6rem; height: 1.6rem; border-radius: .45rem; }
-.rc-card--strikes.is-many .rc-strike__txt b, .rc-card--strikes.is-many .rc-strike__stars { font-size: clamp(.75rem, 1.15vw, .9rem); }
-.rc-card--strikes.is-many .rc-strike__txt small { font-size: clamp(.62rem, .9vw, .74rem); }
-@keyframes rc-strike {
-    0% { opacity: 0; transform: translateX(26px) scale(.9); filter: brightness(2.2); }
-    45% { opacity: 1; transform: translateX(-4px) scale(1.04); filter: brightness(1.6); }
-    100% { opacity: 1; transform: none; filter: none; }
-}
-@keyframes rc-name { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-
-.rc-card--road { align-self: start; margin: 2vh 0 0; padding: .8rem; display: flex; gap: .5rem; list-style: none; border-radius: 1.2rem; background: rgba(2, 6, 23, .72); }
-.rc-card--road li { display: grid; justify-items: center; gap: .15rem; width: clamp(3.6rem, 9vw, 6.4rem); padding: .5rem .3rem; border-radius: .9rem; background: rgba(255, 255, 255, .08); animation: rc-name .5s ease-out both; animation-delay: calc(var(--i) * 120ms); }
-.rc-card--road b { font: 400 clamp(1rem, 1.8vw, 1.4rem) 'Fredoka One', sans-serif; }
-.rc-card--road span { font: 400 clamp(1.4rem, 2.6vw, 2.1rem) 'Fredoka One', sans-serif; }
-.rc-card--road small { font-weight: 600; opacity: .75; }
-.rc-card--road li.is-past { background: rgba(125, 211, 252, .18); }
-.rc-card--road li.is-rest { opacity: .55; }
-.rc-card--road li.is-today { background: linear-gradient(180deg, #fde68a, #f59e0b); color: #3b1d02; transform: translateY(-6px); box-shadow: 0 6px 0 #92400e; }
-
-.rc-card--stakes { align-self: start; margin-top: 2vh; display: grid; justify-items: center; gap: .5rem; }
-.rc-card--stakes ul, .rc-card--spoils { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; }
-.rc-card--stakes li, .rc-card--spoils li { display: grid; justify-items: center; text-align: center; gap: .1rem; width: clamp(9rem, 19vw, 14rem); padding: .9rem .6rem; border-radius: 1.1rem; background: rgba(2, 6, 23, .74); box-shadow: inset 0 0 0 1.5px rgba(253, 230, 138, .5); animation: rc-card-in .6s cubic-bezier(.2, 1.3, .4, 1) both; animation-delay: calc(var(--i) * 220ms + .15s); }
-.rc-stake__icon, .rc-spoil__icon { font-size: clamp(1.8rem, 3.4vw, 2.6rem); line-height: 1.1; }
-.rc-card--stakes b, .rc-card--spoils b { font: 400 clamp(1.1rem, 2vw, 1.6rem) 'Fredoka One', sans-serif; color: #fde68a; }
-.rc-card--stakes small, .rc-card--spoils small { font: 600 clamp(.8rem, 1.3vw, 1rem)/1.25 'Fredoka', sans-serif; color: #e2e8f0; }
-.rc-card--stakes p { margin: 0; padding: .2rem .9rem; border-radius: 999px; background: rgba(2, 6, 23, .6); font-weight: 600; }
-.rc-card--spoils { align-self: start; margin-top: 2vh; }
-
-.rc-card--meter { align-self: start; justify-self: start; margin: 2vh 0 0 3vw; display: grid; gap: .3rem; width: min(26rem, 40vw); padding: .8rem 1.1rem; border-radius: 1.1rem; background: rgba(2, 6, 23, .74); }
-.rc-card--meter small { font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--rr-accent, #7dd3fc); }
-.rc-card--meter b { font: 400 clamp(1.8rem, 3.4vw, 2.6rem) 'Fredoka One', sans-serif; color: #fde68a; }
-.rc-meter { position: relative; height: 1rem; border-radius: 999px; background: rgba(255, 255, 255, .14); overflow: hidden; }
-.rc-meter span { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--p)); background: linear-gradient(90deg, #f59e0b, #fde68a); animation: rc-meter 1.6s cubic-bezier(.3, .8, .3, 1) .3s both; }
+.rc-card--meter { display: grid; justify-items: center; width: min(100%, 30rem); }
+.rc-card--meter small { font-size: clamp(1.1rem, 1.6vw, 1.7rem); font-weight: 600; }
+.rc-card--meter b { font: 400 clamp(3rem, 6vw, 6.6rem)/1.1 var(--gcq-font-title); color: #ffd166; }
+.rc-meter { order: 3; width: 100%; height: 1.1rem; border-radius: 1rem; background: rgba(255, 255, 255, .18); overflow: hidden; }
+.rc-meter span { display: block; height: 100%; background: linear-gradient(90deg, #ffb02e, #ffe9a8); transform-origin: 0 50%; transform: scaleX(var(--p)); animation: rc-meter 1.4s cubic-bezier(.2, .8, .2, 1) .5s backwards; }
 @keyframes rc-meter { from { transform: scaleX(0); } }
 
-/* The gate: the film waits here until a tap wakes the sound. */
-.rc-gate {
-    position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 8;
-    display: grid; justify-items: center; gap: .3rem;
-    padding: 1.6rem 2.6rem; border: 0; border-radius: 1.6rem;
-    background: rgba(2, 6, 23, .82); box-shadow: inset 0 0 0 2px var(--rr-accent, #7dd3fc), 0 20px 60px rgba(0, 0, 0, .6);
-    color: #fff; cursor: pointer;
-    animation: rc-card-in .7s cubic-bezier(.2, 1.2, .4, 1) .3s both;
-}
-.rc-gate__emoji { font-size: 3.4rem; line-height: 1; }
-.rc-gate small { font: 600 1rem 'Fredoka', sans-serif; letter-spacing: .3em; text-transform: uppercase; color: var(--rr-accent, #7dd3fc); }
-.rc-gate b { font: 400 clamp(2rem, 5vw, 3.6rem) 'Fredoka One', sans-serif; }
-.rc-gate__play { margin-top: .6rem; padding: .55rem 1.4rem; border-radius: 999px; background: linear-gradient(180deg, #fde68a, #f59e0b); color: #3b1d02; font: 600 1.15rem 'Fredoka', sans-serif; box-shadow: 0 3px 0 #92400e; }
-.rc-host.is-waiting .rc-sub { opacity: 0; }
+/* ─── Waiting for the first tap (sound) ───────────────────────────────────── */
 
-/* ─── Phones ──────────────────────────────────────────────────────────────── */
+.rc-gate { position: absolute; inset: 0; z-index: 3; width: 100%; display: grid; justify-items: center; align-content: center; gap: .5rem; background: rgba(5, 8, 23, .72); }
+.rc-gate__emoji { font-size: 4rem; line-height: 1; }
+.rc-gate small { font-size: 1.3rem; font-weight: 600; color: #ffd166; }
+.rc-gate b { font: 400 clamp(2.4rem, 6vw, 5.4rem)/1.05 var(--gcq-font-title); }
+.rc-gate__play { margin-top: 1rem; padding: .8rem 2rem; border-radius: 2rem; background: linear-gradient(180deg, #ffe08a, #ffb52e); color: #4a2a00; font: 400 1.4rem/1 var(--gcq-font-title); }
 
-@media (max-width: 640px) {
-    .rc-card--names, .rc-card--strikes { justify-self: center; width: calc(100vw - 2rem); align-self: start; }
-    .rc-card--strikes ol, .rc-card--strikes.is-some ol, .rc-card--strikes.is-many ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; }
-    .rc-card--strikes .rc-strike { gap: .35rem; padding: .15rem .35rem .15rem .15rem; }
-    .rc-card--strikes .rc-strike__pic { width: 1.6rem; height: 1.6rem; border-radius: .45rem; }
-    .rc-card--shard { justify-self: center; margin-right: 0; }
-    .rc-card--meter { justify-self: center; margin-left: 0; width: calc(100vw - 3rem); }
-    .rc-card--stakes li, .rc-card--spoils li { width: calc(50vw - 1.8rem); padding: .6rem .4rem; }
-    .rc-ui { gap: .5rem; }
-    .rc-pips { display: none; }
-}
-@media (max-height: 520px) {
-    .rc-cards { inset: 2.6rem 1rem 6.6rem; }
-    .rc-card--names li { font-size: .8rem; }
-    .rc-strike__pic { width: 1.8rem; height: 1.8rem; }
-    .rc-strike { padding-block: .15rem; }
+/* ─── Phones: Eldhorn above, the card under him, the words last ───────────── */
+
+@media (max-aspect-ratio: 21 / 20) {
+    .rc-cards { left: 1rem; right: 1rem; top: 40%; bottom: 14.5rem; }
+    .rc-shade { height: 62%; }
+    .rc-sub { min-height: 11.5rem; }
+    .rc-film .rc-band { width: 100% !important; bottom: 14.5rem; }
+    .rc-film:is([data-card="names"], [data-card="strikes"]) .rc-band { display: none; }
+    .rc-card--names ul, .rc-card--names.is-some ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .rc-card--names.is-many ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .rc-card--strikes.is-some ol, .rc-card--strikes.is-many ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .rc-card--names ul { --pw: 1.9rem; gap: .3rem 1rem; font-size: 1rem; }
+    .rc-card--names.is-many ul { --pw: 1.05rem; gap: .12rem .5rem; margin-top: .5rem; font-size: .8rem; }
+    .rc-card--names.is-many .rc-names__head { font-size: 1.05rem; }
+    .rc-card--strikes ol { --pw: 1.8rem; gap: .3rem 1rem; }
+    .rc-card--strikes.is-some .rc-strike__txt small { display: none; }
+    .rc-film:is([data-card="title"], [data-card="shard"]) .rc-cards { place-items: end center; }
+    .rc-pips i { width: .4rem; height: .4rem; }
+    .rc-skip { min-height: 2.75rem; }
 }
 
-/* ─── Weak devices and reduced motion ─────────────────────────────────────── */
-
-.rc-lite .rc-sky__bits, .rc-lite .rr-sky__glow, .rc-lite .rr-sky__aurora { animation: none; }
-.rc-lite .fx-focus .rc-shardglow { animation: none; opacity: .8; }
-.rc-lite .fx-march .rc-band__hero, .rc-lite .fx-cheer .rc-band__hero, .rc-lite .fx-march .rc-band__flag { animation: none; }
-.rc-lite .fx-shards .rr-shard { animation: none; }
-.rc-lite .fx-shatter .rr-stage__shield, .rc-lite .fx-shatter .rc-cracks, .rc-lite .fx-shatter .rc-shardglow { animation: none; opacity: 0; }
-.rc-lite .fx-crack1 .rc-cracks .rr-crack:nth-child(-n+4), .rc-lite .fx-crack2 .rc-cracks .rr-crack { animation: none; stroke-dashoffset: 0; }
-.rc-lite .fx-silhouette .rc-g { filter: brightness(.12) saturate(0); }
-.rc-lite .rc-card, .rc-lite .rc-card li, .rc-lite .rc-card--title b { animation-duration: .25s; animation-delay: 0s; }
-.rc-lite .rc-card .rc-strike { animation: rc-fade .25s ease-out both; animation-delay: calc(var(--i) * var(--step, 500ms) + .25s); }
-.rc-lite .fx-spot .rc-band__hero--0 .rrh { animation: none; filter: drop-shadow(0 0 10px rgba(253, 230, 138, .8)); }
-.rc-lite .rc-band__spot { transition: none; }
-@keyframes rc-fade { from { opacity: 0; } to { opacity: 1; } }
-.rc-lite .rc-sub { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .3); }
-.rc-lite.rc-entrance .fx-arrive .rc-g--before, .rc-lite.rc-entrance .fx-arrive .rr-stage__shield { animation: rr-in .4s ease both; }
-.rc-lite .fx-leave .rc-stagewrap { transition: opacity 1s ease; transform: none; }
-.rc-still .rc-sky__bits, .rc-still .rr-sky__bits { display: none; }
-.rc-still .rc-shake, .rc-still .rc-band__hero, .rc-still .rc-band__flag { animation: none !important; }
-.rc-still .rc-flash { display: none; }
-.rc-still .rc-band .rrh { animation: none !important; }
+.rc-lite .rc-hero, .rc-lite .eld-pane, .rc-lite .eld-stage__stag { transition-duration: .3s; }
 @media (prefers-reduced-motion: reduce) {
-    .rc-host *, .rc-host *::before, .rc-host *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .2s !important; }
+    .rc-host *, .rc-host *::before { animation: none !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
 }

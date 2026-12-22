@@ -293,7 +293,7 @@ async function realmRaidCard(classId) {
     const { getRaidView } = await import('../features/realmRaid.js');
     const view = getRaidView();
     if (!view || view.loading) return null;
-    const { raidCardHtml } = await import('./modals/realmRaidView.mjs');
+    const [{ raidCardHtml }] = await Promise.all([import('./modals/realmRaidView.mjs'), import('../styles/realm_raid_world.css')]);
     return {
         sigil: '🛡️',
         title: view.raid.season.name,

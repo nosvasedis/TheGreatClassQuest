@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HERO_ARTS, STAR_ART, artForReason, heroArt, classArt, classBand, strikeArts, leagueRank, wordTier, strikeLine, bossLine, turnLine, battleMessages, battleTitle } from '../features/realmRaidBattle.mjs';
+import { HERO_ARTS, STAR_ART, artForReason, heroArt, classArt, strikeArts, leagueRank, wordTier, strikeLine, bossLine, turnLine, battleMessages, battleTitle } from '../features/realmRaidBattle.mjs';
 
 test('every hero class has its own art, sprite and colour, tied to the stars it earns', () => {
     const arts = Object.values(HERO_ARTS);
@@ -24,12 +24,6 @@ test('a class fights as its students\' main hero class, then as its biggest star
     assert.equal(classArt({}), STAR_ART);
     const arts = strikeArts({ respect: 2, teamwork: 5, story_weaver: 1, torn_map: 1, bogus: 0 });
     assert.deepEqual(arts.map((a) => [a.art.heroClass, a.stars]), [['Paladin', 5], ['Guardian', 2], ['Vanguard', 2]]);
-});
-
-test('a class marches as a band of all its hero classes, most chosen first', () => {
-    const band = classBand({ heroMix: { Sage: 3, Guardian: 5, Weaver: 1, Vanguard: 2, '': 4 } });
-    assert.deepEqual(band.map((b) => [b.art.heroClass || 'Adventurer', b.count]), [['Guardian', 5], ['Adventurer', 4], ['Sage', 3], ['Vanguard', 3]]);
-    assert.deepEqual(classBand({ reasons: { focus: 3 } }).map((b) => b.art), [HERO_ARTS.Artificer]);
 });
 
 test('strike lines use the striking class\'s art and the watching class\'s words', () => {
@@ -79,59 +73,6 @@ test('titles', () => {
     assert.equal(battleTitle({ raid: { phase: 'herald' }, status: {}, tier: 'young' }), 'A boss is coming!');
 });
 
-test('the party formation fits any number of classes inside its area', async () => {
-    const { partyFormation, heroSpriteSvg } = await import('../features/realmRaidParty.mjs');
-    assert.deepEqual(partyFormation(0), []);
-    for (const n of [1, 2, 3, 5, 8, 10, 16, 22, 30, 40]) {
-        const spots = partyFormation(n, { aspect: 1.3 });
-        assert.equal(spots.length, n);
-        for (const s of spots) {
-            assert.ok(s.x > 0 && s.x < 100 && s.y > 0 && s.y < 100, `n=${n} spot inside`);
-            assert.ok(s.h > 0 && s.h <= 54);
-        }
-        const keys = new Set(spots.map((s) => `${s.x}:${s.y}`));
-        assert.equal(keys.size, n, `n=${n} no two heroes on one spot`);
-    }
-    assert.ok(partyFormation(1)[0].h > partyFormation(20)[0].h, 'fewer classes, bigger heroes');
-    // A phone's tall, narrow field: every hero (and its flag) stays inside the box.
-    for (const aspect of [0.6, 0.8, 1.5, 2.4]) {
-        for (const n of [1, 4, 10, 22]) {
-            for (const s of partyFormation(n, { aspect })) {
-                const halfW = (s.h * (100 / 150)) / aspect / 2;
-                assert.ok(s.x - halfW >= -0.01 && s.x + halfW <= 100.01, `n=${n} aspect=${aspect} hero inside`);
-            }
-        }
-    }
-    for (const sprite of ['guardian', 'sage', 'paladin', 'artificer', 'scholar', 'vanguard', 'nomad', 'patron', 'adventurer', 'nope']) {
-        assert.match(heroSpriteSvg({ sprite, color: '#f00', deep: '#900' }), /^<svg class="rr-u__svg"/);
-    }
-});
-
-test('spotlightFormation stages the focused class up front and allies cleanly behind', async () => {
-    const { spotlightFormation } = await import('../features/realmRaidParty.mjs');
-    assert.deepEqual(spotlightFormation(0), []);
-    const solo = spotlightFormation(1, 0, { aspect: 1.5, band: true });
-    assert.equal(solo.length, 1);
-    assert.equal(solo[0].spotlight, true);
-    for (const band of [true, false]) {
-        for (const n of [2, 5, 10, 18]) {
-            const focusIdx = Math.floor(n / 2);
-            const spots = spotlightFormation(n, focusIdx, { aspect: band ? 1.5 : 0.7, band });
-            assert.equal(spots.length, n);
-            const spotlights = spots.filter((s) => s.spotlight);
-            assert.equal(spotlights.length, 1, `n=${n} band=${band} exactly one spotlight`);
-            assert.equal(spots[focusIdx].spotlight, true);
-            for (const s of spots) {
-                assert.ok(s.x > 0 && s.x < 100 && s.y > 0 && s.y < 100, `n=${n} band=${band} inside bounds`);
-                assert.ok(s.h > 0 && s.h <= 56);
-            }
-            const allies = spots.filter((s) => !s.spotlight);
-            assert.ok(allies.every((a) => spots[focusIdx].h > a.h), `n=${n} band=${band} spotlight taller than allies`);
-            if (band) assert.ok(allies.every((a) => spots[focusIdx].x > a.x), `n=${n} spotlight stands ahead of allies`);
-        }
-    }
-});
-
 test('captions are short and fit the class', async () => {
     const { caption } = await import('../features/realmRaidBattle.mjs');
     assert.equal(caption('round', 'young', { n: 2 }), 'Round 2!');
@@ -139,16 +80,15 @@ test('captions are short and fit the class', async () => {
     assert.equal(caption('big', 'young'), 'WOW!');
 });
 
-test('every season has a place to fight in, drawn the same each time', async () => {
-    const { sceneHtml } = await import('../features/realmRaidScene.mjs');
-    const { arenaSvg } = await import('../features/realmRaidArt.mjs');
+test('every season has its own place, drawn the same each time', async () => {
+    const { sceneHtml, placeLayers } = await import('../features/realmRaidScene.mjs');
+    const skies = new Set();
     for (const season of ['winter', 'carnival', 'summer']) {
-        const html = sceneHtml(season);
-        for (const layer of ['rr-scene__far', 'rr-scene__mid', 'rr-scene__floor', 'rr-scene__near']) assert.ok(html.includes(layer), `${season} ${layer}`);
-        assert.ok(!/NaN|undefined/.test(html), `${season} scene numbers`);
-        assert.equal(sceneHtml(season), html, `${season} scene is stable`);
-        const arena = arenaSvg(season);
-        assert.ok(arena.includes('rr-arena__gate') && !/NaN|undefined/.test(arena), `${season} gate`);
+        const layers = placeLayers(season);
+        for (const [name, url] of Object.entries(layers)) assert.ok(url.startsWith('data:image/svg+xml') && !/NaN|undefined/.test(decodeURIComponent(url)), `${season} ${name}`);
+        skies.add(layers.sky);
+        assert.equal(sceneHtml(season), sceneHtml(season));
     }
-    assert.ok(sceneHtml('winter', { lite: true }).includes('is-still'));
+    assert.equal(skies.size, 3);
+    assert.doesNotMatch(sceneHtml('winter', { lite: true }), /eld-weather/);
 });

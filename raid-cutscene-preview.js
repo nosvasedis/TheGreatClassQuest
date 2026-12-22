@@ -60,7 +60,7 @@ const ctx = cutsceneContext(view, 'c3', { names, now: day, next, fresh: params.h
 ctx.shardRows = rows;
 const script = cutsceneScript(kind, ctx, { covers: kind === 'legendary' ? ['victory'] : [] });
 
-window.__cutscene = playRaidCutscene(script, ctx, { lite, onOpenHall: () => console.log('open hall') });
+window.__cutscene = playRaidCutscene(script, ctx, { lite });
 
 const links = [];
 for (const s of ['winter', 'carnival', 'summer']) links.push(`<a class="${s === seasonId ? 'is-on' : ''}" href="?season=${s}&kind=${kind}&league=${league}">${s}</a>`);

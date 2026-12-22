@@ -18,7 +18,7 @@
  * senior), like the Raid Hall's.
  */
 import { RAID_LENGTH_DAYS, RAID_REWARDS, LEGENDARY_AT, dayKey, guardianMood, raidDayPlan, readDate } from './realmRaidCore.mjs';
-import { classBand, wordTier, bossLine } from './realmRaidBattle.mjs';
+import { wordTier, bossLine } from './realmRaidBattle.mjs';
 import { heroBattle } from './realmRaidHeroes.mjs';
 
 export const SEEN_PREFIX = 'gcq.raidScene.v1';
@@ -149,7 +149,6 @@ export function cutsceneContext(view, classId, { names = [], now = new Date(), n
     const rounds = roundsOf(view);
     const today = dayKey(now);
     const inRaid = view.rows.filter((r) => r.share > 0 || r.stars > 0);
-    const band = classBand(row).map(({ art, count }) => ({ icon: art.icon, art: art.art, heroClass: art.heroClass || 'Adventurer', color: art.color, deep: art.deep, sprite: art.sprite, count }));
     return {
         tier: wordTier(row.league),
         season: { id: season.id, name: season.name, guardian: season.guardian, title: season.title, emoji: season.emoji, arrives: season.arrives, returns: season.returns, coat: season.coat },
@@ -174,7 +173,6 @@ export function cutsceneContext(view, classId, { names = [], now = new Date(), n
             heroes: Number(row.heroes) || names.length,
             lessonToday: (row.lessonDates || []).includes(today),
             nextLesson: row.nextLesson || null,
-            band,
             front: frontHeroes(names).map((n) => ({ id: n.id || '', name: n.name, avatar: n.avatar || '', heroClass: n.heroClass || '', stars: Number(n.stars) || 0 }))
         },
         strikes: lastStrikes(view, classId, names, now),

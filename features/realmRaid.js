@@ -232,13 +232,14 @@ export function getRaidView() {
 export function raidPill(v = view) {
     if (!v) return null;
     const { raid, status } = v;
-    const hpLeft = status.hp ? Math.max(0, Math.ceil(((status.hp - status.dealt) / status.hp) * 100)) : 100;
-    if (raid.phase === 'herald') return { eyebrow: 'Realm Raid · boss approaching', title: `${raid.season.guardian} ${raidCountdown(raid)}`, tag: raid.season.emoji, won: false };
+    const tag = raid.season.emoji;
+    const left = Math.max(0, Math.round((status.hp - status.dealt) * 2) / 2);
+    if (raid.phase === 'herald') return { eyebrow: 'Realm Raid', title: `${raid.season.guardian} ${raidCountdown(raid)}`, tag, won: false };
     if (raid.phase === 'active') {
-        const title = status.legendary ? 'LEGENDARY victory!' : status.broken ? 'Boss defeated!' : `Boss HP ${hpLeft}%`;
-        return { eyebrow: `Realm Raid · turn ${raid.dayNumber}/${RAID_LENGTH_DAYS}`, title, tag: raid.season.emoji, won: status.broken };
+        const title = status.legendary ? 'Legendary victory!' : status.broken ? 'The shield is broken!' : `${left} ★ to break the shield`;
+        return { eyebrow: `Realm Raid · day ${raid.dayNumber} of ${RAID_LENGTH_DAYS}`, title, tag, won: status.broken };
     }
-    return { eyebrow: 'Realm Raid', title: status.broken ? 'Victory! Boss defeated' : 'The shield held', tag: raid.season.emoji, won: status.broken };
+    return { eyebrow: 'Realm Raid', title: status.legendary ? 'Legendary victory!' : status.broken ? 'Victory!' : 'The shield held', tag, won: status.broken };
 }
 
 /** Calls back with the latest view whenever it changes. Returns an unsubscribe. */
@@ -419,38 +420,6 @@ async function settleOwnClasses(v, now) {
 
 // ─── The loop ────────────────────────────────────────────────────────────────
 
-function celebrated(raidId, kind) {
-    try { return localStorage.getItem(`gcq.realmRaid.${kind}.${raidId}`) === '1'; } catch { return true; }
-}
-
-function markCelebrated(raidId, kind) {
-    try { localStorage.setItem(`gcq.realmRaid.${kind}.${raidId}`, '1'); } catch { /* fine */ }
-}
-
-function maybeCelebrate(v, now) {
-    if (state.get('currentUserRole') !== 'teacher' || !v?.status?.broken) return;
-    if (startOfDay(now) > addDays(v.raid.end, 4)) return;
-    const kind = v.status.legendary ? 'legendary' : 'victory';
-    if (celebrated(v.raid.raidId, kind)) return;
-    if (kind === 'legendary' && !celebrated(v.raid.raidId, 'victory')) markCelebrated(v.raid.raidId, 'victory');
-    markCelebrated(v.raid.raidId, kind);
-    // The chosen class sees the moment as its own film (features/raidCutscenes.js); the old
-    // one-device victory window only plays when no class is chosen.
-    import('./raidCutscenes.js').then(({ cutsceneWillCover, nudgeRaidCutscenes }) => {
-        if (cutsceneWillCover(v, kind)) { nudgeRaidCutscenes(); return null; }
-        return import('../ui/modals/realmRaid.js').then(({ playRaidVictory }) => playRaidVictory(v, { legendary: kind === 'legendary' }));
-    }).catch((error) => console.warn('Realm Raid celebration failed:', error));
-}
-
-let cutscenesStarted = false;
-/** The cutscene director loads only when a raid is near and a teacher is signed in. */
-function startCutscenes(v) {
-    if (cutscenesStarted || !v || state.get('currentUserRole') !== 'teacher') return;
-    cutscenesStarted = true;
-    import('./raidCutscenes.js').then(({ startRaidCutscenes }) => startRaidCutscenes())
-        .catch((error) => { cutscenesStarted = false; console.warn('Realm Raid cutscenes failed to start:', error); });
-}
-
 /** Raids that ended recently, still checked for unpaid rewards. */
 function catchUpRaids(now) {
     const today = startOfDay(now);
@@ -487,14 +456,13 @@ function evaluate() {
     watchRecord(raid);
     if (raid) ensureRaidLogs(raid, now);
     view = raid ? buildRaidView(raid, now) : null;
-    startCutscenes(view);
     emit();
+    checkStory();
     if (Date.now() - startedAt < SETTLE_MS) { schedule(SETTLE_MS); return; }
     if (view && !view.loading && view.raid.phase !== 'herald') {
         if (view.status.broken && !view.record.brokenAt && view.status.hp > 0) lockMoment(view, 'brokenAt');
         if (view.status.legendary && !view.record.legendaryAt && view.status.hp > 0) lockMoment(view, 'legendaryAt');
         settleOwnClasses(view, now);
-        maybeCelebrate(view, now);
     }
     catchUp(now).catch((error) => console.warn('Realm Raid catch-up failed:', error));
 }
@@ -509,6 +477,7 @@ export function startRealmRaid() {
     if (started) return;
     started = true;
     startedAt = Date.now();
+    state.subscribe(['globalSelectedClassId'], checkStory);
     state.subscribe(['allAwardLogs', 'allSchoolClasses', 'allStudents', 'schoolHolidayRanges', 'allScheduleOverrides', 'currentUserId'], () => schedule());
     // Phases change at midnight; a slow tick keeps a projector left on all week honest.
     setInterval(() => schedule(10), 10 * 60 * 1000);
@@ -540,8 +509,43 @@ export async function raidViewById(raidId, now = new Date()) {
     return buildRaidView(raid, now);
 }
 
-/** Opens the Raid Hall (Home pill, projector remote, guide, Calendar). `raidId` opens a given raid. */
+let newStory = false;
+/** True when the chosen class has a new raid story to watch (the Home badge shows a small sign). */
+export function hasNewRaidStory() {
+    return newStory;
+}
+
+/** Looks whether a new story is waiting. It only changes the badge: nothing plays from here. */
+function checkStory() {
+    if (!view) { newStory = false; return; }
+    import('./raidCutscenes.js').then(({ hasNewStory }) => {
+        const waiting = hasNewStory();
+        if (waiting === newStory) return;
+        newStory = waiting;
+        emit();
+    }).catch((error) => console.warn('Realm Raid story check failed:', error));
+}
+
+let opening = false;
+/**
+ * Opens the raid (Home pill, projector remote, Calendar). Films never start on their own: this
+ * press is what plays the chosen class's new story, once, and then the Raid Hall opens.
+ * `raidId` opens a given raid's hall.
+ */
 export async function openRealmRaid(options = {}) {
-    const { openRaidHall } = await import('../ui/modals/realmRaid.js');
-    return openRaidHall(options);
+    if (opening) return false;
+    opening = true;
+    try {
+        const hall = import('../ui/modals/realmRaid.js'); // ready behind the film, so the two meet without a gap
+        hall.catch(() => {});
+        if (!options.raidId || options.raidId === getRaidView()?.raid?.raidId) {
+            const { playDueCutscene } = await import('./raidCutscenes.js');
+            await playDueCutscene().catch((error) => console.warn('Realm Raid story failed:', error));
+        }
+        const { openRaidHall } = await hall;
+        checkStory();
+        return await openRaidHall(options);
+    } finally {
+        opening = false;
+    }
 }

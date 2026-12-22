@@ -1,23 +1,23 @@
-// ui/modals/raidCutscene.js — the Realm Raid cutscene player: a short letterboxed film over any
-// screen (the projector included). The words and the order of the shots come from
-// features/raidCutsceneCore.mjs#cutsceneScript; the director (features/raidCutscenes.js) decides
-// when a class sees one. Loaded only when a film plays.
+// ui/modals/raidCutscene.js — the Realm Raid film player: a short story over any screen (the
+// projector included). The words and the order of the shots come from
+// features/raidCutsceneCore.mjs#cutsceneScript; features/raidCutscenes.js plays one only when the
+// teacher pressed for it. Loaded only when a film plays.
 //
-// Kept light for school laptops: one world of the Raid Hall's own drawings (sky, place, Eldhorn,
-// shield, the class's band) moved by a camera that only changes transform and opacity; one-off
-// effects instead of loops; captions outside the world so text stays sharp. The music is
-// pre-recorded (assets/raid/cutscene/*.mp3, tools/raid-cutscene-music) and played with plain Web
-// Audio: no synths run while a film plays. `lite` (weak devices) and reduced motion cut between
-// shots instead of gliding and drop the particles, the shake and the flashes.
+// Kept light for school laptops: the Raid Hall's own painted world, with a camera that moves each layer
+// by a different amount (transform and opacity only) and captions outside it, so text stays sharp. The
+// music is pre-recorded (assets/raid/cutscene/*.mp3, tools/raid-cutscene-music) and played with plain
+// Web Audio: no synths run while a film plays. `lite` (weak devices) and reduced motion cut between
+// shots instead of gliding.
+import '../../styles/realm_raid_world.css';
 import '../../styles/realm_raid.css';
 import '../../styles/raid_cutscene.css';
 import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { isCeremonyMuted } from '../../audio.js';
-import { bossSvg, bossFrontSvg, crackSvg } from '../../features/realmRaidArt.mjs';
-import { heroSpriteSvg } from '../../features/realmRaidParty.mjs';
-import { heroStandeeHtml, heroPicHtml } from '../../features/realmRaidHeroes.mjs';
-import { skyHtml, stageHtml, esc } from './realmRaidView.mjs';
-import { sceneHtml } from '../../features/realmRaidScene.mjs';
+import { shieldPanes } from '../../features/realmRaidArt.mjs';
+import { heroPicHtml, toolSvg } from '../../features/realmRaidHeroes.mjs';
+import { heroArt } from '../../features/realmRaidBattle.mjs';
+import { worldHtml } from '../../features/realmRaidScene.mjs';
+import { escapeHtml as esc } from '../../utils/html.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
 
 const HOST_ID = 'raid-cutscene';
@@ -26,19 +26,24 @@ const AUDIO_BASE = 'assets/raid/cutscene/';
 /** Persistent cues: once a beat sets one, it stays for the rest of the film. */
 const PERSIST = ['arrive', 'silhouette', 'shards', 'focus', 'march', 'crack1', 'crack2', 'shatter', 'bow', 'crown', 'cheer', 'leave'];
 /** One-off cues: played again each time a beat asks. */
-const KICKS = { flash: 700, shake: 520, clash: 1300 };
-/** Where the camera looks: the world point at the centre of the screen and the zoom. */
+const KICKS = { flash: 800, shake: 620, clash: 1000 };
+/**
+ * Where the camera looks: a point of Eldhorn's picture (0 to 1 across and down), the zoom, and how far
+ * down the screen that point sits. `shard` looks at the class's own pane instead.
+ */
 const SHOTS = {
-    sky: [800, 330, 1.3],
-    far: [960, 470, 1.04],
-    wide: [800, 520, 1],
-    guardian: [1150, 470, 1.8],
-    shield: [1150, 650, 1.55],
-    shard: [1150, 660, 1.95],
-    party: [560, 640, 1.42],
-    clash: [820, 530, 1.05],
-    farewell: [1050, 460, 1.15]
+    sky: [0.5, 0.2, 1.12, 0.62],
+    far: [0.5, 0.5, 0.52, 0.5],
+    wide: [0.5, 0.48, 0.8, 0.42],
+    guardian: [0.5, 0.36, 1.6, 0.4],
+    shield: [0.5, 0.5, 0.82, 0.44],
+    shard: [0.5, 0.5, 1.75, 0.42],
+    party: [0.5, 0.42, 0.78, 0.35],
+    clash: [0.5, 0.42, 1, 0.4],
+    farewell: [0.5, 0.5, 0.6, 0.44]
 };
+/** How much each layer of the place follows the camera. */
+const DEPTH = { sky: 0.15, far: 0.4, mid: 0.7, near: 1.3 };
 
 let current = null;
 
@@ -152,91 +157,45 @@ function createSound(seasonId, script) {
 
 // ─── Markup ──────────────────────────────────────────────────────────────────
 
-/**
- * Where the band's heroes stand (inside .rc-band__heroes, 430 x 300; all left of the cards): the class's top hero in front,
- * the next two beside and a step back, two more behind (like the Raid Hall's band).
- */
-const BAND_SLOTS = [
-    { x: 120, h: 232, y: 0, z: 5 },
-    { x: 40, h: 192, y: 14, z: 4 },
-    { x: 228, h: 192, y: 14, z: 4 },
-    { x: -14, h: 158, y: 30, z: 3 },
-    { x: 296, h: 158, y: 30, z: 3 }
-];
+/** The class's own heroes at the bottom of the picture, its top hero in the middle. */
 function bandHtml(cls) {
-    const front = (cls.front || []).slice(0, BAND_SLOTS.length);
-    const art = cls.band?.[0] || { color: '#fbbf24', deep: '#92400e' };
-    // The students' own avatars, each with their hero class's tool (never a drawn body). Before the
-    // roster loads (or in a class with no students yet), the class's hero-class sprites stand in.
-    const heroes = front.length
-        ? front.map((h, k) => {
-            const slot = BAND_SLOTS[k];
-            return `<span class="rc-band__hero rc-band__hero--av rc-band__hero--${k}" style="--k:${k};--x:${slot.x}px;--h:${slot.h}px;--y:${slot.y}px;z-index:${slot.z}">${heroStandeeHtml(h)}<span class="rc-band__tag">${esc(h.name)}</span></span>`;
-        }).join('')
-        : (cls.band || []).slice(0, 3).map((b, k) => `<span class="rc-band__hero rc-band__hero--${k}" style="--k:${k};--art:${b.color};--art-deep:${b.deep}">${heroSpriteSvg(b)}</span>`).reverse().join('');
-    return `<div class="rc-band${front.length ? ' rc-band--av' : ''}" style="--art:${art.color};--art-deep:${art.deep}">
-        <span class="rc-band__spot" aria-hidden="true"></span>
-        <span class="rc-band__flag" aria-hidden="true"><b>${esc(cls.logo)}</b></span>
-        <div class="rc-band__heroes">${heroes}</div>
-        <span class="rc-band__name">${esc(cls.name)}</span>
-    </div>`;
+    const order = [3, 1, 0, 2, 4];
+    const heroes = (cls.front || []).slice(0, 5);
+    return `<div class="rc-band" aria-hidden="true">${order.filter((k) => heroes[k]).map((k) => {
+        const h = heroes[k];
+        const art = heroArt(h.heroClass);
+        return `<span class="rc-hero" style="--k:${k};--art:${art.color};--art-deep:${art.deep}">
+            <svg class="rc-hero__tool" viewBox="-4 -4 48 108">${toolSvg(art.sprite, art.color, art.deep)}</svg>
+            <span class="rc-hero__pic">${heroPicHtml(h)}</span><b>${esc(h.name)}</b></span>`;
+    }).join('')}</div>`;
 }
 
-function worldHtml(script, ctx, { lite }) {
-    const season = ctx.season;
-    const kinds = script.kind;
-    const ending = kinds === 'victory' || kinds === 'legendary' || kinds === 'held';
-    const crown = kinds === 'legendary';
-    const startMood = kinds === 'held' ? 'bow' : ending ? 'strain' : (ctx.school.mood || 'proud');
-    const rows = [{ classId: '__all', share: 1, pct: 0 }];
-    // The shield shows every class's shard, lit as far as that class has filled it.
-    const shardRows = ctx.shardRows?.length ? ctx.shardRows : rows;
-    const guardians = `<div class="rr-stage__guardian rc-g rc-g--before">${bossSvg(season.id, { mood: startMood, id: 'rcg1', title: season.title })}</div>
-        ${ending ? `<div class="rr-stage__guardian rc-g rc-g--after">${bossSvg(season.id, { mood: 'bow', crown, id: 'rcg2', title: season.title, hands: false })}</div>` : ''}`;
-    const fronts = `<div class="rr-stage__front rc-g rc-g--before">${bossFrontSvg(season.id, { id: 'rcgf', mood: startMood })}</div>`;
-    return `<div class="rc-cam" data-shot="wide">
-        ${skyHtml(season.id, { lite })}
-        ${sceneHtml(season.id, { id: 'rcscene', lite })}
-        <div class="rc-stagewrap">
-            <div class="rr-stage rc-stage">
-                ${stageHtml(season, {
-                    rows: shardRows,
-                    pct: ctx.school.pct,
-                    broken: false,
-                    focusId: ctx.cls.id,
-                    prefix: 'rc',
-                    lite,
-                    guardians,
-                    fronts,
-                    ...(ctx.phase === 'herald' ? { coreBig: String(ctx.daysToStart), coreCap: ctx.daysToStart === 1 ? 'day' : 'days' } : {}),
-                    extra: `<div class="rc-cracks">${crackSvg()}</div><span class="rc-shardglow" aria-hidden="true"></span>`
-                })}
-            </div>
-            ${lite ? '' : `<div class="rc-burst" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--a:${i * 25.7}deg;--i:${i}"></i>`).join('')}</div>`}
-        </div>
-        ${bandHtml(ctx.cls)}
-    </div>`;
+function filmWorld(script, ctx, { lite }) {
+    const ending = ['victory', 'legendary', 'held'].includes(script.kind);
+    return worldHtml(ctx.season, {
+        rows: ctx.shardRows || [], pct: ctx.school.pct, focusId: ctx.cls.id, id: 'rcfilm', lite,
+        legendary: script.kind === 'legendary',
+        mood: ending ? 'strain' : ctx.school.mood || 'proud'
+    });
 }
 
 function hostHtml(script, ctx, { lite }) {
-    const pips = script.beats.map((_, i) => `<i data-pip="${i}"></i>`).join('');
-    return `<div class="rc-film rr-hall--${esc(ctx.season.id)} rc-tier--${esc(ctx.tier)}">
-        <div class="rc-world"><div class="rc-shake">${worldHtml(script, ctx, { lite })}</div></div>
+    return `<div class="rc-film rr-hall--${esc(ctx.season.id)}">
+        <div class="rc-world rr-worldbox">${filmWorld(script, ctx, { lite })}</div>
+        <canvas class="rr-fx" aria-hidden="true"></canvas>
         <span class="rc-flash" aria-hidden="true"></span>
-        <span class="rc-veil" aria-hidden="true"></span>
-        <div class="rc-bar rc-bar--top" aria-hidden="true"></div>
-        <div class="rc-bar rc-bar--bottom" aria-hidden="true"></div>
-        <div class="rc-cards" aria-live="polite"></div>
+        <span class="rc-shade" aria-hidden="true"></span>
+        ${bandHtml(ctx.cls)}
+        <div class="rc-cards"></div>
         <div class="rc-sub" aria-live="polite">
             <span class="rc-sub__who"></span>
             <p class="rc-sub__text"></p>
             <div class="rc-sub__end"></div>
         </div>
         <div class="rc-ui">
-            <span class="rc-pips" aria-hidden="true">${pips}</span>
+            <span class="rc-pips" aria-hidden="true">${script.beats.map((_, i) => `<i data-pip="${i}"></i>`).join('')}</span>
             <button type="button" class="rc-skip" data-rc-skip>Skip <i class="fas fa-forward" aria-hidden="true"></i></button>
         </div>
-        <button type="button" class="rc-next" data-rc-next aria-label="Next"></button>
     </div>`;
 }
 
@@ -304,9 +263,9 @@ function cardHtml(card, ctx) {
 
 /**
  * Plays one film. `script` from cutsceneScript, `ctx` from cutsceneContext (plus `shardRows`,
- * the raid's classes for the shield). Resolves with 'done', 'skipped' or 'hall' when it closes.
+ * the raid's classes for the shield). Resolves with 'done' or 'skipped' when it closes.
  */
-export function playRaidCutscene(script, ctx, { lite: forceLite = null, onOpenHall = null } = {}) {
+export function playRaidCutscene(script, ctx, { lite: forceLite = null } = {}) {
     if (!script?.beats?.length) return Promise.resolve('done');
     current?.close('skipped');
     const reduced = reducedMotion();
@@ -322,7 +281,11 @@ export function playRaidCutscene(script, ctx, { lite: forceLite = null, onOpenHa
 
     const film = root.querySelector('.rc-film');
     const world = root.querySelector('.rc-world');
-    const cam = root.querySelector('.rc-cam');
+    const stage = root.querySelector('.eld-stage');
+    const stag = root.querySelector('.eld-stag');
+    const shield = root.querySelector('.eld-shield');
+    const layers = Object.entries(DEPTH).map(([name, depth]) => ({ name, depth, el: root.querySelector(`.eld-place--${name}`) }));
+    const pane = shieldPanes(ctx.shardRows || []).find((p) => p.classId === ctx.cls.id);
     const cards = root.querySelector('.rc-cards');
     const who = root.querySelector('.rc-sub__who');
     const text = root.querySelector('.rc-sub__text');
@@ -357,29 +320,49 @@ export function playRaidCutscene(script, ctx, { lite: forceLite = null, onOpenHa
     };
     const done = new Promise((r) => { resolve = r; });
 
-    const fit = () => {
-        const k = Math.max(window.innerWidth / 1600, window.innerHeight / 900);
-        world.style.setProperty('--k', k.toFixed(4));
-    };
-    fit();
-    window.addEventListener('resize', fit);
+    const refit = () => { if (index >= 0) shot(script.beats[index]); };
+    window.addEventListener('resize', refit);
 
     const kick = (cls, ms) => {
-        if (lite && cls !== 'clash') return;
+        if (lite) return;
         film.classList.remove(`kick-${cls}`);
         void film.offsetWidth;
         film.classList.add(`kick-${cls}`);
         setTimeout(() => film.classList.remove(`kick-${cls}`), ms);
     };
 
-    const shot = (name) => {
-        let [x, y, z] = SHOTS[name] || SHOTS.wide;
-        // A tall screen (a phone) sees a narrow slice of the place: keep the subject in it.
-        const tall = window.innerWidth / window.innerHeight < 1.05;
-        if (tall && (name === 'wide' || name === 'clash' || name === 'far' || name === 'sky' || name === 'farewell')) { x = 1120; z = Math.max(z, 1.1); }
-        if (tall && name === 'party') { x = 420; z = 1.25; }
-        cam.dataset.shot = name;
-        cam.style.transform = `translate(800px, 450px) scale(${z}) translate(${-x}px, ${-y}px)`;
+    /** Points the camera: Eldhorn on the left when a card needs the right, in the middle otherwise. */
+    const shot = (beat) => {
+        const name = SHOTS[beat.shot] ? beat.shot : 'wide';
+        let [fx, fy, zoom, sy] = SHOTS[name];
+        const w = root.clientWidth || window.innerWidth;
+        const h = root.clientHeight || window.innerHeight;
+        const tall = w / h < 1.05;
+        if (name === 'shard' && pane) {
+            const a = (pane.mid * Math.PI) / 180;
+            fx = 0.5 + Math.cos(a) * 0.428;
+            fy = 0.5 + Math.sin(a) * 0.428;
+        }
+        if (tall) { sy = beat.card ? 0.28 : 0.38; if (zoom > 1.3) zoom = 1.3; }
+        const sx = beat.card && !tall ? 0.31 : 0.5;
+        // The stage is a square standing on the ground (see .eld-stage in realm_raid_world.css).
+        const size = Math.min(h, w) * 1.04;
+        const left = (w - size) / 2;
+        const top = h * 1.06 - size;
+        const x = sx * w - left - zoom * fx * size;
+        const y = sy * h - top - zoom * fy * size;
+        stage.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${zoom})`;
+        // How far his middle moved from where he stands: the place follows, each layer by its own amount.
+        const dx = x + (zoom * size) / 2 - size / 2;
+        const dy = y + (zoom * size) / 2 - size / 2;
+        layers.forEach(({ name: layer, depth, el }) => {
+            const k = 1.02 + Math.max(0, zoom - 0.9) * depth * 0.6;
+            const clamp = (v, room) => Math.min(0, Math.max(-room, v));
+            const px = clamp((w - k * w) / 2 + dx * depth * 0.3, k * w - w);
+            const py = layer === 'near' ? Math.max(h - k * h, h - k * h + dy * 0.25) : clamp((h - k * h) / 2 + dy * depth * 0.3, k * h - h);
+            el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) scale(${k.toFixed(3)})`;
+        });
+        film.dataset.shot = name;
     };
 
     const type = (line) => {
@@ -415,10 +398,10 @@ export function playRaidCutscene(script, ctx, { lite: forceLite = null, onOpenHa
         cancelAnimationFrame(typing);
         stopHits();
         document.removeEventListener('keydown', onKey, true);
-        window.removeEventListener('resize', fit);
+        window.removeEventListener('resize', refit);
         sound?.close(how === 'skipped' ? 0.3 : 0.8);
         root.classList.remove('is-open');
-        setTimeout(() => root.remove(), 420);
+        setTimeout(() => root.remove(), 620);
         if (current?.root === root) current = null;
         resolve(how);
     };
@@ -437,7 +420,16 @@ export function playRaidCutscene(script, ctx, { lite: forceLite = null, onOpenHa
         film.classList.toggle('fx-spot', (beat.fx || []).includes('spot'));
         film.classList.toggle('is-cut', lite || reduced);
         if ((lite || reduced) && i > 0) kick('cut', 360);
-        shot(beat.shot);
+        film.dataset.card = beat.card?.type || '';
+        shot(beat);
+        // What the shield and Eldhorn do from here on.
+        const breaks = set.has('shatter') && !shield.classList.contains('is-broken');
+        shield.classList.toggle('is-broken', set.has('shatter'));
+        world.firstElementChild.classList.toggle('is-broken', set.has('shatter'));
+        if (set.has('bow')) stag.className = stag.className.replace(/eld-stag--(proud|brace|strain)/, 'eld-stag--bow');
+        if (breaks && (beat.fx || []).includes('flash') && !lite && !reduced) {
+            import('./realmRaidStrikes.js').then((mod) => mod.shatterFx(closed ? null : root, { raid: { season: ctx.season } })).catch(() => {});
+        }
         root.querySelectorAll('[data-pip]').forEach((p, k) => { p.classList.toggle('is-on', k === i); p.classList.toggle('is-past', k < i); });
         cards.innerHTML = cardHtml(beat.card, ctx);
         who.innerHTML = (WHO[beat.who] || WHO.narrator)(ctx);
@@ -450,7 +442,7 @@ export function playRaidCutscene(script, ctx, { lite: forceLite = null, onOpenHa
             if (beat.card?.type === 'strikes') hits = strikeSounds(beat.card);
         }
         endBox.innerHTML = beat.end
-            ? `${onOpenHall ? '<button type="button" class="rc-cmd rc-cmd--gold" data-rc-hall><span aria-hidden="true">⚔️</span> Open the Raid Hall</button>' : ''}<button type="button" class="rc-cmd" data-rc-close>Continue <i class="fas fa-play" aria-hidden="true"></i></button>`
+            ? `<button type="button" class="rc-cmd" data-rc-close>Continue <i class="fas fa-play" aria-hidden="true"></i></button>`
             : '';
         if (beat.end) endBox.querySelector('[data-rc-close]')?.focus({ preventScroll: true });
         timer = setTimeout(() => (beat.end ? close('done') : go(i + 1)), beatMs(beat) + (beat.end ? 9000 : 0));
@@ -475,10 +467,9 @@ export function playRaidCutscene(script, ctx, { lite: forceLite = null, onOpenHa
 
     root.addEventListener('click', (event) => {
         if (event.target.closest('[data-rc-skip]')) { close('skipped'); return; }
-        if (event.target.closest('[data-rc-hall]')) { close('hall'); onOpenHall?.(); return; }
         if (event.target.closest('[data-rc-close]')) { close('done'); return; }
         if (event.target.closest('[data-rc-begin]') || root.classList.contains('is-waiting')) { begin(); return; }
-        if (event.target.closest('[data-rc-next], .rc-film')) next();
+        if (event.target.closest('.rc-film')) next();
     });
 
     // Without a tap yet, the browser keeps sound asleep: the film waits on its title, one tap away.
@@ -491,7 +482,8 @@ export function playRaidCutscene(script, ctx, { lite: forceLite = null, onOpenHa
         sound?.resume();
         go(0);
     }
-    shot(script.beats[0].shot);
+    film.classList.add('is-cut');
+    shot(script.beats[0]);
     const needsTap = sound && !sound.running && !(navigator.userActivation?.hasBeenActive && sound.ctx.state === 'running');
     requestAnimationFrame(() => root.classList.add('is-open'));
     if (needsTap) {

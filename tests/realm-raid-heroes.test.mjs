@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HERO_MOVES, attackTier, moveFor, turnMs, heroBattle, attackCall, bossReaction, heroStandeeHtml, bandHeroes } from '../features/realmRaidHeroes.mjs';
+import { HERO_MOVES, attackTier, moveFor, turnMs, heroBattle, attackCall, bossReaction, heroPicHtml, toolSvg } from '../features/realmRaidHeroes.mjs';
 
 const today = new Date(2026, 11, 16, 11);
 const heroes = {
@@ -64,20 +64,11 @@ test('words stay gentle and fit the league', () => {
     assert.equal(attackCall({ move: 'Rune Shot' }), 'Rune Shot!');
 });
 
-test('standees: the student\'s own avatar, or their initial, escaped', () => {
-    const withPic = heroStandeeHtml({ id: 's1', name: 'Anna', heroClass: 'Guardian', avatar: 'x.png?a=1&b="2"' });
-    assert.match(withPic, /rrh--guardian/);
-    assert.match(withPic, /<img src="x\.png\?a=1&amp;b=&quot;2&quot;"/);
-    const letter = heroStandeeHtml({ id: 's9', name: '<ïris>', heroClass: 'Sage' });
-    assert.match(letter, /rrh--sage/);
-    assert.match(letter, /<b style="--tone:#[0-9a-f]{6}">&lt;<\/b>/);
-    assert.match(heroStandeeHtml({ name: 'Zoe' }), /rrh--adventurer/);
-});
-
-test('a band shows its brightest heroes first, then A to Z', () => {
-    const students = [{ id: 'a', name: 'Zed' }, { id: 'b', name: 'Amy' }, { id: 'c', name: 'Bea' }, { id: 'd', name: 'Cal' }];
-    const band = bandHeroes(students, { a: { stars: 5 }, c: { stars: 2 } });
-    assert.deepEqual(band.map((s) => s.name), ['Zed', 'Bea', 'Amy']);
+test('a hero is shown by their own avatar, or their initial, escaped', () => {
+    assert.match(heroPicHtml({ id: 's1', name: 'Anna', avatar: 'x.png?a=1&b="2"' }), /<img src="x\.png\?a=1&amp;b=&quot;2&quot;"/);
+    assert.match(heroPicHtml({ id: 's9', name: '<ïris>' }), /^<b style="--tone:#[0-9a-f]{6}">&lt;<\/b>/);
+    assert.notEqual(toolSvg('guardian'), toolSvg('sage'));
+    assert.equal(toolSvg('nope'), toolSvg('adventurer'));
 });
 
 test("a class's battle only plays stars logged in that class, even before its roster loads", () => {
@@ -96,12 +87,4 @@ test('when the hall opens every hero gets their own turn, and a class of 11 stil
     assert.equal(b.turns.length, 11);
     const ms = b.turns.reduce((sum, t) => sum + turnMs(t.tier), 0);
     assert.ok(ms > 25000 && ms < 60000, `${ms} ms`);
-});
-
-test('the standee is the avatar as it is, with the class tool beside it (no drawn body)', () => {
-    const html = heroStandeeHtml({ id: 's1', name: 'Anna', heroClass: 'Scholar', avatar: 'full.png' });
-    assert.match(html, /class="rrh__card"><img src="full\.png"/);
-    assert.match(html, /class="rrh__tool"/);
-    assert.match(html, /class="rrh__sigil"/);
-    assert.doesNotMatch(html, /rrh__body|rrh__gear|rrh__face/);
 });

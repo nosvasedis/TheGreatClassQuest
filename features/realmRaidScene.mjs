@@ -1,235 +1,247 @@
 /**
- * Realm Raid battlefield as a real place, built like a 2.5D diorama: a far layer (the horizon),
- * a middle layer (houses, trees, stalls standing on the horizon), a floor drawn in perspective and
- * a near layer (soft shapes in the bottom corners). Each layer moves by a different amount when the
- * camera moves, which gives the depth. The gate behind Eldhorn is in realmRaidArt.mjs (arenaSvg).
+ * Realm Raid places: where Eldhorn stands in each season, painted in four layers (sky, far, mid,
+ * near) so the camera can give the place depth by moving whole pictures. Pure string builders.
  *
- * Winter: the snowy square of Frostholm, below an ice citadel.
- * Carnival: the festival plaza of the Masked City, with stalls, a big wheel and lanterns.
- * Summer: a white Aegean terrace above the sea, with blue domes and olive trees.
+ * winter    a moonlit valley under the northern lights: peaks, pine woods, snow
+ * carnival  the old town at dusk: rooftops with lit windows, strings of lanterns, confetti
+ * summer    a Greek evening: the sun low over the sea, islands, olive trees and wheat
  *
- * Pure string builders; motion lives in styles/realm_raid.css (transform and opacity only).
+ * `worldHtml` is the one world every raid screen shows (the hall, the films, the projector card):
+ * the place, Eldhorn, his shield and the mist at his feet. Layers are <img>, painted once.
  */
-import { coatFor } from './realmRaidArt.mjs';
+import { seeded, svgUrl, eldhornHtml, shieldSvg, coatFor } from './realmRaidArt.mjs';
 
-const n1 = (v) => Number(v).toFixed(1);
+const f = (n) => (Math.round(n * 10) / 10).toString();
+const W = 1600;
+const H = 900;
 
-/** A small, stable "random" number for the same seed, so the drawing never changes between renders. */
-function rnd(seed) {
-    const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
-    return x - Math.floor(x);
-}
+const svg = (defs, body, { y = 0, h = H } = {}) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${y} ${W} ${h}" width="${W}" height="${h}" preserveAspectRatio="xMidYMax slice"><defs>${defs}</defs>${body}</svg>`;
+const lin = (id, stops, dir = 'x1="0" y1="0" x2="0" y2="1"') => `<linearGradient id="${id}" ${dir}>${stops.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</linearGradient>`;
+const glow = (id, c, a = 1) => `<radialGradient id="${id}"><stop offset="0" stop-color="${c}" stop-opacity="${a}"/><stop offset=".4" stop-color="${c}" stop-opacity="${a * 0.35}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
+const blur = (id, d) => `<filter id="${id}" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="${d}"/></filter>`;
 
-// ─── Far layer: the horizon ─────────────────────────────────────────────────
-
-function farWinter(c) {
-    const ridge = 'M0,240 L0,150 L110,104 L190,136 L300,60 L380,118 L470,92 L560,140 L660,74 L760,128 L860,96 L960,150 L1060,84 L1160,126 L1260,70 L1360,132 L1460,98 L1600,140 L1600,240 Z';
-    const snow = [[300, 60], [660, 74], [1060, 84], [1260, 70]].map(([x, y]) => `<path d="M${x - 30},${y + 26} L${x},${y} L${x + 28},${y + 24} L${x + 14},${y + 20} L${x + 4},${y + 30} L${x - 10},${y + 20} Z" fill="#eef8ff" opacity=".75"/>`).join('');
-    // The ice citadel on the far ridge: thin spires with lit windows.
-    const spire = (x, h, w) => `<path d="M${x - w},240 L${x - w},${240 - h} L${x},${240 - h - w * 2.6} L${x + w},${240 - h} L${x + w},240 Z" fill="${c.peakFar}"/>
-        <path d="M${x},${240 - h - w * 2.6} L${x + w},${240 - h} L${x + w},240 L${x + w * 0.35},240 Z" fill="#ffffff" opacity=".12"/>
-        <rect x="${x - 2}" y="${240 - h + 14}" width="4" height="7" rx="2" fill="#fef3c7" class="rr-scene__window"/>`;
-    const citadel = [[470, 120, 14], [510, 168, 18], [552, 132, 13], [590, 96, 11], [430, 84, 10]].map(([x, h, w]) => spire(x, h, w)).join('');
-    return `<path d="${ridge}" fill="${c.peakFar}" opacity=".85"/>${snow}<g opacity=".95">${citadel}</g>`;
-}
-
-function farCarnival(c) {
-    const roofs = [];
-    let x = 0;
-    let i = 0;
-    while (x < 1600) {
-        const w = 50 + rnd(i) * 70;
-        const h = 60 + rnd(i + 9) * 90;
-        const kind = i % 5;
-        if (kind === 1) roofs.push(`<path d="M${n1(x)},240 L${n1(x)},${n1(240 - h)} Q${n1(x + w / 2)},${n1(240 - h - w * 0.9)} ${n1(x + w)},${n1(240 - h)} L${n1(x + w)},240 Z"/>`);
-        else if (kind === 3) roofs.push(`<path d="M${n1(x + w * 0.3)},240 L${n1(x + w * 0.3)},${n1(240 - h - 50)} L${n1(x + w * 0.5)},${n1(240 - h - 90)} L${n1(x + w * 0.7)},${n1(240 - h - 50)} L${n1(x + w * 0.7)},240 Z"/>`);
-        else roofs.push(`<path d="M${n1(x)},240 L${n1(x)},${n1(240 - h)} L${n1(x + w / 2)},${n1(240 - h - 26)} L${n1(x + w)},${n1(240 - h)} L${n1(x + w)},240 Z"/>`);
-        x += w - 6;
-        i += 1;
+/** A mountain range: a jagged ridge with lit and shaded faces and snow (or light) on the peaks. */
+function range(rand, { base, peak, count, body, lit, cap = '', capSize = 0.3 }) {
+    const step = W / count;
+    let out = '';
+    for (let i = -1; i <= count; i++) {
+        const cx = i * step + step * (0.3 + rand() * 0.5);
+        const top = base - peak * (0.45 + rand() * 0.55);
+        const wl = step * (0.8 + rand() * 0.5);
+        const wr = step * (0.8 + rand() * 0.5);
+        const edge = (dir, w) => {
+            const pts = [];
+            for (let k = 1; k <= 6; k++) pts.push([cx + dir * w * (k / 6) + (rand() - 0.5) * 26, top + (base - top) * (k / 6) ** 0.92 + (rand() - 0.5) * 20]);
+            return pts;
+        };
+        const l = edge(-1, wl);
+        const r = edge(1, wr);
+        const spine = [1, 2, 3, 4, 5].map((k) => [cx + (rand() - 0.4) * 34 + k * 5, top + ((base - top) * k) / 5]);
+        const path = (a) => a.map(([x, y]) => `L${f(x)},${f(y)}`).join('');
+        out += `<path d="M${f(cx)},${f(top)}${path(l)}L${f(cx)},${base}${path([...r].reverse())}Z" fill="${body}"/>`;
+        out += `<path d="M${f(cx)},${f(top)}${path(l)}${path([...spine].reverse())}Z" fill="${lit}"/>`;
+        if (cap) {
+            const k = capSize;
+            const zig = [0.18, 0.36, 0.52, 0.68, 0.84].map((t, n) => [cx + wr * k * 0.9 - t * (wl + wr) * k * 0.9, top + (base - top) * k * (n % 2 ? 0.72 : 1.12)]);
+            out += `<path d="M${f(cx)},${f(top)}L${f(r[0][0] + (r[1][0] - r[0][0]) * k)},${f(r[0][1] + (r[1][1] - r[0][1]) * k)}${path(zig)}L${f(l[0][0])},${f(l[0][1])}Z" fill="${cap}" opacity=".92"/>`;
+        }
     }
-    const lights = Array.from({ length: 34 }, (_, k) => `<rect x="${n1((k * 47 + 13) % 1600)}" y="${n1(150 + rnd(k + 3) * 70)}" width="5" height="7" rx="1.5"/>`).join('');
-    // The big wheel turns slowly behind the roofs.
-    const spokes = Array.from({ length: 12 }, (_, k) => `<line x1="0" y1="0" x2="0" y2="-92" transform="rotate(${k * 30})"/>`).join('');
-    const cabins = Array.from({ length: 12 }, (_, k) => `<circle cx="0" cy="-96" r="7" transform="rotate(${k * 30})" fill="${['#f472b6', '#38bdf8', '#fbbf24', '#a3e635'][k % 4]}"/>`).join('');
-    return `<g transform="translate(1180 132)"><path d="M-40,108 L0,0 L40,108" fill="none" stroke="${c.peakFar}" stroke-width="8"/>
-            <g class="rr-scene__wheel" fill="none" stroke="#fde68a" stroke-width="2.5" opacity=".9"><circle r="96"/><circle r="40"/>${spokes}${cabins}</g></g>
-        <g fill="${c.peakFar}">${roofs.join('')}</g>
-        <g fill="#fde68a" opacity=".7" class="rr-scene__windows">${lights}</g>`;
+    return out;
 }
 
-function farSummer(c) {
-    const islands = `<path d="M120,206 Q230,150 330,196 Q390,180 440,206 Z" fill="${c.peakFar}" opacity=".7"/>
-        <path d="M980,208 Q1080,140 1210,200 Q1280,186 1330,208 Z" fill="${c.peakFar}" opacity=".6"/>`;
-    const sparkle = Array.from({ length: 26 }, (_, k) => `<rect class="rr-scene__glint" style="--i:${k}" x="${n1((k * 61 + 20) % 1600)}" y="${n1(214 + rnd(k) * 22)}" width="${n1(10 + rnd(k + 4) * 22)}" height="2" rx="1"/>`).join('');
-    const boat = `<g class="rr-scene__boat"><path d="M0,0 L44,0 L36,10 L8,10 Z" fill="#fff7ed"/><path d="M20,-2 L20,-44 L40,-6 Z" fill="#ffffff"/><path d="M18,-2 L18,-34 L4,-6 Z" fill="#fde68a"/></g>`;
-    const lighthouse = `<g transform="translate(1250 150)"><path d="M-9,52 L-6,0 L6,0 L9,52 Z" fill="#fff7ed"/><rect x="-6" y="14" width="12" height="7" fill="${c.accent}"/><rect x="-6" y="32" width="12" height="7" fill="${c.accent}"/><rect x="-8" y="-10" width="16" height="10" rx="2" fill="${c.stoneDeep}"/><circle cy="-5" r="4" fill="#fde68a" class="rr-scene__beacon"/></g>`;
-    return `<rect x="0" y="206" width="1600" height="34" fill="${c.glassDeep}" opacity=".55"/>
-        <rect x="0" y="206" width="1600" height="3" fill="#ffffff" opacity=".35"/>
-        ${islands}${lighthouse}<g fill="#fffbe6" opacity=".8">${sparkle}</g>
-        <g transform="translate(560 214)">${boat}</g>`;
+function hill(y, amp, waves, phase) {
+    let d = `M-20,${H}L-20,${f(y)}`;
+    for (let x = -20; x <= W + 20; x += 40) d += `L${x},${f(y + Math.sin(x / waves + phase) * amp + Math.sin(x / (waves * 0.43) + phase * 2) * amp * 0.35)}`;
+    return `${d}L${W + 20},${H}Z`;
 }
 
-// ─── Middle layer: what stands on the horizon ───────────────────────────────
-
-function pine(x, s, c, snow = true) {
-    return `<g transform="translate(${n1(x)} 260) scale(${n1(s)})">
-        <rect x="-6" y="-26" width="12" height="26" fill="#3b2a20"/>
-        <path d="M0,-150 L42,-70 L24,-72 L56,-24 L-56,-24 L-24,-72 L-42,-70 Z" fill="${c.peakNear}"/>
-        <path d="M0,-150 L42,-70 L24,-72 L56,-24 L4,-24 Z" fill="#ffffff" opacity=".07"/>
-        ${snow ? '<path d="M0,-150 L16,-118 L4,-122 L-6,-114 L-16,-118 Z M-30,-70 L-10,-80 L8,-74 L30,-78 L42,-70 L24,-66 L0,-70 L-24,-66 Z M-50,-26 L-20,-34 L10,-28 L40,-34 L56,-24 L0,-22 Z" fill="#eef8ff" opacity=".9"/>' : ''}
-    </g>`;
+function pine(x, y, h, rand) {
+    let d = '';
+    const w = h * 0.24;
+    for (let k = 0; k < 7; k++) {
+        const t = k / 7;
+        const yy = y - h + h * t * 0.94;
+        const ww = w * (0.22 + t * 0.9) * (0.9 + rand() * 0.2);
+        d += `M${f(x)},${f(yy - h * 0.06)}L${f(x + ww)},${f(yy + h * 0.17)}L${f(x + ww * 0.42)},${f(yy + h * 0.135)}L${f(x)},${f(yy + h * 0.16)}L${f(x - ww * 0.42)},${f(yy + h * 0.135)}L${f(x - ww)},${f(yy + h * 0.17)}Z`;
+    }
+    return d;
 }
 
-function cottage(x, w, h, c, { roof, wall, i }) {
-    return `<g transform="translate(${n1(x)} 260)">
-        <rect x="0" y="${-h}" width="${w}" height="${h}" fill="${wall}"/>
-        <path d="M-10,${-h + 2} L${w / 2},${-h - w * 0.5} L${w + 10},${-h + 2} Z" fill="${roof}"/>
-        <path d="M-10,${-h + 2} L${w / 2},${-h - w * 0.5} L${w / 2 + 8},${-h - w * 0.5 + 6} L-2,${-h + 6} Z" fill="#eef8ff" opacity=".9"/>
-        <rect class="rr-scene__window" style="--i:${i}" x="${n1(w * 0.18)}" y="${n1(-h * 0.7)}" width="${n1(w * 0.22)}" height="${n1(h * 0.28)}" rx="2" fill="#fcd34d"/>
-        <rect class="rr-scene__window" style="--i:${i + 1}" x="${n1(w * 0.6)}" y="${n1(-h * 0.7)}" width="${n1(w * 0.22)}" height="${n1(h * 0.28)}" rx="2" fill="#fcd34d"/>
-        <rect x="${n1(w * 0.4)}" y="${n1(-h * 0.36)}" width="${n1(w * 0.2)}" height="${n1(h * 0.36)}" rx="3" fill="${c.stoneDeep}"/>
-    </g>`;
-}
+/** Trees thin out behind Eldhorn (the middle stays open). */
+const clear = (x, half) => Math.abs(x - 800) > half;
 
-function midWinter(c) {
-    const trees = [[40, 1.1], [150, 0.8], [1450, 0.9], [1560, 1.2], [700, 0.6], [960, 0.65]].map(([x, s]) => pine(x, s, c)).join('');
-    const houses = cottage(230, 110, 70, c, { roof: '#4b5f86', wall: '#6d84ad', i: 0 }) + cottage(380, 90, 58, c, { roof: '#3f5178', wall: '#5f77a1', i: 2 })
-        + cottage(1180, 100, 64, c, { roof: '#4b5f86', wall: '#6d84ad', i: 4 }) + cottage(1310, 80, 52, c, { roof: '#3f5178', wall: '#5f77a1', i: 6 });
-    const wall = `<path d="M480,260 L480,228 L1180,228 L1180,260 Z" fill="${c.stoneDeep}" opacity=".9"/>
-        ${Array.from({ length: 18 }, (_, k) => `<rect x="${480 + k * 39}" y="220" width="24" height="12" fill="${c.stoneDeep}"/>`).join('')}
-        <path d="M480,228 L1180,228" stroke="#eef8ff" stroke-width="5" opacity=".8"/>`;
-    const lamps = [560, 830, 1100].map((x, k) => `<g transform="translate(${x} 260)"><rect x="-3" y="-76" width="6" height="76" fill="#1e293b"/><rect x="-9" y="-92" width="18" height="18" rx="4" fill="#1e293b"/><rect class="rr-scene__lamp" style="--i:${k}" x="-6" y="-89" width="12" height="12" rx="3" fill="#fde68a"/></g>`).join('');
-    return wall + houses + trees + lamps;
-}
+const PLACES = {
+    winter() {
+        const r = seeded(31);
+        const stars = Array.from({ length: 170 }, () => `<circle cx="${f(r() * W)}" cy="${f(r() * 520)}" r="${f(0.6 + r() * r() * 2.4)}" fill="#fff" opacity="${(0.3 + r() * 0.7).toFixed(2)}"/>`).join('');
+        const veil = (y, c, k) => {
+            let top = '';
+            let bot = '';
+            for (let x = -40; x <= 1640; x += 40) {
+                const yy = y + Math.sin(x / 190 + k) * 62 + Math.sin(x / 77 + k * 2) * 20;
+                top += `${top ? 'L' : 'M'}${x},${f(yy - 190 - Math.sin(x / 120 + k) * 50)}`;
+                bot = `L${x},${f(yy)}${bot}`;
+            }
+            return `<path d="${top}${bot}Z" fill="url(#${c})" filter="url(#a)"/>`;
+        };
+        const sky = svg(`${lin('s', [[0, '#050b26'], [0.45, '#0f2a5e'], [0.8, '#2a6b9c'], [1, '#8fcbe0']])}${lin('v1', [[0, '#7c5cff', 0], [0.55, '#36e0c0', 0.34], [1, '#9dffd9', 0.62]])}${lin('v2', [[0, '#4f7bff', 0], [0.6, '#8a6bff', 0.3], [1, '#6fe9ff', 0.5]])}${blur('a', 16)}${glow('m', '#d9f3ff', 0.9)}`,
+            `<rect width="1600" height="900" fill="url(#s)"/>${stars}${veil(330, 'v1', 0.6)}${veil(240, 'v2', 2.7)}<circle cx="800" cy="400" r="560" fill="url(#m)" opacity=".5"/>`);
+        const far = svg(`${lin('p', [[0, '#5b87ba'], [1, '#86b6d4']])}${lin('l', [[0, '#a9d0ea'], [1, '#8fbcd8']])}${lin('p2', [[0, '#2d5790'], [1, '#5c92bd']])}${lin('l2', [[0, '#6fa3cf'], [1, '#6a9fc6']])}${blur('b', 22)}`,
+            `<g opacity=".8">${range(r, { base: 720, peak: 430, count: 6, body: 'url(#p)', lit: 'url(#l)', cap: '#f2fbff', capSize: 0.36 })}</g><path d="${hill(650, 14, 170, 1)}" fill="#a8d6ea" opacity=".6" filter="url(#b)"/>${range(r, { base: 780, peak: 330, count: 8, body: 'url(#p2)', lit: 'url(#l2)', cap: '#e4f5ff', capSize: 0.3 })}<path d="${hill(720, 14, 170, 2)}" fill="#b9e3f2" opacity=".6" filter="url(#b)"/>`);
+        let back = '';
+        let front = '';
+        let caps = '';
+        for (let x = -10; x < 1620; x += 17) back += pine(x + r() * 12, 735 + r() * 22, 90 + r() * 90, r);
+        for (let i = 0; i < 46; i++) {
+            const x = r() * W;
+            if (!clear(x, 330)) continue;
+            const h = 150 + r() * 190 * Math.min(1, Math.abs(x - 800) / 620);
+            front += pine(x, 800 + r() * 20, h, r);
+            caps += `M${f(x)},${f(800 - h * 1.04)}l${f(h * 0.05)},${f(h * 0.13)}l${f(-h * 0.1)},0Z`;
+        }
+        const mid = svg(`${lin('t', [[0, '#1b4272'], [1, '#33699b']])}${lin('u', [[0, '#0a2148'], [1, '#1b4778']])}${lin('g', [[0, '#c9ecfa'], [0.4, '#83b8da'], [1, '#2c5c93']])}${blur('b', 18)}`,
+            `<path d="${back}" fill="url(#t)"/><path d="${hill(728, 8, 140, 0)}" fill="#a6d6ec" opacity=".45" filter="url(#b)"/><path d="${front}" fill="url(#u)"/><path d="${caps}" fill="#e8f7ff" opacity=".8"/><path d="${hill(772, 11, 210, 0.4)}" fill="url(#g)"/><path d="${hill(822, 9, 150, 2)}" fill="#fff" opacity=".22"/>`);
+        const drifts = Array.from({ length: 26 }, () => `<ellipse cx="${f(r() * W)}" cy="${f(800 + r() * 90)}" rx="${f(50 + r() * 130)}" ry="${f(5 + r() * 10)}" fill="#fff" opacity="${(0.12 + r() * 0.2).toFixed(2)}"/>`).join('');
+        const near = svg(`${lin('n', [[0, '#eaf8ff'], [0.35, '#7fb0d6'], [1, '#16386d']])}${lin('d', [[0, '#081a3d'], [1, '#0d2a58']])}`,
+            `<path d="M-20,900L-20,720C120,740 260,812 430,826C640,842 960,842 1170,826C1340,812 1480,740 1620,720L1620,900Z" fill="url(#n)"/>${drifts}<path d="${[[20, 860, 430], [104, 890, 330], [1580, 860, 440], [1492, 892, 320], [-30, 900, 520], [1640, 900, 520]].map(([x, y, h]) => pine(x, y, h, r)).join('')}" fill="url(#d)"/>`);
+        return { sky, far, mid, near };
+    },
 
-function midCarnival(c) {
-    const tent = (x, w, a, b, i) => {
-        const stripes = Array.from({ length: 6 }, (_, k) => `<path d="M${n1(x + (k * w) / 6)},${260 - 70} L${n1(x + w / 2)},${260 - 70 - w * 0.55} L${n1(x + ((k + 1) * w) / 6)},${260 - 70} Z" fill="${k % 2 ? a : b}"/>`).join('');
-        return `<g><rect x="${x}" y="190" width="${w}" height="70" fill="${c.stoneDeep}"/>
-            <rect x="${x + 8}" y="200" width="${w - 16}" height="60" fill="#1a0b33"/>
-            <rect x="${x + 8}" y="200" width="${w - 16}" height="22" fill="#fde68a" opacity=".55" class="rr-scene__lamp" style="--i:${i}"/>
-            ${stripes}
-            ${Array.from({ length: 6 }, (_, k) => `<path d="M${n1(x + (k * w) / 6)},190 q${n1(w / 12)},14 ${n1(w / 6)},0" fill="${k % 2 ? b : a}"/>`).join('')}
-            <path d="M${n1(x + w / 2)},${n1(260 - 70 - w * 0.55)} l0,-18 l16,6 l-16,6" fill="${a}" stroke="#fde68a" stroke-width="1.5"/></g>`;
-    };
-    const house = (x, w, h, col, i) => `<g><rect x="${x}" y="${260 - h}" width="${w}" height="${h}" fill="${col}"/>
-        <path d="M${x - 6},${260 - h} L${x + w + 6},${260 - h} L${x + w + 6},${266 - h} L${x - 6},${266 - h} Z" fill="#fde68a" opacity=".6"/>
-        ${[0.2, 0.6].map((f, k) => `<rect class="rr-scene__window" style="--i:${i + k}" x="${n1(x + w * f)}" y="${n1(260 - h * 0.78)}" width="${n1(w * 0.2)}" height="${n1(h * 0.24)}" rx="${n1(w * 0.1)}" fill="#fcd34d"/>`).join('')}
-        <rect x="${n1(x + w * 0.12)}" y="${n1(260 - h * 0.42)}" width="${n1(w * 0.76)}" height="6" fill="#1a0b33"/></g>`;
-    const bulbs = (x0, x1, sag, k0) => Array.from({ length: 12 }, (_, k) => {
-        const t = (k + 0.5) / 12;
-        const x = x0 + (x1 - x0) * t;
-        const y = 120 + Math.sin(t * Math.PI) * sag;
-        return `<circle class="rr-scene__bulb" style="--i:${k + k0}" cx="${n1(x)}" cy="${n1(y)}" r="5" fill="${['#f472b6', '#fde68a', '#38bdf8', '#a3e635'][k % 4]}"/>`;
-    }).join('');
-    return house(0, 110, 150, '#4c1d6b', 0) + house(104, 90, 120, '#5b2380', 2) + house(1420, 90, 130, '#5b2380', 4) + house(1505, 100, 160, '#4c1d6b', 6)
-        + tent(230, 150, '#f472b6', '#fdf2f8', 0) + tent(420, 120, '#38bdf8', '#f0f9ff', 1) + tent(1100, 140, '#fbbf24', '#fffbeb', 2) + tent(1270, 120, '#a3e635', '#f7fee7', 3)
-        + `<path d="M40,120 Q330,190 620,120 M980,120 Q1270,190 1560,120" fill="none" stroke="#fde68a" stroke-width="2"/>`
-        + bulbs(40, 620, 70, 0) + bulbs(980, 1560, 70, 12)
-        + `<rect x="36" y="110" width="8" height="150" fill="#1a0b33"/><rect x="616" y="110" width="8" height="150" fill="#1a0b33"/><rect x="976" y="110" width="8" height="150" fill="#1a0b33"/><rect x="1556" y="110" width="8" height="150" fill="#1a0b33"/>`;
-}
+    carnival() {
+        const r = seeded(47);
+        const stars = Array.from({ length: 90 }, () => `<circle cx="${f(r() * W)}" cy="${f(r() * 380)}" r="${f(0.6 + r() * 1.7)}" fill="#ffeccc" opacity="${(0.25 + r() * 0.6).toFixed(2)}"/>`).join('');
+        const boom = (x, y, R, c) => Array.from({ length: 26 }, (_, i) => {
+            const a = (i / 26) * 6.283 + r() * 0.1;
+            const q = R * (0.72 + r() * 0.34);
+            return `<path d="M${f(x + Math.cos(a) * q * 0.35)},${f(y + Math.sin(a) * q * 0.35)}L${f(x + Math.cos(a) * q)},${f(y + Math.sin(a) * q)}" stroke="${c}" stroke-width="2.4" stroke-linecap="round" opacity=".75"/><circle cx="${f(x + Math.cos(a) * q)}" cy="${f(y + Math.sin(a) * q + 3)}" r="3.4" fill="#fff6dc"/>`;
+        }).join('') + `<circle cx="${x}" cy="${y}" r="${R * 1.4}" fill="${c}" opacity=".12"/>`;
+        const sky = svg(`${lin('s', [[0, '#12062f'], [0.42, '#4a1a72'], [0.74, '#c2437f'], [1, '#ffb36b']])}${glow('m', '#ffd9a8', 0.9)}${blur('a', 26)}`,
+            `<rect width="1600" height="900" fill="url(#s)"/>${stars}<g filter="url(#a)" opacity=".5"><ellipse cx="300" cy="420" rx="330" ry="34" fill="#ff8fa8"/><ellipse cx="1330" cy="360" rx="360" ry="30" fill="#e86aa5"/><ellipse cx="820" cy="520" rx="520" ry="30" fill="#ffc18a"/></g><circle cx="800" cy="440" r="560" fill="url(#m)" opacity=".5"/>${boom(212, 176, 96, '#ff9bd0')}${boom(1408, 150, 112, '#ffd36b')}${boom(1212, 268, 60, '#9be7ff')}${boom(388, 306, 54, '#c6a4ff')}`);
+        const town = (y, scale, wall, roof, win, density) => {
+            let out = '';
+            for (let x = -30; x < 1640;) {
+                const w = (58 + r() * 74) * scale;
+                const h = (110 + r() * 170) * scale * (0.72 + 0.42 * Math.min(1, Math.abs(x - 800) / 700));
+                const top = y - h;
+                const kind = r();
+                out += `<rect x="${f(x)}" y="${f(top)}" width="${f(w + 1)}" height="${f(h + 200)}" fill="${wall}"/>`;
+                if (kind < 0.62) out += `<path d="M${f(x - 8)},${f(top)}L${f(x + w / 2)},${f(top - w * (0.42 + r() * 0.3))}L${f(x + w + 8)},${f(top)}Z" fill="${roof}"/>`;
+                else if (kind < 0.8) out += `<path d="M${f(x)},${f(top)}Q${f(x + w / 2)},${f(top - w * 0.95)} ${f(x + w)},${f(top)}Z" fill="${roof}"/><path d="M${f(x + w / 2)},${f(top - w * 0.46)}l0,-26" stroke="${roof}" stroke-width="4"/>`;
+                else out += `<path d="M${f(x)},${f(top)}L${f(x + w / 2)},${f(top - w * 1.5)}L${f(x + w)},${f(top)}Z" fill="${roof}"/>`;
+                const cols = Math.max(1, Math.floor(w / (26 * scale)));
+                for (let c = 0; c < cols; c++) for (let q = 0; q < 6; q++) {
+                    if (r() > density) continue;
+                    const wx = x + ((c + 0.5) * w) / cols - 5 * scale;
+                    const wy = top + 20 * scale + q * 34 * scale;
+                    if (wy > y + 40) continue;
+                    out += `<path d="M${f(wx)},${f(wy + 18 * scale)}v${f(-11 * scale)}a${f(5 * scale)},${f(5 * scale)} 0 0 1 ${f(10 * scale)},0v${f(11 * scale)}Z" fill="${r() > 0.25 ? win : '#ff9f6b'}" opacity="${(0.65 + r() * 0.35).toFixed(2)}"/>`;
+                }
+                x += w;
+            }
+            return out;
+        };
+        const far = svg(`${lin('w', [[0, '#6b2a72'], [1, '#c45a7e']])}${blur('b', 24)}`, `<g opacity=".88">${town(690, 0.8, 'url(#w)', '#54205f', '#ffd98a', 0.4)}</g><path d="${hill(670, 10, 200, 1)}" fill="#ffb07a" opacity=".5" filter="url(#b)"/>`);
+        const string = (x0, y0, x1, y1, sag, n) => {
+            const cols = ['#ffd45e', '#ff7ac2', '#8be9ff', '#ff9d5c', '#b79bff'];
+            let out = `<path d="M${x0},${y0}Q${(x0 + x1) / 2},${(y0 + y1) / 2 + sag * 2} ${x1},${y1}" stroke="#2a0b3d" stroke-width="3" fill="none"/>`;
+            for (let i = 1; i < n; i++) {
+                const t = i / n;
+                const x = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * ((x0 + x1) / 2) + t * t * x1;
+                const y = (1 - t) ** 2 * y0 + 2 * (1 - t) * t * ((y0 + y1) / 2 + sag * 2) + t * t * y1;
+                const c = cols[i % 5];
+                out += `<circle cx="${f(x)}" cy="${f(y + 17)}" r="34" fill="${c}" opacity=".2"/><ellipse cx="${f(x)}" cy="${f(y + 17)}" rx="11" ry="14" fill="${c}"/><ellipse cx="${f(x)}" cy="${f(y + 17)}" rx="4.4" ry="13" fill="#fffbe6" opacity=".8"/>`;
+            }
+            return out;
+        };
+        const mid = svg(`${lin('w', [[0, '#3a1250'], [1, '#7c2f63']])}${lin('g', [[0, '#d9688a'], [0.3, '#8b3a72'], [1, '#2c0e42']])}${blur('b', 18)}`,
+            `${town(770, 1.25, 'url(#w)', '#260a3a', '#ffe09a', 0.5)}<path d="${hill(752, 6, 160, 0)}" fill="#ff9d86" opacity=".4" filter="url(#b)"/><path d="M-20,900L-20,772Q800,752 1620,772L1620,900Z" fill="url(#g)"/>${Array.from({ length: 9 }, (_, i) => `<path d="M${800 + (i - 4) * 60},765L${800 + (i - 4) * 420},900" stroke="#ffc3a0" stroke-width="2" opacity=".2"/>`).join('')}${[782, 802, 832, 874].map((y) => `<path d="M0,${y}H1600" stroke="#ffc3a0" stroke-width="2" opacity=".17"/>`).join('')}`);
+        const near = svg(lin('t', [[0, '#1c0730'], [1, '#2f0f49']]),
+            `${string(-20, 300, 470, 120, 90, 9)}${string(1620, 300, 1130, 120, 90, 9)}<path d="M-20,900L-20,250L30,250L46,900Z M1620,900L1620,250L1570,250L1554,900Z" fill="url(#t)"/><path d="M-30,900C10,800 140,792 250,850C330,872 380,890 420,900Z M1630,900C1590,800 1460,792 1350,850C1270,872 1220,890 1180,900Z" fill="url(#t)"/>${Array.from({ length: 80 }, () => { const x = r() * W; const y = 800 + r() * 95; return `<rect x="${f(x)}" y="${f(y)}" width="9" height="5" transform="rotate(${f(r() * 180)} ${f(x)} ${f(y)})" fill="${['#ff7ac2', '#ffd45e', '#8be9ff', '#b79bff', '#8ff0a4'][Math.floor(r() * 5)]}" opacity=".8"/>`; }).join('')}`);
+        return { sky, far, mid, near };
+    },
 
-function midSummer(c) {
-    // Whitewashed island houses with blue domes, the way Aegean villages look from a terrace.
-    const house = (x, w, h, i, dome) => `<g>
-        <rect x="${x}" y="${260 - h}" width="${w}" height="${h}" fill="#fff7ed"/>
-        <rect x="${x + w - 10}" y="${260 - h}" width="10" height="${h}" fill="#f2d7b6" opacity=".7"/>
-        ${dome ? `<path d="M${x + w * 0.15},${260 - h} Q${x + w * 0.5},${260 - h - w * 0.75} ${x + w * 0.85},${260 - h} Z" fill="#2563eb"/><path d="M${x + w * 0.5},${260 - h - w * 0.37} l0,-14 M${x + w * 0.5 - 5},${260 - h - w * 0.37 - 8} l10,0" stroke="#fff7ed" stroke-width="2.5"/>` : `<rect x="${x - 4}" y="${260 - h - 6}" width="${w + 8}" height="6" fill="#fff7ed"/>`}
-        <rect x="${n1(x + w * 0.3)}" y="${n1(260 - h * 0.62)}" width="${n1(w * 0.18)}" height="${n1(h * 0.3)}" rx="${n1(w * 0.09)}" fill="#1d4ed8"/>
-        <rect x="${n1(x + w * 0.58)}" y="${n1(260 - h * 0.5)}" width="${n1(w * 0.2)}" height="${n1(h * 0.5)}" rx="3" fill="#0e7490" class="rr-scene__door" style="--i:${i}"/>
-    </g>`;
-    const olive = (x, s) => `<g transform="translate(${x} 260) scale(${s})"><path d="M-4,0 C-2,-30 -10,-50 0,-70 M2,0 C4,-26 12,-40 8,-60" stroke="#6b4f35" stroke-width="7" fill="none" stroke-linecap="round"/>
-        <g fill="#6b8f4e"><ellipse cx="-24" cy="-80" rx="34" ry="20"/><ellipse cx="18" cy="-88" rx="38" ry="22"/><ellipse cx="-2" cy="-108" rx="30" ry="18"/></g>
-        <g fill="#9bbf73" opacity=".7"><ellipse cx="-14" cy="-86" rx="16" ry="7"/><ellipse cx="24" cy="-96" rx="18" ry="7"/></g></g>`;
-    const column = (x, h) => `<g><rect x="${x - 12}" y="${260 - h}" width="24" height="${h}" fill="#fff3cf"/><rect x="${x - 4}" y="${260 - h}" width="4" height="${h}" fill="#e7c98f" opacity=".6"/><rect x="${x - 18}" y="${260 - h - 10}" width="36" height="10" rx="2" fill="#fff3cf"/></g>`;
-    const flowers = Array.from({ length: 22 }, (_, k) => `<circle cx="${n1(160 + (k % 11) * 9 + rnd(k) * 8)}" cy="${n1(150 + Math.floor(k / 11) * 12 + rnd(k + 2) * 10)}" r="5" fill="${k % 3 ? '#db2777' : '#f472b6'}"/>`).join('');
-    return house(0, 120, 120, 0, false) + house(110, 100, 150, 1, true) + house(1390, 110, 140, 2, true) + house(1490, 110, 110, 3, false)
-        + `<g>${flowers}</g>`
-        + `<path d="M380,260 L380,232 L1220,232 L1220,260 Z" fill="#fff3cf" opacity=".95"/><path d="M380,232 L1220,232" stroke="#ffffff" stroke-width="4"/>`
-        + column(470, 130) + column(560, 112) + column(1060, 120) + column(1150, 136)
-        + olive(300, 1.05) + olive(1300, 0.95);
-}
-
-// ─── The floor, in perspective ──────────────────────────────────────────────
-
-const FLOOR = {
-    winter: { top: '#a9c8e6', bottom: '#56789f', line: '#ffffff', lineOpacity: 0.22, path: '#e9f5ff', pathOpacity: 0.3 },
-    carnival: { top: '#8a4f9e', bottom: '#3d1a57', line: '#fde68a', lineOpacity: 0.16, path: '#f9a8d4', pathOpacity: 0.22 },
-    summer: { top: '#f1d9a8', bottom: '#c08a52', line: '#fff7e0', lineOpacity: 0.35, path: '#fff3cf', pathOpacity: 0.35 }
+    summer() {
+        const r = seeded(83);
+        const cloud = (x, y, s, c, o) => `<g fill="${c}" opacity="${o}">${Array.from({ length: 9 }, (_, i) => `<ellipse cx="${f(x + (i - 4) * 34 * s)}" cy="${f(y - (4 - Math.abs(i - 4)) * 8 * s + r() * 8)}" rx="${f((34 + r() * 26) * s)}" ry="${f((14 + r() * 14) * s)}"/>`).join('')}</g>`;
+        const sky = svg(`${lin('s', [[0, '#2f3f8f'], [0.34, '#a45a9c'], [0.62, '#ff8f6b'], [0.84, '#ffd07a'], [1, '#fff0b8']])}${glow('m', '#fff4c4', 1)}${blur('a', 9)}`,
+            `<rect width="1600" height="900" fill="url(#s)"/><circle cx="800" cy="500" r="660" fill="url(#m)" opacity=".85"/><circle cx="800" cy="520" r="150" fill="#fffbe0"/><g filter="url(#a)">${cloud(260, 210, 1.5, '#ffb7a0', 0.65)}${cloud(1380, 170, 1.7, '#ff9f98', 0.6)}${cloud(1080, 330, 1.1, '#ffd9a0', 0.65)}${cloud(470, 350, 1, '#ffd9a0', 0.6)}${cloud(90, 390, 1.2, '#ffc890', 0.6)}${cloud(1530, 380, 1.2, '#ffc890', 0.6)}</g>`);
+        const glints = Array.from({ length: 130 }, () => { const t = r(); const x = 800 + (r() - 0.5) * (150 + t * 700); return `<ellipse cx="${f(x)}" cy="${f(626 + t * 130)}" rx="${f(8 + r() * 28)}" ry="${f(1 + t * 1.8)}" fill="#fffbe0" opacity="${(0.35 + r() * 0.5).toFixed(2)}"/>`; }).join('');
+        const isle = (x, w, h, c) => { let d = `M${x - w},624`; for (let i = 0; i <= 16; i++) { const t = i / 16; d += `L${f(x - w + 2 * w * t)},${f(624 - Math.sin(Math.PI * t) ** 0.8 * h * (0.75 + 0.25 * Math.sin(t * 13 + x)))}`; } return `<path d="${d}L${x + w},624Z" fill="${c}"/>`; };
+        const far = svg(lin('w', [[0, '#ffc27a'], [0.3, '#e08a80'], [1, '#6a5a9a']]),
+            `${isle(210, 260, 86, '#b8708f')}${isle(1400, 300, 104, '#b8708f')}${isle(520, 130, 40, '#d08a90')}${isle(1080, 120, 36, '#d08a90')}<rect y="622" width="1600" height="280" fill="url(#w)"/>${glints}`);
+        const olive = (x, y, s) => { let out = `<path d="M${f(x - 9 * s)},${f(y)}C${f(x - 2 * s)},${f(y - 40 * s)} ${f(x - 22 * s)},${f(y - 60 * s)} ${f(x - 14 * s)},${f(y - 92 * s)}L${f(x + 6 * s)},${f(y - 90 * s)}C${f(x + 2 * s)},${f(y - 56 * s)} ${f(x + 16 * s)},${f(y - 34 * s)} ${f(x + 12 * s)},${f(y)}Z" fill="#4b2b2a"/>`; for (let i = 0; i < 42; i++) { const a = r() * 6.28; const q = Math.sqrt(r()); const lit = Math.cos(a) * (x < 800 ? 1 : -1) * 0.5 - Math.sin(a) * 0.5 + r() * 0.6; out += `<ellipse cx="${f(x + Math.cos(a) * 82 * s * q)}" cy="${f(y - 128 * s + Math.sin(a) * 48 * s * q)}" rx="${f((16 + r() * 13) * s)}" ry="${f((9 + r() * 8) * s)}" fill="${lit > 0.75 ? '#c3bf6a' : lit > 0.35 ? '#8a9a55' : '#55693f'}"/>`; } return out; };
+        const cypress = (x, y, h) => `<path d="M${x},${f(y - h)}C${f(x + h * 0.13)},${f(y - h * 0.6)} ${f(x + h * 0.12)},${f(y - h * 0.15)} ${x},${y}C${f(x - h * 0.12)},${f(y - h * 0.15)} ${f(x - h * 0.13)},${f(y - h * 0.6)} ${x},${f(y - h)}Z" fill="#3f5236"/><path d="M${x},${f(y - h)}C${f(x + (x < 800 ? 1 : -1) * h * 0.13)},${f(y - h * 0.6)} ${f(x + (x < 800 ? 1 : -1) * h * 0.12)},${f(y - h * 0.15)} ${x},${y}Z" fill="#8c9a52" opacity=".8"/>`;
+        const mid = svg(`${lin('a', [[0, '#d9b85a'], [1, '#8a6a3c']])}${lin('b', [[0, '#f0c862'], [1, '#9c6a35']])}`,
+            `<path d="M-20,900L-20,640C200,650 380,704 620,744C740,760 860,760 980,744C1220,704 1400,650 1620,640L1620,900Z" fill="url(#a)"/>${olive(150, 712, 1.15)}${olive(356, 742, 0.8)}${cypress(262, 720, 210)}${cypress(60, 700, 250)}${olive(1462, 712, 1.2)}${olive(1238, 744, 0.8)}${cypress(1340, 722, 220)}${cypress(1546, 700, 250)}<path d="${hill(774, 9, 200, 1)}" fill="url(#b)"/>`);
+        let wheat = '';
+        const tones = ['#7a4a24', '#b57a30', '#e0a83f', '#ffd874'];
+        [0, 1, 2, 3].forEach((t) => {
+            let d = '';
+            for (let i = 0; i < 230; i++) {
+                const x = r() * W;
+                const side = Math.abs(x - 800) / 800;
+                const h = (28 + t * 7 + r() * 44) * (0.55 + side * side * 1.7);
+                const y = 905 - (3 - t) * 13;
+                const lean = (r() - 0.5) * 26 + 6;
+                d += `M${f(x - 1.6)},${y}Q${f(x + lean * 0.3)},${f(y - h * 0.6)} ${f(x + lean)},${f(y - h)}L${f(x + lean + 3)},${f(y - h - 15)}L${f(x + lean + 5.6)},${f(y - h)}Q${f(x + lean * 0.4 + 3)},${f(y - h * 0.6)} ${f(x + 1.6)},${y}Z`;
+            }
+            wheat += `<path d="${d}" fill="${tones[t]}"/>`;
+        });
+        const poppies = Array.from({ length: 34 }, () => { const x = r() * W; const y = 846 + r() * 40 - (Math.abs(x - 800) / 800) ** 2 * 60; return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(4 + r() * 5)}" fill="#ff5a3c"/><circle cx="${f(x)}" cy="${f(y)}" r="2" fill="#4a1414"/>`; }).join('');
+        const near = svg(lin('g', [[0, '#c98a38'], [1, '#6b3a24']]), `<path d="${hill(858, 8, 230, 0.4)}" fill="url(#g)"/>${wheat}${poppies}`);
+        return { sky, far, mid, near };
+    }
 };
 
-function floorSvg(seasonId, id) {
-    const f = FLOOR[seasonId] || FLOOR.winter;
-    const W = 1600;
-    const H = 400;
-    const vx = 800;
-    const vy = -700; // the vanishing point, high above the field
-    const across = Array.from({ length: 23 }, (_, k) => {
-        const xb = -800 + k * 145;
-        const t = (0 - vy) / (H - vy); // where the line meets the top edge
-        const xt = vx + (xb - vx) * t;
-        return `M${n1(xt)},0 L${n1(xb)},${H}`;
-    }).join(' ');
-    const rows = Array.from({ length: 9 }, (_, k) => {
-        const y = H * Math.pow((k + 1) / 10, 1.6);
-        return `M0,${n1(y)} L${W},${n1(y)}`;
-    }).join(' ');
-    let dots = '';
-    if (seasonId === 'winter') dots = Array.from({ length: 30 }, (_, k) => `<ellipse cx="${n1(rnd(k) * W)}" cy="${n1(40 + rnd(k + 7) * 340)}" rx="${n1(30 + rnd(k + 2) * 60)}" ry="${n1(6 + rnd(k + 5) * 10)}" fill="#ffffff" opacity=".35"/>`).join('');
-    if (seasonId === 'carnival') dots = Array.from({ length: 70 }, (_, k) => `<rect x="${n1(rnd(k) * W)}" y="${n1(20 + rnd(k + 7) * 370)}" width="7" height="4" rx="1" transform="rotate(${Math.round(rnd(k + 3) * 180)} ${n1(rnd(k) * W)} ${n1(20 + rnd(k + 7) * 370)})" fill="${['#f472b6', '#fde68a', '#38bdf8', '#a3e635'][k % 4]}" opacity=".8"/>`).join('');
-    if (seasonId === 'summer') dots = Array.from({ length: 34 }, (_, k) => `<ellipse cx="${n1(rnd(k) * W)}" cy="${n1(30 + rnd(k + 7) * 360)}" rx="6" ry="3.5" fill="${k % 2 ? '#f472b6' : '#fbcfe8'}" opacity=".85"/>`).join('');
-    return `<svg class="rr-scene__floor-art" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <defs>
-            <linearGradient id="${id}-fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${f.top}"/><stop offset="1" stop-color="${f.bottom}"/></linearGradient>
-            <linearGradient id="${id}-path" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${f.path}" stop-opacity="0"/><stop offset=".25" stop-color="${f.path}" stop-opacity="${f.pathOpacity}"/><stop offset=".75" stop-color="${f.path}" stop-opacity="${f.pathOpacity}"/><stop offset="1" stop-color="${f.path}" stop-opacity="0"/></linearGradient>
-            <linearGradient id="${id}-haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".28"/><stop offset=".3" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
-        </defs>
-        <rect width="${W}" height="${H}" fill="url(#${id}-fl)"/>
-        <path d="${across} ${rows}" stroke="${f.line}" stroke-opacity="${f.lineOpacity}" stroke-width="2" fill="none"/>
-        <path d="M0,${H * 0.28} L${W},${H * 0.22} L${W},${H * 0.62} L0,${H * 0.8} Z" fill="url(#${id}-path)"/>
-        ${dots}
-        <rect width="${W}" height="${H}" fill="url(#${id}-haze)"/>
-    </svg>`;
+const cache = new Map();
+/** The place's four pictures as image URLs (painted once per season). */
+export function placeLayers(seasonId) {
+    const id = PLACES[seasonId] ? seasonId : 'winter';
+    if (!cache.has(id)) cache.set(id, Object.fromEntries(Object.entries(PLACES[id]()).map(([k, s]) => [k, svgUrl(s)])));
+    return cache.get(id);
 }
 
-// ─── Near layer: soft shapes in the corners ─────────────────────────────────
-
-function nearShapes(seasonId, c) {
-    if (seasonId === 'winter') {
-        return `<path d="M0,200 L0,110 Q60,70 150,100 Q220,80 260,130 Q300,150 300,200 Z" fill="#eef8ff"/>
-            <path d="M0,200 L0,140 Q80,110 170,140 Q240,130 270,200 Z" fill="#cfe4f7"/>
-            <path d="M1600,200 L1600,100 Q1530,74 1450,104 Q1380,96 1350,140 Q1320,160 1320,200 Z" fill="#eef8ff"/>
-`;
-    }
-    if (seasonId === 'carnival') {
-        const barrel = (x, s) => `<g transform="translate(${x} 200) scale(${s})"><path d="M-46,0 L-52,-110 Q0,-124 52,-110 L46,0 Z" fill="#7c2d12"/><path d="M-50,-90 Q0,-100 50,-90 M-48,-26 Q0,-34 48,-26" stroke="#fbbf24" stroke-width="7" fill="none"/></g>`;
-        const mask = `<g transform="translate(150 96) rotate(-14) scale(1.6)"><path d="M-20,-4 C-15,-14 -3,-14 0,-6 C3,-14 15,-14 20,-4 C21,8 12,12 6,10 C3,9 1,6 0,4 C-1,6 -3,9 -6,10 C-12,12 -21,8 -20,-4 Z" fill="#f472b6" stroke="#fde68a" stroke-width="2"/><circle cx="-9" cy="-1" r="3.4" fill="#1a0b33"/><circle cx="9" cy="-1" r="3.4" fill="#1a0b33"/></g>`;
-        return barrel(60, 1.1) + mask + barrel(1540, 1) + `<path d="M1400,200 Q1430,150 1470,200 Z" fill="#a3e635"/>`;
-    }
-    const amphora = (x, s) => `<g transform="translate(${x} 200) scale(${s})"><path d="M-18,0 Q-40,-50 -24,-90 L-14,-110 L14,-110 L24,-90 Q40,-50 18,0 Z" fill="#c2410c"/><path d="M-30,-60 Q0,-70 30,-60" stroke="#1f2937" stroke-width="6" fill="none"/><path d="M-14,-104 C-40,-100 -40,-80 -26,-76 M14,-104 C40,-100 40,-80 26,-76" stroke="#c2410c" stroke-width="6" fill="none"/></g>`;
-    const bush = (x, k0) => `<g>${Array.from({ length: 16 }, (_, k) => `<circle cx="${n1(x + (rnd(k + k0) - 0.5) * 170)}" cy="${n1(150 + rnd(k + k0 + 9) * 50)}" r="${n1(16 + rnd(k + k0 + 2) * 14)}" fill="${k % 3 ? '#be185d' : '#db2777'}"/>`).join('')}</g>`;
-    return bush(80, 0) + amphora(210, 1) + bush(1530, 40) + amphora(1400, 0.9);
+/** Falling snow, confetti or drifting seeds: three tiled sheets that only slide (no per-flake work). */
+function weatherSheet(seasonId, k) {
+    const r = seeded(100 + k);
+    const bits = Array.from({ length: 16 }, () => {
+        const x = 10 + r() * 380;
+        const y = 10 + r() * 380;
+        const s = (1 + k * 0.8) * (0.7 + r() * 0.9);
+        if (seasonId === 'carnival') return `<rect x="${f(x)}" y="${f(y)}" width="${f(4 * s)}" height="${f(2.4 * s)}" transform="rotate(${f(r() * 180)} ${f(x)} ${f(y)})" fill="${['#ff7ac2', '#ffd45e', '#8be9ff', '#b79bff', '#8ff0a4'][Math.floor(r() * 5)]}"/>`;
+        if (seasonId === 'summer') return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(1.3 * s)}" fill="#fff3b0"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(4.4 * s)}" fill="#ffe27a" opacity=".22"/>`;
+        return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(1.5 * s)}" fill="#fff" opacity="${(0.5 + r() * 0.5).toFixed(2)}"/>`;
+    }).join('');
+    return svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400">${bits}</svg>`);
 }
 
-// ─── Builder ────────────────────────────────────────────────────────────────
+function weatherHtml(seasonId, { front = false } = {}) {
+    const sheets = front ? [2] : [0, 1];
+    return `<div class="eld-weather eld-weather--${front ? 'front' : 'back'}" aria-hidden="true">${sheets.map((k) => `<i class="eld-weather__sheet eld-weather__sheet--${k}" style="background-image:url('${weatherSheet(seasonId, k)}')"></i>`).join('')}</div>`;
+}
+
+/** The place alone: sky, far, mid (behind Eldhorn). The near layer and the mist go in front of him. */
+export function sceneHtml(seasonId, { lite = false } = {}) {
+    const layers = placeLayers(seasonId);
+    const img = (k) => `<img class="eld-place eld-place--${k}" src="${layers[k]}" alt="" draggable="false">`;
+    return `<div class="eld-scene eld-scene--${seasonId}${lite ? ' is-still' : ''}" aria-hidden="true">${img('sky')}${img('far')}${img('mid')}${lite ? '' : weatherHtml(seasonId)}</div>`;
+}
 
 /**
- * The whole place behind the battle: far, middle, floor and near layers. `lite` keeps the same
- * picture but drops the looping details (lights, the wheel, the glints).
+ * The one raid world: the place, Eldhorn inside his shield, the near ground and the mist.
+ * `rows` are the raid's classes; `pct` how much of the shield is broken.
  */
-export function sceneHtml(seasonId = 'winter', { id = 'rrscene', lite = false } = {}) {
-    const c = coatFor(seasonId);
-    const far = seasonId === 'carnival' ? farCarnival(c) : seasonId === 'summer' ? farSummer(c) : farWinter(c);
-    const mid = seasonId === 'carnival' ? midCarnival(c) : seasonId === 'summer' ? midSummer(c) : midWinter(c);
-    const near = nearShapes(seasonId, c);
-    return `<div class="rr-scene rr-scene--${seasonId}${lite ? ' is-still' : ''}" aria-hidden="true">
-        <div class="rr-scene__layer rr-scene__far"><svg viewBox="0 0 1600 240" preserveAspectRatio="xMidYMax slice" focusable="false">${far}</svg></div>
-        <div class="rr-scene__layer rr-scene__floor">${floorSvg(seasonId, id)}</div>
-        <div class="rr-scene__layer rr-scene__mid"><svg viewBox="0 0 1600 260" preserveAspectRatio="xMidYMax slice" focusable="false">${mid}</svg></div>
-        <div class="rr-scene__layer rr-scene__near">
-            <svg class="rr-scene__near-l" viewBox="0 0 320 200" preserveAspectRatio="xMinYMax meet" focusable="false">${near}</svg>
-            <svg class="rr-scene__near-r" viewBox="1280 0 320 200" preserveAspectRatio="xMaxYMax meet" focusable="false">${near}</svg>
+export function worldHtml(season, { rows = [], pct = 0, broken = false, legendary = false, mood = 'proud', focusId = '', id = 'eld', lite = false, showLogos = true, button = false } = {}) {
+    const c = coatFor(season.id);
+    return `<div class="eld-world eld-world--${season.id}${broken ? ' is-broken' : ''}${lite ? ' is-lite' : ''}" style="--eld-light:${c.light};--eld-glow:${c.hornGlow}">
+        ${sceneHtml(season.id, { lite })}
+        <div class="eld-stage">
+            <span class="eld-stage__halo" aria-hidden="true"></span>
+            <div class="eld-stage__stag">${eldhornHtml(season.id, { mood, crown: legendary, title: season.title })}</div>
+            <div class="eld-stage__shield">${shieldSvg(season.id, rows, { pct, broken, focusId, id, showLogos, button })}</div>
         </div>
-        <span class="rr-scene__vignette"></span>
+        <img class="eld-place eld-place--near" src="${placeLayers(season.id).near}" alt="" draggable="false">
+        ${lite ? '' : weatherHtml(season.id, { front: true })}
+        <span class="eld-world__mist" aria-hidden="true"></span>
     </div>`;
 }

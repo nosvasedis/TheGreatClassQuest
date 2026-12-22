@@ -63,6 +63,7 @@ export async function updateQuestProgress(eventId, action, { runVersion } = {}) 
         if (!snapshot.exists()) throw new Error('Quest run not found. Start the quest first.');
         const run = snapshot.data();
         if (run.status !== 'active') throw new Error('This quest run is no longer active.');
+        if (run.rewardSummary?.startedPaying) throw new Error('The reward is already being given. Press Complete Quest to finish.');
         if (runVersion && Number(run.runVersion) !== Number(runVersion)) throw new Error('Quest changed on another device. Refresh to continue.');
         const event = (state.get('allQuestEvents') || []).find((item) => item.id === eventId) || { id: eventId, type: run.type };
         const progress = reduceQuestProgress(event, run.progress, action);
@@ -77,25 +78,65 @@ export async function updateQuestProgress(eventId, action, { runVersion } = {}) 
 // if the connection drops half-way, pressing the button again pays only the children still waiting.
 const CHILDREN_AT_ONCE = 6;
 
-async function forEachChild(studentIds, work) {
-    const failed = [];
-    for (let i = 0; i < studentIds.length; i += CHILDREN_AT_ONCE) {
-        const results = await Promise.allSettled(studentIds.slice(i, i + CHILDREN_AT_ONCE).map(work));
-        failed.push(...results.filter((result) => result.status === 'rejected').map((result) => result.reason));
+const waitMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function forEachChild(studentIds, work, { tries = 1, button = 'Complete Quest' } = {}) {
+    let waiting = studentIds;
+    for (let attempt = 0; attempt < tries && waiting.length; attempt += 1) {
+        if (attempt) await waitMs(500 * attempt);
+        const failed = [];
+        for (let i = 0; i < waiting.length; i += CHILDREN_AT_ONCE) {
+            const group = waiting.slice(i, i + CHILDREN_AT_ONCE);
+            const results = await Promise.allSettled(group.map(work));
+            results.forEach((result, n) => {
+                if (result.status !== 'rejected') return;
+                console.error('Special Quest: a child was not saved:', result.reason);
+                failed.push(group[n]);
+            });
+        }
+        waiting = failed;
     }
-    if (failed.length) {
-        console.error('Special Quest: some children were not saved:', failed);
-        throw new Error(`${failed.length} of ${studentIds.length} children could not be saved. Press the button again to finish.`);
-    }
+    if (waiting.length) throw new Error(`${waiting.length} of ${studentIds.length} children could not be saved. Press ${button} again to finish.`);
 }
 
 const scoreRefOf = (studentId) => doc(db, dataPath('student_scores'), studentId);
 const awardRefOf = (actionId, studentId) => doc(db, dataPath('award_log'), awardId(actionId, studentId));
 
-function payQuestReward({ studentId, stars, actionId, run, type, eventId, completedBy }) {
+/** The run as the server has it now (null when it was never started). */
+export async function readQuestRun(eventId) {
+    const snapshot = await getDoc(doc(db, dataPath('quest_event_runs'), questRunId(eventId)));
+    return snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null;
+}
+
+/**
+ * Fixes who is paid, and how much, before anybody is paid. It happens in one transaction, so when
+ * two devices press Complete together the first list wins and the second device pays that same list.
+ */
+function claimQuestReward(runRef, { recipientIds, stars }) {
+    return runTransaction(db, async (transaction) => {
+        const snapshot = await transaction.get(runRef);
+        if (!snapshot.exists()) throw new Error('Quest run not found.');
+        const run = snapshot.data();
+        if (run.status === 'completed') throw new Error('This quest reward has already been given.');
+        if (!canCompleteRun(run)) throw new Error('Complete the quest goal before awarding its reward.');
+        if (run.rewardSummary?.startedPaying) {
+            return { run, recipients: run.finalRecipientIds || [], stars: Number(run.rewardSummary.starsPerRecipient) || stars };
+        }
+        const wanted = Array.isArray(recipientIds) ? recipientIds : run.finalRecipientIds || [];
+        const recipients = wanted.filter((id) => (run.eligibleStudentIds || []).includes(id));
+        if (!recipients.length) throw new Error('Select at least one recipient.');
+        transaction.update(runRef, { finalRecipientIds: recipients, rewardSummary: { startedPaying: true, starsPerRecipient: stars }, updatedAt: serverTimestamp() });
+        return { run, recipients, stars };
+    });
+}
+
+function payQuestReward({ studentId, stars, actionId, runRef, type, eventId, completedBy }) {
     return runTransaction(db, async (transaction) => {
         const awardRef = awardRefOf(actionId, studentId);
         if ((await transaction.get(awardRef)).exists()) return;
+        // A slow device must never pay after the quest was closed or undone on another one.
+        const run = (await transaction.get(runRef)).data();
+        if (run?.status !== 'active') throw new Error('This quest was closed on another device.');
         const score = await transaction.get(scoreRefOf(studentId));
         const student = await transaction.get(doc(db, dataPath('students'), studentId));
         if (!student.exists()) return;
@@ -110,20 +151,10 @@ function payQuestReward({ studentId, stars, actionId, run, type, eventId, comple
 export async function completeQuestRun(event, { recipientIds, completedBy = state.get('currentUserId') } = {}) {
     const normalized = normalizeLegacyQuestEvent(event);
     const runRef = doc(db, dataPath('quest_event_runs'), questRunId(event.id));
-    const runSnapshot = await getDoc(runRef);
-    if (!runSnapshot.exists()) throw new Error('Quest run not found.');
-    const run = runSnapshot.data();
-    if (!canCompleteRun(run)) throw new Error('Complete the quest goal before awarding its reward.');
-    // Once paying has begun the list is fixed, so Undo always knows everyone who was paid.
-    const payingAlready = Boolean(run.rewardSummary?.startedPaying);
-    const wanted = Array.isArray(recipientIds) && !payingAlready ? recipientIds : run.finalRecipientIds || [];
-    const recipients = wanted.filter((id) => (run.eligibleStudentIds || []).includes(id));
-    if (!recipients.length) throw new Error('Select at least one recipient.');
-    const stars = Number(normalized.rewardSpec?.starsPerRecipient || 1);
+    const { run, recipients, stars } = await claimQuestReward(runRef, { recipientIds, stars: Number(normalized.rewardSpec?.starsPerRecipient || 1) });
     const actionId = completionActionId(event.id, run.runVersion || 1);
     const actionRef = doc(db, dataPath('quest_event_actions'), actionId);
-    if (!payingAlready) await updateDoc(runRef, { finalRecipientIds: recipients, rewardSummary: { startedPaying: true }, updatedAt: serverTimestamp() });
-    await forEachChild(recipients, (studentId) => payQuestReward({ studentId, stars, actionId, run, type: normalized.type, eventId: event.id, completedBy }));
+    await forEachChild(recipients, (studentId) => payQuestReward({ studentId, stars, actionId, runRef, type: normalized.type, eventId: event.id, completedBy }));
     await runTransaction(db, async (transaction) => {
         const freshRun = await transaction.get(runRef);
         if (!freshRun.exists()) throw new Error('Quest run not found.');
@@ -145,40 +176,86 @@ export async function completeQuestRun(event, { recipientIds, completedBy = stat
     return { actionId, recipientIds: recipients, starsPerRecipient: stars, totalStars: stars * recipients.length };
 }
 
+const UNDO_TRIES = 3;
+const goldLeft = (data) => getLiveYearGold(data || {}, getLiveYearGoldContextFromState(state));
+
+/** Everyone holding this quest's reward: the saved list, plus any award row outside it. */
+async function rewardHolders(actionId, recipientIds = []) {
+    const awards = await getDocs(query(collection(db, dataPath('award_log')), where('actionId', '==', actionId)));
+    const holding = awards.docs.map((item) => item.data().studentId);
+    return { holding, everyone: [...new Set([...recipientIds, ...holding])] };
+}
+
+/** Finds whatever would stop an undo, before anything is taken from anybody. */
+async function checkUndoPossible(holding, amount) {
+    const uid = state.get('currentUserId');
+    await Promise.all(holding.map(async (studentId) => {
+        const [student, score] = await Promise.all([getDoc(doc(db, dataPath('students'), studentId)), getDoc(scoreRefOf(studentId))]);
+        if (!student.exists() || !score.exists()) return; // Left the school: only the award row is removed.
+        if (student.data().createdBy?.uid !== uid) throw new Error('Undo blocked: a recipient has moved to another teacher. Nothing was taken back.');
+        if (goldLeft(score.data()) < amount) throw new Error('Undo blocked: a recipient has already spent part of this reward. Nothing was taken back.');
+    }));
+}
+
+/** Takes one child's reward back. Once an undo has begun it always finishes, so this never refuses over Gold. */
+function takeQuestRewardBack({ studentId, actionId, amount }) {
+    return runTransaction(db, async (transaction) => {
+        const awardRef = awardRefOf(actionId, studentId);
+        if (!(await transaction.get(awardRef)).exists()) return;
+        const student = await transaction.get(doc(db, dataPath('students'), studentId));
+        const score = await transaction.get(scoreRefOf(studentId));
+        if (student.exists() && score.exists()) {
+            transaction.update(scoreRefOf(studentId), {
+                totalStars: increment(-amount),
+                monthlyStars: increment(-amount),
+                gold: Math.max(0, goldLeft(score.data()) - amount)
+            });
+        }
+        transaction.delete(awardRef);
+    });
+}
+
+/**
+ * Undo in three steps: check every child, mark the run "reversing", take the rewards back one child
+ * at a time. If the connection drops in between, the run stays "reversing" (never "completed"), and
+ * pressing the button again, or opening the app later, takes back only what is still left.
+ */
 export async function reverseQuestCompletion(eventId, { reversedBy = state.get('currentUserId') } = {}) {
     const runRef = doc(db, dataPath('quest_event_runs'), questRunId(eventId));
-    const runSnapshot = await getDoc(runRef); if (!runSnapshot.exists()) throw new Error('Quest run not found.');
-    const run = runSnapshot.data(); if (run.status !== 'completed' || !run.completionActionId) throw new Error('Only a completed run can be undone.');
-    const actionRef = doc(db, dataPath('quest_event_actions'), run.completionActionId); const actionSnapshot = await getDoc(actionRef); if (!actionSnapshot.exists()) throw new Error('Completion action not found.');
-    const action = actionSnapshot.data(); const reverseId = reversalActionId(eventId, run.runVersion || 1); const reverseRef = doc(db, dataPath('quest_event_actions'), reverseId);
+    const run = await readQuestRun(eventId);
+    if (!run) throw new Error('Quest run not found.');
+    const reverseId = reversalActionId(eventId, run.runVersion || 1);
+    if (run.status === 'reversed') return { reversalActionId: reverseId };
+    if (!['completed', 'reversing'].includes(run.status) || !run.completionActionId) throw new Error('Only a completed run can be undone.');
+    const completionId = run.completionActionId;
+    const actionSnapshot = await getDoc(doc(db, dataPath('quest_event_actions'), completionId));
+    if (!actionSnapshot.exists()) throw new Error('Completion action not found.');
+    const action = actionSnapshot.data();
+    const reverseRef = doc(db, dataPath('quest_event_actions'), reverseId);
     const amount = Number(action.starsPerRecipient);
-    const goldLeft = (data) => getLiveYearGold(data || {}, getLiveYearGoldContextFromState(state));
-    // Only children who still hold this quest's award row have anything to take back.
-    const holders = (await Promise.all((action.recipientIds || []).map(async (studentId) => {
-        const award = await getDoc(awardRefOf(run.completionActionId, studentId));
-        return award.exists() ? studentId : null;
-    }))).filter(Boolean);
-    const scores = await Promise.all(holders.map((studentId) => getDoc(scoreRefOf(studentId))));
-    if (scores.some((score) => goldLeft(score.data()) < amount)) throw new Error('Undo blocked: a recipient has already spent part of this reward.');
-    await forEachChild(holders, (studentId) => runTransaction(db, async (transaction) => {
-        const awardRef = awardRefOf(run.completionActionId, studentId);
-        if (!(await transaction.get(awardRef)).exists()) return;
-        const gold = goldLeft((await transaction.get(scoreRefOf(studentId))).data());
-        if (gold < amount) throw new Error('This child has already spent part of the reward.');
-        transaction.update(scoreRefOf(studentId), {
-            totalStars: increment(-amount),
-            monthlyStars: increment(-amount),
-            gold: Math.max(0, gold - amount)
+
+    let everyone = run.rewardSummary?.undoRecipientIds;
+    if (run.status === 'completed') {
+        const holders = await rewardHolders(completionId, action.recipientIds);
+        await checkUndoPossible(holders.holding, amount);
+        everyone = await runTransaction(db, async (transaction) => {
+            const fresh = (await transaction.get(runRef)).data();
+            // Another device began (or finished) the same undo: carry on with its list.
+            if (fresh.status !== 'completed') return fresh.rewardSummary?.undoRecipientIds || holders.everyone;
+            transaction.update(runRef, { status: 'reversing', rewardSummary: { ...(fresh.rewardSummary || {}), undoRecipientIds: holders.everyone }, updatedAt: serverTimestamp() });
+            return holders.everyone;
         });
-        transaction.delete(awardRef);
-    }));
+    }
+    everyone = everyone || action.recipientIds || [];
+
+    await forEachChild(everyone, (studentId) => takeQuestRewardBack({ studentId, actionId: completionId, amount }), { tries: UNDO_TRIES, button: 'Finish Undo' });
     await runTransaction(db, async (transaction) => {
         const existing = await transaction.get(reverseRef); if (existing.exists()) return;
-        transaction.set(reverseRef, withSchoolYear({ schemaVersion: 1, type: 'reversal', eventId, runId: runRef.id, runVersion: run.runVersion, classId: run.classId, recipientIds: action.recipientIds, starsPerRecipient: action.starsPerRecipient, totalStars: -action.totalStars, totalGold: -action.totalGold, coreStatus: 'applied', effects: { guild: 'pending', familiars: 'pending' }, effectsVersion: IDEMPOTENT_EFFECTS_VERSION, reversesActionId: action.id || run.completionActionId, createdBy: reversedBy, createdAt: serverTimestamp() }, state.getActiveSchoolYearKey()));
+        transaction.set(reverseRef, withSchoolYear({ schemaVersion: 1, type: 'reversal', eventId, runId: runRef.id, runVersion: run.runVersion, classId: run.classId, recipientIds: everyone, starsPerRecipient: amount, totalStars: -amount * everyone.length, totalGold: -amount * everyone.length, coreStatus: 'applied', effects: { guild: 'pending', familiars: 'pending' }, effectsVersion: IDEMPOTENT_EFFECTS_VERSION, reversesActionId: completionId, createdBy: reversedBy, createdAt: serverTimestamp() }, state.getActiveSchoolYearKey()));
         transaction.update(runRef, { status: 'reversed', updatedAt: serverTimestamp() });
     });
-    const effectResults = await Promise.allSettled((action.recipientIds || []).map(async (studentId) => {
-        await updateGuildScores(studentId, -Number(action.starsPerRecipient), 'special_quest_reversal', { idempotencyKey: questEffectKey(reverseId, studentId) });
+    const effectResults = await Promise.allSettled(everyone.map(async (studentId) => {
+        await updateGuildScores(studentId, -amount, 'special_quest_reversal', { idempotencyKey: questEffectKey(reverseId, studentId) });
         await reconcileFamiliarLifecycle(studentId, { announce: false, source: 'special-quest-reversal' });
     }));
     if (effectResults.every((result) => result.status === 'fulfilled')) {
@@ -234,6 +311,15 @@ export async function reconcilePendingQuestEffects() {
     return reconcileInFlight;
 }
 
+/** An undo cut off half-way (connection lost, tab closed) is finished the next time the app opens. */
+async function finishInterruptedUndos(year, ownClassIds) {
+    const runs = await getDocs(query(collection(db, dataPath('quest_event_runs')), where('schoolYearKey', '==', year), where('status', '==', 'reversing')));
+    for (const item of runs.docs) {
+        if (!ownClassIds.has(item.data().classId)) continue;
+        await reverseQuestCompletion(item.data().eventId).catch((error) => console.warn('Special Quest undo is still unfinished:', error));
+    }
+}
+
 async function runPendingQuestEffectReconcile() {
     const year = state.getActiveSchoolYearKey();
     if (!year) return { processed: 0 };
@@ -245,6 +331,7 @@ async function runPendingQuestEffectReconcile() {
     // teachers' actions to them.
     const ownClassIds = new Set((state.get('allTeachersClasses') || []).map((item) => item.id));
     if (!ownClassIds.size) return { processed: 0 };
+    await finishInterruptedUndos(year, ownClassIds);
     const snapshot = await getDocs(query(collection(db, dataPath('quest_event_actions')), where('schoolYearKey', '==', year)));
     let processed = 0;
     for (const actionDoc of snapshot.docs) {

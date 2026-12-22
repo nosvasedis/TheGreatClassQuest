@@ -3,7 +3,7 @@
 import '../../styles/special_quests.css';
 import { emptyStateHtml } from '../emptyStateView.mjs';
 import { showAnimatedModal, hideModal } from './base.js';
-import { startQuestRun, updateQuestProgress, completeQuestRun, reverseQuestCompletion } from '../../features/specialQuestService.js';
+import { startQuestRun, updateQuestProgress, completeQuestRun, reverseQuestCompletion, readQuestRun } from '../../features/specialQuestService.js';
 import { QUEST_DEFINITIONS, normalizeQuestType } from '../../features/specialQuestEngine.js';
 import { showToast } from '../effects.js';
 import { playSound, playWinnerFanfare } from '../../audio.js';
@@ -21,6 +21,7 @@ const PHASE_CHIPS = {
   active: ['Active', 'active'],
   ready: ['Goal reached', 'ready'],
   completed: ['Completed', 'completed'],
+  reversing: ['Undo not finished', 'missed'],
   reversed: ['Undone', 'missed']
 };
 
@@ -36,6 +37,9 @@ async function whileSaving(work) {
     await work();
   } catch (error) {
     showToast(error.message, 'error');
+    // Another device, or a half-saved step, may have moved the quest on: show where it really stands.
+    const latest = activeEvent && await readQuestRun(activeEvent.id).catch(() => null);
+    if (latest) activeRun = mergeRunUpdate(activeRun, latest);
   } finally {
     isSaving = false;
     runner?.removeAttribute('aria-busy');
@@ -85,7 +89,7 @@ function renderRunner() {
 
   // 4. Children
   const chosen = new Set(activeRun.finalRecipientIds || []);
-  const locked = phase === 'completed' || phase === 'reversed';
+  const locked = ['completed', 'reversing', 'reversed'].includes(phase) || Boolean(activeRun.rewardSummary?.startedPaying);
   const eligible = new Set(activeRun.eligibleStudentIds || []);
   const students = (state.get('allStudents') || []).filter((student) => eligible.has(student.id));
   byId('special-quest-recipient-list').innerHTML = students.length
@@ -97,7 +101,9 @@ function renderRunner() {
 
   // 5. Footer: Complete wakes when the goal is reached, Undo once the reward has been given
   byId('special-quest-runner-complete').disabled = phase !== 'ready' || chosen.size === 0;
-  byId('special-quest-runner-undo').disabled = phase !== 'completed';
+  const undo = byId('special-quest-runner-undo');
+  undo.disabled = phase !== 'completed' && phase !== 'reversing';
+  undo.innerHTML = `<i class="fas fa-rotate-left" aria-hidden="true"></i> ${phase === 'reversing' ? 'Finish Undo' : 'Undo'}`;
 }
 
 function runAction(raw) {
@@ -184,7 +190,7 @@ export function setupSpecialQuestRunnerListeners() {
 
   byId('special-quest-runner-complete')?.addEventListener('click', () => whileSaving(async () => {
     const result = await completeQuestRun(activeEvent, { recipientIds: activeRun.finalRecipientIds });
-    activeRun = { ...activeRun, status: 'completed' };
+    activeRun = { ...activeRun, status: 'completed', finalRecipientIds: result.recipientIds };
     playWinnerFanfare();
     showToast(`Quest complete! +${result.totalStars} Stars shared by ${recipientCountText(result.recipientIds.length)}!`, 'success');
   }));

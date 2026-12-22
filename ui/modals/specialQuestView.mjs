@@ -32,11 +32,13 @@ const SKETCH_STEPS = [
 
 /**
  * Where a run stands: 'active' (still playing), 'ready' (goal reached, reward not given yet),
- * 'completed' (reward given) or 'reversed' (reward taken back).
+ * 'completed' (reward given), 'reversing' (undo begun, not finished)
+ * or 'reversed' (reward taken back).
  * Reaching the goal is NOT completing: the teacher still presses Complete Quest.
  */
 export function questRunPhase(run) {
   if (run?.status === 'completed') return 'completed';
+  if (run?.status === 'reversing') return 'reversing';
   if (run?.status === 'reversed') return 'reversed';
   return run?.progress?.completed ? 'ready' : 'active';
 }
@@ -44,6 +46,8 @@ export function questRunPhase(run) {
 /** The server's copy of a run, keeping the children the teacher has ticked on this screen. */
 export function mergeRunUpdate(localRun, serverRun) {
   if (!serverRun) return localRun;
+  // Once the reward is being given the saved list is the only one that counts.
+  if (serverRun.status !== 'active' || serverRun.rewardSummary?.startedPaying) return { ...serverRun };
   return { ...serverRun, finalRecipientIds: localRun?.finalRecipientIds ?? serverRun.finalRecipientIds };
 }
 
@@ -124,6 +128,9 @@ export function questControlsHtml(type, phase, progress = {}) {
   }
   if (phase === 'completed') {
     return '<p class="spq-note spq-note--done"><i class="fas fa-award" aria-hidden="true"></i><span><b>Quest complete!</b> Every chosen child has the reward.</span></p>';
+  }
+  if (phase === 'reversing') {
+    return '<p class="spq-note"><i class="fas fa-rotate-left" aria-hidden="true"></i><span><b>The undo is not finished.</b> Press Finish Undo to take back the rest of the reward.</span></p>';
   }
   if (phase === 'reversed') {
     return '<p class="spq-note"><i class="fas fa-rotate-left" aria-hidden="true"></i><span><b>Undone.</b> The Stars and Gold were taken back.</span></p>';

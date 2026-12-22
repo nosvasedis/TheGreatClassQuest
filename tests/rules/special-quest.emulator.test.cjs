@@ -24,12 +24,13 @@ let service;
 let db;
 let appState;
 
-async function loadService() {
+async function loadService(connection = db, tag = '', overrides = {}) {
   const engine = await import(pathToFileURL(path.join(ROOT, 'features/specialQuestEngine.js')).href);
   const { withActiveScoreYear, withSchoolYear } = await import(pathToFileURL(path.join(ROOT, 'utils/schoolYear.js')).href);
   const { planMonthlyRollover } = await import(pathToFileURL(path.join(ROOT, 'features/monthlyStarsCore.mjs')).href);
-  globalThis.__questHarness = {
-    ...sdk, ...engine, db, withSchoolYear, withActiveScoreYear,
+  const slot = `__questHarness${tag.replace(/\W/g, '')}`;
+  globalThis[slot] = {
+    ...sdk, ...engine, db: connection, withSchoolYear, withActiveScoreYear,
     state: {
       get: (key) => appState[key],
       subscribe: () => () => {},
@@ -46,10 +47,11 @@ async function loadService() {
       const plan = planMonthlyRollover(score, '2026-12-01');
       return { ...plan.stamp, monthlyStars: plan.stale ? plan.base + delta : sdk.increment(delta) };
     },
+    ...overrides,
   };
   const source = fs.readFileSync(path.join(ROOT, 'features/specialQuestService.js'), 'utf8').replace(/\r\n/g, '\n');
   const names = [...source.matchAll(/^import (?:\{([^}]+)\}|\* as (\w+)) from .*$/gm)].flatMap((m) => (m[2] ? [m[2]] : m[1].split(',').map((n) => n.trim())));
-  const body = `const { ${names.join(', ')} } = globalThis.__questHarness;\n${source.replace(/^import .*$/gm, '')}`;
+  const body = `const { ${names.join(', ')} } = globalThis.${slot};\n${source.replace(/^import .*$/gm, '')}`;
   return import(`data:text/javascript,${encodeURIComponent(body)}`);
 }
 
@@ -103,7 +105,7 @@ run('a whole class can start, finish, be rewarded for and undo a Special Quest',
 
   const awards = async () => (await sdk.getDocs(sdk.query(sdk.collection(db, `${DATA}/award_log`), sdk.where('eventId', '==', 'ev1')))).size;
   assert.equal(await awards(), 15);
-  await assert.rejects(service.completeQuestRun(event, { recipientIds: chosen }), /Complete the quest goal/, 'a second press pays nobody twice');
+  await assert.rejects(service.completeQuestRun(event, { recipientIds: chosen }), /already been given/, 'a second press pays nobody twice');
 
   await service.reverseQuestCompletion('ev1');
   assert.equal(await awards(), 0, 'the undone stars leave the star record too');
@@ -121,6 +123,85 @@ run('a reward cut off half-way finishes on the next press, paying nobody twice',
   const result = await service.completeQuestRun(event, { recipientIds: ['kid-3'] });
   assert.deepEqual(result.recipientIds, ['kid-1', 'kid-2', 'kid-3'], 'the list is fixed once paying has begun');
   for (const id of result.recipientIds) assert.equal((await scoreOf(id)).totalStars, 11);
+});
+
+const winQuest = async () => {
+  let live = await service.startQuestRun(event);
+  for (let i = 0; i < 5; i += 1) live = await service.updateQuestProgress('ev1', 'increment', { runVersion: live.runVersion });
+};
+const asAdmin = (work) => env.withSecurityRulesDisabled((context) => work(context.firestore()));
+const totals = () => Promise.all(students.map(async (s) => { const d = await scoreOf(s.id); return [d.totalStars, d.monthlyStars, d.gold]; }));
+const runDoc = async () => (await sdk.getDoc(sdk.doc(db, `${DATA}/quest_event_runs/ev1`))).data();
+const START = students.map(() => [10, 4, 6]);
+
+run('two devices completing together with different children pay one list, and undo takes it all back', async () => {
+  await winQuest();
+  const lists = [['kid-1', 'kid-2', 'kid-3'], ['kid-3', 'kid-4', 'kid-5', 'kid-6']];
+  // A second signed-in device, with its own Firestore connection.
+  const second = await loadService(env.authenticatedContext('teacher').firestore(), 'device2');
+  const results = await Promise.allSettled([service.completeQuestRun(event, { recipientIds: lists[0] }), second.completeQuestRun(event, { recipientIds: lists[1] })]);
+  assert.ok(results.some((r) => r.status === 'fulfilled'));
+  const saved = (await runDoc()).finalRecipientIds;
+  assert.ok(lists.some((l) => JSON.stringify(l) === JSON.stringify(saved)), 'one of the two lists won');
+  const paid = (await totals()).map((t, i) => (t[0] > 10 ? `kid-${i}` : null)).filter(Boolean);
+  assert.deepEqual(paid, saved, 'nobody outside the winning list is paid');
+  for (const id of saved) assert.equal((await scoreOf(id)).gold, 7);
+  await service.reverseQuestCompletion('ev1');
+  assert.deepEqual(await totals(), START);
+});
+
+run('undo also takes back an award that is missing from the saved list', async () => {
+  await winQuest();
+  const { actionId } = await service.completeQuestRun(event, { recipientIds: ['kid-1'] });
+  await asAdmin(async (admin) => {
+    const row = (await sdk.getDoc(sdk.doc(admin, `${DATA}/award_log/${actionId}__kid-1`))).data();
+    await sdk.setDoc(sdk.doc(admin, `${DATA}/award_log/${actionId}__kid-9`), { ...row, studentId: 'kid-9' });
+    await sdk.updateDoc(sdk.doc(admin, `${DATA}/student_scores/kid-9`), { totalStars: 11, monthlyStars: 5, gold: 7 });
+  });
+  await service.reverseQuestCompletion('ev1');
+  assert.deepEqual(await totals(), START);
+});
+
+run('an undo that cannot work takes nothing from anybody', async () => {
+  await winQuest();
+  await service.completeQuestRun(event, { recipientIds: ['kid-1', 'kid-2', 'kid-3'] });
+  const before = await totals();
+  await asAdmin((admin) => sdk.updateDoc(sdk.doc(admin, `${DATA}/students/kid-3`), { 'createdBy.uid': 'someone-else' }));
+  await assert.rejects(service.reverseQuestCompletion('ev1'), /moved to another teacher/);
+  await asAdmin(async (admin) => {
+    await sdk.updateDoc(sdk.doc(admin, `${DATA}/students/kid-3`), { 'createdBy.uid': 'teacher' });
+    await sdk.updateDoc(sdk.doc(admin, `${DATA}/student_scores/kid-3`), { gold: 0 });
+  });
+  await assert.rejects(service.reverseQuestCompletion('ev1'), /already spent/);
+  before[3][2] = 0;
+  assert.deepEqual(await totals(), before);
+  assert.equal((await runDoc()).status, 'completed');
+});
+
+run('an undo cut off half-way is never left completed, and finishes when the app opens again', async () => {
+  await winQuest();
+  await service.completeQuestRun(event, { recipientIds: ['kid-1', 'kid-2', 'kid-3'] });
+  // kid-3 becomes unwritable right after the checks, as if the connection dropped there.
+  const real = globalThis.__questHarness.runTransaction;
+  let calls = 0;
+  const flaky = await loadService(db, 'flaky', { runTransaction: async (...args) => {
+    calls += 1;
+    if (calls === 2) await asAdmin((admin) => sdk.updateDoc(sdk.doc(admin, `${DATA}/students/kid-3`), { 'createdBy.uid': 'someone-else' }));
+    return real(...args);
+  } });
+  await assert.rejects(flaky.reverseQuestCompletion('ev1'), /1 of 3 children.*Finish Undo/);
+  assert.equal((await runDoc()).status, 'reversing');
+  assert.equal((await scoreOf('kid-1')).totalStars, 10);
+  assert.equal((await scoreOf('kid-3')).totalStars, 11);
+  await asAdmin(async (admin) => {
+    await sdk.updateDoc(sdk.doc(admin, `${DATA}/students/kid-3`), { 'createdBy.uid': 'teacher' });
+    await sdk.updateDoc(sdk.doc(admin, `${DATA}/student_scores/kid-3`), { gold: 0 }); // spent meanwhile
+  });
+  appState.allTeachersClasses = [{ id: 'c1' }];
+  await service.reconcilePendingQuestEffects();
+  assert.equal((await runDoc()).status, 'reversed');
+  const expected = START.map((t) => [...t]); expected[3][2] = 0;
+  assert.deepEqual(await totals(), expected);
 });
 
 run('only children absent on the quest day are left out', async () => {

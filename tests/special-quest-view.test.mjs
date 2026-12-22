@@ -10,6 +10,8 @@ test('reaching the goal leaves the quest ready for its reward, not finished', ()
     assert.equal(questRunPhase({ status: 'active', progress: { completed: true } }), 'ready');
     assert.equal(questRunPhase({ status: 'completed', progress: { completed: true } }), 'completed');
     assert.equal(questRunPhase({ status: 'reversed', progress: { completed: true } }), 'reversed');
+    assert.equal(questRunPhase({ status: 'reversing', progress: { completed: true } }), 'reversing');
+    assert.match(questControlsHtml('vocabulary_vault', 'reversing'), /Finish Undo/);
     assert.match(questControlsHtml('vocabulary_vault', 'ready'), /press Complete Quest/);
 });
 
@@ -33,6 +35,8 @@ test('the children the teacher unticked stay unticked after the next step', () =
     const merged = mergeRunUpdate({ finalRecipientIds: ['a'] }, { status: 'active', finalRecipientIds: ['a', 'b'], progress: { current: 2 } });
     assert.deepEqual(merged.finalRecipientIds, ['a']);
     assert.equal(merged.progress.current, 2);
+    const paying = mergeRunUpdate({ finalRecipientIds: ['a'] }, { status: 'active', finalRecipientIds: ['b'], rewardSummary: { startedPaying: true } });
+    assert.deepEqual(paying.finalRecipientIds, ['b'], 'once paying begins the saved list wins');
 });
 
 test('the projector never shows sentences, and names are escaped', () => {

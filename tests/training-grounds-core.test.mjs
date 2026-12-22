@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
     TRAINING_GAMES, TRAINING_GAME_KEYS, TRAINING_REASONS, TRAINING_PATH_KEY, ROUNDS_PER_STAR,
-    isTrainingReason, gameForReason, emptyGameState, normalizeGameState, knotsTied, isStarMoment,
+    isTrainingReason, gameForReason, isTrainingAwardLog, trainingGameOfAwardLog, emptyGameState, normalizeGameState, knotsTied, isStarMoment,
     canCountRound, recordRound, keepsakeName, seededRandom, LEAGUE_KEYS,
     hoardSettings, hoardLevel, hoardModesFor, hoardThemesFor, buildHoard, parseLessonWords,
     mapAdventure, mapAdventureName, mapRiddleForStep, MAP_TRIES, scrapCount, hintScrapIndex, ruledOutOptions,
@@ -25,6 +26,22 @@ test('every game has a skill reason, and the reasons are the four Training Groun
     }
     assert.equal(isTrainingReason('focus'), false);
     assert.equal(gameForReason('teamwork'), null);
+});
+
+test('a bonus row is a star of its skill and still known as a Training Grounds bonus', () => {
+    const row = { reason: 'creativity', trainingMilestone: 'story_c1_22-12-2026_4' };
+    assert.ok(isTrainingAwardLog(row));
+    assert.equal(trainingGameOfAwardLog(row).key, 'story');
+    assert.ok(isTrainingAwardLog({ reason: 'torn_map' }), 'rows from before the change');
+    assert.equal(trainingGameOfAwardLog({ reason: 'torn_map' }).key, 'map');
+    assert.equal(isTrainingAwardLog({ reason: 'creativity' }), false);
+    assert.equal(trainingGameOfAwardLog({ reason: 'creativity' }), null);
+
+    const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+    assert.match(read('../db/actions/trainingBonus.js'), /reason: game\.skill,\s+trainingMilestone: milestoneKey/);
+    const stars = read('../db/actions/stars.js');
+    assert.match(stars, /!isTrainingAwardLog\(l\) &&/, 'never taken for the day\'s award');
+    assert.match(stars, /!isTrainingAwardLog\(logData\)/, 'deleting one leaves today\'s stars');
 });
 
 test('a won round ties a knot once per lesson day, and every second knot is a star moment', () => {

@@ -22,6 +22,7 @@
 import { getLeagueBand, getClassroomPhrase, getMinimalPair } from './languageScaffolds.mjs';
 import { forgeOaths, passionOaths, detectInterests, detectNeeds, spiritForKey, oathTitle, interestById } from './oathForge.mjs';
 import { emberTarget } from './emberOathEvidence.mjs';
+import { trainingGameOfAwardLog } from './trainingGroundsCore.mjs';
 
 const VIRTUES = ['Teamwork', 'Creativity', 'Respect', 'Focus'];
 const HERO_VIRTUE = { Guardian: 'Respect', Sage: 'Creativity', Paladin: 'Teamwork', Artificer: 'Focus' };
@@ -213,7 +214,8 @@ export function readOathSignals(p = {}) {
     const awards = p.awards || [];
     const counts = Object.fromEntries(VIRTUES.map(v => [v, awards.filter(a => String(a.reason).toLowerCase() === v.toLowerCase() && Number(a.stars) > 0).length]));
     const reasons = {};
-    for (const a of awards) { const key = String(a.reason || '').toLowerCase(); if (key && Number(a.stars) > 0) reasons[key] = (reasons[key] || 0) + 1; }
+    // A Training Grounds star counts for its skill above; here the game itself is what matters.
+    for (const a of awards) { const key = trainingGameOfAwardLog(a)?.reason || String(a.reason || '').toLowerCase(); if (key && Number(a.stars) > 0) reasons[key] = (reasons[key] || 0) + 1; }
     const totalVirtue = Object.values(counts).reduce((a, b) => a + b, 0);
     const byCount = [...VIRTUES].sort((a, b) => counts[a] - counts[b] || hash(seed + a) - hash(seed + b));
     const weakest = byCount[0], strongest = byCount.at(-1);

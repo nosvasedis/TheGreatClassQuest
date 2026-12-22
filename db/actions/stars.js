@@ -42,7 +42,7 @@ import {
     getOutwardEffects,
     heroPathCountsAward,
 } from "../../features/heroSkillTree.js";
-import { TRAINING_REASONS } from "../../features/trainingGroundsCore.mjs";
+import { isTrainingAwardLog } from "../../features/trainingGroundsCore.mjs";
 import { reconcileFamiliarLifecycle } from "../../features/familiars.js";
 import { canUseFeature } from "../../utils/subscription.js";
 import { getAwardLogMonthlyStarCredit, isBonusOnlyAwardLog, isStarManagerAwardLog } from "../../features/awardLogReasonMeta.js";
@@ -394,11 +394,11 @@ async function writeStudentStarsForToday(
                 (l) =>
                     !isBonusOnlyAwardLog(l) &&
                     !isStarManagerAwardLog(l) &&
+                    !isTrainingAwardLog(l) &&
                     ![
                         "welcome_back",
                         "scholar_s_bonus",
                         "peer_boon",
-                        ...TRAINING_REASONS,
                     ].includes(l.reason),
             );
             // Prefer the transactionally-read deterministic row: local state can
@@ -971,9 +971,9 @@ export async function handleDeleteAwardLog(logId) {
 
             transaction.delete(logRef);
 
-            // Bonus-only stars (Showdown, Quiz of the Week, Quiet Dragon) and Star Manager rows
+            // Bonus-only stars (Showdown, Quiz of the Week, Quiet Dragon), Training Grounds and Star Manager rows
             // never made a today_stars record
-            if (logData.date === getTodayDateString() && !isBonusOnlyAwardLog(logData) && !isStarManagerAwardLog(logData)) {
+            if (logData.date === getTodayDateString() && !isBonusOnlyAwardLog(logData) && !isStarManagerAwardLog(logData) && !isTrainingAwardLog(logData)) {
                 const todayStarsQuery = query(
                     collection(db, `${publicDataPath}/today_stars`),
                     where("studentId", "==", studentId),

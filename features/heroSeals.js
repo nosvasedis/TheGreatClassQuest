@@ -38,6 +38,7 @@ import {
     sealArtHtml,
     sealDateKey,
 } from './heroSealsCore.mjs';
+import { isTrainingAwardLog } from './trainingGroundsCore.mjs';
 import { PUBLIC_DATA_PATH as ROOT } from '../utils/tenant.mjs';
 
 const SETTLE_MS = 6000;
@@ -247,7 +248,7 @@ async function evaluateClass(classId, { refreshQuiz = false } = {}) {
     // The first lesson star of each day in the class.
     const firstStarBy = new Map();
     awards.forEach((a) => {
-        if (!LESSON_REASONS.has(a.reason) || !((Number(a.stars) || 0) > 0)) return;
+        if (!LESSON_REASONS.has(a.reason) || isTrainingAwardLog(a) || !((Number(a.stars) || 0) > 0)) return;
         const d = sealDateKey(a.date || a.createdAt);
         const t = ms(a.createdAt);
         const prev = firstStarBy.get(d);
@@ -269,7 +270,7 @@ async function evaluateClass(classId, { refreshQuiz = false } = {}) {
         const joined = sealDateKey(student.createdAt);
         const myLessons = joined ? lessons.filter((d) => d >= joined) : lessons;
         const myAbsences = absences.filter((r) => r.studentId === student.id).map((r) => sealDateKey(r.date)).filter(Boolean);
-        const myAwards = awards.filter((a) => a.studentId === student.id).map((a) => ({ date: sealDateKey(a.date || a.createdAt), reason: a.reason, stars: Number(a.stars) || 0 }));
+        const myAwards = awards.filter((a) => a.studentId === student.id).map((a) => ({ date: sealDateKey(a.date || a.createdAt), reason: a.reason, stars: Number(a.stars) || 0, trainingMilestone: a.trainingMilestone || '' }));
         const myTrials = trialDocs
             .filter((t) => t.studentId === student.id && (t.type === 'test' || t.type === 'dictation'))
             .map((t) => ({ date: sealDateKey(t.date), type: normalizeTrialType(t.type), pct: getNormalizedPercentForScore(t, classData) }))

@@ -11,7 +11,7 @@
 // Tests: tests/ceremony-moments.test.mjs.
 
 import { REALM_STOPS, journalMonth } from './realmMomentsCore.mjs';
-import { TRAINING_GAMES, ROUND_GAME_KEYS, TRAINING_REASONS, normalizeGameState } from './trainingGroundsCore.mjs';
+import { TRAINING_GAMES, ROUND_GAME_KEYS, isTrainingAwardLog, normalizeGameState } from './trainingGroundsCore.mjs';
 import { SEALS, isAcademicSeal } from './heroSealsCore.mjs';
 
 /** A Date from a Firestore Timestamp, {seconds}, a Date, an ISO string, a number or 'DD-MM-YYYY'. */
@@ -111,7 +111,7 @@ export function buildMonthMoments({
         return { key, emoji: TRAINING_GAMES[key].emoji, short: TRAINING_GAMES[key].short, won: days.size };
     });
     const won = games.reduce((sum, g) => sum + g.won, 0);
-    const trainingStars = round1(logs.filter((l) => ids.has(l.studentId) && TRAINING_REASONS.includes(l.reason)).reduce((sum, l) => sum + Math.max(0, credit(l)), 0));
+    const trainingStars = round1(logs.filter((l) => ids.has(l.studentId) && isTrainingAwardLog(l)).reduce((sum, l) => sum + Math.max(0, credit(l)), 0));
     if (won > 0 || trainingStars > 0) {
         tiles.push({
             id: 'training',

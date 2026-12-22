@@ -77,7 +77,8 @@ export function awardStoryWeaverBonusStarToClass(classId, options = {}) {
 
 /**
  * Gives every student in the class the Training Grounds bonus for one game: +0.5 stars
- * (+1 with an Archivist's Quill, in any of the four games), logged under the game's own reason so it
+ * (+1 with an Archivist's Quill, in any of the four games), logged as a star of the game's skill
+ * (Creativity, Focus, Teamwork or Respect). `trainingMilestone` marks the row as a bonus, so it
  * never touches the daily skill award. Heroes marked absent today get nothing. Vanguards also get their Gold, skills and Hero Path.
  */
 export async function awardTrainingBonusToClass(classId, gameKey = 'story', { milestoneKey = '', quiet = false } = {}) {
@@ -217,7 +218,7 @@ function payTrainingGroup({ group, classId, game, milestoneKey }) {
                 teacherId: teacher.uid,
                 stars: starAmount,
                 appliedStarCredit: totalStarsDelta,
-                reason: game.reason,
+                reason: game.skill,
                 trainingMilestone: milestoneKey,
                 date: getTodayDateString(),
                 createdAt: serverTimestamp(),

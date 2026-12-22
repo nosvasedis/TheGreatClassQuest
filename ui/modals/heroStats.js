@@ -20,6 +20,7 @@ import {
     getAwardReasonLabel,
     isBonusOnlyAwardLog,
 } from '../../features/awardLogReasonMeta.js';
+import { isTrainingAwardLog } from '../../features/trainingGroundsCore.mjs';
 import { getTeacherBoonForMonth } from '../../features/boons.js';
 import { getRisingStar, peekRisingStar } from '../../features/risingStars.js';
 import {
@@ -134,7 +135,7 @@ function recentStars(studentId, limit = 6) {
             reason: log.reason || 'other',
             stars: Math.round(getAwardLogMonthlyStarCredit(log) * 10) / 10,
             note: String(log.note || '').trim(),
-            bonus: isBonusOnlyAwardLog(log),
+            bonus: isBonusOnlyAwardLog(log) || isTrainingAwardLog(log),
         }));
 }
 

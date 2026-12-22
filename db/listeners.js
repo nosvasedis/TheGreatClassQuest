@@ -1,5 +1,7 @@
 // /db/listeners.js
 
+import { isTrainingAwardLog } from '../features/trainingGroundsCore.mjs';
+import { isBonusOnlyAwardLog, isStarManagerAwardLog } from '../features/awardLogReasonMeta.js';
 import {
   db,
   collection,
@@ -1368,7 +1370,9 @@ export async function setupDataListeners(
                 const today = getTodayDateString();
                 state
                     .get("allAwardLogs")
-                    .filter((l) => l.teacherId === userId && l.date === today)
+                    .filter((l) => l.teacherId === userId && l.date === today
+                        // Only the day's own award: never a bonus or a repair row.
+                        && !isTrainingAwardLog(l) && !isBonusOnlyAwardLog(l) && !isStarManagerAwardLog(l))
                     .forEach((log) => {
                         newTodaysAwardLogs[log.studentId] = log.id;
                     });

@@ -52,7 +52,10 @@ export const TRAINING_GAMES = Object.freeze({
 export const TRAINING_GAME_KEYS = Object.freeze(['story', 'hoard', 'map', 'council']);
 /** The games whose rounds live on the class doc under trainingGrounds.{key} (Story Weavers keeps its own). */
 export const ROUND_GAME_KEYS = Object.freeze(['hoard', 'map', 'council']);
-/** Award reasons paid by the Training Grounds. They are bonus rows, never a daily skill award. */
+/**
+ * The Training Grounds reasons the Hero Path (Vanguard) and guild notes use. The logbook row itself
+ * is saved under the game's skill (`skill`); only rows from before 2026-12-22 carry these as `reason`.
+ */
 export const TRAINING_REASONS = Object.freeze(TRAINING_GAME_KEYS.map((key) => TRAINING_GAMES[key].reason));
 /** Hero Path key the Vanguard levels on: the sum of all four Training Grounds reasons. */
 export const TRAINING_PATH_KEY = 'training_grounds';
@@ -70,6 +73,20 @@ export function isTrainingReason(reason) {
 
 export function gameForReason(reason) {
     return TRAINING_GAME_KEYS.map((key) => TRAINING_GAMES[key]).find((game) => game.reason === reason) || null;
+}
+
+/**
+ * The game behind an award_log row, or null. New rows are saved as a plain skill star (Creativity,
+ * Focus, Teamwork, Respect) and carry `trainingMilestone` ("story_<class>_<date>_<round>").
+ */
+export function trainingGameOfAwardLog(log) {
+    const key = String(log?.trainingMilestone || '').split('_')[0];
+    return (Object.hasOwn(TRAINING_GAMES, key) && TRAINING_GAMES[key]) || gameForReason(log?.reason);
+}
+
+/** A Training Grounds bonus row: it counts for its skill, but is never the hero's daily award. */
+export function isTrainingAwardLog(log) {
+    return Boolean(log?.trainingMilestone) || isTrainingReason(log?.reason);
 }
 
 // ─── Rounds, knots and keepsakes ─────────────────────────────────────────────

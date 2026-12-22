@@ -21,6 +21,7 @@ import { getLiveYearGoldFromAppState } from '../../utils/yearGold.js';
 import {
     getAwardLogMonthlyStarCredit
 } from '../../features/awardLogReasonMeta.js';
+import { isTrainingAwardLog } from '../../features/trainingGroundsCore.mjs';
 import {
     buildHeroTieStats,
     currentMonthStarsFromScore,
@@ -866,7 +867,7 @@ export async function renderStudentLeaderboardTab({ freshVisit = false, classCha
         // B. 3-Star Streak Calculation (Consecutive lessons with 3+ stars)
         // We exclude small bonuses like 'welcome_back' so they don't break the streak
         const streakLogs = studentLogs
-            .filter(l => !['welcome_back', 'scholar_s_bonus', 'story_weaver', 'vanishing_hoard', 'torn_map', 'round_table'].includes(l.reason))
+            .filter(l => !['welcome_back', 'scholar_s_bonus'].includes(l.reason) && !isTrainingAwardLog(l))
             .sort((a, b) => utils.parseDDMMYYYY(b.date) - utils.parseDDMMYYYY(a.date)); // Newest first
 
         let streak = 0;

@@ -12,6 +12,7 @@ import {
     PATHFINDER_CLASS_QUEST_BONUS_STARS,
     shouldShowInStarAwardLog
 } from '../../features/awardLogReasonMeta.js';
+import { isTrainingAwardLog } from '../../features/trainingGroundsCore.mjs';
 import { showAnimatedModal, hideModal } from './base.js';
 import { fetchLogsForDate } from '../../db/queries.js';
 import { filterDocsForActiveYear } from '../../utils/schoolYear.js';
@@ -335,7 +336,7 @@ export async function showLogbookModal(dateString, isOndemand = false) {
                 const gradientClass = reasonColors[log.reason] || 'from-gray-400 to-gray-600';
                 const reasonIcon = reasonIcons[log.reason] || 'fa-star';
                 const isMine = log.teacherId === currentUserId;
-                const canDelete = isMine && !['story_weaver', 'vanishing_hoard', 'torn_map', 'round_table', 'scholar_s_bonus'].includes(log.reason);
+                const canDelete = isMine && log.reason !== 'scholar_s_bonus' && !isTrainingAwardLog(log);
                 const noteHtml = log.note ? `<p class="qc-log-entry__note"><i class="fas fa-quote-left" aria-hidden="true"></i>${escapeLogText(log.note)}</p>` : '';
 
                 detailsHtml += `

@@ -21,7 +21,7 @@
 // `late` marks a seal found in the year's history when Hero Seals first arrived (or
 // recognised later), so the diary never claims it happened today.
 
-import { TRAINING_REASONS } from './trainingGroundsCore.mjs';
+import { TRAINING_REASONS, isTrainingAwardLog } from './trainingGroundsCore.mjs';
 
 export const HERO_SEALS_VERSION = 2;
 /** Seals that rest on attendance: only lessons the Quest actually kept count for them. */
@@ -484,7 +484,7 @@ function evaluatePersonal(id, { facts, today, awards, lessons, kept, absent, sta
             return;
         }
         case 'wild_training':
-            hit(id, awards.find((a) => TRAINING_STAR_REASONS.includes(a.reason))?.date, 'First Training Grounds star');
+            hit(id, awards.find(isTrainingAwardLog)?.date, 'First Training Grounds star');
             return;
         case 'wild_collector':
             if ((Number(facts.inventoryCount) || 0) >= 3) hit(id, today, 'Three keepsakes', true);

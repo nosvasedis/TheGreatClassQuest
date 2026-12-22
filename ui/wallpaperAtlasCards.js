@@ -7,6 +7,7 @@ import * as state from '../state.js';
 import { liveMonthlyStars } from '../features/monthlyStarsCore.mjs';
 import * as utils from '../utils.js';
 import { getAwardLogMonthlyStarCredit } from '../features/awardLogReasonMeta.js';
+import { isTrainingAwardLog } from '../features/trainingGroundsCore.mjs';
 import { GUILD_IDS, getGuildById } from '../features/guilds.js';
 import { escapeCardText as esc, getSeasonInfo, pickForDay, pickRandom } from './wallpaperDeck.mjs';
 import {
@@ -269,7 +270,7 @@ function heroSteadyFlame(classId) {
 function heroKindnessSpotted(classId) {
     const since = Date.now() - 14 * 86400000;
     const latest = awardRows()
-        .filter((row) => row.classId === classId && ['respect', 'teamwork', 'peer_boon'].includes(row.reason) && row.at >= since)
+        .filter((row) => row.classId === classId && ['respect', 'teamwork', 'peer_boon'].includes(row.reason) && !isTrainingAwardLog(row.raw) && row.at >= since)
         .sort((a, b) => b.at - a.at)[0];
     if (!latest) return null;
     const student = studentById(latest.studentId);

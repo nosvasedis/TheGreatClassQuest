@@ -10,7 +10,7 @@
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test",
     "lint": "eslint .",
     "test:e2e": "playwright test",
-    "test:rules": "node node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --only firestore,storage --project demo-gcq \"node --test tests/rules/firestore.rules.test.cjs\"",
+    "test:rules": "node node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --only firestore,storage --project demo-gcq \"node --test --test-concurrency=1 tests/rules/firestore.rules.test.cjs tests/rules/special-quest.emulator.test.cjs\"",
     "deploy:functions": "node scripts/deploy-functions.cjs",
     "functions:gen2": "node scripts/migrate-functions-gen2.cjs",
     "data:move": "node scripts/migrate-data-europe.cjs",

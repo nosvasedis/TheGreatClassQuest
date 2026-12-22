@@ -1,159 +1,109 @@
-// Teacher onboarding setup screen (shown after payment when a teacher still needs setup).
+// Teacher onboarding setup screen (shown when a teacher still needs their first class).
+// Behaviour: features/schoolSetup.js. Look: styles/setup_quest.css (su-*).
 
 export const setupHTML = `
-    <div id="setup-screen" class="fixed inset-0 z-40 hidden overflow-y-auto p-4 md:p-6"
-        style="background: radial-gradient(circle at top, #fef3c7 0%, #c7d2fe 36%, #8ee3f8 100%);">
-        <div class="mx-auto w-full max-w-6xl">
-            <div class="bg-white/90 backdrop-blur rounded-[2rem] shadow-2xl border border-white/70 overflow-hidden">
-                <div class="px-6 py-8 md:px-10 md:py-10 bg-linear-to-r from-sky-500 via-cyan-500 to-indigo-500 text-white">
-                    <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-                        <div>
-                            <p class="font-black uppercase tracking-[0.25em] text-white/75 text-xs mb-2">Teacher Setup Quest</p>
-                            <h1 id="setup-title" class="font-title text-4xl md:text-5xl leading-tight md:leading-none">Set up your teacher adventure</h1>
-                            <p id="setup-subtitle" class="text-white/90 text-lg mt-3 max-w-3xl">
-                                Before entering the app, add your own classes and the students you teach.
-                            </p>
-                        </div>
-                        <div class="bg-white/15 rounded-3xl px-5 py-4 border border-white/25 max-w-sm">
-                            <p class="text-xs uppercase tracking-[0.2em] text-white/70 mb-2">What happens here</p>
-                            <ul class="space-y-2 text-sm">
-                                <li><i class="fas fa-check-circle mr-2"></i> School-wide settings stay with the Secretary/admin</li>
-                                <li><i class="fas fa-check-circle mr-2"></i> Add each class with its league and emoji</li>
-                                <li><i class="fas fa-check-circle mr-2"></i> Paste students one per line and enter the Quest</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
+    <div id="setup-screen" class="su-screen fixed inset-0 z-40 hidden overflow-y-auto">
+        <div class="su-sky" aria-hidden="true">
+            <span class="su-sun"></span>
+            <span class="su-cloud su-cloud--a"></span>
+            <span class="su-cloud su-cloud--b"></span>
+            <svg class="su-hills" viewBox="0 0 1440 260" preserveAspectRatio="none">
+                <path fill="#a7e3b4" d="M0 130C200 60 380 90 560 130s360 50 560-10 240-50 320-30v170H0z"/>
+                <path fill="#74cf8d" d="M0 175c180-50 330-40 520-5s380 45 560 0 260-40 360-15v105H0z"/>
+                <path fill="#4db870" d="M0 215c240-35 420-20 700 0s520 5 740-15v60H0z"/>
+            </svg>
+        </div>
 
-                <div class="p-6 md:p-10 space-y-8">
-                    <section class="rounded-[1.75rem] border border-indigo-100 bg-indigo-50/70 p-6 md:p-8">
-                        <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between mb-5">
+        <div class="su-wrap">
+            <header class="su-head">
+                <p class="su-head__kicker">Teacher Setup Quest</p>
+                <h1 id="setup-title">Set up your teacher adventure</h1>
+                <p id="setup-subtitle">Before entering the app, add your own classes and the students you teach.</p>
+                <ol class="su-road">
+                    <li class="su-stop su-stop--make"><span><i class="fas fa-pencil" aria-hidden="true"></i></span><b>Make a class</b></li>
+                    <li class="su-stop su-stop--check"><span><i class="fas fa-list-check" aria-hidden="true"></i></span><b>Check your list</b></li>
+                    <li class="su-stop su-stop--enter"><span><i class="fas fa-dragon" aria-hidden="true"></i></span><b>Enter the Quest</b></li>
+                </ol>
+            </header>
+
+            <div class="su-desk">
+                <section class="su-card su-form" aria-labelledby="setup-form-title">
+                    <div class="su-card__head">
+                        <h2 id="setup-form-title">Add your classes</h2>
+                        <p>One class at a time. No students yet? Leave the box empty and add them later inside the app.</p>
+                    </div>
+
+                    <div class="su-row su-row--top">
+                        <div class="su-emblem">
+                            <div id="setup-class-logo-preview" class="su-emblem__face">📚</div>
+                            <button type="button" id="setup-logo-picker-btn" class="su-btn su-btn--soft"><i class="fas fa-icons" aria-hidden="true"></i><span>Choose emblem</span></button>
+                            <input type="hidden" id="setup-class-logo" value="📚">
+                        </div>
+                        <div class="su-fields">
                             <div>
-                                <h2 class="font-title text-3xl text-indigo-800 flex items-center gap-2">
-                                    <i class="fas fa-chalkboard text-indigo-500"></i> Add your classes
-                                </h2>
-                                <p class="text-slate-600 mt-2">Create one class at a time. For each class, choose the league, the emoji, and paste the student names one per line.</p>
+                                <label for="setup-class-name">Class name</label>
+                                <div class="su-row">
+                                    <input type="text" id="setup-class-name" placeholder="e.g. Star Seekers">
+                                    <button type="button" id="setup-generate-class-name-btn" class="su-btn su-btn--magic"><i class="fas fa-wand-magic-sparkles"></i><span>Suggest with AI</span></button>
+                                </div>
+                                <div id="setup-class-name-suggestions" class="su-ideas"></div>
                             </div>
-                            <div class="rounded-2xl bg-white/80 border border-indigo-100 px-4 py-3 text-sm text-slate-600">
-                                <span class="font-semibold text-indigo-700">Tip:</span> If students are not decided yet, add the class now and leave the student box empty. You can add them later inside the app.
+                            <div>
+                                <label for="setup-class-level">League</label>
+                                <select id="setup-class-level"></select>
                             </div>
-                        </div>
-
-                        <div class="space-y-6">
-                            <div class="rounded-[1.5rem] bg-white border border-indigo-100 p-5">
-                                <div class="grid grid-cols-1 xl:grid-cols-[0.9fr_1.1fr] gap-4 mb-4">
-                                    <div>
-                                        <label class="block text-sm font-bold text-slate-700 mb-2" for="setup-class-level">League</label>
-                                        <select id="setup-class-level" class="w-full px-4 py-3 border border-indigo-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 bg-white"></select>
-                                    </div>
-                                    <div>
-                                        <label class="block text-sm font-bold text-slate-700 mb-2" for="setup-logo-picker-btn">Class emoji</label>
-                                        <div class="rounded-2xl border border-indigo-200 bg-white p-3">
-                                            <div class="flex items-center gap-3">
-                                                <div id="setup-class-logo-preview" class="w-14 h-14 rounded-[1.35rem] bg-indigo-100 text-indigo-700 border border-indigo-200 flex items-center justify-center text-3xl shadow-sm">📚</div>
-                                                <div class="min-w-0 flex-1">
-                                                    <button type="button" id="setup-logo-picker-btn"
-                                                        class="w-full bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-3 px-4 rounded-2xl bubbly-button flex items-center justify-center gap-2">
-                                                        <i class="fas fa-icons"></i>
-                                                        <span>Choose emblem</span>
-                                                    </button>
-                                                    <p class="text-xs text-slate-500 mt-2">Search or browse by category — hundreds of class logos.</p>
-                                                </div>
-                                                <input type="hidden" id="setup-class-logo" value="📚">
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <label class="block text-sm font-bold text-slate-700 mb-2" for="setup-class-name">Class name</label>
-                                <div class="flex flex-wrap gap-2 mb-3">
-                                    <input type="text" id="setup-class-name" placeholder="e.g. Star Seekers"
-                                        class="flex-1 min-w-[240px] px-4 py-3 border border-indigo-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 bg-white">
-                                    <button type="button" id="setup-generate-class-name-btn" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-3 px-5 rounded-2xl bubbly-button whitespace-nowrap flex items-center justify-center gap-2">
-                                        <i class="fas fa-wand-magic-sparkles"></i>
-                                        <span>Suggest with AI</span>
-                                    </button>
-                                </div>
-                                <div id="setup-class-name-suggestions" class="flex flex-wrap gap-2 mb-4"></div>
-
-                                <label class="block text-sm font-bold text-slate-700 mb-2" for="setup-class-students">Students in this class</label>
-                                <textarea id="setup-class-students" rows="7" placeholder="One student per line&#10;Maria Papadopoulou&#10;Nikos Georgiou&#10;Eleni Ioannou"
-                                    class="w-full px-4 py-3 border border-indigo-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 bg-white resize-y"></textarea>
-                                <p class="text-xs text-slate-500 mt-2">Write each student’s full name on one line. GCQ keeps the whole line as the student name and uses the first word as the first name in greetings.</p>
-
-                                <div class="mt-5 flex flex-wrap gap-3">
-                                    <button type="button" id="setup-add-class-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-2xl bubbly-button flex items-center gap-2">
-                                        <i class="fas fa-plus"></i> Add This Class
-                                    </button>
-                                    <button type="button" id="setup-clear-class-form-btn" class="bg-white hover:bg-slate-50 text-slate-700 font-bold py-3 px-6 rounded-2xl border border-slate-200">
-                                        Clear Form
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div class="rounded-[1.5rem] bg-slate-900 text-white p-5 shadow-xl">
-                                <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between mb-4">
-                                    <div>
-                                        <p class="text-xs uppercase tracking-[0.25em] text-slate-400 mb-1">Ready To Save</p>
-                                        <h3 class="font-title text-2xl">Your setup bundle</h3>
-                                        <p id="setup-class-limit-copy" class="text-sm text-slate-300 mt-2">GCQ will show the current school limits here.</p>
-                                    </div>
-                                    <div class="flex items-center gap-3">
-                                        <div id="setup-draft-count" class="min-w-12 h-12 rounded-2xl bg-white/10 border border-white/10 flex items-center justify-center font-title text-2xl">0</div>
-                                    </div>
-                                </div>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-4">
-                                    <div class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
-                                        <p class="text-[11px] uppercase tracking-[0.24em] text-slate-400 font-black mb-1">Current plan</p>
-                                        <p id="setup-tier-summary" class="font-title text-xl text-white">Starter</p>
-                                    </div>
-                                    <div class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
-                                        <p class="text-[11px] uppercase tracking-[0.24em] text-slate-400 font-black mb-1">School class limit</p>
-                                        <p id="setup-class-limit-summary" class="font-title text-xl text-white">6 classes</p>
-                                    </div>
-                                    <div class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
-                                        <p class="text-[11px] uppercase tracking-[0.24em] text-slate-400 font-black mb-1">Already saved</p>
-                                        <p id="setup-existing-classes-summary" class="font-title text-xl text-white">0</p>
-                                    </div>
-                                    <div class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
-                                        <p class="text-[11px] uppercase tracking-[0.24em] text-slate-400 font-black mb-1">You can still add</p>
-                                        <p id="setup-remaining-classes-summary" class="font-title text-xl text-white">6</p>
-                                    </div>
-                                </div>
-                                <div id="setup-draft-classes-list" class="space-y-3 max-h-[26rem] overflow-y-auto pr-1"></div>
-                            </div>
-                        </div>
-                    </section>
-
-                    <section class="rounded-[1.5rem] border border-emerald-100 bg-emerald-50/70 p-6">
-                        <h2 class="font-title text-2xl text-emerald-800 mb-3 flex items-center gap-2">
-                            <i class="fas fa-user-plus text-emerald-500"></i> Invite other teachers later
-                        </h2>
-                        <p class="text-slate-600 text-sm mb-3">After you enter the app, you can share this signup link with colleagues from the same school.</p>
-                        <div class="flex flex-col md:flex-row gap-2">
-                            <input type="text" id="setup-invite-link" readonly
-                                class="flex-1 px-4 py-3 border border-emerald-200 rounded-2xl bg-white text-sm">
-                            <button type="button" id="setup-copy-link-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-5 rounded-2xl bubbly-button whitespace-nowrap">
-                                <i class="fas fa-copy mr-2"></i>Copy Link
-                            </button>
-                        </div>
-                    </section>
-
-                    <div class="flex flex-col lg:flex-row gap-4 items-center justify-between rounded-[1.75rem] bg-slate-950 text-white px-6 py-5">
-                        <div>
-                            <p class="font-title text-2xl">One last step</p>
-                            <p id="setup-enter-copy" class="text-slate-300">When you press this button, GCQ creates your classes, adds your students, and opens the app.</p>
-                        </div>
-                        <div class="w-full lg:w-auto text-center">
-                            <button type="button" id="setup-enter-quest-btn" class="w-full lg:w-auto bg-linear-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-title text-xl py-4 px-8 rounded-2xl bubbly-button flex items-center justify-center gap-3">
-                                <i class="fas fa-dragon"></i>
-                                <span>Save Everything & Enter the Quest</span>
-                            </button>
-                            <p id="setup-enter-hint" class="text-xs text-amber-300 mt-3 hidden">Add at least one class before entering the app.</p>
                         </div>
                     </div>
-                </div>
+
+                    <div>
+                        <label for="setup-class-students">Students in this class</label>
+                        <textarea id="setup-class-students" rows="7" placeholder="One student per line&#10;Maria Papadopoulou&#10;Nikos Georgiou&#10;Eleni Ioannou"></textarea>
+                        <p class="su-hint">Write each full name on its own line. The first word is the name GCQ uses in greetings.</p>
+                    </div>
+
+                    <div class="su-row">
+                        <button type="button" id="setup-add-class-btn" class="su-btn su-btn--main"><i class="fas fa-plus" aria-hidden="true"></i> Add This Class</button>
+                        <button type="button" id="setup-clear-class-form-btn" class="su-btn su-btn--quiet">Clear Form</button>
+                    </div>
+                </section>
+
+                <section class="su-card su-list" aria-labelledby="setup-list-title">
+                    <div class="su-card__head su-list__head">
+                        <div>
+                            <h2 id="setup-list-title">Your classes</h2>
+                            <p id="setup-class-limit-copy">GCQ will show the current school limits here.</p>
+                        </div>
+                        <div id="setup-draft-count" class="su-count" aria-label="Classes ready to save">0</div>
+                    </div>
+                    <dl class="su-facts">
+                        <div><dt>Current plan</dt><dd id="setup-tier-summary">Starter</dd></div>
+                        <div><dt>School class limit</dt><dd id="setup-class-limit-summary">6 classes</dd></div>
+                        <div><dt>Already saved</dt><dd id="setup-existing-classes-summary">0</dd></div>
+                        <div><dt>You can still add</dt><dd id="setup-remaining-classes-summary">6</dd></div>
+                    </dl>
+                    <div id="setup-draft-classes-list" class="su-drafts"></div>
+                </section>
             </div>
+
+            <section class="su-gate">
+                <div>
+                    <h2>One last step</h2>
+                    <p id="setup-enter-copy">When you press this button, GCQ creates your classes, adds your students, and opens the app.</p>
+                    <p id="setup-enter-hint" class="su-gate__hint hidden" role="alert">Add at least one class before entering the app.</p>
+                </div>
+                <button type="button" id="setup-enter-quest-btn" class="su-btn su-btn--gate"><i class="fas fa-dragon"></i><span>Save Everything & Enter the Quest</span></button>
+            </section>
+
+            <section class="su-invite">
+                <div>
+                    <h3>Invite other teachers later</h3>
+                    <p>After you enter the app, share this sign-up link with colleagues from the same school. School-wide settings stay with the Secretary.</p>
+                </div>
+                <div class="su-row">
+                    <input type="text" id="setup-invite-link" readonly aria-label="Sign-up link">
+                    <button type="button" id="setup-copy-link-btn" class="su-btn su-btn--soft"><i class="fas fa-copy" aria-hidden="true"></i> Copy Link</button>
+                </div>
+            </section>
         </div>
     </div>
 `;

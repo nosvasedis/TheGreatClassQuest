@@ -196,14 +196,13 @@ export function showTypedConfirmationModal({ title, message, expectedText, onCon
 }
 
 export function hideModal(modalId) {
-    if (modalId === 'quest-update-modal' || modalId === 'storybook-viewer-modal') {
-        const btn = modalId === 'quest-update-modal' ? document.getElementById('play-narrative-btn') : document.getElementById('storybook-viewer-play-btn');
+    if (modalId === 'storybook-viewer-modal') {
+        const btn = document.getElementById('storybook-viewer-play-btn');
         if (isSpeaking()) {
             stopSpeech();
         }
-        if (btn) btn.innerHTML = `<i class="fas fa-play-circle mr-2"></i> ${modalId === 'storybook-viewer-modal' ? 'Narrate Story' : 'Play Commentary'}`;
-        if (modalId === 'quest-update-modal') state.set('currentNarrativeAudio', null);
-        else state.set('currentStorybookAudio', null);
+        if (btn) btn.innerHTML = `<i class="fas fa-play-circle mr-2"></i> Narrate Story`;
+        state.set('currentStorybookAudio', null);
     }
 
     const modal = document.getElementById(modalId);

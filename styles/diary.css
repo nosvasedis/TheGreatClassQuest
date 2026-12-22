@@ -20,26 +20,6 @@
     background-color: #fca5a5;
 }
 
-/* --- V4.7.2: Quest Update Narrative & Award Dropdown Styles --- */
-#narrative-text-container {
-    font-size: 1.5rem;
-    font-weight: 600;
-    color: #374151;
-    line-height: 1.6;
-    padding: 1rem;
-    background-color: #f3f4f6;
-    border-radius: 0.5rem;
-    min-height: 120px;
-    overflow-wrap: break-word;
-    white-space: normal;
-    word-break: break-word;
-}
-@media (min-width: 768px) {
-    #narrative-text-container {
-        font-size: 1.875rem;
-    }
-}
-
 /* --- V5.0.0: QUEST MAP STYLES --- */
 .quest-track-path {
     background-image: url('data:image/svg+xml;charset=UTF-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40" width="40" height="20"><path fill="%23d1d5db" d="M 0 39 L 39 0 L 41 0 L 1 39 Z M 40 39 L 79 0 L 81 0 L 41 39 Z"></path></svg>');

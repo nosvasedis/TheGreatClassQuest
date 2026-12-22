@@ -1,5 +1,5 @@
 // templates/modals/misc.js
-// Quest update, milestone, celebration bonus, quest assignment,
+// Realm / Portal window (#milestone-details-modal), celebration bonus, quest assignment,
 // starfall, overview, bounty, bestow boon
 import { planPriceCopy } from '../../config/tiers/pricing.mjs';
 
@@ -29,35 +29,11 @@ function starfallCrestStarSvg() {
 }
 
 export const miscModalsHTML = `
-    <div id="quest-update-modal"
-        class="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center p-4 hidden">
-        <div class="bg-white p-6 md:p-8 rounded-3xl shadow-2xl max-w-2xl w-full pop-in border-4 border-purple-300">
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="font-title text-2xl md:text-3xl text-purple-700">Latest Quest Update</h2>
-                <button id="quest-update-close-btn"
-                    class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold w-10 h-10 rounded-full bubbly-button">&times;</button>
-            </div>
-
-            <div id="narrative-text-container"
-                class="bg-purple-50 p-6 rounded-2xl border-2 border-purple-100 text-lg text-purple-900 leading-relaxed min-h-[150px] flex items-center justify-center">
-                Loading update...
-            </div>
-
-            <div class="mt-6 flex justify-center">
-                <button id="play-narrative-btn"
-                    class="bg-purple-500 hover:bg-purple-600 text-white font-title text-xl py-3 px-8 rounded-full bubbly-button shadow-lg hidden">
-                    <i class="fas fa-play-circle mr-2"></i> Play Commentary
-                </button>
-            </div>
-        </div>
-    </div>
-
     <div id="milestone-details-modal"
         class="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center p-4 hidden">
         <div id="milestone-details-panel" class="milestone-details-panel bg-white p-6 md:p-8 rounded-3xl shadow-2xl max-w-4xl w-full pop-in border-4 border-blue-300 max-h-[90vh] overflow-y-auto">
             <div class="milestone-details-header flex justify-between items-center mb-4 gap-3">
-                <h2 id="milestone-modal-title" class="font-title text-2xl md:text-3xl text-blue-700">Milestone Progress
-                </h2>
+                <h2 id="milestone-modal-title" class="font-title text-2xl md:text-3xl text-blue-700">Realm</h2>
                 <button id="milestone-modal-close-btn"
                     class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold w-10 h-10 rounded-full bubbly-button">&times;</button>
             </div>

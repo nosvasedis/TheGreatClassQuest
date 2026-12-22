@@ -1,13 +1,13 @@
 import { db, doc, collection, getDoc, getDocs, query, where, updateDoc, runTransaction, serverTimestamp, increment } from '../firebase.js';
 import * as state from '../state.js';
 import { createQuestEventDocument, getDefaultProgress, normalizeLegacyQuestEvent, reduceQuestProgress, canCompleteRun, isSpecialQuestType } from './specialQuestEngine.js';
-import { withSchoolYear } from '../utils/schoolYear.js';
+import { withActiveScoreYear, withSchoolYear } from '../utils/schoolYear.js';
 import { getLiveYearGold, getLiveYearGoldContextFromState } from '../utils/yearGold.js';
 import { updateGuildScores } from './guildScoring.js';
 import { reconcileFamiliarLifecycle } from './familiars.js';
 import { dataPath } from '../utils/tenant.mjs';
 import { monthlyStarsChange } from '../db/actions/monthlyStars.js';
-import { getStartOfMonthString } from '../utils.js';
+import { datesMatch, getStartOfMonthString } from '../utils.js';
 
 
 export function questRunId(eventId) { return String(eventId); }
@@ -15,9 +15,12 @@ export function completionActionId(eventId, runVersion = 1) { return `${eventId}
 export function reversalActionId(eventId, runVersion = 1) { return `${eventId}__reverse__v${runVersion}`; }
 export function awardId(actionId, studentId) { return `${actionId}__${studentId}`; }
 
-function studentRoster(classId, attendance = state.get('allAttendanceRecords') || []) {
+/** Who can take part: everyone in the class except children marked absent on the quest's own day. */
+function studentRoster(classId, questDate, attendance = state.get('allAttendanceRecords') || []) {
     const students = (state.get('allStudents') || []).filter((student) => student.classId === classId && student.enrollmentStatus !== 'inactive');
-    const absent = new Set(attendance.filter((record) => record.classId === classId && record.status === 'absent').map((record) => record.studentId));
+    const absent = new Set(attendance
+        .filter((record) => record.classId === classId && (!record.status || record.status === 'absent') && datesMatch(record.date, questDate))
+        .map((record) => record.studentId));
     return { eligible: students.filter((student) => !absent.has(student.id)).map((student) => student.id), excluded: students.filter((student) => absent.has(student.id)).map((student) => student.id) };
 }
 
@@ -25,26 +28,32 @@ export async function startQuestRun(event, { startedBy = state.get('currentUserI
     const normalized = normalizeLegacyQuestEvent(event);
     if (!isSpecialQuestType(normalized.type)) throw new Error('Only Special Quests can be started in the runner.');
     if (!normalized.classId) throw new Error('This legacy quest needs a class assignment before it can start.');
-    const roster = studentRoster(normalized.classId, attendance);
+    const questDate = normalized.dateKey || normalized.date;
+    const roster = studentRoster(normalized.classId, questDate, attendance);
     const recipients = Array.isArray(recipientIds) ? recipientIds.filter((id) => roster.eligible.includes(id)) : roster.eligible;
     const runRef = doc(db, dataPath('quest_event_runs'), questRunId(event.id));
     const existing = await getDoc(runRef);
-    if (existing.exists() && ['active', 'completed'].includes(existing.data().status)) return { id: runRef.id, ...existing.data() };
-    const data = withSchoolYear({ schemaVersion: 1, eventId: event.id, eventGroupId: normalized.eventGroupId || null, classId: normalized.classId, type: normalized.type, dateKey: normalized.dateKey || normalized.date, status: 'active', runVersion: (existing.data()?.runVersion || 0) + 1, progress: getDefaultProgress(normalized), eligibleStudentIds: roster.eligible, excludedStudentIds: roster.excluded, finalRecipientIds: recipients, startedBy, startedAt: serverTimestamp(), updatedAt: serverTimestamp() }, state.getActiveSchoolYearKey());
-    await runTransaction(db, async (transaction) => {
+    // A run is never started twice (the rules keep its version fixed): an undone one opens as undone.
+    if (existing.exists()) return { id: runRef.id, ...existing.data() };
+    // Read before the transaction: a browser transaction can only read single documents, not a query.
+    // A quest left unfinished on another day never blocks today's.
+    const activeRuns = await getDocs(query(
+        collection(db, dataPath('quest_event_runs')),
+        where('classId', '==', normalized.classId),
+        where('status', '==', 'active')
+    ));
+    if (activeRuns.docs.some((item) => item.id !== runRef.id && datesMatch(item.data().dateKey, questDate))) {
+        throw new Error("Another Special Quest is already running for this class today. Finish that one first.");
+    }
+    const data = withSchoolYear({ schemaVersion: 1, eventId: event.id, eventGroupId: normalized.eventGroupId || null, classId: normalized.classId, type: normalized.type, dateKey: questDate, status: 'active', runVersion: 1, progress: getDefaultProgress(normalized), eligibleStudentIds: roster.eligible, excludedStudentIds: roster.excluded, finalRecipientIds: recipients, startedBy, startedAt: serverTimestamp(), updatedAt: serverTimestamp() }, state.getActiveSchoolYearKey());
+    // Two devices may open the same quest together: the first one starts it, the second joins it.
+    const startedElsewhere = await runTransaction(db, async (transaction) => {
         const snapshot = await transaction.get(runRef);
-        if (snapshot.exists() && ['active', 'completed'].includes(snapshot.data().status)) return;
-        const activeRuns = await transaction.get(query(
-            collection(db, dataPath('quest_event_runs')),
-            where('classId', '==', normalized.classId),
-            where('status', '==', 'active')
-        ));
-        if (activeRuns.docs.some((item) => item.id !== runRef.id)) {
-            throw new Error('Another Special Quest is already active for this class. Complete or cancel it first.');
-        }
+        if (snapshot.exists()) return snapshot.data();
         transaction.set(runRef, data);
+        return null;
     });
-    return { id: runRef.id, ...data };
+    return { id: runRef.id, ...(startedElsewhere || data) };
 }
 
 export async function updateQuestProgress(eventId, action, { runVersion } = {}) {
@@ -63,6 +72,41 @@ export async function updateQuestProgress(eventId, action, { runVersion } = {}) 
     return snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null;
 }
 
+// The security rules allow only a few look-ups per save, so a whole class cannot be paid in one
+// transaction. Each child is one small transaction with their own award_log row as the receipt:
+// if the connection drops half-way, pressing the button again pays only the children still waiting.
+const CHILDREN_AT_ONCE = 6;
+
+async function forEachChild(studentIds, work) {
+    const failed = [];
+    for (let i = 0; i < studentIds.length; i += CHILDREN_AT_ONCE) {
+        const results = await Promise.allSettled(studentIds.slice(i, i + CHILDREN_AT_ONCE).map(work));
+        failed.push(...results.filter((result) => result.status === 'rejected').map((result) => result.reason));
+    }
+    if (failed.length) {
+        console.error('Special Quest: some children were not saved:', failed);
+        throw new Error(`${failed.length} of ${studentIds.length} children could not be saved. Press the button again to finish.`);
+    }
+}
+
+const scoreRefOf = (studentId) => doc(db, dataPath('student_scores'), studentId);
+const awardRefOf = (actionId, studentId) => doc(db, dataPath('award_log'), awardId(actionId, studentId));
+
+function payQuestReward({ studentId, stars, actionId, run, type, eventId, completedBy }) {
+    return runTransaction(db, async (transaction) => {
+        const awardRef = awardRefOf(actionId, studentId);
+        if ((await transaction.get(awardRef)).exists()) return;
+        const score = await transaction.get(scoreRefOf(studentId));
+        const student = await transaction.get(doc(db, dataPath('students'), studentId));
+        if (!student.exists()) return;
+        const year = state.getActiveSchoolYearKey();
+        const teacher = { uid: state.get('currentUserId'), name: state.get('currentTeacherName') };
+        if (score.exists()) transaction.update(scoreRefOf(studentId), { totalStars: increment(stars), ...monthlyStarsChange(transaction, studentId, score.data(), stars), gold: increment(stars) });
+        else transaction.set(scoreRefOf(studentId), withActiveScoreYear({ totalStars: stars, monthlyStars: stars, lastMonthlyResetDate: getStartOfMonthString(), gold: stars, inventory: [], createdBy: student.data().createdBy || teacher }, year));
+        transaction.set(awardRef, withSchoolYear({ studentId, classId: run.classId, teacherId: teacher.uid, stars, appliedStarCredit: stars, reason: 'special_quest', questType: type, eventId, actionId, date: run.dateKey, createdAt: serverTimestamp(), createdBy: { uid: completedBy, name: teacher.name } }, year));
+    });
+}
+
 export async function completeQuestRun(event, { recipientIds, completedBy = state.get('currentUserId') } = {}) {
     const normalized = normalizeLegacyQuestEvent(event);
     const runRef = doc(db, dataPath('quest_event_runs'), questRunId(event.id));
@@ -70,12 +114,16 @@ export async function completeQuestRun(event, { recipientIds, completedBy = stat
     if (!runSnapshot.exists()) throw new Error('Quest run not found.');
     const run = runSnapshot.data();
     if (!canCompleteRun(run)) throw new Error('Complete the quest goal before awarding its reward.');
-    const recipients = (Array.isArray(recipientIds) ? recipientIds : run.finalRecipientIds || []).filter((id) => (run.eligibleStudentIds || []).includes(id));
+    // Once paying has begun the list is fixed, so Undo always knows everyone who was paid.
+    const payingAlready = Boolean(run.rewardSummary?.startedPaying);
+    const wanted = Array.isArray(recipientIds) && !payingAlready ? recipientIds : run.finalRecipientIds || [];
+    const recipients = wanted.filter((id) => (run.eligibleStudentIds || []).includes(id));
     if (!recipients.length) throw new Error('Select at least one recipient.');
     const stars = Number(normalized.rewardSpec?.starsPerRecipient || 1);
     const actionId = completionActionId(event.id, run.runVersion || 1);
     const actionRef = doc(db, dataPath('quest_event_actions'), actionId);
-    const rewardWrites = recipients.map((studentId) => ({ studentId, scoreRef: doc(db, dataPath('student_scores'), studentId), studentRef: doc(db, dataPath('students'), studentId), awardRef: doc(db, dataPath('award_log'), awardId(actionId, studentId)) }));
+    if (!payingAlready) await updateDoc(runRef, { finalRecipientIds: recipients, rewardSummary: { startedPaying: true }, updatedAt: serverTimestamp() });
+    await forEachChild(recipients, (studentId) => payQuestReward({ studentId, stars, actionId, run, type: normalized.type, eventId: event.id, completedBy }));
     await runTransaction(db, async (transaction) => {
         const freshRun = await transaction.get(runRef);
         if (!freshRun.exists()) throw new Error('Quest run not found.');
@@ -84,15 +132,6 @@ export async function completeQuestRun(event, { recipientIds, completedBy = stat
         if (!canCompleteRun(freshData)) throw new Error('Quest goal is not complete.');
         const actionSnapshot = await transaction.get(actionRef);
         if (actionSnapshot.exists()) return;
-        const studentSnapshots = [];
-        for (const write of rewardWrites) studentSnapshots.push({ write, score: await transaction.get(write.scoreRef), student: await transaction.get(write.studentRef) });
-        for (const { write, score, student } of studentSnapshots) {
-            if (!student.exists()) continue;
-            const scoreData = score.exists() ? score.data() : {};
-            if (score.exists()) transaction.update(write.scoreRef, { totalStars: increment(stars), ...monthlyStarsChange(transaction, write.studentId, scoreData, stars), gold: increment(stars) });
-            else transaction.set(write.scoreRef, withSchoolYear({ totalStars: stars, monthlyStars: stars, lastMonthlyResetDate: getStartOfMonthString(), gold: stars, inventory: [], createdBy: student.data().createdBy || { uid: state.get('currentUserId'), name: state.get('currentTeacherName') } }, state.getActiveSchoolYearKey()));
-            transaction.set(write.awardRef, withSchoolYear({ studentId: write.studentId, classId: freshData.classId, teacherId: state.get('currentUserId'), stars, appliedStarCredit: stars, reason: 'special_quest', questType: normalized.type, eventId: event.id, actionId, date: freshData.dateKey, createdAt: serverTimestamp(), createdBy: { uid: completedBy, name: state.get('currentTeacherName') } }, state.getActiveSchoolYearKey()));
-        }
         transaction.set(actionRef, withSchoolYear({ schemaVersion: 1, type: 'completion', eventId: event.id, runId: runRef.id, runVersion: freshData.runVersion, classId: freshData.classId, schoolYearKey: state.getActiveSchoolYearKey(), recipientIds: recipients, starsPerRecipient: stars, totalStars: stars * recipients.length, totalGold: stars * recipients.length, coreStatus: 'applied', effects: { guild: 'pending', familiars: 'pending' }, effectsVersion: IDEMPOTENT_EFFECTS_VERSION, createdBy: completedBy, createdAt: serverTimestamp() }, state.getActiveSchoolYearKey()));
         transaction.update(runRef, { status: 'completed', finalRecipientIds: recipients, completedBy, completedAt: serverTimestamp(), completionActionId: actionId, rewardSummary: { totalStars: stars * recipients.length, totalGold: stars * recipients.length }, updatedAt: serverTimestamp() });
     });
@@ -112,20 +151,29 @@ export async function reverseQuestCompletion(eventId, { reversedBy = state.get('
     const run = runSnapshot.data(); if (run.status !== 'completed' || !run.completionActionId) throw new Error('Only a completed run can be undone.');
     const actionRef = doc(db, dataPath('quest_event_actions'), run.completionActionId); const actionSnapshot = await getDoc(actionRef); if (!actionSnapshot.exists()) throw new Error('Completion action not found.');
     const action = actionSnapshot.data(); const reverseId = reversalActionId(eventId, run.runVersion || 1); const reverseRef = doc(db, dataPath('quest_event_actions'), reverseId);
+    const amount = Number(action.starsPerRecipient);
+    const goldLeft = (data) => getLiveYearGold(data || {}, getLiveYearGoldContextFromState(state));
+    // Only children who still hold this quest's award row have anything to take back.
+    const holders = (await Promise.all((action.recipientIds || []).map(async (studentId) => {
+        const award = await getDoc(awardRefOf(run.completionActionId, studentId));
+        return award.exists() ? studentId : null;
+    }))).filter(Boolean);
+    const scores = await Promise.all(holders.map((studentId) => getDoc(scoreRefOf(studentId))));
+    if (scores.some((score) => goldLeft(score.data()) < amount)) throw new Error('Undo blocked: a recipient has already spent part of this reward.');
+    await forEachChild(holders, (studentId) => runTransaction(db, async (transaction) => {
+        const awardRef = awardRefOf(run.completionActionId, studentId);
+        if (!(await transaction.get(awardRef)).exists()) return;
+        const gold = goldLeft((await transaction.get(scoreRefOf(studentId))).data());
+        if (gold < amount) throw new Error('This child has already spent part of the reward.');
+        transaction.update(scoreRefOf(studentId), {
+            totalStars: increment(-amount),
+            monthlyStars: increment(-amount),
+            gold: Math.max(0, gold - amount)
+        });
+        transaction.delete(awardRef);
+    }));
     await runTransaction(db, async (transaction) => {
         const existing = await transaction.get(reverseRef); if (existing.exists()) return;
-        const scoreSnapshots = []; for (const studentId of action.recipientIds || []) scoreSnapshots.push({ studentId, ref: doc(db, dataPath('student_scores'), studentId), snapshot: await transaction.get(doc(db, dataPath('student_scores'), studentId)) });
-        for (const item of scoreSnapshots) {
-            const data = item.snapshot.data() || {};
-            const amount = Number(action.starsPerRecipient);
-            const gold = getLiveYearGold(data, getLiveYearGoldContextFromState(state));
-            if (gold < amount) throw new Error('Undo blocked: a recipient has already spent part of this reward.');
-            transaction.update(item.ref, {
-                totalStars: increment(-amount),
-                monthlyStars: increment(-amount),
-                gold: Math.max(0, gold - amount)
-            });
-        }
         transaction.set(reverseRef, withSchoolYear({ schemaVersion: 1, type: 'reversal', eventId, runId: runRef.id, runVersion: run.runVersion, classId: run.classId, recipientIds: action.recipientIds, starsPerRecipient: action.starsPerRecipient, totalStars: -action.totalStars, totalGold: -action.totalGold, coreStatus: 'applied', effects: { guild: 'pending', familiars: 'pending' }, effectsVersion: IDEMPOTENT_EFFECTS_VERSION, reversesActionId: action.id || run.completionActionId, createdBy: reversedBy, createdAt: serverTimestamp() }, state.getActiveSchoolYearKey()));
         transaction.update(runRef, { status: 'reversed', updatedAt: serverTimestamp() });
     });

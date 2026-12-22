@@ -10,6 +10,7 @@ import { sortingQuizModalsHTML } from '../../../../templates/modals/sortingQuiz.
 import { miscModalsHTML } from '../../../../templates/modals/misc.js';
 import { plannerModalHTML } from '../../../../templates/modals/planner.js';
 import { specialQuestModalHTML } from '../../../../templates/modals/specialQuest.js';
+import { questBoardHtml, questControlsHtml, questRecipientHtml, questStageHtml, recipientCountText } from '../../../../ui/modals/specialQuestView.mjs';
 import { GUILDS, getGuildBadgeHtml, getGuildEmblemUrl } from '../../../../features/guilds.js';
 import { trialDateLabel, trialRowHtml, trialScaleLegendHtml, trialTally, trialTallyText, trialTipHtml } from '../../../../features/trialLogCore.mjs';
 import { hideAppScreen, hideExtras, onHideExtras } from './fill-extras.js';
@@ -894,15 +895,13 @@ export function showSpecialQuestRunner() {
   const controls = document.getElementById('special-quest-runner-controls');
   const saga = document.getElementById('special-quest-runner-saga');
   const status = document.getElementById('special-quest-runner-status');
-  const banner = document.getElementById('special-quest-runner-banner');
   const badgeImg = document.getElementById('special-quest-runner-badge-img');
   const rewardBadge = document.getElementById('special-quest-runner-reward-badge');
   const interactive = document.getElementById('special-quest-runner-interactive');
-  if (banner) banner.className = 'relative p-5 md:p-7 bg-gradient-to-r from-purple-900 via-indigo-900 to-amber-950 text-white overflow-hidden';
   if (badgeImg) badgeImg.src = '/assets/ceremony/quest-vocabulary-vault.svg';
   if (title) title.textContent = 'Vocabulary Vault';
   if (instructions) instructions.textContent = 'Count a use each time a child says today’s word in a real sentence.';
-  if (rewardBadge) rewardBadge.innerHTML = '<span>⭐ +1 Stars</span> <span><i class="gq-gold" aria-hidden="true"></i> +1 Gold</span>';
+  if (rewardBadge) rewardBadge.innerHTML = '<span>⭐ +1 Star</span> <span><i class="gq-gold" aria-hidden="true"></i> +1 Gold</span>';
   if (count) count.textContent = '7 / 10';
   if (bar) bar.style.width = '70%';
   if (complete) complete.disabled = true;
@@ -911,34 +910,13 @@ export function showSpecialQuestRunner() {
     status.className = 'quest-status-chip quest-status-chip--active';
   }
   saga?.classList.add('hidden');
-  if (interactive) {
-    const gemsHtml = Array.from({ length: 10 }, (_, i) => `<div class="special-quest-gem${i < 7 ? ' special-quest-gem--active' : ''}" title="Word Gem ${i + 1}">💎</div>`).join('');
-    interactive.innerHTML = `
-      <div class="space-y-1.5">
-        <div class="text-xs font-black uppercase tracking-wider text-purple-700 flex items-center justify-between">
-          <span>Vault Gems Collected</span>
-          <span>7 / 10 Gems</span>
-        </div>
-        <div class="special-quest-gems-grid">${gemsHtml}</div>
-      </div>
-    `;
-  }
-  if (controls) {
-    controls.innerHTML = '<button type="button" class="special-quest-action px-4 py-2.5 rounded-xl font-black text-sm transition-all shadow-sm bg-purple-600 hover:bg-purple-500 text-white">Add Word Gem 💎</button>';
-  }
+  const progress = { current: 7, target: 10 };
+  if (interactive) interactive.innerHTML = questBoardHtml('vocabulary_vault', progress, 10);
+  if (controls) controls.innerHTML = questControlsHtml('vocabulary_vault', 'active', progress);
   if (recipients) {
-    recipients.innerHTML = ['Alex', 'Maria', 'Nikos'].map((name) => {
-      const initials = name.slice(0, 2).toUpperCase();
-      return `
-            <label class="special-quest-recipient-chip special-quest-recipient-chip--selected">
-              <input type="checkbox" class="sr-only" checked>
-              <div class="special-quest-recipient-avatar">${initials}</div>
-              <span class="truncate">${name}</span>
-              <i class="fas fa-check ml-auto text-xs text-indigo-600"></i>
-            </label>`;
-    }).join('');
+    recipients.innerHTML = ['Alex', 'Maria', 'Nikos'].map((name) => questRecipientHtml({ id: name, name }, { selected: true })).join('');
   }
-  if (recipientCount) recipientCount.textContent = '3 recipients';
+  if (recipientCount) recipientCount.textContent = recipientCountText(3);
 }
 
 export function hideSpecialQuestRunner() {
@@ -957,16 +935,13 @@ export function showSpecialQuestProjector() {
   if (!host) return;
   host.classList.remove('hidden');
   host.classList.add('capture-sq-proj');
-  host.innerHTML = `
-    <section class="special-quest-projector" role="region" aria-live="polite" aria-label="Special Quest Presentation">
-      <img src="/assets/ceremony/quest-vocabulary-vault.svg" class="special-quest-projector-badge" alt="Vocabulary Vault" />
-      <h1>Vocabulary Vault</h1>
-      <p class="special-quest-projector-prompt">Say today’s word in a real English sentence.</p>
-      <div class="special-quest-progress-track">
-        <div class="special-quest-progress-fill" style="width: 70%;"></div>
-      </div>
-      <div class="special-quest-projector-counter">7 / 10 Completed (70%)</div>
-    </section>`;
+  host.innerHTML = questStageHtml({
+    type: 'vocabulary_vault',
+    title: 'Vocabulary Vault',
+    prompt: 'Say today’s word in a real English sentence.',
+    progress: { current: 7, target: 10 },
+    target: 10
+  });
 }
 
 export function hideSpecialQuestProjector() {

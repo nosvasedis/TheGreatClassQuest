@@ -1,5 +1,6 @@
+// The Special Quest window: runs one quest event with the class, then gives the reward.
+// Markup and state rules are pure in specialQuestView.mjs; saving is in features/specialQuestService.js.
 import '../../styles/special_quests.css';
-import { escapeHtml as esc } from '../../utils/html.mjs';
 import { emptyStateHtml } from '../emptyStateView.mjs';
 import { showAnimatedModal, hideModal } from './base.js';
 import { startQuestRun, updateQuestProgress, completeQuestRun, reverseQuestCompletion } from '../../features/specialQuestService.js';
@@ -8,313 +9,128 @@ import { showToast } from '../effects.js';
 import { playSound, playWinnerFanfare } from '../../audio.js';
 import * as state from '../../state.js';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
+import { litPieces, mergeRunUpdate, questBoardHtml, questControlsHtml, questIcon, questRecipientHtml, questRunPhase, questStageHtml, recipientCountText } from './specialQuestView.mjs';
 
 let activeEvent = null;
 let activeRun = null;
 let isProjectorMode = false;
-let lastVaultGemCount = null;
+let previousLit = null; // the board as last drawn, so only a newly won piece pops
+let isSaving = false;
 
-const QUEST_THEMES = {
-  vocabulary_vault: {
-    icon: '/assets/ceremony/quest-vocabulary-vault.svg',
-    banner: 'bg-linear-to-r from-purple-900 via-indigo-900 to-amber-950',
-    accentColor: '#a855f7'
-  },
-  grammar_guardians: {
-    icon: '/assets/ceremony/quest-grammar-guardians.svg',
-    banner: 'bg-linear-to-r from-emerald-900 via-teal-900 to-slate-900',
-    accentColor: '#10b981'
-  },
-  unbroken_chain: {
-    icon: '/assets/ceremony/quest-unbroken-chain.svg',
-    banner: 'bg-linear-to-r from-cyan-950 via-teal-900 to-slate-950',
-    accentColor: '#06b6d4'
-  },
-  scribes_sketch: {
-    icon: '/assets/ceremony/quest-scribes-sketch.svg',
-    banner: 'bg-linear-to-r from-amber-900 via-indigo-950 to-slate-900',
-    accentColor: '#f59e0b'
-  },
-  five_sentence_saga: {
-    icon: '/assets/ceremony/quest-five-sentence-saga.svg',
-    banner: 'bg-linear-to-r from-rose-900 via-purple-900 to-amber-950',
-    accentColor: '#f43f5e'
-  }
+const PHASE_CHIPS = {
+  active: ['Active', 'active'],
+  ready: ['Goal reached', 'ready'],
+  completed: ['Completed', 'completed'],
+  reversed: ['Undone', 'missed']
 };
 
-function renderInteractiveWidget(type, progress, target, current) {
-  const host = document.getElementById('special-quest-runner-interactive');
-  if (!host) return;
+const byId = (id) => document.getElementById(id);
 
-  if (type === 'vocabulary_vault') {
-    const gemsHtml = Array.from({ length: target }, (_, i) => {
-      const active = i < current;
-      const pop = lastVaultGemCount !== null && current > lastVaultGemCount && active && i === current - 1;
-      return `<div class="special-quest-gem ${active ? 'special-quest-gem--active' : ''}${pop ? ' special-quest-gem--pop' : ''}" title="Word Gem ${i + 1}">💎</div>`;
-    }).join('');
-    lastVaultGemCount = current;
-    host.innerHTML = `
-      <div class="space-y-1.5">
-        <div class="text-xs font-black uppercase tracking-wider text-purple-700 flex items-center justify-between">
-          <span>Vault Gems Collected</span>
-          <span>${current} / ${target} Gems</span>
-        </div>
-        <div class="special-quest-gems-grid">${gemsHtml}</div>
-      </div>
-    `;
-  } else if (type === 'grammar_guardians') {
-    const runesHtml = Array.from({ length: target }, (_, i) => {
-      const active = i < current;
-      return `
-        <div class="special-quest-rune ${active ? 'special-quest-rune--active' : ''}">
-          <i class="fas ${active ? 'fa-shield-halved' : 'fa-shield'}"></i>
-          <span>Rune ${i + 1}</span>
-        </div>
-      `;
-    }).join('');
-    host.innerHTML = `
-      <div class="space-y-1.5">
-        <div class="text-xs font-black uppercase tracking-wider text-emerald-700 flex items-center justify-between">
-          <span>Grammar Runes Restored</span>
-          <span>${current} / ${target} Rescued</span>
-        </div>
-        <div class="special-quest-shield-grid">${runesHtml}</div>
-      </div>
-    `;
-  } else if (type === 'unbroken_chain') {
-    const bestStreak = progress.bestStreak || current;
-    const linksHtml = Array.from({ length: target }, (_, i) => {
-      const active = i < current;
-      return `
-        <div class="special-quest-chain-link ${active ? 'special-quest-chain-link--active' : ''}" title="Turn ${i + 1}">
-          ${active ? '⛓️' : i + 1}
-        </div>
-      `;
-    }).join('');
-    host.innerHTML = `
-      <div class="space-y-1.5">
-        <div class="text-xs font-black uppercase tracking-wider text-cyan-700 flex items-center justify-between">
-          <span>Active Turn Chain</span>
-          <span class="bg-cyan-100 text-cyan-800 px-2 py-0.5 rounded-full font-black">Best: ${bestStreak} streak</span>
-        </div>
-        <div class="special-quest-chain-display">${linksHtml}</div>
-      </div>
-    `;
-  } else if (type === 'scribes_sketch') {
-    const stepNames = [
-      '1. Listen & Visualize',
-      '2. Sketch Outline',
-      '3. Add Details',
-      '4. Reveal & Describe'
-    ];
-    const stepsCompleted = progress.stepsCompleted || {};
-    const cardsHtml = stepNames.map((name, i) => {
-      const done = Boolean(stepsCompleted[i]);
-      return `
-        <div class="special-quest-step-card ${done ? 'special-quest-step-card--completed' : ''}">
-          <i class="fas ${done ? 'fa-check-circle text-amber-600' : 'fa-circle text-slate-300'}"></i>
-          <span>${esc(name)}</span>
-        </div>
-      `;
-    }).join('');
-    host.innerHTML = `
-      <div class="space-y-1.5">
-        <div class="text-xs font-black uppercase tracking-wider text-amber-800 flex items-center justify-between">
-          <span>Scribe Checklist</span>
-          <span>${current} / ${target} Steps Complete</span>
-        </div>
-        <div class="special-quest-checklist">${cardsHtml}</div>
-      </div>
-    `;
-  } else if (type === 'five_sentence_saga') {
-    const sentences = progress.sentences || [];
-    const cardsHtml = Array.from({ length: target }, (_, i) => {
-      const done = i < current;
-      const sentenceText = sentences[i]?.text || '';
-      return `
-        <div class="special-quest-saga-card ${done ? 'special-quest-saga-card--active' : ''}">
-          <div class="font-black text-xs text-rose-800 mb-0.5">Page ${i + 1}</div>
-          <div class="text-[11px] text-slate-600 line-clamp-2 italic">${done ? esc(sentenceText || 'Completed') : 'Pending...'}</div>
-        </div>
-      `;
-    }).join('');
-    host.innerHTML = `
-      <div class="space-y-1.5">
-        <div class="text-xs font-black uppercase tracking-wider text-rose-800 flex items-center justify-between">
-          <span>Storybook Saga</span>
-          <span>${current} / ${target} Sentences</span>
-        </div>
-        <div class="special-quest-saga-cards">${cardsHtml}</div>
-      </div>
-    `;
+/** One save at a time: a second press while the first is still travelling does nothing. */
+async function whileSaving(work) {
+  if (isSaving) return;
+  isSaving = true;
+  const runner = document.querySelector('.special-quest-runner');
+  runner?.setAttribute('aria-busy', 'true');
+  try {
+    await work();
+  } catch (error) {
+    showToast(error.message, 'error');
+  } finally {
+    isSaving = false;
+    runner?.removeAttribute('aria-busy');
+    renderRunner();
   }
+}
+
+function questFacts() {
+  const type = normalizeQuestType(activeEvent.type);
+  const progress = activeRun.progress || {};
+  return { type, progress, target: Number(progress.target || QUEST_DEFINITIONS[type]?.defaultTarget || 0) };
 }
 
 function renderRunner() {
   if (!activeEvent || !activeRun) return;
-  const type = normalizeQuestType(activeEvent.type);
-  const def = QUEST_DEFINITIONS[type];
-  const theme = QUEST_THEMES[type] || QUEST_THEMES.vocabulary_vault;
-  const progress = activeRun.progress || {};
-
-  // 1. Update Banner & Title
-  const banner = document.getElementById('special-quest-runner-banner');
-  if (banner) banner.className = `relative p-5 md:p-7 ${theme.banner} text-white overflow-hidden`;
-
-  const badgeImg = document.getElementById('special-quest-runner-badge-img');
-  if (badgeImg) badgeImg.src = theme.icon;
-
-  document.getElementById('special-quest-runner-title').textContent = def?.title || activeEvent.details?.title || activeEvent.type;
-  document.getElementById('special-quest-runner-instructions').textContent = activeEvent.presentation?.instructions || activeEvent.details?.instructions || '';
-
-  // 2. Rewards Badge — per recipient, from the scheduled event (0.5 / 1 / 1.5 / 2 Stars, same Gold)
-  const starsReward = Number(activeEvent.rewardSpec?.starsPerRecipient ?? activeEvent.details?.completionBonus ?? 1);
-  const goldReward = starsReward * Number(activeEvent.rewardSpec?.goldPerStar ?? 1);
-  const rewardBadge = document.getElementById('special-quest-runner-reward-badge');
-  if (rewardBadge) {
-    rewardBadge.innerHTML = `<span>⭐ +${starsReward} Stars</span> <span>${GOLD_COIN_HTML} +${goldReward} Gold</span>`;
-  }
-
-  // 3. Status & Objective Progress
-  const isCompleted = activeRun.status === 'completed' || progress.completed;
-  const statusChip = document.getElementById('special-quest-runner-status');
-  if (statusChip) {
-    statusChip.textContent = isCompleted ? 'Completed' : 'Active';
-    statusChip.className = isCompleted ? 'quest-status-chip quest-status-chip--completed' : 'quest-status-chip quest-status-chip--active';
-  }
-
-  const target = Number(progress.target || def?.defaultTarget || 0);
+  const { type, progress, target } = questFacts();
+  const phase = questRunPhase(activeRun);
   const current = Number(progress.current || 0);
-  document.getElementById('special-quest-runner-count').textContent = `${current} / ${target}`;
-  document.getElementById('special-quest-runner-progress').style.width = `${target ? Math.min(100, (current / target) * 100) : 0}%`;
-  
-  const completeBtn = document.getElementById('special-quest-runner-complete');
-  if (completeBtn) {
-    completeBtn.disabled = !progress.completed || isCompleted;
-    if (progress.completed && !isCompleted) {
-      completeBtn.classList.add('special-quest-complete--pulse');
+  const lit = litPieces(type, progress, target);
+
+  // 1. Banner
+  document.querySelector('.special-quest-runner')?.setAttribute('data-quest', type);
+  const badge = byId('special-quest-runner-badge-img');
+  if (badge) badge.src = questIcon(type);
+  byId('special-quest-runner-title').textContent = QUEST_DEFINITIONS[type]?.title || activeEvent.details?.title || activeEvent.type;
+  byId('special-quest-runner-instructions').textContent = activeEvent.presentation?.instructions || activeEvent.details?.instructions || '';
+
+  // Per child, from the scheduled event (0.5 / 1 / 1.5 / 2 Stars, same Gold)
+  const stars = Number(activeEvent.rewardSpec?.starsPerRecipient ?? activeEvent.details?.completionBonus ?? 1);
+  const gold = stars * Number(activeEvent.rewardSpec?.goldPerStar ?? 1);
+  byId('special-quest-runner-reward-badge').innerHTML = `<span>⭐ +${stars} ${stars === 1 ? 'Star' : 'Stars'}</span> <span>${GOLD_COIN_HTML} +${gold} Gold</span>`;
+  const [chipText, chipTone] = PHASE_CHIPS[phase];
+  const chip = byId('special-quest-runner-status');
+  chip.textContent = chipText;
+  chip.className = `quest-status-chip quest-status-chip--${chipTone}`;
+
+  // 2. Objective and board
+  byId('special-quest-runner-count').textContent = `${current} / ${target}`;
+  byId('special-quest-runner-progress').style.width = `${target ? Math.min(100, (current / target) * 100) : 0}%`;
+  byId('special-quest-runner-interactive').innerHTML = questBoardHtml(type, progress, target, { previous: previousLit });
+  if (isProjectorMode) renderSpecialQuestProjector(byId('special-quest-projector-view'), activeEvent, activeRun, previousLit);
+  previousLit = lit;
+
+  // 3. Teacher controls
+  byId('special-quest-runner-saga').classList.toggle('hidden', type !== 'five_sentence_saga' || phase !== 'active');
+  byId('special-quest-runner-controls').innerHTML = questControlsHtml(type, phase, progress);
+
+  // 4. Children
+  const chosen = new Set(activeRun.finalRecipientIds || []);
+  const locked = phase === 'completed' || phase === 'reversed';
+  const eligible = new Set(activeRun.eligibleStudentIds || []);
+  const students = (state.get('allStudents') || []).filter((student) => eligible.has(student.id));
+  byId('special-quest-recipient-list').innerHTML = students.length
+    ? students.map((student) => questRecipientHtml(student, { selected: chosen.has(student.id), locked })).join('')
+    : emptyStateHtml({ icon: 'fa-user-group', title: 'No learners to choose yet', line: 'Students in this class who can take part will appear here.', size: 'sm' });
+  byId('special-quest-recipient-count').textContent = recipientCountText(chosen.size);
+  byId('special-quest-select-all').disabled = locked;
+  byId('special-quest-deselect-all').disabled = locked;
+
+  // 5. Footer: Complete wakes when the goal is reached, Undo once the reward has been given
+  byId('special-quest-runner-complete').disabled = phase !== 'ready' || chosen.size === 0;
+  byId('special-quest-runner-undo').disabled = phase !== 'completed';
+}
+
+function runAction(raw) {
+  return whileSaving(async () => {
+    let action = raw.startsWith('{') ? JSON.parse(raw) : raw;
+    const textarea = byId('special-quest-sentence');
+    if (action === 'next') {
+      action = { type: 'next', index: activeRun.progress?.current, text: textarea?.value || '' };
+      playSound('writing');
     } else {
-      completeBtn.classList.remove('special-quest-complete--pulse');
+      playSound(action === 'break' ? 'star_remove' : 'star2');
     }
-  }
+    activeRun = mergeRunUpdate(activeRun, await updateQuestProgress(activeEvent.id, action, { runVersion: activeRun.runVersion }));
+    if (action.type === 'next' && textarea) textarea.value = '';
+  });
+}
 
-  if (isProjectorMode) {
-    const projView = document.getElementById('special-quest-projector-view');
-    renderSpecialQuestProjector(projView, activeEvent, activeRun);
-  }
-
-  // 4. Interactive Widget for the Specific Mechanic
-  renderInteractiveWidget(type, progress, target, current);
-
-  // 5. Recipients Section with Chips & Select All
-  const recipientHost = document.getElementById('special-quest-recipient-list');
-  if (recipientHost) {
-    const students = (state.get('allStudents') || []).filter((student) => (activeRun.eligibleStudentIds || []).includes(student.id));
-    recipientHost.innerHTML = students.length
-      ? students.map((student) => {
-          const isSelected = (activeRun.finalRecipientIds || []).includes(student.id);
-          const safeName = esc(student.name || 'Learner');
-          const avatarHtml = student.avatar
-            ? `<img src="${esc(student.avatar)}" class="special-quest-recipient-avatar" alt="${safeName}" />`
-            : `<div class="special-quest-recipient-avatar">${safeName.slice(0, 2).toUpperCase()}</div>`;
-          return `
-            <label class="special-quest-recipient-chip ${isSelected ? 'special-quest-recipient-chip--selected' : ''}">
-              <input type="checkbox" data-recipient-id="${esc(student.id)}" class="sr-only" ${isSelected ? 'checked' : ''}>
-              ${avatarHtml}
-              <span class="truncate">${safeName}</span>
-              <i class="fas fa-check ml-auto text-xs ${isSelected ? 'text-indigo-600' : 'opacity-0'}"></i>
-            </label>
-          `;
-        }).join('')
-      : emptyStateHtml({ icon: 'fa-user-group', title: 'No learners to choose yet', line: 'Students in this class who can take part will appear here.', size: 'sm' });
-
-    recipientHost.querySelectorAll('[data-recipient-id]').forEach((input) => input.addEventListener('change', () => {
-      const id = input.dataset.recipientId;
-      const next = new Set(activeRun.finalRecipientIds || []);
-      if (input.checked) next.add(id); else next.delete(id);
-      activeRun.finalRecipientIds = [...next];
-      renderRunner();
-    }));
-
-    const count = document.getElementById('special-quest-recipient-count');
-    if (count) count.textContent = `${(activeRun.finalRecipientIds || []).length} recipients`;
-  }
-
-  // 6. Saga Input Textarea
-  const saga = type === 'five_sentence_saga';
-  const sagaContainer = document.getElementById('special-quest-runner-saga');
-  if (sagaContainer) sagaContainer.classList.toggle('hidden', !saga || isCompleted);
-
-  // 7. Action Controls Buttons
-  const controls = document.getElementById('special-quest-runner-controls');
-  if (controls) {
-    if (isCompleted) {
-      controls.innerHTML = `<div class="text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-3 w-full text-center">🎉 Quest successfully accomplished!</div>`;
-    } else {
-      let buttons = [];
-      if (type === 'unbroken_chain') {
-        buttons = [
-          ['success', 'Successful Turn ⛓️', 'bg-cyan-600 hover:bg-cyan-500 text-white'],
-          ['break', 'Chain Broke 💥', 'bg-rose-100 hover:bg-rose-200 text-rose-800']
-        ];
-      } else if (type === 'scribes_sketch') {
-        const stepNames = ['Listen', 'Sketch', 'Add details', 'Reveal & describe'];
-        buttons = [0, 1, 2, 3].map((step) => [
-          JSON.stringify({ step }),
-          `Step ${step + 1}: ${stepNames[step]}`,
-          'bg-amber-500 hover:bg-amber-400 text-white'
-        ]);
-      } else if (type === 'five_sentence_saga') {
-        buttons = [['next', 'Submit Sentence ✍️', 'bg-rose-600 hover:bg-rose-500 text-white']];
-      } else if (type === 'grammar_guardians') {
-        buttons = [['increment', 'Rescued Sentence 🛡️', 'bg-emerald-600 hover:bg-emerald-500 text-white']];
-      } else {
-        buttons = [['increment', 'Add Word Gem 💎', 'bg-purple-600 hover:bg-purple-500 text-white']];
-      }
-
-      controls.innerHTML = buttons.map(([action, label, btnClass]) => `
-        <button type="button" class="special-quest-action px-4 py-2.5 rounded-xl font-black text-sm transition-all shadow-sm hover:shadow active:scale-95 ${btnClass}" data-action="${esc(action)}">
-          ${esc(label)}
-        </button>
-      `).join('');
-
-      controls.querySelectorAll('.special-quest-action').forEach((button) => button.addEventListener('click', async () => {
-        try {
-          const raw = button.dataset.action;
-          let action = raw.startsWith('{') ? JSON.parse(raw) : raw;
-          if (action === 'next') {
-            const textarea = document.getElementById('special-quest-sentence');
-            action = { type: 'next', index: progress.current, text: textarea?.value || '' };
-            if (textarea) textarea.value = '';
-            playSound('writing');
-          } else if (action === 'break') {
-            playSound('star_remove');
-          } else {
-            playSound('star2');
-          }
-
-          activeRun = await updateQuestProgress(activeEvent.id, action, { runVersion: activeRun.runVersion });
-          renderRunner();
-        } catch (error) {
-          showToast(error.message, 'error');
-        }
-      }));
-    }
-  }
+function setProjectorMode(on) {
+  isProjectorMode = on;
+  byId('special-quest-runner-body')?.classList.toggle('hidden', on);
+  byId('special-quest-projector-view')?.classList.toggle('hidden', !on);
+  document.querySelector('.special-quest-runner')?.classList.toggle('is-stage', on);
+  const toggle = byId('special-quest-projector-toggle');
+  if (toggle) toggle.innerHTML = on ? '<i class="fas fa-compress"></i> <span>Controls</span>' : '<i class="fas fa-expand"></i> <span>Projector</span>';
 }
 
 export async function openSpecialQuestRunner(event) {
-  activeEvent = event;
   try {
-    activeRun = await startQuestRun(event);
-    isProjectorMode = false;
-    lastVaultGemCount = null;
-    const body = document.getElementById('special-quest-runner-body');
-    const projView = document.getElementById('special-quest-projector-view');
-    const toggleBtn = document.getElementById('special-quest-projector-toggle');
-    body?.classList.remove('hidden');
-    projView?.classList.add('hidden');
-    if (toggleBtn) toggleBtn.innerHTML = '<i class="fas fa-expand"></i> <span>Projector</span>';
+    const run = await startQuestRun(event);
+    activeEvent = event;
+    activeRun = run;
+    previousLit = null;
+    setProjectorMode(false);
     renderRunner();
     showAnimatedModal('special-quest-runner-modal');
   } catch (error) {
@@ -323,88 +139,75 @@ export async function openSpecialQuestRunner(event) {
 }
 
 export function setupSpecialQuestRunnerListeners() {
-  document.getElementById('special-quest-runner-close')?.addEventListener('click', () => hideModal('special-quest-runner-modal'));
+  byId('special-quest-runner-close')?.addEventListener('click', () => hideModal('special-quest-runner-modal'));
 
-  // Projector Mode Toggle
-  document.getElementById('special-quest-projector-toggle')?.addEventListener('click', () => {
-    isProjectorMode = !isProjectorMode;
-    const body = document.getElementById('special-quest-runner-body');
-    const projView = document.getElementById('special-quest-projector-view');
-    const toggleBtn = document.getElementById('special-quest-projector-toggle');
-    if (isProjectorMode) {
-      body?.classList.add('hidden');
-      projView?.classList.remove('hidden');
-      if (toggleBtn) toggleBtn.innerHTML = '<i class="fas fa-compress"></i> <span>Controls</span>';
-      renderSpecialQuestProjector(projView, activeEvent, activeRun);
-    } else {
-      projView?.classList.add('hidden');
-      body?.classList.remove('hidden');
-      if (toggleBtn) toggleBtn.innerHTML = '<i class="fas fa-expand"></i> <span>Projector</span>';
-      renderRunner();
-    }
+  byId('special-quest-projector-toggle')?.addEventListener('click', () => {
+    setProjectorMode(!isProjectorMode);
+    renderRunner();
   });
 
-  // Select All & Deselect All Recipients
-  document.getElementById('special-quest-select-all')?.addEventListener('click', () => {
+  byId('special-quest-runner-controls')?.addEventListener('click', (event) => {
+    const button = event.target.closest('.special-quest-action');
+    if (button && !button.disabled && activeRun) void runAction(button.dataset.action);
+  });
+
+  byId('special-quest-recipient-list')?.addEventListener('change', (event) => {
+    const input = event.target.closest('[data-recipient-id]');
+    if (!input || !activeRun) return;
+    const id = input.dataset.recipientId;
+    const next = new Set(activeRun.finalRecipientIds || []);
+    if (input.checked) next.add(id); else next.delete(id);
+    activeRun.finalRecipientIds = [...next];
+    renderRunner();
+    // The list was redrawn: keep the keyboard on the same child.
+    [...document.querySelectorAll('#special-quest-recipient-list [data-recipient-id]')].find((el) => el.dataset.recipientId === id)?.focus({ preventScroll: true });
+  });
+
+  byId('special-quest-select-all')?.addEventListener('click', () => {
     if (!activeRun) return;
     activeRun.finalRecipientIds = [...(activeRun.eligibleStudentIds || [])];
     renderRunner();
   });
 
-  document.getElementById('special-quest-deselect-all')?.addEventListener('click', () => {
+  byId('special-quest-deselect-all')?.addEventListener('click', () => {
     if (!activeRun) return;
     activeRun.finalRecipientIds = [];
     renderRunner();
   });
 
-  // Undo button
-  document.getElementById('special-quest-runner-undo')?.addEventListener('click', async () => {
-    try {
-      if (activeEvent) {
-        await reverseQuestCompletion(activeEvent.id);
-        showToast('Quest reward reversed.', 'success');
-        renderRunner();
-      }
-    } catch (error) {
-      showToast(error.message, 'error');
-    }
-  });
+  byId('special-quest-runner-undo')?.addEventListener('click', () => whileSaving(async () => {
+    if (!activeEvent) return;
+    await reverseQuestCompletion(activeEvent.id);
+    activeRun = { ...activeRun, status: 'reversed' };
+    showToast('Quest reward reversed.', 'success');
+  }));
 
-  // Complete button
-  document.getElementById('special-quest-runner-complete')?.addEventListener('click', async () => {
-    try {
-      const result = await completeQuestRun(activeEvent, { recipientIds: activeRun.finalRecipientIds });
-      playWinnerFanfare();
-      showToast(`Quest complete! +${result.totalStars} Stars awarded to ${result.awardedStudentIds.length} students!`, 'success');
-      activeRun.status = 'completed';
-      renderRunner();
-    } catch (error) {
-      showToast(error.message, 'error');
-    }
-  });
+  byId('special-quest-runner-complete')?.addEventListener('click', () => whileSaving(async () => {
+    const result = await completeQuestRun(activeEvent, { recipientIds: activeRun.finalRecipientIds });
+    activeRun = { ...activeRun, status: 'completed' };
+    playWinnerFanfare();
+    showToast(`Quest complete! +${result.totalStars} Stars shared by ${recipientCountText(result.recipientIds.length)}!`, 'success');
+  }));
 }
 
-/** Read-only projector surface: no action buttons or teacher evidence are rendered. */
-export function renderSpecialQuestProjector(container, event, run) {
+// The teacher's own prompt appears only when "Show prompt on projector" was ticked in the planner.
+function projectorPrompt(event) {
+  const { prompt, showTextOnProjector } = event?.presentation || {};
+  return (showTextOnProjector && prompt) || 'Work together as a class to complete the quest objective!';
+}
+
+/** Read-only projector surface: no action buttons, names or sentences are rendered. */
+export function renderSpecialQuestProjector(container, event, run, previous = null) {
   if (!container) return;
   const type = normalizeQuestType(event?.type);
   const definition = QUEST_DEFINITIONS[type];
-  const theme = QUEST_THEMES[type] || QUEST_THEMES.vocabulary_vault;
   const progress = run?.progress || {};
-  const target = Number(progress.target || definition?.defaultTarget || 0);
-  const current = Number(progress.current || 0);
-  const percent = target ? Math.min(100, Math.round((current / target) * 100)) : 0;
-
-  container.innerHTML = `
-    <section class="special-quest-projector" role="region" aria-live="polite" aria-label="Special Quest Presentation">
-      <img src="${esc(theme.icon)}" class="special-quest-projector-badge" alt="${esc(definition?.title || 'Special Quest')}" />
-      <h1>${esc(definition?.title || event?.type)}</h1>
-      <p class="special-quest-projector-prompt">${esc(event?.presentation?.prompt || event?.details?.instructions || 'Work together as a class to complete the quest objective!')}</p>
-      <div class="special-quest-progress-track">
-        <div class="special-quest-progress-fill" style="width: ${percent}%;"></div>
-      </div>
-      <div class="special-quest-projector-counter">${current} / ${target} Completed (${percent}%)</div>
-    </section>
-  `;
+  container.innerHTML = questStageHtml({
+    type,
+    title: definition?.title || event?.type,
+    prompt: projectorPrompt(event),
+    progress,
+    target: Number(progress.target || definition?.defaultTarget || 0),
+    previous
+  });
 }
-

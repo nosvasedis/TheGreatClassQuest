@@ -31,6 +31,8 @@ const SCORE_DEFAULTS = {
 };
 
 let listenersAttached = false;
+let stylesReady = null; // the setup look loads only when a teacher needs this screen
+let renderedDraftCount = 0;
 let locationSearchResults = [];
 let selectedSchoolWeatherLocation = null;
 let setupDraftClasses = [];
@@ -242,37 +244,41 @@ function renderSetupDraftClassesList() {
     const list = document.getElementById('setup-draft-classes-list');
     const count = document.getElementById('setup-draft-count');
     if (count) count.textContent = String(setupDraftClasses.length);
+    document.getElementById('setup-screen')?.toggleAttribute('data-has-classes', setupDraftClasses.length > 0);
     renderSetupClassCapacity();
     if (!list) return;
 
     if (setupDraftClasses.length === 0) {
         list.innerHTML = `
-            <div class="rounded-3xl border border-dashed border-white/20 bg-white/5 px-4 py-5 text-sm text-slate-300 text-center">
-                No classes added yet. Create your first class on the left.
+            <div class="su-empty">
+                <span class="su-empty__tent" aria-hidden="true">⛺</span>
+                <b>No classes yet</b>
+                <span>Fill in the form and your first class will appear here.</span>
             </div>
         `;
+        renderedDraftCount = 0;
         return;
     }
 
     list.innerHTML = setupDraftClasses.map((draft, index) => `
-        <article class="rounded-3xl border border-white/10 bg-white/10 px-4 py-4 shadow-lg">
-            <div class="flex items-start justify-between gap-4">
-                <div>
-                    <p class="text-xs uppercase tracking-[0.2em] text-slate-300 mb-1">${escapeHtml(draft.questLevel)}</p>
-                    <h4 class="font-title text-2xl text-white">${escapeHtml(draft.logo)} ${escapeHtml(draft.name)}</h4>
-                    <p class="text-sm text-slate-300 mt-2">${draft.students.length} ${draft.students.length === 1 ? 'student' : 'students'}</p>
+        <article class="su-draft${index >= renderedDraftCount ? ' is-new' : ''}">
+            <div class="su-draft__head">
+                <span class="su-draft__logo" aria-hidden="true">${escapeHtml(draft.logo)}</span>
+                <div class="su-draft__words">
+                    <h4>${escapeHtml(draft.name)}</h4>
+                    <p>${escapeHtml(draft.questLevel)} · ${draft.students.length} ${draft.students.length === 1 ? 'student' : 'students'}</p>
                 </div>
-                <button type="button" class="setup-remove-draft-btn w-10 h-10 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-300/20 text-rose-100" data-index="${index}" title="Remove class">
-                    <i class="fas fa-trash"></i>
+                <button type="button" class="setup-remove-draft-btn su-draft__remove" data-index="${index}" title="Remove class" aria-label="Remove ${escapeHtml(draft.name)}">
+                    <i class="fas fa-trash" aria-hidden="true"></i>
                 </button>
             </div>
-            <div class="mt-4 flex flex-wrap gap-2">
+            <div class="su-names">
                 ${draft.students.length > 0
-                    ? draft.students.map((student) => `<span class="px-3 py-1 rounded-full bg-white/10 border border-white/10 text-xs text-white">${escapeHtml(student)}</span>`).join('')
-                    : '<span class="px-3 py-1 rounded-full bg-white/10 border border-white/10 text-xs text-slate-300">No students yet</span>'
+                    ? draft.students.map((student) => `<span>${escapeHtml(student)}</span>`).join('')
+                    : '<span class="su-names__none">No students yet: you can add them later</span>'
                 }
             </div>
-            <div class="mt-4">
+            <div class="su-draft__grading">
                 ${hasAssessmentAccess() ? getAssessmentConfigCardHtml(draft.assessmentConfig || normalizeClassAssessmentConfig(null, draft.questLevel), `setup-draft-${index}`, {
                     allowInherit: true,
                     questLevel: draft.questLevel,
@@ -282,10 +288,21 @@ function renderSetupDraftClassesList() {
             </div>
         </article>
     `).join('');
+    renderedDraftCount = setupDraftClasses.length;
 
     if (hasAssessmentAccess()) {
         wireAssessmentEditor(list);
     }
+}
+
+/** Copies the grading choices on screen into the drafts, so redrawing the list never loses them. */
+function keepDraftGrading() {
+    if (!hasAssessmentAccess()) return;
+    document.querySelectorAll('#setup-draft-classes-list [data-assessment-card]').forEach((card) => {
+        const draft = setupDraftClasses[Number(card.dataset.cardKey?.replace('setup-draft-', ''))];
+        if (!draft) return;
+        draft.assessmentConfig = normalizeClassAssessmentConfig(readAssessmentCardValue(card, { allowInherit: true }), draft.questLevel);
+    });
 }
 
 function setInviteLink() {
@@ -393,8 +410,8 @@ async function handleGenerateSetupClassName() {
         const names = result.split(',').map((name) => name.trim()).filter(Boolean);
 
         output.innerHTML = names.map((name) => `
-            <button type="button" class="setup-suggestion-btn bg-indigo-100 text-indigo-700 px-3 py-2 rounded-full text-xs font-bold hover:bg-indigo-200 transition-colors border border-indigo-200 shadow-sm">
-                ${name}
+            <button type="button" class="setup-suggestion-btn su-idea">
+                ${escapeHtml(name)}
             </button>
         `).join('');
     } catch (error) {
@@ -432,6 +449,7 @@ function handleAddDraftClass() {
         return;
     }
 
+    keepDraftGrading();
     setupDraftClasses.push({
         name,
         questLevel,
@@ -454,18 +472,8 @@ async function persistSetupBundle() {
     }
 
     const batch = writeBatch(db);
-    const assessmentEnabled = hasAssessmentAccess();
 
-    if (assessmentEnabled) {
-        document.querySelectorAll('#setup-draft-classes-list [data-assessment-card]').forEach((card) => {
-            const index = Number(card.dataset.cardKey?.replace('setup-draft-', ''));
-            if (!Number.isInteger(index) || !setupDraftClasses[index]) return;
-            setupDraftClasses[index].assessmentConfig = normalizeClassAssessmentConfig(
-                readAssessmentCardValue(card, { allowInherit: true }),
-                setupDraftClasses[index].questLevel
-            );
-        });
-    }
+    keepDraftGrading();
 
     const createdBy = { uid: currentUserId, name: currentTeacherName };
     const monthStart = utils.getStartOfMonthString();
@@ -515,7 +523,12 @@ export function showSetupScreen(options = {}) {
     const setupEl = document.getElementById('setup-screen');
     const appEl = document.getElementById('app-screen');
     const subscribeEl = document.getElementById('subscribe-screen');
-    if (setupEl) setupEl.classList.remove('hidden');
+    // The loading screen still covers the page here, so nobody waits for the stylesheet.
+    stylesReady ||= import('../styles/setup_quest.css').catch((error) => { stylesReady = null; console.warn('Setup styles failed to load:', error); });
+    void stylesReady.then(() => {
+        setupEl?.classList.remove('hidden');
+        renderSetupClassCapacity();
+    });
     if (appEl) appEl.classList.add('hidden');
     if (subscribeEl) subscribeEl.classList.add('hidden');
 
@@ -597,6 +610,7 @@ function setupSetupListeners() {
         if (!removeBtn) return;
         const index = Number(removeBtn.dataset.index);
         if (!Number.isInteger(index) || !setupDraftClasses[index]) return;
+        keepDraftGrading();
         setupDraftClasses.splice(index, 1);
         renderSetupDraftClassesList();
         showToast('Class removed from setup bundle.', 'info');

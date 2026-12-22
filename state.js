@@ -123,7 +123,6 @@ function getDefaultState() {
         storyWeaverLockedWord: null,
         allCompletedStories: [],
         currentStorybookAudio: null,
-        currentNarrativeAudio: null,
         avatarMakerData: {
             studentId: null,
             creature: null,
@@ -682,9 +681,6 @@ export function setAllCompletedStories(stories) {
 }
 export function setCurrentStorybookAudio(audio) {
     state.currentStorybookAudio = audio;
-}
-export function setCurrentNarrativeAudio(audio) {
-    state.currentNarrativeAudio = audio;
 }
 export function setAvatarMakerData(data) {
     state.avatarMakerData = data;

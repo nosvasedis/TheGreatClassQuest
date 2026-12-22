@@ -71,16 +71,16 @@
 @keyframes modal-shell-pop-out {
     from {
         opacity: 1;
-        transform: scale(1) translateY(0);
+        transform: none;
     }
     to {
         opacity: 0;
-        transform: scale(0.88) translateY(16px);
+        transform: translate(var(--modal-from-x, 0px), var(--modal-from-y, 18px)) scale(0.92);
     }
 }
 
 .pop-in.is-modal-exiting {
-    animation: modal-shell-pop-out 0.32s cubic-bezier(0.55, 0.085, 0.68, 0.53) forwards !important;
+    animation: modal-shell-pop-out 0.24s cubic-bezier(0.5, 0, 0.75, 0.4) forwards !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

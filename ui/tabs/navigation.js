@@ -31,6 +31,7 @@ import { renderAccessCenterUi, wireAccessCenterEvents } from '../../features/acc
 import { renderMarketManagerUi, wireMarketManagerEvents } from '../core/marketManager.js';
 import { NAV_TABS, navTipText } from '../../templates/app/nav.js';
 import { loadLeagueControlStyles, prefetchLeagueControlStyles } from '../leagueControlsStyles.js';
+import { tabDirection } from '../motionCore.mjs';
 
 // Quiz setup (Settings › Quiz) loads the first time Settings asks for it.
 export const renderQuizOptionsUi = () => import('./quizSetup.js').then((m) => m.renderQuizOptionsUi());
@@ -511,6 +512,9 @@ export async function showTab(tabName) {
     document.querySelectorAll('.nav-button[data-tab]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === tabId);
     });
+
+    const barOrder = [...new Set(Array.from(document.querySelectorAll('.nav-button[data-tab]'), (btn) => btn.dataset.tab))];
+    nextTab.style.setProperty('--tab-dir', String(tabDirection(barOrder, currentTab?.id, tabId)));
 
     // Keep in sync with tab-fade-out / tab-fade-in in styles/transitions.css.
     const exitDuration = 200;

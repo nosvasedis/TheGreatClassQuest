@@ -873,10 +873,10 @@ export function setupUIListeners() {
     // Pricing Modal
     document.addEventListener('click', (e) => {
         if (e.target.closest('#pricing-info-btn')) {
-            document.getElementById('pricing-modal').classList.remove('hidden');
+            modals.showAnimatedModal('pricing-modal');
         }
         if (e.target.closest('#pricing-modal-close-btn')) {
-            document.getElementById('pricing-modal').classList.add('hidden');
+            modals.hideModal('pricing-modal');
         }
     });
     

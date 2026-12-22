@@ -1074,10 +1074,10 @@ body.gcq-mobile #sorting-quiz-modal > .sq-close {
     50%      { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5) inset, 0 8px 30px rgba(245, 158, 11, 0.6), 0 0 64px rgba(252, 211, 77, 0.5); }
 }
 @keyframes sq-shine {
-    0%, 55% { left: -70%; }
-    100%    { left: 140%; }
+    0%, 55% { transform: translateX(0) skewX(-20deg); }
+    100%    { transform: translateX(467%) skewX(-20deg); }
 }
-@keyframes sq-shine-once { to { left: 140%; } }
+@keyframes sq-shine-once { to { transform: translateX(500%) skewX(-20deg); } }
 @keyframes sq-breathe-text {
     0%, 100% { opacity: 0.65; letter-spacing: 0.08em; }
     50%      { opacity: 1; letter-spacing: 0.12em; }

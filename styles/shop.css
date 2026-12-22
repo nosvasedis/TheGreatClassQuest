@@ -36,10 +36,10 @@
     top: 0; left: 0; width: 100%; height: 4px;
     background: linear-gradient(90deg, #fcd34d, #f59e0b, #b45309, #f59e0b, #fcd34d);
     background-size: 200% 100%;
-    animation: shimmer 2s infinite linear;
+    animation: bounty-stripe 2s infinite linear;
 }
 
-@keyframes shimmer {
+@keyframes bounty-stripe {
     0% { background-position: 100% 0; }
     100% { background-position: -100% 0; }
 }

@@ -75,7 +75,7 @@
     /* Feature sheets that set their own font variables on their own roots */
     .diary-chooser-overlay, .sf-overlay, #quest-assignment-modal, #quest-test-modal,
     #scholars-scroll-tab, #attendance-chronicle-modal, #adventure-log-tab,
-    .adventure-log-editor-overlay, #note-modal, #trial-history-modal, .qdp-layer {
+    .adventure-log-editor-overlay, #note-modal, #award-note-modal, #trial-history-modal, .qdp-layer {
         --dc-hand: 'Fredoka', 'Open Sans', sans-serif !important;
         --qb-hand: 'Fredoka', 'Open Sans', sans-serif !important;
         --ar-hand: 'Fredoka', 'Open Sans', sans-serif !important;

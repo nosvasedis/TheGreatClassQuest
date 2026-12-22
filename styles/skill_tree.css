@@ -1266,13 +1266,6 @@
 
 /* ─── Keyframes ───────────────────────────────────────────────────────────── */
 
-/* Legacy global: this file loads after home/shop/dashboard, so this `shimmer` is the one
-   their bounty stripe, skeletons and Grand Guild button actually run. Keep it. */
-@keyframes shimmer {
-    0% { transform: translateX(-100%); }
-    100% { transform: translateX(100%); }
-}
-
 @keyframes st-spin { to { transform: rotate(360deg); } }
 @keyframes st-drift-far { to { background-position: 0 420px; } }
 @keyframes st-drift-near { to { background-position: 0 680px; } }

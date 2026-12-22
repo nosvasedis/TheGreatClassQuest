@@ -554,27 +554,27 @@ export const miscModalsHTML = `
 
     <!-- Pricing Comparison Modal -->
     <div id="pricing-modal" class="fixed inset-0 bg-slate-950/60 z-[2000] flex items-center justify-center p-4 hidden backdrop-blur-sm">
-        <div class="bg-white p-0 rounded-[1.8rem] shadow-2xl max-w-6xl w-full h-[85vh] pop-in border border-slate-200 flex flex-col overflow-hidden relative">
-            <button id="pricing-modal-close-btn" class="premium-close-btn absolute top-4 right-4 bg-white/75 hover:bg-white text-slate-500 hover:text-rose-500 font-bold w-10 h-10 rounded-full bubbly-button z-50 transition-colors">&times;</button>
+        <div class="pw-window pop-in" role="dialog" aria-modal="true" aria-labelledby="pricing-modal-title">
+            <button id="pricing-modal-close-btn" aria-label="Close" class="premium-close-btn absolute top-4 right-4 bg-white/75 hover:bg-white text-slate-500 hover:text-rose-500 font-bold w-10 h-10 rounded-full bubbly-button z-50 transition-colors">&times;</button>
             
-            <div class="bg-linear-to-r from-indigo-600 to-purple-600 text-white p-6 text-center">
-                <h2 class="font-title text-3xl mb-2">🏆 Choose Your Quest Plan</h2>
-                <p class="text-indigo-100">Unlock powerful features to transform your English teaching adventure</p>
+            <div class="pw-sky">
+                <h2 id="pricing-modal-title" class="pw-sky__title">🏆 Choose Your Quest Plan</h2>
+                <p class="pw-sky__line">Unlock powerful features to transform your English teaching adventure</p>
             </div>
             
-            <div class="flex-grow overflow-y-auto p-6">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="pw-body">
+                <div class="pw-plans">
                     <!-- Starter Tier -->
-                    <div class="bg-white rounded-2xl border-2 border-gray-200 shadow-lg overflow-hidden">
-                        <div class="bg-linear-to-r from-gray-500 to-gray-600 text-white p-4 text-center">
-                            <h3 class="font-title text-2xl mb-1">Starter</h3>
+                    <div class="pw-plan pw-plan--starter">
+                        <div class="pw-plan__head">
+                            <h3 class="pw-plan__name">Starter</h3>
                             ${pricingHeaderPrice('starter')}
-                            <p class="text-gray-100 text-sm">Perfect for getting started</p>
+                            <p class="pw-plan__line">Perfect for getting started</p>
                         </div>
-                        <div class="p-4">
-                            <h4 class="font-semibold text-gray-700 mb-3">Core Features:</h4>
+                        <div class="pw-plan__list">
+                            <h4>Core Features:</h4>
                             <ul class="space-y-2 text-sm">
-                                <li class="flex items-start gap-2"><i class="fas fa-check text-green-500 mt-0.5"></i><span>Award Stars (four virtues)</span></li>
+                                <li class="flex items-start gap-2"><i class="fas fa-check mt-0.5" aria-hidden="true"></i><span>Award Stars (four virtues)</span></li>
                                 <li class="flex items-start gap-2"><i class="fas fa-check text-green-500 mt-0.5"></i><span>Ceremony of the Month</span></li>
                                 <li class="flex items-start gap-2"><i class="fas fa-check text-green-500 mt-0.5"></i><span>Quest Assignment & Attendance</span></li>
                                 <li class="flex items-start gap-2"><i class="fas fa-check text-green-500 mt-0.5"></i><span>Quest Bounties</span></li>
@@ -589,10 +589,10 @@ export const miscModalsHTML = `
                     </div>
                     
                     <!-- Pro Tier -->
-                    <div class="bg-white rounded-2xl border-2 border-indigo-400 shadow-lg overflow-hidden relative">
-                        <div class="absolute top-0 right-0 bg-linear-to-r from-indigo-500 to-purple-500 text-white text-xs px-3 py-1 rounded-bl-xl">MOST POPULAR</div>
-                        <div class="bg-linear-to-r from-indigo-500 to-purple-500 text-white p-4 text-center">
-                            <h3 class="font-title text-2xl mb-1">Pro</h3>
+                    <div class="pw-plan pw-plan--pro">
+                        <div class="pw-plan__ribbon">MOST POPULAR</div>
+                        <div class="pw-plan__head">
+                            <h3 class="pw-plan__name">Pro</h3>
                             ${pricingHeaderPrice('pro')}
                             <p class="text-indigo-100 text-sm">Complete classroom management</p>
                         </div>
@@ -616,9 +616,9 @@ export const miscModalsHTML = `
                     </div>
                     
                     <!-- Elite Tier -->
-                    <div class="bg-white rounded-2xl border-2 border-purple-400 shadow-lg overflow-hidden">
-                        <div class="bg-linear-to-r from-purple-500 to-pink-500 text-white p-4 text-center">
-                            <h3 class="font-title text-2xl mb-1">Elite</h3>
+                    <div class="pw-plan pw-plan--elite">
+                        <div class="pw-plan__head">
+                            <h3 class="pw-plan__name">Elite</h3>
                             ${pricingHeaderPrice('elite')}
                             <p class="text-purple-100 text-sm">Ultimate AI-powered experience</p>
                         </div>
@@ -643,8 +643,8 @@ export const miscModalsHTML = `
                     </div>
                 </div>
                 
-                <div class="mt-6 p-4 bg-gray-50 rounded-xl">
-                    <h4 class="font-semibold text-gray-700 mb-2">💡 Why upgrade?</h4>
+                <div class="pw-why">
+                    <h4 class="mb-2">💡 Why upgrade?</h4>
                     <p class="text-sm text-gray-600 mb-3">Each tier builds upon the previous one, giving you more powerful tools to engage your students and save time. Summer is always free: monthly plans are charged September to June only; yearly covers the whole school year for about 20% less. Prices are before VAT (24%).</p>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                         <div class="text-center">

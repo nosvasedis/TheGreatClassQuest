@@ -16,11 +16,11 @@
     0%, 100% { filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.7)); transform: scale(1); }
     50% { filter: drop-shadow(0 0 20px rgba(255, 215, 0, 1)); transform: scale(1.08); }
 }
-@keyframes shimmer {
+@keyframes home-shimmer {
     0% { background-position: -200% center; }
     100% { background-position: 200% center; }
 }
-@keyframes sparkle {
+@keyframes home-sparkle {
     0%, 100% { opacity: 0; transform: scale(0) rotate(0deg); }
     50% { opacity: 1; transform: scale(1) rotate(180deg); }
 }
@@ -51,13 +51,10 @@
     83% { box-shadow: 0 0 20px rgba(0, 0, 255, 0.4), 0 0 40px rgba(255, 0, 255, 0.2); }
     100% { box-shadow: 0 0 20px rgba(255, 0, 255, 0.4), 0 0 40px rgba(255, 0, 0, 0.2); }
 }
-@keyframes pulse-border-rainbow {
-    0%, 100% { border-color: rgba(255, 0, 0, 0.6); box-shadow: 0 0 15px rgba(255, 0, 0, 0.2); }
-    16% { border-color: rgba(255, 165, 0, 0.6); box-shadow: 0 0 15px rgba(255, 165, 0, 0.2); }
-    33% { border-color: rgba(255, 255, 0, 0.6); box-shadow: 0 0 15px rgba(255, 255, 0, 0.2); }
-    50% { border-color: rgba(0, 255, 0, 0.6); box-shadow: 0 0 15px rgba(0, 255, 0, 0.2); }
-    66% { border-color: rgba(0, 255, 255, 0.6); box-shadow: 0 0 15px rgba(0, 255, 255, 0.2); }
-    83% { border-color: rgba(255, 0, 255, 0.6); box-shadow: 0 0 15px rgba(255, 0, 255, 0.2); }
+/* The highlighted lesson: warm lamplight that breathes from sky blue to gold. */
+@keyframes lesson-lamplight {
+    0%, 100% { border-color: #60a5fa; box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.16), 0 10px 26px -8px rgba(59, 130, 246, 0.4); }
+    50% { border-color: #fbbf24; box-shadow: 0 0 0 5px rgba(251, 191, 36, 0.2), 0 14px 30px -8px rgba(245, 158, 11, 0.5); }
 }
 @keyframes float-hero {
     0%, 100% { transform: translateY(0) rotate(0deg); }
@@ -75,11 +72,6 @@
     25% { transform: rotate(-3deg); }
     75% { transform: rotate(3deg); }
 }
-@keyframes expand-width {
-    from { width: 0; }
-    to { width: 100%; }
-}
-
 /* 2. LAYOUT: The 3-Row Grid */
 .horizons-grid {
     display: grid;
@@ -227,7 +219,7 @@
     font-size: 0.55rem;
     color: #fde68a;
     text-shadow: 0 0 8px rgba(251, 191, 36, 0.9);
-    animation: sparkle 2.4s ease-in-out infinite;
+    animation: home-sparkle 2.4s ease-in-out infinite;
 }
 
 .date-pill--ceremony__spark--a {
@@ -1326,7 +1318,7 @@
 /* Active State */
 .schedule-card-square.active-lesson {
     border-color: #6366F1;
-    animation: pulse-border-rainbow 3s linear infinite, card-appear 0.6s ease-out;
+    animation: lesson-lamplight 4.2s ease-in-out infinite, card-appear 0.6s ease-out;
 }
 
 /* Locked State */
@@ -1509,7 +1501,7 @@
     position: absolute;
     inset: 0;
     background: linear-gradient(135deg, rgba(255,255,255,0.3) 0%, transparent 50%);
-    animation: shimmer 2s infinite;
+    animation: home-shimmer 2s infinite;
     background-size: 200% 200%;
 }
 #grand-guild-ceremony-btn-home > div:hover,

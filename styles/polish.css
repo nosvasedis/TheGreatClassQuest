@@ -50,6 +50,59 @@ body:not(.gcq-mobile) [id$="-modal"].fixed.inset-0.bg-black\/50 {
     background-color: rgba(15, 23, 42, 0.55);
 }
 
+/* ── The guiding star: every "please wait" ──────────────────────
+ * Font Awesome's grey spinner is redrawn as a small star pulling a comet's
+ * trail. Same markup everywhere (<i class="fas fa-spinner fa-spin">); it takes
+ * the colour and the size of the text around it. */
+:is(.fas, .fa-solid, .fa):is(.fa-spinner, .fa-circle-notch).fa-spin {
+    --fa-width: 1em;
+    --fa-animation-duration: 1.05s;
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: 1em;
+    height: 1em;
+    line-height: 1;
+    vertical-align: -0.125em;
+}
+
+:is(.fas, .fa-solid, .fa):is(.fa-spinner, .fa-circle-notch).fa-spin::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 20deg, transparent 8%, currentColor 94%, transparent 94%);
+    -webkit-mask: radial-gradient(closest-side, transparent 72%, #000 75%, #000 94%, transparent 97%);
+    mask: radial-gradient(closest-side, transparent 72%, #000 75%, #000 94%, transparent 97%);
+}
+
+:is(.fas, .fa-solid, .fa):is(.fa-spinner, .fa-circle-notch).fa-spin::after {
+    content: '';
+    position: absolute;
+    top: -0.17em;
+    left: 50%;
+    width: 0.52em;
+    height: 0.52em;
+    margin-left: -0.26em;
+    background: currentColor;
+    clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%);
+}
+
+/* ── Folding sections unfold instead of jumping open ──────────── */
+@keyframes gcq-unfold {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: none; }
+}
+
+details[open]::details-content {
+    animation: gcq-unfold 260ms var(--gcq-ease-out);
+}
+
+/* ── Plain checkboxes, radios and sliders wear the app's indigo ── */
+:where(input[type="checkbox"], input[type="radio"], input[type="range"], progress) {
+    accent-color: #6366f1;
+}
+
 /* ── Reduced-motion safety net ──────────────────────────────────
  * Many feature files handle this individually; this catches the rest.
  * Durations stay non-zero so animationend/transitionend still fire. */

@@ -30,6 +30,12 @@
     box-shadow: var(--gcq-shadow-2), inset 0 1px 0 rgba(255, 255, 255, 0.8);
     color: #0e7490;
     font-size: 1.45rem;
+    animation: gcq-empty-float 4.6s ease-in-out infinite;
+}
+
+@keyframes gcq-empty-float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-5px) rotate(-3deg); }
 }
 
 .gcq-empty__title {

@@ -331,7 +331,11 @@ export function renderManageClassesTab() {
     const list = document.getElementById('class-list');
     if (!list) return;
     if (state.get('allTeachersClasses').length === 0) {
-        list.innerHTML = `<p class="text-center text-gray-700 bg-white/50 p-4 rounded-2xl text-lg">You haven't created any classes yet.</p>`;
+        list.innerHTML = emptyStateHtml({
+            icon: 'fa-chess-rook',
+            title: 'No classes here yet',
+            line: 'Create your first class and its quest begins.'
+        });
         return;
     }
     const studentCounts = new Map();

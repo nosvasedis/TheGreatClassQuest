@@ -43,6 +43,7 @@ import '../../../../styles/teacher_settings.css';
 import '../../../../styles/quiz_setup.css';
 import '../../../../styles/award_stars.css';
 import '../../../../styles/boons.css';
+import '../../../../styles/plan_window.css';
 import { headerHTML, svgFiltersHTML } from '../../../../templates/app/header.js';
 import { navHTML } from '../../../../templates/app/nav.js';
 import { ceremonyHTML } from '../../../../templates/app/screens/ceremony.js';

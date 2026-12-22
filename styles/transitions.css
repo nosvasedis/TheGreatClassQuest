@@ -6,14 +6,16 @@ main {
     isolation: isolate;
 }
 
+/* --tab-dir (1, -1 or 0) is set by ui/tabs/navigation.js: a tab arrives from its own side
+   of the bottom bar. The leaving tab only fades: a transform there would move its fixed buttons. */
 @keyframes tab-fade-in {
     from {
         opacity: 0;
-        transform: translateY(12px);
+        transform: translate(calc(var(--tab-dir, 0) * 30px), 10px);
     }
     to {
         opacity: 1;
-        transform: translateY(0);
+        transform: translate(0, 0);
     }
 }
 

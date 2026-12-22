@@ -13,7 +13,7 @@
     }
 }
 
-@keyframes fade-in-up {
+@keyframes rise-in {
     from {
         opacity: 0;
         transform: translateY(20px);
@@ -30,7 +30,7 @@
 }
 
 .fade-in {
-    animation: fade-in-up 0.3s ease-out forwards;
+    animation: rise-in 0.3s ease-out forwards;
 }
 
 

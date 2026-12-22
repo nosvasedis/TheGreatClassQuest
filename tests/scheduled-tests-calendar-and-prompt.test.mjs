@@ -199,7 +199,9 @@ test('getDayAgenda exposes past November pending tests on the class chip (even i
     assert.equal(gho.testState, 'pending');
 });
 
-test('assessmentConfig finds pending November test from testHistory and selectPendingTestsToLog filters out future tests', () => {
+test('assessmentConfig finds pending November test from testHistory and selectPendingTestsToLog filters out future tests', (t) => {
+    // The fixture's "future" test is on 20 December 2026: keep today before it.
+    t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 10, 10).getTime() });
     const classData = {
         id: 'b-explorers',
         name: 'B Explorers',

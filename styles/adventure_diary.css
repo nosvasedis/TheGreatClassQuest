@@ -7,7 +7,8 @@
 
 #adventure-log-tab,
 .adventure-log-editor-overlay,
-#note-modal {
+#note-modal,
+#award-note-modal {
     --dl-paper: #fffaf0;
     --dl-paper-deep: #f8eed8;
     --dl-rule: rgba(59, 111, 160, 0.16);
@@ -1688,7 +1689,7 @@ body.adventure-log-editor-open { overflow: hidden; }
 }
 
 /* ─── STICKY NOTE (teacher's note for a page) ─────────────────────────────── */
-#note-modal .diary-sticky {
+:is(#note-modal, #award-note-modal) .diary-sticky {
     position: relative;
     width: min(100%, 26rem);
     padding: 1.9rem 1.6rem 1.3rem;
@@ -1698,6 +1699,14 @@ body.adventure-log-editor-open { overflow: hidden; }
     transform: rotate(-1.2deg);
     color: #3f3104;
 }
+
+/* The note swings in and settles at its tilt, as if just stuck on. */
+:is(#note-modal, #award-note-modal) .diary-sticky.modal-origin-start {
+    transform: translate(var(--modal-from-x, 0px), var(--modal-from-y, 18px)) rotate(-7deg) scale(0.86);
+}
+
+#award-note-modal .diary-sticky__title { margin-bottom: 0.9rem; }
+#award-note-modal .diary-sticky__actions { margin-top: 1rem; }
 
 .diary-sticky__tape {
     position: absolute;
@@ -1728,7 +1737,7 @@ body.adventure-log-editor-open { overflow: hidden; }
 
 .diary-sticky__page:empty { display: none; }
 
-#note-modal .diary-sticky__text {
+:is(#note-modal, #award-note-modal) .diary-sticky__text {
     width: 100%;
     padding: 0 0.1rem;
     border: none;
@@ -1744,7 +1753,7 @@ body.adventure-log-editor-open { overflow: hidden; }
     box-shadow: none;
 }
 
-#note-modal .diary-sticky__text::placeholder { color: rgba(63, 49, 4, 0.45); }
+:is(#note-modal, #award-note-modal) .diary-sticky__text::placeholder { color: rgba(63, 49, 4, 0.45); }
 
 .diary-sticky__hint {
     margin: 0.6rem 0 1rem;

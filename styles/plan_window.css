@@ -1,0 +1,133 @@
+/*
+ * plan_window.css: "Choose Your Quest Plan" (#pricing-modal in templates/modals/misc.js).
+ * A night sky over three plan cards that rise in turn. Pro stands a step higher.
+ * Loaded with ui/modals/base.js, not with the first paint.
+ */
+.pw-window {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 72rem;
+    height: 85vh;
+    overflow: hidden;
+    border-radius: 2rem;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    background: linear-gradient(180deg, #eef2ff 0%, #f8fafc 45%, #fffbeb 100%);
+    box-shadow: var(--gcq-shadow-5), 0 0 0 6px rgba(255, 255, 255, 0.18);
+}
+
+.pw-sky {
+    position: relative;
+    flex: none;
+    padding: 1.6rem 4rem 1.7rem;
+    overflow: hidden;
+    text-align: center;
+    color: #fff;
+    background:
+        radial-gradient(60% 130% at 50% 130%, rgba(251, 191, 36, 0.5), transparent 70%),
+        radial-gradient(45% 120% at 12% 0%, rgba(56, 189, 248, 0.45), transparent 70%),
+        linear-gradient(120deg, #312e81 0%, #4c1d95 55%, #6d28d9 100%);
+}
+.pw-sky::before,
+.pw-sky::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(1.5px 1.5px at 8% 30%, #fff, transparent),
+        radial-gradient(2px 2px at 21% 68%, #fde68a, transparent),
+        radial-gradient(1.5px 1.5px at 34% 22%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 66% 26%, #fff, transparent),
+        radial-gradient(2px 2px at 79% 62%, #bae6fd, transparent),
+        radial-gradient(1.5px 1.5px at 92% 34%, #fff, transparent);
+    animation: pw-stars 4.5s ease-in-out infinite;
+}
+.pw-sky::after { transform: scaleX(-1) translateY(12%); animation-delay: -2.2s; }
+.pw-sky > * { position: relative; z-index: 1; }
+.pw-sky__title { font-family: var(--gcq-font-title); font-size: 1.9rem; line-height: 1.15; text-shadow: 0 2px 10px rgba(30, 10, 80, 0.45); }
+.pw-sky__line { margin-top: 0.35rem; color: #e0e7ff; }
+
+.pw-body { flex: 1 1 auto; overflow-y: auto; padding: 1.75rem 1.5rem 1.5rem; }
+.pw-plans { display: grid; gap: 1.5rem; align-items: start; }
+
+.pw-plan {
+    --pw-a: #0ea5e9;
+    --pw-b: #0369a1;
+    --pw-glow: rgba(14, 165, 233, 0.35);
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--gcq-radius-lg);
+    background: #fff;
+    border: 1.5px solid color-mix(in srgb, var(--pw-a) 45%, #fff);
+    box-shadow: var(--gcq-shadow-3);
+    transition: translate 0.35s var(--gcq-ease-out), box-shadow 0.35s ease-out;
+}
+.pw-plan--pro { --pw-a: #6366f1; --pw-b: #4338ca; --pw-glow: rgba(99, 102, 241, 0.42); }
+.pw-plan--elite { --pw-a: #c026d3; --pw-b: #7e22ce; --pw-glow: rgba(168, 85, 247, 0.42); }
+
+#pricing-modal:not(.hidden) .pw-plan { animation: pw-rise 0.6s var(--gcq-ease-out) both; }
+#pricing-modal:not(.hidden) .pw-plan:nth-child(1) { animation-delay: 0.12s; }
+#pricing-modal:not(.hidden) .pw-plan:nth-child(2) { animation-delay: 0.2s; }
+#pricing-modal:not(.hidden) .pw-plan:nth-child(3) { animation-delay: 0.28s; }
+
+.pw-plan__head {
+    position: relative;
+    padding: 1.35rem 1rem 1.1rem;
+    text-align: center;
+    color: #fff;
+    background:
+        radial-gradient(90% 90% at 50% 0%, rgba(255, 255, 255, 0.32), transparent 65%),
+        linear-gradient(160deg, var(--pw-a), var(--pw-b));
+}
+.pw-plan__name { font-family: var(--gcq-font-title); font-size: 1.6rem; margin-bottom: 0.25rem; }
+.pw-plan__line { font-size: 0.875rem; color: rgba(255, 255, 255, 0.92); }
+.pw-plan__ribbon {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 1;
+    padding: 0.3rem 0.8rem;
+    border-bottom-left-radius: 0.9rem;
+    font-family: var(--gcq-font-display);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #713f12;
+    background: linear-gradient(135deg, #fef3c7, #fbbf24);
+}
+.pw-plan__list { padding: 1.1rem 1.1rem 1.35rem; }
+.pw-plan__list h4 { margin-bottom: 0.7rem; font-family: var(--gcq-font-display); font-weight: 700; color: var(--pw-b); }
+.pw-plan__list li { color: #334155; line-height: 1.4; }
+.pw-plan__list .fa-check { color: var(--pw-a); }
+
+.pw-why {
+    margin-top: 1.75rem;
+    padding: 1.15rem 1.25rem;
+    border-radius: var(--gcq-radius-lg);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    background: linear-gradient(135deg, #fffbeb, #ffffff);
+    color: #475569;
+}
+.pw-why h4 { font-family: var(--gcq-font-display); font-weight: 700; color: #92400e; }
+
+@media (min-width: 768px) {
+    .pw-plans { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 0.6rem; }
+    .pw-plan--pro { margin-top: -0.6rem; box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.14), 0 22px 44px -18px var(--pw-glow); }
+}
+@media (hover: hover) and (pointer: fine) {
+    .pw-plan:hover { translate: 0 -6px; box-shadow: 0 26px 48px -18px var(--pw-glow); }
+}
+@media (max-width: 767px) {
+    .pw-sky { padding: 1.25rem 3.25rem 1.3rem; }
+    .pw-sky__title { font-size: 1.45rem; }
+    .pw-body { padding: 1.1rem 1rem; }
+}
+
+@keyframes pw-stars { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@keyframes pw-rise { from { opacity: 0; transform: translateY(26px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .pw-sky::before, .pw-sky::after, #pricing-modal:not(.hidden) .pw-plan { animation: none; }
+}

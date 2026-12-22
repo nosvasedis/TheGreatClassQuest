@@ -19,21 +19,6 @@
     filter: drop-shadow(0 2px 2px rgba(0,0,0,0.1));
 }
 
-.dashboard-hero-bg {
-    background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%);
-    position: relative;
-    overflow: hidden;
-}
-.dashboard-hero-bg::before {
-    content: '';
-    position: absolute;
-    top: -50%; left: -50%;
-    width: 200%; height: 200%;
-    background: radial-gradient(circle, rgba(255,255,255,0.8) 0%, transparent 60%);
-    opacity: 0.6;
-    animation: pulse-subtle 10s infinite;
-}
-
 /* Shared round close button (used by several modals). */
 .premium-close-btn {
     border: 1px solid rgba(148, 163, 184, 0.38);
@@ -119,21 +104,6 @@
 .greeting-emoji-anim {
     display: inline-block;
     animation: float-up-down 3s ease-in-out infinite;
-}
-
-/* Skeleton Loading */
-.skeleton {
-    background: #e5e7eb;
-    background-image: linear-gradient(to right, #e5e7eb 0%, #f3f4f6 20%, #e5e7eb 40%, #e5e7eb 100%);
-    background-repeat: no-repeat;
-    background-size: 800px 100%; 
-    animation: shimmer 1.5s infinite linear forwards;
-    border-radius: 0.5rem;
-}
-
-@keyframes shimmer {
-    0% { background-position: -468px 0; }
-    100% { background-position: 468px 0; }
 }
 
 /* Master Tool Mini-Buttons */

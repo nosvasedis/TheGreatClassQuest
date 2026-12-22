@@ -526,8 +526,8 @@
 }
 .fp-item.is-epic::after { animation-delay: 1.5s; }
 @keyframes fp-shine {
-    0%, 70% { left: -60%; }
-    100% { left: 130%; }
+    0%, 70% { transform: translateX(0); }
+    100% { transform: translateX(475%); }
 }
 .fp-item__gem {
     position: absolute;

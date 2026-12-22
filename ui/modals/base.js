@@ -2,6 +2,7 @@
 
 // --- IMPORTS ---
 import '../../styles/confirm_dialog.css';
+import '../../styles/plan_window.css';
 import { isSecretaryOfficeActive, openOfficeModal, closeOfficeModal } from '../../features/secretary/officeModal.js';
 
 // State and Constants
@@ -13,6 +14,7 @@ import { loadLeagueControlStyles } from '../leagueControlsStyles.js';
 // Actions and Effects
 import { playSound } from '../../audio.js';
 import { isSpeaking, stopSpeech } from '../../features/tts.js';
+import { modalOrigin } from '../motionCore.mjs';
 
 // Helper function to populate date dropdowns
 export function populateDateDropdowns(monthSelectId, daySelectId, dateString) { // dateString is YYYY-MM-DD
@@ -49,6 +51,12 @@ export function getCurrentlySelectedDayCell() {
 
 // Exit keyframes hideModal waits for (logo-picker-out = lighter exit for the emoji-heavy logo picker).
 const MODAL_EXIT_ANIMATIONS = new Set(['modal-shell-pop-out', 'logo-picker-out']);
+
+// The last press anywhere, so the next window can lean in from that side.
+let lastPress = null;
+document.addEventListener('pointerdown', (e) => {
+    lastPress = { x: e.clientX, y: e.clientY, at: performance.now() };
+}, { capture: true, passive: true });
 
 export function showAnimatedModal(modalId) {
     const modal = document.getElementById(modalId);
@@ -89,6 +97,9 @@ export function showAnimatedModal(modalId) {
 
     modal.classList.remove('hidden');
     if (innerContent) {
+        const from = modalOrigin(lastPress, { width: window.innerWidth, height: window.innerHeight }, performance.now());
+        innerContent.style.setProperty('--modal-from-x', `${from.x}px`);
+        innerContent.style.setProperty('--modal-from-y', `${from.y}px`);
         innerContent.classList.add('modal-origin-start');
         innerContent.classList.remove('pop-out');
     }
@@ -266,7 +277,7 @@ export function hideModal(modalId) {
             innerContent.classList.remove('is-modal-exiting', 'modal-origin-start');
         } else {
             innerContent.classList.add('is-modal-exiting');
-            modal.style.transition = 'background-color 0.32s ease';
+            modal.style.transition = 'background-color 0.24s ease';
             requestAnimationFrame(() => {
                 modal.style.backgroundColor = 'rgba(0, 0, 0, 0)';
             });

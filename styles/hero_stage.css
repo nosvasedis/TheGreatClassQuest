@@ -233,7 +233,7 @@
     background: conic-gradient(from 0deg, var(--hs-aura), #fbbf24, var(--hs-accent), #38bdf8, var(--hs-aura));
     filter: blur(10px);
     opacity: 0.85;
-    animation: hs-spin 10s linear infinite, hs-pulse 3.6s ease-in-out infinite;
+    animation: hero-stage-spin 10s linear infinite, hs-pulse 3.6s ease-in-out infinite;
 }
 .hs-runes {
     position: absolute;
@@ -242,11 +242,11 @@
     height: calc(100% + 2.3rem);
     fill: none;
     pointer-events: none;
-    animation: hs-spin 30s linear infinite reverse;
+    animation: hero-stage-spin 30s linear infinite reverse;
 }
 .hs-runes-dash { stroke: rgba(253, 230, 138, 0.75); stroke-width: 1.4; stroke-dasharray: 1 7; stroke-linecap: round; }
 .hs-runes-line { stroke: rgba(253, 230, 138, 0.25); stroke-width: 1; }
-@keyframes hs-spin { to { transform: rotate(360deg); } }
+@keyframes hero-stage-spin { to { transform: rotate(360deg); } }
 @keyframes hs-pulse { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
 
 .hs-portrait-slot.clarity-glimmer { animation: clarity-glimmer-avatar 1.2s ease-out; }
@@ -310,7 +310,7 @@
 
 /* Entrance: each block rises in after the portrait lands. */
 .hero-stage.active :is(.hs-id, .hs-medals, .hs-path, .hs-spells, .hs-satchel, .hs-actions) {
-    animation: hs-rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: hero-stage-rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .hero-stage.active .hs-id { animation-delay: 0.12s; }
 .hero-stage.active .hs-medals { animation-delay: 0.2s; }
@@ -319,7 +319,7 @@
 .hero-stage.active .hs-satchel { animation-delay: 0.4s; }
 .hero-stage.active .hs-actions { animation-delay: 0.48s; }
 .hs-body.is-refreshed > * { animation: none !important; }
-@keyframes hs-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes hero-stage-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 /* ── Medallions: month stars, year stars, Gold ── */
 .hs-medals {

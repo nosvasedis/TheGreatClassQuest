@@ -150,14 +150,14 @@
     height: 0.7rem;
     background: #fcd34d;
     clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-    animation: hb-twinkle 3.6s ease-in-out infinite;
+    animation: boon-twinkle 3.6s ease-in-out infinite;
 }
 
 .hb-sky__twinkle--1 { top: 1.4rem; left: 44%; }
 .hb-sky__twinkle--2 { top: 9.5rem; left: 8%; animation-delay: 1.2s; transform: scale(0.7); }
 .hb-sky__twinkle--3 { top: 7.8rem; right: 9%; animation-delay: 2.3s; }
 
-@keyframes hb-twinkle {
+@keyframes boon-twinkle {
     0%, 100% { opacity: 0.25; transform: scale(0.6); }
     50% { opacity: 1; transform: scale(1); }
 }

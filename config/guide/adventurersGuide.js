@@ -378,7 +378,7 @@ export const GUIDE_CHAPTERS = {
                 {
                     id: 'quiet-dragon', icon: 'fa-dragon', name: 'The Quiet Dragon', tier: 'starter',
                     where: 'The dragon on the projector remote (Q), or the header button (Settings, Profile)',
-                    text: `A noise meter for writing time and tests. Pick how quiet (Test silence, Whispers, Soft voices), how long (5 to 30 calm minutes) and the dragon's gift: Gold or a Calm Star for every hero here, a Team Quest boost, and/or a classroom treat you give in person. The microphone only measures loudness; nothing is recorded or sent. The dragon stirs as the room gets louder and wakes if it stays loud; then the moon clock waits for calm. It never takes anything away. Teacher speaking (Space) stops it listening while you talk. A finished sleep counts as a completed class bounty.`,
+                    text: `A noise meter for writing time and tests. Pick how quiet (Test silence, Whispers, Soft voices), how long (5 to 30 calm minutes) and the dragon's gift: Gold or a Calm Star for every hero here, a Team Quest boost, and/or a classroom treat you give in person. The microphone only measures loudness; nothing is recorded or sent. The dragon stirs as the room gets louder and wakes if it stays loud; then the quiet time ends with no gift, and you can try again. It never takes anything away. Teacher speaking (Space) stops it listening while you talk. A finished sleep counts as a completed class bounty.`,
                     why: 'The room can see its own calm, and quiet work earns something real.',
                     keys: 'noise meter quiet calm silence microphone volume loud dragon test writing time'
                 },
@@ -586,7 +586,7 @@ export const GUIDE_CHAPTERS = {
                 },
                 {
                     id: 'quiet-dragon-class', icon: 'fa-dragon', name: 'The Quiet Dragon', tier: 'starter',
-                    text: `Sometimes a dragon falls asleep on the big screen while we work. If the room stays calm, it sleeps, its hoard grows, and when the time is up it leaves the class a gift. If we get loud, it wakes up and the clock waits until we are calm again. It only listens to how loud we are, never to what we say.`,
+                    text: `Sometimes a dragon falls asleep on the big screen while we work. If the room stays calm, it sleeps, its hoard grows, and when the time is up it leaves the class a gift. If we get loud, it wakes up with a roar and leaves no gift this time, but we can try again. It only listens to how loud we are, never to what we say.`,
                     keys: 'quiet dragon noise calm'
                 },
                 {

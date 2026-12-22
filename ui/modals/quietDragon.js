@@ -16,9 +16,11 @@
 import { quietly } from '../../utils/runtimeMetrics.js';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
 import '../../styles/quiet_dragon.css';
+import '../../styles/quiet_dragon_lair.css';
 import { quietDragonSound, warmQuietDragonSounds } from '../../features/quietDragonSounds.js';
 import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { quietDragonHtml } from '../quietDragonArt.js';
+import { firstPicturesReady, allPicturesReady, releasePictures } from '../quietDragonPictures.js';
 import { portalAvailable, pointOf, openGate, closeGate, frames } from '../quietDragonPortal.js';
 import { lairBackHtml, lairFrontHtml, journeyHtml, flyCamera, settleCamera, CAVE_Z_END, easeInCamera } from '../quietDragonCave.js';
 import {
@@ -130,8 +132,15 @@ export function openQuietDragon({ from = 'header', lite: forceLite = null, origi
         if (camera) camera.play();
         else arrive();
     };
-    // The sounds are built before anything moves (building them mid-animation dropped frames).
-    const warmed = Promise.race([warmQuietDragonSounds().catch(() => {}), new Promise((r) => setTimeout(r, 320))]);
+    // The sounds are built and the first pictures decoded before anything moves (doing either
+    // mid-animation dropped frames). Neither is waited for long: a slow line opens all the same.
+    const warmed = Promise.all([
+        Promise.race([warmQuietDragonSounds().catch(() => {}), new Promise((r) => setTimeout(r, 320))]),
+        firstPicturesReady(1500)
+    ]);
+    // The other poses follow. Until they are here the sleeping dragon only opens its eye.
+    const el = stage;
+    warmed.then(allPicturesReady).then(() => el.classList.add('has-poses'));
     if (gate) {
         const at = pointOf(origin) || { x: window.innerWidth / 2, y: window.innerHeight * 0.62, size: 30 };
         warmed.then(() => (stage && seq === openSeq ? openGate(at, { lite, cover: reveal, sound: () => quietDragonSound('open') }) : false))
@@ -218,6 +227,7 @@ function closeQuietDragon() {
     el.classList.remove('is-in');
     const putAway = () => {
         el.remove();
+        if (!stage) releasePictures();
         document.body.classList.remove('qd-open');
     };
     if (gate) {
@@ -271,13 +281,7 @@ function burstHtml(lite) {
 function sceneHtml(lite, journey) {
     return `
     <div class="qd-world">
-        <div class="qd-sky" aria-hidden="true">
-            <div class="qd-stars">${starsHtml(lite)}</div>
-            ${lite ? '' : '<i class="qd-shooting"></i>'}
-        </div>
-        ${lite ? '' : '<div class="qd-aurora" aria-hidden="true"><i></i><i></i></div>'}
-        ${lairBackHtml()}
-        <div class="qd-beam" aria-hidden="true"></div>
+        ${lairBackHtml(`<i class="qd-moon"></i><div class="qd-stars">${starsHtml(lite)}</div>${lite ? '' : '<i class="qd-shooting"></i>'}`)}
         <div class="qd-glow" aria-hidden="true"></div>
         <div class="qd-rays" aria-hidden="true"></div>
         ${lite ? '' : `<div class="qd-embers" aria-hidden="true">${'<i></i>'.repeat(12)}</div>`}
@@ -290,6 +294,7 @@ function sceneHtml(lite, journey) {
         </div>
         ${lite ? '' : `<div class="qd-lull" aria-hidden="true">${'<i></i>'.repeat(16)}</div>`}
         ${lairFrontHtml()}
+        <div class="qd-dim" aria-hidden="true"></div>
     </div>
     <div class="qd-alarm" aria-hidden="true"></div>
     <div class="qd-flash" aria-hidden="true"></div>
@@ -698,6 +703,8 @@ function setHoard(progress, { celebrate = false } = {}) {
             g.classList.add('is-new');
         }
     });
+    // The lair warms from moonlight to gold as the calm minutes add up.
+    stage?.style.setProperty('--qd-rich', (pieces / HOARD_PIECES).toFixed(3));
     stage?.querySelectorAll('[data-pip]').forEach((p) => p.classList.toggle('is-lit', Number(p.dataset.pip) <= pieces));
 }
 

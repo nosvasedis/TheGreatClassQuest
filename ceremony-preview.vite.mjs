@@ -52,6 +52,8 @@ export async function getDocs(q) {
     const docs = rows.map((row) => ({ id: row.id, data: () => clone(row), exists: () => true }));
     return { docs, empty: !docs.length, size: docs.length, forEach: (fn) => docs.forEach(fn) };
 }
+export const getDocsFromCache = getDocs;
+export async function countDocs(q) { return (await getDocs(q)).size; }
 export function onSnapshot() { return () => {}; }
 export function writeBatch() { return { set() { return this; }, update() { return this; }, delete() { return this; }, async commit() {} }; }
 export async function runTransaction(_db, fn) { return fn({ get: getDoc, set: setDoc, update: updateDoc, delete: deleteDoc }); }

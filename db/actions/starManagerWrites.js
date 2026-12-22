@@ -85,6 +85,8 @@ async function addMissedStarsForStudent({ student, logDate, stars, reason, now, 
                 scoreData.activeSchoolYearKey || state.getActiveSchoolYearKey(),
             ));
         }
+        // Tells every device to read this child's archived months again.
+        if (historyRef) updates.historyChangedAt = serverTimestamp();
         transaction.update(scoreRef, updates);
     });
 

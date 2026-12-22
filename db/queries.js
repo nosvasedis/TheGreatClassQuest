@@ -1,10 +1,19 @@
 // /db/queries.js
 
 import { quietly } from '../utils/runtimeMetrics.js';
-import { db, collection, query, where, getDocs, orderBy } from '../firebase.js';
+import { db, collection, query, where, getDocs, getDocsFromCache, countDocs, orderBy } from '../firebase.js';
+import { createMonthRowsReader, isSettledMonth } from '../features/finishedMonthsCore.mjs';
+import { trustedStore } from '../utils/deviceCache.js';
 import { parseDDMMYYYY, getLocalIsoDateString } from '../utils.js';
 import * as state from '../state.js';
 import { PUBLIC_DATA_PATH } from '../utils/tenant.mjs';
+
+const readMonthRows = createMonthRowsReader({
+    marks: {
+        get: (key) => trustedStore.get(`gcq_month_rows_v1:${key}`),
+        set: (key, count) => trustedStore.set(`gcq_month_rows_v1:${key}`, count)
+    }
+});
 
 function resolveYearKey(options = {}) {
     if (options.schoolYearKey) return options.schoolYearKey;
@@ -101,7 +110,9 @@ export async function fetchAllWrittenScoresForStudent(studentId, options = {}) {
 }
 
 /**
- * CORRECTED: Fetches all award log entries for a specific month using a Timestamp query.
+ * Fetches all award log entries for a specific month using a Timestamp query. A finished month is
+ * remembered and only checked again (features/finishedMonthsCore.mjs). Pass `fresh: true` where
+ * notes are shown or results are locked: an edited note cannot be noticed by the check.
  * @param {number} year 
  * @param {number} month (1-12)
  * @returns {Promise<Array>} A promise that resolves to an array of log documents.
@@ -121,8 +132,18 @@ export async function fetchLogsForMonth(year, month, options = {}) {
     );
     
     try {
-        const snapshot = await getDocs(logsQuery);
-        return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        const rowsOf = (snapshot) => snapshot.docs.map((row) => ({ id: row.id, ...row.data() }));
+        return await readMonthRows({
+            key: `${publicDataPath}|${resolveYearKey(options) || 'all'}|${year}-${month}`,
+            settled: isSettledMonth(year, month),
+            fresh: options.fresh === true,
+            readServer: async () => {
+                const snapshot = await getDocs(logsQuery);
+                return { rows: rowsOf(snapshot), fromServer: !snapshot.metadata?.fromCache };
+            },
+            readDevice: async () => rowsOf(await getDocsFromCache(logsQuery)),
+            countServer: () => countDocs(logsQuery)
+        });
     } catch (error) {
         if (error.code === 'failed-precondition') {
             console.error("Firestore query failed. Index needed for award_log on 'createdAt'. The console error message from Firebase should contain a link to create it automatically.", error);

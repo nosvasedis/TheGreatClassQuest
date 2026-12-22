@@ -27,6 +27,21 @@ export function saveDeviceCacheChoice(choice) {
     window.localStorage.setItem(CACHE_CHOICE_KEY, choice === 'trusted' ? 'trusted' : 'shared');
 }
 
+/**
+ * A small JSON note kept between visits, only on a device the teacher marked as their own.
+ * On a shared device nothing is stored and `get` answers null.
+ */
+export const trustedStore = {
+    get(key) {
+        if (getDeviceCacheChoice() !== 'trusted') return null;
+        try { return JSON.parse(window.localStorage.getItem(key)); } catch { return null; }
+    },
+    set(key, value) {
+        if (getDeviceCacheChoice() !== 'trusted') return;
+        try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* full or blocked: read again next time */ }
+    }
+};
+
 export function clearLocalAppData() {
     if (typeof window === 'undefined') return;
     const preservedCacheChoice = window.localStorage.getItem(CACHE_CHOICE_KEY);

@@ -8,6 +8,8 @@ import {
 import { setSchoolYearOpeningDay } from "./utils/schoolYearOpening.mjs";
 import { setSchoolCalendarSource, setSchoolCalendarMilestones, toIsoDay } from "./utils/schoolCalendar.mjs";
 import { applyMovableNamedays } from "./features/namedayCalendar.mjs";
+import { historySignature, staleHistoryIds } from "./features/finishedMonthsCore.mjs";
+import { trustedStore } from "./utils/deviceCache.js";
 
 // --- Internal State Store ---
 let state = {};
@@ -115,7 +117,6 @@ function getDefaultState() {
         guildChampions: {}, // keyed by guildId → { studentId, studentName, avatar, monthlyStars }
         fortuneWheelLog: [], // Recent wheel results for current viewed class
         unsubscribeFortuneWheelLog: () => {},
-        allMonthlyHistory: {},
         currentlySelectedDayCell: null,
         currentLogFilter: { classId: null, month: "" },
         currentStoryData: {},
@@ -658,9 +659,6 @@ export function setAllGuildScores(scores) {
     state.allGuildScoresLoaded = true;
     _notify("allGuildScores");
 }
-export function setAllMonthlyHistory(history) {
-    state.allMonthlyHistory = history;
-}
 export function setCurrentlySelectedDayCell(cell) {
     state.currentlySelectedDayCell = cell;
 }
@@ -772,13 +770,16 @@ export function setUnsubscribeShopItems(func) {
     state.unsubscribeShopItems = func;
 }
 
-// Helper to fetch history (internal use)
+// Archived month totals already read: "school|year|month" -> { studentId: [signature, stars | null] }.
+const monthTotals = new Map();
+const monthTotalReads = new Map();
+
+/**
+ * Every child's archived stars for one month. A child's total is read again only when their
+ * live record says an earlier month changed (features/finishedMonthsCore.mjs).
+ */
 export async function fetchMonthlyHistory(monthKey, options = {}) {
-    const allMonthlyHistory = get("allMonthlyHistory");
     const activeYearKey = options.schoolYearKey || getActiveSchoolYearKey();
-    const cacheKey = `${activeYearKey || "legacy"}:${monthKey}`;
-    if (allMonthlyHistory[cacheKey]) return allMonthlyHistory[cacheKey];
-    if (!options.schoolYearKey && allMonthlyHistory[monthKey]) return allMonthlyHistory[monthKey];
 
     const contentEl = document.getElementById("history-modal-content");
     if (
@@ -789,44 +790,52 @@ export async function fetchMonthlyHistory(monthKey, options = {}) {
         contentEl.innerHTML = `<p class="text-center text-gray-500"><i class="fas fa-spinner fa-spin mr-2"></i>Loading historical data...</p>`;
     }
 
-    const { doc: docRef, getDoc, db } = await import("./firebase.js");
-    const { PUBLIC_DATA_PATH } = await import("./utils/tenant.mjs");
-
     if (!activeYearKey) {
         throw new Error("School year unavailable; historical reads are blocked.");
     }
+    const { PUBLIC_DATA_PATH } = await import("./utils/tenant.mjs");
+    const cacheKey = `${PUBLIC_DATA_PATH}|${activeYearKey}|${monthKey}`;
 
+    // Screens that ask for the same month together share one read.
+    if (!monthTotalReads.has(cacheKey)) {
+        monthTotalReads.set(cacheKey, readMonthTotals(cacheKey, monthKey, activeYearKey, PUBLIC_DATA_PATH)
+            .finally(() => monthTotalReads.delete(cacheKey)));
+    }
+    return { ...(await monthTotalReads.get(cacheKey)) };
+}
+
+async function readMonthTotals(cacheKey, monthKey, activeYearKey, dataRoot) {
+    const storeKey = `gcq_month_totals_v1:${cacheKey}`;
+    const remembered = { ...(monthTotals.get(cacheKey) || trustedStore.get(storeKey)) };
     // One read per student of this school (each history doc is named by its month), instead
     // of a collection-group query that would span every school in the project.
     const studentIds = [...new Set((get("allStudents") || []).map((student) => student?.id).filter(Boolean))];
+    const scoresById = new Map((get("allStudentScores") || []).map((score) => [score.id, score]));
     try {
-        const snaps = await Promise.all(studentIds.map((studentId) => getDoc(
-            docRef(db, `${PUBLIC_DATA_PATH}/student_scores/${studentId}/monthly_history/${monthKey}`)
-        )));
-        const scores = {};
-        snaps.forEach((doc) => {
-            if (!doc.exists()) return;
-            const data = doc.data();
-            if (data.schoolYearKey !== activeYearKey || data.month !== monthKey) return;
-            if (
-                options.schoolYearKey &&
-                data.schoolYearKey &&
-                data.schoolYearKey !== options.schoolYearKey
-            ) {
-                return;
+        const stale = staleHistoryIds(studentIds, scoresById, remembered);
+        if (stale.length) {
+            const { doc: docRef, getDoc, db } = await import("./firebase.js");
+            const snaps = await Promise.all(stale.map((studentId) => getDoc(
+                docRef(db, `${dataRoot}/student_scores/${studentId}/monthly_history/${monthKey}`)
+            )));
+            snaps.forEach((snap, index) => {
+                const data = snap.exists() ? snap.data() : null;
+                const mismatch = !data || data.schoolYearKey !== activeYearKey || data.month !== monthKey;
+                // The signature from before the read: a change made meanwhile is read next time.
+                const signature = snap.metadata?.fromCache ? null : historySignature(scoresById.get(stale[index]));
+                remembered[stale[index]] = [signature, mismatch ? null : data.stars || 0];
+            });
+            // Before the live scores arrive nothing can vouch for a total, so nothing is kept.
+            if (scoresById.size) {
+                monthTotals.set(cacheKey, remembered);
+                trustedStore.set(storeKey, remembered);
             }
-            const studentId = doc.ref.parent.parent.id;
-            scores[studentId] = data.stars || 0;
-        });
-        allMonthlyHistory[cacheKey] = scores;
-        if (!options.schoolYearKey) allMonthlyHistory[monthKey] = scores;
-        set("allMonthlyHistory", allMonthlyHistory);
-        return scores;
+        }
+        return Object.fromEntries(studentIds
+            .filter((id) => remembered[id] && remembered[id][1] !== null)
+            .map((id) => [id, remembered[id][1]]));
     } catch (error) {
         console.error("Error fetching monthly history:", error);
-        allMonthlyHistory[cacheKey] = {};
-        if (!options.schoolYearKey) allMonthlyHistory[monthKey] = {};
-        set("allMonthlyHistory", allMonthlyHistory);
         return {};
     }
 }

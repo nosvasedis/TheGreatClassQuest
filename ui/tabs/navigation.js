@@ -241,6 +241,8 @@ export async function applyTabPrimaryRefresh(tabId, opts = {}) {
         activateDataFeature('attendance');
         if (tabId === 'guilds-tab' || tabId === 'class-leaderboard-tab' || tabId === 'student-leaderboard-tab') {
             activateDataFeature('guilds');
+            // Stays open afterwards: reopening it would read the whole year's spins again.
+            activateDataFeature('wheelLog');
         } else {
             deactivateDataFeature('guilds');
         }

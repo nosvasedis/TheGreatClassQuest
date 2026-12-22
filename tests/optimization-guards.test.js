@@ -25,6 +25,9 @@ test('login and listener hydration contain no automatic maintenance writes', () 
   assert.match(listeners, /registerFeatureListener\("guilds"/);
   assert.match(listeners, /export function deactivateDataFeature/);
   assert.match(read('ui/tabs/navigation.js'), /deactivateDataFeature\('guilds'\)/);
+  // The year's wheel log is costly to reopen, so leaving the Guild Hall must not close it.
+  assert.match(read('ui/tabs/navigation.js'), /activateDataFeature\('wheelLog'\)/);
+  assert.doesNotMatch(read('ui/tabs/navigation.js'), /deactivateDataFeature\('wheelLog'\)/);
 });
 
 test('normal startup is fail-closed and server-filtered to the active year', () => {

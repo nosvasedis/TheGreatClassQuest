@@ -260,7 +260,7 @@ export function setupUIListeners() {
             try {
                 // Import query dynamically
                 const { fetchLogsForMonth: fetchLogs } = await import('../../db/queries.js');
-                logsForView = await fetchLogs(year, month);
+                logsForView = await fetchLogs(year, month, { fresh: true });
 
                 // Render with fetched data
                 import('../tabs/index.js').then(m => m.renderCalendarTab(logsForView));

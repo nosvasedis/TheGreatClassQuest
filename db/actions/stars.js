@@ -955,6 +955,8 @@ export async function handleDeleteAwardLog(logId) {
             const historyDoc = historyRef ? await transaction.get(historyRef) : null;
             if (scoreDoc.exists()) {
                 const updates = { totalStars: increment(-starCredit) };
+                // Tells every device to read this child's archived months again.
+                if (historyDoc?.exists()) updates.historyChangedAt = serverTimestamp();
                 if (isCurrentMonth) {
                     Object.assign(updates, monthlyStarsChange(transaction, studentId, scoreDoc.data(), -starCredit));
                 } else if (counterHoldsLogMonth) {

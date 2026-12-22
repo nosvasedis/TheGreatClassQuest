@@ -164,7 +164,7 @@ async function readMonthHeroStars(monthKey, { throwOnError = false, cache = new 
     const readRaw = (key, options = {}) => {
         if (!cache.has(key)) {
             const [y, m] = key.split('-').map(Number);
-            cache.set(key, fetchLogsForMonth(y, m, options));
+            cache.set(key, fetchLogsForMonth(y, m, { ...options, fresh: true }));
         }
         return cache.get(key);
     };
@@ -480,7 +480,7 @@ async function loadMonthMoments() {
         const students = (state.get('allStudents') || []).filter((s) => s.classId === classId && existedByMonthEnd(s, monthKey));
         const scores = state.get('allStudentScores') || [];
         const [logs, oaths, quizzes] = await Promise.all([
-            ceremonyData.monthLogs || withinTime(fetchLogsForMonth(year, month), 4000, []),
+            ceremonyData.monthLogs || withinTime(fetchLogsForMonth(year, month, { fresh: true }), 4000, []),
             (state.get('allEmberOaths') || []).length
                 ? state.get('allEmberOaths')
                 : withinTime(import('../db/actions/emberOaths.js').then((m) => m.loadEmberOaths(classId)), 3500, []),
@@ -630,7 +630,7 @@ function persistCeremonyPlayback() {
 async function loadGrowthCeremonyData() {
     const [year, month] = ceremonyData.monthKey.split('-').map(Number);
     // As in the arena: an unreadable month must not be locked into the snapshot.
-    const logs = await fetchLogsForMonth(year, month, { throwOnError: true });
+    const logs = await fetchLogsForMonth(year, month, { throwOnError: true, fresh: true });
     if (!logs.length && !ceremonyData.replay) throw new Error('The month read as empty; not locking the ceremony.');
     ceremonyData.monthLogs = logs;
     const previousDate = new Date(year, month - 2, 1);

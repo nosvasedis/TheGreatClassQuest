@@ -93,9 +93,11 @@ const featureListenerCleanups = new Map([
     ["guilds", () => {
         state.get("unsubscribeGuildScores")();
         state.get("unsubscribeGuildChampions")();
-        state.get("unsubscribeFortuneWheelLog")();
         state.setUnsubscribeGuildScores(() => {});
         state.setUnsubscribeGuildChampions(() => {});
+    }],
+    ["wheelLog", () => {
+        state.get("unsubscribeFortuneWheelLog")();
         state.setUnsubscribeFortuneWheelLog(() => {});
     }],
 ]);
@@ -1677,6 +1679,12 @@ export async function setupDataListeners(
     // Guild Champions are worked out from this month's live stars (features/guildScoring.js
     // getGuildChampionsForMonth), so the old guild_champions collection is no longer read.
 
+    });
+
+    // Its own feature, and once opened it stays open (ui/tabs/navigation.js): the log is the
+    // whole year's spins and rarely changes, so re-reading it on every return is the costly part.
+    // The four guild_scores documents are the opposite: they change with every star.
+    registerFeatureListener("wheelLog", () => {
     // Fortune's Wheel Log — this school year only. Sort client-side so the
     // listener can use the automatic schoolYearKey index (no composite needed).
     const wheelLogQuery = query(

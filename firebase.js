@@ -19,6 +19,8 @@ import {
     addDoc as firestoreAddDoc,
     getDoc as firestoreGetDoc,
     getDocs as firestoreGetDocs,
+    getDocsFromCache,
+    getCountFromServer as firestoreGetCountFromServer,
     deleteDoc as firestoreDeleteDoc,
     updateDoc as firestoreUpdateDoc,
     collection, 
@@ -108,6 +110,12 @@ function getDocs(...args) {
     });
 }
 
+/** How many documents match, for 1 read per 1,000 of them. */
+function countDocs(target) {
+    recordMetric('queriesStarted');
+    return firestoreGetCountFromServer(target).then((snapshot) => snapshot.data().count);
+}
+
 function onSnapshot(target, onNext, onError, onCompletion) {
     recordMetric('queriesStarted');
     recordMetric('listenersAttached');
@@ -180,6 +188,8 @@ export {
     addDoc,
     getDoc,
     getDocs,
+    getDocsFromCache,
+    countDocs,
     deleteDoc,
     updateDoc,
     collection,

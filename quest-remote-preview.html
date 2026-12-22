@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Quest Remote preview</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Fredoka+One&family=Open+Sans:wght@400;600;700&family=Lora:ital,wght@0,400;0,700;1,400&family=Cinzel:wght@600;700&family=Cinzel+Decorative:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    html, body { margin: 0; min-height: 100%; background: #dff1ff; }
+    .pv-nav { position: fixed; left: 8px; bottom: 8px; z-index: 2147483001; display: flex; flex-wrap: wrap; gap: 5px; max-width: 96vw; padding: 7px; border-radius: 12px; background: rgba(15, 23, 42, 0.85); font: 600 11px system-ui; }
+    .pv-nav a { padding: 3px 8px; border-radius: 99px; color: #fff; background: rgba(255, 255, 255, 0.14); text-decoration: none; }
+    body.pv-shot .pv-nav { display: none; }
+    .pv-app { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; font-family: 'Fredoka', sans-serif; color: #1e3a8a; background: linear-gradient(#a5d8ff, #eaf7ff 60%, #c9f2c7); }
+    .pv-app b { font: 400 3rem 'Fredoka One', sans-serif; }
+  </style>
+</head>
+<body>
+  <div class="pv-nav" id="pv-nav"></div>
+  <script type="module" src="/quest-remote-preview.js"></script>
+</body>
+</html>

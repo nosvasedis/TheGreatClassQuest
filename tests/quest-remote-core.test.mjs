@@ -1212,3 +1212,20 @@ test('the Wand celebrates each crowning once and carries the music switch', asyn
     assert.doesNotMatch(duelsWandHtml(base), /qwd-crowned/, 'nothing to celebrate before the first crown');
     assert.match(duelsWandHtml({ ...base, music: false }), /aria-pressed="false"/);
 });
+
+test('Storybook Wand: strip controls, one-tap stars, jump chips and the timer buttons on the computer', async () => {
+    const { nowStripHtml, awardSheetHtml, stageHtml, padGroups } = await import('../features/questRemote/remoteWandView.mjs');
+    const { timerHtml } = await import('../features/questRemote/remoteStageView.mjs');
+    const strip = nowStripHtml({ title: 'Award Stars', blackout: true }, { mode: 'stars', lastStar: { who: '<Maya>', stars: 2 } });
+    assert.match(strip, /data-qw="undo-last"/);
+    assert.match(strip, /qw-quick__btn--curtain/);
+    assert.ok(!strip.includes('<Maya>'));
+    assert.doesNotMatch(nowStripHtml({ title: 'Award Stars' }, { mode: 'magic', lastStar: { who: 'Maya', stars: 2 } }), /undo-last/);
+    const hero = { id: 'h1', first: 'Maya', stars: 0 };
+    assert.equal((awardSheetHtml(hero, { reason: 'focus' }).match(/data-qw-give="[123]"/g) || []).length, 3);
+    const pad = Array.from({ length: 14 }, (_, i) => ({ id: `p${i}`, label: `B${i}`, group: i < 7 ? 'One' : 'Two' }));
+    assert.equal(padGroups(pad).length, 2);
+    assert.match(stageHtml({ pad }, {}), /data-qw-group/);
+    assert.doesNotMatch(stageHtml({ pad: pad.slice(0, 5) }, {}), /data-qw-group/);
+    for (const act of ['toggle', 'add', 'stop']) assert.match(timerHtml({}), new RegExp(`data-qr-timer="${act}"`));
+});

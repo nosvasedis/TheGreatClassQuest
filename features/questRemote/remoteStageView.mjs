@@ -32,17 +32,18 @@ export function bindingHtml({ qrSvg = '', code = '', lite = false, bound = false
     <div class="qr-bind__sky" aria-hidden="true">${skyStars(lite ? 18 : 46)}</div>
     <div class="qr-bind__card">
         <button type="button" class="qr-bind__x" data-qr-close aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
-        <p class="qr-bind__eyebrow"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Quest Remote</p>
-        <h2 id="qr-bind-title" class="qr-bind__title">${bound ? 'The Wand is awake' : 'Wake the Wand'}</h2>
-        <p class="qr-bind__lead" data-qr-lead>${bound
-        ? 'Your phone now commands this screen. Award stars, crown heroes, spin the wheel, run the show.'
-        : 'Point your phone’s camera at the circle. Your phone becomes the Wand for this screen.'}</p>
         <div class="qr-circle${bound ? ' is-bound' : ''}">
             <div class="qr-ring" aria-hidden="true">${runes}</div>
             <div class="qr-circle__halo" aria-hidden="true"></div>
             <div class="qr-circle__qr" data-qr-target>${qrSvg || '<span class="qr-circle__loading" role="img" aria-label="Drawing the circle"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i></span>'}</div>
             <div class="qr-circle__seal" aria-hidden="true"><i class="fas fa-wand-magic-sparkles"></i></div>
         </div>
+        <div class="qr-bind__side">
+        <p class="qr-bind__eyebrow"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Quest Remote</p>
+        <h2 id="qr-bind-title" class="qr-bind__title">${bound ? 'The Wand is awake' : 'Wake the Wand'}</h2>
+        <p class="qr-bind__lead" data-qr-lead>${bound
+        ? 'Your phone now commands this screen. Award stars, crown heroes, spin the wheel, run the show.'
+        : 'Point your phone’s camera at the circle. Your phone becomes the Wand for this screen.'}</p>
         <div class="qr-code" role="img" aria-label="Wand code ${esc(String(code).split('').join(' '))}">${codeHtml}</div>
         <p class="qr-bind__status" data-qr-status role="status">${bound ? '<i class="fas fa-circle-check"></i> Bound to your phone' : '<span class="qr-dots" aria-hidden="true"><i></i><i></i><i></i></span> Waiting for your Wand…'}</p>
         <div class="qr-bind__actions">
@@ -50,6 +51,7 @@ export function bindingHtml({ qrSvg = '', code = '', lite = false, bound = false
             <button type="button" class="qr-btn qr-btn--gold" data-qr-close>${bound ? 'Begin' : 'Keep it waiting'}</button>
         </div>
         <p class="qr-bind__hint">No camera? On your phone, open <b>More › Quest Remote</b> and choose this screen.</p>
+        </div>
     </div>`;
 }
 
@@ -100,6 +102,11 @@ export function timerHtml({ label = 'Timer', seconds = 30, remainingMs = seconds
             <span class="qr-timer__label">${esc(label)}</span>
             <strong class="qr-timer__clock" data-qr-clock>${formatTimerClock(remainingMs)}</strong>
         </div>
+    </div>
+    <div class="qr-timer__ctrl">
+        <button type="button" data-qr-timer="toggle" aria-label="${paused ? 'Resume the timer' : 'Pause the timer'}"><i class="fas ${paused ? 'fa-play' : 'fa-pause'}" aria-hidden="true"></i></button>
+        <button type="button" data-qr-timer="add" aria-label="Add 30 seconds">+30</button>
+        <button type="button" data-qr-timer="stop" aria-label="Stop the timer"><i class="fas fa-stop" aria-hidden="true"></i></button>
     </div>`;
 }
 
@@ -112,7 +119,7 @@ export function curtainHtml({ lite = false } = {}) {
         ${lite ? '' : '<span class="qr-curtain__glow" aria-hidden="true"></span>'}
         <i class="fas fa-eye" aria-hidden="true"></i>
         <strong>Eyes on me</strong>
-        <small>The Wand has paused the screen</small>
+        <small>Click anywhere to lift the curtain</small>
     </div>`;
 }
 

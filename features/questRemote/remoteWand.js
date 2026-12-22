@@ -43,6 +43,7 @@ const LITE = (() => { try { return detectLowPowerTier(); } catch { return false;
 const STILL = (() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })();
 const ROOT_ID = 'quest-wand';
 const HOLD_MS = 1500;
+const UNDO_MS = 60_000;
 
 let wand = null;
 
@@ -78,6 +79,7 @@ export async function openWand({ sessionId = '' } = {}) {
         multi: false,
         picked: new Set(),
         padOpen: false,
+        padGroup: '',
         lastHtml: '',
         lastNow: '',
         sessionId: '',
@@ -92,7 +94,9 @@ export async function openWand({ sessionId = '' } = {}) {
         lastResultSeq: 0,
         lastPanelKind: '',
         sheetKind: '',
-        award: { heroIds: [], reason: '', size: 'auto' },
+        award: { heroIds: [], reason: '' },
+        // the last star sent, while it can still be taken back from the strip: { ids, who, stars, at }
+        lastAward: null,
         pending: new Map(),
         classOverride: '',
         gesture: false,
@@ -232,7 +236,7 @@ function endSession(w = wand) {
     w.wakeLock = null;
     if (w.sheetKind) closeSheet();
     Object.assign(w, {
-        stage: null, secret: null, hostId: '', boundWandId: '', classOverride: '', classOverrideAt: 0, multi: false,
+        lastAward: null, padGroup: '', stage: null, secret: null, hostId: '', boundWandId: '', classOverride: '', classOverrideAt: 0, multi: false,
         timerKey: '', timerBase: null, clockId: 0, clockBase: null, lastPanelKind: '', lastNow: '', lastHtml: '', centredTab: ''
     });
     w.pending.clear();
@@ -342,6 +346,7 @@ function onSession(data, { fromCache = false } = {}) {
         // Another class is in the room: last class's picks and award sheet go.
         wand.picked.clear();
         wand.multi = false;
+        wand.lastAward = null;
         if (wand.sheetKind === 'award') closeSheet();
     }
     syncLink();
@@ -414,6 +419,7 @@ function showResult(result) {
     if (!result.ok) {
         // The projector said no: undo anything shown optimistically.
         wand.pending.clear();
+        wand.lastAward = null;
         wand.classOverride = '';
         if (wand.mode === 'stars') render();
         buzz([40, 50, 40]);
@@ -765,6 +771,7 @@ function setMode(mode) {
     });
     if (mode !== 'stars') { wand.multi = false; wand.picked.clear(); }
     wand.padOpen = false;
+    wand.padGroup = '';
     wand.lastHtml = '';
     wand.main.scrollTop = 0;
     if (mode === 'magic' || wand.stage?.panel?.kind === 'picker') startMotion(); else stopMotion(wand);
@@ -792,7 +799,7 @@ function render({ fresh = false } = {}) {
             multi: wand.multi, picked: [...wand.picked], note: starsNote(wand.stage), waiting: wand.waiting
         });
     } else if (wand.mode === 'stage') {
-        html = stageHtml(stage, { secret: wand.secret, castAllowed: (t) => !TAB_FEATURE_FLAGS[t.tab] || canUseFeature(TAB_FEATURE_FLAGS[t.tab]), padOpen: wand.padOpen });
+        html = stageHtml(stage, { secret: wand.secret, castAllowed: (t) => !TAB_FEATURE_FLAGS[t.tab] || canUseFeature(TAB_FEATURE_FLAGS[t.tab]), padOpen: wand.padOpen, padGroup: wand.padGroup });
     } else if (wand.mode === 'magic') {
         html = magicHtml(stage, { canCrown: canUseFeature('adventureLog'), canWheel: canUseFeature('guilds') });
     } else if (wand.mode === 'lesson') {
@@ -829,11 +836,12 @@ function render({ fresh = false } = {}) {
         row.scrollTo({ left: Math.max(0, onCloud.offsetLeft - (row.clientWidth - onCloud.offsetWidth) / 2), behavior: fresh || STILL ? 'auto' : 'smooth' });
     }
     wand.centredTab = onTab;
-    const now = nowStripHtml(wand.stage);
+    if (wand.lastAward && Date.now() - wand.lastAward.at > UNDO_MS) wand.lastAward = null;
+    const now = nowStripHtml(wand.stage, { mode: wand.mode, lastStar: wand.lastAward });
     if (now !== wand.lastNow) {
         wand.lastNow = now;
         const strip = wand.root.querySelector('[data-qw-now]');
-        if (strip) { strip.innerHTML = now; strip.hidden = !now; }
+        if (strip) { morphInto(strip, now); strip.hidden = !now; }
     }
     const chip = wand.root.querySelector('[data-qw-class]');
     const label = classLabel() || (wand.stage ? 'General' : 'Class');
@@ -1052,15 +1060,15 @@ function awardHeroes() {
 function renderAwardSheet() {
     const heroes = awardHeroes();
     if (!heroes.length) { closeSheet(); return; }
-    wand.sheet.innerHTML = awardSheetHtml(heroes.length > 1 ? heroes : heroes[0], { reason: wand.award.reason, size: wand.award.size });
+    wand.sheet.innerHTML = awardSheetHtml(heroes.length > 1 ? heroes : heroes[0], { reason: wand.award.reason });
 }
 
 function openAward(heroIds) {
-    // A fresh award starts with no virtue picked: the teacher names it each time; the size is remembered.
-    wand.award = { heroIds, reason: '', size: wand.award.size || 'auto' };
+    // A fresh award starts with no virtue picked: the teacher names it each time.
+    wand.award = { heroIds, reason: '' };
     const heroes = awardHeroes();
     if (!heroes.length) return;
-    openSheet('award', awardSheetHtml(heroes.length > 1 ? heroes : heroes[0], { reason: '', size: wand.award.size }));
+    openSheet('award', awardSheetHtml(heroes.length > 1 ? heroes : heroes[0], { reason: '' }));
     buzz(8);
 }
 
@@ -1077,22 +1085,34 @@ function sendStar(stars) {
     if (!sent) return;
     buzz(stars >= 3 ? [20, 30, 20, 30, 60] : stars === 2 ? [20, 30, 40] : [30]);
     const starEl = wand.sheet.querySelector('[data-qw-star]');
-    starEl?.classList.add('is-flying', `is-flying--${stars}`);
+    starEl?.classList.add('is-flying');
+    // one star per award: a second tap while it flies must not send another
+    wand.sheet.querySelectorAll('[data-qw-give], [data-qw-star]').forEach((b) => { b.disabled = true; });
     wand.suppressNextOk = sent === 1;
     const ids = heroes.map((h) => h.id);
     const who = sent === 1 ? heroes[0].first : `${sent} heroes`;
+    wand.lastAward = { ids, who, stars, at: Date.now() };
     setTimeout(() => {
         closeSheet();
         wand.multi = false;
         wand.picked.clear();
         render();
-        toast(`${'★'.repeat(stars)} on its way to ${who}`, 'ok', {
-            action: {
-                label: 'Undo',
-                run: () => { ids.forEach((id) => { send('undo', { studentId: id }); wand.pending.delete(id); }); render(); buzz(15); }
-            }
-        });
+        toast(`${'★'.repeat(stars)} on its way to ${who}`);
     }, STILL ? 60 : 420);
+}
+
+/** Takes back the star just sent (the strip's Undo): one command per hero, and only what was sent stays undone. */
+function undoLastAward() {
+    const last = wand?.lastAward;
+    if (!last) return;
+    const left = last.ids.filter((id) => {
+        if (!send('undo', { studentId: id })) return true;
+        wand.pending.delete(id);
+        return false;
+    });
+    wand.lastAward = left.length ? { ...last, ids: left, who: left.length === 1 ? last.who : `${left.length} heroes` } : null;
+    buzz(15);
+    render();
 }
 
 // ─── Events ─────────────────────────────────────────────────────────────────
@@ -1146,7 +1166,7 @@ function wireEvents(root) {
             const knob = t.closest('[data-qw-sling-knob]');
             if (knob && !knob.disabled) { if (send('wheel', { action: 'spin', power: 0.6 })) buzz([30, 20, 60]); return; }
             const star = t.closest('[data-qw-star]');
-            if (star && !star.disabled) { sendStar(wand.award.size === 'auto' ? 1 : Number(wand.award.size)); return; }
+            if (star && !star.disabled) { sendStar(1); return; }
         }
         const act = t.closest('[data-qw]')?.dataset.qw;
         if (act === 'leave') { buzz(10); closeWand(); return; }
@@ -1166,6 +1186,9 @@ function wireEvents(root) {
         if (act === 'tl-save') { saveTeamLook(); return; }
         if (act === 'to-stage') { buzz(6); setMode('stage'); return; }
         if (act === 'to-stars') { buzz(6); setMode('stars'); return; }
+        if (act === 'undo-last') { undoLastAward(); return; }
+        const group = t.closest('[data-qw-group]');
+        if (group) { wand.padGroup = group.dataset.qwGroup; buzz(6); render(); return; }
         if (act === 'pad-toggle') { wand.padOpen = !wand.padOpen; render(); return; }
         const game = t.closest('[data-qw-game]');
         if (game) {
@@ -1182,7 +1205,7 @@ function wireEvents(root) {
         }
         if (act === 'undo') {
             const id = t.closest('[data-id]')?.dataset.id;
-            if (id && send('undo', { studentId: id })) { wand.pending.delete(id); buzz(15); closeSheet(); }
+            if (id && send('undo', { studentId: id })) { wand.pending.delete(id); if (wand.lastAward?.ids.includes(id)) wand.lastAward = null; buzz(15); closeSheet(); render(); }
             return;
         }
         if (act === 'shake-pick') { enableMotionPermission(); summon(); return; }
@@ -1224,8 +1247,8 @@ function wireEvents(root) {
         if (hero) { onHeroTap(hero.dataset.qwHero); return; }
         const virtue = t.closest('[data-qw-virtue]');
         if (virtue) { wand.award.reason = virtue.dataset.qwVirtue; buzz(8); renderAwardSheet(); return; }
-        const size = t.closest('[data-qw-size]');
-        if (size) { wand.award.size = size.dataset.qwSize; buzz(6); renderAwardSheet(); return; }
+        const give = t.closest('[data-qw-give]');
+        if (give) { if (!give.disabled) sendStar(Number(give.dataset.qwGive)); return; }
         const att = t.closest('[data-qw-att]');
         if (att) { if (send('attendance', { studentId: att.dataset.id, action: att.dataset.qwAtt })) { buzz(12); closeSheet(); } return; }
         const classOpt = t.closest('[data-qw-classid]');
@@ -1248,7 +1271,7 @@ function wireEvents(root) {
             const payload = datasetPayload(cmdEl);
             // A quick double tap must not start a timer, a wheel or a show twice. Points, scrolling and
             // keys stay rapid-fire.
-            const repeatable = type === 'scroll' || type === 'key'
+            const repeatable = type === 'scroll' || type === 'key' || (type === 'timer' && payload.action === 'add')
                 || (type === 'showdown' && ['point', 'minus', 'duel-point', 'duel-pick'].includes(payload.action));
             const nowMs = performance.now();
             if (!repeatable && nowMs - (Number(cmdEl.dataset.qwSentAt) || 0) < 650) return;
@@ -1437,11 +1460,10 @@ function startFlick(e, star) {
             const recentDt = Math.max(16, now - ref.t);
             const speed = recentUp / recentDt;
             const up = -totalDy;
-            const fixed = wand.award.size === 'auto' ? null : Number(wand.award.size);
             const effectiveDt = speed > 0 ? up / speed : Infinity;
-            let stars = cancelled ? 0 : classifyFlick({ dy: totalDy, dx: totalDx, dtMs: effectiveDt }, { fixedStars: fixed });
+            let stars = cancelled ? 0 : classifyFlick({ dy: totalDy, dx: totalDx, dtMs: effectiveDt });
             const tapped = Math.abs(totalDy) < 10 && Math.abs(totalDx) < 10 && now - t0 < 400;
-            if (!stars && tapped && !cancelled) stars = fixed || 1;
+            if (!stars && tapped && !cancelled) stars = 1;
             if (stars) {
                 star.style.transform = '';
                 sendStar(stars);

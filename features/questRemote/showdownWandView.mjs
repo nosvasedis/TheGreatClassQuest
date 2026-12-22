@@ -115,9 +115,9 @@ export function forgeHtml(model) {
 
         <div class="qw-forge__card">
             <h3 class="qw-forge__h"><span>2</span> The game</h3>
-            <div class="qw-modes" role="radiogroup" aria-label="Which game">${FORGE_MODES.map((g) => {
+            <div class="qw-games" role="radiogroup" aria-label="Which game">${FORGE_MODES.map((g) => {
         const block = modeBlock(g.key, m);
-        return `<button type="button" class="qw-split qw-mode qw-mode--${g.key}${g.key === mode.key ? ' is-on' : ''}" data-qw-rule="mode" data-value="${g.key}" role="radio" aria-checked="${g.key === mode.key}"${block ? ' disabled' : ''}>
+        return `<button type="button" class="qw-split qw-game qw-game--${g.key}${g.key === mode.key ? ' is-on' : ''}" data-qw-rule="mode" data-value="${g.key}" role="radio" aria-checked="${g.key === mode.key}"${block ? ' disabled' : ''}>
                     <span class="qw-split__icon" aria-hidden="true"><i class="fas ${g.icon}"></i></span><b>${esc(g.label)}</b>${block ? `<small>${esc(block)}</small>` : ''}</button>`;
     }).join('')}</div>
             <p class="qw-hint">${esc(mode.hint)}</p>
@@ -187,7 +187,6 @@ export function wordsPanelHtml(words) {
     </div>`;
 }
 
-/** The host console while the show runs. `points` is the value the next tap gives (1–3). */
 /** The deck's question on the phone: the right answer ticked (only the teacher sees this), and Reveal. */
 function cardHtml(panel, secret) {
     if (!panel.q) return '';

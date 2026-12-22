@@ -112,7 +112,7 @@ export function showWand(view = 'stars') {
   qw.style.setProperty('--mode-i', String(Math.max(0, WAND_MODES.findIndex((m) => m.key === mode))));
   qw.querySelectorAll('[data-qw-mode]').forEach((b) => b.classList.toggle('is-on', b.dataset.qwMode === mode));
   const now = qw.querySelector('[data-qw-now]');
-  if (now) now.innerHTML = nowStripHtml({ tab: 'about-tab', title: 'Home', covered: false, timer: mode === 'lesson' ? { remainingMs: 42000, total: 60, label: 'Pair' } : null });
+  if (now) now.innerHTML = nowStripHtml({ tab: 'about-tab', title: 'Home', covered: false, timer: mode === 'lesson' ? { remainingMs: 42000, total: 60, label: 'Pair' } : null }, { mode });
   const sd = sampleShowdown();
   const stage = buildStageSummary({
     surface: 'overlay', tab: 'guilds-tab', title: "Fortune's Wheel",
@@ -134,7 +134,7 @@ export function showWand(view = 'stars') {
   qw.querySelector('[data-qw-main]').innerHTML = `<div class="qw-view">${html}</div>`;
   if (view === 'award') {
     const sheet = qw.querySelector('[data-qw-sheet]');
-    sheet.innerHTML = awardSheetHtml(HEROES[1], { reason: 'teamwork', size: 'auto' });
+    sheet.innerHTML = awardSheetHtml(HEROES[1], { reason: 'teamwork' });
     sheet.classList.add('is-open');
   }
 }

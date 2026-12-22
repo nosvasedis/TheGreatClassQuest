@@ -902,13 +902,26 @@ function runTimer(cmd, p) {
     else if (p.action === 'stop') stopTimer();
     else if (p.action === 'pause') pauseTimer(true);
     else if (p.action === 'resume') pauseTimer(false);
-    else if (p.action === 'add' && timer && !timer.done) {
-        // +30 s keeps a paused timer paused.
-        const paused = timer.pausedLeft != null;
-        startTimer(Math.round(timer.remaining() / 1000) + 30, timer.label, timer.total + 30);
-        if (paused) pauseTimer(true);
-    }
+    else if (p.action === 'add') addToTimer();
     return report(cmd, true, '');
+}
+
+/** +30 s; a paused timer stays paused. */
+function addToTimer() {
+    if (!timer || timer.done) return;
+    const paused = timer.pausedLeft != null;
+    startTimer(Math.round(timer.remaining() / 1000) + 30, timer.label, timer.total + 30);
+    if (paused) pauseTimer(true);
+}
+
+/** The timer's own buttons on the computer do exactly what the Wand's do. */
+function onTimerClick(e) {
+    const act = e.target.closest?.('[data-qr-timer]')?.dataset.qrTimer;
+    if (!act || !timer) return;
+    playSound('click');
+    if (act === 'toggle') pauseTimer(timer.pausedLeft == null);
+    else if (act === 'add') addToTimer();
+    else if (act === 'stop') stopTimer();
 }
 
 function timerLabel(seconds) {
@@ -926,6 +939,7 @@ function startTimer(seconds, label, totalSeconds = seconds) {
         el.className = `qr-timer${LITE ? ' qr-lite' : ''}`;
         el.dataset.qrIgnore = '';
         el.setAttribute('role', 'timer');
+        el.addEventListener('click', onTimerClick);
         document.body.appendChild(el);
     }
     const endsAt = performance.now() + seconds * 1000;
@@ -976,6 +990,11 @@ function pauseTimer(pause) {
         timer.endsAt = performance.now() + timer.pausedLeft;
         timer.pausedLeft = null;
         ring?.classList.remove('is-paused');
+    }
+    const btn = timer.el.querySelector('[data-qr-timer="toggle"]');
+    if (btn) {
+        btn.setAttribute('aria-label', pause ? 'Resume the timer' : 'Pause the timer');
+        btn.innerHTML = `<i class="fas ${pause ? 'fa-play' : 'fa-pause'}" aria-hidden="true"></i>`;
     }
     scheduleStage(0);
 }
@@ -1089,8 +1108,6 @@ async function showBeacon(x, y) {
     setTimeout(() => { el.classList.add('is-leaving'); setTimeout(() => el.remove(), 500); }, 3600);
 }
 
-let spotTimer = 0;
-
 /** Hero Spotlight: the room dims and a beam falls on one hero, to call them up or celebrate them. */
 async function openSpotlight(student) {
     let el = document.getElementById('qr-spotlight');
@@ -1105,7 +1122,6 @@ async function openSpotlight(student) {
         el.addEventListener('click', () => closeSpotlight());
         document.body.appendChild(el);
     }
-    clearTimeout(spotTimer);
     el.innerHTML = spotlightHtml({ name: firstName(student), avatar: student.avatar || '' });
     el.classList.remove('is-leaving', 'is-on');
     void el.offsetWidth;
@@ -1114,12 +1130,11 @@ async function openSpotlight(student) {
     playQuizShowSfx('land');
     await wait(isStillFx() ? 0 : 420);
     burstOn(el.querySelector('.qr-spot__face') || el, { color: '#fde047', count: LITE ? 10 : 24 });
-    spotTimer = setTimeout(() => closeSpotlight(), 9000);
+    // It stays while the hero has the floor: a click on the screen or the Wand's strip closes it.
     scheduleStage(0);
 }
 
 function closeSpotlight({ quiet = false } = {}) {
-    clearTimeout(spotTimer);
     const el = document.getElementById('qr-spotlight');
     if (!el) return;
     if (quiet || isStillFx()) { el.remove(); scheduleStage(0); return; }

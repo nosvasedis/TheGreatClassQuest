@@ -1,7 +1,8 @@
 // features/questRemote/remoteWandView.mjs — Quest Remote, the Wand's phone screens (pure markup).
 // No DOM, no state: remoteWand.js feeds plain data. Styles: styles/quest_remote_wand.css.
-// Built for one thumb on a 360–430px phone: 48px+ targets, one scroll column, the four modes at the
-// bottom, and the projector's screens drawn as the same clouds the class sees in the dock.
+// The look is the storybook one Hero Duels has on the projector: cream paper cards with an ink outline
+// on a dusk sky, toy buttons that press down. Built for one thumb on a 360–430px phone: 48px targets,
+// one scroll column, the five modes at the bottom, the projector's screens as the dock's own clouds.
 
 import { forgeHtml, arenaHtml, finaleHtml } from './showdownWandView.mjs';
 import { CLASS_GENERAL, CLASS_FOLLOW, WAND_VIRTUES, CAST_TABS, TIMER_PRESETS, CHARM_SOUNDS, CUSTOM_TIMER_MIN, CUSTOM_TIMER_MAX, formatTimerClock } from './remoteCore.mjs';
@@ -26,13 +27,22 @@ export const WAND_MODES = Object.freeze([
 /** How many Stage Pad buttons show before "Show all". */
 export const PAD_PREVIEW = 12;
 
+/** The dusk sky behind every screen: a moon, the castle and the hills of the Quest World. */
+const SKY_SVG = `<svg class="qw-sky__land" viewBox="0 0 400 220" preserveAspectRatio="xMidYMax slice">
+    <path fill="#6d4bb8" opacity=".55" d="M0 122 52 74l38 34 46-62 58 66 40-36 52 48 44-40 70 56v98H0z"/>
+    <path fill="#432c86" d="M262 118v-34h6v-8h5v8h7v-8h5v8h5V58l9-16 9 16v26h6v-8h5v8h6v-8h5v8h6v34z"/>
+    <path fill="#fcd34d" d="M297 66h4v8h-4zM276 96h4v7h-4zM317 96h4v7h-4z"/>
+    <path fill="#36236f" d="M0 156c52-34 104-30 156-8s120 4 244-32v104H0z"/>
+    <path fill="#26174f" d="M0 186c80-28 142-14 214 2s126 4 186-18v50H0z"/>
+</svg>`;
+
 export function wandShellHtml({ lite = false } = {}) {
     return `
-    <div class="qw-sky" aria-hidden="true">${lite ? '' : '<i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>'}</div>
+    <div class="qw-sky" aria-hidden="true"><span class="qw-sky__moon"></span>${lite ? '' : '<i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>'}${SKY_SVG}</div>
     <header class="qw-top">
         <button type="button" class="qw-iconbtn" data-qw="leave" aria-label="Put the Wand down"><i class="fas fa-xmark" aria-hidden="true"></i></button>
-        <button type="button" class="qw-brand" data-qw="spells" title="Recent spells">
-            <span class="qw-brand__seal" aria-hidden="true"><span class="qw-brand__gem"><i class="fas fa-wand-magic-sparkles"></i><span class="qw-brand__glint"></span></span><i class="fas fa-clock-rotate-left qw-brand__log"></i></span>
+        <button type="button" class="qw-brand" data-qw="spells" title="Recent spells and disconnect">
+            <span class="qw-brand__seal" aria-hidden="true"><i class="fas fa-wand-magic-sparkles"></i></span>
             <span class="qw-brand__text">
                 <b>Quest Remote</b>
                 <span class="qw-link" data-qw-link data-state="connecting" role="status"><span class="qw-link__dot" aria-hidden="true"></span><span data-qw-link-text>Connecting…</span></span>
@@ -40,30 +50,44 @@ export function wandShellHtml({ lite = false } = {}) {
         </button>
         <button type="button" class="qw-classchip" data-qw="class" title="Choose the class"><span data-qw-class>Class</span><i class="fas fa-chevron-down" aria-hidden="true"></i></button>
     </header>
-    <button type="button" class="qw-now" data-qw="to-stage" data-qw-now title="Open Screen mode"></button>
+    <div class="qw-now" data-qw-now role="group" aria-label="On the projector"></div>
     <div class="qw-toast" data-qw-toast role="status" aria-live="polite"></div>
     <main class="qw-main" data-qw-main></main>
     <nav class="qw-modes" aria-label="Wand modes" style="--n:${WAND_MODES.length}">
         <span class="qw-modes__tip" aria-hidden="true"></span>
-        ${WAND_MODES.map((m) => `<button type="button" class="qw-mode" data-qw-mode="${m.key}" aria-label="${m.label}"><span class="qw-mode__pill" aria-hidden="true"><i class="fas ${m.icon}"></i></span><span class="qw-mode__label">${m.label}</span></button>`).join('')}
+        ${WAND_MODES.map((m) => `<button type="button" class="qw-mode" data-qw-mode="${m.key}" aria-label="${m.label}"><i class="fas ${m.icon}" aria-hidden="true"></i><span class="qw-mode__label">${m.label}</span></button>`).join('')}
     </nav>
     <div class="qw-sheet" data-qw-sheet aria-hidden="true"></div>
     <div class="qw-sparks" data-qw-sparks aria-hidden="true"></div>`;
 }
 
-/** The strip under the header: what the class sees right now (tap → Screen mode). */
-export function nowStripHtml(stage) {
+/**
+ * The strip under the header: what the class sees right now (tap → Screen mode), and under it a control
+ * for whatever is running (timer, curtain, spotlight, the star just sent), so no mode has to be left to
+ * stop it. Lesson mode draws its own timer, curtain and spotlight, so there the strip keeps to the screen.
+ * `lastStar`: { who, stars } while the last star can still be taken back.
+ */
+export function nowStripHtml(stage, { mode = '', lastStar = null } = {}) {
     if (!stage) return '';
     const cast = castOf(stage.tab);
-    const panelIcon = { quiz: 'fa-question', wheel: 'fa-dharmachakra', picker: 'fa-hand-sparkles', wall: 'fa-tv', dragon: 'fa-dragon', showdown: 'fa-bolt' }[stage.panel?.kind];
+    const panelIcon = { quiz: 'fa-question', wheel: 'fa-dharmachakra', picker: 'fa-hand-sparkles', wall: 'fa-tv', dragon: 'fa-dragon', showdown: 'fa-bolt', duels: 'fa-khanda' }[stage.panel?.kind];
     const icon = panelIcon || (stage.covered ? 'fa-window-maximize' : cast?.icon || 'fa-display');
-    const colour = !stage.covered && cast ? `--now-from:${cast.from};--now-to:${cast.to}` : '';
-    return `<span class="qw-now__cloud" style="${colour}" aria-hidden="true"><i class="fas ${icon}"></i></span>
-        <span class="qw-now__text"><small>On the projector</small><b>${esc(stage.title || cast?.label || '…')}</b></span>
-        ${stage.blackout ? '<span class="qw-now__tag"><i class="fas fa-eye"></i> Curtain</span>' : ''}
-        ${stage.spotlight ? '<span class="qw-now__tag"><i class="fas fa-lightbulb"></i> Spotlight</span>' : ''}
-        ${stage.timer && !stage.timer.done ? `<span class="qw-now__tag qw-now__tag--timer" data-qw-timer-left>${formatTimerClock(stage.timer.remainingMs)}</span>` : ''}
-        <i class="fas fa-chevron-right qw-now__go" aria-hidden="true"></i>`;
+    const colour = !stage.covered && !panelIcon && cast ? `--now-from:${cast.from};--now-to:${cast.to}` : '';
+    const t = stage.timer && !stage.timer.done ? stage.timer : null;
+    const own = mode === 'lesson';
+    const quick = [
+        t && !own ? `<span class="qw-quick__timer" data-qw-key="q-timer"><i class="fas fa-hourglass-half" aria-hidden="true"></i><b data-qw-timer-left>${formatTimerClock(t.remainingMs)}</b>
+            <button type="button" data-qw-cmd="timer" data-action="${t.paused ? 'resume' : 'pause'}" aria-label="${t.paused ? 'Resume the timer' : 'Pause the timer'}"><i class="fas ${t.paused ? 'fa-play' : 'fa-pause'}" aria-hidden="true"></i></button>
+            <button type="button" data-qw-cmd="timer" data-action="add" aria-label="Add 30 seconds">+30</button>
+            <button type="button" data-qw-cmd="timer" data-action="stop" aria-label="Stop the timer"><i class="fas fa-stop" aria-hidden="true"></i></button></span>` : '',
+        stage.blackout && !own ? '<button type="button" class="qw-quick__btn qw-quick__btn--curtain" data-qw-key="q-curtain" data-qw-cmd="blackout" data-on="false"><i class="fas fa-sun" aria-hidden="true"></i> Lift the curtain</button>' : '',
+        stage.spotlight && !own ? '<button type="button" class="qw-quick__btn" data-qw-key="q-spot" data-qw-cmd="charm" data-action="unspot"><i class="fas fa-lightbulb" aria-hidden="true"></i> Close the spotlight</button>' : '',
+        lastStar && mode === 'stars' ? `<button type="button" class="qw-quick__btn" data-qw-key="q-undo" data-qw="undo-last"><i class="fas fa-rotate-left" aria-hidden="true"></i> Undo ${'★'.repeat(lastStar.stars)} ${esc(lastStar.who)}</button>` : ''
+    ].filter(Boolean).join('');
+    return `${mode === 'stage' ? '' : `<button type="button" class="qw-now__screen" data-qw="to-stage" data-qw-key="q-screen" title="Open Screen mode">
+            <span class="qw-now__cloud" style="${colour}" aria-hidden="true"><i class="fas ${icon}"></i></span>
+            <span class="qw-now__text"><small>On the projector</small><b>${esc(stage.title || cast?.label || '…')}</b></span>
+            <i class="fas fa-chevron-right qw-now__go" aria-hidden="true"></i></button>`}${quick ? `<div class="qw-quick" data-qw-key="quick">${quick}</div>` : ''}`;
 }
 
 /** Before binding: choose one of your live projectors. */
@@ -110,30 +134,27 @@ export function starsHtml(allHeroes, { className = '', empty = '', multi = false
     const heroes = waiting ? toShine : allHeroes;
     const pct = present ? Math.round((Math.min(shining, present) / present) * 100) : 0;
     return `<section class="qw-stars${multi ? ' is-multi' : ''}">
-        <div class="qw-bar">
-            <div class="qw-seg" role="radiogroup" aria-label="Give stars to">
-                <button type="button" role="radio" aria-checked="${!multi}" class="qw-seg__btn${multi ? '' : ' is-on'}" data-qw-pick="one">One hero</button>
-                <button type="button" role="radio" aria-checked="${multi}" class="qw-seg__btn${multi ? ' is-on' : ''}" data-qw-pick="many">Several</button>
-            </div>
-            <span class="qw-shine" style="--pct:${pct}" role="img" aria-label="${shining} of ${allHeroes.length} shine today"><span class="qw-shine__ring" aria-hidden="true"><i class="fas fa-star"></i></span>${shining}<small>/${allHeroes.length}</small></span>
+        <div class="qw-seg qw-seg--2" role="radiogroup" aria-label="Give stars to">
+            <button type="button" role="radio" aria-checked="${!multi}" class="qw-seg__btn${multi ? '' : ' is-on'}" data-qw-pick="one"><i class="fas fa-user" aria-hidden="true"></i> One hero</button>
+            <button type="button" role="radio" aria-checked="${multi}" class="qw-seg__btn${multi ? ' is-on' : ''}" data-qw-pick="many"><i class="fas fa-users" aria-hidden="true"></i> Several</button>
         </div>
-        <button type="button" class="qw-waitchip${waiting ? ' is-on' : ''}" data-qw="waiting" aria-pressed="${waiting}">
-            <i class="fas ${waiting ? 'fa-filter-circle-xmark' : 'fa-hourglass-half'}" aria-hidden="true"></i>
-            ${waiting ? 'Showing who is still to shine' : 'Still to shine'} <b>${toShine.length}</b>
-        </button>
+        <div class="qw-shinebar">
+            <span class="qw-shine" style="--pct:${pct}" role="img" aria-label="${shining} of ${allHeroes.length} shine today"><span class="qw-shine__track" aria-hidden="true"><i></i></span><b aria-hidden="true"><i class="fas fa-star"></i> ${shining}<small> of ${allHeroes.length}</small></b></span>
+            <button type="button" class="qw-chip qw-waitchip${waiting ? ' is-on' : ''}" data-qw="waiting" aria-pressed="${waiting}">${waiting ? 'Show everyone' : `Still to shine <b>${toShine.length}</b>`}</button>
+        </div>
         ${note ? `<p class="qw-note"><i class="fas fa-circle-info" aria-hidden="true"></i> ${esc(note)}</p>` : ''}
-        <p class="qw-hint">${multi ? 'Tap the heroes who earned it together, then give the star.' : 'Tap a hero to give a star, or to call them into the spotlight.'}</p>
+        ${waiting && !heroes.length ? '' : `<p class="qw-hint">${multi ? 'Tap the heroes who earned it together, then give the star.' : waiting ? 'Only the heroes who are still to shine.' : 'Tap a hero to give a star, or to call them into the spotlight.'}</p>`}
         ${waiting && !heroes.length ? '<p class="qw-allshine"><i class="fas fa-sun" aria-hidden="true"></i> Every hero in the room shines today!</p>' : ''}
-        <ul class="qw-orbs">${heroes.map((h, i) => {
+        <ul class="qw-heroes">${heroes.map((h, i) => {
         const isPicked = chosen.has(h.id);
         const locked = h.stars > 0 || h.away;
+        const n = Math.min(3, Math.round(h.stars));
         return `<li style="--i:${i % 24}" data-qw-key="h-${esc(h.id)}">
-            <button type="button" class="qw-orb${h.stars > 0 ? ' is-shining' : ''}${h.away ? ' is-away' : ''}${h.pending ? ' is-pending' : ''}${isPicked ? ' is-picked' : ''}${multi && locked ? ' is-muted' : ''}" data-qw-hero="${esc(h.id)}" ${multi ? `aria-pressed="${isPicked}"` : 'aria-haspopup="dialog"'} aria-label="${esc(h.first)}${h.stars ? `, ${h.stars} stars today` : ''}${h.away ? ', away' : ''}">
+            <button type="button" class="qw-hero${h.stars > 0 ? ' is-shining' : ''}${h.away ? ' is-away' : ''}${h.pending ? ' is-pending' : ''}${isPicked ? ' is-picked' : ''}${multi && locked ? ' is-muted' : ''}" data-qw-hero="${esc(h.id)}" ${multi ? `aria-pressed="${isPicked}"` : 'aria-haspopup="dialog"'} aria-label="${esc(h.first)}${h.stars ? `, ${h.stars} stars today` : ''}${h.away ? ', away' : ''}">
                 ${face(h)}
-                <span class="qw-orb__name">${esc(h.first)}</span>
-                ${h.stars > 0 ? `<span class="qw-orb__stars" aria-hidden="true">${'★'.repeat(Math.min(3, Math.round(h.stars)))}</span>` : ''}
-                ${h.away ? '<span class="qw-orb__away" aria-hidden="true"><i class="fas fa-moon"></i></span>' : ''}
-                ${multi ? `<span class="qw-orb__check" aria-hidden="true"><i class="fas fa-check"></i></span>` : ''}
+                <span class="qw-hero__name">${esc(h.first)}</span>
+                <span class="qw-hero__foot" aria-hidden="true">${h.away ? '<i class="fas fa-moon"></i> away' : [1, 2, 3].map((k) => `<i class="fas fa-star${k <= n ? ' is-lit' : ''}"></i>`).join('')}</span>
+                ${multi && !locked ? '<span class="qw-hero__check" aria-hidden="true"><i class="fas fa-check"></i></span>' : ''}
             </button></li>`;
     }).join('')}</ul>
         ${multi ? `<div class="qw-multibar${chosen.size ? ' is-ready' : ''}">
@@ -144,12 +165,14 @@ export function starsHtml(allHeroes, { className = '', empty = '', multi = false
     </section>`;
 }
 
-/** The award sheet for one hero (or several): virtue, star size, and the star to flick at the screen. */
-export function awardSheetHtml(heroOrHeroes, { reason = '', size = 'auto' } = {}) {
+/**
+ * The award sheet for one hero (or several): name the virtue, then tap 1, 2 or 3 stars (sent at once),
+ * or flick the big star at the screen (a faster flick, more stars).
+ */
+export function awardSheetHtml(heroOrHeroes, { reason = '' } = {}) {
     const heroes = Array.isArray(heroOrHeroes) ? heroOrHeroes : [heroOrHeroes];
     const hero = heroes[0];
     const many = heroes.length > 1;
-    const sizes = [['auto', 'Flick'], ['1', '★'], ['2', '★★'], ['3', '★★★']];
     const shining = !many && hero.stars > 0;
     const title = many ? `${heroes.length} heroes` : hero.first;
     const faces = many
@@ -159,20 +182,20 @@ export function awardSheetHtml(heroOrHeroes, { reason = '', size = 'auto' } = {}
     <div class="qw-sheet__panel qw-award" role="dialog" aria-label="Award ${esc(title)}">
         <button type="button" class="qw-sheet__grab" data-qw="sheet-close" aria-label="Close"></button>
         <div class="qw-award__who">${faces}<div class="qw-award__title"><h3 class="qw-h3">${esc(title)}</h3>
-            <p class="qw-award__sub">${!many && hero.away ? 'Away today' : shining ? 'Already shining today' : many ? 'One star each, for the same virtue' : 'Name the virtue, then flick the star'}</p></div>
+            <p class="qw-award__sub">${!many && hero.away ? 'Away today' : shining ? 'Already shining today' : many ? 'The same virtue and stars for each' : 'What did you see?'}</p></div>
             <button type="button" class="qw-iconbtn qw-iconbtn--sm" data-qw="sheet-close" aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button></div>
         ${!many && hero.away ? '<p class="qw-note"><i class="fas fa-moon" aria-hidden="true"></i> Away today: welcome them back first, then their star can fly.</p>' : shining ? `<button type="button" class="qw-btn qw-btn--ghost qw-btn--wide" data-qw="undo" data-id="${esc(hero.id)}"><i class="fas fa-rotate-left" aria-hidden="true"></i> Undo today's stars</button>` : `
         <div class="qw-virtues" role="radiogroup" aria-label="Virtue">
             ${WAND_VIRTUES.map((v) => `<button type="button" role="radio" aria-checked="${reason === v.key}" class="qw-virtue qw-virtue--${v.key}${reason === v.key ? ' is-on' : ''}" data-qw-virtue="${v.key}">
                 <span class="qw-virtue__icon" aria-hidden="true"><i class="fas ${v.icon}"></i></span><span class="qw-virtue__name">${v.name}</span></button>`).join('')}
         </div>
-        <div class="qw-sizes" role="radiogroup" aria-label="How many stars">${sizes.map(([k, l]) => `<button type="button" role="radio" aria-checked="${size === k}" class="qw-size${size === k ? ' is-on' : ''}" data-qw-size="${k}">${l}</button>`).join('')}</div>
-        <div class="qw-flick${reason ? ' is-ready' : ''}" data-qw-flick>
+        <div class="qw-flick${reason ? ' is-ready' : ''}${reason ? ` qw-flick--${esc(reason)}` : ''}" data-qw-flick>
             <div class="qw-flick__trail" aria-hidden="true"></div>
             <span class="qw-flick__arrow" aria-hidden="true"><i class="fas fa-angles-up"></i></span>
-            <button type="button" class="qw-flick__star" data-qw-star aria-label="Send the star"${reason ? '' : ' disabled'}><i class="fas fa-star" aria-hidden="true"></i></button>
-            <p class="qw-flick__hint">${reason ? (size === 'auto' ? 'Flick up · faster flick, more stars' : 'Flick up or tap to send') : 'Choose a virtue first'}</p>
-        </div>`}
+            <button type="button" class="qw-flick__star" data-qw-star aria-label="Send one star"${reason ? '' : ' disabled'}><i class="fas fa-star" aria-hidden="true"></i></button>
+            <p class="qw-flick__hint">${reason ? 'Flick it up: faster flick, more stars' : 'Name the virtue first'}</p>
+        </div>
+        <div class="qw-gives" role="group" aria-label="Or tap how many stars to give">${[1, 2, 3].map((n) => `<button type="button" class="qw-give" data-qw-give="${n}" aria-label="Give ${n} star${n === 1 ? '' : 's'}"${reason ? '' : ' disabled'}>${'<i class="fas fa-star" aria-hidden="true"></i>'.repeat(n)}</button>`).join('')}</div>`}
         ${many ? '' : `<div class="qw-award__more">
             ${hero.away ? '' : `<button type="button" class="qw-chip qw-chip--spot" data-qw-cmd="charm" data-action="spotlight" data-student="${esc(hero.id)}"><i class="fas fa-lightbulb" aria-hidden="true"></i> Spotlight</button>`}
             ${hero.away
@@ -385,15 +408,23 @@ function padControlsHtml(items) {
     return out.join('');
 }
 
+/** The parts of a busy screen worth jumping to: its headings, in order (none on a short or plain screen). */
+export function padGroups(pad) {
+    if (!Array.isArray(pad) || pad.length <= PAD_PREVIEW) return [];
+    const names = [...new Set(pad.map((a) => a.group || '').filter(Boolean))];
+    return names.length > 1 ? names.slice(0, 12) : [];
+}
+
 /** Screen mode: what is on the projector, its buttons (looking like the real ones), and the dock's screens. */
-export function stageHtml(stage, { secret = null, castAllowed = () => true, padOpen = false } = {}) {
+export function stageHtml(stage, { secret = null, castAllowed = () => true, padOpen = false, padGroup = '' } = {}) {
     const pad = Array.isArray(stage?.pad) ? stage.pad : [];
-    const shown = padOpen ? pad : pad.slice(0, PAD_PREVIEW);
+    const groups = padGroups(pad);
+    const only = groups.includes(padGroup) ? padGroup : '';
+    const shown = only ? pad.filter((a) => a.group === only) : padOpen ? pad : pad.slice(0, PAD_PREVIEW);
     const padHtml = padControlsHtml(shown);
     const scroll = stage?.scroll || { canUp: Boolean(stage?.scrollable), canDown: Boolean(stage?.scrollable), at: 0 };
     const scrolls = scroll.canUp || scroll.canDown;
     return `<section class="qw-stage">
-        <h3 class="qw-sub"><i class="fas fa-cloud" aria-hidden="true"></i> Screens</h3>
         ${screensHtml(stage, castAllowed)}
         ${panelHtml(stage?.panel, secret)}
         <div class="qw-remote" role="group" aria-label="Move around the screen">
@@ -404,8 +435,9 @@ export function stageHtml(stage, { secret = null, castAllowed = () => true, padO
         </div>
         ${scrolls ? `<div class="qw-scrollpos" role="img" aria-label="Scrolled ${Math.round((scroll.at || 0) * 100)}% down"><i style="--at:${(scroll.at || 0).toFixed(2)}"></i></div>` : ''}
         <h3 class="qw-sub"><i class="fas fa-hand-pointer" aria-hidden="true"></i> On this screen ${pad.length ? `<span class="qw-badge qw-badge--soft">${pad.length}</span>` : ''}</h3>
+        ${groups.length ? `<div class="qw-jump" role="group" aria-label="Part of the screen">${['', ...groups].map((g) => `<button type="button" class="qw-chip${g === only ? ' is-on' : ''}" data-qw-group="${esc(g)}" aria-pressed="${g === only}">${esc(g || 'All')}</button>`).join('')}</div>` : ''}
         ${pad.length ? `<div class="qw-pad">${padHtml}</div>
-            ${pad.length > PAD_PREVIEW ? `<button type="button" class="qw-more" data-qw="pad-toggle">${padOpen ? 'Show fewer' : `Show all ${pad.length}`} <i class="fas fa-chevron-${padOpen ? 'up' : 'down'}" aria-hidden="true"></i></button>` : ''}`
+            ${!only && pad.length > PAD_PREVIEW ? `<button type="button" class="qw-more" data-qw="pad-toggle">${padOpen ? 'Show fewer' : `Show all ${pad.length}`} <i class="fas fa-chevron-${padOpen ? 'up' : 'down'}" aria-hidden="true"></i></button>` : ''}`
         : '<p class="qw-hint">Nothing to press on this screen. Use Back, or tap a cloud above.</p>'}
     </section>`;
 }
@@ -447,7 +479,6 @@ export function customTimerHtml(minutes = 3) {
     </div>`;
 }
 
-/** Magic mode: the class's big moments (crown, wheel, picker, dragon, Projector Mode) and Sound Charms. */
 /**
  * The crown, as smart as the diary's own button: it can only be held when there is a class with
  * stars today; after the crowning it becomes "Write / Open today's page"; otherwise it says what's missing.
@@ -484,6 +515,7 @@ export function crownHtml(crown) {
         </div>`;
 }
 
+/** Magic mode: the class's big moments (crown, wheel, picker, dragon, Projector Mode) and Sound Charms. */
 export function magicHtml(stage, { canCrown = true, canWheel = true } = {}) {
     return `<section class="qw-magic">
         ${canCrown ? crownHtml(stage?.crown) : ''}
@@ -533,7 +565,6 @@ export function lessonHtml(stage, { customMinutes = 3 } = {}) {
     </section>`;
 }
 
-/** Show mode: the Showdown Arena console (and the quiz host console when a quiz is on). */
 /**
  * Show mode: Quiz of the Week's host console, the Team Forge before a Showdown, the host console while
  * it runs, and the finale. `forge` is the Forge's model (built by remoteWand.js from the class roster).

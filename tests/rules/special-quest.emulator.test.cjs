@@ -27,10 +27,10 @@ let appState;
 async function loadService(connection = db, tag = '', overrides = {}) {
   const engine = await import(pathToFileURL(path.join(ROOT, 'features/specialQuestEngine.js')).href);
   const { withActiveScoreYear, withSchoolYear } = await import(pathToFileURL(path.join(ROOT, 'utils/schoolYear.js')).href);
-  const { planMonthlyRollover } = await import(pathToFileURL(path.join(ROOT, 'features/monthlyStarsCore.mjs')).href);
+  const { planMonthlyRollover, monthIsInCounter, monthStartOf } = await import(pathToFileURL(path.join(ROOT, 'features/monthlyStarsCore.mjs')).href);
   const slot = `__questHarness${tag.replace(/\W/g, '')}`;
   globalThis[slot] = {
-    ...sdk, ...engine, db: connection, withSchoolYear, withActiveScoreYear,
+    ...sdk, ...engine, monthIsInCounter, monthStartOf, db: connection, withSchoolYear, withActiveScoreYear,
     state: {
       get: (key) => appState[key],
       subscribe: () => () => {},
@@ -202,6 +202,24 @@ run('an undo cut off half-way is never left completed, and finishes when the app
   assert.equal((await runDoc()).status, 'reversed');
   const expected = START.map((t) => [...t]); expected[3][2] = 0;
   assert.deepEqual(await totals(), expected);
+});
+
+run('an undo in a later month takes the stars from the month they were given in', async () => {
+  const month = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`; // the award rows carry today's server time
+  await winQuest();
+  await service.completeQuestRun(event, { recipientIds: ['kid-1', 'kid-2'] });
+  await asAdmin(async (admin) => {
+    // kid-1 already has stars of the next month; kid-2 has none yet, so the counter still holds the old month.
+    await sdk.setDoc(sdk.doc(admin, `${DATA}/student_scores/kid-1/monthly_history/${month}`), { stars: 5, month, schoolYearKey: YEAR });
+    await sdk.updateDoc(sdk.doc(admin, `${DATA}/student_scores/kid-1`), { monthlyStars: 2, totalStars: 13, lastMonthlyResetDate: '2099-01-01' });
+    await sdk.updateDoc(sdk.doc(admin, `${DATA}/student_scores/kid-2`), { lastMonthlyResetDate: `${month}-01` });
+  });
+  await service.reverseQuestCompletion('ev1');
+  const one = await scoreOf('kid-1');
+  assert.deepEqual([one.monthlyStars, one.totalStars, one.gold], [2, 12, 6], 'the new month is untouched');
+  assert.ok(one.historyChangedAt);
+  assert.equal((await sdk.getDoc(sdk.doc(db, `${DATA}/student_scores/kid-1/monthly_history/${month}`))).data().stars, 4);
+  assert.equal((await scoreOf('kid-2')).monthlyStars, 4);
 });
 
 run('only children absent on the quest day are left out', async () => {

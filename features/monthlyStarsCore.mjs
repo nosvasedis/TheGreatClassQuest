@@ -42,6 +42,15 @@ export function withLiveMonthlyStars(scoreData, monthStart = monthStartOf()) {
     return { ...scoreData, monthlyStars: 0 };
 }
 
+/**
+ * Where a month's stars are now, for taking some of them back: still in the live counter, or
+ * already filed in monthly_history. A counter with no stamp was never filed.
+ */
+export function monthIsInCounter(scoreData, monthKey) {
+    const stamp = String(scoreData?.lastMonthlyResetDate || '');
+    return !stamp || stamp.slice(0, 7) === monthKey;
+}
+
 /** Month key ('YYYY-MM') a stale counter belongs to. */
 export function closingMonthKey(lastMonthlyResetDate, currentMonthStart) {
     if (typeof lastMonthlyResetDate === 'string' && lastMonthlyResetDate.length >= 7) {

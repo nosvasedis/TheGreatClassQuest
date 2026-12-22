@@ -7,6 +7,7 @@ import { updateGuildScores } from './guildScoring.js';
 import { reconcileFamiliarLifecycle } from './familiars.js';
 import { dataPath } from '../utils/tenant.mjs';
 import { monthlyStarsChange } from '../db/actions/monthlyStars.js';
+import { monthIsInCounter, monthStartOf } from './monthlyStarsCore.mjs';
 import { datesMatch, getStartOfMonthString } from '../utils.js';
 
 
@@ -197,19 +198,31 @@ async function checkUndoPossible(holding, amount) {
     }));
 }
 
-/** Takes one child's reward back. Once an undo has begun it always finishes, so this never refuses over Gold. */
+/** 'YYYY-MM' of a saved row: the month its stars were counted in. */
+const monthKeyOf = (row) => monthStartOf(row?.createdAt?.toDate?.() || new Date()).slice(0, 7);
+
+/** Takes one child's reward back, from the month it was given in. Once an undo has begun it always finishes, so this never refuses over Gold. */
 function takeQuestRewardBack({ studentId, actionId, amount }) {
     return runTransaction(db, async (transaction) => {
         const awardRef = awardRefOf(actionId, studentId);
-        if (!(await transaction.get(awardRef)).exists()) return;
+        const award = await transaction.get(awardRef);
+        if (!award.exists()) return;
         const student = await transaction.get(doc(db, dataPath('students'), studentId));
         const score = await transaction.get(scoreRefOf(studentId));
         if (student.exists() && score.exists()) {
+            const month = monthKeyOf(award.data());
+            const inCounter = monthIsInCounter(score.data(), month);
+            const historyRef = doc(db, dataPath(`student_scores/${studentId}/monthly_history`), month);
+            const history = inCounter ? null : await transaction.get(historyRef);
+            const filed = Boolean(history?.exists());
             transaction.update(scoreRefOf(studentId), {
                 totalStars: increment(-amount),
-                monthlyStars: increment(-amount),
+                ...(inCounter ? { monthlyStars: increment(-amount) } : {}),
+                // Tells every device to read this child's finished months again.
+                ...(filed ? { historyChangedAt: serverTimestamp() } : {}),
                 gold: Math.max(0, goldLeft(score.data()) - amount)
             });
+            if (filed) transaction.update(historyRef, { stars: Math.max(0, (Number(history.data().stars) || 0) - amount) });
         }
         transaction.delete(awardRef);
     });
@@ -233,6 +246,7 @@ export async function reverseQuestCompletion(eventId, { reversedBy = state.get('
     const action = actionSnapshot.data();
     const reverseRef = doc(db, dataPath('quest_event_actions'), reverseId);
     const amount = Number(action.starsPerRecipient);
+    const rewardMonth = monthKeyOf(action);
 
     let everyone = run.rewardSummary?.undoRecipientIds;
     if (run.status === 'completed') {
@@ -251,11 +265,12 @@ export async function reverseQuestCompletion(eventId, { reversedBy = state.get('
     await forEachChild(everyone, (studentId) => takeQuestRewardBack({ studentId, actionId: completionId, amount }), { tries: UNDO_TRIES, button: 'Finish Undo' });
     await runTransaction(db, async (transaction) => {
         const existing = await transaction.get(reverseRef); if (existing.exists()) return;
-        transaction.set(reverseRef, withSchoolYear({ schemaVersion: 1, type: 'reversal', eventId, runId: runRef.id, runVersion: run.runVersion, classId: run.classId, recipientIds: everyone, starsPerRecipient: amount, totalStars: -amount * everyone.length, totalGold: -amount * everyone.length, coreStatus: 'applied', effects: { guild: 'pending', familiars: 'pending' }, effectsVersion: IDEMPOTENT_EFFECTS_VERSION, reversesActionId: completionId, createdBy: reversedBy, createdAt: serverTimestamp() }, state.getActiveSchoolYearKey()));
+        transaction.set(reverseRef, withSchoolYear({ schemaVersion: 1, type: 'reversal', eventId, runId: runRef.id, runVersion: run.runVersion, classId: run.classId, recipientIds: everyone, starsPerRecipient: amount, totalStars: -amount * everyone.length, totalGold: -amount * everyone.length, coreStatus: 'applied', effects: { guild: 'pending', familiars: 'pending' }, effectsVersion: IDEMPOTENT_EFFECTS_VERSION, reversesActionId: completionId, rewardMonth, createdBy: reversedBy, createdAt: serverTimestamp() }, state.getActiveSchoolYearKey()));
         transaction.update(runRef, { status: 'reversed', updatedAt: serverTimestamp() });
     });
+    import('./ceremonyStarCheck.js').then((m) => m.forgetCeremonyStarVerdict(rewardMonth)).catch(() => {});
     const effectResults = await Promise.allSettled(everyone.map(async (studentId) => {
-        await updateGuildScores(studentId, -amount, 'special_quest_reversal', { idempotencyKey: questEffectKey(reverseId, studentId) });
+        await updateGuildScores(studentId, -amount, 'special_quest_reversal', { idempotencyKey: questEffectKey(reverseId, studentId), chapter: rewardMonth });
         await reconcileFamiliarLifecycle(studentId, { announce: false, source: 'special-quest-reversal' });
     }));
     if (effectResults.every((result) => result.status === 'fulfilled')) {
@@ -345,7 +360,7 @@ async function runPendingQuestEffectReconcile() {
         const results = await Promise.allSettled(recipientIds.map(async (studentId) => {
             if (!knownStudentIds.has(studentId)) return; // Student removed: nothing left to credit.
             const delta = Number(action.totalStars || 0) / Math.max(1, recipientIds.length);
-            await updateGuildScores(studentId, delta, action.type === 'reversal' ? 'special_quest_reversal' : 'special_quest', { idempotencyKey: questEffectKey(actionDoc.id, studentId) });
+            await updateGuildScores(studentId, delta, action.type === 'reversal' ? 'special_quest_reversal' : 'special_quest', { idempotencyKey: questEffectKey(actionDoc.id, studentId), chapter: action.rewardMonth || true });
             await reconcileFamiliarLifecycle(studentId, { announce: false, source: 'special-quest-retry' });
         }));
         if (results.every((result) => result.status === 'fulfilled')) {

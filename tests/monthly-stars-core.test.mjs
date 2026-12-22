@@ -5,7 +5,7 @@ import {
     closingMonthKey,
     isMonthlyCounterStale,
     monthStartOf,
-    planMonthlyRollover,
+    monthIsInCounter, planMonthlyRollover,
 } from '../features/monthlyStarsCore.mjs';
 import { getClassMonthlyQuestStars } from '../utils.js';
 
@@ -88,6 +88,12 @@ test('every write that adds this month\'s stars goes through the monthly rollove
     }
     assert.match(read('db/actions/fortuneWheelEffects.js'), /rollMonthlyStars\(transaction, studentId, scoreData\)/);
     assert.match(read('db/actions/stars.js'), /const \{ base: currentMonthlyStars, fields: monthStamp \} = scoreData\s*\n\s*\? rollMonthlyStars/);
+});
+
+test('stars are taken back from the counter only while it still holds their month', () => {
+    assert.equal(monthIsInCounter({ lastMonthlyResetDate: '2026-12-01' }, '2026-12'), true);
+    assert.equal(monthIsInCounter({ lastMonthlyResetDate: '2027-01-01' }, '2026-12'), false);
+    assert.equal(monthIsInCounter({}, '2026-12'), true, 'no stamp: never filed');
 });
 
 test('Star Manager rows are tagged and never adopted as the day\'s Award Stars row', () => {

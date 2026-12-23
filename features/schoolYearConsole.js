@@ -1,6 +1,7 @@
 import * as state from '../state.js';
 import { db, doc, setDoc, serverTimestamp } from '../firebase.js';
 import { showToast } from '../ui/effects.js';
+import { askConfirm } from '../ui/modals/base.js';
 import {
     previewYearRollover,
     closeSchoolYear,
@@ -636,9 +637,12 @@ async function runSchoolYearClose(button) {
 async function runSchoolYearOpen(button) {
     const { schoolYearState } = getSchoolYearSummary();
     const yearLabel = formatSchoolYearLabel(schoolYearState.activeYearKey);
-    const confirmed = window.confirm(
-        `Open ${yearLabel} now?\n\nTeachers will leave summer break messaging. Returning students can still be placed afterward.`
-    );
+    const confirmed = await askConfirm({
+        title: `Open school year ${yearLabel}?`,
+        message: 'Teachers leave the summer break screens. Returning students can still be placed afterwards.',
+        confirmText: 'Open the year',
+        cancelText: 'Not yet'
+    });
     if (!confirmed) return;
     try {
         setBusyState(button, true, 'Opening school year...');

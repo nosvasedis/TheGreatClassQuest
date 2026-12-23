@@ -588,7 +588,7 @@
     cursor: pointer;
 }
 
-#options-tab .sm-linked input { width: 1.1rem; height: 1.1rem; margin-top: 0.12rem; accent-color: var(--accent); }
+#options-tab .sm-linked input { width: 1.1rem; height: 1.1rem; margin-top: 0.12rem; accent-color: var(--accent); --gcq-check: var(--accent); }
 #options-tab .sm-linked small { font-weight: 500; color: var(--sm-ink-soft); }
 
 #options-tab .sm-check {

@@ -279,7 +279,7 @@
 .school-year-student-check input {
   width: 1.1rem;
   height: 1.1rem;
-  accent-color: #2563eb;
+  accent-color: #2563eb; --gcq-check: #2563eb;
 }
 
 .school-year-student-meta {
@@ -1744,7 +1744,7 @@
 .assessment-inherit-control input {
   width: 1.1rem;
   height: 1.1rem;
-  accent-color: #4f46e5;
+  accent-color: #4f46e5; --gcq-check: #4f46e5;
 }
 
 .assessment-inherit-control span {
@@ -3056,7 +3056,7 @@ body.placement-wizard-open { overflow: hidden; }
   margin-top: 0.55rem;
   width: 1.1rem;
   height: 1.1rem;
-  accent-color: #0284c7;
+  accent-color: #0284c7; --gcq-check: #0284c7;
 }
 
 .placement-review-card .secretary-chip-btn {

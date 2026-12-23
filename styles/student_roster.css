@@ -482,7 +482,7 @@ button.roster-tool.is-set { cursor: pointer; }
     left: 0;
     top: 0;
     z-index: 3000;
-    max-width: min(17rem, calc(100vw - 16px));
+    max-width: min(19.5rem, calc(100vw - 16px));
     padding: 0.55rem 0.75rem 0.6rem;
     border-radius: var(--gcq-radius-md);
     background: #12303c;
@@ -516,7 +516,7 @@ button.roster-tool.is-set { cursor: pointer; }
 .roster-tip__title {
     display: block;
     font-family: var(--gcq-font-display);
-    font-size: 0.95rem;
+    font-size: 1.05rem;
     font-weight: 600;
     line-height: 1.25;
     color: #fff;
@@ -535,7 +535,7 @@ button.roster-tool.is-set { cursor: pointer; }
 .roster-tip__text {
     display: block;
     margin-top: 0.2rem;
-    font-size: 0.8rem;
+    font-size: 0.93rem;
     font-weight: 600;
     line-height: 1.4;
     color: #cfe3e8;

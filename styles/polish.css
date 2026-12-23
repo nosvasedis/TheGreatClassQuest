@@ -20,10 +20,11 @@ body:not(.gcq-mobile) {
  * :where() keeps specificity at zero, so any component that already
  * styles its own focus state (or opts out) still wins. Only shows for
  * keyboard focus (:focus-visible), never on mouse clicks. */
+/* Two tones, so the ring shows on pale cards, on dark boards and on the painted sky. */
 :where(body:not(.gcq-mobile)) :where(button, a[href], [role="button"], [role="tab"], select, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
     outline: 3px solid var(--gcq-ring);
-    outline-offset: 2px;
-    box-shadow: 0 0 0 6px var(--gcq-ring-halo);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px #fff, 0 0 0 9px var(--gcq-ring-halo);
 }
 
 :where(body:not(.gcq-mobile)) :where(input:not([type="checkbox"]):not([type="radio"]), textarea):focus-visible {
@@ -98,8 +99,11 @@ details[open]::details-content {
     animation: gcq-unfold 260ms var(--gcq-ease-out);
 }
 
-/* ── Plain checkboxes, radios and sliders wear the app's indigo ── */
-:where(input[type="checkbox"], input[type="radio"], input[type="range"], progress) {
+details > summary { cursor: pointer; }
+details > summary::marker { color: #6366f1; }
+
+/* ── Sliders and progress bars wear the app's indigo (checkboxes: styles/kit.css) ── */
+:where(input[type="range"], progress) {
     accent-color: #6366f1;
 }
 

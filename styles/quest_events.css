@@ -389,7 +389,7 @@
 .quest-event-toggle input {
     width: 1.05rem;
     height: 1.05rem;
-    accent-color: #7c3aed;
+    accent-color: #7c3aed; --gcq-check: #7c3aed;
 }
 
 .quest-event-submit {

@@ -852,7 +852,7 @@
 
 #options-tab .qwk-carry__item:has(input:checked) { border-color: #f59e0b; background: #fffdf5; }
 
-#options-tab .qwk-carry__check { width: 1.05rem; height: 1.05rem; margin-top: 0.15rem; flex-shrink: 0; accent-color: #d97706; }
+#options-tab .qwk-carry__check { width: 1.05rem; height: 1.05rem; margin-top: 0.15rem; flex-shrink: 0; accent-color: #d97706; --gcq-check: #d97706; }
 
 #options-tab .qwk-carry__copy { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
 

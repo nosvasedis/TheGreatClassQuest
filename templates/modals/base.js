@@ -5,7 +5,7 @@ export const baseModalsHTML = `
     <div id="confirmation-modal"
         class="fixed inset-0 bg-slate-950/60 z-[2000] flex items-center justify-center p-4 hidden backdrop-blur-sm">
         <!-- The herald's question: tone set by ui/modals/base.js#showModal (default, danger, milestone). -->
-        <div class="gcq-confirm pop-in" data-tone="default" role="alertdialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-message">
+        <div class="gcq-confirm pop-in" data-tone="default" role="alertdialog" tabindex="-1" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-message">
             <span class="gcq-confirm__glow" aria-hidden="true"></span>
             <div id="modal-icon-container" class="gcq-confirm__seal hidden" aria-hidden="true"></div>
             <h2 id="modal-title" class="gcq-confirm__title">Are you sure?</h2>

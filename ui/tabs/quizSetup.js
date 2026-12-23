@@ -10,6 +10,7 @@ import { quietly } from '../../utils/runtimeMetrics.js';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import { showToast } from '../effects.js';
+import { askConfirm } from '../modals/base.js';
 import { canUseFeature } from '../../utils/subscription.js';
 import {
     applyWordSelection,
@@ -1155,7 +1156,7 @@ async function openReview(classId) {
 async function resetQuiz() {
     const classId = state.get('globalSelectedClassId');
     if (!classId) return;
-    if (!confirm('Delete this week\'s quiz for this class? Its questions are removed and you can plan a new one.')) return;
+    if (!await askConfirm({ title: 'Delete this week’s quiz?', message: 'Its questions are removed for this class. You can plan a new one.', confirmText: 'Delete', cancelText: 'Keep it' })) return;
     const btn = $('quiz-reset-btn');
     if (btn) btn.disabled = true;
     try {

@@ -1404,7 +1404,7 @@
 }
 
 #options-tab [data-options-section="assessments"] .assessment-inherit-control input {
-    accent-color: var(--accent-deep);
+    accent-color: var(--accent-deep); --gcq-check: var(--accent-deep);
 }
 
 /* Say in words what the checkbox means, so an inheriting class never looks empty */

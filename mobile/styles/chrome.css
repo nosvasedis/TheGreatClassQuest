@@ -142,7 +142,7 @@
     min-width: var(--m-tap);
     min-height: var(--m-tap);
     border-radius: var(--m-radius-pill);
-    background: var(--m-glass);
+    background: var(--gcq-night-glass);
     border: 1px solid var(--m-glass-border);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 10px rgba(15, 40, 90, 0.18);
     color: #fff;
@@ -224,7 +224,7 @@
     min-height: var(--m-tap);
     padding: 0.45rem 0.95rem;
     border-radius: var(--m-radius-pill);
-    background: rgba(255, 255, 255, 0.34);
+    background: var(--gcq-night-glass);
     border: 1px solid var(--m-glass-border);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 4px 14px rgba(15, 40, 90, 0.18);
     color: #fff;
@@ -251,9 +251,8 @@
     text-align: left;
     font-size: 0.92rem;
     font-weight: 800;
-    line-height: 1;
+    line-height: 1.2;
     -webkit-text-stroke: 0;
-    filter: url(#gcq-inner-soft-stroke-sm);
 }
 
 .m-class-pill--compact {
@@ -466,7 +465,7 @@
     min-height: 2.6rem;
     padding: 0.24rem 0.6rem 0.24rem 0.26rem;
     gap: 0.45rem;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.2));
+    background: var(--gcq-night-glass);
     border: 1.5px solid rgba(255, 246, 214, 0.75);
     box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.55),
@@ -500,9 +499,9 @@
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    font-size: 0.5rem;
+    font-size: 0.56rem;
     font-weight: 800;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
     color: rgba(255, 255, 255, 0.92);
     text-shadow: 0 1px 2px rgba(15, 40, 90, 0.35);
@@ -511,8 +510,8 @@
 }
 
 .m-class-pill--compact .m-class-pill__text {
-    font-size: 0.9rem;
-    line-height: 1.05;
+    font-size: 0.98rem;
+    line-height: 1.15;
 }
 
 .m-class-pill--follow .m-class-pill__eyebrow::before {
@@ -548,7 +547,7 @@
     padding: 0.28rem 0.7rem 0.3rem;
     border-radius: 1rem;
     border: 1.5px solid rgba(255, 246, 214, 0.7);
-    background: linear-gradient(160deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.12) 100%);
+    background: var(--gcq-night-glass);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 5px 14px -4px rgba(15, 40, 90, 0.26);
 }
 
@@ -561,8 +560,8 @@
 }
 
 .m-header__date {
-    font-size: 0.52rem;
-    letter-spacing: 0.1em;
+    font-size: 0.58rem;
+    letter-spacing: 0.08em;
 }
 
 /* Glass orbs with a gilt hairline, like the desktop control pill. */
@@ -571,7 +570,7 @@
     height: 2.3rem;
     min-width: 2.3rem;
     min-height: 2.3rem;
-    background: radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.16) 70%);
+    background: var(--gcq-night-glass);
     border: 1.5px solid rgba(255, 246, 214, 0.78);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 4px 12px -3px rgba(15, 40, 90, 0.3);
 }

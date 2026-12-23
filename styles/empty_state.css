@@ -6,66 +6,100 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.4rem;
     margin: 0.5rem auto;
-    max-width: 30rem;
-    padding: 2.25rem 1.5rem;
+    max-width: 32rem;
+    padding: 2.25rem 1.75rem 2rem;
     text-align: center;
     border-radius: var(--gcq-radius-lg);
-    border: 1.5px dashed rgba(14, 116, 144, 0.25);
+    border: 1.5px solid #e5e9f7;
     background:
-        radial-gradient(120% 90% at 50% 0%, rgba(224, 242, 254, 0.75), rgba(255, 255, 255, 0) 70%),
-        rgba(255, 255, 255, 0.7);
-    color: #475569;
+        radial-gradient(90% 75% at 50% 0%, rgba(224, 242, 254, 0.95), rgba(255, 255, 255, 0) 75%),
+        var(--gcq-paper);
+    box-shadow: var(--gcq-shadow-2);
+    color: var(--gcq-ink-soft);
 }
 
+/* The sign rests on a small cloud with two quiet stars beside it. */
 .gcq-empty__art {
+    --size: 4rem;
+    position: relative;
     display: grid;
     place-items: center;
-    width: 3.5rem;
-    height: 3.5rem;
-    margin-bottom: 0.35rem;
+    width: var(--size);
+    height: var(--size);
+    margin: 0.2rem 0 calc(var(--size) * 0.34);
     border-radius: 50%;
-    background: linear-gradient(160deg, #e0f2fe, #fef3c7);
-    box-shadow: var(--gcq-shadow-2), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-    color: #0e7490;
-    font-size: 1.45rem;
-    animation: gcq-empty-float 4.6s ease-in-out infinite;
+    background: radial-gradient(circle at 34% 26%, #fffbeb, #fde68a 55%, #fbbf24);
+    box-shadow: 0 0 0 4px #fff, 0 0 0 5px #fcd9a0, 0 8px 16px -8px rgba(180, 83, 9, 0.5);
+    color: #92400e;
+    font-size: calc(var(--size) * 0.42);
+}
+.gcq-empty__art > * { position: relative; z-index: 1; }
+.gcq-empty__art::before {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    bottom: calc(var(--size) * -0.3);
+    width: calc(var(--size) * 2);
+    aspect-ratio: 200 / 74;
+    margin-left: calc(var(--size) * -1);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 74'%3E%3Cpath d='M28 70a22 22 0 0 1-3-43.6A25 25 0 0 1 66 30a22 22 0 0 1 36 4 24 24 0 0 1 40-8 23 23 0 0 1 33 14 15.5 15.5 0 0 1-3 30z' fill='%23fff' stroke='%23cfe3f7' stroke-width='2.5'/%3E%3Cpath d='M30 63h140' stroke='%23e3effb' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    animation: gcq-empty-drift 7s ease-in-out infinite alternate;
+}
+.gcq-empty__art::after {
+    content: '';
+    position: absolute;
+    inset: calc(var(--size) * -0.1) calc(var(--size) * -0.75);
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0l2.4 7.6L20 10l-7.6 2.4L10 20l-2.4-7.6L0 10l7.6-2.4z' fill='%23fbbf24'/%3E%3C/svg%3E") 4% 18% / calc(var(--size) * 0.26) no-repeat,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0l2.4 7.6L20 10l-7.6 2.4L10 20l-2.4-7.6L0 10l7.6-2.4z' fill='%2393c5fd'/%3E%3C/svg%3E") 96% 42% / calc(var(--size) * 0.19) no-repeat;
+    animation: gcq-empty-twinkle 3.6s ease-in-out infinite;
 }
 
-@keyframes gcq-empty-float {
-    0%, 100% { transform: translateY(0) rotate(0deg); }
-    50% { transform: translateY(-5px) rotate(-3deg); }
+@keyframes gcq-empty-drift {
+    from { transform: translateX(-3px); }
+    to { transform: translateX(3px); }
 }
+@keyframes gcq-empty-twinkle {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+}
+.gcq-perf-low .gcq-empty__art::before,
+.gcq-perf-low .gcq-empty__art::after,
+.gcq-lite .gcq-empty__art::before,
+.gcq-lite .gcq-empty__art::after { animation: none; }
 
 .gcq-empty__title {
     margin: 0;
     font-family: var(--gcq-font-title);
-    font-size: 1.15rem;
-    color: #0f3a52;
+    font-size: 1.3rem;
+    line-height: 1.2;
+    color: var(--gcq-ink);
+    text-wrap: balance;
 }
 
 .gcq-empty__line {
     margin: 0;
     font-family: var(--gcq-font-display);
-    font-size: 0.92rem;
+    font-size: 1.05rem;
     line-height: 1.45;
-    color: #64748b;
+    color: var(--gcq-ink-soft);
+    text-wrap: pretty;
 }
 
 .gcq-empty--sm {
-    padding: 1.1rem 1rem;
+    padding: 1.2rem 1rem;
     gap: 0.2rem;
 }
 
 .gcq-empty--sm .gcq-empty__art {
-    width: 2.4rem;
-    height: 2.4rem;
-    font-size: 1rem;
+    --size: 2.6rem;
 }
 
 .gcq-empty--sm .gcq-empty__title {
-    font-size: 0.98rem;
+    font-size: 1.08rem;
 }
 
 .gcq-empty--lg {

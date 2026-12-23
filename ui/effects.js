@@ -1,4 +1,5 @@
 import * as state from '../state.js';
+import { heraldReadingTime, isLongHerald } from './heraldCore.mjs';
 import { friendlyActionError, looksTechnical } from '../utils/friendlyErrors.js';
 
 // ─── Herald notifications ────────────────────────────────────────────────────
@@ -14,17 +15,25 @@ const HERALD_TONES = {
     praise: { icon: '✨', kicker: 'Well done' },
     undo: { icon: '<i class="fas fa-stamp"></i>', kicker: 'Saved' }
 };
-const HERALD_MAX_VISIBLE = 4;
-const HERALD_EXIT_MS = 360;
+const HERALD_MAX_VISIBLE = 3;
+const HERALD_EXIT_MS = 240;
 
 function heraldTone(type) {
     if (type === 'warn') return 'warning';
     return HERALD_TONES[type] ? type : 'info';
 }
 
-function heraldReadingTime(message, duration) {
-    const plain = String(message ?? '').replace(/<[^>]*>/g, '');
-    return Math.max(Number(duration) || 0, Math.min(9000, 1800 + plain.length * 50));
+const calmMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** The messages left behind glide into the gap instead of jumping. */
+function closeHeraldGap(leaving) {
+    const others = calmMotion() ? [] : [...(leaving.parentElement?.querySelectorAll('.herald') || [])].filter((el) => el !== leaving);
+    const before = others.map((el) => el.getBoundingClientRect().top);
+    leaving.remove();
+    others.forEach((el, i) => {
+        const shift = before[i] - el.getBoundingClientRect().top;
+        if (shift) el.animate?.([{ transform: `translateY(${shift}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    });
 }
 
 function dismissHerald(el, reason = 'closed') {
@@ -32,9 +41,8 @@ function dismissHerald(el, reason = 'closed') {
     el.dataset.state = 'leaving';
     clearTimeout(el.__heraldTimer);
     try { el.__heraldOnDismiss?.(reason); } catch (error) { console.warn('Notification dismiss hook failed:', error); }
-    el.style.setProperty('--herald-height', `${el.offsetHeight}px`);
     el.classList.add('is-leaving');
-    setTimeout(() => el.remove(), HERALD_EXIT_MS);
+    setTimeout(() => closeHeraldGap(el), HERALD_EXIT_MS);
 }
 
 /**
@@ -62,7 +70,7 @@ export function notify(options = {}) {
     const tone = heraldTone(options.type);
     const preset = HERALD_TONES[tone];
     const sticky = Boolean(options.sticky);
-    const duration = sticky || options.duration === 0 ? 0 : heraldReadingTime(options.message, options.duration ?? 3000);
+    const duration = sticky || options.duration === 0 ? 0 : heraldReadingTime(options.message, options.duration ?? 3000, tone);
 
     if (options.key) {
         container.querySelectorAll('.herald').forEach((el) => {
@@ -70,8 +78,18 @@ export function notify(options = {}) {
         });
     }
 
+    // The very same plain message again: keep the card on show and give it its full time back.
+    const plain = !options.key && !options.action && !options.actions && !options.onDismiss && !sticky;
+    const said = plain ? `${tone}|${options.title || ''}|${options.message ?? ''}` : '';
+    const twin = said && [...container.querySelectorAll('.herald:not(.is-leaving)')].find((el) => el.__heraldSaid === said);
+    if (twin) {
+        twin.__heraldRestart?.();
+        return { element: twin, dismiss: (reason = 'code') => dismissHerald(twin, reason) };
+    }
+
     const el = document.createElement('div');
-    el.className = `herald herald--${tone}${sticky ? ' herald--sticky' : ''}${options.className ? ` ${options.className}` : ''}`;
+    el.__heraldSaid = said;
+    el.className = `herald herald--${tone}${options.action && isLongHerald(options.message) ? ' herald--long' : ''}${sticky ? ' herald--sticky' : ''}${options.className ? ` ${options.className}` : ''}`;
     el.setAttribute('role', tone === 'error' ? 'alert' : 'status');
     if (options.key) el.dataset.key = options.key;
     const action = options.action;
@@ -138,7 +156,7 @@ export function notify(options = {}) {
         });
     });
 
-    // Timer pauses while the pointer rests on the notification.
+    // The timer pauses while the pointer or the keyboard rests on the notification.
     let remaining = duration;
     let startedAt = 0;
     const arm = () => {
@@ -146,17 +164,33 @@ export function notify(options = {}) {
         startedAt = Date.now();
         el.__heraldTimer = setTimeout(() => dismissHerald(el), remaining);
     };
-    el.addEventListener('mouseenter', () => {
+    el.__heraldRestart = () => {
+        clearTimeout(el.__heraldTimer);
+        remaining = duration;
+        el.classList.remove('is-again');
+        const bar = el.querySelector('.herald__timer');
+        if (bar) bar.style.animationName = 'none';
+        void el.offsetWidth;
+        if (bar) bar.style.animationName = '';
+        el.classList.add('is-again');
+        if (!el.classList.contains('is-paused')) arm();
+    };
+    const hold = () => {
         if (!duration || el.dataset.state === 'leaving') return;
         clearTimeout(el.__heraldTimer);
-        remaining = Math.max(600, remaining - (Date.now() - startedAt));
+        if (!el.classList.contains('is-paused')) remaining = Math.max(1200, remaining - (Date.now() - startedAt));
         el.classList.add('is-paused');
-    });
-    el.addEventListener('mouseleave', () => {
+    };
+    const letGo = () => {
         if (!duration || el.dataset.state === 'leaving' || el.querySelector('.herald__action:disabled')) return;
+        if (el.matches(':hover') || el.contains(document.activeElement)) return;
         el.classList.remove('is-paused');
         arm();
-    });
+    };
+    el.addEventListener('mouseenter', hold);
+    el.addEventListener('mouseleave', letGo);
+    el.addEventListener('focusin', hold);
+    el.addEventListener('focusout', () => setTimeout(letGo, 0));
 
     container.appendChild(el);
     // Newer notifications push the oldest out, but never one that is waiting for a choice.

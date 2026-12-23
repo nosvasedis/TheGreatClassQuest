@@ -1,5 +1,6 @@
 import '../../styles/teacher_settings.css';
 import * as state from '../../state.js';
+import { askConfirm } from '../modals/base.js';
 import { canUseFeature } from '../../utils/subscription.js';
 import { showUpgradePrompt } from '../../utils/upgradePrompt.js';
 import { getUpgradeMessage } from '../../config/tiers/features.js';
@@ -269,7 +270,7 @@ async function runAction(action, itemId, card, button) {
         return;
     }
     if (action === 'replace') {
-        if (!window.confirm('Replace this treasure with a new one of the same rarity? The old piece leaves the stall.')) return;
+        if (!await askConfirm({ title: 'Replace this treasure?', message: 'A new one of the same rarity takes its place. The old piece leaves the stall.', confirmText: 'Replace', cancelText: 'Keep it' })) return;
         setBusy(card, true, button, 'Replacing…');
         try {
             const result = await replaceManagedShopItem(itemId);
@@ -280,7 +281,7 @@ async function runAction(action, itemId, card, button) {
         return;
     }
     if (action === 'remove') {
-        if (!window.confirm('Take this treasure off the stall? Heroes will not be able to buy it.')) return;
+        if (!await askConfirm({ title: 'Remove this treasure?', message: 'It leaves the stall and heroes will not be able to buy it.', confirmText: 'Remove', cancelText: 'Keep it' })) return;
         setBusy(card, true, button, 'Removing…');
         try {
             const removed = await removeManagedShopItem(itemId);

@@ -7,7 +7,9 @@ body.gcq-mobile .role-main {
 }
 
 body.gcq-mobile #toast-container {
-    top: calc(var(--m-header-height) + 0.35rem);
+    top: calc(var(--m-header-height) + 0.5rem);
+    bottom: auto;
+    flex-direction: column;
     left: 0.75rem;
     right: 0.75rem;
     width: auto;

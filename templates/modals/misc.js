@@ -34,8 +34,7 @@ export const miscModalsHTML = `
         <div id="milestone-details-panel" class="milestone-details-panel bg-white p-6 md:p-8 rounded-3xl shadow-2xl max-w-4xl w-full pop-in border-4 border-blue-300 max-h-[90vh] overflow-y-auto">
             <div class="milestone-details-header flex justify-between items-center mb-4 gap-3">
                 <h2 id="milestone-modal-title" class="font-title text-2xl md:text-3xl text-blue-700">Realm</h2>
-                <button id="milestone-modal-close-btn"
-                    class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold w-10 h-10 rounded-full bubbly-button">&times;</button>
+                <button id="milestone-modal-close-btn" type="button" class="gcq-close" aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
             </div>
             <div id="milestone-modal-content" class="space-y-4 text-center">
             </div>

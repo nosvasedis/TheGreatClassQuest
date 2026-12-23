@@ -15,6 +15,7 @@ import { loadLeagueControlStyles } from '../leagueControlsStyles.js';
 import { playSound } from '../../audio.js';
 import { isSpeaking, stopSpeech } from '../../features/tts.js';
 import { modalOrigin } from '../motionCore.mjs';
+import { confirmLook } from '../confirmLook.mjs';
 
 // Helper function to populate date dropdowns
 export function populateDateDropdowns(monthSelectId, daySelectId, dateString) { // dateString is YYYY-MM-DD
@@ -124,19 +125,11 @@ export function showModal(title, message, onConfirm, confirmText = 'Confirm', ca
     // --- Tone: a story milestone glows gold, a delete / purge / reset warns in rose ---
     // Every call starts clean, so one dialog's look (or a typed confirmation's disabled
     // button) never carries over into the next.
-    let tone = 'default';
-    let icon = '';
-    if (title.endsWith('Milestone!')) {
-        tone = 'milestone';
-        icon = '⭐';
-    } else if (title.includes('Delete') || title.includes('Purge') || title.includes('Reset')) {
-        tone = 'danger';
-        icon = '⚠️';
-    }
+    const { tone, icon } = confirmLook(title);
     const card = confirmBtn.closest('.gcq-confirm');
     if (card) card.dataset.tone = tone;
     if (iconContainer) {
-        iconContainer.textContent = icon;
+        iconContainer.innerHTML = `<i class="fas ${icon}"></i>`;
         iconContainer.classList.toggle('hidden', !icon);
     }
     confirmBtn.className = 'gcq-confirm__btn gcq-confirm__btn--ok bubbly-button';
@@ -157,7 +150,45 @@ export function showModal(title, message, onConfirm, confirmText = 'Confirm', ca
         if (onCancel) onCancel();
         hideModal('confirmation-modal');
     });
+    confirmOpener = document.activeElement;
     showAnimatedModal('confirmation-modal');
+    // The card itself takes the keyboard, so a held Enter can never answer for the teacher.
+    requestAnimationFrame(() => {
+        if (card && !card.contains(document.activeElement)) card.focus({ preventScroll: true });
+    });
+}
+
+let confirmOpener = null;
+
+/** While the question is open: Escape is the safe answer, and Tab stays on the card. */
+document.addEventListener('keydown', (event) => {
+    const modal = document.getElementById('confirmation-modal');
+    if (!modal || modal.classList.contains('hidden') || (event.key !== 'Escape' && event.key !== 'Tab')) return;
+    const card = modal.querySelector('.gcq-confirm');
+    if (!card || card.classList.contains('is-modal-exiting') || modal.classList.contains('office-modal-closing')) return;
+    if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        document.getElementById('modal-cancel-btn')?.click();
+        return;
+    }
+    const stops = [...card.querySelectorAll('button, input, select, textarea, a[href]')].filter((el) => !el.disabled);
+    if (!stops.length) return;
+    const at = stops.indexOf(document.activeElement);
+    const next = event.shiftKey ? (at <= 0 ? stops.length - 1 : at - 1) : (at + 1) % stops.length;
+    event.preventDefault();
+    stops[next].focus();
+}, true);
+
+/**
+ * The same question as a promise, instead of the browser's own confirm box:
+ *   if (!await askConfirm({ title: 'Delete this quiz?', message: '...', confirmText: 'Delete' })) return;
+ * message is HTML: escape anything a person typed.
+ */
+export function askConfirm({ title, message, confirmText = 'Yes', cancelText = 'Cancel' }) {
+    return new Promise((resolve) => {
+        showModal(title, message, () => resolve(true), confirmText, cancelText, () => resolve(false));
+    });
 }
 
 export function showTypedConfirmationModal({ title, message, expectedText, onConfirm, confirmText = 'Delete permanently' }) {
@@ -172,11 +203,11 @@ export function showTypedConfirmationModal({ title, message, expectedText, onCon
     showModal(
         title,
         `${message}
-        <label for="${inputId}" class="mt-4 block text-left text-sm font-bold text-slate-700">
-            Type <code class="rounded bg-slate-100 px-1.5 py-0.5 text-rose-700">${escapeHtml(expected)}</code> to continue
+        <label for="${inputId}" class="gcq-confirm__ask">
+            Type <code>${escapeHtml(expected)}</code> to continue
         </label>
         <input id="${inputId}" type="text" autocomplete="off" spellcheck="false"
-            class="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-sm focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-200">`,
+            class="gcq-field gcq-confirm__typed">`,
         onConfirm,
         confirmText,
         'Cancel'
@@ -185,12 +216,9 @@ export function showTypedConfirmationModal({ title, message, expectedText, onCon
     const confirmButton = document.getElementById('modal-confirm-btn');
     if (!input || !confirmButton) return;
     confirmButton.disabled = true;
-    confirmButton.classList.add('opacity-50', 'cursor-not-allowed');
     input.addEventListener('input', () => {
         const matches = input.value === expected;
         confirmButton.disabled = !matches;
-        confirmButton.classList.toggle('opacity-50', !matches);
-        confirmButton.classList.toggle('cursor-not-allowed', !matches);
     });
     requestAnimationFrame(() => input.focus());
 }
@@ -207,6 +235,10 @@ export function hideModal(modalId) {
 
     const modal = document.getElementById(modalId);
     if (!modal || modal.classList.contains('hidden')) return;
+    if (modalId === 'confirmation-modal') {
+        if (modal.contains(document.activeElement) && confirmOpener?.isConnected) confirmOpener.focus?.({ preventScroll: true });
+        confirmOpener = null;
+    }
 
     const innerContent = modal.querySelector('.pop-in');
 

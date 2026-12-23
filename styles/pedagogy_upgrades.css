@@ -257,7 +257,7 @@
     flex-shrink: 0;
 }
 
-.qow-review-correct input { accent-color: #16a34a; width: 1rem; height: 1rem; }
+.qow-review-correct input { accent-color: #16a34a; --gcq-check: #16a34a; width: 1rem; height: 1rem; }
 
 .qow-review-error {
     margin: 0 1.5rem;
@@ -421,7 +421,7 @@
     padding: 0;
     border: none;
     border-radius: 0.2rem;
-    accent-color: #0d9488;
+    accent-color: #0d9488; --gcq-check: #0d9488;
     box-shadow: none;
 }
 

@@ -1,0 +1,224 @@
+/*
+ * kit.css: the shared controls (tokens in styles/tokens.css). Loaded early on purpose: every
+ * later sheet wins, so a themed screen keeps its own look and everything else gets this one.
+ *
+ *   .gcq-btn      button. Add --quiet, --gold, --danger, --go or --sm. aria-busy="true" shows the guiding star.
+ *   .gcq-close    round close button (put <i class="fas fa-xmark"> inside). Add --dark on dark headers.
+ *   .gcq-field    text box, date, time or dropdown. aria-invalid="true" turns it red.
+ *   .gcq-chip     small label. Set --chip for its colour.
+ *   .gcq-wait     a line that says what is loading (<p class="gcq-wait"><i class="fas fa-spinner fa-spin">...).
+ *   Plain checkboxes, radios and dropdown lists need no class. A sheet picks a checkbox colour with --gcq-check.
+ * See them all on shared-kit-preview.html.
+ */
+
+/* ---------- Buttons ---------- */
+.gcq-btn {
+    --btn-a: var(--gcq-accent);
+    --btn-b: #7c3aed;
+    --btn-deep: #3730a3;
+    --btn-ink: #fff;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.55rem 1.25rem 0.7rem;
+    border: 0;
+    border-radius: 1.1rem;
+    color: var(--btn-ink);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 55%), linear-gradient(135deg, var(--btn-a), var(--btn-b));
+    box-shadow: inset 0 -4px 0 var(--btn-deep), 0 10px 18px -12px var(--btn-deep);
+    font-family: var(--gcq-font-title);
+    font-size: 1.05rem;
+    line-height: 1.15;
+    text-align: center;
+    cursor: pointer;
+    transition: translate var(--gcq-dur-fast) var(--gcq-ease-out), scale var(--gcq-dur-fast) var(--gcq-ease-out), filter var(--gcq-dur-fast) ease-out;
+}
+.gcq-btn--quiet { --btn-a: #fff; --btn-b: #f1f4fb; --btn-deep: #d5dbee; --btn-ink: #475569; box-shadow: inset 0 -4px 0 var(--btn-deep), inset 0 0 0 1px var(--gcq-line); }
+.gcq-btn--gold { --btn-a: #fde68a; --btn-b: #fbbf24; --btn-deep: #d97706; --btn-ink: #713f12; }
+.gcq-btn--danger { --btn-a: #f43f5e; --btn-b: #dc2626; --btn-deep: #9f1239; }
+.gcq-btn--go { --btn-a: #10b981; --btn-b: #047857; --btn-deep: #064e3b; }
+.gcq-btn--sm { min-height: 2.25rem; padding: 0.35rem 0.9rem 0.5rem; border-radius: 0.9rem; font-size: 0.92rem; }
+@media (hover: hover) { .gcq-btn:hover:not(:disabled) { translate: 0 -1px; filter: brightness(1.06); } }
+.gcq-btn:active:not(:disabled) { translate: 0 2px; scale: 0.985; }
+.gcq-btn:disabled { opacity: 0.55; filter: saturate(0.35); cursor: not-allowed; }
+.gcq-btn[aria-busy="true"] { opacity: 1; filter: none; cursor: progress; }
+
+/* ---------- Close ---------- */
+.gcq-close {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 2.6rem;
+    height: 2.6rem;
+    border: 0;
+    border-radius: 50%;
+    color: #475569;
+    background: #fff;
+    box-shadow: inset 0 0 0 1.5px var(--gcq-line), inset 0 -2px 0 #e2e8f0, var(--gcq-shadow-2);
+    font-size: 1.05rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: color var(--gcq-dur-fast) ease-out, background-color var(--gcq-dur-fast) ease-out, scale var(--gcq-dur-fast) var(--gcq-ease-out);
+}
+.gcq-close--dark { color: #fff; background: rgba(255, 255, 255, 0.16); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.4); }
+@media (hover: hover) {
+    .gcq-close:hover { color: #be123c; background: #fff1f2; }
+    .gcq-close--dark:hover { color: #fff; background: rgba(255, 255, 255, 0.3); }
+}
+.gcq-close:active { scale: 0.92; }
+
+/* Every window's cross, whatever its theme, answers the pointer the same way: a quarter turn. */
+:is([class$="close"], [class*="close "], [class*="close-btn"], [class$="-x"], [class*="-x "]) > :is(.fa-xmark, .fa-times) {
+    transition: rotate 320ms var(--gcq-ease-spring);
+}
+@media (hover: hover) {
+    :is([class$="close"], [class*="close "], [class*="close-btn"], [class$="-x"], [class*="-x "]):hover > :is(.fa-xmark, .fa-times) { rotate: 90deg; }
+}
+
+/* ---------- Text boxes ---------- */
+.gcq-field {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.55rem 0.9rem;
+    border: 1.5px solid var(--gcq-line);
+    border-radius: 0.9rem;
+    color: var(--gcq-ink);
+    background: #fff;
+    box-shadow: inset 0 2px 3px rgba(30, 27, 75, 0.05);
+    font-family: var(--gcq-font-display);
+    font-size: 1rem;
+    font-weight: 500;
+    transition: border-color var(--gcq-dur-fast) ease-out, box-shadow var(--gcq-dur-fast) ease-out;
+}
+.gcq-field:hover:not(:disabled) { border-color: #a5b4fc; }
+.gcq-field:focus { outline: none; border-color: var(--gcq-accent); box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.2); }
+.gcq-field[aria-invalid="true"] { border-color: #e11d48; box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.14); }
+.gcq-field:disabled { color: #64748b; background: #f1f5f9; cursor: not-allowed; }
+
+/* The browser's own little calendar and clock signs inside date and time boxes */
+input::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.6; transition: opacity var(--gcq-dur-fast) ease-out; }
+input:hover::-webkit-calendar-picker-indicator { opacity: 1; }
+
+/* ---------- Chips and waiting lines ---------- */
+.gcq-chip {
+    --chip: var(--gcq-accent);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.7rem;
+    border-radius: 999px;
+    color: color-mix(in srgb, var(--chip) 62%, #0f172a);
+    background: color-mix(in srgb, var(--chip) 13%, #fff);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chip) 32%, #fff);
+    font-family: var(--gcq-font-display);
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+.gcq-wait {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.7rem;
+    margin: 0;
+    padding: 1.75rem 1rem;
+    color: var(--gcq-ink-soft);
+    font-family: var(--gcq-font-display);
+    font-size: 1.02rem;
+    font-weight: 500;
+    text-align: center;
+}
+.gcq-wait > .fa-spin { color: var(--gcq-accent); font-size: 1.6rem; }
+
+/* ---------- Checkboxes and radios ---------- */
+input:where([type="checkbox"], [type="radio"]) {
+    appearance: none;
+    flex: none;
+    width: 1.2rem;
+    height: 1.2rem;
+    border: 2px solid color-mix(in srgb, var(--gcq-check, #6366f1) 45%, #cbd5e1);
+    border-radius: 0.38rem;
+    background: #fff center / 86% no-repeat;
+    vertical-align: middle;
+    cursor: pointer;
+    transition: background-color var(--gcq-dur-fast) ease-out, border-color var(--gcq-dur-fast) ease-out, scale var(--gcq-dur-fast) var(--gcq-ease-spring);
+}
+input:where([type="radio"]) { border-radius: 50%; }
+input:where([type="checkbox"], [type="radio"]):where(:checked, :indeterminate) {
+    border-color: var(--gcq-check, #6366f1);
+    background-color: var(--gcq-check, #6366f1);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4l3 3 6.2-6.6' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+input:where([type="radio"]):where(:checked) { background-image: radial-gradient(circle, #fff 0 34%, transparent 38%); }
+input:where([type="checkbox"]):where(:indeterminate) { background-image: linear-gradient(#fff, #fff); background-size: 55% 2.5px; }
+input:where([type="checkbox"], [type="radio"]):where(:active:not(:disabled)) { scale: 0.86; }
+input:where([type="checkbox"], [type="radio"]):where(:disabled) { opacity: 0.5; cursor: not-allowed; }
+
+/* ---------- Dropdown lists ----------
+ * With a mouse, the list that drops out of a plain <select> is drawn here instead of the
+ * browser's grey one. Phones and older browsers keep their own list. */
+@supports (appearance: base-select) {
+    @media (hover: hover) and (pointer: fine) {
+        select:where(:not([multiple], [size], [aria-hidden="true"])),
+        ::picker(select) { appearance: base-select !important; }
+
+        select:where(:not([multiple], [size])) { display: inline-flex; align-items: center; }
+        select.cc-input { display: inline-flex; }
+        select::picker-icon {
+            content: '';
+            align-self: center;
+            width: 0.72em;
+            height: 0.72em;
+            margin-inline-start: auto;
+            background: currentColor;
+            -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1.8 4l4.2 4.2L10.2 4' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1.8 4l4.2 4.2L10.2 4' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+            opacity: 0.65;
+            transition: rotate 260ms var(--gcq-ease-spring);
+        }
+        select:open::picker-icon { rotate: 180deg; }
+        /* "Choose one..." is a question, not a choice: no star */
+        option[value=""]::checkmark { visibility: hidden; }
+        /* Boxes that paint their own arrow */
+        :is(.sp-select, .shop-sel-select, #options-tab .ts-input, #options-tab .class-grading-class-picker select, .mm-aisles__sort select)::picker-icon { display: none; }
+
+        ::picker(select) {
+            margin-block: 0.35rem;
+            min-width: anchor-size(width);
+            max-height: min(20rem, 60vh);
+            padding: 0.4rem;
+            border: 1px solid var(--gcq-line);
+            border-radius: 1rem;
+            color: var(--gcq-ink);
+            background: linear-gradient(180deg, #fff, var(--gcq-paper));
+            box-shadow: var(--gcq-shadow-5);
+            opacity: 0;
+            transform: translateY(-6px) scale(0.98);
+            transform-origin: 50% 0;
+            transition: opacity 150ms ease-out, transform 220ms var(--gcq-ease-out), overlay 150ms allow-discrete, display 150ms allow-discrete;
+        }
+        select:open::picker(select) { opacity: 1; transform: none; }
+        @starting-style { select:open::picker(select) { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+
+        select:not([multiple], [size]) option {
+            align-items: center;
+            gap: 0.5rem;
+            min-height: 2.3rem;
+            padding: 0.4rem 0.75rem;
+            border-radius: 0.7rem;
+            color: var(--gcq-ink) !important;
+            background: transparent !important;
+            font-family: var(--gcq-font-display);
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        select:not([multiple], [size]) option:is(:hover, :focus-visible):not(:disabled) { background: #eef2ff !important; outline: none; }
+        select:not([multiple], [size]) option:checked { background: #e0e7ff !important; font-weight: 600; }
+        select:not([multiple], [size]) option:disabled { opacity: 0.5; cursor: not-allowed; }
+        option::checkmark { content: '\2605'; order: 1; margin-inline-start: auto; color: #f59e0b; }
+    }
+}

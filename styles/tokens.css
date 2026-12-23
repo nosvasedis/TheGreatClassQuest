@@ -44,6 +44,16 @@
     --gcq-shadow-4: 0 18px 40px -16px rgba(15, 40, 90, 0.42);
     --gcq-shadow-5: 0 30px 70px -24px rgba(15, 40, 90, 0.5);
 
+    /* Ink and paper: the words, cards and hairlines every shared piece is drawn with */
+    --gcq-ink: #1e1b4b;
+    --gcq-ink-soft: #475569;
+    --gcq-paper: #fffdf8;
+    --gcq-line: #d5dbee;
+    --gcq-accent: #6366f1;
+    --gcq-accent-deep: #4338ca;
+    /* Dark glass for white words that sit on a bright, changing sky (header pills) */
+    --gcq-night-glass: linear-gradient(180deg, rgba(56, 52, 128, 0.66), rgba(30, 27, 84, 0.74));
+
     /* Feedback tones (toasts, empty states, inline notices) */
     --gcq-tone-success: #16a34a;
     --gcq-tone-info: #0284c7;

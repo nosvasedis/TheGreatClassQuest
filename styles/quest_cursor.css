@@ -47,7 +47,7 @@
 }
 
 .quest-cursor-preference { display: flex; align-items: center; gap: 10px; margin-top: 20px; color: #164e63; font-weight: 600; }
-.quest-cursor-preference input { width: 18px; height: 18px; accent-color: #0284c7; }
+.quest-cursor-preference input { width: 18px; height: 18px; accent-color: #0284c7; --gcq-check: #0284c7; }
 
 @media (prefers-reduced-motion: reduce), (forced-colors: active), (any-hover: none) {
     .gcq-cursor-effects { display: none; }

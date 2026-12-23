@@ -26,6 +26,9 @@
 /* 1. Base: Fonts, body, core animations, pop-in/out, date-time */
 @import url('./styles/base.css');
 
+/* 1a. Shared kit: buttons, close, fields, dropdowns, checkboxes, waiting line (gcq-*) */
+@import url('./styles/kit.css');
+
 /* 1b. Global fluffy scrollbars (Firefox + WebKit); light default + dark-panel variants */
 @import url('./styles/scrollbars.css');
 

@@ -30,6 +30,8 @@ Behind the header, hand-drawn **clouds** drift across the sky. How many there ar
 
 An **update pill** may appear when a new version of the app is ready.
 
+Short **notices** (saved, something went wrong, a word of praise) appear at the bottom left, above the cloud dock, or under the header on a phone. Rest the mouse on one to keep it open. If the internet drops, a **No internet** notice stays until it comes back, because new stars and changes may not save.
+
 ### The Adventurer’s Guide (i)
 
 A field guide bound in green cloth, with a brass compass on the cover and a tag naming your plan. It gives the short answer to “what is this, and where is it?”. This guidebook is the long answer.

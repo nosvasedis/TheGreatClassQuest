@@ -194,7 +194,7 @@
 
 .thx-check { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; font-size: 0.85rem; font-weight: 600; color: #6b4a2d; cursor: pointer; }
 .thx-check.hidden { display: none; }
-.thx-check input { width: 1.05rem; height: 1.05rem; accent-color: #7a1f35; }
+.thx-check input { width: 1.05rem; height: 1.05rem; accent-color: #7a1f35; --gcq-check: #7a1f35; }
 
 .thx-foot {
     display: flex;

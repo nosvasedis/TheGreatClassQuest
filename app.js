@@ -1383,6 +1383,7 @@ function setupAuthListeners() {
                         await waitForLoadingScreenSettled(loadingScreen);
                         if (isCurrentSession()) offerDeviceCacheChoice(profile.role);
                         if (isCurrentSession()) maybeOpenOperatorConsole();
+                        if (isCurrentSession()) import('./ui/connectionNotice.js').then((m) => m.startConnectionNotice()).catch(quietly('app.js'));
                         if (isCurrentSession() && profile.role !== ROLE_SECRETARY) {
                             import('./ui/questRemoteButton.js').then((m) => m.onTeacherAppReady()).catch(quietly('app.js'));
                             // Scholar, Nomad + Patron paths: one quiet catch-up to the Dec 2026 rules, on idle.

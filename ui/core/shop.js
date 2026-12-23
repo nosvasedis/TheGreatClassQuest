@@ -68,12 +68,18 @@ function setShopBuyBtn(btn, variant, label, { disabled = true, title = '' } = {}
 
 let keeperContextLine = '';
 let keeperRevertTimer = null;
+let keeperHold = { until: 0, shopper: '' }; // his thanks or his "sorry" is still being read
 
 function keeperSay(text, { mood = '', sticky = false, revert = false, aside = false } = {}) {
     const lineEl = document.getElementById('shop-keeper-line');
     const keeper = document.getElementById('shop-keeper');
     if (!lineEl || !keeper || !text) return;
     if (sticky) keeperContextLine = text;
+    const shopper = document.getElementById('shop-student-select')?.value || '';
+    const reacting = mood === 'celebrate' || mood === 'sad';
+    // The shelves refresh right after a sale and greet again: let the thanks be read first.
+    if (sticky && !revert && shopper === keeperHold.shopper && performance.now() < keeperHold.until) return;
+    keeperHold = { until: reacting ? performance.now() + 5900 : 0, shopper };
     if (lineEl.textContent !== text) {
         lineEl.textContent = text;
         keeper.classList.remove('is-speaking');
@@ -88,7 +94,7 @@ function keeperSay(text, { mood = '', sticky = false, revert = false, aside = fa
     if (!sticky) {
         keeperRevertTimer = setTimeout(() => {
             if (keeperContextLine) keeperSay(keeperContextLine, { sticky: true, revert: true });
-        }, mood === 'celebrate' || mood === 'sad' ? 6000 : 4200);
+        }, reacting ? 6000 : 4200);
     }
 }
 

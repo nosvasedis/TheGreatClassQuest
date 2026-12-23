@@ -671,8 +671,8 @@ export function buildHallOfHeroesHtml(legendRows, crownCount) {
     let html = `
         <div class="hoh-hall">
             <div class="hoh-plaques">
-                <div class="hoh-plaque"><span class="hoh-plaque__value">${crownCount}</span><span class="hoh-plaque__label">crowns awarded</span></div>
-                <div class="hoh-plaque"><span class="hoh-plaque__value">${crownedHeroes.length}</span><span class="hoh-plaque__label">heroes crowned</span></div>
+                <div class="hoh-plaque"><span class="hoh-plaque__value">${crownCount}</span><span class="hoh-plaque__label">crown${crownCount === 1 ? '' : 's'} given</span></div>
+                <div class="hoh-plaque"><span class="hoh-plaque__value">${crownedHeroes.length}</span><span class="hoh-plaque__label">hero${crownedHeroes.length === 1 ? '' : 'es'} crowned</span></div>
                 <div class="hoh-plaque"><span class="hoh-plaque__value">${waiting.length}</span><span class="hoh-plaque__label">still waiting</span></div>
             </div>
     `;

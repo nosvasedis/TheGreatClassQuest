@@ -215,22 +215,22 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 0.7rem;
+    font-size: 0.79rem;
     font-weight: 800;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--ch-kicker);
 }
 
 .ch-page__body {
-    flex: 1;
+    flex: 0 1 auto; /* never stretched: a stretched clamp shows half-cut lines under its dots */
     font-size: 0.9rem;
     font-weight: 500;
     line-height: 1.45;
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
     overflow: hidden;
     overflow-wrap: anywhere;
 }
@@ -245,14 +245,15 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    margin-top: 0.65rem;
+    margin-top: auto;
+    padding-top: 0.4rem;
     min-height: 1.6rem;
 }
 .ch-page__hint {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    font-size: 0.68rem;
+    font-size: 0.79rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -273,7 +274,7 @@
     gap: 0.4rem;
     padding: 0.4rem 0.85rem;
     border-radius: 999px;
-    font-size: 0.75rem;
+    font-size: 0.81rem;
     font-weight: 700;
     color: #fff;
     background: linear-gradient(135deg, var(--ch-accent-2), var(--ch-accent));
@@ -318,7 +319,7 @@
 .ch-page.is-open:hover { transform: none; }
 .ch-page.is-open::after { display: none; }
 .ch-page.is-open .ch-page__head { margin-bottom: 0.9rem; }
-.ch-page.is-open .ch-page__kicker { font-size: 0.78rem; white-space: normal; }
+.ch-page.is-open .ch-page__kicker { font-size: 0.82rem; white-space: normal; }
 .ch-page.is-open .ch-page__body {
     display: block;
     -webkit-line-clamp: unset;

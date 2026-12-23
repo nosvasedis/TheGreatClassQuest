@@ -27,7 +27,7 @@ const tab = document.getElementById(view === 'hero' ? 'student-leaderboard-tab' 
 tab.classList.remove('hidden');
 setQuestHeaderMonth(document.getElementById('quest-month-name'), month, monthSprigSvg(month.toLowerCase()));
 setQuestHeaderLeague(document.getElementById('leaderboard-league-picker-btn'), constants.getQuestLeagueDefinition(league)?.pickerIcon);
-document.getElementById('hero-month-name').textContent = 'November';
+setQuestHeaderMonth(document.getElementById('hero-month-name'), month, monthSprigSvg(month.toLowerCase()));
 ['leaderboard-league-picker-btn', 'student-leaderboard-league-picker-btn'].forEach((id) => {
   const btn = document.getElementById(id);
   const peekTag = peek
@@ -43,10 +43,10 @@ document.getElementById('class-leaderboard-list').innerHTML = '<div class="pv-fa
 document.getElementById('student-leaderboard-list').innerHTML = '<div class="pv-fake-list">Hero standings</div>';
 
 // segmented switches: click to move
-document.querySelectorAll('.league-seg').forEach((seg) => {
-  seg.querySelectorAll('.league-seg__btn').forEach((btn, i) => btn.addEventListener('click', () => {
+document.querySelectorAll('.qh-switch').forEach((seg) => {
+  seg.querySelectorAll('.qh-switch__btn').forEach((btn, i) => btn.addEventListener('click', () => {
     seg.style.setProperty('--seg-i', String(i));
-    seg.querySelectorAll('.league-seg__btn').forEach((b, j) => { b.classList.toggle('is-active', i === j); b.setAttribute('aria-pressed', String(i === j)); });
+    seg.querySelectorAll('.qh-switch__btn').forEach((b, j) => { b.classList.toggle('is-active', i === j); b.setAttribute('aria-pressed', String(i === j)); });
   }));
 });
 

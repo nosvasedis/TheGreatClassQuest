@@ -125,7 +125,7 @@ export function heroSealsSummaryHtml(groups, { lite = false } = {}) {
                     <h2 id="hs-sum-title" class="font-title">${live ? 'New seals pressed' : 'The Seal Book opens'}</h2>
                     <p class="hs-sum__sub">${groups.length} hero${groups.length === 1 ? '' : 'es'} · ${seals} seal${seals === 1 ? '' : 's'}${live ? '' : ' already earned this year'}</p>
                 </div>
-                <button type="button" class="hs-sum__close" data-hs-close aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                <button type="button" class="gcq-close gcq-close--dark hs-sum__close" data-hs-close aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
             </header>
             <p class="hs-sum__intro">Quiet milestones from each child's own story. They give no Gold or stars; they are simply theirs. Tap a name to open their Seal Book.</p>
             <div class="hs-sum__list custom-scrollbar">${cards}</div>

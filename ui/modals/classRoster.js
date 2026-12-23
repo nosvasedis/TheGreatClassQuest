@@ -161,7 +161,7 @@ function renderHeader(ctx) {
                     </div>
                 </div>
             </div>
-            <button type="button" class="crm-close" data-crm-close aria-label="Close"><i class="fas fa-times"></i></button>
+            <button type="button" class="gcq-close crm-close" data-crm-close aria-label="Close"><i class="fas fa-times"></i></button>
         </header>`;
 }
 

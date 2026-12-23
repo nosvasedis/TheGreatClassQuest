@@ -118,7 +118,7 @@ html[data-wx-night="0"]:is([data-wx-tone="rain"], [data-wx-tone="storm"], [data-
     height: 1.55rem;
     border-radius: 999px;
     font-family: var(--gcq-font-title);
-    font-size: 0.78rem;
+    font-size: 0.82rem;
     font-weight: 400;
     color: #fff;
     background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 45%, #b45309 100%);
@@ -153,8 +153,8 @@ html[data-wx-night="0"]:is([data-wx-tone="rain"], [data-wx-tone="storm"], [data-
     margin-top: 0.55rem;
     gap: 0.35rem;
 }
-.m-home-hero .m-home-hero__badges .greeting-chip { font-size: 0.74rem; padding: 0.2rem 0.6rem 0.2rem 0.2rem; gap: 0.35rem; }
-.m-home-hero :is(.greeting-chip__crest, .greeting-chip__icon) { width: 1.25rem; height: 1.25rem; font-size: 0.64rem; }
+.m-home-hero .m-home-hero__badges .greeting-chip { font-size: 0.81rem; padding: 0.2rem 0.6rem 0.2rem 0.2rem; gap: 0.35rem; }
+.m-home-hero :is(.greeting-chip__crest, .greeting-chip__icon) { width: 1.25rem; height: 1.25rem; font-size: 0.78rem; }
 .m-home-hero .greeting-chip__icon i { font-size: 0.56rem; }
 
 /* ---- The light sweep (entrance and a change in the sky) ---- */

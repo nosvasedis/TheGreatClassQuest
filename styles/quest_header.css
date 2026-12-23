@@ -32,6 +32,26 @@
     --qh-accent: #b45309;
 }
 
+/* Hero's Challenge: royal velvet and gold, a crown on top, a velvet drape with the switches below */
+.qh--crown {
+    --qh-ink: #fff7db;
+    --qh-soft: #f9dd8f;
+    --qh-face-a: #7432dd;
+    --qh-face-b: #3f1590;
+    --qh-rim: #f6c84f;
+    --qh-edge: #2a0b63;
+    --qh-shadow: rgba(46, 16, 101, 0.34);
+    --qh-plate: #fffaf0;
+    --qh-plate-ink: #3b0f7a;
+    --qh-plate-soft: #6d4aa8;
+    --qh-plate-edge: #d9a02c;
+    --qh-accent: #6d28d9;
+    grid-template-columns: minmax(0, 32fr) minmax(0, 36fr) minmax(0, 32fr);
+    margin-top: 1.3rem;
+}
+.qh--crown .qh__grain { display: none; }
+.app-tab .qh--crown h2.qh__name { font-size: clamp(2rem, 4.1cqw, 2.8rem); }
+
 .qh__board { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .qh__board path { vector-effect: non-scaling-stroke; stroke-linejoin: round; fill: none; }
 .qh__board .qh__edge { stroke: var(--qh-edge); stroke-width: 9px; fill: var(--qh-edge); translate: 0 4px; }
@@ -95,6 +115,44 @@
 .qh__home:active { transform: translateY(2px); }
 .qh button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 7px var(--gcq-ring); }
 
+/* The crown standing on the raised middle of the board */
+.qh__crest { position: absolute; z-index: 1; top: 0; left: 50%; width: 3rem; translate: -50% -72%; transform-origin: 50% 100%; animation: qh-crown 760ms var(--gcq-ease-spring) 420ms both; }
+.qh__crest svg { display: block; width: 100%; height: auto; overflow: visible; }
+.qh-crown__gold,
+.qh-crown__band { fill: #f3b52f; stroke: var(--qh-edge); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
+.qh-crown__band { fill: #d98d17; }
+.qh-crown__lit { fill: #ffe08a; }
+.qh-crown__gems circle { fill: #ff6b8a; stroke: var(--qh-edge); stroke-width: 1.6px; }
+.qh-crown__gems circle:nth-child(2) { fill: #fff3c4; }
+.qh-crown__gems circle:nth-child(4) { fill: #7dd3fc; }
+
+/* A deck: the tab's switches and doors, on a drape hanging from the board */
+.qh--decked { grid-template-rows: minmax(6.6rem, auto) auto; min-height: 0; }
+.qh--decked > .qh__board { grid-area: 1 / 1 / 2 / -1; }
+.qh__deck { grid-area: 2 / 1 / 3 / -1; position: relative; z-index: -1; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin: -0.8rem 1.6rem 0; padding: 1.25rem 0.9rem 0.75rem; border: 2.5px solid var(--qh-rim); border-top: 0; border-radius: 0 0 1.4rem 1.4rem; background: repeating-linear-gradient(90deg, transparent 0 3.4rem, rgba(20, 4, 56, 0.2) 5rem, rgba(255, 255, 255, 0.05) 5.3rem 5.6rem), linear-gradient(180deg, #2f0f73, #4a1ca4); animation: qh-drape 640ms var(--gcq-ease-out) 200ms both; transform-origin: 50% 0; }
+.qh-deck__switches { display: flex; gap: 0.6rem; min-width: 0; }
+.qh-switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 1rem; background: rgba(18, 4, 48, 0.55); box-shadow: inset 0 0 0 1.5px rgba(249, 221, 143, 0.22); }
+.qh-switch__thumb { position: absolute; inset: 3px auto 3px 3px; width: calc(50% - 3px); border-radius: 0.8rem; background: #fcd34d; box-shadow: inset 0 -3px 0 #e6a21c; transform: translateX(calc(var(--seg-i, 0) * 100%)); transition: transform 360ms var(--gcq-ease-out); }
+.qh .qh-switch__btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 2.6rem; padding: 0 0.85rem; border: 0; border-radius: 0.8rem; background: none; color: #efe4ff; font-size: 0.98rem; font-weight: 600; white-space: nowrap; transition: color var(--gcq-dur-med) ease; }
+.qh-switch__btn i { font-size: 0.85rem; }
+.qh .qh-switch__btn.is-active { color: #3b0764; }
+.hc-halls { display: flex; gap: 0.6rem; min-width: 0; }
+.qh .hc-hall { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1rem; border: 0; border-radius: 1rem; font-size: 0.98rem; font-weight: 600; white-space: nowrap; transition: transform var(--gcq-dur-fast) ease, box-shadow var(--gcq-dur-fast) ease, opacity var(--gcq-dur-med) ease; }
+.hc-hall--prodigy { background: #fffaf0; color: #4c1d95; box-shadow: 0 4px 0 #d9a02c; }
+.hc-hall--prodigy i { color: #c27803; }
+.hc-hall--satchel { background: #9a5526; color: #fff3da; box-shadow: 0 4px 0 #5f2d0e, inset 0 0 0 1.5px rgba(255, 226, 168, 0.4); }
+.hc-hall--satchel i { color: #fcd34d; }
+.hc-hall:disabled { opacity: 0.5; cursor: default; }
+
+@media (hover: hover) {
+    .qh-switch__btn:not(.is-active):hover { color: #fcd34d; }
+    .hc-hall:not(:disabled):hover { transform: translateY(-2px); }
+}
+.hc-hall:not(:disabled):active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(20, 4, 56, 0.6); }
+
+@keyframes qh-crown { from { opacity: 0; transform: translateY(-1.6rem) scale(0.7); } }
+@keyframes qh-drape { from { opacity: 0; transform: translateY(-1.6rem); } }
+
 .qh__fresh { animation: qh-arrive 460ms var(--gcq-ease-out) both; }
 .qh__emblem svg { animation: qh-turn 620ms var(--gcq-ease-spring) 300ms both; }
 
@@ -111,6 +169,10 @@
     .qh__when { gap: 0.8rem; }
     .qh__emblem { width: 2.2rem; height: 2.2rem; }
     .qh__quiet, .qh__home { padding: 0 0.6rem; font-size: 0.88rem; }
+    .qh__deck { margin-inline: 1.1rem; padding-inline: 0.7rem; gap: 0.45rem; }
+    .qh-deck__switches, .hc-halls { gap: 0.45rem; }
+    .qh-switch__more { display: none; }
+    .qh .hc-hall { padding: 0 0.75rem; }
 }
 
 /* Short laptop screens (1366 x 768): a slimmer board, so the map under it fits too */
@@ -122,6 +184,12 @@
     .qh__pick { min-height: 2.8rem; padding-block: 0.15rem; box-shadow: 0 3px 0 var(--qh-plate-edge); }
     .qh__league { width: 2.2rem; height: 2.2rem; }
     .qh__quiet, .qh__home { min-height: 2.5rem; }
+    .qh--decked { grid-template-rows: minmax(5.4rem, auto) auto; min-height: 0; }
+    .app-tab .qh--crown h2.qh__name { font-size: 2.15rem; }
+    .qh__crest { width: 2.6rem; }
+    .qh__deck { padding-block: 1.15rem 0.6rem; }
+    .qh .qh-switch__btn { min-height: 2.3rem; }
+    .qh .hc-hall { min-height: 2.5rem; }
 }
 
 /* Phones and tablets: title on top, controls below, on the same board */
@@ -140,6 +208,16 @@
     .qh .league-bar__pick { width: 100%; justify-content: space-between; font-size: 1.02rem; }
     .qh__quiet { grid-area: 2 / 3; justify-self: end; min-height: 3rem; padding: 0 0.65rem; font-size: 0.9rem; }
     .qh__home { grid-area: 3 / 1 / auto / -1; justify-content: center; }
+    .qh--crown { margin-top: 1.5rem; margin-bottom: 1.4rem; }
+    .qh--decked { grid-template-rows: none; }
+    .app-tab .qh--crown h2.qh__name { font-size: 1.5rem !important; }
+    .qh__crest { width: 2.3rem; translate: -50% -82%; }
+    .qh__deck { grid-area: 4 / 1 / auto / -1; z-index: auto; display: grid; justify-content: stretch; gap: 0.6rem; margin: 0; padding: 0; border: 0; background: none; animation: none; }
+    .qh-deck__switches { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .qh .qh-switch__btn { min-height: 2.75rem; padding: 0 0.2rem; font-size: 0.92rem; }
+    .qh-switch__btn i, .qh-switch__more { display: none; }
+    .hc-halls { display: grid; grid-template-columns: 1.35fr 1fr; gap: 0.5rem; }
+    .qh .hc-hall { min-height: 2.85rem; padding: 0 0.5rem; font-size: 0.95rem; }
 }
 @media (max-width: 359px) {
     .qh__league { display: none; }
@@ -149,9 +227,14 @@
     .qh__month .qh__emblem { display: none; }
     .app-tab .qh h2.qh__name { font-size: 1.45rem !important; }
     .qh__value { font-size: 1.02rem; }
+    .qh .qh-switch__btn, .qh .hc-hall { font-size: 0.84rem; }
+    .hc-hall i { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .qh, .qh * { animation: none !important; transition: none !important; }
 }
 :is(.lgc-lite, .gcq-perf-low) .qh :is(.qh__emblem svg, .qh__league i) { animation: none; }
+
+/* Looking at another league: the picker says so in words, so its little arrow steps aside. */
+.qh--crown .is-peeking .league-bar__pick-caret { display: none; }

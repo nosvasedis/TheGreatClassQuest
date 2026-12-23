@@ -98,7 +98,7 @@ function headerHtml() {
                 <span class="fpk-head__sub">${esc(cls?.logo || '📚')} ${esc(cls?.name || 'Class')} · one hero answers, everyone gets a turn</span>
             </span>
             <button type="button" class="fpk-bigbtn" data-fpk-big aria-pressed="false" title="Big screen for the projector"><i class="fas fa-expand"></i><span>Big screen</span></button>
-            <button type="button" class="ct-close" data-fpk-close aria-label="Close Fair Picker"><i class="fas fa-times"></i></button>
+            <button type="button" class="gcq-close ct-close" data-fpk-close aria-label="Close Fair Picker"><i class="fas fa-times"></i></button>
         </header>`;
 }
 

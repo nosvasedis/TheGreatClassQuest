@@ -24,7 +24,7 @@ export const trophyRoomModalsHTML = `
                     <h2 id="trophy-room-title" class="font-title">Satchels</h2>
                     <p id="trophy-room-subtitle">Every hero's satchel</p>
                 </div>
-                <button id="trophy-room-close-btn" type="button" class="trophy-room-close" aria-label="Close the Satchel">
+                <button id="trophy-room-close-btn" type="button" class="gcq-close gcq-close--dark trophy-room-close" aria-label="Close the Satchel">
                     <i class="fas fa-times" aria-hidden="true"></i>
                 </button>
                 <span class="sat-buckle" aria-hidden="true"><span class="sat-buckle__frame"></span><span class="sat-buckle__tongue"></span></span>

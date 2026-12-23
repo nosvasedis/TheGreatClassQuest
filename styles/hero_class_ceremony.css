@@ -77,26 +77,8 @@
     to { opacity: 1; transform: scale(1.04); }
 }
 
-.hcs-close {
-    position: absolute;
-    top: 1.05rem;
-    right: 1.05rem;
-    z-index: 4;
-    width: 2.4rem;
-    height: 2.4rem;
-    border-radius: 9999px;
-    border: 1px solid rgba(233, 196, 106, 0.45);
-    background: rgba(22, 11, 46, 0.7);
-    color: var(--hcs-gold);
-    font-size: 1.45rem;
-    line-height: 1;
-    transition: transform 0.2s ease, background 0.2s ease;
-}
+.hcs-close { position: absolute; top: 1.05rem; right: 1.05rem; z-index: 4; }
 
-.hcs-close:hover {
-    background: rgba(233, 196, 106, 0.16);
-    transform: rotate(90deg);
-}
 
 .hcs-pick,
 .hcs-result {
@@ -134,9 +116,9 @@
     align-items: center;
     gap: 0.6rem;
     font-family: var(--gcq-font-rune);
-    font-size: 0.72rem;
+    font-size: 0.80rem;
     font-weight: 700;
-    letter-spacing: 0.28em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--hcs-gold);
 }
@@ -183,7 +165,7 @@
     margin: -0.2rem auto 0.9rem;
     max-width: 36rem;
     text-align: center;
-    font-size: 0.78rem;
+    font-size: 0.82rem;
     font-weight: 700;
     color: #fde68a;
     background: rgba(245, 158, 11, 0.12);
@@ -269,8 +251,8 @@
 .hcs-card-numeral {
     font-family: var(--gcq-font-rune);
     font-weight: 700;
-    font-size: 0.6rem;
-    letter-spacing: 0.12em;
+    font-size: 0.77rem;
+    letter-spacing: 0.05em;
     color: #8a5a1c;
     line-height: 1;
     margin: 2% 0 5%;
@@ -349,7 +331,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.7rem;
+    font-size: 0.79rem;
     color: #3b2412;
     background: radial-gradient(circle at 35% 30%, #fff1c2, var(--hcs-gold) 55%, var(--hcs-gold-deep));
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
@@ -422,9 +404,9 @@
     padding: 0.1rem 0.5rem;
     border-radius: 9999px;
     white-space: nowrap;
-    font-size: 0.56rem;
+    font-size: 0.75rem;
     font-weight: 800;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--hcs-gold);
     background: #1d0f3c;
@@ -532,8 +514,8 @@
 .hcs-reading-numeral {
     font-family: var(--gcq-font-rune);
     font-weight: 700;
-    font-size: 0.7rem;
-    letter-spacing: 0.3em;
+    font-size: 0.79rem;
+    letter-spacing: 0.05em;
     color: var(--hcs-gold);
 }
 
@@ -569,9 +551,9 @@
 .hcs-reading-facts dt {
     width: 3.7rem;
     flex-shrink: 0;
-    font-size: 0.62rem;
+    font-size: 0.77rem;
     font-weight: 800;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: rgba(246, 236, 255, 0.55);
 }
@@ -611,9 +593,9 @@
 }
 
 .hcs-pathranks-label {
-    font-size: 0.62rem;
+    font-size: 0.77rem;
     font-weight: 800;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: rgba(246, 236, 255, 0.55);
     margin-bottom: 0.4rem;
@@ -645,7 +627,7 @@
     place-items: center;
     border-radius: 50%;
     font-family: var(--gcq-font-rune);
-    font-size: 0.66rem;
+    font-size: 0.78rem;
     font-weight: 700;
     color: #3b2412;
     background: radial-gradient(circle at 35% 30%, #fff1c2, var(--hcs-gold) 60%, var(--hcs-gold-deep));
@@ -822,7 +804,7 @@
 .hcs-card--hero .hcs-card-numeral { font-size: 0.85rem; }
 .hcs-card--hero .hcs-card-sigil { font-size: 4.2rem; }
 .hcs-card--hero .hcs-card-name { font-size: 1.15rem; }
-.hcs-card--hero .hcs-card-virtue { font-size: 0.72rem; }
+.hcs-card--hero .hcs-card-virtue { font-size: 0.80rem; }
 
 @media (min-width: 760px) {
     .hcs-card--hero .hcs-card-sigil { font-size: 5.4rem; }
@@ -939,8 +921,8 @@
     }
 
     .hcs-kicker {
-        font-size: 0.64rem;
-        letter-spacing: 0.2em;
+        font-size: 0.78rem;
+        letter-spacing: 0.05em;
     }
 
     .hcs-kicker::before,
@@ -953,7 +935,7 @@
     }
 
     .hcs-card-name {
-        font-size: 0.6rem;
+        font-size: 0.77rem;
         letter-spacing: 0;
     }
 
@@ -969,7 +951,7 @@
     }
 
     .hcs-card-numeral {
-        font-size: 0.5rem;
+        font-size: 0.73rem;
     }
 
     .hcs-card-current {
@@ -981,7 +963,7 @@
     .hcs-card-check {
         width: 1.2rem;
         height: 1.2rem;
-        font-size: 0.6rem;
+        font-size: 0.77rem;
         top: -0.35rem;
         right: -0.35rem;
     }

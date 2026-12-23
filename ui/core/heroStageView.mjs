@@ -203,7 +203,7 @@ export function renderHeroStageHtml(view) {
                 <span class="hs-hills"></span>
                 ${pennants}
             </div>
-            <button type="button" class="hs-close" data-hs-action="close" aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
+            <button type="button" class="gcq-close gcq-close--dark hs-close" data-hs-action="close" aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
             <div class="hs-portrait-slot" data-hs-portrait>
                 <span class="hs-aura" aria-hidden="true"></span>
                 <svg class="hs-runes" viewBox="0 0 200 200" aria-hidden="true" focusable="false">

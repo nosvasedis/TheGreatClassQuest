@@ -15,8 +15,8 @@ export const heroClassModalsHTML = `
                 <span class="hcs-candle hcs-candle--right"></span>
             </div>
 
-            <button type="button" id="hcs-close-btn" class="hcs-close" aria-label="Close">
-                &times;
+            <button type="button" id="hcs-close-btn" class="gcq-close gcq-close--dark hcs-close" aria-label="Close">
+                <i class="fas fa-times" aria-hidden="true"></i>
             </button>
 
             <div id="hcs-pick" class="hcs-pick">

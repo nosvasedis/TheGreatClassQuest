@@ -125,7 +125,7 @@ When you close the Hero of the Day celebration (**Huzzah!**) and choose how to w
 
 Button on this tab. A portrait gallery of **this school year's** **Hero of the Day** crowns — who has been the face of many lessons. Last year's portraits stay with last year.
 
-- Three plaques at the top: **crowns awarded**, **heroes crowned**, **still waiting**.
+- Three plaques at the top: **crowns given**, **heroes crowned**, **still waiting**.
 - The top three hang as large framed portraits (**First**, **Second**, **Third**), the rest in **The gallery**. Each frame shows the crown count, the legend rank (**Rising Legend**, **Golden Legend**, **Mythic Legend**) with its Market discount, a bar to the next rank and the date they were last crowned.
 - **Waiting for their first crown** lists everyone not yet crowned, so no child is invisible.
 - A key at the bottom: 3 crowns · Rising Legend · 5% off, 5 · Golden · 10%, 10 · Mythic · 15%.

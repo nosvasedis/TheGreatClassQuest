@@ -248,13 +248,13 @@ function weatherThemeForReading(weatherData, isNight) {
         }
     } else {
         // Fallback
-        theme.temp = '--°C';
+        theme.offline = true;
+        theme.temp = 'Look outside!';
         theme.weatherBg = 'w-day';
         theme.weatherIcon = 'fa-cloud-sun';
-        theme.weatherText = 'Clear';
+        theme.weatherText = 'Live weather will be back soon';
         if (theme.isNight) {
             theme.weatherIcon = 'fa-moon';
-            theme.weatherText = 'Clear Night';
         }
     }
     return theme;

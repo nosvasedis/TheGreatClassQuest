@@ -93,9 +93,9 @@
     border-radius: 999px;
     background: var(--rs-chip-bg);
     color: var(--rs-chip-ink);
-    font-size: 0.68rem;
+    font-size: 0.79rem;
     font-weight: 800;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
 }
 
@@ -184,7 +184,7 @@
 }
 
 .rest-scene--compact .rest-scene__next {
-    font-size: 0.74rem;
+    font-size: 0.81rem;
 }
 
 @container (max-width: 620px) {

@@ -14,7 +14,7 @@ export const rankingsModalsHTML = `
                     <h2 id="global-leaderboard-title" class="hl-head__title font-title">Hero Logs</h2>
                     <p id="global-leaderboard-subtitle" class="hl-head__sub">Monthly ranks, sealed when each month closes</p>
                 </div>
-                <button id="global-leaderboard-close-btn" type="button" class="hl-close" aria-label="Close Hero Logs">
+                <button id="global-leaderboard-close-btn" type="button" class="gcq-close gcq-close--dark hl-close" aria-label="Close Hero Logs">
                     <i class="fas fa-xmark" aria-hidden="true"></i>
                 </button>
             </header>

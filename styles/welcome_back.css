@@ -186,9 +186,9 @@
     border-radius: 999px;
     background: #e0f2fe;
     color: #0369a1;
-    font-size: 0.72rem;
+    font-size: 0.80rem;
     font-weight: 800;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     animation: wb-up 0.5s ease-out 0.4s both;
 }
@@ -262,8 +262,8 @@
 }
 .wb-hint {
     margin-top: 0.7rem;
-    color: #94a3b8;
-    font-size: 0.72rem;
+    color: #64748b;
+    font-size: 0.80rem;
     font-weight: 700;
     animation: wb-up 0.5s ease-out 2.9s both;
 }

@@ -66,21 +66,8 @@
 }
 .dt-stage__fx { position: fixed; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
 
-.dt-stage__close {
-    position: fixed;
-    top: 1rem;
-    right: 1rem;
-    z-index: 6;
-    width: 2.8rem;
-    height: 2.8rem;
-    border: 0;
-    border-radius: 50%;
-    font-size: 1.2rem;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.14);
-    cursor: pointer;
-}
-.dt-stage__close:hover { background: rgba(255, 255, 255, 0.28); }
+.dt-stage__close { position: fixed; top: 1rem; right: 1rem; z-index: 6; }
+
 
 .dt-stage__inner {
     position: relative;
@@ -379,7 +366,7 @@
 .dt-hero__gold { grid-area: gold; display: inline-flex; align-items: center; gap: 0.3rem; font-family: var(--gcq-font-display); font-size: 1.3rem; font-weight: 700; color: #b45309; }
 .dt-hero__gold b { font-weight: 700; }
 .dt-hero__coin { display: inline-block; width: 1em; height: 1em; box-shadow: 0 0 0 1.5px #b45309 inset; }
-.dt-hero__tier { grid-area: tier; margin-top: 0.25rem; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #92400e; opacity: 0.7; }
+.dt-hero__tier { grid-area: tier; margin-top: 0.25rem; font-size: 0.79rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #92400e; opacity: 0.7; }
 .dt-hero--pouch { background: linear-gradient(150deg, #fef3c7, #fff); }
 .dt-hero--chest { background: linear-gradient(150deg, #fde68a, #fffbeb); box-shadow: 0 0 0 2px #f59e0b, 0 12px 24px -10px rgba(245, 158, 11, 0.9); }
 .dt-hero--chest .dt-hero__tier { opacity: 1; }

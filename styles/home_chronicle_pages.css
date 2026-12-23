@@ -93,9 +93,9 @@
 .m-hpage--open .chx-line { -webkit-line-clamp: unset; line-clamp: unset; font-size: 0.95rem; }
 .chx-line b { font-weight: 700; }
 .chx-label {
-    font-size: 0.68rem;
+    font-size: 0.79rem;
     font-weight: 800;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--ch-kicker, var(--pg));
 }
@@ -138,7 +138,8 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 0.66rem;
+    font-size: 0.74rem;
+    letter-spacing: -0.01em;
     font-weight: 700;
     color: color-mix(in srgb, var(--gm) 75%, #1f2937);
 }
@@ -174,7 +175,7 @@
 .chx-row__emoji { font-size: 1.2rem; width: 1.6rem; text-align: center; flex-shrink: 0; }
 .chx-row__text { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
 .chx-row__text b { font-size: 0.9rem; font-weight: 700; }
-.chx-row__text small { font-size: 0.75rem; opacity: 0.78; }
+.chx-row__text small { font-size: 0.81rem; opacity: 0.78; }
 .chx-story {
     margin: 0;
     padding: 0.6rem 0.8rem;
@@ -189,9 +190,9 @@
     display: block;
     font-family: 'Fredoka', system-ui, sans-serif;
     font-style: normal;
-    font-size: 0.66rem;
+    font-size: 0.78rem;
     font-weight: 800;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: #0e7490;
 }
@@ -216,7 +217,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 0.62rem;
+    font-size: 0.77rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -254,7 +255,7 @@
     box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.2), 0 3px 8px -3px var(--seal);
     border: 2px solid color-mix(in srgb, var(--seal) 40%, white);
 }
-.chx-seal--sm { width: 1.75rem; height: 1.75rem; font-size: 0.72rem; }
+.chx-seal--sm { width: 1.75rem; height: 1.75rem; font-size: 0.80rem; }
 
 /* ---------- Starfall names ---------- */
 .chx-names { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; }
@@ -282,7 +283,7 @@
 }
 .chx-fest > span:last-child { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
 .chx-fest b { font-size: 1rem; font-weight: 700; }
-.chx-fest small { font-size: 0.75rem; font-weight: 600; opacity: 0.78; }
+.chx-fest small { font-size: 0.81rem; font-weight: 600; opacity: 0.78; }
 
 /* ---------- Phone pages (mobile/home.js .m-hpage) ---------- */
 .m-hpage__text:has(.m-hpage__rich) { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }

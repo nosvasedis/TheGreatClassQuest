@@ -1,0 +1,75 @@
+/* The card of a class's big moment (features/momentCard.js): a gold-framed picture on the left,
+   papyrus on the right, like the windows of the Team Quest map. realm_banner.css fills it for
+   the realms, portal_moments.css for the Portal. Motion is transform and opacity only. */
+
+.mo-host { position: fixed; left: 0; right: 0; top: clamp(0.8rem, 2.6vh, 1.8rem); z-index: 9000; display: flex; justify-content: center; padding: 0 1.1rem; pointer-events: none; }
+.mo-host.is-waiting { opacity: 0; }
+
+.mo-card {
+    --mo-h: clamp(15.5rem, 41vh, 20.5rem);
+    --mo-accent: #5b34d6;
+    --mo-ink: #3b2614;
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    width: min(66rem, 100%);
+    height: var(--mo-h);
+    overflow: hidden;
+    border-radius: 1.6rem;
+    background: linear-gradient(180deg, #fffaf0, #f7e8c8);
+    box-shadow: 0 0 0 3px #6b4423, 0 0 0 6px #e8bd62, 0 0 0 8px #6b4423, 0 26px 54px rgba(14, 8, 2, 0.5);
+    color: var(--mo-ink);
+    font-family: var(--gcq-font-display);
+    cursor: pointer;
+    pointer-events: auto;
+}
+.mo-host:not(.is-waiting) .mo-card { animation: mo-in 0.85s cubic-bezier(0.2, 1.05, 0.35, 1) both; }
+.mo-host.is-leaving .mo-card { animation: mo-out 0.5s ease-in both; }
+@keyframes mo-in { from { opacity: 0; transform: translateY(-2.4rem) scale(0.95); } 55% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes mo-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-1.4rem) scale(0.98); } }
+
+.mo-view { position: relative; overflow: hidden; border-right: 3px solid #e8bd62; background: #4a3fa8; }
+.mo-view::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 1.6rem rgba(24, 12, 50, 0.4); pointer-events: none; }
+
+.mo-plate { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 0.35rem; min-width: 0; padding: 1rem 1.5rem 1.2rem 1.7rem; }
+.mo-over { margin: 0; padding-right: 2.4rem; font-size: clamp(1rem, 1.55vw, 1.25rem); font-weight: 600; line-height: 1.2; color: var(--mo-accent); overflow-wrap: anywhere; }
+.mo-title { margin: 0; font-family: var(--gcq-font-title); font-size: clamp(1.9rem, 3.7vw, 3.1rem); font-weight: 400; line-height: 1.04; color: var(--mo-ink); text-wrap: balance; }
+.mo-text { margin: 0; font-size: clamp(1rem, 1.5vw, 1.2rem); font-weight: 500; line-height: 1.3; color: #6a4f35; text-wrap: pretty; }
+.mo-host:not(.is-waiting) .mo-plate > * { animation: mo-line 0.6s calc(0.45s + var(--n, 0) * 0.16s) ease-out both; }
+.mo-plate > :nth-child(2) { --n: 1; }
+.mo-plate > :nth-child(3) { --n: 2; }
+.mo-plate > :nth-child(n + 4) { --n: 3; }
+@keyframes mo-line { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+.mo-chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.75rem; border: 1.5px solid #d9b77c; border-radius: 999px; background: #fff5da; color: #6b3a08; font-size: 0.98rem; font-weight: 600; }
+.mo-chip i { color: #d98a12; }
+.mo-btn { display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.45rem 1.2rem; border: 2px solid #6b4423; border-radius: 999px; background: linear-gradient(180deg, #ffe58a, #f7b52c); color: #4a2507; font: 600 clamp(1rem, 1.5vw, 1.2rem) var(--gcq-font-display); cursor: pointer; box-shadow: 0 3px 0 #6b4423; transition: transform 0.18s ease; }
+.mo-btn:hover { transform: translateY(-2px); }
+.mo-btn:active { transform: translateY(2px); }
+.mo-close { position: absolute; top: 0.7rem; right: 0.7rem; z-index: 5; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; padding: 0; border: 2px solid #6b4423; border-radius: 50%; background: linear-gradient(180deg, #fffdf6, #fbe3ac); color: #5a3413; font-size: 1.05rem; cursor: pointer; box-shadow: 0 2px 0 #6b4423; transition: transform 0.18s ease; }
+.mo-close:hover { transform: translateY(-2px); }
+.mo-btn:focus-visible, .mo-close:focus-visible { outline: 3px solid #7c3aed; outline-offset: 3px; }
+
+/* How long it stays: a thin line of gold that runs out, and rests while someone reads. */
+.mo-timer { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; height: 5px; background: linear-gradient(90deg, #f7b52c, #ffe58a); transform-origin: 0 50%; }
+.mo-host:not(.is-waiting) .mo-timer { animation: mo-timer var(--mo-life) linear both; }
+.mo-card.is-held .mo-timer { animation-play-state: paused; }
+@keyframes mo-timer { to { transform: scaleX(0); } }
+
+/* The class's own medallion, in the gold rim of the map. */
+.mo-seal { position: relative; display: grid; place-items: center; width: var(--seal, 5.6rem); height: var(--seal, 5.6rem); }
+.mo-seal::before { content: ''; position: absolute; inset: 13%; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff, #fdf0d0); }
+.mo-seal b { position: relative; font-size: calc(var(--seal, 5.6rem) * 0.42); font-weight: 400; line-height: 1; }
+.mo-seal img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+
+@media (max-width: 720px) {
+    .mo-card { --mo-h: 11.5rem; grid-template-columns: 1fr; grid-template-rows: var(--mo-h) auto; height: auto; border-radius: 1.3rem; }
+    .mo-view { border-right: 0; border-bottom: 3px solid #e8bd62; }
+    .mo-plate { padding: 0.9rem 1.1rem 1.2rem; align-items: center; text-align: center; }
+    .mo-over { padding: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mo-host .mo-card, .mo-host .mo-plate > * { animation: none !important; }
+    .mo-host.is-leaving { opacity: 0; }
+}

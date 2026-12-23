@@ -1425,20 +1425,20 @@ const REALM_TUNES = {
     crystal: { run: ['A5', 'C#6', 'E6', 'A6'], chord: ['A3', 'E4', 'A4', 'C#5', 'E5'], top: ['A7', 'E7', 'C#7'] }
 };
 
-export function playRealmSfx(realmId) {
+export function playRealmSfx(realmId, { arriveAt = 1.28 } = {}) {
     if (!soundsReady || !audioRunning()) return;
     const tune = REALM_TUNES[realmId] || REALM_TUNES.silver;
     const sounds = getSounds(4);
     const t = Tone.now() + 0.03;
     const bell = (note, dur, at, vel) => sounds.award_bell.triggerAttackRelease(note, dur, t + at, vel);
     try {
-        tune.run.forEach((n, i) => bell(n, '32n', 0.35 + i * 0.2, 0.22 + i * 0.07));
-        sounds.award_swell.triggerAttackRelease(realmId === 'crystal' ? 'A1' : 'D2', '4n', t + 1.28);
-        sounds.award_sparkle.triggerAttackRelease('4n', t + 1.28);
-        sounds.award_pad.triggerAttackRelease(tune.chord, 1.8, t + 1.28);
-        bell(tune.top, '8n', 1.3, 0.6);
+        tune.run.forEach((n, i) => bell(n, '32n', arriveAt - 0.93 + i * 0.2, 0.22 + i * 0.07));
+        sounds.award_swell.triggerAttackRelease(realmId === 'crystal' ? 'A1' : 'D2', '4n', t + arriveAt);
+        sounds.award_sparkle.triggerAttackRelease('4n', t + arriveAt);
+        sounds.award_pad.triggerAttackRelease(tune.chord, 1.8, t + arriveAt);
+        bell(tune.top, '8n', arriveAt + 0.02, 0.6);
         // The stamp on the Map Journal.
-        bell(tune.run[0], '32n', 3.4, 0.3);
+        bell(tune.run[0], '32n', arriveAt + 1.4, 0.3);
     } catch (e) {
         console.warn('Realm sound skipped:', e);
     }

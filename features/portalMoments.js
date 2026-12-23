@@ -1,15 +1,18 @@
 // features/portalMoments.js
 // What the teacher sees when a class reaches the Crystal Portal, over whatever is on screen
 // (the projector included):
-//  - stepping through: the Portal banner, a little story of its own (the class emblem, ringed by
-//    its heroes, glides into the Portal, a flash, and the new rank crest rises); tapping it opens
+//  - stepping through: the Portal banner, a little story of its own (the class emblem goes up the
+//    path into the Portal, a flash, and the new rank crest rises); tapping it opens
 //    the full story (ui/modals/portalStory.js). Afterwards the app's notification keeps a
 //    "Watch the story" button;
 //  - stars full but a rune still sleeps, or the Guardian waits: the same banner at the sealed
 //    gate (once per class, per state, per session), opening the gate's story.
 // The watcher also catches a crossing saved on another device (Quest Remote on the phone, a
 // second laptop), so every screen of the teacher celebrates it once.
-// Rules: questRanksCore.mjs; story text: portalStoryCore.mjs; banner CSS: portal_moments.css.
+// Banners take turns with the realm arrivals and wait for an open Portal scene (momentCard.js).
+// Growth leagues hear the same news without ranks, levels or counts (story.growth).
+// Rules: questRanksCore.mjs; story text: portalStoryCore.mjs; the gate: portalStage/portalStage.js;
+// banner CSS: moment_card.css, portal_moments.css.
 import { quietly } from '../utils/runtimeMetrics.js';
 import { escapeHtml as esc } from '../utils/html.mjs';
 import '../styles/portal_moments.css';
@@ -17,19 +20,16 @@ import * as state from '../state.js';
 import * as utils from '../utils.js';
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
 import { rankCrestSvg } from './questRankCrest.mjs';
-import { buildPortalStory, heroTint, normalizeCrossing, portalMomentKey } from './portalStoryCore.mjs';
+import { buildPortalStory, normalizeCrossing, portalMomentKey } from './portalStoryCore.mjs';
 import { displayLevelOf } from './questRanksCore.mjs';
-import { PORTAL_SWIRL } from './questArt/questCrests.mjs';
+import { TOKEN_RIMS } from './questArt/questCrests.mjs';
+import { showMomentCard } from './momentCard.js';
+import { dressStage, lightNow, stageHtml, stillStage } from './portalStage/portalStage.js';
 
-const VORTEX = PORTAL_SWIRL.open;
-const VEIL = PORTAL_SWIRL.veiled;
-
-const BANNER_MS = { open: 13000, sealed: 10000, guardian: 10000 };
+const BANNER_MS = { open: 14000, sealed: 12000, guardian: 12000 };
 const REMOTE_DELAY_MS = 2500;
 
 const told = new Set();
-const queue = [];
-let showing = false;
 
 function notify(options) {
     return import('../ui/effects.js').then(({ notify: show }) => show(options)).catch(() => null);
@@ -86,131 +86,57 @@ export function sleepingRuneLine(status) {
 
 // ─── The banner ──────────────────────────────────────────────────────────────
 
-/** The fellowship in little: a dot for every hero (up to 16) ringed around the emblem. */
-function bandDots(story) {
-    const heroes = story.heroes.shown;
-    const count = Math.min(16, heroes.length);
-    return Array.from({ length: count }, (_, k) => {
-        const hero = heroes[Math.floor((k * heroes.length) / count)];
-        return `<i style="--a:${((360 * k) / count).toFixed(1)}deg;--tint:${heroTint(hero.name)}"></i>`;
-    }).join('');
-}
-
 /** The banner's markup (also used by the preview page). */
-export function portalBannerHtml(story) {
+export function portalBannerHtml(story, light = lightNow()) {
     const open = story.variant === 'open';
-    const lite = story.lite;
-    const sparks = lite || !open ? '' : Array.from({ length: 10 }, (_, i) => `<i class="pe-banner__spark" style="--i:${i}"></i>`).join('');
-    const marks = !open && story.runes.length
-        ? `<span class="pe-banner__runes">${story.runes.map((r, i) => `<i class="fas ${esc(r.icon)}${r.met ? ' is-lit' : ''}" style="--i:${i}"></i>`).join('')}</span>`
-        : '';
-    const crest = open ? `<span class="pe-banner__crest">${rankCrestSvg(story.toLevel)}</span>` : '';
+    const tier = stillStage() ? 'still' : story.lite ? 'lite' : 'full';
     const cta = open ? 'Watch them step through' : (story.variant === 'guardian' ? 'See the Guardian' : 'See the gate');
+    const prize = !open ? '' : `<span class="pe-crest">${story.growth ? `<span class="mo-seal"><b>${esc(story.logo)}</b><img src="${TOKEN_RIMS.gold}" alt=""></span>` : rankCrestSvg(story.toLevel)}</span>`;
     return `
-        <div class="pe-banner pe-banner--${story.variant} qr-tone--${story.toRank.id}${lite ? ' pe--lite' : ''}" role="button" tabindex="0"
-             aria-label="${esc(story.headline)} ${esc(story.title)}. ${esc(cta)}">
-            <span class="pe-banner__sky" aria-hidden="true"></span>
-            <span class="pe-banner__stage" aria-hidden="true">
-                <span class="pe-banner__road"></span>
-                <span class="pe-banner__portal">
-                    <span class="pe-banner__halo"></span>
-                    <img class="pe-banner__vortex" src="${VORTEX}" alt="" draggable="false" decoding="async">
-                    <img class="pe-banner__veil" src="${VEIL}" alt="" draggable="false" decoding="async">
-                    <span class="pe-banner__flash"></span>
-                    ${sparks}
-                </span>
-                ${marks}
-                <span class="pe-banner__walker">
-                    <span class="pe-banner__band">
-                        <span class="pe-banner__ring">${bandDots(story)}</span>
-                        <span class="pe-banner__medal"><b>${esc(story.logo)}</b></span>
-                    </span>
-                </span>
-                ${crest}
-            </span>
-            <span class="pe-banner__copy">
-                <small><span class="pe-banner__logo">${esc(story.logo)}</span>${esc(story.headline)}</small>
-                <strong class="font-title">${esc(story.title)}</strong>
-                <em>${esc(story.subtitle)}</em>
-                <span class="pe-banner__cta"><i class="fas fa-play" aria-hidden="true"></i>${esc(cta)}</span>
-            </span>
-            <span class="pe-banner__stamp" aria-hidden="true">${open ? `<b>${story.toRank.displayLevel}</b><span>New level</span>` : '<b>100%</b><span>Goal filled</span>'}</span>
-            <button type="button" class="pe-banner__close" aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
-            <span class="pe-banner__timer" aria-hidden="true"></span>
+        <div class="mo-card pe-card pe-card--${story.variant}" data-tier="${tier}" role="status" aria-label="${esc(story.headline)} ${esc(story.title)}">
+            <div class="mo-view" aria-hidden="true">
+                ${stageHtml({ light, tier, runes: story.runes, guardian: story.variant === 'guardian', small: true })}
+                <span class="pe-walker"><span class="mo-seal"><b>${esc(story.logo)}</b><img src="${TOKEN_RIMS.gold}" alt="" draggable="false"></span></span>
+                <span class="pe-flash"></span>
+                ${prize}
+            </div>
+            <div class="mo-plate">
+                <p class="mo-over">${esc(story.headline)}</p>
+                <h2 class="mo-title">${esc(story.title)}</h2>
+                <p class="mo-text">${esc(story.subtitle)}</p>
+                <button type="button" class="mo-btn" data-mo-open><i class="fas fa-play" aria-hidden="true"></i>${esc(cta)}</button>
+            </div>
+            <button type="button" class="mo-close" data-mo-close aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+            <span class="mo-timer" aria-hidden="true"></span>
         </div>`;
 }
 
 /**
- * Shows one banner. Resolves with 'opened' (the story was opened), 'closed' or 'timeout'.
- * Hovering holds it on screen.
+ * Shows one banner when its turn comes. Resolves with 'opened' (the story was opened), 'closed'
+ * or 'timeout'. Hovering holds it on screen.
  */
 export function showPortalBanner(story, classData) {
-    return new Promise((resolve) => {
-        const ms = BANNER_MS[story.variant] || 10000;
-        const host = document.createElement('div');
-        host.className = 'pe-host';
-        host.innerHTML = portalBannerHtml(story);
-        const banner = host.firstElementChild;
-        banner.style.setProperty('--pe-life', `${ms}ms`);
-        let timer = null;
-        let done = false;
-        const finish = (how) => {
-            if (done) return;
-            done = true;
-            clearTimeout(timer);
-            banner.classList.add('is-leaving');
-            setTimeout(() => host.remove(), 380);
-            resolve(how);
-        };
-        const arm = (wait) => { clearTimeout(timer); timer = setTimeout(() => finish('timeout'), wait); };
-        banner.addEventListener('click', (event) => {
-            if (event.target.closest('.pe-banner__close')) { finish('closed'); return; }
-            finish('opened');
-            openStory(story, classData);
-        });
-        banner.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); finish('opened'); openStory(story, classData); }
-            if (event.key === 'Escape') finish('closed');
-        });
-        banner.addEventListener('pointerenter', () => { clearTimeout(timer); banner.classList.add('is-held'); });
-        banner.addEventListener('pointerleave', () => { banner.classList.remove('is-held'); arm(4000); });
-        document.body.appendChild(host);
-        playPortal('banner', { gate: story.variant !== 'open', arriveAt: story.variant === 'open' ? 2.45 : 2.3 });
-        arm(ms);
+    const light = lightNow();
+    const open = story.variant === 'open';
+    return showMomentCard({
+        html: portalBannerHtml(story, light),
+        ms: BANNER_MS[story.variant] || 12000,
+        opens: true,
+        prepare: (card) => dressStage(card, { light }),
+        shown: (card) => {
+            card.classList.add('is-live');
+            card.querySelector('.pt-stage').classList.add('is-lit', ...(open ? ['is-open'] : story.variant === 'guardian' ? ['is-guarded'] : []));
+            playPortal('banner', { gate: !open, arriveAt: open ? 2.9 : 2.3 });
+        }
+    }).then((how) => {
+        if (how === 'opened') openStory(story, classData);
+        return how;
     });
 }
 
-/** Waits for a realm banner on screen to finish, so two banners never overlap. */
-function realmBannerGone(maxMs = 12000) {
-    return new Promise((resolve) => {
-        const start = Date.now();
-        const check = () => {
-            if (!document.querySelector('.rm-host') || Date.now() - start > maxMs) resolve();
-            else setTimeout(check, 250);
-        };
-        check();
-    });
-}
-
-async function playNext() {
-    if (showing || !queue.length) return;
-    showing = true;
-    const { story, classData, after } = queue.shift();
-    try {
-        await realmBannerGone();
-        const how = await showPortalBanner(story, classData);
-        if (how !== 'opened') after?.();
-    } catch (_) {
-        after?.();
-    } finally {
-        showing = false;
-        if (queue.length) setTimeout(playNext, 400);
-    }
-}
-
-function enqueue(item) {
-    queue.push(item);
-    playNext();
+/** The banner, and what follows it if nobody opened the story. */
+function enqueue({ story, classData, after }) {
+    showPortalBanner(story, classData).then((how) => { if (how !== 'opened') after?.(); }, () => after?.());
 }
 
 // ─── At the gate ─────────────────────────────────────────────────────────────
@@ -244,7 +170,7 @@ export function announcePortalWaiting(classData, status) {
             icon: guardian ? '🗝️' : '🔮',
             key: `portal-${classData.id}`,
             duration: 9000,
-            message: guardian
+            message: story.growth ? `${esc(who)} reached the Portal! ${esc(story.subtitle)}` : guardian
                 ? `${esc(who)} filled the goal and lit every rune! The Guardian waits at the gate with ${status.guardian.questions} riddles.`
                 : `${esc(who)} filled the goal, but a Portal rune still sleeps. ${esc(line)}`,
             actions: [
@@ -283,7 +209,7 @@ function announceCrossingStory(classData, normalized) {
             icon: '🌀',
             key: `portal-${classData.id}`,
             duration: 12000,
-            message: `${esc(who)} are now ${esc(story.toRank.title)} (Level ${story.toRank.displayLevel}).${gold}${ahead}`,
+            message: story.growth ? `${esc(who)} stepped through the Portal, every hero side by side!` : `${esc(who)} are now ${esc(story.toRank.title)} (Level ${story.toRank.displayLevel}).${gold}${ahead}`,
             actions: [
                 { label: 'Watch the story', icon: 'fa-play', onClick: () => openStory(story, classData) },
                 { label: 'Open the Portal', icon: 'fa-door-open', onClick: () => openPortal(classData) }

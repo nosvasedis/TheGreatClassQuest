@@ -1,89 +1,35 @@
 // ui/modals/portalStory.js
 // The Portal story: a full-screen scene opened from the Portal banner (or its notification),
-// made for the projector. The class is one fellowship: its emblem in the middle, every hero in
-// a ring around it (two or three rings for a big class), all of them seen at once.
-//  - open (the class stepped through): the heroes gather around the emblem, the Portal runes
-//    light one by one, the Portal wakes behind them and the whole fellowship spins into it
-//    together; a flash, and they come back out ringed around the new rank's crest. Gold rains,
-//    and the closing cards tell the spoils and what the next Portal asks;
-//  - sealed / guardian (stars full, the Portal still closed): the fellowship gathers before the
-//    veiled Portal, the lit runes glow and the sleeping ones flicker (or the Guardian's key
-//    appears), and the cards say what still opens it.
-// Weaker laptops (detectLowPowerTier) get no twinkle, rays, warp lines, glow or coins; reduced
-// motion shows the last frame. Story text: features/portalStoryCore.mjs.
-// Sound: audio.js playPortalSfx. Styles: styles/portal_story.css (lazy, with this module).
+// made for the projector. It plays on the Portal's own stage (features/portalStage/*): the
+// floating isle and the stone gate of the Team Quest map, under this hour's sky.
+//  - open (the class stepped through): the heroes gather in two wings with their emblem on the
+//    path between them, the rune stones on the arch light one by one, the gate wakes, and hero
+//    after hero flies into the light, the emblem last. They come out in the Crystal Sky under
+//    their new rank's crest; Gold falls and the cards tell the spoils and what comes next;
+//  - sealed / guardian (stars full, the Portal still closed): they gather before the veiled gate,
+//    the lit runes glow and the sleeping ones stir (or the Guardian appears in the gateway), and
+//    the cards say what still opens it.
+// Growth leagues see the same story without ranks, levels or counts (story.growth).
+// Weaker laptops (detectLowPowerTier) rest the decoration; reduced motion shows the last frame.
+// Skip goes straight to the last frame, Esc and the cross leave; both stop music and timers.
+// Story text: features/portalStoryCore.mjs. Clock and music: features/portalStage/portalTimeline.mjs.
+// Styles: styles/portal_story.css, styles/portal_stage.css (lazy, with this module).
 import { quietly } from '../../utils/runtimeMetrics.js';
 import { escapeHtml as esc } from '../../utils/html.mjs';
 import '../../styles/portal_story.css';
 import { rankCrestSvg } from '../../features/questRankCrest.mjs';
 import { heroTint } from '../../features/portalStoryCore.mjs';
-import { PORTAL_SWIRL } from '../../features/questArt/questCrests.mjs';
+import { TOKEN_RIMS } from '../../features/questArt/questCrests.mjs';
+import { monthSprigSvg } from '../../features/questArt/mapTitle.mjs';
+import { dressStage, lightNow, seaHtml, stageHtml, starFieldHtml, stillStage } from '../../features/portalStage/portalStage.js';
+import { stageLayout } from '../../features/portalStage/portalStageCore.mjs';
+import { FLIGHT_MS, arrivalGap, crossingGap, portalBeats, portalNotes } from '../../features/portalStage/portalTimeline.mjs';
 
-const VORTEX = PORTAL_SWIRL.open;
-const VEIL = PORTAL_SWIRL.veiled;
-
-const PLUNGE_MS = 2600;
-
+const LEAVE_MS = 520;
 let active = null;
 
 function sfx(name, opts) {
     import('../../audio.js').then(({ playPortalSfx }) => playPortalSfx?.(name, opts)).catch(quietly('ui/modals/portalStory.js'));
-}
-
-function tierOf(story) {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return 'still';
-    return story.lite ? 'lite' : 'full';
-}
-
-/** Stars painted as box-shadows on one dot (seeded, so every opening looks the same). */
-function starField(count, seed) {
-    let s = seed;
-    const rand = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
-    const out = [];
-    for (let i = 0; i < count; i += 1) {
-        const x = (rand() * 100).toFixed(2);
-        const y = (rand() * 78).toFixed(2);
-        const size = rand() > 0.85 ? 1.5 : 0.5;
-        out.push(`${x}cqw ${y}cqh 0 ${size}px rgba(255,255,255,${(0.5 + rand() * 0.5).toFixed(2)})`);
-    }
-    return out.join(',');
-}
-
-/**
- * Where every hero stands around the emblem, in orbit units (the orbit is about 100 units
- * across): one ring for a class of up to 18, two up to 44, then three. Heroes go clockwise
- * from the top in name order, outer ring first; an inner ring sits half a step round so
- * nobody hides behind anybody. `size` is one hero's width in the same units.
- */
-export function fellowshipLayout(count) {
-    const n = Math.max(0, Math.floor(Number(count) || 0));
-    const rings = n <= 18
-        ? [{ r: 34, share: 1 }]
-        : n <= 44
-            ? [{ r: 39, share: 0.58 }, { r: 26.5, share: 0.42 }]
-            : [{ r: 41, share: 0.42 }, { r: 31, share: 0.33 }, { r: 21.5, share: 0.25 }];
-    let left = n;
-    const counts = rings.map((ring, i) => {
-        const take = i === rings.length - 1 ? left : Math.round(n * ring.share);
-        left -= take;
-        return take;
-    });
-    const cap = rings.length === 1 ? 11 : rings.length === 2 ? 9 : 6.5;
-    const size = Math.min(cap, ...rings.map((ring, i) => (counts[i] ? ((2 * Math.PI * ring.r) / counts[i]) * 0.68 : cap)));
-    const spots = [];
-    rings.forEach((ring, i) => {
-        const k = counts[i];
-        for (let j = 0; j < k; j += 1) {
-            const a = ((-90 + (360 * j) / k + (i % 2 ? 180 / k : 0)) * Math.PI) / 180;
-            spots.push({ x: +(ring.r * Math.cos(a)).toFixed(2), y: +(ring.r * Math.sin(a)).toFixed(2) });
-        }
-    });
-    return { size: +size.toFixed(2), rings: rings.length, radii: rings.map((ring) => ring.r), spots };
-}
-
-/** Time between two heroes popping into the ring: a big class gathers quicker. */
-function popGap(count) {
-    return Math.round(Math.min(110, Math.max(40, 1500 / Math.max(1, count))));
 }
 
 function heroFace(hero) {
@@ -91,285 +37,210 @@ function heroFace(hero) {
     return `<span class="ps-hero__initial" style="--tint:${heroTint(hero.name)}">${esc(hero.name.charAt(0).toUpperCase() || '★')}</span>`;
 }
 
-function heroesHtml(story, layout) {
-    const lines = story.heroes.shown.length
-        ? layout.radii.map((r) => `<span class="ps-orbit" style="--r:${r}"></span>`).join('')
-        : '';
-    return lines + story.heroes.shown.map((hero, i) => {
-        const spot = layout.spots[i];
-        // With more than one ring the upper heroes wear their names above their faces: the
-        // gap between the rings and the middle (the runes) stay clear.
-        const up = layout.rings > 1 && spot.y < -6 ? ' ps-hero--up' : '';
-        return `<span class="ps-hero${up}" style="--i:${i};--x:${spot.x};--y:${spot.y}"><span class="ps-hero__pop"><span class="ps-hero__face">${heroFace(hero)}</span><span class="ps-hero__name">${esc(hero.name)}</span></span></span>`;
-    }).join('');
-}
-
-/** The Portal runes, on an arc over the emblem. */
-function runesHtml(story, layout) {
-    const list = story.runes;
-    if (!list.length) return '';
-    const radius = layout.rings === 1 ? 18.5 : layout.rings === 2 ? 17.5 : 14;
-    const step = list.length > 4 ? 24 : 28;
-    return list.map((rune, i) => {
-        const angle = -90 + (i - (list.length - 1) / 2) * step;
-        const a = (angle * Math.PI) / 180;
-        return `<span class="ps-rune${rune.met ? ' is-lit' : ''}" style="--i:${i};--x:${(radius * Math.cos(a)).toFixed(2)};--y:${(radius * Math.sin(a)).toFixed(2)}" title="${esc(rune.name)}"><i class="fas ${esc(rune.icon)}" aria-hidden="true"></i></span>`;
-    }).join('');
-}
-
-function warpHtml(story, tier) {
-    if (story.variant !== 'open' || tier !== 'full') return '';
-    return `<span class="ps-warp" aria-hidden="true">${Array.from({ length: 20 }, (_, i) => `<i style="--a:${i * 18 + ((i * 7) % 9)}deg;--i:${i % 5}"></i>`).join('')}</span>`;
-}
+const heroesHtml = (story) => story.heroes.shown.map((hero, i) => `<span class="ps-hero" style="--i:${i}"><span class="ps-hero__fly"><span class="ps-hero__pop"><span class="ps-hero__face">${heroFace(hero)}</span><span class="ps-hero__name">${esc(hero.name)}</span></span></span></span>`).join('');
 
 function coinsHtml(story, tier) {
     if (story.variant !== 'open' || !(story.gold > 0) || tier !== 'full') return '';
-    return Array.from({ length: 18 }, (_, i) => `<span class="ps-coin" style="--x:${(4 + ((i * 37) % 92))}%;--i:${i}"><i class="fas fa-coins" aria-hidden="true"></i></span>`).join('');
+    return `<span class="ps-coins" aria-hidden="true">${Array.from({ length: 20 }, (_, i) => `<span class="ps-coin" style="--x:${3 + ((i * 37) % 94)}%;--i:${i}"><i class="fas fa-coins"></i></span>`).join('')}</span>`;
 }
 
-function card(cls, icon, small, big, em) {
-    return `<li class="ps-card${cls ? ` ${cls}` : ''}">${icon}<span><small>${small}</small><b>${big}</b>${em ? `<em>${em}</em>` : ''}</span></li>`;
+function card(cls, icon, small, big, text = '') {
+    return `<li class="ps-card${cls ? ` ${cls}` : ''}">${icon}<span class="ps-card__copy"><small>${small}</small><b>${big}</b>${text ? `<em>${text}</em>` : ''}</span></li>`;
 }
+const badge = (icon) => `<span class="ps-card__icon"><i class="fas ${esc(icon)}" aria-hidden="true"></i></span>`;
+const crest = (level) => `<span class="ps-card__crest">${rankCrestSvg(level)}</span>`;
+const chips = (runes, lit) => `<span class="ps-chips">${runes.map((r) => `<span class="ps-chip${lit ? ' is-lit' : ''}"><i class="fas ${esc(r.icon)}" aria-hidden="true"></i>${esc(r.short)}</span>`).join('')}</span>`;
+const button = (act, icon, label, main = false) => `<button type="button" class="ps-btn${main ? ' ps-btn--main' : ''}" data-ps="${act}"><i class="fas ${icon}" aria-hidden="true"></i>${label}</button>`;
 
-/** The closing cards: what the fellowship won (left) and what comes next (right). */
+/** The closing cards: what the class won or has (left), what comes next (right), and the ways on. */
 function endHtml(story) {
+    const again = button('replay', 'fa-rotate-right', 'Watch again');
+    let left; let right; let ways;
     if (story.variant === 'open') {
-        const rank = card('ps-card--rank', `<span class="ps-card__crests">${rankCrestSvg(story.fromLevel)}<i class="fas fa-arrow-right" aria-hidden="true"></i>${rankCrestSvg(story.toLevel)}</span>`,
-            'New rank', esc(story.toRank.title), `Quest Level ${story.toRank.displayLevel}`);
-        const spoils = story.gold > 0
-            ? card('ps-card--gold', '<i class="fas fa-coins" aria-hidden="true"></i>', 'Portal spoils', `+${story.gold} Gold for every hero`, story.heroesPaid ? `${story.heroesPaid} heroes paid` : '')
-            : card('', '<i class="fas fa-users" aria-hidden="true"></i>', 'Stepped through together', `${story.heroes.total} ${story.heroes.total === 1 ? 'hero' : 'heroes'}`, esc(story.who));
-        const next = story.next
-            ? card('ps-card--next', `<i class="fas ${esc(story.next.icon)}" aria-hidden="true"></i>`, 'New at the next Portal', esc(story.next.name), esc(story.next.text))
-            : card('ps-card--next', '<i class="fas fa-road" aria-hidden="true"></i>', 'Next month', 'A longer road', `The goal grows a little; the Portal pays ${story.nextSpoils} Gold.`);
-        return `
-            <div class="ps-side ps-side--won"><ul class="ps-cards">${rank}${spoils}</ul></div>
-            <div class="ps-side ps-side--next">
-                <ul class="ps-cards">${next}</ul>
-                <div class="ps-actions">
-                    <button type="button" class="ps-btn ps-btn--ghost" data-ps="replay"><i class="fas fa-rotate-right" aria-hidden="true"></i>Watch again</button>
-                    <button type="button" class="ps-btn ps-btn--ghost" data-ps="portal"><i class="fas fa-door-open" aria-hidden="true"></i>Open the Portal</button>
-                    <button type="button" class="ps-btn ps-btn--main" data-ps="close"><i class="fas fa-check" aria-hidden="true"></i>Onward!</button>
-                </div>
-            </div>`;
+        left = [
+            story.growth ? card('', badge('fa-people-group'), 'Together', 'Every hero stepped through') : card('', crest(story.toLevel), 'New rank', esc(story.toRank.title), `Quest Level ${story.toRank.displayLevel}`),
+            story.gold > 0
+                ? card('ps-card--gold', badge('fa-coins'), 'Portal spoils', story.growth ? 'Gold for every hero' : `+${story.gold} Gold for every hero`)
+                : story.growth ? '' : card('', badge('fa-people-group'), 'Stepped through together', `${story.heroes.total} ${story.heroes.total === 1 ? 'hero' : 'heroes'}`)
+        ];
+        right = [story.growth
+            ? card('', badge('fa-road'), 'Next month', 'A new road begins', 'The Portal will be waiting for us.')
+            : story.next
+                ? card('', badge(story.next.icon), 'New at the next Portal', esc(story.next.name), esc(story.next.text))
+                : card('', badge('fa-road'), 'Next month', 'A longer road', `The goal grows a little, and the Portal pays ${story.nextSpoils} Gold.`)];
+        ways = again + button('close', 'fa-check', 'Onward!', true) + button('portal', 'fa-door-open', 'Open the Portal');
+    } else {
+        const guardian = story.variant === 'guardian';
+        const lit = story.runes.filter((r) => r.met && r.id !== 'guardian');
+        left = [
+            guardian
+                ? card('', badge('fa-dungeon'), "The Guardian's riddles", story.growth ? 'Answer them together' : `${story.guardianTest.toPass} of ${story.guardianTest.questions} right opens the gate`, 'One try each lesson day.')
+                : card('', badge('fa-moon'), 'Still asleep', story.sleeping.length ? chips(story.sleeping, false) : 'A rune', esc(story.subtitle)),
+            lit.length ? card('', badge('fa-gem'), 'Already glowing', chips(lit, true)) : ''
+        ];
+        right = [story.growth
+            ? card('', badge('fa-cloud-sun'), 'Beyond the gate', 'The Crystal Sky', 'And Gold for every hero.')
+            : card('', crest(story.toLevel), 'Beyond the gate', esc(story.toRank.title), `+${story.spoils} Gold for every hero`)];
+        ways = again + (guardian ? button('guardian', 'fa-dungeon', 'Face the Guardian', true) : button('portal', 'fa-gem', 'See the runes', true)) + button('close', 'fa-check', 'Close');
     }
-    const guardian = story.variant === 'guardian';
-    const sleeping = story.sleeping.map((r) => `<span class="ps-chip"><i class="fas ${esc(r.icon)}" aria-hidden="true"></i>${esc(r.short)}</span>`).join('');
-    const lit = story.runes.filter((r) => r.met && r.id !== 'guardian').map((r) => `<span class="ps-chip is-lit"><i class="fas ${esc(r.icon)}" aria-hidden="true"></i>${esc(r.short)}</span>`).join('');
-    const still = guardian
-        ? card('ps-card--next', '<i class="fas fa-dungeon" aria-hidden="true"></i>', "The Guardian's test", `${story.guardianTest.toPass} of ${story.guardianTest.questions} riddles right`, 'One try each lesson day.')
-        : card('ps-card--next', '<i class="fas fa-moon" aria-hidden="true"></i>', 'Still asleep', sleeping || 'A rune', esc(story.subtitle));
-    const glowing = lit ? card('', '<i class="fas fa-gem" aria-hidden="true"></i>', 'Already glowing', lit, '') : '';
-    const beyond = card('ps-card--rank', `<span class="ps-card__crests">${rankCrestSvg(story.toLevel)}</span>`, 'Beyond the Portal', esc(story.toRank.title), `+${story.spoils} Gold for every hero`);
     return `
-        <div class="ps-side ps-side--won"><ul class="ps-cards">${still}${glowing}</ul></div>
-        <div class="ps-side ps-side--next">
-            <ul class="ps-cards">${beyond}</ul>
-            <div class="ps-actions">
-                <button type="button" class="ps-btn ps-btn--ghost" data-ps="replay"><i class="fas fa-rotate-right" aria-hidden="true"></i>Watch again</button>
-                ${guardian
-                    ? '<button type="button" class="ps-btn ps-btn--main" data-ps="guardian"><i class="fas fa-dungeon" aria-hidden="true"></i>Face the Guardian</button>'
-                    : '<button type="button" class="ps-btn ps-btn--main" data-ps="portal"><i class="fas fa-gem" aria-hidden="true"></i>See the runes</button>'}
-                <button type="button" class="ps-btn ps-btn--ghost" data-ps="close"><i class="fas fa-check" aria-hidden="true"></i>Close</button>
-            </div>
+        <div class="ps-end" data-ps-end inert>
+            <ul class="ps-cards ps-cards--l">${left.join('')}</ul>
+            <ul class="ps-cards ps-cards--r">${right.join('')}</ul>
+            <div class="ps-ways">${ways}</div>
         </div>`;
 }
 
+/** The two titles of a scene: who came, and what came of it. */
 function topHtml(story) {
-    const from = `<span class="ps-top__set ps-top__set--from"><small>${rankCrestSvg(story.fromLevel)}${esc(story.fromRank.title)} · Quest Level ${story.fromRank.displayLevel}</small><strong class="font-title">The Crystal Portal</strong></span>`;
-    if (story.variant === 'open') {
-        return `${from}<span class="ps-top__set ps-top__set--to"><small>New rank · Quest Level ${story.toRank.displayLevel}</small><strong class="font-title">${esc(story.toRank.title)}</strong><em>${esc(story.toRank.motto)}</em></span>`;
-    }
-    return `${from}<span class="ps-top__set ps-top__set--to"><small>${rankCrestSvg(story.fromLevel)}${esc(story.fromRank.title)} · Quest Level ${story.fromRank.displayLevel}</small><strong class="font-title">${esc(story.title)}</strong></span>`;
+    const sprig = `<span class="ps-top__sprig">${monthSprigSvg()}</span>`;
+    const small = story.growth ? esc(story.who) : `${rankCrestSvg(story.fromLevel)}<span>${esc(story.fromRank.title)} · Quest Level ${story.fromRank.displayLevel}</span>`;
+    const from = `<div class="ps-top__set ps-top__set--from"><p>${small}</p><h2>${sprig}The Crystal Portal${sprig}</h2></div>`;
+    const over = story.variant !== 'open' ? small : story.growth ? esc(story.who) : `<span>New rank · Quest Level ${story.toRank.displayLevel}</span>`;
+    return `${from}<div class="ps-top__set ps-top__set--to"><p>${over}</p><h2>${esc(story.title)}</h2></div>`;
 }
 
-export function portalStoryHtml(story, tier = 'full') {
-    const open = story.variant === 'open';
-    const count = story.heroes.shown.length;
-    const layout = fellowshipLayout(count);
-    const starsA = tier === 'still' ? '' : starField(80, 7);
-    const starsB = tier === 'still' ? '' : starField(60, 31);
-    const badge = story.variant === 'guardian'
-        ? '<span class="ps-badge ps-badge--guardian" aria-hidden="true"><i class="fas fa-dungeon"></i></span>'
-        : story.variant === 'sealed' ? '<span class="ps-badge" aria-hidden="true"><i class="fas fa-lock"></i></span>' : '';
+const BEYOND_ISLES = [['west', 'l1'], ['far', 'l2'], ['east', 'r1'], ['north', 'r2']];
+function beyondHtml(story) {
+    if (story.variant !== 'open') return '';
+    const prop = (name) => `<img data-qw-prop="${name}" alt="" draggable="false" decoding="async">`;
     return `
-        <section class="ps-frame ps--${story.variant} qr-tone--${story.toRank.id}" data-tier="${tier}" data-rings="${layout.rings}" role="dialog" aria-modal="true" aria-label="${esc(story.headline)}"
-                 style="--hs:${layout.size};--pop:${popGap(count)}ms;--plunge:${PLUNGE_MS}ms">
-            <span class="ps-sky" aria-hidden="true"></span>
-            <span class="ps-stars ps-stars--a" aria-hidden="true" style="box-shadow:${starsA}"></span>
-            <span class="ps-stars ps-stars--b" aria-hidden="true" style="box-shadow:${starsB}"></span>
-            <span class="ps-moon" aria-hidden="true"></span>
-            <svg class="ps-land" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                <defs>
-                    <linearGradient id="ps-peak" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c3fb0"/><stop offset="1" stop-color="#1c1450"/></linearGradient>
-                    <linearGradient id="ps-hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#231b62"/><stop offset="1" stop-color="#0c0828"/></linearGradient>
-                </defs>
-                <path d="M0 110 L60 52 L110 88 L170 20 L240 96 L300 60 L360 112 L640 112 L700 58 L760 98 L830 26 L890 84 L950 44 L1000 80 V200 H0 Z" fill="url(#ps-peak)" opacity=".7"/>
-                <path d="M170 20 L190 48 L178 46 Z M830 26 L850 54 L838 52 Z M950 44 L966 66 L956 64 Z" fill="#c4b5fd" opacity=".6"/>
-                <path d="M0 150 C160 120 300 140 420 132 C560 124 660 118 780 130 C880 140 950 132 1000 124 V200 H0 Z" fill="url(#ps-hill)"/>
-            </svg>
-            <div class="ps-center" aria-hidden="true">
-                <span class="ps-portal">
-                    <span class="ps-halo"></span>
-                    <span class="ps-rays"></span>
-                    <img class="ps-vortex" src="${VORTEX}" alt="" draggable="false" decoding="async">
-                    <img class="ps-veil" src="${VEIL}" alt="" draggable="false" decoding="async">
-                    <span class="ps-seal-ring"></span>
-                </span>
-                ${warpHtml(story, tier)}
-                <span class="ps-fellowship">
-                    <span class="ps-ring">${heroesHtml(story, layout)}</span>
-                    <span class="ps-medal">
-                        <span class="ps-medal__rim"></span>
-                        <span class="ps-medal__face"><b>${esc(story.logo)}</b></span>
-                        ${badge}
-                    </span>
-                    <span class="ps-runes">${runesHtml(story, layout)}</span>
-                    ${open ? `<span class="ps-crest"><span class="ps-crest__rays"></span>${rankCrestSvg(story.toLevel)}</span>` : ''}
-                    <span class="ps-ribbon"><span class="ps-ribbon__logo">${esc(story.logo)}</span>${esc(story.who)}</span>
-                </span>
-                <span class="ps-flash"></span>
+        <div class="ps-beyond" aria-hidden="true">
+            ${starFieldHtml()}
+            <span class="ps-beyond__aurora">${prop('sky-aurora')}</span>
+            ${BEYOND_ISLES.map(([name, at]) => `<span class="ps-beyond__isle ps-beyond__isle--${at}">${prop(`sky-${name}`)}</span>`).join('')}
+            ${seaHtml()}
+            <div class="ps-crest"><span class="ps-crest__rays"></span><span class="ps-crest__glow"></span>
+                <span class="ps-crest__mark">${story.growth ? `<span class="ps-crest__logo"><b>${esc(story.logo)}</b><img src="${TOKEN_RIMS.gold}" alt=""></span>` : rankCrestSvg(story.toLevel)}</span></div>
+        </div>`;
+}
+
+export function portalStoryHtml(story, tier = 'full', light = 'night') {
+    const count = story.heroes.shown.length;
+    return `
+        <section class="ps-frame ps--${story.variant}" data-tier="${tier}" role="dialog" aria-modal="true" aria-label="${esc(story.headline)}"
+                 style="--arrive:${arrivalGap(count)}ms;--cross:${crossingGap(count)}ms;--flight:${FLIGHT_MS}ms;--count:${count}">
+            ${stageHtml({ light, tier, runes: story.runes, guardian: story.variant === 'guardian' })}
+            ${beyondHtml(story)}
+            ${coinsHtml(story, tier)}
+            <div class="ps-crowd" aria-hidden="true">
+                <span class="ps-emblem"><span class="ps-emblem__fly"><span class="ps-emblem__pop"><span class="ps-emblem__medal"><b>${esc(story.logo)}</b><img src="${TOKEN_RIMS.gold}" alt="" draggable="false"></span><span class="ps-emblem__name">${esc(story.who)}</span></span></span></span>
+                ${heroesHtml(story)}
             </div>
+            <span class="ps-flash" aria-hidden="true"></span>
             <div class="ps-top">${topHtml(story)}</div>
-            <span class="ps-coins" aria-hidden="true">${coinsHtml(story, tier)}</span>
-            <p class="ps-caption" aria-live="polite"><span data-ps-caption>${esc(story.chapters[0])}</span></p>
-            <div class="ps-end">${endHtml(story)}</div>
-            <button type="button" class="ps-skip" data-ps="skip">Skip <i class="fas fa-forward" aria-hidden="true"></i></button>
-            <button type="button" class="ps-close" data-ps="close" aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
+            <p class="ps-line" aria-live="polite"><span data-ps-line></span></p>
+            ${endHtml(story)}
+            <button type="button" class="ps-skip" data-ps="skip">Skip<i class="fas fa-forward" aria-hidden="true"></i></button>
+            <button type="button" class="ps-close" data-ps="close" aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+            <span class="ps-curtain" aria-hidden="true"></span>
         </section>`;
 }
 
-/** The story's beats: [ms, chapter class, caption index or null, sound, sound options]. */
-function beatsFor(story) {
-    const count = story.heroes.shown.length;
-    const gap = popGap(count);
-    const gathered = 700 + count * gap + 500;
-    // A soft bell as heroes join the ring: at most 14, spread over the gathering.
-    const bells = Math.min(14, count);
-    const chimes = Array.from({ length: bells }, (_, k) => [700 + Math.round((k * count) / bells) * gap, null, null, 'step', { step: k }]);
-    if (story.variant === 'open') {
-        const tRunes = Math.max(2600, gathered);
-        const tOpen = tRunes + story.runes.length * 380 + 500;
-        const tPlunge = tOpen + 1500;
-        const tFlash = tPlunge + PLUNGE_MS - 150;
-        return [
-            [0, 'is-ch0', 0],
-            ...chimes,
-            [tRunes, 'is-ch1', 1],
-            ...story.runes.map((_, i) => [tRunes + 200 + i * 380, null, null, 'rune', { step: i }]),
-            [tOpen, 'is-ch2', 2, 'open'],
-            [tPlunge, 'is-ch3', 3],
-            ...Array.from({ length: 6 }, (_, i) => [tPlunge + 700 + i * 260, null, null, 'step', { step: i * 2 }]),
-            [tFlash, 'is-ch4', null, 'flash'],
-            [tFlash + 450, 'is-ch5', 4, 'crest'],
-            [tFlash + 3400, 'is-ch6', 5, story.gold > 0 ? 'gold' : null],
-            [tFlash + 4800, 'is-end', null]
-        ];
-    }
-    const tRunes = Math.max(2400, gathered);
-    const guardian = story.variant === 'guardian';
-    return [
-        [0, 'is-ch0', 0],
-        ...chimes,
-        [tRunes - 900, 'is-ch1', 1],
-        [tRunes, 'is-ch2', 2, guardian ? 'guardian' : null],
-        ...(guardian ? [] : story.runes.map((r, i) => [tRunes + 150 + i * 380, null, null, 'rune', { step: i, lit: r.met }])),
-        [tRunes + 400 + story.runes.length * 380, null, null, guardian ? null : 'sealed'],
-        [tRunes + 2600, 'is-ch3', 3],
-        [tRunes + 5200, 'is-ch4', 4],
-        [tRunes + 5800, 'is-end', null]
-    ];
-}
-
-/**
- * Sizes the orbit to the screen: --u is one orbit unit in px (the orbit is ~100 units across),
- * between a title band on top and a caption band below. A wide screen (a 16:9 projector) gets
- * the closing cards in the side columns; a narrow one (4:3, phones) slides them up from the
- * bottom and lifts the fellowship above them.
- */
+/** Puts everything in its place for this screen (features/portalStage/portalStageCore.mjs#stageLayout). */
 function measure(frame) {
     const W = frame.clientWidth;
     const H = frame.clientHeight;
     if (!W || !H) return;
-    const top = Math.max(80, H * 0.165);
-    const bottom = Math.max(48, H * 0.09);
-    const u = Math.max(2.4, Math.min((H - top - bottom) / 98, W / 102));
-    const cy = top + (H - top - bottom) / 2;
-    const side = (W - 100 * u) / 2;
-    frame.style.setProperty('--u', `${u.toFixed(2)}px`);
-    frame.style.setProperty('--cy', `${cy.toFixed(1)}px`);
-    frame.style.setProperty('--top', `${top.toFixed(0)}px`);
-    frame.style.setProperty('--side', `${Math.max(0, side).toFixed(0)}px`);
-    frame.dataset.layout = side >= 290 ? 'wide' : 'narrow';
-    let shift = 0;
-    let scale = 1;
-    if (frame.dataset.layout === 'narrow' && frame.classList.contains('is-end')) {
-        const sheet = frame.querySelector('.ps-end');
-        const sheetH = sheet ? sheet.offsetHeight : 0;
-        const room = Math.max(80, H - sheetH - top - 8);
-        scale = Math.min(1, room / (100 * u));
-        shift = top + room / 2 - cy;
-    }
-    frame.style.setProperty('--end-shift', `${shift.toFixed(1)}px`);
-    frame.style.setProperty('--end-scale', scale.toFixed(3));
+    const heroes = [...frame.querySelectorAll('.ps-hero')];
+    const at = stageLayout(W, H, heroes.length);
+    const px = (value) => `${value.toFixed(1)}px`;
+    [['--gate', at.gate], ['--heart', at.heartY], ['--ring-px', at.ring], ['--top', at.top], ['--emblem', at.emblem], ['--emblem-y', at.emblemY], ['--face', at.size],
+        ['--side', W / 2 - at.ring * 1.5]].forEach(([name, value]) => frame.style.setProperty(name, px(value)));
+    frame.dataset.cards = at.sheet ? 'sheet' : 'sides';
+    frame.dataset.names = at.names ? '1' : '0';
+    heroes.forEach((hero, i) => {
+        const spot = at.spots[i];
+        hero.style.setProperty('--x', px(spot.x));
+        hero.style.setProperty('--y', px(spot.y));
+        hero.style.setProperty('--fx', px(-spot.x));
+        hero.style.setProperty('--fy', px(at.heartY - spot.y));
+        hero.style.setProperty('--from', spot.x < 0 ? '-1' : '1');
+    });
+}
+
+/** Plays one telling of the story in `host`. Returns { stop(), skip(), frame }. */
+function play(host, story) {
+    const tier = stillStage() ? 'still' : story.lite ? 'lite' : 'full';
+    const light = lightNow();
+    host.innerHTML = portalStoryHtml(story, tier, light);
+    const frame = host.querySelector('.ps-frame');
+    const stage = frame.querySelector('.pt-stage');
+    const line = frame.querySelector('[data-ps-line]');
+    const beats = portalBeats(story);
+    const timers = new Set();
+    let gone = false;
+    let ended = false;
+    let music = null;
+    let clock = 0;
+    measure(frame);
+
+    const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); if (!gone) fn(); }, ms); timers.add(id); };
+    const hush = (fade) => { cancelAnimationFrame(clock); music?.stop(fade); music = null; };
+    const say = (index) => {
+        const text = story.chapters[index];
+        if (!text) return;
+        // The old line leaves before the new one comes, so two never share the strip.
+        const wait = line.textContent ? 260 : 0;
+        line.classList.remove('is-in');
+        later(() => { line.textContent = text; line.classList.add('is-in'); }, wait);
+    };
+    const enter = (chapter) => {
+        frame.classList.add(chapter);
+        const open = story.variant === 'open';
+        if (chapter === (open ? 'is-ch1' : 'is-ch2')) stage.classList.add('is-lit');
+        if (chapter === 'is-ch2') stage.classList.add(open ? 'is-open' : story.variant === 'guardian' ? 'is-guarded' : 'is-shut');
+        if (chapter !== 'is-end') return;
+        ended = true;
+        const end = frame.querySelector('[data-ps-end]');
+        end.inert = false;
+        end.querySelector('.ps-btn--main')?.focus({ preventScroll: true });
+        // The stage under the Crystal Sky is out of sight: it stops turning.
+        if (open) later(() => stage.classList.add('is-away'), 1200);
+    };
+    const skip = () => {
+        if (ended || gone) return;
+        timers.forEach(clearTimeout);
+        timers.clear();
+        hush(0.25);
+        frame.classList.add('is-live', 'is-skipped');
+        beats.forEach(({ chapter }) => enter(chapter));
+        if (tier !== 'still') sfx(story.variant === 'open' ? 'crest' : story.variant === 'guardian' ? 'guardian' : 'sealed');
+    };
+    const start = () => {
+        if (gone || ended) return;
+        frame.classList.add('is-live');
+        if (tier === 'still') { skip(); return; }
+        beats.forEach(({ at, chapter, line: index }) => later(() => { enter(chapter); if (index !== null) say(index); }, at));
+        if (story.variant === 'open' && story.gold > 0) later(() => sfx('gold'), beats.find((b) => b.chapter === 'is-ch6').at + 300);
+        const zero = performance.now();
+        import('../../audio.js').then(async ({ ensureAudioReady, playJourneyMusic }) => {
+            if (!await ensureAudioReady() || gone || ended) return;
+            music = playJourneyMusic(portalNotes(story, beats));
+            const tick = () => { if (!music) return; music.at(performance.now() - zero); clock = requestAnimationFrame(tick); };
+            tick();
+        }).catch(quietly('ui/modals/portalStory.js'));
+    };
+    dressStage(frame, { light }).then(start);
+    return {
+        frame,
+        skip,
+        ended: () => ended,
+        stop() { gone = true; timers.forEach(clearTimeout); timers.clear(); hush(0.4); }
+    };
 }
 
 function close() {
     if (!active) return;
-    const { host, timers, onKey, onResize, lastFocus } = active;
-    timers.forEach(clearTimeout);
+    const { host, telling, onKey, onResize, lastFocus } = active;
+    active = null;
+    telling.stop();
     document.removeEventListener('keydown', onKey, true);
     window.removeEventListener('resize', onResize);
-    active = null;
     host.classList.add('is-leaving');
-    setTimeout(() => host.remove(), 300);
+    host.inert = true;
+    setTimeout(() => host.remove(), stillStage() ? 0 : LEAVE_MS);
     try { lastFocus?.focus?.({ preventScroll: true }); } catch (_) { /* gone */ }
-}
-
-function run(host, story) {
-    const tier = tierOf(story);
-    host.innerHTML = portalStoryHtml(story, tier);
-    const frame = host.querySelector('.ps-frame');
-    const caption = host.querySelector('[data-ps-caption]');
-    measure(frame);
-    const timers = [];
-    const setCaption = (index) => {
-        const text = story.chapters[index];
-        if (!text || !caption) return;
-        caption.classList.remove('is-in');
-        void caption.offsetWidth;
-        caption.textContent = text;
-        caption.classList.add('is-in');
-    };
-    const atEnd = () => {
-        measure(frame);
-        timers.push(setTimeout(() => frame.classList.add('is-rest'), 2500));
-        host.querySelector('.ps-end .ps-btn--main')?.focus({ preventScroll: true });
-    };
-    const beats = beatsFor(story);
-    const finish = (skipped) => {
-        timers.forEach(clearTimeout);
-        timers.length = 0;
-        beats.forEach(([, cls]) => cls && frame.classList.add(cls));
-        frame.classList.add('is-skipped');
-        if (caption) caption.textContent = story.chapters[story.chapters.length - 1];
-        if (skipped) sfx(story.variant === 'open' ? 'crest' : (story.variant === 'guardian' ? 'guardian' : 'sealed'));
-        atEnd();
-    };
-    if (tier === 'still') {
-        finish(false);
-    } else {
-        beats.forEach(([at, cls, captionIndex, sound, opts]) => {
-            timers.push(setTimeout(() => {
-                if (cls) frame.classList.add(cls);
-                if (captionIndex !== null && captionIndex !== undefined) setCaption(captionIndex);
-                if (sound) sfx(sound, opts);
-                if (cls === 'is-end') atEnd();
-            }, at));
-        });
-        requestAnimationFrame(() => frame.classList.add('is-live'));
-    }
-    return { timers, finish, frame };
 }
 
 /**
@@ -380,31 +251,39 @@ function run(host, story) {
 export function openPortalStory(story, handlers = {}) {
     if (!story) return;
     if (active) close();
+    const lastFocus = document.activeElement;
     const host = document.createElement('div');
     host.className = 'ps-host';
     document.body.appendChild(host);
-    const lastFocus = document.activeElement;
-    let runState = run(host, story);
-    const onKey = (event) => {
-        if (event.key === 'Escape') { event.stopPropagation(); close(); }
+    const own = { host, lastFocus, telling: play(host, story) };
+    active = own;
+    own.onKey = (event) => {
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); return; }
+        if (event.key !== 'Tab') return;
+        // Tab stays inside the scene.
+        const stops = [...host.querySelectorAll('button')].filter((el) => !el.closest('[inert]') && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden');
+        if (!stops.length) return;
+        const at = stops.indexOf(document.activeElement);
+        const next = stops[(at + (event.shiftKey ? -1 : 1) + stops.length) % stops.length];
+        event.preventDefault();
+        next.focus({ preventScroll: true });
     };
     let resizeFrame = 0;
-    const onResize = () => {
+    own.onResize = () => {
         cancelAnimationFrame(resizeFrame);
-        resizeFrame = requestAnimationFrame(() => measure(runState.frame));
+        resizeFrame = requestAnimationFrame(() => measure(own.telling.frame));
     };
-    document.addEventListener('keydown', onKey, true);
-    window.addEventListener('resize', onResize);
-    active = { host, timers: runState.timers, onKey, onResize, lastFocus };
+    document.addEventListener('keydown', own.onKey, true);
+    window.addEventListener('resize', own.onResize);
     host.addEventListener('click', (event) => {
+        if (active !== own) return;
         const action = event.target.closest('[data-ps]')?.dataset.ps;
-        if (!action) return;
         if (action === 'close') close();
-        else if (action === 'skip') runState.finish(true);
+        else if (action === 'skip') own.telling.skip();
         else if (action === 'replay') {
-            runState.timers.forEach(clearTimeout);
-            runState = run(host, story);
-            if (active) active.timers = runState.timers;
+            own.telling.stop();
+            own.telling = play(host, story);
+            host.querySelector('.ps-skip')?.focus({ preventScroll: true });
         } else if (action === 'portal') { close(); handlers.onPortal?.(); }
         else if (action === 'guardian') { close(); handlers.onGuardian?.(); }
     });

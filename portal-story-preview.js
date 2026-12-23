@@ -1,5 +1,5 @@
 // Portal banner + story preview on a made-up class, no Firebase.
-// /portal-story-preview.html?moment=open|sealed|guardian&view=banner|story[&level=2][&heroes=14][&lite=1][&gold=0]
+// /portal-story-preview.html?moment=open|sealed|guardian&view=banner|story[&level=2][&heroes=14][&lite=1][&gold=0][&growth=1]
 import { buildPortalStory, normalizeCrossing } from './features/portalStoryCore.mjs';
 import { evaluatePortal } from './features/questRanksCore.mjs';
 import { showPortalBanner, sleepingRuneLine } from './features/portalMoments.js';
@@ -12,7 +12,7 @@ const heroCount = Math.max(1, Number(params.get('heroes')) || 14);
 const lite = params.has('lite');
 const NAMES = ['Maria Papadopoulou', 'Giorgos Kostas', 'Eleni', 'Nikos', 'Sofia', 'Dimitris', 'Katerina', 'Yannis', 'Anna', 'Petros', 'Ioanna', 'Christos', 'Despina', 'Alexandros', 'Zoe', 'Stavros', 'Irini', 'Manolis', 'Vasiliki', 'Thanos', 'Myrto', 'Kostas', 'Eirini', 'Lefteris', 'Chara', 'Panos', 'Dafni', 'Michalis', 'Maria Kosta', 'Spyros'];
 const roster = Array.from({ length: heroCount }, (_, i) => ({ id: `s${i}`, name: NAMES[i % NAMES.length], classId: 'c1' }));
-const classData = { id: 'c1', name: params.get('name') || 'Dragon Riders 5A', logo: '🐉', questLevel: 'A', difficultyLevel: level - 1 };
+const classData = { id: 'c1', name: params.get('name') || 'Dragon Riders 5A', logo: '🐉', questLevel: params.has('growth') ? 'Pre-Junior' : 'A', difficultyLevel: level - 1 };
 
 function makeStory() {
     if (moment === 'open') {

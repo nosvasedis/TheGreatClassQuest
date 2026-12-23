@@ -23,8 +23,6 @@ let timer = null;
 const seen = new Map();
 // Stamps written this session, so a slow snapshot never writes the same one twice.
 const written = new Set();
-const queue = [];
-let showing = false;
 
 function ownClasses() {
     const uid = state.get('currentUserId');
@@ -83,8 +81,7 @@ function evaluate() {
         // The banner plays only once the stamp is saved (a closed school year cannot be stamped).
         updateDoc(doc(db, dataPath('classes'), classData.id), patch).then(() => {
             if (!live.length) return;
-            queue.push({ classData, realmId: live[live.length - 1], pct });
-            playNext();
+            showRealmBanner(classData, live[live.length - 1], { pct });
         }, (error) => {
             // A refused write (closed school year) is not retried; anything else tries again later.
             if (error?.code !== 'permission-denied') missing.forEach((id) => written.delete(`${seenKey}|${id}`));
@@ -113,19 +110,9 @@ export function startRealmMoments() {
 // ─── The banner ──────────────────────────────────────────────────────────────
 // The banner and its CSS live in realmBanner.js, fetched only when a class arrives somewhere.
 
-/** Shows one banner now. Resolves when it has gone. */
+/** Shows one banner when its turn comes (momentCard.js). Resolves when it leaves. */
 export function showRealmBanner(classData, realmId, opts = {}) {
     return import('./realmBanner.js')
         .then(({ showRealmBanner: show }) => show(classData, realmId, opts))
         .catch(quietly('features/realmMoments.js'));
-}
-
-async function playNext() {
-    if (showing || !queue.length) return;
-    showing = true;
-    const { classData, realmId, pct } = queue.shift();
-    try { await showRealmBanner(classData, realmId, { pct }); } finally {
-        showing = false;
-        if (queue.length) setTimeout(playNext, 250);
-    }
 }

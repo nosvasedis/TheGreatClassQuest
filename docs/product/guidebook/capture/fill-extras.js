@@ -24,7 +24,8 @@ import {
   renderMarketAisle,
   shopBuyBtnClass,
   shopBuyBtnInner,
-  renderLegendaryRelicCard
+  renderLegendaryRelicCard,
+  dressMarketFront
 } from '../../../../ui/core/marketView.mjs';
 import { LEGENDARY_FAMILIES, legendaryFamilyVariants } from '../../../../features/legendaryCatalog.mjs';
 
@@ -71,8 +72,8 @@ function catalogHtml(kind) {
     return renderMarketAisle({
       id: 'legendary', label: 'Artifacts', icon: 'fa-scroll', tone: 'indigo',
       title: 'Legendary Artifacts',
-      desc: 'Five relics that change something real in class. Each comes in a few forms: tap a form under the name to choose. Two artifacts per hero each month.',
-      badge: 'Limit 2 / month',
+      desc: 'Each relic comes in a few forms. Tap one to choose it.',
+      badge: '2 each month',
       body: renderShelf(LEGENDARY_FAMILIES.map((family) => renderLegendaryRelicCard(family, legendaryFamilyVariants(family.id))).join(''))
     });
   }
@@ -81,15 +82,15 @@ function catalogHtml(kind) {
       id: 'seasonal', label: 'Seasonal', icon: 'fa-leaf', tone: 'amber',
       title: 'Seasonal Treasures',
       month: 'October',
-      desc: "This month's classroom treasures. Heroes of the Day earn discounts, and Aurum Satchels stack on the price.",
+      desc: 'Every treasure hides a Charm. Collect a set to wake it.',
       body: renderShelf(SAMPLE_SEASONAL.map((item) => renderShopItemCard(item, 'seasonal')).join(''))
     });
   }
   return renderMarketAisle({
     id: 'eggs', label: 'Familiar Eggs', icon: 'fa-egg', tone: 'violet',
     title: 'Familiar Eggs',
-    desc: 'One mystical companion per hero — buy an egg with coins, hatch it with stars, then evolve through tiers as they shine.',
-    badge: `Hatch ${FAMILIAR_LEVEL_THRESHOLDS.hatch}★`,
+    desc: `It hatches after ${FAMILIAR_LEVEL_THRESHOLDS.hatch} stars together and keeps growing.`,
+    badge: '1 for each hero',
     body: renderShelf(FAMILIAR_EGGS.map((fType) => renderFamiliarEggCard(fType)).join(''))
   });
 }
@@ -104,6 +105,7 @@ function priceShelvesForCapture(container) {
     const affordable = CAPTURE_SHOPPER_GOLD >= price;
     card.dataset.state = affordable ? 'affordable' : 'short';
     card.dataset.finalPrice = String(price);
+    card.style.setProperty('--have', String(Math.min(1, CAPTURE_SHOPPER_GOLD / Math.max(1, price))));
     btn.disabled = !affordable;
     btn.className = shopBuyBtnClass(btn.dataset.type === 'familiar', affordable ? 'cta' : 'muted');
     btn.innerHTML = shopBuyBtnInner(affordable ? 'cta' : 'muted', affordable ? `Buy for ${price}` : `Need ${price - CAPTURE_SHOPPER_GOLD} more`);
@@ -191,6 +193,7 @@ export function showShop(kind) {
   tab.classList.remove('hidden');
   tab.classList.add('capture-shop');
   fillShopper();
+  dressMarketFront({ date: new Date(2026, 9, 14), monthLabel: 'October', collection: 'Chestnut Fire' });
   container.classList.remove('hidden');
   container.innerHTML = catalogHtml(kind);
   priceShelvesForCapture(container);

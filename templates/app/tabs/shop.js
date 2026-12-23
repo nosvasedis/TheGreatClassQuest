@@ -3,27 +3,26 @@
 export const shopTabHTML = `
             <div id="shop-tab" class="app-tab hidden">
                 <div class="max-w-7xl mx-auto px-3 sm:px-4">
-                    <!-- Storefront: hanging shop sign -->
-                    <header class="shop-tab-intro mm-facade">
-                        <div class="mm-sign" aria-hidden="false">
-                            <span class="mm-sign__chain mm-sign__chain--l" aria-hidden="true"></span>
-                            <span class="mm-sign__chain mm-sign__chain--r" aria-hidden="true"></span>
-                            <div class="mm-sign__board">
-                                <span class="mm-sign__gem mm-sign__gem--l" aria-hidden="true"></span>
-                                <span class="mm-sign__gem mm-sign__gem--r" aria-hidden="true"></span>
-                                <span class="mm-sign__kicker">Relics · Treasures · Eggs</span>
-                                <h2 id="shop-title" class="font-title mm-sign__title">Mystic Market</h2>
-                                <span class="mm-sign__open" id="shop-open-sign"><i class="fas fa-door-open"></i> Open for trade</span>
+                    <!-- Storefront: the carved board (same family as the race header). Its board, the
+                         month's sprig and the wall behind the counter are drawn by dressMarketFront(). -->
+                    <header class="shop-tab-intro mm-facade qh qh--market">
+                        <div class="qh__title">
+                            <h2 id="shop-title" class="font-title qh__name mm-sign__title">Mystic Market</h2>
+                        </div>
+                        <div class="qh__when">
+                            <div class="qh__month" id="shop-sign-month">
+                                <span class="qh__emblem" id="shop-sign-emblem" aria-hidden="true"></span>
+                                <span class="qh__copy"><span class="qh__label" id="shop-sign-label">This month</span><span class="qh__value" id="shop-sign-collection"></span></span>
                             </div>
                         </div>
-                        <p id="shop-tagline" class="tab-sign__tagline mm-facade__tagline">
-                            Pick a shopper, check their purse, then browse the shelves.
-                        </p>
+                        <div class="qh__who">
+                            <span class="mm-open" id="shop-open-sign"><i class="fas fa-door-open" aria-hidden="true"></i> Open for trade</span>
+                        </div>
                     </header>
 
                     <!-- Unified shop shell: the shop itself -->
                     <div id="shop-window"
-                        class="shop-window-shell mm-shop relative flex flex-col overflow-visible min-h-[520px]">
+                        class="shop-window-shell mm-shop relative flex flex-col overflow-visible min-h-[420px]">
 
                         <!-- Striped awning + lanterns -->
                         <div class="mm-awning" aria-hidden="true">
@@ -32,11 +31,9 @@ export const shopTabHTML = `
                             <span class="mm-lantern mm-lantern--r"><span class="mm-lantern__glass"></span></span>
                         </div>
 
-                        <div class="absolute inset-0 mm-shop__bg pointer-events-none z-[1] rounded-[inherit]"></div>
-                        <div class="absolute inset-0 opacity-[0.06] pointer-events-none shop-window-noise z-[1] rounded-[inherit]"></div>
-
                         <!-- Counter: shopkeeper · shopper · purse · restock -->
                         <div id="shop-command-deck" class="shop-command-deck mm-counter relative z-30 shrink-0">
+                            <div class="mm-counter__scene" id="shop-scene" aria-hidden="true"></div>
                             <div class="mm-counter__inner">
                                 <div class="mm-keeper" id="shop-keeper">
                                     <div class="mm-keeper__art" role="img" aria-label="The Market Keeper"></div>
@@ -133,41 +130,30 @@ export const shopTabHTML = `
                         </nav>
 
                         <!-- Catalog region (curtain / loader / shelves; the counter stays visible) -->
-                        <div id="shop-catalog" class="shop-catalog relative flex-1 flex flex-col min-h-[380px] z-10 p-4 sm:p-6 md:p-8 pt-4 overflow-hidden">
-
-                            <div class="absolute inset-0 pointer-events-none mm-catalog-backdrop" aria-hidden="true"></div>
+                        <div id="shop-catalog" class="shop-catalog relative flex-1 flex flex-col min-h-[340px] z-10">
 
                             <!-- Shop Curtain (shown when no class is selected, or the year is sealed) -->
-                            <div id="shop-curtain" class="absolute inset-0 z-40 flex flex-col items-center justify-center overflow-hidden shop-catalog-overlay">
-                                <div class="absolute inset-0 shop-curtain-bg"></div>
-                                <div class="absolute inset-0 pointer-events-none shop-curtain-glow"></div>
+                            <div id="shop-curtain" class="mm-quiet mm-quiet--night shop-catalog-overlay">
                                 <div class="mm-drapes" aria-hidden="true"><span></span><span></span></div>
-                                <div class="relative z-10 text-center px-6 max-w-md mm-closed">
-                                    <div class="mm-closed__sign">
-                                        <span class="mm-closed__nail" aria-hidden="true"></span>
-                                        <span class="mm-closed__word">Closed</span>
-                                    </div>
-                                    <div id="shop-curtain-icon" class="text-6xl sm:text-7xl mb-4 floating-icon shop-curtain-icon">🔮</div>
-                                    <h3 id="shop-curtain-title" class="font-title text-3xl sm:text-4xl text-indigo-100 mb-2 tracking-tight">The Market Sleeps</h3>
-                                    <p id="shop-curtain-message" class="text-indigo-300/85 text-base leading-relaxed">Pick a class from the header to lift the veil — then choose a shopper and browse the stalls.</p>
+                                <div class="mm-quiet__body">
+                                    <div id="shop-curtain-icon" class="mm-quiet__picture" aria-hidden="true"></div>
+                                    <h3 id="shop-curtain-title" class="font-title mm-quiet__title">The Market Sleeps</h3>
+                                    <p id="shop-curtain-message" class="mm-quiet__text">Pick a class at the top of the page and the stall opens.</p>
                                 </div>
                             </div>
 
                             <!-- Shop Loader -->
-                            <div id="shop-loader"
-                                class="hidden absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#0f0a2e]/85 backdrop-blur-md shop-catalog-overlay">
-                                <div class="text-6xl sm:text-7xl animate-bounce mb-5 filter drop-shadow-[0_0_18px_rgba(217,70,239,0.45)]">🧙‍♂️</div>
-                                <h3 class="font-title text-2xl sm:text-3xl text-amber-300 animate-pulse mb-2 text-center px-4">The Merchant is traveling…</h3>
-                                <p class="text-indigo-200/90 text-center px-4">Procuring rare artifacts from the void.</p>
+                            <div id="shop-loader" class="hidden mm-quiet shop-catalog-overlay">
+                                <p class="gcq-wait"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> The Keeper is setting out the wares…</p>
                             </div>
 
                             <!-- Empty State -->
-                            <div id="shop-empty-state"
-                                class="hidden flex flex-col items-center justify-center flex-1 min-h-[320px] text-center relative z-10 py-8">
-                                <div class="text-7xl mb-5 opacity-35 grayscale filter drop-shadow-lg">📦</div>
-                                <h3 class="font-title text-3xl text-indigo-200 mb-2">The Shelves Are Bare</h3>
-                                <p class="text-indigo-400/90 mb-2 text-base max-w-md leading-relaxed">Nothing on display yet — the merchant will fill the stalls so heroes have something to save coins for.</p>
-                                <p class="text-indigo-500/80 text-sm max-w-sm">New seasonal treasures arrive each month. Holiday treasures appear on the Festival Stall when a celebration is near.</p>
+                            <div id="shop-empty-state" class="hidden mm-quiet">
+                                <div class="mm-quiet__body">
+                                    <div id="shop-empty-icon" class="mm-quiet__picture" aria-hidden="true"></div>
+                                    <h3 class="font-title mm-quiet__title">New treasures are on the way</h3>
+                                    <p class="mm-quiet__text">The shelves are empty for now. Keep your Gold safe: it will still be here.</p>
+                                </div>
                             </div>
 
                             <!-- Shelves (one .mm-aisle per department) -->

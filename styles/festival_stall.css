@@ -15,38 +15,31 @@
     --fest-ink: #fff1f2;
     position: relative;
     margin-bottom: 2.8rem;
-    padding-bottom: 1.4rem;
-    border-radius: 1.4rem;
-    border: 1px solid color-mix(in srgb, var(--fest-accent) 45%, transparent);
-    background:
-        radial-gradient(ellipse 90% 60% at 50% 0%, color-mix(in srgb, var(--fest-accent) 16%, transparent), transparent 70%),
-        linear-gradient(180deg, color-mix(in srgb, var(--fest-deep) 88%, transparent) 0%, rgba(12, 9, 30, 0.88) 100%);
-    box-shadow:
-        0 18px 40px rgba(0, 0, 0, 0.45),
-        0 0 0 1px rgba(255, 255, 255, 0.04) inset,
-        0 0 46px color-mix(in srgb, var(--fest-accent) 18%, transparent);
+    padding-bottom: 0.3rem;
+    border-radius: 1.2rem;
+    background: linear-gradient(180deg, var(--fest-deep) 0%, color-mix(in srgb, var(--fest-deep) 78%, #000) 100%);
+    box-shadow: 0 0 0 2.5px var(--mm-wood-900), 0 6px 0 2px rgba(30, 13, 4, 0.6);
 }
 
-.mm-fest .mm-shelf-grid { padding: 0 1.1rem; }
+.mm-fest .mm-shelf-grid { grid-template-columns: repeat(auto-fit, minmax(15.5rem, 18.5rem)); justify-content: center; padding: 0 1.1rem; }
 
 /* ── Marquee ─────────────────────────────────────────────────────────── */
 
 .mm-fest__marquee {
     position: relative;
     overflow: hidden;
-    margin-bottom: 1.5rem;
-    padding: 3.1rem 1.4rem 1.1rem;
-    border-radius: 1.4rem 1.4rem 0 0;
+    margin-bottom: 0.4rem;
+    padding: 2.9rem 1.4rem 1rem;
+    border-radius: 1.2rem 1.2rem 0 0;
     background:
         radial-gradient(circle at 12% 120%, color-mix(in srgb, var(--fest-accent-2) 30%, transparent), transparent 45%),
         radial-gradient(circle at 88% -10%, var(--fest-glow), transparent 50%),
         linear-gradient(160deg, var(--fest-deep) 0%, color-mix(in srgb, var(--fest-deep) 70%, #000) 100%);
-    border-bottom: 1px solid color-mix(in srgb, var(--fest-accent) 35%, transparent);
     isolation: isolate;
 }
 
 .mm-fest.is-preparing { padding-bottom: 0; }
-.mm-fest.is-preparing .mm-fest__marquee { margin-bottom: 0; border-bottom: 0; border-radius: 1.4rem; }
+.mm-fest.is-preparing .mm-fest__marquee { margin-bottom: 0; border-radius: 1.2rem; }
 
 /* bunting: triangle flags hung on a string that sags in the middle */
 .mm-fest__bunting {
@@ -316,31 +309,28 @@
 
 .mm-fest__eyebrow {
     margin: 0 0 0.2rem;
-    font-size: 0.68rem;
-    font-weight: 800;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--fest-accent);
+    font-family: var(--gcq-font-display);
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: color-mix(in srgb, var(--fest-accent) 55%, #fff);
 }
 
 .mm-fest__eyebrow i { margin-right: 0.25rem; }
 
 .mm-fest__title {
     margin: 0;
-    font-size: clamp(1.7rem, 3.2vw, 2.4rem);
+    font-size: 2.3rem;
+    font-weight: 400;
     line-height: 1.05;
-    background: linear-gradient(100deg, var(--fest-ink) 0%, var(--fest-accent) 55%, var(--fest-accent-2) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+    color: var(--fest-ink);
+    text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
 }
 
 .mm-fest__tagline {
-    margin: 0.3rem 0 0;
-    font-family: var(--gcq-font-serif);
-    font-style: italic;
-    font-size: 0.98rem;
+    margin: 0.2rem 0 0;
+    font-family: var(--gcq-font-display);
+    font-weight: 500;
+    font-size: 1.1rem;
     color: color-mix(in srgb, var(--fest-ink) 88%, transparent);
 }
 
@@ -364,16 +354,15 @@
 
 .mm-fest__clock-num {
     font-family: var(--gcq-font-title);
-    font-size: 1.9rem;
+    font-size: 2.2rem;
     line-height: 1;
 }
 
 .mm-fest__clock-label {
     margin-top: 0.15rem;
-    font-size: 0.62rem;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-family: var(--gcq-font-display);
+    font-size: 1rem;
+    font-weight: 700;
 }
 
 .mm-fest__clock.is-last { animation: mm-fest-urgent 1.6s ease-in-out infinite; }
@@ -389,52 +378,29 @@
     margin: 1rem 0 0;
     padding: 0.5rem 0.85rem;
     border-radius: 0.7rem;
-    font-size: 0.8rem;
-    line-height: 1.45;
-    color: color-mix(in srgb, var(--fest-ink) 82%, transparent);
+    font-family: var(--gcq-font-display);
+    font-size: 1.05rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--fest-ink);
     background: rgba(0, 0, 0, 0.28);
-    border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .mm-fest__note.is-preparing {
-    color: var(--fest-ink);
-    border-color: color-mix(in srgb, var(--fest-accent) 50%, transparent);
+    color: #fff;
 }
 
 .mm-fest__note.is-preparing i { color: var(--fest-accent); animation: mm-fest-twinkle 2s ease-in-out infinite; }
 
 /* ── Festival wares ──────────────────────────────────────────────────── */
 
-.mm-shelves .mm-fest .shop-item-card.mm-ware {
-    border-color: color-mix(in srgb, var(--fest-accent) 45%, transparent);
-    background: linear-gradient(180deg, color-mix(in srgb, var(--fest-deep) 65%, var(--mm-velvet-2)) 0%, var(--mm-velvet) 100%);
-}
-
-.mm-shelves .mm-fest .shop-item-card.mm-ware:hover {
-    border-color: var(--fest-accent);
-    box-shadow: 0 20px 36px rgba(0, 0, 0, 0.5), 0 0 28px var(--fest-glow), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-.mm-shelves .mm-fest .mm-ware .mm-ware__display {
-    background:
-        radial-gradient(ellipse 65% 70% at 50% -5%, color-mix(in srgb, var(--fest-accent) 34%, transparent) 0%, transparent 72%),
-        linear-gradient(90deg, rgba(0, 0, 0, 0.35) 0%, transparent 14%, transparent 86%, rgba(0, 0, 0, 0.35) 100%),
-        linear-gradient(180deg, color-mix(in srgb, var(--fest-deep) 80%, #000) 0%, var(--fest-deep) 100%);
-}
-
-.mm-fest .mm-ware--festival .mm-ware__ribbon {
-    color: var(--fest-deep);
-    background: linear-gradient(180deg, color-mix(in srgb, var(--fest-accent) 70%, #fff), var(--fest-accent));
-}
+.mm-shelves .mm-fest .mm-ware { --niche: color-mix(in srgb, var(--fest-accent) 34%, #f9ecd0); }
 
 /* the stall's star: the priciest, one-of-a-kind piece gets a gilded frame and twinkles */
-.mm-shelves .mm-fest .shop-item-card.mm-ware--fest-star {
-    border: 2px solid #fcd34d;
-    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5), 0 0 24px rgba(252, 211, 77, 0.35);
-}
+.mm-shelves .mm-fest .shop-item-card.mm-ware--fest-star { box-shadow: 0 0 0 2.5px var(--mm-wood-900), 0 0 0 6px #ffcf5c, 0 0 0 8px var(--mm-wood-900); }
 
-.mm-ware--fest-star .mm-ware__display::before,
-.mm-ware--fest-star .mm-ware__display::after {
+.mm-shelves .mm-ware--fest-star .mm-ware__display::before,
+.mm-shelves .mm-ware--fest-star .mm-ware__display::after {
     content: '' !important;
     display: block !important;
     position: absolute;
@@ -502,14 +468,14 @@
 
 @media (max-width: 640px) {
     .mm-fest { border-radius: 1.1rem; }
-    .mm-fest .mm-shelf-grid { padding: 0 0.7rem; }
+    .mm-fest .mm-shelf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 0.7rem; }
     .mm-fest__marquee { padding: 2.8rem 0.95rem 0.95rem; border-radius: 1.1rem 1.1rem 0 0; }
     .mm-fest__hero { flex-wrap: wrap; gap: 0.8rem; }
     .mm-fest__emblem { width: 3.6rem; height: 3.6rem; }
     .mm-fest__emblem span { font-size: 1.95rem; }
     .mm-fest__words { flex-basis: calc(100% - 4.5rem); }
-    .mm-fest__title { font-size: 1.55rem; }
-    .mm-fest__tagline { font-size: 0.86rem; }
+    body.gcq-mobile .app-tab .mm-fest__title { font-size: 1.6rem !important; }
+    .mm-fest__tagline { font-size: 1rem; }
     .mm-fest__eyebrow-more { display: none; }
     .mm-fest__clock {
         min-width: 0;
@@ -520,8 +486,8 @@
         transform: none;
     }
     .mm-fest__clock.is-last { animation: none; }
-    .mm-fest__clock-num { font-size: 1.1rem; }
-    .mm-fest__clock-label { margin-top: 0; font-size: 0.56rem; }
+    .mm-fest__clock-num { font-size: 1.35rem; }
+    .mm-fest__clock-label { margin-top: 0; font-size: 0.95rem; }
     .mm-fest__flag { width: 0.85rem; height: 1rem; margin-left: -0.425rem; }
     .mm-fest__bulb:nth-child(even) { display: none; }
     .mm-fest--halloween .mm-fest__marquee::before { width: 3rem; height: 3rem; right: 4%; top: 2.2rem; opacity: 0.6; }

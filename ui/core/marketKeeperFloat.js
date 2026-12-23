@@ -10,7 +10,7 @@ import { closeKeeperLedger } from './marketShopperLedger.js';
 
 const SHOW_PAST_PX = 8;   // keeper art bottom this far above the scroller top → he follows
 const HIDE_BELOW_PX = 56; // ...and this far back into view → he returns to the counter
-const TUCK_AFTER_MS = 9000;
+const TUCK_AFTER_MS = 7000;
 // On a phone his speech bubble covers half a shelf, so he hushes sooner there.
 const TUCK_AFTER_MS_PHONE = 4500;
 const tuckAfter = () => (document.body.classList.contains('gcq-mobile') ? TUCK_AFTER_MS_PHONE : TUCK_AFTER_MS);
@@ -107,7 +107,7 @@ function arrive() {
     floatEl.classList.remove('is-instant');
     floatEl.classList.add('is-here', 'is-arriving');
     setTimeout(() => floatEl.classList.remove('is-arriving'), 1100);
-    setTucked(false);
+    setTucked(true); // his last line was already read at the counter: he speaks again when there is something new
 }
 
 function leave({ instant = false } = {}) {

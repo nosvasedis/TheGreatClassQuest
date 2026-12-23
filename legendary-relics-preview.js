@@ -1,10 +1,13 @@
 // Legendary Artifacts preview: the relic shelf with sample shoppers, no Firebase.
 // /legendary-relics-preview.html?[before=1][&state=affordable|short][&forms=1][&shot=1]
+import './styles/quest_header.css';
 import './styles/mystic_market.css';
+import './styles/market_till.css';
+import './styles/market_wares.css';
 import './styles/legendary_relics.css';
 import './styles/market_charms.css';
 import { shopTabHTML } from './templates/app/tabs/shop.js';
-import { renderMarketAisle, renderShelf, renderShopItemCard, renderLegendaryRelicCard, shopBuyBtnInner, shopBuyBtnClass } from './ui/core/marketView.mjs';
+import { dressMarketFront, renderMarketAisle, renderShelf, renderShopItemCard, renderLegendaryRelicCard, shopBuyBtnInner, shopBuyBtnClass } from './ui/core/marketView.mjs';
 import { LEGENDARY_FAMILIES, legendaryFamilyVariants } from './features/legendaryCatalog.mjs';
 
 // The catalog as it was before the November 2026 audit (for the before shot).
@@ -79,3 +82,4 @@ container.addEventListener('click', (e) => {
 document.getElementById('shop-aisles')?.classList.add('hidden');
 if (params.has('shot')) document.body.classList.add('pv-shot');
 document.getElementById('pv-toolbar').innerHTML = '<a href="?">after</a><a href="?before=1">before</a><a href="?forms=1">forms picked</a><a href="?gold=20">20 gold</a>';
+dressMarketFront({ date: new Date(), monthLabel: 'This month' });

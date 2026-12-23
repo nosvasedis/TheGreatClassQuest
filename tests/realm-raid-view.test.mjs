@@ -60,9 +60,41 @@ test('nothing in the raid starts by itself: films and strikes only follow a pres
     const { readFileSync } = await import('node:fs');
     const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
     const raid = read('features/realmRaid.js');
-    assert.equal(raid.match(/playDueCutscene\(\)/g).length, 1, 'one place plays a film');
-    assert.ok(raid.indexOf('playDueCutscene()') > raid.indexOf('export async function openRealmRaid'));
+    assert.equal(raid.match(/playDueCutscene\(/g).length, 1, 'one place plays a film');
+    assert.ok(raid.indexOf('playDueCutscene(') > raid.indexOf('export async function openRealmRaid'));
     const hall = read('ui/modals/realmRaid.js');
     assert.equal(hall.match(/[^\w]strike\(/g).length, 2, 'defined once, called once (from its button)');
     assert.match(hall, /battle\) \{ strike\(battle\.dataset\.rrBattle\)/);
+});
+
+test('a strike shows the raid as it is now, even when the shield breaks while the battle loads', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(new URL('../ui/modals/realmRaid.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    const strikeSource = source.match(/async function strike\(mode\) \{[\s\S]*?\n\}/)[0];
+    for (const breaksWhileLoading of [true, false]) {
+        const whole = { name: 'whole' };
+        const broken = { name: 'broken' };
+        let now = breaksWhileLoading ? whole : broken;
+        let loaded;
+        const drawn = [];
+        const played = [];
+        const hall = { view: () => now, focusId: 'c1', worldDue: !breaksWhileLoading, battle: null, starting: false, root: { querySelector: () => null } };
+        const deps = {
+            hall,
+            battleFor: (view) => ({ all: { day: 'd', turns: [1], view }, fresh: { turns: [] } }),
+            rosterFor: () => [],
+            strikesModule: () => new Promise((resolve) => { loaded = resolve; }),
+            closeOver() {}, reducedMotion: () => true, saveBattleSeen() {}, render() {},
+            drawWorld: (view) => { hall.worldDue = false; drawn.push(view.name); },
+        };
+        const strike = new Function(...Object.keys(deps), `${strikeSource}; return strike;`)(...Object.values(deps));
+        const done = strike('all');
+        // What breakShield does when the last star lands before the battle is ready.
+        if (breaksWhileLoading) { now = broken; hall.worldDue = true; }
+        loaded({ playStrikes: ({ view, battle }) => { played.push(view.name, battle.view.name); return { done: Promise.resolve() }; } });
+        await done;
+        assert.deepEqual(drawn, ['broken']);
+        assert.deepEqual(played, ['broken', 'broken']);
+        assert.equal(hall.starting, false);
+    }
 });

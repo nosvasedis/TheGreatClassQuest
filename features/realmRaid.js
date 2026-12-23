@@ -536,15 +536,18 @@ export async function openRealmRaid(options = {}) {
     if (opening) return false;
     opening = true;
     try {
-        const hall = import('../ui/modals/realmRaid.js'); // ready behind the film, so the two meet without a gap
+        const hall = import('../ui/modals/realmRaid.js');
         hall.catch(() => {});
+        // The hall is drawn behind the film before the film fades, so the two meet without a gap.
+        let opened = null;
+        const open = async (behind) => (await hall).openRaidHall({ ...options, behind });
         if (!options.raidId || options.raidId === getRaidView()?.raid?.raidId) {
             const { playDueCutscene } = await import('./raidCutscenes.js');
-            await playDueCutscene().catch((error) => console.warn('Realm Raid story failed:', error));
+            await playDueCutscene({ onLeave: () => (opened = open(true)) }).catch((error) => console.warn('Realm Raid story failed:', error));
         }
-        const { openRaidHall } = await hall;
+        const shown = await (opened || open(false));
         checkStory();
-        return await openRaidHall(options);
+        return shown;
     } finally {
         opening = false;
     }

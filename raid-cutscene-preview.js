@@ -60,7 +60,12 @@ const ctx = cutsceneContext(view, 'c3', { names, now: day, next, fresh: params.h
 ctx.shardRows = rows;
 const script = cutsceneScript(kind, ctx, { covers: kind === 'legendary' ? ['victory'] : [] });
 
-window.__cutscene = playRaidCutscene(script, ctx, { lite });
+// ?hall=1: the Raid Hall opens behind the film as it ends, as in the app.
+const onLeave = !params.has('hall') ? null : async () => {
+    const { openRaidHall } = await import('./ui/modals/realmRaid.js');
+    return openRaidHall({ view, focusId: 'c3', roster: () => names, year: () => [], now: () => day, behind: true });
+};
+window.__cutscene = playRaidCutscene(script, ctx, { lite, onLeave });
 
 const links = [];
 for (const s of ['winter', 'carnival', 'summer']) links.push(`<a class="${s === seasonId ? 'is-on' : ''}" href="?season=${s}&kind=${kind}&league=${league}">${s}</a>`);

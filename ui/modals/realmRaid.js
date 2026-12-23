@@ -16,6 +16,7 @@ import { classArt, strikeArts } from '../../features/realmRaidBattle.mjs';
 import { startRaidMusic, stopRaidMusic, setRaidMusicMode, raidMusicOn, setRaidMusicOn, playRaidSfx } from '../../features/realmRaidAudio.js';
 import { heroBattle } from '../../features/realmRaidHeroes.mjs';
 import { faceHtml } from './classTools.js';
+import { fadeIn, fadeOut, picturesReady } from './raidMotion.js';
 
 const HALL_ID = 'realm-raid-hall';
 const BATTLE_SEEN = 'gcq.raidBattle.v1';
@@ -158,10 +159,17 @@ function render(view) {
     hall.last = view;
 }
 
-/** Paints the whole place again, as this view has it. */
+/** Paints the whole place again, as this view has it. The old picture stays on top and melts away. */
 function drawWorld(view) {
     hall.worldDue = false;
-    hall.root.querySelector('.rr-worldbox').innerHTML = hallWorldHtml(view, { focusId: hall.focusId, lite: hall.lite });
+    const box = hall.root.querySelector('.rr-worldbox');
+    const old = document.createElement('div');
+    old.className = 'rr-oldworld';
+    old.setAttribute('aria-hidden', 'true');
+    old.append(...box.childNodes);
+    box.innerHTML = hallWorldHtml(view, { focusId: hall.focusId, lite: hall.lite });
+    box.after(old);
+    fadeOut(old, 800);
 }
 
 /** Lets the light in each pane move to where it is now, instead of drawing the picture again. */
@@ -233,17 +241,18 @@ function followPointer() {
 
 /** Every hero steps up and strikes, one after the other. Only ever from the button. */
 async function strike(mode) {
-    const view = hall?.view();
-    if (!view || hall.battle || hall.starting) return;
+    if (!hall?.view() || hall.battle || hall.starting) return;
     const mine = hall;
     const { focusId } = hall;
-    const found = battleFor(view, focusId, rosterFor(view, focusId));
-    const battle = mode === 'fresh' && found?.fresh.turns.length ? found.fresh : found?.all;
-    if (!battle?.turns.length) return;
     hall.starting = true;
     try {
         const { playStrikes } = await strikesModule();
         if (hall !== mine || hall.focusId !== focusId) return;
+        // Read the raid only now: the shield may have broken while the battle was loading.
+        const view = hall.view();
+        const found = view && battleFor(view, focusId, rosterFor(view, focusId));
+        const battle = mode === 'fresh' && found?.fresh.turns.length ? found.fresh : found?.all;
+        if (!battle?.turns.length) return;
         closeOver();
         // The shield broke a moment ago: the heroes step into the place as it is now, not behind the old glass.
         if (hall.worldDue) drawWorld(view);
@@ -263,19 +272,22 @@ async function strike(mode) {
     }
 }
 
-function focusClass(classId) {
+function focusClass(classId, dir = 0) {
     if (!classId || classId === hall.focusId || hall.battle) return;
     hall.focusId = classId;
     hall.heroCard = null;
     playRaidSfx('cursor');
     render(hall.view());
+    // The next class slides in from the side it was called from.
+    const x = reducedMotion() ? 0 : dir * 22;
+    hall.root.querySelectorAll('.rr-who, .rr-heroes, .rr-do').forEach((el) => fadeIn(el, { x, ms: 380 }));
 }
 
 function stepClass(dir) {
     const list = raidClasses(hall.view()).map((r) => r.classId);
     if (!list.length) return;
     const at = list.indexOf(hall.focusId);
-    focusClass(at < 0 ? list[0] : list[(at + dir + list.length) % list.length]);
+    focusClass(at < 0 ? list[0] : list[(at + dir + list.length) % list.length], dir);
 }
 
 function openOver(html) {
@@ -400,9 +412,10 @@ function onKey(event) {
 
 /**
  * Opens the Raid Hall. `raidId` opens another raid of the year as a still view; `view`, `focusId`,
- * `roster`, `year` and `now` let the preview page open it on a made-up raid. False when no raid is near.
+ * `roster`, `year` and `now` let the preview page open it on a made-up raid. `behind` draws it whole
+ * under a film that is about to fade. False when no raid is near.
  */
-export async function openRaidHall({ view: given = null, focusId = '', raidId = '', keepSound = false, roster = null, year = null, now = null } = {}) {
+export async function openRaidHall({ view: given = null, focusId = '', raidId = '', keepSound = false, roster = null, year = null, now = null, behind = false } = {}) {
     if (!given && raidId && raidId !== (getRaidView()?.raid?.raidId || currentRaid()?.raidId)) {
         given = await raidViewById(raidId);
         if (!given) return false;
@@ -419,7 +432,7 @@ export async function openRaidHall({ view: given = null, focusId = '', raidId = 
         source = () => getRaidView() || built;
     }
     const opener = hall?.opener || document.activeElement;
-    closeRaidHall({ instant: keepSound });
+    closeRaidHall({ swap: keepSound });
     const root = document.createElement('div');
     root.id = HALL_ID;
     root.className = 'rr-host';
@@ -438,25 +451,31 @@ export async function openRaidHall({ view: given = null, focusId = '', raidId = 
     render(source());
     followPointer();
     root.focus({ preventScroll: true });
-    if (keepSound) root.classList.add('is-open', 'is-swap');
-    else {
-        requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('is-open')));
-        playRaidSfx('appear', { soft: true });
-    }
+    if (behind) root.classList.add('is-open', 'is-behind');
+    if (!behind && !keepSound) playRaidSfx('appear', { soft: true });
+    // It appears only once its pictures are painted, never piece by piece.
+    await picturesReady(root, 600);
+    requestAnimationFrame(() => root.classList.add('is-open'));
     return true;
 }
 
-export function closeRaidHall({ instant = false } = {}) {
+export function closeRaidHall({ swap = false } = {}) {
     if (!hall) return;
     const { root, unsub, battle, opener } = hall;
     hall = null;
     battle?.stop();
     unsub?.();
     document.removeEventListener('keydown', onKey);
-    if (instant) { root.remove(); return; }
+    if (swap) {
+        // Another raid opens over this one: it stays underneath until the new one covers it.
+        root.removeAttribute('id');
+        root.inert = true;
+        setTimeout(() => root.remove(), 1200);
+        return;
+    }
     stopRaidMusic();
     root.classList.remove('is-open');
-    setTimeout(() => root.remove(), 380);
+    setTimeout(() => root.remove(), 460);
     if (opener?.isConnected) opener.focus?.({ preventScroll: true });
 }
 

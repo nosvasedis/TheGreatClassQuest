@@ -11,6 +11,7 @@ import { paneScale, coatFor } from '../../features/realmRaidArt.mjs';
 import { heroPicHtml, toolSvg, turnMs, attackCall, bossReaction } from '../../features/realmRaidHeroes.mjs';
 import { playRaidSfx } from '../../features/realmRaidAudio.js';
 import { escapeHtml as esc } from '../../utils/html.mjs';
+import { fadeIn, fadeOut } from './raidMotion.js';
 
 const TAU = Math.PI * 2;
 const fmt = (n) => (Math.round((Number(n) || 0) * 2) / 2).toLocaleString('en-GB', { maximumFractionDigits: 1 });
@@ -411,19 +412,25 @@ export function playStrikes({ root, view, classId, battle, lite = false, still =
         struck(root, to, turn.tier, still);
         popNumber(root, to, `+${fmt(turn.stars)} ★`, turn.tier === 4);
         const say = root.querySelector('.rr-say');
-        if (say) say.innerHTML = `<b>${esc(view.raid.season.guardian)}</b>${esc(bossReaction(turn.tier, battle.tier, k))}`;
+        if (say) {
+            say.innerHTML = `<b>${esc(view.raid.season.guardian)}</b>${esc(bossReaction(turn.tier, battle.tier, k))}`;
+            fadeIn(say, { y: still ? 0 : 6, ms: 280 });
+        }
         if (turn.tier >= 3) playRaidSfx('react', { tier: turn.tier });
         const card = hero(turn.studentId);
         card?.classList.add('is-done');
         kick(card, 'is-pulse', 700);
     };
 
+    /** Something of the last hero's leaves while the next one comes in. */
+    const leave = (selector) => stage.querySelectorAll(selector).forEach((el) => (still ? el.remove() : fadeOut(el, 280)));
+
     const take = async (turn, k) => {
         passed = false;
         const ms = still ? 1500 : turnMs(turn.tier) * pace;
         const { art } = turn;
         const ult = turn.ultimate && !still;
-        stage.querySelector('.rr-stand')?.remove();
+        leave('.rr-stand');
         stage.insertAdjacentHTML('afterbegin', `<div class="rr-stand${turn.ultimate ? ' is-ult' : ''}" style="--art:${art.color};--art-deep:${art.deep};--enter:${still ? 0 : 380}ms">
             <span class="rr-stand__pic">${heroPicHtml(turn)}</span>
             <svg class="rr-stand__tool" viewBox="-4 -4 48 108" aria-hidden="true">${toolSvg(art.sprite, art.color, art.deep)}</svg>
@@ -475,7 +482,7 @@ export function playStrikes({ root, view, classId, battle, lite = false, still =
         if (stopped) return;
         passed = false;
         picture.classList.remove('is-ult');
-        stage.querySelector('.rr-stand')?.remove();
+        leave('.rr-stand');
         root.querySelectorAll('.rr-hero.is-up').forEach((el) => el.classList.remove('is-up'));
         stage.insertAdjacentHTML('beforeend', `<p class="rr-total"><b>${esc(battle.totalLine)}</b><small>${esc(battle.sub)}</small></p>`);
         playRaidSfx('combo', { big: turns.some((t) => t.tier >= 3), tier: battle.tier });
@@ -483,7 +490,7 @@ export function playStrikes({ root, view, classId, battle, lite = false, still =
     };
     const tidy = () => {
         clearTimeout(timer);
-        stage.innerHTML = '';
+        leave('.rr-stand, .rr-turnbar, .rr-total, .rr-pop');
         picture.classList.remove('is-ult');
         root.classList.remove('is-striking');
         root.querySelectorAll('.rr-hero').forEach((el) => el.classList.remove('is-up', 'is-done', 'is-pulse'));

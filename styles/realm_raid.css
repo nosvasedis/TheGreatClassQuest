@@ -1,8 +1,10 @@
 /* The Raid Hall (ui/modals/realmRaid.js): one big picture, a few words over it, one class under it.
    The picture itself is styles/realm_raid_world.css. Motion is transform and opacity only. */
 
-.rr-host { position: fixed; inset: 0; z-index: 2300; opacity: 0; transition: opacity .36s ease; outline: none; color: #fff; font-family: var(--gcq-font-display); }
+.rr-host { position: fixed; inset: 0; z-index: 2300; opacity: 0; transition: opacity .45s ease; outline: none; color: #fff; font-family: var(--gcq-font-display); }
 .rr-host.is-open { opacity: 1; }
+/* Drawn whole behind a film that is about to fade. */
+.rr-host.is-behind, .rr-host.is-behind .rr-worldbox { transition: none; }
 :where(.rr-host, .rr-host *) { box-sizing: border-box; }
 .rr-host button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 .rr-host :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
@@ -11,7 +13,7 @@
 .rr-host h2, .rr-host h3, .rr-host h4, .rr-host p { margin: 0; }
 .rr-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-.rr-hall { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: var(--rr-deep); --rr-gold: #ffd166; }
+.rr-hall { position: absolute; inset: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); background: var(--rr-deep); --rr-gold: #ffd166; }
 .rr-hall--winter { --rr-deep: #0a1a3c; --rr-panel: #11284f; --rr-line: #3c669c; }
 .rr-hall--carnival { --rr-deep: #1f0a35; --rr-panel: #34124f; --rr-line: #84418f; }
 .rr-hall--summer { --rr-deep: #35161f; --rr-panel: #53252a; --rr-line: #b06b43; }
@@ -21,6 +23,7 @@
 .rr-picture { position: relative; min-height: 0; overflow: hidden; --px: 0; --py: 0; }
 .rr-worldbox { position: absolute; inset: 0; transform: scale(1.05); transition: transform 1.5s cubic-bezier(.16, .8, .3, 1); }
 .rr-host.is-open .rr-worldbox { transform: none; }
+.rr-oldworld { position: absolute; inset: 0; pointer-events: none; }
 .rr-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .rr-hud, .rr-battle { position: absolute; inset: 0; pointer-events: none; }
 .rr-hud button, .rr-battle button { pointer-events: auto; }
@@ -89,9 +92,9 @@
 .rr-who__num b { font-size: 1.3em; font-weight: 700; }
 .rr-who__goal { font-weight: 600; color: var(--rr-gold); font-size: 1.1rem; }
 
-.rr-heroes { flex: 1; min-width: 0; max-height: 8.6rem; overflow: auto; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: .5rem .7rem; padding: .35rem !important; --hw: 4.3rem; scrollbar-width: thin; }
-.rr-heroes.is-some { --hw: 3.1rem; gap: .35rem .5rem; }
-.rr-heroes.is-many { --hw: 2.5rem; gap: .25rem .35rem; }
+.rr-heroes { flex: 1; min-width: 0; max-height: 11.2rem; overflow: auto; display: flex; flex-wrap: wrap; justify-content: center; align-content: safe center; gap: .5rem .7rem; padding: .5rem .35rem .35rem !important; --hw: 4.3rem; scrollbar-width: thin; }
+.rr-heroes.is-some { --hw: 2.8rem; gap: .35rem .5rem; }
+.rr-heroes.is-many { --hw: 2.1rem; gap: .2rem .4rem; }
 .rr-hero { position: relative; width: calc(var(--hw) + .5rem); display: grid; justify-items: center; font-size: clamp(.78rem, calc(var(--hw) * .22), .98rem); line-height: 1.15; transition: transform .3s ease; }
 .rr-hero__pic, .rr-stand__pic { display: block; overflow: hidden; background: #dbe4f4; }
 .rr-hero__pic { width: var(--hw); height: calc(var(--hw) * 1.12); border-radius: calc(var(--hw) * .5) calc(var(--hw) * .5) .5rem .5rem; box-shadow: 0 0 0 2px rgba(255, 255, 255, .3); opacity: .86; }
@@ -105,7 +108,7 @@
 .rr-hero.is-pulse .rr-hero__pic { animation: rr-pulse .7s ease-out; }
 @keyframes rr-pulse { 30% { transform: scale(1.16); } }
 
-.rr-do { flex: none; width: clamp(10.5rem, 16vw, 16rem); display: grid; }
+.rr-do { flex: none; width: clamp(12rem, 17vw, 16rem); display: grid; transition: opacity .3s ease; }
 .rr-act { display: grid; grid-template-columns: auto 1fr; column-gap: .6rem; align-items: center; text-align: left; padding: .75rem 1.1rem; border-radius: 1.1rem; background: linear-gradient(180deg, #ffe08a, #ffb52e); color: #4a2a00 !important; box-shadow: 0 5px 0 #b46a08; transition: transform .15s ease, filter .15s ease; }
 .rr-act:hover { transform: translateY(-2px); filter: brightness(1.05); }
 .rr-act:active { transform: translateY(3px); }
@@ -130,12 +133,12 @@
 /* ─── The strikes ─────────────────────────────────────────────────────────── */
 
 .is-striking .rr-core { box-shadow: 0 0 0 2px var(--rr-gold); }
-.is-striking .rr-nav, .is-striking .rr-do { opacity: .25; }
-.is-striking .rr-tools > :not([data-rr-close]) { visibility: hidden; }
+.rr-nav, .rr-tools > *, .rr-who__goal { transition: opacity .3s ease, background .18s ease, transform .18s ease; }
+.is-striking :is(.rr-nav, .rr-do, .rr-tools > :not([data-rr-close])) { opacity: 0; pointer-events: none; }
 .is-striking .rr-plate, .is-striking .rr-who__goal { opacity: 0; }
 .rr-plate { transition: opacity .3s ease; }
 .rr-stand { --hw: clamp(7.5rem, 13vw, 14.5rem); position: absolute; left: clamp(1rem, 3.4vw, 4rem); bottom: 6%; width: var(--hw); animation: rr-enter var(--enter, .38s) cubic-bezier(.16, .8, .3, 1) both; }
-@keyframes rr-enter { from { transform: translate(-60%, 12%) scale(.7); opacity: 0; } }
+@keyframes rr-enter { from { transform: translate(-32%, 4%) scale(.9); opacity: 0; } }
 .rr-stand__pic { width: var(--hw); height: calc(var(--hw) * 1.16); border-radius: calc(var(--hw) * .5) calc(var(--hw) * .5) 1.1rem 1.1rem; box-shadow: 0 0 0 5px var(--art), 0 0 0 8px rgba(255, 255, 255, .85); }
 .rr-stand__tool { position: absolute; right: -17%; top: 14%; height: calc(var(--hw) * 1.02); transform: rotate(9deg); transform-origin: 50% 100%; overflow: visible; }
 .rr-stand p { margin-top: .9rem !important; display: grid; width: max-content; max-width: 24vw; text-shadow: 0 2px 8px rgba(4, 8, 28, .9); }
@@ -149,7 +152,8 @@
 .rr-pop { position: absolute; translate: -50% -50%; font: 400 clamp(1.9rem, 3.3vw, 3.4rem)/1 var(--gcq-font-title); color: #fff; -webkit-text-stroke: 7px #3b1d00; paint-order: stroke fill; animation: rr-pop 1.5s ease-out both; }
 .rr-pop.is-big { font-size: clamp(2.6rem, 5vw, 5.4rem); color: #ffe28a; }
 @keyframes rr-pop { 0% { transform: scale(.3); opacity: 0; } 14% { transform: scale(1.25); opacity: 1; } 28% { transform: scale(1); } 72% { transform: translateY(-14px); opacity: 1; } 100% { transform: translateY(-42px); opacity: 0; } }
-.rr-turnbar { position: absolute; left: clamp(.9rem, 2vw, 2rem); top: clamp(.8rem, 2vh, 1.6rem); display: flex; align-items: center; gap: .8rem; padding: .35rem .4rem .35rem 1rem; border-radius: 2rem; background: rgba(6, 12, 36, .7); font-weight: 500; }
+.rr-turnbar { position: absolute; left: clamp(.9rem, 2vw, 2rem); top: clamp(.8rem, 2vh, 1.6rem); display: flex; align-items: center; gap: .8rem; padding: .35rem .4rem .35rem 1rem; border-radius: 2rem; background: rgba(6, 12, 36, .7); font-weight: 500; animation: rr-soft .4s ease-out .15s both; }
+@keyframes rr-soft { from { opacity: 0; } }
 .rr-count { font: 400 1.3rem/1 var(--gcq-font-title); color: var(--rr-gold); }
 .rr-turnbar button { padding: .45rem 1rem; border-radius: 2rem; background: rgba(255, 255, 255, .18); font-weight: 600; }
 .rr-total { position: absolute; left: 50%; top: 42%; translate: -50% -50%; display: grid; justify-items: center; width: max-content; max-width: 90%; padding: 1rem 2.4rem 1.1rem; border-radius: 1.6rem; background: rgba(6, 12, 36, .84); text-align: center; animation: rr-total .5s cubic-bezier(.2, 1.3, .4, 1) both; }
@@ -207,30 +211,79 @@
     .rr-nav:first-child { order: 0; }
     .rr-who { order: 1; flex: 1; max-width: none; }
     .rr-nav:last-child { order: 2; }
-    .rr-heroes { order: 3; flex: 1 0 100%; max-height: 30vh; --hw: 3.2rem; }
+    .rr-heroes { order: 3; flex: 1 0 100%; max-height: 32vh; --hw: 3.2rem; }
     .rr-do { order: 4; width: min(20rem, 100%); }
     .rr-do:empty { display: none; }
     .rr-nav { width: 2.75rem; height: 3.6rem; }
     .rr-who__glass { width: 4rem; height: 4.8rem; border-radius: 2rem 2rem .6rem .6rem; }
     .rr-who__glass b { font-size: 1.9rem; }
     .rr-btn { width: 2.75rem; height: 2.75rem; }
-    .rr-host .eld-stage { height: min(88%, 98vw); bottom: -9%; }
     .rr-say { top: 4.5rem; right: .9rem; max-width: 40vw; padding: .4rem .7rem .45rem; font-size: 1rem; }
-    .rr-stand { --hw: 5.4rem; left: .8rem; bottom: 21%; }
+    .rr-stand { --hw: 5.4rem; left: .8rem; bottom: calc(2.5% + 3.4rem); }
     .rr-day small { display: none; }
-    .rr-stand p { max-width: 60vw; }
+    .rr-stand p { margin-top: .6rem !important; max-width: 60vw; }
     .rr-turnbar > span:nth-child(2) { display: none; }
     .rr-steps, .rr-loot, .rr-arts { grid-template-columns: 1fr; }
     .rr-steps li, .rr-loot li { justify-items: start; text-align: left; }
     .rr-help { place-items: start center; }
 }
-@media (max-width: 420px) { .rr-plate h2 { font-size: 1.6rem; } .rr-tools { gap: .25rem; } .rr-plate { max-width: 48vw; } .rr-days { gap: .3rem; } .rr-day__glass { width: 1.75rem; } }
+/* Upright: the shield starts under the round, the week and Eldhorn's words, so they never cover it. */
+@media (orientation: portrait) { .rr-host .eld-stage { height: min(109% - 8.4rem, 98vw); bottom: -9%; } }
+/* Phones, upright or on their side: the number is one slim line, so it stays off Eldhorn's face. */
+@media (max-width: 560px), (max-height: 520px) {
+    .rr-core { bottom: 2.5%; grid-auto-flow: column; align-items: baseline; gap: .5rem; padding: .35rem 1rem .4rem; }
+    .rr-core__num { font-size: 1.5rem; }
+    .rr-core small { font-size: 1rem; }
+    /* The headline already says how it ended. */
+    .rr-core.is-won > :not(.rr-core__spoils) { display: none; }
+    .rr-core__spoils { margin: 0 !important; gap: .9rem; font-size: .95rem; }
+}
+@media (max-width: 560px) {
+    .rr-dock { gap: .45rem; padding-top: .5rem; }
+    .rr-who__glass { width: 3.4rem; height: 4rem; }
+    .rr-heroes { --hw: 2.9rem; gap: .3rem .35rem; }
+    .rr-heroes.is-some { --hw: 2.4rem; gap: .25rem .3rem; }
+    .rr-heroes.is-many { --hw: 1.9rem; gap: .15rem .25rem; }
+    .rr-act { padding: .55rem 1rem; }
+    .rr-plate h2 { font-size: 1.6rem; }
+    .rr-tools { gap: .25rem; }
+    .rr-plate { max-width: 50vw; }
+    .rr-days { gap: .3rem; margin-top: .5rem !important; }
+    .rr-day__glass { width: 1.75rem; }
+}
+@media (max-width: 560px) {
+    .rr-stand { --hw: 4rem; }
+}
+@media (max-width: 560px) and (max-height: 700px) {
+    /* One line of heroes to slide along leaves the picture its room. */
+    .rr-heroes, .rr-heroes.is-some, .rr-heroes.is-many { flex-wrap: nowrap; justify-content: safe center; overflow: auto hidden; --hw: 2.7rem; }
+    .rr-hero { flex: none; }
+    /* Short phones: the picture keeps its room; the week's lanterns wait in a taller window. */
+    .rr-days { display: none; }
+    .rr-stand { --hw: 3.2rem; }
+    .rr-say { top: 3.9rem; }
+    .rr-host .eld-stage { height: min(109% - 6.2rem, 98vw); }
+}
 @media (max-height: 620px) and (orientation: landscape) {
     .rr-dock { min-height: 0; padding-block: .4rem; flex-wrap: nowrap; }
-    .rr-who__glass { width: 3.4rem; height: 4rem; }
-    .rr-heroes { flex: 1; max-height: 5.4rem; --hw: 2.5rem; }
+    .rr-who__glass { width: 3rem; height: 3.5rem; }
+    .rr-who__glass b { font-size: 1.6rem; }
+    /* One line of heroes to slide along, instead of rows cut in half. */
+    .rr-heroes, .rr-heroes.is-some, .rr-heroes.is-many { flex: 1 1 0; max-height: none; flex-wrap: nowrap; justify-content: safe center; overflow: auto hidden; --hw: 2.7rem; gap: .4rem; }
+    .rr-hero { flex: none; }
     .rr-heroes, .rr-do, .rr-who, .rr-nav { order: 0 !important; }
     .rr-who { flex: none; max-width: 13rem; }
+    .rr-do { width: 12.5rem; }
+    .rr-nav { width: 2.3rem; height: 3.4rem; }
+    .rr-champ { padding: .4rem .7rem; }
+    .rr-champ em { display: none; }
+    .rr-stand { --hw: min(22vh, 11vw); bottom: 4%; }
+    .rr-stand p { margin-top: .5rem !important; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+    .rr-who { max-width: 11.5rem; gap: .6rem; }
+    .rr-act { padding: .5rem .8rem; }
+    .rr-day small { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

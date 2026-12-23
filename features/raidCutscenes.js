@@ -44,9 +44,9 @@ function rosterNames(classId, view) {
 /**
  * Builds the film for a class and plays it. Resolves with how it closed ('done' or 'skipped'), or
  * 'cancelled' when `ready()` says no once the player has loaded (the class changed). `onOpen`
- * runs only once the film is really on screen.
+ * runs only once the film is really on screen; `onLeave` puts the next screen behind it as it ends.
  */
-async function playFilm(view, classId, pick, { students = null, ready = () => true, onOpen = () => {} } = {}) {
+async function playFilm(view, classId, pick, { students = null, ready = () => true, onOpen = () => {}, onLeave = null } = {}) {
     const { playRaidCutscene } = await import('../ui/modals/raidCutscene.js');
     if (!ready() || document.getElementById('raid-cutscene')) return 'cancelled';
     const ctx = cutsceneContext(view, classId, {
@@ -56,7 +56,7 @@ async function playFilm(view, classId, pick, { students = null, ready = () => tr
         fresh: Boolean(pick.fresh)
     });
     ctx.shardRows = view.rows;
-    const done = playRaidCutscene(cutsceneScript(pick.kind, ctx, pick), ctx);
+    const done = playRaidCutscene(cutsceneScript(pick.kind, ctx, pick), ctx, { onLeave });
     onOpen();
     return done;
 }
@@ -89,12 +89,13 @@ export function hasNewStory() {
 }
 
 /** Plays the chosen class's new film, if it has one. Resolves when it closes. Called by a press only. */
-export async function playDueCutscene() {
+export async function playDueCutscene({ onLeave = null } = {}) {
     const due = dueFilm();
     if (!due) return false;
     const { view, classId, pick } = due;
     return playFilm(view, classId, pick, {
         ready: () => state.get('globalSelectedClassId') === classId,
-        onOpen: () => markSeen(view.raid.raidId, classId, pick.covers)
+        onOpen: () => markSeen(view.raid.raidId, classId, pick.covers),
+        onLeave
     });
 }

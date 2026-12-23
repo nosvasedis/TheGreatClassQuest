@@ -6,8 +6,10 @@
 // Kept light for school laptops: the Raid Hall's own painted world, with a camera that moves each layer
 // by a different amount (transform and opacity only) and captions outside it, so text stays sharp. The
 // music is pre-recorded (assets/raid/cutscene/*.mp3, tools/raid-cutscene-music) and played with plain
-// Web Audio: no synths run while a film plays. `lite` (weak devices) and reduced motion cut between
-// shots instead of gliding.
+// Web Audio: no synths run while a film plays. Words and cards cross-fade; the camera glides and never
+// stands quite still. `lite` (weak devices) keeps the glide without the extras; reduced motion dips
+// through the dark between shots. At the end the camera settles where the Raid Hall has Eldhorn, so the
+// film melts into the hall behind it.
 import '../../styles/realm_raid_world.css';
 import '../../styles/realm_raid.css';
 import '../../styles/raid_cutscene.css';
@@ -19,6 +21,7 @@ import { heroArt } from '../../features/realmRaidBattle.mjs';
 import { worldHtml } from '../../features/realmRaidScene.mjs';
 import { escapeHtml as esc } from '../../utils/html.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
+import { fadeIn, fadeOut, picturesReady } from './raidMotion.js';
 
 const HOST_ID = 'raid-cutscene';
 const MUSIC_KEY = 'gcq.raid.music';
@@ -44,6 +47,10 @@ const SHOTS = {
 };
 /** How much each layer of the place follows the camera. */
 const DEPTH = { sky: 0.15, far: 0.4, mid: 0.7, near: 1.3 };
+
+/** Words and cards come in once the camera is on its way (the strikes card is timed to it in the CSS). */
+const CARD_IN = 450;
+const GLIDE = 'cubic-bezier(.45, 0, .15, 1)';
 
 let current = null;
 
@@ -184,14 +191,11 @@ function hostHtml(script, ctx, { lite }) {
         <div class="rc-world rr-worldbox">${filmWorld(script, ctx, { lite })}</div>
         <canvas class="rr-fx" aria-hidden="true"></canvas>
         <span class="rc-flash" aria-hidden="true"></span>
+        <span class="rc-veil" aria-hidden="true"></span>
         <span class="rc-shade" aria-hidden="true"></span>
         ${bandHtml(ctx.cls)}
         <div class="rc-cards"></div>
-        <div class="rc-sub" aria-live="polite">
-            <span class="rc-sub__who"></span>
-            <p class="rc-sub__text"></p>
-            <div class="rc-sub__end"></div>
-        </div>
+        <div class="rc-sub" aria-live="polite"></div>
         <div class="rc-ui">
             <span class="rc-pips" aria-hidden="true">${script.beats.map((_, i) => `<i data-pip="${i}"></i>`).join('')}</span>
             <button type="button" class="rc-skip" data-rc-skip>Skip <i class="fas fa-forward" aria-hidden="true"></i></button>
@@ -204,6 +208,17 @@ const WHO = {
     guardian: (ctx) => `<b class="rc-who__icon">${esc(ctx.season.emoji)}</b><span>${esc(ctx.season.guardian)}</span>`,
     class: (ctx) => `<b class="rc-who__icon">${esc(ctx.cls.logo)}</b><span>${esc(ctx.cls.name)}</span>`
 };
+
+/** One caption: who speaks, the words (they light up one by one, already in place), and the last button. */
+function lineHtml(beat, ctx) {
+    const words = String(beat.text || '').split(/\s+/).filter(Boolean);
+    const step = Math.min(60, 2000 / Math.max(1, words.length));
+    return `<div class="rc-line rc-line--${esc(beat.who || 'narrator')}" style="--word:${step.toFixed(0)}ms">
+        ${beat.who && beat.who !== 'narrator' ? `<span class="rc-sub__who">${(WHO[beat.who] || WHO.narrator)(ctx)}</span>` : ''}
+        <p class="rc-sub__text">${words.map((w, i) => `<span style="--w:${i}">${esc(w)}</span>`).join(' ')}</p>
+        ${beat.end ? '<button type="button" class="rc-cmd" data-rc-close>Continue <i class="fas fa-play" aria-hidden="true"></i></button>' : ''}
+    </div>`;
+}
 
 /** Time between two heroes on the strikes card: slower for a few, quicker for a big class. */
 const strikeStep = (n) => Math.round(Math.max(260, Math.min(700, 6500 / Math.max(1, n))));
@@ -263,9 +278,10 @@ function cardHtml(card, ctx) {
 
 /**
  * Plays one film. `script` from cutsceneScript, `ctx` from cutsceneContext (plus `shardRows`,
- * the raid's classes for the shield). Resolves with 'done' or 'skipped' when it closes.
+ * the raid's classes for the shield). `onLeave` puts the next screen behind the film before it fades.
+ * Resolves with 'done' or 'skipped' when it closes.
  */
-export function playRaidCutscene(script, ctx, { lite: forceLite = null } = {}) {
+export function playRaidCutscene(script, ctx, { lite: forceLite = null, onLeave = null } = {}) {
     if (!script?.beats?.length) return Promise.resolve('done');
     current?.close('skipped');
     const reduced = reducedMotion();
@@ -287,13 +303,18 @@ export function playRaidCutscene(script, ctx, { lite: forceLite = null } = {}) {
     const layers = Object.entries(DEPTH).map(([name, depth]) => ({ name, depth, el: root.querySelector(`.eld-place--${name}`) }));
     const pane = shieldPanes(ctx.shardRows || []).find((p) => p.classId === ctx.cls.id);
     const cards = root.querySelector('.rc-cards');
-    const who = root.querySelector('.rc-sub__who');
-    const text = root.querySelector('.rc-sub__text');
-    const endBox = root.querySelector('.rc-sub__end');
+    const sub = root.querySelector('.rc-sub');
+    const veil = root.querySelector('.rc-veil');
+    const place = root.querySelector('.eld-world');
+    // The camera breathes: a very slow push that carries on through every shot.
+    const drift = lite ? null : place.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.035) translateY(-.5%)' }], { duration: 15000, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' });
     const sound = createSound(ctx.season.id, script);
     let index = -1;
     let timer = 0;
-    let typing = 0;
+    let wordsEnd = 0;
+    let line = null;
+    let slot = null;
+    let veiled = 0;
     let closed = false;
     let hits = [];
     let resolve;
@@ -302,7 +323,7 @@ export function playRaidCutscene(script, ctx, { lite: forceLite = null } = {}) {
     const strikeSounds = (card) => {
         const list = card.heroes || [];
         const step = strikeStep(list.length) / 1000;
-        const t0 = sound.ctx.currentTime + 0.25;
+        const t0 = sound.ctx.currentTime + CARD_IN / 1000 + 0.25;
         const out = [];
         list.forEach((h, i) => {
             const rate = h.ultimate ? 1.26 : 0.9 + Math.min(3, h.stars) * 0.06 + (i % 3) * 0.02;
@@ -320,7 +341,7 @@ export function playRaidCutscene(script, ctx, { lite: forceLite = null } = {}) {
     };
     const done = new Promise((r) => { resolve = r; });
 
-    const refit = () => { if (index >= 0) shot(script.beats[index]); };
+    const refit = () => { if (index >= 0 && !closed) { fit(); shot(script.beats[index]); } };
     window.addEventListener('resize', refit);
 
     const kick = (cls, ms) => {
@@ -331,28 +352,67 @@ export function playRaidCutscene(script, ctx, { lite: forceLite = null } = {}) {
         setTimeout(() => film.classList.remove(`kick-${cls}`), ms);
     };
 
-    /** Points the camera: Eldhorn on the left when a card needs the right, in the middle otherwise. */
+    /** Room taken at the bottom by the words, and the card made small enough to stand whole above them. */
+    let subHeight = 0;
+    const fit = () => {
+        const h = root.clientHeight || window.innerHeight;
+        subHeight = line ? h - line.getBoundingClientRect().top + root.getBoundingClientRect().top : h * 0.2;
+        film.style.setProperty('--sub', `${Math.round(subHeight)}px`);
+        if (!slot) return;
+        slot.style.bottom = `${Math.round(subHeight + h * 0.02)}px`;
+        const card = slot.firstElementChild;
+        if (!card) return;
+        for (const zoom of [1, 0.9, 0.8, 0.72, 0.64, 0.56]) {
+            card.style.zoom = zoom;
+            // Big titles are taller than their line, which is not the same as being cut off.
+            const whole = /--(title|shard)/.test(card.className) || card.scrollHeight <= card.clientHeight + 1;
+            if (whole && card.scrollWidth <= card.clientWidth + 1 && card.getBoundingClientRect().height <= slot.clientHeight + 1) break;
+        }
+    };
+
+    /** Points the camera: Eldhorn on the left when a card needs the right, above it on tall screens. */
     const shot = (beat) => {
         const name = SHOTS[beat.shot] ? beat.shot : 'wide';
         let [fx, fy, zoom, sy] = SHOTS[name];
         const w = root.clientWidth || window.innerWidth;
         const h = root.clientHeight || window.innerHeight;
         const tall = w / h < 1.05;
+        // The stage is a square standing on the ground (see .eld-stage in realm_raid_world.css).
+        const size = Math.min(h, w) * 1.04;
         if (name === 'shard' && pane) {
             const a = (pane.mid * Math.PI) / 180;
             fx = 0.5 + Math.cos(a) * 0.428;
             fy = 0.5 + Math.sin(a) * 0.428;
         }
-        if (tall) { sy = beat.card ? 0.28 : 0.38; if (zoom > 1.3) zoom = 1.3; }
-        const sx = beat.card && !tall ? 0.31 : 0.5;
-        // The stage is a square standing on the ground (see .eld-stage in realm_raid_world.css).
-        const size = Math.min(h, w) * 1.04;
+        if (tall) {
+            // Eldhorn has the space between the buttons and the card (or the words).
+            const top = 60;
+            const under = subHeight + (slot?.firstElementChild ? slot.firstElementChild.getBoundingClientRect().height + h * 0.04 : 0);
+            const room = Math.max(h * 0.2, h - under - top);
+            sy = (top + room / 2) / h;
+            if (name === 'shard' || name === 'guardian') zoom = Math.min(zoom, 1.25);
+            else if (name !== 'sky' && name !== 'far') { fy = 0.5; zoom = Math.min(name === 'clash' ? 0.94 : 0.88, room / (size * 0.94)); }
+        } else {
+            // Low screens: the words take more of the picture, so he stands higher and smaller.
+            const k = Math.min(1, (h - subHeight) / h / 0.76);
+            sy *= k;
+            if (name !== 'sky' && name !== 'far') zoom *= k;
+        }
+        const sx = beat.card && !tall && name !== 'sky' ? 0.31 : 0.5;
         const left = (w - size) / 2;
         const top = h * 1.06 - size;
         const x = sx * w - left - zoom * fx * size;
         const y = sy * h - top - zoom * fy * size;
-        stage.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${zoom})`;
-        // How far his middle moved from where he stands: the place follows, each layer by its own amount.
+        aim(x, y, zoom, size);
+        film.dataset.shot = name;
+    };
+
+    /** Moves Eldhorn to x, y at this zoom; the place follows, each layer by its own amount. */
+    const aim = (x, y, zoom, size) => {
+        const w = root.clientWidth || window.innerWidth;
+        const h = root.clientHeight || window.innerHeight;
+        stage.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${zoom.toFixed(4)})`;
+        // How far his middle moved from where he stands.
         const dx = x + (zoom * size) / 2 - size / 2;
         const dy = y + (zoom * size) / 2 - size / 2;
         layers.forEach(({ name: layer, depth, el }) => {
@@ -362,48 +422,86 @@ export function playRaidCutscene(script, ctx, { lite: forceLite = null } = {}) {
             const py = layer === 'near' ? Math.max(h - k * h, h - k * h + dy * 0.25) : clamp((h - k * h) / 2 + dy * depth * 0.3, k * h - h);
             el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) scale(${k.toFixed(3)})`;
         });
-        film.dataset.shot = name;
     };
 
-    const type = (line) => {
-        cancelAnimationFrame(typing);
-        text.textContent = '';
-        if (reduced || lite) { text.textContent = line; return; }
-        const started = performance.now();
-        const step = () => {
-            const n = Math.min(line.length, Math.floor((performance.now() - started) / 28));
-            text.textContent = line.slice(0, n);
-            if (n < line.length) typing = requestAnimationFrame(step);
-            else typing = 0;
-        };
-        typing = requestAnimationFrame(step);
+    /** The new words and card take over from the old ones: out softly, then in, each in its own place. */
+    const speak = (beat) => {
+        [line, slot].forEach((old) => { if (old) fadeOut(old, 260); });
+        sub.insertAdjacentHTML('beforeend', lineHtml(beat, ctx));
+        line = sub.lastElementChild;
+        slot = null;
+        if (beat.card) {
+            cards.insertAdjacentHTML('beforeend', `<div class="rc-slot rc-slot--${esc(beat.card.type)}${beat.shot === 'sky' ? ' is-centre' : ''}">${cardHtml(beat.card, ctx)}</div>`);
+            slot = cards.lastElementChild;
+            fadeIn(slot, { delay: CARD_IN, y: reduced ? 0 : 16, ms: 650 });
+        }
+        const words = line.querySelectorAll('.rc-sub__text span').length;
+        if (reduced || lite) { line.classList.add('is-whole'); wordsEnd = 0; }
+        else wordsEnd = performance.now() + 300 + Math.min(60 * words, 2000);
+        fadeIn(line, { delay: 220, y: 0, ms: 420 });
     };
 
     const beatMs = (beat) => {
         const words = String(beat.text || '').length;
-        let ms = 1900 + words * (ctx.tier === 'young' ? 62 : 52);
+        let ms = 2300 + words * (ctx.tier === 'young' ? 62 : 52);
         if (beat.card?.type === 'names') ms += Math.min(3000, (beat.card.names?.length || 0) * 90);
         if (beat.card?.type === 'stakes' || beat.card?.type === 'spoils') ms += 1500;
         if (beat.card?.type === 'strikes') {
             const n = beat.card.heroes?.length || 0;
-            return Math.min(16000, Math.max(ms, 600 + n * strikeStep(n) + 2600));
+            return Math.min(16000, Math.max(ms, 1050 + n * strikeStep(n) + 2600));
         }
         return Math.max(4200, Math.min(15000, ms));
     };
 
-    const close = (how = 'done') => {
+    /** The camera settles where the Raid Hall behind the film has Eldhorn, so one becomes the other. */
+    const settle = (ms) => {
+        const there = document.querySelector('#realm-raid-hall .rr-worldbox .eld-stage')?.getBoundingClientRect();
+        if (!there?.width || reduced) return;
+        const w = root.clientWidth;
+        const h = root.clientHeight;
+        const size = Math.min(h, w) * 1.04;
+        const at = getComputedStyle(place).transform;
+        drift?.cancel();
+        if (at !== 'none') place.animate([{ transform: at }, { transform: 'none' }], { duration: ms, easing: GLIDE });
+        film.style.setProperty('--glide', `${ms}ms`);
+        aim(there.left - (w - size) / 2, there.top - (h * 1.06 - size), there.width / size, size);
+    };
+
+    const close = async (how = 'done') => {
         if (closed) return;
         closed = true;
         clearTimeout(timer);
-        cancelAnimationFrame(typing);
+        clearTimeout(veiled);
         stopHits();
         document.removeEventListener('keydown', onKey, true);
         window.removeEventListener('resize', refit);
-        sound?.close(how === 'skipped' ? 0.3 : 0.8);
-        root.classList.remove('is-open');
-        setTimeout(() => root.remove(), 620);
+        sound?.close(how === 'skipped' ? 0.5 : 1);
         if (current?.root === root) current = null;
+        film.classList.add('is-leaving');
+        // The hall is drawn behind the film first: the screen under it never shows through.
+        if (onLeave) await Promise.race([Promise.resolve().then(onLeave).catch(() => {}), new Promise((r) => setTimeout(r, 1800))]);
+        // Painting the hall costs a few frames: the camera sets off only after them (timed out in a hidden tab).
+        if (onLeave) await new Promise((r) => { setTimeout(r, 400); requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))); });
+        root.removeAttribute('id');
+        const ms = how === 'skipped' ? 520 : 950;
+        settle(ms);
+        setTimeout(() => {
+            root.classList.remove('is-open');
+            setTimeout(() => root.remove(), 620);
+        }, reduced ? 0 : ms * 0.45);
         resolve(how);
+    };
+
+    /** What the picture shows from this beat on. */
+    const paint = (beat, set) => {
+        PERSIST.forEach((f) => film.classList.toggle(`fx-${f}`, set.has(f)));
+        film.classList.toggle('fx-spot', (beat.fx || []).includes('spot'));
+        film.classList.toggle('is-cut', reduced);
+        film.dataset.card = beat.card?.type || '';
+        shot(beat);
+        shield.classList.toggle('is-broken', set.has('shatter'));
+        world.firstElementChild.classList.toggle('is-broken', set.has('shatter'));
+        if (set.has('bow')) stag.className = stag.className.replace(/eld-stag--(proud|brace|strain)/, 'eld-stag--bow');
     };
 
     const go = (i) => {
@@ -415,41 +513,33 @@ export function playRaidCutscene(script, ctx, { lite: forceLite = null } = {}) {
         const beat = script.beats[i];
         // Cues set so far stay set (the shield, once broken, stays broken).
         const set = new Set(script.beats.slice(0, i + 1).flatMap((b) => b.fx || []).filter((f) => PERSIST.includes(f)));
-        PERSIST.forEach((f) => film.classList.toggle(`fx-${f}`, set.has(f)));
-        (beat.fx || []).forEach((f) => { if (KICKS[f]) kick(f, KICKS[f]); });
-        film.classList.toggle('fx-spot', (beat.fx || []).includes('spot'));
-        film.classList.toggle('is-cut', lite || reduced);
-        if ((lite || reduced) && i > 0) kick('cut', 360);
-        film.dataset.card = beat.card?.type || '';
-        shot(beat);
-        // What the shield and Eldhorn do from here on.
         const breaks = set.has('shatter') && !shield.classList.contains('is-broken');
-        shield.classList.toggle('is-broken', set.has('shatter'));
-        world.firstElementChild.classList.toggle('is-broken', set.has('shatter'));
-        if (set.has('bow')) stag.className = stag.className.replace(/eld-stag--(proud|brace|strain)/, 'eld-stag--bow');
+        (beat.fx || []).forEach((f) => { if (KICKS[f]) kick(f, KICKS[f]); });
+        speak(beat);
+        fit();
+        clearTimeout(veiled);
+        if (reduced && i > 0) {
+            // No gliding: the picture dips into the dark, changes, and comes back.
+            veil.animate([{ opacity: 0 }, { opacity: 1, offset: 0.42 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: 900, easing: 'ease-in-out' });
+            veiled = setTimeout(() => paint(beat, set), 410);
+        } else paint(beat, set);
         if (breaks && (beat.fx || []).includes('flash') && !lite && !reduced) {
             import('./realmRaidStrikes.js').then((mod) => mod.shatterFx(closed ? null : root, { raid: { season: ctx.season } })).catch(() => {});
         }
         root.querySelectorAll('[data-pip]').forEach((p, k) => { p.classList.toggle('is-on', k === i); p.classList.toggle('is-past', k < i); });
-        cards.innerHTML = cardHtml(beat.card, ctx);
-        who.innerHTML = (WHO[beat.who] || WHO.narrator)(ctx);
-        film.dataset.who = beat.who || 'narrator';
-        type(beat.text || '');
         if (sound) {
             if (beat.bed) sound.bed(beat.bed);
             if (beat.sting) sound.sting(beat.sting);
             stopHits();
             if (beat.card?.type === 'strikes') hits = strikeSounds(beat.card);
         }
-        endBox.innerHTML = beat.end
-            ? `<button type="button" class="rc-cmd" data-rc-close>Continue <i class="fas fa-play" aria-hidden="true"></i></button>`
-            : '';
-        if (beat.end) endBox.querySelector('[data-rc-close]')?.focus({ preventScroll: true });
+        if (beat.end) line.querySelector('[data-rc-close]')?.focus({ preventScroll: true });
         timer = setTimeout(() => (beat.end ? close('done') : go(i + 1)), beatMs(beat) + (beat.end ? 9000 : 0));
     };
 
     const next = () => {
-        if (typing) { cancelAnimationFrame(typing); typing = 0; text.textContent = script.beats[index]?.text || ''; return; }
+        // Still appearing: the first press shows the whole line, the next one moves on.
+        if (performance.now() < wordsEnd) { wordsEnd = 0; line?.classList.add('is-whole'); return; }
         if (script.beats[index]?.end) { close('done'); return; }
         go(index + 1);
     };
@@ -478,14 +568,17 @@ export function playRaidCutscene(script, ctx, { lite: forceLite = null } = {}) {
         if (begun) return;
         begun = true;
         root.classList.remove('is-waiting');
-        root.querySelector('.rc-gate')?.remove();
+        const gate = root.querySelector('.rc-gate');
+        if (gate) fadeOut(gate, 400);
         sound?.resume();
         go(0);
     }
     film.classList.add('is-cut');
+    fit();
     shot(script.beats[0]);
     const needsTap = sound && !sound.running && !(navigator.userActivation?.hasBeenActive && sound.ctx.state === 'running');
-    requestAnimationFrame(() => root.classList.add('is-open'));
+    // The curtain rises on a picture that is already painted.
+    const ready = picturesReady(root, 900).then(() => { if (!closed) root.classList.add('is-open'); });
     if (needsTap) {
         Promise.race([sound.resume(), new Promise((r) => setTimeout(r, 350))]).then(() => {
             if (begun || closed) return;
@@ -499,7 +592,7 @@ export function playRaidCutscene(script, ctx, { lite: forceLite = null } = {}) {
             root.querySelector('.rc-gate')?.focus({ preventScroll: true });
         });
     } else {
-        setTimeout(begin, lite ? 120 : 380);
+        ready.then(() => setTimeout(begin, 420));
     }
 
     current = { root, close };

@@ -1,0 +1,91 @@
+/* The Portal Guardian (features/portalGuardian.js): a full-screen scene on the Portal's stage
+   (portal_stage.css). The Guardian stands in the gateway and speaks beside it; the riddle lies on
+   papyrus below, big enough for the last row. Motion is transform and opacity only. */
+
+.pg-host { position: fixed; inset: 0; z-index: 9500; background: #120d3a; animation: pg-fade 0.4s ease both; }
+.pg-host.is-leaving { opacity: 0; transition: opacity 0.46s ease; pointer-events: none; }
+@keyframes pg-fade { from { opacity: 0; } }
+
+.pg-frame { --gate: min(76vh, 92vw); --heart: 31vh; position: absolute; inset: 0; overflow: hidden; color: #fff; font-family: var(--gcq-font-display); }
+.pg-frame .pt-isle { display: none; } /* the title and the bubble need that sky */
+.pg-frame .pt-cam { transform: scale(0.94); }
+.pg-host.is-live .pt-cam { transform: none; transition: transform 3.2s cubic-bezier(0.2, 0.7, 0.2, 1); }
+
+.pg-top { position: absolute; left: 0; top: 0; max-width: 34vw; padding: 1.1rem 0 0 1.5rem; }
+.pg-top::before { content: ''; position: absolute; z-index: -1; left: -30%; top: -60%; width: 170%; height: 260%; background: radial-gradient(closest-side, rgba(20, 12, 66, 0.6), transparent); }
+.pg-top p { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.9em; margin: 0; font-size: clamp(1rem, 2.5vh, 1.35rem); font-weight: 600; color: #fff1c9; text-shadow: 0 2px 4px rgba(20, 12, 66, 0.7); }
+.pg-top__rank { display: inline-flex; align-items: center; gap: 0.35em; }
+.pg-top .qrc { width: 1.5em; height: 1.5em; }
+.pg-top h2 { margin: 0.1rem 0 0; font-family: var(--gcq-font-title); font-size: clamp(1.7rem, 5.4vh, 3.2rem); font-weight: 400; line-height: 1.05; text-shadow: 0 0.07em 0 #2a1a6e, 0 0.12em 0.3em rgba(20, 12, 66, 0.6); text-wrap: balance; }
+
+
+.pg-frame, .pg-frame * { box-sizing: border-box; }
+
+/* What the Guardian says, in a bubble that points at the gateway. */
+.pg-speech { position: absolute; left: calc(50% + min(24vh, 26vw)); top: 13vh; width: min(25rem, calc(50vw - min(24vh, 26vw) - 1.6rem)); margin: 0; padding: 0.9em 1.15em; border: 2px solid #6b4423; border-radius: 1.3em; background: linear-gradient(180deg, #fffdf6, #fbeed0); box-shadow: 0 0 0 2px #e8bd62, 0 12px 24px rgba(20, 10, 40, 0.35); color: #3b2614; font-size: clamp(1.05rem, 2.8vh, 1.6rem); font-weight: 600; line-height: 1.28; text-wrap: pretty; opacity: 0; }
+.pg-speech::before { content: ''; position: absolute; left: -0.62em; top: 1.7em; width: 1em; height: 1em; border: solid #6b4423; border-width: 0 0 2px 2px; background: #fff8e4; transform: rotate(45deg); }
+.pg-host.is-live .pg-speech { animation: pg-speak 0.7s 1s cubic-bezier(0.25, 1.3, 0.45, 1) both; }
+.pg-speech span { display: block; transition: opacity 0.24s ease; }
+.pg-speech span.is-turning { opacity: 0; }
+@keyframes pg-speak { from { opacity: 0; transform: translateX(-18px) scale(0.9); } to { opacity: 1; transform: none; } }
+
+/* The papyrus. */
+.pg-desk { position: absolute; left: 50%; bottom: 2.6vh; width: min(70rem, calc(100vw - 2.2rem)); transform: translateX(-50%); }
+.pg-host.is-live .pg-desk { animation: pg-desk 0.9s 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.pg-host:not(.is-live) .pg-desk { opacity: 0; }
+@keyframes pg-desk { from { opacity: 0; transform: translate(-50%, 60px); } to { opacity: 1; transform: translateX(-50%); } }
+.pg-page { min-height: 37vh; display: grid; border-radius: 1.5rem; background: linear-gradient(180deg, #fffaf0, #f5e4bf); box-shadow: 0 0 0 3px #6b4423, 0 0 0 6px #e8bd62, 0 0 0 8px #6b4423, 0 24px 44px rgba(14, 8, 30, 0.5); color: #3b2614; }
+.pg-sheet { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5vh; min-width: 0; padding: 4.4vh 2rem 2.4vh; text-align: center; outline: none; transition: opacity 0.24s ease, transform 0.24s ease; animation: pg-write 0.45s ease-out both; }
+.pg-page.is-turning .pg-sheet { opacity: 0; transform: translateY(-8px); }
+@keyframes pg-write { from { opacity: 0; transform: translateY(12px); } }
+.pg-count { margin: 0; font-size: clamp(1rem, 2.4vh, 1.35rem); font-weight: 600; color: #6d28a8; }
+.pg-riddle { margin: 0; font-family: var(--gcq-font-title); font-size: clamp(1.5rem, 5.5vh, 3.3rem); font-weight: 400; line-height: 1.18; text-wrap: balance; overflow-wrap: anywhere; }
+.pg-riddle--long { font-size: clamp(1.25rem, 4.1vh, 2.4rem); }
+.pg-wait { display: flex; align-items: center; gap: 0.6em; margin: 0; font-size: clamp(1.1rem, 3vh, 1.7rem); font-weight: 600; color: #75583c; }
+
+.pg-pips { position: absolute; left: 0; right: 0; top: -2.7vh; z-index: 1; display: flex; justify-content: center; gap: 0.7rem; }
+.pg-pip { display: grid; place-items: center; width: 5.6vh; height: 5.6vh; border: 3px solid #6b4423; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #fff, #e6d7f7); color: #75608f; font-family: var(--gcq-font-title); font-size: 2.6vh; }
+.pg-pip.is-now { background: radial-gradient(circle at 38% 30%, #9d7bf0, #5b34d6 75%); color: #fff; transform: scale(1.16); }
+.pg-pip.is-right { background: radial-gradient(circle at 38% 30%, #ffe79a, #eea21c 75%); color: #5c3206; }
+.pg-pip.is-wrong { background: radial-gradient(circle at 38% 30%, #f4ece0, #cdbda6 75%); color: #6a553f; }
+
+.pg-answer { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.2em 0.6em; padding: 0.35em 1.1em; border: 2px dashed #b99a6a; border-radius: 1em; background: rgba(255, 255, 255, 0.5); color: #6a4f35; font: 600 clamp(0.95rem, 2.2vh, 1.2rem) var(--gcq-font-display); cursor: pointer; }
+.pg-answer b { display: none; font-size: 1.25em; color: #15703a; }
+.pg-answer[aria-expanded='true'] b { display: inline; animation: pg-write 0.35s ease-out both; }
+
+.pg-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.9rem; margin-top: 0.6vh; }
+.pg-btn { display: inline-flex; align-items: center; gap: 0.55em; padding: 0.45em 1.4em; border: 2px solid #6b4423; border-radius: 999px; background: linear-gradient(180deg, #fffdf6, #fbe3ac); color: #5a3413; font: 600 clamp(1.05rem, 2.9vh, 1.6rem) var(--gcq-font-display); cursor: pointer; box-shadow: 0 4px 0 #6b4423; transition: transform 0.18s ease; }
+.pg-btn--right { background: linear-gradient(180deg, #54c777, #1f8f49); color: #fff; }
+.pg-btn:hover, .pg-close:hover { transform: translateY(-2px); }
+.pg-btn:active, .pg-close:active { transform: translateY(2px); }
+.pg-link { display: inline-flex; align-items: center; gap: 0.45em; padding: 0.4em 0.7em; border: 0; background: none; color: #6d28a8; font: 600 clamp(0.95rem, 2.3vh, 1.25rem) var(--gcq-font-display); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pg-btn:focus-visible, .pg-link:focus-visible, .pg-answer:focus-visible, .pg-close:focus-visible { outline: 3px solid #7c3aed; outline-offset: 3px; }
+.pg-close { position: absolute; top: 0.9rem; right: 0.9rem; z-index: 4; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 2px solid #6b4423; border-radius: 50%; background: linear-gradient(180deg, #fffdf6, #fbe3ac); color: #5a3413; font-size: 1.2rem; cursor: pointer; box-shadow: 0 3px 0 #6b4423; transition: transform 0.18s ease; }
+
+.pg-end__title { margin: 0; font-family: var(--gcq-font-title); font-size: clamp(1.5rem, 5.6vh, 3.3rem); font-weight: 400; line-height: 1.12; text-wrap: balance; }
+.pg-end__text { max-width: 46rem; margin: 0; font-size: clamp(1.05rem, 2.9vh, 1.6rem); font-weight: 500; line-height: 1.32; color: #6a4f35; text-wrap: pretty; }
+
+/* The Guardian bows and steps out of the way of the light. */
+.pt-stage.is-bowing.is-guarded .pt-guardian.is-in { animation: pg-bow 2.4s ease-in-out both; }
+@keyframes pg-bow { 0% { opacity: 1; transform: none; } 25%, 45% { opacity: 1; transform: translateY(5%) scale(1, 0.9); } 100% { opacity: 0; transform: translateX(-34%) scale(0.94); } }
+.pg-frame .pt-stage.is-bowing.is-open .pt-swirl { animation-delay: 1s, 2.6s; }
+.pg-frame .pt-stage.is-bowing.is-open :is(.pt-heart__light, .pt-rays) { animation-delay: 1s; }
+.pt-stage[data-tier='still'].is-bowing .pt-guardian { opacity: 0 !important; }
+
+@media (max-width: 860px), (max-aspect-ratio: 1/1) {
+    .pg-frame { --gate: min(52vh, 112vw); --heart: 35vh; }
+    .pg-top { right: 3.4rem; max-width: none; padding: 0.7rem 0 0 0.9rem; }
+    .pg-top h2 { font-size: 1.55rem; }
+    .pg-speech { left: 0.9rem; right: 0.9rem; top: 6.7rem; width: auto; padding: 0.55em 0.9em; font-size: 1rem; text-align: center; }
+    .pg-speech::before { left: calc(50% - 0.5em); top: auto; bottom: -0.62em; border-width: 0 2px 2px 0; }
+    .pg-desk { width: calc(100vw - 1.8rem); bottom: 1rem; }
+    .pg-page { min-height: 36vh; }
+    .pg-sheet { padding: 2.1rem 0.9rem 1rem; }
+    .pg-pips { top: -1.2rem; }
+    .pg-pip { width: 2.5rem; height: 2.5rem; font-size: 1.1rem; }
+    .pg-riddle { font-size: 1.5rem; }
+    .pg-riddle--long { font-size: 1.2rem; }
+}
+
+.pg-frame[data-tier='still'] *, .pg-frame[data-tier='still'] *::before { animation: none !important; transition: none !important; }
+.pg-frame[data-tier='still'] .pg-speech, .pg-frame[data-tier='still'] .pg-desk { opacity: 1; }

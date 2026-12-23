@@ -1,0 +1,154 @@
+/* The Portal's stage (features/portalStage/portalStage.js), shared by the Portal story, the
+   Guardian and the Portal banner. The owner sets --gate (width of the gate's picture, px) and
+   --heart (height of the ring's heart on the screen, px); --ring and --ring-y come with the
+   markup. The gate is veiled until the stage gets .is-open; its runes glow with .is-lit.
+   Motion is transform and opacity only; data-tier "lite" rests what is only decoration,
+   "still" stands. */
+
+.pt-stage {
+    --pt-top: #2f74d8;
+    --pt-mid: #7db9f3;
+    --pt-low: #dff1ff;
+    --pt-sun: rgba(255, 244, 205, 0.95);
+    --pt-cloud: none;
+    --r: calc(var(--gate) * var(--ring));
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+.pt-stage[data-light='dawn'] { --pt-top: #5d7fcf; --pt-mid: #d3a8cf; --pt-low: #ffdcb8; --pt-cloud: sepia(0.22) saturate(1.2) hue-rotate(-14deg); }
+.pt-stage[data-light='golden'] { --pt-top: #4f6fc4; --pt-mid: #e0a2a4; --pt-low: #ffd79c; --pt-cloud: sepia(0.26) saturate(1.3) hue-rotate(-12deg); }
+.pt-stage[data-light='twilight'] { --pt-top: #211f5e; --pt-mid: #6a4a9e; --pt-low: #e18fb4; --pt-sun: rgba(255, 214, 226, 0.7); --pt-cloud: brightness(0.86) saturate(0.96) hue-rotate(4deg); }
+.pt-stage[data-light='night'] { --pt-top: #090c2c; --pt-mid: #252362; --pt-low: #54409a; --pt-cloud: brightness(0.62) sepia(1) hue-rotate(205deg) saturate(1.8) brightness(0.8); }
+
+.pt-stage > *, .pt-cam > *, .pt-heart > * { position: absolute; }
+.pt-stage img { max-width: none; user-select: none; }
+
+/* ── The sky ── */
+.pt-sky { inset: 0; background: linear-gradient(180deg, var(--pt-top) 0%, var(--pt-mid) 52%, var(--pt-low) 88%); }
+.pt-stars { position: absolute; inset: 0; fill: #fff; }
+.pt-stars svg { width: 100%; height: 100%; }
+.pt-stage[data-light='twilight'] .pt-stars { opacity: 0.7; }
+[data-tier='full'] .pt-stars--b { animation: pt-twinkle 3.6s ease-in-out infinite alternate; }
+@keyframes pt-twinkle { from { opacity: 1; } to { opacity: 0.25; } }
+
+.pt-orb {
+    right: 9%;
+    top: 9%;
+    width: calc(var(--gate) * 0.13);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 42% 40%, #fffdf2 0 46%, #ffe9a8 72%, #ffd27a);
+}
+.pt-orb::before { content: ''; position: absolute; inset: -130%; border-radius: 50%; background: radial-gradient(closest-side, var(--pt-sun), transparent); opacity: 0.55; }
+.pt-stage[data-light='night'] .pt-orb, .pt-stage[data-light='twilight'] .pt-orb { background: radial-gradient(circle at 34% 30%, #cfd6ff 0 9%, transparent 10%), radial-gradient(circle at 62% 62%, #cbd2fb 0 13%, transparent 14%), radial-gradient(circle at 40% 38%, #ffffff, #dfe4ff 70%, #b7bff0); }
+.pt-stage[data-light='night'] .pt-orb::before { --pt-sun: rgba(196, 206, 255, 0.6); }
+
+.pt-stage [data-qw-prop] { opacity: 0; transition: opacity 900ms ease; filter: var(--pt-cloud); }
+.pt-stage [data-qw-prop][src] { opacity: 1; }
+.pt-drift img, .pt-isle img { display: block; width: 100%; }
+.pt-drift--a { left: -3%; top: 24%; width: 25%; }
+.pt-drift--b { right: -5%; top: 34%; width: 29%; }
+.pt-isle--l { left: 7%; top: 12%; width: calc(var(--gate) * 0.13); }
+.pt-isle--r { right: 21%; top: 26%; width: calc(var(--gate) * 0.09); }
+[data-tier='full'] .pt-drift--a { animation: pt-drift 46s ease-in-out infinite alternate; }
+[data-tier='full'] .pt-drift--b { animation: pt-drift 58s ease-in-out infinite alternate-reverse; }
+[data-tier='full'] .pt-isle--l { animation: pt-bob 8s ease-in-out infinite alternate; }
+[data-tier='full'] .pt-isle--r { animation: pt-bob 6.5s ease-in-out -2s infinite alternate; }
+@keyframes pt-drift { from { transform: translateX(-3%); } to { transform: translateX(14%); } }
+@keyframes pt-bob { from { transform: translateY(-3%); } to { transform: translateY(5%); } }
+
+/* The sea of clouds at the foot. */
+.pt-sea { left: 0; right: 0; bottom: 0; height: 30%; overflow: hidden; pointer-events: none; }
+.pt-sea__row { position: absolute; left: -6%; bottom: 6%; display: flex; width: 224%; height: 92%; }
+.pt-sea__row img { flex: 0 0 50%; width: 50%; height: 100%; object-fit: cover; object-position: 50% 0; margin-right: -1px; }
+.pt-sea__row--near { bottom: -34%; left: -52%; }
+[data-tier='full'] .pt-sea__row { animation: pt-sea 70s ease-in-out infinite alternate; }
+[data-tier='full'] .pt-sea__row--near { animation: pt-sea 48s ease-in-out infinite alternate-reverse; }
+@keyframes pt-sea { from { transform: translateX(0); } to { transform: translateX(-5%); } }
+
+/* ── The gate ── */
+.pt-cam { left: 50%; top: var(--heart); width: 0; height: 0; }
+.pt-gate {
+    left: calc(var(--gate) * -0.5);
+    top: calc(var(--gate) * var(--ring-y) * -1);
+    width: var(--gate);
+    aspect-ratio: 4 / 3;
+    opacity: 0;
+    transition: opacity 600ms ease;
+}
+.pt-gate.is-in { opacity: 1; }
+/* The isle melts into the clouds below it instead of ending at the picture's edge. */
+.pt-stage .pt-gate { -webkit-mask-image: linear-gradient(#000 86%, transparent 99%); mask-image: linear-gradient(#000 86%, transparent 99%); }
+
+.pt-heart { left: calc(var(--r) * -1); top: calc(var(--r) * -1); width: calc(var(--r) * 2); height: calc(var(--r) * 2); }
+.pt-heart__plain { inset: -42.9%; }
+.pt-heart__plain[hidden] { display: none; }
+.pt-heart__plain svg { width: 100%; height: 100%; }
+.pt-swirl, .pt-veil { inset: 1%; width: 98%; height: 98%; border-radius: 50%; object-fit: cover; }
+.pt-swirl { opacity: 0; transform: scale(0.4); }
+.pt-veil { opacity: 0.92; animation: pt-turn 60s linear infinite; }
+.pt-heart__light { inset: 0; border-radius: 50%; background: radial-gradient(circle, #ffffff 0 8%, rgba(214, 240, 255, 0.85) 26%, rgba(140, 150, 255, 0.25) 62%, transparent 72%); opacity: 0; }
+.pt-halo { left: calc(var(--r) * -3.4); top: calc(var(--r) * -3.4); width: calc(var(--r) * 6.8); height: calc(var(--r) * 6.8); border-radius: 50%; background: radial-gradient(closest-side, rgba(214, 226, 255, 0.85), rgba(150, 140, 255, 0.4) 45%, transparent); opacity: 0.34; transition: opacity 1.4s ease; }
+.pt-rays { left: calc(var(--r) * -5); top: calc(var(--r) * -5); width: calc(var(--r) * 10); height: calc(var(--r) * 10); opacity: 0; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-100 -100 200 200'><defs><radialGradient id='g' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='100'><stop offset='.2' stop-color='%23fff' stop-opacity='.75'/><stop offset='1' stop-color='%23cfd8ff' stop-opacity='0'/></radialGradient></defs><path fill='url(%23g)' d='M0 0L-9-100L9-100ZM0 0L44-90L56-83ZM0 0L88-48L95-31ZM0 0L100-4L99 12ZM0 0L85 53L74 67ZM0 0L38 92L24 97ZM0 0L-20 98L-36 93ZM0 0L-76 65L-87 49ZM0 0L-99 14L-100-6ZM0 0L-93-36L-85-52ZM0 0L-58-81L-45-89Z'/></svg>") center / contain no-repeat; transform: rotate(-10deg) scale(0.8); }
+@keyframes pt-turn { to { transform: rotate(-360deg); } }
+
+/* Awake: the swirl blooms out of the middle and turns. */
+.pt-stage.is-open .pt-swirl { opacity: 1; animation: pt-bloom 1.6s cubic-bezier(0.2, 0.9, 0.3, 1) both, pt-swirl 14s 1.6s linear infinite; }
+.pt-stage.is-open .pt-veil { opacity: 0; transition: opacity 1.2s ease; }
+.pt-stage.is-open .pt-halo { opacity: 0.95; }
+.pt-stage.is-open .pt-heart__light { animation: pt-shine 2.6s ease-out both; }
+.pt-stage.is-open .pt-rays { animation: pt-rays 2.6s ease-out both; }
+@keyframes pt-bloom { from { opacity: 0; transform: scale(0.1) rotate(160deg); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes pt-swirl { to { transform: rotate(-360deg); } }
+@keyframes pt-shine { 0% { opacity: 0; transform: scale(0.2); } 35% { opacity: 1; transform: scale(1.05); } 100% { opacity: 0.28; transform: scale(1); } }
+@keyframes pt-rays { from { opacity: 0; transform: rotate(-10deg) scale(0.6); } to { opacity: 0.8; transform: none; } }
+
+/* ── The rune stones on the arch ── */
+.pt-rune {
+    left: 50%;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: calc(var(--r) * 0.46);
+    height: calc(var(--r) * 0.46);
+    translate: calc(var(--x) * var(--r) - 50%) calc(var(--y) * var(--r) - 50%);
+    border-radius: 50%;
+    border: calc(var(--r) * 0.028) solid #7d6f9e;
+    background: radial-gradient(circle at 38% 30%, #8577aa, #4c4070 74%);
+    color: #efe8ff;
+    font-size: calc(var(--r) * 0.2);
+    box-shadow: 0 calc(var(--r) * 0.02) calc(var(--r) * 0.05) rgba(24, 14, 58, 0.55);
+}
+.pt-rune i { opacity: 0.8; }
+/* The lit face lies over the sleeping stone and fades in. */
+.pt-rune::before, .pt-rune::after { content: ''; position: absolute; border-radius: 50%; opacity: 0; }
+.pt-rune::before { inset: -75%; background: radial-gradient(closest-side, rgba(255, 236, 160, 0.95), rgba(255, 214, 110, 0.35) 52%, transparent); }
+.pt-rune::after { inset: calc(var(--r) * -0.028); border: calc(var(--r) * 0.03) solid #fff6d2; background: radial-gradient(circle at 38% 30%, #fffdf0, #ffdf7e 55%, #f3a93a); }
+.pt-rune i { position: relative; z-index: 1; }
+.pt-stage.is-lit .pt-rune.is-met { animation: pt-rune 0.9s calc(0.45s + var(--i) * 0.82s) cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.pt-stage.is-lit .pt-rune.is-met::before { animation: pt-rune-glow 1.4s calc(0.45s + var(--i) * 0.82s) ease-out both; }
+.pt-stage.is-lit .pt-rune.is-met::after { animation: pt-rune-lit 0.7s calc(0.45s + var(--i) * 0.82s) ease-out both; }
+.pt-stage.is-lit .pt-rune.is-met i { animation: pt-rune-ink 0.5s calc(0.5s + var(--i) * 0.82s) ease-out both; color: #6b3a08; }
+.pt-stage.is-lit .pt-rune:not(.is-met) { animation: pt-rune-stir 1.6s calc(0.45s + var(--i) * 0.82s) ease-in-out 2; }
+@keyframes pt-rune { 0%, 100% { transform: none; } 45% { transform: scale(1.35); } }
+@keyframes pt-rune-glow { 0% { opacity: 0; transform: scale(0.4); } 40% { opacity: 1; transform: scale(1.25); } 100% { opacity: 0.7; transform: none; } }
+@keyframes pt-rune-lit { to { opacity: 1; } }
+@keyframes pt-rune-ink { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pt-rune-stir { 0%, 100% { transform: none; } 30% { transform: rotate(-9deg); } 60% { transform: rotate(8deg) scale(1.08); } }
+
+/* ── The Guardian in the gateway ── */
+.pt-guardian { left: calc(var(--r) * -0.86); top: calc(var(--r) * -0.98); width: calc(var(--r) * 1.72); aspect-ratio: 0.74; opacity: 0; }
+.pt-stage.is-guarded .pt-guardian.is-in { animation: pt-guardian 1.6s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+@keyframes pt-guardian { from { opacity: 0; transform: translateY(6%) scale(0.72); } 55% { opacity: 1; } to { opacity: 1; transform: none; } }
+
+/* ── Weaker laptops, reduced motion ── */
+[data-tier='lite'] .pt-veil { animation-duration: 120s; }
+[data-tier='lite'] .pt-rays { display: none; }
+[data-tier='lite'] .pt-stage.is-open .pt-swirl, .pt-stage[data-tier='lite'].is-open .pt-swirl { animation: pt-bloom 1.2s ease-out both, pt-swirl 26s 1.2s linear infinite; }
+.pt-stage[data-tier='still'] *, .pt-stage[data-tier='still'] *::before, .pt-stage[data-tier='still'] *::after { animation: none !important; transition: none !important; }
+.pt-stage[data-tier='still'].is-open .pt-swirl { opacity: 1; transform: none; }
+.pt-stage[data-tier='still'].is-open .pt-rays { opacity: 0.6; }
+.pt-stage[data-tier='still'].is-lit .pt-rune.is-met::before { opacity: 0.7; }
+.pt-stage[data-tier='still'].is-lit .pt-rune.is-met::after { opacity: 1; }
+.pt-stage[data-tier='still'].is-guarded .pt-guardian { opacity: 1; }

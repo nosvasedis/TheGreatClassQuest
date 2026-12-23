@@ -6,6 +6,8 @@
 //     what the next Portal asks;
 //   - 'gate': the stars fill the goal but a rune still sleeps ('sealed') or the Guardian waits
 //     ('guardian'): the class gathers at the gate and the story says what still opens it.
+// Growth leagues (Pre-Junior) never see ranks, levels, percentages or counts on these scenes: their
+// story says the same moment in plain kind words (`growth`).
 // Levels are display levels (1-based, questRanksCore.mjs). Pure: no DOM, no Firestore.
 // Tests: tests/portal-story.test.mjs.
 
@@ -19,6 +21,9 @@ export function heroTint(name) {
     for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     return HERO_TINTS[h % HERO_TINTS.length];
 }
+
+/** The leagues whose public scenes show no ranks and no numbers. */
+export const isGrowthClass = (classData) => classData?.questLevel === 'Pre-Junior';
 
 function num(value) {
     const n = Number(value);
@@ -114,7 +119,8 @@ export function buildPortalStory({ kind = 'crossing', classData = {}, roster = [
     const who = String(classData?.name || 'Our class');
     const logo = String(classData?.logo || '📚');
     const heroes = marchingHeroes(roster);
-    const base = { kind, classId: classData?.id || '', who, logo, heroes, monthName, lite: Boolean(lite) };
+    const growth = isGrowthClass(classData);
+    const base = { kind, classId: classData?.id || '', who, logo, heroes, monthName, lite: Boolean(lite), growth };
 
     if (kind === 'crossing' && crossing) {
         const fromRank = rankForLevel(crossing.fromLevel);
@@ -135,14 +141,21 @@ export function buildPortalStory({ kind = 'crossing', classData = {}, roster = [
             next: next ? { name: next.kind === 'rune' ? next.rune.name : "The Guardian's Riddles", text: next.text, icon: next.rune?.icon || 'fa-gem' } : null,
             nextSpoils: portalSpoilsGold(crossing.toLevel),
             headline: `${who} stepped through the Portal!`,
-            title: toRank.title,
-            subtitle: `Quest Level ${toRank.displayLevel} · ${toRank.motto}`,
-            chapters: [
+            title: growth ? 'Through the Portal!' : toRank.title,
+            subtitle: growth ? 'Every hero stepped through, side by side.' : `Quest Level ${toRank.displayLevel} · ${toRank.motto}`,
+            chapters: growth ? [
+                `${who} filled this month's road with stars!`,
+                'The gate begins to glow. It knows our heroes.',
+                'The Portal wakes and opens wide…',
+                `${who} step through together, side by side.`,
+                `Welcome to the Crystal Sky, ${who}!`,
+                crossing.gold > 0 ? 'The Portal has Gold for every hero.' : 'A new road begins next month.'
+            ] : [
                 goalLine,
                 runes.length ? `${runes.length === 1 ? 'The Portal rune glows' : `All ${runes.length} Portal runes glow`}. The way is open.` : 'The Crystal Portal hears them coming…',
                 'The Portal wakes and opens wide…',
                 `${who} step through together, every hero side by side.`,
-                `Welcome, ${toRank.title}! Quest Level ${toRank.displayLevel}.`,
+                `Welcome, ${toRank.title}! ${toRank.motto}`,
                 crossing.gold > 0 ? `Portal spoils: +${crossing.gold} Gold for every hero.` : 'A new road begins next month.'
             ]
         };
@@ -155,6 +168,7 @@ export function buildPortalStory({ kind = 'crossing', classData = {}, roster = [
     const guardian = status?.state === 'guardian';
     const sleeping = runes.filter((r) => !r.met && r.id !== 'guardian');
     const goalLine = num(status?.goal) > 0 ? `${who} filled this month's goal: ${starsText(status.totalStars)}★ of ${starsText(status.goal)}★!` : `${who} filled this month's goal!`;
+    const asleep = sleeping.length === 1 ? `The ${sleeping[0].short} rune is still asleep.` : 'A few runes are still asleep.';
     return {
         ...base,
         variant: guardian ? 'guardian' : 'sealed',
@@ -168,12 +182,18 @@ export function buildPortalStory({ kind = 'crossing', classData = {}, roster = [
         spoils: num(status?.spoils) || portalSpoilsGold(level),
         headline: `${who} reached the Portal!`,
         title: guardian ? 'The Guardian waits' : 'The Portal waits',
-        subtitle: guardian
+        subtitle: growth ? (guardian ? 'The Guardian has a few riddles for us.' : asleep) : guardian
             ? `Answer ${num(status.guardian?.toPass)} of ${num(status.guardian?.questions)} riddles to step through.`
             : (sleepingLine || `${sleeping.length} ${sleeping.length === 1 ? 'rune still sleeps' : 'runes still sleep'}.`),
-        chapters: [
+        chapters: growth ? [
+            `${who} filled this month's road with stars!`,
+            'The heroes gather before the Crystal Portal…',
+            guardian ? 'Every rune glows, and the Guardian comes to meet us.' : 'The runes begin to stir… and the gate stays closed for now.',
+            guardian ? 'The Guardian has a few riddles for our heroes.' : asleep,
+            guardian ? 'Answer them together, and the Portal opens.' : 'Wake it together, and the Portal opens.'
+        ] : [
             goalLine,
-            'The heroes gather around their banner at the Crystal Portal…',
+            'The heroes gather before the Crystal Portal…',
             guardian ? 'Every rune glows, but the Portal Guardian stands in the way.' : 'The runes flicker… but the Portal stays sealed.',
             guardian ? `The Guardian asks ${num(status.guardian?.questions)} riddles and wants ${num(status.guardian?.toPass)} right.` : (sleepingLine || 'A rune still sleeps.'),
             guardian

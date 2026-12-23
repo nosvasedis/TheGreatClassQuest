@@ -34,13 +34,15 @@
 .cp-mine__detail strong { color: var(--ro-ink); }
 
 /* the last stretch of the road */
-.cp-path { position: relative; grid-column: 1 / -1; height: 3.5rem; margin: 0.35rem 2.2rem 0 0.4rem; }
+.cp-path { position: relative; grid-column: 1 / -1; height: 3.9rem; margin: 0.35rem 2.2rem 0 0.4rem; }
 .cp-path__track { position: absolute; left: 0; right: 0; top: 1.2rem; height: 0.62rem; border-radius: 999px; background: rgba(107, 68, 35, 0.16); overflow: hidden; }
 .cp-path__fill { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #a78bfa, var(--ro-accent)); }
 .cp-path__stop { position: absolute; top: 0.95rem; }
 .cp-path__stop i { position: absolute; left: -0.1rem; width: 0.2rem; height: 1.1rem; border-radius: 1rem; background: #6b4423; }
-.cp-path__stop small { position: absolute; top: 1.35rem; transform: translateX(-50%); font-size: 0.78rem; font-weight: 600; white-space: nowrap; color: var(--ro-muted); }
-.cp-path__label { position: absolute; left: 0; top: 2.3rem; font-size: 0.78rem; font-weight: 600; color: var(--ro-muted); }
+.cp-path__stop small { position: absolute; top: 1.75rem; transform: translateX(-50%); font-size: 0.78rem; font-weight: 600; white-space: nowrap; color: var(--ro-muted); }
+.cp-path.is-full .cp-path__token { margin-left: -2.75rem; } /* waits before the gate, which stays in sight */
+.cp-path.is-through .cp-path__token { margin-left: 0.2rem; width: 1.7rem; height: 1.7rem; top: 0.65rem; font-size: 0.9rem; } /* inside the gate */
+.cp-path__label { position: absolute; left: 0; top: 2.7rem; font-size: 0.78rem; font-weight: 600; color: var(--ro-muted); }
 .cp-path__gate { position: absolute; right: -2.3rem; top: 0.25rem; width: 2.6rem; height: 2.6rem; }
 .cp-path__gate-swirl { position: absolute; inset: 0; border-radius: 50%; animation: ro-swirl 14s linear infinite; }
 .cp-path__gate-swirl img { width: 100%; height: 100%; }

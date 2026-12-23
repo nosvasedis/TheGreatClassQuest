@@ -2,10 +2,12 @@
  * The Crystal Sky: the view above the Team Quest map, reached through the Portal.
  * A sea of clouds below (the Portal's light rising out of it), sky islands of
  * crystal, an aurora, stars, and the Starward Way climbing to the Star Crown.
+ * Its scenery is modelled and lit like the land below (land/skySprites.mjs) and
+ * arrives as pictures for `data-qw-prop` (worldPainter.js#dressProps).
  * Pure markup (no DOM): features/worldMap.js mounts it and moves between views.
  *
  * Performance: every moving piece is its own small element that only moves by
- * transform or opacity (its own compositor layer); the big SVGs never animate.
+ * transform or opacity (its own compositor layer); the big pictures only drift.
  * Lite keeps the islands' slow bob and the Portal's turn, and rests the rest.
  */
 
@@ -38,45 +40,36 @@ export const starPath = (s) => {
     return `M0 ${-s}L${k} ${-k}L${s} 0L${k} ${k}L0 ${s}L${-k} ${k}L${-s} 0L${-k} ${-k}Z`;
 };
 
+const prop = (name) => `<img data-qw-prop="${name}" alt="" draggable="false" decoding="async">`;
+
 // ── Sky islands ────────────────────────────────────────────────────────────
-// Each is its own little SVG (viewBox 200 × 170, the island's top at y 70), so it can
-// bob on the compositor. `crystals`: [x offset, height, hue] on the island's top.
+// Each is one picture (land/skySprites.mjs) that bobs on the compositor. x, y is the
+// middle of its grassy top; `ratio` is the picture's height for its width and `top`
+// how far down the picture that middle sits. `fall`: a waterfall over the edge at
+// [share across, width, height] of the picture.
 const ISLES = [
-    { id: 'west', x: 250, y: 620, w: 220, crystals: [[-30, 70, 'violet'], [6, 96, 'cyan'], [38, 58, 'violet']], bob: 7.5, delay: -1.2 },
-    { id: 'north', x: 690, y: 380, w: 140, crystals: [[-14, 52, 'cyan'], [16, 68, 'violet']], bob: 9, delay: -4.1 },
-    { id: 'east', x: 1490, y: 420, w: 170, crystals: [[-22, 64, 'violet'], [14, 82, 'rose']], bob: 8.2, delay: -2.6 },
-    { id: 'far', x: 560, y: 110, w: 96, crystals: [[0, 40, 'cyan']], bob: 10, delay: -6, far: true },
-    { id: 'low', x: 640, y: 700, w: 120, crystals: [[-10, 46, 'rose'], [16, 34, 'cyan']], bob: 6.5, delay: -3.3 }
+    { id: 'west', x: 226, y: 640, w: 290, ratio: 1.13, top: 0.53, fall: [0.8, 0.05, 0.36], bob: 7.5, delay: -1.2 },
+    { id: 'north', x: 506, y: 336, w: 140, ratio: 1.125, top: 0.52, bob: 9, delay: -4.1 },
+    { id: 'east', x: 1494, y: 446, w: 214, ratio: 1.15, top: 0.49, fall: [0.2, 0.05, 0.38], bob: 8.2, delay: -2.6 },
+    { id: 'far', x: 560, y: 128, w: 104, ratio: 1.2, top: 0.48, bob: 10, delay: -6, far: true },
+    { id: 'low', x: 560, y: 646, w: 142, ratio: 1.2, top: 0.48, bob: 6.5, delay: -3.3 }
 ];
 
-const CRYSTAL_FILL = { violet: 'url(#tqs-cr-violet)', cyan: 'url(#tqs-cr-cyan)', rose: 'url(#tqs-cr-rose)' };
-
-function isleSvg({ crystals = [], ink = false } = {}) {
-    const rock = 'M8 70 C 28 64, 172 64, 192 70 L 176 92 L 150 104 L 136 128 L 112 136 L 100 166 L 88 138 L 64 128 L 52 106 L 26 94 Z';
-    const top = 'M8 70 C 30 52, 170 52, 192 70 C 170 80, 30 80, 8 70 Z';
-    const prism = ([dx, h]) => {
-        const cx = 100 + dx;
-        const w = h * 0.2;
-        return { body: `M${cx - w} 68 L${cx - w} ${68 - h * 0.72} L${cx} ${68 - h} L${cx + w} ${68 - h * 0.72} L${cx + w} 68 Z`, face: `M${cx - w} 68 L${cx - w} ${68 - h * 0.72} L${cx} ${68 - h} L${cx} 68 Z` };
-    };
-    if (ink) {
-        return `<path d="${rock}"/><path d="${top}"/>${crystals.map((c) => `<path d="${prism(c).body}"/>`).join('')}`;
-    }
-    return `<path class="tqs-isle__rock" d="${rock}"/>
-        <path class="tqs-isle__strata" d="M30 92 C 70 98, 130 98, 170 92 M56 112 C 84 118, 118 118, 144 112"/>
-        <path class="tqs-isle__top" d="${top}"/>
-        ${crystals.map((c) => {
-            const p = prism(c);
-            return `<path d="${p.body}" fill="${CRYSTAL_FILL[c[2]] || CRYSTAL_FILL.violet}" class="tqs-isle__crystal"/><path d="${p.face}" class="tqs-isle__facet"/>`;
-        }).join('')}`;
-}
-
 function isleHtml(isle) {
-    const height = isle.w * 0.85;
-    return `<span class="tqs-isle${isle.far ? ' tqs-isle--far' : ''}" style="${at(isle.x - isle.w / 2, isle.y - height * 0.41)};width:${pct(isle.w, SKY_W)};--bob:${isle.bob}s;--delay:${isle.delay}s">
-            <svg viewBox="0 0 200 170" aria-hidden="true">${isleSvg(isle)}</svg>
+    const height = isle.w * isle.ratio;
+    const [fx, fw, fh] = isle.fall || [];
+    return `<span class="tqs-isle${isle.far ? ' tqs-isle--far' : ''}" style="${at(isle.x - isle.w / 2, isle.y - height * isle.top)};width:${pct(isle.w, SKY_W)};aspect-ratio:${(1 / isle.ratio).toFixed(3)};--bob:${isle.bob}s;--delay:${isle.delay}s">
+            ${isle.fall ? `<i class="tqs-fall" style="left:${fx * 100}%;top:${(isle.top + 0.03) * 100}%;width:${fw * 100}%;height:${fh * 100}%"></i>` : ''}${prop(`sky-${isle.id}`)}
         </span>`;
 }
+
+/** An isle for the pen drawing on the paper (viewBox 200 × 170, its top at y 70). */
+const ISLE_INK = {
+    rock: 'M8 70 C 28 64, 172 64, 192 70 L 176 92 L 150 104 L 136 128 L 112 136 L 100 166 L 88 138 L 64 128 L 52 106 L 26 94 Z',
+    top: 'M8 70 C 30 52, 170 52, 192 70 C 170 80, 30 80, 8 70 Z',
+    crystals: [[-40, 46], [-18, 62], [30, 40]]
+};
+const isleInk = () => `<path d="${ISLE_INK.rock}"/><path d="${ISLE_INK.top}"/>${ISLE_INK.crystals.map(([dx, h]) => { const cx = 100 + dx; const w = h * 0.2; return `<path d="M${cx - w} 62 L${cx - w} ${62 - h * 0.72} L${cx} ${62 - h} L${cx + w} ${62 - h * 0.72} L${cx + w} 62"/>`; }).join('')}`;
 
 // ── Clouds ─────────────────────────────────────────────────────────────────
 /** The puffs of a bank of cloud along a baseline: [cx, cy, r]. */
@@ -95,17 +88,6 @@ function cloudPuffs(seed, { y, height, count, from = -80, to = SKY_W + 80 }) {
         }
     }
     return puffs;
-}
-
-/** A bank of cloud as one path (its puffs, over a base down to the bottom). */
-function cloudBank(seed, row) {
-    const { y, from = -80, to = SKY_W + 80 } = row;
-    let d = cloudPuffs(seed, row).map(([cx, cy, r]) => {
-        const r1 = r.toFixed(1);
-        return `M${(cx - r).toFixed(1)} ${cy.toFixed(1)} a${r1} ${r1} 0 1 1 ${(2 * r).toFixed(1)} 0 a${r1} ${r1} 0 1 1 ${(-2 * r).toFixed(1)} 0 Z`;
-    }).join(' ');
-    d += ` M${from} ${y} H${to} V${SKY_H + 40} H${from} Z`;
-    return d;
 }
 
 /** The top edge of a bank of cloud, for the ink sketch (one clean line, not every puff). */
@@ -129,6 +111,24 @@ const CLOUD_ROWS = [
     { id: 'front', seed: 31, y: 894, height: 46, count: 13, drift: 12 }
 ];
 
+/**
+ * Where the clouds of one row of the sea lie, in its own picture (1720 × 300;
+ * the row's foot is the picture's foot): x of the middle, y of the foot, width.
+ */
+export function seaClouds(row) {
+    const rand = seeded(41 + row * 17);
+    const wide = [330, 390, 470][row] || 390;
+    const step = wide * 0.36;
+    const list = [];
+    for (let line = 0; line < 2; line++) {
+        for (let x = -wide * 0.1 + line * step * 0.5; x < 1720 + wide * 0.2; x += step * (0.85 + rand() * 0.3)) {
+            const w = wide * (0.72 + rand() * 0.5) * (line ? 1.05 : 0.9);
+            list.push({ x, y: 226 + line * 74 + (rand() - 0.5) * 34, w, cloud: Math.floor(rand() * 4), flip: rand() > 0.5 });
+        }
+    }
+    return list;
+}
+
 // ── Stars ──────────────────────────────────────────────────────────────────
 function starField() {
     const rand = seeded(1234);
@@ -149,19 +149,16 @@ const TWINKLES = [[160, 300], [420, 90], [560, 470], [820, 60], [930, 400], [116
 const SHARDS = [[150, 300, 18, 'violet'], [470, 580, 14, 'cyan'], [820, 640, 16, 'rose'], [1110, 380, 13, 'cyan'], [1410, 600, 18, 'violet'], [1500, 560, 12, 'rose'], [520, 330, 11, 'cyan'], [790, 110, 12, 'violet']];
 
 // ── The Way's marks ────────────────────────────────────────────────────────
+// The Moonstep (110%): a crescent that sails like a boat, under its stone.
 function crescentHtml() {
     const p = beyondPoint(110);
-    return `<span class="tqs-moon" style="${at(p.x - 70, p.y - 10)}">
-            <svg viewBox="0 0 140 70" aria-hidden="true">
-                <path class="tqs-moon__body" d="M8 14 C 30 66, 110 66, 132 14 C 104 44, 36 44, 8 14 Z"/>
-                <path class="tqs-moon__shine" d="M22 26 C 44 50, 96 50, 118 26"/>
-            </svg>
-        </span>`;
+    return `<span class="tqs-moon" style="${at(p.x - 108, p.y - 104)}">${prop('sky-moon')}</span>`;
 }
 
+// Comet's Rest (125%): an isle whose bowl of crystals holds a fallen star.
 function cometIsleHtml() {
     const p = beyondPoint(125);
-    const isle = { x: p.x, y: p.y + 30, w: 190, crystals: [[-46, 54, 'cyan'], [44, 66, 'violet']], bob: 7, delay: -0.6 };
+    const isle = { id: 'comet', x: p.x, y: p.y + 36, w: 250, ratio: 1, top: 0.49, bob: 7, delay: -0.6 };
     return `${isleHtml(isle)}
         <span class="tqs-comet" style="${at(p.x + 70, p.y - 120)}" aria-hidden="true"><i></i></span>`;
 }
@@ -169,54 +166,27 @@ function cometIsleHtml() {
 // Aurora Bridge (175%): a bow of northern light the Way passes under.
 function auroraBridgeHtml() {
     const p = beyondPoint(175);
-    return `<span class="tqs-bridge" style="${at(p.x - 150, p.y - 96)}">
-            <svg viewBox="0 0 300 110" aria-hidden="true">
-                <defs><linearGradient id="tqs-bridge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7cf5d4" stop-opacity="0"/><stop offset=".2" stop-color="#7cf5d4"/><stop offset=".55" stop-color="#a99bff"/><stop offset=".85" stop-color="#ff9fd8"/><stop offset="1" stop-color="#ff9fd8" stop-opacity="0"/></linearGradient></defs>
-                <path class="tqs-bridge__glow" d="M14 104 C 50 6, 250 6, 286 104"/>
-                <path class="tqs-bridge__bow" d="M14 104 C 50 6, 250 6, 286 104"/>
-                <path class="tqs-bridge__bow tqs-bridge__bow--thin" d="M34 104 C 66 26, 234 26, 266 104"/>
-            </svg>
-        </span>`;
+    return `<span class="tqs-bridge" style="${at(p.x - 160, p.y - 112)}">${prop('sky-bridge')}</span>`;
 }
 
-// The Celestial Palace (200%): a palace of crystal and gold at the top of the sky,
-// its gate where the Way ends. Its own small SVG; the halo and ring move, the palace stays still.
+// The Celestial Palace (200%): white towers under sapphire and gold at the top of the
+// sky, its gate where the Way ends. The halo and ring move, the palace only bobs.
 const PALACE_W = 300;
-const PALACE_H = 210;
-function palaceSvg({ ink = false } = {}) {
-    const tower = (cx, top, w, base = 168) => `M${cx - w} ${base} L${cx - w} ${top + w * 1.3} L${cx} ${top} L${cx + w} ${top + w * 1.3} L${cx + w} ${base} Z`;
-    const facet = (cx, top, w, base = 168) => `M${cx - w} ${base} L${cx - w} ${top + w * 1.3} L${cx} ${top} L${cx} ${base} Z`;
-    const towers = [
-        [150, 18, 21, 'gold'], [104, 62, 15, 'violet'], [196, 62, 15, 'violet'],
-        [66, 104, 11, 'cyan'], [234, 104, 11, 'cyan'], [126, 92, 9, 'rose'], [174, 92, 9, 'rose']
-    ];
-    const rock = 'M10 168 C 40 160, 260 160, 290 168 L 268 186 L 230 194 L 206 204 L 170 206 L 150 210 L 130 206 L 94 204 L 70 194 L 32 186 Z';
-    const deck = 'M10 168 C 40 154, 260 154, 290 168 C 260 178, 40 178, 10 168 Z';
-    const wall = 'M50 168 L50 134 L60 134 L60 128 L70 128 L70 134 L230 134 L230 128 L240 128 L240 134 L250 134 L250 168 Z';
-    const gate = 'M136 170 L136 146 C 136 134, 164 134, 164 146 L164 170 Z';
-    const windows = [[104, 112], [196, 112], [150, 72], [150, 102], [66, 138], [234, 138], [86, 150], [214, 150]];
-    if (ink) {
-        return `<path d="${rock}"/><path d="${deck}"/><path d="${wall}"/>${towers.map(([cx, top, w]) => `<path d="${tower(cx, top, w)}"/>`).join('')}<path d="${gate}"/><path d="${starPath(14)}" transform="translate(150 6)"/>`;
-    }
-    return `<path class="tqs-isle__rock" d="${rock}"/>
-        <path class="tqs-isle__top" d="${deck}"/>
-        <path class="tqs-palace__wall" d="${wall}"/>
-        ${towers.map(([cx, top, w, hue]) => `<path d="${tower(cx, top, w)}" fill="${hue === 'gold' ? 'url(#tqs-cr-gold)' : CRYSTAL_FILL[hue]}" class="tqs-isle__crystal"/><path d="${facet(cx, top, w)}" class="tqs-isle__facet"/>`).join('')}
-        ${windows.map(([x, y]) => `<path class="tqs-palace__win" d="M${x - 4} ${y + 9} L${x - 4} ${y + 2} C ${x - 4} ${y - 3}, ${x + 4} ${y - 3}, ${x + 4} ${y + 2} L${x + 4} ${y + 9} Z"/>`).join('')}
-        <path class="tqs-palace__gate" d="${gate}"/>
-        <path class="tqs-palace__flag" d="M104 62 L104 40 L122 46 L104 52"/><path class="tqs-palace__flag" d="M196 62 L196 40 L214 46 L196 52"/>
-        <path class="tqs-palace__star" d="${starPath(15)}" transform="translate(150 8)"/>`;
+const PALACE_H = 345;
+/** The palace for the pen drawing (300 × 210, its deck at y 168). */
+function palaceInk() {
+    const tower = (cx, top, w) => `<path d="M${cx - w} 168 L${cx - w} ${top + w * 2.4} L${cx} ${top} L${cx + w} ${top + w * 2.4} L${cx + w} 168"/>`;
+    return `<path d="M10 168 C 40 160, 260 160, 290 168 L 268 186 L 230 194 L 206 204 L 150 210 L 94 204 L 70 194 L 32 186 Z"/>
+        ${[[150, 0, 20], [112, 48, 14], [188, 48, 14], [82, 92, 11], [218, 92, 11]].map((t) => tower(...t)).join('')}
+        <path d="M136 168 L136 146 C 136 132, 164 132, 164 146 L164 168"/><path d="${starPath(14)}" transform="translate(150 -14)"/>`;
 }
 
 function palaceHtml(lit) {
     const p = beyondPoint(BEYOND_MAX);
-    const scale = 0.95;
-    const w = PALACE_W * scale;
-    const h = PALACE_H * scale;
-    return `<span class="tqs-palace${lit ? ' is-lit' : ''}" style="${at(p.x - w / 2, p.y + 8 - h)};width:${pct(w, SKY_W)}" aria-hidden="true">
+    return `<span class="tqs-palace${lit ? ' is-lit' : ''}" style="${at(p.x - PALACE_W / 2, p.y - PALACE_H * 0.68)};width:${pct(PALACE_W, SKY_W)}" aria-hidden="true">
             <span class="tqs-palace__halo"></span>
+            ${prop('sky-palace')}
             <span class="tqs-palace__ring"><i></i><i></i><i></i><i></i><i></i><i></i></span>
-            <svg viewBox="0 0 ${PALACE_W} ${PALACE_H}">${palaceSvg()}</svg>
         </span>`;
 }
 
@@ -234,45 +204,20 @@ function portalFromAboveHtml(vortexSrc) {
  * @param {{ vortexSrc?: string, wayHtml?: string }} options  the Portal's swirl picture, the Way (skyWayHtml)
  */
 export function crystalSkyHtml({ vortexSrc = '', wayHtml = '' } = {}) {
-    const defs = `<defs>
-            <linearGradient id="tqs-cr-violet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3e8ff"/><stop offset=".45" stop-color="#b48cff"/><stop offset="1" stop-color="#6d3fd6"/></linearGradient>
-            <linearGradient id="tqs-cr-cyan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecfeff"/><stop offset=".45" stop-color="#7fe3f5"/><stop offset="1" stop-color="#2f8fc4"/></linearGradient>
-            <linearGradient id="tqs-cr-rose" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1f6"/><stop offset=".45" stop-color="#f6a6cf"/><stop offset="1" stop-color="#b8558f"/></linearGradient>
-            <linearGradient id="tqs-rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8c7ab8"/><stop offset=".55" stop-color="#5a4a8a"/><stop offset="1" stop-color="#2f2557"/></linearGradient>
-            <linearGradient id="tqs-isle-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9f9ff"/><stop offset="1" stop-color="#b9b0f0"/></linearGradient>
-            <linearGradient id="tqs-cr-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbea"/><stop offset=".4" stop-color="#ffe08a"/><stop offset="1" stop-color="#d98a1c"/></linearGradient>
-            <linearGradient id="tqs-moon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe8"/><stop offset="1" stop-color="#ffd772"/></linearGradient>
-        </defs>`;
-    const clouds = CLOUD_ROWS.map((row) => `<span class="tqs-clouds tqs-clouds--${row.id}" style="--drift:${row.drift}px" aria-hidden="true">
-            <svg viewBox="0 0 ${SKY_W} ${SKY_H}" preserveAspectRatio="none">
-                <defs><linearGradient id="tqs-cloud-${row.id}" gradientUnits="userSpaceOnUse" x1="0" y1="${row.y - row.height * 1.4}" x2="0" y2="${row.y + 50}">
-                    <stop offset="0" class="tqs-cloud-stop--top"/><stop offset=".55" class="tqs-cloud-stop--mid"/><stop offset="1" class="tqs-cloud-stop--low"/>
-                </linearGradient></defs>
-                <path d="${cloudBank(row.seed, row)}" fill="url(#tqs-cloud-${row.id})"/>
-            </svg>
-        </span>`);
+    const clouds = CLOUD_ROWS.map((row, i) => `<span class="tqs-clouds tqs-clouds--${row.id}" style="--drift:${row.drift}px" aria-hidden="true">${prop(`sky-sea-${i}`)}</span>`);
     return `
         <div class="tqs-far" aria-hidden="true">
             <span class="tqs-rays"></span>
             <span class="tqs-glow tqs-glow--crown" style="${at(beyondPoint(CROWN_AT).x - 92, beyondPoint(CROWN_AT).y - 10)}"></span>
             <span class="tqs-glow tqs-glow--palace" style="${at(beyondPoint(BEYOND_MAX).x, beyondPoint(BEYOND_MAX).y - 60)}"></span>
-            <span class="tqs-aurora"><svg viewBox="0 0 ${SKY_W} 400" preserveAspectRatio="none">
-                <defs><linearGradient id="tqs-aurora" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7cf5d4" stop-opacity="0"/><stop offset=".3" stop-color="#7cf5d4"/><stop offset=".6" stop-color="#9b8cff"/><stop offset="1" stop-color="#f29be0" stop-opacity="0"/></linearGradient>
-                <linearGradient id="tqs-aurora-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-                <mask id="tqs-aurora-mask"><rect width="${SKY_W}" height="400" fill="url(#tqs-aurora-fade)"/></mask></defs>
-                <g mask="url(#tqs-aurora-mask)" fill="url(#tqs-aurora)">
-                    <path d="M0 210 C 260 120, 520 260, 820 170 S 1340 90, 1600 180 L1600 250 C 1330 170, 1080 300, 820 240 S 280 200, 0 290 Z"/>
-                    <path opacity=".55" d="M0 120 C 300 60, 600 180, 900 100 S 1400 40, 1600 110 L1600 150 C 1380 90, 1100 200, 880 150 S 320 110, 0 170 Z"/>
-                </g>
-            </svg></span>
+            <span class="tqs-aurora">${prop('sky-aurora')}</span>
             <svg class="tqs-stars" viewBox="0 0 ${SKY_W} ${SKY_H}" preserveAspectRatio="xMidYMid slice"><g>${starField()}</g></svg>
             ${TWINKLES.map(([x, y], i) => `<span class="tqs-twinkle" style="${at(x, y)};--i:${i}"></span>`).join('')}
             <span class="tqs-shooting" aria-hidden="true"></span>
         </div>
-        <svg class="tqs-defs" width="0" height="0" aria-hidden="true">${defs}</svg>
         <div class="tqs-mid" aria-hidden="true">
             ${ISLES.map(isleHtml).join('')}
-            ${SHARDS.map(([x, y, size, hue], i) => `<span class="tqs-shard tqs-shard--${hue}" style="${at(x, y)};width:${pct(size, SKY_W)};--i:${i}"></span>`).join('')}
+            ${SHARDS.map(([x, y, size, hue], i) => `<span class="tqs-shard tqs-shard--${hue}" style="${at(x, y)};width:${pct(size, SKY_W)};--i:${i}">${prop(`sky-shard-${hue}`)}</span>`).join('')}
             ${crescentHtml()}
             ${cometIsleHtml()}
             ${auroraBridgeHtml()}
@@ -283,7 +228,7 @@ export function crystalSkyHtml({ vortexSrc = '', wayHtml = '' } = {}) {
             ${clouds.slice(0, 2).join('')}
             ${portalFromAboveHtml(vortexSrc)}
             ${clouds[2]}
-            <span class="tqs-fringe"><svg viewBox="0 0 ${SKY_W} 160" preserveAspectRatio="none"><defs><linearGradient id="tqs-fringe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="tqs-cloud-stop--low"/><stop offset=".55" class="tqs-cloud-stop--mid"/><stop offset="1" class="tqs-cloud-stop--top"/></linearGradient></defs><path fill="url(#tqs-fringe)" d="${cloudBank(53, { y: 70, height: 50, count: 14 })}" transform="translate(0 160) scale(1 -1)"/></svg></span>
+            <span class="tqs-fringe">${prop('sky-sea-1')}</span>
         </div>`;
 }
 
@@ -327,19 +272,15 @@ export function skyWayHtml(furthest = 0) {
     const d = beyondPathD({ fromStart: true });
     const crown = stones.find((stone) => stone.kind === 'crown');
     const palace = stones[stones.length - 1];
-    const crownDots = [[-34, 0], [-36, -32], [-17, -14], [0, -46], [17, -14], [36, -32], [34, 0]];
     const stoneSvg = stones.map((stone) => {
         const size = stone.kind === 'stone' ? 10 : stone.kind === 'knot' ? 15 : 18;
         return `<g class="tqs-stone tqs-stone--${stone.kind}${stone.lit ? ' is-lit' : ''}" transform="translate(${stone.x} ${stone.y})">
                 <circle class="tqs-stone__halo" r="${size * 2.3}"/>
-                <path class="tqs-stone__star" d="${starPath(size)}"/>
+                <image class="tqs-stone__star" data-qw-prop="sky-stone${stone.lit ? '-lit' : ''}" x="${-size * 1.6}" y="${-size * 1.43}" width="${size * 3.2}" height="${size * 2.86}"/>
             </g>`;
     }).join('');
-    // The Star Crown's constellation hangs beside its stone (the Way climbs on past it).
-    const crownSvg = `<g class="tqs-crown${crown.lit ? ' is-lit' : ''}" transform="translate(${crown.x - 92} ${crown.y + 14})">
-            <polyline class="tqs-crown__line" points="${crownDots.map(([x, y]) => `${x},${y}`).join(' ')} -34,0"/>
-            ${crownDots.map(([x, y], index) => `<path class="tqs-crown__star" d="${starPath(index % 2 ? 4.5 : 7.5)}" transform="translate(${x} ${y})"/>`).join('')}
-        </g>`;
+    // The Star Crown floats beside its stone (the Way climbs on past it).
+    const crownHtml = `<span class="tqs-crown${crown.lit ? ' is-lit' : ''}" style="${at(crown.x - 92 - 56, crown.y - 62)}" aria-hidden="true">${prop('sky-crown')}</span>`;
     const banners = BEYOND_MARKS.map((mark) => {
         const p = beyondPoint(mark.at);
         const reached = furthest >= mark.at;
@@ -360,8 +301,8 @@ export function skyWayHtml(furthest = 0) {
             ${lit > 0 ? `<path class="tqs-way__glow" d="${d}" pathLength="100" style="stroke-dasharray:${(lit * 100).toFixed(2)} 100"/>
             <path class="tqs-way__lit" d="${d}" pathLength="100" style="stroke-dasharray:${(lit * 100).toFixed(2)} 100"/>` : ''}
             ${stoneSvg}
-            ${crownSvg}
         </svg>
+        ${crownHtml}
         ${palaceHtml(palace.lit)}
         ${lead ? `<span class="tqs-lead" style="${at(lead.x, lead.y)}" aria-hidden="true"></span>` : ''}
         <span class="tqs-mark tqs-mark--portal" style="${at(foot.x - 200, 772)}"><i class="fas fa-dungeon" aria-hidden="true"></i><span>The Crystal Portal</span><b>100%</b></span>
@@ -370,13 +311,9 @@ export function skyWayHtml(furthest = 0) {
 
 /** The ink sketch of the sky: what the paper shows while it unrolls, before the colours bloom in. */
 export function crystalSkyInkSvg() {
-    const isles = ISLES.map((isle) => {
-        const scale = isle.w / 200;
-        const height = isle.w * 0.85;
-        return `<g transform="translate(${isle.x - isle.w / 2} ${isle.y - height * 0.41}) scale(${scale})">${isleSvg({ ...isle, ink: true })}</g>`;
-    }).join('');
+    const isles = ISLES.map((isle) => `<g transform="translate(${isle.x - isle.w * 0.42} ${isle.y - isle.w * 0.294}) scale(${(isle.w * 0.84) / 200})">${isleInk()}</g>`).join('');
     const comet = beyondPoint(125);
-    const cometIsle = `<g transform="translate(${comet.x - 95} ${comet.y + 30 - 190 * 0.85 * 0.41}) scale(0.95)">${isleSvg({ crystals: [[-46, 54], [44, 66]], ink: true })}</g>`;
+    const cometIsle = `<g transform="translate(${comet.x - 105} ${comet.y + 36 - 73.5}) scale(1.05)">${isleInk()}</g>`;
     const moon = beyondPoint(110);
     const crown = beyondPoint(CROWN_AT);
     const palace = beyondPoint(BEYOND_MAX);
@@ -396,7 +333,7 @@ export function crystalSkyInkSvg() {
                 <path d="${beyondPathD({ fromStart: true })}" stroke-dasharray="2 12" stroke-width="3"/>
                 <path transform="translate(${crown.x - 92} ${crown.y + 14})" d="M-34 0 L-36 -32 L-17 -14 L0 -46 L17 -14 L36 -32 L34 0 Z"/>
                 <path transform="translate(${bridge.x - 150} ${bridge.y - 96})" d="M14 104 C 50 6, 250 6, 286 104 M34 104 C 66 26, 234 26, 266 104"/>
-                <g transform="translate(${palace.x - PALACE_W * 0.475} ${palace.y + 8 - PALACE_H * 0.95}) scale(0.95)">${palaceSvg({ ink: true })}</g>
+                <g transform="translate(${palace.x - 132} ${palace.y - 140}) scale(0.88)">${palaceInk()}</g>
                 <g stroke-width="1.6">${stars}</g>
                 <g fill="#efe3c3" stroke-width="2">${clouds}</g>
             </g>

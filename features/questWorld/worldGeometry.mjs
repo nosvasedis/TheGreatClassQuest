@@ -15,7 +15,7 @@ export const WORLD_W = 1600;
 export const WORLD_H = 900;
 
 /** Side step between parties sharing a stretch of road, in world units. */
-export const TOKEN_LANE_GAP = 70;
+export const TOKEN_LANE_GAP = 96;
 /** Tokens never sit closer than this to the edge of the world. */
 export const TOKEN_EDGE_MARGIN = 58;
 
@@ -24,11 +24,12 @@ export const TOKEN_EDGE_MARGIN = 58;
 export const SAFE_MARGIN = 70;
 
 // The road, as the points it passes through (a smooth curve is drawn through them),
-// traced on the painted world (assets/team-quest-map/painted): from the wooden bridge
+// drawn into the land (features/questWorld/land/landform.mjs): from the wooden bridge
 // by the meadow village, past the cottages, up through the forest and the snowy
 // switchbacks to the white fortress gate, down the far flank to the arched stone
-// bridge by the waterfall, through the citadel's market square, and up the floating
-// stair of light to the Portal on the crystal isle.
+// bridge by the waterfall, through the citadel's market square, down and round through
+// the lantern wood, back up to the citadel's far terrace, and up the floating stair of
+// light to the Portal on the crystal isle.
 export const ROUTE_POINTS = Object.freeze([
     [230, 748], [262, 728], [292, 707], [335, 698], [390, 702], [440, 721],
     [500, 737], [552, 735], [600, 718], [640, 694], [624, 640], [613, 590],
@@ -39,11 +40,12 @@ export const ROUTE_POINTS = Object.freeze([
     [829, 420], [846, 456], [862, 486], [884, 505], [912, 500], [942, 503],
     [975, 516], [1012, 535], [1060, 553], [1100, 576], [1142, 596],
     [1192, 592], // 42 · the citadel market (Golden Citadel, 60%)
-    [1242, 578], [1290, 559], [1328, 540],
-    [1358, 522], // 46 · the foot of the stair of light (Crystal Realm, 85%)
+    [1240, 600], [1278, 622], [1290, 650], [1268, 669], [1239, 683], [1231, 701], [1260, 715], [1312, 719],
+    [1364, 715], [1412, 704], [1454, 688], [1480, 676], [1482, 642], [1460, 612], [1424, 586], [1388, 558],
+    [1358, 522], // 59 · the foot of the stair of light (Crystal Realm, 85%)
     [1379, 486], [1391, 436], [1390, 398], [1372, 361], [1347, 330], [1323, 298],
     [1311, 262], [1312, 229], [1330, 203], [1354, 180],
-    [1372, 160] // 57 · the Portal (100%)
+    [1372, 160] // 70 · the Portal (100%)
 ].map((point) => Object.freeze(point)));
 
 /** Where each realm's stretch of road begins, by point index. */
@@ -51,7 +53,7 @@ export const REALM_BREAKS = Object.freeze([
     { id: 'bronze', index: 0, progress: 0 },
     { id: 'silver', index: 24, progress: 30 },
     { id: 'gold', index: 42, progress: 60 },
-    { id: 'crystal', index: 46, progress: 85 }
+    { id: 'crystal', index: 59, progress: 85 }
 ]);
 export const ROUTE_END_INDEX = ROUTE_POINTS.length - 1;
 
@@ -275,46 +277,35 @@ export function seasonFor(time = Date.now()) {
 }
 
 /**
- * How the painted land is lit for a sky (the app's shared sky scene: light =
- * dawn | day | golden | twilight | night, tone = fair | grey | rain | storm |
- * snow | fog | ice). The painter multiplies the land by `tint` at `tintAlpha`,
- * lays `glow` over it with screen from `glowFrom` (the sun's side), sets its
- * saturation and brightness, and lights the windows at `lights`.
+ * How the land is painted for a sky (the app's shared sky scene: light = dawn |
+ * day | golden | twilight | night, tone = fair | grey | rain | storm | snow |
+ * fog | ice). The model is lit for `light`; under any sky but a fair one it is
+ * painted `soft` (the sun spread out by cloud). The weather in the air is a wash
+ * on top: `weather` at `weatherAlpha`, with its own saturation and brightness.
  */
-const LIGHT_GRADES = {
-    dawn: { tint: '#ffcfc0', tintAlpha: 0.32, glow: '#ffb38a', glowAlpha: 0.22, glowFrom: 'left', saturate: 0.98, brightness: 1, lights: 0.25 },
-    day: { tint: '#ffffff', tintAlpha: 0, glow: '#fff3cf', glowAlpha: 0.1, glowFrom: 'left', saturate: 1.06, brightness: 1.02, lights: 0 },
-    golden: { tint: '#ffc78a', tintAlpha: 0.34, glow: '#ff9d4d', glowAlpha: 0.26, glowFrom: 'right', saturate: 1.06, brightness: 0.98, lights: 0.35 },
-    twilight: { tint: '#7d6fc4', tintAlpha: 0.5, glow: '#ff8fb0', glowAlpha: 0.16, glowFrom: 'right', saturate: 0.84, brightness: 0.9, lights: 0.75 },
-    night: { tint: '#33427f', tintAlpha: 0.58, glow: '#9fb4ff', glowAlpha: 0.08, glowFrom: 'top', saturate: 0.8, brightness: 0.88, lights: 1 }
-};
+const PAINT_LIGHTS = ['dawn', 'day', 'golden', 'twilight', 'night'];
 // A grey sky softens the land but never drains it: the realms keep their colour.
 const TONE_GRADES = {
-    fair: { saturate: 1.08, brightness: 1, tint: null, tintAlpha: 0 },
-    grey: { saturate: 0.96, brightness: 0.97, tint: '#b4c0d0', tintAlpha: 0.12 },
-    rain: { saturate: 0.88, brightness: 0.9, tint: '#8f9db2', tintAlpha: 0.2 },
-    storm: { saturate: 0.76, brightness: 0.78, tint: '#5c667a', tintAlpha: 0.32 },
-    snow: { saturate: 0.86, brightness: 1.03, tint: '#dfe7f2', tintAlpha: 0.18 },
-    fog: { saturate: 0.8, brightness: 1.01, tint: '#e6e9ee', tintAlpha: 0.22 },
-    ice: { saturate: 0.84, brightness: 0.98, tint: '#c6d6ea', tintAlpha: 0.2 }
+    fair: { saturate: 1, brightness: 1, weather: null, weatherAlpha: 0 },
+    grey: { saturate: 1, brightness: 1, weather: '#b4c0d0', weatherAlpha: 0.05 },
+    rain: { saturate: 0.92, brightness: 0.92, weather: '#8f9db2', weatherAlpha: 0.14 },
+    storm: { saturate: 0.82, brightness: 0.8, weather: '#5c667a', weatherAlpha: 0.24 },
+    snow: { saturate: 0.92, brightness: 1.03, weather: '#dfe7f2', weatherAlpha: 0.14 },
+    fog: { saturate: 0.84, brightness: 1.02, weather: '#e6e9ee', weatherAlpha: 0.2 },
+    ice: { saturate: 0.9, brightness: 0.99, weather: '#c6d6ea', weatherAlpha: 0.14 }
 };
+// After dark a wash of pale weather would glow, so it is thinned.
+const NIGHT_WASH = { twilight: 0.5, night: 0.3 };
 export function landGrade(light = 'day', tone = 'fair') {
-    const l = LIGHT_GRADES[light] || LIGHT_GRADES.day;
-    const t = TONE_GRADES[tone] || TONE_GRADES.fair;
-    const fair = !t.tint;
+    const lit = PAINT_LIGHTS.includes(light) ? light : 'day';
+    const air = TONE_GRADES[tone] ? tone : 'fair';
+    const grade = TONE_GRADES[air];
     return {
-        key: `${LIGHT_GRADES[light] ? light : 'day'}-${TONE_GRADES[tone] ? tone : 'fair'}`,
-        saturate: Math.round(l.saturate * t.saturate * 100) / 100,
-        brightness: Math.round(l.brightness * t.brightness * 100) / 100,
-        tint: l.tint,
-        tintAlpha: l.tintAlpha,
-        weather: t.tint,
-        weatherAlpha: t.tintAlpha,
-        // Grey skies soften the sun's glow but never hide the windows.
-        glow: l.glow,
-        glowAlpha: Math.round(l.glowAlpha * (fair ? 1 : 0.35) * 100) / 100,
-        glowFrom: l.glowFrom,
-        lights: Math.min(1, l.lights + (fair ? 0 : light === 'day' ? 0.15 : 0.1))
+        key: `${lit}-${air}`,
+        light: lit,
+        soft: air !== 'fair',
+        ...grade,
+        weatherAlpha: Math.round(grade.weatherAlpha * (NIGHT_WASH[lit] ?? 1) * 100) / 100
     };
 }
 

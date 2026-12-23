@@ -102,25 +102,6 @@ body.gcq-mobile .app-tab .tqp-summit__title h3,
 
 .tqp-summit__title em i { color: var(--tqp-gold); }
 
-.tqp-summit__book {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-height: 2.6rem;
-    padding: 0 0.85rem;
-    border: 0;
-    border-radius: 999px;
-    font-weight: 800;
-    font-size: 0.8rem;
-    color: #fff;
-    background: linear-gradient(180deg, #8b5cf6, #6d3fe0);
-    box-shadow: 0 2px 0 #4c2bb0, 0 6px 14px -6px rgba(76, 43, 176, 0.7);
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.tqp-summit__book:active { transform: translateY(1px); box-shadow: 0 1px 0 #4c2bb0; }
 
 /* The ladder: six stations, meadow green by day to the starry sky by night. */
 .tqp-ladder {
@@ -834,8 +815,6 @@ body.gcq-lite .tqp-card--palace::after { opacity: 0.6; }
 /* Small phones (320 to 360 wide): a little tighter, nothing cut. */
 @media (max-width: 360px) {
     .tqp-summit { padding: 0.8rem 0.65rem 0.7rem; }
-    .tqp-summit__book span { display: none; }
-    .tqp-summit__book { width: 2.6rem; padding: 0; justify-content: center; }
     .tqp-ladder__badge { width: 1.8rem; height: 1.8rem; }
     .tqp-ladder::before { top: calc(0.6rem + 0.9rem); }
     .tqp-ladder__name { font-size: 0.54rem; }
@@ -862,3 +841,21 @@ body.gcq-lite .tqp-card--palace::after { opacity: 0.6; }
     .tqp-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .tqp-summit__note { display: none; }
 }
+
+/* The party under its card: everyone in the class, and what the month can tell. */
+.tqp-more { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 320ms cubic-bezier(0.3, 0.9, 0.3, 1), visibility 0s 320ms; }
+.tqp-card.is-open .tqp-more { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
+.tqp-more__in { min-height: 0; overflow: hidden; }
+.tqp-heroes { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.6rem, 1fr)); gap: 0.6rem 0.3rem; margin: 0.75rem 0 0; padding: 0.7rem 0 0; border-top: 2px dashed rgba(120, 84, 40, 0.28); list-style: none; }
+.tqp-hero { display: grid; justify-items: center; min-width: 0; font-size: 0.78rem; line-height: 1.25; }
+.tqp-hero span { display: grid; place-items: center; width: 2.9rem; height: 2.9rem; overflow: hidden; border: 2px solid #fffaf0; border-radius: 50%; background: #ffe2b4; box-shadow: 0 0 0 1.5px rgba(90, 52, 19, 0.45); font: 400 1.2rem/1 var(--gcq-font-title); color: #6b4423; }
+.tqp-hero.is-leading span { border-color: #ffd766; }
+.tqp-hero img { width: 100%; height: 100%; object-fit: cover; }
+.tqp-hero b { max-width: 100%; margin-top: 0.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.tqp-hero small { font-size: 0.78rem; font-weight: 700; }
+.tqp-notes { display: grid; gap: 0.3rem; margin: 0.8rem 0 0; padding: 0; list-style: none; font-size: 0.9rem; }
+.tqp-notes li { display: flex; align-items: baseline; gap: 0.5rem; }
+.tqp-notes i { width: 1.2rem; text-align: center; opacity: 0.75; }
+.tqp-card__open i { transition: transform 260ms ease; }
+.tqp-card.is-open .tqp-card__open i { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .tqp-more, .tqp-card__open i { transition: none; } }

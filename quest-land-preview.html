@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8" /><title>Quest World land preview</title>
+<style>body{margin:0;background:linear-gradient(#4f9fe6,#cdeaff 60%);min-height:100vh}canvas{display:block;width:100%;height:auto}body[data-paper]{background:#ecd6a4}#sprites{display:flex;flex-wrap:wrap;gap:12px}#sprites canvas{width:auto}</style></head>
+<body><canvas id="land"></canvas><div id="sprites"></div>
+<script type="module">
+// Dev only: draws the land straight from the renderer. ?season=&light=&soft=1&w=2560&ink=1&sprites=1
+import { createLandRenderer } from '/features/questWorld/land/landRenderer.js';
+import { SPRITES } from '/features/questWorld/land/landSprites.mjs';
+const q = new URLSearchParams(location.search);
+const SKY = { dawn: 'linear-gradient(#8fa9dd,#ffd2b0 60%)', day: '', golden: 'linear-gradient(#6d8fd0,#ffc88f 60%)', twilight: 'linear-gradient(#3b4690,#d99ab4 60%)', night: 'linear-gradient(#0f1a4c,#3a4c94 60%)' };
+const light = q.get('light') || 'day';
+if (SKY[light]) document.body.style.background = SKY[light];
+const put = (canvas, picture) => { canvas.width = picture.width; canvas.height = picture.height; canvas.getContext('2d').drawImage(picture, 0, 0); };
+const times = []; const marks = q.has('marks') ? [] : null;
+const clock = (name, fn) => { const t = performance.now(); const r = fn(); times.push(`${name} ${Math.round(performance.now() - t)}ms`); return r; };
+const renderer = clock('start', () => createLandRenderer({ marks })); clock('compile', () => renderer.ready());
+if (q.get('sprites')) {
+    document.getElementById('land').remove();
+    Object.keys(SPRITES).forEach((name) => { const c = document.createElement('canvas'); c.title = name; document.getElementById('sprites').append(c); put(c, clock(name, () => renderer.renderSprite(name, { season: q.get('season') || 'summer' }))); });
+} else {
+    const options = { season: q.get('season') || 'summer', light, soft: q.has('soft'), width: Number(q.get('w')) || 1600 };
+    if (q.get('ink')) document.body.dataset.paper = '1';
+    put(document.getElementById('land'), clock('first', () => (q.get('ink') ? renderer.renderInk(options) : renderer.renderLand(options))));
+    if (!q.get('ink')) clock('again', () => renderer.renderLand(options));
+}
+window.__land = times.concat(marks || []).join(', ');
+</script></body></html>

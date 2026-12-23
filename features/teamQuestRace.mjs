@@ -1,7 +1,7 @@
 // features/teamQuestRace.mjs
 // Pure helpers for the Team Quest race: where a party stands on the road,
 // its next stop, and how close the parties ahead and behind are.
-// Shared by the living map (worldMap.js), the Quest Chronicles and the
+// Shared by the living map (worldMap.js), the Party Book and the
 // compact race view. No DOM, no state.
 
 export const QUEST_ROAD_STOPS = [

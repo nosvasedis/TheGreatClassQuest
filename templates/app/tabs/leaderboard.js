@@ -1,53 +1,19 @@
 // templates/app/tabs/leaderboard.js
 
+import { questHeaderHtml } from '../../../ui/tabs/questHeader.mjs';
+
 export const leaderboardTabHTML = `
             <div id="class-leaderboard-tab" class="app-tab hidden">
                 <div class="max-w-7xl mx-auto">
-                    <!-- Tab title: Team Quest (a folded quest map) -->
-                    <header class="tab-sign tab-sign--quest">
-                        <div class="tab-sign__piece">
-                            <span class="tab-sign__wax tab-sign__wax--l" aria-hidden="true"></span>
-                            <span class="tab-sign__wax tab-sign__wax--r" aria-hidden="true"></span>
-                            <div class="tab-sign__board">
-                                <svg class="tab-sign__route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M4 86 C 18 96, 22 60, 36 72 S 58 98, 66 70 S 84 40, 94 22"/></svg>
-                                <span class="tab-sign__compass" aria-hidden="true"><i class="fas fa-compass"></i></span>
-                                <span class="tab-sign__start" aria-hidden="true"></span>
-                                <span class="tab-sign__flag" aria-hidden="true"><i class="fas fa-flag-checkered"></i></span>
-                                <span class="tab-sign__kicker">Leagues · Races · Glory</span>
-                                <h2 class="font-title tab-sign__title">Team Quest</h2>
-                            </div>
-                        </div>
-                        <p class="tab-sign__tagline">Race against other classes in your league toward the finish line!</p>
-                    </header>
-
-                    <!-- This month's race: a race banner strung between two poles -->
-                    <div id="current-month-quest-title" class="lgc-race">
-                        <span class="lgc-race__pole lgc-race__pole--start" aria-hidden="true"><span class="lgc-race__flag"></span></span>
-                        <div class="lgc-race__cloth">
-                            <span class="lgc-race__bunting" aria-hidden="true"></span>
-                            <span class="lgc-race__tag"><i class="fas fa-route" aria-hidden="true"></i>This month's race</span>
-                            <span class="lgc-race__month"><span id="quest-month-name">February</span></span>
-                            <span class="lgc-race__checker" aria-hidden="true"></span>
-                        </div>
-                        <span class="lgc-race__pole lgc-race__pole--finish" aria-hidden="true"><span class="lgc-race__flag"></span></span>
-                    </div>
-
-                    <!-- Quest League bar -->
-                    <div class="league-bar league-bar--quest" role="group" aria-label="Quest League">
-                        <button type="button" id="leaderboard-league-picker-btn" class="league-bar__plate bubbly-button" title="Choose a Quest League">
-                            <span class="league-bar__emblem" aria-hidden="true"><i class="fas fa-shield-halved"></i></span>
-                            <span class="league-bar__league-copy">
-                                <span class="league-bar__kicker">Quest League</span>
-                                <span class="league-bar__pick"><span class="league-bar__pick-name">Select a League</span><i class="fas fa-chevron-down league-bar__pick-caret" aria-hidden="true"></i></span>
-                            </span>
-                        </button>
-                        <button type="button" id="leaderboard-league-match-btn" title="Show the league for your selected class" class="hidden league-bar__match bubbly-button">
-                            <i class="fas fa-rotate-left" aria-hidden="true"></i><span>My class</span>
-                        </button>
-                        <button type="button" id="class-history-btn" class="league-bar__history bubbly-button" title="Past months">
-                            <i class="fas fa-clock-rotate-left" aria-hidden="true"></i><span>Past races</span>
-                        </button>
-                    </div>
+                    <!-- Title, month, league and past races on one board (ui/tabs/questHeader.mjs) -->
+                    ${questHeaderHtml({
+                        theme: 'road',
+                        title: 'Team Quest',
+                        kicker: 'Leagues · Races · Glory',
+                        month: { id: 'current-month-quest-title', nameId: 'quest-month-name', label: "This month's race" },
+                        league: { pickerId: 'leaderboard-league-picker-btn', matchId: 'leaderboard-league-match-btn' },
+                        archive: { id: 'class-history-btn', label: 'Past races', title: 'Past months' }
+                    })}
 
                     <div class="px-4 md:px-12">
                         <div id="class-leaderboard-list" class="space-y-4"></div>

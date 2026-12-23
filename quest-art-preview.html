@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8" /><title>Quest emblems preview</title>
+<style>body{margin:0;padding:16px;background:#7fa58c;font-family:sans-serif}div{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:14px}</style></head><body>
+<script type="module">
+// Dev only: every code-drawn Team Quest emblem, large and small.
+import { REALM_CRESTS, TOKEN_RIMS, PORTAL_SWIRL, SCROLL_TRIMMINGS } from '/features/questArt/questCrests.mjs';
+const row = (list, sizes) => { const d = document.createElement('div'); list.forEach((src) => sizes.forEach((w) => { const i = new Image(); i.src = src; i.width = w; d.append(i); })); document.body.append(d); };
+row(Object.values(REALM_CRESTS), [330]); row(Object.values(REALM_CRESTS), [96, 48, 28]);
+row([...Object.values(TOKEN_RIMS), ...Object.values(PORTAL_SWIRL), SCROLL_TRIMMINGS.seal], [180]); row([...Object.values(TOKEN_RIMS), PORTAL_SWIRL.open, SCROLL_TRIMMINGS.seal], [56]); row([SCROLL_TRIMMINGS.ribbon], [420]);
+window.__sizes = JSON.stringify([...Object.entries(REALM_CRESTS), ...Object.entries(TOKEN_RIMS), ...Object.entries(PORTAL_SWIRL)].map(([k, v]) => k + ':' + v.length));
+</script></body></html>

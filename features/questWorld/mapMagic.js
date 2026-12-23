@@ -22,6 +22,7 @@
  * drops the purely decorative ones; reduced motion keeps them still.
  */
 
+import { MAP_ICONS } from '../questArt/mapIcons.mjs';
 import { QUEST_ROAD_STOPS } from '../teamQuestRace.mjs';
 import { WORLD_H, WORLD_W, pointAtProgress } from './worldGeometry.mjs';
 import { REALM_HUES, describeRoadSpot, footstepPlan, measureTrail, nearestOnRoad, realmAt, realmRoadPieces, trailPath, trailPoints } from './mapJourney.mjs';
@@ -142,9 +143,9 @@ export function mountMapMagic({ root, scene, parties, tier }) {
     let dustIndex = 0;
 
     const cameraBar = make('div', 'tq-map-camera', frame, `
-        <button type="button" class="tq-map-replay tq-map-camera__btn" data-cam="in" title="Zoom in" aria-label="Zoom in"><i class="fas fa-plus" aria-hidden="true"></i></button>
-        <button type="button" class="tq-map-replay tq-map-camera__btn" data-cam="out" title="Zoom out" aria-label="Zoom out"><i class="fas fa-minus" aria-hidden="true"></i></button>
-        <button type="button" class="tq-map-replay tq-map-camera__btn" data-cam="home" title="Whole map" aria-label="Show the whole map"><i class="fas fa-expand" aria-hidden="true"></i></button>`);
+        <button type="button" class="tq-map-replay tq-map-camera__btn" data-cam="in" data-hint="Closer" aria-label="Zoom in">${MAP_ICONS.plus}</button>
+        <button type="button" class="tq-map-replay tq-map-camera__btn" data-cam="out" data-hint="Further away" aria-label="Zoom out">${MAP_ICONS.minus}</button>
+        <button type="button" class="tq-map-replay tq-map-camera__btn" data-cam="home" data-hint="The whole map" aria-label="Show the whole map">${MAP_ICONS.whole}</button>`);
     cameraBar.removeAttribute('aria-hidden');
     const hint = make('div', 'tq-map-hint', frame);
 
@@ -257,6 +258,15 @@ export function mountMapMagic({ root, scene, parties, tier }) {
     };
     const clearShade = () => focusShade.classList.remove('is-on');
 
+    /** Slides a road label sideways when it would run off the map; its point stays on the spot. */
+    const keepInside = (label, x) => {
+        const k = (stage.clientWidth || WORLD_W) / WORLD_W;
+        const zoom = camera.state.zoom || 1;
+        const half = (label.offsetWidth / 2 + 14) / (Math.max(k, 0.75) * zoom);
+        const shift = Math.max(0, half - x) - Math.max(0, x + half - WORLD_W);
+        label.style.setProperty('--shift', `${(shift * Math.max(k, 0.75) * zoom).toFixed(1)}px`);
+    };
+
     const placeNextPin = (party) => {
         const stop = QUEST_ROAD_STOPS.find((candidate) => party.progress < candidate.progress);
         if (!stop) { nextPin.classList.remove('is-on'); return null; }
@@ -264,8 +274,12 @@ export function mountMapMagic({ root, scene, parties, tier }) {
         const spot = describeRoadSpot(stop.progress, party);
         nextPin.style.left = `${point.x.toFixed(1)}px`;
         nextPin.style.top = `${point.y.toFixed(1)}px`;
-        nextPin.classList.toggle('is-below', point.y < 150);
-        nextPin.querySelector('.tq-next-pin__label').innerHTML = `<b>${escapeHtml(stop.label)}</b><small>${escapeHtml(spot.starsLabel || '')} to go</small>`;
+        // Under its flag when the party's own card would cover it.
+        const near = pointAtProgress(party.progress);
+        nextPin.classList.toggle('is-below', point.y < 150 || (Math.abs(near.x - point.x) < 330 && near.y > point.y - 40 && near.y - point.y < 330));
+        const label = nextPin.querySelector('.tq-next-pin__label');
+        label.innerHTML = `<small>Next stop</small><b>${escapeHtml(stop.label)}</b><em>${escapeHtml(spot.starsLabel || '')} to go</em>`;
+        keepInside(label, point.x);
         nextPin.classList.add('is-on');
         return stop;
     };
@@ -331,9 +345,11 @@ export function mountMapMagic({ root, scene, parties, tier }) {
         roadPin.classList.toggle('is-below', point.y < 150);
         roadPin.dataset.zone = spot.zone;
         const partyLine = !spot.party ? ''
-            : spot.passed ? `<small><i class="fas fa-check" aria-hidden="true"></i> ${escapeHtml(spot.party)} has been here</small>`
-                : `<small>${escapeHtml(spot.party)} · <b>${escapeHtml(spot.starsLabel)}</b> away</small>`;
-        roadPin.querySelector('.tq-road-pin__label').innerHTML = `<strong>${spot.percent}%</strong><span>${escapeHtml(spot.realm)}</span>${partyLine}`;
+            : spot.passed ? `<small class="is-passed"><i class="fas fa-check" aria-hidden="true"></i>${escapeHtml(spot.party)} has been here</small>`
+                : `<small><b>${escapeHtml(spot.starsLabel)}</b> more for ${escapeHtml(spot.party)}</small>`;
+        const label = roadPin.querySelector('.tq-road-pin__label');
+        label.innerHTML = `<strong style="--p:${spot.percent}"><b>${spot.percent}<i>%</i></b></strong><span class="tq-road-pin__copy"><span>${escapeHtml(spot.realm)}</span>${partyLine}</span>`;
+        keepInside(label, point.x);
         roadPin.classList.add('is-on');
         const guide = guidePartyNow();
         paint(layer.ahead, guide && !spot.passed ? guide.progress : 0, guide && !spot.passed ? spot.progress : 0, 'light');
@@ -395,7 +411,7 @@ export function mountMapMagic({ root, scene, parties, tier }) {
     const checkRoad = (event) => {
         if (destroyed) return;
         lastRoadCheck = performance.now();
-        if (root.dataset.peek === 'true' || blocked(event.target) || focusedKey || dragging) { hideRoadPin(); return; }
+        if (root.dataset.peek === 'true' || root.classList.contains('is-journey-show') || blocked(event.target) || focusedKey || dragging) { hideRoadPin(); return; }
         const point = clientToWorld(event.clientX, event.clientY);
         const near = nearestOnRoad(point.x, point.y);
         const limit = pinProgress === null ? ROAD_NEAR : ROAD_FAR;
@@ -600,9 +616,9 @@ export function mountMapMagic({ root, scene, parties, tier }) {
     });
 
     // ── Footsteps where a party walks ────────────────────────────────────
-    const walk = ({ from, to, delay = 0, duration = 1000, ease = (t) => t }) => {
+    const walk = ({ from, to, delay = 0, duration = 1000, ease = (t) => t, dust = false, max = 26 }) => {
         if (tier() !== 'full' || paused || to - from < 1.2) return;
-        footstepPlan(from, to).forEach((step) => {
+        footstepPlan(from, to, { max }).forEach((step) => {
             const el = document.createElement('i');
             el.className = `tq-step${step.side < 0 ? ' is-left' : ''}`;
             el.style.left = `${step.x}px`;
@@ -616,6 +632,20 @@ export function mountMapMagic({ root, scene, parties, tier }) {
             );
             animation.addEventListener('finish', () => el.remove(), { once: true });
             animation.addEventListener('cancel', () => el.remove(), { once: true });
+            if (!dust) return;
+            // A runner's foot kicks up a puff that hangs behind.
+            const puff = document.createElement('i');
+            puff.className = 'tq-puff';
+            puff.style.left = `${step.x}px`;
+            puff.style.top = `${step.y}px`;
+            stepLayer.appendChild(puff);
+            const rise = puff.animate([
+                { opacity: 0, transform: 'translate(-50%, -50%) scale(0.3)' },
+                { opacity: 0.85, transform: 'translate(-50%, -80%) scale(0.8)', offset: 0.2 },
+                { opacity: 0, transform: 'translate(-50%, -160%) scale(1.7)' }
+            ], { duration: 900, delay: at, easing: 'ease-out', fill: 'both' });
+            rise.addEventListener('finish', () => puff.remove(), { once: true });
+            rise.addEventListener('cancel', () => puff.remove(), { once: true });
         });
     };
 
@@ -639,8 +669,51 @@ export function mountMapMagic({ root, scene, parties, tier }) {
         animation.addEventListener('cancel', () => el.remove(), { once: true });
     };
 
+    // ── The journey show (journeyShow.js): a light that runs up the road ──
+    const lights = new Set();
+    const clearLight = () => {
+        lights.forEach((light) => { light.animations.forEach((animation) => animation.cancel()); light.els.forEach((el) => el.remove()); });
+        lights.clear();
+        stepLayer.replaceChildren();
+    };
+    const lightStretch = ({ from, to, duration }) => {
+        const points = trailPoints(from, to, 1);
+        if (points.length < 2) return;
+        const [r, g, b] = REALM_HUES[realmAt((from + to) / 2)].light;
+        const els = ['tq-light-road tq-light-road--glow', 'tq-light-road'].map((name) => {
+            const el = svgPath(name);
+            el.setAttribute('d', trailPath(from, to));
+            el.style.stroke = `rgb(${r}, ${g}, ${b})`;
+            flareLayer.appendChild(el);
+            return el;
+        });
+        const length = els[0].getTotalLength() + 1;
+        const animations = els.map((el) => {
+            el.style.strokeDasharray = `${length} ${length}`;
+            return el.animate([{ strokeDashoffset: length }, { strokeDashoffset: 0 }], { duration, fill: 'both' });
+        });
+        const comet = document.createElement('span');
+        comet.className = 'tq-comet';
+        high.appendChild(comet);
+        const { shares } = measureTrail(points);
+        animations.push(comet.animate(points.map((point, i) => ({ transform: `translate3d(${point.x.toFixed(1)}px, ${point.y.toFixed(1)}px, 0)`, offset: shares[i] })), { duration, fill: 'both' }));
+        const light = { els: [...els, comet], animations };
+        lights.add(light);
+        animations[2].addEventListener('finish', () => {
+            comet.remove();
+            // The road keeps the light; this brighter stroke melts into it.
+            els.forEach((el) => {
+                const fade = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1400, fill: 'forwards' });
+                animations.push(fade);
+                fade.addEventListener('finish', () => { el.remove(); lights.delete(light); }, { once: true });
+            });
+        }, { once: true });
+    };
+
     const magic = {
         setExplored,
+        lightStretch,
+        clearLight,
         focusParty,
         focusPlace,
         walk,
@@ -667,6 +740,7 @@ export function mountMapMagic({ root, scene, parties, tier }) {
             timers.forEach((id) => clearTimeout(id));
             listeners.abort();
             clearWisps();
+            clearLight();
             root.classList.remove('is-party-focus', 'is-dragging');
             root.querySelectorAll('[data-magic]').forEach((el) => el.remove());
         }

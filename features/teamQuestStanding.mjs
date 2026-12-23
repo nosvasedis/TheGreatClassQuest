@@ -4,7 +4,7 @@
 // inside the Portal, up in the Crystal Sky on the Starward Way, or home in the
 // Celestial Palace. Past 100% the race goes on: the real share of the goal is
 // kept, and the next goal is the next named stone of the Starward Way.
-// Shared by the phone race view and the Quest Chronicles. Pure: no DOM, no state.
+// Used by the phone race view. Pure: no DOM, no state.
 
 import { getQuestMapZoneForProgressPercent } from './questMapZones.mjs';
 import { clampQuestProgress, getQuestNextStop, starsToReachPercent } from './teamQuestRace.mjs';

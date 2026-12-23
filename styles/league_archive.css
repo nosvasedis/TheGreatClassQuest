@@ -473,6 +473,7 @@
     flex-direction: column;
     gap: 1rem;
     padding: 1rem 1.3rem 1.5rem;
+    overflow-x: hidden; /* the markers running in must not flash a sideways scrollbar */
 }
 
 /* Your parties at a glance */

@@ -36,16 +36,12 @@ import { getSchoolYearStartMonthDate, getViewableCompletedMonthStart } from '../
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
 import { rankForLevel } from '../../features/questRanksCore.mjs';
 import { rankCrestSvg } from '../../features/questRankCrest.mjs';
+import { REALM_CRESTS } from '../../features/questArt/questCrests.mjs';
 
 const MODAL_ID = 'league-archive-modal';
 const ALL = 'all';
 
-const ZONE_BADGES = {
-    bronze: new URL('../../assets/team-quest-map/living-atlas/badge-bronze.webp', import.meta.url).href,
-    silver: new URL('../../assets/team-quest-map/living-atlas/badge-silver.webp', import.meta.url).href,
-    gold: new URL('../../assets/team-quest-map/living-atlas/badge-gold.webp', import.meta.url).href,
-    crystal: new URL('../../assets/team-quest-map/living-atlas/badge-crystal.webp', import.meta.url).href
-};
+const ZONE_BADGES = REALM_CRESTS;
 
 const RANK_WORDS = ['1st', '2nd', '3rd'];
 

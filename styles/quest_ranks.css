@@ -32,9 +32,6 @@
 .qr-chip--dragonhearts { --qr: #e11d48; }
 .qr-chip--sovereigns { --qr: #ca8a04; }
 
-/* Map card ribbon: the chip sits where "Lvl N" used to be. */
-.tq-card__lvl.qr-chip { padding: 0.12rem 0.42rem 0.12rem 0.16rem; font-size: 0.6rem; color: color-mix(in srgb, var(--qr) 70%, #111827); border-color: color-mix(in srgb, var(--qr) 45%, white); background: rgba(255, 255, 255, 0.86); }
-.tq-card__lvl.qr-chip > span { max-width: 6.5rem; }
 
 /* ── Rune marks (lit / asleep) ───────────────────────────────────────── */
 .qr-marks { display: inline-flex; align-items: center; gap: 0.2rem; }
@@ -55,27 +52,6 @@
     background: radial-gradient(circle at 35% 30%, #c4b5fd, #7c3aed);
     box-shadow: 0 0 0.45rem rgba(167, 139, 250, 0.75);
 }
-
-.tq-card__runes {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    margin-top: 0.45rem;
-    padding: 0.3rem 0.55rem;
-    border-radius: 0.8rem;
-    background: rgba(124, 58, 237, 0.08);
-    color: #4c1d95;
-}
-.tq-card__runes small { color: #6d5a8f; font-size: 0.55rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
-.tq-card__runes em { margin-left: auto; font-size: 0.66rem; font-style: normal; font-weight: 800; white-space: nowrap; }
-.tq-card__next.is-sealed em { background: linear-gradient(135deg, #8b5cf6, #4c1d95); }
-.tq-card__next.is-sealed strong { white-space: normal; }
-
-.tq-card__cta--guardian {
-    background: linear-gradient(135deg, #7c3aed, #312e81);
-    box-shadow: 0 0.25rem 0 #1e1b4b, 0 0.5rem 0.9rem rgba(49, 46, 129, 0.35);
-}
-.tq-card__cta--guardian:active { box-shadow: 0 0.05rem 0 #1e1b4b; }
 
 /* ── Map token: the rank crest and the lock of a sealed Portal ──────────── */
 .tq-token__crest {
@@ -107,173 +83,9 @@
     box-shadow: 0 0 0.5rem rgba(139, 92, 246, 0.8);
 }
 
-/* ── Quest Chronicles ─────────────────────────────────────────────────── */
-.tqc-card__meta .qr-chip { font-size: 0.62rem; }
-.tqc-pill--next.is-sealed { color: #fff; background: linear-gradient(135deg, #8b5cf6, #4c1d95); }
-.tqc-pill--runes { display: inline-flex; align-items: center; gap: 0.35rem; color: #4c1d95; background: rgba(124, 58, 237, 0.1); }
-
 /* ── League Archive / Realm Overview chips on their own backgrounds ───── */
 .la-chip.qr-chip { padding: 0.12rem 0.45rem 0.12rem 0.18rem; }
 .ro-party__level.qr-chip { margin-left: auto; }
-
-/* ── Crystal Portal: your rank, the runes, the ladder ───────────────────── */
-.cp-mine__rank { display: inline-flex; align-items: center; gap: 0.3rem; color: #fff; }
-.cp-mine__crest { width: 1.35em; height: 1.35em; }
-
-.cp-tag--rank { display: inline-flex; align-items: center; gap: 0.3rem; padding-left: 0.2rem; }
-.cp-tag__crest { width: 1.3em; height: 1.3em; }
-
-.cp-runes { margin-top: 1rem; }
-.cp-runes__list { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
-.cp-rune {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.8rem;
-    align-items: start;
-    padding: 0.75rem 0.85rem;
-    border-radius: 1rem;
-    border: 1px dashed rgba(196, 181, 253, 0.35);
-    background: rgba(255, 255, 255, 0.035);
-}
-.cp-rune.is-lit { border-style: solid; border-color: rgba(var(--cp-gold), 0.55); background: linear-gradient(120deg, rgba(var(--cp-violet), 0.22), rgba(var(--cp-gold), 0.08)); }
-.cp-rune__glyph {
-    display: grid;
-    place-items: center;
-    width: 2.6rem;
-    height: 2.6rem;
-    border-radius: 50%;
-    border: 2px dashed rgba(196, 181, 253, 0.5);
-    color: rgba(226, 216, 255, 0.55);
-    font-size: 1.05rem;
-}
-.cp-rune.is-lit .cp-rune__glyph {
-    border: 2px solid rgba(var(--cp-gold), 0.9);
-    color: #fff;
-    background: radial-gradient(circle at 35% 30%, rgba(var(--cp-pink), 0.9), rgba(var(--cp-violet), 0.9));
-    box-shadow: 0 0 1rem rgba(var(--cp-violet), 0.75);
-    animation: qr-rune-glow 2.8s ease-in-out infinite;
-}
-@keyframes qr-rune-glow { 50% { transform: scale(1.06); } }
-.cp-rune__body { display: grid; gap: 0.3rem; min-width: 0; }
-.cp-rune__head { display: flex; align-items: center; gap: 0.6rem; }
-.cp-rune__head strong { font-family: var(--gcq-font-title); font-weight: 400; font-size: 1.02rem; color: #fff; }
-.cp-rune__head em { margin-left: auto; font-style: normal; font-size: 0.72rem; font-weight: 700; color: var(--cp-muted); white-space: nowrap; }
-.cp-rune.is-lit .cp-rune__head em { color: rgb(var(--cp-gold)); }
-.cp-rune__rule { font-size: 0.82rem; color: var(--cp-muted); }
-.cp-rune__note { font-size: 0.74rem; color: var(--cp-muted); }
-
-.cp-rune__parts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
-.cp-rune__part {
-    display: grid;
-    justify-items: center;
-    gap: 0.1rem;
-    padding: 0.4rem 0.3rem;
-    border-radius: 0.75rem;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.04);
-    text-align: center;
-}
-.cp-rune__part i { color: var(--v); font-size: 0.95rem; opacity: 0.55; }
-.cp-rune__part b { font-size: 0.74rem; color: #fff; }
-.cp-rune__part small { font-size: 0.7rem; color: var(--cp-muted); }
-.cp-rune__part.is-lit { border-color: var(--v); background: color-mix(in srgb, var(--v) 22%, transparent); }
-.cp-rune__part.is-lit i { opacity: 1; }
-
-.cp-rune__lanterns { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-.cp-lantern {
-    width: 0.8rem;
-    height: 1.05rem;
-    border-radius: 0.4rem 0.4rem 0.3rem 0.3rem;
-    border: 1.5px solid rgba(253, 224, 138, 0.35);
-    background: rgba(255, 255, 255, 0.04);
-}
-.cp-lantern.is-lit { border-color: rgb(var(--cp-gold)); background: radial-gradient(circle at 50% 60%, #fff7cc, #f59e0b); box-shadow: 0 0 0.45rem rgba(245, 158, 11, 0.7); }
-
-.cp-rune__bar { display: block; height: 0.5rem; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
-.cp-rune__bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #fde68a, #f59e0b); }
-
-.cp-rune__riddles { display: flex; gap: 0.3rem; }
-.cp-riddle-pip {
-    display: grid;
-    place-items: center;
-    width: 1.5rem;
-    height: 1.5rem;
-    border-radius: 0.45rem;
-    border: 1px solid rgba(196, 181, 253, 0.3);
-    color: var(--cp-muted);
-    font: 400 0.8rem 'Fredoka One', 'Fredoka', sans-serif;
-}
-.cp-riddle-pip.is-needed { border-color: rgba(var(--cp-cyan), 0.6); color: rgb(var(--cp-cyan)); }
-.cp-guardian-btn { justify-self: start; margin-top: 0.3rem; padding-left: 0.85rem; }
-
-.cp-near__row.is-sealed .cp-near__bar span { background: linear-gradient(90deg, #a78bfa, #7c3aed); }
-.cp-near__name { display: flex; align-items: center; gap: 0.45rem; }
-.cp-near__runes .qr-mark { width: 1rem; height: 1rem; font-size: 0.48rem; background: transparent; border-color: rgba(196, 181, 253, 0.5); color: rgba(226, 216, 255, 0.7); }
-.cp-near__runes .qr-mark.is-lit { color: #fff; background: radial-gradient(circle at 35% 30%, #c4b5fd, #7c3aed); }
-.cp-near__togo--sealed strong { color: #c4b5fd; }
-
-.cp-beyond__icon .qrc,
-.cp-beyond__crest { width: 1.6rem; height: 1.6rem; }
-
-.cp-ladder {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 0.5rem;
-    margin: 0.85rem 0 0;
-    padding: 0;
-    list-style: none;
-}
-.cp-ladder__rank {
-    position: relative;
-    display: grid;
-    justify-items: center;
-    align-content: start;
-    gap: 0.15rem;
-    padding: 0.6rem 0.4rem 0.55rem;
-    border-radius: 1rem;
-    border: 1px solid var(--cp-line);
-    background: rgba(255, 255, 255, 0.035);
-    text-align: center;
-}
-.cp-ladder__crest { width: 2.6rem; height: 2.6rem; filter: drop-shadow(0 0.2rem 0.35rem rgba(0, 0, 0, 0.35)); }
-.cp-ladder__rank strong { font-family: var(--gcq-font-title); font-weight: 400; font-size: 0.86rem; color: #fff; }
-.cp-ladder__rank small { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cp-muted); }
-.cp-ladder__rank > span { font-size: 0.72rem; line-height: 1.25; color: rgba(236, 228, 255, 0.86); }
-.cp-ladder__runes { min-height: 1.1rem; margin-top: 0.15rem; color: rgba(253, 224, 138, 0.8); font-size: 0.7rem; }
-.cp-ladder__runes .qr-mark { width: 1.1rem; height: 1.1rem; font-size: 0.5rem; opacity: 0.65; box-shadow: none; }
-.cp-ladder__runes .qr-mark.is-new { opacity: 1; box-shadow: 0 0 0.45rem rgba(var(--cp-gold), 0.8); border-color: rgb(var(--cp-gold)); }
-.cp-ladder__rank em { margin-top: 0.15rem; font-style: normal; font-size: 0.7rem; font-weight: 700; color: rgb(var(--cp-gold)); }
-.cp-ladder__rank.is-past { opacity: 0.6; }
-.cp-ladder__rank.is-current {
-    border-color: rgba(var(--cp-gold), 0.75);
-    background: linear-gradient(170deg, rgba(var(--cp-violet), 0.35), rgba(var(--cp-gold), 0.1));
-    box-shadow: 0 0 1.2rem rgba(var(--cp-violet), 0.45);
-}
-.cp-ladder__here {
-    position: absolute;
-    top: -0.6rem;
-    left: 50%;
-    padding: 0.08rem 0.45rem;
-    border-radius: 999px;
-    background: rgb(var(--cp-gold));
-    color: #4c1d95;
-    font-size: 0.58rem;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    transform: translateX(-50%);
-}
-
-@media (max-width: 900px) {
-    .cp-ladder { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 0.9rem; }
-}
-@media (max-width: 520px) {
-    .cp-ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .cp-rune__parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-.cp--lite .cp-rune.is-lit .cp-rune__glyph { animation: none; }
 
 /* ── The Portal Guardian ──────────────────────────────────────────────── */
 .pg-host { position: fixed; inset: 0; z-index: 9500; }
@@ -413,9 +225,15 @@
 .pg-host--lite .pg-art__gem { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
-    .pg-art__halo, .pg-art__ring, .pg-art__body, .pg-art__eyes, .pg-art__gem,
-    .pg-card, .pg-riddle, .pg-end, .pg-backdrop,
-    .cp-rune.is-lit .cp-rune__glyph { animation: none; }
+.pg-art__halo,
+.pg-art__ring,
+.pg-art__body,
+.pg-art__eyes,
+.pg-art__gem,
+.pg-card,
+.pg-riddle,
+.pg-end,
+.pg-backdrop { animation: none; }
 }
 
 /* ── Map token: a party inside the Crystal Portal ─────────────────────────
@@ -532,38 +350,6 @@
     .tq-token__swirl img { animation: none; }
 }
 
-/* The card of a party inside the Portal. */
-.tq-card--inside { --acc: #8b5cf6; }
-
-.tq-card__inside {
-    display: grid;
-    grid-template-columns: 2.6rem minmax(0, 1fr);
-    align-items: center;
-    gap: 0.55rem;
-    margin-top: 0.45rem;
-    padding: 0.45rem 0.6rem;
-    border: 1px solid rgba(167, 139, 250, 0.55);
-    border-radius: 0.9rem;
-    color: #ede9fe;
-    background: radial-gradient(120% 140% at 0% 50%, rgba(167, 139, 250, 0.55), transparent 60%), linear-gradient(135deg, #2e1065, #1e1b4b);
-}
-
-.tq-card__inside-swirl { position: relative; width: 2.6rem; height: 2.6rem; }
-.tq-card__inside-swirl img { position: absolute; inset: -15%; width: 130%; height: 130%; object-fit: contain; animation: tq-inside-swirl 10s linear infinite; }
-.tq-card__inside-swirl span { position: absolute; inset: 22%; }
-.tq-card__inside-swirl .qrc { width: 100%; height: 100%; }
-.tq-card__inside small,
-.tq-card__inside strong,
-.tq-card__inside em { display: block; }
-.tq-card__inside small { color: #c4b5fd; font-size: 0.55rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
-.tq-card__inside strong { color: #fff; font-size: 0.9rem; font-weight: 800; }
-.tq-card__inside em { color: #ddd6fe; font-size: 0.66rem; font-style: normal; font-weight: 700; }
-
-.tq-card__cta--portal {
-    background: linear-gradient(135deg, #a855f7, #4338ca);
-    box-shadow: 0 0.25rem 0 #312e81, 0 0.5rem 0.9rem rgba(67, 56, 202, 0.35);
-}
-.tq-card__cta--portal:active { box-shadow: 0 0.05rem 0 #312e81; }
 
 /* The place card over the Portal: who is inside, who waits at the gate. */
 .tq-tip__status--inside small { color: #7c3aed; }
@@ -595,7 +381,7 @@
 /* Soft rays of starlight behind the party. */
 .tq-token__rays {
     position: absolute;
-    z-index: 0;
+    z-index: -1;
     inset: -48%;
     border-radius: 50%;
     background:
@@ -628,27 +414,6 @@
     .tq-token__rays { animation: none; }
 }
 
-/* The card's percent past the goal, and its line about the Way. */
-.tq-card__pct.is-over { color: #b45309; }
-
-.tq-card__beyond {
-    display: grid;
-    grid-template-columns: 1.6rem minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.5rem;
-    margin-top: 0.4rem;
-    padding: 0.4rem 0.6rem;
-    border: 1px solid rgba(245, 158, 11, 0.55);
-    border-radius: 0.9rem;
-    color: #5b3407;
-    background: linear-gradient(135deg, #fff7dc, #ffe6a3);
-}
-.tq-card__beyond > i { color: #d97706; font-size: 1.05rem; text-align: center; }
-.tq-card__beyond small,
-.tq-card__beyond strong { display: block; }
-.tq-card__beyond small { color: #a16207; font-size: 0.55rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
-.tq-card__beyond strong { font-size: 0.86rem; font-weight: 800; }
-.tq-card__beyond em { color: #92400e; font-size: 0.66rem; font-style: normal; font-weight: 800; white-space: nowrap; }
 
 /* The Portal's and the Way's cards: a party's share past the goal on its chip. */
 .tq-tip__chip-reach {

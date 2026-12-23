@@ -4,10 +4,15 @@
 // riddle / bowed: the Guardian's riddle card and its happy ending.
 import './styles/realm_overview.css';
 import './styles/tokens.css'; // shared fonts + tokens (this preview skips style.css)
+import './styles/team_quest_map_living.css';
+import './styles/quest_world.css';
+import './styles/milestone_window.css';
 import './styles/crystal_portal.css';
 import './styles/quest_ranks.css';
 import { buildPortalView } from './features/crystalPortalCore.mjs';
-import { portalModalHtml, keepersHtml, settleLadder } from './ui/modals/crystalPortalView.mjs';
+import { portalPiecesHtml, keepersHtml, settleLadder } from './ui/modals/crystalPortalView.mjs';
+import { realmOverviewHtml } from './ui/modals/realmOverviewView.mjs';
+import { hangRealmWindow } from './ui/modals/realmWindow.js';
 import { evaluatePortal } from './features/questRanksCore.mjs';
 import { riddleHtml, endHtml } from './features/portalGuardianView.mjs';
 
@@ -76,8 +81,10 @@ if (scene === 'riddle' || scene === 'bowed') {
     };
     host.innerHTML = scene === 'bowed' ? endHtml(session, true) : riddleHtml(session);
 }
-const opts = { league: 'B', monthKey, activeClassId, lite: params.has('lite') };
-content.innerHTML = portalModalHtml(buildPortalView({ parties, activeClassId, monthKey, monthKeys }), opts);
+const pieces = portalPiecesHtml(buildPortalView({ parties, activeClassId, monthKey, monthKeys }), { league: 'B', monthKey, activeClassId, parties });
+content.innerHTML = realmOverviewHtml({ zoneId: 'portal', parties, activeClassId }, pieces);
+content.firstElementChild.classList.add('is-arriving');
+hangRealmWindow(content.firstElementChild, 'portal', { league: 'B' });
 requestAnimationFrame(() => settleLadder(content));
 if (!params.has('loading')) {
     setTimeout(() => {

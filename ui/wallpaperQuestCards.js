@@ -23,6 +23,7 @@ import { normalizeDuels, heroStandings, teamTotals } from '../features/heroDuels
 import { normalizeHeroClass } from '../features/heroClassNames.mjs';
 import { isLegendHero, getLegendQuest } from '../features/legendQuestCore.mjs';
 import { GOLD_COIN_HTML } from '../utils/goldCoin.js';
+import { REALM_CRESTS } from '../features/questArt/questCrests.mjs';
 
 const CLASS_QUEST_CARDS = [
     'tg_knots_week', 'quiz_champion_week', 'oaths_kept_month', 'realm_journal_month', 'class_teams_today',
@@ -46,11 +47,7 @@ export function getQuestCardDeck(classId) {
     return classId ? [...CLASS_QUEST_CARDS, ...SHARED_QUEST_CARDS] : [...SHARED_QUEST_CARDS];
 }
 
-const BADGES = {
-    silver: new URL('../assets/team-quest-map/living-atlas/badge-silver.webp', import.meta.url).href,
-    gold: new URL('../assets/team-quest-map/living-atlas/badge-gold.webp', import.meta.url).href,
-    crystal: new URL('../assets/team-quest-map/living-atlas/badge-crystal.webp', import.meta.url).href
-};
+const BADGES = REALM_CRESTS;
 
 const FESTIVALS = [
     ['halloween', '🎃'], ['christmas', '🎄'], ['newyear', '🍀'], ['carnival', '🎭'],

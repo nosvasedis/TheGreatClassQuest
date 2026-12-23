@@ -14,9 +14,11 @@ import { getEggAlertState } from '../../features/familiarProgression.mjs';
 import { wrapAvatarWithLevelUpIndicator } from '../core/avatar.js';
 import { canUseFeature } from '../../utils/subscription.js';
 import { getNormalizedPercentForScore } from '../../features/assessmentConfig.js';
+import { monthSprigSvg } from '../../features/questArt/mapTitle.mjs';
+import { IDLE_MAP_NOTE } from '../../features/questArt/mapIcons.mjs';
+import { setQuestHeaderMonth } from './questHeader.mjs';
 import { playPlaceSound } from '../../features/questWorld/placeSounds.js';
-import { getActiveLivingQuestMap, initializeLivingQuestMap, renderLeagueMapInto, renderSealedLeagueMapInto, rollUpLivingQuestMap } from '../../features/worldMap.js';
-import { renderQuestChroniclesHtml } from './teamQuestChronicles.js';
+import { getQuestRaceShowing, initializeLivingQuestMap, renderLeagueMapInto, renderSealedLeagueMapInto, rollUpLivingQuestMap } from '../../features/worldMap.js';
 import { getLiveYearGoldFromAppState } from '../../utils/yearGold.js';
 import {
     getAwardLogMonthlyStarCredit
@@ -110,7 +112,31 @@ function syncHeroChallengeHalls() {
 
 // Each render takes a ticket; a render that waited (the map rolling up) stops if a newer one began.
 let teamQuestRenderTicket = 0;
-const IDLE_MAP_NOTE = '<i class="fas fa-compass" aria-hidden="true"></i> Choose a class or a Quest League to unroll the map';
+const IDLE_PICKERS = { class: 'header-class-selector-btn', league: 'leaderboard-league-picker-btn' };
+
+/**
+ * Peeking: the map shows a league that is not the teacher's own. With a class
+ * chosen that is any other league; in the general view, one without a class of theirs.
+ */
+function isPeekingAtLeague(league) {
+    if (!state.get('leaderboardLeagueOverride')) return false;
+    const mine = state.get('allTeachersClasses') || [];
+    const classId = state.get('globalSelectedClassId');
+    const own = classId ? mine.filter((c) => c.id === classId) : mine;
+    return !own.some((c) => c.questLevel === league);
+}
+
+let raceWaitedFor = null;
+
+/** Who is looking at the map: the class in the header, and whether it is in its lesson (a quarter of an hour either side counts). */
+function questMapViewer() {
+    const id = state.get('globalSelectedClassId') || '';
+    if (!id) return { id: '', lesson: false };
+    const today = utils.getClassesOnDay(utils.getTodayDateString(), state.get('allSchoolClasses') || [], state.get('allScheduleOverrides') || []);
+    const mine = today.find((c) => c.id === id);
+    const near = (minutes) => utils.isClassWindowActiveAt(mine?.timeStart, mine?.timeEnd, new Date(Date.now() + minutes * 60000));
+    return { id, lesson: Boolean(mine) && (near(0) || near(15) || near(-15)) };
+}
 
 export async function renderClassLeaderboardTab({ freshVisit = false } = {}) {
     const list = document.getElementById('class-leaderboard-list');
@@ -120,20 +146,24 @@ export async function renderClassLeaderboardTab({ freshVisit = false } = {}) {
     const useCompactTeacherRaceView = isCompactTeacherQuestViewport();
 
     // Update the month name in the title
-    const monthNameEl = document.getElementById('quest-month-name');
-    if (monthNameEl) {
-        const monthName = new Date().toLocaleString('en-US', { month: 'long' });
-        monthNameEl.textContent = monthName;
-    }
+    setQuestHeaderMonth(document.getElementById('quest-month-name'), new Date().toLocaleString('en-US', { month: 'long' }), monthSprigSvg());
 
     const league = getLeaderboardEffectiveLeague();
     const existingBoard = list.querySelector(':scope > [data-tq-board]');
+    // A star that lands while the race is on waits for the finish.
+    const racing = freshVisit ? null : getQuestRaceShowing();
+    if (racing && racing.league === league && racing.viewer === (state.get('globalSelectedClassId') || '')) {
+        if (raceWaitedFor !== racing) {
+            raceWaitedFor = racing;
+            racing.finished.then(() => { raceWaitedFor = null; if (list.isConnected && list.offsetParent) renderClassLeaderboardTab(); });
+        }
+        return;
+    }
     if (!league && !freshVisit && existingBoard?.dataset.mode === 'map' && existingBoard.querySelector('[data-living-quest-map]')) {
         // The header went to the general view: the map rolls itself up and waits, sealed.
         list.__tqSignature = null;
         if (existingBoard.dataset.idle !== 'true') {
             existingBoard.dataset.idle = 'true';
-            setChroniclesOpen(existingBoard, false);
             await rollUpLivingQuestMap({ note: IDLE_MAP_NOTE });
         }
         return;
@@ -145,19 +175,16 @@ export async function renderClassLeaderboardTab({ freshVisit = false } = {}) {
         initializeLivingQuestMap(null);
         let board = list.querySelector(':scope > [data-tq-board]');
         if (!board || board.dataset.mode !== 'map') {
-            teardownTeamQuestBoard();
             list.innerHTML = renderTeamQuestBoardShell('map');
             board = list.querySelector(':scope > [data-tq-board]');
             bindTeamQuestBoard(board);
         }
         board.dataset.idle = 'true';
         board.dataset.league = '';
-        setChroniclesOpen(board, false, { animate: false });
         renderSealedLeagueMapInto(board.querySelector('[data-tq-map-slot]'), IDLE_MAP_NOTE);
         return;
     }
     if (!league) {
-        teardownTeamQuestBoard();
         list.__tqSignature = null;
         list.innerHTML = renderTeamQuestEmptyState('fa-compass', 'Choose a Quest League', 'Pick a league above to unroll its Team Quest race.');
         initializeLivingQuestMap(null);
@@ -167,7 +194,6 @@ export async function renderClassLeaderboardTab({ freshVisit = false } = {}) {
     const classesInLeague = state.get('allSchoolClasses').filter(c => c.questLevel === league);
 
     if (classesInLeague.length === 0) {
-        teardownTeamQuestBoard();
         list.__tqSignature = null;
         list.innerHTML = renderTeamQuestEmptyState('fa-flag', 'The road is quiet', 'No classes have joined this Quest League yet.');
         initializeLivingQuestMap(null);
@@ -280,17 +306,18 @@ export async function renderClassLeaderboardTab({ freshVisit = false } = {}) {
 
         const adventureCount = adventureCountByClassId.get(c.id) || 0;
 
-        const topHeroes = studentsInClass
+        const heroes = studentsInClass
             .map(s => {
                 const scoreData = scoresByStudentId.get(s.id);
                 return {
+                    id: s.id,
                     name: s.name,
                     avatar: s.avatar,
                     stars: currentMonthStarsFromScore(scoreData, utils.getStartOfMonthString())
                 };
             })
-            .sort((a, b) => b.stars - a.stars)
-            .slice(0, 3);
+            .sort((a, b) => b.stars - a.stars);
+        const topHeroes = heroes.slice(0, 3);
 
         const hasPathfinder = classTeamBonus >= 10;
 
@@ -316,6 +343,7 @@ export async function renderClassLeaderboardTab({ freshVisit = false } = {}) {
             totalGold,
             adventureCount,
             topHeroes,
+            heroes,
             hasPathfinder,
             topSkill,
             progress,
@@ -337,7 +365,8 @@ export async function renderClassLeaderboardTab({ freshVisit = false } = {}) {
             c.currentMonthlyStars, c.goals?.diamond, c.goalDifference, c.classQuestBonus,
             c.weeklyStars, c.totalGold, c.adventureCount, c.topSkill, c.studentCount, c.difficulty,
             c.portal?.state, c.portal?.level, c.portal?.runes.map((r) => `${r.id}${r.met ? 1 : 0}${r.have}`).join(','), c.portal?.guardian?.triedToday,
-            c.topHeroes.map((h) => [h.name, h.stars, String(h.avatar || '').slice(-32)])
+            c.topHeroes.map((h) => [h.name, h.stars]),
+            c.heroes.map((h) => `${h.name}${String(h.avatar || '').slice(-24)}`).sort()
         ])
     ]);
 
@@ -355,13 +384,9 @@ export async function renderClassLeaderboardTab({ freshVisit = false } = {}) {
     }
     if (board) delete board.dataset.idle;
 
-    if (freshVisit || !board || board.dataset.league !== league) {
-        teamQuestUi.chroniclesOpen = false;
-        teamQuestUi.openIds = new Set(activeClassId ? [activeClassId] : []);
-    }
+    if (freshVisit) openRaceCards.clear();
 
     if (!board || board.dataset.mode !== mode) {
-        teardownTeamQuestBoard();
         list.innerHTML = renderTeamQuestBoardShell(mode);
         board = list.querySelector(':scope > [data-tq-board]');
         bindTeamQuestBoard(board);
@@ -371,8 +396,8 @@ export async function renderClassLeaderboardTab({ freshVisit = false } = {}) {
     const mapSlot = board.querySelector('[data-tq-map-slot]');
     if (mode === 'map') {
         renderLeagueMapInto(mapSlot, classScores, { activeClassId });
-        // Peeking at another league: only the parties answer a hover (no realm cards, no road pin).
-        initializeLivingQuestMap(mapSlot, { leagueKey: league, replay: freshVisit || wasIdle || leagueChanged, peeking: Boolean(state.get('leaderboardLeagueOverride')) });
+        // Peeking at another league: only the parties answer (the milestones stay dark and shut, no road pin).
+        initializeLivingQuestMap(mapSlot, { leagueKey: league, replay: freshVisit || wasIdle || leagueChanged, peeking: isPeekingAtLeague(league), viewer: questMapViewer() });
     } else {
         initializeLivingQuestMap(null);
         // The phone race view and its styles load on demand (off the startup bundle).
@@ -383,24 +408,14 @@ export async function renderClassLeaderboardTab({ freshVisit = false } = {}) {
             currentUserId: state.get('currentUserId') || null,
             monthName,
             leagueName: league,
+            openIds: openRaceCards,
             animate: freshVisit || !mapSlot.firstElementChild
         });
     }
 
-    const chronicles = board.querySelector('[data-tq-chronicles]');
-    chronicles.innerHTML = renderQuestChroniclesHtml(classScores, {
-        monthName,
-        leagueName: league,
-        activeClassId,
-        openIds: teamQuestUi.openIds,
-        showFind: mode === 'map',
-        backLabel: mode === 'map' ? 'Back to the map' : 'Back to the race'
-    });
-    teamQuestUi.entries = classScores;
-    setChroniclesOpen(board, teamQuestUi.chroniclesOpen, { animate: false });
 }
 
-// --- TEAM QUEST BOARD (map/race + Quest Chronicles) ---
+// --- TEAM QUEST BOARD (the living map, or the race cards on phones) ---
 
 let teamQuestPhonePending = null;
 function loadTeamQuestPhone() {
@@ -411,12 +426,8 @@ function loadTeamQuestPhone() {
     return teamQuestPhonePending;
 }
 
-const teamQuestUi = {
-    chroniclesOpen: false,
-    openIds: new Set(),
-    entries: [],
-    observer: null
-};
+// Race cards a teacher unfolded on the phone view; they stay open while live data redraws it.
+const openRaceCards = new Set();
 
 function renderTeamQuestEmptyState(icon, title, text) {
     return `
@@ -431,53 +442,7 @@ function renderTeamQuestBoardShell(mode) {
     return `
         <div class="tq-board tq-board--${mode}" data-tq-board data-mode="${mode}">
             <div class="tq-board__race ${mode === 'map' ? 'teacher-quest-map-view' : 'teacher-quest-compact-view'}" data-tq-map-slot></div>
-            <section id="league-standings-container" class="tq-chronicles" data-tq-chronicles aria-label="Quest Chronicles" hidden></section>
-            <button type="button" class="tq-map-return" data-tq-return aria-label="${mode === 'map' ? 'Back to the map' : 'Back to the race'}">
-                <span class="tq-map-return__rose" aria-hidden="true"><i class="fas ${mode === 'map' ? 'fa-compass' : 'fa-flag-checkered'}"></i></span>
-                <span class="tq-map-return__label">${mode === 'map' ? 'Map' : 'Race'}</span>
-            </button>
         </div>`;
-}
-
-function teardownTeamQuestBoard() {
-    teamQuestUi.observer?.disconnect();
-    teamQuestUi.observer = null;
-}
-
-function syncChronicleToggleButtons(board) {
-    board.querySelectorAll('#toggle-map-list-btn').forEach((button) => {
-        button.setAttribute('aria-expanded', teamQuestUi.chroniclesOpen ? 'true' : 'false');
-    });
-}
-
-function syncMapReturnButton(board, mapVisible) {
-    const button = board.querySelector('[data-tq-return]');
-    if (!button) return;
-    button.classList.toggle('is-visible', teamQuestUi.chroniclesOpen && !mapVisible);
-}
-
-function setChroniclesOpen(board, open, { animate = true } = {}) {
-    const chronicles = board.querySelector('[data-tq-chronicles]');
-    if (!chronicles) return;
-    teamQuestUi.chroniclesOpen = open;
-    clearTimeout(chronicles.__tqHideTimer);
-    if (open) {
-        chronicles.hidden = false;
-        if (animate) {
-            chronicles.classList.remove('is-open');
-            chronicles.classList.add('is-entering');
-            void chronicles.offsetWidth;
-            clearTimeout(chronicles.__tqEnterTimer);
-            chronicles.__tqEnterTimer = setTimeout(() => chronicles.classList.remove('is-entering'), 1400);
-        }
-        chronicles.classList.add('is-open');
-    } else {
-        chronicles.classList.remove('is-open');
-        if (animate) chronicles.__tqHideTimer = setTimeout(() => { chronicles.hidden = true; }, 280);
-        else chronicles.hidden = true;
-        syncMapReturnButton(board, true);
-    }
-    syncChronicleToggleButtons(board);
 }
 
 function scrollToElement(element, block = 'start') {
@@ -486,54 +451,13 @@ function scrollToElement(element, block = 'start') {
     element.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block });
 }
 
-function setChronicleCardOpen(card, open) {
-    const id = card.dataset.chronicleId;
-    card.classList.toggle('is-open', open);
-    card.querySelector('[data-chronicle-toggle]')?.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open) teamQuestUi.openIds.add(id);
-    else teamQuestUi.openIds.delete(id);
-}
-
-function syncExpandAllButton(board) {
-    const button = board.querySelector('[data-chronicles-expand-all]');
-    if (!button) return;
-    const cards = [...board.querySelectorAll('.tqc-card')];
-    const allOpen = cards.length > 0 && cards.every((card) => card.classList.contains('is-open'));
-    button.setAttribute('aria-pressed', allOpen ? 'true' : 'false');
-    button.innerHTML = `<i class="fas ${allOpen ? 'fa-compress' : 'fa-expand'}" aria-hidden="true"></i>${allOpen ? 'Close all pages' : 'Open all pages'}`;
-}
-
-function openChronicleForClass(board, classId) {
-    setChroniclesOpen(board, true);
-    const card = [...board.querySelectorAll('.tqc-card')].find((candidate) => candidate.dataset.chronicleId === String(classId));
-    if (!card) {
-        scrollToElement(board.querySelector('[data-tq-chronicles]'));
-        return;
-    }
-    setChronicleCardOpen(card, true);
-    syncExpandAllButton(board);
-    requestAnimationFrame(() => {
-        scrollToElement(card, 'center');
-        card.classList.remove('is-flash');
-        void card.offsetWidth;
-        card.classList.add('is-flash');
-        setTimeout(() => card.classList.remove('is-flash'), 1800);
-    });
-}
-
 function bindTeamQuestBoard(board) {
-    const mapSlot = board.querySelector('[data-tq-map-slot]');
-
     board.addEventListener('click', (event) => {
         const target = event.target;
-
-        if (target.closest('#toggle-map-list-btn')) {
-            setChroniclesOpen(board, true);
-            requestAnimationFrame(() => scrollToElement(board.querySelector('[data-tq-chronicles]')));
-            return;
-        }
-        if (target.closest('[data-chronicles-close]') || target.closest('[data-tq-return]')) {
-            scrollToElement(mapSlot);
+        const pick = target.closest('[data-idle-pick]');
+        if (pick) {
+            // After this press is over, or the picker would take it for a press outside itself.
+            setTimeout(() => document.getElementById(IDLE_PICKERS[pick.dataset.idlePick])?.click(), 0);
             return;
         }
         if (target.closest('.portal-trigger')) {
@@ -544,21 +468,7 @@ function bindTeamQuestBoard(board) {
         const zone = target.closest('.zone-trigger');
         if (zone) {
             playPlaceSound(zone.dataset.zone);
-            import('../modals/index.js').then((m) => m.openZoneOverviewModal(zone.dataset.zone));
-            return;
-        }
-        const toggle = target.closest('[data-chronicle-toggle]');
-        if (toggle) {
-            const card = toggle.closest('.tqc-card');
-            if (card) setChronicleCardOpen(card, !card.classList.contains('is-open'));
-            syncExpandAllButton(board);
-            return;
-        }
-        if (target.closest('[data-chronicles-expand-all]')) {
-            const cards = [...board.querySelectorAll('.tqc-card')];
-            const openAll = !cards.every((card) => card.classList.contains('is-open'));
-            cards.forEach((card) => setChronicleCardOpen(card, openAll));
-            syncExpandAllButton(board);
+            import('../modals/realmOverview.js').then((m) => m.openZoneOverviewModal(zone.dataset.zone)).catch(quietly('ui/tabs/leaderboard.js realm window'));
             return;
         }
         const jump = target.closest('[data-tqp-jump]');
@@ -586,29 +496,15 @@ function bindTeamQuestBoard(board) {
         }
         const raceCard = target.closest('[data-chronicle-open]');
         if (raceCard) {
-            openChronicleForClass(board, raceCard.dataset.chronicleOpen);
-            return;
-        }
-        const find = target.closest('[data-chronicle-find]');
-        if (find) {
-            const map = getActiveLivingQuestMap();
-            if (!map || !map.focusClass(find.dataset.chronicleFind)) scrollToElement(mapSlot);
+            const id = raceCard.dataset.chronicleOpen;
+            const card = raceCard.closest('.tqp-card');
+            const open = !openRaceCards.has(id);
+            openRaceCards[open ? 'add' : 'delete'](id);
+            card.classList.toggle('is-open', open);
+            card.querySelector('.tqp-card__open')?.setAttribute('aria-expanded', String(open));
+            card.querySelector('.tqp-more').inert = !open;
         }
     });
-
-    board.addEventListener('tq:open-chronicle', (event) => {
-        openChronicleForClass(board, event.detail?.classId);
-    });
-
-    teardownTeamQuestBoard();
-    if (typeof IntersectionObserver === 'function') {
-        const observer = new IntersectionObserver((entries) => {
-            const entry = entries[entries.length - 1];
-            syncMapReturnButton(board, Boolean(entry?.isIntersecting));
-        }, { threshold: 0.12 });
-        observer.observe(mapSlot);
-        teamQuestUi.observer = observer;
-    }
 }
 
 // Low-power machines get a still podium stage (no looping glints or motes).

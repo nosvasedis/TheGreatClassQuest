@@ -11,10 +11,7 @@ import { getQuestMapZoneForProgressPercent } from './questMapZones.mjs';
 import {
     QUEST_ROAD_STOPS,
     describeQuestRaceGaps,
-    describeQuestRaceLine,
-    formatQuestStars,
-    getQuestNextStop,
-    starsToReachPercent
+    formatQuestStars
 } from './teamQuestRace.mjs';
 import {
     PORTAL,
@@ -30,14 +27,24 @@ import {
     routeSegments
 } from './questWorld/worldGeometry.mjs';
 import { describePlace, placeTipHtml } from './questWorld/placeTips.mjs';
-import { BEYOND_MAX, CROWN_AT, beyondLanes, beyondMarkFor, beyondPoint, isBeyond, nextBeyondMark } from './questWorld/starwardWay.mjs';
+import { CLOSING, OPENING, closingAt, openingAt, whenAt } from './questWorld/scrollShow.mjs';
+import { BEYOND_MAX, CROWN_AT, beyondLanes, beyondPoint, isBeyond } from './questWorld/starwardWay.mjs';
 import { crystalSkyHtml, crystalSkyInkSvg, skyWayHtml, vistaVeilHtml } from './questWorld/crystalSky.mjs';
 
 // The way up to the Crystal Sky sits on the land just left of the Portal.
 const SKYWARD_AT = Object.freeze({ x: PORTAL.x - 118, y: PORTAL.y - 30 });
-import { PAINTED_PROPS } from './questWorld/worldArt.mjs';
-import { rankForLevel, portalStatusLine } from './questRanksCore.mjs';
-import { rankCrestSvg, renderRuneMarks } from './questRankCrest.mjs';
+import { CLOUD_PROPS, propImg } from './questWorld/worldArt.mjs';
+import { mountQuestScroll } from './questWorld/questScroll.js';
+import { MAP_ICONS } from './questArt/mapIcons.mjs';
+import { cordSvg, mountCord } from './questWorld/scrollCord.mjs';
+import { PORTAL_SWIRL, REALM_CRESTS, SCROLL_TRIMMINGS, TOKEN_RIMS, TOKEN_ROSES } from './questArt/questCrests.mjs';
+import { partyBookHtml, partyCardModel, partyTagHtml } from './questWorld/partyBook.mjs';
+import { bookPicturesReady, leafAway, paintBookPlace, placeBook } from './questWorld/partyBookStage.js';
+import { mapTitleHtml } from './questArt/mapTitle.mjs';
+import { rankForLevel } from './questRanksCore.mjs';
+import { rankCrestSvg } from './questRankCrest.mjs';
+import { planJourney, shareAt } from './questWorld/journeyPlan.mjs';
+import { lastSeen, raceStory, rememberSeen, whatHappened } from './questWorld/raceMemory.mjs';
 
 /** League map HTML path: use tab-precomputed stars/goal when present (avoids re-scanning students/scores). */
 function resolveLeagueMapMetrics(c) {
@@ -114,39 +121,13 @@ const MAP_VIEWBOX_WIDTH = WORLD_W;
 const MAP_VIEWBOX_HEIGHT = WORLD_H;
 const QUEST_ROUTE_SEGMENTS = routeSegments();
 const MAP_LANE_GAP = TOKEN_LANE_GAP;
+/** Badges keep their size on a small map, so neighbours stand further apart there. */
+let laneSpread = 1;
 const MAP_TOKEN_EDGE_MARGIN = TOKEN_EDGE_MARGIN;
 // Width of the parchment veil over the unexplored road, in screen pixels.
 const ROAD_FOG_PX = 15;
 
-const LIVING_MAP_ASSETS = {
-    parchmentBacking: new URL('../assets/team-quest-map/living-atlas/map-parchment-backing.webp', import.meta.url).href,
-    badgeBronze: new URL('../assets/team-quest-map/living-atlas/badge-bronze.webp', import.meta.url).href,
-    badgeSilver: new URL('../assets/team-quest-map/living-atlas/badge-silver.webp', import.meta.url).href,
-    badgeGold: new URL('../assets/team-quest-map/living-atlas/badge-gold.webp', import.meta.url).href,
-    badgeCrystal: new URL('../assets/team-quest-map/living-atlas/badge-crystal.webp', import.meta.url).href,
-    scrollMap: new URL('../assets/team-quest-map/living-atlas/scroll-map-integrated.webp', import.meta.url).href,
-    portalVortex: new URL('../assets/team-quest-map/living-atlas/portal-vortex.webp', import.meta.url).href,
-    portalVortexVeiled: new URL('../assets/team-quest-map/living-atlas/portal-vortex-veiled.webp', import.meta.url).href,
-    tokenGold: new URL('../assets/team-quest-map/living-atlas/token-gold.webp', import.meta.url).href,
-    tokenSilver: new URL('../assets/team-quest-map/living-atlas/token-silver.webp', import.meta.url).href,
-    tokenBronze: new URL('../assets/team-quest-map/living-atlas/token-bronze.webp', import.meta.url).href,
-    tokenSlate: new URL('../assets/team-quest-map/living-atlas/token-slate.webp', import.meta.url).href
-};
-
-const TOKEN_FRAME_BY_TIER = {
-    gold: LIVING_MAP_ASSETS.tokenGold,
-    silver: LIVING_MAP_ASSETS.tokenSilver,
-    bronze: LIVING_MAP_ASSETS.tokenBronze,
-    slate: LIVING_MAP_ASSETS.tokenSlate
-};
-
-const ZONE_BADGE_BY_ID = {
-    bronze: LIVING_MAP_ASSETS.badgeBronze,
-    silver: LIVING_MAP_ASSETS.badgeSilver,
-    gold: LIVING_MAP_ASSETS.badgeGold,
-    crystal: LIVING_MAP_ASSETS.badgeCrystal,
-    diamond: LIVING_MAP_ASSETS.badgeCrystal
-};
+const ZONE_BADGE_BY_ID = REALM_CRESTS;
 
 /** Each place's colour of light (hover glow, click sparkle). */
 const PLACE_GLOW = {
@@ -159,43 +140,20 @@ const PLACE_GLOW = {
 };
 
 
-const ROAD_STOP_BADGE = {
-    silver: LIVING_MAP_ASSETS.badgeSilver,
-    gold: LIVING_MAP_ASSETS.badgeGold,
-    crystal: LIVING_MAP_ASSETS.badgeCrystal,
-    portal: LIVING_MAP_ASSETS.badgeCrystal
-};
-
 const TIER_BY_RANK = ['gold', 'silver', 'bronze'];
-const RANK_WORDS = ['Quest leader', '2nd place', '3rd place'];
 const LITE_FX_STORAGE_KEY = 'gcq-team-quest-map-fx'; // retired, cleared on load
 
 let activeLivingMapController = null;
-// How long the map takes to unroll, and to roll up before unrolling again.
-const SCROLL_UNROLL_MS = 1500;
-const SCROLL_FURL_MS = 380;
-// Rolling up for good (the header left this league): slower, so the class sees it go.
-const SCROLL_ROLL_UP_MS = 1150;
-// Before the rods move, the colours drain back to ink and the map's buttons fold away.
-const SCROLL_DRAIN_MS = 340;
-// The rods knock together, then the ribbon is tied and the seal stamped on.
-const SCROLL_RESEAL_MS = 900;
-// The rods land at the paper's edges with a puff of dust.
-const SCROLL_LAND_MS = 900;
-// The wax seal cracks and the ribbon falls before the rods part; then the ink
-// sketch on the paper blooms into the painted world.
-const SEAL_BREAK_MS = 560;
-const SEAL_BREAK_LITE_MS = 320;
-const INK_BLOOM_MS = 1600;
-const easeInCubic = (t) => t * t * t;
-// A quick flick off the rods that slows as the paper flattens out.
-const easeUnroll = cubicBezier(0.22, 0.12, 0.1, 1);
+// A map opened for another class furls quickly first (the full show is in scrollShow.mjs).
+const SCROLL_FURL_SPEED = 2.6;
+// The rods knock together, then the cord is tied and the seal stamped on.
+const SCROLL_RESEAL_MS = 1100;
 // The parties' walk (the same curve as their travel animation), for the footsteps.
 const easeTravel = cubicBezier(0.37, 0.08, 0.22, 1);
-const easeFurl = cubicBezier(0.6, 0.02, 0.32, 1);
 // Where each party was last drawn, so live updates walk tokens forward from
 // there instead of replaying the whole journey from the start of the road.
-const mapMemory = { leagueKey: null, tokens: new Map(), pinnedKey: null, mineKey: null };
+// `caughtUp`: whoever is looking has been shown everything up to now, so a live update may simply walk on.
+const mapMemory = { leagueKey: null, tokens: new Map(), pinnedKey: null, mineKey: null, viewerKey: null, caughtUp: false };
 
 function escapeMapHtml(value) {
     return String(value ?? '')
@@ -255,9 +213,12 @@ function buildMapItems(classes, { activeClassId = null } = {}) {
         rank: c.rank || index + 1
     })));
 
+    // Level on the road, level in rank: a dead heat shares its place.
+    const share = (c) => (Number.isFinite(Number(c.progress)) ? Number(c.progress) : resolveLeagueMapMetrics(c).pct);
+    const placeOf = (index) => classes.findIndex((c) => Math.abs(share(c) - share(classes[index])) < 0.001) + 1;
     return assignStableMapLanes(classes.map((c, leagueIndex) => {
         const metrics = resolveLeagueMapMetrics(c);
-        const rankPosition = Number(c.rank) || leagueIndex + 1;
+        const rankPosition = Number(c.rank) || placeOf(leagueIndex);
         return {
             c,
             ...metrics,
@@ -310,7 +271,7 @@ function renderSkywardButton(items) {
     return `
         <button type="button" class="tq-skyward" data-sky-go="up" data-place="beyond" style="left:${((SKYWARD_AT.x / MAP_VIEWBOX_WIDTH) * 100).toFixed(3)}%;top:${((SKYWARD_AT.y / MAP_VIEWBOX_HEIGHT) * 100).toFixed(3)}%;--place-glow:${PLACE_GLOW.beyond}"
                 aria-label="Rise to the Crystal Sky, beyond the Portal: ${escapeMapHtml(names)}">
-            <span class="tq-skyward__chevrons" aria-hidden="true"><i class="fas fa-chevron-up"></i><i class="fas fa-chevron-up"></i></span>
+            <span class="tq-skyward__chevrons" aria-hidden="true">${MAP_ICONS.up}${MAP_ICONS.up}</span>
             <span class="tq-skyward__crests" aria-hidden="true">${crests}${more}</span>
             <span class="tq-skyward__label" aria-hidden="true">Beyond</span>
         </button>`;
@@ -381,11 +342,12 @@ function renderMapToken(item) {
             <span class="tq-token__ring" aria-hidden="true"></span>
             <span class="tq-token__body" aria-hidden="true">
                 ${beyond ? '<span class="tq-token__rays"></span><span class="tq-token__motes"><i></i><i></i><i></i><i></i></span>' : ''}
-                ${inside && !beyond ? `<span class="tq-token__swirl"><img src="${LIVING_MAP_ASSETS.portalVortex}" alt="" draggable="false" decoding="async"></span><span class="tq-token__motes"><i></i><i></i><i></i><i></i></span>` : ''}
+                ${inside && !beyond ? `<span class="tq-token__swirl"><img src="${PORTAL_SWIRL.open}" alt="" draggable="false" decoding="async"></span><span class="tq-token__motes"><i></i><i></i><i></i><i></i></span>` : ''}
                 <span class="tq-token__aura"></span>
+                <img class="tq-token__rose" src="${TOKEN_ROSES[pinTier]}" alt="" draggable="false" decoding="async">
                 <span class="tq-token__disc">
                     <span class="tq-token__logo">${safeLogo}</span>
-                    <img class="tq-token__frame" src="${TOKEN_FRAME_BY_TIER[pinTier]}" alt="" draggable="false" decoding="async">
+                    <img class="tq-token__frame" src="${TOKEN_RIMS[pinTier]}" alt="" draggable="false" decoding="async">
                 </span>
                 <span class="tq-token__rank">${rankPosition}</span>
                 <span class="tq-token__crest">${rankCrestSvg(displayLevel)}</span>
@@ -397,123 +359,17 @@ function renderMapToken(item) {
         </button>`;
 }
 
-function renderRouteStrip(pct) {
-    const stops = [{ id: 'bronze', progress: 0 }, ...QUEST_ROAD_STOPS];
-    const dots = stops.map((stop) => `
-        <span class="tq-card__stop tq-card__stop--${stop.id}${pct >= stop.progress ? ' is-reached' : ''}" style="left:${stop.progress}%"></span>
-    `).join('');
+/** A party's travel tag and pop-up book, kept in a template until someone points at its token. */
+function renderTokenCard(item, _, all) {
+    const { c, inside, portal, tokenKey } = item;
+    const model = partyCardModel(item, {
+        crossing: inside ? c.portalCrossings?.[utils.getMonthKey()] || null : null,
+        steppedOn: inside ? steppedThroughOn(c) : '',
+        canFaceGuardian: Boolean(portal?.guardian?.canTry && c.createdBy?.uid && c.createdBy.uid === state.get('currentUserId'))
+    });
     return `
-        <span class="tq-card__route" aria-hidden="true">
-            <span class="tq-card__route-track"></span>
-            <span class="tq-card__route-fill" style="--p:${pct}%"></span>
-            ${dots}
-            <span class="tq-card__route-marker" style="left:${pct}%"></span>
-        </span>`;
-}
-
-function renderTokenCard(item) {
-    const { c, pct, reach, isLeader, isMine, pinTier, starsDisplay, goal, liveMonthlyStars, rankPosition, displayLevel, classQuestBonus, weeklyStars, topHeroes, gap, tokenKey, portal, inside, beyond } = item;
-    const zone = getQuestMapZoneForProgressPercent(pct);
-    const crossing = inside ? c.portalCrossings?.[utils.getMonthKey()] || null : null;
-    const steppedOn = inside ? steppedThroughOn(c) : '';
-    const rank = rankForLevel(displayLevel);
-    const stop = getQuestNextStop(pct, liveMonthlyStars, goal);
-    // Stars full but the Portal still sealed: the card says what the Portal waits for.
-    const sealed = stop.complete && portal && !portal.open;
-    const next = sealed ? { ...stop, complete: false, sealed: true } : stop;
-    const safeName = escapeMapHtml(c.name || 'Class');
-    const safeLogo = escapeMapHtml(c.logo || '📚');
-    const rankWord = RANK_WORDS[rankPosition - 1] || `${rankPosition}th place`;
-    const raceLine = describeQuestRaceLine(gap);
-    const heroes = topHeroes.filter((hero) => (Number(hero.stars) || 0) > 0).slice(0, 3);
-    const heroesHtml = heroes.length ? `
-        <span class="tq-card__heroes">
-            <small>Leading the way</small>
-            <span class="tq-card__hero-row">
-                ${heroes.map((hero) => `
-                    <span class="tq-card__hero">
-                        ${hero.avatar
-                            ? `<img src="${escapeMapHtml(hero.avatar)}" alt="" loading="lazy" decoding="async">`
-                            : `<span class="tq-card__hero-initial">${escapeMapHtml(String(hero.name || '?').charAt(0))}</span>`}
-                        <span class="tq-card__hero-name">${escapeMapHtml(String(hero.name || '').split(' ')[0])}</span>
-                        <span class="tq-card__hero-stars">${formatQuestStars(hero.stars)}★</span>
-                    </span>`).join('')}
-            </span>
-        </span>` : '';
-
-    return `
-        <template data-card-for="${tokenKey}">
-            <div class="tq-card tq-card--${zone.id}${isLeader ? ' tq-card--leader' : ''}${inside ? ' tq-card--inside' : ''}">
-                <span class="tq-card__ribbon">
-                    <span class="tq-card__seal tq-card__seal--${pinTier}">${isLeader ? '<i class="fas fa-crown" aria-hidden="true"></i>' : rankPosition}</span>
-                    <span class="tq-card__ribbon-text">${rankWord}${isMine ? ' · <b>Active class</b>' : ''}</span>
-                    <span class="tq-card__lvl qr-chip qr-chip--${rank.id}" title="Quest Level ${displayLevel}: ${escapeMapHtml(rank.title)}. Each level asks a little more to open the Portal">${rankCrestSvg(displayLevel, { className: 'qr-chip__crest' })}<span>${escapeMapHtml(rank.title)}</span><b>Lv ${displayLevel}</b></span>
-                </span>
-                <span class="tq-card__head">
-                    <span class="tq-card__logo" aria-hidden="true">${safeLogo}</span>
-                    <span class="tq-card__identity">
-                        <strong class="tq-card__name">${safeName}</strong>
-                        <span class="tq-card__zone"><img src="${inside ? LIVING_MAP_ASSETS.portalVortex : ZONE_BADGE_BY_ID[zone.id]}" alt="" aria-hidden="true" draggable="false">${beyond ? 'On the Starward Way' : inside ? 'Inside the Crystal Portal' : escapeMapHtml(zone.label)}</span>
-                    </span>
-                    <span class="tq-card__pct${reach > 100 ? ' is-over' : ''}">${Math.floor(Math.max(0, Number(reach) || 0))}<small>%</small></span>
-                </span>
-                ${renderRouteStrip(pct)}
-                <span class="tq-card__facts">
-                    <span class="tq-card__fact tq-card__fact--stars"><i class="fas fa-star" aria-hidden="true"></i><strong>${starsDisplay}</strong><small>of ${formatQuestStars(goal)} stars</small></span>
-                    <span class="tq-card__fact tq-card__fact--week"><i class="fas fa-fire" aria-hidden="true"></i><strong>+${formatQuestStars(weeklyStars)}</strong><small>this week</small></span>
-                </span>
-                ${inside ? `
-                <span class="tq-card__inside">
-                    <span class="tq-card__inside-swirl" aria-hidden="true"><img src="${LIVING_MAP_ASSETS.portalVortex}" alt="" draggable="false"><span>${rankCrestSvg(displayLevel)}</span></span>
-                    <span>
-                        <small>Stepped through the Portal${steppedOn ? ` · ${escapeMapHtml(steppedOn)}` : ''}</small>
-                        <strong>Now ${escapeMapHtml(rank.title)}</strong>
-                        <em>Quest Level ${displayLevel}${crossing?.gold > 0 ? ` · +${Number(crossing.gold)} Gold for every hero` : ''}</em>
-                    </span>
-                </span>${beyond ? renderBeyondLine(reach, liveMonthlyStars, goal) : ''}` : `
-                <span class="tq-card__next${next.complete ? ' is-complete' : ''}${next.sealed ? ' is-sealed' : ''}">
-                    <img src="${ROAD_STOP_BADGE[next.id] || LIVING_MAP_ASSETS.badgeCrystal}" alt="" aria-hidden="true" draggable="false">
-                    <span>
-                        <small>${next.complete ? 'The portal is open' : next.sealed ? 'Stars full · the Portal is sealed' : 'Next stop'}</small>
-                        <strong>${next.complete ? 'Quest complete!' : next.sealed ? escapeMapHtml(portalStatusLine(portal)) : escapeMapHtml(next.label)}</strong>
-                    </span>
-                    <em>${next.complete ? '<i class="fas fa-trophy" aria-hidden="true"></i>' : next.sealed ? '<i class="fas fa-lock" aria-hidden="true"></i>' : `${next.starsNeeded}★ to go`}</em>
-                </span>`}
-                ${portal?.runes?.length ? (inside
-                    ? `<span class="tq-card__runes"><small>Portal runes</small>${renderRuneMarks({ ...portal, runes: portal.runes.map((r) => ({ ...r, met: true })), runesLit: portal.runes.length })}<em>All passed</em></span>`
-                    : `<span class="tq-card__runes"><small>Portal runes</small>${renderRuneMarks(portal)}<em>${portal.runesLit} of ${portal.runes.length} lit</em></span>`) : ''}
-                ${raceLine ? `<span class="tq-card__race"><i class="fas fa-flag-checkered" aria-hidden="true"></i>${escapeMapHtml(raceLine)}</span>` : ''}
-                ${heroesHtml}
-                ${classQuestBonus > 0 ? `<span class="tq-card__bonus"><i class="fas fa-compass" aria-hidden="true"></i>+${formatQuestStars(classQuestBonus)} Pathfinder bonus</span>` : ''}
-                ${portal?.guardian?.canTry && c.createdBy?.uid && c.createdBy.uid === state.get('currentUserId') ? `
-                <button type="button" class="tq-card__cta tq-card__cta--guardian" data-face-guardian="${escapeMapHtml(c.id || '')}">
-                    <i class="fas fa-dungeon" aria-hidden="true"></i><span>Face the Portal Guardian</span><i class="fas fa-arrow-right" aria-hidden="true"></i>
-                </button>` : ''}
-                ${inside ? `
-                <button type="button" class="tq-card__cta tq-card__cta--portal" data-portal-story="${escapeMapHtml(c.id || '')}">
-                    <i class="fas fa-play" aria-hidden="true"></i><span>Watch them step through</span><i class="fas fa-arrow-right" aria-hidden="true"></i>
-                </button>` : ''}
-                <button type="button" class="tq-card__cta" data-open-chronicle="${escapeMapHtml(c.id || '')}">
-                    <i class="fas fa-book-open" aria-hidden="true"></i><span>Open in Quest Chronicles</span><i class="fas fa-arrow-right" aria-hidden="true"></i>
-                </button>
-            </div>
-        </template>`;
-}
-
-/** The card's line for a party on the Starward Way: the stone it has reached and the next one. */
-function renderBeyondLine(reach, stars, goal) {
-    const mark = beyondMarkFor(reach);
-    const next = nextBeyondMark(reach);
-    const toNext = next && goal > 0 ? starsToReachPercent(stars, goal, next.at) : 0;
-    return `
-                <span class="tq-card__beyond${next ? '' : ' is-crowned'}">
-                    <i class="fas ${next ? (reach >= CROWN_AT ? 'fa-crown' : 'fa-star') : 'fa-sun'}" aria-hidden="true"></i>
-                    <span>
-                        <small>The Starward Way</small>
-                        <strong>${next ? (mark ? (mark.id === 'crown' ? 'Wears the Star Crown' : `Reached ${escapeMapHtml(mark.label)}`) : 'Climbing the stars') : 'Home in the Celestial Palace'}</strong>
-                    </span>
-                    <em>${next ? `${formatQuestStars(Math.max(1, toNext))}★ to ${escapeMapHtml(next.label)}` : `${BEYOND_MAX}% reached`}</em>
-                </span>`;
+        <template data-tag-for="${tokenKey}">${partyTagHtml(model)}</template>
+        <template data-card-for="${tokenKey}">${partyBookHtml(model, { many: all.length > 1 })}</template>`;
 }
 
 function buildLeagueMapParts(classes, options = {}) {
@@ -555,13 +411,13 @@ function renderPlace(place) {
 
 function renderChronicleButton(count) {
     return `
-        <button id="toggle-map-list-btn" class="tq-chronicle-btn" type="button" aria-controls="league-standings-container" aria-expanded="false">
-            <span class="tq-chronicle-btn__book" aria-hidden="true"><i class="fas fa-book-open"></i></span>
+        <button id="toggle-map-list-btn" class="tq-chronicle-btn" type="button" data-open-book aria-label="Open the Party Book: ${count} ${count === 1 ? 'party' : 'parties'}">
+            <span class="tq-chronicle-btn__book" aria-hidden="true">${MAP_ICONS.book}</span>
             <span class="tq-chronicle-btn__copy">
-                <small>Field notes</small>
-                <strong>Quest Chronicles</strong>
+                <small>Meet the parties</small>
+                <strong>Party Book</strong>
             </span>
-            <span class="tq-chronicle-btn__count" data-chronicle-count aria-label="${count} parties">${count}</span>
+            <span class="tq-chronicle-btn__count" data-chronicle-count>${count}</span>
         </button>`;
 }
 
@@ -579,7 +435,6 @@ export function generateLeagueMapHtml(classes, options = {}) {
 
     return `
     <div class="tq-living-map" role="region" aria-label="League quest map" data-living-quest-map data-fx="${fx}"${readCalmPreference() ? ' data-calm="1"' : ''} data-tilt="${tilt}" data-scroll="rolled">
-        <img class="tq-living-map__parchment-backing" src="${LIVING_MAP_ASSETS.parchmentBacking}" alt="" draggable="false" decoding="async" aria-hidden="true">
         <div class="tq-living-map__frame">
             <div class="tq-stage" data-quest-stage>
                 <div class="tq-world" data-quest-world aria-hidden="true"></div>
@@ -595,10 +450,10 @@ export function generateLeagueMapHtml(classes, options = {}) {
                 <span class="tq-route-finish" data-route-progress="100" data-offset-x="${PORTAL.x - ROUTE_POINTS[ROUTE_POINTS.length - 1][0]}" data-offset-y="${PORTAL.y - ROUTE_POINTS[ROUTE_POINTS.length - 1][1]}">
                     <button type="button" class="tq-route-finish__button portal-trigger" data-place="portal" style="--place-glow:${PLACE_GLOW.portal}" aria-label="The Crystal Portal: open it">
                         <span class="tq-route-finish__glow" aria-hidden="true"></span>
-                        <img class="tq-portal-vortex tq-portal-vortex--outer" src="${LIVING_MAP_ASSETS.portalVortex}" alt="" draggable="false" decoding="async" aria-hidden="true">
-                        <img class="tq-portal-vortex tq-portal-vortex--inner" src="${LIVING_MAP_ASSETS.portalVortex}" alt="" draggable="false" decoding="async" aria-hidden="true">
-                        <img class="tq-portal-vortex tq-portal-vortex--veiled" src="${LIVING_MAP_ASSETS.portalVortexVeiled}" alt="" draggable="false" decoding="async" aria-hidden="true">
-                        <span class="tq-portal-veil" aria-hidden="true">${[1, 2, 0].map((cloud, i) => `<span class="tq-portal-veil__cloud" style="--i:${i}"><img src="${PAINTED_PROPS.clouds[cloud]}" alt="" draggable="false" decoding="async"></span>`).join('')}</span>
+                        <img class="tq-portal-vortex tq-portal-vortex--outer" src="${PORTAL_SWIRL.open}" alt="" draggable="false" decoding="async" aria-hidden="true">
+                        <img class="tq-portal-vortex tq-portal-vortex--inner" src="${PORTAL_SWIRL.open}" alt="" draggable="false" decoding="async" aria-hidden="true">
+                        <img class="tq-portal-vortex tq-portal-vortex--veiled" src="${PORTAL_SWIRL.veiled}" alt="" draggable="false" decoding="async" aria-hidden="true">
+                        <span class="tq-portal-veil" aria-hidden="true">${[1, 2, 0].map((cloud, i) => `<span class="tq-portal-veil__cloud" style="--i:${i}">${propImg(CLOUD_PROPS[cloud])}</span>`).join('')}</span>
                         <span class="tq-portal-shine" aria-hidden="true"><span></span></span>
                     </button>
                 </span>
@@ -607,61 +462,45 @@ export function generateLeagueMapHtml(classes, options = {}) {
             </div>
 
             <div class="tq-skyrealm" data-sky-realm>
-                ${crystalSkyHtml({ vortexSrc: LIVING_MAP_ASSETS.portalVortex, wayHtml: parts.skyWayHtml })}
+                ${crystalSkyHtml({ vortexSrc: PORTAL_SWIRL.open, wayHtml: parts.skyWayHtml })}
                 <div class="tq-class-token-layer tq-sky-tokens" data-sky-tokens>${parts.skyTokensHtml}</div>
                 <button type="button" class="tq-landward" data-sky-go="down" aria-label="Back down to the map">
-                    <i class="fas fa-chevron-down" aria-hidden="true"></i><span>Back to the map</span>
+                    <span class="tq-landward__chevron" aria-hidden="true">${MAP_ICONS.down}</span><span>Back to the map</span>
                 </button>
             </div>
             ${vistaVeilHtml()}
 
             <div class="tq-living-map__ink" aria-hidden="true">
-                <img src="${PAINTED_PROPS.sketch}" alt="" draggable="false" decoding="async">
+                ${propImg('ink')}
                 ${crystalSkyInkSvg()}
-            </div>
-            <span class="tq-living-map__sweep" aria-hidden="true"></span>
-
-            <div class="tq-map-title" aria-hidden="true">
-                <img class="tq-map-title__scroll" src="${LIVING_MAP_ASSETS.scrollMap}" alt="" draggable="false" decoding="async">
             </div>
 
             <div class="tq-map-controls">
-                <button type="button" class="tq-map-replay" data-map-replay title="Replay the journey" aria-label="Replay the journey">
-                    <i class="fas fa-shoe-prints" aria-hidden="true"></i>
+                <button type="button" class="tq-map-replay" data-map-replay data-hint="Replay the journey" aria-label="Replay the journey">
+                    ${MAP_ICONS.steps}
                 </button>
                 ${renderChronicleButton(parts.count)}
             </div>
         </div>
         <div class="tq-unroll" aria-hidden="true">
-            <span class="tq-unroll__side tq-unroll__side--left">
-                <img class="tq-unroll__roll" src="${LIVING_MAP_ASSETS.parchmentBacking}" alt="" draggable="false" decoding="async">
-                <span class="tq-unroll__sheen"></span>
-            </span>
-            <span class="tq-unroll__side tq-unroll__side--right">
-                <img class="tq-unroll__roll" src="${LIVING_MAP_ASSETS.parchmentBacking}" alt="" draggable="false" decoding="async">
-                <span class="tq-unroll__sheen"></span>
-            </span>
+            <canvas class="tq-unroll__paper" data-quest-scroll></canvas>
+            <span class="tq-unroll__side tq-unroll__side--left"></span>
+            <span class="tq-unroll__side tq-unroll__side--right"></span>
             <span class="tq-unroll__thud"><i></i><i></i><i></i><i></i><i></i><i></i></span>
-            <span class="tq-unroll__ribbon" style="--ribbon:url('${PAINTED_PROPS.ribbon}')">
-                <span class="tq-unroll__ribbon-half tq-unroll__ribbon-half--l"></span>
-                <span class="tq-unroll__ribbon-half tq-unroll__ribbon-half--r"></span>
-            </span>
+            ${cordSvg()}
             <span class="tq-unroll__seal">
                 <span class="tq-unroll__seal-flash"></span>
-                <img class="tq-unroll__seal-half tq-unroll__seal-half--l" src="${PAINTED_PROPS.seal}" alt="" draggable="false" decoding="async">
-                <img class="tq-unroll__seal-half tq-unroll__seal-half--r" src="${PAINTED_PROPS.seal}" alt="" draggable="false" decoding="async">
-                <span class="tq-unroll__seal-sparks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                <img class="tq-unroll__seal-half tq-unroll__seal-half--l" src="${SCROLL_TRIMMINGS.seal}" alt="" draggable="false" decoding="async">
+                <img class="tq-unroll__seal-half tq-unroll__seal-half--r" src="${SCROLL_TRIMMINGS.seal}" alt="" draggable="false" decoding="async">
             </span>
         </div>
-        <div class="tq-scroll-dust" aria-hidden="true">
-            <span class="tq-scroll-dust__side tq-scroll-dust__side--l"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-            <span class="tq-scroll-dust__side tq-scroll-dust__side--r"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-        </div>
+        ${mapTitleHtml()}
         <div class="tq-sparks" data-map-sparks aria-hidden="true"></div>
         <div class="tq-tip" data-map-tip role="tooltip" id="tq-place-tip" hidden>
             <div class="tq-tip__inner" data-map-tip-body></div>
             <span class="tq-tip__arrow" aria-hidden="true"></span>
         </div>
+        <div class="tq-map-dim" aria-hidden="true"></div>
         <div class="tq-popover" data-map-popover role="dialog" aria-label="Quest party details" hidden>
             <div class="tq-popover__inner" data-map-popover-body></div>
             <span class="tq-popover__arrow" aria-hidden="true"></span>
@@ -704,7 +543,7 @@ export function renderLeagueMapInto(slot, classes, options = {}) {
     const count = root.querySelector('[data-chronicle-count]');
     if (count) {
         count.textContent = String(parts.count);
-        count.setAttribute('aria-label', `${parts.count} parties`);
+        count.closest('button').setAttribute('aria-label', `Open the Party Book: ${parts.count} ${parts.count === 1 ? 'party' : 'parties'}`);
     }
     return root;
 }
@@ -733,7 +572,16 @@ export function renderSealedLeagueMapInto(slot, note = '') {
         const shown = root;
         import('../styles/quest_world.css').catch(quietly('features/worldMap.js')).then(() => {
             delete shown.dataset.styling;
+            mountQuestScroll(shown);
             arrive(shown);
+            // The land is painted behind the seal, so choosing a class opens it at once.
+            setTimeout(() => {
+                if (!shown.isConnected) return;
+                const tier = resolveSceneTier({ fx: shown.dataset.fx, reducedMotion: false });
+                import('./questWorld/worldScene.js')
+                    .then(({ warmQuestWorld }) => warmQuestWorld(shown.querySelector('.tq-living-map__frame')?.clientWidth || shown.clientWidth, { tier }))
+                    .catch(quietly('features/worldMap.js'));
+            }, 900);
         });
     }
     root.classList.add('is-idle');
@@ -750,8 +598,8 @@ function constrainMapPoint(point) {
 function getLanePoint(routeSegments, progress, lane) {
     const anchor = getRoutePoint(routeSegments, progress);
     const point = constrainMapPoint({
-        x: anchor.x + anchor.normalX * lane * MAP_LANE_GAP,
-        y: anchor.y + anchor.normalY * lane * MAP_LANE_GAP
+        x: anchor.x + anchor.normalX * lane * laneSpread * MAP_LANE_GAP,
+        y: anchor.y + anchor.normalY * lane * laneSpread * MAP_LANE_GAP
     });
     return { anchor, point };
 }
@@ -763,7 +611,7 @@ function getLanePoint(routeSegments, progress, lane) {
 function insidePoint(token) {
     // Past the goal: on the Starward Way, beyond the Portal.
     if (token?.dataset.beyond !== undefined) {
-        const { x, y } = beyondPoint(Number(token.dataset.beyond) || 0, Number(token.dataset.beyondLane) || 0);
+        const { x, y } = beyondPoint(Number(token.dataset.beyond) || 0, (Number(token.dataset.beyondLane) || 0) * laneSpread);
         return constrainMapPoint({ x, y });
     }
     if (token?.dataset.inside === undefined) return null;
@@ -832,11 +680,16 @@ export function rollUpLivingQuestMap({ note = '' } = {}) {
 }
 
 /** The living map controller for the map currently on screen (null when none). */
+/** The race being shown now ({ league, viewer, finished }), or null: live updates wait for it to end. */
+export function getQuestRaceShowing() {
+    return mapMemory.showing || null;
+}
+
 export function getActiveLivingQuestMap() {
     return activeLivingMapController;
 }
 
-export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false, peeking = false } = {}) {
+export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false, peeking = false, viewer = null } = {}) {
     activeLivingMapController?.destroy?.();
     activeLivingMapController = null;
 
@@ -845,10 +698,12 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
     if (root) {
         setIdleNote(root, '');
         // A map that was rolling up when this one took over leaves no pose behind.
-        root.classList.remove('is-idle', 'is-furling', 'is-resealing', 'is-landing');
-        // Peeking at another league: only the parties answer (no realm cards, no road pin).
+        root.classList.remove('is-idle', 'is-furling', 'is-resealing', 'is-landing', 'is-settled', 'is-underway');
+        // Peeking at another league: only the parties answer. The milestones neither
+        // light up nor open, and no card or road pin shows.
         if (peeking) root.dataset.peek = 'true';
         else delete root.dataset.peek;
+        root.querySelectorAll('.zone-trigger, .portal-trigger').forEach((milestone) => { milestone.disabled = peeking; });
     }
     const toSegments = (selector) => [...(root?.querySelectorAll?.(selector) || [])].map((path) => ({
         path,
@@ -972,6 +827,30 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
     const mineToken = tokens.find((token) => token.classList.contains('is-mine'));
     const mineChanged = continuing && Boolean(mineToken) && mapMemory.mineKey !== mineToken.dataset.tokenKey;
     mapMemory.mineKey = mineToken?.dataset.tokenKey || null;
+    const viewerKey = `${viewer?.id || ''}|${viewer?.lesson ? 'lesson' : 'look'}`;
+    if (!continuing || mapMemory.viewerKey !== viewerKey) mapMemory.caughtUp = false;
+    mapMemory.viewerKey = viewerKey;
+    // --- What has happened since this class last looked (questWorld/raceMemory.mjs) ---
+    /** Everyone on one scale: the road (0–100), then the Way beyond the Portal (101–200). */
+    const standings = tokens.map((token) => {
+        const up = token.dataset.beyond !== undefined;
+        const { key, progress, stars } = tokenState(token);
+        return {
+            key, stars, up, token, runner: token, name: token.dataset.name || '', mine: token === mineToken,
+            reach: up ? Math.min(BEYOND_MAX, Number(token.dataset.beyond) || 0) : progress,
+            rank: Number(token.querySelector('.tq-token__rank')?.textContent) || 0
+        };
+    });
+    /** The race to show now, or null when nothing has moved, or a league is only peeked at. */
+    const raceToShow = () => {
+        if (peeking || !leagueKey || mapMemory.caughtUp || reducedMotionQuery.matches || !frame.clientWidth) return null;
+        const news = whatHappened(standings, lastSeen(viewer, leagueKey));
+        return news.kind === 'none' ? null : news;
+    };
+    const markSeen = () => {
+        mapMemory.caughtUp = true;
+        if (!peeking) rememberSeen(viewer, leagueKey, standings);
+    };
     mapMemory.leagueKey = leagueKey || null;
     mapMemory.tokens = new Map(tokens.map((token) => {
         const s = tokenState(token);
@@ -981,6 +860,8 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
     // --- The scroll: the map unrolls from its two rods whenever it is shown afresh ---
     // One custom property drives every moving part (see team_quest_map_living.css),
     // written once per frame so the rods and the map edge stay locked together.
+    const paper = mountQuestScroll(root);
+    const cord = mountCord(root);
     let scrollFrame = 0;
     let scrollMotion = Promise.resolve();
     let revealPromise = null;
@@ -994,16 +875,30 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
         settleScroll?.(false);
         root.style.removeProperty('--tq-open');
         root.dataset.scroll = pose;
-        if (pose === 'rolled') root.classList.remove('is-unsealing', 'is-blooming');
+        paper?.draw(pose === 'open' ? 1 : 0);
+        root.classList.toggle('is-settled', pose === 'open');
+        if (pose === 'rolled') {
+            root.classList.remove('is-unsealing', 'is-blooming');
+            cord?.tie();
+        }
     };
     // The motion in flight. Ending it early (a newer motion, a pose, or destroy)
     // settles its promise with false, so whatever waited on it does not carry on.
     let settleScroll = null;
     let rollingUp = null;
-    const moveScroll = (to, duration, ease) => {
+    /**
+     * Plays a show (scrollShow.mjs) on one clock, picking it up from wherever the
+     * scroll stands. `onTime` maps milliseconds to what happens then.
+     */
+    const playScroll = (show, { total, speed = 1, onTime = {}, onFrame = null }) => {
         cancelAnimationFrame(scrollFrame);
         settleScroll?.(false);
+        // The plaque and the buttons leave before the paper moves.
+        if (show === closingAt) root.classList.remove('is-settled', 'is-underway');
         const from = scrollOpenness();
+        const resting = from === show(0).open;
+        const began = resting ? 0 : whenAt(show, 'open', from, total);
+        const waiting = Object.keys(onTime).map(Number).sort((a, b) => a - b);
         return new Promise((done) => {
             const resolve = (finished = true) => {
                 if (settleScroll !== resolve) return;
@@ -1011,17 +906,22 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
                 done(finished && !destroyed);
             };
             settleScroll = resolve;
-            if (Math.abs(to - from) < 0.001) { resolve(); return; }
-            root.style.setProperty('--tq-open', from.toFixed(4));
-            root.dataset.scroll = 'moving';
-            const span = duration * Math.abs(to - from);
             let start = 0;
+            let before = 0;
             const step = (now) => {
                 if (destroyed) { resolve(false); return; }
+                // A frame the machine missed makes the show wait, never jump.
+                if (before && now - before > 90) start += now - before - 90;
                 start ||= now;
-                const t = Math.min(1, (now - start) / span);
-                root.style.setProperty('--tq-open', (from + (to - from) * ease(t)).toFixed(4));
-                if (t < 1) scrollFrame = requestAnimationFrame(step);
+                before = now;
+                const ms = Math.min(total, began + (now - start) * speed);
+                const moment = show(ms);
+                if (root.dataset.scroll !== 'moving' && moment.open !== (from ? 1 : 0)) root.dataset.scroll = 'moving';
+                root.style.setProperty('--tq-open', moment.open.toFixed(4));
+                paper?.draw(moment.open, { ...moment, ms: show === closingAt ? -1 : ms });
+                onFrame?.(ms);
+                while (waiting.length && waiting[0] <= ms) onTime[waiting.shift()]();
+                if (ms < total) scrollFrame = requestAnimationFrame(step);
                 else resolve();
             };
             scrollFrame = requestAnimationFrame(step);
@@ -1033,42 +933,47 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
         // An open map in view rolls itself up first; one out of sight simply waits rolled.
         const rect = root.getBoundingClientRect();
         const inView = !document.hidden && rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
-        if (inView) scrollMotion = moveScroll(0, SCROLL_FURL_MS, easeInCubic).then((finished) => { if (finished) setScrollPose('rolled'); });
+        if (inView) scrollMotion = playScroll(closingAt, { total: CLOSING.total, speed: SCROLL_FURL_SPEED }).then((finished) => { if (finished) setScrollPose('rolled'); });
         else setScrollPose('rolled');
     }
 
-    /** The ink sketch on the opened paper washes into the painted world. */
-    const bloomInk = () => {
-        root.classList.remove('is-blooming');
-        void root.offsetWidth;
-        root.classList.add('is-blooming');
-        later(() => root.classList.remove('is-blooming'), INK_BLOOM_MS);
-    };
-
     /**
-     * Breaks the seal, unrolls the map and blooms the ink into colour; resolves
-     * as the colour arrives, when the parties set off.
+     * Opens the scroll: the seal melts into stars, the cord is pulled loose, the rolls glide apart and the
+     * painted world washes over the ink drawing. Resolves while the last sparks
+     * still fall, when the parties set off.
      */
     const unrollScroll = () => {
         revealPromise ||= scrollMotion.then(() => new Promise((resolve) => {
-            if (destroyed || root.dataset.scroll === 'open') { resolve(); return; }
+            if (destroyed) { resolve(); return; }
+            // A fresh render over a map that already lies open: its title and buttons stay.
+            if (root.dataset.scroll === 'open') { root.classList.add('is-settled'); resolve(); return; }
             if (reducedMotionQuery.matches) { setScrollPose('open'); resolve(); return; }
+            const tier = root.dataset.fx === 'lite' ? 'lite' : 'full';
+            const times = OPENING[tier];
+            const places = root.dataset.view === 'sky' ? [110, 125, 150, 175, 200].map((at) => beyondPoint(at)) : REALM_PLACES;
+            paper?.opening({
+                tier,
+                season: root.querySelector('.tq-world')?.dataset.season,
+                places: places.map(({ x, y }) => [x / MAP_VIEWBOX_WIDTH, y / MAP_VIEWBOX_WIDTH])
+            });
             root.classList.add('is-unsealing');
-            later(() => {
-                if (destroyed) { resolve(); return; }
-                moveScroll(1, SCROLL_UNROLL_MS, easeUnroll).then((finished) => {
-                    root.classList.remove('is-unsealing');
-                    if (destroyed || !finished) { resolve(); return; }
-                    setScrollPose('open');
-                    bloomInk();
-                    // The rods land at the paper's edges in a puff of dust.
-                    root.classList.remove('is-landing');
-                    void root.offsetWidth;
-                    root.classList.add('is-landing');
-                    later(() => root.classList.remove('is-landing'), SCROLL_LAND_MS);
-                    later(resolve, 260);
-                });
-            }, root.dataset.fx === 'lite' ? SEAL_BREAK_LITE_MS : SEAL_BREAK_MS);
+            playScroll((ms) => openingAt(ms, tier), {
+                total: times.total,
+                onFrame: (ms) => cord?.play(ms - times.pull),
+                onTime: {
+                    [times.wash]: () => root.classList.add('is-blooming'),
+                    // The rolls have come to rest: the plaque drops in, then the buttons, then the parties set off.
+                    [times.part + times.open]: () => {
+                        root.classList.remove('is-unsealing');
+                        root.classList.add('is-settled');
+                    },
+                    [times.go]: resolve
+                }
+            }).then((finished) => {
+                root.classList.remove('is-unsealing', 'is-blooming');
+                if (finished) setScrollPose('open');
+                resolve();
+            });
         }));
         return revealPromise;
     };
@@ -1079,7 +984,8 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
     const syncLeader = () => {
         if (!scene) return;
         const lead = tokens.find((token) => token.classList.contains('is-leader'));
-        const moving = lead && tokenState(lead).progress > 0;
+        // Before and during a first race the pennant would give the ending away.
+        const moving = lead && tokenState(lead).progress > 0 && !root.classList.contains('is-race-ahead');
         scene.setLeader(moving ? { logo: lead.dataset.logo, name: lead.dataset.name } : null);
     };
 
@@ -1173,6 +1079,7 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
     const positionTokens = () => {
         const rect = frame.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
+        laneSpread = Math.min(1.7, Math.max(1, ((tokens[0]?.offsetWidth || 0) * 1.35 * MAP_VIEWBOX_WIDTH) / rect.width / MAP_LANE_GAP));
         tokens.forEach((token) => placeToken(token, rect));
     };
 
@@ -1224,11 +1131,237 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
         if (offscreen || pageHidden) animation.pause();
     };
 
+    // --- The journey as a show (questWorld/journeyShow.js) ---
+    let show = null;
+    /** Walks a party in from the edge of the map to its place on the starting line. */
+    const enterRace = ({ runner }, { start, quick = false }) => {
+        const rect = frame.getBoundingClientRect();
+        runner.style.transform = mapTransform(start, rect);
+        const animation = runner.animate(
+            [{ transform: mapTransform({ x: start.x - 420, y: start.y + 26 }, rect) }, { transform: mapTransform(start, rect) }],
+            { duration: quick ? 620 : 920, easing: 'cubic-bezier(0.2, 0.6, 0.4, 1)', fill: 'backwards' }
+        );
+        activeAnimations.add(animation);
+        const settle = () => activeAnimations.delete(animation);
+        animation.addEventListener('finish', settle, { once: true });
+        animation.addEventListener('cancel', settle, { once: true });
+    };
+    const moveAlong = (animations) => animations.forEach((animation) => {
+        activeAnimations.add(animation);
+        const settle = () => activeAnimations.delete(animation);
+        animation.addEventListener('finish', settle, { once: true });
+        animation.addEventListener('cancel', settle, { once: true });
+    });
+    const smoothStep = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
+    /** Moves a party through `points`; its boots, and the wind behind them, turn with the road. */
+    const runThrough = (token, legs, points, duration, arrived) => {
+        const rect = frame.getBoundingClientRect();
+        const run = token.animate(points.map((point) => ({
+            transform: `${mapTransform(point, rect)} scale(${point.size ?? 1})`,
+            opacity: point.show ?? 1
+        })), { duration, fill: arrived ? 'backwards' : 'both' });
+        let facing = 1;
+        const turns = legs.animate(points.map((point, i) => {
+            const ahead = (points[i + 1] || point).x - point.x;
+            if (Math.abs(ahead) > 1) facing = Math.sign(ahead);
+            return { transform: `scaleX(${facing})`, easing: 'step-end' };
+        }), { duration, fill: 'both' });
+        moveAlong([run, turns]);
+        if (!arrived) return;
+        run.addEventListener('finish', () => {
+            if (destroyed) return;
+            token.classList.add('is-arrived');
+            later(() => token.classList.remove('is-arrived'), 1100);
+        }, { once: true });
+    };
+    const RACE_FRAMES = 56;
+    /** Races a party along the road, from the starting line or from where it was last seen, to where it stands now. */
+    const raceOn = ({ runner }, leg, legs, count) => {
+        const { start, place = 0, solo, gait, duration, from, to, through } = leg;
+        const rect = frame.getBoundingClientRect();
+        const { lane } = tokenState(runner);
+        const inside = through ? PORTAL : insidePoint(runner);
+        // One who passes a standing party keeps to its own lane beside it.
+        const side = solo ? 0 : leg.side || 0;
+        const ease = (t) => shareAt(leg, t);
+        const frames = Math.min(260, Math.max(RACE_FRAMES, Math.round(duration / 60)));
+        // On the road itself every step counts; beside it a party swings round the bends in a wide, calm arc.
+        const way = Array.from({ length: frames + 1 }, (_, i) => {
+            const t = i / frames;
+            // Side by side on the road (or swinging out to pass), then each to its own spot.
+            // Two in a duel keep to their own side of the road until it is over.
+            const settled = smoothStep((t - 0.8) / 0.2);
+            const beside = side ? side * 0.46 * smoothStep(t / 0.2) * (1 - settled) + lane * settled : start ? ((place % 3) - 1) * 0.35 + (lane - ((place % 3) - 1) * 0.35) * smoothStep((t - 0.75) / 0.25) : lane + Math.sin(Math.PI * t) * 0.25;
+            const { anchor, point } = getLanePoint(routeSegments, from + (to - from) * ease(t), beside);
+            return { anchor, dx: point.x - anchor.x, dy: point.y - anchor.y };
+        });
+        const reach = Math.max(1, Math.round((frames * 620) / duration));
+        const turn = Math.max(1, Math.round((frames * 170) / duration));
+        const points = way.map((_, i) => {
+            const t = i / frames;
+            // The window narrows towards both ends, so it starts and stops exactly where it belongs.
+            const wide = Math.min(reach, i, frames - i);
+            const near = way.slice(i - wide, i + wide + 1);
+            // A hairpin is run round, not snapped round.
+            const tight = Math.min(turn, wide);
+            const bend = way.slice(i - tight, i + tight + 1);
+            const point = {
+                x: bend.reduce((sum, step) => sum + step.anchor.x, 0) / bend.length + near.reduce((sum, step) => sum + step.dx, 0) / near.length,
+                y: bend.reduce((sum, step) => sum + step.anchor.y, 0) / bend.length + near.reduce((sum, step) => sum + step.dy, 0) / near.length
+            };
+            const joined = start ? smoothStep(t / 0.24) : 1;
+            let x = start ? start.x + (point.x - start.x) * joined : point.x;
+            let y = start ? start.y + (point.y - start.y) * joined : point.y;
+            if (!inside) return { x, y };
+            // Through the Portal: it steps on into the light, and out of sight when it stands beyond.
+            const deep = smoothStep((t - 0.93) / 0.07);
+            x += (inside.x - x) * deep;
+            y += (inside.y - y) * deep;
+            return through ? { x, y, size: 1 - deep * 0.8, show: 1 - deep } : { x, y };
+        });
+        placeToken(runner, rect);
+        runThrough(runner, legs, points, duration, !through);
+        magic?.walk({ from, to, duration, ease, dust: gait !== 'walk', max: count > 6 ? 12 : 22 });
+    };
+    /** Climbs a party up the Starward Way, out of the Portal's light or from where it was last seen. */
+    const climbOn = ({ token }, leg, legs) => {
+        const side = leg.solo ? 0 : leg.side || 0;
+        const { duration, from, to } = leg;
+        const frames = Math.min(260, Math.max(RACE_FRAMES, Math.round(duration / 60)));
+        const rect = frame.getBoundingClientRect();
+        const lane = (Number(token.dataset.beyondLane) || 0) * laneSpread;
+        // From where it took its bow, over the Portal's light.
+        const perch = leg.perch || beyondPoint(100);
+        const points = Array.from({ length: frames + 1 }, (_, i) => {
+            const t = i / frames;
+            const point = constrainMapPoint(beyondPoint(from + (to - from) * shareAt(leg, t), (from > 100 ? lane : lane * t) * (side ? smoothStep((t - 0.88) / 0.12) : 1) + side * 0.46 * laneSpread * smoothStep(t / 0.2) * (1 - smoothStep((t - 0.88) / 0.12))));
+            if (from > 100) return { x: point.x, y: point.y };
+            const out = smoothStep(t / 0.2);
+            return { x: perch.x + (point.x - perch.x) * out, y: perch.y + (point.y - perch.y) * out };
+        });
+        placeToken(token, rect);
+        runThrough(token, legs, points, duration, true);
+    };
+    /** Bursts a party out of the Portal's light: up past its place, turning, then down onto it. */
+    const riseOut = ({ token }, { x, y, to, duration }) => {
+        const rect = frame.getBoundingClientRect();
+        const spot = (at) => mapTransform(constrainMapPoint(at), rect);
+        const high = { x: to.x, y: to.y - 110 };
+        token.style.transform = spot(to);
+        moveAlong([token.animate([
+            { transform: `${mapTransform({ x, y }, rect)} rotate(0deg) scale(0.1)`, opacity: 0, easing: 'ease-out' },
+            { transform: `${mapTransform({ x: x + (to.x - x) * 0.2, y: y - 60 }, rect)} rotate(90deg) scale(0.5)`, opacity: 1, offset: 0.12, easing: 'cubic-bezier(0.2, 0.7, 0.4, 1)' },
+            { transform: `${spot(high)} rotate(720deg) scale(1.35)`, opacity: 1, offset: 0.62, easing: 'cubic-bezier(0.5, 0, 0.6, 1)' },
+            { transform: `${spot({ x: to.x, y: to.y + 12 })} rotate(720deg) scale(0.96)`, opacity: 1, offset: 0.86, easing: 'ease-out' },
+            { transform: `${spot(to)} rotate(720deg) scale(1)`, opacity: 1 }
+        ], { duration, fill: 'backwards' })]);
+    };
+    /** Stands a party where it was when the class last looked. */
+    const standAt = ({ token, runner }, reach) => {
+        const rect = frame.getBoundingClientRect();
+        if (reach > 100) token.style.transform = mapTransform(constrainMapPoint(beyondPoint(reach, (Number(token.dataset.beyondLane) || 0) * laneSpread)), rect);
+        else runner.style.transform = mapTransform(getLanePoint(routeSegments, reach, tokenState(runner).lane).point, rect);
+    };
+    /** A party beyond the Portal runs the road too: this stands in for it there. */
+    const standIn = (token) => {
+        const runner = token.cloneNode(true);
+        ['data-beyond', 'data-beyond-lane', 'data-map-token', 'aria-label', 'aria-haspopup', 'aria-expanded'].forEach((name) => runner.removeAttribute(name));
+        runner.classList.remove('is-beyond', 'is-crowned', 'is-celestial', 'is-inside');
+        runner.querySelectorAll('.tq-token__rays, .tq-token__motes, .tq-token__inside').forEach((el) => el.remove());
+        runner.setAttribute('aria-hidden', 'true');
+        runner.tabIndex = -1;
+        runner.dataset.progress = '100';
+        root.querySelector('.tq-class-token-layer')?.appendChild(runner);
+        placeToken(runner, frame.getBoundingClientRect());
+        return runner;
+    };
+    /** Shows a race (raceMemory.mjs says what moved). Resolves with how it ended: 'whole', 'skipped', 'seen' or 'left'. */
+    const playShow = async (news, endView = homeView()) => {
+        const story = raceStory(news);
+        const plan = planJourney(news.entries, { kind: news.kind, hero: story.hero, endView, style: story.style, own: story.own });
+        if (plan.startView !== view) await setView(plan.startView, { rise: false });
+        if (destroyed) return 'left';
+        const ahead = leaderProgress();
+        root.classList.add('is-underway', 'is-race-ahead');
+        syncLeader();
+        root.dataset.mapReady = 'true';
+        positionTokens();
+        const onRoad = new Set(plan.runs.map((run) => run.key));
+        const climbing = new Set(plan.climbs.map((leg) => leg.key));
+        const parties = news.entries.map((entry) => ({ ...entry, runner: entry.up && onRoad.has(entry.key) ? standIn(entry.token) : entry.token }));
+        // Whoever is about to move stays out of sight until the show has put it where it starts.
+        parties.forEach(({ key, token, runner }) => {
+            if (onRoad.has(key)) runner.classList.add('is-waiting');
+            if (climbing.has(key)) token.classList.add('is-waiting');
+        });
+        updateExploration(plan.knownBefore);
+        const clear = () => parties.forEach(({ token, runner }) => {
+            token.classList.remove('is-waiting');
+            if (runner !== token) runner.remove();
+        });
+        let conductor = null;
+        try {
+            conductor = await import('./questWorld/journeyShow.js');
+        } catch (error) {
+            console.warn('The race could not load; the parties simply stand where they are.', error);
+        }
+        const crown = () => { root.classList.remove('is-race-ahead'); syncLeader(); };
+        if (destroyed || !conductor || root.dataset.scroll === 'rolled') {
+            clear();
+            crown();
+            if (!destroyed) standStill();
+            return conductor ? 'left' : 'seen';
+        }
+        const playing = conductor.playJourneyShow({
+            root,
+            frame,
+            tier: root.dataset.fx === 'lite' ? 'lite' : 'full',
+            magic,
+            scene,
+            plan,
+            parties,
+            ...story,
+            stand: standAt,
+            enter: enterRace,
+            race: (party, run, legs) => raceOn(party, run, legs, plan.runs.length),
+            climb: climbOn,
+            rise: riseOut,
+            crown,
+            show: (next, { cut = false } = {}) => { setView(next, { animate: !cut, rise: false, during: true }); },
+            wake: (progress) => { if (progress > lastExplored) updateExploration(progress); },
+            veil: () => updateExploration(0),
+            greet: (gate) => celebrateWaypoint(gate),
+            land: (how) => {
+                if (how === 'whole') return;
+                [...activeAnimations].forEach((animation) => animation.cancel());
+                positionTokens();
+                updateExploration(ahead);
+                if (how === 'skipped') setView(plan.endView, { rise: false, during: true });
+            }
+        });
+        show = playing;
+        mapMemory.showing = { league: leagueKey, viewer: viewer?.id || '', finished: playing.finished };
+        const how = await playing.finished;
+        if (show === playing) show = null;
+        mapMemory.showing = null;
+        return how;
+    };
+    /** The view this class belongs in: the sky when it stands beyond the Portal. */
+    const homeView = () => (mineToken && mineToken.dataset.beyond !== undefined ? 'sky' : 'land');
+    /** Nothing new to show: everyone stands in place, the road lit as far as it is known. */
+    const standStill = () => {
+        positionTokens();
+        root.dataset.mapReady = 'true';
+        root.classList.add('is-underway');
+        updateExploration(leaderProgress());
+    };
+
     const playJourney = ({ fromStart = false } = {}) => {
         const rect = frame.getBoundingClientRect();
         const reduced = reducedMotionQuery.matches;
         positionTokens();
         root.dataset.mapReady = 'true';
+        root.classList.add('is-underway');
         if (!rect.width || reduced) {
             updateExploration(leaderProgress());
             return;
@@ -1287,7 +1420,7 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
         let index = 0;
         ordered.forEach((token) => {
             const to = Number(token.dataset.beyond) || 0;
-            const lane = Number(token.dataset.beyondLane) || 0;
+            const lane = (Number(token.dataset.beyondLane) || 0) * laneSpread;
             const before = fromStart ? null : previous.get(token.dataset.tokenKey);
             const from = Math.min(to, before && before.reach >= 100 ? before.reach : 100);
             if (!fromStart && before && Math.abs(to - from) < 0.05) return;
@@ -1341,9 +1474,10 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
     };
 
     /** Moves between the map and the Crystal Sky. Resolves when the camera has arrived. */
-    const setView = (next, { animate = true, rise = true } = {}) => {
+    const setView = (next, { animate = true, rise = true, during = false } = {}) => {
         const target = next === 'sky' && hasSky ? 'sky' : 'land';
         if (target === view && !vistaAnimations.length) return Promise.resolve(false);
+        if (!during) show?.stop('seen');
         closePopover();
         hideTip({ now: true });
         if (scene?.camera && scene.camera.state.zoom > 1.001) scene.camera.home('drag');
@@ -1353,7 +1487,7 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
         if (!motion) {
             root.classList.remove('is-vista-moving');
             writeView(target);
-            if (target === 'sky' && rise && root.dataset.scroll === 'open') riseSky({ fromStart: true });
+            if (target === 'sky' && rise && root.dataset.scroll === 'open') riseSky();
             return Promise.resolve(true);
         }
         const up = target === 'sky';
@@ -1391,8 +1525,6 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
                 options
             ));
         }
-        // The parties rise into view while the sky is still arriving.
-        if (up && rise) later(() => { if (!destroyed && vistaAnimations.length) riseSky({ fromStart: true }); }, options.duration * 0.45);
         const finished = vistaAnimations[0].finished.then(() => true, () => false);
         return finished.then((done) => {
             if (!done || destroyed) return false;
@@ -1410,7 +1542,12 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
     const mineInSky = Boolean(mineToken && mineToken.dataset.beyond !== undefined);
     const mineWasInSky = Boolean(mineToken && (previous.get(mineToken.dataset.tokenKey)?.reach || 0) >= 101);
     const remembered = continuing && mapMemory.view === 'sky' && hasSky ? 'sky' : 'land';
-    const opening = !hasSky ? 'land' : continuing ? remembered : (mineInSky ? 'sky' : 'land');
+    // A race waiting to be shown decides where the map opens (usually on the road).
+    const waiting = raceToShow();
+    const waitingView = waiting && planJourney(waiting.entries, { kind: waiting.kind, hero: raceStory(waiting).hero, endView: mineInSky ? 'sky' : 'land' }).startView;
+    root.classList.toggle('is-race-ahead', Boolean(waiting));
+    syncLeader();
+    const opening = !hasSky ? 'land' : continuing ? remembered : waitingView || (mineInSky ? 'sky' : 'land');
     let viewAfterStart = null;
     if (hasSky && continuing && !mineChanged && mineInSky && !mineWasInSky) viewAfterStart = 'sky';
     if (hasSky && continuing && mineChanged) viewAfterStart = mineInSky ? 'sky' : 'land';
@@ -1468,8 +1605,24 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
         journeyPlayed = true;
         positionStaticElements();
         updateWaypointStates();
-        playJourney();
-        if (view === 'sky') riseSky({ fromStart: !continuing });
+        const news = raceToShow();
+        if (news) {
+            updateMotionState();
+            playShow(news).then((how) => {
+                // Cut short by leaving the map: the race waits for the next look.
+                if (how !== 'left') markSeen();
+                if (!destroyed) later(probeFrameRate, 1200);
+            });
+            return;
+        }
+        // Someone is looking on: a live update walks the parties on from where they were drawn.
+        if (continuing && mapMemory.caughtUp) {
+            playJourney();
+            if (view === 'sky') riseSky();
+        } else standStill();
+        root.classList.remove('is-race-ahead');
+        syncLeader();
+        markSeen();
         if (viewAfterStart) later(() => { if (!destroyed) setView(viewAfterStart); }, 450);
         updateMotionState();
         if (!continuing) later(probeFrameRate, 2600);
@@ -1498,6 +1651,10 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
 
     const positionPopover = () => {
         if (!openToken || !popover || popover.hidden) return;
+        if (popover.dataset.mode === 'book') {
+            placeBook(popover, root, openToken);
+            return;
+        }
         const rootRect = root.getBoundingClientRect();
         const disc = (openToken.querySelector('.tq-token__disc') || openToken).getBoundingClientRect();
         const width = popover.offsetWidth;
@@ -1526,15 +1683,17 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
         openToken = null;
         pinned = false;
         mapMemory.pinnedKey = null;
-        popover.dataset.state = 'closed';
+        const wasBook = popover.dataset.mode === 'book';
+        popover.dataset.state = wasBook && !reducedMotionQuery.matches ? 'closing' : 'closed';
         popover.dataset.pinned = 'false';
+        root.classList.remove('is-book-open');
         magic?.focusParty(null);
         scene?.release();
         // Its own timer: a later hover-out must not cancel the card actually going away.
         clearTimeout(collapseTimer);
         collapseTimer = later(() => {
             if (!openToken) popover.hidden = true;
-        }, 180);
+        }, wasBook ? 320 : 180);
         if (restoreFocus) {
             restoringFocus = true;
             token.focus({ preventScroll: true });
@@ -1542,32 +1701,66 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
         }
     };
 
-    const openPopover = (token, { pin = false } = {}) => {
+    /** Where a party stands, in world units, for the picture in its book. */
+    const standingAt = (token) => insidePoint(token) || getLanePoint(routeSegments, Number(token.dataset.progress) || 0, 0).point;
+
+    /**
+     * Hover shows a party's travel tag; a press (`pin`) opens its pop-up book over the map.
+     * `turn` = -1 | 1 when the page turns to a neighbour; `instant` puts a book back after a live update.
+     */
+    const openPopover = (token, { pin = false, turn = 0, instant = false } = {}) => {
         if (!popover || !popoverBody) return;
         if (typeof hideTip === 'function') hideTip({ now: true });
         clearTimeout(hideTimer);
         clearTimeout(showTimer);
         clearTimeout(collapseTimer);
-        if (openToken !== token) {
-            const template = root.querySelector(`template[data-card-for="${CSS.escape(token.dataset.tokenKey)}"]`);
+        pinned = pin || pinned;
+        const mode = pinned ? 'book' : 'tag';
+        if (openToken !== token || popover.dataset.mode !== mode) {
+            const template = root.querySelector(`template[data-${pinned ? 'card' : 'tag'}-for="${CSS.escape(token.dataset.tokenKey)}"]`);
             if (!template) return;
             openToken?.classList.remove('is-selected');
             openToken?.setAttribute('aria-expanded', 'false');
-            popoverBody.replaceChildren(template.content.cloneNode(true));
-            openToken = token;
             popover.dataset.state = 'closed';
+            popover.dataset.mode = mode;
+            popover.toggleAttribute('data-instant', instant);
+            if (turn) popover.dataset.turn = String(turn);
+            else delete popover.dataset.turn;
+            const leaving = turn ? popoverBody.querySelector('[data-party-book]') : null;
+            popoverBody.replaceChildren(template.content.cloneNode(true));
+            if (leaving) leafAway(popoverBody, leaving);
+            openToken = token;
+            if (pinned && token.dataset.beyond === undefined) paintBookPlace(popover, root, standingAt(token));
         }
-        pinned = pin || pinned;
+        popover.setAttribute('aria-label', pinned ? `${token.dataset.name}: quest party` : 'Quest party');
         popover.dataset.pinned = pinned ? 'true' : 'false';
         if (pinned) mapMemory.pinnedKey = token.dataset.tokenKey;
+        root.classList.toggle('is-book-open', pinned);
         token.classList.add('is-selected');
         token.setAttribute('aria-expanded', 'true');
         magic?.focusParty(token.dataset.tokenKey);
         popover.hidden = false;
         positionPopover();
-        requestAnimationFrame(() => {
+        if (instant || turn) {
+            popover.dataset.state = 'open';
+            return;
+        }
+        const show = () => requestAnimationFrame(() => {
             if (openToken === token) popover.dataset.state = 'open';
         });
+        if (pinned) bookPicturesReady(popover).then(show);
+        else show();
+    };
+
+    /** Turns the book to the next (1) or previous (-1) party, in the order of the race. */
+    const turnBook = (step) => {
+        if (!openToken || !pinned) return;
+        const keys = [...root.querySelectorAll('template[data-card-for]')].map((el) => el.dataset.cardFor);
+        const key = keys[(keys.indexOf(openToken.dataset.tokenKey) + step + keys.length) % keys.length];
+        const token = tokens.find((candidate) => candidate.dataset.tokenKey === key);
+        if (!token || token === openToken) return;
+        openPopover(token, { pin: true, turn: step });
+        popover.querySelector(`[data-book-turn="${step}"]`)?.focus({ preventScroll: true });
     };
 
     const scheduleClose = () => {
@@ -1596,7 +1789,7 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
             }
             openPopover(token, { pin: true });
             // Keyboard activation (Enter/Space) moves focus into the card so its button is reachable.
-            if (event.detail === 0) requestAnimationFrame(() => popover?.querySelector('[data-open-chronicle]')?.focus({ preventScroll: true }));
+            if (event.detail === 0) requestAnimationFrame(() => popover?.querySelector('[data-book-turn="1"], [data-book-close]')?.focus({ preventScroll: true }));
         });
         on(token, 'focus', () => {
             if (!restoringFocus && token.matches(':focus-visible') && !pinned) openPopover(token);
@@ -1614,7 +1807,23 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
             if (popover.contains(event.relatedTarget) || tokens.includes(event.relatedTarget)) return;
             scheduleClose();
         });
+        on(popover, 'keydown', (event) => {
+            const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+            if (!step || popover.dataset.mode !== 'book') return;
+            event.preventDefault();
+            event.stopPropagation();
+            turnBook(step);
+        });
         on(popover, 'click', (event) => {
+            if (event.target.closest('[data-book-close]')) {
+                closePopover({ restoreFocus: event.detail === 0 });
+                return;
+            }
+            const turn = event.target.closest('[data-book-turn]');
+            if (turn) {
+                turnBook(Number(turn.dataset.bookTurn));
+                return;
+            }
             const guardian = event.target.closest('[data-face-guardian]');
             if (guardian) {
                 const classId = guardian.dataset.faceGuardian;
@@ -1629,11 +1838,14 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
                 if (classData) import('./portalMoments.js').then(({ openCrossingStory }) => openCrossingStory(classData)).catch(quietly('features/worldMap.js'));
                 return;
             }
-            const cta = event.target.closest('[data-open-chronicle]');
-            if (!cta) return;
-            const classId = cta.dataset.openChronicle;
-            closePopover();
-            root.dispatchEvent(new CustomEvent('tq:open-chronicle', { bubbles: true, detail: { classId } }));
+        });
+        // The Party Book button opens it at your class, or at the party in front.
+        on(root, 'click', (event) => {
+            if (!event.target.closest('[data-open-book]')) return;
+            const token = tokens.find((el) => el.classList.contains('is-mine')) || tokens.find((el) => el.classList.contains('is-leader')) || tokens[0];
+            if (!token) return;
+            openPopover(token, { pin: true });
+            if (event.detail === 0) requestAnimationFrame(() => popover.querySelector('[data-book-turn="1"], [data-book-close]')?.focus({ preventScroll: true }));
         });
     }
 
@@ -1798,14 +2010,15 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
     if (replayButton) {
         on(replayButton, 'click', () => {
             closePopover();
+            show?.stop();
             [...activeAnimations].forEach((animation) => animation.cancel());
             replayButton.classList.remove('is-spinning');
             void replayButton.offsetWidth;
             replayButton.classList.add('is-spinning');
             if (reducedMotionQuery.matches) return;
             positionTokens();
-            if (view === 'sky') riseSky({ fromStart: true });
-            else playJourney({ fromStart: true });
+            // The whole race from the start of the road, ending in the view it was called from.
+            if (leaderProgress() > 0) playShow(whatHappened(standings, null), view);
         });
     }
 
@@ -1828,15 +2041,15 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
     const artReady = worldAlreadyReady
         ? Promise.resolve()
         : Promise.race([
-            scenePromise.then((mounted) => mounted?.ready),
+            scenePromise.then((mounted) => mounted?.ready).then(() => paper?.ready?.()).catch(() => {}),
             // The first visit on a device paints the world (a second or two on a slow
             // machine); after that it comes from the device cache at once.
             new Promise((done) => later(done, 6000))
         ]).then(() => { markArtReady(); });
 
     /**
-     * The page glides down so the sealed scroll sits in the middle of the view
-     * as it opens (or with its top in view, when the map is taller than the view).
+     * The page glides down just far enough to show the whole scroll as it opens
+     * (or its top, when the map is taller than the view).
      */
     const centreScrollInView = () => {
         const scroller = root.closest('main');
@@ -1844,10 +2057,12 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
         const view = scroller.getBoundingClientRect();
         const rect = root.getBoundingClientRect();
         if (!rect.height || !view.height) return;
-        const margin = 12;
+        // The finials stand a little proud of the map at both ends.
+        const margin = 18;
+        const fromTop = rect.top - view.top;
         const offset = rect.height + margin * 2 <= view.height
-            ? (rect.top - view.top) - (view.height - rect.height) / 2
-            : (rect.top - view.top) - margin;
+            ? Math.max(0, fromTop + rect.height + margin - view.height)
+            : fromTop - margin;
         const top = Math.min(scroller.scrollHeight - scroller.clientHeight, Math.max(0, scroller.scrollTop + offset));
         if (Math.abs(top - scroller.scrollTop) < 8) return;
         scroller.scrollTo({ top, behavior: reducedMotionQuery.matches ? 'auto' : 'smooth' });
@@ -1858,6 +2073,7 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
         offscreen = !entry?.isIntersecting;
         // Leaving the tab rolls the map back up, so the next visit opens it again.
         if (offscreen && entry && !entry.boundingClientRect.width && !reducedMotionQuery.matches) {
+            show?.stop();
             closePopover();
             setScrollPose('rolled');
             scrollMotion = Promise.resolve();
@@ -1871,10 +2087,14 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
     intersectionObserver.observe(root);
 
     let resizeFrame = 0;
+    let sizeSeen = '';
     const resizeObserver = new ResizeObserver(() => {
         cancelAnimationFrame(resizeFrame);
         resizeFrame = requestAnimationFrame(() => {
             magic?.refresh();
+            const size = `${frame.clientWidth}x${frame.clientHeight}`;
+            if (sizeSeen && size !== sizeSeen) show?.stop('seen');
+            sizeSeen = size;
             if (scene?.camera && scene.camera.state.zoom > 1.001) scene.camera.home('drag');
             positionStaticElements();
             positionTokens();
@@ -1903,7 +2123,7 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
     // A live update redraws the parties; keep the card the teacher pinned open.
     if (pinnedKeyToRestore) {
         const token = tokens.find((candidate) => candidate.dataset.tokenKey === pinnedKeyToRestore);
-        if (token) requestAnimationFrame(() => { if (!destroyed) openPopover(token, { pin: true }); });
+        if (token) openPopover(token, { pin: true, instant: true });
     }
 
     const controller = {
@@ -1945,6 +2165,7 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
                 setIdleNote(root, note);
                 return rollingUp;
             }
+            show?.stop();
             closePopover();
             hideTip({ now: true });
             magic?.focusParty(null);
@@ -1957,19 +2178,18 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
                 setScrollPose('rolled');
                 return Promise.resolve(true);
             }
-            root.classList.remove('is-landing', 'is-blooming');
+            root.classList.remove('is-blooming');
             root.classList.add('is-furling');
-            // First the colours drain back to ink and the buttons fold away, then the
-            // rods roll in. Plain timers, so a takeover (destroy) still settles this.
-            const drained = new Promise((resolve) => { setTimeout(() => resolve(!destroyed), SCROLL_DRAIN_MS); });
-            rollingUp = drained
-                .then((ok) => (ok ? moveScroll(0, SCROLL_ROLL_UP_MS, easeFurl) : false))
+            root.classList.remove('is-settled', 'is-underway');
+            // The colours draw back into the ink and the buttons fold away while the
+            // rolls come in after them. The timer settles this should a takeover stop the frames.
+            rollingUp = playScroll(closingAt, { total: CLOSING.total })
                 .then((finished) => new Promise((resolve) => {
                     root.classList.remove('is-furling');
                     // A newer map took over while this one rolled up: leave the scroll to it.
                     if (destroyed || !finished) { rollingUp = null; resolve(false); return; }
                     setScrollPose('rolled');
-                    // The rods knock together, the ribbon is tied and the seal stamped on.
+                    // The rods knock together, the cord is tied and the seal stamped on.
                     root.classList.add('is-resealing');
                     setTimeout(() => {
                         root.classList.remove('is-resealing');
@@ -1980,6 +2200,8 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
             return rollingUp;
         },
         destroy() {
+            show?.stop();
+            show = null;
             destroyed = true;
             magic?.destroy();
             magic = null;

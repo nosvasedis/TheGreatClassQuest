@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>
+    // ?month=12 shows the map as it looks that month (the page's clock moves, nothing else).
+    (() => { const m = Number(new URLSearchParams(location.search).get('month')); if (!m) return; const Real = Date; const shift = new Real(new Real().getFullYear(), m - 1, 12, 12).getTime() - Real.now();
+      window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + shift); } static now() { return Real.now() + shift; } }; })();
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Quest World preview</title>

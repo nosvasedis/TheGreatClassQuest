@@ -6,6 +6,8 @@ import { getLogTabCopy } from '../../config/tiers/features.js';
 import { renderAwardStarsStudentList } from './award.js';
 import { syncHeaderClassSelector } from '../headerClassSelector.js';
 import { getLeaderboardEffectiveLeague } from '../../state.js';
+import { getQuestLeagueDefinition } from '../../constants.js';
+import { setQuestHeaderLeague } from './questHeader.mjs';
 import { renderLearnedTodayHtml } from '../../features/learnedToday.js';
 import { mountCampfireEntry } from '../../features/campfireEntry.js';
 import { getCrownControlState, isAwaitingAdventurePage, normalizeChroniclerText } from '../../features/adventurePageCore.mjs';
@@ -631,7 +633,10 @@ export function updateAllLeagueSelectors() {
                 : '';
             // The plate keeps its emblem and kicker; only the league line changes.
             const line = btn.querySelector('.league-bar__pick') || btn;
-            line.innerHTML = `<span class="league-bar__pick-name">${label}</span>${peekTag}<i class="fas fa-chevron-down league-bar__pick-caret" aria-hidden="true"></i>`;
+            const html = `<span class="league-bar__pick-name">${label}</span>${peekTag}<i class="fas fa-chevron-down league-bar__pick-caret" aria-hidden="true"></i>`;
+            // Redrawn only on a real change, so the new league's arrival plays once.
+            if (line.__leagueHtml !== html) { line.innerHTML = html; line.__leagueHtml = html; }
+            setQuestHeaderLeague(btn, getQuestLeagueDefinition(effective)?.pickerIcon);
             btn.classList.toggle('is-unset', !effective);
             btn.classList.toggle('is-peeking', peeking);
         }

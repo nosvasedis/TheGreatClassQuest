@@ -2,9 +2,9 @@
  * Quest World scene: mounts the living world into the Team Quest map.
  *
  * Loaded lazily by features/worldMap.js.
- * - The land is a finished painting per season (worldArt.mjs), drawn once into
- *   a canvas by worldPainter.js; the light of the moment is a cheap grade of
- *   it, with the night lights (windows, lamps, the stair) added after dusk.
+ * - The land is a 3D model drawn in code (land/*), painted once for the season
+ *   and the light of the moment in a background worker and kept on the device
+ *   (worldPainter.js); when the light changes, the next painting fades in.
  * - The sky is the app's own sky: the shared scene from skyWeatherStage.js
  *   (live weather + sun times, the same one the header, Home card and
  *   projector paint) and its palette tokens on <html> (--wx-*). The sun walks
@@ -20,9 +20,10 @@
  */
 
 import '../../styles/quest_world.css';
-import { PAINTED_PROPS, WORLD_SEED, buildWorldArt } from './worldArt.mjs';
+import { CLOUD_PROPS, WORLD_SEED, buildWorldArt, propImg } from './worldArt.mjs';
 import { leagueTouchKey, leagueTouchSprites } from './leagueTouches.mjs';
-import { bakeWidthFor, bakeWorld, gradeInto } from './worldPainter.js';
+import { MONTH_LOOKS, monthLookFor } from './monthLook.mjs';
+import { bakeWidthFor, dressProps, forgetLands, gradeInto, paintLand, readyLand } from './worldPainter.js';
 import {
     WORLD_H,
     WORLD_W,
@@ -31,8 +32,7 @@ import {
     landGrade,
     litLanternCount,
     realmStates,
-    scenePlan,
-    seasonFor
+    scenePlan
 } from './worldGeometry.mjs';
 import { QUEST_MAP_ZONES } from '../questMapZones.mjs';
 import { CAMERA_LIMITS, cameraOn, clampCamera, zoomAround } from './mapJourney.mjs';
@@ -48,19 +48,6 @@ function getArt(season) {
     return artBySeason.get(season);
 }
 
-/** Loaded day pictures shared by every map on the page (keyed by season + size). */
-const bakes = new Map();
-function getBake(art, width) {
-    const key = `${art.season}:${width}`;
-    if (!bakes.has(key)) {
-        bakes.set(key, bakeWorld(art, { width }).catch((error) => {
-            bakes.delete(key);
-            throw error;
-        }));
-    }
-    return bakes.get(key);
-}
-
 const pct = (value, total) => `${((value / total) * 100).toFixed(3)}%`;
 const boxStyle = ({ x, y, w, h }) => `left:${pct(x, WORLD_W)};top:${pct(y, WORLD_H)};width:${pct(w, WORLD_W)};height:${pct(h, WORLD_H)}`;
 
@@ -69,9 +56,9 @@ function spriteHtml(sprite) {
     return `<div class="tq-sp tq-sp--${sprite.kind}${sprite.flip ? ' is-flipped' : ''}" data-sprite="${sprite.id}" style="${style}" aria-hidden="true">${sprite.html}</div>`;
 }
 
-const cloudImg = (index) => `<img src="${PAINTED_PROPS.clouds[index % PAINTED_PROPS.clouds.length]}" alt="" draggable="false" decoding="async">`;
+const cloudImg = (index) => propImg(CLOUD_PROPS[index % CLOUD_PROPS.length]);
 
-/** A realm nobody has reached hides under painted clouds that part when the first party arrives. */
+/** A realm nobody has reached hides under clouds that part when the first party arrives. */
 function mistHtml(mist) {
     const blobs = mist.blobs.map(([x, y, w, cloud], i) => (
         `<span class="tq-mist__puff" style="left:${(x * 100).toFixed(1)}%;top:${(y * 100).toFixed(1)}%;width:${(w * 100).toFixed(1)}%;--part:${x < 0.5 ? -1 : 1};--i:${i}">${cloudImg(cloud)}</span>`
@@ -94,7 +81,7 @@ export function mapCloudCount(cover, tier) {
     return tier === 'full' ? count : Math.max(1, Math.round(count * 0.5));
 }
 
-// Which painted cloud each weather leans on: wide flat banks when it is grey,
+// Which cloud each weather leans on: wide flat banks when it is grey,
 // tall heaps before a storm, small fair-weather puffs on a bright day.
 const CLOUDS_BY_TONE = {
     fair: [3, 2, 0, 3, 1],
@@ -147,6 +134,15 @@ export function skyBodyPosition(progress) {
     return { x: 6 + p * 88, y: 30 - Math.sin(p * Math.PI) * 25 };
 }
 
+/** Paints the land of the moment ahead, while a sealed scroll waits for its class. */
+export function warmQuestWorld(width, { tier = 'full' } = {}) {
+    const sky = getSkyScene();
+    if (!sky) return Promise.resolve();
+    const grade = landGrade(sky.light, sky.tone);
+    const lite = tier !== 'full';
+    return readyLand({ season: monthLookFor(Date.now()), light: grade.light, soft: grade.soft, width: bakeWidthFor(width, { dpr: window.devicePixelRatio || 1, lite }), lite });
+}
+
 /**
  * Mounts (or finds) the world in a map root.
  * @param {HTMLElement} root  the `[data-living-quest-map]` element
@@ -162,7 +158,9 @@ export function mountQuestWorld(root, { tier = 'full' } = {}) {
         return world.__questScene;
     }
 
-    const season = seasonFor(Date.now());
+    // The land wears its month's look (monthLook.mjs); the air follows that look's season.
+    const month = monthLookFor(Date.now());
+    const season = MONTH_LOOKS[month].base;
     const art = getArt(season);
     let currentTier = tier;
     let paused = false;
@@ -171,7 +169,7 @@ export function mountQuestWorld(root, { tier = 'full' } = {}) {
     let leader = null;
     let sky = null;
     let gradeKey = '';
-    let bake = null;
+    let painted = null;
     const timers = new Set();
     const later = (fn, ms) => {
         const id = setTimeout(() => { timers.delete(id); fn(); }, ms);
@@ -180,6 +178,7 @@ export function mountQuestWorld(root, { tier = 'full' } = {}) {
     };
 
     world.dataset.season = season;
+    world.dataset.month = month;
     world.innerHTML = `
         <div class="tq-world__depth tq-world__depth--sky">
             <div class="tq-sky"></div>
@@ -223,20 +222,27 @@ export function mountQuestWorld(root, { tier = 'full' } = {}) {
 
     const landSlot = world.querySelector('[data-layer="mid"]');
 
-    // ── The painted land ──────────────────────────────────────────────────
-    const gradeLayers = ({ fade = true } = {}) => {
-        if (!bake || !sky) return;
-        const grade = landGrade(sky.light, sky.tone);
-        if (grade.key === gradeKey) return;
-        gradeKey = grade.key;
-        const crossfade = fade && currentTier === 'full' && !paused;
+    // ── The land ──────────────────────────────────────────────────────────
+    const frameWidth = () => root.querySelector('.tq-living-map__frame')?.clientWidth || root.clientWidth || 1200;
+    let paintWidth = bakeWidthFor(frameWidth(), { dpr: window.devicePixelRatio || 1, lite: currentTier !== 'full' });
+    const paintStarted = performance.now();
+    let settleReady;
+    const ready = new Promise((resolve) => { settleReady = resolve; });
+    const reveal = () => {
+        world.classList.add('is-ready');
+        front.classList.add('is-ready');
+    };
+
+    /** Hangs the painting for the light of the moment; the old one fades beneath it. */
+    const showLand = (picture, grade, { fade }) => {
         const canvas = document.createElement('canvas');
-        canvas.width = bake.width;
-        canvas.height = bake.height;
+        canvas.width = picture.width;
+        canvas.height = picture.height;
         canvas.className = 'tq-world__canvas';
-        gradeInto(canvas, bake.land, grade, { lights: bake.lights });
+        gradeInto(canvas, picture.image, grade);
+        painted = { width: picture.width };
         const old = [...landSlot.children];
-        if (!crossfade || !old.length) {
+        if (!fade || !old.length || currentTier !== 'full' || paused) {
             landSlot.replaceChildren(canvas);
             return;
         }
@@ -246,22 +252,33 @@ export function mountQuestWorld(root, { tier = 'full' } = {}) {
         later(() => old.forEach((el) => el.remove()), 1700);
     };
 
-    const frameWidth = () => root.querySelector('.tq-living-map__frame')?.clientWidth || root.clientWidth || 1200;
-    const bakeWidth = bakeWidthFor(frameWidth(), { dpr: window.devicePixelRatio || 1, lite: currentTier !== 'full' });
-    const paintStarted = performance.now();
-    const ready = getBake(art, bakeWidth).then((pictures) => {
-        if (destroyed) return;
-        bake = pictures;
-        // For support: which picture the land drew and how long it took to arrive.
-        world.dataset.paint = `${pictures.width}:${Math.round(performance.now() - paintStarted)}ms`;
-        gradeLayers({ fade: false });
-        world.classList.add('is-ready');
-        front.classList.add('is-ready');
-    }).catch((error) => {
-        console.warn('Quest World could not paint the land.', error);
-        world.classList.add('is-ready', 'is-unpainted');
-        front.classList.add('is-ready');
-    });
+    const gradeLayers = ({ fade = true } = {}) => {
+        if (!sky) return;
+        const grade = landGrade(sky.light, sky.tone);
+        const key = `${grade.key}-${paintWidth}`;
+        if (key === gradeKey) return;
+        gradeKey = key;
+        paintLand({ season: month, light: grade.light, soft: grade.soft, width: paintWidth, lite: currentTier !== 'full' }).then((picture) => {
+            // The sky may have moved on while this one was being painted.
+            if (destroyed || gradeKey !== key) return;
+            // For support: which picture the land shows, where it came from and how long the first took.
+            world.dataset.paint = painted ? `${picture.source}:${picture.width}` : `${picture.source}:${picture.width}:${Math.round(performance.now() - paintStarted)}ms`;
+            showLand(picture, grade, { fade });
+            delete landSlot.dataset.stale;
+            world.classList.remove('is-unpainted');
+            reveal();
+            settleReady();
+            forgetLands((name) => name.includes(`-${grade.light}`) && name.startsWith(`land-${month}`));
+        }).catch((error) => {
+            console.warn('Quest World could not paint the land.', error);
+            if (destroyed) return;
+            if (!painted) world.classList.add('is-unpainted');
+            reveal();
+            settleReady();
+        });
+    };
+
+    const dress = () => { dressProps(root, month); };
 
     // ── Sprites, by tier ──────────────────────────────────────────────────
     const renderSprites = () => {
@@ -272,6 +289,7 @@ export function mountQuestWorld(root, { tier = 'full' } = {}) {
         world.querySelector('[data-sprites="mid"]').innerHTML = html.mid;
         world.dataset.tier = currentTier;
         front.dataset.tier = currentTier;
+        dress();
     };
     renderSprites();
 
@@ -359,6 +377,7 @@ export function mountQuestWorld(root, { tier = 'full' } = {}) {
         if (key !== cloudsKey) {
             cloudsKey = key;
             cloudsEl.innerHTML = cloudsHtml(scene, currentTier);
+            dress();
         }
         placeSkyBodies();
         gradeLayers();
@@ -466,7 +485,7 @@ export function mountQuestWorld(root, { tier = 'full' } = {}) {
     // the layers glides between targets on the compositor (quest_world.css),
     // so the main thread does almost nothing while the mouse moves.
     const PARALLAX_STEP_MS = 110;
-    const CAMERA_MS = { fly: 860, wheel: 200, coast: 560, drag: 0 };
+    const CAMERA_MS = { follow: 2600, focus: 780, track: 4300, fly: 860, wheel: 200, coast: 560, drag: 0 };
     const pointer = { x: 0, y: 0 };
     let parallaxTimer = 0;
     let frameRect = null;
@@ -474,7 +493,7 @@ export function mountQuestWorld(root, { tier = 'full' } = {}) {
     // Set when the camera moved to show a party card, so closing the card takes it home again.
     let cameraFocus = false;
     let settleTimer = 0;
-    let sharpening = null;
+    let sharpening = false;
 
     const settings = () => SCENE_TIERS[currentTier] || SCENE_TIERS.lite;
     const tiltDeg = () => Number(root.dataset.tilt) || 0;
@@ -525,17 +544,13 @@ export function mountQuestWorld(root, { tier = 'full' } = {}) {
         if (!parallaxTimer && settings().parallax && !zoomed()) parallaxTimer = setTimeout(flushParallax, PARALLAX_STEP_MS);
     };
 
-    /** A closer look loads the big picture of the land (once), so it stays sharp. */
+    /** A closer look paints the land at the big size (once), so it stays sharp. */
     const sharpen = () => {
-        if (sharpening || !bake || bake.width >= 2560) return;
+        if (sharpening || !painted || paintWidth >= 2560 || root.classList.contains('is-journey-show')) return;
         if (currentTier === 'still' || (currentTier === 'lite' && camera.zoom < 1.5)) return;
-        sharpening = getBake(art, 2560).then((pictures) => {
-            if (destroyed) return;
-            bake = pictures;
-            world.dataset.paint = `${pictures.width}:zoom`;
-            gradeKey = '';
-            gradeLayers({ fade: false });
-        }).catch(() => { sharpening = null; });
+        sharpening = true;
+        paintWidth = 2560;
+        gradeLayers({ fade: false });
     };
 
     const announceCamera = (phase) => {
@@ -690,6 +705,7 @@ export function mountQuestWorld(root, { tier = 'full' } = {}) {
             clearTimeout(parallaxTimer);
             clearTimeout(settleTimer);
             listeners.abort();
+            settleReady();
             if (world.__questScene === scene) world.__questScene = null;
         }
     };

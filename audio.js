@@ -1912,6 +1912,56 @@ export function stopSortingMusic() {
     sortingBank.release(2);
 }
 
+// ─── The parties' journey (Team Quest map) ──────────────────────────────────
+/**
+ * Plays a list of notes (features/questWorld/journeyPlan.mjs#journeyNotes) against a show's own
+ * clock: call `at(ms)` every frame and each note is set down a moment ahead, exactly on time.
+ */
+export function playJourneyMusic(notes) {
+    const AHEAD = 0.26;
+    let next = 0;
+    let base = null;
+    let gone = false;
+    return {
+        at(ms) {
+            if (gone || !isAudioReady()) return;
+            const v = getQuizVoices(4);
+            if (!v) return;
+            const now = Tone.now();
+            const zero = now - ms / 1000;
+            // Hold one steady pulse; follow the show only when it really stopped for a moment.
+            if (base === null || Math.abs(zero - base) > 0.07) {
+                if (base === null) {
+                    v.bus.gain.cancelScheduledValues(now);
+                    v.bus.gain.setValueAtTime(0.8, now);
+                }
+                base = zero;
+            }
+            while (next < notes.length && base + notes[next].at / 1000 < now + AHEAD) {
+                const { at, voice, note, length, strength } = notes[next];
+                next += 1;
+                const when = base + at / 1000;
+                if (when < now - 0.02) continue;
+                try {
+                    if (note === null) v[voice].triggerAttackRelease(length, Math.max(now, when), strength);
+                    else v[voice].triggerAttackRelease(note, length, Math.max(now, when), strength);
+                } catch (_) { /* two hits on one drum at the same instant */ }
+            }
+        },
+        stop(fade = 0.3) {
+            if (gone) return;
+            gone = true;
+            if (base === null || !Tone) return;
+            const v = getQuizVoices(2);
+            const now = Tone.now();
+            v.bus.gain.cancelScheduledValues(now);
+            v.bus.gain.setValueAtTime(v.bus.gain.value, now);
+            v.bus.gain.linearRampToValueAtTime(0, now + fade);
+            v.bus.gain.setValueAtTime(0.9, now + fade + 1);
+        }
+    };
+}
+
 // ─── Showdown Arena (Quest Remote) ──────────────────────────────────────────
 // Its own game-show voice on the quiz bus: every team has a signature motif in its own key (so the class
 // hears WHO scored without looking), a clock that ticks like a stage clock and beats like a heart at the

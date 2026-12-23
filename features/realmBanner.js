@@ -12,12 +12,9 @@ import { escapeHtml as esc } from '../utils/html.mjs';
 import '../styles/realm_banner.css';
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
 import { REALM_STOPS, getRealmStop } from './realmMomentsCore.mjs';
+import { REALM_CRESTS } from './questArt/questCrests.mjs';
 
-const BADGES = {
-    silver: new URL('../assets/team-quest-map/living-atlas/badge-silver.webp', import.meta.url).href,
-    gold: new URL('../assets/team-quest-map/living-atlas/badge-gold.webp', import.meta.url).href,
-    crystal: new URL('../assets/team-quest-map/living-atlas/badge-crystal.webp', import.meta.url).href
-};
+const BADGES = REALM_CRESTS;
 
 /** How long each banner stays (hovering holds it). */
 export const REALM_BANNER_MS = { silver: 7000, gold: 7500, crystal: 8500 };

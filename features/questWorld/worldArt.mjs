@@ -1,75 +1,47 @@
 /**
- * Quest World art: the painted world and everything that moves on it.
+ * Quest World art: everything that moves on the land, and where it stands.
  *
- * The land is a hand-finished painting (assets/team-quest-map/painted, baked by
- * tools/team-quest-map/bake_painted.py): one picture per season with the sky
- * cut out, so the app's live sky shows through, plus a night "lights" layer
- * (windows, lamps, the stair and the Portal) that the painter adds after dark.
- * This module is pure data: which pictures to load, and where the small living
- * pieces sit on the painting, in world units (1600 × 900, worldGeometry.mjs).
+ * The land itself is drawn in code (land/*: a 3D model of the realm painted
+ * once per season and light, kept by worldPainter.js); so are the clouds, the
+ * islets, the sails and the sky's visitors, which arrive as pictures for
+ * `<img data-qw-prop="…">` (worldPainter.js#dressProps). This module is pure
+ * data: where the small living pieces sit, in world units (1600 × 900,
+ * worldGeometry.mjs). The spots on buildings are the model's own anchors
+ * (land/landPlan.mjs#landAnchors; tests/quest-world-art.test.mjs keeps them in step).
  */
 
 import { PORTAL, lanternPositions, REALM_LANDMARKS } from './worldGeometry.mjs';
 
 export const WORLD_SEED = 20261013;
-/** Bump when the pictures change, so devices drop the old ones. */
-export const ART_VERSION = 11;
+/** Bump when the land or its light changes, so devices paint it afresh. */
+export const ART_VERSION = 17;
 
-const asset = (name) => new URL(`../../assets/team-quest-map/painted/${name}`, import.meta.url).href;
-
-// Every file is spelled out so the bundler can see (and fingerprint) it.
-const LAND = Object.freeze({
-    autumn: { 1600: asset('land-autumn-1600.webp'), 2560: asset('land-autumn-2560.webp') },
-    winter: { 1600: asset('land-winter-1600.webp'), 2560: asset('land-winter-2560.webp') },
-    spring: { 1600: asset('land-spring-1600.webp'), 2560: asset('land-spring-2560.webp') },
-    summer: { 1600: asset('land-summer-1600.webp'), 2560: asset('land-summer-2560.webp') }
-});
-const ISLETS = Object.freeze({
-    autumn: [asset('islet-autumn-0.webp'), asset('islet-autumn-1.webp')],
-    winter: [asset('islet-winter-0.webp'), asset('islet-winter-1.webp')],
-    spring: [asset('islet-spring-0.webp'), asset('islet-spring-1.webp')],
-    summer: [asset('islet-summer-0.webp'), asset('islet-summer-1.webp')]
-});
-
-/** Painted props shared by the sky, the realm mists and the scroll. */
-export const PAINTED_PROPS = Object.freeze({
-    clouds: Object.freeze([asset('cloud-0.webp'), asset('cloud-1.webp'), asset('cloud-2.webp'), asset('cloud-3.webp')]),
-    // Each cloud's height as a share of its width, so a sized box never squashes it.
-    cloudRatios: Object.freeze([0.442, 0.92, 0.637, 0.65]),
-    seal: asset('seal.webp'),
-    ribbon: asset('ribbon.webp'),
-    sketch: asset('sketch-1280.webp'),
-    lights: asset('lights-1600.webp'),
-    sails: asset('sails.webp'),
-    // The sky's visitors: a dragon (one wing beat in two frames), a balloon and a kite.
-    dragon: Object.freeze([asset('dragon-up.webp'), asset('dragon-down.webp')]),
-    balloon: asset('balloon.webp'),
-    kite: asset('kite.webp')
-});
+/** A piece drawn in code, to be dressed once its picture is ready. */
+export const propImg = (name, attrs = '') => `<img data-qw-prop="${name}" alt="" draggable="false" decoding="async"${attrs}>`;
+export const CLOUD_PROPS = Object.freeze(['cloud-0', 'cloud-1', 'cloud-2', 'cloud-3']);
 
 export const SEASONS = Object.freeze(['spring', 'summer', 'autumn', 'winter']);
 
-/** The two floating islets lifted out of the painting (they bob gently). */
+/** Two floating islets that bob beside the Portal's isle. */
 const ISLET_BOXES = Object.freeze([
-    { x: 1220.9, y: 155.3, w: 51.7, h: 81.4 },
-    { x: 1475.6, y: 251.4, w: 58.1, h: 85.5 }
+    { x: 1222, y: 132, w: 62, h: 93 },
+    { x: 1506, y: 222, w: 58, h: 87 }
 ]);
 
 /**
- * The village windmills. Their sails were lifted out of the painting
- * (tools/team-quest-map/free_windmills.py) and turn on the hub here. `rest`
- * is the angle the painting had them at; the far windmill is seen from the
- * side, so its sails turn in a plane through its hub (a 2D matrix).
+ * The village windmills' sails, turning on the model's hubs. `plane` is how the
+ * wheel is seen from the map's viewpoint (a 2D matrix: turned a little, tipped a little).
  */
 export const WINDMILLS = Object.freeze([
-    Object.freeze({ x: 313.1, y: 523.1, size: 115, rest: 26.4, plane: null }),
-    Object.freeze({ x: 144.4, y: 738.1, size: 115, rest: 0, plane: Object.freeze([0.729, 0.444, -0.424, 1.035]) })
+    Object.freeze({ x: 284.2, y: 523.1, size: 132, rest: 26, plane: Object.freeze([0.995, -0.045, 0, 0.89]) }),
+    Object.freeze({ x: 106.5, y: 751.4, size: 156, rest: 8, plane: Object.freeze([0.814, -0.264, 0, 0.89]) })
 ]);
 
-// Spire and tower tops that fly a banner: the Golden Citadel and the castle on Silver Peaks.
-const BANNERS = Object.freeze([
-    [1146, 188, 'gold'], [1183, 256, 'crimson'], [1079, 290, 'crimson'], [1221, 298, 'gold'], [1275, 352, 'crimson'], [1038, 345, 'gold'],
-    [630, 78, 'silver'], [550, 97, 'azure'], [685, 105, 'azure']
+// Tower tops that fly a banner: the Golden Citadel and the castle on Silver Peaks.
+export const BANNERS = Object.freeze([
+    [1172.6, 181.7, 'gold', 'gold-spire'], [1096.4, 386.2, 'crimson', 'gold-sw'], [1044.8, 295.6, 'gold', 'gold-nw'], [1290.8, 354.8, 'crimson', 'gold-se'],
+    [1261.2, 401.4, 'gold', 'gold-gate'], [1223.7, 268.9, 'crimson', 'gold-ne'],
+    [642.1, 25.9, 'silver', 'silver-keep'], [587.6, 120.5, 'azure', 'silver-west'], [678.6, 121.3, 'azure', 'silver-east']
 ]);
 const BANNER_COLOURS = { gold: ['#f6c343', '#b9771a'], crimson: ['#d8433b', '#8e1f26'], silver: ['#f2f6ff', '#8aa3c9'], azure: ['#3f7fd8', '#1d4690'] };
 const BANNER = (kind) => {
@@ -79,10 +51,10 @@ const BANNER = (kind) => {
 };
 
 // Where the lake is wide and calm enough for a fish to leap and rings to spread.
-const RIPPLES = Object.freeze([[881, 851], [985, 782], [1099, 810], [764, 822]]);
+const RIPPLES = Object.freeze([[881, 851], [985, 782], [1050, 826], [930, 870]]);
 const FISH = Object.freeze([[910, 812], [1040, 790]]);
 // Meadows and gardens where butterflies wander on a fair day.
-const MEADOWS = Object.freeze([[598, 612], [1262, 602], [236, 812]]);
+const MEADOWS = Object.freeze([[706, 756], [1120, 690], [520, 742]]);
 
 const FISH_SVG = '<svg viewBox="0 0 30 14" aria-hidden="true"><path d="M2 7 Q10 0 20 5 L28 1 L26 7 L28 13 L20 9 Q10 14 2 7 Z" fill="#f2a24a" stroke="#9a5320" stroke-width="0.8"/><circle cx="7" cy="6" r="1" fill="#2b1a0e"/></svg>';
 const BUTTERFLY = (a, b) => `<svg viewBox="0 0 20 16" aria-hidden="true"><path d="M10 8 C6 0 0 1 1 6 C2 9 7 9 10 8 Z M10 8 C7 10 3 14 5 15 C8 16 9 12 10 8 Z" fill="${a}" stroke="${b}" stroke-width="0.6"/><path d="M10 8 C14 0 20 1 19 6 C18 9 13 9 10 8 Z M10 8 C13 10 17 14 15 15 C12 16 11 12 10 8 Z" fill="${a}" stroke="${b}" stroke-width="0.6"/><path d="M10 4 V13" stroke="#3a2614" stroke-width="1.2" stroke-linecap="round"/></svg>`;
@@ -96,14 +68,14 @@ const AURAS = Object.freeze([
     { realm: 'crystal', x: 1400, y: 220, w: 420, h: 420 }
 ]);
 
-// Chimney tops in the village, where the painted smoke rises from.
-const CHIMNEYS = Object.freeze([[137, 565], [205, 542], [372, 532], [485, 567], [390, 780]]);
+// Chimney tops in the village, where the smoke rises from.
+export const CHIMNEYS = Object.freeze([[149, 547], [194, 495], [420, 497], [506, 538], [411, 722]]);
 
-// Bright water, spread over the lake, the river and the stream (from the bake).
+// Bright water, spread over the lake, the river and the stream .
 export const WATER_GLINTS = Object.freeze([
-    [300, 759], [463, 799], [614, 825], [683, 838], [764, 820], [798, 766], [881, 851], [928, 573],
-    [930, 791], [951, 639], [985, 782], [1005, 836], [1027, 670], [1034, 753], [1099, 810], [1155, 820],
-    [637, 897], [717, 888], [776, 883], [946, 880], [993, 898], [1065, 884]
+    [881, 851], [985, 782], [683, 858], [1099, 810], [930, 791], [463, 799], [764, 850], [951, 639],
+    [1005, 836], [928, 573], [1027, 690], [1155, 850], [776, 883], [300, 759], [637, 890], [1000, 720],
+    [717, 888], [946, 880], [993, 898], [1065, 884], [614, 850], [1040, 790]
 ].map((point) => Object.freeze(point)));
 
 // Where the light catches the amethyst crystals of the Portal's isle.
@@ -111,8 +83,8 @@ const CRYSTAL_GLINTS = Object.freeze([[1336, 76], [1470, 52], [1496, 128], [1352
 
 // The floating stair, step by step from its foot to the isle (lights run up it).
 export const STAIR_STEPS = Object.freeze([
-    [1360, 520], [1380, 484], [1391, 446], [1390, 408], [1376, 372], [1352, 338],
-    [1328, 306], [1313, 270], [1312, 236], [1328, 208], [1352, 184]
+    [1368, 509], [1381, 480], [1389, 449], [1392, 417], [1386, 386], [1370, 358], [1350, 334],
+    [1330, 309], [1315, 280], [1310, 249], [1317, 218], [1338, 194], [1361, 172]
 ].map((point) => Object.freeze(point)));
 
 const SPARKLE = (colour) => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0 L11.6 8.4 L20 10 L11.6 11.6 L10 20 L8.4 11.6 L0 10 L8.4 8.4 Z" fill="${colour}"/></svg>`;
@@ -127,32 +99,31 @@ const spans = (count) => Array.from({ length: count }, () => '<span></span>').jo
  * Lite pieces come first so the lite cap keeps the important ones. The sky
  * (clouds, rain, sun and moon) is not here: it follows the live weather.
  */
-export function buildWorldSprites(season = 'autumn') {
+export function buildWorldSprites() {
     const sprites = [];
     // Everything runs on every machine except the few big, costly layers marked full.
     const push = (sprite) => sprites.push({ slot: 'mid', tier: 'lite', ...sprite });
-    const islets = ISLETS[season] || ISLETS.autumn;
 
     // Each reached realm glows softly in its own colour, so the land reads as four realms.
     AURAS.forEach(({ realm, x, y, w, h }, i) => {
         push({ id: `aura-${realm}`, kind: 'aura', slot: 'mid', x: x - w / 2, y: y - h / 2, w, h, delay: -i * 2.3, html: '<span></span>' });
     });
 
-    // The windmills turn first: the painting no longer has sails of its own.
+    // The windmills turn first: a mill without sails would look broken.
     WINDMILLS.forEach((mill, i) => {
         const half = mill.size / 2;
         const plane = mill.plane ? ` style="transform:matrix(${mill.plane.join(',')},0,0)"` : '';
         push({ id: `sails-${i}`, kind: 'sails', tier: 'lite', x: mill.x - half, y: mill.y - half, w: mill.size, h: mill.size, delay: -i * 3.7,
-            html: `<span class="tq-sp__plane"${plane}><span class="tq-sp__spin"><img src="${PAINTED_PROPS.sails}" alt="" draggable="false" decoding="async" style="transform:rotate(${mill.rest}deg)"></span></span>` });
+            html: `<span class="tq-sp__plane"${plane}><span class="tq-sp__spin">${propImg('sails', ` style="transform:rotate(${mill.rest}deg)"`)}</span></span>` });
     });
 
     // The islets drift in the sky and the great waterfall falls (the Portal's
     // vortex turns in the map's own Portal button, features/worldMap.js).
     ISLET_BOXES.forEach((box, i) => {
         push({ id: `islet-${i}`, kind: 'islet', slot: 'back', tier: 'lite', ...box, delay: -i * 2.6,
-            html: `<img src="${islets[i]}" alt="" draggable="false" decoding="async">` });
+            html: propImg(`islet-${i}`) });
     });
-    push({ id: 'fall-great', kind: 'fall', tier: 'lite', x: 924, y: 362, w: 54, h: 118, html: '<span class="tq-sp__mask"><span class="tq-sp__flow"></span></span><span class="tq-sp__foam"></span><span class="tq-sp__spray"></span>' });
+    push({ id: 'fall-great', kind: 'fall', tier: 'lite', x: 920, y: 360, w: 56, h: 116, html: '<span class="tq-sp__mask"><span class="tq-sp__flow"></span></span><span class="tq-sp__foam"></span><span class="tq-sp__spray"></span>' });
     WATER_GLINTS.slice(0, 6).forEach(([x, y], i) => {
         push({ id: `glint-${i}`, kind: 'glint', tier: 'lite', x: x - 8, y: y - 8, w: 16, h: 16, html: SPARKLE('#ffffff'), delay: -i * 0.53 });
     });
@@ -168,7 +139,7 @@ export function buildWorldSprites(season = 'autumn') {
     CHIMNEYS.forEach(([x, y], i) => {
         push({ id: `smoke-${i}`, kind: 'smoke', x: x - 12, y: y - 58, w: 24, h: 60, html: spans(3), delay: -i * 1.3 });
     });
-    push({ id: 'fountain', kind: 'fountain', x: 1260, y: 522, w: 20, h: 22, html: spans(3) });
+    push({ id: 'fountain', kind: 'fountain', x: 1263, y: 508, w: 20, h: 22, html: spans(3) });
     WATER_GLINTS.slice(6).forEach(([x, y], i) => {
         push({ id: `glint-${i + 6}`, kind: 'glint', tier: 'full', x: x - 7, y: y - 7, w: 14, h: 14, html: SPARKLE('#ffffff'), delay: -(i + 6) * 0.47 });
     });
@@ -176,7 +147,7 @@ export function buildWorldSprites(season = 'autumn') {
         push({ id: `crystal-${i + 3}`, kind: 'glint', tier: 'full', x: x - 8, y: y - 8, w: 16, h: 16, html: SPARKLE(i % 2 ? '#c8f6ff' : '#f2d2ff'), delay: -(i + 3) * 0.7 });
     });
     push({ id: 'sunbeams', kind: 'sunbeams', tier: 'full', slot: 'mid', x: 0, y: 0, w: 1600, h: 900, html: spans(4) });
-    push({ id: 'birds-0', kind: 'birds', slot: 'back', x: 240, y: 170, w: 60, h: 30, html: `<span class="tq-sp__flap">${BIRDS}</span>` });
+    push({ id: 'birds-0', kind: 'birds', x: 240, y: 170, w: 60, h: 30, html: `<span class="tq-sp__flap">${BIRDS}</span>` });
     push({ id: 'birds-1', kind: 'birds', slot: 'back', x: 860, y: 120, w: 44, h: 22, html: `<span class="tq-sp__flap">${BIRDS}</span>`, delay: -11 });
     push({ id: 'fireflies', kind: 'fireflies', x: 40, y: 480, w: 1000, h: 380, html: spans(10) });
 
@@ -208,10 +179,11 @@ export function buildWorldSprites(season = 'autumn') {
     // days, a kite when the wind is up; bats round the spires and the northern
     // lights over the Crystal Realm at night (quest_world.css picks by the sky).
     push({ id: 'dragon', kind: 'dragon', slot: 'back', x: 0, y: 36, w: 1600, h: 150,
-        html: `<span class="tq-sp__glide"><span class="tq-sp__bob"><span class="tq-sp__frame"><img src="${PAINTED_PROPS.dragon[0]}" alt="" draggable="false" decoding="async"></span><span class="tq-sp__frame"><img src="${PAINTED_PROPS.dragon[1]}" alt="" draggable="false" decoding="async"></span></span></span>` });
-    push({ id: 'balloon', kind: 'balloon', slot: 'back', x: 30, y: 150, w: 720, h: 200,
-        html: `<span class="tq-sp__drift-x"><span class="tq-sp__bob"><img src="${PAINTED_PROPS.balloon}" alt="" draggable="false" decoding="async"></span></span>` });
-    push({ id: 'kite', kind: 'kite', slot: 'back', x: 300, y: 140, w: 70, h: 220, html: `<span class="tq-sp__string"></span><span class="tq-sp__sway"><img src="${PAINTED_PROPS.kite}" alt="" draggable="false" decoding="async"></span>` });
+        html: `<span class="tq-sp__glide"><span class="tq-sp__bob"><span class="tq-sp__frame">${propImg('dragon-up')}</span><span class="tq-sp__frame">${propImg('dragon-down')}</span></span></span>` });
+    // Balloon and kite fly in front of the forest: 'back' would hide them behind the mountains.
+    push({ id: 'balloon', kind: 'balloon', x: 30, y: 150, w: 720, h: 200,
+        html: `<span class="tq-sp__drift-x"><span class="tq-sp__bob">${propImg('balloon')}</span></span>` });
+    push({ id: 'kite', kind: 'kite', x: 205, y: 290, w: 70, h: 220, html: `<span class="tq-sp__string"></span><span class="tq-sp__sway">${propImg('kite')}</span>` });
     push({ id: 'bats', kind: 'bats', x: 1010, y: 120, w: 300, h: 170,
         html: [0, 1, 2].map((i) => `<span class="tq-sp__bat" style="--i:${i}"><span class="tq-sp__flit">${BAT}</span></span>`).join('') });
     push({ id: 'aurora', kind: 'aurora', slot: 'back', x: 1120, y: -20, w: 480, h: 260, html: spans(3) });
@@ -220,9 +192,9 @@ export function buildWorldSprites(season = 'autumn') {
 }
 
 /**
- * Clouds that lie over a realm nobody has reached yet, made of the painted
+ * Clouds that lie over a realm nobody has reached yet, made of the sky's own
  * clouds. Each puff is [x, y, width, cloud] as shares of the box (the cloud is
- * which painted cloud); they part sideways when the realm wakes.
+ * which of CLOUD_PROPS); they part sideways when the realm wakes.
  */
 export const REALM_MISTS = Object.freeze([
     { realm: 'silver', x: 380, y: 40, w: 560, h: 440, blobs: [[0.2, 0.46, 0.38, 0], [0.5, 0.2, 0.4, 1], [0.8, 0.42, 0.36, 2], [0.36, 0.76, 0.36, 3], [0.66, 0.74, 0.4, 0]] },
@@ -230,19 +202,13 @@ export const REALM_MISTS = Object.freeze([
     { realm: 'crystal', x: 1210, y: 0, w: 360, h: 540, blobs: [[0.4, 0.16, 0.56, 1], [0.78, 0.28, 0.42, 2], [0.36, 0.5, 0.5, 0], [0.62, 0.78, 0.5, 3]] }
 ].map((mist) => Object.freeze(mist)));
 
-/** The pictures for a season (the land at a bake width, the night lights, the islets). */
-export function paintingFor(season = 'autumn', width = 1600) {
-    const land = LAND[season] || LAND.autumn;
-    return { land: width > 1600 ? land[2560] : land[1600], lights: PAINTED_PROPS.lights };
-}
-
 /** Everything the scene needs for a season. */
 export function buildWorldArt(seed = WORLD_SEED, season = 'autumn') {
     return {
-        season: LAND[season] ? season : 'autumn',
+        season: SEASONS.includes(season) ? season : 'autumn',
         version: ART_VERSION,
         seed,
-        sprites: buildWorldSprites(season),
+        sprites: buildWorldSprites(),
         landmarks: REALM_LANDMARKS,
         lanterns: lanternPositions(),
         mists: REALM_MISTS

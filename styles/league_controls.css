@@ -15,177 +15,6 @@
    every loop.
    ========================================================================== */
 
-/* ─── Team Quest: this month's race banner ──────────────────────────────── */
-
-.lgc-race {
-    --race-cloth-a: #c2410c;
-    --race-cloth-b: #ea580c;
-    --race-cloth-c: #f59e0b;
-    --race-cream: #fff7e6;
-    --race-ink: #7c2d12;
-    position: relative;
-    display: flex;
-    align-items: stretch;
-    justify-content: center;
-    width: min(100%, 53rem);
-    margin: 0.4rem auto 1.4rem;
-    padding: 1.35rem 1.5rem 0;
-}
-
-.lgc-race__pole {
-    position: relative;
-    flex: 0 0 auto;
-    width: 0.62rem;
-    margin-top: -1.35rem;
-    margin-bottom: -0.45rem;
-    border-radius: 0.4rem;
-    background: linear-gradient(90deg, #7c4a21 0%, #b77a43 40%, #8a5426 75%, #5b3416 100%);
-    box-shadow: 0 6px 10px -4px rgba(67, 34, 8, 0.55);
-    z-index: 1;
-}
-
-/* the gold knob on top of each pole */
-.lgc-race__pole::before {
-    content: '';
-    position: absolute;
-    top: -0.42rem;
-    left: 50%;
-    width: 0.9rem;
-    height: 0.9rem;
-    margin-left: -0.45rem;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #fff3c4, #f6c445 45%, #a16207);
-    box-shadow: 0 2px 3px rgba(67, 34, 8, 0.4);
-}
-
-/* a small flag on each pole: green for the start, chequered for the finish */
-.lgc-race__flag {
-    position: absolute;
-    top: 0.15rem;
-    width: 1.7rem;
-    height: 1.15rem;
-    border-radius: 0 0.2rem 0.2rem 0;
-    background: linear-gradient(135deg, #22c55e, #15803d);
-    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.15);
-    transform-origin: 0 50%;
-    animation: lgc-flag-wave 2.8s ease-in-out infinite;
-}
-
-.lgc-race__pole--start .lgc-race__flag {
-    right: 100%;
-    border-radius: 0.2rem 0 0 0.2rem;
-    transform-origin: 100% 50%;
-    animation-delay: -1.2s;
-}
-
-.lgc-race__pole--finish .lgc-race__flag {
-    left: 100%;
-    background: repeating-conic-gradient(#1f1307 0 25%, #fffaf0 0 50%) 0 0 / 0.58rem 0.58rem;
-    box-shadow: 0 0 0 1px rgba(31, 19, 7, 0.4);
-}
-
-@keyframes lgc-flag-wave {
-    0%, 100% { transform: skewY(0deg) scaleX(1); }
-    50% { transform: skewY(-7deg) scaleX(0.9); }
-}
-
-.lgc-race__cloth {
-    position: relative;
-    flex: 1 1 auto;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.2rem;
-    padding: 1.15rem 1.5rem 1.3rem;
-    color: var(--race-cream);
-    background:
-        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.045) 0 2px, transparent 2px 6px),
-        radial-gradient(ellipse 70% 120% at 50% 0%, rgba(255, 237, 213, 0.32), transparent 70%),
-        linear-gradient(180deg, var(--race-cloth-b) 0%, var(--race-cloth-a) 100%);
-    box-shadow:
-        inset 0 2px 0 rgba(255, 255, 255, 0.25),
-        inset 0 -14px 18px -14px rgba(67, 20, 7, 0.55),
-        0 14px 24px -14px rgba(124, 45, 18, 0.7);
-}
-
-/* the cloth is tied to the poles with a rope at each corner */
-.lgc-race__cloth::before,
-.lgc-race__cloth::after {
-    content: '';
-    position: absolute;
-    top: 0.5rem;
-    width: 0.55rem;
-    height: calc(100% - 1rem);
-    background: repeating-linear-gradient(180deg, #f8e3b5 0 3px, #c79a52 3px 5px);
-    opacity: 0.85;
-}
-
-.lgc-race__cloth::before { left: -0.15rem; }
-.lgc-race__cloth::after { right: -0.15rem; }
-
-/* bunting along the top: cream, teal and gold pennants on a string */
-.lgc-race__bunting {
-    position: absolute;
-    left: 0.5rem;
-    right: 0.5rem;
-    top: 0;
-    height: 0.75rem;
-    background:
-        linear-gradient(#5b3416, #5b3416) 0 0 / 100% 2px no-repeat,
-        conic-gradient(from -40deg at 50% 100%, #fff7e6 0 80deg, transparent 80deg) 0 2px / 1.2rem 0.62rem repeat-x,
-        conic-gradient(from -40deg at 50% 100%, #14b8a6 0 80deg, transparent 80deg) 1.2rem 2px / 3.6rem 0.62rem repeat-x,
-        conic-gradient(from -40deg at 50% 100%, #facc15 0 80deg, transparent 80deg) 2.4rem 2px / 3.6rem 0.62rem repeat-x;
-    -webkit-mask: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
-    mask: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
-}
-
-.lgc-race__tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    margin-top: 0.15rem;
-    padding: 0.2rem 0.75rem;
-    border-radius: 999px;
-    font-family: var(--gcq-font-display);
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--race-ink);
-    background: linear-gradient(180deg, #fffaf0, #fde6b8);
-    box-shadow: 0 2px 0 rgba(124, 45, 18, 0.45), inset 0 0 0 1px rgba(124, 45, 18, 0.15);
-}
-
-.lgc-race__tag i {
-    font-size: 0.72rem;
-    color: #0f766e;
-}
-
-.lgc-race__month {
-    font-family: var(--gcq-font-title);
-    font-size: clamp(1.7rem, 4.2vw, 2.7rem);
-    line-height: 1.05;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--race-cream);
-    text-shadow:
-        0 3px 0 #7c2d12,
-        0 5px 10px rgba(67, 20, 7, 0.35);
-}
-
-/* the chequered finish-line hem */
-.lgc-race__checker {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 0.6rem;
-    background: repeating-conic-gradient(#2b1708 0 25%, #fff7e6 0 50%) 0 0 / 0.6rem 0.6rem;
-    opacity: 0.9;
-}
-
 /* ─── Hero's Challenge: this month's royal plaque ───────────────────────── */
 
 .lgc-crown {
@@ -340,16 +169,6 @@
     box-shadow:
         0 0 0 1.5px var(--lb-rim),
         0 14px 26px -18px rgba(124, 45, 18, 0.7);
-}
-
-/* Team Quest: a map legend, stitched round the edge */
-.league-bar--quest::before {
-    content: '';
-    position: absolute;
-    inset: 4px;
-    border-radius: 1.15rem;
-    border: 1.5px dashed rgba(180, 83, 9, 0.3);
-    pointer-events: none;
 }
 
 /* Hero's Challenge: plum velvet with a gold rim */
@@ -869,21 +688,6 @@
 /* ─── Phones and narrow screens ─────────────────────────────────────────── */
 
 @media (max-width: 639px) {
-    .lgc-race {
-        margin-bottom: 1.1rem;
-        padding: 1.1rem 1.1rem 0;
-    }
-    .lgc-race__cloth {
-        padding: 0.95rem 0.9rem 1.1rem;
-    }
-    .lgc-race__flag {
-        width: 1.25rem;
-        height: 0.9rem;
-    }
-    .lgc-race__tag {
-        font-size: 0.58rem;
-        letter-spacing: 0.12em;
-    }
     .lgc-crown {
         gap: 0.15rem;
         margin-top: 0.6rem;
@@ -947,44 +751,12 @@
     }
 }
 
-body.gcq-mobile .lgc-race__month { font-size: 1.45rem; }
 body.gcq-mobile .lgc-crown__month { font-size: 1.35rem; }
 
-/* Team Quest on phones: sign, race banner and league bar take half the height,
-   so the race itself starts in the first screen. */
+/* Team Quest on phones: the race gets the full width */
 body.gcq-mobile #class-leaderboard-tab > .max-w-7xl > .px-4 {
     padding-right: 0.15rem !important;
     padding-left: 0.15rem !important;
-}
-body.gcq-mobile #class-leaderboard-tab .tab-sign { margin-bottom: 0.35rem; }
-body.gcq-mobile #class-leaderboard-tab .tab-sign p.tab-sign__tagline { display: none; }
-/* the race card's summit names the month, so the banner rests on phones */
-body.gcq-mobile #class-leaderboard-tab .lgc-race { display: none; }
-body.gcq-mobile #class-leaderboard-tab .league-bar {
-    flex-wrap: nowrap;
-    align-items: stretch;
-    margin-bottom: 0.85rem;
-    padding: 0.4rem;
-    gap: 0.4rem;
-}
-body.gcq-mobile #class-leaderboard-tab .league-bar__plate { flex: 1 1 auto; min-width: 0; }
-body.gcq-mobile #class-leaderboard-tab .league-bar__pick-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-body.gcq-mobile #class-leaderboard-tab .league-bar__history,
-body.gcq-mobile #class-leaderboard-tab .league-bar__match {
-    flex: 0 0 auto;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.15rem;
-    min-width: 3.6rem;
-    padding: 0.3rem 0.5rem;
-    font-size: 0.66rem;
-    line-height: 1.1;
-}
-@media (max-width: 359px) {
-    body.gcq-mobile #class-leaderboard-tab .league-bar__history span,
-    body.gcq-mobile #class-leaderboard-tab .league-bar__match span { display: none; }
-    body.gcq-mobile #class-leaderboard-tab .league-bar__history,
-    body.gcq-mobile #class-leaderboard-tab .league-bar__match { min-width: 2.9rem; }
 }
 
 /* ─── Quest League picker: a gallery of league pennants ─────────────────── */
@@ -1630,7 +1402,8 @@ body.gcq-mobile #class-leaderboard-tab .league-bar__match {
 }
 
 .league-picker-option.lp-pennant:focus-visible {
-    outline: none;
+    outline: none !important;
+    box-shadow: none !important;
 }
 
 .league-picker-option.lp-pennant:focus-visible .lp-pennant__shadow {
@@ -1727,10 +1500,8 @@ body.gcq-mobile #class-leaderboard-tab .league-bar__match {
 /* ─── Calm motion ───────────────────────────────────────────────────────── */
 
 /* weak laptops (ui/leagueControlsStyles.js), weak phones (body.gcq-lite), reduced motion */
-.lgc-lite .lgc-race__flag,
 .lgc-lite .lgc-crown__plaque::after,
 .lgc-lite .league-bar__peek-lens i,
-body.gcq-lite .lgc-race__flag,
 body.gcq-lite .lgc-crown__plaque::after,
 body.gcq-lite .league-bar__peek-lens i {
     animation: none;
@@ -1742,7 +1513,6 @@ body.gcq-lite .lgc-crown__plaque::after,
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .lgc-race__flag,
     .lgc-crown__plaque::after,
     .league-bar__plate.is-unset .league-bar__pick-name,
     .league-bar__peek,

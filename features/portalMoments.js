@@ -19,9 +19,10 @@ import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
 import { rankCrestSvg } from './questRankCrest.mjs';
 import { buildPortalStory, heroTint, normalizeCrossing, portalMomentKey } from './portalStoryCore.mjs';
 import { displayLevelOf } from './questRanksCore.mjs';
+import { PORTAL_SWIRL } from './questArt/questCrests.mjs';
 
-const VORTEX = new URL('../assets/team-quest-map/living-atlas/portal-vortex.webp', import.meta.url).href;
-const VEIL = new URL('../assets/team-quest-map/living-atlas/portal-vortex-veiled.webp', import.meta.url).href;
+const VORTEX = PORTAL_SWIRL.open;
+const VEIL = PORTAL_SWIRL.veiled;
 
 const BANNER_MS = { open: 13000, sealed: 10000, guardian: 10000 };
 const REMOTE_DELAY_MS = 2500;

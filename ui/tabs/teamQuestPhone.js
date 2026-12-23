@@ -18,15 +18,10 @@ import {
     furthestStationIndex
 } from '../../features/teamQuestStanding.mjs';
 import { beyondShare } from '../../features/questWorld/starwardWay.mjs';
+import { classPhoto, monthNotes } from '../../features/questWorld/partyBook.mjs';
+import { PORTAL_SWIRL, REALM_CRESTS } from '../../features/questArt/questCrests.mjs';
 
-const asset = (name) => new URL(`../../assets/team-quest-map/living-atlas/${name}`, import.meta.url).href;
-const BADGES = {
-    bronze: asset('badge-bronze.webp'),
-    silver: asset('badge-silver.webp'),
-    gold: asset('badge-gold.webp'),
-    crystal: asset('badge-crystal.webp'),
-    portal: asset('portal-vortex.webp')
-};
+const BADGES = { bronze: REALM_CRESTS.bronze, silver: REALM_CRESTS.silver, gold: REALM_CRESTS.gold, crystal: REALM_CRESTS.crystal, portal: PORTAL_SWIRL.open };
 
 const TIERS = ['gold', 'silver', 'bronze'];
 const ORDINALS = ['1st', '2nd', '3rd'];
@@ -155,7 +150,20 @@ function realmChipHtml(standing) {
     return `<span class="tqp-card__realm">${badge}<span>${esc(prefix + standing.realm.label)}</span></span>`;
 }
 
-function cardHtml(entry, index, { standing, gap, activeClassId, currentUserId }) {
+/** What unfolds under a card: the whole class (its three leaders with their stars first) and the month's notes. */
+function partyHtml(entry, open) {
+    const all = classPhoto(entry.heroes || entry.topHeroes).flat();
+    const heroes = [...all.filter((hero) => hero.leads).sort((a, b) => b.stars - a.stars), ...all.filter((hero) => !hero.leads)];
+    const notes = monthNotes(entry);
+    return `
+            <div class="tqp-more"${open ? '' : ' inert'}><div class="tqp-more__in">
+                ${heroes.length ? `<ul class="tqp-heroes">${heroes.map((hero) => `
+                    <li class="tqp-hero${hero.leads ? ' is-leading' : ''}"><span>${hero.avatar ? `<img src="${esc(hero.avatar)}" alt="" loading="lazy" decoding="async">` : esc(String(hero.name).charAt(0))}</span><b>${esc(String(hero.name).split(/\s+/)[0])}</b>${hero.leads ? `<small>${formatQuestStars(hero.stars)}★</small>` : ''}</li>`).join('')}</ul>` : '<p>No heroes in this party yet.</p>'}
+                ${notes.length ? `<ul class="tqp-notes">${notes.map((note) => `<li><i class="fas ${note.icon}" aria-hidden="true"></i><span>${note.big ? `<b>${esc(note.big)}</b> ` : ''}${esc(note.text)}</span></li>`).join('')}</ul>` : ''}
+            </div></div>`;
+}
+
+function cardHtml(entry, index, { standing, gap, activeClassId, currentUserId, open }) {
     const rank = Number(entry.rank) || index + 1;
     const tier = TIERS[rank - 1] || 'slate';
     const logo = esc(entry.logo || '📚');
@@ -176,7 +184,8 @@ function cardHtml(entry, index, { standing, gap, activeClassId, currentUserId })
         `tqp-card--${standing.realm.id}`,
         `tqp-card--${standing.place}`,
         `tqp-card--tier-${tier}`,
-        isMine ? 'is-mine' : ''
+        isMine ? 'is-mine' : '',
+        open ? 'is-open' : ''
     ].filter(Boolean).join(' ');
 
     return `
@@ -197,15 +206,15 @@ function cardHtml(entry, index, { standing, gap, activeClassId, currentUserId })
                 <span class="tqp-chip tqp-chip--stars"><i class="fas fa-star" aria-hidden="true"></i><b>${formatQuestStars(stars)}</b><small>/ ${formatQuestStars(goal)}</small></span>
                 ${next.text ? `<span class="tqp-chip tqp-chip--next${next.tone ? ` is-${next.tone}` : ''}"><i class="fas ${next.icon}" aria-hidden="true"></i><span>${next.text}</span></span>` : ''}
                 ${weekly > 0 ? `<span class="tqp-chip tqp-chip--week"><i class="fas fa-fire" aria-hidden="true"></i>+${formatQuestStars(weekly)} this week</span>` : ''}
-                ${Number(entry.classQuestBonus) > 0 ? `<span class="tqp-chip tqp-chip--bonus"><i class="fas fa-compass" aria-hidden="true"></i>+${formatQuestStars(entry.classQuestBonus)} Pathfinder</span>` : ''}
             </div>
             <div class="tqp-card__foot">
                 ${raceLine ? `<span class="tqp-card__race"><i class="fas fa-flag-checkered" aria-hidden="true"></i>${esc(raceLine)}</span>` : '<span></span>'}
                 <span class="tqp-card__btns">
                 ${portal?.completed ? `<button type="button" class="tqp-card__story" data-portal-story="${esc(entry.id || '')}" aria-label="Watch ${name} step through the Portal"><i class="fas fa-play" aria-hidden="true"></i><span>Story</span></button>` : ''}
-                <button type="button" class="tqp-card__open" data-chronicle-open="${esc(entry.id || '')}" aria-label="Open ${name} in the Quest Chronicles"><span>Chronicle</span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+                <button type="button" class="tqp-card__open" data-chronicle-open="${esc(entry.id || '')}" aria-expanded="${open}" aria-label="The party of ${name}"><span>The party</span><i class="fas fa-chevron-down" aria-hidden="true"></i></button>
                 </span>
             </div>
+            ${partyHtml(entry, open)}
             ${canFaceGuardian ? `
             <div class="tqp-card__acts">
                 <button type="button" class="tqp-act tqp-act--guardian" data-face-guardian="${esc(entry.id || '')}"><i class="fas fa-dungeon" aria-hidden="true"></i>Face the Portal Guardian</button>
@@ -237,7 +246,7 @@ function mineHtml(entries, standings, activeClassId) {
  * @param {Array} entries ranked Team Quest entries (rank 1 first)
  * @param {{ activeClassId?: string|null, currentUserId?: string|null, monthName?: string, leagueName?: string, animate?: boolean }} options
  */
-export function renderTeamQuestPhoneHtml(entries = [], { activeClassId = null, currentUserId = null, monthName = '', leagueName = '', animate = true } = {}) {
+export function renderTeamQuestPhoneHtml(entries = [], { activeClassId = null, currentUserId = null, monthName = '', leagueName = '', openIds = new Set(), animate = true } = {}) {
     const standings = entries.map((entry) => describeQuestStanding(entry));
     const gaps = describeQuestRaceGaps(entries);
     const kicker = [monthName && `${monthName} race`, leagueName && `${leagueName} League`].filter(Boolean).join(' · ');
@@ -253,9 +262,6 @@ export function renderTeamQuestPhoneHtml(entries = [], { activeClassId = null, c
                         <h3 id="tqp-title">${entries.length} ${entries.length === 1 ? 'party' : 'parties'} on the road</h3>
                         <em><i class="fas fa-star" aria-hidden="true"></i>${formatQuestStars(total)} ${starWord(total)} gathered</em>
                     </span>
-                    <button type="button" id="toggle-map-list-btn" class="tqp-summit__book" aria-controls="league-standings-container" aria-expanded="false">
-                        <i class="fas fa-book-open" aria-hidden="true"></i><span>Chronicles</span>
-                    </button>
                 </div>
                 ${ladderHtml(entries, standings)}
                 <p class="tqp-summit__note">${summitNote(standings)}</p>
@@ -266,7 +272,8 @@ export function renderTeamQuestPhoneHtml(entries = [], { activeClassId = null, c
                     standing: standings[index],
                     gap: gaps.get(entry.id),
                     activeClassId,
-                    currentUserId
+                    currentUserId,
+                    open: openIds.has(entry.id)
                 })).join('')}
             </ol>
         </section>`;

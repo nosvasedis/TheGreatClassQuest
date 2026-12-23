@@ -39,7 +39,7 @@ export const WAY_POINTS = Object.freeze([
 const T_START = 0.35 / (WAY_POINTS.length - 1);
 
 /** Parties further than this many percent apart walk side by side, not on top of each other. */
-const LANE_GAP = 74;
+const LANE_GAP = 104;
 
 // A Catmull-Rom curve through WAY_POINTS, t from 0 to 1.
 const curve = (t) => {

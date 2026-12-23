@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { questHeaderHtml } from '../ui/tabs/questHeader.mjs';
+import { mapTitleHtml, monthSprigSvg } from '../features/questArt/mapTitle.mjs';
+import { MONTH_LOOKS, monthLookFor } from '../features/questWorld/monthLook.mjs';
+import { PORTAL_SWIRL, REALM_CRESTS, TOKEN_RIMS } from '../features/questArt/questCrests.mjs';
+
+const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+
+test('the header keeps every hook the app listens to, once', () => {
+    const html = read('templates/app/tabs/leaderboard.js');
+    ['current-month-quest-title', 'quest-month-name', 'leaderboard-league-picker-btn', 'leaderboard-league-match-btn', 'class-history-btn']
+        .forEach((id) => assert.equal(html.split(`'${id}'`).length - 1, 1, id));
+    const board = questHeaderHtml({
+        theme: 'x', title: 'T', month: { nameId: 'm', label: 'L' }, league: { pickerId: 'p', matchId: 'q' }, archive: { id: 'a', label: 'A', title: 'B' }
+    });
+    assert.match(board, /class="qh qh--x"/);
+    assert.match(board, /class="league-bar__pick"/);
+    assert.match(board, /id="q" class="[^"]*hidden/);
+    assert.doesNotMatch(board, /undefined/);
+});
+
+test('each month of the school year has its own title, sprig and look', () => {
+    const keys = [8, 9, 10, 11, 0, 1, 2, 3, 4, 5].map((month) => monthLookFor(new Date(2027, month, 15)));
+    assert.equal(new Set(keys).size, 10);
+    assert.equal(new Set(keys.map((key) => MONTH_LOOKS[key].chapter)).size, 10);
+    keys.forEach((key) => {
+        assert.ok(mapTitleHtml(key).includes(MONTH_LOOKS[key].chapter));
+        assert.match(monthSprigSvg(key), /^<svg/);
+        assert.doesNotMatch(monthSprigSvg(key), /NaN|undefined/);
+    });
+});
+
+test('crests, rims and the Portal are inline drawings', () => {
+    [...['bronze', 'silver', 'gold', 'crystal'].map((id) => REALM_CRESTS[id]), ...['gold', 'silver', 'bronze', 'slate'].map((id) => TOKEN_RIMS[id]), PORTAL_SWIRL.open, PORTAL_SWIRL.veiled]
+        .forEach((src) => { assert.match(src, /^data:image\/svg\+xml/); assert.doesNotMatch(decodeURIComponent(src), /NaN|undefined/); });
+});

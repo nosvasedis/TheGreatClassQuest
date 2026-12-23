@@ -197,24 +197,22 @@ test('the land follows the season', () => {
     assert.equal(seasonFor(at(2, 21)), 'spring');
 });
 
-test('the land is graded for the light and the weather of the shared sky', () => {
+test('the land is painted for the light and washed with the weather of the shared sky', () => {
     const day = landGrade('day', 'fair');
     assert.equal(day.key, 'day-fair');
-    assert.equal(day.lights, 0, 'no lit windows on a fair day');
-    const night = landGrade('night', 'fair');
-    assert.equal(night.lights, 1, 'every window lit at night');
-    assert.ok(night.brightness < day.brightness && night.saturate < day.saturate);
+    assert.equal(day.soft, false, 'a fair sun casts clear shadows');
+    assert.equal(day.weatherAlpha, 0);
+    assert.equal(landGrade('night', 'fair').light, 'night');
     const storm = landGrade('day', 'storm');
+    assert.equal(storm.soft, true, 'cloud spreads the light');
     assert.ok(storm.brightness < day.brightness, 'a storm darkens the land');
-    assert.ok(storm.lights > 0, 'windows glow under a storm');
-    assert.ok(storm.glowAlpha < landGrade('day', 'fair').glowAlpha, 'grey skies soften the sun');
+    assert.ok(landGrade('night', 'fog').weatherAlpha < landGrade('day', 'fog').weatherAlpha, 'pale weather never glows in the dark');
     assert.equal(landGrade('nonsense', 'nonsense').key, 'day-fair');
     ['dawn', 'day', 'golden', 'twilight', 'night'].forEach((light) => {
         ['fair', 'grey', 'rain', 'storm', 'snow', 'fog', 'ice'].forEach((tone) => {
             const grade = landGrade(light, tone);
-            assert.ok(grade.saturate > 0.2 && grade.saturate <= 1.2, `${light}-${tone} saturate`);
-            assert.ok(grade.brightness > 0.4 && grade.brightness <= 1.2, `${light}-${tone} brightness`);
-            assert.ok(grade.lights >= 0 && grade.lights <= 1);
+            assert.ok(grade.saturate > 0.6 && grade.saturate <= 1.2, `${light}-${tone} saturate`);
+            assert.ok(grade.brightness > 0.6 && grade.brightness <= 1.2, `${light}-${tone} brightness`);
         });
     });
 });

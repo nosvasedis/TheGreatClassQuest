@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 
 import {
     describeQuestRaceGaps,
@@ -56,18 +57,17 @@ test('race line reads naturally for leaders, chasers and lone parties', () => {
     assert.match(describeQuestRaceLine(close.get('a')), /only 1★ away/);
 });
 
-test('Quest Chronicles render every party with escaped names and open pages', async () => {
-    const { renderQuestChroniclesHtml } = await import('../ui/tabs/teamQuestChronicles.js');
-    const html = renderQuestChroniclesHtml([
-        ...league.map((entry) => ({ ...entry, topHeroes: [], topSkill: 'focus', weeklyStars: 3, totalGold: 10, adventureCount: 2, studentCount: 8 })),
-        { id: 'x', name: '<script>alert(1)</script>', rank: 4, progress: 5, currentMonthlyStars: 5, goals: { diamond: 100 }, topHeroes: [] }
-    ], { monthName: 'September', leagueName: 'A1', activeClassId: 'owl', openIds: new Set(['owl']) });
-
-    assert.match(html, /Quest Chronicles/);
-    assert.equal((html.match(/class="tqc-card /g) || []).length, 4);
-    assert.match(html, /data-chronicle-id="owl"[^>]*>/);
-    assert.match(html, /tqc-card--gold tqc-card--tier-bronze is-mine is-open/);
+test('the phone race unfolds the whole party with escaped names', async () => {
+    // The phone view brings its own stylesheet; Node only needs the markup.
+    registerHooks({ load: (url, context, next) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context)) });
+    const { renderTeamQuestPhoneHtml } = await import('../ui/tabs/teamQuestPhone.js');
+    const heroes = Array.from({ length: 11 }, (_, i) => ({ id: `h${i}`, name: `Hero${i} Lane`, stars: 11 - i }));
+    const html = renderTeamQuestPhoneHtml([
+        ...league.map((entry) => ({ ...entry, heroes, topSkill: 'focus', weeklyStars: 3, totalGold: 10, adventureCount: 2 })),
+        { id: 'x', name: '<script>alert(1)</script>', rank: 4, progress: 5, currentMonthlyStars: 5, goals: { diamond: 100 }, heroes: [] }
+    ], { monthName: 'September', leagueName: 'A', activeClassId: 'owl', openIds: new Set(['owl']) });
+    heroes.forEach((hero) => assert.match(html, new RegExp(hero.name.split(' ')[0])));
     assert.doesNotMatch(html, /<script>alert/);
     assert.match(html, /&lt;script&gt;/);
-    assert.match(html, /September · A1 League/);
+    assert.match(html, /data-chronicle-open="owl"/);
 });

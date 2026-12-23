@@ -1,0 +1,279 @@
+/* ============================================================
+   THE PARTY'S POP-UP BOOK on the Team Quest map (features/questWorld/partyBook.mjs).
+   Hover: a travel tag. Click: a paper book flies out of the token, opens, and the spot where
+   the party stands rises from its fold. Motion is transform/opacity only.
+   ============================================================ */
+
+.tq-popover[data-mode='tag'] { width: max-content; max-width: 17rem; pointer-events: none; }
+.tq-popover[data-mode='tag'] .tq-popover__arrow { background: #fff3d3; }
+.tq-popover[data-mode='book'] { width: min(53rem, calc(100% - 2rem)); transform-origin: 50% 50%; }
+.tq-popover[data-mode='book'] .tq-popover__arrow { display: none; }
+.tq-popover[data-mode='book'] .tq-popover__inner { opacity: 1; transform: none; transition: none; }
+
+/* ── The travel tag ─────────────────────────────────────────── */
+.tq-tag {
+    --acc: #15803d;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.55rem;
+    padding: 0.5rem 0.85rem 0.55rem 0.65rem;
+    border: 2px solid #7a4a1f;
+    border-radius: 0.5rem 1rem 1rem 0.5rem;
+    background: linear-gradient(180deg, #fffbee, #fff3d3);
+    color: #3b2614;
+    font-family: var(--gcq-font-display);
+    box-shadow: 0 0.8rem 1.4rem -0.4rem rgba(50, 30, 10, 0.5);
+}
+.tq-tag--silver { --acc: #0369a1; }
+.tq-tag--gold { --acc: #b45309; }
+.tq-tag--crystal { --acc: #7e22ce; }
+.tq-tag__hole { grid-row: 1 / span 3; width: 0.8rem; height: 0.8rem; border: 2.5px solid #c9952f; border-radius: 50%; background: #5d3a1a; }
+.tq-tag__name { overflow: hidden; font-family: var(--gcq-font-title); font-size: 1.12rem; font-weight: 400; line-height: 1.2; white-space: nowrap; text-overflow: ellipsis; }
+.tq-tag__pct { font-family: var(--gcq-font-title); font-size: 1.12rem; color: var(--acc); }
+.tq-tag__place { grid-column: 2 / -1; display: flex; align-items: center; gap: 0.35rem; font-size: 0.86rem; font-weight: 600; color: var(--acc); }
+.tq-tag__place img { width: 1.25rem; height: 1.25rem; }
+.tq-tag__next { grid-column: 2 / -1; font-size: 0.86rem; font-weight: 600; }
+.tq-tag__hint { grid-column: 2 / -1; font-size: 0.76rem; font-weight: 500; color: #80613f; }
+
+/* ── The book ───────────────────────────────────────────────── */
+.tq-book {
+    --acc: #15803d;
+    --deep: #166534;
+    --hill-1: #8ccf74;
+    --hill-2: #55a852;
+    --plant: #2f8544;
+    --sky-1: #bfe6ff;
+    --sky-2: #fdf3d2;
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: var(--scene) auto;
+    --scene: 18.5rem;
+    color: #3b2614;
+    font-family: var(--gcq-font-display);
+}
+.tq-book--silver { --acc: #0369a1; --deep: #0c4a7a; --hill-1: #dcebf8; --hill-2: #a9c9e6; --plant: #3d7391; --sky-1: #a8d4fb; --sky-2: #eef7ff; }
+.tq-book--gold { --acc: #b45309; --deep: #8a3a08; --hill-1: #f7cf6b; --hill-2: #e8a53a; --plant: #b3661b; --sky-1: #ffd79a; --sky-2: #fff4d6; }
+.tq-book--crystal { --acc: #7e22ce; --deep: #581c9c; --hill-1: #cdb4f7; --hill-2: #9d78e3; --plant: #6d3fce; --sky-1: #a58bf0; --sky-2: #fbe4ff; }
+
+/* the two pages */
+.tq-book__leaf {
+    position: relative;
+    grid-row: 2;
+    min-width: 0;
+    padding: 1rem 1.35rem 1.15rem;
+    border: 2.5px solid #7a4a1f;
+    background: #fff9ea;
+    box-shadow: 0 3px 0 #f0dfb8, 0 5px 0 #7a4a1f, 0 8px 0 #fff3d3, 0 10px 0 #7a4a1f, 0 1.9rem 2.4rem -0.4rem rgba(35, 18, 4, 0.6);
+}
+.tq-book__leaf--l { display: flex; flex-direction: column; justify-content: center; padding-right: 1.6rem; border-right: 0; border-radius: 0 0 0 1.15rem; background: linear-gradient(90deg, #fffaf0 78%, #ecd9ae); transform-origin: 100% 50%; }
+.tq-book__leaf--r { padding-left: 1.6rem; border-left: 0; border-radius: 0 0 1.15rem 0; background: linear-gradient(270deg, #fffaf0 78%, #ecd9ae); transform-origin: 0 50%; }
+.tq-book__spine { position: absolute; left: 50%; bottom: 0; width: 2px; height: calc(100% - var(--scene)); margin-left: -1px; background: #c8a566; }
+
+.tq-book__rank { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.92rem; font-weight: 600; color: #75583c; }
+.tq-book__rank b { padding: 0.1rem 0.6rem; border-radius: 999px; background: var(--acc); color: #fff; font-size: 0.78rem; font-weight: 700; }
+.tq-book__place { display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border: 2px solid #fff; border-radius: 50%; background: #64748b; color: #fff; font-size: 0.85rem; font-weight: 700; box-shadow: 0 0 0 1.5px #7a4a1f; }
+.tq-book__place--gold { background: #f3bd3d; color: #4f2b04; }
+.tq-book__place--silver { background: #c3d0df; color: #26364a; }
+.tq-book__place--bronze { background: #c77a3d; }
+.tq-book__name { margin: 0.15rem 0 0; overflow: hidden; font-family: var(--gcq-font-title); font-size: 1.95rem; font-weight: 400; line-height: 1.15; white-space: nowrap; text-overflow: ellipsis; }
+.tq-book__where { display: flex; align-items: center; gap: 0.45rem; margin: 0.1rem 0 0; font-size: 1.02rem; font-weight: 600; color: var(--deep); }
+.tq-book__where img { width: 1.7rem; height: 1.7rem; }
+.tq-book__where strong { margin-left: auto; font-family: var(--gcq-font-title); font-size: 1.75rem; font-weight: 400; line-height: 1; color: var(--acc); }
+
+/* the month's road, walked by the token */
+.tq-book__road { position: relative; height: 3.4rem; margin: 0.55rem 1rem 0.75rem 0.9rem; }
+.tq-book__road-line, .tq-book__road-done { position: absolute; left: 0; right: 0; top: 2.1rem; height: 0.55rem; border-radius: 999px; }
+.tq-book__road-line { background: repeating-linear-gradient(90deg, #dcc394 0 10px, #ead7af 10px 18px); }
+.tq-book__road-done { background: var(--acc); transform: scaleX(calc(var(--p) / 100)); transform-origin: 0 50%; }
+.tq-book__stop { position: absolute; top: 1.55rem; width: 1.65rem; height: 1.65rem; margin-left: -0.825rem; border-radius: 50%; background: #fff9ea; filter: grayscale(0.85) opacity(0.75); }
+.tq-book__stop.is-reached { filter: none; }
+.tq-book__stop img { width: 100%; height: 100%; max-width: none; }
+.tq-book__walk { position: absolute; inset: 0; transform: translateX(calc(var(--p) * 1%)); }
+.tq-book__walker { position: absolute; left: -1.2rem; top: 0; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: 2.5px solid var(--acc); border-radius: 50%; background: #fff; font-size: 1.25rem; box-shadow: 0 0.35rem 0.5rem -0.1rem rgba(50, 28, 6, 0.55); }
+
+.tq-book__facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem 0.9rem; font-size: 0.95rem; font-weight: 500; color: #6b5036; }
+.tq-book__facts span { display: flex; align-items: baseline; gap: 0.35rem; white-space: nowrap; }
+.tq-book__facts b { font-family: var(--gcq-font-title); font-size: 1.15rem; font-weight: 400; color: #3b2614; }
+.tq-book__facts i { width: 1.1rem; text-align: center; color: #e09a0c; }
+.tq-book__facts .fa-fire { color: #e2571c; }
+.tq-book__facts .fa-compass { color: #4338ca; }
+.tq-book__fact-crest { align-self: center; width: 1.2rem; height: 1.2rem; }
+.tq-book__line { margin: 0.45rem 0 0; font-size: 0.95rem; font-weight: 500; line-height: 1.35; color: #6b5036; }
+.tq-book__runes { display: flex; align-items: center; gap: 0.5rem; color: #5b21b6; font-weight: 600; }
+.tq-book__runes b { margin-left: auto; }
+/* what only this month can tell, on a slip pinned to the page */
+.tq-book__notes { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; margin: 0.6rem 0 0; padding: 0.5rem 0 0; border-top: 2px dashed #dcc394; list-style: none; font-size: 0.95rem; font-weight: 500; line-height: 1.35; color: #6b5036; }
+.tq-book__notes li { display: flex; align-items: baseline; gap: 0.4rem; }
+.tq-book__notes i { width: 1.1rem; text-align: center; color: var(--deep); }
+.tq-book__notes b { font-family: var(--gcq-font-title); font-weight: 400; color: #3b2614; }
+.tq-book__stop small { position: absolute; top: 100%; left: 50%; translate: -50% 0; font-size: 0.75rem; font-weight: 600; white-space: nowrap; color: #6b5036; }
+.tq-book__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.75rem; }
+.tq-book__cta { display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.5rem 1rem; border: 0; border-radius: 999px; background: var(--deep); color: #fff; font: 600 1rem/1.25 var(--gcq-font-display); cursor: pointer; box-shadow: 0 0.22rem 0 color-mix(in srgb, var(--deep) 55%, #000); transition: transform 140ms ease; }
+.tq-book__cta--portal { background: #6d28d9; box-shadow: 0 0.22rem 0 #3b1180; }
+.tq-book__cta:hover { transform: translateY(-2px); }
+.tq-book__cta:active { transform: translateY(2px); }
+
+.tq-book__turn, .tq-book__close { position: absolute; z-index: 5; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 2px solid #6b4423; border-radius: 50%; background: linear-gradient(180deg, #fffdf6, #fbe3ac); color: #5a3413; font-size: 1.05rem; cursor: pointer; box-shadow: 0 3px 0 #6b4423, 0 8px 16px rgba(40, 22, 6, 0.3); transition: transform 0.16s ease; }
+.tq-book__turn--prev { left: -1rem; top: calc(var(--scene) - 1.4rem); }
+.tq-book__turn--next { right: -1rem; top: calc(var(--scene) - 1.4rem); }
+.tq-book__close { right: -0.5rem; top: 0.5rem; font-size: 1.5rem; line-height: 1; }
+.tq-book__turn:hover, .tq-book__close:hover { transform: translateY(-2px); }
+.tq-book__turn:active, .tq-book__close:active { transform: translateY(2px); }
+.tq-book :is(button):focus-visible { outline: 3px solid var(--acc); outline-offset: 3px; }
+
+/* ── The scene that rises from the fold ─────────────────────── */
+.tq-book__scene { position: relative; grid-column: 1 / -1; grid-row: 1; }
+.tq-book__scene > * { transform-origin: 50% 100%; }
+.tq-book__picture {
+    position: absolute;
+    inset: 0 3.5% 0;
+    overflow: hidden;
+    border: 6px solid #fffaf0;
+    border-bottom: 0;
+    border-radius: 50% 50% 0 0 / 46% 46% 0 0;
+    background: linear-gradient(180deg, var(--sky-1), var(--sky-2));
+    box-shadow: 0 0 0 2.5px #7a4a1f, 0 0.8rem 1.6rem rgba(35, 18, 4, 0.45);
+}
+.tq-book__picture canvas { width: 100%; height: 100%; opacity: 0; }
+.tq-book__picture canvas.is-painted { opacity: 1; }
+.tq-book.is-sky .tq-book__picture { background: radial-gradient(circle at 22% 30%, #fff 0 1.5px, transparent 2.5px), radial-gradient(circle at 70% 20%, #fff 0 2px, transparent 3px), radial-gradient(circle at 84% 48%, #ffe9a8 0 2px, transparent 3px), radial-gradient(circle at 42% 16%, #fff 0 1.5px, transparent 2.5px), linear-gradient(180deg, #2a1a78, #7b52d6 60%, #ffb7de); }
+
+.tq-book__hills { position: absolute; left: 0; width: 100%; overflow: visible; filter: drop-shadow(0 -3px 3px rgba(40, 22, 6, 0.28)); }
+.tq-book__hills path:not(.tq-book__lane):not(.tq-book__plants path) { stroke: #fffaf0; stroke-width: 5; vector-effect: non-scaling-stroke; }
+.tq-book__hills--back { bottom: 0; height: 7.6rem; fill: var(--hill-1); }
+.tq-book__hills--front { bottom: -2px; height: 4.6rem; fill: var(--hill-2); }
+.tq-book__plants { fill: var(--plant); }
+.tq-book__lane { fill: none; stroke: #f6e3b6; stroke-width: 15; }
+
+/* the class banner */
+.tq-book__banner { position: absolute; left: 4.5%; bottom: 1.6rem; width: 7.4rem; height: 12.4rem; }
+.tq-book__pole { position: absolute; left: 0.2rem; top: 0; bottom: 0; width: 0.5rem; border-radius: 999px; background: linear-gradient(90deg, #8a5a22, #e0b25a 45%, #8a5a22); }
+.tq-book__pole::before { content: ''; position: absolute; left: 50%; top: -0.6rem; width: 1rem; height: 1rem; margin-left: -0.5rem; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3bd, #d99a1c 70%); }
+.tq-book__cloth { position: absolute; left: 0.7rem; top: 0.6rem; display: grid; justify-items: center; align-content: start; gap: 0.2rem; width: 6.6rem; height: 9.6rem; padding-top: 0.55rem; background: linear-gradient(90deg, rgba(0, 0, 0, 0.16), transparent 22% 70%, rgba(0, 0, 0, 0.1)), var(--deep); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%); transform-origin: 0 50%; animation: tq-book-sway 4.5s ease-in-out infinite; }
+.tq-book__banner--gold .tq-book__cloth { box-shadow: inset 0 0.35rem 0 #f3bd3d; }
+.tq-book__medal { position: relative; display: grid; place-items: center; width: 4.9rem; height: 4.9rem; }
+.tq-book__medal::before { content: ''; position: absolute; inset: 13%; border-radius: 50%; background: #fffaf0; }
+.tq-book__medal span { position: relative; font-size: 2.1rem; line-height: 1; }
+.tq-book__medal img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.tq-book__crest { width: 1.7rem; height: 1.7rem; }
+
+/* the class photo: everyone cut out of card, in rows on the hill */
+.tq-book__class { --fig: 5.2rem; position: absolute; left: 7.4rem; right: 7.4rem; bottom: 0.4rem; display: grid; gap: 0.1rem; }
+.tq-book__class[data-rows='2'] { --fig: 4.35rem; }
+.tq-book__class[data-rows='3'] { --fig: 3.3rem; gap: 0; }
+.tq-book__class[data-rows='4'] { --fig: 2.7rem; gap: 0; }
+.tq-book__class:is([data-rows='3'], [data-rows='4']) { left: 8.3rem; right: 8.3rem; }
+.tq-book__class[data-rows='4'] .tq-book__stand { padding-inline: 0.25rem; font-size: 0.74rem; }
+.tq-book__class[data-rows='4'] .tq-book__stand small { font-size: 0.68rem; }
+.tq-book__row { display: flex; align-items: flex-end; justify-content: center; margin: 0; padding: 0; list-style: none; }
+.tq-book__hero { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; flex: 0 1 calc(var(--fig) + 1.1rem); min-width: 0; transform-origin: 50% 100%; }
+.tq-book__figure { display: block; width: var(--fig); height: calc(var(--fig) * 1.06); overflow: hidden; border: 3px solid #fffaf0; border-radius: 48% 48% 0.6rem 0.6rem; background: linear-gradient(180deg, #ffe9b0, #fbc7a0); box-shadow: 0 0 0 1.5px rgba(90, 52, 19, 0.55), 0 0.4rem 0.5rem -0.15rem rgba(30, 16, 4, 0.5); transition: transform 0.25s cubic-bezier(0.34, 1.7, 0.6, 1); }
+.tq-book__hero.is-leading .tq-book__figure { border-color: #ffd766; }
+.tq-book__hero:hover { z-index: 2; }
+.tq-book__hero:hover .tq-book__figure { transform: translateY(-0.45rem) rotate(-3deg) scale(1.08); }
+.tq-book__figure img { width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.tq-book__initial { display: grid; place-items: center; height: 100%; font-family: var(--gcq-font-title); font-size: calc(var(--fig) * 0.5); color: var(--deep); }
+.tq-book__stand { position: relative; display: flex; align-items: center; justify-content: center; gap: 0.25rem; max-width: calc(100% - 0.15rem); margin-top: -0.4rem; padding: 0.06rem 0.45rem 0.1rem; border: 1.5px solid #6b4423; border-radius: 0.5rem; background: #fff6de; color: #4a2d12; font-size: 0.8rem; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+.tq-book__stand b { overflow: hidden; text-overflow: ellipsis; }
+.tq-book__hero.is-leading .tq-book__stand { background: linear-gradient(180deg, #ffe28d, #f4b93a); }
+.tq-book__stand small { position: absolute; left: 50%; bottom: calc(100% - 0.15rem); padding: 0 0.35rem; border: 1.5px solid #6b4423; border-radius: 999px; background: #fffaf0; font-size: 0.74rem; line-height: 1.3; translate: -50% 0; }
+.tq-book__nobody { position: absolute; left: 50%; bottom: 2.2rem; margin: 0; padding: 0.45rem 1rem; border-radius: 0.7rem; background: #fffaf0; font-size: 1rem; font-weight: 600; box-shadow: 0 0.3rem 0.6rem rgba(40, 22, 6, 0.35); translate: -50% 0; }
+
+/* the signpost */
+.tq-book__sign { position: absolute; right: 3.5%; bottom: 1.2rem; width: 8.2rem; height: 9.4rem; }
+.tq-book__sign::before { content: ''; position: absolute; left: 50%; top: 1rem; bottom: 0; width: 0.75rem; margin-left: -0.37rem; border-radius: 0.3rem; background: linear-gradient(90deg, #7a4a1f, #b9803f 45%, #7a4a1f); }
+.tq-book__board { position: absolute; left: 0; right: 0; top: 0; display: grid; justify-items: center; padding: 0.5rem 1.35rem 0.55rem 0.7rem; background: linear-gradient(180deg, #e9b677, #c98945); clip-path: polygon(0 0, 86% 0, 100% 50%, 86% 100%, 0 100%); color: #3b2008; text-align: center; }
+.tq-book__board b { font-family: var(--gcq-font-title); font-size: 1.75rem; font-weight: 400; line-height: 1.1; }
+.tq-book__board small { font-size: 0.92rem; font-weight: 700; line-height: 1.15; }
+.tq-book__sign--done .tq-book__board { background: linear-gradient(180deg, #ffe08a, #efae2c); }
+.tq-book__sign--sealed .tq-book__board { background: linear-gradient(180deg, #c9b2f5, #9a77e0); }
+.tq-book__sign--sky .tq-book__board { background: linear-gradient(180deg, #ffe7a6, #f4b9e0); }
+
+/* ── Opening ──────────────────────────────────────────────────
+   One clock, back to front: the book flies out and falls open (0–560 ms), the picture stands up,
+   then the hills, the banner and the sign, then the class in one ripple while the token walks its
+   road; the buttons come last, when there is nothing left to watch. --t0 is the moment the scene
+   starts to rise; every layer keeps its place in front of the ones behind it. */
+/* all but invisible, not gone: the browser paints it before it flies */
+.tq-popover[data-mode='book'][data-state='closed'] .tq-book { opacity: 0.01; }
+.tq-popover[data-mode='book'] { --t0: 340ms; }
+.tq-popover[data-mode='book'][data-turn] { --t0: 170ms; }
+.tq-book__picture { --rise: 0; }
+.tq-book__hills--back { --rise: 1; }
+.tq-book__hills--front { --rise: 2; }
+.tq-book__banner { --rise: 3.4; }
+.tq-book__sign { --rise: 4.4; }
+
+.tq-popover[data-mode='book'][data-state='open']:not([data-instant]) {
+    .tq-book { animation: tq-book-fly 560ms cubic-bezier(0.22, 0.8, 0.25, 1) both; }
+    .tq-book__leaf--l { animation: tq-book-leaf-l 480ms 80ms cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+    .tq-book__leaf--r { animation: tq-book-leaf-r 480ms 80ms cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+    .tq-book__spine { animation: tq-book-fade 200ms 400ms ease both; }
+    .tq-book__scene > :not(.tq-book__class) { animation: tq-book-rise 560ms calc(var(--rise, 3) * 85ms + var(--t0)) cubic-bezier(0.25, 1.25, 0.45, 1) both; }
+    .tq-book__hero { animation: tq-book-pop 460ms calc(var(--d) + var(--t0) + 520ms) cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+    .tq-book__walk { animation: tq-book-walk 1100ms calc(var(--t0) + 420ms) cubic-bezier(0.45, 0.05, 0.3, 1) both; }
+    .tq-book__walker { animation: tq-book-step 183ms calc(var(--t0) + 420ms) ease-in-out 6 alternate; }
+    .tq-book__road-done { animation: tq-book-fill 1100ms calc(var(--t0) + 420ms) cubic-bezier(0.45, 0.05, 0.3, 1) both; }
+    .tq-book__turn, .tq-book__close { animation: tq-book-button 360ms calc(var(--t0) + 1150ms) cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+}
+
+/* Turning to another party: the old scene folds flat, its leaf swings over the spine and lands
+   as the new page, and the new scene stands up; the buttons stay where they are. */
+.tq-book.is-leaving { position: absolute; inset: 0; pointer-events: none; }
+.tq-popover[data-mode='book'][data-turn][data-state='open'] {
+    .tq-book, .tq-book__turn, .tq-book__close, .tq-book__spine, .tq-book__leaf { animation: none; }
+    .tq-book:not(.is-leaving) .tq-book__leaf { z-index: 2; }
+    .tq-book:not(.is-leaving) .tq-book__scene { z-index: 1; }
+    .tq-book__turn, .tq-book__close { z-index: 6; }
+    .is-leaving .tq-book__leaf { z-index: 1; }
+    .is-leaving .tq-book__leaf { box-shadow: none; }
+    .is-leaving .tq-book__scene > *, .is-leaving .tq-book__hero { animation: none; }
+    .is-leaving .tq-book__scene { transform-origin: 50% 100%; animation: tq-book-fold 190ms ease-in both; }
+    .is-leaving :is(.tq-book__walk, .tq-book__walker, .tq-book__road-done) { animation: none; }
+}
+.tq-popover[data-mode='book'][data-turn='1'][data-state='open'] {
+    .is-leaving .tq-book__leaf--r { z-index: 3; animation: tq-book-lift-r 230ms ease-in both; }
+    .tq-book:not(.is-leaving) .tq-book__leaf--l { animation: tq-book-leaf-l 260ms 230ms ease-out both; }
+}
+.tq-popover[data-mode='book'][data-turn='-1'][data-state='open'] {
+    .is-leaving .tq-book__leaf--l { z-index: 3; animation: tq-book-lift-l 230ms ease-in both; }
+    .tq-book:not(.is-leaving) .tq-book__leaf--r { animation: tq-book-leaf-r 260ms 230ms ease-out both; }
+}
+
+.tq-popover[data-mode='book'][data-state='closing'] {
+    pointer-events: none;
+    .tq-book { animation: tq-book-home 320ms cubic-bezier(0.5, 0, 0.8, 0.5) both; }
+    .tq-book__scene > * { animation: tq-book-fold 170ms ease-in both; }
+    .tq-book__turn, .tq-book__close { animation: tq-book-gone 100ms ease both; }
+}
+
+@keyframes tq-book-fly { 0% { opacity: 0; transform: translate(var(--from-x, 0), var(--from-y, 0)) scale(0.08) rotate(-8deg); } 25% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes tq-book-home { 0%, 35% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(var(--from-x, 0), var(--from-y, 0)) scale(0.08); } }
+@keyframes tq-book-leaf-l { from { transform: perspective(1500px) rotateY(90deg); } }
+@keyframes tq-book-leaf-r { from { transform: perspective(1500px) rotateY(-90deg); } }
+@keyframes tq-book-lift-r { to { transform: perspective(1500px) rotateY(-90deg); } }
+@keyframes tq-book-lift-l { to { transform: perspective(1500px) rotateY(90deg); } }
+@keyframes tq-book-rise { 0% { opacity: 0; transform: perspective(1000px) rotateX(-86deg); } 25% { opacity: 1; } 100% { opacity: 1; transform: perspective(1000px) rotateX(0deg); } }
+@keyframes tq-book-pop { 0% { opacity: 0; transform: translateY(35%) scale(0.5, 0.2); } 35% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes tq-book-fold { to { opacity: 0; transform: perspective(1000px) rotateX(-80deg); } }
+@keyframes tq-book-button { from { opacity: 0; transform: scale(0.4); } }
+@keyframes tq-book-gone { to { opacity: 0; } }
+@keyframes tq-book-walk { from { transform: none; } }
+@keyframes tq-book-fill { from { transform: scaleX(0); } }
+@keyframes tq-book-step { from { transform: none; } to { transform: translateY(-0.4rem) rotate(7deg); } }
+@keyframes tq-book-fade { from { opacity: 0; } }
+@keyframes tq-book-sway { 0%, 100% { transform: skewY(0deg); } 50% { transform: skewY(2.2deg) scaleX(0.97); } }
+
+/* the map steps back while a book lies on it */
+.tq-map-dim { position: absolute; inset: 0; z-index: 390; pointer-events: none; opacity: 0; border-radius: inherit; background: radial-gradient(ellipse at 50% 50%, rgba(28, 16, 4, 0.62), rgba(28, 16, 4, 0.3)); transition: opacity 300ms ease; }
+.tq-living-map.is-book-open .tq-map-dim { opacity: 1; }
+
+.gcq-perf-low .tq-book__hills, .tq-living-map[data-fx='lite'] .tq-book__hills { filter: none; }
+.gcq-perf-low .tq-book__cloth, .tq-living-map[data-calm] .tq-book__cloth { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .tq-popover[data-mode='book'] :is(.tq-book, .tq-book *) { animation: none !important; transition: none !important; }
+    .tq-popover[data-mode='book'][data-state='open'] .tq-book { animation: tq-book-fade 200ms ease both !important; }
+}

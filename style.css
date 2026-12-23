@@ -221,7 +221,7 @@
 /* 42. Inventory Refresh: Beautiful expanded inventory view */
 
 /* 43. Refreshed Team Quest Analysis Cards */
-/* styles/team_quest_cards.css loads with ui/tabs/teamQuestChronicles.js and ui/tabs/leaderboard.js (lazy, not first paint) */
+/* styles/team_quest_cards.css loads with ui/tabs/leaderboard.js (lazy, not first paint) */
 
 /* 44. Team Quest living storybook map */
 @import url('./styles/team_quest_map_living.css');

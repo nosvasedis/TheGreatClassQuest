@@ -1,5 +1,5 @@
 // Team Quest + Hero's Challenge controls and the Quest League picker keep their
-// styles in styles/league_controls.css, off the startup bundle. showTab and the
+// styles in styles/league_controls.css and styles/quest_header.css, off the startup bundle. showTab and the
 // picker await this before showing them; an idle prefetch usually has it ready.
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
 
@@ -15,7 +15,7 @@ function markLite() {
 }
 
 export function loadLeagueControlStyles() {
-    pending ||= import('../styles/league_controls.css')
+    pending ||= Promise.all([import('../styles/league_controls.css'), import('../styles/quest_header.css')])
         .then(markLite)
         .catch((error) => {
             pending = null;

@@ -1,7 +1,7 @@
 // features/questRankCrest.mjs
 // The Team Quest rank crests, drawn in code (no images): a heraldic shield in the rank's
 // colours with its glyph (sprout, torch, shield, star, bolt, dragon heart, crown) on a gold rim. Pure: returns SVG markup. Used by the map cards, the
-// Crystal Portal, Quest Chronicles, the League Archive, Realm Overviews and the Ceremony.
+// Crystal Portal, the League Archive, Realm Overviews and the Ceremony.
 
 import { rankForLevel } from './questRanksCore.mjs';
 

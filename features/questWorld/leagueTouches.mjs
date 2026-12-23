@@ -79,19 +79,19 @@ const FROG = '<svg viewBox="0 0 22 16" aria-hidden="true">'
     + '<path d="M8 10 Q11 12 14 10" fill="none" stroke="#244d1b" stroke-width="0.6" stroke-linecap="round"/></svg>';
 
 // ── A (9-10): the explorers' chart ───────────────────────────────────────
-const ROSE_POINT = (angle, length, light, dark) => `<g transform="rotate(${angle} 50 50)">`
-    + `<path d="M50 ${50 - length} L${50 + length * 0.16} 50 L50 50 Z" fill="${dark}"/>`
-    + `<path d="M50 ${50 - length} L${50 - length * 0.16} 50 L50 50 Z" fill="${light}"/></g>`;
-const COMPASS = '<svg viewBox="0 0 100 100" aria-hidden="true">'
-    + '<circle cx="50" cy="50" r="47" fill="rgba(250, 238, 205, 0.62)" stroke="#7a5a2a" stroke-width="1.6"/>'
-    + '<circle cx="50" cy="50" r="42" fill="none" stroke="#7a5a2a" stroke-width="0.6" stroke-dasharray="1.5 2.2"/>'
-    + '<circle cx="50" cy="50" r="30" fill="none" stroke="#a5823f" stroke-width="0.7"/>'
-    + [45, 135, 225, 315].map((a) => ROSE_POINT(a, 28, '#f0d38a', '#9a6a2c')).join('')
-    + [0, 90, 180, 270].map((a) => ROSE_POINT(a, 42, a === 0 ? '#e0564a' : '#f6e2a8', a === 0 ? '#8e2620' : '#7a4f1f')).join('')
-    + '<circle cx="50" cy="50" r="4" fill="#f6e2a8" stroke="#7a5a2a" stroke-width="1"/>'
-    + '<text x="50" y="7.4" text-anchor="middle" font-family="Georgia, serif" font-size="8" font-weight="700" fill="#7a2a20">N</text>'
+// Navy enamel and gold, drawn with the realm crests' firm outline so it reads across a classroom.
+const ROSE_POINT = (angle, length, half, light, dark) => `<g transform="rotate(${angle} 50 50)"><path d="M50 ${50 - length}L${50 + half} ${50 - half}L50 50Z" fill="${dark}"/><path d="M50 ${50 - length}L${50 - half} ${50 - half}L50 50Z" fill="${light}"/><path d="M50 ${50 - length}L${50 + half} ${50 - half}L50 50L${50 - half} ${50 - half}Z" fill="none" stroke="#3b1c08" stroke-width="1.5" stroke-linejoin="round"/></g>`;
+const COMPASS = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs>'
+    + '<linearGradient id="lt-rose-gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b0"/><stop offset=".5" stop-color="#f0b83a"/><stop offset="1" stop-color="#a8660f"/></linearGradient>'
+    + '<radialGradient id="lt-rose-blue" cx="40%" cy="32%"><stop stop-color="#4fa3d8"/><stop offset="1" stop-color="#153f74"/></radialGradient></defs>'
+    + '<circle cx="50" cy="50" r="38" fill="#3b1c08"/><circle cx="50" cy="50" r="36" fill="url(#lt-rose-gold)"/><circle cx="50" cy="50" r="30" fill="url(#lt-rose-blue)" stroke="#3b1c08" stroke-width="1.5"/>'
+    + Array.from({ length: 16 }, (_, i) => `<path transform="rotate(${i * 22.5} 50 50)" d="M50 15.6V18.4" stroke="#6b3a0c" stroke-width="1.6" stroke-linecap="round"/>`).join('')
+    + '<circle cx="50" cy="50" r="23" fill="none" stroke="#bfe6ff" stroke-width="1" stroke-dasharray="1 3.2" stroke-linecap="round" opacity=".8"/>'
+    + [45, 135, 225, 315].map((a) => ROSE_POINT(a, 29, 5, '#fff3cf', '#d9a441')).join('')
+    + [90, 180, 270].map((a) => ROSE_POINT(a, 46, 7, '#fffaf0', '#f0b83a')).join('')
+    + ROSE_POINT(0, 48, 7.5, '#ff7a64', '#c2281f')
     + '</svg>';
-const NEEDLE = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 22 L53 50 L50 78 L47 50 Z" fill="#2c3e5a" opacity="0.85"/><path d="M50 22 L53 50 L47 50 Z" fill="#c9372c"/><circle cx="50" cy="50" r="2.2" fill="#f6e2a8"/></svg>';
+const NEEDLE = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 29L54 50L50 71L46 50Z" fill="#f4f8ff" stroke="#3b1c08" stroke-width="1.4" stroke-linejoin="round"/><path d="M50 29L54 50H46Z" fill="#e8402f"/><circle cx="50" cy="50" r="5" fill="#f7cf6b" stroke="#3b1c08" stroke-width="1.5"/><circle cx="48.6" cy="48.4" r="1.4" fill="#fffbe6"/></svg>';
 const CHEST = '<svg viewBox="0 0 48 40" aria-hidden="true">'
     + '<path d="M4 33 L20 39 M4 39 L20 33" stroke="#c9372c" stroke-width="2.4" stroke-linecap="round" opacity="0.85"/>'
     + '<ellipse cx="30" cy="36.6" rx="15" ry="2.2" fill="#2a1b0c" opacity="0.3"/>'

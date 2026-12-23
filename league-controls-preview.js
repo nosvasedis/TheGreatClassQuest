@@ -1,10 +1,13 @@
 // Preview: the Team Quest + Hero's Challenge controls and the Quest League picker, with fake data.
-// Open /league-controls-preview.html?view=quest|hero|picker[&peek=1][&shot=1]
+// Open /league-controls-preview.html?view=quest|hero|picker[&peek=1][&league=A&month=September][&shot=1]
 import { leaderboardTabHTML } from './templates/app/tabs/leaderboard.js';
 import { baseModalsHTML } from './templates/modals/base.js';
 import * as constants from './constants.js';
 import { leaguePickerFollowHtml, renderLeaguePickerHtml } from './ui/modals/leaguePickerView.mjs';
 import './styles/league_controls.css';
+import './styles/quest_header.css';
+import { setQuestHeaderLeague, setQuestHeaderMonth } from './ui/tabs/questHeader.mjs';
+import { monthSprigSvg } from './features/questArt/mapTitle.mjs';
 
 const params = new URLSearchParams(location.search);
 const view = params.get('view') || 'quest';
@@ -18,10 +21,12 @@ document.getElementById('pv-main').innerHTML = leaderboardTabHTML;
 document.getElementById('pv-modals').innerHTML = baseModalsHTML;
 document.getElementById('pv-toolbar').innerHTML = ['quest', 'hero', 'picker'].map((v) => `<a href="?view=${v}">${v}</a>`).join('') + `<a href="?view=${view}&peek=${peek ? 0 : 1}">peek</a>`;
 
-const league = 'Junior B';
+const league = params.get('league') ?? 'Junior B';
+const month = params.get('month') || 'November';
 const tab = document.getElementById(view === 'hero' ? 'student-leaderboard-tab' : 'class-leaderboard-tab');
 tab.classList.remove('hidden');
-document.getElementById('quest-month-name').textContent = 'November';
+setQuestHeaderMonth(document.getElementById('quest-month-name'), month, monthSprigSvg(month.toLowerCase()));
+setQuestHeaderLeague(document.getElementById('leaderboard-league-picker-btn'), constants.getQuestLeagueDefinition(league)?.pickerIcon);
 document.getElementById('hero-month-name').textContent = 'November';
 ['leaderboard-league-picker-btn', 'student-leaderboard-league-picker-btn'].forEach((id) => {
   const btn = document.getElementById(id);
@@ -29,7 +34,7 @@ document.getElementById('hero-month-name').textContent = 'November';
     ? '<span class="league-bar__peek" title="Peeking at another league"><span class="league-bar__peek-lens" aria-hidden="true"><i class="fas fa-eye"></i></span><span class="league-bar__peek-word">Peeking</span></span>'
     : '';
   btn.classList.toggle('is-peeking', peek);
-  btn.querySelector('.league-bar__pick').innerHTML = `<span class="league-bar__pick-name">${league}</span>${peekTag}<i class="fas fa-chevron-down league-bar__pick-caret" aria-hidden="true"></i>`;
+  btn.querySelector('.league-bar__pick').innerHTML = `<span class="league-bar__pick-name">${league || 'Select a League'}</span>${peekTag}<i class="fas fa-chevron-down league-bar__pick-caret" aria-hidden="true"></i>`;
 });
 ['leaderboard-league-match-btn', 'student-leaderboard-league-match-btn'].forEach((id) => document.getElementById(id).classList.toggle('hidden', !peek));
 document.getElementById('open-prodigy-btn').removeAttribute('disabled');

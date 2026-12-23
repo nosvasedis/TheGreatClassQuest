@@ -6,16 +6,11 @@
 import { escapeHtml as esc } from '../utils/html.mjs';
 import { QUEST_MAP_ZONES, getQuestMapZoneForProgressPercent } from './questMapZones.mjs';
 import { describeQuestStanding, BEYOND_MARKS } from './teamQuestStanding.mjs';
+import { PORTAL_SWIRL, REALM_CRESTS } from './questArt/questCrests.mjs';
 
 // The Team Quest map's own realm badges and Portal (the same art as the map and the realm banner).
-const atlas = (file) => new URL(`../assets/team-quest-map/living-atlas/${file}`, import.meta.url).href;
-const REALM_BADGES = {
-    bronze: atlas('badge-bronze.webp'),
-    silver: atlas('badge-silver.webp'),
-    gold: atlas('badge-gold.webp'),
-    crystal: atlas('badge-crystal.webp')
-};
-const PORTAL_ART = { open: atlas('portal-vortex.webp'), veiled: atlas('portal-vortex-veiled.webp') };
+const REALM_BADGES = REALM_CRESTS;
+const PORTAL_ART = PORTAL_SWIRL;
 
 const ROAD_START = 60;   // viewBox x where 0% sits
 const ROAD_END = 940;    // viewBox x where the goal flag sits

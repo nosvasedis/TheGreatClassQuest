@@ -1,16 +1,15 @@
 // ui/modals/crystalPortalView.mjs
-// Markup for the Crystal Portal modal (Team Quest map → tap the Portal at the end of
-// the road). Pure: takes the view from features/crystalPortalCore.mjs and returns HTML,
-// so the app (ui/modals/crystalPortal.js) and crystal-portal-preview.html share it.
-// Styles: styles/crystal_portal.css. Motion is transform/opacity only.
+// Markup of the Crystal Portal, the last stop of the realm window (Team Quest map → tap the
+// Portal). Pure: takes the view from features/crystalPortalCore.mjs and returns the plate, the
+// trail and the list; the window round them is ./realmOverviewView.mjs, shared with the realms.
+// Styles: styles/milestone_window.css (shared) and styles/crystal_portal.css.
 
 import { QUEST_RANKS, rankForLevel, newAtLevel, portalSpoilsGold, runesForLevel, guardianTestFor } from '../../features/questRanksCore.mjs';
 import { rankCrestSvg, renderRuneMarks } from '../../features/questRankCrest.mjs';
+import { trailHtml } from './realmOverviewView.mjs';
+import { PORTAL_SWIRL, REALM_CRESTS } from '../../features/questArt/questCrests.mjs';
 
-const ASSETS = {
-    vortex: new URL('../../assets/team-quest-map/living-atlas/portal-vortex.webp', import.meta.url).href,
-    crest: new URL('../../assets/team-quest-map/living-atlas/badge-crystal.webp', import.meta.url).href
-};
+const ASSETS = { get vortex() { return PORTAL_SWIRL.open; }, get crest() { return REALM_CRESTS.crystal; } };
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -44,141 +43,21 @@ function dayLabel(ms) {
     return new Date(ms).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-// —— Hero ————————————————————————————————————————————————
+// —— The plate under the window ————————————————————————————
 
-const RUNES = '✦ ONE STAR AT A TIME ✦ TOGETHER TO THE SUMMIT ✦ THE PORTAL OPENS FOR THOSE WHO FINISH ';
-
-function portalHtml(view) {
-    // Classes already through float in the Portal's light (up to eight).
-    const visitors = view.through.slice(0, 8);
-    const step = visitors.length ? 360 / visitors.length : 0;
-    const visitorHtml = visitors.map((p, i) => `
-        <span class="cp-visitor${p.first ? ' is-first' : ''}" style="--a:${(-90 + i * step).toFixed(1)}deg;--d:${(i * 0.35).toFixed(2)}s" title="${esc(p.name)}">
-            <span class="cp-visitor__seal">${esc(p.logo)}</span>
-        </span>`).join('');
-    const shards = Array.from({ length: 6 }, (_, i) => `<span class="cp-shard cp-shard--${i + 1}"></span>`).join('');
-    return `
-        <div class="cp-portal${view.open ? ' is-open' : ' is-sealed'}" aria-hidden="true">
-            <span class="cp-portal__aura"></span>
-            <svg class="cp-portal__runes" viewBox="0 0 200 200">
-                <defs><path id="cpRunePath" d="M100,100 m-88,0 a88,88 0 1,1 176,0 a88,88 0 1,1 -176,0"></path></defs>
-                <circle cx="100" cy="100" r="96" class="cp-portal__rim"></circle>
-                <circle cx="100" cy="100" r="80" class="cp-portal__rim cp-portal__rim--inner"></circle>
-                <text><textPath href="#cpRunePath" textLength="548">${RUNES}</textPath></text>
-            </svg>
-            <span class="cp-portal__spin cp-portal__spin--outer"><img src="${ASSETS.vortex}" alt="" draggable="false" decoding="async"></span>
-            <span class="cp-portal__spin cp-portal__spin--inner cp-fx-heavy"><img src="${ASSETS.vortex}" alt="" draggable="false" decoding="async"></span>
-            <span class="cp-portal__core"></span>
-            ${frameSvg()}
-            ${view.open ? '' : '<span class="cp-portal__frost"></span><span class="cp-portal__lock"><i class="fas fa-lock"></i></span>'}
-            <span class="cp-portal__flash"></span>
-            <span class="cp-orbit">${shards}</span>
-            ${visitorHtml}
-        </div>`;
-}
-
-/** Twelve-sided cut-crystal frame round the vortex, with four gem studs. */
-function frameSvg() {
-    const pts = (r, off = 0) => Array.from({ length: 12 }, (_, i) => {
-        const a = ((i * 30 + off) * Math.PI) / 180;
-        return `${(100 + r * Math.cos(a)).toFixed(1)},${(100 + r * Math.sin(a)).toFixed(1)}`;
-    }).join(' ');
-    const studs = [0, 90, 180, 270].map((deg) => {
-        const a = (deg * Math.PI) / 180;
-        const x = 100 + 77 * Math.cos(a);
-        const y = 100 + 77 * Math.sin(a);
-        return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${deg + 90})"><path d="M0,-7 L5,0 L0,7 L-5,0 Z" fill="url(#cpStudGrad)"></path><path d="M0,-7 L5,0 L0,0 Z" fill="#fff" opacity=".7"></path></g>`;
-    }).join('');
-    return `
-        <svg class="cp-portal__frame" viewBox="0 0 200 200" aria-hidden="true">
-            <defs>
-                <linearGradient id="cpFrameGrad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stop-color="#ffffff"></stop>
-                    <stop offset="30%" stop-color="#8ff3ff"></stop>
-                    <stop offset="62%" stop-color="#b98bff"></stop>
-                    <stop offset="100%" stop-color="#ff9cf2"></stop>
-                </linearGradient>
-                <linearGradient id="cpStudGrad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stop-color="#e6fdff"></stop>
-                    <stop offset="100%" stop-color="#7c5cff"></stop>
-                </linearGradient>
-            </defs>
-            <polygon points="${pts(80, 15)}" class="cp-frame__outer"></polygon>
-            <polygon points="${pts(74)}" class="cp-frame__inner"></polygon>
-            ${studs}
-        </svg>`;
-}
-
-/** A cluster of tall cut-crystal spires (drawn facing right; CSS mirrors the right one). */
-function spireSvg(side) {
-    const prisms = [
-        // cx, width, height, tip, tone
-        [58, 26, 132, 26, 0], [86, 18, 84, 18, 1], [34, 16, 70, 15, 1], [104, 12, 46, 12, 2], [16, 10, 36, 10, 2]
-    ];
-    const base = 200;
-    const body = prisms.map(([cx, w, h, tip, tone]) => {
-        const l = cx - w / 2;
-        const r = cx + w / 2;
-        const top = base - h;
-        return `<g class="cp-spire__prism cp-spire__prism--${tone}">
-            <polygon points="${l},${base} ${l},${top} ${cx},${top - tip} ${cx},${base}" fill="url(#cpSpireL${side})"></polygon>
-            <polygon points="${cx},${base} ${cx},${top - tip} ${r},${top} ${r},${base}" fill="url(#cpSpireR${side})"></polygon>
-            <polyline points="${l},${top} ${cx},${top - tip} ${r},${top}" class="cp-spire__edge"></polyline>
-            <line x1="${cx}" y1="${top - tip}" x2="${cx}" y2="${base}" class="cp-spire__ridge"></line>
-        </g>`;
-    }).join('');
-    const glints = [[58, 70], [86, 120], [34, 134]].map(([x, y], i) => `<path class="cp-glint cp-glint--${i + 1}" d="M${x},${y - 6} L${x + 1.4},${y - 1.4} L${x + 6},${y} L${x + 1.4},${y + 1.4} L${x},${y + 6} L${x - 1.4},${y + 1.4} L${x - 6},${y} L${x - 1.4},${y - 1.4} Z"></path>`).join('');
-    return `
-        <svg class="cp-spire cp-spire--${side}" viewBox="0 0 120 200" aria-hidden="true" preserveAspectRatio="xMidYMax meet">
-            <defs>
-                <linearGradient id="cpSpireL${side}" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#f2fdff"></stop>
-                    <stop offset="35%" stop-color="#8fe9ff"></stop>
-                    <stop offset="100%" stop-color="#5b3fc4" stop-opacity="0.35"></stop>
-                </linearGradient>
-                <linearGradient id="cpSpireR${side}" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#c9b4ff"></stop>
-                    <stop offset="40%" stop-color="#7c5cff"></stop>
-                    <stop offset="100%" stop-color="#2a1670" stop-opacity="0.3"></stop>
-                </linearGradient>
-            </defs>
-            ${body}
-            ${glints}
-        </svg>`;
-}
-
-function heroHtml(view, { league, monthKey }) {
+function plateHtml(view, { league, monthKey }) {
     const status = view.open
-        ? `<span class="cp-chip cp-chip--open"><i class="fas fa-door-open" aria-hidden="true"></i> Open · ${view.through.length} of ${view.total} through</span>`
-        : `<span class="cp-chip cp-chip--sealed"><i class="fas fa-lock" aria-hidden="true"></i> Sealed · who will be first?</span>`;
-    const motes = Array.from({ length: 12 }, (_, i) => `<span class="cp-mote cp-mote--${i + 1}${i > 5 ? ' cp-fx-heavy' : ''}"></span>`).join('');
+        ? `<span class="ro-fact ro-fact--arrived"><i class="fas fa-door-open" aria-hidden="true"></i>Open · <b>${view.through.length}</b> of ${view.total} through</span>`
+        : '<span class="ro-fact"><i class="fas fa-lock" aria-hidden="true"></i>Sealed · who will be first?</span>';
     return `
-        <header class="cp-hero${view.open ? ' is-open' : ' is-sealed'}">
-            <div class="cp-sky" aria-hidden="true">
-                <span class="cp-sky__stars"></span>
-                <span class="cp-sky__stars cp-sky__stars--twinkle cp-fx-heavy"></span>
-                <span class="cp-sky__nebula"></span>
-                <span class="cp-sky__nebula cp-sky__nebula--left"></span>
-                ${motes}
-            </div>
-            <div class="cp-stage" aria-hidden="true">
-                <span class="cp-beams"></span>
-                <span class="cp-floor"><span class="cp-floor__ring"></span><span class="cp-floor__ring cp-floor__ring--2 cp-fx-heavy"></span><span class="cp-floor__glow"></span></span>
-                ${spireSvg('l')}
-                ${portalHtml(view)}
-                ${spireSvg('r')}
-            </div>
-            <div class="cp-hero__copy">
-                <p class="cp-hero__eyebrow"><span class="cp-gem-dash" aria-hidden="true"></span>The end of the road · ${esc(league)} League · ${esc(monthName(monthKey))}<span class="cp-gem-dash" aria-hidden="true"></span></p>
-                <h2 class="cp-hero__title"><span>The Crystal Portal</span></h2>
-                <p class="cp-hero__lore">Fill your monthly goal to the very last star and light every rune of your rank, and the Portal opens. Every class that steps through rises one rank and brings home Gold for every hero.</p>
-                <div class="cp-hero__chips">
-                    <span class="cp-chip"><i class="fas fa-bullseye" aria-hidden="true"></i> 100% of each class's own goal</span>
-                    ${status}
-                </div>
-            </div>
-            <span class="cp-hero__sweep cp-fx-heavy" aria-hidden="true"></span>
-        </header>`;
+        <span class="ro-plate__crest ro-plate__crest--portal" aria-hidden="true"><img src="${ASSETS.vortex}" alt="" draggable="false" decoding="async"></span>
+        <p class="ro-plate__eyebrow">The end of the road · ${esc(league)} League · ${esc(monthName(monthKey))}</p>
+        <h2 class="ro-plate__title" id="ro-title">The Crystal Portal</h2>
+        <p class="ro-plate__lore">Fill your monthly goal to the very last star and light every rune of your rank, and the Portal opens. Every class that steps through rises one rank and brings home Gold for every hero.</p>
+        <div class="ro-plate__facts">
+            <span class="ro-fact"><i class="fas fa-bullseye" aria-hidden="true"></i>100% of each class's own goal</span>
+            ${status}
+        </div>`;
 }
 
 // —— Your class ——————————————————————————————————————————
@@ -190,9 +69,9 @@ function ringHtml(pctValue) {
         <svg class="cp-ring" viewBox="0 0 100 100" aria-hidden="true">
             <defs>
                 <linearGradient id="cpRingGrad" x1="0" y1="1" x2="1" y2="0">
-                    <stop offset="0%" stop-color="#ab6cff"></stop>
-                    <stop offset="55%" stop-color="#65e8ff"></stop>
-                    <stop offset="100%" stop-color="#f193ff"></stop>
+                    <stop offset="0%" stop-color="#7c3aed"></stop>
+                    <stop offset="60%" stop-color="#22b8dc"></stop>
+                    <stop offset="100%" stop-color="#d946ef"></stop>
                 </linearGradient>
             </defs>
             <circle class="cp-ring__track" cx="50" cy="50" r="42"></circle>
@@ -229,7 +108,7 @@ function mineHtml(mine) {
         detail = `<strong>${stars(mine.starsToGo)} ★</strong> to the Portal · ${stars(mine.stars)} of ${stars(mine.goal)} stars so far.`;
     }
     return `
-        <section class="cp-mine cp-mine--${mine.state} cp-rise" style="--rise:1">
+        <section class="cp-mine cp-mine--${mine.state}">
             <div class="cp-mine__ring">
                 ${ringHtml(mine.pct)}
                 <span class="cp-mine__seal" aria-hidden="true">${esc(mine.logo)}</span>
@@ -253,7 +132,7 @@ function gatePathHtml(mine) {
         <div class="cp-path${through ? ' is-through' : ''}${at >= 100 ? ' is-full' : ''}" aria-hidden="true">
             <span class="cp-path__track"><span class="cp-path__fill" style="width:${at.toFixed(1)}%"></span></span>
             <span class="cp-path__stop cp-path__stop--realm" style="left:85%"><i></i><small>Crystal Realm</small></span>
-            <span class="cp-path__gate"><span class="cp-path__gate-swirl"></span></span>
+            <span class="cp-path__gate"><span class="cp-path__gate-swirl"><img src="${ASSETS.vortex}" alt="" draggable="false"></span></span>
             <span class="cp-path__token" style="left:${at.toFixed(1)}%">${esc(mine.logo)}</span>
             <span class="cp-path__label cp-path__label--start">Road</span>
         </div>`;
@@ -266,8 +145,8 @@ function runesHtml(mine) {
     const rank = portal.rank;
     if (!portal.runes.length) {
         return `
-        <section class="cp-card cp-runes cp-rise" style="--rise:1">
-            <h3 class="cp-card__title"><i class="fas fa-gem" aria-hidden="true"></i><span>Portal runes</span></h3>
+        <section class="cp-card cp-runes">
+            <h3 class="ro-group__title"><i class="fas fa-gem" aria-hidden="true"></i><span>Portal runes</span></h3>
             <p class="cp-card__note cp-card__note--solo">${esc(rank.title)} only need to fill the goal. From Level 2 the Portal asks for runes too.</p>
         </section>`;
     }
@@ -310,8 +189,8 @@ function runesHtml(mine) {
             </li>`;
     }).join('');
     return `
-        <section class="cp-card cp-runes cp-rise" style="--rise:1">
-            <h3 class="cp-card__title"><i class="fas fa-gem" aria-hidden="true"></i><span>Portal runes of the ${esc(rank.name)}</span><span class="cp-card__count">${portal.runesLit}/${portal.runes.length}</span></h3>
+        <section class="cp-card cp-runes">
+            <h3 class="ro-group__title"><i class="fas fa-gem" aria-hidden="true"></i><span>Portal runes of the ${esc(rank.name)}</span><b>${portal.runesLit}/${portal.runes.length}</b></h3>
             <ol class="cp-runes__list">${rows}</ol>
             <p class="cp-card__note"><i class="fas fa-star" aria-hidden="true"></i><span>Stars always count for the race, whatever the runes say. Nothing is ever taken away.</span></p>
         </section>`;
@@ -341,8 +220,8 @@ function throughHtml(view, activeClassId) {
                 <p>The Portal is still sealed this month. The first class to fill its goal opens it.</p>
            </div>`;
     return `
-        <section class="cp-card cp-rise" style="--rise:2">
-            <h3 class="cp-card__title"><i class="fas fa-door-open" aria-hidden="true"></i><span>Stepped through this month</span><span class="cp-card__count">${view.through.length}</span></h3>
+        <section class="cp-card">
+            <h3 class="ro-group__title"><i class="fas fa-door-open" aria-hidden="true"></i><span>Stepped through this month</span><b>${view.through.length}</b></h3>
             ${body}
         </section>`;
 }
@@ -368,8 +247,8 @@ function thresholdHtml(view, activeClassId) {
         ? `<p class="cp-card__note"><i class="fas fa-person-hiking" aria-hidden="true"></i> ${view.road} ${view.road === 1 ? 'party is' : 'parties are'} still on the road to the Crystal Realm.</p>`
         : '';
     return `
-        <section class="cp-card cp-rise" style="--rise:3">
-            <h3 class="cp-card__title"><i class="fas fa-gem" aria-hidden="true"></i><span>At the threshold</span><span class="cp-card__count">${view.threshold.length}</span></h3>
+        <section class="cp-card">
+            <h3 class="ro-group__title"><i class="fas fa-gem" aria-hidden="true"></i><span>At the threshold</span><b>${view.threshold.length}</b></h3>
             ${rows ? `<ol class="cp-near">${rows}</ol>` : '<p class="cp-card__note cp-card__note--solo">No class is in the Crystal Realm right now.</p>'}
             ${roadLine}
         </section>`;
@@ -391,8 +270,8 @@ function beyondHtml(mine) {
             next ? esc(next.text) : 'The goal grows a little, and the runes stay.']
     ];
     return `
-        <section class="cp-beyond cp-rise" style="--rise:4" aria-label="Beyond the Portal">
-            <h3 class="cp-beyond__title"><span class="cp-gem-dash" aria-hidden="true"></span>Waiting beyond the Portal<span class="cp-gem-dash" aria-hidden="true"></span></h3>
+        <section class="cp-beyond" aria-label="Beyond the Portal">
+            <h3 class="ro-group__title"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i><span>Waiting beyond the Portal</span></h3>
             ${tiles.map(([icon, title, text], i) => `
                 <div class="cp-beyond__tile" style="--i:${i}">
                     <span class="cp-beyond__icon" aria-hidden="true">${icon}</span>
@@ -422,12 +301,10 @@ export function ranksLadderHtml(currentLevel = null) {
             ${QUEST_RANKS.map((rank) => `
                 <li class="cp-ladder__rank${current === rank.level ? ' is-current' : ''}${current && rank.level < current ? ' is-past' : ''}" style="--step:${rank.level - 1}">
                     ${rankCrestSvg(rank.level, { className: 'cp-ladder__crest' })}
-                    <strong>${esc(rank.name)}</strong>
-                    <small>Level ${rank.level}${rank.level === 7 ? '+' : ''}</small>
-                    <span>${esc(adds(rank.level))}</span>
+                    <strong class="cp-ladder__name">${esc(rank.name)} <small>Level ${rank.level}${rank.level === 7 ? '+' : ''}</small>${current === rank.level ? '<b class="cp-ladder__here">You are here</b>' : ''}</strong>
+                    <span class="cp-ladder__adds">${esc(adds(rank.level))}</span>
                     <span class="qr-marks cp-ladder__runes">${icons(rank.level) || '<i class="fas fa-star" aria-hidden="true"></i>'}</span>
                     <em><i class="fas fa-coins" aria-hidden="true"></i> +${portalSpoilsGold(rank.level)} Gold</em>
-                    ${current === rank.level ? '<b class="cp-ladder__here">You are here</b>' : ''}
                 </li>`).join('')}
         </ol>`;
 }
@@ -457,40 +334,34 @@ export function keepersHtml(view, { activeClassId = null, failed = false } = {})
         </div>`;
 }
 
-/** The whole modal body. */
-export function portalModalHtml(view, { league = '', monthKey = '', activeClassId = null, lite = false } = {}) {
-    const empty = !view.total
-        ? `<div class="cp-card cp-rise" style="--rise:1"><div class="cp-empty"><span class="cp-empty__icon" aria-hidden="true">🧭</span><p>No classes are travelling in the <strong>${esc(league)}</strong> League yet.</p></div></div>`
-        : '';
-    return `
-        <div class="cp${lite ? ' cp--lite' : ''}">
-            ${heroHtml(view, { league, monthKey })}
-            <div class="cp-body">
-                ${empty || `
-                ${mineHtml(view.mine)}
-                <div class="cp-grid">
-                    ${throughHtml(view, activeClassId)}
-                    ${thresholdHtml(view, activeClassId)}
-                </div>
-                ${beyondHtml(view.mine)}
-                <section class="cp-card cp-rise" style="--rise:5">
-                    <h3 class="cp-card__title"><i class="fas fa-shield-halved" aria-hidden="true"></i><span>The ranks of the road</span></h3>
-                    <p class="cp-card__note"><i class="fas fa-circle-info" aria-hidden="true"></i><span>Each time a class steps through, it rises one rank. Higher ranks ask a little more to open the Portal, and pay more Gold.</span></p>
-                    ${ranksLadderHtml(view.mine?.portal?.level || null)}
-                </section>
-                <section class="cp-card cp-rise" style="--rise:5">
-                    <h3 class="cp-card__title"><i class="fas fa-gem" aria-hidden="true"></i><span>Portal Keepers this school year</span></h3>
-                    <div data-portal-keepers>${keepersHtml(view, { activeClassId })}</div>
-                </section>`}
-                <footer class="cp-foot cp-rise" style="--rise:6">
-                    <button type="button" class="cp-back" data-portal-realm>
-                        <img src="${ASSETS.crest}" alt="" aria-hidden="true" draggable="false">
-                        <span>Back to the Crystal Realm</span>
-                    </button>
-                    <em>Progress is measured against each class's own goal, so every party races fairly.</em>
-                </footer>
-            </div>
-        </div>`;
+/** The live pieces of the window at the Portal: its plate, the trail and the list. */
+export function portalPiecesHtml(view, { league = '', monthKey = '', activeClassId = null, parties = [] } = {}) {
+    const body = !view.total
+        ? `<div class="ro-empty"><img src="${ASSETS.crest}" alt="" draggable="false" decoding="async"><p>No classes are travelling in the <strong>${esc(league)}</strong> League yet.</p></div>`
+        : `
+            ${mineHtml(view.mine)}
+            ${throughHtml(view, activeClassId)}
+            ${thresholdHtml(view, activeClassId)}
+            ${beyondHtml(view.mine)}
+            <section class="cp-card">
+                <h3 class="ro-group__title"><i class="fas fa-shield-halved" aria-hidden="true"></i><span>The ranks of the road</span></h3>
+                <p class="cp-card__note">Each time a class steps through, it rises one rank. Higher ranks ask a little more to open the Portal, and pay more Gold.</p>
+                ${ranksLadderHtml(view.mine?.portal?.level || null)}
+            </section>
+            <section class="cp-card">
+                <h3 class="ro-group__title"><i class="fas fa-key" aria-hidden="true"></i><span>Portal Keepers this school year</span></h3>
+                <div data-portal-keepers>${keepersHtml(view, { activeClassId })}</div>
+            </section>`;
+    return {
+        plate: plateHtml(view, { league, monthKey }),
+        trail: trailHtml('portal', parties),
+        list: `<div class="cp">${body}
+            <button type="button" class="cp-back" data-portal-realm>
+                <img src="${ASSETS.crest}" alt="" aria-hidden="true" draggable="false">
+                <span>Back to the Crystal Realm</span>
+            </button>
+            <p class="ro-foot"><i class="fas fa-scale-balanced" aria-hidden="true"></i>Progress is measured against each class's own goal, so every party races fairly.</p></div>`
+    };
 }
 
 /** On narrow screens the ranks scroll sideways: bring the class's own rank into view. */

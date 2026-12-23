@@ -6,12 +6,9 @@ import '../../styles/realm_moments.css';
 import * as state from '../../state.js';
 import { getSchoolYearStartMonthDate } from '../../utils/schoolYear.js';
 import { buildJournalYear, journalTotals, monthKeysSince, realmMonthKey } from '../../features/realmMomentsCore.mjs';
+import { REALM_CRESTS } from '../../features/questArt/questCrests.mjs';
 
-const BADGES = {
-    silver: new URL('../../assets/team-quest-map/living-atlas/badge-silver.webp', import.meta.url).href,
-    gold: new URL('../../assets/team-quest-map/living-atlas/badge-gold.webp', import.meta.url).href,
-    crystal: new URL('../../assets/team-quest-map/living-atlas/badge-crystal.webp', import.meta.url).href
-};
+const BADGES = REALM_CRESTS;
 
 function monthShort(monthKey) {
     const [y, m] = monthKey.split('-').map(Number);

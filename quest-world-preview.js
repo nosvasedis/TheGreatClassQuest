@@ -3,6 +3,7 @@
 // &inside=owls,books marks those parties as already through the Portal this month;
 // &over=owls:121 puts them past the goal, up in the Crystal Sky; &mine=owls makes that the
 // class in session (the map then opens in the sky).
+import { IDLE_MAP_NOTE } from './features/questArt/mapIcons.mjs';
 import './styles/tokens.css'; // shared fonts + tokens (this preview skips style.css)
 import { evaluatePortal } from './features/questRanksCore.mjs';
 import './styles/sky_weather.css';
@@ -60,9 +61,11 @@ function clockFor(time) {
 // &over=owls:121,books:104 sets those parties' share of the goal (past 100% too).
 const overs = new Map((params.get('over') || '').split(',').filter(Boolean).map((pair) => pair.split(':')));
 
+const KIDS = ['Anna', 'Nikos', 'Maria', 'Petros', 'Eleni', 'Alexandros', 'Dafne', 'Leo', 'Zoe', 'Orion', 'Iris', 'Kostas', 'Christina', 'Filippos', 'Melina', 'Stathis', 'Ariadne', 'Vasilis', 'Thalia', 'Minas'];
+
 function league(leaderPercent) {
     const goal = 140;
-    return PARTIES.map((party, index) => {
+    const board = PARTIES.map((party, index) => {
         const over = Number(overs.get(party.id)) || 0;
         const stars = over ? Math.round((goal * over) / 100) : Math.round((goal * leaderPercent * party.share) / 100);
         return {
@@ -84,9 +87,15 @@ function league(leaderPercent) {
                 completed: (params.get('inside') || '').split(',').includes(party.id)
             }),
             createdBy: { uid: 'preview' },
-            topHeroes: [{ name: 'Anna Papadopoulou', stars: 14 }, { name: 'Nikos K', stars: 11 }]
+            topSkill: 'teamwork',
+            totalGold: 240,
+            adventureCount: 3,
+            // &kids=24 fills the parties, to see big classes in the Party Book.
+            heroes: Array.from({ length: Number(params.get('kids') ?? 9) }, (_, i) => ({ id: `k${i}`, name: KIDS[i % KIDS.length] + (i >= KIDS.length ? ' B' : ''), stars: 14 - i }))
         };
-    });
+    }).sort((a, b) => b.progress - a.progress);
+    board.forEach((party) => { delete party.rank; });
+    return board;
 }
 
 function applySky() {
@@ -101,7 +110,7 @@ function applySky() {
 
 function draw({ replay = false } = {}) {
     renderLeagueMapInto(slot, league(Number(leaderInput.value)), { activeClassId: new URLSearchParams(location.search).get('mine') || 'books' });
-    initializeLivingQuestMap(slot, { leagueKey: leagueSelect.value, replay });
+    initializeLivingQuestMap(slot, { leagueKey: leagueSelect.value, replay, viewer: { id: new URLSearchParams(location.search).get('mine') || 'books', lesson: true } });
     applySky();
 }
 
@@ -141,7 +150,7 @@ generalButton.addEventListener('click', async () => {
     }
     generalButton.dataset.idle = 'true';
     generalButton.textContent = 'Pick a class';
-    await rollUpLivingQuestMap({ note: '<i class="fas fa-compass" aria-hidden="true"></i> Choose a class or a Quest League to unroll the map' });
+    await rollUpLivingQuestMap({ note: IDLE_MAP_NOTE });
 });
 
 // A simple frames-per-second readout.
@@ -160,7 +169,7 @@ let since = performance.now();
 
 // ?start=general opens the tab in the general view: the sealed scroll waits for a class.
 if (params.get('start') === 'general') {
-    renderSealedLeagueMapInto(slot, '<i class="fas fa-compass" aria-hidden="true"></i> Choose a class or a Quest League to unroll the map');
+    renderSealedLeagueMapInto(slot, IDLE_MAP_NOTE);
     generalButton.dataset.idle = 'true';
     generalButton.textContent = 'Pick a class';
 } else draw({ replay: true });

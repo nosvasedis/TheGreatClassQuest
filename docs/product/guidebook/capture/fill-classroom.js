@@ -4,7 +4,9 @@ import { awardTabHTML } from '../../../../templates/app/tabs/award.js';
 import { guildPowerExplainerCardHtml, renderFortuneLedger } from '../../../../ui/tabs/guilds.js';
 import * as state from '../../../../state.js';
 import { leaderboardTabHTML } from '../../../../templates/app/tabs/leaderboard.js';
-import { renderQuestChroniclesHtml } from '../../../../ui/tabs/teamQuestChronicles.js';
+import { renderTeamQuestPhoneHtml } from '../../../../ui/tabs/teamQuestPhone.js';
+import { setQuestHeaderMonth } from '../../../../ui/tabs/questHeader.mjs';
+import { monthSprigSvg } from '../../../../features/questArt/mapTitle.mjs';
 import { trophyRoomModalsHTML } from '../../../../templates/modals/trophyRoom.js';
 import '../../../../styles/satchel.css';
 import '../../../../styles/charm_sets.css';
@@ -262,7 +264,7 @@ export function showTeamQuest() {
   tab.classList.remove('hidden');
   tab.classList.add('capture-tq');
   const month = document.getElementById('quest-month-name');
-  if (month) month.textContent = 'August';
+  setQuestHeaderMonth(month, 'August', monthSprigSvg('summer'));
   const leagueBtn = document.getElementById('leaderboard-league-picker-btn');
   if (leagueBtn) {
     const span = leagueBtn.querySelector('.league-bar__pick-name');
@@ -275,7 +277,7 @@ export function showTeamQuest() {
       progress: (stars / goal) * 100,
       currentMonthlyStars: stars,
       goals: { diamond: goal },
-      topHeroes: heroes.map(([heroName, heroStars]) => ({ name: heroName, stars: heroStars })),
+      heroes: heroes.map(([heroName, heroStars]) => ({ name: heroName, stars: heroStars })),
       studentCount: 12,
       ...extra
     });
@@ -284,13 +286,13 @@ export function showTeamQuest() {
       party('junior-b', 2, 'Junior B', '📚', 84, 135, [['Anna', 13], ['Nikos', 10]], { topSkill: 'focus', weeklyStars: 9, totalGold: 188, adventureCount: 2, difficulty: 1 }),
       party('junior-c', 3, 'Junior C', '🌟', 61, 139, [['Eleni', 9]], { topSkill: 'creativity', weeklyStars: 4, totalGold: 120, adventureCount: 1 })
     ];
-    list.innerHTML = `<div class="tq-board"><section class="tq-chronicles is-open">${renderQuestChroniclesHtml(entries, {
+    list.innerHTML = `<div class="tq-board">${renderTeamQuestPhoneHtml(entries, {
       monthName: 'August',
       leagueName: 'Junior',
       activeClassId: 'junior-b',
       openIds: new Set(['junior-b']),
-      showFind: false
-    })}</section></div>`;
+      animate: false
+    })}</div>`;
   }
 }
 

@@ -382,6 +382,13 @@ export async function showLeaguePicker(options = {}) {
         }, 360);
     }));
     showAnimatedModal('league-picker-modal');
+    if (!list.dataset.escBound) {
+        list.dataset.escBound = 'true';
+        document.addEventListener('keydown', (event) => {
+            const modal = document.getElementById('league-picker-modal');
+            if (event.key === 'Escape' && modal && !modal.classList.contains('hidden')) hideModal('league-picker-modal');
+        });
+    }
     list.scrollTop = 0;
     // Land keyboard focus on the league being shown, so arrows/Tab start there.
     window.requestAnimationFrame(() => {

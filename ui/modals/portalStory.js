@@ -17,9 +17,10 @@ import { escapeHtml as esc } from '../../utils/html.mjs';
 import '../../styles/portal_story.css';
 import { rankCrestSvg } from '../../features/questRankCrest.mjs';
 import { heroTint } from '../../features/portalStoryCore.mjs';
+import { PORTAL_SWIRL } from '../../features/questArt/questCrests.mjs';
 
-const VORTEX = new URL('../../assets/team-quest-map/living-atlas/portal-vortex.webp', import.meta.url).href;
-const VEIL = new URL('../../assets/team-quest-map/living-atlas/portal-vortex-veiled.webp', import.meta.url).href;
+const VORTEX = PORTAL_SWIRL.open;
+const VEIL = PORTAL_SWIRL.veiled;
 
 const PLUNGE_MS = 2600;
 

@@ -753,8 +753,8 @@ export const TERMS = [
     names: { en: 'Sky Theater', el: 'Sky Theater' },
     aliases: ['sky theater', 'emoji flights', 'header flights', 'sky visitors'],
     def: {
-      en: 'Decorative storybook visitors in the header sky: each weekday has its own cast (rockets on Monday, dragons on Saturday…), a few drop by every couple of hours, and seasonal guests like autumn leaves or snowflakes join in. Some pop up beside the clock. Fun, not Projector Mode (the classroom TV).',
-      el: 'Διακοσμητικοί επισκέπτες στον ουρανό της κεφαλίδας: κάθε μέρα έχει τον δικό της θίασο, με εποχικούς καλεσμένους (φύλλα, νιφάδες). Δεν είναι Projector Mode.'
+      en: 'Decorative visitors in the header sky: each weekday has its own (a rocket on Monday, a dragon on Saturday…), and others come with the season and the weather, like autumn leaves or a duck with an umbrella. About twice an hour. Press one for a trick. Fun, not Projector Mode (the classroom TV).',
+      el: 'Διακοσμητικοί επισκέπτες στον ουρανό της κεφαλίδας: κάθε μέρα έχει τους δικούς της, και άλλοι έρχονται με την εποχή και τον καιρό (φύλλα, νιφάδες, παπάκι με ομπρέλα). Πάτησε έναν για ένα κόλπο. Δεν είναι Projector Mode.'
     },
     confuse: { en: 'Projector Mode', el: 'Projector Mode' }
   },

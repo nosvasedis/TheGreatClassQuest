@@ -130,7 +130,6 @@ ${titleFlourishHTML}
             </div>
 
             <div class="z-10 ml-auto flex shrink-0 flex-col justify-between items-end font-title date-time-hover-group relative">
-                <div class="sky-theater-cameo absolute inset-0 z-[3] overflow-visible pointer-events-none" aria-hidden="true"></div>
 ${headerDateHTML('id="current-date"')}
 
                 <div class="relative z-[4] mt-2 flex items-center gap-2 sm:gap-4">
@@ -146,7 +145,7 @@ ${headerDateHTML('id="current-date"')}
                                 <i class="fas fa-chevron-down opacity-80 shrink-0"></i>
                                 <span id="header-class-follow-badge" class="gcq-cd-follow-badge hidden" aria-hidden="true"><i class="fas fa-clock"></i></span>
                             </button>
-                            <div id="header-class-selector-panel" class="gcq-cd hidden" role="dialog" aria-label="Choose a class"></div>
+                            <div id="header-class-selector-panel" class="csky hidden" role="dialog" aria-label="Choose a class" data-gtip-off></div>
                         </div>
                         <button id="app-info-btn"
                             class="gcq-hbtn hover:bg-white/40 text-white h-7 w-7 rounded-full bubbly-button transition-colors duration-300 flex items-center justify-center border border-white/30 sm:h-8 sm:w-8"

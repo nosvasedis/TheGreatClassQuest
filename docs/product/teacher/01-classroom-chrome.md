@@ -17,7 +17,7 @@ Left to right:
 | **Title** | “The Great Class Quest” |
 | **Daily quote** | A short inspirational line that is new every day and never repeats a recent one. The whole school shares the same line. If today’s line cannot be made, one of 60 ready-made lines appears instead. It sits in the header on desktop; on a phone it moves into a **Daily Wisdom** card on Home. |
 | **Date and live clock** | Always visible. The **day / night** colours follow the real sunrise and sunset where your school is. |
-| **Class selector** | **Follow today’s schedule** is the default when you open the app: it switches to the class in session, and to **General view** when no lesson is on. You can still pick **General view** or a named class by hand — that pauses follow until you tap Follow today’s schedule again. Almost every tab follows this choice. |
+| **Class selector** | **Follow today’s schedule** is the default when you open the app: it switches to the class in session, and to **General view** when no lesson is on. You can still pick **General view** or a named class by hand — that pauses follow until you tap Follow today’s schedule again. Press it and a piece of the header’s sky comes down: the class in view (with the minutes left in its lesson), today’s lessons in order of time, and every class with its next lesson. Tap a class or a lesson to switch; type the first letters to jump to a class. Almost every tab follows this choice. |
 | **Information** (i) | Opens **The Adventurer’s Guide**, a pocket field guide to the Quest (see below). New teachers see it once, on its **Start here** chapter. |
 | **Projector Mode** (TV icon) | Full-screen classroom display. Not available on the phone header. |
 | **Quest Remote** (wand) | Pro and Elite. Opens the rune circle that links your phone as a Wand for the projector (see the Quest Remote chapter). Its colour is the Wand’s status light. |
@@ -26,7 +26,7 @@ Left to right:
 
 Behind the header, hand-drawn **clouds** drift across the sky. How many there are, and how fast they move, follows the real cloud cover and wind outside. The sky changes colour with the light: pink at dawn, blue by day, gold before sunset, violet at twilight, starry at night. With live weather it also rains, snows, hails or storms; a rainbow can follow a shower, and freezing rain hangs icicles on the header. On a slower laptop the sky draws fewer clouds so the lesson stays smooth.
 
-**Sky Theater** is a quiet extra: every so often, small emoji “visitors” fly across the header (a rocket on Mondays, an owl on Wednesdays, a dragon on Saturdays, and so on). They are only decoration, and they stop if the device is set to reduced motion.
+**Sky Theater** is a quiet extra: about twice an hour a small visitor flies across the header. Each weekday has its own (a rocket on Mondays, an owl in a wizard’s hat on Wednesdays, a dragon on Saturdays, and so on), and others drop in with the season and the weather: autumn leaves, snowflakes, a duck with an umbrella when it rains. The little plane tows a banner, sometimes with your class’s name; on a student’s birthday or name day it wishes them well by first name when their class is in view (not on a phone). Press a visitor and it does a trick. Visitors are only decoration. They wait while a window or Projector Mode covers the header, and they never fly if the device is set to reduced motion.
 
 An **update pill** may appear when a new version of the app is ready.
 
@@ -77,7 +77,7 @@ Leave with **Esc** or the **power** button on the remote at the top-right of the
 - **Words of wisdom** on a scroll along the bottom: the daily inspirational line. You can hide it in the Card Cabinet.
 - **Sky Cards.** Cards drift in and change about once a minute (or at the pace you choose), so the wallpaper never goes stale. The part of the app that picks them is called **The Director**; it chooses the mix from whether you have a class selected, how far into the lesson you are, and your plan.
 
-**Sky Theater** (little emoji flights across the *header*) is a different toy. It is not Projector Mode.
+**Sky Theater** (little flights across the *header*) is a different toy. It is not Projector Mode.
 
 ### Sky Cards
 

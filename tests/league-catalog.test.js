@@ -143,13 +143,14 @@ test('league picker is themed, grouped by age stage, repeatable, and silent', as
   assert.match(read('styles/league_controls.css'), /prefers-reduced-motion: reduce/);
 });
 
-test('Quiz of the Week has an explicit curriculum for every league', () => {
-  const source = read('ui/tabs/quizSetup.js');
-  for (const league of [
-    'Pre-Junior', 'Junior A', 'Junior B',
-    'A', 'B', 'C', 'D',
-  ]) {
-    const occurrences = source.match(new RegExp(`'${league.replace('-', '\\-')}': \\[`, 'g')) || [];
-    assert.equal(occurrences.length, 3, `${league} should have grammar, vocabulary, and mixed curricula`);
+test('Quiz of the Week has its own topics to tap for every league', async () => {
+  const { leagueWordTopics, leagueGrammar } = await import('../features/leagueTopics/index.mjs');
+  const seen = new Set();
+  for (const league of ['Pre-Junior', 'Junior A', 'Junior B', 'A', 'B', 'C', 'D']) {
+    const topics = leagueWordTopics(league);
+    assert.ok(topics.length >= 8, league);
+    if (league !== 'Pre-Junior') assert.ok(leagueGrammar(league).fresh.length >= 3, league);
+    seen.add(topics[0].words.map((w) => w.w).join());
   }
+  assert.equal(seen.size, 7, 'no league borrows another league\'s words');
 });

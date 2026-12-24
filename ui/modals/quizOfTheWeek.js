@@ -1,6 +1,5 @@
 import '../../styles/quiz_of_the_week.css';
 import { quietly } from '../../utils/runtimeMetrics.js';
-import '../../styles/quiz_show_stage.css';
 import { showAnimatedModal, hideModal } from './base.js';
 import * as state from '../../state.js';
 import { playQuizShowSfx, stopQuizShowSound, warmQuizShowAudio, ensureAudioReady } from '../../audio.js';
@@ -22,7 +21,10 @@ import { prefetchSpeech, speakText, stopSpeech } from '../../features/tts.js';
 import { countKinds, questionKind } from '../../features/quizKindsCore.mjs';
 import { quizSpeechRate, quizVoiceFor } from '../../features/quizVoices.mjs';
 import { QUIZ_SPIN_GAPS, QUIZ_SPIN_LAST_GAP } from '../../features/quizShowSounds.js';
+import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
+import { keepTheatreDressed, stopTheatre } from './quizTheatreArt.js';
 import {
+    CURTAIN_CLOSED,
     computeQuizTier,
     computeQuizTrail,
     quizIntroHtml,
@@ -100,6 +102,9 @@ function setScreen(html, name) {
     if (!el) return null;
     screen = name;
     el.dataset.screen = name;
+    // Playbill, waiting and tally play in front of the closed curtain; a question or the curtain call opens it.
+    const stage = document.getElementById('quiz-modal-inner');
+    if (stage) { stage.dataset.curtain = CURTAIN_CLOSED.has(name) ? 'closed' : 'open'; stage.dataset.screen = name; }
     el.innerHTML = html;
     document.getElementById('quiz-close-btn')?.addEventListener('click', requestClose);
     return el;
@@ -656,7 +661,10 @@ async function finishQuiz() {
         renderSaveError();
         return;
     }
-    if (results) renderResultsScreen(results);
+    if (results) {
+        import('../../features/classWordsSource.js').then((m) => m.forgetClassWords()).catch(quietly('ui/modals/quizOfTheWeek.js'));
+        renderResultsScreen(results);
+    }
 }
 
 /** The rewards could not be saved (usually no connection): nothing was paid, so the show can simply try again. */
@@ -852,6 +860,9 @@ export async function openQuizModal(classId) {
 
 function showStage(triggerBtn) {
     showAnimatedModal(MODAL_ID);
+    const theatre = document.getElementById('quiz-modal-inner');
+    theatre.classList.toggle('is-lite', (() => { try { return detectLowPowerTier(); } catch { return false; } })());
+    keepTheatreDressed(theatre);
     document.removeEventListener('keydown', onKeydown);
     document.addEventListener('keydown', onKeydown);
     spawnSparkleBurst(triggerBtn);
@@ -868,6 +879,7 @@ export function closeQuizModal(wasCompleted = false) {
     clearTimers();
     stopSpeech();
     stopQuizShowSound();
+    stopTheatre();
     closePauseCard();
     document.removeEventListener('keydown', onKeydown);
     hideModal(MODAL_ID);

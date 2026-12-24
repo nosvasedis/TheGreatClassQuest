@@ -66,9 +66,7 @@ const RICH = {
     quiz: { attemptedCount: 10, correctCount: 5 },
     questionStats: [{ prompt: 'Choose the correct tense.', firstTryCorrect: false }],
     absences: 2, studentStars: 6, classStarMedian: 12,
-    words: ['rainforest', 'waterfall', 'climate'], theme: 'nature',
-    bigQuestion: 'Why do we need to take care of nature?', grammar: 'present perfect',
-    bookTitle: 'Cambridge Primary Path 3', unit: 4, bookKind: 'coursebook',
+    words: ['rainforest', 'waterfall', 'climate'], grammar: 'present perfect',
     storyWord: 'habitat', vaultWords: 7, guildName: 'Owl Wisdom'
 };
 
@@ -83,18 +81,15 @@ test('the bank is deep: every promise kind offers many well-formed, real sentenc
     }
 });
 
-test('real data shapes the promise: grammar pattern, story word, Vault, missed quiz, book and unit question', () => {
+test('real data shapes the promise: grammar pattern, story word, Vault, missed quiz', () => {
     const all = buildOathSuggestions(RICH);
     const find = key => all.find(s => s.key === key);
     assert.match(find('write_pattern').text, /present perfect/);
     assert.match(find('words_story').text, /habitat/);
     assert.ok(find('words_vault'));
     assert.match(find('words_missed_quiz').why, /missed/);
-    assert.match(find('read_book').text, /Cambridge Primary Path 3/);
-    assert.match(find('read_bigquestion').text, /Why do we need to take care of nature\?/);
-    const grammarOnly = buildOathSuggestions({ league: 'D', seed: 'x', bookKind: 'grammar', grammar: 'reported speech' });
+    const grammarOnly = buildOathSuggestions({ league: 'D', seed: 'x', grammar: 'reported speech' });
     assert.ok(grammarOnly.some(s => s.key === 'write_pattern'));
-    assert.match(grammarOnly.find(s => s.key === 'write_pattern').why, /grammar focus/i);
 });
 
 test('Other ideas keeps rotating: each page offers different promises and every kind stays reachable', () => {

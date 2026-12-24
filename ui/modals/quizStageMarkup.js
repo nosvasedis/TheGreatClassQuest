@@ -1,6 +1,7 @@
 // /ui/modals/quizStageMarkup.js — Pure markup for the Quiz of the Week show stage.
 // No state, DOM or Firebase imports: the live modal and the guidebook captures both build from here.
 import { QUIZ_KIND_INFO, questionKind } from '../../features/quizKindsCore.mjs';
+import { joinGaps } from '../../utils/gapLine.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
 
 const GEMS = ['a', 'b', 'c', 'd'];
@@ -23,7 +24,7 @@ export function computeQuizTier(pct) {
 }
 
 export function escapeQuizHtml(value) {
-    return String(value ?? '')
+    return joinGaps(value)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -98,13 +99,14 @@ export function quizAvatarHtml(student, className = 'qs-avatar') {
 export function quizStageShellHtml(modalId = 'quiz-of-week-modal') {
     return `
 <div id="${modalId}" class="qs-backdrop fixed inset-0 z-[90] flex items-center justify-center hidden">
-    <div id="quiz-modal-inner" class="qs-stage" role="dialog" aria-modal="true" aria-labelledby="qs-title">
-        <div class="qs-stage__valance" aria-hidden="true"></div>
-        <div class="qs-stage__drape qs-stage__drape--l" aria-hidden="true"></div>
-        <div class="qs-stage__drape qs-stage__drape--r" aria-hidden="true"></div>
+    <div id="quiz-modal-inner" class="qs-stage" data-curtain="closed" role="dialog" aria-modal="true" aria-labelledby="qs-title">
+        <canvas class="qs-art qs-art--scenery" aria-hidden="true"></canvas>
         <div class="qs-stage__beam" aria-hidden="true"></div>
+        <div class="qs-curtain qs-curtain--l" aria-hidden="true"><canvas class="qs-art qs-art--curtain-l"></canvas></div>
+        <div class="qs-curtain qs-curtain--r" aria-hidden="true"><canvas class="qs-art qs-art--curtain-r"></canvas></div>
         <div class="qs-stage__lights" aria-hidden="true"><span></span><span></span></div>
-        <div class="qs-stage__floor" aria-hidden="true"></div>
+        <canvas class="qs-art qs-art--footlights" aria-hidden="true"></canvas>
+        <canvas class="qs-art qs-art--valance" aria-hidden="true"></canvas>
         <div class="qs-stage__flash" aria-hidden="true"></div>
         <div id="quiz-modal-content" class="qs-stage__content"></div>
     </div>
@@ -112,6 +114,9 @@ export function quizStageShellHtml(modalId = 'quiz-of-week-modal') {
 }
 
 // ─── Opening: shown the moment the ticket is pressed ───────────────────────
+
+/** Screens played in front of the closed curtain; every other one shows the painted stage. */
+export const CURTAIN_CLOSED = new Set(['loading', 'intro', 'tally', 'error', 'save-error']);
 
 export const QUIZ_LOADING_STEPS = [
     { id: 'questions', icon: 'fa-scroll', label: 'Fetching this week\u2019s questions' },
@@ -199,30 +204,32 @@ export function quizIntroHtml({ questionCount = 0, contestants = [], absentCount
         ? `<p class="qs-intro__eyebrow">Welcome back</p>
            <h3 class="qs-intro__title">The show is paused</h3>
            <p class="qs-intro__lede">Question ${resume.questionNumber} of ${resume.total} is waiting on the stage.</p>`
-        : `<p class="qs-intro__eyebrow">This week's challenge</p>
+        : `<p class="qs-intro__eyebrow">Tonight on this stage</p>
            <h3 class="qs-intro__title">Ready, Quest Heroes?</h3>
-           ${topic ? `<p class="qs-intro__topic"><i class="fas fa-book-open"></i>${esc(topic)}</p>` : ''}`;
+           ${topic ? `<p class="qs-intro__topic"><span>This week’s quiz is about</span><strong>${esc(topic)}</strong></p>` : ''}`;
+    const facts = [plural(questionCount, 'question'), plural(contestants.length, 'hero', 'heroes'), absentCount > 0 ? `${absentCount} absent today` : ''].filter(Boolean);
 
     return `
         ${topBarHtml()}
         <div class="qs-body qs-body--intro">
             <section class="qs-intro">
+                <span class="qs-intro__pins" aria-hidden="true"></span>
                 ${lead}
-                <div class="qs-tickets">
-                    <div class="qs-ticket"><span class="qs-ticket__num">${questionCount}</span><span class="qs-ticket__label">${questionCount === 1 ? 'question' : 'questions'}</span></div>
-                    <div class="qs-ticket"><span class="qs-ticket__num">${contestants.length}</span><span class="qs-ticket__label">${contestants.length === 1 ? 'hero on stage' : 'heroes on stage'}</span></div>
-                    ${absentCount > 0 ? `<div class="qs-ticket qs-ticket--muted"><span class="qs-ticket__num">${absentCount}</span><span class="qs-ticket__label">absent today</span></div>` : ''}
-                </div>
+                <p class="qs-intro__facts">${facts.map((fact) => `<span>${fact}</span>`).join('')}</p>
                 ${quizMixHtml(kinds)}
-                ${cast ? `<ul class="qs-cast" aria-label="Heroes in the spotlight pool">${cast}</ul>` : ''}
                 ${resume ? '' : `
-                <ol class="qs-rules">
-                    <li><span class="qs-rules__icon"><i class="fas fa-lightbulb"></i></span><span>The spotlight picks a hero for each question.</span></li>
-                    <li><span class="qs-rules__icon"><i class="fas fa-people-arrows"></i></span><span>A wrong answer passes the question to someone new.</span></li>
-                    <li><span class="qs-rules__icon"><i class="fas fa-coins"></i></span><span>Right first time: 2 Gold. Rescue a passed question: 1 Gold.</span></li>
-                    <li><span class="qs-rules__icon"><i class="fas fa-star"></i></span><span>Only the top of the show wins a star, and the Quiz Champion a Market treasure.</span></li>
-                </ol>`}
+                <ul class="qs-rules">
+                    <li><i class="fas fa-lightbulb" aria-hidden="true"></i><span>The spotlight picks a hero for each question.</span></li>
+                    <li><i class="fas fa-people-arrows" aria-hidden="true"></i><span>A wrong answer passes the question to someone new.</span></li>
+                    <li><i class="fas fa-coins" aria-hidden="true"></i><span>Right first time: 2 Gold. Rescue a passed question: 1 Gold.</span></li>
+                    <li><i class="fas fa-star" aria-hidden="true"></i><span>The top of the show wins a star, the Quiz Champion a Market treasure.</span></li>
+                </ul>`}
             </section>
+            ${cast ? `
+            <section class="qs-castbill">
+                <h4 class="qs-castbill__title">Heroes in the spotlight</h4>
+                <ul class="qs-cast" aria-label="Heroes in the spotlight pool">${cast}</ul>
+            </section>` : ''}
         </div>
         <footer class="qs-foot">
             <span class="qs-keys" aria-hidden="true"><kbd>Enter</kbd> to ${resume ? 'carry on' : 'start'}</span>
@@ -324,6 +331,7 @@ export function quizTurnHtml({
         <div class="qs-body qs-body--turn" data-kind="${kind}">
             <section class="qs-podium${rolling ? ' is-rolling' : ' is-landed'}${passed ? ' is-passed' : ''}" aria-live="polite">
                 <span class="qs-podium__beam" aria-hidden="true"></span>
+                <span class="qs-podium__base" aria-hidden="true"></span>
                 <span class="qs-podium__ring">
                     ${quizAvatarHtml(rolling ? null : student, 'qs-podium__avatar')}
                 </span>
@@ -375,7 +383,7 @@ export function quizPauseCardHtml() {
     return `
         <div class="qs-pause" id="quiz-pause-card" role="alertdialog" aria-labelledby="qs-pause-title">
             <div class="qs-pause__card">
-                <span class="qs-pause__icon"><i class="fas fa-pause"></i></span>
+                <p class="qs-pause__sign">Interval</p>
                 <h3 id="qs-pause-title">Pause the show?</h3>
                 <p>Open the quiz again from Home to carry on where you stopped. Reloading the page starts it over.</p>
                 <div class="qs-pause__actions">
@@ -591,7 +599,8 @@ export function quizResultsHtml(results = {}, { replay = false } = {}) {
     return `
         ${topBarHtml({ sub: replay ? "This week's show" : 'Curtain call' })}
         <div class="qs-body qs-body--results" id="quiz-results-stage">
-            <section class="qs-crest tier-${tier}" style="--i:${next()}">
+            <aside class="qs-bill">
+            <section class="qs-crest tier-${tier}" style="--i:0">
                 <span class="qs-crest__rays" aria-hidden="true"></span>
                 <span class="qs-crest__medal" aria-hidden="true"><i class="fas ${tierInfo.icon}"></i></span>
                 <span class="qs-crest__copy">
@@ -601,11 +610,14 @@ export function quizResultsHtml(results = {}, { replay = false } = {}) {
                 </span>
             </section>
             ${statsHtml}
-            ${heroesHtml}
-            ${guildsHtml}
-            ${prizeHtml}
-            ${emptyHtml}
-            ${recapHtml}
+            </aside>
+            <div class="qs-ovation">
+                ${prizeHtml}
+                ${heroesHtml}
+                ${guildsHtml}
+                ${emptyHtml}
+                ${recapHtml}
+            </div>
         </div>
         <footer class="qs-foot">
             <span class="qs-keys" aria-hidden="true">${replay ? '' : 'Rewards are already in the heroes’ pockets.'}</span>
@@ -616,15 +628,17 @@ export function quizResultsHtml(results = {}, { replay = false } = {}) {
 // ─── Home launcher ──────────────────────────────────────────────────────────
 
 export function quizLaunchButtonHtml({ completed = false, questionCount = 0 } = {}) {
-    const sub = completed ? 'See the results' : questionCount ? `${questionCount} questions · Play` : 'Play now';
+    const sub = completed ? 'See the results' : 'Raise the curtain';
+    const stub = completed ? '' : questionCount ? `<b>${questionCount}</b><small>questions</small>` : '<i class="fas fa-play"></i>';
     return `
         <div class="quiz-week-btn-wrap">
             <button type="button" class="quiz-week-btn${completed ? ' quiz-btn-completed' : ''}" id="quiz-week-trigger-btn" title="${completed ? 'See this week’s quiz results' : 'Start the Quiz of the Week'}">
-                <span class="quiz-week-btn__gem" aria-hidden="true"><i class="fas ${completed ? 'fa-check' : 'fa-question'}"></i></span>
+                <span class="quiz-week-btn__gem" aria-hidden="true"><i class="fas ${completed ? 'fa-check' : 'fa-masks-theater'}"></i></span>
                 <span class="quiz-week-btn__copy">
                     <span class="quiz-week-btn__kicker">Quiz of the Week</span>
                     <span class="quiz-week-btn__title">${sub}</span>
                 </span>
+                ${stub ? `<span class="quiz-week-btn__stub">${stub}</span>` : ''}
             </button>
         </div>`;
 }

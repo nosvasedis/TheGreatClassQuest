@@ -547,11 +547,6 @@ body.qw-open { overflow: hidden; }
 .qw-ftoggle__text { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
 .qw-ftoggle__text small { font-size: 0.84rem; color: var(--qw-mute); }
 .qw-words { display: grid; gap: 11px; padding: 11px; border-radius: 17px; background: var(--qw-paper-2); }
-.qw-words__units { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 7px; }
-.qw-wunit { position: relative; display: grid; place-items: center; min-height: 44px; border-radius: 12px; font-weight: 700; background: #fff; border: 2px solid var(--qw-ink); }
-.qw-wunit.is-on { background: var(--qw-c-gold); }
-.qw-wunit.is-reached::after { content: ''; position: absolute; right: -4px; top: -5px; width: 14px; height: 14px; border-radius: 50%; background: #45d483; border: 2px solid var(--qw-ink); }
-.qw-words__legend .qw-wunit { display: inline-block; width: 18px; min-height: 18px; vertical-align: middle; border-radius: 5px; }
 .qw-words__kinds .qw-chip { flex: 1 1 45%; display: grid; gap: 0; padding: 7px 8px; line-height: 1.2; }
 .qw-words__kinds small { font-size: 0.8rem; font-weight: 500; }
 

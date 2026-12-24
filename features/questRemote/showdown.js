@@ -9,8 +9,8 @@
 // Every lane shows its heroes' faces (names as tooltips, a roll call as the arena opens), so the class
 // sees who is in which team. The answer clock is optional (Off, or 5–30 s, starting by itself with each
 // question if the teacher wants). A show can bring its own questions (showdownDeck.mjs): past Quiz of the
-// Week questions, the ones the class missed first, and quick questions from the book atlas wordlists
-// (the book, units and kinds of question the teacher picks in the Forge).
+// Week questions, the ones the class missed first, and quick questions from the league's word topics
+// (the league, topics and kinds of question the teacher picks in the Forge).
 // Four games: Race (bars climb), Tug of War (two teams pull a rope; win by N), Survivor (hearts; a miss
 // costs one; the last team standing wins) and Treasure (every point opens a chest: coins, a steal from
 // the leader, or a double next point). Several teams can get a point in one tap (one step for Undo).
@@ -128,12 +128,12 @@ async function forgedTeams(classId, p) {
 
 /**
  * The questions a show brings (deck 'quiz', 'words' or 'mix'): quizzes this class has already played,
- * missed questions first, and quick questions from the book units it has been practising. One Firestore
- * read for the quizzes, the wordlists ship with the app, nothing is written and no AI is asked.
+ * missed questions first, and quick questions from its league's topics and the words it met. A Firestore
+ * read or two, the topic words ship with the app, nothing is written and no AI is asked.
  */
 async function loadDeck(classId, cls, source, wordChoice = null) {
     if (!source || source === 'voice') return { cards: [], label: '' };
-    const { quizDeckCards, wordDeckCards, buildShowdownDeck, deckUnitLabel, cleanWordChoice, defaultWordChoice, shortBookTitle } = await import('./showdownDeck.mjs');
+    const { quizDeckCards, wordDeckCards, buildShowdownDeck, cleanWordChoice, defaultWordChoice, MET_TOPIC } = await import('./showdownDeck.mjs');
     let quiz = [];
     let words = [];
     const labels = [];
@@ -146,46 +146,42 @@ async function loadDeck(classId, cls, source, wordChoice = null) {
     }
     if (source === 'words' || source === 'mix') {
         try {
-            const [{ getClassBookPlan }, atlas] = await Promise.all([import('../bookProgress.js'), import('../bookAtlas.mjs')]);
-            const ctx = { atlas: atlas.BOOK_ATLAS, wordBooks: atlas.WORDLIST_BOOK_IDS };
-            // the teacher's choice from the Forge (book, units, kinds); an older Wand sends none: the class's own units
-            const choice = cleanWordChoice(wordChoice, ctx)
-                || defaultWordChoice({ ...ctx, bookPlan: getClassBookPlan(classId), league: cls?.questLevel });
+            const [{ leagueWordTopics, LEAGUE_SHELVES }, { getLeagueKey }, { loadClassMet }] = await Promise.all([
+                import('../leagueTopics/index.mjs'), import('../trainingGrounds/leagueKey.mjs'), import('../classWordsSource.js')]);
+            const shelves = LEAGUE_SHELVES.map((s) => ({ ...s, topics: leagueWordTopics(s.id) }));
+            const met = await loadClassMet(classId);
+            // the teacher's choice from the Forge (league, topics, kinds); an older Wand sends none
+            const choice = cleanWordChoice(wordChoice, { shelves }) || defaultWordChoice({ shelves, league: getLeagueKey(cls?.questLevel) });
             if (choice) {
                 const young = ['Nursery', 'Pre-Junior', 'Junior A', 'Junior B'].includes(cls?.questLevel);
-                const pool = [];
-                for (const unit of choice.units) {
-                    const src = deckUnitLabel({ bookId: choice.book, unit }, (x) => atlas.describeUnit(atlas.BOOK_ATLAS, x.bookId, x.unit));
-                    const list = await atlas.getUnitWords(choice.book, unit, { component: 'sb' }).catch(() => []);
-                    pool.push(...list.map((w) => ({ ...w, src })));
-                }
+                const shelf = shelves.find((s) => s.id === choice.book);
+                const topics = shelf.topics.filter((t) => choice.units.includes(t.n));
+                const withMet = choice.units.includes(MET_TOPIC) && met.words.length > 0;
+                // words the class met come first: the deck keeps the first of two equal words
+                const pool = [...(withMet ? met.words.map((w) => ({ ...w, src: 'Words we met' })) : []),
+                    ...topics.flatMap((t) => t.words.map((w) => ({ ...w, src: t.label })))];
                 words = wordDeckCards(pool, { kinds: choice.kinds, young, max: 30 });
-                words = await withForgeGrammar(words, { classId, cls, choice, atlas });
+                words = await withForgeGrammar(words, { cls, met });
                 if (words.length) {
-                    const book = atlas.BOOK_ATLAS.find((b) => b.id === choice.book);
-                    const u = choice.units;
-                    const run = u[u.length - 1] - u[0] === u.length - 1;
-                    const list = u.length === 1 ? `unit ${u[0]}` : run ? `units ${u[0]}–${u[u.length - 1]}` : `units ${u.slice(0, 4).join(', ')}${u.length > 4 ? '…' : ''}`;
-                    labels.push(`${shortBookTitle(book)} · ${list}`);
+                    const names = [...(withMet ? ['words we met'] : []), ...(topics.length === shelf.topics.length ? [`all ${shelf.label} topics`] : topics.map((t) => t.label))];
+                    labels.push(names.slice(0, 3).join(', ') + (names.length > 3 ? '…' : ''));
                 }
             }
-        } catch (error) { console.warn('Showdown deck: book words', error); }
+        } catch (error) { console.warn('Showdown deck: topic words', error); }
     }
     return { cards: buildShowdownDeck(source, { quiz, words }), label: labels.join(' · ') };
 }
 
 /**
- * Grammar cards from the Grammar Forge for the units the show draws its words from (and the
- * class's newest grammar-book units), mixed in among the word cards. Not for Pre-Junior.
+ * Grammar cards from the Grammar Forge (what the class's quizzes practised, then its league's grammar),
+ * mixed in among the word cards. Not for Pre-Junior.
  */
-async function withForgeGrammar(words, { classId, cls, choice, atlas }) {
+async function withForgeGrammar(words, { cls, met }) {
     try {
-        const [forge, { withGrammarCards }, { getClassBookPlan }] = await Promise.all([
-            import('../grammarForge/index.mjs'), import('./showdownDeck.mjs'), import('../bookProgress.js')]);
+        const [forge, { withGrammarCards }] = await Promise.all([import('../grammarForge/index.mjs'), import('./showdownDeck.mjs')]);
         const band = forge.forgeBand(cls?.questLevel);
         if (band === 'e') return words;
-        const lines = choice.units.map((u) => atlas.describeUnit(atlas.BOOK_ATLAS, choice.book, u)?.grammar).filter(Boolean);
-        lines.push(...forge.classGrammarLines(getClassBookPlan(classId), atlas.BOOK_ATLAS).recent);
+        const lines = [...met.grammar.recent, ...met.grammar.covered.slice(0, 8)];
         const items = forge.forgeShowdownItems(lines, band, { max: Math.max(Math.ceil(words.length / 3), 4) });
         return withGrammarCards(words, items, { max: 30 });
     } catch (error) {

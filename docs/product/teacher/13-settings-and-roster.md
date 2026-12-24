@@ -33,7 +33,7 @@ Three index cards side by side:
 
 Each class is an index card on your desk: emblem, name, Quest League, and the days and times it meets. Under the meeting times sit two pills: **Edit class** (it turns amber and says **Set schedule** when the days or times are missing) and **Delete class** (soft red; deleting a class deletes its students too, so the app asks first). A tray of tools follows, in two groups, and every tool shows its name and a short hint:
 
-- **In class:** **Roster** (with the live student count; the roster is below) and **Ember Oaths** (the class’s Oath Board, Pro).
+- **In class:** **Roster** (with the live student count; the roster is below) and **Ember Oaths** (the class’s promises, Pro).
 - **Insight:** **Greenhouse** (*How they’re growing*, the whole-class view below) and **Weekly report** (Elite, below; on other plans it shows a lock and *Elite plan*).
 
 On a phone the tools sit as two-column tiles.

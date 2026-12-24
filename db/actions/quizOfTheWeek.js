@@ -194,7 +194,8 @@ export async function getQuizParticipationHistory(classId, limitCount = 8) {
  * is no grammar or the Forge cannot load.
  */
 async function grammarAnchors(curriculum, questLevel) {
-    const points = curriculum?.lessonFocus?.grammarPoints;
+    const focus = curriculum?.lessonFocus;
+    const points = focus?.grammarIds?.length ? focus.grammarIds : focus?.grammarPoints;
     if (!Array.isArray(points) || !points.length) return null;
     try {
         const forge = await import('../../features/grammarForge/index.mjs');

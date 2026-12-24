@@ -9,14 +9,11 @@ import {
   forgeRiddles,
   forgeShowdownItems,
   forgeAnchors,
-  forgeExample,
-  classGrammarLines,
   forgeCount
 } from '../features/grammarForge/index.mjs';
-import { BOOK_ATLAS } from '../features/bookAtlas.data.mjs';
+import { leagueGrammarIds } from '../features/leagueTopics/index.mjs';
 import { withGrammarCards } from '../features/questRemote/showdownDeck.mjs';
 import { buildQuizGenerationUserPrompt } from '../features/quizCurriculumCore.mjs';
-import { buildCampfireScript } from '../features/heroCampfireCore.mjs';
 
 const ids = (line) => patternsForGrammar(line).map((p) => p.id);
 
@@ -52,7 +49,7 @@ test('patterns are well formed: right answer first and unique, bands valid', () 
     assert.ok(EARLY_CHUNKS.length >= 12);
 });
 
-test('Book Atlas grammar lines find their patterns', () => {
+test('grammar written in plain words finds its patterns', () => {
     assert.deepEqual(ids('past simple of be'), ['past_be']);
     assert.deepEqual(ids('Passive (Past Simple)'), ['passive']);
     assert.deepEqual(ids('Present Continuous (future meaning)'), ['future']);
@@ -60,16 +57,7 @@ test('Book Atlas grammar lines find their patterns', () => {
     assert.ok(ids('Relative pronouns: who / that / which / whose').includes('relatives'));
     assert.ok(!ids('Relative pronouns: who / that / which / whose').includes('possessives'));
     assert.deepEqual(ids('Have you got ...? Yes, I have. / No, I haven\'t.'), ['have_got']);
-    let total = 0;
-    let found = 0;
-    for (const book of BOOK_ATLAS) {
-        for (const unit of book.units) {
-            if (!unit.grammar) continue;
-            total += 1;
-            if (patternsForGrammar(unit.grammar).length) found += 1;
-        }
-    }
-    assert.ok(found / total > 0.97, `${found}/${total}`);
+    for (const league of ['Junior A', 'Junior B', 'A', 'B', 'C', 'D']) for (const id of leagueGrammarIds(league)) assert.deepEqual(ids(id), [id], `${league}: ${id}`);
 });
 
 test('Junior items never reach for older grammar; Pre-Junior only speaks', () => {
@@ -115,32 +103,6 @@ test('quiz anchors reach the prompt; vocabulary quizzes leave them out', () => {
     const vocab = buildQuizGenerationUserPrompt({ curriculum: { ...curriculum, type: 'vocabulary' }, anchors });
     assert.doesNotMatch(vocab, /Model sentences/);
     assert.deepEqual(forgeAnchors(['present simple'], 'e').rules, []);
-});
-
-test('campfire gets a steady model sentence for a grammar lesson', () => {
-    const a = forgeExample('Present Perfect Simple', 'm', '2026-10-12');
-    assert.ok(FORGE_PATTERNS.find((p) => p.id === 'present_perfect').examples.includes(a));
-    assert.equal(forgeExample('Present Perfect Simple', 'm', '2026-10-12'), a);
-    assert.equal(forgeExample('present simple', 'e'), '');
-    const script = buildCampfireScript({ league: 'B', date: '2026-10-12', lessonTarget: { grammar: 'Present Perfect Simple' }, preferGrammar: true, grammarExample: a, presentIds: [] });
-    assert.equal(script.pattern.example, a);
-});
-
-test('a class\'s grammar comes from its book plan', () => {
-    const plan = {
-        currentBookId: 'burlington-grammar-2', unit: 5,
-        history: [
-            { date: '2026-10-08', bookId: 'primary-path-2', unit: 4 },
-            { date: '2026-10-01', bookId: 'burlington-grammar-2', unit: 4 },
-            { date: '2026-09-28', bookId: 'burlington-grammar-2', unit: 9, unconfirmed: true },
-        ],
-    };
-    const { recent, covered } = classGrammarLines(plan, BOOK_ATLAS);
-    assert.equal(recent[0], 'past simple of be');
-    assert.ok(recent.includes('Past Continuous / Past Simple'));
-    assert.ok(covered.includes('Present Simple') && covered.includes('quantifiers; how much/how many'));
-    assert.ok(!covered.some((g) => /Relative pronouns/.test(g)), 'an unconfirmed lesson does not count');
-    assert.deepEqual(classGrammarLines({}, BOOK_ATLAS), { recent: [], covered: [] });
 });
 
 test('the Forge is big enough to be worth it', () => {

@@ -17,7 +17,9 @@ import { hideAppScreen, hideExtras, onHideExtras } from './fill-extras.js';
 import { classroomShellHtml, hideClassroom } from './fill-classroom.js';
 import { hideSurfaces, surfacesShellHtml } from './fill-surfaces.js';
 import { hideRedesign, seedSchool } from './fill-redesign.js';
-import { QUIZ_TYPES, describeQuizWeek, planSummaryText, quizFactsHtml, quizHistoryHtml, quizTrackHtml, weekRangeLabel } from '../../../../ui/tabs/quizSetupView.mjs';
+import { QUIZ_TYPES, describeQuizWeek, pickChipsHtml, planSummaryText, planTicketHtml, quizFactsHtml, quizHistoryHtml, quizTrackHtml, topicTilesHtml, weekRangeLabel } from '../../../../ui/tabs/quizSetupView.mjs';
+import { buildQuizPlan } from '../../../../features/quizPlan.mjs';
+import { leagueGrammar, leagueWordTopics } from '../../../../features/leagueTopics/index.mjs';
 import { quizIntroHtml as stageIntroHtml, quizResultsHtml as stageResultsHtml, quizStageShellHtml, quizTurnHtml, quizVerdictHtml } from '../../../../ui/modals/quizStageMarkup.js';
 
 function quizPlayShellHtml() {
@@ -275,7 +277,7 @@ const QUIZ_SAMPLE_QUESTIONS = Array.from({ length: 8 }, (_, i) => ({ id: `q${i +
 const QUIZ_SAMPLE_CURRICULUM = {
   type: 'mix',
   categories: [],
-  lessonFocus: { source: 'book-atlas', units: [{ unit: 4 }], words: ['friend', 'kind', 'share', 'trust', 'help'] }
+  lessonFocus: { source: 'topics', topics: [{ id: 'friends', label: 'Friends' }], words: ['friend', 'kind', 'share', 'trust', 'help'] }
 };
 const QUIZ_SAMPLE = {
   none: null,
@@ -321,11 +323,11 @@ function fillQuizSetup(stateName = 'ready') {
       el.classList.toggle('is-now', el.dataset.genStep === '2');
     });
     const fill = week.querySelector('.qwk-gen__fill');
-    if (fill) { fill.style.animation = 'none'; fill.style.width = '46%'; }
+    if (fill) { fill.style.animation = 'none'; fill.style.transform = 'scaleX(0.46)'; }
   }
   const actions = new Set(model.actions);
   show($('quiz-review-btn'), actions.has('review') || actions.has('edit'));
-  $('quiz-review-btn').classList.toggle('ts-btn--quiet', !actions.has('review'));
+  $('quiz-review-btn').classList.toggle('gcq-btn--quiet', !actions.has('review'));
   $('quiz-review-btn-label').textContent = actions.has('review') ? 'Check & approve' : 'Read & edit the questions';
   show($('qwk-play-btn'), actions.has('play'));
   show($('qwk-results-btn'), actions.has('results'));
@@ -342,24 +344,13 @@ function fillQuizSetup(stateName = 'ready') {
   show($('qwk-plan-summary'), !open && Boolean(quiz));
   show($('qwk-plan-toggle'), hasQuestions && !locked);
 
-  show($('qwk-lesson'), true);
-  show($('qwk-topics'), false);
-  $('qwk-lesson-window').textContent = 'Since last quiz (Week 39): 3 lessons';
-  $('qwk-lesson-units').innerHTML = '<p class="qwk-lesson__unit"><i class="fas fa-bookmark" aria-hidden="true"></i> Cambridge Primary Path 2 · Unit 4 · What is a friend?</p>';
-  $('qwk-lesson-grammar').innerHTML = '<span class="qwk-grammar"><i class="fas fa-spell-check" aria-hidden="true"></i> present simple: affirmative, negative and questions</span>';
-  const words = [['friend', true], ['kind', true], ['share', true], ['trust', true], ['help', true], ['together', false]];
-  $('qwk-lesson-words').innerHTML = words.map(([word, on]) => `
-            <label class="qwk-chip">
-                <input type="checkbox" value="${word}" class="qwk-chip__input qwk-lesson-word"${on ? ' checked' : ''} />
-                <span>${word}</span>
-            </label>`).join('');
-  $('qwk-words-count').textContent = '5 of 6';
-  $('qwk-type').innerHTML = QUIZ_TYPES.map((t) => `
-        <button type="button" role="radio" class="qwk-type__opt" data-type="${t.id}" aria-checked="${t.id === 'mix'}">
-            <span class="qwk-type__icon" aria-hidden="true">${t.icon}</span>
-            <span class="qwk-type__label">${t.label}</span>
-            <span class="qwk-type__hint">${t.hint}</span>
-        </button>`).join('');
+  const chosen = { topicIds: ['family', 'home'], metWords: ['friend', 'share'], grammarIds: ['have_got'] };
+  const { fresh } = leagueGrammar('Junior B');
+  $('qwk-topics').innerHTML = topicTilesHtml(leagueWordTopics('Junior B'), chosen.topicIds);
+  $('qwk-met').innerHTML = pickChipsHtml(['friend', 'share', 'brave', 'garden'].map((w) => ({ id: w, label: w })), chosen.metWords, 'met');
+  $('qwk-grammar').innerHTML = pickChipsHtml(fresh, chosen.grammarIds, 'grammar');
+  $('qwk-ticket-body').innerHTML = planTicketHtml(buildQuizPlan({ league: 'Junior B', ...chosen }), { count: 9, carried: 1 });
+  $('qwk-type').innerHTML = QUIZ_TYPES.map((t) => `<button type="button" role="radio" class="qwk-type__opt" data-type="${t.id}" aria-checked="${t.id === 'mix'}">${t.label}</button>`).join('');
   $('quiz-review-toggle').checked = true;
   $('quiz-carry-toggle').checked = true;
   show($('quiz-carry-panel'), true);
@@ -375,7 +366,6 @@ function fillQuizSetup(stateName = 'ready') {
                     <span class="qwk-carry__meta"><span class="qwk-carry__answer"><i class="fas fa-check" aria-hidden="true"></i> ${a}</span><span class="qwk-carry__wrong">Most chose “${w}”</span></span>
                 </span>
             </label>`).join('');
-  $('qwk-go-summary').textContent = 'About 9 questions · Mix · 5 words · 1 back from last time';
   const generate = $('quiz-generate-btn');
   generate.disabled = false;
   $('quiz-generate-btn-label').textContent = 'Create the quiz';

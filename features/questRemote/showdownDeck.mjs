@@ -2,9 +2,9 @@
 // The teacher may let the Showdown bring its own questions instead of asking out loud:
 //  · Quiz of the Week: questions from quizzes the class has ALREADY played (this week's quiz stays a
 //    secret until it is played), the ones the class missed on the first try coming first: a revision race.
-//  · Book words: quick questions made on the spot from the book atlas wordlists of the units the class
-//    has been practising (gap-fills from the book's own example sentences, meanings in Greek and back).
-// No AI call, no new document: the quizzes are read once when the show opens, the wordlists ship with the app.
+//  · Topic words: quick questions made on the spot from the league's word topics and the words the class
+//    met in the app (gap-fills from an example sentence, meanings in Greek and back).
+// No AI call, no new document: the quizzes are read once when the show opens, the words ship with the app.
 
 export const DECK_MAX = 30;
 const KEEP_KINDS = new Set(['choice', 'fix', undefined, null, '']);
@@ -86,28 +86,17 @@ function distractors(words, word, n, pick, rng) {
     return out;
 }
 
-/**
- * The kinds of word question, and which a book's wordlist can make: Primary Path lists carry Greek
- * meanings and example sentences, Close-Up carries English definitions with an example after "●", the
- * junior books (Bamboo, Yeti) carry the words alone, so they get spelling and missing-letter questions.
- */
+/** The kinds of word question. 'define' needs an English definition (word.def), which the league bank does not have. */
 export const WORD_KINDS = Object.freeze([
     { key: 'meaning', label: 'Meanings', hint: 'Greek ↔ English' },
     { key: 'define', label: 'Definitions', hint: 'Which word means…' },
-    { key: 'gap', label: 'Gap-fills', hint: "The book's own sentences" },
+    { key: 'gap', label: 'Gap-fills', hint: 'A sentence to finish' },
     { key: 'spell', label: 'Spelling', hint: 'Which is spelled right?' },
     { key: 'letter', label: 'Missing letter', hint: 'k _ t e' }
 ]);
 const KIND_KEYS = WORD_KINDS.map((k) => k.key);
 
-/** The kinds a book's wordlist can make (by book id; unknown books get spelling and letters). */
-export function wordKindsForBook(bookId = '') {
-    if (/^primary-path-/.test(bookId)) return ['meaning', 'gap', 'spell', 'letter'];
-    if (bookId === 'close-up-b1') return ['define', 'gap', 'spell'];
-    return ['spell', 'letter'];
-}
-
-/** A Close-Up style "definition ● example" split in two. */
+/** A "definition ● example" line split in two. */
 function splitDef(def) {
     const [meaning, example] = String(def || '').split('●');
     return { meaning: clean(meaning, 120), example: clean(example, 150) };
@@ -140,10 +129,10 @@ export function misspellings(word, n = 3, rng = Math.random) {
 
 /**
  * One card for a word, of one kind (null when this word cannot make that kind).
- * list: every word of the chosen units (distractors come from them).
+ * list: every word of the chosen topics (distractors come from them).
  */
 function wordCard(word, kind, list, { n, rng, flip }) {
-    const src = word.src || 'Book words';
+    const src = word.src || 'Topic words';
     const isWord = /^[a-z][a-z' -]*$/i.test(word.w) && word.w.replace(/[^a-z]/gi, '').length >= 3;
     if (kind === 'meaning') {
         if (!word.gr) return null;
@@ -190,11 +179,11 @@ function wordCard(word, kind, list, { n, rng, flip }) {
 }
 
 /**
- * Cards from book atlas words ([{ w, pos?, gr?, example?, def?, src? }], several units pooled so the
+ * Cards from words ([{ w, pos?, gr?, example?, def?, src? }], several topics pooled so the
  * wrong options come from every chosen unit). `kinds` are the kinds the teacher chose; each word tries
  * them in turn (the next kind when a word cannot make one). `young` (the junior leagues) keeps to three options.
  */
-export function wordDeckCards(words = [], { kinds = KIND_KEYS, src = 'Book words', young = false, rng = Math.random, max = DECK_MAX } = {}) {
+export function wordDeckCards(words = [], { kinds = KIND_KEYS, src = 'Topic words', young = false, rng = Math.random, max = DECK_MAX } = {}) {
     const list = [];
     const seen = new Set();
     for (const w of words || []) {
@@ -250,76 +239,36 @@ export function buildShowdownDeck(source, { quiz = [], words = [], max = DECK_MA
     return out;
 }
 
-/**
- * The book units the class has been practising, newest first (from the class's bookPlan:
- * confirmed lesson history, then the current book and unit). Each { bookId, unit, component, page }.
- */
-export function deckUnits(bookPlan = {}, { max = 3 } = {}) {
-    const out = [];
-    const add = (t) => {
-        if (!t?.bookId || !t.unit || out.length >= max) return;
-        const component = t.component || 'sb';
-        if (out.some((u) => u.bookId === t.bookId && String(u.unit) === String(t.unit) && u.component === component)) return;
-        out.push({ bookId: t.bookId, unit: t.unit, component, page: t.page || null });
-    };
-    const history = (Array.isArray(bookPlan?.history) ? bookPlan.history : []).filter((h) => h && !h.unconfirmed)
-        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-    history.forEach(add);
-    add({ bookId: bookPlan?.currentBookId, unit: bookPlan?.unit, component: bookPlan?.component, page: bookPlan?.page });
-    return out;
-}
+/** The topic number of "Words we met" (Word of the Day, quizzes, diary) on the word panel; a league's own topics count from 1. */
+export const MET_TOPIC = 99;
 
-/** A short name for a book on a chip ("Primary Path 2", "Close-Up B1"). */
-export function shortBookTitle(book) {
-    return clean(String(book?.title || book?.id || 'Book').replace(/^(Cambridge|New|English with|Burlington)\s+/i, '').replace(/\s+and Friends Primary/i, ''), 22);
-}
-
-/** The unit the class has reached in a book (newest confirmed lesson, else the class's current unit), 0 when unknown. */
-export function reachedUnit(bookPlan = {}, bookId = '') {
-    const units = (Array.isArray(bookPlan?.history) ? bookPlan.history : [])
-        .flatMap((h) => (h && !h.unconfirmed ? [h, ...(Array.isArray(h.books) ? h.books : [])] : []))
-        .filter((t) => t?.bookId === bookId && Number(t.unit) > 0).map((t) => Number(t.unit));
-    if (bookPlan?.currentBookId === bookId && Number(bookPlan.unit) > 0) units.push(Number(bookPlan.unit));
-    return units.length ? Math.max(...units) : 0;
+/** The kinds a league's words can make: Pre-Junior has pictures of words, not sentences. */
+export function wordKindsForLeague(league = '') {
+    return league === 'prejunior' ? ['meaning', 'letter'] : ['meaning', 'gap', 'spell', 'letter'];
 }
 
 /**
- * The Forge's starting choice of book words for a class (the teacher can change all of it):
- * the class's own book when it has a wordlist (else its league's book), the unit it has reached and
- * the two before it, and every kind of question that book can make.
- * atlas: BOOK_ATLAS; wordBooks: ids with a wordlist; bookPlan: the class's plan; league: its questLevel.
+ * The Forge's starting choice of topic words for a class (the teacher can change all of it): its own
+ * league, every topic and the words it met in the app, and every kind of question.
+ * shelves: [{ id, topics: [{ n }] }]; league: a league key.
  */
-export function defaultWordChoice({ atlas = [], wordBooks = [], bookPlan = {}, league = '' } = {}) {
-    const has = (id) => wordBooks.includes(id) && atlas.some((b) => b.id === id);
-    const fromHistory = [...(Array.isArray(bookPlan?.history) ? bookPlan.history : [])].reverse()
-        .flatMap((h) => (h && !h.unconfirmed ? [h, ...(Array.isArray(h.books) ? h.books : [])] : [])).map((t) => t?.bookId).find(has);
-    const book = (has(bookPlan?.currentBookId) && bookPlan.currentBookId) || fromHistory
-        || atlas.find((b) => has(b.id) && (b.defaultLeagues || []).includes(league))?.id
-        || wordBooks.find(has) || '';
-    if (!book) return null;
-    const size = atlas.find((b) => b.id === book)?.units?.length || 1;
-    const reached = Math.min(size, reachedUnit(bookPlan, book) || 1);
-    const units = [];
-    for (let u = Math.max(1, reached - 2); u <= reached; u++) units.push(u);
-    return { book, units, kinds: wordKindsForBook(book) };
+export function defaultWordChoice({ shelves = [], league = '' } = {}) {
+    const shelf = shelves.find((s) => s.id === league) || shelves[0];
+    if (!shelf?.topics?.length) return null;
+    return { book: shelf.id, units: [...shelf.topics.map((t) => t.n), MET_TOPIC], kinds: wordKindsForLeague(shelf.id) };
 }
 
-/** The teacher's choice made safe against the atlas (unknown units dropped, kinds limited to what the book can make). */
-export function cleanWordChoice(choice, { atlas = [], wordBooks = [] } = {}) {
-    const book = atlas.find((b) => b.id === choice?.book && wordBooks.includes(b.id));
-    if (!book) return null;
-    const size = book.units?.length || 0;
-    const units = [...new Set((choice.units || []).map(Number))].filter((u) => Number.isInteger(u) && u >= 1 && u <= size).sort((a, b) => a - b).slice(0, 40);
-    const can = wordKindsForBook(book.id);
+/**
+ * The teacher's choice made safe (unknown topics dropped, kinds limited to what the league can make).
+ * `book` and `units` keep their old names because a phone and a projector may run different versions;
+ * a choice saved before (a coursebook and its units) is simply not known here and starts afresh.
+ */
+export function cleanWordChoice(choice, { shelves = [] } = {}) {
+    const shelf = shelves.find((s) => s.id === choice?.book);
+    if (!shelf) return null;
+    const known = new Set([...shelf.topics.map((t) => t.n), MET_TOPIC]);
+    const units = [...new Set((choice.units || []).map(Number))].filter((u) => known.has(u)).sort((a, b) => a - b);
+    const can = wordKindsForLeague(shelf.id);
     const kinds = (Array.isArray(choice.kinds) ? choice.kinds : can).filter((k) => can.includes(k));
-    return units.length ? { book: book.id, units, kinds: kinds.length ? kinds : can } : null;
-}
-
-/** "Unit 3 · Food" style label of a deck's words. */
-export function deckUnitLabel(unit, describe) {
-    const u = describe ? describe(unit) : null;
-    const title = clean(u?.title, 24);
-    // junior books name their units "Lesson 3": that is the whole label
-    if (/^lesson\s+\d+$/i.test(title)) return title;
-    return title ? `Unit ${unit.unit} · ${title}` : `Unit ${unit.unit}`;
+    return units.length ? { book: shelf.id, units, kinds: kinds.length ? kinds : can } : null;
 }

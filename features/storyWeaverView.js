@@ -88,17 +88,18 @@ export function storyThreadHtml(pages, activeIndex, { canWrite = false } = {}) {
     return beads + nextBead;
 }
 
-/** Bonus Creativity Star moments come every second page. */
-export function milestoneHtml(pageCount) {
-    const into = pageCount % 2;
+/** The first page of a day ties a knot; every second knot is a Creativity Star moment. */
+export function milestoneHtml(rounds, { countedToday = false } = {}) {
+    const into = rounds % 2;
     const knots = [0, 1].map((i) => `<span class="sw-knot${i < into ? ' is-tied' : ''}"></span>`).join('');
-    const line = pageCount === 0
-        ? 'Every two pages, the class can earn a <strong>Creativity Star</strong>.'
+    const line = rounds === 0
+        ? 'New pages on two different days can earn the class a <strong>Creativity Star</strong>.'
         : into === 1
-            ? 'One more page and the class reaches a <strong>Creativity Star</strong> moment!'
-            : `<strong>${pageCount}</strong> pages woven. Two more for the next <strong>Creativity Star</strong>.`;
+            ? 'One more day with a new page and the class reaches a <strong>Creativity Star</strong> moment!'
+            : `<strong>${rounds}</strong> ${rounds === 1 ? 'win' : 'wins'}. Two more for the next <strong>Creativity Star</strong>.`;
     return `<span class="tg-thread${into ? ' is-close' : ''}" aria-hidden="true">${knots}<span class="tg-thread__star"><i class="fas fa-star"></i></span></span>
-        <span class="tg-knotbar__text">${line}</span>`;
+        <span class="tg-knotbar__text">${line}</span>${countedToday
+        ? '<span class="tg-knotbar__today"><i class="fas fa-check" aria-hidden="true"></i> Today’s knot is tied. More pages today still grow the story.</span>' : ''}`;
 }
 
 /** Book covers for the shelf. Covers fall back to a woven pattern tinted from the title. */

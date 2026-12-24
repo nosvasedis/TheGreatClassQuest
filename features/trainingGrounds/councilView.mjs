@@ -1,13 +1,13 @@
 // /features/trainingGrounds/councilView.mjs: The Round Table's board. Pure markup.
 // The council sits in a sunlit stone hall (places.mjs). The question hangs as a royal decree, the
 // Speaking Stone travels from seat to seat round the table, and an honoured council lights a candle.
-import { artId } from './places.mjs';
+import { artId, contact, lights, lin, rad, solid } from './paint.mjs';
 import { clockHtml, cta, esc, ghost, icon, resultNote, sceneSplit, stepper } from './bits.mjs';
 
-const LINE = '#4d3518';
 const around = (i, n, rx, ry, from = -90) => { const a = (from + (i * 360) / n) * Math.PI / 180; return [Math.cos(a) * rx, Math.sin(a) * ry]; };
 
-const STONE = `<g stroke="#0d4a3e" stroke-width="4" stroke-linejoin="round"><path d="M-22 -6L-4 -28L18 -14L24 10L6 26L-18 20Z" fill="#35cfa0"/><path d="M-22 -6L2 -4L18 -14M2 -4L-4 -28M2 -4L6 26M2 -4L24 10" fill="none" stroke-width="3"/><path d="M-14 -8L-5 -20" stroke="#d9fff0" stroke-width="4" stroke-linecap="round"/></g>`;
+/** The Speaking Stone: a cut emerald, each facet its own light. */
+export const STONE = `<ellipse cx="4" cy="25" rx="20" ry="5" fill="#04251d" opacity=".32"/><path d="M-22 -6L-4 -28L18 -14L24 10L6 26L-18 20Z" fill="#2fbf90"/><path d="M-22 -6L-4 -28L2 -4Z" fill="#c4ffe6"/><path d="M-4 -28L18 -14L2 -4Z" fill="#86f2cb"/><path d="M18 -14L24 10L2 -4Z" fill="#23a57f"/><path d="M24 10L6 26L2 -4Z" fill="#0c6a53"/><path d="M6 26L-18 20L2 -4Z" fill="#128065"/><path d="M-18 20L-22 -6L2 -4Z" fill="#46d8a8"/><path d="M-17 -7L-5 -22L-2 -9Z" fill="#fff" opacity=".7"/>`;
 
 /** A moving part in its own small picture, laid over the 480x360 table: only that patch is ever redrawn. */
 const part = (cls, x, y, w, h, body, style = '') => `<svg class="${cls}" viewBox="${x} ${y} ${w} ${h}" aria-hidden="true" focusable="false" style="${style}">${body}</svg>`;
@@ -18,35 +18,40 @@ export function tableSvg(lit = 0, { newest = -1, label = 'Round Table' } = {}) {
     const id = artId('tgt');
     const candle = (i) => {
         const [x, y] = around(i, 6, 168, 62);
-        return `<g transform="translate(${(240 + x).toFixed(1)} ${(168 + y).toFixed(1)})"><g>
-            <ellipse cy="8" rx="22" ry="8" fill="#d99a34" stroke="${LINE}" stroke-width="4"/><path d="M-10 6V-34C-10 -40 10 -40 10 -34V6C6 10 -6 10 -10 6Z" fill="#fff8e4" stroke="${LINE}" stroke-width="4"/><path d="M0 -38V-46" stroke="${LINE}" stroke-width="4" stroke-linecap="round"/></g></g>`;
+        return `<g transform="translate(${(240 + x).toFixed(1)} ${(168 + y).toFixed(1)})">${contact(id, 4, 12, 34, 10)}<ellipse cy="10" rx="22" ry="8" fill="#8a540c"/><ellipse cy="7" rx="22" ry="8" fill="url(#${id}g)"/><ellipse cy="6" rx="14" ry="4.500" fill="#8a540c" opacity=".45"/>${solid(id, 'c', 'path d="M-10 6V-34C-10 -39 10 -39 10 -34V6C6 10 -6 10 -10 6Z"', '#fff3d8')}<ellipse cy="-35" rx="9.500" ry="3" fill="#fffdf2"/><path d="M-10 -32Q-12 -20 -8.500 -16Q-5 -20 -6 -33Z" fill="#fffaf0"/><path d="M0 -36V-45" stroke="#5b4636" stroke-width="2" stroke-linecap="round"/></g>`;
     };
     const flame = (i) => {
         const [x, y] = around(i, 6, 168, 62);
-        return part(`tg-flame${i === newest ? ' is-new' : ''}`, -38, -98, 76, 76, `<circle cy="-60" r="34" fill="url(#${id}h)"/><path d="M0 -88C13 -70 14 -60 10 -52C5 -44 -5 -44 -10 -52C-14 -60 -11 -72 0 -88Z" fill="#ff9d2e" stroke="${LINE}" stroke-width="3.500"/><path d="M0 -70C6 -62 6 -54 0 -49C-6 -54 -6 -62 0 -70Z" fill="#fff1a8"/>`, `--i:${i};${laid(240 + x - 38, 168 + y - 98, 76)}`);
+        return part(`tg-flame${i === newest ? ' is-new' : ''}`, -38, -98, 76, 76, `<circle cy="-60" r="37" fill="url(#${id}h)"/><path d="M0 -90C13 -71 14 -60 10 -52C5 -43 -5 -43 -10 -52C-14 -60 -11 -73 0 -90Z" fill="url(#${id}f)"/><path d="M0 -72C6 -63 6 -54 0 -48C-6 -54 -6 -63 0 -72Z" fill="#fffbe0"/>`, `--i:${i};${laid(240 + x - 38, 168 + y - 98, 76)}`);
     };
-    const seat = (i) => { const [x, y] = around(i, 8, 222, 100, -67.5); return `<path transform="translate(${(240 + x).toFixed(1)} ${(166 + y).toFixed(1)})" d="M-24 12V-26C-24 -46 24 -46 24 -26V12Z" fill="#17826a" stroke="${LINE}" stroke-width="5" stroke-linejoin="round"/>`; };
+    // Tall velvet chairs: the back catches the light, the padding sits inside a wooden rim.
+    const seat = (i) => { const [x, y] = around(i, 8, 222, 100, -67.5); return `<g transform="translate(${(240 + x).toFixed(1)} ${(166 + y).toFixed(1)})"><path d="M-27 14V-27C-27 -52 27 -52 27 -27V14Z" fill="url(#${id}w)"/><path d="M-21 12V-26C-21 -44 21 -44 21 -26V12Z" fill="url(#${id}v2)"/><path d="M-21 12V-26C-21 -44 21 -44 21 -26V12Z" fill="url(#${id}v)" opacity=".7"/></g>`; };
     return `<div class="tg-table" role="img" aria-label="${esc(label)}: ${lit} of 6 candles lit"><svg viewBox="0 -30 480 360" aria-hidden="true" focusable="false">
-        <defs><radialGradient id="${id}h"><stop offset="0" stop-color="#ffe98a" stop-opacity=".9"/><stop offset="1" stop-color="#ffe98a" stop-opacity="0"/></radialGradient><linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98746"/><stop offset="1" stop-color="#9c5c29"/></linearGradient></defs>
-        ${[0, 7].map(seat).join('')}${[1, 6].map(seat).join('')}
-        <path d="M206 210H274L292 318H188Z" fill="#8a4f22" stroke="${LINE}" stroke-width="5" stroke-linejoin="round"/>
-        <path d="M32 168V190C32 240 124 276 240 276S448 240 448 190V168Z" fill="#7d451c" stroke="${LINE}" stroke-width="6"/>
-        <ellipse cx="240" cy="168" rx="208" ry="86" fill="url(#${id}w)" stroke="${LINE}" stroke-width="6"/><ellipse cx="240" cy="168" rx="186" ry="74" fill="none" stroke="#f1c77c" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/>
-        <ellipse cx="240" cy="168" rx="92" ry="36" fill="#17826a" stroke="${LINE}" stroke-width="5"/><ellipse cx="240" cy="168" rx="80" ry="29" fill="none" stroke="#f4c659" stroke-width="4"/>
+        <defs>${lights(id, '#2c1204')}${rad(`${id}h`, ['0 #fff2a8 .95', '.35 #ffd76a .45', '1 #ffd76a 0'], '.5 .5 .5')}${lin(`${id}f`, ['0 #ffb648', '.6 #ff8a1e', '1 #e4570e'])}
+            ${lin(`${id}g`, ['0 #fff2b4', '.45 #f4ba3c', '1 #b26c0c'], '0 0 1 .5')}${lin(`${id}w`, ['0 #c98a4e', '.5 #9a5c2a', '1 #59300f'])}${rad(`${id}t`, ['0 #f0bd80', '.4 #cd8c4c', '.8 #a4642d', '1 #7f4719'], '.36 .22 .95')}
+            ${lin(`${id}r`, ['0 #4f270c', '.2 #b0713a', '.42 #8b5122', '1 #35180a'], '0 0 1 0')}${lin(`${id}v2`, ['0 #35ab8b', '1 #0a5a48'])}${rad(`${id}c`, ['0 #35ab8b', '.7 #137560', '1 #095041'], '.4 .3 .9')}${rad(`${id}l`, ['0 #fffbe6 .55', '1 #fffbe6 0'], '.5 .5 .5')}</defs>
+        ${contact(id, 240, 312, 210, 20)}${[0, 7].map(seat).join('')}${[1, 6].map(seat).join('')}
+        <path d="M206 236H274C272 270 280 300 296 318H184C200 300 208 270 206 236Z" fill="url(#${id}r)"/>
+        <path d="M32 168V188C32 238 124 274 240 274S448 238 448 188V168Z" fill="url(#${id}r)"/><path d="M36 196C50 236 134 264 240 264S430 236 444 196" fill="none" stroke="#ffcf94" stroke-opacity=".35" stroke-width="1.500"/>
+        <ellipse cx="240" cy="168" rx="208" ry="86" fill="url(#${id}t)"/><ellipse cx="240" cy="167" rx="206.500" ry="84.500" fill="none" stroke="#ffe3b4" stroke-opacity=".7" stroke-width="1.500"/>
+        <g fill="none" stroke="#6b3812" stroke-opacity=".25" stroke-width="1.500"><ellipse cx="240" cy="168" rx="176" ry="70"/><ellipse cx="240" cy="168" rx="146" ry="57"/><ellipse cx="240" cy="168" rx="120" ry="46"/></g><ellipse cx="170" cy="128" rx="130" ry="34" fill="url(#${id}l)"/>
+        <ellipse cx="242" cy="173" rx="96" ry="38" fill="#2c1204" opacity=".3"/><ellipse cx="240" cy="168" rx="92" ry="36" fill="url(#${id}g)"/><ellipse cx="240" cy="168" rx="87" ry="33" fill="url(#${id}c)"/><ellipse cx="240" cy="168" rx="77" ry="28" fill="none" stroke="#f4cf73" stroke-width="1.500" stroke-opacity=".9"/>
         ${[0, 1, 5, 2, 4, 3].map(candle).join('')}
     </svg>${part('tg-stone', -30, -34, 60, 66, STONE, laid(210, 120, 60))}${[0, 1, 5, 2, 4, 3].filter((i) => i < lit).map(flame).join('')}</div>`;
 }
 
-const SIGILS = ['<path d="M0 -15L4.500 -5L15 -4L7 3L9.500 14L0 8L-9.500 14L-7 3L-15 -4L-4.500 -5Z"/>', '<path d="M6 -15A15 15 0 1 0 14 9A13 13 0 0 1 6 -15Z"/>', '<path d="M0 15C-17 5 -13 -12 0 -16C13 -12 17 5 0 15Z"/>', '<path d="M-14 10L-15 -9L-7 -2L0 -14L7 -2L15 -9L14 10Z"/>', '<path d="M0 14C-21 0 -12 -18 0 -7C12 -18 21 0 0 14Z"/>', '<circle r="8"/><path d="M0 -16V-12M0 12V16M-16 0H-12M12 0H16M-11 -11L-8.500 -8.500M8.500 8.500L11 11M-11 11L-8.500 8.500M8.500 -8.500L11 -11" stroke-width="4"/>'];
+const SIGILS = ['<path d="M0 -15L4.500 -5L15 -4L7 3L9.500 14L0 8L-9.500 14L-7 3L-15 -4L-4.500 -5Z"/>', '<path d="M6 -15A15 15 0 1 0 14 9A13 13 0 0 1 6 -15Z"/>', '<path d="M0 15C-17 5 -13 -12 0 -16C13 -12 17 5 0 15Z"/>', '<path d="M-14 10L-15 -9L-7 -2L0 -14L7 -2L15 -9L14 10Z"/>', '<path d="M0 14C-21 0 -12 -18 0 -7C12 -18 21 0 0 14Z"/>', '<circle r="8"/><path d="M0 -16V-12M0 12V16M-16 0H-12M12 0H16M-11 -11L-8.500 -8.500M8.500 8.500L11 11M-11 11L-8.500 8.500M8.500 -8.500L11 -11" stroke-width="4" stroke="#f4ba3c"/>'];
 const CLOTHS = [['#17826a', '#0f6353'], ['#a8632c', '#844816'], ['#4a63b8', '#334a94'], ['#c9812a', '#a4621a'], ['#2f86a8', '#1f6784'], ['#6a4fb0', '#4f3990'], ['#7d8a3a', '#606c26'], ['#c0504d', '#9a3936']];
 
 /** The council banner: one golden sign sewn on for every honoured council. */
 export function bannerSvg(sigils = 0, { newest = -1, name = '', look = 0 } = {}) {
     const [a, b] = CLOTHS[Math.abs(look) % CLOTHS.length];
+    const id = artId('tgk');
     return `<svg class="tg-banner" viewBox="0 0 160 250" role="img" aria-label="Council banner${name ? `: ${esc(name)}` : ''}, ${sigils} of 6 signs">
-        <path d="M22 18H138V232L80 200L22 232Z" fill="${a}" stroke="${LINE}" stroke-width="5" stroke-linejoin="round"/><path d="M34 20H46V214L34 221ZM114 20H126V221L114 214Z" fill="${b}"/>
-        <path d="M10 18H150" stroke="${LINE}" stroke-width="15" stroke-linecap="round"/><path d="M11 18H149" stroke="#e2a63c" stroke-width="8" stroke-linecap="round"/>
-        ${SIGILS.map((d, i) => `<g transform="translate(${i % 2 ? 100 : 60} ${62 + Math.floor(i / 2) * 48})"><g class="tg-sigil${i < sigils ? ' is-on' : ''}${i === newest ? ' is-new' : ''}" fill="#ffd95a" stroke="${LINE}" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round">${d}</g></g>`).join('')}
+        <defs>${lin(`${id}a`, [`0 ${a}`, `1 ${b}`])}${lin(`${id}f`, ['0 #0a0a1a .34', '.14 #ffffff .3', '.3 #0a0a1a .14', '.5 #ffffff .24', '.7 #0a0a1a .18', '.86 #ffffff .16', '1 #0a0a1a .4'], '0 0 1 0')}${lin(`${id}g`, ['0 #fff2b4', '.45 #f4ba3c', '1 #a8640c'])}</defs>
+        <path d="M27 24H145V240L86 208L27 240Z" fill="#0a0a1a" opacity=".2"/><path d="M22 18H138V232L80 200L22 232Z" fill="url(#${id}a)"/><path d="M22 18H138V232L80 200L22 232Z" fill="url(#${id}f)"/><path d="M28 24V221L80 192.500L132 221V24" fill="none" stroke="#f7d689" stroke-width="2.200"/>
+        <path d="M12 11H148Q153 18 148 25H12Q7 18 12 11Z" fill="url(#${id}g)"/><circle cx="10" cy="18" r="8.500" fill="url(#${id}g)"/><circle cx="150" cy="18" r="8.500" fill="url(#${id}g)"/>
+        ${SIGILS.map((d, i) => `<g transform="translate(${i % 2 ? 100 : 60} ${62 + Math.floor(i / 2) * 48})"><g class="tg-sigil${i < sigils ? ' is-on' : ''}${i === newest ? ' is-new' : ''}" fill="url(#${id}g)" stroke="#b9720f" stroke-width=".8" stroke-linejoin="round" stroke-linecap="round">${d}</g></g>`).join('')}
     </svg>`;
 }
 

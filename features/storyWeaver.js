@@ -12,18 +12,19 @@ import { showToast } from '../ui/effects.js';
 import { playSound } from '../audio.js';
 import { callGeminiApi, callCloudflareAiImageApi } from '../api.js';
 import { canUseFeature } from '../utils/subscription.js';
-import { simpleHashCode, compressImageBase64, getAgeGroupForLeague } from '../utils.js';
+import { simpleHashCode, compressImageBase64, getAgeGroupForLeague, getTodayDateString } from '../utils.js';
 import * as constants from '../constants.js';
 import { awardTrainingBonusToClass, handleDeleteCompletedStory, handleEndStory } from '../db/actions/index.js';
 import { isSpeaking, speakText, stopSpeech, isTtsSupported } from './tts.js';
 import { loadPdfTools } from '../utils/lazyLibraries.js';
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
 import {
-    countWords, deriveStoryPages, escapeHtml, highlightWord, milestoneHtml, sentenceUsesWord,
+    countWords, deriveStoryPages, escapeHtml, highlightWord, sentenceUsesWord,
     shelfBookHtml, shelfEmptyHtml, storyThreadHtml,
     lastPageHtml, libraryBookHtml, libraryEmptyHtml
 } from './storyWeaverView.js';
 import { logHtml } from './trainingGroundsView.mjs';
+import { recordRound, storyGameState } from './trainingGroundsCore.mjs';
 import { PUBLIC_DATA_PATH } from '../utils/tenant.mjs';
 import { buildStoryIllustrationPrompt, attachStoryIllustration } from './storyWeaverArtwork.mjs';
 function storyWeaverClassId() {
@@ -34,6 +35,33 @@ function storyWeaverClassData(classId = storyWeaverClassId()) {
     return (state.get('allTeachersClasses') || []).find((c) => c.id === classId)
         || (state.get('allSchoolClasses') || []).find((c) => c.id === classId)
         || null;
+}
+
+/**
+ * Saves Story Weavers' won rounds on the class document, beside the other three games, so they
+ * outlive the story. `advance` turns the current state into { next }; without it the count the
+ * story brought along is only put in safety (The End, Start New).
+ */
+export async function saveStoryRounds(classId, story, advance = null) {
+    const classRef = doc(db, `${PUBLIC_DATA_PATH}/classes`, classId);
+    let outcome = null;
+    let saved = null;
+    await runTransaction(db, async (transaction) => {
+        outcome = null;
+        saved = null;
+        const snap = await transaction.get(classRef);
+        if (!snap.exists()) throw new Error('Class not found');
+        const games = snap.data()?.trainingGrounds;
+        if (games?.story && !advance) return;
+        const now = storyGameState(games, story);
+        outcome = advance ? advance(now) : { next: now };
+        saved = { ...outcome.next, savedAt: Date.now() };
+        transaction.update(classRef, { 'trainingGrounds.story': saved });
+    });
+    const cls = storyWeaverClassData(classId);
+    if (saved && cls) cls.trainingGrounds = { ...cls.trainingGrounds, story: saved };
+    document.dispatchEvent(new CustomEvent('tg:progress'));
+    return outcome;
 }
 
 // Writing helpers (scaffolds, starters, reveal prompts) load on demand so they stay out of the
@@ -150,7 +178,11 @@ export function handleStoryWeaversClassSelect() {
 function renderStoryLog(pages) {
     const el = document.getElementById('sw-log');
     if (!el) return;
-    const log = (pages || []).map((page, i) => ({ ok: true, counted: true, title: `Page ${i + 1}, knot tied`, note: page.sentence, date: page.createdAt || null }));
+    const dayOf = (page) => (page?.createdAt?.toDate?.() || new Date(page?.createdAt || Date.now())).toDateString();
+    const log = (pages || []).map((page, i) => {
+        const counted = i === 0 || dayOf(page) !== dayOf(pages[i - 1]);
+        return { ok: true, counted, title: `Page ${i + 1}${counted ? ', knot tied' : ''}`, note: page.sentence, date: page.createdAt || null };
+    });
     el.innerHTML = logHtml(log.reverse(), Boolean(pages));
 }
 
@@ -208,8 +240,6 @@ function renderStoryWeaversUI(classId) {
         const text = document.getElementById('sw-browse-text');
         if (text) text.textContent = `Looking back at page ${activeIndex + 1} of ${pages.length}`;
     }
-    const milestone = document.getElementById('sw-milestone');
-    if (milestone) milestone.innerHTML = milestoneHtml(pages.length);
     renderStoryLog(pages);
 
     const readBtn = document.getElementById('story-weavers-read-btn');
@@ -694,6 +724,14 @@ export async function handleLockInSentence() {
             await batch.commit();
         }
         sentenceSaved = true;
+        // Same rule as the other games: the first page of the day ties a knot.
+        let round = null;
+        try {
+            round = await saveStoryRounds(classId, currentStory, (now) => recordRound('story', now, { today: getTodayDateString(), success: true }));
+        } catch (error) {
+            console.error('Story knot could not be saved:', error);
+            showToast('The page is saved, but its knot could not be tied. Check the connection.', 'error');
+        }
         let imageUrl = null;
         try {
             imageUrl = await paintStoryPage(classId, newSentence, recentHistory);
@@ -704,13 +742,13 @@ export async function handleLockInSentence() {
             console.error('Story picture failed; the sentence is already saved:', imageError);
         }
 
-        const newAdditionsCount = (currentStory.storyAdditionsCount || 0) + 1;
-        if (newAdditionsCount > 0 && newAdditionsCount % 2 === 0) {
+        if (round?.starMoment) {
+            const rounds = round.next.rounds;
             import('../ui/modals/trainingMilestone.js')
-                .then((m) => m.offerTrainingMilestoneStar({ gameKey: 'story', classId, round: newAdditionsCount }))
+                .then((m) => m.offerTrainingMilestoneStar({ gameKey: 'story', classId, round: rounds }))
                 .catch((error) => {
                     console.error('Story milestone card failed to open:', error);
-                    modals.showModal('Two knots tied!', 'Give every student in the class a +0.5 Creativity bonus star?', () => awardTrainingBonusToClass(classId, 'story', { milestoneKey: `story_${classId}_${newAdditionsCount}_${Date.now()}` }), 'Yes, give the star', 'Not this time');
+                    modals.showModal('Two knots tied!', 'Give every student in the class a +0.5 Creativity bonus star?', () => awardTrainingBonusToClass(classId, 'story', { milestoneKey: `story_${classId}_${rounds}_${Date.now()}` }), 'Yes, give the star', 'Not this time');
                 });
         } else if (imageUrl) {
             showToast("Story updated successfully!", "success");
@@ -806,6 +844,7 @@ export function handleResetStory() {
         if (sw.weaving || sw.redrawing) return;
         try {
             stopPageNarration();
+            await saveStoryRounds(classId, state.get('currentStoryData')[classId]);
             const storyDocRef = storyRef(classId);
             await setDoc(storyDocRef, {
                 currentSentence: "",

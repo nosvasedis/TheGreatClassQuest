@@ -123,9 +123,18 @@ export function normalizeGameState(gameKey, data) {
 }
 
 /**
- * One game's progress in the same shape for all four, wherever its rounds are saved: Story Weavers
- * keeps its pages with the story (`story`, and `pages` when they were read), the others keep a log
- * on the class document (`games`). A page and a won round are the same thing here: a win.
+ * Story Weavers' won rounds, kept on the class document like the other three games, so they go on
+ * after The End. A class that last wrote before that (2026-12-24) starts from its story's pages.
+ */
+export function storyGameState(games, story) {
+    const saved = normalizeGameState('story', games?.story);
+    return games?.story ? saved : { ...saved, rounds: Math.max(0, Math.floor(Number(story?.storyAdditionsCount) || 0)) };
+}
+
+/**
+ * One game's progress in the same shape for all four. The won rounds of every game are on the class
+ * document (`games`), where three of them also keep a log; Story Weavers keeps its pages with the
+ * story (`story`, and `pages` when they were read), and each page is listed as a win.
  * `wins` is newest first, each { date, note, word, emoji }.
  */
 export function trainingProgress(gameKey, { games = null, story = null, pages = null } = {}) {
@@ -133,7 +142,7 @@ export function trainingProgress(gameKey, { games = null, story = null, pages = 
     if (gameKey === 'story') {
         const latest = story?.currentSentence ? [{ createdAt: story.updatedAt || story.lastUpdated || null, sentence: story.currentSentence, word: story.currentWord }] : [];
         const wins = (pages?.length ? pages : latest).map((p) => ({ date: p.createdAt, note: String(p.sentence || ''), word: String(p.word || ''), emoji: '' }));
-        return { game, rounds: Math.max(0, Math.floor(Number(story?.storyAdditionsCount) || 0)), wins };
+        return { game, rounds: storyGameState(games, story).rounds, wins };
     }
     const saved = normalizeGameState(gameKey, games?.[gameKey]);
     const pieces = [...saved.shelf.flatMap((k) => k?.pieces || []), ...saved.current].reverse();

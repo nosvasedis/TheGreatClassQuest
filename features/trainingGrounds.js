@@ -27,6 +27,7 @@ import {
     knotsHtml, milestoneHtml, noClassHtml, loadingStageHtml, loadFailedHtml, hoardStageHtml, mapStageHtml, councilStageHtml,
     controlsHtml, controlsNoClassHtml, logHtml, shelfHtml, printableScrapsHtml, howToHtml, placeHtml, emblemSvg
 } from './trainingGroundsView.mjs';
+import { milestoneHtml as storyMilestoneHtml } from './storyWeaverView.js';
 import { startClock, clockSeconds, clockIsUp, clockNextIn } from './trainingGrounds/roundClock.mjs';
 import { morphInto } from '../utils/domMorph.mjs';
 import { restWhenCovered } from '../utils/restWhenCovered.mjs';
@@ -244,7 +245,8 @@ function showActiveTab() {
 /** Won rounds of any of the four games, wherever they are saved. */
 function roundsOf(gameKey) {
     if (!tg.classId) return 0;
-    return trainingProgress(gameKey, { games: { [gameKey]: gameState(gameKey) }, story: state.get('currentStoryData')?.[tg.classId] }).rounds;
+    const games = gameKey === 'story' ? classData()?.trainingGrounds : { [gameKey]: gameState(gameKey) };
+    return trainingProgress(gameKey, { games, story: state.get('currentStoryData')?.[tg.classId] }).rounds;
 }
 
 function renderKnots() {
@@ -254,6 +256,11 @@ function renderKnots() {
         const rounds = roundsOf(key);
         el.innerHTML = knotsHtml(rounds);
         el.closest('.tg-gate')?.classList.toggle('is-star-next', tg.classId !== '' && rounds % 2 === 1);
+    }
+    const storyBar = document.getElementById('sw-milestone');
+    if (storyBar) {
+        const story = classData()?.trainingGrounds?.story;
+        storyBar.innerHTML = tg.classId ? storyMilestoneHtml(roundsOf('story'), { countedToday: !canCountRound(story, getTodayDateString()) }) : '';
     }
     renderHeader();
 }

@@ -15,7 +15,7 @@ Give each skill a game the class can practise across lessons, not only a button 
 
 ## How all four games work
 
-- **Knots.** A won round ties a knot. In Story Weavers, a new page is a won round. In The Torn Map, The Round Table and The Vanishing Hoard, one round per class per lesson day ties a knot; extra rounds are free practice.
+- **Knots.** A won round ties a knot, and in Story Weavers a new page is a won round. In all four games only the **first win of the day** ties a knot; more rounds that day are free practice, and more pages still grow the story.
 - **The bonus star.** Every **second** knot is a **star moment**: the Quest asks whether to give the **whole class +0.5 stars** of that skill. Say yes when the class earned it, or **Not now**. These are bonus stars, logged and counted as that skill (Teamwork, Creativity, Respect or Focus), and they never use up a child's daily skill award. A child holding an **Archivist’s Quill** (Market) gets a full star from the next bonus instead, in any of the four games.
 - **The keepsake.** Every game grows something across lessons: a restored map, a storybook, a council banner, a sealed vault. Finished keepsakes stay on the shelf under the game, beside **Last rounds**.
 - **The right level.** Content follows the class's **Quest League**, and each of the seven leagues has its own words, riddles, questions and story cards, written for that league's age and grammar (Junior A: *has got*, *can*, present simple; Junior B: *was / were* and the past; A: comparatives; B: past continuous and *going to*; C: present perfect, the 1st conditional, relative clauses; D: past perfect, the 2nd conditional, the passive, *unless*). **Pre-Junior is picture-first**: big pictures and very short lines for you to read aloud, because most children do not read yet.
@@ -58,9 +58,9 @@ A weaver's cottage at dusk, with the storybook open on the table: the picture on
 ### What you can do
 
 1. **Word of the Day**: type a word and lock it in. **Lucky dip** offers a noun, a verb and an adjective from the league's word bank (40+ words per league); **Suggest** asks the AI.
-2. **Weave the next page**: one hero says what happens next, using the word. Type it in; the page gets its picture and ties a knot. **Redraw** paints a new picture for the latest page.
+2. **Weave the next page**: one hero says what happens next, using the word. Type it in; the page gets its picture, and the first page of the day ties a knot. **Redraw** paints a new picture for the latest page.
 3. **Reveal to class**: the page as a big storybook spread, with **Let's talk about it**: three questions to ask aloud. **New questions** shuffles them, and **Read aloud** reads the page.
-4. **The End** binds the story for the shelf. **Read the whole story** shows the book so far; **Start New** begins again. From the shelf or **Open the library** you can read a finished book, hear it narrated, print it as a PDF or delete it.
+4. **The End** binds the story for the shelf; the wins your class has collected stay. **Read the whole story** shows the book so far; **Start New** begins again. From the shelf or **Open the library** you can read a finished book, hear it narrated, print it as a PDF or delete it.
 
 ### What helps
 

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TRAINING_GAMES, TRAINING_GAME_KEYS, gameOfTheDay, gameWinsOn, recordRound, trainingProgress } from '../features/trainingGroundsCore.mjs';
+import { TRAINING_GAMES, TRAINING_GAME_KEYS, gameOfTheDay, gameWinsOn, recordRound, storyGameState, trainingProgress } from '../features/trainingGroundsCore.mjs';
 import { latestWins, recallQuestion } from '../features/trainingGrounds/recall.mjs';
 import { ideasTabHTML } from '../templates/app/tabs/ideas.js';
 import { AWARD_LOG_REASON_ICONS, AWARD_REASON_WALLPAPER_FLOAT } from '../features/awardLogReasonMeta.js';
@@ -59,6 +59,22 @@ test('progress has one shape for all four games', () => {
     for (const key of TRAINING_GAME_KEYS) assert.deepEqual({ ...trainingProgress(key), game: null }, { game: null, rounds: 0, wins: [] });
     assert.deepEqual(latestWins({ games, story }).map((w) => w.game.key), ['story', 'hoard']);
     assert.deepEqual(gameWinsOn({ trainingGrounds: games }, (d) => d === '2026-10-05'), [{ key: 'hoard', word: 'key', note: 'Named key', ask: '' }]);
+});
+
+test('Story Weavers counts like the others: one knot a day, and the count outlives the story', () => {
+    const page = (state, today) => recordRound('story', state, { today, success: true });
+    const start = storyGameState({}, { storyAdditionsCount: 3 });
+    assert.equal(start.rounds, 3, 'a class from before keeps the pages it had');
+    const first = page(start, '2026-12-24');
+    assert.equal(first.next.rounds, 4);
+    assert.equal(first.starMoment, true);
+    const second = page(first.next, '2026-12-24');
+    assert.equal(second.counted, false);
+    assert.equal(second.starMoment, false);
+    assert.equal(second.next.rounds, 4, 'more pages that day are practice');
+    const afterTheEnd = trainingProgress('story', { games: { story: second.next }, story: null });
+    assert.equal(afterTheEnd.rounds, 4);
+    assert.equal(page(storyGameState({ story: second.next }, null), '2026-12-25').next.rounds, 5);
 });
 
 test('each game can be looked back on with a question', () => {

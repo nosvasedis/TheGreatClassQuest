@@ -7,6 +7,7 @@ import '../../styles/training_grounds.css';
 import '../../styles/training_milestone.css';
 import { TRAINING_GAMES, TRAINING_BONUS_STARS } from '../../features/trainingGroundsCore.mjs';
 import { placeHtml } from '../../features/trainingGrounds/places.mjs';
+import { artId, contact, lights, lin, rad, solid } from '../../features/trainingGrounds/paint.mjs';
 import { tableSvg } from '../../features/trainingGrounds/councilView.mjs';
 import { playSound } from '../../audio.js';
 
@@ -34,7 +35,7 @@ const COPY = Object.freeze({
     },
     story: {
         title: 'A star in the weaving!',
-        line: 'Two more pages in your story. The loom has spun a Creativity Star from its threads.',
+        line: 'New pages on two days. The loom has spun a Creativity Star from its threads.',
         ok: 'Weave the star',
         busy: 'The shuttle flies…',
         done: 'Woven in! Every hero keeps a Creativity Star.'
@@ -46,19 +47,21 @@ const fmt = (n) => String(n);
 
 /** The weaver's loom: a wooden frame, the warp, and five bright threads the shuttle draws in. */
 function loomSvg() {
-    const warp = Array.from({ length: 19 }, (_, i) => `<path d="M${66 + i * 20.500} 44V268"/>`).join('');
-    const wefts = ['#ffd267', '#7fd1c1', '#f58fb4', '#c49bf0', '#ffb07a'].map((c, i) => `<path class="tgm-weft" style="--i:${i}" d="M60 ${190 + i * 16}Q150 ${180 + i * 16} 250 ${190 + i * 16}T440 ${188 + i * 16}" stroke="${c}"/>`).join('');
-    return `<svg class="tgm-loom" viewBox="0 0 500 320" aria-hidden="true" focusable="false"><path d="M50 34H450V276H50Z" fill="#5a1f3c" fill-opacity=".42"/><g fill="none" stroke="#fff1d6" stroke-opacity=".75" stroke-width="3">${warp}</g><g fill="none" stroke-width="12" stroke-linecap="round">${wefts}</g>
-        <g fill="#a5642f" stroke="#4e2710" stroke-width="6" stroke-linejoin="round"><path d="M28 14H56V310H28ZM444 14H472V310H444Z"/><path d="M12 22H488V52H12ZM12 266H488V292H12Z"/></g>
-        <g class="tgm-shuttle"><path d="M70 176Q110 154 150 176Q110 198 70 176Z" fill="#ffd267" stroke="#4e2710" stroke-width="5"/><circle cx="110" cy="176" r="7" fill="#d63a76"/></g></svg>`;
+    const warp = Array.from({ length: 19 }, (_, i) => `<path d="M${66 + i * 20.5} 44V268"/>`).join('');
+    const line = (i) => `M60 ${190 + i * 16}Q150 ${180 + i * 16} 250 ${190 + i * 16}T440 ${188 + i * 16}`;
+    const wefts = ['#ffd267', '#7fd1c1', '#f58fb4', '#c49bf0', '#ffb07a'].map((c, i) => `<path d="${line(i)}" stroke="#2a0820" stroke-opacity=".35" stroke-width="12" transform="translate(0 4)"/><path d="${line(i)}" stroke="${c}" stroke-width="12"/><path d="${line(i)}" stroke="#fff" stroke-opacity=".5" stroke-width="2.500" transform="translate(0 -3)"/>`).join('');
+    const id = artId('tgl');
+    return `<svg class="tgm-loom" viewBox="0 0 500 320" aria-hidden="true" focusable="false"><defs>${lights(id, '#33081f')}${lin(`${id}w`, ['0 #5f300f', '.3 #d89a5c', '.55 #a8652f', '1 #4a220b'], '0 0 1 0')}${lin(`${id}b`, ['0 #e8b074', '.35 #b06c33', '1 #5a2c10'])}${lin(`${id}g`, ['0 #fff6c8', '.5 #ffcf5c', '1 #b9720f'])}</defs>
+        ${contact(id, 250, 310, 250, 12)}<path d="M50 34H450V276H50Z" fill="#3a0f2a" fill-opacity=".5"/><g fill="none" stroke="#fff1d6" stroke-opacity=".7" stroke-width="2">${warp}</g><g fill="none" stroke-linecap="round">${wefts}</g>
+        <path d="M56 52H444V64H56Z" fill="#1c0412" opacity=".35"/><path d="M28 14H56V310H28ZM444 14H472V310H444Z" fill="url(#${id}w)"/><path d="M12 22H488Q493 37 488 52H12Q7 37 12 22Z" fill="url(#${id}b)"/><path d="M12 266H488Q493 279 488 292H12Q7 279 12 266Z" fill="url(#${id}b)"/>${[[42, 37], [458, 37], [42, 279], [458, 279]].map(([x, y]) => solid(id, 'o', `circle cx="${x}" cy="${y}" r="6"`, '#f6bf46')).join('')}
+        <g class="tgm-shuttle"><path d="M72 184Q112 162 152 184Q112 206 72 184Z" fill="#1c0412" opacity=".35"/><path d="M70 176Q110 154 150 176Q110 198 70 176Z" fill="url(#${id}g)"/>${solid(id, 'o', 'circle cx="110" cy="176" r="8"', '#d63a76')}</g></svg>`;
 }
-
 /** What stands in front of each place, holding the star. */
 const PROPS = { hoard: () => '', map: () => '', council: () => `<div class="tgm__prop">${tableSvg(6, { label: 'The Round Table' })}</div>`, story: () => `<div class="tgm__prop">${loomSvg()}</div>` };
 
 const STAR_PATH = 'M0 -46L13.500 -17L45 -14L21 8L28 39L0 22L-28 39L-21 8L-45 -14L-13.500 -17Z';
-const starHtml = `<div class="tgm__star"><svg class="tgm__rays" viewBox="-100 -100 200 200" aria-hidden="true" focusable="false">${Array.from({ length: 12 }, (_, i) => `<path d="M0 -56L9 -98H-9Z" transform="rotate(${i * 30})"/>`).join('')}</svg>
-    <svg class="tgm__gem" viewBox="-56 -56 112 112" aria-hidden="true" focusable="false"><path d="${STAR_PATH}" fill="#ffc531" stroke="var(--tg-line)" stroke-width="7" stroke-linejoin="round"/><path d="M0 -46L13.500 -17L0 0L-13.500 -17ZM45 -14L21 8L0 0L13.500 -17ZM28 39L0 22V0L21 8Z" fill="#ffe27a"/><path d="M-45 -14L-13.500 -17L0 0L-21 8ZM-28 39L-21 8L0 0V22Z" fill="#f59a1c"/><path d="${STAR_PATH}" fill="none" stroke="var(--tg-line)" stroke-width="5" stroke-linejoin="round"/></svg>
+const starHtml = `<div class="tgm__star"><svg class="tgm__rays" viewBox="-100 -100 200 200" aria-hidden="true" focusable="false"><defs><radialGradient id="tgmrays" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="100"><stop offset=".5" stop-color="#fff3b8"/><stop offset="1" stop-color="#ffd95a" stop-opacity="0"/></radialGradient></defs>${Array.from({ length: 12 }, (_, i) => `<path d="M0 -56L9 -98H-9Z" transform="rotate(${i * 30})"/>`).join('')}</svg>
+    <svg class="tgm__gem" viewBox="-56 -56 112 112" aria-hidden="true" focusable="false"><defs>${lin('tgmstara', ['0 #fffbe0', '.5 #ffd95e', '1 #f0a01e'])}${lin('tgmstarb', ['0 #ffd355', '.5 #f0a01e', '1 #b9690c'])}${rad('tgmstarc', ['0 #ffffff .85', '1 #ffffff 0'], '.5 .5 .5')}</defs><path d="${STAR_PATH}" fill="#f7a823" stroke="#f7a823" stroke-width="9" stroke-linejoin="round"/><path d="${STAR_PATH}" fill="none" stroke="#fff0b0" stroke-width="5" stroke-linejoin="round" transform="translate(-.8 -1.200)"/><path d="M0 -46L13.500 -17L0 0L-13.500 -17ZM45 -14L21 8L0 0L13.500 -17ZM28 39L0 22V0L21 8Z" fill="url(#tgmstara)"/><path d="M-45 -14L-13.500 -17L0 0L-21 8ZM-28 39L-21 8L0 0V22Z" fill="url(#tgmstarb)"/><ellipse cx="-13" cy="-17" rx="15" ry="10" fill="url(#tgmstarc)" transform="rotate(-28 -13 -17)"/></svg>
     <span class="tgm__amount">+${fmt(TRAINING_BONUS_STARS)}</span></div>`;
 
 /**

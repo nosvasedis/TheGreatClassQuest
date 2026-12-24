@@ -23,7 +23,7 @@ import { showModal, hideModal } from '../../ui/modals/index.js';
 import { callGeminiApi } from '../../api.js';
 import { playSound } from '../../audio.js';
 import { canUseFeature } from '../../utils/subscription.js';
-import { handleStoryWeaversClassSelect, resetStoryWeaverWordUI } from '../../features/storyWeaver.js';
+import { handleStoryWeaversClassSelect, resetStoryWeaverWordUI, saveStoryRounds } from '../../features/storyWeaver.js';
 import { getTodayDateString, parseFlexibleDate, normalizeToDateString, parseDDMMYYYY, doesClassMeetOnDate, datesMatch } from '../../utils.js';
 import { reconcileFamiliarLifecycle } from '../../features/familiars.js';
 import { applyAwardOutwardSkillEffects, applyReasonAwardScoreTransaction, showHeroLevelUpCelebration } from './stars.js';
@@ -175,6 +175,9 @@ export async function handleEndStory() {
             } else {
                 storyTitle = `${classData.name} Story`;
             }
+
+            // The book is finished; the class keeps the rounds it won while writing it.
+            await saveStoryRounds(classId, currentStoryData[classId]);
 
             const batch = writeBatch(db);
             const newArchiveDocRef = doc(collection(db, `${publicDataPath}/completed_stories`));

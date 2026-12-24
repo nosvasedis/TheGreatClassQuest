@@ -1,7 +1,8 @@
 // /features/trainingGrounds/hoardView.mjs: The Vanishing Hoard's board. Pure markup.
 // Treasures sit in hollows in the great oak; the magpie sleeps in its nest beside them
 // (places.mjs), then swoops past and changes something.
-import { artId, magpieSvg } from './places.mjs';
+import { magpieSvg } from './places.mjs';
+import { artId, lights, lin, rad, solid } from './paint.mjs';
 import { clockHtml, cta, esc, ghost, icon, resultNote, sayHtml, sceneSplit } from './bits.mjs';
 
 const RUNES = [
@@ -14,24 +15,24 @@ export function vaultSvg(lit = 0, { newest = -1, open = false, label = 'Vault do
     const id = artId('tgv');
     const spot = (deg, r) => { const a = (deg - 90) * Math.PI / 180; return `${(150 + Math.cos(a) * r).toFixed(1)} ${(150 + Math.sin(a) * r).toFixed(1)}`; };
     const runes = RUNES.map((d, i) => `<g transform="translate(${spot(i * 45, 116)})"><g class="tg-rune${i < lit ? ' is-lit' : ''}${i === newest ? ' is-new' : ''}">
-        <circle class="tg-rune__glow" r="25"/><circle class="tg-rune__stone" r="17"/><path class="tg-rune__glyph" d="${d}"/></g></g>`).join('');
+        <circle class="tg-rune__glow" r="30" fill="url(#${id}h)"/><circle cy="1.500" r="19.500" fill="#1a0705" opacity=".55"/><circle class="tg-rune__stone" r="17.500" fill="url(#${id}${i < lit ? 'y' : 's'})"/><path class="tg-rune__glyph tg-rune__glyph--cut" d="${d}"/><path class="tg-rune__glyph" d="${d}"/></g></g>`).join('');
     return `<svg class="tg-vault${open ? ' is-open' : ''}${lit >= 8 ? ' is-whole' : ''}" viewBox="0 0 300 300" role="img" aria-label="${esc(label)}: ${lit} of 8 runes lit">
-        <defs>
-            <linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset=".5" stop-color="#f0a527"/><stop offset="1" stop-color="#a9560f"/></linearGradient>
-            <radialGradient id="${id}d" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#b5653a"/><stop offset="1" stop-color="#5a2420"/></radialGradient>
+        <defs>${lights(id, '#1c0604')}
+            ${lin(`${id}g`, ['0 #fff6c8', '.22 #ffd66a', '.5 #d98f1e', '.74 #ffcf63', '1 #8a4a08'], '0 0 1 1')}${lin(`${id}k`, ['0 #8a4a08', '.5 #e0a031', '1 #fff0b4'], '0 0 1 1')}
+            ${rad(`${id}r`, ['0 #a4513b', '.6 #7a3024', '1 #3c100d'], '.36 .26 .85')}${rad(`${id}d`, ['0 #cf7f50', '.5 #8f4430', '1 #431512'], '.38 .28 .85')}
+            ${rad(`${id}s`, ['0 #8a4a38', '.6 #54241b', '1 #2c0d0a'], '.38 .28 .85')}${rad(`${id}y`, ['0 #fffbd8', '.35 #ffdb62', '.8 #f0a01c', '1 #b8690a'], '.38 .28 .85')}${rad(`${id}h`, ['0 #ffe98a .95', '.55 #ffd24a .4', '1 #ffd24a 0'], '.5 .5 .5')}
         </defs>
-        <circle cx="150" cy="156" r="143" fill="#1d0912" opacity=".5"/>
-        <circle cx="150" cy="150" r="142" fill="#7a3227" stroke="#2b0d18" stroke-width="6"/>
-        <circle cx="150" cy="150" r="134" fill="none" stroke="url(#${id}g)" stroke-width="7"/>
-        <circle cx="150" cy="150" r="92" fill="url(#${id}d)" stroke="#2b0d18" stroke-width="6"/>
-        <circle cx="150" cy="150" r="86" fill="none" stroke="url(#${id}g)" stroke-width="7"/>
-        ${[45, 135, 225, 315].map((d) => `<circle cx="${spot(d, 68).split(' ')[0]}" cy="${spot(d, 68).split(' ')[1]}" r="6" fill="#ffd95a" stroke="#2b0d18" stroke-width="3"/>`).join('')}
+        <ellipse cx="154" cy="162" rx="146" ry="143" fill="url(#${id}x)"/>
+        <circle cx="150" cy="150" r="143" fill="url(#${id}g)"/><circle cx="150" cy="150" r="136" fill="url(#${id}k)"/><circle cx="150" cy="150" r="133" fill="url(#${id}r)"/>
+        <circle cx="150" cy="154" r="99" fill="#1c0604" opacity=".4"/><circle cx="150" cy="150" r="96" fill="url(#${id}g)"/><circle cx="150" cy="150" r="89" fill="url(#${id}k)"/><circle cx="150" cy="150" r="86" fill="url(#${id}d)"/><path d="M76 118A86 86 0 0 1 206 84A104 104 0 0 0 76 118Z" fill="#fff" opacity=".18"/>
+        ${[45, 135, 225, 315].map((d) => solid(id, 'o', `circle cx="${spot(d, 72).split(' ')[0]}" cy="${spot(d, 72).split(' ')[1]}" r="5.500"`, '#f6bf46')).join('')}
         ${runes}
-        <g class="tg-vault__wheel"><g stroke="#2b0d18" stroke-width="5" stroke-linejoin="round">
-            ${[0, 60, 120].map((d) => `<path d="M143 92H157V208H143Z" fill="url(#${id}g)" transform="rotate(${d} 150 150)"/>`).join('')}
-            ${[0, 60, 120, 180, 240, 300].map((d) => `<circle cx="${spot(d, 58).split(' ')[0]}" cy="${spot(d, 58).split(' ')[1]}" r="10" fill="#ffd95a"/>`).join('')}
-            <circle cx="150" cy="150" r="30" fill="url(#${id}g)"/><path d="M150 134A10 10 0 0 1 156 152L160 167H140L144 152A10 10 0 0 1 150 134Z" fill="#2a1206" stroke-width="3"/>
-        </g></g>
+        <g class="tg-vault__wheel">
+            <g transform="translate(2 6)" fill="#1c0604" opacity=".34">${[0, 60, 120].map((d) => `<path d="M144 92H156V208H144Z" transform="rotate(${d} 150 150)"/>`).join('')}<circle cx="150" cy="150" r="33"/></g>
+            ${[0, 60, 120].map((d) => `<path d="M144 92H156V208H144Z" fill="url(#${id}g)" transform="rotate(${d} 150 150)"/>`).join('')}
+            ${[0, 60, 120, 180, 240, 300].map((d) => solid(id, 'o', `circle cx="${spot(d, 58).split(' ')[0]}" cy="${spot(d, 58).split(' ')[1]}" r="10.500"`, '#ffc94a')).join('')}
+            <circle cx="150" cy="150" r="32" fill="url(#${id}k)"/><circle cx="150" cy="150" r="29" fill="url(#${id}g)"/><circle cx="150" cy="150" r="22" fill="url(#${id}k)"/><path d="M150 134A10 10 0 0 1 156 152L160 167H140L144 152A10 10 0 0 1 150 134Z" fill="#250b04"/><path d="M140 167H160" stroke="#fff0b4" stroke-opacity=".7" stroke-width="1.500"/>
+        </g>
     </svg>`;
 }
 

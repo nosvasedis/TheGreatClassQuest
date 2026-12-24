@@ -1,6 +1,7 @@
 import { quietly } from './utils/runtimeMetrics.js';
 import { loadTone } from './utils/lazyLibraries.js';
 import { VoicePool, guardMonoVoice, createVoiceBank, lazyVoices } from './utils/voiceBank.js';
+import { AWARD_VOICES, AWARD_SCORES, NOTE_SECONDS, recordAwardSounds, playAwardRecording } from './utils/awardSounds.js';
 
 // How the sound effects stay smooth during heavy animations (see utils/voiceBank.js):
 // - chords and bells are VoicePools, which put every note straight on the audio clock
@@ -114,32 +115,11 @@ const baseBank = createVoiceBank((keep) => {
         }).connect(reverb)),
         // Award Stars: a bell choir that grows with the award (spark, shine, supernova),
         // a sparkle wash, a soft low swell for three stars, and one chime per virtue.
-        award_bell: () => pool(keep, Tone.FMSynth, {
-            harmonicity: 3.01,
-            modulationIndex: 7,
-            oscillator: { type: 'sine' },
-            envelope: { attack: 0.002, decay: 0.55, sustain: 0, release: 0.9 },
-            modulation: { type: 'sine' },
-            modulationEnvelope: { attack: 0.002, decay: 0.35, sustain: 0, release: 0.4 },
-            volume: -15
-        }, 12).connect(reverb),
-        awardSparkleFilter: () => keep(new Tone.Filter({ frequency: 7000, type: 'highpass' }).connect(reverb)),
-        award_sparkle: () => mono(keep, new Tone.NoiseSynth({
-            noise: { type: 'white' },
-            envelope: { attack: 0.02, decay: 0.45, sustain: 0, release: 0.2 },
-            volume: -24
-        }).connect(v.awardSparkleFilter)),
-        award_swell: () => mono(keep, new Tone.MembraneSynth({
-            pitchDecay: 0.08,
-            octaves: 4,
-            envelope: { attack: 0.002, decay: 0.6, sustain: 0, release: 0.5 },
-            volume: -13
-        }).toDestination()),
-        award_pad: () => pool(keep, Tone.Synth, {
-            oscillator: { type: 'triangle' },
-            envelope: { attack: 0.04, decay: 0.5, sustain: 0.25, release: 1.1 },
-            volume: -20
-        }, 6).connect(reverb),
+        award_bell: () => pool(keep, Tone.FMSynth, AWARD_VOICES.bell.options, 12).connect(reverb),
+        awardSparkleFilter: () => keep(new Tone.Filter(AWARD_VOICES.sparkle.filter).connect(reverb)),
+        award_sparkle: () => mono(keep, new Tone.NoiseSynth(AWARD_VOICES.sparkle.options).connect(v.awardSparkleFilter)),
+        award_swell: () => mono(keep, new Tone.MembraneSynth(AWARD_VOICES.swell.options).toDestination()),
+        award_pad: () => pool(keep, Tone.Synth, AWARD_VOICES.pad.options, 6).connect(reverb),
         // The Hero of the Day bonus: a soft brass for the royal call (FM at harmonicity 1).
         royal_brass: () => pool(keep, Tone.FMSynth, {
             harmonicity: 1,
@@ -201,25 +181,27 @@ export async function setupSounds() {
     return soundSetupPromise;
 }
 
+/** When the next sound starts: just ahead of now, and 0.1 s after the one before it. */
+function nextPlayTime(maxLead) {
+    const now = Tone.now();
+    lastSoundTime = Math.min(Math.max(now + 0.05, lastSoundTime + 0.1), now + maxLead);
+    return lastSoundTime;
+}
+
+/** Record the Award Stars sounds in quiet moments, so a tap only has to press "play". */
+export async function prepareAwardSounds() {
+    if (await prepareAudio()) await recordAwardSounds(Tone);
+}
+
 export function playSound(sound) {
     if (!soundsReady || !audioRunning()) return;
+    const score = Object.hasOwn(AWARD_SCORES, sound) ? AWARD_SCORES[sound] : null;
+    if (score && playAwardRecording(Tone, sound, () => nextPlayTime(0.35), baseReverb)) return;
     const sounds = getSounds(sound === 'award_3' ? 3 : 2);
-    const composedAward = typeof sound === 'string' && (sound.startsWith('award_') || sound.startsWith('virtue_')) && sounds.award_bell;
     const cloudPick = typeof sound === 'string' && sound.startsWith('cloud_') && sounds.pluck;
-    if (!sounds[sound] && !composedAward && !cloudPick) return;
+    if (!sounds[sound] && !score && !cloudPick) return;
     
-    // 1. Get current audio context time
-    const now = Tone.now();
-    
-    // 2. Schedule strictly in the future
-    // If the last sound is still playing (in the future), schedule this one 0.1s after it.
-    // If the timeline is clear, schedule it "now + buffer".
-    let playTime = Math.max(now + 0.05, lastSoundTime + 0.1);
-    
-    // 3. Update tracker
-    const maxLead = sound === 'click' ? 0.12 : 0.35;
-    playTime = Math.min(playTime, now + maxLead);
-    lastSoundTime = playTime;
+    const playTime = nextPlayTime(sound === 'click' ? 0.12 : 0.35);
 
     try {
         if (sound === 'click') sounds.click.triggerAttackRelease('C5', '8n', playTime);
@@ -232,32 +214,13 @@ export function playSound(sound) {
             sounds.star3.triggerAttackRelease('E5', '16n', playTime + 0.05);
             sounds.star3.triggerAttackRelease('G5', '16n', playTime + 0.1);
             sounds.star3.triggerAttackRelease('C7', '16n', playTime + 0.15);
-        } else if (sound === 'award_1') {
-            sounds.award_bell.triggerAttackRelease('E6', '16n', playTime);
-            sounds.award_bell.triggerAttackRelease('B6', '32n', playTime + 0.08, 0.5);
-            sounds.award_sparkle.triggerAttackRelease('16n', playTime + 0.02);
-            sounds.award_bell.triggerAttackRelease('E7', '32n', playTime + 0.8, 0.35);
-        } else if (sound === 'award_2') {
-            ['C6', 'E6', 'G6'].forEach((note, i) => sounds.award_bell.triggerAttackRelease(note, '16n', playTime + i * 0.075, 0.8));
-            sounds.award_bell.triggerAttackRelease(['C7', 'E7'], '8n', playTime + 0.24, 0.6);
-            sounds.award_sparkle.triggerAttackRelease('8n', playTime + 0.05);
-            sounds.award_bell.triggerAttackRelease('G7', '32n', playTime + 0.8, 0.3);
-            sounds.award_bell.triggerAttackRelease('C7', '32n', playTime + 0.92, 0.3);
-        } else if (sound === 'award_3') {
-            sounds.award_swell.triggerAttackRelease('C2', '8n', playTime);
-            ['C5', 'E5', 'G5', 'C6', 'E6', 'G6'].forEach((note, i) => sounds.award_bell.triggerAttackRelease(note, '16n', playTime + 0.03 + i * 0.05, 0.75));
-            sounds.award_pad.triggerAttackRelease(['C5', 'G5', 'E6'], '2n', playTime + 0.3);
-            sounds.award_bell.triggerAttackRelease(['C6', 'E6', 'G6', 'C7'], '4n', playTime + 0.36, 0.9);
-            sounds.award_sparkle.triggerAttackRelease('4n', playTime + 0.3);
-            sounds.star3.triggerAttackRelease('C7', '32n', playTime + 0.55);
-            ['G7', 'E7', 'C8'].forEach((note, i) => sounds.award_bell.triggerAttackRelease(note, '32n', playTime + 0.8 + i * 0.12, 0.3));
-        } else if (sound === 'award_undo') {
-            sounds.award_bell.triggerAttackRelease('G5', '32n', playTime, 0.45);
-            sounds.award_bell.triggerAttackRelease('C5', '16n', playTime + 0.09, 0.4);
-            sounds.star_remove.triggerAttackRelease('16n', playTime);
-        } else if (sound.startsWith('virtue_')) {
-            const note = { virtue_teamwork: 'G5', virtue_creativity: 'A5', virtue_respect: 'E5', virtue_focus: 'C6' }[sound] || 'D6';
-            sounds.award_bell.triggerAttackRelease(note, '32n', playTime, 0.45);
+        } else if (score) {
+            const live = { bell: 'award_bell', pad: 'award_pad', sparkle: 'award_sparkle', swell: 'award_swell', twang: 'star3', whisk: 'star_remove' };
+            for (const { voice, note, length, at, velocity } of score) {
+                const seconds = NOTE_SECONDS[length];
+                if (note) sounds[live[voice]].triggerAttackRelease(note, seconds, playTime + at, velocity);
+                else sounds[live[voice]].triggerAttackRelease(seconds, playTime + at, velocity);
+            }
         } else if (sound === 'star_remove') sounds.star_remove.triggerAttackRelease('8n', playTime);
         else if (sound === 'confirm') sounds.confirm.triggerAttackRelease('E4', '8n', playTime);
         else if (sound === 'writing') sounds.writing.triggerAttackRelease('4n', playTime);

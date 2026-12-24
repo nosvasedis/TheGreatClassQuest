@@ -449,7 +449,8 @@
 }
 
 .tq-living-map .tq-token {
-    --tq-token-size: clamp(3.1rem, 4.8vw, 4rem);
+    /* On a large map (a big screen, or the map filling it) the parties grow with it. */
+    --tq-token-size: max(clamp(3.1rem, 4.8vw, 4rem), calc(var(--tq-k, 0) * 76px));
     --tq-glow: 146, 232, 104;
     position: absolute;
     top: 0;

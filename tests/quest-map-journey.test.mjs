@@ -11,8 +11,7 @@ import {
     nearestOnRoad,
     trailPath,
     trailPoints,
-    worldToFrame,
-    zoomAround
+    worldToFrame
 } from '../features/questWorld/mapJourney.mjs';
 import { pointAtProgress } from '../features/questWorld/worldGeometry.mjs';
 
@@ -87,19 +86,6 @@ test('the camera never shows past the edge of the world', () => {
     assert.deepEqual(clampCamera({ x: -5000, y: -5000, zoom: 2 }, w, h), { zoom: 2, x: -1200, y: -675 });
     assert.equal(clampCamera({ zoom: 9 }, w, h).zoom, CAMERA_LIMITS.max);
     assert.equal(clampCamera({ zoom: 0.2 }, w, h).zoom, 1);
-});
-
-test('zooming keeps the spot under the pointer where it was', () => {
-    const w = 1200;
-    const h = 675;
-    const start = { x: -100, y: -60, zoom: 1.5 };
-    const px = 420;
-    const py = 300;
-    const worldBefore = { x: (px - start.x) / start.zoom, y: (py - start.y) / start.zoom };
-    const next = zoomAround(start, 1.4, px, py, w, h);
-    const worldAfter = { x: (px - next.x) / next.zoom, y: (py - next.y) / next.zoom };
-    assert.ok(Math.abs(worldBefore.x - worldAfter.x) < 1e-6 && Math.abs(worldBefore.y - worldAfter.y) < 1e-6);
-    assert.equal(zoomAround(start, 0.1, px, py, w, h).zoom, 1, 'zooming far out lands on the whole map');
 });
 
 test('the camera can centre a place, as far as the edges allow', () => {

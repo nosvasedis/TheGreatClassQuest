@@ -414,6 +414,10 @@
     .qc-log-loading { min-height: 100%; }
     .qd-seal { left: 50%; }
     .schedule-lesson-card { grid-template-columns: 3.4rem minmax(0, 1fr) auto; }
+    .qc-log-tools { position: static; }
+    .qc-log-tile:not(.qc-log-tile--stars) .qc-log-tile__label { grid-column: 2 / -1; }
+    .qc-log-tile:not(.qc-log-tile--stars) .qc-log-tile__value { grid-column: 2 / -1; }
+    .qc-log-tile:not(.qc-log-tile--stars) .qc-log-tile__sub { display: none; }
     .qc-log-tile--stars { width: 8rem; height: 7.6rem; }
     .qc-log-tile--stars .qc-log-tile__value { font-size: 1.6rem; }
 }

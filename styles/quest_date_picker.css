@@ -2,6 +2,7 @@
    Board's test notice (.qdp-inline) or folding out of the marking sheet's date button (.qdp-layer). */
 
 .qdp-layer { position: fixed; inset: 0; z-index: 95; }
+body.gcq-mobile .qdp-layer { z-index: 2350; } /* above the phone app's windows */
 .qdp-scrim { position: absolute; inset: 0; }
 
 .qdp {

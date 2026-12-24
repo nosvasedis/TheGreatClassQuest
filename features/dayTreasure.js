@@ -336,12 +336,14 @@ async function revealHeroes({ stage, shares, music, fxLayer, burstLayer, confett
             coinFountain(burstLayer, 34, 1.3);
             confetti(fxLayer, confettiColors, 40);
             item.classList.add('is-shown');
+            item.scrollIntoView?.({ block: 'center' });
             countUp(item.querySelector('b'), share.gold, 900);
             await wait(1600);
             stage.classList.remove('is-hoard');
             continue;
         }
         item.classList.add('is-shown');
+        item.scrollIntoView?.({ block: 'nearest' });
         music.coin(i, share.tier);
         if (share.tier === 'chest') countUp(item.querySelector('b'), share.gold, 500);
         await wait(step + (share.tier === 'chest' ? 160 : 0));

@@ -18,6 +18,7 @@
     transition: opacity 0.3s ease;
 }
 .dt-stage.is-in { opacity: 1; }
+body.gcq-mobile .dt-stage { z-index: 2350; }
 .dt-stage::after {
     content: '';
     position: fixed;
@@ -343,9 +344,16 @@
 }
 @media (max-width: 640px) {
     .dt-chest { width: 11rem; height: 10rem; }
-    .dt-heroes { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
+    .dt-heroes { grid-template-columns: minmax(0, 1fr); }
+    .dt-hero--hoard { grid-column: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
     .dt-stage *, .dt-stage *::before, .dt-stage *::after, .dt-stage::after { animation: none !important; transition: none !important; }
     .dt-hero, .dt-stage__eyebrow, .dt-stage__title, .dt-chest { opacity: 1; transform: none; }
+}
+@media (max-width: 1100px) and (min-width: 801px) {
+    .dt-stage { padding: 0.8rem; }
+    .dt-heroes { gap: 0.4rem; }
+    .dt-hero { padding-block: 0.2rem 0.4rem; }
+    .is-dealing .dt-stage__title { font-size: 2.1rem; }
 }

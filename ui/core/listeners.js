@@ -234,42 +234,36 @@ export function setupUIListeners() {
         const isCurrentMonth = calDate.getMonth() === now.getMonth() && calDate.getFullYear() === now.getFullYear();
         const isFuture = calDate > now;
 
-        // 2. Clear grid and show loading state immediately
-        const grid = document.getElementById('calendar-grid');
-        if (grid) {
-            const loaderEl = document.getElementById('calendar-loader');
-            grid.innerHTML = '<div class="qc-travel"><span class="qc-travel__hourglass" aria-hidden="true"><i class="fas fa-hourglass-half"></i></span><p class="font-title">Turning the pages…</p></div>';
-            if (loaderEl) grid.appendChild(loaderEl);
-        }
-
-        // 3. Data Retrieval Strategy
-        let logsForView = [];
-
+        // 2. The page turns at once: lessons, holidays and tests are already known.
         if (isCurrentMonth || isFuture) {
-            // A. Current Month: Use the Real-Time State (Already loaded on app start)
-            logsForView = state.get('allAwardLogs');
-
-            // Re-render immediately
-            import('../tabs/index.js').then(m => m.renderCalendarTab(logsForView));
-
+            import('../tabs/index.js').then(m => m.renderCalendarTab(state.get('allAwardLogs')));
         } else {
-            // B. Past Month: Fetch On Demand (Save Reads)
-            const year = calDate.getFullYear();
-            const month = calDate.getMonth() + 1;
-
-            try {
-                // Import query dynamically
-                const { fetchLogsForMonth: fetchLogs } = await import('../../db/queries.js');
-                logsForView = await fetchLogs(year, month, { fresh: true });
-
-                // Render with fetched data
-                import('../tabs/index.js').then(m => m.renderCalendarTab(logsForView));
-
-            } catch (error) {
-                console.error("History fetch failed:", error);
-                if (grid) grid.innerHTML = '<div class="qc-travel qc-travel--error"><span class="qc-travel__hourglass" aria-hidden="true"><i class="fas fa-scroll"></i></span><p class="font-title">Could not load this month.</p></div>';
-            }
+            await showPastMonth();
         }
+    };
+
+    // An earlier month: turn the page now, fetch its stars on demand (saves reads), and let them
+    // land when the sheet has come to rest. Another month chosen meanwhile wins.
+    const showPastMonth = async () => {
+        const shownDate = state.get('calendarCurrentDate');
+        const year = shownDate.getFullYear();
+        const month = shownDate.getMonth();
+        const { renderCalendarTab } = await import('../tabs/index.js');
+        const stillHere = () => state.get('calendarCurrentDate').getFullYear() === year && state.get('calendarCurrentDate').getMonth() === month;
+        if (!stillHere()) return;
+        renderCalendarTab([], { starsState: 'waiting' });
+        let logs = [];
+        let starsState = '';
+        try {
+            const { fetchLogsForMonth } = await import('../../db/queries.js');
+            logs = await fetchLogsForMonth(year, month + 1, { fresh: true });
+        } catch (error) {
+            console.error('History fetch failed:', error);
+            starsState = 'failed';
+        }
+        const { almanacSettled } = await import('../tabs/calendarAlmanac.js');
+        await almanacSettled();
+        if (stillHere()) renderCalendarTab(logs, { starsState });
     };
 
     document.getElementById('prev-month-btn').addEventListener('click', () => handleCalendarNav(-1));
@@ -283,6 +277,11 @@ export function setupUIListeners() {
             const eventId = deleteBtn.dataset.id;
             const eventName = deleteBtn.dataset.name;
             modals.showModal('Delete Event?', `Are you sure you want to delete the "${eventName}" event?`, () => handleDeleteQuestEvent(eventId));
+            return;
+        }
+
+        if (e.target.closest('[data-calendar-retry]')) {
+            showPastMonth();
             return;
         }
 

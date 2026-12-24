@@ -11,7 +11,7 @@ import { getDayAgenda } from '../../utils/calendarDay.js';
 import { escapeHtml } from '../../features/roles/shared.js';
 // Holiday tiles, the month's holiday strip and the Planner's day story; loaded with this module.
 import '../../styles/calendar_holidays.css';
-import { paintAlmanac } from './calendarAlmanac.js';
+import { dealAlmanacDays, holdAlmanacPage, landAlmanacStars, paintAlmanac, turnAlmanacPage } from './calendarAlmanac.js';
 import { raidDayOf } from '../../features/realmRaidCore.mjs';
 import { raidCalendarOptions, raidRibbonHtml, raidDayClasses, raidChipsHtml, raidDayBannerHtml, wireRaidClicks } from './raidCalendar.js';
 
@@ -478,7 +478,7 @@ function statTipHtml(tone, title, lead, rows, empty) {
     return `<span class="qc-tip qc-tip--${tone}" role="tooltip"><strong class="qc-tip__title">${escapeHtml(title)}</strong><span class="qc-tip__lead">${escapeHtml(lead)}</span>${list}</span>`;
 }
 
-function renderMonthStats({ stars, events, schoolDays, tests, daysOff = 0, detail = {} }, monthLabel = 'this month') {
+function renderMonthStats({ stars, events, schoolDays, tests, daysOff = 0, detail = {}, starsState = '' }, monthLabel = 'this month') {
     const host = document.getElementById('qc-month-stats');
     if (!host) return;
     const pill = (tone, icon, value, label, tip) => `
@@ -499,7 +499,13 @@ function renderMonthStats({ stars, events, schoolDays, tests, daysOff = 0, detai
         .map(([id, n]) => ({ icon: classLogo(id), what: className(id), value: `${n} ${n === 1 ? 'lesson' : 'lessons'}` }));
 
     host.innerHTML = [
-        pill('stars', '<i class="fas fa-star"></i>', formatStarCount(stars), stars === 1 ? 'star' : 'stars',
+        starsState ? `
+        <span class="qc-stat qc-stat--stars is-${starsState}" tabindex="0" aria-label="${starsState === 'waiting' ? 'The stars are on their way' : 'The stars could not be loaded'}">
+            ${starsState === 'waiting'
+        ? '<span class="qa-twinkle" aria-hidden="true"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></span>'
+        : '<span class="qc-stat__icon" aria-hidden="true"><i class="fas fa-star"></i></span><span class="qc-stat__value">?</span>'}
+            <span class="qc-stat__label">stars</span>
+        </span>` : pill('stars', '<i class="fas fa-star"></i>', formatStarCount(stars), stars === 1 ? 'star' : 'stars',
             statTipHtml('stars', `${formatStarCount(stars)} ${stars === 1 ? 'star' : 'stars'} in ${monthLabel}`,
                 best ? `Brightest day: ${STAT_DAY(best.day)} with ${formatStarCount(best.stars)} ★` : 'Stars awarded to every class, all teachers together.',
                 starRows, 'No stars awarded yet. The first one is waiting!')),
@@ -524,9 +530,23 @@ function renderMonthStats({ stars, events, schoolDays, tests, daysOff = 0, detai
     ].join('');
 }
 
-// Accepts optional 'customLogs' for historical views. 
+// Until the last 30 days of stars are loaded (db/actions/history.js) the month is already on
+// screen without them; they land on their days when they arrive.
+let historyLoading = false;
+let starsBefore = '';
+let calendarOpened = false;
+/** The stars fetched for an earlier month, so a background refresh does not wipe them. */
+let pastMonth = null;
+document.addEventListener('gcq:stars-loading', (e) => {
+    historyLoading = e.detail?.loading === true;
+    const tab = document.getElementById('calendar-tab');
+    if (historyLoading && tab && !tab.classList.contains('hidden')) renderCalendarTab();
+});
+
+// Accepts optional 'customLogs' for historical views.
 // If null, defaults to state.allAwardLogs (Current Month).
-export function renderCalendarTab(customLogs = null) {
+// starsState: 'waiting' while an earlier month's stars are fetched, 'failed' when they did not come.
+export function renderCalendarTab(customLogs = null, { starsState = '' } = {}) {
     // Schedule and event listeners all funnel through here, so keep an open Planner in step.
     import('../modals/planner.js').then(m => m.refreshOpenDayPlanner?.()).catch(quietly('ui/tabs/selectors.js'));
 
@@ -547,6 +567,20 @@ export function renderCalendarTab(customLogs = null) {
     const todayChip = document.getElementById('m-calendar-today-chip');
     if (todayChip) todayChip.classList.add('hidden');
 
+    const calendarCurrentDate = state.get('calendarCurrentDate');
+    const month = calendarCurrentDate.getMonth(), year = calendarCurrentDate.getFullYear();
+    const thisMonth = new Date();
+    const monthKey = year * 12 + month;
+    if (monthKey >= thisMonth.getFullYear() * 12 + thisMonth.getMonth()) {
+        pastMonth = null;
+        if (historyLoading) starsState = 'waiting';
+    } else if (customLogs) {
+        pastMonth = { monthKey, logs: customLogs, starsState };
+    } else if (pastMonth?.monthKey === monthKey) {
+        customLogs = pastMonth.logs;
+        starsState = pastMonth.starsState;
+    }
+
     // Determine which dataset to use (hide closed-year stars after year-end close)
     const logsToRender = filterDocsForActiveYear(
         customLogs || state.get('allAwardLogs'),
@@ -554,11 +588,11 @@ export function renderCalendarTab(customLogs = null) {
     );
     const classEndDates = state.get('teacherSettings')?.schoolYearSettings?.classEndDates || {};
 
-    const loader = document.getElementById('calendar-loader');
-    const isLoaderVisible = loader && !loader.classList.contains('hidden');
-
+    holdAlmanacPage({ year, month });
     grid.innerHTML = '';
-    if (loader) grid.appendChild(loader);
+    if (starsState === 'failed') {
+        grid.insertAdjacentHTML('beforeend', `<p class="qa-note" role="status"><i class="fas fa-cloud" aria-hidden="true"></i><span>The stars of ${calendarCurrentDate.toLocaleString('en-GB', { month: 'long' })} could not be loaded.</span><button type="button" data-calendar-retry>Try again</button></p>`);
+    }
 
     const dayHeaders = [
         { short: 'Mon', long: 'Monday' }, { short: 'Tue', long: 'Tuesday' }, { short: 'Wed', long: 'Wednesday' },
@@ -573,8 +607,6 @@ export function renderCalendarTab(customLogs = null) {
         grid.appendChild(headerEl);
     });
 
-    const calendarCurrentDate = state.get('calendarCurrentDate');
-    const month = calendarCurrentDate.getMonth(), year = calendarCurrentDate.getFullYear();
     document.getElementById('calendar-month-year').innerText = calendarCurrentDate.toLocaleString('en-GB', { month: 'long', year: 'numeric' });
     const firstDayIndex = (new Date(year, month, 1).getDay() + 6) % 7;
     const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -797,9 +829,16 @@ export function renderCalendarTab(customLogs = null) {
 
     // Weekends without lessons take less room, so the lesson days get more.
     grid.classList.toggle('qc-grid--school-week', !grid.querySelector('.qc-day--weekend .qc-lesson, .qc-day--weekend .qc-ribbon'));
-    if (loader && !isLoaderVisible) loader.classList.add('hidden');
     requestAnimationFrame(() => markOverflowingLessons(grid));
-    renderMonthStats({ ...stats, detail }, new Date(year, month, 1).toLocaleDateString('en-GB', { month: 'long' }));
+    renderMonthStats({ ...stats, detail, starsState }, new Date(year, month, 1).toLocaleDateString('en-GB', { month: 'long' }));
     renderMonthSpecials(monthSpecials, [year, month]);
 
+    turnAlmanacPage();
+    if (!calendarOpened && grid.offsetParent) {
+        calendarOpened = true;
+        dealAlmanacDays(grid);
+    } else if (starsBefore === 'waiting' && !starsState) {
+        landAlmanacStars(grid);
+    }
+    starsBefore = starsState;
 }

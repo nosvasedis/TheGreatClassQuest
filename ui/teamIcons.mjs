@@ -69,29 +69,20 @@ export const TEAM_ICON_BODIES = Object.freeze({
     // ── 2. Azure Dolphin ─────────────────────────────────────────────────────
     '🐬': `
         <path d="M3.2 25.4c3.6-2.4 7.7-2.8 12.1-1.3 4.6-2.2 9.4-1.8 13.1 1.2-2.2 2.1-6.5 3.1-12.6 3.1-6.1 0-10.4-1-12.6-3Z" fill="#0369a1" opacity="0.2"/>
-        <!-- Dorsal fin -->
         <path d="M16.1 7.6c-1.5-2.9-3.5-4.1-5.2-3.5.9 1.6 1.2 3.3.7 5.1l4.5-1.6Z" fill="#0369a1"/>
         <path d="M15.4 7.7c-1.1-2-2.4-2.9-3.7-2.7.5 1.1.7 2.2.5 3.3l3.2-.6Z" fill="#38bdf8"/>
-        <!-- Tail fluke (left, rising out of splash) -->
         <path d="M9.6 22.8c-2.2 1.3-4.6 1.5-5.6.2-.7-1 .2-2.6 1.9-3.4-1.9-.5-3.1-1.6-2.6-2.8.5-1.2 2.6-1.1 4.6.4 1.3 1 2 2.2 2.2 3.6l-.5 2Z" fill="#0369a1"/>
         <path d="M8.6 19.6c-1.3-1.2-3-1.7-4-1.1-.4.3-.3.9.4 1.3 1 .5 2.4.7 3.6-.2Z" fill="#38bdf8" opacity="0.7"/>
-        <!-- Outer body contour -->
         <path d="M8 21.8C7.6 12.8 13.2 6.8 20.6 7.5c4.2.4 6.8 2.9 7.5 6.4l2 1c.9.4.8 1.7-.1 2.2-1.2.6-3.1.8-4.7.3-2.6-1.1-5.4-1.1-7.8.4-2.2 1.4-3.7 3.4-4.7 5.8-.5 1.1-4.7-.2-4.8-1.8Z" fill="#0369a1"/>
-        <!-- Main sunlit cerulean body -->
         <path d="M8.8 21.2C8.4 13.1 13.7 7.6 20.6 8.3c3.9.4 6.3 2.7 6.9 5.9l1.9.9c.6.3.6 1.2-.1 1.6-1.1.6-2.9.8-4.4.3-3-1.1-6.1-1.2-8.7.5-2.1 1.3-3.6 3.1-4.5 5.3l-2.9-1.6Z" fill="#0ea5e9"/>
-        <!-- Smooth cream belly sweeping beneath snout & chest -->
         <path d="M12.2 22.8c1-2.5 2.6-4.5 4.9-5.8 2.6-1.5 5.5-1.4 8.2-.4 1 .4 2.2.4 3.4 0-.7.7-1.9 1.1-3.3 1.1-2.6-.1-5.1.1-7.3 1.5-1.9 1.2-3.2 2.5-4.1 4.1l-1.8-.5Z" fill="#f0f9ff"/>
-        <!-- Sunlit dorsal highlight along arch -->
         <path d="M9.6 17c1.2-4.8 5.2-8.5 10.6-8.4 3.2.1 5.4 1.6 6.7 3.9-2.2-1.7-5-2.5-8-2.2-3.9.4-7 2.8-9.3 6.7Z" fill="#7dd3fc" opacity="0.88"/>
-        <!-- Sleek front pectoral flipper -->
         <path d="M21 15.8c1.1 2.7.1 5.6-2 6.8-.9-2.3-.7-4.8.4-6.9l1.6.1Z" fill="#0284c7"/>
         <path d="M20.4 16c.6 1.9.1 4-1.1 5.1-.4-1.7-.2-3.5.5-5.1h.6Z" fill="#38bdf8"/>
-        <!-- Cute eye, cheek & happy smile -->
         <circle cx="23.6" cy="12.6" r="1.45" fill="#0c2d48"/>
         <circle cx="23.2" cy="12.1" r="0.58" fill="#ffffff"/>
         <ellipse cx="22.1" cy="14.5" rx="1.2" ry="0.65" fill="#fb7185" opacity="0.44"/>
         <path d="M25.4 15.6c1.2.2 2.3.1 3.2-.4" stroke="#0369a1" stroke-width="0.95" stroke-linecap="round" fill="none"/>
-        <!-- Clean wave crest & splash droplets -->
         <path d="M3.2 25.1c2.5-2.6 5.6-2.7 8.4-1 2.2-2.9 5.8-3.1 8.8-1 2.5-1.9 6.2-1.7 8.4 1.1-1.9 2.3-6.2 3.2-12.8 3.2s-10.9-.9-12.8-2.3Z" fill="#bae6fd"/>
         <path d="M6.4 24.2c1.8-1.1 3.8-.9 5.4.4M14.1 23.4c2.1-1.1 4.2-.8 6 .6M21.6 23.8c1.7-.9 3.5-.7 4.9.5" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round" fill="none" opacity="0.92"/>
         <circle cx="26.5" cy="6.7" r="1.2" fill="#7dd3fc"/>
@@ -103,7 +94,6 @@ export const TEAM_ICON_BODIES = Object.freeze({
         <path d="M18.4 22.8c.7 2.6 2.5 4.2 4.6 3.7 1.9-.5 2.4-2.7.5-4.7l-5.1 1Z" fill="#047857"/>
         <path d="M19.8 23.4c.7 1.6 1.9 2.5 3.1 2.2-.9.2-1.9-.5-2.6-2.2h-.5Z" fill="#34d399" opacity="0.55"/>
         <path d="M5.6 18.8c-1.9-.6-3.1.1-3.1 1.2.9 1.2 2.5 1.5 4.2.8l-1.1-2Z" fill="#059669"/>
-        <!-- Warm sage neck & smiling head tucked cleanly into the shell -->
         <path d="M21.4 16c1.9-3.9 5.1-5.1 7-3.1 1.6 1.6 1.3 4.7-.8 6.1-1.7 1.1-3.9 1.2-6 .8l-.2-3.8Z" fill="#047857"/>
         <path d="M21.6 15.8c1.7-3.3 4.4-4.3 6.1-2.6 1.3 1.3 1.1 3.9-.7 5.1-1.5 1-3.4 1.1-5.3.7l-.1-3.2Z" fill="#34d399"/>
         <path d="M23.7 12.8c1.1-.8 2.4-.9 3.5-.3-.8.3-1.8.8-2.5 1.5l-1-1.2Z" fill="#a7f3d0" opacity="0.72"/>
@@ -111,17 +101,14 @@ export const TEAM_ICON_BODIES = Object.freeze({
         <circle cx="25.85" cy="13.8" r="0.48" fill="#ffffff"/>
         <ellipse cx="25.6" cy="16.1" rx="1" ry="0.55" fill="#fb7185" opacity="0.45"/>
         <path d="M26.5 17c.8-.1 1.4-.4 1.8-.9" stroke="#065f46" stroke-width="0.95" stroke-linecap="round" fill="none"/>
-        <!-- Sculpted dome shell -->
         <path d="M5 20.4c0-7.2 4.6-12.6 10.9-12.6 6.1 0 10.3 5 10.3 11.7 0 2.1-1.4 3.4-3.6 3.7H8.4c-2.1-.3-3.4-1.3-3.4-2.8Z" fill="#065f46"/>
         <path d="M5.6 19.7c0-6.6 4.3-11.4 10.3-11.4 5.9 0 9.8 4.6 9.8 10.9 0 1.4-1.1 2.2-2.7 2.4H8.3c-1.6-.2-2.7-.8-2.7-1.9Z" fill="#10b981"/>
-        <!-- Hexagonal gem shell scutes -->
         <path d="M12.1 10.4l3.8-1.5 3.8 1.5 1.9 4.2-2 3.9h-7.4l-2-3.9 1.9-4.2Z" fill="#059669"/>
         <path d="M12.5 11l3.4-1.3 3.4 1.3 1.5 3.4-1.7 3.2h-6.4L11 14.4 12.5 11Z" fill="#34d399"/>
         <path d="M12.5 11l3.4-1.3 3.4 1.3-3.4 2.6-3.4-2.6Z" fill="#a7f3d0" opacity="0.68"/>
         <path d="M6.9 18.6l2.3-3.6 2.2 3.6-1 2.3H8l-1.1-2.3Z" fill="#047857"/>
         <path d="M24.6 18.6l-2.3-3.6-2.2 3.6 1 2.3h2.4l1.1-2.3Z" fill="#047857"/>
         <path d="M12.7 19.2h6.4l-.9 1.7h-4.6l-.9-1.7Z" fill="#047857"/>
-        <!-- Curved golden lower shell rim (plastron) -->
         <path d="M5 20.6c0-.9.8-1.2 1.9-1.1 3 .4 6.1.6 9 .6s6-.2 9-.6c1.1-.1 1.9.2 1.9 1.1 0 1.4-1.2 2.4-2.8 2.6-2.7.3-5.4.5-8.1.5s-5.4-.2-8.1-.5C6.2 23 5 22 5 20.6Z" fill="#d97706"/>
         <path d="M6.1 20.6c3.2.4 6.5.6 9.8.6s6.6-.2 9.8-.6c.3 0 .5.3.2.6-3.1.8-6.4 1.2-10 1.2s-6.9-.4-10-1.2c-.3-.3-.1-.6.2-.6Z" fill="#fde68a"/>
         <circle cx="13.4" cy="12.5" r="1.05" fill="#ecfdf5" opacity="0.78"/>`,
@@ -132,7 +119,6 @@ export const TEAM_ICON_BODIES = Object.freeze({
         <path d="M18.5 5.2c.8-1.9 2.3-2.5 3.4-1.9" stroke="#78350f" stroke-width="1.35" stroke-linecap="round" fill="none"/>
         <circle cx="8.8" cy="3.5" r="1.35" fill="#f59e0b"/>
         <circle cx="22.2" cy="3.5" r="1.35" fill="#f59e0b"/>
-        <!-- Larger airy translucent shimmer wings with crisp sky rim -->
         <path d="M12.2 11.2C6.8 6.4 1.8 7.5 1.9 12.2c.1 4.1 4.8 5.9 10.3 3.2v-4.2Z" fill="#7dd3fc"/>
         <path d="M11.8 11.6C7.4 7.7 3 8.5 3.1 12.2c.1 3.2 3.9 4.5 8.7 2.5v-3.1Z" fill="#f0f9ff"/>
         <path d="M10.4 12.6c-2.2-.8-4.5-.6-5.8.2" stroke="#bae6fd" stroke-width="0.95" stroke-linecap="round" fill="none"/>
@@ -162,28 +148,21 @@ export const TEAM_ICON_BODIES = Object.freeze({
 
     // ── 5. Violet Unicorn ────────────────────────────────────────────────────
     '🦄': `
-        <!-- Flowing royal violet/magenta/sky mane behind neck -->
         <path d="M16.8 9.9C13.5 8.1 7.9 9 5.5 13.7c-1.8 3.5-1.3 8.1.3 11.2 2-1.5 4.2-1.4 5.7-.5-1.4-3.7-.3-7.6 2.5-9.9l2.8-4.6Z" fill="#5b21b6"/>
         <path d="M16.5 10.3c-3.1-.5-7.2 1.1-9 4.9-1.2 2.6-1.1 6-.1 8.4 1.4-1.3 3-1.6 4.4-1.3-.9-3.5.3-7 2.8-9.2l1.9-2.8Z" fill="#a855f7"/>
         <path d="M15.8 11c-2.5 0-5.4 1.6-6.7 4.5-.8 1.9-.9 4-.3 5.8 1-1.2 2.2-1.8 3.4-1.7-.3-2.7.7-5.4 2.8-7.1l.8-1.5Z" fill="#ec4899"/>
         <path d="M15.2 11.6c-2.2.4-4.2 1.9-5 4.1-.4 1.1-.4 2.2-.2 3.2.8-1 1.6-1.5 2.5-1.6.1-2.1.8-4 2.7-5.7Z" fill="#38bdf8" opacity="0.9"/>
-        <!-- Spiraled golden unicorn horn -->
         <path d="M19.8 10.5l5.9-7.6c.4-.5 1.3-.1 1 .6l-3.6 8.5-3.3-1.5Z" fill="#b45309"/>
         <path d="M20.3 10.5l5.4-7-3.1 7.7-2.3-.7Z" fill="#facc15"/>
         <path d="M21.4 8.9l1.9.8M22.8 7l1.6.7M24.2 5.2l1.1.5" stroke="#fffbeb" stroke-width="1.1" stroke-linecap="round"/>
-        <!-- Subtle contoured neck & head silhouette (pops crisply on white & dark) -->
         <path d="M10.8 27.8c-.5-4.3.7-8.7 2.7-12.1 1-1.7 2.2-3.4 3.8-4.4l-1.4-4c-.2-.6.5-1.2 1-.8l3.2 2.5c3.2.1 5.4 1.9 6.6 4.7.8 1.8 1.6 3.1 2.2 4.1.8 1.3.2 3.1-1.2 3.7-1.4.6-3.1.4-4.5-.5-.6-.4-1.3-.3-1.8.2-1.2 1.4-1.9 3.9-1.7 6.6h-8.9Z" fill="#7c3aed" opacity="0.5"/>
-        <!-- Anchored sculpted unicorn ear -->
         <path d="M15.8 10.4l-1.1-4.1c-.1-.5.5-.9.9-.6l3.3 2.7-3.1 2Z" fill="#ede9fe"/>
         <path d="M16.1 9.8l-.7-2.6 2 1.6-1.3 1Z" fill="#f472b6"/>
-        <!-- Pearl-lavender head & neck -->
         <path d="M11.6 27c-.4-4 .8-8.2 2.9-11.3 1.4-2.1 3.3-4.1 5.9-4.3 2.6-.2 4.7 1.3 5.8 3.6.8 1.8 1.6 3.1 2.2 3.9.6.9.2 2.3-.9 2.8-1.3.6-2.9.4-4.2-.4-.8-.5-1.9-.3-2.5.4-1.3 1.4-2.1 3.4-1.9 5.3h-7.3Z" fill="#faf5ff"/>
         <path d="M11.6 27h7.3c-.2-1.9.6-3.9 1.9-5.3-1.3-.1-2.7.5-3.9 1.7-1.4 1.3-3.1 2.4-5.3 3.6Z" fill="#c4b5fd" opacity="0.78"/>
         <path d="M15.2 15.2c1.6-2.3 3.7-3.6 6-3.5 1.7.1 3.3 1 4.4 2.4-1.3-.8-2.7-1.1-4.3-.9-2.2.2-4.3 1-6.1 2Z" fill="#ffffff"/>
-        <!-- Forelock curl sweeping across forehead -->
         <path d="M15 10.8c2.2-1.4 5.2-1.1 7 .8-1.4.1-2.8.5-4.1 1.4-.8-.7-1.8-1.1-2.9-2.2Z" fill="#a855f7"/>
         <path d="M16 11.2c1.7-.7 3.6-.5 4.8.4-1.1.1-2.2.4-3.2 1-.5-.5-1.1-.9-1.6-1.4Z" fill="#f9a8d4"/>
-        <!-- Nose, smile, eye & blush -->
         <circle cx="27.2" cy="19.3" r="0.6" fill="#7c3aed" opacity="0.65"/>
         <path d="M25.6 21.1c.9-.1 1.6-.4 2.1-.9" stroke="#7c3aed" stroke-width="0.9" stroke-linecap="round" fill="none" opacity="0.75"/>
         <circle cx="22.1" cy="15.8" r="1.4" fill="#2e1065"/>
@@ -199,7 +178,6 @@ export const TEAM_ICON_BODIES = Object.freeze({
         <path d="M13.2 7.2c-.8-2-2.2-2.9-3.4-2.4M18.8 7.2c.8-2 2.2-2.9 3.4-2.4" stroke="#3b0764" stroke-width="1.35" stroke-linecap="round" fill="none"/>
         <circle cx="9.6" cy="4.9" r="1.2" fill="#e11d48"/>
         <circle cx="22.4" cy="4.9" r="1.2" fill="#e11d48"/>
-        <!-- Glossy dark plum head with big cheerful eyes -->
         <ellipse cx="16" cy="10.2" rx="6" ry="4.5" fill="#2e1040"/>
         <path d="M12.2 8.7c1-1.3 2.4-2 3.8-2s2.8.7 3.8 2c-1.1-.6-2.4-.9-3.8-.9s-2.7.3-3.8.9Z" fill="#581c87" opacity="0.68"/>
         <circle cx="13.2" cy="8.9" r="1.3" fill="#fff1f2"/>
@@ -208,20 +186,17 @@ export const TEAM_ICON_BODIES = Object.freeze({
         <circle cx="18.8" cy="8.7" r="0.72" fill="#1e0a2b"/>
         <circle cx="12.9" cy="8.4" r="0.28" fill="#ffffff"/>
         <circle cx="18.5" cy="8.4" r="0.28" fill="#ffffff"/>
-        <!-- Domed jewel-red shell -->
         <circle cx="16" cy="19.3" r="9.6" fill="#881337"/>
         <circle cx="16" cy="18.7" r="9.1" fill="#e11d48"/>
         <path d="M16 9.6c-4.7 0-8.6 3.5-9 8.1 1.7-3.4 5-5.7 9-5.7 4 0 7.3 2.3 9 5.7-.4-4.6-4.3-8.1-9-8.1Z" fill="#fb7185" opacity="0.58"/>
         <path d="M16 9.8c-1.5 0-2.9.3-4.1.9 1.3 1.4 2.7 2.2 4.1 2.2s2.8-.8 4.1-2.2c-1.2-.6-2.6-.9-4.1-.9Z" fill="#2e1040"/>
         <path d="M16 11.8v16.1" stroke="#4c0519" stroke-width="1.55" stroke-linecap="round"/>
-        <!-- Symmetrical glossy dark spots -->
         <circle cx="11.7" cy="16.5" r="1.95" fill="#2e1040"/>
         <circle cx="20.3" cy="16.5" r="1.95" fill="#2e1040"/>
         <circle cx="12.1" cy="23.1" r="1.8" fill="#2e1040"/>
         <circle cx="19.9" cy="23.1" r="1.8" fill="#2e1040"/>
         <circle cx="9.6" cy="20.1" r="1.25" fill="#2e1040"/>
         <circle cx="22.4" cy="20.1" r="1.25" fill="#2e1040"/>
-        <!-- Clean smooth curved glossy shine clear of the spots -->
         <path d="M8.8 16.4c.5-1.7 1.6-3.1 3.1-4" stroke="#fff1f2" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.72"/>
         <circle cx="13.7" cy="12.9" r="0.6" fill="#ffffff" opacity="0.88"/>`,
 
@@ -304,17 +279,14 @@ export const TEAM_ICON_BODIES = Object.freeze({
         <path d="M17.5 9.8c.9-3.6 2.5-5.2 3.9-5" stroke="#312e81" stroke-width="1.25" stroke-linecap="round" fill="none"/>
         <circle cx="10.4" cy="4.9" r="1.25" fill="#f5b82e"/>
         <circle cx="21.6" cy="4.9" r="1.25" fill="#f5b82e"/>
-        <!-- Fuller scalloped jewel-indigo lower wings -->
         <path d="M15.4 16.2C10.8 16.2 5.4 18.8 5 23.6c-.3 3.6 3.3 5.7 6.5 4.1 2.7-1.3 3.8-4.6 3.9-11.5Z" fill="#4338ca"/>
         <path d="M16.6 16.2c4.6 0 10 2.6 10.4 7.4.3 3.6-3.3 5.7-6.5 4.1-2.7-1.3-3.8-4.6-3.9-11.5Z" fill="#3730a3"/>
         <path d="M14.8 17.8c-3.3.5-7 2.4-7.3 5.6-.1 1.9 1.7 2.9 3.4 2 2-.9 3.3-3.5 3.9-7.6Z" fill="#818cf8"/>
         <path d="M17.2 17.8c3.3.5 7 2.4 7.3 5.6.1 1.9-1.7 2.9-3.4 2-2-.9-3.3-3.5-3.9-7.6Z" fill="#6366f1"/>
-        <!-- Luminous azure-cyan upper wings -->
         <path d="M15.4 15.6C12 8.2 5.2 4.8 3 8.2c-1.8 2.8.8 8.9 5.7 9.9 2.8.6 5.4-.1 6.7-2.5Z" fill="#0369a1"/>
         <path d="M16.6 15.6C20 8.2 26.8 4.8 29 8.2c1.8 2.8-.8 8.9-5.7 9.9-2.8.6-5.4-.1-6.7-2.5Z" fill="#0284c7"/>
         <path d="M14.6 14.8C11.6 9 6.5 6.8 4.7 9.2c-1.2 1.7.7 6.3 4.4 7.2 2.3.5 4.5.1 5.5-1.6Z" fill="#38bdf8"/>
         <path d="M17.4 14.8c3-5.8 8.1-8 9.9-5.6 1.2 1.7-.7 6.3-4.4 7.2-2.3.5-4.5.1-5.5-1.6Z" fill="#22d3ee"/>
-        <!-- Gilded starlight wing spots -->
         <circle cx="8" cy="10.8" r="1.85" fill="#fef08a"/>
         <circle cx="24" cy="10.8" r="1.85" fill="#fef08a"/>
         <circle cx="10.9" cy="14" r="1.15" fill="#e0f2fe"/>
@@ -498,23 +470,18 @@ export const TEAM_ICON_BODIES = Object.freeze({
 
     // ── 21. Verdant Clover ───────────────────────────────────────────────────
     '🍀': `
-        <!-- Graceful curved stem -->
         <path d="M16 16.5c.3 5.2-1.8 9.7-6.2 12.2" stroke="#15803d" stroke-width="2.7" stroke-linecap="round" fill="none"/>
         <path d="M15.8 16.8c.2 4.6-1.6 8.8-5.3 11.2" stroke="#4ade80" stroke-width="1" stroke-linecap="round" fill="none" opacity="0.7"/>
-        <!-- Four plump heart-shaped clover petals (deep forest anchor base) -->
         <path d="M16 16C11.4 12.4 9.5 6.4 12.9 4.5c1.5-.8 2.6-.1 3.1 1.3.5-1.4 1.6-2.1 3.1-1.3 3.4 1.9 1.5 7.9-3.1 11.5Z" fill="#047857"/>
         <path d="M16 16c-3.6 4.6-9.6 6.5-11.5 3.1-.8-1.5-.1-2.6 1.3-3.1-1.4-.5-2.1-1.6-1.3-3.1C6.4 9.5 12.4 11.4 16 16Z" fill="#047857"/>
         <path d="M16 16c4.6 3.6 6.5 9.6 3.1 11.5-1.5.8-2.6.1-3.1-1.3-.5 1.4-1.6 2.1-3.1 1.3-3.4-1.9-1.5-7.9 3.1-11.5Z" fill="#047857"/>
         <path d="M16 16c3.6-4.6 9.6-6.5 11.5-3.1.8 1.5.1 2.6-1.3 3.1 1.4.5 2.1 1.6 1.3 3.1-1.9 3.4-7.9 1.5-11.5-3.1Z" fill="#047857"/>
-        <!-- Sunlit emerald & fresh lime inner hearts -->
         <path d="M16 15.2c-3.8-3-5.3-7.9-2.5-9.5 1.2-.6 2.1 0 2.5 1.1.4-1.1 1.3-1.7 2.5-1.1 2.8 1.6 1.3 6.5-2.5 9.5Z" fill="#10b981"/>
         <path d="M15.2 16c-3 3.8-7.9 5.3-9.5 2.5-.6-1.2 0-2.1 1.1-2.5-1.1-.4-1.7-1.3-1.1-2.5 1.6-2.8 6.5-1.3 9.5 2.5Z" fill="#34d399"/>
         <path d="M16 16.8c3.8 3 5.3 7.9 2.5 9.5-1.2.6-2.1 0-2.5-1.1-.4 1.1-1.3 1.7-2.5 1.1-2.8-1.6-1.3-6.5 2.5-9.5Z" fill="#10b981"/>
         <path d="M16.8 16c3-3.8 7.9-5.3 9.5-2.5.6 1.2 0 2.1-1.1 2.5 1.1.4 1.7 1.3 1.1 2.5-1.6 2.8-6.5 1.3-9.5-2.5Z" fill="#34d399"/>
-        <!-- Crisp lighter top-left leaf facets -->
         <path d="M15.8 14c-2.6-2.2-3.5-5.8-1.6-6.9.7-.4 1.3 0 1.6.8V14Z" fill="#6ee7b7" opacity="0.65"/>
         <path d="M14 15.8c-2.2-2.6-5.8-3.5-6.9-1.6-.4.7 0 1.3.8 1.6H14Z" fill="#6ee7b7" opacity="0.65"/>
-        <!-- Central leaf veins & warm golden dewdrop -->
         <path d="M16 9.8v4.6M16 17.6v4.6M9.8 16h4.6M17.6 16h4.6" stroke="#d1fae5" stroke-width="1.05" stroke-linecap="round" opacity="0.72"/>
         <circle cx="16" cy="16" r="1.9" fill="#fef08a"/>
         <circle cx="15.5" cy="15.5" r="0.72" fill="#fffdf4"/>`,
@@ -556,31 +523,26 @@ export const TEAM_ICON_BODIES = Object.freeze({
         <circle cx="15" cy="16.6" r="2.7" fill="#fbbf24"/>
         <circle cx="14.4" cy="16" r="1" fill="#fef9c3"/>
         <path d="M6.6 10.6a9.2 9.2 0 0 1 6.8-3.5" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" fill="none" opacity="0.58"/>
-        <!-- Grounded cast shadow & arrow planted dead-center -->
         <path d="M15.8 17.6l9.6-9.6" stroke="#5c2d14" stroke-width="2.3" stroke-linecap="round" opacity="0.22"/>
         <path d="M14.7 16.9l2.7-1.1-1.6-1.6-1.1 2.7Z" fill="#cbd5e1"/>
         <path d="M16.2 15.4l9.6-9.6" stroke="#78350f" stroke-width="2.1" stroke-linecap="round"/>
         <path d="M16.1 15.1l9.2-9.2" stroke="#d99a62" stroke-width="0.9" stroke-linecap="round"/>
-        <!-- Symmetrical azure feathered fletching -->
         <path d="M22.5 9.1l.4-4.2 3.1-1.9-.6 3.5-2.9 2.6Z" fill="#0284c7"/>
         <path d="M22.5 9.1l4.2-.4 1.9-3.1-3.5.6-2.6 2.9Z" fill="#38bdf8"/>`,
 
     // ── 24. Blazing Comet ────────────────────────────────────────────────────
     '☄️': `
-        <!-- Sweeping curved cosmic plasma tail (indigo → magenta → orange → gold) -->
         <path d="M4.2 18.8C9.8 10.6 19 4.5 29.5 3.1c-3.5 3.4-6.4 6.2-9.4 9.9-1.9-1.4-4.2-1.2-6 .4 1.7-.2 3.3.1 4.6 1.1-3.3 4.3-6.6 8.3-11.2 11.7l-3.3-7.4Z" fill="#4f46e5" opacity="0.28"/>
         <path d="M5.4 18.6C10.9 11.2 19.3 5.6 28.9 3.7c-4.2 3.6-7.8 6.8-11 10.8 2.4-1.2 5-1.3 7.6-.2-5.4 3.4-10.3 7.6-15 11.7l-5.1-7.4Z" fill="#ea580c"/>
         <path d="M6.4 19.2c4.4-5.7 11-10.1 18.3-12.5-3.4 3-6.4 5.9-9.1 9.2 1.8-.9 3.7-1.1 5.6-.7-4 2.8-7.7 6-11.2 8.7l-3.6-4.7Z" fill="#f97316"/>
         <path d="M7.6 19.6c3.3-4.2 8.3-7.7 13.7-9.6-3.1 3.3-6.1 6.7-8.7 10.6 1.2-.5 2.4-.7 3.7-.7-2.2 1.6-4.2 3.1-6.2 4.3l-2.5-4.6Z" fill="#facc15"/>
         <path d="M8.8 20c1.9-2.4 4.8-4.5 7.9-5.6-2 2.2-3.9 4.5-5.6 6.9l-2.3-1.3Z" fill="#fef08a"/>
-        <!-- Faceted glowing golden-amber meteor core -->
         <circle cx="9.8" cy="22.1" r="6" fill="#9a3412"/>
         <circle cx="9.6" cy="21.9" r="5.3" fill="#f59e0b"/>
         <circle cx="9" cy="21.3" r="3.9" fill="#fde047"/>
         <circle cx="8.3" cy="20.6" r="2.2" fill="#fffdf4"/>
         <circle cx="11.8" cy="23.9" r="1.15" fill="#c2410c" opacity="0.55"/>
         <circle cx="12.5" cy="20.7" r="0.7" fill="#d97706" opacity="0.65"/>
-        <!-- Cosmic stardust sparks -->
         <path d="M16.2 4.8l.55 1.4 1.4.55-1.4.55-.55 1.4-.55-1.4-1.4-.55 1.4-.55.55-1.4Z" fill="#7dd3fc"/>
         <path d="M27.6 9.8l.45 1.15 1.15.45-1.15.45-.45 1.15-.45-1.15-1.15-.45 1.15-.45.45-1.15Z" fill="#fde047"/>
         <circle cx="22.8" cy="18.2" r="1.05" fill="#fb923c"/>

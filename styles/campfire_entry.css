@@ -1,16 +1,8 @@
 /* Hero Campfire entry in the Adventure Log (initial bundle; keep it small).
-   The Oaths button joins the Log / Hall of Heroes family; the lit hearth spans the row. */
+   The Ember Oaths card is drawn in diary_book.css; the lit hearth spans the row. */
 .campfire-entry{grid-column:1/-1;display:flex;min-width:0}
 .campfire-entry:not(.campfire-entry--home)>*{flex:1}
 .campfire-entry--class{display:contents}
-.al-primary-btn--oaths{position:relative;width:100%;color:#fff;border:2px solid #e8465a;border-bottom:4px solid #9f1239;
-  background:linear-gradient(120deg,#f59e0b 0%,#f97316 40%,#e8465a 80%,#db2777 100%)}
-.al-primary-btn--oaths:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(232,70,90,.3);filter:brightness(1.05)}
-.al-primary-btn--oaths:active{transform:translateY(0);border-bottom-width:2px}
-.al-primary-btn--oaths .fa-fire-alt{animation:campfire-lick 1.6s ease-in-out infinite;transform-origin:50% 100%}
-.al-primary-btn--oaths:disabled,.al-primary-btn--oaths:disabled:hover{
-  opacity:.45;filter:grayscale(1);cursor:not-allowed;transform:none;box-shadow:none}
-.al-primary-btn--oaths:disabled .fa-fire-alt{animation:none}
 .campfire-oaths-badge{margin-left:.35rem;padding:.1rem .55rem;border-radius:999px;background:#fff;color:#be123c;font-family:var(--gcq-font-body);font-size:.72rem;font-weight:800;text-shadow:none;animation:campfire-badge 1.8s ease-in-out infinite}
 .campfire-class-oaths .campfire-oaths-badge{background:#f97316;color:#fff}
 
@@ -55,14 +47,6 @@
 .campfire-chip__cta i{font-size:.72rem;transition:transform .25s}
 .campfire-chip:hover .campfire-chip__cta{transform:translateY(-1px) scale(1.04);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 9px 22px -6px #f97316}
 .campfire-chip:hover .campfire-chip__cta .fa-arrow-right{transform:translateX(3px)}
-.campfire-hearth__oaths{flex:none;display:inline-flex;align-items:center;gap:.45rem;padding:.28rem .8rem .28rem .28rem;border-radius:999px;cursor:pointer;
-  border:1px solid rgba(253,164,175,.45);background:rgba(255,255,255,.08);color:#ffe4e6;font-family:'Fredoka','Fredoka One',sans-serif;font-weight:700;font-size:.86rem;
-  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);transition:background .2s,border-color .2s,transform .25s cubic-bezier(.34,1.56,.64,1)}
-.campfire-hearth__oaths:hover{background:rgba(255,255,255,.15);border-color:rgba(253,164,175,.85);transform:translateY(-1px)}
-.campfire-hearth__oaths-icon{display:grid;place-items:center;width:1.8rem;height:1.8rem;border-radius:50%;color:#fff;font-size:.8rem;
-  background:linear-gradient(135deg,#f59e0b,#e8465a 60%,#db2777);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 10px -3px rgba(219,39,119,.85)}
-.campfire-hearth__oaths-icon i{animation:campfire-lick 1.6s ease-in-out infinite;transform-origin:50% 100%}
-.campfire-hearth__oaths .campfire-oaths-badge{margin-left:0;padding:.08rem .45rem;font-size:.62rem;background:#fb7185;color:#fff}
 /* "Not today": a small paper-white disc pinned to the hearth's top-right corner */
 .campfire-later{position:absolute;top:-.55rem;right:-.55rem;z-index:3;display:grid;place-items:center;width:1.5rem;height:1.5rem;padding:0;border-radius:50%;cursor:pointer;
   border:1px solid rgba(124,45,18,.22);background:#fffaf0;color:#9a3412;font-size:.66rem;box-shadow:0 3px 8px -2px rgba(60,20,10,.45);
@@ -144,6 +128,6 @@
 @keyframes campfire-badge{50%{transform:scale(1.08)}}
 @keyframes campfire-ignite{0%{opacity:0;transform:scale(.94) translateY(8px);filter:brightness(2)}60%{opacity:1;filter:brightness(1.25)}100%{transform:none;filter:none}}
 @keyframes campfire-spark{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(-46px)}}
-@media(max-width:640px){.campfire-hearth__oaths-label{display:none}.campfire-hearth__oaths{padding-right:.28rem}.campfire-chip small{display:none}}
+@media(max-width:640px){.campfire-chip small{display:none}}
 @media(max-width:420px){.campfire-chip__cta span{display:none}.campfire-chip__cta{padding:.5rem}}
-@media(prefers-reduced-motion:reduce){.campfire-hearth,.campfire-hearth *,.campfire-home-pill,.campfire-home-pill *,.al-primary-btn--oaths .fa-fire-alt{animation:none!important;transition:none!important}.campfire-chip__sparks{display:none}}
+@media(prefers-reduced-motion:reduce){.campfire-hearth,.campfire-hearth *,.campfire-home-pill,.campfire-home-pill *{animation:none!important;transition:none!important}.campfire-chip__sparks{display:none}}

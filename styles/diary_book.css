@@ -1,0 +1,1292 @@
+/* ╔══════════════════════════════════════════════════════════════════════════╗
+   ║  ADVENTURE LOG: the open book (templates/app/tabs/log.js, ui/tabs/log.js) ║
+   ║  A leather-bound class diary with gold corners. Left page: the month and  ║
+   ║  its trail over the hills. Right page: today. Under it every lesson is a  ║
+   ║  spread of its own: the picture on the left, the story on the right.      ║
+   ║  Only transform and opacity move; hills, corners and quill are still      ║
+   ║  pictures, and everything idle rests under .is-resting.                   ║
+   ╚══════════════════════════════════════════════════════════════════════════╝ */
+
+.al-room { max-width: 70rem; margin: 0 auto; }
+
+/* ─── THE BOOK ─────────────────────────────────────────────────────────────── */
+.al-desk { position: relative; margin: 0 auto 2.4rem; }
+
+.al-cover {
+    position: relative;
+    padding: 0.8rem 0.95rem 1.05rem;
+    border-radius: 1.1rem;
+    background:
+        radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.07) 1px, transparent 1.5px) 0 0 / 6px 6px,
+        linear-gradient(90deg, transparent calc(50% - 1.6rem), rgba(0, 0, 0, 0.35) calc(50% - 1.5rem), rgba(255, 255, 255, 0.12) 50%, rgba(0, 0, 0, 0.35) calc(50% + 1.5rem), transparent calc(50% + 1.6rem)),
+        linear-gradient(180deg, #17857b 0%, var(--dl-cloth) 45%, var(--dl-cloth-dark) 100%);
+    box-shadow:
+        inset 0 0 0 2px rgba(4, 47, 46, 0.9),
+        inset 0 3px 0 1px rgba(255, 255, 255, 0.2),
+        0 28px 46px -24px rgba(4, 47, 46, 0.85),
+        0 6px 0 -1px var(--dl-cloth-deep);
+}
+
+.al-cover__corner {
+    position: absolute;
+    z-index: 3;
+    width: 3.1rem;
+    height: 3.1rem;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23fff1b8'/%3E%3Cstop offset='.4' stop-color='%23e9b84a'/%3E%3Cstop offset='1' stop-color='%2394590f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' stroke='%236d3f08' stroke-width='1.5' d='M1 15A14 14 0 0 1 15 1h46q-5 10-16 12-6 1-8 8 4 4 0 9-5 4-9 0-7 2-8 8-2 11-19 24z'/%3E%3Cpath fill='none' stroke='%23fff6cf' stroke-opacity='.8' stroke-width='1.4' d='M6 46V17A11 11 0 0 1 17 6h30'/%3E%3Ccircle cx='14' cy='14' r='3.4' fill='%237a4a0c'/%3E%3Ccircle cx='13.3' cy='13.2' r='1.8' fill='%23fff1b8'/%3E%3C/svg%3E") center / contain no-repeat;
+    pointer-events: none;
+}
+
+.al-cover__corner--tl { top: -0.25rem; left: -0.25rem; }
+.al-cover__corner--tr { top: -0.25rem; right: -0.25rem; transform: scaleX(-1); }
+.al-cover__corner--bl { bottom: -0.4rem; left: -0.25rem; transform: scaleY(-1); }
+.al-cover__corner--br { bottom: -0.4rem; right: -0.25rem; transform: scale(-1); }
+
+.al-desk-page {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: 0.5rem;
+    background: linear-gradient(180deg, var(--dl-paper) 0%, var(--dl-paper-deep) 100%);
+    /* the thickness of the book: more pages under these */
+    box-shadow:
+        3px 3px 0 -1px #f6ead0, -3px 3px 0 -1px #f6ead0,
+        6px 6px 0 -2px #dcc79a, -6px 6px 0 -2px #dcc79a,
+        8px 9px 0 -3px #f3e6c8, -8px 9px 0 -3px #f3e6c8;
+}
+
+.al-side { position: relative; min-width: 0; padding: 1.35rem 1.7rem 1.3rem; }
+.al-side--month { display: flex; flex-direction: column; padding-bottom: 0; border-radius: 0.5rem 0 0 0.5rem; overflow: hidden; }
+
+/* the fold: the pages bend down into the spine */
+.al-side::after,
+#adventure-log-tab .diary-side::after {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    bottom: 0;
+    width: 3.4rem;
+    pointer-events: none;
+}
+
+.al-side--month::after,
+#adventure-log-tab .diary-side--left::after { right: 0; background: linear-gradient(90deg, transparent, rgba(96, 66, 22, 0.08) 50%, rgba(96, 66, 22, 0.3)); }
+.al-side--today::after,
+#adventure-log-tab .diary-side--right::after { left: 0; background: linear-gradient(270deg, transparent, rgba(96, 66, 22, 0.07) 55%, rgba(96, 66, 22, 0.24)); }
+
+/* left page: the title and the month */
+.al-title__name {
+    margin: 0;
+    font-size: 2.5rem;
+    line-height: 1.05;
+    color: var(--dl-cloth);
+    text-shadow: 0 1px 0 #fff, 0 2px 0 rgba(226, 169, 59, 0.75);
+}
+
+.al-title__tagline { margin: 0.3rem 0 0; font-size: 0.92rem; line-height: 1.4; color: var(--dl-ink-soft); }
+
+.al-desk-month { margin-top: 0.8rem; padding-top: 0.75rem; border-top: 2px dashed rgba(120, 90, 40, 0.22); }
+
+.al-desk-month-name {
+    margin: 0 0 0.35rem;
+    font-family: var(--dl-hand);
+    font-weight: 700;
+    font-size: 2.3rem;
+    line-height: 1;
+    color: var(--dl-ink);
+}
+
+.al-desk-stats { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 0.25rem 1.6rem; }
+.al-desk-stat { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.92rem; color: var(--dl-ink-soft); white-space: nowrap; }
+.al-desk-stat i { font-size: 0.85rem; color: var(--dl-gold-deep); }
+.al-desk-stat strong { font-family: var(--dl-round); font-size: 1.15rem; color: var(--dl-ink); }
+
+/* the month's trail over painted hills */
+/* the sign under the castle, where the heroes' trail ends */
+.al-hall {
+    position: absolute;
+    z-index: 1;
+    right: 0;
+    bottom: 0;
+    width: 30%;
+    height: 82%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 0.8rem 0.7rem 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.al-hall__sign {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.8rem;
+    border-radius: 0.7rem;
+    white-space: nowrap;
+    font-family: var(--dl-round);
+    font-weight: 600;
+    font-size: 1rem;
+    line-height: 1.1;
+    color: #3b2604;
+    background: linear-gradient(180deg, #ffe9ae, #f0bd4e 60%, #d99a2b);
+    border: 2px solid #9a6212;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 4px 0 -1px #7a4a0c, 0 10px 14px -6px rgba(20, 50, 40, 0.8);
+    transition: transform 0.18s ease;
+}
+
+.al-hall:hover:not(:disabled) .al-hall__sign { transform: translateY(-3px) scale(1.04); }
+.al-hall:active:not(:disabled) .al-hall__sign { transform: translateY(2px); }
+.al-hall:focus-visible { outline: none; }
+.al-hall:focus-visible .al-hall__sign { outline: 3px solid var(--dl-ink); outline-offset: 2px; }
+.al-hall:disabled { cursor: not-allowed; }
+.al-hall:disabled .al-hall__sign { opacity: 0.6; }
+
+.al-land { position: relative; flex: 1 1 auto; display: flex; min-height: 11rem; margin: 0.4rem -1.7rem 0; }
+
+.al-trail {
+    position: relative;
+    flex: 1 1 auto;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 230' preserveAspectRatio='xMidYMax slice'%3E %3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop stop-color='%23fff6df' stop-opacity='0'/%3E%3Cstop offset='.55' stop-color='%23ffe3ae' stop-opacity='.75'/%3E%3Cstop offset='1' stop-color='%23ffd59a'/%3E%3C/linearGradient%3E %3CradialGradient id='u'%3E%3Cstop stop-color='%23fff8d8'/%3E%3Cstop offset='.35' stop-color='%23ffe9a0' stop-opacity='.85'/%3E%3Cstop offset='1' stop-color='%23ffe09a' stop-opacity='0'/%3E%3C/radialGradient%3E %3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='%23a9b7dc'/%3E%3Cstop offset='1' stop-color='%23d9d3e6'/%3E%3C/linearGradient%3E %3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop stop-color='%237fb9a6'/%3E%3Cstop offset='1' stop-color='%23b9d9b4'/%3E%3C/linearGradient%3E %3ClinearGradient id='c' x2='0' y2='1'%3E%3Cstop stop-color='%235aa183'/%3E%3Cstop offset='1' stop-color='%238cc48f'/%3E%3C/linearGradient%3E %3ClinearGradient id='d' x2='0' y2='1'%3E%3Cstop stop-color='%233f8a70'/%3E%3Cstop offset='1' stop-color='%236bb184'/%3E%3C/linearGradient%3E%3C/defs%3E %3Crect width='640' height='230' fill='url(%23s)'/%3E%3Ccircle cx='210' cy='92' r='105' fill='url(%23u)'/%3E%3Ccircle cx='210' cy='92' r='20' fill='%23fff6cf'/%3E %3Cg fill='%23fff' fill-opacity='.8'%3E%3Cpath d='M58 62q8-14 24-9 10-15 27-4 16-3 17 13H58zM372 44q7-11 20-7 9-13 24-3 14-2 15 10h-59z'/%3E%3C/g%3E %3Cpath fill='url(%23a)' d='M0 150 62 96l34 26 52-54 60 62 44-34 62 52 58-70 40 38 36-26 66 62 52-44 74 62v80H0z'/%3E %3Cpath fill='%23fff' fill-opacity='.7' d='m148 68 17 18-11 6-8-6-13 5zM372 78l15 15-10 5-7-5-10 6z'/%3E %3Cpath fill='url(%23b)' d='M0 158q80-42 176-12t176-8 148 2 140-16v110H0z'/%3E %3Cg transform='translate(520 62)'%3E%3Cpath fill='%238c7bb0' d='M0 78V34h14v12h10V20h20v26h10V28h16v50z'/%3E%3Cpath fill='%237566a0' d='M44 46h10V28h16v50H44z' opacity='.5'/%3E%3Cpath fill='%23c4485a' d='M-3 34 7 14l10 20zM21 20 34-6l13 26zM51 28l11-20 11 20z'/%3E%3Cpath stroke='%236b5a8f' stroke-width='1.5' d='M34-6v-13M7 14V4M62 8V-3'/%3E%3Cpath fill='%23f2b63c' d='M34-19l14 4-14 5zM7 4l10 3-10 3zM62-3l10 3-10 3z'/%3E%3Cpath fill='%23ffe7a3' d='M31 28h6v9h-6zM60 38h4v7h-4zM5 44h4v7H5z'/%3E%3Cpath fill='%2354467c' d='M29 78V64a6 6 0 0 1 12 0v14z'/%3E%3C/g%3E %3Cpath fill='url(%23c)' d='M0 184q110-40 232-14t214-14 194-22v96H0z'/%3E %3Cpath fill='url(%23d)' d='M0 212q130-34 280-14t360-26v58H0z'/%3E %3Cg fill='%232f7560'%3E%3Cpath d='m34 168 12-30 12 30zM52 174l10-24 10 24zM300 166l9-24 9 24zM314 170l8-20 8 20zM446 160l10-28 10 28zM612 146l10-28 10 28z'/%3E%3C/g%3E %3Cg fill='%234c9b78'%3E%3Cpath d='m46 138 12 30H46zM309 142l9 24h-9zM456 132l10 28h-10zM622 118l10 28h-10z'/%3E%3C/g%3E %3Cg stroke='%235b6b86' stroke-width='1.6' fill='none' stroke-linecap='round'%3E%3Cpath d='M280 46q5-6 9 0 4-6 9 0M306 60q4-5 7 0 3-5 7 0'/%3E%3C/g%3E %3Cg fill='%23fff1b8'%3E%3Ccircle cx='92' cy='206' r='2'/%3E%3Ccircle cx='188' cy='210' r='2'/%3E%3Ccircle cx='404' cy='206' r='2'/%3E%3Ccircle cx='538' cy='200' r='2'/%3E%3C/g%3E%3Cg fill='%23f7a6b8'%3E%3Ccircle cx='122' cy='214' r='2.2'/%3E%3Ccircle cx='262' cy='214' r='2.2'/%3E%3Ccircle cx='470' cy='212' r='2.2'/%3E%3Ccircle cx='596' cy='204' r='2.2'/%3E%3C/g%3E%3C/svg%3E") right bottom / cover no-repeat;
+}
+
+.al-trail__line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.al-trail__line path { fill: none; stroke: #fff9e6; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1 11; }
+
+.al-stop {
+    --size: 3.1rem;
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: var(--size);
+    height: var(--size);
+    margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    animation: al-stop-in 0.5s cubic-bezier(0.34, 1.5, 0.64, 1) calc(0.35s + var(--i) * 0.07s) both;
+}
+
+.al-trail.is-long .al-stop { --size: 2rem; }
+.al-trail.is-long .al-stop__day { min-width: 1.4rem; padding: 0.05rem 0.2rem; }
+@keyframes al-stop-in { from { opacity: 0; transform: translateY(-1.4rem) scale(0.5); } }
+
+.al-stop__face {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    overflow: hidden;
+    background: radial-gradient(circle at 35% 30%, #fffdf5, #fbe4a9);
+    border: 3px solid #fffaf0;
+    box-shadow: 0 0 0 2px var(--dl-gold), 0 7px 10px -3px rgba(20, 60, 50, 0.65);
+    transition: transform 0.2s ease;
+}
+
+.al-stop:is(:hover, :focus-visible) .al-stop__face { transform: translateY(-4px) scale(1.1); }
+.al-stop:focus-visible { outline: 3px solid var(--dl-ink); outline-offset: 4px; border-radius: 50%; }
+
+.al-stop__day {
+    position: absolute;
+    left: 50%;
+    bottom: -0.7rem;
+    min-width: 1.7rem;
+    padding: 0.08rem 0.35rem;
+    border-radius: 0.4rem;
+    transform: translateX(-50%);
+    background: #fffaf0;
+    color: var(--dl-ink);
+    font-family: var(--dl-round);
+    font-weight: 700;
+    font-size: 0.85rem;
+    line-height: 1.2;
+    box-shadow: 0 2px 4px rgba(20, 60, 50, 0.4);
+}
+
+.al-stop.is-today .al-stop__day { background: #c2410c; color: #fff7ed; }
+.al-stop.is-blank .al-stop__face { border-style: dashed; border-color: var(--dl-gold-deep); box-shadow: 0 5px 9px -3px rgba(20, 60, 50, 0.6); }
+
+/* right page: today */
+.al-side--today { display: flex; flex-direction: column; justify-content: center; }
+.al-desk-today { min-width: 0; }
+.al-today-head { display: flex; align-items: center; gap: 1.1rem; margin-bottom: 1.2rem; padding-right: 3.8rem; }
+.al-today-head .diary-datestamp { width: 5rem; }
+.al-today-head .diary-datestamp__day { font-size: 2.3rem; }
+.al-today-words { min-width: 0; }
+.al-today-title { margin: 0; font-family: var(--dl-round); font-weight: 600; font-size: 1.35rem; line-height: 1.2; color: var(--dl-ink); }
+.al-today-hint { margin: 0.35rem 0 0; font-family: var(--dl-hand); font-weight: 600; font-size: 1.4rem; line-height: 1.15; color: var(--dl-ink-soft); }
+.al-today-hint:empty { display: none; }
+
+.al-quill {
+    position: absolute;
+    z-index: 1;
+    top: 0.7rem;
+    right: 1rem;
+    width: 4rem;
+    height: 5.4rem;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 120'%3E%3Cdefs%3E%3ClinearGradient id='f' x2='1' y2='1'%3E%3Cstop stop-color='%23ffffff'/%3E%3Cstop offset='.5' stop-color='%23d5ece6'/%3E%3Cstop offset='1' stop-color='%234f9c90'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23f)' stroke='%232b6f66' stroke-width='1.5' stroke-linejoin='round' d='M84 4Q42 8 28 40q-8 20-9 44l8-8 4 5 6-12 6 2 5-11 8-1 2-11 9-4-1-9 9-7-2-7q9-6 11-17z'/%3E%3Cpath fill='none' stroke='%232b6f66' stroke-width='1.6' d='M84 4Q38 36 14 104'/%3E%3Cpath fill='%231f2f46' d='m14 100 4 2-9 15z'/%3E%3Cpath stroke='%23fff' stroke-opacity='.8' fill='none' d='M66 14Q40 32 28 62'/%3E%3C/svg%3E") center / contain no-repeat;
+    transform-origin: 12% 96%;
+    animation: al-quill-sway 5.5s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes al-quill-sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(5deg) translateY(-3px); } }
+
+.al-ribbon {
+    position: absolute;
+    z-index: 2;
+    left: calc(50% - 0.65rem);
+    bottom: -1.5rem;
+    width: 1.3rem;
+    height: 3.2rem;
+    background: linear-gradient(90deg, #8f1d27, #dc3545 40%, #b32635 75%, #7f1822);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+    transform-origin: 50% 0;
+    animation: al-ribbon-sway 6.5s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes al-ribbon-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
+
+/* the turning leaf: one flat sheet with two faces, moved as a single layer */
+.al-leaf {
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 50%;
+    transform: perspective(110rem) rotateY(-180deg);
+    transform-origin: 0 50%;
+    transform-style: preserve-3d;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.al-leaf__face {
+    position: absolute;
+    inset: 0;
+    border-radius: 0 0.5rem 0.5rem 0;
+    backface-visibility: hidden;
+    background:
+        linear-gradient(90deg, rgba(96, 66, 22, 0.28), rgba(96, 66, 22, 0.05) 14%, transparent 40%, rgba(255, 255, 255, 0.6) 82%, rgba(96, 66, 22, 0.1)),
+        linear-gradient(180deg, transparent calc(2rem - 1px), var(--dl-rule) calc(2rem - 1px)) 0 0.6rem / 100% 2rem,
+        linear-gradient(180deg, var(--dl-paper), var(--dl-paper-deep));
+}
+
+.al-leaf__face--back { transform: rotateY(180deg); border-radius: 0.5rem 0 0 0.5rem; }
+
+.al-leaf { animation: al-leaf-over 0.85s cubic-bezier(0.45, 0.05, 0.25, 1) 0.12s backwards; }
+.al-desk-page.is-turning .al-leaf { animation: al-leaf-next 0.75s cubic-bezier(0.45, 0.05, 0.25, 1); }
+.al-desk-page.is-turning-back .al-leaf { animation: al-leaf-back 0.75s cubic-bezier(0.45, 0.05, 0.25, 1); }
+
+@keyframes al-leaf-over {
+    0% { visibility: visible; opacity: 1; transform: perspective(110rem) rotateY(0deg); }
+    84% { visibility: visible; opacity: 1; transform: perspective(110rem) rotateY(-180deg); }
+    100% { visibility: visible; opacity: 0; transform: perspective(110rem) rotateY(-180deg); }
+}
+
+@keyframes al-leaf-next {
+    0% { visibility: visible; opacity: 1; transform: perspective(110rem) rotateY(0deg); }
+    84% { visibility: visible; opacity: 1; transform: perspective(110rem) rotateY(-180deg); }
+    100% { visibility: visible; opacity: 0; transform: perspective(110rem) rotateY(-180deg); }
+}
+
+@keyframes al-leaf-back {
+    0% { visibility: visible; opacity: 1; transform: perspective(110rem) rotateY(-180deg); }
+    84% { visibility: visible; opacity: 1; transform: perspective(110rem) rotateY(0deg); }
+    100% { visibility: visible; opacity: 0; transform: perspective(110rem) rotateY(0deg); }
+}
+
+/* a plan without the diary: the title stays, the right page tells about it */
+.al-desk.is-locked :is(.al-month-tabs-wrap, .al-desk-month, .al-desk-today, .al-quill, .al-hall) { display: none; }
+
+#adventure-log-tab .al-upsell { margin-top: 1.2rem; text-align: center; }
+#adventure-log-tab .al-upsell.hidden { display: none; }
+.al-upsell__lock {
+    display: grid;
+    place-items: center;
+    width: 3.6rem;
+    height: 3.6rem;
+    margin: 0 auto 0.6rem;
+    border-radius: 50%;
+    font-size: 1.35rem;
+    color: #5b3a06;
+    background: radial-gradient(circle at 35% 30%, #fff2b8, #f2c14e 55%, #b9781f);
+    box-shadow: 0 0 0 3px #fff4cf, 0 0 0 5px var(--dl-gold-deep), 0 10px 16px -8px rgba(60, 40, 10, 0.7);
+}
+.al-upsell-title { margin: 0 0 0.4rem; font-family: var(--dl-hand); font-weight: 700; font-size: 1.9rem; line-height: 1.05; color: var(--dl-cloth-dark); }
+.al-upsell-body { margin: 0 0 0.6rem; font-size: 0.98rem; line-height: 1.55; color: var(--dl-ink-soft); }
+.al-upsell-footer { margin: 0; font-size: 0.9rem; color: var(--dl-ink-soft); }
+
+.al-selector--hidden {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.al-month-tabs-wrap {
+    position: relative;
+    padding: 0 3.4rem;
+}
+
+.al-month-tabs {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.3rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    padding-top: 0.6rem;
+    margin-bottom: -2px;
+    position: relative;
+    z-index: 2;
+}
+
+.al-month-tabs::-webkit-scrollbar { display: none; }
+
+.al-month-tab {
+    --tab: #cdeee6;
+    --tab-ink: #115e59;
+    position: relative;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    min-width: 4.4rem;
+    justify-content: center;
+    padding: 0.5rem 0.95rem 0.55rem;
+    border-radius: 0.8rem 0.8rem 0 0;
+    background: var(--tab);
+    color: var(--tab-ink);
+    font-family: var(--dl-round);
+    font-weight: 600;
+    font-size: 0.92rem;
+    line-height: 1;
+    border: 2px solid rgba(15, 94, 87, 0.18);
+    border-bottom: none;
+    box-shadow: inset 0 -6px 8px -6px rgba(0, 0, 0, 0.18);
+    transform: translateY(0.35rem);
+    transition: transform 0.18s ease, background 0.18s ease;
+    cursor: pointer;
+}
+
+.al-month-tab--c1 { --tab: #fde2c4; --tab-ink: #9a3412; border-color: rgba(154, 52, 18, 0.18); }
+
+.al-month-tab--c2 { --tab: #e4dcfb; --tab-ink: #5b21b6; border-color: rgba(91, 33, 182, 0.16); }
+
+.al-month-tab--c3 { --tab: #fcef9f; --tab-ink: #854d0e; border-color: rgba(133, 77, 14, 0.18); }
+
+.al-month-tab--c4 { --tab: #fbd3dd; --tab-ink: #9f1239; border-color: rgba(159, 18, 57, 0.16); }
+
+.al-month-tab:hover { transform: translateY(0.1rem); }
+
+.al-month-tab:focus-visible {
+    outline: 3px solid var(--dl-gold);
+    outline-offset: 2px;
+}
+
+.al-month-tab.is-active {
+    background: var(--dl-paper);
+    color: var(--dl-ink);
+    transform: translateY(0);
+    padding-bottom: 0.85rem;
+    border-color: rgba(120, 90, 40, 0.2);
+    box-shadow: 0 -4px 10px rgba(80, 60, 20, 0.06);
+    z-index: 3;
+}
+
+.al-month-tab.is-active::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: 18%;
+    right: 18%;
+    height: 4px;
+    border-radius: 0 0 4px 4px;
+    background: var(--tab-ink);
+    opacity: 0.55;
+}
+
+.al-month-tab__year {
+    font-family: var(--dl-hand);
+    font-size: 1rem;
+    font-weight: 700;
+    opacity: 0.75;
+}
+
+.al-month-tab__now {
+    position: absolute;
+    top: -0.55rem;
+    right: -0.25rem;
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.4rem;
+    background: var(--dl-gold);
+    color: #3b2604;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transform: rotate(6deg);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
+}
+
+.al-desk-today {
+    min-width: 0;
+}
+
+.al-desk .al-primary-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    min-height: 3.1rem;
+    padding: 0.7rem 1rem;
+    border-radius: 0.9rem;
+    font-family: var(--dl-round);
+    font-weight: 600;
+    font-size: 1rem;
+    line-height: 1.15;
+    white-space: nowrap;
+    border: 2px solid transparent;
+    border-bottom-width: 4px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    cursor: pointer;
+}
+
+.al-desk .al-primary-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+}
+
+.al-desk .al-primary-btn:active:not(:disabled) {
+    transform: translateY(1px);
+    border-bottom-width: 2px;
+}
+
+.al-desk .al-primary-btn:focus-visible {
+    outline: 3px solid var(--dl-gold);
+    outline-offset: 2px;
+}
+
+.al-desk .al-primary-btn--log {
+    color: #fffbeb;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 55%),
+        linear-gradient(135deg, var(--dl-cloth) 0%, var(--dl-cloth-dark) 100%);
+    border-color: #0b4a45;
+    border-bottom-color: var(--dl-cloth-deep);
+    box-shadow: 0 8px 18px -8px rgba(4, 47, 46, 0.7);
+}
+
+.al-desk .al-primary-btn--log i { color: #fcd34d; }
+
+.al-desk .al-primary-btn:disabled {
+    cursor: not-allowed;
+    filter: grayscale(0.85);
+    opacity: 0.5;
+    box-shadow: none;
+    transform: none;
+}
+
+/* ─── TODAY'S STEPS: one big button, the Campfire strip when it is lit, three equal cards ─── */
+.al-primary-actions { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+.al-tools, .al-primary-actions > .campfire-entry { display: contents; }
+.al-desk .al-primary-btn--log { order: 1; flex: 1 0 100%; min-height: 3.7rem; font-size: 1.25rem; }
+.al-primary-actions .campfire-hearth { order: 2; flex: 1 0 100%; }
+.al-primary-actions .campfire-chip :is(strong, small) { white-space: normal; }
+.al-primary-actions .campfire-later { width: 2.2rem; height: 2.2rem; min-width: 0; min-height: 0; }
+
+.al-tool {
+    --tone: var(--dl-cloth);
+    --tone-2: #14a08f;
+    order: 3;
+    position: relative;
+    flex: 1 1 0;
+    min-width: 8rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.85rem 0.4rem 0.75rem;
+    text-align: center;
+    color: var(--dl-ink);
+    border-radius: 0.9rem;
+    background: linear-gradient(180deg, #fffefa 0%, #fbf1da 100%);
+    border: 2px solid rgba(120, 90, 40, 0.2);
+    border-bottom-width: 4px;
+    cursor: pointer;
+    transition: transform 0.18s ease;
+}
+
+.al-tool[hidden] { display: none; }
+.al-tool--board { order: 4; --tone: #4338ca; --tone-2: #7c6cf0; }
+.al-tool--oaths { order: 5; --tone: #c2410c; --tone-2: #f59e0b; }
+.al-tool:hover:not(:disabled) { transform: translateY(-3px); }
+.al-tool:active:not(:disabled) { transform: translateY(1px); }
+.al-tool:focus-visible { outline: 3px solid var(--dl-gold); outline-offset: 2px; }
+.al-tool:disabled { cursor: not-allowed; opacity: 0.55; }
+
+.al-tool__icon {
+    display: grid;
+    place-items: center;
+    width: 2.7rem;
+    height: 2.7rem;
+    margin-bottom: 0.15rem;
+    border-radius: 0.85rem;
+    font-size: 1.2rem;
+    color: #fff;
+    background: linear-gradient(140deg, var(--tone-2), var(--tone));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 5px 9px -5px var(--tone);
+    transition: transform 0.2s ease;
+}
+
+.al-tool:hover:not(:disabled) .al-tool__icon { transform: rotate(-6deg) scale(1.08); }
+.al-tool__title { font-family: var(--dl-round); font-weight: 600; font-size: 1.02rem; line-height: 1.15; color: var(--dl-ink); }
+
+.al-tool__status {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 0.86rem;
+    line-height: 1.3;
+    color: var(--dl-ink-soft);
+}
+
+.al-tool__chip { display: block; width: max-content; margin: 0 auto 0.1rem; padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.84rem; font-weight: 700; color: #9f1239; background: #ffe4e6; }
+.al-tool .campfire-oaths-badge { position: absolute; top: -0.5rem; right: -0.35rem; margin: 0; padding: 0.15rem 0.6rem; font-size: 0.84rem; color: #fff; background: #be123c; box-shadow: 0 3px 6px -2px rgba(127, 29, 29, 0.7); }
+
+/* ─── FEED ─────────────────────────────────────────────────────────────────── */
+
+/* ─── FEED ─────────────────────────────────────────────────────────────────── */
+.al-log-feed {
+    display: flex;
+    flex-direction: column;
+    gap: 2.25rem;
+    margin: 0 auto;
+    padding-bottom: 2rem;
+}
+
+/* tear-off calendar leaf */
+.diary-datestamp {
+    flex: 0 0 auto;
+    width: 4.2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border-radius: 0.55rem;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 6px 12px -6px rgba(0, 0, 0, 0.35);
+    transform: rotate(-3deg);
+}
+
+.diary-datestamp__wd {
+    width: 100%;
+    padding: 0.18rem 0;
+    text-align: center;
+    background: #dc2626;
+    color: #fff;
+    font-family: var(--dl-round);
+    font-size: 0.81rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.diary-datestamp__day {
+    font-family: var(--dl-round);
+    font-weight: 700;
+    font-size: 1.85rem;
+    line-height: 1.1;
+    color: var(--dl-ink);
+}
+
+.diary-datestamp__mon {
+    padding-bottom: 0.25rem;
+    font-family: var(--dl-hand);
+    font-weight: 700;
+    font-size: 1rem;
+    line-height: 1;
+    color: var(--dl-ink-soft);
+}
+
+.diary-heading {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+#adventure-log-tab .diary-date {
+    margin: 0;
+    font-family: var(--dl-hand);
+    font-weight: 700;
+    font-size: 1.35rem;
+    line-height: 1.1;
+    color: var(--dl-cloth);
+}
+
+#adventure-log-tab .diary-title {
+    margin: 0.1rem 0 0.4rem;
+    font-family: var(--dl-round);
+    font-weight: 600;
+    font-size: 1.45rem;
+    line-height: 1.2;
+    color: var(--dl-ink);
+    overflow-wrap: anywhere;
+}
+
+.diary-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.9rem;
+}
+
+.diary-meta__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--dl-ink-soft);
+}
+
+.diary-meta__item i { font-size: 0.82rem; color: var(--dl-gold-deep); }
+
+/* rubber stamp for AI status */
+.diary-stamp {
+    --stamp: #1e3a8a;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.12rem 0.5rem;
+    border: 2px solid var(--stamp);
+    border-radius: 0.3rem;
+    color: var(--stamp);
+    font-family: var(--dl-round);
+    font-weight: 700;
+    font-size: 0.82rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transform: rotate(-2deg);
+    opacity: 0.85;
+}
+
+.diary-stamp--amber { --stamp: #b45309; }
+
+.diary-stamp--violet { --stamp: #6d28d9; }
+
+.diary-stamp--rose { --stamp: #be123c; }
+
+/* Hero of the Day sticker */
+#adventure-log-tab .diary-hero {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    max-width: 15rem;
+    padding: 0.4rem 0.95rem 0.4rem 0.45rem;
+    border-radius: 999px;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.55), transparent 60%),
+        linear-gradient(135deg, #fef3c7 0%, #fde68a 55%, #fbbf24 100%);
+    border: 2px solid #f0b43a;
+    box-shadow: 0 6px 14px -8px rgba(168, 107, 18, 0.8), 0 0 0 3px rgba(255, 255, 255, 0.7);
+    color: #3b2604;
+    transform: rotate(1.5deg);
+}
+
+.diary-hero__portrait {
+    position: relative;
+    flex: 0 0 auto;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 2px #d99a22;
+    display: grid;
+    place-items: center;
+}
+
+.diary-hero__img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.diary-hero__initial {
+    font-family: var(--dl-round);
+    font-weight: 700;
+    font-size: 1.15rem;
+    color: var(--dl-gold-deep);
+}
+
+.diary-hero__crown {
+    position: absolute;
+    top: -0.7rem;
+    left: 50%;
+    transform: translateX(-50%) rotate(-8deg);
+    font-size: 0.85rem;
+    color: #f59e0b;
+    filter: drop-shadow(0 1px 0 #7c4a03);
+}
+
+.diary-hero__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.1;
+}
+
+.diary-hero__label {
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #92400e;
+}
+
+.diary-hero__name {
+    font-family: var(--dl-round);
+    font-weight: 600;
+    font-size: 1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#adventure-log-tab .diary-image-container {
+    position: relative;
+    margin: 0.4rem 0 0;
+    aspect-ratio: auto;
+    overflow: visible;
+    border: none;
+    box-shadow: none;
+    background: none;
+}
+
+.diary-polaroid {
+    padding: 0.6rem 0.6rem 0.3rem;
+    background: #fff !important;
+    border-radius: 0.2rem;
+    box-shadow: 0 12px 22px -12px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.12) !important;
+    transform: rotate(-2.2deg);
+    transition: transform 0.25s ease;
+}
+
+.diary-page:nth-child(even) .diary-polaroid { transform: rotate(1.8deg); }
+
+.diary-polaroid:hover { transform: rotate(0deg) scale(1.02); }
+
+#adventure-log-tab .diary-polaroid .diary-image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    height: auto;
+    object-fit: cover;
+    border-radius: 0.1rem;
+    background: #f1f5f9;
+}
+
+.diary-polaroid__caption {
+    padding: 0.45rem 0.2rem 0.25rem;
+    font-family: var(--dl-hand);
+    font-weight: 700;
+    font-size: 1.15rem;
+    line-height: 1.1;
+    text-align: center;
+    color: var(--dl-ink);
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.diary-tape {
+    position: absolute;
+    width: 4.6rem;
+    height: 1.35rem;
+    background: rgba(153, 246, 228, 0.72);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 2% 96%, 0 48%);
+    z-index: 2;
+}
+
+.diary-tape--tl { top: -0.55rem; left: -1.2rem; transform: rotate(-32deg); }
+
+.diary-tape--br { bottom: -0.5rem; right: -1.1rem; transform: rotate(-28deg); background: rgba(254, 215, 170, 0.8); }
+
+/* no picture: a pencil doodle frame */
+.diary-doodle {
+    min-height: 11rem;
+    padding: 1.2rem 1rem;
+    border: 2px dashed rgba(86, 101, 122, 0.4) !important;
+    border-radius: 0.8rem;
+    background: rgba(255, 255, 255, 0.45) !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    text-align: center;
+    transform: rotate(-1deg);
+}
+
+.diary-doodle__art {
+    width: 4.2rem;
+    height: 4.2rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 1.7rem;
+    color: var(--dl-cloth);
+    background: radial-gradient(circle, #fff 55%, rgba(15, 94, 87, 0.08) 56%);
+    border: 2px solid rgba(15, 94, 87, 0.25);
+}
+
+.diary-doodle__caption {
+    font-family: var(--dl-hand);
+    font-weight: 700;
+    font-size: 1.15rem;
+    line-height: 1.15;
+    color: var(--dl-ink-soft);
+}
+
+.diary-doodle__icon--writing {
+    animation: diary-quill-write 1.4s ease-in-out infinite;
+}
+
+@keyframes diary-quill-write {
+    0%, 100% { transform: translate(-3px, 0) rotate(-6deg); }
+    50% { transform: translate(4px, 2px) rotate(6deg); }
+}
+
+.diary-text-content {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+/* the story, written on ruled lines */
+#adventure-log-tab .diary-text {
+    margin: 0;
+    font-family: var(--dl-serif);
+    font-size: 1.05rem;
+    line-height: 2rem;
+    color: var(--dl-ink);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    background: linear-gradient(180deg, transparent calc(2rem - 1px), var(--dl-rule) calc(2rem - 1px)) 0 0 / 100% 2rem;
+}
+
+/* highlights as strips of washi tape */
+.diary-highlights {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem 0.7rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#adventure-log-tab .diary-highlight-chip {
+    --washi: rgba(153, 246, 228, 0.75);
+    position: relative;
+    padding: 0.2rem 0.95rem 0.25rem;
+    background:
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.28) 0 6px, transparent 6px 12px),
+        var(--washi);
+    border: none;
+    border-radius: 0;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    clip-path: polygon(0 8%, 4% 0, 8% 10%, 12% 0, 88% 0, 92% 10%, 96% 0, 100% 8%, 100% 92%, 96% 100%, 92% 90%, 88% 100%, 12% 100%, 8% 90%, 4% 100%, 0 92%);
+    font-family: var(--dl-hand);
+    font-weight: 700;
+    font-size: 1.2rem;
+    line-height: 1.25;
+    color: var(--dl-ink);
+    transform: rotate(-1deg);
+}
+
+#adventure-log-tab .diary-highlight-chip--1 { --washi: rgba(254, 215, 170, 0.85); transform: rotate(1deg); }
+
+#adventure-log-tab .diary-highlight-chip--2 { --washi: rgba(221, 214, 254, 0.9); transform: rotate(-0.5deg); }
+
+#adventure-log-tab .diary-highlight-chip--3 { --washi: rgba(254, 240, 138, 0.85); transform: rotate(1.4deg); }
+
+/* what we learned: an index card clipped into the diary */
+#adventure-log-tab .learned-today {
+    position: relative;
+    margin: 0;
+    padding: 0.9rem 1rem 0.85rem;
+    border-radius: 0.35rem;
+    border: 1px solid rgba(59, 111, 160, 0.2);
+    background:
+        linear-gradient(180deg, transparent 2.2rem, rgba(220, 38, 38, 0.35) 2.2rem, rgba(220, 38, 38, 0.35) calc(2.2rem + 1px), transparent calc(2.2rem + 1px)),
+        #ffffff;
+    box-shadow: 0 8px 16px -12px rgba(0, 0, 0, 0.45);
+}
+
+#adventure-log-tab .learned-today-title {
+    margin: 0 0 0.75rem;
+    font-family: var(--dl-round);
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #1d4ed8;
+}
+
+#adventure-log-tab .learned-today-chip {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    color: #1e3a8a;
+}
+
+#adventure-log-tab .learned-today-word {
+    background: none;
+    border: none;
+    border-bottom: 2px solid #fcd34d;
+    border-radius: 0;
+    padding: 0 0.15rem;
+    font-family: var(--dl-hand);
+    font-weight: 700;
+    font-size: 1.2rem;
+    color: var(--dl-ink);
+}
+
+/* teacher's note: a sticky note pinned to the page */
+#adventure-log-tab .diary-note {
+    position: relative;
+    align-self: flex-end;
+    width: min(100%, 22rem);
+    margin: 0.3rem 0.4rem 0 0;
+    padding: 1.1rem 1.1rem 0.8rem;
+    background: linear-gradient(180deg, #fff7ae 0%, #fdeb7a 100%);
+    border: none;
+    border-radius: 0.1rem 0.1rem 1.4rem 0.1rem;
+    box-shadow: 0 14px 18px -12px rgba(120, 90, 0, 0.55), inset 0 -10px 16px -14px rgba(120, 90, 0, 0.45);
+    transform: rotate(1.6deg);
+}
+
+.diary-note__pin {
+    position: absolute;
+    top: -0.45rem;
+    left: 50%;
+    width: 0.95rem;
+    height: 0.95rem;
+    border-radius: 50%;
+    transform: translateX(-50%);
+    background: radial-gradient(circle at 35% 30%, #fca5a5, #dc2626 60%, #7f1d1d);
+    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.35);
+}
+
+#adventure-log-tab .diary-note p {
+    margin: 0;
+    font-family: var(--dl-hand);
+    font-weight: 600;
+    font-size: 1.35rem;
+    line-height: 1.2;
+    font-style: normal;
+    color: #3f3104;
+    white-space: pre-line;
+}
+
+#adventure-log-tab .diary-note-author {
+    display: block;
+    margin-top: 0.4rem;
+    text-align: right;
+    font-family: var(--dl-hand);
+    font-weight: 700;
+    font-size: 1.05rem;
+    font-style: normal;
+    letter-spacing: 0;
+    text-transform: none;
+    color: #7c5e04;
+}
+
+#adventure-log-tab .diary-note-author::before { content: '— '; }
+
+#adventure-log-tab .diary-keywords {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 0.7rem;
+    min-width: 0;
+}
+
+#adventure-log-tab .diary-keyword {
+    padding: 0;
+    margin: 0;
+    background: none;
+    border: none;
+    border-radius: 0;
+    font-family: var(--dl-hand);
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: #7a8698;
+}
+
+.diary-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-left: auto;
+}
+
+#adventure-log-tab .diary-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: auto;
+    height: auto;
+    padding: 0.4rem 0.75rem;
+    border-radius: 0.6rem;
+    border: 1.5px solid rgba(31, 47, 70, 0.14);
+    background: rgba(255, 255, 255, 0.75);
+    color: var(--dl-ink);
+    font-family: var(--dl-round);
+    font-weight: 600;
+    font-size: 0.85rem;
+    line-height: 1;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+#adventure-log-tab .diary-action:hover { transform: translateY(-1px); background: #fff; }
+
+#adventure-log-tab .diary-action:focus-visible { outline: 3px solid var(--dl-gold); outline-offset: 2px; }
+
+#adventure-log-tab .diary-action i { font-size: 0.85rem; }
+
+#adventure-log-tab .log-edit-btn i { color: #4338ca; }
+
+#adventure-log-tab .log-note-btn i { color: #ca8a04; }
+
+#adventure-log-tab .log-retry-btn { border-color: rgba(180, 83, 9, 0.35); background: #fffbeb; }
+
+#adventure-log-tab .log-retry-btn i { color: #b45309; }
+
+#adventure-log-tab .log-delete-btn { color: #9f1239; }
+
+#adventure-log-tab .log-delete-btn i { color: #e11d48; }
+
+#adventure-log-tab .log-delete-btn:hover { border-color: rgba(225, 29, 72, 0.4); background: #fff1f2; }
+
+.diary-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 1.25rem 0;
+    background: linear-gradient(180deg, transparent calc(2rem - 1px), var(--dl-rule) calc(2rem - 1px)) 0 0 / 100% 2rem;
+}
+
+.diary-empty__icon {
+    width: 3.6rem;
+    height: 3.6rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 1.4rem;
+    color: var(--dl-cloth);
+    background: #fff;
+    border: 2px dashed rgba(15, 94, 87, 0.35);
+    margin-bottom: 0.4rem;
+}
+
+.diary-empty__title {
+    margin: 0;
+    font-family: var(--dl-hand);
+    font-weight: 700;
+    font-size: 1.8rem;
+    line-height: 1.1;
+    color: var(--dl-ink);
+}
+
+.diary-empty__body {
+    margin: 0;
+    max-width: 26rem;
+    font-size: 0.95rem;
+    color: var(--dl-ink-soft);
+}
+
+/* ─── A LESSON'S SPREAD ────────────────────────────────────────────────────── */
+#adventure-log-tab .diary-page {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    border-radius: 0.5rem;
+    background: linear-gradient(180deg, var(--dl-paper) 0%, #fdf3df 100%);
+    box-shadow:
+        inset 0 0 0 1px rgba(120, 90, 40, 0.16),
+        3px 3px 0 -1px #f3e7cb, -3px 3px 0 -1px #f3e7cb,
+        6px 6px 0 -2px #e2d0a5, -6px 6px 0 -2px #e2d0a5,
+        0 24px 30px -20px rgba(60, 40, 10, 0.55);
+    color: var(--dl-ink);
+}
+
+#adventure-log-tab .diary-side { position: relative; min-width: 0; display: flex; flex-direction: column; padding: 1.5rem 1.8rem 1.2rem; }
+
+#adventure-log-tab .diary-page.is-today .diary-side--left::before {
+    content: 'Today';
+    position: absolute;
+    z-index: 3;
+    top: -0.45rem;
+    right: 2.6rem;
+    padding: 0.85rem 0.6rem 1.2rem;
+    background: linear-gradient(180deg, #ea580c, #c2410c);
+    color: #fff7ed;
+    font-family: var(--dl-round);
+    font-weight: 600;
+    font-size: 0.9rem;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+}
+
+#adventure-log-tab .diary-page.is-today .diary-header { padding-right: 4.6rem; }
+.diary-header { display: flex; align-items: flex-start; gap: 1rem; }
+
+#adventure-log-tab .diary-side--left .diary-image-container { width: min(100%, 21rem); margin: 1.5rem auto 1.1rem; }
+
+/* a page without a picture: the hero's portrait in the same frame */
+.diary-portrait {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    border-radius: 0.1rem;
+    background:
+        repeating-conic-gradient(from 0deg at 50% 54%, rgba(255, 255, 255, 0.26) 0 9deg, transparent 9deg 18deg),
+        radial-gradient(circle at 50% 54%, #ffe9a8 0%, #f3bf55 46%, #2b8d80 47%, var(--dl-cloth) 100%);
+}
+
+.diary-portrait__face {
+    display: grid;
+    place-items: center;
+    width: 46%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #fffaf0;
+    border: 5px solid #fffaf0;
+    box-shadow: 0 0 0 3px var(--dl-gold-deep), 0 12px 18px -8px rgba(60, 40, 10, 0.7);
+    font-size: 2.2rem;
+}
+
+.diary-portrait__face .diary-hero__initial { font-size: 3.4rem; line-height: 1; }
+.diary-portrait__crown { position: absolute; left: 50%; top: 9%; font-size: 2rem; color: #ffd24d; transform: translateX(-50%) rotate(-6deg); text-shadow: 0 2px 0 #7c4a03; }
+.diary-portrait__news { margin: 0; padding: 0 0.3rem 0.4rem; font-size: 0.88rem; line-height: 1.35; text-align: center; color: var(--dl-ink-soft); }
+
+#adventure-log-tab .diary-side--left .diary-keywords { justify-content: center; margin-top: auto; }
+#adventure-log-tab .diary-side--right .diary-hero { align-self: flex-end; max-width: 100%; margin-bottom: 1.1rem; }
+#adventure-log-tab .diary-text::first-letter { font-family: var(--dl-round); font-weight: 700; font-size: 1.7em; line-height: 1; color: var(--dl-cloth); }
+#adventure-log-tab .diary-footer { display: flex; margin-top: auto; padding-top: 1.1rem; }
+
+/* a page the teacher was just sent to */
+#adventure-log-tab .diary-page.is-spotlit::before {
+    content: '';
+    position: absolute;
+    z-index: 4;
+    inset: -8px;
+    border-radius: 0.9rem;
+    box-shadow: 0 0 0 5px var(--dl-gold), 0 0 26px 8px rgba(226, 169, 59, 0.6);
+    pointer-events: none;
+    animation: diary-spotlight 2.2s ease both;
+}
+
+@keyframes diary-spotlight { 0%, 100% { opacity: 0; } 22%, 55% { opacity: 1; } }
+
+#adventure-log-tab .diary-page.pop-in-start { animation: al-page-laid 0.55s cubic-bezier(0.22, 1, 0.36, 1) calc(0.2s + var(--i, 0) * 0.1s) both; }
+@keyframes al-page-laid { from { opacity: 0; transform: translateY(26px) rotate(-0.7deg); } }
+
+/* nothing here yet, no class, or an older month on its way */
+#adventure-log-tab .diary-page.empty { display: block; padding: 2.2rem 2rem; text-align: center; }
+
+/* idle motion rests while a window lies over the book */
+#adventure-log-tab.is-resting :is(.al-quill, .al-ribbon, .al-primary-btn::after, .campfire-entry *, .diary-awaiting__quill, .diary-doodle__icon--writing) { animation-play-state: paused !important; }
+
+/* ─── PROJECTOR ────────────────────────────────────────────────────────────── */
+@media (min-width: 1600px) {
+    .al-room { max-width: 84rem; }
+    .al-side, #adventure-log-tab .diary-side { padding-left: 2.4rem; padding-right: 2.4rem; }
+    .al-land { margin-left: -2.4rem; margin-right: -2.4rem; min-height: 14rem; }
+    .al-hall__sign { font-size: 1.2rem; }
+    .al-tool__title { font-size: 1.2rem; }
+    .al-tool__status { font-size: 0.98rem; }
+    .al-title__name { font-size: 3.1rem; }
+    .al-today-title { font-size: 1.6rem; }
+    #adventure-log-tab .diary-text { font-size: 1.2rem; }
+    #adventure-log-tab .diary-side--left .diary-image-container { width: min(100%, 25rem); }
+}
+
+/* ─── TABLET AND PHONE: one page after the other ───────────────────────────── */
+@media (max-width: 860px) {
+    #adventure-log-tab .diary-page { grid-template-columns: minmax(0, 1fr); }
+    #adventure-log-tab .diary-side--left { padding-bottom: 0.6rem; }
+    #adventure-log-tab .diary-side--right { padding-top: 0.6rem; }
+    #adventure-log-tab .diary-side::after { display: none; }
+    #adventure-log-tab .diary-side--right .diary-hero { align-self: flex-start; }
+}
+
+@media (max-width: 700px) {
+    .al-cover { padding: 0.5rem 0.5rem 0.7rem; border-radius: 0.9rem; }
+    .al-cover__corner { width: 2.2rem; height: 2.2rem; }
+    .al-desk-page { grid-template-columns: minmax(0, 1fr); }
+    .al-side { padding: 1.1rem 1.1rem 1.2rem; }
+    .al-side--month { padding-bottom: 0; }
+    .al-side::after, .al-ribbon { display: none; }
+    .al-title__name { font-size: 2rem; }
+    .al-land { min-height: 9rem; margin: 0.3rem -1.1rem 0; }
+    .al-hall { width: 38%; padding: 0 0.5rem 0.5rem 0; }
+    .al-hall__sign { padding: 0.45rem 0.6rem; font-size: 0.9rem; }
+    .al-primary-actions { gap: 0.5rem; }
+    .al-tool { min-width: 0; padding: 0.7rem 0.3rem 0.6rem; }
+    .al-tool__title { font-size: 0.95rem; }
+    .al-tool__status { font-size: 0.8rem; }
+    .al-stop { --size: 2.5rem; }
+    .al-trail.is-long .al-stop { --size: 1.9rem; }
+    .al-trail.is-long .al-stop__day { font-size: 0.83rem; min-width: 1.4rem; padding: 0.05rem 0.2rem; }
+    .al-month-tabs-wrap { padding: 0 1.6rem; }
+    .al-title__tagline { display: none; }
+    .al-desk-month { margin-top: 0.5rem; padding-top: 0.55rem; }
+    .al-desk-month-name { font-size: 1.5rem; }
+    .al-desk-stats { gap: 0.15rem 0.9rem; }
+    .al-today-head { gap: 0.8rem; margin-bottom: 0.9rem; padding-right: 2.6rem; }
+    .al-today-head .diary-datestamp { width: 3.7rem; }
+    .al-today-head .diary-datestamp__day { font-size: 1.6rem; }
+    .al-today-title { font-size: 1.1rem; }
+    .al-today-hint { font-size: 0.98rem; font-weight: 500; line-height: 1.3; }
+    .al-leaf { left: 0; width: 100%; }
+    #adventure-log-tab .diary-side { padding-left: 1.1rem; padding-right: 1.1rem; }
+    .diary-datestamp { width: 3.7rem; }
+    .diary-datestamp__day { font-size: 1.6rem; }
+    #adventure-log-tab .diary-title { font-size: 1.3rem; }
+    #adventure-log-tab .diary-action { min-height: 44px; }
+    #adventure-log-tab .diary-note { width: 100%; margin-right: 0; }
+}
+
+@media (max-width: 420px) {
+    .al-quill { right: 0.5rem; width: 2.6rem; height: 3.5rem; }
+}
+
+/* The phone shell pads every .bg-white card in this tab; keep the diary's own paper edges. */
+body.gcq-mobile #adventure-log-tab .diary-page .bg-white { padding: 0 !important; }
+
+@media (prefers-reduced-motion: reduce) {
+    .al-leaf, .al-stop, .al-quill, .al-ribbon,
+    #adventure-log-tab .diary-page.pop-in-start,
+    #adventure-log-tab .diary-page.is-spotlit::before,
+    .diary-doodle__icon--writing { animation: none !important; }
+    .al-stop__face, .diary-polaroid, .al-tool, .al-tool__icon, .al-hall__sign { transition: none; }
+}

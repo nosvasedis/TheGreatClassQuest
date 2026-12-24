@@ -118,7 +118,6 @@
 }
 
 .tab-sign--award    { --ts-tag-ink: #9d174d; --ts-tag-accent: #f472b6; }
-.tab-sign--log      { --ts-tag-ink: #115e59; --ts-tag-accent: #d4a017; }
 .tab-sign--scroll   { --ts-tag-ink: #831843; --ts-tag-accent: #b45309; }
 .tab-sign--calendar { --ts-tag-ink: #1e3a8a; --ts-tag-accent: #3b82f6; }
 .tab-sign--arena    { --ts-tag-ink: #6b3a12; --ts-tag-accent: #d97706; }
@@ -130,10 +129,6 @@
     margin-top: 2.2rem;
 }
 
-@keyframes tab-sign-sway {
-    0%, 100% { transform: rotate(-0.8deg); }
-    50% { transform: rotate(0.8deg); }
-}
 
 @keyframes tab-sign-twinkle {
     0%, 100% { opacity: 0.35; transform: scale(0.8); }
@@ -244,87 +239,14 @@
 .tab-sign--award .tab-sign__ribbon--l { left: calc(50% - 2.9rem); transform: rotate(14deg); }
 .tab-sign--award .tab-sign__ribbon--r { right: calc(50% - 2.9rem); transform: rotate(-14deg); }
 
-/* ── Adventure Log: stitched leather journal ────────────────────────────── */
 
-.tab-sign--log {
-    --ts-title: linear-gradient(180deg, #fffbeb 0%, #fde68a 42%, #f5b93a 70%, #b7791f 100%);
-    --ts-title-shadow: drop-shadow(0 2px 0 #042f2e) drop-shadow(0 0 12px rgba(251, 191, 36, 0.28));
-}
 
-.tab-sign--log .tab-sign__board {
-    padding: 0.85rem clamp(2rem, 5.5vw, 3.8rem) 0.95rem calc(clamp(2rem, 5.5vw, 3.8rem) + 0.6rem);
-    border-radius: 0.5rem 1.1rem 1.1rem 0.5rem;
-    background:
-        radial-gradient(ellipse 60% 80% at 30% 15%, rgba(255, 255, 255, 0.13), transparent 70%),
-        radial-gradient(circle at 20% 80%, rgba(0, 0, 0, 0.12) 0 1px, transparent 2px) 0 0 / 7px 7px,
-        linear-gradient(180deg, #0f766e 0%, #115e59 55%, #0b3f3b 100%);
-    box-shadow:
-        0 0 0 2px #042f2e,
-        inset 0 2px 0 rgba(255, 255, 255, 0.16),
-        inset 0 -3px 0 rgba(0, 0, 0, 0.25),
-        0 14px 28px rgba(4, 47, 46, 0.32),
-        0 4px 10px rgba(4, 47, 46, 0.28);
-}
 
-.tab-sign--log .tab-sign__board::before { /* saddle stitching */
-    content: '';
-    position: absolute;
-    inset: 6px 7px 6px 1.3rem;
-    z-index: 0;
-    border: 2px dashed rgba(253, 230, 138, 0.55);
-    border-radius: 0.35rem 0.8rem 0.8rem 0.35rem;
-}
 
-.tab-sign--log .tab-sign__spine {
-    position: absolute;
-    z-index: 2;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 0.95rem;
-    border-radius: 0.5rem 0 0 0.5rem;
-    background:
-        repeating-linear-gradient(180deg, transparent 0 22%, rgba(253, 230, 138, 0.55) 22% 26%, transparent 26% 48%),
-        linear-gradient(90deg, #042f2e, #0b3f3b 60%, #134e4a);
-    box-shadow: inset -2px 0 0 rgba(0, 0, 0, 0.3);
-}
 
-.tab-sign--log .tab-sign__kicker { color: #99f6e4; }
 
-.tab-sign--log .tab-sign__corner {
-    position: absolute;
-    z-index: 2;
-    right: -2px;
-    width: 1.4rem;
-    height: 1.4rem;
-    background: linear-gradient(135deg, var(--ts-brass-light), var(--ts-brass) 50%, var(--ts-brass-dark));
-    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
-}
 
-.tab-sign--log .tab-sign__corner--t {
-    top: -2px;
-    border-top-right-radius: 1.1rem;
-    clip-path: polygon(0 0, 100% 0, 100% 100%, calc(100% - 5px) 100%, calc(100% - 5px) 5px, 0 5px);
-}
 
-.tab-sign--log .tab-sign__corner--b {
-    bottom: -2px;
-    border-bottom-right-radius: 1.1rem;
-    clip-path: polygon(0 calc(100% - 5px), calc(100% - 5px) calc(100% - 5px), calc(100% - 5px) 0, 100% 0, 100% 100%, 0 100%);
-}
-
-.tab-sign--log .tab-sign__bookmark {
-    position: absolute;
-    z-index: 0;
-    bottom: -1.7rem;
-    right: 22%;
-    width: 1rem;
-    height: 2.4rem;
-    background: linear-gradient(90deg, #c2410c, #f97316 50%, #c2410c);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
-    transform-origin: 50% 0;
-    animation: tab-sign-sway 5s ease-in-out infinite;
-}
 
 /* ── Scholar's Scroll: parchment on rollers ─────────────────────────────── */
 
@@ -619,7 +541,6 @@
     .tab-sign--calendar .tab-sign__ring { height: 1.35rem; }
     .tab-sign--calendar .tab-sign__ring--l { left: 12%; }
     .tab-sign--calendar .tab-sign__ring--r { right: 12%; }
-    .tab-sign--log .tab-sign__board { padding-left: 2.2rem; padding-right: 1.8rem; }
     .tab-sign--scroll .tab-sign__board { padding-left: 1.9rem; padding-right: 1.9rem; }
     .tab-sign--calendar .tab-sign__board,
     .tab-sign--settings .tab-sign__board { padding-left: 2.3rem; padding-right: 2.3rem; }

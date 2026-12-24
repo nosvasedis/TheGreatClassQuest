@@ -9,6 +9,8 @@ import { getLeaderboardEffectiveLeague } from '../../state.js';
 import { getQuestLeagueDefinition } from '../../constants.js';
 import { setQuestHeaderLeague } from './questHeader.mjs';
 import { renderLearnedTodayHtml } from '../../features/learnedToday.js';
+import { pageTurn, patchList, trailPath, trailStops } from './diaryBook.mjs';
+import { restWhenCovered } from '../../utils/restWhenCovered.mjs';
 import { mountCampfireEntry } from '../../features/campfireEntry.js';
 import { getCrownControlState, isAwaitingAdventurePage, normalizeChroniclerText } from '../../features/adventurePageCore.mjs';
 
@@ -73,12 +75,16 @@ function findHeroStudent(log) {
     return students.find((s) => s.classId === log.classId && String(s.name || '').trim().toLowerCase() === heroName) || null;
 }
 
+function heroFaceHtml(student) {
+    return student?.avatar
+        ? `<img src="${escapeDiaryHtml(student.avatar)}" alt="" class="diary-hero__img" loading="lazy" decoding="async">`
+        : `<span class="diary-hero__initial">${student ? escapeDiaryHtml(String(student.name || '?').trim().charAt(0).toUpperCase()) : '<i class="fas fa-users"></i>'}</span>`;
+}
+
 function renderHeroSticker(log) {
     const heroLabel = escapeDiaryHtml(log.hero || 'The Class Team');
     const student = findHeroStudent(log);
-    const portrait = student?.avatar
-        ? `<img src="${escapeDiaryHtml(student.avatar)}" alt="" class="diary-hero__img" loading="lazy" decoding="async">`
-        : `<span class="diary-hero__initial">${student ? escapeDiaryHtml(String(student.name || '?').trim().charAt(0).toUpperCase()) : '<i class="fas fa-users"></i>'}</span>`;
+    const portrait = heroFaceHtml(student);
     return `
         <div class="diary-hero" title="Hero of the Day: ${heroLabel}">
             <span class="diary-hero__portrait">${portrait}<i class="fas fa-crown diary-hero__crown" aria-hidden="true"></i></span>
@@ -128,6 +134,21 @@ function renderDiaryArtwork(log, entryMode) {
                     : isWaitingOnAi
                         ? 'The Chronicler is writing and painting this page.'
                         : 'No picture for this day.';
+    // A page without a picture shows its hero, framed like the other photographs.
+    if (!isWaitingOnAi && artworkStatus !== 'generating') {
+        const news = entryMode === 'manual' && !['removed', 'failed'].includes(artworkStatus) ? '' : helperCopy;
+        return `
+        <figure class="diary-image-container diary-polaroid diary-polaroid--hero">
+            <span class="diary-tape diary-tape--tl" aria-hidden="true"></span>
+            <span class="diary-tape diary-tape--br" aria-hidden="true"></span>
+            <div class="diary-portrait" aria-hidden="true">
+                <span class="diary-portrait__face">${heroFaceHtml(findHeroStudent(log))}</span>
+                <i class="fas fa-crown diary-portrait__crown"></i>
+            </div>
+            <figcaption class="diary-polaroid__caption">${escapeDiaryHtml(log.hero || 'The Class Team')}</figcaption>
+            ${news ? `<p class="diary-portrait__news">${news}</p>` : ''}
+        </figure>`;
+    }
     return `
         <figure class="diary-image-container diary-doodle ${isWaitingOnAi ? 'is-waiting' : ''}">
             <span class="diary-tape diary-tape--tl" aria-hidden="true"></span>
@@ -154,6 +175,51 @@ function renderDiaryMonthStats(logs) {
     ].join('');
 }
 
+/** The month's trail on the left page: one stop per page, the hero's face on it; a tap opens the page. */
+function renderDiaryTrail(logs) {
+    const trailEl = document.getElementById('adventure-log-trail');
+    if (!trailEl) return;
+    const stops = trailStops(canUseFeature('adventureLog') ? logs : [], (log) => Number(utils.parseFlexibleDate(log.date)) || 0);
+    const today = utils.getTodayDateString();
+    const html = `<svg class="al-trail__line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${trailPath()}" vector-effect="non-scaling-stroke"/></svg>` +
+        stops.map(({ log, x, y }, i) => {
+            const date = utils.parseFlexibleDate(log.date);
+            const day = date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : log.date;
+            const label = escapeDiaryHtml(`${day} · ${log.hero || 'The Class Team'}${isAwaitingAdventurePage(log) ? ' · blank page' : ''}`);
+            return `<button type="button" class="al-stop${log.date === today ? ' is-today' : ''}${isAwaitingAdventurePage(log) ? ' is-blank' : ''}" data-trail-log="${escapeDiaryHtml(log.id)}" style="--x:${x}%;--y:${y}%;--i:${i}" title="${label}" aria-label="${label}"><span class="al-stop__face">${heroFaceHtml(findHeroStudent(log))}</span><b class="al-stop__day">${date?.getDate?.() || ''}</b></button>`;
+        }).join('');
+    if (trailEl.__html !== html) {
+        trailEl.classList.toggle('is-long', stops.length > 7);
+        trailEl.innerHTML = html;
+        trailEl.__html = html;
+    }
+    if (!trailEl.dataset.bound) {
+        trailEl.dataset.bound = '1';
+        trailEl.addEventListener('click', (event) => {
+            const stop = event.target.closest('[data-trail-log]');
+            if (stop) focusDiaryPage(stop.dataset.trailLog);
+        });
+    }
+}
+
+/** One leaf turns when another month is opened: forward for a later month, back for an earlier one. */
+let shownMonth = '';
+function turnDiaryLeaf(month) {
+    const way = pageTurn(shownMonth, month);
+    shownMonth = month;
+    const page = document.querySelector('#adventure-log-tab .al-desk-page');
+    if (!way || !page) return;
+    page.classList.remove('is-turning', 'is-turning-back');
+    void page.offsetWidth;
+    page.classList.add(way > 0 ? 'is-turning' : 'is-turning-back');
+}
+
+function dateStampHtml(date) {
+    return `<span class="diary-datestamp__wd">${date ? date.toLocaleDateString('en-GB', { weekday: 'short' }) : ''}</span>
+                    <span class="diary-datestamp__day">${date ? date.getDate() : '?'}</span>
+                    <span class="diary-datestamp__mon">${date ? date.toLocaleDateString('en-GB', { month: 'short' }) : ''}</span>`;
+}
+
 function formatMonthKey(monthKey, style = 'long') {
     const [m, y] = String(monthKey || '').split('-').map(Number);
     if (!m || !y) return '';
@@ -169,6 +235,7 @@ function syncDiaryMonthTabs() {
     const nameEl = document.getElementById('adventure-log-month-name');
     if (!monthFilter) return;
     const current = monthFilter.value;
+    turnDiaryLeaf(current);
     if (nameEl) nameEl.textContent = formatMonthKey(current, 'long') || ' ';
     if (!tabsEl) return;
     tabsEl.querySelectorAll('.al-month-tab').forEach((tab) => {
@@ -186,7 +253,7 @@ function renderDiaryMonthTabs(monthKeys, currentMonth) {
     if (!tabsEl || !monthFilter) return;
     // Oldest on the left, like divider tabs along the edge of the diary.
     const ordered = [...monthKeys].reverse();
-    tabsEl.innerHTML = ordered.map((monthKey, index) => {
+    const tabsHtml = ordered.map((monthKey, index) => {
         const [m, y] = monthKey.split('-').map(Number);
         const prevYear = index > 0 ? Number(ordered[index - 1].split('-')[1]) : null;
         const showYear = index === 0 || prevYear !== y || m === 1;
@@ -197,6 +264,7 @@ function renderDiaryMonthTabs(monthKeys, currentMonth) {
                 ${isNow ? '<span class="al-month-tab__now">now</span>' : ''}
             </button>`;
     }).join('');
+    if (tabsEl.__html !== tabsHtml) { tabsEl.innerHTML = tabsHtml; tabsEl.__html = tabsHtml; }
     if (!tabsEl.dataset.bound) {
         tabsEl.dataset.bound = '1';
         tabsEl.addEventListener('click', (event) => {
@@ -242,15 +310,13 @@ function getLatestQuestAssignment(classId) {
 }
 
 function questBoardStatusHtml(classId) {
-    if (!classId) return 'Choose a class to set its next quest';
+    if (!classId) return 'Homework and tests';
     const latest = getLatestQuestAssignment(classId);
-    if (!latest) return 'Nothing on the board yet. Set the next lesson\'s quest';
+    if (!latest) return 'Nothing set for the next lesson yet';
 
     const parts = [];
     const setAt = latest.createdAt?.seconds ? new Date(latest.createdAt.seconds * 1000) : null;
-    const text = String(latest.text || '').replace(/\s+/g, ' ').trim();
-    if (text) parts.push(`<span class="al-tool__quote">“${escapeDiaryHtml(text.length > 60 ? `${text.slice(0, 57)}…` : text)}”</span>`);
-    if (setAt) parts.push(`set ${escapeDiaryHtml(describeDaysAgo(setAt))}`);
+    if (setAt) parts.push(`Set ${escapeDiaryHtml(describeDaysAgo(setAt))}`);
 
     const testDate = latest.testData?.date ? utils.parseFlexibleDate(latest.testData.date) : null;
     const chip = testDate instanceof Date && !Number.isNaN(testDate.getTime()) && startOfLocalDay(testDate) >= startOfLocalDay(new Date())
@@ -260,7 +326,7 @@ function questBoardStatusHtml(classId) {
 }
 
 function attendanceStatusText(classId) {
-    if (!classId) return 'Choose a class to open its register';
+    if (!classId) return 'Who was there';
     const today = utils.getTodayDateString();
     const away = (state.get('allAttendanceRecords') || []).filter((record) => record.classId === classId && utils.datesMatch(record.date, today)).length;
     if (away > 0) return `${away} ${away === 1 ? 'hero is' : 'heroes are'} away today`;
@@ -274,7 +340,7 @@ export function refreshAdventureLogClassTools() {
     renderClassTools(state.get('globalSelectedClassId'), canUseFeature('advancedAttendance'));
 }
 
-/** Quest Board + Attendance: in-page class tools under the diary desk. */
+/** Quest Board + Attendance: in-page class tools, two of the three cards on the right page. */
 function renderClassTools(classId, hasAdvancedAttendance) {
     const toolsEl = document.querySelector('#adventure-log-tab .al-tools');
     const boardBtn = document.getElementById('quest-assignment-btn');
@@ -284,6 +350,8 @@ function renderClassTools(classId, hasAdvancedAttendance) {
     if (boardBtn) {
         boardBtn.disabled = !classId;
         const status = document.getElementById('quest-assignment-btn-status');
+        // The card says when it was set; the words themselves are one hover (or one tap) away.
+        boardBtn.title = String((classId && getLatestQuestAssignment(classId)?.text) || '').replace(/\s+/g, ' ').trim();
         if (status) status.innerHTML = questBoardStatusHtml(classId);
     }
     if (registerBtn) {
@@ -292,7 +360,6 @@ function renderClassTools(classId, hasAdvancedAttendance) {
         const status = document.getElementById('attendance-chronicle-btn-status');
         if (status) status.textContent = attendanceStatusText(classId);
     }
-    toolsEl.classList.toggle('al-tools--single', !hasAdvancedAttendance);
 }
 
 function isOwnActiveLog(log) {
@@ -326,6 +393,12 @@ export function syncAdventureLogTodayControls() {
         }
     }
     if (hintEl) hintEl.textContent = hasAdventureLog ? control.hint : '';
+    const now = new Date();
+    const stamp = document.getElementById('adventure-log-today-stamp');
+    const stampHtml = dateStampHtml(now);
+    if (stamp && stamp.__html !== stampHtml) { stamp.innerHTML = stampHtml; stamp.__html = stampHtml; }
+    const title = document.getElementById('adventure-log-today-title');
+    if (title) title.textContent = `Today, ${now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`;
 }
 
 /** Scrolls the diary to a page and lets it glow for a moment (used after crowning / writing). */
@@ -345,6 +418,7 @@ export async function renderAdventureLogTab() {
 
     if (!monthFilter) return;
 
+    restWhenCovered(document.getElementById('adventure-log-tab'));
     const classVal = state.get('globalSelectedClassId');
     mountCampfireEntry(document.querySelector('.al-primary-actions'), classVal);
     state.get('currentLogFilter').classId = classVal;
@@ -394,9 +468,10 @@ export async function renderAdventureLogTab() {
 
     const currentMonth = utils.getDDMMYYYY(new Date()).substring(3);
 
-    monthFilter.innerHTML = availableMonths.map(monthKey => {
+    const optionsHtml = availableMonths.map(monthKey => {
         return `<option value="${monthKey}">${formatMonthKey(monthKey, 'long')}</option>`;
     }).join('');
+    if (monthFilter.__html !== optionsHtml) { monthFilter.innerHTML = optionsHtml; monthFilter.__html = optionsHtml; }
 
     monthFilter.value = monthVal || currentMonth;
     state.get('currentLogFilter').month = monthFilter.value;
@@ -407,7 +482,7 @@ export async function renderAdventureLogTab() {
 }
 
 /** A crowned page with no story yet: the hero sticker, a blank page and the ways to write it. */
-function renderAwaitingDiaryEntry(log, animationClass) {
+function renderAwaitingDiaryEntry(log) {
     const dateObj = utils.parseFlexibleDate(log.date);
     const validDate = dateObj && !isNaN(dateObj.getTime());
     const displayDate = validDate ? dateObj.toLocaleDateString('en-GB', { weekday: 'long', month: 'long', day: 'numeric' }) : escapeDiaryHtml(log.date);
@@ -420,37 +495,36 @@ function renderAwaitingDiaryEntry(log, animationClass) {
             <button type="button" class="log-write-btn diary-awaiting__btn diary-awaiting__btn--manual" data-log-id="${log.id}" data-write-mode="manual"><i class="fas fa-feather-alt" aria-hidden="true"></i><span>Write it myself</span></button>
         </div>` : '';
     return `
-        <article class="${animationClass} diary-page--awaiting${isToday ? ' is-today' : ''}" data-log-id="${log.id}" data-entry-mode="awaiting">
-            <span class="diary-page__binding" aria-hidden="true"></span>
-            <header class="diary-header">
-                <div class="diary-datestamp" aria-hidden="true">
-                    <span class="diary-datestamp__wd">${validDate ? dateObj.toLocaleDateString('en-GB', { weekday: 'short' }) : ''}</span>
-                    <span class="diary-datestamp__day">${validDate ? dateObj.getDate() : '?'}</span>
-                    <span class="diary-datestamp__mon">${validDate ? dateObj.toLocaleDateString('en-GB', { month: 'short' }) : ''}</span>
-                </div>
-                <div class="diary-heading">
-                    <p class="diary-date">${isToday ? 'Today · ' : ''}${displayDate}</p>
-                    <h3 class="diary-title">${isToday ? 'A page waiting for its story' : 'This page was never written'}</h3>
-                    <div class="diary-meta"><span class="diary-stamp diary-stamp--amber"><i class="fas fa-bookmark" aria-hidden="true"></i>Blank page</span></div>
-                </div>
-                ${renderHeroSticker(log)}
-            </header>
-            <div class="diary-awaiting">
-                <span class="diary-awaiting__quill" aria-hidden="true"><i class="fas fa-feather-alt"></i></span>
-                <p class="diary-awaiting__text">${hero} wears the crown${isToday ? ' today' : ''}. ${canWrite ? 'How shall this page be written?' : 'The story has not been written yet.'}</p>
-                ${writeButtons}
+        <article class="diary-page diary-page--awaiting${isToday ? ' is-today' : ''}" data-log-id="${log.id}" data-entry-mode="awaiting">
+            <div class="diary-side diary-side--left">
+                <header class="diary-header">
+                    <div class="diary-datestamp" aria-hidden="true">${dateStampHtml(validDate ? dateObj : null)}</div>
+                    <div class="diary-heading">
+                        <p class="diary-date">${isToday ? 'Today · ' : ''}${displayDate}</p>
+                        <h3 class="diary-title">${isToday ? 'A page waiting for its story' : 'This page was never written'}</h3>
+                        <div class="diary-meta"><span class="diary-stamp diary-stamp--amber"><i class="fas fa-bookmark" aria-hidden="true"></i>Blank page</span></div>
+                    </div>
+                </header>
+                ${renderDiaryArtwork({ ...log, imageUrl: '', imageBase64: '', artworkStatus: '', generationStatus: '' }, 'manual')}
             </div>
-            <footer class="diary-footer">
-                <div class="diary-keywords"></div>
-                <div class="diary-actions">
-                    <button type="button" class="log-delete-btn diary-action bubbly-button" data-log-id="${log.id}" title="Remove this page"><i class="fas fa-trash-alt" aria-hidden="true"></i><span>Remove</span></button>
+            <div class="diary-side diary-side--right">
+                ${renderHeroSticker(log)}
+                <div class="diary-awaiting">
+                    <span class="diary-awaiting__quill" aria-hidden="true"><i class="fas fa-feather-alt"></i></span>
+                    <p class="diary-awaiting__text">${hero} wears the crown${isToday ? ' today' : ''}. ${canWrite ? 'How shall this page be written?' : 'The story has not been written yet.'}</p>
+                    ${writeButtons}
                 </div>
-            </footer>
+                <footer class="diary-footer">
+                    <div class="diary-actions">
+                        <button type="button" class="log-delete-btn diary-action bubbly-button" data-log-id="${log.id}" title="Remove this page"><i class="fas fa-trash-alt" aria-hidden="true"></i><span>Remove</span></button>
+                    </div>
+                </footer>
+            </div>
         </article>`;
 }
 
-function renderDiaryEntry(log, animationClass) {
-    if (isAwaitingAdventurePage(log)) return renderAwaitingDiaryEntry(log, animationClass);
+function renderDiaryEntry(log) {
+    if (isAwaitingAdventurePage(log)) return renderAwaitingDiaryEntry(log);
     const dateObj = utils.parseFlexibleDate(log.date);
     const validDate = dateObj && !isNaN(dateObj.getTime());
     const displayDate = validDate ? dateObj.toLocaleDateString('en-GB', { weekday: 'long', month: 'long', day: 'numeric' }) : escapeDiaryHtml(log.date);
@@ -473,50 +547,46 @@ function renderDiaryEntry(log, animationClass) {
     const actionBtn = (cls, icon, label, title) => `<button type="button" class="${cls} diary-action bubbly-button" data-log-id="${log.id}" title="${title}"><i class="fas ${icon}" aria-hidden="true"></i><span>${label}</span></button>`;
 
     return `
-        <article class="${animationClass}${isToday ? ' is-today' : ''}" data-log-id="${log.id}" data-entry-mode="${entryMode}">
-            <span class="diary-page__binding" aria-hidden="true"></span>
-            <header class="diary-header">
-                <div class="diary-datestamp" aria-hidden="true">
-                    <span class="diary-datestamp__wd">${validDate ? dateObj.toLocaleDateString('en-GB', { weekday: 'short' }) : ''}</span>
-                    <span class="diary-datestamp__day">${validDate ? dateObj.getDate() : '?'}</span>
-                    <span class="diary-datestamp__mon">${validDate ? dateObj.toLocaleDateString('en-GB', { month: 'short' }) : ''}</span>
-                </div>
-                <div class="diary-heading">
-                    <p class="diary-date">${isToday ? 'Today · ' : ''}${displayDate}</p>
-                    <h3 class="diary-title">${title}</h3>
-                    <div class="diary-meta">
-                        ${getAdventureLogGenerationBadge(log)}
-                        <span class="diary-meta__item"><i class="fas ${entryMode === 'ai' ? 'fa-wand-magic-sparkles' : 'fa-pen-nib'}" aria-hidden="true"></i>${entryMode === 'ai' ? 'Written by the Chronicler' : 'Written by hand'}</span>
-                        ${totalStars ? `<span class="diary-meta__item"><i class="fas fa-star" aria-hidden="true"></i>${totalStars} stars earned</span>` : ''}
+        <article class="diary-page${isToday ? ' is-today' : ''}" data-log-id="${log.id}" data-entry-mode="${entryMode}">
+            <div class="diary-side diary-side--left">
+                <header class="diary-header">
+                    <div class="diary-datestamp" aria-hidden="true">${dateStampHtml(validDate ? dateObj : null)}</div>
+                    <div class="diary-heading">
+                        <p class="diary-date">${isToday ? 'Today · ' : ''}${displayDate}</p>
+                        <h3 class="diary-title">${title}</h3>
+                        <div class="diary-meta">
+                            ${getAdventureLogGenerationBadge(log)}
+                            <span class="diary-meta__item"><i class="fas ${entryMode === 'ai' ? 'fa-wand-magic-sparkles' : 'fa-pen-nib'}" aria-hidden="true"></i>${entryMode === 'ai' ? 'Written by the Chronicler' : 'Written by hand'}</span>
+                            ${totalStars ? `<span class="diary-meta__item"><i class="fas fa-star" aria-hidden="true"></i>${totalStars} stars earned</span>` : ''}
+                        </div>
                     </div>
-                </div>
-                ${renderHeroSticker(log)}
-            </header>
-            <div class="diary-body">
+                </header>
                 ${renderDiaryArtwork(log, entryMode)}
+                ${keywordsHtml ? `<div class="diary-keywords">${keywordsHtml}</div>` : ''}
+            </div>
+            <div class="diary-side diary-side--right">
+                ${renderHeroSticker(log)}
                 <div class="diary-text-content">
                     <p class="diary-text">${escapeDiaryHtml(normalizeChroniclerText(log.text))}</p>
                     ${highlightsHtml ? `<ul class="diary-highlights" aria-label="Highlights">${highlightsHtml}</ul>` : ''}
                     ${renderLearnedTodayHtml(log.learnedToday)}
                     ${noteHtml}
                 </div>
+                <footer class="diary-footer">
+                    <div class="diary-actions">
+                        ${shouldShowAdventureLogRetry(log) ? actionBtn('log-retry-btn', 'fa-rotate-right', 'Retry', 'Ask the Chronicler to try again') : ''}
+                        ${canEditAdventureLog(log) ? actionBtn('log-edit-btn', 'fa-pen', 'Edit', 'Edit this page') : ''}
+                        ${actionBtn('log-note-btn', 'fa-sticky-note', log.note ? 'Note' : 'Add note', log.note ? 'Edit your note' : 'Add a note')}
+                        ${actionBtn('log-delete-btn', 'fa-trash-alt', 'Remove', 'Remove this page')}
+                    </div>
+                </footer>
             </div>
-            <footer class="diary-footer">
-                <div class="diary-keywords">${keywordsHtml}</div>
-                <div class="diary-actions">
-                    ${shouldShowAdventureLogRetry(log) ? actionBtn('log-retry-btn', 'fa-rotate-right', 'Retry', 'Ask the Chronicler to try again') : ''}
-                    ${canEditAdventureLog(log) ? actionBtn('log-edit-btn', 'fa-pen', 'Edit', 'Edit this page') : ''}
-                    ${actionBtn('log-note-btn', 'fa-sticky-note', log.note ? 'Note' : 'Add note', log.note ? 'Edit your note' : 'Add a note')}
-                    ${actionBtn('log-delete-btn', 'fa-trash-alt', 'Remove', 'Remove this page')}
-                </div>
-            </footer>
         </article>`;
 }
 
 function renderDiaryEmptyPage(icon, title, body) {
     return `
         <div class="diary-page empty">
-            <span class="diary-page__binding" aria-hidden="true"></span>
             <div class="diary-empty">
                 <span class="diary-empty__icon" aria-hidden="true"><i class="fas ${icon}"></i></span>
                 <p class="diary-empty__title">${title}</p>
@@ -535,12 +605,14 @@ export async function renderAdventureLog() {
 
     if (!currentLogFilter.classId) {
         renderDiaryMonthStats([]);
+        renderDiaryTrail([]);
         feed.innerHTML = renderDiaryEmptyPage('fa-book', 'Choose a class', 'Pick a class from the header to open its diary.');
         return;
     }
 
     // --- FIX: ON-DEMAND FETCHING FOR HISTORICAL LOGS ---
     let logsForClass = [];
+    const wanted = { classId: currentLogFilter.classId, month: currentLogFilter.month };
     const [month, year] = currentLogFilter.month.split('-').map(Number);
     const viewMonthStart = new Date(year, month - 1, 1);
     const thirtyDaysAgo = new Date();
@@ -567,7 +639,11 @@ export async function renderAdventureLog() {
         }
     }
 
+    // Another class or month was opened while this one was still being fetched.
+    if (state.get('currentLogFilter').classId !== wanted.classId || state.get('currentLogFilter').month !== wanted.month) return;
+
     renderDiaryMonthStats(logsForClass);
+    renderDiaryTrail(logsForClass);
 
     if (logsForClass.length === 0) {
         const selectedMonthDisplay = formatMonthKey(currentLogFilter.month, 'long');
@@ -578,23 +654,18 @@ export async function renderAdventureLog() {
     // Sort descending by date
     logsForClass.sort((a, b) => utils.parseFlexibleDate(b.date) - utils.parseFlexibleDate(a.date));
 
-    // Track if this is a re-render (to skip animations)
-    const existingEntries = feed.querySelectorAll('.diary-page[data-log-id]');
-    const isReRender = existingEntries.length > 0;
-    const existingLogIds = isReRender ? Array.from(existingEntries).map(el => el.dataset.logId) : [];
+    // Only a page that is new or changed is drawn; the others keep their elements.
+    const fresh = patchList(feed, logsForClass.map((log) => ({ id: log.id, html: renderDiaryEntry(log) })), (html) => {
+        const holder = document.createElement('template');
+        holder.innerHTML = html.trim();
+        return holder.content.firstElementChild;
+    });
 
-    feed.innerHTML = logsForClass.map(log => {
-        // Only animate if this is a new entry (not already in DOM)
-        const isNewEntry = !isReRender || !existingLogIds.includes(log.id);
-        return renderDiaryEntry(log, isNewEntry ? 'diary-page pop-in-start' : 'diary-page');
-    }).join('');
-
-    // Only animate NEW pages
-    const pages = feed.querySelectorAll('.diary-page.pop-in-start');
-    pages.forEach((page, index) => {
-        setTimeout(() => {
-            page.classList.remove('pop-in-start');
-        }, 50 + (index * 80));
+    // New pages are laid down one after the other; those further down are simply there.
+    [...feed.children].filter((page) => fresh.includes(page.dataset.logId)).slice(0, 3).forEach((page, index) => {
+        page.style.setProperty('--i', index);
+        page.classList.add('pop-in-start');
+        page.addEventListener('animationend', (event) => { if (event.target === page) page.classList.remove('pop-in-start'); });
     });
 }
 

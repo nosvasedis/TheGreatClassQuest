@@ -3,6 +3,7 @@
  * laptops; .tm-stage--lite, reduced motion and the lite flag drop the entrance shows. */
 
 /* ─── Shared ──────────────────────────────────────────────────────────────── */
+.gcq-tico { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.2em; flex: none; }
 .ct-shell {
     position: relative;
     display: flex;
@@ -166,6 +167,7 @@
     animation: tm-flag 3.2s ease-in-out infinite;
     transform-origin: 50% 0;
 }
+.tm-empty__banners .gcq-tico { width: 2.15rem; height: 2.15rem; display: block; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.22)); }
 .tm-empty__banners span:nth-child(2) { animation-delay: -0.8s; }
 .tm-empty__banners span:nth-child(3) { animation-delay: -1.6s; }
 .tm-empty__banners span:nth-child(4) { animation-delay: -2.4s; }
@@ -190,6 +192,7 @@
     color: #fff;
 }
 .tm-team__emoji { width: 2.2rem; height: 2.2rem; border-radius: 0.8rem; display: grid; place-items: center; background: rgba(255, 255, 255, 0.25); font-size: 1.3rem; }
+.tm-team__emoji .gcq-tico { width: 1.6rem; height: 1.6rem; display: block; }
 .tm-team__name { flex: 1; font-size: 1.15rem; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2); }
 .tm-team__rename { width: 1.8rem; height: 1.8rem; border-radius: 999px; display: grid; place-items: center; flex: none; background: rgba(255, 255, 255, 0.25); color: #fff; font-size: 0.81rem; transition: transform 0.12s ease, background-color 0.15s ease; }
 .tm-team__rename:hover { transform: rotate(-12deg) scale(1.1); background: rgba(255, 255, 255, 0.4); }
@@ -276,7 +279,8 @@
     white-space: nowrap;
 }
 .tm-stage__team header .font-title { overflow: hidden; text-overflow: ellipsis; }
-.tm-stage__emoji { font-size: 1.4em; }
+.tm-stage__emoji { font-size: 1.4em; display: inline-flex; align-items: center; }
+.tm-stage__emoji .gcq-tico { width: 1.15em; height: 1.15em; display: block; }
 .tm-stage__team ul { list-style: none; margin: 0; padding: clamp(0.5rem, 1.4vh, 1rem) 1rem; display: flex; flex-direction: column; gap: 0.35em; font-size: max(1.05rem, var(--tm-name)); }
 .tm-stage__team li { display: flex; align-items: center; gap: 0.5em; font-weight: 700; line-height: 1.1; min-width: 0; }
 .tm-stage__team li span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

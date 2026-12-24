@@ -6,6 +6,7 @@ import '../../styles/class_tools.css';
 import '../../styles/team_look_editor.css';
 import { playSound } from '../../audio.js';
 import { TEAM_ICONS, TEAM_BANNERS, TEAM_NAME_MAX, teamBanner, setTeamLook, cleanTeamName } from '../../features/teamMakerCore.mjs';
+import { teamIconHtml } from '../teamIcons.mjs';
 import { esc, readClassField, saveClassField } from './classTools.js';
 
 const ROOT_ID = 'team-look-editor';
@@ -58,14 +59,14 @@ export function openTeamLookEditor({ classId, index, onSaved = null } = {}) {
     root.innerHTML = `
         <div class="tle__card">
             <header class="tle__head">
-                <span class="tle__emoji" data-tle-preview-emoji aria-hidden="true">${emoji}</span>
+                <span class="tle__emoji" data-tle-preview-emoji aria-hidden="true">${teamIconHtml(emoji)}</span>
                 <span class="tle__title font-title" data-tle-preview-name>${esc(now.name)}</span>
             </header>
             <label class="tle__label" for="tle-name">Team name</label>
             <input id="tle-name" class="tle__input" type="text" maxlength="${TEAM_NAME_MAX}" autocomplete="off" spellcheck="false" value="${esc(now.custom ? now.name : '')}" placeholder="${esc(base.name)}" />
             <p class="tle__label">Icon</p>
             <div class="tle__icons" role="radiogroup" aria-label="Team icon">
-                ${TEAM_ICONS.map((ic) => `<button type="button" class="tle__icon${ic === emoji ? ' is-on' : ''}" role="radio" aria-checked="${ic === emoji}" data-tle-icon="${ic}">${ic}</button>`).join('')}
+                ${TEAM_ICONS.map((ic) => `<button type="button" class="tle__icon${ic === emoji ? ' is-on' : ''}" role="radio" aria-checked="${ic === emoji}" data-tle-icon="${ic}">${teamIconHtml(ic)}</button>`).join('')}
             </div>
             <footer class="tle__foot">
                 <button type="button" class="ct-btn ct-btn--ghost" data-tle-reset title="Back to ${esc(base.emoji)} ${esc(base.name)}"><i class="fas fa-rotate-left"></i> Default</button>
@@ -78,7 +79,7 @@ export function openTeamLookEditor({ classId, index, onSaved = null } = {}) {
     const input = root.querySelector('#tle-name');
     const preview = () => {
         root.querySelector('[data-tle-preview-name]').textContent = cleanTeamName(input.value) || base.name;
-        root.querySelector('[data-tle-preview-emoji]').textContent = emoji;
+        root.querySelector('[data-tle-preview-emoji]').innerHTML = teamIconHtml(emoji);
         root.querySelectorAll('[data-tle-icon]').forEach((b) => {
             const on = b.dataset.tleIcon === emoji;
             b.classList.toggle('is-on', on);

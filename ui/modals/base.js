@@ -502,6 +502,46 @@ let logoPickerButtonByLogo = new Map();
 let logoPickerSelectedButton = null;
 let logoPickerAppliedFilterKey = null;
 let logoPickerGroupEntries = [];
+let classIconMod = null;
+let classIconLoad = null;
+
+function renderClassIcon(icon) {
+    return classIconMod ? classIconMod.classIconHtml(icon) : escapeLogoPickerText(icon);
+}
+
+function ensureClassIconsLoaded() {
+    if (classIconMod) return Promise.resolve(classIconMod);
+    if (!classIconLoad) {
+        classIconLoad = import('../classIcons/index.mjs').then((mod) => {
+            classIconMod = mod;
+            if (logoPickerCatalogMounted) {
+                for (const button of logoPickerButtons) {
+                    button.innerHTML = mod.classIconHtml(button.dataset.logo);
+                }
+                const chips = document.getElementById('logo-picker-categories');
+                if (chips) {
+                    for (const chip of chips.querySelectorAll('[data-logo-icon]')) {
+                        chip.innerHTML = mod.classIconHtml(chip.dataset.logoIcon);
+                    }
+                }
+                const list = document.getElementById('logo-picker-list');
+                if (list) {
+                    for (const iconEl of list.querySelectorAll('.logo-picker-group__title > [data-logo-icon]')) {
+                        iconEl.innerHTML = mod.classIconHtml(iconEl.dataset.logoIcon);
+                    }
+                }
+                const preview = document.getElementById('logo-picker-preview');
+                if (preview) preview.innerHTML = mod.classIconHtml(getLogoPickerCurrentLogo());
+            }
+            return mod;
+        }).catch((error) => {
+            console.warn('Class icons could not be loaded:', error);
+            classIconLoad = null;
+            return null;
+        });
+    }
+    return classIconLoad;
+}
 
 function wireLogoPickerControls() {
     if (logoPickerWired) return;
@@ -544,32 +584,33 @@ function wireLogoPickerControls() {
 
 function applyLogoPickerChoice(logo) {
     if (!logo) return;
+    const html = renderClassIcon(logo);
     if (logoPickerTarget === 'edit') {
         const input = document.getElementById('edit-class-logo');
         const button = document.getElementById('edit-logo-picker-btn');
         if (input) input.value = logo;
-        if (button) button.innerText = logo;
+        if (button) button.innerHTML = html;
         return;
     }
     if (logoPickerTarget === 'setup') {
         const input = document.getElementById('setup-class-logo');
         const preview = document.getElementById('setup-class-logo-preview');
         if (input) input.value = logo;
-        if (preview) preview.textContent = logo;
+        if (preview) preview.innerHTML = html;
         return;
     }
     if (logoPickerTarget === 'secretary') {
         const input = document.getElementById('class-desk-logo');
         const button = document.getElementById('class-desk-logo-btn');
         if (input) input.value = logo;
-        if (button) button.innerText = logo;
+        if (button) button.innerHTML = html;
         document.dispatchEvent(new CustomEvent('class-desk-logo-picked', { detail: { logo } }));
         return;
     }
     const input = document.getElementById('class-logo');
     const button = document.getElementById('logo-picker-btn');
     if (input) input.value = logo;
-    if (button) button.innerText = logo;
+    if (button) button.innerHTML = html;
 }
 
 function getLogoPickerCurrentLogo() {
@@ -591,7 +632,10 @@ function ensureLogoPickerCatalog() {
     const list = document.getElementById('logo-picker-list');
     const chips = document.getElementById('logo-picker-categories');
     if (!list || !chips) return;
-    if (logoPickerCatalogMounted && logoPickerButtons.length) return;
+    if (logoPickerCatalogMounted && logoPickerButtons.length) {
+        ensureClassIconsLoaded();
+        return;
+    }
 
     chips.innerHTML = [
         { id: 'all', label: 'All', icon: '✨' },
@@ -601,7 +645,7 @@ function ensureLogoPickerCatalog() {
             icon: category.icon
         }))
     ].map((chip) => (
-        `<button type="button" class="logo-picker-chip" data-logo-category="${chip.id}" aria-pressed="false"><span aria-hidden="true">${chip.icon}</span><span>${escapeLogoPickerText(chip.label)}</span></button>`
+        `<button type="button" class="logo-picker-chip" data-logo-category="${chip.id}" aria-pressed="false"><span data-logo-icon="${escapeLogoPickerText(chip.icon)}" aria-hidden="true">${renderClassIcon(chip.icon)}</span><span>${escapeLogoPickerText(chip.label)}</span></button>`
     )).join('');
 
     list.innerHTML = constants.classLogoCategories.map((category) => {
@@ -610,10 +654,10 @@ function ensureLogoPickerCatalog() {
             const search = [item.emoji, item.name, category.id, category.label, ...item.keywords]
                 .join(' ')
                 .toLowerCase();
-            return `<button type="button" class="logo-select-btn" data-logo="${item.emoji}" data-search="${escapeLogoPickerText(search)}" title="${label}" aria-label="${label}" aria-pressed="false">${item.emoji}</button>`;
+            return `<button type="button" class="logo-select-btn" data-logo="${item.emoji}" data-search="${escapeLogoPickerText(search)}" title="${label}" aria-label="${label}" aria-pressed="false">${renderClassIcon(item.emoji)}</button>`;
         }).join('');
         return `<section class="logo-picker-group" data-group="${category.id}">
-            <h3 class="logo-picker-group__title"><span aria-hidden="true">${category.icon}</span>${escapeLogoPickerText(category.label)}</h3>
+            <h3 class="logo-picker-group__title"><span data-logo-icon="${escapeLogoPickerText(category.icon)}" aria-hidden="true">${renderClassIcon(category.icon)}</span>${escapeLogoPickerText(category.label)}</h3>
             <div class="logo-picker-grid">${buttons}</div>
         </section>`;
     }).join('');
@@ -633,6 +677,7 @@ function ensureLogoPickerCatalog() {
         });
     }
     logoPickerCatalogMounted = true;
+    ensureClassIconsLoaded();
 }
 
 function syncLogoPickerChips() {
@@ -648,7 +693,7 @@ function syncLogoPickerChips() {
 function syncLogoPickerSelection() {
     const selectedLogo = getLogoPickerCurrentLogo();
     const preview = document.getElementById('logo-picker-preview');
-    if (preview) preview.textContent = selectedLogo;
+    if (preview) preview.innerHTML = renderClassIcon(selectedLogo);
 
     // Only the previous and the new selection change; touching all ~400 tiles invalidates their style.
     const next = logoPickerButtonByLogo.get(selectedLogo) || null;

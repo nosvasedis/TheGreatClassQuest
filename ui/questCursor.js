@@ -68,6 +68,7 @@ export function setupQuestCursor() {
     let frame = null;
     let pointer = null;
     let pointerHit = null;
+    let looking = 0;
     let raf = 0;
     let assetsReady = false;
     let nativePixelRatio = 0;
@@ -199,6 +200,15 @@ export function setupQuestCursor() {
     function schedule() {
         if (!raf) raf = requestAnimationFrame(() => refresh());
     }
+    // Something changed elsewhere on the page. Is another element under the pointer now? Asked once, on the
+    // next frame: asked at every change, it makes the page measure itself in the middle of a tap.
+    function look() {
+        if (raf || looking) return;
+        looking = requestAnimationFrame(() => {
+            looking = 0;
+            if (pointer && pointer !== 'touch' && document.elementFromPoint(pointer.x, pointer.y) !== pointerHit) refresh();
+        });
+    }
     function move(event) {
         if (event.pointerType !== 'mouse') {
             hide();
@@ -295,7 +305,7 @@ export function setupQuestCursor() {
         }
         // Background animations must not recalculate the cursor. Recheck only
         // when an unrelated UI change actually puts another element under it.
-        if (document.elementFromPoint(pointer.x, pointer.y) !== pointerHit) schedule();
+        look();
     });
     observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true,
         attributeFilter: ['class', 'style', 'disabled', 'readonly', 'aria-disabled', 'aria-busy', 'hidden', 'inert', 'data-cursor-busy'] });

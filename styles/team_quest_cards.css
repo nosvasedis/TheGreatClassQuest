@@ -13,7 +13,7 @@
 @media (min-width: 1024px) {
     #class-leaderboard-tab { --tq-around: 17rem; margin-top: -1.2rem; }
     #class-leaderboard-tab > div:has(.tq-board--map) { max-width: none; }
-    #class-leaderboard-tab > div:has(.tq-board--map) > div:last-child { padding-inline: 0; }
+    #class-leaderboard-tab > div:has(.tq-board--map) > .px-4 { padding-inline: 0; }
     .tq-board--map .tq-board__race { width: min(92.5%, max(52rem, calc((100dvh - var(--tq-around)) * 16 / 9))); margin: 0 auto; }
     .tq-board--map .tq-living-map { max-width: none; margin-block: 1.15rem 0.9rem; }
 

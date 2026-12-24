@@ -144,29 +144,52 @@ let dustTimer = 0;
 function dropPixieDust() {
     if (document.hidden) return;
     document.querySelectorAll('.gcq-pixie-lane').forEach((lane) => {
-        if (lane.style.opacity === '0' || lane.childElementCount > 24) return;
+        if (lane.style.opacity === '0') return;
         const pixie = lane.querySelector('.gcq-pixie');
         if (!pixie) return;
+        const now = performance.now();
+        const free = specksOf(lane).find((s) => s.until < now);
+        if (!free) return;
+        const speck = free.el;
         const box = lane.getBoundingClientRect();
         if (!box.width) return;
         if (Number(getComputedStyle(pixie).opacity) < 0.6) return;
         const at = pixie.getBoundingClientRect();
-        const speck = document.createElement('i');
-        const spark = Math.random() < 0.14;
-        speck.className = spark ? 'gcq-pixie-speck gcq-pixie-speck--spark' : 'gcq-pixie-speck';
         speck.style.left = `${(at.left + at.width / 2 - box.left + (Math.random() * 6 - 3)).toFixed(1)}px`;
         speck.style.top = `${(at.top + at.height * 0.62 - box.top + (Math.random() * 3)).toFixed(1)}px`;
         speck.style.setProperty('--dx', `${(Math.random() * 8 - 4).toFixed(1)}px`);
         speck.style.setProperty('--fall', `${(9 + Math.random() * 8).toFixed(1)}px`);
-        speck.style.animationDuration = `${Math.round(850 + Math.random() * 450)}ms`;
-        speck.addEventListener('animationend', () => speck.remove(), { once: true });
-        lane.prepend(speck); // under her, never over her face
-        window.setTimeout(() => speck.remove(), 2000);
+        free.until = now + free.ms;
+        free.fall ||= speck.getAnimations?.()[0];
+        if (!free.fall) return;
+        free.fall.currentTime = 0;
+        free.fall.play();
     });
+}
+
+// The same nine specks fall again and again. Adding and removing one six times a second made the
+// browser look through the whole page each time, on every tab.
+const SPECKS_PER_LANE = 9;
+const specks = new Map();
+
+function specksOf(lane) {
+    if (!specks.has(lane)) {
+        const pool = Array.from({ length: SPECKS_PER_LANE }, (_, i) => {
+            const el = document.createElement('i');
+            el.className = i === 4 ? 'gcq-pixie-speck gcq-pixie-speck--spark' : 'gcq-pixie-speck';
+            const ms = Math.round(850 + Math.random() * 450);
+            el.style.animationDuration = `${ms}ms`;
+            return { el, ms, until: 0, fall: null };
+        });
+        lane.prepend(...pool.map((s) => s.el)); // under her, never over her face
+        specks.set(lane, pool);
+    }
+    return specks.get(lane);
 }
 
 /** Starts the header Lumi's stardust (once; safe to call again). */
 export function startPixieDust() {
     if (dustTimer || reduceMotion()) return;
-    dustTimer = window.setInterval(dropPixieDust, DUST_EVERY_MS);
+    // On the next frame, when the page is being measured anyway: a reading of its own costs twice.
+    dustTimer = window.setInterval(() => { if (!document.hidden) requestAnimationFrame(dropPixieDust); }, DUST_EVERY_MS);
 }

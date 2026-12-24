@@ -17,7 +17,9 @@ function place(dock) {
     if (!ind) return;
     const dockBox = dock.getBoundingClientRect();
     if (!btn || !dockBox.width) {
-        dock.classList.add('m-dock--no-ind');
+        // toggle, not add: add() counts as a change even when the class is there, which woke the
+        // observer below on every frame for as long as the dock was hidden (any computer).
+        dock.classList.toggle('m-dock--no-ind', true);
         return;
     }
     // Sit exactly behind the icon (fonts and safe areas move it, so measure rather than guess).

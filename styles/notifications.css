@@ -21,10 +21,11 @@
     pointer-events: none;
 }
 
-/* Two characters live in the same corner: the Market Keeper and a familiar with news. Stand above the one, beside the other. */
+/* Two characters live in the same corner: the Market Keeper and a familiar with news. Stand above the one, beside the other.
+   The full path (>) matters: a loose body:has(.x) makes the browser search the whole page whenever anything appears anywhere. */
 @media (min-width: 1024px) {
-    body:has(.mm-keeper-float.is-here) #toast-container { bottom: 17.5rem; }
-    body:has(.fam-notice-stack > *) #toast-container { left: calc(min(360px, 100vw - 32px) + 32px); }
+    body:has(> #app-root > #app-screen > main > #shop-tab > .mm-keeper-float.is-here) #toast-container { bottom: 17.5rem; }
+    body:has(> .fam-notice-stack > *) #toast-container { left: calc(min(360px, 100vw - 32px) + 32px); }
 }
 
 @keyframes herald-in {

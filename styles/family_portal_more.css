@@ -506,7 +506,7 @@ body.gcq-mobile #parent-screen:not(.hidden) {
     max-height: 100vh;
     max-height: 100dvh;
 }
-html:has(body.gcq-family),
+html:has(> body.gcq-family),
 body.gcq-family {
     background: #fffcf6;
 }

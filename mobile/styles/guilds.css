@@ -1,66 +1,8 @@
 /* Mobile Guild Hall (body.gcq-mobile only) */
 
-/* ── Intro copy ──────────────────────────────────────────────────────────── */
-body.gcq-mobile #guilds-tab > .max-w-7xl {
-    padding: 0 0.35rem;
-}
-
-body.gcq-mobile #guilds-tab .m-guild-blurb,
-body.gcq-mobile #guilds-tab .text-center > p.text-lg {
-    font-size: 0.88rem !important;
-    line-height: 1.4 !important;
-    max-width: 20.5rem;
-    margin: 0.35rem auto 0 !important;
-    padding: 0 0.65rem;
-    color: #64748b !important;
-}
-
-body.gcq-mobile #guilds-tab .text-center {
-    margin-bottom: 0.75rem !important;
-}
-
-body.gcq-mobile #guilds-tab .floating-icon {
-    font-size: 2.55rem !important;
-    filter: drop-shadow(0 8px 18px rgba(245, 158, 11, 0.45));
-    animation: m-guild-icon-float 4.2s ease-in-out infinite;
-}
-
-@keyframes m-guild-icon-float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-6px); }
-}
-
-/* ── The hall goes edge to edge; banners sit two by two (styles/guild_hall.css) ── */
-body.gcq-mobile .guild-hall-scene {
-    max-width: 100%;
-    margin: 0 0.25rem;
-    border-radius: 1.25rem;
-}
-
-body.gcq-mobile .guild-hall-scene-content {
-    padding: 0.9rem 0.65rem 1rem;
-}
-
-body.gcq-mobile .gh-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-body.gcq-mobile .gh-chapter { grid-column: 1 / -1; order: -1; justify-self: stretch; }
-body.gcq-mobile .gh-chapter__text { flex: 1; }
-body.gcq-mobile .gh-action,
-body.gcq-mobile .gh-info,
-body.gcq-mobile .gh-banner__anthem,
-body.gcq-mobile .gh-ds__spotlight { min-height: 0 !important; }
-body.gcq-mobile .gh-action { min-height: 2.8rem !important; padding-right: 0.7rem; }
-body.gcq-mobile .gh-action__title { font-size: 0.8rem; }
-body.gcq-mobile .gh-banners { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.3rem 0.7rem; }
-body.gcq-mobile .gh-race__row {
-    grid-template-columns: 2.2rem minmax(0, 1fr) auto;
-    grid-template-areas: 'place guild total' 'track track track';
-    row-gap: 0.4rem;
-}
-body.gcq-mobile .gh-race__place { grid-area: place; }
-body.gcq-mobile .gh-race__guild { grid-area: guild; }
-body.gcq-mobile .gh-race__track { grid-area: track; }
-body.gcq-mobile .gh-race__total { grid-area: total; }
-body.gcq-mobile .gh-race__row--head { display: none; }
+/* The hall is one responsive layout (styles/guild_hall.css); these are the phone shell's own needs. */
+body.gcq-mobile .guild-hall-scene { max-width: 100%; margin: 0 0.25rem; }
+body.gcq-mobile :is(.gh-info, .gh-banner__anthem, .gh-ds__spotlight) { min-height: 0 !important; }
 
 /* Every guild's full name shows on its banner: wrap to two lines instead of "DRAGON FL…".
    The fixed two-line box keeps the four banners level. */
@@ -74,19 +16,9 @@ body.gcq-mobile .gh-banner__name {
     text-overflow: clip;
     text-wrap: balance;
     overflow-wrap: anywhere;
-    font-size: 0.84rem;
+    font-size: 1.05rem;
     line-height: 1.12;
 }
-
-/* The chapter card: the month's name wraps rather than running under the "?" stud. */
-body.gcq-mobile .gh-chapter__name { white-space: normal; font-size: 1.02rem; }
-body.gcq-mobile .gh-chapter { align-items: flex-start; }
-body.gcq-mobile .gh-chapter__dial,
-body.gcq-mobile .gh-chapter > .gh-info { align-self: center; }
-
-/* Fortune's Wheel / Guild Stats chips: the title may take two short lines. */
-body.gcq-mobile .gh-action { min-width: 0; }
-body.gcq-mobile .gh-action__title { white-space: normal; line-height: 1.1; }
 
 /* Small studs keep their look but get a finger-sized hit area. */
 body.gcq-mobile .gh-info { position: relative; }
@@ -116,10 +48,4 @@ body.gcq-mobile .guild-lore-close {
 body.gcq-mobile .guild-lore-overlay {
     padding-left: 1.7rem;
     padding-right: 1.7rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    body.gcq-mobile #guilds-tab .floating-icon {
-        animation: none !important;
-    }
 }

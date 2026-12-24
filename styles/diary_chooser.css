@@ -44,7 +44,7 @@
     position: relative;
     width: min(100%, 44rem);
     margin: auto;
-    padding: 4.4rem 1.8rem 1.5rem;
+    padding: 5.9rem 1.8rem 1.5rem;
     border-radius: 1.4rem;
     text-align: center;
     color: var(--dc-ink);
@@ -209,7 +209,7 @@
 
 .dc-kicker {
     margin: 0;
-    font-size: 0.62rem;
+    font-size: 0.79rem;
     font-weight: 800;
     letter-spacing: 0.22em;
     text-transform: uppercase;
@@ -261,14 +261,14 @@
     gap: 0.35rem;
     padding: 0.28rem 0.7rem;
     border-radius: 999px;
-    font-size: 0.82rem;
+    font-size: 0.86rem;
     font-weight: 600;
     color: var(--dc-cloth-dark);
     background: rgba(15, 94, 87, 0.08);
     border: 1px solid rgba(15, 94, 87, 0.18);
 }
 
-.dc-ink li i { color: var(--dc-gold-deep); font-size: 0.75rem; }
+.dc-ink li i { color: var(--dc-gold-deep); font-size: 0.83rem; }
 
 .dc-ink--quiet {
     display: block;
@@ -372,7 +372,7 @@
     min-width: 1.5rem;
     padding: 0.05rem 0.35rem;
     border-radius: 0.35rem;
-    font-size: 0.72rem;
+    font-size: 0.82rem;
     font-weight: 700;
     color: var(--dc-ink-soft);
     background: rgba(31, 47, 70, 0.06);
@@ -392,7 +392,7 @@
     gap: 0.25rem;
     padding: 0.1rem 0.45rem;
     border-radius: 999px;
-    font-size: 0.7rem;
+    font-size: 0.82rem;
     font-weight: 700;
     color: #3b2604;
     background: linear-gradient(135deg, #fcd88a, var(--dc-gold));
@@ -472,8 +472,13 @@
 /* ─── phones ────────────────────────────────────────────────────────────────── */
 @media (max-width: 640px) {
     .diary-chooser-overlay { padding: 4.6rem 0.75rem 0.75rem; align-items: flex-start; }
-    .dc-sheet { padding: 4.2rem 1.1rem 1.2rem; }
-    .dc-title { font-size: 1.4rem; }
+    /* the phone shell cuts a window at its own edge, so the hero stands inside the sheet */
+    .dc-sheet { padding: 9.6rem 1.1rem 1.2rem; }
+    .dc-sheet::before { height: 5.6rem; }
+    .dc-head { top: 1.9rem; }
+    .dc-medallion { width: 5.4rem; height: 5.4rem; }
+    .dc-title { font-size: 1.35rem; }
+    .dc-ink { margin: 0.55rem 0 0.8rem; }
     .dc-choices { grid-template-columns: 1fr; gap: 0.7rem; }
     .dc-choice { padding: 1rem 0.9rem; }
     .dc-choice__key { display: none; }
@@ -561,17 +566,6 @@
 
 .diary-awaiting__btn--manual i { color: #fcd34d; }
 
-/* a page the teacher was just sent to */
-#adventure-log-tab .diary-page.is-spotlit {
-    animation: diary-spotlight 2.2s ease both;
-}
-
-@keyframes diary-spotlight {
-    0% { box-shadow: 0 0 0 0 rgba(226, 169, 59, 0); }
-    25% { box-shadow: 0 0 0 6px rgba(226, 169, 59, 0.55), 0 24px 40px -22px rgba(60, 40, 10, 0.6); }
-    100% { box-shadow: 0 0 0 0 rgba(226, 169, 59, 0), 0 18px 30px -20px rgba(60, 40, 10, 0.55); }
-}
-
 /* the crown button glints while a hero is waiting to be crowned */
 .al-desk .al-primary-btn--log[data-mode="crown"] { overflow: hidden; }
 
@@ -608,7 +602,7 @@
 }
 
 .apw-ideas__label {
-    font-size: 0.75rem;
+    font-size: 0.83rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     color: var(--dl-ink-soft, #56657a);
@@ -620,7 +614,7 @@
 .apw-chip {
     padding: 0.28rem 0.65rem;
     border-radius: 999px;
-    font-size: 0.8rem;
+    font-size: 0.85rem;
     font-weight: 600;
     color: var(--dl-cloth-dark, #0b3f3b);
     background: #fffdf7;

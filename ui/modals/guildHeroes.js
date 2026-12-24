@@ -593,7 +593,7 @@ function _wheelView(guild) {
             </section>
             <ol class="gsp-finds">${finds.slice(0, 12).map((r, i) => {
                 const [icon, name] = split(r.segmentLabel);
-                const when = r.at ? r.at.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+                const when = r.at ? r.at.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
                 return `
                 <li class="gsp-find gsp-rarity--${_esc(r.rarity || 'common')}" style="--i:${Math.min(i + 5, 14)};">
                     <span class="gsp-find__icon" aria-hidden="true">${icon}</span>

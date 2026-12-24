@@ -3,38 +3,8 @@
 export const guildsTabHTML = `
             <div id="guilds-tab" class="app-tab hidden">
 
-                <!-- Title above the framed scene (layout matches other app-tab headers) -->
-                <div class="max-w-7xl mx-auto">
-                    <!-- Tab title: Guild Hall -->
-                    <header class="tab-sign tab-sign--guild">
-                        <div class="tab-sign__piece">
-                            <span class="tab-sign__shield tab-sign__shield--l" aria-hidden="true"><span class="tab-sign__flame"></span><i class="fas fa-chess-rook"></i></span>
-                            <span class="tab-sign__shield tab-sign__shield--r" aria-hidden="true"><span class="tab-sign__flame"></span><i class="fas fa-chess-knight"></i></span>
-                            <div class="tab-sign__board">
-                                <span class="tab-sign__kicker">Glory · Chapters · Crowns</span>
-                                <h2 class="font-title tab-sign__title guild-hall-title">Guild Hall</h2>
-                            </div>
-                        </div>
-                        <p class="tab-sign__tagline">Win the month, take the Crowns. When June comes, one banner will be crowned.</p>
-                    </header>
-                </div>
-
-                <!-- The hall: a night-time great hall drawn in CSS (styles/guild_hall.css) -->
+                <!-- The header, the four alcoves and the Crown Race, built by ui/tabs/guilds.js -->
                 <div class="guild-hall-scene">
-                    <div class="guild-hall-scene-overlay" aria-hidden="true">
-                        <div class="guild-hall-vault"></div>
-                        <div class="guild-hall-motes">
-                            <span style="--x:6%;--d:11s;--dl:0s"></span>
-                            <span style="--x:19%;--d:14s;--dl:3s"></span>
-                            <span style="--x:33%;--d:12s;--dl:6s"></span>
-                            <span style="--x:51%;--d:15s;--dl:1.5s"></span>
-                            <span style="--x:66%;--d:13s;--dl:4.5s"></span>
-                            <span style="--x:81%;--d:11.5s;--dl:7s"></span>
-                            <span style="--x:93%;--d:14.5s;--dl:2.2s"></span>
-                        </div>
-                    </div>
-
-                    <!-- Month banners and the Crown Race, built by ui/tabs/guilds.js -->
                     <div id="guilds-leaderboard-list" class="guild-hall-scene-content"></div>
                 </div>
 

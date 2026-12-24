@@ -69,7 +69,7 @@
 
 .ac-register__kicker {
     margin: 0;
-    font-size: 0.62rem;
+    font-size: 0.79rem;
     font-weight: 800;
     letter-spacing: 0.24em;
     text-transform: uppercase;
@@ -166,7 +166,7 @@
 }
 
 .ac-register-nav__kicker {
-    font-size: 0.68rem;
+    font-size: 0.81rem;
     font-weight: 800;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -191,7 +191,7 @@
     padding: 0.35rem 0.8rem;
     border-radius: 0.3rem;
     background: #ede9fe;
-    border-left: 4px solid #7c3aed;
+    border: 1.5px dashed rgba(124, 58, 237, 0.55);
     color: #4c1d95;
     font-size: 0.85rem;
     font-weight: 600;
@@ -212,12 +212,12 @@
     padding: 0;
     background: none;
     border: none;
-    font-size: 0.8rem;
+    font-size: 0.85rem;
     font-weight: 600;
     color: var(--ar-ink-soft);
 }
 
-#attendance-chronicle-modal .ac-stat-pill i { font-size: 0.72rem; color: var(--ar-cloth); }
+#attendance-chronicle-modal .ac-stat-pill i { font-size: 0.82rem; color: var(--ar-cloth); }
 #attendance-chronicle-modal .ac-stat-pill--violet i { color: #7c3aed; }
 #attendance-chronicle-modal .ac-stat-pill--rose i { color: var(--ar-red); }
 #attendance-chronicle-modal .ac-stat-pill--slate i { color: #64748b; }
@@ -227,7 +227,7 @@
 #attendance-chronicle-modal .ac-month-rail-wrap { display: flex; flex-direction: column; gap: 0.4rem; }
 
 #attendance-chronicle-modal .ac-month-rail-caption {
-    font-size: 0.7rem;
+    font-size: 0.82rem;
     font-weight: 800;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -270,9 +270,9 @@
     transform: none;
 }
 
-#attendance-chronicle-modal .ac-day-chip-wd { font-size: 0.56rem; font-weight: 800; letter-spacing: 0.08em; }
+#attendance-chronicle-modal .ac-day-chip-wd { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; }
 #attendance-chronicle-modal .ac-day-chip-day { font-family: var(--ar-round); font-weight: 600; font-size: 0.95rem; line-height: 1.1; }
-#attendance-chronicle-modal .ac-day-chip-ico { font-size: 0.6rem; opacity: 0.9; }
+#attendance-chronicle-modal .ac-day-chip-ico { font-size: 0.78rem; opacity: 0.9; }
 
 #attendance-chronicle-modal .ac-day-chip--lesson { background: #ecfdf3; color: var(--ar-green); }
 #attendance-chronicle-modal .ac-day-chip--lesson.ac-day-chip--future-lesson { background: repeating-linear-gradient(135deg, #f0fdf4 0 5px, #fff 5px 10px); color: #4d7c5f; }
@@ -307,7 +307,7 @@
 #attendance-chronicle-modal .attendance-summary-card:last-child { border-right: none; }
 
 #attendance-chronicle-modal .attendance-summary-label {
-    font-size: 0.68rem;
+    font-size: 0.81rem;
     font-weight: 800;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -328,7 +328,7 @@
 #attendance-chronicle-modal .attendance-summary-card--rose .attendance-summary-value { color: var(--ar-red); }
 #attendance-chronicle-modal .attendance-summary-card--amber .attendance-summary-value { color: #b45309; }
 
-#attendance-chronicle-modal .attendance-summary-meta { font-size: 0.75rem; color: var(--ar-ink-soft); opacity: 1; }
+#attendance-chronicle-modal .attendance-summary-meta { font-size: 0.83rem; color: var(--ar-ink-soft); opacity: 1; }
 
 /* key */
 #attendance-chronicle-modal .attendance-chronicle-toolbar {
@@ -354,12 +354,12 @@
     border: none;
     border-radius: 0;
     background: none;
-    font-size: 0.78rem;
+    font-size: 0.84rem;
     font-weight: 600;
     color: var(--ar-ink-soft);
 }
 
-#attendance-chronicle-modal .attendance-legend-pill i { width: 1.2rem; height: 1.2rem; display: inline-grid; place-items: center; border-radius: 0.25rem; font-size: 0.62rem; }
+#attendance-chronicle-modal .attendance-legend-pill i { width: 1.2rem; height: 1.2rem; display: inline-grid; place-items: center; border-radius: 0.25rem; font-size: 0.79rem; }
 #attendance-chronicle-modal .attendance-legend-pill--present i { color: var(--ar-green); background: #ecfdf3; }
 #attendance-chronicle-modal .attendance-legend-pill--absent i { color: var(--ar-red); background: #fff; box-shadow: inset 0 0 0 1.5px var(--ar-red); border-radius: 50%; }
 #attendance-chronicle-modal .attendance-legend-pill--map-lesson i { color: var(--ar-green); background: #ecfdf3; }
@@ -425,7 +425,7 @@
     border-bottom: 2px solid var(--ar-grid-strong);
     font-family: var(--ar-round);
     font-weight: 600;
-    font-size: 0.78rem;
+    font-size: 0.84rem;
     letter-spacing: 0.06em;
     color: var(--ar-ink-soft);
     text-transform: uppercase;
@@ -444,7 +444,7 @@
 #attendance-chronicle-modal thead .attendance-student-col { z-index: 8; padding-left: 1rem; text-align: left; background: var(--ar-paper-deep); }
 
 #attendance-chronicle-modal .attendance-date-col { min-width: 3.1rem; }
-#attendance-chronicle-modal .attendance-summary-col { min-width: 5.4rem; font-size: 0.7rem; }
+#attendance-chronicle-modal .attendance-summary-col { min-width: 5.4rem; font-size: 0.82rem; }
 
 #attendance-chronicle-modal .attendance-date-chip {
     display: flex;
@@ -458,8 +458,8 @@
 }
 
 #attendance-chronicle-modal .attendance-date-chip-day { font-family: var(--ar-round); font-weight: 600; font-size: 1.15rem; line-height: 1; color: var(--ar-ink); letter-spacing: 0; }
-#attendance-chronicle-modal .attendance-date-chip-weekday { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.08em; color: var(--ar-ink-soft); }
-#attendance-chronicle-modal .attendance-date-chip-meta { font-family: var(--gcq-font-body); font-size: 0.6rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: #94a3b8; white-space: nowrap; }
+#attendance-chronicle-modal .attendance-date-chip-weekday { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; color: var(--ar-ink-soft); }
+#attendance-chronicle-modal .attendance-date-chip-meta { font-family: var(--gcq-font-body); font-size: 0.78rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: #94a3b8; white-space: nowrap; }
 
 #attendance-chronicle-modal .attendance-date-col--today,
 #attendance-chronicle-modal .attendance-status-cell--today { background: #fffbeb !important; box-shadow: inset 2px 0 0 var(--ar-gold), inset -2px 0 0 var(--ar-gold); }
@@ -473,7 +473,7 @@
     width: 1.4rem;
     height: 1.4rem;
     border-radius: 0.3rem;
-    font-size: 0.62rem;
+    font-size: 0.79rem;
     color: #b6bfcc;
     background: transparent;
 }
@@ -512,7 +512,7 @@
 
 #attendance-chronicle-modal .attendance-student-text { display: flex; flex-direction: column; min-width: 0; text-align: left; }
 #attendance-chronicle-modal .attendance-student-name { font-family: var(--ar-round); font-weight: 600; font-size: 0.98rem; line-height: 1.15; color: var(--ar-ink); letter-spacing: 0; }
-#attendance-chronicle-modal .attendance-student-subtitle { margin-top: 0.05rem; font-size: 0.7rem; font-weight: 600; color: var(--ar-ink-soft); }
+#attendance-chronicle-modal .attendance-student-subtitle { margin-top: 0.05rem; font-size: 0.82rem; font-weight: 600; color: var(--ar-ink-soft); }
 
 #attendance-chronicle-modal .attendance-status-cell,
 #attendance-chronicle-modal .attendance-summary-cell { padding: 0.3rem 0.2rem; }
@@ -573,8 +573,8 @@
     .ac-register__title { font-size: 1.15rem; }
     /* the paper label shrinks to fit beside the close stud instead of sliding under it */
     .ac-register__label { min-width: 0; max-width: 100%; padding: 0.45rem 0.75rem 0.5rem; }
-    .ac-register__kicker { font-size: 0.55rem; letter-spacing: 0.18em; }
-    .ac-register__subtitle { font-size: 0.78rem; }
+    .ac-register__kicker { font-size: 0.78rem; letter-spacing: 0.18em; }
+    .ac-register__subtitle { font-size: 0.84rem; }
     .ac-register__page { padding: 0.9rem 0.75rem 1rem; }
     .ac-register-nav__name { font-size: 1.9rem; }
     #attendance-chronicle-modal .attendance-chronicle-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -587,3 +587,8 @@
 
 /* A make-up lesson's column (Lesson Change slip). */
 .attendance-date-chip-meta--makeup { color: #0b6e63; font-weight: 800; }
+
+/* On a laptop or phone the marks come first; the month's overview follows under them. */
+@media (max-height: 900px) {
+    #attendance-chronicle-modal .ac-register__page > :is(.ac-holiday-banners, .ac-chronicle-stats-row, .ac-month-rail-wrap, .attendance-chronicle-summary-grid) { order: 2; }
+}

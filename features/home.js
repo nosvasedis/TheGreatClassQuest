@@ -17,6 +17,7 @@ import { nextStepHtml, schoolMedalsHtml, toolOrbsHtml, raceCardHtml, storyCardHt
 import { noteHtml } from './homeNotes.mjs';
 import { currentVillageHtml, syncVillage, wakeVillage } from './homeScene.js';
 import { wakeDiaryText } from '../ui/diaryPageLive.js';
+import { writeQuoteWithQuill } from '../ui/quoteWriter.js';
 import { getChronicleExtraPages } from './homeChronicleContext.js';
 import { callGeminiApi } from '../api.js';
 import { canUseFeature } from '../utils/subscription.js';
@@ -204,25 +205,13 @@ function startHomeQuestTimerTicker() {
 function updateHeaderQuote(quote) {
     const container = document.getElementById('header-quote-container');
     const textEl = document.getElementById('header-quote-text');
-    if (container && textEl) {
-        const changed = textEl.innerText !== quote;
-        const wasShown = !container.classList.contains('hidden');
-        if (changed) {
-            textEl.innerText = quote;
-        }
-        container.classList.remove('hidden');
-        // Play the enchanted quill-writing animation on first reveal and whenever a new saying arrives.
-        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        if (!reduced && (changed || !wasShown)) {
-            container.classList.remove('is-writing');
-            void container.offsetWidth;
-            container.classList.add('is-writing');
-            window.clearTimeout(container._gcqWriteTimer);
-            container._gcqWriteTimer = window.setTimeout(() => {
-                container.classList.remove('is-writing');
-            }, 2650);
-        }
-    }
+    if (!container || !textEl) return;
+    const clean = String(quote || '').trim();
+    const wasShown = !container.classList.contains('hidden');
+    const prev = container.dataset.quote ?? (wasShown ? textEl.textContent.trim() : '');
+    const changed = prev !== clean;
+    if (!changed && wasShown) return;
+    writeQuoteWithQuill(container, textEl, clean, { animate: changed || !wasShown });
 }
 
 // --- 2. MAIN RENDER ---

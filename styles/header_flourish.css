@@ -631,17 +631,29 @@ header.header-night .gcq-header-pill.gcq-quote::before {
     50% { transform: scale(0.76) rotate(45deg); }
 }
 
-/* ---------- Enchanted writing quill: writes the daily quote on open, then vanishes in stardust ---------- */
+/* ---------- Real character-tracing enchanted quill (ui/quoteWriter.js) ----------
+   Each letter blooms into ink the exact millisecond the brass nib crosses it; the quill
+   lifts across spaces, reaches up on capitals/ascenders, drops subtle recycled gold dust,
+   flares a spark at the period, and vanishes cleanly. */
+.gcq-qchar {
+    opacity: 0;
+    display: inline;
+    transition: opacity 150ms ease-out;
+}
+.gcq-qchar.is-inked {
+    opacity: 1;
+}
 .gcq-quote__writer {
     display: none;
     position: absolute;
-    z-index: 5;
+    z-index: 6;
     left: 0;
-    bottom: 0.08rem;
+    top: 0;
     width: 1.65rem;
     height: 1.65rem;
     pointer-events: none;
-    transform-origin: 10% 90%;
+    transform-origin: 9% 91%;
+    will-change: transform, opacity;
 }
 .gcq-quote__writer .gcq-hico--quill {
     display: block;
@@ -651,55 +663,52 @@ header.header-night .gcq-header-pill.gcq-quote::before {
 }
 .gcq-quote__inkspark {
     position: absolute;
-    left: -0.18rem;
-    bottom: -0.18rem;
-    width: 0.68rem;
-    height: 0.68rem;
+    z-index: 5;
+    left: 0;
+    top: 0;
+    width: 0.72rem;
+    height: 0.72rem;
     opacity: 0;
+    pointer-events: none;
     background: linear-gradient(135deg, #ffffff, #fde047 48%, #f59e0b);
     clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
     filter: drop-shadow(0 0 4px rgba(253, 224, 120, 0.95));
 }
+.gcq-quote__inkspark.is-pop {
+    animation: gcq-quill-vanish-spark 700ms ease-out both;
+}
+.gcq-qdust {
+    position: absolute;
+    z-index: 4;
+    width: 4px;
+    height: 4px;
+    margin: -2px 0 0 -2px;
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    background: #fde68a;
+    box-shadow: 0 0 4px rgba(253, 224, 120, 0.9);
+}
+.gcq-qdust.is-pop {
+    animation: gcq-qdust-fall 680ms ease-out both;
+}
+@keyframes gcq-qdust-fall {
+    0%   { opacity: 0.95; transform: translate(0, 0) scale(1.1); }
+    100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, 8px)) scale(0.3); }
+}
 .gcq-quote.is-writing {
     transform-origin: 0% 50%;
-    animation: gcq-quote-capsule-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.gcq-quote.is-writing .gcq-quote__text {
-    animation: gcq-quote-write 1750ms cubic-bezier(0.32, 0.08, 0.24, 1) 180ms both;
+    animation: gcq-quote-capsule-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .gcq-quote.is-writing .gcq-quote__writer {
     display: block;
-    animation: gcq-quill-travel 2280ms cubic-bezier(0.32, 0.08, 0.24, 1) 180ms both;
 }
-.gcq-quote.is-writing .gcq-hico--quill {
-    animation: gcq-quill-scribe 300ms ease-in-out 180ms 6;
-}
-.gcq-quote.is-writing .gcq-quote__inkspark {
-    animation: gcq-quill-vanish-spark 700ms ease-out 1910ms both;
-}
-.gcq-quote.is-writing::after {
-    animation: gcq-quote-glint-hover 950ms cubic-bezier(0.45, 0, 0.25, 1) 1860ms both;
+.gcq-quote.is-glint::after {
+    animation: gcq-quote-glint-hover 950ms cubic-bezier(0.45, 0, 0.25, 1) both;
 }
 @keyframes gcq-quote-capsule-in {
-    from { opacity: 0; transform: translateX(-8px) scaleX(0.92); }
+    from { opacity: 0; transform: translateX(-8px) scaleX(0.94); }
     to { opacity: 1; transform: none; }
-}
-@keyframes gcq-quote-write {
-    from { clip-path: inset(0 100% -20% 0); opacity: 0.4; }
-    6% { opacity: 1; }
-    to { clip-path: inset(0 0% -20% 0); opacity: 1; }
-}
-@keyframes gcq-quill-travel {
-    0%   { left: 0%;   opacity: 0; transform: translate(-2px, -8px) rotate(-14deg) scale(0.8); }
-    7%   { left: 0%;   opacity: 1; transform: translate(-2px, 0px) rotate(0deg) scale(1); }
-    77%  { left: 100%; opacity: 1; transform: translate(-2px, 0px) rotate(2deg) scale(1); }
-    88%  { left: 100%; opacity: 0.85; transform: translate(6px, -10px) rotate(18deg) scale(1.06); }
-    100% { left: 100%; opacity: 0; transform: translate(12px, -18px) rotate(26deg) scale(0.55); }
-}
-@keyframes gcq-quill-scribe {
-    0%, 100% { transform: translateY(0) rotate(0deg); }
-    35%      { transform: translateY(-2.5px) rotate(-8deg); }
-    70%      { transform: translateY(0.8px) rotate(4deg); }
 }
 @keyframes gcq-quill-vanish-spark {
     0%   { opacity: 0; transform: scale(0.2) rotate(0deg); }

@@ -34,7 +34,6 @@ function scheduledSlipHtml(test) {
                 <h4 class="ss-slip__title">${esc(test.title || 'Scheduled test')}</h4>
                 ${test.detailLabel ? `<p class="ss-slip__meta"><i class="far fa-calendar" aria-hidden="true"></i> ${esc(test.detailLabel)}</p>` : ''}
                 ${test.curriculum ? `<p class="ss-slip__topics"><b>Topics</b> ${esc(test.curriculum)}</p>` : ''}
-                ${test.hint ? `<p class="ss-slip__hint">${esc(test.hint)}</p>` : ''}
             </div>
             ${test.canLog ? `<button type="button" class="ss-btn ss-btn--seal ss-slip__cta ss-testdesk-log"><i class="fas fa-feather-alt" aria-hidden="true"></i> Log results</button>` : ''}
         </section>`;
@@ -118,7 +117,7 @@ function makeupSlipHtml(group, avatar, page = 0) {
 
 /**
  * @param {object} model
- * @param {object|null} model.scheduled  { title, statusLabel, chipLabel, detailLabel, tone, icon, curriculum, date, canLog, hint }
+ * @param {object|null} model.scheduled  { title, statusLabel, chipLabel, detailLabel, tone, icon, curriculum, date, canLog }
  * @param {Array} model.groups           from buildMakeupGroups
  * @param {boolean} [model.collapsed]
  * @param {(student: object) => string} [model.avatar]
@@ -132,7 +131,7 @@ export function testDeskHtml({ scheduled = null, groups = [], collapsed = false,
     const tone = toMark ? (scheduled.tone || 'orange') : (makeups ? 'amber' : (scheduled?.tone || 'amber'));
     const icon = toMark ? 'clipboard-check' : (makeups ? 'hourglass-half' : (scheduled?.icon || 'clock'));
     const help = makeups
-        ? 'Log a makeup when they sit it, or tap × if none is needed.'
+        ? 'Log a makeup when they sit it. Tap × if none is needed.'
         : (toMark ? 'Anyone you leave out becomes a makeup, listed here.' : 'Announced on the Quest Board.');
     const collapsible = makeups > 0;
     const folded = collapsible && collapsed;
@@ -141,7 +140,6 @@ export function testDeskHtml({ scheduled = null, groups = [], collapsed = false,
         <header class="ss-testdesk__bar">
             <span class="ss-notice__seal" aria-hidden="true"><i class="fas fa-${esc(icon)}"></i></span>
             <div class="ss-notice__body">
-                <p class="ss-notice__kicker"><span>Test desk</span></p>
                 <h4 class="ss-notice__title">${esc(summary)}</h4>
                 <p class="ss-notice__text">${esc(help)}</p>
             </div>

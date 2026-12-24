@@ -86,14 +86,15 @@ export function openTrialHistoryExport(ctx) {
     veil.className = 'thx-veil';
     veil.innerHTML = `
         <div class="thx-sheet" role="dialog" aria-modal="true" aria-labelledby="thx-title">
-            <header class="thx-head">
-                <span class="thx-head__seal" aria-hidden="true"><i class="fas fa-file-pdf"></i></span>
-                <div class="thx-head__text">
-                    <p class="thx-head__kicker">${esc(ctx.classData.name || '')} · Record Book</p>
-                    <h3 id="thx-title" class="thx-head__title">Bind a copy as PDF</h3>
-                </div>
-                <button type="button" class="thx-close" data-thx-close aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
-            </header>
+            <button type="button" class="th-x" data-thx-close aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+            <!-- The binder's press: the pages as they will come out -->
+            <div class="thx-press" aria-hidden="true">
+                <span class="thx-press__screw"></span><span class="thx-press__plate"></span>
+                <span class="thx-press__pages" data-thx-preview><span class="thx-mini"><i></i><i></i><i></i></span></span>
+                <span class="thx-press__bed"></span>
+            </div>
+            <div class="thx-main">
+            <h3 id="thx-title" class="thx-title">Make a PDF<small>${esc(ctx.classData.logo || '')} ${esc(ctx.classData.name || '')}</small></h3>
             <div class="thx-body scrollbar-custom">
                 ${kindsAvailable.length > 1 ? `
                 <fieldset class="thx-field">
@@ -135,9 +136,10 @@ export function openTrialHistoryExport(ctx) {
                 <p class="thx-count" data-thx-count aria-live="polite"></p>
                 <button type="button" class="thx-go" data-thx-go>
                     <span class="thx-go__fill" aria-hidden="true"></span>
-                    <i class="fas fa-feather-alt" aria-hidden="true"></i><span data-thx-go-label>Bind the PDF</span>
+                    <i class="fas fa-feather-alt" aria-hidden="true"></i><span data-thx-go-label>Make the PDF</span>
                 </button>
             </footer>
+            </div>
         </div>`;
     mount.appendChild(veil);
 
@@ -180,6 +182,7 @@ export function openTrialHistoryExport(ctx) {
             b.classList.toggle('is-on', on);
             b.setAttribute('aria-pressed', String(on));
         });
+        $('[data-thx-preview]').firstElementChild.className = `thx-mini thx-mini--${prefs.layout}`;
         $('[data-thx-dates]').classList.toggle('hidden', prefs.period !== 'custom');
         $('[data-thx-perpage]').classList.toggle('hidden', prefs.layout !== 'scholar' || !!chosen.studentId);
         $('[data-thx-perpage-box]').checked = prefs.scholarPerPage;
@@ -193,7 +196,7 @@ export function openTrialHistoryExport(ctx) {
         countEl.innerHTML = model.resultCount
             ? `<b>${groupCountLabel(model)}</b> · <b>${model.resultCount}</b> result${model.resultCount === 1 ? '' : 's'}<small>${esc(p.label)}${archive ? ' · older records will be fetched from the archive' : ''}</small>`
             : archive
-                ? `Nothing loaded yet for this period<small>${esc(p.label)} · the archive will be checked when you bind</small>`
+                ? `Nothing loaded yet for this period<small>${esc(p.label)} · the archive will be checked when you make it</small>`
                 : `No results in this period<small>${esc(p.label)}</small>`;
         goBtn.setAttribute('aria-disabled', String(empty || !kinds().length));
     };
@@ -232,12 +235,13 @@ export function openTrialHistoryExport(ctx) {
 
     const setGo = (label, fraction = null) => {
         $('[data-thx-go-label]').textContent = label;
-        $('.thx-go__fill').style.width = fraction === null ? '0' : `${Math.round(fraction * 100)}%`;
+        $('.thx-go__fill').style.transform = `scaleX(${fraction === null ? 0 : fraction.toFixed(2)})`;
     };
 
     async function bind() {
         if (busy || goBtn.getAttribute('aria-disabled') === 'true') return;
         busy = true;
+        veil.classList.add('is-pressing');
         goBtn.disabled = true;
         const icon = goBtn.querySelector('.fas');
         icon.className = 'fas fa-spinner fa-spin';
@@ -254,7 +258,7 @@ export function openTrialHistoryExport(ctx) {
                 return;
             }
             const blocks = buildPdfBlocks(model, prefs.layout, { scholarPerPage: prefs.scholarPerPage && !chosen.studentId });
-            await printPdf(model, blocks, (done, total) => setGo(`Binding page ${done} of ${total}…`, 0.1 + 0.85 * (done / total)));
+            await printPdf(model, blocks, (done, total) => setGo(`Page ${done} of ${total}…`, 0.1 + 0.85 * (done / total)));
             setGo('Done!', 1);
             ctx.toast('Your Trial History PDF is ready.', 'success');
             busy = false;
@@ -264,9 +268,10 @@ export function openTrialHistoryExport(ctx) {
             ctx.toast('Could not make the PDF. Please try again.', 'error');
         } finally {
             busy = false;
+            veil.classList.remove('is-pressing');
             goBtn.disabled = false;
             icon.className = 'fas fa-feather-alt';
-            if (veil.isConnected) { setGo('Bind the PDF'); refresh(); }
+            if (veil.isConnected) { setGo('Make the PDF'); refresh(); }
         }
     }
 

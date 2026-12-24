@@ -786,7 +786,7 @@ export function getScheduledAssessmentStatus(assignment, options = {}) {
         // The test was sat but no marks are in yet (with marks it would be marked, above).
         statusLabel = 'Ready to mark';
         detailLabel = timeRangeLabel ? `${dateLabel} • ${timeRangeLabel}` : dateLabel;
-        chipLabel = dayDiff === -1 ? 'Sat yesterday' : `Sat ${Math.abs(dayDiff)} days ago`;
+        chipLabel = dayDiff === -1 ? 'Yesterday' : `${Math.abs(dayDiff)} days ago`;
         tone = 'orange';
         icon = 'clipboard-check';
     } else if (phase === 'today') {

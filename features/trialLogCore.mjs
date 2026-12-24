@@ -2,6 +2,8 @@
 // Pure markup + helpers for the Log New Trial marking board (no state, no DOM globals),
 // so the app and the guidebook capture render the exact same rows.
 
+import { owlSvg } from './scholarStudyArt.mjs';
+
 const esc = (value) => String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -91,10 +93,10 @@ export function trialScaleLegendHtml(scheme) {
         const stamps = (scheme.scale || [])
             .map((entry) => `<span class="tl-legend__stamp tl-ink--${gradeToneForPercent(entry.normalizedPercent)}">${esc(entry.label)}</span>`)
             .join('');
-        return `<span class="tl-legend__label">Stamps</span>${stamps}`;
+        return `${stamps}`;
     }
     const max = Number(scheme.maxScore) || 100;
-    return `<span class="tl-legend__label">Scored</span><span class="tl-legend__score">out of <b>${max}</b></span>`;
+    return `<span class="tl-legend__score">Marks out of <b>${max}</b></span>`;
 }
 
 /**
@@ -166,10 +168,24 @@ export function trialRowHtml({ student, scheme, isAbsent = false, wasAbsent = is
 
 /** The one-line tip beside the legend; it depends on how this trial is graded. */
 export function trialTipHtml(scheme) {
-    const how = scheme?.mode === 'qualitative'
-        ? 'Tap a stamp again to clear it.'
-        : 'Type <b class="tl-tip__key">?</b> or <b class="tl-tip__key">-</b> for unmarkable. Press <b class="tl-tip__key">Enter</b> to jump to the next student.';
-    return `<i class="fas fa-lightbulb" aria-hidden="true"></i> Tap <b>Present</b> to mark someone absent, <b>?</b> if it could not be marked. ${how}`;
+    const key = (k) => `<b class="tl-tip__key">${k}</b>`;
+    const stamps = scheme?.mode === 'qualitative' ? (scheme.scale || []).length : 0;
+    const first = stamps ? `<span>${key('1')}–${key(stamps)} stamp</span>` : `<span>${key('Enter')} next</span>`;
+    return `${first}<span>${key('A')} absent</span><span>${key('?')} could not be marked</span>`;
+}
+
+/**
+ * What a key does while the pen is on one row (null = the key keeps its normal meaning).
+ * Numeric papers type their score; stamped papers choose the 1st, 2nd… stamp by its number.
+ */
+export function trialKeyAction(key, { stamps = 0 } = {}) {
+    if (key === 'Enter' && !stamps) return { type: 'next' };
+    if (key === 'ArrowDown') return { type: 'next' };
+    if (key === 'ArrowUp') return { type: 'previous' };
+    if (key === 'a' || key === 'A') return { type: 'absent' };
+    if (UNMARKABLE_KEYS.includes(key)) return { type: 'unmarkable' };
+    if (stamps && /^[1-9]$/.test(key) && Number(key) <= stamps) return { type: 'stamp', index: Number(key) - 1 };
+    return null;
 }
 
 /** The mark a row holds: "?" when flagged unmarkable, else what was stamped or typed. */
@@ -240,7 +256,7 @@ function pendingLeafHtml(date, fallbackIso = '') {
 }
 
 /**
- * Markup for the parchment-and-wax-seal modal shown before Log New Trial when a class
+ * Markup for the owl's letter shown before Log New Trial when a class
  * has one or more ungraded (pending) tests from today or an earlier lesson.
  */
 export function pendingTestPromptHtml({ classData = {}, pendingTests = [], hasDictations = true, selectedIndex = 0 } = {}) {
@@ -249,12 +265,8 @@ export function pendingTestPromptHtml({ classData = {}, pendingTests = [], hasDi
     const safeIdx = Math.min(Math.max(0, Number(selectedIndex) || 0), Math.max(0, list.length - 1));
     const className = String(classData?.name || 'Class').trim();
     const classLogo = String(classData?.logo || '📜').trim();
-    const kicker = multiple ? `${list.length} pending tests` : 'Pending test';
-    const heading = multiple ? 'Pending tests waiting' : 'Log your pending test?';
-    const lead = multiple
-        ? 'This class has ungraded tests waiting for marks. Pick one to jump straight there with its date and title already filled in.'
-        : 'This class has an ungraded test waiting for its marks. Want to go straight there with the date and title already filled in?';
-    const otherLabel = hasDictations ? 'No, log another trial' : 'No, log a different test';
+    const heading = multiple ? `${list.length} tests are waiting for marks` : 'This test is waiting for its marks';
+    const otherLabel = hasDictations ? 'Log something else' : 'Log a different test';
 
     const slipsHtml = list.map((item, idx) => {
         const selected = idx === safeIdx;
@@ -278,26 +290,16 @@ export function pendingTestPromptHtml({ classData = {}, pendingTests = [], hasDi
 
     return `
         <div class="ptp-card pop-in" role="dialog" aria-modal="true" aria-labelledby="pending-test-prompt-title">
-            <span class="ptp-card__glow" aria-hidden="true"></span>
-            <button type="button" class="ptp-close" data-ptp-action="dismiss" aria-label="Close">
-                <i class="fas fa-times" aria-hidden="true"></i>
-            </button>
-            <div class="ptp-seal" aria-hidden="true">
-                <i class="fas fa-clipboard-check"></i>
-            </div>
-            <p class="ptp-kicker">${esc(kicker)}</p>
-            <h2 id="pending-test-prompt-title" class="ptp-title font-title">${esc(heading)}</h2>
-            <p class="ptp-class"><span aria-hidden="true">${esc(classLogo)}</span><span>${esc(className)}</span></p>
-            <p class="ptp-lead">${esc(lead)}</p>
-            <div class="ptp-slips" role="${multiple ? 'radiogroup' : 'group'}" aria-label="Pending tests">${slipsHtml}</div>
-            <div class="ptp-actions">
-                <button type="button" class="ptp-btn ptp-btn--ghost" data-ptp-action="other">
-                    <span>${esc(otherLabel)}</span>
-                </button>
-                <button type="button" class="ptp-btn ptp-btn--seal" data-ptp-action="log">
-                    <i class="fas fa-feather-alt" aria-hidden="true"></i>
-                    <span>Yes, log this test</span>
-                </button>
+            <button type="button" class="tl-x" data-ptp-action="dismiss" aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+            <div class="ptp-perch" aria-hidden="true">${owlSvg('letter')}<span class="ptp-perch__branch"></span></div>
+            <div class="ptp-letter">
+                <p class="ptp-class"><span aria-hidden="true">${esc(classLogo)}</span><span>${esc(className)}</span></p>
+                <h2 id="pending-test-prompt-title" class="ptp-title">${esc(heading)}</h2>
+                <div class="ptp-slips" role="${multiple ? 'radiogroup' : 'group'}" aria-label="Pending tests">${slipsHtml}</div>
+                <div class="ptp-actions">
+                    <button type="button" class="tl-btn tl-btn--save" data-ptp-action="log"><i class="fas fa-feather-pointed" aria-hidden="true"></i><span>Mark this test</span></button>
+                    <button type="button" class="tl-btn tl-btn--ghost" data-ptp-action="other"><span>${esc(otherLabel)}</span></button>
+                </div>
             </div>
         </div>`;
 }

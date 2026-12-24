@@ -139,5 +139,5 @@ test('scheduled status: a test with marks is marked, the rest are makeups', asyn
     const unmarked = getScheduledAssessmentStatus(assignment, opts);
     assert.equal(unmarked.phase, 'missed');
     assert.equal(unmarked.statusLabel, 'Ready to mark');
-    assert.equal(unmarked.chipLabel, 'Sat yesterday');
+    assert.equal(unmarked.chipLabel, 'Yesterday');
 });

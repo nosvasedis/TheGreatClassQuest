@@ -256,7 +256,7 @@ test('pendingTestPromptHtml renders single and multi pending-test cards with tor
             },
         ],
     });
-    assert.match(singleHtml, /Log your pending test\?/);
+    assert.match(singleHtml, /This test is waiting for its marks/);
     assert.match(singleHtml, /Grammar Test/);
     assert.match(singleHtml, /B Explorers/);
     assert.match(singleHtml, /<b>24<\/b>/);

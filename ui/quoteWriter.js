@@ -7,9 +7,9 @@
 // lifts away in a flourish + spark, and restores plain text when complete.
 
 const DUST_POOL = 6;
-const MIN_DURATION_MS = 1650;
-const MAX_DURATION_MS = 3200;
-const MS_PER_CHAR = 44;
+const MIN_DURATION_MS = 3400;
+const MAX_DURATION_MS = 6800;
+const MS_PER_CHAR = 88;
 
 const reduceMotion = () =>
     typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -121,8 +121,8 @@ export function writeQuoteWithQuill(container, textEl, quote, { animate = true }
 
     const visibleCount = letters.length;
     const drawMs = Math.max(MIN_DURATION_MS, Math.min(MAX_DURATION_MS, visibleCount * MS_PER_CHAR));
-    const introDelayMs = 200;
-    const vanishMs = 520;
+    const introDelayMs = 280;
+    const vanishMs = 780;
     const startTime = performance.now() + introDelayMs;
     let lastDustAt = 0;
     let lastRevealed = -1;
@@ -183,7 +183,7 @@ export function writeQuoteWithQuill(container, textEl, quote, { animate = true }
                 nibY = cur.y + cur.h * waveY;
                 tilt = -4 + Math.cos(frac * Math.PI * 2) * 7;
 
-                if (now - lastDustAt > 145 && (frac > 0.45 && frac < 0.85)) {
+                if (now - lastDustAt > 240 && (frac > 0.45 && frac < 0.85)) {
                     spawnDust(track, nibX, nibY, now);
                     lastDustAt = now;
                 }
@@ -224,7 +224,7 @@ export function writeQuoteWithQuill(container, textEl, quote, { animate = true }
             container._gcqWriteRaf = window.requestAnimationFrame(step);
             return;
         }
-        container._gcqWriteDone = window.setTimeout(finish, 260);
+        container._gcqWriteDone = window.setTimeout(finish, 380);
     }
 
     container._gcqWriteRaf = window.requestAnimationFrame(step);

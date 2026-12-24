@@ -638,7 +638,7 @@ header.header-night .gcq-header-pill.gcq-quote::before {
 .gcq-qchar {
     opacity: 0;
     display: inline;
-    transition: opacity 150ms ease-out;
+    transition: opacity 240ms ease-out;
 }
 .gcq-qchar.is-inked {
     opacity: 1;

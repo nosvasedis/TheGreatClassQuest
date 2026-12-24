@@ -331,7 +331,7 @@ function renderHead(ctx) {
                 <div class="hx-tags">${tags}</div>
             </div>
             ${seal}
-            <button type="button" class="hx-close" data-hx-close aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
+            <button type="button" class="gcq-close gcq-close--dark hx-close" data-hx-close aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
         </header>`;
 }
 

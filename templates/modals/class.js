@@ -216,7 +216,7 @@ export const classModalsHTML = `
                     <h2 id="history-modal-title" class="font-title">Historical Leaderboard</h2>
                     <p id="history-modal-subtitle">Quest Archives</p>
                 </div>
-                <button id="history-modal-close-btn" class="history-archive-close" aria-label="Close">
+                <button id="history-modal-close-btn" class="gcq-close history-archive-close" aria-label="Close">
                     <i class="fas fa-times"></i>
                 </button>
             </div>

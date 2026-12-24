@@ -207,7 +207,7 @@ function showTreasureStage({ event, cls, special, receipt }) {
             ${floaters.map((p, i) => `<span class="dt-float" style="--x:${(i * 11 + 5) % 94}%;--d:${(i * 0.8) % 6}s;--t:${8 + (i % 4) * 1.5}s">${esc(p)}</span>`).join('')}
         </div>
         <div class="dt-stage__fx" aria-hidden="true"></div>
-        <button type="button" class="dt-stage__close" data-dt-close aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
+        <button type="button" class="gcq-close gcq-close--dark dt-stage__close" data-dt-close aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
         <div class="dt-stage__inner">
             <p class="dt-stage__eyebrow">${esc(special.icon)} ${esc(special.name)} · ${esc(cls.logo || '🏫')} ${esc(cls.name || 'Class')}</p>
             <h2 class="dt-stage__title font-title">${esc(name)}</h2>

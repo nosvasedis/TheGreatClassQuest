@@ -75,7 +75,7 @@
     gap: 0.4rem;
     padding: 0.28rem 0.7rem 0.28rem 0.5rem;
     border-radius: 999px;
-    font-size: 0.72rem;
+    font-size: 0.80rem;
     font-weight: 800;
     color: #334155;
     background: rgba(255, 255, 255, 0.82);
@@ -84,9 +84,9 @@
 }
 .qroad__realm span { font-size: 0.95rem; line-height: 1; }
 .qroad__realm small {
-    font-size: 0.6rem;
+    font-size: 0.77rem;
     font-weight: 800;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: #94a3b8;
 }
@@ -112,7 +112,7 @@
 }
 .qroad__num small { font-size: 0.5em; margin-left: 0.05em; }
 .qroad__of {
-    font-size: 0.72rem;
+    font-size: 0.80rem;
     font-weight: 700;
     color: #64748b;
     margin-top: 0.15rem;
@@ -120,7 +120,7 @@
 .qroad__next {
     display: block;
     margin-top: 0.45rem;
-    font-size: 0.78rem;
+    font-size: 0.82rem;
     font-weight: 700;
     color: #475569;
 }
@@ -154,7 +154,7 @@
     filter: drop-shadow(0 1px 1px rgba(180, 83, 9, 0.35));
 }
 .qroad__stars-label {
-    font-size: 0.66rem;
+    font-size: 0.78rem;
     font-weight: 800;
     color: rgba(146, 64, 14, 0.7);
     margin-top: 0.15rem;
@@ -163,7 +163,7 @@
     margin-top: 0.3rem;
     padding-top: 0.3rem;
     border-top: 1px dashed rgba(217, 119, 6, 0.3);
-    font-size: 0.66rem;
+    font-size: 0.78rem;
     font-weight: 700;
     color: #92400e;
     white-space: nowrap;
@@ -253,7 +253,7 @@
     width: 1.15rem;
     height: 1.15rem;
     border-radius: 999px;
-    font-size: 0.55rem;
+    font-size: 0.75rem;
     color: #fff;
     background: linear-gradient(135deg, #fbbf24, #d97706);
     box-shadow: 0 0 0 1.5px #fff;
@@ -380,7 +380,7 @@
     margin-top: 0.3rem;
     padding: 0.08rem 0.5rem;
     border-radius: 999px;
-    font-size: 0.66rem;
+    font-size: 0.78rem;
     font-weight: 700;
     color: #fff;
     background: linear-gradient(135deg, #a855f7, #ec4899);
@@ -478,7 +478,7 @@
     width: 1.75rem;
     height: 1.75rem;
     border-radius: 50%;
-    font-size: 0.72rem;
+    font-size: 0.80rem;
     color: var(--mk-ink);
     background: radial-gradient(circle at 35% 30%, var(--mk-a), var(--mk-b) 78%);
     border: 2px solid rgba(255, 255, 255, 0.9);

@@ -285,19 +285,7 @@
     letter-spacing: 0.02em;
 }
 
-.ph-close {
-    width: 2.75rem;
-    height: 2.75rem;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    font-size: 1.15rem;
-    color: #6b4e16;
-    background: linear-gradient(180deg, #fffdf6, #eee2c8);
-    box-shadow: 0 0 0 2px var(--ph-gold), 0 4px 10px rgba(110, 82, 38, 0.2);
-    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s;
-}
-.ph-close:hover { transform: rotate(90deg) scale(1.06); color: var(--ph-amethyst-dk); }
+
 .ph-close:focus-visible,
 .ph-cartouche__arrow:focus-visible,
 .ph-coin:focus-visible {
@@ -550,8 +538,8 @@
     flex-wrap: wrap;
     gap: 0.45rem;
     font-weight: 700;
-    font-size: 0.74rem;
-    letter-spacing: 0.16em;
+    font-size: 0.81rem;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--ph-gold-dk);
 }
@@ -642,7 +630,7 @@
 }
 .ph-tally__crown { width: 0.95rem; display: block; }
 .ph-tally__crown svg { width: 100%; height: auto; display: block; }
-.ph-tally__more { font-weight: 700; font-size: 0.7rem; color: var(--ph-gold-dk); margin-left: 2px; }
+.ph-tally__more { font-weight: 700; font-size: 0.79rem; color: var(--ph-gold-dk); margin-left: 2px; }
 
 /* Treasures */
 .ph-treasures {
@@ -755,13 +743,13 @@
 }
 .ph-shrine--co .ph-plaque { padding: 0.6rem 0.9rem 0.75rem; }
 .ph-shrine--co .ph-plaque__name { font-size: clamp(1.2rem, 2.4vw, 1.55rem); }
-.ph-shrine--co .ph-plaque__epithet { font-size: 0.66rem; letter-spacing: 0.12em; }
-.ph-shrine--co .ph-honour { font-size: 0.78rem; }
+.ph-shrine--co .ph-plaque__epithet { font-size: 0.78rem; letter-spacing: 0.05em; }
+.ph-shrine--co .ph-honour { font-size: 0.82rem; }
 .ph-shrine--co .ph-stats { gap: 0.45rem; }
 .ph-shrine--co .ph-stat { padding: 0.5rem 0.55rem; column-gap: 0.45rem; }
 .ph-shrine--co .ph-stat__icon { width: 1.8rem; height: 1.8rem; font-size: 0.75rem; }
 .ph-shrine--co .ph-stat__value { font-size: 1.25rem; }
-.ph-shrine--co .ph-stat__label { font-size: 0.7rem; }
+.ph-shrine--co .ph-stat__label { font-size: 0.79rem; }
 .ph-shrine--co .ph-tally { display: none; }
 .ph-shrine--co .ph-treasure { width: 2.25rem; height: 2.25rem; font-size: 1.1rem; border-radius: 0.65rem; }
 
@@ -956,7 +944,7 @@
     border-radius: 999px;
     display: grid;
     place-items: center;
-    font-size: 0.66rem;
+    font-size: 0.78rem;
     font-weight: 700;
     color: #fff;
     background: var(--ph-amethyst);
@@ -964,8 +952,8 @@
 }
 .ph-coin__month {
     font-weight: 700;
-    font-size: 0.66rem;
-    letter-spacing: 0.08em;
+    font-size: 0.78rem;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: #7c6a48;
 }
@@ -1033,7 +1021,7 @@
     .ph-nav { grid-area: nav; }
     .ph-cartouche { justify-content: space-between; }
     .ph-cartouche__month { min-width: 0; flex: 1; }
-    .ph-frieze__sub { font-size: 0.74rem; }
+    .ph-frieze__sub { font-size: 0.76rem; }
     .ph-arch--l, .ph-arch--r, .ph-column { display: none; }
     .ph-arch--c { width: 76%; margin-left: -38%; }
     .ph-rose { top: 8.6rem; width: 13rem; height: 13rem; margin-left: -6.5rem; }

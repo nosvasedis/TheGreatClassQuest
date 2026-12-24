@@ -62,7 +62,7 @@
 
 #history-modal .history-archive-heading p {
     margin: 0.15rem 0 0;
-    font-size: 0.72rem;
+    font-size: 0.80rem;
     font-weight: 700;
     color: rgba(255, 247, 237, 0.9);
     white-space: nowrap;
@@ -70,25 +70,6 @@
     text-overflow: ellipsis;
 }
 
-#history-modal .history-archive-close {
-    order: 3;
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: 999px;
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.14);
-    transition: background-color 0.2s ease, transform 0.25s ease;
-}
+#history-modal .history-archive-close { order: 3; }
 
-#history-modal .history-archive-close:hover {
-    background: rgba(255, 255, 255, 0.26);
-    transform: rotate(90deg);
-}
 
-#history-modal .history-archive-close:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
-}

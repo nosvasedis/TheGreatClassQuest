@@ -1,6 +1,20 @@
 // templates/app/tabs/leaderboard.js
 
-import { questHeaderHtml } from '../../../ui/tabs/questHeader.mjs';
+import { questHeaderHtml, questSwitchHtml } from '../../../ui/tabs/questHeader.mjs';
+
+// The crown on the Hero's Challenge board: five points, three jewels.
+const HERO_CROWN = '<svg viewBox="0 0 64 44" focusable="false"><path class="qh-crown__band" d="M8 35h48v5a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z"/><path class="qh-crown__gold" d="M8 34 3 12l14 9L32 3l15 18 14-9-5 22z"/><path class="qh-crown__lit" d="M8 34 3 12l14 9L32 3v31z"/><g class="qh-crown__gems"><circle cx="3.6" cy="11" r="3.2"/><circle cx="32" cy="4" r="3.6"/><circle cx="60.4" cy="11" r="3.2"/><circle cx="32" cy="26" r="4"/></g></svg>';
+
+// Hanging under the board: how to rank, and the class's two halls.
+const heroDeckHtml = `
+            <div id="student-view-switcher" class="qh-deck__switches">
+                ${questSwitchHtml('Who to rank', [{ id: 'view-by-class', icon: 'fa-users', label: 'By Class' }, { id: 'view-by-league', icon: 'fa-globe', label: 'Global', more: 'Rank' }])}
+                ${questSwitchHtml('Which stars count', [{ id: 'metric-monthly', icon: 'fa-star', label: 'Monthly', more: 'Stars' }, { id: 'metric-total', icon: 'fa-infinity', label: 'Total', more: 'Stars' }])}
+            </div>
+            <nav class="hc-halls" aria-label="Class halls">
+                <button type="button" id="open-prodigy-btn" class="hc-hall hc-hall--prodigy" title="A crown for every month" disabled><i class="fas fa-crown" aria-hidden="true"></i><span>Hall of Prodigies</span></button>
+                <button type="button" id="open-trophy-room-btn" class="hc-hall hc-hall--satchel" title="Every hero's relics and treasures" disabled><i class="fas fa-bag-shopping" aria-hidden="true"></i><span>Satchels</span></button>
+            </nav>`;
 
 export const leaderboardTabHTML = `
             <div id="class-leaderboard-tab" class="app-tab hidden">
@@ -23,80 +37,17 @@ export const leaderboardTabHTML = `
 
             <div id="student-leaderboard-tab" class="app-tab hidden">
                 <div class="max-w-7xl mx-auto">
-                    <!-- Tab title: Hero's Challenge -->
-                    <header class="tab-sign tab-sign--hero">
-                        <div class="tab-sign__piece">
-                            <span class="tab-sign__rod" aria-hidden="true"></span>
-                            <span class="tab-sign__crest" aria-hidden="true"><i class="fas fa-crown"></i></span>
-                            <div class="tab-sign__board">
-                                <span class="tab-sign__gem tab-sign__gem--l" aria-hidden="true"></span>
-                                <span class="tab-sign__gem tab-sign__gem--r" aria-hidden="true"></span>
-                                <span class="tab-sign__kicker">Ranks · Titles · Legends</span>
-                                <h2 class="font-title tab-sign__title">Hero's Challenge</h2>
-                            </div>
-                        </div>
-                        <p class="tab-sign__tagline">Rise through the ranks and become a legend!</p>
-                    </header>
-
-                    <!-- This month's challenge: a royal plaque between two laurels -->
-                    <div id="current-month-hero-title" class="lgc-crown">
-                        <svg class="lgc-crown__laurel" viewBox="0 0 60 100" aria-hidden="true" focusable="false"><path class="lgc-crown__stem" d="M44 94 C 18 78, 10 50, 26 8"/><g class="lgc-crown__leaves"><ellipse cx="38" cy="82" rx="9" ry="4" transform="rotate(-28 38 82)"/><ellipse cx="22" cy="74" rx="9" ry="4" transform="rotate(40 22 74)"/><ellipse cx="29" cy="66" rx="9" ry="4" transform="rotate(-48 29 66)"/><ellipse cx="13" cy="56" rx="9" ry="4" transform="rotate(58 13 56)"/><ellipse cx="22" cy="48" rx="9" ry="4" transform="rotate(-62 22 48)"/><ellipse cx="11" cy="37" rx="8.5" ry="3.8" transform="rotate(72 11 37)"/><ellipse cx="22" cy="30" rx="8.5" ry="3.8" transform="rotate(-72 22 30)"/><ellipse cx="17" cy="18" rx="8" ry="3.6" transform="rotate(84 17 18)"/><ellipse cx="27" cy="9" rx="7" ry="3.4" transform="rotate(-80 27 9)"/></g></svg>
-                        <div class="lgc-crown__plaque">
-                            <span class="lgc-crown__jewel" aria-hidden="true"><i class="fas fa-crown"></i></span>
-                            <span class="lgc-crown__kicker">This month's challenge</span>
-                            <span class="lgc-crown__month"><span id="hero-month-name">February</span></span>
-                        </div>
-                        <svg class="lgc-crown__laurel lgc-crown__laurel--r" viewBox="0 0 60 100" aria-hidden="true" focusable="false"><path class="lgc-crown__stem" d="M44 94 C 18 78, 10 50, 26 8"/><g class="lgc-crown__leaves"><ellipse cx="38" cy="82" rx="9" ry="4" transform="rotate(-28 38 82)"/><ellipse cx="22" cy="74" rx="9" ry="4" transform="rotate(40 22 74)"/><ellipse cx="29" cy="66" rx="9" ry="4" transform="rotate(-48 29 66)"/><ellipse cx="13" cy="56" rx="9" ry="4" transform="rotate(58 13 56)"/><ellipse cx="22" cy="48" rx="9" ry="4" transform="rotate(-62 22 48)"/><ellipse cx="11" cy="37" rx="8.5" ry="3.8" transform="rotate(72 11 37)"/><ellipse cx="22" cy="30" rx="8.5" ry="3.8" transform="rotate(-72 22 30)"/><ellipse cx="17" cy="18" rx="8" ry="3.6" transform="rotate(84 17 18)"/><ellipse cx="27" cy="9" rx="7" ry="3.4" transform="rotate(-80 27 9)"/></g></svg>
-                    </div>
-
-                    <!-- Quest League bar -->
-                    <div class="league-bar league-bar--hero" role="group" aria-label="Quest League">
-                        <button type="button" id="student-leaderboard-league-picker-btn" class="league-bar__plate bubbly-button" title="Choose a Quest League">
-                            <span class="league-bar__emblem" aria-hidden="true"><i class="fas fa-shield-halved"></i></span>
-                            <span class="league-bar__league-copy">
-                                <span class="league-bar__kicker">Quest League</span>
-                                <span class="league-bar__pick"><span class="league-bar__pick-name">Select a League</span><i class="fas fa-chevron-down league-bar__pick-caret" aria-hidden="true"></i></span>
-                            </span>
-                        </button>
-                        <button type="button" id="student-leaderboard-league-match-btn" title="Show the league for your selected class" class="hidden league-bar__match bubbly-button">
-                            <i class="fas fa-rotate-left" aria-hidden="true"></i><span>My class</span>
-                        </button>
-                        <div id="student-view-switcher" class="league-bar__switches">
-                            <div class="league-seg" role="group" aria-label="Who to rank" style="--seg-i:0">
-                                <span class="league-seg__thumb" aria-hidden="true"></span>
-                                <button type="button" id="view-by-class" class="league-seg__btn is-active" aria-pressed="true"><i class="fas fa-users" aria-hidden="true"></i><span>By Class</span></button>
-                                <button type="button" id="view-by-league" class="league-seg__btn" aria-pressed="false"><i class="fas fa-globe" aria-hidden="true"></i><span>Global Rank</span></button>
-                            </div>
-                            <div class="league-seg" role="group" aria-label="Which stars count" style="--seg-i:0">
-                                <span class="league-seg__thumb" aria-hidden="true"></span>
-                                <button type="button" id="metric-monthly" class="league-seg__btn is-active" aria-pressed="true"><i class="fas fa-star" aria-hidden="true"></i><span>Monthly Stars</span></button>
-                                <button type="button" id="metric-total" class="league-seg__btn" aria-pressed="false"><i class="fas fa-infinity" aria-hidden="true"></i><span>Total Stars</span></button>
-                            </div>
-                        </div>
-                        <button type="button" id="student-history-btn" class="league-bar__history bubbly-button" title="Past months">
-                            <i class="fas fa-clock-rotate-left" aria-hidden="true"></i><span>Past months</span>
-                        </button>
-                    </div>
-
-                    <!-- The class's halls: past champions and every hero's satchel -->
-                    <nav class="hc-halls" aria-label="Class halls">
-                        <button type="button" id="open-prodigy-btn" class="hc-hall hc-hall--prodigy" disabled>
-                            <span class="hc-hall__medal" aria-hidden="true"><i class="fas fa-crown"></i></span>
-                            <span class="hc-hall__text">
-                                <span class="hc-hall__title">Hall of Prodigies</span>
-                                <span class="hc-hall__sub">A crown for every month</span>
-                            </span>
-                            <span class="hc-hall__go" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
-                        </button>
-                        <button type="button" id="open-trophy-room-btn" class="hc-hall hc-hall--satchel" disabled>
-                            <span class="hc-hall__medal" aria-hidden="true"><i class="fas fa-bag-shopping"></i></span>
-                            <span class="hc-hall__text">
-                                <span class="hc-hall__title">Satchels</span>
-                                <span class="hc-hall__sub">Every hero's relics and treasures</span>
-                            </span>
-                            <span class="hc-hall__go" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
-                        </button>
-                    </nav>
+                    <!-- Title, month, league, switches and halls on one board (ui/tabs/questHeader.mjs) -->
+                    ${questHeaderHtml({
+                        theme: 'crown',
+                        title: "Hero's Challenge",
+                        kicker: 'Ranks · Titles · Legends',
+                        crest: HERO_CROWN,
+                        month: { id: 'current-month-hero-title', nameId: 'hero-month-name', label: "This month's challenge" },
+                        league: { pickerId: 'student-leaderboard-league-picker-btn', matchId: 'student-leaderboard-league-match-btn' },
+                        archive: { id: 'student-history-btn', label: 'Past months', title: 'Past months' },
+                        deck: heroDeckHtml
+                    })}
                 </div>
 
                 <div class="hcs-board">

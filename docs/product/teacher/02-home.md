@@ -14,7 +14,7 @@ The class logo (or 🏫 in General view) sits inside a **day/night ring**, a 24-
 
 Chips under the greeting show the school and either the selected class and league, or how many classes meet today (and how many are yours). Reminder badges next to them all look alike: an icon, a small label, a title and a “when” tag. On a special day with a planned **Day Treasure**, that day's badge carries a small rattling chest: tap it in the class's lesson to open the treasure (see the Quest Calendar chapter).
 
-The **weather card** is a small window onto the real sky: drifting clouds with rain, snow or lightning when the weather has them, an icon (the moon in its real phase at night), a small analogue clock, the temperature and conditions, today’s high and low, the wind, and the next four hours with the chance of rain.
+The **weather card** is a small window onto the real sky: drifting clouds with rain, snow or lightning when the weather has them, an icon (the moon in its real phase at night), a small analogue clock, the temperature and conditions, today’s high and low, the wind, and the next four hours with the chance of rain. When there is no live weather yet, it says **Look outside!** until the reading comes back.
 
 ### General view (no class selected)
 

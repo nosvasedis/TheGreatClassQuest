@@ -88,7 +88,7 @@ function headerHtml() {
                 <strong id="tm-title" class="font-title">Team Maker</strong>
                 <span class="tm-head__sub">${esc(cls?.logo || '📚')} ${esc(cls?.name || 'Class')} · split the heroes who are here into teams</span>
             </span>
-            <button type="button" class="ct-close" data-tm-close aria-label="Close Team Maker"><i class="fas fa-times"></i></button>
+            <button type="button" class="gcq-close ct-close" data-tm-close aria-label="Close Team Maker"><i class="fas fa-times"></i></button>
         </header>`;
 }
 
@@ -289,7 +289,7 @@ export function showTeamsStage(classId, teams) {
                     }).join('')}</ul>
                 </section>`).join('')}
         </div>
-        <button type="button" class="tm-stage__close" data-tm-stage-close aria-label="Close the big screen"><i class="fas fa-times"></i></button>`;
+        <button type="button" class="gcq-close gcq-close--dark tm-stage__close" data-tm-stage-close aria-label="Close the big screen"><i class="fas fa-times"></i></button>`;
     document.body.append(stage);
     const shut = () => {
         document.removeEventListener('keydown', onKey, true);

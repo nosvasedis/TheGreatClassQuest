@@ -258,7 +258,7 @@ export function openItemCloseUp({ item, studentId = '', index = -1, from = null,
     overlay.innerHTML = `
         <div class="icu-card" role="dialog" aria-modal="true" aria-labelledby="icu-title">
             <span class="icu-glow" aria-hidden="true"></span>
-            <button type="button" class="icu-x" data-icu="close" aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
+            <button type="button" class="gcq-close gcq-close--dark icu-x" data-icu="close" aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
             <button type="button" class="icu-nav icu-nav--prev" data-icu="prev" aria-label="Previous item"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
             <button type="button" class="icu-nav icu-nav--next" data-icu="next" aria-label="Next item"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
             <div class="icu-body" data-icu-body></div>

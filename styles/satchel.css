@@ -167,7 +167,7 @@
 
 #trophy-room-modal .trophy-room-heading p {
     margin: 0.2rem 0 0;
-    font-size: 0.76rem;
+    font-size: 0.82rem;
     font-weight: 700;
     letter-spacing: 0.03em;
     color: rgba(249, 239, 217, 0.82);
@@ -177,22 +177,9 @@
 }
 
 /* a brass rivet for closing */
-#trophy-room-modal .trophy-room-close {
-    position: relative;
-    z-index: 1;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    color: var(--sat-leather-deep);
-    background: radial-gradient(circle at 35% 30%, var(--sat-brass-light), var(--sat-brass) 55%, var(--sat-brass-dark) 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 3px 0 var(--sat-leather-deep), 0 5px 10px rgba(0, 0, 0, 0.4);
-    transition: transform 0.25s ease, filter 0.2s ease;
-}
-#trophy-room-modal .trophy-room-close:hover { transform: rotate(90deg); filter: brightness(1.08); }
-#trophy-room-modal .trophy-room-close:focus-visible { outline: 3px solid var(--sat-brass-light); outline-offset: 2px; }
+#trophy-room-modal .trophy-room-close { position: relative; z-index: 1; }
+
+
 
 /* the buckle hanging from the flap's tip */
 #trophy-room-modal .sat-buckle {
@@ -269,9 +256,9 @@
 #trophy-room-modal .trophy-room-roster-label {
     margin: 0;
     padding: 1.3rem 1rem 0.45rem;
-    font-size: 0.66rem;
+    font-size: 0.78rem;
     font-weight: 700;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--sat-brass-light);
     opacity: 0.85;
@@ -366,7 +353,7 @@
     border-radius: 50%;
     display: grid;
     place-items: center;
-    font-size: 0.55rem;
+    font-size: 0.75rem;
     color: #fff;
     background: linear-gradient(135deg, #fbbf24, #ea580c);
     box-shadow: 0 0 0 2px #fff8e6, 0 0 10px rgba(251, 146, 60, 0.7);
@@ -379,7 +366,7 @@
     padding: 0.1rem 0.4rem;
     border-radius: 999px;
     text-align: center;
-    font-size: 0.72rem;
+    font-size: 0.80rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--sat-lining);
@@ -556,7 +543,7 @@
     min-width: 1.45rem;
     padding: 0.05rem 0.4rem;
     border-radius: 999px;
-    font-size: 0.72rem;
+    font-size: 0.80rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     text-align: center;
@@ -620,9 +607,9 @@
     align-items: center;
     gap: 0.4rem;
     margin: 0 0 0.5rem;
-    font-size: 0.68rem;
+    font-size: 0.79rem;
     font-weight: 700;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: #047857;
 }
@@ -650,7 +637,7 @@
 }
 #trophy-room-modal .tr-effect-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
 #trophy-room-modal .tr-effect-text b { font-size: 0.82rem; font-weight: 700; color: #064e3b; }
-#trophy-room-modal .tr-effect-text span { font-size: 0.74rem; color: #047857; }
+#trophy-room-modal .tr-effect-text span { font-size: 0.81rem; color: #047857; }
 
 /* ── Relic and charm cards ────────────────────────────────────────────── */
 
@@ -708,7 +695,7 @@
     border-radius: 999px;
     border: 2px solid #fff;
     font-family: var(--gcq-font-display);
-    font-size: 0.7rem;
+    font-size: 0.79rem;
     font-weight: 700;
     color: #fff;
     background: var(--sat-leather);
@@ -755,7 +742,7 @@
     box-shadow: inset 0 -3px 6px rgba(124, 58, 237, 0.18), 0 0 0 2px #a78bfa, 0 4px 9px rgba(124, 58, 237, 0.22);
 }
 #trophy-room-modal .tr-charm-icon { background: #fff; color: inherit; border-color: #ddd6fe; font-size: 0.85rem; }
-#trophy-room-modal .tr-charm .tr-relic-text p.tr-charm-from { margin-top: 0.2rem; font-size: 0.7rem; font-weight: 600; color: #9a86b8; }
+#trophy-room-modal .tr-charm .tr-relic-text p.tr-charm-from { margin-top: 0.2rem; font-size: 0.79rem; font-weight: 600; color: #9a86b8; }
 #trophy-room-modal .tr-charm-btn {
     background: linear-gradient(180deg, #a78bfa 0%, #7c3aed 65%, #6d28d9 100%);
     box-shadow: 0 3px 0 #4c1d95, 0 6px 12px rgba(124, 58, 237, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.4);
@@ -813,7 +800,7 @@
     overflow: hidden;
     overflow-wrap: anywhere;
 }
-#trophy-room-modal .tr-treasure-meta { font-size: 0.68rem; font-weight: 600; color: #a08a6e; }
+#trophy-room-modal .tr-treasure-meta { font-size: 0.79rem; font-weight: 600; color: #a08a6e; }
 #trophy-room-modal .tr-emoji { line-height: 1; }
 #trophy-room-modal .tr-treasure-charm {
     display: inline-flex;
@@ -824,7 +811,7 @@
     margin-top: 0.1rem;
     padding: 0.1rem 0.45rem;
     border-radius: 999px;
-    font-size: 0.66rem;
+    font-size: 0.78rem;
     font-weight: 700;
     color: #6d28d9;
     background: #f5f3ff;
@@ -848,9 +835,9 @@
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    font-size: 0.68rem;
+    font-size: 0.79rem;
     font-weight: 700;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: #b45309;
 }
@@ -873,7 +860,7 @@
         linear-gradient(90deg, #fbbf24, #f97316);
     animation: sat-shine 3.2s ease-in-out infinite;
 }
-#trophy-room-modal .tr-hoard-next { margin: 0; font-size: 0.74rem; color: #8a6f50; }
+#trophy-room-modal .tr-hoard-next { margin: 0; font-size: 0.81rem; color: #8a6f50; }
 
 /* the seals pocket: the section header becomes the pocket's own heading */
 #trophy-room-modal .sat-pocket--seals .tr-section { margin: 0; }
@@ -893,7 +880,7 @@
     padding: 0.05rem 0.5rem;
     border-radius: 999px;
     font-family: var(--gcq-font-display);
-    font-size: 0.72rem;
+    font-size: 0.80rem;
     font-weight: 700;
     color: var(--sat-ink-soft);
     background: #f6ead2;
@@ -1022,7 +1009,7 @@
     #trophy-room-modal .sat-flap__ring--r { right: 2.2rem; }
     #trophy-room-modal .sat-emblem { width: 2.4rem; height: 2.4rem; font-size: 1.1rem; }
     #trophy-room-modal .trophy-room-heading h2 { font-size: 1.3rem; }
-    #trophy-room-modal .trophy-room-close { width: 2.2rem; height: 2.2rem; }
+
     /* the buckle drops below the flap's edge so it never sits on the class line */
     #trophy-room-modal .sat-buckle { bottom: -1.55rem; transform: scale(0.8); }
     #trophy-room-modal .sat-buckle::before { top: -0.35rem; }
@@ -1058,7 +1045,7 @@
     #trophy-room-modal .tr-roster-item:hover { transform: rotate(-3deg); }
     #trophy-room-modal .tr-roster-item.is-selected { transform: translateY(-3px); }
     #trophy-room-modal .tr-roster-portrait { width: 2.5rem; height: 2.5rem; }
-    #trophy-room-modal .tr-roster-name { max-width: 100%; font-size: 0.72rem; }
+    #trophy-room-modal .tr-roster-name { max-width: 100%; font-size: 0.80rem; }
     #trophy-room-modal .tr-roster-count {
         grid-column: auto;
         position: absolute;
@@ -1066,9 +1053,9 @@
         right: 0.25rem;
         min-width: 1.2rem;
         padding: 0 0.3rem;
-        font-size: 0.62rem;
+        font-size: 0.77rem;
     }
-    #trophy-room-modal .tr-roster-ready { position: absolute; top: 1rem; left: 0.3rem; width: 1rem; height: 1rem; font-size: 0.5rem; }
+    #trophy-room-modal .tr-roster-ready { position: absolute; top: 1rem; left: 0.3rem; width: 1rem; height: 1rem; font-size: 0.73rem; }
 
     #trophy-room-modal .sat-lining { padding: 1.25rem 0.7rem 1.3rem; border-radius: 0.8rem 0.8rem 1.25rem 1.25rem; }
     #trophy-room-modal .tr-hero { flex-wrap: wrap; gap: 0.8rem; padding: 0.8rem 0.9rem; }
@@ -1077,11 +1064,11 @@
     #trophy-room-modal .tr-hero-pills { width: 100%; justify-content: flex-start; }
 
     #trophy-room-modal .sat-tabs { gap: 0.25rem; padding: 0 0.2rem; margin-top: 1rem; }
-    #trophy-room-modal .sat-tab { flex-direction: column; gap: 0.2rem; padding: 0.5rem 0.2rem 0.5rem; font-size: 0.74rem; border-radius: 0.85rem 0.85rem 0 0; }
+    #trophy-room-modal .sat-tab { flex-direction: column; gap: 0.2rem; padding: 0.5rem 0.2rem 0.5rem; font-size: 0.81rem; border-radius: 0.85rem 0.85rem 0 0; }
     #trophy-room-modal .sat-tab::before { inset: 3px 4px 0; border-radius: 0.65rem 0.65rem 0 0; }
     #trophy-room-modal .sat-tab__icon { width: 1.55rem; height: 1.55rem; font-size: 0.66rem; }
     #trophy-room-modal .sat-tab__label { max-width: 100%; }
-    #trophy-room-modal .sat-tab__count { position: absolute; top: 0.25rem; right: 0.25rem; min-width: 1.15rem; padding: 0 0.28rem; font-size: 0.6rem; }
+    #trophy-room-modal .sat-tab__count { position: absolute; top: 0.25rem; right: 0.25rem; min-width: 1.15rem; padding: 0 0.28rem; font-size: 0.77rem; }
 
     #trophy-room-modal .sat-pocket { padding: 0.95rem 0.75rem 1.1rem; border-radius: 1rem; }
     #trophy-room-modal .sat-pocket::before { inset: 4px; border-radius: 0.8rem; }

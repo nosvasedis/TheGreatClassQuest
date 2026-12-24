@@ -14,7 +14,9 @@ import * as modals from '../ui/modals/index.js';
 import { buildHomePartyCardHtml } from './homePartyCard.mjs';
 import { buildHomeQuestRoadCardHtml } from './homeQuestRoadCard.mjs';
 import { classPortalStatus } from './questPortal.js';
-import { normalizeChroniclerText } from './adventurePageCore.mjs';
+import { diaryEvidence } from './diaryWords.mjs';
+import { classNames, diaryTextHtml } from './diaryPageText.mjs';
+import { wakeDiaryText } from '../ui/diaryPageLive.js';
 import { getChronicleExtraPages } from './homeChronicleContext.js';
 import { callGeminiApi } from '../api.js';
 import { canUseFeature } from '../utils/subscription.js';
@@ -668,7 +670,9 @@ function getActiveDashboard(classData, theme, spice) {
     }
 
     const logs = state.get('allAdventureLogs').filter(l => l.classId === classId).sort((a, b) => utils.parseDDMMYYYY(b.date) - utils.parseDDMMYYYY(a.date));
-    const lastLogText = logs.length > 0 ? normalizeChroniclerText(logs[0].text) : "No adventures chronicled yet.";
+    const lastLogText = logs.length > 0
+        ? diaryTextHtml(logs[0].text, { evidence: diaryEvidence(logs[0], { early: classData.questLevel === 'Pre-Junior' }), names: classNames(state.get('allStudents'), classId) })
+        : 'No adventures chronicled yet.';
     const lastLogDate = logs.length > 0 ? new Date(utils.parseDDMMYYYY(logs[0].date)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }) : '';
 
     const absentTodayIds = new Set(
@@ -732,7 +736,7 @@ function getActiveDashboard(classData, theme, spice) {
             <div class="ch-deck" data-chronicle-deck>
                 ${getChroniclePageHtml({ kind: 'homework', index: 0, icon: 'fa-book', kicker: 'Homework', body: assignmentText, openTarget: 'adventure-log-tab', openLabel: 'Adventure Log', empty: !lastAssignment && !scheduledTestStatus })}
                 ${chronicle.training ? getChronicleExtraPageHtml(chronicle.training, 1) : ''}
-                ${getChroniclePageHtml({ kind: 'log', index: 2, icon: 'fa-compass', kicker: lastLogDate || 'Adventure Log', body: lastLogText, openTarget: 'adventure-log-tab', openLabel: 'Adventure Log', empty: !logs.length })}
+                ${getChroniclePageHtml({ kind: 'log', index: 2, icon: 'fa-compass', kicker: lastLogDate || 'Adventure Log', body: lastLogText, bodyAttr: logs.length ? `data-dt="home:${escapeHtml(logs[0].id)}"` : '', openTarget: 'adventure-log-tab', openLabel: 'Adventure Log', empty: !logs.length })}
                 ${chronicle.lower.map((page, i) => getChronicleExtraPageHtml(page, 3 + i)).join('')}
             </div>
         </div>
@@ -945,6 +949,7 @@ function setChroniclePageOpen(deck, page, open) {
     if (!page || page.classList.contains('is-open') === open) return;
     const before = page.getBoundingClientRect();
     page.classList.toggle('is-open', open);
+    if (open) wakeDiaryText(page);
     page.setAttribute('aria-expanded', String(open));
     deck.classList.toggle('has-open', open);
     page.querySelector('.ch-page__open')?.setAttribute('tabindex', open ? '0' : '-1');

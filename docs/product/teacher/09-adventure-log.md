@@ -63,9 +63,29 @@ When you choose **Auto**, the Chronicler first gathers a dated picture of the cl
 - **What happened today** (always on the page): the stars and the actions you recognised, grouped by the virtue you actually gave (it never mentions a virtue nobody received today), Hero’s Boon and Teacher Boon, tests and dictations recorded today (the topic only: no marks, no counts), Quiz of the Week played today, Story Weavers lines, Bounties posted or won, Fortune’s Wheel, Market items, Special Quests running or finished today, a birthday or nameday today, coming back from a holiday, the homework you set today, and the Hero Campfire and Ember Oaths **only if the Campfire was actually finished today**.
 - **Background** (used only when it adds something): the unit the class is working through (its theme and words, never claimed as today’s pages), who was missing, the Team Quest journey in plain words (the realm the class is in, how far along the road it is, the next realm, and whether it truly finished this month; the diary uses the same monthly goal as the Team Quest tab and Home, and never claims a finish or an arrival that did not happen), Hero Paths and Familiars, coming days (holidays, tests, Special Quests, birthdays in the next **14 days**) for the closing line, any Festival Stall season, the classroom sky, and recent diary pages so the wording stays fresh.
 
-The page length follows the day: a quiet lesson gets a short page (about 170–250 words), a busy one up to about 440. It opens with a real moment, not the date or a list of names; it uses first names and the children’s own words (stars, homework, our dictation), not menu names; the Hero of the Day is celebrated without a made-up reason (the crown goes round fairly); homework is mentioned once, as something for the next lesson. A prepared Campfire, the next lesson’s Campfire question and anything you did not record never appear.
+**Every page is one short paragraph**, short enough to read aloud together. Its length and its English follow the class:
 
-The Chronicler does not invent activities to fill an empty section. It leaves out private family messages, account details, individual grades, corrections and your private notes. Ember Oaths appear only as anonymous activity: who made them, what they promised, the evidence and the private reflections all stay private. Stories for Pre-Junior avoid numbers, scores and comparisons. **Retry** starts from a clean picture of the day and does not reuse the earlier attempt; **Ask the Chronicler** in Edit uses your text as a draft only if you changed it. Pages written before this update that show stray `\n` marks are displayed with proper paragraphs. If the AI’s answer is incomplete or unusable, the page stays marked for retry instead of looking finished.
+| League | Quiet day | Busy day |
+|--------|-----------|----------|
+| Pre-Junior | about 25–34 words, very short sentences | up to 48 |
+| Junior A | about 28–38 | up to 52 |
+| A | about 38–50 | up to 70 |
+| C | about 48–62 | up to 88 |
+| D | about 50–65 | up to 92 |
+
+(Junior B and B sit between their neighbours.) The app decides what the page is about before the AI writes a word: **one real moment leads** (a realm reached, a Special Quest finished, a kind act you wrote down), a few smaller facts are woven in, and the homework closes the page. On a very full day the rest is not squeezed in: it appears under the story as **Also today**, in small coloured signs. The page opens with a real moment, not the date or a list of names, and the way it opens changes from lesson to lesson; it uses first names and the children’s own words (stars, homework, our dictation), not menu names; the Hero of the Day is celebrated without a made-up reason (the crown goes round fairly); homework is mentioned once, as something for the next lesson. A prepared Campfire, the next lesson’s Campfire question and anything you did not record never appear.
+
+The Chronicler does not invent activities to fill an empty section. It leaves out private family messages, account details, individual grades, corrections and your private notes. Ember Oaths appear only as anonymous activity: who made them, what they promised, the evidence and the private reflections all stay private. Stories for Pre-Junior avoid numbers, scores and comparisons. If the AI writes too much, it is asked once to shorten the page; if it is still too long, the page ends at the last whole sentence that fits. **Retry** starts from a clean picture of the day and does not reuse the earlier attempt; **Ask the Chronicler** in Edit uses your text as a draft only if you changed it. Older, longer pages stay exactly as they were saved; they open with their first lines and a **Read more** button. If the AI’s answer is incomplete or unusable, the page stays marked for retry instead of looking finished.
+
+### Words that light up
+
+On every diary page, by hand or by the Chronicler, a few words wear their own colour and a small sign: the four virtues, **Hero of the Day** in gold, Starfall, the Training Grounds games, tests and dictations, the Quiz of the Week, bounties, Special Quests, guilds, realms, the Campfire and more. Today’s new words are marked like a highlighter pen. Only words that mean something **that day** light up (*Please focus on the board* stays plain), and never more than eight on a page.
+
+- The first time you see a page it **writes itself line by line**, and each word wakes in its own way: stars fall over Starfall, a crown drops on the hero. Then the page rests. With reduced motion the colours stay and nothing moves.
+- **Press or point at a coloured word** for a small card, for example *Focus: 6 stars today* (no numbers for Pre-Junior, never a mark). **Press one of today’s new words** to hear it.
+- **Read together** lights one sentence at a time. Press **Next line** when the class has read it, and **Finish** at the end. **Esc** stops it.
+
+The Chronicle on Home and on the phone uses the same colours.
 
 ### Picture controls in Edit
 
@@ -87,7 +107,7 @@ Every entry records **What we learned today** automatically. You never have to t
 - **Scholar's Scroll** trials logged today: the test or dictation titles, plus a scheduled test today
 - **Quest Assignment** saved today: the next quest
 
-On **Elite**, the AI Chronicler receives this list and weaves 2–3 of the target words or topics into the diary, so the class hears today's English again in their own story. On **Manual** pages, the page you write shows the collected items (gathered again when you open it, so a quiz played after the crowning still counts) as ticked chips: untick anything that does not fit, or add your own line. Both are optional. The diary page shows a **What we learned today** strip (topics and words), and **Edit** lets you adjust it later.
+On **Elite**, the AI Chronicler receives this list and weaves one or two of the target words into the diary, so the class hears today's English again in their own story. On **Manual** pages, the page you write shows the collected items (gathered again when you open it, so a quiz played after the crowning still counts) as ticked chips: untick anything that does not fit, or add your own line. Both are optional. The diary page shows a **What we learned today** strip (topics and words), and **Edit** lets you adjust it later.
 
 ## Hero of the Day
 

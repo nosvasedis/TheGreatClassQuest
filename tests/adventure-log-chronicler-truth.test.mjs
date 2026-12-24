@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { buildAdventureLogContext, buildChroniclerPrompts, parseChroniclerDiary, requiredAdventureSections, chroniclerLengthTarget, normalizeChroniclerText } from '../features/adventureLogContextCore.mjs';
+import { buildAdventureLogContext, buildChroniclerPrompts, parseChroniclerDiary, requiredAdventureSections, chroniclerLengthTarget, diaryPlan, normalizeChroniclerText } from '../features/adventureLogContextCore.mjs';
 
 const year = '2026-2027';
 const row = extra => ({ classId: 'class-1', schoolYearKey: year, ...extra });
@@ -25,17 +25,19 @@ test('a prepared, opened or skipped Campfire is not evidence; the next spark nev
     assert.match(buildChroniclerPrompts(done).systemPrompt, /Never mention a question or topic for a future lesson/);
 });
 
-test('literal \\n from the model becomes real paragraphs; a paragraphs array is preferred', () => {
+test('literal \\n from the model never reaches the page; every answer shape becomes one paragraph', () => {
     const context = buildAdventureLogContext(base());
     const escaped = diary(context, { entry: `${body}\\n\\n${body}\\n\\nFor Monday we will finish our river page.` });
     const fromEntry = parseChroniclerDiary(JSON.stringify(escaped), context);
     assert.doesNotMatch(fromEntry.entry, /\\n/);
-    assert.equal(fromEntry.entry.split('\n\n').length, 3);
+    assert.equal(fromEntry.entry, `${body}${body}For Monday we will finish our river page.`);
     const paged = diary(context, { paragraphs: [body, `${body}\\n`, 'For Monday we will finish our river page.'] });
     delete paged.entry;
     const fromParagraphs = parseChroniclerDiary(JSON.stringify(paged), context);
-    assert.equal(fromParagraphs.entry.split('\n\n').length, 3);
-    assert.doesNotMatch(fromParagraphs.entry, /\\n/);
+    assert.equal(fromParagraphs.entry, fromEntry.entry);
+    const single = diary(context, { paragraph: `${body}\n${body}` });
+    delete single.entry;
+    assert.equal(parseChroniclerDiary(JSON.stringify(single), context).entry, `${body}${body}`.trim());
     assert.equal(normalizeChroniclerText('One.\\n\\nTwo.\r\n\r\n\r\nThree.'), 'One.\n\nTwo.\n\nThree.');
     assert.deepEqual(parseChroniclerDiary(JSON.stringify(diary(context, { keywords: ['River Words', 'focus', 'reading'] })), context).keywords, ['river_words', 'focus', 'reading']);
 });
@@ -78,10 +80,10 @@ test('homework from an earlier lesson is not presented as set today', () => {
     assert.equal(context.sections.homework.items.length, 0);
 });
 
-test('a quiet lesson asks for a short page; a busy one for a longer page', () => {
+test('every page is one short paragraph: a quiet lesson a few lines, a busy one a few more', () => {
     const quiet = buildAdventureLogContext(base({ awards: [row({ studentId: 'a', reason: 'focus', stars: 1, date: '02-10-2026' })] }));
-    assert.deepEqual(chroniclerLengthTarget(quiet), { words: '170-250', paragraphs: '2-3' });
-    assert.match(buildChroniclerPrompts(quiet).systemPrompt, /170-250 words/);
+    assert.deepEqual(chroniclerLengthTarget(quiet), { words: '42-55', paragraphs: '1', level: 'quiet' });
+    assert.match(buildChroniclerPrompts(quiet).systemPrompt, /one paragraph, 42-55 words in total\. Never more than 55 words/);
     const today = new Date(2026, 9, 2);
     const busy = buildAdventureLogContext(base({
         awards: [row({ studentId: 'a', reason: 'focus', stars: 1, date: '02-10-2026' })],
@@ -92,7 +94,11 @@ test('a quiet lesson asks for a short page; a busy one for a longer page', () =>
         bounties: [row({ claimedAt: today, title: 'Quiet reading' })],
         quizzes: [row({ completedAt: today })]
     }));
-    assert.deepEqual(chroniclerLengthTarget(busy), { words: '330-440', paragraphs: '4-5' });
+    assert.deepEqual(chroniclerLengthTarget(busy), { words: '62-78', paragraphs: '1', level: 'busy' });
+    // Nothing that happened is forgotten: it is woven in, or handed to the page as "Also today".
+    const plan = diaryPlan(busy);
+    assert.deepEqual([...plan.must, ...plan.also].sort(), requiredAdventureSections(busy).sort());
+    assert.equal(plan.must.at(-1), 'homework');
 });
 
 test('an untouched AI page is never sent back as a teacher draft, and old snapshots are rebuilt on retry', () => {

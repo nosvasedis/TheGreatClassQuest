@@ -5,7 +5,7 @@
 // meadow with the cottage) grows until it fills the screen, as if the camera walks into the card.
 // Without stopping, the camera then travels right along the hills: near hills slide past faster
 // than far ones, the cottage drifts away and the castle rises on the horizon. Once the camera has
-// come to rest, the clock, the ribbon and the remote come into focus in place.
+// come to rest, the clock tower rises out of the land and the scroll and the remote fade in.
 // Closing plays the same journey backwards and settles into the greeting card again.
 //
 // How it stays smooth: the moving picture lives on its own light "stage" (the card's sky and the
@@ -36,6 +36,12 @@ const EXIT_START = 1900;
 
 const EASE_TRAVEL = 'cubic-bezier(.45, 0, .25, 1)';
 const EASE_SOFT = 'cubic-bezier(.3, .7, .3, 1)';
+
+// The clock tower rises out of the land when the camera has come to rest, and sinks back first.
+const TOWER_MS = 1700;
+const TOWER_SINK_MS = 700;
+const EASE_TOWER = 'cubic-bezier(.22, .9, .28, 1)';
+const TOWER_RISE = [{ transform: 'translateY(112vh)' }, { transform: 'translateY(0)' }];
 
 /**
  * Parallax: every depth swaps its meadow for the realm while the camera travels. `extra` is how
@@ -429,7 +435,7 @@ function extendMeadow(svg) {
 
 /** Extends a copy of a horizon layer (`far` or `near`) to the left with rolling ridges. */
 function extendRealm(svg, layer) {
-    const path = svg.querySelector('path');
+    const path = svg.querySelector('.wall-horizon__ridge');
     if (!path) return;
     const run = ridgeRun({ ...REALM_RIDGES[layer], dir: -1, length: 1600 });
     const [lastX, lastY] = run.points[run.points.length - 1];
@@ -471,6 +477,16 @@ function buildMeadow(part, hillsHeight, vw) {
     return strips;
 }
 
+/** An empty strip in the realm's own dress (its month's colours and snow are set on the horizon). */
+function realmStrip(horizon, kind) {
+    const strip = document.createElement('div');
+    strip.className = `wall-horizon wp-strip wp-strip--${kind}`;
+    strip.style.cssText = horizon.style.cssText;
+    strip.toggleAttribute('data-snow', horizon.hasAttribute('data-snow'));
+    strip.setAttribute('aria-hidden', 'true');
+    return strip;
+}
+
 /**
  * The castle horizon's far and near hills as travelling copies that reach back to the left with
  * more hills and fade in over that stretch. At rest they match the real horizon pixel for pixel.
@@ -486,10 +502,8 @@ function buildRealm(horizon, vw) {
         svg.style.left = px(vw * extra);
         svg.style.width = px(vw);
 
-        const strip = document.createElement('div');
-        strip.className = 'wall-horizon wp-strip wp-strip--realm';
+        const strip = realmStrip(horizon, 'realm');
         strip.dataset.depth = depth;
-        strip.setAttribute('aria-hidden', 'true');
         strip.style.left = px(-vw * extra);
         strip.style.width = px(vw * (1 + extra));
         setMask(strip, `linear-gradient(90deg, transparent 0, #000 ${px(vw * feather)})`);
@@ -503,9 +517,7 @@ function buildRealm(horizon, vw) {
 function buildCastle(horizon) {
     const source = horizon?.querySelector('.wall-horizon__castle');
     if (!source) return null;
-    const strip = document.createElement('div');
-    strip.className = 'wall-horizon wp-strip wp-strip--castle';
-    strip.setAttribute('aria-hidden', 'true');
+    const strip = realmStrip(horizon, 'castle');
     strip.appendChild(source.cloneNode(true));
     return strip;
 }
@@ -584,8 +596,8 @@ function duskAnimations(wallEl, journey, direction, options) {
 }
 
 /**
- * Everything that sits over the scene, as [element id, what fades]. It only fades and comes into
- * focus, it never moves or resizes. The ribbon fades inside its container, which keeps its own
+ * Everything that sits over the scene, as [element id, what is shown]. The tower rises and sinks;
+ * the rest only fades, it never moves or resizes. The ribbon fades inside its container, which keeps its own
  * opacity (it stays hidden until the day's quote has loaded).
  */
 const FOREGROUND = [
@@ -679,15 +691,18 @@ export async function playPortalOpen(wallEl, { onCovered } = {}) {
     journey.remove();
     wallEl.classList.remove('is-journeying');
     await nextFrames();
-    const arrive = [[hub, 0, 900], [ribbon, 200, 800], [timer, 200, 800], [remote, 350, 600]].map(([el, delay, ms]) => animate(el, [
-        { opacity: 0, filter: 'blur(10px)' },
-        { opacity: 1, filter: 'blur(0px)' }
+    // The clock tower grows up out of the land first; everything else then fades in around it.
+    const tower = animate(hub, TOWER_RISE, { duration: TOWER_MS, easing: EASE_TOWER });
+    const arrive = [[ribbon, 1000, 800], [timer, 1000, 800], [remote, 1100, 600]].map(([el, delay, ms]) => animate(el, [
+        { opacity: 0 },
+        { opacity: 1 }
     ], { duration: ms, delay, easing: EASE_SOFT }));
     arrive.push(animate(floating, [{ opacity: 0 }, { opacity: 1 }], { duration: 400 }));
     extras.forEach((el) => arrive.push(animate(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 1200, easing: 'ease-out' })));
     cancelAll(holds);
     await settle(arrive);
-    cancelAll(arrive);
+    await settle([tower]);
+    cancelAll([...arrive, tower]);
     // Home's greeting (under the projector now) is whole again for when the projector closes.
     cancelAll(wordsOut);
 }
@@ -696,11 +711,12 @@ export async function playPortalOpen(wallEl, { onCovered } = {}) {
  * Plays the closing and leaves the wallpaper invisible. Resolves with a cleanup that the
  * caller runs once the wallpaper is `hidden`.
  */
-export async function playPortalClose(wallEl) {
+export async function playPortalClose(wallEl, { onWake } = {}) {
     const reduced = prefersReducedMotion();
 
     if (reduced) {
         await leaveFullscreen();
+        onWake?.();
         const fade = animate(wallEl, [{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-in' });
         await settle([fade]);
         return () => cancelAll([fade]);
@@ -708,12 +724,13 @@ export async function playPortalClose(wallEl) {
 
     // 1. The foreground and the realm's clouds bow out while full screen is left, so the journey
     // plays at its final size.
-    const bows = foreground().map((el) => animate(el, [
-        { opacity: 1, filter: 'blur(0px)' },
-        { opacity: 0, filter: 'blur(8px)' }
-    ], { duration: 420, easing: 'ease-in' }));
+    // the tower sinks back into the land.
+    const [hub, ...around] = foreground();
+    const bows = around.map((el) => animate(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-in' }));
+    bows.push(animate(hub, [...TOWER_RISE].reverse(), { duration: TOWER_SINK_MS, easing: 'cubic-bezier(.5, 0, .85, .45)' }));
     skyExtras(wallEl).forEach((el) => bows.push(animate(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-in' })));
-    await Promise.all([leaveFullscreen(), wait(420)]);
+    await Promise.all([leaveFullscreen(), wait(TOWER_SINK_MS)]);
+    onWake?.();
 
     // 2. With everything still, the stage is laid out in its first pose (identical to the realm at
     // rest, every animation created paused) over the wallpaper. Home's greeting waits hidden.

@@ -32,6 +32,7 @@ import {
     getNearestQualitativeLabel,
     getNormalizedPercentForScore
 } from '../../features/assessmentConfig.js';
+import { ORACLE_ORB, owlSvg } from '../../features/scholarStudyArt.mjs';
 import { TRIAL_TYPES, TRIAL_TYPE_GUIDE, normalizeTrialType } from '../../features/trialTypesCore.mjs';
 import { SCROLL_TIERS, esc, formatPct, ringGaugeSvg } from '../../features/scholarScrollCore.mjs';
 import {
@@ -225,7 +226,7 @@ function portraitHtml(student) {
 
 function emptyHtml({ icon, title, text, action = '' }) {
     return `<div class="sf-empty">
-        <span class="sf-empty__art" aria-hidden="true"><i class="fas ${icon}"></i></span>
+        <span class="ss-empty__owl" aria-hidden="true">${owlSvg(icon === 'fa-hat-wizard' ? 'calm' : 'sleep')}</span>
         <p class="sf-empty__title">${esc(title)}</p>
         <p class="sf-empty__text">${esc(text)}</p>
         ${action}
@@ -259,41 +260,37 @@ function renderHead(model) {
     const classGap = Number.isFinite(avg) && Number.isFinite(folio.classAvg.overall) && folio.rankOf >= 2 ? avg - folio.classAvg.overall : null;
 
     $('sf-head').innerHTML = `
-        <div class="sf-head__bar">
-            ${total > 1 ? `
-            <div class="sf-pager" role="group" aria-label="Browse scholars">
-                <button type="button" class="sf-icon-btn" data-sf-goto="${esc(prevId)}" title="Previous: ${esc(nameOf(prevId))} (←)" aria-label="Previous scholar, ${esc(nameOf(prevId))}"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
-                <span class="sf-pager__count"><b>${pos + 1}</b> of ${total}</span>
-                <button type="button" class="sf-icon-btn" data-sf-goto="${esc(nextId)}" title="Next: ${esc(nameOf(nextId))} (→)" aria-label="Next scholar, ${esc(nameOf(nextId))}"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
-            </div>` : '<span></span>'}
-            <div class="sf-tools">
-                <button type="button" class="sf-icon-btn" data-sf-act="csv" title="Download as a spreadsheet (CSV)" aria-label="Download as a spreadsheet"><i class="fas fa-file-csv" aria-hidden="true"></i></button>
-                <button type="button" class="sf-icon-btn" data-sf-act="print" title="Print, or save as PDF" aria-label="Print or save as PDF"><i class="fas fa-print" aria-hidden="true"></i></button>
-                <button type="button" class="gcq-close sf-close" data-sf-close title="Close (Esc)" aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
-            </div>
-        </div>
         <div class="sf-id">
             ${portraitHtml(student)}
-            <div class="sf-id__text">
-                <p class="sf-id__kicker">Scholar’s Folio</p>
-                <h2 id="sf-name" class="sf-id__name">${esc(student.name)}</h2>
-                <p class="sf-id__meta">
-                    ${hero ? `<span>${hero.icon} ${esc(student.heroClass)}</span>` : ''}
-                    <span>${esc(classData?.logo || '📜')} ${esc(classData?.name || 'Class')}</span>
-                </p>
-                <div class="sf-id__chips">
-                    ${rankChip}
-                    ${Number.isFinite(avg) ? `<span class="sf-chip sf-chip--tier" data-tier="${folio.tier}">${esc(TIER_LABEL[folio.tier])}</span>` : ''}
-                    ${model.seals.earnedCount ? `<button type="button" class="sf-chip sf-chip--seals" data-sf-tab="seals" title="Open the Seal Book"><i class="fas fa-stamp" aria-hidden="true"></i>${model.seals.earnedCount} Hero Seal${model.seals.earnedCount === 1 ? '' : 's'}</button>` : ''}
-                </div>
-            </div>
+            <h2 id="sf-name" class="sf-id__name">${esc(student.name)}</h2>
+            <p class="sf-id__meta">
+                ${hero ? `<span>${hero.icon} ${esc(student.heroClass)}</span>` : ''}
+                <span>${esc(classData?.logo || '📜')} ${esc(classData?.name || 'Class')}</span>
+            </p>
             <div class="sf-medal" data-tier="${folio.tier}" title="${Number.isFinite(avg) ? `Average of every trial, ${esc(FOLIO_RANGES[view.range].toLowerCase())}` : 'No graded trials yet'}">
-                <span class="sf-medal__ring">${ringGaugeSvg(avg, { size: 92, stroke: 8 })}</span>
+                <span class="sf-medal__ring">${ringGaugeSvg(avg, { size: 116, stroke: 13 })}</span>
                 <span class="sf-medal__face">
                     <b${Number.isFinite(avg) && bandSafePct(avg).length > 4 ? ' class="is-long"' : ''}>${Number.isFinite(avg) ? bandSafePct(avg) : '—'}</b>
                     <small>${Number.isFinite(avg) ? esc(qual || 'average') : 'no trials'}</small>
                 </span>
                 ${classGap !== null ? `<span class="sf-medal__vs" data-dir="${classGap >= 1 ? 'up' : (classGap <= -1 ? 'down' : 'level')}">${Math.abs(classGap) < 1 ? 'level with class' : `${signed(classGap)} vs class`}</span>` : ''}
+            </div>
+                <div class="sf-id__chips">
+                    ${rankChip}
+                    ${Number.isFinite(avg) ? `<span class="sf-chip sf-chip--tier" data-tier="${folio.tier}">${esc(TIER_LABEL[folio.tier])}</span>` : ''}
+                    ${model.seals.earnedCount ? `<button type="button" class="sf-chip sf-chip--seals" data-sf-tab="seals" title="Open the Seal Book"><i class="fas fa-stamp" aria-hidden="true"></i>${model.seals.earnedCount} Hero Seal${model.seals.earnedCount === 1 ? '' : 's'}</button>` : ''}
+                </div>
+        </div>
+        <div class="sf-head__foot">
+            ${total > 1 ? `
+            <div class="sf-pager" role="group" aria-label="Browse scholars">
+                <button type="button" class="sf-icon-btn" data-sf-goto="${esc(prevId)}" title="Previous: ${esc(nameOf(prevId))} (←)" aria-label="Previous scholar, ${esc(nameOf(prevId))}"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+                <span class="sf-pager__count"><b>${pos + 1}</b> of ${total}</span>
+                <button type="button" class="sf-icon-btn" data-sf-goto="${esc(nextId)}" title="Next: ${esc(nameOf(nextId))} (→)" aria-label="Next scholar, ${esc(nameOf(nextId))}"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+            </div>` : ''}
+            <div class="sf-tools">
+                <button type="button" class="sf-tool" data-sf-act="print" title="Print, or save as PDF"><i class="fas fa-print" aria-hidden="true"></i>Print</button>
+                <button type="button" class="sf-tool" data-sf-act="csv" title="Download as a spreadsheet (CSV)"><i class="fas fa-file-csv" aria-hidden="true"></i>Spreadsheet</button>
             </div>
         </div>`;
 
@@ -390,8 +387,8 @@ function readingHtml(model) {
     }).join('');
     return `<section class="sf-sheet sf-reading" style="--i:5">
         <header class="sf-sheet__head">
-            <span class="sf-sheet__crest" aria-hidden="true"><i class="fas fa-feather-pointed"></i></span>
-            <div><p class="sf-sheet__kicker">The scribe’s reading</p><h3 class="sf-sheet__title">What the trials say about ${esc(firstName(student.name))}</h3></div>
+            
+            <div><h3 class="sf-sheet__title">What the trials say about ${esc(firstName(student.name))}</h3></div>
         </header>
         <div class="sf-reading__body" data-selectable>${groups || `<p class="sf-reading__quiet">One trial is a start. The reading fills in after a couple more.</p>`}</div>
     </section>`;
@@ -421,8 +418,8 @@ function recordHtml(model) {
     }).join('');
     return `<section class="sf-sheet sf-record" style="--i:6">
         <header class="sf-sheet__head">
-            <span class="sf-sheet__crest sf-sheet__crest--ink" aria-hidden="true"><i class="fas fa-book"></i></span>
-            <div><p class="sf-sheet__kicker">The record</p><h3 class="sf-sheet__title">By kind of trial</h3></div>
+            
+            <div><h3 class="sf-sheet__title">By kind of trial</h3></div>
         </header>
         <div class="sf-record__kinds">${rows}</div>
         <p class="sf-record__legend"><span class="sf-record__tick" aria-hidden="true"></span>The thin mark is the class average.</p>
@@ -455,8 +452,8 @@ function renderOverview(model) {
         ${overviewTiles(model)}
         <section class="sf-sheet sf-journey" style="--i:4">
             <header class="sf-sheet__head">
-                <span class="sf-sheet__crest" aria-hidden="true"><i class="fas fa-route"></i></span>
-                <div><p class="sf-sheet__kicker">The journey · ${esc(FOLIO_RANGES[view.range].toLowerCase())}</p><h3 class="sf-sheet__title">Every trial, against the class</h3></div>
+                
+                <div><h3 class="sf-sheet__title">Every trial, against the class</h3></div>
                 <div class="sf-legend" aria-hidden="true">
                     <span><i class="sf-legend__line"></i>${esc(firstName(student.name))}</span>
                     <span><i class="sf-legend__class"></i>Class on that paper</span>
@@ -603,7 +600,7 @@ function renderOracle(model) {
     const name = firstName(model.student.name);
     if (!canUseFeature('eliteAI')) {
         panel.innerHTML = `<div class="sf-locked">
-            <span class="sf-locked__orb" aria-hidden="true"><i class="fas fa-hat-wizard"></i></span>
+            <span class="sf-oracle__orb" aria-hidden="true">${ORACLE_ORB}</span>
             <p class="sf-locked__title">The Oracle reads the folio for you</p>
             <p class="sf-locked__text">Parent-meeting notes, a next-step plan and answers to your own questions, written from ${esc(name)}’s results. Part of the Elite plan.</p>
             <button type="button" class="sf-btn sf-btn--seal" data-sf-act="upgrade"><i class="fas fa-crown" aria-hidden="true"></i>See Elite</button>
@@ -618,9 +615,9 @@ function renderOracle(model) {
     panel.innerHTML = `
         <div class="sf-oracle">
             <div class="sf-oracle__intro">
-                <span class="sf-oracle__orb" aria-hidden="true"><i class="fas fa-hat-wizard"></i></span>
+                <span class="sf-oracle__orb" aria-hidden="true">${ORACLE_ORB}</span>
                 <div>
-                    <p class="sf-sheet__kicker">Ask the Oracle</p>
+                    <h3 class="sf-sheet__title">Ask the Oracle</h3>
                     <p class="sf-oracle__lead">Written from the results on this folio (${esc(FOLIO_RANGES[view.range].toLowerCase())}). Read it before you share it.</p>
                 </div>
             </div>

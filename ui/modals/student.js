@@ -65,15 +65,31 @@ function getQuestTestElements() {
 
 export function setQuestTestModalVisible(visible) {
     if (visible) {
+        import('../../features/questDatePicker.js').then((m) => m.mountQuestCalendar(document.getElementById('quest-test-calendar'), {
+            input: document.getElementById('quest-test-date'),
+            classId: document.getElementById('quest-assignment-class-id')?.value || '',
+        })).catch((error) => console.error('Quest Board calendar failed to load:', error));
         showAnimatedModal('quest-test-modal');
     } else {
         hideModal('quest-test-modal');
     }
 }
 
-/** The custom date button on the Schedule a test card mirrors the hidden ISO value. */
+/** Saved: a big pin drops into the board, and then it closes. */
+export function closePinnedQuestBoard() {
+    const board = document.querySelector('#quest-assignment-modal:not(.hidden) .qb-board');
+    if (!board) return;
+    board.querySelector('.qb-pinned')?.remove();
+    board.insertAdjacentHTML('beforeend', '<div class="qb-pinned" role="status"><i class="fas fa-thumbtack" aria-hidden="true"></i>Pinned!</div>');
+    setTimeout(() => {
+        board.querySelector('.qb-pinned')?.remove();
+        hideModal('quest-assignment-modal');
+    }, 900);
+}
+
+/** The chosen day on the Schedule a test notice mirrors the hidden ISO value. */
 function syncQuestTestDateTrigger(iso) {
-    const btn = document.getElementById('quest-test-date-btn');
+    const btn = document.getElementById('quest-test-day');
     if (!btn) return;
     const monthEl = document.getElementById('quest-test-date-month');
     const dayEl = document.getElementById('quest-test-date-day');
@@ -84,7 +100,7 @@ function syncQuestTestDateTrigger(iso) {
     if (!d) {
         if (monthEl) monthEl.textContent = '';
         if (dayEl) dayEl.innerHTML = '<i class="fas fa-calendar-plus"></i>';
-        if (textEl) textEl.textContent = 'Pick the day of the test';
+        if (textEl) textEl.textContent = 'Pick the day on the calendar';
         return;
     }
     if (monthEl) monthEl.textContent = d.toLocaleDateString('en-GB', { month: 'short' });
@@ -645,7 +661,7 @@ function photocopiesChipHtml(photocopies) {
     const label = pages.length ? `${pages.length} ${pages.length === 1 ? 'page' : 'pages'}` : `${files.length} PDF`;
     return `<button type="button" class="qb-card__copies" data-qb-copies>
         <span class="qb-card__copies-fan" aria-hidden="true">${fan || '<i class="fas fa-file-pdf"></i>'}</span>
-        <span>Photocopy · ${label}<small>Families can see it. Tap to look.</small></span>
+        <span>Photocopy, ${label}<small>Tap to look</small></span>
     </button>`;
 }
 
@@ -676,7 +692,9 @@ export async function openQuestAssignmentModal() {
     const currentAssignmentTextarea = document.getElementById('quest-assignment-textarea');
     const dateChipEl = document.getElementById('quest-assignment-date-chip');
 
-    previousAssignmentTextEl.innerHTML = `<i class="fas fa-spinner fa-spin"></i>`;
+    previousAssignmentTextEl.innerHTML = '<p class="qb-card__empty is-loading"><i class="fas fa-feather-pointed" aria-hidden="true"></i>Looking at the board…</p>';
+    const classNameEl = document.getElementById('quest-board-class');
+    if (classNameEl) classNameEl.textContent = `${classData?.logo || ''} ${classData?.name || ''}`.trim();
     currentAssignmentTextarea.value = '';
     clearQuestTestFields();
     if (dateChipEl) {
@@ -821,12 +839,12 @@ export async function openQuestAssignmentModal() {
                 currentAssignmentTextarea.focus();
             };
         } else {
-            previousAssignmentTextEl.innerHTML = '<p class="qb-card__empty">Nothing pinned yet. Your first assignment for this class will appear here next time.</p>';
+            previousAssignmentTextEl.innerHTML = '<p class="qb-card__empty"><i class="fas fa-thumbtack" aria-hidden="true"></i>Nothing pinned yet. This homework will hang here next time.</p>';
         }
 
     } catch (error) {
         console.error("Error loading previous assignment:", error);
-        previousAssignmentTextEl.textContent = "Could not load the previous assignment.";
+        previousAssignmentTextEl.innerHTML = '<p class="qb-card__empty"><i class="fas fa-cloud" aria-hidden="true"></i>The last homework could not be loaded. You can still write a new one.</p>';
     }
 }
 

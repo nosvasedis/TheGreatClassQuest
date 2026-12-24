@@ -61,9 +61,12 @@ export function sparklineSvg(values, { width = 72, height = 24, max = 8 } = {}) 
     const w = width - pad * 2;
     const h = height - pad * 2;
     const step = nums.length > 1 ? w / (nums.length - 1) : 0;
+    // A window of at least 40 points round the marks, so a real climb is seen and a wobble stays small.
+    const span = Math.max(40, Math.max(...nums) - Math.min(...nums));
+    const floor = Math.max(0, Math.min(100 - span, (Math.max(...nums) + Math.min(...nums) - span) / 2));
     const pts = nums.map((v, i) => {
         const x = nums.length > 1 ? pad + i * step : width / 2;
-        const y = pad + h - (Math.max(0, Math.min(100, v)) / 100) * h;
+        const y = pad + h - Math.max(0, Math.min(1, (v - floor) / span)) * h;
         return [Number(x.toFixed(1)), Number(y.toFixed(1))];
     });
     const last = pts[pts.length - 1];

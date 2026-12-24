@@ -755,13 +755,13 @@ function headingWidgets(id, lang = 'en', print = false) {
       { match: ['Crown Today’s Hero, then write', 'Crown Today’s Hero και μετά', 'Log Today’s Adventure', "Log Today's Adventure"], html: uiShot('adventure-log.png', 'Adventure Log as the class diary: month tabs and This month in the diary on the desk, Crown Today’s Hero, Hall of Heroes and Ember Oaths, then today’s diary page. Quest Assignment and Attendance sit in the corners. Pressing Crown Today’s Hero chooses the Hero of the Day automatically.') },
       { match: ['Hero of the Day'], html: uiShot('hero-of-the-day.png', 'The Hero of the Day celebration after you press Crown Today’s Hero. The crown is automatic — you do not pick a name by hand.', 'ui-shot-portrait') },
       { match: ['Gather at the Campfire'], html: uiShot('campfire-entry.png', 'After you close Huzzah!, Gather at the Campfire lights up under the diary buttons. Optional: Not today hides it until the next lesson.') },
-      { match: ['Hall of Heroes'], html: uiShot('hall-of-heroes.png', 'Hall of Heroes: a portrait gallery of this year’s Hero of the Day crowns — plaques, the top three in large frames, legend ranks with their Market discount, and who is still waiting for a first crown. Not the Hall of Prodigies.') },
-      { match: ['Attendance Chronicle'], html: uiShot('attendance-chronicle.png', 'Attendance Chronicle: the class register — month at a glance, summary, and tick / cross marks you can tap in the live month.') }
+      { match: ['Hall of Heroes'], html: uiShot('hall-of-heroes.png', 'Hall of Heroes: every child has a stained-glass window, and each Hero of the Day crown this year lights one pane of it. Below each name: the crowns, the legend rank and its Market discount. Not the Hall of Prodigies.') },
+      { match: ['Attendance Chronicle'], html: uiShot('attendance-chronicle.png', 'Attendance Chronicle: the class register as a wall of lanterns. Lit means here, a rain cloud means away; tap one to change it. The calendar shows the month, and the card below it tells you about the day you picked.') }
     ];
   }
   if (id === 'scholars-scroll') {
     return [
-      { match: ['Log a trial', 'Καταγραφή δοκιμασίας'], html: `${uiShot('scroll-bulk.png', 'Log New Trial opens the marking board. Dictation and Test are tabs on the sheet when the class uses both. Tap a stamp to grade, tap Present to mark someone absent; the tally shows who is still unmarked.')}${uiShot('scroll-bulk-test.png', 'A numeric test: type each score and press Enter to jump to the next student. Save results writes the trial.')}` },
+      { match: ['Log a trial', 'Καταγραφή δοκιμασίας'], html: `${uiShot('scroll-bulk.png', 'Log New Trial opens the marking book. Dictation and Test sit on the cover when the class uses both. Tap a stamp to grade, tap Present to mark someone absent; the tally shows who is still unmarked.')}${uiShot('scroll-bulk-test.png', 'A numeric test: type each score and press Enter to jump to the next student. Save results writes the trial.')}` },
       { match: ['Starfall'], html: uiShot('starfall.png', 'Starfall after a bulk save: confirm bonus Scholar’s Bonus stars for outstanding scores. Nothing is forced.') }
     ];
   }
@@ -773,7 +773,7 @@ function headingWidgets(id, lang = 'en', print = false) {
   if (id === 'quest-calendar') {
     return [
       { match: ['What you see', 'Τι βλέπεις'], html: uiShot('calendar-month.png', 'Quest Calendar month grid: lesson chips and star totals on teaching days, an amber 2× Star Day banner, and Winter Break holiday cells with the Christmas theme.') },
-      { match: ['Day Planner'], html: uiShot('calendar-planner.png', 'Day Planner · Schedule: lessons on this day with Cancel, a class chip to add a one-time lesson, and Mark as School Holiday.') },
+      { match: ['Day Planner'], html: uiShot('calendar-planner.png', 'Day Planner · Schedule: the lessons of this day, a one-time lesson, and what to do when the school closes unexpectedly.') },
       { match: ['Quest Event'], html: `${uiShot('calendar-planner-event.png', 'Day Planner · Quest Event: choose 2× Star Day or Reason Bonus Day as a card, pick classes, then Summon Event.')}${uiShot('calendar-planner-special.png', 'The same Quest Event tab with Vocabulary Vault selected: goal, completion bonus Stars as 0.5–2 chips, instructions, and an optional projector prompt.')}` },
       { match: ['The five Quest shapes', 'Τα πέντε σχήματα'], html: `${uiShot('special-quest-runner.png', 'Special Quest runner: themed Vocabulary Vault banner with a Projector toggle, Active, +1 Stars / +1 Gold per recipient, 7 / 10 vault gems. Add Word Gem fills the vault. Complete Quest stays off until the goal. Recipients come from today’s attendance.')}${uiShot('special-quest-projector.png', 'Class-facing Special Quest preview: badge, title, optional prompt, and the class progress bar. No teacher buttons. Open it from Projector in the runner — not the header TV wallpaper.')}` }
     ];

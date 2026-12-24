@@ -2,11 +2,14 @@ import { joint, f } from './sceneKit.js';
 
 // Wing roots sit at the shoulder. The primaries bend at the wrist with a
 // delayed stroke, overlapping the coverts so the two sections stay joined.
-export function wing(id, src, width, height, pivotY) {
+export function wing(id, src, width, height, pivotY, overlay) {
     const x = -width + 16;
     const wrist = -width * .48;
     return `<defs>
-        <image id="${id}-art" href="${src}" x="${x}" y="${pivotY}" width="${width}" height="${height}" preserveAspectRatio="none"/>
+        <g id="${id}-art">
+            <image id="${id}-paint" href="${src}" x="${x}" y="${pivotY}" width="${width}" height="${height}" preserveAspectRatio="none"/>
+            ${overlay?.(id) ?? ''}
+        </g>
         <clipPath id="${id}-tips"><rect x="${x}" y="-400" width="${wrist - x + 24}" height="800"/></clipPath>
         <clipPath id="${id}-root"><rect x="${wrist - 24}" y="-400" width="${width}" height="800"/></clipPath>
     </defs>
@@ -27,13 +30,13 @@ export function wingMotion(root, id, width, lite) {
     };
 }
 
-export function bird(id, body, feathers, width, height, extra = '') {
+export function bird(id, body, feathers, width, height, extra = '', overlay) {
     const owl = id === 'ow';
     const art = `<image id="${id}-body-art" href="${body}" x="-66" y="-128" width="132" height="242"/>`;
     return `<g class="${id}-path avs-mover"><g class="${id}-flight">
         ${extra}
         ${[-1, 1].map(side => `<g transform="translate(${side * 31} -41) scale(${-side} 1)">
-            ${wing(id + (side < 0 ? '-left' : '-right'), feathers, width, height, -42)}
+            ${wing(id + (side < 0 ? '-left' : '-right'), feathers, width, height, -42, overlay)}
         </g>`).join('')}
         <defs>${art}
             <clipPath id="${id}-face"><rect x="-70" y="-130" width="140" height="80"/></clipPath>

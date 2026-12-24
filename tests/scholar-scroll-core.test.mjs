@@ -94,7 +94,7 @@ test('markup helpers escape and draw', () => {
 
 test('Scholar\'s Scroll keeps its hooks for listeners and the title header', () => {
     const tab = readFileSync(new URL('../templates/app/tabs/scroll.js', import.meta.url), 'utf8');
-    assert.match(tab, /tab-sign tab-sign--scroll ss-hero/);
+    assert.match(tab, /theme: 'study'/);
     ['scroll-dashboard-queues', 'scroll-dashboard-inner', 'scroll-performance-chart']
         .forEach((id) => assert.match(tab, new RegExp(`id="${id}"`)));
     const modal = readFileSync(new URL('../templates/modals/attendance.js', import.meta.url), 'utf8');

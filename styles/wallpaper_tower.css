@@ -1,0 +1,559 @@
+/* ============================================================================
+   PROJECTOR MODE — the clock tower and the realm it looks over
+   Drawn by ui/wallpaperScene.mjs, imported by ui/wallpaper.js.
+   The room stands high up a clock tower: an arched window with today's sun or moon,
+   the time on an enamel plate, a dial with the lesson on its golden rim, the class's
+   banner, and behind it hills, a village and the castle in the light of the hour.
+   Everything on the tower is sized from its width (cqw), so it keeps its shape on
+   every projector. Motion is transform and opacity only; nothing blurs or filters.
+   ============================================================================ */
+
+/* ── The tower ───────────────────────────────────────────────────────────── */
+#dynamic-wallpaper-screen .sky-tower {
+    --ink: #23123f;
+    --gold: #ffcf4d;
+    container-type: inline-size;
+    width: clamp(300px, min(51vh, 35vw), 640px);
+    margin-bottom: clamp(58px, 10vh, 118px);
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    animation: none;
+    isolation: isolate;
+}
+.is-night .sky-tower {
+    background: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.sky-tower svg { display: block; }
+.sky-tower__shaft {
+    position: absolute;
+    z-index: -1;
+    top: 33cqw;
+    left: 0;
+    width: 100cqw;
+    height: 238cqw;
+}
+.st-dusk { fill: #1d1a56; opacity: 0; transition: opacity 6s ease-in-out; }
+html[data-wx-light="golden"] .st-dusk { fill: #e06a3a; opacity: 0.16; }
+html[data-wx-light="dawn"] .st-dusk { fill: #f08aa0; opacity: 0.14; }
+html[data-wx-light="twilight"] .st-dusk { opacity: 0.42; }
+html[data-wx-light="night"] .st-dusk { opacity: 0.58; }
+
+.sky-tower__roof { position: relative; z-index: 2; }
+.sky-tower__top { width: 100%; height: auto; overflow: visible; }
+.st-window { fill: #7a63c9; transition: fill 6s ease-in-out; }
+.is-night .st-window, html[data-wx-light="twilight"] .st-window { fill: #ffd76a; }
+.st-flag { fill: #ff5a6e; animation: tower-flag-wave 3.6s ease-in-out infinite; }
+.st-flag--b { fill: var(--gold); animation-delay: -1.4s; }
+@keyframes tower-flag-wave { 50% { transform: scaleX(0.84) skewY(-7deg); } }
+
+/* The sky window: today's real sky, with the sun (or the moon) where it stands now. */
+.st-sky { fill: #79c6ff; transition: fill 6s ease-in-out; }
+html[data-wx-light="dawn"] .st-sky { fill: #ffb9a3; }
+html[data-wx-light="golden"] .st-sky { fill: #ffab66; }
+html[data-wx-light="twilight"] .st-sky { fill: #6a55b8; }
+html[data-wx-light="night"] .st-sky { fill: #25307f; }
+.st-stars { opacity: 0; transition: opacity 6s ease-in-out; }
+html[data-wx-light="twilight"] .st-stars { opacity: 0.6; }
+html[data-wx-light="night"] .st-stars { opacity: 1; }
+.st-hill { fill: #59b368; transition: fill 6s ease-in-out; }
+html[data-wx-light="golden"] .st-hill { fill: #8c9c4a; }
+html[data-wx-light="twilight"] .st-hill, html[data-wx-light="night"] .st-hill { fill: #2f4f7d; }
+.sky-hub__dayarc-path { fill: none; stroke: #fff; stroke-opacity: 0.75; stroke-width: 3; stroke-dasharray: 1 9; stroke-linecap: round; }
+.sky-hub__dayarc-done { fill: none; stroke: #fff3b8; stroke-width: 4.5; stroke-linecap: round; }
+.sky-hub__dayarc-marker { transition: transform 1s linear; }
+.sky-hub__dayarc-glow { fill: #fff6c9; opacity: 0.4; }
+.sky-hub__dayarc-body { fill: #ffd23f; stroke: #e98516; stroke-width: 2.5; }
+.st-sun path { transform-origin: 0 0; animation: tower-sun-turn 40s linear infinite; }
+@keyframes tower-sun-turn { to { transform: rotate(360deg); } }
+.st-moon { display: none; fill: #fff3c4; stroke: #c6a95a; stroke-width: 2; }
+.sky-hub__dayarc-marker.is-moon .st-sun { display: none; }
+.sky-hub__dayarc-marker.is-moon .st-moon { display: block; }
+
+.sky-hub__dayarc-label {
+    position: absolute;
+    bottom: 1.3cqw;
+    display: flex;
+    align-items: center;
+    gap: 1.2cqw;
+    font-family: var(--gcq-font-display);
+    font-weight: 700;
+    font-size: 4cqw;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+}
+.sky-hub__dayarc-label--rise { left: 6cqw; }
+.sky-hub__dayarc-label--set { right: 6cqw; }
+.sky-hub__dayarc-label i { color: var(--gold); font-size: 0.85em; }
+
+/* The time: white letters on deep enamel, readable from the last row in any light. */
+.sky-tower__plate {
+    position: relative;
+    z-index: 1;
+    width: 85cqw;
+    margin: 3cqw auto 0;
+    padding: 2.6cqw 2cqw 2.8cqw;
+    border-radius: 5.5cqw;
+    background: linear-gradient(180deg, #3b4bc4 0%, #27308f 48%, #1d2272 100%);
+    border: 0.9cqw solid var(--ink);
+    box-shadow: inset 0 0 0 1cqw var(--gold), inset 0 0 0 1.6cqw rgba(35, 18, 63, 0.55), 0 1.6cqw 0 rgba(35, 18, 63, 0.35);
+}
+.sky-tower__plate::before,
+.sky-tower__plate::after {
+    content: '';
+    position: absolute;
+    top: 3.4cqw;
+    width: 1.9cqw;
+    height: 1.9cqw;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 0 0.5cqw var(--ink);
+}
+.sky-tower__plate::before { left: 3.6cqw; }
+.sky-tower__plate::after { right: 3.6cqw; }
+
+#dynamic-wallpaper-screen .sky-hub__time {
+    margin: 0;
+    font-size: 28.5cqw;
+    line-height: 0.93;
+    letter-spacing: -0.01em;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0.9cqw 0 #141650, 0 0 5cqw rgba(140, 170, 255, 0.55);
+    transition: none;
+}
+#dynamic-wallpaper-screen .sky-hub__date {
+    margin: 1cqw 0 0;
+    font-size: 5.9cqw;
+    line-height: 1.1;
+    letter-spacing: 0.01em;
+    color: #ffe9a8;
+    text-shadow: 0 0.35cqw 0 #141650;
+    white-space: nowrap;
+}
+
+/* On the hour the plate glows for a moment, like a clock that strikes (no sound). */
+.sky-tower__plate .sky-hub__time { transform-origin: 50% 60%; }
+.sky-tower.is-striking .sky-hub__time { animation: tower-strike 1.5s ease-in-out 3; }
+@keyframes tower-strike { 40% { transform: scale(1.07); } }
+
+/* The dial and its clockwork. */
+.sky-tower__works { position: relative; width: 85cqw; margin: 2.8cqw auto 0; }
+#dynamic-wallpaper-screen .sky-hub__dial {
+    position: relative;
+    width: 43cqw;
+    height: 43cqw;
+    margin: 0 auto;
+    filter: none;
+}
+.sky-hub__dial svg { width: 100%; height: 100%; overflow: visible; }
+.sky-tower .clock-outer-ring { fill: #e9a52d; stroke: var(--ink); stroke-width: 4; filter: none; }
+.sky-tower .clock-face { fill: #fffaf0; stroke: var(--ink); stroke-width: 3.5; filter: none; }
+.sky-tower .clock-ticks-major line { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; opacity: 1; }
+.sky-tower .clock-ticks-minor line { stroke: #9a8bbb; stroke-width: 1.6; opacity: 1; }
+.sky-tower .clock-number { fill: #4a3a78; font-family: var(--gcq-font-title); font-size: 17px; font-weight: 400; text-shadow: none; opacity: 1; }
+.sky-tower .clock-number--main { fill: var(--ink); font-size: 22px; }
+.sky-tower :is(.clock-hand-hour, .clock-hand-minute, .clock-hand-second) { transform-origin: 100px 100px; transition: transform 0.35s cubic-bezier(0.4, 2.1, 0.6, 1); }
+.sky-tower .clock-hand-hour { stroke: var(--ink); stroke-width: 9; filter: none; }
+.sky-tower .clock-hand-minute { stroke: #3347c8; stroke-width: 6; filter: none; }
+.sky-tower .clock-hand-second { stroke: #ff4f62; stroke-width: 2.6; filter: none; }
+.sky-tower .clock-center-cap { fill: var(--gold); stroke: var(--ink); stroke-width: 3; filter: none; }
+.sky-tower .clock-center-dot { fill: var(--ink); }
+.clock-lesson__track,
+.clock-lesson__done { fill: none; stroke-width: 7; stroke-linecap: butt; }
+.clock-lesson__track { stroke: #fff6d6; }
+.clock-lesson__done { stroke: #e8354f; }
+
+.sky-gear { position: absolute; z-index: -1; animation: tower-gear 60s steps(120) infinite; }
+.sky-gear--left { left: 0.5cqw; bottom: 1cqw; width: 23cqw; }
+.sky-gear--small { left: 14cqw; top: 1cqw; width: 14cqw; animation-direction: reverse; animation-duration: 48s; animation-timing-function: steps(96); }
+.sky-gear--right { right: -0.5cqw; top: 6cqw; width: 26cqw; animation-direction: reverse; }
+@keyframes tower-gear { to { transform: rotate(360deg); } }
+
+.sky-hub__lesson {
+    display: none;
+    position: relative;
+    z-index: 2;
+    width: max-content;
+    max-width: 84cqw;
+    margin: -1.5cqw auto 0;
+    padding: 1.2cqw 4.5cqw 1.3cqw;
+    border-radius: 99px;
+    font-family: var(--gcq-font-title);
+    font-size: 5cqw;
+    line-height: 1.15;
+    color: #4a2600;
+    background: linear-gradient(180deg, #ffe48f, #f9b93a);
+    border: 0.8cqw solid var(--ink);
+    box-shadow: inset 0 0.6cqw 0 rgba(255, 255, 255, 0.6);
+}
+.sky-hub__lesson.is-visible { display: block; }
+.sky-hub__lesson.is-closing { color: #fff; background: linear-gradient(180deg, #ff6b7d, #d92547); animation: tower-lesson-nudge 2.4s ease-in-out infinite; }
+@keyframes tower-lesson-nudge { 0%, 70%, 100% { transform: none; } 80% { transform: scale(1.05); } }
+
+/* The class's banner hangs from a golden rod. */
+#dynamic-wallpaper-screen .sky-hub__banner {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 90cqw;
+    margin: 3.4cqw auto 0;
+    padding: 4.6cqw 5cqw 7.6cqw;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    transform: none;
+}
+#dynamic-wallpaper-screen .sky-hub__banner::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 1.4cqw 3cqw 0;
+    background:
+        linear-gradient(180deg, rgba(20, 0, 50, 0.38), transparent 22%),
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.09) 0 3cqw, transparent 3cqw 9cqw),
+        linear-gradient(180deg, #b23be0, #7a1fb8);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 87.500% 78%, 75% 100%, 62.500% 78%, 50% 100%, 37.500% 78%, 25% 100%, 12.500% 78%, 0 100%);
+}
+#dynamic-wallpaper-screen .sky-hub__banner::after {
+    content: '';
+    position: absolute;
+    left: -1cqw;
+    right: -1cqw;
+    top: 0;
+    width: auto;
+    height: 3cqw;
+    border-radius: 99px;
+    background: linear-gradient(180deg, #ffe89a, #f2ab2b);
+    border: 0.7cqw solid var(--ink);
+    clip-path: none;
+}
+#dynamic-wallpaper-screen.is-night .sky-hub__banner { background: none !important; box-shadow: none !important; }
+#dynamic-wallpaper-screen .sky-hub__class,
+#dynamic-wallpaper-screen.is-night .sky-hub__class {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2cqw;
+    margin: 0;
+    font-size: 9.2cqw;
+    line-height: 1.02;
+    color: #fff !important;
+    text-shadow: 0 0.6cqw 0 #3d0b63 !important;
+    text-wrap: balance;
+}
+#dynamic-wallpaper-screen .sky-hub__class.is-long { font-size: 6.8cqw; }
+.sky-hub__logo { flex: none; font-size: 0.95em; text-shadow: none; }
+#dynamic-wallpaper-screen .sky-hub__league,
+#dynamic-wallpaper-screen.is-night .sky-hub__league {
+    margin: 0.8cqw 0 0;
+    font-family: var(--gcq-font-display);
+    font-weight: 600;
+    font-size: 4.2cqw;
+    line-height: 1.15;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: #ffe08a !important;
+}
+
+/* ── The realm ───────────────────────────────────────────────────────────── */
+/* Paint for a clear day. --hour is the light that falls on all of it; ui/wallpaper.js sets
+   the month's own grass and leaves (--grass-*, --tree-*) and [data-snow]. */
+.wall-horizon {
+    position: absolute;
+    inset: auto 0 0;
+    height: max(31vh, 16.25vw);
+    z-index: 4;
+    pointer-events: none;
+    --hour: #ffffff;
+    --mix: 0%;
+    --lamp: #7d6bb0;
+    --far: color-mix(in srgb, color-mix(in srgb, var(--grass-2, #8fc9a0), #a9d2ec 58%), var(--hour) var(--mix));
+    --mid: color-mix(in srgb, color-mix(in srgb, var(--grass-1, #86c26a), #a9d2ec 24%), var(--hour) var(--mix));
+    --near: color-mix(in srgb, var(--grass-0, #6fb556), var(--hour) var(--mix));
+    --line: color-mix(in srgb, #2c3f63 70%, var(--hour) var(--mix));
+}
+html[data-wx-light="dawn"] .wall-horizon { --hour: #f3a6b4; --mix: 26%; }
+html[data-wx-light="golden"] .wall-horizon { --hour: #f08a4a; --mix: 30%; --lamp: #ffd977; }
+html[data-wx-light="twilight"] .wall-horizon { --hour: #4a3687; --mix: 62%; --lamp: #ffd45e; }
+.is-night .wall-horizon,
+html[data-wx-light="night"] .wall-horizon { --hour: #1c2a72; --mix: 60%; --lamp: #ffd45e; }
+:is(.weather-rainy, .weather-stormy, .weather-foggy, .weather-cloudy):not(.is-night) .wall-horizon { --hour: #7f93a8; --mix: 34%; }
+
+html[data-wx-light="golden"] .wall-horizon[data-snow] { --hour: #ffc0a0; }
+
+.wall-horizon svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; }
+#dynamic-wallpaper-screen .wall-horizon path { transition: fill 8s ease-in-out, stroke 8s ease-in-out; }
+.wall-horizon__far .wall-horizon__ridge { fill: var(--far); }
+.wall-horizon__near .wall-horizon__ridge { fill: var(--near); stroke: color-mix(in srgb, var(--near), #fff 34%); stroke-width: 4; }
+.wh-midhill { fill: var(--mid); stroke: color-mix(in srgb, var(--mid), #fff 28%); stroke-width: 3; }
+.wh-peak { fill: color-mix(in srgb, #a8bfe6, var(--hour) var(--mix)); }
+.wh-peak-snow { fill: color-mix(in srgb, #ffffff, var(--hour) calc(var(--mix) * 0.7)); }
+.wh-shade { fill: #17305a; opacity: 0.1; }
+.wh-road { fill: color-mix(in srgb, #f4dfae, var(--hour) var(--mix)); stroke: color-mix(in srgb, #c9a662, var(--hour) var(--mix)); stroke-width: 3; }
+.wh-leaf-a { fill: color-mix(in srgb, var(--tree-0, #58a556), var(--hour) var(--mix)); }
+.wh-leaf-b { fill: color-mix(in srgb, var(--tree-1, #77b95a), var(--hour) var(--mix)); }
+.wh-leaf-deep { fill: color-mix(in srgb, var(--tree-2, #3f8558), var(--hour) var(--mix)); }
+.wh-trunk { fill: color-mix(in srgb, #8a5a34, var(--hour) var(--mix)); }
+.wh-shine { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; opacity: 0.35; }
+.wh-village path, .wh-castle path, .wh-village circle { stroke: var(--line); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.wh-stone { fill: color-mix(in srgb, #d8c8ee, var(--hour) var(--mix)); }
+.wh-castle .wh-stone-lit { fill: color-mix(in srgb, #f2e8fb, var(--hour) var(--mix)); stroke: none; }
+.wh-wall { fill: color-mix(in srgb, #fff1d3, var(--hour) var(--mix)); }
+.wh-roof-castle { fill: color-mix(in srgb, #4f69e8, var(--hour) var(--mix)); }
+.wh-roof-a { fill: color-mix(in srgb, #e8604c, var(--hour) var(--mix)); }
+.wh-roof-b { fill: color-mix(in srgb, #f0a33c, var(--hour) var(--mix)); }
+.wh-roof-c { fill: color-mix(in srgb, #4fa7c9, var(--hour) var(--mix)); }
+.wh-door { fill: color-mix(in srgb, #8a5230, var(--hour) var(--mix)); }
+.wh-gate-ring { fill: color-mix(in srgb, #b7a2d8, var(--hour) var(--mix)); }
+.wh-castle .wh-line, .wh-village .wh-line { fill: none; stroke-width: 1.6; opacity: 0.55; }
+.wh-window { fill: var(--lamp); }
+.wh-pole { fill: none; }
+.wh-gold { fill: #ffcf4d; }
+.wh-sail { fill: color-mix(in srgb, #fff8e8, var(--hour) var(--mix)); }
+.wh-sails { transform-origin: 0 0; animation: realm-sails 26s linear infinite; }
+@keyframes realm-sails { to { transform: rotate(360deg); } }
+.wall-horizon .wall-horizon__flag { fill: #ff5a6e; animation: wall-flag-wave 3.4s ease-in-out infinite; }
+@keyframes wall-flag-wave { 50% { transform: scaleX(0.82) skewY(-6deg); } }
+.wh-bloom-0 { fill: var(--bloom-0, #ffd84a); } .wh-bloom-1 { fill: var(--bloom-1, #fff); } .wh-bloom-2 { fill: var(--bloom-2, #ff8fb0); }
+.wh-flowers { opacity: 0.9; }
+.is-night .wh-flowers, html[data-wx-light="night"] .wh-flowers { opacity: 0.3; }
+.wh-castle .wh-snow, .wh-village .wh-snow { display: none; fill: color-mix(in srgb, #fff, var(--hour) calc(var(--mix) * 0.6)); stroke-width: 1.6; }
+.wall-horizon[data-snow] .wh-snow { display: block; }
+
+/* ── The wisdom scroll ───────────────────────────────────────────────────── */
+#wall-quote-container.is-muted { opacity: 0 !important; visibility: hidden; }
+#dynamic-wallpaper-screen #wall-quote-container { bottom: clamp(14px, 2.6vh, 30px); }
+.wall-ribbon {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: min(1080px, 84vw);
+    min-height: 7.4vh;
+    padding: 0.9vh 44px;
+    background: linear-gradient(180deg, #fffaf0 0%, #ffefc9 100%);
+    border: 3px solid #23123f;
+    border-width: 3px 0;
+    box-shadow: inset 0 3px 0 #fff, inset 0 -5px 0 #f1cf8c, 0 14px 22px -12px rgba(35, 18, 63, 0.6);
+}
+/* The two rolled ends. */
+.wall-ribbon::before,
+.wall-ribbon::after {
+    content: '';
+    position: absolute;
+    top: -9px;
+    bottom: -9px;
+    width: 24px;
+    border-radius: 12px;
+    background: linear-gradient(90deg, #f4cf86, #fff4d6 42%, #dca955);
+    border: 3px solid #23123f;
+}
+.wall-ribbon::before { left: -13px; }
+.wall-ribbon::after { right: -13px; }
+.wall-ribbon__text { margin: 0; font-size: clamp(1.15rem, 2.9vh, 2rem); line-height: 1.2; color: #5b2a10; text-wrap: balance; }
+
+/* ── The projector remote ────────────────────────────────────────────────── */
+.wall-remote {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    z-index: 95;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 8px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #3b4bc4, #1d2272);
+    border: 3px solid #23123f;
+    box-shadow: inset 0 0 0 2px #ffcf4d, 0 10px 20px -10px rgba(35, 18, 63, 0.7);
+    opacity: 0;
+    transform: translateY(-120%);
+    pointer-events: none;
+    transition: opacity 0.4s ease, transform 0.55s var(--gcq-ease-out);
+}
+.wall-awake .wall-remote { opacity: 1; transform: none; pointer-events: auto; }
+#dynamic-wallpaper-screen:not(.wall-awake) { cursor: none; }
+.wall-remote button {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 0;
+    font-size: 1.05rem;
+    color: #fff;
+    background: transparent;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.25s var(--gcq-ease-spring), color 0.2s ease;
+}
+.wall-remote button.hidden { display: none; }
+.wall-remote button:hover { background: #ffcf4d; color: #23123f; transform: translateY(-2px); }
+.wall-remote button:active { transform: scale(0.92); }
+.wall-remote button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+.wall-remote button:disabled { opacity: 0.38; cursor: default; transform: none; background: transparent; color: #fff; }
+.wall-remote button.is-on { color: #23123f; background: #ffcf4d; }
+.wall-remote .wall-remote__exit:hover { background: #ff4f62; color: #fff; }
+.wall-remote__sep { width: 2px; height: 24px; margin: 0 5px; border-radius: 2px; background: rgba(255, 255, 255, 0.28); }
+.wall-remote__tip {
+    position: absolute;
+    top: calc(100% + 13px);
+    left: 50%;
+    padding: 4px 11px 5px;
+    border-radius: 10px;
+    font-family: var(--gcq-font-display);
+    font-weight: 600;
+    font-size: 0.95rem;
+    line-height: 1.15;
+    white-space: nowrap;
+    color: #23123f;
+    background: #fffaf0;
+    border: 2px solid #23123f;
+    opacity: 0;
+    transform: translate(-50%, -6px);
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.25s var(--gcq-ease-out);
+}
+.wall-remote button:is(:hover, :focus-visible) .wall-remote__tip { opacity: 1; transform: translate(-50%, 0); }
+.wall-remote .wall-remote__exit .wall-remote__tip { left: auto; right: 0; transform: translateY(-6px); }
+.wall-remote .wall-remote__exit:is(:hover, :focus-visible) .wall-remote__tip { transform: none; }
+.wall-remote:has([aria-expanded="true"]) .wall-remote__tip { visibility: hidden; }
+
+/* ── The class hourglass: its tray and its sign ──────────────────────────── */
+.wall-tray {
+    position: absolute;
+    top: 92px;
+    right: 18px;
+    z-index: 96;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    border-radius: 24px;
+    background: #fffaf0;
+    border: 3px solid #23123f;
+    box-shadow: inset 0 0 0 3px #ffcf4d, 0 18px 30px -16px rgba(35, 18, 63, 0.7);
+    transform-origin: 60% 0;
+    animation: wall-tray-open 0.38s var(--gcq-ease-spring) both;
+}
+.wall-tray[hidden] { display: none; }
+@keyframes wall-tray-open { from { opacity: 0; transform: translateY(-14px) scale(0.92); } }
+.wall-tray .wall-hourglass { width: 44px; height: 56px; }
+.wall-tray__words { font-family: var(--gcq-font-title); font-size: 1.15rem; line-height: 1.1; color: #23123f; }
+.wall-tray__words small { display: block; margin-top: 3px; font-family: var(--gcq-font-body); font-weight: 600; font-size: 0.85rem; color: #5d4a80; }
+.wall-tray__times { display: flex; gap: 7px; }
+.wall-tray__times button {
+    min-width: 54px;
+    padding: 7px 8px 6px;
+    border-radius: 15px;
+    border: 2.5px solid #23123f;
+    font-family: var(--gcq-font-title);
+    font-size: 1.35rem;
+    line-height: 1;
+    color: #4a2600;
+    background: linear-gradient(180deg, #ffe48f, #f9b93a);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7);
+    cursor: pointer;
+    transition: transform 0.2s var(--gcq-ease-spring);
+}
+.wall-tray__times small { display: block; font-family: var(--gcq-font-body); font-weight: 700; font-size: 0.7rem; }
+.wall-tray__times button:hover { transform: translateY(-3px); }
+.wall-tray__times .wall-tray__stop { font-size: 1.05rem; color: #fff; background: linear-gradient(180deg, #ff6b7d, #d92547); }
+.wall-tray button:focus-visible { outline: 3px solid #3b4bc4; outline-offset: 2px; }
+
+#dynamic-wallpaper-screen #wall-timer-overlay { position: absolute !important; top: 0 !important; left: 26px !important; width: auto; z-index: 90 !important; }
+.wall-timer-pill {
+    --board: #7b4ae0;
+    --board-low: #5326ad;
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-areas: "icon title" "icon clock" "tag tag";
+    align-items: center;
+    column-gap: 14px;
+    margin-top: 34px;
+    padding: 10px 24px 12px 16px;
+    border-radius: 24px;
+    color: #fff;
+    background: linear-gradient(180deg, var(--board), var(--board-low));
+    border: 3.5px solid #23123f;
+    box-shadow: inset 0 0 0 2.5px #ffcf4d, 0 16px 26px -14px rgba(35, 18, 63, 0.75);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    text-shadow: none;
+    transform-origin: 50% -34px;
+    animation: wall-sign-drop 0.9s var(--gcq-ease-out) both, wall-sign-sway 7s ease-in-out 0.9s infinite;
+}
+/* Two ropes up to the top of the screen. */
+.wall-timer-pill::before {
+    content: '';
+    position: absolute;
+    top: -42px;
+    left: 26px;
+    right: 26px;
+    height: 39px;
+    border: solid #23123f;
+    border-width: 0 5px;
+}
+.wall-timer-pill--warning { --board: #ff9a3d; --board-low: #d9621a; }
+.wall-timer-pill--critical { --board: #ff5f73; --board-low: #cc1f43; animation: wall-sign-drop 0.9s var(--gcq-ease-out) both, wall-sign-hurry 1.2s ease-in-out 0.9s infinite; }
+.wall-timer-pill__icon { grid-area: icon; font-size: 0; }
+.wall-timer-pill__icon .wall-hourglass { width: 60px; height: 76px; }
+.wall-timer-pill__title { grid-area: title; max-width: 230px; font-family: var(--gcq-font-display); font-weight: 600; font-size: 1.05rem; line-height: 1.1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; }
+.wall-timer-pill__sep { display: none; }
+.wall-timer-pill__clock { grid-area: clock; font-family: var(--gcq-font-title); font-weight: 400; font-size: 3rem; line-height: 1; letter-spacing: 0; text-align: left; font-variant-numeric: tabular-nums; text-shadow: 0 3px 0 rgba(35, 18, 63, 0.45); }
+.wall-timer-pill > :not([class^="wall-timer-pill"]) { grid-area: tag; justify-self: start; margin-top: 6px; }
+.wall-timer-pill--exiting { animation: wall-sign-away 0.4s ease-in forwards !important; }
+@keyframes wall-sign-drop { from { transform: translateY(-130%); } }
+@keyframes wall-sign-sway { 0%, 100% { transform: rotate(-0.8deg); } 50% { transform: rotate(0.8deg); } }
+@keyframes wall-sign-hurry { 0%, 100% { transform: rotate(-1.6deg) scale(1); } 50% { transform: rotate(1.6deg) scale(1.03); } }
+@keyframes wall-sign-away { to { transform: translateY(-130%); } }
+.wall-hourglass { display: block; overflow: visible; }
+.wall-hourglass__top { transform-origin: 32px 40px; transform: scaleY(var(--left, 0.6)); transition: transform 1s linear; }
+.wall-hourglass__low { transform-origin: 32px 67px; transform: scaleY(calc(1.05 - var(--left, 0.6))); transition: transform 1s linear; }
+.wall-hourglass__thread { stroke-dasharray: 4 4; animation: wall-sand-fall 0.7s linear infinite; }
+@keyframes wall-sand-fall { to { transform: translateY(8px); } }
+
+@media (min-height: 940px) {
+    #dynamic-wallpaper-screen #wall-timer-overlay { transform: scale(1.4) !important; transform-origin: 0 0; }
+}
+
+/* ── A card brought closer ───────────────────────────────────────────────── */
+.wall-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    background: radial-gradient(ellipse at 50% 45%, rgba(29, 20, 80, 0.5), rgba(20, 12, 60, 0.82));
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.7s ease, visibility 0s linear 0.7s;
+}
+#wall-quote-container > * { transition: opacity 0.5s ease; }
+.wall-has-closer #wall-quote-container > * { opacity: 0; }
+.wall-has-closer .wall-veil { opacity: 1; visibility: visible; transition: opacity 0.7s ease; }
+
+@media (max-width: 1500px) {
+    .wall-remote { top: 12px; right: 12px; padding: 4px 7px; gap: 1px; }
+    .wall-remote button { width: 37px; height: 37px; font-size: 0.95rem; }
+    .wall-remote__sep { margin: 0 3px; }
+    .wall-tray { top: 74px; right: 12px; }
+}
+@media (max-width: 1100px) {
+    .wall-tray__words { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .st-flag, .st-sun path, .sky-gear, .wh-sails, .wall-horizon .wall-horizon__flag, .sky-hub__lesson.is-closing,
+    .sky-tower.is-striking .sky-hub__time, .wall-timer-pill, .wall-timer-pill--critical, .wall-hourglass__thread, .wall-tray { animation: none; }
+    .wall-remote { transform: none; }
+}

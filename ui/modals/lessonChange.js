@@ -14,6 +14,7 @@ const ROOT_ID = 'lesson-change-slip';
 const PAST_DAYS = 28;
 const AHEAD_DAYS = 21;
 
+let drawnDays = ''; // the two dates on the last drawing: a day that changed lands with a stamp
 let slip = null; // { classId, missedDate, reason, note, makeupDate, timeStart, timeEnd, moveTest, saving, mode }
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -98,7 +99,7 @@ function close() {
     const root = document.getElementById(ROOT_ID);
     if (!root) return;
     root.classList.add('is-leaving');
-    setTimeout(() => root.remove(), 200);
+    setTimeout(() => root.remove(), 220);
     document.removeEventListener('keydown', onKey, true);
     slip = null;
 }
@@ -107,22 +108,19 @@ function onKey(e) {
     if (e.key === 'Escape') { e.stopPropagation(); close(); }
 }
 
-function ticketHtml(kind, dmy, sub) {
+function ticketHtml(kind, dmy, sub, fresh = false) {
     const d = dmy ? dmyToDate(dmy) : null;
+    const word = kind === 'missed' ? "Didn't happen" : 'Make-up';
     if (!d) {
         return `<div class="lc-ticket lc-ticket--${kind} is-empty">
-            <span class="lc-ticket__kicker">${kind === 'missed' ? "Didn't run" : 'Make-up'}</span>
-            <span class="lc-ticket__day">—</span>
-            <span class="lc-ticket__sub">${esc(sub)}</span>
+            <span class="lc-ticket__day" aria-hidden="true">${kind === 'missed' ? '+' : '?'}</span>
+            <span class="lc-ticket__text"><strong>${word}</strong><span>${esc(sub)}</span></span>
         </div>`;
     }
-    return `<div class="lc-ticket lc-ticket--${kind}">
-        <span class="lc-ticket__kicker">${kind === 'missed' ? "Didn't run" : 'Make-up'}</span>
-        <span class="lc-ticket__wd">${esc(d.toLocaleDateString('en-GB', { weekday: 'long' }))}</span>
-        <span class="lc-ticket__day font-title">${d.getDate()}</span>
-        <span class="lc-ticket__month">${esc(d.toLocaleDateString('en-GB', { month: 'long' }))}</span>
-        <span class="lc-ticket__sub">${esc(sub)}</span>
-        <span class="lc-ticket__stamp" aria-hidden="true">${kind === 'missed' ? 'NO LESSON' : 'MAKE-UP'}</span>
+    return `<div class="lc-ticket lc-ticket--${kind}${fresh ? ' is-fresh' : ''}">
+        <span class="lc-ticket__leaf"><span class="lc-ticket__month">${esc(d.toLocaleDateString('en-GB', { month: 'short' }))}</span><span class="lc-ticket__day">${d.getDate()}</span></span>
+        <span class="lc-ticket__text"><strong>${esc(d.toLocaleDateString('en-GB', { weekday: 'long' }))}</strong><span>${esc(sub)}</span></span>
+        <span class="lc-ticket__stamp" aria-hidden="true">${kind === 'missed' ? 'No lesson' : 'Make-up'}</span>
     </div>`;
 }
 
@@ -208,24 +206,37 @@ function render() {
         : 'Not booked yet';
     const ready = Boolean(slip.missedDate || slip.makeupDate);
 
-    root.querySelector('.lc-slip').innerHTML = `
-        <header class="lc-head">
-            <span class="lc-head__logo" aria-hidden="true">${esc(cls?.logo || '🏫')}</span>
-            <div class="lc-head__text">
-                <p class="lc-head__kicker">Lesson change</p>
-                <h2 class="lc-head__title font-title" id="lc-title">${esc(cls?.name || 'Pick a class')}</h2>
+    const shell = root.querySelector('.lc-slip');
+    // Redrawn on every choice: keep the scroll and the keyboard where they were.
+    const scrolled = shell.querySelector('.lc-form')?.scrollTop || 0;
+    const held = shell.contains(document.activeElement) ? [...document.activeElement.attributes].find((a) => a.name.startsWith('data-lc')) : null;
+    const [oldMissed, oldMakeup] = drawnDays.split('|');
+    drawnDays = `${slip.missedDate || ''}|${slip.makeupDate || ''}`;
+
+    shell.innerHTML = `
+        <button type="button" class="lc-x" data-lc="close" aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+        <div class="lc-side">
+            <header class="lc-head">
+                <span class="lc-head__logo" aria-hidden="true">${esc(cls?.logo || '🏫')}</span>
+                <div class="lc-head__text">
+                    <h2 class="lc-head__title" id="lc-title">Lesson change</h2>
+                    <p class="lc-head__class">${esc(cls?.name || 'Pick a class')}</p>
+                </div>
+            </header>
+            <div class="lc-tickets">
+                ${ticketHtml('missed', slip.missedDate, missedSub, slip.missedDate !== oldMissed)}
+                <span class="lc-tickets__road${slip.makeupDate ? ' is-open' : ''}" aria-hidden="true"><i class="fas fa-arrow-down"></i></span>
+                ${ticketHtml('makeup', slip.makeupDate, makeupSub, slip.makeupDate !== oldMakeup)}
             </div>
-            <button type="button" class="lc-x" data-lc="close" aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
-        </header>
+            <section class="lc-effects-box" aria-live="polite">
+                <h3 class="lc-effects-box__title">What the app does</h3>
+                ${ready ? previewHtml(cls) : '<p class="lc-hint">Pick the lesson that didn\'t happen, or a make-up day.</p>'}
+            </section>
+        </div>
+        <div class="lc-form">
         ${classes.length > 1 ? `<div class="lc-classes" role="group" aria-label="Class">${classes.map((c) => `
             <button type="button" class="lc-chip lc-chip--class${c.id === slip.classId ? ' is-on' : ''}" data-lc-class="${esc(c.id)}" aria-pressed="${c.id === slip.classId}">
                 <span aria-hidden="true">${esc(c.logo || '🏫')}</span>${esc(c.name)}</button>`).join('')}</div>` : ''}
-
-        <div class="lc-tickets">
-            ${ticketHtml('missed', slip.missedDate, missedSub)}
-            <span class="lc-tickets__arrow" aria-hidden="true"><i class="fas fa-arrow-right-long"></i></span>
-            ${ticketHtml('makeup', slip.makeupDate, makeupSub)}
-        </div>
 
         <section class="lc-step">
             <h3 class="lc-step__title"><span>1</span> Which lesson didn't happen?</h3>
@@ -287,11 +298,6 @@ function render() {
             </div>` : ''}
         </section>
 
-        <section class="lc-step lc-step--effects" aria-live="polite">
-            <h3 class="lc-step__title"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> What the app does</h3>
-            ${ready ? previewHtml(cls) : '<p class="lc-hint">Pick the lesson that didn\'t happen, or a make-up day.</p>'}
-        </section>
-
         <footer class="lc-foot">
             ${alreadyCancelled ? `<button type="button" class="lc-btn lc-btn--ghost" data-lc="restore"><i class="fas fa-rotate-left" aria-hidden="true"></i> It happened after all</button>` : ''}
             ${slip.missedDate && missedChange?.kind === 'cancelled' && missedChange.makeupDate && !slip.makeupDate ? `<button type="button" class="lc-btn lc-btn--ghost" data-lc="drop-makeup"><i class="fas fa-calendar-minus" aria-hidden="true"></i> Cancel the make-up</button>` : ''}
@@ -300,7 +306,10 @@ function render() {
             <button type="button" class="lc-btn lc-btn--go" data-lc="save" ${ready && !slip.saving ? '' : 'disabled'}>
                 ${slip.saving ? '<i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i> Saving' : '<i class="fas fa-check" aria-hidden="true"></i> Save'}
             </button>
-        </footer>`;
+        </footer>
+        </div>`;
+    shell.querySelector('.lc-form').scrollTop = scrolled;
+    if (held) shell.querySelector(`[${held.name}="${CSS.escape(held.value)}"]`)?.focus({ preventScroll: true });
 }
 
 function setMissed(dmy) {
@@ -387,8 +396,8 @@ async function save() {
             } : null,
         });
         const done = slip.onSaved;
-        close();
-        done?.();
+        document.querySelector(`#${ROOT_ID} .lc-slip`)?.insertAdjacentHTML('beforeend', '<div class="lc-saved" role="status"><i class="fas fa-circle-check" aria-hidden="true"></i>Saved</div>');
+        setTimeout(() => { close(); done?.(); }, 800);
     } catch (error) {
         failed(error);
     }
@@ -419,6 +428,7 @@ export function openLessonChange(options = {}) {
         : (classes.find((c) => c.id === state.get('globalSelectedClassId')) || classes[0])?.id;
     if (!classId) { showToast('Create a class first.', 'info'); return; }
     document.getElementById(ROOT_ID)?.remove();
+    drawnDays = '';
     slip = {
         classId,
         missedDate: options.missedDate || null,

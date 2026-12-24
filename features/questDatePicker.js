@@ -1,28 +1,19 @@
 // /features/questDatePicker.js
-// Quest Board: the "Test date" calendar. A paper wall calendar with a red ring
-// binding that opens from the date button on the Schedule a test card (a pop-over
-// on desktop, a bottom sheet on phones). Lesson days of the class carry a blue pin,
-// school closures are hatched, today is ringed in blue ink and the picked day is
-// stamped in red. Lazy-loaded with its CSS so the startup bundle stays small.
+// The paper calendar for picking one day. On the Quest Board's test notice it lies open beside the
+// fields (mountQuestCalendar); on the marking sheet it folds out of the date button, a bottom sheet
+// on phones (openQuestDatePicker). Lesson days carry a pin, closures are hatched, today is ringed and
+// the picked day is stamped. Lazy-loaded with its CSS. Day arithmetic: features/questDateCore.mjs.
 import * as state from '../state.js';
+import { addDays, inRange, isoOf, monthWeeks, noon, parseIso, quickPicks, relativeWords, sameDay, sameDayInMonth } from './questDateCore.mjs';
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const PHONE_QUERY = '(max-width: 640px)';
+const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
 let cssReady = null;
 const loadStyles = () => (cssReady ||= import('../styles/quest_date_picker.css').catch((err) => { cssReady = null; throw err; }));
 
-let open = null; // { root, close }
-
-const pad = (n) => String(n).padStart(2, '0');
-const isoOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-function parseIso(iso) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
-    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12) : null;
-}
-const noon = (d) => { const c = new Date(d); c.setHours(12, 0, 0, 0); return c; };
-const addDays = (d, n) => { const c = noon(d); c.setDate(c.getDate() + n); return c; };
-const sameDay = (a, b) => a && b && isoOf(a) === isoOf(b);
+let open = null; // { close }
 
 function classContext(classId) {
     const classes = [...(state.get('allTeachersClasses') || []), ...(state.get('allSchoolClasses') || [])];
@@ -30,121 +21,76 @@ function classContext(classId) {
     const lessonDays = new Set((Array.isArray(cls?.scheduleDays) ? cls.scheduleDays : []).map(String));
     const holidays = (state.get('schoolHolidayRanges') || []).filter((h) => h?.start && h?.end);
     const closureOf = (iso) => holidays.find((h) => iso >= h.start && iso <= h.end) || null;
-    return { lessonDays, closureOf };
+    const isLesson = (d) => lessonDays.has(String(d.getDay())) && !closureOf(isoOf(d));
+    return { lessonDays, closureOf, isLesson };
 }
 
-function relativeWords(date, today) {
-    const diff = Math.round((noon(date) - noon(today)) / 86400000);
-    if (diff === 0) return 'today';
-    if (diff === 1) return 'tomorrow';
-    if (diff === -1) return 'yesterday';
-    if (diff > 1 && diff < 14) return `in ${diff} days`;
-    if (diff >= 14) return `in ${Math.round(diff / 7)} weeks`;
-    return diff > -14 ? `${-diff} days ago` : `${Math.round(-diff / 7)} weeks ago`;
-}
-
-export async function openQuestDatePicker({ trigger, input, classId } = {}) {
-    if (!trigger || !input) return;
-    if (open) { open.close(); return; }
-    await loadStyles();
-
+/** Draws the calendar into `panel` and keeps it in step with `input`. onPicked(date|null) runs after the input changed. */
+function buildCalendar(panel, { input, classId, mode = 'plan', min = '', max = '', onPicked }) {
     const today = noon(new Date());
     const ctx = classContext(classId);
     let selected = parseIso(input.value);
     let view = new Date((selected || today).getFullYear(), (selected || today).getMonth(), 1, 12);
     let focusDay = selected || today;
-    const isPhone = window.matchMedia(PHONE_QUERY).matches;
+    const picks = quickPicks({ mode, today, isLesson: ctx.isLesson, min, max });
 
-    const nextLesson = (() => {
-        if (!ctx.lessonDays.size) return null;
-        for (let i = 1; i <= 60; i += 1) {
-            const d = addDays(today, i);
-            if (ctx.lessonDays.has(String(d.getDay())) && !ctx.closureOf(isoOf(d))) return d;
-        }
-        return null;
-    })();
-
-    const root = document.createElement('div');
-    root.className = `qdp-layer${isPhone ? ' qdp-layer--sheet' : ''}`;
-    root.innerHTML = `
-        <div class="qdp-scrim" data-qdp-close></div>
-        <div class="qdp" role="dialog" aria-modal="true" aria-label="Choose the test date">
-            <div class="qdp-binding" aria-hidden="true">${'<span></span>'.repeat(9)}</div>
-            <div class="qdp-head">
-                <button type="button" class="qdp-nav" data-qdp-step="-1" aria-label="Previous month"><i class="fas fa-chevron-left"></i></button>
-                <div class="qdp-title" aria-live="polite">
-                    <span class="qdp-title__month"></span>
-                    <span class="qdp-title__year"></span>
+    panel.classList.add('qdp', `qdp--${mode}`);
+    panel.innerHTML = `
+        <div class="qdp-binding" aria-hidden="true">${'<span></span>'.repeat(8)}</div>
+        <div class="qdp-head">
+            <button type="button" class="qdp-nav" data-qdp-step="-1" aria-label="Previous month"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+            <div class="qdp-title" aria-live="polite"><span class="qdp-title__month"></span><span class="qdp-title__year"></span></div>
+            <button type="button" class="qdp-nav" data-qdp-step="1" aria-label="Next month"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <div class="qdp-quick">${picks.map((p) => `<button type="button" class="qdp-chip${p.lesson ? ' qdp-chip--lesson' : ''}" data-qdp-pick="${isoOf(p.date)}">${p.lesson ? '<i class="fas fa-thumbtack" aria-hidden="true"></i>' : ''}${p.label}</button>`).join('')}</div>
+        <div class="qdp-weekdays" aria-hidden="true">${WEEKDAYS.map((w, i) => `<span${i > 4 ? ' class="is-weekend"' : ''}>${w}</span>`).join('')}</div>
+        <div class="qdp-grid-wrap"><div class="qdp-grid" role="grid"></div></div>
+        <div class="qdp-foot">
+            <div class="qdp-readout"></div>
+            <div class="qdp-foot__row">
+                <div class="qdp-legend" aria-hidden="true">
+                    ${ctx.lessonDays.size ? '<span><i class="qdp-legend__pin"></i>Lesson</span>' : ''}
+                    <span><i class="qdp-legend__closed"></i>No school</span>
                 </div>
-                <button type="button" class="qdp-nav" data-qdp-step="1" aria-label="Next month"><i class="fas fa-chevron-right"></i></button>
-            </div>
-            <div class="qdp-quick">
-                ${nextLesson ? `<button type="button" class="qdp-chip qdp-chip--lesson" data-qdp-pick="${isoOf(nextLesson)}"><i class="fas fa-thumbtack"></i> Next lesson</button>` : ''}
-                <button type="button" class="qdp-chip" data-qdp-pick="${isoOf(addDays(today, 7))}">In a week</button>
-                <button type="button" class="qdp-chip" data-qdp-pick="${isoOf(addDays(today, 14))}">In 2 weeks</button>
-            </div>
-            <div class="qdp-weekdays" aria-hidden="true">${WEEKDAYS.map((w, i) => `<span${i > 4 ? ' class="is-weekend"' : ''}>${w}</span>`).join('')}</div>
-            <div class="qdp-grid-wrap"><div class="qdp-grid" role="grid"></div></div>
-            <div class="qdp-foot">
-                <div class="qdp-readout"></div>
-                <div class="qdp-foot__row">
-                    <div class="qdp-legend" aria-hidden="true">
-                        ${ctx.lessonDays.size ? '<span><i class="qdp-legend__pin"></i>Lesson</span>' : ''}
-                        <span><i class="qdp-legend__closed"></i>No school</span>
-                    </div>
-                    <div class="qdp-actions">
-                        <button type="button" class="qdp-link" data-qdp-today>Today</button>
-                        <button type="button" class="qdp-link qdp-link--clear" data-qdp-clear>Clear</button>
-                    </div>
-                </div>
+                ${mode === 'plan' ? '<div class="qdp-actions"><button type="button" class="qdp-link" data-qdp-today>Today</button><button type="button" class="qdp-link qdp-link--clear" data-qdp-clear>Clear</button></div>' : ''}
             </div>
         </div>`;
-    document.body.appendChild(root);
 
-    const panel = root.querySelector('.qdp');
-    const grid = root.querySelector('.qdp-grid');
-    const monthEl = root.querySelector('.qdp-title__month');
-    const yearEl = root.querySelector('.qdp-title__year');
-    const readout = root.querySelector('.qdp-readout');
+    const grid = panel.querySelector('.qdp-grid');
+    const monthEl = panel.querySelector('.qdp-title__month');
+    const yearEl = panel.querySelector('.qdp-title__year');
+    const readout = panel.querySelector('.qdp-readout');
+    const [prevBtn, nextBtn] = panel.querySelectorAll('.qdp-nav');
 
     function renderReadout() {
         readout.innerHTML = selected
             ? `<span class="qdp-readout__day">${selected.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</span><span class="qdp-readout__rel">${relativeWords(selected, today)}</span>`
-            : '<span class="qdp-readout__empty">Tap a day to pin the test on it</span>';
+            : `<span class="qdp-readout__empty">${mode === 'plan' ? 'Tap the day of the test' : 'Tap the day it was written'}</span>`;
+    }
+
+    function dayHtml(d, i) {
+        const iso = isoOf(d);
+        const closure = ctx.closureOf(iso);
+        const lesson = ctx.isLesson(d);
+        const off = !inRange(iso, min, max);
+        const cls = ['qdp-day'];
+        if (d.getMonth() !== view.getMonth()) cls.push('is-outside');
+        if (i > 4) cls.push('is-weekend');
+        if (mode === 'plan' ? d < today : d > today) cls.push('is-past');
+        if (sameDay(d, today)) cls.push('is-today');
+        if (sameDay(d, selected)) cls.push('is-selected');
+        if (closure) cls.push('is-closed');
+        if (lesson) cls.push('is-lesson');
+        const label = `${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${sameDay(d, today) ? ', today' : ''}${lesson ? ', lesson day' : ''}${closure ? ', no school' : ''}`;
+        return `<button type="button" role="gridcell" class="${cls.join(' ')}" data-qdp-day="${iso}" tabindex="${sameDay(d, focusDay) ? 0 : -1}" aria-selected="${sameDay(d, selected)}" aria-label="${label}"${off ? ' disabled' : ''}${closure?.name ? ` title="${esc(closure.name)}"` : ''}><span class="qdp-day__n">${d.getDate()}</span></button>`;
     }
 
     function renderGrid(direction = 0) {
         monthEl.textContent = view.toLocaleDateString('en-GB', { month: 'long' });
         yearEl.textContent = String(view.getFullYear());
-        const first = new Date(view.getFullYear(), view.getMonth(), 1, 12);
-        const lead = (first.getDay() + 6) % 7; // Monday first
-        const start = addDays(first, -lead);
-        const daysInMonth = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
-        const weeks = Math.ceil((lead + daysInMonth) / 7);
-        let html = '';
-        for (let w = 0; w < weeks; w += 1) {
-            html += '<div class="qdp-week" role="row">';
-            for (let i = 0; i < 7; i += 1) {
-                const d = addDays(start, w * 7 + i);
-                const iso = isoOf(d);
-                const inMonth = d.getMonth() === view.getMonth();
-                const closure = ctx.closureOf(iso);
-                const lesson = !closure && ctx.lessonDays.has(String(d.getDay()));
-                const cls = ['qdp-day'];
-                if (!inMonth) cls.push('is-outside');
-                if (i > 4) cls.push('is-weekend');
-                if (d < today) cls.push('is-past');
-                if (sameDay(d, today)) cls.push('is-today');
-                if (sameDay(d, selected)) cls.push('is-selected');
-                if (closure) cls.push('is-closed');
-                if (lesson) cls.push('is-lesson');
-                const focus = sameDay(d, focusDay);
-                const label = `${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${sameDay(d, today) ? ', today' : ''}${lesson ? ', lesson day' : ''}${closure ? ', no school' : ''}`;
-                html += `<button type="button" role="gridcell" class="${cls.join(' ')}" data-qdp-day="${iso}" tabindex="${focus ? 0 : -1}" aria-selected="${sameDay(d, selected)}" aria-label="${label}"${closure?.name ? ` title="${String(closure.name).replace(/"/g, '&quot;')}"` : ''}><span class="qdp-day__n">${d.getDate()}</span></button>`;
-            }
-            html += '</div>';
-        }
-        grid.innerHTML = html;
+        prevBtn.disabled = Boolean(min) && isoOf(addDays(view, -1)) < min;
+        nextBtn.disabled = Boolean(max) && isoOf(sameDayInMonth(view, 1)) > max;
+        grid.innerHTML = monthWeeks(view).map((week) => `<div class="qdp-week" role="row">${week.map(dayHtml).join('')}</div>`).join('');
         grid.classList.remove('is-slide-next', 'is-slide-prev');
         if (direction) {
             void grid.offsetWidth;
@@ -152,96 +98,55 @@ export async function openQuestDatePicker({ trigger, input, classId } = {}) {
         }
     }
 
-    function stepMonth(n, keepFocus = false) {
-        view = new Date(view.getFullYear(), view.getMonth() + n, 1, 12);
-        if (!keepFocus) {
-            const dim = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
-            focusDay = new Date(view.getFullYear(), view.getMonth(), Math.min(focusDay.getDate(), dim), 12);
-        }
-        renderGrid(n);
+    function showMonthOf(date) {
+        const step = (date.getFullYear() - view.getFullYear()) * 12 + (date.getMonth() - view.getMonth());
+        focusDay = date;
+        view = new Date(date.getFullYear(), date.getMonth(), 1, 12);
+        renderGrid(step);
     }
 
     function moveFocus(to) {
-        const monthDiff = (to.getFullYear() - view.getFullYear()) * 12 + (to.getMonth() - view.getMonth());
-        focusDay = to;
-        if (monthDiff) stepMonth(monthDiff, true);
-        else renderGrid();
+        if (!inRange(isoOf(to), min, max)) return;
+        showMonthOf(to);
         grid.querySelector(`[data-qdp-day="${isoOf(to)}"]`)?.focus();
     }
 
-    function commit(date, { animate = true } = {}) {
+    function commit(date) {
         selected = date;
         input.value = date ? isoOf(date) : '';
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.dispatchEvent(new Event('change', { bubbles: true }));
-        if (!date) { close(); return; }
-        focusDay = date;
-        const monthDiff = (date.getFullYear() - view.getFullYear()) * 12 + (date.getMonth() - view.getMonth());
-        if (monthDiff) stepMonth(monthDiff, true); else renderGrid();
+        if (date) showMonthOf(date);
+        else renderGrid();
         renderReadout();
-        const cell = grid.querySelector(`[data-qdp-day="${isoOf(date)}"]`);
-        if (animate && cell) cell.classList.add('is-stamping');
-        window.setTimeout(close, animate ? 420 : 0);
+        if (date) grid.querySelector(`[data-qdp-day="${isoOf(date)}"]`)?.classList.add('is-stamping');
+        onPicked?.(date);
     }
 
-    function place() {
-        if (isPhone) return;
-        const r = trigger.getBoundingClientRect();
-        const w = panel.offsetWidth;
-        const h = panel.offsetHeight;
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        const left = Math.max(12, Math.min(r.left + r.width / 2 - w / 2, vw - w - 12));
-        const below = r.bottom + 10;
-        const top = below + h <= vh - 12 ? below : Math.max(12, r.top - h - 10);
-        panel.style.left = `${left}px`;
-        panel.style.top = `${top}px`;
-        panel.classList.toggle('is-above', top < r.top);
-    }
-
-    let closing = false;
-    function close() {
-        if (closing) return;
-        closing = true;
-        trigger.setAttribute('aria-expanded', 'false');
-        document.removeEventListener('keydown', onKey, true);
-        window.removeEventListener('resize', place);
-        window.removeEventListener('scroll', place, true);
-        root.classList.add('is-leaving');
-        const done = () => { root.remove(); };
-        window.setTimeout(done, 220);
-        open = null;
-        trigger.focus({ preventScroll: true });
-    }
-
-    function onKey(e) {
-        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
+    panel.onkeydown = (e) => {
         const cell = e.target.closest?.('[data-qdp-day]');
         if (!cell) return;
         const cur = parseIso(cell.dataset.qdpDay);
-        const map = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
-        if (map[e.key] !== undefined) { e.preventDefault(); moveFocus(addDays(cur, map[e.key])); return; }
-        if (e.key === 'PageUp' || e.key === 'PageDown') {
-            e.preventDefault();
-            const n = e.key === 'PageUp' ? -1 : 1;
-            const t = new Date(cur.getFullYear(), cur.getMonth() + n, 1, 12);
-            const dim = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
-            moveFocus(new Date(t.getFullYear(), t.getMonth(), Math.min(cur.getDate(), dim), 12));
-            return;
-        }
-        if (e.key === 'Home') { e.preventDefault(); moveFocus(addDays(cur, -((cur.getDay() + 6) % 7))); return; }
-        if (e.key === 'End') { e.preventDefault(); moveFocus(addDays(cur, 6 - ((cur.getDay() + 6) % 7))); }
-    }
+        const weekday = (cur.getDay() + 6) % 7;
+        const to = {
+            ArrowLeft: () => addDays(cur, -1), ArrowRight: () => addDays(cur, 1),
+            ArrowUp: () => addDays(cur, -7), ArrowDown: () => addDays(cur, 7),
+            PageUp: () => sameDayInMonth(cur, -1), PageDown: () => sameDayInMonth(cur, 1),
+            Home: () => addDays(cur, -weekday), End: () => addDays(cur, 6 - weekday)
+        }[e.key];
+        if (!to) return;
+        e.preventDefault();
+        moveFocus(to());
+    };
 
-    root.addEventListener('click', (e) => {
-        if (e.target.closest('[data-qdp-close]')) { close(); return; }
+    panel.onclick = (e) => {
         const step = e.target.closest('[data-qdp-step]');
-        if (step) { stepMonth(Number(step.dataset.qdpStep)); return; }
+        if (step) { showMonthOf(sameDayInMonth(new Date(view.getFullYear(), view.getMonth(), focusDay.getDate() > 28 ? 28 : focusDay.getDate(), 12), Number(step.dataset.qdpStep))); return; }
         const pick = e.target.closest('[data-qdp-pick], [data-qdp-day]');
         if (pick) { commit(parseIso(pick.dataset.qdpPick || pick.dataset.qdpDay)); return; }
         if (e.target.closest('[data-qdp-today]')) { commit(today); return; }
         if (e.target.closest('[data-qdp-clear]')) commit(null);
-    });
+    };
 
     // Swipe between months on touch screens.
     let swipe = null;
@@ -251,22 +156,83 @@ export async function openQuestDatePicker({ trigger, input, classId } = {}) {
         const dx = e.clientX - swipe.x;
         const dy = e.clientY - swipe.y;
         swipe = null;
-        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) stepMonth(dx < 0 ? 1 : -1);
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) showMonthOf(sameDayInMonth(view, dx < 0 ? 1 : -1));
     });
     grid.addEventListener('pointercancel', () => { swipe = null; });
 
     renderGrid();
     renderReadout();
+    return {
+        focus: () => grid.querySelector('[tabindex="0"]')?.focus({ preventScroll: true }),
+        refresh: () => { selected = parseIso(input.value); showMonthOf(selected || today); renderReadout(); }
+    };
+}
+
+/** The calendar lying open inside a window. */
+export async function mountQuestCalendar(host, options) {
+    if (!host || !options?.input) return null;
+    await loadStyles();
+    host.className = 'qdp-inline';
+    host.innerHTML = '<div></div>';
+    return buildCalendar(host.firstElementChild, options);
+}
+
+/** The calendar folding out of its date button. */
+export async function openQuestDatePicker({ trigger, input, classId, mode = 'plan', min = '', max = '' } = {}) {
+    if (!trigger || !input) return;
+    if (open) { open.close(); return; }
+    await loadStyles();
+    const isPhone = window.matchMedia(PHONE_QUERY).matches;
+    const root = document.createElement('div');
+    root.className = `qdp-layer${isPhone ? ' qdp-layer--sheet' : ''}`;
+    root.innerHTML = '<div class="qdp-scrim" data-qdp-close></div><div role="dialog" aria-modal="true" aria-label="Choose the date"></div>';
+    document.body.appendChild(root);
+    const panel = root.lastElementChild;
+
+    let closing = false;
+    const onKey = (e) => {
+        if (e.key !== 'Escape') return;
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+    };
+    function place() {
+        if (isPhone) return;
+        const r = trigger.getBoundingClientRect();
+        const w = panel.offsetWidth;
+        const h = panel.offsetHeight;
+        const left = Math.max(12, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 12));
+        const below = r.bottom + 14;
+        const fits = below + h <= window.innerHeight - 12;
+        const beside = !fits && r.right + 14 + w <= window.innerWidth - 12;
+        const top = fits ? below : Math.max(18, Math.min(beside ? r.top - 60 : r.top - h - 10, window.innerHeight - h - 12));
+        panel.style.left = `${beside ? r.right + 14 : left}px`;
+        panel.style.top = `${top}px`;
+        panel.classList.toggle('is-above', top < r.top);
+    }
+    function close() {
+        if (closing) return;
+        closing = true;
+        trigger.setAttribute('aria-expanded', 'false');
+        document.removeEventListener('keydown', onKey, true);
+        window.removeEventListener('resize', place);
+        root.classList.add('is-leaving');
+        window.setTimeout(() => root.remove(), 220);
+        open = null;
+        trigger.focus({ preventScroll: true });
+    }
+
+    const calendar = buildCalendar(panel, { input, classId, mode, min, max, onPicked: (date) => window.setTimeout(close, date ? 420 : 0) });
+    root.firstElementChild.addEventListener('click', close);
     place();
     trigger.setAttribute('aria-expanded', 'true');
     document.addEventListener('keydown', onKey, true);
     window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
     requestAnimationFrame(() => {
         root.classList.add('is-open');
-        grid.querySelector('[tabindex="0"]')?.focus({ preventScroll: true });
+        calendar.focus();
     });
-    open = { root, close };
+    open = { close };
 }
 
 export function closeQuestDatePicker() {

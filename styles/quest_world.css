@@ -1943,8 +1943,8 @@
 .tq-living-map.is-journey-show :is(.tq-place, .tq-token) { pointer-events: none; }
 .tq-living-map.is-journey-show[data-race='whole'] .tq-token[data-gait] .tq-token__rank { opacity: 0; }
 /* Nothing on the map says who is ahead before the race does. */
-.tqs-way__lit, .tqs-way__glow, .tqs-lead { transition: opacity 1100ms ease; }
-.tq-living-map.is-race-ahead :is(.tqs-way__lit, .tqs-way__glow, .tqs-lead, .tqs-stone__halo) { opacity: 0; animation: none; }
+.tqs-way__lit, .tqs-way__glow, .tqs-way__gold, .tqs-lead { transition: opacity 1100ms ease; }
+.tq-living-map.is-race-ahead :is(.tqs-way__lit, .tqs-way__glow, .tqs-way__gold, .tqs-lead, .tqs-stone__halo) { opacity: 0; animation: none; }
 .tq-living-map.is-race-ahead :is(.tqs-stone.is-lit .tqs-stone__star, .tqs-mark.is-reached, .tqs-crown) { filter: grayscale(0.85); }
 .tq-living-map .tq-route__connectors { transition: opacity 500ms ease; }
 .tq-living-map:is(.is-race-ahead, .is-journey-show) .tq-route__connectors { opacity: 0; }

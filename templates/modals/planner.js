@@ -4,98 +4,82 @@
 export const plannerModalHTML = `
     <div id="day-planner-modal"
         class="fixed inset-0 bg-slate-950/60 z-[70] flex items-center justify-center p-4 hidden">
-        <div class="day-planner-shell qc-modal qc-modal--planner max-w-2xl w-full pop-in flex flex-col max-h-[92vh] overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="day-planner-title">
-            
-            <!-- Header: a torn-off calendar leaf, the date, day stepping and the Quest Log switch -->
-            <div class="day-planner-header qc-mhead qc-mhead--planner">
-                <div class="qc-leaf" aria-hidden="true">
-                    <span id="day-planner-leaf-month" class="qc-leaf__month"></span>
-                    <span id="day-planner-leaf-day" class="qc-leaf__day font-title"></span>
-                    <span id="day-planner-leaf-weekday" class="qc-leaf__weekday"></span>
+        <div class="day-planner-shell qd qd--planner pop-in" role="dialog" aria-modal="true" aria-labelledby="day-planner-title">
+            <button type="button" id="day-planner-close-btn" class="qd-close" aria-label="Close planner"><i class="fas fa-times" aria-hidden="true"></i></button>
+            <header class="qc-mhead qd-head">
+                <span class="qd-sky" data-day-sky aria-hidden="true"></span>
+                <div class="qd-leaf" aria-hidden="true">
+                    <span id="day-planner-leaf-month" class="qd-leaf__month"></span>
+                    <span id="day-planner-leaf-day" class="qd-leaf__day"></span>
+                    <span id="day-planner-leaf-weekday" class="qd-leaf__weekday"></span>
                 </div>
-                <div class="qc-mhead__text">
-                    <p id="day-planner-kicker" class="qc-mhead__kicker">This day's lessons</p>
-                    <h2 id="day-planner-title" class="font-title qc-mhead__title">Day Planner</h2>
+                <div class="qd-plaque">
+                    <h2 id="day-planner-title" class="qd-plaque__title"></h2>
                     <span id="day-planner-when" class="qc-when"></span>
                 </div>
-                <div class="qc-mhead__tools">
-                    <div class="qc-daynav" role="group" aria-label="Change day">
-                        <button type="button" class="qc-daynav__btn" data-day-step="-1" aria-label="Previous day" title="Previous day (←)"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
-                        <button type="button" class="qc-daynav__btn" data-day-step="1" aria-label="Next day" title="Next day (→)"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+                <div class="qd-tools">
+                    <div class="qc-daynav flex gap-2" role="group" aria-label="Change day">
+                        <button type="button" class="qd-step" data-day-step="-1" aria-label="Previous day" title="Previous day (←)"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+                        <button type="button" class="qd-step" data-day-step="1" aria-label="Next day" title="Next day (→)"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
                     </div>
-                    <button type="button" id="day-planner-open-log-btn" class="qc-switch hidden">
-                        <i class="fas fa-book-open" aria-hidden="true"></i><span>Quest Log</span>
-                    </button>
-                    <button type="button" id="day-planner-close-btn" class="qc-close" aria-label="Close planner">
-                        <i class="fas fa-times" aria-hidden="true"></i>
-                    </button>
+                    <button type="button" id="day-planner-open-log-btn" class="qd-btn hidden"><i class="fas fa-book-open" aria-hidden="true"></i><span>Quest Log</span></button>
                 </div>
-            </div>
+            </header>
 
-            <!-- Day at a glance -->
-            <div id="day-planner-glance" class="qc-glance" aria-live="polite"></div>
-
-            <!-- Tab Navigation -->
-            <div class="qc-tabs-wrap">
-                <nav id="day-planner-tabs" class="qc-tabs" role="tablist">
-                    <button type="button" data-tab="schedule" role="tab" class="day-planner-tab-btn qc-tab">
-                        <i class="fas fa-calendar-day" aria-hidden="true"></i><span>Schedule</span>
-                    </button>
-                    <button type="button" data-tab="event" role="tab" id="day-planner-event-tab-btn" class="day-planner-tab-btn qc-tab">
-                        <i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i><span>Quest Event</span>
-                    </button>
-                </nav>
-                <p id="day-planner-past-note" class="qc-tabs-note hidden"><i class="fas fa-hourglass-end" aria-hidden="true"></i> Quest Events can only be summoned for today or later.</p>
-            </div>
-
-            <!-- Content Area -->
-            <div id="day-planner-content" class="qc-modal__body flex-1 overflow-y-auto custom-scrollbar">
-                
-                <!-- Schedule Tab -->
-                <div id="day-planner-schedule-content" class="day-planner-tab-content schedule-tab">
-                    <section class="quest-event-section schedule-day">
+            <div id="day-planner-content" class="qd-spread">
+                <!-- Left page: the day as it stands -->
+                <div class="qd-page qd-page--left">
+                    <div id="day-planner-glance" class="qc-glance" aria-live="polite"></div>
+                    <section class="schedule-day">
                         <header class="schedule-day__head">
-                            <div>
-                                <p class="quest-event-kicker">The day's timeline</p>
-                                <h3 class="font-title">Lessons on the calendar</h3>
-                            </div>
+                            <h3 class="qd-title">Lessons</h3>
                             <div id="schedule-day-summary" class="schedule-day__summary"></div>
                         </header>
                         <div id="schedule-manager-list" class="schedule-lesson-list"></div>
                     </section>
+                </div>
 
-                    <section class="quest-event-section schedule-extra">
-                        <header class="schedule-extra__head">
-                            <span class="quest-event-section__badge" aria-hidden="true"><i class="fas fa-plus"></i></span>
-                            <div>
-                                <p class="quest-event-kicker">Extra lesson</p>
-                                <h3 class="font-title">Add a one-time lesson</h3>
-                                <p>A make-up lesson or an extra session. It runs even on a holiday.</p>
-                            </div>
-                        </header>
-                        <select id="add-onetime-lesson-select" class="quest-event-native"></select>
+                <!-- Right page: what you add to it -->
+                <div class="qd-page qd-page--right">
+                <nav id="day-planner-tabs" class="qd-marks" role="tablist">
+                    <button type="button" data-tab="schedule" role="tab" class="day-planner-tab-btn qd-mark">
+                        <i class="fas fa-calendar-plus" aria-hidden="true"></i><span>Schedule</span>
+                    </button>
+                    <button type="button" data-tab="event" role="tab" id="day-planner-event-tab-btn" class="day-planner-tab-btn qd-mark">
+                        <i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i><span>Quest Event</span>
+                    </button>
+                </nav>
+
+                <!-- Schedule Tab -->
+                <div id="day-planner-schedule-content" class="day-planner-tab-content schedule-tab">
+                    <p id="day-planner-past-note" class="qd-note hidden"><i class="fas fa-hourglass-end" aria-hidden="true"></i> This day is over. Quest Events are for today or later.</p>
+                    <section class="schedule-extra">
+                        <h3 class="qd-title">Add a one-time lesson</h3>
+                        <p class="qd-note">For this day only. It runs even on a holiday.</p>
+                        <select id="add-onetime-lesson-select" class="quest-event-native" tabindex="-1" aria-hidden="true"></select>
                         <div id="schedule-onetime-chips" class="quest-event-class-chips"></div>
                         <p id="schedule-onetime-empty" class="quest-event-footnote hidden">Every class you teach is already on this day.</p>
                         <div class="schedule-add-row">
-                            <button type="button" id="add-onetime-lesson-btn" class="schedule-add-btn">
-                                <i class="fas fa-calendar-plus" aria-hidden="true"></i>
-                                <span>Add extra lesson</span>
+                            <button type="button" id="add-onetime-lesson-btn" class="schedule-add-btn qd-btn qd-btn--blue">
+                                <i class="fas fa-plus" aria-hidden="true"></i>
+                                <span>Extra lesson</span>
                             </button>
-                            <button type="button" id="add-makeup-lesson-btn" class="schedule-add-btn schedule-add-btn--makeup" title="This lesson replaces one that didn't happen">
+                            <button type="button" id="add-makeup-lesson-btn" class="schedule-add-btn qd-btn qd-btn--teal" title="This lesson replaces one that didn't happen">
                                 <i class="fas fa-rotate" aria-hidden="true"></i>
                                 <span>It's a make-up</span>
                             </button>
                         </div>
                     </section>
 
+                    <svg class="qd-doodle" viewBox="0 0 240 150" aria-hidden="true" focusable="false"><g stroke="#2b0f14" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"><path d="M28 132h184" stroke="#dfd3b4" stroke-width="6"/><path d="M78 130c-12-22-8-44 4-50h44c12 6 16 28 4 50z" fill="#3b51c4"/><path d="M80 66h48v15H80z" fill="#25357f"/><path d="M88 96c-3 8-3 16 0 24" fill="none" stroke="#9fb0ff"/><path d="M104 70C112 30 150 8 190 12c-6 38-34 58-74 60z" fill="#fff"/><path d="M104 74c18-26 42-42 72-54M130 46l-4-14M146 34l-2-12M136 54l18 2M152 41l16 1" fill="none"/><path d="M168 130v-20h34v20z" fill="#ffd93b"/><path d="M168 117h34" fill="none"/></g></svg>
                     <details class="schedule-closure">
                         <summary>
                             <span class="schedule-closure__icon" aria-hidden="true"><i class="fas fa-umbrella-beach"></i></span>
                             <span><strong>The school is closed unexpectedly?</strong><small>Snow day, strike, a broken boiler…</small></span>
                             <i class="fas fa-chevron-down schedule-closure__chevron" aria-hidden="true"></i>
                         </summary>
-                        <p>Marks this date as a school holiday: every class is cancelled and the monthly goals adjust. Planned breaks (Christmas, Easter, the national days) are already in the calendar.</p>
-                        <button type="button" id="day-planner-mark-holiday-btn" class="schedule-holiday-btn">
+                        <p>Every class is cancelled on this day and the monthly goals adjust. Planned breaks are already in the calendar.</p>
+                        <button type="button" id="day-planner-mark-holiday-btn" class="schedule-holiday-btn qd-btn qd-btn--red">
                             <i class="fas fa-umbrella-beach" aria-hidden="true"></i>
                             <span>Mark as School Holiday</span>
                         </button>
@@ -106,7 +90,7 @@ export const plannerModalHTML = `
                 <div id="day-planner-event-content" class="day-planner-tab-content hidden">
                     <form id="quest-event-form" class="quest-event-form">
                         <input type="hidden" id="quest-event-date">
-                        <select id="quest-event-type" class="quest-event-native" required>
+                        <select id="quest-event-type" class="quest-event-native" tabindex="-1" aria-hidden="true" required>
                             <option value="" disabled selected>Select an event type...</option>
                             <option value="Day Treasure">Day Treasure</option>
                             <optgroup label="Standard Events">
@@ -127,10 +111,8 @@ export const plannerModalHTML = `
 
                         <section class="quest-event-section quest-event-section--standard">
                             <header class="quest-event-section__head">
-                                <span class="quest-event-section__badge" aria-hidden="true"><i class="fas fa-star"></i></span>
-                                <p class="quest-event-kicker">Standard events</p>
-                                <h3>Applied on Award Stars</h3>
-                                <p>The app doubles stars, or adds +1 for one virtue, during that lesson.</p>
+                                <h3>Standard events</h3>
+                                <p>The app adds the stars for you on Award Stars.</p>
                             </header>
                             <div class="quest-event-type-grid quest-event-type-grid--standard" role="listbox" aria-label="Standard events">
                                 <button type="button" class="quest-event-type-card quest-event-type-card--star" data-quest-type="2x Star Day" aria-pressed="false">
@@ -148,10 +130,8 @@ export const plannerModalHTML = `
 
                         <section class="quest-event-section quest-event-section--quests">
                             <header class="quest-event-section__head">
-                                <span class="quest-event-section__badge" aria-hidden="true"><i class="fas fa-dungeon"></i></span>
-                                <p class="quest-event-kicker">Special Quests</p>
-                                <h3>Run in the room</h3>
-                                <p>One-lesson shapes with a projector progress bar. Stored separately per class.</p>
+                                <h3>Special Quests</h3>
+                                <p>Played in the room, with a progress bar on the projector.</p>
                             </header>
                             <div class="quest-event-type-grid quest-event-type-grid--quests" role="listbox" aria-label="Special Quests">
                                 <button type="button" class="quest-event-type-card quest-event-type-card--vault" data-quest-type="Vocabulary Vault" aria-pressed="false">
@@ -184,9 +164,7 @@ export const plannerModalHTML = `
 
                         <section class="quest-event-section quest-event-section--who">
                             <header class="quest-event-section__head">
-                                <span class="quest-event-section__badge" aria-hidden="true"><i class="fas fa-users"></i></span>
-                                <p class="quest-event-kicker">Who joins</p>
-                                <h3>Classes</h3>
+                                <h3>Who joins?</h3>
                             </header>
                             <div id="quest-event-class-chips" class="quest-event-class-chips"></div>
                             <div id="quest-event-all-classes" class="quest-event-class-chips hidden">
@@ -195,7 +173,7 @@ export const plannerModalHTML = `
                                     <span>All classes</span>
                                 </span>
                             </div>
-                            <p id="quest-event-class-footnote" class="quest-event-footnote">Select one or more classes. Special Quests are stored separately per class.</p>
+                            <p id="quest-event-class-footnote" class="quest-event-footnote">Pick one class or more.</p>
                         </section>
 
                         <div id="quest-event-description" class="quest-event-insight hidden"></div>
@@ -207,6 +185,7 @@ export const plannerModalHTML = `
                         </button>
                     </form>
                 </div>
+            </div>
             </div>
         </div>
     </div>

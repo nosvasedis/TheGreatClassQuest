@@ -1,5 +1,8 @@
+import '../styles/wallpaper_tower.css';
+import '../styles/wallpaper_cards.css';
+import '../styles/wallpaper_deck.css';
+import '../styles/wallpaper_card_art.css';
 import { quietly } from '../utils/runtimeMetrics.js';
-import { liveMonthlyStars } from '../features/monthlyStarsCore.mjs';
 import { onSecond } from '../utils/clock.mjs';
 import { db, collection, query, where, getDocs, writeBatch, serverTimestamp, limit, doc } from '../firebase.js';
 import * as state from '../state.js';
@@ -8,19 +11,12 @@ import { callGeminiApi } from '../api.js';
 import { parseDailyWallpaperAiItems } from '../utils/aiJson.js';
 import { canUseFeature } from '../utils/subscription.js';
 import * as constants from '../constants.js';
-import { renderFamiliarSprite, familiarStageName } from '../features/familiars.js';
-import { rankForLevel } from '../features/questRanksCore.mjs';
-import { getEggAlertState } from '../features/familiarProgression.mjs';
 import { getNextAssessmentOccurrenceForToday, getUpcomingScheduledAssessment } from '../features/assessmentConfig.js';
-import { getClassQuestProgressData, getQuestMapZoneForProgressPercent } from '../features/worldMap.js';
 import { fetchDailySpice } from '../features/home.js';
-import { PATHFINDER_AWARD_REASON, PATHFINDER_CLASS_QUEST_BONUS_STARS, resolveWallpaperFloatStyle, getAwardLogMonthlyStarCredit } from '../features/awardLogReasonMeta.js';
 import { WALLPAPER_WEATHER_CLASSES, wallpaperClassesForCode } from '../features/weatherTheme.js';
 import { fetchLiveWeather, applyLiveSky, LIVE_WEATHER_TTL_MS } from '../features/liveWeather.js';
 import { paintSkySurface } from '../features/skyWeatherStage.js';
-import { getLiveYearGoldFromAppState, sumLiveYearGoldFromAppState } from '../utils/yearGold.js';
 import { chooseCardPlacement } from '../utils/wallpaperLayout.mjs';
-import { getGuildLeaderboardData } from '../features/guildScoring.js';
 import { bountyAudienceTagHtml } from './bountyAudienceTag.js';
 import { LANGUAGE_CARD_TYPES, LANGUAGE_CARD_FEATURES, hydrateLanguageCard, getLanguageCardDeck } from './wallpaperLanguageCards.js';
 import { SKY_CARD_TYPES, getSkyCardDeck, hydrateSkyCard, getLiveWeatherCard, rememberSkyWeather } from './wallpaperSkyCards.js';
@@ -32,24 +28,78 @@ import {
     CARD_FAMILIES,
     CARD_DURATION_CHOICES,
     buildSkyCardInner,
-    countDeckByFamily,
     describeArc,
     escapeCardText,
     filterDeckByFamilies,
     getCardFamilyKey,
     getLessonDialArc,
-    getSeasonInfo,
     getSunProgress,
     normalizeWallpaperPrefs
 } from './wallpaperDeck.mjs';
 import { playPortalOpen, playPortalClose, enterFullscreen, leaveFullscreen } from './wallpaperPortal.js';
+import { HOURGLASS } from './wallpaperScene.mjs';
+import { CARD_BOARD, FAMILY_ART } from './wallpaperArt.mjs';
+import { formatWallTimer, hourglassTone, HOURGLASS_MINUTES } from './wallpaperTimer.mjs';
+import { lookOf, monthLookFor } from '../features/questWorld/monthLook.mjs';
 import { openQuietDragonFrom } from './quietDragonButton.js';
 import { PUBLIC_DATA_PATH } from '../utils/tenant.mjs';
-import { namedaysOn, orthodoxSeasonOn } from '../features/namedayCalendar.mjs';
+import {
+    getAbsentHeroesCard,
+    getActiveSpecialQuestCard,
+    getAiCard,
+    getAttendanceStreakCard,
+    getBirthdayCard,
+    getClassAttendanceCard,
+    getClassBountyCard,
+    getClassFamiliarHatchWatchCard,
+    getClassFamiliarParadeCard,
+    getClassGoldRankingCard,
+    getClassGoldTopTrioCard,
+    getClassMoodCheckCard,
+    getClassQuestCard,
+    getClassRankVsSchoolCard,
+    getClassSeasonSnapshotCard,
+    getContextCard,
+    getDailyChallengeCard,
+    getGiantClockCard,
+    getGreekNamedayCard,
+    getGuildLeaderboardCard,
+    getLessonMilestoneCard,
+    getMathChallengeCard,
+    getMathMagicCard,
+    getMindfulnessCard,
+    getMotivationCard,
+    getNamedayCard,
+    getOrthodoxCalendarCard,
+    getPuzzleOfTheDayCard,
+    getQuestMapPositionCard,
+    getRandomLeagueRaceCard,
+    getRecentAwardCard,
+    getReigningHeroCard,
+    getSchoolActiveBountiesCard,
+    getSchoolAdventureCountCard,
+    getSchoolAttendanceCard,
+    getSchoolGoldLeaderCard,
+    getSchoolLeaderboardCard,
+    getSchoolPulseCard,
+    getSchoolTopStudentCard,
+    getSchoolUpcomingEventCard,
+    getSeasonalCard,
+    getSpecificLogCard,
+    getStoryCard,
+    getStudentFunFactCard,
+    getStudentSpotlightCard,
+    getTeacherShoutoutCard,
+    getTestLuckCard,
+    getTimekeeperCard,
+    getTopDailyStudentCard,
+    getTopMonthlyStudentCard,
+    getTreasuryCard,
+    getUpcomingTestCountdownCard,
+    getWeatherCard,
+    refreshLiveClockCard
+} from './wallpaperClassicCards.js';
 import { WONDER_CARD_TYPES, WONDER_FOR_AI_CARD, hydrateWonderCard } from './wallpaperWonderCards.js';
-import { GOLD_COIN_HTML, goldCoinHtml } from '../utils/goldCoin.js';
-
-const GOLD_COIN_XL = goldCoinHtml('gq-gold--xl');
 
 // Proper Fisher-Yates shuffle for true variety
 function shuffleDeck(array) {
@@ -63,11 +113,6 @@ function shuffleDeck(array) {
 // Returns a human-readable age/level description for AI prompts
 function getLevelLabel(questLevel) {
     return utils.getLeagueAiAudience(questLevel);
-}
-
-// Returns a simple tier for conditional logic
-function getLevelTier(questLevel) {
-    return questLevel ? utils.getAgeTierForLeague(questLevel) : 'mid';
 }
 
 const CARD_FEATURE_REQUIREMENTS = {
@@ -131,7 +176,7 @@ const MEMORY_LIMIT = 100;
 // Timed blur: the answer clears gradually and is fully visible for the card's last 10 seconds.
 const BLUR_FULLY_VISIBLE_LAST_MS = 10000;
 const BLUR_MAX_PX = 12;
-const CARD_GAP_MS = 5000;
+const CARD_GAP_MS = 4000;
 const BACK_STACK_LIMIT = 12;
 
 // Teacher's deck settings for this projector PC (card length, families, wisdom ribbon).
@@ -189,26 +234,79 @@ function setContinuousClockRotation(hand, key, angle) {
     hand.style.transform = `rotate(${nextAngle}deg)`;
 }
 
-function getWallpaperTimerTone(deadline) {
-    const tone = utils.getCountdownTone(deadline);
-    if (tone === 'critical') {
-        return { pillClass: 'wall-timer-pill--critical', icon: '🔥' };
+// ─── The hourglass ──────────────────────────────────────────────────────────
+
+// The class hourglass: started here on the projector (T), kept on this screen only.
+let wallHourglass = null;
+// How long each countdown on the wall ran in total, so its sand falls true.
+const timerTotals = new Map();
+
+function getWallTimerTotal(timer) {
+    if (!timerTotals.has(timer.id)) {
+        const end = new Date(timer.deadline).getTime();
+        const created = timer.createdAt?.toMillis?.() ?? (Number(timer.createdAt?.seconds) * 1000 || NaN);
+        timerTotals.set(timer.id, timer.totalMs || Math.max(1000, end - (Number.isFinite(created) && created < end ? created : Date.now())));
     }
-    if (tone === 'warning' || tone === 'urgent') {
-        return { pillClass: 'wall-timer-pill--warning', icon: '⏳' };
-    }
-    return { pillClass: 'wall-timer-pill--calm wall-timer-pill--idle', icon: '⏰' };
+    return timerTotals.get(timer.id);
 }
 
-function buildWallpaperTimerPill(activeTimer, tone) {
+function getWallTimerState(timer) {
+    const leftMs = Math.max(0, new Date(timer.deadline).getTime() - Date.now());
+    const totalMs = getWallTimerTotal(timer);
+    const shared = utils.getCountdownTone(timer.deadline);
+    const tone = timer.isHourglass ? hourglassTone(leftMs, totalMs) : (shared === 'urgent' ? 'warning' : shared);
+    return { leftMs, left: Math.min(1, leftMs / totalMs).toFixed(3), tone: tone === 'warning' || tone === 'critical' ? tone : 'calm', clock: formatWallTimer(leftMs) };
+}
+
+function buildWallpaperTimerPill(timer, view) {
     return `
-        <div class="wall-timer-pill ${tone.pillClass}" data-wall-timer-card>
-            <span class="wall-timer-pill__icon">${tone.icon}</span>
-            <span class="wall-timer-pill__title">${activeTimer.title}</span>
-            ${bountyAudienceTagHtml(activeTimer, { tone: 'dark' })}
-            <span class="wall-timer-pill__sep"></span>
-            <span class="wall-timer-pill__clock" data-wall-timer-countdown>${utils.formatCountdownClock(activeTimer.deadline, { expiredLabel: '00:00:00' })}</span>
+        <div class="wall-timer-pill wall-timer-pill--${view.tone}" data-wall-timer-card style="--left:${view.left}">
+            <span class="wall-timer-pill__icon">${HOURGLASS}</span>
+            <span class="wall-timer-pill__title">${escapeCardText(timer.title || 'Bounty')}</span>
+            ${timer.isHourglass ? '' : bountyAudienceTagHtml(timer, { tone: 'dark' })}
+            <span class="wall-timer-pill__clock" data-wall-timer-countdown>${view.clock}</span>
         </div>`;
+}
+
+function startHourglass(minutes) {
+    closeTimerTray();
+    const totalMs = minutes * 60000;
+    wallHourglass = { id: `hourglass-${Date.now()}`, isHourglass: true, title: `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`, totalMs, deadline: new Date(Date.now() + totalMs).toISOString() };
+    if (wallpaperTimerHideTimeout) { clearTimeout(wallpaperTimerHideTimeout); wallpaperTimerHideTimeout = null; }
+    directorGameLoop();
+    refitFloatingCard({ glide: true });
+    syncRemoteState();
+}
+
+function stopHourglass() {
+    closeTimerTray();
+    if (!wallHourglass) return;
+    wallHourglass = null;
+    directorGameLoop();
+    syncRemoteState();
+}
+
+function toggleTimerTray() {
+    const tray = document.getElementById('wall-timer-tray');
+    if (!tray) return;
+    if (!tray.hidden) { closeTimerTray(); return; }
+    tray.innerHTML = `${HOURGLASS}
+        <p class="wall-tray__words">Class hourglass<small>How many minutes?</small></p>
+        <div class="wall-tray__times">
+            ${HOURGLASS_MINUTES.map((m) => `<button type="button" data-hourglass="${m}" aria-label="${m} ${m === 1 ? 'minute' : 'minutes'}">${m}<small>min</small></button>`).join('')}
+            ${wallHourglass ? '<button type="button" class="wall-tray__stop" data-hourglass="stop">Stop</button>' : ''}
+        </div>`;
+    tray.hidden = false;
+    document.querySelector('[data-wall-action="timer"]')?.setAttribute('aria-expanded', 'true');
+    wakeWallControls(15000);
+}
+
+function closeTimerTray() {
+    const tray = document.getElementById('wall-timer-tray');
+    if (!tray || tray.hidden) return false;
+    tray.hidden = true;
+    document.querySelector('[data-wall-action="timer"]')?.setAttribute('aria-expanded', 'false');
+    return true;
 }
 
 /** The remote's shield button shows only while a Realm Raid is near (herald, raid week, aftermath). */
@@ -239,7 +337,7 @@ export function toggleWallpaperMode() {
         // they are placed against the final layout and never shift afterwards. Projector mode's
         // page styles (they hide the app header and reflow the tabs) switch on only once the
         // journey covers the screen, so Home never jumps while it is still in view.
-        const enterProjectorMode = () => document.body.classList.add('projector-mode');
+        const enterProjectorMode = () => document.body.classList.add('projector-mode', 'projector-resting');
         syncRaidButton();
         playPortalOpen(wallpaperEl, { onCovered: enterProjectorMode }).finally(() => {
             portalBusy = false;
@@ -264,6 +362,7 @@ export function toggleWallpaperMode() {
         wakeWallControls(6000);
 
         utils.fetchSolarCycle();
+        dressRealm();
         startWallpaperClock();
 
         lastWeatherRefresh = Date.now();
@@ -289,7 +388,9 @@ export function toggleWallpaperMode() {
         clearTimeout(wallIdleTimeout);
 
         portalBusy = true;
-        playPortalClose(wallpaperEl).then((cleanupPortal) => {
+        // The app sleeps behind the wall (styles/projector.css) until the way back needs to see it.
+        const wakeApp = () => document.body.classList.remove('projector-resting');
+        playPortalClose(wallpaperEl, { onWake: wakeApp }).then((cleanupPortal) => {
             portalBusy = false;
             wallpaperEl.classList.add('hidden');
             cleanupPortal();
@@ -304,6 +405,7 @@ export function toggleWallpaperMode() {
             document.getElementById('wall-quote-container').style.opacity = '0';
         }).catch(() => {
             portalBusy = false;
+            wakeApp();
             wallpaperEl.classList.add('hidden');
         });
     }
@@ -319,7 +421,9 @@ function handleWallpaperKeydown(e) {
     const panelOpen = !document.getElementById('wall-deck-panel')?.classList.contains('hidden');
     switch (e.key) {
         case 'Escape':
+            if (closeTimerTray()) break;
             if (panelOpen) closeDeckPanel();
+            else if (closerOn) toggleCloser(false);
             else toggleWallpaperMode();
             break;
         case 'ArrowRight': e.preventDefault(); nextWallCard(); break;
@@ -332,6 +436,8 @@ function handleWallpaperKeydown(e) {
             break;
         case 'r': case 'R': revealWallAnswer(); break;
         case 'd': case 'D': panelOpen ? closeDeckPanel() : openDeckPanel(); break;
+        case 'e': case 'E': toggleCloser(); break;
+        case 't': case 'T': toggleTimerTray(); break;
         case 'f': case 'F': toggleWallFullscreen(); break;
         case 'q': case 'Q': openQuietDragonFrom('wallpaper'); break;
         case 'w': case 'W': openQuestRemoteFromWall(); break;
@@ -361,6 +467,8 @@ function bindWallControls() {
             if (action === 'prev') previousWallCard();
             else if (action === 'pause') togglePinWallCard();
             else if (action === 'next') nextWallCard();
+            else if (action === 'closer') toggleCloser();
+            else if (action === 'timer') toggleTimerTray();
             else if (action === 'deck') openDeckPanel();
             else if (action === 'fullscreen') toggleWallFullscreen();
             else if (action === 'dragon') openQuietDragonFrom('wallpaper');
@@ -373,10 +481,23 @@ function bindWallControls() {
     document.getElementById('wall-floating-area')?.addEventListener('click', (e) => {
         if (e.target.closest('.sky-card')) revealWallAnswer();
     });
+    document.getElementById('wall-veil')?.addEventListener('click', () => toggleCloser(false));
+
+    document.getElementById('wall-timer-tray')?.addEventListener('click', (e) => {
+        const choice = e.target.closest('[data-hourglass]')?.dataset.hourglass;
+        if (choice === 'stop') stopHourglass();
+        else if (choice) startHourglass(Number(choice));
+    });
+    // A press anywhere else puts the hourglass tray away.
+    screen.addEventListener('pointerdown', (e) => {
+        if (!e.target.closest('#wall-timer-tray, [data-wall-action="timer"]')) closeTimerTray();
+    });
 
     const panel = document.getElementById('wall-deck-panel');
     panel?.addEventListener('click', (e) => {
         if (e.target === panel || e.target.closest('[data-deck-close]')) { closeDeckPanel(); return; }
+        const show = e.target.closest('[data-deck-show]');
+        if (show) { showCardFrom(show.dataset.deckShow); return; }
         const family = e.target.closest('[data-deck-family]');
         if (family) {
             const key = family.dataset.deckFamily;
@@ -413,7 +534,8 @@ function wakeWallControls(ms = 3500) {
     clearTimeout(wallIdleTimeout);
     wallIdleTimeout = setTimeout(() => {
         const panelOpen = !document.getElementById('wall-deck-panel')?.classList.contains('hidden');
-        if (!panelOpen) screen.classList.remove('wall-awake');
+        const trayOpen = document.getElementById('wall-timer-tray')?.hidden === false;
+        if (!panelOpen && !trayOpen) screen.classList.remove('wall-awake');
     }, ms);
 }
 
@@ -475,6 +597,14 @@ function syncRemoteState() {
     if (prev) prev.disabled = backStack.length === 0;
     const card = document.getElementById('wall-floating-area')?.firstElementChild;
     if (card) card.classList.toggle('is-pinned', isPaused);
+    const closer = document.querySelector('[data-wall-action="closer"]');
+    if (closer) {
+        closer.classList.toggle('is-on', closerOn);
+        closer.setAttribute('aria-pressed', String(closerOn));
+        closer.disabled = !getCurrentWallCardEl();
+        closer.title = closerOn ? 'Send the card back (E)' : 'Bring the card closer (E)';
+    }
+    document.querySelector('[data-wall-action="timer"]')?.classList.toggle('is-on', !!wallHourglass);
     const deckBtn = document.querySelector('[data-wall-action="deck"]');
     if (deckBtn) deckBtn.classList.toggle('is-on', CARD_FAMILIES.some((f) => !wallPrefs.families[f.key]));
 }
@@ -482,15 +612,21 @@ function syncRemoteState() {
 function openDeckPanel() {
     const panel = document.getElementById('wall-deck-panel');
     if (!panel) return;
-    renderDeckPanel();
+    closeTimerTray();
+    clearTimeout(deckShutTimeout);
+    panel.classList.remove('is-shutting');
+    renderDeckPanel(true);
     panel.classList.remove('hidden');
     wakeWallControls(60000);
 }
 
+let deckShutTimeout = null;
+
 function closeDeckPanel() {
     const panel = document.getElementById('wall-deck-panel');
-    if (!panel || panel.classList.contains('hidden')) return;
-    panel.classList.add('hidden');
+    if (!panel || panel.classList.contains('hidden') || panel.classList.contains('is-shutting')) return;
+    panel.classList.add('is-shutting');
+    deckShutTimeout = setTimeout(() => panel.classList.add('hidden'), 230);
     wakeWallControls();
 }
 
@@ -498,49 +634,87 @@ function formatDurationChoice(seconds) {
     return seconds < 60 ? `${seconds}s` : `${seconds / 60} min`;
 }
 
-function renderDeckPanel() {
+function buildDeckPanel() {
+    return `
+        <div class="wall-deck" role="dialog" aria-modal="true" aria-labelledby="wall-deck-title">
+            <header class="wall-deck__sign">
+                ${CARD_BOARD}
+                <span class="sky-card__crest" aria-hidden="true">${FAMILY_ART.sky.emblem}</span>
+                <h3 id="wall-deck-title">The Card Cabinet</h3>
+                <p>Open the drawers you want on the wall</p>
+            </header>
+            <button type="button" class="wall-deck__close gcq-close" data-deck-close aria-label="Close"><i class="fas fa-xmark"></i></button>
+            <div class="wall-deck__case">
+                <div class="wall-deck__families">
+                    ${CARD_FAMILIES.map((f) => `
+                        <div class="wall-deck__drawer sky-fam--${f.key}">
+                            <button type="button" class="wall-deck__family" data-deck-family="${f.key}">
+                                <span class="wall-deck__stack" aria-hidden="true"><i></i><i></i><b>${FAMILY_ART[f.key].emblem}</b></span>
+                                <span class="wall-deck__name">${f.label}<small>${f.blurb}</small></span>
+                                <span class="wall-deck__state" data-deck-state></span>
+                            </button>
+                            <button type="button" class="wall-deck__show" data-deck-show="${f.key}" aria-label="Show one ${f.label} card now"><i class="fas fa-play" aria-hidden="true"></i><span>Show one now</span></button>
+                        </div>`).join('')}
+                </div>
+                <div class="wall-deck__counter">
+                    <div class="wall-deck__row">
+                        <span class="wall-deck__label">Each card stays</span>
+                        <div class="wall-deck__seg">
+                            ${CARD_DURATION_CHOICES.map((s) => `<button type="button" data-deck-duration="${s}">${formatDurationChoice(s)}</button>`).join('')}
+                        </div>
+                    </div>
+                    <div class="wall-deck__row">
+                        <span class="wall-deck__label">Words of wisdom</span>
+                        <button type="button" class="wall-deck__switch" data-deck-quote aria-label="Words of wisdom"><i></i></button>
+                    </div>
+                    <button type="button" class="wall-deck__all" data-deck-all></button>
+                </div>
+                <p class="wall-deck__keys"><span><kbd>←</kbd> <kbd>→</kbd> browse</span><span><kbd>Space</kbd> pin</span><span><kbd>E</kbd> closer</span><span><kbd>R</kbd> reveal</span><span><kbd>T</kbd> hourglass</span><span><kbd>D</kbd> cabinet</span><span><kbd>F</kbd> full screen</span></p>
+            </div>
+        </div>`;
+}
+
+/** Draws the cabinet once; every later press only moves the drawer or switch it belongs to. */
+function renderDeckPanel(fresh = false) {
     const panel = document.getElementById('wall-deck-panel');
     if (!panel) return;
-    const classId = state.get('globalSelectedClassId');
-    let counts = {};
-    try {
-        counts = countDeckByFamily([...new Set(buildDeckList(classId, getWallpaperCapabilities(), { ignoreFamilies: true, fullGlobal: true }))]);
-    } catch { counts = {}; }
-    const allOn = CARD_FAMILIES.every((f) => wallPrefs.families[f.key]);
-    panel.innerHTML = `
-        <div class="wall-deck" role="dialog" aria-modal="true" aria-labelledby="wall-deck-title">
-            <header class="wall-deck__head">
-                <span class="wall-deck__icon" aria-hidden="true">🃏</span>
-                <div>
-                    <h3 id="wall-deck-title">The Sky Deck</h3>
-                    <p>Choose which cards drift across the sky and how long each one stays.</p>
-                </div>
-                <button type="button" class="wall-deck__close" data-deck-close aria-label="Close"><i class="fas fa-xmark"></i></button>
-            </header>
-            <div class="wall-deck__families">
-                ${CARD_FAMILIES.map((f) => `
-                    <button type="button" class="wall-deck__family sky-fam--${f.key} ${wallPrefs.families[f.key] ? 'is-on' : ''}" data-deck-family="${f.key}" aria-pressed="${wallPrefs.families[f.key]}">
-                        <span class="wall-deck__sigil">${f.sigil}</span>
-                        <span class="wall-deck__name">${f.label}<small>${f.blurb}</small></span>
-                        <span class="wall-deck__count">${counts[f.key] || 0}</span>
-                    </button>`).join('')}
-            </div>
-            <div class="wall-deck__row">
-                <span class="wall-deck__label">Each card stays</span>
-                <div class="wall-deck__seg">
-                    ${CARD_DURATION_CHOICES.map((s) => `<button type="button" data-deck-duration="${s}" class="${wallPrefs.durationS === s ? 'is-on' : ''}">${formatDurationChoice(s)}</button>`).join('')}
-                </div>
-            </div>
-            <div class="wall-deck__row">
-                <span class="wall-deck__label">Wisdom ribbon</span>
-                <button type="button" class="wall-deck__switch ${wallPrefs.quote ? 'is-on' : ''}" data-deck-quote aria-pressed="${wallPrefs.quote}"><i></i></button>
-            </div>
-            <footer class="wall-deck__foot">
-                <button type="button" class="wall-deck__all" data-deck-all>${allOn ? 'Switch all off' : 'Switch all on'}</button>
-                <p><kbd>←</kbd><kbd>→</kbd> browse · <kbd>Space</kbd> pin · <kbd>R</kbd> reveal · <kbd>D</kbd> deck · <kbd>F</kbd> full screen</p>
-            </footer>
-        </div>`;
+    if (fresh || !panel.firstElementChild) panel.innerHTML = buildDeckPanel();
+    panel.querySelectorAll('[data-deck-family]').forEach((btn) => {
+        const on = !!wallPrefs.families[btn.dataset.deckFamily];
+        btn.classList.toggle('is-on', on);
+        btn.setAttribute('aria-pressed', String(on));
+        btn.querySelector('[data-deck-state]').textContent = on ? 'On' : 'Off';
+    });
+    panel.querySelectorAll('[data-deck-duration]').forEach((btn) => {
+        const on = Number(btn.dataset.deckDuration) === wallPrefs.durationS;
+        btn.classList.toggle('is-on', on);
+        btn.setAttribute('aria-pressed', String(on));
+    });
+    const quote = panel.querySelector('[data-deck-quote]');
+    quote.classList.toggle('is-on', wallPrefs.quote);
+    quote.setAttribute('aria-pressed', String(wallPrefs.quote));
+    panel.querySelector('[data-deck-all]').textContent = CARD_FAMILIES.every((f) => wallPrefs.families[f.key]) ? 'Shut them all' : 'Open them all';
     syncRemoteState();
+}
+
+/** "Show one now": the next card comes from this family, even while its drawer is shut. */
+async function showCardFrom(family) {
+    const classId = state.get('globalSelectedClassId');
+    const capabilities = getWallpaperCapabilities();
+    const showing = getCurrentWallCardEl()?.dataset.cardId;
+    const types = [...new Set(buildDeckList(classId, capabilities, { ignoreFamilies: true, fullGlobal: true }))]
+        .filter((type) => getCardFamilyKey(type) === family && type !== showing);
+    // Cards the room has not seen lately come first.
+    types.sort((a, b) => Number(hasBeenShownRecently(a)) - Number(hasBeenShownRecently(b)));
+    for (const type of types) {
+        const card = await safeHydrate(type, classId, capabilities);
+        if (!card) continue;
+        closeDeckPanel();
+        await nextWallCard(card);
+        return;
+    }
+    const btn = document.querySelector(`[data-deck-show="${family}"]`);
+    if (btn) { btn.querySelector('span').textContent = 'Nothing new yet'; btn.disabled = true; }
 }
 
 function getCurrentWallCardEl() {
@@ -553,6 +727,7 @@ function clearFloatingArea() {
     if (!area) return;
     [...area.children].forEach((child) => { if (child._blurIntervalId) clearInterval(child._blurIntervalId); });
     area.innerHTML = '';
+    setCloser(false);
 }
 
 async function leaveCurrentCard(fast = false) {
@@ -561,12 +736,75 @@ async function leaveCurrentCard(fast = false) {
     if (el._blurIntervalId) clearInterval(el._blurIntervalId);
     el.classList.remove('is-entering');
     el.classList.add('is-leaving');
-    await new Promise((r) => setTimeout(r, fast ? 380 : 700));
+    el.classList.toggle('is-leaving-fast', fast);
+    setCloser(false);
+    await new Promise((r) => setTimeout(r, fast ? 480 : 880));
     if (el.parentElement) el.remove();
 }
 
-/** Skip to a fresh card now. */
-async function nextWallCard() {
+// ─── Closer: the card comes to the middle, big enough for the whole room ────
+
+let closerOn = false;
+
+function setCloser(on) {
+    closerOn = on;
+    document.getElementById('dynamic-wallpaper-screen')?.classList.toggle('wall-has-closer', on);
+}
+
+/** Brings the showing card to the middle of the wall, or sends it back to its place by the tower. */
+function toggleCloser(on = !closerOn) {
+    const el = getCurrentWallCardEl();
+    if (!isRunning || !el || el.classList.contains('is-leaving') || on === closerOn) return;
+    setCloser(on);
+    el.classList.remove('is-entering');
+    el.classList.toggle('is-closer', on);
+    glideCard(el, () => (on ? placeCloserCard(el) : placeFloatingCard(el, { refit: true })));
+    syncRemoteState();
+}
+
+function placeCloserCard(el) {
+    const screen = document.getElementById('dynamic-wallpaper-screen');
+    const w = screen.clientWidth;
+    const h = screen.clientHeight;
+    const scale = Math.min(2.4, (w * 0.86) / el.offsetWidth, (h * 0.92) / el.offsetHeight);
+    el.style.left = `${Math.round((w - el.offsetWidth * scale) / 2)}px`;
+    el.style.top = `${Math.round((h - el.offsetHeight * scale) / 2)}px`;
+    el.style.scale = String(Math.round(scale * 1000) / 1000);
+    setCardDoor(el);
+}
+
+/** Moves a card to wherever `place` puts it, as one smooth glide (transform only). */
+function glideCard(el, place) {
+    const from = { left: parseFloat(el.style.left), top: parseFloat(el.style.top), scale: Number(el.style.scale) || 1 };
+    place();
+    const to = { left: parseFloat(el.style.left), top: parseFloat(el.style.top), scale: Number(el.style.scale) || 1 };
+    if (!el.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (![from.left, from.top, to.left, to.top].every(Number.isFinite)) return;
+    el.animate(
+        [{ transform: `translate(${(from.left - to.left) / to.scale}px, ${(from.top - to.top) / to.scale}px) scale(${from.scale / to.scale})` }, { transform: 'none' }],
+        { duration: 850, easing: 'cubic-bezier(.3, .75, .25, 1)' }
+    );
+}
+
+/** The side of the screen a card comes in from and leaves by: the one it hangs on. */
+function setCardDoor(el) {
+    const scale = Number(el.style.scale) || 1;
+    const left = parseFloat(el.style.left) || 0;
+    const top = parseFloat(el.style.top) || 0;
+    const region = el.dataset.region;
+    const width = el.offsetWidth * scale;
+    const screenWidth = document.getElementById('dynamic-wallpaper-screen')?.clientWidth || window.innerWidth;
+    let x = 0;
+    let y = 0;
+    if (region === 'left') x = -(left + width + 80);
+    else if (region === 'right') x = screenWidth - left + 80;
+    else y = -(top + el.offsetHeight * scale + 80);
+    el.style.setProperty('--from-x', `${Math.round(x / scale)}px`);
+    el.style.setProperty('--from-y', `${Math.round(y / scale)}px`);
+}
+
+/** Skip to a fresh card now, or to `chosen` (from the cabinet). */
+async function nextWallCard(chosen = null) {
     if (!isRunning) return;
     clearTimeout(directorTimeout);
     clearTimeout(cardGapTimeout);
@@ -574,6 +812,10 @@ async function nextWallCard() {
     const session = getSession();
     if (session?.card && session.card.id !== 'timer_end') pushBackStack(session.card);
     localStorage.removeItem(SESSION_KEY);
+    if (chosen) {
+        setSession(chosen, Date.now());
+        addToHistory(chosen.id);
+    }
     await leaveCurrentCard(true);
     directorGameLoop({ skipGap: true });
 }
@@ -611,7 +853,7 @@ function togglePinWallCard() {
         const el = getCurrentWallCardEl();
         el?.classList.add('is-pinned');
         const hint = el?.querySelector('[data-sky-hint]');
-        if (hint && !hint.dataset.answerHint) hint.textContent = '📌 Pinned';
+        if (hint && !hint.dataset.answerHint) hint.textContent = 'Pinned';
     } else {
         isPaused = false;
         if (session) setSession(session.card, Date.now() - (duration - pausedRemainingMs));
@@ -633,7 +875,7 @@ function revealWallAnswer() {
     answer.style.filter = '';
     answer.classList.add('is-revealed');
     const hint = el.querySelector('[data-sky-hint]');
-    if (hint) hint.textContent = '✨ Answer revealed';
+    if (hint) hint.textContent = 'Here is the answer!';
 }
 
 /** Re-time the life bar after a pin, a resume or a new card length. */
@@ -675,8 +917,10 @@ function placeSkySun(progress) {
     const x = 10 + 80 * progress;
     // Around midday the sun climbs over the clock hub instead of sitting behind it.
     const y = 64 - 50 * Math.sin(Math.PI * progress) - 14 * Math.exp(-(((x - 50) / 14) ** 2));
-    wall.style.setProperty('--sun-x', `${x.toFixed(1)}vw`);
-    wall.style.setProperty('--sun-y', `${y.toFixed(1)}vh`);
+    // In half steps: every move sets off a slow glide, and a glide a second would never let the wall rest.
+    const step = (value) => Math.round(value * 2) / 2;
+    wall.style.setProperty('--sun-x', `${step(x)}vw`);
+    wall.style.setProperty('--sun-y', `${step(y)}vh`);
 }
 
 function updateDayArc(nowMs) {
@@ -704,8 +948,8 @@ function updateDayArc(nowMs) {
     marker.classList.toggle('is-moon', night);
     done.setAttribute('d', `M 20 58 A 130 46 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`);
     const fmt = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-    if (riseEl) riseEl.textContent = night ? `☾ ${fmt(sunset)}` : `☀ ${fmt(sunrise)}`;
-    if (setEl) setEl.textContent = night ? `${fmt(sunrise)} ☀` : `${fmt(sunset)} ☾`;
+    if (riseEl) riseEl.textContent = fmt(night ? sunset : sunrise);
+    if (setEl) setEl.textContent = fmt(night ? sunrise : sunset);
 }
 
 function updateLessonRing(now, currentClass) {
@@ -733,6 +977,19 @@ function updateLessonRing(now, currentClass) {
         : `Lesson starts at ${currentClass.timeStart}`;
 }
 
+/** The realm wears its month: the Quest World's own grass, leaves, flowers and snow. */
+function dressRealm(now = new Date()) {
+    const horizon = document.getElementById('wall-horizon');
+    if (!horizon) return;
+    const look = lookOf(monthLookFor(now));
+    look.grass.forEach((colour, i) => horizon.style.setProperty(`--grass-${i}`, colour));
+    horizon.style.setProperty('--tree-0', look.leafy[0]);
+    horizon.style.setProperty('--tree-1', look.leafy[1]);
+    horizon.style.setProperty('--tree-2', look.fir[0]);
+    [0, 1, 2].forEach((i) => horizon.style.setProperty(`--bloom-${i}`, look.flowers[i % look.flowers.length]));
+    horizon.toggleAttribute('data-snow', look.snow > 0.3);
+}
+
 function startWallpaperClock() {
     const hub = document.getElementById('wall-center-hub');
     const hubName = document.getElementById('wall-class-name');
@@ -752,7 +1009,7 @@ function startWallpaperClock() {
             const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
             const angle = i * 6; // 360 / 60
             const rad = (angle - 90) * (Math.PI / 180);
-            const outerR = 85, innerR = 79;
+            const outerR = 83, innerR = 78;
             line.setAttribute('x1', 100 + outerR * Math.cos(rad));
             line.setAttribute('y1', 100 + outerR * Math.sin(rad));
             line.setAttribute('x2', 100 + innerR * Math.cos(rad));
@@ -782,10 +1039,11 @@ function startWallpaperClock() {
             setContinuousClockRotation(clockSecond, 'second', secondDeg);
         }
 
-        // 3. The hub's halo drifts through the colours of the day (a new hue every minute).
-        const uniqueTimeSeed = now.getDate() + now.getHours() + (now.getMinutes() * 13);
-        const hue = Math.round((uniqueTimeSeed * 137.508) % 360);
-        if (hub) hub.style.setProperty('--hub-hue', String(hue));
+        // The clock card keeps the real time too, in numbers and in words.
+        refreshLiveClockCard(document.getElementById('wall-floating-area'), now);
+
+        // 3. On the hour the tower strikes: the time swells three times, without a sound.
+        hub?.classList.toggle('is-striking', m === 0 && s < 5);
 
         // 4. Sun (or moon) travelling across today's arc
         updateDayArc(now.getTime());
@@ -803,6 +1061,7 @@ function startWallpaperClock() {
         if (currentClass) {
             if (hubName.dataset.currentId !== currentClass.id) {
                 state.setGlobalSelectedClass(currentClass.id);
+                hubName.classList.toggle('is-long', String(currentClass.name || '').length > 15);
                 hubName.innerHTML = `<span class="sky-hub__logo" aria-hidden="true">${currentClass.logo || '🛡️'}</span><span class="sky-hub__name">${escapeCardText(currentClass.name)}</span>`;
                 hubLevel.innerText = `Quest League · ${currentClass.questLevel}`;
                 hubName.dataset.currentId = currentClass.id;
@@ -811,6 +1070,7 @@ function startWallpaperClock() {
             if (hubName.dataset.currentId !== 'global') {
                 state.setGlobalSelectedClass(null);
                 const schoolName = state.get('schoolName') || constants.DEFAULT_SCHOOL_NAME;
+                hubName.classList.toggle('is-long', String(schoolName).length > 15);
                 hubName.innerHTML = `<span class="sky-hub__logo" aria-hidden="true">🏫</span><span class="sky-hub__name">${escapeCardText(schoolName)}</span>`;
                 hubLevel.innerText = 'The whole realm';
                 hubName.dataset.currentId = 'global';
@@ -880,7 +1140,7 @@ async function initializeWallpaperQuote() {
         const textEl = document.getElementById('wall-quote-text');
         const container = document.getElementById('wall-quote-container');
         if (textEl && container) {
-            textEl.innerText = `"${quote}"`;
+            textEl.innerText = `“${String(quote).trim().replace(/^["“”]+|["“”]+$/g, '').replace(/["“”]([^"“”]+)["“”]?/g, '‘$1’')}”`;
             container.style.opacity = '1';
         }
     } catch (e) {
@@ -1008,13 +1268,15 @@ async function directorGameLoop({ skipGap = false } = {}) {
     const now = Date.now();
 
     // --- PRIORITY 1: ACTIVE TIMER (Real-Time Logic) ---
-    const activeTimer = state.get('allQuestBounties').find(b => b.classId === classId && b.status === 'active' && b.type === 'timer' && !finishedTimerIds.has(b.id));
+    // A bounty's clock comes first; the class hourglass started on this screen is next.
+    if (wallHourglass && finishedTimerIds.has(wallHourglass.id)) wallHourglass = null;
+    const activeTimer = state.get('allQuestBounties').find(b => b.classId === classId && b.status === 'active' && b.type === 'timer' && !finishedTimerIds.has(b.id)) || wallHourglass;
     let timerOverlay = document.getElementById('wall-timer-overlay');
 
     if (!timerOverlay) {
         timerOverlay = document.createElement('div');
         timerOverlay.id = 'wall-timer-overlay';
-        timerOverlay.className = 'absolute top-4 left-4 z-50 pointer-events-none';
+        timerOverlay.className = 'pointer-events-none';
         document.getElementById('dynamic-wallpaper-screen').appendChild(timerOverlay);
     }
 
@@ -1032,18 +1294,15 @@ async function directorGameLoop({ skipGap = false } = {}) {
                     clearTimeout(wallpaperTimerHideTimeout);
                     wallpaperTimerHideTimeout = null;
                 }
-                const currentTone = utils.getCountdownTone(activeTimer.deadline);
-                const tone = getWallpaperTimerTone(activeTimer.deadline);
+                const view = getWallTimerState(activeTimer);
                 const mountedPill = timerOverlay.querySelector('[data-wall-timer-card]');
-                if (timerOverlay.dataset.timerId !== activeTimer.id || timerOverlay.dataset.timerTone !== currentTone || !mountedPill) {
+                if (timerOverlay.dataset.timerId !== activeTimer.id || !mountedPill || mountedPill.classList.contains('wall-timer-pill--exiting')) {
                     timerOverlay.dataset.timerId = activeTimer.id;
-                    timerOverlay.dataset.timerTone = currentTone;
-                    timerOverlay.innerHTML = buildWallpaperTimerPill(activeTimer, tone);
+                    timerOverlay.innerHTML = buildWallpaperTimerPill(activeTimer, view);
                 } else {
-                    const countdownEl = mountedPill.querySelector('[data-wall-timer-countdown]');
-                    if (countdownEl) {
-                        countdownEl.textContent = utils.formatCountdownClock(activeTimer.deadline, { expiredLabel: '00:00:00' });
-                    }
+                    ['calm', 'warning', 'critical'].forEach((tone) => mountedPill.classList.toggle(`wall-timer-pill--${tone}`, tone === view.tone));
+                    mountedPill.style.setProperty('--left', view.left);
+                    mountedPill.querySelector('[data-wall-timer-countdown]').textContent = view.clock;
                 }
             } else {
                 // --- TIMER FINISHED ---
@@ -1057,12 +1316,16 @@ async function directorGameLoop({ skipGap = false } = {}) {
                 }
                 timerOverlay.innerHTML = '';
                 timerOverlay.dataset.timerId = '';
-                timerOverlay.dataset.timerTone = '';
 
-                // 1. Mark complete in DB
-                const { updateDoc, doc } = await import('../firebase.js');
-                updateDoc(doc(db, `${PUBLIC_DATA_PATH}/quest_bounties`, activeTimer.id), { status: 'completed' })
-                    .catch((e) => console.warn('Could not mark the timer bounty complete:', e));
+                // 1. Mark a bounty complete in DB (the hourglass lives on this screen only)
+                if (activeTimer.isHourglass) {
+                    wallHourglass = null;
+                    syncRemoteState();
+                } else {
+                    const { updateDoc, doc } = await import('../firebase.js');
+                    updateDoc(doc(db, `${PUBLIC_DATA_PATH}/quest_bounties`, activeTimer.id), { status: 'completed' })
+                        .catch((e) => console.warn('Could not mark the timer bounty complete:', e));
+                }
 
                 // 2. Play Sound
                 const { playSound } = await import('../audio.js');
@@ -1072,11 +1335,11 @@ async function directorGameLoop({ skipGap = false } = {}) {
                 isPaused = false;
                 clearFloatingArea();
                 const html = `
-                    <p class="sc-big sc-big--xl">Time's Up!</p>
-                    <p class="sc-quote">Pencils down, heroes!</p>
+                    <div class="sc-bell" aria-hidden="true">${FAMILY_ART.time.emblem}</div>
+                    <p class="sc-big">Pencils down, heroes!</p>
                     <p class="sc-sub">${escapeCardText(activeTimer.title || 'Bounty')}</p>
-                    ${bountyAudienceTagHtml(activeTimer, { tone: 'dark' })}`;
-                spawnCard(container, { html, id: 'timer_end', centered: true, family: 'time', sigil: '⏰', title: 'The bounty clock has spoken' });
+                    ${activeTimer.isHourglass ? '' : bountyAudienceTagHtml(activeTimer)}`;
+                spawnCard(container, { html, id: 'timer_end', centered: true, family: 'time', title: 'Time’s up!' });
 
                 // Let the room read it, then send it off and resume the cards.
                 clearTimeout(directorTimeout);
@@ -1086,7 +1349,7 @@ async function directorGameLoop({ skipGap = false } = {}) {
                     if (shown?.dataset.cardId === 'timer_end') {
                         shown.classList.remove('is-entering');
                         shown.classList.add('is-leaving');
-                        await new Promise((r) => setTimeout(r, 650));
+                        await new Promise((r) => setTimeout(r, 780));
                         shown.remove();
                     }
                     localStorage.removeItem(SESSION_KEY);
@@ -1102,7 +1365,6 @@ async function directorGameLoop({ skipGap = false } = {}) {
     } else {
         const pill = timerOverlay.querySelector('[data-wall-timer-card]');
         timerOverlay.dataset.timerId = '';
-        timerOverlay.dataset.timerTone = '';
         if (pill && !wallpaperTimerHideTimeout) {
             pill.classList.add('wall-timer-pill--exiting');
             wallpaperTimerHideTimeout = window.setTimeout(() => {
@@ -1174,7 +1436,7 @@ async function directorGameLoop({ skipGap = false } = {}) {
             const current = container.firstElementChild;
             if (container && (!current || current.dataset.cardId !== 'timer_end')) clearFloatingArea();
             directorGameLoop();
-        }, CARD_GAP_MS - 700);
+        }, CARD_GAP_MS - 880);
     }, remainingTime);
 }
 
@@ -1452,7 +1714,7 @@ async function hydrateCard(type, classId, capabilities = getWallpaperCapabilitie
             case 'treasury_class': content = getTreasuryCard(classId); break;
             case 'streak': content = getAttendanceStreakCard(classId); break;
             case 'timekeeper': content = getTimekeeperCard(classId); break;
-            case 'story_sentence': content = getStoryCard(classId, 'text'); break;
+            case 'story_sentence': content = getStoryCard(classId); break;
             case 'class_bounty': content = getClassBountyCard(classId); break;
             case 'attendance_summary': content = getClassAttendanceCard(classId); break;
             case 'absent_heroes': content = getAbsentHeroesCard(classId); break;
@@ -1490,1237 +1752,9 @@ async function hydrateCard(type, classId, capabilities = getWallpaperCapabilitie
     return { ...baseObj, family: getCardFamilyKey(type), ...content };
 }
 
-// ─── Guild Leaderboard ────────────────────────────────────────────────────────
-function getGuildLeaderboardCard() {
-    const guildMeta = {
-        dragon_flame: { name: 'Dragon Flame', emoji: '🔥', color: '#ef4444' },
-        grizzly_might: { name: 'Grizzly Might', emoji: '🐻', color: '#d97706' },
-        owl_wisdom: { name: 'Owl Wisdom', emoji: '🦉', color: '#3b82f6' },
-        phoenix_rising: { name: 'Phoenix Rising', emoji: '🦅', color: '#ec4899' },
-    };
-
-    // Same standings as the Guild Hall, so the projector never shows a different order.
-    const guilds = getGuildLeaderboardData().map((row) => {
-        const meta = guildMeta[row.guildId] || { name: row.guildName || row.guildId, emoji: '⚔️', color: '#9ca3af' };
-        return { gid: row.guildId, name: meta.name, emoji: meta.emoji, color: meta.color, crowns: Number(row.crowns) || 0, chapter: Number(row.live?.perMember) || 0 };
-    });
-
-    const maxChapter = Math.max(...guilds.map(g => g.chapter)) || 1;
-    const rankEmoji = ['🥇', '🥈', '🥉', '4️⃣'];
-
-    const rows = guilds.map((g, i) => {
-        const barWidth = g.chapter > 0 ? Math.max(4, Math.round((g.chapter / Math.max(maxChapter, 10)) * 100)) : 0;
-        return `<div class="flex items-center gap-3 mb-2">
-            <span class="text-xl w-7 text-center">${rankEmoji[i]}</span>
-            <span class="text-2xl">${g.emoji}</span>
-            <div class="flex-1">
-                <div class="flex justify-between items-center mb-0.5">
-                    <span class="font-bold text-sm" style="color:${g.color}">${g.name}</span>
-                    <span class="text-xs font-bold opacity-70">👑 ${g.crowns} · ⚜️ ${Math.round(g.chapter * 10) / 10} this month</span>
-                </div>
-                <div class="h-2 rounded-full bg-white/10 overflow-hidden">
-                    <div class="h-full rounded-full" style="width:${barWidth}%;background:${g.color};"></div>
-                </div>
-            </div>
-        </div>`;
-    }).join('');
-
-    return {
-        html: `<div class="w-full px-2">
-            <div class="badge-pill bg-purple-100 text-purple-800">⚔️ Guild Rankings</div>
-            <p class="text-purple-600 text-xs font-bold uppercase tracking-widest mt-2 mb-4">The Crown Race</p>
-            ${rows}
-        </div>`,
-        css: 'float-card-purple'
-    };
-}
-
-// ─── Class Familiar Parade ────────────────────────────────────────────────────
-function getClassFamiliarParadeCard(classId) {
-    const allStudentScores = state.get('allStudentScores') || [];
-    const students = state.get('allStudents').filter(s => s.classId === classId);
-    if (!students.length) return null;
-
-    const familiars = students.map(s => {
-        const score = allStudentScores.find(sc => sc.id === s.id) || {};
-        const familiar = score.familiar;
-        if (!familiar) return null;
-        // The familiar's own form name (five forms after the egg), as in the Den.
-        const badge = familiar.state === 'egg' ? '🥚 Egg' : escapeCardText(familiarStageName(familiar.typeId, familiar.level) || '');
-        return `<div class="flex flex-col items-center gap-1">
-            <div>${renderFamiliarSprite(familiar, 'medium', s.id)}</div>
-            <span class="text-[9px] font-bold opacity-60 truncate max-w-[64px]">${badge}</span>
-            <span class="text-[9px] text-center truncate max-w-[48px]">${s.name.split(' ')[0]}</span>
-        </div>`;
-    }).filter(Boolean);
-
-    if (!familiars.length) return null;
-
-    return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-pink-100 text-pink-800">🐾 Class Familiars</div>
-            <p class="text-pink-600 text-sm font-bold mt-2 mb-4">Meet our magical companions!</p>
-            <div class="flex flex-wrap justify-center gap-3 max-h-40 overflow-hidden">
-                ${familiars.slice(0, 16).join('')}
-            </div>
-            ${familiars.length > 16 ? `<p class="text-pink-400 text-xs mt-2">+${familiars.length - 16} more companions!</p>` : ''}
-        </div>`,
-        css: 'float-card-pink'
-    };
-}
-
-function getClassFamiliarHatchWatchCard(classId) {
-    const allStudentScores = state.get('allStudentScores') || [];
-    const students = state.get('allStudents').filter(s => s.classId === classId);
-    if (!students.length) return null;
-
-    const hatchWatch = students.map((student) => {
-        const score = allStudentScores.find(sc => sc.id === student.id) || {};
-        const familiar = score.familiar;
-        if (!familiar) return null;
-
-        const alert = getEggAlertState(familiar, score.totalStars || 0);
-        if (!alert) return null;
-
-        const badge = alert.kind === 'ready'
-            ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">READY</span>`
-            : `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-fuchsia-100 text-fuchsia-700 text-[10px] font-bold">${alert.remaining} LEFT</span>`;
-
-        return {
-            remaining: alert.remaining,
-            html: `<div class="flex items-center gap-3 rounded-2xl bg-white/85 border border-pink-200 px-3 py-2 shadow-sm">
-                <div class="shrink-0">${renderFamiliarSprite(familiar, 'small', student.id)}</div>
-                <div class="min-w-0 text-left">
-                    <div class="text-xs font-bold text-slate-700 truncate">${student.name.split(' ')[0]}</div>
-                    <div class="text-[10px] text-slate-500">${alert.kind === 'ready' ? 'Egg can hatch now' : `${alert.remaining} more star${alert.remaining === 1 ? '' : 's'} to hatch`}</div>
-                </div>
-                <div class="ml-auto shrink-0">${badge}</div>
-            </div>`
-        };
-    }).filter(Boolean).sort((a, b) => a.remaining - b.remaining);
-
-    if (!hatchWatch.length) return null;
-
-    const readyCount = hatchWatch.filter(item => item.remaining === 0).length;
-    const subtitle = readyCount > 0
-        ? `${readyCount} egg${readyCount === 1 ? '' : 's'} can hatch right now`
-        : 'Some familiars are close to hatching';
-
-    return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-pink-100 text-pink-800">🥚 Hatch Watch</div>
-            <p class="text-pink-600 text-sm font-bold mt-2 mb-4">${subtitle}</p>
-            <div class="grid gap-2">
-                ${hatchWatch.slice(0, 5).map(item => item.html).join('')}
-            </div>
-            ${hatchWatch.length > 5 ? `<p class="text-pink-400 text-xs mt-2">+${hatchWatch.length - 5} more nearly-ready eggs</p>` : ''}
-        </div>`,
-        css: 'float-card-pink'
-    };
-}
-
-// ─── Class Gold Top Trio ──────────────────────────────────────────────────────
-function getClassGoldTopTrioCard(classId) {
-    const allStudentScores = state.get('allStudentScores') || [];
-    const students = state.get('allStudents').filter(s => s.classId === classId);
-    if (!students.length) return null;
-
-    const ranked = students.map(s => {
-        const score = allStudentScores.find(sc => sc.id === s.id) || {};
-        return { ...s, gold: getLiveYearGoldFromAppState(score, state) };
-    }).filter(s => s.gold > 0).sort((a, b) => b.gold - a.gold).slice(0, 3);
-
-    if (!ranked.length) return null;
-
-    const rankStyles = [
-        { emoji: '🥇', bg: 'from-yellow-500/20 to-amber-600/20', border: 'border-yellow-500/30', color: 'text-yellow-400', size: 'text-5xl' },
-        { emoji: '🥈', bg: 'from-gray-400/20 to-slate-500/20', border: 'border-gray-400/30', color: 'text-gray-300', size: 'text-4xl' },
-        { emoji: '🥉', bg: 'from-orange-700/20 to-amber-800/20', border: 'border-orange-600/30', color: 'text-orange-400', size: 'text-3xl' },
-    ];
-
-    const cards = ranked.map((s, i) => {
-        const style = rankStyles[i];
-        const avatar = s.avatar
-            ? `<img src="${s.avatar}" class="w-14 h-14 rounded-full object-cover border-2 mx-auto mb-2" style="border-color: rgba(251,191,36,0.4);">`
-            : `<div class="w-14 h-14 rounded-full bg-indigo-700 flex items-center justify-center text-2xl font-bold text-white mx-auto mb-2">${s.name.charAt(0)}</div>`;
-        return `<div class="flex-1 bg-linear-to-b ${style.bg} border ${style.border} rounded-2xl p-3 text-center">
-            <div class="text-2xl mb-1">${style.emoji}</div>
-            ${avatar}
-            <div class="font-bold text-white text-sm truncate">${s.name.split(' ')[0]}</div>
-            <div class="${style.color} font-title text-lg mt-1">${s.gold.toLocaleString()} ${GOLD_COIN_HTML}</div>
-        </div>`;
-    }).join('');
-
-    return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-yellow-100 text-yellow-800">${GOLD_COIN_HTML} Wealthiest Adventurers</div>
-            <p class="text-yellow-700 text-sm font-bold mt-2 mb-5">The class treasury leaders!</p>
-            <div class="flex gap-3">${cards}</div>
-        </div>`,
-        css: 'float-card-gold'
-    };
-}
-
-function getMindfulnessCard(questLevel) {
-
-    const tier = getLevelTier(questLevel);
-    const prompts = {
-        junior: ['Take a big breath in... and out! 😊', 'Close your eyes and count to 5!', 'Shake your hands, take a breath, smile!'],
-        mid: ['Breathe in for 4... hold for 4... out for 4.', 'Close your eyes. Think of your happy place.', 'Roll your shoulders back. Deep breath. Ready!'],
-        senior: ['Box breathing: in 4, hold 4, out 4, hold 4.', 'Ground yourself: 5 things you can see right now.', 'One deep breath resets your focus. Try it.']
-    };
-    const opts = prompts[tier] || prompts.mid;
-    const msg = opts[Math.floor(Math.random() * opts.length)];
-    return {
-        html: `
-            <div class="text-center w-full">
-                <div class="badge-pill bg-teal-100 text-teal-800">Mindfulness Moment</div>
-                <div class="relative w-44 h-44 mx-auto my-6 flex items-center justify-center">
-                    <div class="absolute inset-0 bg-teal-300 rounded-full opacity-30 mindfulness-pulse"></div>
-                    <div class="absolute inset-4 bg-teal-400 rounded-full opacity-40 mindfulness-pulse" style="animation-delay:0.5s"></div>
-                    <div class="absolute inset-8 bg-teal-500 rounded-full opacity-50 mindfulness-pulse" style="animation-delay:1s"></div>
-                    <i class="fas fa-wind text-white text-5xl relative z-10"></i>
-                </div>
-                <h3 class="font-title text-3xl text-teal-700">${msg}</h3>
-            </div>`,
-        css: 'float-card-teal'
-    };
-}
-
-// ─── Context Cards (level-aware) ────────────────────────────────────────────
-function getContextCard(moment, questLevel) {
-    const tier = getLevelTier(questLevel);
-    const cards = {
-        morning: {
-            junior: { icon: '☀️', title: 'Good Morning!', sub: 'Ready to learn something amazing today?' },
-            mid: { icon: '☀️', title: 'Good Morning!', sub: "Let's make today legendary!" },
-            senior: { icon: '🌅', title: 'Rise & Shine!', sub: 'Every great day starts with a great attitude.' }
-        },
-        afternoon: {
-            junior: { icon: '⚡', title: 'Keep Going!', sub: "You're doing great! Don't stop now!" },
-            mid: { icon: '⚡', title: 'Power Hour!', sub: 'Stay focused – the finish line is near!' },
-            senior: { icon: '💪', title: 'Push Through!', sub: 'Discipline now = success later.' }
-        },
-        night: {
-            junior: { icon: '🌙', title: 'Great Job Today!', sub: 'Time to rest your super brain! 🧠' },
-            mid: { icon: '🌙', title: 'Rest & Recharge', sub: 'Great work today, hero!' },
-            senior: { icon: '🌠', title: 'Day Well Done', sub: 'Rest is part of the growth process.' }
-        },
-        monday: {
-            junior: { icon: '🚀', title: 'New Week!', sub: 'New adventures are waiting for you!' },
-            mid: { icon: '🚀', title: 'New Week!', sub: 'New goals. New challenges. Let\'s go!' },
-            senior: { icon: '🏁', title: 'Monday Mission', sub: 'The week is your canvas. Make it count.' }
-        },
-        friday: {
-            junior: { icon: '🎉', title: 'FRI-YAY!', sub: 'You made it through the week! Amazing!' },
-            mid: { icon: '🎉', title: 'Fri-YAY!', sub: 'Finish strong – weekend is earned!' },
-            senior: { icon: '🔥', title: 'End of Week Strong', sub: 'No shortcuts on Fridays. Finish with pride.' }
-        }
-    };
-    const c = (cards[moment] || cards.morning)[tier] || (cards[moment] || cards.morning).mid;
-    const cssMap = { morning: 'float-card-gold', afternoon: 'float-card-blue', night: 'float-card-indigo', monday: 'float-card-red', friday: 'float-card-purple' };
-    return {
-        html: `<div class="text-center"><div class="text-8xl mb-3 animate-bounce-slow">${c.icon}</div><h2 class="font-title text-5xl text-white">${c.title}</h2><p class="text-white/80 text-xl font-bold mt-2">${c.sub}</p></div>`,
-        css: cssMap[moment] || 'float-card-gold'
-    };
-}
-
-// ─── Enhanced Student Spotlight ──────────────────────────────────────────────
-function getStudentSpotlightCard(studentId, questLevel) {
-    const s = state.get('allStudents').find(x => x.id === studentId);
-    if (!s) return null;
-    const sc = state.get('allStudentScores').find(x => x.id === studentId);
-    if (!sc) return null;
-
-    // Calculate Rank
-    const allClassStudents = state.get('allStudents').filter(x => x.classId === s.classId);
-    const scored = allClassStudents.map(stu => ({ id: stu.id, stars: liveMonthlyStars(state.get('allStudentScores').find(x => x.id === stu.id)) }))
-        .sort((a, b) => b.stars - a.stars);
-    const rank = scored.findIndex(x => x.id === studentId) + 1;
-
-    const totalStars = sc.totalStars || 0;
-    const monthlyStars = liveMonthlyStars(sc);
-    const hero = s.hero || 'Adventurer';
-
-    // Superlatives
-    const superlatives = [
-        'Star of the Week ⭐', 'Legendary Effort 🏆', 'Quest Master ⚔️',
-        'Ancient Sage 📜', 'Fastest Thinker ⚡', 'Golden Heart 💛'
-    ];
-    const superL = superlatives[Math.floor(Math.random() * superlatives.length)];
-
-    const avatar = s.avatar
-        ? `<img src="${s.avatar}" class="w-40 h-40 rounded-full border-8 border-white shadow-xl mx-auto mb-4 object-cover">`
-        : `<div class="w-40 h-40 rounded-full bg-indigo-200 flex items-center justify-center text-7xl mx-auto mb-4 border-8 border-white font-bold">${s.name.charAt(0)}</div>`;
-
-    return {
-        html: `<div class="text-center">
-            <div class="badge-pill bg-purple-100 text-purple-700">Hero Spotlight</div>
-            ${avatar}
-            <h2 class="font-title text-5xl text-purple-900">${s.name}</h2>
-            <div class="flex justify-center gap-2 mt-1">
-                <span class="bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full text-sm font-bold">${hero}</span>
-                <span class="bg-amber-100 text-amber-700 px-3 py-1 rounded-full text-sm font-bold">#${rank} Rank</span>
-            </div>
-            <p class="text-purple-500 font-bold mt-2 text-xl">${superL}</p>
-            <p class="text-purple-700 font-title text-3xl mt-2">⭐ ${monthlyStars} <span class="text-sm uppercase font-bold text-purple-400">Stars this month</span></p>
-            <p class="text-purple-400 font-bold text-xs mt-1">Total Career Stars: ${totalStars}</p>
-        </div>`,
-        css: 'float-card-purple'
-    };
-}
-
-// ─── Student Fun-Fact Card ────────────────────────────────────────────────────
-function getStudentFunFactCard(studentId, classId, questLevel) {
-    const s = state.get('allStudents').find(x => x.id === studentId);
-    if (!s) return null;
-    const sc = state.get('allStudentScores').find(x => x.id === studentId);
-    const scores = state.get('allStudentScores');
-    const allClassStudents = state.get('allStudents').filter(x => x.classId === classId);
-
-    const sorted = allClassStudents.map(stu => ({ id: stu.id, stars: liveMonthlyStars(scores.find(sc => sc.id === stu.id)) })).sort((a, b) => b.stars - a.stars);
-    const rank = sorted.findIndex(x => x.id === studentId) + 1;
-    const monthlyStars = liveMonthlyStars(sc);
-    const totalStars = sc?.totalStars || 0;
-
-    const tier = getLevelTier(questLevel);
-    const superlatives = [
-        { condition: rank === 1, label: '🏆 #1 This Month!', sub: `Leading with ${monthlyStars} stars` },
-        { condition: rank <= 3 && rank > 1, label: `🥈 Top ${rank} This Month!`, sub: `${monthlyStars} monthly stars` },
-        { condition: totalStars >= 100, label: '💯 Century Club!', sub: tier === 'junior' ? 'Over 100 stars – WOW!' : `${totalStars} total stars earned` },
-        { condition: monthlyStars >= 20, label: '🔥 On Fire!', sub: `${monthlyStars} stars this month!` },
-        { condition: true, label: '⭐ Quest Hero', sub: `${totalStars} stars earned so far` }
-    ];
-    const fact = superlatives.find(x => x.condition);
-    const avatar = s.avatar
-        ? `<img src="${s.avatar}" class="w-32 h-32 rounded-full border-4 border-white shadow-lg mx-auto mb-3 object-cover">`
-        : `<div class="w-32 h-32 rounded-full bg-amber-200 flex items-center justify-center text-6xl mx-auto mb-3 border-4 border-white font-bold">${s.name.charAt(0)}</div>`;
-    return {
-        html: `<div class="text-center">
-            <div class="badge-pill bg-amber-100 text-amber-800">Student Stats</div>
-            ${avatar}
-            <h2 class="font-title text-4xl text-amber-900">${s.name}</h2>
-            <p class="font-title text-3xl text-amber-600 mt-2">${fact.label}</p>
-            <p class="text-amber-700 font-bold text-lg mt-1">${fact.sub}</p>
-        </div>`,
-        css: 'float-card-gold'
-    };
-}
-
-// ─── Quest Map Position ───────────────────────────────────────────────────────
-function getQuestMapPositionCard(classId) {
-    const cls = state.get('allSchoolClasses').find(c => c.id === classId);
-    if (!cls) return null;
-    const progress = getClassQuestProgressData(cls);
-    const zone = getQuestMapZoneForProgressPercent(progress.pct);
-    const totalStars = progress.starsDisplay;
-    return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-emerald-100 text-emerald-800">Quest Map Position</div>
-            <div class="text-7xl my-4">${zone.icon}</div>
-            <h3 class="font-title text-3xl text-emerald-900">${zone.label}</h3>
-            <p class="text-emerald-600 font-bold text-lg mt-1">${zone.desc}</p>
-            <div class="mt-4 bg-emerald-100 rounded-xl p-3">
-                <p class="text-emerald-800 font-bold">${progress.progressDisplay}% progress &nbsp;|&nbsp; Goal: ${progress.goal}</p>
-                <p class="text-emerald-800 font-bold">League: ${cls.questLevel} &nbsp;|&nbsp; ${totalStars} ⭐ this month</p>
-            </div>
-        </div>`,
-        css: 'float-card-green'
-    };
-}
-
-// ─── Class Rank vs School ─────────────────────────────────────────────────────
-function getClassRankVsSchoolCard(classId) {
-    const classes = state.get('allSchoolClasses');
-    if (classes.length < 2) return null;
-    const scores = state.get('allStudentScores');
-    const ranked = classes.map(c => {
-        const students = state.get('allStudents').filter(s => s.classId === c.id);
-        const stars = students.reduce((sum, s) => { const sc = scores.find(x => x.id === s.id); return sum + (sc?.monthlyStars || 0); }, 0);
-        return { id: c.id, name: c.name, logo: c.logo, stars };
-    }).sort((a, b) => b.stars - a.stars);
-    const rank = ranked.findIndex(c => c.id === classId) + 1;
-    if (rank === 0) return null;
-    const total = ranked.length;
-    const rankEmoji = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
-    const msgs = rank === 1
-        ? ['You\'re in the lead! Can you hold it? 🔥', 'TOP OF THE SCHOOL! Keep it up! 🏆']
-        : rank <= 3
-            ? [`Almost at the top – only ${rank - 1} class${rank - 1 > 1 ? 'es' : ''} ahead!`, 'Push harder – the podium is in sight!']
-            : [`${rank === total ? 'Room to grow – every point counts!' : `${total - rank} more push and you move up!`}`];
-    const msg = msgs[Math.floor(Math.random() * msgs.length)];
-    return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-blue-100 text-blue-800">School Ranking</div>
-            <div class="text-8xl my-4">${rankEmoji}</div>
-            <h3 class="font-title text-4xl text-blue-900">Rank ${rank} of ${total}</h3>
-            <p class="text-blue-600 font-bold text-xl mt-2">${msg}</p>
-            <p class="text-blue-400 font-bold text-sm mt-2">${ranked[0].logo} Leader: ${ranked[0].name} (${ranked[0].stars} ⭐)</p>
-        </div>`,
-        css: 'float-card-blue'
-    };
-}
-
-// ─── Class Gold Ranking ───────────────────────────────────────────────────────
-function getClassGoldRankingCard(classId) {
-    const classes = state.get('allSchoolClasses');
-    if (classes.length < 2) return null;
-    const scores = state.get('allStudentScores');
-    const ranked = classes.map(c => {
-        const students = state.get('allStudents').filter(s => s.classId === c.id);
-        const gold = students.reduce((sum, s) => {
-            const sc = scores.find(x => x.id === s.id);
-            return sum + getLiveYearGoldFromAppState(sc, state);
-        }, 0);
-        return { id: c.id, name: c.name, logo: c.logo, gold };
-    }).sort((a, b) => b.gold - a.gold);
-    const myData = ranked.find(c => c.id === classId);
-    const rank = ranked.findIndex(c => c.id === classId) + 1;
-    if (!myData) return null;
-    return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-amber-100 text-amber-800">Gold Treasury Rank</div>
-            <div class="text-7xl my-3">${GOLD_COIN_XL}</div>
-            <h3 class="font-title text-4xl text-amber-900">#${rank} Richest Class</h3>
-            <p class="font-title text-3xl text-amber-600">${myData.gold} Gold</p>
-            ${rank === 1 ? '<p class="text-amber-700 font-bold mt-2">👑 Wealthiest in school!</p>' : `<p class="text-amber-600 font-bold mt-2">${ranked[0].logo} ${ranked[0].name}: ${ranked[0].gold} ${GOLD_COIN_HTML}</p>`}
-        </div>`,
-        css: 'float-card-gold'
-    };
-}
-
-// ─── Reigning Hero Spotlight ──────────────────────────────────────────────────
-function getReigningHeroCard(classId) {
-    const hero = state.get('reigningHero');
-    if (!hero) return null;
-    const logs = state.get('allAdventureLogs').filter((l) => {
-        if (l.classId !== classId) return false;
-        if (l.heroStudentId && hero.id) return l.heroStudentId === hero.id;
-        return l.hero === hero.name;
-    });
-    const lastLog = logs.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0))[0];
-    if (!lastLog) return null;
-    const avatar = hero.avatar
-        ? `<img src="${hero.avatar}" class="w-36 h-36 rounded-full border-4 border-yellow-300 shadow-xl mx-auto mb-3 object-cover">`
-        : `<div class="w-36 h-36 rounded-full bg-yellow-200 flex items-center justify-center text-6xl mx-auto mb-3 border-4 border-yellow-300 font-bold">${hero.name.charAt(0)}</div>`;
-    const excerpt = lastLog.text ? `"${lastLog.text.slice(0, 80)}${lastLog.text.length > 80 ? '...' : ''}"` : '';
-    return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-yellow-100 text-yellow-800">👑 Reigning Hero</div>
-            ${avatar}
-            <h2 class="font-title text-5xl text-yellow-900">${hero.name}</h2>
-            ${excerpt ? `<p class="font-serif italic text-yellow-700 text-lg mt-2 px-2">${excerpt}</p>` : ''}
-            <p class="text-yellow-600 font-bold text-sm mt-2">${lastLog.date}</p>
-        </div>`,
-        css: 'float-card-gold'
-    };
-}
-
-// ─── Lesson Milestone ─────────────────────────────────────────────────────────
-function getLessonMilestoneCard(classId) {
-    const logs = state.get('allAwardLogs').filter(l => l.classId === classId);
-    const dates = [...new Set(logs.map(l => l.date))].length;
-    if (dates < 5) return null;
-    const milestones = [5, 10, 15, 20, 25, 30, 40, 50];
-    const hit = milestones.filter(m => dates >= m).pop();
-    if (!hit) return null;
-    const icons = { 5: '🌱', 10: '🌿', 15: '🌳', 20: '🏅', 25: '🎖️', 30: '🏆', 40: '💎', 50: '👑' };
-    return {
-        html: `<div class="text-center">
-            <div class="badge-pill bg-cyan-100 text-cyan-800">Lesson Milestone</div>
-            <div class="text-9xl my-4 animate-bounce">${icons[hit] || '🏆'}</div>
-            <h3 class="font-title text-5xl text-cyan-900">${hit} Lessons Together!</h3>
-            <p class="text-cyan-600 font-bold text-lg mt-2">What an adventure it's been! 🎉</p>
-        </div>`,
-        css: 'float-card-cyan'
-    };
-}
-
-// ─── Greek Orthodox Nameday ────────────────────────────────────────────────────
-function getGreekNamedayCard() {
-    const feasts = namedaysOn(new Date());
-    if (!feasts.length) return null;
-    const names = [...new Set(feasts.flatMap((f) => f.names))];
-    const shown = names.slice(0, 8);
-    const more = names.length - shown.length;
-    const feastLine = feasts.map((f) => f.feast).join(' · ');
-    return {
-        html: `<div class="text-center relative">
-            <div class="absolute -top-4 left-1/2 -translate-x-1/2 text-5xl animate-bounce">✨</div>
-            <div class="badge-pill bg-green-100 text-green-700 mt-4">Χρόνια πολλά! · Name day</div>
-            <div class="text-7xl my-3">🎈</div>
-            <h2 class="font-title text-4xl text-green-900 leading-tight">${shown.join(' · ')}${more > 0 ? ` <span class="text-2xl text-green-600">+${more}</span>` : ''}</h2>
-            <p class="font-serif italic text-2xl text-green-600 mt-3">${feastLine}</p>
-            <p class="text-green-500 text-sm mt-1">Do you know someone with one of these names? Say “Happy name day!”</p>
-        </div>`,
-        css: 'float-card-green'
-    };
-}
-
-// ─── Orthodox Calendar Card ────────────────────────────────────────────────────
-// Fixed feasts plus the ones that move with Orthodox Easter, worked out for this year.
-function getOrthodoxCalendarCard() {
-    const now = new Date();
-    const season = orthodoxSeasonOn(now);
-    if (!season) return null;
-    return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-indigo-100 text-indigo-800">Greek Calendar</div>
-            <div class="text-8xl my-4">${season.icon}</div>
-            <h3 class="font-title text-4xl text-indigo-900">${season.name}</h3>
-            <p class="text-indigo-600 font-bold text-xl mt-2">${season.info}</p>
-        </div>`,
-        css: 'float-card-indigo'
-    };
-}
-
-// ─── Math Challenge (age-aware) ───────────────────────────────────────────────
-function getMathChallengeCard(questLevel) {
-    const tier = getLevelTier(questLevel);
-    let q, a;
-    if (tier === 'junior') {
-        const n1 = Math.floor(Math.random() * 10) + 1;
-        const n2 = Math.floor(Math.random() * 10) + 1;
-        const ops = ['+', '-'].filter(op => op !== '-' || n1 >= n2);
-        const op = ops[Math.floor(Math.random() * ops.length)];
-        a = op === '+' ? n1 + n2 : n1 - n2;
-        q = `${n1} ${op} ${n2} = ?`;
-    } else if (tier === 'mid') {
-        const n1 = Math.floor(Math.random() * 12) + 2;
-        const n2 = Math.floor(Math.random() * 10) + 2;
-        const ops = ['+', '×', '-'];
-        const op = ops[Math.floor(Math.random() * ops.length)];
-        if (op === '+') { a = n1 * 10 + n2; q = `${n1 * 10} + ${n2} = ?`; }
-        else if (op === '×') { a = n1 * n2; q = `${n1} × ${n2} = ?`; }
-        else { const big = n1 * 10; a = big - n2; q = `${big} − ${n2} = ?`; }
-    } else {
-        // Senior: percentage or fraction challenge
-        const opts = [
-            () => { const p = [10, 20, 25, 50][Math.floor(Math.random() * 4)]; const n = [40, 80, 120, 200][Math.floor(Math.random() * 4)]; return { q: `${p}% of ${n} = ?`, a: (p * n / 100).toString() }; },
-            () => { const n = Math.floor(Math.random() * 15) + 5; return { q: `${n}² = ?`, a: (n * n).toString() }; },
-            () => { const n = Math.floor(Math.random() * 9) + 2; const m = Math.floor(Math.random() * 9) + 2; return { q: `(${n} + ${m}) × ${Math.floor(Math.random() * 4) + 2} = ?`, a: ((n + m) * (Math.floor(Math.random() * 4) + 2)).toString() }; }
-        ];
-        const chosen = opts[Math.floor(Math.random() * opts.length)]();
-        q = chosen.q; a = chosen.a;
-    }
-    return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-blue-100 text-blue-800">⚡ Math Challenge</div>
-            <div class="text-7xl my-4">🔢</div>
-            <p class="font-title text-5xl text-blue-900">${q}</p>
-            <div class="wallpaper-card-answer-blur mt-6 pt-4 border-t border-blue-200">
-                <div class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-1">Answer</div>
-                <p class="font-title text-5xl text-blue-600">${a}</p>
-            </div>
-        </div>`,
-        css: 'float-card-blue',
-        timedBlurAnswer: true
-    };
-}
-
-// ─── Upcoming Test Countdown ───────────────────────────────────────────────────
-function getUpcomingTestCountdownCard(classId, questLevel) {
-    const upcoming = getUpcomingScheduledAssessment(classId);
-    if (!upcoming || upcoming.dayDiff < 1) return null;
-    const days = upcoming.dayDiff;
-    const tier = getLevelTier(questLevel);
-    const countdownTarget = upcoming.startAt || upcoming.scheduledDate || null;
-    const msgs = {
-        junior: [`Only ${days} days until your test! You've got this! 💪`, `${days} more sleeps until the test – keep practising! 🌟`],
-        mid: [`Test in ${days} day${days > 1 ? 's' : ''}! Time to review your notes!`, `${days} day countdown to "${upcoming.testData.title}" – start preparing!`],
-        senior: [`${days} day${days > 1 ? 's' : ''} until "${upcoming.testData.title}" – plan your revision now.`, `T-minus ${days}: use active recall to prepare for "${upcoming.testData.title}".`]
-    };
-    const pool = msgs[tier] || msgs.mid;
-    const msg = pool[Math.floor(Math.random() * pool.length)];
-    return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-amber-100 text-amber-800">⏰ Test Countdown</div>
-            <div class="text-8xl my-4 animate-bounce-slow">📝</div>
-            <h3 class="font-title text-5xl text-amber-900">${days} Day${days > 1 ? 's' : ''}</h3>
-            ${countdownTarget ? `<p class="mt-3 text-sm font-black uppercase tracking-[0.28em] text-amber-500">${utils.formatCountdownCompact(countdownTarget, 'Today')}</p>` : ''}
-            <p class="text-amber-700 font-bold text-xl mt-2">${msg}</p>
-            <p class="text-amber-600 font-bold mt-2">📖 "${upcoming.testData.title}"</p>
-            <p class="text-amber-500 font-bold mt-1">${upcoming.detailLabel}</p>
-        </div>`,
-        css: 'float-card-gold'
-    };
-}
-
-// ─── Updated getMotivationCard (level-aware, bigger pool) ─────────────────────
-function getMotivationCard(questLevel) {
-    const tier = getLevelTier(questLevel);
-    const quotes = {
-        junior: [
-            'Every expert was once a beginner! 🌱',
-            'Mistakes help you learn – try again! 💪',
-            'You are braver than you think! 🦁',
-            'One step at a time – you\'ve got this! 🐢',
-            'Ask questions – curious minds go far! 🔍',
-            'Your best is always good enough! ⭐'
-        ],
-        mid: [
-            '"Mistakes are proof that you are trying."',
-            '"The expert in anything was once a beginner."',
-            '"Be curious, not judgmental." – Walt Whitman',
-            '"Every day is a fresh start."',
-            '"Hard work beats talent when talent doesn\'t work hard."',
-            '"Success is the sum of small efforts repeated every day."',
-            '"You don\'t have to be great to start, but you have to start to be great."'
-        ],
-        senior: [
-            '"The more I read, the more I acquire, the more certain I am that I know nothing." – Voltaire',
-            '"An investment in knowledge pays the best interest." – Benjamin Franklin',
-            '"Education is the most powerful weapon which you can use to change the world." – Mandela',
-            '"The function of education is to teach one to think intensively and to think critically." – MLK Jr.',
-            '"It does not matter how slowly you go as long as you do not stop." – Confucius',
-            '"Live as if you were to die tomorrow. Learn as if you were to live forever." – Gandhi',
-            '"Education is a second sun for people." – Heraclitus',
-            '"Knowledge is power."'
-        ]
-    };
-    const pool = quotes[tier] || quotes.mid;
-    const q = pool[Math.floor(Math.random() * pool.length)];
-    return {
-        html: `<div class="text-center p-4">
-            <i class="fas fa-quote-left text-4xl text-white/50 mb-4 block"></i>
-            <p class="font-serif text-3xl text-white italic leading-relaxed">${q}</p>
-        </div>`,
-        css: 'float-card-teal'
-    };
-}
-
-// ─── Updated getTestLuckCard (level-aware) ────────────────────────────────────
-function getTestLuckCard(classId, questLevel) {
-    const test = getUpcomingScheduledAssessment(classId) || getNextAssessmentOccurrenceForToday(classId)[0] || null;
-    if (!test || !test.isToday || test.phase === 'completed_today' || test.phase === 'window_passed') return null;
-    const title = test.testData.title || 'The Big Exam';
-    const tier = getLevelTier(questLevel);
-    const msgs = {
-        junior: ['You\'ve been working hard – that means you\'re ready! ⭐', 'Just do your best and you\'ll be amazing! 🌟', 'Breathe in, breathe out, and show what you know! 🍀'],
-        mid: ['You\'ve prepared – now show off what you know!', 'Take a deep breath. Believe in yourself. You\'ve got this!', 'Hard work + confidence = success. Go get \'em!'],
-        senior: ['Trust your preparation. Stay calm, think carefully, and execute.', 'Anxiety is just excitement without the breath – breathe, and begin.', 'You\'ve done the work. Now demonstrate it.']
-    };
-    const students = state.get('allStudents').filter(s => s.classId === classId);
-    const todayLog = state.get('allAttendanceRecords').filter(r => r.classId === classId && r.date === utils.getTodayDateString()).map(r => r.studentId);
-    const presentNames = students.filter(s => todayLog.includes(s.id)).map(s => s.name.split(' ')[0]);
-    const namesList = presentNames.length > 0 ? presentNames.slice(0, 5).join(', ') + (presentNames.length > 5 ? ' & more!' : '') : 'Everyone';
-
-    const pool = msgs[tier] || msgs.mid;
-    const msg = pool[Math.floor(Math.random() * pool.length)];
-
-    return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-white/90 text-red-600 border border-red-200">⚔️ Challenge Day</div>
-            <div class="text-8xl mb-4 mt-2 animate-bounce">🍀</div>
-            <h2 class="font-title text-5xl text-white drop-shadow-md mb-2">Good Luck!</h2>
-            <p class="text-white/90 text-xl font-bold mb-1">${namesList}</p>
-            <p class="font-title text-2xl text-yellow-300" style="text-shadow:0 2px 4px rgba(0,0,0,0.5);">${title}</p>
-            <p class="text-white/80 text-xl font-bold mt-3">${msg}</p>
-            <p class="text-white/70 text-base font-bold mt-2">${test.statusLabel} • ${test.chipLabel}</p>
-        </div>`,
-        css: 'float-card-red'
-    };
-}
-
-// ─── Class Season Snapshot Card ─────────────────────────────────────────────
-function getClassSeasonSnapshotCard(classId) {
-    const students = state.get('allStudents').filter(s => s.classId === classId);
-    const scores = state.get('allStudentScores');
-    const totalStars = students.reduce((sum, s) => {
-        const sc = scores.find(x => x.id === s.id);
-        return sum + (sc?.monthlyStars || 0);
-    }, 0);
-    const monthName = new Date().toLocaleString('default', { month: 'long' });
-    return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-purple-100 text-purple-800">Season Progress</div>
-            <div class="text-7xl my-4">📈</div>
-            <h3 class="font-title text-3xl text-purple-900">This Month: ${monthName}</h3>
-            <p class="font-title text-5xl text-purple-600 mt-2">${totalStars} ⭐</p>
-            <p class="text-purple-700 font-bold text-lg mt-1">Total Stars Earned by Class</p>
-        </div>`,
-        css: 'float-card-purple'
-    };
-}
-
-// ─── Updated getAIFromDB (also handles new types) ─────────────────────────────
-
-function getSchoolLeaderboardCard() {
-    const classes = state.get('allSchoolClasses');
-    if (classes.length === 0) return null;
-
-    const classScores = classes.map(c => {
-        const students = state.get('allStudents').filter(s => s.classId === c.id);
-        const stars = students.reduce((sum, s) => {
-            const score = state.get('allStudentScores').find(sc => sc.id === s.id);
-            return sum + (score?.totalStars || 0);
-        }, 0);
-        return { name: c.name, logo: c.logo, stars };
-    }).sort((a, b) => b.stars - a.stars).slice(0, 3);
-
-    const listHtml = classScores.map((c, i) =>
-        `<div class="flex items-center justify-between bg-white/20 rounded-lg p-2 mb-2">
-            <span class="font-bold text-white text-lg"><span class="mr-2">${i === 0 ? '🥇' : (i === 1 ? '🥈' : '🥉')}</span>${c.logo} ${c.name}</span>
-            <span class="font-title text-amber-300 text-xl">${c.stars}</span>
-        </div>`
-    ).join('');
-
-    return {
-        html: `<div class="w-full"><h3 class="font-title text-3xl text-white text-center mb-4 border-b-2 border-white/20 pb-2">Top Classes</h3>${listHtml}</div>`,
-        css: 'float-card-indigo'
-    };
-}
-
-function getSchoolActiveBountiesCard() {
-    const bounties = state.get('allQuestBounties').filter(b => b.status === 'active');
-    if (bounties.length === 0) return null;
-
-    return {
-        html: `<div class="text-center"><div class="badge-pill bg-red-100 text-red-800">Action Required</div><div class="text-8xl mb-2 animate-pulse">🎯</div><h2 class="font-title text-6xl text-white">${bounties.length}</h2><p class="text-red-100 font-bold text-xl">Active Bounties School-Wide!</p></div>`,
-        css: 'float-card-red'
-    };
-}
-
-function getSchoolAdventureCountCard() {
-    const count = state.get('allAdventureLogs').length;
-    return {
-        html: `<div class="text-center"><div class="text-8xl mb-2">📚</div><h2 class="font-title text-5xl text-emerald-900">${count}</h2><p class="text-emerald-700 font-bold">Adventures Chronicled</p></div>`,
-        css: 'float-card-green'
-    };
-}
-
-function getActiveSpecialQuestCard(classId) {
-    if (!classId) return null;
-    const events = (state.get('allQuestEvents') || []).filter(e => e.classId === classId && (e.status === 'active' || e.status === 'scheduled'));
-    if (!events.length) return null;
-    const event = events[0];
-    const title = event.details?.title || 'Special Class Quest';
-    const prompt = event.presentation?.prompt || event.presentation?.instructions || event.details?.instructions || 'Join forces to achieve our quest goal!';
-    return {
-        html: `<div class="text-center p-6 max-w-xl mx-auto"><div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-purple-100 text-purple-800 uppercase tracking-wider mb-3"><i class="fas fa-bolt text-amber-500"></i> Active Special Quest</div><div class="text-7xl mb-3 animate-bounce-slow">✨</div><h2 class="font-title text-4xl md:text-5xl text-white mb-3 drop-shadow-md">${title}</h2><p class="text-purple-100 text-lg md:text-xl font-medium leading-relaxed md:leading-7">${prompt}</p></div>`,
-        css: 'float-card-purple'
-    };
-}
-
-function getSchoolUpcomingEventCard() {
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
-    const events = state.get('allQuestEvents')
-        .map(e => ({ e, d: utils.parseFlexibleDate(e.dateKey || e.date) }))
-        .filter(({ d }) => d && d >= now)
-        .sort((a, b) => a.d - b.d);
-
-    if (events.length === 0) return null;
-    const e = events[0].e;
-    const dateStr = events[0].d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
-
-    return {
-        html: `<div class="text-center"><div class="badge-pill bg-purple-100 text-purple-800">Coming Soon</div><h3 class="font-title text-4xl text-white mb-2">${e.details?.title || e.type}</h3><p class="text-purple-100 text-2xl">${dateStr}</p></div>`,
-        css: 'float-card-purple'
-    };
-}
-
-function getGiantClockCard() {
-    const now = new Date();
-    return {
-        html: `<div class="text-center"><h1 class="font-title text-[8rem] text-white leading-none drop-shadow-lg">${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}</h1><p class="text-white/80 text-2xl font-bold uppercase tracking-widest">${now.toLocaleDateString('en-GB', { weekday: 'long' })}</p></div>`,
-        css: 'float-card-dark'
-    };
-}
-
-function getSeasonalCard() {
-    const season = getSeasonInfo(new Date());
-    return {
-        sigil: season.emoji,
-        title: 'The season outside',
-        html: `<p class="sc-big sc-big--xl">${season.name}</p>
-            <p class="sc-sub">Day ${season.dayOf} of ${season.name.toLowerCase()}</p>
-            <div class="sc-meter" aria-hidden="true"><i style="width:${Math.round(season.progress * 100)}%"></i></div>
-            <p class="sc-text">${season.note} ${season.next.emoji} ${season.next.name} begins in ${season.daysToNext} ${season.daysToNext === 1 ? 'day' : 'days'}.</p>`
-    };
-}
-
-function getTopMonthlyStudentCard(classId, studentId) {
-    if (!classId || !studentId) return null;
-    const student = state.get('allStudents').find(s => s.id === studentId);
-    if (!student) return null;
-    const scores = state.get('allStudentScores');
-    const sc = scores.find(x => x.id === studentId);
-    const mStars = sc?.monthlyStars || 0;
-
-    const allStudents = state.get('allStudents').filter(s => s.classId === classId);
-    const sorted = allStudents.map(s => {
-        const sc = scores.find(x => x.id === s.id);
-        return { id: s.id, stars: sc?.monthlyStars || 0 };
-    }).sort((a, b) => b.stars - a.stars);
-
-    const rank = sorted.findIndex(x => x.id === studentId) + 1;
-
-    let title = "Quest Hero";
-    let css = "float-card-blue";
-
-    if (rank === 1) { title = "Monthly Champion"; css = "float-card-gold"; }
-    else if (rank <= 3) { title = "Top Scholar"; css = "float-card-purple"; }
-    else { title = "Rising Star"; css = "float-card-green"; }
-
-    const avatar = student.avatar ? `<img src="${student.avatar}" class="w-32 h-32 rounded-full border-4 border-white shadow-lg mx-auto mb-2 object-cover">` : `<div class="w-32 h-32 rounded-full bg-white flex items-center justify-center text-6xl mx-auto mb-2 text-indigo-500 font-bold">${student.name.charAt(0)}</div>`;
-
-    return {
-        html: `<div class="text-center"><div class="badge-pill bg-white/90 text-indigo-900">${title}</div>${avatar}<h2 class="font-title text-4xl text-white">${student.name}</h2><p class="text-white/90 font-bold text-xl mt-1">${mStars} Monthly Stars</p></div>`,
-        css: css
-    };
-}
-
-function getRecentAwardCard(classId, logId) {
-    if (!classId || !logId) return null;
-    const log = state.get('allAwardLogs').find(l => l.id === logId);
-    if (!log) return null;
-    const student = state.get('allStudents').find(s => s.id === log.studentId);
-    if (!student) return null;
-
-    const style = resolveWallpaperFloatStyle(log.reason);
-    const cred = getAwardLogMonthlyStarCredit(log);
-    const rewardText = log.reason === PATHFINDER_AWARD_REASON
-        ? `+${PATHFINDER_CLASS_QUEST_BONUS_STARS} Class Quest`
-        : `${cred > 0 ? '+' : ''}${cred} ${Math.abs(cred) === 1 ? 'Star' : 'Stars'}`;
-
-    const avatarHtml = student.avatar
-        ? `<img src="${student.avatar}" class="w-24 h-24 rounded-full border-4 border-white object-cover shadow-lg">`
-        : `<div class="w-24 h-24 rounded-full bg-white flex items-center justify-center text-5xl text-indigo-500 font-bold">${student.name.charAt(0)}</div>`;
-
-    return {
-        html: `
-        <div class="text-center w-full">
-            <div class="badge-pill ${style.bg} ${style.color.replace('text', 'text-opacity-80')}">Recent Award</div>
-            <div class="flex justify-center items-center gap-4 my-4">
-                <div class="text-6xl animate-bounce text-amber-400 drop-shadow-sm">⭐</div>
-                ${avatarHtml}
-                <div class="text-6xl animate-pulse ${style.color} drop-shadow-sm"><i class="fas ${style.icon}"></i></div>
-            </div>
-            <h3 class="font-title text-4xl text-gray-800 mb-1">${student.name}</h3>
-            <p class="text-2xl font-bold ${style.color}">${rewardText}</p>
-            <p class="text-gray-500 font-bold text-xs uppercase tracking-widest mt-2">
-                ${log.reason.replace(/_/g, ' ')}
-            </p>
-        </div>`,
-        css: style.css
-    };
-}
-
-function getClassBountyCard(classId) {
-    const bounty = state.get('allQuestBounties').find(b => b.classId === classId && b.status === 'active' && b.type === 'standard');
-    if (!bounty) return null;
-
-    const pct = Math.round((bounty.currentProgress / bounty.target) * 100);
-
-    return {
-        html: `<div class="text-center w-full"><div class="badge-pill bg-red-100 text-red-800">Active Bounty</div><h3 class="font-title text-2xl text-white mb-2">${bounty.title}</h3>${bountyAudienceTagHtml(bounty, { tone: 'dark' }) ? `<div class="mb-2">${bountyAudienceTagHtml(bounty, { tone: 'dark' })}</div>` : ''}<div class="w-full bg-black/20 h-6 rounded-full overflow-hidden mb-2"><div class="bg-red-500 h-full transition-all" style="width:${pct}%"></div></div><p class="text-white font-bold">${bounty.currentProgress} / ${bounty.target} ⭐</p></div>`,
-        css: 'float-card-red'
-    };
-}
-
-
-function getClassAttendanceCard(classId) {
-    const students = state.get('allStudents').filter(s => s.classId === classId).length;
-    const absents = state.get('allAttendanceRecords').filter(r => r.classId === classId && r.date === utils.getTodayDateString()).length;
-
-    if (students === 0) return null;
-    const present = students - absents;
-    const pct = Math.round((present / students) * 100);
-
-    return {
-        html: `<div class="text-center"><div class="text-6xl mb-2">🎒</div><h3 class="font-title text-4xl text-emerald-900">${pct}% Present</h3><p class="text-emerald-600 font-bold">Heroes Assembled</p></div>`,
-        css: 'float-card-green'
-    };
-}
-
+/** Today's Elite AI item of this kind as a card; null tells the Director to pick another card. */
 async function getAIFromDB(typeFilter) {
-    const item = await fetchRandomDailyAI(typeFilter);
-    if (!item) return null; // Returning null tells the app to skip this card and pick a different one
-
-    let icon = '🤖';
-    let css = 'float-card-indigo';
-    let title = 'AI Wisdom';
-
-    if (item.type.includes('fact')) {
-        icon = '🧠'; css = 'float-card-blue'; title = 'Did You Know?';
-        if (item.type === 'fact_science') icon = '🧪';
-        if (item.type === 'fact_history') icon = '📜';
-        if (item.type === 'fact_nature') icon = '🌿';
-        if (item.type === 'fact_geography') icon = '🌍';
-        if (item.type === 'fact_math') icon = '🔢';
-    }
-    if (item.type === 'did_you_know') { icon = '💡'; css = 'float-card-gold'; title = 'Insight'; }
-    if (item.type === 'brain_teaser') { icon = '🤯'; css = 'float-card-purple'; title = 'Brain Teaser'; }
-    if (item.type === 'tongue_twister') { icon = '👅'; css = 'float-card-pink'; title = 'Tongue Twister'; }
-    if (item.type === 'joke') { icon = '🤣'; css = 'float-card-orange'; title = 'Quest Joke'; }
-    if (item.type === 'riddle') { icon = '🧩'; css = 'float-card-purple'; title = 'Riddle Me This'; }
-    if (item.type === 'word') { icon = '📖'; css = 'float-card-pink'; title = 'Word of the Day'; }
-    if (item.type === 'idiom') { icon = '💬'; css = 'float-card-green'; title = 'Phrase of the Day'; }
-
-    let answerHtml = '';
-    if (item.answer) {
-        answerHtml = `
-            <div class="wallpaper-card-answer-blur mt-5 pt-4 border-t border-white/30">
-                <div class="text-xs font-bold text-white/70 uppercase tracking-widest mb-1">Answer</div>
-                <div class="text-2xl font-bold text-white drop-shadow-md">
-                    ${item.answer}
-                </div>
-            </div>`;
-    }
-
-    return {
-        html: `
-            <div class="text-center w-full h-full flex flex-col justify-center">
-                <div class="badge-pill bg-white/90 text-indigo-900 border-2 border-white shadow-md mx-auto mb-4">${title}</div>
-                <div class="text-7xl mb-4 animate-float-slow filter drop-shadow-lg">${icon}</div>
-                <p class="font-serif text-2xl text-white font-medium leading-relaxed drop-shadow-md px-2">
-                    "${item.content}"
-                </p>
-                ${answerHtml}
-            </div>`,
-        css: css,
-        timedBlurAnswer: item.answer ? true : false
-    };
-}
-
-function getTopDailyStudentCard(classId, studentId) {
-    if (!classId || !studentId) return null;
-    const student = state.get('allStudents').find(s => s.id === studentId);
-    if (!student) return null;
-    const todayStars = state.get('todaysStars');
-    const stars = todayStars[studentId]?.stars || 0;
-
-    const avatar = student.avatar ? `<img src="${student.avatar}" class="w-32 h-32 rounded-full border-4 border-white shadow-md mx-auto mb-2 object-cover">` : `<div class="w-32 h-32 rounded-full bg-white/50 flex items-center justify-center text-6xl mx-auto mb-2 font-bold">${student.name.charAt(0)}</div>`;
-    return {
-        html: `<div class="text-center"><div class="badge-pill bg-yellow-100 text-yellow-800">Daily MVP</div>${avatar}<h2 class="font-title text-4xl text-yellow-900">${student.name}</h2><p class="text-yellow-700 font-bold text-xl mt-1">+${stars} Stars Today!</p></div>`,
-        css: 'float-card-gold'
-    };
-}
-
-
-function getSchoolPulseCard() {
-    const scores = state.get('allStudentScores');
-    const totalStars = scores.reduce((a, b) => a + (b.totalStars || 0), 0);
-    return { html: `<div class="text-center"><div class="badge-pill bg-indigo-100 text-indigo-700">School Pulse</div><div class="text-7xl mb-2 animate-pulse">⭐</div><h2 class="text-5xl font-title text-indigo-900"><span class="js-count-up" data-target="${totalStars}">0</span></h2><p class="text-indigo-500 font-bold uppercase">Total Stars Earned</p></div>`, css: 'float-card-indigo' };
-}
-
-function getTreasuryCard(classId) {
-    const scores = state.get('allStudentScores');
-    let total = 0;
-    if (classId) {
-        state.get('allStudents').filter(s => s.classId === classId).forEach(s => {
-            const sc = scores.find(x => x.id === s.id);
-            if (sc) total += getLiveYearGoldFromAppState(sc, state);
-        });
-    } else {
-        total = sumLiveYearGoldFromAppState(scores, state);
-    }
-    return { html: `<div class="text-center"><div class="badge-pill bg-amber-100 text-amber-800">Treasury</div><div class="text-8xl mb-2 animate-bounce-slow">${GOLD_COIN_XL}</div><h2 class="text-6xl font-title text-amber-900"><span class="js-count-up" data-target="${total}">0</span></h2><p class="text-amber-600 font-bold">Gold</p></div>`, css: 'float-card-gold' };
-}
-
-function getClassQuestCard(classId) {
-    const cls = state.get('allSchoolClasses').find(c => c.id === classId);
-    if (!cls) return null;
-
-    const students = state.get('allStudents').filter(s => s.classId === classId);
-    const scores = state.get('allStudentScores') || [];
-
-    const { totalStars: monthlyStars, classBonus: classQuestBonus } = utils.getClassMonthlyQuestStars(cls, students, scores);
-
-    // Calculate Dynamic Goal (Sync with Home logic)
-    const goal = utils.calculateMonthlyClassGoal(
-        cls,
-        students.length,
-        state.get('schoolHolidayRanges'),
-        state.get('allScheduleOverrides')
-    );
-
-    const pct = Math.min(100, Math.round((monthlyStars / goal) * 100));
-    // The class's quest rank (Team Quest ranks: Wayfinders → Sovereigns) for this month's level.
-    const rank = rankForLevel(utils.getHistoricalDifficultyForMonth(cls, new Date()) + 1);
-
-    return {
-        html: `<div class="text-center w-full"><div class="badge-pill bg-blue-100 text-blue-700">Quest Progress</div><p class="text-sm font-bold text-indigo-600 mb-2">${escapeCardText(rank.title)} · Level ${rank.displayLevel}</p><div class="text-9xl mb-4 filter drop-shadow-md animate-pulse">${cls.logo}</div><div class="w-full bg-white h-8 rounded-full overflow-hidden border-2 border-blue-200 mb-2 shadow-inner"><div class="bg-linear-to-r from-blue-400 to-indigo-500 h-full" style="width:${pct}%"></div></div><p class="font-title text-4xl text-blue-900"><span class="js-count-up" data-target="${pct}">0</span>% Complete</p>${classQuestBonus > 0 ? `<p class="text-sm font-bold text-indigo-600 mt-2">Includes +${classQuestBonus} Pathfinder bonus</p>` : ''}</div>`,
-        css: 'float-card-blue'
-    };
-}
-
-function getTimekeeperCard(classId) {
-    const cls = state.get('allSchoolClasses').find(c => c.id === classId);
-    if (!cls || !cls.timeEnd) return null;
-    const now = new Date(); const [h, m] = cls.timeEnd.split(':').map(Number); const end = new Date(); end.setHours(h, m, 0);
-
-    // Calculate total duration (assumed 60 mins if start missing, or calc from start)
-    let totalDuration = 60;
-    if (cls.timeStart) {
-        const [sh, sm] = cls.timeStart.split(':').map(Number);
-        const start = new Date(); start.setHours(sh, sm, 0);
-        totalDuration = (end - start) / 60000;
-    }
-
-    const diff = Math.ceil((end - now) / 60000);
-    if (diff <= 0 || diff > 120) return null;
-
-    // Calculate percentage for ring
-    const percent = Math.max(0, Math.min(100, (diff / totalDuration) * 100));
-    const degree = percent * 3.6; // 360 degrees
-
-    return {
-        html: `
-        <div class="text-center">
-            <div class="badge-pill bg-red-100 text-red-700">Timekeeper</div>
-            <div class="relative w-48 h-48 mx-auto mb-4 flex items-center justify-center bg-white rounded-full shadow-lg"
-                 style="background: conic-gradient(#ef4444 ${degree}deg, #f3f4f6 0deg);">
-                <div class="absolute inset-4 bg-white rounded-full flex items-center justify-center flex-col">
-                    <span class="font-title text-6xl text-red-600 leading-none js-count-up" data-target="${diff}">0</span>
-                    <span class="text-xs font-bold text-red-400 uppercase">Mins</span>
-                </div>
-            </div>
-            <p class="text-red-900 font-bold text-2xl">Until Adventure Ends</p>
-        </div>`,
-        css: 'float-card-red'
-    };
-}
-
-function getAttendanceStreakCard(classId) {
-    const logs = state.get('allAwardLogs').filter(l => l.classId === classId);
-    if (logs.length === 0) return null;
-
-    const starsByDate = logs.reduce((acc, log) => {
-        acc[log.date] = (acc[log.date] || 0) + getAwardLogMonthlyStarCredit(log);
-        return acc;
-    }, {});
-
-    const sortedDates = Object.keys(starsByDate).sort((a, b) =>
-        utils.parseDDMMYYYY(b) - utils.parseDDMMYYYY(a)
-    );
-
-    let streak = 0;
-    for (const date of sortedDates) {
-        if (starsByDate[date] >= 5) {
-            streak++;
-        } else {
-            break;
-        }
-    }
-
-    if (streak < 2) return null;
-
-    return {
-        html: `<div class="text-center"><div class="badge-pill bg-orange-100 text-orange-700">On Fire!</div><div class="text-9xl mb-4 animate-bounce">🔥</div><h3 class="font-title text-6xl text-orange-600"><span class="js-count-up" data-target="${streak}">0</span> Lessons</h3><p class="text-orange-800 font-bold">Consecutive "Super Days" (>5 Stars)</p></div>`,
-        css: 'float-card-orange'
-    };
-}
-
-function getBirthdayCard(studentId) {
-    const s = state.get('allStudents').find(x => x.id === studentId);
-    if (!s) return null;
-    return {
-        html: `<div class="text-center relative">
-            <div class="absolute -top-6 -left-6 text-7xl animate-bounce">🎉</div>
-            <div class="absolute -top-6 -right-6 text-7xl animate-bounce" style="animation-delay:0.5s">🎂</div>
-            <div class="absolute -bottom-4 -left-8 text-4xl animate-pulse">🎊</div>
-            <div class="absolute -bottom-4 -right-8 text-4xl animate-pulse">✨</div>
-            <div class="badge-pill bg-pink-100 text-pink-700">Birthday Celebration!</div>
-            <div class="w-40 h-40 mx-auto my-4 rounded-full bg-white flex items-center justify-center text-8xl shadow-inner border-4 border-pink-200">🥳</div>
-            <h2 class="font-title text-5xl text-pink-600">Happy Birthday!</h2>
-            <h3 class="font-title text-4xl text-pink-800 mt-2">${s.name}</h3>
-            <p class="font-serif italic text-2xl text-pink-500 mt-4">Happy Birthday! 🎈</p>
-        </div>`,
-        css: 'float-card-pink'
-    };
-}
-
-function getNamedayCard(studentId) { const s = state.get('allStudents').find(x => x.id === studentId); if (!s) return null; return { html: `<div class="text-center relative"><div class="absolute -top-4 left-1/2 -translate-x-1/2 text-6xl animate-pulse">✨</div><div class="inline-block bg-green-100 text-green-700 text-xs font-bold px-4 py-2 rounded-full mb-6 uppercase tracking-widest border border-green-200">Happy Nameday!</div><div class="text-8xl mb-4">🎈</div><h2 class="font-title text-5xl text-green-900 mb-2">${s.name}</h2><p class="font-serif italic text-2xl text-green-600 mt-2">Happy Nameday!</p></div>`, css: 'float-card-green' }; }
-
-function getStoryCard(classId, mode) {
-    const story = state.get('currentStoryData')[classId]; if (!story) return null;
-    if (mode === 'image' && story.currentImageUrl) return { html: `<div class="text-center"><div class="badge-pill bg-cyan-100 text-cyan-700">Visual Chronicle</div><div class="p-2 bg-white rounded-2xl shadow-lg rotate-1"><img src="${story.currentImageUrl}" class="w-full h-56 object-cover rounded-xl"></div><p class="text-cyan-900 font-serif italic mt-3 text-sm">"From our story..."</p></div>`, css: 'float-card-cyan' };
-    return { html: `<div class="text-center"><div class="badge-pill bg-cyan-100 text-cyan-700">Story So Far</div><div class="bg-white/60 p-6 rounded-2xl border border-cyan-200 mt-4 relative shadow-sm"><i class="fas fa-quote-left absolute top-2 left-2 text-cyan-300 text-4xl opacity-50"></i><p class="font-serif text-2xl text-cyan-900 italic leading-relaxed">"${story.currentSentence}"</p></div></div>`, css: 'float-card-cyan' };
-}
-
-function getSpecificLogCard(logId) {
-    const log = state.get('allAdventureLogs').find(l => l.id === logId);
-    if (!log) return null;
-    return {
-        html: `<div class="text-center"><div class="badge-pill bg-teal-100 text-teal-700">Flashback</div><p class="text-xs text-teal-600 font-bold uppercase mb-2">${log.date}</p><div class="bg-white p-2 rounded-2xl shadow-lg rotate-2 mb-2"><img src="${log.imageUrl}" class="w-full h-40 object-cover rounded-xl"></div><p class="font-serif text-teal-900 text-sm line-clamp-4">"${log.text}"</p></div>`,
-        css: 'float-card-teal'
-    };
-}
-
-function getWeatherCard() { return { html: `<div class="text-center"><div class="badge-pill bg-sky-100 text-sky-700">Forecast</div><div class="text-8xl mb-2 animate-pulse-slow">🌤️</div><h3 class="font-title text-4xl text-sky-900">Look Outside!</h3><p class="text-sky-600 font-bold">The world is beautiful.</p></div>`, css: 'float-card-blue' }; }
-
-function getRandomLeagueRaceCard() { return { html: `<div class="text-center"><div class="text-8xl mb-4">🏁</div><h3 class="font-title text-4xl text-gray-800">League Race</h3><p class="text-gray-600 font-bold">Who will take the lead?</p></div>`, css: 'float-card-white' }; }
-
-function getSchoolGoldLeaderCard() {
-    const classes = state.get('allSchoolClasses');
-    if (classes.length === 0) return null;
-    let topClass = null, maxGold = -1;
-    classes.forEach(c => {
-        const students = state.get('allStudents').filter(s => s.classId === c.id);
-        const gold = students.reduce((sum, s) => {
-            const sc = state.get('allStudentScores').find(score => score.id === s.id);
-            return sum + getLiveYearGoldFromAppState(sc, state);
-        }, 0);
-        if (gold > maxGold) { maxGold = gold; topClass = c; }
-    });
-    if (!topClass) return null;
-    return {
-        html: `<div class="text-center"><div class="badge-pill bg-amber-100 text-amber-800">Richest Realm</div><div class="text-7xl mb-2">${GOLD_COIN_XL}</div><h3 class="font-title text-4xl text-amber-900">${topClass.name}</h3><p class="text-amber-700 text-xl font-bold"><span class="js-count-up" data-target="${maxGold}">0</span> Gold</p></div>`,
-        css: 'float-card-gold'
-    };
-}
-
-function getSchoolTopStudentCard() {
-    const scores = state.get('allStudentScores');
-    const students = state.get('allStudents');
-    if (scores.length === 0) return null;
-
-    const sorted = scores.sort((a, b) => b.totalStars - a.totalStars);
-    const topScore = sorted[0];
-    const student = students.find(s => s.id === topScore.id);
-    if (!student) return null;
-
-    return {
-        html: `<div class="text-center"><div class="badge-pill bg-purple-100 text-purple-800">School Champion</div><div class="text-7xl mb-2">👑</div><h3 class="font-title text-4xl text-purple-900">${student.name}</h3><p class="text-purple-700 text-xl font-bold"><span class="js-count-up" data-target="${topScore.totalStars}">0</span> Total Stars</p></div>`,
-        css: 'float-card-purple'
-    };
-}
-
-function getSchoolAttendanceCard() {
-    const students = state.get('allStudents');
-    if (students.length === 0) return null;
-
-    const now = new Date();
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
-
-    const records = state.get('allAttendanceRecords').filter(r => {
-        const d = utils.parseFlexibleDate(r.date);
-        return d && d.getMonth() === currentMonth && d.getFullYear() === currentYear;
-    });
-
-    if (records.length === 0) return null;
-
-    const absentsToday = state.get('allAttendanceRecords').filter(r =>
-        r.date === utils.getTodayDateString()
-    ).length;
-
-    const totalStudents = students.length;
-    const presentToday = totalStudents - absentsToday;
-    const pct = Math.round((presentToday / totalStudents) * 100);
-
-    return {
-        html: `<div class="text-center"><div class="text-7xl mb-2">📊</div><h3 class="font-title text-4xl text-indigo-900">${pct}% Present</h3><p class="text-indigo-600 font-bold">School-Wide Today</p></div>`,
-        css: 'float-card-indigo'
-    };
-}
-
-// ─── 15 NEW CARD FACTORIES (Wallpaper V3) ───────────────────────────────────
-
-function getDailyChallengeCard(questLevel) {
-    const tier = getLevelTier(questLevel);
-    const challenges = {
-        junior: [
-            'Find 3 things in the room that are blue and say their names in English!',
-            'Draw a monster and describe it using 5 adjectives.',
-            'Sing the alphabet song backwards... or try to!',
-            'Tell a partner about your favourite animal using 3 sentences.'
-        ],
-        mid: [
-            'Write a 5-sentence story that includes the words: dragon, pencil, and surprise.',
-            'Find a classmate and interview them in English for 2 minutes.',
-            'Describe your breakfast this morning using as many adjectives as possible.',
-            'Create a new ending for your favourite fairy tale.'
-        ],
-        senior: [
-            'Debate with a partner: "Is homework necessary?" for 3 minutes in English.',
-            'Write a persuasive paragraph about why reading is important.',
-            'Summarise yesterday\'s lesson in exactly 50 words.',
-            'Invent a new word, define it, and teach it to the class.'
-        ]
-    };
-    const pool = challenges[tier] || challenges.mid;
-    const challenge = pool[Math.floor(Math.random() * pool.length)];
-    return {
-        html: `<div class="text-center w-full"><div class="badge-pill bg-amber-100 text-amber-800">Daily Challenge</div><div class="text-7xl my-4">🎯</div><h3 class="font-title text-3xl text-amber-900 mb-4 leading-snug">"${challenge}"</h3><p class="text-amber-600 font-bold uppercase tracking-widest text-xs">Can you complete it?</p></div>`,
-        css: 'float-card-gold'
-    };
-}
-
-function getMathMagicCard() {
-    const tricks = [
-        { title: 'The 9 Trick', text: 'Multiply any number by 9, then add the digits of the answer. They always sum to 9! Try 9 × 37 = 333 → 3+3+3 = 9.' },
-        { title: 'The 11 Mirror', text: 'To multiply a 2-digit number by 11, split the digits and put their sum in the middle. 36 × 11 = 3 (3+6) 6 = 396!' },
-        { title: 'Always 37', text: 'Think of a 3-digit number with all the same digits (like 777). Divide it by the sum of its digits. You always get 37!' },
-        { title: 'Finger Multiplication', text: 'To multiply 9 by any number 1-10, hold up both hands. Bend the finger matching the number. The fingers left of the bend are the tens, right are the ones!' },
-        { title: 'The 1089 Trick', text: 'Pick any 3-digit number with digits in decreasing order (like 532). Reverse it (235) and subtract. Reverse the result and add. You always get 1089!' }
-    ];
-    const trick = tricks[Math.floor(Math.random() * tricks.length)];
-    return {
-        html: `<div class="text-center w-full"><div class="badge-pill bg-blue-100 text-blue-800">Math Magic</div><div class="text-7xl my-3">🎩</div><h3 class="font-title text-3xl text-blue-900 mb-3">${trick.title}</h3><p class="text-blue-700 text-lg leading-relaxed px-2">${trick.text}</p></div>`,
-        css: 'float-card-blue'
-    };
-}
-
-function getPuzzleOfTheDayCard(questLevel) {
-    const tier = getLevelTier(questLevel);
-    const puzzles = {
-        junior: [
-            { q: 'I have hands but cannot clap. What am I?', a: 'A clock!' },
-            { q: 'What has keys but can\'t open locks?', a: 'A piano!' },
-            { q: 'The more you take, the more you leave behind. What are they?', a: 'Footsteps!' }
-        ],
-        mid: [
-            { q: 'I speak without a mouth and hear without ears. What am I?', a: 'An echo!' },
-            { q: 'The person who makes it, sells it. The person who buys it, never uses it. What is it?', a: 'A coffin!' },
-            { q: 'What comes once in a minute, twice in a moment, but never in a thousand years?', a: 'The letter M!' }
-        ],
-        senior: [
-            { q: 'I am not alive, but I grow; I don\'t have lungs, but I need air; I don\'t have a mouth, but water kills me. What am I?', a: 'Fire!' },
-            { q: 'The more of this there is, the less you see. What is it?', a: 'Darkness!' },
-            { q: 'What has cities, but no houses; forests, but no trees; water, but no fish?', a: 'A map!' }
-        ]
-    };
-    const pool = puzzles[tier] || puzzles.mid;
-    const puzzle = pool[Math.floor(Math.random() * pool.length)];
-    return {
-        html: `<div class="text-center w-full"><div class="badge-pill bg-purple-100 text-purple-800">Puzzle of the Day</div><div class="text-7xl my-3">🧩</div><h3 class="font-title text-3xl text-purple-900 mb-4 leading-snug">${puzzle.q}</h3><div class="wallpaper-card-answer-blur mt-2"><p class="text-purple-700 text-2xl font-bold bg-white/60 rounded-xl px-4 py-3 border border-purple-200">${puzzle.a}</p></div></div>`,
-        css: 'float-card-purple',
-        timedBlurAnswer: true
-    };
-}
-
-function getClassMoodCheckCard() {
-    const moods = [
-        { emoji: '🌈', q: 'If your energy today was a weather forecast, what would it be?' },
-        { emoji: '🎭', q: 'Pick an emoji that describes how you feel right now. Can you explain why in one sentence?' },
-        { emoji: '🎵', q: 'If your mood were a song genre right now, would it be pop, classical, rock, or jazz?' },
-        { emoji: '🌟', q: 'Rate your confidence today from 1 to 5 stars. What would make it one star higher?' },
-        { emoji: '🚀', q: 'Are you feeling more like a rocket ready to launch, or a cozy blanket today?' }
-    ];
-    const mood = moods[Math.floor(Math.random() * moods.length)];
-    return {
-        html: `<div class="text-center w-full"><div class="badge-pill bg-teal-100 text-teal-800">Mood Check</div><div class="text-7xl my-4">${mood.emoji}</div><h3 class="font-title text-3xl text-teal-900 mb-4 leading-snug">${mood.q}</h3><p class="text-teal-600 font-bold uppercase tracking-widest text-xs">Share with a partner!</p></div>`,
-        css: 'float-card-teal'
-    };
-}
-
-function getTeacherShoutoutCard() {
-    const shoutouts = [
-        { emoji: '🌟', text: 'Great teachers plant seeds of knowledge that grow forever.' },
-        { emoji: '🔥', text: 'You are not just teaching English — you are shaping futures.' },
-        { emoji: '💡', text: 'The best classrooms have laughter, curiosity, and a teacher who cares.' },
-        { emoji: '🏆', text: 'Every "aha!" moment in your class is a victory worth celebrating.' },
-        { emoji: '🎓', text: 'Teaching is the one profession that creates all other professions.' },
-        { emoji: '✨', text: 'Your patience today will become a student\'s confidence tomorrow.' }
-    ];
-    const item = shoutouts[Math.floor(Math.random() * shoutouts.length)];
-    return {
-        html: `<div class="text-center w-full"><div class="badge-pill bg-orange-100 text-orange-800">Teacher Shoutout</div><div class="text-7xl my-4">${item.emoji}</div><h3 class="font-title text-3xl text-orange-900 mb-4 leading-snug">"${item.text}"</h3></div>`,
-        css: 'float-card-orange'
-    };
+    return getAiCard(await fetchRandomDailyAI(typeFilter));
 }
 
 function animateCounter(el, target, duration = 1200) {
@@ -2753,10 +1787,9 @@ function getRectInScreen(el, screenRect) {
 /**
  * Place a floating card in the free space around the clock hub, clear of the top controls and the
  * quote dock, scaling it down (never clipping) on small projector screens. A card already on
- * screen (`refit`, after a resize) keeps its region and its spot there; with `glide` it moves over
- * smoothly instead of jumping.
+ * screen (`refit`, after a resize) keeps its region and its spot there.
  */
-function placeFloatingCard(el, { refit = false, glide = false } = {}) {
+function placeFloatingCard(el, { refit = false } = {}) {
     const screen = document.getElementById('dynamic-wallpaper-screen');
     const hubEl = document.getElementById('wall-center-hub');
     if (!screen || !hubEl || !el) return false;
@@ -2782,13 +1815,12 @@ function placeFloatingCard(el, { refit = false, glide = false } = {}) {
         bottomLimit: quoteRect ? quoteRect.top : screenRect.height,
         avoidRegion: refit ? '' : lastCardRegion,
         keepRegion: refit ? el.dataset.region : '',
-        spot: refit ? { x: Number(el.dataset.spotX), y: Number(el.dataset.spotY) } : null
+        spot: refit ? { x: Number(el.dataset.spotX), y: Number(el.dataset.spotY) } : null,
+        // On a big wall the cards grow with it, so the last row can still read them.
+        options: { margin: 16, maxScale: Math.max(1, Math.min(1.7, screenRect.height / 820)) }
     });
     if (!placement) return false;
 
-    const before = glide && el.classList.contains('is-placed')
-        ? { left: el.style.left, top: el.style.top, scale: el.style.scale || '1' }
-        : null;
     lastCardRegion = placement.region;
     el.classList.add('is-placed');
     el.dataset.region = placement.region;
@@ -2799,12 +1831,7 @@ function placeFloatingCard(el, { refit = false, glide = false } = {}) {
     el.style.right = 'auto';
     el.style.bottom = 'auto';
     el.style.scale = String(placement.scale);
-    if (before && el.animate) {
-        el.animate(
-            [before, { left: el.style.left, top: el.style.top, scale: el.style.scale }],
-            { duration: 700, easing: 'cubic-bezier(.3, .7, .3, 1)' }
-        );
-    }
+    setCardDoor(el);
     return true;
 }
 
@@ -2814,7 +1841,9 @@ let wallpaperResizeTimeout = null;
 function refitFloatingCard({ glide }) {
     const card = document.getElementById('wall-floating-area')?.firstElementChild;
     if (card && card.dataset.cardId !== 'timer_end' && !card.classList.contains('is-centered')) {
-        placeFloatingCard(card, { refit: true, glide });
+        const place = () => (closerOn ? placeCloserCard(card) : placeFloatingCard(card, { refit: true }));
+        if (glide) glideCard(card, place);
+        else place();
     }
 }
 
@@ -2863,7 +1892,6 @@ export function buildSkyCardElement(card) {
     el.className = `wallpaper-float-card sky-card sky-card--${family} absolute`;
     el.dataset.cardId = card.id;
     el.dataset.family = family;
-    if (card.css) el.dataset.tone = String(card.css).replace('float-card-', '');
 
     const scratch = document.createElement('div');
     scratch.innerHTML = card.html;
@@ -2882,7 +1910,6 @@ export function buildSkyCardElement(card) {
 function spawnCard(container, card) {
     const el = buildSkyCardElement(card);
     if (card.centered) el.classList.add('is-centered');
-    el.style.opacity = '0';
 
     container.appendChild(el);
 
@@ -2893,10 +1920,7 @@ function spawnCard(container, card) {
         el.style.top = '12%';
     }
 
-    void el.offsetWidth;
-
-    el.style.setProperty('--card-rotate', (Math.random() * 2.4 - 1.2).toFixed(2) + 'deg');
-    el.style.opacity = '1';
+    el.style.setProperty('--card-rotate', (Math.random() * 1.6 - 0.8).toFixed(2) + 'deg');
     el.classList.add('is-entering');
 
     // Life bar: drains over what is left of this card's time on the sky.
@@ -2930,7 +1954,7 @@ function spawnCard(container, card) {
                 if (spent >= revealMs) {
                     answerBlock.style.filter = '';
                     answerBlock.classList.add('is-revealed');
-                    if (hint) hint.textContent = '✨ Answer revealed';
+                    if (hint) hint.textContent = 'Here is the answer!';
                     clearInterval(el._blurIntervalId);
                     return;
                 }
@@ -2947,7 +1971,10 @@ function spawnCard(container, card) {
     return el;
 }
 
+let seasonalRun = 0;
+
 export async function initSeasonalAtmosphere() {
+    const run = ++seasonalRun;
     const wall = document.getElementById('dynamic-wallpaper-screen');
 
     const existingEffects = document.getElementById('seasonal-effects-layer');
@@ -2961,6 +1988,8 @@ export async function initSeasonalAtmosphere() {
 
     // The same live reading as the header and Home (features/liveWeather.js).
     const weather = await fetchLiveWeather({ maxAgeMs: LIVE_WEATHER_TTL_MS });
+    // A newer call is already dressing the sky: two at once would let it snow twice.
+    if (run !== seasonalRun) return;
     if (weather) rememberSkyWeather(weather);
 
     // Clouds, rain, snow, fog and lightning come from the shared sky scene,
@@ -2976,17 +2005,19 @@ export async function initSeasonalAtmosphere() {
     } else {
         // Seasonal fallback when the weather is unavailable.
         const month = new Date().getMonth();
-        const particles = (count, cls, glyph, base, spread) => {
+        const particles = (count, cls, base, spread) => {
             for (let i = 0; i < count; i++) {
                 const left = Math.random() * 100;
-                const delay = Math.random() * 5;
                 const duration = base + Math.random() * spread;
-                effectHTML += `<div class="seasonal-particle ${cls}" style="left:${left}%; animation-delay:-${delay}s; animation-duration:${duration}s;">${glyph}</div>`;
+                // Spread over the whole fall, so they are already in the air and never start in a bunch.
+                const delay = Math.random() * duration;
+                const size = 0.7 + Math.random() * 0.7;
+                effectHTML += `<div class="seasonal-particle ${cls}" style="left:${left}%; animation-delay:-${delay}s; animation-duration:${duration}s; --fall-size:${size.toFixed(2)}"></div>`;
             }
         };
-        if (month === 11 || month <= 1) particles(30, 'snow', '❄️', 10, 8);
-        else if (month >= 8 && month <= 10) particles(15, 'leaf', '🍂', 12, 5);
-        else if (month >= 2 && month <= 4) particles(15, 'petal', '🌸', 15, 5);
+        if (month === 11 || month <= 1) particles(30, 'snow', 10, 8);
+        else if (month >= 8 && month <= 10) particles(15, 'leaf', 12, 5);
+        else if (month >= 2 && month <= 4) particles(15, 'petal', 15, 5);
         else layer.classList.add('summer-glow');
         wall.classList.add('weather-clear');
     }
@@ -2994,33 +2025,4 @@ export async function initSeasonalAtmosphere() {
     layer.innerHTML = effectHTML;
     const hub = document.getElementById('wall-center-hub');
     wall.insertBefore(layer, hub);
-}
-
-function getAbsentHeroesCard(classId) {
-    const today = utils.getTodayDateString();
-    const absents = state.get('allAttendanceRecords')
-        .filter(r => r.classId === classId && r.date === today)
-        .map(r => {
-            const s = state.get('allStudents').find(stu => stu.id === r.studentId);
-            return s ? s.name.split(' ')[0] : null;
-        })
-        .filter(Boolean);
-
-    if (absents.length === 0) return null;
-
-    const namesHtml = absents.map(n => `<span class="inline-block bg-white/50 px-2 py-1 rounded m-1 text-red-800 font-bold">${n}</span>`).join('');
-
-    return {
-        html: `
-        <div class="text-center">
-            <div class="badge-pill bg-red-100 text-red-800">Missing Heroes</div>
-            <div class="text-7xl mb-4 opacity-80">🛡️</div>
-            <h3 class="font-title text-3xl text-red-900 mb-2">We miss you!</h3>
-            <div class="flex flex-wrap justify-center text-lg">
-                ${namesHtml}
-            </div>
-            <p class="text-red-700/60 text-sm mt-3 font-bold">Hope to see you next time!</p>
-        </div>`,
-        css: 'float-card-red'
-    };
 }

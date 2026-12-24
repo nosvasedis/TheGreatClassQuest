@@ -226,7 +226,7 @@ test('the launch buttons match the places they live in', () => {
     assert.equal(strip(remote[1]), strip(dragon[1]), 'same class string as its neighbour');
     assert.doesNotMatch(dragon[1], /\bhidden\b/, 'the Quiet Dragon button is always in the header');
     const wall = read('templates/app/screens/wallpaper.js');
-    assert.match(wall, /data-wall-action="wand"/);
+    assert.match(wall, /remoteButton\('wand'/);
     const more = read('mobile/templates.js');
     assert.match(more, /id="m-quest-remote-item" class="nav-button m-more-item m-pressable nav-color-amber hidden"/);
 });

@@ -439,7 +439,7 @@ export function crystal(m, r, h, hex, turn = {}) {
 const AMETHYST = ['#a06be8', '#8a55dc', '#c08bff', '#7446c9', '#e29bf2', '#6f8df0'];
 
 /** A floating rock with a grassy top; `r` wide, hanging `deep` below. */
-export function floatingRock(m, { r, deep, seed = 1, crystals = 8, grass = '#79b552' }) {
+export function floatingRock(m, { r, deep, seed = 1, crystals = 8, grass = '#79b552', rock = ['#7d6d78', '#8b7a83', '#6d5f70'], rim = '#8f7a5c' }) {
     const rings = 16; const sides = 26;
     const radius = (k, a) => {
         const taper = k < 0.12 ? 1 : Math.pow(Math.max(0, 1 - (k - 0.12) / 0.88), 0.72);
@@ -450,7 +450,7 @@ export function floatingRock(m, { r, deep, seed = 1, crystals = 8, grass = '#79b
         return [Math.sin(a) * q, -k * deep + (i ? fbm(Math.sin(a) * 2 + seed, Math.cos(a) * 2 + k * 6, 2) * 0.7 : 0), Math.cos(a) * q];
     };
     for (let i = 0; i < rings; i += 1) {
-        for (let s = 0; s < sides; s += 1) m.face([P(i + 1, s), P(i + 1, s + 1), P(i, s + 1), P(i, s)], i < 1 ? '#8f7a5c' : ['#7d6d78', '#8b7a83', '#6d5f70'][(i * 3 + s) % 3], MAT.ROCK);
+        for (let s = 0; s < sides; s += 1) m.face([P(i + 1, s), P(i + 1, s + 1), P(i, s + 1), P(i, s)], i < 1 ? rim : rock[(i * 3 + s) % 3], MAT.ROCK);
     }
     const G = (q, j) => {
         const k = q / 4; const a = ((j % sides) / sides) * Math.PI * 2; const e = radius(0, a) * 1.04;

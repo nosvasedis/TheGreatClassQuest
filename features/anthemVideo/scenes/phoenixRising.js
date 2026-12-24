@@ -4,7 +4,7 @@
 // a 7 drops and an 8 climbs), hope breaks the storm, the wings turn gold and the sun ends behind the crest.
 // Built from depth layers moved by a GPU camera; rain, ash and sparks are drawn on the particle canvas.
 import '../../../styles/anthem_scenes/phoenix_rising.css';
-import { poses, lightning, paintedSky, lightTrail, starDial, seeded, times, f, layer, wash } from '../sceneKit.js';
+import { joint, poses, lightning, paintedSky, lightTrail, starDial, seeded, times, f, layer, wash } from '../sceneKit.js';
 import feathers from '../phoenix-wing.webp';
 import { bird, birdMotion } from '../flight.js';
 import nestArt from '../nest.webp';
@@ -45,24 +45,87 @@ export const cues = [
     { name: 'more', line: 7, word: 6 },
 ];
 
+// Remap the painted feather values in local wing space before the wrist bends.
+function gild(id) {
+    return `<g clip-path="url(#ph-sweep)">
+        <use class="ph-gild" href="#${id}-paint" filter="url(#ph-amber)"/>
+    </g>`;
+}
+
 function phoenix() {
     const plumes = times(7, i => `<g transform="translate(0 60) rotate(${(i - 3) * 11})">
         <g class="ph-plume" style="--i:${i}">
-            <path d="M0 0 C-35 56 26 113 -10 ${235 - Math.abs(i-3)*34} Q44 134 0 0" fill="url(#ph-fire)"/>
+            <path d="M0 0 C-35 56 26 113 -10 ${235 - Math.abs(i-3)*34} Q44 134 0 0" fill="url(#ph-plumage)"/>
             <path d="M0 0 Q15 88 -6 ${217 - Math.abs(i-3)*34}" fill="none" stroke="#fff4ae" stroke-width="2"/>
         </g></g>`);
     return bird('ph', head, feathers, 334, 185, `
+        <defs>
+            <linearGradient id="ph-plumage" x2="0" y2="1">
+                <stop stop-color="#6b1023"/><stop offset=".33" stop-color="#c33513"/>
+                <stop offset=".7" stop-color="#ffa319"/><stop offset="1" stop-color="#fff7a4" stop-opacity=".2"/>
+            </linearGradient>
+            <filter id="ph-amber" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+                <feColorMatrix values="1.25 .34 0 0 .025  .72 .78 0 0 -.09  .06 .76 .47 0 -.10  0 0 0 1 0"/>
+            </filter>
+            <clipPath id="ph-sweep"><path class="ph-front" transform="translate(400 0)" d="M0 -60Q-82 31 -22 180H420V-60Z"/></clipPath>
+        </defs>
         <circle r="240" fill="url(#ph-aura)" class="ph-aura"/>
-        <g class="ph-tail">${plumes}</g>`);
+        <g class="ph-tail">${plumes}</g>`, gild);
+}
+
+// Bake the gold colour once while the nest is on screen. Both articulated
+// wings can reuse it without running a colour filter per joint per frame.
+let gildedWing;
+async function goldPaint() {
+    const source = new Image();
+    source.src = feathers;
+    await source.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.min(672, source.naturalWidth);
+    canvas.height = Math.round(canvas.width * source.naturalHeight / source.naturalWidth);
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = pixels.data;
+    for (let i=0; i<data.length; i+=4) {
+        const r=data[i], g=data[i+1], b=data[i+2];
+        data[i] = 1.25*r + .34*g + 6;
+        data[i+1] = .72*r + .78*g - 23;
+        data[i+2] = .06*r + .76*g + .47*b - 26;
+    }
+    ctx.putImageData(pixels, 0, 0);
+    return canvas.toDataURL('image/webp', .94);
 }
 
 function rig(root, at, lite) {
+    gildedWing ??= goldPaint().catch(() => null);
+    gildedWing.then(src => {
+        if (!src || !root.isConnected) return; // SVG colour matrix remains the fallback.
+        root.querySelectorAll('.ph-gild').forEach(use => {
+            const paint = root.querySelector(use.getAttribute('href')).cloneNode();
+            paint.removeAttribute('id');
+            paint.setAttribute('href', src);
+            use.replaceWith(paint);
+        });
+    });
     const fly = birdMotion(root, 'ph', 334, lite);
+    const sweep = joint(root, '.ph-front');
+    const gold = poses([[at('golden') - .12, 72], [at('soar') - .06, -340]]);
+    const tongues = root.querySelectorAll('.ph-nest-fire > g');
     const turn = poses([[0, 0, .35], [at('chorus'), 0, .65], [at('down1'), -7, .55],
         [at('rise1'), 0, 1], [at('eight'), 6, 1], [at('hope'), 0, .86], [at('break'), -8, 1],
         [at('phoenix'), -14, .88], [at('golden'), 5, 1], [at('soar'), 15, 1],
         [at('down2'), 0, .52], [at('rise2'), 0, 1], [at('more'), -5, 1], [at('finale'), 0, .87]]);
     return (t, beats) => {
+        if (t < at('hope') + 1.2) {
+            tongues.forEach((tongue, i) => {
+                const phase = t*(6+i*.31) + i*4;
+                const fan = (i/(tongues.length-1)-.5);
+                const length = .84 - Math.abs(fan)*.72 + .16*Math.cos(phase);
+                tongue.setAttribute('transform', `translate(${f(fan*67)} 0) skewX(${f(10*Math.sin(phase)+fan*13)}) scale(${lite ? .89 : .78} ${f(length)})`);
+            });
+        }
+        sweep(`translate(${f(gold(t)[0])} 0)`);
         if (t < at('chorus')) return;
         const [bank, reach] = turn(t);
         fly(beats * Math.PI, reach, bank, Math.sin(beats * .74) * 5);
@@ -85,7 +148,7 @@ function cloudBank(side, lite) {
 }
 
 function numeral(text, x, cls) {
-    return `<text class="ph-num ${cls}" x="${x}" y="0" text-anchor="middle" font-family="Fredoka One, Fredoka, sans-serif" font-size="170" fill="url(#ph-goldwing)" stroke="#7c2d12" stroke-width="5" paint-order="stroke">${text}</text>`;
+    return `<text class="ph-num ${cls}" x="${x}" y="0" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" font-size="170" fill="url(#ph-goldwing)" stroke="#7c2d12" stroke-width="5" paint-order="stroke">${text}</text>`;
 }
 
 // The camera: wide on the storm, down into the nest as the fire burns low, the tiniest ember up close,
@@ -192,13 +255,14 @@ export function render({ lite = false } = {}) {
     const nestRock = `
         <ellipse class="ph-nest-glow" cx="800" cy="520" rx="300" ry="140" fill="url(#ph-glow)"/>
         <image href="${nestArt}" x="500" y="423" width="600" height="470" preserveAspectRatio="none"/>
-        <g transform="translate(800 516) scale(1.3)">
+        <g transform="translate(800 526) scale(1.3)">
             ${times(2, i => `<ellipse class="ph-loop ph-loop--${i + 1}" rx="60" ry="22" fill="none" stroke="#fbcfe8" stroke-width="4"/>`)}
             <g class="ph-nest-fire">
+                <ellipse cy="1" rx="49" ry="13" fill="url(#ph-emberglow)"/>
                 <ellipse cy="-30" rx="94" ry="110" fill="url(#ph-glow)"/>
-                ${times(lite ? 4 : 9, i => `<g transform="translate(${lite ? (i-1.5)*18 : (i-4)*9} 0) scale(${f(.52 + .4 * Math.cos(i * 1.6),2)})">
+                ${times(lite ? 4 : 9, i => `<g transform="translate(${lite ? (i-1.5)*18 : (i-4)*9} 0) scale(${f(.69 + .26 * Math.cos(i * 1.6),2)})">
                     <path class="ph-flick" style="animation-delay:-${i * .17}s" d="M0 4 C-49 -27 4 -55 -13 -117 Q13 -90 3 -55 Q26 -73 20 -92 Q41 -22 0 4" fill="url(#ph-fire)"/>
-                    <path class="ph-flick" d="M0 0 Q-17 -12 6 -62 Q4 -37 12 -23 Q17 -8 0 0" fill="#fff6b8"/>
+                    <path class="ph-flick" d="M0 0 Q-17 -12 6 -62 Q4 -37 12 -23 Q17 -8 0 0" fill="#fff6b8" opacity=".69"/>
                 </g>`)}
             </g>
             <g class="ph-ember"><circle cy="-10" r="30" fill="url(#ph-emberglow)"/><circle cy="-10" r="10" fill="#fff7d6"/></g>

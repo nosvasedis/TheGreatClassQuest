@@ -20,7 +20,7 @@ Needs a class selected and **stars awarded today**. One page per class per day. 
 
 - **Auto** (Elite): the AI Chronicler writes the whole page and paints a picture. The notice shows the Chronicler’s progress in place (*The Chronicler dips the quill…*), then the page appears in the diary with a **Being written** stamp until it is finished. If the Chronicler cannot start, the notice stays so you can try again or write it yourself. You can edit the page afterwards. On Pro, **Auto** is marked **Elite** and explains the plan.
 - **Manual**: opens **Write today’s page**, where you write everything yourself (see below).
-- **Later: keep the page blank for now** (the notice’s **×**): the crowned page waits in the diary as **A page waiting for its story**, with a **Blank page** stamp, the hero sticker, **Write it myself** and (Elite) **Auto or Manual**. A page left blank on an earlier day reads **This page was never written** and can still be written.
+- **Later: keep the page blank for now** (the notice’s **×**): the crowned page waits in the diary as **A page waiting for its story**, with a **Blank page** stamp, the hero’s framed portrait, **Write it myself** and (Elite) **Auto or Manual**. A page left blank on an earlier day reads **This page was never written** and can still be written.
 
 The Campfire lights up only after you have chosen how to write the page, so the Chronicler always starts first.
 
@@ -45,7 +45,7 @@ At the top of the tab lies the diary itself, **an open leather book with gold co
 | **Pro** | **Crown Today’s Hero**, then **Manual**: you write the whole page (title, story, highlights, an uploaded picture, what we learned). You are the chronicler. |
 | **Elite** | After the crowning, **Auto** lets the **AI Chronicler** write the page and paint a storybook illustration (see the stamps below while it works), or **Manual** with **Paint it from my words**. You can edit every page. |
 
-Under the book, each day is a **spread of two pages**, newest first. On the left: a date stamp, the title and the picture taped on like a photo; a page without a picture shows a framed portrait of its hero. On the right: a **Hero of the Day** sticker, the story on ruled lines, highlights as coloured tape and your sticky note if you added one. On a phone the two pages follow each other. A small line says **Written by hand** or **Written by the Chronicler**; while Elite is still working a stamp shows **Being written**, **Rewriting**, **Waiting for the Chronicler** or **Needs a retry**.
+Under the book, each day is a **spread of two pages**, newest first. On the left: a date stamp, the title and the picture taped on like a photo; under it, the **Hero of the Day** in a laurel wreath with a ribbon and the name. A page without a picture shows the hero’s framed portrait instead, with the same ribbon. On the right: the story on ruled lines, highlights as coloured tape and your sticky note if you added one. On a phone the two pages follow each other. A small line says **Written by hand** or **Written by the Chronicler**; while Elite is still working a stamp shows **Being written**, **Rewriting**, **Waiting for the Chronicler** or **Needs a retry**.
 
 Buttons at the foot of each page:
 
@@ -144,12 +144,21 @@ When you close the Hero of the Day celebration (**Huzzah!**) and choose how to w
 
 ## Hall of Heroes
 
-The gold sign under the castle on the left page. A portrait gallery of **this school year's** **Hero of the Day** crowns — who has been the face of many lessons. Last year's portraits stay with last year.
+The gold sign under the castle on the left page. Two wooden doors open into the castle's hall, where **every child in the class has a stained-glass window**. It counts **this school year's** **Hero of the Day** crowns. Last year's windows stay with last year.
 
-- Three plaques at the top: **crowns given**, **heroes crowned**, **still waiting**.
-- The top three hang as large framed portraits (**First**, **Second**, **Third**), the rest in **The gallery**. Each frame shows the crown count, the legend rank (**Rising Legend**, **Golden Legend**, **Mythic Legend**) with its Market discount, a bar to the next rank and the date they were last crowned.
-- **Waiting for their first crown** lists everyone not yet crowned, so no child is invisible.
-- A key at the bottom: 3 crowns · Rising Legend · 5% off, 5 · Golden · 10%, 10 · Mythic · 15%.
+**Every crown lights one pane of your window.** That is the whole rule, and you can say it aloud. A window has ten panes. After ten crowns the whole window shines and the count goes on.
+
+- **At the top:** crowns given, heroes crowned, still waiting, and the **newest crown**. That child's window wears a little gold crown.
+- **First, Second, Third:** the heroes with the most crowns have the three large windows. Equal crowns share the same place. When many children are level at the top, nobody gets a place: they all shine side by side.
+- **The frame shows the legend rank:** stone at first, then silver (**Rising Legend**), gold (**Golden Legend**) and many colours (**Mythic Legend**). The rank's Market discount and the crowns to the next rank are written below.
+- **Waiting for their first crown:** the same windows with clear glass, ready for their first colour. No child is missing.
+- **On the floor:** 3 crowns · Rising Legend · 5% off, 5 · Golden · 10%, 10 · Mythic · 15%.
+
+**Press a window** to see it up close, with a list of that child's crowned days. **Open page** goes to that day in the diary. The arrows move to the next hero, and **Back to the hall** returns to the wall.
+
+**Pre-Junior** sees one wall in ABC order, with no places and no rank names.
+
+If the doors stay shut and say they are stuck, the crowns could not be read. Check the internet and press **Try again**.
 
 **Hall of Prodigies** (Hero’s Challenge) is the monthly student crown. Keep the names separate when you speak to the class.
 
@@ -157,7 +166,14 @@ The gold sign under the castle on the left page. A portrait gallery of **this sc
 
 Two of the three cards on the right page of the book: **Attendance** (it says how many heroes are away today) and **Quest Assignment** (it says when the next quest was set and shows a coming test). Both need a class in the header.
 
-Opens the **Quest Board**, a cork noticeboard. **Pinned last time** shows the previous assignment (you can **Edit** it) and any test that was scheduled with it. **For next lesson** is the notepad where you write the new homework; numbered lines become a checklist. **Schedule Test** pins a test (date, title, topics) to the board when this class uses tests; it is shown to parents with the homework. **Save Quest Board** saves.
+Opens the **Quest Board**, the village notice board under its tiled roof. Everything is in view at once:
+
+- **Last homework** (left) is the previous homework, with any test that went out with it. **Edit** brings it back to the sheet.
+- **For next lesson** (middle) is the sheet where you write; numbered lines become a checklist. **Copy from league** walks you to the boards of the other classes in the same league: press **Copy this** on one of them, change what you like, and save.
+- **Photocopies** (right) is a folder for the pages you hand out. **Take a photo**, choose **Photos, PDF or Word**, drop files on it, or paste a picture. Tap a page to read it full size.
+- **Schedule a test** (when this class uses tests) opens a sheet with its calendar beside it. Tap the day, or **Next lesson**, **In a week**, **In 2 weeks**; then the title and the topics, and **Done**. The test hangs on the board as a pink note you can **Edit**. It is saved with the homework.
+
+**Save Assignment** saves everything, and a **Pinned!** stamp tells you it is on the board. If you already pinned homework for this class today, or you only added photocopies, the app asks first: **Update it**, or pin **New homework**.
 
 Saving can sync a homework line into the **Family Portal** so parents see the same quest without seeing your private notes.
 
@@ -167,20 +183,19 @@ Use it every lesson if you can. Continuity is the hidden curriculum.
 
 ## Attendance Chronicle (Class tools)
 
-**Pro.** Opens **Attendance Chronicle** — the class register, drawn as a friendly notebook, not a grim ledger. A tick marks present, a cross marks absent.
+**Pro.** Opens **Attendance Chronicle**, the class register as a wall of lanterns at dusk. Every hero has a string with one lantern for each lesson of the month: a **lit lantern** means here, a **rain cloud** means away (the same cloud they wear on Award Stars).
 
 You can take the register at the **start or end** of the lesson. Award Stars clouds also mark absent/present/Welcome Back for today.
 
 In the Chronicle:
 
-- Move **previous / next month** (from school-year start through the current month)
-- Dates **before the school year's opening day** are marked **Before lessons** — they are never counted as lesson days (the Secretary sets the opening day in the School Office → School Year → *Opening day* card)
-- **Live month** is editable (*This month · tap a mark to change it*); older months are a read-only archive (*Past month · read only*)
-- Holiday banners; **Month at a glance** day rail
-- Summary: **monthly attendance %**, lessons held, total absences, **Perfect Attendees**
-- Grid: tap a mark to switch present / absent
-- Delete a column to turn that date into a **No Lesson** day; the checkbox **Is this a School Holiday?** chooses whether it counts for the whole school or only this class
-- A small note explains each day: school holiday, cancelled, before lessons began, after term end, lesson, or no weekly class
+- **Tap a lantern** when a hero is away; tap the cloud to bring them back. If the hero earned stars that day, the app asks first: marking them away takes those stars back, and marking them here again does not return them
+- **The paper calendar** on the left shows the month. Gold days are lessons (the small number is how many were away), dashed days are lessons to come, violet days are breaks. The arrows go to the previous or next month (from school-year start through the current month)
+- **Pick a day** on the calendar or above the wall and its card says in plain words what happened: who was away (tap a name to mark them here), a holiday, a cancelled lesson, or no lesson
+- **This lesson didn't happen** (on the day's card, or **This lesson can't happen** for a coming one) cancels that lesson for this class, and you can choose a make-up date
+- Along the top: lessons held, how many were here (%), how many heroes were **always here**, days off
+- **A–Z / Most away** changes the order of the heroes
+- Older months can be read, not changed. Dates **before the school year's opening day** are never counted as lesson days (the Secretary sets the opening day in the School Office → School Year → *Opening day* card)
 
 School-wide holiday *ranges* are owned by the **Secretary**. This window is for a single day and this class only.
 

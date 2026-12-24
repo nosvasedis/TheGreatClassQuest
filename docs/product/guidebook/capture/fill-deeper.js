@@ -107,7 +107,7 @@ export function showBulkTrial(kind = 'dictation') {
   const tally = trialTally(rows);
   set('bulk-trial-tally', trialTallyText(tally));
   const fill = document.getElementById('bulk-trial-tally-fill');
-  if (fill) fill.style.width = `${Math.round((tally.graded / tally.present) * 100)}%`;
+  if (fill) fill.style.setProperty('--fill', (tally.graded / tally.present).toFixed(3));
 }
 
 export function hideBulkTrial() {

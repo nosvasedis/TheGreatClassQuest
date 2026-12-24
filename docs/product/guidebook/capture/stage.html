@@ -101,7 +101,8 @@
       inset: auto !important;
       display: flex !important;
       background: rgba(15, 23, 42, 0.35) !important;
-      min-height: 0;
+      flex: none;
+      height: 50rem !important;
       padding: 1.5rem;
     }
     #attendance-chronicle-modal.capture-ac .attendance-chronicle-modal-panel {
@@ -110,9 +111,8 @@
       transform: none !important;
     }
     #attendance-chronicle-modal.capture-ac .attendance-chronicle-modal-panel {
-      max-height: none;
+      height: 46rem;
       width: min(1180px, 100%);
-      overflow: visible;
     }
     #attendance-chronicle-modal.capture-ac,
     #attendance-chronicle-modal.capture-ac * {
@@ -161,6 +161,8 @@
       overflow: visible !important;
       max-height: none !important;
     }
+    #history-modal.capture-hoh { padding: 0; flex: none; height: auto !important; }
+    #history-modal.capture-hoh :is(.hoh-shell, .hoh-scroll) { position: relative !important; inset: auto !important; width: 100%; height: auto !important; flex: none; overflow: visible !important; }
     #fortunes-wheel-modal.capture-fw,
     #fortunes-wheel-modal.capture-fw *,
     #skill-tree-modal.capture-skill,
@@ -631,7 +633,7 @@
     #guild-anthem-overlay.capture-anthem .guild-anthem-card { max-height: none !important; }
     #guild-anthem-overlay.capture-anthem .guild-anthem-lyrics { max-height: 22rem !important; overflow: hidden !important; }
     #teacher-boon-modal.capture-tb { width: 50rem; background: rgba(2, 6, 23, 0.6) !important; }
-    #bestow-boon-modal.capture-hb { width: 50rem; background: rgba(2, 6, 23, 0.6) !important; }
+    #bestow-boon-modal.capture-hb { width: 66rem; background: rgba(2, 6, 23, 0.6) !important; }
     #secretary-screen.capture-office {
       position: relative !important;
       inset: auto !important;

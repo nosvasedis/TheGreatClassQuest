@@ -147,6 +147,13 @@ function skyMood() {
 }
 
 function dayPartNow() {
+    // Dev preview ?sky= overrides keep headline wording harmonious with the preview sky;
+    // in production previewParam() always returns null so real clock hour is untouched.
+    const forcedSky = previewParam('sky');
+    if (forcedSky === 'day' || forcedSky === 'dawn') return 'morning';
+    if (forcedSky === 'golden') return 'afternoon';
+    if (forcedSky === 'twilight') return 'evening';
+    if (forcedSky === 'night') return 'night';
     const h = new Date().getHours();
     if (h >= 5 && h < 12) return 'morning';
     if (h >= 12 && h < 17) return 'afternoon';
@@ -272,50 +279,180 @@ const BADGES = {
 
 // One horizon per role, one SVG each (viewBox 400 × 140, bottom aligned).
 const LANDS = {
-    // The Quest hills with the castle on the far hill and three pines.
+    // The Quest hills with a fairytale castle perched on the right crest, distant misty mountains, and layered pine groves.
     teacher: `
-        <path class="pls-g1" d="M0 66C60 50 122 44 190 56C258 68 322 42 400 48V140H0Z"/>
-        <g transform="translate(293 54) scale(1.55) translate(-293 -50)">
-            <path class="pls-g1" d="M282 50V34h5v-4h4v4h4v-4h4v4h5v16zM292 30V18l4-6 4 6v12z"/>
-            <path class="pls-accent" d="M296 12V4l7 2.5-7 2.5"/>
-            <rect class="pls-win" x="294" y="22" width="4" height="6" rx="2"/>
-            <rect class="pls-win" x="287" y="40" width="3" height="5" rx="1.5"/>
-            <rect class="pls-win" x="302" y="40" width="3" height="5" rx="1.5"/>
+        <path class="pls-mt" d="M0 78L46 42L88 60L142 30L194 56L248 28L304 54L356 34L400 56V140H0Z"/>
+        <path class="pls-g1" d="M0 76C62 56 124 52 192 64C256 75 316 44 400 52V140H0Z"/>
+        <path class="pls-rim" d="M0 76C62 56 124 52 192 64C256 75 316 44 400 52"/>
+        <!-- Winding golden hill path leading toward the castle gate -->
+        <path class="pls-path" d="M276 62C264 74 246 82 232 96C226 102 224 108 228 114L244 114C240 107 242 100 250 92C262 80 278 72 286 62Z"/>
+        <!-- Fairytale hilltop castle -->
+        <g transform="translate(292 66) scale(1.06) translate(-72 -78)">
+            <!-- Low outer flanking walls -->
+            <rect class="pls-wall-shade" x="18" y="64" width="16" height="32"/>
+            <rect class="pls-wall-shade" x="110" y="64" width="16" height="32"/>
+            <!-- Left tapered turret & pointed spire -->
+            <path class="pls-wall" d="M26 96L29 44H42L45 96Z"/>
+            <path class="pls-wall-shade" d="M37 44H42L45 96H39Z"/>
+            <rect class="pls-wall" x="26.5" y="40" width="18" height="5" rx="1"/>
+            <path class="pls-roof" d="M24 41L35.5 18L47 41Z"/>
+            <path class="pls-roof-lit" d="M24 41L35.5 18L34.5 41Z"/>
+            <!-- Right tapered turret & pointed spire -->
+            <path class="pls-wall" d="M99 96L102 44H115L118 96Z"/>
+            <path class="pls-wall-shade" d="M110 44H115L118 96H112Z"/>
+            <rect class="pls-wall" x="99.5" y="40" width="18" height="5" rx="1"/>
+            <path class="pls-roof" d="M97 41L108.5 18L120 41Z"/>
+            <path class="pls-roof-lit" d="M97 41L108.5 18L107.5 41Z"/>
+            <!-- Curtain wall with battlements -->
+            <path class="pls-wall" d="M40 58h64v38H40z"/>
+            <path class="pls-wall-shade" d="M92 58h12v38H92z"/>
+            <path class="pls-wall" d="M40 58v-5h6v5h5v-5h6v5h5v-5h6v5h8v-5h6v5h5v-5h6v5h5v-5h6v5z"/>
+            <!-- Tall central keep & spire -->
+            <path class="pls-wall" d="M53 96L56 30H88L91 96Z"/>
+            <path class="pls-wall-shade" d="M79 30H88L91 96H81Z"/>
+            <rect class="pls-wall" x="53" y="26" width="38" height="5" rx="1"/>
+            <path class="pls-roof" d="M50 27L72 2L94 27Z"/>
+            <path class="pls-roof-lit" d="M50 27L72 2L70 27Z"/>
+            <!-- Banner pole & fluttering pennant -->
+            <path class="pls-flagpole" d="M72 3V-8"/>
+            <path class="pls-accent" d="M72.6-7.6L85-4.5L81.5-2.6L85-0.8L72.6 0.4Z"/>
+            <!-- Arched gatehouse & warm doorway -->
+            <path class="pls-wall" d="M58 96V70h28v26z"/>
+            <path class="pls-door" d="M65 96V82a7 7 0 0 1 14 0v14z"/>
+            <!-- Glowing arched windows -->
+            <circle class="pls-win" cx="72" cy="39" r="3"/>
+            <path class="pls-win" d="M64 49a2.5 2.5 0 0 1 5 0v6h-5zM75 49a2.5 2.5 0 0 1 5 0v6h-5z"/>
+            <rect class="pls-win" x="33.5" y="48" width="4" height="6.5" rx="2"/>
+            <rect class="pls-win" x="106.5" y="48" width="4" height="6.5" rx="2"/>
+            <rect class="pls-win" x="46" y="66" width="4" height="6.5" rx="2"/>
+            <rect class="pls-win" x="94" y="66" width="4" height="6.5" rx="2"/>
         </g>
-        <path class="pls-g2" d="M0 98C78 78 150 72 222 86C292 100 344 82 400 84V140H0Z"/>
-        <path class="pls-g3" d="M46 92l9-26 9 26zM62 94l7-19 7 19zM352 88l8-24 8 24z"/>
-        <path class="pls-g3" d="M0 122C96 108 196 110 280 118C330 123 370 118 400 116V140H0Z"/>`,
-    // A little town of three houses, one with a chimney, and a round tree.
+        <!-- Mid rolling hill -->
+        <path class="pls-g2" d="M0 100C78 80 152 76 224 90C294 104 344 86 400 88V140H0Z"/>
+        <path class="pls-rim" d="M0 100C78 80 152 76 224 90C294 104 344 86 400 88"/>
+        <!-- Sculpted layered pine & cypress silhouettes -->
+        <g class="pls-g3">
+            <path d="M40 60L28 84H34L26 102H54L46 84H52Z"/>
+            <path d="M66 72L57 90H62L55 104H77L70 90H75Z"/>
+            <ellipse cx="92" cy="88" rx="6" ry="15"/>
+            <path d="M358 58L346 82H352L344 100H372L364 82H370Z"/>
+            <path d="M380 72L371 88H376L369 102H391L384 88H389Z"/>
+        </g>
+        <g class="pls-tree-lit">
+            <path d="M40 60L34 84H40Z M66 72L61 90H66Z M358 58L352 82H358Z"/>
+        </g>
+        <path class="pls-g3" d="M0 124C96 108 196 112 280 120C330 125 370 119 400 117V140H0Z"/>`,
+    // A cozy Mediterranean village: multi-gable terracotta cottages, chimney, garden path, olive/oak trees & cypresses.
     parent: `
-        <path class="pls-g1" d="M0 74C70 58 140 56 210 66C280 76 340 60 400 62V140H0Z"/>
-        <circle class="pls-g3" cx="318" cy="58" r="16"/><rect class="pls-g3" x="316" y="70" width="4" height="16"/>
-        <path class="pls-wall" d="M118 70h38v28h-38zM166 60h46v38h-46zM222 72h34v26h-34z"/>
-        <path class="pls-roof" d="M113 72l24-20 24 20zM160 62l29-25 29 25zM218 74l21-17 21 17z"/>
-        <rect class="pls-roof" x="198" y="40" width="7" height="14"/>
-        <rect class="pls-win" x="124" y="78" width="9" height="9" rx="1.5"/>
-        <rect class="pls-win" x="174" y="68" width="10" height="10" rx="1.5"/>
-        <rect class="pls-win" x="194" y="68" width="10" height="10" rx="1.5"/>
-        <rect class="pls-door" x="184" y="82" width="10" height="16" rx="5"/>
-        <rect class="pls-win" x="234" y="80" width="10" height="9" rx="1.5"/>
-        <path class="pls-g2" d="M0 100C90 86 170 88 250 96C320 103 362 94 400 92V140H0Z"/>
+        <path class="pls-mt" d="M0 80L64 52L126 66L194 42L264 64L332 48L400 66V140H0Z"/>
+        <path class="pls-g1" d="M0 78C72 60 144 58 212 68C280 78 338 60 400 64V140H0Z"/>
+        <path class="pls-rim" d="M0 78C72 60 144 58 212 68C280 78 338 60 400 64"/>
+        <!-- Olive/oak cluster & cypresses -->
+        <g class="pls-g3">
+            <ellipse cx="86" cy="70" rx="6" ry="18"/>
+            <ellipse cx="99" cy="74" rx="5" ry="14"/>
+            <circle cx="316" cy="64" r="17"/>
+            <circle cx="336" cy="72" r="12"/>
+            <rect x="314" y="76" width="4" height="20"/>
+            <rect x="334" y="80" width="3.5" height="16"/>
+            <ellipse cx="294" cy="72" rx="5.5" ry="16"/>
+        </g>
+        <g class="pls-tree-lit">
+            <circle cx="311" cy="58" r="8"/>
+            <circle cx="333" cy="68" r="5"/>
+            <ellipse cx="84.5" cy="64" rx="2.5" ry="9"/>
+            <ellipse cx="292.5" cy="66" rx="2.2" ry="8"/>
+        </g>
+        <!-- Left cozy cottage -->
+        <rect class="pls-wall" x="114" y="70" width="44" height="32"/>
+        <rect class="pls-wall-shade" x="148" y="70" width="10" height="32"/>
+        <path class="pls-roof" d="M108 72L136 50L164 72Z"/>
+        <path class="pls-roof-lit" d="M108 72L136 50L134 72Z"/>
+        <rect class="pls-win" x="123" y="78" width="10" height="10" rx="2"/>
+        <rect class="pls-door" x="139" y="86" width="7" height="16" rx="3.5"/>
+        <!-- Right cozy cottage -->
+        <rect class="pls-wall" x="234" y="72" width="44" height="30"/>
+        <rect class="pls-wall-shade" x="268" y="72" width="10" height="30"/>
+        <path class="pls-roof" d="M228 74L256 54L284 74Z"/>
+        <path class="pls-roof-lit" d="M228 74L256 54L254 74Z"/>
+        <rect class="pls-win" x="242" y="80" width="10" height="10" rx="2"/>
+        <rect class="pls-win" x="256" y="80" width="8" height="10" rx="2"/>
+        <!-- Central tall gable home with chimney & stone stoop -->
+        <rect class="pls-roof" x="208" y="34" width="8" height="18"/>
+        <circle class="pls-smoke" cx="213" cy="28" r="3"/>
+        <circle class="pls-smoke" cx="218" cy="22" r="2.2"/>
+        <rect class="pls-wall" x="166" y="56" width="60" height="46"/>
+        <rect class="pls-wall-shade" x="212" y="56" width="14" height="46"/>
+        <path class="pls-roof" d="M159 58L196 30L233 58Z"/>
+        <path class="pls-roof-lit" d="M159 58L196 30L194 58Z"/>
+        <!-- Central attic round window -->
+        <circle class="pls-win" cx="196" cy="49" r="4"/>
+        <!-- Paired windows & arched front door -->
+        <rect class="pls-win" x="174" y="66" width="11" height="11" rx="2"/>
+        <rect class="pls-win" x="207" y="66" width="11" height="11" rx="2"/>
+        <path class="pls-door" d="M189 102V84a7 7 0 0 1 14 0v18z"/>
+        <!-- Window crossbars -->
+        <path class="pls-mullion" d="M179.5 66v11M174 71.5h11M212.5 66v11M207 71.5h11M128 78v10M123 83h10"/>
+        <!-- Curved garden path -->
+        <path class="pls-path" d="M189 102C184 110 170 116 156 126L176 126C188 116 198 110 203 102Z"/>
+        <path class="pls-g2" d="M0 102C90 88 170 90 250 98C320 105 362 96 400 94V140H0Z"/>
+        <path class="pls-rim" d="M0 102C90 88 170 90 250 98C320 105 362 96 400 94"/>
         <path class="pls-g3" d="M0 124C100 112 200 114 290 120C340 124 376 120 400 118V140H0Z"/>`,
-    // The school: a pediment with a clock, a row of windows, a flag.
+    // The School Office: handsome classical schoolhouse with pediment, portico columns, clock turret, bell cupola & school flag.
     secretary: `
-        <path class="pls-g1" d="M0 78C70 66 150 64 220 72C290 80 350 68 400 70V140H0Z"/>
-        <path class="pls-wall" d="M130 64h140v36H130zM108 76h22v24h-22zM270 76h22v24h-22z"/>
-        <path class="pls-roof" d="M124 66l76-30 76 30z"/>
-        <circle class="pls-wall" cx="200" cy="54" r="8"/>
-        <path class="pls-door" d="M200 49v5l3 2" fill="none" stroke-width="1.6" stroke-linecap="round"/>
-        <rect class="pls-g3" x="198" y="14" width="2" height="22"/>
-        <path class="pls-accent" d="M200 14h14l-3 4 3 4h-14z"/>
-        <rect class="pls-win" x="140" y="72" width="10" height="12" rx="1.5"/>
-        <rect class="pls-win" x="160" y="72" width="10" height="12" rx="1.5"/>
-        <rect class="pls-win" x="230" y="72" width="10" height="12" rx="1.5"/>
-        <rect class="pls-win" x="250" y="72" width="10" height="12" rx="1.5"/>
-        <rect class="pls-win" x="114" y="82" width="10" height="10" rx="1.5"/>
-        <rect class="pls-win" x="276" y="82" width="10" height="10" rx="1.5"/>
+        <path class="pls-mt" d="M0 82L70 58L140 70L208 46L278 66L344 54L400 70V140H0Z"/>
+        <path class="pls-g1" d="M0 82C72 68 150 66 220 74C290 82 350 70 400 72V140H0Z"/>
+        <path class="pls-rim" d="M0 82C72 68 150 66 220 74C290 82 350 70 400 72"/>
+        <!-- Flanking neat schoolyard trees -->
+        <g class="pls-g3">
+            <ellipse cx="74" cy="78" rx="6" ry="18"/>
+            <circle cx="56" cy="84" r="13"/>
+            <ellipse cx="326" cy="78" rx="6" ry="18"/>
+            <circle cx="344" cy="84" r="13"/>
+        </g>
+        <g class="pls-tree-lit">
+            <circle cx="52" cy="79" r="6"/>
+            <circle cx="340" cy="79" r="6"/>
+        </g>
+        <!-- Symmetrical school wings -->
+        <rect class="pls-wall" x="98" y="72" width="204" height="32"/>
+        <rect class="pls-wall-shade" x="278" y="72" width="24" height="32"/>
+        <rect class="pls-roof" x="94" y="68" width="212" height="6" rx="1"/>
+        <!-- Main center hall & cornice -->
+        <rect class="pls-wall" x="136" y="58" width="128" height="46"/>
+        <rect class="pls-wall-shade" x="248" y="58" width="16" height="46"/>
+        <rect class="pls-roof" x="130" y="55" width="140" height="5" rx="1"/>
+        <!-- Clock turret & bell cupola -->
+        <rect class="pls-wall" x="180" y="34" width="40" height="24"/>
+        <rect class="pls-wall-shade" x="210" y="34" width="10" height="24"/>
+        <path class="pls-roof" d="M174 35L200 18L226 35Z"/>
+        <path class="pls-roof-lit" d="M174 35L200 18L199 35Z"/>
+        <!-- Finial & fluttering school flag -->
+        <path class="pls-flagpole" d="M200 19V5"/>
+        <path class="pls-accent" d="M200.6 5.5L215 8.5L212 10.6L215 12.6L200.6 13.6Z"/>
+        <!-- Crisp clock face & hands -->
+        <circle class="pls-clock-ring" cx="200" cy="45" r="8.5"/>
+        <circle class="pls-wall" cx="200" cy="45" r="7"/>
+        <path class="pls-clock-hand" d="M200 40.5V45L203.2 47"/>
+        <!-- Triangular central pediment & portico columns -->
+        <path class="pls-roof" d="M168 62L200 46L232 62Z"/>
+        <path class="pls-roof-lit" d="M168 62L200 46L199 62Z"/>
+        <rect class="pls-wall" x="176" y="62" width="48" height="42"/>
+        <rect class="pls-column" x="178" y="64" width="4.5" height="36"/>
+        <rect class="pls-column" x="217.5" y="64" width="4.5" height="36"/>
+        <!-- Arched entrance & stone steps -->
         <path class="pls-door" d="M190 100V82a10 10 0 0 1 20 0v18z"/>
-        <path class="pls-g2" d="M0 102C90 92 170 96 250 100C320 104 362 98 400 96V140H0Z"/>
+        <rect class="pls-stone" x="180" y="99" width="40" height="3.5" rx="1"/>
+        <rect class="pls-stone" x="174" y="102" width="52" height="3.5" rx="1"/>
+        <!-- Warm arched windows across wings & facade -->
+        <path class="pls-win" d="M108 82a5 5 0 0 1 10 0v11h-10zM122 82a5 5 0 0 1 10 0v11h-10z"/>
+        <path class="pls-win" d="M144 68a5 5 0 0 1 10 0v11h-10zM159 68a5 5 0 0 1 10 0v11h-10z"/>
+        <path class="pls-win" d="M144 85a4.5 4.5 0 0 1 9 0v9h-9zM159 85a4.5 4.5 0 0 1 9 0v9h-9z"/>
+        <path class="pls-win" d="M231 68a5 5 0 0 1 10 0v11h-10zM246 68a5 5 0 0 1 10 0v11h-10z"/>
+        <path class="pls-win" d="M231 85a4.5 4.5 0 0 1 9 0v9h-9zM246 85a4.5 4.5 0 0 1 9 0v9h-9z"/>
+        <path class="pls-win" d="M268 82a5 5 0 0 1 10 0v11h-10zM282 82a5 5 0 0 1 10 0v11h-10z"/>
+        <path class="pls-g2" d="M0 104C90 94 170 98 250 102C320 106 362 100 400 98V140H0Z"/>
+        <path class="pls-rim" d="M0 104C90 94 170 98 250 102C320 106 362 100 400 98"/>
         <path class="pls-g3" d="M0 124C100 114 200 116 290 121C340 124 376 121 400 119V140H0Z"/>`,
 };
 
@@ -333,6 +470,10 @@ function landSvg(role) {
 
 function stepsHTML() {
     return [0, 1, 2].map((i) => `<span class="pls-steps__seg" data-seg="${i}"><span class="pls-steps__fill"></span></span>`).join('');
+}
+
+function tipEyebrowFor(role = _role, lang = _lang) {
+    return role === 'parent' && lang === 'el' ? 'Γνωρίζατε;' : 'Did you know?';
 }
 
 /** The phone loading screen, ready for the first paint. */
@@ -355,7 +496,8 @@ export function phoneLoadingHTML() {
             <p class="pls-brand">The Great Class Quest</p>
             <div class="pls-emblem" aria-hidden="true">
                 <span class="pls-halo"></span>
-                <span class="pls-orbit"><i></i><i></i><i></i></span>
+                <span class="pls-orbit"><i></i><i></i><i></i><span class="pls-orbit__inner"></span></span>
+                <span class="pls-orbit-stars"><b></b><b></b><b></b><b></b></span>
                 <span class="pls-lumi"><span class="pls-lumi__hop">${LUMI}</span></span>
                 <span class="pls-badge">${_role ? `<svg viewBox="0 0 24 24" focusable="false">${BADGES[_role]}</svg>` : ''}</span>
             </div>
@@ -372,7 +514,10 @@ export function phoneLoadingHTML() {
                 <p class="pls-status" role="status"><span class="pls-swap">${esc(copy.steps[0])}</span></p>
             </div>
         </div>
-        <div class="pls-tip"><p id="loading-tip" class="pls-tip__text"></p></div>
+        <div class="pls-tip">
+            <span class="pls-tip__eyebrow" aria-hidden="true">${esc(tipEyebrowFor())}</span>
+            <p id="loading-tip" class="pls-tip__text"></p>
+        </div>
         <div class="pls-daylight" aria-hidden="true"></div>
     </div>`;
 }
@@ -520,6 +665,8 @@ function applyRole(role) {
     swapText(screen.querySelector('.pls-title .pls-swap'), copy.title(dayPartNow()));
     const sub = screen.querySelector('.pls-sub');
     if (sub) sub.textContent = copy.sub;
+    const tipEyebrow = screen.querySelector('.pls-tip__eyebrow');
+    if (tipEyebrow) tipEyebrow.textContent = tipEyebrowFor();
     paintSteps();
 }
 

@@ -333,13 +333,13 @@ function sheetHtml(page, index, total) {
 
 function fileHtml(file) {
     const kb = file.size ? (file.size > 1048576 ? `${(file.size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(file.size / 1024))} KB`) : '';
-    const note = file.status === 'error' ? 'Upload failed: remove it and try again'
-        : file.status === 'done' ? 'Families can open and print the original'
-            : 'Uploading…';
+    const note = file.status === 'error' ? 'upload failed: remove it and try again'
+        : file.status === 'done' ? 'families can open it'
+            : 'uploading…';
     return `
         <li class="qbp-file${file.status === 'error' ? ' is-error' : ''}" data-qbp-file="${file.id}">
             <span class="qbp-file__icon qbp-file__icon--${file.kind === 'docx' ? 'word' : 'pdf'}" aria-hidden="true"><i class="fas ${file.kind === 'docx' ? 'fa-file-word' : 'fa-file-pdf'}"></i></span>
-            <span class="qbp-file__text"><strong>${escapeHtml(file.name)}</strong><span>${kb ? `${kb} · ` : ''}${note}</span></span>
+            <span class="qbp-file__text"><strong>${escapeHtml(file.name)}</strong><span>${kb ? `${kb}, ` : ''}${note}</span></span>
             <button type="button" class="qbp-file__bin" data-qbp-remove-file aria-label="Remove ${escapeHtml(file.name)}"><i class="fas fa-xmark"></i></button>
         </li>`;
 }
@@ -354,15 +354,15 @@ function render() {
     root.classList.toggle('is-empty', empty);
     root.innerHTML = `
         <div class="qbp-head">
-            <h3 class="qb-col__label qbp-head__label"><i class="fas fa-copy" aria-hidden="true"></i> Photocopies <span class="qbp-head__for">for the families</span></h3>
-            ${count ? `<span class="qbp-head__count">${pageCountLabel(count)}${uploading ? ` · <i class="fas fa-cloud-arrow-up" aria-hidden="true"></i> uploading ${uploading}` : ' · <i class="fas fa-check" aria-hidden="true"></i> ready'}</span>` : ''}
+            <h3 class="qbp-head__label">Photocopies</h3>
+            ${count ? `<span class="qbp-head__count">${pageCountLabel(count)}${uploading ? `, <i class="fas fa-cloud-arrow-up" aria-hidden="true"></i> uploading ${uploading}` : ', <i class="fas fa-check" aria-hidden="true"></i> ready'}</span>` : ''}
         </div>
         ${empty ? `
             <div class="qbp-tray" data-qbp-drop>
                 <span class="qbp-tray__stack" aria-hidden="true"><span></span><span></span><span></span></span>
                 <div class="qbp-tray__copy">
                     <p class="qbp-tray__title">Giving out a photocopy?</p>
-                    <p class="qbp-tray__hint">${touch ? 'Snap each page with the camera, or pick photos, a PDF or a Word file.' : 'Drop a scan, photo, PDF or Word file here, paste a picture (Ctrl+V), or choose files.'} Families see it with the homework.</p>
+                    <p class="qbp-tray__hint">${touch ? 'Snap each page, or pick files.' : 'Drop files here, or paste a picture (Ctrl+V).'}</p>
                 </div>
                 <div class="qbp-tray__actions">
                     <button type="button" class="qbp-btn qbp-btn--camera" data-qbp-camera><i class="fas fa-camera" aria-hidden="true"></i><span>${touch ? 'Snap a page' : 'Take a photo'}</span></button>
@@ -379,7 +379,7 @@ function render() {
                 </li>` : ''}
             </ol>
             ${files.length ? `<ul class="qbp-files">${files.map(fileHtml).join('')}</ul>` : ''}
-            ${pages.some((p) => p.clean) ? '<p class="qbp-note"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Photos are cleaned to look photocopied (white paper, dark ink). Tap the wand on a page to keep the original photo.</p>' : ''}`}
+            ${pages.some((p) => p.clean) ? '<p class="qbp-note"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Photos are cleaned up. Tap the wand on a page for the original.</p>' : ''}`}
         <input type="file" class="hidden" data-qbp-input-camera accept="image/*" capture="environment">
         <input type="file" class="hidden" data-qbp-input-files accept="image/*,application/pdf,.pdf,.heic,.heif,.docx,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" multiple>`;
 }

@@ -2,7 +2,7 @@
 // the phone day card, the Day Planner, the Quest Log): a lesson that didn't happen is a torn
 // timetable ticket with a rose "NO LESSON" rubber stamp; its make-up is a teal ticket, and a
 // small route of two calendar leaves (Mon 23 → Wed 25) tells where the lesson went.
-// Styles: styles/calendar.css ("Lesson changes" block), so every view has them at first paint.
+import '../styles/lesson_marks.css';
 import { dmyToDate, reasonInfo, lessonDayLabel, lessonShortLabel, crossesMonth, dateToDmy } from '../features/lessonChangesCore.mjs';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

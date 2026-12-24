@@ -58,6 +58,30 @@ state.setAllGuildScores(Object.fromEntries(guilds.map((g, i) => [g, {
     sealedChapters: { 'm2026_09': { place: i + 1, crowns: [5, 3, 2, 1][i], perMember: 9 - i } },
     chronicles: i === 0 ? { 'm2026_09': { lines: ['The Phoenix rose at dawn and never looked back.', 'Owls kept watch, wise and patient, a step behind.', 'The Grizzlies dug in when the storms came.', 'And the Dragon promised fire for October.'] } } : {}
 }])));
+// ?full=1 fills in the rest of a school: other classes, a bounty, absences, a story, a diary, a test.
+if (params.get('full') === '1') {
+    const others = [['c2', 'Foxes', '🦊', 14], ['c3', 'Dolphins', '🐬', 11], ['c4', 'Lions', '🦁', 8]];
+    const more = others.flatMap(([id, , , n]) => Array.from({ length: 6 }, (_, i) => ({ id: `${id}s${i}`, name: names[(n + i) % names.length], classId: id, stars: n + i })));
+    state.setAllSchoolClasses([cls, ...others.map(([id, name, logo]) => ({ ...cls, id, name, logo, pendingStarfalls: [] }))]);
+    state.setAllStudents([...students, ...more]);
+    const year = { goldYearKey: '2026-2027' };
+    const { FAMILIAR_TYPES } = await import('./features/familiars.js');
+    const kinds = Object.keys(FAMILIAR_TYPES);
+    scores.forEach((s, i) => { s.familiar = { typeId: kinds[i % kinds.length], state: i % 3 ? 'alive' : 'egg', level: 1 + (i % 4), starsAtPurchase: i % 2 ? 30 : 0, hatchThreshold: 40 }; });
+    state.setAllStudentScores([...scores, ...more.map((s) => ({ id: s.id, monthlyStars: s.stars, totalStars: s.stars * 4, gold: s.stars * 3, ...year }))]);
+    state.set('allQuestBounties', [...state.get('allQuestBounties'), { id: 'b1', classId: 'c1', status: 'active', type: 'standard', title: 'Forty stars before Friday', currentProgress: 26, target: 40, reward: 'A story outside under the trees' }]);
+    state.set('allQuestEvents', [...state.get('allQuestEvents'), { id: 'e2', classId: 'c1', type: 'special', status: 'scheduled', date: dmy(daysAgo(-3)), details: { title: 'Pyjama Reading Day', instructions: 'Bring a book, a blanket and a very quiet voice.' } }]);
+    state.set('allAttendanceRecords', [3, 8].map((i) => ({ id: `a${i}`, classId: 'c1', studentId: `s${i}`, date: dmy(today) })));
+    state.set('currentStoryData', { c1: { currentSentence: 'The lighthouse keeper whispered a secret to the smallest whale.', currentWord: 'whispered', storyAdditionsCount: 7 } });
+    state.set('allAdventureLogs', [0, 1, 2].map((i) => ({ id: `d${i}`, classId: 'c1', date: dmy(daysAgo(i + 1)), hero: names[4], heroStudentId: 's4', text: 'Today we built a castle out of adjectives, and Sofia found the word that opened the last gate.', learnedToday: { words: ['lantern', 'whisper', 'harbour'] }, createdAt: { toMillis: () => daysAgo(i + 1).getTime() } })));
+    state.set('reigningHero', students[4]);
+    state.set('todaysStars', { s5: { stars: 3 } });
+    state.set('allQuestAssignments', [{ id: 'q1', classId: 'c1', text: 'Read page 24 to someone at home and learn the six sea words.', createdAt: { toMillis: () => 1 } }]);
+    state.set('allWrittenScores', []);
+    const end = new Date(Date.now() + 23 * 60000);
+    cls.timeEnd = `${String(end.getHours()).padStart(2, '0')}:${String(end.getMinutes()).padStart(2, '0')}`;
+    cls.timeStart = `${String((end.getHours() + 23) % 24).padStart(2, '0')}:${String(end.getMinutes()).padStart(2, '0')}`;
+}
 state.setSchoolYearState({ activeYearKey: '2026-2027' });
 state.setSchoolHolidayRanges([]);
 state.set('globalSelectedClassId', 'c1');
@@ -87,6 +111,7 @@ for (const type of wanted) {
     const wrap = document.createElement('div');
     wrap.innerHTML = `<p class="pv-label">${type}</p>`;
     wrap.appendChild(buildSkyCardElement(card));
+    wrap.querySelectorAll('.js-count-up').forEach((el) => { el.textContent = Number(el.dataset.target).toLocaleString('en-GB'); });
     grid.appendChild(wrap);
 }
 document.getElementById('pv-missing').textContent = missing.length ? `No card (nothing to show): ${missing.join(', ')}` : '';

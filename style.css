@@ -63,7 +63,6 @@
 @import url('./styles/misc_base.css');
 
 /* 7. Calendar day cells, today-date-highlight, post-award-undo */
-@import url('./styles/calendar.css');
 
 /* 8. Delete-event-btn, narrative text, quest map path/avatar */
 @import url('./styles/diary.css');
@@ -166,9 +165,8 @@
 /* 31. Shared app effects + Ceremony of the Month (torchlit arena, storybook garden) */
 @import url('./styles/ceremony2.css');
 /* styles/special_quests.css loads with ui/modals/specialQuest.js (lazy, not first paint) */
-/* styles/quest_events.css loads with ui/modals/planner.js (lazy, not first paint) */
 
-/* 32. Wallpaper V2/V3: float-bob-v2, wallpaper-float-card, night hub, legibility fixes, mindfulness, seasonal, weather states */
+/* 32. Wallpaper V2/V3: night sky, legibility, falling leaves and snow, weather states */
 @import url('./styles/wallpaper2.css');
 
 /* 33. Loading status pill, personalized greeting banner + sparkle burst, tip styles */
@@ -250,7 +248,6 @@
 /* styles/student_roster.css (Students tab roster) loads with ui/tabs/classes.js (lazy, not first paint) */
 /* My Classes: class index cards with a grouped tool tray (ui/tabs/classes.js) */
 @import url('./styles/class_cards.css');
-@import url('./styles/history_archive.css');
 
 /* Adventure Log: the class diary (page editors, sticky note), then the open book itself */
 @import url('./styles/adventure_diary.css');
@@ -258,7 +255,7 @@
 @import url('./styles/diary_words.css');
 /* Crown first, then the page: Today's Page chooser, blank crowned page, Manual writer helpers */
 @import url('./styles/diary_chooser.css');
-/* styles/hall_of_heroes.css loads with ui/modals/rankings.js (lazy, not first paint) */
+/* styles/hall_of_heroes.css loads with ui/modals/hallOfHeroes.js (lazy, not first paint) */
 /* Hall of Prodigies: sunlit marble hall (templates/modals/hero.js, ui/modals/prodigyHallView.js) */
 /* styles/prodigy_hall.css loads with the module that draws it (lazy, not first paint) */
 /* styles/attendance_register.css loads with ui/modals/attendance.js (lazy, not first paint) */
@@ -281,8 +278,7 @@
 /* 48. Award Stars: star clouds, virtues, tallies, award moments (features/awardCloudCard.mjs) */
 /* styles/award_stars.css loads with ui/tabs/award.js (and the award modules that draw its cards) (lazy, not first paint) */
 
-/* 48b. Boons: Hero's Boon and Teacher Boon modals, in the Award Stars sky */
-/* styles/boons.css loads with ui/modals/teacherBoon.js and ui/boonSponsorPicker.js (lazy, not first paint) */
+/* 48b. Teacher Boon: styles/boons.css loads with ui/modals/teacherBoon.js; Hero's Boon: styles/hero_boon.css loads with ui/boonSponsorPicker.js (lazy, not first paint) */
 
 /* 48. Secretary Office: the school's front office (signs, registry, dialogs, modal motion) */
 /* styles/secretary_office.css loads with the module that draws it (lazy, not first paint) */

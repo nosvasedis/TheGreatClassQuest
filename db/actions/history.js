@@ -7,8 +7,9 @@ import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
 export async function ensureHistoryLoaded() {
     if (state.get('hasLoadedCalendarHistory')) return;
 
-    const loader = document.getElementById('calendar-loader');
-    if (loader) loader.classList.remove('hidden');
+    // The Quest Calendar is drawn at once and shows that its stars are on their way.
+    const tellCalendar = (loading) => document.dispatchEvent(new CustomEvent('gcq:stars-loading', { detail: { loading } }));
+    tellCalendar(true);
 
     const { getDocs, query, collection: firestoreCollection, where, db: firestoreDb } = await import('../../firebase.js');
 
@@ -47,6 +48,6 @@ export async function ensureHistoryLoaded() {
     } catch (e) {
         console.error("Error loading history:", e);
     } finally {
-        if (loader) loader.classList.add('hidden');
+        tellCalendar(false);
     }
 }

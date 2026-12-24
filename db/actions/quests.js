@@ -176,8 +176,7 @@ export async function handleSaveQuestAssignment() {
             .filter((assignment) => !existingAssignmentIds.has(assignment.id))
             .concat(optimisticAssignment);
         state.setAllQuestAssignments(nextAssignments);
-        showToast("Quest assignment updated!", "success");
-        import('../../ui/modals/index.js').then(m => m.hideModal('quest-assignment-modal'));
+        import('../../ui/modals/index.js').then(m => m.closePinnedQuestBoard());
 
         // Families get the homework from the server itself (it copies every saved homework and
         // retries on its own); the teacher's app double-checks a few minutes later, quietly.

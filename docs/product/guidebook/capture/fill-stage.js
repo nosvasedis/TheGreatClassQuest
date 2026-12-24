@@ -25,6 +25,8 @@ import {
   grandProdigyRoadHtml
 } from '../../../../features/grandCeremonyView.js';
 import { GUILD_IDS, getGuildById as liveGuild } from '../../../../features/guilds.js';
+import { buildRegister } from '../../../../features/attendanceRegisterCore.mjs';
+import { attendanceRegisterHtml, duskSceneSvg } from '../../../../ui/modals/attendanceView.mjs';
 import { getQuestMapZoneForProgressPercent } from '../../../../features/questMapZones.mjs';
 
 // The stage page lives under docs/, so root-relative asset paths need a leading slash.
@@ -143,94 +145,20 @@ function plantBed(count) {
   row.querySelectorAll('.gdn-sprig').forEach((s) => s.classList.add('is-planted'));
 }
 
+/** The register's own markup with a small class: Mondays and Wednesdays of September. */
 export function attendanceChronicleInnerHtml() {
-  return `
-        <div class="flex items-center justify-between gap-3 mb-1 rounded-2xl border border-sky-200/85 bg-gradient-to-r from-white/95 via-sky-50/55 to-emerald-50/35 px-3 py-2.5 shadow-md shadow-sky-900/[0.06] backdrop-blur-sm">
-            <button type="button" class="w-11 h-11 shrink-0 rounded-xl font-bold text-teal-900 bg-white/85 border border-teal-200/90 shadow-sm" aria-label="Previous month"><i class="fas fa-chevron-left"></i></button>
-            <span class="font-title text-lg sm:text-xl md:text-2xl text-slate-800 text-center flex items-center justify-center gap-2 min-w-0 px-2"><i class="fas fa-book-open text-teal-600 shrink-0" aria-hidden="true"></i><span class="truncate">August 2026</span></span>
-            <button type="button" class="w-11 h-11 shrink-0 rounded-xl font-bold text-teal-900 bg-white/85 border border-teal-200/90 shadow-sm" disabled aria-label="Next month"><i class="fas fa-chevron-right"></i></button>
-        </div>
-        <div class="ac-month-rail-wrap">
-            <div class="ac-month-rail-caption"><i class="fas fa-th" aria-hidden="true"></i> Month at a glance</div>
-            <div class="ac-month-rail-scroll">
-                <div class="ac-month-rail" role="list">
-                    <div class="ac-day-chip ac-day-chip--lesson" role="listitem"><span class="ac-day-chip-wd">MON</span><span class="ac-day-chip-day">3</span><span class="ac-day-chip-ico" aria-hidden="true">🏫</span></div>
-                    <div class="ac-day-chip ac-day-chip--lesson" role="listitem"><span class="ac-day-chip-wd">WED</span><span class="ac-day-chip-day">5</span><span class="ac-day-chip-ico" aria-hidden="true">🏫</span></div>
-                    <div class="ac-day-chip ac-day-chip--school_holiday" role="listitem"><span class="ac-day-chip-wd">FRI</span><span class="ac-day-chip-day">14</span><span class="ac-day-chip-ico" aria-hidden="true">🏖️</span></div>
-                    <div class="ac-day-chip ac-day-chip--lesson ac-day-chip--today" role="listitem"><span class="ac-day-chip-wd">MON</span><span class="ac-day-chip-day">31</span><span class="ac-day-chip-ico" aria-hidden="true">🏫</span></div>
-                </div>
-            </div>
-        </div>
-        <div class="attendance-chronicle-summary-grid">
-            <div class="attendance-summary-card attendance-summary-card--emerald">
-                <div class="attendance-summary-label">Monthly Attendance</div>
-                <div class="attendance-summary-value">94.4%</div>
-                <div class="attendance-summary-meta">3 students tracked</div>
-            </div>
-            <div class="attendance-summary-card attendance-summary-card--blue">
-                <div class="attendance-summary-label">Lessons Held</div>
-                <div class="attendance-summary-value">4</div>
-                <div class="attendance-summary-meta">Includes one-off lesson dates</div>
-            </div>
-            <div class="attendance-summary-card attendance-summary-card--rose">
-                <div class="attendance-summary-label">Total Absences</div>
-                <div class="attendance-summary-value">2</div>
-                <div class="attendance-summary-meta">Across all students this month</div>
-            </div>
-            <div class="attendance-summary-card attendance-summary-card--amber">
-                <div class="attendance-summary-label">Perfect Attendees</div>
-                <div class="attendance-summary-value">1</div>
-                <div class="attendance-summary-meta">No absences this month</div>
-            </div>
-        </div>
-        <div class="attendance-chronicle-toolbar">
-            <div class="attendance-chronicle-legend">
-                <span class="attendance-legend-pill attendance-legend-pill--present"><i class="fas fa-check" aria-hidden="true"></i> Present</span>
-                <span class="attendance-legend-pill attendance-legend-pill--absent"><i class="fas fa-times" aria-hidden="true"></i> Absent</span>
-                <span class="attendance-legend-pill attendance-legend-pill--map-lesson"><i class="fas fa-school" aria-hidden="true"></i> Scheduled lesson</span>
-                <span class="attendance-legend-pill attendance-legend-pill--map-break"><i class="fas fa-umbrella-beach" aria-hidden="true"></i> Break</span>
-            </div>
-            <div class="attendance-chronicle-mode is-live">
-                <i class="fas fa-pen"></i> Live month: tap to edit attendance
-            </div>
-        </div>
-        <div class="attendance-chronicle-table-wrap"><table class="attendance-chronicle-table"><thead><tr>
-            <th class="attendance-student-col">Student</th>
-            <th class="attendance-date-col"><div class="attendance-date-chip"><span class="attendance-date-chip-day">3</span><span class="attendance-date-chip-weekday">Mon</span><span class="attendance-date-chip-meta">0 absent</span></div></th>
-            <th class="attendance-date-col"><div class="attendance-date-chip"><span class="attendance-date-chip-day">5</span><span class="attendance-date-chip-weekday">Wed</span><span class="attendance-date-chip-meta">1 absent</span></div></th>
-            <th class="attendance-date-col"><div class="attendance-date-chip"><span class="attendance-date-chip-day">10</span><span class="attendance-date-chip-weekday">Mon</span><span class="attendance-date-chip-meta">1 absent</span></div></th>
-            <th class="attendance-date-col attendance-date-col--today"><div class="attendance-date-chip attendance-date-chip--today"><span class="attendance-date-chip-day">31</span><span class="attendance-date-chip-weekday">Mon</span><span class="attendance-date-chip-meta">Today</span></div></th>
-            <th class="attendance-summary-col">Absences</th>
-            <th class="attendance-summary-col">Attendance %</th>
-        </tr></thead><tbody>
-            <tr class="attendance-row attendance-row--even">
-                <td class="attendance-student-col attendance-student-cell"><div class="attendance-student-meta"><div class="attendance-student-avatar attendance-student-avatar--placeholder">A</div><div class="attendance-student-text"><div class="attendance-student-name font-title">Alex</div><div class="attendance-student-subtitle">4 present lessons</div></div></div></td>
-                <td class="attendance-status-cell"><button type="button" class="attendance-status-btn status-present bg-green-500" title="Present"><i class="fas fa-check text-white text-xs"></i></button></td>
-                <td class="attendance-status-cell"><button type="button" class="attendance-status-btn status-present bg-green-500" title="Present"><i class="fas fa-check text-white text-xs"></i></button></td>
-                <td class="attendance-status-cell"><button type="button" class="attendance-status-btn status-present bg-green-500" title="Present"><i class="fas fa-check text-white text-xs"></i></button></td>
-                <td class="attendance-status-cell attendance-status-cell--today"><button type="button" class="attendance-status-btn status-present bg-green-500" title="Present"><i class="fas fa-check text-white text-xs"></i></button></td>
-                <td class="attendance-summary-cell"><span class="attendance-count-pill">0</span></td>
-                <td class="attendance-summary-cell"><span class="attendance-rate-pill is-strong">100%</span></td>
-            </tr>
-            <tr class="attendance-row attendance-row--odd">
-                <td class="attendance-student-col attendance-student-cell"><div class="attendance-student-meta"><div class="attendance-student-avatar attendance-student-avatar--placeholder">M</div><div class="attendance-student-text"><div class="attendance-student-name font-title">Maria</div><div class="attendance-student-subtitle">3 present lessons</div></div></div></td>
-                <td class="attendance-status-cell"><button type="button" class="attendance-status-btn status-present bg-green-500" title="Present"><i class="fas fa-check text-white text-xs"></i></button></td>
-                <td class="attendance-status-cell"><button type="button" class="attendance-status-btn status-absent bg-red-500" title="Absent"><i class="fas fa-times text-white text-xs"></i></button></td>
-                <td class="attendance-status-cell"><button type="button" class="attendance-status-btn status-present bg-green-500" title="Present"><i class="fas fa-check text-white text-xs"></i></button></td>
-                <td class="attendance-status-cell attendance-status-cell--today"><button type="button" class="attendance-status-btn status-present bg-green-500" title="Present"><i class="fas fa-check text-white text-xs"></i></button></td>
-                <td class="attendance-summary-cell"><span class="attendance-count-pill">1</span></td>
-                <td class="attendance-summary-cell"><span class="attendance-rate-pill">75%</span></td>
-            </tr>
-            <tr class="attendance-row attendance-row--even">
-                <td class="attendance-student-col attendance-student-cell"><div class="attendance-student-meta"><div class="attendance-student-avatar attendance-student-avatar--placeholder">N</div><div class="attendance-student-text"><div class="attendance-student-name font-title">Nikos</div><div class="attendance-student-subtitle">3 present lessons</div></div></div></td>
-                <td class="attendance-status-cell"><button type="button" class="attendance-status-btn status-present bg-green-500" title="Present"><i class="fas fa-check text-white text-xs"></i></button></td>
-                <td class="attendance-status-cell"><button type="button" class="attendance-status-btn status-present bg-green-500" title="Present"><i class="fas fa-check text-white text-xs"></i></button></td>
-                <td class="attendance-status-cell"><button type="button" class="attendance-status-btn status-absent bg-red-500" title="Absent"><i class="fas fa-times text-white text-xs"></i></button></td>
-                <td class="attendance-status-cell attendance-status-cell--today"><button type="button" class="attendance-status-btn status-present bg-green-500" title="Present"><i class="fas fa-check text-white text-xs"></i></button></td>
-                <td class="attendance-summary-cell"><span class="attendance-count-pill">1</span></td>
-                <td class="attendance-summary-cell"><span class="attendance-rate-pill">75%</span></td>
-            </tr>
-        </tbody></table></div>`;
+  const lessonDates = ['02-09-2026', '07-09-2026', '09-09-2026', '16-09-2026', '21-09-2026', '23-09-2026', '28-09-2026'];
+  const coming = ['30-09-2026'];
+  const days = Array.from({ length: 30 }, (_, i) => {
+    const key = `${String(i + 1).padStart(2, '0')}-09-2026`;
+    const insight = key === '14-09-2026' ? { kind: 'school_holiday', label: 'School holiday' }
+      : { kind: [...lessonDates, ...coming].includes(key) ? 'lesson' : 'no_class' };
+    return { key, date: new Date(2026, 8, i + 1), insight };
+  });
+  const students = LEARNERS.map((p, i) => ({ id: `ac${i}`, name: p.name, avatar: p.avatar || '' }));
+  const records = [{ studentId: 'ac1', date: '09-09-2026' }, { studentId: 'ac3', date: '21-09-2026' }, { studentId: 'ac1', date: '28-09-2026' }];
+  return attendanceRegisterHtml(buildRegister({ students, records, lessonDates, days, todayKey: '28-09-2026' }),
+    { editable: true, monthName: 'September 2026', canGoBack: false, canGoForward: false });
 }
 
 export function showCeremony(mode) {
@@ -406,7 +334,9 @@ export function showAttendanceChronicle() {
   if (!modal || !content) return;
   modal.classList.remove('hidden');
   modal.classList.add('capture-ac');
-  if (title) title.innerHTML = '📚 Attendance Chronicle';
+  if (title) title.textContent = 'Attendance Chronicle';
+  document.getElementById('attendance-chronicle-class').textContent = '🦉 Junior B Owls';
+  document.getElementById('attendance-chronicle-scene').innerHTML = duskSceneSvg();
   content.innerHTML = attendanceChronicleInnerHtml();
 }
 

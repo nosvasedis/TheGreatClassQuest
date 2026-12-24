@@ -83,15 +83,14 @@ function heroFaceHtml(student) {
         : `<span class="diary-hero__initial">${student ? escapeDiaryHtml(String(student.name || '?').trim().charAt(0).toUpperCase()) : '<i class="fas fa-users"></i>'}</span>`;
 }
 
-function renderHeroSticker(log) {
+/** Under the day's picture: the hero's face in a laurel wreath, a ribbon and the name. */
+function renderHeroMedal(log) {
     const heroLabel = escapeDiaryHtml(log.hero || 'The Class Team');
-    const student = findHeroStudent(log);
-    const portrait = heroFaceHtml(student);
     return `
-        <div class="diary-hero" title="Hero of the Day: ${heroLabel}">
-            <span class="diary-hero__portrait">${portrait}<i class="fas fa-crown diary-hero__crown" aria-hidden="true"></i></span>
+        <div class="diary-hero">
+            <span class="diary-hero__medal"><span class="diary-hero__face">${heroFaceHtml(findHeroStudent(log))}</span><i class="fas fa-crown diary-hero__crown" aria-hidden="true"></i></span>
             <span class="diary-hero__text">
-                <span class="diary-hero__label">Hero of the Day</span>
+                <span class="diary-hero__ribbon">Hero of the Day</span>
                 <span class="diary-hero__name">${heroLabel}</span>
             </span>
         </div>`;
@@ -106,7 +105,8 @@ function renderDiaryArtwork(log, entryMode) {
                 <span class="diary-tape diary-tape--br" aria-hidden="true"></span>
                 <img src="${escapeDiaryHtml(imageSrc)}" alt="Picture for ${escapeDiaryHtml((log.keywords || []).join(', ') || log.title || 'this day')}" class="diary-image" loading="lazy" decoding="async">
                 <figcaption class="diary-polaroid__caption">${escapeDiaryHtml(log.title || 'Our day')}</figcaption>
-            </figure>`;
+            </figure>
+            ${renderHeroMedal(log)}`;
     }
 
     const status = String(log?.generationStatus || '').toLowerCase();
@@ -135,8 +135,8 @@ function renderDiaryArtwork(log, entryMode) {
                     ? 'The picture did not finish. Use Retry below.'
                     : isWaitingOnAi
                         ? 'The Chronicler is writing and painting this page.'
-                        : 'No picture for this day.';
-    // A page without a picture shows its hero, framed like the other photographs.
+                        : '';
+    // A page without a picture shows its hero, framed like the other photographs: the frame is the hero's badge.
     if (!isWaitingOnAi && artworkStatus !== 'generating') {
         const news = entryMode === 'manual' && !['removed', 'failed'].includes(artworkStatus) ? '' : helperCopy;
         return `
@@ -147,7 +147,10 @@ function renderDiaryArtwork(log, entryMode) {
                 <span class="diary-portrait__face">${heroFaceHtml(findHeroStudent(log))}</span>
                 <i class="fas fa-crown diary-portrait__crown"></i>
             </div>
-            <figcaption class="diary-polaroid__caption">${escapeDiaryHtml(log.hero || 'The Class Team')}</figcaption>
+            <figcaption class="diary-portrait__plate">
+                <span class="diary-hero__ribbon">Hero of the Day</span>
+                <span class="diary-hero__name">${escapeDiaryHtml(log.hero || 'The Class Team')}</span>
+            </figcaption>
             ${news ? `<p class="diary-portrait__news">${news}</p>` : ''}
         </figure>`;
     }
@@ -158,7 +161,8 @@ function renderDiaryArtwork(log, entryMode) {
                 <i class="fas ${icon}"></i>
             </div>
             <figcaption class="diary-doodle__caption">${helperCopy}</figcaption>
-        </figure>`;
+        </figure>
+        ${renderHeroMedal(log)}`;
 }
 
 function renderDiaryMonthStats(logs) {
@@ -419,6 +423,17 @@ export function focusDiaryPage(logId) {
     setTimeout(() => page.classList.remove('is-spotlit'), 2200);
 }
 
+/** Opens the month of a page and goes to it (from the Hall of Heroes, which reads the whole year). */
+export async function openDiaryPage(logId, month) {
+    const monthFilter = document.getElementById('adventure-log-month-filter');
+    if (monthFilter && month && monthFilter.value !== month && [...monthFilter.options].some((o) => o.value === month)) {
+        monthFilter.value = month;
+        state.get('currentLogFilter').month = month;
+        await renderAdventureLog();
+    }
+    focusDiaryPage(logId);
+}
+
 export async function renderAdventureLogTab() {
     const monthFilter = document.getElementById('adventure-log-month-filter');
 
@@ -487,7 +502,7 @@ export async function renderAdventureLogTab() {
     await renderAdventureLog();
 }
 
-/** A crowned page with no story yet: the hero sticker, a blank page and the ways to write it. */
+/** A crowned page with no story yet: the hero's portrait, a blank page and the ways to write it. */
 function renderAwaitingDiaryEntry(log) {
     const dateObj = utils.parseFlexibleDate(log.date);
     const validDate = dateObj && !isNaN(dateObj.getTime());
@@ -514,7 +529,6 @@ function renderAwaitingDiaryEntry(log) {
                 ${renderDiaryArtwork({ ...log, imageUrl: '', imageBase64: '', artworkStatus: '', generationStatus: '' }, 'manual')}
             </div>
             <div class="diary-side diary-side--right">
-                ${renderHeroSticker(log)}
                 <div class="diary-awaiting">
                     <span class="diary-awaiting__quill" aria-hidden="true"><i class="fas fa-feather-alt"></i></span>
                     <p class="diary-awaiting__text">${hero} wears the crown${isToday ? ' today' : ''}. ${canWrite ? 'How shall this page be written?' : 'The story has not been written yet.'}</p>
@@ -583,7 +597,6 @@ function renderDiaryEntry(log) {
                 ${keywordsHtml ? `<div class="diary-keywords">${keywordsHtml}</div>` : ''}
             </div>
             <div class="diary-side diary-side--right">
-                ${renderHeroSticker(log)}
                 <div class="diary-text-content">
                     <p class="diary-text" data-dt="${log.id}:${String(log.text || '').length}">${storyHtml}</p>
                     ${toolsHtml}

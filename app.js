@@ -9,9 +9,9 @@ import { readDeviceSchoolId, rememberDeviceSchoolId } from './utils/deviceSchool
 injectHTML();
 
 // Browser DevTools helper (not the npm terminal). Available even before theater auto-starts.
-window.__skyTheaterDebugPlay = async (id) => {
+window.__skyTheaterDebugPlay = async (id, dir) => {
     const mod = await import('./features/skyTheater.js');
-    return mod.debugPlayAct(id);
+    return mod.debugPlayAct(id, dir);
 };
 window.__skyTheaterListActs = async () => {
     const mod = await import('./features/skyTheater.js');
@@ -1488,7 +1488,12 @@ async function initApp() {
 
         try {
             const { startSkyTheater } = await import('./features/skyTheater.js');
-            startSkyTheater();
+            // The little plane may cheer the class in view, or somebody's birthday in it.
+            startSkyTheater({ audience: () => {
+                const classId = state.get('globalSelectedClassId');
+                const cls = classId && (state.get('allSchoolClasses') || []).find((c) => c.id === classId);
+                return { classId, className: cls?.name || '', students: state.get('allStudents') || [] };
+            } });
         } catch (e) {
             console.warn('Sky Theater failed to start', e);
         }

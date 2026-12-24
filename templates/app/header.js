@@ -130,7 +130,6 @@ ${titleFlourishHTML}
             </div>
 
             <div class="z-10 ml-auto flex shrink-0 flex-col justify-between items-end font-title date-time-hover-group relative">
-                <div class="sky-theater-cameo absolute inset-0 z-[3] overflow-visible pointer-events-none" aria-hidden="true"></div>
 ${headerDateHTML('id="current-date"')}
 
                 <div class="relative z-[4] mt-2 flex items-center gap-2 sm:gap-4">

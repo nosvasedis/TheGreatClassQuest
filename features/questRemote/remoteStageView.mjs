@@ -3,6 +3,7 @@
 // Showdown Arena. Styles: styles/quest_remote.css. Driven by remoteHost.js and showdown.js.
 
 import { runeForCodeChar, formatTimerClock, showdownBarLevels, showdownStandings, showdownWinners, showdownAnswerer, showdownGoalText, showdownStarPlayers, showdownPlaces, showdownTieBreaks, ordinalPlace } from './remoteCore.mjs';
+import { teamIconHtml } from '../../ui/teamIcons.mjs';
 
 export function esc(value) {
     return String(value ?? '')
@@ -243,7 +244,7 @@ export function placeChipHtml(place, { done = false } = {}) {
 
 function laneHtml(sd, team, index, level, nameOf, faceOf, place = 0) {
     const style = `--qr-team:${esc(team.color)};--qr-level:${level.toFixed(3)};--i:${index}`;
-    const badge = team.emoji ? esc(team.emoji) : esc(team.shape);
+    const badge = team.emoji ? teamIconHtml(team.emoji) : esc(team.shape);
     const got = sd.roundScorers?.includes(index) ? ' is-got' : '';
     const dragon = team.dragon ? ' qr-lane--dragon' : '';
     // every lane keeps the chip's row (an empty one stays invisible), so the bars line up
@@ -314,7 +315,7 @@ export function tugHtml(sd, { nameOf = () => '', faceOf = () => null } = {}) {
         const seat = sd.rules?.hotseat ? seatHtml(team.dragon ? '' : nameOf(showdownAnswerer(sd, i))) : '';
         return `<div class="qr-tug__side qr-tug__side--${i ? 'b' : 'a'}${sd.roundScorers?.includes(i) ? ' is-got' : ''}" data-team="${i}" style="--qr-team:${esc(team.color)};--i:${i}">
             <div class="qr-lane__score" data-qr-score>${team.score}</div>
-            <div class="qr-lane__name"><span class="qr-lane__badge">${team.emoji ? esc(team.emoji) : esc(team.shape)}</span>${esc(team.name)}</div>
+            <div class="qr-lane__name"><span class="qr-lane__badge">${team.emoji ? teamIconHtml(team.emoji) : esc(team.shape)}</span>${esc(team.name)}</div>
             ${team.streak >= 2 ? `<span class="qr-lane__streak" aria-label="${team.streak} in a row"><i class="fas fa-fire"></i>${team.streak}</span>` : ''}
             ${crewHtml(sd, team, i, faceOf)}${seat}
         </div>`;
@@ -331,8 +332,8 @@ export function tugHtml(sd, { nameOf = () => '', faceOf = () => null } = {}) {
             <span class="qr-tug__ticks">${ticks}</span>
             <span class="qr-tug__line qr-tug__line--a"></span><span class="qr-tug__line qr-tug__line--b"></span>
             <span class="qr-tug__mark"><span class="qr-tug__rope"></span><span class="qr-tug__knot"><i class="fas fa-flag"></i></span></span>
-            <span class="qr-tug__end qr-tug__end--a">${a.emoji ? esc(a.emoji) : esc(a.shape)}</span>
-            <span class="qr-tug__end qr-tug__end--b">${b.emoji ? esc(b.emoji) : esc(b.shape)}</span>
+            <span class="qr-tug__end qr-tug__end--a">${a.emoji ? teamIconHtml(a.emoji) : esc(a.shape)}</span>
+            <span class="qr-tug__end qr-tug__end--b">${b.emoji ? teamIconHtml(b.emoji) : esc(b.shape)}</span>
         </div>
         ${side(b, 1)}
     </section>`;

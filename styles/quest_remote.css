@@ -568,7 +568,10 @@
     border: var(--qr-line);
     box-shadow: 0 4px 0 var(--qr-ink);
 }
-.qr-lane__badge { font-size: 1.3em; }
+.qr-lane__badge { font-size: 1.3em; display: inline-flex; align-items: center; }
+.qr-lane__badge .gcq-tico { width: 1.05em; height: 1.05em; display: block; }
+.qr-lane__runner .gcq-tico { width: 72%; height: 72%; display: block; }
+.qr-tug__end .gcq-tico { width: 70%; height: 70%; display: block; }
 .qr-lane.is-scored .qr-lane__name { animation: qr-pop 0.55s cubic-bezier(0.22, 1.6, 0.36, 1); }
 .qr-lane.is-scored .qr-lane__score { animation: qr-pop 0.55s cubic-bezier(0.22, 1.6, 0.36, 1); }
 .qr-lane.is-leading .qr-lane__name::after { content: '👑'; font-size: 0.9em; }

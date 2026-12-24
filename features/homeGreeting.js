@@ -8,7 +8,8 @@ import * as state from '../state.js';
 import * as utils from '../utils.js';
 import { DEFAULT_SCHOOL_NAME, getQuestLeagueDefinition } from '../constants.js';
 import { escapeHtml } from './roles/shared.js';
-import { composeHomeGreeting, questNudge, teacherInitial as nameInitial } from './homeGreetingWords.mjs';
+import { composeHomeGreeting } from './homeGreetingWords.mjs';
+import { nameRibbonHtml } from './homeNotes.mjs';
 import { getSkyScene, getLastSkyReading } from './skyWeatherStage.js';
 
 const INTRO_MS = 2600;
@@ -60,28 +61,9 @@ export function greetingGlintHtml() {
 }
 
 
-/**
- * Badges under the greeting: school and teacher side by side, then the class's month
- * (class view, `nudge` from questNudge) or today's lessons across the school (general view).
- */
-export function greetingBadgesHtml({ nudge = null, todayChip = '' } = {}) {
-    const school = state.get('schoolName') || DEFAULT_SCHOOL_NAME;
-    const teacher = state.get('currentTeacherName') || 'Quest Master';
-    const badges = [
-        `<span class="greeting-chip greeting-chip--school" style="--ci:0"><span class="greeting-chip__icon" aria-hidden="true"><i class="fas fa-university"></i></span><span data-school-name>${escapeHtml(school)}</span></span>`,
-        `<span class="greeting-chip greeting-chip--teacher" style="--ci:1" title="Teacher"><span class="greeting-chip__crest" aria-hidden="true">${escapeHtml(nameInitial(teacher))}</span><span class="greeting-chip__name">${escapeHtml(teacher)}</span></span>`
-    ];
-    if (nudge) {
-        badges.push(`<span class="greeting-chip greeting-chip--quest greeting-chip--quest-${nudge.tone}" style="--ci:2"><span class="greeting-chip__icon" aria-hidden="true"><i class="fas ${nudge.icon}"></i></span>${escapeHtml(nudge.text)}</span>`);
-    } else if (todayChip) {
-        badges.push(todayChip);
-    }
-    return badges.join('');
-}
-
-/** The class view's month badge, from the same stars and goal the Quest card shows. */
-export function classNudge(monthStars, goal) {
-    return questNudge({ monthStars, goal, now: new Date() });
+/** School and teacher on one ribbon under the greeting. */
+export function greetingRibbonHtml() {
+    return nameRibbonHtml(state.get('schoolName') || DEFAULT_SCHOOL_NAME, state.get('currentTeacherName') || 'Quest Master');
 }
 
 /** Classes the greeting adds for a while: a Home morph never strips them. */
@@ -131,6 +113,7 @@ export function playGreetingIntro(panel) {
 }
 
 const ARRIVE_MS = 1500;
+const NOTES = '.hv-note, .campfire-home-pill';
 const watchedRows = new WeakSet();
 
 /**
@@ -147,7 +130,7 @@ function watchReminderArrivals(panel) {
         if (panel.classList.contains('is-greeting-await') || panel.classList.contains('is-greeting-intro')) return;
         records.forEach((record) => record.addedNodes.forEach((node) => {
             if (node.nodeType !== 1) return;
-            const pills = node.matches('.date-pill') ? [node] : [...node.querySelectorAll('.date-pill')];
+            const pills = node.matches(NOTES) ? [node] : [...node.querySelectorAll(NOTES)];
             pills.forEach((pill) => {
                 // The Campfire's badge has its own ignite when it is lit.
                 if (pill.classList.contains('is-igniting')) return;

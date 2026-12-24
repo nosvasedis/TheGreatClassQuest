@@ -1,5 +1,4 @@
 import { quietly } from '../utils/runtimeMetrics.js';
-import { liveMonthlyStars } from './monthlyStarsCore.mjs';
 import { onSecond } from '../utils/clock.mjs';
 import { db, doc, getDoc } from '../firebase.js';
 import { resolvePendingCeremonyMonth, ceremonyWatchedOnDay } from './ceremonyDomain.js';
@@ -11,16 +10,16 @@ import * as utils from '../utils.js';
 import { bountyAudienceLabel } from '../ui/bountyAudienceTag.js';
 import * as tabs from '../ui/tabs/index.js';
 import * as modals from '../ui/modals/index.js';
-import { buildHomePartyCardHtml } from './homePartyCard.mjs';
-import { buildHomeQuestRoadCardHtml } from './homeQuestRoadCard.mjs';
-import { classPortalStatus } from './questPortal.js';
-import { diaryEvidence } from './diaryWords.mjs';
-import { classNames, diaryTextHtml } from './diaryPageText.mjs';
+import { buildVillageHeroesHtml, buildClassVirtueHtml } from './homePartyCard.mjs';
+import { buildRoadPlaqueHtml } from './homeQuestRoadCard.mjs';
+import { villageLessonsHtml, VILLAGE_ROOM } from './homeVillage.mjs';
+import { nextStepHtml, schoolMedalsHtml, toolOrbsHtml, raceCardHtml, storyCardHtml, soonCardHtml, homeworkPageHtml, awardStarsTool, allLessonsHtml, restSignHtml } from './homeVillageView.mjs';
+import { noteHtml } from './homeNotes.mjs';
+import { currentVillageHtml, syncVillage, wakeVillage } from './homeScene.js';
 import { wakeDiaryText } from '../ui/diaryPageLive.js';
 import { getChronicleExtraPages } from './homeChronicleContext.js';
 import { callGeminiApi } from '../api.js';
 import { canUseFeature } from '../utils/subscription.js';
-import { getHomeGlobalTools, getHomeClassActions, getClassToolCounts } from './homeGlobalTools.mjs';
 import {
     DAILY_QUOTE_SYSTEM_PROMPT,
     buildDailyQuoteUserPrompt,
@@ -33,32 +32,24 @@ import {
 } from '../utils/dailyQuote.mjs';
 import * as grandGuildCeremony from '../features/grandGuildCeremony.js';
 import { loadTeacherJourneyState, markTeacherGuideSeen } from './teacherJourney.js';
-import { getNextAssessmentOccurrenceForToday, getUpcomingScheduledAssessment } from './assessmentConfig.js';
+import { getNextAssessmentOccurrenceForToday } from './assessmentConfig.js';
 import { shouldShowQuizButton } from './quizOfTheWeek.js';
 import { quizLaunchButtonHtml } from '../ui/modals/quizStageMarkup.js';
-import { sumLiveMonthlyStarsFromStudentScores, getAwardLogMonthlyStarCredit } from './awardLogReasonMeta.js';
 import { escapeHtml } from './roles/shared.js';
 import { getRaidView, raidPill, subscribeRaid, openRealmRaid, hasNewRaidStory, canCloseRaidChip, isRaidChipClosed, closeRaidChip } from './realmRaid.js';
-import {
-    resolveScheduleEmptyState
-} from '../utils/scheduleEmptyState.js';
-import { buildScheduleEmptySceneHtml, buildScheduleDayNoteHtml } from '../utils/scheduleEmptyScene.js';
+import { formatNextLessonLabel, buildScheduleDayNoteHtml } from '../utils/scheduleEmptyScene.js';
 import { upcomingSchoolDays, toIsoDay, describeSchoolDay } from '../utils/schoolCalendar.mjs';
 import { activeClassTreasure, treasureForSpecial, eventWindow } from './dayTreasureDays.js';
 import { getGreetingSkyHtml, getDayRingEmblemHtml, startDayRingClock, syncDayRing } from './homeGreetingScene.js';
 import {
-    currentHomeGreeting, greetingTitleInnerHtml, greetingLineInnerHtml, greetingGlintHtml, greetingBadgesHtml,
-    classNudge, playGreetingIntro, followSkyWithGreeting, keepGreetingPart, GREETING_SCRIPT_CLASSES
+    currentHomeGreeting, greetingTitleInnerHtml, greetingLineInnerHtml, greetingGlintHtml, greetingRibbonHtml,
+    playGreetingIntro, followSkyWithGreeting, keepGreetingPart, GREETING_SCRIPT_CLASSES
 } from './homeGreeting.js';
-import { isSchoolYearAwaitingOpen } from '../utils/schoolYear.js';
-import { sumLiveYearGoldFromAppState } from '../utils/yearGold.js';
-import {
-    resolveWeatherTheme,
-    withNightWeatherText
-} from './weatherTheme.js';
+import { weatherThemeForReading } from './weatherTheme.js';
+import { formatPillDate, gatherSchoolHome, gatherClassHome } from './homeFacts.js';
 import { fetchLiveWeather, applyLiveSky, isWeatherForActiveLocation } from './liveWeather.js';
 import { getSkyScene, getLastSkyReading } from './skyWeatherStage.js';
-import { getWeatherCardHtml, getClockHandAngles, formatClockTime, refreshWeatherCardInPlace } from './weatherCard.js';
+import { getWeatherCardHtml, refreshWeatherCardInPlace } from './weatherCard.js';
 import { morphChildNodes } from '../utils/domMorph.mjs';
 import { PUBLIC_DATA_PATH, dataPath } from '../utils/tenant.mjs';
 import { GOLD_COIN_HTML } from '../utils/goldCoin.js';
@@ -67,7 +58,6 @@ export { initializeHeaderQuote, fetchDailySpice };
 
 let homeInterval = null;
 let homeQuestTimerInterval = null;
-let homeClockInterval = null;
 let renderDebounce = null;
 let currentRenderedViewId = null;
 let hasPlayedInitialHomeEntrance = false;
@@ -235,43 +225,16 @@ function announceHomeRendered(detail) {
 }
 
 /** The weather card's words and colours for a reading, by day or by night. */
-function weatherThemeForReading(weatherData, isNight) {
-    const theme = { isNight };
-    if (weatherData) {
-        theme.temp = `${weatherData.temp}°C`;
-        theme.hi = Number.isFinite(weatherData.hi) ? weatherData.hi : null;
-        theme.lo = Number.isFinite(weatherData.lo) ? weatherData.lo : null;
-        Object.assign(theme, resolveWeatherTheme(weatherData.code));
-
-        if (theme.isNight) {
-            if (theme.weatherIcon === 'fa-sun') theme.weatherIcon = 'fa-moon';
-            if (theme.weatherIcon === 'fa-cloud-sun') theme.weatherIcon = 'fa-cloud-moon';
-            theme.weatherText = withNightWeatherText(theme.weatherText);
-        }
-    } else {
-        // Fallback
-        theme.offline = true;
-        theme.temp = 'Look outside!';
-        theme.weatherBg = 'w-day';
-        theme.weatherIcon = 'fa-cloud-sun';
-        theme.weatherText = 'Live weather will be back soon';
-        if (theme.isNight) {
-            theme.weatherIcon = 'fa-moon';
-        }
-    }
-    return theme;
-}
-
 // While Home is open, its weather card follows the sky in place: new weather or
 // nightfall changes the words and glyph, and the stage melts the card's sky.
 if (typeof window !== 'undefined') {
     window.addEventListener('gcq:sky-scene', (event) => {
-        const card = document.querySelector('#home-tab .weather-card--v3, #home-dashboard-container .weather-card--v3');
+        const cards = document.querySelectorAll('.hv [data-home-weather]'); // the computer's and the phone's
         const scene = event.detail?.scene;
-        if (!card || !scene) return;
+        if (!cards.length || !scene) return;
         const reading = event.detail.reading || null;
         const theme = weatherThemeForReading(reading, utils.getCurrentDayPart().isNight);
-        refreshWeatherCardInPlace(card, theme, scene, { reading, sun: utils.getSolarTimes() });
+        cards.forEach((card) => refreshWeatherCardInPlace(card, theme, scene, { reading, sun: utils.getSolarTimes() }));
     });
 }
 
@@ -328,7 +291,6 @@ async function executeRenderHome() {
     theme.dayPart = dayPartInfo.part; // morning | afternoon | evening | night
 
     // --- STEP 4: FETCH SPICE & RENDER (non-blocking) ---
-    const spice = { headerQuote: getCuratedDailyQuote(utils.getLocalIsoDateString()) };
     fetchDailySpice().then(s => {
         updateHeaderQuote(s.headerQuote);
     }).catch(quietly('features/home.js'));
@@ -336,15 +298,16 @@ async function executeRenderHome() {
     const allClasses = state.get('allSchoolClasses') || [];
     let viewId = 'general';
     let contentHtml = '';
+    if (currentRenderedViewId !== (activeClassId ? `class_${activeClassId}` : 'general')) moreToolsOpen = false;
 
     if (activeClassId) {
         const classData = allClasses.find(c => c.id === activeClassId);
         if (classData) {
             viewId = `class_${activeClassId}`;
-            contentHtml = getActiveDashboard(classData, theme, spice);
-        } else contentHtml = getGeneralDashboard(theme, spice);
+            contentHtml = getActiveDashboard(classData, theme);
+        } else contentHtml = getGeneralDashboard(theme);
     } else {
-        contentHtml = getGeneralDashboard(theme, spice);
+        contentHtml = getGeneralDashboard(theme);
     }
 
     // DOM Update. A new view (another class, General) or opening the tab redraws the whole
@@ -366,12 +329,14 @@ async function executeRenderHome() {
         playGreetingIntro(fresh.querySelector('.greeting-panel'));
     }
     followSkyWithGreeting();
+    wakeVillage();
+    void syncVillage();
 
     // The coherent dashboard is now visible. Everything below enhances it and
     // must not hold the authenticated loading screen open.
     announceHomeRendered({ isInitialHomeRender: !hasPlayedInitialHomeEntrance, viewId });
 
-    // Async: inject quiz button into weather card footer if applicable
+    // Async: hang the quiz ticket beside the next step if this class has one
     injectQuizButton();
 
     const isInitialHomeRender = !hasPlayedInitialHomeEntrance;
@@ -389,7 +354,6 @@ async function executeRenderHome() {
     attachListeners(container);
     startHomeSmartLogic();
     startHomeQuestTimerTicker();
-    startHomeClockTicker();
     startDayRingClock(container);
 
 }
@@ -428,12 +392,12 @@ function patchHomeDashboard(wrapper, fragment, theme) {
         keep(from, to) {
             const sig = to.getAttribute('data-home-sig');
             if (sig && from.getAttribute('data-home-sig') === sig) return true;
-            if (from.classList.contains('weather-card--v3') && to.classList.contains('weather-card--v3')) {
-                if (from.className !== to.className) from.className = to.className;
-                if (sig) from.setAttribute('data-home-sig', sig);
+            if (from.hasAttribute('data-home-weather') && to.hasAttribute('data-home-weather')) {
                 refreshWeatherCardInPlace(from, theme, theme.sky, { reading: theme.reading, sun: theme.sun });
                 return true;
             }
+            // The quiz ticket hangs itself up after each draw (setQuizFooter).
+            if (from.id === 'weather-card-footer' && to.id === from.id && from.dataset.quizClass === to.dataset.quizClass) return true;
             if (from.classList.contains('greeting-sky') && to.classList.contains('greeting-sky')) return true;
             if (keepGreetingPart(from, to)) return true;
             if (from.hasAttribute('data-day-ring') && to.hasAttribute('data-day-ring')) return syncDayRing(from, to);
@@ -445,32 +409,10 @@ function patchHomeDashboard(wrapper, fragment, theme) {
     });
 }
 
-/** Moves the weather card clock hands each second; stops once the card leaves the DOM. */
-function startHomeClockTicker() {
-    homeClockInterval?.();
-    const tick = () => {
-        const clock = document.querySelector('#home-dashboard-container [data-home-clock]');
-        if (!clock) {
-            homeClockInterval?.();
-            homeClockInterval = null;
-            return;
-        }
-        const now = new Date();
-        const angles = getClockHandAngles(now);
-        clock.querySelectorAll('[data-clock-hand]').forEach((hand) => {
-            hand.style.transform = `rotate(${angles[hand.dataset.clockHand]}deg)`;
-        });
-        const label = `Time ${formatClockTime(now)}`;
-        if (clock.getAttribute('aria-label') !== label) clock.setAttribute('aria-label', label);
-    };
-    tick();
-    homeClockInterval = onSecond(tick);
-}
-
 // --- 3. TEMPLATES (VIBRANT HORIZONS) ---
 
 function getSkeleton() {
-    return `<div class="animate-pulse space-y-6 max-w-7xl mx-auto p-4"><div class="grid grid-cols-12 gap-6"><div class="h-48 bg-gray-200 rounded-3xl col-span-8"></div><div class="h-48 bg-gray-200 rounded-3xl col-span-4"></div></div><div class="grid grid-cols-12 gap-6"><div class="h-40 bg-gray-200 rounded-3xl col-span-4"></div><div class="h-40 bg-gray-200 rounded-3xl col-span-4"></div><div class="h-40 bg-gray-200 rounded-3xl col-span-4"></div></div></div>`;
+    return '<div class="hv-page hv-page--waiting" aria-hidden="true"><div class="horizons-grid"><div class="hv"></div><div class="hv-shelf"></div></div></div>';
 }
 
 /** One Chronicle page (Home, class view). Tap unfolds it over the deck; the footer opens its tab. */
@@ -502,126 +444,38 @@ function getChronicleExtraPageHtml(page, index) {
     });
 }
 
-/** One launcher tile for Global Tools / Class Actions (styles/home.css .gt-tile). */
-function homeToolTileHtml(t, i, activeLeague = '') {
-    const league = t.scoped ? (activeLeague || '') : '';
-    return `
-                    <button type="button"
-                        class="gt-tile gt-tile--${t.tone} shortcut-action-btn"
-                        style="--gt-i:${i}"
-                        data-action="${t.action}"
-                        data-id="${t.classId || ''}"
-                        data-subtab="${t.subtab || ''}"
-                        data-league="${league}"
-                        title="${league ? `${t.label} for ${league} League` : t.label}">
-                        <span class="gt-tile__icon" aria-hidden="true"><i class="fas ${t.icon}"></i></span>
-                        <span class="gt-tile__text">
-                            <span class="gt-tile__label">${t.label}</span>
-                            <span class="gt-tile__hint">${escapeHtml(t.hint)}</span>
-                        </span>
-                        <i class="fas fa-chevron-right gt-tile__go" aria-hidden="true"></i>
-                    </button>`;
+/** "More" stays open or shut through live refreshes; a new view starts shut. */
+let moreToolsOpen = false;
+function getGeneralDashboard(theme) {
+    const now = new Date();
+    const home = gatherSchoolHome(now);
+    const { lessons, mineIds } = home;
+    const { orbs, tray } = toolOrbsHtml(home.tools, { front: ['plan-today', 'new-class'], league: resolveActiveHomeLeague() || '', open: moreToolsOpen });
+    const village = villageLessonsHtml(lessons, mineIds);
+    const note = lessons.length ? buildScheduleDayNoteHtml(utils.parseFlexibleDate(utils.getTodayDateString()) || now) : '';
+
+    return getLayout(theme, {
+        kind: lessons.length ? 'school' : 'rest',
+        life: village.life,
+        stage: `<div class="hv-box hv-signs" role="group" aria-label="Today's lessons">${village.signs}</div>${home.rest ? restSignHtml(home.rest, formatNextLessonLabel(home.rest.nextLesson)) : ''}`,
+        shelf: `${nextStepHtml(home.step)}${schoolMedalsHtml(home.numbers)}${orbs}${tray}`,
+        cards: `
+            <div id="grand-guild-ceremony-btn-home" class="hidden hv-wide">
+                <button type="button" class="hv-crown" onclick="startGrandGuildCeremony()"><i class="fas fa-crown" aria-hidden="true"></i><span><b>Grand Guild Ceremony</b><small>The whole school is ready. Press to begin!</small></span></button>
+            </div>
+            ${note ? `<div class="hv-wide hv-daynote">${note}</div>` : ''}
+            ${lessons.length > VILLAGE_ROOM ? allLessonsHtml(lessons, mineIds) : ''}
+            ${raceCardHtml(home.race)}
+            ${storyCardHtml(home.story, home.storyHtml)}
+            ${soonCardHtml(home.soon)}`
+    });
 }
 
-function getGeneralDashboard(theme, spice) {
-    const today = utils.getTodayDateString();
-    const activeLeague = resolveActiveHomeLeague();
-
-    const myClasses = state.get('allTeachersClasses') || [];
-    const totalStudents = state.get('allStudents').length;
-    const allScores = state.get('allStudentScores') || [];
-
-    const schoolStars = sumLiveMonthlyStarsFromStudentScores(allScores);
-
-    const totalGold = sumLiveYearGoldFromAppState(allScores, state);
-    const todaysClasses = isSchoolYearAwaitingOpen(state.get('schoolYearState'))
-        ? []
-        : utils.getClassesOnDay(
-            today,
-            state.get('allSchoolClasses') || [],
-            state.get('allScheduleOverrides') || [],
-            state.get('teacherSettings')?.schoolYearSettings?.classEndDates || {}
-        );
-    const todaysClassCount = todaysClasses.length;
-    const myClassIds = new Set(myClasses.map(c => c.id));
-    const myTodaysClasses = todaysClasses.filter(c => myClassIds.has(c.id));
-    const myLessonsToday = myTodaysClasses.length;
-    const tools = getHomeGlobalTools({ canUseFeature, myLessonsToday, myClassCount: myClasses.length });
-
-    return getLayout(
-        theme, '',
-        `
-        <div class="vibrant-card h-span-6 stat-card-pop card-gradient-sun home-stat home-stat--sun">
-            <i class="fas fa-star home-stat__watermark" aria-hidden="true"></i>
-            <span class="home-stat__sparkles" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="home-stat__label text-amber-600"><span class="home-stat__icon"><i class="fas fa-star"></i></span> School Stars</span>
-            <div class="stat-value-big text-amber-500 animate-pulse">${schoolStars}</div>
-            <div class="text-sm font-bold text-amber-700/60">Total Monthly</div>
-        </div>
-        <div class="vibrant-card h-span-3 stat-card-pop card-gradient-sky home-stat home-stat--sky">
-            <i class="fas fa-users home-stat__watermark" aria-hidden="true"></i>
-            <span class="home-stat__label text-blue-600"><span class="home-stat__icon"><i class="fas fa-users"></i></span> Heroes</span>
-            <div class="stat-value-big text-blue-500">${totalStudents}</div>
-            <div class="text-sm font-bold text-blue-700/60">Active Students</div>
-        </div>
-        <div class="vibrant-card h-span-3 stat-card-pop card-gradient-royal home-stat home-stat--royal">
-            <i class="fas fa-coins home-stat__watermark" aria-hidden="true"></i>
-            <span class="home-stat__label text-purple-600"><span class="home-stat__icon"><i class="fas fa-coins"></i></span> Treasury</span>
-            <div class="stat-value-big text-purple-500">${totalGold}</div>
-            <div class="text-sm font-bold text-purple-700/60">Gold</div>
-        </div>
-        
-        <!-- Grand Guild Ceremony Button (shown on ceremony day) -->
-        <div id="grand-guild-ceremony-btn-home" class="hidden h-span-3">
-            <div class="bg-linear-to-r from-amber-400 to-orange-500 text-white p-4 rounded-2xl shadow-lg animate-pulse h-full flex flex-col justify-center items-center cursor-pointer transition-transform" onclick="startGrandGuildCeremony()">
-                <i class="fas fa-crown text-3xl mb-2"></i>
-                <div class="font-title text-lg">Grand Guild Ceremony</div>
-                <div class="text-sm opacity-75">Click to begin!</div>
-            </div>
-        </div>
-        `,
-        `
-        <div class="vibrant-card h-span-4 home-card home-card--tools">
-            <div class="home-section-head">
-                <h3 class="home-section-title"><span class="home-section-title__icon home-section-title__icon--tools"><i class="fas fa-toolbox"></i></span>Global Tools</h3>
-            </div>
-            <div class="gt-grid">
-                ${tools.map((t, i) => homeToolTileHtml(t, i, activeLeague)).join('')}
-            </div>
-        </div>
-        <div class="vibrant-card h-span-8 home-card home-card--schedule">
-            <div class="home-section-head">
-                <h3 class="home-section-title"><span class="home-section-title__icon home-section-title__icon--schedule"><i class="fas fa-calendar-day"></i></span>School Schedule</h3>
-                ${todaysClassCount ? `
-                <div class="home-schedule-legend" aria-hidden="true">
-                    <span><i class="fas fa-crown home-schedule-legend__mine"></i>Yours</span>
-                    <span><i class="fas fa-eye home-schedule-legend__colleague"></i>Colleague</span>                </div>` : ''}
-            </div>
-            <div class="schedule-list-v2 mt-4">
-                ${getScheduleHtml(today, null)}
-            </div>
-        </div>
-        `
-    );
-}
-
-function getActiveDashboard(classData, theme, spice) {
+function getActiveDashboard(classData, theme) {
     const classId = classData.id;
-    const today = utils.getTodayDateString();
-
-    const students = state.get('allStudents').filter(s => s.classId === classId);
-    const scores = state.get('allStudentScores') || [];
-
     const now = new Date();
 
-    const { totalStars: monthlyStarsWithBonus, classBonus } = utils.getClassMonthlyQuestStars(classData, students, scores, now);
-
-    // NEW: Dynamic goal based on actual lessons, holidays, and overrides
-    // NEW: Pass the full classData to match Leaderboard logic
-    let goal = calculateMonthlyClassGoal(classData, students.length);
-    if (goal < 18) goal = 18; // Shared safety floor
-
-    // Fetch story when missing; patch chronicle text only (avoid full home DOM swap / flash)
+    // Fetch story when missing; the Chronicle's words are patched in place when it arrives.
     if (!state.get('currentStoryData')[classId]) {
         const storyRef = doc(db, `${PUBLIC_DATA_PATH}/story_data`, classId);
         getDoc(storyRef).then((docSnap) => {
@@ -633,214 +487,75 @@ function getActiveDashboard(classData, theme, spice) {
             }
         }).catch(quietly('features/home.js'));
     }
+
+    const home = gatherClassHome(classData, { now });
+    const { log, homework, test } = home;
     const chronicle = getChronicleExtraPages(classId, now);
+    const tools = [...home.tools, awardStarsTool(classId),
+        { id: 'bounty', icon: 'fa-crosshairs', label: 'Bounty', hint: 'Post a bounty for this class', tone: 'orange', buttonId: 'open-bounty-modal-btn' }];
+    const boonTool = tools.find((t) => t.id === 'teacher-boon');
+    if (boonTool) boonTool.shine = !home.boonGiven;
+    const { orbs, tray } = toolOrbsHtml(tools, { front: ['roll-call', 'award-stars', 'team-maker', 'fair-picker', 'bounty', 'teacher-boon'], open: moreToolsOpen });
+    const pageOf = getChroniclePageHtml;
 
-    const lastAssignment = state.get('allQuestAssignments')
-        .filter(a => a.classId === classId)
-        .sort((a, b) => (b.createdAt?.toMillis ? b.createdAt.toMillis() : 0) - (a.createdAt?.toMillis ? a.createdAt.toMillis() : 0))[0];
-    const scheduledTestStatus = canUseFeature('scholarScroll') ? getUpcomingScheduledAssessment(classId) : null;
-
-    let assignmentText = lastAssignment ? lastAssignment.text : "No active homework.";
-
-    if (scheduledTestStatus) {
-        const badgePalettes = {
-            red: 'bg-red-600 text-white border-red-700 shadow-md animate-pulse',
-            rose: 'bg-rose-100 text-rose-700 border-rose-200',
-            orange: 'bg-amber-100 text-amber-800 border-amber-200',
-            emerald: 'bg-emerald-100 text-emerald-700 border-emerald-200',
-            slate: 'bg-slate-100 text-slate-700 border-slate-200',
-            amber: 'bg-red-50 text-red-600 border-red-100'
-        };
-        const badgeColor = badgePalettes[scheduledTestStatus.tone] || badgePalettes.amber;
-        assignmentText = `
-            <div class="flex flex-col gap-1">
-                <span>${lastAssignment?.text || 'Scheduled assessment ahead.'}</span>
-                <span class="text-xs font-bold px-2 py-1 rounded border ${badgeColor} self-start flex items-center gap-1 mt-1">
-                    <i class="fas fa-${scheduledTestStatus.icon}"></i>
-                    <span>${scheduledTestStatus.testData.title}</span>
-                    <span class="opacity-80">• ${scheduledTestStatus.statusLabel}</span>
-                </span>
-                <span class="text-[11px] text-slate-500 mt-0.5">${scheduledTestStatus.detailLabel} • ${scheduledTestStatus.chipLabel}</span>
-            </div>`;
-    }
-
-    const copyPages = lastAssignment?.photocopies?.pages?.length || 0;
-    if (lastAssignment && (copyPages || lastAssignment.photocopies?.files?.length)) {
-        assignmentText = `${assignmentText}<span class="flex w-fit items-center gap-1 mt-1.5 px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[11px] font-bold self-start"><i class="fas fa-copy" aria-hidden="true"></i> Photocopy${copyPages ? ` · ${copyPages} ${copyPages === 1 ? 'page' : 'pages'}` : ''}</span>`;
-    }
-
-    const logs = state.get('allAdventureLogs').filter(l => l.classId === classId).sort((a, b) => utils.parseDDMMYYYY(b.date) - utils.parseDDMMYYYY(a.date));
-    const lastLogText = logs.length > 0
-        ? diaryTextHtml(logs[0].text, { evidence: diaryEvidence(logs[0], { early: classData.questLevel === 'Pre-Junior' }), names: classNames(state.get('allStudents'), classId) })
-        : 'No adventures chronicled yet.';
-    const lastLogDate = logs.length > 0 ? new Date(utils.parseDDMMYYYY(logs[0].date)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }) : '';
-
-    const absentTodayIds = new Set(
-        (state.get('allAttendanceRecords') || [])
-            .filter(r => r.classId === classId && r.date === today)
-            .map(r => r.studentId)
-    );
-
-    const partyHeroes = students.map(s => {
-        const scoreData = scores.find(sc => sc.id === s.id);
-        return { id: s.id, name: s.name, avatar: s.avatar, monthlyStars: liveMonthlyStars(scoreData), pendingSkillChoice: !!scoreData?.pendingSkillChoice };
-    });
-
-    // This month only: the Calendar can load the whole year's logs into the same list.
-    const monthKey = utils.getMonthKey(now);
-    const logMonthKey = (l) => {
-        const at = l?.createdAt;
-        const d = at ? (typeof at.toDate === 'function' ? at.toDate() : new Date(at?.seconds ? at.seconds * 1000 : at)) : null;
-        if (d && !Number.isNaN(d.getTime())) return utils.getMonthKey(d);
-        return typeof l?.date === 'string' && l.date ? utils.getMonthKey(utils.parseDDMMYYYY(l.date)) : null;
-    };
-    const virtueStars = {};
-    state.get('allAwardLogs').forEach(l => {
-        if (l.classId !== classId || !l.reason || logMonthKey(l) !== monthKey) return;
-        // Same credit the hero's monthly stars got (wheel rows carry it outside `stars`).
-        virtueStars[l.reason] = (virtueStars[l.reason] || 0) + getAwardLogMonthlyStarCredit(l);
-    });
-
-    const boon = classData.teacherBoons?.[utils.getLocalMonthKey()] || null;
-    const boonHero = boon ? students.find(st => st.id === boon.studentId) : null;
-    const tools = getHomeClassActions({
-        classId,
-        heroCount: students.length,
-        absentToday: absentTodayIds.size,
-        boonWindow: utils.isTeacherBoonWindow(),
-        boonGivenTo: boonHero ? String(boonHero.name || '').split(/\s+/)[0] : '',
-        ...getClassToolCounts({ classData, studentIds: students.map(s => s.id), absentIds: absentTodayIds, dateKey: today }),
-    });
-
-    theme.greetingNudge = classNudge(monthlyStarsWithBonus, goal);
-    return getLayout(
-        theme, getHomeBountyPillHtml(),
-        `
-        ${buildHomeQuestRoadCardHtml({ stars: monthlyStarsWithBonus, goal, bonus: classBonus, logo: classData.logo || '📚', portal: questPortalFor(classData, students) })}
-        
-        ${buildHomePartyCardHtml({ students: partyHeroes, virtueStars, absentIds: absentTodayIds })}
-        
-        <!-- Grand Guild Ceremony Button (shown on ceremony day for this class) -->
-        <div id="grand-guild-ceremony-btn-class" class="hidden h-span-4">
-            <div class="bg-linear-to-r from-purple-400 to-pink-500 text-white p-4 rounded-2xl shadow-lg animate-pulse h-full flex flex-col justify-center items-center cursor-pointer transition-transform" onclick="startGrandGuildCeremony(['${classId}'])">
-                <i class="fas fa-crown text-3xl mb-2"></i>
-                <div class="font-title text-lg">Your Class Ceremony</div>
-                <div class="text-sm opacity-75">Click to begin!</div>
+    return getLayout(theme, {
+        kind: 'class',
+        words: buildRoadPlaqueHtml(home.road),
+        stage: buildVillageHeroesHtml({ students: home.heroes, absentIds: home.absentIds }),
+        shelf: `${nextStepHtml(home.step, classId)}<div id="weather-card-footer" class="hv-quiz" data-quiz-class="${escapeHtml(classId)}"></div>${orbs}${tray}`,
+        cards: `
+            <div id="grand-guild-ceremony-btn-class" class="hidden hv-wide">
+                <button type="button" class="hv-crown" onclick="startGrandGuildCeremony(['${escapeHtml(classId)}'])"><i class="fas fa-crown" aria-hidden="true"></i><span><b>Your Class Ceremony</b><small>Everything is ready. Press to begin!</small></span></button>
             </div>
-        </div>
-        `,
-        `
-        <div class="vibrant-card h-span-8 p-5 home-card home-card--chronicle">
-            <h3 class="home-section-title mb-4"><span class="home-section-title__icon home-section-title__icon--chronicle"><i class="fas fa-history"></i></span>The Chronicle</h3>
-            
-            <div class="ch-deck" data-chronicle-deck>
-                ${getChroniclePageHtml({ kind: 'homework', index: 0, icon: 'fa-book', kicker: 'Homework', body: assignmentText, openTarget: 'adventure-log-tab', openLabel: 'Adventure Log', empty: !lastAssignment && !scheduledTestStatus })}
-                ${chronicle.training ? getChronicleExtraPageHtml(chronicle.training, 1) : ''}
-                ${getChroniclePageHtml({ kind: 'log', index: 2, icon: 'fa-compass', kicker: lastLogDate || 'Adventure Log', body: lastLogText, bodyAttr: logs.length ? `data-dt="home:${escapeHtml(logs[0].id)}"` : '', openTarget: 'adventure-log-tab', openLabel: 'Adventure Log', empty: !logs.length })}
+            <section class="hv-chronicle" aria-label="The Chronicle"><div class="ch-deck" data-chronicle-deck>
+                ${pageOf({ kind: 'homework', index: 0, icon: 'fa-book', kicker: 'Homework', body: homeworkPageHtml(homework, test), openTarget: 'adventure-log-tab', openLabel: 'Adventure Log', empty: !homework && !test })}
+                ${pageOf({ kind: 'log', index: 1, icon: 'fa-compass', kicker: log ? `Last time · ${home.logDay}` : 'Last time', body: home.logHtml || 'No adventures chronicled yet.', bodyAttr: log ? `data-dt="home:${escapeHtml(log.id)}"` : '', openTarget: 'adventure-log-tab', openLabel: 'Adventure Log', empty: !log })}
+                ${chronicle.training ? getChronicleExtraPageHtml(chronicle.training, 2) : ''}
                 ${chronicle.lower.map((page, i) => getChronicleExtraPageHtml(page, 3 + i)).join('')}
-            </div>
-        </div>
-
-        <div class="vibrant-card h-span-4 home-card home-card--tools">
-            <div class="home-section-head">
-                <h3 class="home-section-title"><span class="home-section-title__icon home-section-title__icon--tools"><i class="fas fa-magic"></i></span>Class Actions</h3>
-            </div>
-            <div class="gt-grid">
-                ${tools.map((t, i) => homeToolTileHtml(t, i)).join('')}
-            </div>
-        </div>
-        `
-    );
+            </div></section>
+            <div class="hv-aside">${soonCardHtml(home.soon)}${buildClassVirtueHtml(home.virtueStars)}</div>`
+    });
 }
 
-/** The class's Portal this month, for the Quest card past 100% (never breaks Home). */
-function questPortalFor(classData, students) {
-    try {
-        return classPortalStatus(classData, { students });
-    } catch (error) {
-        console.warn('Home quest card: Portal status unavailable', error);
-        return null;
-    }
-}
-
-/** Badges under the greeting: school and teacher, then the class's month or today's lessons school-wide. */
-function getGreetingChipsHtml(theme) {
-    if (state.get('globalSelectedClassId')) return greetingBadgesHtml({ nudge: theme.greetingNudge });
-    let todayChip = '';
-    if (!isSchoolYearAwaitingOpen(state.get('schoolYearState'))) {
-        const todays = utils.getClassesOnDay(
-            utils.getTodayDateString(),
-            state.get('allSchoolClasses') || [],
-            state.get('allScheduleOverrides') || [],
-            state.get('teacherSettings')?.schoolYearSettings?.classEndDates || {}
-        );
-        if (todays.length) {
-            const myIds = new Set((state.get('allTeachersClasses') || []).map(c => c.id));
-            const mine = todays.filter(c => myIds.has(c.id)).length;
-            todayChip = `<span class="greeting-chip greeting-chip--today" style="--ci:2"><span class="greeting-chip__icon" aria-hidden="true"><i class="fas fa-school"></i></span>${todays.length} ${todays.length === 1 ? 'class' : 'classes'} today${mine ? `<small>${mine} yours</small>` : ''}</span>`;
-        }
-    }
-    return greetingBadgesHtml({ todayChip });
-}
-
-function getLayout(theme, selector, row2, row3) {
-    const heroEmoji = state.get('globalSelectedClassId')
-        ? (state.get('allSchoolClasses').find(c => c.id === state.get('globalSelectedClassId'))?.logo || '✨')
-        : '🏫';
-    const dayPart = theme.dayPart || 'afternoon';
+/**
+ * Home: the village under the header's own sky (words left, weather and notices right, the
+ * lessons or the class on the green), the shelf below it, then the paper cards.
+ */
+function getLayout(theme, { kind, words = '', life = '', stage = '', shelf = '', cards = '' }) {
+    const classId = state.get('globalSelectedClassId');
+    const logo = classId ? (state.get('allSchoolClasses').find(c => c.id === classId)?.logo || '✨') : '🏫';
     const greeting = currentHomeGreeting();
-
     return `
-    <div class="w-full max-w-7xl mx-auto p-4">
+    <div class="hv-page hv-page--${kind}">
         <div class="horizons-grid">
-
-            <div class="vibrant-card h-span-8 greeting-panel greeting-panel--${dayPart}" data-greeting-key="${escapeHtml(greeting.key)}">
-                <div class="greeting-bg-mesh"></div>
-                ${getGreetingSkyHtml()}
+            <section class="greeting-panel greeting-panel--${theme.dayPart || 'afternoon'} hv hv--${kind}" data-greeting-key="${escapeHtml(greeting.key)}">
+                ${getGreetingSkyHtml({ landHtml: currentVillageHtml() })}
+                <div class="hv-box hv-life" aria-hidden="true">${life}</div>
                 ${greetingGlintHtml()}
-                ${getDayRingEmblemHtml(escapeHtml(heroEmoji))}
-                <div class="relative z-10 flex flex-col justify-between h-full">
-
-                    <div class="greeting-top-row">
-                        <div id="home-reminders-container" class="greeting-top-row__reminders flex flex-wrap items-center gap-3 py-1">
-                            ${getReminderPills(state.get('globalSelectedClassId'))}
-                        </div>
-                        <div class="greeting-top-row__bounty">
-                            ${selector}
+                ${stage}
+                <div class="hv-words">
+                    <div class="hv-hello">
+                        ${getDayRingEmblemHtml(escapeHtml(logo))}
+                        <div class="greeting-main">
+                            <h1 class="greeting-title font-title" data-greeting-title data-text="${escapeHtml(`${greeting.hello}|${greeting.name}`)}">${greetingTitleInnerHtml(greeting)}</h1>
+                            <p class="greeting-line" data-greeting-line data-text="${escapeHtml(greeting.line)}">${greetingLineInnerHtml(greeting)}</p>
+                            ${greetingRibbonHtml()}
                         </div>
                     </div>
-
-                    <div class="greeting-main">
-                        <h1 class="greeting-title font-title text-4xl md:text-5xl text-slate-800" data-greeting-title data-text="${escapeHtml(`${greeting.hello}|${greeting.name}`)}">${greetingTitleInnerHtml(greeting)}</h1>
-                        <p class="greeting-line" data-greeting-line data-text="${escapeHtml(greeting.line)}">${greetingLineInnerHtml(greeting)}</p>
-                        <div class="greeting-chips">${getGreetingChipsHtml(theme)}</div>
-                    </div>
+                    ${words}
                 </div>
-            </div>
-
-            ${getWeatherCardHtml(theme, theme.sky, { reading: theme.reading, sun: theme.sun, quizClassId: state.get('globalSelectedClassId') || '' })}
-
-            ${row2}
-            ${row3}
-
+                <div class="hv-side">
+                    ${getWeatherCardHtml(theme, theme.sky, { reading: theme.reading, sun: theme.sun })}
+                    <div id="home-reminders-container" class="greeting-top-row__reminders">${getReminderPills(classId)}</div>
+                </div>
+            </section>
+            <div class="hv-shelf">${shelf}</div>
+            <div class="hv-cards">${cards}</div>
         </div>
     </div>`;
 }
 
 // --- HELPERS ---
-
-/** Compact bounty launcher in greeting panel (replaces former “active class” chip). */
-function getHomeBountyPillHtml() {
-    return `
-        <button type="button" id="open-bounty-modal-btn" class="home-bounty-pill group" title="Post a bounty for this class">
-            <span class="home-bounty-pill__glow" aria-hidden="true"></span>
-            <span class="home-bounty-pill__icon" aria-hidden="true"><i class="fas fa-crosshairs"></i></span>
-            <div class="home-bounty-pill__text">
-                <span class="home-bounty-pill__title font-title">Bounty</span>
-            </div>
-            <span class="home-bounty-pill__chev" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
-        </button>`;
-}
 
 function resolveActiveHomeLeague() {
     const activeClassId = state.get('globalSelectedClassId');
@@ -865,79 +580,6 @@ function resolveActiveHomeLeague() {
     if (activeNow?.questLevel) return activeNow.questLevel;
 
     return null;
-}
-
-function getScheduleHtml(dateString, activeClassId) {
-    const allSchoolClasses = state.get('allSchoolClasses') || [];
-    const allScheduleOverrides = state.get('allScheduleOverrides') || [];
-    const myClasses = state.get('allTeachersClasses') || [];
-    const myClassIds = myClasses.map(c => c.id);
-    const classEndDates = state.get('teacherSettings')?.schoolYearSettings?.classEndDates || {};
-
-    const todaysClasses = utils.getClassesOnDay(dateString, allSchoolClasses, allScheduleOverrides, classEndDates);
-    const schoolYearState = state.get('schoolYearState');
-    const allStudents = state.get('allStudents') || [];
-
-    if (isSchoolYearAwaitingOpen(schoolYearState) || todaysClasses.length === 0) {
-        const emptyState = resolveScheduleEmptyState({
-            date: utils.parseFlexibleDate(dateString) || new Date(),
-            schoolYearState,
-            allSchoolClasses,
-            allScheduleOverrides,
-            schoolHolidayRanges: state.get('schoolHolidayRanges') || [],
-            classEndDates
-        });
-        return buildScheduleEmptySceneHtml(emptyState);
-    }
-
-    const gradients = [
-        "bg-linear-to-br from-red-100 to-red-200", "bg-linear-to-br from-orange-100 to-orange-200",
-        "bg-linear-to-br from-amber-100 to-amber-200", "bg-linear-to-br from-green-100 to-green-200",
-        "bg-linear-to-br from-emerald-100 to-emerald-200", "bg-linear-to-br from-teal-100 to-teal-200",
-        "bg-linear-to-br from-cyan-100 to-cyan-200", "bg-linear-to-br from-sky-100 to-sky-200",
-        "bg-linear-to-br from-blue-100 to-blue-200", "bg-linear-to-br from-indigo-100 to-indigo-200",
-        "bg-linear-to-br from-violet-100 to-violet-200", "bg-linear-to-br from-purple-100 to-purple-200",
-        "bg-linear-to-br from-fuchsia-100 to-fuchsia-200", "bg-linear-to-br from-pink-100 to-pink-200",
-        "bg-linear-to-br from-rose-100 to-rose-200"
-    ];
-
-    const dayNote = buildScheduleDayNoteHtml(utils.parseFlexibleDate(dateString) || new Date());
-    return dayNote + todaysClasses.map(c => {
-        const isMine = myClassIds.includes(c.id);
-        const timeStr = (c.timeStart) ? `${c.timeStart}` : 'TBD';
-        const isActive = c.id === activeClassId;
-        const league = c.questLevel || 'Quest';
-        const teacherName = c.createdBy?.name || 'Unknown';
-        const colorIndex = utils.simpleHashCode(c.id) % gradients.length;
-        const bgGradient = gradients[colorIndex];
-
-        const isLive = utils.isNowInClassWindow(c.timeStart, c.timeEnd);
-        const heroCount = allStudents.filter(s => s.classId === c.id && s.enrollmentStatus !== 'inactive').length;
-
-        let cardClass = `schedule-card-square ${bgGradient} schedule-class-peek-btn`;
-        if (isActive) cardClass += ' active-lesson';
-        if (isLive) cardClass += ' is-live';
-        cardClass += isMine ? ' is-mine' : ' is-colleague';
-
-        const ownerMark = isMine
-            ? '<div class="schedule-card-ribbon" title="Your class"><i class="fas fa-crown"></i></div>'
-            : '<div class="schedule-card-ribbon schedule-card-ribbon--colleague" title="Colleague’s class — view only"><i class="fas fa-eye"></i></div>';
-
-        return `
-        <div class="${cardClass}" data-id="${escapeHtml(c.id)}" role="button" tabindex="0"
-            title="${escapeHtml(c.name)} • ${escapeHtml(teacherName)} — view class roster"
-            aria-label="View roster for ${escapeHtml(c.name)} (${escapeHtml(teacherName)})">
-            ${ownerMark}
-            <div class="time-pill">${isLive ? '<span class="schedule-live-dot" aria-hidden="true"></span>' : ''}${escapeHtml(timeStr)}</div>
-            <div class="logo">${escapeHtml(c.logo || '📚')}</div>
-            <div class="info-stack">
-                <div class="name">${escapeHtml(c.name)}</div>
-                <div class="league">${escapeHtml(league)}</div>
-                <div class="teacher">${escapeHtml(teacherName)}</div>
-            </div>
-            <div class="schedule-card-peek" aria-hidden="true"><i class="fas fa-users"></i> ${heroCount} · Roster</div>
-        </div>`;
-    }).join('');
 }
 
 // --- Chronicle deck: press ink, FLIP unfold/fold, Esc / outside click to close ---
@@ -1052,7 +694,31 @@ const firstWiring = (node) => {
     return true;
 };
 
+/** The tray of further tools: opens from "More", closes with it, with Esc, or after a choice. */
+function setMoreTools(open, { focus = false } = {}) {
+    const btn = document.querySelector('#home-dashboard-container [data-home-more]');
+    const tray = document.getElementById('home-more-tools');
+    if (!btn || !tray) return;
+    moreToolsOpen = open;
+    btn.setAttribute('aria-expanded', String(open));
+    tray.hidden = !open;
+    if (focus) (open ? tray.querySelector('button') : btn)?.focus();
+}
+
 function attachListeners(container) {
+    const more = container.querySelector('[data-home-more]');
+    if (more && firstWiring(more)) more.addEventListener('click', () => setMoreTools(!moreToolsOpen));
+    const tray = container.querySelector('#home-more-tools');
+    if (tray && firstWiring(tray)) tray.addEventListener('click', (e) => { if (e.target.closest('button')) setMoreTools(false); });
+    if (firstWiring(container)) container.addEventListener('keydown', (e) => { if (e.key === 'Escape' && moreToolsOpen) { e.stopPropagation(); setMoreTools(false, { focus: true }); } });
+    const bounty = container.querySelector('[data-home-bounty]');
+    if (bounty && firstWiring(bounty)) bounty.addEventListener('click', () => document.getElementById('bounty-board-container')?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' }));
+    const lessons = container.querySelector('[data-home-more-lessons]');
+    if (lessons && firstWiring(lessons)) lessons.addEventListener('click', () => {
+        const list = document.getElementById('home-all-lessons');
+        list?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+        list?.focus({ preventScroll: true });
+    });
     container.querySelectorAll('[data-chronicle-deck]').forEach(wireChronicleDeck);
 
     container.querySelectorAll('.schedule-class-peek-btn').forEach(btn => {
@@ -1103,7 +769,8 @@ async function openCreateClassForm(scopedLeague) {
     modals.openCreateClassModal({ league: scopedLeague });
 }
 
-async function handleAction(action, data) {
+/** Every button of Home that opens something, on the computer and on the phone. */
+export async function handleAction(action, data) {
     const scopedLeague = (data?.league || '').trim();
     if (scopedLeague) {
         state.setGlobalSelectedLeague(scopedLeague, false);
@@ -1114,6 +781,11 @@ async function handleAction(action, data) {
         const id = state.get('globalSelectedClassId');
         if (id) modals.openAttendanceChronicle(id); else tabs.showTab('adventure-log-tab');
     }
+    else if (action === 'open-enter') { state.setGlobalSelectedClass(data.id, true); renderHomeTab(); }
+    else if (action === 'open-diary') { state.setGlobalSelectedClass(data.id, true); tabs.showTab('adventure-log-tab'); }
+    else if (action === 'open-stars') tabs.showTab('award-stars-tab');
+    else if (action === 'open-plan') { if (canUseFeature('calendar')) modals.openDayPlannerModal(utils.getTodayDateString(), document.body); else openScheduleClassRoster(data.id); }
+    else if (action === 'open-roster') openScheduleClassRoster(data.id);
     else if (action === 'open-team-history') modals.openHistoryModal('team', { league: scopedLeague || null });
     else if (action === 'open-holidays') await activateOptionsSubtab('planning');
     else if (action === 'open-options') await activateOptionsSubtab(data?.subtab || 'classes');
@@ -1275,82 +947,27 @@ export async function maybeAutoShowGuideForTeacher(user) {
     }
 }
 
-/**
- * One consistent Home reminder badge: icon bubble · eyebrow + title · optional tag.
- * Text is escaped here; `avatarHtml` / `trailingHtml` / `attrs` are trusted markup.
- */
-// Holiday chip colours per school-calendar theme (tones defined in home_roster.css).
-const HOLIDAY_PILL_LOOKS = {
-    winter: { tone: 'holiday-winter' },
-    spring: { tone: 'holiday-easter' },
-    national: { tone: 'holiday', vars: '--pill-bg: linear-gradient(135deg, #eff6ff, #dbeafe); --pill-fg: #0d3b7a; --pill-icon-bg: linear-gradient(135deg, #3b82f6, #0d5eaf); --pill-border: rgba(13, 94, 175, 0.4); --pill-shadow: rgba(13, 94, 175, 0.25);' },
-    remembrance: { tone: 'holiday', vars: '--pill-bg: linear-gradient(135deg, #f8fafc, #e2e8f0); --pill-fg: #334155; --pill-icon-bg: linear-gradient(135deg, #64748b, #334155); --pill-border: rgba(51, 65, 85, 0.35); --pill-shadow: rgba(51, 65, 85, 0.2);' },
-    kites: { tone: 'holiday', vars: '--pill-bg: linear-gradient(135deg, #ecfeff, #cffafe); --pill-fg: #0e7490; --pill-icon-bg: linear-gradient(135deg, #22d3ee, #0891b2); --pill-border: rgba(8, 145, 178, 0.4); --pill-shadow: rgba(8, 145, 178, 0.25);' },
-    dove: { tone: 'holiday', vars: '--pill-bg: linear-gradient(135deg, #f0f9ff, #cffafe); --pill-fg: #155e75; --pill-icon-bg: linear-gradient(135deg, #38bdf8, #0284c7); --pill-border: rgba(2, 132, 199, 0.4); --pill-shadow: rgba(2, 132, 199, 0.25);' },
-    local: { tone: 'holiday', vars: '--pill-bg: linear-gradient(135deg, #fffbeb, #fef3c7); --pill-fg: #92400e; --pill-icon-bg: linear-gradient(135deg, #fbbf24, #d97706); --pill-border: rgba(217, 119, 6, 0.4); --pill-shadow: rgba(217, 119, 6, 0.25);' },
-    summer: { tone: 'holiday', vars: '--pill-bg: linear-gradient(135deg, #fffbeb, #cffafe); --pill-fg: #92400e; --pill-icon-bg: linear-gradient(135deg, #fbbf24, #f97316); --pill-border: rgba(217, 119, 6, 0.4); --pill-shadow: rgba(217, 119, 6, 0.25);' },
-    flowers: { tone: 'holiday' },
-    break: { tone: 'holiday' },
-};
+// The wax on a holiday's note, by school-calendar theme.
+const HOLIDAY_WAX = { winter: 'berry', spring: 'rose', national: 'sky', remembrance: 'slate', kites: 'teal', dove: 'sky', local: 'honey', summer: 'honey', flowers: 'rose', break: 'moss' };
 
-function formatPillDate(iso) {
-    const [y, m, d] = String(iso).split('-').map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-}
-
-function reminderPill({ tone = 'event', icon = '', emoji = '', avatarHtml = '', leadHtml = '', eyebrow = '', title = '', tag = '', trailingHtml = '', extraClass = '', tagName = 'div', attrs = '' }) {
-    const lead = avatarHtml || leadHtml
-        || `<span class="home-pill__icon" aria-hidden="true">${emoji ? escapeHtml(emoji) : `<i class="fas ${escapeHtml(icon)}"></i>`}</span>`;
-    const typeAttr = tagName === 'button' ? ' type="button"' : '';
-    return `
-        <${tagName}${typeAttr} class="date-pill home-pill home-pill--${tone} ${extraClass}" ${attrs}>
-            <span class="home-pill__shine" aria-hidden="true"></span>
-            ${lead}
-            <span class="home-pill__body">
-                ${eyebrow ? `<span class="home-pill__eyebrow">${escapeHtml(eyebrow)}</span>` : ''}
-                <span class="home-pill__title">${escapeHtml(title)}</span>
-            </span>
-            ${tag ? `<span class="home-pill__tag">${escapeHtml(tag)}</span>` : ''}
-            ${trailingHtml}
-        </${tagName}>`;
-}
-
-/** The little hand-drawn chest that rattles on a special day's chip when the class can open its treasure. */
-function treasureChestLeadHtml(dayIcon = '') {
-    return `<span class="home-pill__icon home-pill__chest" aria-hidden="true">
-        <svg viewBox="0 0 40 36" width="30" height="27">
-            <path class="home-pill__chest-lid" d="M5 15c0-7 6-11 15-11s15 4 15 11z" fill="#d97706" stroke="#78350f" stroke-width="2" stroke-linejoin="round"/>
-            <rect x="4" y="15" width="32" height="17" rx="3" fill="#b45309" stroke="#78350f" stroke-width="2"/>
-            <path d="M4 21h32" stroke="#78350f" stroke-width="1.5" opacity=".5"/>
-            <rect x="17" y="12" width="6" height="20" fill="#fbbf24" stroke="#78350f" stroke-width="1.5"/>
-            <circle cx="20" cy="17" r="3" fill="#fde68a" stroke="#78350f" stroke-width="1.5"/>
-        </svg>
-        ${dayIcon ? `<span class="home-pill__chest-badge">${escapeHtml(dayIcon)}</span>` : ''}
-        <span class="home-pill__chest-glint home-pill__chest-glint--a">✦</span><span class="home-pill__chest-glint home-pill__chest-glint--b">✧</span>
-    </span>`;
-}
+/** The chest that rattles on a special day's note when the class can open its treasure. */
+const TREASURE_CHEST = `<svg class="hv-note__chest" viewBox="0 0 40 36" width="28" height="25">
+        <defs><linearGradient id="hv-chest-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0a35c"/><stop offset="1" stop-color="#9c5f2a"/></linearGradient><linearGradient id="hv-chest-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset="1" stop-color="#e2a02c"/></linearGradient></defs>
+        <rect x="4" y="15" width="32" height="17" rx="3.5" fill="url(#hv-chest-wood)"/><path d="M4 18.5h32" stroke="#7c481d" stroke-opacity=".35" stroke-width="1.5"/>
+        <path class="hv-note__lid" d="M4.5 15.5C4.5 8 11 4 20 4s15.5 4 15.5 11.5z" fill="url(#hv-chest-wood)"/>
+        <path d="M8 6.5v25M32 6.5v25" stroke="url(#hv-chest-gold)" stroke-width="2.6"/><rect x="16.5" y="12.5" width="7" height="8.5" rx="2" fill="url(#hv-chest-gold)"/><circle cx="20" cy="16.5" r="1.3" fill="#8a5316"/>
+    </svg>`;
 
 function ceremonyPillHtml(cls, pending, { seen = false } = {}) {
     const isGrowth = cls.questLevel === 'Pre-Junior';
-    const ceremonyClass = isGrowth ? 'date-pill--ceremony-growth' : '';
-    const pillIcon = seen ? 'fa-check' : (isGrowth ? 'fa-seedling' : 'fa-trophy');
-    const kicker = isGrowth ? 'Growth Festival' : 'Ceremony of the Month';
-    const id = seen ? 'ceremony-seen-pill' : 'trigger-ceremony-btn';
-    const seenClass = seen ? 'date-pill--ceremony-seen' : '';
-    const label = seen ? `Watch the ${pending.monthName} ${kicker} again (watched today)` : `Start the ${pending.monthName} ${kicker}`;
-    return `
-        <button type="button" id="${id}" class="date-pill date-pill--ceremony ${ceremonyClass} ${seenClass}" data-class-id="${cls.id}" aria-label="${label}"${seen ? ' title="Watched today. Tap to watch it again."' : ''}>
-            <span class="date-pill--ceremony__aurora" aria-hidden="true"></span>
-            <span class="date-pill--ceremony__sheen" aria-hidden="true"></span>
-            <span class="date-pill--ceremony__spark date-pill--ceremony__spark--a" aria-hidden="true">✦</span>
-            <span class="date-pill--ceremony__spark date-pill--ceremony__spark--b" aria-hidden="true">✧</span>
-            <span class="date-pill--ceremony__icon" aria-hidden="true"><i class="fas ${pillIcon}"></i></span>
-            <span class="date-pill--ceremony__copy">
-                <span class="date-pill--ceremony__kicker">${kicker}</span>
-                <span class="date-pill--ceremony__title">${pending.monthName}${seen ? ' <span class="date-pill--ceremony__done">· Watched <i class="fas fa-rotate-left" aria-hidden="true"></i> Replay</span>' : ''}</span>
-            </span>
-        </button>
-    `;
+    const name = isGrowth ? 'Growth Festival' : 'Ceremony of the Month';
+    const label = seen ? `Watch the ${pending.monthName} ${name} again (watched today)` : `Start the ${pending.monthName} ${name}`;
+    return noteHtml({
+        tone: isGrowth ? 'moss' : 'gold', icon: seen ? 'fa-check' : (isGrowth ? 'fa-seedling' : 'fa-trophy'),
+        title: `${pending.monthName} ${isGrowth ? name : 'Ceremony'}`, line: seen ? 'Watched today. Play it again' : 'Everything is ready. Begin!',
+        extraClass: `hv-note--ceremony${seen ? ' is-seen' : ''}`, tagName: 'button',
+        attrs: `id="${seen ? 'ceremony-seen-pill' : 'trigger-ceremony-btn'}" data-class-id="${escapeHtml(cls.id)}" aria-label="${escapeHtml(label)}"`
+    });
 }
 
 function toast(message, kind) {
@@ -1411,15 +1028,11 @@ function raidPillHtml() {
     const pill = raidPill(getRaidView());
     if (!pill || isRaidChipClosed()) return '';
     const closable = canCloseRaidChip();
-    const chip = reminderPill({
-        tone: 'raid',
-        icon: 'fa-shield-halved',
-        eyebrow: pill.eyebrow,
-        title: pill.title,
-        tag: pill.tag,
-        tagName: 'button',
-        extraClass: `${pill.won ? 'is-won' : ''}${closable ? ' has-close' : ''}${hasNewRaidStory() ? ' has-story' : ''}`,
-        attrs: `data-home-raid aria-label="${escapeHtml(`Open the Realm Raid. ${pill.title}${hasNewRaidStory() ? '. A new story is waiting' : ''}`)}"`
+    const story = hasNewRaidStory();
+    const chip = noteHtml({
+        tone: 'night', icon: 'fa-shield-halved', title: pill.title, line: [pill.eyebrow, pill.tag].filter(Boolean).join(' · '), tagName: 'button',
+        extraClass: `${pill.won ? 'is-won' : ''}${closable ? ' has-close' : ''}${story ? ' has-story' : ''}`,
+        attrs: `data-home-raid aria-label="${escapeHtml(`Open the Realm Raid. ${pill.title}${story ? '. A new story is waiting' : ''}`)}"`
     });
     return `<span id="home-raid-pill" class="raid-chip" data-sig="${escapeHtml(raidPillSig(pill))}">${chip}${closable
         ? '<button type="button" class="raid-chip__close" data-home-raid-close aria-label="Hide the Realm Raid result" title="Hide"><i class="fas fa-xmark" aria-hidden="true"></i></button>' : ''}</span>`;
@@ -1478,10 +1091,10 @@ export function getReminderPills(classId) {
 
     relevantStudents.forEach(s => {
         if (s.birthday && s.birthday.endsWith(todaySuffix)) {
-            pills.push(reminderPill({ tone: 'birthday', emoji: '🎂', eyebrow: 'Birthday', title: `Happy Birthday, ${s.name.split(' ')[0]}!`, extraClass: 'home-pill--party' }));
+            pills.push(noteHtml({ tone: 'rose', emoji: '🎂', title: `Happy birthday, ${s.name.split(' ')[0]}!`, line: 'Today', today: true }));
         }
         if (s.nameday && s.nameday.endsWith(todaySuffix)) {
-            pills.push(reminderPill({ tone: 'nameday', emoji: '🎈', eyebrow: 'Name day', title: `${s.name.split(' ')[0]}'s Nameday!` }));
+            pills.push(noteHtml({ tone: 'sky', emoji: '🎈', title: `${s.name.split(' ')[0]}'s name day`, line: 'Today', today: true }));
         }
     });
 
@@ -1489,13 +1102,10 @@ export function getReminderPills(classId) {
         const todaysTests = getNextAssessmentOccurrenceForToday(classId);
         todaysTests.forEach((assignment) => {
             const classLine = assignment.classData ? `${assignment.classData.logo || '📚'} ${assignment.classData.name}` : 'Today';
-            const testTones = { red: 'test-urgent', rose: 'test-rose', orange: 'test-amber', emerald: 'test-emerald', slate: 'test-slate', amber: 'test-rose' };
-            pills.push(reminderPill({
-                tone: testTones[assignment.tone] || 'test-rose',
-                icon: `fa-${assignment.icon}`,
-                eyebrow: classId ? assignment.statusLabel : classLine,
-                title: assignment.testData?.title || 'Scheduled Test',
-                tag: assignment.chipLabel
+            const wax = { red: 'berry', rose: 'rose', orange: 'honey', emerald: 'moss', slate: 'slate' };
+            pills.push(noteHtml({
+                tone: wax[assignment.tone] || 'rose', icon: `fa-${assignment.icon}`, title: assignment.testData?.title || 'Test today',
+                line: [classId ? assignment.statusLabel : classLine, assignment.chipLabel].filter(Boolean).join(' · '), today: true
             }));
         });
     }
@@ -1546,21 +1156,20 @@ export function getReminderPills(classId) {
             const t = activeTreasure;
             return {
                 tagName: 'button',
-                extraClass: `home-pill--action home-pill--treasure${t.opened ? '' : ' home-pill--treasure-ready'}`,
-                emoji: '',
-                leadHtml: t.opened ? GOLD_COIN_HTML : treasureChestLeadHtml(t.icon),
-                eyebrow: t.opened ? 'Treasure opened · see it again' : `Open ${t.name}!`,
+                extraClass: `hv-note--treasure${t.opened ? '' : ' is-ready'}`,
+                sealHtml: t.opened ? GOLD_COIN_HTML : TREASURE_CHEST,
+                title: t.opened ? `${t.name}` : `Open ${t.name}!`,
+                line: t.opened ? 'Treasure opened. See it again' : 'The chest is waiting for you',
                 attrs: `data-day-treasure="${escapeHtml(t.id)}" data-day-treasure-class="${escapeHtml(t.classId)}" aria-label="${escapeHtml(t.opened ? `See ${t.name} again` : `Open ${t.name} for ${t.classLabel}`)}"`,
             };
         }
         const planned = treasureForSpecial(specialIso);
         const days = planned ? eventWindow(planned).filter((iso) => iso >= todayIso) : [];
         if (!days.length) return null;
-        return { eyebrow: days[0] === todayIso ? '🧰 Treasure in today\'s lessons' : `🧰 Treasure on ${days.map(weekday).join(' & ')}` };
+        return { line: days[0] === todayIso ? "A treasure waits in today's lessons" : `A treasure on ${days.map(weekday).join(' & ')}` };
     };
     if (calendarDays.holiday) {
         const { range, special, phase, inDays, singleDay } = calendarDays.holiday;
-        const look = HOLIDAY_PILL_LOOKS[special?.theme] || HOLIDAY_PILL_LOOKS.break;
         const name = phase === 'today' ? ((special?.also ? `${special.name} & ${special.also.name}` : special?.name) || range.name || 'Holiday') : (range.name || special?.name || 'Holiday');
         const emoji = (phase === 'today' ? special?.icon : range.icon) || special?.icon || '🏖️';
         const endLabel = formatPillDate(range.end);
@@ -1568,28 +1177,14 @@ export function getReminderPills(classId) {
             ? (singleDay ? 'Today' : `Until ${endLabel}`)
             : (inDays === 1 ? 'Tomorrow' : `in ${inDays} days`);
         const treasure = treasureLook(phase === 'today' ? todayIso : range.start);
-        pills.push(reminderPill({
-            tone: look.tone,
-            emoji,
-            eyebrow: phase === 'today' ? 'Holiday today · no lessons' : (singleDay ? 'Holiday' : 'Break'),
-            title: name,
-            tag,
-            ...treasure,
-            attrs: `${look.vars ? `style="${look.vars}"` : ''} ${treasure?.attrs || ''}`,
+        pills.push(noteHtml({
+            tone: HOLIDAY_WAX[special?.theme] || 'moss', emoji, title: name, line: phase === 'today' ? `No lessons · ${tag}` : `Holiday ${tag}`, today: phase === 'today',
+            ...treasure
         }));
     }
     const celebrationPill = (special, inDays, specialIso) => {
-        const [light, , ink] = special.colors || ['#fef3c7', '#fff', '#92400e'];
-        const treasure = treasureLook(specialIso);
-        return reminderPill({
-            tone: 'celebration',
-            emoji: special.icon,
-            eyebrow: inDays === 0 ? 'Today · lessons as normal' : (inDays < 0 ? 'Just passed' : 'Coming up'),
-            title: special.name,
-            tag: inDays === 0 ? 'Today!' : (inDays === 1 ? 'Tomorrow' : (inDays === -1 ? 'Yesterday' : (inDays < 0 ? `${-inDays} days ago` : `in ${inDays} days`))),
-            ...treasure,
-            attrs: `style="--pill-bg: linear-gradient(135deg, ${light}, #fff); --pill-fg: ${ink}; --pill-icon-bg: ${ink}; --pill-border: ${ink}55; --pill-shadow: ${ink}33;" ${treasure?.attrs || ''}`,
-        });
+        const when = inDays === 0 ? 'Today, lessons as normal' : (inDays === 1 ? 'Tomorrow' : (inDays === -1 ? 'Yesterday' : (inDays < 0 ? `${-inDays} days ago` : `In ${inDays} days`)));
+        return noteHtml({ tone: 'honey', emoji: special.icon, title: special.name, line: when, today: inDays === 0, ...treasureLook(specialIso) });
     };
     if (calendarDays.celebration) {
         const { special, inDays, iso } = calendarDays.celebration;
@@ -1644,11 +1239,7 @@ export function getReminderPills(classId) {
         const normalizedType = normalizeQuestType(e.type);
         const title = e.details?.title || QUEST_TYPE_LABELS[normalizedType] || (normalizedType === 'double_star_day' ? '2x Star Day' : normalizedType === 'reason_bonus_day' ? 'Reason Bonus Day' : e.type);
         const isDoubleStar = title.toLowerCase().includes('2x star');
-
-        // Ορίζουμε το στυλ: Αν είναι 2x Star Day, βάζουμε χρυσό gradient και animation
-        pills.push(reminderPill(isDoubleStar
-            ? { tone: 'star-day', icon: 'fa-bolt-lightning', eyebrow: 'Quest Event', title, tag: timeText, extraClass: 'star-day-glow' }
-            : { tone: 'event', icon: 'fa-magic', eyebrow: 'Quest Event', title, tag: timeText }));
+        pills.push(noteHtml({ tone: isDoubleStar ? 'gold' : 'plum', icon: isDoubleStar ? 'fa-bolt-lightning' : 'fa-wand-magic-sparkles', title, line: `Quest event · ${timeText}`, today: diffDays === 0 }));
     });
 
 
@@ -1657,50 +1248,35 @@ export function getReminderPills(classId) {
         return eventDate && eventDate.toDateString() === now.toDateString() && isSpecialQuestType(normalizeQuestType(event.type)) && (!classId || !event.classId || event.classId === classId);
     });
     if (todaysSpecial) {
-        pills.push(reminderPill({
-            tone: 'special-quest', icon: 'fa-play-circle', eyebrow: 'Special Quest', title: "Start today's Quest",
-            tagName: 'button', extraClass: 'home-pill--action', attrs: `data-special-quest-id="${escapeHtml(todaysSpecial.id)}"`
+        pills.push(noteHtml({
+            tone: 'moss', icon: 'fa-play', title: "Start today's quest", line: 'Special Quest', today: true, tagName: 'button', attrs: `data-special-quest-id="${escapeHtml(todaysSpecial.id)}"`
         }));
     }
 
-    // 5. ACTIVE BOUNTY (Timer removed — shown in wallpaper mode instead)
+    // 5. ACTIVE BOUNTY: how far it is; the note leads to the bounty board under Home's cards.
     if (classId) {
-        const activeBounty = state.get('allQuestBounties').find(b => b.classId === classId && b.status === 'active' && b.type === 'standard');
-
-        if (activeBounty) {
-            const pct = Math.min(100, Math.round((activeBounty.currentProgress / activeBounty.target) * 100));
-            pills.push(`
-                <button type="button" class="date-pill date-pill--quest date-pill--quest-bounty" onclick="document.getElementById('bounty-board-container').scrollIntoView({behavior: 'smooth'})">
-                    <span class="date-pill__glow"></span>
-                    <span class="date-pill__orbit date-pill__orbit--one"></span>
-                    <span class="date-pill__orbit date-pill__orbit--two"></span>
-                    <span class="date-pill__icon-shell">
-                        <span class="date-pill__icon-ring"></span>
-                        <span class="date-pill__icon"><i class="fas fa-bullseye"></i></span>
-                    </span>
-                    <span class="date-pill__body">
-                        <span class="date-pill__eyebrow">Active Bounty</span>
-                        <span class="date-pill__title">${activeBounty.title}</span>
-                        <span class="date-pill__meta">${bountyAudienceLabel(activeBounty) ? `For ${escapeHtml(bountyAudienceLabel(activeBounty))}` : 'Progress is rolling in'}</span>
-                    </span>
-                    <span class="date-pill__value-wrap">
-                        <span class="date-pill__value">${pct}%</span>
-                        <span class="date-pill__subvalue">${activeBounty.currentProgress}/${activeBounty.target} stars</span>
-                    </span>
-                </button>
-             `);
+        const bounty = state.get('allQuestBounties').find(b => b.classId === classId && b.status === 'active' && (b.type === 'standard' || b.type === 'timer'));
+        if (bounty) {
+            const timed = bounty.type === 'timer';
+            const share = timed ? 0 : Math.min(1, (Number(bounty.currentProgress) || 0) / Math.max(1, Number(bounty.target) || 1));
+            const audience = bountyAudienceLabel(bounty);
+            pills.push(noteHtml({
+                tone: 'ember', icon: timed ? 'fa-stopwatch' : 'fa-bullseye', title: bounty.title || 'Bounty', tagName: 'button', today: true,
+                line: `Bounty${audience ? ` for ${audience}` : ''} · ${timed ? 'the clock is running' : `${bounty.currentProgress || 0} of ${bounty.target} stars`}`,
+                trailingHtml: timed ? '' : `<span class="hv-bar" aria-hidden="true"><i style="--share:${share.toFixed(3)}"></i></span>`,
+                extraClass: 'hv-note--bounty', attrs: 'data-home-bounty'
+            }));
         }
     }
 
-    // Hero of the Day Pill
+    // 6. The hero of the day, with what the title brings.
     const reigningHero = state.get('reigningHero');
     if (reigningHero && classId) {
-        const heroAvatar = reigningHero.avatar
-            ? `<img src="${escapeHtml(reigningHero.avatar)}" alt="" class="home-pill__avatar">`
-            : `<span class="home-pill__avatar home-pill__avatar--initial">${escapeHtml(reigningHero.name.charAt(0))}</span>`;
-        pills.push(reminderPill({
-            tone: 'hero', avatarHtml: heroAvatar, eyebrow: 'Reigning Hero', title: reigningHero.name.split(' ')[0],
-            trailingHtml: '<span class="home-pill__perks"><i class="fas fa-shield-alt" title="Hero&#39;s Boon (+1 Star)"></i><i class="fas fa-tags" title="Merchant&#39;s Favorite (-2 Gold)"></i></span>'
+        const name = String(reigningHero.name || '');
+        pills.push(noteHtml({
+            tone: 'gold', title: name.split(' ')[0], line: 'Reigning Hero', extraClass: 'hv-note--hero',
+            sealHtml: reigningHero.avatar ? `<img src="${escapeHtml(reigningHero.avatar)}" alt="">` : escapeHtml(name.charAt(0)),
+            trailingHtml: '<span class="hv-note__perks"><i class="fas fa-shield-alt" title="Hero&#39;s Boon (+1 Star)"></i><i class="fas fa-tags" title="Merchant&#39;s Favorite (-2 Gold)"></i></span>'
         }));
     }
 
@@ -1890,15 +1466,6 @@ async function getDailyQuote() {
  * SOURCE OF TRUTH: This function implements the EXACT math from the Team Quest (tabs.js).
  * It uses a monthly modifier based on holidays rather than counting lessons.
  */
-function calculateMonthlyClassGoal(classData, studentCount) {
-    return utils.calculateMonthlyClassGoal(
-        classData,
-        studentCount,
-        state.get('schoolHolidayRanges'),
-        state.get('allScheduleOverrides')
-    );
-}
-
 // The Chronicle's Ember Oaths page arrives with the oaths listener, after Home's first draw.
 state.subscribe(['allEmberOaths'], () => {
     const tab = document.getElementById('about-tab');

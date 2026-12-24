@@ -205,3 +205,31 @@ export function wallpaperClassesForCode(code) {
     if (theme.intensity) classes.push(`weather-${theme.intensity}`);
     return classes;
 }
+
+/** The words and signs Home's weather plaque shows for a reading (null: no live weather). */
+export function weatherThemeForReading(weatherData, isNight) {
+    const theme = { isNight };
+    if (weatherData) {
+        theme.temp = `${weatherData.temp}°C`;
+        theme.hi = Number.isFinite(weatherData.hi) ? weatherData.hi : null;
+        theme.lo = Number.isFinite(weatherData.lo) ? weatherData.lo : null;
+        Object.assign(theme, resolveWeatherTheme(weatherData.code));
+
+        if (theme.isNight) {
+            if (theme.weatherIcon === 'fa-sun') theme.weatherIcon = 'fa-moon';
+            if (theme.weatherIcon === 'fa-cloud-sun') theme.weatherIcon = 'fa-cloud-moon';
+            theme.weatherText = withNightWeatherText(theme.weatherText);
+        }
+    } else {
+        // Fallback
+        theme.offline = true;
+        theme.temp = 'Look outside!';
+        theme.weatherBg = 'w-day';
+        theme.weatherIcon = 'fa-cloud-sun';
+        theme.weatherText = 'Live weather will be back soon';
+        if (theme.isNight) {
+            theme.weatherIcon = 'fa-moon';
+        }
+    }
+    return theme;
+}

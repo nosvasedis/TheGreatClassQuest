@@ -274,6 +274,15 @@ export function cloudSvg(shapeName, variant = 0) {
  * A bank of drifting clouds for a surface. `scene` comes from resolveSkyScene;
  * pass `count` to override the scene's count for this surface.
  */
+const CLAY_CLOUDS = [
+    new URL('../assets/home-village/cloud-0.avif', import.meta.url).href,
+    new URL('../assets/home-village/cloud-1.avif', import.meta.url).href,
+    new URL('../assets/home-village/cloud-2.avif', import.meta.url).href,
+    new URL('../assets/home-village/cloud-3.avif', import.meta.url).href
+];
+/** Home's village sky has sculpted clouds (pictures) in place of the drawn ones; the light tints them in CSS. */
+const clayCloud = (i) => `<img class="wx-cloud__art wx-cloud__clay" src="${CLAY_CLOUDS[i % 4]}" alt="" decoding="async" draggable="false">`;
+
 export function buildCloudsHtml(scene, surface, { count, seed = 7 } = {}) {
     const n = count ?? scene?.counts?.[surface] ?? 4;
     const layout = cloudLayout(surface, n, scene?.tone || 'fair', seed, scene?.wind);
@@ -287,7 +296,7 @@ export function buildCloudsHtml(scene, surface, { count, seed = 7 } = {}) {
             `animation-duration:${c.duration}s`,
             `animation-delay:${c.delay}s`
         ].join(';');
-        return `<div class="wx-cloud wx-cloud--${c.shape}${c.flip ? ' is-flipped' : ''}${c.depth < 0.34 ? ' is-far' : c.depth > 0.7 ? ' is-near' : ''}" data-wx-i="${i}" style="${style}">${cloudSvg(c.shape, c.variant)}</div>`;
+        return `<div class="wx-cloud wx-cloud--${c.shape}${c.flip ? ' is-flipped' : ''}${c.depth < 0.34 ? ' is-far' : c.depth > 0.7 ? ' is-near' : ''}" data-wx-i="${i}" style="${style}">${surface === 'greeting' ? clayCloud(i) : cloudSvg(c.shape, c.variant)}</div>`;
     }).join('');
 }
 

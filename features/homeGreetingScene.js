@@ -66,7 +66,7 @@ let hillsSerial = 0;
  * The card's whole sky: the live weather's clouds and weather layer (the stage keeps
  * them in step with the header, see skyWeatherStage.js), the glow and stars, then the hills.
  */
-export function getGreetingSkyHtml() {
+export function getGreetingSkyHtml({ landHtml = '' } = {}) {
     const scene = getSkyScene();
     const key = scene ? sceneLayoutKey(scene, 'greeting') : '';
     const clouds = scene ? buildCloudsHtml(scene, 'greeting') : '';
@@ -77,7 +77,7 @@ export function getGreetingSkyHtml() {
         <span class="greeting-sky__glow"></span>
         <span class="greeting-sky__stars"></span>
         <div class="wx-clouds wx-clouds--greeting"${keyAttr('c')}>${clouds}</div>
-        ${getGreetingHillsHtml()}
+        ${landHtml || getGreetingHillsHtml()}
         <div class="wx-stage wx-stage--greeting"${keyAttr('f')}>${fx}</div>
     </div>`;
 }

@@ -158,3 +158,48 @@ export function buildHomePartyCardHtml({ students = [], virtueStars = {}, absent
             </div>
         </div>`;
 }
+
+/** How many heroes stand side by side before a second row starts behind them. */
+const HEROES_PER_ROW = 13;
+
+/** The class standing on the village green: everyone by name, big enough to see from the back of the room. */
+export function buildVillageHeroesHtml({ students = [], absentIds = [] } = {}) {
+    if (!students.length) return '<div class="hv-heroes hv-heroes--empty"><p>No heroes in this class yet. Add them in My Classes and they will gather here.</p></div>';
+    const absent = absentIds instanceof Set ? absentIds : new Set(absentIds);
+    const heroes = [...students].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    const leader = heroes.reduce((best, s) => ((Number(s.monthlyStars) || 0) > (Number(best?.monthlyStars) || 0) ? s : best), null);
+    const leadId = leader && Number(leader.monthlyStars) > 0 ? leader.id : null;
+    const rowCount = Math.ceil(heroes.length / HEROES_PER_ROW);
+    const base = Math.floor(heroes.length / rowCount);
+    const extra = heroes.length % rowCount;
+    let at = 0;
+    const rows = Array.from({ length: rowCount }, (_, r) => {
+        // The front row takes the leftovers, so the back row is never the wider one.
+        const n = base + (extra > rowCount - 1 - r ? 1 : 0);
+        const row = heroes.slice(at, at + n).map((s, k) => {
+            // Where the hero stands across the row (-1 to 1): the ends step a little closer.
+            const across = n > 1 ? (k / (n - 1)) * 2 - 1 : 0;
+            return heroHtml(s, at + k, { leadId, absent }).replace('style="', `style="--k:${across.toFixed(3)};`);
+        }).join('');
+        at += n;
+        return `<div class="hv-heroes__row">${row}</div>`;
+    }).join('');
+    return `<div class="hv-heroes" data-rows="${rowCount}" style="--per-row:${Math.ceil(heroes.length / rowCount)}" role="group" aria-label="The class">${rows}</div>`;
+}
+
+/** The class virtue: what the class earned most of its stars for this month, and the rest of the mix. */
+export function buildClassVirtueHtml(virtueStars = {}) {
+    const ranked = Object.entries(virtueStars || {})
+        .filter(([key, n]) => SOFT_SKILL_IDS.has(key) && Number(n) > 0)
+        .sort((a, b) => b[1] - a[1]);
+    const total = ranked.reduce((sum, [, n]) => sum + Number(n), 0);
+    if (!total) {
+        return `<section class="hv-card hv-virtue" data-virtue="none"><h3 class="hv-card__title">Class virtue</h3>
+            <div class="hv-virtue__top"><span class="hv-gem" data-tone="slate" aria-hidden="true"><i class="fas fa-compass"></i></span><p class="hv-virtue__name">Ready to quest!<small>The first stars pick it</small></p></div></section>`;
+    }
+    const [topKey, topStars] = ranked[0];
+    const top = virtueInfo(topKey);
+    return `<section class="hv-card hv-virtue" data-virtue="${top.tone}"><h3 class="hv-card__title">Class virtue</h3>
+        <div class="hv-virtue__top"><span class="hv-gem" data-tone="${top.tone}" aria-hidden="true"><i class="fas ${top.icon}"></i></span><p class="hv-virtue__name">${esc(top.name)}<small>${formatStars(topStars)} of ${formatStars(total)} ${Number(total) === 1 ? 'star' : 'stars'} this month</small></p></div>
+        <ul class="hv-virtue__mix">${ranked.map(([k, n]) => { const v = virtueInfo(k); return `<li data-tone="${v.tone}"><i class="fas ${v.icon}" aria-hidden="true"></i><span>${esc(v.name)}</span><b>${formatStars(n)}</b><span class="hv-bar" aria-hidden="true"><i style="--share:${(Number(n) / Number(topStars)).toFixed(3)}"></i></span></li>`; }).join('')}</ul></section>`;
+}

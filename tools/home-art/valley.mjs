@@ -221,8 +221,8 @@ export function warmTimber(m) {
 
 /** The two views of the valley. */
 export const VIEWS = {
-    // The wide picture on the computer; Home moves its camera inside it (features/homeScene.mjs).
-    wide: { eye: [0, 37, 140], forward: [0, -0.166, -1], fov: 32, width: 2560, height: 1360 },
+    // The wide picture on the computer; The castle stands clear of the top and the front doors well above the foot, so every screen shows both; `keep` cuts the picture where the painted land ends.
+    wide: { eye: [0, 37, 140], forward: [0, -0.216, -1], fov: 37.4, width: 2560, height: 1360, keep: 1216 },
     // The same village from closer by, for the tall screen of a phone.
     tall: { eye: [13, 30, 118], forward: [0, -0.115, -1], fov: 38, width: 1080, height: 1080 }
 };

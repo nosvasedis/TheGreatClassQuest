@@ -263,8 +263,8 @@ export const GUIDE_CHAPTERS = {
                 {
                     id: 'hall-of-heroes', icon: 'fa-image-portrait', name: 'Hall of Heroes', tier: 'pro',
                     where: 'Adventure Log tab', go: 'tab:adventure-log-tab',
-                    text: `This year's Hero of the Day portraits: the top three framed, the rest in a gallery, and Waiting for their first crown so no child is invisible. 3, 5 and 10 crowns earn Rising, Golden and Mythic Legend discounts in the Market.`,
-                    keys: 'hall of heroes gallery legend rank crowns'
+                    text: `Every child has a stained-glass window, and every Hero of the Day crown this year lights one pane of it. Press a window to see that child's crowned days and open the diary page. 3, 5 and 10 crowns earn Rising, Golden and Mythic Legend discounts in the Market.`,
+                    keys: 'hall of heroes gallery window stained glass legend rank crowns'
                 },
                 {
                     id: 'campfire', icon: 'fa-fire', name: 'Hero Campfire', tier: 'pro',

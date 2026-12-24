@@ -23,7 +23,7 @@ import '../../styles/quest_world.css';
 import { CLOUD_PROPS, WORLD_SEED, buildWorldArt, propImg } from './worldArt.mjs';
 import { leagueTouchKey, leagueTouchSprites } from './leagueTouches.mjs';
 import { MONTH_LOOKS, monthLookFor } from './monthLook.mjs';
-import { bakeWidthFor, dressProps, forgetLands, gradeInto, paintLand, readyLand } from './worldPainter.js';
+import { bakeWidthFor, dressHeavens, dressProps, forgetLands, gradeInto, paintLand, readyLand } from './worldPainter.js';
 import {
     WORLD_H,
     WORLD_W,
@@ -278,7 +278,17 @@ export function mountQuestWorld(root, { tier = 'full' } = {}) {
         });
     };
 
-    const dress = () => { dressProps(root, month); };
+    // The Crystal Sky's pieces are painted only once a party stands up there.
+    const skyRealm = root.querySelector('[data-sky-realm]');
+    const hasSky = () => Boolean(root.querySelector('[data-sky-tokens]')?.childElementCount);
+    const dress = () => {
+        if (hasSky() || !skyRealm) {
+            dressProps(root, month);
+            if (root.dataset.light) dressHeavens(root, root.dataset.light);
+            return;
+        }
+        dressProps(root, month, (img) => !skyRealm.contains(img));
+    };
 
     // ── Sprites, by tier ──────────────────────────────────────────────────
     const renderSprites = () => {
@@ -356,6 +366,7 @@ export function mountQuestWorld(root, { tier = 'full' } = {}) {
         d.night = scene.isNight ? '1' : '0';
         root.dataset.night = d.night;
         root.dataset.light = scene.light;
+        if (hasSky()) dressHeavens(root, scene.light);
         d.sun = scene.sun ? '1' : '0';
         d.moon = scene.moon ? '1' : '0';
         d.stars = !scene.stars ? '0' : scene.shootingStars ? '2' : '1';
@@ -675,6 +686,11 @@ export function mountQuestWorld(root, { tier = 'full' } = {}) {
         setExplored,
         celebrateRealm,
         /** Draws the touches that make the map this league's own (none for an unknown league). */
+        /** Hangs the drawn pictures in `layer`, or in everything that still waits for one. */
+        dress(layer = null) {
+            if (layer) dressProps(layer, month);
+            else dress();
+        },
         setLeague(next) {
             if (!destroyed) renderLeague(next);
         },

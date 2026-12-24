@@ -157,14 +157,10 @@
 .qh__emblem svg { animation: qh-turn 620ms var(--gcq-ease-spring) 300ms both; }
 
 /* Hero's Challenge comes in as one piece: the board settles, its drape
-   unrolls, the crown lands. Nothing on it moves on its own, and the tab's own
-   slide stays out of the way. */
+   unrolls, the crown lands. Nothing on it moves on its own. */
 .qh--crown :is(.qh__title, .qh__who, .qh__fresh, .qh__league i, .league-bar__pick-name, .qh__emblem svg) { animation: none; }
 .qh--crown .qh__deck { animation-delay: 120ms; }
 .qh--crown .qh__crest { animation: qh-crown 640ms var(--gcq-ease-out) 380ms both; }
-@media (prefers-reduced-motion: no-preference) {
-    #student-leaderboard-tab.tab-animate-in { animation: none; }
-}
 
 @keyframes qh-settle { from { opacity: 0; transform: translateY(-1.4rem); } }
 @keyframes qh-rise { from { opacity: 0; transform: translateY(0.6rem); } }

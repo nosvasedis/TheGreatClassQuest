@@ -20,7 +20,7 @@ Needs a class selected and **stars awarded today**. One page per class per day. 
 
 - **Auto** (Elite): the AI Chronicler writes the whole page and paints a picture. The notice shows the Chronicler’s progress in place (*The Chronicler dips the quill…*), then the page appears in the diary with a **Being written** stamp until it is finished. If the Chronicler cannot start, the notice stays so you can try again or write it yourself. You can edit the page afterwards. On Pro, **Auto** is marked **Elite** and explains the plan.
 - **Manual**: opens **Write today’s page**, where you write everything yourself (see below).
-- **Later: keep the page blank for now** (the notice’s **×**): the crowned page waits in the diary as **A page waiting for its story**, with a **Blank page** stamp, the hero sticker, **Write it myself** and (Elite) **Auto or Manual**. A page left blank on an earlier day reads **This page was never written** and can still be written.
+- **Later: keep the page blank for now** (the notice’s **×**): the crowned page waits in the diary as **A page waiting for its story**, with a **Blank page** stamp, the hero’s framed portrait, **Write it myself** and (Elite) **Auto or Manual**. A page left blank on an earlier day reads **This page was never written** and can still be written.
 
 The Campfire lights up only after you have chosen how to write the page, so the Chronicler always starts first.
 
@@ -45,7 +45,7 @@ At the top of the tab lies the diary itself, **an open leather book with gold co
 | **Pro** | **Crown Today’s Hero**, then **Manual**: you write the whole page (title, story, highlights, an uploaded picture, what we learned). You are the chronicler. |
 | **Elite** | After the crowning, **Auto** lets the **AI Chronicler** write the page and paint a storybook illustration (see the stamps below while it works), or **Manual** with **Paint it from my words**. You can edit every page. |
 
-Under the book, each day is a **spread of two pages**, newest first. On the left: a date stamp, the title and the picture taped on like a photo; a page without a picture shows a framed portrait of its hero. On the right: a **Hero of the Day** sticker, the story on ruled lines, highlights as coloured tape and your sticky note if you added one. On a phone the two pages follow each other. A small line says **Written by hand** or **Written by the Chronicler**; while Elite is still working a stamp shows **Being written**, **Rewriting**, **Waiting for the Chronicler** or **Needs a retry**.
+Under the book, each day is a **spread of two pages**, newest first. On the left: a date stamp, the title and the picture taped on like a photo; under it, the **Hero of the Day** in a laurel wreath with a ribbon and the name. A page without a picture shows the hero’s framed portrait instead, with the same ribbon. On the right: the story on ruled lines, highlights as coloured tape and your sticky note if you added one. On a phone the two pages follow each other. A small line says **Written by hand** or **Written by the Chronicler**; while Elite is still working a stamp shows **Being written**, **Rewriting**, **Waiting for the Chronicler** or **Needs a retry**.
 
 Buttons at the foot of each page:
 
@@ -144,12 +144,21 @@ When you close the Hero of the Day celebration (**Huzzah!**) and choose how to w
 
 ## Hall of Heroes
 
-The gold sign under the castle on the left page. A portrait gallery of **this school year's** **Hero of the Day** crowns — who has been the face of many lessons. Last year's portraits stay with last year.
+The gold sign under the castle on the left page. Two wooden doors open into the castle's hall, where **every child in the class has a stained-glass window**. It counts **this school year's** **Hero of the Day** crowns. Last year's windows stay with last year.
 
-- Three plaques at the top: **crowns given**, **heroes crowned**, **still waiting**.
-- The top three hang as large framed portraits (**First**, **Second**, **Third**), the rest in **The gallery**. Each frame shows the crown count, the legend rank (**Rising Legend**, **Golden Legend**, **Mythic Legend**) with its Market discount, a bar to the next rank and the date they were last crowned.
-- **Waiting for their first crown** lists everyone not yet crowned, so no child is invisible.
-- A key at the bottom: 3 crowns · Rising Legend · 5% off, 5 · Golden · 10%, 10 · Mythic · 15%.
+**Every crown lights one pane of your window.** That is the whole rule, and you can say it aloud. A window has ten panes. After ten crowns the whole window shines and the count goes on.
+
+- **At the top:** crowns given, heroes crowned, still waiting, and the **newest crown**. That child's window wears a little gold crown.
+- **First, Second, Third:** the heroes with the most crowns have the three large windows. Equal crowns share the same place. When many children are level at the top, nobody gets a place: they all shine side by side.
+- **The frame shows the legend rank:** stone at first, then silver (**Rising Legend**), gold (**Golden Legend**) and many colours (**Mythic Legend**). The rank's Market discount and the crowns to the next rank are written below.
+- **Waiting for their first crown:** the same windows with clear glass, ready for their first colour. No child is missing.
+- **On the floor:** 3 crowns · Rising Legend · 5% off, 5 · Golden · 10%, 10 · Mythic · 15%.
+
+**Press a window** to see it up close, with a list of that child's crowned days. **Open page** goes to that day in the diary. The arrows move to the next hero, and **Back to the hall** returns to the wall.
+
+**Pre-Junior** sees one wall in ABC order, with no places and no rank names.
+
+If the doors stay shut and say they are stuck, the crowns could not be read. Check the internet and press **Try again**.
 
 **Hall of Prodigies** (Hero’s Challenge) is the monthly student crown. Keep the names separate when you speak to the class.
 

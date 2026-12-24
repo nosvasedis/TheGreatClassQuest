@@ -1,0 +1,48 @@
+/* Changing tab: the coloured cloud that closes over the page and opens with the new tab
+   (ui/tabCloud.js draws and moves it). It passes over the header too; only the bottom bar stays
+   above it. Windows (70 and up) stay above both. */
+.tab-cloud {
+    position: fixed;
+    inset: 0;
+    z-index: 64;
+    overflow: hidden;
+    contain: strict;
+    /* While the page is hidden nothing under the cloud can be pressed by accident. */
+    pointer-events: auto;
+}
+
+.tab-cloud.is-open { pointer-events: none; }
+
+.tab-cloud__layer,
+.tab-cloud__light,
+.tab-cloud__icon {
+    position: absolute;
+    will-change: transform, opacity;
+    pointer-events: none;
+}
+
+.tab-cloud__light {
+    left: 50%;
+    top: 50%;
+    width: 34rem;
+    height: 34rem;
+    margin: -17rem 0 0 -17rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(255, 252, 235, 0.55) 34%, rgba(255, 255, 255, 0) 68%);
+}
+
+.tab-cloud__icon {
+    left: 50%;
+    top: 50%;
+    display: grid;
+    width: 7rem;
+    height: 7rem;
+    margin: -3.5rem 0 0 -3.5rem;
+    place-items: center;
+    color: color-mix(in srgb, var(--tab-cloud-ink, #818cf8) 72%, #1e1b4b);
+    font-size: 3.6rem;
+}
+
+/* !important: the bar's and the dock's own places under the Award sky are (styles/nav.css). */
+#app-screen[data-tab-cloud] #bottom-nav-bar,
+#app-screen[data-tab-cloud] #m-teacher-dock { z-index: 66 !important; }

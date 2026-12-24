@@ -248,7 +248,6 @@
 /* styles/student_roster.css (Students tab roster) loads with ui/tabs/classes.js (lazy, not first paint) */
 /* My Classes: class index cards with a grouped tool tray (ui/tabs/classes.js) */
 @import url('./styles/class_cards.css');
-@import url('./styles/history_archive.css');
 
 /* Adventure Log: the class diary (page editors, sticky note), then the open book itself */
 @import url('./styles/adventure_diary.css');
@@ -256,7 +255,7 @@
 @import url('./styles/diary_words.css');
 /* Crown first, then the page: Today's Page chooser, blank crowned page, Manual writer helpers */
 @import url('./styles/diary_chooser.css');
-/* styles/hall_of_heroes.css loads with ui/modals/rankings.js (lazy, not first paint) */
+/* styles/hall_of_heroes.css loads with ui/modals/hallOfHeroes.js (lazy, not first paint) */
 /* Hall of Prodigies: sunlit marble hall (templates/modals/hero.js, ui/modals/prodigyHallView.js) */
 /* styles/prodigy_hall.css loads with the module that draws it (lazy, not first paint) */
 /* styles/attendance_register.css loads with ui/modals/attendance.js (lazy, not first paint) */

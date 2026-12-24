@@ -734,13 +734,6 @@
     pointer-events: auto;
 }
 
-/* leaving the tab: fade with the page instead of sinking */
-.mm-keeper-float.is-here.is-tab-leaving {
-    opacity: 0;
-    transform: translateY(0.9rem);
-    transition: opacity 160ms ease, transform 200ms ease;
-}
-
 .mm-keeper-float.is-instant,
 .mm-keeper-float.is-instant * {
     transition: none !important;

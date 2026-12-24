@@ -1,7 +1,7 @@
 // ui/motionCore.mjs
 // Pure maths for the app's shared motion (no DOM, no state).
 //   modalOrigin   a window opens from the side the teacher pressed (ui/modals/base.js)
-//   tabDirection  a tab arrives from its own side of the bottom bar (ui/tabs/navigation.js)
+//   tabDirection  a tab's cloud comes from its own side of the bottom bar (ui/tabs/navigation.js)
 
 /** Older presses do not count: the window was opened by something else (a timer, the Wand, a key). */
 export const PRESS_FRESH_MS = 900;

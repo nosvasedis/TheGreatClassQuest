@@ -181,33 +181,12 @@ body.gcq-mobile .m-header__brand.m-brand-sparkle-active .m-hss-3 {
     z-index: 2;
 }
 
-body.gcq-mobile .app-tab.active {
-    animation: m-tab-enter 0.28s var(--m-ease) both;
-}
-
-body.gcq-mobile .app-tab.tab-animate-in {
-    animation: m-tab-enter 0.28s var(--m-ease) both !important;
-}
-
-body.gcq-mobile .app-tab.tab-animate-out {
-    animation: m-tab-exit 0.2s var(--m-ease) both !important;
-}
-
 @keyframes m-tab-enter {
     from {
         opacity: 0;
     }
     to {
         opacity: 1;
-    }
-}
-
-@keyframes m-tab-exit {
-    from {
-        opacity: 1;
-    }
-    to {
-        opacity: 0;
     }
 }
 

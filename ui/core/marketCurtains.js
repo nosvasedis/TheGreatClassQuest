@@ -3,6 +3,8 @@
 // market is open on screen, the drapes swing shut under the awning, a little plaque names
 // who the market is opening for, the shelves are swapped behind them, and they part again.
 
+import { isTabCloudCovering } from '../tabCloud.js';
+
 const CLOSE_MS = 560;
 const HOLD_MS = 380;
 const OPEN_MS = 760;
@@ -46,8 +48,7 @@ export function shopStageIsLive() {
     const tab = document.getElementById('shop-tab');
     return !!tab
         && !tab.classList.contains('hidden')
-        && !tab.classList.contains('tab-animate-in')
-        && !tab.classList.contains('tab-animate-out');
+        && !isTabCloudCovering();
 }
 
 function bringShopIntoView() {

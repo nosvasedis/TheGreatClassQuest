@@ -49,15 +49,10 @@
 @keyframes gr-sparkle-b { 0% { opacity: 1; transform: scale(0.3) rotate(0); } 100% { opacity: 0; transform: scale(1.4) rotate(40deg); } }
 
 /* The river runs wild */
-.avs-grizzly .gr-river-wrap { opacity: 0; transition: opacity 1.2s; }
+.avs-grizzly .gr-river-wrap { opacity: 0; transition: opacity .6s; }
 .cue-river .avs-grizzly .gr-river-wrap { opacity: 1; }
-.avs-grizzly .gr-ripple { animation: gr-ripple 1.8s ease-in-out infinite; animation-delay: calc(var(--i) * -0.23s); }
-.cue-wild .avs-grizzly .gr-ripple { animation-duration: 0.8s; }
-.cue-chorus .avs-grizzly .gr-ripple { animation-duration: 1.8s; }
-@keyframes gr-ripple { 0% { transform: translateX(14px); opacity: 0; } 40% { opacity: 0.9; } 100% { transform: translateX(-34px); opacity: 0; } }
-.avs-grizzly .gr-splash { opacity: 0; }
-.cue-wild .avs-grizzly .gr-splash { animation: gr-splash 0.9s ease-out both; animation-delay: calc(var(--i) * 0.04s); }
-@keyframes gr-splash { 0% { opacity: 1; transform: rotate(var(--a)) translate(0, 0); } 100% { opacity: 0; transform: rotate(var(--a)) translate(0, -70px); } }
+.cue-winter .gr-frontforest { transform-origin: bottom; animation: gr-wind 3.2s ease-in-out infinite alternate; }
+@keyframes gr-wind { to { transform: skewX(2deg); } }
 
 /* The sleuth: placed in world coordinates, walking between marks */
 .avs-grizzly .gr-bear { transition: transform 2.2s cubic-bezier(.45, 0, .25, 1); }
@@ -66,36 +61,20 @@
 .avs-grizzly .gr-bear--3 { transform: translate(1900px, 610px) scale(0.95); }
 .avs-grizzly .gr-bear--4 { transform: translate(2050px, 610px) scale(1.1); }
 .avs-grizzly .gr-bear--5 { transform: translate(-360px, 610px) scale(1.05); }
-.cue-hold .avs-grizzly .gr-bear--1 { transform: translate(560px, 612px); }
-.cue-hold .avs-grizzly .gr-bear--2 { transform: translate(680px, 616px) scale(0.62); }
-.cue-other .avs-grizzly .gr-bear--2 { transform: translate(638px, 616px) scale(0.62); }
-.cue-chorus .avs-grizzly .gr-bear--1 { transform: translate(660px, 606px); }
-.cue-chorus .avs-grizzly .gr-bear--2 { transform: translate(800px, 612px) scale(0.62); }
-.cue-chorus .avs-grizzly .gr-bear--3 { transform: translate(950px, 606px) scale(0.95); }
-.cue-chorus .avs-grizzly .gr-bear--4 { transform: translate(1100px, 606px) scale(1.1); }
-.cue-chorus .avs-grizzly .gr-bear--5 { transform: translate(500px, 606px) scale(1.05); }
-.cue-shoulder1 .avs-grizzly .gr-bear--1 { transform: translate(680px, 606px); }
-.cue-shoulder1 .avs-grizzly .gr-bear--3 { transform: translate(925px, 606px) scale(0.95); }
-.cue-shoulder1 .avs-grizzly .gr-bear--4 { transform: translate(1060px, 606px) scale(1.1); }
-.cue-shoulder1 .avs-grizzly .gr-bear--5 { transform: translate(540px, 606px) scale(1.05); }
-.cue-shoulder2 .avs-grizzly .gr-bear--1 { transform: translate(698px, 606px); }
-.cue-shoulder2 .avs-grizzly .gr-bear--3 { transform: translate(902px, 606px) scale(0.95); }
-.cue-shoulder2 .avs-grizzly .gr-bear--4 { transform: translate(1022px, 606px) scale(1.1); }
-.cue-shoulder2 .avs-grizzly .gr-bear--5 { transform: translate(578px, 606px) scale(1.05); }
-.avs-grizzly .gr-bear__bob { transform-origin: 50% 100%; animation: gr-waddle 0.55s ease-in-out infinite alternate; }
-.avs-grizzly .gr-bear--2 .gr-bear__bob { animation-duration: 0.4s; }
-@keyframes gr-waddle { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
-.av-stage[data-section="chorus"].beat-a .avs-grizzly .gr-bear__bob { animation: gr-hop-a 0.42s ease-out; }
-.av-stage[data-section="chorus"].beat-b .avs-grizzly .gr-bear__bob { animation: gr-hop-b 0.42s ease-out; }
-@keyframes gr-hop-a { 0% { transform: translateY(0); } 35% { transform: translateY(-12px) scaleY(1.03); } 100% { transform: none; } }
-@keyframes gr-hop-b { 0% { transform: translateY(0); } 35% { transform: translateY(-12px) scaleY(1.03); } 100% { transform: none; } }
-.avs-grizzly .gr-bear__head { transform-origin: 50% 100%; transition: transform 0.5s ease; }
-.cue-other:not(.cue-chorus) .avs-grizzly .gr-bear--1 .gr-bear__head { transform: rotate(12deg); }
-.cue-other:not(.cue-chorus) .avs-grizzly .gr-bear--2 .gr-bear__head { transform: rotate(-12deg); }
-.avs-grizzly .gr-bear__eyes { transform-origin: center; animation: gr-blink 4.2s infinite; }
-@keyframes gr-blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(0.1); } }
 
-
+.cue-hold .avs-grizzly .gr-bear--1 { transform: translate(513px, 612px); }
+.cue-hold .avs-grizzly .gr-bear--2 { transform: translate(696px, 616px) scale(.54); }
+.cue-other .avs-grizzly .gr-bear--2 { transform: translate(656px, 616px) scale(.54); }
+.cue-chorus .avs-grizzly .gr-bear--1 { transform: translate(564px, 606px); }
+.cue-chorus .avs-grizzly .gr-bear--2 { transform: translate(800px, 633px) scale(.56); }
+.cue-chorus .avs-grizzly .gr-bear--3 { transform: translate(1036px, 606px); }
+.cue-chorus .avs-grizzly .gr-bear--4 { transform: translate(1300px, 605px) scale(.84); }
+.cue-chorus .avs-grizzly .gr-bear--5 { transform: translate(300px, 605px) scale(.84); }
+.cue-shoulder1 .avs-grizzly .gr-bear--4 { transform: translate(1171px, 602px) scale(.81); }
+.cue-shoulder1 .avs-grizzly .gr-bear--5 { transform: translate(429px, 602px) scale(.81); }
+.cue-shoulder2 .avs-grizzly .gr-bear--1 { transform: translate(638px, 612px); }
+.cue-shoulder2 .avs-grizzly .gr-bear--3 { transform: translate(962px, 612px); }
+.is-finale .avs-grizzly .gr-family { opacity: .38; transition: opacity 1s; }
 
 /* Pull back to the whole mountain; the sun crests the peak */
 .avs-grizzly .gr-sun { opacity: 0; transform: translateY(260px); transition: transform 2.6s cubic-bezier(.2, .8, .2, 1), opacity 1.2s; }

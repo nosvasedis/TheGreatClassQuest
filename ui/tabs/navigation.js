@@ -32,6 +32,8 @@ import { renderMarketManagerUi, wireMarketManagerEvents } from '../core/marketMa
 import { NAV_TABS, navTipText } from '../../templates/app/nav.js';
 import { loadLeagueControlStyles, prefetchLeagueControlStyles } from '../leagueControlsStyles.js';
 import { tabDirection } from '../motionCore.mjs';
+import { cloudSide, tabChangeLook } from '../tabCloudCore.mjs';
+import { playTabCloud, prepareTabCloud, whenCloudsGone } from '../tabCloud.js';
 
 // Quiz setup (Settings › Quiz) loads the first time Settings asks for it.
 export const renderQuizOptionsUi = () => import('./quizSetup.js').then((m) => m.renderQuizOptionsUi());
@@ -218,14 +220,32 @@ export function syncAwardImmersiveSky(tabId, opts = {}) {
         return;
     }
 
-    awardSkyDelayTimer = window.setTimeout(() => {
+    awardSkyDelayTimer = window.setTimeout(async () => {
         awardSkyDelayTimer = null;
+        await whenCloudsGone();
         const visible = document.querySelector('.app-tab:not(.hidden)');
-        if (visible?.id === 'award-stars-tab') {
+        if (visible?.id === 'award-stars-tab' && awardSkyDelayTimer == null) {
             setAwardSkyOrigin(appScreen);
             appScreen.classList.add('award-sky-active');
         }
     }, delayMs);
+}
+
+/**
+ * The sky's part in a change of tab. An open sky folds back into the header only once the clouds
+ * have left the page, so the two shows never play over each other.
+ */
+function moveAwardSky(tabId) {
+    const isOpen = document.getElementById('app-screen')?.classList.contains('award-sky-active');
+    if (tabId === 'award-stars-tab' || !isOpen) {
+        // Back before it had begun to fold: it simply stays open.
+        syncAwardImmersiveSky(tabId, { continueSession: true });
+        return;
+    }
+    whenCloudsGone().then(() => {
+        const visible = document.querySelector('.app-tab:not(.hidden)');
+        syncAwardImmersiveSky(visible?.id || '', { continueSession: true });
+    });
 }
 
 /**
@@ -275,8 +295,9 @@ export async function applyTabPrimaryRefresh(tabId, opts = {}) {
 
     if (tabId === 'award-stars-tab') {
         const { findAndSetCurrentClass } = await import('../core/index.js');
-        resetAwardCardVisualSession();
-        renderAwardStarsTab();
+        // A header class change is not a fresh visit: the breeze swaps the clouds, once.
+        if (!opts.classChange) resetAwardCardVisualSession();
+        renderAwardStarsTab({ classChange: opts.classChange === true });
         findAndSetCurrentClass();
     }
 
@@ -470,7 +491,21 @@ export async function showOptionsSubtab(key) {
 
 let leagueStylesPrefetched = false;
 
-export async function showTab(tabName) {
+// The tab the teacher chose last, while its cloud is still closing over the page.
+let headingFor = null;
+let tabTicket = 0;
+
+const isOnScreen = (id) => {
+    const el = document.getElementById(id);
+    return Boolean(el) && !el.classList.contains('hidden');
+};
+
+/**
+ * Opens a tab. A cloud in the tab's colour closes over the page, the tab is drawn behind it, and
+ * the cloud opens (ui/tabCloud.js). `quiet` switches with no show: the Quest Remote changing the
+ * tab underneath a window. Resolves when the new tab is drawn and can be read.
+ */
+export async function showTab(tabName, { quiet = false } = {}) {
     // Teacher App tabs never open for a secretary: the School Office is their whole app.
     if (state.get('currentUserRole') === 'secretary') return;
     updateBottomNavGateState();
@@ -487,7 +522,7 @@ export async function showTab(tabName) {
 
     const currentTab = document.querySelector('.app-tab:not(.hidden)');
 
-    if (!nextTab || (currentTab && currentTab.id === tabId)) {
+    if (!nextTab || (headingFor || currentTab?.id) === tabId) {
         return;
     }
 
@@ -500,60 +535,62 @@ export async function showTab(tabName) {
 
     localStorage.setItem('quest_last_active_tab', tabId);
 
+    const ticket = ++tabTicket;
+    headingFor = tabId;
+
     // Team Quest / Hero's Challenge controls style themselves from a lazy sheet:
     // wait for it so the tab never shows unstyled; warm it up from any other tab.
+    let stylesReady = null;
     if (tabId === 'class-leaderboard-tab' || tabId === 'student-leaderboard-tab') {
-        await loadLeagueControlStyles();
+        stylesReady = loadLeagueControlStyles().catch(quietly('ui/tabs/navigation.js'));
     } else if (!leagueStylesPrefetched) {
         leagueStylesPrefetched = true;
         prefetchLeagueControlStyles();
     }
-
-    syncAwardImmersiveSky(tabId);
 
     document.querySelectorAll('.nav-button[data-tab]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === tabId);
     });
 
     const barOrder = [...new Set(Array.from(document.querySelectorAll('.nav-button[data-tab]'), (btn) => btn.dataset.tab))];
-    nextTab.style.setProperty('--tab-dir', String(tabDirection(barOrder, currentTab?.id, tabId)));
+    const look = tabChangeLook({
+        hasCurrent: Boolean(currentTab),
+        quiet,
+        pageHidden: document.hidden,
+        appHidden: !isOnScreen('app-screen'),
+        loading: isOnScreen('loading-screen'),
+        projector: isOnScreen('dynamic-wallpaper-screen'),
+        reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    });
 
-    // Keep in sync with tab-fade-out / tab-fade-in in styles/transitions.css.
-    const exitDuration = 200;
-    const enterDuration = 400;
-
-    // Every tab shares the one <main> scroller, so a new tab would otherwise open at the
-    // previous tab's scroll depth. Reset at the moment the new tab is revealed.
-    const resetTabScroll = () => {
+    const arrive = async () => {
+        if (stylesReady) await stylesReady;
+        // A later tap already chose another tab.
+        if (ticket !== tabTicket) return;
+        headingFor = null;
+        const leaving = document.querySelector('.app-tab:not(.hidden)');
+        // Back where we were before the page was covered: nothing to change.
+        if (leaving === nextTab) return;
+        // Every tab shares the one <main> scroller: a new tab opens at its top, not at the last tab's
+        // depth. Done first, while the page is still laid out: asking later would lay it out twice.
         const scroller = nextTab.closest('main');
         if (scroller && scroller.scrollTop !== 0) scroller.scrollTo({ top: 0, behavior: 'instant' });
+        moveAwardSky(tabId);
+        leaving?.classList.add('hidden');
+        nextTab.classList.remove('hidden');
+        if (look === 'fade') nextTab.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+        await drawTab(tabId);
     };
 
-    if (currentTab) {
-        currentTab.classList.add('tab-animate-out');
+    if (look === 'cloud') await playTabCloud({ tabId, side: cloudSide(tabDirection(barOrder, currentTab.id, tabId)), arrive });
+    else await arrive();
+    if (ticket === tabTicket) headingFor = null;
+    // The app has just opened: draw the clouds ahead for the first change of tab.
+    if (!currentTab) setTimeout(prepareTabCloud, 2500);
+}
 
-        setTimeout(() => {
-            currentTab.classList.add('hidden');
-            currentTab.classList.remove('tab-animate-out');
-
-            nextTab.classList.remove('hidden');
-            resetTabScroll();
-            nextTab.classList.add('tab-animate-in');
-
-            setTimeout(() => {
-                nextTab.classList.remove('tab-animate-in');
-            }, enterDuration);
-
-        }, exitDuration);
-    } else {
-        nextTab.classList.remove('hidden');
-        resetTabScroll();
-        nextTab.classList.add('tab-animate-in');
-        setTimeout(() => {
-            nextTab.classList.remove('tab-animate-in');
-        }, enterDuration);
-    }
-
+/** Everything a tab draws when it opens. */
+async function drawTab(tabId) {
     await applyTabPrimaryRefresh(tabId, { subtleScrollEnter: tabId === 'scholars-scroll-tab' });
 
     if (tabId === 'reward-ideas-tab') {

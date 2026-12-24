@@ -6,7 +6,7 @@
 import '../../styles/anthem_video.css';
 import { getGuildById, getGuildEmblemUrl } from '../../features/guilds.js';
 import { getAnthemTiming } from '../../features/anthemVideo/anthemWordTimings.js';
-import { buildWordTimeline, frameAt, resolveCues, cuesReached, beatPhase } from '../../features/anthemVideo/anthemVideoCore.mjs';
+import { buildWordTimeline, frameAt, resolveCues, cuesReached, beatPhase, cameraTrack } from '../../features/anthemVideo/anthemVideoCore.mjs';
 import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { createFx } from '../../features/anthemVideo/fxCanvas.js';
 
@@ -283,7 +283,7 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         guildId, root, stage, audio, opener, timeline, lite, still,
         cues: [], reached: new Set(), rafId: 0, lastT: -1, lineIdx: -2, wordIdx: -2, beat: -2, phase: '', countdown: -1,
         wordCenters: [], lastCT: -1, lastPerf: 0, idleTimer: 0, ended: false, cleanups: [() => clearTimeout(openTimer)],
-        lineEls: new Map(), scene: null, layers: [], camera: [], camTarget: null, fx: null, lastPerfFrame: 0,
+        lineEls: new Map(), scene: null, tracks: new Set(), fx: null, lastPerfFrame: 0,
     };
     _session = session;
 
@@ -297,19 +297,40 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         session.cues.push({ name: 'finale', at: timing.outroAt ?? timeline.end });
         session.cues.sort((a, b) => a.at - b.at);
         const cueAt = new Map(session.cues.map(c => [c.name, c.at]));
-        // camera marks in song order; 'start' is where each video opens
-        session.camera = (scene.camera || [])
-            .map(c => ({ ...c, at: c.cue === 'start' ? -1 : (cueAt.get(c.cue) ?? Infinity) }))
-            .filter(c => Number.isFinite(c.at)).sort((a, b) => a.at - b.at);
-        session.layers = Array.from(els.layers.querySelectorAll('.avl')).map(el => ({ el, d: Number(el.dataset.d ?? 1), anim: null }));
+        if (!still) session.pose = scene.rig?.(els.layers, name => cueAt.get(name), lite);
+        session.trails = still || lite ? [] : Array.from(els.layers.querySelectorAll('[data-trail]'), el => ({
+            el, start: cueAt.get(el.dataset.trail) + Number(el.dataset.delay), duration: Number(el.dataset.duration),
+        }));
+        if (!still) {
+            // Keep the tracks alive through the instrumental tail. Calling play()
+            // on a finished animation rewinds it to the opening shot.
+            const duration = Math.max(40, songDuration(), timeline.end + 2) + 1;
+            const track = cameraTrack(scene.camera || [], cueAt, timing.bpm, duration);
+            const addTrack = (el, frames) => {
+                if (!el || !frames.length) return;
+                const animation = el.animate(frames, { duration: duration * 1000, fill: 'both' });
+                animation.pause();
+                session.tracks.add(animation);
+            };
+            for (const el of els.layers.querySelectorAll('.avl')) {
+                const d = Number(el.dataset.d);
+                if (d === 0 || (lite && d < .2)) continue;
+                addTrack(el, track.map(c => ({ transform: camTransform(c, d), offset: c.offset, easing: c.easing })));
+            }
+            for (const [selector, marks] of Object.entries(scene.motion || {})) {
+                const el = els.layers.querySelector(selector);
+                const frames = cameraTrack(marks, cueAt, timing.bpm, duration);
+                addTrack(el, frames.map(c => ({
+                    transform: `translate(${c.x}px,${c.y}px) scale(${c.z})`,
+                    offset: c.offset, easing: c.easing,
+                })));
+            }
+        }
         session.fx = createFx(els.fx, scene.fx || {}, { lite, still });
         session.fx.resize();
         session.reached = new Set();
         Array.from(stage.classList).filter(c => c.startsWith('cue-')).forEach(c => stage.classList.remove(c));
         session.settleNext = true;
-        // first camera mark straight away, so nothing jumps on the first frame
-        session.camTarget = session.camera[0] || null;
-        if (session.camTarget) for (const layer of session.layers) layer.el.style.transform = camTransform(session.camTarget, layer.d);
         session.fx.setState(session.reached, session.phase || 'intro');
         stage.classList.add('av-stage--scene-ready');
     }
@@ -317,6 +338,7 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
     else scenePromise.then(mountScene).catch(err => console.warn('Anthem video scene failed to load:', err));
 
     function measureLine() {
+        session.redraw = true;
         const cur = session.lineEls.get(session.lineIdx);
         const words = cur ? Array.from(cur.querySelectorAll('.av-word')) : [];
         const top = words[0]?.offsetTop || 0;
@@ -335,6 +357,10 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
             el.className = 'av-line is-queued';
             el.dataset.section = line.section;
             el.innerHTML = lineHtml(line);
+            el.querySelectorAll('.av-word').forEach((word, index) => {
+                const { start, end } = line.words[index];
+                word.style.setProperty('--av-note', `${end - start}s`);
+            });
             els.reel.appendChild(el);
             session.lineEls.set(i, el);
             void el.offsetWidth; // start from the queued place so it can glide in
@@ -422,8 +448,27 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         for (const name of now) if (!session.reached.has(name)) { stage.classList.add(`cue-${name}`); fresh.push(name); }
         session.reached = now;
         if (!jumped && !session.settleNext && !audio.paused) fresh.forEach(name => safeFx(() => fireMoment(name)));
-        safeFx(() => syncCamera(jumped || session.settleNext));
+        safeFx(() => syncTracks(t, jumped || session.settleNext));
         safeFx(() => session.fx?.setState(now, session.phase));
+        if (session.pose && (session.settleNext || session.lastT !== t) &&
+            (!lite || jumped || audio.paused || t < session.lastT || t >= (session.nextPose ?? 0))) {
+            session.nextPose = Math.max(t, (session.nextPose ?? t) + 1 / 30);
+            if (jumped || t < session.lastT) session.nextPose = t;
+            const beats = (t - timing.beatOffset) * timing.bpm / 60;
+            safeFx(() => session.pose(t, beats, 60 / timing.bpm));
+        }
+        // Use the song clock so a seek into a sweep reveals just the right arc.
+        for (const trail of session.trails || []) {
+            const p = (t - trail.start) / trail.duration;
+            if (!(p > 0 && p < 1)) {
+                if (trail.visible) trail.el.setAttribute('opacity', '0');
+                trail.visible = false;
+                continue;
+            }
+            trail.visible = true;
+            trail.el.setAttribute('opacity', Math.min(1, p * 10, (1 - p) * 4).toFixed(3));
+            trail.el.setAttribute('stroke-dashoffset', (1 - 2 * p).toFixed(4));
+        }
     }
 
     /** One-shot moments on a cue: the camera shakes, light flashes, sparks burst. */
@@ -437,12 +482,14 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
             els.shaker.animate([
                 { transform: 'none' }, { transform: `translate3d(${-k}px, ${k * 0.6}px, 0)` }, { transform: `translate3d(${k * 0.9}px, ${-k * 0.6}px, 0)` },
                 { transform: `translate3d(${-k * 0.6}px, ${-k * 0.4}px, 0)` }, { transform: `translate3d(${k * 0.4}px, ${k * 0.4}px, 0)` }, { transform: 'none' },
-            ], { duration: 620, easing: 'ease-out' });
+            ], { duration: 60000 / timing.bpm, easing: 'ease-out' });
         }
         const flash = scene.flashes?.[name];
         if (flash) {
             els.flash.style.background = flash;
-            els.flash.animate([{ opacity: 0 }, { opacity: 0.75, offset: 0.08 }, { opacity: 0.15, offset: 0.25 }, { opacity: 0.5, offset: 0.36 }, { opacity: 0 }], { duration: 1000, easing: 'ease-out' });
+            els.flash.animate([{ opacity: 0 }, { opacity: 0.56, offset: 0.1 }, { opacity: 0 }], {
+                duration: 90000 / timing.bpm, easing: 'ease-out',
+            });
         }
     }
 
@@ -451,31 +498,20 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         return `translate3d(${((cam.x || 0) * d).toFixed(3)}%, ${((cam.y || 0) * d).toFixed(3)}%, 0) scale(${z.toFixed(4)})`;
     }
 
-    /** The camera: every layer moves by its depth (far hills barely, the foreground most), on the GPU. */
-    function syncCamera(instant) {
-        if (!session.camera.length) return;
-        let target = session.camera[0];
-        for (const c of session.camera) if (c.cue === 'start' || session.reached.has(c.cue)) target = c;
-        if (target === session.camTarget && !instant) return;
-        if (target === session.camTarget && instant && !session.camMoving) return;
-        session.camTarget = target;
-        session.camMoving = !instant;
-        for (const layer of session.layers) {
-            const to = camTransform(target, layer.d);
-            if (instant || session.still) {
-                layer.anim?.cancel();
-                layer.anim = null;
-                layer.el.style.transform = to;
-                continue;
-            }
-            const from = getComputedStyle(layer.el).transform;
-            layer.anim?.cancel();
-            layer.el.style.transform = to;
-            layer.anim = layer.el.animate([{ transform: from === 'none' ? 'translate3d(0,0,0)' : from }, { transform: to }], {
-                duration: (target.dur ?? 2.4) * 1000,
-                easing: target.ease || 'cubic-bezier(.45, 0, .2, 1)',
-            });
-            if (audio.paused) layer.anim.pause();
+    // Let the compositor interpolate. Re-anchor all layers together on seeks,
+    // playback changes or a discrepancy larger than two display frames.
+    function syncTracks(t, jumped) {
+        const first = session.tracks.values().next().value;
+        if (!first) return;
+        const ms = t * 1000;
+        const rate = audio.playbackRate || 1;
+        if (!jumped && Math.abs(first.currentTime - ms) < 34 && first.playbackRate === rate &&
+            first.playState === (audio.paused ? 'paused' : 'running')) return;
+        for (const animation of session.tracks) {
+            if (animation.playbackRate !== rate) animation.playbackRate = rate;
+            animation.currentTime = ms;
+            if (audio.paused) animation.pause();
+            else if (animation.playState !== 'running') animation.play();
         }
     }
 
@@ -503,6 +539,7 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
     function settleAfterJump() {
         try {
             stage.getAnimations({ subtree: true }).forEach(anim => {
+                if (session.tracks.has(anim)) return;
                 const timing = anim.effect?.getComputedTiming?.();
                 if (timing && Number.isFinite(timing.endTime)) anim.finish();
             });
@@ -534,7 +571,9 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         // schedule the next frame first, so a problem in this one can never freeze the video
         session.rafId = requestAnimationFrame(frame);
         const t = songTime();
-        const f = frameAt(timeline, t);
+        if (audio.paused && t === session.lastT && !session.settleNext && !session.redraw) return;
+        session.redraw = false;
+        const f = frameAt(timeline, t, 0);
         const phase = f.phase === 'sing' ? f.section : f.phase;
         if (phase !== session.phase) {
             session.phase = phase;
@@ -552,25 +591,31 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
             if (f.countdown > 0) { void els.countdown.offsetWidth; els.countdown.classList.add('is-tick'); }
         }
 
-        const jumped = session.lastT >= 0 && Math.abs(t - session.lastT) > SEEK_JUMP_SECONDS;
-        const lineIdx = Math.max(0, f.lineIdx);
+        const jumped = session.seekPending || (session.lastT >= 0 && (t < session.lastT - .06 || Math.abs(t - session.lastT) > SEEK_JUMP_SECONDS));
+        session.seekPending = false;
+        // Use the breath between lines to raise the next lyric. Its first
+        // word still waits for the recorded consonant, even on fast pickups.
+        const upcoming = timeline.lines[f.lineIdx + 1];
+        const ready = f.lineIdx >= 0 && upcoming && t >= upcoming.start - .2 &&
+            t >= timeline.lines[f.lineIdx].words.at(-1).end;
+        const lineIdx = Math.max(0, f.lineIdx + (ready ? 1 : 0));
         if (lineIdx !== session.lineIdx) {
             session.wordIdx = -2;
             setLine(lineIdx, !jumped && lineIdx === session.lineIdx + 1 && !session.still);
             stage.dataset.line = String(lineIdx);
         }
-        const singing = f.phase !== 'intro';
-        if (f.wordIdx !== session.wordIdx) {
-            session.wordIdx = f.wordIdx;
-            setWord(singing ? f.wordIdx : -1);
+        const wordIdx = ready ? -1 : f.wordIdx;
+        if (wordIdx !== session.wordIdx) {
+            session.wordIdx = wordIdx;
+            setWord(wordIdx);
         }
-        const active = session.wordEls?.[f.wordIdx];
-        if (active && singing) active.style.setProperty('--p', f.wordProgress.toFixed(3));
+        const active = session.wordEls?.[wordIdx];
+        if (active) active.style.setProperty('--p', f.wordProgress.toFixed(3));
 
         // The bouncing spark arcs from the word being sung to the next one.
         if (session.spark && session.wordCenters.length) {
-            const wi = Math.max(0, f.wordIdx);
-            const p = f.wordIdx < 0 ? 0 : f.wordProgress;
+            const wi = Math.max(0, wordIdx);
+            const p = wordIdx < 0 ? 0 : f.wordProgress;
             const from = session.wordCenters[wi];
             const to = session.wordCenters[Math.min(wi + 1, session.wordCenters.length - 1)];
             // a wrapped line: drop to the next row at the end of the word, never slide across it
@@ -606,7 +651,16 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         els.toggle.setAttribute('aria-label', paused ? 'Play' : 'Pause');
         els.toggle.innerHTML = `<i class="fas fa-${paused ? 'play' : 'pause'}" aria-hidden="true"></i>`;
         els.toggle.classList.toggle('is-paused', paused);
-        session.layers.forEach(l => { if (l.anim && l.anim.playState !== 'finished') { if (paused) l.anim.pause(); else l.anim.play(); } });
+        // CSS play-state covers loops. Camera moves, transitions, flashes and
+        // shakes use the Web Animations clock and need an explicit pause.
+        if (paused) {
+            session.frozen = els.scene.getAnimations({ subtree: true })
+                .filter(a => a.playState === 'running' && !a.animationName);
+            session.frozen.forEach(a => a.pause());
+        } else {
+            for (const a of session.frozen || []) if (a.playState === 'paused') a.play();
+            session.frozen = [];
+        }
         if (paused) showControls(true);
     }
 
@@ -618,12 +672,14 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
     function pause() { audio.pause(); setPausedUi(true); }
     function toggle() { if (audio.paused) play(); else pause(); }
     function seek(t) {
+        session.seekPending = true;
         audio.currentTime = Math.max(0, Math.min(t, songDuration() - 0.05));
         session.ended = false;
         stage.classList.remove('is-ended');
         session.lastCT = -1;
     }
     function restart() {
+        session.seekPending = true;
         session.ended = false;
         stage.classList.remove('is-ended');
         audio.currentTime = 0;
@@ -702,7 +758,7 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
     const onMove = () => showControls();
-    const onResize = () => { measureLine(); session.fx?.resize(); };
+    const onResize = () => { measureLine(); session.fx?.resize(); session.redraw = true; };
     const onEnded = () => {
         session.ended = true;
         stage.classList.add('is-ended');
@@ -753,6 +809,7 @@ export function closeAnthemVideo({ immediate = false } = {}) {
     _session = null;
     cancelAnimationFrame(session.rafId);
     session.fx?.destroy();
+    for (const animation of session.tracks) animation.cancel();
     clearTimeout(session.idleTimer);
     session.cleanups.forEach(fn => fn());
     if (document.fullscreenElement === session.root) document.exitFullscreen?.().catch(() => {});

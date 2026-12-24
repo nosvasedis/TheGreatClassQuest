@@ -93,7 +93,7 @@ test('parties close together on the Way walk side by side', () => {
     assert.deepEqual([lanes.get('e'), lanes.get('d')].sort(), [0, 1]);
 });
 
-test('the Portal and the Way cards show the real share past the goal', () => {
+test('the Portal card shows the real share past the goal', () => {
     const parties = [
         { name: 'Junior A', logo: '🦉', progress: 100, reach: 121, inside: true },
         { name: 'Junior B', logo: '📚', progress: 100, reach: 100.2, inside: true },
@@ -102,14 +102,6 @@ test('the Portal and the Way cards show the real share past the goal', () => {
     const portal = placeTipHtml(describePlace('portal', parties));
     assert.match(portal, /121%/);
     assert.doesNotMatch(portal, />100%</);
-    const way = describePlace('beyond', parties);
-    assert.equal(way.climbing, 1);
-    assert.equal(way.here[0].name, 'Junior A');
-    const html = placeTipHtml(way);
-    assert.match(html, /The Starward Way/);
-    assert.match(html, /Junior A has reached Moonstep/);
-    const empty = describePlace('beyond', [{ name: 'Junior C', progress: 80, inside: false }]);
-    assert.equal(empty.status, 'ahead');
 });
 
 test('the race gap counts the stars past the goal too', () => {

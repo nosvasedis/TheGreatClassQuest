@@ -688,84 +688,85 @@
 
 .diary-stamp--rose { --stamp: #be123c; }
 
-/* Hero of the Day sticker */
+/* Hero of the Day, on the left page: a laurel medal under the picture, or the framed portrait's own ribbon */
 #adventure-log-tab .diary-hero {
-    flex: 0 0 auto;
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    max-width: 15rem;
-    padding: 0.4rem 0.95rem 0.4rem 0.45rem;
-    border-radius: 999px;
-    background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.55), transparent 60%),
-        linear-gradient(135deg, #fef3c7 0%, #fde68a 55%, #fbbf24 100%);
-    border: 2px solid #f0b43a;
-    box-shadow: 0 6px 14px -8px rgba(168, 107, 18, 0.8), 0 0 0 3px rgba(255, 255, 255, 0.7);
-    color: #3b2604;
-    transform: rotate(1.5deg);
+    width: fit-content;
+    max-width: 100%;
+    margin: 0.2rem auto 1.2rem;
 }
 
-.diary-hero__portrait {
+.diary-hero__medal {
     position: relative;
+    z-index: 1;
     flex: 0 0 auto;
-    width: 2.6rem;
-    height: 2.6rem;
-    border-radius: 50%;
-    background: #fff;
-    border: 2px solid #fff;
-    box-shadow: 0 0 0 2px #d99a22;
     display: grid;
     place-items: center;
+    width: 7.2rem;
+    aspect-ratio: 1;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23f6cf62'/%3E%3Cstop offset='1' stop-color='%23b9770f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='none' stroke='%239a6310' stroke-width='2' stroke-linecap='round' d='M56 109A49 49 0 0 1 24 27M64 109A49 49 0 0 0 96 27'/%3E%3Cpath fill='url(%23g)' stroke='%238a560c' stroke-width='.8' stroke-linejoin='round' d='M78 105Q86 102 88 93Q79 96 78 105M78 105Q83 109 90 106Q84 102 78 105M91 96Q98 92 97 83Q90 89 91 96M91 96Q97 99 103 94Q96 92 91 96M102 84Q106 78 102 71Q97 78 102 84M102 84Q108 85 111 79Q104 78 102 84M107 69Q110 62 103 57Q101 65 107 69M107 69Q113 68 114 61Q107 63 107 69M108 53Q108 46 100 44Q101 52 108 53M108 53Q112 51 111 44Q106 48 108 53M103 38Q101 32 94 32Q96 39 103 38M103 38Q107 34 103 29Q99 34 103 38M93 25Q90 20 83 23Q88 28 93 25M93 25Q96 21 91 17Q89 23 93 25M42 105Q41 96 32 93Q34 102 42 105M42 105Q36 102 30 106Q37 109 42 105M29 96Q30 89 23 83Q22 92 29 96M29 96Q24 92 17 94Q23 99 29 96M18 84Q23 78 18 71Q14 78 18 84M18 84Q16 78 9 79Q12 85 18 84M13 69Q19 65 17 57Q10 62 13 69M13 69Q13 63 6 61Q7 68 13 69M12 53Q19 52 20 44Q12 46 12 53M12 53Q14 48 9 44Q8 51 12 53M17 38Q24 39 26 32Q19 32 17 38M17 38Q21 34 17 29Q13 34 17 38M27 25Q32 28 37 23Q30 20 27 25M27 25Q31 23 29 17Q24 21 27 25'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-.diary-hero__img {
-    width: 100%;
-    height: 100%;
+.diary-hero__face {
+    display: grid;
+    place-items: center;
+    width: 66%;
+    aspect-ratio: 1;
     border-radius: 50%;
-    object-fit: cover;
+    overflow: hidden;
+    background: #fffaf0;
+    border: 3px solid #fffaf0;
+    box-shadow: 0 0 0 3px var(--dl-gold-deep), 0 8px 12px -6px rgba(60, 40, 10, 0.6);
 }
 
-.diary-hero__initial {
-    font-family: var(--dl-round);
-    font-weight: 700;
-    font-size: 1.15rem;
-    color: var(--dl-gold-deep);
-}
+.diary-hero__img { width: 100%; height: 100%; object-fit: cover; }
+.diary-hero__initial { font-family: var(--dl-round); font-weight: 700; font-size: 1.9rem; line-height: 1; color: var(--dl-gold-deep); }
 
 .diary-hero__crown {
     position: absolute;
-    top: -0.7rem;
+    top: 0;
     left: 50%;
-    transform: translateX(-50%) rotate(-8deg);
-    font-size: 0.85rem;
-    color: #f59e0b;
-    filter: drop-shadow(0 1px 0 #7c4a03);
+    font-size: 1.35rem;
+    color: #ffc93c;
+    transform: translateX(-50%) rotate(-6deg);
+    text-shadow: 0 2px 0 #7c4a03;
 }
 
-.diary-hero__text {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    line-height: 1.1;
-}
+.diary-hero__text { display: flex; flex-direction: column; align-items: flex-start; min-width: 9.5rem; }
 
-.diary-hero__label {
-    font-size: 0.78rem;
-    font-weight: 800;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #92400e;
-}
-
-.diary-hero__name {
+/* a cloth ribbon with a cut end; on the medal it comes out from behind the wreath */
+.diary-hero__ribbon {
+    width: max-content;
+    white-space: nowrap;
+    margin-left: -1.6rem;
+    padding: 0.34rem 1.7rem 0.38rem 2rem;
+    background: linear-gradient(180deg, #17857b, var(--dl-cloth) 55%, var(--dl-cloth-dark));
+    color: #fff6d6;
     font-family: var(--dl-round);
     font-weight: 600;
     font-size: 1rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.2;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 0.7rem) 50%, 100% 100%, 0 100%);
 }
+
+.diary-hero__name {
+    padding: 0.25rem 0 0 0.5rem;
+    font-family: var(--dl-round);
+    font-weight: 700;
+    font-size: 1.55rem;
+    line-height: 1.15;
+    color: var(--dl-ink);
+    overflow-wrap: anywhere;
+}
+
+.diary-portrait__plate { position: relative; display: flex; flex-direction: column; align-items: center; margin-top: -1.15rem; padding: 0 0.3rem 0.5rem; text-align: center; }
+.diary-portrait__plate .diary-hero__ribbon { margin: 0; padding: 0.4rem 2rem 0.44rem; font-size: 1.1rem; clip-path: polygon(0 0, 100% 0, calc(100% - 0.8rem) 50%, 100% 100%, 0 100%, 0.8rem 50%); }
+.diary-portrait__plate .diary-hero__name { padding: 0.4rem 0 0; font-size: 1.7rem; }
+
+/* the crown lands once, as the page writes itself */
+#adventure-log-tab .diary-page:has(.diary-text.is-awake:not(.dt--lite)) :is(.diary-hero__crown, .diary-portrait__crown) { animation: diary-crown-lands 0.8s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+@keyframes diary-crown-lands { from { opacity: 0; transform: translate(-50%, -2.2rem) rotate(-26deg); } }
 
 #adventure-log-tab .diary-image-container {
     position: relative;
@@ -1190,7 +1191,6 @@
 .diary-portrait__news { margin: 0; padding: 0 0.3rem 0.4rem; font-size: 0.88rem; line-height: 1.35; text-align: center; color: var(--dl-ink-soft); }
 
 #adventure-log-tab .diary-side--left .diary-keywords { justify-content: center; margin-top: auto; }
-#adventure-log-tab .diary-side--right .diary-hero { align-self: flex-end; max-width: 100%; margin-bottom: 1.1rem; }
 #adventure-log-tab .diary-text::first-letter { font-family: var(--dl-round); font-weight: 700; font-size: 1.7em; line-height: 1; color: var(--dl-cloth); }
 #adventure-log-tab .diary-footer { display: flex; margin-top: auto; padding-top: 1.1rem; }
 
@@ -1229,6 +1229,10 @@
     .al-today-title { font-size: 1.6rem; }
     #adventure-log-tab .diary-text { --row: 2.8rem; font-size: 1.42rem; }
     #adventure-log-tab .diary-side--left .diary-image-container { width: min(100%, 25rem); }
+    .diary-hero__medal { width: 8.4rem; }
+    .diary-hero__ribbon { font-size: 1.15rem; }
+    .diary-hero__name { font-size: 1.85rem; }
+    .diary-portrait__plate .diary-hero__name { font-size: 2rem; }
 }
 
 /* ─── TABLET AND PHONE: one page after the other ───────────────────────────── */
@@ -1237,7 +1241,6 @@
     #adventure-log-tab .diary-side--left { padding-bottom: 0.6rem; }
     #adventure-log-tab .diary-side--right { padding-top: 0.6rem; }
     #adventure-log-tab .diary-side::after { display: none; }
-    #adventure-log-tab .diary-side--right .diary-hero { align-self: flex-start; }
 }
 
 @media (max-width: 700px) {
@@ -1273,6 +1276,9 @@
     .diary-datestamp { width: 3.7rem; }
     .diary-datestamp__day { font-size: 1.6rem; }
     #adventure-log-tab .diary-title { font-size: 1.3rem; }
+    .diary-hero__medal { width: 6.2rem; }
+    .diary-hero__name { font-size: 1.3rem; }
+    .diary-portrait__plate .diary-hero__name { font-size: 1.5rem; }
     #adventure-log-tab .diary-action { min-height: 44px; }
     #adventure-log-tab .diary-note { width: 100%; margin-right: 0; }
 }

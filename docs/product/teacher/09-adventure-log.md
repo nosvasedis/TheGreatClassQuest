@@ -20,7 +20,7 @@ Needs a class selected and **stars awarded today**. One page per class per day. 
 
 - **Auto** (Elite): the AI Chronicler writes the whole page and paints a picture. The notice shows the Chronicler’s progress in place (*The Chronicler dips the quill…*), then the page appears in the diary with a **Being written** stamp until it is finished. If the Chronicler cannot start, the notice stays so you can try again or write it yourself. You can edit the page afterwards. On Pro, **Auto** is marked **Elite** and explains the plan.
 - **Manual**: opens **Write today’s page**, where you write everything yourself (see below).
-- **Later: keep the page blank for now** (the notice’s **×**): the crowned page waits in the diary as **A page waiting for its story**, with a **Blank page** stamp, the hero sticker, **Write it myself** and (Elite) **Auto or Manual**. A page left blank on an earlier day reads **This page was never written** and can still be written.
+- **Later: keep the page blank for now** (the notice’s **×**): the crowned page waits in the diary as **A page waiting for its story**, with a **Blank page** stamp, the hero’s framed portrait, **Write it myself** and (Elite) **Auto or Manual**. A page left blank on an earlier day reads **This page was never written** and can still be written.
 
 The Campfire lights up only after you have chosen how to write the page, so the Chronicler always starts first.
 
@@ -45,7 +45,7 @@ At the top of the tab lies the diary itself, **an open leather book with gold co
 | **Pro** | **Crown Today’s Hero**, then **Manual**: you write the whole page (title, story, highlights, an uploaded picture, what we learned). You are the chronicler. |
 | **Elite** | After the crowning, **Auto** lets the **AI Chronicler** write the page and paint a storybook illustration (see the stamps below while it works), or **Manual** with **Paint it from my words**. You can edit every page. |
 
-Under the book, each day is a **spread of two pages**, newest first. On the left: a date stamp, the title and the picture taped on like a photo; a page without a picture shows a framed portrait of its hero. On the right: a **Hero of the Day** sticker, the story on ruled lines, highlights as coloured tape and your sticky note if you added one. On a phone the two pages follow each other. A small line says **Written by hand** or **Written by the Chronicler**; while Elite is still working a stamp shows **Being written**, **Rewriting**, **Waiting for the Chronicler** or **Needs a retry**.
+Under the book, each day is a **spread of two pages**, newest first. On the left: a date stamp, the title and the picture taped on like a photo; under it, the **Hero of the Day** in a laurel wreath with a ribbon and the name. A page without a picture shows the hero’s framed portrait instead, with the same ribbon. On the right: the story on ruled lines, highlights as coloured tape and your sticky note if you added one. On a phone the two pages follow each other. A small line says **Written by hand** or **Written by the Chronicler**; while Elite is still working a stamp shows **Being written**, **Rewriting**, **Waiting for the Chronicler** or **Needs a retry**.
 
 Buttons at the foot of each page:
 

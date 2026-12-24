@@ -157,7 +157,14 @@ The gold sign under the castle on the left page. A portrait gallery of **this sc
 
 Two of the three cards on the right page of the book: **Attendance** (it says how many heroes are away today) and **Quest Assignment** (it says when the next quest was set and shows a coming test). Both need a class in the header.
 
-Opens the **Quest Board**, a cork noticeboard. **Pinned last time** shows the previous assignment (you can **Edit** it) and any test that was scheduled with it. **For next lesson** is the notepad where you write the new homework; numbered lines become a checklist. **Schedule Test** pins a test (date, title, topics) to the board when this class uses tests; it is shown to parents with the homework. **Save Quest Board** saves.
+Opens the **Quest Board**, the village notice board under its tiled roof. Everything is in view at once:
+
+- **Last homework** (left) is the previous homework, with any test that went out with it. **Edit** brings it back to the sheet.
+- **For next lesson** (middle) is the sheet where you write; numbered lines become a checklist. **Copy from league** walks you to the boards of the other classes in the same league: press **Copy this** on one of them, change what you like, and save.
+- **Photocopies** (right) is a folder for the pages you hand out. **Take a photo**, choose **Photos, PDF or Word**, drop files on it, or paste a picture. Tap a page to read it full size.
+- **Schedule a test** (when this class uses tests) opens a sheet with its calendar beside it. Tap the day, or **Next lesson**, **In a week**, **In 2 weeks**; then the title and the topics, and **Done**. The test hangs on the board as a pink note you can **Edit**. It is saved with the homework.
+
+**Save Assignment** saves everything, and a **Pinned!** stamp tells you it is on the board. If you already pinned homework for this class today, or you only added photocopies, the app asks first: **Update it**, or pin **New homework**.
 
 Saving can sync a homework line into the **Family Portal** so parents see the same quest without seeing your private notes.
 

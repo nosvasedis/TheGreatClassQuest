@@ -20,6 +20,7 @@
     color: var(--tl-ink);
     background: radial-gradient(80% 80% at 50% 40%, rgba(94, 32, 46, 0.72), rgba(30, 8, 16, 0.86));
 }
+body.gcq-mobile #bulk-trial-modal { z-index: 2310 !important; } /* opens over Trial History, which the phone puts at 2300 */
 #bulk-trial-modal[data-type="dictation"] { --tl-a: #1c9a93; --tl-b: #0c5f63; --tl-deep: #07444a; }
 
 /* ---------- The open book ---------- */

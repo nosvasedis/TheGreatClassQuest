@@ -457,6 +457,8 @@
 @media (max-width: 640px) {
     #starfall-modal { --sfl-vessel-w: 5rem; --sfl-vessel-h: 6.3rem; }
     #starfall-modal.sfl-overlay { padding: 0.5rem; }
+    body.gcq-mobile #starfall-modal > .sfl-window { padding-bottom: 0; overflow: clip !important; }
+    #starfall-modal .sfl-shelf { margin-top: 0; padding-top: 1.8rem; overflow-x: hidden; }
     .sfl-moon { width: 3.6rem; height: 3.6rem; top: 0.8rem; }
     .sfl-title { font-size: 1.9rem; }
     .sfl-waited { font-size: 1rem; }

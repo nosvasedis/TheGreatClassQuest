@@ -8,7 +8,7 @@ Keep the Quest honest about time. A month with Easter week should not demand the
 
 ## What you see (desktop)
 
-A month calendar. Cells show:
+A living almanac. Every month has its own drawn picture, with that month’s stars, events, lesson days, tests and days off on it; the arrows on the sign turn the page. Ribbons under the picture announce holidays and other long events. Cells show:
 
 - Whether this is a **lesson day** (from class schedules plus one-time overrides)
 - **Star totals** logged that day
@@ -19,20 +19,22 @@ On **mobile**, the same tab is a **day agenda** with Plan / Logbook, not a cramp
 
 ## Day Planner
 
-Two tabs: **Schedule** and **Quest Event**.
+Tapping a day opens the **day-book**. The left page is the day: its lessons, tests and events. The right page has two bookmarks: **Schedule** and **Quest Event**. The arrows at the top turn to the day before or after.
+
+For a past day the book opens on its **log**: your lessons, the day in stars (how many, for whom, the top virtue and class), and every award by class, with **Find a hero**, a note and a bin on your own entries. **Planner** and **Today’s Log** move between the two.
 
 ### Schedule
 
 - List of classes that meet this day
-- **Cancel** a lesson of your class. The class meets less that month, so its Team Quest goal is lowered
-- **Add a one-time lesson** — pick a class chip, then **Add lesson**
-- **Mark as School Holiday** for a single unexpected closure
+- **Didn’t happen** beside a lesson of your class opens the **Lesson change** slip: which lesson, what happened, and whether you make it up. It tells you what the app will do before you save. A lesson that is not made up lowers that month’s Team Quest goal
+- **Add a one-time lesson** — pick a class, then **Extra lesson**, or **It’s a make-up** for a lesson that didn’t happen
+- **The school is closed unexpectedly?** opens **Mark as School Holiday** for a single closure
 
 **The Greek school calendar is built in.** The Quest knows the days off for frontistiria by itself: 28 October, 17 November, Christmas (24 December to 7 January), Epiphany, Clean Monday, 25 March, two weeks of Easter (Holy Monday to Thomas Sunday), 1 May, Holy Spirit Monday and your town's patron saint (found from the school's location). A few school celebrations and fun days are marked on the calendar while lessons go on. Every class-day count follows it: the Home schedule, next lesson, Team Quest goals and the Realm Raid. On a holiday no lessons run, except a one-time lesson you add.
 
 The **School Office** (Secretary) can change any built-in day (no lessons, lessons on, or hidden), open the school on a holiday, and add the school's own breaks (Christmas, Easter, generic). Teachers do not edit the whole-school calendar in Settings; that is the School Office’s job. **My Planning** is only each class’s **final lesson day**.
 
-The Day Planner still has **Mark School Holiday** for a **single date**: it cancels **all classes** that day and reshapes goals. Use it for an unexpected one-day closure; longer breaks belong to the School Office.
+**Mark as School Holiday** is for a **single date**: it cancels **all classes** that day and reshapes goals. Use it for an unexpected one-day closure; longer breaks belong to the School Office.
 
 ### Quest Event
 
@@ -50,7 +52,7 @@ Choose a card for that date, pick the classes (standard events cover every class
 When you open a day that is a special day, or a lesson day close to one (Halloween, Thanksgiving, Ohi Day, Valentine's Day, World Book Day, Carnival, Teachers' Day and the others the app knows), the Quest Event page shows that day's treasure: **The Pumpkin Hoard** for Halloween, **The Harvest Chest** for Thanksgiving, **Saint Basil's Sack** for Christmas, and so on. **Plan the treasure for the school** once, and it is ready for every class.
 
 - **When it opens.** On the special day itself, if the school has lessons then. If the day has no lessons, it opens on the closest lesson days just before it (or the first ones after a break). The page lists those days.
-- **Where it opens.** In each class's own lesson, from the special day's chip on **Home**. A small chest rattles on the chip while the class can still open it. Each class opens its chest **once**; pressing the chip again later only replays the reveal (**see it again**).
+- **Where it opens.** In each class's own lesson, from the special day's chip on **Home**. The class goes down into a treasure cave, and the chest opens for them. A small chest rattles on the chip while the class can still open it. Each class opens its chest **once**; pressing the chip again later only replays the reveal (**see it again**).
 - **What the class finds.** Every hero finds a pile of **Gold**: most find a handful or a full pouch, a few find a treasure chest (**10 to 45** Gold in all). One lucky hero may find **The Hoard** (**60 to 80** Gold). There are **no stars**, so a treasure never changes Team Quest, the Hero's Challenge or Guild Glory.
 - **Changed plans.** **Remove** takes the planned treasure off the calendar.
 

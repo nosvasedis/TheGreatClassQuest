@@ -1376,7 +1376,7 @@ function panelFor() {
     }
     const wall = document.getElementById('dynamic-wallpaper-screen');
     if (wall && !wall.classList.contains('hidden')) return { kind: 'wall', pinned: wall.querySelector('[data-wall-action="pause"]')?.getAttribute('aria-pressed') === 'true' };
-    const dragon = document.getElementById('quiet-dragon-stage') || document.querySelector('.qd-stage');
+    const dragon = document.getElementById('quiet-dragon-stage') || document.querySelector('.qdr-stage');
     if (dragon) return { kind: 'dragon', phase: dragon.dataset.phase || '' };
     return null;
 }

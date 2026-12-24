@@ -43,7 +43,7 @@ export function pointOf(el) {
 function freshLayer() {
     layer?.remove();
     const el = document.createElement('div');
-    el.className = 'qd-gate';
+    el.className = 'qdr-gate';
     el.setAttribute('aria-hidden', 'true');
     document.body.append(el);
     layer = el;
@@ -62,15 +62,15 @@ function piece(parent, cls, html = '') {
 function gatePieces(root, at) {
     const r = Math.ceil(Math.hypot(Math.max(at.x, window.innerWidth - at.x), Math.max(at.y, window.innerHeight - at.y)) + 40);
     const box = { left: `${at.x - r}px`, top: `${at.y - r}px`, width: `${r * 2}px`, height: `${r * 2}px` };
-    root.style.setProperty('--qd-gx', `${Math.round(at.x)}px`);
-    root.style.setProperty('--qd-gy', `${Math.round(at.y)}px`);
+    root.style.setProperty('--qdr-gx', `${Math.round(at.x)}px`);
+    root.style.setProperty('--qdr-gy', `${Math.round(at.y)}px`);
     const make = (cls) => {
-        const el = piece(root, `qd-gate__layer ${cls}`);
+        const el = piece(root, `qdr-gate__layer ${cls}`);
         Object.assign(el.style, box);
         return el;
     };
-    const disk = make('qd-gate__disk');
-    const rim = make('qd-gate__rim');
+    const disk = make('qdr-gate__disk');
+    const rim = make('qdr-gate__rim');
     const s0 = Math.max(0.004, ((at.size || 28) / 2) / r);
     return { disk, rim, s0 };
 }
@@ -100,11 +100,11 @@ export async function openGate(at, { lite = false, cover = () => {}, sound = () 
     const grown = disk.animate([{ transform: small(-90), opacity: 1 }, { transform: 'scale(1) rotate(0deg)', opacity: 1 }], opts);
     rim.animate([{ transform: small(-90), opacity: 1 }, { transform: 'scale(1) rotate(0deg)', opacity: 1 }], opts);
     if (!lite) {
-        const ring = piece(root, 'qd-gate__ring');
+        const ring = piece(root, 'qdr-gate__ring');
         ring.animate([{ transform: 'scale(.12)', opacity: 1 }, { transform: 'scale(1)', opacity: 0 }], { duration: 760, easing: 'ease-out', fill: 'forwards' });
         const reach = Math.min(window.innerWidth, window.innerHeight) * 0.44;
         DUST.forEach((g, i) => {
-            const el = piece(root, `qd-gate__dust${g === '☾' ? ' qd-gate__dust--moon' : i % 3 === 0 ? ' qd-gate__dust--gold' : ''}`, g);
+            const el = piece(root, `qdr-gate__dust${g === '☾' ? ' qdr-gate__dust--moon' : i % 3 === 0 ? ' qdr-gate__dust--gold' : ''}`, g);
             const a = (i / DUST.length) * Math.PI * 2 + 0.4;
             const d = reach * (0.7 + (i % 3) * 0.17);
             el.animate([
@@ -163,7 +163,7 @@ export async function closeGate(home, { lite = false, covered = () => {}, delay 
         const reach = Math.hypot(window.innerWidth, window.innerHeight) * 0.3;
         for (let i = 0; i < 12; i += 1) {
             const g = i % 4 === 0 ? '☾' : i % 2 ? '✦' : '✧';
-            const el = piece(root, `qd-gate__dust${g === '☾' ? ' qd-gate__dust--moon' : i % 3 === 0 ? ' qd-gate__dust--gold' : ''}`, g);
+            const el = piece(root, `qdr-gate__dust${g === '☾' ? ' qdr-gate__dust--moon' : i % 3 === 0 ? ' qdr-gate__dust--gold' : ''}`, g);
             const a = (i / 12) * Math.PI * 2;
             const d = reach * (0.7 + (i % 4) * 0.12);
             const sx = home.x + Math.cos(a) * d;
@@ -182,10 +182,10 @@ export async function closeGate(home, { lite = false, covered = () => {}, delay 
     if (layer !== root) return;
     // 4. The button catches it: a ring of moonlight, a few sparks and a little bounce.
     if (!lite) {
-        const ring = piece(root, 'qd-gate__ring');
+        const ring = piece(root, 'qdr-gate__ring');
         ring.animate([{ transform: 'scale(.1)', opacity: 1 }, { transform: 'scale(.5)', opacity: 0 }], { duration: 540, easing: 'ease-out', fill: 'forwards' });
         for (let i = 0; i < 8; i += 1) {
-            const spark = piece(root, 'qd-gate__spark');
+            const spark = piece(root, 'qdr-gate__spark');
             const a = (i / 8) * Math.PI * 2;
             spark.animate([
                 { transform: `translate(${home.x}px, ${home.y}px) scale(.6)`, opacity: 1 },

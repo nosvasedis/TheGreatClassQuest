@@ -114,6 +114,24 @@ function moodFor(ratio, annoyance) {
     return 'asleep';
 }
 
+const MOOD_ORDER = ['asleep', 'stirring', 'peeking', 'awake'];
+
+/**
+ * What the class sees of the mood: the dragon stirs at once, but settles only after `calmMs` of
+ * quieter mood, so a voice right at the limit cannot make it flicker between two moods. Only the
+ * picture waits: the ears, the clock and waking use the real mood.
+ */
+export function createMoodHold(calmMs = 1400) {
+    let shown = 'asleep';
+    let quieterSince = null;
+    return (mood, now) => {
+        if (MOOD_ORDER.indexOf(mood) >= MOOD_ORDER.indexOf(shown)) { shown = mood; quieterSince = null; return shown; }
+        if (quieterSince === null) quieterSince = now;
+        else if (now - quieterSince >= calmMs) { shown = mood; quieterSince = null; }
+        return shown;
+    };
+}
+
 /** Calm time only grows while the dragon sleeps (stirring is fine) and the teacher is not speaking. */
 export function countsAsCalm(mood, held = false) {
     return !held && mood !== 'awake';

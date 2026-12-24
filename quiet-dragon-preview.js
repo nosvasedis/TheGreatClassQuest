@@ -1,5 +1,5 @@
 // Quiet Dragon preview: the real stage with a sample class, no microphone and no Firebase writes.
-// /quiet-dragon-preview.html?view=setup|asleep|stirring|peeking|awake|held|calibrating|ending|gift|woke|waking[&p=0.6][&lite=1][&shot=1]
+// /quiet-dragon-preview.html?view=setup|quiet|time|gifts|treat|class|first|asleep|stirring|peeking|awake|held|calibrating|ending|gift|woke|waking[&p=0.6][&lite=1][&shot=1]
 import * as state from './state.js';
 import { openQuietDragon, quietDragonTestHooks as hooks } from './ui/modals/quietDragon.js';
 
@@ -14,7 +14,7 @@ state.setAllSchoolClasses([cls]);
 state.setAllStudents(names.map((name, i) => ({ id: `s${i}`, name, classId: 'c1' })));
 state.set('globalSelectedClassId', 'c1');
 
-const links = ['setup', 'calibrating', 'asleep', 'stirring', 'peeking', 'awake', 'held', 'ending', 'finale', 'countdown', 'gift', 'waking', 'woke'];
+const links = ["setup", "quiet", "time", "gifts", "treat", "class", "first", 'calibrating', 'asleep', 'stirring', 'peeking', 'awake', 'held', 'ending', 'finale', 'countdown', 'gift', 'waking', 'woke'];
 document.getElementById('pv-toolbar').innerHTML = links.map((v) => `<a href="?view=${v}${params.has('lite') ? '&lite=1' : ''}">${v}</a>`).join('');
 
 // &gate=1: a stand-in header button (top right) opens and closes the stage through the moon gate.
@@ -34,7 +34,12 @@ if (params.has('gate')) {
 }
 const p = Number(params.get('p') ?? 0.55);
 setTimeout(() => {
-    if (view === 'calibrating') hooks.showCalibrating();
+    const pages = { quiet: 'quiet', time: 'time', gifts: 'gift', treat: 'treat', class: 'class' };
+    if (params.has('error')) hooks.error('The dragon needs the microphone to hear the room. Allow it in the browser (the icon in the address bar) and try again.');
+    if (view === 'setup') hooks.page('board');
+    else if (pages[view]) hooks.page(pages[view]);
+    else if (view === 'first') hooks.first();
+    else if (view === 'calibrating') hooks.showCalibrating();
     else if (view === 'ending') { hooks.showMood('asleep'); hooks.showProgress(p); hooks.showEnding(); }
     else if (view === 'gift') hooks.showGift({ hoard: { key: params.get('hoard') || 'gold', amount: Number(params.get('amount') || 2) }, treat: params.get('treat') ?? 'A game at the end of the lesson' }, Number(params.get('heroes') || 23), { fail: params.has('fail'), sound: params.has('sound') });
     else if (view === 'woke' || view === 'waking') hooks.showWoke(p, { card: view === 'woke' });
@@ -45,6 +50,7 @@ setTimeout(() => {
         const ratio = { asleep: 0.25, stirring: 0.7, peeking: 1.05, awake: 1.4 }[view] ?? 0.3;
         hooks.showMood(view);
         hooks.showProgress(p, ratio);
+        if (params.has('more')) hooks.more();
         if (params.has('toast')) hooks.toast(params.get('toast') || 'A new treasure for the hoard!');
     }
     if (['asleep', 'stirring', 'peeking', 'awake', 'held', 'finale', 'countdown'].includes(view)) hooks.awakeUi();

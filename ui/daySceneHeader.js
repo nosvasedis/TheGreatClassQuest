@@ -135,7 +135,8 @@ export function dayCardHtml(special, { eyebrow = '', tip = '', compact = false }
 export function turnDayPages(modal, fromDate, toDate) {
     if (!modal || !fromDate || fromDate === toDate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const side = parseDDMMYYYY(toDate) > parseDDMMYYYY(fromDate) ? 1 : -1;
-    modal.querySelectorAll('.qd-page').forEach((page) => page.animate?.([
+    // The writing moves, never the paper: a fading page would let the dark cover show through.
+    modal.querySelectorAll('.qd-page > *:not(.qd-marks)').forEach((part) => part.animate?.([
         { opacity: 0, transform: `translateX(${side * 2.2}rem)` }, { opacity: 1, transform: 'none' },
     ], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' }));
     modal.querySelector('.qd-leaf')?.animate?.([

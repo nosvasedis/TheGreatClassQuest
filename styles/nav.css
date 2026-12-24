@@ -265,12 +265,12 @@
     inset: -1.5rem 0 0 0;
     z-index: 0;
     pointer-events: none;
-    background: linear-gradient(to top, rgba(186, 230, 253, 0.55), rgba(224, 242, 254, 0.28) 45%, rgba(224, 242, 254, 0));
+    background: linear-gradient(to top, rgba(214, 236, 254, 0.96), rgba(222, 241, 254, 0.72) 42%, rgba(224, 242, 254, 0));
     transition: opacity 600ms ease;
 }
 
 body.night-mode:not(.projector-mode) #bottom-nav-bar::before {
-    background: linear-gradient(to top, rgba(30, 27, 75, 0.62), rgba(49, 46, 129, 0.3) 45%, rgba(49, 46, 129, 0));
+    background: linear-gradient(to top, rgba(30, 27, 75, 0.94), rgba(40, 37, 104, 0.66) 42%, rgba(49, 46, 129, 0));
 }
 
 #bottom-nav-bar .nav-button {
@@ -278,7 +278,8 @@ body.night-mode:not(.projector-mode) #bottom-nav-bar::before {
     --cloud-sink-delay: 0ms;
     --cloud-breath: 6s;
     --cloud-halo: rgba(255, 255, 255, 0.95);
-    --cloud-shadow: rgba(15, 40, 90, 0.28);
+    --cloud-shadow: rgba(49, 40, 120, 0.26);
+    opacity: 1;
     flex: 1 1 0;
     min-width: 0;
     height: 4.9rem;
@@ -341,20 +342,18 @@ body.night-mode:not(.projector-mode) #bottom-nav-bar::before {
     background: none;
 }
 
-/* Cloud body: the tab colour with a soft rim of light along its top and a shaded underbelly,
-   cut to this tab's own shape. The middle stays saturated so the white icon and label read on it. */
+/* Cloud body: a pearl cloud with the tab's colour gathering at its foot, cut to this tab's own shape.
+   Only the open tab (and, half way, the one under the pointer) wears its full colour, so the class
+   always sees where it is. Solid, never see-through: page text must not show behind a name. */
 #bottom-nav-bar .nav-cloud {
     position: absolute;
     inset: 0;
     z-index: 0;
     pointer-events: none;
     background:
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.14) 16%, rgba(255, 255, 255, 0) 30%),
-        radial-gradient(ellipse 22% 16% at 40% 16%, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 75%),
-        radial-gradient(ellipse 24% 22% at 16% 60%, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 70%),
-        radial-gradient(ellipse 24% 22% at 84% 60%, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 70%),
-        linear-gradient(to top, rgba(15, 23, 42, 0.3) 0%, rgba(15, 23, 42, 0.08) 18%, rgba(15, 23, 42, 0) 34%),
-        linear-gradient(to top, var(--nav-from, #7dd3fc), var(--nav-to, #bae6fd));
+        radial-gradient(ellipse 26% 22% at 16% 62%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 72%),
+        radial-gradient(ellipse 26% 22% at 84% 62%, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 72%),
+        linear-gradient(to top, var(--cloud-low) 0%, var(--cloud-mid) 46%, var(--cloud-top) 88%);
     -webkit-mask: var(--cloud-shape) center / 100% 100% no-repeat;
     mask: var(--cloud-shape) center / 100% 100% no-repeat;
     transform-origin: 50% 100%;
@@ -366,7 +365,7 @@ body.night-mode:not(.projector-mode) #bottom-nav-bar::before {
     content: '';
     position: absolute;
     inset: 0;
-    background: radial-gradient(ellipse 60% 70% at 50% 40%, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05) 70%);
+    background: radial-gradient(ellipse 60% 70% at 50% 40%, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.06) 70%);
     -webkit-mask: var(--cloud-shape) center / 100% 100% no-repeat;
     mask: var(--cloud-shape) center / 100% 100% no-repeat;
     transform: scale(0.84, 0.78);
@@ -592,38 +591,43 @@ body.night-mode:not(.projector-mode) #bottom-nav-bar .nav-burst i { background: 
 }
 
 /*
- * Icon and label sit inside the cloud like a painted sticker: the icon is a pearly white-to-tint glyph
- * with a raised edge in the cloud's own deep colour, the label is rounded Fredoka with a soft outline
- * in that same colour. `--cloud-ink` is the cloud colour pushed towards night blue.
+ * Icon and name are always there, in the tab's own deep ink on its pearl cloud. The open tab turns
+ * them white on full colour. The icon keeps the shared small size (.nav-button.active .icon), so
+ * hover and choosing move it the same way as before.
  */
 #bottom-nav-bar .nav-button {
-    --cloud-ink: color-mix(in srgb, var(--nav-from, #0ea5e9) 58%, #0f172a);
-    --cloud-ink-soft: color-mix(in srgb, var(--nav-from, #0ea5e9) 70%, rgba(15, 23, 42, 0.35));
-    --cloud-pearl: color-mix(in srgb, var(--nav-to, #bae6fd) 22%, #ffffff);
+    --cloud-ink: color-mix(in srgb, var(--nav-from, #0ea5e9) 56%, #1e1b4b);
+    --cloud-top: color-mix(in srgb, var(--nav-to, #bae6fd) 10%, #ffffff);
+    --cloud-mid: color-mix(in srgb, var(--nav-to, #bae6fd) 30%, #ffffff);
+    --cloud-low: color-mix(in srgb, var(--nav-from, #7dd3fc) 62%, #ffffff);
+}
+
+#bottom-nav-bar .nav-button:hover,
+#bottom-nav-bar .nav-button:focus-visible {
+    --cloud-top: color-mix(in srgb, var(--nav-to, #bae6fd) 24%, #ffffff);
+    --cloud-mid: color-mix(in srgb, var(--nav-to, #bae6fd) 52%, #ffffff);
+    --cloud-low: color-mix(in srgb, var(--nav-from, #7dd3fc) 84%, #ffffff);
+}
+
+#bottom-nav-bar .nav-button.active {
+    --cloud-ink: color-mix(in srgb, var(--nav-from, #0ea5e9) 48%, #1e1b4b);
+    --cloud-top: color-mix(in srgb, var(--nav-to, #bae6fd) 74%, #ffffff);
+    --cloud-mid: var(--nav-from, #7dd3fc);
+    --cloud-low: color-mix(in srgb, var(--nav-from, #7dd3fc) 82%, #1e1b4b);
 }
 
 #bottom-nav-bar .nav-button .icon {
     margin-top: 0.3rem;
-    font-size: 1.85rem;
-    color: #fff;
-    background: linear-gradient(to bottom, #ffffff 30%, var(--cloud-pearl) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+    font-size: 2.15rem;
+    color: var(--cloud-ink);
     text-shadow: none;
-    filter:
-        drop-shadow(0 2px 0 var(--cloud-ink))
-        drop-shadow(0 3px 5px rgba(15, 23, 42, 0.22));
+    transform: translateY(-0.5rem) scale(0.65);
+    filter: drop-shadow(0 1.5px 0 rgba(255, 255, 255, 0.85));
 }
 
-#bottom-nav-bar .nav-button:hover .icon,
-#bottom-nav-bar .nav-button.active .icon,
-#bottom-nav-bar .nav-button:focus-visible .icon {
-    text-shadow: none;
-    filter:
-        drop-shadow(0 1.5px 0 var(--cloud-ink))
-        drop-shadow(0 0 0.5px var(--cloud-ink))
-        drop-shadow(0 2px 4px rgba(15, 23, 42, 0.28));
+#bottom-nav-bar .nav-button.active .icon {
+    color: #fff;
+    filter: drop-shadow(0 2px 0 var(--cloud-ink));
 }
 
 #bottom-nav-bar .nav-button .text {
@@ -631,18 +635,24 @@ body.night-mode:not(.projector-mode) #bottom-nav-bar .nav-burst i { background: 
     max-width: 94%;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-family: 'Fredoka', 'Fredoka One', 'Trebuchet MS', system-ui, sans-serif;
+    font-family: var(--gcq-font-display);
     font-weight: 600;
-    font-size: clamp(0.68rem, 0.72vw, 0.86rem);
-    line-height: 1.15;
-    letter-spacing: 0.015em;
+    font-size: clamp(0.72rem, 0.86vw, 1rem);
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    color: var(--cloud-ink);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+    opacity: 1;
+    transform: none;
+}
+
+#bottom-nav-bar .nav-button.active .text {
     color: #fff;
     text-shadow:
         0 1.5px 0 var(--cloud-ink),
-        1px 0.5px 0 var(--cloud-ink-soft),
-        -1px 0.5px 0 var(--cloud-ink-soft),
-        0 -0.5px 0 var(--cloud-ink-soft),
-        0 2px 6px rgba(15, 23, 42, 0.35);
+        1px 0.5px 0 var(--cloud-ink),
+        -1px 0.5px 0 var(--cloud-ink),
+        0 -0.5px 0 var(--cloud-ink);
 }
 
 @keyframes cloud-breathe {
@@ -654,6 +664,7 @@ body.night-mode:not(.projector-mode) #bottom-nav-bar .nav-burst i { background: 
     background: none;
     --nav-from: #9ca3af;
     --nav-to: #d1d5db;
+    opacity: 0.86;
     filter: grayscale(1) drop-shadow(0 0 1px var(--cloud-halo)) drop-shadow(0 4px 5px var(--cloud-shadow));
 }
 
@@ -715,7 +726,7 @@ body.night-mode:not(.projector-mode) #bottom-nav-bar .nav-button {
 }
 
 body.night-mode:not(.projector-mode) #bottom-nav-bar .nav-cloud {
-    filter: brightness(0.86) saturate(0.92);
+    filter: brightness(0.86) saturate(1.05);
 }
 
 body.night-mode:not(.projector-mode) #bottom-nav-bar .nav-button.active {

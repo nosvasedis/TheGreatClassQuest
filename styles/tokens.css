@@ -52,7 +52,14 @@
     --gcq-accent: #6366f1;
     --gcq-accent-deep: #4338ca;
     /* Dark glass for white words that sit on a bright, changing sky (header pills) */
-    --gcq-night-glass: linear-gradient(180deg, rgba(56, 52, 128, 0.66), rgba(30, 27, 84, 0.74));
+    --gcq-night-glass: linear-gradient(180deg, rgba(92, 80, 176, 0.72), rgba(52, 43, 124, 0.8));
+    /* Letters that float on the sky (app name, date, clock): a warm white face, a thin indigo edge,
+       a soft fall of shade. Face on ::before, edge as the host's text-shadow. */
+    --gcq-sky-face: linear-gradient(180deg, #ffffff 38%, #fff0c9 88%);
+    --gcq-sky-edge:
+        1px 0 0 rgba(66, 52, 146, 0.62), -1px 0 0 rgba(66, 52, 146, 0.62),
+        0 -1px 0 rgba(66, 52, 146, 0.5), 0 1.5px 0 rgba(66, 52, 146, 0.78), 0 2.5px 0 rgba(66, 52, 146, 0.5),
+        0 6px 14px rgba(38, 28, 104, 0.32);
 
     /* Feedback tones (toasts, empty states, inline notices) */
     --gcq-tone-success: #16a34a;

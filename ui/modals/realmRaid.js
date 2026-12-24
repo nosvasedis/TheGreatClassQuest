@@ -17,6 +17,7 @@ import { startRaidMusic, stopRaidMusic, setRaidMusicMode, raidMusicOn, setRaidMu
 import { heroBattle } from '../../features/realmRaidHeroes.mjs';
 import { faceHtml } from './classTools.js';
 import { fadeIn, fadeOut, picturesReady } from './raidMotion.js';
+import { borrowPictures } from './raidBake.js';
 
 const HALL_ID = 'realm-raid-hall';
 const BATTLE_SEEN = 'gcq.raidBattle.v1';
@@ -415,7 +416,7 @@ function onKey(event) {
  * `roster`, `year` and `now` let the preview page open it on a made-up raid. `behind` draws it whole
  * under a film that is about to fade. False when no raid is near.
  */
-export async function openRaidHall({ view: given = null, focusId = '', raidId = '', keepSound = false, roster = null, year = null, now = null, behind = false } = {}) {
+export async function openRaidHall({ view: given = null, focusId = '', raidId = '', keepSound = false, roster = null, year = null, now = null, behind = false, opener: from = null } = {}) {
     if (!given && raidId && raidId !== (getRaidView()?.raid?.raidId || currentRaid()?.raidId)) {
         given = await raidViewById(raidId);
         if (!given) return false;
@@ -431,7 +432,7 @@ export async function openRaidHall({ view: given = null, focusId = '', raidId = 
         const built = buildRaidView(raid);
         source = () => getRaidView() || built;
     }
-    const opener = hall?.opener || document.activeElement;
+    const opener = hall?.opener || from || document.activeElement;
     closeRaidHall({ swap: keepSound });
     const root = document.createElement('div');
     root.id = HALL_ID;
@@ -449,6 +450,8 @@ export async function openRaidHall({ view: given = null, focusId = '', raidId = 
     document.addEventListener('keydown', onKey);
     hall.unsub = given ? () => {} : subscribeRaid((view) => { if (view) render(view); });
     render(source());
+    // After a film: the place it has just shown is already painted.
+    if (behind) borrowPictures(root.querySelector('.rr-worldbox .eld-world'), source()?.raid.season.id);
     followPointer();
     root.focus({ preventScroll: true });
     if (behind) root.classList.add('is-open', 'is-behind');

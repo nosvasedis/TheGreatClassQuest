@@ -1,85 +1,128 @@
 /* ==========================================================================
    App header flourish (fonts untouched)
-   A gilded thread with star beads along the header's lower edge, calligraphic
+   A drape on a gold cord along the header's lower edge, calligraphic
    swashes under the title and the date, soft twinkles, and a gilt hairline on
    the control pill. Purely decorative: pointer-events none, hidden while the
    Award sky is immersed, and still under reduced motion.
    Markup: templates/app/header.js
    ========================================================================== */
 
-/* ---------- Lower-edge trim ---------- */
+/* ---------- Lower edge: the drape ----------
+   The sky does not stop at a ruled line. Its lower edge hangs in shallow swags between the gold
+   stars, on a gold cord, with a pale lining and a soft shade on the page below; the page slides
+   away under it. Shape: ui/headerDrape.mjs (the --drape picture is its clothMask). */
+#award-header-atmosphere,
+.gcq-sky-atmosphere {
+    --drape-h: 18px;
+    --drape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 18' preserveAspectRatio='none'%3E%3Cpath d='M-100 3Q-5 21 90 3Q185 21 280 3Q390 21 500 3Q610 21 720 3Q815 21 910 3Q1005 21 1100 3V0H-100Z'/%3E%3C/svg%3E");
+    box-shadow: none !important;
+}
+#award-header-atmosphere::before,
+.gcq-sky-atmosphere::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 calc(var(--drape-h) * -1);
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 42% 160% at 88% 0%, var(--wx-glow) 0%, transparent 70%),
+        linear-gradient(to right, var(--wx-sky-1) 0%, var(--wx-sky-2) 55%, var(--wx-sky-3) 100%);
+    -webkit-mask:
+        linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--drape-h) + 0.5px) no-repeat,
+        var(--drape) 0 100% / 100% var(--drape-h) no-repeat;
+    mask:
+        linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--drape-h) + 0.5px) no-repeat,
+        var(--drape) 0 100% / 100% var(--drape-h) no-repeat;
+}
+/* While the Award sky is open there is one sky; the cloth comes back as it folds (sky_weather.css). */
+#app-screen.award-sky-active:not(.award-sky-leaving) #award-header-atmosphere::before { opacity: 0; }
+
 .gcq-header-trim {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 0;
+    bottom: -18px;
     z-index: 5;
-    height: 20px;
+    height: 18px;
     pointer-events: none;
     transition: opacity 400ms ease;
 }
 .gcq-header-trim__thread {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 8px;
-    height: 1.5px;
-    background: linear-gradient(90deg,
-        rgba(255, 244, 200, 0) 0%,
-        rgba(253, 230, 138, 0.85) 12%,
-        rgba(255, 255, 255, 0.95) 30%,
-        rgba(253, 224, 120, 0.9) 50%,
-        rgba(255, 255, 255, 0.95) 70%,
-        rgba(253, 230, 138, 0.85) 88%,
-        rgba(255, 244, 200, 0) 100%);
-    box-shadow: 0 0 6px rgba(255, 236, 170, 0.75);
+    inset: 0;
 }
-/* A slow glint travelling along the thread */
-.gcq-header-trim__thread::after {
+.gcq-drape {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+.gcq-drape__shade { fill: rgba(49, 40, 120, 0.13); }
+.gcq-drape__lining { fill: var(--wx-cloud-lit, #fff); fill-opacity: 0.8; }
+.gcq-drape__cord { fill: none; stroke: #f7c948; stroke-width: 2; }
+
+/* ---------- The far bank of cloud on the horizon ----------
+   Two still layers in the clouds' own colours, so the drifting clouds have somewhere to go. */
+.gcq-horizon {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 0;
+    height: 4.2rem;
+    overflow: hidden;
+    pointer-events: none;
+    transition: opacity 400ms ease;
+    -webkit-mask-image: linear-gradient(#000 45%, transparent 98%);
+    mask-image: linear-gradient(#000 45%, transparent 98%);
+}
+.gcq-horizon::before,
+.gcq-horizon::after {
     content: '';
     position: absolute;
-    top: -2px;
-    left: 0;
-    width: 12%;
-    height: 5px;
-    border-radius: 999px;
-    background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 70%);
-    animation: gcq-trim-glint 14s linear infinite;
+    inset: 0;
+    background: var(--wx-cloud-lit, #fff);
+    -webkit-mask: var(--bank) var(--bank-x, 0) 100% / 34rem 100% repeat-x;
+    mask: var(--bank) var(--bank-x, 0) 100% / 34rem 100% repeat-x;
+    --bank: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 544 67' preserveAspectRatio='none'%3E%3Cpath d='M0 67V46a30 30 0 0 1 46-10 36 36 0 0 1 62-12 30 30 0 0 1 48 12 26 26 0 0 1 40 6 34 34 0 0 1 58-14 40 40 0 0 1 70-6 32 32 0 0 1 50 18 24 24 0 0 1 36 2 34 34 0 0 1 58-8 28 28 0 0 1 44 6 24 24 0 0 1 32 6V67z'/%3E%3C/svg%3E");
 }
-@keyframes gcq-trim-glint {
-    0% { transform: translateX(-120%); opacity: 0; }
-    6% { opacity: 1; }
-    40% { opacity: 1; }
-    46%, 100% { transform: translateX(900%); opacity: 0; }
+.gcq-horizon::before { opacity: 0.26; --bank-x: -13rem; }
+.gcq-horizon::after { opacity: 0.4; inset: 1.1rem 0 0; }
+header.header-night .gcq-horizon::before { opacity: 0.12; }
+header.header-night .gcq-horizon::after { opacity: 0.18; }
+/* The drifting clouds sink into the bank instead of being cut off by the edge. */
+#app-screen:not(.award-sky-active) .header-sky-clouds,
+.gcq-sky-atmosphere .header-sky-clouds {
+    -webkit-mask-image: linear-gradient(#000 52%, transparent 97%);
+    mask-image: linear-gradient(#000 52%, transparent 97%);
 }
+#app-screen.award-sky-active .gcq-horizon { opacity: 0; }
 
 .gcq-header-trim__bead,
 .gcq-header-trim__gem {
     position: absolute;
     left: var(--x);
-    bottom: 8.75px;
+    bottom: 15px;
     transform: translate(-50%, 50%);
 }
 /* Little four-point stars threaded on the line */
 .gcq-header-trim__bead {
-    width: 11px;
-    height: 11px;
-    background: #fff9e0;
+    width: 15px;
+    height: 15px;
+    background: linear-gradient(160deg, #fffdf0, #fcd34d 75%);
     clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-    filter: drop-shadow(0 0 3px rgba(253, 224, 120, 0.95));
+    filter: drop-shadow(0 1px 1px rgba(120, 72, 10, 0.55));
     animation: gcq-bead-twinkle 5.5s ease-in-out infinite;
     animation-delay: var(--d, 0s);
 }
 @keyframes gcq-bead-twinkle {
-    0%, 100% { transform: translate(-50%, 50%) scale(0.8) rotate(0deg); opacity: 0.75; }
-    50% { transform: translate(-50%, 50%) scale(1.25) rotate(45deg); opacity: 1; }
+    0%, 100% { transform: translate(-50%, 50%) scale(0.92); opacity: 0.92; }
+    50% { transform: translate(-50%, 50%) scale(1.18); opacity: 1; }
 }
 /* Centre ornament: a gilt diamond with curling wings */
 .gcq-header-trim__gem {
     width: 88px;
     height: 18px;
     overflow: visible;
-    filter: drop-shadow(0 0 4px rgba(253, 224, 120, 0.85)) drop-shadow(0 1px 1px rgba(30, 58, 138, 0.35));
+    filter: drop-shadow(0 1px 1px rgba(120, 72, 10, 0.5)) drop-shadow(0 0 5px rgba(253, 224, 120, 0.7));
 }
 
 /* ---------- Swashes under the title and the date ---------- */
@@ -285,36 +328,29 @@
    One look for the saying, the School Office line and the button pill. */
 .gcq-header-pill {
     position: relative;
-    border: 1px solid rgba(255, 255, 255, 0.45);
+    border: 1px solid rgba(255, 236, 184, 0.55);
     /* Dark glass: the words stay readable over a pale dawn, a gold sunset or a white cloud. */
     background: var(--gcq-night-glass);
-    -webkit-backdrop-filter: blur(6px) saturate(1.3);
-    backdrop-filter: blur(6px) saturate(1.3);
+    -webkit-backdrop-filter: blur(8px) saturate(1.5);
+    backdrop-filter: blur(8px) saturate(1.5);
     box-shadow:
-        inset 0 0 0 1px rgba(255, 240, 190, 0.34),
-        inset 0 1px 0 rgba(255, 255, 255, 0.55),
-        inset 0 -1px 0 rgba(30, 58, 138, 0.08),
-        0 6px 16px -6px rgba(15, 23, 42, 0.32),
-        0 0 0 1px rgba(253, 230, 138, 0.14);
+        inset 0 1px 0 rgba(255, 255, 255, 0.34),
+        inset 0 -6px 10px -8px rgba(20, 14, 70, 0.5),
+        0 5px 14px -5px rgba(48, 36, 120, 0.45);
 }
 /* Glass highlight across the top half */
 .gcq-header-pill::before {
     content: '';
     position: absolute;
-    inset: 1px 8% auto;
-    height: 46%;
-    border-radius: 999px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0));
+    inset: 1px 1px auto;
+    height: 50%;
+    border-radius: 999px 999px 60% 60% / 999px 999px 30% 30%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0));
     pointer-events: none;
 }
 header.header-night .gcq-header-pill {
-    border-color: rgba(199, 210, 254, 0.34);
-    background: linear-gradient(180deg, rgba(129, 140, 248, 0.34) 0%, rgba(49, 46, 129, 0.5) 100%);
-    box-shadow:
-        inset 0 0 0 1px rgba(253, 230, 138, 0.22),
-        inset 0 1px 0 rgba(255, 255, 255, 0.28),
-        0 6px 18px -6px rgba(2, 6, 23, 0.55),
-        0 0 0 1px rgba(199, 210, 254, 0.12);
+    border-color: rgba(214, 222, 255, 0.36);
+    background: linear-gradient(180deg, rgba(110, 118, 226, 0.42) 0%, rgba(62, 56, 158, 0.56) 100%);
 }
 
 /* The saying: a slow glint crosses the glass now and then. Hovering it lifts the
@@ -428,6 +464,12 @@ header.header-night .gcq-header-pill {
     #header-class-selector-btn > .fa-chevron-down { font-size: 0.7rem; }
     .gcq-header-controls .gcq-hbtn:not(#header-class-selector-btn) > i { font-size: 1.1rem; }
     .gcq-quote > p { font-size: 0.98rem; line-height: 1.4; }
+    .gcq-quote { padding-block: 0.28rem; margin-top: 0.7rem; }
+    /* The app's name leads; the date steps back; the clock is a little bigger than the date */
+    .gcq-sky-header { padding: 0.8rem 1.1rem 0.55rem; }
+    .gcq-sky-header h1.font-title { font-size: 2.45rem; line-height: 1.1; letter-spacing: 0.01em; }
+    .gcq-sky-header .gcq-header-date { font-size: 1.6rem; line-height: 1.25; word-spacing: 0.02em !important; }
+    .gcq-sky-header .gcq-header-time { font-size: 2.1rem; line-height: 1; }
     .gcq-sky-header #main-app-title { white-space: nowrap; }
 }
 /* A narrow board: a long class name gives way first, and "Update ready" is its gold medallion alone
@@ -439,8 +481,9 @@ header.header-night .gcq-header-pill {
 }
 .gcq-header-pill .gcq-hbtn {
     position: relative;
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.04) 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 1px 2px rgba(15, 23, 42, 0.14);
+    border-color: rgba(255, 255, 255, 0.24);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.06) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 2px 4px -1px rgba(20, 14, 70, 0.4);
     transition: background-color 0.3s ease, box-shadow 0.25s ease, translate 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), scale 0.12s ease-out;
 }
 .gcq-header-pill .gcq-hbtn:hover,
@@ -455,8 +498,10 @@ header.header-night .gcq-header-pill {
 .gcq-header-pill .gcq-hbtn:not(.gcq-hbtn--danger):hover { background-color: rgba(255, 255, 255, 0.16); }
 .gcq-header-pill .gcq-hbtn:active { transform: none; scale: 0.93; translate: 0 0; }
 .gcq-header-pill .gcq-hbtn--danger {
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 100%);
+    background-color: transparent;
+    background-image: linear-gradient(180deg, #ff8793 0%, #e4405a 100%);
 }
+.gcq-header-pill .gcq-hbtn--danger:hover { background-color: transparent; }
 .gcq-header-pill .gcq-hbtn--danger:hover,
 .gcq-header-pill .gcq-hbtn--danger:focus-visible {
     box-shadow:
@@ -707,20 +752,15 @@ header.header-night .gcq-header-pill {
         radial-gradient(ellipse 42% 160% at 88% 0%, var(--wx-glow) 0%, transparent 70%),
         linear-gradient(to right, var(--wx-sky-1) 0%, var(--wx-sky-2) 55%, var(--wx-sky-3) 100%) !important;
     border-bottom: 0;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1) !important;
 }
 .role-header-atmosphere > header.gcq-sky-header { background: transparent !important; }
 
 /* ---------- Night: the gold cools to moonlit silver-gold ---------- */
-header.header-night .gcq-header-trim__thread {
-    background: linear-gradient(90deg,
-        rgba(199, 210, 254, 0) 0%,
-        rgba(224, 231, 255, 0.7) 14%,
-        rgba(253, 230, 138, 0.8) 50%,
-        rgba(224, 231, 255, 0.7) 86%,
-        rgba(199, 210, 254, 0) 100%);
-    box-shadow: 0 0 8px rgba(199, 210, 254, 0.6);
-}
+/* The night header draws no ruled line of its own; the cord is the edge. */
+header.gcq-sky-header.header-night { border-bottom: 0; }
+header.header-night .gcq-drape__cord { stroke: #f3d58a; }
+header.header-night .gcq-drape__lining { fill-opacity: 0.5; }
+header.header-night .gcq-drape__shade { fill: rgba(15, 12, 60, 0.28); }
 header.header-night .gcq-swash { filter: drop-shadow(0 0 3px rgba(199, 210, 254, 0.55)); }
 
 /* ---------- Award sky: the thread unwraps from the gem, and wraps back ----------
@@ -740,12 +780,12 @@ header.header-night .gcq-swash { filter: drop-shadow(0 0 3px rgba(199, 210, 254,
 .gcq-trim-glimmer {
     position: absolute;
     left: 50%;
-    bottom: 8.75px;
+    bottom: 15px;
     pointer-events: none;
     opacity: 0;
 }
 .m-header__trim .gcq-trim-spark,
-.m-header__trim .gcq-trim-glimmer { bottom: 6.75px; }
+.m-header__trim .gcq-trim-glimmer { bottom: 15px; }
 .gcq-trim-spark {
     width: 12px;
     height: 12px;
@@ -770,7 +810,6 @@ header.header-night .gcq-swash { filter: drop-shadow(0 0 3px rgba(199, 210, 254,
 #app-screen.award-sky-active:not(.award-sky-leaving) :is(.gcq-header-trim__thread, .m-header__thread) {
     animation: gcq-thread-unwrap calc(var(--award-sky-reveal-duration) * 0.62) cubic-bezier(0.45, 0, 0.25, 1) both;
 }
-#app-screen.award-sky-active:not(.award-sky-leaving) .gcq-header-trim__thread::after { animation-play-state: paused; opacity: 0; }
 #app-screen.award-sky-active:not(.award-sky-leaving) .gcq-trim-spark--l {
     animation: gcq-spark-out-l calc(var(--award-sky-reveal-duration) * 0.62) cubic-bezier(0.45, 0, 0.25, 1) both;
 }
@@ -879,7 +918,6 @@ header.header-night .gcq-swash { filter: drop-shadow(0 0 3px rgba(199, 210, 254,
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .gcq-header-trim__thread::after,
     .gcq-header-trim__bead,
     .gcq-swash path:first-of-type { animation: none; }
     .gcq-twinkle { animation: none; opacity: 0; }

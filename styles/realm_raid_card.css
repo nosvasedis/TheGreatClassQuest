@@ -17,6 +17,14 @@
 .home-pill--raid .home-pill__icon { background: rgba(253, 230, 138, .2); color: #fde68a; }
 .home-pill--raid.is-won { --pill-bg: linear-gradient(135deg, #78350f 0%, #b45309 50%, #f59e0b 100%); --pill-shadow: rgba(180, 83, 9, .55); }
 
+/* The raid is over: a ✕ at the end of the chip puts it away. */
+.raid-chip { position: relative; display: inline-flex; max-width: 100%; }
+.date-pill.home-pill--raid.has-close { padding-right: 2.5rem; }
+.raid-chip__close { position: absolute; right: .45rem; top: 50%; width: 1.6rem; height: 1.6rem; margin-top: -.8rem; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .28); color: #fff; font-size: .8rem; cursor: pointer; }
+.raid-chip__close::after { content: ''; position: absolute; inset: -.45rem; }
+.raid-chip__close:hover { background: #fff; color: #7c2d12; }
+.raid-chip__close:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+
 /* A new story is waiting for this class: it plays when the badge is pressed, never by itself. */
 .home-pill--raid.has-story .home-pill__icon { position: relative; overflow: visible; }
 .home-pill--raid.has-story .home-pill__icon::after { content: ''; position: absolute; right: -.12rem; top: -.12rem; width: .8rem; height: .8rem; border-radius: 50%; background: #ffd166; box-shadow: 0 0 0 2px #1b2a63; }

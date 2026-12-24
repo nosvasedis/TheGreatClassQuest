@@ -92,16 +92,15 @@ body {
     will-change: transform;
 }
 
-/* Date/time — identical face treatment to #main-app-title (same depth +
-   soft white halo, same hard rim, same SVG inner carve). No colored
-   illumination. Painted as glyphs by ui/headerClock.js, each glyph
+/* Date/time: the same lettering as #main-app-title (--gcq-sky-face over
+   --gcq-sky-edge). Painted as glyphs by ui/headerClock.js, each glyph
    carrying its own face (styles/header_flourish.css); plain text keeps
    the host face below. */
 .gcq-header-date, .gcq-header-time {
     position: relative;
     color: transparent !important;
     -webkit-text-fill-color: transparent;
-    text-shadow: 0 4px 6px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 255, 255, 0.8) !important;
+    text-shadow: var(--gcq-sky-edge) !important;
     -webkit-text-stroke: 0;
 }
 
@@ -111,14 +110,15 @@ body {
     content: attr(data-text);
     position: absolute;
     inset: 0;
-    color: #fff !important;
-    -webkit-text-fill-color: #fff;
+    color: transparent !important;
+    -webkit-text-fill-color: transparent;
+    background: var(--gcq-sky-face);
+    -webkit-background-clip: text;
+    background-clip: text;
     text-align: inherit;
     word-spacing: inherit;
     letter-spacing: inherit;
     text-shadow: none !important;
-    -webkit-text-stroke: 0.65px rgba(0, 0, 0, 0.38);
-    filter: url(#gcq-inner-soft-stroke);
     pointer-events: none;
     user-select: none;
 }
@@ -235,7 +235,7 @@ body {
     line-height: 1;
 }
 
-/* Shared icon face — same SVG carve as title/clock, matched weight */
+/* Shared icon face: one weight, one soft shade */
 #app-info-btn i,
 #quiet-dragon-btn i,
 #quest-remote-btn i,
@@ -251,7 +251,7 @@ body {
     justify-content: center;
     -webkit-text-stroke: 0.6px currentColor;
     paint-order: stroke fill;
-    filter: url(#gcq-inner-soft-stroke);
+    filter: drop-shadow(0 1px 1px rgba(30, 22, 90, 0.45));
 }
 
 /* Optical-only tweaks (same box size — stroke only) for spindly glyphs */

@@ -11,7 +11,7 @@
 /* On a computer the map takes all the room under the board: as tall as the window allows, or as
    wide, rods included. The board above it stays slim. */
 @media (min-width: 1024px) {
-    #class-leaderboard-tab { --tq-around: 17rem; margin-top: -1.2rem; }
+    #class-leaderboard-tab { --tq-around: 17rem; margin-top: -0.35rem; }
     #class-leaderboard-tab > div:has(.tq-board--map) { max-width: none; }
     #class-leaderboard-tab > div:has(.tq-board--map) > div:last-child { padding-inline: 0; }
     .tq-board--map .tq-board__race { width: min(92.5%, max(52rem, calc((100dvh - var(--tq-around)) * 16 / 9))); margin: 0 auto; }

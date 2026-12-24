@@ -36,3 +36,9 @@ test('the stall animates only transform and opacity, and holds still when asked'
     }
     assert.match(read('../styles/mystic_market.css'), /mm-lite/);
 });
+
+test('a background refresh of the Market leaves the open shopper list open', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const source = await readFile(new URL('../ui/core/marketShopperLedger.js', import.meta.url), 'utf8');
+    assert.match(source, /if \(openHost && before !== ledgerStudents\.map\(s => s\.id\)\.join\('\|'\)\) setOpen\(false/);
+});

@@ -50,7 +50,6 @@
     margin-top: 1.3rem;
 }
 .qh--crown .qh__grain { display: none; }
-.app-tab .qh--crown h2.qh__name { font-size: clamp(2rem, 4.1cqw, 2.8rem); }
 
 .qh__board { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .qh__board path { vector-effect: non-scaling-stroke; stroke-linejoin: round; fill: none; }
@@ -71,6 +70,7 @@
 .qh__title { grid-area: 1 / 2; position: relative; display: grid; justify-items: center; min-width: 0; animation: qh-rise 520ms var(--gcq-ease-out) 160ms both; }
 .qh__kicker { color: var(--qh-soft); font-size: 0.82rem; font-weight: 600; line-height: 1.2; letter-spacing: 0.04em; white-space: nowrap; }
 .app-tab .qh h2.qh__name { margin: 0; color: var(--qh-ink); font-size: clamp(2rem, 4.6cqw, 3.1rem); font-weight: 400; line-height: 1.08; letter-spacing: 0.01em; white-space: nowrap; text-shadow: 0 3px 0 var(--qh-edge); }
+.app-tab .qh--crown h2.qh__name { font-size: clamp(1.9rem, 3.6cqw, 2.45rem); }
 
 .qh__when,
 .qh__who { position: relative; display: flex; align-items: center; gap: 0.6rem; min-width: 0; padding-inline: 1.5rem 0.4rem; animation: qh-rise 520ms var(--gcq-ease-out) 260ms both; }

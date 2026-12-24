@@ -183,7 +183,8 @@ ${titleFlourishHTML}
                     ${pillStarHTML('l')}
                     <span class="gcq-quote__track">
                         <p id="header-quote-text" class="gcq-quote__text">Loading wisdom...</p>
-                        <span class="gcq-quote__writer" aria-hidden="true">${HEADER_ICON_QUILL}<i class="gcq-quote__inkspark"></i></span>
+                        <i class="gcq-quote__inkspark" aria-hidden="true"></i>
+                        <span class="gcq-quote__writer" aria-hidden="true">${HEADER_ICON_QUILL}</span>
                     </span>
                     ${pillStarHTML('r')}
                 </div>

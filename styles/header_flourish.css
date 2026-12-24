@@ -632,16 +632,45 @@ header.header-night .gcq-header-pill.gcq-quote::before {
 }
 
 /* ---------- Real character-tracing enchanted quill (ui/quoteWriter.js) ----------
-   Each letter blooms into ink the exact millisecond the brass nib crosses it; the quill
-   lifts across spaces, reaches up on capitals/ascenders, drops subtle recycled gold dust,
-   flares a spark at the period, and vanishes cleanly. */
+   The brass nib draws every letter's actual smooth cursive stroke onto a temporary
+   wet-gold SVG overlay directly beneath the tip; each finished letter dries into
+   crisp Fredoka ink while the quill lifts across spaces, drops subtle recycled gold
+   dust, pops a spark on the final period, and vanishes cleanly. */
 .gcq-qchar {
     opacity: 0;
     display: inline;
-    transition: opacity 240ms ease-out;
+    transition: opacity 420ms ease-out;
 }
 .gcq-qchar.is-inked {
     opacity: 1;
+}
+.gcq-qink {
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+.gcq-qink__stroke {
+    fill: none;
+    stroke: #b97515;
+    stroke-width: 1.55;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 2.5px rgba(251, 191, 36, 0.7));
+    transition: opacity 560ms ease-out;
+}
+html[data-wx-night="1"] .gcq-qink__stroke,
+html[data-wx-light="twilight"] .gcq-qink__stroke,
+header.header-night .gcq-qink__stroke {
+    stroke: #fde68a;
+    filter: drop-shadow(0 0 3px rgba(253, 224, 120, 0.85));
+}
+.gcq-qink__stroke.is-dried {
+    opacity: 0;
 }
 .gcq-quote__writer {
     display: none;
@@ -652,7 +681,7 @@ header.header-night .gcq-header-pill.gcq-quote::before {
     width: 1.65rem;
     height: 1.65rem;
     pointer-events: none;
-    transform-origin: 9% 91%;
+    transform-origin: 9.2% 90.8%;
     will-change: transform, opacity;
 }
 .gcq-quote__writer .gcq-hico--quill {

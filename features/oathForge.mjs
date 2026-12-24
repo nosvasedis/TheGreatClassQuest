@@ -62,7 +62,7 @@ export const SPIRITS = Object.freeze({
     spark: { icon: '✨', label: 'Spark', hint: 'A gentle stretch', tone: 'amber' },
     gift: { icon: '🎁', label: 'Gift', hint: 'Shares a real strength', tone: 'sky' },
     bridge: { icon: '🌉', label: 'Bridge', hint: 'A soft way back in', tone: 'teal' },
-    quest: { icon: '🧭', label: 'Quest', hint: 'Built on this unit', tone: 'indigo' },
+    quest: { icon: '🧭', label: 'Quest', hint: 'Built on words the class met', tone: 'indigo' },
     home: { icon: '🏡', label: 'Hearth', hint: 'Carries English home', tone: 'orange' },
     season: { icon: '🍂', label: 'Season', hint: 'Right for this time of year', tone: 'gold' }
 });
@@ -82,10 +82,10 @@ export const INTERESTS = Object.freeze([
         { reason: 'Focus', e: 'I watch and copy carefully, like a little dancer. 🩰', y: 'I practise my English steps slowly, like a dancer. 🩰', o: 'I practise one hard thing slowly and carefully, the way dancers learn a step.', u: 'I practise one hard thing again and again until it looks easy, like a dancer before a show.' },
         [{ category: 'speak', e: 'I dance and say “left, right, jump!” in English. 💃', y: 'I teach the class three dance moves in English. 💃', o: 'I teach the class a short dance move with English instructions.', u: 'I teach the class a short routine using first, then, after that and finally.' }]),
     I('music', '🎵', 'Music', 'The Musician’s Promise', /music|piano|guitar|violin|drum|\bsing(s|ing|er)?\b|song|μουσικ|πιανο|κιθαρ|βιολι|τραγουδ|τυμπαν|ντραμ/, 'music', 'singer', 'music practice', ['song', 'sing', 'beat', 'loud', 'quiet', 'band'],
-        { reason: 'Creativity', e: 'I sing our new word in a little tune. 🎵', y: 'I make up a little English song with our new words. 🎵', o: 'I turn our new words into a short song, chant or rap.', u: 'I write a short verse or rap with five unit words and perform it.' },
+        { reason: 'Creativity', e: 'I sing our new word in a little tune. 🎵', y: 'I make up a little English song with our new words. 🎵', o: 'I turn our new words into a short song, chant or rap.', u: 'I write a short verse or rap with five new words and perform it.' },
         [{ category: 'read/listen', e: 'I sing an English song with the actions. 🎧', y: 'I listen to an English song and catch two words. 🎧', o: 'I listen to an English song and write down five words I catch.', u: 'I listen to an English song, write down one line and explain what it means.' }]),
     I('art', '🎨', 'Drawing & art', 'The Artist’s Promise', /draw|paint|sketch|\bart\b|artist|ζωγραφ|σκιτσ|σχεδι/, 'art and drawing', 'artist', 'drawing', ['draw', 'paint', 'colour', 'picture', 'brush', 'shape'],
-        { reason: 'Creativity', e: 'I draw a new word and show it to the class. 🎨', y: 'I draw a picture of a new word and say it to the class. 🎨', o: 'I illustrate one of our new words so the whole class remembers it.', u: 'I design a poster that teaches the class three unit words.' },
+        { reason: 'Creativity', e: 'I draw a new word and show it to the class. 🎨', y: 'I draw a picture of a new word and say it to the class. 🎨', o: 'I illustrate one of our new words so the whole class remembers it.', u: 'I design a poster that teaches the class three new words.' },
         [{ category: 'write', e: 'I draw a picture and copy one English word under it. 🖍️', y: 'I draw a comic with two English bubbles. 💬', o: 'I draw a four-picture comic with English speech bubbles.', u: 'I draw a six-picture comic and write the story that goes with it.' }]),
     I('reading', '📚', 'Books & stories', 'The Storyteller’s Promise', /bookworm|loves? (reading|books)|likes? (reading|books)|reads a lot|βιβλιοφαγ|βιβλια|αγαπα το διαβασμα/, 'my favourite book', 'author', null, ['story', 'chapter', 'character', 'author', 'page', 'adventure'],
         { reason: 'Creativity', e: 'I show the class my favourite picture book. 📚', y: 'I tell a friend about my favourite story character. 📚', o: 'I recommend a book to the class and give two reasons.', u: 'I give the class a short book review: the plot, the best character and my rating.' },
@@ -242,7 +242,7 @@ export const NOTE_NEEDS = Object.freeze([
     ]),
     N('spelling', 'Spelling', /spelling|misspell|ορθογραφ|λαθη στις λεξεις/, [
         { category: 'write', rule: 'practice', e: 'I trace and copy one new word. ✏️', y: 'I write each new word three times and check it. ✏️', o: 'I keep a list of my spelling mistakes and practise them.', u: 'I keep a list of my spelling mistakes, find the pattern and practise it.' },
-        { category: 'words', e: 'I sing the letters of my name in English. 🔤', y: 'I spell three words aloud to someone at home. 🔤', o: 'I spell five unit words aloud to someone at home.', u: 'I learn one spelling rule and find five words that follow it.' }
+        { category: 'words', e: 'I sing the letters of my name in English. 🔤', y: 'I spell three words aloud to someone at home. 🔤', o: 'I spell five new words aloud to someone at home.', u: 'I learn one spelling rule and find five words that follow it.' }
     ]),
     N('worry', 'Calm courage', /anxious|nervous|stress|worr(y|ied|ies)|confidence|afraid|αγχ|φοβ|ανησυχ|αυτοπεποιθ|ανασφαλ/, [
         { category: 'habit', e: 'I smell the flower, blow the candle, then I try. 🌸', y: 'I take a big breath and try. 🌬️', o: 'I take a slow breath before a hard task, then begin.', u: 'I use a calm-down trick before a test, then start with the question I know best.' },
@@ -317,7 +317,7 @@ const HERO_LINES = {
         { category: 'habit', e: 'I finish my part of the game. 🤝', y: 'I finish my part of the team work. 🤝', o: 'I finish my part of every group task on time.', u: 'I finish my part of a group project on time and help others finish theirs.' }
     ],
     Artificer: [
-        { category: 'words', e: 'I make a word picture with one new word. 🖼️', y: 'I make a word picture with {n} new words. 🖼️', o: 'I build a word map for our unit with {N} words.', u: 'I build a word map with {N} words and link them with arrows and examples.' },
+        { category: 'words', e: 'I make a word picture with one new word. 🖼️', y: 'I make a word picture with {n} new words. 🖼️', o: 'I build a word map for one topic with {N} words.', u: 'I build a word map with {N} words and link them with arrows and examples.' },
         { category: 'virtue', reason: 'Focus', e: 'I finish my picture slowly and carefully. ⚙️', y: 'I finish my work like a careful maker. ⚙️', o: 'I work like a craftsperson: step by step until it is finished.', u: 'I plan, make and check my work step by step, like a real engineer.' },
         { category: 'write', e: 'I fix one thing in my picture. 🔧', y: 'I check and fix one thing in my work. 🔧', o: 'I fix one mistake in my work before I hand it in.', u: 'I edit my work: I fix two mistakes and improve one sentence.' }
     ],
@@ -412,7 +412,7 @@ function ladderOaths(s) {
 
 // ─── Class roles: a strength, shared ──────────────────────────────────────────
 const ROLES = [
-    { id: 'word_keeper', icon: '🗝️', title: 'The Word Keeper', category: 'words', e: 'I am our Word Keeper: I say our new words with the class. 🗝️', y: 'I am our Word Keeper: I remind the class of our new words. 🗝️', o: 'I am our Word Keeper: I remind the class of the unit words and check we use them.', u: 'I am our Word Keeper: I run a two-minute word review at the start of each lesson.',
+    { id: 'word_keeper', icon: '🗝️', title: 'The Word Keeper', category: 'words', e: 'I am our Word Keeper: I say our new words with the class. 🗝️', y: 'I am our Word Keeper: I remind the class of our new words. 🗝️', o: 'I am our Word Keeper: I remind the class of the new words and check we use them.', u: 'I am our Word Keeper: I run a two-minute word review at the start of each lesson.',
         fit: s => (s.quizRate != null && s.quizRate >= 0.85) || (s.overall != null && s.overall >= 85) ? 'Strong with words lately — a role to share it.' : '', score: 2.75 },
     { id: 'question_captain', icon: '❓', title: 'The Question Captain', category: 'speak', e: 'I am our Question Captain: I ask “What is it?” in English. ❓', y: 'I am our Question Captain: I ask one good question every lesson. ❓', o: 'I am our Question Captain: I ask a real question every lesson and listen to the answer.', u: 'I am our Question Captain: I ask a follow-up question that makes the class think.',
         fit: s => (s.shining ? 'One of the brightest this month — now they ask, not only answer.' : ''), score: 2.7 },
@@ -445,10 +445,10 @@ function roleOaths(s) {
     }).filter(Boolean);
 }
 
-// ─── Word crafts on the unit's real words ─────────────────────────────────────
+// ─── Word crafts on words the class met ─────────────────────────────────────
 const CRAFTS = [
     { k: 'label', category: 'words', e: 'I draw “{w1}” and say it to a friend. 🖍️', y: 'I draw and label {w1} and {w2}. 🖍️', o: 'I draw a word-picture for “{w1}” and “{w2}” and label it.', u: 'I make a picture-dictionary page for {w1}, {w2} and {w3}, with an example for each.' },
-    { k: 'riddle', category: 'speak', e: 'I play “I spy” with “{w1}”. 🕵️', y: 'I give a clue for “{w1}” and let a friend guess. 🕵️', o: 'I make a riddle for “{w1}” and test my partner.', u: 'I write three riddles for unit words and test the class.' },
+    { k: 'riddle', category: 'speak', e: 'I play “I spy” with “{w1}”. 🕵️', y: 'I give a clue for “{w1}” and let a friend guess. 🕵️', o: 'I make a riddle for “{w1}” and test my partner.', u: 'I write three riddles for new words and test the class.' },
     { k: 'mime', category: 'speak', e: 'I act out “{w2}” for my friends. 🎭', y: 'I act out “{w2}” and let the class guess. 🎭', o: 'I mime “{w2}” and let the class guess it in English.', u: 'I act out “{w2}”, then explain it in English for anyone who did not guess.' },
     { k: 'partner', category: 'words', e: '', y: 'I find a word that goes with “{w3}”. 🔗', o: 'I find an opposite or a partner word for “{w3}”.', u: 'I find a synonym and an opposite for “{w3}” and use both in sentences.' },
     { k: 'everyday', category: 'words', e: 'I say “{w1}” at home every day. 🔁', y: 'I say “{w1}” in English every day this week. 🔁', o: 'I use “{w1}” naturally every day this week.', u: 'I use “{w1}” and “{w2}” in conversation every day this week.' },
@@ -463,7 +463,7 @@ function craftOaths(s) {
         const text = fill(line(s, c), { w1: w(i), w2: w(i + 1), w3: w(i + 2) });
         if (!text || /\{w\d\}/.test(text)) return null;
         return { key: 'craft.' + c.k, spirit: 'quest', category: c.category, text, title: 'The Word-Craft Oath',
-            why: 'Built on this unit’s real words: ' + [w(i), w(i + 1)].filter((v, j, a) => a.indexOf(v) === j).join(', ') + '.', score: 2.35 - i * 0.05 };
+            why: 'Built on words this class has met: ' + [w(i), w(i + 1)].filter((v, j, a) => a.indexOf(v) === j).join(', ') + '.', score: 2.35 - i * 0.05 };
     }).filter(Boolean);
 }
 
@@ -474,7 +474,7 @@ function homeOaths(s) {
     const n = bandCount(s);
     const lines = [
         { k: 'read', category: 'read/listen', e: 'I show our storybook to {aud} and name the pictures. 🏡', y: 'I read our story to {aud}. 🏡', o: 'I read a page of English aloud to {aud}.', u: 'I read an English text to {aud} and explain what it means.' },
-        { k: 'teach', category: 'words', e: 'I teach {aud} one English word. 🏡', y: 'I teach {aud} {n} English words. 🏡', o: 'I teach {aud} {n} English words from this unit.', u: 'I teach {aud} {n} English words from this unit and test them the next day.' },
+        { k: 'teach', category: 'words', e: 'I teach {aud} one English word. 🏡', y: 'I teach {aud} {n} English words. 🏡', o: 'I teach {aud} {n} English words from class.', u: 'I teach {aud} {n} English words from class and test them the next day.' },
         { k: 'greet', category: 'speak', e: 'I say “Good night!” in English at home. 🌙', y: 'I say “good morning” and “good night” in English at home. 🌙', o: 'I speak English at home for five minutes a day.', u: 'I speak only English at home for ten minutes a day.' },
         { k: 'note', category: 'write', e: 'I draw a picture for {aud} and copy one English word on it. 💌', y: 'I write a little English note for {aud}. 💌', o: 'I write a short English message for {aud}.', u: 'I write an English email or letter to {aud} about my week.' }
     ];
@@ -577,7 +577,7 @@ const GROWTH = {
         { category: 'speak', text: 'I use “I think… because…” when I give my answer.' },
         { category: 'virtue', reason: 'Respect', text: 'I say “I agree” or “I don’t agree” politely, in English.' },
         { category: 'write', text: 'I write five sentences about my day with first, then and after that.' },
-        { category: 'words', text: 'I learn the opposites of five adjectives from our unit.' }
+        { category: 'words', text: 'I learn the opposites of five adjectives from class.' }
     ],
     upper: [
         { category: 'speak', text: 'I give a two-minute presentation with a beginning, a middle and an end.' },
@@ -587,7 +587,7 @@ const GROWTH = {
         { category: 'write', text: 'I plan before I write: ideas first, then their order, then the text.' },
         { category: 'read/listen', text: 'I read an English article and summarise it in my own words.' },
         { category: 'read/listen', text: 'I watch an English video without Greek subtitles and note the main points.' },
-        { category: 'words', text: 'I learn three phrasal verbs from our unit and use them in sentences.' },
+        { category: 'words', text: 'I learn three phrasal verbs from class and use them in sentences.' },
         { category: 'habit', text: 'I keep an English learning diary: what I learned and what is still hard.' },
         { category: 'habit', text: 'I find and correct my own mistakes before I ask my teacher.' },
         { category: 'virtue', reason: 'Teamwork', text: 'I lead my group in a project and share out the roles fairly.' },

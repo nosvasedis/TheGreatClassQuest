@@ -377,6 +377,7 @@ button.cf-face:hover{transform:translateY(-6px)}
 .cf-scene.cf-still .cf-star-mark,.cf-scene.cf-still .cf-star-lines{opacity:1}
 .cf-scene.cf-still .cf-star-lines path{stroke-dashoffset:0}
 
+.cf-kindling-title,.cf-kindling-title small{text-shadow:0 1px 2px #0a0d2b,0 0 6px #0a0d2b,0 0 14px #0a0d2b}
 @media(max-width:1180px){.cf-lantern{min-width:78px}.cf-brand h1{font-size:1.1rem}.cf-tools{gap:5px}.cf-tool{width:40px;height:40px}}
 @media(max-height:700px){.cf-sky-words{margin-top:20vh}}
 /* Narrow windows (phones use the Ember Oaths check-in instead, but the scene must not break). */

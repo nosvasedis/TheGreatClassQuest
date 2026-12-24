@@ -551,8 +551,8 @@ async function refreshNotice() {
     if (newest <= mark.told || claiming) return;
     // A tab in the background waits; the computer in use tells it.
     if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-    // Never over the Campfire or the Ember Oaths: the news waits until the class has left them.
-    if (document.querySelector('.cf-scene, .cf-veil, #ember-oaths-modal:not(.hidden)')) {
+    // Never over the Campfire, the Ember Oaths or the quiz show: the news waits until the class has left them.
+    if (document.querySelector('.cf-scene, .cf-veil, #ember-oaths-modal:not(.hidden), #quiz-of-week-modal:not(.hidden)')) {
         clearTimeout(noticeTimer);
         noticeTimer = setTimeout(refreshNotice, 2000);
         return;

@@ -1,9 +1,10 @@
 /**
- * Quiz of the Week lesson focus: which book units, grammar, and words the class
- * practised since the last finished quiz. Pure; no DOM or Firestore.
+ * Quiz of the Week: the saved plan (words, grammar, note) and the prompt made from it; quiz weeks.
+ * What the plan is about comes from features/quizPlan.mjs. Quizzes made before 2027 may carry book
+ * units or pages in their plan: they are still read, never made. Pure; no DOM or Firestore.
  * Covered by tests/quiz-curriculum-core.test.mjs.
  */
-import { cleanCampfireText, lessonThemeFromUnit } from './heroCampfireCore.mjs';
+import { cleanCampfireText } from './heroCampfireCore.mjs';
 import { buildKindsPromptBody, mixTotal } from './quizKindsCore.mjs';
 
 export const QUIZ_WORD_CAP = 16;
@@ -71,38 +72,6 @@ export function targetWeekMonday(isoDate) {
     return formatLocal(date);
 }
 
-export function completedQuizDate(quiz) {
-    if (!quiz) return '';
-    const ts = quiz.completedAt;
-    if (ts && typeof ts.toMillis === 'function') return formatLocal(new Date(ts.toMillis()));
-    if (ts && typeof ts.seconds === 'number') return formatLocal(new Date(ts.seconds * 1000));
-    if (typeof ts === 'string' && ISO_DATE.test(ts.slice(0, 10))) return ts.slice(0, 10);
-    if (quiz.weekKey) return mondayFromIsoWeekKey(quiz.weekKey);
-    return '';
-}
-
-/**
- * History entries practised since the last completed quiz, up to (not including)
- * the target week's Monday. With no previous quiz, only the previous ISO week.
- */
-export function quizReviewWindow(history = [], { lastCompletedDate = '', targetWeekMonday: to = '', lastWeekKey = '' } = {}) {
-    const from = lastCompletedDate || (to ? addDays(to, -7) : '');
-    if (!from || !to) {
-        return { entries: [], from: from || '', to: to || '', sinceWeekKey: lastWeekKey || '', lessonCount: 0 };
-    }
-    const entries = (Array.isArray(history) ? history : []).filter((entry) => (
-        entry && ISO_DATE.test(entry.date || '') && entry.date >= from && entry.date < to
-    ));
-    const lessonCount = new Set(entries.map((entry) => entry.date)).size;
-    return {
-        entries,
-        from,
-        to,
-        sinceWeekKey: lastWeekKey || (lastCompletedDate ? isoWeekKey(lastCompletedDate) : isoWeekKey(from)),
-        lessonCount
-    };
-}
-
 function cleanWord(raw) {
     const word = cleanCampfireText(String(raw ?? ''), 40).replace(/^[\s"'“”‘’(]+|[\s"'“”‘’).,;:!?]+$/g, '');
     const key = word.toLowerCase();
@@ -129,47 +98,6 @@ export function curateQuizWords(sources = [], cap = QUIZ_WORD_CAP) {
     return out;
 }
 
-export function suggestQuizType({ bookKinds = [], grammarPoints = [], words = [] } = {}) {
-    const kinds = (Array.isArray(bookKinds) ? bookKinds : []).filter(Boolean);
-    if (kinds.length && kinds.every((kind) => kind === 'grammar')) return 'grammar';
-    const grammar = (Array.isArray(grammarPoints) ? grammarPoints : []).filter(Boolean);
-    const vocab = (Array.isArray(words) ? words : []).filter(Boolean);
-    if (!grammar.length && vocab.length) return 'vocabulary';
-    if (grammar.length && !vocab.length) return 'grammar';
-    return 'mix';
-}
-
-function pickExamples(atlasWords = [], selectedWords = [], limit = QUIZ_EXAMPLE_CAP) {
-    const selected = new Set(selectedWords.map((word) => String(word).toLowerCase()));
-    const out = [];
-    const seen = new Set();
-    for (const item of (Array.isArray(atlasWords) ? atlasWords : [])) {
-        const word = cleanWord(item?.w || item?.word || '');
-        const example = cleanCampfireText(item?.example || '', 120);
-        if (!word || !example || !selected.has(word.toLowerCase()) || seen.has(word.toLowerCase())) continue;
-        if (!new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(example)) continue;
-        seen.add(word.toLowerCase());
-        out.push({ word, example });
-        if (out.length >= limit) break;
-    }
-    return out;
-}
-
-export function unitDisplayLine(unit = {}) {
-    const title = unit.bigQuestion || unit.theme || unit.title || '';
-    return [unit.bookTitle, unit.unit != null ? `Unit ${unit.unit}` : '', title].filter(Boolean).join(' · ');
-}
-
-export function lessonFocusSummary(focus = {}) {
-    const n = Number(focus.window?.lessonCount) || 0;
-    const week = String(focus.window?.sinceWeekKey || '');
-    const weekLabel = week.replace(/^\d{4}-W/, 'Week ');
-    if (week && n) return `Since last quiz (${weekLabel}): ${n} lesson${n === 1 ? '' : 's'}`;
-    if (week && !n) return `Since last quiz (${weekLabel}): no new lessons yet`;
-    if (n) return `${n} lesson${n === 1 ? '' : 's'} from last week`;
-    return '';
-}
-
 function uniqueStrings(list) {
     const seen = new Set();
     const out = [];
@@ -184,94 +112,8 @@ function uniqueStrings(list) {
     return out;
 }
 
-/**
- * Build the one-tap card model. `units` is atlas metadata for confirmed books;
- * `atlasWords` is the lazy wordlist ({ w, example, page }). Unconfirmed history
- * contributes homework words only — never a guessed book.
- */
-export function buildQuizLessonFocus({
-    entries = [],
-    units = [],
-    atlasWords = [],
-    window: windowMeta = null
-} = {}) {
-    const list = Array.isArray(entries) ? entries : [];
-    const unitLookup = Array.isArray(units) ? units : [];
-    const homeworkWords = list.flatMap((entry) => Array.isArray(entry?.words) ? entry.words : []);
-    const unitMap = new Map();
-    for (const entry of list) {
-        if (!entry || entry.unconfirmed || !entry.bookId || entry.unit == null) continue;
-        const key = `${entry.bookId}:${Number(entry.unit)}`;
-        if (unitMap.has(key)) continue;
-        const meta = unitLookup.find((unit) => unit.bookId === entry.bookId && Number(unit.unit) === Number(entry.unit)) || {};
-        const shaped = lessonThemeFromUnit({
-            kind: meta.kind || 'coursebook',
-            title: meta.title || '',
-            theme: meta.theme || '',
-            grammar: meta.grammar || ''
-        });
-        unitMap.set(key, {
-            bookId: entry.bookId,
-            unit: Number(entry.unit),
-            title: meta.title || '',
-            theme: shaped.theme,
-            grammar: shaped.grammar,
-            bigQuestion: shaped.bigQuestion,
-            bookTitle: meta.bookTitle || '',
-            kind: meta.kind || 'coursebook',
-            extraWords: shaped.extraWords
-        });
-    }
-    const unitList = [...unitMap.values()];
-    const extraWords = unitList.flatMap((unit) => unit.extraWords || []);
-    const atlasList = (Array.isArray(atlasWords) ? atlasWords : []).map((item) => item?.w || item?.word || item);
-    const words = curateQuizWords([homeworkWords, extraWords, atlasList], QUIZ_WORD_CAP);
-    const grammarPoints = uniqueStrings(unitList.map((unit) => unit.grammar));
-    const bookKinds = [...new Set(unitList.map((unit) => unit.kind).filter(Boolean))];
-    const type = suggestQuizType({ bookKinds, grammarPoints, words });
-    const categories = uniqueStrings([
-        ...unitList.map((unit) => unit.bigQuestion || unit.theme || unit.title),
-        ...grammarPoints
-    ]).slice(0, 8);
-    const examples = pickExamples(atlasWords, words, QUIZ_EXAMPLE_CAP);
-    const usable = words.length > 0 || grammarPoints.length > 0;
-    const focus = {
-        source: usable ? 'book-atlas' : 'manual',
-        window: {
-            from: windowMeta?.from || '',
-            to: windowMeta?.to || '',
-            sinceWeekKey: windowMeta?.sinceWeekKey || '',
-            lessonCount: windowMeta?.lessonCount ?? new Set(list.map((entry) => entry?.date).filter(Boolean)).size
-        },
-        units: unitList.map(({ extraWords: _extra, ...unit }) => unit),
-        words,
-        grammarPoints,
-        examples,
-        type,
-        categories,
-        keywords: words.join(', '),
-        note: ''
-    };
-    return focus;
-}
-
 export function hasUsableLessonFocus(focus) {
     return Boolean(focus && ((Array.isArray(focus.words) && focus.words.length) || (Array.isArray(focus.grammarPoints) && focus.grammarPoints.length)));
-}
-
-export function applyWordSelection(focus, selectedWords = null) {
-    if (!focus) return [];
-    const allowed = new Map((focus.words || []).map((word) => [String(word).toLowerCase(), word]));
-    if (!Array.isArray(selectedWords)) return [...allowed.values()];
-    const picked = [];
-    const seen = new Set();
-    for (const raw of selectedWords) {
-        const word = allowed.get(String(raw || '').toLowerCase());
-        if (!word || seen.has(word.toLowerCase())) continue;
-        seen.add(word.toLowerCase());
-        picked.push(word);
-    }
-    return picked;
 }
 
 export function sanitizeLessonFocus(raw = {}) {
@@ -286,7 +128,7 @@ export function sanitizeLessonFocus(raw = {}) {
         bookTitle: cleanCampfireText(unit?.bookTitle, 80),
         kind: cleanCampfireText(unit?.kind, 40)
     })).filter((unit) => unit.bookId);
-    const grammarPoints = uniqueStrings(raw.grammarPoints || []).slice(0, 6);
+    const grammarPoints = uniqueStrings(raw.grammarPoints || []).slice(0, 12);
     const examples = (Array.isArray(raw.examples) ? raw.examples : []).slice(0, QUIZ_EXAMPLE_CAP)
         .map((item) => ({
             word: cleanCampfireText(item?.word, 40),
@@ -299,9 +141,9 @@ export function sanitizeLessonFocus(raw = {}) {
         sinceWeekKey: String(raw.window.sinceWeekKey || '').slice(0, 12),
         lessonCount: Number(raw.window.lessonCount) || 0
     } : { from: '', to: '', sinceWeekKey: '', lessonCount: 0 };
-    const source = ['manual', 'book-pages'].includes(raw.source) ? raw.source : 'book-atlas';
+    const source = ['manual', 'book-pages', 'topics'].includes(raw.source) ? raw.source : 'book-atlas';
     const note = cleanCampfireText(raw.note, 240);
-    // Book pages the teacher chose by hand (features/quizBookPicks.mjs), with a readable label.
+    // Book pages an older plan was made from, with a readable label.
     const picks = (Array.isArray(raw.picks) ? raw.picks : []).slice(0, 3).map((pick) => ({
         bookId: cleanCampfireText(pick?.bookId, 80),
         component: cleanCampfireText(pick?.component, 40) || 'sb',
@@ -316,73 +158,20 @@ export function sanitizeLessonFocus(raw = {}) {
         words,
         grammarPoints,
         examples,
-        type: ['grammar', 'vocabulary', 'mix'].includes(raw.type) ? raw.type : suggestQuizType({
-            bookKinds: units.map((unit) => unit.kind),
-            grammarPoints,
-            words
-        }),
+        type: ['grammar', 'vocabulary', 'mix'].includes(raw.type) ? raw.type : 'mix',
         categories: uniqueStrings(raw.categories || []).slice(0, 8),
         keywords: words.join(', '),
         note
     };
     if (source === 'book-pages') payload.picks = picks;
-    return payload;
-}
-
-export function curriculumFromFocus(focus, {
-    type,
-    note = '',
-    selectedWords = null,
-    categories = [],
-    manualOverride = false
-} = {}) {
-    const words = applyWordSelection(focus, selectedWords);
-    const chosenType = ['grammar', 'vocabulary', 'mix'].includes(type) ? type : (focus?.type || 'mix');
-    const trimmedNote = cleanCampfireText(note, 240);
-    if (manualOverride) {
-        return {
-            type: chosenType,
-            categories: uniqueStrings(categories).slice(0, 12),
-            keywords: trimmedNote,
-            lessonFocus: sanitizeLessonFocus({ ...focus, source: 'manual', words, note: trimmedNote, type: chosenType })
-        };
+    if (source === 'topics') {
+        payload.topics = (Array.isArray(raw.topics) ? raw.topics : []).slice(0, 12)
+            .map((t) => ({ id: cleanCampfireText(t?.id, 40), label: cleanCampfireText(t?.label, 60) })).filter((t) => t.id);
+        payload.grammarIds = uniqueStrings(raw.grammarIds || []).slice(0, 12);
+        payload.met = curateQuizWords([raw.met], QUIZ_WORD_CAP);
+        payload.own = curateQuizWords([raw.own], QUIZ_WORD_CAP);
     }
-    const next = sanitizeLessonFocus({
-        ...focus,
-        source: focus?.source === 'book-pages' ? 'book-pages' : 'book-atlas',
-        words,
-        note: trimmedNote,
-        type: chosenType,
-        categories: (focus?.categories || []).slice(0, 8)
-    });
-    return {
-        type: chosenType,
-        categories: next.categories,
-        keywords: [next.words.join(', '), trimmedNote].filter(Boolean).join('; '),
-        lessonFocus: next
-    };
-}
-
-/**
- * Whether the plan says enough to write a quiz. From lessons or book pages: at least one word or
- * grammar point (or a note). Described by the teacher: what it should cover, or a topic chip;
- * the note for the quiz writer never counts there, it stays optional.
- */
-export function canGenerateQuiz({
-    focus = null,
-    selectedWords = null,
-    categories = [],
-    keywords = '',
-    cover = '',
-    carryCount = 0,
-    manualOverride = false
-} = {}) {
-    if (Number(carryCount) > 0) return true;
-    if (manualOverride) return uniqueStrings(categories).length > 0 || Boolean(cleanCampfireText(cover, 400));
-    const note = cleanCampfireText(keywords, 240);
-    const words = applyWordSelection(focus, selectedWords);
-    const grammar = Array.isArray(focus?.grammarPoints) ? focus.grammarPoints.filter(Boolean) : [];
-    return words.length > 0 || grammar.length > 0 || Boolean(note);
+    return payload;
 }
 
 export function formatQuizFocusForPrompt(focus = {}) {
@@ -395,9 +184,11 @@ export function formatQuizFocusForPrompt(focus = {}) {
     const picks = (Array.isArray(focus.picks) ? focus.picks : []).map((pick) => cleanCampfireText(pick?.label, 160)).filter(Boolean);
     const lines = [];
     if (picks.length) lines.push(`Book pages the class worked on: ${picks.join('; ')}.`);
+    const topics = (Array.isArray(focus.topics) ? focus.topics : []).map((t) => cleanCampfireText(t?.label, 60)).filter(Boolean);
+    if (topics.length) lines.push(`Topics: ${topics.join('; ')}.`);
     if (themes.length) lines.push(`Lesson theme: ${themes.join('; ')}.`);
     if (grammar.length) lines.push(`Grammar: ${grammar.join('; ')}.`);
-    if (words.length) lines.push(`Words the class practised (USE THESE, do not add others): ${words.join(', ')}.`);
+    if (words.length) lines.push(`Words to ask about (USE THESE, do not add others): ${words.join(', ')}.`);
     if (examples.length) {
         lines.push(`Classroom examples: ${examples.map((item) => `${item.word}: ${item.example}`).join(' / ')}.`);
     }
@@ -431,7 +222,7 @@ export function buildQuizGenerationUserPrompt({ curriculum = {}, ageDesc = 'prim
         : curriculum.type === 'vocabulary' ? 'English vocabulary'
             : 'English (grammar and vocabulary mixed)';
     const focus = curriculum.lessonFocus;
-    const grounded = focus && ['book-atlas', 'book-pages'].includes(focus.source) && (hasUsableLessonFocus(focus) || focus.note);
+    const grounded = focus && ['topics', 'book-atlas', 'book-pages'].includes(focus.source) && (hasUsableLessonFocus(focus) || focus.note);
     // A described quiz: what the teacher wants covered leads; older plans kept it in `keywords`.
     const cover = cleanCampfireText(curriculum.cover ?? curriculum.keywords ?? '', 400);
     const note = curriculum.cover != null ? cleanCampfireText(curriculum.note, 240) : '';

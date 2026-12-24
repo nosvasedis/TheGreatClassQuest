@@ -2,7 +2,7 @@
  * The Oath Forge — the personal half of the Ember Oath suggestions. Pure logic, no DOM, no Firestore,
  * no AI: covered by tests/oath-forge.test.mjs.
  *
- * oathSuggestCore.mjs reads the child's signals (stars, scores, quiz, unit words…) and keeps the classic
+ * oathSuggestCore.mjs reads the child's signals (stars, scores, quiz, words met…) and keeps the classic
  * bank. The forge adds the promises that only this child could be offered:
  *  · Passion  — what they love (mined from the teacher's Chronicle notes in English or Greek, or tapped
  *               live in the choosing ceremony): football, dance, animals, Minecraft…
@@ -12,7 +12,7 @@
  *  · Spark    — needs the teacher wrote down (shy, chatty, forgets homework, handwriting…), phrased
  *               as a small brave step, never as a label
  *  · Gift     — a class role that shares a real strength (Word Keeper, Kindness Scout…)
- *  · Quest    — word crafts built on the unit's real words
+ *  · Quest    — word crafts built on words the class met
  *  · Hearth   — English carried home
  *  · Season   — birthday month, fresh start, carnival, Easter, holidays, end of year
  *

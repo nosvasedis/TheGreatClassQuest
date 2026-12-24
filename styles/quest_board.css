@@ -352,7 +352,7 @@
 .qb-test-slip--late .qb-test-slip__kicker { color: #b91c1c; }
 .qb-test-slip__topics { font-size: 0.72rem; font-weight: 700; color: #94a3b8; }
 
-/* next lesson: a clipped notepad (class names shared with Book Atlas recognition) */
+/* next lesson: a clipped notepad */
 #quest-assignment-modal .notebook-container {
     position: relative;
     padding: 6rem 1.2rem 1rem 3.2rem;

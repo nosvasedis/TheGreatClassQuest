@@ -132,19 +132,10 @@ export function buildAdventureLogContext(input = {}) {
         upcoming.push({ kind: 'Test', date: adventureDateKey(latestAssignment.testData.date), title: clean(latestAssignment.testData.title, 120) });
     }
 
-    // Book work: today's history entry is the homework above; the unit the class is in is background.
-    const history = list(classroom.bookPlan?.history).filter(h => !h.unconfirmed && adventureDateKey(h.date) && adventureDateKey(h.date) <= date).sort((a, b) => adventureDateKey(b.date).localeCompare(adventureDateKey(a.date)));
-    const unitEntry = history.find(h => !today(h.date) && (h.theme || h.customTheme || h.unit)) || history.find(h => h.theme || h.customTheme || h.unit);
     const learned = input.learnedToday || {};
     // Homework and trials have their own sections; never let "Next quest" read as learned today.
     const learnedItems = list(learned.items).filter(item => !['homework', 'trial'].includes(item?.source)).map(item => clean(item.detail ? `${item.label}: ${item.detail}` : item.label, 200)).filter(Boolean);
     add('learning', 'English we practised today', learnedItems.length ? [{ activities: learnedItems.slice(0, 6), words: list(learned.words).slice(0, 12).map(w => clean(w, 35)) }] : [], true);
-    add('currentUnit', 'The unit we are working through these days (not proof of what was done today)', unitEntry ? [{
-        book: clean(unitEntry.bookTitle || unitEntry.customTitle || unitEntry.bookId, 100), unit: clean(unitEntry.unit, 60),
-        theme: clean(unitEntry.customTheme || unitEntry.theme, 120), grammar: clean(unitEntry.grammar, 160),
-        words: unique([...list(unitEntry.words), ...(learnedItems.length ? [] : list(learned.words))].map(w => clean(w, 35))).slice(0, 12)
-    }] : [], false);
-
     const runs = scoped(input.questRuns);
     const events = list(input.events).filter(event => {
         const run = runs.find(r => r.eventId === event.id);
@@ -290,7 +281,7 @@ HOW TO TELL IT
 FACT RULES
 - If it is not in "today", it did not happen today. Never invent activities, games, discussions, rituals, reasons, feelings or quotes. Unknown is unknown: say nothing about it.
 - homework was SET today for the next lesson: something to look forward to ("For Monday we will..."). Never say we did it today.
-- currentUnit is the unit we are working through these days: never claim pages, exercises or words were covered today.
+- Never claim that pages, exercises, a unit or a book were covered: the app does not know what the coursebook lesson was.
 - The Hero of the Day is chosen by a fair rotation so everyone gets a turn: name the hero once, warmly, but never give a reason for the choice or imply they were the best.
 - Name only virtues that were recorded today (Teamwork, Creativity, Respect, Focus). Turn the star groups into moments ("Focus carried our lesson") rather than a ledger of who got how many stars. observedAction is the teacher's own note of what happened; you may retell it. ${context.early ? 'Never mention stars, scores, ranks, grades, totals or any numbers.' : 'At most one number on the whole page; never a list of star counts.'}
 - Name at most ${context.early ? 'two' : 'three'} children.
@@ -300,7 +291,7 @@ FACT RULES
 - Never disclose grades, compare or rank classmates or guilds, quote private notes, or infer how someone felt. Use first names (full names only if two classmates share one) and avoid he/she: use the name or "we".
 
 STYLE
-- Speak like children, not like software: no menu names such as Award Stars, Quest Assignment, Scholar's Scroll, Book Atlas, sections, evidence, records or participants. Never do a roll call.
+- Speak like children, not like software: no menu names such as Award Stars, Quest Assignment, Scholar's Scroll, sections, evidence, records or participants. Never do a roll call.
 - Prefer an exact word to a grand one. Avoid clichés ("filled every seat", "set the rhythm", "glowed", "a day to remember") and phrases from the recent diary pages.
 - Read it aloud in your head: if a child would lose their breath or their place, make it shorter.
 

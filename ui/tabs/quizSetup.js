@@ -1,8 +1,9 @@
 /**
  * Teacher Settings → Quiz of the Week.
  * The page leads with where this week's quiz stands (Plan → Create → Check → Play)
- * and what to do next; the plan form below opens when there is something to plan.
- * Wording and pure models: ui/tabs/quizSetupView.mjs.
+ * and what to do next. Below it the plan: topics, words and grammar to tap on the left, and on the right
+ * the ticket that prints what the quiz is about, with the one button that makes it.
+ * Wording and markup: ui/tabs/quizSetupView.mjs. What a plan is: features/quizPlan.mjs.
  */
 import '../../styles/teacher_settings.css';
 import '../../styles/quiz_setup.css';
@@ -12,331 +13,32 @@ import * as utils from '../../utils.js';
 import { showToast } from '../effects.js';
 import { askConfirm } from '../modals/base.js';
 import { canUseFeature } from '../../utils/subscription.js';
-import {
-    applyWordSelection,
-    buildQuizLessonFocus,
-    canGenerateQuiz,
-    completedQuizDate,
-    curriculumFromFocus,
-    hasUsableLessonFocus,
-    lessonFocusSummary,
-    quizReviewWindow,
-    targetWeekMonday,
-    unitDisplayLine
-} from '../../features/quizCurriculumCore.mjs';
+import { targetWeekMonday } from '../../features/quizCurriculumCore.mjs';
+import { buildQuizPlan, canCreateQuiz, choiceFromCurriculum, curriculumFromPlan } from '../../features/quizPlan.mjs';
+import { leagueGrammar, leagueWordTopics } from '../../features/leagueTopics/index.mjs';
+import { loadClassMet } from '../../features/classWordsSource.js';
 import { describeKindMix, quizAgeBand, quizKindMix } from '../../features/quizKindsCore.mjs';
-import {
-    QUIZ_BOOK_PICK_CAP,
-    bookPickLabel,
-    bookPickTargets,
-    cleanBookPick,
-    defaultBookPick,
-    quizBookOptions
-} from '../../features/quizBookPicks.mjs';
-import { BOOK_ATLAS, PART_LABELS, bookPartOptions, syncLessonRow } from '../../features/bookAtlas.mjs';
 import {
     QUIZ_TYPES,
     describeQuizWeek,
     escapeQuizText,
     expectedQuestionCount,
+    pickChipsHtml,
     planSummaryText,
+    planTicketHtml,
     quizFactsHtml,
-    quizSourceTabsHtml,
     quizHistoryHtml,
     quizTrackHtml,
+    topicTilesHtml,
     weekRangeLabel
 } from './quizSetupView.mjs';
-
-// Categories organised by quest level so suggestions are age-appropriate.
-const GRAMMAR_CATEGORIES = {
-    'Pre-Junior': [
-        'Hello / Goodbye',
-        'My Name Is…',
-        'Alphabet & Phonics',
-        'I Am / You Are',
-        'This Is / That Is',
-        'Big / Small',
-        'Have Got (basic)',
-        'Can / Can\'t (basic)',
-        'Singular & Plural (basic)',
-        'What Is This?',
-        'In / On / Under'
-    ],
-    'Junior A': [
-        'Simple Present (I play / she plays)',
-        'Is / Am / Are',
-        'Singular & Plural',
-        'Colors & Shapes',
-        'Yes / No Questions',
-        'Action Verbs (basic)',
-        'Alphabet & Spelling'
-    ],
-    'Junior B': [
-        'Simple Present',
-        'Simple Past (basic — was/were/did)',
-        'Can / Can\'t',
-        'Have / Has',
-        'Articles (a / an)',
-        'Singular & Plural',
-        'Yes / No Questions',
-        'Prepositions (in / on / under)'
-    ],
-    'A': [
-        'Simple Present',
-        'Simple Past',
-        'Present Continuous',
-        'There is / There are',
-        'Articles (a / an / the)',
-        'Prepositions (in / on / at / under / next to)',
-        'Comparatives (bigger, smaller, faster)',
-        'Can / Could',
-        'Wh- Questions (What, Where, Who, When)',
-        'Imperatives',
-        'Possessive Adjectives (my, your, his, her)'
-    ],
-    'B': [
-        'Present Simple & Continuous',
-        'Past Simple & Continuous',
-        'Future (will / going to)',
-        'Prepositions of Time & Place',
-        'Articles',
-        'Comparatives & Superlatives',
-        'Question Formation',
-        'Can / Should / Must',
-        'Conjunctions (and / but / because / so)',
-        'Countable & Uncountable Nouns',
-        'Adverbs of Frequency (always, often, never)'
-    ],
-    'C': [
-        'Present Perfect',
-        'Past Simple vs Present Perfect',
-        'Future Forms (will / going to / present continuous)',
-        '1st Conditional (If … will)',
-        'Modal Verbs (can / could / must / should / might)',
-        'Passive Voice (basic)',
-        'Relative Clauses (who / which / that)',
-        'Prepositions',
-        'Question Tags',
-        'Reported Speech (basic)',
-        'Gerunds vs Infinitives (intro)',
-        'Conjunctions & Connectors'
-    ],
-    'D': [
-        'All Tenses Review',
-        '1st & 2nd Conditionals',
-        'Modal Verbs (full range)',
-        'Passive Voice',
-        'Reported Speech',
-        'Relative Clauses',
-        'Gerunds & Infinitives',
-        'Phrasal Verbs',
-        'Question Formation',
-        'Conjunctions & Discourse Markers',
-        'Emphasis & Inversion'
-    ]
-};
-
-const VOCABULARY_CATEGORIES = {
-    'Pre-Junior': [
-        'Colors & Shapes',
-        'Numbers (1–20)',
-        'Animals & Pets',
-        'Family & Friends',
-        'Body Parts',
-        'Toys & Games',
-        'Food & Drinks',
-        'Clothes',
-        'Classroom Objects',
-        'Weather (basic)',
-        'Happy / Sad / Tired'
-    ],
-    'Junior A': [
-        'Animals',
-        'Colors & Shapes',
-        'Numbers (1–20)',
-        'Body Parts',
-        'Classroom Objects',
-        'Toys & Games',
-        'Food (basic)',
-        'Family Members',
-        'Action Verbs (basic)'
-    ],
-    'Junior B': [
-        'Animals (farm, wild, pets)',
-        'Food & Drinks',
-        'Classroom Objects',
-        'Body Parts',
-        'Family & Friends',
-        'Colors & Numbers',
-        'Daily Actions (eat, sleep, play, run)',
-        'Clothes',
-        'Weather & Seasons (basic)'
-    ],
-    'A': [
-        'Animals',
-        'Food & Drinks',
-        'Weather & Seasons',
-        'Sports & Hobbies',
-        'House & Rooms',
-        'Means of Transport',
-        'School Subjects',
-        'Daily Routines',
-        'Clothes & Accessories',
-        'Feelings & Emotions (basic)',
-        'Days, Months & Time'
-    ],
-    'B': [
-        'Food & Nutrition',
-        'Sports & Hobbies',
-        'Transport & Travel',
-        'Jobs & Professions',
-        'Nature & Environment',
-        'Health & Body',
-        'Technology (basic — computer, phone, internet)',
-        'Holidays & Celebrations',
-        'Emotions & Personality',
-        'Shopping & Money',
-        'House & Furniture',
-        'Daily Routines'
-    ],
-    'C': [
-        'Environment & Nature',
-        'Technology & Media',
-        'Sports & Fitness',
-        'Travel & Tourism',
-        'Health & Medicine',
-        'Jobs & Careers',
-        'Food & Nutrition',
-        'Emotions & Character Traits',
-        'Culture & Traditions',
-        'Clothes & Fashion',
-        'Science & Discovery',
-        'Social Media & Communication'
-    ],
-    'D': [
-        'Environment & Climate Change',
-        'Technology & Innovation',
-        'Global Issues & Current Events',
-        'Health & Medicine',
-        'Media & Communication',
-        'Arts & Culture',
-        'Science & Discovery',
-        'Society & Everyday Life',
-        'Business & Economy (basic)',
-        'Idioms & Everyday Expressions',
-        'Academic & Formal Vocabulary',
-        'Compound Words & Word Formation'
-    ]
-};
-
-const MIX_CATEGORIES = {
-    'Pre-Junior': [
-        'Alphabet & Phonics',
-        'Animals & Pets',
-        'I Am / You Are',
-        'Colors & Numbers',
-        'Have Got',
-        'Family & Friends',
-        'Can / Can\'t',
-        'Food & Drinks',
-        'In / On / Under',
-        'Hello / Goodbye',
-        'Action Words'
-    ],
-    'Junior A': [
-        'Animals',
-        'Colors & Shapes',
-        'Classroom Objects',
-        'Is / Am / Are',
-        'Family Members',
-        'Body Parts',
-        'Simple Present',
-        'Food (basic)',
-        'Singular & Plural'
-    ],
-    'Junior B': [
-        'Animals',
-        'Food & Drinks',
-        'Simple Present',
-        'Can / Can\'t',
-        'Family & Friends',
-        'Body Parts',
-        'Daily Actions',
-        'Clothes',
-        'Have / Has',
-        'Weather & Seasons (basic)'
-    ],
-    'A': [
-        'Animals',
-        'Food & Drinks',
-        'Weather & Seasons',
-        'Simple Past',
-        'Present Continuous',
-        'Sports & Hobbies',
-        'Daily Routines',
-        'Prepositions',
-        'Means of Transport',
-        'Comparatives'
-    ],
-    'B': [
-        'Past Simple & Continuous',
-        'Future Forms',
-        'Food & Travel',
-        'Sports & Hobbies',
-        'Comparatives & Superlatives',
-        'Jobs & Professions',
-        'Modal Verbs (can / should / must)',
-        'Health & Body',
-        'Question Formation',
-        'Nature & Environment'
-    ],
-    'C': [
-        'All Tenses',
-        'Environment & Nature',
-        '1st Conditional',
-        'Technology & Media',
-        'Modal Verbs',
-        'Travel & Tourism',
-        'Passive Voice (basic)',
-        'Health & Medicine',
-        'Relative Clauses',
-        'Sports & Fitness',
-        'Emotions & Character Traits'
-    ],
-    'D': [
-        'Modal Verbs',
-        'Passive Voice',
-        'Global Issues',
-        'Reported Speech',
-        'Idioms & Expressions',
-        'Conditionals',
-        'Technology & Innovation',
-        'Phrasal Verbs',
-        'Gerunds & Infinitives',
-        'Media & Society',
-        'Academic Vocabulary',
-        'Arts & Culture'
-    ]
-};
-
-function getCategoriesForType(type, level) {
-    const lvl = level || 'A';
-    if (type === 'grammar') return GRAMMAR_CATEGORIES[lvl] || GRAMMAR_CATEGORIES['A'];
-    if (type === 'vocabulary') return VOCABULARY_CATEGORIES[lvl] || VOCABULARY_CATEGORIES['A'];
-    return MIX_CATEGORIES[lvl] || MIX_CATEGORIES['A'];
-}
 
 // ── Page state (one page, re-rendered whenever the header class changes) ──
 let listenersBound = false;
 let renderToken = 0;
-let lessonFocus = null;
-// Where the questions come from: 'lessons' (since the last quiz), 'book' (chosen pages) or 'own' (described).
-let source = 'own';
-let bookRows = [];
-let bookFocus = null;
-let bookToken = 0;
-let bookTimer = null;
-let bookSavedWords = null;
+// What the teacher has tapped and typed for the class on screen (see features/quizPlan.mjs).
+let choice = choiceFromCurriculum(null);
+let metWords = [];
 let planOpen = true;
 let currentQuiz = null;
 let generatingClassId = null;
@@ -386,223 +88,7 @@ function nextLessonThisWeek(classData) {
     return null;
 }
 
-/**
- * Words, units and grammar for a list of book places ({ bookId, unit, component, pages }).
- * Every wordlist is read at once, so the card fills in quickly.
- */
-async function focusFromTargets(targets, windowMeta = null, { byUnit = false } = {}) {
-    const { BOOK_ATLAS: atlas, describeUnit, getUnitWords, wordLessonTargets } = await import('../../features/bookAtlas.mjs');
-    const loads = new Map();
-    const units = [];
-    const seenUnits = new Set();
-    // The Student's Book carries the words; the same book's activity book or companion only adds words when
-    // no Student's Book of it was chosen.
-    const wordTargets = new Set(wordLessonTargets(targets, { byUnit }));
-    for (const target of targets) {
-        if (!target?.bookId || target.unit == null) continue;
-        const pages = Array.isArray(target.pages) ? target.pages : [];
-        const key = `${target.bookId}:${Number(target.unit)}:${target.component || 'sb'}:${pages.join(',')}:${target.lessonCode || ''}`;
-        if (wordTargets.has(target) && !loads.has(key)) {
-            loads.set(key, getUnitWords(target.bookId, target.unit, {
-                component: target.component || 'sb',
-                pages,
-                lessonCode: target.lessonCode || null,
-                limit: 24
-            }).catch(() => []));
-        }
-        const unitKey = `${target.bookId}:${Number(target.unit)}`;
-        if (seenUnits.has(unitKey)) continue;
-        seenUnits.add(unitKey);
-        const book = atlas.find((item) => item.id === target.bookId);
-        const unit = describeUnit(atlas, target.bookId, target.unit);
-        units.push({
-            bookId: target.bookId,
-            unit: Number(target.unit),
-            title: unit?.title || '',
-            theme: unit?.theme || '',
-            grammar: unit?.grammar || '',
-            kind: book?.kind || 'coursebook',
-            bookTitle: book?.title || ''
-        });
-    }
-    const atlasWords = (await Promise.all(loads.values())).flat();
-    return { units, atlasWords, windowMeta };
-}
-
-// ── Lesson focus: what the class practised since the last finished quiz ──
-async function loadLessonFocus(classId) {
-    if (!classId) return null;
-    try {
-        const { getClassBookPlan } = await import('../../features/bookProgress.js');
-        const { getQuizHistory } = await quizActions();
-        const today = utils.getLocalIsoDateString();
-        const monday = targetWeekMonday(today);
-        const completed = await getQuizHistory(classId, 5);
-        const previous = completed.find((quiz) => {
-            const date = completedQuizDate(quiz);
-            return date && date < monday;
-        });
-        const window = quizReviewWindow(getClassBookPlan(classId).history || [], {
-            lastCompletedDate: previous ? completedQuizDate(previous) : '',
-            targetWeekMonday: monday,
-            lastWeekKey: previous?.weekKey || ''
-        });
-        const targets = window.entries
-            .filter((entry) => !entry.unconfirmed && entry.bookId && entry.unit != null)
-            .map((entry) => ({
-                bookId: entry.bookId,
-                unit: entry.unit,
-                component: entry.component || 'sb',
-                pages: Array.isArray(entry.pages) && entry.pages.length ? entry.pages : (entry.page ? [entry.page] : []),
-                lessonCode: entry.lessonCode || null
-            }));
-        const { units, atlasWords } = await focusFromTargets(targets, null, { byUnit: true });
-        const focus = buildQuizLessonFocus({ entries: window.entries, units, atlasWords, window });
-        return hasUsableLessonFocus(focus) ? focus : null;
-    } catch (error) {
-        console.warn('Could not load quiz lesson focus:', error);
-        return null;
-    }
-}
-
-// ── Book pages chosen by the teacher ──
-function classBookContext() {
-    const classData = selectedClass();
-    return { bookPlan: classData?.bookPlan || {}, league: classData?.questLevel || '' };
-}
-
-function rowFromPick(pick) {
-    const clean = cleanBookPick(pick || {});
-    if (!clean) return null;
-    return { bookId: clean.bookId, component: clean.component, unit: clean.unit ? String(clean.unit) : '', pageText: clean.pageText, unitAuto: false, pagesAuto: false };
-}
-
-function freshBookRow() {
-    return rowFromPick(defaultBookPick(classBookContext())) || { bookId: BOOK_ATLAS[0]?.id || '', component: 'sb', unit: '', pageText: '', unitAuto: false, pagesAuto: false };
-}
-
-function bookRowHtml(row, index) {
-    const options = quizBookOptions(classBookContext());
-    const suggested = options.filter((o) => o.suggested);
-    const others = options.filter((o) => !o.suggested);
-    const opt = (o) => `<option value="${escapeQuizText(o.id)}"${o.id === row.bookId ? ' selected' : ''}>${escapeQuizText(o.title)}${o.kind === 'grammar' ? ' (grammar)' : ''}</option>`;
-    const bookSelect = suggested.length && others.length
-        ? `<optgroup label="This class's books">${suggested.map(opt).join('')}</optgroup><optgroup label="Other books">${others.map(opt).join('')}</optgroup>`
-        : options.map(opt).join('');
-    const book = BOOK_ATLAS.find((b) => b.id === row.bookId);
-    const parts = bookPartOptions(book || null);
-    const units = book?.units || [];
-    const label = bookPickLabel(row);
-    const complete = bookPickTargets(row).length > 0;
-    return `
-        <div class="qwk-bookrow" data-row="${index}">
-            <label class="qwk-bookrow__field qwk-bookrow__field--book"><span>Book</span>
-                <select class="ts-input" data-field="bookId" aria-label="Book">${bookSelect}</select></label>
-            ${parts.length > 1 ? `<label class="qwk-bookrow__field qwk-bookrow__field--part"><span>Part</span>
-                <select class="ts-input" data-field="component" aria-label="Part of the book">${parts.map((part) => `<option value="${part}"${part === row.component ? ' selected' : ''}>${escapeQuizText(PART_LABELS[part] || part)}</option>`).join('')}</select></label>` : ''}
-            <label class="qwk-bookrow__field qwk-bookrow__field--unit"><span>Unit</span>
-                <select class="ts-input" data-field="unit" aria-label="Unit"><option value="">Pages only</option>${units.map((unit) => `<option value="${unit.n}"${String(unit.n) === String(row.unit) ? ' selected' : ''}>${unit.n}${unit.title ? ` · ${escapeQuizText(unit.title)}` : ''}</option>`).join('')}</select></label>
-            <label class="qwk-bookrow__field qwk-bookrow__field--pages"><span>Pages</span>
-                <input class="ts-input" data-field="pageText" inputmode="numeric" autocomplete="off" placeholder="e.g. 30-35" value="${escapeQuizText(row.pageText)}" aria-label="Pages"></label>
-            ${bookRows.length > 1 ? `<button type="button" class="qwk-bookrow__remove" data-remove-row="${index}" title="Remove this book" aria-label="Remove this book"><i class="fas fa-xmark"></i></button>` : ''}
-            <p class="qwk-bookrow__hint${complete ? '' : ' is-empty'}"><i class="fas ${complete ? 'fa-bookmark' : 'fa-circle-info'}" aria-hidden="true"></i> ${complete ? escapeQuizText(label) : 'Choose a unit, or type the pages (for example 30-35).'}</p>
-        </div>`;
-}
-
-function renderBookRows() {
-    const wrap = $('qwk-book-rows');
-    if (!wrap) return;
-    wrap.innerHTML = bookRows.map(bookRowHtml).join('');
-    show($('qwk-book-add'), bookRows.length < QUIZ_BOOK_PICK_CAP);
-}
-
-function bookPicks() {
-    return bookRows
-        .map((row) => cleanBookPick(row))
-        .filter((pick) => pick && bookPickTargets(pick).length)
-        .map((pick) => ({ ...pick, label: bookPickLabel(pick) }));
-}
-
-/** Read the chosen pages again (after a short pause in typing) and show their words and grammar. */
-function queueBookFocus({ delay = 300 } = {}) {
-    clearTimeout(bookTimer);
-    bookTimer = setTimeout(refreshBookFocus, delay);
-}
-
-async function refreshBookFocus() {
-    const token = ++bookToken;
-    const picks = bookPicks();
-    const status = $('qwk-book-status');
-    if (!picks.length) {
-        bookFocus = null;
-        if (source === 'book') renderFocusCard(null);
-        if (status) status.textContent = '';
-        show(status, false);
-        updateGoSummary();
-        return;
-    }
-    if (status) status.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Reading those pages…';
-    show(status, true);
-    const targets = picks.flatMap((pick) => bookPickTargets(pick));
-    const { units, atlasWords } = await focusFromTargets(targets);
-    if (token !== bookToken) return;
-    const focus = buildQuizLessonFocus({
-        entries: targets.map((target) => ({ bookId: target.bookId, unit: target.unit })),
-        units,
-        atlasWords,
-        window: null
-    });
-    focus.source = 'book-pages';
-    focus.picks = picks;
-    bookFocus = focus;
-    const usable = hasUsableLessonFocus(focus);
-    if (status) {
-        status.innerHTML = usable
-            ? ''
-            : '<i class="fas fa-circle-info" aria-hidden="true"></i> This book has no word list in the app. Write what to practise in the note below, and the quiz writer uses the pages and their grammar.';
-    }
-    show(status, !usable);
-    if (source === 'book') {
-        // A saved plan brings back its ticks; otherwise words the teacher unticked stay unticked.
-        const unticked = new Set([...document.querySelectorAll('#qwk-lesson-words .qwk-lesson-word')]
-            .filter((input) => !input.checked).map((input) => input.value.toLowerCase()));
-        const keep = bookSavedWords || focus.words.filter((word) => !unticked.has(String(word).toLowerCase()));
-        bookSavedWords = null;
-        renderFocusCard(focus, keep);
-    }
-    updateGoSummary();
-}
-
-function onBookRowChange(event) {
-    const field = event.target.closest('[data-field]');
-    const rowEl = event.target.closest('.qwk-bookrow');
-    if (!field || !rowEl) return;
-    const index = Number(rowEl.dataset.row);
-    const row = bookRows[index];
-    if (!row) return;
-    const key = field.dataset.field;
-    row[key] = field.value;
-    let change = key === 'pageText' ? 'pages' : key === 'component' ? 'part' : key;
-    if (key === 'bookId') {
-        const book = BOOK_ATLAS.find((b) => b.id === row.bookId);
-        row.component = bookPartOptions(book || null)[0] || 'sb';
-        row.unit = '';
-        row.pageText = '';
-        row.unitAuto = false;
-        row.pagesAuto = false;
-        change = 'book';
-    }
-    Object.assign(row, syncLessonRow(row, change));
-    // Re-draw the row only once the teacher has finished with a field, never mid-typing.
-    if (event.type === 'change') {
-        renderBookRows();
-        queueBookFocus({ delay: 0 });
-    } else {
-        queueBookFocus();
-    }
-}
-
-// ── Remembered per-class choices// ── Remembered per-class choices for the two switches ──
+// ── Remembered per-class choices for the two switches ──
 const QOW_PREF_PREFIX = 'gcq_qow_pref_';
 
 function readQuizPref(classId, key) {
@@ -621,122 +107,60 @@ function writeQuizPref(classId, key, value) {
     }
 }
 
-// ── Plan form pieces ──
-function selectedType() {
-    return $('qwk-type')?.querySelector('[aria-checked="true"]')?.dataset.type || 'mix';
+// ── The plan: what is tapped on the left is printed on the ticket on the right ──
+const league = () => selectedClass()?.questLevel || 'A';
+const currentPlan = () => buildQuizPlan({ league: league(), ...choice });
+
+function toggleIn(list, id) {
+    return list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+}
+
+/** Draws the shelves for this class (on arrival, or when a saved plan comes back). */
+function renderShelves() {
+    const { fresh, earlier } = leagueGrammar(league());
+    $('qwk-topics').innerHTML = topicTilesHtml(leagueWordTopics(league()), choice.topicIds);
+    $('qwk-met').innerHTML = pickChipsHtml(metWords.map((w) => ({ id: w, label: w })), choice.metWords, 'met');
+    show($('qwk-met-shelf'), metWords.length > 0);
+    $('qwk-grammar').innerHTML = pickChipsHtml(fresh, choice.grammarIds, 'grammar');
+    $('qwk-grammar-earlier').innerHTML = pickChipsHtml(earlier, choice.grammarIds, 'grammar');
+    show($('qwk-grammar-more'), earlier.length > 0);
+    setEarlierOpen(earlier.some((g) => choice.grammarIds.includes(g.id)));
+    $('qwk-own').value = choice.own;
+    $('qwk-note').value = choice.note;
+    renderTicket();
+}
+
+function setEarlierOpen(open) {
+    $('qwk-grammar-earlier').hidden = !open;
+    $('qwk-grammar-more').setAttribute('aria-expanded', String(open));
+}
+
+/** Only the ticket is redrawn while the teacher chooses, so nothing they are touching moves. */
+function renderTicket() {
+    const classData = selectedClass();
+    const body = $('qwk-ticket-body');
+    if (!classData || !body) return;
+    const plan = currentPlan();
+    const count = expectedQuestionCount(enrolledCount(classData.id));
+    const carried = selectedCarryQuestions().length;
+    // The formats the quiz writer will use for this league (younger leagues hear and see more).
+    const mix = quizKindMix({ count: Math.max(0, count - carried), band: quizAgeBand(utils.getAgeCategoryForLeague(classData.questLevel)), type: plan.type });
+    body.innerHTML = planTicketHtml(plan, { count, carried, formats: describeKindMix(mix) });
+    renderTypePicker(plan.type);
+    const met = $('qwk-met-all');
+    if (met) met.textContent = metWords.every((w) => choice.metWords.includes(w)) ? 'Take none' : 'Take all';
+    const ok = canCreateQuiz(plan, carried);
+    $('quiz-generate-btn')?.classList.toggle('is-waiting', !ok);
+    if (ok) show($('quiz-validation-msg'), false);
 }
 
 function renderTypePicker(type) {
     const wrap = $('qwk-type');
     if (!wrap) return;
-    wrap.innerHTML = QUIZ_TYPES.map((t) => `
-        <button type="button" role="radio" class="qwk-type__opt" data-type="${t.id}" aria-checked="${t.id === type}">
-            <span class="qwk-type__icon" aria-hidden="true">${t.icon}</span>
-            <span class="qwk-type__label">${t.label}</span>
-            <span class="qwk-type__hint">${t.hint}</span>
-        </button>`).join('');
-}
-
-function renderCategories(savedCategories = null) {
-    const wrap = $('quiz-categories-chips');
-    if (!wrap) return;
-    const keep = new Set(savedCategories || [...wrap.querySelectorAll('.quiz-category-checkbox:checked')].map((cb) => cb.value));
-    const level = selectedClass()?.questLevel || 'A';
-    const categories = getCategoriesForType(selectedType(), level);
-    wrap.innerHTML = categories.map((cat) => `
-        <label class="qwk-chip">
-            <input type="checkbox" value="${escapeQuizText(cat)}" class="qwk-chip__input quiz-category-checkbox"${keep.has(cat) ? ' checked' : ''} />
-            <span>${escapeQuizText(cat)}</span>
-        </label>`).join('');
-}
-
-/** The focus the plan uses now: the lessons since the last quiz, the chosen pages, or none (described). */
-function activeFocus() {
-    if (source === 'lessons') return lessonFocus;
-    if (source === 'book') return bookFocus;
-    return null;
-}
-
-/** Units, grammar and word chips of a focus (shared by "Since the last quiz" and "Choose book pages"). */
-function renderFocusCard(focus, preselectedWords = null) {
-    const units = $('qwk-lesson-units');
-    const grammar = $('qwk-lesson-grammar');
-    const words = $('qwk-lesson-words');
-    show($('qwk-focus'), Boolean(focus) && (source === 'lessons' || source === 'book'));
-    if (!focus) {
-        if (units) units.innerHTML = '';
-        if (grammar) grammar.innerHTML = '';
-        if (words) words.innerHTML = '';
-        return;
+    if (!wrap.children.length) {
+        wrap.innerHTML = QUIZ_TYPES.map((t) => `<button type="button" role="radio" class="qwk-type__opt" data-type="${t.id}" title="${t.hint}">${t.label}</button>`).join('');
     }
-    const windowEl = $('qwk-lesson-window');
-    if (windowEl && source === 'lessons') windowEl.textContent = lessonFocusSummary(focus);
-    if (units) {
-        units.innerHTML = (focus.units || []).map((unit) => (
-            `<p class="qwk-lesson__unit"><i class="fas fa-bookmark" aria-hidden="true"></i> ${escapeQuizText(unitDisplayLine(unit))}</p>`
-        )).join('');
-        show(units, source === 'lessons');
-    }
-    if (grammar) {
-        grammar.innerHTML = (focus.grammarPoints || []).map((point) => (
-            `<span class="qwk-grammar"><i class="fas fa-spell-check" aria-hidden="true"></i> ${escapeQuizText(point)}</span>`
-        )).join('');
-        show(grammar, (focus.grammarPoints || []).length > 0);
-    }
-    const selected = new Set((preselectedWords || focus.words || []).map((word) => String(word).toLowerCase()));
-    if (words) {
-        words.innerHTML = (focus.words || []).map((word) => `
-            <label class="qwk-chip">
-                <input type="checkbox" value="${escapeQuizText(word)}" class="qwk-chip__input qwk-lesson-word"${selected.has(word.toLowerCase()) ? ' checked' : ''} />
-                <span>${escapeQuizText(word)}</span>
-            </label>`).join('');
-    }
-    show($('qwk-words-block'), (focus.words || []).length > 0);
-    updateGoSummary();
-}
-
-function selectedLessonWords() {
-    const focus = activeFocus();
-    const boxes = document.querySelectorAll('#qwk-lesson-words .qwk-lesson-word');
-    if (!boxes.length) return applyWordSelection(focus, null);
-    return applyWordSelection(focus, [...boxes].filter((input) => input.checked).map((input) => input.value));
-}
-
-function selectedCategories() {
-    return [...document.querySelectorAll('.quiz-category-checkbox:checked')].map((cb) => cb.value);
-}
-
-function renderSourceMode({ preselectedWords = null } = {}) {
-    const lessonsReady = hasUsableLessonFocus(lessonFocus);
-    if (source === 'lessons' && !lessonsReady) source = 'book';
-    const tabs = $('qwk-source');
-    if (tabs) tabs.innerHTML = quizSourceTabsHtml(source, { lessonsReady });
-    show($('qwk-lesson'), source === 'lessons');
-    show($('qwk-book'), source === 'book');
-    show($('qwk-topics'), source === 'own');
-    if (source === 'book') {
-        if (!bookRows.length) {
-            const row = freshBookRow();
-            if (row) bookRows = [row];
-        }
-        renderBookRows();
-        if (bookFocus) renderFocusCard(bookFocus, preselectedWords);
-        else {
-            renderFocusCard(null);
-            queueBookFocus({ delay: 0 });
-        }
-    } else if (source === 'lessons') {
-        renderFocusCard(lessonFocus, preselectedWords);
-    } else {
-        renderFocusCard(null);
-    }
-    const note = $('quiz-keywords');
-    if (note) {
-        note.placeholder = source === 'own'
-            ? 'e.g. keep sentences short, no spelling questions'
-            : 'e.g. include was / were, keep the sentences short';
-    }
-    updateGoSummary();
+    [...wrap.children].forEach((b) => b.setAttribute('aria-checked', String(b.dataset.type === type)));
 }
 
 // ── Last week's missed questions (optional) ──
@@ -791,7 +215,7 @@ async function loadCarryCandidates(classId, preselectedIds = null) {
         carryCandidates = [];
     }
     renderCarryList(preselectedIds);
-    updateGoSummary();
+    renderTicket();
 }
 
 function selectedCarryQuestions() {
@@ -832,7 +256,7 @@ function renderWeek() {
     const actions = new Set(model.actions);
     const reviewBtn = $('quiz-review-btn');
     show(reviewBtn, actions.has('review') || actions.has('edit'));
-    reviewBtn?.classList.toggle('ts-btn--quiet', !actions.has('review'));
+    reviewBtn?.classList.toggle('gcq-btn--quiet', !actions.has('review'));
     const reviewLabel = $('quiz-review-btn-label');
     if (reviewLabel) reviewLabel.textContent = actions.has('review') ? 'Check & approve' : 'Read & edit the questions';
     reviewBtn?.querySelector('i')?.setAttribute('class', actions.has('review') ? 'fas fa-eye' : 'fas fa-pen-to-square');
@@ -885,42 +309,8 @@ function renderPlan() {
     if (label) label.textContent = generating ? 'Creating…' : hasQuestions ? 'Make new questions' : 'Create the quiz';
     const replace = $('qwk-replace-note');
     show(replace, hasQuestions && !generating);
-    const replaceText = replace?.querySelector('span');
-    if (replaceText) replaceText.textContent = `This replaces the ${currentQuiz?.questions?.length || 0} questions you have now.`;
-    updateGoSummary();
-}
-
-function updateGoSummary() {
-    const el = $('qwk-go-summary');
-    const classData = selectedClass();
-    if (!el || !classData) return;
-    const count = expectedQuestionCount(enrolledCount(classData.id));
-    const parts = [`About ${count} questions`, QUIZ_TYPES.find((t) => t.id === selectedType())?.label || ''];
-    if (source === 'own') {
-        const n = selectedCategories().length;
-        if (n) parts.push(`${n} topic${n === 1 ? '' : 's'}`);
-    } else {
-        if (source === 'book') {
-            const picks = bookPicks();
-            if (picks.length) parts.push(picks.length === 1 ? picks[0].label : `${picks.length} books`);
-        }
-        const n = selectedLessonWords().length;
-        if (n) parts.push(`${n} word${n === 1 ? '' : 's'}`);
-    }
-    const carried = selectedCarryQuestions().length;
-    if (carried) parts.push(`${carried} back from last time`);
-    // The formats the AI will write for this league (younger leagues hear and see more).
-    const mix = quizKindMix({
-        count: Math.max(0, count - carried),
-        band: quizAgeBand(utils.getAgeCategoryForLeague(classData.questLevel)),
-        type: selectedType()
-    });
-    const formats = describeKindMix(mix);
-    if (formats) parts.push(formats);
-    el.textContent = parts.filter(Boolean).join(' · ');
-    const words = $('qwk-words-count');
-    const focus = activeFocus();
-    if (words && focus) words.textContent = `${selectedLessonWords().length} of ${(focus.words || []).length}`;
+    if (replace) replace.textContent = `This replaces the ${currentQuiz?.questions?.length || 0} questions you have now.`;
+    renderTicket();
 }
 
 async function renderHistory(classId) {
@@ -964,7 +354,6 @@ async function syncToHeaderClass() {
     show($('quiz-validation-msg'), false);
     if (!classData) {
         currentQuiz = null;
-        lessonFocus = null;
         return;
     }
     const classId = classData.id;
@@ -980,42 +369,17 @@ async function syncToHeaderClass() {
         meta.textContent = [classData.questLevel, schedule, time].filter(Boolean).join(' · ');
     }
 
-    const [focus, quiz] = await Promise.all([
-        loadLessonFocus(classId),
+    const [met, quiz] = await Promise.all([
+        loadClassMet(classId).catch(() => ({ words: [] })),
         quizActions().then(({ getQuizForClass }) => getQuizForClass(classId)).catch(() => null)
     ]);
     if (token !== renderToken) return;
-    lessonFocus = focus;
+    metWords = met.words.map((w) => w.w).slice(0, 16);
     currentQuiz = quiz;
-
-    const c = quiz?.curriculum || null;
-    const saved = c?.lessonFocus || null;
-    const lessonsReady = hasUsableLessonFocus(focus);
-    // A saved plan reopens as it was made; a new one starts from the lessons, then the class book.
-    bookRows = [];
-    bookFocus = null;
-    bookSavedWords = null;
-    let preselected = null;
-    if (saved?.source === 'book-pages') {
-        source = 'book';
-        bookRows = (saved.picks || []).map(rowFromPick).filter(Boolean);
-        bookSavedWords = saved.words || null;
-    } else if (saved?.source === 'book-atlas' && lessonsReady) {
-        source = 'lessons';
-        preselected = saved.words || null;
-    } else if (c) {
-        source = 'own';
-    } else {
-        source = lessonsReady ? 'lessons' : (classData.bookPlan?.currentBookId ? 'book' : 'own');
-    }
-    renderTypePicker(c?.type || focus?.type || 'mix');
-    const cover = $('quiz-cover');
-    // Older described plans kept what to cover in `keywords`.
-    if (cover) cover.value = c && !saved ? (c.cover ?? c.keywords ?? '') : (c?.cover || '');
-    const note = $('quiz-keywords');
-    if (note) note.value = c ? (saved ? (saved.note || '') : (c.cover != null ? (c.note || '') : '')) : '';
-    renderCategories(c?.categories || []);
-    renderSourceMode({ preselectedWords: preselected });
+    // A saved plan reopens as it was made; a new one starts empty, so nothing is guessed.
+    choice = choiceFromCurriculum(quiz?.curriculum, league());
+    metWords = [...new Set([...choice.metWords, ...metWords])];
+    renderShelves();
 
     // This week's saved choice wins, otherwise the teacher's last choice for this class.
     const savedCarry = Array.isArray(quiz?.carryForward) ? quiz.carryForward : null;
@@ -1046,37 +410,18 @@ async function generate() {
     const classData = selectedClass();
     if (!classData || generatingClassId) return;
     const classId = classData.id;
-    const type = selectedType();
-    const categories = source === 'own' ? selectedCategories() : [];
-    const note = $('quiz-keywords')?.value?.trim() || '';
-    const cover = $('quiz-cover')?.value?.trim() || '';
+    const plan = currentPlan();
     const carryForward = selectedCarryQuestions();
     const reviewBeforeLive = Boolean($('quiz-review-toggle')?.checked);
-    const manualOverride = source === 'own';
-    const focus = activeFocus();
-    const selectedWords = selectedLessonWords();
-    if (source === 'book' && !focus) {
-        const warnEl = $('quiz-validation-msg');
-        if (warnEl) warnEl.textContent = bookPicks().length ? 'Still reading those pages. Try again in a moment.' : 'Choose a unit or type the pages the quiz should cover.';
-        show(warnEl, true);
-        return;
-    }
-    const curriculum = manualOverride
-        ? { type, categories, keywords: cover, cover, note, lessonFocus: null }
-        : curriculumFromFocus(focus, { type, note, selectedWords });
-
     const warn = $('quiz-validation-msg');
-    if (!canGenerateQuiz({ focus, selectedWords, categories, keywords: note, cover, carryCount: carryForward.length, manualOverride })) {
-        if (warn) {
-            warn.textContent = manualOverride
-                ? 'Write what the quiz should cover, or tap at least one topic.'
-                : 'Keep at least one word or write a note so the quiz has something to ask about.';
-        }
+    if (!canCreateQuiz(plan, carryForward.length)) {
+        if (warn) warn.textContent = 'Tap a topic, or write what the quiz is about.';
         show(warn, true);
-        if (manualOverride) $('quiz-cover')?.focus();
+        $('qwk-topics')?.querySelector('button')?.focus();
         return;
     }
     show(warn, false);
+    const curriculum = curriculumFromPlan(plan, league());
 
     generatingClassId = classId;
     lastError = { classId: null, text: '' };
@@ -1094,8 +439,8 @@ async function generate() {
             type: curriculum.type,
             categories: curriculum.categories,
             keywords: curriculum.keywords,
-            cover: manualOverride ? curriculum.cover : null,
-            note: manualOverride ? curriculum.note : '',
+            cover: curriculum.cover,
+            note: curriculum.note,
             lessonFocus: curriculum.lessonFocus,
             questLevel: classData.questLevel || 'A',
             reviewBeforeLive,
@@ -1179,9 +524,8 @@ function bindListeners() {
     $('qwk-type')?.addEventListener('click', (e) => {
         const opt = e.target.closest('.qwk-type__opt');
         if (!opt) return;
-        $('qwk-type').querySelectorAll('.qwk-type__opt').forEach((b) => b.setAttribute('aria-checked', String(b === opt)));
-        renderCategories();
-        updateGoSummary();
+        choice.type = opt.dataset.type;
+        renderTicket();
     });
     $('qwk-type')?.addEventListener('keydown', (e) => {
         if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
@@ -1193,51 +537,35 @@ function bindListeners() {
         next?.focus();
     });
     form?.addEventListener('change', (e) => {
-        if (e.target.matches('.qwk-lesson-word, .quiz-category-checkbox, .qwk-carry__check')) updateGoSummary();
+        if (e.target.matches('.qwk-carry__check')) renderTicket();
     });
     form?.addEventListener('click', (e) => {
-        const bulk = e.target.closest('[data-words]');
-        if (!bulk) return;
-        document.querySelectorAll('#qwk-lesson-words .qwk-lesson-word').forEach((input) => { input.checked = bulk.dataset.words === 'all'; });
-        updateGoSummary();
+        const pick = e.target.closest('[data-topic], [data-met], [data-grammar]');
+        const drop = e.target.closest('[data-drop-word]');
+        if (pick) {
+            const { topic, met, grammar } = pick.dataset;
+            if (topic) choice.topicIds = toggleIn(choice.topicIds, topic);
+            else if (met) choice.metWords = toggleIn(choice.metWords, met);
+            else choice.grammarIds = toggleIn(choice.grammarIds, grammar);
+            // Choosing something again brings back the words taken off the ticket.
+            choice.without = [];
+            pick.setAttribute('aria-pressed', String(pick.getAttribute('aria-pressed') !== 'true'));
+            renderTicket();
+        } else if (drop) {
+            choice.without = [...choice.without, drop.dataset.dropWord];
+            renderTicket();
+        }
     });
-    $('qwk-source')?.addEventListener('click', (e) => {
-        const tab = e.target.closest('.qwk-source__tab');
-        if (!tab || tab.disabled || tab.dataset.source === source) return;
-        source = tab.dataset.source;
-        show($('quiz-validation-msg'), false);
-        renderSourceMode();
-        if (source === 'own') $('quiz-cover')?.focus();
+    $('qwk-met-all')?.addEventListener('click', () => {
+        const all = metWords.every((w) => choice.metWords.includes(w));
+        choice.metWords = all ? [] : [...metWords];
+        choice.without = [];
+        document.querySelectorAll('#qwk-met [data-met]').forEach((b) => b.setAttribute('aria-pressed', String(!all)));
+        renderTicket();
     });
-    $('qwk-source')?.addEventListener('keydown', (e) => {
-        if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-        const tabs = [...$('qwk-source').querySelectorAll('.qwk-source__tab:not([disabled])')];
-        const i = tabs.findIndex((t) => t.dataset.source === source);
-        const next = tabs[(i + (e.key === 'ArrowLeft' ? tabs.length - 1 : 1)) % tabs.length];
-        e.preventDefault();
-        next?.click();
-        $('qwk-source')?.querySelector(`[data-source="${source}"]`)?.focus();
-    });
-    $('qwk-book-rows')?.addEventListener('change', onBookRowChange);
-    $('qwk-book-rows')?.addEventListener('input', (e) => { if (e.target.matches('[data-field="pageText"]')) onBookRowChange(e); });
-    $('qwk-book-rows')?.addEventListener('click', (e) => {
-        const remove = e.target.closest('[data-remove-row]');
-        if (!remove) return;
-        bookRows.splice(Number(remove.dataset.removeRow), 1);
-        renderBookRows();
-        queueBookFocus({ delay: 0 });
-    });
-    $('qwk-book-add')?.addEventListener('click', () => {
-        if (bookRows.length >= QUIZ_BOOK_PICK_CAP) return;
-        // A second book is most often the class's grammar book.
-        const used = new Set(bookRows.map((row) => row.bookId));
-        const next = quizBookOptions(classBookContext()).find((o) => o.suggested && !used.has(o.id))
-            || quizBookOptions(classBookContext()).find((o) => !used.has(o.id));
-        bookRows.push(rowFromPick({ bookId: next?.id || BOOK_ATLAS[0].id }) || freshBookRow());
-        renderBookRows();
-        $('qwk-book-rows')?.querySelector(`[data-row="${bookRows.length - 1}"] [data-field="unit"]`)?.focus();
-    });
-    $('quiz-cover')?.addEventListener('input', () => show($('quiz-validation-msg'), false));
+    $('qwk-grammar-more')?.addEventListener('click', () => setEarlierOpen($('qwk-grammar-earlier').hidden));
+    $('qwk-own')?.addEventListener('input', (e) => { choice.own = e.target.value; renderTicket(); });
+    $('qwk-note')?.addEventListener('input', (e) => { choice.note = e.target.value; renderTicket(); });
 
     $('quiz-review-toggle')?.addEventListener('change', (e) => {
         const classId = state.get('globalSelectedClassId');
@@ -1249,15 +577,15 @@ function bindListeners() {
         writeQuizPref(classId, 'carry', e.target.checked);
         if (e.target.checked) loadCarryCandidates(classId);
         else show($('quiz-carry-panel'), false);
-        updateGoSummary();
+        renderTicket();
     });
     $('quiz-carry-all-btn')?.addEventListener('click', () => {
         document.querySelectorAll('#quiz-carry-list .qwk-carry__check').forEach((input) => { input.checked = true; });
-        updateGoSummary();
+        renderTicket();
     });
     $('quiz-carry-none-btn')?.addEventListener('click', () => {
         document.querySelectorAll('#quiz-carry-list .qwk-carry__check').forEach((input) => { input.checked = false; });
-        updateGoSummary();
+        renderTicket();
     });
 
     $('qwk-plan-toggle')?.addEventListener('click', () => {

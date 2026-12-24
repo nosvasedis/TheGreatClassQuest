@@ -136,7 +136,6 @@ export async function openOathBoard(classId, { checkInOnly = false, studentId = 
     const keptFor = id => local.filter(o => o.studentId === id && o.status === 'kept');
     const resultFor = oath => evaluateOathEvidence(oath, facts.get(oath.id) || { awards: state.get('allAwardLogs'), writtenScores: state.get('allWrittenScores'), today: isoToday() });
     const checkedToday = oath => (oath.checkIns || []).some(ci => ci.date === isoToday());
-    const campfire = () => import('../../features/campfire/campfireService.js').then(m => m.getCachedCampfire(classId)).catch(() => null);
     // The live award listener only holds this month's stars. A virtue promise begun last month (or a quiz
     // promise) reads its full window once, so the board, the story and the Campfire agree on "ready".
     const monthStart = isoToday().slice(0, 8) + '01';
@@ -265,7 +264,7 @@ export async function openOathBoard(classId, { checkInOnly = false, studentId = 
     // ─── Choosing ceremony ──────────────────────────────────────────────────────
     let ceremony = false;
     /** Everything the app knows about this child, for personalised suggestions. */
-    function profileFor(student, quiz, fire) {
+    function profileFor(student, quiz, met) {
         const monthStars = id => state.get('allAwardLogs').filter(x => x.studentId === id).reduce((n, x) => n + (Number(x.stars) || 0), 0);
         const classStars = roster.map(r => monthStars(r.id)).sort((x, y) => x - y);
         const median = classStars.length ? classStars[Math.floor(classStars.length / 2)] : null;
@@ -275,7 +274,6 @@ export async function openOathBoard(classId, { checkInOnly = false, studentId = 
         const monthAgo = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
         const absences = (state.get('allAttendanceRecords') || []).filter(r => r.studentId === student.id && oathDate(r.date) >= monthAgo).length;
         const story = (state.get('currentStoryData') || {})[classId] || null;
-        const lesson = fire?.script?.lessonTarget || null;
         const vaultWords = (state.get('allQuestEvents') || [])
             .filter(e => e.classId === classId && /vocab|vault/i.test(String(e.type || '') + ' ' + String(e.label || '')))
             .reduce((n, e) => n + (Number(e.progress?.count ?? e.count) || 0), 0);
@@ -289,10 +287,7 @@ export async function openOathBoard(classId, { checkInOnly = false, studentId = 
             quiz: quiz?.results?.studentPerformance?.[student.id] || null, absences,
             questionStats: quiz?.results?.questionStats || [],
             studentStars: monthStars(student.id), classStarMedian: median,
-            words: fire?.script?.words || [], theme: lesson?.theme || lesson?.bigQuestion || '',
-            bigQuestion: lesson?.bigQuestion || '', grammar: lesson?.grammar || '',
-            bookTitle: String(lesson?.summary || '').split('·')[0].trim().slice(0, 40), unit: lesson?.unit || null,
-            bookKind: lesson?.bookKind || (lesson?.summary && /grammar/i.test(String(lesson.summary)) ? 'grammar' : 'coursebook'),
+            words: (met?.words || []).slice(0, 8).map(w => w.w), grammar: met?.grammar?.recent?.find(l => /[a-z] /i.test(l)) || '',
             storyWord: story?.currentWord || '', vaultWords, day: isoToday(),
             guildName: getGuildById(student.guildId)?.name || '', birthday: student.birthday || '', notes,
             liveInterests: [...(student.oathInterests || [])],
@@ -387,11 +382,11 @@ export async function openOathBoard(classId, { checkInOnly = false, studentId = 
     async function choose(id, { fromCeremony = ceremony } = {}) {
         const student = roster.find(r => r.id === id); if (!student) return;
         ceremony = fromCeremony;
-        const [quiz, fire] = await Promise.all([
+        const [quiz, met] = await Promise.all([
             canUseFeature('quizOfTheWeek') ? import('../../db/actions/quizOfTheWeek.js').then(m => m.getQuizForClass(classId)).catch(() => null) : null,
-            campfire()
+            import('../../features/classWordsSource.js').then(m => m.loadClassMet(classId)).catch(() => null)
         ]);
-        const profile = profileFor(student, quiz, fire);
+        const profile = profileFor(student, quiz, met);
         choosing = { id, student, profile, offset: 0, lens: '', selected: null, editing: false, loves: new Set(student.oathInterests || []), lovesOpen: false, all: [], suggestions: [] };
         deal();
         const first = firstName(student.name);

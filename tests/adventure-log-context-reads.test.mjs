@@ -19,7 +19,7 @@ function harness({ unavailable = '', owner = 'teacher', changeYear = false } = {
         [ROOT + 'written_scores']: [row({ studentId: 'a', date: '02-10-2026', type: 'dictation', title: 'Weather words' })],
         [ROOT + 'story_data/class-1/story_history']: [{ createdAt: new Date(2026, 9, 2, 14), word: 'river', sentence: 'Our river sparkles.' }]
     };
-    const modules = { './worldMap.js': { getClassQuestProgressData: () => ({ pct: 40 }) }, './guilds.js': { GUILDS: {} }, './heroSkillTree.js': { getActiveSkills: () => [], getHeroTitle: () => '' }, './bookAtlas.data.mjs': { BOOK_ATLAS: [] }, '../utils/shopCalendar.js': { getActiveFestival: () => null }, './liveWeather.js': { getCachedWeather: () => null }, './weatherTheme.js': { resolveWeatherTheme: () => ({}) } };
+    const modules = { './worldMap.js': { getClassQuestProgressData: () => ({ pct: 40 }) }, './guilds.js': { GUILDS: {} }, './heroSkillTree.js': { getActiveSkills: () => [], getHeroTitle: () => '' }, '../utils/shopCalendar.js': { getActiveFestival: () => null }, './liveWeather.js': { getCachedWeather: () => null }, './weatherTheme.js': { resolveWeatherTheme: () => ({}) } };
     const snapshot = (value, id = '') => ({ id, exists: () => Boolean(value), data: () => value });
     const deps = {
         dataPath, db: {}, doc: (_, path, id) => path + '/' + id, collection: (_, path) => path, query: (path, ...constraints) => ({ path, constraints }), where: (key, operator, value) => ({ key, operator, value }),

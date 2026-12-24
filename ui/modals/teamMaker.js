@@ -21,6 +21,7 @@ import {
 } from './classTools.js';
 import { openTeamLookEditor, TEAM_LOOKS_EVENT } from './teamLookEditor.js';
 import { teamIconHtml } from '../teamIcons.mjs';
+import { classLogoHtml } from '../classLogoRender.js';
 
 const MODAL_ID = 'team-maker-modal';
 const STAGE_ID = 'team-maker-stage';
@@ -276,7 +277,7 @@ export function showTeamsStage(classId, teams) {
     stage.innerHTML = `
         <div class="tm-stage__sky" aria-hidden="true"></div>
         <header class="tm-stage__head">
-            <span class="tm-stage__logo" aria-hidden="true">${esc(cls?.logo || '📚')}</span>
+            <span class="tm-stage__logo" aria-hidden="true">${classLogoHtml(cls?.logo || '📚')}</span>
             <h2 class="font-title">Today's Teams</h2>
             <span class="tm-stage__class">${esc(cls?.name || '')}</span>
         </header>

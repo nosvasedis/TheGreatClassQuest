@@ -2,6 +2,7 @@
 import { normalizeHeroClass } from '../heroClassNames.mjs';
 import * as state from '../../state.js';
 import { getGuildById } from '../guilds.js';
+import { classLogoHtml } from '../../ui/classLogoRender.js';
 import {
     escapeHtml,
     getSnapshot,
@@ -330,7 +331,7 @@ export function renderParentHome() {
     return `
         <div class="fp-home">
             <article class="fp-hello fp-rise" style="--fp-delay:0">
-                <span class="fp-hello__stamp" aria-hidden="true">${escapeHtml(snapshot.classLogo || getGuildById(snapshot.guildId)?.emoji || '⭐')}</span>
+                <span class="fp-hello__stamp" aria-hidden="true">${snapshot.classLogo ? classLogoHtml(snapshot.classLogo) : escapeHtml(getGuildById(snapshot.guildId)?.emoji || '⭐')}</span>
                 <p class="fp-hello__greet">${escapeHtml(greeting())},</p>
                 <h2 class="fp-hello__title">${isGreek() ? bi(`here is ${escapeHtml(name)}'s week`, 'να τι έγινε αυτή την εβδομάδα') : `here is ${escapeHtml(name)}'s week`}</h2>
                 <p class="fp-hello__summary">${escapeHtml(buildSummary(snapshot, name, lesson, parts?.test))}</p>

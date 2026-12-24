@@ -9,6 +9,7 @@ import { GUILD_IDS, getGuildById } from '../../features/guilds.js';
 import { audienceShare, describeAudience } from '../../features/bountyAudience.mjs';
 import { teamsForDay, teamBanner } from '../../features/teamMakerCore.mjs';
 import { teamIconHtml } from '../teamIcons.mjs';
+import { paintClassLogo } from '../classLogoRender.js';
 import { readClassField } from './classTools.js';
 
 const STAR_BOUNTY_HOURS = 2; // matches the expiry handleCreateBounty gives star bounties
@@ -491,7 +492,7 @@ export function validateBountyPoster() {
 export function prepareBountyPoster(classId, { team = null } = {}) {
     $('bounty-class-id').value = classId;
     const classData = currentClass();
-    $('bp-class-logo').textContent = classData?.logo || '📚';
+    paintClassLogo($('bp-class-logo'), classData?.logo || '📚');
     $('bp-class-name').textContent = classData?.name || 'This class';
 
     $('bounty-title').value = '';

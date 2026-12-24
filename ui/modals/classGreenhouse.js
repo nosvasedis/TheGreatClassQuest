@@ -28,6 +28,7 @@ import { dataPath } from '../../utils/tenant.mjs';
 import { canUseFeature } from '../../utils/subscription.js';
 import { requireEliteAI } from '../../utils/upgradePrompt.js';
 import { esc } from '../../features/scholarScrollCore.mjs';
+import { paintClassLogo } from '../classLogoRender.js';
 import { oracleMarkdown } from '../../features/scholarFolioCore.mjs';
 import {
     almanacBrief, almanacQuestionTask, classHeadline, dayLabel, PROFILES, PROFILE_ORDER,
@@ -93,7 +94,7 @@ export async function openClassGreenhouse(classId, { tab = 'class', studentId = 
     view.packetId = null;
     view.green = null;
     modal.classList.remove('is-behind');
-    modal.querySelector('.gh-title__logo').textContent = classData.logo || '🌱';
+    paintClassLogo(modal.querySelector('.gh-title__logo'), classData.logo || '🌱');
     modal.querySelector('.gh-title__name').textContent = classData.name || 'Class';
     modal.querySelector('.gh-title__sub').textContent = 'Reading the last six weeks…';
     renderThermometer(null);

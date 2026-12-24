@@ -13,6 +13,7 @@ import { escapeHtml } from '../../features/roles/shared.js';
 import '../../styles/calendar_holidays.css';
 import { dealAlmanacDays, holdAlmanacPage, landAlmanacStars, paintAlmanac, turnAlmanacPage } from './calendarAlmanac.js';
 import { raidDayOf } from '../../features/realmRaidCore.mjs';
+import { classLogoHtml } from '../classLogoRender.js';
 import { raidCalendarOptions, raidRibbonHtml, raidDayClasses, raidChipsHtml, raidDayBannerHtml, wireRaidClicks } from './raidCalendar.js';
 
 export function findAndSetCurrentClass(targetSelectId = null) {
@@ -158,14 +159,14 @@ function renderMobileCalendarDay(customLogs = null) {
                     ${testHtml}
                     ${c.makeupFor ? makeupTagHtml(c.makeupFor, { on: dateString }) : ''}
                 </div>
-                <p class="m-cal-lesson__name">${escapeHtml(c.logo || '')} ${escapeHtml(c.name || 'Class')}</p>
+                <p class="m-cal-lesson__name">${classLogoHtml(c.logo || '🏫')} ${escapeHtml(c.name || 'Class')}</p>
             </article>`;
         }).join('')
         : (agenda.cancelledLessons || []).length ? '' : `<p class="m-cal-empty">No lessons scheduled</p>`;
     // Your lessons that didn't happen: the same torn ticket as the Day Planner.
     const offLessonsHtml = (agenda.cancelledLessons || []).map((c) => `
         <article class="lcx-ticket lcx-ticket--compact">
-            <span class="lcx-ticket__logo" aria-hidden="true">${escapeHtml(c.logo || '🏫')}</span>
+            <span class="lcx-ticket__logo" aria-hidden="true">${classLogoHtml(c.logo || '🏫')}</span>
             <div class="lcx-ticket__body">
                 <p class="lcx-ticket__name">${escapeHtml(c.name || 'Class')}</p>
                 ${lessonReasonHtml(c.reason)}
@@ -304,7 +305,7 @@ function renderLessonChip(c) {
         : '';
     return `
         <div class="qc-lesson ${c.color?.bg || ''} ${c.color?.text || ''} ${c.color?.border || ''}${lessonTestClass}${c.makeupFor ? ' qc-lesson--makeup' : ''}" title="${escapeHtml(c.name)}${c.timeDisplay ? ` · ${escapeHtml(c.timeDisplay)}` : ''}${c.testAssignment ? ` · 📝 ${escapeHtml(testTitle)}${testSuffix}` : ''}${c.makeupFor ? ` · make-up for ${escapeHtml(lessonDayLabel(c.makeupFor))}` : ''}">
-            <span class="qc-lesson__logo" aria-hidden="true">${escapeHtml(c.logo || '🏫')}</span>
+            <span class="qc-lesson__logo" aria-hidden="true">${classLogoHtml(c.logo || '🏫')}</span>
             <span class="qc-lesson__name">${escapeHtml(c.name)}</span>
             ${change}${test}
             <span class="qc-lesson__time">${escapeHtml(String(c.timeStart || c.timeDisplay || '').slice(0, 5))}</span>
@@ -320,7 +321,7 @@ function renderCancelledLessonChip(c) {
     return `
         <div class="qc-lesson-off" title="${escapeHtml(c.name)}: didn't happen · ${escapeHtml(note)}">
             <div class="qc-lesson qc-lesson--off ${c.color?.text || ''} ${c.color?.border || ''}">
-                <span class="qc-lesson__logo" aria-hidden="true">${escapeHtml(c.logo || '🏫')}</span>
+                <span class="qc-lesson__logo" aria-hidden="true">${classLogoHtml(c.logo || '🏫')}</span>
                 <span class="qc-lesson__name">${escapeHtml(c.name)}</span>
                 <span class="qc-lesson__time">No lesson</span>
             </div>
@@ -720,7 +721,7 @@ export function renderCalendarTab(customLogs = null, { starsState = '', quick = 
                     ${special?.also ? `<span class="qc-day__stamp-also"><span aria-hidden="true">${escapeHtml(special.also.icon)}</span> & ${escapeHtml(special.also.name)}</span>` : ''}
                     ${runNote && !quiet ? `<span class="qc-day__stamp-run">${escapeHtml(runNote)}</span>` : ''}
                 </div>
-                ${agenda.classes.length ? `<span class="qc-day__makeup" title="Extra lessons on this holiday">${agenda.classes.map(c => escapeHtml(c.logo || '🏫')).join('')} extra lesson${agenda.classes.length === 1 ? '' : 's'}</span>` : ''}`;
+                ${agenda.classes.length ? `<span class="qc-day__makeup" title="Extra lessons on this holiday">${agenda.classes.map(c => classLogoHtml(c.logo || '🏫')).join('')} extra lesson${agenda.classes.length === 1 ? '' : 's'}</span>` : ''}`;
             if (!isWeekend) {
                 stats.daysOff += 1;
                 // One row per holiday or break: consecutive weekdays of the same one are merged.

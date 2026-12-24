@@ -9,6 +9,7 @@
 
 import '../../styles/team_quest_phone.css';
 import { describeQuestRaceGaps, describeQuestRaceLine, formatQuestStars } from '../../features/teamQuestRace.mjs';
+import { classLogoHtml } from '../classLogoRender.js';
 import {
     BEYOND_MARKS,
     BEYOND_MAX,
@@ -167,7 +168,7 @@ function partyHtml(entry, open) {
 function cardHtml(entry, index, { standing, gap, activeClassId, currentUserId, open }) {
     const rank = Number(entry.rank) || index + 1;
     const tier = TIERS[rank - 1] || 'slate';
-    const logo = esc(entry.logo || '📚');
+    const logo = classLogoHtml(entry.logo || '📚');
     const name = esc(entry.name || 'Class');
     const isMine = Boolean(activeClassId) && entry.id === activeClassId;
     const stars = Number(entry.currentMonthlyStars) || 0;
@@ -232,7 +233,7 @@ function mineHtml(entries, standings, activeClassId) {
     const next = nextLine(standing);
     return `
         <button type="button" class="tqp-mine" data-tqp-jump="${esc(entry.id)}">
-            <span class="tqp-mine__logo" aria-hidden="true">${esc(entry.logo || '📚')}</span>
+            <span class="tqp-mine__logo" aria-hidden="true">${classLogoHtml(entry.logo || '📚')}</span>
             <span class="tqp-mine__copy">
                 <small>Your class · ${ordinal(rank)} of ${entries.length}</small>
                 <strong>${esc(entry.name || 'Class')} · ${Math.floor(standing.reach)}%</strong>

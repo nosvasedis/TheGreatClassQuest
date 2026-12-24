@@ -131,3 +131,7 @@
     /* Family Portal sets its body face on its own shell */
     #parent-screen.fp-shell { font-family: var(--gcq-font-body); }
 }
+
+/* Custom storybook class logo SVGs (ui/classLogoRender.js + ui/classIcons/) */
+.gcq-clogo { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+svg.gcq-cico { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.18em; flex: none; }

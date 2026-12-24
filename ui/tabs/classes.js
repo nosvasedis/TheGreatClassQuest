@@ -13,6 +13,7 @@ import { wrapAvatarWithLevelUpIndicator } from '../core/avatar.js';
 import { getGuildBadgeHtml, getGuildById } from '../../features/guilds.js';
 import { openSkillTreeModal } from '../modals/skillTree.js';
 import { getHeroTitle, HERO_SKILL_TREE } from '../../features/heroSkillTree.js';
+import { classLogoHtml } from '../classLogoRender.js';
 import { HERO_CLASSES, heroClassChangesRemaining, heroClassLockApplies } from '../../features/heroClasses.js';
 import { canUseFeature } from '../../utils/subscription.js';
 import { showUpgradePrompt } from '../../utils/upgradePrompt.js';
@@ -352,7 +353,7 @@ export function renderManageClassesTab() {
         return `
             <article class="mc-card${slot === 'now' ? ' is-live' : ''}" data-class-id="${c.id}">
                 <header class="mc-card__head">
-                    <span class="mc-card__logo" aria-hidden="true">${c.logo || '📚'}</span>
+                    <span class="mc-card__logo" aria-hidden="true">${classLogoHtml(c.logo || '📚')}</span>
                     <div class="mc-card__id">
                         <h3 class="font-title mc-card__name">${name}</h3>
                         <p class="mc-card__league">${escapeHtml(c.questLevel || 'Uncategorized')}</p>

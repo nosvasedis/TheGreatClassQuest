@@ -13,6 +13,7 @@ import { QUEST_ROAD_STOPS, describeQuestRaceLine, formatQuestStars, getQuestNext
 import { rankCrestSvg, renderRuneMarks } from '../questRankCrest.mjs';
 import { portalStatusLine, rankForLevel } from '../questRanksCore.mjs';
 import { REALM_STOPS, journalMonth, realmMonthKey } from '../realmMomentsCore.mjs';
+import { classLogoHtml } from '../../ui/classLogoRender.js';
 import { BEYOND_MAX, beyondMarkFor, nextBeyondMark } from './starwardWay.mjs';
 import { powerIconHtml } from '../../ui/powerIcons.mjs';
 
@@ -201,7 +202,7 @@ function roadHtml(model) {
         <div class="tq-book__road" style="--p:${p.toFixed(2)}" role="img" aria-label="${model.percent}% of the monthly quest">
             <span class="tq-book__road-line"></span><span class="tq-book__road-done"></span>
             ${stops}
-            <span class="tq-book__walk"><span class="tq-book__walker">${esc(model.logo)}</span></span>
+            <span class="tq-book__walk"><span class="tq-book__walker">${classLogoHtml(model.logo)}</span></span>
         </div>`;
 }
 
@@ -228,7 +229,7 @@ export function partyBookHtml(model, { many = false } = {}) {
                 ${hillsHtml(model.placeId)}
                 <div class="tq-book__banner tq-book__banner--${model.pinTier}" aria-hidden="true">
                     <span class="tq-book__pole"></span>
-                    <span class="tq-book__cloth"><span class="tq-book__medal"><span>${esc(model.logo)}</span><img src="${TOKEN_RIMS[model.pinTier]}" alt="" draggable="false"></span>${rankCrestSvg(model.displayLevel, { className: 'tq-book__crest' })}</span>
+                    <span class="tq-book__cloth"><span class="tq-book__medal"><span>${classLogoHtml(model.logo)}</span><img src="${TOKEN_RIMS[model.pinTier]}" alt="" draggable="false"></span>${rankCrestSvg(model.displayLevel, { className: 'tq-book__crest' })}</span>
                 </div>
                 ${classPhotoHtml(model.rows)}
                 <div class="tq-book__sign tq-book__sign--${model.sign.kind}"><span class="tq-book__board"><b>${esc(model.sign.big)}</b><small>${esc(model.sign.small)}</small></span></div>

@@ -6,6 +6,7 @@ import '../styles/quest_ranks.css';
 import '../styles/quest_sky.css';
 import * as state from '../state.js'; // Import state to get live scores
 import * as utils from '../utils.js';
+import { classLogoHtml } from '../ui/classLogoRender.js';
 
 export { QUEST_MAP_ZONES, getQuestMapZoneForProgressPercent } from './questMapZones.mjs';
 import { getQuestMapZoneForProgressPercent } from './questMapZones.mjs';
@@ -353,7 +354,7 @@ function renderMapToken(item) {
                 <span class="tq-token__aura"></span>
                 <img class="tq-token__rose" src="${TOKEN_ROSES[pinTier]}" alt="" draggable="false" decoding="async">
                 <span class="tq-token__disc">
-                    <span class="tq-token__logo">${safeLogo}</span>
+                    <span class="tq-token__logo">${classLogoHtml(c.logo || '📚')}</span>
                     <img class="tq-token__frame" src="${TOKEN_RIMS[pinTier]}" alt="" draggable="false" decoding="async">
                 </span>
                 <span class="tq-token__rank">${rankPosition}</span>

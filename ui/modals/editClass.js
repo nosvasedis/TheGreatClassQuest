@@ -8,6 +8,7 @@ import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import * as constants from '../../constants.js';
 import { showAnimatedModal } from './base.js';
+import { paintClassLogo } from '../classLogoRender.js';
 import {
     WEEKDAYS,
     DAY_PRESETS,
@@ -227,7 +228,7 @@ export function openEditClassModal(classId) {
     $('edit-class-id').value = classId;
     $('edit-class-name').value = original.name;
     $('edit-class-logo').value = original.logo;
-    $('edit-logo-picker-btn').innerText = original.logo;
+    paintClassLogo($('edit-logo-picker-btn'), original.logo);
     $('edit-class-time-start').value = original.timeStart;
     $('edit-class-time-end').value = original.timeEnd;
     const levelSelect = $('edit-class-level');

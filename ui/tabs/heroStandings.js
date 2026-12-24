@@ -11,6 +11,7 @@ import { powerIconHtml } from '../powerIcons.mjs';
 const SNAPSHOT_KEY = 'gcq.heroStandings.v1';
 const SNAPSHOT_LIMIT = 16;
 const PODIUM_SIZE = 3;
+import { classLogoHtml } from '../classLogoRender.js';
 
 export function escapeStandingsHtml(value) {
     return String(value ?? '')
@@ -271,7 +272,7 @@ function heroLineHtml(e, { gold = true, title = true } = {}) {
         bits.push(`<span class="hcs-line__title" style="--aura:${escapeStandingsHtml(hc.aura || '#7c3aed')}" title="${escapeStandingsHtml(tip)}">${escapeStandingsHtml(hc.title || hc.cls)}</span>`);
     }
     if (e.showClass) {
-        bits.push(`<span class="hcs-line__class" title="Class: ${escapeStandingsHtml(e.className)}"><span class="hcs-line__class-logo" aria-hidden="true">${e.classLogo || ''}</span><span class="hcs-line__class-name">${escapeStandingsHtml(e.className)}</span></span>`);
+        bits.push(`<span class="hcs-line__class" title="Class: ${escapeStandingsHtml(e.className)}"><span class="hcs-line__class-logo" aria-hidden="true">${e.classLogo ? classLogoHtml(e.classLogo) : ''}</span><span class="hcs-line__class-name">${escapeStandingsHtml(e.className)}</span></span>`);
     }
     if (gold && e.gold !== undefined && e.gold !== null && e.gold !== '') {
         bits.push(`<span class="hcs-line__gold" title="${escapeStandingsHtml(e.gold)} Gold"><i class="fas fa-coins" aria-hidden="true"></i>${escapeStandingsHtml(e.gold)}</span>`);
@@ -681,7 +682,7 @@ export function renderStandingsSectionHtml(section, { monthName = '', metric = '
         : (section.mine ? '<span class="hcs-section__mine"><i class="fas fa-chalkboard-teacher" aria-hidden="true"></i>Your class</span>' : '');
     const facts = (section.facts || []).map(sectionStatHtml).join('');
     const logo = section.logo
-        ? `<span class="hcs-section__crest" aria-hidden="true"><span class="hcs-section__wreath"></span><span class="hcs-section__logo">${section.logo}</span></span>`
+        ? `<span class="hcs-section__crest" aria-hidden="true"><span class="hcs-section__wreath"></span><span class="hcs-section__logo">${classLogoHtml(section.logo)}</span></span>`
         : '<span class="hcs-section__crest hcs-section__crest--league" aria-hidden="true"><span class="hcs-section__wreath"></span><i class="fas fa-globe"></i></span>';
     const sealed = section.seal === 'sealed';
     const shiningCount = entries.filter((e) => e.score > 0).length;

@@ -8,6 +8,7 @@ import { navIconSvg } from '../../ui/navIcons.mjs';
 import { forgeHtml, arenaHtml, finaleHtml } from './showdownWandView.mjs';
 import { CLASS_GENERAL, CLASS_FOLLOW, WAND_VIRTUES, CAST_TABS, TIMER_PRESETS, CHARM_SOUNDS, CUSTOM_TIMER_MIN, CUSTOM_TIMER_MAX, formatTimerClock } from './remoteCore.mjs';
 import { powerIconHtml } from '../../ui/powerIcons.mjs';
+import { classLogoHtml } from '../../ui/classLogoRender.js';
 
 export function esc(value) {
     return String(value ?? '')
@@ -224,7 +225,7 @@ export function classSheetHtml(classes, currentId, { follow = false } = {}) {
             <li><button type="button" class="qw-classopt qw-classopt--general${!currentId && !follow ? ' is-on' : ''}" data-qw-classid="${CLASS_GENERAL}">
                 <span class="qw-classopt__logo" aria-hidden="true"><i class="fas fa-earth-europe"></i></span><span>General view<small>No class: the whole school</small></span>${!currentId && !follow ? '<i class="fas fa-check" aria-hidden="true"></i>' : ''}</button></li>
             ${classes.map((c) => `<li><button type="button" class="qw-classopt${c.id === currentId ? ' is-on' : ''}" data-qw-classid="${esc(c.id)}">
-            <span class="qw-classopt__logo" aria-hidden="true">${esc(c.logo || '📚')}</span><span>${esc(c.name)}</span>${c.id === currentId && !follow ? '<i class="fas fa-check" aria-hidden="true"></i>' : ''}</button></li>`).join('')}</ul>
+            <span class="qw-classopt__logo" aria-hidden="true">${classLogoHtml(c.logo || '📚')}</span><span>${esc(c.name)}</span>${c.id === currentId && !follow ? '<i class="fas fa-check" aria-hidden="true"></i>' : ''}</button></li>`).join('')}</ul>
     </div>`;
 }
 

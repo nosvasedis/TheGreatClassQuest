@@ -129,8 +129,8 @@ export const TERMS = [
     names: { en: 'Hall of Heroes', el: 'Hall of Heroes' },
     aliases: ['hall of heroes', 'heroes hall', 'hero hall'],
     def: {
-      en: 'A portrait gallery of this school year’s Hero of the Day crowns: the top three framed, legend ranks at 3 / 5 / 10 crowns with Market discounts, and who is still waiting for a first crown. Last year’s crowns stay in last year’s hall.',
-      el: 'Μια πινακοθήκη με τα φετινά στέμματα Hero of the Day: οι τρεις πρώτοι σε μεγάλα κάδρα, βαθμίδες θρύλου στα 3 / 5 / 10 στέμματα με εκπτώσεις στο Market, και όσοι περιμένουν ακόμα το πρώτο τους στέμμα. Οι περσινοί μένουν στην περσινή αίθουσα.'
+      en: 'The castle hall where every child has a stained-glass window. Each Hero of the Day crown this school year lights one pane. Legend ranks at 3 / 5 / 10 crowns bring Market discounts. Last year’s crowns stay in last year’s hall.',
+      el: 'Η αίθουσα του κάστρου όπου κάθε παιδί έχει το δικό του βιτρό. Κάθε φετινό στέμμα Hero of the Day φωτίζει ένα τζάμι. Οι βαθμίδες θρύλου στα 3 / 5 / 10 στέμματα δίνουν εκπτώσεις στο Market. Τα περσινά στέμματα μένουν στην περσινή αίθουσα.'
     },
     confuse: { en: 'Hall of Prodigies', el: 'Hall of Prodigies' }
   },

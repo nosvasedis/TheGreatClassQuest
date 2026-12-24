@@ -207,22 +207,30 @@ export const classModalsHTML = `
         </div>
     </div>
 
-    <div id="history-modal"
-        class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[71] flex items-center justify-center p-4 hidden">
-        <div class="history-archive-shell bg-white/95 rounded-[2rem] shadow-[0_20px_50px_rgba(0,0,0,0.3)] max-w-5xl w-full pop-in border border-white/20 flex flex-col max-h-[90vh] overflow-hidden">
-            <div class="history-archive-head">
-                <div class="history-archive-emblem" aria-hidden="true"><i class="fas fa-scroll"></i></div>
-                <div class="history-archive-heading">
-                    <h2 id="history-modal-title" class="font-title">Historical Leaderboard</h2>
-                    <p id="history-modal-subtitle">Quest Archives</p>
+    <!-- Hall of Heroes: the inside of the diary's castle (ui/modals/hallOfHeroes.js) -->
+    <div id="history-modal" class="fixed inset-0 z-[71] hidden" role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
+        <div class="hoh-shell pop-in">
+            <span class="hoh-pillar hoh-pillar--left" aria-hidden="true"></span>
+            <span class="hoh-pillar hoh-pillar--right" aria-hidden="true"></span>
+            <div id="history-modal-content" class="hoh-scroll custom-scrollbar"></div>
+            <header class="hoh-head">
+                <div class="hoh-banner">
+                    <h2 id="history-modal-title">Hall of Heroes</h2>
+                    <p id="history-modal-subtitle"></p>
                 </div>
-                <button id="history-modal-close-btn" class="gcq-close history-archive-close" aria-label="Close">
-                    <i class="fas fa-times"></i>
-                </button>
+            </header>
+            <div id="hoh-near" class="hoh-near" role="group" aria-labelledby="hoh-near-name" hidden></div>
+            <div class="hoh-doors">
+                <span class="hoh-door hoh-door--left" aria-hidden="true"></span>
+                <span class="hoh-door hoh-door--right" aria-hidden="true"></span>
+                <div class="hoh-doors__card">
+                    <p class="hoh-doors__say" role="status"></p>
+                    <button type="button" class="hoh-doors__retry" data-hoh-retry>Try again</button>
+                </div>
             </div>
-            <div id="history-modal-content" class="flex-1 overflow-y-auto p-5 space-y-4 custom-scrollbar bg-slate-50/30">
-                <p class="text-center text-gray-500">Select a month to view historical rankings.</p>
-            </div>
+            <button id="history-modal-close-btn" type="button" class="gcq-close hoh-close" aria-label="Close the Hall of Heroes">
+                <i class="fas fa-times"></i>
+            </button>
         </div>
     </div>
 `;

@@ -144,12 +144,21 @@ When you close the Hero of the Day celebration (**Huzzah!**) and choose how to w
 
 ## Hall of Heroes
 
-The gold sign under the castle on the left page. A portrait gallery of **this school year's** **Hero of the Day** crowns — who has been the face of many lessons. Last year's portraits stay with last year.
+The gold sign under the castle on the left page. Two wooden doors open into the castle's hall, where **every child in the class has a stained-glass window**. It counts **this school year's** **Hero of the Day** crowns. Last year's windows stay with last year.
 
-- Three plaques at the top: **crowns given**, **heroes crowned**, **still waiting**.
-- The top three hang as large framed portraits (**First**, **Second**, **Third**), the rest in **The gallery**. Each frame shows the crown count, the legend rank (**Rising Legend**, **Golden Legend**, **Mythic Legend**) with its Market discount, a bar to the next rank and the date they were last crowned.
-- **Waiting for their first crown** lists everyone not yet crowned, so no child is invisible.
-- A key at the bottom: 3 crowns · Rising Legend · 5% off, 5 · Golden · 10%, 10 · Mythic · 15%.
+**Every crown lights one pane of your window.** That is the whole rule, and you can say it aloud. A window has ten panes. After ten crowns the whole window shines and the count goes on.
+
+- **At the top:** crowns given, heroes crowned, still waiting, and the **newest crown**. That child's window wears a little gold crown.
+- **First, Second, Third:** the heroes with the most crowns have the three large windows. Equal crowns share the same place. When many children are level at the top, nobody gets a place: they all shine side by side.
+- **The frame shows the legend rank:** stone at first, then silver (**Rising Legend**), gold (**Golden Legend**) and many colours (**Mythic Legend**). The rank's Market discount and the crowns to the next rank are written below.
+- **Waiting for their first crown:** the same windows with clear glass, ready for their first colour. No child is missing.
+- **On the floor:** 3 crowns · Rising Legend · 5% off, 5 · Golden · 10%, 10 · Mythic · 15%.
+
+**Press a window** to see it up close, with a list of that child's crowned days. **Open page** goes to that day in the diary. The arrows move to the next hero, and **Back to the hall** returns to the wall.
+
+**Pre-Junior** sees one wall in ABC order, with no places and no rank names.
+
+If the doors stay shut and say they are stuck, the crowns could not be read. Check the internet and press **Try again**.
 
 **Hall of Prodigies** (Hero’s Challenge) is the monthly student crown. Keep the names separate when you speak to the class.
 

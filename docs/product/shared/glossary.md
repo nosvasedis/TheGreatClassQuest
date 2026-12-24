@@ -17,7 +17,7 @@ Use these names exactly, in the classroom and when you talk to parents. Mixing t
 | **Hall of Prodigies** | This year's archive of monthly Prodigies. Last year's plaques stay last year. | Hall of Heroes |
 | **Hero of the Day** | Automatic when you press **Crown Today’s Hero** in the Adventure Log | Prodigy |
 | **Today’s Page** | Card after **Huzzah!**: write the crowned diary page with **Auto** (Elite AI Chronicler), **Manual** (your words) or **Later** (blank page waits in the diary) | Hall of Heroes; Quest Assignment |
-| **Hall of Heroes** | This year's portrait gallery of Hero of the Day crowns: top three framed, legend ranks at 3 / 5 / 10 crowns, who is still waiting. Legend discounts restart each year. | Hall of Prodigies |
+| **Hall of Heroes** | The castle hall where every child has a stained-glass window: each Hero of the Day crown this year lights one pane. Legend ranks at 3 / 5 / 10 crowns. Legend discounts restart each year. | Hall of Prodigies |
 | **Hero’s Boon** (peer) | Classmate spends Gold for **+0.5** stars. Patron Hero Path: one path point per calendar week you give. | Teacher Boon; Hero of the Day +1; Patron (the vocation, not the gift) |
 | **Includes Hero’s Boon (+1)** | Automatic extra star on the reigning hero’s **first** award | Peer gift |
 | **Teacher Boon** | Your 2-star gift from the rose-gold gift seal on Award Stars, last week of the month, once per class | Peer boon |

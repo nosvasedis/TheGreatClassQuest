@@ -240,6 +240,7 @@ export async function fetchAdventureLogsForMonth(classId, year, month, options =
         return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
     } catch (error) {
         console.error("Error fetching adventure logs for month:", error);
+        if (options.throwOnError) throw error; // a failed read must not look like a month without pages
         return [];
     }
 }

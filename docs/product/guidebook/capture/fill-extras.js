@@ -16,7 +16,7 @@ import { HERO_CLASSES } from '../../../../features/heroClasses.js';
 import { GUILD_IDS, getGuildById, getGuildEmblemUrl } from '../../../../features/guilds.js';
 import { getHeroLegendTierInfo } from '../../../../utils.js';
 import { classModalsHTML } from '../../../../templates/modals/class.js';
-import { buildHallOfHeroesHtml } from '../../../../ui/modals/rankings.js';
+import { buildHallOfHeroesHtml } from '../../../../ui/modals/hallOfHeroesView.mjs';
 import {
   renderShopItemCard,
   renderFamiliarEggCard,
@@ -135,7 +135,8 @@ export function extrasShellHtml() {
 function hallModalHtml() {
   const doc = new DOMParser().parseFromString(`<div>${classModalsHTML}</div>`, 'text/html');
   const modal = doc.getElementById('history-modal');
-  modal?.querySelector('.history-archive-shell')?.setAttribute('id', 'history-modal-panel');
+  modal?.querySelector('.hoh-shell')?.setAttribute('id', 'history-modal-panel');
+  modal?.querySelector('.hoh-doors')?.remove();
   return modal ? modal.outerHTML : '';
 }
 
@@ -380,41 +381,37 @@ export function showHallOfHeroes() {
   const content = document.getElementById('history-modal-content');
   if (!modal || !content) return;
   modal.classList.remove('hidden');
-  modal.classList.add('capture-hoh', 'is-hoh');
-  document.getElementById('history-month-select-wrapper')?.classList.add('hidden');
+  modal.classList.add('capture-hoh', 'is-hoh', 'is-ajar', 'is-open');
   const title = document.getElementById('history-modal-title');
   const subtitle = document.getElementById('history-modal-subtitle');
   if (title) title.textContent = 'Hall of Heroes';
-  if (subtitle) subtitle.textContent = 'Junior B · Heroes of the Day';
-  const row = (name, heroClass, wins, day) => {
+  if (subtitle) subtitle.textContent = 'Junior B · Heroes of the Day, this school year';
+  const row = (name, heroClass, wins, day, guildId = null) => {
     const tier = getHeroLegendTierInfo(wins);
     const nextThreshold = tier.nextThreshold ?? (wins < 3 ? 3 : null);
-    const floor = tier.minWins || 0;
-    const progressPercent = nextThreshold ? Math.round(((wins - floor) / (nextThreshold - floor)) * 100) : 100;
     return {
-      student: { name, heroClass },
+      student: { name, heroClass, guildId },
       wins,
       tier,
       nextThreshold,
-      progressPercent,
       latestDate: day ? new Date(2026, 7, day) : null
     };
   };
   content.innerHTML = buildHallOfHeroesHtml([
-    row('Maria', 'Guardian', 5, 27),
-    row('Alex', 'Sage', 3, 21),
-    row('Nikos', 'Artificer', 2, 17),
-    row('Eleni', 'Vanguard', 1, 12),
+    row('Maria', 'Guardian', 5, 27, 'owl_wisdom'),
+    row('Alex', 'Sage', 3, 21, 'dragon_flame'),
+    row('Nikos', 'Artificer', 2, 17, 'phoenix_rising'),
+    row('Eleni', 'Vanguard', 1, 12, 'grizzly_might'),
     row('Sofia', 'Nomad', 1, 6),
     row('Yannis', null, 0),
     row('Sam', null, 0)
-  ], 12);
+  ], 12, { tierOf: getHeroLegendTierInfo });
 }
 
 export function hideHallOfHeroes() {
   const modal = document.getElementById('history-modal');
   modal?.classList.add('hidden');
-  modal?.classList.remove('capture-hoh', 'is-hoh');
+  modal?.classList.remove('capture-hoh', 'is-hoh', 'is-ajar', 'is-open');
 }
 
 export function showQuiz() {

@@ -423,6 +423,17 @@ export function focusDiaryPage(logId) {
     setTimeout(() => page.classList.remove('is-spotlit'), 2200);
 }
 
+/** Opens the month of a page and goes to it (from the Hall of Heroes, which reads the whole year). */
+export async function openDiaryPage(logId, month) {
+    const monthFilter = document.getElementById('adventure-log-month-filter');
+    if (monthFilter && month && monthFilter.value !== month && [...monthFilter.options].some((o) => o.value === month)) {
+        monthFilter.value = month;
+        state.get('currentLogFilter').month = month;
+        await renderAdventureLog();
+    }
+    focusDiaryPage(logId);
+}
+
 export async function renderAdventureLogTab() {
     const monthFilter = document.getElementById('adventure-log-month-filter');
 

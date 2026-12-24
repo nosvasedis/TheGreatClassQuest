@@ -1452,7 +1452,7 @@
     gap: 0.75rem;
     margin-bottom: 0.8rem;
     font-family: var(--gcq-font-title);
-    font-size: 1.15rem;
+    font-size: 1.4rem;
     color: var(--accent-ink);
 }
 
@@ -1465,7 +1465,7 @@
 #options-tab .market-manager-empty {
     padding: 1.25rem;
     text-align: center;
-    font-size: 0.88rem;
+    font-size: 1.05rem;
     color: var(--ts-ink-soft);
     background: rgba(255, 255, 255, 0.75);
     border: 2px dashed var(--ts-line);
@@ -1479,8 +1479,8 @@
 
 #options-tab .market-manager-card {
     display: grid;
-    grid-template-columns: 8.5rem minmax(0, 1fr);
-    gap: 1rem 1.15rem;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: 1rem 1.25rem;
     padding: 1rem;
     background: #fff;
     border: 1.5px solid var(--ts-line);
@@ -1501,13 +1501,12 @@
 }
 
 #options-tab .market-manager-card__art {
-    width: 8.5rem;
-    height: 8.5rem;
+    width: 11rem;
+    height: 11rem;
     object-fit: cover;
     border-radius: 0.9rem;
-    border: 3px solid #fff;
     background: #faf5ea;
-    box-shadow: 0 0 0 1.5px var(--ts-line), 0 8px 14px -10px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 0 0 2.5px #7a4a28, 0 5px 0 2px #57331c; /* the Market's wooden niche */
 }
 
 #options-tab .market-manager-card__art--empty {
@@ -1515,24 +1514,27 @@
     place-items: center;
     padding: 0.5rem;
     text-align: center;
-    font-size: 0.75rem;
-    font-weight: 700;
+    font-family: var(--gcq-font-display);
+    font-size: 0.95rem;
+    font-weight: 600;
     color: var(--ts-ink-soft);
     background: repeating-linear-gradient(45deg, #faf5ea 0 10px, #f3ead8 10px 20px);
 }
 
 #options-tab .market-manager-pill {
-    padding: 0.2rem 0.55rem;
+    margin-top: 0.35rem;
+    padding: 0.2rem 0.7rem;
     border-radius: 999px;
-    font-size: 0.66rem;
-    font-weight: 800;
+    font-family: var(--gcq-font-display);
+    font-size: 0.9rem;
+    font-weight: 600;
     color: #0369a1;
     background: #e0f2fe;
 }
 
 #options-tab .market-manager-pill--warn {
-    color: #b91c1c;
-    background: #fee2e2;
+    color: #92400e;
+    background: #fdecc8;
 }
 
 #options-tab .market-manager-card__fields {
@@ -1546,7 +1548,14 @@
     display: flex;
     flex-direction: column;
     gap: 0.3rem;
+    font-family: var(--gcq-font-display);
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
 }
+#options-tab .market-manager-label .market-manager-input { font-family: var(--gcq-font-body); font-size: 1rem; }
+#options-tab .market-manager-input:is([data-field="price"], [data-field="stock"]) { font-family: var(--gcq-font-title); font-size: 1.2rem; font-weight: 400; }
 
 #options-tab .market-manager-input--area {
     min-height: 4.2rem;
@@ -1575,9 +1584,11 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
+    min-height: 2.6rem;
     padding: 0.5rem 0.95rem;
-    font-size: 0.85rem;
-    font-weight: 800;
+    font-family: var(--gcq-font-display);
+    font-size: 1rem;
+    font-weight: 600;
     color: var(--btn);
     background: #fff;
     border: 2px solid var(--btn-line);
@@ -1625,8 +1636,8 @@
     align-items: center;
     gap: 0.6rem 0.8rem;
     padding: 0.8rem 1rem;
-    font-size: 0.88rem;
-    font-weight: 700;
+    font-size: 1rem;
+    font-weight: 600;
     color: #166534;
     background: #f0fdf4;
     border: 1.5px solid #bbf7d0;
@@ -1652,16 +1663,16 @@
 }
 
 #options-tab .market-manager-hint {
-    font-size: 0.72rem;
-    font-weight: 700;
+    font-size: 0.9rem;
+    font-weight: 500;
     color: var(--ts-ink-soft);
 }
 
 #options-tab .market-manager-unsaved {
     display: none;
     align-self: center;
-    font-size: 0.75rem;
-    font-weight: 800;
+    font-size: 0.92rem;
+    font-weight: 700;
     color: #b45309;
 }
 

@@ -1,0 +1,401 @@
+/* ==========================================================================
+   Mystic Market wares (after mystic_market.css, whose --mm-* tokens it uses)
+   Each ware: a lit cream niche, the shelf's edge with its price, a paper label.
+   Rows of a card share the shelf's rows (subgrid), so prices, names, charms and
+   buttons line up across the shelf and are easy to compare.
+   ========================================================================== */
+
+.mm-shelf-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+    column-gap: 1.1rem;
+}
+
+.mm-shelves .shop-item-card.mm-ware {
+    --rows: 6;
+    position: relative;
+    display: grid;
+    grid-row: span var(--rows);
+    grid-template-rows: subgrid;
+    row-gap: 0;
+    margin: 0 0 1.4rem;
+    overflow: hidden;
+    border: 0;
+    border-radius: 1.1rem;
+    color: var(--mm-ink);
+    background: linear-gradient(180deg, #fffaf0, var(--mm-parchment));
+    box-shadow: 0 0 0 2.5px var(--mm-wood-900), 0 6px 0 2px rgba(30, 13, 4, 0.6);
+    transform: none;
+    transition: box-shadow 0.2s ease, opacity 0.3s ease;
+}
+.mm-shelves .shop-item-card:is(.mm-ware--legendary, .mm-ware--familiar) { --rows: 7; }
+.mm-shelves .shop-item-card.mm-ware::before,
+.mm-shelves .shop-item-card.mm-ware::after { display: none; }
+
+@media (hover: hover) {
+    /* No lift: a card that moves slips out from under the mouse and flickers. */
+    .mm-shelves .shop-item-card.mm-ware:hover { transform: none; box-shadow: 0 0 0 2.5px var(--mm-wood-900), 0 0 0 6px #ffd98a, 0 6px 0 6px rgba(30, 13, 4, 0.6); }
+}
+
+/* ── The niche ─────────────────────────────────────────────────────────── */
+
+.mm-shelves .mm-ware .mm-ware__display {
+    position: relative;
+    display: block;
+    height: 10.4rem;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    isolation: isolate;
+    background:
+        radial-gradient(ellipse 75% 90% at 50% 0%, #fffdf4 0%, rgba(255, 248, 226, 0.75) 50%, transparent 78%),
+        linear-gradient(90deg, rgba(122, 74, 40, 0.38), transparent 13%, transparent 87%, rgba(122, 74, 40, 0.38)),
+        var(--niche, #f4dfb2);
+}
+.mm-shelves .mm-ware .mm-ware__display::before,
+.mm-shelves .mm-ware .mm-ware__display::after { display: none; }
+
+.mm-ware__item {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0.65rem;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    transform-origin: 50% 100%;
+    transition: transform 0.4s var(--gcq-ease-spring), opacity 0.25s ease;
+}
+
+/* The shop's pictures come on plain white paper: multiplied onto the niche, the paper disappears. */
+.mm-ware__img { height: 100%; max-width: 88%; object-fit: contain; mix-blend-mode: multiply; }
+.mm-ware__emoji { font-size: 5.2rem; line-height: 1; padding-bottom: 0.6rem; }
+
+@media (hover: hover) { .mm-ware:hover .mm-ware__item { transform: scale(1.05); } }
+
+/* ── The shelf's edge: price first, copies beside it ───────────────────── */
+
+.mm-ware__ledge {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 3.3rem;
+    padding: 0.35rem 0.7rem 0.4rem;
+    background: var(--mm-grain), linear-gradient(180deg, #c89458 0 5px, #a06434 5px 8px, #8b5128 8px 100%);
+    box-shadow: 0 -2.5px 0 var(--mm-wood-900), 0 2.5px 0 var(--mm-wood-900);
+}
+
+.mm-shelves .mm-ware .shop-price-display.mm-tag {
+    position: static;
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    flex: none;
+    padding: 0.15rem 0.75rem 0.2rem;
+    border: 0;
+    border-radius: 0.6rem;
+    color: var(--mm-ink);
+    background: #fffaf0;
+    box-shadow: 0 0 0 2px var(--mm-wood-900);
+    transform: none;
+}
+
+.mm-tag__price { display: inline-flex; align-items: center; gap: 0.3rem; }
+
+.mm-shelves .mm-tag .shop-price-value,
+.mm-shelves .mm-tag .shop-price-now {
+    font-family: var(--gcq-font-title);
+    font-size: 2rem;
+    line-height: 1.1;
+    color: var(--mm-ink);
+    text-shadow: none;
+    filter: none;
+    font-variant-numeric: tabular-nums;
+}
+.mm-shelves .mm-tag .shop-price-coin { display: inline-flex; font-size: 1.55rem; filter: none; }
+.mm-shelves .mm-tag .shop-price-was {
+    margin: 0;
+    font-family: var(--gcq-font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #7a5a38;
+    text-decoration: line-through;
+    text-decoration-color: #c2410c;
+    text-decoration-thickness: 2px;
+}
+.mm-shelves .mm-tag .mm-tag__price--sale .shop-price-now { color: #a13408; }
+
+.mm-shelves .mm-ware .shop-item-stock.mm-sticker {
+    margin: 0;
+    font-family: var(--gcq-font-display);
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+    color: #ffeccb;
+}
+.mm-shelves .mm-ware .shop-item-stock.mm-sticker--last {
+    padding: 0.1rem 0.65rem 0.15rem;
+    border-radius: 999px;
+    color: var(--mm-ink);
+    background: #ffd98a;
+}
+
+/* today's lower price: one small paper corner, the same on every ware */
+.mm-ware__sale { display: none; }
+.mm-ware.is-on-sale .mm-ware__sale:not(:empty) {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    z-index: 3;
+    display: block;
+    padding: 0.15rem 0.7rem 0.2rem;
+    border-radius: 999px;
+    font-family: var(--gcq-font-title);
+    font-size: 1.02rem;
+    color: #fff;
+    background: var(--sale-color, #c2410c);
+    box-shadow: 0 0 0 2px #fffaf0;
+}
+.mm-ware[data-sale-theme='hero'] { --sale-color: #c2410c; }
+.mm-ware[data-sale-theme='mythic'] { --sale-color: #a21caf; }
+.mm-ware[data-sale-theme='golden'],
+.mm-ware[data-sale-theme='aurum'] { --sale-color: #a16207; }
+.mm-ware[data-sale-theme='rising'] { --sale-color: #0369a1; }
+.mm-ware[data-sale-theme='none'] { --sale-color: #57534e; }
+
+/* ── The paper label ───────────────────────────────────────────────────── */
+
+.mm-shelves .mm-ware .mm-ware__body {
+    display: grid;
+    grid-row: span calc(var(--rows) - 2);
+    grid-template-rows: subgrid;
+    align-content: start;
+    padding: 0.75rem 0.95rem 0.95rem;
+}
+
+.app-tab .mm-ware__name {
+    margin: 0 0 0.25rem;
+    font-size: 1.3rem;
+    font-weight: 400;
+    line-height: 1.15;
+    color: #5a2a0a;
+    text-shadow: none;
+    text-wrap: balance;
+}
+
+.mm-ware__desc {
+    margin: 0 0 0.7rem;
+    font-size: 0.98rem;
+    line-height: 1.38;
+    color: var(--mm-ink);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.mm-ware--familiar .mm-ware__desc { -webkit-line-clamp: 6; }
+.mm-ware__flavor {
+    margin: -0.35rem 0 0.55rem;
+    font-family: var(--gcq-font-display);
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: color-mix(in srgb, var(--egg-color, #7c3aed) 45%, #3b2716);
+}
+.mm-ware__forms {
+    margin: 0 0 0.75rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 0.7rem;
+    font-size: 0.86rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--mm-ink-soft);
+    background: rgba(160, 106, 60, 0.13);
+}
+.mm-ware__forms span { white-space: nowrap; }
+.mm-ware__forms span:last-of-type { color: #5a2a0a; font-weight: 700; }
+.mm-ware__forms i { font-size: 0.75rem; opacity: 0.6; }
+
+.mm-shelves .mm-ware .shop-item-footer.mm-ware__footer {
+    display: block;
+    align-self: end;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+/* ── The till button: five states, each one shape and one colour ───────── */
+
+.mm-shelves .mm-ware .shop-buy-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    width: 100%;
+    max-width: none;
+    min-height: 3rem;
+    padding: 0.4rem 0.6rem 0.5rem;
+    border: 0;
+    border-radius: 0.9rem;
+    font-family: var(--gcq-font-title);
+    font-size: 1.2rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    text-shadow: none;
+    white-space: nowrap;
+    opacity: 1;
+    filter: none;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+}
+.mm-shelves .mm-ware .shop-buy-btn::before,
+.mm-shelves .mm-ware .shop-buy-btn::after { display: none; }
+.mm-shelves .mm-ware .shop-buy-btn i:first-child { font-size: 1rem; }
+.mm-shelves .mm-ware .shop-buy-btn:focus-visible { outline: 3px solid #6d28d9; outline-offset: 3px; }
+
+.mm-shelves .mm-ware .shop-buy-btn--premium.shop-buy-btn--cta {
+    color: #4a2503;
+    background: linear-gradient(180deg, #ffe487 0%, #fbbf24 60%, #f0a51c 100%);
+    box-shadow: 0 4px 0 #a8620d, 0 0 0 2px var(--mm-wood-900), 0 6px 0 2px var(--mm-wood-900);
+}
+@media (hover: hover) { .mm-shelves .mm-ware .shop-buy-btn--cta:hover:not(:disabled) { transform: none; filter: brightness(1.07); } }
+.mm-shelves .mm-ware .shop-buy-btn--cta:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 #a8620d, 0 0 0 2px var(--mm-wood-900), 0 2px 0 2px var(--mm-wood-900); }
+
+/* not yet: the button is a jar that fills with the shopper's Gold */
+.mm-shelves .mm-ware .shop-buy-btn--premium.shop-buy-btn--muted {
+    color: #4a2503;
+    background:
+        linear-gradient(90deg, #ffdf8c, #ffcd5e) 0 0 / calc(var(--have, 0) * 100%) 100% no-repeat,
+        #fff;
+    box-shadow: inset 0 0 0 2px #b98a4a;
+}
+
+.mm-shelves .mm-ware .shop-buy-btn--premium.shop-buy-btn--waiting {
+    color: var(--mm-ink-soft);
+    background: rgba(160, 106, 60, 0.16);
+    box-shadow: none;
+}
+.mm-shelves .mm-ware .shop-buy-btn--premium.shop-buy-btn--success {
+    color: #065f46;
+    background: #c9f2dc;
+    box-shadow: inset 0 0 0 2px #59b88f;
+}
+.mm-shelves .mm-ware .shop-buy-btn--premium.shop-buy-btn--danger {
+    color: #4b3f72;
+    background: #e8e1f8;
+    box-shadow: inset 0 0 0 2px #a99bd1;
+}
+.mm-shelves .mm-ware .shop-buy-btn:disabled { cursor: default; }
+.mm-shelves .mm-ware .shop-buy-btn[aria-busy='true'] { cursor: progress; }
+
+/* out of reach or already home: the ware steps back a little, the words stay sharp */
+.mm-ware:is([data-state='short'], [data-state='limit'], [data-state='owned']) .mm-ware__item { opacity: 0.62; }
+
+/* ── Sold! ─────────────────────────────────────────────────────────────── */
+
+.mm-ware.is-just-bought .mm-ware__item { animation: mm-item-hop 0.9s var(--gcq-ease-spring); }
+@keyframes mm-item-hop {
+    0%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-16px) rotate(-5deg); }
+}
+
+.mm-ware__stamp {
+    display: none;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 6;
+    padding: 0.1rem 1.1rem 0.2rem;
+    font-family: var(--gcq-font-title);
+    font-size: 2.3rem;
+    color: #b3261e;
+    border: 4px solid #b3261e;
+    border-radius: 0.7rem;
+    background: rgba(255, 250, 240, 0.92);
+    transform: translate(-50%, -50%) rotate(-10deg);
+}
+.mm-ware.is-sold-out .mm-ware__stamp { display: block; animation: mm-stamp 0.35s var(--gcq-ease-spring); }
+.mm-shelves .shop-item-card.mm-ware.is-sold-out { pointer-events: none; animation: mm-sold-fade 1.5s ease-in forwards; }
+
+@keyframes mm-stamp {
+    0% { transform: translate(-50%, -50%) rotate(-10deg) scale(1.9); opacity: 0; }
+    100% { transform: translate(-50%, -50%) rotate(-10deg) scale(1); opacity: 1; }
+}
+@keyframes mm-sold-fade {
+    0%, 72% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: scale(0.94); }
+}
+
+/* ── Familiar eggs, each in its nest ───────────────────────────────────── */
+
+.mm-ware--familiar { --niche: color-mix(in srgb, var(--egg-color, #a78bfa) 34%, #f7e8c8); }
+.mm-ware__egg.mm-ware__emoji { position: relative; z-index: 1; display: inline-block; width: 6.4rem; height: 6.4rem; padding: 0; margin-bottom: 0.75rem; filter: drop-shadow(0 4px 5px rgba(60, 32, 8, 0.35)); }
+.mm-ware__nest {
+    position: absolute;
+    left: 50%;
+    bottom: -3px;
+    z-index: 2;
+    width: 8.2rem;
+    height: 2.1rem;
+    margin-left: -4.1rem;
+    border: 2.5px solid var(--mm-wood-900);
+    border-radius: 45% 45% 50% 50% / 30% 30% 90% 90%;
+    background:
+        repeating-linear-gradient(28deg, rgba(110, 64, 24, 0.75) 0 2px, transparent 2px 7px),
+        repeating-linear-gradient(-32deg, rgba(255, 226, 160, 0.7) 0 2px, transparent 2px 8px),
+        #c08a45;
+}
+
+@media (min-width: 1101px) {
+    .mm-aisle--violet .mm-shelf-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    /* five relics: three on the first shelf, two in the middle of the second */
+    .mm-aisle--indigo .mm-shelf-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .mm-aisle--indigo .mm-ware { grid-column: span 2; }
+    .mm-shelves:not(.is-afford-only) .mm-aisle--indigo .mm-ware:nth-last-child(2):nth-child(3n + 1) { grid-column: 2 / span 2; }
+}
+
+@media (max-width: 1100px) { .mm-shelf-grid { grid-template-columns: repeat(auto-fill, minmax(14.5rem, 1fr)); column-gap: 0.95rem; } }
+
+@media (max-width: 640px) {
+    .mm-shelf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0.7rem; }
+    .mm-shelves .shop-item-card.mm-ware { margin-bottom: 1.1rem; border-radius: 0.95rem; }
+    .mm-shelves .mm-ware .mm-ware__display { height: 7.6rem; }
+    .mm-ware__ledge { min-height: 0; flex-wrap: wrap; justify-content: center; gap: 0.15rem 0.5rem; padding: 0.4rem 0.35rem; }
+    .mm-shelves .mm-ware .shop-price-display.mm-tag { padding-inline: 0.55rem; gap: 0.35rem; }
+    .mm-shelves .mm-tag .shop-price-value,
+    .mm-shelves .mm-tag .shop-price-now { font-size: 1.55rem; }
+    .mm-shelves .mm-tag .shop-price-coin { font-size: 1.2rem; }
+    .mm-shelves .mm-tag .shop-price-was { font-size: 1.05rem; }
+    .mm-shelves .mm-ware .shop-item-stock.mm-sticker { font-size: 0.95rem; }
+    .mm-shelves .mm-ware .mm-ware__body { padding: 0.6rem 0.6rem 0.75rem; }
+    body.gcq-mobile #shop-tab .mm-ware__name { font-size: 1.08rem !important; margin: 0 0 0.25rem !important; }
+    .mm-ware__desc { font-size: 0.9rem; -webkit-line-clamp: 4; }
+    .mm-ware__forms { font-size: 0.82rem; }
+    .mm-ware__forms span { white-space: normal; }
+    .mm-shelves .mm-ware .shop-buy-btn { min-height: 2.85rem; padding-inline: 0.3rem; font-size: 1rem; gap: 0.3rem; }
+    .mm-shelves .mm-ware .shop-buy-btn i:first-child { display: none; }
+    .mm-ware__egg.mm-ware__emoji { width: 5rem; height: 5rem; }
+    .mm-ware__nest { width: 6.6rem; margin-left: -3.3rem; height: 1.7rem; }
+    .mm-ware__stamp { font-size: 1.7rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mm-ware.is-just-bought .mm-ware__item,
+    .mm-ware.is-sold-out .mm-ware__stamp { animation: none; }
+    .mm-shelves .shop-item-card.mm-ware.is-sold-out { animation: none; opacity: 0.85; }
+    .mm-ware__item, .mm-shelves .shop-item-card.mm-ware { transition: none; }
+    .mm-ware:hover .mm-ware__item { transform: none; }
+}

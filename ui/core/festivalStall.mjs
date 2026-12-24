@@ -180,7 +180,7 @@ export function renderFestivalMarquee(festival, { now = new Date(), count = 0, p
         : '';
     const note = preparing
         ? `The merchant is unpacking the ${escapeShopHtml(name)} treasures. They appear here as their pictures arrive.`
-        : `${count ? `${count} limited treasure${count === 1 ? '' : 's'}. ` : ''}Cheaper kinds have more copies; the rarest is truly one of a kind. Everything here vanishes when the celebration ends.`;
+        : `${count ? `${count} limited treasure${count === 1 ? '' : 's'}. ` : ''}The rarest is one of a kind. The stall packs up when the celebration ends.`;
     return `
         <div class="mm-fest__marquee">
             <div class="mm-fest__sky" aria-hidden="true">${skyHtml(look)}</div>
@@ -220,6 +220,6 @@ export function renderFestivalStall(festival, items = [], { now = new Date(), pr
             style="${festivalStyle(festival)}">
             ${renderFestivalMarquee(festival, { now, count: list.length, preparing })}
             ${list.length ? renderShelf(cards) : ''}
-            <p class="mm-aisle__none">Nothing on this shelf is in reach yet. Keep earning stars!</p>
+            <p class="mm-aisle__none">Nothing here fits this purse yet. Every star brings it closer!</p>
         </section>`;
 }

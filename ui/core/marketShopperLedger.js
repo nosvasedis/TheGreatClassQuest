@@ -255,9 +255,9 @@ function placeLedger(panel) {
     if (!till) return;
     const box = till.getBoundingClientRect();
     const gutter = 12;
-    const width = Math.min(576, window.innerWidth - gutter * 2);
-    let left = box.width - width; // right edges line up with the till
-    if (box.left + left < gutter) left += gutter - (box.left + left);
+    const width = Math.min(688, window.innerWidth - gutter * 2);
+    // left edges line up with the till, unless the page is too narrow for it
+    const left = Math.max(gutter - box.left, Math.min(0, window.innerWidth - gutter - box.left - width));
     panel.style.width = `${Math.round(width)}px`;
     panel.style.left = `${Math.round(left)}px`;
     const faceBox = face?.getBoundingClientRect();
@@ -277,7 +277,7 @@ function placeKeeperLedger(panel) {
     const scrollerTop = float.closest('main')?.getBoundingClientRect().top ?? 0;
     const gutter = 12;
     const room = parseFloat(getComputedStyle(float).getPropertyValue('--mmf-room')) || (window.innerWidth - gutter * 2);
-    const width = Math.max(220, Math.min(576, room, window.innerWidth - box.left - gutter));
+    const width = Math.max(220, Math.min(688, room, window.innerWidth - box.left - gutter));
     panel.style.width = `${Math.round(width)}px`;
     panel.style.left = '0px';
     const gap = parseFloat(getComputedStyle(panel).getPropertyValue('--keeper-gap')) || 10;

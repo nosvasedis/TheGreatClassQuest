@@ -12,7 +12,7 @@ import { playSound } from '../../audio.js';
 import '../../styles/market_parcel.css';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
 
-const AUTO_CLOSE_MS = 6500;
+const AUTO_CLOSE_MS = 12000; // time for the class to see it and read the receipt
 const REVEAL_MS = 1500; // when the ware has risen and the receipt is out
 const USE_IDLE_HTML = '<i class="fas fa-bolt" aria-hidden="true"></i><span>Use it now</span>';
 
@@ -39,7 +39,7 @@ function parcelMarkup({ kind, itemName, itemDescription, itemVisualHtml, finalPr
     return `
     <div class="mmp-card" role="dialog" aria-modal="true" aria-labelledby="mmp-title" aria-describedby="mmp-desc" data-kind="${kind}" tabindex="-1">
         <div class="mmp-awning" aria-hidden="true"></div>
-        <button type="button" class="mmp-x" data-mmp-close aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
+        <button type="button" class="gcq-close" data-mmp-close aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
 
         <div class="mmp-stage" aria-hidden="true">
             <div class="mmp-rays"></div>
@@ -81,8 +81,8 @@ function parcelMarkup({ kind, itemName, itemDescription, itemVisualHtml, finalPr
         </div>
 
         <div class="mmp-actions">
-            <button type="button" class="mmp-btn mmp-btn--use hidden" data-mmp-use>${USE_IDLE_HTML}</button>
-            <button type="button" class="mmp-btn mmp-btn--done" data-mmp-close><i class="fas fa-check" aria-hidden="true"></i><span>${escapeHtml(cta)}</span></button>
+            <button type="button" class="gcq-btn mmp-btn--use hidden" data-mmp-use>${USE_IDLE_HTML}</button>
+            <button type="button" class="gcq-btn gcq-btn--gold mmp-btn--done" data-mmp-close><i class="fas fa-check" aria-hidden="true"></i><span>${escapeHtml(cta)}</span></button>
         </div>
         <div class="mmp-wick" aria-hidden="true"><span class="mmp-wick__burn"></span></div>
     </div>`;
@@ -146,6 +146,12 @@ export function showShopPurchasePopup({
         soldOut,
         discountNote
     });
+    // the parcel stands under the same awning as the stall (its colours change with a festival)
+    const stall = document.getElementById('shop-tab');
+    if (stall) {
+        const look = getComputedStyle(stall);
+        for (const name of ['--mm-awning-a', '--mm-awning-b']) overlay.style.setProperty(name, look.getPropertyValue(name).trim());
+    }
     overlay.classList.toggle('is-lite', lite);
     overlay.classList.toggle('is-still', reduced);
     overlay.classList.remove('hidden', 'is-closing');

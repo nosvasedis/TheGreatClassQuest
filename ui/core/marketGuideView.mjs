@@ -93,7 +93,7 @@ function hoardRoadHtml(hoard) {
                         <span class="mg-rank__stone" aria-hidden="true">${escapeShopHtml(rank.icon)}</span>
                         <span class="mg-rank__name">${escapeShopHtml(rank.title)}</span>
                         <span class="mg-rank__pts">${rank.points} pts</span>
-                        <span class="mg-rank__gold"><i class="fas fa-coins" aria-hidden="true"></i>+${rank.gold}</span>
+                        <span class="mg-rank__gold">+${rank.gold}<i class="gq-gold" aria-hidden="true"></i></span>
                     </li>`;
             }).join('')}
         </ol>`;
@@ -169,7 +169,7 @@ export function renderMarketGuideHtml({
         : '';
 
     const charmsPanel = `
-        <p class="mg-lead">Charms wake in <b>sets</b>. Collect treasures of one rarity until the set is full: that wakes one charm of that rarity. Pick which of those treasures' charms to use, in a lesson. The treasure stays yours.</p>
+        <p class="mg-lead">Collect treasures of one rarity until the <b>set</b> is full: one charm wakes. Pick which one to use in a lesson. The treasures stay yours.</p>
         ${shopperLine}
         <div class="mg-sets">${TIERS.map((tier) => setCardHtml(tier, sets ? sets[tier.id] : null)).join('')}</div>
         <div class="mg-charmcols">${TIERS.map((tier) => charmListHtml(tier, young)).join('')}</div>
@@ -203,7 +203,7 @@ export function renderMarketGuideHtml({
                     <span class="mg-sign__kicker">The Keeper's ledger</span>
                     <h2 id="mg-title" class="mg-sign__title">How treasures work</h2>
                 </div>
-                <button type="button" class="mg-close" data-mg-close aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                <button type="button" class="gcq-close" data-mg-close aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
             </header>
             <div class="mg-page">
                 ${journeyHtml()}
@@ -214,7 +214,7 @@ export function renderMarketGuideHtml({
                     ${panel('fair', fairPanel)}
                 </div>
                 <footer class="mg-foot">
-                    <button type="button" class="mg-done" data-mg-close><i class="fas fa-store" aria-hidden="true"></i>Back to the stall</button>
+                    <button type="button" class="gcq-btn gcq-btn--gold mg-done" data-mg-close><i class="fas fa-store" aria-hidden="true"></i>Back to the stall</button>
                 </footer>
             </div>
         </div>`;

@@ -1,11 +1,14 @@
 // Festival Stall preview: every celebration's stall with sample wares, no Firebase.
 // /festival-stall-preview.html?fest=halloween[&preparing=1][&lite=1][&last=1][&feast=1][&shot=1]
+import './styles/quest_header.css';
 import './styles/mystic_market.css';
+import './styles/market_till.css';
+import './styles/market_wares.css';
 import './styles/festival_stall.css';
 import { shopTabHTML } from './templates/app/tabs/shop.js';
 import { getFestivalWindow, SHOP_FESTIVAL_IDS } from './utils/shopCalendar.js';
 import { renderFestivalStall, festivalStallLook } from './ui/core/festivalStall.mjs';
-import { renderMarketAisle, renderShelf, renderShopItemCard } from './ui/core/marketView.mjs';
+import { dressMarketFront, renderMarketAisle, renderShelf, renderShopItemCard } from './ui/core/marketView.mjs';
 
 const SAMPLES = {
     halloween: [['Smiling Pumpkin Lamp', '🎃', 12, 'A happy glow for dark evenings.', 5], ['Friendly Ghost Plush', '👻', 15, 'It giggles when you hug it.', 5], ['Moonlight Potion', '🧪', 42, 'Bubbles purple under the moon.', 2], ['Black Cat Lantern', '🐈‍⬛', 46, 'Its eyes glow a kind green.', 2], ['Haunted House Music Box', '🏚️', 96, 'Plays a spooky-sweet tune.', 1]],
@@ -40,6 +43,7 @@ document.getElementById('pv-root').innerHTML = shopTabHTML;
 const tab = document.getElementById('shop-tab');
 tab.classList.remove('hidden');
 tab.dataset.festival = id;
+dressMarketFront({ date: now, monthLabel: now.toLocaleDateString('en-GB', { month: 'long' }) });
 const container = document.getElementById('shop-items-container');
 container.classList.remove('hidden');
 container.innerHTML = renderFestivalStall(festival, items, { now, preparing: params.has('preparing') })

@@ -1,11 +1,38 @@
 // ui/core/marketView.mjs — pure markup for the Mystic Market storefront shelves.
 // Shared by ui/core/shop.js and the guidebook capture (no Firebase / state imports).
 import { shopItemStock } from '../../utils/shopRestock.js';
-import { FAMILIAR_STAGE_BOND } from '../../features/familiarProgression.mjs';
 import { buildFamiliarEggSvg, describeFamiliar, getFamiliarPresets } from '../../features/familiarForge.mjs';
 import { CHARM_SET_SIZE, charmFor, charmText, treasureTierLabel } from '../../features/treasureCharmsCore.mjs';
 import { legendaryArtSvg } from '../../features/legendaryArt.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
+import { closedStallSvg, emptyShelfSvg, marketBoardSvg, marketSceneSvg } from '../../features/marketScene.mjs';
+import { monthSprigSvg } from '../../features/questArt/mapTitle.mjs';
+
+/**
+ * Hangs the drawn parts of the storefront: the carved board, this month's sprig, the wall behind
+ * the counter and the pictures for quiet moments. Redraws only when the month changes.
+ */
+export function dressMarketFront({ date = new Date(), monthLabel = '', collection } = {}) {
+    const sign = document.querySelector('#shop-tab .mm-facade');
+    const scene = document.getElementById('shop-scene');
+    if (!sign || !scene) return;
+    const month = String(date.getMonth());
+    if (scene.dataset.month !== month) {
+        scene.dataset.month = month;
+        scene.innerHTML = marketSceneSvg({ date });
+        if (!sign.querySelector('.qh__board')) sign.insertAdjacentHTML('afterbegin', marketBoardSvg());
+        document.getElementById('shop-sign-emblem').innerHTML = monthSprigSvg(date);
+        document.getElementById('shop-empty-icon').innerHTML = emptyShelfSvg();
+    }
+    // No collection given (the wares are still loading): leave what the board already says.
+    if (collection === undefined && document.getElementById('shop-sign-collection')?.textContent) return;
+    const name = monthLabel || date.toLocaleString('en-US', { month: 'long' });
+    const write = (id, text) => { const el = document.getElementById(id); if (el && el.textContent !== text) el.textContent = text; };
+    write('shop-sign-label', collection ? name : 'This month');
+    write('shop-sign-collection', collection || name);
+}
+
+export { closedStallSvg };
 
 const YOUNG_LEAGUES = ['Pre-Junior', 'Junior A', 'Junior B'];
 
@@ -30,9 +57,9 @@ export function shopCharmMarkup(item) {
                 <div class="mm-charm mm-charm--${charm.tier}" title="${escapeShopHtml(`${charm.title}: ${words} Collect ${setSize} ${tierLabel.toLowerCase()} treasures to wake one ${tierLabel.toLowerCase()} charm, then use it from the Satchel; the treasure stays.`)}">
                     <span class="mm-charm__seal" aria-hidden="true"><span class="mm-charm__icon">${escapeShopHtml(charm.icon)}</span></span>
                     <span class="mm-charm__body">
-                        <span class="mm-charm__kicker">Charm<span class="mm-charm__gems" role="img" aria-label="${tierLabel}">${charmGemsMarkup(charm.tier)}</span><span class="mm-charm__set">set of ${setSize}</span></span>
                         <b class="mm-charm__title">${escapeShopHtml(charm.title)}</b>
                         <span class="mm-charm__text">${escapeShopHtml(words)}</span>
+                        <span class="mm-charm__kicker"><span class="mm-charm__gems" role="img" aria-label="${tierLabel}">${charmGemsMarkup(charm.tier)}</span><span class="mm-charm__set">Set of ${setSize}</span></span>
                     </span>
                 </div>`;
 }
@@ -52,17 +79,15 @@ export function escapeShopHtml(value) {
         .replace(/"/g, '&quot;');
 }
 
-/** Paper price tag hanging in the display niche. */
+/** The price label on the shelf's edge, big enough for the back of the class. */
 export function shopPriceMarkupPlain(basePrice) {
     return `
-        <span class="mm-tag__hole" aria-hidden="true"></span>
         <span class="mm-tag__price"><span class="shop-price-value">${basePrice}</span><span class="shop-price-coin" aria-hidden="true">${GOLD_COIN_HTML}</span></span>
         <span class="sr-only">gold</span>`;
 }
 
 export function shopPriceMarkupDiscount(basePrice, finalPrice) {
     return `
-        <span class="mm-tag__hole" aria-hidden="true"></span>
         <span class="mm-tag__was shop-price-was"><span class="sr-only">was </span>${basePrice}</span>
         <span class="mm-tag__price mm-tag__price--sale"><span class="shop-price-now">${finalPrice}</span><span class="shop-price-coin" aria-hidden="true">${GOLD_COIN_HTML}</span></span>
         <span class="sr-only">gold, your price</span>`;
@@ -79,11 +104,13 @@ export const BUY_BTN_ICONS = {
     cta: 'fa-shopping-bag',
     muted: 'fa-piggy-bank',
     success: 'fa-check',
-    danger: 'fa-ban'
+    danger: 'fa-hourglass-half'
 };
 
 export function shopBuyBtnInner(variant, label) {
-    return `<i class="fas ${BUY_BTN_ICONS[variant] || 'fa-tag'}" aria-hidden="true"></i><span>${escapeShopHtml(label)}</span>`;
+    // A label about Gold ends with the coin, so it reads at a glance.
+    const coin = variant === 'cta' || variant === 'muted' ? GOLD_COIN_HTML : '';
+    return `<i class="fas ${BUY_BTN_ICONS[variant] || 'fa-tag'}" aria-hidden="true"></i><span>${escapeShopHtml(label)}</span>${coin}`;
 }
 
 export function shopCopiesLabel(item) {
@@ -92,21 +119,28 @@ export function shopCopiesLabel(item) {
     return `${stock} left`;
 }
 
-const WARE_RIBBONS = {
-    legendary: 'Artifact',
-    festival: 'Festival',
-    familiar: 'Egg'
-};
+/** The lit niche with the ware in it, then the shelf's edge with its price and copies left. */
+function wareStage({ id, price, art, stock = '' }) {
+    return `
+            <div class="shop-item-stage mm-ware__display">
+                <span class="mm-ware__sale" aria-hidden="true"></span>
+                <div class="mm-ware__item">${art}</div>
+                <span class="mm-ware__stamp" aria-hidden="true">Sold!</span>
+            </div>
+            <div class="mm-ware__ledge">
+                <div class="shop-price-display mm-tag" data-item-id="${escapeShopHtml(id)}" data-base-price="${Number(price) || 0}">
+                    ${shopPriceMarkupPlain(price)}
+                </div>
+                ${stock}
+            </div>`;
+}
 
 /**
- * One ware on a shelf: display niche (spotlight, shelf ledge, hanging price tag), then name, blurb and till button.
+ * One ware on a shelf: lit niche, shelf edge with the price, then a paper label with name, blurb and till button.
  * kind: 'legendary' | 'seasonal' | 'festival'
  */
 export function renderShopItemCard(item, kind = 'seasonal') {
     const isLegendary = kind === 'legendary';
-    const ribbon = WARE_RIBBONS[kind]
-        ? `<span class="mm-ware__ribbon">${WARE_RIBBONS[kind]}</span>`
-        : '';
     const stock = isLegendary ? 0 : shopItemStock(item);
     const copies = isLegendary
         ? ''
@@ -119,18 +153,7 @@ export function renderShopItemCard(item, kind = 'seasonal') {
     return `
         <article class="shop-item-card mm-ware mm-ware--${kind}" data-kind="${kind}" data-item-id="${escapeShopHtml(item.id)}"
             data-name="${escapeShopHtml(item.name)}" data-price="${Number(item.price) || 0}" data-state="waiting">
-            <div class="shop-item-stage mm-ware__display">
-                <span class="mm-ware__spot" aria-hidden="true"></span>
-                ${ribbon}
-                ${copies}
-                <span class="mm-ware__sale" aria-hidden="true"></span>
-                <div class="mm-ware__item">${imageHtml}</div>
-                <span class="mm-ware__ledge" aria-hidden="true"></span>
-                <div class="shop-price-display mm-tag" data-item-id="${escapeShopHtml(item.id)}" data-base-price="${Number(item.price) || 0}">
-                    ${shopPriceMarkupPlain(item.price)}
-                </div>
-                <span class="mm-ware__stamp" aria-hidden="true">Sold!</span>
-            </div>
+            ${wareStage({ id: item.id, price: item.price, art: imageHtml, stock: copies })}
             <div class="shop-item-body mm-ware__body">
                 <h3 class="font-title mm-ware__name">${escapeShopHtml(item.name)}</h3>
                 <p class="mm-ware__desc">${escapeShopHtml(item.description)}</p>
@@ -170,17 +193,7 @@ export function renderLegendaryRelicCard(family, variants, activeId = '') {
         <article class="shop-item-card mm-ware mm-ware--legendary mm-relic mm-relic--${escapeShopHtml(family.id)}" data-kind="legendary" data-family="${escapeShopHtml(family.id)}"
             data-item-id="${escapeShopHtml(active.id)}" data-name="${escapeShopHtml(active.name)}" data-price="${Number(active.price) || 0}" data-state="waiting"
             data-sort-name="${escapeShopHtml(family.name)}" data-sort-price="${Math.min(...variants.map((v) => Number(v.price) || 0))}">
-            <div class="shop-item-stage mm-ware__display">
-                <span class="mm-ware__spot" aria-hidden="true"></span>
-                <span class="mm-ware__ribbon">${WARE_RIBBONS.legendary}</span>
-                <span class="mm-ware__sale" aria-hidden="true"></span>
-                <div class="mm-ware__item"><span class="mm-relic__art">${art}</span></div>
-                <span class="mm-ware__ledge" aria-hidden="true"></span>
-                <div class="shop-price-display mm-tag" data-item-id="${escapeShopHtml(active.id)}" data-base-price="${Number(active.price) || 0}">
-                    ${shopPriceMarkupPlain(active.price)}
-                </div>
-                <span class="mm-ware__stamp" aria-hidden="true">Sold!</span>
-            </div>
+            ${wareStage({ id: active.id, price: active.price, art: `<span class="mm-relic__art">${art}</span>` })}
             <div class="shop-item-body mm-ware__body">
                 <p class="mm-relic__family">${escapeShopHtml(family.name)}</p>
                 <h3 class="font-title mm-ware__name">${escapeShopHtml(active.name)}</h3>
@@ -198,34 +211,19 @@ export function renderLegendaryRelicCard(family, variants, activeId = '') {
 }
 
 export function renderFamiliarEggCard(fType) {
-    const forms = fType.levelNames.map(n => `<strong>${escapeShopHtml(n)}</strong>`).join(' <i class="fas fa-arrow-right" aria-hidden="true"></i> ');
+    const forms = fType.levelNames.map(n => `<span>${escapeShopHtml(n)}</span>`).join(' <i class="fas fa-caret-right" aria-hidden="true"></i> ');
     return `
         <article class="shop-item-card shop-item-card--familiar mm-ware mm-ware--familiar" data-kind="familiar" data-item-id="${escapeShopHtml(fType.id)}"
             data-name="${escapeShopHtml(fType.name)}" data-price="${Number(fType.price) || 0}" data-state="waiting"
             style="--egg-color:${fType.eggColor};--egg-accent:${fType.eggAccent};">
-            <div class="shop-item-stage mm-ware__display">
-                <span class="mm-ware__spot" aria-hidden="true"></span>
-                <span class="mm-ware__ribbon">${WARE_RIBBONS.familiar}</span>
-                <span class="mm-ware__sale" aria-hidden="true"></span>
-                <div class="mm-ware__item">
+            ${wareStage({ id: fType.id, price: fType.price, art: `
                     <span class="mm-ware__nest" aria-hidden="true"></span>
-                    <span class="mm-ware__emoji mm-ware__egg familiar-egg-wobble" aria-hidden="true" style="display:inline-block;width:4.8rem;height:4.8rem;">${familiarEggArt(fType.id)}</span>
-                </div>
-                <span class="mm-ware__ledge" aria-hidden="true"></span>
-                <div class="shop-price-display mm-tag" data-item-id="${escapeShopHtml(fType.id)}" data-base-price="${Number(fType.price) || 0}">
-                    ${shopPriceMarkupPlain(fType.price)}
-                </div>
-            </div>
+                    <span class="mm-ware__emoji mm-ware__egg familiar-egg-wobble" aria-hidden="true">${familiarEggArt(fType.id)}</span>` })}
             <div class="shop-item-body mm-ware__body">
                 <h3 class="font-title mm-ware__name">${escapeShopHtml(fType.name)}</h3>
                 <p class="mm-ware__desc">${escapeShopHtml(fType.desc)}</p>
                 <p class="mm-ware__flavor">${escapeShopHtml(fType.flavorHint)}</p>
-                <ul class="mm-ware__facts">
-                    <li><span aria-hidden="true">🥚</span> Hatches after <strong>${FAMILIAR_STAGE_BOND[1]} stars</strong> together</li>
-                    <li><span aria-hidden="true">✨</span> Grows at <strong>${FAMILIAR_STAGE_BOND.slice(2).join(' · ')}</strong> stars together</li>
-                    <li><span aria-hidden="true">🌟</span> Mythic form keeps earning Starbond marks</li>
-                    <li class="mm-ware__forms"><span aria-hidden="true">📛</span> ${forms}</li>
-                </ul>
+                <p class="mm-ware__forms">${forms}</p>
                 <div class="shop-item-footer mm-ware__footer">
                     <button type="button" class="${shopBuyBtnClass(true, 'waiting')}"
                             data-id="${escapeShopHtml(fType.id)}" data-type="familiar" data-price="${Number(fType.price) || 0}" disabled
@@ -241,21 +239,23 @@ export function renderShelf(cardsHtml) {
     return `<div class="mm-shelf-grid">${cardsHtml}</div>`;
 }
 
-/** One department: hanging aisle sign + its shelf (or a callout). */
+/**
+ * One department: its carved plank, then the shelf (or a callout).
+ * The plank reads in one glance: name first, the month beside it, one short line under it.
+ */
 export function renderMarketAisle({ id, label, icon, tone, title, month = '', desc, badge = '', action = '', before = '', body }) {
     return `
         <section class="mm-aisle mm-aisle--${tone}" data-aisle="${id}" data-label="${escapeShopHtml(label)}" data-icon="${icon}" id="shop-aisle-${id}">
             ${before}
-            <header class="mm-aisle__sign shop-section-head">
+            <header class="mm-aisle__sign">
                 <span class="mm-aisle__sign-icon" aria-hidden="true"><i class="fas ${icon}"></i></span>
-                <div class="shop-section-head-main">
-                    <h3 class="shop-section-title">${title}</h3>
-                    ${month ? `<p class="shop-section-season-month">${escapeShopHtml(month)}</p>` : ''}
-                    <p class="shop-section-desc">${desc}</p>
+                <div class="mm-aisle__words">
+                    <h3 class="mm-aisle__title">${title}${month ? ` <span class="mm-aisle__month">${escapeShopHtml(month)}</span>` : ''}</h3>
+                    <p class="mm-aisle__desc">${desc}</p>
                 </div>
-                ${action || (badge ? `<span class="shop-section-badge shop-section-badge--${tone}">${badge}</span>` : '')}
+                ${badge ? `<span class="mm-aisle__badge">${badge}</span>` : ''}${action}
             </header>
             ${body}
-            <p class="mm-aisle__none">Nothing on this shelf is in reach yet. Keep earning stars!</p>
+            <p class="mm-aisle__none">Nothing here fits this purse yet. Every star brings it closer!</p>
         </section>`;
 }

@@ -1,9 +1,12 @@
 // /ui/core/shop.js
+import '../../styles/quest_header.css';
 import '../../styles/mystic_market.css';
+import '../../styles/market_wares.css';
 import { quietly } from '../../utils/runtimeMetrics.js';
 import * as state from '../../state.js';
 import { canUseFeature } from '../../utils/subscription.js';
-import { FAMILIAR_TYPES, FAMILIAR_LEVEL_THRESHOLDS } from '../../features/familiars.js';
+import { FAMILIAR_TYPES } from '../../features/familiars.js';
+import { FAMILIAR_STAGE_BOND } from '../../features/familiarProgression.mjs';
 import { getSeasonalShopPriceMeta, getLocalIsoDateString } from '../../utils.js';
 import { isGameplaySeasonLiveFromAppState } from '../../utils/schoolYear.js';
 import { getLiveYearGoldFromAppState } from '../../utils/yearGold.js';
@@ -36,7 +39,9 @@ import {
   renderLegendaryRelicCard,
   renderFamiliarEggCard,
   renderShelf,
-  renderMarketAisle
+  renderMarketAisle,
+  dressMarketFront,
+  closedStallSvg
 } from './marketView.mjs';
 import { renderFestivalStall } from './festivalStall.mjs';
 import '../../styles/festival_stall.css';
@@ -63,12 +68,18 @@ function setShopBuyBtn(btn, variant, label, { disabled = true, title = '' } = {}
 
 let keeperContextLine = '';
 let keeperRevertTimer = null;
+let keeperHold = { until: 0, shopper: '' }; // his thanks or his "sorry" is still being read
 
-function keeperSay(text, { mood = '', sticky = false, revert = false } = {}) {
+function keeperSay(text, { mood = '', sticky = false, revert = false, aside = false } = {}) {
     const lineEl = document.getElementById('shop-keeper-line');
     const keeper = document.getElementById('shop-keeper');
     if (!lineEl || !keeper || !text) return;
     if (sticky) keeperContextLine = text;
+    const shopper = document.getElementById('shop-student-select')?.value || '';
+    const reacting = mood === 'celebrate' || mood === 'sad';
+    // The shelves refresh right after a sale and greet again: let the thanks be read first.
+    if (sticky && !revert && shopper === keeperHold.shopper && performance.now() < keeperHold.until) return;
+    keeperHold = { until: reacting ? performance.now() + 5900 : 0, shopper };
     if (lineEl.textContent !== text) {
         lineEl.textContent = text;
         keeper.classList.remove('is-speaking');
@@ -76,12 +87,14 @@ function keeperSay(text, { mood = '', sticky = false, revert = false } = {}) {
         keeper.classList.add('is-speaking');
     }
     keeper.dataset.mood = mood;
-    keeperFloatSay(text, { mood, revert });
+    // An `aside` (a word about the ware under the pointer) stays at the counter: down among the
+    // shelves his bubble would cover the very wares it talks about.
+    keeperFloatSay(text, { mood, revert: revert || aside });
     clearTimeout(keeperRevertTimer);
     if (!sticky) {
         keeperRevertTimer = setTimeout(() => {
             if (keeperContextLine) keeperSay(keeperContextLine, { sticky: true, revert: true });
-        }, mood === 'celebrate' || mood === 'sad' ? 6000 : 4200);
+        }, reacting ? 6000 : 4200);
     }
 }
 
@@ -184,26 +197,37 @@ function syncShopAffordToggle(hasShopper) {
 }
 
 const SHOP_CURTAIN_SLEEPING = {
-    icon: '🔮',
     title: 'The Market Sleeps',
-    message: 'Pick a class from the header to lift the veil — then choose a shopper and browse the stalls.'
+    message: 'Pick a class at the top of the page and the stall opens.'
+};
+
+const SHOP_CURTAIN_OPENING = {
+    title: 'Opening the shutters…',
+    message: 'The Keeper is setting out the wares.'
 };
 
 const SHOP_CURTAIN_SEALED = {
-    icon: '🔏',
-    title: 'The Market is Sealed',
-    message: 'The school year is sealed — rest your quills and see you in September!'
+    summer: true,
+    title: 'Closed for the summer',
+    message: 'The Keeper is by the sea. See you all in September!'
 };
 
 export function isShopSeasonLive() {
     return isGameplaySeasonLiveFromAppState(state);
 }
 
-function setShopCurtainCopy({ icon, title, message }) {
+function setShopCurtainCopy({ summer = false, title, message }) {
+    const curtain = document.getElementById('shop-curtain');
     const iconEl = document.getElementById('shop-curtain-icon');
     const titleEl = document.getElementById('shop-curtain-title');
     const messageEl = document.getElementById('shop-curtain-message');
-    if (iconEl) iconEl.textContent = icon;
+    const look = summer ? 'summer' : 'night';
+    if (iconEl && iconEl.dataset.look !== look) {
+        iconEl.dataset.look = look;
+        iconEl.innerHTML = closedStallSvg({ summer });
+        curtain?.classList.toggle('mm-quiet--summer', summer);
+        curtain?.classList.toggle('mm-quiet--night', !summer);
+    }
     if (titleEl) titleEl.textContent = title;
     if (messageEl) messageEl.textContent = message;
 }
@@ -218,11 +242,12 @@ function setShopOpenSign(open) {
     if (!sign) return;
     sign.classList.toggle('is-closed', !open);
     sign.innerHTML = open
-        ? '<i class="fas fa-door-open"></i> Open for trade'
-        : '<i class="fas fa-door-closed"></i> Closed';
+        ? '<i class="fas fa-door-open" aria-hidden="true"></i> Open for trade'
+        : '<i class="fas fa-door-closed" aria-hidden="true"></i> Closed';
 }
 
 function showShopCurtain(copy) {
+    dressMarketFront({ monthLabel: getMonthlyShopTheme().label, collection: '' });
     setShopCurtainCopy(copy);
     setShopOpenSign(false);
     document.getElementById('shop-curtain')?.classList.remove('hidden');
@@ -235,7 +260,7 @@ function showShopCurtain(copy) {
     document.getElementById('shop-empty-state')?.classList.add('hidden');
     keeperSay(copy === SHOP_CURTAIN_SEALED
         ? 'The market is resting for the summer. See you in September!'
-        : 'Shop is shut until a class walks in. Pick one from the header!', { sticky: true });
+        : 'The shop opens when a class walks in. Pick one at the top!', { sticky: true });
 }
 
 let shopStudentDropdownListenersBound = false;
@@ -293,8 +318,18 @@ function chooseRelicForm(card, variantId) {
         const chosen = m.LEGENDARY_ARTIFACTS.find((a) => a.id === variantId);
         updateShopStudentDisplay(document.getElementById('shop-student-select')?.value || '', { quiet: true, only: next })
             .catch((err) => console.warn('Shop: updateShopStudentDisplay failed', err))
-            .finally(() => { if (chosen) keeperSay(`Ah, the ${chosen.name}. ${chosen.description}`); });
+            .finally(() => { if (chosen) keeperSay(`Ah, the ${chosen.name}. ${chosen.description}`, { aside: true }); });
     }).catch((err) => console.warn('Relic form swap failed:', err));
+}
+
+/** Choosing an aisle from far down the shelves starts you at the top of it, under the aisle bar. */
+function bringShelvesIntoView() {
+    const nav = document.getElementById('shop-aisles');
+    const catalog = document.getElementById('shop-catalog');
+    const scroller = nav?.closest('main') || document.scrollingElement;
+    if (!nav || !catalog || !scroller) return;
+    const past = nav.getBoundingClientRect().bottom - catalog.getBoundingClientRect().top;
+    if (past > 1) scroller.scrollTo({ top: Math.max(0, scroller.scrollTop - past), behavior: 'auto' });
 }
 
 function bindShopStorefrontListeners() {
@@ -306,6 +341,7 @@ function bindShopStorefrontListeners() {
         if (!chip) return;
         shopActiveAisle = chip.dataset.aisle || 'all';
         applyShopAisleFilters();
+        bringShelvesIntoView();
         if (shopActiveAisle !== 'all') {
             const label = chip.querySelector('span')?.textContent || 'that aisle';
             keeperSay(`Right this way, to the ${label}!`);
@@ -356,7 +392,7 @@ function bindShopStorefrontListeners() {
                 finalPrice: Number(card.dataset.finalPrice || card.dataset.price) || 0,
                 gold,
                 kind: card.dataset.kind
-            }), { mood: card.dataset.state === 'short' ? 'hopeful' : '' });
+            }), { mood: card.dataset.state === 'short' ? 'hopeful' : '', aside: true });
         }, 160);
     });
     container?.addEventListener('pointerleave', () => {
@@ -417,11 +453,15 @@ function shopCurtainPlaque() {
 
 export async function initializeShopTab() {
     ensureShopStudentDropdownListeners();
+    document.getElementById('shop-tab')?.classList.toggle('mm-lite', detectLowPowerTier());
     // Switching class (or to no class) while the market is on screen: draw the curtains,
     // restock the shelves behind them, then part them again.
     const scopeKey = `${isShopSeasonLive() ? 'live' : 'sealed'}|${state.get('globalSelectedClassId') || ''}`;
     const curtainCall = shopScopeKey !== null && scopeKey !== shopScopeKey && shopStageIsLive();
     shopScopeKey = scopeKey;
+    dressMarketFront({ monthLabel: getMonthlyShopTheme().label });
+    // A class is chosen but its wares are still on the way: say so, instead of "pick a class".
+    if (isShopSeasonLive() && state.get('globalSelectedClassId')) setShopCurtainCopy(SHOP_CURTAIN_OPENING);
     if (curtainCall) await closeMarketCurtains(shopCurtainPlaque());
     try {
         const { ensureShopItemsListener } = await import('../../db/listeners.js');
@@ -617,26 +657,24 @@ export function renderShopUI() {
             const legendarySection = renderMarketAisle({
                 id: 'legendary', label: 'Artifacts', icon: 'fa-scroll', tone: 'indigo',
                 title: 'Legendary Artifacts',
-                desc: 'Five relics that change something real in class. Each comes in a few forms: tap a form under the name to choose. Two artifacts per hero each month.',
-                badge: 'Limit 2 / month',
+                desc: 'Each relic comes in a few forms. Tap one to choose it.',
+                badge: '2 each month',
                 body: renderShelf(relicCards)
             });
 
+            const callout = ({ icon, title, text, button = '', busy = false }) => `
+                <div class="mm-note${busy ? ' is-busy' : ''}">
+                    <span class="mm-note__icon" aria-hidden="true"><i class="fas ${icon}"></i></span>
+                    <div class="mm-note__words"><p class="mm-note__title">${title}</p><p class="mm-note__text">${text}</p></div>
+                    ${button}
+                </div>`;
             const noSeasonalHtml = shopRestockBusy
-                ? `<div class="shop-callout shop-callout--amber">
-                        <p class="shop-callout-title"><i class="fas fa-spinner fa-spin"></i> The merchant is restocking this month's treasures</p>
-                        <p class="shop-callout-text">Keep teaching — new treasures appear as their pictures arrive.</p>
-                    </div>`
+                ? callout({ icon: 'fa-spinner fa-spin', busy: true, title: 'The Keeper is unpacking this month\'s treasures', text: 'Keep teaching. Each one appears here as soon as its picture is ready.' })
+                : seasonalSoldOut
+                ? callout({ icon: 'fa-heart', title: 'Every treasure found a home', text: 'This month\'s stall is sold out. Save your Gold: new treasures come next month.' })
                 : canUseAI
-                ? `<div class="shop-callout shop-callout--amber">
-                        <p class="shop-callout-title"><i class="fas fa-sparkles"></i> Awaiting this month's drop</p>
-                        <p class="shop-callout-text">The merchant is bringing this month's treasures. They'll appear on the stall as they arrive.</p>
-                    </div>`
-                : `<div class="shop-callout shop-callout--locked">
-                        <p class="shop-callout-title"><i class="fas fa-leaf"></i> Seasonal Treasures</p>
-                        <p class="shop-callout-text">A new stall of classroom treasures each month — Elite unlocks it.</p>
-                        <button type="button" class="shop-upgrade-seasonal-btn shop-callout-action">Upgrade to Elite</button>
-                    </div>`;
+                ? callout({ icon: 'fa-box-open', title: 'New treasures are on the way', text: 'They appear on this shelf as they arrive.' })
+                : callout({ icon: 'fa-leaf', title: 'A new stall every month', text: 'Elite brings fresh classroom treasures each month.', button: '<button type="button" class="gcq-btn gcq-btn--gold shop-upgrade-seasonal-btn">See Elite</button>' });
 
             // The Festival Stall dresses itself for the celebration. While its first pictures
             // are still being made, Elite teachers see the marquee with a "being unpacked" note.
@@ -651,8 +689,8 @@ export function renderShopUI() {
             const seasonalSection = renderMarketAisle({
                 id: 'seasonal', label: 'Seasonal', icon: 'fa-leaf', tone: 'amber',
                 title: 'Seasonal Treasures',
-                month: collectionName ? `${monthLabel} · ${collectionName}` : monthLabel,
-                desc: `Every treasure carries a Charm, a small classroom privilege. Collect a set of one rarity to wake a charm. Copies are shared fairly between the classes.${seasonalSoldOut ? ` ${seasonalSoldOut} already sold out.` : ''}`,
+                month: monthLabel,
+                desc: `Every treasure hides a Charm. Collect a set to wake it.${seasonalSoldOut && seasonalItems.length ? ` ${seasonalSoldOut} already sold out.` : ''}`,
                 action: '<button type="button" class="mm-guide-btn" data-market-guide><i class="fas fa-circle-question" aria-hidden="true"></i><span>How treasures work</span></button>',
                 body: seasonalItems.length === 0
                     ? noSeasonalHtml
@@ -669,21 +707,16 @@ export function renderShopUI() {
                 html += renderMarketAisle({
                     id: 'eggs', label: 'Familiar Eggs', icon: 'fa-egg', tone: 'violet',
                     title: 'Familiar Eggs',
-                    desc: 'One mystical companion per hero — buy an egg with coins, hatch it with stars, then evolve through tiers as they shine.',
-                    badge: `Hatch ${FAMILIAR_LEVEL_THRESHOLDS.hatch}★`,
+                    desc: `It hatches after ${FAMILIAR_STAGE_BOND[1]} stars together, grows at ${FAMILIAR_STAGE_BOND.slice(2, -1).join(', ')} and ${FAMILIAR_STAGE_BOND.at(-1)}, then earns Starbond marks.`,
+                    badge: '1 for each hero',
                     body: renderShelf(Object.values(FAMILIAR_TYPES).map(fType => renderFamiliarEggCard(fType)).join(''))
                 });
             } else {
-                html += `
-                    <div class="shop-callout shop-callout--locked shop-callout--violet shop-section--spaced">
-                        <p class="shop-callout-title"><i class="fas fa-dragon"></i> Familiar Eggs</p>
-                        <p class="shop-callout-text">Living companions that ride on progress — Elite adds eggs, hatch thresholds, and evolution arcs tied to stars.</p>
-                        <button type="button" class="shop-upgrade-familiars-btn shop-callout-action">Upgrade to Elite</button>
-                    </div>
-                `;
+                html += `<div class="mm-aisle-note">${callout({ icon: 'fa-dragon', title: 'Familiar Eggs', text: 'Elite brings little companions that hatch and grow with every star.', button: '<button type="button" class="gcq-btn gcq-btn--gold shop-upgrade-familiars-btn">See Elite</button>' })}</div>`;
             }
 
             container.innerHTML = html;
+            dressMarketFront({ monthLabel, collection: collectionName });
             dressMarketForFestival(showFestival ? activeFestival : null);
             setShopOpenSign(true);
             applyShopSort();
@@ -739,7 +772,7 @@ function maybeToastFestivalArrival(festival) {
     const key = `gcq-festival-toast:${festival.festivalId}`;
     if (sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, '1');
-    showToast(`Limited ${festival.name} treasures have arrived in the Festival Stall — they vanish after the celebration.`, 'info');
+    showToast(`The ${festival.name} treasures are here! They stay until the celebration ends.`, 'info');
 }
 
 function resetShopWareCard(card) {
@@ -747,6 +780,7 @@ function resetShopWareCard(card) {
     delete card.dataset.saleTheme;
     card.dataset.state = 'waiting';
     card.dataset.finalPrice = card.dataset.price || '';
+    card.style.removeProperty('--have');
     const sale = card.querySelector('.mm-ware__sale');
     if (sale) sale.textContent = '';
 }
@@ -901,11 +935,13 @@ export async function updateShopStudentDisplay(studentId, { quiet = false, only 
         const onSale = hasDiscount && finalPrice < basePrice;
         if (card) {
             card.dataset.finalPrice = String(finalPrice);
+            // How far the purse reaches: the "Need N more" button fills up like a jar.
+            card.style.setProperty('--have', String(finalPrice > 0 ? Math.min(1, Math.max(0, gold / finalPrice)).toFixed(3) : 1));
             card.classList.toggle('is-on-sale', onSale);
             if (onSale) {
                 card.dataset.saleTheme = hasAurumVoucher && !isHero && !legendMeta.legendDiscount ? 'aurum' : themeKey;
                 const sale = card.querySelector('.mm-ware__sale');
-                if (sale) sale.textContent = `-${salePercent(basePrice, finalPrice)}%`;
+                if (sale) sale.textContent = `${salePercent(basePrice, finalPrice)}% off`;
             }
         }
         if (priceDisplay) {
@@ -926,7 +962,7 @@ export async function updateShopStudentDisplay(studentId, { quiet = false, only 
                 setShopBuyBtn(btn, 'cta', `Buy for ${finalPrice}`, { disabled: false });
                 setState('affordable');
             } else {
-                setShopBuyBtn(btn, 'muted', shortLabel(), { title: 'Not enough gold' });
+                setShopBuyBtn(btn, 'muted', shortLabel(), { title: 'Every star brings it closer' });
                 setState('short');
             }
             return;
@@ -946,13 +982,13 @@ export async function updateShopStudentDisplay(studentId, { quiet = false, only 
             setShopBuyBtn(btn, 'success', 'Owned');
             setState('owned');
         } else if (isLegendary && legLimitReached) {
-            setShopBuyBtn(btn, 'danger', 'Monthly limit (2/2)');
+            setShopBuyBtn(btn, 'danger', '2 of 2 this month');
             setState('limit');
         } else if (itemId === 'leg_pathfinder' && pathfinderLockedForClass) {
-            setShopBuyBtn(btn, 'danger', 'Class limit reached');
+            setShopBuyBtn(btn, 'danger', 'Taken this month');
             setState('limit');
         } else if (itemId === 'leg_protagonist' && protagonistThisMonth) {
-            setShopBuyBtn(btn, 'danger', 'Limit: 1/month');
+            setShopBuyBtn(btn, 'danger', '1 of 1 this month');
             setState('limit');
         } else if (fairness && !fairness.ok) {
             const owned = fairness.label === 'Owned';
@@ -962,7 +998,7 @@ export async function updateShopStudentDisplay(studentId, { quiet = false, only 
             setShopBuyBtn(btn, 'cta', `Buy for ${finalPrice}`, { disabled: false });
             setState('affordable');
         } else {
-            setShopBuyBtn(btn, 'muted', shortLabel(), { title: 'Not enough gold' });
+            setShopBuyBtn(btn, 'muted', shortLabel(), { title: 'Every star brings it closer' });
             setState('short');
         }
     });

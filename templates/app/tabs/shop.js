@@ -169,22 +169,20 @@ export const shopTabHTML = `
                         <span class="mm-keeper__name">The Market Keeper</span>
                         <span class="mm-keeper-float__line"></span>
                     </div>
-                    <button type="button" class="mm-keeper-float__keeper" title="Choose a shopper"
+                    <button type="button" class="mm-keeper-float__keeper" title="Choose a shopper" aria-label="Choose a shopper"
                         aria-haspopup="listbox" aria-expanded="false" aria-controls="shop-keeper-ledger">
-                        <span class="mm-keeper-float__art" aria-hidden="true"></span>
-                        <span class="mm-keeper-float__ask" aria-hidden="true"><i class="fas fa-users"></i></span>
+                        <span class="mm-keeper-float__frame" aria-hidden="true"></span>
+                        <span class="mm-keeper-float__portrait" aria-hidden="true"><span class="mm-keeper-float__art"></span></span>
+                        <span class="mm-keeper-float__who">Who is shopping?</span>
+                        <span class="mm-keeper-float__purse">
+                            <span class="mm-keeper-float__name"><span class="mm-keeper-float__shopper"></span><i class="fas fa-chevron-up" aria-hidden="true"></i></span>
+                            <span class="mm-keeper-float__amount"><i class="gq-gold" aria-hidden="true"></i><span class="mm-keeper-float__gold"></span></span>
+                        </span>
                     </button>
                     <div id="shop-keeper-ledger" class="mm-ledger mm-ledger--keeper" aria-hidden="true" inert></div>
-                    <div class="mm-keeper-float__ledge">
-                        <button type="button" class="mm-keeper-float__back" aria-label="Back to the counter" title="Back to the counter">
-                            <span class="mm-keeper-float__purse">
-                                <span class="mm-keeper-float__shopper"></span>
-                                <span class="mm-keeper-float__coin" aria-hidden="true"><i class="gq-gold" aria-hidden="true"></i></span>
-                                <span class="mm-keeper-float__gold"></span>
-                            </span>
-                            <span class="mm-keeper-float__up" aria-hidden="true"><i class="fas fa-arrow-up"></i></span>
-                        </button>
-                    </div>
+                    <button type="button" class="mm-keeper-float__back" aria-label="Back to the counter" title="Back to the counter">
+                        <i class="fas fa-arrow-up" aria-hidden="true"></i>
+                    </button>
                 </div>
             </div>
 `;

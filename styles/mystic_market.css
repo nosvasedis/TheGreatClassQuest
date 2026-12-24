@@ -686,15 +686,25 @@
    corner, clear of the dock) and toggles .is-here once the counter keeper scrolls away. */
 
 .mm-keeper-float {
-    --mmf-art-w: 5.6rem;
-    --mmf-art-h: 7.6rem;
-    --mmf-ledge-h: 2.9rem;
+    --mmf-u: 0.0172rem;      /* one pixel of his 372x520 picture */
+    --mmf-frame: 4.7rem;     /* the round frame */
+    --mmf-plaque: 3.7rem;    /* the plaque it sits on */
+    --mmf-hat: 1.9rem;       /* how far frame and hat rise above the plaque */
     position: fixed;
     left: var(--mmf-left, 1rem);
     bottom: var(--mmf-bottom, 1rem);
     z-index: 45;
-    width: calc(var(--mmf-art-w) + 1rem);
-    height: calc(var(--mmf-art-h) + 1rem);
+    display: flex;
+    align-items: center;
+    height: var(--mmf-plaque);
+    margin-bottom: 0.4rem;
+    padding-right: 0.45rem;
+    border: 2.5px solid var(--mm-wood-600);
+    border-radius: 999px;
+    background: linear-gradient(180deg, #fffdf6 0%, var(--mm-parchment) 100%);
+    box-shadow: 0 4px 0 var(--mm-wood-800), 0 12px 22px rgba(42, 23, 12, 0.35);
+    color: var(--mm-ink);
+    white-space: nowrap;
     pointer-events: none;
     opacity: 0;
     visibility: hidden;
@@ -719,7 +729,7 @@
 }
 
 .mm-keeper-float.is-here .mm-keeper-float__keeper,
-.mm-keeper-float.is-here .mm-keeper-float__ledge,
+.mm-keeper-float.is-here .mm-keeper-float__back,
 .mm-keeper-float.is-here:not(.is-tucked) .mm-keeper-float__bubble {
     pointer-events: auto;
 }
@@ -737,40 +747,68 @@
     animation: none !important;
 }
 
-/* the keeper himself: half hidden behind his little ledge, tap to hush or hear him */
+/* the keeper: his face in a round gold frame, hat popping out of it, then the shopper.
+   The whole of it opens the Shoppers' Ledger. */
 .mm-keeper-float__keeper {
-    position: absolute;
-    z-index: 1;
-    left: 0.15rem;
-    bottom: calc(var(--mmf-ledge-h) - 1.25rem);
-    width: var(--mmf-art-w);
-    height: var(--mmf-art-h);
-    padding: 0;
+    position: relative;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    padding: 0 0.75rem 0 calc(var(--mmf-frame) + 0.55rem);
     border: 0;
+    border-radius: 999px;
     background: none;
+    color: inherit;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
 
-.mm-keeper-float__keeper:focus-visible {
-    outline: 3px solid var(--mm-brass-light);
+.mm-keeper-float__keeper:focus-visible,
+.mm-keeper-float__back:focus-visible {
+    outline: 3px solid var(--mm-brass-dark);
     outline-offset: 2px;
-    border-radius: 1rem;
+}
+
+.mm-keeper-float__frame {
+    position: absolute;
+    left: -0.25rem;
+    top: 50%;
+    width: var(--mmf-frame);
+    height: var(--mmf-frame);
+    margin-top: calc(var(--mmf-frame) / -2);
+    border-radius: 50%;
+    border: 0.25rem solid var(--mm-brass);
+    background: radial-gradient(circle at 50% 35%, #fff6d6 0%, #fbd98a 60%, #eeb04e 100%);
+    box-shadow: 0 0 0 2.5px var(--mm-wood-600), 0 4px 0 2px var(--mm-wood-800);
+    transition: transform 200ms var(--gcq-ease-out);
+}
+
+/* the picture, laid so his nose sits on the frame's middle; the mask lets the hat out at the
+   top and keeps everything below the brim inside the circle */
+.mm-keeper-float__portrait {
+    position: absolute;
+    left: calc(var(--mmf-frame) / 2 - 0.25rem - 201 * var(--mmf-u));
+    top: calc(50% - 205 * var(--mmf-u));
+    width: calc(372 * var(--mmf-u));
+    height: calc(520 * var(--mmf-u));
+    -webkit-mask:
+        linear-gradient(#000 0 0) 0 0 / 100% 35% no-repeat,
+        radial-gradient(circle calc(122 * var(--mmf-u)) at 54% 39.4%, #000 97%, transparent 100%) no-repeat;
+    mask:
+        linear-gradient(#000 0 0) 0 0 / 100% 35% no-repeat,
+        radial-gradient(circle calc(122 * var(--mmf-u)) at 54% 39.4%, #000 97%, transparent 100%) no-repeat;
+    pointer-events: none;
 }
 
 .mm-keeper-float__art {
     position: absolute;
     inset: 0;
-    background: url('../assets/market/merchant.webp') center bottom / contain no-repeat;
-    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.5));
-    transform-origin: 50% 100%;
-    clip-path: inset(0 -1rem 0 -1rem);
-    transition: transform 420ms var(--gcq-ease-out), clip-path 420ms var(--gcq-ease-out);
+    background: url('../assets/market/merchant.webp') center / 100% 100% no-repeat;
+    transform-origin: 54% 60%;
+    transition: transform 260ms var(--gcq-ease-out);
 }
 
-/* nothing new to say: he ducks behind his ledge so the wares stay in view */
-.mm-keeper-float.is-tucked:not(.is-ledger-open) .mm-keeper-float__art { transform: translateY(40%); clip-path: inset(0 -1rem 40% -1rem); }
-.mm-keeper-float.is-tucked:not(.is-ledger-open) .mm-keeper-float__keeper { clip-path: inset(38% -1rem 0 -1rem); }
+.mm-keeper-float__keeper:hover .mm-keeper-float__art { transform: rotate(-3deg); }
 
 .mm-keeper-float.is-arriving .mm-keeper-float__art {
     animation: mmf-peek 900ms cubic-bezier(0.34, 1.56, 0.64, 1) 90ms both;
@@ -785,19 +823,20 @@
 }
 
 @keyframes mmf-peek {
-    0% { transform: translateY(60%) rotate(-7deg); }
-    60% { transform: translateY(34%) rotate(3deg); }
-    100% { transform: translateY(40%); }
+    0% { transform: translateY(45%) rotate(-7deg); }
+    60% { transform: translateY(-2%) rotate(3deg); }
+    100% { transform: none; }
 }
 
 /* the speech bubble, same parchment as the counter's */
 .mm-keeper-float__bubble {
     position: absolute;
     z-index: 3;
-    left: calc(var(--mmf-art-w) + 0.55rem);
-    bottom: calc(var(--mmf-ledge-h) + 1.6rem);
+    left: calc(var(--mmf-frame) + 0.75rem);
+    bottom: calc(100% + 0.55rem);
     width: max-content;
-    max-width: min(21rem, calc(var(--mmf-room, 100vw) - var(--mmf-art-w) - 1rem));
+    max-width: min(21rem, calc(var(--mmf-room, 100vw) - var(--mmf-frame) - 1rem));
+    white-space: normal;
     padding: 0.55rem 0.9rem 0.65rem;
     border-radius: 1rem;
     background: linear-gradient(180deg, #fffaf0 0%, var(--mm-parchment) 100%);
@@ -851,72 +890,44 @@
     line-height: 1.3;
 }
 
-/* the little wooden ledge he leans on: shopper's purse + back to the counter */
-.mm-keeper-float__ledge {
-    position: absolute;
-    z-index: 2;
-    left: 0;
-    bottom: 0;
-    pointer-events: none;
-}
-
-.mm-keeper-float__back {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    height: var(--mmf-ledge-h);
-    min-width: calc(var(--mmf-art-w) + 0.6rem);
-    padding: 0 0.4rem 0 0.75rem;
-    border: 0;
-    border-top: 2px solid var(--mm-brass);
-    border-radius: 0.55rem 0.9rem 0.9rem 0.55rem;
-    background:
-        var(--mm-grain),
-        linear-gradient(180deg, var(--mm-wood-500) 0 5px, var(--mm-wood-600) 5px 9px, var(--mm-wood-700) 9px 70%, var(--mm-wood-800) 100%);
-    box-shadow:
-        0 -1px 0 rgba(255, 255, 255, 0.25),
-        inset 0 -3px 0 var(--mm-brass-dark),
-        0 10px 22px rgba(0, 0, 0, 0.5);
-    color: var(--mm-parchment);
-    cursor: pointer;
-    white-space: nowrap;
-    justify-content: flex-end;
-}
-
-.mm-keeper-float__back:hover .mm-keeper-float__up { transform: translateY(-2px); }
-
-.mm-keeper-float__back:focus-visible {
-    outline: 3px solid var(--mm-brass-light);
-    outline-offset: 2px;
-}
+/* the shopper: name first, then the Gold, large enough for the back row */
+.mm-keeper-float__who { font: 600 1.12rem/1.2 var(--gcq-font-display); }
+.mm-keeper-float.has-shopper .mm-keeper-float__who { display: none; }
 
 .mm-keeper-float__purse {
     display: none;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0.15rem 0.55rem;
-    border-radius: 999px;
-    background: rgba(42, 23, 12, 0.7);
-    border: 1px solid rgba(217, 168, 78, 0.55);
-    font: 600 1.15rem/1.2 var(--gcq-font-display);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    transform-origin: 0 50%;
 }
+.mm-keeper-float.has-shopper .mm-keeper-float__purse { display: flex; }
 
-.mm-keeper-float.has-shopper .mm-keeper-float__purse { display: inline-flex; }
+.mm-keeper-float__name {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font: 600 1.05rem/1.15 var(--gcq-font-display);
+    color: var(--mm-ink-soft);
+}
+.mm-keeper-float__name i { font-size: 0.7rem; color: var(--mm-brass-dark); transition: transform 200ms ease; }
+.mm-keeper-float.is-ledger-open .mm-keeper-float__name i { transform: rotate(180deg); }
 
 .mm-keeper-float__shopper {
-    max-width: 7rem;
+    max-width: 8rem;
     overflow: hidden;
     text-overflow: ellipsis;
-    color: var(--mm-parchment-dark);
 }
 
-.mm-keeper-float__coin { font-size: 1.05rem; }
-
-.mm-keeper-float__gold {
-    font-weight: 700;
-    color: var(--mm-brass-light);
+.mm-keeper-float__amount {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font: 400 1.5rem/1.1 var(--gcq-font-title);
+    color: var(--mm-ink);
     font-variant-numeric: tabular-nums;
 }
+.mm-keeper-float__amount .gq-gold { font-size: 1.3rem; }
 
 .mm-keeper-float__purse.is-bumped { animation: mmf-purse-bump 520ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 
@@ -926,37 +937,46 @@
     100% { transform: scale(1); }
 }
 
-.mm-keeper-float__up {
+/* back up to the counter */
+.mm-keeper-float__back {
     flex: 0 0 auto;
     display: grid;
     place-items: center;
-    width: 1.85rem;
-    height: 1.85rem;
+    width: 2.6rem;
+    height: 2.6rem;
+    padding: 0;
+    border: 0;
     border-radius: 50%;
-    background: linear-gradient(180deg, var(--mm-brass-light) 0%, var(--mm-brass) 50%, var(--mm-brass-dark) 100%);
-    color: var(--mm-wood-900);
-    font-size: 0.8rem;
-    box-shadow: 0 2px 0 var(--mm-wood-900), inset 0 1px 0 rgba(255, 255, 255, 0.6);
-    transition: transform 200ms ease;
+    background: linear-gradient(180deg, var(--mm-wood-500), var(--mm-wood-700));
+    color: #fff6dc;
+    font-size: 1rem;
+    box-shadow: 0 3px 0 var(--mm-wood-900), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    cursor: pointer;
+    transition: transform 160ms ease;
 }
+.mm-keeper-float__back:hover { transform: translateY(-2px); }
+.mm-keeper-float__back:active { transform: translateY(2px); }
 
 @media (max-width: 640px) {
     .mm-keeper-float {
-        --mmf-art-w: 4.6rem;
-        --mmf-art-h: 6.3rem;
-        --mmf-ledge-h: 2.3rem;
+        --mmf-u: 0.0142rem;
+        --mmf-frame: 3.95rem;
+        --mmf-plaque: 3.1rem;
+        --mmf-hat: 1.55rem;
     }
 
     .mm-keeper-float__bubble {
-        bottom: calc(var(--mmf-ledge-h) + 1rem);
-        max-width: min(15.5rem, calc(var(--mmf-room, 100vw) - var(--mmf-art-w) - 0.9rem));
+        max-width: min(15.5rem, calc(var(--mmf-room, 100vw) - var(--mmf-frame) - 0.9rem));
         padding: 0.45rem 0.75rem 0.55rem;
     }
 
     .mm-keeper-float__line { font-size: 0.95rem; }
-    .mm-keeper-float__purse { font-size: 1rem; }
-    .mm-keeper-float__shopper { max-width: 5rem; }
-    .mm-keeper-float__up { width: 1.65rem; height: 1.65rem; }
+    .mm-keeper-float__keeper { padding: 0 0.6rem 0 calc(var(--mmf-frame) + 0.35rem); }
+    .mm-keeper-float__name { font-size: 0.95rem; }
+    .mm-keeper-float__shopper { max-width: 6rem; }
+    .mm-keeper-float__amount { font-size: 1.25rem; }
+    .mm-keeper-float__amount .gq-gold { font-size: 1.1rem; }
+    .mm-keeper-float__back { width: 2.3rem; height: 2.3rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

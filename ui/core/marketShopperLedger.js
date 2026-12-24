@@ -271,7 +271,7 @@ function placeLedger(panel) {
  */
 function placeKeeperLedger(panel) {
     const float = el('shop-keeper-float');
-    const art = float?.querySelector('.mm-keeper-float__keeper');
+    const art = float?.querySelector('.mm-keeper-float__frame');
     if (!float) return;
     const box = float.getBoundingClientRect();
     const scrollerTop = float.closest('main')?.getBoundingClientRect().top ?? 0;
@@ -280,11 +280,11 @@ function placeKeeperLedger(panel) {
     const width = Math.max(220, Math.min(688, room, window.innerWidth - box.left - gutter));
     panel.style.width = `${Math.round(width)}px`;
     panel.style.left = '0px';
-    const gap = parseFloat(getComputedStyle(panel).getPropertyValue('--keeper-gap')) || 10;
+    const gap = parseFloat(getComputedStyle(panel).bottom) - float.clientHeight || 40;
     const tallest = box.top - Math.max(scrollerTop, 0) - gap - gutter;
     panel.style.setProperty('--ledger-max', `${Math.round(Math.max(180, tallest))}px`);
     const artBox = art?.getBoundingClientRect();
-    const tail = artBox ? artBox.left + artBox.width * 0.42 - box.left : 48;
+    const tail = artBox ? artBox.left + artBox.width / 2 - box.left : 48;
     panel.style.setProperty('--tail-x', `${Math.round(Math.max(22, Math.min(width - 22, tail)))}px`);
 }
 

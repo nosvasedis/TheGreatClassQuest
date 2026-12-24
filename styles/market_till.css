@@ -421,10 +421,12 @@
 .mm-ledger__page {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(12.6rem, 1fr));
+    grid-auto-rows: max-content; /* a short page scrolls, it never squashes the names */
     gap: 0.5rem;
     max-height: min(50vh, 21rem);
-    margin-top: 0.65rem;
-    padding: 0.2rem 0.25rem 0.35rem 0.15rem;
+    margin-top: 0.15rem;
+    padding: 0.7rem 0.25rem 0.35rem 0.15rem; /* room for the "At the till" tag and the crown above the first row */
+    scroll-padding-top: 0.7rem;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -592,7 +594,8 @@
    placeKeeperLedger() in ui/core/marketShopperLedger.js (--ledger-max, --tail-x). */
 
 .mm-ledger--keeper {
-    --keeper-gap: 0.6rem;
+    --keeper-gap: calc(var(--mmf-hat, 1.9rem) + 0.5rem); /* clear of his hat */
+    white-space: normal;
     top: auto;
     bottom: calc(100% + var(--keeper-gap));
     left: 0;
@@ -632,51 +635,15 @@
     transform: translate(-0.9rem, 0.9rem) scale(0.35) !important;
     animation: none !important;
 }
-.mm-keeper-float.is-ledger-open .mm-keeper-float__art { transform: translateY(-4%) rotate(3deg); }
+.mm-keeper-float.is-ledger-open .mm-keeper-float__art { transform: rotate(3deg); }
+
+/* the till's own ledger is open: he steps aside, so he never sits on the names */
+body:has(#shop-shopper-listbox.is-open) .mm-keeper-float { opacity: 0; visibility: hidden; transition: none; }
 
 /* the bubble is tapped to hush him now, so it shows a pointer */
 .mm-keeper-float__bubble { cursor: pointer; }
 
-/* the brass shopper badge by his hat: the keeper is a button */
-.mm-keeper-float__ask {
-    position: absolute;
-    z-index: 2;
-    top: 0.35rem;
-    right: -0.35rem;
-    display: grid;
-    place-items: center;
-    width: 1.9rem;
-    height: 1.9rem;
-    border-radius: 50%;
-    background: linear-gradient(180deg, var(--mm-brass-light) 0%, var(--mm-brass) 55%, var(--mm-brass-dark) 100%);
-    color: var(--mm-wood-900);
-    font-size: 0.78rem;
-    box-shadow: 0 0 0 2px var(--mm-wood-800), 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
-    transform: scale(0.85);
-    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
-    pointer-events: none;
-}
-.mm-keeper-float.is-tucked:not(.is-ledger-open) .mm-keeper-float__ask { top: 42%; }
-.mm-keeper-float:not(.has-shopper) .mm-keeper-float__ask { animation: mm-keeper-ask 2.4s ease-in-out infinite; }
-.mm-keeper-float__keeper:hover .mm-keeper-float__ask,
-.mm-keeper-float__keeper:focus-visible .mm-keeper-float__ask,
-.mm-keeper-float.is-ledger-open .mm-keeper-float__ask {
-    transform: scale(1.05);
-    box-shadow: 0 0 0 2px var(--mm-wood-800), 0 0 0 5px rgba(251, 191, 36, 0.35), 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
-}
-.mm-keeper-float.is-ledger-open .mm-keeper-float__ask { animation: none; }
-
-@keyframes mm-keeper-ask {
-    0%, 100% { transform: scale(0.85); }
-    50% { transform: scale(1); }
-}
-
-@media (max-width: 640px) {
-    .mm-keeper-float__ask { width: 1.55rem; height: 1.55rem; font-size: 0.66rem; top: 0.1rem; right: -0.45rem; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .mm-keeper-float__ask,
     .mm-keeper-float.is-ledger-open .mm-keeper-float__art { animation: none !important; transform: none; }
 }
 

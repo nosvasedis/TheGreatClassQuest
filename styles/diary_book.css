@@ -345,7 +345,7 @@
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
-    padding-top: 0.6rem;
+    padding: 0.6rem 0.6rem 0 0;
     margin-bottom: -2px;
     position: relative;
     z-index: 2;

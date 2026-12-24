@@ -587,3 +587,8 @@
 
 /* A make-up lesson's column (Lesson Change slip). */
 .attendance-date-chip-meta--makeup { color: #0b6e63; font-weight: 800; }
+
+/* On a laptop or phone the marks come first; the month's overview follows under them. */
+@media (max-height: 900px) {
+    #attendance-chronicle-modal .ac-register__page > :is(.ac-holiday-banners, .ac-chronicle-stats-row, .ac-month-rail-wrap, .attendance-chronicle-summary-grid) { order: 2; }
+}

@@ -3,6 +3,7 @@
 import './styles/award_stars.css';
 import { buildAwardCloudCardHtml } from './features/awardCloudCard.mjs';
 import { startBoonMoment, announceBoon, playHeroBonusMoment } from './ui/awardMoments.js';
+import { bindAwardCloudPass } from './ui/awardCloudPass.js';
 
 const params = new URLSearchParams(location.search);
 if (params.get('shot') === '1') document.body.classList.add('pv-shot');
@@ -12,13 +13,16 @@ const heroes = [
     { id: 'nikos', name: 'Nikos Georgiou' },
     { id: 'eleni', name: 'Eleni Dimitriou' }
 ];
-document.getElementById('pv-grid').innerHTML = heroes.map((h, i) => `<div class="award-card-mount">${buildAwardCloudCardHtml({
+// ?cards=9 fills the sky, to see how neighbouring clouds pass each other under the mouse.
+for (let i = heroes.length; i < Number(params.get('cards') || 0); i += 1) heroes.push({ id: `hero${i}`, name: `Hero ${i + 1}` });
+document.getElementById('pv-grid').innerHTML = heroes.map((h, i) => buildAwardCloudCardHtml({
     id: h.id, name: h.name, firstName: h.name.split(' ')[0], avatar: null, guild: null,
     heroClass: { title: 'Scout', icon: '🛡️', aura: '#16a34a' },
     gold: 20 + i * 7, today: h.hero ? 3 : 0, month: 10 + i * 4, total: 60 + i * 9, todayReason: h.hero ? 'teamwork' : null,
     locked: Boolean(h.hero), isAbsent: false, attendanceMode: 'none', boon: { eligible: !h.hero },
-    honours: { heroOfDay: Boolean(h.hero) }, cloud: ['a', 'b', 'c'][i], floatDelay: i * 900, riseDelay: 0
-}).replace(' tab-mount-rise', '')}</div>`).join('');
+    honours: { heroOfDay: Boolean(h.hero) }, cloud: 'abcdefghij'[i % 10], floatDelay: i * 900, riseDelay: 0
+}).replace(' tab-mount-rise', '')).join('');
+bindAwardCloudPass(document.getElementById('pv-grid'));
 
 function boon(ok) {
     const moment = startBoonMoment({

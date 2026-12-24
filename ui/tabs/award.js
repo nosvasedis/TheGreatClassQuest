@@ -50,6 +50,7 @@ import { justBecameWhole } from '../../features/awardFxPlan.mjs';
 import { escapeHtml } from '../../utils/html.mjs';
 import { morphChildNodes } from '../../utils/domMorph.mjs';
 import { playAttendanceTurn, playClassShines, prepareAwardFx, readCloudPalette } from '../awardFx.js';
+import { bindAwardCloudPass } from '../awardCloudPass.js';
 import { blowAwardCloudsAway, blowAwardCloudsIn } from '../awardWind.js';
 import { whenCloudOpens } from '../tabCloud.js';
 import { renderAwardPhoneStage, syncAwardPhoneStage } from '../awardPhoneStage.js';
@@ -754,6 +755,7 @@ function observeAwardFloat(listContainer) {
         }, { rootMargin: '80px 0px' });
     }
     watchAwardSkyCover();
+    bindAwardCloudPass(listContainer);
     awardFloatObserver.disconnect();
     listContainer.querySelectorAll('.aw-card').forEach((card) => awardFloatObserver.observe(card));
 }

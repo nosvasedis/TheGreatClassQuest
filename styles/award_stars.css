@@ -322,8 +322,10 @@
 /* On the breeze (ui/awardWind.js): drawn before it comes into view, so it never pops in half made. */
 .aw-sky-grid > .award-card-mount.is-flying { content-visibility: visible; }
 .is-flying { will-change: transform, opacity; }
-/* Its own stacking follows the row, so a hopping or glowing cloud never hides under a neighbour. */
-.aw-sky-grid > .award-card-mount:is(:hover, :focus-within) { z-index: 2; }
+/* The cloud under the pointer comes to the front in ui/awardCloudPass.js (edges draw in, change places,
+   billow out). Never lift one with a :hover z-index: overlapping edges would snap. The grid keeps the
+   clouds' own order to itself, under the star board. */
+body:not(.gcq-mobile) .aw-sky-grid { position: relative; z-index: 2; }
 
 /* A loose, cloud-like formation, and room for big faces on a big board. */
 @media (min-width: 1500px) {

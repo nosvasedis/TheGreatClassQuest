@@ -278,8 +278,7 @@
 /* 48. Award Stars: star clouds, virtues, tallies, award moments (features/awardCloudCard.mjs) */
 /* styles/award_stars.css loads with ui/tabs/award.js (and the award modules that draw its cards) (lazy, not first paint) */
 
-/* 48b. Boons: Hero's Boon and Teacher Boon modals, in the Award Stars sky */
-/* styles/boons.css loads with ui/modals/teacherBoon.js and ui/boonSponsorPicker.js (lazy, not first paint) */
+/* 48b. Teacher Boon: styles/boons.css loads with ui/modals/teacherBoon.js; Hero's Boon: styles/hero_boon.css loads with ui/boonSponsorPicker.js (lazy, not first paint) */
 
 /* 48. Secretary Office: the school's front office (signs, registry, dialogs, modal motion) */
 /* styles/secretary_office.css loads with the module that draws it (lazy, not first paint) */

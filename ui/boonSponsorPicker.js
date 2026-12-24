@@ -1,236 +1,133 @@
-// Hero's Boon modal: the gift bridge (sponsor → heart → receiver on a cloud), the sponsor
-// tiles and the "boons today" pips. Styles: styles/boons.css (.hb-*).
-// The hidden native <select id="boon-sender-select"> stays the source of truth:
-// picking a tile sets its value and dispatches 'change', so existing listeners keep working.
+// Hero's Boon window: fills the stage (who gives, who gets, what changes) and the page of classmates.
+// Markup: ui/modals/heroBoonView.mjs, shell templates/modals/misc.js, styles/hero_boon.css (.hb-*).
+// The hidden native <select id="boon-sender-select"> stays the source of truth: picking a tile sets
+// its value and dispatches 'change', so the listeners in ui/core/listeners.js keep working.
 
-import '../styles/boons.css';
-import { escapeHtml } from '../utils/html.mjs';
-import { buildAwardCloudSvg } from '../features/awardCloudCard.mjs';
+import '../styles/hero_boon.css';
+import {
+    boonSentence, bridgeHtml, canGive, giftHtml, giverSlotHtml, giversHtml, halfStars, heartsLeftHtml,
+    receiverSlotHtml, shortNames, sortGivers, sunsetSceneSvg
+} from './modals/heroBoonView.mjs';
 
-const STATUS_ORDER = { free: 0, ready: 1, locked: 2, away: 3 };
 const SEARCH_THRESHOLD = 12;
+const FLIGHT_MS = 420;
 
 /** "+½", "+1", "+1½" for the star gift. */
 export function formatBoonStars(value) {
-    const n = Math.round((Number(value) || 0) * 2) / 2;
-    const whole = Math.floor(n);
-    const half = n - whole >= 0.5 ? '½' : '';
-    return `+${whole ? whole : ''}${half || (whole ? '' : '0')}`;
+    return `+${halfStars(value)}`;
 }
 
-function firstName(name) {
-    return String(name || '').trim().split(/\s+/)[0] || String(name || '');
-}
+const lessMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-function faceHtml(person, cls) {
-    if (person.avatar) return `<img src="${escapeHtml(person.avatar)}" alt="" class="${cls}" loading="lazy" decoding="async">`;
-    return `<span class="${cls} ${cls}--initial">${escapeHtml(String(person.name || '?').charAt(0).toUpperCase())}</span>`;
-}
-
-function coinHtml() {
-    return '<span class="hb-coin" aria-hidden="true"><i class="fas fa-star"></i></span>';
-}
-
-function tileStatusHtml(option) {
-    if (option.status === 'away') {
-        return `<span class="hb-tile__why hb-tile__why--away"><i class="fas fa-cloud-rain" aria-hidden="true"></i>Away today</span>`;
-    }
-    if (option.status === 'locked') {
-        return `<span class="hb-tile__why"><i class="fas fa-moon" aria-hidden="true"></i>${escapeHtml(option.reason)}</span>`;
-    }
-    if (option.status === 'free') {
-        return `<span class="hb-tile__ribbon">Free boon</span>`;
-    }
-    return `<span class="hb-tile__purse">${coinHtml()}${escapeHtml(option.gold)}<span class="sr-only"> Gold</span></span>`;
-}
-
-function tileHtml(option, selectedId) {
-    const locked = option.status === 'locked' || option.status === 'away';
-    const selected = option.id === selectedId;
-    const patron = option.patronGoldBack > 0 && !locked
-        ? `<span class="hb-tile__patron" title="Patron: gets ${option.patronGoldBack} Gold back"><i class="fas fa-hand-holding-heart" aria-hidden="true"></i></span>`
-        : '';
-    const label = locked
-        ? `${option.name}: ${option.status === 'away' ? 'away today, cannot give a boon' : option.reason}`
-        : `${option.name}, ${option.status === 'free' ? 'free boon' : `${option.gold} Gold`}`;
-    return `<button type="button" role="radio" class="hb-tile hb-tile--${option.status}${selected ? ' is-selected' : ''}"
-            data-id="${escapeHtml(option.id)}" aria-checked="${selected}" aria-label="${escapeHtml(label)}"
-            ${locked ? 'aria-disabled="true" tabindex="-1"' : 'tabindex="-1"'}>
-            <span class="hb-tile__face-wrap">${faceHtml(option, 'hb-tile__face')}${patron}
-                <span class="hb-tile__check" aria-hidden="true"><i class="fas fa-check"></i></span></span>
-            <span class="hb-tile__name">${escapeHtml(firstName(option.name))}</span>
-            ${tileStatusHtml(option)}
-        </button>`;
-}
-
-function giverSlotHtml(option) {
-    if (!option) {
-        return `<span class="hb-end__ring hb-end__ring--empty" aria-hidden="true"><i class="fas fa-question"></i></span>
-            <span class="hb-end__name hb-end__name--muted">Sponsor</span>
-            <span class="hb-end__note">pick below</span>`;
-    }
-    const note = option.status === 'free'
-        ? '<span class="hb-end__note hb-end__note--free">free boon</span>'
-        : `<span class="hb-end__note">${coinHtml()}−${option.cost}</span>`;
-    return `<span class="hb-end__ring">${faceHtml(option, 'hb-end__face')}</span>
-        <span class="hb-end__name">${escapeHtml(firstName(option.name))}</span>${note}`;
-}
-
-function receiverSlotHtml(receiver) {
-    return `<span class="hb-cloud" aria-hidden="true">${buildAwardCloudSvg('b', 'hb-receiver')}</span>
-        <span class="hb-end__ring hb-end__ring--receiver">${faceHtml(receiver, 'hb-end__face')}</span>
-        <span class="hb-end__name">${escapeHtml(firstName(receiver.name))}</span>
-        ${receiver.monthSealed
-        ? '<span class="hb-end__note hb-end__note--stars"><i class="fas fa-crown" aria-hidden="true"></i>month sealed</span>'
-        : `<span class="hb-end__note hb-end__note--stars"><i class="fas fa-star" aria-hidden="true"></i>${escapeHtml(receiver.monthlyStars ?? 0)} this month</span>`}`;
-}
-
-function dealHtml(option, baseStars, cost) {
-    const stars = baseStars + (option?.extraStars || 0);
-    const pay = option?.status === 'free'
-        ? '<span class="hb-deal__pay hb-deal__pay--free">Free</span>'
-        : `<span class="hb-deal__pay">${coinHtml()}${cost}</span>`;
-    const back = option?.patronGoldBack > 0
-        ? `<span class="hb-deal__back" title="Patron bonus">+${option.patronGoldBack} back</span>`
-        : '';
-    return `${pay}<i class="fas fa-arrow-right hb-deal__arrow" aria-hidden="true"></i>`
-        + `<span class="hb-deal__get"><i class="fas fa-star" aria-hidden="true"></i>${formatBoonStars(stars)}</span>${back}`;
-}
-
-function todayHtml(used, cap) {
-    const left = Math.max(0, cap - used);
-    const pips = Array.from({ length: cap }, (_, i) =>
-        `<span class="hb-today__pip${i < used ? ' is-used' : ''}"></span>`).join('');
-    return `<span class="hb-today__pips" aria-hidden="true">${pips}</span>`
-        + `<span class="hb-today__text"><b>${left}</b> of ${cap} boons left today</span>`;
+/** The chosen face leaves its tile and lands on the giver's isle. */
+function flyFace(from, to) {
+    if (!from || !to?.animate || lessMotion()) return;
+    const a = from.getBoundingClientRect();
+    const b = to.getBoundingClientRect();
+    if (!a.width || !b.width) return;
+    const ghost = from.cloneNode(true);
+    ghost.classList.add('hb-flying');
+    Object.assign(ghost.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px` });
+    document.body.append(ghost);
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+    const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+    const scale = b.width / a.width;
+    const flight = ghost.animate([
+        { transform: 'none' },
+        { transform: `translate(${dx * 0.45}px, ${dy * 0.72 - 24}px) scale(${1 + (scale - 1) * 0.6})`, offset: 0.55 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${scale})` }
+    ], { duration: FLIGHT_MS, easing: 'cubic-bezier(0.35, 0, 0.25, 1)' });
+    to.animate([{ opacity: 0 }, { opacity: 0, offset: 0.98 }, { opacity: 1 }], { duration: FLIGHT_MS });
+    const land = () => ghost.remove();
+    flight.finished.then(land, land);
 }
 
 /**
- * Fill the Hero's Boon modal.
- * @param {Array<{id:string,name:string,avatar?:string,gold:number,status:'free'|'ready'|'locked',reason?:string,patronGoldBack?:number,extraStars?:number}>} options
+ * Fill the Hero's Boon window.
+ * @param {Array<{id:string,name:string,avatar?:string,gold:number,status:'free'|'ready'|'locked'|'away',reason?:string,patronGoldBack?:number,extraStars?:number}>} options
  * @param {{receiver?:{id:string,name:string,avatar?:string,monthlyStars?:number,monthSealed?:boolean}, boonsToday?:number, dailyCap?:number, cost?:number, baseStars?:number}} context
  */
 export function renderBoonSponsorPicker(options, context = {}) {
-    const root = document.getElementById('boon-sponsor-picker');
-    const select = document.getElementById('boon-sender-select');
-    const shell = document.getElementById('bestow-boon-shell');
+    const $ = (id) => document.getElementById(id);
+    const root = $('boon-sponsor-picker');
+    const select = $('boon-sender-select');
+    const shell = $('bestow-boon-shell');
     if (!root || !select) return;
 
     const { receiver = null, boonsToday = 0, dailyCap = 4, cost = 15, baseStars = 0.5 } = context;
-    const giverSlot = document.getElementById('boon-giver-slot');
-    const receiverSlot = document.getElementById('boon-receiver-slot');
-    const deal = document.getElementById('boon-deal');
-    const today = document.getElementById('boon-today');
-    const confirmLabel = document.getElementById('boon-confirm-label');
-    const confirmBtn = document.getElementById('boon-confirm-btn');
+    const deal = { cost, baseStars, receiver };
+    const givers = sortGivers(options);
+    const names = shortNames(receiver ? [...givers, receiver] : givers);
+    const receiverName = receiver ? names.get(receiver.id) : 'a classmate';
+    const anyone = givers.some(canGive);
 
-    root._cleanup?.();
+    const scene = $('boon-scene');
+    if (scene && !scene.firstChild) scene.innerHTML = sunsetSceneSvg();
+    const span = $('boon-span');
+    if (span && !span.firstChild) span.innerHTML = bridgeHtml();
+    if ($('boon-receiver-name')) $('boon-receiver-name').textContent = receiverName;
+    if ($('boon-today')) $('boon-today').innerHTML = heartsLeftHtml(boonsToday, dailyCap);
 
-    const sorted = [...options].sort((a, b) =>
-        (STATUS_ORDER[a.status] - STATUS_ORDER[b.status]) || (b.gold - a.gold) || a.name.localeCompare(b.name));
-    const available = sorted.filter((o) => o.status !== 'locked' && o.status !== 'away');
-    const resting = sorted.filter((o) => o.status === 'locked');
-    const away = sorted.filter((o) => o.status === 'away');
-    const showSearch = sorted.length > SEARCH_THRESHOLD;
-    const withCost = (o) => (o ? { ...o, cost } : null);
-
-    if (receiver && receiverSlot) receiverSlot.innerHTML = receiverSlotHtml(receiver);
-    if (today) today.innerHTML = todayHtml(boonsToday, dailyCap);
-
-    root.innerHTML = `
-        ${showSearch ? `<label class="hb-search">
-            <i class="fas fa-search" aria-hidden="true"></i>
-            <input type="text" placeholder="Find a classmate…" aria-label="Find a classmate" autocomplete="off">
-        </label>` : ''}
-        <div class="hb-tiles-scroll">
-            <div class="hb-tiles" role="radiogroup" aria-labelledby="boon-sender-label"></div>
-            <p class="hb-rest-label hidden"><span>Resting this time</span></p>
-            <div class="hb-tiles hb-tiles--resting" aria-label="Cannot sponsor right now"></div>
-            <p class="hb-rest-label hb-rest-label--away hidden"><i class="fas fa-cloud-rain" aria-hidden="true"></i><span>Away today · can't give a boon</span></p>
-            <div class="hb-tiles hb-tiles--resting hb-tiles--away" aria-label="Away today, cannot sponsor"></div>
-            <p class="hb-picker__empty hidden">No classmate by that name</p>
-        </div>`;
-
-    const tiles = root.querySelector('.hb-tiles:not(.hb-tiles--resting)');
-    const restTiles = root.querySelector('.hb-tiles--resting:not(.hb-tiles--away)');
-    const restLabel = root.querySelector('.hb-rest-label:not(.hb-rest-label--away)');
-    const awayTiles = root.querySelector('.hb-tiles--away');
-    const awayLabel = root.querySelector('.hb-rest-label--away');
-    const empty = root.querySelector('.hb-picker__empty');
+    root.innerHTML = `${givers.length > SEARCH_THRESHOLD ? `<label class="hb-search"><i class="fas fa-search" aria-hidden="true"></i>
+            <input type="text" placeholder="Find a classmate" aria-label="Find a classmate" autocomplete="off"></label>` : ''}<div class="hb-givers"></div>`;
+    const list = root.querySelector('.hb-givers');
     const search = root.querySelector('.hb-search input');
+    root.scrollTop = 0;
 
-    const syncChrome = () => {
-        const chosen = withCost(available.find((o) => o.id === select.value));
-        if (giverSlot) giverSlot.innerHTML = giverSlotHtml(chosen);
-        if (deal) deal.innerHTML = dealHtml(chosen, baseStars, cost);
+    const tiles = () => [...list.querySelectorAll('.hb-tile')];
+
+    const drawStage = () => {
+        const chosen = givers.find((o) => o.id === select.value && canGive(o)) || null;
+        const giverName = chosen ? names.get(chosen.id) : '';
+        $('boon-giver-slot').innerHTML = giverSlotHtml(chosen, deal, giverName);
+        if (receiver) $('boon-receiver-slot').innerHTML = receiverSlotHtml(receiver, chosen, deal, receiverName);
+        $('boon-deal').innerHTML = giftHtml(chosen, deal);
+        $('boon-sentence').textContent = boonSentence(chosen, deal, giverName, receiverName);
         shell?.classList.toggle('has-sponsor', !!chosen);
-        if (confirmBtn) confirmBtn.disabled = !chosen;
-        if (confirmLabel) {
-            confirmLabel.textContent = !sorted.length
-                ? 'No classmates yet'
-                : (!available.length ? 'No sponsor can give today' : (chosen ? `Send ${firstName(chosen.name)}’s boon` : 'Choose a sponsor'));
-        }
+        $('boon-confirm-btn').disabled = !chosen;
+        $('boon-confirm-label').textContent = chosen ? `Send ${giverName}’s boon` : anyone ? 'Choose who gives' : 'Nobody can give now';
     };
 
-    const render = () => {
-        const q = (search?.value || '').trim().toLowerCase();
-        const match = (o) => !q || o.name.toLowerCase().includes(q);
-        const shownAvailable = available.filter(match);
-        const shownResting = resting.filter(match);
-        const shownAway = away.filter(match);
-        tiles.innerHTML = shownAvailable.map((o) => tileHtml(o, select.value)).join('');
-        restTiles.innerHTML = shownResting.map((o) => tileHtml(o, select.value)).join('');
-        awayTiles.innerHTML = shownAway.map((o) => tileHtml(o, select.value)).join('');
-        restLabel.classList.toggle('hidden', !shownResting.length);
-        awayLabel.classList.toggle('hidden', !shownAway.length);
-        tiles.classList.toggle('hidden', !shownAvailable.length);
-        empty.classList.toggle('hidden', !!(shownAvailable.length || shownResting.length || shownAway.length) || !sorted.length);
-        if (!sorted.length) {
-            empty.textContent = 'No other heroes in this class yet';
-            empty.classList.remove('hidden');
-        }
+    const drawGivers = () => {
+        list.innerHTML = giversHtml(givers, { selectedId: select.value, query: search?.value || '', names, cost });
         // Roving focus: the chosen tile, else the first one, is the tab stop.
-        const enabled = [...tiles.querySelectorAll('.hb-tile')];
-        const stop = enabled.find((el) => el.dataset.id === select.value) || enabled[0];
+        const all = tiles();
+        const stop = all.find((el) => el.dataset.id === select.value) || all[0];
         if (stop) stop.tabIndex = 0;
     };
 
-    const choose = (id) => {
-        const option = available.find((o) => o.id === id);
-        if (!option) return;
-        select.value = option.id;
+    const choose = (tile) => {
+        const { id } = tile.dataset;
+        if (select.value === id) return;
+        select.value = id;
         select.dispatchEvent(new Event('change', { bubbles: true }));
-        tiles.querySelectorAll('.hb-tile').forEach((el) => {
-            const on = el.dataset.id === option.id;
+        tiles().forEach((el) => {
+            const on = el === tile;
             el.classList.toggle('is-selected', on);
             el.setAttribute('aria-checked', String(on));
             el.tabIndex = on ? 0 : -1;
         });
-        syncChrome();
+        drawStage();
+        flyFace(tile.querySelector('.hb-tile__face'), $('boon-giver-slot').querySelector('.hb-medal'));
     };
 
-    // Property handler, not addEventListener: the root outlives each render.
+    // Property handlers, not addEventListener: the root outlives each render.
     root.onclick = (e) => {
         const tile = e.target.closest('.hb-tile');
-        if (!tile || tile.getAttribute('aria-disabled') === 'true') return;
-        choose(tile.dataset.id);
+        if (tile) choose(tile);
     };
-
-    tiles.addEventListener('keydown', (e) => {
-        const keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
-        if (!(e.key in keys)) return;
-        const list = [...tiles.querySelectorAll('.hb-tile')];
-        const i = list.indexOf(document.activeElement);
-        if (i === -1) return;
+    root.onkeydown = (e) => {
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+        const all = tiles();
+        const i = all.indexOf(document.activeElement);
+        if (!step || i === -1) return;
         e.preventDefault();
-        const next = list[(i + keys[e.key] + list.length) % list.length];
+        const next = all[(i + step + all.length) % all.length];
         next.focus();
-        choose(next.dataset.id);
-    });
+        choose(next);
+    };
+    if (search) search.oninput = drawGivers;
 
-    search?.addEventListener('input', render);
-    root._cleanup = () => { root.innerHTML = ''; };
-
-    render();
-    syncChrome();
+    drawGivers();
+    drawStage();
 }

@@ -55,7 +55,7 @@ Use these names exactly, in the classroom and when you talk to parents. Mixing t
 | **Quest Event** | Calendar event: 2×/Reason modifier or one of five Special Quests (Vault, Guardians, Chain, Sketch, Saga) | Quiz of the Week |
 | **Special Quest** | A one-lesson class quest that remembers progress, awards Stars and Gold once, and can be undone while the Gold is still available | Quest Assignment |
 | **Quiz of the Week** | Elite game-show review on Home | Scholar’s Scroll test |
-| **Attendance Chronicle** | Pro class register for the month: tick or cross per lesson | Award Stars absent buttons |
+| **Attendance Chronicle** | Pro class register for the month: a lit lantern (here) or a rain cloud (away) per lesson | Award Stars absent buttons |
 | **Family Portal** | Parent interface | Teacher app |
 | **School Office** | Secretary interface | Teacher Settings |
 | **Students & Classes** | School Office Admin: one registry to enrol, seat returning students, manage classes and look after former students | Manage Students (teacher roster) |

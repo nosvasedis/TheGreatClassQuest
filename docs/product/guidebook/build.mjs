@@ -756,7 +756,7 @@ function headingWidgets(id, lang = 'en', print = false) {
       { match: ['Hero of the Day'], html: uiShot('hero-of-the-day.png', 'The Hero of the Day celebration after you press Crown Today’s Hero. The crown is automatic — you do not pick a name by hand.', 'ui-shot-portrait') },
       { match: ['Gather at the Campfire'], html: uiShot('campfire-entry.png', 'After you close Huzzah!, Gather at the Campfire lights up under the diary buttons. Optional: Not today hides it until the next lesson.') },
       { match: ['Hall of Heroes'], html: uiShot('hall-of-heroes.png', 'Hall of Heroes: every child has a stained-glass window, and each Hero of the Day crown this year lights one pane of it. Below each name: the crowns, the legend rank and its Market discount. Not the Hall of Prodigies.') },
-      { match: ['Attendance Chronicle'], html: uiShot('attendance-chronicle.png', 'Attendance Chronicle: the class register — month at a glance, summary, and tick / cross marks you can tap in the live month.') }
+      { match: ['Attendance Chronicle'], html: uiShot('attendance-chronicle.png', 'Attendance Chronicle: the class register as a wall of lanterns. Lit means here, a rain cloud means away; tap one to change it. The calendar shows the month, and the card below it tells you about the day you picked.') }
     ];
   }
   if (id === 'scholars-scroll') {

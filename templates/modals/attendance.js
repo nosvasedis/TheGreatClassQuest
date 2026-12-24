@@ -64,21 +64,19 @@ export const attendanceModalsHTML = `
         </div>
     </div>
 
+    <!-- The lantern wall: one lantern per hero per lesson. Drawn by ui/modals/attendanceView.mjs -->
     <div id="attendance-chronicle-modal"
-        class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[71] flex items-center justify-center p-3 sm:p-4 hidden"
+        class="ar-overlay fixed inset-0 z-[71] flex items-center justify-center p-3 sm:p-4 hidden"
         role="dialog" aria-modal="true" aria-labelledby="attendance-chronicle-title">
-        <div class="attendance-chronicle-modal-panel ac-register pop-in">
-            <div class="ac-register__cover">
-                <div class="ac-register__label">
-                    <p class="ac-register__kicker">Class register</p>
-                    <h2 id="attendance-chronicle-title" class="ac-register__title">Attendance Chronicle</h2>
-                </div>
-                <p class="ac-register__subtitle">Who was there, lesson by lesson. Breaks and cancelled days are marked on the month strip.</p>
-                <button id="attendance-chronicle-close-btn" type="button" class="ac-register__close"
-                    aria-label="Close attendance chronicle"><i class="fas fa-times" aria-hidden="true"></i></button>
-            </div>
-            <div id="attendance-chronicle-content" class="ac-register__page scrollbar-custom">
-            </div>
+        <div class="attendance-chronicle-modal-panel ar-house pop-in">
+            <button id="attendance-chronicle-close-btn" type="button" class="ar-close"
+                aria-label="Close attendance chronicle"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+            <div id="attendance-chronicle-scene" class="ar-sky" aria-hidden="true"></div>
+            <header class="ar-plaque">
+                <h2 id="attendance-chronicle-title" class="ar-plaque__title">Attendance Chronicle</h2>
+                <p id="attendance-chronicle-class" class="ar-plaque__class"></p>
+            </header>
+            <div id="attendance-chronicle-content" class="ar-content"></div>
         </div>
     </div>
 

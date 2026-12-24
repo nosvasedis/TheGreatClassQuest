@@ -3,8 +3,8 @@
 // once, when the quiz is generated.
 // /quiz-kinds-preview.html?view=loading|loading-error|intro|listen|listen-speaking|listen-heard|picture|picture-wrong|picture-solved|fix|fix-solved|choice|results|curtain-call[&shot=1]
 import './styles/quiz_of_the_week.css';
-import './styles/quiz_show_stage.css';
-import { quizIntroHtml, quizLoadErrorHtml, quizLoadingHtml, quizResultsHtml, quizSaveErrorHtml, quizStageShellHtml, quizTurnHtml, quizVerdictHtml } from './ui/modals/quizStageMarkup.js';
+import { dressTheatre } from './ui/modals/quizTheatreArt.js';
+import { CURTAIN_CLOSED, quizIntroHtml, quizPauseCardHtml, quizTallyHtml, quizLoadErrorHtml, quizLoadingHtml, quizResultsHtml, quizSaveErrorHtml, quizStageShellHtml, quizTurnHtml, quizVerdictHtml } from './ui/modals/quizStageMarkup.js';
 import { computeQuestionStats } from './features/quizReviewCore.mjs';
 import { computeHeroRewards } from './features/quizRewardsCore.mjs';
 
@@ -58,7 +58,7 @@ modal.classList.remove('hidden');
 document.body.appendChild(modal);
 const content = document.getElementById('quiz-modal-content');
 
-const links = ['loading', 'loading-error', 'intro', 'listen', 'listen-speaking', 'listen-heard', 'picture', 'picture-wrong', 'picture-solved', 'fix', 'fix-solved', 'choice', 'cheer', 'spin', 'picture-loading', 'save-error', 'results', 'curtain-call'];
+const links = ['loading', 'loading-error', 'intro', 'listen', 'listen-speaking', 'listen-heard', 'picture', 'picture-wrong', 'picture-solved', 'fix', 'fix-solved', 'choice', 'cheer', 'spin', 'picture-loading', 'save-error', 'results', 'curtain-call', 'pause', 'tally', 'missed'];
 document.getElementById('pv-toolbar').innerHTML = links.map((v) => `<a href="?view=${v}">${v}</a>`).join('');
 
 function turn(kind, opts = {}) {
@@ -122,7 +122,7 @@ if (view === 'loading') {
         questionCount: 9,
         contestants: names.map((name) => ({ name })),
         absentCount: 1,
-        topic: 'Mix · Unit 4: Pets and animals',
+        topic: 'Past simple, Animals',
         kinds: { listen: 3, picture: 3, fix: 1, choice: 2 }
     });
 } else if (view === 'listen' || view === 'listen-speaking') {
@@ -177,6 +177,17 @@ if (view === 'loading') {
     turn('picture');
     content.querySelectorAll('.qs-answer__pic').forEach((pic, i) => { if (i % 2) pic.classList.add('is-loading'); });
     content.querySelector('.qs-answer--picture:last-child')?.classList.add('is-broken');
+} else if (view === 'pause') {
+    turn('choice');
+    document.getElementById('quiz-modal-inner').insertAdjacentHTML('beforeend', quizPauseCardHtml());
+} else if (view === 'tally') {
+    content.dataset.screen = 'tally';
+    content.innerHTML = quizTallyHtml();
+} else if (view === 'missed') {
+    turn('choice', { attempt: 3, tried: [0, 2] });
+    pick(3, 'is-wrong');
+    content.querySelector('.qs-answer[data-answer-index="1"]').classList.add('is-reveal');
+    verdict(quizVerdictHtml({ kind: 'missed', correctLetter: 'B', correctAnswer: 'goes', explanation: questions.choice.explanation }), 'missed');
 } else if (view === 'save-error') {
     content.dataset.screen = 'save-error';
     content.innerHTML = quizSaveErrorHtml();
@@ -197,3 +208,9 @@ if (view === 'loading') {
     }, { replay: true });
     content.querySelector('.qs-section--recap')?.scrollIntoView();
 }
+
+// The painted theatre, with the curtain where the live stage would have it.
+const theatre = document.getElementById('quiz-modal-inner');
+theatre.dataset.screen = content.dataset.screen;
+theatre.dataset.curtain = CURTAIN_CLOSED.has(content.dataset.screen) ? 'closed' : 'open';
+dressTheatre(theatre);

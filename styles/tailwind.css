@@ -35,8 +35,8 @@ dialog { margin: revert; }
 :where(select:is([multiple], [size])) optgroup option { padding-inline-start: revert; }
 
 @theme {
-  --font-sans: "Open Sans", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-  --font-serif: Lora, Georgia, serif;
+  --font-sans: "GCQ Line", "Open Sans", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-serif: "GCQ Line", Lora, Georgia, serif;
   --default-ring-width: 3px;
   --default-ring-color: rgb(59 130 246 / 0.5);
 

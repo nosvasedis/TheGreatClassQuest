@@ -622,12 +622,26 @@ body.night-mode:not(.projector-mode) #bottom-nav-bar .nav-burst i { background: 
     color: var(--cloud-ink);
     text-shadow: none;
     transform: translateY(-0.5rem) scale(0.65);
-    filter: drop-shadow(0 1.5px 0 rgba(255, 255, 255, 0.85));
+    filter: drop-shadow(0 2px 3px rgba(30, 27, 75, 0.2));
+}
+
+#bottom-nav-bar .nav-button .gcq-nico-wrap {
+    display: inline-grid;
+    place-items: center;
+    width: 1.48em;
+    height: 1.48em;
+    line-height: 1;
+}
+
+#bottom-nav-bar .nav-button .gcq-nico {
+    display: block;
+    width: 100%;
+    height: 100%;
 }
 
 #bottom-nav-bar .nav-button.active .icon {
     color: #fff;
-    filter: drop-shadow(0 2px 0 var(--cloud-ink));
+    filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.92)) drop-shadow(0 3px 4px rgba(15, 23, 42, 0.32));
 }
 
 #bottom-nav-bar .nav-button .text {

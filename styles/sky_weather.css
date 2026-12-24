@@ -268,7 +268,9 @@ html[data-wx-dir="w"] { --wx-gust-flip: -1; }
 #award-immersive-sky,
 .weather-card--v3,
 .m-header,
-#dynamic-wallpaper-screen {
+.wall-sky,
+#wall-parallax-clouds,
+#wall-weather-fx {
     --wx-melt: 8s;
     transition:
         --wx-sky-1 var(--wx-melt) ease-in-out, --wx-sky-2 var(--wx-melt) ease-in-out, --wx-sky-3 var(--wx-melt) ease-in-out,
@@ -1114,12 +1116,6 @@ html[data-wx-moon="0"] #dynamic-wallpaper-screen.is-night #wall-moon {
        follows the real sun along its arc; these are the resting places per light. */
     --sun-x: 80vw;
     --sun-y: 16vh;
-    --glow-x: var(--sun-x);
-    --glow-y: var(--sun-y);
-    /* Top to bottom of the window. */
-    --wall-top: var(--wx-sky-3);
-    --wall-mid: var(--wx-sky-2);
-    --wall-low: var(--wx-sky-1);
     /* The sun disc and its halo. */
     --sun-hi: #fffbe6;
     --sun-core: #fde68a;
@@ -1144,34 +1140,33 @@ html[data-wx-light="golden"] #dynamic-wallpaper-screen {
 }
 /* Twilight: the light lies along the horizon, so the deep colour sits on top
    (the .wall-sky::before overlay fades in, so the flip never snaps). */
-html[data-wx-light="twilight"] #dynamic-wallpaper-screen {
+html[data-wx-light="twilight"] .wall-sky {
     --glow-x: 74vw;
     --glow-y: 84vh;
 }
-html[data-wx-light="night"] #dynamic-wallpaper-screen {
+html[data-wx-light="night"] .wall-sky {
     --glow-x: 84vw;
     --glow-y: 20vh;
 }
 
-/* The glow drifts to its new place with the light instead of jumping. */
+/* The glow drifts to its new place with the light instead of jumping. All of this melting lives on
+   the sky itself and never on the whole window: a colour that melts on the window restyles every
+   card, gear and letter in it, sixty times a second. */
 @property --glow-x { syntax: '<length-percentage>'; inherits: true; initial-value: 80vw; }
 @property --glow-y { syntax: '<length-percentage>'; inherits: true; initial-value: 16vh; }
-#dynamic-wallpaper-screen {
-    transition:
-        --wx-sky-1 var(--wx-melt) ease-in-out, --wx-sky-2 var(--wx-melt) ease-in-out, --wx-sky-3 var(--wx-melt) ease-in-out,
-        --wx-zenith var(--wx-melt) ease-in-out, --wx-horizon var(--wx-melt) ease-in-out, --wx-glow var(--wx-melt) ease-in-out,
-        --wx-cloud-shade var(--wx-melt) ease-in-out, --wx-cloud-body var(--wx-melt) ease-in-out,
-        --wx-cloud-lit var(--wx-melt) ease-in-out, --wx-cloud-glint var(--wx-melt) ease-in-out,
-        --wx-cloud-alpha var(--wx-melt) ease-in-out, --wx-card-ink var(--wx-melt) ease-in-out,
-        --glow-x var(--wx-melt) ease-in-out, --glow-y var(--wx-melt) ease-in-out;
-}
 
 .wall-sky {
+    --glow-x: var(--sun-x);
+    --glow-y: var(--sun-y);
     position: absolute;
     inset: 0;
     z-index: 0;
     pointer-events: none;
-    background: linear-gradient(to bottom, var(--wall-top) 0%, var(--wall-mid) 52%, var(--wall-low) 100%);
+    background: linear-gradient(to bottom, var(--wx-sky-3) 0%, var(--wx-sky-2) 52%, var(--wx-sky-1) 100%);
+    transition:
+        --wx-sky-1 var(--wx-melt) ease-in-out, --wx-sky-2 var(--wx-melt) ease-in-out, --wx-sky-3 var(--wx-melt) ease-in-out,
+        --wx-zenith var(--wx-melt) ease-in-out, --wx-horizon var(--wx-melt) ease-in-out, --wx-glow var(--wx-melt) ease-in-out,
+        --glow-x var(--wx-melt) ease-in-out, --glow-y var(--wx-melt) ease-in-out;
 }
 .wall-sky::before,
 .wall-sky::after {
@@ -1229,56 +1224,11 @@ html[data-wx-sun="0"] .wall-sun {
 }
 html[data-wx-sun="0"] #dynamic-wallpaper-screen:not(.is-night) .wall-sun { translate: var(--sun-x) calc(var(--sun-y) - 4vh); }
 
-/* Nightfall and daybreak on the Projector face: the moon climbs slowly, and the
-   clock hub, banner and clock dial melt between their day and night looks
-   (registered colours, so the gradients blend instead of switching). */
-@property --hub-top { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.36); }
-@property --hub-bot { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.12); }
-@property --banner-top { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
-@property --banner-bot { syntax: '<color>'; inherits: true; initial-value: #eef2ff; }
+/* Nightfall and daybreak on the Projector face: the moon climbs slowly.
+   The clock tower and the realm change with the light in wallpaper_tower.css. */
 #dynamic-wallpaper-screen #wall-moon {
     transition: top 9s cubic-bezier(0.4, 0, 0.2, 1), right 9s cubic-bezier(0.4, 0, 0.2, 1), opacity 5s ease-in-out !important;
 }
-#dynamic-wallpaper-screen .sky-hub,
-#dynamic-wallpaper-screen.is-night .sky-hub {
-    background: linear-gradient(180deg, var(--hub-top) 0%, var(--hub-bot) 100%) !important;
-    transition: --hub-top 6s ease-in-out, --hub-bot 6s ease-in-out, border-color 6s ease-in-out, box-shadow 6s ease-in-out;
-}
-#dynamic-wallpaper-screen.is-night .sky-hub { --hub-top: rgba(30, 27, 75, 0.55); --hub-bot: rgba(15, 23, 42, 0.42); }
-#dynamic-wallpaper-screen .sky-hub__banner,
-#dynamic-wallpaper-screen.is-night .sky-hub__banner {
-    background: linear-gradient(180deg, var(--banner-top) 0%, var(--banner-bot) 100%) !important;
-    transition: --banner-top 6s ease-in-out, --banner-bot 6s ease-in-out, box-shadow 6s ease-in-out, color 6s ease-in-out;
-}
-#dynamic-wallpaper-screen.is-night .sky-hub__banner { --banner-top: #312e81; --banner-bot: #1e1b4b; }
-#dynamic-wallpaper-screen .sky-hub__banner *,
-#dynamic-wallpaper-screen .sky-hub__time,
-#dynamic-wallpaper-screen .sky-hub__date { transition: color 6s ease-in-out, text-shadow 6s ease-in-out; }
-#dynamic-wallpaper-screen :is(.clock-face, .clock-outer-ring, .clock-ticks-major line, .clock-ticks-minor line, .clock-number, .clock-center-cap) {
-    transition: fill 6s ease-in-out, stroke 6s ease-in-out;
-}
-#dynamic-wallpaper-screen .wall-horizon path { transition-duration: 8s; transition-timing-function: ease-in-out; }
-
-/* The hills and castle take the light of the hour. */
-html[data-wx-light="dawn"][data-wx-tone="fair"] .wall-horizon {
-    --hill-far: rgba(178, 168, 200, 0.62);
-    --hill-near: rgba(122, 164, 140, 0.82);
-    --castle: rgba(150, 140, 176, 0.78);
-}
-html[data-wx-light="golden"][data-wx-tone="fair"] .wall-horizon {
-    --hill-far: rgba(196, 154, 134, 0.62);
-    --hill-near: rgba(126, 146, 96, 0.84);
-    --castle: rgba(160, 120, 112, 0.78);
-    --castle-window: #fde68a;
-}
-html[data-wx-light="twilight"] .wall-horizon {
-    --hill-far: rgba(94, 70, 132, 0.86);
-    --hill-near: rgba(56, 44, 98, 0.94);
-    --castle: rgba(66, 52, 108, 0.94);
-    --castle-window: #fcd34d;
-    --flag: #fbbf24;
-}
-
 @media (prefers-reduced-motion: reduce) {
     .wall-sun { transition: opacity 0.4s ease; }
     .wall-sun__halo { animation: none; }

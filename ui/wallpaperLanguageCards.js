@@ -86,6 +86,8 @@ async function getClassWords(classId) {
     return [...words].filter((word) => /^[A-Za-z][A-Za-z' -]{2,18}$/.test(word));
 }
 
+const answer = (text, label = 'Answer') => `<div class="wallpaper-card-answer-blur sc-reveal"><small>${label}</small><p class="sc-answer">${esc(text)}</p></div>`;
+
 // ─── Card builders ───────────────────────────────────────────────────────────
 
 async function learnedTodayCard(classId) {
@@ -94,15 +96,10 @@ async function learnedTodayCard(classId) {
     const words = (learned?.words || []).slice(0, 6);
     if (!items.length && !words.length) return null;
     return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-teal-100 text-teal-800">Today we are learning</div>
-            <div class="text-6xl my-3">🎓</div>
-            <div class="flex flex-col gap-2 text-left">
-                ${items.map((item) => `<p class="wall-lang-line">✦ ${esc(item.label)}</p>`).join('')}
-            </div>
-            ${words.length ? `<div class="wall-lang-words">${words.map((word) => `<span>${esc(word)}</span>`).join('')}</div>` : ''}
-        </div>`,
-        css: 'float-card-teal'
+        sigil: '🎓',
+        title: 'Today we are learning',
+        html: `${items.length ? `<ul class="sc-lines">${items.map((item) => `<li>${esc(item.label)}</li>`).join('')}</ul>` : ''}
+            ${words.length ? `<div class="sc-chips sc-chips--big">${words.map((word) => `<span class="sc-chip">${esc(word)}</span>`).join('')}</div>` : ''}`
     };
 }
 
@@ -118,22 +115,15 @@ async function quizRewindCard(classId) {
     const letters = ['A', 'B', 'C', 'D'];
     const pictures = question.kind === 'picture' && Array.isArray(question.optionImages) ? question.optionImages : null;
     return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-amber-100 text-amber-800">Quiz rewind</div>
-            <p class="wall-lang-kicker">Last quiz, this one was tricky. Can we get it now?</p>
-            <h3 class="font-title text-3xl text-amber-900 my-3">${esc(question.question)}</h3>
-            ${question.kind === 'fix' && question.broken ? `<p class="wall-lang-kicker">Fix it: <s>${esc(question.broken)}</s></p>` : ''}
-            <div class="wall-lang-options${pictures ? ' wall-lang-options--pictures' : ''}">
-                ${question.options.filter(Boolean).map((option, index) => (pictures?.[index]
-                    ? `<span><b>${letters[index]}</b><img src="${esc(pictures[index])}" alt="" loading="lazy" decoding="async"></span>`
-                    : `<span><b>${letters[index]}</b> ${esc(option)}</span>`)).join('')}
+        sigil: '⏪',
+        title: 'Quiz rewind',
+        html: `<p class="sc-kicker">This one was tricky last time. Can we get it now?</p>
+            <p class="sc-big sc-big--sm">${esc(question.question)}</p>
+            ${question.kind === 'fix' && question.broken ? `<p class="sc-text">Fix it: <s>${esc(question.broken)}</s></p>` : ''}
+            <div class="sc-options">
+                ${question.options.filter(Boolean).map((option, index) => `<span><b>${letters[index]}</b>${pictures?.[index] ? `<img src="${esc(pictures[index])}" alt="" loading="lazy" decoding="async">` : esc(option)}</span>`).join('')}
             </div>
-            <div class="wallpaper-card-answer-blur mt-4 pt-3 border-t border-amber-200">
-                <div class="text-xs font-bold text-amber-500 uppercase tracking-widest mb-1">Answer</div>
-                <p class="text-2xl font-bold text-amber-800">${esc(question.correctAnswer)}</p>
-            </div>
-        </div>`,
-        css: 'float-card-gold',
+            ${answer(question.correctAnswer)}`,
         timedBlurAnswer: true
     };
 }
@@ -145,16 +135,11 @@ async function wordScrambleCard(classId) {
     const scrambled = scrambleWord(word);
     if (!scrambled || scrambled.length < 3) return null;
     return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-indigo-100 text-indigo-800">Word scramble</div>
-            <p class="wall-lang-kicker">One of our words got mixed up!</p>
-            <div class="wall-lang-scramble">${scrambled.split('').map((letter) => `<span>${esc(letter)}</span>`).join('')}</div>
-            <div class="wallpaper-card-answer-blur mt-4 pt-3 border-t border-indigo-200">
-                <div class="text-xs font-bold text-indigo-400 uppercase tracking-widest mb-1">Answer</div>
-                <p class="text-3xl font-bold text-indigo-800">${esc(word.toLowerCase())}</p>
-            </div>
-        </div>`,
-        css: 'float-card-indigo',
+        sigil: '🔤',
+        title: 'Word scramble',
+        html: `<p class="sc-kicker">One of our words got mixed up!</p>
+            <div class="sc-tiles-word sc-tiles-word--big">${scrambled.split('').map((letter) => `<span>${esc(letter)}</span>`).join('')}</div>
+            ${answer(word.toLowerCase())}`,
         timedBlurAnswer: true
     };
 }
@@ -186,13 +171,10 @@ function sentenceStarterCard(questLevel) {
     const starter = pickOne(getSentenceStarters(questLevel));
     if (!starter) return null;
     return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-pink-100 text-pink-800">Finish the sentence</div>
-            <div class="text-5xl my-3">💬</div>
-            <p class="font-serif text-4xl text-pink-900 mb-3">${esc(starter)}</p>
-            <p class="text-pink-700 font-bold">Tell your partner how it ends. Then swap!</p>
-        </div>`,
-        css: 'float-card-pink'
+        sigil: '💬',
+        title: 'Finish the sentence',
+        html: `<p class="sc-quote sc-quote--big">${esc(starter)}</p>
+            <p class="sc-sub">Tell your partner how it ends. Then swap!</p>`
     };
 }
 
@@ -200,14 +182,10 @@ function thinkPairShareCard(questLevel) {
     const question = getThinkPairShareQuestion(questLevel);
     if (!question) return null;
     return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-purple-100 text-purple-800">Think · Pair · Share</div>
-            <h3 class="font-title text-3xl text-purple-900 my-4">${esc(question)}</h3>
-            <div class="wall-lang-steps">
-                <span>🤔 Think</span><span>👥 Pair</span><span>🙋 Share</span>
-            </div>
-        </div>`,
-        css: 'float-card-purple'
+        sigil: '🤔',
+        title: 'Think, pair, share',
+        html: `<p class="sc-big">${esc(question)}</p>
+            <div class="sc-steps"><span><em>🤔</em>Think</span><span><em>👥</em>Pair</span><span><em>🙋</em>Share</span></div>`
     };
 }
 
@@ -215,14 +193,11 @@ function grammarNuggetCard(questLevel) {
     const nugget = getGrammarNugget(questLevel);
     if (!nugget) return null;
     return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-blue-100 text-blue-800">Grammar nugget</div>
-            <div class="text-5xl my-3">🧩</div>
-            <h3 class="font-title text-4xl text-blue-900 mb-2">${esc(nugget.title)}</h3>
-            <p class="text-blue-700 text-lg font-bold mb-3">${esc(nugget.rule)}</p>
-            <p class="text-blue-600 italic font-serif text-xl">“${esc(nugget.example)}”</p>
-        </div>`,
-        css: 'float-card-blue'
+        sigil: '💎',
+        title: 'Grammar nugget',
+        html: `<p class="sc-big">${esc(nugget.title)}</p>
+            <p class="sc-sub">${esc(nugget.rule)}</p>
+            <p class="sc-quote sc-quote--sm">“${esc(nugget.example)}”</p>`
     };
 }
 
@@ -230,15 +205,11 @@ function minimalPairCard(questLevel) {
     const pair = getMinimalPair(questLevel);
     if (!pair) return null;
     return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-orange-100 text-orange-800">Say it right</div>
-            <div class="wall-lang-pair">
-                <span>${esc(pair.a)}</span><em>vs</em><span>${esc(pair.b)}</span>
-            </div>
-            <p class="text-orange-700 font-bold">${esc(pair.sound)}</p>
-            <p class="text-orange-600 mt-2">Say both words. Can your partner hear the difference?</p>
-        </div>`,
-        css: 'float-card-orange'
+        sigil: '👂',
+        title: 'Say it right',
+        html: `<div class="sc-choice sc-choice--words"><span>${esc(pair.a)}</span><span>${esc(pair.b)}</span></div>
+            <p class="sc-sub">${esc(pair.sound)}</p>
+            <p class="sc-text">Say both words. Can your partner hear the difference?</p>`
     };
 }
 
@@ -247,13 +218,10 @@ function classroomEnglishCard(questLevel) {
     if (!phrase) return null;
     const young = ['early', 'junior'].includes(getLeagueBand(questLevel));
     return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-green-100 text-green-800">Classroom English</div>
-            <div class="text-5xl my-3">🗣️</div>
-            <p class="font-title text-4xl text-green-900 mb-3">“${esc(phrase)}”</p>
-            <p class="text-green-700 font-bold">${young ? 'Can you use it today?' : 'Use it at least once this lesson!'}</p>
-        </div>`,
-        css: 'float-card-green'
+        sigil: '🗣️',
+        title: 'Classroom English',
+        html: `<p class="sc-quote sc-quote--big">“${esc(phrase)}”</p>
+            <p class="sc-sub">${young ? 'Can you use it today?' : 'Use it at least once this lesson!'}</p>`
     };
 }
 
@@ -269,14 +237,11 @@ function growthStarCard(classId) {
     const student = log ? (state.get('allStudents') || []).find((s) => s.id === log.studentId) : null;
     if (!student) return null;
     return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-green-100 text-green-800">Growth Starfall</div>
-            <div class="text-7xl my-3">🌱</div>
-            <h3 class="font-title text-5xl text-green-900 mb-2">${esc(student.name)}</h3>
-            <p class="text-green-700 text-xl font-bold">climbed higher than ever this week!</p>
-            <p class="text-green-600 italic font-serif mt-2">Practice makes progress.</p>
-        </div>`,
-        css: 'float-card-green'
+        sigil: '🌱',
+        title: 'Growing fast',
+        html: `<p class="sc-big">${esc(student.name)}</p>
+            <p class="sc-sub">climbed higher than ever this week!</p>
+            <p class="sc-text">Practice makes progress.</p>`
     };
 }
 
@@ -286,14 +251,9 @@ function nextQuestCard(classId) {
         .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0))[0];
     if (!latest) return null;
     return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-amber-100 text-amber-800">Next quest</div>
-            <div class="text-6xl mb-2">🎒</div>
-            <div class="bg-white/80 p-5 rounded-xl border-l-4 border-amber-400 text-left shadow-sm">
-                <p class="font-handwriting text-2xl text-amber-900">${esc(latest.text)}</p>
-            </div>
-        </div>`,
-        css: 'float-card-gold'
+        sigil: '🎒',
+        title: 'For next time',
+        html: `<p class="sc-quote sc-quote--sm">${esc(latest.text)}</p>`
     };
 }
 

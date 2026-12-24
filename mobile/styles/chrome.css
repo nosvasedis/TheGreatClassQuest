@@ -83,12 +83,12 @@
 .m-header__title {
     font-size: 1.35rem;
     font-weight: 800;
-    /* Host glow only — white face + soft INNER carve on ::before (match desktop #main-app-title) */
+    /* Edge and shade here, the face on ::before (same as the desktop #main-app-title) */
     color: transparent;
     -webkit-text-fill-color: transparent;
     line-height: 1.15;
     letter-spacing: 0.01em;
-    text-shadow: 0 4px 6px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 255, 255, 0.8);
+    text-shadow: var(--gcq-sky-edge);
     -webkit-text-stroke: 0;
     position: relative;
     white-space: nowrap;
@@ -100,11 +100,12 @@
     content: attr(data-text);
     position: absolute;
     inset: 0;
-    color: #fff;
-    -webkit-text-fill-color: #fff;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    background: var(--gcq-sky-face);
+    -webkit-background-clip: text;
+    background-clip: text;
     text-shadow: none;
-    -webkit-text-stroke: 0.65px rgba(0, 0, 0, 0.38);
-    filter: url(#gcq-inner-soft-stroke);
     pointer-events: none;
     user-select: none;
 }
@@ -172,7 +173,7 @@
     justify-content: center;
     -webkit-text-stroke: 0.6px currentColor;
     paint-order: stroke fill;
-    filter: url(#gcq-inner-soft-stroke);
+    filter: drop-shadow(0 1px 1px rgba(30, 22, 90, 0.45));
 }
 
 .m-header-btn--mini i {
@@ -189,7 +190,6 @@
     flex-shrink: 0;
     transition: transform 0.28s var(--m-spring);
     -webkit-text-stroke: 0;
-    filter: url(#gcq-inner-soft-stroke-sm);
 }
 
 .m-header-btn--danger {
@@ -309,8 +309,7 @@
     line-height: 1.05;
     color: transparent;
     -webkit-text-fill-color: transparent;
-    /* Match desktop #current-time host glow (no colored illumination) */
-    text-shadow: 0 4px 6px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 255, 255, 0.8);
+    text-shadow: var(--gcq-sky-edge);
     -webkit-text-stroke: 0;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.04em;
@@ -320,11 +319,12 @@
     content: attr(data-text);
     position: absolute;
     inset: 0;
-    color: #fff;
-    -webkit-text-fill-color: #fff;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    background: var(--gcq-sky-face);
+    -webkit-background-clip: text;
+    background-clip: text;
     text-shadow: none;
-    -webkit-text-stroke: 0.65px rgba(0, 0, 0, 0.38);
-    filter: url(#gcq-inner-soft-stroke);
     pointer-events: none;
     user-select: none;
 }
@@ -337,7 +337,7 @@
     text-transform: uppercase;
     color: transparent;
     -webkit-text-fill-color: transparent;
-    text-shadow: 0 4px 6px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 255, 255, 0.8);
+    text-shadow: var(--gcq-sky-edge);
     -webkit-text-stroke: 0;
     margin-top: 0.08rem;
 }
@@ -346,12 +346,13 @@
     content: attr(data-text);
     position: absolute;
     inset: 0;
-    color: #fff;
-    -webkit-text-fill-color: #fff;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    background: var(--gcq-sky-face);
+    -webkit-background-clip: text;
+    background-clip: text;
     text-shadow: none;
     text-transform: uppercase;
-    -webkit-text-stroke: 0.65px rgba(0, 0, 0, 0.38);
-    filter: url(#gcq-inner-soft-stroke);
     pointer-events: none;
     user-select: none;
 }
@@ -396,50 +397,70 @@
 }
 
 .m-header__row--class {
-    padding: 0.2rem 0.75rem 1.05rem;
+    padding: 0.2rem 0.75rem 0.6rem;
     gap: 0.4rem;
 }
 
-/* Gilded lower edge: thread, four star beads, a gem in the middle. */
+/* Lower edge: the same drape as the desktop header (ui/headerDrape.mjs), pinned for a phone. */
+.m-header {
+    --drape-h: 18px;
+    --drape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 18' preserveAspectRatio='none'%3E%3Cpath d='M-70 3Q25 21 120 3Q215 21 310 3Q405 21 500 3Q595 21 690 3Q785 21 880 3Q975 21 1070 3V0H-70Z'/%3E%3C/svg%3E");
+    overflow: visible;
+    box-shadow: none;
+}
+.m-header::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 calc(var(--drape-h) * -1);
+    z-index: -1;
+    pointer-events: none;
+    background: var(--m-sky);
+    -webkit-mask:
+        linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--drape-h) + 0.5px) no-repeat,
+        var(--drape) 0 100% / 100% var(--drape-h) no-repeat;
+    mask:
+        linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--drape-h) + 0.5px) no-repeat,
+        var(--drape) 0 100% / 100% var(--drape-h) no-repeat;
+}
+#m-teacher-header::before {
+    background:
+        radial-gradient(ellipse 60% 140% at 90% 0%, var(--wx-glow) 0%, transparent 70%),
+        linear-gradient(135deg, var(--wx-sky-1) 0%, var(--wx-sky-2) 55%, var(--wx-sky-3) 100%);
+}
+#app-screen.award-sky-active:not(.award-sky-leaving) #m-teacher-header::before { opacity: 0; }
+.m-header__glow { inset: 0; height: auto; }
+#app-screen:not(.award-sky-active) .m-header__clouds {
+    -webkit-mask-image: linear-gradient(#000 60%, transparent 98%);
+    mask-image: linear-gradient(#000 60%, transparent 98%);
+}
+
 .m-header__trim {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 0;
-    height: 16px;
+    bottom: -18px;
+    height: 18px;
     z-index: 3;
     pointer-events: none;
 }
 
 .m-header__thread {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 6px;
-    height: 1.5px;
-    background: linear-gradient(90deg,
-        rgba(255, 244, 200, 0) 0%,
-        rgba(253, 230, 138, 0.85) 12%,
-        rgba(255, 255, 255, 0.95) 30%,
-        rgba(253, 224, 120, 0.9) 50%,
-        rgba(255, 255, 255, 0.95) 70%,
-        rgba(253, 230, 138, 0.85) 88%,
-        rgba(255, 244, 200, 0) 100%);
-    box-shadow: 0 0 5px rgba(255, 236, 170, 0.7);
+    inset: 0;
 }
 
 .m-header__bead,
 .m-header__gem {
     position: absolute;
     left: var(--x, 50%);
-    bottom: 6.75px;
+    bottom: 15px;
     transform: translate(-50%, 50%);
 }
 
 .m-header__bead {
-    width: 9px;
-    height: 9px;
-    background: #fff9e0;
+    width: 12px;
+    height: 12px;
+    background: linear-gradient(160deg, #fffdf0, #fcd34d 75%);
     clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
     animation: m-bead-twinkle 5.5s ease-in-out infinite;
     animation-delay: var(--d, 0s);

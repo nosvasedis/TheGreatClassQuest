@@ -46,7 +46,7 @@ A field guide bound in green cloth, with a brass compass on the cover and a tag 
 
 ## The cloud dock (bottom navigation)
 
-The ten tabs live in a **cloud dock** along the bottom edge of the screen: one soft, coloured cloud per tab, overlapping into one continuous bank. Each cloud carries its tab’s icon — **Home** is the first cloud on the left, then Team Quest, Hero’s Challenge, Mystic Market, Guild Hall, Award Stars, Adventure Log, Scholar’s Scroll, Quest Calendar, and Training Grounds. The cloud you are on glows, lifts its icon, and shows the tab’s name; point at any other cloud to see its name. **Settings** is not a cloud: it stays the **cog** in the header.
+The ten tabs live in a **cloud dock** along the bottom edge of the screen: one soft, coloured cloud per tab, overlapping into one continuous bank. Each cloud carries its tab’s icon and name — **Home** is the first cloud on the left, then Team Quest, Hero’s Challenge, Mystic Market, Guild Hall, Award Stars, Adventure Log, Scholar’s Scroll, Quest Calendar, and Training Grounds. The clouds are pale; the one you are on is in full colour, with white letters. Point at a cloud to read what its tab is for. **Settings** is not a cloud: it stays the **cog** in the header.
 
 On a PC with a mouse, the clouds **sink out of sight** a few seconds after the pointer leaves the bottom of the screen, so the lesson has the whole display. Move the pointer to the **bottom edge** and they float back up. On a touch screen they never hide, and a touch near the bottom or keyboard focus on a cloud always brings them back. Projector Mode uses the same dock.
 

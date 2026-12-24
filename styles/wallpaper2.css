@@ -168,20 +168,17 @@
 
 /* --- FINAL TITLE FIX (High Specificity) --- */
 #main-app-title {
-    /* 1. Reset any conflicting colors */
+    /* The warm white face sits on ::before; the indigo edge and shade are the host's text-shadow
+       (--gcq-sky-face / --gcq-sky-edge in styles/tokens.css). */
     background: none !important;
     -webkit-background-clip: border-box !important;
     background-clip: border-box !important;
 
-    /* Host is transparent: outer glow/depth live here as text-shadow.
-       The sharp white face + soft INNER carve sit on ::before so the
-       SVG inner-stroke filter never touches these glows. */
     color: transparent !important;
     -webkit-text-fill-color: transparent;
-    text-shadow: 0 4px 6px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 255, 255, 0.8) !important;
+    text-shadow: var(--gcq-sky-edge) !important;
     -webkit-text-stroke: 0;
 
-    /* 3. Ensure the Fairy still works */
     position: relative;
     display: inline-block;
 }
@@ -190,12 +187,12 @@
     content: attr(data-text);
     position: absolute;
     inset: 0;
-    color: #fff !important;
-    -webkit-text-fill-color: #fff;
+    color: transparent !important;
+    -webkit-text-fill-color: transparent;
+    background: var(--gcq-sky-face);
+    -webkit-background-clip: text;
+    background-clip: text;
     text-shadow: none !important;
-    /* Thin hard rim for edge bite; SVG filter adds a light soft carve inside */
-    -webkit-text-stroke: 0.65px rgba(0, 0, 0, 0.38);
-    filter: url(#gcq-inner-soft-stroke);
     pointer-events: none;
     user-select: none;
 }

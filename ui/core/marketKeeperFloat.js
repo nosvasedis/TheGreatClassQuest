@@ -32,10 +32,7 @@ function scrollParent(el) {
 }
 
 function tabIsSettled() {
-    return tabEl
-        && !tabEl.classList.contains('hidden')
-        && !tabEl.classList.contains('tab-animate-in')
-        && !tabEl.classList.contains('tab-animate-out');
+    return tabEl && !tabEl.classList.contains('hidden');
 }
 
 function shopIsOpen() {
@@ -125,16 +122,14 @@ function leave({ instant = false } = {}) {
     floatEl.inert = true;
     if (floatEl.contains(document.activeElement)) document.activeElement.blur();
     floatEl.classList.toggle('is-instant', instant);
-    floatEl.classList.remove('is-here', 'is-arriving', 'is-tab-leaving', 'is-speaking');
+    floatEl.classList.remove('is-here', 'is-arriving', 'is-speaking');
 }
 
 function update() {
     rafId = 0;
     if (!floatEl) return;
     if (!tabIsSettled()) {
-        if (tabEl.classList.contains('hidden') && (isHere || floatEl.classList.contains('is-tab-leaving'))) {
-            leave({ instant: true });
-        }
+        if (isHere) leave({ instant: true });
         return;
     }
     if (!shopIsOpen()) {
@@ -188,12 +183,9 @@ export function initMarketKeeperFloat() {
     document.addEventListener('scroll', schedule, { capture: true, passive: true });
     window.addEventListener('resize', schedule, { passive: true });
 
-    // Tab changes: fade away with the tab, then reset out of sight so a return to the
-    // market (which re-opens at the top) never flashes the old keeper.
-    new MutationObserver(() => {
-        if (tabEl.classList.contains('tab-animate-out') && isHere) floatEl.classList.add('is-tab-leaving');
-        schedule();
-    }).observe(tabEl, { attributes: true, attributeFilter: ['class'] });
+    // Tab changes: reset out of sight, so a return to the market (which re-opens at the
+    // top) never flashes the old keeper.
+    new MutationObserver(schedule).observe(tabEl, { attributes: true, attributeFilter: ['class'] });
 
     // The desktop cloud dock sleeps and wakes; the keeper's plaque steps up and down with it.
     const deskDock = document.getElementById('bottom-nav-bar');

@@ -21,7 +21,7 @@ const ROLE_CONFIG = {
     }
 };
 
-// Keep in sync with tab-fade-out / tab-fade-in in styles/transitions.css.
+// Keep in sync with fp-tab-out / fp-tab-in in styles/family_portal.css.
 const EXIT_MS = 200;
 const ENTER_MS = 400;
 

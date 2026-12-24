@@ -35,7 +35,7 @@ function fringe(g, points, u) {
         g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(i * 1.7) * u * 0.08, y + u * (0.85 + 0.12 * Math.sin(i * 2.3))); g.stroke();
     });
     const braid = (width, colour) => { g.strokeStyle = colour; g.lineWidth = width; g.beginPath(); points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
-    braid(u * 0.46, '#8a4d12'); braid(u * 0.32, '#f3bf52'); braid(u * 0.1, '#fff1bd');
+    braid(u * 0.36, '#c4852f'); braid(u * 0.27, '#e9b04a'); braid(u * 0.13, '#fbdc8f'); braid(u * 0.05, '#fff6d6');
 }
 
 /** The painted night behind the show, and the boards the heroes stand on. */
@@ -51,8 +51,8 @@ export function paintScenery(canvas, w, h, scale = 1) {
     g.globalAlpha = 1;
     const mx = w * 0.238, my = h * 0.225, mr = u * 3.5;
     glow(g, mx, my, mr * 4, 'rgba(255,236,190,.34)', 'rgba(255,236,190,0)');
-    g.fillStyle = fill(g, [[0, '#fffbe6'], [1, '#f6d792']], mx - mr, my - mr, mx + mr, my + mr); g.beginPath(); g.arc(mx, my, mr, 0, TAU); g.fill();
-    g.fillStyle = 'rgba(214,170,98,.28)'; [[-0.3, -0.2, 0.2], [0.28, 0.1, 0.27], [-0.1, 0.42, 0.15], [0.3, -0.45, 0.11]].forEach(([dx, dy, k]) => { g.beginPath(); g.arc(mx + dx * mr, my + dy * mr, k * mr, 0, TAU); g.fill(); });
+    const ball = g.createRadialGradient(mx + mr * 0.3, my - mr * 0.35, mr * 0.1, mx, my, mr * 1.05); [[0, '#fffdf0'], [0.5, '#fbe8b4'], [0.85, '#dcb478'], [1, '#a97c74']].forEach(([at, c]) => ball.addColorStop(at, c)); g.fillStyle = ball; g.beginPath(); g.arc(mx, my, mr, 0, TAU); g.fill();
+    [[-0.3, -0.2, 0.2], [0.28, 0.1, 0.27], [-0.1, 0.42, 0.15], [0.3, -0.45, 0.11]].forEach(([dx, dy, k]) => { const x = mx + dx * mr, y = my + dy * mr, c = g.createRadialGradient(x - k * mr * 0.3, y + k * mr * 0.3, 0, x, y, k * mr); c.addColorStop(0, 'rgba(176,128,84,.42)'); c.addColorStop(0.75, 'rgba(188,142,92,.26)'); c.addColorStop(1, 'rgba(188,142,92,0)'); g.fillStyle = c; g.beginPath(); g.arc(x, y, k * mr, 0, TAU); g.fill(); });
     // Clouds: soft puffs with a lit top.
     [[0.27, 0.36, 1.2, 0.3], [0.86, 0.3, 1.5, 0.34], [0.55, 0.2, 0.9, 0.2], [0.02, 0.5, 1.3, 0.3], [0.72, 0.52, 1.7, 0.28]].forEach(([cx, cy, k, alpha]) => {
         g.save(); g.globalAlpha = alpha; g.translate(w * cx, h * cy); g.scale(k, k * 0.62);
@@ -69,8 +69,8 @@ export function paintScenery(canvas, w, h, scale = 1) {
     const cx = w * 0.885, cy = h * 0.66, stone = fill(g, [[0, '#40327e'], [1, '#2f2560']], 0, cy - u * 16, 0, cy);
     const tower = (x, width, height, roof) => {
         g.fillStyle = stone; g.fillRect(cx + x * u, cy - height * u, width * u, height * u + u * 4);
-        g.fillStyle = '#8b3a77'; g.beginPath(); g.moveTo(cx + (x - 0.5) * u, cy - height * u); g.lineTo(cx + (x + width / 2) * u, cy - (height + roof) * u); g.lineTo(cx + (x + width + 0.5) * u, cy - height * u); g.fill();
-        g.fillStyle = 'rgba(255,190,220,.25)'; g.beginPath(); g.moveTo(cx + (x - 0.5) * u, cy - height * u); g.lineTo(cx + (x + width / 2) * u, cy - (height + roof) * u); g.lineTo(cx + (x + width * 0.36) * u, cy - height * u); g.fill();
+        g.fillStyle = fill(g, [[0, 'rgba(255,196,226,.3)'], [0.3, 'rgba(255,196,226,.06)'], [0.6, 'rgba(18,10,54,.1)'], [1, 'rgba(18,10,54,.6)']], cx + x * u, 0, cx + (x + width) * u, 0); g.fillRect(cx + x * u, cy - height * u, width * u, height * u + u * 4); // round towers
+        g.fillStyle = fill(g, [[0, '#d77ba4'], [0.35, '#a34a86'], [1, '#4d205a']], cx + (x - 0.5) * u, 0, cx + (x + width + 0.5) * u, 0); g.beginPath(); g.moveTo(cx + (x - 0.5) * u, cy - height * u); g.lineTo(cx + (x + width / 2) * u, cy - (height + roof) * u); g.lineTo(cx + (x + width + 0.5) * u, cy - height * u); g.fill();
         const wx = cx + (x + width / 2) * u, wy = cy - (height - 2.1) * u; glow(g, wx, wy, u * 2, 'rgba(255,205,110,.55)', 'rgba(255,190,90,0)');
         g.fillStyle = '#ffdf8d'; g.beginPath(); g.arc(wx, wy, u * 0.42, Math.PI, 0); g.rect(wx - u * 0.42, wy, u * 0.84, u * 0.95); g.fill();
     };
@@ -78,7 +78,7 @@ export function paintScenery(canvas, w, h, scale = 1) {
     hill(h * 0.715, u * 2.6, 19, [[0, '#3d3780'], [1, '#54407f']]);
     for (let i = 0; i < 26; i += 1) { // round little trees on the near hills
         const x = r() * w, y = h * (0.735 + r() * 0.05), s = u * (0.9 + r() * 1.1);
-        g.fillStyle = '#241d54'; g.fillRect(x - s * 0.09, y, s * 0.18, s); g.fillStyle = fill(g, [[0, '#4d4a96'], [1, '#2a2560']], 0, y - s, 0, y + s * 0.6); g.beginPath(); g.ellipse(x, y - s * 0.1, s * 0.62, s * 0.86, 0, 0, TAU); g.fill();
+        g.fillStyle = '#241d54'; g.fillRect(x - s * 0.07, y, s * 0.14, s); const leaf = g.createRadialGradient(x - s * 0.24, y - s * 0.5, 0, x, y - s * 0.1, s); [[0, '#8a7cc4'], [0.4, '#544d9a'], [1, '#231d54']].forEach(([at, c]) => leaf.addColorStop(at, c)); g.fillStyle = leaf; g.beginPath(); g.ellipse(x, y - s * 0.1, s * 0.62, s * 0.86, 0, 0, TAU); g.fill();
     }
     hill(h * 0.782, u * 1.1, 5, [[0, '#2b2662'], [1, '#231c4e']]);
     // The boards: planks meeting far behind the scenery.
@@ -86,11 +86,16 @@ export function paintScenery(canvas, w, h, scale = 1) {
     const vx = w * 0.5, vy = h * 0.34;
     for (let i = -22; i <= 22; i += 1) {
         const x0 = vx + i * w * 0.062, k = (floor - vy) / (h - vy), xt = vx + (x0 - vx) * k;
-        g.strokeStyle = 'rgba(48,18,18,.55)'; g.lineWidth = u * 0.12; g.beginPath(); g.moveTo(xt, floor); g.lineTo(x0, h); g.stroke();
+        g.strokeStyle = fill(g, [[0, 'rgba(48,18,18,.12)'], [1, 'rgba(48,18,18,.42)']], 0, floor, 0, h); g.lineWidth = u * 0.07; g.beginPath(); g.moveTo(xt, floor); g.lineTo(x0, h); g.stroke();
         g.strokeStyle = 'rgba(255,214,150,.16)'; g.beginPath(); g.moveTo(xt + u * 0.1, floor); g.lineTo(x0 + u * 0.16, h); g.stroke();
         if (i % 2) { const x1 = vx + (x0 + w * 0.062 - vx) * k; g.fillStyle = 'rgba(255,196,120,.07)'; g.beginPath(); g.moveTo(xt, floor); g.lineTo(x1, floor); g.lineTo(x0 + w * 0.062, h); g.lineTo(x0, h); g.fill(); }
-        const at = floor + (h - floor) * (0.2 + r() * 0.7), kk = (at - vy) / (h - vy); g.strokeStyle = 'rgba(48,18,18,.5)'; g.beginPath(); g.moveTo(vx + (x0 - vx) * kk, at); g.lineTo(vx + (x0 + w * 0.062 - vx) * kk, at); g.stroke();
+        const at = floor + (h - floor) * (0.2 + r() * 0.7), kk = (at - vy) / (h - vy); g.strokeStyle = 'rgba(48,18,18,.3)'; g.beginPath(); g.moveTo(vx + (x0 - vx) * kk, at); g.lineTo(vx + (x0 + w * 0.062 - vx) * kk, at); g.stroke();
     }
+    for (let i = 0; i < 240; i += 1) { // the grain of the wood runs with the planks
+        const x0 = vx + (r() - 0.5) * w * 2.4, a = r(), b = Math.min(1, a + 0.1 + r() * 0.25), at = (t) => { const y = floor + (h - floor) * t, k = (y - vy) / (h - vy); return [vx + (x0 - vx) * k, y]; };
+        g.strokeStyle = i % 2 ? 'rgba(70,26,20,.16)' : 'rgba(255,206,140,.12)'; g.lineWidth = u * (0.04 + a * 0.07); g.beginPath(); g.moveTo(...at(a)); g.lineTo(...at(b)); g.stroke();
+    }
+    glow(g, w * 0.5, h * 1.02, w * 0.42, 'rgba(255,210,140,.26)', 'rgba(255,200,130,0)');
     g.fillStyle = fill(g, [[0, 'rgba(20,8,40,.75)'], [1, 'rgba(20,8,40,0)']], 0, floor, 0, floor + u * 3); g.fillRect(0, floor, w, u * 3);
     g.fillStyle = 'rgba(255,220,160,.5)'; g.fillRect(0, h - u * 0.35, w, u * 0.35);
     const v = g.createRadialGradient(w / 2, h * 0.5, h * 0.35, w / 2, h * 0.5, w * 0.68); v.addColorStop(0, 'rgba(12,6,36,0)'); v.addColorStop(1, 'rgba(12,6,36,.62)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
@@ -141,7 +146,7 @@ export function paintFootlights(canvas, w, h, u, scale = 1) {
         const x = (i + 0.5) * w / n, y = h;
         glow(g, x, y - u * 0.8, h * 0.95, 'rgba(255,214,130,.5)', 'rgba(255,190,100,0)');
         g.fillStyle = fill(g, [[0, '#ffe6a0'], [0.5, '#d9962c'], [1, '#70400c']], 0, y - u * 1.5, 0, y); g.beginPath(); g.arc(x, y + u * 0.2, u * 1.5, Math.PI, 0); g.fill();
-        g.strokeStyle = 'rgba(94,48,6,.6)'; g.lineWidth = u * 0.1; for (let k = 1; k < 6; k += 1) { const a = Math.PI + k * Math.PI / 6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * u * 1.5, y + u * 0.2 + Math.sin(a) * u * 1.5); g.stroke(); }
+        g.strokeStyle = 'rgba(122,70,14,.34)'; g.lineWidth = u * 0.12; for (let k = 1; k < 6; k += 1) { const a = Math.PI + k * Math.PI / 6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * u * 1.5, y + u * 0.2 + Math.sin(a) * u * 1.5); g.stroke(); }
     }
 }
 

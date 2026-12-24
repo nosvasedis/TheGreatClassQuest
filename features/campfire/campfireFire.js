@@ -13,7 +13,7 @@ function makeSprite(stops, w = 128, h = 128) {
 }
 
 /**
- * One painted flame: a leaning teardrop with a curled tip, drawn once. Three close passes soften its edge
+ * One painted flame: a leaning teardrop with a curled tip, drawn once. Eight close passes feather its edge into light,
  * without any canvas filter, so it looks the same on every browser.
  */
 function makeTongue(stops, w = 120, h = 260, curl = 1) {
@@ -23,7 +23,7 @@ function makeTongue(stops, w = 120, h = 260, curl = 1) {
     stops.forEach(([p, color]) => g.addColorStop(p, color));
     x.fillStyle = g;
     if (curl < 0) { x.translate(w, 0); x.scale(-1, 1); }
-    [[1, 0.35], [0.965, 0.55], [0.93, 1]].forEach(([k, alpha]) => {
+    [[1, 0.1], [0.975, 0.14], [0.95, 0.18], [0.925, 0.24], [0.9, 0.32], [0.875, 0.42], [0.85, 0.6], [0.82, 0.8]].forEach(([k, alpha]) => {
         const r = w * 0.44 * k, cx = w / 2, base = h * 0.97 - (1 - k) * h * 0.3, top = h * (0.03 + (1 - k) * 0.5);
         x.globalAlpha = alpha;
         x.beginPath();
@@ -34,6 +34,11 @@ function makeTongue(stops, w = 120, h = 260, curl = 1) {
         x.bezierCurveTo(cx - r * 0.86, h * 0.44, cx - r * 0.05, h * 0.36, cx + r * 0.42, top);
         x.fill();
     });
+    // Rounded by light: a brighter heart low in the flame, painted only where the flame already is.
+    x.globalCompositeOperation = 'source-atop'; x.globalAlpha = 1;
+    const heart = x.createRadialGradient(w * 0.5, h * 0.76, 0, w * 0.5, h * 0.7, h * 0.42);
+    [[0, '#fff6cf88'], [0.45, '#ffe08a33'], [1, '#ffe08a00']].forEach(([p, color]) => heart.addColorStop(p, color));
+    x.fillStyle = heart; x.fillRect(0, 0, w, h);
     return c;
 }
 

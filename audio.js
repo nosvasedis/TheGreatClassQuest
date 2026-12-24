@@ -1876,6 +1876,20 @@ export function stopSortingMusic() {
 }
 
 // ─── The parties' journey (Team Quest map) ──────────────────────────────────
+/** Builds the band of the Team Quest race one instrument at a time, with a breath after each. */
+export async function warmJourneyMusic() {
+    const breath = () => new Promise((resolve) => { setTimeout(resolve, 30); });
+    const seats = { boom: 1, brass: 4, mallet: 3, bell: 5, cymbal: 1, snare: 1, block: 1, whoosh: 1, horn: 1 };
+    for (const [name, count] of Object.entries(seats)) {
+        for (let i = 0; i < count; i += 1) {
+            const v = getQuizVoices(20);
+            if (!v) return;
+            v[name].prepare?.(25);
+            await breath();
+        }
+    }
+}
+
 /**
  * Plays a list of notes (features/questWorld/journeyPlan.mjs#journeyNotes) against a show's own
  * clock: call `at(ms)` every frame and each note is set down a moment ahead, exactly on time.

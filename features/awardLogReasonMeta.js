@@ -138,38 +138,6 @@ export const AWARD_LOG_REASON_ICONS = {
     ember_oath: 'fa-fire'
 };
 
-/** Wallpaper “float card” styling (icon + colours) */
-export const AWARD_REASON_WALLPAPER_FLOAT = {
-    teamwork: { icon: 'fa-users', color: 'text-purple-600', css: 'float-card-purple', bg: 'bg-purple-100' },
-    creativity: { icon: 'fa-lightbulb', color: 'text-pink-600', css: 'float-card-pink', bg: 'bg-pink-100' },
-    respect: { icon: 'fa-hands-helping', color: 'text-green-600', css: 'float-card-green', bg: 'bg-green-100' },
-    focus: { icon: 'fa-brain', color: 'text-yellow-600', css: 'float-card-gold', bg: 'bg-yellow-100' },
-    welcome_back: { icon: 'fa-door-open', color: 'text-cyan-600', css: 'float-card-cyan', bg: 'bg-cyan-100' },
-    scholar_s_bonus: { icon: 'fa-scroll', color: 'text-amber-700', css: 'float-card-orange', bg: 'bg-amber-100' },
-    correction: { icon: 'fa-wrench', color: 'text-gray-600', css: 'float-card-white', bg: 'bg-gray-100' },
-    pathfinder_map: { icon: 'fa-map', color: 'text-indigo-600', css: 'float-card-indigo', bg: 'bg-indigo-100' },
-    teacher_boon: { icon: 'fa-gift', color: 'text-fuchsia-700', css: 'float-card-pink', bg: 'bg-fuchsia-100' },
-    peer_boon: { icon: 'fa-heart', color: 'text-rose-600', css: 'float-card-pink', bg: 'bg-rose-100' },
-    quiz_of_the_week: { icon: 'fa-scroll', color: 'text-sky-700', css: 'float-card-cyan', bg: 'bg-sky-100' },
-    wheel_fortune: { icon: 'fa-wand-magic-sparkles', color: 'text-amber-600', css: 'float-card-gold', bg: 'bg-amber-100' },
-    wheel_curse: { icon: 'fa-bolt', color: 'text-red-700', css: 'float-card-purple', bg: 'bg-red-100' },
-    story_weaver: { icon: 'fa-feather-pointed', color: 'text-pink-600', css: 'float-card-pink', bg: 'bg-pink-100' },
-    vanishing_hoard: { icon: 'fa-eye', color: 'text-amber-600', css: 'float-card-gold', bg: 'bg-amber-100' },
-    torn_map: { icon: 'fa-compass', color: 'text-sky-700', css: 'float-card-cyan', bg: 'bg-sky-100' },
-    round_table: { icon: 'fa-shield-heart', color: 'text-green-600', css: 'float-card-green', bg: 'bg-green-100' },
-    marked_present: { icon: 'fa-user-check', color: 'text-teal-600', css: 'float-card-green', bg: 'bg-teal-100' },
-    excellence: { icon: 'fa-star', color: 'text-amber-500', css: 'float-card-gold', bg: 'bg-amber-100' },
-    special_quest: { icon: 'fa-wand-magic-sparkles', color: 'text-violet-600', css: 'float-card-purple', bg: 'bg-violet-100' },
-    quiet_dragon: { icon: 'fa-dragon', color: 'text-teal-700', css: 'float-card-indigo', bg: 'bg-teal-100' },
-    showdown: { icon: 'fa-bolt', color: 'text-rose-600', css: 'float-card-pink', bg: 'bg-rose-100' },
-    ember_oath: { icon: 'fa-fire', color: 'text-orange-600', css: 'float-card-orange', bg: 'bg-orange-100' }
-};
-
-export function resolveWallpaperFloatStyle(reason) {
-    const key = String(reason || '').trim();
-    return AWARD_REASON_WALLPAPER_FLOAT[key] || { icon: 'fa-star', color: 'text-indigo-600', css: 'float-card-indigo', bg: 'bg-indigo-100' };
-}
-
 /**
  * Credits applied to {@code student_scores.monthlyStars} / {@code totalStars} for this row.
  * Prefer {@code appliedStarCredit} when set (includes hero skill bonus stars that are not in {@code stars}).

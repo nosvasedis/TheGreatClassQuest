@@ -319,6 +319,9 @@
     pointer-events: none;
 }
 .aw-sky-grid > .award-card-mount > .aw-card { pointer-events: auto; }
+/* On the breeze (ui/awardWind.js): drawn before it comes into view, so it never pops in half made. */
+.aw-sky-grid > .award-card-mount.is-flying { content-visibility: visible; }
+.is-flying { will-change: transform, opacity; }
 /* Its own stacking follows the row, so a hopping or glowing cloud never hides under a neighbour. */
 .aw-sky-grid > .award-card-mount:is(:hover, :focus-within) { z-index: 2; }
 

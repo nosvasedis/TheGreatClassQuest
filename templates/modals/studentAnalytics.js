@@ -7,7 +7,9 @@ export const studentAnalyticsModalHTML = `
     <div id="student-analytics-modal" class="sf-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="sf-name">
         <div class="sf-overlay__bg" data-sf-close></div>
         <div class="sf-card pop-in" id="sf-card">
+            <button type="button" class="sf-close" data-sf-close title="Close (Esc)" aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
             <header id="sf-head" class="sf-head"></header>
+            <div class="sf-folder">
             <div class="sf-nav">
                 <div class="sf-tabs" role="tablist" aria-label="Folio pages">
                     <button type="button" class="sf-tab is-active" role="tab" id="sf-tab-overview" data-sf-tab="overview" aria-selected="true" aria-controls="sf-panel-overview">
@@ -30,6 +32,7 @@ export const studentAnalyticsModalHTML = `
                 <section id="sf-panel-trials" class="sf-panel" role="tabpanel" aria-labelledby="sf-tab-trials" hidden></section>
                 <section id="sf-panel-seals" class="sf-panel" role="tabpanel" aria-labelledby="sf-tab-seals" hidden></section>
                 <section id="sf-panel-oracle" class="sf-panel" role="tabpanel" aria-labelledby="sf-tab-oracle" hidden></section>
+            </div>
             </div>
         </div>
     </div>

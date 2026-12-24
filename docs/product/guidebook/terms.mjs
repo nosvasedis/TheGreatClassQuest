@@ -129,8 +129,8 @@ export const TERMS = [
     names: { en: 'Hall of Heroes', el: 'Hall of Heroes' },
     aliases: ['hall of heroes', 'heroes hall', 'hero hall'],
     def: {
-      en: 'A portrait gallery of this school year’s Hero of the Day crowns: the top three framed, legend ranks at 3 / 5 / 10 crowns with Market discounts, and who is still waiting for a first crown. Last year’s crowns stay in last year’s hall.',
-      el: 'Μια πινακοθήκη με τα φετινά στέμματα Hero of the Day: οι τρεις πρώτοι σε μεγάλα κάδρα, βαθμίδες θρύλου στα 3 / 5 / 10 στέμματα με εκπτώσεις στο Market, και όσοι περιμένουν ακόμα το πρώτο τους στέμμα. Οι περσινοί μένουν στην περσινή αίθουσα.'
+      en: 'The castle hall where every child has a stained-glass window. Each Hero of the Day crown this school year lights one pane. Legend ranks at 3 / 5 / 10 crowns bring Market discounts. Last year’s crowns stay in last year’s hall.',
+      el: 'Η αίθουσα του κάστρου όπου κάθε παιδί έχει το δικό του βιτρό. Κάθε φετινό στέμμα Hero of the Day φωτίζει ένα τζάμι. Οι βαθμίδες θρύλου στα 3 / 5 / 10 στέμματα δίνουν εκπτώσεις στο Market. Τα περσινά στέμματα μένουν στην περσινή αίθουσα.'
     },
     confuse: { en: 'Hall of Prodigies', el: 'Hall of Prodigies' }
   },
@@ -283,10 +283,10 @@ export const TERMS = [
     chapter: 'classroom-chrome',
     widget: 'projector',
     names: { en: 'Projector Mode', el: 'Projector Mode' },
-    aliases: ['projector mode', 'projector', 'classroom tv', 'the director', 'wallpaper mode', 'projector wallpaper', 'sky cards', 'sky deck'],
+    aliases: ['projector mode', 'projector', 'classroom tv', 'the director', 'wallpaper mode', 'projector wallpaper', 'sky cards', 'sky deck', 'card cabinet', 'class hourglass'],
     def: {
-      en: 'The TV button on the classroom PC. A living wallpaper you can open whenever it helps the lesson: a sky over the realm’s hills, a huge clock, an analogue dial with the lesson ring, the class banner, a wisdom ribbon, and rotating Sky Cards (about 160 kinds in nine colour families, from the class’s own star trail to word games and wonders). When the times are real, it also shows how long things last: the lesson ring, the Timekeeper, the next lesson and any bounty countdown. A small remote (move the mouse) pins, skips or brings back cards, and the Sky Deck chooses which card families appear and how long each stays. Not available on the teacher phone. Sky Theater is something different.',
-      el: 'Το κουμπί TV στον υπολογιστή τάξης. Ζωντανή ταπετσαρία που ανοίγεις όποτε βοηθά το μάθημα: ουρανός, τόξο της μέρας, ρολόι με δαχτυλίδι μαθήματος, Sky Cards (περίπου 160 είδη, από το star trail του τμήματος ως παιχνίδια λέξεων και θαύματα) σε εννέα οικογένειες, και χρόνοι που απομένουν όταν ισχύουν. Το τηλεχειριστήριο καρφιτσώνει ή αλλάζει καρτέλες· το Sky Deck διαλέγει οικογένειες και διάρκεια. Όχι στο κινητό. Το Sky Theater είναι άλλο πράγμα.'
+      en: 'The TV button on the classroom PC. A living wallpaper you can open whenever it helps the lesson: a clock tower over the realm’s hills and castle, with a huge clock, a clock face with the lesson ring, the class banner, words of wisdom, and rotating Sky Cards (about 160 kinds in nine colour families, from the class’s own star trail to word games and wonders). When the times are real, it also shows how long things last: the lesson ring, the Timekeeper, the next lesson and any bounty countdown. A small remote (move the mouse) pins, skips, enlarges or brings back cards and starts a class hourglass, and the Card Cabinet chooses which card families appear and how long each stays. Not available on the teacher phone. Sky Theater is something different.',
+      el: 'Το κουμπί TV στον υπολογιστή τάξης. Ζωντανή ταπετσαρία που ανοίγεις όποτε βοηθά το μάθημα: πύργος ρολογιού πάνω από το βασίλειο, ρολόι με δαχτυλίδι μαθήματος, Sky Cards (περίπου 160 είδη, από το star trail του τμήματος ως παιχνίδια λέξεων και θαύματα) σε εννέα οικογένειες, και χρόνοι που απομένουν όταν ισχύουν. Το τηλεχειριστήριο καρφιτσώνει, μεγαλώνει ή αλλάζει καρτέλες και ξεκινά κλεψύδρα για την τάξη· το Card Cabinet διαλέγει οικογένειες και διάρκεια. Όχι στο κινητό. Το Sky Theater είναι άλλο πράγμα.'
     },
     confuse: { en: 'Sky Theater', el: 'Sky Theater' }
   },
@@ -753,8 +753,8 @@ export const TERMS = [
     names: { en: 'Sky Theater', el: 'Sky Theater' },
     aliases: ['sky theater', 'emoji flights', 'header flights', 'sky visitors'],
     def: {
-      en: 'Decorative storybook visitors in the header sky: each weekday has its own cast (rockets on Monday, dragons on Saturday…), a few drop by every couple of hours, and seasonal guests like autumn leaves or snowflakes join in. Some pop up beside the clock. Fun, not Projector Mode (the classroom TV).',
-      el: 'Διακοσμητικοί επισκέπτες στον ουρανό της κεφαλίδας: κάθε μέρα έχει τον δικό της θίασο, με εποχικούς καλεσμένους (φύλλα, νιφάδες). Δεν είναι Projector Mode.'
+      en: 'Decorative visitors in the header sky: each weekday has its own (a rocket on Monday, a dragon on Saturday…), and others come with the season and the weather, like autumn leaves or a duck with an umbrella. About twice an hour. Press one for a trick. Fun, not Projector Mode (the classroom TV).',
+      el: 'Διακοσμητικοί επισκέπτες στον ουρανό της κεφαλίδας: κάθε μέρα έχει τους δικούς της, και άλλοι έρχονται με την εποχή και τον καιρό (φύλλα, νιφάδες, παπάκι με ομπρέλα). Πάτησε έναν για ένα κόλπο. Δεν είναι Projector Mode.'
     },
     confuse: { en: 'Projector Mode', el: 'Projector Mode' }
   },

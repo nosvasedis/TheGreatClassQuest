@@ -44,54 +44,56 @@ function facets(k, id) {
         '<path d="' + outline + '" fill="none" stroke="' + k.light + '" stroke-opacity=".75" stroke-width="1.6" stroke-linejoin="round"/>';
 }
 
-const sparkle = (x, y, s, cls = '') => '<path class="ks-sparkle ' + cls + '" style="--x:' + x + 'px;--y:' + y + 'px" transform="translate(' + x + ' ' + y + ') scale(' + s + ')" d="M0,-10C1,-3 3,-1 10,0C3,1 1,3 0,10C-1,3 -3,1 -10,0C-3,-1 -1,-3 0,-10Z" fill="#fff"/>';
+const sparkle = (x, y, s) => '<path transform="translate(' + x + ' ' + y + ') scale(' + s + ')" d="M0,-10C1,-3 3,-1 10,0C3,1 1,3 0,10C-1,3 -3,1 -10,0C-3,-1 -1,-3 0,-10Z" fill="#fff"/>';
+
+/** One sheet of the star. Whatever moves lies on its own sheet and moves whole, so nothing is redrawn. */
+const sheet = (cls, inner, style = '') => '<svg class="' + cls + '"' + (style ? ' style="' + style + '"' : '') + ' viewBox="-100 -100 200 200" focusable="false">' + inner + '</svg>';
 
 /** The ornament behind (or around) the star, one per kind. */
 function ornament(kind, k, id) {
     switch (kind) {
         case 'speak': {
             // The Herald: sound carries out from the star on both sides.
-            const arcs = side => [34, 52, 70].map((r, i) => {
+            return [34, 52, 70].map((r, i) => sheet('ks-wave', [1, -1].map(side => {
                 const a = 0.52, sx = side * Math.cos(a) * (r + 30), sy = Math.sin(a) * (r + 30);
-                return '<path class="ks-wave" style="--i:' + i + '" d="M' + f(sx) + ',' + f(-sy) + 'A' + (r + 30) + ',' + (r + 30) + ' 0 0 ' + (side > 0 ? 1 : 0) + ' ' + f(sx) + ',' + f(sy) + '" fill="none" stroke="' + k.mid + '" stroke-width="' + (5 - i * 1.2) + '" stroke-linecap="round"/>';
-            }).join('');
-            return '<g class="ks-waves">' + arcs(1) + arcs(-1) + '</g>';
+                return '<path d="M' + f(sx) + ',' + f(-sy) + 'A' + (r + 30) + ',' + (r + 30) + ' 0 0 ' + (side > 0 ? 1 : 0) + ' ' + f(sx) + ',' + f(sy) + '" fill="none" stroke="' + k.mid + '" stroke-width="' + (5 - i * 1.2) + '" stroke-linecap="round"/>';
+            }).join(''), '--i:' + i)).join('');
         }
         case 'words': {
             // The Word-Weaver: a slow ring of letters with a woven thread.
             const letters = ['A', 'b', 'c', '✦', 'w', 'o', 'r', 'd', '✦'];
-            return '<g class="ks-orbit"><circle r="84" fill="none" stroke="' + k.mid + '" stroke-opacity=".45" stroke-width="1.4" stroke-dasharray="2 7" stroke-linecap="round"/>' +
+            return sheet('ks-orbit', '<circle r="84" fill="none" stroke="' + k.mid + '" stroke-opacity=".45" stroke-width="1.4" stroke-dasharray="2 7" stroke-linecap="round"/>' +
                 letters.map((ch, i) => {
                     const [x, y] = at(84, (i / letters.length) * Math.PI * 2 - Math.PI / 2);
                     return '<text x="' + f(x) + '" y="' + f(y) + '" dy=".35em" text-anchor="middle" font-family="Fredoka One, Fredoka, sans-serif" font-size="' + (ch === '✦' ? 11 : 15) + '" fill="' + k.light + '" transform="rotate(' + f((i / letters.length) * 360) + ' ' + f(x) + ' ' + f(y) + ')">' + ch + '</text>';
-                }).join('') + '</g>';
+                }).join(''));
         }
         case 'write':
             // The Quill: a feather laid behind the star, an ink flourish beneath.
-            return '<g class="ks-quill" transform="rotate(-38)">' +
+            return sheet('ks-quill', '<g transform="rotate(-38)">' +
                 '<path d="M0,-96C20,-70 22,-24 10,22C6,40 3,58 0,82C-3,58 -6,40 -10,22C-22,-24 -20,-70 0,-96Z" fill="url(#' + id + '-feather)"/>' +
                 '<path d="M0,-90L0,92" stroke="' + k.light + '" stroke-opacity=".8" stroke-width="1.6"/>' +
                 [-70, -54, -38, -22, -6, 10].map(y => '<path d="M0,' + y + 'L' + (13 - Math.abs(y + 30) * 0.06) + ',' + (y + 12) + 'M0,' + y + 'L' + (-13 + Math.abs(y + 30) * 0.06) + ',' + (y + 12) + '" stroke="' + k.light + '" stroke-opacity=".35" stroke-width="1"/>').join('') +
                 '<path d="M-2.5,82L0,98L2.5,82Z" fill="' + k.deep + '"/></g>' +
-                '<path class="ks-ink" d="M-58,84C-34,70 -12,96 10,82C26,72 40,74 56,86" fill="none" stroke="' + k.mid + '" stroke-width="3" stroke-linecap="round" pathLength="1"/>';
+                '<path class="ks-ink" d="M-58,84C-34,70 -12,96 10,82C26,72 40,74 56,86" fill="none" stroke="' + k.mid + '" stroke-width="3" stroke-linecap="round" pathLength="1"/>');
         case 'read/listen':
             // The Listening Shell: ripples that come and go, like a story being heard.
-            return '<g class="ks-ripples">' + [0, 1, 2].map(i => '<circle class="ks-ripple" style="--i:' + i + '" r="72" fill="none" stroke="' + k.mid + '" stroke-width="2.2"/>').join('') + '</g>';
+            return [0, 1, 2].map(i => sheet('ks-ripple', '<circle r="72" fill="none" stroke="' + k.mid + '" stroke-width="2.2"/>', '--i:' + i)).join('');
         case 'habit': {
             // The Lantern: a wreath of leaves that grows a little every day.
             const leaves = Array.from({ length: 14 }, (_, i) => {
                 const a = (i / 14) * 360;
                 return '<path transform="rotate(' + a + ') translate(0 -84) rotate(' + (i % 2 ? 30 : -30) + ')" d="M0,-9C6,-5 6,5 0,9C-6,5 -6,-5 0,-9Z" fill="' + (i % 2 ? k.mid : k.glow) + '" fill-opacity=".85"/>';
             }).join('');
-            return '<g class="ks-orbit ks-orbit--slow"><circle r="84" fill="none" stroke="' + k.deep + '" stroke-opacity=".6" stroke-width="1.6"/>' + leaves + '</g>';
+            return sheet('ks-orbit ks-orbit--slow', '<circle r="84" fill="none" stroke="' + k.deep + '" stroke-opacity=".6" stroke-width="1.6"/>' + leaves);
         }
         default:
             // The Crown: a small golden crown rests above the star.
-            return '<g class="ks-crown"><g transform="translate(0 -58) scale(.9)">' +
+            return sheet('ks-crown', '<g transform="translate(0 -58) scale(.9)">' +
                 '<path d="M-26,10L-30,-14L-14,-2L0,-20L14,-2L30,-14L26,10Z" fill="url(#' + id + '-lit)" stroke="' + k.deep + '" stroke-width="1.5" stroke-linejoin="round"/>' +
                 '<rect x="-27" y="9" width="54" height="7" rx="3" fill="' + k.deep + '"/>' +
                 '<circle cx="0" cy="-22" r="3.6" fill="#fff"/><circle cx="-30" cy="-15" r="3" fill="' + k.light + '"/><circle cx="30" cy="-15" r="3" fill="' + k.light + '"/>' +
-                '<circle cx="0" cy="3" r="3.4" fill="#f43f5e"/></g></g>';
+                '<circle cx="0" cy="3" r="3.4" fill="#f43f5e"/></g>');
     }
 }
 
@@ -135,13 +137,12 @@ export function keptStarMarkup(kindOrOath, { className = '' } = {}) {
         '<linearGradient id="' + id + '-feather" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="' + k.light + '"/><stop offset="1" stop-color="' + k.mid + '"/></linearGradient>' +
         '<radialGradient id="' + id + '-core"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="' + k.light + '" stop-opacity="0"/></radialGradient>' +
         '</defs>';
-    const glints = '<g class="ks-glints">' + [0, 90].map(a => '<path transform="rotate(' + a + ')" d="M0,-98L3,-3L0,98L-3,-3Z" fill="#fff" fill-opacity=".55"/>').join('') +
-        [45, 135].map(a => '<path transform="rotate(' + a + ')" d="M0,-70L2,-2L0,70L-2,-2Z" fill="' + k.light + '" fill-opacity=".35"/>').join('') + '</g>';
-    const sparkles = sparkle(-70, -54, 0.9, 'ks-s1') + sparkle(72, -40, 0.7, 'ks-s2') + sparkle(60, 64, 0.8, 'ks-s3') + sparkle(-62, 58, 0.55, 'ks-s4');
+    const glints = sheet('ks-glints', [0, 90].map(a => '<path transform="rotate(' + a + ')" d="M0,-98L3,-3L0,98L-3,-3Z" fill="#fff" fill-opacity=".55"/>').join('') +
+        [45, 135].map(a => '<path transform="rotate(' + a + ')" d="M0,-70L2,-2L0,70L-2,-2Z" fill="' + k.light + '" fill-opacity=".35"/>').join(''));
+    const sparkles = sheet('ks-sparkle', sparkle(-70, -54, 0.9) + sparkle(60, 64, 0.8)) + sheet('ks-sparkle ks-s2', sparkle(72, -40, 0.7) + sparkle(-62, 58, 0.55));
     return '<div class="ks-star ks-star--' + kind.replace('/', '-') + (className ? ' ' + className : '') + '" data-kind="' + kind + '" aria-hidden="true">' +
-        '<svg viewBox="-100 -100 200 200" focusable="false">' + defs +
-        '<circle class="ks-halo" r="99" fill="url(#' + id + '-halo)"/>' + glints +
+        sheet('ks-halo', defs + '<circle r="99" fill="url(#' + id + '-halo)"/>') + glints +
         (back ? ornament(kind, k, id) : '') +
-        '<g class="ks-body">' + facets(k, id) + '<circle r="22" fill="url(#' + id + '-core)"/>' + '<g class="ks-emblem">' + emblem(kind, k) + '</g></g>' +
-        (back ? '' : ornament(kind, k, id)) + sparkles + '</svg></div>';
+        sheet('ks-body', facets(k, id) + '<circle r="22" fill="url(#' + id + '-core)"/><g class="ks-emblem">' + emblem(kind, k) + '</g>') +
+        (back ? '' : ornament(kind, k, id)) + sparkles + '</div>';
 }

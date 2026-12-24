@@ -130,16 +130,30 @@ export const LOADING_TIPS = Object.freeze([
     'A child who climbs from 50% to 70% is exactly who Growth Starfall is for.',
     'Open the Scholar’s Folio to see a hero’s whole journey of trials.',
     'The Scholar’s Folio marks every Personal Best with a badge.',
+    'A crisp test print from Scholar’s Scroll keeps every question easy to read.',
+    'Every trial saved in Scholar’s Scroll flows straight into the Folio timeline.',
     'The Adventure Log keeps your class story alive, one day at a time.',
+    'Open the Adventure Log leather book to flip back through past class stories.',
+    'Each turned page of the Adventure Log keeps today’s heroes remembered.',
     'Each day’s diary page can be written by the Chronicler, by you, or later.',
     'The Quest Calendar can plan Bonus Days and Special Quests ahead of time.',
 
     // ── Classroom tools ─────────────────────────────────────────────
     'Projector Mode turns the board into a living sky with clocks and Sky Cards.',
+    'Projector Mode frames your live sky with timers, chimes and gentle motion.',
+    'Switch Projector Mode to a calm sky scene between busy class activities.',
     'The Director picks from about 160 kinds of Sky Cards for Projector Mode.',
     'The sky in the app follows the real time of day and the weather outside.',
+    'Pin Quest Board printables for clean photocopies ready before the bell.',
+    'One click on the Quest Board lays out crisp pages built for classroom ink.',
+    'Hero Duels turn class revision into a lively head-to-head arena match.',
+    'Cheer both sides in a Hero Duel—courage at the board earns respect.',
     'Roll Call, Class Roster and Class Report are one tap away on Home.',
     'The Attendance Chronicle keeps a calm register of every lesson.',
+    'Each warm lantern in the Attendance Chronicle marks a lesson shared together.',
+    'Spot a fading streak early inside the Attendance Chronicle’s gentle view.',
+    'The Hero’s Boon bridge lets a friend pass half a star across the guild.',
+    'Small acts across the Hero’s Boon bridge brighten the whole classroom.',
     'Every hero has an Adventurer’s Passport, with Birthday and Nameday stamps.',
     'The (i) Adventurer’s Guide can take you straight to any feature.',
     'Families follow their hero’s journey in the Family Portal.',
@@ -168,6 +182,8 @@ export const FAMILY_LOADING_TIPS = Object.freeze([
     ['Home marks everything that is new since your last visit.', 'Η Αρχική σημειώνει ό,τι νέο υπάρχει από την τελευταία σας επίσκεψη.'],
     ['A note from the teacher waits for you on Home, like a letter.', 'Ένα σημείωμα του δασκάλου σας περιμένει στην Αρχική, σαν γράμμα.'],
     ['The portal speaks English or Ελληνικά: use the language switch.', 'Η πύλη μιλά Ελληνικά ή English: αλλάξτε τη γλώσσα με τον διακόπτη.'],
+    ['Each lesson’s attendance lanterns help keep every hero on track.', 'Τα φαναράκια παρουσίας κρατούν κάθε ήρωα σε ρυθμό από μάθημα σε μάθημα.'],
+    ['Celebrate small jumps too—progress counts more than perfection.', 'Γιορτάστε και τα μικρά βήματα—η πρόοδος μετρά πιο πολύ από την τελειότητα.'],
 ]);
 
 export const OFFICE_LOADING_TIPS = Object.freeze([
@@ -179,6 +195,8 @@ export const OFFICE_LOADING_TIPS = Object.freeze([
     'Office notes on a student’s passport stay private to the office.',
     'Families can sign in from the QR poster, in English or Greek.',
     'The Grades board shows each class’s test results as colour-coded slips.',
+    'Attendance lanterns highlight quiet gaps before they turn into missed weeks.',
+    'Keep each class’s Quest Board printables tidy and ready for quick copies.',
 ]);
 
 const DECK_STORAGE_KEY = 'gcq-loading-tip-deck';

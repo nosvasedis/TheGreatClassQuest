@@ -9,6 +9,7 @@ import * as utils from '../utils.js';
 import { getAwardLogMonthlyStarCredit } from '../features/awardLogReasonMeta.js';
 import { isTrainingAwardLog } from '../features/trainingGroundsCore.mjs';
 import { GUILD_IDS, getGuildById } from '../features/guilds.js';
+import { flagHtml } from './wallpaperFlags.mjs';
 import { escapeCardText as esc, getSeasonInfo, pickForDay, pickRandom } from './wallpaperDeck.mjs';
 import {
     acrostic,
@@ -166,11 +167,11 @@ function heroFirstLight(classId, now = new Date()) {
     const [icon, label] = reasonLabel(first.reason);
     const time = new Date(first.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     return {
-        sigil: '🌅',
+        sigil: '🌤️',
         title: 'First light',
-        html: `<div class="sc-hero">${avatarHtml(student, 'lg')}<span class="sc-hero__crown">🌅</span></div>
+        html: `<div class="sc-hero">${avatarHtml(student, 'lg')}<span class="sc-hero__crown">🌟</span></div>
             <p class="sc-big">${esc(student.name)}</p>
-            <p class="sc-sub">earned today's very first star at ${time}</p>
+            <p class="sc-sub">earned today’s very first star at ${time}</p>
             <div class="sc-chips"><span class="sc-chip">${icon} ${esc(label)}</span></div>`
     };
 }
@@ -421,7 +422,7 @@ function classEveryHero(classId) {
     if (shining === 0) return null;
     const all = shining === students.length;
     return {
-        sigil: '🌠',
+        sigil: '🌟',
         title: 'Every hero counts',
         html: `<div class="sc-dots">${students.map((s) => `<i class="${(month.byStudent.get(s.id) || 0) > 0 ? 'is-on' : ''}"></i>`).join('')}</div>
             <p class="sc-big">${shining} of ${students.length}</p>
@@ -533,7 +534,7 @@ function timeWorldClocks(now = new Date()) {
         sigil: '🌐',
         title: 'Around the English-speaking world',
         html: `<div class="sc-clocks">${clocks.map((c) => `<div class="sc-clock ${c.hour >= 7 && c.hour < 19 ? 'is-day' : 'is-night'}">
-                <span>${c.flag}</span><b>${c.time}</b><small>${esc(c.city)}</small><em>${whatTheyAreDoing(c.hour)}</em></div>`).join('')}</div>
+                <span>${flagHtml(c.flag)}</span><b>${c.time}</b><small>${esc(c.city)}</small><em>${whatTheyAreDoing(c.hour)}</em></div>`).join('')}</div>
             <p class="sc-text">What time is it in ${esc(clocks[0].city)}? “It’s ${clocks[0].time} in ${esc(clocks[0].city)}.”</p>`
     };
 }
@@ -776,7 +777,7 @@ function wonderCountry() {
     return {
         sigil: '🗺️',
         title: 'Where English is spoken',
-        html: `<div class="sc-emoji-hero">${item.flag}</div>
+        html: `<div class="sc-emoji-hero">${flagHtml(item.flag)}</div>
             <p class="sc-big sc-big--sm">${esc(item.name.replace(/^the /, 'The '))}</p>
             <div class="sc-chips"><span class="sc-chip">🏛️ Capital: ${esc(item.capital)}</span></div>
             <p class="sc-text">${esc(item.fact)}</p>`
@@ -853,7 +854,7 @@ function skyConstellation(now = new Date()) {
     const c = CONSTELLATIONS[season.key];
     if (!c) return null;
     return {
-        sigil: '🌌',
+        sigil: '✨',
         title: 'Tonight’s constellation',
         html: `<svg class="sc-constellation sc-constellation--sky" viewBox="0 0 300 180" aria-hidden="true">
                 ${c.lines.map(([a, b]) => `<line x1="${c.stars[a][0]}" y1="${c.stars[a][1]}" x2="${c.stars[b][0]}" y2="${c.stars[b][1]}"/>`).join('')}

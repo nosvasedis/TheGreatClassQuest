@@ -313,7 +313,7 @@
       return termShot('hero-of-the-day.png', 'Hero of the Day celebration');
     }
     if (w === 'hall-of-heroes') {
-      return termShot('hall-of-heroes.png', 'Hall of Heroes portrait gallery');
+      return termShot('hall-of-heroes.png', 'Hall of Heroes stained-glass windows');
     }
     if (w === 'hall-of-prodigies') {
       return termShot('hall-of-prodigies.png', 'Hall of Prodigies: completed months only');

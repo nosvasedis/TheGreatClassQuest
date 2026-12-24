@@ -84,15 +84,6 @@ export async function gatherAdventureLogContext(classId, { date = new Date(), he
         s.heroTitle = getHeroTitle(s.heroClass, score?.heroLevel);
         s.heroSkillNames = getActiveSkills(s.heroClass, score?.heroSkills || []).map(skill => skill.name);
     });
-    const { BOOK_ATLAS } = await import('./bookAtlas.data.mjs');
-    const bookPlan = data.classData.bookPlan;
-    if (bookPlan?.history?.length) {
-        data.classData = { ...data.classData, bookPlan: { ...bookPlan, history: bookPlan.history.map(h => {
-            const book = BOOK_ATLAS.find(b => b.id === h.bookId);
-            const unit = book?.units?.find(u => String(u.n) === String(h.unit));
-            return { ...h, bookTitle: book?.title || h.bookId, theme: unit?.theme || unit?.title || '', grammar: unit?.grammar || '' };
-        }) } };
-    }
     const { getActiveFestival } = await import('../utils/shopCalendar.js');
     const festival = getActiveFestival(day);
     let weather = null;

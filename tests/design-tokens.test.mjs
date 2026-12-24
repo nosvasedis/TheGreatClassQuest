@@ -39,7 +39,8 @@ test('tokens.css defines every shared font token', () => {
     for (const [stack, name] of Object.entries(TOKENS)) {
         const m = tokens.match(new RegExp(`${name}:\\s*([^;]+);`));
         assert.ok(m, `${name} is defined`);
-        assert.equal(norm(m[1]), stack, `${name} keeps its stack`);
+        // 'GCQ Line' only holds the underscore, so the gap in a sentence is one unbroken line in every face.
+        assert.equal(norm(m[1]), `'GCQ Line',${stack}`, `${name} keeps its stack`);
     }
 });
 

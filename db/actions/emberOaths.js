@@ -4,6 +4,8 @@ import { db, doc, collection, query, where, getDocs, getDoc, onSnapshot, runTran
 import { canUseFeature } from '../../utils/subscription.js';
 import { getLocalIsoDateString as getTodayDateString, getMonthKey } from '../../utils.js';
 import { createOathDraft, evaluateOathEvidence, addOathCheckIn, checkInDay, dedupeEvidence, buildOathKeepsake } from '../../features/emberOathCore.mjs';
+import { classCalendar } from '../../features/oathCalendarLive.js';
+import { planOathTime } from '../../features/oathCalendar.mjs';
 import { cleanCampfireText } from '../../features/heroCampfireCore.mjs';
 import { withSchoolYear } from '../../utils/schoolYear.js';
 import { dataPath } from '../../utils/tenant.mjs';
@@ -42,7 +44,9 @@ export async function loadEmberOaths(classId) {
 export async function createEmberOath(template, options) {
     const c = oathContext(), student = state.get('allStudents').find(s => s.id === options.studentId && s.classId === options.classId && s.createdBy?.uid === c.teacherId);
     if (!student) throw new Error('Choose a student from your class.');
-    const draft = createOathDraft(template, { ...options, ...c, date: getTodayDateString() });
+    const date = getTodayDateString(), cal = classCalendar(options.classId);
+    const { lessons, short } = planOathTime({ weeks: template.weeks || 2, embers: 3, date }, cal);
+    const draft = createOathDraft(template, { ...options, ...c, date, lessonsOpen: short ? lessons + Number(cal.meets(date)) : Infinity });
     const ref = await addDoc(collection(db, dataPath('ember_oaths')), { ...draft, createdBy: { uid: c.teacherId }, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
     return { ...draft, id: ref.id };
 }
@@ -56,12 +60,14 @@ export async function checkInEmberOath(id, mood, { date = '' } = {}) {
         return { id, ...oath, checkIns };
     });
 }
-export async function addEmberEvidence(id, label) {
-    const c = oathContext(), ref = doc(db, dataPath('ember_oaths'), id), date = getTodayDateString();
+/** `date`: the lesson it was seen in (a teacher may write it down on a day without a lesson). */
+export async function addEmberEvidence(id, label, { date: lesson = '' } = {}) {
+    const c = oathContext(), ref = doc(db, dataPath('ember_oaths'), id);
     const text = cleanCampfireText(label, 160); if (!text) throw new Error('Describe the observed action.');
     return runTransaction(db, async tx => {
         const snap = await tx.get(ref), oath = snap.data(); ownedOath(oath, c);
         if (oath.status !== 'active') throw new Error('This promise is no longer active.');
+        const date = checkInDay(oath, lesson, getTodayDateString());
         const evidence = dedupeEvidence([...(oath.evidence || []), { kind: 'manual', label: text, date, refId: date + ':' + text }]);
         tx.update(ref, { evidence, updatedAt: serverTimestamp() });
     });

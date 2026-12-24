@@ -22,8 +22,8 @@ const COUNTED = new Set(['fair', 'mixed', 'random']);
 export const FORGE_DECKS = Object.freeze([
     { key: 'voice', label: 'I ask', icon: 'fa-comment-dots', hint: 'You ask out loud, as always. The arena keeps the score.' },
     { key: 'quiz', label: 'Past quizzes', icon: 'fa-scroll', hint: 'Questions from Quiz of the Week quizzes this class has already played, the ones it missed first. This week\'s quiz stays a secret until it is played.' },
-    { key: 'words', label: 'Book words', icon: 'fa-book-open', hint: 'Quick questions made from the book atlas wordlists: pick the book, the units (earlier ones too) and the kinds of question.' },
-    { key: 'mix', label: 'Both', icon: 'fa-layer-group', hint: 'Past quiz questions and book words take turns.' }
+    { key: 'words', label: 'Topic words', icon: 'fa-book-open', hint: 'Quick questions from your league\'s word topics and the words this class met in the app: pick the topics and the kinds of question.' },
+    { key: 'mix', label: 'Both', icon: 'fa-layer-group', hint: 'Past quiz questions and topic words take turns.' }
 ]);
 
 /** The games. */
@@ -162,26 +162,24 @@ export function forgeHtml(model) {
 }
 
 /**
- * The Book words panel: which book, which units (chips; the class's reached unit marked), quick ranges,
- * and the kinds of question the book's wordlist can make. words: { loading } | { none } |
- * { books[{ id, label, on }], reached, units[{ n, title, on }], kinds[{ key, label, hint, on }], summary[] }.
+ * The Topic words panel: which league, which topics (and the words the class met in the app), and the
+ * kinds of question. words: { loading } | { none } |
+ * { leagues[{ id, label, on }], topics[{ n, icon, label, on }], kinds[{ key, label, hint, on }] }.
  */
 export function wordsPanelHtml(words) {
-    if (words.loading) return '<p class="qw-hint"><i class="fas fa-book-open" aria-hidden="true"></i> Opening the book atlas…</p>';
-    if (words.none) return '<p class="qw-hint">No book with a wordlist yet.</p>';
-    const on = words.units.filter((u) => u.on).length;
+    if (words.loading) return '<p class="qw-hint"><i class="fas fa-book-open" aria-hidden="true"></i> Opening the word topics…</p>';
+    if (words.none) return '<p class="qw-hint">No word topics yet.</p>';
+    const on = words.topics.filter((u) => u.on).length;
     return `<div class="qw-words" data-qw-key="words">
-        <p class="qw-forge__label">Book</p>
-        <div class="qw-words__books">${words.books.map((b) => `<button type="button" class="qw-chip${b.on ? ' qw-chip--gold' : ''}" data-qw-wbook="${esc(b.id)}" aria-pressed="${b.on}">${esc(b.label)}</button>`).join('')}</div>
-        <div class="qw-forge__row"><p class="qw-forge__label">Units · ${on} chosen</p>
+        <p class="qw-forge__label">League</p>
+        <div class="qw-words__books">${words.leagues.map((b) => `<button type="button" class="qw-chip${b.on ? ' qw-chip--gold' : ''}" data-qw-wbook="${esc(b.id)}" aria-pressed="${b.on}">${esc(b.label)}</button>`).join('')}</div>
+        <div class="qw-forge__row"><p class="qw-forge__label">Topics · ${on} chosen</p>
             <span class="qw-words__quick">
-                <button type="button" class="qw-chip" data-qw="forge-words-latest">Latest 3</button>
-                <button type="button" class="qw-chip" data-qw="forge-words-sofar">All so far</button>
-                <button type="button" class="qw-chip" data-qw="forge-words-all">Whole book</button>
+                <button type="button" class="qw-chip" data-qw="forge-words-all">All</button>
+                <button type="button" class="qw-chip" data-qw="forge-words-met">Only words we met</button>
             </span></div>
-        <div class="qw-words__units">${words.units.map((u) => `<button type="button" class="qw-wunit${u.on ? ' is-on' : ''}${u.n === words.reached ? ' is-reached' : ''}" data-qw-wunit="${u.n}" aria-pressed="${u.on}" title="${esc(u.title)}" aria-label="Unit ${u.n}${u.title ? `: ${esc(u.title)}` : ''}${u.n === words.reached ? ' (where the class is)' : ''}">${u.n}</button>`).join('')}</div>
-        ${words.reached ? '<p class="qw-hint qw-words__legend"><span class="qw-wunit is-reached" aria-hidden="true"></span> where the class is now (from your homework notes)</p>' : ''}
-        ${words.summary.length ? `<p class="qw-hint">${esc(words.summary.join(' · '))}${on > 3 ? ' …' : ''}</p>` : ''}
+        <div class="qw-words__books">${words.topics.map((u) => `<button type="button" class="qw-chip${u.on ? ' qw-chip--gold' : ''}" data-qw-wunit="${u.n}" aria-pressed="${u.on}"><span aria-hidden="true">${esc(u.icon)}</span> ${esc(u.label)}</button>`).join('')}</div>
+        <p class="qw-hint">Words we met: the Word of the Day, your quizzes and your diary.</p>
         <p class="qw-forge__label">Kinds of question</p>
         <div class="qw-words__kinds">${words.kinds.map((k) => `<button type="button" class="qw-chip${k.on ? ' qw-chip--gold' : ''}" data-qw-wkind="${esc(k.key)}" aria-pressed="${k.on}"><b>${esc(k.label)}</b><small>${esc(k.hint)}</small></button>`).join('')}</div>
     </div>`;

@@ -57,15 +57,20 @@ function makeFlake(color, size = 32) {
 export function createFx(canvas, spec = {}, { lite = false, still = false } = {}) {
     const ctx = canvas.getContext('2d');
     const emitters = (spec.emitters || []).map(e => ({ ...e, acc: 0, active: false, gain: 1 }));
-    const bursts = spec.bursts || [];
+    const bursts = (spec.bursts || []).map(b => ({ ...b, type: b.type || 'spark' }));
+    // Recycle expired particles between bursts. The pool is bounded by the
+    // maximum number of live particles and belongs to this one player.
+    const pool = [];
     const parts = [];
     const sprites = new Map();
-    const MAX = lite ? 170 : 420;
-    const density = lite ? 0.45 : 1;
+    let MAX = lite ? 100 : 420;
+    let density = lite ? 0.35 : 1;
     let w = 0, h = 0, scale = 1, ox = 0, oy = 0, dpr = 1;
     let reached = new Set();
     let section = 'intro';
-    let skip = false;
+    const drawInterval = 1 / 30;
+    let elapsed = 0, untilDraw = drawInterval;
+    let starAlpha;
     let starField = null;
     let clock = 0;
 
@@ -80,7 +85,7 @@ export function createFx(canvas, spec = {}, { lite = false, still = false } = {}
 
     function resize() {
         const rect = canvas.getBoundingClientRect();
-        dpr = lite ? 1 : Math.min(1.5, window.devicePixelRatio || 1);
+        dpr = lite ? Math.min(1, 720 / Math.max(1, rect.width, rect.height)) : Math.min(1.5, window.devicePixelRatio || 1, 1920 / Math.max(1, rect.width, rect.height));
         w = Math.max(1, rect.width);
         h = Math.max(1, rect.height);
         canvas.width = Math.round(w * dpr);
@@ -107,21 +112,32 @@ export function createFx(canvas, spec = {}, { lite = false, still = false } = {}
         return g;
     }
 
-    function spawn(e, x, y, extra = {}) {
+    function spawn(e, x, y, direction) {
         if (parts.length >= MAX) return;
-        const life = rand(...(e.life || [3, 6]));
-        const size = rand(...(e.size || [2, 5]));
+        const p = pool.pop() || {};
+        p.type = e.type;
+        p.x = x;
+        p.y = y;
+        p.life = rand(...(e.life || [3, 6]));
+        p.age = 0;
+        p.size = rand(...(e.size || [2, 5]));
         const speed = rand(...(e.speed || [40, 90]));
-        const angle = extra.angle ?? ((e.angle ?? -Math.PI / 2) + rand(-(e.spread || 0), e.spread || 0));
-        parts.push({
-            type: e.type, x, y, vx: Math.cos(angle) * speed + (e.wind || 0), vy: Math.sin(angle) * speed,
-            life, age: 0, size, color: pick(e.colors || '#ffffff'), sway: rand(0, Math.PI * 2), swayAmp: e.sway || 0,
-            drag: e.drag ?? 0, gravity: e.gravity || 0, blink: e.blink || 0, kind: e.kind || 'glow', len: e.len || 0,
-        });
+        const angle = direction ?? ((e.angle ?? -Math.PI / 2) + rand(-(e.spread || 0), e.spread || 0));
+        p.vx = Math.cos(angle) * speed + (e.wind || 0);
+        p.vy = Math.sin(angle) * speed;
+        p.color = pick(e.colors || '#ffffff');
+        p.kind = e.kind || 'glow';
+        p.image = e.type === 'rain' ? null : sprite(p.color, p.kind);
+        p.sway = rand(0, Math.PI * 2);
+        p.swayAmp = e.sway || 0;
+        p.drag = e.drag ?? 0;
+        p.gravity = e.gravity || 0;
+        p.blink = e.blink || 0;
+        parts.push(p);
     }
 
     function emitFrom(e, dt) {
-        const rate = e.rate * density * gainOf(e);
+        const rate = e.rate * density * e.gain;
         e.acc += rate * dt;
         const [x0, x1] = e.x || [0, WORLD_W];
         const [y0, y1] = e.y || [WORLD_H, WORLD_H];
@@ -139,7 +155,7 @@ export function createFx(canvas, spec = {}, { lite = false, still = false } = {}
             const n = Math.round(b.count * (lite ? 0.5 : 1));
             for (let i = 0; i < n; i++) {
                 const a = b.angle != null ? b.angle + rand(-(b.spread ?? Math.PI), b.spread ?? Math.PI) : rand(0, Math.PI * 2);
-                spawn({ ...b, type: b.type || 'spark' }, b.at[0] + rand(-(b.jitter || 0), b.jitter || 0), b.at[1] + rand(-(b.jitter || 0), b.jitter || 0), { angle: a });
+                spawn(b, b.at[0] + rand(-(b.jitter || 0), b.jitter || 0), b.at[1] + rand(-(b.jitter || 0), b.jitter || 0), a);
             }
         }
     }
@@ -148,17 +164,17 @@ export function createFx(canvas, spec = {}, { lite = false, still = false } = {}
         const s = spec.stars;
         if (!s) return;
         if (!starField) {
-            const n = Math.round(s.count * (lite ? 0.6 : 1));
+            const n = Math.round(s.count * (lite ? 0.4 : 1));
             starField = Array.from({ length: n }, () => ({ x: rand(0, WORLD_W), y: rand(0, s.bottom || 500), r: rand(...(s.size || [0.8, 2.2])), p: rand(0, Math.PI * 2), f: rand(0.6, 1.6) }));
         }
         let alpha = s.base ?? 1;
         if (s.fade) for (const [cue, a] of Object.entries(s.fade)) if (reached.has(cue)) alpha = a;
-        s.alpha = s.alpha == null ? alpha : s.alpha + (alpha - s.alpha) * 0.03;
-        if (s.alpha < 0.02) return;
+        starAlpha = starAlpha == null ? alpha : starAlpha + (alpha - starAlpha) * 0.03;
+        if (starAlpha < 0.02) return;
         const img = sprite(s.color || '#ffffff', 'glow');
         for (const st of starField) {
             const tw = 0.55 + 0.45 * Math.sin(t * st.f + st.p);
-            ctx.globalAlpha = s.alpha * tw;
+            ctx.globalAlpha = starAlpha * tw;
             const d = st.r * 5 * scale;
             ctx.drawImage(img, ox + st.x * scale - d / 2, oy + st.y * scale - d / 2, d, d);
         }
@@ -166,11 +182,16 @@ export function createFx(canvas, spec = {}, { lite = false, still = false } = {}
 
     function step(dt) {
         clock += dt;
-        for (const e of emitters) if (isOn(e)) emitFrom(e, dt);
+        for (const e of emitters) if (e.active) emitFrom(e, dt);
         for (let i = parts.length - 1; i >= 0; i--) {
             const p = parts[i];
             p.age += dt;
-            if (p.age >= p.life) { parts.splice(i, 1); continue; }
+            if (p.age >= p.life) {
+                pool.push(p);
+                parts[i] = parts[parts.length - 1];
+                parts.pop();
+                continue;
+            }
             p.sway += dt * 2.2;
             if (p.type === 'wander') {
                 p.vx += rand(-40, 40) * dt;
@@ -189,14 +210,23 @@ export function createFx(canvas, spec = {}, { lite = false, still = false } = {}
         ctx.clearRect(0, 0, w, h);
         ctx.globalCompositeOperation = 'lighter';
         drawStars(clock);
+        let additive = true;
         for (const p of parts) {
             const k = p.age / p.life;
             let a = k < 0.12 ? k / 0.12 : k > 0.7 ? (1 - k) / 0.3 : 1;
             if (p.blink) a *= 0.35 + 0.65 * Math.max(0, Math.sin(p.age * p.blink + p.sway));
             const x = ox + p.x * scale;
             const y = oy + p.y * scale;
-            if (p.type === 'rain') {
-                ctx.globalCompositeOperation = 'source-over';
+            const rain = p.type === 'rain';
+            const flake = p.kind === 'flake';
+            const margin = rain ? scale * 60 : p.size * scale * 3;
+            if (x < -margin || x > w + margin || y < -margin || y > h + margin) continue;
+            const glow = !rain && !flake;
+            if (glow !== additive) {
+                ctx.globalCompositeOperation = glow ? 'lighter' : 'source-over';
+                additive = glow;
+            }
+            if (rain) {
                 ctx.globalAlpha = a * 0.55;
                 ctx.strokeStyle = p.color;
                 ctx.lineWidth = Math.max(1, p.size * scale * 0.5);
@@ -204,16 +234,12 @@ export function createFx(canvas, spec = {}, { lite = false, still = false } = {}
                 ctx.moveTo(x, y);
                 ctx.lineTo(x - p.vx * 0.045 * scale, y - p.vy * 0.045 * scale);
                 ctx.stroke();
-                ctx.globalCompositeOperation = 'lighter';
                 continue;
             }
-            const flake = p.kind === 'flake';
-            if (flake) ctx.globalCompositeOperation = 'source-over';
             ctx.globalAlpha = Math.max(0, a);
             const shrink = p.type === 'rise' || p.type === 'spark' ? 1 - k * 0.6 : 1;
             const d = p.size * (flake ? 2.2 : 6) * scale * shrink;
-            ctx.drawImage(sprite(p.color, p.kind), x - d / 2, y - d / 2, d, d);
-            if (flake) ctx.globalCompositeOperation = 'lighter';
+            ctx.drawImage(p.image, x - d / 2, y - d / 2, d, d);
         }
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = 'source-over';
@@ -227,19 +253,39 @@ export function createFx(canvas, spec = {}, { lite = false, still = false } = {}
         setState(nextReached, nextSection) {
             reached = nextReached;
             section = nextSection;
+            for (const e of emitters) {
+                e.active = isOn(e);
+                e.gain = gainOf(e);
+            }
             if (!lastPrewarm) {
                 // start with the air already full instead of an empty sky filling up
                 lastPrewarm = true;
                 for (let i = 0; i < 40; i++) step(0.1);
             }
         },
+        conserve() {
+            if (lite) return;
+            lite = true;
+            MAX = 100;
+            density = .35;
+            resize();
+        },
         tick(dt, paused) {
-            if (still) { if (!paused) step(Math.min(dt, 0.05)); draw(); return; }
-            if (lite) { skip = !skip; if (skip) return; dt *= 2; }
+            if (still) { draw(); return; }
+            if (lite && !paused) {
+                elapsed += dt;
+                // Carry fractional frame time so 60 Hz doesn't round down
+                // to 20 draws/sec. Integrate actual time since the last draw.
+                untilDraw -= dt;
+                if (untilDraw > .002) return;
+                untilDraw = Math.max(0, drawInterval + untilDraw);
+                dt = elapsed;
+                elapsed = 0;
+            }
             if (!paused) step(Math.min(dt, 0.1));
             draw();
         },
-        clear() { parts.length = 0; },
-        destroy() { parts.length = 0; sprites.clear(); },
+        clear() { parts.length = 0; elapsed = 0; untilDraw = drawInterval; },
+        destroy() { parts.length = pool.length = 0; sprites.clear(); },
     };
 }

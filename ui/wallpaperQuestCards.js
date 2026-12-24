@@ -272,7 +272,7 @@ function teamsToday(classId) {
     const many = today.teams.length > 4;
     return {
         sigil: '🚩',
-        title: "Today's Teams",
+        title: 'Today’s teams',
         html: `<div class="qc-teams${many ? ' qc-teams--many' : ''}">
                 ${today.teams.map((ids, i) => {
                     const b = teamBanner(i, cls?.teamLooks);
@@ -417,7 +417,7 @@ function heroDuelsToday(classId) {
     const medals = ['🥇', '🥈', '🥉'];
     return {
         sigil: '⚔️',
-        title: "Today's Hero Duels",
+        title: 'Today’s Hero Duels',
         html: `<p class="sc-sub">${game.duels.length} ${game.duels.length === 1 ? 'duel' : 'duels'} fought so far</p>
             <div class="qc-duel-top">
                 ${top.map((r, i) => {
@@ -467,7 +467,7 @@ function starfallWaiting(classId) {
     const heroes = new Set(waiting.map((e) => e?.studentId).filter(Boolean)).size;
     const shown = Math.min(14, Math.max(3, Math.round(stars)));
     return {
-        sigil: '🌠',
+        sigil: '🌟',
         title: 'A Starfall is waiting',
         html: `<div class="qc-starfall" aria-hidden="true">${Array.from({ length: shown }, (_, i) => `<i style="--i:${i};--y:${(i * 17) % 44}px">⭐</i>`).join('')}</div>
             <p class="sc-big sc-big--sm"><b>${stars % 1 ? stars.toFixed(1) : stars}</b> ${stars === 1 ? 'star is' : 'stars are'} waiting in the sky</p>

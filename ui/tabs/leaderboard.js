@@ -1,4 +1,5 @@
 // /ui/tabs/leaderboard.js
+import { isTabCloudCovering, whenCloudOpens } from '../tabCloud.js';
 import '../../styles/team_quest_cards.css';
 import * as state from '../../state.js';
 import { quietly } from '../../utils/runtimeMetrics.js';
@@ -653,8 +654,10 @@ function raiseHeroCurtain(list, { quick, next = '', still = false }) {
         else list.classList.remove('hcs-list--away');
     };
     _heroCurtain = null;
-    if (heroTabHidden()) _heroCurtain = raise;
-    else raise();
+    // Not behind the cloud that opens the tab: the entrance starts as the cloud parts.
+    const whenSeen = () => { if (heroTabHidden()) _heroCurtain = raise; else raise(); };
+    if (!heroTabHidden() && isTabCloudCovering()) whenCloudOpens().then(whenSeen);
+    else whenSeen();
 }
 
 /**

@@ -15,6 +15,7 @@ import { buildHomePartyCardHtml } from '../../../../features/homePartyCard.mjs';
 import { buildHomeQuestRoadCardHtml } from '../../../../features/homeQuestRoadCard.mjs';
 import { getHomeClassActions } from '../../../../features/homeGlobalTools.mjs';
 import { buildSkyCardInner, describeArc, getLessonDialArc } from '../../../../ui/wallpaperDeck.mjs';
+import { HOURGLASS } from '../../../../ui/wallpaperScene.mjs';
 import { getWouldYouRatherCard } from '../../../../ui/wallpaperSkyCards.js';
 import { hydrateAtlasCard } from '../../../../ui/wallpaperAtlasCards.js';
 
@@ -228,7 +229,7 @@ export function showProjector() {
   const quote = document.getElementById('wall-quote-text');
   const quoteBox = document.getElementById('wall-quote-container');
   if (timeEl) timeEl.textContent = '09:15';
-  if (dateEl) dateEl.textContent = 'Sunday, 30 August 2026';
+  if (dateEl) dateEl.textContent = 'Sunday 30 August';
   if (className) className.innerHTML = '<span class="sky-hub__logo" aria-hidden="true">📚</span><span class="sky-hub__name">Junior B</span>';
   if (classLevel) classLevel.textContent = 'Quest League · Junior B';
   if (quote) quote.textContent = 'Courage is a star you can share.';
@@ -246,10 +247,10 @@ export function showProjector() {
   }
   timerOverlay.innerHTML = `
         <div class="wall-timer-pill wall-timer-pill--warning" data-wall-timer-card>
-            <span class="wall-timer-pill__icon">⏳</span>
+            <span class="wall-timer-pill__icon">${HOURGLASS}</span>
             <span class="wall-timer-pill__title">Star sprint</span>
             <span class="wall-timer-pill__sep"></span>
-            <span class="wall-timer-pill__clock">00:04:12</span>
+            <span class="wall-timer-pill__clock">4:12</span>
         </div>`;
 
   // Day arc (sun a little past the morning), lesson ring (09:00–10:00 at 09:15).
@@ -259,8 +260,8 @@ export function showProjector() {
   dayDone?.setAttribute('d', 'M 20 58 A 130 46 0 0 1 78.3 23.8');
   const rise = document.getElementById('wall-sunrise');
   const set = document.getElementById('wall-sunset');
-  if (rise) rise.textContent = '☀ 07:05';
-  if (set) set.textContent = '19:52 ☾';
+  if (rise) rise.textContent = '07:05';
+  if (set) set.textContent = '19:52';
   const arc = getLessonDialArc('09:00', '10:00', new Date(2026, 7, 30, 9, 15));
   document.getElementById('wall-lesson-track')?.setAttribute('d', describeArc(100, 100, 93, arc.startDeg, arc.sweepDeg));
   document.getElementById('wall-lesson-done')?.setAttribute('d', describeArc(100, 100, 93, arc.startDeg, arc.elapsedDeg));

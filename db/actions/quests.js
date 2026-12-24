@@ -176,14 +176,7 @@ export async function handleSaveQuestAssignment() {
             .filter((assignment) => !existingAssignmentIds.has(assignment.id))
             .concat(optimisticAssignment);
         state.setAllQuestAssignments(nextAssignments);
-        import('../../features/bookProgress.js').then(m => m.updateBookProgressFromAssignment({
-            classId, text, assignmentId: newDocRef.id,
-            previous: existingDocs[0] ? { id: existingDocs[0].id, text: existingDocs[0].text || '', date: existingDocs[0].createdAt?.seconds ? utils.getLocalIsoDateString(new Date(existingDocs[0].createdAt.seconds * 1000)) : null } : null
-        })).then(() => import('../../features/campfire/campfireService.js').then(m => m.prepareCampfireFromAssignment(classId)))
-            .catch(error => showToast('Assignment saved; book progress could not be saved: ' + error.message, 'error'));
-
-        showToast("Quest assignment updated!", "success");
-        import('../../ui/modals/index.js').then(m => m.hideModal('quest-assignment-modal'));
+        import('../../ui/modals/index.js').then(m => m.closePinnedQuestBoard());
 
         // Families get the homework from the server itself (it copies every saved homework and
         // retries on its own); the teacher's app double-checks a few minutes later, quietly.

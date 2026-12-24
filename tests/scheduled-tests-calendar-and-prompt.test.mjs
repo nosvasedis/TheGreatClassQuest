@@ -256,13 +256,13 @@ test('pendingTestPromptHtml renders single and multi pending-test cards with tor
             },
         ],
     });
-    assert.match(singleHtml, /Log your pending test\?/);
+    assert.match(singleHtml, /This test is waiting for its marks/);
     assert.match(singleHtml, /Grammar Test/);
     assert.match(singleHtml, /B Explorers/);
     assert.match(singleHtml, /<b>24<\/b>/);
     assert.match(singleHtml, /Nov/i);
-    assert.match(singleHtml, /Yes, log this test/);
-    assert.match(singleHtml, /No, log another trial/);
+    assert.match(singleHtml, /data-ptp-action="log"[\s\S]*Mark this test/);
+    assert.match(singleHtml, /data-ptp-action="other"/);
 
     const multiHtml = pendingTestPromptHtml({
         classData: { name: 'B <Ghosts>', logo: '👻' },
@@ -272,8 +272,8 @@ test('pendingTestPromptHtml renders single and multi pending-test cards with tor
             { title: 'Vocab Quiz', presetDate: '2026-11-27', dateLabel: 'Friday, 27 November', scheduledDate: new Date(2026, 10, 27) },
         ],
     });
-    assert.match(multiHtml, /2 pending tests/i);
-    assert.match(multiHtml, /No, log a different test/);
+    assert.match(multiHtml, /2 tests are waiting for marks/i);
+    assert.match(multiHtml, /data-ptp-action="other"/);
     assert.match(multiHtml, /data-ptp-index="0"[^>]*aria-pressed="true"/);
     assert.match(multiHtml, /data-ptp-index="1"[^>]*aria-pressed="false"/);
     assert.ok(!multiHtml.includes('<Ghosts>'));

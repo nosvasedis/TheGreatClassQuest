@@ -19,6 +19,7 @@ import { showUpgradePrompt } from '../../utils/upgradePrompt.js';
 import { FEATURE_DEFINITIONS, getUpgradeMessage, TAB_FEATURE_FLAGS } from '../../config/tiers/features.js';
 import { playSound, ensureAudioReady, isAudioReady, playQuizShowSfx, warmQuizShowAudio } from '../../audio.js';
 import { showToast } from '../../ui/effects.js';
+import { isTabCloudCovering } from '../../ui/tabCloud.js';
 import { getSchoolId, DEFAULT_SCHOOL_ID } from '../../utils/tenant.mjs';
 import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { getTodayDateString } from '../../utils.js';
@@ -431,11 +432,11 @@ async function riseCloud(tab) {
     return isShown(cloud) ? cloud : null;
 }
 
-/** showTab reveals the new tab only after the old one has faded out: wait for it to really be there. */
-async function waitForTab(tab, timeout = 1800) {
+/** The new tab comes out of a cloud (ui/tabCloud.js): wait until it is there and can be seen. */
+async function waitForTab(tab, timeout = 4500) {
     const end = performance.now() + timeout;
     while (performance.now() < end) {
-        if (activeTabId() === tab) return true;
+        if (activeTabId() === tab && !isTabCloudCovering()) return true;
         await wait(60);
     }
     return activeTabId() === tab;
@@ -447,15 +448,16 @@ async function waitForTab(tab, timeout = 1800) {
  * cloud to see, so the tab simply switches underneath.
  */
 async function ensureTab(tab, { spark } = {}) {
-    if (activeTabId() === tab) return true;
+    if (activeTabId() === tab) return waitForTab(tab);
     if (!tabAllowed(tab)) return false;
-    const cloud = (spark ?? !topOverlay()) ? await riseCloud(tab) : null;
+    const inView = spark ?? !topOverlay();
+    const cloud = inView ? await riseCloud(tab) : null;
     if (cloud) {
         await sparkTo(cloud, { size: 18, duration: 480, burst: 14 });
         cloud.click();
     } else {
         const nav = await import('../../ui/tabs/navigation.js');
-        await nav.showTab(tab);
+        await nav.showTab(tab, { quiet: !inView });
     }
     return waitForTab(tab);
 }

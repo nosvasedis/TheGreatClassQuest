@@ -291,7 +291,7 @@ export const optionsTabHTML = `
                                         <span class="ts-sticker" aria-hidden="true"><i class="fas fa-trophy"></i></span>
                                         <div class="ts-page__heading">
                                             <h2 class="font-title ts-page__title">Quiz of the Week</h2>
-                                            <p class="ts-page__lede">A quiz show made from this week's lessons. Plan it here; the class plays it from Home during a lesson.</p>
+                                            <p class="ts-page__lede">A quiz show about what your class is learning. Plan it here; the class plays it from Home during a lesson.</p>
                                         </div>
                                         <div id="qwk-class-chip" class="qwk-class hidden">
                                             <span id="qwk-class-logo" class="qwk-class__logo" aria-hidden="true"></span>
@@ -330,9 +330,9 @@ export const optionsTabHTML = `
                                                 </div>
                                             </div>
                                             <div id="qwk-week-actions" class="qwk-week__actions">
-                                                <button type="button" id="qwk-play-btn" class="ts-btn hidden"><i class="fas fa-play"></i> Open the quiz show</button>
-                                                <button type="button" id="quiz-review-btn" class="ts-btn hidden"><i class="fas fa-eye"></i> <span id="quiz-review-btn-label">Check &amp; approve</span></button>
-                                                <button type="button" id="qwk-results-btn" class="ts-btn hidden"><i class="fas fa-trophy"></i> See the results</button>
+                                                <button type="button" id="qwk-play-btn" class="gcq-btn gcq-btn--gold hidden"><i class="fas fa-play"></i> Open the quiz show</button>
+                                                <button type="button" id="quiz-review-btn" class="gcq-btn hidden"><i class="fas fa-eye"></i> <span id="quiz-review-btn-label">Check &amp; approve</span></button>
+                                                <button type="button" id="qwk-results-btn" class="gcq-btn gcq-btn--gold hidden"><i class="fas fa-trophy"></i> See the results</button>
                                                 <button type="button" id="quiz-reset-btn" class="qwk-link qwk-link--danger hidden"><i class="fas fa-trash-can"></i> Delete this week's quiz</button>
                                             </div>
                                         </article>
@@ -344,105 +344,72 @@ export const optionsTabHTML = `
                                                     <h3 class="qwk-plan__title"><i class="fas fa-pen-ruler"></i> <span id="qwk-plan-title">Plan the quiz</span></h3>
                                                     <p id="qwk-plan-summary" class="qwk-plan__summary hidden"></p>
                                                 </div>
-                                                <button type="button" id="qwk-plan-toggle" class="ts-btn ts-btn--quiet qwk-plan__toggle hidden"><i class="fas fa-sliders"></i> <span>Change the plan</span></button>
+                                                <button type="button" id="qwk-plan-toggle" class="gcq-btn gcq-btn--quiet gcq-btn--sm qwk-plan__toggle hidden"><i class="fas fa-sliders"></i> <span>Change the plan</span></button>
                                             </header>
                                             <p id="qwk-plan-locked" class="qwk-plan__locked hidden"><i class="fas fa-lock"></i> This week's quiz has been played, so its plan is closed. Next week's opens on Saturday.</p>
 
-                                            <div id="qwk-plan-form" class="qwk-plan__form">
-                                                <!-- 1. What it covers -->
-                                                <section class="qwk-part">
-                                                    <h4 class="qwk-part__title"><span class="qwk-part__num">1</span> What should it cover?</h4>
-                                                    <div id="qwk-source" class="qwk-source" role="tablist" aria-label="Where the questions come from"></div>
-
-                                                    <div id="qwk-lesson" class="qwk-lesson hidden">
-                                                        <div class="qwk-lesson__head">
-                                                            <span class="qwk-lesson__badge"><i class="fas fa-book-open"></i> From your lessons</span>
-                                                            <span id="qwk-lesson-window" class="qwk-lesson__window"></span>
-                                                        </div>
-                                                    </div>
-
-                                                    <div id="qwk-book" class="qwk-book hidden">
-                                                        <p class="qwk-book__lede">Pick the book and the pages the class worked on. A unit fills in its pages; pages find their unit.</p>
-                                                        <div id="qwk-book-rows" class="qwk-book__rows"></div>
-                                                        <button type="button" id="qwk-book-add" class="qwk-link qwk-book__add"><i class="fas fa-plus"></i> Add another book</button>
-                                                        <p id="qwk-book-status" class="qwk-book__status hidden" aria-live="polite"></p>
-                                                    </div>
-
-                                                    <div id="qwk-focus" class="qwk-focus hidden">
-                                                        <div id="qwk-lesson-units" class="qwk-lesson__units"></div>
-                                                        <div id="qwk-lesson-grammar" class="qwk-lesson__grammar"></div>
-                                                        <div id="qwk-words-block" class="qwk-words">
-                                                            <div class="qwk-words__bar">
-                                                                <span class="qwk-label">Words to practise <span id="qwk-words-count" class="qwk-label__count"></span></span>
+                                            <div id="qwk-plan-form" class="qwk-desk">
+                                                <div class="qwk-shelves">
+                                                    <section class="qwk-shelf">
+                                                        <h4 class="qwk-shelf__title">What has the class been learning? <small>Tap one or more topics</small></h4>
+                                                        <div id="qwk-topics" class="qwk-topics"></div>
+                                                    </section>
+                                                    <section class="qwk-shelf" id="qwk-met-shelf">
+                                                        <h4 class="qwk-shelf__title">Words you met together <small>From your stories, Words of the Day and quizzes</small>
+                                                            <button type="button" id="qwk-met-all" class="qwk-link">Take all</button></h4>
+                                                        <div id="qwk-met" class="qwk-picks"></div>
+                                                    </section>
+                                                    <section class="qwk-shelf">
+                                                        <h4 class="qwk-shelf__title">Grammar <small>Only if you want it</small></h4>
+                                                        <div id="qwk-grammar" class="qwk-picks"></div>
+                                                        <button type="button" id="qwk-grammar-more" class="qwk-link" aria-expanded="false" aria-controls="qwk-grammar-earlier"><i class="fas fa-chevron-down" aria-hidden="true"></i> <span>Earlier grammar</span></button>
+                                                        <div id="qwk-grammar-earlier" class="qwk-picks" hidden></div>
+                                                    </section>
+                                                    <section class="qwk-shelf qwk-shelf--write">
+                                                        <label class="qwk-shelf__title" for="qwk-own">Your own words <small>Type or paste them, with commas between</small></label>
+                                                        <textarea id="qwk-own" class="gcq-field" rows="2" maxlength="400" placeholder="wing, fur, claw, feather"></textarea>
+                                                        <label class="qwk-shelf__title" for="qwk-note">A note for the quiz writer <small>If there is something to add</small></label>
+                                                        <textarea id="qwk-note" class="gcq-field" rows="2" maxlength="240" placeholder="Keep the sentences short"></textarea>
+                                                    </section>
+                                                    <section class="qwk-shelf">
+                                                        <label class="qwk-switch" for="quiz-carry-toggle">
+                                                            <input type="checkbox" id="quiz-carry-toggle" class="qwk-switch__input" />
+                                                            <span class="qwk-switch__track" aria-hidden="true"><span class="qwk-switch__knob"></span></span>
+                                                            <span class="qwk-switch__copy">
+                                                                <span class="qwk-switch__title">Bring back questions they missed</span>
+                                                                <span class="qwk-switch__sub">You choose which ones return. They come first, with the answers shuffled.</span>
+                                                            </span>
+                                                        </label>
+                                                        <div id="quiz-carry-panel" class="qwk-carry hidden" aria-live="polite">
+                                                            <div class="qwk-carry__bar">
+                                                                <span id="quiz-carry-summary" class="qwk-carry__summary">Looking for last week's quiz…</span>
                                                                 <span class="qwk-words__tools">
-                                                                    <button type="button" class="qwk-link" data-words="all">All</button>
-                                                                    <button type="button" class="qwk-link" data-words="none">None</button>
+                                                                    <button type="button" id="quiz-carry-all-btn" class="qwk-link">All</button>
+                                                                    <button type="button" id="quiz-carry-none-btn" class="qwk-link">None</button>
                                                                 </span>
                                                             </div>
-                                                            <div id="qwk-lesson-words" class="qwk-chips"></div>
+                                                            <div id="quiz-carry-list" class="qwk-carry__list"></div>
                                                         </div>
-                                                    </div>
-
-                                                    <div id="qwk-topics" class="qwk-topics hidden">
-                                                        <label class="qwk-label" for="quiz-cover">What should the quiz cover? <span class="qwk-label__need">needed</span></label>
-                                                        <textarea id="quiz-cover" class="ts-input qwk-note qwk-cover" rows="3" maxlength="400" placeholder="e.g. Unit 3 animals (wings, fur, claws), can / can't for abilities, and the past of be: was / were"></textarea>
-                                                        <div class="qwk-topics__bar">
-                                                            <span class="qwk-label" id="qwk-topics-label">Or tap a few topics <span class="qwk-label__hint">(optional)</span></span>
-                                                        </div>
-                                                        <div id="quiz-categories-chips" class="qwk-chips"></div>
-                                                    </div>
-                                                </section>
-
-                                                <!-- 2. Style -->
-                                                <section class="qwk-part">
-                                                    <h4 class="qwk-part__title"><span class="qwk-part__num">2</span> What kind of questions?</h4>
-                                                    <div id="qwk-type" class="qwk-type" role="radiogroup" aria-label="Question style"></div>
-                                                    <label class="qwk-label qwk-note-label" for="quiz-keywords">Note for the quiz writer <span class="qwk-label__hint">(optional)</span></label>
-                                                    <textarea id="quiz-keywords" class="ts-input qwk-note" rows="2" maxlength="240" placeholder="e.g. keep sentences short, no questions about spelling"></textarea>
-                                                </section>
-
-                                                <!-- 3. Extras -->
-                                                <section class="qwk-part">
-                                                    <h4 class="qwk-part__title"><span class="qwk-part__num">3</span> Before it goes live</h4>
-                                                    <label class="qwk-switch" for="quiz-review-toggle">
-                                                        <input type="checkbox" id="quiz-review-toggle" class="qwk-switch__input" />
-                                                        <span class="qwk-switch__track" aria-hidden="true"><span class="qwk-switch__knob"></span></span>
-                                                        <span class="qwk-switch__copy">
-                                                            <span class="qwk-switch__title">Let me check the questions first</span>
-                                                            <span class="qwk-switch__sub">Read, fix or remove any question before the class sees it.</span>
-                                                        </span>
-                                                    </label>
-                                                    <label class="qwk-switch" for="quiz-carry-toggle">
-                                                        <input type="checkbox" id="quiz-carry-toggle" class="qwk-switch__input" />
-                                                        <span class="qwk-switch__track" aria-hidden="true"><span class="qwk-switch__knob"></span></span>
-                                                        <span class="qwk-switch__copy">
-                                                            <span class="qwk-switch__title">Bring back questions they missed</span>
-                                                            <span class="qwk-switch__sub">You choose which ones return. They come first, with the answers shuffled.</span>
-                                                        </span>
-                                                    </label>
-                                                    <div id="quiz-carry-panel" class="qwk-carry hidden" aria-live="polite">
-                                                        <div class="qwk-carry__bar">
-                                                            <span id="quiz-carry-summary" class="qwk-carry__summary">Looking for last week's quiz…</span>
-                                                            <span class="qwk-words__tools">
-                                                                <button type="button" id="quiz-carry-all-btn" class="qwk-link">All</button>
-                                                                <button type="button" id="quiz-carry-none-btn" class="qwk-link">None</button>
-                                                            </span>
-                                                        </div>
-                                                        <div id="quiz-carry-list" class="qwk-carry__list"></div>
-                                                    </div>
-                                                </section>
-
-                                                <footer class="qwk-go">
-                                                    <p id="quiz-validation-msg" class="qwk-go__warn hidden" role="alert"></p>
-                                                    <p id="qwk-replace-note" class="qwk-go__replace hidden"><i class="fas fa-circle-info"></i> <span></span></p>
-                                                    <div class="qwk-go__row">
-                                                        <p id="qwk-go-summary" class="qwk-go__summary"></p>
-                                                        <button type="button" id="quiz-generate-btn" class="ts-btn qwk-go__btn" disabled>
-                                                            <i class="fas fa-wand-magic-sparkles"></i>
+                                                    </section>
+                                                </div>
+                                                <aside class="qwk-ticket" aria-label="What this quiz is about">
+                                                    <p class="qwk-ticket__head">This quiz is about</p>
+                                                    <div id="qwk-ticket-body" class="qwk-ticket__body" aria-live="polite"></div>
+                                                    <div class="qwk-ticket__stub">
+                                                        <div id="qwk-type" class="qwk-type" role="radiogroup" aria-label="Kind of questions"></div>
+                                                        <label class="qwk-switch qwk-switch--slim" for="quiz-review-toggle">
+                                                            <input type="checkbox" id="quiz-review-toggle" class="qwk-switch__input" />
+                                                            <span class="qwk-switch__track" aria-hidden="true"><span class="qwk-switch__knob"></span></span>
+                                                            <span class="qwk-switch__title">I check the questions first</span>
+                                                        </label>
+                                                        <p id="quiz-validation-msg" class="qwk-go__warn hidden" role="alert"></p>
+                                                        <button type="button" id="quiz-generate-btn" class="gcq-btn gcq-btn--gold qwk-go__btn">
+                                                            <i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i>
                                                             <span id="quiz-generate-btn-label">Create the quiz</span>
                                                         </button>
+                                                        <p id="qwk-replace-note" class="qwk-go__replace hidden"></p>
                                                     </div>
-                                                </footer>
+                                                </aside>
                                             </div>
                                         </article>
 

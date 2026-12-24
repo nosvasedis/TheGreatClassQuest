@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { TRAINING_GAMES, TRAINING_GAME_KEYS, gameOfTheDay, gameWinsOn, recordRound, storyGameState, trainingProgress } from '../features/trainingGroundsCore.mjs';
 import { latestWins, recallQuestion } from '../features/trainingGrounds/recall.mjs';
 import { ideasTabHTML } from '../templates/app/tabs/ideas.js';
-import { AWARD_LOG_REASON_ICONS, AWARD_REASON_WALLPAPER_FLOAT } from '../features/awardLogReasonMeta.js';
+import { AWARD_LOG_REASON_ICONS } from '../features/awardLogReasonMeta.js';
 import { ARENA_REASON_INFO } from '../features/ceremonyArenaView.js';
 import { virtueMeta } from '../features/certificateCore.mjs';
 import { getReasonDisplayName } from '../features/heroSkillTree.js';
@@ -34,7 +34,6 @@ test('a screen with no memory starts with a different game each day', () => {
 test('names and icons agree everywhere a game is shown', () => {
     for (const { reason, icon, skill, skillLabel, name, short } of Object.values(TRAINING_GAMES)) {
         assert.equal(AWARD_LOG_REASON_ICONS[reason], icon);
-        assert.equal(AWARD_REASON_WALLPAPER_FLOAT[reason].icon, icon);
         assert.deepEqual(ARENA_REASON_INFO[reason], { icon, tone: skill, name: short });
         assert.equal(virtueMeta(reason).label, skillLabel, 'a game star is a star of its skill');
         assert.equal(getReasonDisplayName(reason), name.replace(/^The /, ''));

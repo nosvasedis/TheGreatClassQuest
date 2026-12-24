@@ -8,6 +8,8 @@
  * the wallpaper's deck settings.
  */
 
+import { CARD_BOARD, familyArt } from './wallpaperArt.mjs';
+
 export const CARD_FAMILIES = Object.freeze([
     { key: 'heroes', label: 'Hall of Heroes', sigil: '🏅', blurb: 'Spotlights, awards, birthdays' },
     { key: 'quest', label: 'Class Quest', sigil: '🗺️', blurb: 'Map, treasury, bounties, streaks' },
@@ -319,19 +321,26 @@ export function escapeCardText(value) {
  */
 export function buildSkyCardInner({ family, sigil, title, bodyHtml, hint = '' }) {
     const fam = getFamilyByKey(family);
+    const art = familyArt(fam.key);
     return `
-        <div class="sky-card__crest" aria-hidden="true"><span class="sky-card__sigil">${sigil || fam.sigil}</span></div>
+        <div class="sky-card__board">
+            ${art.topper}
+            <div class="sky-card__crest" aria-hidden="true"><span class="sky-card__sigil">${sigil || art.emblem}</span></div>
+            ${CARD_BOARD}
+            <p class="sky-card__family">${escapeCardText(fam.label)}</p>
+            ${title ? `<h4 class="sky-card__title">${title}</h4>` : ''}
+            <span class="sky-card__pin" aria-hidden="true"></span>
+        </div>
         <div class="sky-card__frame">
             <div class="sky-card__panel">
-                <p class="sky-card__family">${escapeCardText(fam.label)}</p>
-                ${title ? `<h4 class="sky-card__title">${title}</h4>` : ''}
                 <div class="sky-card__body">${bodyHtml}</div>
                 <div class="sky-card__foot">
                     <span class="sky-card__hint" data-sky-hint>${hint}</span>
                     <span class="sky-card__life" aria-hidden="true"><i data-sky-life></i></span>
                 </div>
             </div>
-        </div>`;
+        </div>
+        ${art.feet}`;
 }
 
 // ─── Content banks for the new game and talk cards ──────────────────────────

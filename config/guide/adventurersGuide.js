@@ -263,8 +263,8 @@ export const GUIDE_CHAPTERS = {
                 {
                     id: 'hall-of-heroes', icon: 'fa-image-portrait', name: 'Hall of Heroes', tier: 'pro',
                     where: 'Adventure Log tab', go: 'tab:adventure-log-tab',
-                    text: `This year's Hero of the Day portraits: the top three framed, the rest in a gallery, and Waiting for their first crown so no child is invisible. 3, 5 and 10 crowns earn Rising, Golden and Mythic Legend discounts in the Market.`,
-                    keys: 'hall of heroes gallery legend rank crowns'
+                    text: `Every child has a stained-glass window, and every Hero of the Day crown this year lights one pane of it. Press a window to see that child's crowned days and open the diary page. 3, 5 and 10 crowns earn Rising, Golden and Mythic Legend discounts in the Market.`,
+                    keys: 'hall of heroes gallery window stained glass legend rank crowns'
                 },
                 {
                     id: 'campfire', icon: 'fa-fire', name: 'Hero Campfire', tier: 'pro',
@@ -281,7 +281,7 @@ export const GUIDE_CHAPTERS = {
                 {
                     id: 'attendance', icon: 'fa-clipboard-user', name: 'Attendance Chronicle', tier: 'pro',
                     where: 'Adventure Log, Class tools: Attendance', go: 'tab:adventure-log-tab',
-                    text: `A month register you can tap to change, with holidays, attendance %, lessons held and Perfect Attendees. Older months are read only. On Starter, mark absences on the Award Stars clouds.`,
+                    text: `The month's register as a wall of lanterns: lit means here, a rain cloud means away. Tap to change it. The calendar beside it shows holidays and who was away each day. Older months can be read, not changed. On Starter, mark absences on the Award Stars clouds.`,
                     keys: 'attendance register absences perfect attendees month'
                 }
             ]
@@ -365,8 +365,8 @@ export const GUIDE_CHAPTERS = {
                 {
                     id: 'projector', icon: 'fa-tv', name: 'Projector Mode', tier: 'starter',
                     where: 'The TV button in the header (classroom PC)',
-                    text: `A living sky for the classroom display: a huge clock, the lesson ring, the class banner and Sky Cards that change about once a minute. Cards follow the class: its quest rank and Portal runes, Hero Seals pressed this week, today's Hero Duels and Team Maker teams, the Quiet Dragon's last gift, a Starfall waiting for the lesson, the class's Hero Paths and Legends, the Quiz Champion, plus the Crown Race and its latest chronicle, the Realm Raid, and holidays, special days and Day Treasures from the school calendar. Nothing private shows: no marks, no absences, no teacher notes. Move the mouse for the remote: Space pins a card, → skips, D opens the Sky Deck, Esc leaves. Keep teaching on your usual tabs meanwhile.`,
-                    keys: 'projector tv wallpaper sky window sky cards remote sky deck clock'
+                    text: `A clock tower over the realm for the classroom display: a huge clock, the lesson ring, the class banner and Sky Cards that change about once a minute. Cards follow the class: its quest rank and Portal runes, Hero Seals pressed this week, today's Hero Duels and Team Maker teams, the Quiet Dragon's last gift, a Starfall waiting for the lesson, the class's Hero Paths and Legends, the Quiz Champion, plus the Crown Race and its latest chronicle, the Realm Raid, and holidays, special days and Day Treasures from the school calendar. Nothing private shows: no marks, no absences, no teacher notes. Move the mouse for the remote: Space pins a card, → skips, E brings it closer, T starts a class hourglass, D opens the Card Cabinet, Esc leaves. Keep teaching on your usual tabs meanwhile.`,
+                    keys: 'projector tv wallpaper sky window sky cards remote sky deck card cabinet hourglass timer clock'
                 },
                 {
                     id: 'quest-remote', icon: 'fa-wand-magic-sparkles', name: 'Quest Remote', tier: 'pro',

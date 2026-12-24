@@ -226,7 +226,7 @@ test('the launch buttons match the places they live in', () => {
     assert.equal(strip(remote[1]), strip(dragon[1]), 'same class string as its neighbour');
     assert.doesNotMatch(dragon[1], /\bhidden\b/, 'the Quiet Dragon button is always in the header');
     const wall = read('templates/app/screens/wallpaper.js');
-    assert.match(wall, /data-wall-action="wand"/);
+    assert.match(wall, /remoteButton\('wand'/);
     const more = read('mobile/templates.js');
     assert.match(more, /id="m-quest-remote-item" class="nav-button m-more-item m-pressable nav-color-amber hidden"/);
 });
@@ -776,10 +776,6 @@ test('Showdown deck: played quizzes only, missed questions first, book words mad
     const mix = d.buildShowdownDeck('mix', { quiz: [1, 2, 3], words: ['a', 'b'] });
     assert.deepEqual(mix, [1, 'a', 2, 'b', 3]);
     assert.deepEqual(d.buildShowdownDeck('voice', { quiz: [1] }), []);
-    const units = d.deckUnits({ currentBookId: 'cpp2', unit: 3, history: [
-        { bookId: 'cpp2', unit: 2, date: '2026-10-01' }, { bookId: 'cpp2', unit: 3, date: '2026-10-07' }, { bookId: 'x', unit: 9, date: '2026-10-08', unconfirmed: true }
-    ] });
-    assert.deepEqual(units.map((u) => u.unit), [3, 2], 'newest practised unit first, unsure entries skipped, no repeats');
 });
 
 test('Showdown projector: crews of faces with names, the deck card, the clock ring', async () => {
@@ -851,23 +847,20 @@ test('Showdown: heroes marked absent never play (teams, hot seat, star players, 
     assert.match(wand, /state\.subscribe\(\['allAttendanceRecords', 'allStudents'\]/);
 });
 
-test('Showdown book words: every wordlist book makes questions, from the units the teacher picks', async () => {
+test('Showdown topic words: every league makes questions, from the topics the teacher picks', async () => {
     const d = await import('../features/questRemote/showdownDeck.mjs');
     const c = await import('../features/questRemote/remoteCore.mjs');
-    const atlasMod = await import('../features/bookAtlas.mjs');
-    const atlas = atlasMod.BOOK_ATLAS;
-    const wordBooks = [...atlasMod.WORDLIST_BOOK_IDS];
+    const t = await import('../features/leagueTopics/index.mjs');
+    const shelves = t.LEAGUE_SHELVES.map((l) => ({ ...l, topics: t.leagueWordTopics(l.id) }));
     assert.deepEqual(d.WORD_KINDS.map((k) => k.key), [...c.SHOWDOWN_WORD_KINDS], 'the Wand and the projector agree on the kinds');
     let n = 7;
     const rng = () => ((n = (n * 9301 + 49297) % 233280) / 233280);
-    // the cause of "it finds nothing": half the wordlists have no Greek meanings and no example sentences
-    for (const id of wordBooks) {
-        const pool = [...await atlasMod.getUnitWords(id, 1), ...await atlasMod.getUnitWords(id, 2)];
-        const cards = d.wordDeckCards(pool, { kinds: d.wordKindsForBook(id), rng });
-        assert.ok(cards.length >= Math.min(5, pool.length - 1), `${id} makes questions (${cards.length} from ${pool.length} words)`);
+    for (const shelf of shelves) for (const topic of shelf.topics) {
+        const cards = d.wordDeckCards(topic.words, { kinds: d.wordKindsForLeague(shelf.id), rng });
+        assert.ok(cards.length >= 5, `${shelf.id} ${topic.id}: ${cards.length} questions`);
         for (const card of cards) {
-            assert.ok(card.opts[card.correct], `${id}: the right answer is an option`);
-            assert.equal(new Set(card.opts.map((o) => o.toLowerCase())).size, card.opts.length, `${id}: no option twice (${card.q})`);
+            assert.ok(card.opts[card.correct], `${shelf.id}: the right answer is an option`);
+            assert.equal(new Set(card.opts.map((o) => o.toLowerCase())).size, card.opts.length, `${shelf.id}: no option twice (${card.q})`);
         }
     }
     const spell = d.wordDeckCards([{ w: 'kite' }, { w: 'ball' }, { w: 'doll' }, { w: 'teddy' }], { kinds: ['spell'], rng });
@@ -882,15 +875,12 @@ test('Showdown book words: every wordlist book makes questions, from the units t
     ], { kinds: ['define'], rng });
     assert.ok(define.length === 3 && define[0].q.startsWith('Which word means'));
 
-    // the Forge's first choice: the class's book and the unit it reached plus the two before, without homework too
-    const plan = { currentBookId: 'yeti-2', unit: 6, history: [] };
-    assert.deepEqual(d.defaultWordChoice({ atlas, wordBooks, bookPlan: plan }), { book: 'yeti-2', units: [4, 5, 6], kinds: ['spell', 'letter'] });
-    assert.equal(d.defaultWordChoice({ atlas, wordBooks, bookPlan: {}, league: 'B' }).book, 'primary-path-2', 'no plan yet: the league\'s book');
-    assert.deepEqual(d.defaultWordChoice({ atlas, wordBooks, bookPlan: {}, league: 'B' }).units, [1]);
-    assert.equal(d.defaultWordChoice({ atlas, wordBooks, bookPlan: { currentBookId: 'burlington-grammar-2', history: [{ bookId: 'primary-path-3', unit: 4, date: '2026-10-01' }] } }).book, 'primary-path-3', 'a grammar book has no wordlist: the coursebook from the history');
-    assert.equal(d.reachedUnit({ history: [{ bookId: 'b', unit: 2 }, { bookId: 'b', unit: 5, unconfirmed: true }, { bookId: 'x', unit: 9, books: [{ bookId: 'b', unit: 3 }] }] }, 'b'), 3);
-    assert.deepEqual(d.cleanWordChoice({ book: 'primary-path-1', units: [2, 99, 2, 1], kinds: ['define', 'gap'] }, { atlas, wordBooks }), { book: 'primary-path-1', units: [1, 2], kinds: ['gap'] });
-    assert.equal(d.cleanWordChoice({ book: 'nope', units: [1] }, { atlas, wordBooks }), null);
+    // the first choice: the class's own league, all its topics, and the words it met in the app
+    const first = d.defaultWordChoice({ shelves, league: 'b' });
+    assert.equal(first.book, 'b');
+    assert.ok(first.units.includes(1) && first.units.includes(d.MET_TOPIC));
+    assert.deepEqual(d.cleanWordChoice({ book: 'a', units: [2, 50, 2, 1], kinds: ['define', 'gap'] }, { shelves }), { book: 'a', units: [1, 2], kinds: ['gap'] });
+    assert.equal(d.cleanWordChoice({ book: 'yeti-2', units: [1] }, { shelves }), null, 'an old book choice falls back to the league');
 
     // the open command carries the choice; the projector honours it
     const ok = (words) => c.validateCommand({ type: 'showdown', clientSeq: 1, payload: { action: 'open', rules: { deck: 'words' }, words } });
@@ -900,13 +890,12 @@ test('Showdown book words: every wordlist book makes questions, from the units t
     assert.equal(ok({ book: 'yeti-2', units: [0] }).reason, 'bad-words');
     assert.match(read('features/questRemote/showdown.js'), /loadDeck\(classId, cls, rules\.deck, p\.words\)/);
     assert.match(read('features/questRemote/remoteWand.js'), /if \(words\) payload\.words = \{ book: words\.book, units: \[\.\.\.words\.units\], kinds: \[\.\.\.words\.kinds\] \};/);
-    // the phone does not load the atlas until Book words is chosen
-    assert.doesNotMatch(read('features/questRemote/remoteWand.js'), /^import[^\n]*bookAtlas|^import[^\n]*bookProgress/m);
+    // the phone does not load the topics until Topic words is chosen
+    assert.doesNotMatch(read('features/questRemote/remoteWand.js'), /^import[^\n]*leagueTopics/m);
     const { wordsPanelHtml } = await import('../features/questRemote/showdownWandView.mjs');
-    const panel = wordsPanelHtml({ books: [{ id: 'yeti-2', label: 'Yeti 2', on: true }], reached: 2, units: [{ n: 1, title: 'Lesson 1', on: false }, { n: 2, title: 'Lesson 2', on: true }], kinds: [{ key: 'spell', label: 'Spelling', hint: '', on: true }], summary: ['Lesson 2'] });
+    const panel = wordsPanelHtml({ leagues: [{ id: 'b', label: 'B', on: true }], topics: [{ n: 1, icon: '🐺', label: 'Animals', on: false }, { n: 2, icon: '🍕', label: 'Food', on: true }], kinds: [{ key: 'spell', label: 'Spelling', hint: '', on: true }] });
     assert.match(panel, /data-qw-wunit="2" aria-pressed="true"/);
-    assert.match(panel, /qw-wunit is-on is-reached/);
-    assert.match(panel, /data-qw="forge-words-sofar"/);
+    assert.match(panel, /data-qw="forge-words-met"/);
 });
 
 test('Showdown: several teams score in one tap (one Undo), and the new games play by their rules', async () => {

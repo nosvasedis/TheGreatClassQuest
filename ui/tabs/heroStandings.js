@@ -362,13 +362,15 @@ function podiumFigureHtml(e, group, entries, k, packed) {
             ${crown}
             <div class="hcs-figure__portrait hero-challenge-avatar-wrap">${portraitHtml(e, { large: true })}</div>
             <h3 class="hcs-figure__name font-title">${nameHtml(e)}</h3>
-            ${heroLineHtml(e, { gold: false, title: !packed })}
-            <div class="hcs-figure__stars">
-                <i class="fas fa-star hcs-figure__star" aria-hidden="true"></i>
-                ${countHtml(e)}
-                ${gainChipHtml(e)}
+            <div class="hcs-figure__tally">
+                ${heroLineHtml(e, { gold: false, title: !packed })}
+                <div class="hcs-figure__stars">
+                    <i class="fas fa-star hcs-figure__star" aria-hidden="true"></i>
+                    ${countHtml(e)}
+                    ${gainChipHtml(e)}
+                </div>
+                ${chips ? `<div class="hcs-figure__chips">${chips}</div>` : ''}
             </div>
-            ${chips ? `<div class="hcs-figure__chips">${chips}</div>` : ''}
             ${packed ? '' : honoursHtml(e, 'hcs-figure__pills')}
         </div>`;
 }
@@ -432,6 +434,7 @@ function podiumHtml(spots, metric) {
     return `
         <div class="hcs-podium hcs-podium--${layout}" data-spots="${spots.length}" style="--total:${spots.length}">
             <div class="hcs-podium__backdrop" aria-hidden="true">
+                <div class="hcs-podium__arena"></div>
                 <div class="hcs-podium__aurora"></div>
                 <div class="hcs-podium__rays"></div>
                 <div class="hcs-podium__curtain hcs-podium__curtain--l"></div>
@@ -506,6 +509,7 @@ function roadHtml(e, { leaderScore, podiumFloor }) {
         <div class="hcs-road" title="${escapeStandingsHtml(tip)}">
             <span class="hcs-road__track" aria-hidden="true">
                 <span class="hcs-road__fill"></span>
+                <span class="hcs-road__me"></span>
                 ${flag}
             </span>
             <i class="fas fa-crown hcs-road__goal" aria-hidden="true"></i>
@@ -599,7 +603,7 @@ function openRaceHtml(monthName, metric) {
         : 'No stars yet. The first hero to shine takes the crown!';
     return `
         <div class="hcs-open-race">
-            <span class="hcs-open-race__crown" aria-hidden="true"><i class="fas fa-crown"></i></span>
+            <span class="hcs-open-race__stage" aria-hidden="true"><i class="hcs-open-race__crown fas fa-crown"></i><b></b><b></b><b></b></span>
             <p>${line}</p>
         </div>`;
 }

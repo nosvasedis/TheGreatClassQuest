@@ -587,11 +587,11 @@ export const SHOWDOWN_TUG_MIN = 3;
 export const SHOWDOWN_TUG_MAX = 10;
 export const SHOWDOWN_RULES_DEFAULT = Object.freeze({ style: 'buzz', goal: 'open', goalN: 10, clock: 0, autoClock: true, streak: true, underdog: false, hotseat: false, deck: 'voice', mode: 'race', lives: 3, tugN: 5 });
 const SHOWDOWN_RULE_FLAGS = Object.freeze(['streak', 'underdog', 'hotseat', 'autoClock']);
-/** Kinds of book-word question (showdownDeck.mjs WORD_KINDS keeps the same keys). */
+/** Kinds of topic-word question (showdownDeck.mjs WORD_KINDS keeps the same keys). */
 export const SHOWDOWN_WORD_KINDS = Object.freeze(['meaning', 'define', 'gap', 'spell', 'letter']);
 export const SHOWDOWN_WORD_UNITS_MAX = 40;
 
-/** The teacher's choice of book words: { book, units: [n…], kinds: [...] } ('' when acceptable). */
+/** The teacher's choice of topic words: { book: league key, units: [topic numbers…], kinds: [...] } ('' when acceptable). */
 function showdownWordsProblem(w) {
     if (w == null) return '';
     if (typeof w !== 'object' || Array.isArray(w)) return 'bad-words';

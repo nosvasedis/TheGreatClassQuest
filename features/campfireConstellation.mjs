@@ -318,13 +318,16 @@ export function constellationMarkup(oaths, { highlightId = '', students = [] } =
     });
     // Each figure's name, and how far it is drawn (shown when the class looks up).
     let labels = '';
+    const placed = [];
     STAR_KINDS.forEach((kind, k) => {
         const group = byKind.get(kind), fig = progress.get(kind);
         if (!group.length) return;
         // Beside the stars already shining (the waiting shape is only a hint).
         const pts = group.map(o => points.get(o.id));
         const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length, top = Math.min(...pts.map(p => p.y));
-        const y = top > 44 ? top - 24 : Math.max(...pts.map(p => p.y)) + 32;
+        let y = top > 44 ? top - 24 : Math.max(...pts.map(p => p.y)) + 32;
+        if (placed.some(p => Math.abs(p.x - cx) < 170 && Math.abs(p.y - y) < 20)) y = Math.max(...pts.map(p => p.y)) + 32;
+        placed.push({ x: cx, y });
         const count = fig.whole ? (fig.completions > 1 ? ' ✦×' + fig.completions : ' ✦') : ' · ' + group.length + '/' + FIGURE_SIZE;
         labels += '<text class="cf-figure-name' + (fig.whole ? ' is-whole' : '') + '" style="--k:' + k + '" x="' + clamp(Math.round(cx), 70, 930) + '" y="' + clamp(Math.round(y), 12, 252) + '" text-anchor="middle" fill="' + STAR_MARK[kind].fill + '">' + esc(FIGURE_NAMES[kind]) + esc(count) + '</text>';
     });

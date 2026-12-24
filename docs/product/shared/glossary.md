@@ -17,7 +17,7 @@ Use these names exactly, in the classroom and when you talk to parents. Mixing t
 | **Hall of Prodigies** | This year's archive of monthly Prodigies. Last year's plaques stay last year. | Hall of Heroes |
 | **Hero of the Day** | Automatic when you press **Crown Today’s Hero** in the Adventure Log | Prodigy |
 | **Today’s Page** | Card after **Huzzah!**: write the crowned diary page with **Auto** (Elite AI Chronicler), **Manual** (your words) or **Later** (blank page waits in the diary) | Hall of Heroes; Quest Assignment |
-| **Hall of Heroes** | This year's portrait gallery of Hero of the Day crowns: top three framed, legend ranks at 3 / 5 / 10 crowns, who is still waiting. Legend discounts restart each year. | Hall of Prodigies |
+| **Hall of Heroes** | The castle hall where every child has a stained-glass window: each Hero of the Day crown this year lights one pane. Legend ranks at 3 / 5 / 10 crowns. Legend discounts restart each year. | Hall of Prodigies |
 | **Hero’s Boon** (peer) | Classmate spends Gold for **+0.5** stars. Patron Hero Path: one path point per calendar week you give. | Teacher Boon; Hero of the Day +1; Patron (the vocation, not the gift) |
 | **Includes Hero’s Boon (+1)** | Automatic extra star on the reigning hero’s **first** award | Peer gift |
 | **Teacher Boon** | Your 2-star gift from the rose-gold gift seal on Award Stars, last week of the month, once per class | Peer boon |
@@ -48,14 +48,14 @@ Use these names exactly, in the classroom and when you talk to parents. Mixing t
 | **Guild Champion** | Top earner **inside one guild** this month | Prodigy of the Month |
 | **Hero Path / Hero Class** | Guardian, Sage, Paladin, Artificer, Vanguard, Scholar, Nomad, Patron | Quest League (Junior B, etc.) |
 | **Quest League** | Age/difficulty band that races together on Team Quest | Guild |
-| **Projector Mode** | Classroom wallpaper you can open any time in the lesson: sky, clocks, lesson ring, remaining times, rotating Sky Cards, a remote to pin or skip cards | Sky Theater (header emoji acts) |
+| **Projector Mode** | Classroom wallpaper you can open any time in the lesson: sky, clocks, lesson ring, remaining times, rotating Sky Cards, a remote to pin or skip cards | Sky Theater (visitors flying across the header) |
 | **The Director** | The part of Projector Mode that chooses which Sky Cards appear (about 160 kinds, in nine families) | The teacher |
 | **Sky Theater** | Decorative header flights | Projector |
 | **Quest Assignment** | Next-lesson homework on the Quest Board (+ optional scheduled test) | Quest Event |
 | **Quest Event** | Calendar event: 2×/Reason modifier or one of five Special Quests (Vault, Guardians, Chain, Sketch, Saga) | Quiz of the Week |
 | **Special Quest** | A one-lesson class quest that remembers progress, awards Stars and Gold once, and can be undone while the Gold is still available | Quest Assignment |
 | **Quiz of the Week** | Elite game-show review on Home | Scholar’s Scroll test |
-| **Attendance Chronicle** | Pro class register for the month: tick or cross per lesson | Award Stars absent buttons |
+| **Attendance Chronicle** | Pro class register for the month: a lit lantern (here) or a rain cloud (away) per lesson | Award Stars absent buttons |
 | **Family Portal** | Parent interface | Teacher app |
 | **School Office** | Secretary interface | Teacher Settings |
 | **Students & Classes** | School Office Admin: one registry to enrol, seat returning students, manage classes and look after former students | Manage Students (teacher roster) |
@@ -80,7 +80,7 @@ Use these names exactly, in the classroom and when you talk to parents. Mixing t
 | **Raid Hero** | The child in each class who struck the Realm Raid shield in the most raid lessons; wins one festival treasure when the school wins | Quiz Champion; Prodigy |
 | **Hero Seal** | A wax-seal milestone in a child's Seal Book (Scholar's Folio → Seals, Trophy Room); worth no stars or Gold | Hero Path seals (the stages of a Hero Path); Map Journal stamps |
 | **Class constellation** | The Campfire sky: one star per oath kept this year. The telescope zooms those same stars; each promise kind has its own figure | Team Quest map; Hall of Heroes |
-| **Book atlas** | The built-in list of the school’s books, units, pages and words the Campfire reads from Quest Assignment (and the Showdown’s Book words) | Scholar’s Scroll tests; Quiz syllabus chips |
+| **League topics** | The built-in word topics and grammar of each league, used by the Quiz plan, the Campfire, the Showdown’s Topic words and Ember Oaths | A coursebook: the app does not know your books or pages |
 | **Class Greenhouse** | Your private view of the whole class: growth map, next-lesson rounds and (Elite) the Gardener’s Almanac. No ranks, never changes a guild | Hero’s Chronicle (one child); Team Quest (class vs class); the Weekly report |
 | **Wild growth** | A Greenhouse stage: few stars, and your notes describe the child as restless, loud or rough | *Hidden roots* (good papers, few stars, no such notes); *Needs tending* (low effort and low papers) |
 | **Hidden roots** | A Greenhouse stage: good papers, few stars; capable but rarely noticed (formerly *Quiet roots*) | *Wild growth*; *Reaching for light* (trying hard, papers low) |
@@ -88,7 +88,7 @@ Use these names exactly, in the classroom and when you talk to parents. Mixing t
 | **Deep reading** | Elite: once a week the Oracle reads the notes the automatic reading was unsure of, and saves the result on the note | The Oracle’s counsels; the Gardener’s Almanac |
 | **Gardener’s Almanac** | Elite AI counsel pages for a class, written once and shared by every computer in the school | The Oracle (one child) |
 | **The Oracle** | In a child’s Chronicle: a reading of your own notes on every plan, plus (Elite) Teaching Plan, Deep Reading, Hero’s Goal and Parent Summary | Gardener’s Almanac; the Oracle’s reading in the Weekly report |
-| **Oath Fire / Oath Forge** | The choosing view for Ember Oaths (the Fire) and the maker of each child’s promises, written for their age group (the Forge) | Campfire (the closing ritual) |
+| **Lantern** | A child’s place in the Ember Oaths window: unlit without a promise, brighter with every ember, with a star when the promise is ready to keep | Class constellation (the kept promises in the sky) |
 | **Today’s Page notice** | The teal notice after Huzzah! that asks Auto or Manual | The Today’s Page chooser sheet; the Chronicle’s page |
 | **Keeper’s Parcel** | The wrapped parcel and receipt that close a Market purchase | Trophy Room; Hero of the Day reveal |
 | **Team Forge** | The Wand’s setup page for a Showdown: teams, game, rules and questions | Team Maker (Home tool, kept for the class) |

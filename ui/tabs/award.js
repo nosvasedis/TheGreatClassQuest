@@ -49,6 +49,8 @@ import { justBecameWhole } from '../../features/awardFxPlan.mjs';
 import { escapeHtml } from '../../utils/html.mjs';
 import { morphChildNodes } from '../../utils/domMorph.mjs';
 import { playAttendanceTurn, playClassShines, prepareAwardFx, readCloudPalette } from '../awardFx.js';
+import { blowAwardCloudsAway, blowAwardCloudsIn } from '../awardWind.js';
+import { whenCloudOpens } from '../tabCloud.js';
 import { renderAwardPhoneStage, syncAwardPhoneStage } from '../awardPhoneStage.js';
 import { bindAwardRollTips, hideAwardRollTip, refreshAwardRollTip, registerAwardTipBuilder } from '../awardRollTip.js';
 import { classHeroBoonEligibility } from '../../features/heroMonthStandings.js';
@@ -356,7 +358,7 @@ function getStudentDayState(student, ctx) {
 }
 
 /** Everything one cloud shows, as plain data for features/awardCloudCard.mjs. */
-function buildStudentCloudView(student, ctx, index = 0) {
+function buildStudentCloudView(student, ctx) {
     const scoreData = ctx.scoreMap.get(student.id) || {};
     const { starsToday, reasonToday, locked, isVisuallyAbsent, attendanceMode } = getStudentDayState(student, ctx);
     const isHeroOfDay = Boolean(ctx.reigningHero && ctx.reigningHero.id === student.id);
@@ -396,9 +398,7 @@ function buildStudentCloudView(student, ctx, index = 0) {
         familiarHtml: ctx.familiarsEnabled && scoreData.familiar ? renderFamiliarSprite(scoreData.familiar, 'small', student.id) : '',
         cloud: visual.cloud,
         hue: visual.hue,
-        floatDelay: visual.floatDelay,
-        riseDelay: Math.min(index * 45, 460),
-        rises: index < 12
+        floatDelay: visual.floatDelay
     };
 }
 
@@ -780,29 +780,33 @@ function renderAwardClassPicker(listContainer, classes) {
     const all = state.get('allStudents') || [];
     const clouds = classes.map((c, i) => {
         const heroes = all.filter((s) => s.classId === c.id).length;
-        return `<button type="button" class="aw-class-cloud tab-mount-rise" style="--tab-rise-delay:${Math.min(i * 55, 500)}ms" data-award-class="${escapeHtml(c.id)}">`
+        return `<button type="button" class="aw-class-cloud" data-award-class="${escapeHtml(c.id)}">`
             + `<span class="aw-card aw-class-cloud__art" data-hue="${AWARD_CLOUD_HUES[(i * 2 + 1) % AWARD_CLOUD_HUES.length]}" aria-hidden="true">${buildAwardCloudSvg(AWARD_CLOUD_KEYS[(i * 3 + 4) % AWARD_CLOUD_KEYS.length], `class-${c.id}`)}</span>`
             + `<span class="aw-class-cloud__logo" aria-hidden="true">${escapeHtml(c.logo || '📚')}</span>`
             + `<span class="aw-class-cloud__name font-title">${escapeHtml(c.name)}</span>`
             + `<span class="aw-class-cloud__note">${heroes} ${heroes === 1 ? 'hero' : 'heroes'}</span></button>`;
     }).join('');
-    listContainer.innerHTML = `<div class="aw-choose"><p class="aw-choose__title font-title">Which class is here?</p>`
+    const html = `<div class="aw-choose"><p class="aw-choose__title font-title">Which class is here?</p>`
         + `<p class="aw-choose__line">Tap a cloud, or pick a class in the header.</p><div class="aw-choose__sky">${clouds}</div></div>`;
+    // Live data refreshes this often: the same clouds stay as they are.
+    if (listContainer.__chooseHtml === html && listContainer.querySelector('.aw-choose__sky')) return;
+    listContainer.innerHTML = html;
+    listContainer.__chooseHtml = html;
 }
 
 function renderAwardEmptyState(listContainer, { icon, title, line }) {
     awardCardSignatures.clear();
-    listContainer.innerHTML = `<div class="aw-choose aw-empty" role="status"><span class="aw-class-cloud aw-empty__cloud tab-mount-rise" aria-hidden="true">`
+    listContainer.innerHTML = `<div class="aw-choose aw-empty" role="status"><span class="aw-class-cloud aw-empty__cloud" aria-hidden="true">`
         + `<span class="aw-card aw-class-cloud__art" data-hue="aqua">${buildAwardCloudSvg('a', 'empty')}</span><i class="fas ${icon}"></i></span>`
         + `<p class="aw-choose__title font-title">${title}</p><p class="aw-choose__line">${line}</p></div>`;
 }
 
 /**
  * A cloud's content without the numbers the score listener updates in place (Gold,
- * month and year stars) or the entrance timing, so those never force a redraw.
+ * month and year stars), so those never force a redraw.
  */
 function awardCardSignature(view) {
-    return buildAwardCloudCardHtml({ ...view, gold: 0, month: 0, total: 0, riseDelay: 0, rises: true, boon: null });
+    return buildAwardCloudCardHtml({ ...view, gold: 0, month: 0, total: 0, boon: null });
 }
 
 /** Which virtue each open (not yet sealed) cloud has picked, by student. */
@@ -866,7 +870,7 @@ function morphAwardMount(mount, view, openReason = null) {
  * Brings the cloud list up to date without wiping it: clouds whose content is unchanged
  * stay exactly as they are (open virtue, float, effects), changed ones are updated in place
  * and keep an open virtue, and the order follows `views`. `entrance` (the tab was just
- * opened): every cloud takes its new place and rises in again.
+ * opened, or the class changed): every cloud takes its new place, ready for the breeze.
  */
 function patchAwardCloudList(listContainer, views, { entrance = false } = {}) {
     const existing = new Map();
@@ -884,15 +888,10 @@ function patchAwardCloudList(listContainer, views, { entrance = false } = {}) {
         if (!mount) {
             mount = mountFromHtml(buildAwardCloudCardHtml(view));
             if (!mount) continue;
-            if (!entrance) mount.classList.remove('tab-mount-rise');
             const card = mount.querySelector('.student-cloud-card');
             if (card) awardFloatObserver?.observe(card);
         } else {
             if (entrance || awardCardSignatures.get(id) !== signature) morphAwardMount(mount, view, openClouds.get(id));
-            if (entrance) {
-                mount.classList.toggle('tab-mount-rise', view.rises !== false);
-                mount.style.setProperty('--tab-rise-delay', `${view.riseDelay || 0}ms`);
-            }
         }
         awardCardSignatures.set(id, signature);
         mounts.push(mount);
@@ -911,127 +910,141 @@ function patchAwardCloudList(listContainer, views, { entrance = false } = {}) {
     });
 }
 
+// What the sky shows now ('class:…', 'choose' or 'none'), and whether the breeze is changing it.
+let awardSkyShows = null;
+let awardSkyChanging = false;
+
+function wantedAwardSky() {
+    const classes = state.get('allTeachersClasses') || [];
+    if (!classes.length) return 'none';
+    const id = state.get('globalSelectedClassId');
+    return id && classes.some((c) => c.id === id) ? `class:${id}` : 'choose';
+}
+
+/**
+ * Draws Award Stars. One decision for every caller:
+ *  - live data (`preserveStudentOrder`) or the same class picked again: only what differs changes;
+ *  - another class, or none: the breeze carries the old clouds off and blows the new ones in;
+ *  - a fresh visit to the tab: the clouds blow in as the tab opens.
+ */
 export function renderAwardStarsTab(options = {}) {
-    const { preserveStudentOrder = false } = typeof options === 'boolean'
+    const { preserveStudentOrder = false, classChange = false } = typeof options === 'boolean'
         ? { preserveStudentOrder: options }
         : options;
-    const studentListContainer = document.getElementById('award-stars-student-list');
-    if (!studentListContainer) return;
-    bindAwardCloudTips(studentListContainer);
+    const listContainer = document.getElementById('award-stars-student-list');
+    // While the old clouds leave, the coming draw reads whatever is true by then.
+    if (!listContainer || awardSkyChanging) return;
+    bindAwardCloudTips(listContainer);
 
-    const selectedClassId = state.get('globalSelectedClassId');
-    const allTeachersClasses = state.get('allTeachersClasses');
-
-    if (allTeachersClasses.length === 0) {
-        renderAwardEmptyState(studentListContainer, { icon: 'fa-chalkboard-teacher', title: 'Your sky is ready', line: 'Create your first class in Settings, under My Classes, and its heroes will float here.' });
-        renderTeacherBoonLaunchState(null);
-        renderAwardSkySummary(null);
+    const drawn = listContainer.childElementCount > 0;
+    const visit = !preserveStudentOrder && !classChange;
+    if (drawn && !visit && awardSkyShows === wantedAwardSky()) {
+        drawAwardSky(listContainer, false);
         return;
     }
+    if (!drawn || visit) {
+        arriveAwardSky(listContainer);
+        return;
+    }
+    awardSkyChanging = true;
+    hideAwardRollTip();
+    blowAwardCloudsAway(listContainer).catch(quietly('ui/tabs/award.js')).then(() => {
+        awardSkyChanging = false;
+        // A new class starts at the top of its sky.
+        const scroller = listContainer.closest('main');
+        if (scroller?.scrollTop && listContainer.getClientRects().length) scroller.scrollTo({ top: 0, behavior: 'instant' });
+        arriveAwardSky(listContainer);
+    });
+}
 
-    const selectedClass = selectedClassId ? allTeachersClasses.find(c => c.id === selectedClassId) : null;
-    if (selectedClass) {
-        renderTeacherBoonLaunchState(selectedClassId);
-        renderAwardStarsStudentList(selectedClassId, !preserveStudentOrder);
-    } else {
-        renderAwardClassPicker(studentListContainer, allTeachersClasses);
+function arriveAwardSky(listContainer) {
+    drawAwardSky(listContainer, true);
+    blowAwardCloudsIn(listContainer, whenCloudOpens());
+}
+
+function drawAwardSky(listContainer, fullRender) {
+    awardSkyShows = wantedAwardSky();
+    try {
+        if (awardSkyShows.startsWith('class:')) {
+            const classId = awardSkyShows.slice(6);
+            renderTeacherBoonLaunchState(classId);
+            drawAwardClass(listContainer, classId, fullRender);
+            return;
+        }
+        if (awardSkyShows === 'choose') renderAwardClassPicker(listContainer, state.get('allTeachersClasses'));
+        else renderAwardEmptyState(listContainer, { icon: 'fa-chalkboard-teacher', title: 'Your sky is ready', line: 'Create your first class in Settings, under My Classes, and its heroes will float here.' });
         renderTeacherBoonLaunchState(null);
+        renderAwardLessonNote(null);
         renderAwardSkySummary(null);
+    } catch (e) {
+        console.warn('Award tab: failed to draw the sky', e);
     }
 }
 
-export function renderAwardStarsStudentList(selectedClassId, fullRender = true) {
-    const listContainer = document.getElementById('award-stars-student-list');
-    if (!listContainer) return;
+/** For callers that name the class: the header's class is the one that counts, and no class shows the class clouds. */
+export function renderAwardStarsStudentList(_classId, fullRender = true) {
+    renderAwardStarsTab({ preserveStudentOrder: !fullRender });
+}
 
-    const renderContent = () => {
-        if (!selectedClassId) {
-            renderAwardLessonNote(null);
-            renderAwardEmptyState(listContainer, 'Choose a class from the header to award stars.');
-            renderAwardSkySummary(null);
-            return;
-        }
+function drawAwardClass(listContainer, selectedClassId, fullRender) {
+    ensureAwardVisualSession(selectedClassId);
 
-        ensureAwardVisualSession(selectedClassId);
-
-        let studentsInClass = getClassStudents(selectedClassId);
-
-        if (fullRender) {
-            for (let i = studentsInClass.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [studentsInClass[i], studentsInClass[j]] = [studentsInClass[j], studentsInClass[i]];
-            }
-            cacheAwardStudentOrder(selectedClassId, studentsInClass);
-        } else {
-            studentsInClass = sortStudentsByAwardOrder(selectedClassId, studentsInClass);
-        }
-
-        renderAwardSkySummary(selectedClassId);
-        renderAwardLessonNote(selectedClassId);
-
-        if (studentsInClass.length === 0) {
-            renderAwardEmptyState(listContainer, { icon: 'fa-user-plus', title: 'No heroes here yet', line: 'Add your students in Settings, under My Classes.' });
-            return;
-        }
-
-        const ctx = buildAwardClassContext(selectedClassId, studentsInClass);
-        const views = studentsInClass.map((s, index) => buildStudentCloudView(s, ctx, fullRender ? index : 0));
-        if (fullRender) {
-            patchAwardCloudList(listContainer, views, { entrance: true });
-            observeAwardFloat(listContainer);
-            syncAwardPhoneStage({ reset: true });
-            prepareAwardFx();
-        } else {
-            // Live updates (often another teacher's change) patch only the clouds that
-            // changed, so an open cloud never snaps shut or flashes under the teacher.
-            const hadCards = Boolean(listContainer.querySelector('.award-card-mount'));
-            patchAwardCloudList(listContainer, views);
-            syncAwardBoonButtons(ctx);
-            if (!hadCards) observeAwardFloat(listContainer);
-            syncAwardPhoneStage();
-        }
-
-        // Last month's Prodigy comes from the network on the first visit of a month:
-        // paint the clouds now, crown the prodigy when the answer lands.
-        const known = ctx.prodigySet;
-        void getReigningProdigyForClass(selectedClassId).then((prodigies) => {
-            if (state.get('globalSelectedClassId') !== selectedClassId) return;
-            const changed = [...prodigies].filter((id) => !known.has(id)).concat([...known].filter((id) => !prodigies.has(id)));
-            // A tie turns every winner into a Co-Prodigy, so a size change repaints them all.
-            if (prodigies.size !== known.size) changed.push(...prodigies);
-            new Set(changed).forEach((id) => refreshAwardCloud(id));
-        }).catch(quietly('ui/tabs/award.js'));
-
-        // Last month's Rising Star (crowned at the Ceremony): read once, then the comet lands.
-        const knownRising = ctx.risingStar?.id || null;
-        void getRisingStar(selectedClassId).then((star) => {
-            if (state.get('globalSelectedClassId') !== selectedClassId) return;
-            const id = star?.id || null;
-            if (id === knownRising) return;
-            [knownRising, id].filter(Boolean).forEach((sid) => refreshAwardCloud(sid));
-        }).catch(quietly('ui/tabs/award.js'));
-    };
+    let studentsInClass = getClassStudents(selectedClassId);
 
     if (fullRender) {
-        listContainer.classList.remove('fade-in');
-        listContainer.classList.add('fade-out');
-        setTimeout(() => {
-            try {
-                renderContent();
-            } catch (e) {
-                console.warn('Award tab: failed to render student list', e);
-            } finally {
-                listContainer.classList.remove('fade-out');
-                listContainer.classList.add('fade-in');
-            }
-        }, 120);
-    } else {
-        try {
-            renderContent();
-        } catch (e) {
-            console.warn('Award tab: failed to render student list', e);
+        for (let i = studentsInClass.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [studentsInClass[i], studentsInClass[j]] = [studentsInClass[j], studentsInClass[i]];
         }
+        cacheAwardStudentOrder(selectedClassId, studentsInClass);
+    } else {
+        studentsInClass = sortStudentsByAwardOrder(selectedClassId, studentsInClass);
     }
+
+    renderAwardSkySummary(selectedClassId);
+    renderAwardLessonNote(selectedClassId);
+
+    if (studentsInClass.length === 0) {
+        renderAwardEmptyState(listContainer, { icon: 'fa-user-plus', title: 'No heroes here yet', line: 'Add your students in Settings, under My Classes.' });
+        return;
+    }
+
+    const ctx = buildAwardClassContext(selectedClassId, studentsInClass);
+    const views = studentsInClass.map((s) => buildStudentCloudView(s, ctx));
+    if (fullRender) {
+        patchAwardCloudList(listContainer, views, { entrance: true });
+        observeAwardFloat(listContainer);
+        syncAwardPhoneStage({ reset: true });
+        prepareAwardFx();
+    } else {
+        // Live updates (often another teacher's change) patch only the clouds that
+        // changed, so an open cloud never snaps shut or flashes under the teacher.
+        const hadCards = Boolean(listContainer.querySelector('.award-card-mount'));
+        patchAwardCloudList(listContainer, views);
+        syncAwardBoonButtons(ctx);
+        if (!hadCards) observeAwardFloat(listContainer);
+        syncAwardPhoneStage();
+    }
+
+    // Last month's Prodigy comes from the network on the first visit of a month:
+    // paint the clouds now, crown the prodigy when the answer lands.
+    const known = ctx.prodigySet;
+    void getReigningProdigyForClass(selectedClassId).then((prodigies) => {
+        if (state.get('globalSelectedClassId') !== selectedClassId) return;
+        const changed = [...prodigies].filter((id) => !known.has(id)).concat([...known].filter((id) => !prodigies.has(id)));
+        // A tie turns every winner into a Co-Prodigy, so a size change repaints them all.
+        if (prodigies.size !== known.size) changed.push(...prodigies);
+        new Set(changed).forEach((id) => refreshAwardCloud(id));
+    }).catch(quietly('ui/tabs/award.js'));
+
+    // Last month's Rising Star (crowned at the Ceremony): read once, then the comet lands.
+    const knownRising = ctx.risingStar?.id || null;
+    void getRisingStar(selectedClassId).then((star) => {
+        if (state.get('globalSelectedClassId') !== selectedClassId) return;
+        const id = star?.id || null;
+        if (id === knownRising) return;
+        [knownRising, id].filter(Boolean).forEach((sid) => refreshAwardCloud(sid));
+    }).catch(quietly('ui/tabs/award.js'));
 }
 
 /** Redraws one hero's cloud in place (attendance changes, the prodigy crown arriving). */

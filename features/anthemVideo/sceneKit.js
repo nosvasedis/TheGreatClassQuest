@@ -4,6 +4,78 @@
 export const W = 1600;
 export const H = 900;
 
+export function lightning(cls, x, direction) {
+    const rand = seeded(x);
+    let path = 'M0 -50', branches = '';
+    let dx = 0;
+    for (let i = 0; i < 32; i++) {
+        dx += (rand() - .56) * 55;
+        const y = i * 14;
+        path += `L${f(dx)} ${y}`;
+        if (i % 6 === 2) {
+            branches += `M${f(dx)} ${y}`;
+            const sign = rand() > .5 ? 1 : -1;
+            branches += times(10, () => `l${f(sign * rand() * 27)} ${f(rand() * 30 - 7)}`);
+        }
+    }
+    return `<g transform="translate(${x} 0) scale(${direction} 1)" class="${cls}" fill="none" stroke-linejoin="round">
+        <path d="${path}" stroke="#c1b6ff" stroke-width="31" opacity=".16"/>
+        <path d="${path}" stroke="#d4d7ff" stroke-width="11" opacity=".56"/>
+        <path d="${path}" stroke="#fff" stroke-width="4"/>
+        <path d="${branches}" stroke="#fff6ff" stroke-width="2"/>
+    </g>`;
+}
+
+/** Interpolate successive poses on the audio clock, including after a seek.
+ * Each key is [seconds, ...channels]. Smoothstep eases into a held pose. */
+export function poses(keys) {
+    return t => {
+        const i = keys.findIndex(key => key[0] > t);
+        if (i <= 0) return keys[i === 0 ? 0 : keys.length - 1].slice(1);
+        const a = keys[i - 1], b = keys[i];
+        const u = (t - a[0]) / (b[0] - a[0]);
+        const k = u * u * (3 - 2 * u);
+        return a.slice(1).map((v, j) => v + (b[j + 1] - v) * k);
+    };
+}
+
+// Keep joint pivots in the parent's local SVG coordinates.
+export function joint(root, selector) {
+    const node = root.querySelector(selector);
+    let last;
+    return transform => {
+        if (transform !== last) node.setAttribute('transform', transform);
+        last = transform;
+    };
+}
+
+// Overscan keeps the painted edge outside the frame throughout the camera moves.
+export function paintedSky(src) {
+    return `<image class="avs-sky-art" href="${src}" x="-60" y="-35" width="1720" height="970" preserveAspectRatio="xMidYMid slice"/>`;
+}
+
+// A ribbon of light drawn in the same coordinate system as its subject.
+// Normalized lengths let long and short curves arrive on the same lyric.
+export function lightTrail(cue, path, color, duration, delay = 0) {
+    return `<g data-trail="${cue}" data-duration="${duration}" data-delay="${delay}"
+        fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="${color}"
+        stroke-dasharray="1 1" stroke-dashoffset="1" opacity="0">
+        <path pathLength="1" d="${path}" stroke-width="20" opacity=".12"/>
+        <path pathLength="1" d="${path}" stroke-width="7" opacity=".55"/>
+        <path pathLength="1" d="${path}" stroke-width="2.5" stroke="#fffde2"/>
+    </g>`;
+}
+
+export function starDial(radius, count, color) {
+    return `<g class="avs-dial" fill="${color}" stroke="${color}">
+        <circle r="${radius}" fill="none" stroke-width="1.5" opacity=".7"/>
+        <circle r="${radius - 9}" fill="none" stroke-dasharray="2 7"/>
+        ${times(count, i => `<g transform="rotate(${i * 360 / count}) translate(0 -${radius})">
+            ${i % 4 ? '<path d="M0 -5V5" stroke-width="2"/>' : '<path d="M0 -17 Q2 -2 9 0 Q2 2 0 17 Q-2 2 -9 0 Q-2 -2 0 -17"/>'}
+        </g>`)}
+    </g>`;
+}
+
 /** Deterministic random numbers (mulberry32). */
 export function seeded(seed = 1) {
     let a = seed >>> 0;

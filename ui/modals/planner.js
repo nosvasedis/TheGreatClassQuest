@@ -1,14 +1,12 @@
 // /ui/modals/planner.js
-import '../../styles/quest_events.css';
-import { paintDayScene, dayCardHtml, specialDayFor, dayLook } from '../daySceneHeader.js';
+import { paintDayScene, turnDayPages, dayCardHtml, specialDayFor, dayLook } from '../daySceneHeader.js';
 import { raidDayBannerHtml, wireRaidClicks } from '../tabs/raidCalendar.js';
 import * as constants from '../../constants.js';
-import '../../styles/planner_panes.css';
 import { treasureNameFor } from '../../features/dayTreasureCore.mjs';
 import { treasureDayNear, treasureForSpecial, lessonClassIdsOn, eventWindow, isTreasureOpened, shortDay } from '../../features/dayTreasureDays.js';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
-import { showAnimatedModal, setCurrentlySelectedDayCell, getCurrentlySelectedDayCell } from './base.js';
+import { showAnimatedModal, hideModal, setCurrentlySelectedDayCell, getCurrentlySelectedDayCell } from './base.js';
 import { describeLessonChange } from '../../features/lessonChangesCore.mjs';
 import { lessonReasonHtml, lessonRouteHtml, noLessonStampHtml, makeupTagHtml, extraTagHtml } from '../lessonChangeMarks.js';
 import { QUEST_DEFINITIONS, normalizeQuestType, isSchoolWideModifierType } from '../../features/specialQuestEngine.js';
@@ -128,8 +126,8 @@ function renderPlannerGlance(dateString) {
     const holidayStory = agenda.isNoSchool && agenda.holiday
         ? dayCardHtml({ ...(special || { name: agenda.holidayLabel || 'Holiday', icon: agenda.holidayIcon || '📅', theme: agenda.theme || 'break' }), closed: true }, {
             tip: agenda.holiday.official
-                ? 'The school calendar closes this day. Teaching anyway? Add a one-time lesson below, or the School Office can open the school for the day.'
-                : 'A School Office break. Teaching anyway? Add a one-time lesson below.',
+                ? 'The school calendar closes this day. Teaching anyway? Add a one-time lesson, or the School Office can open the school for the day.'
+                : 'A School Office break. Teaching anyway? Add a one-time lesson.',
         })
         : (!agenda.isNoSchool && special?.key
             ? dayCardHtml({ ...special, closed: false }, special.kind === 'closure' || special.kind === 'local'
@@ -137,7 +135,7 @@ function renderPlannerGlance(dateString) {
                 : (agenda.classes.length ? {} : { eyebrow: 'No lessons on this day' }))
             : '');
     const statsHtml = agenda.isNoSchool
-        ? (holidayStory ? '' : `<span class="qc-glance__holiday"><span aria-hidden="true">${escapeHtml(agenda.holidayIcon || '📅')}</span> ${escapeHtml(agenda.holidayLabel || 'No School')} — no regular lessons</span>`)
+        ? (holidayStory ? '' : `<span class="qc-glance__holiday"><span aria-hidden="true">${escapeHtml(agenda.holidayIcon || '📅')}</span> ${escapeHtml(agenda.holidayLabel || 'No School')}: no regular lessons</span>`)
         : [
             stat('lessons', '<i class="fas fa-school"></i>', agenda.classes.length, agenda.classes.length === 1 ? 'lesson' : 'lessons'),
             agenda.classes.length && mine !== agenda.classes.length ? stat('mine', '<i class="fas fa-user"></i>', mine, 'yours') : '',
@@ -225,7 +223,9 @@ export function openDayPlannerModal(dateString, dayCell, options = {}) {
     const previousTab = modal?.classList.contains('day-planner--event') ? 'event' : 'schedule';
     const day = paintDayHeader('day-planner', dateString);
     document.getElementById('day-planner-title').innerText = day.toLocaleDateString('en-GB', { weekday: 'long', month: 'long', day: 'numeric' });
+    const previousDate = wasOpen ? modal.dataset.date : '';
     modal.dataset.date = dateString;
+    modal.querySelector('.qd-seal')?.remove();
 
     document.getElementById('quest-event-form').reset();
     document.getElementById('quest-event-date').value = dateString;
@@ -240,14 +240,25 @@ export function openDayPlannerModal(dateString, dayCell, options = {}) {
     const wantedTab = options.tab || (wasOpen ? previousTab : 'schedule');
     switchDayPlannerTab(past ? 'schedule' : wantedTab);
     if (!wasOpen) showAnimatedModal('day-planner-modal');
+    else turnDayPages(modal, previousDate, dateString);
+}
+
+/** Saved: a seal lands on the page, and then the book closes. */
+export function sealDayPlanner(text = 'On the calendar!') {
+    const shell = document.querySelector('#day-planner-modal .qd');
+    if (!shell || shell.closest('.hidden')) return;
+    shell.querySelector('.qd-seal')?.remove();
+    shell.insertAdjacentHTML('beforeend', `<div class="qd-seal" role="status"><i class="fas fa-circle-check" aria-hidden="true"></i>${escapeHtml(text)}</div>`);
+    setTimeout(() => {
+        shell.querySelector('.qd-seal')?.remove();
+        hideModal('day-planner-modal');
+    }, 950);
 }
 
 export function switchDayPlannerTab(tabName) {
     const modal = plannerModal();
     if (tabName === 'event' && modal?.dataset.date && isPastDate(modal.dataset.date)) tabName = 'schedule';
     modal?.classList.toggle('day-planner--event', tabName === 'event');
-    const kicker = document.getElementById('day-planner-kicker');
-    if (kicker) kicker.textContent = tabName === 'event' ? 'Summon a Quest Event' : "This day's lessons";
 
     document.querySelectorAll('.day-planner-tab-btn').forEach(btn => {
         const isSelected = btn.dataset.tab === tabName;
@@ -327,7 +338,7 @@ function renderTreasureOffer(dateString) {
         <span class="qe-treasure__bits" aria-hidden="true">${look.particles.slice(0, 4).map((p, i) => `<span style="--x:${66 + i * 8}%;--y:${4 + (i % 2) * 6}%;--d:${i * 0.9}s">${escapeHtml(p)}</span>`).join('')}</span>
         <header class="quest-event-section__head">
             <span class="quest-event-section__badge" aria-hidden="true">${escapeHtml(special.icon)}</span>
-            <p class="quest-event-kicker">${escapeHtml(special.name)}${isSpecialDay ? " · this day's own event" : ` · ${escapeHtml(shortDay(specialIso))}, ${escapeHtml(relativeDays(viewIso, specialIso))}`}</p>
+            <p class="quest-event-kicker">${escapeHtml(special.name)}${isSpecialDay ? ", this day's own event" : `, ${escapeHtml(shortDay(specialIso))}, ${escapeHtml(relativeDays(viewIso, specialIso))}`}</p>
             <h3>${escapeHtml(name)}</h3>
             <p>A chest of Gold for each class, opened together on the projector. Every hero finds something, and one may find the Hoard. ${escapeHtml(whyDays)}</p>
         </header>
@@ -378,8 +389,8 @@ function applyQuestEventClassScope(type) {
     allClasses.classList.toggle('hidden', !schoolWide);
     if (footnote) {
         footnote.textContent = schoolWide
-            ? 'A school-wide event. It applies to every class on this day, so there is nothing to pick.'
-            : 'Select one or more classes. Special Quests are stored separately per class.';
+            ? 'It counts for every class on this day.'
+            : 'Pick one class or more.';
     }
 }
 
@@ -388,6 +399,8 @@ export function selectQuestEventType(type) {
     if (!select) return;
     select.value = type || '';
     select.dispatchEvent(new Event('change', { bubbles: true }));
+    // Next thing to decide: bring it into view, the choice itself stays marked above it.
+    if (type) document.querySelector('.quest-event-section--who')?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
 }
 
 export function toggleQuestEventClass(classId) {
@@ -469,7 +482,7 @@ function renderScheduleManagerList(dateString) {
             <div class="schedule-empty">
                 <div class="schedule-empty__icon">${special ? escapeHtml(special.icon) : '<i class="fas fa-feather-pointed"></i>'}</div>
                 <p>${special?.closed ? `${escapeHtml(special.name)}: the hall is resting.` : 'The hall is quiet.'}</p>
-                <span>No lessons on this day. Need one? Add a one-time lesson below.</span>
+                <span>No lessons on this day.</span>
             </div>`;
         if (summaryEl) summaryEl.innerHTML = '';
     } else {
@@ -553,8 +566,6 @@ function renderScheduleManagerList(dateString) {
         const ends = classesOnDay.map(c => c.timeEnd).filter(Boolean).sort();
         if (summaryEl) {
             summaryEl.innerHTML = `
-                <span><strong>${classesOnDay.length}</strong> ${classesOnDay.length === 1 ? 'lesson' : 'lessons'}</span>
-                ${mine.length !== classesOnDay.length ? `<span><strong>${mine.length}</strong> yours</span>` : ''}
                 ${starts.length ? `<span><i class="fas fa-clock" aria-hidden="true"></i> ${escapeHtml(starts[0])}–${escapeHtml(ends[ends.length - 1] || '')}</span>` : ''}`;
         }
     }

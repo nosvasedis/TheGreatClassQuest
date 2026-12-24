@@ -1,10 +1,10 @@
 /* ── The Crystal Sky: the view above the Team Quest map ──────────────────
    features/questWorld/crystalSky.mjs draws it; features/worldMap.js moves between
-   the land and the sky by `translate` (data-view, .is-vista-moving). Only
+   the land and the sky, through the Portal (vistaFlight.js, .is-vista-moving). Only
    transform, translate and opacity ever move; each moving piece is its own small
    element. Lite keeps the islands' slow bob and the Portal's turn. */
 
-:is(.tq-skyrealm, .tq-vista-veil) {
+.tq-skyrealm {
     --tqs-top: #6f9fe6;
     --tqs-mid: #a9b8f5;
     --tqs-low: color-mix(in srgb, #f3d4f2 72%, var(--wx-sky-1, #bfe6ff));
@@ -20,13 +20,13 @@
     position: absolute;
     inset: 0;
     z-index: 2;
-    translate: 0 -100%;
     visibility: hidden;
+    overflow: hidden;
     background: linear-gradient(180deg, var(--tqs-top) 0%, var(--tqs-mid) 48%, var(--tqs-low) 86%);
     pointer-events: none;
 }
 
-.tq-living-map:is([data-light='dawn'], [data-light='golden']) :is(.tq-skyrealm, .tq-vista-veil) {
+.tq-living-map:is([data-light='dawn'], [data-light='golden']) .tq-skyrealm {
     --tqs-top: #6774c8;
     --tqs-mid: #d99fca;
     --tqs-low: #ffd2a1;
@@ -36,7 +36,7 @@
     --tqs-cloud-c: #f7c9d8;
 }
 
-.tq-living-map[data-light='twilight'] :is(.tq-skyrealm, .tq-vista-veil) {
+.tq-living-map[data-light='twilight'] .tq-skyrealm {
     --tqs-top: #1f2463;
     --tqs-mid: #5d4597;
     --tqs-low: #d68ab8;
@@ -47,7 +47,7 @@
     --tqs-cloud-c: #b49ad9;
 }
 
-.tq-living-map[data-light='night'] :is(.tq-skyrealm, .tq-vista-veil) {
+.tq-living-map[data-light='night'] .tq-skyrealm {
     --tqs-top: #0b0f2e;
     --tqs-mid: #23205a;
     --tqs-low: #4a3484;
@@ -58,29 +58,48 @@
     --tqs-cloud-c: #7c6ab8;
 }
 
-/* Which view shows: the land, the sky, or both while the camera moves. */
-.tq-living-map[data-view='sky'] .tq-skyrealm { translate: none; visibility: visible; pointer-events: auto; }
-.tq-living-map.is-vista-moving .tq-skyrealm { visibility: visible; }
+/* Which view shows: they change places under cover of the Portal's light. */
+.tq-living-map[data-view='sky'] .tq-skyrealm { visibility: visible; pointer-events: auto; }
+.tq-living-map[data-view='sky'] .tq-stage { visibility: hidden; }
+.tq-living-map.is-vista-moving .tq-stage { will-change: scale; }
+/* The view a journey leads to, drawn ahead of time and all but unseen. */
+.tq-living-map.is-vista-ready[data-view='land'] .tq-skyrealm { visibility: visible; opacity: 0.01; pointer-events: none; }
+.tq-living-map.is-vista-ready[data-view='sky'] .tq-stage { visibility: visible; z-index: 3; opacity: 0.01; pointer-events: none; }
 
-/* The veil of cloud the camera flies through (moved by worldMap.js setView). */
-.tq-vista-veil {
-    position: absolute;
-    left: -4%;
-    right: -4%;
-    top: 0;
-    height: 72%;
-    z-index: 3;
-    visibility: hidden;
-    opacity: 0;
-    pointer-events: none;
+/* ── The journey through the Portal (vistaFlight.js): a layer that lives for two seconds ── */
+.tq-warp { position: absolute; inset: 0; z-index: 7; overflow: hidden; pointer-events: none; }
+.tq-warp > * { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.tq-warp__light {
+    width: 60%;
+    aspect-ratio: 1;
+    margin: -30% 0 0 -30%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, #e6d2ff, #a98bf7 16%, #7a5ce4 34%, #5238bd 58%, rgba(108, 82, 224, 0.92) 68%, rgba(196, 160, 255, 0.72) 80%, rgba(150, 225, 255, 0.34) 90%, transparent);
 }
-.tq-vista-veil svg { display: block; width: 100%; height: 100%; }
-.tq-living-map.is-vista-moving .tq-vista-veil { visibility: visible; will-change: translate, opacity; }
-.tq-living-map[data-view='sky'] .tq-stage { translate: 0 100%; visibility: hidden; }
-.tq-living-map.is-vista-moving .tq-stage { visibility: visible; }
-.tq-living-map.is-vista-moving :is(.tq-stage, .tq-skyrealm, .tqs-far) { will-change: translate; }
+.tq-warp__ring {
+    width: 34%;
+    aspect-ratio: 1;
+    margin: -17% 0 0 -17%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, transparent 72%, rgba(255, 255, 255, 0.9) 80%, rgba(196, 160, 255, 0.75) 87%, rgba(120, 225, 255, 0.35) 94%, transparent);
+}
+.tq-warp__core { width: 56%; aspect-ratio: 1; margin: -28% 0 0 -28%; }
+.tq-warp__rays { width: 0; height: 0; }
+.tq-warp__ray {
+    position: absolute;
+    left: 0;
+    top: -0.14rem;
+    width: calc(16rem + var(--n) * 5rem);
+    height: 0.28rem;
+    border-radius: 1rem;
+    background: linear-gradient(90deg, transparent, rgba(214, 190, 255, 0.8) 60%, #fff);
+    transform: rotate(var(--turn)) translateX(calc(9rem + var(--n) * 4rem));
+    transform-origin: 0 50%;
+}
+.tq-warp__cloud { width: 46%; margin: -11.5% 0 0 -23%; }
+.tq-warp__cloud:not([src]) { visibility: hidden; }
 .tq-living-map:is([data-view='sky'], .is-vista-moving) :is(.tq-lantern-light, .tq-dust) { visibility: hidden; }
-.tq-living-map.is-vista-moving :is(.tq-popover, .tq-tip) { visibility: hidden; }
+.tq-living-map.is-vista-moving :is(.tq-popover, .tq-tip, .tq-skyward) { visibility: hidden; }
 
 .tqs-far,
 .tqs-mid,
@@ -95,13 +114,14 @@
 .tq-skyrealm [data-qw-prop]:not([src], [href]) { visibility: hidden; }
 .tq-skyrealm img[data-qw-prop] { display: block; width: 100%; height: auto; user-select: none; }
 /* The hour colours them: warm at the day's ends, moonlit after dark. */
-.tq-living-map:is([data-light='dawn'], [data-light='golden']) .tq-skyrealm :is(.tqs-isle, .tqs-moon, .tqs-bridge, .tqs-palace, .tqs-clouds, .tqs-fringe) > img { filter: sepia(0.22) saturate(1.2) hue-rotate(-12deg); }
-.tq-living-map[data-light='twilight'] .tq-skyrealm :is(.tqs-isle, .tqs-palace, .tqs-clouds, .tqs-fringe) > img { filter: brightness(0.86) saturate(0.96) hue-rotate(4deg); }
+.tq-living-map:is([data-light='dawn'], [data-light='golden']) .tq-skyrealm :is(.tqs-isle, .tqs-moon, .tqs-bridge, .tqs-palace, .tqs-clouds) > img { filter: sepia(0.22) saturate(1.2) hue-rotate(-12deg); }
+.tq-living-map[data-light='twilight'] .tq-skyrealm :is(.tqs-isle, .tqs-palace, .tqs-clouds) > img { filter: brightness(0.86) saturate(0.96) hue-rotate(4deg); }
 .tq-living-map[data-light='night'] .tq-skyrealm :is(.tqs-isle, .tqs-palace) > img { filter: brightness(0.78); }
-.tq-living-map[data-light='night'] .tq-skyrealm :is(.tqs-clouds, .tqs-fringe) > img { filter: brightness(0.6) sepia(1) hue-rotate(205deg) saturate(2) brightness(0.72); }
+.tq-living-map[data-light='night'] .tq-skyrealm :is(.tqs-clouds) > img { filter: brightness(0.66) sepia(1) hue-rotate(205deg) saturate(1.9) brightness(0.98); }
 
 /* ── Far: stars, aurora, the Crown's glow ── */
-.tqs-stars { position: absolute; inset: 0; width: 100%; height: 100%; fill: #fff; opacity: var(--tqs-star); }
+.tqs-heavens { position: absolute; inset: 0; width: 100% !important; height: 100% !important; opacity: 0; transition: opacity 700ms ease; }
+.tqs-heavens.is-painted { opacity: 1; }
 
 .tqs-twinkle {
     position: absolute;
@@ -143,25 +163,8 @@
 
 .tq-living-map[data-fx='full'][data-view='sky']:is([data-light='night'], [data-light='twilight']) .tqs-shooting { animation: tqs-shoot 9s ease-in 2s infinite; }
 
-/* Soft beams of light from high up (day and golden hour). */
-.tqs-rays {
-    position: absolute;
-    left: 58%;
-    top: -8%;
-    width: 130%;
-    aspect-ratio: 1;
-    translate: -50% -50%;
-    background: repeating-conic-gradient(from 160deg at 50% 50%, rgba(255, 255, 255, 0.2) 0deg 4deg, rgba(255, 255, 255, 0) 4deg 13deg);
-    -webkit-mask: radial-gradient(closest-side, #000 20%, transparent 95%);
-    mask: radial-gradient(closest-side, #000 20%, transparent 95%);
-    opacity: 0.7;
-}
-
-.tq-living-map:is([data-light='twilight'], [data-light='night']) .tqs-rays { display: none; }
-
 /* ── Mid: sky islands, the Moonstep crescent, the comet ── */
 .tqs-isle { position: absolute; display: block; }
-.tqs-isle--far { opacity: 0.7; }
 .tq-living-map:not([data-calm='1']) .tqs-isle { animation: tqs-bob var(--bob, 8s) ease-in-out var(--delay, 0s) infinite alternate; }
 .tqs-isle img { position: relative; }
 .tqs-fall {
@@ -178,7 +181,7 @@
 .tq-living-map[data-fx='full']:not([data-calm='1']) .tqs-shard { animation: tqs-shard 6s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.9s); }
 
 .tqs-stone.is-lit .tqs-stone__star { filter: brightness(1.18) saturate(1.5); }
-.tqs-moon { position: absolute; width: 13.5%; display: block; }
+.tqs-moon { position: absolute; width: 14.5%; display: block; }
 .tq-living-map:not([data-calm='1']) .tqs-moon { animation: tqs-bob 7s ease-in-out -2s infinite alternate; }
 
 .tqs-comet { position: absolute; width: 12%; height: 0; display: block; transform: rotate(32deg); transform-origin: 0 0; }
@@ -203,17 +206,15 @@
 .tqs-cloud-stop--mid { stop-color: var(--tqs-cloud-b); }
 .tqs-cloud-stop--low { stop-color: var(--tqs-cloud-c); }
 
-/* Clouds hanging under the sky: seen only while the camera passes between the land and the sky. */
-.tqs-fringe {
+/* The hour's blush over the whole sea of clouds. */
+.tqs-blush {
     position: absolute;
-    left: -3%;
-    right: -3%;
-    top: 99%;
-    height: 22%;
-    display: block;
+    inset: 74% 0 0;
+    background: linear-gradient(180deg, transparent, var(--tqs-blush, rgba(255, 196, 240, 0.4)) 45%, var(--tqs-blush-low, rgba(196, 176, 255, 0.55)));
 }
-
-.tqs-fringe img { transform: scaleY(-1); }
+.tq-living-map:is([data-light='dawn'], [data-light='golden']) .tqs-blush { --tqs-blush: rgba(255, 172, 176, 0.34); --tqs-blush-low: rgba(214, 120, 190, 0.42); }
+.tq-living-map[data-light='twilight'] .tqs-blush { --tqs-blush: rgba(196, 110, 200, 0.36); --tqs-blush-low: rgba(76, 48, 150, 0.55); }
+.tq-living-map[data-light='night'] .tqs-blush { --tqs-blush: rgba(120, 90, 220, 0.12); --tqs-blush-low: rgba(40, 26, 112, 0.42); }
 
 /* A soft haze where the sky meets the cloud sea. */
 .tqs-haze {
@@ -221,8 +222,8 @@
     left: 0;
     right: 0;
     bottom: 0;
-    height: 38%;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0), color-mix(in srgb, var(--tqs-cloud-b) 70%, transparent));
+    height: 26%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0), color-mix(in srgb, var(--tqs-cloud-b) 60%, transparent));
 }
 .tq-living-map[data-fx='full']:not([data-calm='1']) .tqs-clouds { animation: tqs-drift 16s ease-in-out infinite alternate; }
 .tq-living-map[data-fx='full'] .tqs-clouds--mid { animation-duration: 21s; animation-direction: alternate-reverse; }
@@ -275,10 +276,32 @@
 /* ── The Way ── */
 .tqs-way { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .tqs-way path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.tqs-way__shade { stroke: rgba(40, 20, 100, 0.22); stroke-width: 9; }
-.tqs-way__trail { stroke: rgba(255, 255, 255, 0.92); stroke-width: 3.4; stroke-dasharray: 1 14; }
-.tqs-way__glow { stroke: rgba(255, 228, 150, 0.5); stroke-width: 16; }
-.tqs-way__lit { stroke: #ffd36e; stroke-width: 4.5; }
+/* A ribbon of light, not a road: mist, a clear edge, starlight along its heart. */
+.tqs-way__mist { stroke: rgba(255, 255, 255, 0.26); stroke-width: 42; }
+.tqs-way__shade { stroke: rgba(250, 244, 255, 0.62); stroke-width: 17; }
+.tqs-way__trail { stroke: #a583f0; stroke-width: 5; stroke-dasharray: 0.5 14; }
+.tqs-way__glow { stroke: rgba(255, 214, 120, 0.34); stroke-width: 36; }
+.tqs-way__gold { stroke: rgba(255, 205, 92, 0.72); stroke-width: 15; }
+.tqs-way__lit { stroke: #fffbe6; stroke-width: 5; }
+.tq-living-map[data-light='night'] .tqs-way__mist { stroke: rgba(190, 170, 255, 0.16); }
+
+/* A spark that climbs the lit Way (vistaFlight.js#runWayLights). */
+.tqs-spark {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 4%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, #fff 0 16%, rgba(255, 240, 186, 0.9) 30%, rgba(255, 206, 110, 0.35) 58%, transparent);
+    pointer-events: none;
+}
+
+/* Whales swim, lights float up from the clouds. */
+.tqs-whale { position: absolute; display: block; }
+.tq-living-map:not([data-calm='1']) .tqs-whale { animation: tqs-swim var(--bob) ease-in-out var(--delay) infinite alternate; }
+.tqs-mote { position: absolute; display: block; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, #fff 0 24%, rgba(255, 232, 170, 0.75) 45%, transparent); opacity: 0; }
+.tq-living-map[data-fx='full']:not([data-calm='1'])[data-view='sky'] .tqs-mote { animation: tqs-float-up var(--bob) linear var(--delay) infinite; }
 
 .tqs-stone__halo { fill: url(#tqs-halo); opacity: 0; }
 .tqs-stone.is-lit .tqs-stone__halo { opacity: 0.85; }
@@ -330,100 +353,74 @@
 .tq-sky-tokens { z-index: 4; }
 
 /* ── The way up (on the land, beside the Portal) and the way back down ── */
-.tq-skyward {
+/* Both are one small dot of glass; under the hand (or the focus) it says where it leads. */
+.tq-skygo {
     position: absolute;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.3rem 0.8rem 0.34rem 0.4rem;
-    translate: -50% -50%;
-    --mb-face: linear-gradient(180deg, #a07bff, #6a3fdc 50%, #3f1f9c);
-    --mb-edge: #23104f;
+    display: block;
+    width: 1.7em;
+    height: 1.7em;
+    padding: 0;
+    color: #fff;
+    border: 0;
     border-radius: 999px;
-    font-size: clamp(0.85rem, 1.15vw, 1.05rem);
-    font-weight: 700;
-    text-shadow: 0 1.5px 0 var(--mb-edge);
+    background: none;
+    font-family: var(--gcq-font-title);
+    font-size: clamp(0.8rem, 1vw, 0.98rem);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
     pointer-events: auto;
-    transition: opacity 320ms ease var(--in, 0ms), scale 200ms cubic-bezier(0.3, 1.5, 0.5, 1);
+    transition: opacity 260ms ease, scale 260ms cubic-bezier(0.3, 1.5, 0.5, 1);
 }
+/* A finger needs more room than the dot shows. */
+.tq-skygo::after { content: ''; position: absolute; inset: -0.75em; border-radius: 50%; }
 
-/* It arrives with the map's other buttons, once the scroll lies open, and leaves with them. */
-.tq-living-map.is-settled .tq-skyward { --in: 480ms; }
-.tq-living-map:not(.is-settled) .tq-skyward { opacity: 0; scale: 0.7; pointer-events: none; transition-duration: 180ms; }
-@starting-style { .tq-living-map.is-settled .tq-skyward { opacity: 0; } }
-
-.tq-skyward:hover,
-.tq-skyward:focus-visible { scale: 1.08; }
-.tq-skyward:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-
-.tq-skyward__chevrons {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 1.55em;
-    height: 1.55em;
-    color: #3b1d00;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #fff3c4, #f5b70b);
-    overflow: hidden;
-}
-
-.tq-skyward__chevrons .tq-icon { grid-area: 1 / 1; font-size: 1em; }
-.tq-skyward__chevrons .tq-icon:last-child { opacity: 0; }
-.tq-living-map:not([data-calm='1']) .tq-skyward__chevrons .tq-icon { animation: tqs-chevron 1.6s ease-in-out infinite; }
-.tq-living-map:not([data-calm='1']) .tq-skyward__chevrons .tq-icon:last-child { animation-delay: -0.8s; }
-
-.tq-skyward__crests { display: inline-flex; }
-.tq-skyward__crest {
-    display: grid;
-    place-items: center;
-    width: 1.5em;
-    height: 1.5em;
-    margin-left: -0.4em;
-    border: 1.5px solid #fff3c4;
-    border-radius: 50%;
-    background: #fff;
-    font-size: 1em;
-    letter-spacing: 0;
-}
-
-.tq-skyward__crest:first-child { margin-left: 0; }
-.tq-skyward__crest.is-mine { border-color: #60a5fa; box-shadow: 0 0 0 1.5px #2563eb; }
-.tq-skyward__crest--more { color: #4338ca; font-size: 0.7em; font-weight: 800; }
-
-.tq-landward {
+.tq-skygo__dot {
     position: absolute;
-    left: 2.4%;
-    bottom: 3.4%;
-    z-index: 6;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    height: 3.1rem;
-    padding: 0 1.1rem 0 0.6rem;
-    border-radius: 1.05rem;
-    font-size: clamp(0.95rem, 1.2vw, 1.1rem);
-    font-weight: 700;
-    text-shadow: 0 1.5px 0 var(--mb-edge);
-    transition: scale 200ms cubic-bezier(0.3, 1.5, 0.5, 1);
-}
-
-.tq-landward__chevron {
+    inset: 0;
+    z-index: 1;
     display: grid;
     place-items: center;
-    width: 1.65em;
-    height: 1.65em;
-    color: #4a2408;
-    border: 1.5px solid #8a5210;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 28%, #fff3c4, #f7cf6b 55%, #dc9a24);
+    background: rgba(74, 48, 158, 0.6);
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.8), 0 0.12em 0.4em rgba(30, 12, 84, 0.3);
+    transition: background-color 200ms ease;
 }
-.tq-landward:is(:hover, :focus-visible) .tq-icon { translate: 0 0.1rem; }
-.tq-landward .tq-icon { transition: translate 180ms ease; }
+.tq-skygo__dot .tq-icon { width: 0.9em; height: 0.9em; transition: translate 220ms ease; }
 
-.tq-landward:hover,
-.tq-landward:focus-visible { scale: 1.06; }
-.tq-landward:focus-visible { outline: 3px solid #8b5cf6; outline-offset: 2px; }
+/* The word: always laid out, shown through a window that widens. */
+.tq-skygo__word {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    color: #46239a;
+    background: rgba(255, 255, 255, 0.94);
+    font-size: 0.88em;
+    white-space: nowrap;
+    opacity: 0;
+    transition: clip-path 280ms cubic-bezier(0.25, 0.9, 0.3, 1), opacity 140ms ease;
+}
+.tq-skyward .tq-skygo__word { right: 0.95em; padding: 0 1.3em 0 0.8em; border-radius: 999px 0 0 999px; clip-path: inset(0 0 0 100%); }
+.tq-landward .tq-skygo__word { left: 0.95em; padding: 0 0.8em 0 1.3em; border-radius: 0 999px 999px 0; clip-path: inset(0 100% 0 0); }
+.tq-skygo:is(:hover, :focus-visible) .tq-skygo__word { clip-path: inset(0); opacity: 1; }
+.tq-skygo:is(:hover, :focus-visible) .tq-skygo__dot { background-color: #6d4bd8; }
+.tq-skyward:is(:hover, :focus-visible) .tq-icon { translate: 0 -0.1em; }
+.tq-landward:is(:hover, :focus-visible) .tq-icon { translate: 0 0.1em; }
+.tq-skygo:active { scale: 0.92; }
+.tq-skygo:focus-visible { outline: none; }
+.tq-skygo:focus-visible .tq-skygo__dot { outline: 3px solid #fff; outline-offset: 0.2em; }
+
+.tq-landward { left: 2.6%; bottom: 4.4%; z-index: 6; }
+
+/* The way up keeps out of sight until the hand comes near the top of the map (or Tab finds it).
+   A screen without a mouse has no hand to wait for: there it stays, quietly. */
+.tq-skyward { margin: -0.85em 0 0 -0.85em; }
+.tq-living-map.is-settled:not(.is-near-top) .tq-skyward:not(:focus-visible) { opacity: 0; scale: 0.7; pointer-events: none; }
+@media (hover: none) {
+    .tq-living-map.is-settled:not(.is-near-top, .is-race-ahead, .is-journey-show) .tq-skyward:not(:focus-visible) { opacity: 0.8; scale: 1; pointer-events: auto; }
+}
+.tq-living-map:not(.is-settled) .tq-skyward { opacity: 0; scale: 0.7; pointer-events: none; transition-duration: 180ms; }
 
 /* ── The opening: the paper shows the sky's ink sketch, then its colours bloom ── */
 .tq-living-map__ink-sky { display: none; position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -434,7 +431,7 @@
 .tq-living-map[data-view='sky'] .tqs-way-slot { transition: opacity 600ms ease; }
 
 /* ── Aurora Bridge (175%) ─────────────────────────────────────────────── */
-.tqs-bridge { position: absolute; width: 20%; display: block; }
+.tqs-bridge { position: absolute; width: 31.25%; display: block; }
 .tq-living-map[data-fx='full']:not([data-calm='1']) .tqs-bridge { animation: tqs-bridge 4.5s ease-in-out infinite alternate; }
 
 /* ── The Celestial Palace (200%) ──────────────────────────────────────── */
@@ -507,7 +504,8 @@
 @keyframes tqs-beam { from { opacity: 0.55; } to { opacity: 0.95; } }
 @keyframes tqs-lead { from { opacity: 0.55; transform: scale(0.8); } to { opacity: 1; transform: scale(1.25); } }
 @keyframes tqs-comet { from { transform: translate3d(-6%, 0, 0); opacity: 0.75; } to { transform: translate3d(4%, 0, 0); opacity: 1; } }
-@keyframes tqs-chevron { 0% { transform: translateY(70%); opacity: 0; } 35%, 65% { transform: none; opacity: 1; } 100% { transform: translateY(-70%); opacity: 0; } }
+@keyframes tqs-swim { from { transform: translate3d(22%, 6%, 0) rotate(-2deg); } to { transform: translate3d(-26%, -8%, 0) rotate(2.5deg); } }
+@keyframes tqs-float-up { from { transform: translate3d(0, 0, 0) scale(0.6); opacity: 0; } 15% { opacity: 0.95; } 70% { opacity: 0.7; } to { transform: translate3d(180%, -2600%, 0) scale(1); opacity: 0; } }
 @keyframes tqs-shoot {
     0%, 86% { opacity: 0; transform: rotate(-24deg) translateX(0) scaleX(0.3); }
     90% { opacity: 1; }

@@ -54,24 +54,24 @@ test('only recorded virtues reach the page, grouped as moments; corrections, cur
     assert.match(systemPrompt, /Never do a roll call/);
 });
 
-test('homework set today is forward-looking, never "learned today"; unit, guilds and identities are optional background', () => {
+test('homework set today is forward-looking, never "learned today"; guilds and identities are optional background', () => {
     const context = buildAdventureLogContext(base({
         nextLessonDate: '05-10-2026',
         assignments: [row({ createdAt: new Date(2026, 9, 2), text: 'Grammar photocopy, Activity Book p.124-125' })],
         learnedToday: { items: [{ source: 'homework', label: 'Next quest: Grammar photocopy' }, { source: 'trial', label: 'Dictation: Animals' }], words: ['plant'] },
-        classData: { id: 'class-1', name: 'The B Explorers', questLevel: 'B', bookPlan: { history: [{ date: '2026-09-28', bookId: 'cpp1', bookTitle: 'Primary Path 1', unit: '7', theme: 'Why do we need plants and animals?' }, { date: '2026-10-02', bookId: 'cpp1', unit: '7', page: '124' }] } },
+        classData: { id: 'class-1', name: 'The B Explorers', questLevel: 'B' },
         students: [row({ id: 'a', name: 'Anna', guildId: 'owl', guildName: 'Owl Wisdom' }), row({ id: 'b', name: 'Ben' })],
         questProgress: { pct: 88.6 }
     }));
     assert.deepEqual(context.sections.homework.items, [{ text: 'Grammar photocopy, Activity Book p.124-125', dueOn: '2026-10-05' }]);
     assert.equal(context.sections.learning.items.length, 0);
-    assert.equal(context.sections.currentUnit.items[0].theme, 'Why do we need plants and animals?');
+    assert.ok(!('currentUnit' in context.sections), 'the app never says which unit a class is in');
     const required = requiredAdventureSections(context);
     assert.ok(required.includes('homework'));
-    for (const key of ['attendance', 'currentUnit', 'classQuest', 'journey', 'upcoming', 'atmosphere', 'continuity', 'learning']) assert.ok(!required.includes(key), key);
+    for (const key of ['attendance', 'classQuest', 'journey', 'upcoming', 'atmosphere', 'continuity', 'learning']) assert.ok(!required.includes(key), key);
     assert.doesNotMatch(JSON.stringify(context), /guildsRepresented|Owl Wisdom|"present":\[/);
     const evidence = JSON.parse(buildChroniclerPrompts(context).userPrompt).lessonEvidence;
-    assert.ok(evidence.today.homework && evidence.background.currentUnit && evidence.background.classQuest);
+    assert.ok(evidence.today.homework && evidence.background.classQuest);
     assert.equal(evidence.background.classQuest.items[0].progressPercent, 89);
 });
 

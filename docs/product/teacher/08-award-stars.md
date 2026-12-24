@@ -19,7 +19,7 @@ Each **cloud** holds:
 - Three tallies: the **Sun** (stars today, with three pips that light up), the **Moon** (this month) and the **Star** (all year)
 - The four **virtue gems**, then the three star buttons, pale until you pick a virtue
 
-With no class chosen yet, your own classes float in the sky: tap one to start.
+With no class chosen yet, your own classes float in the sky: tap one to start. When you change class, a breeze carries the clouds away and blows the new class in.
 
 Hero of the Day floats on a **gold cloud** with a crown. Last month's Prodigy of the Month (or each Co-Prodigy after a tie) floats on a **mint cloud**. A birthday or name day cloud gets a party tint. Clouds drift gently and pause while you scroll, so older laptops stay smooth.
 
@@ -83,6 +83,8 @@ This is **student → student generosity**, paid in Gold.
 | Repeat | Cannot gift the **same** classmate twice in a row |
 
 The heart sits in the cloud's top-left corner. When the student may receive a boon, it glows pink with a **+½** tag. When they may not (or the class has used its 4 boons today), it rests faded. Explain the rules once; children will police fairness better than a lecture.
+
+The window is a small stage at sunset: the giver's isle on the left, the receiver's on the right, a bridge between them. Below stand the classmates who can give, each with their Gold (free boons first). Tap one: their face flies to the isle, hearts light up along the bridge, and the name plates show exactly what will change, for example Gold 58 → 43 and stars 5 → 5½. Nothing is sent until you press **Send … boon**. Under **Can't give this time** you see everyone else with the reason: needs more Gold, gave this hero the last one, or away today. The hearts at the top right are the boons the class has left today.
 
 On **Pro**, giving boons levels up the **Patron** Hero Path (see the Hero Path chapter): the first gift each calendar week earns a path point, and the giver gets **+10 Gold** back, so a paid gift costs 5 Gold in the end (nothing, if a Kindness Locket or Compassion Token made it free). The giver never gains rank stars.
 

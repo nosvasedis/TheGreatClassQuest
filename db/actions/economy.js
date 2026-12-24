@@ -405,6 +405,9 @@ export async function handleBulkSaveTrial() {
         if (shouldCommitBatch) {
             showToast('All grades saved successfully!', 'success');
 
+            // The page is stamped "Marked!" for a breath, then it closes.
+            document.getElementById('bulk-trial-shell')?.classList.add('is-saved');
+            await new Promise((resolve) => { setTimeout(resolve, 650); });
             // Dynamic import to avoid circular dependency issues
             import('../../ui/modals/index.js').then(m => m.hideModal('bulk-trial-modal'));
 

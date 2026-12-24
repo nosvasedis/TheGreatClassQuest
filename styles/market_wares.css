@@ -42,7 +42,8 @@
 .mm-shelves .mm-ware .mm-ware__display {
     position: relative;
     display: block;
-    height: 10.4rem;
+    --stage: 10.4rem;
+    height: var(--stage);
     min-height: 0;
     padding: 0;
     overflow: hidden;
@@ -70,8 +71,45 @@
     transition: transform 0.4s var(--gcq-ease-spring), opacity 0.25s ease;
 }
 
-/* The shop's pictures come on plain white paper: multiplied onto the niche, the paper disappears. */
-.mm-ware__img { height: 100%; max-width: 88%; object-fit: contain; mix-blend-mode: multiply; }
+/* A treasure's picture fills the niche. Pictures come on any background (white, grey, two colours), so
+   nothing guesses a colour: ::before is the same picture as a border-image, a square middle with its
+   outermost pixels stretched to both sides. The blur melts the stretched rows, and the picture's own
+   sides fade into it, so no seam shows. */
+.mm-ware__item:has(> .mm-ware__scene) { top: 0; }
+.mm-ware__scene {
+    --bleed: 14px;
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+.mm-ware__scene::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--bleed) * -1);
+    border: 1px solid transparent;
+    border-image: var(--pic) 2 fill / var(--bleed) max(0px, calc(50% - var(--stage) / 2)) stretch;
+    filter: blur(5px);
+}
+.mm-ware__scene::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(60, 30, 10, 0.14), rgba(60, 30, 10, 0.04) 7%, transparent 16%, transparent 84%, rgba(60, 30, 10, 0.04) 93%, rgba(60, 30, 10, 0.14));
+}
+.mm-ware__img {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: var(--stage);
+    max-width: none;
+    height: var(--stage);
+    margin-left: calc(var(--stage) / -2);
+    object-fit: cover;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+}
 .mm-ware__emoji { font-size: 5.2rem; line-height: 1; padding-bottom: 0.6rem; }
 
 @media (hover: hover) { .mm-ware:hover .mm-ware__item { transform: scale(1.05); } }
@@ -307,6 +345,12 @@
 /* ── Sold! ─────────────────────────────────────────────────────────────── */
 
 .mm-ware.is-just-bought .mm-ware__item { animation: mm-item-hop 0.9s var(--gcq-ease-spring); }
+/* a picture brings its own backdrop, so it swells in place instead of leaving it */
+.mm-ware.is-just-bought .mm-ware__item:has(> .mm-ware__scene) { animation-name: mm-scene-swell; }
+@keyframes mm-scene-swell {
+    0%, 100% { transform: scale(1); }
+    40% { transform: scale(1.12); }
+}
 @keyframes mm-item-hop {
     0%, 100% { transform: translateY(0); }
     40% { transform: translateY(-16px) rotate(-5deg); }
@@ -372,7 +416,7 @@
 @media (max-width: 640px) {
     .mm-shelf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0.7rem; }
     .mm-shelves .shop-item-card.mm-ware { margin-bottom: 1.1rem; border-radius: 0.95rem; }
-    .mm-shelves .mm-ware .mm-ware__display { height: 7.6rem; }
+    .mm-shelves .mm-ware .mm-ware__display { --stage: 7.6rem; }
     .mm-ware__ledge { min-height: 0; flex-wrap: wrap; justify-content: center; gap: 0.15rem 0.5rem; padding: 0.4rem 0.35rem; }
     .mm-shelves .mm-ware .shop-price-display.mm-tag { padding-inline: 0.55rem; gap: 0.35rem; }
     .mm-shelves .mm-tag .shop-price-value,
@@ -394,6 +438,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .mm-ware.is-just-bought .mm-ware__item,
+    .mm-ware.is-just-bought .mm-ware__item:has(> .mm-ware__scene),
     .mm-ware.is-sold-out .mm-ware__stamp { animation: none; }
     .mm-shelves .shop-item-card.mm-ware.is-sold-out { animation: none; opacity: 0.85; }
     .mm-ware__item, .mm-shelves .shop-item-card.mm-ware { transition: none; }

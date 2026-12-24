@@ -170,7 +170,7 @@ try {
     window.__gcqCapture.showAttendanceChronicle();
   });
   try {
-    const ac = page.locator('#attendance-chronicle-modal .attendance-chronicle-modal-panel');
+    const ac = page.locator('#attendance-chronicle-modal.capture-ac');
     await ac.waitFor({ state: 'visible', timeout: 8000 });
     await shot(ac, 'attendance-chronicle.png');
   } catch (err) {

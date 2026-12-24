@@ -6,9 +6,6 @@ let historySortStudentBy = 'name'; // 'name' | 'name-desc' | 'score-desc' | 'sco
 /** Last class id used to render Scholar's Scroll (for swap animations on header class change). */
 let lastRenderedScrollClassId = null;
 
-/** Cleanup function for the bulk-trial custom date picker outside-click handler. */
-let _dpOutsideClickHandler = null;
-
 function scrollMotionReduced() {
     return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 }
@@ -131,7 +128,7 @@ import {
     trialRowValue,
     numericBandFor,
     sanitizeScoreInput,
-    UNMARKABLE_KEYS,
+    trialKeyAction,
     UNMARKABLE_VALUE
 } from './trialLogCore.mjs';
 import {
@@ -149,6 +146,7 @@ import {
     trendFor
 } from './scholarScrollCore.mjs';
 import { TRIAL_TYPES } from './trialTypesCore.mjs';
+import { DICTATION_ART, LAUREL, TEST_ART, owlSvg } from './scholarStudyArt.mjs';
 
 function formatYmdFromAnyDateString(dateStr) {
     const d = utils.parseFlexibleDate(dateStr);
@@ -196,13 +194,8 @@ function pickBulkTestLogContext(classId) {
     };
 }
 
-function refreshBulkTrialScheduledHint(classId, type, dateVal) {
-    // Badge removed — it was noisy and unhelpful during test entry.
-    const hintEl = document.getElementById('bulk-trial-scheduled-hint');
-    if (hintEl) hintEl.classList.add('hidden');
-}
-
 const TRIAL_SAVE_IDLE_HTML = '<i class="fas fa-stamp" aria-hidden="true"></i> Save results';
+const TRIAL_SAVE_ONE_HTML = '<i class="fas fa-stamp" aria-hidden="true"></i> Save mark';
 
 function todayIsoDate() {
     return formatYmdFromAnyDateString(utils.getTodayDateString());
@@ -242,7 +235,7 @@ function updateTrialTally() {
     const text = document.getElementById('bulk-trial-tally');
     const fill = document.getElementById('bulk-trial-tally-fill');
     if (text) text.textContent = rows.length ? trialTallyText(tally) : '';
-    if (fill) fill.style.width = tally.present ? `${Math.round((tally.graded / tally.present) * 100)}%` : '0%';
+    if (fill) fill.style.setProperty('--fill', tally.present ? (tally.graded / tally.present).toFixed(3) : '0');
     // Two columns fill down the left side first, so the order reads like a class register.
     document.getElementById('bulk-student-list')?.style.setProperty('--tl-rows', String(trialColumnRows(rows.length)));
     const average = document.getElementById('bulk-trial-average');
@@ -362,23 +355,24 @@ function wireTrialSheet(listContainer) {
             updateTrialTally();
         }
     };
-    /** Next open score box after this one (worked out before the row may be locked by a "?"). */
-    const focusNextScore = (input) => {
-        const inputs = [...listContainer.querySelectorAll('.bulk-grade-numeric:not(:disabled)')];
+    /** The open row `step` places away (worked out before this row may be locked by "?" or Absent). */
+    const penOf = (row) => row.querySelector('.bulk-grade-numeric:not(:disabled), .tl-stamp:not(:disabled)');
+    const penMove = (row, step = 1) => {
+        const open = [...listContainer.querySelectorAll('.bulk-log-item')].filter(penOf);
+        const next = open[open.indexOf(row) + step];
         return () => {
-            const next = inputs[inputs.indexOf(input) + 1];
-            if (next && !next.disabled) {
-                next.focus();
-                next.select();
-            } else {
-                document.getElementById('bulk-trial-save-btn')?.focus();
-            }
+            const pen = next && penOf(next);
+            if (pen) {
+                pen.focus();
+                pen.select?.();
+            } else if (step > 0) document.getElementById('bulk-trial-save-btn')?.focus();
         };
     };
     /** "?" or "-" in a score box: the paper could not be marked. The row is stamped "?" and the pen moves on. */
-    const markUnmarkableFrom = (input) => {
-        const moveOn = focusNextScore(input);
-        setRowUnmarkable(input.closest('.bulk-log-item'), true);
+    const markUnmarkableFrom = (el) => {
+        const row = el.closest('.bulk-log-item');
+        const moveOn = penMove(row);
+        setRowUnmarkable(row, true);
         updateTrialTally();
         moveOn();
     };
@@ -401,22 +395,29 @@ function wireTrialSheet(listContainer) {
         updateTrialTally();
     };
     listContainer.onkeydown = (e) => {
-        const input = e.target.closest('.bulk-grade-numeric');
-        if (!input) return;
-        if (e.key === 'Enter') {
+        const pen = e.target.closest('.bulk-grade-numeric, .tl-stamp');
+        if (!pen || e.ctrlKey || e.metaKey || e.altKey) return;
+        const row = pen.closest('.bulk-log-item');
+        const stamps = [...row.querySelectorAll('.tl-stamp')];
+        const action = trialKeyAction(e.key, { stamps: stamps.length });
+        if (action) {
+            const attend = row.querySelector('.toggle-absent-btn:not(.hidden)');
+            if (action.type === 'absent' && !attend) return;
             e.preventDefault();
-            focusNextScore(input)();
+            if (action.type === 'unmarkable') { markUnmarkableFrom(pen); return; }
+            const moveOn = penMove(row, action.type === 'previous' ? -1 : 1);
+            if (action.type === 'absent') attend.click();
+            if (action.type === 'stamp' && !stamps[action.index].classList.contains('active')) stamps[action.index].click();
+            moveOn();
             return;
         }
-        if (UNMARKABLE_KEYS.includes(e.key)) {
-            e.preventDefault();
-            markUnmarkableFrom(input);
+        if (stamps.length) {
+            const side = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+            if (side) stamps[stamps.indexOf(pen) + side]?.focus();
             return;
         }
         // Block every other printable key that is not part of a mark (letters, signs, spaces).
-        if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !/[0-9.,]/.test(e.key)) {
-            e.preventDefault();
-        }
+        if (e.key.length === 1 && !/[0-9.,]/.test(e.key)) e.preventDefault();
     };
     listContainer.onwheel = (e) => {
         if (e.target.closest('.bulk-grade-numeric') === document.activeElement) document.activeElement.blur();
@@ -430,9 +431,9 @@ function populateBulkTrialStudentRows(classId, type, assessmentScheme, dateIso, 
     if (students.length === 0) {
         listContainer.innerHTML = `
             <div class="tl-empty">
-                <div class="tl-empty__icon">🧭</div>
-                <p class="tl-empty__title font-title">No students yet</p>
-                <p class="tl-empty__text">Add students to this class to start logging trials.</p>
+                <span class="ss-empty__owl" aria-hidden="true">${owlSvg('sleep')}</span>
+                <p class="ss-empty__title">No scholars yet</p>
+                <p class="ss-empty__text">Add students to this class and their lines appear here.</p>
             </div>
         `;
         updateTrialTally();
@@ -453,6 +454,16 @@ function populateBulkTrialStudentRows(classId, type, assessmentScheme, dateIso, 
     updateTrialTally();
 }
 
+/** Puts the pen on the first open mark (or on `field`) once the window has landed. Touch screens keep their keyboard down. */
+function focusTrialPen(field = null) {
+    if (!field && !window.matchMedia('(hover: hover)').matches) return;
+    setTimeout(() => {
+        const pen = field || document.querySelector('#bulk-student-list :is(.bulk-grade-numeric, .tl-stamp):not(:disabled)');
+        pen?.focus({ preventScroll: true });
+        if (!field) pen?.select?.();
+    }, 320);
+}
+
 function rememberTrialType(classId, type) {
     try { localStorage.setItem(`gcq-trial-type-${classId}`, type); } catch (_) { /* private mode */ }
 }
@@ -462,8 +473,13 @@ function recallTrialType(classId) {
 }
 
 /** Resets the parts of the board that edit/makeup mode change. */
-function resetTrialBoard({ tabsFor = null, scheme = null } = {}) {
+function resetTrialBoard({ mode = 'sheet', tabsFor = null, scheme = null, tip: ownTip = '' } = {}) {
     const board = document.getElementById('bulk-trial-shell');
+    if (board) {
+        board.dataset.mode = mode;
+        board.classList.remove('is-saved');
+        board.querySelector('[data-tl-close]').onclick = () => document.getElementById('bulk-trial-close-btn')?.click();
+    }
     const tabs = document.getElementById('bulk-trial-type-switch');
     if (tabs) {
         tabs.classList.toggle('hidden', !tabsFor);
@@ -477,14 +493,14 @@ function resetTrialBoard({ tabsFor = null, scheme = null } = {}) {
     const legend = document.getElementById('bulk-trial-legend');
     if (legend) legend.innerHTML = trialScaleLegendHtml(scheme);
     const tip = document.getElementById('bulk-trial-tip-default');
-    if (tip) tip.innerHTML = trialTipHtml(scheme);
+    if (tip) tip.innerHTML = ownTip || trialTipHtml(scheme);
     const saveBtn = document.getElementById('bulk-trial-save-btn');
     if (saveBtn) {
         saveBtn.disabled = false;
-        saveBtn.innerHTML = TRIAL_SAVE_IDLE_HTML;
-        saveBtn.dataset.idleHtml = TRIAL_SAVE_IDLE_HTML;
+        const idle = mode === 'sheet' ? TRIAL_SAVE_IDLE_HTML : TRIAL_SAVE_ONE_HTML;
+        saveBtn.innerHTML = idle;
+        saveBtn.dataset.idleHtml = idle;
     }
-    document.getElementById('bulk-trial-tip-default')?.classList.remove('hidden');
 }
 
 // --- TAB RENDERING ---
@@ -566,6 +582,7 @@ export async function renderScholarsScrollTab(selectedClassId = null, opts = {})
     } else {
         lastRenderedScrollClassId = null;
         document.getElementById('scroll-starfall-call')?.remove();
+        paintScrollHead(null);
         inner?.classList.remove('scroll-dashboard-inner--swap-in', 'scroll-dashboard-inner--swap-out');
 
         setScrollPanelStack(false);
@@ -662,6 +679,7 @@ function renderScrollDashboard(classId) {
     const bothKinds = showTests && showDictations;
     if (!bothKinds) rollPrefs.metric = 'overall';
     const metric = rollPrefs.metric;
+    paintScrollHead(classData, { count: model.students.length, canLog: usage.any, canBrowse: usage.any || model.classScores.length > 0 });
 
     const renderKey = `${classId}|${metric}|${rollPrefs.range}|${rollPrefs.sort}|${rollPrefs.tier}`;
     const animate = renderKey !== lastRollRenderKey && !scrollMotionReduced();
@@ -720,7 +738,7 @@ function renderScrollDashboard(classId) {
             : emptyStateHtml({
                 icon: 'fa-feather-alt',
                 title: metric === 'overall' ? 'The roll is still blank' : `No ${METRIC_LABEL[metric].toLowerCase()} yet`,
-                text: `Log a ${metric === 'overall' ? kindWord : metric} to see the performance chart!`,
+                text: `Log the first ${metric === 'overall' ? kindWord : metric} and the Honour Roll fills up.`,
                 action: usage.any ? '<button type="button" class="ss-btn ss-btn--seal" data-ss-action="log-trial"><i class="fas fa-feather-alt" aria-hidden="true"></i> Log New Trial</button>' : ''
             });
         wireScrollControls(classId);
@@ -752,7 +770,7 @@ function renderScrollDashboard(classId) {
 function emptyStateHtml({ icon, title, text, action = '' }) {
     return `
         <div class="ss-empty">
-            <span class="ss-empty__art" aria-hidden="true"><i class="fas ${icon}"></i></span>
+            <span class="ss-empty__owl" aria-hidden="true">${owlSvg(icon === 'fa-hourglass-half' ? 'sleep' : 'calm')}</span>
             <p class="ss-empty__title">${esc(title)}</p>
             <p class="ss-empty__text">${esc(text)}</p>
             ${action ? `<div class="ss-empty__actions">${action}</div>` : ''}
@@ -881,11 +899,10 @@ function ledgerHtml(classData, model, rows, metric) {
         const tag = bothKinds ? 'button' : 'div';
         return `
             <${tag} ${bothKinds ? `type="button" data-ss-metric="${type}" aria-pressed="${active}" title="Rank the roll by ${isTest ? 'tests' : 'dictations'}"` : ''} class="ss-tile ss-tile--${type}${active ? ' is-active' : ''}">
-                <span class="ss-tile__icon" aria-hidden="true"><i class="fas ${isTest ? 'fa-file-alt' : TRIAL_TYPES.dictation.icon}"></i></span>
-                <span class="ss-tile__label">${isTest ? 'Tests' : 'Dictations'}</span>
+                <span class="ss-tile__label"><i class="fas ${isTest ? 'fa-file-alt' : TRIAL_TYPES.dictation.icon}" aria-hidden="true"></i>${isTest ? 'Tests' : 'Dictations'}</span>
                 <span class="ss-tile__value">${avg === null ? '--' : formatPct(avg, 0)}${qual ? `<small>${esc(qual)}</small>` : ''}</span>
-                <span class="ss-tile__note">${sessions.length ? `${sessions.length} ${isTest ? 'test' : 'dictation'}${sessions.length === 1 ? '' : 's'} · ${entries.length} results` : 'None logged yet'}</span>
-                ${latest ? `<span class="ss-tile__latest"><i class="fas fa-bookmark" aria-hidden="true"></i><span>${esc(latestName)}</span><em>${shortDate(latest.date)}</em></span>` : ''}
+                <span class="ss-tile__note">${sessions.length ? `${sessions.length} so far` : 'None logged yet'}</span>
+                ${latest ? `<span class="ss-tile__latest" title="The latest one"><span>${esc(latestName)}</span><em>${shortDate(latest.date)}</em></span>` : ''}
             </${tag}>`;
     };
 
@@ -894,35 +911,31 @@ function ledgerHtml(classData, model, rows, metric) {
     const leaders = top.filter((r) => Math.abs(r.overall - topVal) < 0.05).slice(0, 3);
     const starTile = `
         <div class="ss-tile ss-tile--star">
-            <span class="ss-tile__icon" aria-hidden="true"><i class="fas fa-crown"></i></span>
-            <span class="ss-tile__label">Top scholar${leaders.length > 1 ? 's' : ''}</span>
-            ${leaders.length ? `
-                <span class="ss-star${leaders.length > 1 ? ' ss-star--tied' : ''}">
-                    ${leaders.map((r) => `<span class="ss-star__row">${avatarMarkup(r.student, 'ss-star__av')}<button type="button" class="ss-star__name chart-label-button" data-student-id="${esc(r.student.id)}" title="${esc(r.student.name)}">${esc(r.student.name)}</button></span>`).join('')}
-                </span>
-                <span class="ss-tile__note">${formatPct(topVal)} overall average</span>`
+            <span class="ss-tile__stack">
+                <span class="ss-tile__label">Top scholar${leaders.length > 1 ? 's' : ''}</span>
+                ${leaders.length ? `
+                    <span class="ss-star${leaders.length > 1 ? ' ss-star--tied' : ''}">
+                        ${leaders.map((r) => `<span class="ss-star__row"><span class="ss-star__frame">${leaders.length === 1 ? LAUREL : ''}${avatarMarkup(r.student, 'ss-star__av')}</span><button type="button" class="ss-star__name chart-label-button" data-student-id="${esc(r.student.id)}" title="Open ${esc(r.student.name)}'s folio">${esc(r.student.name)}</button></span>`).join('')}
+                    </span>
+                    <span class="ss-tile__note">${formatPct(topVal)} average</span>`
         : '<span class="ss-tile__note">Crowned after the first graded trial</span>'}
+            </span>
         </div>`;
 
     const overallActive = bothKinds && metric === 'overall';
     const avgTag = bothKinds ? 'button' : 'div';
     return `
         <div class="ss-ledger__bar">
-            <p class="ss-ledger__caption"><span class="ss-ledger__logo" aria-hidden="true">${esc(classData.logo || '📜')}</span><span>${esc(classData.name || 'Class')}</span><em>· ${RANGE_LABEL[rollPrefs.range]}</em></p>
-            <div class="ss-ledger__actions">
-                ${segHtml('range', [['30d', '30 days'], ['3m', '3 months']], rollPrefs.range, 'Period', 'ss-seg--sm')}
-                <button type="button" class="ss-btn ss-btn--ghost" data-ss-action="history" title="Browse every logged test and dictation"><i class="fas fa-book-open" aria-hidden="true"></i><span>History</span></button>
-                ${usage.any ? '<button type="button" class="ss-btn ss-btn--seal" data-ss-action="log-trial"><i class="fas fa-feather-alt" aria-hidden="true"></i><span>Log New Trial</span></button>' : ''}
-            </div>
+            <p class="ss-ledger__caption">Class results</p>
+            ${segHtml('range', [['30d', '30 days'], ['3m', '3 months']], rollPrefs.range, 'Period', 'ss-seg--sm')}
         </div>
         <div class="ss-ledger__grid${bothKinds ? '' : ' ss-ledger__grid--three'}">
-            <${avgTag} ${bothKinds ? `type="button" data-ss-metric="overall" aria-pressed="${overallActive}" title="Rank the roll by the overall average"` : ''} class="ss-tile ss-tile--avg${overallActive ? ' is-active' : ''}">
+            <${avgTag} ${bothKinds ? `type="button" data-ss-metric="overall" aria-pressed="${overallActive}" title="Rank the roll by the overall average: tests count 60%, dictations 40%"` : ''} class="ss-tile ss-tile--avg${overallActive ? ' is-active' : ''}">
                 <span class="ss-tile__gauge">${ringGaugeSvg(classAvg)}<span class="ss-tile__gauge-value">${classAvg === null ? '--' : formatPct(classAvg, 0)}</span></span>
                 <span class="ss-tile__stack">
                     <span class="ss-tile__label">Class average</span>
                     <span class="ss-tile__headline">${classAvg === null ? 'No grades yet' : esc(qualLabel(overallScheme, classAvg) || SCROLL_TIERS.find((t) => t.key === tierForPercent(classAvg)).label)}</span>
-                    <span class="ss-tile__note">${overallVals.length} of ${rows.length} scholar${rows.length === 1 ? '' : 's'} graded${bothKinds ? ' · tests 60% · dictations 40%' : ''}</span>
-                    ${momentum}
+                    ${momentum || `<span class="ss-tile__note">${overallVals.length} of ${rows.length} graded</span>`}
                 </span>
             </${avgTag}>
             ${showTests ? kindTile('test') : ''}
@@ -931,9 +944,26 @@ function ledgerHtml(classData, model, rows, metric) {
         </div>`;
 }
 
+/** The board over the study: which class this is, and its two doors (History, Log New Trial). */
+function paintScrollHead(classData, { count = 0, canLog = false, canBrowse = false } = {}) {
+    const tab = document.getElementById('scholars-scroll-tab');
+    if (!tab) return;
+    const put = (key, text) => {
+        const el = tab.querySelector(`[data-ss-head="${key}"]`);
+        if (el && el.textContent !== text) el.textContent = text;
+    };
+    put('logo', classData?.logo || '📜');
+    put('name', classData?.name || 'No class yet');
+    put('note', classData ? `${count} scholar${count === 1 ? '' : 's'}` : 'Choose one above');
+    const log = tab.querySelector('[data-ss-action="log-trial"]');
+    const history = tab.querySelector('[data-ss-action="history"]');
+    if (log) { log.disabled = !canLog; log.classList.toggle('hidden', Boolean(classData) && !canLog); }
+    if (history) history.disabled = !canBrowse;
+}
+
 /** One set of delegated handlers on the tab (re-assigned each render, never stacked). */
 function wireScrollControls(classId) {
-    const host = document.getElementById('scroll-dashboard-inner');
+    const host = document.getElementById('scholars-scroll-tab');
     if (!host) return;
     host.onclick = (e) => {
         const btn = e.target.closest('[data-ss-metric],[data-ss-range],[data-ss-sort],[data-ss-tier],[data-ss-action]');
@@ -999,11 +1029,6 @@ function dayKeyOf(dateValue) {
     return d ? formatYmdFromAnyDateString(dateValue) : '';
 }
 
-const DESK_HINTS = {
-    missed: 'Log the marks of everyone who sat it. Anyone you leave out stays here as a makeup.',
-    window_passed: 'The lesson has ended. Log the marks while they are fresh; the name and date are filled in.'
-};
-
 /** Everything the Test Desk shows for one class. */
 function buildTestDeskModel(classId, classData) {
     if (!classUsesTests(classData)) return null;
@@ -1018,7 +1043,6 @@ function buildTestDeskModel(classId, classData) {
         curriculum: upcoming.testData.curriculum || '',
         date: upcoming.scheduledDate,
         canLog: ['today', 'later_today', 'in_progress', 'window_passed', 'missed'].includes(upcoming.phase),
-        hint: DESK_HINTS[upcoming.phase] || '',
         presetDate: formatYmdFromAnyDateString(upcoming.testData.date)
     } : null;
 
@@ -1267,159 +1291,21 @@ export function openTrialTypeModal(classId) {
     openBulkLogModal(classId, type, { allowTypeSwitch: true });
 }
 
-function setupBulkDatePicker() {
+/** The date button opens the paper calendar; the day stays inside the active school year. */
+function setupBulkDatePicker(classId) {
     const chip = document.getElementById('bulk-trial-date-chip');
-    const picker = document.getElementById('bulk-trial-date-picker');
-    const hiddenInput = document.getElementById('bulk-trial-date');
-    const shell = document.getElementById('bulk-trial-shell');
-    const chevron = chip?.querySelector('.dp-chevron');
-    if (!chip || !picker || !hiddenInput) return;
-    let closeAnimTimer = null;
-
-    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
-        'July', 'August', 'September', 'October', 'November', 'December'];
-
-    const activeYearStart = state.getActiveSchoolYearStartDate();
-    const activeYearEnd = state.getActiveSchoolYearEndDate();
-
-    let dpState = { day: 1, month: 1, year: new Date().getFullYear() };
-
-    const setStateFromDate = (date) => {
-        dpState = {
-            day: date.getDate(),
-            month: date.getMonth() + 1,
-            year: date.getFullYear()
-        };
-    };
-
-    const parseFromInput = () => {
-        const val = hiddenInput.value;
-        if (!val) return;
-        const [y, m, d] = val.split('-').map(Number);
-        dpState = { day: d, month: m, year: y };
-    };
-
-    const clampDay = () => {
-        const max = new Date(dpState.year, dpState.month, 0).getDate();
-        if (dpState.day > max) dpState.day = max;
-        const selected = new Date(dpState.year, dpState.month - 1, dpState.day);
-        if (activeYearStart && selected < activeYearStart) setStateFromDate(activeYearStart);
-        else if (activeYearEnd && selected > activeYearEnd) setStateFromDate(activeYearEnd);
-    };
-
-    const renderDp = () => {
-        clampDay();
-        document.getElementById('dp-day').textContent = String(dpState.day).padStart(2, '0');
-        document.getElementById('dp-month').textContent = MONTHS[dpState.month - 1];
-        document.getElementById('dp-year').textContent = String(dpState.year);
-    };
-
-    const closeDp = () => {
-        if (closeAnimTimer) {
-            clearTimeout(closeAnimTimer);
-            closeAnimTimer = null;
-        }
-        picker.classList.remove('bulk-date-picker--open');
-        picker.classList.add('bulk-date-picker--closing');
-        chip.setAttribute('aria-expanded', 'false');
-        if (chevron) chevron.style.transform = '';
-        if (_dpOutsideClickHandler) {
-            document.removeEventListener('click', _dpOutsideClickHandler, true);
-            _dpOutsideClickHandler = null;
-        }
-        closeAnimTimer = setTimeout(() => {
-            picker.classList.add('hidden');
-            picker.classList.remove('bulk-date-picker--closing');
-            if (shell) shell.style.overflow = '';
-            closeAnimTimer = null;
-        }, 170);
-    };
-
-    const openDp = () => {
-        if (closeAnimTimer) {
-            clearTimeout(closeAnimTimer);
-            closeAnimTimer = null;
-        }
-        parseFromInput();
-        renderDp();
-        if (shell) shell.style.overflow = 'visible';
-        picker.classList.remove('bulk-date-picker--closing');
-        picker.classList.remove('hidden');
-        void picker.offsetWidth;
-        picker.classList.add('bulk-date-picker--open');
-        chip.setAttribute('aria-expanded', 'true');
-        if (chevron) chevron.style.transform = 'rotate(180deg)';
-        _dpOutsideClickHandler = (e) => {
-            if (!picker.contains(e.target) && !chip.contains(e.target)) {
-                closeDp();
-            }
-        };
-        document.addEventListener('click', _dpOutsideClickHandler, true);
-    };
-
-    chip.onclick = (e) => {
-        e.stopPropagation();
-        const isHidden = picker.classList.contains('hidden');
-        const isClosing = picker.classList.contains('bulk-date-picker--closing');
-        (isHidden || isClosing) ? openDp() : closeDp();
-    };
-
-    const maxDayFor = () => new Date(dpState.year, dpState.month, 0).getDate();
-
-    picker.querySelector('#dp-day-up').onclick = () => {
-        dpState.day = dpState.day >= maxDayFor() ? 1 : dpState.day + 1;
-        renderDp();
-    };
-    picker.querySelector('#dp-day-down').onclick = () => {
-        dpState.day = dpState.day <= 1 ? maxDayFor() : dpState.day - 1;
-        renderDp();
-    };
-    picker.querySelector('#dp-month-up').onclick = () => {
-        if (dpState.month >= 12) {
-            dpState.month = 1;
-            dpState.year += 1;
-        } else {
-            dpState.month += 1;
-        }
-        renderDp();
-    };
-    picker.querySelector('#dp-month-down').onclick = () => {
-        if (dpState.month <= 1) {
-            dpState.month = 12;
-            dpState.year -= 1;
-        } else {
-            dpState.month -= 1;
-        }
-        renderDp();
-    };
-    picker.querySelector('#dp-year-up').onclick = () => {
-        dpState.year++;
-        renderDp();
-    };
-    picker.querySelector('#dp-year-down').onclick = () => {
-        dpState.year--;
-        renderDp();
-    };
-
-    picker.querySelector('#dp-confirm-btn').onclick = () => {
-        clampDay();
-        const yyyy = String(dpState.year);
-        const mm = String(dpState.month).padStart(2, '0');
-        const dd = String(dpState.day).padStart(2, '0');
-        hiddenInput.value = `${yyyy}-${mm}-${dd}`;
-        hiddenInput.dispatchEvent(new Event('change'));
-        closeDp();
-    };
-
-    picker.querySelector('#dp-cancel-btn').onclick = () => closeDp();
-
-    const todayBtn = picker.querySelector('#dp-today-btn');
-    if (todayBtn) {
-        todayBtn.onclick = () => {
-            setStateFromDate(new Date());
-            renderDp();
-        };
-    }
+    const input = document.getElementById('bulk-trial-date');
+    if (!chip || !input) return;
+    const edge = (date) => (date ? formatYmdFromAnyDateString(date) : '');
+    chip.onclick = () => import('./questDatePicker.js')
+        .then((m) => m.openQuestDatePicker({
+            trigger: chip, input, classId, mode: 'mark',
+            min: edge(state.getActiveSchoolYearStartDate()), max: edge(state.getActiveSchoolYearEndDate())
+        }))
+        .catch((err) => {
+            console.error('Trial date calendar failed to load:', err);
+            showToast('The calendar could not open. Please try again.', 'error');
+        });
 }
 
 export function openBulkLogModal(classId, type, options = {}) {
@@ -1482,12 +1368,10 @@ export function openBulkLogModal(classId, type, options = {}) {
         }
         // Keep the marks already written; attendance follows the new day's register.
         populateBulkTrialStudentRows(classId, type, assessmentScheme, e.target.value, { marks: readTrialSheet(), keepValues: true });
-        refreshBulkTrialScheduledHint(classId, type, e.target.value);
     };
 
-    setupBulkDatePicker();
+    setupBulkDatePicker(classId);
     populateBulkTrialStudentRows(classId, type, assessmentScheme, dateInput.value, options.carry || null);
-    refreshBulkTrialScheduledHint(classId, type, dateInput.value);
     titleInput.oninput = null;
 
     const tabs = document.getElementById('bulk-trial-type-switch');
@@ -1532,9 +1416,7 @@ export function openBulkLogModal(classId, type, options = {}) {
         return;
     }
     modals.showAnimatedModal('bulk-trial-modal');
-    if (type === 'test' && !titleInput.value.trim()) {
-        setTimeout(() => titleInput.focus({ preventScroll: true }), 320);
-    }
+    focusTrialPen(type === 'test' && !titleInput.value.trim() ? titleInput : null);
 }
 
 // --- HISTORY & SINGLE EDIT ---
@@ -1590,7 +1472,7 @@ export function openTrialHistoryModal(classId) {
 
     const modal = document.getElementById('trial-history-modal');
     modal.dataset.classId = classId;
-    document.getElementById('trial-history-title').innerHTML = `<span class="th-head__logo" aria-hidden="true">${esc(classData.logo || '📜')}</span><span>Trial History</span>`;
+    document.getElementById('trial-history-title').innerHTML = `Trial History<small><span aria-hidden="true">${esc(classData.logo || '📜')}</span> ${esc(classData.name || '')}</small>`;
 
     const usage = getClassAssessmentUsage(classData);
     const scoresForHistory = (state.get('allWrittenScores') || []).filter((score) => score.classId === classId);
@@ -1600,13 +1482,12 @@ export function openTrialHistoryModal(classId) {
 
     // 1. Kind tabs (Tests / Dictations)
     const viewToggle = document.getElementById('trial-history-view-toggle');
-    const kindBtn = (view, icon, label) => `
+    const kindBtn = (view, art, label) => `
         <button type="button" role="tab" data-view="${view}" aria-selected="${initialView === view}"
-            class="toggle-btn th-seg__btn th-seg__btn--${view}${initialView === view ? ' active-toggle' : ''}">
-            <i class="fas ${icon}" aria-hidden="true"></i><span>${label}</span><b class="th-seg__count" data-count-for="${view}"></b>
+            class="toggle-btn th-drawer th-drawer--${view}${initialView === view ? ' active-toggle' : ''}">
+            ${art}<span class="th-drawer__label">${label}<b data-count-for="${view}"></b></span><span class="th-drawer__pull" aria-hidden="true"></span>
         </button>`;
-    viewToggle.innerHTML = `${showTests ? kindBtn('test', 'fa-file-alt', 'Tests') : ''}${showDictations ? kindBtn('dictation', TRIAL_TYPES.dictation.icon, 'Dictations') : ''}`;
-    viewToggle.classList.toggle('hidden', !showTests || !showDictations);
+    viewToggle.innerHTML = `${showTests ? kindBtn('test', TEST_ART, 'Tests') : ''}${showDictations ? kindBtn('dictation', DICTATION_ART, 'Dictations') : ''}`;
     viewToggle.onclick = (e) => {
         const btn = e.target.closest('.toggle-btn');
         if (!btn) return;
@@ -1702,12 +1583,12 @@ export function openTrialHistoryModal(classId) {
         </div>`;
     const buildSortRow = () => {
         sortRow.innerHTML = `
-            ${sortSeg('date', 'Dates', [['desc', 'Newest first'], ['asc', 'Oldest first']], historySortDateDir)}
+            ${sortSeg('date', 'Dates', [['desc', 'Newest'], ['asc', 'Oldest']], historySortDateDir)}
             ${sortSeg('student', 'Scholars', [['name', 'A–Z'], ['name-desc', 'Z–A'], ['score-desc', 'Highest'], ['score-asc', 'Lowest']], historySortStudentBy)}
             ${thState.mode === 'trial' ? `
                 <div class="th-sort th-sort--end">
-                    <button type="button" class="th-linkbtn" data-expand="open"><i class="fas fa-angle-double-down" aria-hidden="true"></i> Open all</button>
-                    <button type="button" class="th-linkbtn" data-expand="close"><i class="fas fa-angle-double-up" aria-hidden="true"></i> Close all</button>
+                    <button type="button" class="th-linkbtn" data-expand="open">Open all</button>
+                    <button type="button" class="th-linkbtn" data-expand="close">Close all</button>
                 </div>` : ''}`;
     };
     buildSortRow();
@@ -1741,7 +1622,7 @@ export function openTrialHistoryModal(classId) {
     const loadBtn = document.getElementById('trial-history-load-full-btn');
     loadBtn.onclick = async () => {
         loadBtn.disabled = true;
-        loadBtn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i><span>Unrolling the archive…</span>';
+        loadBtn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i><span>Opening the archive…</span>';
         try {
             const { fetchAllTrialsForClass } = await import('../db/queries.js');
             const scores = await fetchAllTrialsForClass(classId);
@@ -1752,7 +1633,7 @@ export function openTrialHistoryModal(classId) {
             loadBtn.innerHTML = '<i class="fas fa-rotate" aria-hidden="true"></i><span>Refresh archive</span>';
         } catch (err) {
             console.error('Trial history full load failed:', err);
-            showToast('Could not load full thState. Try again.', 'error');
+            showToast('The archive could not be opened. Please try again.', 'error');
             loadBtn.innerHTML = '<i class="fas fa-box-archive" aria-hidden="true"></i><span>Open the full archive</span>';
         } finally {
             loadBtn.disabled = false;
@@ -1853,7 +1734,6 @@ export function renderTrialHistoryContent(classId, view) {
     if (summaryEl) {
         const kindWord = view === 'dictation' ? 'dictation' : 'test';
         summaryEl.innerHTML = `
-            <span>${esc(classData?.name || '')}</span>
             <span><b>${sessionsByKind[view]}</b> ${kindWord}${sessionsByKind[view] === 1 ? '' : 's'}</span>
             <span><b>${ofView.length}</b> result${ofView.length === 1 ? '' : 's'}</span>
             ${viewAvg !== null ? `<span>average <b>${formatPct(viewAvg, 0)}</b></span>` : ''}`;
@@ -1861,8 +1741,8 @@ export function renderTrialHistoryContent(classId, view) {
     const rangeEl = document.getElementById('trial-history-range');
     if (rangeEl) {
         rangeEl.innerHTML = thState.fullLoaded
-            ? '<i class="fas fa-box-open" aria-hidden="true"></i> Showing the <b>full archive</b>'
-            : '<i class="fas fa-hourglass-half" aria-hidden="true"></i> Showing the <b>last 3 months</b>. Older records live in the archive.';
+            ? 'Showing the <b>full archive</b>'
+            : 'Showing the <b>last 3 months</b>. Older papers are in the archive.';
     }
 
     // Search: a trial title match keeps the whole sitting; otherwise only matching scholars.
@@ -1894,7 +1774,7 @@ export function renderTrialHistoryContent(classId, view) {
 function historyEmptyHtml({ icon, title, text, action = '' }) {
     return `
         <div class="th-empty">
-            <span class="th-empty__art" aria-hidden="true"><i class="fas ${icon}"></i></span>
+            <span class="ss-empty__owl" aria-hidden="true">${owlSvg(icon === 'fa-search' ? 'calm' : 'sleep')}</span>
             <p class="th-empty__title">${esc(title)}</p>
             <p class="th-empty__text">${esc(text)}</p>
             ${action ? `<div class="th-empty__actions">${action}</div>` : ''}
@@ -1947,7 +1827,7 @@ function historyByTrialHtml({ view, ofView, studentById, pctOf, timeOf, q, nameO
                         <span class="th-date" aria-hidden="true"><b>${d ? d.getDate() : '?'}</b><small>${d ? d.toLocaleDateString('en-GB', { month: 'short' }) : ''}</small><i>${d ? d.toLocaleDateString('en-GB', { weekday: 'short' }) : ''}</i></span>
                         <span class="th-trial__main">
                             <span class="th-trial__title">${esc(title)}</span>
-                            <span class="th-trial__meta">${d ? esc(d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })) : esc(s.date)} · ${s.filtered ? `${s.scores.length} matching` : `${s.scores.length} graded`}${s.makeups && !s.filtered ? ` · ${s.makeups} sat it later` : ''}</span>
+                            <span class="th-trial__meta">${d ? '' : `${esc(s.date)} · `}${s.filtered ? `${s.scores.length} matching` : `${s.scores.length} graded`}${s.makeups && !s.filtered ? ` · ${s.makeups} sat it later` : ''}</span>
                             ${tierBarHtml(tierCounts(pcts))}
                         </span>
                         <span class="th-trial__avg" data-tier="${tierForPercent(avg)}"><b>${avg === null ? '--' : formatPct(avg, 0)}</b><small>average</small></span>
@@ -2016,7 +1896,7 @@ function historyByStudentHtml({ classId, view, ofView, students, pctOf, timeOf, 
             const isOwner = score.teacherId === currentUserId;
             const inner = `<small>${d ? shortDate(d) : ''}</small><b>${esc(label)}</b>`;
             return isOwner
-                ? `<button type="button" class="th-mark edit-trial-btn" data-tier="${tierForPercent(pct)}" data-trial-id="${esc(score.id)}" title="${esc(tip)} — click to edit">${inner}</button>`
+                ? `<button type="button" class="th-mark edit-trial-btn" data-tier="${tierForPercent(pct)}" data-trial-id="${esc(score.id)}" title="${esc(tip)} · press to correct">${inner}</button>`
                 : `<span class="th-mark" data-tier="${tierForPercent(pct)}" title="${esc(tip)}">${inner}</span>`;
         }).join('');
         return `
@@ -2056,18 +1936,16 @@ export function openSingleTrialEditModal(classId, trialId) {
     }
 
     const modal = document.getElementById('bulk-trial-modal');
-    document.getElementById('bulk-trial-scheduled-hint')?.classList.add('hidden');
-    resetTrialBoard({ scheme: assessmentScheme });
-    document.getElementById('bulk-trial-tip-default')?.classList.add('hidden');
+    resetTrialBoard({ mode: 'edit', scheme: assessmentScheme, tip: '<span>Choose Absent and this mark is removed.</span>' });
 
-    document.getElementById('bulk-trial-title').innerText = 'Edit Result';
+    document.getElementById('bulk-trial-title').innerText = 'Correct a mark';
     document.getElementById('bulk-trial-subtitle').innerText = `${classData.logo || ''} ${classData.name}`.trim();
 
     const dateInput = document.getElementById('bulk-trial-date');
     dateInput.value = formatYmdFromAnyDateString(score.date);
     dateInput.onchange = (e) => setTrialDateDisplay(e.target.value);
     setTrialDateDisplay(dateInput.value);
-    setupBulkDatePicker();
+    setupBulkDatePicker(classId);
 
     const titleWrapper = document.getElementById('bulk-trial-title-wrapper');
     const titleInput = document.getElementById('bulk-trial-name');
@@ -2089,6 +1967,10 @@ export function openSingleTrialEditModal(classId, trialId) {
             : (score.scoreQualitative || (score.scoreNumeric !== null && score.scoreNumeric !== undefined ? String(score.scoreNumeric) : ''));
         listContainer.innerHTML = trialRowHtml({ student, scheme: assessmentScheme, value });
         listContainer.querySelector('.bulk-log-item').dataset.trialId = trialId;
+        if (value !== '') {
+            const was = assessmentScheme.mode === 'qualitative' || value === UNMARKABLE_VALUE ? value : `${value}/${Number(assessmentScheme.maxScore) || 100}`;
+            listContainer.insertAdjacentHTML('afterbegin', `<p class="tl-was">It was <b>${esc(was)}</b></p>`);
+        }
     }
     wireTrialSheet(listContainer);
     updateTrialTally();
@@ -2106,6 +1988,7 @@ export function openSingleTrialEditModal(classId, trialId) {
     });
 
     modals.showAnimatedModal('bulk-trial-modal');
+    focusTrialPen();
     document.getElementById('bulk-trial-close-btn').onclick = () => modals.hideModal('bulk-trial-modal');
 }
 
@@ -2120,18 +2003,16 @@ function openMakeupModal(classId, studentId, type, title) {
 
     // Reuse the marking board, configured for one makeup line
     const modal = document.getElementById('bulk-trial-modal');
-    document.getElementById('bulk-trial-scheduled-hint')?.classList.add('hidden');
-    resetTrialBoard({ scheme: assessmentScheme });
-    document.getElementById('bulk-trial-tip-default')?.classList.add('hidden');
+    resetTrialBoard({ mode: 'makeup', scheme: assessmentScheme, tip: '<span>The date is the day they sat it.</span>' });
 
-    document.getElementById('bulk-trial-title').innerText = `Makeup: ${type === 'dictation' ? 'Dictation' : 'Test'}`;
-    document.getElementById('bulk-trial-subtitle').innerText = `${student.name} · ${title}`;
+    document.getElementById('bulk-trial-title').innerText = 'A second chance';
+    document.getElementById('bulk-trial-subtitle').innerText = `${classData.logo || ''} ${classData.name} · ${type === 'dictation' ? 'Dictation' : 'Test'} makeup`.trim();
 
     const dateInput = document.getElementById('bulk-trial-date');
     dateInput.value = todayIsoDate();
     dateInput.onchange = (e) => setTrialDateDisplay(e.target.value);
     setTrialDateDisplay(dateInput.value);
-    setupBulkDatePicker();
+    setupBulkDatePicker(classId);
 
     // Always show the title for a makeup, to confirm which trial it belongs to
     const titleWrapper = document.getElementById('bulk-trial-title-wrapper');
@@ -2162,5 +2043,6 @@ function openMakeupModal(classId, studentId, type, title) {
 
     // Show
     modals.showAnimatedModal('bulk-trial-modal');
+    focusTrialPen();
     document.getElementById('bulk-trial-close-btn').onclick = () => modals.hideModal('bulk-trial-modal');
 }

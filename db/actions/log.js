@@ -1027,7 +1027,7 @@ export async function handleAddQuestEvent() {
         }
         
         showToast(type === 'Day Treasure' ? `${details.icon} ${details.title} is ready! Every class with a lesson on ${formatTreasureDays(details.window)} can open it.` : 'Quest Event added to calendar!', 'success');
-        import('../../ui/modals/index.js').then(m => m.hideModal('day-planner-modal'));
+        import('../../ui/modals/index.js').then(m => m.sealDayPlanner(type === 'Day Treasure' ? 'Treasure planned!' : 'Event summoned!'));
         
     } catch (error) {
         console.error("Error adding quest event:", error);

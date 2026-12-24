@@ -30,10 +30,13 @@ import {
 import { describePlace, placeTipHtml } from './questWorld/placeTips.mjs';
 import { CLOSING, OPENING, closingAt, openingAt, whenAt } from './questWorld/scrollShow.mjs';
 import { BEYOND_MAX, CROWN_AT, beyondLanes, beyondPoint, isBeyond } from './questWorld/starwardWay.mjs';
-import { crystalSkyHtml, crystalSkyInkSvg, skyWayHtml, vistaVeilHtml } from './questWorld/crystalSky.mjs';
+import { flyVista, runWayLights } from './questWorld/vistaFlight.js';
+import { crystalSkyHtml, crystalSkyInkSvg, skyWayHtml } from './questWorld/crystalSky.mjs';
 
 // The way up to the Crystal Sky sits on the land just left of the Portal.
-const SKYWARD_AT = Object.freeze({ x: PORTAL.x - 118, y: PORTAL.y - 30 });
+const SKYWARD_AT = Object.freeze({ x: PORTAL.x - 104, y: PORTAL.y - 34 });
+/** How much of the map, from its top edge, calls the way up. */
+const NEAR_TOP = 0.28;
 import { CLOUD_PROPS, propImg } from './questWorld/worldArt.mjs';
 import { mountQuestScroll } from './questWorld/questScroll.js';
 import { MAP_ICONS } from './questArt/mapIcons.mjs';
@@ -46,6 +49,7 @@ import { rankForLevel } from './questRanksCore.mjs';
 import { rankCrestSvg } from './questRankCrest.mjs';
 import { planJourney, shareAt } from './questWorld/journeyPlan.mjs';
 import { lastSeen, raceStory, rememberSeen, whatHappened } from './questWorld/raceMemory.mjs';
+import { whenCloudOpens } from '../ui/tabCloud.js';
 
 /** League map HTML path: use tab-precomputed stars/goal when present (avoids re-scanning students/scores). */
 function resolveLeagueMapMetrics(c) {
@@ -136,8 +140,7 @@ const PLACE_GLOW = {
     silver: '149, 224, 255',
     gold: '255, 211, 86',
     crystal: '218, 139, 255',
-    portal: '190, 160, 255',
-    beyond: '255, 214, 120'
+    portal: '190, 160, 255'
 };
 
 
@@ -266,21 +269,18 @@ const textStamp = (text) => {
 const formatReach = (reach) => `${Math.floor(Math.max(0, Number(reach) || 0))}%`;
 
 /**
- * The way up to the Crystal Sky, on the map beside the Portal: shown once a party
- * is past its goal, with the crests of the parties up there.
+ * The way up to the Crystal Sky, a small dot of glass beside the Portal: there once a party
+ * is past its goal, and seen when the hand reaches the top of the map (`is-near-top`).
  */
 function renderSkywardButton(items) {
     const up = items.filter((item) => item.beyond).sort((a, b) => b.reach - a.reach);
     if (!up.length) return '';
-    const crests = up.slice(0, 3).map((item) => `<span class="tq-skyward__crest${item.isMine ? ' is-mine' : ''}">${escapeMapHtml(item.c.logo || '📚')}</span>`).join('');
-    const more = up.length > 3 ? `<span class="tq-skyward__crest tq-skyward__crest--more">+${up.length - 3}</span>` : '';
     const names = up.map((item) => `${item.c.name || 'Class'} ${formatReach(item.reach)}`).join(', ');
     return `
-        <button type="button" class="tq-skyward" data-sky-go="up" data-place="beyond" style="left:${((SKYWARD_AT.x / MAP_VIEWBOX_WIDTH) * 100).toFixed(3)}%;top:${((SKYWARD_AT.y / MAP_VIEWBOX_HEIGHT) * 100).toFixed(3)}%;--place-glow:${PLACE_GLOW.beyond}"
+        <button type="button" class="tq-skygo tq-skyward" data-sky-go="up" style="left:${((SKYWARD_AT.x / MAP_VIEWBOX_WIDTH) * 100).toFixed(3)}%;top:${((SKYWARD_AT.y / MAP_VIEWBOX_HEIGHT) * 100).toFixed(3)}%"
                 aria-label="Rise to the Crystal Sky, beyond the Portal: ${escapeMapHtml(names)}">
-            <span class="tq-skyward__chevrons" aria-hidden="true">${MAP_ICONS.up}${MAP_ICONS.up}</span>
-            <span class="tq-skyward__crests" aria-hidden="true">${crests}${more}</span>
-            <span class="tq-skyward__label" aria-hidden="true">Beyond</span>
+            <span class="tq-skygo__dot" aria-hidden="true">${MAP_ICONS.up}</span>
+            <span class="tq-skygo__word" aria-hidden="true">Beyond</span>
         </button>`;
 }
 
@@ -471,11 +471,11 @@ export function generateLeagueMapHtml(classes, options = {}) {
             <div class="tq-skyrealm" data-sky-realm>
                 ${crystalSkyHtml({ vortexSrc: PORTAL_SWIRL.open, wayHtml: parts.skyWayHtml })}
                 <div class="tq-class-token-layer tq-sky-tokens" data-sky-tokens>${parts.skyTokensHtml}</div>
-                <button type="button" class="tq-landward" data-sky-go="down" aria-label="Back down to the map">
-                    <span class="tq-landward__chevron" aria-hidden="true">${MAP_ICONS.down}</span><span>Back to the map</span>
+                <button type="button" class="tq-skygo tq-landward" data-sky-go="down" aria-label="Back to the map">
+                    <span class="tq-skygo__dot" aria-hidden="true">${MAP_ICONS.down}</span>
+                    <span class="tq-skygo__word" aria-hidden="true">Back to the map</span>
                 </button>
             </div>
-            ${vistaVeilHtml()}
 
             <div class="tq-living-map__ink" aria-hidden="true">
                 ${propImg('ink')}
@@ -776,6 +776,7 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
             if (destroyed) return null;
             scene = mountQuestWorld(root, { tier: sceneTier() });
             if (scene) {
+                if (skyTokens.length) scene.dress();
                 scene.setLeague(leagueKey);
                 scene.setExplored(lastExplored);
                 syncLeader();
@@ -1323,6 +1324,7 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
             if (!destroyed) standStill();
             return conductor ? 'left' : 'seen';
         }
+        scene?.easePainter(true);
         const playing = conductor.playJourneyShow({
             root,
             frame,
@@ -1339,6 +1341,7 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
             rise: riseOut,
             crown,
             show: (next, { cut = false } = {}) => { setView(next, { animate: !cut, rise: false, during: true }); },
+            foresee: () => { if (view === 'land' && !vistaAnimations.length) root.classList.add('is-vista-ready'); },
             wake: (progress) => { if (progress > lastExplored) updateExploration(progress); },
             veil: () => updateExploration(0),
             greet: (gate) => celebrateWaypoint(gate),
@@ -1354,6 +1357,8 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
         show = playing;
         mapMemory.showing = { league: leagueKey, viewer: viewer?.id || '', finished: playing.finished };
         const how = await playing.finished;
+        if (!vistaAnimations.length) root.classList.remove('is-vista-ready');
+        scene?.easePainter(false);
         if (show === playing) show = null;
         mapMemory.showing = null;
         return how;
@@ -1410,19 +1415,23 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
     };
 
     // --- The Crystal Sky: the view above the map, for parties past their goal ---
-    // The camera rises through the clouds: the land slides down and the sky comes
-    // in from above (each moved by `translate`, on the compositor), the far sky a
-    // little slower than the near clouds. The parties up there climb the Starward Way.
-    const VISTA_MS = { full: 1250, lite: 950 };
-    const vistaEase = 'cubic-bezier(0.65, 0, 0.3, 1)';
+    // Both ways lead through the Portal (questWorld/vistaFlight.js): into its light, and out on
+    // the other side. The parties up there climb the Starward Way.
     const hasSky = skyTokens.length > 0 && Boolean(skyRealm);
     let view = 'land';
     let vistaAnimations = [];
-    const skyPartsFor = () => ({
-        far: skyRealm?.querySelector('.tqs-far'),
-        fringe: skyRealm?.querySelector('.tqs-fringe'),
-        veil: root.querySelector('.tq-vista-veil')
-    });
+
+    const chimeVista = (name) => import('../audio.js').then(({ ensureAudioReady, playPortalSfx }) => ensureAudioReady().then(() => playPortalSfx(name))).catch(quietly('worldMap vista chime'));
+    /** Sparks climb the lit Way while the sky shows (only with full effects). */
+    let wayLights = [];
+    const lightWay = (on) => {
+        wayLights.forEach((animation) => animation.cancel());
+        wayLights = [];
+        skyRealm?.querySelectorAll('.tqs-spark').forEach((spark) => spark.remove());
+        if (!on || root.dataset.fx !== 'full' || root.dataset.calm === '1' || reducedMotionQuery.matches || root.classList.contains('is-race-ahead')) return;
+        const furthest = Math.max(100, ...skyTokens.map((token) => Math.min(BEYOND_MAX, Number(token.dataset.beyond) || 0)));
+        wayLights = runWayLights(skyRealm?.querySelector('.tqs-way-slot'), { from: 100, to: furthest, points: beyondPoint });
+    };
 
     /** The parties in the sky climb to where they stand (from the Portal, or from where they were). */
     const riseSky = ({ fromStart = false } = {}) => {
@@ -1483,69 +1492,59 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
         skyRealm?.setAttribute('aria-hidden', String(next !== 'sky'));
         skyRealm?.toggleAttribute('inert', next !== 'sky');
         stage?.toggleAttribute('inert', next === 'sky');
+        lightWay(next === 'sky');
     };
 
     /** Moves between the map and the Crystal Sky. Resolves when the camera has arrived. */
     const setView = (next, { animate = true, rise = true, during = false } = {}) => {
         const target = next === 'sky' && hasSky ? 'sky' : 'land';
         if (target === view && !vistaAnimations.length) return Promise.resolve(false);
+        const wasMoving = vistaAnimations.length > 0;
         if (!during) show?.stop('seen');
         closePopover();
         hideTip({ now: true });
         if (scene?.camera && scene.camera.state.zoom > 1.001) scene.camera.home('drag');
         vistaAnimations.forEach((animation) => animation.cancel());
         vistaAnimations = [];
+        // Called back before the light had covered the view: it is still standing there.
+        if (wasMoving && target === view) {
+            root.classList.remove('is-vista-moving', 'is-vista-ready');
+            delete root.dataset.vista;
+            return Promise.resolve(true);
+        }
         const motion = animate && !reducedMotionQuery.matches && root.dataset.scroll === 'open' && !offscreen && !pageHidden;
         if (!motion) {
-            root.classList.remove('is-vista-moving');
+            root.classList.remove('is-vista-moving', 'is-vista-ready');
             writeView(target);
             if (target === 'sky' && rise && root.dataset.scroll === 'open') riseSky();
             return Promise.resolve(true);
         }
-        const up = target === 'sky';
-        const lite = root.dataset.fx === 'lite';
-        const options = { duration: lite ? VISTA_MS.lite : VISTA_MS.full, easing: vistaEase, fill: 'both' };
-        const { far, fringe, veil } = skyPartsFor();
-        const moves = [
-            [stage, ['0 0', '0 100%']],
-            [skyRealm, ['0 -100%', '0 0']]
-        ];
-        // Depth: the far sky drifts less than the clouds near the camera; a fringe of cloud
-        // under the sky (.tqs-fringe) hides where the sky meets the land on the way.
-        if (!lite) moves.push([far, ['0 42%', '0 0']]);
-        root.classList.add('is-vista-moving');
-        root.dataset.vista = up ? 'rising' : 'falling';
-        vistaAnimations = moves.filter(([el]) => el).map(([el, [a, b]]) => el.animate(
-            [{ translate: up ? a : b }, { translate: up ? b : a }],
-            options
-        ));
-        // The camera flies through a veil of cloud as it passes the seam: the veil is nearer,
-        // so it crosses the whole frame (downwards on the way up), thickest at the middle.
-        // The clouds hanging under the sky gather in as the move begins rather than appearing at once.
-        if (veil) {
-            const path = up ? ['0 -100%', '0 150%'] : ['0 150%', '0 -100%'];
-            vistaAnimations.push(veil.animate([
-                { translate: path[0], opacity: 0 },
-                { opacity: 1, offset: 0.36 },
-                { opacity: 1, offset: 0.62 },
-                { translate: path[1], opacity: 0 }
-            ], { ...options, easing: 'cubic-bezier(0.5, 0, 0.5, 1)' }));
-        }
-        if (fringe) {
-            vistaAnimations.push(fringe.animate(
-                up ? [{ opacity: 0 }, { opacity: 0.96, offset: 0.3 }, { opacity: 0.96 }] : [{ opacity: 0.96 }, { opacity: 0.96, offset: 0.7 }, { opacity: 0 }],
-                options
-            ));
-        }
-        const finished = vistaAnimations[0].finished.then(() => true, () => false);
-        return finished.then((done) => {
-            if (!done || destroyed) return false;
-            writeView(target);
+        const held = root.contains(document.activeElement) && document.activeElement.matches('[data-sky-go]');
+        // The view it leads to is drawn unseen meanwhile, so the change itself costs nothing.
+        root.classList.add('is-vista-moving', 'is-vista-ready');
+        const flight = flyVista({
+            root,
+            stage,
+            sky: skyRealm,
+            up: target === 'sky',
+            lite: root.dataset.fx === 'lite',
+            dress: (layer) => scene?.dress(layer),
+            vortexSrc: PORTAL_SWIRL.open,
+            turn: () => {
+                root.classList.remove('is-vista-ready');
+                if (!destroyed) writeView(target);
+            }
+        });
+        vistaAnimations = flight.animations;
+        if (!during) chimeVista(target === 'sky' ? 'open' : 'step');
+        return flight.finished.then((done) => {
+            if (vistaAnimations !== flight.animations) return false;
+            vistaAnimations = [];
             root.classList.remove('is-vista-moving');
             delete root.dataset.vista;
-            vistaAnimations.forEach((animation) => animation.cancel());
-            vistaAnimations = [];
-            return true;
+            // Someone on the keyboard keeps their place: the way back takes over from the way there.
+            if (held && done && !destroyed) root.querySelector(`[data-sky-go="${target === 'sky' ? 'down' : 'up'}"]`)?.focus({ preventScroll: true });
+            return done && !destroyed;
         });
     };
 
@@ -1895,7 +1894,6 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
     let roadActive = false;
     const placeGeometry = (id) => {
         if (id === 'portal') return { x: PORTAL.x, y: PORTAL.y, rx: 70, ry: 70 };
-        if (id === 'beyond') return { x: SKYWARD_AT.x + 40, y: SKYWARD_AT.y + 40, rx: 120, ry: 90 };
         return REALM_PLACES.find((place) => place.id === id) || null;
     };
 
@@ -1926,7 +1924,7 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
         const id = el.dataset.place;
         const info = describePlace(id, partiesNow());
         magic?.focusPlace(placeGeometry(id));
-        tipBody.innerHTML = placeTipHtml(info, { badge: ZONE_BADGE_BY_ID[id === 'portal' || id === 'beyond' ? 'crystal' : id] });
+        tipBody.innerHTML = placeTipHtml(info, { badge: ZONE_BADGE_BY_ID[id === 'portal' ? 'crystal' : id] });
         tip.dataset.place = id;
         tip.style.setProperty('--place-glow', PLACE_GLOW[id] || PLACE_GLOW.gold);
         placeEls.forEach((other) => other.classList.toggle('is-hovered', other === el));
@@ -2015,7 +2013,27 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
     });
 
     // The way up beside the Portal, and the way back down from the sky.
+    // The way up shows itself only to a hand near the top of the map.
+    const nearTop = (near) => { if (root.classList.contains('is-near-top') !== near) root.classList.toggle('is-near-top', near); };
+    let nearTopTimer = 0;
+    ['pointermove', 'pointerdown'].forEach((type) => on(root, type, (event) => {
+        if (!hasSky || view === 'sky') return;
+        clearTimeout(nearTopTimer);
+        const box = root.getBoundingClientRect();
+        nearTop(event.clientY - box.top < box.height * NEAR_TOP);
+    }, { passive: true }));
+    on(root, 'pointerleave', (event) => {
+        clearTimeout(nearTopTimer);
+        // A finger leaves at once: it gets the time to come back and press.
+        if (event.pointerType === 'mouse') nearTop(false);
+        else nearTopTimer = later(() => nearTop(false), 4000);
+    });
     root.querySelectorAll('[data-sky-go]').forEach((button) => {
+        // A hand on its way to the button is time enough to get the other view ready.
+        on(button, 'pointerenter', () => root.classList.add('is-vista-ready'));
+        on(button, 'pointerleave', () => {
+            if (!vistaAnimations.length) root.classList.remove('is-vista-ready');
+        });
         on(button, 'click', (event) => {
             event.stopPropagation();
             setView(button.dataset.skyGo === 'up' ? 'sky' : 'land');
@@ -2116,6 +2134,21 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
             // machine); after that it comes from the device cache at once.
             new Promise((done) => later(done, 6000))
         ]).then(() => { markArtReady(); });
+    // A race needs the whole graphics card and a band that is already in its seats: on a device's
+    // first visit the scroll stays sealed a little longer, until the last piece is painted.
+    const stageReady = !waiting ? artReady : artReady.then(() => Promise.race([
+        Promise.all([
+            scenePromise.then((mounted) => mounted?.whenDressed()).then(async () => {
+                // The Crystal Sky is drawn once, unseen, behind the sealed scroll: its first drawing is the slow one.
+                if (!hasSky || view !== 'land') return;
+                root.classList.add('is-vista-ready');
+                await new Promise((done) => later(done, 500));
+                if (!vistaAnimations.length) root.classList.remove('is-vista-ready');
+            }),
+            import('./questWorld/journeyShow.js').then(({ warmJourneyShow }) => warmJourneyShow())
+        ]).catch(() => {}),
+        new Promise((done) => later(done, 8000))
+    ]));
 
     /**
      * The page glides down just far enough to show the whole scroll as it opens
@@ -2156,7 +2189,8 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
         updateMotionState();
         // A scroll about to open is brought to the middle of the page first.
         if (!offscreen && !revealPromise && root.dataset.scroll !== 'open') centreScrollInView();
-        if (!offscreen) artReady.then(unrollScroll).then(startJourney);
+        // Not behind the tab's cloud: the scroll opens as the cloud parts, if the tab is still the one on show.
+        if (!offscreen) stageReady.then(whenCloudOpens).then(() => (offscreen ? null : unrollScroll().then(startJourney)));
     }, { threshold: 0.08 });
     intersectionObserver.observe(root);
 

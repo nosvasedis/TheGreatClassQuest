@@ -162,9 +162,73 @@ function cancelActive(container) {
         window.cancelAnimationFrame(container._gcqWriteRaf);
         container._gcqWriteRaf = 0;
     }
+    if (container._gcqWriteObserver) {
+        container._gcqWriteObserver.disconnect();
+        container._gcqWriteObserver = null;
+    }
     window.clearTimeout(container._gcqWriteDone);
+    window.clearTimeout(container._gcqWriteWaitTimer);
+    window.clearTimeout(container._gcqWriteStartTimer);
     container._gcqWriteToken = (container._gcqWriteToken || 0) + 1;
     removeInkOverlay(container.querySelector('.gcq-quote__track'));
+}
+
+function isLoadingCovering() {
+    const loading = document.getElementById('loading-screen');
+    return Boolean(
+        loading
+        && !loading.classList.contains('hidden')
+        && !loading.classList.contains('loading-revealing'),
+    );
+}
+
+function isTrackMeasured(track) {
+    const rect = track?.getBoundingClientRect?.();
+    return Boolean(rect && rect.width > 0 && rect.height > 0);
+}
+
+/** Runs `cb` only once the loading curtain is lifting and the quote track has real layout size. */
+function runWhenRevealed(container, track, token, cb) {
+    if (!isLoadingCovering() && isTrackMeasured(track)) {
+        cb(false);
+        return;
+    }
+
+    const startIfReady = () => {
+        if (container._gcqWriteToken !== token) return true;
+        if (isLoadingCovering() || !isTrackMeasured(track)) return false;
+        if (container._gcqWriteObserver) {
+            container._gcqWriteObserver.disconnect();
+            container._gcqWriteObserver = null;
+        }
+        window.clearTimeout(container._gcqWriteWaitTimer);
+        container._gcqWriteStartTimer = window.setTimeout(() => {
+            if (container._gcqWriteToken !== token) return;
+            cb(true);
+        }, 420);
+        return true;
+    };
+
+    const observer = new MutationObserver(() => { startIfReady(); });
+    container._gcqWriteObserver = observer;
+    const targets = [
+        document.getElementById('loading-screen'),
+        document.getElementById('app-screen'),
+        container.closest?.('header'),
+    ].filter(Boolean);
+    targets.forEach((el) => observer.observe(el, { attributes: true, attributeFilter: ['class', 'style'] }));
+    if (targets.length === 0) observer.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class'] });
+
+    // Safety fallback so a quote never stays stuck waiting on a hidden/slow transition.
+    container._gcqWriteWaitTimer = window.setTimeout(() => {
+        if (container._gcqWriteObserver) {
+            container._gcqWriteObserver.disconnect();
+            container._gcqWriteObserver = null;
+        }
+        if (container._gcqWriteToken === token && isTrackMeasured(track)) {
+            cb(true);
+        }
+    }, 30000);
 }
 
 /** Builds time-weighted segments (real ink curves + graceful pen lifts) and live SVG ink paths. */
@@ -289,12 +353,33 @@ export function writeQuoteWithQuill(container, textEl, quote, { animate = true }
     container.classList.remove('is-writing', 'is-glint');
     container.dataset.quote = cleanQuote;
     textEl.setAttribute('aria-label', cleanQuote);
+    container.classList.remove('hidden');
 
     if (!animate || reduceMotion() || !track || !writer || !cleanQuote) {
         textEl.textContent = cleanQuote;
         return;
     }
 
+    // Show clean text immediately as fallback while hidden behind the loading screen;
+    // then replay with the real cursive quill the moment the header becomes visible.
+    textEl.textContent = cleanQuote;
+
+    const launch = () => {
+        if (container._gcqWriteToken !== token) return;
+        const waitFonts = document.fonts?.ready
+            ? Promise.race([document.fonts.ready, new Promise((r) => window.setTimeout(r, 350))])
+            : Promise.resolve();
+        waitFonts.then(() => {
+            if (container._gcqWriteToken !== token) return;
+            if (!isTrackMeasured(track)) {
+                textEl.textContent = cleanQuote;
+                return;
+            }
+            beginWriting();
+        });
+    };
+
+    function beginWriting() {
     const frag = document.createDocumentFragment();
     const charEntries = [];
     for (let i = 0; i < cleanQuote.length; i += 1) {
@@ -307,7 +392,6 @@ export function writeQuoteWithQuill(container, textEl, quote, { animate = true }
     }
     textEl.textContent = '';
     textEl.appendChild(frag);
-    container.classList.remove('hidden');
 
     const trackRect = track.getBoundingClientRect();
     if (!trackRect.width || !trackRect.height) {
@@ -459,4 +543,7 @@ export function writeQuoteWithQuill(container, textEl, quote, { animate = true }
     }
 
     container._gcqWriteRaf = window.requestAnimationFrame(step);
+    }
+
+    runWhenRevealed(container, track, token, launch);
 }

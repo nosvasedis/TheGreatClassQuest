@@ -14,15 +14,15 @@
     --lcx-line: #e3c58c;
     --lcx-font: 'Fredoka', 'Open Sans', sans-serif;
 }
-.lcx-stamp { display: inline-block; padding: 0.1rem 0.55rem; border: 2.5px solid currentColor; border-radius: 0.45rem; color: var(--lcx-rose); font: 600 0.95rem/1.2 var(--lcx-font); transform: rotate(-8deg); }
+.lcx-stamp { display: inline-block; padding: 0.1rem 0.55rem; border: 2px solid currentColor; border-radius: 0.45rem; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), 0 2px 4px -2px rgba(108, 22, 46, 0.22); color: var(--lcx-rose); font: 600 0.95rem/1.2 var(--lcx-font); transform: rotate(-8deg); }
 
-.lcx-leaf { display: inline-flex; flex: none; flex-direction: column; align-items: center; width: 2.6rem; overflow: hidden; border: 2px solid #2b0f14; border-radius: 0.5rem; background: #fff; line-height: 1; }
-.lcx-leaf b { display: block; width: 100%; padding: 0.12rem 0; color: #fff; font: 600 0.78rem/1 var(--lcx-font); text-align: center; }
+.lcx-leaf { display: inline-flex; flex: none; flex-direction: column; align-items: center; width: 2.6rem; overflow: hidden; border: 1.5px solid rgba(112, 82, 52, 0.4); border-radius: 0.5rem; background: linear-gradient(180deg, #fffdf8, #f7eed6); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 6px -2px rgba(48, 30, 16, 0.28); line-height: 1; }
+.lcx-leaf b { display: block; width: 100%; padding: 0.12rem 0; color: #fff; font: 600 0.78rem/1 var(--lcx-font); text-align: center; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28); }
 .lcx-leaf i { padding: 0.08rem 0 0.12rem; color: var(--lcx-ink); font: normal 600 1.1rem/1.1 var(--lcx-font); }
 .lcx-leaf u { display: block; width: 100%; padding-bottom: 0.1rem; color: #5a5f86; font: 600 0.72rem/1 var(--lcx-font); text-align: center; text-decoration: none; }
-.lcx-leaf--off b { background: var(--lcx-rose); }
+.lcx-leaf--off b { background: linear-gradient(180deg, #df4e72, #bd2f52); }
 .lcx-leaf--off i { color: var(--lcx-rose-ink); text-decoration: line-through; text-decoration-thickness: 2px; }
-.lcx-leaf--on b { background: var(--lcx-teal); }
+.lcx-leaf--on b { background: linear-gradient(180deg, #1cb2a2, #0d8578); }
 .lcx-leaf--wait { border: 2px dashed #cf9aa9; background: none; }
 .lcx-leaf--wait b { background: none; color: var(--lcx-rose); }
 .lcx-leaf--wait i { color: #b98492; }
@@ -39,15 +39,15 @@
 .lcx-reason i { color: var(--lcx-rose); }
 
 .lcx-makeup, .lcx-extra { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.12rem 0.6rem; border-radius: 0.6rem; font: 600 0.92rem/1.3 var(--lcx-font); white-space: nowrap; }
-.lcx-makeup { background: var(--lcx-teal-ink); color: #fff; }
+.lcx-makeup { background: linear-gradient(180deg, #128e80, #0b6f62); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26); color: #fff; }
 .lcx-makeup em { font-style: normal; font-weight: 500; }
 .lcx-makeup .lcx-leaf { width: 2.1rem; margin-block: 0.1rem; transform: rotate(3deg); }
 .lcx-makeup .lcx-leaf b { font-size: 0.68rem; }
 .lcx-makeup .lcx-leaf i { font-size: 0.92rem; }
-.lcx-extra { background: #dfe6ff; color: #2b3f9e; }
+.lcx-extra { background: linear-gradient(180deg, #eaefff, #d6e0ff); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72); color: #2b3f9e; }
 
-.lcx-ticket { position: relative; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; padding: 0.65rem 0.8rem 0.65rem 1.25rem; border: 2.5px dashed var(--lcx-rose); border-radius: 1rem; background: repeating-linear-gradient(-45deg, #fff7f8 0 12px, #fdeaef 12px 24px); color: var(--lcx-ink); }
-.lcx-ticket::before { content: ''; position: absolute; top: 0.55rem; bottom: 0.55rem; left: 0.5rem; border-left: 3px dotted var(--lcx-rose); }
+.lcx-ticket { position: relative; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; padding: 0.65rem 0.8rem 0.65rem 1.25rem; border: 1.5px dashed rgba(207, 63, 99, 0.56); border-radius: 1rem; background: repeating-linear-gradient(-45deg, #fff9fa 0 12px, #fde8ee 12px 24px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 4px 10px -6px rgba(96, 26, 46, 0.25); color: var(--lcx-ink); }
+.lcx-ticket::before { content: ''; position: absolute; top: 0.55rem; bottom: 0.55rem; left: 0.5rem; border-left: 2.5px dotted rgba(207, 63, 99, 0.55); }
 .lcx-ticket__time { display: grid; justify-items: center; min-width: 2.8rem; line-height: 1.15; }
 .lcx-ticket__time strong { color: var(--lcx-rose-ink); font: 600 1.1rem/1.15 var(--lcx-font); text-decoration: line-through; text-decoration-thickness: 2px; }
 .lcx-ticket__time span { color: #7b5964; font-size: 0.92rem; }
@@ -55,8 +55,8 @@
 .lcx-ticket__body { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; min-width: 0; }
 .lcx-ticket__name { margin: 0; color: var(--lcx-ink); font: 600 1.15rem/1.2 var(--lcx-font); }
 .lcx-ticket > .lcx-stamp { position: absolute; z-index: 1; top: -0.55rem; right: 0.9rem; background: #fff; }
-.lcx-ticket__btn { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.6rem; margin-top: 0.7rem; padding: 0.1rem 1rem 0.3rem; border: 2.5px solid #2b0f14; border-radius: 0.9rem; background: #fff; box-shadow: inset 0 -4px 0 #ecdcc0; color: var(--lcx-ink); font: 600 1rem/1 var(--lcx-font); cursor: pointer; transition: transform 0.15s ease; }
-.lcx-ticket__btn--go { background: var(--lcx-teal); box-shadow: inset 0 -4px 0 #0a7164; color: #fff; }
+.lcx-ticket__btn { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.6rem; margin-top: 0.7rem; padding: 0.1rem 1rem 0.25rem; border: 1.5px solid rgba(112, 82, 52, 0.38); border-radius: 0.9rem; background: linear-gradient(180deg, #fffdf8, #f4ebda); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -2px 0 #ded0b4, 0 2px 5px -2px rgba(42, 26, 12, 0.2); color: var(--lcx-ink); font: 600 1rem/1 var(--lcx-font); cursor: pointer; transition: transform 0.15s ease; }
+.lcx-ticket__btn--go { border-color: rgba(9, 86, 76, 0.5); background: linear-gradient(180deg, #17b09f, #0d8578); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 -2px 0 #09655b, 0 3px 7px -3px rgba(8, 56, 52, 0.32); color: #fff; }
 .lcx-ticket__btn:focus-visible { outline: 3px solid var(--gcq-ring); outline-offset: 2px; }
 @media (hover: hover) { .lcx-ticket__btn:hover { transform: translateY(-2px); } }
 .lcx-ticket--compact { grid-template-columns: auto minmax(0, 1fr) auto; }

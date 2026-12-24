@@ -636,7 +636,7 @@ body.night-mode .m-header {
     --gcq-hdr-shadow-tone: #071022;
 }
 
-/* Update ready: on phones the badge is a honey-gold wax medallion orb */
+/* Update ready: on phones the badge is a honey-gold wax medallion orb
    (same pop, ring and spark burst as the desktop pill) that takes the Game
    Guide's seat until the update is applied (the guide stays in More), so the
    class pill and clock never get squeezed. Its aria-label still says

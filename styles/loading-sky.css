@@ -12,20 +12,33 @@
 
 #loading-screen {
     /* Twilight */
-    --ls-s0: #0b1038; --ls-s1: #161a52; --ls-s2: #2a2468; --ls-s3: #4a3285;
-    --ls-s4: #874f98; --ls-s5: #d9879b; --ls-s6: #f5b98a;
-    --ls-glow-a: rgba(255, 196, 150, 0.55);
-    --ls-glow-b: rgba(250, 160, 160, 0.22);
+    --ls-s0: #090d30; --ls-s1: #13174c; --ls-s2: #272162; --ls-s3: #493185;
+    --ls-s4: #8a509b; --ls-s5: #dc8b9d; --ls-s6: #f7bf8e;
+    --ls-glow-a: rgba(255, 198, 152, 0.62);
+    --ls-glow-b: rgba(250, 158, 168, 0.26);
+    --ls-mt1: #4f4186; --ls-mt2: #2f255e; --ls-mt-rim: rgba(246, 208, 224, 0.28);
+    --ls-mist: rgba(226, 178, 212, 0.22);
     --ls-hf1: #5b4a8f; --ls-hf2: #3a2f68;
     --ls-hm1: #3f3474; --ls-hm2: #271f4f;
     --ls-hn1: #2a2254; --ls-hn2: #160f33;
-    --ls-castle: #2f2660; --ls-castle-door: #1c1640;
-    --ls-grove: #2b2357; --ls-grove-lit: #3a3070;
+    --ls-rim: rgba(255, 214, 186, 0.24);
+    --ls-rim-mid: rgba(216, 198, 255, 0.2);
+    --ls-rim-near: rgba(186, 174, 244, 0.14);
+    --ls-path: rgba(252, 211, 130, 0.28);
+    --ls-castle: #2e245c; --ls-castle-lit: #47397f; --ls-castle-shade: #1c1540;
+    --ls-castle-roof: #3d2c6e; --ls-castle-roof-lit: #5e4796;
+    --ls-castle-door: #161034; --ls-castle-trim: rgba(253, 224, 150, 0.24);
+    --ls-grove: #292154; --ls-grove-lit: #3f3478; --ls-grove-shade: #1a143a;
     --ls-windows: 1;
     --ls-cloud-shade: #2c2560; --ls-cloud-body: #47397f; --ls-cloud-lit: #7e5fa6;
-    --ls-pool-a: rgba(139, 112, 214, 0.34);
+    --ls-pool-a: rgba(139, 112, 214, 0.36);
     --ls-pool-b: rgba(99, 78, 178, 0.16);
     --ls-band: 0.9;
+    --ls-tip-bg: linear-gradient(180deg, rgba(24, 19, 64, 0.78) 0%, rgba(15, 11, 44, 0.86) 100%);
+    --ls-tip-border: rgba(253, 224, 140, 0.32);
+    --ls-tip-ink: #f3efff;
+    --ls-tip-eyebrow: #fcd34d;
+    --ls-tip-shadow: 0 12px 28px rgba(8, 6, 30, 0.36);
     /* Weather */
     --ls-veil-top: #15172b; --ls-veil-bottom: #2c2f47; --ls-veil: 0;
     --ls-rain: rgba(205, 215, 255, 0.5);
@@ -35,74 +48,122 @@
 }
 
 #loading-screen[data-ls-light="night"] {
-    --ls-s0: #04061c; --ls-s1: #080c2c; --ls-s2: #0e1440; --ls-s3: #151c52;
-    --ls-s4: #1d2462; --ls-s5: #2a2f72; --ls-s6: #3c3b82;
-    --ls-glow-a: rgba(140, 150, 235, 0.3);
-    --ls-glow-b: rgba(110, 110, 200, 0.1);
-    --ls-hf1: #34306a; --ls-hf2: #25224f;
-    --ls-hm1: #252358; --ls-hm2: #17163d;
-    --ls-hn1: #17163f; --ls-hn2: #0b0a24;
-    --ls-castle: #1f1c48; --ls-castle-door: #100e2a;
-    --ls-grove: #1b1942; --ls-grove-lit: #2a2760;
+    --ls-s0: #030519; --ls-s1: #070b2a; --ls-s2: #0d133e; --ls-s3: #141c52;
+    --ls-s4: #1d2564; --ls-s5: #2c3178; --ls-s6: #41418c;
+    --ls-glow-a: rgba(148, 162, 245, 0.36);
+    --ls-glow-b: rgba(110, 116, 210, 0.14);
+    --ls-mt1: #2a2c66; --ls-mt2: #181a42; --ls-mt-rim: rgba(196, 210, 255, 0.24);
+    --ls-mist: rgba(138, 152, 226, 0.14);
+    --ls-hf1: #34306a; --ls-hf2: #22204a;
+    --ls-hm1: #252358; --ls-hm2: #151438;
+    --ls-hn1: #16153c; --ls-hn2: #0a0922;
+    --ls-rim: rgba(199, 210, 254, 0.22);
+    --ls-rim-mid: rgba(165, 180, 252, 0.16);
+    --ls-rim-near: rgba(129, 140, 248, 0.11);
+    --ls-path: rgba(252, 211, 130, 0.2);
+    --ls-castle: #1f1c48; --ls-castle-lit: #34316e; --ls-castle-shade: #110f2d;
+    --ls-castle-roof: #26225a; --ls-castle-roof-lit: #423c84;
+    --ls-castle-door: #0c0a22; --ls-castle-trim: rgba(199, 210, 254, 0.22);
+    --ls-grove: #191740; --ls-grove-lit: #2e2b66; --ls-grove-shade: #0f0e2a;
     --ls-cloud-shade: #151838; --ls-cloud-body: #262a58; --ls-cloud-lit: #3f4380;
-    --ls-pool-a: rgba(110, 110, 215, 0.3);
-    --ls-pool-b: rgba(80, 80, 180, 0.12);
+    --ls-pool-a: rgba(110, 118, 225, 0.3);
+    --ls-pool-b: rgba(80, 86, 185, 0.12);
     --ls-band: 1;
+    --ls-tip-bg: linear-gradient(180deg, rgba(12, 16, 48, 0.84) 0%, rgba(7, 9, 32, 0.9) 100%);
+    --ls-tip-border: rgba(253, 224, 140, 0.3);
+    --ls-tip-ink: #f4f2ff;
+    --ls-tip-eyebrow: #fde047;
 }
 
 #loading-screen[data-ls-light="dawn"] {
-    --ls-s0: #24306f; --ls-s1: #3e4c94; --ls-s2: #6a72b5; --ls-s3: #a68cc4;
-    --ls-s4: #e3a3c0; --ls-s5: #f8c0a8; --ls-s6: #ffe0b8;
-    --ls-glow-a: rgba(255, 214, 170, 0.7);
-    --ls-glow-b: rgba(255, 180, 190, 0.3);
+    --ls-s0: #222e6c; --ls-s1: #3c4b94; --ls-s2: #6972b6; --ls-s3: #a88ec6;
+    --ls-s4: #e5a5c2; --ls-s5: #f9c4ab; --ls-s6: #ffe3bc;
+    --ls-glow-a: rgba(255, 218, 174, 0.74);
+    --ls-glow-b: rgba(255, 184, 194, 0.32);
+    --ls-mt1: #8c78b4; --ls-mt2: #60508c; --ls-mt-rim: rgba(255, 228, 214, 0.38);
+    --ls-mist: rgba(255, 216, 206, 0.28);
     --ls-hf1: #7a6aa6; --ls-hf2: #5a4c88;
     --ls-hm1: #574a86; --ls-hm2: #3a3066;
     --ls-hn1: #392f62; --ls-hn2: #211a42;
-    --ls-castle: #3b3170; --ls-castle-door: #241d4a;
-    --ls-grove: #352c66; --ls-grove-lit: #4a3f80;
+    --ls-rim: rgba(255, 228, 208, 0.36);
+    --ls-rim-mid: rgba(255, 212, 204, 0.24);
+    --ls-rim-near: rgba(226, 202, 240, 0.16);
+    --ls-path: rgba(255, 226, 168, 0.34);
+    --ls-castle: #3b3170; --ls-castle-lit: #5c4e94; --ls-castle-shade: #251d4d;
+    --ls-castle-roof: #523e84; --ls-castle-roof-lit: #7a5ea8;
+    --ls-castle-door: #1f1840; --ls-castle-trim: rgba(255, 228, 186, 0.28);
+    --ls-grove: #352c66; --ls-grove-lit: #52468a; --ls-grove-shade: #211b44;
     --ls-windows: 0.55;
     --ls-cloud-shade: #7a6aa8; --ls-cloud-body: #b29bcb; --ls-cloud-lit: #ffd0c8;
-    --ls-pool-a: rgba(60, 50, 140, 0.32);
-    --ls-pool-b: rgba(60, 50, 140, 0.12);
+    --ls-pool-a: rgba(56, 44, 134, 0.38);
+    --ls-pool-b: rgba(56, 44, 134, 0.14);
     --ls-band: 0.35;
+    --ls-tip-bg: linear-gradient(180deg, rgba(36, 28, 78, 0.8) 0%, rgba(22, 16, 54, 0.88) 100%);
+    --ls-tip-border: rgba(255, 228, 168, 0.36);
+    --ls-tip-ink: #faf5ff;
+    --ls-tip-eyebrow: #fde68a;
 }
 
 /* Day: a deep storybook blue, so Lumi and the gold words still glow. */
 #loading-screen[data-ls-light="day"] {
-    --ls-s0: #1c3f9e; --ls-s1: #2452b8; --ls-s2: #2f66cc; --ls-s3: #4682dc;
-    --ls-s4: #6aa2e8; --ls-s5: #98c4f2; --ls-s6: #c8e4fb;
-    --ls-glow-a: rgba(255, 255, 240, 0.55);
-    --ls-glow-b: rgba(220, 240, 255, 0.25);
+    --ls-s0: #163790; --ls-s1: #1f4cb0; --ls-s2: #2c62c6; --ls-s3: #4480da;
+    --ls-s4: #6aa2e8; --ls-s5: #98c4f2; --ls-s6: #cbe6fc;
+    --ls-glow-a: rgba(255, 255, 240, 0.62);
+    --ls-glow-b: rgba(220, 240, 255, 0.28);
+    --ls-mt1: #7cb0be; --ls-mt2: #588fa4; --ls-mt-rim: rgba(255, 255, 246, 0.44);
+    --ls-mist: rgba(232, 246, 255, 0.34);
     --ls-hf1: #6fa8a0; --ls-hf2: #4f8a86;
     --ls-hm1: #4b9468; --ls-hm2: #33764e;
     --ls-hn1: #2e7448; --ls-hn2: #1b5232;
-    --ls-castle: #3a4876; --ls-castle-door: #26304f;
-    --ls-grove: #22583a; --ls-grove-lit: #2f6e4a;
-    --ls-windows: 0.12;
+    --ls-rim: rgba(255, 250, 220, 0.42);
+    --ls-rim-mid: rgba(214, 246, 198, 0.3);
+    --ls-rim-near: rgba(164, 226, 168, 0.2);
+    --ls-path: rgba(255, 232, 168, 0.56);
+    --ls-castle: #3a4a7c; --ls-castle-lit: #667cb2; --ls-castle-shade: #28345c;
+    --ls-castle-roof: #8b4a4a; --ls-castle-roof-lit: #b8665e;
+    --ls-castle-door: #202a46; --ls-castle-trim: rgba(255, 248, 224, 0.36);
+    --ls-grove: #22583a; --ls-grove-lit: #388056; --ls-grove-shade: #163c27;
+    --ls-windows: 0.14;
     --ls-cloud-shade: #b9cbe6; --ls-cloud-body: #e9f1fb; --ls-cloud-lit: #ffffff;
-    --ls-pool-a: rgba(16, 36, 110, 0.34);
-    --ls-pool-b: rgba(16, 36, 110, 0.13);
+    --ls-pool-a: rgba(14, 34, 108, 0.4);
+    --ls-pool-b: rgba(14, 34, 108, 0.15);
     --ls-band: 0;
+    --ls-tip-bg: linear-gradient(180deg, rgba(16, 40, 98, 0.82) 0%, rgba(11, 28, 74, 0.88) 100%);
+    --ls-tip-border: rgba(253, 228, 152, 0.42);
+    --ls-tip-ink: #f6faff;
+    --ls-tip-eyebrow: #fde047;
     --ls-veil-top: #5d6b85; --ls-veil-bottom: #8c99ae;
     --ls-rain: rgba(235, 242, 255, 0.6);
     --ls-fog: rgba(244, 246, 250, 0.75);
 }
 
 #loading-screen[data-ls-light="golden"] {
-    --ls-s0: #1f2c6e; --ls-s1: #34408a; --ls-s2: #5b4f9c; --ls-s3: #9a5f9e;
-    --ls-s4: #da7f86; --ls-s5: #f4a66e; --ls-s6: #ffd08a;
-    --ls-glow-a: rgba(255, 190, 110, 0.75);
-    --ls-glow-b: rgba(255, 150, 110, 0.3);
+    --ls-s0: #1d296a; --ls-s1: #323e88; --ls-s2: #5a4e9a; --ls-s3: #9c609e;
+    --ls-s4: #dc8186; --ls-s5: #f6aa70; --ls-s6: #ffd48e;
+    --ls-glow-a: rgba(255, 194, 114, 0.8);
+    --ls-glow-b: rgba(255, 154, 112, 0.34);
+    --ls-mt1: #966d8e; --ls-mt2: #684b74; --ls-mt-rim: rgba(255, 214, 158, 0.4);
+    --ls-mist: rgba(255, 196, 148, 0.28);
     --ls-hf1: #8a6488; --ls-hf2: #684b74;
     --ls-hm1: #5f4672; --ls-hm2: #422f58;
     --ls-hn1: #3d2c52; --ls-hn2: #241a38;
-    --ls-castle: #3a2a58; --ls-castle-door: #22183a;
-    --ls-grove: #372955; --ls-grove-lit: #503a6e;
-    --ls-windows: 0.7;
+    --ls-rim: rgba(255, 212, 146, 0.42);
+    --ls-rim-mid: rgba(255, 194, 142, 0.26);
+    --ls-rim-near: rgba(232, 178, 150, 0.16);
+    --ls-path: rgba(255, 218, 134, 0.46);
+    --ls-castle: #3a2a58; --ls-castle-lit: #664878; --ls-castle-shade: #22183a;
+    --ls-castle-roof: #6c385e; --ls-castle-roof-lit: #9c5674;
+    --ls-castle-door: #1c1330; --ls-castle-trim: rgba(255, 216, 154, 0.32);
+    --ls-grove: #372955; --ls-grove-lit: #5b4074; --ls-grove-shade: #221838;
+    --ls-windows: 0.72;
     --ls-cloud-shade: #7a5a8e; --ls-cloud-body: #c18aa6; --ls-cloud-lit: #ffd3a0;
-    --ls-pool-a: rgba(80, 50, 140, 0.32);
-    --ls-pool-b: rgba(80, 50, 140, 0.12);
+    --ls-pool-a: rgba(74, 44, 132, 0.38);
+    --ls-pool-b: rgba(74, 44, 132, 0.14);
     --ls-band: 0;
+    --ls-tip-bg: linear-gradient(180deg, rgba(44, 24, 72, 0.82) 0%, rgba(28, 14, 52, 0.88) 100%);
+    --ls-tip-border: rgba(255, 212, 130, 0.38);
+    --ls-tip-ink: #fff6ed;
+    --ls-tip-eyebrow: #fcd34d;
     --ls-veil-top: #4a4566; --ls-veil-bottom: #8a7f94;
 }
 
@@ -179,6 +240,8 @@
 
 /* ── The hills, the castle and the grove take the light ──────── */
 
+#ls-mt-grad stop:first-child { stop-color: var(--ls-mt1); }
+#ls-mt-grad stop:last-child { stop-color: var(--ls-mt2); }
 #ls-hill-far stop:first-child { stop-color: var(--ls-hf1); }
 #ls-hill-far stop:last-child { stop-color: var(--ls-hf2); }
 #ls-hill-mid stop:first-child { stop-color: var(--ls-hm1); }
@@ -186,10 +249,28 @@
 #ls-hill-near stop:first-child { stop-color: var(--ls-hn1); }
 #ls-hill-near stop:last-child { stop-color: var(--ls-hn2); }
 
-.ls-castle > svg > g { fill: var(--ls-castle); }
-.ls-castle > svg > path:last-child { fill: var(--ls-castle-door); }
-.ls-grove svg > g:first-child { fill: var(--ls-grove); }
-.ls-grove svg > g:last-child { fill: var(--ls-grove-lit); }
+.ls-mtns__rim { stroke: var(--ls-mt-rim); }
+.ls-hills--far .ls-hill__rim { stroke: var(--ls-rim); }
+.ls-hills--mid .ls-hill__rim { stroke: var(--ls-rim-mid); }
+.ls-hills--near .ls-hill__rim { stroke: var(--ls-rim-near); }
+.ls-hill__path { fill: var(--ls-path); }
+
+.ls-castle__body { fill: var(--ls-castle); }
+.ls-castle__lit { fill: var(--ls-castle-lit); }
+.ls-castle__shade { fill: var(--ls-castle-shade); }
+.ls-castle__roof { fill: var(--ls-castle-roof); }
+.ls-castle__roof-lit { fill: var(--ls-castle-roof-lit); }
+.ls-castle__door { fill: var(--ls-castle-door); }
+.ls-castle__trim { stroke: var(--ls-castle-trim); fill: none; }
+.ls-castle__pole { stroke: var(--ls-castle-shade); }
+.ls-castle__base { fill: var(--ls-hf2); }
+
+.ls-grove__dark { fill: var(--ls-grove); }
+.ls-grove__lit { fill: var(--ls-grove-lit); }
+.ls-grove__shade { fill: var(--ls-grove-shade); }
+
+.ls-edge-trees__dark { fill: var(--ls-hn2); }
+.ls-edge-trees__lit { fill: var(--ls-hn1); }
 
 /* The windows breathe as a whole (styles/loading.css); by day they are dark */
 .ls-castle__windows > svg,
@@ -246,14 +327,20 @@
 }
 
 .ls-sun::before {
-    inset: -110%;
-    background: radial-gradient(closest-side, var(--ls-sun-glow) 0%, rgba(255, 240, 180, 0) 100%);
+    inset: -145%;
+    background: radial-gradient(closest-side,
+        var(--ls-sun-glow) 0%,
+        rgba(255, 240, 180, 0.22) 34%,
+        rgba(255, 240, 180, 0.08) 48%,
+        rgba(255, 240, 180, 0.16) 51%,
+        rgba(255, 240, 180, 0.04) 58%,
+        rgba(255, 240, 180, 0) 100%);
 }
 
 .ls-sun::after {
     inset: 0;
     background: radial-gradient(circle at 42% 40%, var(--ls-sun-core) 0%, var(--ls-sun-mid) 55%, var(--ls-sun-edge) 100%);
-    box-shadow: 0 0 24px 6px var(--ls-sun-glow);
+    box-shadow: 0 0 26px 8px var(--ls-sun-glow);
 }
 
 #loading-screen[data-ls-light="golden"] .ls-sun {

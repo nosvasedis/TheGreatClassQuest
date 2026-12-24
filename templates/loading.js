@@ -191,6 +191,10 @@ const LOADING_DEFS_SVG = `
                 <stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/>
                 <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
             </radialGradient>
+            <linearGradient id="ls-mt-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#4f4186"/>
+                <stop offset="1" stop-color="#2f255e"/>
+            </linearGradient>
             <linearGradient id="ls-hill-far" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0" stop-color="#5b4a8f"/>
                 <stop offset="1" stop-color="#3a2f68"/>
@@ -239,71 +243,177 @@ function makeGlint(className = '') {
     return glint;
 }
 
-// ── The land: hills, the Quest castle and its lit windows ────────────
-// The same hills and castle that wait behind the sign-in card, at dusk, so
-// the dawn at the end hands over to that daylight naturally.
-const HILLS_FAR = 'M0 150 C 120 118 230 104 360 116 C 470 126 540 92 660 86 C 790 80 880 118 1000 112 C 1120 106 1210 74 1330 80 C 1450 86 1530 110 1600 104 L 1600 300 L 0 300 Z';
-const HILLS_MID = 'M0 196 C 140 160 260 150 400 170 C 520 188 600 150 740 142 C 880 134 960 176 1100 172 C 1240 168 1330 138 1450 146 C 1530 151 1570 160 1600 158 L 1600 300 L 0 300 Z';
-const HILLS_NEAR = 'M0 250 C 160 214 300 206 460 226 C 600 244 700 214 860 210 C 1020 206 1120 240 1280 236 C 1420 232 1520 214 1600 218 L 1600 300 L 0 300 Z';
+// ── The land: distant mountains, hills, the Quest castle and its grove ──
+// The same hills and castle that wait behind the sign-in card, painted with
+// sunlit/moonlit crest rims, atmospheric mist, and a winding golden quest path.
+const MTNS_PATH = 'M0 198 L120 132 L210 156 L355 96 L465 142 L590 78 L720 136 L860 92 L995 144 L1120 68 L1255 128 L1390 88 L1510 138 L1600 108 L1600 300 L0 300 Z';
+const MTNS_RIM = 'M0 198 L120 132 L210 156 L355 96 L465 142 L590 78 L720 136 L860 92 L995 144 L1120 68 L1255 128 L1390 88 L1510 138 L1600 108';
+const HILLS_FAR_LINE = 'M0 150 C 120 118 230 104 360 116 C 470 126 540 92 660 86 C 790 80 880 118 1000 112 C 1120 106 1210 74 1330 80 C 1450 86 1530 110 1600 104';
+const HILLS_MID_LINE = 'M0 196 C 140 160 260 150 400 170 C 520 188 600 150 740 142 C 880 134 960 176 1100 172 C 1240 168 1330 138 1450 146 C 1530 151 1570 160 1600 158';
+const HILLS_NEAR_LINE = 'M0 250 C 160 214 300 206 460 226 C 600 244 700 214 860 210 C 1020 206 1120 240 1280 236 C 1420 232 1520 214 1600 218';
+const HILLS_FAR = `${HILLS_FAR_LINE} L 1600 300 L 0 300 Z`;
+const HILLS_MID = `${HILLS_MID_LINE} L 1600 300 L 0 300 Z`;
+const HILLS_NEAR = `${HILLS_NEAR_LINE} L 1600 300 L 0 300 Z`;
+// A gentle winding golden path curving up toward the castle hill crest.
+const QUEST_PATH = 'M286 152 C 306 170 356 184 378 212 C 396 235 372 256 320 278 C 302 286 286 294 276 300 L 320 300 C 334 290 356 282 374 268 C 414 239 422 212 396 186 C 374 164 328 158 302 152 Z';
 
-const HILLS_SVG = (path, fill, cls) => `
-    <svg class="ls-hills ${cls}" viewBox="0 0 1600 300" preserveAspectRatio="none" focusable="false"><path d="${path}" fill="${fill}"/></svg>`;
+const MTNS_SVG = `
+    <svg class="ls-mtns" viewBox="0 0 1600 300" preserveAspectRatio="none" focusable="false">
+        <path d="${MTNS_PATH}" fill="url(#ls-mt-grad)"/>
+        <path d="M355 96 L390 130 L328 140 Z M590 78 L636 124 L560 126 Z M860 92 L900 132 L826 138 Z M1120 68 L1168 118 L1082 122 Z M1390 88 L1432 128 L1356 134 Z" fill="rgba(255,255,255,0.06)"/>
+        <path class="ls-mtns__rim" d="${MTNS_RIM}" fill="none" stroke-width="1.3" vector-effect="non-scaling-stroke"/>
+    </svg>`;
+
+const HILLS_SVG = (path, rim, fill, cls, extra = '') => `
+    <svg class="ls-hills ${cls}" viewBox="0 0 1600 300" preserveAspectRatio="none" focusable="false">
+        <path d="${path}" fill="${fill}"/>
+        ${extra}
+        <path class="ls-hill__rim" d="${rim}" fill="none" stroke-width="1.4" vector-effect="non-scaling-stroke"/>
+    </svg>`;
 
 const CASTLE_SVG = `
-    <svg viewBox="0 0 120 110" focusable="false">
-        <g fill="#2f2660">
-            <path d="M22 110 V52 H18 L27 34 L36 52 H32 V110 Z"/>
-            <path d="M88 110 V52 H84 L93 34 L102 52 H98 V110 Z"/>
-            <path d="M46 110 V40 H42 L58 14 L74 40 H70 V110 Z"/>
-            <rect x="30" y="66" width="60" height="44"/>
-            <path d="M30 66 v-6 h6 v6 h6 v-6 h6 v6 h6 v-6 h6 v6 h6 v-6 h6 v6 h6 v-6 h6 v6 Z"/>
-            <path d="M58 14 V2" stroke="#2f2660" stroke-width="1.6"/>
-        </g>
-        <path d="M58.8 2.4 L69 5.4 L58.8 8.4 Z" fill="#fbbf24"/>
-        <path d="M54 110 V96 A6 6 0 0 1 66 96 V110 Z" fill="#1c1640"/>
+    <svg viewBox="0 0 150 136" focusable="false">
+        <!-- Soft base mounds anchoring the castle into the hill -->
+        <path class="ls-castle__base" d="M6 136 Q22 118 42 128 Q66 114 96 126 Q118 116 144 136 Z"/>
+        <!-- Outer flanking low wall & rear turret -->
+        <rect class="ls-castle__shade" x="14" y="88" width="22" height="48"/>
+        <rect class="ls-castle__shade" x="114" y="88" width="22" height="48"/>
+        <path class="ls-castle__body" d="M14 88 v-5 h4 v5 h4 v-5 h4 v5 h4 v-5 h4 v5 Z M114 88 v-5 h4 v5 h4 v-5 h4 v5 h4 v-5 h4 v5 Z"/>
+        <!-- Left tapered corner turret + pointed spire -->
+        <path class="ls-castle__body" d="M26 136 L29 66 H45 L48 136 Z"/>
+        <path class="ls-castle__lit" d="M26 136 L29 66 H36 L35 136 Z"/>
+        <path class="ls-castle__shade" d="M41 66 H45 L48 136 H42 Z"/>
+        <rect class="ls-castle__body" x="26.5" y="61" width="21" height="6" rx="1"/>
+        <path class="ls-castle__roof" d="M24 62 L37 32 L50 62 Z"/>
+        <path class="ls-castle__roof-lit" d="M24 62 L37 32 L36 62 Z"/>
+        <circle class="ls-castle__trim" cx="37" cy="30" r="1.4" fill="#fcd34d"/>
+        <!-- Right tapered corner turret + pointed spire -->
+        <path class="ls-castle__body" d="M102 136 L105 66 H121 L124 136 Z"/>
+        <path class="ls-castle__lit" d="M102 136 L105 66 H112 L111 136 Z"/>
+        <path class="ls-castle__shade" d="M117 66 H121 L124 136 H118 Z"/>
+        <rect class="ls-castle__body" x="102.5" y="61" width="21" height="6" rx="1"/>
+        <path class="ls-castle__roof" d="M100 62 L113 32 L126 62 Z"/>
+        <path class="ls-castle__roof-lit" d="M100 62 L113 32 L112 62 Z"/>
+        <circle class="ls-castle__trim" cx="113" cy="30" r="1.4" fill="#fcd34d"/>
+        <!-- Curtain wall & battlements -->
+        <rect class="ls-castle__body" x="43" y="80" width="64" height="56"/>
+        <rect class="ls-castle__lit" x="43" y="80" width="14" height="56"/>
+        <rect class="ls-castle__shade" x="93" y="80" width="14" height="56"/>
+        <path class="ls-castle__body" d="M43 80 v-6 h6 v6 h5 v-6 h6 v6 h5 v-6 h6 v6 h8 v-6 h6 v6 h5 v-6 h6 v6 h5 v-6 h6 v6 Z"/>
+        <!-- Tall grand central keep tower -->
+        <path class="ls-castle__body" d="M55 136 L58 46 H92 L95 136 Z"/>
+        <path class="ls-castle__lit" d="M55 136 L58 46 H72 L70 136 Z"/>
+        <path class="ls-castle__shade" d="M84 46 H92 L95 136 H86 Z"/>
+        <!-- Keep corbelled crown & slender spirelet -->
+        <rect class="ls-castle__body" x="55" y="42" width="40" height="6" rx="1"/>
+        <path class="ls-castle__roof" d="M52 43 L75 12 L98 43 Z"/>
+        <path class="ls-castle__roof-lit" d="M52 43 L75 12 L73 43 Z"/>
+        <!-- Little watch spirelet off the keep shoulder -->
+        <path class="ls-castle__body" d="M87 62 V44 H97 V62 Z"/>
+        <path class="ls-castle__roof" d="M85.5 45 L92 31 L98.5 45 Z"/>
+        <!-- Banner pole & fluttering gold pennant -->
+        <path class="ls-castle__pole" d="M75 13 V1.5" stroke-width="1.6" stroke-linecap="round"/>
+        <path class="ls-castle__banner" d="M75.6 2 L89 5.5 L85.5 7.4 L89 9.5 L75.6 10.6 Z" fill="#fbbf24"/>
+        <!-- Gatehouse projection & recessed pointed arch doorway -->
+        <path class="ls-castle__body" d="M58 136 V96 H92 V136 Z"/>
+        <path class="ls-castle__lit" d="M58 136 V96 H65 V136 Z"/>
+        <path class="ls-castle__shade" d="M85 96 H92 V136 H85 Z"/>
+        <path class="ls-castle__door" d="M66 136 V114 Q66 101 75 100 Q84 101 84 114 V136 Z"/>
+        <path class="ls-castle__trim" d="M64 136 V113 Q64 98.5 75 97.5 Q86 98.5 86 113 V136" stroke-width="1.1"/>
+        <!-- Crisp architectural rim trim on rooflines -->
+        <path class="ls-castle__trim" d="M52 43 L75 12 M24 62 L37 32 M100 62 L113 32" stroke-width="0.9"/>
     </svg>`;
 
 // The windows are their own layer, so their glow can breathe as opacity.
 const CASTLE_WINDOWS_SVG = `
-    <svg viewBox="0 0 120 110" focusable="false">
-        <g fill="#ffd36b">
-            <rect x="55.6" y="44" width="4.8" height="7.5" rx="2.4"/>
-            <rect x="25.6" y="58" width="3.6" height="6" rx="1.8"/>
-            <rect x="91.6" y="58" width="3.6" height="6" rx="1.8"/>
-            <rect x="40" y="78" width="4" height="6" rx="2"/>
-            <rect x="76" y="78" width="4" height="6" rx="2"/>
+    <svg viewBox="0 0 150 136" focusable="false">
+        <g fill="#ffd870">
+            <!-- Grand keep lancet & upper rose glow -->
+            <circle cx="75" cy="54" r="3.4" fill="#fff2b8"/>
+            <path d="M66 66 Q66 62 68.5 62 Q71 62 71 66 V74 H66 Z"/>
+            <path d="M79 66 Q79 62 81.5 62 Q84 62 84 66 V74 H79 Z"/>
+            <path d="M71.5 83 Q71.5 78.5 75 78.5 Q78.5 78.5 78.5 83 V91 H71.5 Z" fill="#ffeba0"/>
+            <!-- Flanking turret windows -->
+            <rect x="35" y="69" width="4" height="7" rx="2"/>
+            <rect x="35" y="88" width="3.5" height="6" rx="1.75"/>
+            <rect x="111" y="69" width="4" height="7" rx="2"/>
+            <rect x="111.5" y="88" width="3.5" height="6" rx="1.75"/>
+            <!-- Curtain wall slits -->
+            <rect x="49" y="92" width="3.5" height="6.5" rx="1.75"/>
+            <rect x="97.5" y="92" width="3.5" height="6.5" rx="1.75"/>
+            <!-- Warm gatehouse lantern light peeking from arch -->
+            <rect x="72" y="109" width="6" height="9" rx="3" fill="#ffe794" opacity="0.65"/>
         </g>
     </svg>`;
 
-// A grove on the right-hand hill, so the land is not empty across from the castle.
+// A lush grouped pine, cypress & rounded oak grove on the right-hand hill.
 const GROVE_SVG = `
-    <svg viewBox="0 0 200 90" focusable="false">
-        <g fill="#2b2357">
-            <path d="M30 90 V70 H26 L34 22 L42 70 H38 V90 Z"/>
-            <path d="M52 90 V74 H49 L56 38 L63 74 H60 V90 Z"/>
-            <circle cx="84" cy="56" r="17"/><rect x="82" y="66" width="4" height="24"/>
-            <circle cx="104" cy="64" r="12"/><rect x="102.5" y="70" width="3" height="20"/>
-            <path d="M150 90 V68 H146 L155 14 L164 68 H160 V90 Z"/>
-            <path d="M172 90 V76 H169 L176 44 L183 76 H180 V90 Z"/>
+    <svg viewBox="0 0 240 100" focusable="false">
+        <g class="ls-grove__shade">
+            <rect x="43" y="76" width="4" height="24"/>
+            <rect x="104" y="66" width="4.5" height="34"/>
+            <rect x="128" y="72" width="3.5" height="28"/>
+            <rect x="180" y="74" width="4.5" height="26"/>
         </g>
-        <g fill="#3a3070" opacity="0.9">
-            <path d="M34 22 L38 46 L34 44 Z"/>
-            <path d="M155 14 L159 40 L155 38 Z"/>
-            <circle cx="79" cy="50" r="7"/>
+        <g class="ls-grove__dark">
+            <!-- Left tiered pine -->
+            <path d="M45 18 L34 46 H40 L31 66 H38 L29 84 H61 L52 66 H59 L50 46 H56 Z"/>
+            <!-- Companion smaller pine -->
+            <path d="M70 36 L61 58 H66 L59 76 H81 L74 58 H79 Z"/>
+            <!-- Slender Mediterranean cypress -->
+            <ellipse cx="18" cy="64" rx="7" ry="22"/>
+            <!-- Rounded storybook oak pair -->
+            <circle cx="106" cy="54" r="21"/>
+            <circle cx="88" cy="64" r="14"/>
+            <circle cx="130" cy="61" r="16"/>
+            <!-- Right tall layered pine cluster -->
+            <path d="M182 14 L169 44 H176 L165 66 H173 L163 86 H201 L191 66 H199 L188 44 H195 Z"/>
+            <path d="M210 38 L200 60 H205 L198 78 H222 L215 60 H220 Z"/>
+            <ellipse cx="155" cy="62" rx="6.5" ry="20"/>
+        </g>
+        <g class="ls-grove__lit" opacity="0.88">
+            <path d="M45 18 L39 46 L45 43 Z M45 42 L35 66 L44 63 Z"/>
+            <path d="M70 36 L65 58 L70 55 Z"/>
+            <path d="M182 14 L175 44 L182 41 Z M182 40 L170 66 L181 62 Z"/>
+            <circle cx="100" cy="46" r="10"/>
+            <circle cx="84" cy="59" r="6"/>
+            <circle cx="125" cy="54" r="7"/>
+            <ellipse cx="16" cy="56" rx="3" ry="12"/>
+            <ellipse cx="153" cy="54" rx="2.8" ry="10"/>
+        </g>
+    </svg>`;
+
+const EDGE_TREES_SVG = `
+    <svg viewBox="0 0 160 90" focusable="false">
+        <g class="ls-edge-trees__dark">
+            <path d="M20 18 L4 58 H12 L0 90 H42 L30 58 H38 Z"/>
+            <path d="M52 38 L40 68 H46 L36 90 H68 L58 68 H64 Z"/>
+            <circle cx="82" cy="74" r="16"/>
+            <circle cx="102" cy="82" r="12"/>
+        </g>
+        <g class="ls-edge-trees__lit" opacity="0.5">
+            <path d="M20 18 L28 54 L20 50 Z"/>
+            <path d="M52 38 L58 64 L52 61 Z"/>
+            <circle cx="88" cy="70" r="6"/>
         </g>
     </svg>`;
 
 const MOON_SVG = `
     <svg viewBox="0 0 100 100" focusable="false">
         <defs>
-            <radialGradient id="ls-moon-face" cx="0.38" cy="0.36" r="0.7">
-                <stop offset="0" stop-color="#fffdf2"/>
-                <stop offset="0.7" stop-color="#fdf3c8"/>
-                <stop offset="1" stop-color="#f6e2a0"/>
+            <radialGradient id="ls-moon-face" cx="0.36" cy="0.34" r="0.72">
+                <stop offset="0" stop-color="#fffef6"/>
+                <stop offset="0.68" stop-color="#fdf1c2"/>
+                <stop offset="1" stop-color="#efd48c"/>
             </radialGradient>
-            <mask id="ls-moon-cut"><rect width="100" height="100" fill="#fff"/><circle cx="66" cy="38" r="34" fill="#000"/></mask>
+            <mask id="ls-moon-cut"><rect width="100" height="100" fill="#fff"/><circle cx="67" cy="38" r="34" fill="#000"/></mask>
         </defs>
-        <circle cx="50" cy="50" r="36" fill="url(#ls-moon-face)" mask="url(#ls-moon-cut)"/>
+        <g mask="url(#ls-moon-cut)">
+            <circle cx="50" cy="50" r="36" fill="url(#ls-moon-face)"/>
+            <circle cx="34" cy="40" r="6.5" fill="#e5c87b" opacity="0.28"/>
+            <circle cx="29" cy="58" r="4.2" fill="#e5c87b" opacity="0.24"/>
+            <circle cx="42" cy="68" r="5" fill="#e5c87b" opacity="0.2"/>
+        </g>
     </svg>`;
 
 // ── The words ────────────────────────────────────────────────────────
@@ -311,14 +421,34 @@ const MOON_SVG = `
 const LOADING_TITLE_TEXT = 'The Great Class Quest';
 const LOADING_TAGLINE = 'Where every lesson becomes an adventure';
 const FAMILY_TAGLINE = { en: 'Stars, homework and news from school', el: 'Αστέρια, εργασίες και νέα από το σχολείο' };
+const OFFICE_TAGLINE = 'Classes, families and records in one place';
 
 /** A family is (probably) signing in: their door was used last, or a QR opened it. */
 function familyLoading() {
     try { return startingRole() === 'parent'; } catch { return false; }
 }
 
+function officeLoading() {
+    try { return startingRole() === 'secretary'; } catch { return false; }
+}
+
 function loadingTagline() {
-    return familyLoading() ? FAMILY_TAGLINE[familyLang()] : LOADING_TAGLINE;
+    if (familyLoading()) return FAMILY_TAGLINE[familyLang()];
+    if (officeLoading()) return OFFICE_TAGLINE;
+    return LOADING_TAGLINE;
+}
+
+function loadingStageLabels() {
+    if (familyLoading()) {
+        return familyLang() === 'el' ? ['Πύλη', 'Ήρωας', 'Αστέρια'] : ['Gate', 'Hero', 'Stars'];
+    }
+    if (officeLoading()) return ['Gate', 'Office', 'Ready'];
+    return ['Gate', 'Classes', 'Ready'];
+}
+
+function loadingTipEyebrow() {
+    if (familyLoading() && familyLang() === 'el') return 'Γνωρίζατε;';
+    return 'Did you know?';
 }
 
 /** The tips for whoever is signing in: families get theirs, in their language. */
@@ -379,14 +509,19 @@ export const loadingHTML = `
             <div class="ls-meteors"><span class="ls-meteor"></span><span class="ls-meteor"></span></div>
         </div>
 
-        <!-- The land: hills, the Quest castle, fireflies -->
+        <!-- The land: misty mountains, hills, the Quest castle, grove, fireflies -->
         <div class="ls-land" aria-hidden="true">
             <div class="ls-horizon"></div>
-            ${HILLS_SVG(HILLS_FAR, 'url(#ls-hill-far)', 'ls-hills--far')}
+            ${MTNS_SVG}
+            <div class="ls-mist"></div>
+            ${HILLS_SVG(HILLS_FAR, HILLS_FAR_LINE, 'url(#ls-hill-far)', 'ls-hills--far')}
             <div class="ls-castle">${CASTLE_SVG}<span class="ls-castle__windows">${CASTLE_WINDOWS_SVG}</span></div>
             <div class="ls-grove">${GROVE_SVG}</div>
-            ${HILLS_SVG(HILLS_MID, 'url(#ls-hill-mid)', 'ls-hills--mid')}
-            ${HILLS_SVG(HILLS_NEAR, 'url(#ls-hill-near)', 'ls-hills--near')}
+            ${HILLS_SVG(HILLS_MID, HILLS_MID_LINE, 'url(#ls-hill-mid)', 'ls-hills--mid', `<path class="ls-hill__path" d="${QUEST_PATH}"/>`)}
+            ${HILLS_SVG(HILLS_NEAR, HILLS_NEAR_LINE, 'url(#ls-hill-near)', 'ls-hills--near')}
+            <div class="ls-edge-trees ls-edge-trees--left">${EDGE_TREES_SVG}</div>
+            <div class="ls-edge-trees ls-edge-trees--right">${EDGE_TREES_SVG}</div>
+            <div class="ls-meadow-glow"></div>
             <div class="ls-motes"></div>
         </div>
 
@@ -443,17 +578,27 @@ export const loadingHTML = `
 
             <!-- A constellation that lights up as the app gets ready -->
             <div class="loading-path" aria-hidden="true">
-                <svg class="loading-path__lines" viewBox="0 0 200 40" preserveAspectRatio="none" focusable="false">
-                    <path class="loading-path__base" d="M16 26 L100 12 L184 26"/>
-                    <path class="loading-path__line" pathLength="1" d="M16 26 L100 12"/>
-                    <path class="loading-path__line" pathLength="1" d="M100 12 L184 26"/>
+                <svg class="loading-path__lines" viewBox="0 0 240 46" preserveAspectRatio="none" focusable="false">
+                    <path class="loading-path__spurs" d="M24 31 L10 14 M24 31 L42 41 M120 15 L100 4 M120 15 L142 5 M216 31 L200 41 M216 31 L232 14"/>
+                    <g class="loading-path__dots">
+                        <circle cx="10" cy="14" r="1.4"/><circle cx="42" cy="41" r="1.2"/>
+                        <circle cx="100" cy="4" r="1.3"/><circle cx="142" cy="5" r="1.2"/>
+                        <circle cx="200" cy="41" r="1.2"/><circle cx="232" cy="14" r="1.4"/>
+                    </g>
+                    <path class="loading-path__base" d="M24 31 L120 15 L216 31"/>
+                    <path class="loading-path__line-glow" pathLength="1" d="M24 31 L120 15"/>
+                    <path class="loading-path__line-glow" pathLength="1" d="M120 15 L216 31"/>
+                    <path class="loading-path__line" pathLength="1" d="M24 31 L120 15"/>
+                    <path class="loading-path__line" pathLength="1" d="M120 15 L216 31"/>
                 </svg>
                 ${CONSTELLATION_STAR(0)}${CONSTELLATION_STAR(1)}${CONSTELLATION_STAR(2)}
+                <div class="loading-path__labels">${loadingStageLabels().map((label) => `<span>${escapeHTML(label)}</span>`).join('')}</div>
             </div>
 
-            <!-- Fixed height: tips of one or two lines never shift the stage -->
+            <!-- Celestial storybook tip card (fixed min-height prevents layout shift) -->
             <div class="loading-tip-card">
-                <div id="loading-tip" class="loading-tip" aria-live="polite">Preparing your quest&hellip;</div>
+                <span class="loading-tip__eyebrow" aria-hidden="true">${loadingTipEyebrow()}</span>
+                <div id="loading-tip" class="loading-tip" aria-live="polite">Lighting the lanterns for your quest&hellip;</div>
             </div>
         </div>
 
@@ -739,7 +884,11 @@ function lightStar(i) {
     const path = loadingPart('.loading-path');
     if (!path) return;
     path.querySelectorAll('.loading-path__star')[i]?.classList.add('is-on');
-    if (i > 0) path.querySelectorAll('.loading-path__line')[i - 1]?.classList.add('is-on');
+    path.querySelectorAll('.loading-path__labels span')[i]?.classList.add('is-on');
+    if (i > 0) {
+        path.querySelectorAll('.loading-path__line')[i - 1]?.classList.add('is-on');
+        path.querySelectorAll('.loading-path__line-glow')[i - 1]?.classList.add('is-on');
+    }
 }
 
 function castNextStar() {

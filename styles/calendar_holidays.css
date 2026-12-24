@@ -5,59 +5,7 @@
    behind the stamp. Only transform/opacity motion, and none with reduced motion.
    ========================================================================== */
 
-.qc-day--holiday {
-    --hol-a: #f8fafc;
-    --hol-b: #eef2f7;
-    --hol-ink: #475569;
-    --hol-line: rgba(71, 85, 105, 0.35);
-    isolation: isolate;
-}
-
-.qc-day--holiday > :not(.qc-day__art):not(.qc-day__more) { position: relative; z-index: 1; }
-
-.calendar-day-cell.qc-day--holiday[class*='qc-day--theme-'] {
-    background: linear-gradient(165deg, var(--hol-a) 0%, var(--hol-b) 100%) !important;
-    border-color: var(--hol-line);
-}
-
-.qc-day--holiday[class*='qc-day--theme-'] .qc-day__stamp { border-color: var(--hol-line); background: rgba(255, 255, 255, 0.72); }
-.qc-day--holiday[class*='qc-day--theme-'] .qc-day__stamp-label { color: var(--hol-ink); }
-
-.qc-day__stamp-sub,
-.qc-day__stamp-run {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 0.56rem;
-    font-weight: 700;
-    color: var(--hol-ink);
-    opacity: 0.8;
-}
-
-.qc-day__stamp-run {
-    font-style: italic;
-    font-weight: 600;
-}
-
 /* A second day on the same date (May Day on Holy Saturday): a little pill under the name. */
-.qc-day__stamp-also {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.2rem;
-    max-width: 100%;
-    margin: 0.1rem 0;
-    padding: 0.08rem 0.4rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    border-radius: 999px;
-    font-size: 0.56rem;
-    font-weight: 800;
-    color: #166534;
-    background: rgba(220, 252, 231, 0.9);
-    border: 1px solid rgba(21, 128, 61, 0.3);
-}
 
 /* Themes */
 .qc-day--theme-national { --hol-a: #eff6ff; --hol-b: #dbeafe; --hol-ink: #1e3a8a; --hol-line: rgba(37, 99, 235, 0.45); }
@@ -74,38 +22,6 @@
 .qc-day--theme-observance { --hol-a: #faf5ff; --hol-b: #ede9fe; --hol-ink: #5b21b6; --hol-line: rgba(124, 58, 237, 0.35); }
 
 /* A long break reads as one band across the week */
-.qc-day--run:not(.qc-day--run-first) .qc-day__stamp { transform: rotate(2deg); }
-.qc-day--run-quiet .qc-day__stamp {
-    border-style: dotted;
-    background: transparent !important;
-    opacity: 0.75;
-}
-.qc-day--run-quiet .qc-day__stamp-icon { font-size: 1.15rem; }
-.qc-day--run::after {
-    content: '';
-    position: absolute;
-    left: -0.6rem;
-    right: -0.6rem;
-    bottom: 0.45rem;
-    height: 4px;
-    border-radius: 999px;
-    background: repeating-linear-gradient(90deg, var(--hol-line) 0 6px, transparent 6px 10px);
-    z-index: 0;
-}
-.qc-day--run-first::after { left: 50%; }
-.qc-day--run-last::after { right: 50%; }
-
-.qc-day__makeup {
-    align-self: center;
-    padding: 0.05rem 0.4rem;
-    border-radius: 999px;
-    font-size: 0.56rem;
-    font-weight: 800;
-    color: #065f46;
-    background: #d1fae5;
-    border: 1px solid rgba(5, 150, 105, 0.35);
-    white-space: nowrap;
-}
 
 /* ── Little scenes behind the stamp ─────────────────────────────────────── */
 
@@ -336,89 +252,7 @@
 
 /* ── Special days with lessons: a ribbon on the tile ───────────────────── */
 
-.qc-day__special,
-.qc-day__edge {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    min-width: 0;
-    flex-shrink: 0;
-    padding: 0.1rem 0.35rem;
-    border-radius: 0.45rem;
-    font-size: 0.6rem;
-    font-weight: 800;
-    line-height: 1.25;
-    white-space: nowrap;
-}
-
-.qc-day__special {
-    color: var(--hol-ink, #5b21b6);
-    background: linear-gradient(90deg, var(--hol-b, #ede9fe), rgba(255, 255, 255, 0.4));
-    border: 1px solid var(--hol-line, rgba(124, 58, 237, 0.3));
-}
-
-.qc-day__special-name {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.qc-day__special-open {
-    flex-shrink: 0;
-    padding: 0 0.25rem;
-    border-radius: 0.3rem;
-    font-size: 0.5rem;
-    text-transform: uppercase;
-    color: #065f46;
-    background: #d1fae5;
-}
-
-.qc-day--marked { --hol-b: #ede9fe; --hol-ink: #5b21b6; --hol-line: rgba(124, 58, 237, 0.3); }
-.calendar-day-cell.qc-day--marked { box-shadow: inset 0 3px 0 var(--hol-line), 0 1px 0 rgba(30, 58, 138, 0.06); }
-
-.qc-day__edge {
-    color: #7c2d12;
-    background: #ffedd5;
-    border: 1px dashed rgba(234, 88, 12, 0.4);
-}
-
-.qc-day__edge--back-from {
-    color: #14532d;
-    background: #dcfce7;
-    border-color: rgba(22, 163, 74, 0.4);
-}
-
-.qc-day__edge span:last-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
 /* ── The month's holidays strip ────────────────────────────────────────── */
-
-.qc-specials {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    margin: -0.2rem 0 0;
-    padding: 0;
-    list-style: none;
-}
-
-.qc-specials[hidden] { display: none; }
-
-.qc-special-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.25rem 0.65rem 0.25rem 0.3rem;
-    border-radius: 999px;
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: var(--hol-ink);
-    background: linear-gradient(90deg, var(--hol-a), var(--hol-b));
-    border: 1px solid var(--hol-line);
-}
 
 .qc-special-chip { --hol-a: #faf5ff; --hol-b: #ede9fe; --hol-ink: #5b21b6; --hol-line: rgba(124, 58, 237, 0.3); }
 .qc-special-chip--national { --hol-a: #eff6ff; --hol-b: #dbeafe; --hol-ink: #1e3a8a; --hol-line: rgba(37, 99, 235, 0.4); }
@@ -433,40 +267,13 @@
 .qc-special-chip--break { --hol-a: #f0fdfa; --hol-b: #ccfbf1; --hol-ink: #115e59; --hol-line: rgba(13, 148, 136, 0.35); }
 .qc-special-chip--cancelled { --hol-a: #fff1f2; --hol-b: #ffe4e6; --hol-ink: #9f1239; --hol-line: rgba(190, 18, 60, 0.3); }
 
-.qc-special-chip__date {
-    padding: 0.05rem 0.45rem;
-    border-radius: 999px;
-    font-size: 0.68rem;
-    font-weight: 800;
-    color: #fff;
-    background: var(--hol-ink);
-}
-
-
-.qc-legend__swatch--national {
-    background: repeating-linear-gradient(180deg, #0d5eaf 0 2px, #fff 2px 4px);
-    border: 1px solid rgba(13, 94, 175, 0.5);
-}
-
-.qc-legend__swatch--special {
-    color: #7c3aed;
-    background: #ede9fe;
-    border: 1px solid rgba(124, 58, 237, 0.35);
-}
-
 @media (max-width: 640px) {
-    .qc-day__stamp-sub,
-    .qc-day__stamp-run,
-    .qc-day__special-name,
-    .qc-day__edge span:last-child,
-    .qc-day__makeup,
     .qc-day__art > * { display: none; }
-    .qc-special-chip { font-size: 0.68rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .qc-day__art *,
-    .qc-day__art::before { animation: none !important; }
+.qc-day__art::before { animation: none !important; }
 }
 
 /* ── Planner: the day's story ──────────────────────────────────────────── */
@@ -525,60 +332,7 @@
 
 /* ── Phone day view ───────────────────────────────────────────────────── */
 
-body.gcq-mobile .m-cal-banner[class*='qc-day--theme-'] {
-    background: linear-gradient(135deg, var(--hol-a), var(--hol-b));
-    border-color: var(--hol-line);
-}
-
-body.gcq-mobile .m-cal-banner[class*='qc-day--theme-'] .m-cal-banner__label,
-body.gcq-mobile .m-cal-banner[class*='qc-day--theme-'] .m-cal-banner__hint,
-body.gcq-mobile .m-cal-banner__sub { color: var(--hol-ink); }
-
-body.gcq-mobile .m-cal-banner__sub {
-    margin: 0;
-    font-size: 0.78rem;
-    font-weight: 700;
-}
-
-body.gcq-mobile .m-cal-edge {
-    margin: 0.5rem 0 0;
-    padding: 0.4rem 0.75rem;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 800;
-    color: #9a3412;
-    background: #ffedd5;
-    border: 1px dashed rgba(234, 88, 12, 0.4);
-}
-
-.qc-stat--off .qc-stat__icon { color: #0d9488; }
-
 /* ── Celebration days with lessons (Halloween, Valentine's, Earth Day…) ── */
-
-.calendar-day-cell.qc-day--celebration {
-    isolation: isolate;
-    background: linear-gradient(165deg, var(--hol-a) 0%, #fff 55%, var(--hol-b) 100%);
-    border-color: var(--hol-line);
-}
-
-.qc-day--celebration > :not(.qc-day__art):not(.qc-day__hint):not(.qc-day__more) { position: relative; z-index: 1; }
-
-.qc-day--celebration .qc-day__special {
-    color: #fff;
-    background: var(--hol-ink);
-    border-color: transparent;
-    box-shadow: 0 4px 10px -6px var(--hol-ink);
-}
-
-.qc-day__watermark {
-    position: absolute;
-    right: -0.35rem;
-    bottom: -0.5rem;
-    font-size: 3.4rem;
-    line-height: 1;
-    opacity: 0.2;
-    transform: rotate(-12deg);
-}
 
 .qc-art__bat {
     position: absolute;
@@ -696,300 +450,16 @@ body.gcq-mobile .m-cal-edge {
 }
 
 /* Month chips: a hover card that explains each number (ui/tabs/selectors.js renderMonthStats). */
-.qc-stat { position: relative; cursor: default; outline: none; transition: background-color 0.15s ease; }
-.qc-stat:hover,
-.qc-stat:focus-visible { background: rgba(255, 255, 255, 0.22); }
-.qc-stat:focus-visible { box-shadow: 0 0 0 2px #fde68a; }
-.qc-tip {
-    --tip-ink: #1e3a8a;
-    --tip-soft: #eff6ff;
-    position: absolute;
-    top: calc(100% + 0.6rem);
-    right: 0;
-    z-index: 40;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    width: max-content;
-    min-width: 14rem;
-    max-width: 19rem;
-    padding: 0.75rem 0.85rem 0.7rem;
-    border-radius: 1rem;
-    color: #1e293b;
-    white-space: normal;
-    text-align: left;
-    background: #fffdf7;
-    border: 1px solid rgba(30, 58, 138, 0.14);
-    border-top: 4px solid var(--tip-ink);
-    box-shadow: 0 18px 36px -14px rgba(15, 23, 42, 0.45), 0 2px 6px rgba(15, 23, 42, 0.08);
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(-4px);
-    transition: opacity 0.16s ease, transform 0.16s ease, visibility 0s linear 0.16s;
-    pointer-events: none;
-}
-.qc-tip::before {
-    content: '';
-    position: absolute;
-    top: -0.55rem;
-    right: 1.1rem;
-    width: 0.8rem;
-    height: 0.8rem;
-    background: var(--tip-ink);
-    clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
-.qc-stat:hover .qc-tip,
-.qc-stat:focus-visible .qc-tip { opacity: 1; visibility: visible; transform: none; transition-delay: 0.08s, 0.08s, 0s; }
-.qc-tip--stars { --tip-ink: #b45309; --tip-soft: #fef3c7; }
-.qc-tip--events { --tip-ink: #a21caf; --tip-soft: #fae8ff; }
-.qc-tip--days { --tip-ink: #0369a1; --tip-soft: #e0f2fe; }
-.qc-tip--tests { --tip-ink: #b91c1c; --tip-soft: #fee2e2; }
-.qc-tip--off { --tip-ink: #0f766e; --tip-soft: #ccfbf1; }
-.qc-tip__title { font-family: var(--gcq-font-display); font-size: 1rem; line-height: 1.2; color: var(--tip-ink); }
-.qc-tip__lead { font-size: 0.74rem; font-weight: 600; line-height: 1.35; color: #475569; }
-.qc-tip__rows { display: flex; flex-direction: column; gap: 0.2rem; margin: 0.15rem 0 0; padding: 0; list-style: none; }
-.qc-tip__rows li {
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    padding: 0.28rem 0.5rem;
-    border-radius: 0.6rem;
-    font-size: 0.76rem;
-    font-weight: 700;
-    background: var(--tip-soft);
-}
-.qc-tip__when { flex-shrink: 0; min-width: 0; font-size: 0.68rem; font-weight: 800; color: var(--tip-ink); }
-.qc-tip__when:empty { display: none; }
-.qc-tip__what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #1e293b; }
-.qc-tip__rows b { flex-shrink: 0; font-weight: 800; color: var(--tip-ink); }
-.qc-tip__more,
-.qc-tip__empty { margin: 0; font-size: 0.72rem; font-weight: 600; color: #64748b; }
-.qc-tip__empty { padding: 0.4rem 0.5rem; border-radius: 0.6rem; background: var(--tip-soft); }
-@media (prefers-reduced-motion: reduce) { .qc-tip { transition: none; transform: none; } }
 
 /* ── Busy tiles: lessons scroll without a bar; a soft fade and a "more" pill say so ── */
-.qc-day .qc-day__lessons { scrollbar-width: none; }
-.qc-day .qc-day__lessons::-webkit-scrollbar { display: none; }
-.qc-day__lessons.is-more {
-    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 2.2rem), transparent calc(100% - 0.6rem));
-    mask-image: linear-gradient(180deg, #000 calc(100% - 2.2rem), transparent calc(100% - 0.6rem));
-}
-.qc-day__more {
-    position: absolute;
-    left: 0.4rem;
-    bottom: 0.35rem;
-    z-index: 2;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.2rem;
-    padding: 0.08rem 0.45rem;
-    border-radius: 999px;
-    font-size: 0.58rem;
-    font-weight: 800;
-    color: var(--hol-ink, #1e3a8a);
-    background: rgba(255, 255, 255, 0.92);
-    border: 1px solid var(--hol-line, rgba(30, 58, 138, 0.2));
-    box-shadow: 0 3px 8px -5px rgba(15, 23, 42, 0.5);
-    pointer-events: none;
-    transition: opacity 0.18s ease;
-}
-.qc-day__more i { font-size: 0.5rem; animation: qcMoreNudge 1.8s ease-in-out infinite; }
-.qc-day__more[hidden] { display: none; }
-@keyframes qcMoreNudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2px); } }
 
 /* ── Celebration tiles: glassy lessons so the day's picture shows through ── */
-.qc-day--celebration .qc-lesson {
-    background-color: rgba(255, 255, 255, 0.62);
-    -webkit-backdrop-filter: blur(3px);
-    backdrop-filter: blur(3px);
-    box-shadow: 0 3px 8px -6px rgba(15, 23, 42, 0.45);
-}
+
 /* The day's icon sits like a sticker in the free top-right corner, always in view. */
-.qc-day--celebration .qc-day__art { z-index: 2; }
-.qc-day--celebration .qc-day__watermark {
-    top: 0.3rem;
-    right: 0.35rem;
-    bottom: auto;
-    font-size: 1.75rem;
-    opacity: 1;
-    filter: drop-shadow(0 3px 4px rgba(15, 23, 42, 0.25));
-    animation: qcWatermarkBob 4s ease-in-out infinite;
-}
-.qc-day--celebration .qc-day__head { padding-right: 2.1rem; }
-.qc-day--celebration .qc-day__head::before { /* a soft wash of the day's colour behind the number */
-    content: '';
-    position: absolute;
-    inset: -0.5rem -0.5rem auto auto;
-    width: 5.5rem;
-    height: 3.6rem;
-    border-radius: 0 0 0 100%;
-    background: radial-gradient(circle at 100% 0%, var(--hol-b), transparent 70%);
-    z-index: -1;
-}
-@keyframes qcWatermarkBob {
-    0%, 100% { transform: rotate(-10deg) translateY(0); }
-    50% { transform: rotate(6deg) translateY(-3px); }
-}
 
 /* The day's ribbon: a pill with its icon in a white medallion and a slow shine */
-.qc-day--celebration .qc-day__special {
-    position: relative;
-    overflow: hidden;
-    gap: 0.3rem;
-    padding: 0.14rem 0.5rem 0.14rem 0.16rem;
-    border-radius: 999px;
-    font-size: 0.64rem;
-}
-.qc-day--celebration .qc-day__special > span:first-child {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 1.15rem;
-    height: 1.15rem;
-    border-radius: 50%;
-    font-size: 0.7rem;
-    background: #fff;
-}
-.qc-day--celebration .qc-day__special::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
-    transform: translateX(-120%);
-    animation: qcRibbonShine 5s ease-in-out infinite;
-}
-@keyframes qcRibbonShine {
-    0%, 70% { transform: translateX(-120%); }
-    100% { transform: translateX(120%); }
-}
-@media (prefers-reduced-motion: reduce) {
-    .qc-day--celebration .qc-day__watermark,
-    .qc-day--celebration .qc-day__special::after,
-    .qc-day__more i { animation: none; }
-}
 
 /* A special day's treasure on the calendar (features/dayTreasure.js) */
-.qc-ribbon--treasure {
-    color: #422006;
-    background: linear-gradient(110deg, #fbbf24, #f59e0b 45%, #fde68a);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
-}
 
 /* ── Month strip chips: a tiny calendar leaf, the icon in a medallion, and a hover card ── */
-.qc-special-chip { position: relative; padding: 0; border: 0; background: none; }
-.qc-special-chip__btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.2rem 0.75rem 0.2rem 0.2rem;
-    border-radius: 0.95rem;
-    font: inherit;
-    font-size: 0.8rem;
-    font-weight: 800;
-    color: var(--hol-ink);
-    background: linear-gradient(110deg, #fff 0%, var(--hol-a) 35%, var(--hol-b) 100%);
-    border: 1px solid var(--hol-line);
-    box-shadow: 0 6px 14px -12px var(--hol-ink), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-    cursor: pointer;
-    transition: transform 0.18s cubic-bezier(0.3, 1.5, 0.5, 1), box-shadow 0.18s ease;
-}
-.qc-special-chip__btn:hover,
-.qc-special-chip__btn:focus-visible { transform: translateY(-2px); box-shadow: 0 12px 20px -12px var(--hol-ink), inset 0 1px 0 #fff; outline: none; }
-.qc-special-chip__btn:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--hol-ink); }
-.qc-special-chip__date {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-width: 2.1rem;
-    padding: 0.12rem 0.35rem 0.15rem;
-    border-radius: 0.7rem;
-    line-height: 1;
-    color: #fff;
-    background: linear-gradient(180deg, var(--hol-ink), color-mix(in srgb, var(--hol-ink) 75%, #000));
-    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25);
-}
-.qc-special-chip__date b { font-family: var(--gcq-font-display); font-size: 0.92rem; }
-.qc-special-chip__date small { font-size: 0.52rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
-.qc-special-chip__date--range b { font-size: 0.72rem; }
-.qc-special-chip__icon {
-    display: grid;
-    place-items: center;
-    width: 1.55rem;
-    height: 1.55rem;
-    border-radius: 50%;
-    font-size: 0.9rem;
-    background: #fff;
-    box-shadow: 0 2px 6px -3px rgba(15, 23, 42, 0.4);
-}
-.qc-special-chip__btn:hover .qc-special-chip__icon { animation: qcChipWiggle 0.6s ease; }
-@keyframes qcChipWiggle { 30% { transform: rotate(-14deg) scale(1.12); } 60% { transform: rotate(10deg) scale(1.08); } }
-.qc-special-chip__tag {
-    padding: 0.08rem 0.45rem;
-    border-radius: 999px;
-    font-size: 0.6rem;
-    font-weight: 900;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--hol-ink);
-    background: rgba(255, 255, 255, 0.85);
-    border: 1px dashed var(--hol-line);
-}
 
-.qc-special-tip {
-    position: absolute;
-    top: calc(100% + 0.55rem);
-    left: 0;
-    z-index: 45;
-    display: flex;
-    gap: 0.7rem;
-    width: max-content;
-    max-width: 19rem;
-    padding: 0.75rem 0.85rem;
-    border-radius: 1rem;
-    color: #1e293b;
-    background: linear-gradient(160deg, var(--hol-a), #fff 55%);
-    border: 1px solid var(--hol-line);
-    border-top: 4px solid var(--hol-ink);
-    box-shadow: 0 18px 36px -14px rgba(15, 23, 42, 0.45);
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(-4px);
-    transition: opacity 0.16s ease, transform 0.16s ease, visibility 0s linear 0.16s;
-    pointer-events: none;
-}
-.qc-special-tip::before {
-    content: '';
-    position: absolute;
-    top: -0.55rem;
-    left: 1.2rem;
-    width: 0.8rem;
-    height: 0.5rem;
-    background: var(--hol-ink);
-    clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
-.qc-special-chip:hover .qc-special-tip,
-.qc-special-chip:focus-within .qc-special-tip { opacity: 1; visibility: visible; transform: none; transition-delay: 0.1s, 0.1s, 0s; }
-.qc-special-chip:nth-last-child(-n+2) .qc-special-tip { left: auto; right: 0; }
-.qc-special-chip:nth-last-child(-n+2) .qc-special-tip::before { left: auto; right: 1.2rem; }
-.qc-special-tip__icon {
-    flex-shrink: 0;
-    display: grid;
-    place-items: center;
-    width: 2.6rem;
-    height: 2.6rem;
-    border-radius: 50%;
-    font-size: 1.45rem;
-    background: #fff;
-    box-shadow: 0 0 0 3px var(--hol-b), 0 6px 12px -6px var(--hol-ink);
-}
-.qc-special-tip__body { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; white-space: normal; }
-.qc-special-tip__body strong { font-family: var(--gcq-font-display); font-size: 1rem; line-height: 1.2; color: var(--hol-ink); }
-.qc-special-tip__greek { font-size: 0.76rem; font-weight: 700; color: var(--hol-ink); opacity: 0.8; }
-.qc-special-tip__when,
-.qc-special-tip__state { font-size: 0.72rem; font-weight: 800; color: #475569; }
-.qc-special-tip__state { color: #166534; }
-.qc-special-tip__state.is-closed { color: #9f1239; }
-.qc-special-tip__blurb { margin-top: 0.2rem; font-size: 0.76rem; font-weight: 600; line-height: 1.4; color: #334155; }
-.qc-special-tip__hint { margin-top: 0.25rem; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--hol-ink); opacity: 0.7; }
-@media (prefers-reduced-motion: reduce) { .qc-special-chip__btn:hover .qc-special-chip__icon { animation: none; } }

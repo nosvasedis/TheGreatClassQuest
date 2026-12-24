@@ -11,6 +11,7 @@ import { getDayAgenda } from '../../utils/calendarDay.js';
 import { escapeHtml } from '../../features/roles/shared.js';
 // Holiday tiles, the month's holiday strip and the Planner's day story; loaded with this module.
 import '../../styles/calendar_holidays.css';
+import { paintAlmanac } from './calendarAlmanac.js';
 import { raidDayOf } from '../../features/realmRaidCore.mjs';
 import { raidCalendarOptions, raidRibbonHtml, raidDayClasses, raidChipsHtml, raidDayBannerHtml, wireRaidClicks } from './raidCalendar.js';
 
@@ -144,7 +145,7 @@ function renderMobileCalendarDay(customLogs = null) {
         ? agenda.classes.map((c) => {
             const testTitle = c.testTitle || c.testAssignment?.testData?.title;
             const testState = c.testState || 'upcoming';
-            const testBadgeText = testState === 'pending' ? '📝 PENDING TEST' : (testState === 'logged' ? '📝 TEST ✓' : '📝 TEST');
+            const testBadgeText = testState === 'pending' ? '📝 To mark' : (testState === 'logged' ? '📝 Marked' : '📝 Test');
             const testTip = testTitle
                 ? `${testTitle}${testState === 'pending' ? ' · Pending results' : (testState === 'logged' ? ' · Results logged' : '')}`
                 : 'Test';
@@ -175,19 +176,8 @@ function renderMobileCalendarDay(customLogs = null) {
 
     const eventsHtml = agenda.questEvents.length
         ? agenda.questEvents.map((e) => {
-            const normalized = normalizeQuestType(e.type);
-            const gradients = {
-                double_star_day: 'linear-gradient(120deg, #f59e0b 0%, #eab308 100%)',
-                reason_bonus_day: 'linear-gradient(120deg, #ec4899 0%, #e11d48 100%)',
-                vocabulary_vault: 'linear-gradient(120deg, #9333ea 0%, #4338ca 100%)',
-                grammar_guardians: 'linear-gradient(120deg, #059669 0%, #0f766e 100%)',
-                unbroken_chain: 'linear-gradient(120deg, #0891b2 0%, #2563eb 100%)',
-                scribes_sketch: 'linear-gradient(120deg, #d97706 0%, #ea580c 100%)',
-                five_sentence_saga: 'linear-gradient(120deg, #e11d48 0%, #7c3aed 100%)'
-            };
-            const bg = gradients[normalized] || 'linear-gradient(120deg, #c026d3 0%, #4f46e5 100%)';
             return `
-            <article class="m-cal-event" style="background: ${bg}">
+            <article class="m-cal-event qc-ribbon--${QC_EVENT_THEMES[normalizeQuestType(e.type)] || 'custom'}">
                 <span class="m-cal-event__icon">${escapeHtml(e.icon)}</span>
                 <div class="m-cal-event__body">
                     <p class="m-cal-event__title">${escapeHtml(e.title)}</p>
@@ -223,6 +213,7 @@ function renderMobileCalendarDay(customLogs = null) {
            </section>`
         : '';
 
+    paintAlmanac({ year: calendarCurrentDate.getFullYear(), month: calendarCurrentDate.getMonth(), today, phone: true });
     wireRaidClicks();
     const raidBanner = raidDayBannerHtml(calendarCurrentDate);
     dayRoot.innerHTML = `
@@ -304,9 +295,9 @@ function renderLessonChip(c) {
     const test = c.testAssignment
         ? `<span class="qc-lesson__test${testBadgeClass}" title="Test: ${escapeHtml(testTitle)}${testSuffix}">📝</span>`
         : '';
-    // A make-up carries a teal ribbon with the day it replaces (ui/lessonChangeMarks.js).
+    // A make-up carries a teal turn-arrow (ui/lessonChangeMarks.js has the same teal).
     const change = c.makeupFor
-        ? `<span class="qc-lesson__ribbon" aria-label="Make-up for ${escapeHtml(lessonDayLabel(c.makeupFor))}"><i class="fas fa-rotate" aria-hidden="true"></i>make-up</span>`
+        ? `<span class="qc-lesson__ribbon" aria-label="Make-up for ${escapeHtml(lessonDayLabel(c.makeupFor))}"><i class="fas fa-rotate" aria-hidden="true"></i></span>`
         : '';
     const lessonTestClass = c.testAssignment
         ? ` qc-lesson--test${testState === 'pending' ? ' qc-lesson--test-pending' : (testState === 'logged' ? ' qc-lesson--test-logged' : '')}`
@@ -314,11 +305,9 @@ function renderLessonChip(c) {
     return `
         <div class="qc-lesson ${c.color?.bg || ''} ${c.color?.text || ''} ${c.color?.border || ''}${lessonTestClass}${c.makeupFor ? ' qc-lesson--makeup' : ''}" title="${escapeHtml(c.name)}${c.timeDisplay ? ` · ${escapeHtml(c.timeDisplay)}` : ''}${c.testAssignment ? ` · 📝 ${escapeHtml(testTitle)}${testSuffix}` : ''}${c.makeupFor ? ` · make-up for ${escapeHtml(lessonDayLabel(c.makeupFor))}` : ''}">
             <span class="qc-lesson__logo" aria-hidden="true">${escapeHtml(c.logo || '🏫')}</span>
-            <span class="qc-lesson__text">
-                ${c.timeDisplay || change ? `<span class="qc-lesson__time">${escapeHtml(c.timeDisplay || '')}${change}</span>` : ''}
-                <span class="qc-lesson__name">${escapeHtml(c.name)}</span>
-            </span>
-            ${test}
+            <span class="qc-lesson__name">${escapeHtml(c.name)}</span>
+            ${change}${test}
+            <span class="qc-lesson__time">${escapeHtml(String(c.timeStart || c.timeDisplay || '').slice(0, 5))}</span>
         </div>`;
 }
 
@@ -332,10 +321,8 @@ function renderCancelledLessonChip(c) {
         <div class="qc-lesson-off" title="${escapeHtml(c.name)}: didn't happen · ${escapeHtml(note)}">
             <div class="qc-lesson qc-lesson--off ${c.color?.text || ''} ${c.color?.border || ''}">
                 <span class="qc-lesson__logo" aria-hidden="true">${escapeHtml(c.logo || '🏫')}</span>
-                <span class="qc-lesson__text">
-                    <span class="qc-lesson__time"><s>${escapeHtml(c.timeDisplay || '')}</s>${noLessonStampHtml('No lesson')}</span>
-                    <span class="qc-lesson__name">${escapeHtml(c.name)}</span>
-                </span>
+                <span class="qc-lesson__name">${escapeHtml(c.name)}</span>
+                <span class="qc-lesson__time">No lesson</span>
             </div>
             ${c.makeupDate
                 ? `<span class="qc-lesson-off__tab"><i class="fas fa-share" aria-hidden="true"></i>${escapeHtml(lessonShortLabel(c.makeupDate, c.missedDate))}</span>`
@@ -608,6 +595,8 @@ export function renderCalendarTab(customLogs = null) {
     const isViewingThisMonth = month === today.getMonth() && year === today.getFullYear();
     document.getElementById('calendar-today-btn')?.classList.toggle('hidden', isViewingThisMonth);
 
+    paintAlmanac({ year, month, today });
+
     const stats = { stars: 0, events: 0, schoolDays: 0, tests: 0, daysOff: 0 };
     // What the hover cards on the month chips list (renderMonthStats).
     const detail = { starsByClass: {}, bestStarDay: null, events: [], tests: [], lessonsByClass: {}, lessonTotal: 0, daysOff: [] };
@@ -757,7 +746,7 @@ export function renderCalendarTab(customLogs = null) {
         ].filter(Boolean).join(' ');
 
         const hint = opensPlanner
-            ? `<span class="qc-day__hint"><i class="fas fa-feather-pointed" aria-hidden="true"></i>${agenda.isToday ? 'Plan today' : 'Plan'}</span>`
+            ? `<span class="qc-day__hint"><i class="fas fa-feather-pointed" aria-hidden="true"></i>Plan</span>`
             : `<span class="qc-day__hint"><i class="fas fa-book-open" aria-hidden="true"></i>Log</span>`;
 
         const special = agenda.special && agenda.special.key ? agenda.special : null;
@@ -806,6 +795,8 @@ export function renderCalendarTab(customLogs = null) {
         grid.appendChild(emptyCell);
     }
 
+    // Weekends without lessons take less room, so the lesson days get more.
+    grid.classList.toggle('qc-grid--school-week', !grid.querySelector('.qc-day--weekend .qc-lesson, .qc-day--weekend .qc-ribbon'));
     if (loader && !isLoaderVisible) loader.classList.add('hidden');
     requestAnimationFrame(() => markOverflowingLessons(grid));
     renderMonthStats({ ...stats, detail }, new Date(year, month, 1).toLocaleDateString('en-GB', { month: 'long' }));

@@ -37,7 +37,6 @@ const SEEK_JUMP_SECONDS = 0.6;
 const OPEN_MS = 1250;
 const CLOSE_MS = 820;
 const NEXT_SCALE = 0.52; // the line waiting below is drawn at this size, then grows into place
-const LINE_LEAVE_MS = 900;
 
 let _session = null;
 
@@ -120,7 +119,7 @@ function shellHtml(guild) {
                 </button>
                 <div class="av-progress" data-av="seek" role="slider" tabindex="0" aria-label="Song position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                     <span class="av-progress__track"><span class="av-progress__fill"></span></span>
-                    <span class="av-progress__knob"></span>
+                    <span class="av-progress__position"><span class="av-progress__knob"></span></span>
                 </div>
                 <span class="av-time" aria-hidden="true"><b class="av-time__now">0:00</b><span class="av-time__sep">/</span><span class="av-time__dur"></span></span>
             </div>
@@ -131,7 +130,7 @@ function lineHtml(line) {
     if (!line) return '';
     return line.words.map((w, i) => {
         const text = escapeHtml(w.text);
-        return `<span class="av-word" data-w="${i}"><span class="av-word__base">${text}</span><span class="av-word__ink">${text}</span></span>`;
+        return `<span class="av-word" data-w="${i}"><span class="av-word__base">${text}</span><span class="av-word__ink">${text}</span><span class="av-underline"></span></span>`;
     }).join(' ');
 }
 
@@ -234,6 +233,7 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
     const stage = $('.av-stage');
     const els = {
         scene: $('.av-scene'),
+        vignette: $('.av-vignette'),
         reel: $('.av-reel'),
         layers: $('.av-layers'),
         shaker: $('.av-shaker'),
@@ -243,6 +243,7 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         countNum: $('.av-countdown__num'),
         fill: $('.av-progress__fill'),
         progress: $('.av-progress'),
+        knob: $('.av-progress__position'),
         time: $('.av-time__now'),
         dur: $('.av-time__dur'),
         toggle: $('[data-av="toggle"]'),
@@ -257,8 +258,8 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
     const session = {
         guildId, root, stage, audio, opener, timeline, lite, still,
         cues: [], reached: new Set(), rafId: 0, lastT: -1, lineIdx: -2, wordIdx: -2, beat: -2, phase: '', countdown: -1,
-        wordCenters: [], lastCT: -1, lastPerf: 0, idleTimer: 0, ended: false, cleanups: [() => clearTimeout(openTimer)],
-        lineEls: new Map(), scene: null, tracks: new Set(), fx: null, lastPerfFrame: 0,
+        lastCT: -1, lastPerf: 0, idleTimer: 0, ended: false, cleanups: [() => clearTimeout(openTimer)],
+        scene: null, tracks: new Set(), fx: null, lastPerfFrame: 0,
     };
     _session = session;
 
@@ -309,77 +310,71 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         session.fx.setState(session.reached, session.phase || 'intro');
         stage.classList.add('av-stage--scene-ready');
     }
-    if (early) mountScene(early);
-    else scenePromise.then(mountScene).catch(err => console.warn('Anthem video scene failed to load:', err));
 
-    function measureLine() {
-        session.redraw = true;
-        const cur = session.lineEls.get(session.lineIdx);
-        const words = cur ? Array.from(cur.querySelectorAll('.av-word')) : [];
-        const top = words[0]?.offsetTop || 0;
-        session.wordCenters = words.map(w => ({ x: w.offsetLeft + w.offsetWidth / 2, y: w.offsetTop - top }));
-        session.wordEls = words;
-        const next = session.lineEls.get(session.lineIdx + 1);
-        els.reel.style.setProperty('--nh', `${next ? Math.round(next.offsetHeight * NEXT_SCALE + 4) : 0}px`);
-    }
+    // Build the short reel once. The queued, current and leaving styles use
+    // transforms only for placement, so their unscaled geometry is shared.
+    const lines = timeline.lines.map(line => {
+        const el = document.createElement('div');
+        el.className = 'av-line is-queued';
+        el.dataset.section = line.section;
+        el.innerHTML = lineHtml(line);
+        const words = Array.from(el.children);
+        words.forEach((word, i) => {
+            const { start, end } = line.words[i];
+            word.style.setProperty('--av-note', `${end - start}s`);
+        });
+        return { el, words, centers: [], height: 0 };
+    });
+    const spark = document.createElement('span');
+    spark.className = 'av-spark';
+    els.reel.append(...lines.map(line => line.el));
 
-    function lineEl(i) {
-        const line = timeline.lines[i];
-        if (!line) return null;
-        let el = session.lineEls.get(i);
-        if (!el) {
-            el = document.createElement('div');
-            el.className = 'av-line is-queued';
-            el.dataset.section = line.section;
-            el.innerHTML = lineHtml(line);
-            el.querySelectorAll('.av-word').forEach((word, index) => {
-                const { start, end } = line.words[index];
-                word.style.setProperty('--av-note', `${end - start}s`);
-            });
-            els.reel.appendChild(el);
-            session.lineEls.set(i, el);
-            // Queue one line ahead so entering the reel needs no forced layout.
+    function measureReel() {
+        // Batch all reads before writes. No geometry reads at vocal attacks.
+        for (const line of lines) {
+            line.height = line.el.offsetHeight;
+            const top = line.words[0]?.offsetTop || 0;
+            line.centers = line.words.map(w => ({ x: w.offsetLeft + w.offsetWidth / 2, y: w.offsetTop - top }));
         }
-        return el;
+        lines.forEach(({ el }, i) => {
+            const next = lines[i + 1];
+            el.style.setProperty('--nh', `${next ? Math.round(next.height * NEXT_SCALE + 4) : 0}px`);
+        });
+        session.redraw = true;
     }
 
-    /**
-     * The lyric reel: the sung line rises away while the line waiting below grows up into its place.
-     * After a seek everything is simply put where it belongs.
-     */
     function setLine(idx, smooth) {
         const prev = session.lineIdx;
         session.lineIdx = idx;
         els.reel.classList.toggle('av-reel--instant', !smooth);
-        if (!smooth) {
-            for (const [i, el] of session.lineEls) { if (i !== idx && i !== idx + 1 && i !== idx + 2) { el.remove(); session.lineEls.delete(i); } }
-        }
-        const cur = lineEl(idx);
-        lineEl(idx + 1);
-        lineEl(idx + 2);
-        for (const [i, el] of session.lineEls) {
-            const state = i === idx ? 'is-current' : i === idx + 1 ? 'is-next' : i < idx ? 'is-leaving' : 'is-queued';
-            // A quick scrub back can reclaim the line during its exit transition.
-            if (state !== 'is-leaving' && el._leaving) {
-                clearTimeout(el._leaving);
-                el._leaving = null;
+        lines.forEach(({ el, words }, i) => {
+            const state = i === idx ? 'is-current' : i === idx + 1 ? 'is-next'
+                : smooth && i === prev ? 'is-leaving' : 'is-queued';
+            if (el.classList.contains(state)) return;
+            el.className = 'av-line ' + state;
+            // Only a rewind can put a previously sung line in the preview.
+            // Avoid restyling all its descendants on normal line changes.
+            if (state === 'is-next' && el.querySelector('.is-active, .is-sung')) {
+                for (const word of words) {
+                    word.className = 'av-word';
+                    word.children[1].style.clipPath = '';
+                }
             }
-            if (!el.classList.contains(state)) {
-                el.classList.remove('is-current', 'is-next', 'is-leaving', 'is-queued');
-                el.classList.add(state);
+            if (state === 'is-leaving') {
+                const last = words[words.length - 1];
+                last?.classList.replace('is-active', 'is-sung');
+                if (last) last.children[1].style.clipPath = '';
             }
-            if (state === 'is-leaving' && !el._leaving) {
-                el._leaving = setTimeout(() => { el.remove(); if (session.lineEls.get(i) === el) session.lineEls.delete(i); }, smooth ? LINE_LEAVE_MS : 0);
-            }
-        }
-        if (cur) {
-            if (!session.spark) { session.spark = document.createElement('span'); session.spark.className = 'av-spark'; }
-            cur.appendChild(session.spark);
-        }
+        });
+        lines[idx].el.appendChild(spark);
         if (!smooth) requestAnimationFrame(() => els.reel.classList.remove('av-reel--instant'));
-        measureLine();
-        return prev;
     }
+
+    // Mount both trees before the canvas measures its bounds. The first
+    // geometry pass can then lay out the stage and reel together.
+    if (early) mountScene(early);
+    else scenePromise.then(mountScene).catch(err => console.warn('Anthem video scene failed to load:', err));
+    measureReel();
 
     function updateDuration() {
         els.dur.textContent = formatTime(songDuration());
@@ -389,14 +384,14 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
     }
 
     function setWord(idx) {
-        (session.wordEls || []).forEach((w, i) => {
+        lines[session.lineIdx].words.forEach((w, i) => {
             w.classList.toggle('is-sung', i < idx);
             w.classList.toggle('is-active', i === idx);
-            if (i !== idx) w.style.removeProperty('--p');
+            if (i !== idx) w.children[1].style.clipPath = '';
         });
     }
 
-    function syncCues(t, jumped) {
+    function syncCues(t, jumped, stamp) {
         // Cue lists are sorted. Leave the DOM and particle emitters alone
         // between boundaries, including after a backward scrub.
         const next = session.cues[session.reached.size];
@@ -413,11 +408,13 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
             safeFx(() => session.fx?.setState(now, session.phase));
         }
         safeFx(() => syncTracks(t, jumped || session.settleNext));
+        // Schedule the expensive joint pass against display timestamps, not
+        // variable JS execution times. Poses still sample the actual audio.
+        const due = session.nextPose ?? stamp;
         if (session.pose && (session.settleNext || session.lastT !== t) &&
-            ((!lite && !session.economy) || jumped || audio.paused || t < session.lastT || t + .003 >= (session.nextPose ?? 0))) {
-            // Preserve the fractional remainder, even on a 50 Hz projector.
-            const due = session.nextPose ?? t;
-            session.nextPose = jumped || t < session.lastT || t - due > .05 ? t : due + 1 / 30;
+            ((!lite && !session.economy) || jumped || audio.paused || t < session.lastT || stamp + 1 >= due)) {
+            const interval = 1000 / 30;
+            session.nextPose = (jumped || stamp - due >= interval ? stamp : due) + interval;
             const beats = (t - timing.beatOffset) * timing.bpm / 60;
             safeFx(() => session.pose(t, beats, 60 / timing.bpm));
         }
@@ -533,7 +530,7 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
     // A projector may drive an older GPU even on a many-core desktop.
     // Only trim decoration after sustained slow frames, never on a single seek.
     let sampledMs = 0, sampledFrames = 0;
-    function frame() {
+    function frame(stamp) {
         if (_session !== session) return;
         // schedule the next frame first, so a problem in this one can never freeze the video
         session.rafId = requestAnimationFrame(frame);
@@ -576,29 +573,32 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
             session.wordIdx = wordIdx;
             setWord(wordIdx);
         }
-        const active = session.wordEls?.[wordIdx];
-        if (active) active.style.setProperty('--p', f.wordProgress.toFixed(3));
+        const { words, centers } = lines[lineIdx];
+        const active = words[wordIdx];
+        if (active) {
+            active.children[1].style.clipPath = `inset(-1em ${((1 - f.wordProgress) * 100).toFixed(2)}% -1em -1em)`;
+            if (!lite) active.lastElementChild.style.transform = `scaleX(${f.wordProgress.toFixed(3)})`;
+        }
 
         // The bouncing spark arcs from the word being sung to the next one.
-        if (session.spark && session.wordCenters.length) {
+        if (centers.length) {
             const wi = Math.max(0, wordIdx);
             const p = wordIdx < 0 ? 0 : f.wordProgress;
-            const from = session.wordCenters[wi];
-            const to = session.wordCenters[Math.min(wi + 1, session.wordCenters.length - 1)];
+            const from = centers[wi];
+            const to = centers[Math.min(wi + 1, centers.length - 1)];
             // a wrapped line: drop to the next row at the end of the word, never slide across it
             const sameRow = from.y === to.y;
             const x = sameRow ? from.x + (to.x - from.x) * p : from.x;
             const hop = f.wordIdx < 0 || f.phase === 'outro' ? 0 : Math.sin(Math.PI * p) * SPARK_HOP_PX;
             const y = from.y - hop;
-            session.spark.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+            spark.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
         }
 
-        syncCues(t, jumped);
+        syncCues(t, jumped, stamp);
         syncBeat(t);
         if (jumped || (session.settleNext && t > SEEK_JUMP_SECONDS)) { settleAfterJump(); safeFx(() => session.fx?.clear()); }
-        const nowMs = performance.now();
-        const dt = session.lastPerfFrame ? (nowMs - session.lastPerfFrame) / 1000 : 0;
-        session.lastPerfFrame = nowMs;
+        const dt = session.lastPerfFrame ? (stamp - session.lastPerfFrame) / 1000 : 0;
+        session.lastPerfFrame = stamp;
         if (!lite && !still && !session.economy && !jumped && !audio.paused && dt > 0 && dt < .15) {
             sampledMs += dt * 1000;
             if (++sampledFrames >= 42) {
@@ -615,11 +615,11 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         session.lastT = t;
 
         // The dock is transparent for most of the song.
-        if (stage.classList.contains('av--idle') && !audio.paused && !jumped) return;
+        if (els.vignette.classList.contains('av--idle') && !audio.paused && !jumped) return;
         const dur = songDuration();
         const frac = Math.max(0, Math.min(1, t / dur));
         els.fill.style.transform = `scaleX(${frac.toFixed(4)})`;
-        els.progress.style.setProperty('--f', frac.toFixed(4));
+        els.knob.style.transform = `translate3d(${((frac - 1) * 100).toFixed(2)}%,0,0)`;
         const pct = String(Math.round(frac * 100));
         if (els.progress.getAttribute('aria-valuenow') !== pct) els.progress.setAttribute('aria-valuenow', pct);
         const label = formatTime(t);
@@ -669,11 +669,11 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         if (audio.paused) audio.play().then(() => setPausedUi(false)).catch(() => setPausedUi(true));
     }
     function showControls(stick = false) {
-        stage.classList.remove('av--idle');
+        els.vignette.classList.remove('av--idle');
         clearTimeout(session.idleTimer);
         if (stick || audio.paused) return;
         session.idleTimer = setTimeout(() => {
-            if (_session === session && !audio.paused && !stage.classList.contains('av--scrubbing')) stage.classList.add('av--idle');
+            if (_session === session && !audio.paused && !stage.classList.contains('av--scrubbing')) els.vignette.classList.add('av--idle');
         }, CONTROLS_IDLE_MS);
     }
 
@@ -723,7 +723,7 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
     const onMove = () => showControls();
     root.addEventListener('pointerdown', onMove);
     root.addEventListener('focusin', onMove);
-    const onResize = () => { measureLine(); session.fx?.resize(); session.redraw = true; };
+    const onResize = () => { measureReel(); session.fx?.resize(); session.redraw = true; };
     const onEnded = () => {
         session.ended = true;
         stage.classList.add('is-ended');
@@ -752,7 +752,7 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
     });
 
     updateDuration();
-    document.fonts?.ready?.then(() => { if (_session === session) measureLine(); });
+    document.fonts?.ready?.then(() => { if (_session === session) measureReel(); });
     session.rafId = requestAnimationFrame(frame);
     root.querySelector('[data-av="toggle"]')?.focus({ preventScroll: true });
     play();

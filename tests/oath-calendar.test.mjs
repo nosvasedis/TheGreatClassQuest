@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classDay, classDayLine, classDayShort, lessonForMoment, oathTime, oathTimeLabel, planOathTime } from '../features/oathCalendar.mjs';
+import { classDay, classDayLine, classDayShort, goodNightLine, lessonForMoment, oathTime, oathTimeLabel, planOathTime } from '../features/oathCalendar.mjs';
 import { createOathDraft } from '../features/emberOathCore.mjs';
 import { buildSchoolCalendar, findClosureRange, weekdayOfIso, addDaysIso } from '../utils/schoolCalendar.mjs';
 
@@ -105,4 +105,12 @@ test('the small cards say the same thing in fewer words', () => {
     assert.deepEqual(classDayShort(classDay('2026-12-23', cal)), { hearth: 'The last fire before the Christmas holidays', oaths: 'Next lesson Fri 8 Jan' });
     assert.deepEqual(classDayShort(classDay('2026-12-28', cal)), { hearth: '', oaths: 'Resting until Fri 8 Jan' });
     assert.deepEqual(classDayShort(classDay('2026-12-16', cal)), { hearth: '', oaths: '' });
+});
+
+test('the Campfire says good night with the next real lesson', () => {
+    const cal = calendar(WED_FRI);
+    assert.equal(goodNightLine(classDay('2026-12-16', cal)), 'See you on Friday 18 December.');
+    assert.equal(goodNightLine(classDay('2026-12-23', cal)), 'Enjoy the Christmas holidays. Our fire waits until Friday 8 January.');
+    assert.equal(goodNightLine(classDay('2027-06-18', cal)), 'This was the last fire of the year. Take its warmth with you.');
+    assert.equal(goodNightLine(null), '');
 });

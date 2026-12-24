@@ -8,7 +8,7 @@ import { buildCampfireScript, sanitizeCampfireScript, campfireSessionId, shouldK
     questionKey, rememberQuestion, stripUndefined, kindlingSparkCount, keepOnlyKnownWords } from '../heroCampfireCore.mjs';
 import { oathContext, ensureEmberOathsListener, loadEmberOaths, getOathFacts } from '../../db/actions/emberOaths.js';
 import { evaluateOathEvidence, oathDate } from '../emberOathCore.mjs';
-import { classCalendar } from '../oathCalendarLive.js';
+import { classCalendar, classDayNow } from '../oathCalendarLive.js';
 import { oathTime } from '../oathCalendar.mjs';
 import { readCampfireDay, campfireWords } from '../campfireDay.mjs';
 import { dataPath } from '../../utils/tenant.mjs';
@@ -265,7 +265,7 @@ export async function openCampfire(classId, { onStep = () => {}, isCancelled = (
     session = { ...session, day, stars: kindlingSparkCount(classStarsToday(classId)), starsToday: classStarsToday(classId) };
     const { openCampfireScene } = await scene;
     if (isCancelled()) return;
-    return openCampfireScene({ session, students: presentClassStudents(classId), oaths, factsReady,
+    return openCampfireScene({ session, students: presentClassStudents(classId), oaths, factsReady, day: classDayNow(classId),
         onSave: patch => saveCampfireSession(session, patch),
         onComplete: async patch => {
             const context = oathContext();

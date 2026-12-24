@@ -11,7 +11,8 @@ import { pickFairRotation } from '../utils/fairRotation.mjs';
 import { getLeagueKey } from './trainingGrounds/leagueKey.mjs';
 import { BY_LEAGUE, BY_MOMENT, NEXT_TIME, FIRE_TALES, CLOSING_LINES } from './campfire/questionBank.mjs';
 
-export const CAMPFIRE_STAGES = ['kindling', 'words', 'question', 'glow', 'circle', 'kept', 'sleep'];
+/** The evening in four steps: what we did, a question, our promises, good night. */
+export const CAMPFIRE_STAGES = ['today', 'talk', 'promises', 'night'];
 export const RECENT_QUESTION_MEMORY = 14;
 export const cleanCampfireText = (s, max = 220) => typeof s === 'string' ? s.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, max) : '';
 

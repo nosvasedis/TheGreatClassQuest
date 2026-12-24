@@ -13,26 +13,27 @@ function makeSprite(stops, w = 128, h = 128) {
 }
 
 /**
- * A soft teardrop flame tongue (round base, pointed tip), drawn once. Concentric passes give it a
- * soft edge without any canvas filter, so it renders the same on every browser.
+ * One painted flame: a leaning teardrop with a curled tip, drawn once. Three close passes soften its edge
+ * without any canvas filter, so it looks the same on every browser.
  */
-function makeTongue(stops, w = 96, h = 224) {
+function makeTongue(stops, w = 120, h = 260, curl = 1) {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     const x = c.getContext('2d');
     const g = x.createLinearGradient(0, h, 0, 0);
     stops.forEach(([p, color]) => g.addColorStop(p, color));
-    const passes = 6;
-    for (let k = 0; k < passes; k++) {
-        const s = 1 - k * 0.11, cx = w / 2, base = h * 0.93, r = w * 0.42 * s, top = h * (0.04 + k * 0.05);
-        x.globalAlpha = k === 0 ? 0.28 : 0.2;
-        x.fillStyle = g;
+    x.fillStyle = g;
+    if (curl < 0) { x.translate(w, 0); x.scale(-1, 1); }
+    [[1, 0.35], [0.965, 0.55], [0.93, 1]].forEach(([k, alpha]) => {
+        const r = w * 0.44 * k, cx = w / 2, base = h * 0.97 - (1 - k) * h * 0.3, top = h * (0.03 + (1 - k) * 0.5);
+        x.globalAlpha = alpha;
         x.beginPath();
-        x.moveTo(cx, top);
-        x.bezierCurveTo(cx + r * 0.25, h * 0.38, cx + r * 1.15, base - r * 1.3, cx + r, base - r * 0.55);
-        x.arc(cx, base - r * 0.55, r, 0, Math.PI, false);
-        x.bezierCurveTo(cx - r * 1.15, base - r * 1.3, cx - r * 0.25, h * 0.38, cx, top);
+        x.moveTo(cx + r * 0.42, top);
+        x.bezierCurveTo(cx + r * 0.1, h * 0.24, cx + r * 1.02, h * 0.42, cx + r, h * 0.7);
+        x.bezierCurveTo(cx + r, h * 0.9, cx + r * 0.5, base, cx, base);
+        x.bezierCurveTo(cx - r * 0.55, base, cx - r, h * 0.88, cx - r * 0.94, h * 0.68);
+        x.bezierCurveTo(cx - r * 0.86, h * 0.44, cx - r * 0.05, h * 0.36, cx + r * 0.42, top);
         x.fill();
-    }
+    });
     return c;
 }
 
@@ -52,15 +53,20 @@ export function createCampfireFire(canvas, options = {}) {
         ember: makeSprite([[0, '#ffffff'], [0.25, '#fff2b0'], [0.55, '#ffb54a88'], [1, '#ff8c0000']], 32, 32),
         glow: makeSprite([[0, '#ffb65e55'], [0.35, '#ff8c3a26'], [0.7, '#ff6a2a0c'], [1, '#ff5a1f00']], 256, 256),
         smoke: makeSprite([[0, '#9f96b418'], [0.55, '#6f6a8a0a'], [1, '#5a557000']]),
-        tongueOuter: makeTongue([[0, '#ff9a3c'], [0.35, '#ff6a1f'], [0.75, '#d8361299'], [1, '#a0180000']]),
-        tongueInner: makeTongue([[0, '#ffefb0'], [0.3, '#ffcf62'], [0.7, '#ffa040bb'], [1, '#ff7a2a00']], 72, 180)
     };
+    // Four paintings of the same flame, back to front: deep red, orange, gold and a cream heart.
+    const LAYERS = [
+        { k: 1.12, alpha: 0.92, stops: [[0, '#ff7a2a'], [0.45, '#ee4a2a'], [1, '#b0243f']] },
+        { k: 0.86, alpha: 0.96, stops: [[0, '#ffb03c'], [0.5, '#ff8a2a'], [1, '#f0562a']] },
+        { k: 0.6, alpha: 0.95, stops: [[0, '#ffe07a'], [0.55, '#ffc23f'], [1, '#ff9a30']] },
+        { k: 0.34, alpha: 0.95, stops: [[0, '#fffbe2'], [0.6, '#fff0ac'], [1, '#ffd75f']] }
+    ].map(l => ({ ...l, left: makeTongue(l.stops, 120, 260, -1), right: makeTongue(l.stops, 120, 260, 1) }));
     // Each tongue: horizontal offset, height, width, sway speed and phase. A few licking flames give the
     // fire a real shape; the particles fill it with life.
-    const tongueCount = { low: 4, mid: 6, high: 7 }[perf.tier] || 5;
+    const tongueCount = { low: 5, mid: 5, high: 7 }[perf.tier] || 5;
     const tongues = Array.from({ length: tongueCount }, (_, i) => {
         const side = i === 0 ? 0 : (i % 2 ? -1 : 1) * Math.ceil(i / 2);
-        return { off: side * 17, h: 250 - Math.abs(side) * 42, w: 94 - Math.abs(side) * 12, speed: 2.2 + i * 0.37, phase: i * 1.9 };
+        return { off: side * 31, h: 272 - Math.abs(side) * 62, w: 118 - Math.abs(side) * 17, speed: 1.9 + i * 0.41, phase: i * 1.9, side };
     });
     const reduced = options.reducedMotion ?? Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
     const sparkCount = { low: 10, mid: 18, high: 28 }[perf.tier] || 14;
@@ -70,7 +76,7 @@ export function createCampfireFire(canvas, options = {}) {
     let control = { limit: perf.particles }, intensity = options.startIntensity ?? 1, goal = intensity;
     let frame = 0, last = 0, drawAt = 0, lightAt = 0, disposed = false, time = 0, boost = 0, idle = false;
     const lightEvery = perf.tier === 'low' ? 140 : 100;
-    const lightTarget = options.lightTarget || null;
+    const onLight = options.onLight || null;
 
     function drawFrame(dt, random = Math.random, clear = true, gain = 1) {
         const flicker = fireFlicker(time);
@@ -82,37 +88,37 @@ export function createCampfireFire(canvas, options = {}) {
         // Warm halo behind the flame.
         ctx.globalAlpha = Math.min(1, (0.1 + 0.5 * I) * flicker * gain);
         ctx.drawImage(sprites.glow, FIRE_CX - 230, FIRE_BASE - 300, 460, 380);
-        // Flame tongues: particles stretched vertically.
-        // A low fire has fewer, fainter tongues (embers asleep); a roaring one uses the whole pool.
-        // Unlit (I≈0) shows only glowing coals; tongues appear as the fire gathers strength.
-        const active = Math.round(control.limit * Math.max(0, Math.min(1, (I - 0.06) / 0.9)));
-        const fade = Math.min(1, 0.45 + 0.55 * I);
-        for (let i = 0; i < active; i++) {
-            const p = stepParticle(pool[i], dt, Math.max(0.25, I), random, time);
-            ctx.globalAlpha = p.alpha * fade * gain * (0.85 + (p.depth + 1) * 0.08);
-            const w = p.size, h = p.kind === 'ember' ? p.size : p.size * 1.75;
-            ctx.drawImage(sprites[p.kind], p.x - w / 2, p.y - h * 0.62, w, h);
-        }
-        // Licking tongues: one sprite each, leaned with a skew (no per-frame paths or gradients).
+        // The painted flame. Unlit (I≈0) shows only glowing coals; it grows as the fire gathers strength.
+        ctx.globalCompositeOperation = 'source-over';
         const tongueGain = Math.max(0, Math.min(1.25, (I - 0.08) / 0.85));
         if (tongueGain > 0.01) {
-            for (const layer of ['tongueOuter', 'tongueInner']) {
-                const inner = layer === 'tongueInner';
-                for (const t of tongues) {
-                    const wave = Math.sin(time * t.speed + t.phase), wave2 = Math.sin(time * t.speed * 1.73 + t.phase * 0.7);
-                    const h = t.h * (inner ? 0.62 : 1) * tongueGain * (0.84 + 0.12 * wave + 0.06 * wave2) * (0.8 + 0.2 * flicker);
-                    const w = t.w * (inner ? 0.62 : 1) * (0.9 + 0.1 * Math.min(1.2, I)) * (0.94 + 0.06 * wave2);
-                    const lean = 0.2 * wave + 0.08 * wave2 - t.off * 0.004;
-                    ctx.globalAlpha = Math.min(1, (inner ? 0.5 : 0.62) * gain * (0.7 + 0.3 * flicker));
-                    ctx.setTransform(dpr, 0, lean * dpr, dpr, (FIRE_CX + t.off * (inner ? 0.6 : 1) + wave * 3) * dpr, (FIRE_BASE + 8) * dpr);
-                    ctx.drawImage(sprites[layer], -w / 2, -h, w, h);
+            for (const layer of LAYERS) {
+                for (let i = tongues.length - 1; i >= 0; i--) {
+                    const t = tongues[i];
+                    if (layer.k < 0.5 && Math.abs(t.side) > 1) continue;
+                    const wave = Math.sin(time * t.speed + t.phase), wave2 = Math.sin(time * t.speed * 1.73 + t.phase * 0.7 + layer.k * 2);
+                    const h = t.h * layer.k * tongueGain * (0.86 + 0.11 * wave + 0.06 * wave2) * (0.86 + 0.14 * flicker);
+                    const w = t.w * (0.3 + layer.k * 0.7) * (0.72 + 0.28 * Math.min(1.2, I)) * (0.95 + 0.05 * wave2);
+                    const lean = 0.13 * wave + 0.07 * wave2 - t.off * 0.0035;
+                    ctx.globalAlpha = Math.min(1, layer.alpha * gain * Math.min(1, tongueGain * 2.2));
+                    ctx.setTransform(dpr, 0, lean * dpr, dpr, (FIRE_CX + t.off * (0.35 + layer.k * 0.6) + wave * 3) * dpr, (FIRE_BASE + 16 - (1 - layer.k) * 7) * dpr);
+                    ctx.drawImage(t.phase % 2 > 1 ? layer.left : layer.right, -w / 2, -h, w, h);
                 }
             }
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
+        // Licks of light that tear away from the tips: a small share of the pool, added on top.
+        ctx.globalCompositeOperation = 'lighter';
+        const active = Math.round(control.limit * 0.3 * Math.max(0, Math.min(1, (I - 0.06) / 0.9)));
+        for (let i = 0; i < active; i++) {
+            const p = stepParticle(pool[i], dt, Math.max(0.25, I), random, time);
+            const w = p.size * 0.8, h = p.kind === 'ember' ? w : w * 1.7;
+            ctx.globalAlpha = p.alpha * 0.34 * gain;
+            ctx.drawImage(sprites[p.kind === 'core' ? 'flame' : p.kind], p.x - w / 2, p.y - h * 0.62 - 34, w, h);
+        }
         // A bright bed of coals at the base.
         const coal = 0.4 + 0.1 * Math.sin(time * 1.7) + 0.25 * Math.min(1.2, I);
-        ctx.globalAlpha = Math.min(1, coal * flicker * gain);
+        ctx.globalAlpha = Math.min(1, coal * 0.5 * flicker * gain);
         ctx.drawImage(sprites.core, FIRE_CX - 78, FIRE_BASE - 30, 156, 56);
         ctx.globalAlpha = Math.min(1, (0.32 + 0.12 * Math.sin(time * 1.1 + 1)) * gain);
         ctx.drawImage(sprites.tip, FIRE_CX - 95, FIRE_BASE - 22, 190, 44);
@@ -153,7 +159,7 @@ export function createCampfireFire(canvas, options = {}) {
         // Three overlaid moments read as one soft, continuous flame in a still image.
         ctx.clearRect(0, 0, FIRE_W, FIRE_H);
         for (let k = 0; k < 3; k++) { time += 1 / 20; drawFrame(1 / 20, random, false, 0.6); }
-        lightTarget?.style.setProperty('--fire-light', String(Math.max(0.12, Math.min(1.2, intensity * 0.95)).toFixed(3)));
+        onLight?.(Math.max(0.06, Math.min(1, intensity * 0.95)));
     }
 
     function tick(now) {
@@ -170,9 +176,9 @@ export function createCampfireFire(canvas, options = {}) {
         const flicker = drawFrame(dt);
         const lit = Math.min(1.35, intensity + boost);
         // Light the scene (ground, trees, faces) ~10× per second, never every frame.
-        if (lightTarget && now - lightAt > lightEvery) {
+        if (onLight && now - lightAt > lightEvery) {
             lightAt = now;
-            lightTarget.style.setProperty('--fire-light', Math.max(0.12, lit * flicker).toFixed(3));
+            onLight(Math.max(0.06, lit * flicker));
         }
     }
     if (reduced) paintStill(); else frame = requestAnimationFrame(tick);

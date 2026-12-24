@@ -5,12 +5,12 @@
 .sp-sky svg{width:100%;height:auto;overflow:visible;display:block}
 .sp-ghost{fill:#c9d6ff;opacity:.4}
 .sp-line{fill:none;stroke:#cfe0ff;stroke-width:.55;stroke-linecap:round;stroke-dasharray:1.6 2.4;opacity:.24}
-.sp-line.is-lit{stroke:#ffe6a8;stroke-width:.9;stroke-dasharray:none;opacity:.85;filter:drop-shadow(0 0 1.2px #ffcf7a)}
+.sp-line.is-lit{stroke:#ffe6a8;stroke-width:.9;stroke-dasharray:none;opacity:.95}
 .sp-star-halo{opacity:.9}
 .sp-star-body{fill:#fff3cf}
 .sp-star-core{fill:#fff}
 .sp-star.is-new .sp-star-body{fill:#ffe39a}
-.sp-star.is-new .sp-star-halo{opacity:1;animation:sp-new-pulse 2.4s ease-in-out 2s infinite}
+.sp-star.is-new .sp-star-halo{opacity:1;animation:sp-new-pulse 2.4s ease-in-out 2s 3}
 @keyframes sp-new-pulse{50%{opacity:.45;transform:scale(1.4)}}
 .sp-sky.is-whole .sp-line.is-lit{stroke:#ffd56b}
 .sp-sky-name{display:flex;align-items:baseline;gap:.5rem;font-size:.82rem;color:#e9dcc6}
@@ -22,12 +22,10 @@
 .sp-sky.is-animated .sp-star.is-new{animation:sp-star-bloom 1.1s cubic-bezier(.2,.9,.3,1.3) both;animation-delay:calc(var(--d) * .09s + .75s)}
 .sp-sky.is-animated .sp-line.is-lit{stroke-dasharray:1;stroke-dashoffset:1;animation:sp-draw .6s ease-out forwards;animation-delay:calc(var(--d) * .09s + .25s)}
 .sp-sky.is-animated .sp-line.is-new{animation-duration:.9s;animation-delay:calc(var(--d) * .09s + 1.15s)}
-.sp-sky .sp-star:not(.is-new) .sp-star-halo{animation:sp-twinkle 3.2s ease-in-out infinite;animation-delay:calc(var(--d) * -.37s)}
 .sp-star,.sp-star-halo{transform-box:fill-box;transform-origin:center}
 @keyframes sp-star-in{from{opacity:0;transform:scale(.1)}}
 @keyframes sp-star-bloom{0%{opacity:0;transform:scale(.1) rotate(-90deg)}60%{opacity:1;transform:scale(1.7) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
 @keyframes sp-draw{to{stroke-dashoffset:0}}
-@keyframes sp-twinkle{50%{opacity:.35;transform:scale(.75)}}
 
 /* ─── Gifts ───────────────────────────────────────────────────────────────── */
 .sp-perks{display:grid;justify-items:center;gap:.7rem;color:#f3e6d6}
@@ -46,7 +44,7 @@
 .sp-gift b{font-family:var(--gcq-font-title);font-weight:400;font-size:1.25rem;color:#fff3d6;min-width:1.6em;font-variant-numeric:tabular-nums}
 .sp-gift span{font-size:.8rem;color:#e6d6c0}
 .sp-gift--stars i{color:#3a2208;background:radial-gradient(circle at 35% 30%,#fff7d0,#ffcf4a 65%,#e09a1a)}
-.sp-gift--gold i{background:#ffd76a33}
+.sp-gift--gold i{background-color:#ffd76a33;background-size:78%}
 .sp-gift--keepsake{border-color:#c4b5fd66;background:#8b5cf622}
 .sp-gift--keepsake i{background:#8b5cf633}
 .sp-gift--keepsake b{font-size:1rem}
@@ -73,4 +71,3 @@
   .sp-sky.is-animated .sp-star,.sp-sky.is-animated .sp-line.is-lit,.sp-sky .sp-star-halo,.sp-rank,.sp-gift,.sp-next,.sp-next-bar i,.sp-rank-seal{animation:none!important;stroke-dashoffset:0!important}
 }
 .cf-lite .sp-sky .sp-star-halo,.is-lite .sp-sky .sp-star-halo,.cf-still .sp-sky *,.cf-still .sp-perks *{animation:none!important;stroke-dashoffset:0!important}
-.cf-lite .sp-line.is-lit,.is-lite .sp-line.is-lit{filter:none}

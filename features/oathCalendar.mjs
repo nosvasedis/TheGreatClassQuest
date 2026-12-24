@@ -121,6 +121,15 @@ export function classDayLine(day) {
     }
 }
 
+/** The Campfire's last line: when the class meets again. '' when the calendar does not know. */
+export function goodNightLine(day) {
+    if (!day) return '';
+    if (day.kind === 'last' || (day.kind === 'over' && !day.next)) return 'This was the last fire of the year. Take its warmth with you.';
+    if (!day.next) return '';
+    if (day.kind === 'before-break' || day.kind === 'resting') return `Enjoy ${the(day.name)}. Our fire waits until ${sayDay(day.next)}.`;
+    return `See you on ${sayDay(day.next)}.`;
+}
+
 /**
  * The lesson a check-in or a moment belongs to: today when there is a lesson, else the last lesson
  * (a teacher finishing the notes at home). '' when the promise is newer than that lesson.

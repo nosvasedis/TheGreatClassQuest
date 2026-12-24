@@ -11,30 +11,34 @@ import { classDayShort } from './oathCalendar.mjs';
 import { escapeHtml } from '../utils/html.mjs';
 import { showCampfireVeil } from './campfire/campfireVeil.js';
 
-const FLAME = '<svg class="campfire-flame" viewBox="0 0 48 64" aria-hidden="true">' +
-    '<path class="campfire-flame__outer" fill="#fa7844" d="M25 1C38 20 47 29 43 43 39 60 13 65 5 47-2 30 16 23 16 12c6 5 8 9 7 14C30 17 30 9 25 1Z"/>' +
-    '<path class="campfire-flame__mid" fill="#ffc969" d="M25 20c10 13 14 20 9 29-5 10-20 9-23-1-3-11 9-17 10-23l4 10c4-5 3-9 0-15Z"/>' +
-    '<path class="campfire-flame__core" fill="#fff5c8" d="M24 37c4 7 10 11 5 16-5 6-13 1-11-5 1-4 5-6 6-11Z"/></svg>';
+const FLAME = '<g class="campfire-flame"><path fill="#ee4a2a" d="M30 0C46 22 58 34 53 52 48 71 13 73 5 53-3 34 19 25 19 11c7 6 10 11 9 18C36 20 36 11 30 0Z"/>' +
+    '<path fill="#ff9a30" d="M30 22c12 15 17 24 11 34-6 12-24 11-28-1-4-13 11-20 12-28l5 12c5-6 3-10 0-17Z"/><path fill="#ffe07a" d="M29 42c5 8 11 12 5 19-6 6-15 1-13-6 1-5 7-7 8-13Z"/></g>';
+/** The camp under the diary: moonlit hills, pines, a glowing tent and the fire. One small drawing. */
+const CAMP = '<svg class="campfire-camp" viewBox="0 0 560 120" preserveAspectRatio="xMinYMax slice" aria-hidden="true">' +
+    '<circle cx="140" cy="42" r="10" fill="#fff3cf"/><circle cx="137" cy="39" r="2.4" fill="#ecd9ae"/><circle cx="143" cy="46" r="1.8" fill="#ecd9ae"/>' +
+    '<path fill="#4a3f8c" d="M0 78q70-44 150-16t150-10 130 6 130-8v70H0Z"/><path fill="#2c2f74" d="M0 92q90-20 200-8t200-4 160 2v38H0Z"/>' +
+    '<path fill="#1b2158" d="m8 104 14-46 14 46Zm26 2 10-32 10 32Zm366 0 12-40 12 40Zm28 0 16-52 16 52Zm38 0 11-36 11 36Zm26 0 15-48 15 48Zm36 0 11-34 11 34Z"/>' +
+    '<path fill="#151a4a" d="M0 102q140-10 280-2t280-4v24H0Z"/>' +
+    '<path fill="#c8683a" d="m8 104 34-54 34 54Z"/><path fill="#ffd98a" d="m29 104 13-40 13 40Z"/><path stroke="#7a3b2a" stroke-width="2.4" d="m46 44-6 10m-2-10 6 10"/>' +
+    '<g class="campfire-lit"><ellipse cx="96" cy="106" rx="74" ry="13" fill="#ff9a3c" opacity=".38"/></g>' +
+    '<g transform="translate(68 38)">' + FLAME + '</g><path stroke="#6b3a2c" stroke-width="8" stroke-linecap="round" d="m73 108 44-9m-44 0 44 9"/></svg>';
+const LANTERN = '<span class="campfire-lantern" aria-hidden="true"></span>';
 const completed = new Set();
 const igniting = new Set();
 const synced = new Set();
 const dismissKey = classId => 'gcq_campfire_dismissed_' + classId + '_' + getLocalIsoDateString();
 const isDismissed = classId => { try { return localStorage.getItem(dismissKey(classId)) === '1'; } catch { return false; } };
 
-/** The hearth medallion: an ember disc with a glow, the flame and two crossed logs. */
-const hearthMedallion = cls => '<span class="campfire-medallion ' + cls + '" aria-hidden="true"><span class="campfire-medallion__halo"></span>' + FLAME + '<span class="campfire-medallion__logs"></span></span>';
 const LATER_BUTTON = '<button type="button" class="campfire-later" data-campfire-later aria-label="Not today: hide the Campfire until tomorrow" title="Not today"><i class="fas fa-times" aria-hidden="true"></i></button>';
 
 /** Adventure Log hearth: a little night scene under today's button, once a hero is crowned. Pure markup (also used by the preview harness). */
 export function campfireChipMarkup({ held = false, igniting: ignite = false, line = '' } = {}) {
     const sparks = ignite ? '<span class="campfire-chip__sparks" aria-hidden="true">' + Array.from({ length: 12 }, (_, i) => '<i style="--i:' + i + '"></i>').join('') + '</span>' : '';
-    return '<div class="campfire-hearth' + (held ? ' is-held' : '') + (ignite ? ' is-igniting' : '') + '">' +
-        '<span class="campfire-hearth__sky" aria-hidden="true"><span class="campfire-hearth__stars"></span><span class="campfire-hearth__hills"></span></span>' + sparks +
-        '<button type="button" class="campfire-chip" data-campfire-open>' + hearthMedallion('campfire-chip__hearth') +
-        '<span class="campfire-chip__text"><span class="campfire-chip__eyebrow">' + (held ? 'Embers resting' : 'Hero Campfire') + '</span>' +
-        '<strong>' + (held ? 'Held today' : 'Gather at the Campfire') + '</strong>' +
-        '<small>' + (held ? 'You can relight it' : line ? escapeHtml(line) : '2 minutes · words · a question · promises') + '</small></span>' +
-        '<span class="campfire-chip__cta" aria-hidden="true">' + (held ? '<i class="fas fa-redo-alt"></i><span>Relight</span>' : '<span>Gather</span><i class="fas fa-arrow-right"></i>') + '</span></button>' +
+    return '<div class="campfire-hearth' + (held ? ' is-held' : '') + (ignite ? ' is-igniting' : '') + '">' + CAMP + sparks +
+        '<button type="button" class="campfire-chip" data-campfire-open><span class="campfire-chip__text">' +
+        '<strong>' + (held ? 'The embers are resting' : 'Hero Campfire') + '</strong>' +
+        '<small>' + (held ? 'We gathered today. You can relight it.' : line ? escapeHtml(line) : 'Two minutes to end the lesson together') + '</small></span>' +
+        '<span class="campfire-chip__cta gcq-btn" aria-hidden="true">' + (held ? '<i class="fas fa-redo-alt"></i><span>Relight</span>' : '<i class="fas fa-fire"></i><span>Gather</span>') + '</span></button>' +
         (held ? '' : LATER_BUTTON) + '</div>';
 }
 
@@ -42,7 +46,7 @@ export function campfireChipMarkup({ held = false, igniting: ignite = false, lin
 export function campfireHomePillMarkup({ held = false, igniting: ignite = false } = {}) {
     return '<div class="date-pill home-pill home-pill--campfire campfire-home-pill' + (held ? ' is-held' : '') + (ignite ? ' is-igniting' : '') + '">' +
         '<span class="home-pill__shine" aria-hidden="true"></span>' +
-        '<button type="button" class="campfire-home-pill__open" data-campfire-open>' + hearthMedallion('campfire-home-pill__icon') +
+        '<button type="button" class="campfire-home-pill__open" data-campfire-open>' + LANTERN +
         '<span class="home-pill__body"><span class="home-pill__eyebrow">' + (held ? 'Campfire held' : 'Hero Campfire') + '</span>' +
         '<span class="home-pill__title">' + (held ? 'Relight the embers' : 'Gather round') + '</span></span></button>' +
         LATER_BUTTON + '</div>';

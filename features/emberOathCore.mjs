@@ -81,7 +81,7 @@ export function checkInDay(oath, requested, today) {
     const ok = typeof requested === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(requested) && requested <= today && requested >= String(oath?.startDate || '');
     return ok ? requested : today;
 }
-export function createOathDraft(template, { studentId, classId, teacherId, schoolYearKey, date, text }) {
+export function createOathDraft(template, { studentId, classId, teacherId, schoolYearKey, date, text, lessonsOpen = Infinity }) {
     const weeks = Math.min(8, template.weeks || 2);
     const due = new Date(date + 'T12:00:00'); due.setDate(due.getDate() + weeks * 7);
     const body = cleanCampfireText(text || template.text, 240);
@@ -89,7 +89,9 @@ export function createOathDraft(template, { studentId, classId, teacherId, schoo
     return { studentId, classId, teacherId, schoolYearKey, templateId: template.id || 'custom', text: body,
         projectorText: body, category: template.category || 'habit', band: template.band || 'mid',
         // Every new promise follows one ember rule (emberTarget), whatever the suggestion carried.
-        target: { ...(template.target || { kind: 'manual' }), count: emberTarget(weeks) }, evidenceRule: template.evidenceRule || 'manual',
+        // Near the end of the year it asks only for the lessons still open (features/oathCalendar.mjs).
+        target: { ...(template.target || { kind: 'manual' }), count: Math.max(1, Math.min(emberTarget(weeks), lessonsOpen)) }, evidenceRule: template.evidenceRule || 'manual',
+        // dueDate stays start + whole weeks (the stored shape); its real end is counted in lessons when read.
         startDate: date, dueDate: oathDate(due), status: 'active', private: false, // kept false for the stored shape; every promise is shown as written
         checkIns: [], evidence: [],
         reflection: { helped: '', next: '', emoji: '' }, legendLine: '', keptAt: null };

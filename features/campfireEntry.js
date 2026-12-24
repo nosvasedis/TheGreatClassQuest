@@ -6,6 +6,9 @@ import { canUseFeature } from '../utils/subscription.js';
 import { getTodayDateString, getLocalIsoDateString } from '../utils.js';
 import { showToast } from '../ui/effects.js';
 import { evaluateOathEvidence } from './emberOathEvidence.mjs';
+import { classDayNow } from './oathCalendarLive.js';
+import { classDayShort } from './oathCalendar.mjs';
+import { escapeHtml } from '../utils/html.mjs';
 import { showCampfireVeil } from './campfire/campfireVeil.js';
 
 const FLAME = '<svg class="campfire-flame" viewBox="0 0 48 64" aria-hidden="true">' +
@@ -23,14 +26,14 @@ const hearthMedallion = cls => '<span class="campfire-medallion ' + cls + '" ari
 const LATER_BUTTON = '<button type="button" class="campfire-later" data-campfire-later aria-label="Not today: hide the Campfire until tomorrow" title="Not today"><i class="fas fa-times" aria-hidden="true"></i></button>';
 
 /** Adventure Log hearth: a little night scene under today's button, once a hero is crowned. Pure markup (also used by the preview harness). */
-export function campfireChipMarkup({ held = false, igniting: ignite = false } = {}) {
+export function campfireChipMarkup({ held = false, igniting: ignite = false, line = '' } = {}) {
     const sparks = ignite ? '<span class="campfire-chip__sparks" aria-hidden="true">' + Array.from({ length: 12 }, (_, i) => '<i style="--i:' + i + '"></i>').join('') + '</span>' : '';
     return '<div class="campfire-hearth' + (held ? ' is-held' : '') + (ignite ? ' is-igniting' : '') + '">' +
         '<span class="campfire-hearth__sky" aria-hidden="true"><span class="campfire-hearth__stars"></span><span class="campfire-hearth__hills"></span></span>' + sparks +
         '<button type="button" class="campfire-chip" data-campfire-open>' + hearthMedallion('campfire-chip__hearth') +
         '<span class="campfire-chip__text"><span class="campfire-chip__eyebrow">' + (held ? 'Embers resting' : 'Hero Campfire') + '</span>' +
         '<strong>' + (held ? 'Held today' : 'Gather at the Campfire') + '</strong>' +
-        '<small>' + (held ? 'You can relight it' : '2 minutes · words · a question · promises') + '</small></span>' +
+        '<small>' + (held ? 'You can relight it' : line ? escapeHtml(line) : '2 minutes · words · a question · promises') + '</small></span>' +
         '<span class="campfire-chip__cta" aria-hidden="true">' + (held ? '<i class="fas fa-redo-alt"></i><span>Relight</span>' : '<span>Gather</span><i class="fas fa-arrow-right"></i>') + '</span></button>' +
         (held ? '' : LATER_BUTTON) + '</div>';
 }
@@ -46,13 +49,13 @@ export function campfireHomePillMarkup({ held = false, igniting: ignite = false 
 }
 
 /** The Ember Oaths card (Adventure Log) or tool (My Classes). */
-export function oathsButtonMarkup({ ready = 0, variant = 'log', disabled = false } = {}) {
+export function oathsButtonMarkup({ ready = 0, variant = 'log', disabled = false, line = '' } = {}) {
     const badge = ready ? '<span class="campfire-oaths-badge">' + ready + ' ready</span>' : '';
     const off = disabled ? ' disabled aria-disabled="true" title="Select a class in the header first"' : '';
     // My Classes card tool (styles/class_cards.css): name plus a hint, like its neighbours.
-    if (variant === 'class') return '<button type="button" data-campfire-oaths class="mc-tool mc-tool--oaths campfire-class-oaths" title="Ember Oaths: the promises each student is keeping"' + off + '><span class="mc-tool__icon" aria-hidden="true"><i class="fas fa-fire-alt"></i></span><span class="mc-tool__text"><span class="mc-tool__name">Ember Oaths</span><span class="mc-tool__hint">Students\' promises</span></span>' + badge + '</button>';
+    if (variant === 'class') return '<button type="button" data-campfire-oaths class="mc-tool mc-tool--oaths campfire-class-oaths" title="Ember Oaths: the promises each student is keeping"' + off + '><span class="mc-tool__icon" aria-hidden="true"><i class="fas fa-fire-alt"></i></span><span class="mc-tool__text"><span class="mc-tool__name">Ember Oaths</span><span class="mc-tool__hint">' + (escapeHtml(line) || 'Students\' promises') + '</span></span>' + badge + '</button>';
     // The Adventure Log card: same shape as Attendance and Quest Assignment beside it (styles/diary_book.css).
-    return '<button type="button" data-campfire-oaths class="al-tool al-tool--oaths"' + off + '><span class="al-tool__icon" aria-hidden="true"><i class="fas fa-fire-alt"></i></span><span class="al-tool__title">Ember Oaths</span><span class="al-tool__status">The heroes\' promises</span>' + badge + '</button>';
+    return '<button type="button" data-campfire-oaths class="al-tool al-tool--oaths"' + off + '><span class="al-tool__icon" aria-hidden="true"><i class="fas fa-fire-alt"></i></span><span class="al-tool__title">Ember Oaths</span><span class="al-tool__status">' + (escapeHtml(line) || 'The heroes\' promises') + '</span>' + badge + '</button>';
 }
 
 /** Warm the scene and its service before the tap, so opening only waits for today's lesson. */
@@ -103,13 +106,14 @@ export function mountCampfireEntry(host, classId, { oathsOnly = false, home = fa
     }
     const ready = !oathsOnly && c.campfireEnabled !== false && log && celebrationClosed && !isDismissed(classId);
     if (home && !ready) { existing?.remove(); return; }
+    const lines = classDayShort(classDayNow(classId));
     const entry = document.createElement('div');
     entry.className = 'campfire-entry' + (home ? ' campfire-entry--home' : '') + (oathsOnly ? ' campfire-entry--class' : '');
     entry.dataset.classId = classId;
     if (ready) {
         entry.insertAdjacentHTML('beforeend', home
             ? campfireHomePillMarkup({ held, igniting: igniting.has(key) })
-            : campfireChipMarkup({ held, igniting: igniting.has(key) }));
+            : campfireChipMarkup({ held, igniting: igniting.has(key), line: lines.hearth }));
         igniting.delete(key);
         const button = entry.querySelector('[data-campfire-open]');
         // The fire is on its way the moment Gather is tapped: the veil covers the loading, then lifts over the scene.
@@ -131,7 +135,7 @@ export function mountCampfireEntry(host, classId, { oathsOnly = false, home = fa
     }
     // Ember Oaths keeps its own place, whether the fire is lit or not.
     if (!home) {
-        entry.insertAdjacentHTML('beforeend', oathsButtonMarkup({ ready: readyCount(classId), variant: oathsOnly ? 'class' : 'log' }));
+        entry.insertAdjacentHTML('beforeend', oathsButtonMarkup({ ready: readyCount(classId), variant: oathsOnly ? 'class' : 'log', line: lines.oaths }));
     }
     const oaths = entry.querySelector('[data-campfire-oaths]');
     if (oaths) oaths.onclick = () => import('../ui/modals/emberOaths.js').then(m => m.openOathBoard(classId)).catch(e => showToast(e.message, 'error'));

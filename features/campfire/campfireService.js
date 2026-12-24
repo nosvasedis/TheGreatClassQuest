@@ -8,6 +8,8 @@ import { buildCampfireScript, sanitizeCampfireScript, campfireSessionId, shouldK
     questionKey, rememberQuestion, stripUndefined, kindlingSparkCount, keepOnlyKnownWords } from '../heroCampfireCore.mjs';
 import { oathContext, ensureEmberOathsListener, loadEmberOaths, getOathFacts } from '../../db/actions/emberOaths.js';
 import { evaluateOathEvidence, oathDate } from '../emberOathCore.mjs';
+import { classCalendar } from '../oathCalendarLive.js';
+import { oathTime } from '../oathCalendar.mjs';
 import { readCampfireDay, campfireWords } from '../campfireDay.mjs';
 import { dataPath } from '../../utils/tenant.mjs';
 const sessions = new Map(), inFlight = new Map();
@@ -162,7 +164,8 @@ export async function kindleCampfire(classId, { ai = false, aiBudgetMs = 0, pers
         const day = await readDay(classId, c.questLevel, date, learned);
         const presentIds = presentClassStudents(classId).map(s => s.id);
         const oaths = await (oathsPromise || loadEmberOaths(classId)).catch(() => []);
-        const priorityIds = oaths.filter(o => o.status === 'active' && (o.dueDate <= date || !(o.checkIns || []).some(c => c.date === date))).map(o => o.studentId);
+        const cal = classCalendar(classId);
+        const priorityIds = oaths.filter(o => o.status === 'active' && (oathTime(o, date, cal).left <= 1 || !(o.checkIns || []).some(c => c.date === date))).map(o => o.studentId);
         const fallback = buildCampfireScript({ league: c.questLevel, date, words: day.words, kinds: day.kinds, presentIds, rotation: c.campfireRotation, priorityIds,
             recentQuestionKeys: recentQuestionKeys(classId) });
         fallback.classPromise = c.classOath?.text || fallback.classPromise;

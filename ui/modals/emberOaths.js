@@ -14,6 +14,8 @@ import { getLeagueBand } from '../../features/languageScaffolds.mjs';
 import { suggestOaths, buildOathSuggestions, oathTemplates, evaluateOathEvidence, emberStory, emberTarget, oathDate, CATEGORY_META, QUICK_MOMENTS, CLASS_PROMISES, nextChildWithoutOath } from '../../features/emberOathCore.mjs';
 import { emberSigns, LENS_KINDS, matchesLens } from '../../features/oathSuggestCore.mjs';
 import { INTERESTS, SPIRITS, oathTitle, spiritForKey, detectInterests } from '../../features/oathForge.mjs';
+import { classCalendar } from '../../features/oathCalendarLive.js';
+import { classDay, classDayLine, lessonForMoment, oathTime, oathTimeLabel, planOathTime, sayDay, sayDayShort } from '../../features/oathCalendar.mjs';
 import { cleanCampfireText } from '../../features/heroCampfireCore.mjs';
 import { getGuildById } from '../../features/guilds.js';
 import * as oathActions from '../../db/actions/emberOaths.js';
@@ -35,18 +37,6 @@ const FEELINGS = [['🌱', 'Growing'], ['✨', 'Proud'], ['💪', 'Stronger'], [
 const prettyDate = iso => { const d = new Date(String(iso) + 'T12:00:00'); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
 const HUES = ['#f97316', '#8b5cf6', '#0ea5e9', '#10b981', '#ec4899', '#f59e0b', '#6366f1', '#14b8a6'];
 const FLAME = '<svg class="eo-flame" viewBox="0 0 48 64" aria-hidden="true"><path class="eo-flame__outer" d="M25 1C38 20 47 29 43 43 39 60 13 65 5 47-2 30 16 23 16 12c6 5 8 9 7 14C30 17 30 9 25 1Z"/><path class="eo-flame__mid" d="M25 20c10 13 14 20 9 29-5 10-20 9-23-1-3-11 9-17 10-23l4 10c4-5 3-9 0-15Z"/><path class="eo-flame__core" d="M24 37c4 7 10 11 5 16-5 6-13 1-11-5 1-4 5-6 6-11Z"/></svg>';
-
-/** Days between two ISO dates (b − a). */
-const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
-/** A promise's time, told gently: never a countdown that shames. */
-function dueLabel(oath) {
-    const d = daysBetween(isoToday(), oath.dueDate);
-    if (!Number.isFinite(d)) return '';
-    if (d > 1) return d + ' days left';
-    if (d === 1) return 'Last day tomorrow';
-    if (d === 0) return 'Last day today';
-    return 'Time to keep it or choose anew';
-}
 
 function avatarHtml(student, size = 'md') {
     const guild = getGuildById(student?.guildId);
@@ -135,7 +125,12 @@ export async function openOathBoard(classId, { checkInOnly = false, studentId = 
     const activeFor = id => local.find(o => o.studentId === id && o.status === 'active');
     const keptFor = id => local.filter(o => o.studentId === id && o.status === 'kept');
     const resultFor = oath => evaluateOathEvidence(oath, facts.get(oath.id) || { awards: state.get('allAwardLogs'), writtenScores: state.get('allWrittenScores'), today: isoToday() });
-    const checkedToday = oath => (oath.checkIns || []).some(ci => ci.date === isoToday());
+    // The class's real lessons (features/oathCalendar.mjs). On a day without one, a check-in belongs to the last lesson.
+    const cal = classCalendar(classId), day = classDay(isoToday(), cal);
+    const lessonOf = oath => lessonForMoment(oath, day);
+    const question = day.meets ? CHECK_IN_QUESTION : 'Did you keep your promise last lesson?';
+    const timeOf = oath => oathTime(oath, isoToday(), cal);
+    const checkedToday = oath => { const lesson = lessonOf(oath); return !lesson || (oath.checkIns || []).some(ci => ci.date === lesson); };
     // The live award listener only holds this month's stars. A virtue promise begun last month (or a quiz
     // promise) reads its full window once, so the board, the story and the Campfire agree on "ready".
     const monthStart = isoToday().slice(0, 8) + '01';
@@ -185,8 +180,10 @@ export async function openOathBoard(classId, { checkInOnly = false, studentId = 
 
     // ─── Board ────────────────────────────────────────────────────────────────
     function moodButtons(oath, big = false) {
-        const selected = oath.checkIns?.find(ci => ci.date === isoToday())?.mood;
-        return '<div class="eo-moods' + (big ? ' is-big' : '') + (selected ? ' is-done' : '') + '" role="group" aria-label="' + CHECK_IN_QUESTION + '">' + MOODS.map(([m, icon, label]) =>
+        const lesson = lessonOf(oath);
+        if (!lesson) return '<p class="eo-muted eo-moods-wait">🌙 ' + (day.next ? 'Its first lesson is ' + esc(sayDay(day.next)) : 'The embers rest until the new year') + '</p>';
+        const selected = oath.checkIns?.find(ci => ci.date === lesson)?.mood;
+        return '<div class="eo-moods' + (big ? ' is-big' : '') + (selected ? ' is-done' : '') + '" role="group" aria-label="' + question + '">' + MOODS.map(([m, icon, label]) =>
             '<button type="button" data-check="' + esc(oath.id) + '" data-mood="' + m + '" aria-pressed="' + (selected === m) + '" title="' + label + '"><span aria-hidden="true">' + icon + '</span><small>' + label + '</small></button>').join('') + '</div>';
     }
     function studentCard(student, i) {
@@ -197,13 +194,13 @@ export async function openOathBoard(classId, { checkInOnly = false, studentId = 
                 (checkInOnly ? '' : '<button type="button" class="eo-choose-btn" data-choose="' + esc(student.id) + '"><span class="eo-choose-btn__flame" aria-hidden="true">🔥</span><span>Choose a promise</span><span class="eo-choose-btn__go" aria-hidden="true">→</span></button>') + '</article>';
         }
         const r = resultFor(oath), meta = CATEGORY_META[oath.category] || CATEGORY_META.virtue;
-        const due = daysBetween(isoToday(), oath.dueDate);
+        const time = timeOf(oath);
         return '<article class="eo-card eo-card--' + meta.hue + (r.ready ? ' is-ready' : '') + '" style="--i:' + i + '">' +
             (r.ready ? '<span class="eo-ready-flag">✨ Ready to keep</span>' : '') +
             '<button type="button" class="eo-card-open" data-open="' + esc(oath.id) + '" aria-label="Open ' + esc(student.name) + '’s promise"></button>' +
             '<div class="eo-card-top"><span class="eo-avatar-wrap">' + avatarHtml(student) + keptBadge + '</span>' + '<div class="eo-card-name"><h3>' + esc(student.name) + '</h3>' + categoryChip(oath.category) + '</div></div>' +
             '<p class="eo-card-title">' + esc(oathName(oath).title) + '</p><p class="eo-card-oath">' + esc(oath.text) + '</p>' +
-            '<div class="eo-card-progress">' + emberRow(r.count, r.target) + '<span class="eo-card-due' + (due <= 1 ? ' is-soon' : '') + '">' + esc(dueLabel(oath)) + '</span></div>' +
+            '<div class="eo-card-progress">' + emberRow(r.count, r.target) + '<span class="eo-card-due' + (!time.over && time.left <= 1 ? ' is-soon' : '') + '">' + esc(oathTimeLabel(time, day)) + '</span></div>' +
             moodButtons(oath) + '</article>';
     }
     /** A 🔥 check-in lights (or a changed mood dims) a moment: update that card in place, keeping its place and the tap's pop. */
@@ -233,9 +230,10 @@ export async function openOathBoard(classId, { checkInOnly = false, studentId = 
     }
     /** "Tonight": the next useful thing, one tap away. */
     function focusBar(waiting, ready, toCheck) {
-        const items = [];
+        const items = [], line = classDayLine(day);
+        if (line) items.push('<div class="eo-focus eo-focus--calm eo-focus--day"><span class="eo-focus-icon" aria-hidden="true">🌙</span><span><b>' + esc(line) + '</b></span></div>');
         if (ready.length) items.push('<button type="button" class="eo-focus eo-focus--ready" data-open="' + esc(activeFor(ready[0].id).id) + '"><span class="eo-focus-icon" aria-hidden="true">⭐</span><span><b>' + (ready.length === 1 ? esc(ready[0].name) + '’s promise is ready' : ready.length + ' promises are ready') + '</b><small>Keep it and a Star-Ember rises</small></span></button>');
-        if (toCheck.length && !early) items.push('<button type="button" class="eo-focus eo-focus--check" data-filter="check"><span class="eo-focus-icon" aria-hidden="true">🔥</span><span><b>' + toCheck.length + ' to check in today</b><small>Did they keep their promise today?</small></span></button>');
+        if (toCheck.length && !early && day.meets) items.push('<button type="button" class="eo-focus eo-focus--check" data-filter="check"><span class="eo-focus-icon" aria-hidden="true">🔥</span><span><b>' + toCheck.length + ' to check in</b><small>' + question + '</small></span></button>');
         if (waiting.length && !checkInOnly) items.push('<button type="button" class="eo-focus eo-focus--ceremony" data-ceremony><span class="eo-focus-icon" aria-hidden="true">' + FLAME + '</span>' +
             '<span class="eo-focus-body"><b>The Choosing Ceremony</b><small>' + (waiting.length === 1 ? esc(waiting[0].name) + ' is waiting for a promise' : waiting.length + ' heroes are waiting for a promise') + '</small>' +
             '<span class="eo-focus-faces" aria-hidden="true">' + waiting.map(s => avatarHtml(s, 'sm')).join('') + '</span></span>' +
@@ -305,14 +303,15 @@ export async function openOathBoard(classId, { checkInOnly = false, studentId = 
     }
     function oathCardHtml(t, i) {
         const meta = CATEGORY_META[t.category] || { icon: '✨', label: 'Promise', hue: 'amber' };
-        const weeks = Number(t.weeks) || 1, n = emberTarget(weeks);
+        const weeks = Number(t.weeks) || 1, plan = planOathTime({ weeks, embers: emberTarget(weeks), date: isoToday() }, cal);
+        const lessons = plan.lessons + (plan.short && day.meets ? 1 : 0), n = Math.max(1, plan.short ? Math.min(emberTarget(weeks), lessons) : emberTarget(weeks));
         return '<button type="button" class="eo-oath eo-oath--' + meta.hue + '" data-pick="' + i + '" style="--i:' + i + '" aria-pressed="' + (choosing.selected === i) + '">' +
             spiritRibbon(t.spirit) + '<span class="eo-oath-seal" aria-hidden="true"><span>' + meta.icon + '</span></span>' +
             '<span class="eo-oath-title">' + esc(t.title || meta.label) + '</span>' +
             '<span class="eo-oath-text">' + esc(t.text) + '</span>' +
             '<span class="eo-oath-why"><span aria-hidden="true">💡</span>' + esc(t.why || '') + '</span>' +
             '<span class="eo-oath-foot"><span class="eo-oath-kind">' + esc(meta.label) + '</span><span class="eo-oath-measure" title="One ember for each lesson they keep it: ' + n + ' to light">' +
-                '<span class="eo-oath-dots" aria-hidden="true">' + '<i></i>'.repeat(n) + '</span>' + n + ' embers · ' + weeks + (weeks > 1 ? ' weeks' : ' week') + '</span></span>' +
+                '<span class="eo-oath-dots" aria-hidden="true">' + '<i></i>'.repeat(n) + '</span>' + n + (n > 1 ? ' embers' : ' ember') + ' in ' + lessons + (lessons === 1 ? ' lesson' : ' lessons') + '</span></span>' +
             '<span class="eo-option-check" aria-hidden="true">✓</span></button>';
     }
     function optionsHtml() {
@@ -450,10 +449,10 @@ export async function openOathBoard(classId, { checkInOnly = false, studentId = 
         const r = resultFor(oath), meta = CATEGORY_META[oath.category] || CATEGORY_META.virtue;
         const left = r.target - r.count;
         const moments = QUICK_MOMENTS[oath.category] || QUICK_MOMENTS.habit;
-        const litToday = r.days.some(d => d.date === isoToday());
+        const lesson = lessonOf(oath), litToday = r.days.some(d => d.date === lesson), time = timeOf(oath);
         const kept = keptFor(oath.studentId).length;
         setView('<div class="eo-story eo-story--' + meta.hue + (r.ready ? ' is-ready' : '') + '">' +
-            '<div class="eo-choose-top"><button type="button" class="eo-back" data-back>← Board</button><span class="eo-pill">🗓️ ' + esc(dueLabel(oath)) + ' · until ' + esc(prettyDate(oath.dueDate)) + '</span></div>' +
+            '<div class="eo-choose-top"><button type="button" class="eo-back" data-back>← Board</button><span class="eo-pill">🗓️ ' + esc(oathTimeLabel(time, day)) + (time.over ? '' : ' · until ' + esc(sayDayShort(time.until))) + '</span></div>' +
             '<div class="eo-story-grid"><section class="eo-scroll">' +
                 '<div class="eo-story-hero">' + avatarHtml(student, 'lg') + '<div><h3>' + esc(student?.name) + '</h3><div class="eo-story-tags">' + categoryChip(oath.category) + (kept ? '<span class="eo-chip eo-chip--gold">⭐ ' + kept + ' kept before</span>' : '') + '</div></div></div>' +
                 '<div class="eo-story-name">' + spiritRibbon(oathName(oath).spirit) + '<span class="eo-story-title">' + esc(oathName(oath).title) + '</span></div>' +
@@ -464,11 +463,11 @@ export async function openOathBoard(classId, { checkInOnly = false, studentId = 
                     '<input class="eo-helped" maxlength="200" placeholder="What helped? (optional)" aria-label="What helped">' +
                     '<button type="button" class="eo-primary is-wide is-gold" data-keep><span aria-hidden="true">⭐</span> Keep the promise</button></section>' : '') +
             '</section><div class="eo-story-side">' +
-                '<section class="eo-panel"><h4>' + CHECK_IN_QUESTION + '</h4>' + moodButtons(oath, true) +
-                    '<p class="eo-muted eo-panel-note">' + (litToday ? '🔥 Today’s ember is lit.' : '🔥 lights today’s ember. 🕯️ and 🌙 are fine and never take one away.') + '</p></section>' +
-                '<section class="eo-panel"><h4>Or something you saw today</h4><div class="eo-quick">' + moments.map(m => '<button type="button" data-moment="' + esc(m) + '"><span aria-hidden="true">＋</span>' + esc(m) + '</button>').join('') +
+                '<section class="eo-panel"><h4>' + (lesson ? question : 'The embers rest today') + '</h4>' + moodButtons(oath, true) +
+                    '<p class="eo-muted eo-panel-note">' + (!lesson ? esc(classDayLine(day)) : litToday ? '🔥 This lesson’s ember is lit.' : '🔥 lights this lesson’s ember. 🕯️ and 🌙 are fine and never take one away.') + '</p></section>' +
+                (!lesson ? '' : '<section class="eo-panel"><h4>Or something you saw ' + (day.meets ? 'today' : 'last lesson') + '</h4><div class="eo-quick">' + moments.map(m => '<button type="button" data-moment="' + esc(m) + '"><span aria-hidden="true">＋</span>' + esc(m) + '</button>').join('') +
                     '<button type="button" data-moment-own><span aria-hidden="true">✏️</span>Something else…</button></div>' +
-                    '<form class="eo-moment-form" hidden><input maxlength="160" placeholder="What did you notice?" aria-label="Describe what you saw"><button class="eo-primary is-small">Add</button></form></section>' +
+                    '<form class="eo-moment-form" hidden><input maxlength="160" placeholder="What did you notice?" aria-label="Describe what you saw"><button class="eo-primary is-small">Add</button></form></section>') +
                 '<section class="eo-panel"><h4>The embers so far</h4>' + storyList(r.days, true,
                     'Each lesson they keep it lights one ember: a 🔥 I tried (here or at the Campfire), something you saw' + (oath.evidenceRule === 'virtue' ? ', or a ' + esc(oath.target?.reason || '') + ' star' : '') + '.') + '</section>' +
                 '<button type="button" class="eo-release" data-release>Let this promise go</button>' +
@@ -592,7 +591,7 @@ export async function openOathBoard(classId, { checkInOnly = false, studentId = 
             b.remove(); refreshCommit();
         });
         if (b.dataset.check) return work(async () => {
-            const updated = await api.checkInEmberOath(b.dataset.check, b.dataset.mood);
+            const updated = await api.checkInEmberOath(b.dataset.check, b.dataset.mood, { date: lessonOf(local.find(o => o.id === b.dataset.check)) });
             local = local.map(o => o.id === updated.id ? updated : o);
             const group = b.closest('.eo-moods');
             group?.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
@@ -601,7 +600,7 @@ export async function openOathBoard(classId, { checkInOnly = false, studentId = 
             if (screen === 'story') renderOath(); else { refreshCard(updated); renderStats(); }
         });
         if (b.dataset.moment) return work(async () => {
-            await api.addEmberEvidence(focusId, b.dataset.moment);
+            await api.addEmberEvidence(focusId, b.dataset.moment, { date: lessonOf(local.find(o => o.id === focusId)) });
             local = await api.loadEmberOaths(classId); facts.set(focusId, await api.getOathFacts(local.find(o => o.id === focusId))); renderOath();
             showToast('Moment added ✨', 'success');
         });
@@ -652,7 +651,7 @@ export async function openOathBoard(classId, { checkInOnly = false, studentId = 
         if (form.classList.contains('eo-promise-form')) return work(() => saveClassPromise(form.querySelector('input').value));
         if (form.classList.contains('eo-moment-form')) return work(async () => {
             const label = cleanCampfireText(form.querySelector('input').value, 160); if (!label) return;
-            await api.addEmberEvidence(focusId, label);
+            await api.addEmberEvidence(focusId, label, { date: lessonOf(local.find(o => o.id === focusId)) });
             local = await api.loadEmberOaths(classId); facts.set(focusId, await api.getOathFacts(local.find(o => o.id === focusId))); renderOath();
         });
         if (form.dataset.publish) return work(async () => {
@@ -742,6 +741,7 @@ export async function renderChronicleOaths(studentId) {
             .sort((a, b) => (a.status === 'active' ? -1 : b.status === 'active' ? 1 : 0) || String(b.startDate).localeCompare(String(a.startDate)));
         if (document.getElementById('hero-chronicle-modal')?.dataset.studentId !== studentId) return;
         const active = oaths.find(o => o.status === 'active');
+        const cal = classCalendar(student.classId), day = classDay(isoToday(), cal);
         const liveFacts = { awards: state.get('allAwardLogs'), writtenScores: state.get('allWrittenScores'), today: isoToday() };
         const needsWindow = active && (active.evidenceRule === 'quiz' || (active.evidenceRule === 'virtue' && active.startDate < isoToday().slice(0, 8) + '01'));
         const activeFacts = needsWindow ? await oathActions.getOathFacts(active).catch(() => liveFacts) : liveFacts;
@@ -755,7 +755,7 @@ export async function renderChronicleOaths(studentId) {
                 const status = o.status === 'kept' ? '<span class="eo-status is-kept">⭐ Kept</span>' : o.status === 'released' ? '<span class="eo-status is-released">🍃 Released</span>' : '<span class="eo-status is-active">🔥 Growing</span>';
                 return '<article class="eo-chron-item is-' + o.status + '" style="--i:' + i + '"><div class="eo-chron-item-top">' + categoryChip(o.category) + status + '</div>' +
                     '<p class="eo-card-title">' + esc(oathName(o).title) + '</p><p class="eo-chron-text">' + esc(o.text) + '</p>' +
-                    (r ? '<div class="eo-card-progress">' + emberRow(r.count, r.target) + '<span class="eo-muted">' + Math.min(r.count, r.target) + ' of ' + r.target + ' embers · until ' + esc(prettyDate(o.dueDate)) + '</span></div>' : '') +
+                    (r ? '<div class="eo-card-progress">' + emberRow(r.count, r.target) + '<span class="eo-muted">' + Math.min(r.count, r.target) + ' of ' + r.target + ' embers · ' + esc(oathTimeLabel(oathTime(o, isoToday(), cal), day)) + '</span></div>' : '') +
                     (o.status === 'kept' ? (() => { const lines = emberStory(evaluateOathEvidence(o, { today: isoToday() }).days);
                         return lines.length ? '<p class="eo-chron-story">' + lines.map(l => esc(l.icons + ' ' + prettyDate(l.date))).join(' · ') + '</p>' : ''; })() : '') +
                     (o.status === 'kept' && (o.reflection?.helped || o.reflection?.emoji) ? '<p class="eo-chron-reflection">' + esc(o.reflection.emoji || '') + ' ' + esc(o.reflection.helped || '') + '</p>' : '') + '</article>';

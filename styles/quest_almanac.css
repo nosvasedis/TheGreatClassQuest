@@ -17,6 +17,7 @@
 }
 #calendar-tab .qa-wall { font-family: var(--gcq-font-display); }
 #calendar-tab { overflow-x: clip; } /* a sheet turning towards you is wider than the wall */
+@media (min-width: 768px) { #calendar-tab { margin-inline: -1.4rem; padding-inline: 1.4rem; } }
 .qa-room { width: min(100%, 84rem); margin: 0 auto; }
 
 .qh--almanac {

@@ -545,8 +545,9 @@ document.addEventListener('gcq:stars-loading', (e) => {
 
 // Accepts optional 'customLogs' for historical views.
 // If null, defaults to state.allAwardLogs (Current Month).
+// quick: one sheet of a skim through several months.
 // starsState: 'waiting' while an earlier month's stars are fetched, 'failed' when they did not come.
-export function renderCalendarTab(customLogs = null, { starsState = '' } = {}) {
+export function renderCalendarTab(customLogs = null, { starsState = '', quick = false } = {}) {
     // Schedule and event listeners all funnel through here, so keep an open Planner in step.
     import('../modals/planner.js').then(m => m.refreshOpenDayPlanner?.()).catch(quietly('ui/tabs/selectors.js'));
 
@@ -833,12 +834,12 @@ export function renderCalendarTab(customLogs = null, { starsState = '' } = {}) {
     renderMonthStats({ ...stats, detail, starsState }, new Date(year, month, 1).toLocaleDateString('en-GB', { month: 'long' }));
     renderMonthSpecials(monthSpecials, [year, month]);
 
-    turnAlmanacPage();
+    const turning = turnAlmanacPage({ quick });
     if (!calendarOpened && grid.offsetParent) {
         calendarOpened = true;
         dealAlmanacDays(grid);
     } else if (starsBefore === 'waiting' && !starsState) {
-        landAlmanacStars(grid);
+        landAlmanacStars(grid, turning * 0.7);
     }
     starsBefore = starsState;
 }

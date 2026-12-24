@@ -225,6 +225,7 @@ export function setupUIListeners() {
             return;
         }
 
+        import('../tabs/calendarAlmanac.js').then((m) => m.stopSkim());
         calDate.setDate(1);
         calDate.setMonth(calDate.getMonth() + direction);
         state.set('calendarCurrentDate', calDate);
@@ -309,10 +310,17 @@ export function setupUIListeners() {
     });
 
     document.getElementById('calendar-today-btn')?.addEventListener('click', () => {
-        state.set('calendarCurrentDate', new Date());
-        import('../tabs/index.js').then((m) => {
-            m.renderCalendarTab(state.get('allAwardLogs'));
-            document.querySelector('.qc-day--today')?.focus({ preventScroll: true });
+        // Leaf through the months in between, as with a real calendar.
+        Promise.all([import('../tabs/index.js'), import('../tabs/calendarAlmanac.js')]).then(async ([{ renderCalendarTab }, { skimAlmanac }]) => {
+            const arrived = await skimAlmanac({
+                from: state.get('calendarCurrentDate'),
+                to: new Date(),
+                show: (date, last) => {
+                    state.set('calendarCurrentDate', date);
+                    renderCalendarTab(last ? state.get('allAwardLogs') : [], { quick: true, starsState: last ? '' : 'waiting' });
+                }
+            });
+            if (arrived) document.querySelector('.qc-day--today')?.focus({ preventScroll: true });
         });
     });
 

@@ -8,6 +8,7 @@ import { HERO_CLASSES } from '../../features/heroClasses.js';
 import { getGuildById, getGuildEmblemUrl } from '../../features/guilds.js';
 import { renderFamiliarSprite } from '../../features/familiars.js';
 import { resolveDailyModifier, MODIFIER_TYPES } from '../../features/specialQuestEngine.js';
+import { classLogoHtml } from '../classLogoRender.js';
 import {
     AWARD_CLOUD_KEYS,
     AWARD_CLOUD_HUES,
@@ -782,7 +783,7 @@ function renderAwardClassPicker(listContainer, classes) {
         const heroes = all.filter((s) => s.classId === c.id).length;
         return `<button type="button" class="aw-class-cloud" data-award-class="${escapeHtml(c.id)}">`
             + `<span class="aw-card aw-class-cloud__art" data-hue="${AWARD_CLOUD_HUES[(i * 2 + 1) % AWARD_CLOUD_HUES.length]}" aria-hidden="true">${buildAwardCloudSvg(AWARD_CLOUD_KEYS[(i * 3 + 4) % AWARD_CLOUD_KEYS.length], `class-${c.id}`)}</span>`
-            + `<span class="aw-class-cloud__logo" aria-hidden="true">${escapeHtml(c.logo || '📚')}</span>`
+            + `<span class="aw-class-cloud__logo" aria-hidden="true">${classLogoHtml(c.logo || '📚')}</span>`
             + `<span class="aw-class-cloud__name font-title">${escapeHtml(c.name)}</span>`
             + `<span class="aw-class-cloud__note">${heroes} ${heroes === 1 ? 'hero' : 'heroes'}</span></button>`;
     }).join('');
@@ -1135,6 +1136,11 @@ export function updateAwardCardState(studentId) {
         if (virtues) virtues.outerHTML = buildAwardVirtuesHtml(sealView);
         const finale = studentCard.querySelector('.aw-card__finale');
         if (finale) finale.innerHTML = buildAwardFinaleHtml(sealView);
+        if (finale && locked) {
+            // A star just given: the power on the seal plays its little scene, once.
+            finale.classList.add('is-power-live');
+            setTimeout(() => finale.classList.remove('is-power-live'), 1000);
+        }
         studentCard.querySelector('.post-award-undo-btn')?.classList.toggle('hidden', !locked);
         studentCard.removeAttribute('data-aura');
         if (!locked) {

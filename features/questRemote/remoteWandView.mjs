@@ -4,8 +4,11 @@
 // on a dusk sky, toy buttons that press down. Built for one thumb on a 360–430px phone: 48px targets,
 // one scroll column, the five modes at the bottom, the projector's screens as the dock's own clouds.
 
+import { navIconSvg } from '../../ui/navIcons.mjs';
 import { forgeHtml, arenaHtml, finaleHtml } from './showdownWandView.mjs';
 import { CLASS_GENERAL, CLASS_FOLLOW, WAND_VIRTUES, CAST_TABS, TIMER_PRESETS, CHARM_SOUNDS, CUSTOM_TIMER_MIN, CUSTOM_TIMER_MAX, formatTimerClock } from './remoteCore.mjs';
+import { powerIconHtml } from '../../ui/powerIcons.mjs';
+import { classLogoHtml } from '../../ui/classLogoRender.js';
 
 export function esc(value) {
     return String(value ?? '')
@@ -85,7 +88,7 @@ export function nowStripHtml(stage, { mode = '', lastStar = null } = {}) {
         lastStar && mode === 'stars' ? `<button type="button" class="qw-quick__btn" data-qw-key="q-undo" data-qw="undo-last"><i class="fas fa-rotate-left" aria-hidden="true"></i> Undo ${'★'.repeat(lastStar.stars)} ${esc(lastStar.who)}</button>` : ''
     ].filter(Boolean).join('');
     return `${mode === 'stage' ? '' : `<button type="button" class="qw-now__screen" data-qw="to-stage" data-qw-key="q-screen" title="Open Screen mode">
-            <span class="qw-now__cloud" style="${colour}" aria-hidden="true"><i class="fas ${icon}"></i></span>
+            <span class="qw-now__cloud" style="${colour}" aria-hidden="true">${(!panelIcon && !stage.covered && navIconSvg(cast?.tab)) || `<i class="fas ${icon}"></i>`}</span>
             <span class="qw-now__text"><small>On the projector</small><b>${esc(stage.title || cast?.label || '…')}</b></span>
             <i class="fas fa-chevron-right qw-now__go" aria-hidden="true"></i></button>`}${quick ? `<div class="qw-quick" data-qw-key="quick">${quick}</div>` : ''}`;
 }
@@ -187,7 +190,7 @@ export function awardSheetHtml(heroOrHeroes, { reason = '' } = {}) {
         ${!many && hero.away ? '<p class="qw-note"><i class="fas fa-moon" aria-hidden="true"></i> Away today: welcome them back first, then their star can fly.</p>' : shining ? `<button type="button" class="qw-btn qw-btn--ghost qw-btn--wide" data-qw="undo" data-id="${esc(hero.id)}"><i class="fas fa-rotate-left" aria-hidden="true"></i> Undo today's stars</button>` : `
         <div class="qw-virtues" role="radiogroup" aria-label="Virtue">
             ${WAND_VIRTUES.map((v) => `<button type="button" role="radio" aria-checked="${reason === v.key}" class="qw-virtue qw-virtue--${v.key}${reason === v.key ? ' is-on' : ''}" data-qw-virtue="${v.key}">
-                <span class="qw-virtue__icon" aria-hidden="true"><i class="fas ${v.icon}"></i></span><span class="qw-virtue__name">${v.name}</span></button>`).join('')}
+                <span class="qw-virtue__icon" aria-hidden="true">${powerIconHtml(v.key)}</span><span class="qw-virtue__name">${v.name}</span></button>`).join('')}
         </div>
         <div class="qw-flick${reason ? ' is-ready' : ''}${reason ? ` qw-flick--${esc(reason)}` : ''}" data-qw-flick>
             <div class="qw-flick__trail" aria-hidden="true"></div>
@@ -222,7 +225,7 @@ export function classSheetHtml(classes, currentId, { follow = false } = {}) {
             <li><button type="button" class="qw-classopt qw-classopt--general${!currentId && !follow ? ' is-on' : ''}" data-qw-classid="${CLASS_GENERAL}">
                 <span class="qw-classopt__logo" aria-hidden="true"><i class="fas fa-earth-europe"></i></span><span>General view<small>No class: the whole school</small></span>${!currentId && !follow ? '<i class="fas fa-check" aria-hidden="true"></i>' : ''}</button></li>
             ${classes.map((c) => `<li><button type="button" class="qw-classopt${c.id === currentId ? ' is-on' : ''}" data-qw-classid="${esc(c.id)}">
-            <span class="qw-classopt__logo" aria-hidden="true">${esc(c.logo || '📚')}</span><span>${esc(c.name)}</span>${c.id === currentId && !follow ? '<i class="fas fa-check" aria-hidden="true"></i>' : ''}</button></li>`).join('')}</ul>
+            <span class="qw-classopt__logo" aria-hidden="true">${classLogoHtml(c.logo || '📚')}</span><span>${esc(c.name)}</span>${c.id === currentId && !follow ? '<i class="fas fa-check" aria-hidden="true"></i>' : ''}</button></li>`).join('')}</ul>
     </div>`;
 }
 
@@ -316,7 +319,7 @@ export function screensHtml(stage, castAllowed = () => true) {
     const on = stage?.covered ? '' : stage?.tab || '';
     return `<div class="qw-screens" role="group" aria-label="Cast a screen">${CAST_TABS.filter((t) => castAllowed(t)).map((t) => `
         <button type="button" class="qw-cloud${t.tab === on ? ' is-on' : ''}" data-qw-cmd="cast" data-tab="${t.tab}" style="--cloud-from:${t.from};--cloud-to:${t.to}" aria-label="Show ${esc(t.label)} on the projector"${t.tab === on ? ' aria-current="true"' : ''}>
-            <span class="qw-cloud__puff" aria-hidden="true"><i class="fas ${t.icon}"></i></span>
+            <span class="qw-cloud__puff" aria-hidden="true">${navIconSvg(t.tab) || `<i class="fas ${t.icon}"></i>`}</span>
             <span class="qw-cloud__label">${esc(t.label)}</span>
         </button>`).join('')}</div>`;
 }

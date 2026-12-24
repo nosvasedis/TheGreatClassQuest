@@ -141,9 +141,8 @@ header.header-night .gcq-horizon::after { opacity: 0.18; }
     pointer-events: none;
     filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--gcq-hdr-shadow-tone) 46%, transparent)) drop-shadow(0 0 3px rgba(255, 236, 170, 0.52));
 }
-.gcq-swash--title { left: 0.08em; width: min(100%, 16.5rem); }
+.gcq-swash--title { left: 0.08em; width: 16.5rem; } /* fixed: Lumi lands on its star */
 .gcq-swash--date { right: 0.08em; width: min(100%, 16.5rem); }
-.gcq-twinkle--date { top: -0.15rem; left: -1rem; animation-delay: -1.6s; }
 
 /* ---------- Ambient drifting golden motes floating across the header sky ---------- */
 .gcq-ambient-motes {
@@ -225,15 +224,8 @@ header.header-night .gcq-horizon::after { opacity: 0.18; }
     filter: drop-shadow(0 0 2.5px rgba(255, 232, 138, 0.58));
 }
 .gcq-sunarc__star {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 8px;
-    height: 8px;
-    margin: -4px 0 0 -4px;
-    background: #fff8db;
-    clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
     filter: drop-shadow(0 0 2.5px rgba(255, 248, 214, 0.85)) drop-shadow(0 0 5px rgba(253, 214, 92, 0.62));
+    /* In the picture's own units, the very curve of the track */
     offset-path: path('M 8 4 Q 60 15 112 4');
     offset-rotate: 0deg;
     offset-distance: calc(var(--sec-p, 0) * 100%);
@@ -243,8 +235,8 @@ header.header-night .gcq-horizon::after { opacity: 0.18; }
     animation: gcq-sunarc-star-sigh 6s ease-in-out infinite;
 }
 @keyframes gcq-sunarc-star-sigh {
-    0%, 100% { scale: 0.88; opacity: 0.78; }
-    50% { scale: 1.08; opacity: 0.98; }
+    0%, 100% { transform: scale(0.88); opacity: 0.78; }
+    50% { transform: scale(1.08); opacity: 0.98; }
 }
 /* Fluid :59 → :00 swoosh: star and glowing trail glide smoothly back along the curved arc
    into the left horn while a quiet golden ripple blooms at the right horn. */
@@ -253,8 +245,9 @@ header.header-night .gcq-horizon::after { opacity: 0.18; }
     filter: drop-shadow(0 0 5px rgba(255, 238, 158, 0.95));
 }
 .gcq-time-wrap.is-swoosh .gcq-sunarc__star {
-    transition: offset-distance 880ms cubic-bezier(0.65, 0, 0.35, 1), scale 320ms ease;
-    scale: 1.32;
+    transition: offset-distance 880ms cubic-bezier(0.65, 0, 0.35, 1), transform 320ms ease;
+    animation: none;
+    transform: scale(1.32);
     opacity: 1;
     filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 8px rgba(253, 214, 92, 0.95));
 }
@@ -325,7 +318,9 @@ header.header-night .gcq-horizon::after { opacity: 0.18; }
     --pixie-delay: 2.5s;
     --pixie-path: path('M -26 26 C 6 -16, 64 -24, 108 4 S 178 34, 228 10 S 330 -24, 384 -8 S 436 30, 400 34 S 318 12, 284 28 S 246 41, 234 40');
     position: absolute;
-    inset: 0;
+    /* Hung from the title's foot, so the path ends on the swash star at every title size */
+    inset: auto 0 0 -6px;
+    height: 40px;
     pointer-events: none;
     z-index: 2;
 }
@@ -376,10 +371,10 @@ header.header-night .gcq-horizon::after { opacity: 0.18; }
     position: absolute;
     left: 50%;
     top: 50%;
-    /* The swash is 0.9rem tall for 18 units of its viewBox; the star spans 14 */
-    width: calc(0.9rem * 14 / 18);
-    height: calc(0.9rem * 14 / 18);
-    margin: calc(0.9rem * -7 / 18) 0 0 calc(0.9rem * -7 / 18);
+    /* The swash is 0.88rem tall for 18 units of its viewBox; the star spans 14 */
+    width: calc(0.88rem * 14 / 18);
+    height: calc(0.88rem * 14 / 18);
+    margin: calc(0.88rem * -7 / 18) 0 0 calc(0.88rem * -7 / 18);
     opacity: 0;
     animation: gcq-lumi-spark var(--pixie-cycle) var(--pixie-delay) infinite;
 }
@@ -493,20 +488,19 @@ header.header-night {
     backdrop-filter: blur(10px) saturate(1.18);
     box-shadow: var(--gcq-hdr-pill-shadow);
 }
-/* Crisp sunlit sheen across top rim */
+/* Soft sheen along the top, following the pill's own curve */
 .gcq-header-pill::before {
     content: '';
     position: absolute;
-    inset: 1px 6px auto;
-    height: 44%;
-    border-radius: 999px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0));
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 52%);
     pointer-events: none;
 }
 html[data-wx-night="1"] .gcq-header-pill::before,
 html[data-wx-light="twilight"] .gcq-header-pill::before,
 header.header-night .gcq-header-pill::before {
-    background: linear-gradient(180deg, rgba(255, 244, 214, 0.14), rgba(255, 244, 214, 0));
+    background: linear-gradient(180deg, rgba(255, 244, 214, 0.14), rgba(255, 244, 214, 0) 52%);
 }
 
 /* ---------- Saying & School Office capsule: exact Fredoka mirror twin of the Controls Tray ---------- */
@@ -519,31 +513,10 @@ header.header-night .gcq-header-pill::before {
     max-width: 100%;
     padding: 0 1.05rem;
     border-radius: 999px;
-    border: 1px solid var(--gcq-hdr-pill-border);
-    background: var(--gcq-hdr-pill-bg);
-    color: var(--gcq-hdr-ink);
-    -webkit-backdrop-filter: blur(10px) saturate(1.18);
-    backdrop-filter: blur(10px) saturate(1.18);
-    box-shadow: var(--gcq-hdr-pill-shadow);
     overflow: visible;
     transition: translate 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.26s ease, box-shadow 0.28s ease;
 }
 .gcq-header-pill.gcq-quote.hidden { display: none; }
-/* Subtle sunlit sheen across the upper parchment rim */
-.gcq-header-pill.gcq-quote::before {
-    content: '';
-    position: absolute;
-    inset: 1px 10px auto;
-    height: 44%;
-    border-radius: 999px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0));
-    pointer-events: none;
-}
-html[data-wx-night="1"] .gcq-header-pill.gcq-quote::before,
-html[data-wx-light="twilight"] .gcq-header-pill.gcq-quote::before,
-header.header-night .gcq-header-pill.gcq-quote::before {
-    background: linear-gradient(180deg, rgba(255, 244, 214, 0.14), rgba(255, 244, 214, 0));
-}
 /* Rare soft sunlight glint gliding inside the capsule without clipping the floating quill */
 .gcq-header-pill.gcq-quote::after {
     content: '';
@@ -596,6 +569,8 @@ header.header-night .gcq-header-pill.gcq-quote::before {
     font-size: 0.94rem;
     line-height: 1.3;
     letter-spacing: 0.008em;
+    font-kerning: none; /* letters stand alone while the quill writes: no jump when it is done */
+    text-wrap: balance;
     color: var(--gcq-hdr-ink);
     text-shadow: none;
 }
@@ -660,17 +635,22 @@ header.header-night .gcq-header-pill.gcq-quote::before {
     stroke-width: 1.55;
     stroke-linecap: round;
     stroke-linejoin: round;
-    filter: drop-shadow(0 0 2.5px rgba(251, 191, 36, 0.7));
+    visibility: hidden;
     transition: opacity 560ms ease-out;
+}
+/* Only the strokes under the nib and still drying are painted at all */
+.gcq-qink__stroke.is-wet {
+    visibility: visible;
+    filter: drop-shadow(0 0 2.5px rgba(251, 191, 36, 0.7));
 }
 html[data-wx-night="1"] .gcq-qink__stroke,
 html[data-wx-light="twilight"] .gcq-qink__stroke,
 header.header-night .gcq-qink__stroke {
     stroke: #fde68a;
-    filter: drop-shadow(0 0 3px rgba(253, 224, 120, 0.85));
 }
 .gcq-qink__stroke.is-dried {
     opacity: 0;
+    filter: none;
 }
 .gcq-quote__writer {
     display: none;
@@ -745,7 +725,7 @@ header.header-night .gcq-qink__stroke {
     100% { opacity: 0; transform: scale(0.5) rotate(85deg); }
 }
 
-.gcq-quote > p.gcq-quote-new {
+.gcq-quote__text.gcq-quote-new {
     animation: gcq-quote-text-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes gcq-quote-text-in {
@@ -801,7 +781,7 @@ header.header-night .gcq-office-pill__eyebrow {
     .gcq-header-controls { gap: 0.34rem; padding: 0.28rem; }
     .gcq-header-pill .gcq-hbtn { height: 2.38rem; min-width: 2.38rem; }
     #header-class-selector-btn.gcq-hbtn { padding-inline: 0.88rem 0.72rem; gap: 0.45rem; max-width: 15rem; }
-    #header-class-selector-btn #header-class-selector-text { display: block; font-size: 0.98rem; font-weight: 700; line-height: 1.25; }
+    #header-class-selector-btn #header-class-selector-text { display: block; font-size: 1rem; line-height: 1.25; }
     #header-class-selector-btn #header-class-selector-logo { font-size: 1.18rem; }
     .gcq-header-controls .gcq-hbtn:not(#header-class-selector-btn) > .gcq-hico { width: 1.38rem; height: 1.38rem; }
     .gcq-header-controls #logout-btn > .gcq-hico { width: 1.22rem; height: 1.22rem; }
@@ -880,8 +860,8 @@ header.header-night .gcq-header-pill .gcq-hbtn {
 .gcq-hbtn > .gcq-hico:not(.gcq-hico--chev):not(.gcq-hico--watch),
 #header-class-selector-logo > .gcq-hico--general,
 .m-class-pill__logo > .gcq-hico--general {
-    filter: sepia(0.38) saturate(0.24) brightness(0.92) contrast(1.1);
-    opacity: 0.84;
+    filter: sepia(0.4) saturate(0.4) brightness(0.9) contrast(1.2);
+    opacity: 0.95;
     transition: filter 0.28s ease, opacity 0.25s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 html[data-wx-night="1"] .gcq-hbtn > .gcq-hico:not(.gcq-hico--chev):not(.gcq-hico--watch),
@@ -1151,7 +1131,8 @@ header.header-night #header-class-selector-logo > .gcq-hico--general {
     transform-origin: 100% 50%;
     animation: gcq-pill-unfurl-r 700ms cubic-bezier(0.22, 1, 0.36, 1) 520ms both;
 }
-.gcq-hdr-intro .gcq-header-controls > * {
+/* Not the update slot: it has its own arrival, and this one would replay after it. */
+.gcq-hdr-intro .gcq-header-controls > :not(.gcq-update-mount) {
     animation: gcq-btn-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(700ms + var(--b, 0) * 75ms) both;
 }
 .gcq-header-controls > :nth-child(2) { --b: 1; }
@@ -1160,6 +1141,7 @@ header.header-night #header-class-selector-logo > .gcq-hico--general {
 .gcq-header-controls > :nth-child(5) { --b: 4; }
 .gcq-header-controls > :nth-child(6) { --b: 5; }
 .gcq-header-controls > :nth-child(7) { --b: 6; }
+.gcq-header-controls > :nth-child(8) { --b: 7; }
 .gcq-hdr-intro .gcq-header-time .gcq-glyph-cell {
     animation: gcq-digit-drop 650ms cubic-bezier(0.34, 1.4, 0.64, 1) calc(900ms + var(--i, 0) * 95ms) both;
 }
@@ -1405,14 +1387,16 @@ header.header-night .gcq-swash { filter: drop-shadow(0 0 3px rgba(253, 230, 138,
     .gcq-trim-glimmer { display: none; }
     .gcq-quote::after,
     .gcq-pill-star::before,
-    .gcq-hbtn > i,
+    .gcq-hbtn > :is(i, .gcq-hico),
+    #header-class-selector-logo,
+    .gcq-quote__text,
     .gcq-glyph,
     .gcq-twinkle,
     .gcq-header-time .gcq-glyph-cell--colon > .gcq-glyph,
     .gcq-sky-header h1.font-title::after,
     .gcq-glyph-cell.is-turning::after { animation: none !important; }
     .gcq-quote::after { display: none; }
-    .gcq-hbtn > i,
+    .gcq-hbtn > :is(i, .gcq-hico),
     .gcq-pill-star,
     .gcq-quote,
     .gcq-header-pill .gcq-hbtn,

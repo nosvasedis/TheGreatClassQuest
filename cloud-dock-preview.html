@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cloud dock preview</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Fredoka+One&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+  
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    html, body { margin: 0; height: 100%; }
+    body { background: linear-gradient(to bottom, #F0F9FF 0%, #E0F2FE 50%, #D6F9E3 100%); }
+    body.night-mode { background: linear-gradient(#1e1b4b, #312e81); }
+    #app-screen { position: fixed !important; inset: 0; display: block !important; }
+    .pv-tab { position: absolute; left: 24px; top: 24px; font: 700 2rem var(--gcq-font-display); color: #334155; }
+    .night-mode .pv-tab { color: #e0e7ff; }
+  </style>
+</head>
+<body>
+  <div id="app-screen"><div class="pv-tab"></div></div>
+  <div id="app-root"></div>
+  <script type="module" src="/cloud-dock-preview.js"></script>
+</body>
+</html>

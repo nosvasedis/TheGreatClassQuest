@@ -9,6 +9,7 @@
 import '../styles/tab_cloud.css';
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
 import { CLOUD_TIMES, cloudLayers, cloudPaints, cloudShape, enterMove, openMove } from './tabCloudCore.mjs';
+import { navIconSvg } from './navIcons.mjs';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /** After the next frame has been laid out and painted, not merely asked for. */
@@ -18,7 +19,8 @@ const nextPaint = () => new Promise((resolve) => {
     requestAnimationFrame(() => setTimeout(() => { clearTimeout(late); resolve(); }, 0));
 });
 
-const isLite = () => ['gcq-lite', 'gcq-mobile'].some((name) => document.body.classList.contains(name)) || detectLowPowerTier();
+const isWeak = () => document.body.classList.contains('gcq-lite') || detectLowPowerTier();
+const isLite = () => document.body.classList.contains('gcq-mobile') || isWeak();
 const stage = () => document.getElementById('app-screen');
 
 /** Clouds come and go inside one empty holder: taking an element out of #app-screen itself makes the browser restyle the whole page. */
@@ -153,11 +155,11 @@ function idle(job) {
     else setTimeout(job, 60);
 }
 
-const looks = new Map(); // tab id (and 'night') -> { paints, icon }
+const looks = new Map(); // tab id (and 'night') -> { paints }
 const isNight = () => document.body.classList.contains('night-mode');
 
 /**
- * The colours and the icon are the bar's own, as its cloud wears them when chosen. They are read
+ * The colours are the bar's own, as its cloud wears them when chosen. They are read
  * from a hidden twin of the button, ahead of time: asking for them in the middle of a tab change
  * would make the browser restyle the whole page first.
  */
@@ -183,8 +185,7 @@ function tabLook(tabId) {
         twin.remove();
     }
     const look = {
-        paints: cloudPaints(from, to, { night }),
-        icon: button?.querySelector('i.fas')?.className.match(/\bfa-(?!fw\b)[a-z0-9-]+/)?.[0] || 'fa-cog'
+        paints: cloudPaints(from, to, { night })
     };
     looks.set(key, look);
     return look;
@@ -216,13 +217,12 @@ function buildCloud() {
     light.className = 'tab-cloud__light';
     const badge = document.createElement('div');
     badge.className = 'tab-cloud__icon';
-    badge.append(document.createElement('i'));
     root.append(light, badge);
     return { key: from.key, width: from.width, height: from.height, root, layers, light, badge };
 }
 
 function tint(cloud, tabId) {
-    const { paints, icon } = tabLook(tabId);
+    const { paints } = tabLook(tabId);
     for (const { canvas, grey, tone } of cloud.layers) {
         const ctx = canvas.getContext('2d');
         const paint = ctx.createLinearGradient(0, 0, 0, canvas.height);
@@ -236,8 +236,9 @@ function tint(cloud, tabId) {
         ctx.globalCompositeOperation = 'destination-in';
         ctx.drawImage(grey, 0, 0);
     }
-    cloud.badge.firstChild.className = `fas ${icon}`;
-    cloud.badge.style.setProperty('--tab-cloud-ink', paints.full[1]);
+    // Fresh markup each time, so the icon's own little scene (styles/nav_icons.css) plays from its start.
+    cloud.badge.innerHTML = navIconSvg(tabId) || navIconSvg('options-tab');
+    cloud.badge.classList.toggle('is-still', isWeak());
 }
 
 function play(cloud, el, keyframes, options) {

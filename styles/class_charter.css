@@ -355,6 +355,32 @@
     transition: border-color 120ms ease, background-color 120ms ease;
 }
 
+#logo-picker-modal .logo-select-btn .gcq-cico {
+    width: 72%;
+    height: 72%;
+    display: block;
+    pointer-events: none;
+}
+
+.logo-picker-preview .gcq-cico {
+    width: 72%;
+    height: 72%;
+    display: block;
+}
+
+.logo-picker-chip .gcq-cico,
+.logo-picker-group__title .gcq-cico,
+#logo-picker-btn .gcq-cico,
+#edit-logo-picker-btn .gcq-cico,
+#setup-class-logo-preview .gcq-cico,
+#class-desk-logo-btn .gcq-cico {
+    width: 1.2em;
+    height: 1.2em;
+    display: inline-block;
+    vertical-align: -0.2em;
+    flex: none;
+}
+
 #logo-picker-modal .logo-select-btn:hover,
 #logo-picker-modal .logo-select-btn:focus-visible {
     border-color: rgba(110, 231, 183, 0.85);

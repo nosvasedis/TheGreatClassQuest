@@ -11,6 +11,7 @@ import { rankCrestSvg, renderRuneMarks } from '../../features/questRankCrest.mjs
 import { isGrowthClass } from '../../features/portalStoryCore.mjs';
 import { trailHtml } from './realmOverviewView.mjs';
 import { PORTAL_SWIRL, REALM_CRESTS } from '../../features/questArt/questCrests.mjs';
+import { powerIconHtml } from '../powerIcons.mjs';
 
 const ASSETS = { get vortex() { return PORTAL_SWIRL.open; }, get crest() { return REALM_CRESTS.crystal; } };
 
@@ -176,7 +177,7 @@ function runesHtml(mine, growth) {
         if (rune.id === 'virtues') {
             body = `<span class="cp-rune__parts">${rune.parts.map((part) => `
                 <span class="cp-rune__part${part.met ? ' is-lit' : ''}" style="--v:${part.color}">
-                    <i class="fas ${part.icon}" aria-hidden="true"></i>
+                    ${powerIconHtml(part.id, part.icon)}
                     <b>${esc(part.label)}</b>
                     ${growth ? '' : `<small>${stars(Math.min(part.have, part.need))} / ${stars(part.need)}★</small>`}
                 </span>`).join('')}</span>`;

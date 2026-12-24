@@ -9,6 +9,7 @@ import { playSound } from '../../audio.js';
 import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { normalizeFairPicker, fairStatus, pickTurn, passTurn, freshRound } from '../../features/fairPickerCore.mjs';
 import { teamsForDay, teamBanner } from '../../features/teamMakerCore.mjs';
+import { teamIconHtml } from '../teamIcons.mjs';
 import { showAnimatedModal, hideModal } from './base.js';
 import {
     esc, classById, classRoster, selectedToolClassId, followSelectedClass, faceHtml,
@@ -106,7 +107,7 @@ function poolHtml() {
     if (!ui.teams.length) return '';
     const chip = (key, label, emoji, colour) => {
         const on = String(ui.pool) === String(key);
-        return `<button type="button" class="fpk-pool${on ? ' is-on' : ''}" data-fpk-pool="${key}" aria-pressed="${on}"${colour ? ` style="--c:${colour}"` : ''}><span aria-hidden="true">${emoji}</span>${esc(label)}</button>`;
+        return `<button type="button" class="fpk-pool${on ? ' is-on' : ''}" data-fpk-pool="${key}" aria-pressed="${on}"${colour ? ` style="--c:${colour}"` : ''}><span aria-hidden="true">${teamIconHtml(emoji)}</span>${esc(label)}</button>`;
     };
     return `<div class="fpk-pools" role="group" aria-label="Pick from">
         <span class="fpk-pools__label">Pick from</span>

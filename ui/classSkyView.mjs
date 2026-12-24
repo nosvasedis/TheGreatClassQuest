@@ -6,6 +6,7 @@
 // [data-cs-follow] = the schedule switch, .csky-find__input, .csky-tiles, .csky-medal, .csky-none.
 import { escapeHtml } from '../utils/html.mjs';
 import { clockLabel } from '../features/classSkyCore.mjs';
+import { classLogoHtml } from './classLogoRender.js';
 
 const STAR = '<svg class="csky-star" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 0 12.4 7.6 20 10 12.4 12.4 10 20 7.6 12.4 0 10 7.6 7.6Z"/></svg>';
 const RING = 2 * Math.PI * 46;
@@ -75,7 +76,7 @@ function beadHtml(b, currentId) {
     const said = b.status === 'live' ? 'in session now' : b.status === 'done' ? `finished, it started at ${word}` : `at ${word}`;
     return `<button type="button" class="csky-bead is-${b.status}${b.id === currentId ? ' is-current' : ''} ${b.theme}" style="left:${b.x.toFixed(2)}%"
             data-cs-id="${escapeHtml(b.id)}" data-morph-key="bead-${escapeHtml(b.id)}" title="${escapeHtml(b.name)}" aria-label="${escapeHtml(`${b.name}, ${said}`)}">
-            <span class="csky-bead__gem">${escapeHtml(b.logo)}${b.status === 'done' ? '<i class="fas fa-check"></i>' : ''}</span>
+            <span class="csky-bead__gem">${classLogoHtml(b.logo)}${b.status === 'done' ? '<i class="fas fa-check"></i>' : ''}</span>
             <span class="csky-bead__time">${word}</span>
         </button>`;
 }
@@ -108,7 +109,7 @@ function tagHtml(tag) {
 export function tileHtml(c, i, current) {
     return `<button type="button" class="csky-tile ${c.theme}${current ? ' is-current' : ''}${c.tag?.kind === 'live' ? ' is-live' : ''}" role="option" aria-selected="${current}"
             data-cs-id="${escapeHtml(c.id)}" data-cs-find="${escapeHtml(c.find)}" data-morph-key="tile-${escapeHtml(c.id)}" title="${escapeHtml(c.name)}" style="--i:${Math.min(i, 12)}">
-            <span class="csky-tile__gem" aria-hidden="true"><span>${escapeHtml(c.logo)}</span></span>
+            <span class="csky-tile__gem" aria-hidden="true">${classLogoHtml(c.logo)}</span>
             <span class="csky-tile__words">
                 <span class="csky-tile__name">${escapeHtml(c.name)}</span>
                 <span class="csky-tile__meta"><i class="fas ${escapeHtml(c.icon)}" aria-hidden="true"></i>${escapeHtml(c.meta)}</span>

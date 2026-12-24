@@ -1,0 +1,151 @@
+/* The four powers (ui/powerIcons.mjs) and their small scenes. A scene plays once, when a power is
+   picked or handed out; nothing moves at rest, and every movement ends exactly where it began. */
+.gcq-pi {
+    display: inline-block;
+    flex: none;
+    width: 1.4em;
+    height: 1.4em;
+    vertical-align: -0.35em;
+    line-height: 0;
+    font-style: normal;
+}
+.gcq-pi > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.gcq-pi [class^="gcq-pw-"] { transform-box: fill-box; transform-origin: center; }
+.gcq-pi .gcq-pw-hand { transform-box: view-box; transform-origin: 0 14px; }
+.gcq-pi .gcq-pw-laurel-l { transform-origin: 100% 100%; }
+.gcq-pi .gcq-pw-bulb,
+.gcq-pi .gcq-pw-crown { transform-origin: 50% 100%; }
+
+/* Where a scene plays: the chosen button, or anything marked .is-power-live
+   (a seal just earned on Award Stars, a garden bloom, a Training Grounds star). */
+:is(.aw-virtue.active, .qw-virtue.is-on, .sm-reason.is-on, .quest-event-virtue-pick--selected, .qr-ribbon__band, .is-power-live) .gcq-pi {
+    /* Teamwork: the hands swing apart and clap; the star jumps out of the high five. */
+    & .gcq-pw-hand { animation: gcq-pw-highfive 900ms ease-in-out; }
+    & .gcq-pw-clap { animation: gcq-pw-leap 900ms ease-out; }
+    /* Creativity: the bulb wriggles, the idea spins alight, colour flies out. */
+    & .gcq-pw-bulb { animation: gcq-pw-wriggle 820ms ease-in-out; }
+    & .gcq-pw-idea { animation: gcq-pw-ignite 900ms cubic-bezier(0.3, 0.1, 0.25, 1); }
+    /* Respect: the laurel opens in a bow, the heart beats twice, the crown is lifted like a hat. */
+    & .gcq-pw-laurel-l { animation: gcq-pw-bow 900ms ease-in-out; }
+    & .gcq-pw-heart { animation: gcq-pw-beat 900ms ease-in-out; }
+    & .gcq-pw-crown { animation: gcq-pw-doff 900ms ease-in-out; }
+    /* Focus: the telescope draws out and searches; its star comes sharp. */
+    & .gcq-pw-scope { animation: gcq-pw-search 900ms ease-in-out; }
+    & .gcq-pw-draw { animation: gcq-pw-draw 900ms ease-in-out; }
+    & .gcq-pw-far { animation: gcq-pw-sharpen 920ms ease-out; }
+
+    & .gcq-pw-bit { animation: gcq-pw-fly 860ms ease-out 40ms; }
+}
+
+@keyframes gcq-pw-highfive {
+    34% { transform: translateX(-2.6px) rotate(-15deg); animation-timing-function: cubic-bezier(0.6, 0, 1, 1); }
+    50% { transform: translateX(0.7px) rotate(3deg); animation-timing-function: ease-out; }
+    68% { transform: translateX(-0.7px) rotate(-3deg); }
+}
+@keyframes gcq-pw-leap {
+    0% { transform: none; }
+    34% { transform: translateY(2px) scale(0.55); }
+    49% { transform: translateY(2.4px) scale(0.5); }
+    66% { transform: translateY(-2px) rotate(22deg) scale(1.4); }
+    84% { transform: rotate(-6deg) scale(0.96); }
+    100% { transform: none; }
+}
+@keyframes gcq-pw-wriggle {
+    20% { transform: rotate(-9deg) scale(0.96, 1.03); }
+    42% { transform: rotate(8deg) scale(1.05); }
+    62% { transform: rotate(-5deg) scale(1.03); }
+    82% { transform: rotate(2deg); }
+}
+@keyframes gcq-pw-ignite {
+    0% { transform: rotate(0deg); }
+    50% { transform: rotate(250deg) scale(1.42); }
+    100% { transform: rotate(360deg); }
+}
+@keyframes gcq-pw-bow {
+    32% { transform: rotate(-13deg); }
+    64% { transform: rotate(3deg); }
+}
+@keyframes gcq-pw-beat {
+    18% { transform: scale(1.14); }
+    34% { transform: scale(0.95); }
+    52% { transform: scale(1.18); }
+    74% { transform: scale(0.98); }
+}
+@keyframes gcq-pw-doff {
+    30% { transform: translateY(-2.2px) rotate(-14deg); }
+    60% { transform: translateY(-1.4px) rotate(8deg); }
+    80% { transform: translateY(0.4px); }
+}
+@keyframes gcq-pw-search {
+    26% { transform: rotate(13deg); }
+    54% { transform: rotate(-7deg); }
+    76% { transform: rotate(2deg); }
+}
+@keyframes gcq-pw-draw {
+    30% { transform: translateX(3px); }
+    62% { transform: translateX(-1.4px); }
+}
+@keyframes gcq-pw-sharpen {
+    24% { opacity: 0.35; transform: scale(0.5); }
+    50% { opacity: 0.6; transform: scale(0.7) rotate(-20deg); }
+    68% { opacity: 1; transform: scale(1.45) rotate(10deg); }
+    86% { opacity: 1; transform: scale(0.96); }
+}
+@keyframes gcq-pw-fly {
+    30% { transform: translate(calc(var(--x) * -0.5), calc(var(--y) * -0.5)) scale(0.5); }
+    62% { transform: translate(var(--x), var(--y)) scale(1.4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gcq-pi * { animation: none !important; }
+}
+
+/* ---- Where the icons sit. A coloured disc made for a white glyph becomes a pearl with a rim of the
+   power's own colour, so the drawing keeps its colours; the screens' own sheets load later, hence the doubles. */
+.gcq-pi[data-power="teamwork"] { --pw: #8b5cf6; }
+.gcq-pi[data-power="creativity"] { --pw: #ec4899; }
+.gcq-pi[data-power="respect"] { --pw: #10b981; }
+.gcq-pi[data-power="focus"] { --pw: #f59e0b; }
+:is(.aw-virtue__gem, .aw-seal__gem, .qc-log-entry__gem, .hx-entry__icon, .wr-virtue__icon, .cer-chip__gem, .pulse-stat__icon, .hv-gem):has(> .gcq-pi) {
+    background: radial-gradient(circle at 36% 26%, #fff 34%, #fff6e2 72%, #f3e3c4 112%);
+    text-shadow: none;
+}
+.aw-virtue .aw-virtue__gem:has(> .gcq-pi) { box-shadow: inset 0 0 0 2px var(--v), inset 0 -4px 5px -2px color-mix(in srgb, var(--v) 45%, transparent), 0 2px 5px var(--v-glow); }
+.aw-virtue.active .aw-virtue__gem:has(> .gcq-pi) { box-shadow: 0 0 0 2px #fff, 0 3px 8px var(--v-deep); }
+.aw-seal .aw-seal__gem:has(> .gcq-pi) { box-shadow: 0 0 0 4px var(--v), 0 0 0 7px #f7b733, 0 5px 0 7px #c2690a, inset 0 -5px 8px -3px color-mix(in srgb, var(--v) 45%, transparent); }
+.aw-virtue__gem > .gcq-pi { width: 1.9rem; height: 1.9rem; }
+.aw-seal__gem > .gcq-pi { width: 3.6rem; height: 3.6rem; }
+.qc-log-entry__gem:has(> [data-power]) { box-shadow: inset 0 0 0 2px var(--qd-gem, #c9a45c), 0 2px 5px -2px rgba(24, 18, 44, 0.3); }
+.qc-log-entry__gem:has(> [data-power="teamwork"]) { --qd-gem: #8b5cf6; }
+.qc-log-entry__gem:has(> [data-power="creativity"]) { --qd-gem: #ec4899; }
+.qc-log-entry__gem:has(> [data-power="respect"]) { --qd-gem: #10b981; }
+.qc-log-entry__gem:has(> [data-power="focus"]) { --qd-gem: #f59e0b; }
+.qc-log-entry__gem > .gcq-pi { width: 1.8rem; height: 1.8rem; }
+.qc-log-tile__icon > .gcq-pi { width: 1.7rem; height: 1.7rem; }
+.hx-entry .hx-entry__icon:has(> .gcq-pi) { box-shadow: inset 0 0 0 2px var(--hx-v), 0 0 0 3px var(--hx-page); }
+.hx-entry__icon > .gcq-pi { width: 1.55rem; height: 1.55rem; }
+.hx-rose__legend li i.gcq-pi { display: block; padding: 0.16rem; }
+.wr-virtue .wr-virtue__icon:has(> .gcq-pi) { box-shadow: inset 0 0 0 2px var(--vc); }
+.wr-virtue__icon > .gcq-pi { width: 1.5rem; height: 1.5rem; }
+.wr-highlight i.gcq-pi { font-size: 1rem; }
+.cer-chip .cer-chip__gem:has(> .gcq-pi) { box-shadow: inset 0 0 0 1.5px var(--t2), 0 0 6px color-mix(in srgb, var(--t1) 45%, transparent); }
+.cer-chip__gem > .gcq-pi { width: 18px; height: 18px; }
+.pulse-stat .pulse-stat__icon:has(> .gcq-pi) { box-shadow: inset 0 0 0 2px var(--stat-ink); }
+.pulse-stat__icon > .gcq-pi { width: 74%; height: 74%; }
+.hv-virtue__top .hv-gem > .gcq-pi { width: 3.2rem; height: 3.2rem; }
+.hcs-trait i.gcq-pi { width: 1.13rem; height: 1.13rem; background: none; border-radius: 0; box-shadow: none; }
+.gh-shiner { align-items: center; }
+.gh-shiner > i.gcq-pi { width: 1.5rem; height: 1.5rem; }
+.cp-rune__part i.gcq-pi { width: 1.45em; height: 1.45em; }
+.aw-ledger-tip__virtue > i.gcq-pi { width: 1rem; height: 1rem; }
+.qw-virtue .qw-virtue__icon:has(> .gcq-pi) { background: #fff; }
+.qw-virtue__icon > .gcq-pi { width: 30px; height: 30px; }
+#options-tab .sm-reason i.gcq-pi { display: block; padding: 0.14rem; }
+#options-tab .sm-reason.is-on i.gcq-pi { background: #fff; }
+.quest-event-virtue-pick:has(> .gcq-pi) { display: inline-flex; align-items: center; gap: 0.45rem; padding-left: 0.7rem; }
+.quest-event-virtue-pick > .gcq-pi { width: 1.8rem; height: 1.8rem; }
+.fp-bubble:has(> .gcq-pi) { font-size: 1.15rem; }
+.gcq-cert__honour-icon:has(> .gcq-pi) { background: #fffaf0; }
+.gcq-cert__honour-icon > .gcq-pi { width: 27px; height: 27px; }
+.cf-lamps li span > .gcq-pi { width: 1.35em; height: 1.35em; }
+.sc-legend p > i.gcq-pi { width: 1.5em; height: 1.5em; background: none; border-radius: 0; }

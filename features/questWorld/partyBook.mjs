@@ -13,7 +13,9 @@ import { QUEST_ROAD_STOPS, describeQuestRaceLine, formatQuestStars, getQuestNext
 import { rankCrestSvg, renderRuneMarks } from '../questRankCrest.mjs';
 import { portalStatusLine, rankForLevel } from '../questRanksCore.mjs';
 import { REALM_STOPS, journalMonth, realmMonthKey } from '../realmMomentsCore.mjs';
+import { classLogoHtml } from '../../ui/classLogoRender.js';
 import { BEYOND_MAX, beyondMarkFor, nextBeyondMark } from './starwardWay.mjs';
+import { powerIconHtml } from '../../ui/powerIcons.mjs';
 
 const STRENGTHS = {
     teamwork: { icon: 'fa-users', name: 'Teamwork' },
@@ -34,7 +36,7 @@ const STRENGTHS = {
 export function monthNotes(c = {}) {
     const notes = [];
     const strength = STRENGTHS[c.topSkill];
-    if (strength) notes.push({ id: 'strength', icon: strength.icon, big: '', text: `Strongest in ${strength.name}` });
+    if (strength) notes.push({ id: 'strength', icon: strength.icon, power: c.topSkill, big: '', text: `Strongest in ${strength.name}` });
     const pages = Number(c.adventureCount) || 0;
     if (pages > 0) notes.push({ id: 'diary', icon: 'fa-book', big: String(pages), text: `diary ${pages === 1 ? 'adventure' : 'adventures'}` });
     const gold = Number(c.totalGold) || 0;
@@ -200,7 +202,7 @@ function roadHtml(model) {
         <div class="tq-book__road" style="--p:${p.toFixed(2)}" role="img" aria-label="${model.percent}% of the monthly quest">
             <span class="tq-book__road-line"></span><span class="tq-book__road-done"></span>
             ${stops}
-            <span class="tq-book__walk"><span class="tq-book__walker">${esc(model.logo)}</span></span>
+            <span class="tq-book__walk"><span class="tq-book__walker">${classLogoHtml(model.logo)}</span></span>
         </div>`;
 }
 
@@ -227,7 +229,7 @@ export function partyBookHtml(model, { many = false } = {}) {
                 ${hillsHtml(model.placeId)}
                 <div class="tq-book__banner tq-book__banner--${model.pinTier}" aria-hidden="true">
                     <span class="tq-book__pole"></span>
-                    <span class="tq-book__cloth"><span class="tq-book__medal"><span>${esc(model.logo)}</span><img src="${TOKEN_RIMS[model.pinTier]}" alt="" draggable="false"></span>${rankCrestSvg(model.displayLevel, { className: 'tq-book__crest' })}</span>
+                    <span class="tq-book__cloth"><span class="tq-book__medal"><span>${classLogoHtml(model.logo)}</span><img src="${TOKEN_RIMS[model.pinTier]}" alt="" draggable="false"></span>${rankCrestSvg(model.displayLevel, { className: 'tq-book__crest' })}</span>
                 </div>
                 ${classPhotoHtml(model.rows)}
                 <div class="tq-book__sign tq-book__sign--${model.sign.kind}"><span class="tq-book__board"><b>${esc(model.sign.big)}</b><small>${esc(model.sign.small)}</small></span></div>
@@ -246,7 +248,7 @@ export function partyBookHtml(model, { many = false } = {}) {
                 </div>
                 ${runes ? `<p class="tq-book__line tq-book__runes"><span>Portal runes</span>${renderRuneMarks(runes)}<b>${inside ? 'All passed' : `${portal.runesLit} of ${portal.runes.length} lit`}</b></p>` : ''}
                 ${[model.promoted, model.note, model.raceLine].filter(Boolean).slice(0, 2).map((line) => `<p class="tq-book__line">${esc(line)}</p>`).join('')}
-                ${model.notes.length ? `<ul class="tq-book__notes" aria-label="This month">${model.notes.map((note) => `<li class="tq-book__note--${note.id}"><i class="fas ${note.icon}" aria-hidden="true"></i><span>${note.big ? `<b>${esc(note.big)}</b> ` : ''}${esc(note.text)}</span></li>`).join('')}</ul>` : ''}
+                ${model.notes.length ? `<ul class="tq-book__notes" aria-label="This month">${model.notes.map((note) => `<li class="tq-book__note--${note.id}">${powerIconHtml(note.power, note.icon)}<span>${note.big ? `<b>${esc(note.big)}</b> ` : ''}${esc(note.text)}</span></li>`).join('')}</ul>` : ''}
                 ${actionsHtml(model)}
             </div>
             <span class="tq-book__spine" aria-hidden="true"></span>

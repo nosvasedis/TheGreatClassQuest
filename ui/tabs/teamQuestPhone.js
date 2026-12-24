@@ -9,6 +9,7 @@
 
 import '../../styles/team_quest_phone.css';
 import { describeQuestRaceGaps, describeQuestRaceLine, formatQuestStars } from '../../features/teamQuestRace.mjs';
+import { classLogoHtml } from '../classLogoRender.js';
 import {
     BEYOND_MARKS,
     BEYOND_MAX,
@@ -20,6 +21,7 @@ import {
 import { beyondShare } from '../../features/questWorld/starwardWay.mjs';
 import { classPhoto, monthNotes } from '../../features/questWorld/partyBook.mjs';
 import { PORTAL_SWIRL, REALM_CRESTS } from '../../features/questArt/questCrests.mjs';
+import { powerIconHtml } from '../powerIcons.mjs';
 
 const BADGES = { bronze: REALM_CRESTS.bronze, silver: REALM_CRESTS.silver, gold: REALM_CRESTS.gold, crystal: REALM_CRESTS.crystal, portal: PORTAL_SWIRL.open };
 
@@ -159,14 +161,14 @@ function partyHtml(entry, open) {
             <div class="tqp-more"${open ? '' : ' inert'}><div class="tqp-more__in">
                 ${heroes.length ? `<ul class="tqp-heroes">${heroes.map((hero) => `
                     <li class="tqp-hero${hero.leads ? ' is-leading' : ''}"><span>${hero.avatar ? `<img src="${esc(hero.avatar)}" alt="" loading="lazy" decoding="async">` : esc(String(hero.name).charAt(0))}</span><b>${esc(String(hero.name).split(/\s+/)[0])}</b>${hero.leads ? `<small>${formatQuestStars(hero.stars)}★</small>` : ''}</li>`).join('')}</ul>` : '<p>No heroes in this party yet.</p>'}
-                ${notes.length ? `<ul class="tqp-notes">${notes.map((note) => `<li><i class="fas ${note.icon}" aria-hidden="true"></i><span>${note.big ? `<b>${esc(note.big)}</b> ` : ''}${esc(note.text)}</span></li>`).join('')}</ul>` : ''}
+                ${notes.length ? `<ul class="tqp-notes">${notes.map((note) => `<li>${powerIconHtml(note.power, note.icon)}<span>${note.big ? `<b>${esc(note.big)}</b> ` : ''}${esc(note.text)}</span></li>`).join('')}</ul>` : ''}
             </div></div>`;
 }
 
 function cardHtml(entry, index, { standing, gap, activeClassId, currentUserId, open }) {
     const rank = Number(entry.rank) || index + 1;
     const tier = TIERS[rank - 1] || 'slate';
-    const logo = esc(entry.logo || '📚');
+    const logo = classLogoHtml(entry.logo || '📚');
     const name = esc(entry.name || 'Class');
     const isMine = Boolean(activeClassId) && entry.id === activeClassId;
     const stars = Number(entry.currentMonthlyStars) || 0;
@@ -231,7 +233,7 @@ function mineHtml(entries, standings, activeClassId) {
     const next = nextLine(standing);
     return `
         <button type="button" class="tqp-mine" data-tqp-jump="${esc(entry.id)}">
-            <span class="tqp-mine__logo" aria-hidden="true">${esc(entry.logo || '📚')}</span>
+            <span class="tqp-mine__logo" aria-hidden="true">${classLogoHtml(entry.logo || '📚')}</span>
             <span class="tqp-mine__copy">
                 <small>Your class · ${ordinal(rank)} of ${entries.length}</small>
                 <strong>${esc(entry.name || 'Class')} · ${Math.floor(standing.reach)}%</strong>

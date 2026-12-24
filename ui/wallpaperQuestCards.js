@@ -27,6 +27,7 @@ import { normalizeHeroClass } from '../features/heroClassNames.mjs';
 import { isLegendHero, getLegendQuest } from '../features/legendQuestCore.mjs';
 import { GOLD_COIN_HTML } from '../utils/goldCoin.js';
 import { REALM_CRESTS } from '../features/questArt/questCrests.mjs';
+import { powerIconHtml } from './powerIcons.mjs';
 
 const CLASS_QUEST_CARDS = [
     'tg_knots_week', 'tg_last_win', 'quiz_champion_week', 'oaths_kept_month', 'realm_journal_month', 'class_teams_today',
@@ -154,7 +155,7 @@ async function trainingKnotsWeek(classId, now = new Date()) {
                 ${tiles.map((t) => `<div class="qc-train__tile">
                     <span class="qc-train__emoji">${t.game.emoji}</span>
                     <b>${esc(t.game.short)}</b>
-                    <small>${esc(t.game.skillLabel)}</small>
+                    <small>${powerIconHtml(t.game.skill)} ${esc(t.game.skillLabel)}</small>
                     ${knotsHtml(knotsTied(t.rounds))}
                     <em>${t.week ? `${t.week} this week` : 'not yet'}</em>
                 </div>`).join('')}
@@ -174,7 +175,7 @@ async function trainingLastWin(classId) {
         sigil: game.emoji,
         title: game.name,
         html: `<p class="sc-quote">${esc(win.note)}</p>
-            <p class="sc-sub">Our last win in the Training Grounds · ${esc(game.skillLabel)}</p>`
+            <p class="sc-sub">Our last win in the Training Grounds · ${powerIconHtml(game.skill)} ${esc(game.skillLabel)}</p>`
     };
 }
 

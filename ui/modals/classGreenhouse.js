@@ -28,6 +28,7 @@ import { dataPath } from '../../utils/tenant.mjs';
 import { canUseFeature } from '../../utils/subscription.js';
 import { requireEliteAI } from '../../utils/upgradePrompt.js';
 import { esc } from '../../features/scholarScrollCore.mjs';
+import { paintClassLogo } from '../classLogoRender.js';
 import { oracleMarkdown } from '../../features/scholarFolioCore.mjs';
 import {
     almanacBrief, almanacQuestionTask, classHeadline, dayLabel, PROFILES, PROFILE_ORDER,
@@ -39,6 +40,7 @@ import { findClass, loadRecords, readGreenhouse } from './classGreenhouseData.js
 import { showAnimatedModal, hideModal } from './base.js';
 import { showToast } from '../effects.js';
 import '../../styles/class_greenhouse.css';
+import { powerIconHtml } from '../powerIcons.mjs';
 
 const MODAL_ID = 'class-greenhouse-modal';
 const TABS = [
@@ -92,7 +94,7 @@ export async function openClassGreenhouse(classId, { tab = 'class', studentId = 
     view.packetId = null;
     view.green = null;
     modal.classList.remove('is-behind');
-    modal.querySelector('.gh-title__logo').textContent = classData.logo || '🌱';
+    paintClassLogo(modal.querySelector('.gh-title__logo'), classData.logo || '🌱');
     modal.querySelector('.gh-title__name').textContent = classData.name || 'Class';
     modal.querySelector('.gh-title__sub').textContent = 'Reading the last six weeks…';
     renderThermometer(null);
@@ -575,12 +577,12 @@ function virtueMixHtml(mix, readings = []) {
             ${mix.map((v) => `<span class="gh-virtue-bar__seg gh-virtue--${v.id}" style="flex-grow:${Math.max(v.share, 0.001)}"></span>`).join('')}
         </div>
         <ul class="gh-virtues">${mix.map((v) => `
-            <li class="gh-virtue gh-virtue--${v.id}"><i class="fas ${v.icon}" aria-hidden="true"></i>${v.label}<b>${Math.round(v.share * 100)}%</b></li>`).join('')}
+            <li class="gh-virtue gh-virtue--${v.id}">${powerIconHtml(v.id)}${v.label}<b>${Math.round(v.share * 100)}%</b></li>`).join('')}
         </ul>
         <h4 class="gh-h4">Who shines where</h4>
         <ul class="gh-shiners">${mix.map((v) => {
         const top = readings.filter((r) => r.virtues[v.id] > 0).sort((a, b) => b.virtues[v.id] - a.virtues[v.id]).slice(0, 3);
-        return `<li class="gh-shiner gh-virtue--${v.id}"><i class="fas ${v.icon}" aria-hidden="true"></i><span>${top.length ? top.map((r) => `<button type="button" class="gh-name" data-gh-student="${r.id}">${esc(r.first)}</button>`).join(', ') : '<em>nobody yet</em>'}</span></li>`;
+        return `<li class="gh-shiner gh-virtue--${v.id}">${powerIconHtml(v.id)}<span>${top.length ? top.map((r) => `<button type="button" class="gh-name" data-gh-student="${r.id}">${esc(r.first)}</button>`).join(', ') : '<em>nobody yet</em>'}</span></li>`;
     }).join('')}
         </ul>`;
 }

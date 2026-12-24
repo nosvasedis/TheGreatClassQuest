@@ -6,6 +6,7 @@
 import { rankForLevel } from './questRanksCore.mjs';
 import { rankCrestSvg } from './questRankCrest.mjs';
 import { ceremonyMonthTheme, ceremonyDriftHtml, ceremonyHorizonHtml, ceremonyLightsHtml } from './ceremonyMonthTheme.js';
+import { powerIconHtml } from '../ui/powerIcons.mjs';
 
 export function escapeCeremonyHtml(value) {
     return String(value ?? '').replace(/[<&>"']/g, (ch) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -315,7 +316,7 @@ export function arenaClassChipsHtml(entry, { compact = false } = {}) {
     }
     if (entry.topSkill) {
         const info = ARENA_REASON_INFO[entry.topSkill] || { icon: 'fa-star', tone: 'neutral', name: 'Strength' };
-        chips.push(chip(info.tone, { gem: icon(info.icon), value: info.name, label: compact ? '' : 'top strength', title: 'Top class strength this month' }));
+        chips.push(chip(info.tone, { gem: powerIconHtml(entry.topSkill, info.icon), value: info.name, label: compact ? '' : 'top strength', title: 'Top class strength this month' }));
     }
     return `<div class="cer-chips">${chips.join('')}</div>`;
 }
@@ -327,7 +328,7 @@ export function arenaHeroChipsHtml(entry, { compact = false } = {}) {
     if (stats.count2 > 0 && !compact) chips.push(chip('strong', { gem: icon('fa-star-half-alt'), value: stats.count2, label: '2★ lessons', title: 'Strong lessons (2-star)' }));
     if (stats.topSkill) {
         const info = ARENA_REASON_INFO[stats.topSkill] || { icon: 'fa-star', tone: 'neutral', name: 'Star' };
-        chips.push(chip(info.tone, { gem: icon(info.icon), value: info.name, label: compact ? '' : 'top strength', title: 'Top strength this month' }));
+        chips.push(chip(info.tone, { gem: powerIconHtml(stats.topSkill, info.icon), value: info.name, label: compact ? '' : 'top strength', title: 'Top strength this month' }));
     }
     if (stats.uniqueReasons > 0 && !compact) chips.push(chip('variety', { gem: icon('fa-shapes'), value: stats.uniqueReasons, label: stats.uniqueReasons === 1 ? 'strength' : 'strengths', title: 'Different award reasons (tie-breaker)' }));
     if (stats.academicAvg > 0) chips.push(chip('scholar', { gem: icon('fa-graduation-cap'), value: `${Math.round(stats.academicAvg)}%`, label: compact ? '' : 'tests', title: 'Average written score this month' }));

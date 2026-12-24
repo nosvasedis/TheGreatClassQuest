@@ -18,6 +18,8 @@ import { oathPerkFor } from '../oathStarPath.mjs';
 import { personalSkyMarkup, perkMarkup, countUpGifts } from './oathStarPathView.js';
 import { getGuildById } from '../guilds.js';
 import { keptStarMarkup } from './keptStarArt.js';
+import { powerOfMoment } from '../campfireDay.mjs';
+import { powerIconHtml } from '../../ui/powerIcons.mjs';
 
 const MOODS = [['flame', '🔥', 'We shone', 1.2], ['candle', '🕯️', 'Still growing', 0.8], ['moon', '🌙', 'A quiet day', 0.5]];
 // The circle asks each child one question: "Did you keep your promise today?" Only 🔥 lights an ember.
@@ -626,7 +628,7 @@ export function openCampfireScene({ session, students = [], oaths = [], oathFact
         // What the words are, truthfully: words the app saw this class use, or words of its league to warm up with.
         const from = !words.length ? '' : session.day?.wordsFrom === 'today' ? 'Our words today' : session.day?.wordsFrom === 'met' ? 'Words we have met' : session.day?.wordTopic ? 'Words to warm us up: ' + session.day.wordTopic : 'Words for the fire';
         content.innerHTML = heading(moments.length ? (early ? 'Look what we did today!' : 'This is what we did today.') : (early ? 'Our fire is shining!' : 'Our fire is lit.'), moments.length ? '' : 'What was the best part of today?') +
-            (moments.length ? '<ul class="cf-lamps">' + moments.map((m, i) => '<li style="--i:' + i + '"><span aria-hidden="true">' + esc(m.icon) + '</span>' + esc(m.text) + '</li>').join('') + '</ul>' : '') +
+            (moments.length ? '<ul class="cf-lamps">' + moments.map((m, i) => '<li style="--i:' + i + '"><span aria-hidden="true">' + (powerIconHtml(powerOfMoment(m)) || esc(m.icon)) + '</span>' + esc(m.text) + '</li>').join('') + '</ul>' : '') +
             (chips.length ? '<div class="cf-kindling"><p class="cf-kindling-title">' + esc(from) + '<small>' + (early ? 'Say it together, then throw it into the fire' : 'Say it, act it or use it. Then throw it into the fire') + '</small></p>' +
                 '<div class="cf-pile is-left">' + chips.slice(0, half).join('') + '</div><div class="cf-pile is-right">' + chips.slice(half).join('') + '</div><p class="cf-word-count" aria-live="polite">' + (wordsBurnt ? burnLine(total) : '') + '</p></div>' : '');
         hydrateWordArt();

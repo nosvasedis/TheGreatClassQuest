@@ -8,6 +8,8 @@ import { parseDDMMYYYY, getTodayDateString } from '../../utils.js';
 import { GUILD_IDS, getGuildById } from '../../features/guilds.js';
 import { audienceShare, describeAudience } from '../../features/bountyAudience.mjs';
 import { teamsForDay, teamBanner } from '../../features/teamMakerCore.mjs';
+import { teamIconHtml } from '../teamIcons.mjs';
+import { paintClassLogo } from '../classLogoRender.js';
 import { readClassField } from './classTools.js';
 
 const STAR_BOUNTY_HOURS = 2; // matches the expiry handleCreateBounty gives star bounties
@@ -130,7 +132,7 @@ function renderAudience() {
         chip('class', '🏰', 'Whole class', total || null),
         ...guilds.map(({ guild, count }) => chip(guild.id, guild.emoji, guild.name, count,
             ` style="--bp-seal:${guild.primary}33;--bp-seal-ink:${guild.primary}"`)),
-        ...classTeams().map(({ index, banner, ids }) => chip(`team:${index}`, banner.emoji, banner.short, ids.length,
+        ...classTeams().map(({ index, banner, ids }) => chip(`team:${index}`, teamIconHtml(banner.emoji), banner.short, ids.length,
             ` style="--bp-seal:${banner.primary}33;--bp-seal-ink:${banner.deep}" title="${escapeHtml(banner.name)}, today's Team Maker team"`)),
         chip('heroes', '🧭', 'Chosen heroes', audience.kind === 'heroes' && !audience.team && audience.heroIds.size ? audience.heroIds.size : null)
     ].join('');
@@ -490,7 +492,7 @@ export function validateBountyPoster() {
 export function prepareBountyPoster(classId, { team = null } = {}) {
     $('bounty-class-id').value = classId;
     const classData = currentClass();
-    $('bp-class-logo').textContent = classData?.logo || '📚';
+    paintClassLogo($('bp-class-logo'), classData?.logo || '📚');
     $('bp-class-name').textContent = classData?.name || 'This class';
 
     $('bounty-title').value = '';

@@ -22,6 +22,7 @@ import { reasonLabel } from './wallpaperAtlas.mjs';
 import { escapeCardText as esc, getSeasonInfo } from './wallpaperDeck.mjs';
 import { timeInWords } from './wallpaperTimer.mjs';
 import { LAUREL, balloonsArt, cakeArt, chestArt, cloudArt, flameArt, roadArt, sceneArt, testArt, treeArt } from './wallpaperCardArt.mjs';
+import { powerIconHtml } from './powerIcons.mjs';
 
 const COIN_CREST = goldCoinHtml('gq-gold--xl');
 
@@ -74,7 +75,7 @@ function strengthOf(studentId) {
         if (log.studentId === studentId && ['teamwork', 'creativity', 'respect', 'focus'].includes(log.reason)) counts[log.reason] = (counts[log.reason] || 0) + 1;
     }
     const best = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
-    return best ? reasonLabel(best[0]) : null;
+    return best ? [powerIconHtml(best[0]), reasonLabel(best[0])[1]] : null;
 }
 
 /** '07-10-2026' as a class would say it: 'Wednesday 7 October'. */
@@ -110,7 +111,7 @@ export function getStudentFunFactCard(studentId, classId, questLevel) {
         { when: month > 0 && ahead < 3, big: 'On the podium!', sub: `${plural(stars(month), 'star')} this month` },
         { when: total >= 100, big: 'In the Hundred Club!', sub: tierOf(questLevel) === 'junior' ? 'More than 100 stars. Wow!' : `${stars(total)} stars earned in all` },
         { when: month >= 20, big: 'On fire!', sub: `${stars(month)} stars this month` },
-        { when: Boolean(strength), big: strength ? `${strength[0]} ${strength[1]}` : '', sub: 'is what this hero is praised for most' },
+        { when: Boolean(strength), art: strength?.[0], big: strength?.[1] || '', sub: 'is what this hero is praised for most' },
         { when: true, big: 'A true quest hero', sub: `${plural(stars(total), 'star')} earned so far` }
     ];
     const fact = facts.find((f) => f.when);
@@ -118,7 +119,7 @@ export function getStudentFunFactCard(studentId, classId, questLevel) {
         title: 'Did you know?',
         html: `${portrait(hero)}
             <p class="sc-big">${esc(hero.name)}</p>
-            <p class="sc-big sc-big--sm"><b>${esc(fact.big)}</b></p>
+            <p class="sc-big sc-big--sm"><b>${fact.art ? `${fact.art} ` : ''}${esc(fact.big)}</b></p>
             <p class="sc-sub">${esc(fact.sub)}</p>`
     };
 }
@@ -164,7 +165,7 @@ export function getRecentAwardCard(classId, logId) {
         html: `${portrait(hero)}
             <p class="sc-big">${esc(hero.name)}</p>
             <p class="sc-big sc-big--sm"><b>${log.reason === PATHFINDER_AWARD_REASON ? `+${PATHFINDER_CLASS_QUEST_BONUS_STARS} for the Team Quest` : `${credit > 0 ? '+' : ''}${plural(stars(credit), 'star')}`}</b></p>
-            <p class="sc-sub">for ${esc(getAwardReasonLabel(log.reason, known))}</p>`
+            <p class="sc-sub">for ${powerIconHtml(log.reason)} ${esc(getAwardReasonLabel(log.reason, known))}</p>`
     };
 }
 

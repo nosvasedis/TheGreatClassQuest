@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>All 401 Class Logos — The Great Class Quest</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px 20px 64px; font-family: 'Fredoka', sans-serif; color: #0f172a; background: linear-gradient(180deg, #fff7ed 0%, #f0f9ff 38%, #e0f2fe 78%, #d6f9e3 100%); }
+    body.dark { background: radial-gradient(circle at 20% 0%, #1e1b4b, #0f172a 65%, #091020); color: #f8fafc; }
+    .wrap { max-width: 1280px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.2rem); }
+    .sub { margin: 3px 0 0; opacity: .75; font-size: .95rem; }
+    .controls { display: flex; gap: 8px; align-items: center; }
+    .controls input { padding: 8px 14px; border-radius: 999px; border: 2px solid #cbd5e1; font: 600 .9rem 'Fredoka', sans-serif; }
+    .controls button { border: 0; padding: 8px 14px; border-radius: 999px; font: 600 .9rem 'Fredoka', sans-serif; background: #0f172a; color: #fff; cursor: pointer; }
+    body.dark .controls button { background: #fbbf24; color: #0f172a; }
+    h2 { margin: 22px 0 10px; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+    h2 svg { width: 24px; height: 24px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 10px; }
+    .tile { background: #fff; border-radius: 16px; padding: 10px 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; box-shadow: 0 8px 18px -12px rgba(15,23,42,.3); }
+    body.dark .tile { background: #172038; box-shadow: 0 8px 18px -12px rgba(0,0,0,.6); }
+    .tile svg { width: 56px; height: 56px; display: block; }
+    .tile span { font-size: 10.5px; text-align: center; line-height: 1.1; opacity: .8; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>The Great Class Quest — All 401 Class Logos</h1>
+        <p class="sub">Zero gradient IDs · Flat layered storybook SVGs · 24 reused from <code>ui/teamIcons.mjs</code> + 377 across 13 category packs</p>
+      </div>
+      <div class="controls">
+        <input id="q" type="search" placeholder="Search 401 icons…" />
+        <button id="bg" type="button">Dark mode</button>
+      </div>
+    </header>
+    <main id="out"></main>
+  </div>
+  <script type="module">
+    import { classLogoCategories } from './classLogos.js';
+    import { classIconSvg } from './ui/classIcons/index.mjs';
+    const out = document.getElementById('out');
+    function draw(term = '') {
+      const q = term.trim().toLowerCase();
+      out.innerHTML = classLogoCategories.map((cat) => {
+        const items = q ? cat.items.filter((it) => (it.name + ' ' + it.keywords.join(' ')).toLowerCase().includes(q)) : cat.items;
+        if (!items.length) return '';
+        return `<section><h2>${classIconSvg(cat.icon) || cat.icon}${cat.label} (${items.length})</h2><div class="grid">${items.map((it) => `<div class="tile" title="${it.name}">${classIconSvg(it.emoji, { label: it.name }) || it.emoji}<span>${it.name}</span></div>`).join('')}</div></section>`;
+      }).join('');
+    }
+    draw();
+    document.getElementById('q').addEventListener('input', (e) => draw(e.target.value));
+    document.getElementById('bg').addEventListener('click', (e) => {
+      const dark = document.body.classList.toggle('dark');
+      e.target.textContent = dark ? 'Light mode' : 'Dark mode';
+    });
+  </script>
+</body>
+</html>

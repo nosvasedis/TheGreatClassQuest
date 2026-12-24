@@ -5,6 +5,7 @@
 import { getAwardLogMonthlyStarCredit } from './awardLogReasonMeta.js';
 import { gameForReason } from './trainingGroundsCore.mjs';
 import { getLegendQuest, readLegendRecord } from './legendQuestCore.mjs';
+import { powerIconHtml } from '../ui/powerIcons.mjs';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -273,7 +274,7 @@ export function buildCertificateModel(input) {
 
     const honours = [];
     honours.push({ key: 'stars', icon: '⭐', value: formatNumber(stars), label: scope === 'monthly' ? 'Stars this month' : 'Stars on the journey' });
-    if (virtue) honours.push({ key: 'virtue', icon: virtue.emoji, value: virtue.label, label: 'Shining virtue' });
+    if (virtue) honours.push({ key: 'virtue', icon: virtue.emoji, power: virtue.key, value: virtue.label, label: 'Shining virtue' });
     if (hero) honours.push({ key: 'hero', icon: hero.icon, value: hero.level > 0 ? `Level ${hero.level}` : 'Path begun', label: `${hero.className} path` });
     if (crowns > 0) honours.push({ key: 'prodigy', icon: '👑', value: crowns === 1 ? 'Crowned once' : `Crowned ×${crowns}`, label: 'Prodigy of the Month' });
     if (oath) honours.push({ key: 'oath', icon: '🔥', value: oath.count === 1 ? 'Oath kept' : `${oath.count} oaths kept`, label: 'Ember Oath' });
@@ -439,7 +440,7 @@ export function renderCertificateInner(model, { citation = '', placeholder = '',
     const pillIds = { stars: 'cert-stars-pill', virtue: 'cert-virtue-pill', hero: 'cert-hero-pill' };
     const honours = model.honours.map((h) => `
         <div class="gcq-cert__honour"${pillIds[h.key] ? ` id="${pillIds[h.key]}"` : ''}>
-            <span class="gcq-cert__honour-icon">${e(h.icon)}</span>
+            <span class="gcq-cert__honour-icon">${powerIconHtml(h.power) || e(h.icon)}</span>
             <span class="gcq-cert__honour-value">${e(h.value)}</span>
             <span class="gcq-cert__honour-label">${e(h.label)}</span>
         </div>`).join('');

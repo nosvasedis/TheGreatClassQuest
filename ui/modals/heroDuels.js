@@ -21,6 +21,7 @@ import { esc, classById, classRoster, selectedToolClassId, followSelectedClass, 
 // The Wand's tiny DOM morph: a live update changes only what differs, so running animations go on.
 import { morphInto } from '../../features/questRemote/wandMorph.mjs';
 import { openTeamLookEditor, TEAM_LOOKS_EVENT } from './teamLookEditor.js';
+import { teamIconHtml } from '../teamIcons.mjs';
 import { arenaWorldHtml, CREST_SVG, VS_SVG, CROWN_SVG, LAUREL_SVG, TROPHY_SVG, SLOT_SVG, shieldSvg, fireworkHtml } from './heroDuelsArt.mjs';
 
 const ROOT_ID = 'hero-duels';
@@ -226,7 +227,7 @@ function setupHtml() {
             <div class="hd-teamprev">${(s.teams || []).map((ids, i) => {
                 const b = banner(i);
                 return `<div class="hd-teamprev__team" style="--c:${b.primary};--cd:${b.deep};--cs:${b.soft}">
-                    <header><span class="hd-teamprev__crest">${shieldSvg()}<span>${b.emoji}</span></span><span class="hd-teamprev__name">${esc(b.name)}</span> <button type="button" class="hd-rename" data-hd-rename="${i}" title="Rename the ${esc(b.short)} or change the icon" aria-label="Rename this team"><i class="fas fa-pen"></i></button><b>${ids.length}</b></header>
+                    <header><span class="hd-teamprev__crest">${shieldSvg()}<span>${teamIconHtml(b.emoji)}</span></span><span class="hd-teamprev__name">${esc(b.name)}</span> <button type="button" class="hd-rename" data-hd-rename="${i}" title="Rename the ${esc(b.short)} or change the icon" aria-label="Rename this team"><i class="fas fa-pen"></i></button><b>${ids.length}</b></header>
                     <div>${ids.map((id) => `<button type="button" class="hd-chip is-on" data-hd-move="${esc(id)}">${faceHtml(hero(id), 'ct-face ct-face--sm')}<span>${esc(firstOf(id))}</span></button>`).join('')}</div>
                 </div>`;
             }).join('')}</div>` : ''}
@@ -259,7 +260,7 @@ function teamBarHtml() {
         const b = banner(r.index);
         const lead = r.place === 1 && r.points > 0;
         return `<div class="hd-team${lead ? ' is-lead' : ''}" data-hd-team="${r.index}" data-qw-key="t-${r.index}" style="--c:${b.primary};--cd:${b.deep};--cs:${b.soft};--fill:${(r.points / top).toFixed(3)}">
-            <span class="hd-team__crest" aria-hidden="true">${shieldSvg()}<span class="hd-team__emoji">${b.emoji}</span><span class="hd-team__crown">${CROWN_SVG}</span></span>
+            <span class="hd-team__crest" aria-hidden="true">${shieldSvg()}<span class="hd-team__emoji">${teamIconHtml(b.emoji)}</span><span class="hd-team__crown">${CROWN_SVG}</span></span>
             <span class="hd-team__body">
                 <span class="hd-team__top"><span class="hd-team__name">${esc(b.name)}</span>${lead ? '<span class="hd-sr">is in front</span>' : ''}
                 <button type="button" class="hd-rename" data-hd-rename="${r.index}" title="Rename the ${esc(b.short)} or change the icon" aria-label="Rename this team"><i class="fas fa-pen"></i></button></span>
@@ -310,7 +311,7 @@ function rosterHtml({ compact = false } = {}) {
         return `<div class="hd-roster hd-roster--teams${compact ? ' is-compact' : ''}" style="--n:${g.teams.length}">${g.teams.map((ids, i) => {
             const b = banner(i);
             return `<div class="hd-rostercol" data-qw-key="col-${i}" style="--c:${b.primary};--cd:${b.deep};--cs:${b.soft}">
-                ${compact ? '' : `<header class="hd-rostercol__head"><span aria-hidden="true">${b.emoji}</span> ${esc(b.short)}</header>`}
+                ${compact ? '' : `<header class="hd-rostercol__head"><span aria-hidden="true">${teamIconHtml(b.emoji)}</span> ${esc(b.short)}</header>`}
                 <div class="hd-rostergrid">${byName(ids).map((id) => heroCardHtml(id, { compact })).join('')}</div>
             </div>`;
         }).join('')}</div>`;
@@ -324,7 +325,7 @@ function lastDuelHtml() {
     const names = d.winners.map(firstOf).join(' & ');
     const bank = {};
     if (ui.game.teams) d.ids.forEach((id) => { const ti = teamOf(id); if (ti >= 0 && d.gains[id]) bank[ti] = (bank[ti] || 0) + d.gains[id]; });
-    const chips = Object.entries(bank).map(([ti, pts]) => { const b = banner(Number(ti)); return `<span class="hd-bank" style="--c:${b.primary}">${b.emoji} +${pts}</span>`; }).join('');
+    const chips = Object.entries(bank).map(([ti, pts]) => { const b = banner(Number(ti)); return `<span class="hd-bank" style="--c:${b.primary}">${teamIconHtml(b.emoji)} +${pts}</span>`; }).join('');
     const said = `Duel ${d.n}: ${names} ${d.winners.length > 1 ? 'share the crown' : 'took the crown'}`;
     return `<p class="hd-lastduel" data-qw-key="last-${d.n}" title="${esc(said)}" aria-label="${esc(said)}"><span class="hd-lastduel__crown" aria-hidden="true">${CROWN_SVG}</span><span>Duel ${d.n}:</span><b>${esc(names)}</b>${chips}</p>`;
 }
@@ -386,7 +387,7 @@ function duellistHtml(id, i) {
         <article class="hd-duellist${lead ? ' is-lead' : ''}${lead && leaders.length > 1 ? ' is-tied' : ''}${b ? ' has-team' : ''}" data-hd-duellist="${esc(id)}" data-qw-key="f-${esc(id)}" style="--i:${i};--c:${look.primary};--cd:${look.deep};--cs:${look.soft}">
             <span class="hd-duellist__crown" aria-hidden="true">${CROWN_SVG}</span>
             <button type="button" class="hd-crownbtn" data-hd-crown="${esc(id)}" title="Crown ${esc(firstOf(id))} the winner" aria-label="Crown ${esc(firstOf(id))} the winner"><i class="fas fa-crown"></i></button>
-            ${b ? `<span class="hd-duellist__team"><span aria-hidden="true">${b.emoji}</span> ${esc(b.short)}</span>` : ''}
+            ${b ? `<span class="hd-duellist__team"><span aria-hidden="true">${teamIconHtml(b.emoji)}</span> ${esc(b.short)}</span>` : ''}
             <span class="hd-duellist__face"><span class="hd-duellist__aura" aria-hidden="true"></span>${faceHtml(hero(id), 'ct-face ct-face--xl')}</span>
             <strong class="hd-duellist__name">${esc(firstOf(id))}</strong>
             <span class="hd-duellist__coin"><b data-hd-score aria-live="polite">${score}</b></span>
@@ -463,7 +464,7 @@ function finaleHtml() {
         const b = banner(t.index);
         return `<div class="hd-finale__team${t.place === 1 ? ' is-first' : ''}" style="--c:${b.primary};--cd:${b.deep};--fill:${(t.points / top).toFixed(3)};--i:${t.index}">
             <span class="hd-medal-sm" style="--m:${MEDALS[t.place] || '#c4b5fd'}">${t.place}</span>
-            <span class="hd-finale__crest">${shieldSvg()}<span>${b.emoji}</span></span>
+            <span class="hd-finale__crest">${shieldSvg()}<span>${teamIconHtml(b.emoji)}</span></span>
             <span class="hd-finale__tname">${esc(b.name)}</span>
             <span class="hd-finale__bar"><i></i></span>${coin(t.points)}</div>`;
     }).join('')}</div>` : '';
@@ -481,7 +482,7 @@ function finaleHtml() {
                 <span class="hd-finale__trophy" aria-hidden="true">${TROPHY_SVG}</span>
                 <div class="hd-finale__heading">
                     <p class="hd-finale__kicker">Champions' Hall · ${f.duels} ${f.duels === 1 ? 'duel' : 'duels'} fought</p>
-                    ${champs.length ? `<span class="hd-finale__emoji" aria-hidden="true">${champs.map((c) => c.emoji).join(' ')}</span>` : ''}
+                    ${champs.length ? `<span class="hd-finale__emoji" aria-hidden="true">${champs.map((c) => teamIconHtml(c.emoji)).join(' ')}</span>` : ''}
                     ${ribbon(title, { cls: 'hd-ribbon--big', color: champs[0] || null })}
                 </div>
             </div>

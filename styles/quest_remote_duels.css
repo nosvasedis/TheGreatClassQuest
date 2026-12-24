@@ -363,6 +363,7 @@
     background: #fffaf0; border: 1.5px solid rgba(255, 255, 255, 0.82);
     box-shadow: 0 3px 8px -2px rgba(18, 12, 46, 0.3);
 }
+.qwd-tl__emoji .gcq-tico { width: 34px; height: 34px; display: block; }
 .qwd-tl__name { font: 400 1.4rem/1.1 var(--qw-title); color: #fff; min-width: 0; overflow-wrap: anywhere; text-shadow: 0 1px 4px rgba(20, 12, 42, 0.5); }
 .qwd-tl__input {
     width: 100%; min-height: 50px; padding: 0 14px; border-radius: 14px;
@@ -381,6 +382,8 @@
     box-shadow: 0 2px 0 rgba(120, 88, 52, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.78);
     transition: transform 0.15s ease;
 }
+.qwd-tl__icon .gcq-tico { width: 1.35em; height: 1.35em; display: block; }
+.qwd-team__emoji .gcq-tico, .qwd-preview__team .gcq-tico { width: 1.15em; height: 1.15em; display: inline-block; vertical-align: -0.2em; flex: none; }
 .qwd-tl__icon.is-on {
     background:
         linear-gradient(180deg, rgba(255, 255, 240, 0.42) 0%, rgba(255, 255, 240, 0) 42%),

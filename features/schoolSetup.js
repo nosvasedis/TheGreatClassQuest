@@ -2,6 +2,7 @@ import * as state from '../state.js';
 import { db, doc, collection, writeBatch, serverTimestamp } from '../firebase.js';
 import { showToast } from '../ui/effects.js';
 import { isKnownClassLogo, questLeagues } from '../constants.js';
+import { paintClassLogo } from '../ui/classLogoRender.js';
 import * as utils from '../utils.js';
 import { escapeHtml } from './roles/shared.js';
 import { callGeminiApi } from '../api.js';
@@ -111,7 +112,7 @@ function setSelectedSetupLogo(logo) {
     const input = document.getElementById('setup-class-logo');
     const preview = document.getElementById('setup-class-logo-preview');
     if (input) input.value = nextLogo;
-    if (preview) preview.textContent = nextLogo;
+    if (preview) paintClassLogo(preview, nextLogo);
 }
 
 function getSetupMaxClasses() {

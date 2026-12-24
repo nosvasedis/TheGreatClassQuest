@@ -10,6 +10,7 @@ import { placeHtml } from '../../features/trainingGrounds/places.mjs';
 import { artId, contact, lights, lin, rad, solid } from '../../features/trainingGrounds/paint.mjs';
 import { tableSvg } from '../../features/trainingGrounds/councilView.mjs';
 import { playSound } from '../../audio.js';
+import { powerIconHtml } from '../powerIcons.mjs';
 
 const COPY = Object.freeze({
     hoard: {
@@ -99,7 +100,7 @@ export function showTrainingMilestone({ gameKey, className = '', heroCount = 0, 
                     <p class="tgm__status" aria-live="polite"></p>
                 </div>
                 <div class="tgm__give">
-                    <p class="tgm__gift"><b>+${fmt(TRAINING_BONUS_STARS)} ${esc(game.skillLabel)} Star</b> for ${esc(heroes)}${className ? ` in ${esc(className)}` : ''}</p>
+                    <p class="tgm__gift"><span class="is-power-live">${powerIconHtml(game.skill)}</span> <b>+${fmt(TRAINING_BONUS_STARS)} ${esc(game.skillLabel)} Star</b> for ${esc(heroes)}${className ? ` in ${esc(className)}` : ''}</p>
                     <div class="tgm__actions">
                         <button type="button" class="tg-cta" data-tgm="ok">${esc(copy.ok)}</button>
                         <button type="button" class="tg-ghost" data-tgm="later">Not now</button>

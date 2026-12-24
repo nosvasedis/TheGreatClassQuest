@@ -1,0 +1,170 @@
+/* The drawn tab icons (ui/navIcons.mjs) and how each comes alive when its tab is chosen: on the
+   desktop cloud (.nav-button--chosen, ui/core/cloudDock.js), on the phone dock (.m-dock-btn--hop,
+   mobile/dock.js) and in the cloud that carries the page over (.tab-cloud__icon, ui/tabCloud.js).
+   Every movement starts and ends exactly at rest, so nothing snaps when the class comes off.
+   --np-wait holds the movement back until the icon can be seen. Nothing runs at rest. */
+.gcq-nico {
+    display: block;
+    width: 100%;
+    height: 100%;
+    /* Smoke, stars and pennants may fly past the icon's own square. */
+    overflow: visible;
+}
+.gcq-nico [class*="gcq-np-"],
+.gcq-nico .gcq-p-gear-wheel,
+.gcq-nico .gcq-p-jewel { transform-box: fill-box; transform-origin: center; }
+.gcq-nico .gcq-np-roof,
+.gcq-nico .gcq-np-cup { transform-origin: 50% 100%; }
+.gcq-nico .gcq-np-pennant { transform-origin: 0 50%; }
+.gcq-nico .gcq-np-flag { transform-origin: 6% 100%; }
+.gcq-nico .gcq-np-awning,
+.gcq-nico .gcq-np-ribbon,
+.gcq-nico .gcq-np-seal-tail { transform-origin: 50% 0; }
+.gcq-nico .gcq-np-page-l { transform-origin: 100% 50%; }
+.gcq-nico .gcq-np-page-r { transform-origin: 0 50%; }
+.gcq-nico .gcq-np-ring-l,
+.gcq-nico .gcq-np-ring-r { transform-origin: 50% 80%; }
+.gcq-nico .gcq-np-arrow { transform-origin: 0 100%; }
+/* The header's wheel is drawn round 12,12 and casts a shade below: turn it on its axle, not its box. */
+.gcq-nico .gcq-p-gear-wheel { transform-box: view-box; transform-origin: 12px 12px; }
+
+:is(.nav-button--chosen, .m-dock-btn--hop, .tab-cloud__icon:not(.is-still)) .gcq-nico {
+    /* Home: the roof hops, the lamps blink on, a puff leaves the chimney and a new one follows. */
+    & .gcq-np-roof { animation: gcq-np-hop 640ms ease-in-out var(--np-wait, 0ms); --lift: -2.2px; }
+    & .gcq-np-smoke-a { animation: gcq-np-smoke 820ms ease-out var(--np-wait, 0ms); }
+    & .gcq-np-smoke-b { animation: gcq-np-smoke 760ms ease-out calc(var(--np-wait, 0ms) + 90ms); }
+    & .gcq-np-windows,
+    & .gcq-np-glow { animation: gcq-np-blink 640ms ease-in-out var(--np-wait, 0ms); }
+
+    /* Team Quest: the summit flag waves and the road's dots walk up to it. */
+    & .gcq-np-flag { animation: gcq-np-hop 640ms ease-in-out var(--np-wait, 0ms); --lift: -1.4px; --tilt: -5deg; }
+    & .gcq-np-pennant { animation: gcq-np-wave 820ms ease-in-out var(--np-wait, 0ms); }
+    & .gcq-np-trail { animation: gcq-np-walk 820ms ease-out var(--np-wait, 0ms); }
+
+    /* Hero's Challenge: the cup is raised and its star turns once. */
+    & .gcq-np-cup { animation: gcq-np-hop 720ms ease-in-out var(--np-wait, 0ms); --lift: -2.2px; --tilt: -5deg; --grow: 1.05; }
+    & .gcq-np-star-spin { animation: gcq-np-turn 780ms cubic-bezier(0.3, 0.1, 0.25, 1) var(--np-wait, 0ms); --grow: 1.25; }
+
+    /* Mystic Market: the awning billows, the gem rises, the orbs hop after each other. */
+    & .gcq-np-awning { animation: gcq-np-billow 680ms ease-in-out var(--np-wait, 0ms); }
+    & .gcq-np-gem { animation: gcq-np-hop 760ms ease-in-out var(--np-wait, 0ms); --lift: -2.4px; --tilt: 12deg; --grow: 1.3; }
+    & .gcq-np-orb-a { animation: gcq-np-hop 600ms ease-in-out calc(var(--np-wait, 0ms) + 60ms); --lift: -2px; --grow: 1.2; }
+    & .gcq-np-orb-b { animation: gcq-np-hop 600ms ease-in-out calc(var(--np-wait, 0ms) + 130ms); --lift: -2px; --grow: 1.2; }
+
+    /* Guild Hall: the four houses light in turn round the turning jewel. */
+    & .gcq-np-diamond { animation: gcq-np-turn 800ms cubic-bezier(0.3, 0.1, 0.25, 1) var(--np-wait, 0ms); --grow: 1.22; }
+    & .gcq-np-q1 { animation: gcq-np-swell 420ms ease-in-out var(--np-wait, 0ms); }
+    & .gcq-np-q2 { animation: gcq-np-swell 420ms ease-in-out calc(var(--np-wait, 0ms) + 100ms); }
+    & .gcq-np-q4 { animation: gcq-np-swell 420ms ease-in-out calc(var(--np-wait, 0ms) + 200ms); }
+    & .gcq-np-q3 { animation: gcq-np-swell 420ms ease-in-out calc(var(--np-wait, 0ms) + 300ms); }
+
+    /* Award Stars: the wishing star gathers itself, blooms, and throws its four sparks. */
+    & .gcq-np-wstar { animation: gcq-np-bloom 760ms ease-in-out var(--np-wait, 0ms); }
+    & .gcq-np-core { animation: gcq-np-turn 780ms cubic-bezier(0.3, 0.1, 0.25, 1) var(--np-wait, 0ms); --grow: 1.25; }
+    & .gcq-np-burst-a { animation: gcq-np-throw 760ms ease-in-out calc(var(--np-wait, 0ms) + 80ms); --x: -2.6px; --y: -2.4px; }
+    & .gcq-np-burst-b { animation: gcq-np-throw 760ms ease-in-out calc(var(--np-wait, 0ms) + 100ms); --x: 2.6px; --y: -2.2px; }
+    & .gcq-np-burst-c { animation: gcq-np-throw 740ms ease-in-out calc(var(--np-wait, 0ms) + 120ms); --x: 2.2px; --y: 2px; }
+    & .gcq-np-burst-d { animation: gcq-np-throw 740ms ease-in-out calc(var(--np-wait, 0ms) + 140ms); --x: -2.2px; --y: 1.8px; }
+
+    /* Adventure Log: the pages breathe, the ribbon swings, the story's star leaps. */
+    & .gcq-np-page-l { animation: gcq-np-page 660ms ease-in-out var(--np-wait, 0ms); --skew: -5deg; }
+    & .gcq-np-page-r { animation: gcq-np-page 660ms ease-in-out var(--np-wait, 0ms); --skew: 5deg; }
+    & .gcq-np-ribbon { animation: gcq-np-sway 800ms ease-in-out var(--np-wait, 0ms); --swing: 11deg; }
+    & .gcq-np-bstar { animation: gcq-np-turn 800ms cubic-bezier(0.3, 0.1, 0.25, 1) var(--np-wait, 0ms); --lift: -2.6px; --grow: 1.28; }
+
+    /* Scholar's Scroll: the rollers part, the seal is lifted and stamped down, its tails flutter. */
+    & .gcq-np-roll-t { animation: gcq-np-hop 640ms ease-in-out var(--np-wait, 0ms); --lift: -1.7px; }
+    & .gcq-np-roll-b { animation: gcq-np-hop 640ms ease-in-out var(--np-wait, 0ms); --lift: 1.7px; }
+    & .gcq-np-seal { animation: gcq-np-stamp 720ms ease-in-out calc(var(--np-wait, 0ms) + 40ms); }
+    & .gcq-np-seal-tail { animation: gcq-np-sway 760ms ease-in-out calc(var(--np-wait, 0ms) + 90ms); --swing: -13deg; }
+
+    /* Quest Calendar: the rings jingle and the marked day turns into the light. */
+    & .gcq-np-ring-l { animation: gcq-np-sway 600ms ease-in-out var(--np-wait, 0ms); --swing: -13deg; }
+    & .gcq-np-ring-r { animation: gcq-np-sway 600ms ease-in-out calc(var(--np-wait, 0ms) + 70ms); --swing: 13deg; }
+    & .gcq-np-daystar { animation: gcq-np-turn 800ms cubic-bezier(0.3, 0.1, 0.25, 1) var(--np-wait, 0ms); --lift: -2.2px; --grow: 1.35; }
+
+    /* Training Grounds: the arrow draws back and strikes; the target takes the blow. */
+    & .gcq-np-arrow { animation: gcq-np-strike 800ms linear var(--np-wait, 0ms); }
+    & .gcq-np-target { animation: gcq-np-recoil 460ms ease-out calc(var(--np-wait, 0ms) + 320ms); }
+    & .gcq-np-bullseye { animation: gcq-np-swell 460ms ease-in-out calc(var(--np-wait, 0ms) + 330ms); }
+
+    /* Student Roster: the heroes bob up one after another. */
+    & .gcq-np-kid-a { animation: gcq-np-hop 620ms ease-in-out var(--np-wait, 0ms); --lift: -2.2px; }
+    & .gcq-np-kid-b { animation: gcq-np-hop 620ms ease-in-out calc(var(--np-wait, 0ms) + 110ms); --lift: -1.8px; }
+    & .gcq-np-kid-c { animation: gcq-np-hop 620ms ease-in-out calc(var(--np-wait, 0ms) + 200ms); --lift: -1.8px; }
+
+    /* Settings: the wheel turns once. More: the needle searches and settles north. */
+    & .gcq-p-gear-wheel { animation: gcq-np-turn 900ms cubic-bezier(0.3, 0.1, 0.25, 1) var(--np-wait, 0ms); --grow: 1; }
+    & .gcq-p-jewel { animation: gcq-np-swell 560ms ease-in-out calc(var(--np-wait, 0ms) + 120ms); --swell: 1.2; }
+    & .gcq-np-needle { animation: gcq-np-sway 820ms ease-in-out var(--np-wait, 0ms); --swing: 48deg; }
+
+    & .gcq-np-spark-a { animation: gcq-np-swell 640ms ease-in-out calc(var(--np-wait, 0ms) + 60ms); }
+    & .gcq-np-spark-b { animation: gcq-np-swell 640ms ease-in-out calc(var(--np-wait, 0ms) + 180ms); }
+}
+
+@keyframes gcq-np-hop {
+    38% { transform: translateY(var(--lift, -2px)) rotate(var(--tilt, 0deg)) scale(var(--grow, 1)); }
+    72% { transform: translateY(calc(var(--lift, -2px) * -0.18)) rotate(calc(var(--tilt, 0deg) * -0.5)) scale(1); }
+}
+@keyframes gcq-np-smoke {
+    0% { opacity: 1; transform: none; }
+    52% { opacity: 0; transform: translate(2.4px, -4.6px) scale(1.9); }
+    53% { opacity: 0; transform: translate(-1px, 2px) scale(0.3); }
+    100% { opacity: 1; transform: none; }
+}
+@keyframes gcq-np-blink { 24% { opacity: 0.25; } 48% { opacity: 1; } 66% { opacity: 0.6; } }
+@keyframes gcq-np-wave {
+    24% { transform: scaleX(0.86) skewY(-10deg); }
+    52% { transform: scaleX(1.08) skewY(8deg); }
+    78% { transform: scaleX(0.96) skewY(-4deg); }
+}
+/* Two whole dots and gaps (2 x 3.6), so the road ends as it began. */
+@keyframes gcq-np-walk { from { stroke-dashoffset: 7.2; } to { stroke-dashoffset: 0; } }
+/* One whole turn, ending where it began: never unwound. */
+@keyframes gcq-np-turn {
+    0% { transform: rotate(0deg); }
+    45% { transform: translateY(var(--lift, 0px)) rotate(230deg) scale(var(--grow, 1.2)); }
+    100% { transform: rotate(360deg); }
+}
+@keyframes gcq-np-billow {
+    34% { transform: scale(1.07, 0.92); }
+    66% { transform: scale(0.98, 1.07); }
+}
+@keyframes gcq-np-swell { 48% { transform: scale(var(--swell, 1.55)); } }
+@keyframes gcq-np-bloom {
+    26% { transform: scale(0.88) rotate(-10deg); }
+    58% { transform: scale(1.14) rotate(8deg); }
+    82% { transform: scale(0.98) rotate(-2deg); }
+}
+@keyframes gcq-np-throw { 45% { transform: translate(var(--x), var(--y)) rotate(45deg) scale(1.45); } }
+@keyframes gcq-np-page {
+    36% { transform: scaleX(0.88) skewY(var(--skew)); }
+    70% { transform: scaleX(1.03); }
+}
+@keyframes gcq-np-sway {
+    26% { transform: rotate(var(--swing)); }
+    54% { transform: rotate(calc(var(--swing) * -0.7)); }
+    78% { transform: rotate(calc(var(--swing) * 0.3)); }
+}
+@keyframes gcq-np-stamp {
+    34% { transform: translateY(-1.6px) scale(1.3) rotate(-12deg); }
+    56% { transform: scale(0.88) rotate(2deg); }
+    76% { transform: scale(1.06); }
+}
+@keyframes gcq-np-strike {
+    0% { transform: none; animation-timing-function: ease-out; }
+    30% { transform: translate(5px, -5px); animation-timing-function: cubic-bezier(0.6, 0, 1, 1); }
+    42% { transform: none; animation-timing-function: ease-out; }
+    52% { transform: rotate(-7deg); animation-timing-function: ease-in-out; }
+    66% { transform: rotate(5deg); animation-timing-function: ease-in-out; }
+    82% { transform: rotate(-2deg); animation-timing-function: ease-in-out; }
+    100% { transform: none; }
+}
+@keyframes gcq-np-recoil {
+    26% { transform: translate(-1.1px, 1px) scale(0.96); }
+    62% { transform: scale(1.03); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gcq-nico * { animation: none !important; }
+}

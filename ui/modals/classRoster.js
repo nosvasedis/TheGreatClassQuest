@@ -10,6 +10,7 @@ import { HERO_CLASSES } from '../../features/heroClasses.js';
 import { getHeroTitle } from '../../features/heroSkillTree.js';
 import { canUseFeature } from '../../utils/subscription.js';
 import { getLiveYearGoldFromAppState } from '../../utils/yearGold.js';
+import { classLogoHtml } from '../classLogoRender.js';
 import { escapeHtml } from '../../utils/html.mjs';
 import { currentVillagePicture } from '../../features/homeScene.js';
 import { villageSrc } from '../../features/homeVillageArt.js';
@@ -130,7 +131,7 @@ function renderHeader(ctx) {
         <header class="cw-head">
             <img class="cw-view" src="${escapeHtml(villageSrc('wide', picture))}" alt="" decoding="async" draggable="false">
             <div class="cw-sign${isMine ? ' is-mine' : ''}">
-                <span class="cw-sign__logo" aria-hidden="true">${escapeHtml(classData.logo || '📚')}</span>
+                <span class="cw-sign__logo" aria-hidden="true">${classLogoHtml(classData.logo || '📚')}</span>
                 <div>
                     <h2 id="crm-title" class="cw-sign__name">${escapeHtml(classData.name || 'Class')}</h2>
                     <p>${isMine ? 'Your class' : `With ${escapeHtml(teacher)}`}${level ? ` · ${escapeHtml(level)}` : ''}</p>

@@ -1,4 +1,5 @@
 // templates/app/nav.js
+import { navIconSvg } from '../../ui/navIcons.mjs';
 
 /**
  * The teacher's bottom cloud dock. Each cloud carries a short story of what its tab is for, shown
@@ -33,10 +34,10 @@ export const navTipText = (t) => `${t.label}: ${t.tip}`;
 
 const cloudButton = (t, i) => `
             <button class="nav-button nav-color-${t.color}${i === 0 ? ' active' : ''}" data-tab="${t.tab}"
-                data-gtip="${navTipText(t).replace(/"/g, '&quot;')}" data-gtip-icon="${t.icon}" data-gtip-ink="${t.ink}">
+                data-gtip="${navTipText(t).replace(/"/g, '&quot;')}" data-gtip-icon="${t.tab}" data-gtip-ink="${t.ink}">
                 <span class="nav-cloud" aria-hidden="true"></span>
                 <span class="nav-glints" aria-hidden="true"></span>
-                <i class="fas ${t.icon} icon"></i>
+                <span class="icon gcq-nico-wrap" aria-hidden="true">${navIconSvg(t.tab)}</span>
                 <span class="text">${t.label}</span>
             </button>`;
 

@@ -26,6 +26,7 @@
     display: grid; place-items: center; width: 3.2rem; height: 3.2rem; flex: none; border-radius: 50%;
     font-size: 1.9rem; background: rgba(255, 255, 255, 0.92); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
+.tle__emoji .gcq-tico { width: 2.25rem; height: 2.25rem; display: block; }
 .tle__title { font-size: 1.7rem; line-height: 1.1; min-width: 0; overflow-wrap: anywhere; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.2); }
 .tle__label { margin: 0.2rem 0 0; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #64748b; }
 .tle__input {
@@ -38,6 +39,7 @@
     aspect-ratio: 1; display: grid; place-items: center; border-radius: 0.9rem; font-size: 1.5rem;
     background: #fff; border: 2px solid #e2e8f0; transition: transform 0.12s ease;
 }
+.tle__icon .gcq-tico { width: 1.85rem; height: 1.85rem; display: block; }
 .tle__icon:hover { transform: translateY(-2px); }
 .tle__icon.is-on { border-color: var(--c); background: var(--cs); transform: scale(1.08); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 30%, transparent); }
 .tle__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.4rem; }

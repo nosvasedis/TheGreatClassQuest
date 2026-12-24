@@ -37,6 +37,7 @@ import {
 import { morphInto } from './wandMorph.mjs';
 import '../../styles/quest_remote_duels.css';
 import { duelsWandHtml, duelsLauncherHtml, showGamesHtml, teamLookSheetHtml } from './duelsWandView.mjs';
+import { teamIconHtml } from '../../ui/teamIcons.mjs';
 
 const GAME_KEY = 'gcq.questRemote.showGame';
 function savedGame() { try { return localStorage.getItem(GAME_KEY) === 'duels' ? 'duels' : 'showdown'; } catch { return 'showdown'; } }
@@ -992,7 +993,7 @@ function refreshTeamLook() {
     const shown = wand.sheet.querySelector('[data-qw-tl-shown]');
     if (shown) shown.textContent = cleanTeamName(e.name) || base.name;
     const emoji = wand.sheet.querySelector('[data-qw-tl-emoji]');
-    if (emoji) emoji.textContent = e.emoji;
+    if (emoji) emoji.innerHTML = teamIconHtml(e.emoji);
     wand.sheet.querySelectorAll('[data-qw-tlicon]').forEach((b) => {
         const on = b.dataset.qwTlicon === e.emoji;
         b.classList.toggle('is-on', on);

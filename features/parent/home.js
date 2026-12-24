@@ -2,6 +2,7 @@
 import { normalizeHeroClass } from '../heroClassNames.mjs';
 import * as state from '../../state.js';
 import { getGuildById } from '../guilds.js';
+import { classLogoHtml } from '../../ui/classLogoRender.js';
 import {
     escapeHtml,
     getSnapshot,
@@ -32,6 +33,7 @@ import { renderFortnight } from './calendar.js';
 import { renderInstallCard } from './phone.js';
 import { renderHomeTip } from './tips.js';
 import { renderJarArt } from './starJar.js';
+import { powerIconHtml } from '../../ui/powerIcons.mjs';
 
 function formatStars(value) {
     const n = Number(value || 0);
@@ -261,7 +263,7 @@ function renderMoments(snapshot, name) {
                         const note = item.note || (item.description && !/stars? awarded$/i.test(item.description) ? item.description : '');
                         return `
                             <li class="fp-moment">
-                                <span class="fp-bubble fp-bubble--${meta.tone}"><i class="fas ${meta.icon}" aria-hidden="true"></i></span>
+                                <span class="fp-bubble fp-bubble--${meta.tone}">${powerIconHtml(item.reason, meta.icon)}</span>
                                 <span class="fp-moment__copy">
                                     <span class="fp-moment__title">${escapeHtml(meta.label)}</span>
                                     ${note ? `<span class="fp-moment__note">${escapeHtml(note)}</span>` : ''}
@@ -329,7 +331,7 @@ export function renderParentHome() {
     return `
         <div class="fp-home">
             <article class="fp-hello fp-rise" style="--fp-delay:0">
-                <span class="fp-hello__stamp" aria-hidden="true">${escapeHtml(snapshot.classLogo || getGuildById(snapshot.guildId)?.emoji || '⭐')}</span>
+                <span class="fp-hello__stamp" aria-hidden="true">${snapshot.classLogo ? classLogoHtml(snapshot.classLogo) : escapeHtml(getGuildById(snapshot.guildId)?.emoji || '⭐')}</span>
                 <p class="fp-hello__greet">${escapeHtml(greeting())},</p>
                 <h2 class="fp-hello__title">${isGreek() ? bi(`here is ${escapeHtml(name)}'s week`, 'να τι έγινε αυτή την εβδομάδα') : `here is ${escapeHtml(name)}'s week`}</h2>
                 <p class="fp-hello__summary">${escapeHtml(buildSummary(snapshot, name, lesson, parts?.test))}</p>

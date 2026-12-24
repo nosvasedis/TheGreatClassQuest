@@ -3,6 +3,7 @@
 import * as state from '../state.js';
 import { showToast } from './effects.js';
 import { HEADER_ICON_GENERAL } from './headerIcons.mjs';
+import { paintClassLogo } from './classLogoRender.js';
 
 let headerListenersWired = false;
 let lastShownClassId;
@@ -33,16 +34,18 @@ export function syncHeaderClassSelector() {
     const follow = !ahead && state.get('classFollowSchedule');
 
     if (!classId) {
+        logoEl.removeAttribute('data-gcq-logo');
         logoEl.innerHTML = HEADER_ICON_GENERAL;
         textEl.textContent = 'General';
         btn.title = follow ? 'General view, following the schedule' : 'General view. Press to change class';
     } else {
         const c = classes.find((x) => x.id === classId);
         if (c) {
-            logoEl.textContent = c.logo || '📚';
+            paintClassLogo(logoEl, c.logo || '📚');
             textEl.textContent = c.name;
             btn.title = `${c.name} (${c.questLevel || 'Quest'})${follow ? ', following the schedule' : ', chosen by you'}`;
         } else {
+            logoEl.removeAttribute('data-gcq-logo');
             logoEl.textContent = '❓';
             textEl.textContent = 'Class';
             btn.title = 'Choose class';

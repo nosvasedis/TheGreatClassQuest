@@ -126,7 +126,7 @@ export function chooseCloud(btn) {
         return 'cloud_nope';
     }
     const again = btn.classList.contains('active');
-    restart('nav-button--chosen', 900);
+    restart('nav-button--chosen', 960);
     if (!again && !reducedMotion()) {
         btn.querySelector('.nav-burst')?.remove();
         const burst = document.createElement('span');

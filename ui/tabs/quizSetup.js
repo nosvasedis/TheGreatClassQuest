@@ -13,6 +13,7 @@ import * as utils from '../../utils.js';
 import { showToast } from '../effects.js';
 import { askConfirm } from '../modals/base.js';
 import { canUseFeature } from '../../utils/subscription.js';
+import { paintClassLogo } from '../classLogoRender.js';
 import { targetWeekMonday } from '../../features/quizCurriculumCore.mjs';
 import { buildQuizPlan, canCreateQuiz, choiceFromCurriculum, curriculumFromPlan } from '../../features/quizPlan.mjs';
 import { leagueGrammar, leagueWordTopics } from '../../features/leagueTopics/index.mjs';
@@ -358,7 +359,7 @@ async function syncToHeaderClass() {
     }
     const classId = classData.id;
     const logo = $('qwk-class-logo');
-    if (logo) logo.textContent = classData.logo || '📚';
+    if (logo) paintClassLogo(logo, classData.logo || '📚');
     const name = $('qwk-class-name');
     if (name) name.textContent = classData.name || 'Class';
     const meta = $('qwk-class-meta');

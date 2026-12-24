@@ -332,6 +332,8 @@ body.qw-open { overflow: hidden; }
 .qw-cloud__puff { position: relative; display: grid; place-items: center; width: 64px; height: 41px; padding-top: 11px; font-size: 1.15rem; color: #fff; isolation: isolate; transition: transform 0.25s var(--qw-spring); }
 .qw-cloud__puff::after { inset: 0; background: linear-gradient(180deg, var(--cloud-from), var(--cloud-to)); }
 .qw-cloud__label { max-width: 80px; padding: 1px 6px; border-radius: 9px; font-weight: 600; font-size: 0.82rem; line-height: 1.15; text-align: center; }
+.qw-cloud__puff .gcq-nico { width: 33px; height: 33px; margin-top: -9px; }
+.qw-now__cloud .gcq-nico { width: 26px; height: 26px; margin-top: -7px; }
 .qw-cloud.is-on .qw-cloud__puff { transform: translateY(-2px) scale(1.12); }
 .qw-cloud.is-on .qw-cloud__puff::before { background: var(--qw-gold); inset: -4px -4px -5px; }
 .qw-cloud.is-on .qw-cloud__label { color: var(--qw-ink); background: var(--qw-gold); }

@@ -5,6 +5,9 @@
 // draws each stroke in glowing wet gold ink directly beneath the exact brass
 // nib pixel, then dries smoothly into crisp Fredoka text as the quill moves on.
 
+import { isHeaderCovered } from './headerClock.js';
+import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const DUST_POOL = 6;
 const INK_PX_PER_SEC = 185;   // Calm, readable physical nib speed along wet ink
@@ -89,7 +92,40 @@ const GLYPH_STROKES = {
     ':': [[[0.50,0.46],[0.52,0.50]], [[0.50,0.74],[0.52,0.78]]],
 };
 
-const DEFAULT_STROKE = [[[0.22,0.62],[0.50,0.42],[0.78,0.66]]];
+// Numbers and the marks a saying may carry.
+Object.assign(GLYPH_STROKES, {
+    0: [[[0.50,0.24],[0.22,0.36],[0.20,0.62],[0.48,0.78],[0.78,0.64],[0.78,0.36],[0.52,0.24]]],
+    1: [[[0.28,0.36],[0.54,0.24],[0.54,0.78]]],
+    2: [[[0.22,0.34],[0.50,0.24],[0.76,0.38],[0.22,0.78],[0.80,0.78]]],
+    3: [[[0.22,0.30],[0.56,0.24],[0.76,0.38],[0.44,0.49],[0.78,0.62],[0.54,0.78],[0.20,0.71]]],
+    4: [[[0.62,0.78],[0.62,0.24],[0.16,0.64],[0.84,0.64]]],
+    5: [[[0.74,0.25],[0.28,0.25],[0.26,0.48],[0.62,0.46],[0.78,0.62],[0.56,0.78],[0.20,0.72]]],
+    6: [[[0.68,0.25],[0.28,0.46],[0.22,0.66],[0.50,0.78],[0.78,0.64],[0.54,0.50],[0.26,0.60]]],
+    7: [[[0.20,0.25],[0.80,0.25],[0.40,0.78]]],
+    8: [[[0.50,0.49],[0.26,0.38],[0.50,0.24],[0.74,0.38],[0.24,0.62],[0.50,0.78],[0.78,0.62],[0.50,0.49]]],
+    9: [[[0.76,0.42],[0.48,0.52],[0.22,0.38],[0.50,0.24],[0.76,0.36],[0.70,0.62],[0.36,0.78]]],
+    '"': [[[0.34,0.24],[0.30,0.40]], [[0.70,0.24],[0.66,0.40]]],
+    '(': [[[0.70,0.20],[0.34,0.50],[0.70,0.86]]],
+    ')': [[[0.30,0.20],[0.66,0.50],[0.30,0.86]]],
+    '\u2026': [[[0.16,0.76],[0.19,0.78]], [[0.48,0.76],[0.51,0.78]], [[0.80,0.76],[0.83,0.78]]],
+});
+
+/** The pen strokes of a character: curly marks and accents are written like their plain forms.
+ *  Null when the pen does not know it (Greek, emoji): the quill passes and the letter appears. */
+export function strokesFor(ch) {
+    if (Object.hasOwn(GLYPH_STROKES, ch)) return GLYPH_STROKES[ch];
+    const plain = ch
+        .replace(/[\u2018\u2019\u02BC`]/, "'")
+        .replace(/[\u201C\u201D\u00AB\u00BB]/, '"')
+        .replace(/[\u2010-\u2015]/, '-')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return Object.hasOwn(GLYPH_STROKES, plain) ? GLYPH_STROKES[plain] : null;
+}
+
+const UNKNOWN_PASS = [[[0.25,0.60],[0.75,0.60]]];
+const READY_POLL_MS = 120;
+const FONT_WAIT_MAX_MS = 3000;
+const LAYOUT_WAIT_MAX_MS = 30000;
 
 /** Converts a polyline into densely sampled smooth midpoint quadratic-curve points.
  *  Both the visible SVG <path> and the nib tip follow these EXACT samples so the
@@ -163,6 +199,9 @@ function cancelActive(container) {
         container._gcqWriteRaf = 0;
     }
     window.clearTimeout(container._gcqWriteDone);
+    window.clearTimeout(container._gcqWriteWait);
+    container._gcqWriteSize?.disconnect();
+    container._gcqWriteSize = null;
     container._gcqWriteToken = (container._gcqWriteToken || 0) + 1;
     removeInkOverlay(container.querySelector('.gcq-quote__track'));
 }
@@ -192,7 +231,8 @@ function buildHandwritingPlan(letters, track, width, height) {
             crossedSpace = true;
             return;
         }
-        const rawStrokes = GLYPH_STROKES[letter.ch] || DEFAULT_STROKE;
+        const known = strokesFor(letter.ch);
+        const rawStrokes = known || UNKNOWN_PASS;
         const meta = { strokes: [], lastEnd: 0, inked: false, ch: letter.ch };
         charMeta.set(charIdx, meta);
 
@@ -224,16 +264,18 @@ function buildHandwritingPlan(letters, track, width, height) {
             crossedSpace = false;
             prevCharIdx = charIdx;
 
-            const pathEl = document.createElementNS(SVG_NS, 'path');
-            pathEl.setAttribute('class', 'gcq-qink__stroke');
-            pathEl.setAttribute('d', pointsToPathD(pts));
-            pathEl.setAttribute('pathLength', '1');
-            pathEl.setAttribute('stroke-dasharray', '1');
-            pathEl.setAttribute('stroke-dashoffset', '1');
-            svg.appendChild(pathEl);
-
-            const strokeRec = { el: pathEl, done: false };
-            meta.strokes.push(strokeRec);
+            let strokeRec = null;
+            if (known) {
+                const pathEl = document.createElementNS(SVG_NS, 'path');
+                pathEl.setAttribute('class', 'gcq-qink__stroke');
+                pathEl.setAttribute('d', pointsToPathD(pts));
+                pathEl.setAttribute('pathLength', '1');
+                pathEl.setAttribute('stroke-dasharray', '1');
+                pathEl.setAttribute('stroke-dashoffset', '1');
+                svg.appendChild(pathEl);
+                strokeRec = { el: pathEl, done: false, wet: false };
+                meta.strokes.push(strokeRec);
+            }
 
             for (let i = 1; i < pts.length; i += 1) {
                 const segLen = Math.max(0.05, cum[i] - cum[i - 1]);
@@ -275,6 +317,8 @@ function buildHandwritingPlan(letters, track, width, height) {
  * Sets the quote text on `textEl` and, when motion is allowed and the capsule is
  * visible, traces every character's real cursive stroke with glowing wet gold ink
  * that dries smoothly into crisp Fredoka letters beneath the enchanted quill.
+ * It waits for the loading screen to lift and the pill to finish opening, so the
+ * writing is seen from its first letter. Weak machines get a soft fade instead.
  */
 export function writeQuoteWithQuill(container, textEl, quote, { animate = true } = {}) {
     if (!container || !textEl) return;
@@ -292,13 +336,21 @@ export function writeQuoteWithQuill(container, textEl, quote, { animate = true }
 
     if (!animate || reduceMotion() || !track || !writer || !cleanQuote) {
         textEl.textContent = cleanQuote;
+        container.classList.toggle('hidden', !cleanQuote);
+        return;
+    }
+    if (detectLowPowerTier()) {
+        textEl.textContent = cleanQuote;
+        container.classList.remove('hidden');
+        textEl.classList.remove('gcq-quote-new');
+        void textEl.offsetWidth;
+        textEl.classList.add('gcq-quote-new');
         return;
     }
 
     const frag = document.createDocumentFragment();
     const charEntries = [];
-    for (let i = 0; i < cleanQuote.length; i += 1) {
-        const ch = cleanQuote[i];
+    for (const ch of cleanQuote) {
         const sp = document.createElement('span');
         sp.className = 'gcq-qchar';
         sp.textContent = ch;
@@ -309,24 +361,46 @@ export function writeQuoteWithQuill(container, textEl, quote, { animate = true }
     textEl.appendChild(frag);
     container.classList.remove('hidden');
 
+    const waitingSince = performance.now();
+    const isReady = () => {
+        if (isHeaderCovered()) return false;
+        // Not laid out yet (the app is still opening), or never here (phones have their own header).
+        if (!track.offsetWidth) return performance.now() - waitingSince > LAYOUT_WAIT_MAX_MS;
+        if (container.getAnimations?.().some((a) => a.animationName === 'gcq-pill-unfurl' && a.playState === 'running')) return false;
+        const font = getComputedStyle(textEl);
+        return performance.now() - waitingSince > FONT_WAIT_MAX_MS
+            || !document.fonts?.check
+            || document.fonts.check(`${font.fontWeight} ${font.fontSize} ${font.fontFamily}`);
+    };
+    const beginWhenReady = () => {
+        if (container._gcqWriteToken !== token) return;
+        if (isReady()) startWriting({ container, textEl, track, writer, spark, cleanQuote, charEntries, token });
+        else container._gcqWriteWait = window.setTimeout(beginWhenReady, READY_POLL_MS);
+    };
+    beginWhenReady();
+}
+
+function startWriting({ container, textEl, track, writer, spark, cleanQuote, charEntries, token }) {
     const trackRect = track.getBoundingClientRect();
     if (!trackRect.width || !trackRect.height) {
         textEl.textContent = cleanQuote;
         return;
     }
 
+    // Any scaling still on the pill is divided out: the ink lives in the pill's own pixels.
+    const unscale = track.offsetWidth ? track.offsetWidth / trackRect.width : 1;
     const letters = charEntries.map((entry) => {
         const r = entry.el.getBoundingClientRect();
         return {
             ...entry,
-            x: r.left - trackRect.left,
+            x: (r.left - trackRect.left) * unscale,
             y: r.top - trackRect.top,
-            w: Math.max(4, r.width),
+            w: Math.max(4, r.width * unscale),
             h: r.height || 18,
         };
     });
 
-    const { segments, totalWeight, charMeta } = buildHandwritingPlan(letters, track, trackRect.width, trackRect.height);
+    const { segments, totalWeight, charMeta } = buildHandwritingPlan(letters, track, trackRect.width * unscale, trackRect.height);
     if (!segments.length || !totalWeight) {
         removeInkOverlay(track);
         textEl.textContent = cleanQuote;
@@ -357,7 +431,7 @@ export function writeQuoteWithQuill(container, textEl, quote, { animate = true }
         letters[charIdx].el.classList.add('is-inked');
         meta.strokes.forEach((st) => {
             st.el.setAttribute('stroke-dashoffset', '0');
-            st.el.classList.add('is-dried');
+            st.el.classList.add('is-wet', 'is-dried');
             st.done = true;
         });
     }
@@ -366,9 +440,19 @@ export function writeQuoteWithQuill(container, textEl, quote, { animate = true }
         if (container._gcqWriteToken !== token) return;
         removeInkOverlay(track);
         textEl.textContent = cleanQuote;
-        container.classList.remove('is-writing');
-        container._gcqWriteRaf = 0;
+        container.classList.remove('is-writing', 'is-glint');
+        cancelActive(container);
         writer.style.opacity = '0';
+    }
+
+    // The line moved (window resized, Update Ready arrived): the measured ink no longer fits, so the
+    // finished saying is shown at once.
+    if (typeof ResizeObserver === 'function') {
+        const { offsetWidth, offsetHeight } = textEl;
+        container._gcqWriteSize = new ResizeObserver(() => {
+            if (Math.abs(textEl.offsetWidth - offsetWidth) > 1 || Math.abs(textEl.offsetHeight - offsetHeight) > 1) finish();
+        });
+        container._gcqWriteSize.observe(textEl);
     }
 
     function step(now) {
@@ -386,6 +470,7 @@ export function writeQuoteWithQuill(container, textEl, quote, { animate = true }
             while (segCursor < segments.length - 1 && segments[segCursor].end < d) {
                 const doneSeg = segments[segCursor];
                 if (!doneSeg.lift && doneSeg.strokeRec && doneSeg.s1 >= 0.999) {
+                    doneSeg.strokeRec.el.classList.add('is-wet');
                     doneSeg.strokeRec.el.setAttribute('stroke-dashoffset', '0');
                 }
                 segCursor += 1;
@@ -406,6 +491,10 @@ export function writeQuoteWithQuill(container, textEl, quote, { animate = true }
 
             // Draw the exact wet gold stroke directly beneath the brass nib tip!
             if (!seg.lift && seg.strokeRec && !seg.strokeRec.done) {
+                if (!seg.strokeRec.wet) {
+                    seg.strokeRec.wet = true;
+                    seg.strokeRec.el.classList.add('is-wet');
+                }
                 const progress = seg.s0 + (seg.s1 - seg.s0) * t;
                 seg.strokeRec.el.setAttribute('stroke-dashoffset', Math.max(0, 1 - progress).toFixed(4));
             }

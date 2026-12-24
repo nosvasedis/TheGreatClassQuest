@@ -177,9 +177,9 @@
     line-height: 1;
     filter: drop-shadow(0 8px 10px rgba(40, 18, 4, 0.5));
 }
-/* a painted ware comes on white paper: it is shown on a lit cream plate, as on its shelf */
+/* a painted ware comes with its own background: the picture fills the round plate to its rim */
 .mmp-ware__art:has(> img) { width: 7.4rem; height: 7.4rem; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fffdf4, #f6e3b8); box-shadow: 0 0 0 3px var(--mmp-brass), 0 0 0 5px #2a170c; }
-.mmp-ware__art > img { width: 5.3rem; height: 5.3rem; object-fit: contain; margin: 0; mix-blend-mode: multiply; }
+.mmp-ware__art > img { width: 100%; height: 100%; object-fit: cover; margin: 0; border-radius: 50%; }
 .mmp-ware__art svg { max-width: 7rem; max-height: 7rem; }
 
 /* the parcel */

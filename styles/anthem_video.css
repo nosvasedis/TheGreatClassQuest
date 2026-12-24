@@ -524,7 +524,7 @@
 .av-stage.av--paused .av-scene { animation-play-state: paused !important; }
 .av--lite .av-fx-extra { display: none; }
 .av--lite .av-scene { filter: none; }
-.av--lite .av-scene svg * { filter: none !important; }
+.av--lite .av-scene svg :not(.ph-gild) { filter: none !important; }
 .av--lite .av-scene :is(.ph-tail,.ph-aura,.dr-torch__flame,.dr-lava,.dr-cloud,.dr-heart) { animation: none !important; }
 .av--lite .av-scene .avl--sky { will-change: auto; }
 .av--still .av-scene *,
@@ -535,7 +535,7 @@
 .av--still .ow-flight { transform: translateY(-104px); }
 .av--still .cue-wings:not(.cue-way) .ow-flight { transform: none; }
 .av--still .ow-lids { opacity: 0; }
-.av--lite .av-scene :is(.avl--aurora > svg, .gr-frontforest, .gr-flow, .dr-tongue, .ph-plume) { animation: none; }
+.av--lite .av-scene :is(.avl--aurora > svg, .gr-frontforest, .dr-tongue, .ph-plume) { animation: none; }
 .av--still .av-finale__crest,
 .av--still .av-finale__rays,
 .av--still .av-intro__crest,

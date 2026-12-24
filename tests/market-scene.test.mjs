@@ -42,3 +42,19 @@ test('a background refresh of the Market leaves the open shopper list open', asy
     const source = await readFile(new URL('../ui/core/marketShopperLedger.js', import.meta.url), 'utf8');
     assert.match(source, /if \(openHost && before !== ledgerStudents\.map\(s => s\.id\)\.join\('\|'\)\) setOpen\(false/);
 });
+
+test("a treasure's picture spreads its own edges over the niche, and its address cannot break out", async () => {
+    const view = read('../ui/core/marketView.mjs');
+    const body = view.match(/export function wareSceneMarkup\(src\) \{[\s\S]*?\n\}/)[0].replace('export ', '');
+    const escape = view.match(/export function escapeShopHtml\(value\) \{[\s\S]*?\n\}/)[0].replace('export ', '');
+    const wareSceneMarkup = new Function(`${escape}\n${body}\nreturn wareSceneMarkup;`)();
+    const url = 'https://x.test/o/shop_items%2Fa.png?alt=media&token=1';
+    const html = wareSceneMarkup(url);
+    assert.ok(html.includes(`--pic:url('${url.replace('&', '&amp;')}')`));
+    assert.equal((html.match(/alt=media&amp;token=1/g) || []).length, 2, 'the same address, so one download');
+    const nasty = wareSceneMarkup(`a');color:red;x:url("b\\`).match(/style="([^"]*)"/)[1];
+    assert.equal(nasty, "--pic:url('a%27%29;color:red;x:url%28%22b%5c')");
+    const css = read('../styles/market_wares.css');
+    assert.match(css, /border-image: var\(--pic\)/);
+    assert.doesNotMatch(css, /mix-blend-mode: multiply/);
+});

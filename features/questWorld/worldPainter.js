@@ -10,6 +10,7 @@
 
 import { ART_VERSION } from './worldArt.mjs';
 import { seaClouds } from './crystalSky.mjs';
+import { SKY_LIGHTS, skyLayers, skyLightFor } from './skyScape.mjs';
 
 const CACHE_NAME = 'gcq-quest-world';
 const KEY_ROOT = `/__quest-world/v${ART_VERSION}/`;
@@ -218,13 +219,94 @@ async function seaUrl(row) {
     return urls.get(name);
 }
 
+/** The heavens for one light: the painted aether with the great clouds and far isles over it, as one picture. */
+function paintHeavens(light) {
+    const name = `sky-realm-${light}`;
+    if (!pictures.has(name)) {
+        pictures.set(name, (async () => {
+            const copy = await readCopy(name);
+            if (copy) return copy;
+            const { haze, shade, shadeBy } = SKY_LIGHTS[light];
+            const layers = skyLayers();
+            const isleNames = [...new Set(layers.flatMap((layer) => layer.isles.map((isle) => isle.name)))];
+            const [aether, clouds, isles] = await Promise.all([
+                getPicture(`sky-aether-${light}`, `sky-aether-${light}`, {}),
+                Promise.all([0, 1, 2, 3].map((i) => getPicture(`cloud-${i}`, `cloud-${i}`, {}))),
+                Promise.all(isleNames.map((isle) => getPicture(isle, isle, {})))
+            ]);
+            const make = () => Object.assign(document.createElement('canvas'), { width: 1600, height: 900 });
+            const picture = make();
+            const out = picture.getContext('2d');
+            out.drawImage(aether.image, 0, 0);
+            const sheet = make();
+            const ctx = sheet.getContext('2d');
+            const wash = (colour, alpha) => { ctx.globalAlpha = alpha; ctx.fillStyle = colour; ctx.fillRect(0, 0, 1600, 900); ctx.globalAlpha = 1; };
+            for (const layer of layers) {
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.clearRect(0, 0, 1600, 900);
+                layer.isles.forEach(({ name: isle, x, y, w }) => {
+                    const { image, width, height } = isles[isleNames.indexOf(isle)];
+                    const h = (w * height) / width;
+                    ctx.drawImage(image, x - w / 2, y - h / 2, w, h);
+                });
+                layer.clouds.forEach(({ x, y, w, cloud, flip }) => {
+                    const { image, width, height } = clouds[cloud];
+                    const h = (w * height) / width;
+                    // Each head a little in the shade of the one before it, so a tower has body.
+                    ctx.globalCompositeOperation = 'source-atop';
+                    const dim = ctx.createRadialGradient(x, y - h * 0.2, w * 0.1, x, y - h * 0.2, w * 0.55);
+                    dim.addColorStop(0, `${shade}8c`);
+                    dim.addColorStop(1, `${shade}00`);
+                    ctx.fillStyle = dim;
+                    ctx.fillRect(x - w, y - h * 1.6, w * 2, h * 2.4);
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.save();
+                    ctx.translate(x, y);
+                    ctx.scale(flip ? -1 : 1, 1);
+                    ctx.drawImage(image, -w / 2, -h, w, h);
+                    ctx.restore();
+                });
+                ctx.globalCompositeOperation = 'source-atop';
+                wash(shade, shadeBy * 0.5);
+                wash(haze, layer.haze * 0.72);
+                out.drawImage(sheet, 0, 0);
+                // The painter shares the page: let it breathe between layers.
+                await new Promise((resolve) => { setTimeout(resolve); });
+            }
+            const blob = await new Promise((resolve, reject) => {
+                picture.toBlob((b) => (b ? resolve(b) : reject(new Error('empty picture'))), 'image/webp', 0.92);
+            });
+            keepCopy(name, blob);
+            return blob;
+        })().catch((error) => { pictures.delete(name); throw error; }));
+    }
+    return pictures.get(name);
+}
+
+/** Hangs the heavens for the map's light behind the Crystal Sky (`<img data-sky-heavens>`). */
+export async function dressHeavens(scope, light) {
+    const img = scope.querySelector('[data-sky-heavens]');
+    const name = skyLightFor(light);
+    if (!img || img.dataset.light === name) return;
+    img.dataset.light = name;
+    try {
+        const key = `sky-realm-${name}`;
+        if (!urls.has(key)) urls.set(key, paintHeavens(name).then((blob) => URL.createObjectURL(blob)).catch((error) => { urls.delete(key); throw error; }));
+        const url = await urls.get(key);
+        if (img.dataset.light !== name) return;
+        img.src = url;
+        await img.decode?.().catch(() => {});
+        img.classList.add('is-painted');
+    } catch { delete img.dataset.light; }
+}
+
 const SEASONAL_PROPS = /^islet-/;
 /**
  * Gives every `<img data-qw-prop="cloud-0">` (or SVG `<image>`) inside `scope` its drawn picture.
  * Pieces wait unseen until theirs is there.
  */
-export function dressProps(scope, season) {
-    return Promise.all([...scope.querySelectorAll('[data-qw-prop]:not([src], [href])')].map(async (img) => {
+export function dressProps(scope, season, wanted = () => true) {
+    return Promise.all([...scope.querySelectorAll('[data-qw-prop]:not([src], [href])')].filter(wanted).map(async (img) => {
         const prop = img.dataset.qwProp;
         try {
             const url = prop.startsWith('sky-sea-') ? await seaUrl(Number(prop.slice(8)))

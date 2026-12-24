@@ -5,7 +5,7 @@ import '../../../styles/anthem_scenes/dragon_flame.css';
 import stone from '../wall.webp';
 import torso from '../dragon-body.webp';
 import membrane from '../dragon-wing.webp';
-import { joint, poses, lightning, paintedSky, lightTrail, starDial, times, f, cloudPath, layer, wash } from '../sceneKit.js';
+import { joint, poses, lightning, paintedSky, lightTrail, starDial, seeded, times, f, cloudPath, layer, wash } from '../sceneKit.js';
 import { wing, wingMotion } from '../flight.js';
 import head from '../dragon-head.webp';
 import landscape from '../dragon-range.webp';
@@ -55,8 +55,14 @@ function dragon() {
     return `<g class="dr-path avs-mover"><g class="dr-orbit avs-mover"><g class="dr-flight">
         <defs>
             <image id="dr-trunk" href="${torso}" x="-135" y="-58" width="244" height="142"/>
-            <clipPath id="dr-chest"><rect x="-140" y="-60" width="265" height="92"/></clipPath>
-            <clipPath id="dr-legs"><rect x="-140" y="21" width="265" height="70"/></clipPath>
+            <linearGradient id="dr-blend" x2="0" y2="1">
+                <stop offset=".76" stop-color="white"/><stop offset=".98" stop-color="black"/>
+            </linearGradient>
+            <mask id="dr-collar" maskUnits="userSpaceOnUse" x="20" y="-165" width="212" height="170">
+                <path d="M20 -165H232V-56H111Q126 -16 78 2H20Z" fill="url(#dr-blend)"/>
+            </mask>
+            <clipPath id="dr-chest"><path d="M-140 -60H125V27Q62 44 -12 42T-140 31Z"/></clipPath>
+            <clipPath id="dr-legs"><rect x="-140" y="27" width="265" height="64"/></clipPath>
             <image id="dr-face" href="${head}" x="24" y="-160" width="198" height="153"/>
             <clipPath id="dr-skull"><path d="M24 -160H224V-96L173 -114 162 -85 150 -54 134 -20 Q72 14 24 -28Z"/></clipPath>
             <clipPath id="dr-chin"><path d="M151 -113L180 -109 190 -96 208 -87 208 -49 158 -52Z"/></clipPath>
@@ -64,14 +70,21 @@ function dragon() {
         <g transform="translate(40 -27) scale(.86 .94)" opacity=".83">${wing('dr-far', membrane, 294, 188, -152)}</g>
         <g class="dr-tail">
             <path d="M-59 -20 C-173 -23 -170 96 -317 30 C-194 117 -135 30 -69 27Z" fill="url(#dr-tail)" stroke="#681725" stroke-width="2"/>
-            <path d="M-82 14Q-195 100 -279 49" stroke="#fdad53" fill="none" stroke-width="3"/>
-            ${times(11, i => `<path d="M${-98-i*12} ${-12+Math.sin(i*.155)*64}l-14 -7 7 14Z" fill="#a94321" stroke="#f1ac55"/>`)}
+            <path d="M-82 14Q-195 100 -279 49" stroke="#fdad53" fill="none" stroke-width="1.5"/>
+            ${times(16, i => {
+                const u = i/16, x = -98 - u*192;
+                const y = -14 + 63*Math.sin(u*2.15);
+                return `<g transform="translate(${x} ${f(y)}) rotate(${f(-29*Math.cos(u*2.15))}) scale(${f(1-u*.72)})">
+                    <path d="M6 4Q-9 -2 -19 -15Q-16 0 -7 8Z" fill="url(#dr-tail)" stroke="#d88a46"/>
+                    <path d="M3 5Q-4 19 -16 21Q-5 25 6 14" fill="#db6434" opacity=".55"/>
+                </g>`;
+            })}
         </g>
         <g class="dr-legs"><use href="#dr-trunk" clip-path="url(#dr-legs)"/></g>
         <use href="#dr-trunk" clip-path="url(#dr-chest)"/>
-        <g class="dr-neck">
+        <g transform="translate(-24 14)"><g class="dr-neck">
             <g class="dr-jaw"><use href="#dr-face" clip-path="url(#dr-chin)"/></g>
-            <use href="#dr-face" clip-path="url(#dr-skull)"/>
+            <use href="#dr-face" mask="url(#dr-collar)" clip-path="url(#dr-skull)"/>
             <ellipse class="dr-eye" cx="184" cy="-123" rx="10" ry="6" fill="url(#dr-glow)"/>
             <g transform="translate(204 -95)">
                 <g class="dr-firejet">
@@ -80,7 +93,7 @@ function dragon() {
                         `<path class="dr-tongue" d="${flamePath(0, i)}" fill="${color}" opacity="${.7 + .1*i}"/>`).join('')}
                 </g>
             </g>
-        </g>
+        </g></g>
         <g transform="translate(27 -15)">${wing('dr-near', membrane, 294, 188, -152)}</g>
         <circle class="dr-heart" cx="50" cy="-4" r="32" fill="url(#dr-glow)"/>
     </g></g></g>`;
@@ -118,9 +131,9 @@ function rig(root, at, lite) {
         body(`translate(0 ${f(air * Math.cos(phase) * 15 - 16)}) rotate(${f(pitch * 4 - 5 * call)})`);
         near(phase, flap, -14 + 24 * air, .69 + .31 * air);
         far(phase + .36, flap, 26 + 18 * air, .74);
-        legs(`rotate(${f(air * (12 + pitch * 4))} -8 23)`);
+        legs(`rotate(${f(air * (5 + pitch * 2))} -8 32)`);
         tail(`rotate(${f(Math.sin(phase * .5 - .7) * (4 + 7 * air))} -70 0)`);
-        neck(`rotate(${f(8 + 4 * Math.cos(phase) - 19 * call - 3 * jet)} 80 -24)`);
+        neck(`rotate(${f(5 + 3 * Math.cos(phase) - 16 * call - 3 * jet)} 83 -38)`);
         jaw(`rotate(${f(-25 * (1 - Math.max(call, jet)))} 169 -108)`);
         fire(`scale(${f(jet * (1 + .06 * Math.sin(phase * 7)), 3)} ${f(jet, 3)})`);
         if (jet > 0 && !lite && Math.abs(t - lastFlame) >= .033) {
@@ -130,6 +143,32 @@ function rig(root, at, lite) {
     };
 }
 
+function basalt(lite) {
+    const random = seeded(724);
+    const rim = 'M-500 620L-20 611L38 591L99 601L186 580L266 586L312 581L375 590L450 589L489 606L474 637L438 650L452 677L398 719L310 1080H-500Z';
+    return `<defs>
+        <clipPath id="dr-cliff"><path d="${rim}"/></clipPath>
+        <linearGradient id="dr-rock" x2=".12" y2="1">
+            <stop stop-color="#773322"/><stop offset=".08" stop-color="#33161b"/>
+            <stop offset=".27" stop-color="#180e18"/><stop offset="1" stop-color="#070309"/>
+        </linearGradient>
+    </defs>
+    <path d="M22 628L359 608L587 658L636 1120H20Z" fill="#100711"/>
+    <path d="${rim}" fill="url(#dr-rock)" stroke="#ff9850" stroke-width="2"/>
+    <g clip-path="url(#dr-cliff)">
+        ${times(lite?46:96, i=>{
+            const x = f(random()*600-80), y = f(581+random()**2*125);
+            const w = f(8+random()*54);
+            return `<g transform="translate(${x} ${y}) skewX(-17)">
+                <path d="M0 0l${w} -6 -11 31 -32 48Z" fill="${i%3?'#100814':'#632528'}" opacity=".58"/>
+                <path d="M0 0l${w} -6 -15 5Z" fill="${i%4?'#b74a2b':'#ffc276'}" opacity=".67"/>
+            </g>`;
+        })}
+        <path d="M-50 619L128 604L249 592L356 599L507 590V565H-50Z" fill="#ec8843" opacity=".58"/>
+        <ellipse cx="355" cy="593" rx="105" ry="9" fill="#190c11" opacity=".76"/>
+    </g>`;
+}
+
 function torches(lite) {
     const n = lite ? 7 : 10;
     const gap = 900 / (n - 1);
@@ -137,11 +176,11 @@ function torches(lite) {
         const x = 600 + i * gap;
         return `
         <g transform="translate(${f(x)} 600)">
-            <rect x="-4" y="2" width="8" height="40" rx="2" fill="#2a120c"/>
-            <path d="M-15 0 L15 0 L10 11 L-10 11 Z" fill="#5b2a10" stroke="#1a0606" stroke-width="2"/>
+            <path d="M-5 41V-1H5V41M0 26L-18 17V-4M0 26L18 17V-4" stroke="#311018" stroke-width="4" fill="#521e17"/>
+            <path d="M-15 0 L15 0 L10 11 L-10 11 Z" fill="url(#dr-tail)" stroke="#1a0606" stroke-width="2"/>
             <g class="dr-torch" style="--i:${i}">
                 <ellipse class="dr-torch__glow" cx="0" cy="-16" rx="40" ry="40" fill="url(#dr-glow)"/>
-                <path class="dr-torch__flame" d="M0 2 C-16 -8 -12 -32 0 -52 C12 -32 16 -8 0 2 Z" fill="url(#dr-fire)"/>
+                <path class="dr-torch__flame" d="M0 2 C-15 -1 -19 -20 -10 -32Q-9 -21 -4 -21Q5 -30 -4 -56Q12 -44 9 -19L15 -28Q22 -7 0 2 Z" fill="url(#dr-fire)"/>
                 <path class="dr-torch__flame" d="M0 0 C-7 -6 -6 -18 0 -30 C6 -18 7 -6 0 0 Z" fill="#fff6d0"/>
             </g>
         </g>`;
@@ -274,11 +313,10 @@ export function render({ lite = false } = {}) {
     const hero = `
         ${lightTrail("rise", "M675 315 C900 75 1400 -10 1400 200 S1040 355 875 305 Q710 232 690 314", "#ff8c24", 3.8)}
         ${lightTrail("burn", "M50 670 Q800 563 1550 670", "#ff8c24", 2)}
-        <g transform="translate(442 484)" class="dr-waves">
+        <g transform="translate(531 416)" class="dr-waves">
             ${times(3, i => `<circle class="dr-wave" style="--i:${i}" r="40" fill="none" stroke="#ffd36b" stroke-width="6"/>`)}
         </g>
-        <path d="M-500 1200 L-500 616 L0 616 C40 604 80 600 120 598 L170 604 L214 590 L282 594 C330 594 380 600 420 618 L470 660 L560 1200 Z" fill="#12040a"/>
-        <path d="M0 616 C40 604 80 600 120 598 L170 604 L214 590 L282 594 C330 594 380 600 420 618" stroke="#ff7a2a" stroke-width="3" fill="none" opacity="0.45" stroke-linecap="round"/>
+        ${basalt(lite)}
         ${dragon()}
         <g transform="translate(800 360)"><g class="dr-ring"><g class="dr-ring__spin">${flameRing(lite)}</g></g></g>`;
     const fg = `<path d="M-500 1200 L-500 830 C-200 800 0 840 200 820 C400 800 500 860 700 880 L760 1200 Z M1100 1200 L1160 860 C1300 830 1500 850 1700 820 C1900 800 2000 830 2100 840 L2100 1200 Z" fill="#070104"/>

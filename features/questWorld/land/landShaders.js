@@ -8,7 +8,7 @@
 
 // The noise is read from a small table of random numbers: far quicker to compile
 // and to run on a classroom laptop than working each number out.
-const NOISE = /* glsl */`
+export const NOISE = /* glsl */`
 uniform sampler2D uNoise;
 vec4 cellAt(vec2 i){ return texelFetch(uNoise,ivec2(i)&255,0); }
 float hash1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }

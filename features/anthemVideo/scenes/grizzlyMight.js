@@ -49,6 +49,8 @@ function bear(n) {
 }
 
 function rig(root, at, lite) {
+    const currents = root.querySelectorAll('.gr-current');
+    const sprout = joint(root, '.gr-stalk');
     const bears = Array.from(root.querySelectorAll('.gr-bear'), (el, i) => ({
         moves: motion['.gr-bear--' + (i + 1)].slice(1).map(m => ({
             at: at(m.cue), lead: m.lead, length: m.beats,
@@ -57,6 +59,12 @@ function rig(root, at, lite) {
         fore: joint(el, '.gr-fore'), hind: joint(el, '.gr-hind'),
     }));
     return (t, beats, beatSeconds) => {
+        if (t >= at('river')) {
+            const surge = Math.max(0, Math.min(t, at('hold')) - at('wild'));
+            const flow = (t - at('river'))*43 + surge*62;
+            currents.forEach((g,i)=>g.setAttribute('stroke-dashoffset', f(-flow*(1+i*.36))));
+        }
+        sprout(`rotate(${f(4*Math.sin(beats*1.6))})`);
         bears.forEach(({ moves, chest, head, fore, hind }, i) => {
             if (t < moves[0].at - moves[0].lead * beatSeconds) return;
             let walk = 0;
@@ -74,6 +82,46 @@ function rig(root, at, lite) {
             head(`rotate(${f(3 * breath + huddle * 10 + (lite ? 0 : 4 * swing))} 49 -128)`);
         });
     };
+}
+
+// Sample a widening bend once. Highlights follow the same banks at several
+// depths, so the rapids accelerate without changing phase on a seek.
+function river(lite) {
+    const point = (u, lane) => {
+        const width = 2 + 88*u*u;
+        const bend = 913 + 52*Math.sin(6*u) - 154*u**4;
+        const chop = u*(2*Math.sin(41*u+lane) + 1.4*Math.cos(83*u-lane));
+        return `${f(bend + lane*width + chop)} ${f(455 + 202*u)}`;
+    };
+    const channel = lane => Array.from({length: 90}, (_,i)=>point(i/89,lane));
+    const banks = `M${channel(-1).join('L')}L${channel(1).reverse().join('L')}Z`;
+    const lanes = lite ? 6 : 12;
+    return `<g class="gr-river-wrap">
+        <defs>
+            <linearGradient id="gr-stream" x2="0" y2="1">
+                <stop stop-color="#949ac0" stop-opacity="0"/><stop offset=".18" stop-color="#93b9ce"/>
+                <stop offset=".39" stop-color="#316287"/><stop offset=".56" stop-color="#8ecdd2"/>
+                <stop offset=".66" stop-color="#22647a"/><stop offset="1" stop-color="#0c2731"/>
+            </linearGradient>
+            <clipPath id="gr-channel"><path d="${banks}"/></clipPath>
+        </defs>
+        <path d="${banks}" fill="url(#gr-stream)" stroke="#163144" stroke-width="5" stroke-opacity=".48"/>
+        <g clip-path="url(#gr-channel)" fill="none" stroke-linecap="round">
+            ${times(48,i=>`<path d="M715 ${487+i*3}h305" stroke="${i%3?'#fff5dc':'#053044'}" opacity="${f(.1+.08*Math.sin(i))}" stroke-width="${1+i%3}" stroke-dasharray="${i%9+5} 6 18 2"/>`)}
+            ${[0,1].map(n=>`<g class="gr-current" stroke="#d7faff">
+                ${times(lanes,i=>`<path d="M${channel((i+.5)*2/lanes-1).join('L')}" opacity="${f(.24+.19*Math.cos(i*3+n))}" stroke-width="${n?1.4:2.6}" stroke-dasharray="${4+i*2} ${13+i} 2 6 5 ${22+i*3}"/>`)}
+            </g>`).join('')}
+        </g>
+        ${times(lite?15:30,i=>{
+            const u = .17 + (i*17%31)*.023;
+            const side = i%2?1:-1;
+            return `<g transform="translate(${point(u,side*(i % 7 === 0 ? .37 : 1))}) scale(${f(u*(.68+.46*Math.cos(i)))})">
+                <path d="M-23 0Q-16 -21 5 -14L18 -8L24 1Q0 6 -23 0" fill="#19283b"/>
+                <path d="M-20 -4L-9 -15L7 -15L17 -8L-4 -9Z" fill="#77829a"/>
+                <path d="M-28 1Q-9 7 28 1M-15 9L9 8" stroke="#ceefff" stroke-width="2.5" fill="none"/>
+            </g>`;
+        })}
+    </g>`;
 }
 
 function forest(y, gap, size) {
@@ -165,7 +213,7 @@ export function render({ lite = false } = {}) {
         <radialGradient id="gr-sun"><stop offset="0" stop-color="#fff7d1"/><stop offset="0.6" stop-color="#fcd34d"/><stop offset="1" stop-color="#f59e0b"/></radialGradient>
         <radialGradient id="gr-glow"><stop offset="0" stop-color="#fde68a" stop-opacity="0.85"/><stop offset="1" stop-color="#f59e0b" stop-opacity="0"/></radialGradient>
         <linearGradient id="gr-ray" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffe7a8" stop-opacity="0.55"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></linearGradient>
-        <linearGradient id="gr-river" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfdbfe"/><stop offset="0.5" stop-color="#3f9caf"/><stop offset="1" stop-color="#16445b"/></linearGradient>
+        <linearGradient id="gr-leaf" x2=".28" y2="1"><stop stop-color="#f8ee8a"/><stop offset=".48" stop-color="#77b64a"/><stop offset="1" stop-color="#174932"/></linearGradient>
         <linearGradient id="gr-meadow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3b26"/><stop offset="1" stop-color="#0a1810"/></linearGradient>
     </defs>`;
     const sky = `${defs}<rect x="-700" y="-500" width="3000" height="1900" fill="url(#gr-sky)"/>${paintedSky(skyArt)}`;
@@ -188,18 +236,13 @@ export function render({ lite = false } = {}) {
     const mountain = `<image href="${landscape}" x="-340" y="143" width="2280" height="540" preserveAspectRatio="none"/>
         <ellipse class="gr-rim" cx="824" cy="214" rx="365" ry="180" fill="url(#gr-glow)"/>`;
     const mid = `<g class="gr-midforest">${forest(610, 415, 178)}</g>
-        <g class="gr-river-wrap">
-            <path d="M900 470 C860 500 980 530 900 560 C820 590 700 600 600 640 C500 680 300 700 -700 730 L-700 780 C320 750 540 726 664 684 C788 642 912 612 966 570 C1020 528 924 500 932 470 Z" fill="url(#gr-river)"/>
-            <path class="gr-flow" d="M916 477 C881 500 1000 532 930 565 S700 608 619 664" fill="none" stroke="#c6f7ff" stroke-dasharray="27 34 8 14" stroke-width="6" stroke-linecap="round"/>
-            <path d="M904 476 C872 502 960 528 892 556 C818 586 700 600 604 642" stroke="#eff6ff" stroke-width="3" fill="none" opacity="0.55" stroke-linecap="round"/>
-            ${times(lite ? 5 : 9, i => {
-                const pts = [[905, 520], [880, 560], [760, 610], [640, 650], [500, 682], [360, 704], [210, 718], [80, 728], [-60, 736]];
-                const [x, y] = pts[i];
-                return `<ellipse class="gr-ripple" style="--i:${i}" cx="${x}" cy="${y}" rx="${18 + (i % 3) * 6}" ry="2.6" fill="#e0f2fe"/>`;
-            })}
-        </g>`;
+        ${river(lite)}`;
     const meadow = `<path d="M-700 640 C-300 610 -100 600 200 620 C400 610 500 604 700 596 C900 596 1100 606 1400 620 C1700 600 2000 610 2300 630 L2300 1400 L-700 1400 Z" fill="url(#gr-meadow)"/>
         <path d="M-700 640 C-300 610 -100 600 200 620 C400 610 500 604 700 596 C900 596 1100 606 1400 620 C1700 600 2000 610 2300 630" stroke="#3f6b45" stroke-width="3" fill="none" opacity="0.7"/>
+        <path fill="#698546" opacity=".8" d="${times(lite?90:210,i=>{
+            const x = 130+(i*137)%1320;
+            return `M${x} ${f(607+Math.abs(x-800)*.035+7*Math.sin(i))}l${i%11-6} -${5+i%13}l${9-i%11} ${5+i%13}Z`;
+        })}"/>
         <g fill="none" stroke="#f6af66" opacity=".52">
             ${[-1,1].map(side => `<g transform="translate(800 601) scale(${side} 1)">
                 <path d="M0 0Q35 40 122 39T291 72Q334 69 375 91 M81 37C92 56 73 86 118 132 M176 42Q226 17 293 33 M233 55Q251 113 320 131" stroke-width="4"/>
@@ -219,8 +262,13 @@ export function render({ lite = false } = {}) {
         <g transform="translate(800 618)">
             <g class="gr-sprout">
                 <ellipse cx="0" cy="-20" rx="40" ry="40" fill="url(#gr-glow)" opacity="0.6"/>
-                <path d="M0 0 C-2 -14 2 -26 0 -40" stroke="#4ade80" stroke-width="4" fill="none" stroke-linecap="round"/>
-                <path d="M0 -30 C-18 -40 -26 -30 -28 -22 C-16 -18 -6 -22 0 -30 Z M0 -38 C14 -52 26 -46 28 -38 C16 -32 6 -34 0 -38 Z" fill="#86efac" stroke="#166534" stroke-width="1.5"/>
+                <g class="gr-stalk">
+                    <path d="M-2 0Q-6 -26 5 -51Q-2 -19 2 0" fill="#a2bc55"/>
+                    ${[-1,1].map(side=>`<g transform="translate(${side*2} ${-33-side*10}) scale(${side} 1)">
+                        <path d="M0 0Q4 -19 36 -14Q25 9 0 0" fill="url(#gr-leaf)"/>
+                        <path d="M0 0L32 -13M12 -5l5 -7M19 -8l9 1" stroke="#dcf398" fill="none"/>
+                    </g>`).join('')}
+                </g>
                 <ellipse cx="0" cy="2" rx="12" ry="5" fill="#5b3a1e"/>
             </g>
             <g class="gr-sparkle">${times(8, i => `<path d="M0 -6 L1.6 -1.6 L6 0 L1.6 1.6 L0 6 L-1.6 1.6 L-6 0 L-1.6 -1.6 Z" transform="rotate(${i * 45}) translate(0 -46)" fill="#fef08a"/>`)}</g>

@@ -28,7 +28,8 @@ export function hemHtml(swags = 4) {
 export function shellHtml() {
     return `
         <div class="csky-shade" aria-hidden="true"></div>
-        <div class="csky-window">
+        <div class="csky-tail" aria-hidden="true"></div>
+        <div class="csky-window"><div class="csky-pane">
             <div class="csky-sheet">
                 <div class="csky-air" aria-hidden="true">
                     <span class="csky-air__glow"></span>
@@ -39,7 +40,7 @@ export function shellHtml() {
                 </div>
                 <div class="csky-content"></div>
             </div>
-        </div>
+        </div></div>
         <div class="csky-hem" aria-hidden="true">${hemHtml()}</div>
         <div class="csky-cloth" aria-hidden="true"><div class="csky-cloth__strip"><span class="csky-cloth__sky"></span></div></div>`;
 }

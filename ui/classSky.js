@@ -6,8 +6,8 @@
 // into the pill while the sky rolls back.
 //
 // The panel lives in <body> while open: during the Award sky the header sits *under* the page.
-// Motion is transform / opacity only, written out as keyframes, so it runs on the compositor and
-// stays smooth while the app redraws the tab for the new class. Rules: features/classSkyCore.mjs,
+// Motion is transform / opacity only, written out as keyframes, and the app changes class only after
+// everything has come to rest (see `waiting`), so no tab, however heavy, can make it stutter. Rules: features/classSkyCore.mjs,
 // markup: ui/classSkyView.mjs.
 import '../styles/class_sky.css';
 import * as state from '../state.js';
@@ -24,7 +24,8 @@ import { contentHtml, shellHtml } from './classSkyView.mjs';
 
 const OPEN_MS = 760;
 const CLOSE_MS = 300;
-const FLY_MS = 460;
+const FLY_MS = 400;
+const LAND_MS = 220;
 const SEARCH_FROM = 9;
 const HEM = 24;
 const MARGIN = 14;
@@ -37,8 +38,14 @@ let ticker = null;
 let query = '';
 let typed = { text: '', at: 0 };
 let nextDays = { key: '', map: new Map() };
-/** Tells the header pill to redraw itself; set by open(). */
+/** Redraws the header pill; with { id } it shows that class ahead of the app. Set by open(). */
 let syncPill = () => {};
+/**
+ * The class change itself, kept back while anything here moves. Redrawing a tab keeps both the page
+ * and the graphics chip busy (50-400 ms on any tab), and even compositor animations freeze meanwhile.
+ * So: fly, land, and only then let the tab redraw.
+ */
+let waiting = null;
 let wired = false;
 
 const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -252,18 +259,34 @@ function play(node, frames, options) {
     return a;
 }
 
-/** The window grows, its content is counter-scaled so it stands still, the hem rides the edge. */
+/**
+ * The sky comes down (or rolls up) by sliding alone: two nested windows slide over the sheet, one
+ * uncovering its left and lower edge, the other its right, and the sheet slides back by as much, so it
+ * stands still. Nothing with writing on it is ever scaled: that would have the browser paint the whole
+ * sheet again, 100 ms and more, just as the crest sets off.
+ */
 function unfurl(closing) {
     const panel = panelEl();
     const win = panel.querySelector('.csky-window');
     const height = win.offsetHeight;
-    const frames = unfurlFrames({ fromX, closing });
+    const width = parseFloat(panel.style.width);
+    const origin = parseFloat(panel.style.getPropertyValue('--cs-x'));
+    const steps = unfurlFrames({ fromX, closing }).map((f) => ({ ...f, x: Math.min(1, f.x) })).map((f) => ({
+        ...f, left: (1 - f.x) * origin, right: (1 - f.x) * (width - origin), up: Math.max(0, (1 - f.y) * height), drop: (f.y - 1) * height
+    }));
     const time = { duration: closing ? CLOSE_MS : OPEN_MS, easing: 'linear', fill: 'both' };
-    const main = play(win, frames.map((f) => ({ offset: f.offset, transform: `scale(${f.x}, ${f.y})` })), time);
-    play(panel.querySelector('.csky-sheet'), frames.map((f) => ({ offset: f.offset, transform: `scale(${1 / f.x}, ${1 / f.y})` })), time);
-    play(panel.querySelector('.csky-hem'), frames.map((f) => ({ offset: f.offset, transform: `translateY(${((f.y - 1) * height).toFixed(2)}px) scaleX(${f.x})` })), time);
+    const slide = (node, x, y) => play(panel.querySelector(node), steps.map((f) => ({
+        offset: f.offset, transform: `translate(${x(f).toFixed(2)}px, ${y(f).toFixed(2)}px)`
+    })), time);
+    const main = slide('.csky-window', (f) => f.left, (f) => -f.up);
+    slide('.csky-pane', (f) => -f.left - f.right, () => 0);
+    slide('.csky-sheet', (f) => f.right, (f) => f.up);
+    // Past its place the hem swings on alone, with a strip of the same sky (the tail) behind it.
+    for (const edge of ['.csky-hem', '.csky-tail']) {
+        play(panel.querySelector(edge), steps.map((f) => ({ offset: f.offset, transform: `translateY(${f.drop.toFixed(2)}px) scaleX(${f.x})` })), time);
+    }
     // The shadow shrinks with the sheet, or a grey box would be left hanging under it.
-    play(panel.querySelector('.csky-shade'), frames.map((f) => ({ offset: f.offset, opacity: Math.min(1, f.y), transform: `scale(${f.x}, ${f.y})` })), time);
+    play(panel.querySelector('.csky-shade'), steps.map((f) => ({ offset: f.offset, opacity: Math.min(1, f.y), transform: `scale(${f.x}, ${f.y})` })), time);
     return main;
 }
 
@@ -283,38 +306,56 @@ function dropStar(at) {
     ], { duration: 420, easing: 'ease-in' }).finished.catch(() => {}).finally(() => star.remove());
 }
 
-/** The picked crest flies into the pill and bursts into a ring there. */
-function flyCrest(gem) {
+/** Resolves when the animation ends, is cancelled, or the browser forgets it (a hidden window). */
+const ended = (animation, ms) => Promise.race([
+    animation.finished.catch(() => {}),
+    new Promise((done) => setTimeout(done, ms + 400))
+]);
+
+/** The crest and its ring wait, unseen and already painted, while the sheet is down. */
+function readyCrest() {
+    if (el('csky-flyer')) return;
+    const crest = document.createElement('span');
+    crest.id = 'csky-flyer';
+    crest.className = 'csky-flyer';
+    const ring = document.createElement('span');
+    ring.id = 'csky-ring';
+    ring.className = 'csky-ring';
+    document.body.append(crest, ring);
+}
+
+/** The picked crest flies into the pill, which then shows the new class in a ring of light. */
+async function flyCrest(gem, id) {
     const logo = el('header-class-selector-logo');
-    if (!gem || !logo) return;
+    const crest = el('csky-flyer');
+    const ring = el('csky-ring');
+    if (!gem || !logo || !crest || !ring) return;
     const a = gem.getBoundingClientRect();
     const b = logo.getBoundingClientRect();
-    const crest = document.createElement('span');
-    crest.className = 'csky-flyer';
-    crest.textContent = gem.textContent;
+    crest.textContent = gem.querySelector('span')?.textContent || gem.firstChild?.textContent || '';
     Object.assign(crest.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px` });
-    document.body.append(crest);
     const dx = b.left + b.width / 2 - (a.left + a.width / 2);
     const dy = b.top + b.height / 2 - (a.top + a.height / 2);
     const end = Math.max(0.3, b.height / a.height);
-    const steps = 14;
+    const steps = 24;
     const frames = Array.from({ length: steps + 1 }, (_, i) => {
         const t = i / steps;
         const e = t * t * (3 - 2 * t);
         const lift = Math.sin(Math.PI * t) * -26;
         const size = 1 + 0.35 * Math.sin(Math.PI * Math.min(1, t * 1.6)) * (1 - t) - (1 - end) * e;
-        return { offset: t, transform: `translate(${(dx * e).toFixed(1)}px, ${(dy * e + lift).toFixed(1)}px) scale(${size.toFixed(3)}) rotate(${(Math.sin(Math.PI * t) * 14).toFixed(1)}deg)`, opacity: t < 0.88 ? 1 : (1 - t) / 0.12 };
+        return { offset: t, transform: `translate(${(dx * e).toFixed(2)}px, ${(dy * e + lift).toFixed(2)}px) scale(${size.toFixed(3)}) rotate(${(Math.sin(Math.PI * t) * 14).toFixed(2)}deg)`, opacity: 1 };
     });
-    crest.animate(frames, { duration: FLY_MS, easing: 'linear' }).finished.catch(() => {}).finally(() => {
-        crest.remove();
-        const ring = document.createElement('span');
-        ring.className = 'csky-ring';
-        ring.style.left = `${b.left + b.width / 2}px`;
-        ring.style.top = `${b.top + b.height / 2}px`;
-        document.body.append(ring);
-        ring.animate([{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(1.9)', opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' })
-            .finished.catch(() => {}).finally(() => ring.remove());
-    });
+    const flight = crest.animate(frames, { duration: FLY_MS, easing: 'linear', fill: 'both' });
+    await ended(flight, FLY_MS);
+    syncPill({ id });
+    flight.cancel();
+    // The pill is as wide as the class name, so its logo has moved: the ring opens where it is now.
+    const c = logo.getBoundingClientRect();
+    ring.style.left = `${c.left + c.width / 2}px`;
+    ring.style.top = `${c.top + c.height / 2}px`;
+    const land = { duration: LAND_MS, easing: 'cubic-bezier(.22,1,.36,1)' };
+    logo.animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], land);
+    await ended(ring.animate([{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(1.9)', opacity: 0 }], land), LAND_MS);
 }
 
 // ---------------------------------------------------------------------------
@@ -322,6 +363,13 @@ function flyCrest(gem) {
 // ---------------------------------------------------------------------------
 
 export const isClassSkyOpen = () => isOpen;
+
+/** Lets the class change through (at the end of the motion, or at once if a hand comes first). */
+function settle() {
+    const change = waiting;
+    waiting = null;
+    change?.();
+}
 
 /** Live data or the header class changed while the sheet is down. */
 export function refreshClassSky() {
@@ -332,6 +380,7 @@ export function openClassSky({ onPillSync } = {}) {
     const panel = panelEl();
     const pill = pillEl();
     if (!panel || !pill || isOpen) return;
+    settle();
     const at = measure();
     if (!at) {
         pill.setAttribute('aria-expanded', 'false');
@@ -347,6 +396,7 @@ export function openClassSky({ onPillSync } = {}) {
     paint();
     place(at);
     borrowCord();
+    readyCrest();
     const moving = !reduced();
     if (moving) panel.classList.add('is-arriving');
     if (moving && !lite()) dropStar(at);
@@ -378,13 +428,14 @@ export function openClassSky({ onPillSync } = {}) {
     ticker = setInterval(refreshClassSky, 20000);
 }
 
-export function closeClassSky({ focusPill = false } = {}) {
+/** `after`: something still on its way (the crest); the page is left alone until it is home too. */
+export function closeClassSky({ focusPill = false, after = null } = {}) {
     const panel = panelEl();
     const pill = pillEl();
     pill?.setAttribute('aria-expanded', 'false');
     pill?.removeAttribute('data-gtip-off');
     if (focusPill) pill?.focus({ preventScroll: true });
-    if (!panel || !isOpen) return;
+    if (!panel || !isOpen) return Promise.resolve();
     isOpen = false;
     clearInterval(ticker);
     stopMotion();
@@ -393,13 +444,13 @@ export function closeClassSky({ focusPill = false } = {}) {
     const gone = reduced()
         ? play(panel, [{ opacity: 1 }, { opacity: 0 }], { duration: 130, fill: 'both' })
         : unfurl(true);
-    const tidy = () => {
+    return (gone ? ended(gone, CLOSE_MS) : Promise.resolve()).then(() => after).then(() => {
         if (isOpen) return;
         panel.classList.add('hidden');
         panel.classList.remove('is-leaving', 'is-picking');
         stopMotion();
-    };
-    if (gone) gone.finished.then(tidy).catch(() => {}); else tidy();
+        settle();
+    });
 }
 
 function pick(node) {
@@ -409,38 +460,31 @@ function pick(node) {
     panel.classList.add('is-picking');
     node.classList.add('is-picked');
     playSound('cloud_7');
-    const settle = () => {
+    waiting = () => {
         state.setGlobalSelectedClass(id, true);
         syncPill();
     };
-    if (reduced()) {
-        closeClassSky({ focusPill: true });
-        settle();
-        return;
-    }
-    const tile = node.classList.contains('csky-tile') ? node : null;
-    flyCrest(tile ? tile.querySelector('.csky-tile__gem') : node.querySelector('.csky-bead__gem'));
-    setTimeout(() => {
-        closeClassSky({ focusPill: true });
-        // The rolling-up must be on its way before the tab redraws for the new class.
-        requestAnimationFrame(() => setTimeout(settle, 30));
-    }, 130);
+    const crest = reduced() ? null : flyCrest(node.querySelector('.csky-tile__gem, .csky-bead__gem'), id);
+    closeClassSky({ focusPill: true, after: crest });
 }
 
-async function toggleFollow() {
+function toggleFollow() {
     const next = !state.get('classFollowSchedule');
     playSound('click');
     state.setClassFollowScheduleEnabled(next);
+    waiting = null;
     syncPill();
     if (!next) return;
-    try {
-        const home = await import('../features/home.js');
-        await home.runScheduleBasedClassSyncOnce();
-    } finally {
-        syncPill();
-    }
-    // A beat to see the sun come out and the medal change, then the sky goes home.
-    setTimeout(() => { if (isOpen && state.get('classFollowSchedule')) closeClassSky({ focusPill: true }); }, reduced() ? 0 : 620);
+    waiting = async () => {
+        try {
+            const home = await import('../features/home.js');
+            if (state.get('classFollowSchedule')) await home.runScheduleBasedClassSyncOnce();
+        } finally {
+            syncPill();
+        }
+    };
+    // A beat to see the sun come out, then the sky goes home and the class follows.
+    setTimeout(() => { if (isOpen && state.get('classFollowSchedule')) closeClassSky({ focusPill: true }); }, reduced() ? 0 : 520);
 }
 
 // ---------------------------------------------------------------------------
@@ -467,6 +511,8 @@ function onKey(e) {
     const inFind = e.target.classList.contains('csky-find__input');
     const tiles = shownTiles();
     if (e.key === 'Enter' && inFind) {
+        // Focus moves to the pill at once: this same Enter must not press it.
+        e.preventDefault();
         if (query.trim() && tiles.length) pick(tiles[0]);
         return;
     }
@@ -521,7 +567,9 @@ function wire(panel) {
     // Capture: the sheet answers its keys before the app's one-letter shortcuts (Q, W…) hear them.
     document.addEventListener('keydown', onKey, true);
     document.addEventListener('pointerdown', (e) => {
-        if (!isOpen || panel.contains(e.target) || el('header-class-selector-wrap')?.contains(e.target)) return;
+        // A hand on the page before the crest is home: what it touches must belong to the new class.
+        if (!isOpen) { settle(); return; }
+        if (panel.contains(e.target) || el('header-class-selector-wrap')?.contains(e.target)) return;
         closeClassSky();
     }, true);
     window.addEventListener('resize', () => {

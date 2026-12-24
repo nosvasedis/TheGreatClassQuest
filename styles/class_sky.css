@@ -35,23 +35,34 @@
 .csky :focus { outline: none; }
 .csky :focus-visible { outline: 3px solid var(--gcq-ring); outline-offset: 2px; }
 
-/* ---------- The sheet: a window that grows, with its content standing still inside ---------- */
-.csky-window {
+/* ---------- The sheet, behind two sliding windows (ui/classSky.js#unfurl) ----------
+   The layers stay ready the whole time it is open, so rolling up has nothing left to paint. */
+.csky-window,
+.csky-pane {
     position: relative;
     display: flex;
     flex-direction: column;
+    min-height: 0;
     max-height: var(--cs-max);
     overflow: hidden;
-    transform-origin: var(--cs-x) 0;
-    background: linear-gradient(to bottom, var(--wx-zenith), transparent 40%), var(--cs-sky);
 }
+.csky-window, .csky-pane, .csky-sheet, .csky-hem, .csky-tail, .csky-shade { will-change: transform; }
 .csky-sheet {
     position: relative;
     display: flex;
     flex-direction: column;
     min-height: 0;
     max-height: inherit;
+    background: linear-gradient(to bottom, var(--wx-zenith), transparent 40%), var(--cs-sky);
+}
+/* A strip of the same sky behind the lower edge, for the moment the hem swings past its place */
+.csky-tail {
+    position: absolute;
+    inset: auto 0 0;
+    height: 2rem;
     transform-origin: var(--cs-x) 0;
+    background: linear-gradient(var(--cs-bank-tint), var(--cs-bank-tint)), var(--cs-sky);
+    pointer-events: none;
 }
 .csky-content {
     position: relative;
@@ -139,7 +150,7 @@
 
 /* During the Award sky there is no cord to come out of: it hangs on a gold rail of its own */
 .csky.is-free .csky-cloth { display: none; }
-.csky.is-free .csky-window { border-top: 3px solid var(--cs-gold); border-radius: 1.2rem 1.2rem 0 0; }
+.csky.is-free .csky-sheet { border-top: 3px solid var(--cs-gold); border-radius: 1.2rem 1.2rem 0 0; }
 
 /* ---------- The air inside ---------- */
 .csky-air { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -576,10 +587,8 @@ html[data-wx-night="1"] .csky-air__glow { opacity: 0.4; }
     from { opacity: 0; transform: translateY(-16px) scale(0.86); }
     to { opacity: 1; transform: none; }
 }
-.csky.is-picking .csky-tile { transition-duration: 0.12s; }
 .csky .is-picked .csky-tile__gem > span,
 .csky .is-picked.csky-bead .csky-bead__gem { opacity: 0; }
-.csky .csky-tile.is-picked { transform: translateY(3px); }
 
 /* The star that lets the sky down, the crest that flies home, the ring where it lands */
 .csky-drop,
@@ -592,8 +601,8 @@ html[data-wx-night="1"] .csky-air__glow { opacity: 0.4; }
     background: #fff3b8;
     clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
 }
-.csky-flyer { display: grid; place-items: center; font-size: 1.9rem; line-height: 1; will-change: transform, opacity; }
-.csky-ring { width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 3px solid #ffe08a; }
+.csky-flyer { display: grid; place-items: center; font-size: 1.9rem; line-height: 1; opacity: 0; contain: strict; will-change: transform, opacity; }
+.csky-ring { width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 3px solid #ffe08a; opacity: 0; contain: strict; will-change: transform, opacity; }
 
 /* ---------- Low screens: the stage gives way first ---------- */
 @media (max-height: 800px) {

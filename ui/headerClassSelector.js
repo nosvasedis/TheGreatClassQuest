@@ -5,6 +5,8 @@ import { showToast } from './effects.js';
 
 let headerListenersWired = false;
 let lastShownClassId;
+/** { id } while the picked class is already in the pill but the app has yet to change to it. */
+let ahead = null;
 let sky = null;
 let skyLoading = null;
 
@@ -25,9 +27,9 @@ export function syncHeaderClassSelector() {
     const btn = document.getElementById('header-class-selector-btn');
     if (!logoEl || !textEl || !btn) return;
 
-    const classId = state.get('globalSelectedClassId');
+    const classId = ahead ? ahead.id : state.get('globalSelectedClassId');
     const classes = state.get('allTeachersClasses') || [];
-    const follow = state.get('classFollowSchedule');
+    const follow = !ahead && state.get('classFollowSchedule');
 
     if (!classId) {
         logoEl.textContent = '🏫';
@@ -50,7 +52,7 @@ export function syncHeaderClassSelector() {
     btn.classList.toggle('is-following', !!follow);
 
     const shownId = classId || '';
-    if (lastShownClassId !== undefined && lastShownClassId !== shownId && !liteMotion()) {
+    if (lastShownClassId !== undefined && lastShownClassId !== shownId && !ahead && !liteMotion()) {
         logoEl.classList.remove('gcq-cd-logo-pop');
         void logoEl.offsetWidth;
         logoEl.classList.add('gcq-cd-logo-pop');
@@ -60,13 +62,19 @@ export function syncHeaderClassSelector() {
     sky?.refreshClassSky();
 }
 
+/** The picker's own way in: `picked` shows a class ahead of the app, nothing goes back to the state. */
+function syncFromSky(picked = null) {
+    ahead = picked;
+    syncHeaderClassSelector();
+}
+
 async function openSky() {
     const btn = document.getElementById('header-class-selector-btn');
     btn.setAttribute('aria-expanded', 'true');
     try {
         const m = sky || await loadSky();
         // Pressed again while it was loading: stay shut.
-        if (btn.getAttribute('aria-expanded') === 'true') m.openClassSky({ onPillSync: syncHeaderClassSelector });
+        if (btn.getAttribute('aria-expanded') === 'true') m.openClassSky({ onPillSync: syncFromSky });
     } catch (e) {
         btn.setAttribute('aria-expanded', 'false');
         showToast('The class list could not load. Check the connection and try again.', 'error');
@@ -102,6 +110,8 @@ export function wireHeaderClassSelector() {
     });
     btn.addEventListener('pointerenter', () => { loadSky().catch(() => {}); }, { once: true });
     btn.addEventListener('keydown', (e) => {
+        // An Enter still held down from picking a class must not open the picker again.
+        if (e.key === 'Enter' && e.repeat) e.preventDefault();
         if (e.key === 'ArrowDown' && btn.getAttribute('aria-expanded') !== 'true') {
             e.preventDefault();
             openSky();

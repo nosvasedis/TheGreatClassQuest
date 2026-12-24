@@ -277,8 +277,9 @@ export async function applyTabPrimaryRefresh(tabId, opts = {}) {
 
     if (tabId === 'award-stars-tab') {
         const { findAndSetCurrentClass } = await import('../core/index.js');
-        resetAwardCardVisualSession();
-        renderAwardStarsTab();
+        // A header class change is not a fresh visit: the breeze swaps the clouds, once.
+        if (!opts.classChange) resetAwardCardVisualSession();
+        renderAwardStarsTab({ classChange: opts.classChange === true });
         findAndSetCurrentClass();
     }
 

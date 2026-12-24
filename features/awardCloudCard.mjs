@@ -466,7 +466,7 @@ export function buildAwardBoonButtonHtml(receiverId, { eligible, dailyLimitReach
  * One hero's cloud.
  * view: { id, name, firstName, avatar, guild {name, emblemUrl, color}, heroClass {title, icon, aura},
  *   levelUp, gold, today, month, total, todayReason, locked, attendanceMode, isAbsent,
- *   boon {eligible, dailyLimitReached}, honours {...}, bonusReason, familiarHtml, cloud, floatDelay, riseDelay }
+ *   boon {eligible, dailyLimitReached}, honours {...}, bonusReason, familiarHtml, cloud, floatDelay }
  */
 export function buildAwardCloudCardHtml(view) {
     const id = String(view.id);
@@ -488,11 +488,10 @@ export function buildAwardCloudCardHtml(view) {
     const cornerAttendance = mode === 'absent-offer' ? buildAwardAttendanceHtml(mode, view.firstName) : '';
     const desk = deskOpen ? buildAwardAttendanceHtml(mode, view.firstName) : '';
     const honoursHtml = buildAwardHonoursHtml(honours);
-    const rise = Number.isFinite(view.riseDelay) ? view.riseDelay : 0;
     const float = Number.isFinite(view.floatDelay) ? view.floatDelay : 0;
 
     // Only the clouds a teacher can see on arrival rise into place; the rest are simply there.
-    return `<div class="award-card-mount${view.rises === false ? '' : ' tab-mount-rise'}" style="--tab-rise-delay:${rise}ms">`
+    return `<div class="award-card-mount">`
         + `<article class="${cardClasses}" data-studentid="${esc(id)}" data-cloud="${esc(view.cloud || 'a')}" data-hue="${esc(AWARD_CLOUD_HUES.includes(view.hue) ? view.hue : 'snow')}"${locked && view.todayReason ? ` data-awarded="${esc(view.todayReason)}"` : ''} style="--aw-float-delay:-${float}ms" aria-label="${esc(view.name)}">`
         + `<div class="aw-card__lift">`
         + `<div class="aw-cloud" aria-hidden="true"><span class="aw-cloud__halo"></span>${buildAwardCloudSvg(view.cloud, id)}<span class="aw-cloud__aura"></span></div>`

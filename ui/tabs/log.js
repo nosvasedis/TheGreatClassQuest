@@ -3,7 +3,6 @@ import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import { canUseFeature } from '../../utils/subscription.js';
 import { getLogTabCopy } from '../../config/tiers/features.js';
-import { renderAwardStarsStudentList } from './award.js';
 import { syncHeaderClassSelector } from '../headerClassSelector.js';
 import { getLeaderboardEffectiveLeague } from '../../state.js';
 import { getQuestLeagueDefinition } from '../../constants.js';
@@ -697,13 +696,7 @@ export async function renderAdventureLog() {
 // --- GLOBAL UI SYNC FUNCTIONS ---
 export function updateAllClassSelectors(isManual) {
     state.set('isProgrammaticSelection', true);
-    const classId = state.get('globalSelectedClassId');
-
     syncHeaderClassSelector();
-
-    if (document.querySelector('.app-tab:not(.hidden)')?.id === 'award-stars-tab') {
-        renderAwardStarsStudentList(classId);
-    }
 
     if (document.querySelector('.app-tab:not(.hidden)')?.id === 'options-tab') {
         import('./navigation.js').then(m => m.renderQuizOptionsUi());

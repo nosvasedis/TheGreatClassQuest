@@ -19,7 +19,7 @@ Each **cloud** holds:
 - Three tallies: the **Sun** (stars today, with three pips that light up), the **Moon** (this month) and the **Star** (all year)
 - The four **virtue gems**, then the three star buttons, pale until you pick a virtue
 
-With no class chosen yet, your own classes float in the sky: tap one to start.
+With no class chosen yet, your own classes float in the sky: tap one to start. When you change class, a breeze carries the clouds away and blows the new class in.
 
 Hero of the Day floats on a **gold cloud** with a crown. Last month's Prodigy of the Month (or each Co-Prodigy after a tie) floats on a **mint cloud**. A birthday or name day cloud gets a party tint. Clouds drift gently and pause while you scroll, so older laptops stay smooth.
 

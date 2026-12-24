@@ -914,8 +914,6 @@ header.header-night #header-class-selector-logo > .gcq-hico--general {
 .gcq-hbtn:hover .gcq-hico--exit .gcq-p-exit-arrow { animation: gcq-icon-exit 0.65s ease-in-out; }
 /* Pocket-watch follow badge always gently ticks when following the schedule */
 .gcq-hico--watch .gcq-p-watch-hand { transform-origin: 50% 100%; animation: gcq-live-tick 6s linear infinite; }
-/* Update medallion inner star twinkles subtly */
-.gcq-hico--update .gcq-p-spark { animation: gcq-live-star-pulse 2.2s ease-in-out infinite; }
 
 @keyframes gcq-live-bob-star {
     0%, 100% { transform: translateY(0) scale(0.92) rotate(0deg); opacity: 0.85; }

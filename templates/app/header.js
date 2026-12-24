@@ -155,9 +155,9 @@ export const headerTimeHTML = (idAttr = '') => `
                                     <circle cx="103.3" cy="5.7" r="0.7"/>
                                     <circle cx="112" cy="4" r="1.15"/>
                                 </g>
+                                <!-- The golden star-seed: drawn around 0,0 inside the picture, so it stays on the curve at any width -->
+                                <path class="gcq-sunarc__star" d="M0 -4.4 1 -1 4.4 0 1 1 0 4.4 -1 1 -4.4 0 -1 -1Z" fill="#fff8db"/>
                             </svg>
-                            <!-- Travelling golden star-seed riding the exact curve from :00 to :59 -->
-                            <span class="gcq-sunarc__star"></span>
                             <!-- Chime burst at the right horn when the minute turns (:00) -->
                             <span class="gcq-sunarc__chime"></span>
                         </div>

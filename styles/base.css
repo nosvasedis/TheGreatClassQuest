@@ -130,6 +130,12 @@ body {
     color: var(--gcq-hdr-ink);
     text-shadow: none;
 }
+/* Fredoka's own weights: the title face has one weight, and bold on it is smeared by the browser */
+#header-class-selector-text,
+.gcq-update-ready-button {
+    font-family: var(--gcq-font-display);
+    font-weight: 600;
+}
 
 /* Header chrome cluster — one optical size so class pill + icons feel uniform */
 #header-class-selector-btn {

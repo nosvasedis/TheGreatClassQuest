@@ -1218,8 +1218,8 @@ body.projector-mode #award-immersive-sky {
 #options-tab .bottom-nav-tab-title { --tab-underline-rgb: 75, 85, 99; }
 
 /* ---------- Update ready badge (bootstrap.js#mountUpdateBadges) ----------
-   A violet gilded-glass pill with a gold medallion, sitting beside the header's
-   button pill. It lands with a pop, a gold ring and a burst of star sparks; a
+   An ivory pill with a gold medallion, the first slot of the header's button tray
+   (navy glass at night; a round orb on phones). It lands with a pop, a gold ring and a burst of star sparks; a
    press squashes it, floods it with gold light, bursts again and spins the icon
    while the new version loads. Only transform and opacity move. */
 .gcq-update-mount {
@@ -1310,7 +1310,7 @@ body.projector-mode #award-immersive-sky {
     color: var(--gcq-hdr-ink, #273244);
     background: transparent;
     font-size: 0.82rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
     letter-spacing: 0.015em;
     white-space: nowrap;
@@ -1357,6 +1357,15 @@ body.projector-mode #award-immersive-sky {
     border-radius: 999px;
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0));
 }
+
+/* Moonlit header: the same dark glass as the other buttons, without the day's white rims */
+html:is([data-wx-night="1"], [data-wx-light="twilight"]) .gcq-ur-glass {
+    box-shadow:
+        inset 0 0 0 1px var(--gcq-hdr-chip-border),
+        inset 0 1px 0 rgba(255, 244, 214, 0.18),
+        0 2px 5px rgba(5, 10, 24, 0.36);
+}
+html:is([data-wx-night="1"], [data-wx-light="twilight"]) .gcq-ur-glass::before { opacity: 0.3; }
 
 /* A glint crosses the glass every few seconds */
 .gcq-ur-glint {

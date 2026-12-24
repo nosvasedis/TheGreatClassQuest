@@ -109,6 +109,8 @@ function paintSunArc(now) {
             }, 960);
             return;
         }
+        // The timer above may have been cancelled by an early tick: never leave the swoosh on.
+        wrap.classList.remove('is-swoosh');
         wrap.style.setProperty('--sec-s', String(sec));
         wrap.style.setProperty('--sec-p', p);
     });
@@ -138,6 +140,14 @@ export function playHeaderIntro(header) {
     header._gcqWeaveTimer = window.setTimeout(() => header.classList.remove('gcq-hdr-weave'), 2600);
 }
 
+/** True while the loading screen still hides the header. */
+export function isHeaderCovered() {
+    const loading = document.getElementById('loading-screen');
+    return Boolean(loading)
+        && !loading.classList.contains('hidden')
+        && !loading.classList.contains('loading-revealing');
+}
+
 /**
  * Plays the entrance once the header can be seen: straight away, or as the loading
  * screen starts to fade if it still covers the app.
@@ -146,15 +156,12 @@ export function playHeaderIntroWhenRevealed(header) {
     if (!header) return;
     startPixieDust();
     const loading = document.getElementById('loading-screen');
-    const covering = () => loading
-        && !loading.classList.contains('hidden')
-        && !loading.classList.contains('loading-revealing');
-    if (!covering()) {
+    if (!isHeaderCovered()) {
         playHeaderIntro(header);
         return;
     }
     const observer = new MutationObserver(() => {
-        if (covering()) return;
+        if (isHeaderCovered()) return;
         observer.disconnect();
         // Lumi's woosh is over and the scene is melting away (templates/loading.js#playLoadingExit).
         playHeaderIntro(header);

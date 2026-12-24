@@ -12,7 +12,7 @@ Spending Gold in the Market **does not** drop anyone on this board. Rank is star
 
 The leaderboard is **not** a guild table. Guild competition lives in **Guild Hall**. Here you will see guild *badges* on rows, but the sort order is individual.
 
-The **Quest League** bar under the month banner holds the league picker, two switches and **History**:
+One purple and gold board at the top holds everything you need: the month and **Past months** on the left, the **Quest League** picker on the right, and below them two switches with the **Hall of Prodigies** and **Satchels** buttons. The standings start right under it:
 
 - **By Class** / **Global Rank** (everyone in that Quest League). By Class shows the class **in session now** first (with an **In session now** chip), then your other classes, then everyone else's.
 - **The final lesson of the month is sealed.** On a class's last lesson of the month the board hides its standings behind a curtain and a wax seal (**The standings are sealed**), so the Ceremony at the next lesson keeps its surprise. Cancellations, one-off lessons and school breaks are taken into account. The eye button lets you peek on your own; **Seal again** closes it.
@@ -24,11 +24,11 @@ Each hero can show: avatar, name, stars, Gold, **Familiar** (Elite), guild emble
 
 **Rank changes come alive.** The board remembers what this device last showed. When you come back after awarding stars (or stars arrive while the tab is open), a banner says what happened since your last look, stars count up where each hero stood, and then everyone glides to their new place. Climbers flash gold, a new leader gets the crown, and small **▲ / ▼** and **+N** marks stay on each hero for the rest of the visit. With reduced motion switched on in the device, the marks appear without the motion.
 
-Floating action buttons typically include **Hall of Prodigies** (monthly archive) and **Trophy Room** (inventory).
+**Hall of Prodigies** (monthly archive) and **Satchels** (the Trophy Room, every hero's items) open from the board at the top.
 
 ### Open a student
 
-- Tap the avatar for the **Hero Stage**: the portrait grows into a card showing the hero’s class, Hero Path title and guild, **Stars this month**, **Stars all year** and **Gold**, any relic effects **working now**, and a look inside the **satchel**. Relics can be used right there (**Use**); treasures open for a closer look, and **+N** jumps to the rest. Buttons open the **Treasure Vault** (Trophy Room), **Hero stats** and the **Skill Tree**. The Familiar (Elite) sits beside the portrait; tap it for its stats. If a level-up is waiting, a **Choose a new skill** call appears. Close with ✕, Esc, or a tap outside.
+- Tap the avatar for the **Hero Stage**: the portrait grows into a card showing the hero’s class, Hero Path title and guild, **Stars this month**, **Stars all year** and **Gold**, any relic effects **working now**, and a look inside the **satchel**. Relics can be used right there (**Use**); treasures open for a closer look, and **+N** jumps to the rest. Buttons open the **Treasure Vault** (Trophy Room), **Hero stats** and the **Skill Tree**. The Familiar (Elite) sits beside the portrait; tap it for its stats. If a level-up is waiting, a **Choose a new skill** call appears. On a laptop the card opens like a book, portrait and buttons on the left and everything else on the right, so nothing hides below the screen. Close with ✕, Esc, or a tap outside.
 - **Hero stats** (from the Hero Stage, or from a hero in a Home schedule roster) is the one page that tells you about a hero: identity, Hero Path and guild, stars and Gold, virtues this month, latest stars, Teacher Boon and Hero’s Boon status and, for your own classes, a Scholar’s Scroll summary (trials in the last 3 months, test average, best test, the dictation picture as numbers or words to match how the class is graded, and a progress chart once there are two trials) with **Scholar’s Folio**. **Back to roster** shows the whole class.
 
 ### Trophy Room

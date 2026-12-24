@@ -346,7 +346,7 @@ body.gcq-mobile.gcq-lite :is(
 body.gcq-mobile.gcq-lite .tab-sign *,
 body.gcq-mobile.gcq-lite [class*="day-ring__"],
 body.gcq-mobile.gcq-lite .m-class-pill__eyebrow::before,
-body.gcq-mobile.gcq-lite :is(.lgc-crown__plaque, .tq-mobile-race-card__fill)::after,
+body.gcq-mobile.gcq-lite .tq-mobile-race-card__fill::after,
 body.gcq-mobile.gcq-lite :is(.award-immersive-stars, .award-immersive-sun)::before,
 body.gcq-mobile.gcq-lite :is(.award-immersive-stars, .award-immersive-sun)::after {
     animation: none !important;

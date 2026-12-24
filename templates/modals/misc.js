@@ -288,7 +288,7 @@ export const miscModalsHTML = `
                 <input type="hidden" id="bounty-audience" value="">
 
                 <header class="bp-head">
-                    <button type="button" id="bounty-cancel-x-btn" class="bp-close" aria-label="Close">
+                    <button type="button" id="bounty-cancel-x-btn" class="gcq-close bp-close" aria-label="Close">
                         <i class="fas fa-times" aria-hidden="true"></i>
                     </button>
                     <p class="bp-posted-for">

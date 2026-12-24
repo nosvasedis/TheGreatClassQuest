@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { questHeaderHtml } from '../ui/tabs/questHeader.mjs';
+import { questHeaderHtml, questSwitchHtml } from '../ui/tabs/questHeader.mjs';
 import { mapTitleHtml, monthSprigSvg } from '../features/questArt/mapTitle.mjs';
 import { MONTH_LOOKS, monthLookFor } from '../features/questWorld/monthLook.mjs';
 import { PORTAL_SWIRL, REALM_CRESTS, TOKEN_RIMS } from '../features/questArt/questCrests.mjs';
@@ -19,6 +19,21 @@ test('the header keeps every hook the app listens to, once', () => {
     assert.match(board, /class="league-bar__pick"/);
     assert.match(board, /id="q" class="[^"]*hidden/);
     assert.doesNotMatch(board, /undefined/);
+});
+
+test("Hero's Challenge has one header with every button in it", () => {
+    const board = read('templates/app/tabs/leaderboard.js');
+    ['current-month-hero-title', 'hero-month-name', 'student-leaderboard-league-picker-btn', 'student-leaderboard-league-match-btn', 'student-history-btn']
+        .forEach((id) => assert.equal(board.split(`'${id}'`).length - 1, 1, id));
+    ['view-by-class', 'view-by-league', 'metric-monthly', 'metric-total', 'open-prodigy-btn', 'open-trophy-room-btn']
+        .forEach((id) => assert.ok(board.includes(id), id));
+    const base = { theme: 'x', title: 'T', month: { nameId: 'm', label: 'L' }, league: { pickerId: 'p', matchId: 'q' }, archive: { id: 'a', label: 'A', title: 'B' } };
+    assert.doesNotMatch(questHeaderHtml(base), /qh__deck|qh--decked|qh__crest/);
+    assert.match(questHeaderHtml({ ...base, crest: '<svg></svg>', deck: '<i>d</i>' }), /qh--decked[\s\S]*qh__deck[\s\S]*<i>d<\/i>/);
+    const sw = questSwitchHtml('View', [{ id: 'a1', icon: 'fa-x', label: 'One' }, { id: 'a2', icon: 'fa-y', label: 'Two', more: 'Stars' }]);
+    assert.equal((sw.match(/is-active/g) || []).length, 1);
+    assert.match(sw, /id="a1"[^>]*aria-pressed="true"/);
+    assert.match(sw, /id="a2"[^>]*aria-pressed="false"/);
 });
 
 test('each month of the school year has its own title, sprig and look', () => {

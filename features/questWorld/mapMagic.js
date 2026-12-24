@@ -13,16 +13,13 @@
  *   class (or the leader) still needs to stand there;
  * - hover a realm: the map dims around it like a spotlight;
  * - a lantern of warm light and a trail of dust follow the pointer (full only);
- * - the camera: double-click, pinch, Ctrl + scroll or the buttons to zoom,
- *   drag to look around, the keys + − 0 and the arrows;
  * - footsteps where parties walk (full only).
  *
  * Every moving thing animates transform or opacity, so the compositor does
- * the work. Lite keeps the useful parts (trails, pins, camera) and
+ * the work. Lite keeps the useful parts (trails, pins) and
  * drops the purely decorative ones; reduced motion keeps them still.
  */
 
-import { MAP_ICONS } from '../questArt/mapIcons.mjs';
 import { QUEST_ROAD_STOPS } from '../teamQuestRace.mjs';
 import { WORLD_H, WORLD_W, pointAtProgress } from './worldGeometry.mjs';
 import { REALM_HUES, describeRoadSpot, footstepPlan, measureTrail, nearestOnRoad, realmAt, realmRoadPieces, trailPath, trailPoints } from './mapJourney.mjs';
@@ -30,7 +27,6 @@ import { REALM_HUES, describeRoadSpot, footstepPlan, measureTrail, nearestOnRoad
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const ROAD_NEAR = 18;
 const ROAD_FAR = 26;
-const HINT_KEY = 'gcq-team-quest-map-hint';
 const WISPS = 5;
 
 const pctX = (x) => `${((x / WORLD_W) * 100).toFixed(3)}%`;
@@ -142,12 +138,6 @@ export function mountMapMagic({ root, scene, parties, tier }) {
     const dust = Array.from({ length: 16 }, () => make('span', 'tq-dust', sparks || root));
     let dustIndex = 0;
 
-    const cameraBar = make('div', 'tq-map-camera', frame, `
-        <button type="button" class="tq-map-replay tq-map-camera__btn" data-cam="in" data-hint="Closer" aria-label="Zoom in">${MAP_ICONS.plus}</button>
-        <button type="button" class="tq-map-replay tq-map-camera__btn" data-cam="out" data-hint="Further away" aria-label="Zoom out">${MAP_ICONS.minus}</button>
-        <button type="button" class="tq-map-replay tq-map-camera__btn" data-cam="home" data-hint="The whole map" aria-label="Show the whole map">${MAP_ICONS.whole}</button>`);
-    cameraBar.removeAttribute('aria-hidden');
-    const hint = make('div', 'tq-map-hint', frame);
 
     // The world boxes are 1600 × 900; this scales them to the stage.
     const fitLayers = () => {
@@ -358,13 +348,12 @@ export function mountMapMagic({ root, scene, parties, tier }) {
     };
 
     // ── Pointer: road hover, the lantern and the dust ────────────────────
-    const blocked = (target) => Boolean(target?.closest?.('[data-map-token], .tq-popover, .tq-tip, .tq-map-controls, .tq-map-camera, .tq-route-finish, .tq-map-title'));
+    const blocked = (target) => Boolean(target?.closest?.('[data-map-token], .tq-popover, .tq-tip, .tq-map-controls, .tq-route-finish, .tq-map-title'));
     let moveFrame = 0;
     let lastMove = null;
     let lastRoadCheck = 0;
     let roadTimer = 0;
     let lastDust = { t: 0, x: 0, y: 0 };
-    let dragging = false;
 
     const updatePointer = () => {
         moveFrame = 0;
@@ -377,14 +366,14 @@ export function mountMapMagic({ root, scene, parties, tier }) {
         const full = tier() === 'full';
 
         // The lantern: a pool of warm light held over the map.
-        if (full && !dragging) {
+        if (full) {
             lantern.style.transform = `translate3d(${fx.toFixed(0)}px, ${fy.toFixed(0)}px, 0)`;
             lantern.classList.toggle('is-on', !isBlocked);
         }
 
         // Dust from the pointer's wake.
         const now = performance.now();
-        if (full && !paused && !dragging && !isBlocked && sparks
+        if (full && !paused && !isBlocked && sparks
             && now - lastDust.t > 42 && Math.hypot(fx - lastDust.x, fy - lastDust.y) > 16) {
             const rootRect = root.getBoundingClientRect();
             const x = event.clientX - rootRect.left;
@@ -411,7 +400,7 @@ export function mountMapMagic({ root, scene, parties, tier }) {
     const checkRoad = (event) => {
         if (destroyed) return;
         lastRoadCheck = performance.now();
-        if (root.dataset.peek === 'true' || root.classList.contains('is-journey-show') || blocked(event.target) || focusedKey || dragging) { hideRoadPin(); return; }
+        if (root.dataset.peek === 'true' || root.classList.contains('is-journey-show') || blocked(event.target) || focusedKey) { hideRoadPin(); return; }
         const point = clientToWorld(event.clientX, event.clientY);
         const near = nearestOnRoad(point.x, point.y);
         const limit = pinProgress === null ? ROAD_NEAR : ROAD_FAR;
@@ -434,219 +423,37 @@ export function mountMapMagic({ root, scene, parties, tier }) {
         hideRoadPin();
     });
 
-    // ── The camera ───────────────────────────────────────────────────────
-    const framePoint = (clientX, clientY) => {
-        const rect = frame.getBoundingClientRect();
-        return { x: clientX - rect.left - frame.clientLeft, y: clientY - rect.top - frame.clientTop };
-    };
-    const centre = () => ({ x: (stage.clientWidth || 0) / 2, y: (stage.clientHeight || 0) / 2 });
-    const interactive = (target) => Boolean(target?.closest?.('[data-place], [data-map-token], button, a, .tq-popover, .tq-tip, .tq-map-controls, .tq-map-camera'));
-
-    const syncCameraUi = () => {
-        const { zoom } = camera.state;
-        cameraBar.querySelector('[data-cam="home"]').hidden = zoom <= 1.001;
-        cameraBar.querySelector('[data-cam="in"]').disabled = zoom >= camera.maxZoom - 0.01;
-        cameraBar.querySelector('[data-cam="out"]').disabled = zoom <= 1.001;
-    };
-    syncCameraUi();
-    on(root, 'tq:camera', (event) => {
-        syncCameraUi();
-        if (event.detail?.phase === 'move') hideRoadPin();
-    });
-
-    cameraBar.querySelectorAll('[data-cam]').forEach((button) => {
-        on(button, 'click', (event) => {
-            event.stopPropagation();
-            const c = centre();
-            if (button.dataset.cam === 'in') camera.zoomAt(1.5, c.x, c.y, 'fly');
-            else if (button.dataset.cam === 'out') camera.zoomAt(1 / 1.5, c.x, c.y, 'fly');
-            else camera.home();
-        });
-    });
-
-    // The camera looks around the land only, never the Crystal Sky above it.
-    const onLand = () => root.dataset.view !== 'sky' && !root.classList.contains('is-vista-moving');
-    on(frame, 'dblclick', (event) => {
-        if (interactive(event.target) || root.dataset.scroll !== 'open' || !onLand()) return;
-        event.preventDefault();
-        const p = framePoint(event.clientX, event.clientY);
-        const { zoom } = camera.state;
-        if (zoom >= camera.maxZoom - 0.05) camera.home();
-        else camera.zoomAt(1.8, p.x, p.y, 'fly');
-    });
-
-    // Ctrl + scroll (and a trackpad pinch) zooms; once zoomed in, plain scrolling zooms too.
-    let wheelDelta = 0;
-    let wheelPoint = null;
-    let wheelFrame = 0;
-    on(frame, 'wheel', (event) => {
-        if (root.dataset.scroll !== 'open' || !onLand()) return;
-        const zoomedIn = camera.state.zoom > 1.001;
-        if (!event.ctrlKey && !zoomedIn) return;
-        event.preventDefault();
-        wheelDelta += event.deltaY * (event.ctrlKey ? 0.012 : 0.0018) * (event.deltaMode === 1 ? 16 : 1);
-        wheelPoint = framePoint(event.clientX, event.clientY);
-        if (!wheelFrame) {
-            wheelFrame = requestAnimationFrame(() => {
-                wheelFrame = 0;
-                const factor = Math.exp(-Math.max(-0.6, Math.min(0.6, wheelDelta)));
-                wheelDelta = 0;
-                camera.zoomAt(factor, wheelPoint.x, wheelPoint.y, 'wheel');
-            });
-        }
-    }, { passive: false });
-
-    // Drag to look around (when zoomed in); two fingers pinch.
-    const pointers = new Map();
-    let drag = null;
-    let pinch = null;
-    let swallowClick = false;
-    on(frame, 'pointerdown', (event) => {
-        if (event.button !== 0 || root.dataset.scroll !== 'open' || !onLand()) return;
-        if (event.target.closest('.tq-popover, .tq-map-controls, .tq-map-camera, .tq-tip')) return;
-        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-        if (pointers.size === 2) {
-            const [a, b] = [...pointers.values()];
-            pinch = { distance: Math.hypot(a.x - b.x, a.y - b.y) || 1 };
-            drag = null;
-            return;
-        }
-        if (camera.state.zoom <= 1.001 && event.pointerType === 'mouse') return;
-        drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, samples: [] };
-    });
-    on(frame, 'pointermove', (event) => {
-        if (!pointers.has(event.pointerId)) return;
-        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-        if (pinch && pointers.size === 2) {
-            const [a, b] = [...pointers.values()];
-            const distance = Math.hypot(a.x - b.x, a.y - b.y) || 1;
-            const mid = framePoint((a.x + b.x) / 2, (a.y + b.y) / 2);
-            camera.zoomAt(distance / pinch.distance, mid.x, mid.y, 'drag');
-            pinch.distance = distance;
-            swallowClick = true;
-            return;
-        }
-        if (!drag || drag.id !== event.pointerId || camera.state.zoom <= 1.001) return;
-        const dx = event.clientX - drag.x;
-        const dy = event.clientY - drag.y;
-        if (!drag.moved && Math.hypot(dx, dy) < 5) return;
-        if (!drag.moved) {
-            drag.moved = true;
-            dragging = true;
-            root.classList.add('is-dragging');
-            lantern.classList.remove('is-on');
-            hideRoadPin();
-            try { frame.setPointerCapture(event.pointerId); } catch { /* already released */ }
-        }
-        drag.x = event.clientX;
-        drag.y = event.clientY;
-        const now = performance.now();
-        drag.samples.push({ t: now, dx, dy });
-        while (drag.samples.length && now - drag.samples[0].t > 90) drag.samples.shift();
-        camera.panBy(dx, dy, 'drag');
-    });
-    const endPointer = (event) => {
-        pointers.delete(event.pointerId);
-        if (pointers.size < 2) pinch = null;
-        if (!drag || drag.id !== event.pointerId) return;
-        const finished = drag;
-        drag = null;
-        if (!finished.moved) return;
-        dragging = false;
-        root.classList.remove('is-dragging');
-        swallowClick = true;
-        // A flick keeps the map gliding a little.
-        const span = finished.samples.length > 1 ? finished.samples[finished.samples.length - 1].t - finished.samples[0].t : 0;
-        if (span > 0 && tier() !== 'still') {
-            const vx = finished.samples.reduce((sum, s) => sum + s.dx, 0) / span;
-            const vy = finished.samples.reduce((sum, s) => sum + s.dy, 0) / span;
-            if (Math.hypot(vx, vy) > 0.25) {
-                const state = camera.state;
-                camera.set({ ...state, x: state.x + vx * 220, y: state.y + vy * 220 }, 'coast');
-            }
-        }
-    };
-    on(frame, 'pointerup', endPointer);
-    on(frame, 'pointercancel', endPointer);
-    // A drag must not also click the party or realm it ended on.
-    on(root, 'click', (event) => {
-        if (!swallowClick) return;
-        swallowClick = false;
-        event.stopPropagation();
-        event.preventDefault();
-    }, { capture: true });
-    on(frame, 'pointerdown', () => { swallowClick = false; }, { capture: true });
-
-    on(root, 'keydown', (event) => {
-        if (event.target.closest?.('input, textarea, select, [contenteditable="true"]') || event.ctrlKey || event.metaKey || event.altKey) return;
-        if (!onLand()) return;
-        const c = centre();
-        const zoomedIn = camera.state.zoom > 1.001;
-        const step = 90;
-        const actions = {
-            '+': () => camera.zoomAt(1.5, c.x, c.y, 'fly'),
-            '=': () => camera.zoomAt(1.5, c.x, c.y, 'fly'),
-            '-': () => camera.zoomAt(1 / 1.5, c.x, c.y, 'fly'),
-            0: () => camera.home(),
-            ArrowLeft: () => zoomedIn && camera.panBy(step, 0, 'wheel'),
-            ArrowRight: () => zoomedIn && camera.panBy(-step, 0, 'wheel'),
-            ArrowUp: () => zoomedIn && camera.panBy(0, step, 'wheel'),
-            ArrowDown: () => zoomedIn && camera.panBy(0, -step, 'wheel')
-        };
-        const action = actions[event.key];
-        if (!action) return;
-        if (event.key.startsWith('Arrow') && !zoomedIn) return;
-        event.preventDefault();
-        action();
-    });
-
-    // A first visit says once how to look around.
-    on(frame, 'pointerenter', (event) => {
-        if (tier() === 'still' || root.dataset.scroll !== 'open') return;
-        try {
-            if (sessionStorage.getItem(HINT_KEY)) return;
-            sessionStorage.setItem(HINT_KEY, '1');
-        } catch { return; }
-        const touch = event.pointerType !== 'mouse';
-        hint.innerHTML = touch
-            ? '<span><i class="fas fa-hand-pointer" aria-hidden="true"></i> Pinch to zoom</span><span><i class="fas fa-route" aria-hidden="true"></i> Tap a party to see its journey</span>'
-            : '<span><i class="fas fa-magnifying-glass-plus" aria-hidden="true"></i> Double-click to zoom</span><span><i class="fas fa-hand" aria-hidden="true"></i> Drag to explore</span><span><i class="fas fa-route" aria-hidden="true"></i> Point at the road</span>';
-        hint.classList.add('is-on');
-        later(() => hint.classList.remove('is-on'), 4200);
-    });
+    // When the race's camera moves, the pin under the pointer goes.
+    on(root, 'tq:camera', (event) => { if (event.detail?.phase === 'move') hideRoadPin(); });
 
     // ── Footsteps where a party walks ────────────────────────────────────
+    let stepRound = 0;
     const walk = ({ from, to, delay = 0, duration = 1000, ease = (t) => t, dust = false, max = 26 }) => {
         if (tier() !== 'full' || paused || to - from < 1.2) return;
-        footstepPlan(from, to, { max }).forEach((step) => {
-            const el = document.createElement('i');
-            el.className = `tq-step${step.side < 0 ? ' is-left' : ''}`;
-            el.style.left = `${step.x}px`;
-            el.style.top = `${step.y}px`;
-            el.style.setProperty('--a', `${step.angle}deg`);
-            stepLayer.appendChild(el);
-            const at = delay + duration * timeForShare(ease, step.share);
-            const animation = el.animate(
-                [{ opacity: 0 }, { opacity: 0.9, offset: 0.05 }, { opacity: 0.55, offset: 0.5 }, { opacity: 0 }],
-                { duration: 3200, delay: at, fill: 'both' }
-            );
-            animation.addEventListener('finish', () => el.remove(), { once: true });
-            animation.addEventListener('cancel', () => el.remove(), { once: true });
-            if (!dust) return;
+        const round = stepRound;
+        // Each print is made as the foot falls: a whole race's worth at once would all be moving things.
+        footstepPlan(from, to, { max }).forEach((step) => later(() => {
+            if (round !== stepRound || paused || tier() !== 'full') return;
+            const mark = (name, frames, options) => {
+                const el = document.createElement('i');
+                el.className = name;
+                el.style.left = `${step.x}px`;
+                el.style.top = `${step.y}px`;
+                stepLayer.appendChild(el);
+                const animation = el.animate(frames, { ...options, fill: 'both' });
+                animation.addEventListener('finish', () => el.remove(), { once: true });
+                animation.addEventListener('cancel', () => el.remove(), { once: true });
+                return el;
+            };
+            mark(`tq-step${step.side < 0 ? ' is-left' : ''}`, [{ opacity: 0 }, { opacity: 0.9, offset: 0.05 }, { opacity: 0.55, offset: 0.5 }, { opacity: 0 }], { duration: 3200 })
+                .style.setProperty('--a', `${step.angle}deg`);
             // A runner's foot kicks up a puff that hangs behind.
-            const puff = document.createElement('i');
-            puff.className = 'tq-puff';
-            puff.style.left = `${step.x}px`;
-            puff.style.top = `${step.y}px`;
-            stepLayer.appendChild(puff);
-            const rise = puff.animate([
+            if (dust) mark('tq-puff', [
                 { opacity: 0, transform: 'translate(-50%, -50%) scale(0.3)' },
                 { opacity: 0.85, transform: 'translate(-50%, -80%) scale(0.8)', offset: 0.2 },
                 { opacity: 0, transform: 'translate(-50%, -160%) scale(1.7)' }
-            ], { duration: 900, delay: at, easing: 'ease-out', fill: 'both' });
-            rise.addEventListener('finish', () => puff.remove(), { once: true });
-            rise.addEventListener('cancel', () => puff.remove(), { once: true });
-        });
+            ], { duration: 900, easing: 'ease-out' });
+        }, delay + duration * timeForShare(ease, step.share)));
     };
 
     /** The road flares in the realm's colour as the first party crosses into it. */
@@ -674,6 +481,7 @@ export function mountMapMagic({ root, scene, parties, tier }) {
     const clearLight = () => {
         lights.forEach((light) => { light.animations.forEach((animation) => animation.cancel()); light.els.forEach((el) => el.remove()); });
         lights.clear();
+        stepRound += 1;
         stepLayer.replaceChildren();
     };
     const lightStretch = ({ from, to, duration }) => {
@@ -723,7 +531,11 @@ export function mountMapMagic({ root, scene, parties, tier }) {
             fitLayers();
         },
         setTier() {
-            if (tier() !== 'full') lantern.classList.remove('is-on');
+            if (tier() !== 'full') {
+                lantern.classList.remove('is-on');
+                stepRound += 1;
+                stepLayer.replaceChildren();
+            }
             buildWisps();
         },
         setPaused(next) {
@@ -735,13 +547,12 @@ export function mountMapMagic({ root, scene, parties, tier }) {
             if (destroyed) return;
             destroyed = true;
             cancelAnimationFrame(moveFrame);
-            cancelAnimationFrame(wheelFrame);
             clearTimeout(roadTimer);
             timers.forEach((id) => clearTimeout(id));
             listeners.abort();
             clearWisps();
             clearLight();
-            root.classList.remove('is-party-focus', 'is-dragging');
+            root.classList.remove('is-party-focus');
             root.querySelectorAll('[data-magic]').forEach((el) => el.remove());
         }
     };

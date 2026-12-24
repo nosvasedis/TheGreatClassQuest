@@ -8,9 +8,27 @@
     margin-bottom: clamp(1.25rem, 2.6vw, 2rem);
 }
 
-/* On a computer the whole scroll fits under the app header, rods and buttons included. */
+/* On a computer the map takes all the room under the board: as tall as the window allows, or as
+   wide, rods included. The board above it stays slim. */
 @media (min-width: 1024px) {
-    .tq-board--map .tq-board__race { max-width: max(52rem, calc((100dvh - 15.6rem) * 1.68)); margin-inline: auto; }
+    #class-leaderboard-tab { --tq-around: 17rem; margin-top: -1.2rem; }
+    #class-leaderboard-tab > div:has(.tq-board--map) { max-width: none; }
+    #class-leaderboard-tab > div:has(.tq-board--map) > div:last-child { padding-inline: 0; }
+    .tq-board--map .tq-board__race { width: min(92.5%, max(52rem, calc((100dvh - var(--tq-around)) * 16 / 9))); margin: 0 auto; }
+    .tq-board--map .tq-living-map { max-width: none; margin-block: 1.15rem 0.9rem; }
+
+    /* Fill the screen (features/questWorld/mapStage.js): the map has the window to itself. */
+    body.is-map-full :is(#award-header-atmosphere, #class-leaderboard-tab .qh) { display: none; }
+    body.is-map-full #bottom-nav-bar { visibility: hidden; opacity: 0; }
+    body.is-map-full main { padding: 0; overflow: hidden; }
+    body.is-map-full #bounty-board-container { display: none; }
+    body.is-map-full #class-leaderboard-tab { height: 100dvh; margin: 0; padding: 0; overflow: hidden; }
+    body.is-map-full .tq-board--map .tq-board__race { display: grid; width: 100%; height: 100dvh; place-content: center; }
+    body.is-map-full .tq-board--map .tq-living-map { width: min(92.4vw, calc((100dvh - 3.2rem) * 16 / 9)); margin: 0.5rem 0 0; }
+}
+@media (min-width: 1024px) and (max-height: 850px) {
+    #class-leaderboard-tab { --tq-around: 14.4rem; }
+    #class-leaderboard-tab .qh { min-height: 4.3rem; margin-bottom: 0.6rem; }
 }
 
 .tq-empty {

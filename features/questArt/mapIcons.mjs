@@ -11,7 +11,9 @@ export const MAP_ICONS = Object.freeze({
     steps: icon(`<g transform="translate(7.6 14.8) rotate(12)">${boot}</g><g transform="translate(16.4 8.8) rotate(12) scale(-1 1)">${boot}</g>`),
     plus: icon(line('M12 5.5V18.5M5.5 12H18.5', 3.6)),
     minus: icon(line('M5.5 12H18.5', 3.6)),
-    /** The whole map: a sheet seen corner to corner. */
+    /** And back: the corners fold in again. */
+    smaller: icon(line('M9 4.5V9H4.5M19.5 9H15V4.5M15 19.5V15H19.5M4.5 15H9V19.5', 2.8)),
+    /** The map corner to corner: it fills the screen. */
     whole: icon(line('M4.5 9V4.5H9M15 4.5H19.5V9M19.5 15V19.5H15M9 19.5H4.5V15', 2.8)),
     up: icon(line('M5.5 15L12 8.5L18.5 15', 3.8)),
     down: icon(line('M5.5 9L12 15.5L18.5 9', 3.8)),

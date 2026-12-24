@@ -75,22 +75,8 @@
     100% { background-position: -30% 0; }
 }
 
-.icu-x {
-    position: absolute;
-    top: 0.75rem;
-    right: 0.75rem;
-    z-index: 4;
-    width: 2.3rem;
-    height: 2.3rem;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    color: #fff;
-    background: rgba(10, 7, 26, 0.45);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    transition: transform 0.2s ease, background 0.2s ease;
-}
-.icu-x:hover { transform: rotate(90deg); background: rgba(10, 7, 26, 0.75); }
+.icu-x { position: absolute; top: 0.75rem; right: 0.75rem; z-index: 4; }
+
 
 /* Flip arrows sit beside the lens. */
 .icu-nav {
@@ -122,9 +108,9 @@
     margin-top: 0.2rem;
     padding: 0.28rem 0.85rem;
     border-radius: 9999px;
-    font-size: 0.7rem;
+    font-size: 0.79rem;
     font-weight: 700;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: color-mix(in srgb, var(--icu-tone) 70%, #fff);
     background: color-mix(in srgb, var(--icu-tone) 14%, transparent);
@@ -294,7 +280,7 @@
 /* ── Words ── */
 .icu-pager {
     margin: 0.35rem 0 0;
-    font-size: 0.72rem;
+    font-size: 0.80rem;
     font-weight: 600;
     color: rgba(237, 233, 254, 0.55);
 }
@@ -367,9 +353,9 @@
 .icu-scroll::before { top: -3px; }
 .icu-scroll::after { bottom: -3px; }
 .icu-scroll figcaption {
-    font-size: 0.72rem;
+    font-size: 0.80rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: #9a5b16;
 }
@@ -407,7 +393,7 @@
     box-shadow: 0 0 16px color-mix(in srgb, var(--icu-tone) 55%, transparent);
 }
 .icu-charm-text { display: flex; flex-direction: column; min-width: 0; }
-.icu-charm-text small { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: color-mix(in srgb, var(--icu-tone) 70%, #fff); }
+.icu-charm-text small { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: color-mix(in srgb, var(--icu-tone) 70%, #fff); }
 .icu-charm-text b { font-size: 1rem; color: #fff; }
 .icu-charm-text span { font-size: 0.82rem; line-height: 1.35; color: rgba(237, 233, 254, 0.78); }
 
@@ -428,7 +414,7 @@
     gap: 0.35rem;
     padding: 0.28rem 0.7rem 0.28rem 1.05rem;
     border-radius: 0.35rem 0.8rem 0.8rem 0.35rem;
-    font-size: 0.78rem;
+    font-size: 0.82rem;
     font-weight: 600;
     color: #f3e8d0;
     background: linear-gradient(180deg, #6b4423, #523218);

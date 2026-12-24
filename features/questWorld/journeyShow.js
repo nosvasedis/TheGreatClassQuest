@@ -33,10 +33,16 @@ const MILESTONES = {
  *   crown() (the leader's pennant and the Beyond button come back), show(view, { cut }), wake(progress), veil() (the clouds close over the road), greet(gate), land() (everything as it is now).
  * @returns {{ stop(how?): void, finished: Promise<'whole'|'skipped'|'seen'|'left'> }}
  */
-export function playJourneyShow({ root, frame, tier, magic, scene, plan, parties, title, ending, top = '', sub = '', hero, own = null, stand, enter, race, climb, rise, crown, show, wake, veil, greet, land }) {
+export function playJourneyShow({ root, frame, tier, magic, scene, plan, parties, title, ending, top = '', sub = '', hero, own = null, stand, enter, race, climb, rise, crown, show, wake, veil, greet, land, slow }) {
     const byKey = new Map(parties.map((party) => [party.key, party]));
     const whole = plan.kind === 'whole';
-    const full = tier === 'full';
+    // A machine that cannot keep up goes light while the race runs (watchPace).
+    let full = tier === 'full';
+    /** The show's own camera: it follows closely only on a machine that can. */
+    const camera = {
+        flyToWorld: (...where) => { if (full) scene?.camera?.flyToWorld(...where); },
+        home: (mode) => { if (scene?.camera?.state.zoom > 1.001) scene.camera.home(mode); }
+    };
     const listeners = new AbortController();
     const made = [];
     const ranks = [];
@@ -171,7 +177,7 @@ export function playJourneyShow({ root, frame, tier, magic, scene, plan, parties
     };
     const milestoneCues = () => plan.milestones.flatMap((stop, i) => [
         [stop.sets, () => {
-            if (full) scene?.camera?.flyToWorld(...MILESTONES[stop.id].look, 'focus');
+            camera.flyToWorld(...MILESTONES[stop.id].look, 'focus');
             if (i) magic?.lightStretch({ from: stop.from, to: stop.gate, duration: stop.travel });
         }],
         [stop.at, () => present(stop, i)]
@@ -238,7 +244,7 @@ export function playJourneyShow({ root, frame, tier, magic, scene, plan, parties
         return [
             ...(entrance.warp ? [[entrance.at - BEAT * 2.6, intoTheLight]] : []),
             // The sky is close from its first moment, so the light opens on the Portal's other side.
-            [entrance.at + 60, () => { if (full) leanSky(102); }],
+            [entrance.at + 60, () => leanSky(102)],
             [Math.max(entrance.at + BEAT * 0.8, entrance.opens - BEAT * 2.4), openSky],
             ...entrance.rises.flatMap((one) => [[one.at, () => riseUp(one)], [one.at + one.duration * 0.62, () => bow(one)]]),
             [seen.at + seen.duration + BEAT * 1.8, () => {
@@ -348,8 +354,8 @@ export function playJourneyShow({ root, frame, tier, magic, scene, plan, parties
         const { key, at, up } = plan.own;
         const { to } = byKey.get(key);
         const close = full ? [
-            [at - BEAT * 1.3, () => (up ? leanSky(to) : scene?.camera?.flyToWorld(...Object.values(standsAt(byKey.get(key), false)), 1.6, 'focus'))],
-            [at + BEAT * 5.8, () => (up ? leanSky(null) : scene?.camera?.home('follow'))]
+            [at - BEAT * 1.3, () => (up ? leanSky(to) : camera.flyToWorld(...Object.values(standsAt(byKey.get(key), false)), 1.6, 'focus'))],
+            [at + BEAT * 5.8, () => (up ? leanSky(null) : camera.home('follow'))]
         ] : [];
         return [[at - BEAT * 1.5, hush], [at, ownMoment], ...close];
     };
@@ -380,7 +386,6 @@ export function playJourneyShow({ root, frame, tier, magic, scene, plan, parties
     };
     const cameraCues = () => {
         if (!full || !scene?.camera || !plan.runs.length) return [];
-        const { camera } = scene;
         const { duel } = plan;
         const out = [];
         const leaves = plan.views.find((v) => v.view === 'sky');
@@ -421,7 +426,7 @@ export function playJourneyShow({ root, frame, tier, magic, scene, plan, parties
     };
     /** Beyond the Portal the sky itself comes closer. */
     const leanSky = (reach) => {
-        if (!sky) return;
+        if (!sky || (!full && reach !== null)) return;
         if (reach !== null) {
             const { x, y } = beyondPoint(reach);
             sky.style.transformOrigin = `${(x / 16).toFixed(1)}% ${(y / 9).toFixed(1)}%`;
@@ -448,7 +453,7 @@ export function playJourneyShow({ root, frame, tier, magic, scene, plan, parties
             }],
             [duel.at + BEAT, () => {
                 say(duel.standing ? `Can ${escapeHtml(pair[0].name)} catch ${escapeHtml(pair[1].name)}?` : `${names[0]} or ${names[1]}?`);
-                if (up && full) leanSky((Math.max(100, duel.from.b) + duel.meet) / 2);
+                if (up) leanSky((Math.max(100, duel.from.b) + duel.meet) / 2);
             }],
             [duel.at + BEAT * 5.4, () => say(duel.standing ? 'Almost there…' : 'Neck and neck…')],
             [duel.end - BEAT * 0.6, hush],
@@ -504,7 +509,7 @@ export function playJourneyShow({ root, frame, tier, magic, scene, plan, parties
         ...(whole ? [[startsAt, () => { skipButton.textContent = 'Skip'; }]] : [])
     ].map((cue, i) => [...cue, i]).sort((a, b) => a[0] - b[0] || a[2] - b[2]);
 
-    let frameId = 0;
+    let ticker = 0;
     let music = null;
     let over = false;
     let clock = 0;
@@ -513,7 +518,8 @@ export function playJourneyShow({ root, frame, tier, magic, scene, plan, parties
     const end = (how) => {
         if (over) return;
         over = true;
-        cancelAnimationFrame(frameId);
+        clearInterval(ticker);
+        cancelAnimationFrame(probe);
         listeners.abort();
         music?.stop(how === 'whole' ? 1.2 : 0.25);
         newRanks();
@@ -531,7 +537,7 @@ export function playJourneyShow({ root, frame, tier, magic, scene, plan, parties
         dusk.classList.remove('is-on');
         if (how !== 'whole') {
             magic?.clearLight();
-            if (full && scene?.camera?.state.zoom > 1.001) scene.camera.home('fly');
+            camera.home('fly');
         }
         land(how);
         // The dusk and the last words fade before they are taken away.
@@ -569,18 +575,51 @@ export function playJourneyShow({ root, frame, tier, magic, scene, plan, parties
         if (ready && !over) music = playJourneyMusic(journeyNotes(plan));
     }).catch(quietly('features/questWorld/journeyShow.js'));
 
+    // Now and then a few frames are counted. Twice too slow, and the map goes light at once.
+    const SLOW_FPS = 26;
+    let paceAt = performance.now() + 900;
+    let slowLooks = 0;
+    let probe = 0;
+    const watchPace = () => {
+        paceAt = Infinity;
+        let first = 0;
+        let count = 0;
+        const look = (now) => {
+            if (over) return;
+            if (!first) first = now;
+            else count += 1;
+            if (count < 16 && now - first < 1000) { probe = requestAnimationFrame(look); return; }
+            const slowNow = !root.classList.contains('is-motion-paused') && (count * 1000) / Math.max(1, now - first) < SLOW_FPS;
+            slowLooks = slowNow ? slowLooks + 1 : 0;
+            paceAt = performance.now() + (slowNow ? 350 : 2600);
+            if (slowLooks < 2) return;
+            slowLooks = 0;
+            if (full) {
+                full = false;
+                camera.home('focus');
+                leanSky(null);
+            }
+            slow?.();
+        };
+        probe = requestAnimationFrame(look);
+    };
+
     let before = 0;
     const step = (now) => {
         if (over) return;
-        // A missed moment or a hidden tab makes the show wait, never jump.
-        if (before) clock += Math.min(now - before, 90);
+        // The parties run on real time, so the clock does too: a slow moment never leaves
+        // the words and the music behind them. Out of sight, they and it wait together.
+        if (root.classList.contains('is-motion-paused')) { before = 0; return; }
+        if (before) clock += Math.min(now - before, 1500);
         before = now;
         while (cues.length && cues[0][0] <= clock) cues.shift()[1]();
         music?.at(clock);
         if (clock >= plan.total) { end('whole'); return; }
-        frameId = requestAnimationFrame(step);
+        if (now >= paceAt) watchPace();
     };
-    frameId = requestAnimationFrame(step);
+    // A plain timer, never a frame loop: asking for frames would make the browser restyle
+    // every moving thing on the map each time, work the graphics card does by itself.
+    ticker = setInterval(() => step(performance.now()), 40);
 
     /** Past the road and its milestones, straight to the starting line. */
     const toTheStart = () => {
@@ -592,7 +631,7 @@ export function playJourneyShow({ root, frame, tier, magic, scene, plan, parties
         dusk.classList.add('is-on');
         dusk.classList.remove('is-thin');
         veil();
-        if (full) scene?.camera?.flyToWorld(300, 720, 1.4, 'focus');
+        camera.flyToWorld(300, 720, 1.4, 'focus');
         plan.runs.forEach((run) => { if (!byKey.get(run.key).legs) comeIn(run, true); warmUp(run); });
         say('Ready…');
     };

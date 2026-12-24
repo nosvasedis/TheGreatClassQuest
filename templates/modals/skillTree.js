@@ -24,7 +24,7 @@ export const skillTreeModalHTML = `
                 <span id="skill-tree-class-bg-icon" class="st-sky-sigil"></span>
             </div>
 
-            <button id="skill-tree-close-btn" type="button" class="st-close" aria-label="Close the Ascension Path">
+            <button id="skill-tree-close-btn" type="button" class="gcq-close gcq-close--dark st-close" aria-label="Close the Ascension Path">
                 <i class="fas fa-times"></i>
             </button>
 

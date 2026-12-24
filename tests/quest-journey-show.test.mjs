@@ -251,3 +251,10 @@ test('every place has its own ending: words, look and music, never unkind', () =
     const below = show([party('a', 140), party('b', 60, { mine: true })], null);
     assert.ok(below.plan.heroView === 'sky' && below.plan.own.up === false && below.plan.views.at(-1).view === 'land' && below.plan.views.at(-1).at < below.plan.own.at);
 });
+
+test('the race never runs on a frame loop, which weak computers cannot afford', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const source = await readFile(new URL('../features/questWorld/journeyShow.js', import.meta.url), 'utf8');
+    assert.match(source, /setInterval\(\(\) => step\(performance\.now\(\)\), 40\)/);
+    assert.doesNotMatch(source, /requestAnimationFrame\(step\)/);
+});

@@ -130,13 +130,6 @@ export function clampCamera({ x = 0, y = 0, zoom = 1 } = {}, width, height, maxZ
     };
 }
 
-/** Zooms by `factor` around the frame point (px, py), keeping that spot under it. */
-export function zoomAround(camera, factor, px, py, width, height, maxZoom = CAMERA_LIMITS.max) {
-    const zoom = clamp(camera.zoom * factor, CAMERA_LIMITS.min, maxZoom);
-    const ratio = zoom / camera.zoom;
-    return clampCamera({ zoom, x: px - (px - camera.x) * ratio, y: py - (py - camera.y) * ratio }, width, height, maxZoom);
-}
-
 /** A camera that centres the world point (wx, wy) at `zoom`. */
 export function cameraOn(wx, wy, zoom, width, height, maxZoom = CAMERA_LIMITS.max) {
     const z = clamp(zoom, CAMERA_LIMITS.min, maxZoom);

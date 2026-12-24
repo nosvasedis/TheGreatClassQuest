@@ -218,7 +218,7 @@ export function showHerosChallenge(mode = 'class') {
   tab.classList.remove('hidden');
   tab.classList.add('capture-hc');
   const month = document.getElementById('hero-month-name');
-  if (month) month.textContent = 'August';
+  setQuestHeaderMonth(month, 'August', monthSprigSvg('summer'));
   const leagueBtn = document.getElementById('student-leaderboard-league-picker-btn');
   const nameEl = leagueBtn?.querySelector('.league-bar__pick-name');
   if (nameEl) nameEl.textContent = 'Junior';

@@ -269,7 +269,7 @@ function renderHead(model) {
             <div class="sf-tools">
                 <button type="button" class="sf-icon-btn" data-sf-act="csv" title="Download as a spreadsheet (CSV)" aria-label="Download as a spreadsheet"><i class="fas fa-file-csv" aria-hidden="true"></i></button>
                 <button type="button" class="sf-icon-btn" data-sf-act="print" title="Print, or save as PDF" aria-label="Print or save as PDF"><i class="fas fa-print" aria-hidden="true"></i></button>
-                <button type="button" class="sf-icon-btn sf-close" data-sf-close title="Close (Esc)" aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                <button type="button" class="gcq-close sf-close" data-sf-close title="Close (Esc)" aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
             </div>
         </div>
         <div class="sf-id">

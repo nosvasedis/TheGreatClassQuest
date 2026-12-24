@@ -31,21 +31,15 @@
 .tq-living-map[data-fx='full'] .tq-stage,
 .tq-living-map[data-fx='full'] .tq-world__depth { transition: transform 620ms cubic-bezier(0.2, 0.7, 0.3, 1); }
 
-/* The camera's glides: a flight, a wheel nudge, the coast after a flick; a drag follows the hand. */
+/* The camera's glides (the race and a party's card move it; nobody drags the map). */
 .tq-living-map .tq-stage[data-cam='fly'] { transition: transform 860ms cubic-bezier(0.22, 0.76, 0.25, 1); }
 .tq-living-map .tq-stage[data-cam='follow'] { transition: transform 2600ms cubic-bezier(0.45, 0, 0.25, 1); }
 .tq-living-map .tq-stage[data-cam='focus'] { transition: transform 1150ms cubic-bezier(0.45, 0, 0.25, 1); }
 .tq-living-map .tq-stage[data-cam='glide'] { transition: transform 1900ms cubic-bezier(0.45, 0, 0.3, 1); }
 .tq-living-map .tq-stage[data-cam='track'] { transition: transform 4300ms cubic-bezier(0.45, 0, 0.25, 1); }
-.tq-living-map .tq-stage[data-cam='wheel'] { transition: transform 200ms cubic-bezier(0.2, 0.7, 0.3, 1); }
-.tq-living-map .tq-stage[data-cam='coast'] { transition: transform 560ms cubic-bezier(0.15, 0.7, 0.3, 1); }
 .tq-living-map .tq-stage[data-cam='drag'] { transition: none; }
 
 .tq-living-map__frame { touch-action: pan-y; }
-.tq-living-map.is-zoomed .tq-living-map__frame { touch-action: none; cursor: grab; }
-.tq-living-map.is-dragging .tq-living-map__frame,
-.tq-living-map.is-dragging .tq-living-map__frame * { cursor: grabbing !important; }
-.tq-living-map.is-dragging .tq-living-map__frame { user-select: none; }
 
 /* Cards step aside while the camera moves and return where their party now stands. */
 .tq-living-map .tq-popover,
@@ -1945,7 +1939,7 @@
 .tq-caption[data-honour='onward'] small { color: #cdf0a8; }
 
 /* The stage is theirs: the map's own buttons step aside until it is over. */
-.tq-living-map.is-journey-show :is(.tq-map-controls > *, .tq-map-camera__btn, .tq-skyward, .tq-landward) { opacity: 0; pointer-events: none; transition: opacity 240ms ease; }
+.tq-living-map.is-journey-show :is(.tq-map-controls > *, .tq-skyward, .tq-landward) { opacity: 0; pointer-events: none; transition: opacity 240ms ease; }
 .tq-living-map.is-journey-show :is(.tq-place, .tq-token) { pointer-events: none; }
 .tq-living-map.is-journey-show[data-race='whole'] .tq-token[data-gait] .tq-token__rank { opacity: 0; }
 /* Nothing on the map says who is ahead before the race does. */
@@ -2279,49 +2273,12 @@
 .tq-living-map .tq-token__shadow { scale: var(--tq-counter, 1); }
 .tq-living-map .tq-token__body { transition: transform 240ms cubic-bezier(0.3, 1.5, 0.5, 1), scale 760ms cubic-bezier(0.22, 0.76, 0.25, 1); }
 
-/* The camera buttons and the first-visit hint. */
-.tq-map-camera {
-    position: absolute;
-    top: 50%;
-    right: 1.05rem;
-    z-index: 26;
-    display: flex;
-    flex-direction: column;
-    gap: 0.55rem;
-    transform: translateY(-50%);
-}
-
-.tq-map-camera__btn.tq-map-replay { width: 2.8rem; height: 2.8rem; font-size: 1.3rem; }
-.tq-map-camera__btn[hidden] { display: none; }
-.tq-map-camera__btn:disabled { color: #b98f62; cursor: default; --mb-rim: #a5793a; }
+/* Fill the screen: one button, two drawings. */
+.tq-map-fill[aria-pressed='true'] > :first-child,
+.tq-map-fill[aria-pressed='false'] > :last-child { display: none; }
 
 /* Peeking at another league: its milestones neither light up nor open. */
 .tq-living-map[data-peek='true'] :is(.tq-place, .tq-route-finish__button) { pointer-events: none; }
-
-.tq-map-hint {
-    position: absolute;
-    bottom: 1.1rem;
-    left: 50%;
-    z-index: 26;
-    display: flex;
-    gap: 1rem;
-    padding: 0.5rem 1rem;
-    border: 2px solid var(--mb-edge);
-    border-radius: 999px;
-    color: var(--mb-ink);
-    background: var(--mb-face);
-    box-shadow: var(--mb-lift);
-    font-size: 0.92rem;
-    font-weight: 700;
-    white-space: nowrap;
-    opacity: 0;
-    pointer-events: none;
-    transform: translate(-50%, 0.6rem);
-    transition: opacity 360ms ease, transform 360ms cubic-bezier(0.3, 1.4, 0.5, 1);
-}
-
-.tq-map-hint.is-on { opacity: 1; transform: translate(-50%, 0); }
-.tq-map-hint i { margin-right: 0.3rem; color: #ffd76a; }
 
 /* Rolling up for the general view: the colours drain back to ink, the scroll
    rolls onto its rods, the cord is tied and the seal pressed on again. */
@@ -2330,15 +2287,12 @@
 
 /* The map's buttons are not painted on the paper: once the rolls rest and the
    plaque hangs they rise in one after the other, and they fold away before the scroll rolls up. */
-.tq-map-controls > *, .tq-map-camera__btn { transition: opacity 320ms ease var(--in, 0ms), translate 460ms cubic-bezier(0.3, 1.3, 0.5, 1) var(--in, 0ms), transform 150ms ease, box-shadow 150ms ease, filter 150ms ease; }
+.tq-map-controls > * { transition: opacity 320ms ease var(--in, 0ms), translate 460ms cubic-bezier(0.3, 1.3, 0.5, 1) var(--in, 0ms), transform 150ms ease, box-shadow 150ms ease, filter 150ms ease; }
 .tq-map-controls > :nth-child(1) { --in: 320ms; }
 .tq-map-controls > :nth-child(2) { --in: 400ms; }
 .tq-map-controls > :nth-child(n + 3) { --in: 480ms; }
-.tq-map-camera__btn:nth-child(1) { --in: 440ms; }
-.tq-map-camera__btn:nth-child(2) { --in: 510ms; }
-.tq-map-camera__btn:nth-child(3) { --in: 580ms; }
-.tq-living-map:not(.is-settled) :is(.tq-map-controls, .tq-map-camera) { pointer-events: none; }
-.tq-living-map:not(.is-settled) :is(.tq-map-controls > *, .tq-map-camera__btn) { --in: 0ms; opacity: 0; translate: 0 0.8rem; transition-duration: 180ms; }
+.tq-living-map:not(.is-settled) .tq-map-controls { pointer-events: none; }
+.tq-living-map:not(.is-settled) .tq-map-controls > * { --in: 0ms; opacity: 0; translate: 0 0.8rem; transition-duration: 180ms; }
 
 /* The glow along the road belongs to the parties: it comes up as they set off. */
 .tq-magic { transition: opacity 700ms ease 200ms; }

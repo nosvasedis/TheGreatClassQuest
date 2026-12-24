@@ -125,6 +125,7 @@ export function refreshWeatherCardInPlace(card, theme, scene, { reading = null, 
     setText('.weather-temp', theme.temp || '--°C');
     setText('.weather-cond', theme.weatherText || '');
     card.classList.toggle('weather-night', !!theme.isNight);
+    card.classList.toggle('weather-card--offline', !!theme.offline);
     const glyphEl = card.querySelector('.weather-glyph');
     const glyph = weatherGlyphSvg(scene, { moonPhase: moonPhase(now.getTime()) });
     const glyphKey = hashText(glyph);
@@ -154,7 +155,7 @@ export function getWeatherCardHtml(theme, scene, { reading = null, sun = {}, qui
     const key = sceneLayoutKey(sky, 'card');
     const glyph = weatherGlyphSvg(sky, { moonPhase: moonPhase(now.getTime()) });
     return `
-            <div class="vibrant-card h-span-4 weather-card weather-card--v2 weather-card--v3${extraClass ? ` ${extraClass}` : ''} ${theme.weatherBg || 'w-day'}${theme.isNight ? ' weather-night' : ''}${theme.intensity ? ` weather-${theme.intensity}` : ''}">
+            <div class="vibrant-card h-span-4 weather-card weather-card--v2 weather-card--v3${extraClass ? ` ${extraClass}` : ''} ${theme.weatherBg || 'w-day'}${theme.isNight ? ' weather-night' : ''}${theme.offline ? ' weather-card--offline' : ''}${theme.intensity ? ` weather-${theme.intensity}` : ''}">
                 <div class="wx-card-sky" aria-hidden="true">
                     <div class="wx-clouds wx-clouds--card" data-wx-key="c:${key}">${buildCloudsHtml(sky, 'card')}</div>
                     <div class="wx-stage wx-stage--card" data-wx-key="f:${key}">${buildWeatherFxHtml(sky, 'card')}</div>

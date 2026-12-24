@@ -240,7 +240,7 @@ function ensureShell() {
                     </div>
                 </div>
                 <div class="gh-thermo" role="img" aria-label="Class health"></div>
-                <button type="button" class="gh-close" aria-label="Close the Class Greenhouse"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                <button type="button" class="gcq-close gh-close" aria-label="Close the Class Greenhouse"><i class="fas fa-xmark" aria-hidden="true"></i></button>
             </header>
             <nav class="gh-tabs" role="tablist" aria-label="Greenhouse sections"></nav>
             <div class="gh-stage">

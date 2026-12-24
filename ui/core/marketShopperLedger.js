@@ -363,6 +363,7 @@ export function populateShopStudentPicker(validStudents) {
     const sel = el('shop-student-select');
     if (!sel) return;
     const previousValue = sel.value;
+    const before = ledgerStudents.map(s => s.id).join('|');
     ledgerStudents = (validStudents || []).map(s => ({ id: s.id, name: s.name || '', avatar: s.avatar || '' }));
 
     sel.innerHTML = '';
@@ -380,7 +381,8 @@ export function populateShopStudentPicker(validStudents) {
     const shouldRestore = previousValue && ledgerStudents.some(s => s.id === previousValue);
     sel.value = shouldRestore ? previousValue : '';
     syncShopperTill();
-    if (openHost) setOpen(false, { focus: false, host: openHost });
+    // The Market refreshes often while its data arrives: an open ledger folds only for another class.
+    if (openHost && before !== ledgerStudents.map(s => s.id).join('|')) setOpen(false, { focus: false, host: openHost });
 }
 
 /** A shopper picked from the keeper's ledger: his purse plank gives a little bump. */

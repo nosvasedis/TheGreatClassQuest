@@ -79,7 +79,7 @@
 .tq-living-map[data-view='sky'] .tq-stage { translate: 0 100%; visibility: hidden; }
 .tq-living-map.is-vista-moving .tq-stage { visibility: visible; }
 .tq-living-map.is-vista-moving :is(.tq-stage, .tq-skyrealm, .tqs-far) { will-change: translate; }
-.tq-living-map:is([data-view='sky'], .is-vista-moving) :is(.tq-map-camera, .tq-map-hint, .tq-lantern-light, .tq-dust) { visibility: hidden; }
+.tq-living-map:is([data-view='sky'], .is-vista-moving) :is(.tq-lantern-light, .tq-dust) { visibility: hidden; }
 .tq-living-map.is-vista-moving :is(.tq-popover, .tq-tip) { visibility: hidden; }
 
 .tqs-far,

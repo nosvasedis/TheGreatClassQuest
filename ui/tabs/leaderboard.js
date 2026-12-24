@@ -17,6 +17,7 @@ import { getNormalizedPercentForScore } from '../../features/assessmentConfig.js
 import { monthSprigSvg } from '../../features/questArt/mapTitle.mjs';
 import { IDLE_MAP_NOTE } from '../../features/questArt/mapIcons.mjs';
 import { setQuestHeaderMonth } from './questHeader.mjs';
+import { emptyStateHtml } from '../emptyStateView.mjs';
 import { playPlaceSound } from '../../features/questWorld/placeSounds.js';
 import { getQuestRaceShowing, initializeLivingQuestMap, renderLeagueMapInto, renderSealedLeagueMapInto, rollUpLivingQuestMap } from '../../features/worldMap.js';
 import { getLiveYearGoldFromAppState } from '../../utils/yearGold.js';
@@ -691,21 +692,17 @@ export async function renderStudentLeaderboardTab({ freshVisit = false, classCha
 
     // Match Team Quest: always refresh ribbon month (static HTML placeholder e.g. "February"
     // would otherwise survive until after a league is chosen).
-    const heroMonthNameEl = document.getElementById('hero-month-name');
-    if (heroMonthNameEl) {
-        const monthName = new Date().toLocaleString('en-US', { month: 'long' });
-        heroMonthNameEl.textContent = monthName;
-    }
+    setQuestHeaderMonth(document.getElementById('hero-month-name'), new Date().toLocaleString('en-US', { month: 'long' }), monthSprigSvg());
 
     const league = getLeaderboardEffectiveLeague();
     if (!league) {
-        await clearHeroStandingsList(list, `<div class="hcs-empty"><i class="fas fa-shield-halved" aria-hidden="true"></i><p>Choose a Quest League to see its heroes.</p></div>`, seq);
+        await clearHeroStandingsList(list, emptyStateHtml({ icon: 'fa-shield-halved', title: 'Choose a Quest League', line: 'Pick a league above to see its heroes.', size: 'lg' }), seq);
         return;
     }
 
     const classesInLeague = state.get('allSchoolClasses').filter(c => c.questLevel === league);
     if (classesInLeague.length === 0) {
-        await clearHeroStandingsList(list, `<div class="hcs-empty"><i class="fas fa-flag" aria-hidden="true"></i><p>No classes in this Quest League yet.</p></div>`, seq);
+        await clearHeroStandingsList(list, emptyStateHtml({ icon: 'fa-flag', title: 'No classes here yet', line: 'Nobody plays in this Quest League. Pick another one above.', size: 'lg' }), seq);
         return;
     }
 

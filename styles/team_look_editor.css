@@ -27,7 +27,7 @@
     font-size: 1.9rem; background: rgba(255, 255, 255, 0.92); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 .tle__title { font-size: 1.7rem; line-height: 1.1; min-width: 0; overflow-wrap: anywhere; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.2); }
-.tle__label { margin: 0.2rem 0 0; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #64748b; }
+.tle__label { margin: 0.2rem 0 0; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #64748b; }
 .tle__input {
     width: 100%; padding: 0.7rem 1rem; border-radius: 1rem; font: 600 1.15rem 'Fredoka', sans-serif; color: #1e293b;
     border: 2px solid #e2e8f0; background: #fff; user-select: text;
@@ -43,3 +43,4 @@
 .tle__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.4rem; }
 .tle__gap { flex: 1; }
 @media (prefers-reduced-motion: reduce) { .tle, .tle__card { animation: none; } }
+@media (max-width: 480px) { .tle__foot { flex-wrap: nowrap; } .tle__foot button { padding-inline: 0.8rem; } }

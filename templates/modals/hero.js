@@ -161,7 +161,7 @@ export const heroModalsHTML = `
                     </button>
                 </div>
 
-                <button type="button" id="hero-chronicle-close-btn" class="hc-close" aria-label="Close Hero's Chronicle">
+                <button type="button" id="hero-chronicle-close-btn" class="gcq-close gcq-close--dark hc-close" aria-label="Close Hero's Chronicle">
                     <i class="fas fa-times" aria-hidden="true"></i>
                 </button>
             </header>
@@ -326,7 +326,7 @@ export const heroModalsHTML = `
                     <p class="ph-frieze__sub">One crown for every month this school year</p>
                 </div>
                 <div id="prodigy-nav-container" class="ph-nav"></div>
-                <button type="button" id="prodigy-close-btn" class="ph-close" aria-label="Close Hall of Prodigies">
+                <button type="button" id="prodigy-close-btn" class="gcq-close ph-close" aria-label="Close Hall of Prodigies">
                     <i class="fas fa-xmark" aria-hidden="true"></i>
                 </button>
             </header>

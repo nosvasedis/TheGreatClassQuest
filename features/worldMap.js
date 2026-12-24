@@ -1,4 +1,5 @@
 // features/worldMap.js
+import { isMapFull, setMapFull, syncMapStage } from './questWorld/mapStage.js';
 import { cubicBezier, assignStableMapLanes, getRoutePoint } from './questWorld/mapRouteCore.mjs';
 import { quietly } from '../utils/runtimeMetrics.js';
 import '../styles/quest_ranks.css';
@@ -173,9 +174,15 @@ function readStoredFxPreference() {
     try { return sessionStorage.getItem(FX_CHOICE_STORAGE_KEY); } catch { return null; }
 }
 
-// What the frame-rate check decided on this page load only, so a reload
-// (or a laptop plugged back in) tries the full world again.
+// What the frame-rate check decided. Lite is kept for the rest of the day, so the next
+// lesson's race starts smoothly; tomorrow (or a laptop plugged back in) tries the full world again.
+const SLOW_DAY_KEY = 'gcq-team-quest-map-slow-day';
+const dayStamp = () => new Date().toDateString();
 const autoFx = { lite: false, calm: false };
+try { autoFx.lite = localStorage.getItem(SLOW_DAY_KEY) === dayStamp(); } catch { /* private mode */ }
+function rememberSlowToday() {
+    try { localStorage.setItem(SLOW_DAY_KEY, dayStamp()); } catch { /* private mode */ }
+}
 function readCalmPreference() {
     return autoFx.calm && readStoredFxPreference() !== 'full';
 }
@@ -189,8 +196,8 @@ function shouldUseLiteMapFx() {
     try {
         const nav = navigator;
         if (nav.connection?.saveData) return true;
-        if (Number(nav.deviceMemory) > 0 && Number(nav.deviceMemory) <= 2) return true;
-        if (Number(nav.hardwareConcurrency) > 0 && Number(nav.hardwareConcurrency) <= 2) return true;
+        if (Number(nav.deviceMemory) > 0 && Number(nav.deviceMemory) <= 4) return true;
+        if (Number(nav.hardwareConcurrency) > 0 && Number(nav.hardwareConcurrency) <= 4) return true;
     } catch { /* not available */ }
     return false;
 }
@@ -479,6 +486,9 @@ export function generateLeagueMapHtml(classes, options = {}) {
                 <button type="button" class="tq-map-replay" data-map-replay data-hint="Replay the journey" aria-label="Replay the journey">
                     ${MAP_ICONS.steps}
                 </button>
+                <button type="button" class="tq-map-replay tq-map-fill" data-map-fill data-hint="Fill the screen" aria-label="Fill the screen" aria-pressed="false">
+                    ${MAP_ICONS.whole}${MAP_ICONS.smaller}
+                </button>
                 ${renderChronicleButton(parts.count)}
             </div>
         </div>
@@ -692,6 +702,7 @@ export function getActiveLivingQuestMap() {
 export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false, peeking = false, viewer = null } = {}) {
     activeLivingMapController?.destroy?.();
     activeLivingMapController = null;
+    if (!scope) syncMapStage(false);
 
     const root = scope?.querySelector?.('[data-living-quest-map]');
     const frame = root?.querySelector('.tq-living-map__frame');
@@ -1337,7 +1348,8 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
                 positionTokens();
                 updateExploration(ahead);
                 if (how === 'skipped') setView(plan.endView, { rise: false, during: true });
-            }
+            },
+            slow: goLighter
         });
         show = playing;
         mapMemory.showing = { league: leagueKey, viewer: viewer?.id || '', finished: playing.finished };
@@ -1560,7 +1572,21 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
         syncTilt();
         scene?.setTier(sceneTier());
         magic?.setTier();
-        positionTokens();
+        // In a race the parties stand where the race has them.
+        if (!show) positionTokens();
+    };
+
+    /** One step down: full to lite, then lite to calm. The race asks for it too, while it runs. */
+    const goLighter = () => {
+        if (destroyed || readStoredFxPreference()) return;
+        if (root.dataset.fx !== 'lite') {
+            autoFx.lite = true;
+            rememberSlowToday();
+            applyFx('lite');
+        } else {
+            autoFx.calm = true;
+            root.dataset.calm = '1';
+        }
     };
 
     // Watch the frame rate once the parties have settled. Only a machine that
@@ -1588,14 +1614,9 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
             slowSamples += 1;
             if (slowSamples < 2) { later(probeFrameRate, 1200); return; }
             slowSamples = 0;
-            if (root.dataset.fx !== 'lite') {
-                autoFx.lite = true;
-                applyFx('lite');
-                later(probeFrameRate, 2500);
-            } else {
-                autoFx.calm = true;
-                root.dataset.calm = '1';
-            }
+            const calm = root.dataset.fx === 'lite';
+            goLighter();
+            if (!calm) later(probeFrameRate, 2500);
         };
         requestAnimationFrame(tick);
     };
@@ -2022,6 +2043,37 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
         });
     }
 
+    // The whole screen for the map, and back (Esc or F).
+    const fillButton = root.querySelector('[data-map-fill]');
+    const nameFill = () => {
+        if (!fillButton) return;
+        const full = isMapFull();
+        const words = full ? 'Back to normal size' : 'Fill the screen';
+        fillButton.setAttribute('aria-pressed', String(full));
+        fillButton.setAttribute('aria-label', words);
+        fillButton.dataset.hint = words;
+    };
+    const fill = (next) => {
+        // Never while a race runs or the scroll is moving: a new size would end it.
+        if (show || !root.classList.contains('is-settled')) return;
+        closePopover();
+        setMapFull(next);
+        nameFill();
+    };
+    nameFill();
+    if (fillButton) on(fillButton, 'click', (event) => { event.stopPropagation(); fill(!isMapFull()); });
+    on(document, 'fullscreenchange', nameFill);
+    on(document, 'keydown', (event) => {
+        if (offscreen || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+        const key = event.key.toLowerCase();
+        if (key !== 'f' && !(key === 'escape' && isMapFull())) return;
+        // A window or a party's book over the map comes first.
+        if (openToken || document.querySelector('.fixed.inset-0:not(.hidden)[id$="modal"]')) return;
+        event.preventDefault();
+        fill(key === 'f' ? !isMapFull() : false);
+    });
+
     on(document, 'visibilitychange', () => {
         pageHidden = document.hidden;
         updateMotionState();
@@ -2060,8 +2112,9 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
         // The finials stand a little proud of the map at both ends.
         const margin = 18;
         const fromTop = rect.top - view.top;
+        // The map itself in sight is enough: the board above it is never pushed out for a finial.
         const offset = rect.height + margin * 2 <= view.height
-            ? Math.max(0, fromTop + rect.height + margin - view.height)
+            ? Math.max(0, fromTop + rect.height - view.height)
             : fromTop - margin;
         const top = Math.min(scroller.scrollHeight - scroller.clientHeight, Math.max(0, scroller.scrollTop + offset));
         if (Math.abs(top - scroller.scrollTop) < 8) return;
@@ -2071,6 +2124,9 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
     const intersectionObserver = new IntersectionObserver((entries) => {
         const entry = entries[0];
         offscreen = !entry?.isIntersecting;
+        // The map has the window to itself only while it is on show.
+        syncMapStage(!offscreen || Boolean(entry?.boundingClientRect.width));
+        nameFill();
         // Leaving the tab rolls the map back up, so the next visit opens it again.
         if (offscreen && entry && !entry.boundingClientRect.width && !reducedMotionQuery.matches) {
             show?.stop();
@@ -2165,6 +2221,7 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
                 setIdleNote(root, note);
                 return rollingUp;
             }
+            syncMapStage(false);
             show?.stop();
             closePopover();
             hideTip({ now: true });

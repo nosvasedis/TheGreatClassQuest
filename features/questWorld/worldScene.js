@@ -35,7 +35,7 @@ import {
     scenePlan
 } from './worldGeometry.mjs';
 import { QUEST_MAP_ZONES } from '../questMapZones.mjs';
-import { CAMERA_LIMITS, cameraOn, clampCamera, zoomAround } from './mapJourney.mjs';
+import { CAMERA_LIMITS, cameraOn, clampCamera } from './mapJourney.mjs';
 import { applySkyScene, computeSkyScene, getSkyScene, getLastSkyReading } from '../skyWeatherStage.js';
 import { BOLT_PATHS } from '../skyWeatherArt.js';
 import { seededRandom } from '../skyWeather.mjs';
@@ -485,7 +485,7 @@ export function mountQuestWorld(root, { tier = 'full' } = {}) {
     // the layers glides between targets on the compositor (quest_world.css),
     // so the main thread does almost nothing while the mouse moves.
     const PARALLAX_STEP_MS = 110;
-    const CAMERA_MS = { follow: 2600, focus: 780, track: 4300, fly: 860, wheel: 200, coast: 560, drag: 0 };
+    const CAMERA_MS = { follow: 2600, focus: 780, track: 4300, fly: 860, drag: 0 };
     const pointer = { x: 0, y: 0 };
     let parallaxTimer = 0;
     let frameRect = null;
@@ -557,7 +557,7 @@ export function mountQuestWorld(root, { tier = 'full' } = {}) {
         root.dispatchEvent(new CustomEvent('tq:camera', { detail: { phase, camera: { ...camera } } }));
     };
 
-    /** Moves the camera; `mode` picks the glide (fly, wheel, coast) or none (drag). */
+    /** Moves the camera; `mode` picks the glide (fly, focus, follow) or none (drag). */
     const setCamera = (next, mode = 'fly') => {
         const { width, height } = stageSize();
         const target = clampCamera(next, width, height, maxZoom());
@@ -610,16 +610,6 @@ export function mountQuestWorld(root, { tier = 'full' } = {}) {
         get state() { return { ...camera }; },
         get maxZoom() { return maxZoom(); },
         set: (next, mode) => { cameraFocus = false; return setCamera(next, mode); },
-        zoomAt(factor, px, py, mode = 'wheel') {
-            cameraFocus = false;
-            const { width, height } = stageSize();
-            return setCamera(zoomAround(camera, factor, px, py, width, height, maxZoom()), mode);
-        },
-        panBy(dx, dy, mode = 'drag') {
-            if (!zoomed()) return { ...camera };
-            cameraFocus = false;
-            return setCamera({ ...camera, x: camera.x + dx, y: camera.y + dy }, mode);
-        },
         flyToWorld(wx, wy, zoom = 1.6, mode = 'fly') {
             const { width, height } = stageSize();
             return setCamera(cameraOn(wx, wy, zoom, width, height, maxZoom()), mode);

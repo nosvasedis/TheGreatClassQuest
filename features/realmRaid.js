@@ -9,7 +9,7 @@ import { quietly } from '../utils/runtimeMetrics.js';
 import '../styles/realm_raid_card.css';
 import * as state from '../state.js';
 import * as utils from '../utils.js';
-import { db, doc, getDoc, getDocs, collection, query, where, onSnapshot, runTransaction, serverTimestamp } from '../firebase.js';
+import { db, doc, getDoc, setDoc, getDocs, collection, query, where, onSnapshot, runTransaction, serverTimestamp } from '../firebase.js';
 import { getAwardLogMonthlyStarCredit } from './awardLogReasonMeta.js';
 import { getLiveYearGold, getLiveYearGoldContextFromState } from '../utils/yearGold.js';
 import { quizPrizeCandidates } from './quizRewardsCore.mjs';
@@ -242,6 +242,50 @@ export function raidPill(v = view) {
     return { eyebrow: 'Realm Raid', title: status.legendary ? 'Legendary victory!' : status.broken ? 'Victory!' : 'The shield held', tag, won: status.broken };
 }
 
+// ─── The Home chip's ✕ ──────────────────────────────────────────────────────
+
+// Once a raid is over its teacher can put the chip away. Remembered per teacher and raid on their own
+// teacher_metadata doc (raidChipClosed), so it follows them to every computer; localStorage keeps a copy.
+const CHIP_KEY = (uid) => `gcq.realmRaid.chipClosed.${uid}`;
+let chip = { uid: '', closed: '', ready: false };
+
+/** Asks once per teacher, and only when a raid is over, which chip they last put away. */
+function readChip() {
+    const uid = state.get('currentUserId') || '';
+    if (view?.raid.phase !== 'aftermath' || !uid || chip.uid === uid) return;
+    let closed = '';
+    try { closed = localStorage.getItem(CHIP_KEY(uid)) || ''; } catch { /* private mode: Firestore still knows */ }
+    const mine = { uid, closed, ready: closed === view.raid.raidId };
+    chip = mine;
+    if (mine.ready) return;
+    getDoc(doc(db, 'teacher_metadata', uid))
+        .then((snap) => { if (!mine.closed) mine.closed = snap.data()?.raidChipClosed || ''; })
+        .catch((error) => console.warn('Realm Raid chip choice unavailable:', error?.code || error?.message))
+        .finally(() => { mine.ready = true; if (chip === mine) emit(); });
+}
+
+/** The chip may carry its ✕: the raid is over. */
+export function canCloseRaidChip() {
+    return view?.raid.phase === 'aftermath';
+}
+
+/** Put away by this teacher (or not known yet, so it never appears only to vanish). */
+export function isRaidChipClosed() {
+    if (!canCloseRaidChip()) return false;
+    return chip.uid !== state.get('currentUserId') || !chip.ready || chip.closed === view.raid.raidId;
+}
+
+export function closeRaidChip() {
+    const uid = state.get('currentUserId');
+    if (!uid || !canCloseRaidChip()) return;
+    const { raidId } = view.raid;
+    chip = { uid, closed: raidId, ready: true };
+    try { localStorage.setItem(CHIP_KEY(uid), raidId); } catch { /* private mode */ }
+    setDoc(doc(db, 'teacher_metadata', uid), { raidChipClosed: raidId }, { merge: true })
+        .catch((error) => console.warn('Realm Raid chip choice not saved:', error?.code || error?.message));
+    emit();
+}
+
 /** Calls back with the latest view whenever it changes. Returns an unsubscribe. */
 export function subscribeRaid(callback) {
     listeners.add(callback);
@@ -456,6 +500,7 @@ function evaluate() {
     watchRecord(raid);
     if (raid) ensureRaidLogs(raid, now);
     view = raid ? buildRaidView(raid, now) : null;
+    readChip();
     emit();
     checkStory();
     if (Date.now() - startedAt < SETTLE_MS) { schedule(SETTLE_MS); return; }
@@ -540,7 +585,8 @@ export async function openRealmRaid(options = {}) {
         hall.catch(() => {});
         // The hall is drawn behind the film before the film fades, so the two meet without a gap.
         let opened = null;
-        const open = async (behind) => (await hall).openRaidHall({ ...options, behind });
+        const opener = document.activeElement; // the film rests the app, which would forget it
+        const open = async (behind) => (await hall).openRaidHall({ ...options, behind, opener });
         if (!options.raidId || options.raidId === getRaidView()?.raid?.raidId) {
             const { playDueCutscene } = await import('./raidCutscenes.js');
             await playDueCutscene({ onLeave: () => (opened = open(true)) }).catch((error) => console.warn('Realm Raid story failed:', error));

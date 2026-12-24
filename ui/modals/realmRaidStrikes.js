@@ -279,7 +279,7 @@ function centre(root, el) {
 /** The middle of a class's pane of glass (or Eldhorn's heart, when it has none). */
 function targetFor(root, classId) {
     const pane = root.querySelector(`.rr-worldbox [data-shard="${CSS.escape(classId)}"]`);
-    const el = pane?.querySelector('.eld-pane__logo') || pane?.querySelector('.eld-pane__dark') || root.querySelector('.eld-stage');
+    const el = pane?.querySelector('.eld-pane__logo') || pane?.querySelector('.eld-pane__dark') || pane || root.querySelector('.eld-stage');
     return { ...centre(root, el), pane };
 }
 

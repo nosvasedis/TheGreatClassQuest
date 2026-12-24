@@ -13,7 +13,7 @@
 .eld-stage__shield { position: absolute; inset: 0; pointer-events: none; }
 
 .eld-stag { position: relative; aspect-ratio: 1000 / 1080; }
-.eld-stag img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.eld-stag :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
 .eld-stag__body { transform-origin: 50% 100%; animation: eld-breathe 6s ease-in-out infinite; }
 .eld-stag__headbox { position: absolute; inset: 0; transform-origin: 50% 58%; transition: transform 1.4s cubic-bezier(.4, 0, .2, 1); }
 .eld-stag__antlers, .eld-stag__head, .eld-stag__lids, .eld-stag__crown { animation: eld-nod 6s ease-in-out infinite; }
@@ -28,7 +28,7 @@
 @keyframes eld-blink { 0%, 96% { opacity: 0; } 97%, 99% { opacity: 1; } 100% { opacity: 0; } }
 
 /* The shield of glass */
-.eld-shield { display: block; width: 100%; height: 100%; overflow: visible; }
+.eld-shield { position: relative; display: block; width: 100%; height: 100%; overflow: visible; }
 .eld-pane { transform-box: view-box; transform-origin: 50% 50%; transition: transform 1.6s cubic-bezier(.16, .8, .3, 1), opacity 1.2s ease; }
 .eld-pane__dark { opacity: .34; }
 .eld-pane__lit { transform-box: view-box; transform-origin: 50% 50%; transform: scale(var(--k)); transition: transform 1.1s cubic-bezier(.2, .8, .2, 1); }

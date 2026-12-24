@@ -24,7 +24,8 @@
 /** A raid is one school week, Monday to Friday: five turns. No lessons are held at weekends. */
 export const RAID_LENGTH_DAYS = 5;
 export const RAID_HERALD_DAYS = 7;
-export const RAID_AFTERMATH_DAYS = 10;
+/** The result stays on Home (and the projector) this long after the last raid day, then leaves by itself. */
+export const RAID_AFTERMATH_DAYS = 5;
 /** A shard asks for this much of a class's normal Team Quest pace. */
 export const RAID_EFFORT = 0.8;
 /** Team Quest base pace per hero per month (utils.calculateMonthlyClassGoalForDate). */

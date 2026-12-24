@@ -133,7 +133,7 @@ Three times a year the whole school stops racing and fights together. **Eldhorn*
 | **The Carnival Raid** | The last school week before Clean Monday |
 | **The Summer Raid** | The first week of June, or earlier if the school year closes before it ends |
 
-A week before, a **Realm Raid** pill appears on Home ("Eldhorn arrives in 5 days"). It stays for ten days after the raid with the result. A small gold dot on it means there is a new story to watch. On the projector the remote gets a shield button, and the deck has a Realm Raid card.
+A week before, a **Realm Raid** pill appears on Home ("Eldhorn arrives in 5 days"). It stays for five days after the raid with the result, then leaves by itself. Once the raid is over you can also put it away with its ✕; the app remembers that for you on every computer. A small gold dot on it means there is a new story to watch. On the projector the remote gets a shield button, and the deck has a Realm Raid card.
 
 **The shield is fair by design.** It is a ring of glass with one **shard** per class. A shard's size is what that class's own Team Quest map expects from it in its raid lessons, at 80%: heroes × raid lessons × the class's normal stars per lesson. A class of 8 that meets once has a small shard; a class of 16 that meets twice has a big one. The same normal, good week breaks either of them. Leagues don't change it, and a cancelled lesson or a holiday shrinks the shard.
 

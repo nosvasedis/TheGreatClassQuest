@@ -2,6 +2,7 @@
 // that comes down out of the header (ui/classSky.js, loaded on first use with its stylesheet).
 import * as state from '../state.js';
 import { showToast } from './effects.js';
+import { HEADER_ICON_GENERAL } from './headerIcons.mjs';
 
 let headerListenersWired = false;
 let lastShownClassId;
@@ -32,7 +33,7 @@ export function syncHeaderClassSelector() {
     const follow = !ahead && state.get('classFollowSchedule');
 
     if (!classId) {
-        logoEl.textContent = '🏫';
+        logoEl.innerHTML = HEADER_ICON_GENERAL;
         textEl.textContent = 'General';
         btn.title = follow ? 'General view, following the schedule' : 'General view. Press to change class';
     } else {

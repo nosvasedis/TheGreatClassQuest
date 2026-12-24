@@ -3,6 +3,17 @@
 import { resolveSkyScene } from '../../features/skyWeather.mjs';
 import { buildCloudsHtml } from '../../features/skyWeatherArt.js';
 import { DESKTOP_PINS, drapeHtml } from '../../ui/headerDrape.mjs';
+import {
+    HEADER_ICON_BOOK,
+    HEADER_ICON_CHEVRON,
+    HEADER_ICON_DRAGON,
+    HEADER_ICON_EXIT,
+    HEADER_ICON_GEAR,
+    HEADER_ICON_GENERAL,
+    HEADER_ICON_PROJECTOR,
+    HEADER_ICON_WAND,
+    HEADER_ICON_WATCH,
+} from '../../ui/headerIcons.mjs';
 
 /** Fair-weather sky painted before the first live reading arrives. */
 export const DEFAULT_SKY_SCENE = resolveSkyScene({}, {});
@@ -91,21 +102,65 @@ export const titleFlourishHTML = `
 /** The two little gold stars that bracket a header pill's words. */
 export const pillStarHTML = (side) => `<span class="gcq-pill-star gcq-pill-star--${side}" aria-hidden="true"></span>`;
 
-/** The date line with its swash and twinkle. The words are painted by ui/headerClock.js. */
+/** Subtle drifting golden stardust motes floating across the header sky. */
+export const headerMotesHTML = `
+            <div class="gcq-ambient-motes" aria-hidden="true">
+                <i style="--mx: 11%; --my: 24%; --ms: 7px; --md: 0s; --mt: 6.4s"></i>
+                <i style="--mx: 29%; --my: 68%; --ms: 5px; --md: -1.8s; --mt: 7.2s"></i>
+                <i style="--mx: 47%; --my: 22%; --ms: 8px; --md: -3.1s; --mt: 5.8s"></i>
+                <i style="--mx: 56%; --my: 72%; --ms: 5px; --md: -0.9s; --mt: 6.9s"></i>
+                <i style="--mx: 74%; --my: 20%; --ms: 6px; --md: -2.4s; --mt: 6.1s"></i>
+                <i style="--mx: 91%; --my: 74%; --ms: 7px; --md: -4.2s; --mt: 7.5s"></i>
+            </div>`;
+
+/** The mirrored floating date line — matches the title's scale & gold swash for symmetrical balance. */
 export const headerDateHTML = (idAttr = '') => `
                 <div class="gcq-date-wrap relative z-[4]">
-                    <div ${idAttr} class="gcq-header-date relative z-[4] text-right text-lg font-bold text-white sm:text-2xl md:text-4xl" style="word-spacing: 0.1em;" data-text="">
+                    <div ${idAttr} class="gcq-header-date font-title relative z-[4] text-right text-xl text-white sm:text-3xl" style="word-spacing: 0.04em;" data-text="">
                     </div>
                     <svg class="gcq-swash gcq-swash--date" viewBox="0 0 260 18" aria-hidden="true" focusable="false">
                         <path d="M256 11 C 214 15, 174 4, 132 9 S 54 14, 22 7" fill="none" stroke="url(#gcq-swash-gold)" stroke-width="2.6" stroke-linecap="round"/>
-                        <path d="M11 7 l-2 -5 l-2 5 l-5 2 l5 2 l2 5 l2 -5 l-5 -2 z" fill="#fff7d6"/>
+                        <path d="M200 13.2 C 168 15.5, 142 10.5, 110 12.4" fill="none" stroke="url(#gcq-swash-gold)" stroke-width="1" stroke-linecap="round" opacity="0.7"/>
+                        <path class="gcq-swash__star" d="M11 7 l-2 -5 l-2 5 l-5 2 l5 2 l2 5 l2 -5 l5 -2 z" fill="#fff7d6"/>
                     </svg>
                     <span class="gcq-twinkle gcq-twinkle--date" aria-hidden="true"></span>
                 </div>`;
 
-/** The clock. Each digit is its own glyph so a changing one can fade out as the new one fades in. */
+/** The enchanted floating clock with our unique Sun-Arc Minute Dial (seconds shown poetically
+ *  by a living golden star gliding along 12 five-second ticks, driven by ui/headerClock.js). */
 export const headerTimeHTML = (idAttr = '') => `
-                    <div ${idAttr} class="gcq-header-time text-xl font-bold leading-none text-white sm:text-3xl sm:leading-9 md:text-4xl md:leading-10" data-text=""></div>`;
+                    <div class="gcq-time-wrap relative shrink-0" style="--sec-s: 0; --sec-p: 0;">
+                        <span class="gcq-time-halo" aria-hidden="true"></span>
+                        <div ${idAttr} class="gcq-header-time text-xl font-bold leading-none text-white sm:text-3xl sm:leading-9 md:text-4xl md:leading-10" data-text=""></div>
+                        <div class="gcq-sunarc" aria-hidden="true">
+                            <svg class="gcq-sunarc__svg" viewBox="0 0 120 15" focusable="false">
+                                <!-- Faint horizon track -->
+                                <path class="gcq-sunarc__track" d="M8 4 Q60 15 112 4" fill="none" stroke="rgba(255,250,232,0.34)" stroke-width="1.35" stroke-linecap="round"/>
+                                <!-- Glowing gold trail that fills from :00 to :59 -->
+                                <path class="gcq-sunarc__fill" d="M8 4 Q60 15 112 4" pathLength="60" fill="none" stroke="url(#gcq-swash-gold)" stroke-width="2" stroke-linecap="round"/>
+                                <!-- 12 pinpoint ticks every 5 seconds (:30 center is a tiny diamond) -->
+                                <g class="gcq-sunarc__ticks" fill="rgba(255,251,235,0.62)">
+                                    <circle cx="8" cy="4" r="1.15"/>
+                                    <circle cx="16.7" cy="5.7" r="0.7"/>
+                                    <circle cx="25.3" cy="7.1" r="0.7"/>
+                                    <circle cx="34" cy="8.1" r="0.9"/>
+                                    <circle cx="42.7" cy="8.9" r="0.7"/>
+                                    <circle cx="51.3" cy="9.4" r="0.7"/>
+                                    <path d="M60 7.2l1.8 2.3-1.8 2.3-1.8-2.3L60 7.2Z" fill="#fff3c4"/>
+                                    <circle cx="68.7" cy="9.4" r="0.7"/>
+                                    <circle cx="77.3" cy="8.9" r="0.7"/>
+                                    <circle cx="86" cy="8.1" r="0.9"/>
+                                    <circle cx="94.7" cy="7.1" r="0.7"/>
+                                    <circle cx="103.3" cy="5.7" r="0.7"/>
+                                    <circle cx="112" cy="4" r="1.15"/>
+                                </g>
+                            </svg>
+                            <!-- Travelling golden star-seed riding the exact curve from :00 to :59 -->
+                            <span class="gcq-sunarc__star"></span>
+                            <!-- Chime burst at the right horn when the minute turns (:00) -->
+                            <span class="gcq-sunarc__chime"></span>
+                        </div>
+                    </div>`;
 
 export const headerHTML = `
     <header class="gcq-sky-header relative z-[1] flex w-full items-center justify-between gap-3 bg-transparent p-4 shadow-none overflow-visible">
@@ -113,6 +168,7 @@ export const headerHTML = `
             <div class="header-sky-clouds wx-clouds absolute inset-0 z-[1] overflow-hidden pointer-events-none" aria-hidden="true">${buildCloudsHtml(DEFAULT_SKY_SCENE, 'header')}</div>
             <div class="wx-stage wx-stage--header" aria-hidden="true"></div>
             <div class="sky-theater-sky absolute inset-0 z-[2] overflow-hidden pointer-events-none" aria-hidden="true"></div>
+${headerMotesHTML}
 ${headerTrimHTML}
 
             <div class="z-10 min-w-0 flex flex-1 flex-col justify-between">
@@ -133,49 +189,49 @@ ${titleFlourishHTML}
 ${headerDateHTML('id="current-date"')}
 
                 <div class="relative z-[4] mt-2 flex items-center gap-2 sm:gap-4">
-                    <div id="gcq-update-ready-mount" data-gcq-update-mount class="gcq-update-mount hidden shrink-0" aria-live="polite"></div>
                     <div
                         class="gcq-header-controls gcq-header-pill flex items-center gap-1 rounded-full p-1 overflow-visible">
+                        <div id="gcq-update-ready-mount" data-gcq-update-mount class="gcq-update-mount hidden shrink-0" aria-live="polite"></div>
                         <div id="header-class-selector-wrap" class="relative z-20 flex items-center overflow-visible">
                             <button type="button" id="header-class-selector-btn"
                                 class="gcq-hbtn hover:bg-white/40 text-white max-w-[9.5rem] sm:max-w-[13rem] h-7 sm:h-8 pl-2 pr-2 sm:pl-3 sm:pr-2 rounded-full bubbly-button transition-colors duration-300 flex items-center gap-1.5 border border-white/30 font-title leading-none"
                                 title="Choose class" aria-expanded="false" aria-haspopup="dialog" aria-controls="header-class-selector-panel">
-                                <span id="header-class-selector-logo" class="leading-none shrink-0" aria-hidden="true">🏫</span>
+                                <span id="header-class-selector-logo" class="leading-none shrink-0" aria-hidden="true">${HEADER_ICON_GENERAL}</span>
                                 <span id="header-class-selector-text" class="truncate text-left font-bold leading-none">Class…</span>
-                                <i class="fas fa-chevron-down opacity-80 shrink-0"></i>
-                                <span id="header-class-follow-badge" class="gcq-cd-follow-badge hidden" aria-hidden="true"><i class="fas fa-clock"></i></span>
+                                ${HEADER_ICON_CHEVRON}
+                                <span id="header-class-follow-badge" class="gcq-cd-follow-badge hidden" aria-hidden="true">${HEADER_ICON_WATCH}</span>
                             </button>
                             <div id="header-class-selector-panel" class="csky hidden" role="dialog" aria-label="Choose a class" data-gtip-off></div>
                         </div>
                         <button id="app-info-btn"
                             class="gcq-hbtn hover:bg-white/40 text-white h-7 w-7 rounded-full bubbly-button transition-colors duration-300 flex items-center justify-center border border-white/30 sm:h-8 sm:w-8"
                             title="The Adventurer's Guide" aria-label="Open The Adventurer's Guide">
-                            <i class="fas fa-info"></i>
+                            ${HEADER_ICON_BOOK}
                         </button>
                         <button id="quiet-dragon-btn" type="button"
                             class="gcq-hbtn hover:bg-white/40 text-white h-7 w-7 rounded-full bubbly-button transition-colors duration-300 flex items-center justify-center border border-white/30 sm:h-8 sm:w-8"
                             title="The Quiet Dragon (Q)" aria-label="Open The Quiet Dragon" aria-keyshortcuts="Q">
-                            <i class="fas fa-dragon"></i>
+                            ${HEADER_ICON_DRAGON}
                         </button>
                         <button id="quest-remote-btn" type="button"
                             class="gcq-hbtn hidden hover:bg-white/40 text-white h-7 w-7 rounded-full bubbly-button transition-colors duration-300 flex items-center justify-center border border-white/30 sm:h-8 sm:w-8"
                             title="Quest Remote: your phone runs the projector" aria-label="Quest Remote" aria-pressed="false">
-                            <i class="fas fa-wand-magic-sparkles"></i>
+                            ${HEADER_ICON_WAND}
                         </button>
                         <button id="projector-mode-btn"
                             class="gcq-hbtn hover:bg-white/40 text-white h-7 w-7 rounded-full bubbly-button transition-colors duration-300 flex items-center justify-center border border-white/30 sm:h-8 sm:w-8"
                             title="Projector Mode" aria-label="Toggle Projector Mode">
-                            <i class="fas fa-tv"></i>
+                            ${HEADER_ICON_PROJECTOR}
                         </button>
                         <button id="header-settings-btn"
                             class="gcq-hbtn hover:bg-white/40 text-white h-7 w-7 rounded-full bubbly-button transition-colors duration-300 flex items-center justify-center border border-white/30 sm:h-8 sm:w-8"
                             title="Settings" aria-label="Settings">
-                            <i class="fas fa-cog"></i>
+                            ${HEADER_ICON_GEAR}
                         </button>
                         <button id="logout-btn"
                             class="gcq-hbtn gcq-hbtn--danger bg-red-500/80 hover:bg-red-500 text-white h-7 w-7 rounded-full bubbly-button flex items-center justify-center border border-white/30 sm:h-8 sm:w-8"
                             title="Logout" aria-label="Logout">
-                            <i class="fas fa-sign-out-alt"></i>
+                            ${HEADER_ICON_EXIT}
                         </button>
                     </div>
 ${headerTimeHTML('id="current-time"')}

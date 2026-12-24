@@ -9,6 +9,7 @@ import { escapeHtml } from '../features/roles/shared.js';
 import { renderMobileHome } from './home.js';
 import { getTodayDateString, getClassesOnDay } from '../utils.js';
 import { canUseFeature } from '../utils/subscription.js';
+import { HEADER_ICON_GENERAL } from '../ui/headerIcons.mjs';
 
 
 let clockInterval = null;
@@ -95,7 +96,7 @@ function syncClassPill() {
         logoEl.textContent = classData.logo || '📚';
         textEl.textContent = classData.name;
     } else {
-        logoEl.textContent = '🏫';
+        logoEl.innerHTML = HEADER_ICON_GENERAL;
         textEl.textContent = 'General';
     }
     const eyebrowEl = document.getElementById('m-class-selector-eyebrow');

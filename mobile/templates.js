@@ -1,6 +1,7 @@
 import { DEFAULT_SKY_SCENE, trimSparksHTML } from '../templates/app/header.js';
 import { buildCloudsHtml } from '../features/skyWeatherArt.js';
 import { PHONE_PINS, drapeHtml } from '../ui/headerDrape.mjs';
+import { HEADER_ICON_BOOK, HEADER_ICON_CHEVRON, HEADER_ICON_EXIT, HEADER_ICON_GEAR, HEADER_ICON_GENERAL } from '../ui/headerIcons.mjs';
 const APP_LOGO_URL = new URL('../assets/great-class-quest-logo.svg', import.meta.url).href;
 
 const HEADER_CLOUDS = `
@@ -35,7 +36,7 @@ const TITLE_SWASH = `
 
 const HEADER_ACTION_BTN = (id, icon, label, extraClass = '') => `
     <button type="button" id="${id}" class="m-header-btn m-header-btn--mini m-pressable bubbly-button ${extraClass}" title="${label}" aria-label="${label}">
-        <i class="fas ${icon}"></i>
+        ${icon.startsWith('<svg') ? icon : `<i class="fas ${icon}"></i>`}
     </button>`;
 
 const teacherHeaderHTML = `
@@ -57,12 +58,12 @@ const teacherHeaderHTML = `
         </div>
         <div class="m-header__row m-header__row--class">
             <button type="button" id="m-class-selector-btn" class="m-class-pill m-class-pill--compact m-pressable bubbly-button" aria-haspopup="dialog" aria-label="Choose class">
-                <span id="m-class-selector-logo" class="m-class-pill__logo" aria-hidden="true">🏫</span>
+                <span id="m-class-selector-logo" class="m-class-pill__logo" aria-hidden="true">${HEADER_ICON_GENERAL}</span>
                 <span class="m-class-pill__copy">
                     <span id="m-class-selector-eyebrow" class="m-class-pill__eyebrow">Viewing</span>
                     <span id="m-class-selector-text" class="m-class-pill__text">General</span>
                 </span>
-                <i class="fas fa-chevron-down m-class-pill__chev" aria-hidden="true"></i>
+                ${HEADER_ICON_CHEVRON.replace('gcq-hico--chev', 'gcq-hico--chev m-class-pill__chev')}
             </button>
 
             <div class="m-header__clock m-header__clock--center" aria-live="polite">
@@ -72,8 +73,8 @@ const teacherHeaderHTML = `
 
             <div class="m-header__actions">
                 <div id="m-gcq-update-ready-mount" data-gcq-update-mount class="m-header__update-mount" aria-live="polite"></div>
-                ${HEADER_ACTION_BTN('m-app-info-btn', 'fa-info', 'Game Guide')}
-                ${HEADER_ACTION_BTN('m-header-settings-btn', 'fa-cog', 'Settings')}
+                ${HEADER_ACTION_BTN('m-app-info-btn', HEADER_ICON_BOOK, 'Game Guide')}
+                ${HEADER_ACTION_BTN('m-header-settings-btn', HEADER_ICON_GEAR, 'Settings')}
             </div>
         </div>
         ${HEADER_TRIM}
@@ -228,7 +229,7 @@ const secretaryHeaderHTML = roleHeaderHTML(
     'm-secretary-title',
     'm-school-name',
     '<div data-gcq-update-mount class="m-header__update-mount" aria-live="polite"></div>'
-    + HEADER_ACTION_BTN('m-secretary-logout-btn', 'fa-sign-out-alt', 'Log out', 'm-header-btn--danger')
+    + HEADER_ACTION_BTN('m-secretary-logout-btn', HEADER_ICON_EXIT, 'Log out', 'm-header-btn--danger')
 );
 
 const secretaryDockHTML = `

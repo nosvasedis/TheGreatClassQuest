@@ -83,12 +83,44 @@ export function paintHeaderDate(el, text) {
     paint(el, text, text.split(' '), ' ', () => '');
 }
 
+let lastSecond = -1;
+
+/** Updates our Sun-Arc Minute Dial calmly along its 60-second quadratic arc.
+ *  When the minute turns (:59 → :00), the star exhales a quiet ripple at the right horn
+ *  and fluidly swooshes back along the curved path to :00, gathering the golden trail
+ *  behind it in sync with the digit's smooth brass-counter cross-fade. */
+function paintSunArc(now) {
+    const sec = now.getSeconds();
+    const p = (sec / 59).toFixed(4);
+    const wrapped = lastSecond >= 0 && sec < lastSecond;
+    lastSecond = sec;
+
+    document.querySelectorAll('.gcq-time-wrap').forEach((wrap) => {
+        window.clearTimeout(wrap._gcqSwooshTimer);
+        if (wrapped && !reduceMotion()) {
+            wrap.classList.remove('is-swoosh');
+            void wrap.offsetWidth;
+            wrap.classList.add('is-swoosh');
+            // Fluidly swoosh both star & trail back along the arc to the current second (usually 0)
+            wrap.style.setProperty('--sec-s', String(sec));
+            wrap.style.setProperty('--sec-p', p);
+            wrap._gcqSwooshTimer = window.setTimeout(() => {
+                wrap.classList.remove('is-swoosh');
+            }, 960);
+            return;
+        }
+        wrap.style.setProperty('--sec-s', String(sec));
+        wrap.style.setProperty('--sec-p', p);
+    });
+}
+
 /** Every header date and clock on the page (teacher + School Office). */
 export function paintHeaderDateTime(now = new Date()) {
     const dateText = now.toLocaleDateString('en-GB', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
     const timeText = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     document.querySelectorAll('.gcq-header-date').forEach((el) => paintHeaderDate(el, dateText));
     document.querySelectorAll('.gcq-header-time').forEach((el) => paintHeaderTime(el, timeText));
+    paintSunArc(now);
 }
 
 /**

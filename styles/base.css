@@ -123,11 +123,16 @@ body {
     user-select: none;
 }
 
-/* Header quote + class-picker label: clean white words on the pill's dark glass */
+/* Header quote & office eyebrow sit directly on the sky; class-picker label uses warm header ink */
 #header-quote-text,
-.gcq-office-pill p,
+.gcq-office-pill p {
+    text-shadow:
+        0 1px 3px color-mix(in srgb, var(--gcq-hdr-shadow-tone) 68%, transparent),
+        0 3px 10px color-mix(in srgb, var(--gcq-hdr-shadow-tone) 38%, transparent);
+}
 #header-class-selector-text {
-    text-shadow: 0 1px 2px rgba(15, 12, 60, 0.55);
+    color: var(--gcq-hdr-ink);
+    text-shadow: none;
 }
 
 /* Header chrome cluster — one optical size so class pill + icons feel uniform */
@@ -170,33 +175,44 @@ body {
     position: relative;
 }
 
+#header-class-selector-btn > .gcq-hico--chev,
 #header-class-selector-btn > .fa-chevron-down {
+    width: 0.85em;
+    height: 0.85em;
+    font-size: 0.7rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--gcq-hdr-ink-soft);
     transition: transform 0.28s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
+#header-class-selector-btn[aria-expanded="true"] > .gcq-hico--chev,
 #header-class-selector-btn[aria-expanded="true"] > .fa-chevron-down {
     transform: rotate(180deg);
 }
 
 #header-class-selector-btn[aria-expanded="true"] {
-    background-color: rgba(255, 255, 255, 0.4);
+    background: var(--gcq-hdr-chip-hover);
+    box-shadow: 0 0 0 2px rgba(217, 168, 78, 0.55);
 }
 
 .gcq-cd-follow-badge {
     position: absolute;
     top: -5px;
     right: -4px;
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
     border-radius: 999px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(160deg, #38bdf8, #6366f1);
-    color: #fff;
+    background: linear-gradient(155deg, #f5c84e, #c97f14);
+    color: #fffaf0;
     font-size: 8px;
-    border: 1.5px solid #fff;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
+    border: 1.5px solid #fffdf8;
+    box-shadow: 0 2px 4px rgba(108, 66, 12, 0.35);
     pointer-events: none;
 }
 
@@ -204,7 +220,10 @@ body {
     display: none;
 }
 
-.gcq-cd-follow-badge i {
+.gcq-cd-follow-badge i,
+.gcq-cd-follow-badge svg {
+    width: 11px;
+    height: 11px;
     filter: none;
     -webkit-text-stroke: 0;
 }
@@ -235,7 +254,20 @@ body {
     line-height: 1;
 }
 
-/* Shared icon face: one weight, one soft shade */
+/* Shared custom SVG icon sizing: crisp, balanced, no font-stroke artifacts */
+.gcq-hico {
+    display: block;
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    pointer-events: none;
+}
+.gcq-hico--chev { width: 0.85rem; height: 0.85rem; }
+.gcq-hico--watch { width: 0.72rem; height: 0.72rem; }
+.gcq-hico--exit { width: 1.15rem; height: 1.15rem; }
+.gcq-hico--update { width: 1.1rem; height: 1.1rem; }
+
+/* Shared icon face fallback for any remaining font glyph */
 #app-info-btn i,
 #quiet-dragon-btn i,
 #quest-remote-btn i,
@@ -249,9 +281,9 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    -webkit-text-stroke: 0.6px currentColor;
+    -webkit-text-stroke: 0.5px currentColor;
     paint-order: stroke fill;
-    filter: drop-shadow(0 1px 1px rgba(30, 22, 90, 0.45));
+    filter: drop-shadow(0 1px 1px rgba(24, 36, 52, 0.28));
 }
 
 /* Optical-only tweaks (same box size — stroke only) for spindly glyphs */

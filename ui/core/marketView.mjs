@@ -79,6 +79,17 @@ export function escapeShopHtml(value) {
         .replace(/"/g, '&quot;');
 }
 
+/**
+ * A treasure's picture filling its whole niche. The picture is square and the niche is wide, so
+ * the picture's own outermost pixels are stretched out to the sides (--pic, market_wares.css):
+ * each row goes on in exactly its own colour, whatever background the picture came with.
+ */
+export function wareSceneMarkup(src) {
+    // Percent-encoded, so nothing in an address can end the url() or the style attribute.
+    const pic = String(src).replace(/["'()\\\s<>]/g, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, '0')}`);
+    return `<span class="mm-ware__scene" style="--pic:url('${escapeShopHtml(pic)}')"><img src="${escapeShopHtml(src)}" alt="" loading="lazy" decoding="async" class="mm-ware__img"></span>`;
+}
+
 /** The price label on the shelf's edge, big enough for the back of the class. */
 export function shopPriceMarkupPlain(basePrice) {
     return `
@@ -147,7 +158,7 @@ export function renderShopItemCard(item, kind = 'seasonal') {
         : `<span class="shop-item-stock mm-sticker${stock <= 1 ? ' mm-sticker--last' : ''}" data-item-id="${escapeShopHtml(item.id)}">${shopCopiesLabel(item)}</span>`;
 
     const imageHtml = item.image
-        ? `<img src="${escapeShopHtml(item.image)}" alt="" loading="lazy" decoding="async" class="mm-ware__img">`
+        ? wareSceneMarkup(item.image)
         : `<span class="mm-ware__emoji" aria-hidden="true">${item.icon || '📦'}</span>`;
 
     return `

@@ -1,5 +1,5 @@
 // features/worldMap.js
-import { isMapFull, setMapFull, syncMapStage } from './questWorld/mapStage.js';
+import { isMapFlying, isMapFull, setMapFull, syncMapStage } from './questWorld/mapStage.js';
 import { cubicBezier, assignStableMapLanes, getRoutePoint } from './questWorld/mapRouteCore.mjs';
 import { quietly } from '../utils/runtimeMetrics.js';
 import '../styles/quest_ranks.css';
@@ -2043,6 +2043,19 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
         });
     }
 
+    /** Everything on the map in its place for the size the map has now. */
+    function fitToFrame() {
+        magic?.refresh();
+        const size = `${frame.clientWidth}x${frame.clientHeight}`;
+        if (sizeSeen && size !== sizeSeen) show?.stop('seen');
+        sizeSeen = size;
+        if (scene?.camera && scene.camera.state.zoom > 1.001) scene.camera.home('drag');
+        positionStaticElements();
+        positionTokens();
+        updateExploration(leaderProgress());
+        positionPopover();
+    }
+
     // The whole screen for the map, and back (Esc or F).
     const fillButton = root.querySelector('[data-map-fill]');
     const nameFill = () => {
@@ -2055,14 +2068,19 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
     };
     const fill = (next) => {
         // Never while a race runs or the scroll is moving: a new size would end it.
-        if (show || !root.classList.contains('is-settled')) return;
+        if (show || isMapFlying() || !root.classList.contains('is-settled')) return;
         closePopover();
-        setMapFull(next);
-        nameFill();
+        hideTip({ now: true });
+        setMapFull(next, { root, fit: fitToFrame, lite: root.dataset.fx === 'lite', calm: reducedMotionQuery.matches }).then(() => {
+            if (destroyed) return;
+            nameFill();
+            fitToFrame();
+        });
     };
     nameFill();
     if (fillButton) on(fillButton, 'click', (event) => { event.stopPropagation(); fill(!isMapFull()); });
     on(document, 'fullscreenchange', nameFill);
+    on(document, 'gcq:map-screen-left', () => { if (!offscreen) fill(false); });
     on(document, 'keydown', (event) => {
         if (offscreen || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
         if (event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
@@ -2147,15 +2165,8 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
     const resizeObserver = new ResizeObserver(() => {
         cancelAnimationFrame(resizeFrame);
         resizeFrame = requestAnimationFrame(() => {
-            magic?.refresh();
-            const size = `${frame.clientWidth}x${frame.clientHeight}`;
-            if (sizeSeen && size !== sizeSeen) show?.stop('seen');
-            sizeSeen = size;
-            if (scene?.camera && scene.camera.state.zoom > 1.001) scene.camera.home('drag');
-            positionStaticElements();
-            positionTokens();
-            updateExploration(leaderProgress());
-            positionPopover();
+            // In flight the map is tilted and scaled, so nothing can be measured; it was fitted before.
+            if (!isMapFlying()) fitToFrame();
         });
     });
     resizeObserver.observe(frame);

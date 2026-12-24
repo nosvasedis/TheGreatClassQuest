@@ -20,7 +20,7 @@ test('repairs incomplete output from the original snapshot and records the actua
     const h = harness([{ content: '{broken', providerId: 'primary' }, { content: valid, providerId: 'backup' }]);
     await h.finalizeAdventureLogGeneration(h.payload);
     assert.equal(h.page.generationStatus, 'ready'); assert.equal(h.page.generationProvider, 'backup');
-    assert.equal(h.calls(), 2); assert.match(h.page.text, /\n\n/);
+    assert.equal(h.calls(), 2); assert.match(h.page.text, /^We stepped into .* try again\.$/);
 });
 
 test('two invalid outputs never mark a placeholder ready or save raw model output', async () => {
@@ -43,4 +43,22 @@ test('old retry and failure callbacks do not change a newer generation', async (
     const h = harness([]); h.page.generationRequestId = 'newer';
     assert.equal(await h.updateAdventureLogGenerationState('page', { generationStatus: 'failed' }, 'request'), false);
     assert.equal(h.page.generationStatus, 'generating');
+});
+
+const long = JSON.stringify({ ...JSON.parse(valid), entry: Array.from({ length: 60 }, (_, i) => `We read story line number ${i} aloud together in class.`).join(' ') });
+
+test('a page that is too long gets one repair, and the short answer is saved', async () => {
+    const h = harness([{ content: long, providerId: 'primary' }, { content: valid, providerId: 'backup' }]);
+    await h.finalizeAdventureLogGeneration(h.payload);
+    assert.equal(h.calls(), 2); assert.match(h.page.text, /^We stepped into/); assert.equal(h.page.generationProvider, 'backup');
+});
+
+test('when the repair is no better or fails, the long page is cut at the end of a sentence', async () => {
+    for (const second of [{ content: long, providerId: 'backup' }, { content: '{broken' }, () => { throw new Error('busy'); }]) {
+        const h = harness([{ content: long, providerId: 'primary' }, second]);
+        await h.finalizeAdventureLogGeneration(h.payload);
+        assert.equal(h.calls(), 2); assert.equal(h.page.generationStatus, 'ready');
+        assert.ok(h.page.text.split(/\s+/).length <= 75, String(h.page.text.split(/\s+/).length));
+        assert.match(h.page.text, /aloud together in class\.$/);
+    }
 });

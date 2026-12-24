@@ -142,7 +142,8 @@ const DUST_EVERY_MS = 170;
 let dustTimer = 0;
 
 function dropPixieDust() {
-    if (document.hidden) return;
+    // Nor while the Team Quest map has the whole window: the header is away.
+    if (document.hidden || document.body.classList.contains('is-map-full')) return;
     document.querySelectorAll('.gcq-pixie-lane').forEach((lane) => {
         if (lane.style.opacity === '0') return;
         const pixie = lane.querySelector('.gcq-pixie');

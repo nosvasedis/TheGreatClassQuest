@@ -5,7 +5,13 @@
 // Built from depth layers (sky, town, tower, ledge, owl, framing branch) that a camera moves on the GPU;
 // stars, motes and bursts of light are drawn by the particle canvas.
 import '../../../styles/anthem_scenes/owl_wisdom.css';
-import { times, f, cloudPath, layer, wash } from '../sceneKit.js';
+import { poses, joint, paintedSky, lightTrail, starDial, times, f, cloudPath, layer, wash } from '../sceneKit.js';
+import feathers from '../owl-wing.webp';
+import { bird, birdMotion } from '../flight.js';
+import spire from '../spire.webp';
+import head from '../owl-head.webp';
+import landscape from '../owl-range.webp';
+import skyArt from '../nebula.webp';
 
 // Line / word indices follow GUILDS.owl_wisdom.anthemLyrics.
 export const cues = [
@@ -42,39 +48,22 @@ const LANTERNS = Array.from({ length: 7 }, (_, i) => {
 });
 
 function owl() {
-    const o = 'stroke="#0b1440" stroke-width="3" stroke-linejoin="round"';
-    const scallops = times(3, r => times(4 - (r % 2), c => {
-        const x = -27 + c * 18 + (r % 2 ? 9 : 0);
-        const y = -84 + r * 17;
-        return `<path d="M${x - 7} ${y} q7 8 14 0" stroke="#1e3a8a" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.5"/>`;
-    }));
-    const wing = side => {
-        const k = side === 'l' ? -1 : 1;
-        const p = (pts) => pts.map(([x, y]) => `${f(x * k)} ${f(y)}`).join(' ');
-        return `<path d="M${p([[0, 0]])} C${p([[30, 8], [50, 52], [42, 106]])} C${p([[34, 98], [30, 102], [24, 92]])} C${p([[18, 98], [14, 96], [10, 84]])} C${p([[6, 88], [2, 84], [0, 70]])} Z" fill="url(#ow-wing)" ${o}/>
-            <path d="M${p([[6, 20]])} C${p([[24, 30], [34, 56], [34, 82]])}" stroke="#93c5fd" stroke-width="2" fill="none" opacity="0.35"/>`;
+    return bird('ow', head, feathers, 286, 145);
+}
+
+function rig(root, at, lite) {
+    const fly = birdMotion(root, 'ow', 286, lite);
+    const lids = joint(root, '.ow-lids');
+    const spread = poses([[0, 0], [at('chorus'), 0], [at('wings'), 1], [at('way'), 1], [at('way') + 1.4, 0]]);
+    const look = poses([[0, 0], [at('see'), -9], [at('map'), 8], [at('questions'), -14],
+        [at('lead'), 12], [at('page'), -9], [at('candle'), 9], [at('chorus'), 0]]);
+    return (t, beats) => {
+        const [open] = spread(t);
+        const [tilt] = look(t);
+        const blink = Math.max(0, 1 - Math.abs(t % 4.7 - 3.8) * 10);
+        lids(`translate(0 -85) scale(1 ${t < at('see') ? 1 : f(blink, 2)}) translate(0 85)`);
+        fly(beats * Math.PI, open, open * Math.sin(beats * .57) * 9, tilt, -104 * (1 - open));
     };
-    return `
-    <g class="ow-path avs-mover"><g class="ow-bob avs-mover">
-        <ellipse cx="0" cy="4" rx="46" ry="7" fill="#000" opacity="0.3"/>
-        <g transform="translate(-44 -104)"><g class="ow-wing ow-wing--l">${wing('l')}</g></g>
-        <g transform="translate(44 -104)"><g class="ow-wing ow-wing--r">${wing('r')}</g></g>
-        <path d="M-52 -70 C-52 -116 -30 -136 0 -136 C30 -136 52 -116 52 -70 C52 -24 30 -2 0 -2 C-30 -2 -52 -24 -52 -70 Z" fill="url(#ow-body)" ${o}/>
-        <ellipse cx="0" cy="-56" rx="34" ry="46" fill="url(#ow-chest)"/>
-        ${scallops}
-        <path d="M-50 -168 L-40 -204 L-20 -176 Z M50 -168 L40 -204 L20 -176 Z" style="fill:var(--g1)" ${o}/>
-        <path d="M-54 -140 C-54 -170 -30 -188 0 -188 C30 -188 54 -170 54 -140 C54 -112 30 -100 0 -100 C-30 -100 -54 -112 -54 -140 Z" fill="url(#ow-body)" ${o}/>
-        <path d="M0 -122 C-10 -110 -40 -112 -44 -138 C-46 -160 -24 -168 0 -152 C24 -168 46 -160 44 -138 C40 -112 10 -110 0 -122 Z" fill="#dbeafe"/>
-        <g class="ow-eyes">
-            <circle cx="-21" cy="-142" r="14" fill="#fbbf24" stroke="#b45309" stroke-width="2"/><circle cx="21" cy="-142" r="14" fill="#fbbf24" stroke="#b45309" stroke-width="2"/>
-            <circle class="ow-pupil" cx="-21" cy="-141" r="7" fill="#0b1020"/><circle class="ow-pupil" cx="21" cy="-141" r="7" fill="#0b1020"/>
-            <circle cx="-17" cy="-146" r="3" fill="#fff"/><circle cx="25" cy="-146" r="3" fill="#fff"/>
-        </g>
-        <g class="ow-lids"><ellipse cx="-21" cy="-142" rx="16" ry="15" style="fill:var(--g1)"/><ellipse cx="21" cy="-142" rx="16" ry="15" style="fill:var(--g1)"/>
-            <path d="M-35 -140 q14 7 28 0 M7 -140 q14 7 28 0" stroke="#bfdbfe" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>
-        <path d="M-7 -128 L7 -128 L0 -112 Z" fill="#f59e0b" stroke="#92400e" stroke-width="1.6" stroke-linejoin="round"/>
-        <path d="M-22 -2 l-6 7 M-16 -2 l0 9 M-10 -2 l6 7 M10 -2 l-6 7 M16 -2 l0 9 M22 -2 l6 7" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
-    </g></g>`;
 }
 
 function book() {
@@ -130,15 +119,7 @@ function cloudBank(side) {
 }
 
 function skyline() {
-    const roofs = [[-560, 556, 120, 90], [-400, 540, 80, 120], [-260, 566, 130, 70], [-80, 552, 100, 80], [60, 560, 90, 70], [170, 540, 70, 110], [260, 566, 110, 60],
-        [1150, 556, 90, 80], [1520, 546, 80, 90], [1640, 560, 120, 80], [1800, 540, 90, 110], [1940, 566, 140, 70], [2120, 552, 100, 90]];
-    const buildings = roofs.map(([x, y, w, h]) => `<path d="M${x} ${y + h} V${y} L${x + w / 2} ${y - w * 0.45} L${x + w} ${y} V${y + h} Z"/>`).join('');
-    const spires = '<path d="M196 540 V470 L206 430 L216 470 V540 Z M1192 556 V500 L1200 470 L1208 500 V556 Z M-362 540 V460 L-350 410 L-338 460 V540 Z M1842 540 V470 L1850 436 L1858 470 V540 Z"/>';
-    const lights = roofs.map(([x, y, w], i) => `<rect class="ow-citylight" style="--i:${i}" x="${x + w * 0.3}" y="${y + 14}" width="8" height="12" rx="2" fill="#fcd34d"/><rect class="ow-citylight" style="--i:${i + 3}" x="${x + w * 0.6}" y="${y + 30}" width="8" height="12" rx="2" fill="#fcd34d"/>`).join('');
-    // distant hills behind the town give the zoom-out a horizon
-    const hills = '<path d="M-700 600 C-400 520 -200 560 0 530 C200 500 400 560 600 540 C800 520 1000 560 1200 530 C1400 500 1600 550 1800 520 C2000 500 2200 540 2300 530 L2300 1300 L-700 1300 Z" fill="#0e1a4a"/>';
-    return `${hills}<g fill="#0a1238">${buildings}${spires}</g><g opacity="0.85">${lights}</g>
-        <rect x="-700" y="620" width="3000" height="700" fill="#0a1238"/>`;
+    return `<image href="${landscape}" x="-340" y="298" width="2280" height="490" preserveAspectRatio="none"/>`;
 }
 
 function balustrade() {
@@ -152,23 +133,11 @@ function balustrade() {
 }
 
 function tower() {
-    return `<g class="ow-tower">
-        <path d="M1310 1300 L1340 640 H1510 L1540 1300 Z" fill="#0a1238"/>
-        <rect x="1340" y="226" width="170" height="420" fill="url(#ow-towerwall)"/>
-        ${times(8, i => `<path d="M1340 ${262 + i * 46} h170" stroke="#0a1238" stroke-width="2.5"/>${times(3, c => `<path d="M${1340 + ((i % 2) ? 28 : 56) + c * 56} ${262 + i * 46} v-46" stroke="#0a1238" stroke-width="2.5"/>`)}`)}
-        <path d="M1340 226 h12 v420 h-12 Z" fill="#8fa8e8" opacity="0.18"/>
-        <path d="M1324 236 h202 v-14 h-202 Z" fill="#1e2a62"/>
-        <path d="M1310 230 L1425 70 L1540 230 Z" fill="url(#ow-roof)" stroke="#0b1440" stroke-width="3" stroke-linejoin="round"/>
-        <path d="M1425 70 L1380 230 M1425 70 L1470 230" stroke="#6366f1" stroke-width="2" opacity="0.4"/>
-        <path d="M1425 70 V30" stroke="#cbd5e1" stroke-width="3"/>
-        <path class="ow-flag" d="M1427 30 C1450 24 1462 40 1486 34 L1482 52 C1460 58 1448 42 1427 48 Z" style="fill:var(--g2)"/>
-        <ellipse class="ow-window-glow" cx="1425" cy="350" rx="110" ry="110" fill="url(#ow-warm)"/>
-        <path class="ow-window av-bar-pulse" d="M1400 380 v-60 a25 25 0 0 1 50 0 v60 Z" fill="#fde68a" style="--flash:0.5"/>
-        <path d="M1400 380 v-60 a25 25 0 0 1 50 0 v60 Z" fill="#fbbf24" opacity="0.6" stroke="#0b1440" stroke-width="4"/>
-        <path d="M1425 296 v84 M1400 340 h50" stroke="#92400e" stroke-width="3"/>
-        <path d="M1388 386 h74 v8 h-74 Z" fill="#2a3a7a"/>
-        <path d="M1395 520 v-34 a14 14 0 0 1 28 0 v34 Z M1440 600 v-34 a14 14 0 0 1 28 0 v34 Z" fill="#fbbf24" opacity="0.55"/>
-    </g>`;
+    return `<image href="${spire}" x="1299" y="12" width="252" height="680"/>
+        <g class="ow-window-glow">
+            <ellipse cx="1424" cy="328" rx="109" ry="110" fill="url(#ow-warm)"/>
+            <ellipse cx="1422" cy="473" rx="88" ry="80" fill="url(#ow-warm)"/>
+        </g>`;
 }
 
 /** Dark leafy boughs that frame the shot from the corners, closest to the camera. */
@@ -191,26 +160,26 @@ function bough() {
 // the hoot, then wide as the clouds part.
 export const camera = [
     { cue: 'start', x: 0, y: -4, z: 1.38 },
-    { cue: 'hush', x: 0, y: -2, z: 1.32, dur: 3 },
-    { cue: 'moonlight', x: 6, y: 12, z: 1.12, dur: 3.2 },
-    { cue: 'stars', x: 4, y: 14, z: 1.02, dur: 2.6 },
-    { cue: 'key', x: 10, y: 14, z: 1.08, dur: 1.2, ease: 'cubic-bezier(.2, .9, .3, 1)' },
-    { cue: 'questions', x: 15, y: -12, z: 1.5, dur: 1.6 },
-    { cue: 'lead', x: -26, y: 2, z: 1.22, dur: 2.2 },
-    { cue: 'page', x: 15, y: -14, z: 1.55, dur: 1.4 },
-    { cue: 'candle', x: -12, y: -12, z: 1.55, dur: 1.2 },
-    { cue: 'need', x: 0, y: -5, z: 1.28, dur: 2.4 },
-    { cue: 'chorus', x: 0, y: 6, z: 0.98, dur: 1.2, ease: 'cubic-bezier(.16, 1, .3, 1)' },
-    { cue: 'wings', x: 0, y: 12, z: 1.06, dur: 2 },
-    { cue: 'night', x: 2, y: 8, z: 1.0, dur: 1.6 },
-    { cue: 'light', x: 0, y: 14, z: 1.14, dur: 1.4, ease: 'cubic-bezier(.2, .9, .3, 1)' },
-    { cue: 'ask', x: -18, y: 8, z: 1.24, dur: 2 },
-    { cue: 'darkness', x: -12, y: 6, z: 1.12, dur: 1.4 },
-    { cue: 'say', x: -20, y: 9, z: 1.32, dur: 0.5, ease: 'cubic-bezier(.1, .9, .2, 1)' },
-    { cue: 'knowledge', x: 0, y: 6, z: 0.95, dur: 1.4, ease: 'cubic-bezier(.16, 1, .3, 1)' },
-    { cue: 'show', x: -4, y: 10, z: 1.0, dur: 2 },
-    { cue: 'way', x: 0, y: -2, z: 1.12, dur: 1.8 },
-    { cue: 'finale', x: 0, y: 2, z: 1.0, dur: 1.6 },
+    { cue: 'hush', x: 0, y: -2, z: 1.32, beats: 1.5 },
+    { cue: 'moonlight', x: 6, y: -8, z: 1.12, beats: 4 },
+    { cue: 'stars', x: 4, y: -5, z: 1.02, beats: 4 },
+    { cue: 'key', x: 10, y: -4, z: 1.08, beats: 2, ease: 'cubic-bezier(.2, .9, .3, 1)' },
+    { cue: 'questions', x: 15, y: -12, z: 1.5, beats: 3 },
+    { cue: 'lead', x: -19, y: -7, z: 1.22, beats: 1.8 },
+    { cue: 'page', x: 15, y: -21, z: 1.55, beats: 1.8 },
+    { cue: 'candle', x: -12, y: -19, z: 1.55, beats: 2 },
+    { cue: 'need', x: 0, y: -5, z: 1.28, beats: 1.5 },
+    { cue: 'chorus', x: 0, y: 6, z: 0.98, beats: 2.5, ease: 'cubic-bezier(.16, 1, .3, 1)' },
+    { cue: 'wings', x: 0, y: 12, z: 1.06, beats: 2 },
+    { cue: 'night', x: 2, y: 8, z: 1.0, beats: 3 },
+    { cue: 'light', x: 0, y: 14, z: 1.14, beats: 2.5, ease: 'cubic-bezier(.2, .9, .3, 1)' },
+    { cue: 'ask', x: -18, y: 8, z: 1.24, beats: 1.75 },
+    { cue: 'darkness', x: -12, y: 6, z: 1.12, beats: 1.65 },
+    { cue: 'say', x: -20, y: 9, z: 1.32, beats: 1, ease: 'cubic-bezier(.1, .9, .2, 1)' },
+    { cue: 'knowledge', x: 0, y: 6, z: 0.95, beats: 2.5, ease: 'cubic-bezier(.16, 1, .3, 1)' },
+    { cue: 'show', x: -4, y: 10, z: 1.0, beats: 2 },
+    { cue: 'way', x: 0, y: -2, z: 1.12, beats: 3 },
+    { cue: 'finale', x: 0, y: 2, z: 1.0, beats: 2.5 },
 ];
 export const shakes = { key: 4, chorus: 7, light: 5, say: 12, knowledge: 7, finale: 5 };
 export const flashes = {
@@ -263,32 +232,31 @@ export function render({ lite = false } = {}) {
         <radialGradient id="ow-starglow"><stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/><stop offset="0.3" stop-color="#e0f2fe" stop-opacity="0.45"/><stop offset="1" stop-color="#e0f2fe" stop-opacity="0"/></radialGradient>
         <linearGradient id="ow-beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0f2fe" stop-opacity="0.7"/><stop offset="1" stop-color="#e0f2fe" stop-opacity="0"/></linearGradient>
         <linearGradient id="ow-fire" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff7d6"/><stop offset="0.5" stop-color="#fbbf24"/><stop offset="1" stop-color="#f97316"/></linearGradient>
-        <linearGradient id="ow-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f8ff7"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient>
-        <linearGradient id="ow-chest" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dbeafe"/><stop offset="1" stop-color="#a5c8fb"/></linearGradient>
-        <linearGradient id="ow-wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#172554"/></linearGradient>
         <linearGradient id="ow-wax" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e2e8f0"/><stop offset="0.4" stop-color="#fff"/><stop offset="1" stop-color="#cbd5e1"/></linearGradient>
         <linearGradient id="ow-stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101a48"/><stop offset="1" stop-color="#060b26"/></linearGradient>
-        <linearGradient id="ow-towerwall" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22306a"/><stop offset="0.6" stop-color="#121c4c"/><stop offset="1" stop-color="#0a1238"/></linearGradient>
-        <linearGradient id="ow-roof" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4338ca"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient>
     </defs>`;
     const sky = `${defs}
-        <rect x="-700" y="-500" width="3000" height="1800" fill="url(#ow-sky)"/>
+        <rect x="-700" y="-500" width="3000" height="1800" fill="url(#ow-sky)"/>${paintedSky(skyArt)}
         <ellipse cx="820" cy="300" rx="1300" ry="160" transform="rotate(-18 820 300)" fill="url(#ow-milky)"/>
         <g transform="translate(330 190)">
             <circle class="ow-halo av-pulse" r="230" fill="url(#ow-halo)"/>
+            ${starDial(129,48,"#dbfaff")}
             <circle r="140" fill="none" stroke="#dbeafe" stroke-width="1.5" opacity="0.25"/>
             <circle r="98" fill="url(#ow-moon)"/>
             <circle cx="-30" cy="24" r="15" fill="#bcd4f6" opacity="0.6"/><circle cx="28" cy="-30" r="10" fill="#bcd4f6" opacity="0.5"/><circle cx="40" cy="30" r="7" fill="#bcd4f6" opacity="0.5"/><circle cx="-44" cy="-20" r="6" fill="#bcd4f6" opacity="0.5"/>
             <path class="ow-keyhole" d="M0 -40 a22 22 0 0 1 12 40 L22 46 L-22 46 L-12 0 A22 22 0 0 1 0 -40 Z" fill="#0b1440"/>
         </g>`;
     const constellations = `
+        ${lightTrail('moonlight','M330 185 C572 42 1000 91 1322 305 Q1440 389 1580 296','#94cdff',3.3)}
+        ${lightTrail('stars','M1510 40Q951 336 802 234T330 190','#dbbeff',3.8)}
+        ${lightTrail('knowledge','M255 420Q453 220 790 295T1380 70','#e9c4ff',3.1)}
         <g class="ow-map">${mapLines}${MAP_STARS.map(([x, y], i) => sparkle(x, y, 9, 'ow-map-star', i)).join('')}</g>
         <g transform="translate(1020 200)" class="ow-constellation">${owlLines}${OWL_STARS.map(([x, y], i) => sparkle(x, y, 8, 'ow-const-star', i)).join('')}
             <circle cx="-22" cy="-62" r="5" fill="#fde68a"/><circle cx="22" cy="-62" r="5" fill="#fde68a"/></g>`;
     const beam = '<path d="M290 240 L370 240 L900 612 L470 612 Z" fill="url(#ow-beam)"/>';
     const guide = `<path d="M760 90 L840 90 L900 600 L700 600 Z" fill="url(#ow-beam)"/>
         <g transform="translate(800 70)"><circle r="70" fill="url(#ow-starglow)"/><g class="ow-guide-star">${sparkle(0, 0, 34)}</g><circle r="10" fill="#fff"/></g>`;
-    const lanterns = `<g class="ow-lanterns">${LANTERNS.map(([x, y], i) => `<g transform="translate(${f(x)} ${f(y)})"><g class="ow-lantern" style="--i:${i}"><circle r="26" fill="url(#ow-warm)"/><path d="M-6 -8 h12 l2 14 h-16 Z" fill="#fde68a" stroke="#92400e" stroke-width="1.5"/><path d="M-4 -8 v-4 h8 v4" stroke="#92400e" stroke-width="1.5" fill="none"/></g></g>`).join('')}</g>`;
+    const lanterns = `${lightTrail("lead","M600 560 Q912 157 1360 440","#ffc159",3.1)}<g class="ow-lanterns">${LANTERNS.map(([x, y], i) => `<g transform="translate(${f(x)} ${f(y)})"><g class="ow-lantern" style="--i:${i}"><circle r="26" fill="url(#ow-warm)"/><path d="M-6 -8 h12 l2 14 h-16 Z" fill="#fde68a" stroke="#92400e" stroke-width="1.5"/><path d="M-4 -8 v-4 h8 v4" stroke="#92400e" stroke-width="1.5" fill="none"/></g></g>`).join('')}</g>`;
     const ledge = `<g class="ow-ledge">${balustrade()}</g>
         <ellipse class="ow-desk-glow" cx="800" cy="600" rx="440" ry="130" fill="url(#ow-warm)"/>
         ${shelf()}
@@ -319,4 +287,17 @@ export function render({ lite = false } = {}) {
     ].join('');
 }
 
-export default { cues, render, camera, shakes, flashes, fx };
+// Movement lengths and anticipation are in beats, relative to the sung cue.
+const motion = {
+    '.ow-path': [
+        { cue: 'start', x: 800, y: 596, z: 0.95 },
+        { cue: 'wings', x: 800, y: 330, z: 0.85, beats: 3, lead: 2.5 },
+        { cue: 'light', x: 800, y: 300, z: 0.9, beats: 2, lead: 1 },
+        { cue: 'ask', x: 1190, y: 330, z: 0.84, beats: 3.8, lead: 1.4 },
+        { cue: 'knowledge', x: 800, y: 320, z: 0.94, beats: 3.5, lead: 1.4 },
+        { cue: 'way', x: 800, y: 596, z: 0.95, beats: 3, lead: 0 },
+        { cue: 'finale', x: 1190, y: 596, z: 0.7, beats: 2.5, lead: 0.4 },
+    ],
+};
+
+export default { rig, motion, cues, render, camera, shakes, flashes, fx };

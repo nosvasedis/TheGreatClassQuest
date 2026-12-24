@@ -60,12 +60,13 @@ export function createFx(canvas, spec = {}, { lite = false, still = false } = {}
     const bursts = spec.bursts || [];
     const parts = [];
     const sprites = new Map();
-    const MAX = lite ? 170 : 420;
-    const density = lite ? 0.45 : 1;
+    const MAX = lite ? 100 : 420;
+    const density = lite ? 0.35 : 1;
     let w = 0, h = 0, scale = 1, ox = 0, oy = 0, dpr = 1;
     let reached = new Set();
     let section = 'intro';
-    let skip = false;
+    let elapsed = 0;
+    let starAlpha;
     let starField = null;
     let clock = 0;
 
@@ -80,7 +81,7 @@ export function createFx(canvas, spec = {}, { lite = false, still = false } = {}
 
     function resize() {
         const rect = canvas.getBoundingClientRect();
-        dpr = lite ? 1 : Math.min(1.5, window.devicePixelRatio || 1);
+        dpr = lite ? Math.min(1, 960 / Math.max(1, rect.width)) : Math.min(1.5, window.devicePixelRatio || 1);
         w = Math.max(1, rect.width);
         h = Math.max(1, rect.height);
         canvas.width = Math.round(w * dpr);
@@ -153,12 +154,12 @@ export function createFx(canvas, spec = {}, { lite = false, still = false } = {}
         }
         let alpha = s.base ?? 1;
         if (s.fade) for (const [cue, a] of Object.entries(s.fade)) if (reached.has(cue)) alpha = a;
-        s.alpha = s.alpha == null ? alpha : s.alpha + (alpha - s.alpha) * 0.03;
-        if (s.alpha < 0.02) return;
+        starAlpha = starAlpha == null ? alpha : starAlpha + (alpha - starAlpha) * 0.03;
+        if (starAlpha < 0.02) return;
         const img = sprite(s.color || '#ffffff', 'glow');
         for (const st of starField) {
             const tw = 0.55 + 0.45 * Math.sin(t * st.f + st.p);
-            ctx.globalAlpha = s.alpha * tw;
+            ctx.globalAlpha = starAlpha * tw;
             const d = st.r * 5 * scale;
             ctx.drawImage(img, ox + st.x * scale - d / 2, oy + st.y * scale - d / 2, d, d);
         }
@@ -234,8 +235,13 @@ export function createFx(canvas, spec = {}, { lite = false, still = false } = {}
             }
         },
         tick(dt, paused) {
-            if (still) { if (!paused) step(Math.min(dt, 0.05)); draw(); return; }
-            if (lite) { skip = !skip; if (skip) return; dt *= 2; }
+            if (still) { draw(); return; }
+            if (lite && !paused) {
+                elapsed += dt;
+                if (elapsed < .032) return;
+                dt = elapsed;
+                elapsed = 0;
+            }
             if (!paused) step(Math.min(dt, 0.1));
             draw();
         },

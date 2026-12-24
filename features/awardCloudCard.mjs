@@ -10,6 +10,7 @@
 import { escapeHtml as esc } from '../utils/html.mjs';
 import { GOLD_COIN_HTML } from '../utils/goldCoin.js';
 import { powerIconHtml } from '../ui/powerIcons.mjs';
+import { starTierHtml } from '../ui/starTiers.mjs';
 
 /** The four life skills a teacher can name on a cloud, in button order. */
 export const AWARD_VIRTUES = [
@@ -371,9 +372,8 @@ export function buildAwardVirtuesHtml(view) {
 
 function starsHtml() {
     const buttons = AWARD_STAR_TIERS.map((t) => {
-        const icons = '<i class="fas fa-star"></i>'.repeat(t.stars);
         return `<button type="button" data-stars="${t.stars}" class="star-award-btn aw-star aw-star--${t.stars}" aria-label="${esc(t.label)}" title="${esc(t.name)}: ${t.stars} star${t.stars === 1 ? '' : 's'}">`
-            + `<span class="aw-star__glow" aria-hidden="true"></span><span class="aw-star__face"><span class="aw-star__icons">${icons}</span>`
+            + `<span class="aw-star__glow" aria-hidden="true"></span><span class="aw-star__face"><span class="aw-star__icons">${starTierHtml(t.stars)}</span>`
             + `<span class="aw-star__name">${esc(t.name)}</span></span></button>`;
     }).join('');
     return `<div class="aw-stage">`
@@ -394,7 +394,7 @@ function sealHtml(view) {
     const virtue = AWARD_VIRTUES.find((v) => v.key === view.todayReason);
     const stars = formatAwardStars(view.today);
     const whole = Math.round(Number(view.today) || 0);
-    const row = whole >= 1 && whole <= 5 && String(whole) === stars
+    const row = starTierHtml(stars) ? `<span class="aw-seal__tier" aria-hidden="true">${starTierHtml(stars)}</span>` : whole >= 1 && whole <= 5 && String(whole) === stars
         ? `<span class="aw-seal__row${whole > 3 ? ' is-many' : ''}" aria-hidden="true">${Array.from({ length: whole }, (_, i) => `<i style="--s:${i}"></i>`).join('')}</span>`
         : '<span class="aw-seal__row" aria-hidden="true"><i style="--s:0"></i></span>';
     return `<div class="aw-seal${virtue ? ` aw-seal--${virtue.key}` : ''}">`

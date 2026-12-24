@@ -23,6 +23,7 @@ import { escapeCardText as esc, getSeasonInfo } from './wallpaperDeck.mjs';
 import { timeInWords } from './wallpaperTimer.mjs';
 import { LAUREL, balloonsArt, cakeArt, chestArt, cloudArt, flameArt, roadArt, sceneArt, testArt, treeArt } from './wallpaperCardArt.mjs';
 import { powerIconHtml } from './powerIcons.mjs';
+import { starTierHtml } from './starTiers.mjs';
 
 const COIN_CREST = goldCoinHtml('gq-gold--xl');
 
@@ -164,7 +165,7 @@ export function getRecentAwardCard(classId, logId) {
         title: 'Just rewarded',
         html: `${portrait(hero)}
             <p class="sc-big">${esc(hero.name)}</p>
-            <p class="sc-big sc-big--sm"><b>${log.reason === PATHFINDER_AWARD_REASON ? `+${PATHFINDER_CLASS_QUEST_BONUS_STARS} for the Team Quest` : `${credit > 0 ? '+' : ''}${plural(stars(credit), 'star')}`}</b></p>
+            <p class="sc-big sc-big--sm"><b>${log.reason === PATHFINDER_AWARD_REASON ? `+${PATHFINDER_CLASS_QUEST_BONUS_STARS} for the Team Quest` : `${credit > 0 ? '+' : ''}${plural(stars(credit), 'star')}`}</b>${log.reason === PATHFINDER_AWARD_REASON ? '' : ` ${starTierHtml(credit)}`}</p>
             <p class="sc-sub">for ${powerIconHtml(log.reason)} ${esc(getAwardReasonLabel(log.reason, known))}</p>`
     };
 }

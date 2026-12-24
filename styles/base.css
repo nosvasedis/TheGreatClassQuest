@@ -267,7 +267,6 @@ body {
 .gcq-hico--chev { width: 0.85rem; height: 0.85rem; }
 .gcq-hico--watch { width: 0.72rem; height: 0.72rem; }
 .gcq-hico--exit { width: 1.15rem; height: 1.15rem; }
-.gcq-hico--update { width: 1.1rem; height: 1.1rem; }
 
 /* Shared icon face fallback for any remaining font glyph */
 #app-info-btn i,

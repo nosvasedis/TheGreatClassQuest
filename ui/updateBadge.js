@@ -1,6 +1,7 @@
 import { HEADER_ICON_UPDATE } from './headerIcons.mjs';
+import { playUpdateSound } from './updateSounds.js';
 
-// Update ready badge (styles/nav.css, phone orb in mobile/styles/chrome.css).
+// Update ready badge: a gift a falling star brings to the header (styles/update_badge.css).
 // One badge in every shell's header (teacher, School Office, and their phone
 // headers): each [data-gcq-update-mount] gets its own copy. A shell injected after
 // the badge appeared asks for it with the gcq:update-mounts event.
@@ -9,38 +10,61 @@ import { HEADER_ICON_UPDATE } from './headerIcons.mjs';
 // teacher taps Update, the badge shows "Saving…" and waits (up to 4s) before
 // activating the new version. A 4s safety timer also reloads if controllerchange
 // never fires so the button can never stall.
-const UPDATE_PRESS_MS = 680;
+const UPDATE_PRESS_MS = 900; // the gift opens, then the new version takes over
+const PEEK_EVERY_MS = 14000;
+const PEEK_MS = 1300;
 const SAVE_WAIT_POLL_MS = 120;
 const SAVE_WAIT_MAX_MS = 4000;
 const RELOAD_FALLBACK_MS = 4000;
-const UPDATE_SPARK_COUNT = 8;
+const SPARK_COLOURS = ['#fcd34d', '#f472b6', '#a78bfa', '#2dd4bf', '#fbbf24', '#fb7185', '#60a5fa', '#fde047'];
+const COVERED_CHECK_MS = 400;
 let updateBadge = null;
 
 function savesInFlight() {
     return Number(typeof window !== 'undefined' ? window.__GCQ_SAVES_IN_FLIGHT__ : 0) || 0;
 }
 
+const isStill = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
 function updateBadgeHTML() {
-    const sparks = Array.from({ length: UPDATE_SPARK_COUNT }, (_, i) =>
-        `<span class="gcq-ur-spark" style="--a:${Math.round((360 / UPDATE_SPARK_COUNT) * i + 22)}deg;--d:${i % 2 ? 1.7 : 2.25}"></span>`).join('');
-    return '<span class="gcq-ur-halo" aria-hidden="true"></span>'
-        + '<span class="gcq-ur-glass" aria-hidden="true"><span class="gcq-ur-glint"></span><span class="gcq-ur-flood"></span></span>'
-        + '<span class="gcq-ur-ring" aria-hidden="true"></span>'
-        + `<span class="gcq-ur-sparks" aria-hidden="true">${sparks}</span>`
+    const sparks = SPARK_COLOURS.map((colour, i) =>
+        `<span class="gcq-ur-spark" style="--a:${45 * i + 22}deg;--d:${i % 2 ? 2 : 2.7};--c:${colour}"></span>`).join('');
+    return '<span class="gcq-ur-glass" aria-hidden="true"></span><span class="gcq-ur-glow" aria-hidden="true"></span>'
+        + `<span class="gcq-ur-burst" aria-hidden="true"><span class="gcq-ur-ring"></span>${sparks}</span>`
         + `<span class="gcq-ur-gem" aria-hidden="true">${HEADER_ICON_UPDATE}</span>`
+        + '<span class="gcq-ur-comet" aria-hidden="true"></span>'
         + '<span class="gcq-update-ready-label">'
             + '<span class="gcq-ur-word gcq-ur-word--idle">Update ready</span>'
             + '<span class="gcq-ur-word gcq-ur-word--saving">Saving…</span>'
             + '<span class="gcq-ur-word gcq-ur-word--going">Updating…</span>'
-        + '</span>'
-        + '<span class="gcq-update-ready-sparkle" aria-hidden="true">✦</span>';
+        + '</span>';
+}
+
+/** True while nobody could see the gift arrive: another tab, the loading screen, or a full-window view. */
+function isHeaderAway() {
+    const loading = document.getElementById('loading-screen');
+    return document.hidden
+        || document.body.classList.contains('projector-mode')
+        || document.body.classList.contains('is-map-full')
+        || Boolean(loading && !loading.classList.contains('hidden') && !loading.classList.contains('loading-revealing'));
+}
+
+/** The star inside looks out now and then; nothing moves in between. */
+function peek() {
+    if (!updateBadge || updateBadge.pressed) return;
+    if (!isStill() && !isHeaderAway()) {
+        const buttons = [...document.querySelectorAll('.gcq-update-ready-button:not(.is-arriving)')].filter((b) => b.getClientRects().length);
+        buttons.forEach((b) => b.classList.add('is-peeking'));
+        window.setTimeout(() => buttons.forEach((b) => b.classList.remove('is-peeking')), PEEK_MS);
+    }
+    window.setTimeout(peek, PEEK_EVERY_MS);
 }
 
 function setAllState(stateClass, ariaLabel) {
     document.querySelectorAll('.gcq-update-ready-button').forEach((button) => {
         button.disabled = true;
         button.setAttribute('aria-busy', 'true');
-        button.classList.remove('is-arriving', 'is-saving', 'is-pressed');
+        button.classList.remove('is-arriving', 'is-peeking', 'is-saving', 'is-pressed');
         if (stateClass) button.classList.add(stateClass);
         button.setAttribute('aria-label', ariaLabel);
     });
@@ -48,7 +72,8 @@ function setAllState(stateClass, ariaLabel) {
 
 function runUpdateReload() {
     setAllState('is-pressed', 'Updating the app…');
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    playUpdateSound('open');
+    const reduced = isStill();
     // Safety fallback: if the waiting worker doesn't trigger controllerchange, reload cleanly.
     window.setTimeout(() => {
         try { window.location.reload(); } catch (_) { /* ignore */ }
@@ -78,7 +103,7 @@ function pressUpdateBadge() {
 }
 
 function mountUpdateBadges() {
-    if (!updateBadge) return;
+    if (!updateBadge?.arrived) return;
     const mounts = document.querySelectorAll('[data-gcq-update-mount]');
     const targets = mounts.length ? Array.from(mounts) : [document.body];
     targets.forEach((mount) => {
@@ -99,10 +124,10 @@ function mountUpdateBadges() {
         } else {
             mount.classList.remove('hidden');
             mount.classList.add('has-update');
-            if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+            if (!isStill()) {
                 mount.classList.add('is-entering');
-                // Lift overflow-clipping entrance class once the tray finishes parting so sparks & rings never clip.
-                window.setTimeout(() => mount.classList.remove('is-entering'), 440);
+                // Lift overflow-clipping entrance class once the tray has parted, before the star falls.
+                window.setTimeout(() => mount.classList.remove('is-entering'), 400);
             }
             // Phones: the badge takes the Game Guide's seat (the guide is still in More).
             mount.closest('.m-header__actions')?.classList.add('m-header__actions--update');
@@ -111,14 +136,28 @@ function mountUpdateBadges() {
     });
 }
 
+/** The gift waits until its header is in view, so its arrival is never missed (or heard for nothing). */
+function arriveWhenSeen() {
+    if (isHeaderAway()) {
+        window.setTimeout(arriveWhenSeen, COVERED_CHECK_MS);
+        return;
+    }
+    updateBadge.arrived = true;
+    mountUpdateBadges();
+    const seen = [...document.querySelectorAll('.gcq-update-ready-button')].some((b) => b.getClientRects().length);
+    if (seen && !isStill()) playUpdateSound('arrive');
+    window.setTimeout(peek, PEEK_EVERY_MS);
+}
+
 export function showUpdateBadge({ title, onPress }) {
     if (updateBadge) return;
     updateBadge = {
         title: title || 'A new version is ready — refreshes safely after saving.',
         onPress,
         pressed: false,
+        arrived: false,
     };
-    mountUpdateBadges();
+    arriveWhenSeen();
 }
 
 if (typeof window !== 'undefined') window.addEventListener('gcq:update-mounts', mountUpdateBadges);

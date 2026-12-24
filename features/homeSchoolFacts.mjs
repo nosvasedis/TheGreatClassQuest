@@ -96,6 +96,30 @@ export function comingSoon(items = [], limit = 5) {
         .slice(0, limit);
 }
 
+/**
+ * What makes today different, said once: its name for the bunting over the village and its few words
+ * for the paper under the greeting. `rest` is utils/scheduleEmptyState.js's day without lessons;
+ * `info` is utils/schoolCalendar.mjs#describeSchoolDay for a day with them. Null on a plain day.
+ */
+export function dayOnTheGreen({ rest = null, info = null, nextLesson = '' } = {}) {
+    if (rest) {
+        return {
+            name: (rest.kind === 'weekend' && rest.eyebrow) || rest.title || 'No lessons today', icon: rest.icon || '⛺', scene: rest.scene || 'holiday', words: rest.message || '',
+            next: nextLesson ? { label: rest.scene === 'summer' ? 'Quests resume' : 'Next lessons', when: nextLesson } : null
+        };
+    }
+    const special = info?.headline?.key && !info.closure ? info.headline : null;
+    const edge = info?.closure ? null : info?.breakEdge;
+    if (!special && !edge) return null;
+    const back = edge?.edge === 'back-from';
+    const about = edge ? (back ? `Welcome back from ${edge.range?.name || 'the break'}!` : `These are the last lessons before ${edge.range?.name || 'the break'}.`) : '';
+    const opened = special && ['closure', 'local'].includes(special.kind);
+    return {
+        name: special?.name || (back ? 'Welcome back' : ''), icon: special?.icon || (back ? '🔔' : '🎒'), scene: special ? special.theme || 'celebration' : 'celebration',
+        words: [special && (opened ? 'A holiday, but your school is open today.' : special.blurb), about].filter(Boolean).join(' '), next: null
+    };
+}
+
 /** The newest diary page of the last seven days, the teacher's own classes first. */
 export function storyOfTheWeek(logs = [], { classes = [], mineIds = new Set(), parseDate, now = new Date() } = {}) {
     const today = noon(now).getTime();

@@ -12,9 +12,25 @@ The greeting follows the real sun: **Good Morning** until noon, **Good Afternoon
 
 The class logo (or 🏫 in General view) sits inside a **day/night ring**, a 24-hour dial with noon at the top and midnight at the bottom. Daylight is painted between today’s real sunrise and sunset, and the night side is a starry sky. The sun (or, after sunset, the moon in tonight’s real phase) travels round the ring to show the time now. Each time you open Home the ring plays a short show as it settles on the current time. Hover over it to see today’s sunrise and sunset times.
 
-Chips under the greeting show the school and either the selected class and league, or how many classes meet today (and how many are yours). Reminder badges next to them all look alike: an icon, a small label, a title and a “when” tag. On a special day with a planned **Day Treasure**, that day's badge carries a small rattling chest: tap it in the class's lesson to open the treasure (see the Quest Calendar chapter).
+Chips under the greeting show the school and either the selected class and league, or how many classes meet today (and how many are yours). Notes on the right all look alike: an icon, a small label, a title and a “when” tag. On a special day with a planned **Day Treasure**, that day's badge carries a small rattling chest: tap it in the class's lesson to open the treasure (see the Quest Calendar chapter).
 
 The **weather card** is a small window onto the real sky: drifting clouds with rain, snow or lightning when the weather has them, an icon (the moon in its real phase at night), a small analogue clock, the temperature and conditions, today’s high and low, the wind, and the next four hours with the chance of rain. When there is no live weather yet, it says **Look outside!** until the reading comes back.
+
+### What Home shows, and when
+
+Home decides for you what to show large, what to show small and what to put away. It looks at three things: whether a lesson is on, how big your screen is, and what needs you today.
+
+- **While a lesson is on**, the page is quiet: the next step, the class tools and the children. The road to the castle and the weather become small, and only today's most important notes stay.
+- **Before and after a lesson**, the road, the weather and more notes open again, if your screen has room for them.
+- **Some things never go away**: the next step, the tools (or **More**), and any note that waits for you to press it today, such as a ceremony or a quest to start.
+
+**You can change it.** Press a small piece to open it. Move the mouse over an open piece and press its small arrow to fold it. **2 more notes** shows the rest of the notes. The round button beside the weather, **Clear the view**, folds everything at once so that you see the village; press it again to let Home choose. Home remembers what you opened or folded until the end of the day, on this computer. The phone shows everything one below the other, so nothing folds there.
+
+The tools stand at the left and right edges of the village, so you reach them without scrolling. The bottom bar never covers them.
+
+**Holidays and special days** hang in the village as a string of flags with the day's name. A short note beside them says what the day is about and when the next lessons are.
+
+**This week's story** shows the start of the newest diary page. Press **Read the whole page** to open it and **Fold the page** to close it.
 
 ### General view (no class selected)
 
@@ -40,7 +56,7 @@ You are looking at the **whole school**:
 You are looking at **this group**:
 
 - **Bounty** button in the greeting panel: opens the **Post a Bounty** poster for this class (below)
-- **Reminder pills** along the top: birthdays, namedays, scheduled tests, a glowing **Ceremony of the Month** waiting to be run (never for August — school is closed), active bounty, Pathfinder bonus, and similar “do this today” notes
+- **Notes** on the right: birthdays, namedays, scheduled tests, a glowing **Ceremony of the Month** waiting to be run (never for August — school is closed), active bounty, Pathfinder bonus, and similar “do this today” notes
 - **Quest progress**: this class’s monthly stars versus the Team Quest goal (the goal already allows for holidays and cancelled lessons), drawn as a road through the four Team Quest realms (Bronze Meadows, Silver Peaks, Golden Citadel, Crystal Realm) to the goal flag. The class emblem stands where the class is now, realms already reached light up, and a line says how many stars remain to the next realm. Any Pathfinder bonus is counted and shown under the goal.
 - **Class virtue and class photo**: a crest for the virtue that has earned the class the most stars (or **Ready to Quest!** before the first stars), a ribbon showing how the stars split between virtues, and every hero standing on the meadow for a class photo. Hover a hero for their first name and stars this month; tap to open their Hero Stage. A small arrow marks a Hero Path skill waiting, and a gold star marks who has the most stars this month.
 - **The Chronicle** — latest homework, Training Grounds wins, or Adventure Log sentence

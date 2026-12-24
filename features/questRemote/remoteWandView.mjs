@@ -8,6 +8,7 @@ import { navIconSvg } from '../../ui/navIcons.mjs';
 import { forgeHtml, arenaHtml, finaleHtml } from './showdownWandView.mjs';
 import { CLASS_GENERAL, CLASS_FOLLOW, WAND_VIRTUES, CAST_TABS, TIMER_PRESETS, CHARM_SOUNDS, CUSTOM_TIMER_MIN, CUSTOM_TIMER_MAX, formatTimerClock } from './remoteCore.mjs';
 import { powerIconHtml } from '../../ui/powerIcons.mjs';
+import { starTierHtml } from '../../ui/starTiers.mjs';
 import { classLogoHtml } from '../../ui/classLogoRender.js';
 
 export function esc(value) {
@@ -85,7 +86,7 @@ export function nowStripHtml(stage, { mode = '', lastStar = null } = {}) {
             <button type="button" data-qw-cmd="timer" data-action="stop" aria-label="Stop the timer"><i class="fas fa-stop" aria-hidden="true"></i></button></span>` : '',
         stage.blackout && !own ? '<button type="button" class="qw-quick__btn qw-quick__btn--curtain" data-qw-key="q-curtain" data-qw-cmd="blackout" data-on="false"><i class="fas fa-sun" aria-hidden="true"></i> Lift the curtain</button>' : '',
         stage.spotlight && !own ? '<button type="button" class="qw-quick__btn" data-qw-key="q-spot" data-qw-cmd="charm" data-action="unspot"><i class="fas fa-lightbulb" aria-hidden="true"></i> Close the spotlight</button>' : '',
-        lastStar && mode === 'stars' ? `<button type="button" class="qw-quick__btn" data-qw-key="q-undo" data-qw="undo-last"><i class="fas fa-rotate-left" aria-hidden="true"></i> Undo ${'★'.repeat(lastStar.stars)} ${esc(lastStar.who)}</button>` : ''
+        lastStar && mode === 'stars' ? `<button type="button" class="qw-quick__btn" data-qw-key="q-undo" data-qw="undo-last"><i class="fas fa-rotate-left" aria-hidden="true"></i> Undo ${starTierHtml(lastStar.stars)} ${esc(lastStar.who)}</button>` : ''
     ].filter(Boolean).join('');
     return `${mode === 'stage' ? '' : `<button type="button" class="qw-now__screen" data-qw="to-stage" data-qw-key="q-screen" title="Open Screen mode">
             <span class="qw-now__cloud" style="${colour}" aria-hidden="true">${(!panelIcon && !stage.covered && navIconSvg(cast?.tab)) || `<i class="fas ${icon}"></i>`}</span>
@@ -198,7 +199,7 @@ export function awardSheetHtml(heroOrHeroes, { reason = '' } = {}) {
             <button type="button" class="qw-flick__star" data-qw-star aria-label="Send one star"${reason ? '' : ' disabled'}><i class="fas fa-star" aria-hidden="true"></i></button>
             <p class="qw-flick__hint">${reason ? 'Flick it up: faster flick, more stars' : 'Name the virtue first'}</p>
         </div>
-        <div class="qw-gives" role="group" aria-label="Or tap how many stars to give">${[1, 2, 3].map((n) => `<button type="button" class="qw-give" data-qw-give="${n}" aria-label="Give ${n} star${n === 1 ? '' : 's'}"${reason ? '' : ' disabled'}>${'<i class="fas fa-star" aria-hidden="true"></i>'.repeat(n)}</button>`).join('')}</div>`}
+        <div class="qw-gives" role="group" aria-label="Or tap how many stars to give">${[1, 2, 3].map((n) => `<button type="button" class="qw-give" data-qw-give="${n}" aria-label="Give ${n} star${n === 1 ? '' : 's'}"${reason ? '' : ' disabled'}>${starTierHtml(n)}</button>`).join('')}</div>`}
         ${many ? '' : `<div class="qw-award__more">
             ${hero.away ? '' : `<button type="button" class="qw-chip qw-chip--spot" data-qw-cmd="charm" data-action="spotlight" data-student="${esc(hero.id)}"><i class="fas fa-lightbulb" aria-hidden="true"></i> Spotlight</button>`}
             ${hero.away

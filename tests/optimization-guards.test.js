@@ -93,7 +93,7 @@ test('service worker caching never fails a response when storage is full', () =>
 test('service-worker update control mounts in the header without covering app actions', () => {
   const bootstrap = read('bootstrap.js');
   const header = read('templates/app/header.js');
-  const navStyles = read('styles/nav.css');
+  const badgeStyles = read('styles/update_badge.css');
   assert.match(header, /id="gcq-update-ready-mount" data-gcq-update-mount/);
   assert.match(read('templates/roles.js'), /data-gcq-update-mount/);
   assert.match(read('mobile/templates.js'), /data-gcq-update-mount/);
@@ -105,9 +105,9 @@ test('service-worker update control mounts in the header without covering app ac
   assert.match(bootstrap, /registration\.update\(\)/);
   assert.match(bootstrap, /visibilitychange/);
   assert.doesNotMatch(bootstrap, /fixed bottom-4 right-4/);
-  assert.match(navStyles, /@keyframes gcqUpdateArrive/);
-  assert.match(navStyles, /@keyframes gcqUpdatePress/);
-  assert.match(navStyles, /prefers-reduced-motion: reduce/);
+  assert.match(badgeStyles, /@keyframes gcqUpdateArrive/);
+  assert.match(badgeStyles, /@keyframes gcqUpdatePress/);
+  assert.match(badgeStyles, /prefers-reduced-motion: reduce/);
 });
 
 test('authenticated home readiness cannot fail on optional decoration or browser storage', () => {

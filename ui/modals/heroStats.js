@@ -43,6 +43,7 @@ import {
     withCarriedMonth,
 } from '../../features/heroStatsCore.mjs';
 import { powerIconHtml } from '../powerIcons.mjs';
+import { starTierHtml } from '../starTiers.mjs';
 
 const MODAL_ID = 'hero-stats-modal';
 const ATTENDANCE_DAYS = 28; // the attendance listener keeps the last 30 days
@@ -452,7 +453,7 @@ function renderLedger(ctx) {
                 ${r.note ? `<span class="hx-entry__note">“${esc(r.note)}”</span>` : ''}
                 <small>${esc(formatDay(r.date))}</small>
             </span>
-            <b class="hx-entry__stars">${r.stars > 0 ? '+' : ''}${num(r.stars)}<i class="fas fa-star" aria-hidden="true"></i></b>
+            <b class="hx-entry__stars">${r.stars > 0 ? '+' : ''}${num(r.stars)}${starTierHtml(r.stars, '<i class="fas fa-star" aria-hidden="true"></i>')}</b>
         </li>`).join('');
     return `
         <section class="hx-card hx-ledger">

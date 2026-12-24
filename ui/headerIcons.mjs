@@ -123,13 +123,23 @@ export const HEADER_ICON_WATCH = `<svg class="gcq-hico gcq-hico--watch" viewBox=
     <path d="M6.5 1.8h3" stroke="#fffaf0" stroke-width="1.6" stroke-linecap="round"/>
 </svg>`;
 
-/** Radiant twin-arc compass refresh icon with a twinkling center star for Update Ready. */
-export const HEADER_ICON_UPDATE = `<svg class="gcq-hico gcq-hico--update gcq-update-ready-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path d="M5.4 10.6a6.8 6.8 0 0 1 11.4-3.4l1.5 1.4" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" fill="none"/>
-    <path d="M18.9 5.3l-.3 3.7-3.6-.6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-    <path d="M18.6 13.4a6.8 6.8 0 0 1-11.4 3.4l-1.5-1.4" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" fill="none"/>
-    <path d="M5.1 18.7l.3-3.7 3.6.6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-    <path class="gcq-p-spark" d="M12 8.7l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9.9-2.4Z" fill="#fffef5"/>
+/** Update Ready: a violet gift with a gold bow. A star waits inside; the round seal turns while the
+ *  new version loads. Movement: styles/update_badge.css (gcq-ug-*). */
+export const HEADER_ICON_UPDATE = `<svg class="gcq-update-ready-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
+    <g class="gcq-ug-rays"><path d="M16 15 1.5 5.5l3.7-4.2ZM16 15 11.5-3h5ZM16 15 30.5 5.5l-3.7-4.2Z" fill="#fde68a"/></g>
+    <g class="gcq-ug-star"><path d="M16 9.2l2 4.2 4.6.6-3.4 3.2.9 4.6-4.1-2.3-4.1 2.3.9-4.6-3.4-3.2 4.6-.6Z" fill="#f59e0b" stroke="#f59e0b" stroke-width="1.2" stroke-linejoin="round"/><path d="M16 10.3l1.6 3.5 3.8.5-2.8 2.6.7 3.8-3.3-1.9-3.3 1.9.7-3.8-2.8-2.6 3.8-.5Z" fill="#fde047"/><circle cx="14.9" cy="14.2" r=".9" fill="#fffbeb"/></g>
+    <path d="M5 14h22v13.2c0 1.5-1.1 2.6-2.6 2.6H7.6A2.55 2.55 0 0 1 5 27.2Z" fill="#7c3aed"/>
+    <path d="M5 14h11v15.8H7.6A2.55 2.55 0 0 1 5 27.2Z" fill="#a78bfa"/>
+    <path d="M5 14h22v2.6H5Z" fill="#4c1d95" opacity=".35"/>
+    <path d="M13.3 14h5.4v15.8h-5.4Z" fill="#f59e0b"/><path d="M13.3 14H16v15.8h-2.7Z" fill="#fcd34d"/>
+    <g class="gcq-ug-lid">
+        <path d="M15.6 9.2C12 9.6 8.3 8.6 7.8 6.2 7.3 3.7 9.8 2.5 12 4c1.8 1.2 3 3.2 3.6 5.2Z" fill="#fcd34d"/><path d="M14.3 7.7c-1.7.1-4.1-.3-4.5-1.6-.2-1 .8-1.3 1.7-.7 1.1.6 2.2 1.5 2.8 2.3Z" fill="#b45309"/>
+        <path d="M16.4 9.2c3.6.4 7.3-.6 7.8-3 .5-2.5-2-3.7-4.2-2.2-1.8 1.2-3 3.2-3.6 5.2Z" fill="#f59e0b"/><path d="M17.7 7.7c1.7.1 4.1-.3 4.5-1.6.2-1-.8-1.3-1.7-.7-1.1.6-2.2 1.5-2.8 2.3Z" fill="#92400e"/>
+        <rect x="3.4" y="8.8" width="25.2" height="6" rx="1.9" fill="#8b5cf6"/><path d="M5.3 8.8H16v6H5.3a1.9 1.9 0 0 1-1.9-1.9v-2.2c0-1 .9-1.9 1.9-1.9Z" fill="#c4b5fd"/>
+        <path d="M13 8.8h6v6h-6Z" fill="#f59e0b"/><path d="M13 8.8h3v6h-3Z" fill="#fde68a"/><rect x="13.8" y="6.4" width="4.4" height="3.7" rx="1.7" fill="#fde047"/>
+    </g>
+    <circle cx="16" cy="22.5" r="5.7" fill="#b45309"/><circle cx="15.9" cy="22.2" r="5.3" fill="#fffbeb"/>
+    <g class="gcq-ug-seal"><path d="M19 22.3a3.05 3.05 0 1 1-1.2-2.5" stroke="#6d28d9" stroke-width="1.7" stroke-linecap="round"/><path d="M18.9 17.7v3.2h-3.2Z" fill="#6d28d9"/></g>
 </svg>`;
 
 /** Miniature Storybook Academy / Guild Hall for General view — calm bronze-ink at rest,

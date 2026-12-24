@@ -12,8 +12,11 @@ import * as tabs from '../ui/tabs/index.js';
 import * as modals from '../ui/modals/index.js';
 import { buildVillageHeroesHtml, buildClassVirtueHtml } from './homePartyCard.mjs';
 import { buildRoadPlaqueHtml } from './homeQuestRoadCard.mjs';
-import { villageLessonsHtml, VILLAGE_ROOM } from './homeVillage.mjs';
-import { nextStepHtml, schoolMedalsHtml, toolOrbsHtml, raceCardHtml, storyCardHtml, soonCardHtml, homeworkPageHtml, awardStarsTool, allLessonsHtml, restSignHtml } from './homeVillageView.mjs';
+import { planHome, foldHtml, clearViewHtml, moreNotesHtml, sceneAttrs, weighNote, hangNotes, wakeFolds } from './homeFolds.js';
+import { NOTE_WEIGHT } from './homeDirector.mjs';
+import { turnStoryPage } from './homeStoryPage.js';
+import { villageLessonsHtml, buntingHtml, VILLAGE_ROOM } from './homeVillage.mjs';
+import { nextStepHtml, schoolMedalsHtml, toolEdgesHtml, raceCardHtml, storyCardHtml, isLongStory, soonCardHtml, homeworkPageHtml, awardStarsTool, allLessonsHtml, dayTaleHtml } from './homeVillageView.mjs';
 import { noteHtml } from './homeNotes.mjs';
 import { charmHtml } from './homeCharms.mjs';
 import { canTurnHome, glide, turnHome } from './homeTurn.js';
@@ -40,7 +43,6 @@ import { shouldShowQuizButton } from './quizOfTheWeek.js';
 import { quizLaunchButtonHtml } from '../ui/modals/quizStageMarkup.js';
 import { escapeHtml } from './roles/shared.js';
 import { getRaidView, raidPill, subscribeRaid, openRealmRaid, hasNewRaidStory, canCloseRaidChip, isRaidChipClosed, closeRaidChip } from './realmRaid.js';
-import { formatNextLessonLabel, buildScheduleDayNoteHtml } from '../utils/scheduleEmptyScene.js';
 import { upcomingSchoolDays, toIsoDay, describeSchoolDay } from '../utils/schoolCalendar.mjs';
 import { activeClassTreasure, treasureForSpecial, eventWindow } from './dayTreasureDays.js';
 import { getDayRingEmblemHtml, startDayRingClock, syncDayRing } from './homeGreetingScene.js';
@@ -360,6 +362,7 @@ async function executeRenderHome() {
         fresh.className = isViewChange ? 'home-fade w-full h-full' : 'w-full h-full';
         fresh.appendChild(fragment);
         container.replaceChildren(fresh);
+        hangNotes();
         playGreetingIntro(fresh.querySelector('.greeting-panel'));
     }
     followSkyWithGreeting();
@@ -433,6 +436,7 @@ function patchHomeDashboard(wrapper, fragment, theme) {
             // The quiz ticket hangs itself up after each draw (setQuizFooter).
             if (from.id === 'weather-card-footer' && to.id === from.id && from.dataset.quizClass === to.dataset.quizClass) return true;
             if (from.classList.contains('greeting-sky') && to.classList.contains('greeting-sky')) return true;
+            if (from.id === 'home-notes-more' && to.id === from.id) return true;
             // The land melts from one picture to the next by itself (features/homeScene.js).
             if (from.hasAttribute('data-hv-land') && to.hasAttribute('data-hv-land')) return true;
             if (keepGreetingPart(from, to)) return true;
@@ -443,12 +447,13 @@ function patchHomeDashboard(wrapper, fragment, theme) {
         isForeign: (node) => node.classList.contains('campfire-entry'),
         keepClasses: HOME_SCRIPT_CLASSES,
     });
+    hangNotes();
 }
 
 // --- 3. TEMPLATES (VIBRANT HORIZONS) ---
 
 function getSkeleton() {
-    return '<div class="hv-page hv-page--waiting" aria-hidden="true"><div class="horizons-grid"><div class="hv"></div><div class="hv-shelf"></div></div></div>';
+    return '<div class="hv-page hv-page--waiting" aria-hidden="true"><div class="horizons-grid"><div class="hv"></div></div></div>';
 }
 
 /** One Chronicle page (Home, class view). Tap unfolds it over the deck; the footer opens its tab. */
@@ -488,24 +493,25 @@ function getGeneralDashboard(theme) {
     const now = new Date();
     const home = gatherSchoolHome(now);
     const { lessons, mineIds } = home;
-    const { orbs, tray } = toolOrbsHtml(home.tools, { front: ['plan-today', 'new-class'], league: resolveActiveHomeLeague() || '', open: moreToolsOpen });
+    const plan = planHome({ view: 'school', stepKind: home.step?.kind, facts: { noWeather: Boolean(theme.offline), tale: Boolean(home.day?.words || home.day?.next) } });
+    const edges = toolEdgesHtml(home.tools, { ...plan.tools, league: resolveActiveHomeLeague() || '', open: moreToolsOpen });
     const village = villageLessonsHtml(lessons, mineIds);
-    const note = lessons.length ? buildScheduleDayNoteHtml(utils.parseFlexibleDate(utils.getTodayDateString()) || now) : '';
+    const longStory = isLongStory(home.storyHtml); // what is coming fills the shorter column
 
     return getLayout(theme, {
         kind: lessons.length ? 'school' : 'rest',
         life: village.life,
-        stage: `<div class="hv-box hv-signs" role="group" aria-label="Today's lessons">${village.signs}</div>${home.rest ? restSignHtml(home.rest, formatNextLessonLabel(home.rest.nextLesson)) : ''}`,
-        shelf: `${nextStepHtml(home.step)}${schoolMedalsHtml(home.numbers)}${orbs}${tray}`,
+        stage: `<div class="hv-box hv-signs" role="group" aria-label="Today's lessons">${village.signs}</div>${buntingHtml(home.day)}`,
+        dayName: home.day?.name || '',
+        words: `${foldHtml('medals', schoolMedalsHtml(home.numbers))}<div class="hv-do">${nextStepHtml(home.step)}${foldHtml('tale', dayTaleHtml(home.day))}</div>`,
+        ...edges,
         cards: `
             <div id="grand-guild-ceremony-btn-home" class="hidden hv-wide">
                 <button type="button" class="hv-crown" onclick="startGrandGuildCeremony()"><i class="fas fa-crown" aria-hidden="true"></i><span><b>Grand Guild Ceremony</b><small>The whole school is ready. Press to begin!</small></span></button>
             </div>
-            ${note ? `<div class="hv-wide hv-daynote">${note}</div>` : ''}
             ${lessons.length > VILLAGE_ROOM ? allLessonsHtml(lessons, mineIds) : ''}
-            ${raceCardHtml(home.race, { landHtml: currentCardLandHtml() })}
-            ${storyCardHtml(home.story, home.storyHtml, { landHtml: currentCardLandHtml(), open: storyOpen })}
-            ${soonCardHtml(home.soon)}`
+            <div class="hv-aside hv-aside--book">${storyCardHtml(home.story, home.storyHtml, { landHtml: currentCardLandHtml(), open: storyOpen })}${longStory ? '' : soonCardHtml(home.soon)}</div>
+            <div class="hv-aside">${raceCardHtml(home.race, { landHtml: currentCardLandHtml() })}${longStory ? soonCardHtml(home.soon) : ''}</div>`
     });
 }
 
@@ -533,14 +539,15 @@ function getActiveDashboard(classData, theme) {
         { id: 'bounty', icon: 'fa-crosshairs', label: 'Bounty', hint: 'Post a bounty for this class', tone: 'orange', buttonId: 'open-bounty-modal-btn' }];
     const boonTool = tools.find((t) => t.id === 'teacher-boon');
     if (boonTool) boonTool.shine = !home.boonGiven;
-    const { orbs, tray } = toolOrbsHtml(tools, { front: ['roll-call', 'award-stars', 'team-maker', 'fair-picker', 'bounty', 'teacher-boon'], open: moreToolsOpen });
+    const plan = planHome({ view: 'class', stepKind: home.step?.kind, facts: { noWeather: Boolean(theme.offline), heroes: home.heroes.length, quiz: Boolean(document.querySelector(`#weather-card-footer[data-quiz-class="${classId}"] > *`)) } });
+    const edges = toolEdgesHtml(tools, { ...plan.tools, open: moreToolsOpen });
     const pageOf = getChroniclePageHtml;
 
     return getLayout(theme, {
         kind: 'class',
-        words: buildRoadPlaqueHtml(home.road),
+        words: `${foldHtml('road', buildRoadPlaqueHtml(home.road))}<div class="hv-do">${nextStepHtml(home.step, classId)}<div id="weather-card-footer" class="hv-quiz" data-quiz-class="${escapeHtml(classId)}"></div></div>`,
+        ...edges,
         stage: buildVillageHeroesHtml({ students: home.heroes, absentIds: home.absentIds }),
-        shelf: `${nextStepHtml(home.step, classId)}<div id="weather-card-footer" class="hv-quiz" data-quiz-class="${escapeHtml(classId)}"></div>${orbs}${tray}`,
         cards: `
             <div id="grand-guild-ceremony-btn-class" class="hidden hv-wide">
                 <button type="button" class="hv-crown" onclick="startGrandGuildCeremony(['${escapeHtml(classId)}'])"><i class="fas fa-crown" aria-hidden="true"></i><span><b>Your Class Ceremony</b><small>Everything is ready. Press to begin!</small></span></button>
@@ -563,8 +570,9 @@ function getLayout(theme, parts) {
         ...parts,
         part: theme.dayPart, greeting: currentHomeGreeting(), landHtml: land, earthHtml: earth,
         ringHtml: getDayRingEmblemHtml(escapeHtml(logo)), ribbonHtml: greetingRibbonHtml(),
-        weatherHtml: getWeatherCardHtml(theme, theme.sky, { reading: theme.reading, sun: theme.sun }),
-        notesHtml: getReminderPills(classId)
+        sceneAttrs: sceneAttrs(), sideExtra: moreNotesHtml,
+        weatherHtml: `<div class="hv-side__top" data-morph-key="side-top">${clearViewHtml()}${foldHtml('weather', getWeatherCardHtml(theme, theme.sky, { reading: theme.reading, sun: theme.sun }))}</div>`,
+        notesHtml: getReminderPills(classId, { dayName: parts.dayName })
     });
 }
 
@@ -723,13 +731,14 @@ function attachListeners(container) {
     if (more && firstWiring(more)) more.addEventListener('click', () => setMoreTools(!moreToolsOpen));
     const tray = container.querySelector('#home-more-tools');
     if (tray && firstWiring(tray)) tray.addEventListener('click', (e) => { if (e.target.closest('button')) setMoreTools(false); });
-    if (firstWiring(container)) container.addEventListener('keydown', (e) => { if (e.key === 'Escape' && moreToolsOpen) { e.stopPropagation(); setMoreTools(false, { focus: true }); } });
+    if (firstWiring(container)) {
+        container.addEventListener('keydown', (e) => { if (e.key === 'Escape' && moreToolsOpen) { e.stopPropagation(); setMoreTools(false, { focus: true }); } });
+        document.addEventListener('pointerdown', (e) => { if (moreToolsOpen && !e.target.closest?.('#home-more-tools, [data-home-more]')) setMoreTools(false); });
+    }
     const story = container.querySelector('[data-home-story]');
     if (story && firstWiring(story)) story.addEventListener('click', () => {
         storyOpen = !storyOpen;
-        story.closest('.hv-card').classList.toggle('is-told', storyOpen);
-        story.setAttribute('aria-expanded', String(storyOpen));
-        story.textContent = storyOpen ? 'Fold the page' : 'Read the whole page';
+        turnStoryPage(story, storyOpen);
     });
     const bounty = container.querySelector('[data-home-bounty]');
     if (bounty && firstWiring(bounty)) bounty.addEventListener('click', () => document.getElementById('bounty-board-container')?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' }));
@@ -740,6 +749,7 @@ function attachListeners(container) {
         list?.focus({ preventScroll: true });
     });
     container.querySelectorAll('[data-chronicle-deck]').forEach(wireChronicleDeck);
+    wakeFolds(container);
 
     container.querySelectorAll('.schedule-class-peek-btn').forEach(btn => {
         if (!firstWiring(btn)) return;
@@ -1077,14 +1087,15 @@ function watchRaidPill() {
         const current = document.getElementById('home-raid-pill');
         if (current) {
             if (!html) current.remove();
-            else if (current.dataset.sig !== raidPillSig(raidPill(getRaidView()))) current.outerHTML = html;
+            else if (current.dataset.sig !== raidPillSig(raidPill(getRaidView()))) current.outerHTML = weighNote(NOTE_WEIGHT.raid, html);
             return;
         }
-        if (html) document.getElementById('home-reminders-container')?.insertAdjacentHTML('afterbegin', html);
+        if (html) document.getElementById('home-reminders-container')?.insertAdjacentHTML('afterbegin', weighNote(NOTE_WEIGHT.raid, html));
     });
 }
 
-export function getReminderPills(classId) {
+/** `dayName` is the special day already hanging over the village: it gets no note of its own, unless its treasure waits there. */
+export function getReminderPills(classId, { dayName = '' } = {}) {
     const now = new Date();
     now.setHours(0, 0, 0, 0);
     const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
@@ -1094,7 +1105,7 @@ export function getReminderPills(classId) {
 
     watchRaidPill();
     const raid = raidPillHtml();
-    if (raid) pills.push(raid);
+    if (raid) pills.push(weighNote(NOTE_WEIGHT.raid, raid));
 
     const mm = String(now.getMonth() + 1).padStart(2, '0');
     const dd = String(now.getDate()).padStart(2, '0');
@@ -1111,10 +1122,10 @@ export function getReminderPills(classId) {
 
     relevantStudents.forEach(s => {
         if (s.birthday && s.birthday.endsWith(todaySuffix)) {
-            pills.push(noteHtml({ tone: 'rose', emoji: '🎂', title: `Happy birthday, ${s.name.split(' ')[0]}!`, line: 'Today', today: true }));
+            pills.push(weighNote(NOTE_WEIGHT.birthday, noteHtml({ tone: 'rose', emoji: '🎂', title: `Happy birthday, ${s.name.split(' ')[0]}!`, line: 'Today', today: true })));
         }
         if (s.nameday && s.nameday.endsWith(todaySuffix)) {
-            pills.push(noteHtml({ tone: 'sky', emoji: '🎈', title: `${s.name.split(' ')[0]}'s name day`, line: 'Today', today: true }));
+            pills.push(weighNote(NOTE_WEIGHT.birthday, noteHtml({ tone: 'sky', emoji: '🎈', title: `${s.name.split(' ')[0]}'s name day`, line: 'Today', today: true })));
         }
     });
 
@@ -1123,10 +1134,10 @@ export function getReminderPills(classId) {
         todaysTests.forEach((assignment) => {
             const classLine = assignment.classData ? `${assignment.classData.logo || '📚'} ${assignment.classData.name}` : 'Today';
             const wax = { red: 'berry', rose: 'rose', orange: 'honey', emerald: 'moss', slate: 'slate' };
-            pills.push(noteHtml({
+            pills.push(weighNote(NOTE_WEIGHT.test, noteHtml({
                 tone: wax[assignment.tone] || 'rose', icon: `fa-${assignment.icon}`, title: assignment.testData?.title || 'Test today',
                 line: [classId ? assignment.statusLabel : classLine, assignment.chipLabel].filter(Boolean).join(' · '), today: true
-            }));
+            })));
         });
     }
 
@@ -1139,19 +1150,19 @@ export function getReminderPills(classId) {
         const isDone = !!record?.complete;
         if (cls && pending && isDone && ceremonyWatchedOnDay(record, new Date())) {
             // Watched today: the badge stays, greyed and quiet, until midnight.
-            pills.push(ceremonyPillHtml(cls, pending, { seen: true }));
+            pills.push(weighNote(NOTE_WEIGHT.seen, ceremonyPillHtml(cls, pending, { seen: true })));
             setTimeout(() => wireCeremonySeenPill(classId), 100);
         } else if (cls && pending && !isDone) {
             const verdict = getCeremonyStarVerdict(classId, pending.monthKey);
             if (verdict === true) {
-                pills.push(ceremonyPillHtml(cls, pending));
+                pills.push(weighNote(NOTE_WEIGHT.ready, ceremonyPillHtml(cls, pending)));
                 setTimeout(() => wireCeremonyPill(classId), 100);
             } else if (verdict === undefined) {
                 ensureCeremonyStarVerdict(classId, pending.monthKey).then((hasStars) => {
                     if (!hasStars || state.get('globalSelectedClassId') !== classId) return;
                     const container = document.getElementById('home-reminders-container');
                     if (!container || document.getElementById('trigger-ceremony-btn')) return;
-                    container.insertAdjacentHTML('afterbegin', ceremonyPillHtml(cls, pending));
+                    container.insertAdjacentHTML('afterbegin', weighNote(NOTE_WEIGHT.ready, ceremonyPillHtml(cls, pending)));
                     wireCeremonyPill(classId);
                 });
             }
@@ -1197,18 +1208,19 @@ export function getReminderPills(classId) {
             ? (singleDay ? 'Today' : `Until ${endLabel}`)
             : (inDays === 1 ? 'Tomorrow' : `in ${inDays} days`);
         const treasure = treasureLook(phase === 'today' ? todayIso : range.start);
-        pills.push(noteHtml({
+        if (phase !== 'today' || !dayName || treasure) pills.push(weighNote(treasure?.tagName ? NOTE_WEIGHT.ready : phase === 'today' ? NOTE_WEIGHT.today : inDays <= 1 ? NOTE_WEIGHT.today : NOTE_WEIGHT.soon, noteHtml({
             tone: HOLIDAY_WAX[special?.theme] || 'moss', emoji, title: name, line: phase === 'today' ? `No lessons · ${tag}` : `Holiday ${tag}`, today: phase === 'today',
             ...treasure
-        }));
+        })));
     }
     const celebrationPill = (special, inDays, specialIso) => {
         const when = inDays === 0 ? 'Today, lessons as normal' : (inDays === 1 ? 'Tomorrow' : (inDays === -1 ? 'Yesterday' : (inDays < 0 ? `${-inDays} days ago` : `In ${inDays} days`)));
-        return noteHtml({ tone: 'honey', emoji: special.icon, title: special.name, line: when, today: inDays === 0, ...treasureLook(specialIso) });
+        const treasure = treasureLook(specialIso);
+        return weighNote(treasure?.tagName ? NOTE_WEIGHT.ready : inDays === 0 ? NOTE_WEIGHT.today : NOTE_WEIGHT.soon, noteHtml({ tone: 'honey', emoji: special.icon, title: special.name, line: when, today: inDays === 0, ...treasure }));
     };
     if (calendarDays.celebration) {
         const { special, inDays, iso } = calendarDays.celebration;
-        pills.push(celebrationPill(special, inDays, iso));
+        if (inDays !== 0 || special.name !== dayName || treasureLook(iso)) pills.push(celebrationPill(special, inDays, iso));
     }
     // The active class's treasure when its day has no chip of its own (it opens just after the day).
     if (activeTreasure && !activeShown) {
@@ -1259,7 +1271,7 @@ export function getReminderPills(classId) {
         const normalizedType = normalizeQuestType(e.type);
         const title = e.details?.title || QUEST_TYPE_LABELS[normalizedType] || (normalizedType === 'double_star_day' ? '2x Star Day' : normalizedType === 'reason_bonus_day' ? 'Reason Bonus Day' : e.type);
         const isDoubleStar = title.toLowerCase().includes('2x star');
-        pills.push(noteHtml({ tone: isDoubleStar ? 'gold' : 'plum', icon: isDoubleStar ? 'fa-bolt-lightning' : 'fa-wand-magic-sparkles', title, line: `Quest event · ${timeText}`, today: diffDays === 0 }));
+        pills.push(weighNote(diffDays === 0 ? NOTE_WEIGHT.today : NOTE_WEIGHT.soon, noteHtml({ tone: isDoubleStar ? 'gold' : 'plum', icon: isDoubleStar ? 'fa-bolt-lightning' : 'fa-wand-magic-sparkles', title, line: `Quest event · ${timeText}`, today: diffDays === 0 })));
     });
 
 
@@ -1268,9 +1280,9 @@ export function getReminderPills(classId) {
         return eventDate && eventDate.toDateString() === now.toDateString() && isSpecialQuestType(normalizeQuestType(event.type)) && (!classId || !event.classId || event.classId === classId);
     });
     if (todaysSpecial) {
-        pills.push(noteHtml({
+        pills.push(weighNote(NOTE_WEIGHT.start, noteHtml({
             tone: 'moss', icon: 'fa-play', title: "Start today's quest", line: 'Special Quest', today: true, tagName: 'button', attrs: `data-special-quest-id="${escapeHtml(todaysSpecial.id)}"`
-        }));
+        })));
     }
 
     // 5. ACTIVE BOUNTY: how far it is; the note leads to the bounty board under Home's cards.
@@ -1280,12 +1292,12 @@ export function getReminderPills(classId) {
             const timed = bounty.type === 'timer';
             const share = timed ? 0 : Math.min(1, (Number(bounty.currentProgress) || 0) / Math.max(1, Number(bounty.target) || 1));
             const audience = bountyAudienceLabel(bounty);
-            pills.push(noteHtml({
+            pills.push(weighNote(NOTE_WEIGHT.bounty, noteHtml({
                 tone: 'ember', icon: timed ? 'fa-stopwatch' : 'fa-bullseye', title: bounty.title || 'Bounty', tagName: 'button', today: true,
                 line: `Bounty${audience ? ` for ${audience}` : ''} · ${timed ? 'the clock is running' : `${bounty.currentProgress || 0} of ${bounty.target} stars`}`,
                 trailingHtml: timed ? '' : `<span class="hv-bar" aria-hidden="true"><i style="--share:${share.toFixed(3)}"></i></span>`,
                 extraClass: 'hv-note--bounty', attrs: 'data-home-bounty'
-            }));
+            })));
         }
     }
 
@@ -1293,11 +1305,11 @@ export function getReminderPills(classId) {
     const reigningHero = state.get('reigningHero');
     if (reigningHero && classId) {
         const name = String(reigningHero.name || '');
-        pills.push(noteHtml({
+        pills.push(weighNote(NOTE_WEIGHT.hero, noteHtml({
             tone: 'gold', title: name.split(' ')[0], line: 'Reigning Hero', extraClass: 'hv-note--hero',
             sealHtml: reigningHero.avatar ? `<img src="${escapeHtml(reigningHero.avatar)}" alt="">` : escapeHtml(name.charAt(0)),
             trailingHtml: '<span class="hv-note__perks"><i class="fas fa-shield-alt" title="Hero&#39;s Boon (+1 Star)"></i><i class="fas fa-tags" title="Merchant&#39;s Favorite (-2 Gold)"></i></span>'
-        }));
+        })));
     }
 
     if (pills.length === 0) return '';

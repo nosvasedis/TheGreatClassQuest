@@ -5,6 +5,7 @@
 import { runeForCodeChar, formatTimerClock, showdownBarLevels, showdownStandings, showdownWinners, showdownAnswerer, showdownGoalText, showdownStarPlayers, showdownPlaces, showdownTieBreaks, ordinalPlace } from './remoteCore.mjs';
 import { teamIconHtml } from '../../ui/teamIcons.mjs';
 import { powerIconHtml } from '../../ui/powerIcons.mjs';
+import { starTierHtml } from '../../ui/starTiers.mjs';
 
 export function esc(value) {
     return String(value ?? '')
@@ -74,7 +75,7 @@ export function starRibbonHtml({ name = 'Hero', avatar = '', stars = 0, reason =
         ? `<img src="${esc(avatar)}" alt="" decoding="async">`
         : `<span>${esc(String(name).charAt(0).toUpperCase())}</span>`;
     const starRow = stars > 0
-        ? `<span class="qr-ribbon__stars" data-qr-ribbon-target aria-label="${stars} star${stars === 1 ? '' : 's'}">${'<i class="fas fa-star"></i>'.repeat(Math.min(3, stars))}</span>`
+        ? `<span class="qr-ribbon__stars" data-qr-ribbon-target aria-label="${stars} star${stars === 1 ? '' : 's'}">${starTierHtml(Math.min(3, stars))}</span>`
         : `<span class="qr-ribbon__stars qr-ribbon__stars--note" data-qr-ribbon-target><i class="fas fa-wand-magic-sparkles"></i></span>`;
     return `
     <div class="qr-ribbon__band"${v ? ` style="--qr-virtue:${v.color}"` : ''}>

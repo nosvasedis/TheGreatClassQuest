@@ -1076,6 +1076,7 @@ function sendStar(stars) {
         sent.push({ id: hero.id, first: hero.first, seq: wand.seq });
     }
     if (!sent.length) return;
+    wand.sheet.querySelector(`[data-qw-give="${stars}"]`)?.classList.add('is-given');
     buzz(stars >= 3 ? [20, 30, 20, 30, 60] : stars === 2 ? [20, 30, 40] : [30]);
     const starEl = wand.sheet.querySelector('[data-qw-star]');
     starEl?.classList.add('is-flying');

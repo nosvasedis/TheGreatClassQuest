@@ -18,9 +18,9 @@ const CREST = `<svg viewBox="0 0 60 66" focusable="false">
 
 /** A wall torch: iron cup, wooden stem and a two-tone flame. `side` picks its place on the board. */
 export function torchHtml(side = '') {
-    return `<span class="gh-flame${side ? ` gh-flame--${side}` : ''}" aria-hidden="true"><svg viewBox="0 0 36 68" focusable="false">
+    // The fire is its own picture behind the holder, so its flicker only moves a finished layer.
+    return `<span class="gh-flame${side ? ` gh-flame--${side}` : ''}" aria-hidden="true"><svg class="gh-flame__fire" viewBox="0 0 36 68" focusable="false"><path d="M18 2C22 11 30 15 29 25C28 33 23 36 18 36C13 36 8 33 7 25C6 18 12 15 13 9C16 11 17 8 18 2Z" fill="#ff8a1f" stroke="#7a2503" stroke-width="2.5" stroke-linejoin="round"/><path d="M18 15C20 20 24 22 23.5 27.500C23 32 21 34 18 34C15 34 12.5 32 12.5 27.500C12.5 23 17 21 18 15Z" fill="#ffe27a"/></svg><svg viewBox="0 0 36 68" focusable="false">
         <path d="M14 38H22L20 65H16Z" fill="#7a441d" stroke="#140d24" stroke-width="3" stroke-linejoin="round"/>
-        <g class="gh-flame__fire"><path d="M18 2C22 11 30 15 29 25C28 33 23 36 18 36C13 36 8 33 7 25C6 18 12 15 13 9C16 11 17 8 18 2Z" fill="#ff8a1f" stroke="#7a2503" stroke-width="2.5" stroke-linejoin="round"/><path d="M18 15C20 20 24 22 23.5 27.500C23 32 21 34 18 34C15 34 12.5 32 12.5 27.500C12.5 23 17 21 18 15Z" fill="#ffe27a"/></g>
         <path d="M7 33H29L25 43H11Z" fill="#5a4e7c" stroke="#140d24" stroke-width="3" stroke-linejoin="round"/><path d="M11 36.500H22" stroke="#b9aee0" stroke-width="2" stroke-linecap="round"/>
     </svg></span>`;
 }

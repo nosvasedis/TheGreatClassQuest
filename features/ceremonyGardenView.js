@@ -4,6 +4,7 @@
 // numbers about children are ever drawn here.
 
 import { escapeCeremonyHtml as esc } from './ceremonyArenaView.js';
+import { powerIconHtml } from '../ui/powerIcons.mjs';
 
 export const GARDEN_BADGES = {
     respect: { label: 'Kind Heart Bloom', icon: '💖', tone: 'rose' },
@@ -172,7 +173,7 @@ export function gardenLeagueHtml(classes = [], { pathfinderId = null, myClassId 
             <div class="gdn-tag">
                 <b>${esc(item.className || item.name || 'Our class')}</b>
                 <span>${esc(item.progressLabel || 'Growing together')}</span>
-                ${virtue ? `<em>${esc(virtue)} bloom</em>` : ''}
+                ${virtue ? `<em>${powerIconHtml(item.topSkill)} ${esc(virtue)} bloom</em>` : ''}
             </div>
         </li>`;
     }).join('');
@@ -215,7 +216,7 @@ export function gardenParadeHtml(card, { index = 0, total = 1, person = null } =
         <article class="gdn-packet gdn-tone--${badge.tone}">
             <span class="gdn-packet__count">Bloom ${index + 1} of ${total}</span>
             <h3 class="gdn-packet__name">${esc(name)}</h3>
-            <span class="gdn-packet__badge"><span aria-hidden="true">${badge.icon}</span>${esc(badge.label)}</span>
+            <span class="gdn-packet__badge"><span class="is-power-live" aria-hidden="true">${powerIconHtml(card.key) || badge.icon}</span>${esc(badge.label)}</span>
             <p class="gdn-packet__text">${esc(card.publicText || 'Brought joy, curiosity and kindness to our garden.')}</p>
             <div class="gdn-packet__nav">
                 <button type="button" class="gdn-navbtn" data-growth-nav="prev" ${index === 0 ? 'disabled' : ''} aria-label="Previous bloom"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>

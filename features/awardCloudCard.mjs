@@ -9,6 +9,7 @@
 // #student-gold-display-<id>, .enlargeable-avatar.
 import { escapeHtml as esc } from '../utils/html.mjs';
 import { GOLD_COIN_HTML } from '../utils/goldCoin.js';
+import { powerIconHtml } from '../ui/powerIcons.mjs';
 
 /** The four life skills a teacher can name on a cloud, in button order. */
 export const AWARD_VIRTUES = [
@@ -362,7 +363,7 @@ export function buildAwardVirtuesHtml(view) {
         const bonus = bonusReason === v.key ? '<b class="aw-virtue__bonus" title="Bonus Day: +1 star for this virtue">+1</b>' : '';
         const earned = awarded ? `<b class="aw-virtue__earned" aria-hidden="true">${'★'.repeat(Math.max(1, Math.min(3, Math.round(Number(view.today) || 1))))}</b>` : '';
         return `<button type="button" class="reason-btn aw-virtue aw-virtue--${v.key}${awarded ? ' is-awarded' : ''}" data-reason="${v.key}" title="${esc(v.name)}: ${esc(v.hint)}" aria-pressed="false"${locked ? ' tabindex="-1"' : ''}>`
-            + `<span class="aw-virtue__gem" aria-hidden="true"><i class="fas ${v.icon}"></i></span>`
+            + `<span class="aw-virtue__gem" aria-hidden="true">${powerIconHtml(v.key)}</span>`
             + `<span class="aw-virtue__label">${esc(v.name)}</span>${bonus}${earned}</button>`;
     }).join('');
     return `<div class="reason-selector aw-virtues${locked ? ' is-locked' : ''}" role="group" aria-label="Choose a virtue">${buttons}</div>`;
@@ -397,7 +398,7 @@ function sealHtml(view) {
         ? `<span class="aw-seal__row${whole > 3 ? ' is-many' : ''}" aria-hidden="true">${Array.from({ length: whole }, (_, i) => `<i style="--s:${i}"></i>`).join('')}</span>`
         : '<span class="aw-seal__row" aria-hidden="true"><i style="--s:0"></i></span>';
     return `<div class="aw-seal${virtue ? ` aw-seal--${virtue.key}` : ''}">`
-        + `<span class="aw-seal__gem" aria-hidden="true"><i class="fas ${virtue?.icon || 'fa-star'}"></i></span>`
+        + `<span class="aw-seal__gem" aria-hidden="true">${powerIconHtml(virtue?.key, 'fa-star')}</span>`
         + `<span class="aw-seal__words">${row}<span class="aw-seal__line"><span class="aw-seal__stars">+${esc(stars)}</span> `
         + `<span class="aw-seal__text">for ${esc(virtue?.name || 'today')}</span></span></span></div>`;
 }
@@ -581,7 +582,7 @@ export function buildAwardSkySummaryHtml({ heroes = [], starsToday = 0, modifier
     const mod = modifier?.type === 'double'
         ? '<span class="aw-roll__mod aw-roll__mod--double" data-tip-name="2× Star Day" data-tip-note="Every award counts twice today"><i class="fas fa-bolt" aria-hidden="true"></i>2× Star Day</span>'
         : modifier?.type === 'reason' && VIRTUE_NAMES[modifier.reason]
-            ? `<span class="aw-roll__mod" data-tip-name="${esc(VIRTUE_NAMES[modifier.reason])} Bonus Day" data-tip-note="${esc(VIRTUE_NAMES[modifier.reason])} awards get +1 star today"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i>${esc(VIRTUE_NAMES[modifier.reason])} +1</span>`
+            ? `<span class="aw-roll__mod" data-tip-name="${esc(VIRTUE_NAMES[modifier.reason])} Bonus Day" data-tip-note="${esc(VIRTUE_NAMES[modifier.reason])} awards get +1 star today">${powerIconHtml(modifier.reason)}${esc(VIRTUE_NAMES[modifier.reason])} +1</span>`
             : '';
     const count = nobodyHere
         ? '<span class="aw-roll__count" role="status">Everyone is away today</span>'
@@ -630,7 +631,7 @@ function reasonChips(reasons = []) {
     return reasons.map((r) => {
         const virtue = AWARD_VIRTUES.find((v) => v.key === r.reason);
         const color = virtue ? LEDGER_VIRTUE_COLORS[virtue.key] : '#6366f1';
-        return `<span class="aw-ledger-tip__chip" style="--v:${color}"><i class="fas ${virtue ? virtue.icon : 'fa-star'}" aria-hidden="true"></i>`
+        return `<span class="aw-ledger-tip__chip" style="--v:${color}">${powerIconHtml(virtue?.key, 'fa-star')}`
             + `${esc(AWARD_REASON_NAMES[r.reason] || r.reason)}<b>+${esc(formatAwardStars(r.stars))}</b></span>`;
     }).join('');
 }
@@ -687,7 +688,7 @@ export function buildAwardMonthTipHtml(data = {}) {
     const bars = AWARD_VIRTUES.map((v) => {
         const n = Number(virtues[v.key]) || 0;
         return `<span class="aw-ledger-tip__virtue${n ? '' : ' is-empty'}" style="--v:${LEDGER_VIRTUE_COLORS[v.key]};--w:${Math.round((n / top) * 100)}%">`
-            + `<i class="fas ${v.icon}" aria-hidden="true"></i><span class="aw-ledger-tip__vname">${esc(v.name)}</span>`
+            + `${powerIconHtml(v.key)}<span class="aw-ledger-tip__vname">${esc(v.name)}</span>`
             + `<span class="aw-ledger-tip__bar"><span></span></span><b>${esc(formatAwardStars(n))}</b></span>`;
     }).join('');
     const favourite = AWARD_VIRTUES.reduce((best, v) => ((Number(virtues[v.key]) || 0) > (Number(virtues[best?.key]) || 0) ? v : best), null);

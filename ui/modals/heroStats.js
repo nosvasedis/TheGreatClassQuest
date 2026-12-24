@@ -42,6 +42,7 @@ import {
     buildSparkline,
     withCarriedMonth,
 } from '../../features/heroStatsCore.mjs';
+import { powerIconHtml } from '../powerIcons.mjs';
 
 const MODAL_ID = 'hero-stats-modal';
 const ATTENDANCE_DAYS = 28; // the attendance listener keeps the last 30 days
@@ -413,7 +414,7 @@ function renderVirtues(ctx) {
     const legend = VIRTUE_KEYS.map((key) => {
         const v = VIRTUES[key];
         const p = rose.points.find((pt) => pt.key === key);
-        return `<li style="--hx-v:${v.color}"${rose.strongest === key ? ' class="is-top"' : ''}><i class="fas ${v.icon}" aria-hidden="true"></i><span>${esc(getAwardReasonLabel(key))}</span><b>${num(p?.stars)}</b></li>`;
+        return `<li style="--hx-v:${v.color}"${rose.strongest === key ? ' class="is-top"' : ''}>${powerIconHtml(key)}<span>${esc(getAwardReasonLabel(key))}</span><b>${num(p?.stars)}</b></li>`;
     }).join('');
     const strongest = rose.strongest
         ? `<p class="hx-rose__caption">Strongest this month: <b style="color:${VIRTUES[rose.strongest].color}">${esc(getAwardReasonLabel(rose.strongest))}</b>, ${esc(ctx.hero.firstName)} ${esc(VIRTUES[rose.strongest].word)}.</p>`
@@ -445,7 +446,7 @@ function renderVirtues(ctx) {
 function renderLedger(ctx) {
     const items = ctx.recent.map((r) => `
         <li class="hx-entry${r.bonus ? ' hx-entry--bonus' : ''}" style="--hx-v:${VIRTUES[r.reason]?.color || 'var(--hx-accent)'}">
-            <span class="hx-entry__icon" aria-hidden="true"><i class="fas ${AWARD_LOG_REASON_ICONS[r.reason] || 'fa-star'}"></i></span>
+            <span class="hx-entry__icon" aria-hidden="true">${powerIconHtml(r.reason, AWARD_LOG_REASON_ICONS[r.reason] || 'fa-star')}</span>
             <span class="hx-entry__body">
                 <span class="hx-entry__line"><strong>${esc(getAwardReasonLabel(r.reason))}</strong>${r.bonus ? '<em title="Game bonus: counts for the month and the year, not for today">bonus</em>' : ''}</span>
                 ${r.note ? `<span class="hx-entry__note">“${esc(r.note)}”</span>` : ''}

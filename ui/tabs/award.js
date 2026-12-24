@@ -1135,6 +1135,11 @@ export function updateAwardCardState(studentId) {
         if (virtues) virtues.outerHTML = buildAwardVirtuesHtml(sealView);
         const finale = studentCard.querySelector('.aw-card__finale');
         if (finale) finale.innerHTML = buildAwardFinaleHtml(sealView);
+        if (finale && locked) {
+            // A star just given: the power on the seal plays its little scene, once.
+            finale.classList.add('is-power-live');
+            setTimeout(() => finale.classList.remove('is-power-live'), 1000);
+        }
         studentCard.querySelector('.post-award-undo-btn')?.classList.toggle('hidden', !locked);
         studentCard.removeAttribute('data-aura');
         if (!locked) {

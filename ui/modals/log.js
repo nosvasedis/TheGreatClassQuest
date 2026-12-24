@@ -20,6 +20,7 @@ import { describeLessonChange } from '../../features/lessonChangesCore.mjs';
 import { classUsesTests, getClassAssessmentUsage } from '../../features/assessmentConfig.js';
 import { resolveCalendarTestForClass } from '../../features/scheduledTestsCore.mjs';
 import { lessonReasonHtml, lessonRouteHtml, noLessonStampHtml, makeupTagHtml, extraTagHtml } from '../lessonChangeMarks.js';
+import { powerIconHtml } from '../powerIcons.mjs';
 
 
 function getQuestBonusFromLog(log) {
@@ -252,7 +253,7 @@ export async function showLogbookModal(dateString, isOndemand = false) {
             <section class="qc-log-summary" aria-label="Day summary">
                 ${tile('stars', '<i class="fas fa-star"></i>', 'Stars', formatStars(totalStars), totalClassQuestBonus > 0 ? `+${totalClassQuestBonus} Class Quest` : '')}
                 ${tile('heroes', '<i class="fas fa-user-group"></i>', 'Heroes', heroesCount, `${logs.length} award${logs.length === 1 ? '' : 's'}`)}
-                ${tile('virtue', `<i class="fas ${reasonIcons[topReason] || 'fa-trophy'}"></i>`, 'Top virtue', topReason ? escapeLogText(reasonLabel(topReason)) : '—')}
+                ${tile('virtue', powerIconHtml(topReason, reasonIcons[topReason] || 'fa-trophy'), 'Top virtue', topReason ? escapeLogText(reasonLabel(topReason)) : '—')}
                 ${tile('class', topClass ? escapeLogText(topClass.logo || '🏫') : '<i class="fas fa-users"></i>', 'Top class', topClass ? escapeLogText(topClass.name) : '—')}
             </section>`;
 
@@ -264,7 +265,7 @@ export async function showLogbookModal(dateString, isOndemand = false) {
                 </div>
                 <ul class="qc-log-mix__legend">
                     ${reasonEntries.map(([reason, value]) => `
-                        <li><span class="qc-log-mix__dot bg-linear-to-br ${reasonColors[reason] || 'from-gray-400 to-gray-600'}"></span>${escapeLogText(reasonLabel(reason))}<strong>${Math.round((value / reasonTotal) * 100)}%</strong></li>`).join('')}
+                        <li><span class="qc-log-mix__dot bg-linear-to-br ${reasonColors[reason] || 'from-gray-400 to-gray-600'}"></span>${powerIconHtml(reason)}${escapeLogText(reasonLabel(reason))}<strong>${Math.round((value / reasonTotal) * 100)}%</strong></li>`).join('')}
                 </ul>
             </section>` : '';
 
@@ -345,7 +346,7 @@ export async function showLogbookModal(dateString, isOndemand = false) {
 
                 detailsHtml += `
                     <li class="log-entry qc-log-entry${isDayHero ? ' qc-log-entry--hero' : ''}" id="log-entry-${escapeLogText(log.id)}" data-student-name="${escapeLogText(studentName.toLowerCase())}" style="--i:${Math.min(idx, 12)}">
-                        <span class="qc-log-entry__gem bg-linear-to-br ${gradientClass}" aria-hidden="true"><i class="fas ${reasonIcon}"></i></span>
+                        <span class="qc-log-entry__gem bg-linear-to-br ${gradientClass}" aria-hidden="true">${powerIconHtml(log.reason, reasonIcon)}</span>
                         <div class="qc-log-entry__main">
                             <div class="qc-log-entry__line">
                                 <span class="qc-log-entry__name">${isDayHero ? '<i class="fas fa-crown" title="Hero of the day" aria-label="Hero of the day"></i>' : ''}${escapeLogText(studentName)}</span>

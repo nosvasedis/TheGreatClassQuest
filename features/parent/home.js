@@ -32,6 +32,7 @@ import { renderFortnight } from './calendar.js';
 import { renderInstallCard } from './phone.js';
 import { renderHomeTip } from './tips.js';
 import { renderJarArt } from './starJar.js';
+import { powerIconHtml } from '../../ui/powerIcons.mjs';
 
 function formatStars(value) {
     const n = Number(value || 0);
@@ -261,7 +262,7 @@ function renderMoments(snapshot, name) {
                         const note = item.note || (item.description && !/stars? awarded$/i.test(item.description) ? item.description : '');
                         return `
                             <li class="fp-moment">
-                                <span class="fp-bubble fp-bubble--${meta.tone}"><i class="fas ${meta.icon}" aria-hidden="true"></i></span>
+                                <span class="fp-bubble fp-bubble--${meta.tone}">${powerIconHtml(item.reason, meta.icon)}</span>
                                 <span class="fp-moment__copy">
                                     <span class="fp-moment__title">${escapeHtml(meta.label)}</span>
                                     ${note ? `<span class="fp-moment__note">${escapeHtml(note)}</span>` : ''}

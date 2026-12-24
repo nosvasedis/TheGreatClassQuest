@@ -14,6 +14,7 @@ import { rankCrestSvg, renderRuneMarks } from '../questRankCrest.mjs';
 import { portalStatusLine, rankForLevel } from '../questRanksCore.mjs';
 import { REALM_STOPS, journalMonth, realmMonthKey } from '../realmMomentsCore.mjs';
 import { BEYOND_MAX, beyondMarkFor, nextBeyondMark } from './starwardWay.mjs';
+import { powerIconHtml } from '../../ui/powerIcons.mjs';
 
 const STRENGTHS = {
     teamwork: { icon: 'fa-users', name: 'Teamwork' },
@@ -34,7 +35,7 @@ const STRENGTHS = {
 export function monthNotes(c = {}) {
     const notes = [];
     const strength = STRENGTHS[c.topSkill];
-    if (strength) notes.push({ id: 'strength', icon: strength.icon, big: '', text: `Strongest in ${strength.name}` });
+    if (strength) notes.push({ id: 'strength', icon: strength.icon, power: c.topSkill, big: '', text: `Strongest in ${strength.name}` });
     const pages = Number(c.adventureCount) || 0;
     if (pages > 0) notes.push({ id: 'diary', icon: 'fa-book', big: String(pages), text: `diary ${pages === 1 ? 'adventure' : 'adventures'}` });
     const gold = Number(c.totalGold) || 0;
@@ -246,7 +247,7 @@ export function partyBookHtml(model, { many = false } = {}) {
                 </div>
                 ${runes ? `<p class="tq-book__line tq-book__runes"><span>Portal runes</span>${renderRuneMarks(runes)}<b>${inside ? 'All passed' : `${portal.runesLit} of ${portal.runes.length} lit`}</b></p>` : ''}
                 ${[model.promoted, model.note, model.raceLine].filter(Boolean).slice(0, 2).map((line) => `<p class="tq-book__line">${esc(line)}</p>`).join('')}
-                ${model.notes.length ? `<ul class="tq-book__notes" aria-label="This month">${model.notes.map((note) => `<li class="tq-book__note--${note.id}"><i class="fas ${note.icon}" aria-hidden="true"></i><span>${note.big ? `<b>${esc(note.big)}</b> ` : ''}${esc(note.text)}</span></li>`).join('')}</ul>` : ''}
+                ${model.notes.length ? `<ul class="tq-book__notes" aria-label="This month">${model.notes.map((note) => `<li class="tq-book__note--${note.id}">${powerIconHtml(note.power, note.icon)}<span>${note.big ? `<b>${esc(note.big)}</b> ` : ''}${esc(note.text)}</span></li>`).join('')}</ul>` : ''}
                 ${actionsHtml(model)}
             </div>
             <span class="tq-book__spine" aria-hidden="true"></span>

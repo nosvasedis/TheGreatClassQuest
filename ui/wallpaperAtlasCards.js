@@ -50,6 +50,7 @@ import {
     worldClocks,
     whatTheyAreDoing
 } from './wallpaperAtlas.mjs';
+import { powerIconHtml } from './powerIcons.mjs';
 
 /** Cards that read the class's own awards, roster and timetable. */
 const CLASS_ATLAS = [
@@ -158,13 +159,19 @@ const monthName = (now = new Date()) => now.toLocaleDateString('en-GB', { month:
 
 // ─── Hall of Heroes ─────────────────────────────────────────────────────────
 
+/** A reason as [picture, words]: the four powers wear their drawn icons. */
+function reasonBadge(reason) {
+    const [icon, label] = reasonLabel(reason);
+    return [powerIconHtml(reason) || icon, label];
+}
+
 /** The first hero to earn a star today. */
 function heroFirstLight(classId, now = new Date()) {
     const first = classMonth(classId, now).firstByDay.get(now.getDate());
     if (!first) return null;
     const student = studentById(first.studentId);
     if (!student) return null;
-    const [icon, label] = reasonLabel(first.reason);
+    const [icon, label] = reasonBadge(first.reason);
     const time = new Date(first.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     return {
         sigil: '🌤️',
@@ -242,7 +249,7 @@ function heroVirtueChampions(classId) {
         title: `${monthName()}'s virtue champions`,
         html: `<div class="sc-tiles">
                 ${tiles.map((t) => {
-                    const [icon, label] = reasonLabel(t.reason);
+                    const [icon, label] = reasonBadge(t.reason);
                     return `<div class="sc-tile"><span class="sc-tile__icon">${icon}</span><small>${esc(label)}</small>${avatarHtml(t.student, 'sm')}<b>${firstName(t.student)}</b></div>`;
                 }).join('')}
             </div>`
@@ -276,7 +283,7 @@ function heroKindnessSpotted(classId) {
     if (!latest) return null;
     const student = studentById(latest.studentId);
     if (!student) return null;
-    const [icon, label] = reasonLabel(latest.reason);
+    const [icon, label] = reasonBadge(latest.reason);
     const note = String(latest.raw?.note || '').trim();
     return {
         sigil: '💞',
@@ -379,14 +386,14 @@ function classVirtueWheel(classId) {
         acc += (v / total) * 100;
         return `${palette[i]} ${from.toFixed(1)}% ${acc.toFixed(1)}%`;
     }).join(', ');
-    const [leadIcon, leadLabel] = reasonLabel(top[0][0]);
+    const [leadIcon, leadLabel] = reasonBadge(top[0][0]);
     return {
         sigil: '🎡',
         title: 'Where our stars came from',
         html: `<div class="sc-donut-wrap">
                 <div class="sc-donut" style="background:conic-gradient(${stops})"><span>${leadIcon}</span></div>
                 <div class="sc-legend">${top.map(([reason, v], i) => {
-                    const [icon, label] = reasonLabel(reason);
+                    const [icon, label] = reasonBadge(reason);
                     return `<p><i style="background:${palette[i]}"></i>${icon} ${esc(label)}<b>${v}</b></p>`;
                 }).join('')}</div>
             </div>

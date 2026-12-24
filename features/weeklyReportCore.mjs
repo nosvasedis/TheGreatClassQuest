@@ -312,8 +312,8 @@ export function buildWeeklyHighlights(model) {
     if (model.starChange === null && model.totalStars > 0) out.push({ tone: 'up', icon: 'fa-seedling', text: `A fresh start: ${formatStars(model.totalStars)} stars after a quiet week.` });
     else if (model.starChange >= 10) out.push({ tone: 'up', icon: 'fa-arrow-trend-up', text: `Stars are up ${model.starChange}% on the week before.` });
     else if (model.starChange <= -10 && !model.week.current) out.push({ tone: 'down', icon: 'fa-arrow-trend-down', text: `Stars fell ${Math.abs(model.starChange)}% on the week before.` });
-    if (model.leadVirtue) out.push({ tone: 'up', icon: model.leadVirtue.icon, text: `${model.leadVirtue.label} led the way with ${model.leadVirtue.share}% of virtue stars.` });
-    if (model.quietVirtue && model.quietVirtue.share < 15) out.push({ tone: 'watch', icon: model.quietVirtue.icon, text: `${model.quietVirtue.label} was quiet (${model.quietVirtue.share}%). Worth a spotlight next lesson.` });
+    if (model.leadVirtue) out.push({ tone: 'up', icon: model.leadVirtue.icon, power: model.leadVirtue.id, text: `${model.leadVirtue.label} led the way with ${model.leadVirtue.share}% of virtue stars.` });
+    if (model.quietVirtue && model.quietVirtue.share < 15) out.push({ tone: 'watch', icon: model.quietVirtue.icon, power: model.quietVirtue.id, text: `${model.quietVirtue.label} was quiet (${model.quietVirtue.share}%). Worth a spotlight next lesson.` });
     if (model.heroCount && model.noticed === model.heroCount) out.push({ tone: 'up', icon: 'fa-hands-clapping', text: 'Every hero earned at least one star.' });
     else if (model.unseen.length) out.push({ tone: 'watch', icon: 'fa-eye', text: `${model.unseen.length} ${model.unseen.length === 1 ? 'hero was' : 'heroes were'} present but not yet recognised.` });
     if (model.frequentAbsent.length) out.push({ tone: 'watch', icon: 'fa-door-open', text: `${model.frequentAbsent.map((h) => h.firstName).join(', ')} missed two or more lessons.` });

@@ -13,6 +13,7 @@ import { QUEST_DEFINITIONS, normalizeQuestType, isSchoolWideModifierType } from 
 import { getDayAgenda } from '../../utils/calendarDay.js';
 import { resolveCalendarTestForClass } from '../../features/scheduledTestsCore.mjs';
 import { filterDocsForActiveYear } from '../../utils/schoolYear.js';
+import { powerIconHtml } from '../powerIcons.mjs';
 
 const QUEST_EVENT_INSIGHTS = {
     'Day Treasure': "The special day's own chest, for the whole school. Every class with a lesson on the day (or, when the day has no lessons, on the closest lesson days before it) opens it once, in its own lesson, from the day's chip on Home. Every hero finds a random pile of Gold: 10 to 45, and one lucky hero may find the Hoard (60 to 80). No stars.",
@@ -718,7 +719,7 @@ export function renderQuestEventDetails() {
                     </select>
                     <div class="quest-event-virtue-picks">
                         ${VIRTUE_OPTIONS.map((item, index) => `
-                            <button type="button" class="quest-event-virtue-pick${index === 0 ? ' quest-event-virtue-pick--selected' : ''}" data-virtue="${item.value}" aria-pressed="${index === 0 ? 'true' : 'false'}">${item.label}</button>
+                            <button type="button" class="quest-event-virtue-pick${index === 0 ? ' quest-event-virtue-pick--selected' : ''}" data-virtue="${item.value}" aria-pressed="${index === 0 ? 'true' : 'false'}">${powerIconHtml(item.value)}${item.label}</button>
                         `).join('')}
                     </div>
                 </div>`;

@@ -35,10 +35,10 @@ import {
     validateCounters,
 } from "./starManagerCore.mjs";
 import "../styles/star_manager.css";
+import { powerIconHtml } from '../ui/powerIcons.mjs';
 
 const REASONS = ["teamwork", "creativity", "respect", "focus", "welcome_back", "correction"];
 /** Same icons as the Award Stars virtue buttons, so a reason looks the same everywhere. */
-const REASON_ICONS = { teamwork: "fa-users", creativity: "fa-lightbulb", respect: "fa-hands-helping", focus: "fa-brain" };
 
 const ui = {
     root: null,
@@ -244,7 +244,7 @@ function addPanelHtml() {
 
     const reasonChips = REASONS.map((r) => `
         <button type="button" class="sm-reason sm-reason--${r}${r === ui.reason ? " is-on" : ""}" role="radio" aria-checked="${r === ui.reason}" data-sm-reason="${r}">
-            <i class="fas ${REASON_ICONS[r] || AWARD_LOG_REASON_ICONS[r] || "fa-star"}" aria-hidden="true"></i> ${esc(r === "welcome_back" ? "Welcome Back" : getAwardReasonLabel(r))}
+            ${powerIconHtml(r, AWARD_LOG_REASON_ICONS[r] || "fa-star")} ${esc(r === "welcome_back" ? "Welcome Back" : getAwardReasonLabel(r))}
         </button>`).join("");
 
     const pills = students.length

@@ -20,6 +20,7 @@ import {
 import { beyondShare } from '../../features/questWorld/starwardWay.mjs';
 import { classPhoto, monthNotes } from '../../features/questWorld/partyBook.mjs';
 import { PORTAL_SWIRL, REALM_CRESTS } from '../../features/questArt/questCrests.mjs';
+import { powerIconHtml } from '../powerIcons.mjs';
 
 const BADGES = { bronze: REALM_CRESTS.bronze, silver: REALM_CRESTS.silver, gold: REALM_CRESTS.gold, crystal: REALM_CRESTS.crystal, portal: PORTAL_SWIRL.open };
 
@@ -159,7 +160,7 @@ function partyHtml(entry, open) {
             <div class="tqp-more"${open ? '' : ' inert'}><div class="tqp-more__in">
                 ${heroes.length ? `<ul class="tqp-heroes">${heroes.map((hero) => `
                     <li class="tqp-hero${hero.leads ? ' is-leading' : ''}"><span>${hero.avatar ? `<img src="${esc(hero.avatar)}" alt="" loading="lazy" decoding="async">` : esc(String(hero.name).charAt(0))}</span><b>${esc(String(hero.name).split(/\s+/)[0])}</b>${hero.leads ? `<small>${formatQuestStars(hero.stars)}★</small>` : ''}</li>`).join('')}</ul>` : '<p>No heroes in this party yet.</p>'}
-                ${notes.length ? `<ul class="tqp-notes">${notes.map((note) => `<li><i class="fas ${note.icon}" aria-hidden="true"></i><span>${note.big ? `<b>${esc(note.big)}</b> ` : ''}${esc(note.text)}</span></li>`).join('')}</ul>` : ''}
+                ${notes.length ? `<ul class="tqp-notes">${notes.map((note) => `<li>${powerIconHtml(note.power, note.icon)}<span>${note.big ? `<b>${esc(note.big)}</b> ` : ''}${esc(note.text)}</span></li>`).join('')}</ul>` : ''}
             </div></div>`;
 }
 

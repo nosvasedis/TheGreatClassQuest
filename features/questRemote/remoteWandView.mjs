@@ -7,6 +7,7 @@
 import { navIconSvg } from '../../ui/navIcons.mjs';
 import { forgeHtml, arenaHtml, finaleHtml } from './showdownWandView.mjs';
 import { CLASS_GENERAL, CLASS_FOLLOW, WAND_VIRTUES, CAST_TABS, TIMER_PRESETS, CHARM_SOUNDS, CUSTOM_TIMER_MIN, CUSTOM_TIMER_MAX, formatTimerClock } from './remoteCore.mjs';
+import { powerIconHtml } from '../../ui/powerIcons.mjs';
 
 export function esc(value) {
     return String(value ?? '')
@@ -188,7 +189,7 @@ export function awardSheetHtml(heroOrHeroes, { reason = '' } = {}) {
         ${!many && hero.away ? '<p class="qw-note"><i class="fas fa-moon" aria-hidden="true"></i> Away today: welcome them back first, then their star can fly.</p>' : shining ? `<button type="button" class="qw-btn qw-btn--ghost qw-btn--wide" data-qw="undo" data-id="${esc(hero.id)}"><i class="fas fa-rotate-left" aria-hidden="true"></i> Undo today's stars</button>` : `
         <div class="qw-virtues" role="radiogroup" aria-label="Virtue">
             ${WAND_VIRTUES.map((v) => `<button type="button" role="radio" aria-checked="${reason === v.key}" class="qw-virtue qw-virtue--${v.key}${reason === v.key ? ' is-on' : ''}" data-qw-virtue="${v.key}">
-                <span class="qw-virtue__icon" aria-hidden="true"><i class="fas ${v.icon}"></i></span><span class="qw-virtue__name">${v.name}</span></button>`).join('')}
+                <span class="qw-virtue__icon" aria-hidden="true">${powerIconHtml(v.key)}</span><span class="qw-virtue__name">${v.name}</span></button>`).join('')}
         </div>
         <div class="qw-flick${reason ? ' is-ready' : ''}${reason ? ` qw-flick--${esc(reason)}` : ''}" data-qw-flick>
             <div class="qw-flick__trail" aria-hidden="true"></div>

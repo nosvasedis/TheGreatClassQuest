@@ -4,6 +4,7 @@
 
 import { runeForCodeChar, formatTimerClock, showdownBarLevels, showdownStandings, showdownWinners, showdownAnswerer, showdownGoalText, showdownStarPlayers, showdownPlaces, showdownTieBreaks, ordinalPlace } from './remoteCore.mjs';
 import { teamIconHtml } from '../../ui/teamIcons.mjs';
+import { powerIconHtml } from '../../ui/powerIcons.mjs';
 
 export function esc(value) {
     return String(value ?? '')
@@ -80,7 +81,7 @@ export function starRibbonHtml({ name = 'Hero', avatar = '', stars = 0, reason =
         <span class="qr-ribbon__face">${face}</span>
         <span class="qr-ribbon__text">
             <strong>${esc(name)}</strong>
-            <small>${v ? `<i class="fas ${v.icon}" aria-hidden="true"></i> ${v.name}` : esc(note)}</small>
+            <small>${v ? `${powerIconHtml(reason)} ${v.name}` : esc(note)}</small>
         </span>
         ${starRow}
     </div>`;

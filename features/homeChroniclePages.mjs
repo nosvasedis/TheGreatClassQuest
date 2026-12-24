@@ -14,6 +14,7 @@
  */
 
 import { TRAINING_GAME_KEYS, knotsTied, trainingProgress } from './trainingGroundsCore.mjs';
+import { powerIconHtml } from '../ui/powerIcons.mjs';
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ESC[ch]);
@@ -85,7 +86,7 @@ export function buildTrainingPage({ story = null, games = {}, now = new Date() }
     const rows = tiles.map((t) => `
         <li class="chx-row chx-row--${t.game.key}">
             <span class="chx-row__emoji" aria-hidden="true">${t.game.emoji}</span>
-            <span class="chx-row__text"><b>${esc(t.game.name)}</b><small>${esc(t.game.skillLabel)} · ${t.rounds ? `${plural(t.rounds, 'round', 'rounds')} won${t.last ? `, last win ${esc(whenLabel(t.last, now))}` : ''}` : 'not played yet'}</small>${t.told ? `<q>${esc(t.told)}</q>` : ''}</span>
+            <span class="chx-row__text"><b>${esc(t.game.name)}</b><small>${powerIconHtml(t.game.skill)} ${esc(t.game.skillLabel)} · ${t.rounds ? `${plural(t.rounds, 'round', 'rounds')} won${t.last ? `, last win ${esc(whenLabel(t.last, now))}` : ''}` : 'not played yet'}</small>${t.told ? `<q>${esc(t.told)}</q>` : ''}</span>
             ${knotsHtml(knotsTied(t.rounds))}
         </li>`).join('');
 

@@ -11,6 +11,7 @@ import { escapeHtml, formatFlexibleDate } from '../roles/shared.js';
 import { renderGradesBoard } from './gradesBoard.js';
 import { formatClassSchedule, getStudentScoreMap, renderOfficeAvatar } from './helpers.js';
 import { getLiveYearGoldFromAppState } from '../../utils/yearGold.js';
+import { powerIconHtml } from '../../ui/powerIcons.mjs';
 
 const PULSE_TABS = [
     { key: 'overview', label: 'Overview', icon: 'fa-heart', tone: 'sky', hint: 'The class at a glance' },
@@ -26,10 +27,10 @@ const PULSE_TABS = [
 ];
 
 const VIRTUES = [
-    { key: 'teamwork', label: 'Teamwork', icon: 'fa-people-group', tone: 'sky' },
-    { key: 'creativity', label: 'Creativity', icon: 'fa-palette', tone: 'violet' },
+    { key: 'teamwork', label: 'Teamwork', icon: 'fa-people-group', tone: 'violet' },
+    { key: 'creativity', label: 'Creativity', icon: 'fa-palette', tone: 'pink' },
     { key: 'respect', label: 'Respect', icon: 'fa-handshake', tone: 'emerald' },
-    { key: 'focus', label: 'Focus', icon: 'fa-bullseye', tone: 'rose' }
+    { key: 'focus', label: 'Focus', icon: 'fa-bullseye', tone: 'amber' }
 ];
 
 function renderLeagueChip(leagueName) {
@@ -114,10 +115,10 @@ function attendanceForClass(classId, students) {
 
 const round1 = (value) => Math.round(Number(value || 0) * 10) / 10;
 
-function renderPulseStat(label, value, tone = 'sky', icon = 'fa-circle', note = '') {
+function renderPulseStat(label, value, tone = 'sky', icon = 'fa-circle', note = '', power = '') {
     return `
         <div class="pulse-stat pulse-stat--${tone}">
-            <span class="pulse-stat__icon" aria-hidden="true"><i class="fas ${icon}"></i></span>
+            <span class="pulse-stat__icon" aria-hidden="true">${powerIconHtml(power, icon)}</span>
             <span class="pulse-stat__copy">
                 <small>${escapeHtml(label)}</small>
                 <strong class="font-title">${value}</strong>
@@ -215,7 +216,7 @@ function renderStars(classData, students) {
     const maxMonthly = Math.max(0, ...students.map((student) => Number(scoreFor(student.id).monthlyStars || 0)));
     return `
         <div class="pulse-stats">
-            ${VIRTUES.map((virtue) => renderPulseStat(virtue.label, round1(virtueTotals[virtue.key]), virtue.tone, virtue.icon)).join('')}
+            ${VIRTUES.map((virtue) => renderPulseStat(virtue.label, round1(virtueTotals[virtue.key]), virtue.tone, virtue.icon, '', virtue.key)).join('')}
         </div>
         ${renderSection('Stars per hero', 'fa-star', students.length ? `
             <div class="pulse-list">
@@ -229,7 +230,7 @@ function renderStars(classData, students) {
                             <div class="pulse-row__copy">
                                 <strong>${escapeHtml(student.name)}</strong>
                                 <span class="pulse-virtues">
-                                    ${VIRTUES.map((virtue) => `<span class="pulse-virtue pulse-virtue--${virtue.tone}" title="${escapeHtml(virtue.label)}"><i class="fas ${virtue.icon}" aria-hidden="true"></i>${round1(byReason[virtue.key])}</span>`).join('')}
+                                    ${VIRTUES.map((virtue) => `<span class="pulse-virtue pulse-virtue--${virtue.tone}" title="${escapeHtml(virtue.label)}">${powerIconHtml(virtue.key)}${round1(byReason[virtue.key])}</span>`).join('')}
                                 </span>
                             </div>
                             <div class="pulse-row__value">

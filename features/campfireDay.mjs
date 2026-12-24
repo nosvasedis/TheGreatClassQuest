@@ -12,6 +12,8 @@ const VIRTUES = {
     respect: ['Respect', '💛', 'We listened and were kind'],
     focus: ['Focus', '🎯', 'We worked with focus']
 };
+/** Which power a lamp of the day tells of ('' for the others); works on evenings saved earlier too. */
+export const powerOfMoment = (moment) => Object.keys(VIRTUES).find((id) => VIRTUES[id][2] === moment?.text) || '';
 const GAMES = {
     showdown: ['⚔️', 'We played in the Showdown Arena'],
     quiet_dragon: ['🐉', 'We let the Quiet Dragon sleep'],

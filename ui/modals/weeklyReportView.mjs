@@ -3,6 +3,7 @@
 // features/weeklyReportCore.mjs; ui/modals/reports.js mounts it and wires the buttons.
 
 import { buildWeeklyHighlights, formatStars } from '../../features/weeklyReportCore.mjs';
+import { powerIconHtml } from '../powerIcons.mjs';
 
 export function esc(value) {
     return String(value ?? '')
@@ -77,7 +78,7 @@ function highlights(model) {
     const list = buildWeeklyHighlights(model);
     if (!list.length) return '';
     return `<ul class="wr-highlights" aria-label="Quick observations">${list.map((h) => `
-        <li class="wr-highlight wr-highlight--${h.tone}"><i class="fas ${esc(h.icon)}" aria-hidden="true"></i><span>${esc(h.text)}</span></li>`).join('')}
+        <li class="wr-highlight wr-highlight--${h.tone}">${powerIconHtml(h.power, esc(h.icon))}<span>${esc(h.text)}</span></li>`).join('')}
     </ul>`;
 }
 
@@ -106,7 +107,7 @@ function virtueCompass(model) {
         const diff = Math.round((v.stars - v.prevStars) * 4) / 4;
         const trend = diff === 0 ? '' : `<span class="wr-trend wr-trend--${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '+' : ''}${formatStars(diff)}</span>`;
         return `<li class="wr-virtue" style="--vc:${v.color}">
-            <span class="wr-virtue__icon"><i class="fas ${v.icon}"></i></span>
+            <span class="wr-virtue__icon">${powerIconHtml(v.id)}</span>
             <span class="wr-virtue__name">${v.label}${model.leadVirtue?.id === v.id ? ' <i class="fas fa-crown wr-virtue__crown" title="Led the week"></i>' : ''}</span>
             <span class="wr-virtue__track"><span style="--w:${Math.round((v.stars / max) * 100)}%"></span></span>
             <span class="wr-virtue__value">${formatStars(v.stars)} ${trend}</span>

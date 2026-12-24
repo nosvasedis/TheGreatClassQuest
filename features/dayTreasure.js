@@ -184,6 +184,21 @@ function countUp(el, to, ms = 700) {
     requestAnimationFrame(step);
 }
 
+/** The cave the chest stands in: rock on both sides, heaps of gold, two torches. Drawn once. */
+const CAVE = `<svg class="dt-cave" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+    <g stroke="#1a0b12" stroke-width="7" stroke-linejoin="round">
+        <path class="dt-cave__far" d="M-20-20h1640v360c-70-40-90-150-190-170-90-20-110 40-190 20S1100 60 990 70 850 130 780 90 640 40 560 90s-90 90-190 70S190 250 130 300-10 330-20 340z"/>
+        <path class="dt-cave__floor" d="M-20 920V770c220-50 420-60 820-60s620 14 820 60v150z"/>
+        <path class="dt-cave__near" d="M-20-20h330c-20 70-90 70-110 150s30 120-10 200-90 90-80 180 60 110 40 200-70 110-80 210h-90zM1620-20h-330c20 70 90 70 110 150s-30 120 10 200 90 90 80 180-60 110-40 200 70 110 80 210h90z"/>
+        <path d="M610 838c-6-46 24-74 60-74h260c36 0 66 28 60 74z" fill="#8c7a92"/><path d="M640 764h320l-22-34H662z" fill="#b5a3b9"/>
+        <g fill="#f5b52c"><path d="M150 880c20-90 90-150 170-150s150 60 180 150z"/><path d="M1110 880c30-90 100-150 180-150s150 60 170 150z"/></g>
+    </g>
+    <g fill="#ffd95a" stroke="#8a4a08" stroke-width="4">${[[232, 812], [290, 772], [345, 800], [392, 838], [268, 850], [330, 856], [446, 866], [196, 862], [1198, 842], [1252, 800], [1310, 768], [1362, 808], [1286, 852], [1348, 860], [1412, 862], [1156, 866]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="24" ry="15"/>`).join('')}</g>
+    <g stroke="#1a0b12" stroke-width="5" stroke-linejoin="round"><path d="M318 738l24-26 24 26-24 30z" fill="#ff6b8a"/><path d="M1232 734l20-22 20 22-20 26z" fill="#6ee7c8"/><path d="M1330 726c-4-26 8-34 24-34s28 8 24 34l-14 10h-20z" fill="#fff3c4"/>
+        ${[330, 1270].map((x) => `<path d="M${x - 9} 420h18l-4 92h-10z" fill="#8a4a22"/><path d="M${x - 20} 402h40v22h-40z" fill="#c9a24a"/><path class="dt-cave__flame" d="M${x} 312c24 34 34 54 22 78-8 14-36 14-44 0-12-24 2-40 22-78z" fill="#ff9a2e"/><path class="dt-cave__flame" d="M${x} 350c12 18 16 28 10 38-4 6-16 6-20 0-6-12 2-20 10-38z" fill="#ffe27a" stroke="none"/>`).join('')}
+    </g>
+</svg>`;
+
 function showTreasureStage({ event, cls, special, receipt }) {
     document.getElementById('day-treasure-stage')?.remove();
     const look = dayLook(special);
@@ -203,14 +218,15 @@ function showTreasureStage({ event, cls, special, receipt }) {
     const floaters = look.particles.concat(fx.burst).slice(0, 9);
     stage.innerHTML = `
         <div class="dt-stage__sky" aria-hidden="true">
+            ${CAVE}
             <span class="dt-rays"></span>
             ${floaters.map((p, i) => `<span class="dt-float" style="--x:${(i * 11 + 5) % 94}%;--d:${(i * 0.8) % 6}s;--t:${8 + (i % 4) * 1.5}s">${esc(p)}</span>`).join('')}
         </div>
         <div class="dt-stage__fx" aria-hidden="true"></div>
-        <button type="button" class="gcq-close gcq-close--dark dt-stage__close" data-dt-close aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
+        <button type="button" class="dt-stage__close" data-dt-close aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
         <div class="dt-stage__inner">
-            <p class="dt-stage__eyebrow">${esc(special.icon)} ${esc(special.name)} · ${esc(cls.logo || '🏫')} ${esc(cls.name || 'Class')}</p>
-            <h2 class="dt-stage__title font-title">${esc(name)}</h2>
+            <p class="dt-stage__eyebrow"><span aria-hidden="true">${esc(cls.logo || '🏫')}</span> ${esc(cls.name || 'Class')}</p>
+            <h2 class="dt-stage__title">${esc(name)}</h2>
             <div class="dt-chest" data-dt-open role="button" tabindex="0" aria-label="${receipt ? 'Show the treasure again' : `Open the ${esc(fx.label.toLowerCase())}`}">
                 <span class="dt-chest__halo" aria-hidden="true"></span>
                 <span class="dt-chest__beam" aria-hidden="true"></span>
@@ -270,7 +286,14 @@ function showTreasureStage({ event, cls, special, receipt }) {
         setTimeout(() => stage.classList.remove('is-flash'), 280);
         await wait(calm() ? 0 : 900);
         if (closed) return;
+        // The chest makes room for the heroes: it is moved once, then slides there from where it stood.
+        const stood = chest.getBoundingClientRect();
         stage.classList.add('is-dealing');
+        const stands = chest.getBoundingClientRect();
+        if (!calm()) chest.animate?.([
+            { transform: `translate(${stood.left + stood.width / 2 - stands.left - stands.width / 2}px, ${stood.top + stood.height / 2 - stands.top - stands.height / 2}px) scale(${stood.width / stands.width})` },
+            { transform: 'none' },
+        ], { duration: 620, easing: 'cubic-bezier(.3,1.1,.4,1)' });
         await revealHeroes({ stage, shares: preview.shares || [], music, fxLayer, burstLayer, confettiColors, isClosed: () => closed });
         if (closed) return;
         await finish({ stage, saving, preview, cls, music, fxLayer, confettiColors, event, seed, receipt });

@@ -1,5 +1,5 @@
 // /ui/modals/log.js
-import { paintDayScene, specialDayFor, dayCardHtml } from '../daySceneHeader.js';
+import { paintDayScene, turnDayPages, specialDayFor, dayCardHtml } from '../daySceneHeader.js';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import * as constants from '../../constants.js';
@@ -80,7 +80,7 @@ function paintLogbookHeader(dateString) {
         when.textContent = diff === 0 ? 'Today' : diff === -1 ? 'Yesterday' : ago < 14 ? `${ago} days ago` : ago < 70 ? `${Math.round(ago / 7)} weeks ago` : day.toLocaleDateString('en-GB', { year: 'numeric' });
         when.dataset.tone = diff === 0 ? 'today' : 'past';
     }
-    paintDayScene(document.querySelector('#logbook-modal .qc-mhead'), dateString);
+    paintDayScene(document.querySelector('#logbook-modal .qc-mhead'), dateString, { night: true });
     const planBtnLabel = document.querySelector('#logbook-open-planner-btn span');
     if (planBtnLabel) planBtnLabel.textContent = diff === 0 ? 'Plan today' : 'Planner';
 }
@@ -140,7 +140,7 @@ function logbookLessonsStripHtml(dateString) {
     }).filter(Boolean).sort((a, b) => String(a.t).localeCompare(String(b.t)));
     if (!rows.length) return '';
     return `<section class="qc-log-lessons" aria-label="Your lessons on this day">
-        <p class="qc-log-lessons__kicker"><i class="fas fa-chalkboard-user" aria-hidden="true"></i> Your lessons this day</p>
+        <h3 class="qd-title">Your lessons</h3>
         ${rows.map((r) => r.html).join('')}
     </section>`;
 }
@@ -152,9 +152,12 @@ function logbookEmptyStateHtml(dateString) {
             <div class="qc-log-empty__moon" aria-hidden="true"><i class="fas fa-moon"></i><span></span><span></span><span></span></div>
             <h3 class="font-title">${isToday ? 'The quill is still dry' : 'A quiet day'}</h3>
             <p>${isToday ? 'No stars have been awarded in the school yet today.' : 'No stars were awarded in the school on this day.'}</p>
-            ${isToday ? '<button type="button" class="qc-log-empty__cta" data-log-action="plan"><i class="fas fa-feather-pointed" aria-hidden="true"></i> Plan today instead</button>' : ''}
+            ${isToday ? '<button type="button" class="qd-btn qd-btn--blue" data-log-action="plan"><i class="fas fa-feather-pointed" aria-hidden="true"></i> Plan today instead</button>' : ''}
         </div>`;
 }
+
+/** The two pages of the open log: your lessons and the day in numbers, then every award. */
+const logbookPagesHtml = (left, right) => `<div class="qd-page qd-page--left">${left}</div><div class="qd-page qd-page--right">${right}</div>`;
 
 export async function showLogbookModal(dateString, isOndemand = false) {
     const modal = document.getElementById('logbook-modal');
@@ -163,6 +166,7 @@ export async function showLogbookModal(dateString, isOndemand = false) {
     const wasOpen = !modal.classList.contains('hidden');
     const token = ++logbookRenderToken;
 
+    const previousDate = wasOpen ? modal.dataset.date : '';
     modal.dataset.date = dateString;
     modal.dataset.ondemand = isOndemand ? '1' : '';
     paintLogbookHeader(dateString);
@@ -173,7 +177,7 @@ export async function showLogbookModal(dateString, isOndemand = false) {
         contentEl.innerHTML = `
             <div class="qc-log-loading">
                 <span class="qc-log-loading__quill" aria-hidden="true"><i class="fas fa-feather-pointed"></i></span>
-                <p>Summoning historical logs…</p>
+                <p>Opening an old page…</p>
             </div>`;
         if (!wasOpen) showAnimatedModal('logbook-modal');
         try {
@@ -181,7 +185,7 @@ export async function showLogbookModal(dateString, isOndemand = false) {
         } catch (error) {
             console.error('Logbook fetch failed:', error);
             if (token === logbookRenderToken) {
-                contentEl.innerHTML = '<div class="qc-log-empty"><h3 class="font-title">The archive is sealed</h3><p>Could not load this day. Please try again.</p></div>';
+                contentEl.innerHTML = logbookPagesHtml(logbookLessonsStripHtml(dateString), '<div class="qc-log-empty"><h3 class="font-title">This page would not open</h3><p>The stars of this day could not be loaded. Please try again.</p></div>');
             }
             return;
         }
@@ -199,7 +203,7 @@ export async function showLogbookModal(dateString, isOndemand = false) {
     const daySpecial = specialDayFor(dateString);
     const dayCard = dayCardHtml(daySpecial, { compact: true, eyebrow: daySpecial && !daySpecial.closed ? 'On this day' : '' });
     if (logs.length === 0) {
-        contentEl.innerHTML = dayCard + logbookLessonsStripHtml(dateString) + logbookEmptyStateHtml(dateString);
+        contentEl.innerHTML = logbookPagesHtml(dayCard + (logbookLessonsStripHtml(dateString) || '<h3 class="qd-title">Your lessons</h3><p class="qd-note">You had no lessons on this day.</p>'), logbookEmptyStateHtml(dateString));
     } else {
         const allSchoolClasses = state.get('allSchoolClasses') || [];
         const allStudents = state.get('allStudents') || [];
@@ -366,13 +370,14 @@ export async function showLogbookModal(dateString, isOndemand = false) {
             detailsHtml += `</ol></details>`;
         }
         detailsHtml += '</div>';
-        contentEl.innerHTML = dayCard + logbookLessonsStripHtml(dateString) + summaryHtml + mixHtml + toolbarHtml + detailsHtml;
+        contentEl.innerHTML = logbookPagesHtml(dayCard + logbookLessonsStripHtml(dateString) + `<section class="qc-log-day"><h3 class="qd-title">The day in stars</h3>${summaryHtml}${mixHtml}</section>`, toolbarHtml + detailsHtml);
         syncLogbookToggleAll(contentEl);
     }
 
     if (!isOndemand && !wasOpen) {
         showAnimatedModal('logbook-modal');
     }
+    turnDayPages(modal, previousDate, dateString);
 }
 
 function syncLogbookToggleAll(contentEl) {
@@ -492,7 +497,9 @@ export function tidyLogbookAfterRemoval() {
         if (!section.querySelector('.qc-log-entry')) section.remove();
     });
     if (!contentEl.querySelector('.qc-log-entry')) {
-        contentEl.innerHTML = logbookEmptyStateHtml(modal.dataset.date || utils.getTodayDateString());
+        contentEl.querySelector('.qc-log-day')?.remove();
+        const page = contentEl.querySelector('.qd-page--right');
+        if (page) page.innerHTML = logbookEmptyStateHtml(modal.dataset.date || utils.getTodayDateString());
     } else {
         applyLogbookFilters();
     }

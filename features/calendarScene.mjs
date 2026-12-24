@@ -32,6 +32,8 @@ const PROPS = {
     summer: `<g transform="translate(228 128)"><path d="M-46-14h92L32 6h-64z" fill="#c8453b"/><path d="M0-14v-74" fill="none" stroke-width="5"/><path d="M6-84c30 14 40 40 40 62H6z" fill="#fff"/><path d="M-6-74c-18 14-26 32-28 52h28z" fill="#ffd23f"/></g><g transform="translate(1010 135)"><path d="M0 0c-4-30 2-52 10-66" fill="none" stroke="#8a5a2b" stroke-width="8"/><path d="M10-66c-16-20-38-14-46 2 16-4 30-4 46-2zM10-66c14-22 38-18 46 0-16-4-30-2-46 0zM10-66C-6-60-14-44-12-32c8-12 14-22 22-34z" fill="#3f9b4f"/></g>`,
 };
 
+const NIGHT = ['#1d2763', '#e58f73'];
+
 /** What drifts through the picture. Drawn as a handful of small HTML bits, never as SVG motion. */
 export const SCENE_DRIFT = Object.freeze({
     september: 'leaf', october: 'leaf', november: 'leaf', december: 'snow', january: 'snow', february: 'petal',
@@ -40,9 +42,9 @@ export const SCENE_DRIFT = Object.freeze({
 
 /**
  * The month's landscape. `month` is 0 to 11; `progress` (0 to 1) is how far the month has gone:
- * the sun has travelled that far across the sky.
+ * the sun has travelled that far across the sky. `night` is the same land after dusk (the day log).
  */
-export function monthSceneSvg(month, { progress = 0.5 } = {}) {
+export function monthSceneSvg(month, { progress = 0.5, night = false } = {}) {
     const key = monthLookFor(new Date(2026, month, 15));
     const look = MONTH_LOOKS[key];
     const sky = SKY_OF[key] || SKY[look.base];
@@ -54,11 +56,13 @@ export function monthSceneSvg(month, { progress = 0.5 } = {}) {
         ? [[66, 118, 0.9], [126, 126, 0.7], [335, 118, 0.62], [860, 116, 0.6], [1100, 124, 0.85], [1160, 118, 1]].map(([x, y, s], i) => fir(x, y, s, look.fir[i % look.fir.length], true)).join('')
         : [[62, 122, 0.95], [122, 128, 0.72], [338, 118, 0.6], [862, 118, 0.62], [1102, 126, 0.8], [1162, 120, 1]].map(([x, y, s], i) => tree(x, y, s, look.leafy[i % look.leafy.length])).join('');
     const sea = key === 'summer' ? `<path d="M0 104h1200v60H0z" fill="#25a0cf"/><path d="M40 118h90M330 116h70M520 122h120M820 116h80M1080 120h70" fill="none" stroke="#fff" stroke-width="4" opacity=".7"/>` : '';
-    return `<svg class="qa-scene" data-look="${key}" viewBox="0 0 1200 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-        <defs><linearGradient id="qa-sky-${key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>
-        <path d="M0-60h1200v220H0z" fill="url(#qa-sky-${key})"/>
+    // The sky is a CSS background: an SVG gradient id would stop working while the first picture that owns it is hidden.
+    const [top, low] = night ? NIGHT : sky;
+    const stars = night ? '<path d="M120 70h.1M210 58h.1M470 62h.1M585 56h.1M760 60h.1M905 72h.1M1050 58h.1" stroke="#fff3c4" stroke-width="5" stroke-linecap="round"/>' : '';
+    return `<svg class="qa-scene${night ? ' qa-scene--night' : ''}" data-look="${key}" style="background:linear-gradient(180deg,${top},${low})" viewBox="0 0 1200 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+        ${stars}
         <g stroke="${INK}" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round">
-            <circle cx="${sunX}" cy="${sunY}" r="21" fill="#ffd84a"/>
+            ${night ? '' : `<circle cx="${sunX}" cy="${sunY}" r="21" fill="#ffd84a"/>`}
             <path d="M370 134 520 76l74 34 70-46 160 72z" fill="${snowy ? '#a9c0e2' : '#9db3d8'}"/>
             ${look.peaks > 0.3 ? '<path d="m520 76-27 10 12 6 14-7 14 9 13-9zM664 64l-22 15 12 5 10-7 13 8 15-9z" fill="#fff"/>' : ''}
             <path d="M-10 160v-44c130-42 260-34 400-12s270-34 420-10 260 8 400-6v72z" fill="${look.grass[1]}"/>
@@ -66,6 +70,8 @@ export function monthSceneSvg(month, { progress = 0.5 } = {}) {
             <path d="M-10 170v-34c150-22 270-12 420-6s300-10 440-6 240 8 360-6v52z" fill="${key === 'summer' ? '#f0d79a' : look.grass[2]}"/>
             ${PROPS[key].replace(/translate\(([\d.]+) ([\d.]+)\)">/, 'translate($1 $2) scale(.8)">').replace(/(<\/g><g transform="translate\((?:1\d{3}|262) [\d.]+\))">/g, '$1 scale(.8)">')}
         </g>
+        ${night ? '<path d="M-10-60h1220v230H-10z" fill="#1b1f63" opacity=".42"/>' : ''}
+        ${night ? `<circle cx="${sunX}" cy="84" r="19" fill="#fff3c4" stroke="${INK}" stroke-width="3.500"/><circle cx="${sunX - 6}" cy="79" r="4" fill="#ecd99a"/><circle cx="${sunX + 6}" cy="90" r="3" fill="#ecd99a"/>` : ''}
     </svg>`;
 }
 

@@ -1,12 +1,13 @@
 // /ui/daySceneHeader.js
-// The look of a special day (utils/schoolCalendar.mjs) inside the Planner and the Quest Log:
-// the header takes the day's colours, a big faded icon and a few drifting little shapes, the
-// title gets a name badge, and the body opens with a themed day card.
+// The head of the day-book (Day Planner and Quest Log): the month's land under the date, by day
+// in the Planner and after dusk in the Log. A special day (utils/schoolCalendar.mjs) adds a few
+// drifting shapes and its name, and the left page opens with its own card.
 
 import { escapeHtml as esc } from '../utils/html.mjs';
 import { describeSchoolDay } from '../utils/schoolCalendar.mjs';
 import { parseDDMMYYYY } from '../utils.js';
-import '../styles/day_scene.css';
+import { monthSceneSvg } from '../features/calendarScene.mjs';
+import '../styles/day_book.css';
 
 // [light, lighter, ink] for days that don't carry their own colours.
 const THEME_COLORS = {
@@ -71,11 +72,16 @@ function particlesHtml(look, spots = SPOTS) {
 }
 
 /**
- * Theme a Planner / Quest Log header (.qc-mhead) for the date, or put it back to normal.
- * Returns the special day (or null).
+ * Paint a Planner / Quest Log header (.qc-mhead) for the date. Returns the special day (or null).
  */
-export function paintDayScene(header, dateString) {
+export function paintDayScene(header, dateString, { night = false } = {}) {
     if (!header) return null;
+    const sky = header.querySelector('[data-day-sky]');
+    const day = parseDDMMYYYY(dateString);
+    if (sky && day && sky.dataset.date !== dateString) {
+        sky.innerHTML = monthSceneSvg(day.getMonth(), { progress: day.getDate() / 31, night });
+        sky.dataset.date = dateString;
+    }
     const special = specialDayFor(dateString);
     header.querySelector('.qc-scene')?.remove();
     header.querySelector('.qc-dayname')?.remove();
@@ -86,12 +92,7 @@ export function paintDayScene(header, dateString) {
     }
     const look = dayLook(special);
     header.setAttribute('style', styleVars(look));
-    header.insertAdjacentHTML('afterbegin', `
-        <span class="qc-scene" aria-hidden="true">
-            <span class="qc-scene__glow"></span>
-            ${particlesHtml(look)}
-            <span class="qc-scene__icon">${esc(special.icon)}</span>
-        </span>`);
+    sky?.insertAdjacentHTML('afterend', `<span class="qc-scene" aria-hidden="true">${particlesHtml(look)}</span>`);
     const when = header.querySelector('.qc-when');
     const label = special.also ? `${special.name} & ${special.also.name}` : special.name;
     when?.insertAdjacentHTML('afterend', `
@@ -128,4 +129,16 @@ export function dayCardHtml(special, { eyebrow = '', tip = '', compact = false }
                 ${tip ? `<span class="qc-daycard__tip">${esc(tip)}</span>` : ''}
             </span>
         </div>`;
+}
+
+/** The pages slide in from the side the day came from (transform and opacity only). */
+export function turnDayPages(modal, fromDate, toDate) {
+    if (!modal || !fromDate || fromDate === toDate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const side = parseDDMMYYYY(toDate) > parseDDMMYYYY(fromDate) ? 1 : -1;
+    modal.querySelectorAll('.qd-page').forEach((page) => page.animate?.([
+        { opacity: 0, transform: `translateX(${side * 2.2}rem)` }, { opacity: 1, transform: 'none' },
+    ], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' }));
+    modal.querySelector('.qd-leaf')?.animate?.([
+        { transform: `rotate(${side * 9}deg) translateY(-0.8rem)` }, { transform: 'none' },
+    ], { duration: 420, easing: 'cubic-bezier(.3,1.5,.5,1)' });
 }

@@ -173,36 +173,29 @@ export const classModalsHTML = `
 
     <div id="logbook-modal"
         class="fixed inset-0 bg-slate-950/60 z-[71] flex items-center justify-center p-4 hidden">
-        <div class="qc-modal qc-modal--log max-w-3xl w-full pop-in flex flex-col max-h-[92vh] overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="logbook-modal-title">
-            <!-- Header: calendar leaf, the date, day stepping and the Planner switch -->
-            <div class="qc-mhead qc-mhead--log">
-                <div class="qc-leaf" aria-hidden="true">
-                    <span id="logbook-modal-leaf-month" class="qc-leaf__month"></span>
-                    <span id="logbook-modal-leaf-day" class="qc-leaf__day font-title"></span>
-                    <span id="logbook-modal-leaf-weekday" class="qc-leaf__weekday"></span>
+        <div class="qd qd--log pop-in" role="dialog" aria-modal="true" aria-labelledby="logbook-modal-title">
+            <button type="button" id="logbook-modal-close-btn" class="qd-close" aria-label="Close quest log"><i class="fas fa-times" aria-hidden="true"></i></button>
+            <header class="qc-mhead qd-head">
+                <span class="qd-sky" data-day-sky aria-hidden="true"></span>
+                <div class="qd-leaf" aria-hidden="true">
+                    <span id="logbook-modal-leaf-month" class="qd-leaf__month"></span>
+                    <span id="logbook-modal-leaf-day" class="qd-leaf__day"></span>
+                    <span id="logbook-modal-leaf-weekday" class="qd-leaf__weekday"></span>
                 </div>
-                <div class="qc-mhead__text">
-                    <p class="qc-mhead__kicker">Daily Quest Log</p>
-                    <h2 id="logbook-modal-title" class="font-title qc-mhead__title">Daily Quest Log</h2>
+                <div class="qd-plaque">
+                    <h2 id="logbook-modal-title" class="qd-plaque__title"></h2>
                     <span id="logbook-modal-when" class="qc-when"></span>
                 </div>
-                <div class="qc-mhead__tools">
-                    <div class="qc-daynav" role="group" aria-label="Change day">
-                        <button type="button" class="qc-daynav__btn" data-day-step="-1" aria-label="Previous day" title="Previous day (←)"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
-                        <button type="button" class="qc-daynav__btn" data-day-step="1" aria-label="Next day" title="Next day (→)"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+                <div class="qd-tools">
+                    <div class="qc-daynav flex gap-2" role="group" aria-label="Change day">
+                        <button type="button" class="qd-step" data-day-step="-1" aria-label="Previous day" title="Previous day (←)"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+                        <button type="button" class="qd-step" data-day-step="1" aria-label="Next day" title="Next day (→)"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
                     </div>
-                    <button type="button" id="logbook-open-planner-btn" class="qc-switch">
-                        <i class="fas fa-feather-pointed" aria-hidden="true"></i><span>Planner</span>
-                    </button>
-                    <button type="button" id="logbook-modal-close-btn" class="qc-close" aria-label="Close quest log">
-                        <i class="fas fa-times" aria-hidden="true"></i>
-                    </button>
+                    <button type="button" id="logbook-open-planner-btn" class="qd-btn"><i class="fas fa-feather-pointed" aria-hidden="true"></i><span>Planner</span></button>
                 </div>
-            </div>
-
-            <!-- Content Area -->
-            <div id="logbook-modal-content" class="qc-modal__body qc-log flex-1 overflow-y-auto custom-scrollbar">
-                <!-- Content injected by showLogbookModal -->
+            </header>
+            <div id="logbook-modal-content" class="qd-spread qc-log">
+                <!-- Two pages, filled by showLogbookModal -->
             </div>
         </div>
     </div>

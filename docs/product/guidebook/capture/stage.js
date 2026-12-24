@@ -32,7 +32,7 @@ import '../../../../styles/market_wares.css';
 import '../../../../styles/market_charms.css';
 import '../../../../styles/market_till.css';
 import '../../../../styles/special_quests.css';
-import '../../../../styles/quest_events.css';
+import '../../../../styles/day_book.css';
 import '../../../../styles/quiz_of_the_week.css';
 import '../../../../styles/chronicle.css';
 import '../../../../styles/student_profile.css';

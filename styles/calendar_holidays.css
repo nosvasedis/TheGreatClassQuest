@@ -278,58 +278,6 @@
 
 /* ── Planner: the day's story ──────────────────────────────────────────── */
 
-.qc-glance__story {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.7rem;
-    margin-bottom: 0.6rem;
-    padding: 0.7rem 0.85rem;
-    border-radius: 0.9rem;
-    color: var(--hol-ink, #115e59);
-    background: linear-gradient(110deg, var(--hol-a, #f0fdfa), var(--hol-b, #ccfbf1));
-    border: 1px solid var(--hol-line, rgba(13, 148, 136, 0.35));
-}
-
-.qc-glance__story-icon {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 2.4rem;
-    height: 2.4rem;
-    border-radius: 50%;
-    font-size: 1.3rem;
-    background: #fff;
-    box-shadow: 0 4px 10px -6px rgba(15, 23, 42, 0.5);
-}
-
-.qc-glance__story-text {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    min-width: 0;
-    font-size: 0.9rem;
-    line-height: 1.35;
-}
-
-.qc-glance__story-text em {
-    font-size: 0.78rem;
-    font-weight: 700;
-    opacity: 0.85;
-}
-
-.qc-glance__story-text small {
-    font-size: 0.78rem;
-    font-weight: 600;
-    opacity: 0.9;
-}
-
-.qc-glance__story-tip {
-    margin-top: 0.2rem;
-    padding-top: 0.3rem;
-    border-top: 1px dashed var(--hol-line, rgba(13, 148, 136, 0.35));
-    font-style: italic;
-}
-
 /* ── Phone day view ───────────────────────────────────────────────────── */
 
 /* ── Celebration days with lessons (Halloween, Valentine's, Earth Day…) ── */

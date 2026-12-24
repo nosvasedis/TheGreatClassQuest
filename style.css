@@ -63,7 +63,6 @@
 @import url('./styles/misc_base.css');
 
 /* 7. Calendar day cells, today-date-highlight, post-award-undo */
-@import url('./styles/calendar.css');
 
 /* 8. Delete-event-btn, narrative text, quest map path/avatar */
 @import url('./styles/diary.css');
@@ -166,7 +165,6 @@
 /* 31. Shared app effects + Ceremony of the Month (torchlit arena, storybook garden) */
 @import url('./styles/ceremony2.css');
 /* styles/special_quests.css loads with ui/modals/specialQuest.js (lazy, not first paint) */
-/* styles/quest_events.css loads with ui/modals/planner.js (lazy, not first paint) */
 
 /* 32. Wallpaper V2/V3: float-bob-v2, wallpaper-float-card, night hub, legibility fixes, mindfulness, seasonal, weather states */
 @import url('./styles/wallpaper2.css');

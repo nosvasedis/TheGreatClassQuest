@@ -11,7 +11,7 @@
     body { margin: 0; font-family: Fredoka, ui-rounded, sans-serif; background: #e0f2fe; }
     .preview-toolbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px; background: #111827; }
     .preview-toolbar button { border: 0; border-radius: 999px; padding: 6px 11px; font-weight: 600; font-size: 13px; cursor: pointer; background: #e0e7ff; color: #1e1b4b; }
-    .preview-toolbar button[data-night] { background: #312e81; color: #fff; }
+    .preview-toolbar select { border-radius: 999px; padding: 6px 11px; }
     .preview-toolbar .sep { width: 100%; height: 0; }
     #app-screen { display: flex !important; }
   </style>
@@ -19,44 +19,42 @@
 <body>
   <div id="preview-app"></div>
   <div class="preview-toolbar" id="toolbar">
-    <button data-night="1">Toggle night</button>
-    <button data-dir="1">Force →</button>
-    <button data-dir="-1">Force ←</button>
-    <button data-dir="0">Random dir</button>
+    <select id="time"><option value="10:40">Day</option><option value="22:30">Night</option></select>
+    <select id="dir"><option value="0">Either way</option><option value="1">To the right</option><option value="-1">To the left</option></select>
+    <select id="who"><option value="">An ordinary day</option><option value="class">Class in view</option><option value="birthday">A birthday</option></select>
     <span class="sep"></span>
   </div>
   <script type="module">
+    // Dev only: /sky-theater-preview.html?act=dragon&dir=1&time=22:30 — press a visitor for its trick.
     import { headerHTML, svgFiltersHTML } from '/templates/app/header.js';
+    import { applySkyReading } from '/features/skyWeatherStage.js';
+    import { paintHeaderDateTime } from '/ui/headerClock.js';
     import { debugPlayAct, listSkyTheaterActs } from '/features/skyTheater.js';
 
     document.getElementById('preview-app').innerHTML = `${svgFiltersHTML}
       <div id="app-screen" class="flex flex-col">
-        <div id="award-header-atmosphere" class="award-header-atmosphere relative z-[60] flex shrink-0 flex-col overflow-visible shadow-md"
-             style="background: linear-gradient(to right, #89f7fe 0%, #66a6ff 100%);">${headerHTML}</div>
+        <div id="award-header-atmosphere" class="award-header-atmosphere relative z-[60] flex shrink-0 flex-col overflow-visible shadow-md">${headerHTML}</div>
       </div>`;
-    document.getElementById('current-date').textContent = 'Tuesday, 29 September';
-    document.getElementById('current-time').textContent = '10:42';
-
-    let dir;
-    const bar = document.getElementById('toolbar');
+    document.getElementById('header-quote-container').classList.remove('hidden');
+    document.getElementById('header-quote-text').textContent = 'Every small step on the road is part of the great quest.';
+    const params = new URLSearchParams(location.search);
+    const $ = (id) => document.getElementById(id);
+    for (const id of ['time', 'dir', 'who']) if (params.get(id)) $(id).value = params.get(id);
+    const at = (t) => { const [h, m] = t.split(':').map(Number); const d = new Date(); d.setHours(h, m, 0, 0); return d; };
+    const paint = () => {
+      const now = at($('time').value);
+      const scene = applySkyReading({ code: 1, temp: 17, windSpeed: 9, windDirection: 270, hours: [] }, { now: now.getTime(), sunrise: at('07:20').getTime(), sunset: at('18:30').getTime() });
+      document.body.classList.toggle('night-mode', scene.isNight);
+      document.querySelector('header').classList.toggle('header-night', scene.isNight);
+      paintHeaderDateTime(now);
+    };
+    $('time').addEventListener('change', paint); paint();
+    const who = { class: { className: 'Junior B Owls' }, birthday: { birthdays: ['Maria'] } };
+    window.__play = (id) => debugPlayAct(id, Number($('dir').value) || undefined, who[$('who').value] || {});
     for (const id of listSkyTheaterActs()) {
-      const b = document.createElement('button');
-      b.textContent = id;
-      b.addEventListener('click', () => debugPlayAct(id, dir));
-      bar.appendChild(b);
+      const b = document.createElement('button'); b.textContent = id; b.addEventListener('click', () => window.__play(id)); $('toolbar').appendChild(b);
     }
-    bar.addEventListener('click', (e) => {
-      const t = e.target;
-      if (t.dataset.night) {
-        const header = document.querySelector('header');
-        header.classList.toggle('header-night');
-        document.getElementById('award-header-atmosphere').style.background = header.classList.contains('header-night')
-          ? 'linear-gradient(to right, #1e1b4b 0%, #312e81 100%)'
-          : 'linear-gradient(to right, #89f7fe 0%, #66a6ff 100%)';
-      }
-      if (t.dataset.dir !== undefined) dir = Number(t.dataset.dir) || undefined;
-    });
-    window.__play = (id, d) => debugPlayAct(id, d);
+    if (params.get('act')) window.__play(params.get('act'));
   </script>
 </body>
 </html>

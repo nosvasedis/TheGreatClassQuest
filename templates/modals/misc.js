@@ -49,136 +49,123 @@ export const miscModalsHTML = `
     </div>
 
     <div id="quest-assignment-modal"
-        class="fixed inset-0 bg-black/60 z-[72] flex items-center justify-center p-4 hidden backdrop-blur-md"
+        class="fixed inset-0 z-[72] flex items-center justify-center p-4 hidden"
         role="dialog" aria-modal="true" aria-labelledby="quest-board-title">
         <div class="qb-board pop-in">
-            <header class="qb-header">
-                <div class="qb-header__sign">
-                    <span class="qb-pin qb-pin--left" aria-hidden="true"></span>
-                    <span class="qb-pin qb-pin--right" aria-hidden="true"></span>
-                    <h2 id="quest-board-title" class="qb-header__title">Quest Board</h2>
-                    <p class="qb-header__subtitle">Homework and tests for the next lesson</p>
-                </div>
-                <div class="qb-header__tools">
-                    <button id="open-quest-test-modal-btn" type="button" class="qb-test-tag">
-                        <i class="fas fa-calendar-check" aria-hidden="true"></i>
-                        <span>Schedule Test</span>
-                        <span id="quest-header-test-badge" class="qb-test-tag__badge hidden">!</span>
-                    </button>
-                    <button id="quest-assignment-close-x-btn" type="button" class="qb-close" aria-label="Close the Quest Board">
-                        <i class="fas fa-times" aria-hidden="true"></i>
-                    </button>
+            <button id="quest-assignment-close-x-btn" type="button" class="qb-x" aria-label="Close the Quest Board"><i class="fas fa-times" aria-hidden="true"></i></button>
+            <header class="qb-roof">
+                <span class="qb-roof__tiles" aria-hidden="true"></span>
+                <span class="qb-lantern" aria-hidden="true"><svg viewBox="0 0 40 74" focusable="false"><path d="M20 0v14" stroke="#2b0f14" stroke-width="4"/><path d="M8 24 20 12l12 12z" fill="#8b532b" stroke="#2b0f14" stroke-width="4" stroke-linejoin="round"/><path d="M9 25h22l3 32H6z" fill="#ffe08a" stroke="#2b0f14" stroke-width="4" stroke-linejoin="round"/><path d="M20 32c6 8 8 12 5 18-2 4-8 4-10 0-3-6-1-10 5-18z" fill="#ff9a2e"/><path d="M4 57h32v8H4z" fill="#8b532b" stroke="#2b0f14" stroke-width="4" stroke-linejoin="round"/></svg></span>
+                <span class="qb-lantern qb-lantern--right" aria-hidden="true"><svg viewBox="0 0 40 74" focusable="false"><path d="M20 0v14" stroke="#2b0f14" stroke-width="4"/><path d="M8 24 20 12l12 12z" fill="#8b532b" stroke="#2b0f14" stroke-width="4" stroke-linejoin="round"/><path d="M9 25h22l3 32H6z" fill="#ffe08a" stroke="#2b0f14" stroke-width="4" stroke-linejoin="round"/><path d="M20 32c6 8 8 12 5 18-2 4-8 4-10 0-3-6-1-10 5-18z" fill="#ff9a2e"/><path d="M4 57h32v8H4z" fill="#8b532b" stroke="#2b0f14" stroke-width="4" stroke-linejoin="round"/></svg></span>
+                <div class="qb-sign">
+                    <h2 id="quest-board-title" class="qb-sign__title">Quest Board</h2>
+                    <span id="quest-board-class" class="qb-sign__class"></span>
                 </div>
             </header>
 
-            <div class="qb-cork">
+            <div class="qb-wall">
                 <input type="hidden" id="quest-assignment-class-id">
 
-                <div class="qb-columns">
-                    <!-- Pinned last time: the assignment already on the board -->
-                    <section class="qb-col" aria-labelledby="qb-previous-heading">
-                        <h3 id="qb-previous-heading" class="qb-col__label"><i class="fas fa-history" aria-hidden="true"></i> Pinned last time</h3>
-                        <div class="qb-card qb-card--previous">
-                            <span class="qb-pin qb-pin--card" aria-hidden="true"></span>
-                            <div id="previous-assignment-text" class="qb-card__body">
-                                Loading previous assignment...
-                            </div>
-                        </div>
-                    </section>
+                <!-- The homework already on the board -->
+                <section class="qb-col qb-col--last" aria-labelledby="qb-previous-heading">
+                    <div class="qb-card qb-hang" style="--h:0">
+                        <span class="qb-pin" aria-hidden="true"></span>
+                        <h3 id="qb-previous-heading" class="qb-sheet-title">Last homework</h3>
+                        <div id="previous-assignment-text" class="qb-card__body"></div>
+                    </div>
+                </section>
 
-                    <!-- The new note for next lesson -->
-                    <section class="qb-col" aria-labelledby="qb-next-heading">
-                        <div class="qb-col__head">
-                            <h3 id="qb-next-heading" class="qb-col__label"><i class="fas fa-pen-nib" aria-hidden="true"></i> For next lesson</h3>
-                            <button id="qb-league-import-btn" type="button" class="qb-import-btn hidden"
-                                aria-expanded="false" aria-controls="qb-league-import-panel"
-                                title="Copy the homework another class in this league has right now">
-                                <i class="fas fa-copy" aria-hidden="true"></i><span>Copy from league</span>
-                            </button>
-                        </div>
-                        <div id="qb-league-import-panel" class="qb-import hidden" role="region" aria-label="Homework from other classes in this league"></div>
-                        <div class="notebook-container qb-notepad">
-                            <span class="qb-notepad__clip" aria-hidden="true"></span>
+                <!-- The new sheet for next lesson -->
+                <section class="qb-col qb-col--next" aria-labelledby="qb-next-heading">
+                    <div class="notebook-container qb-notepad qb-hang" style="--h:1">
+                        <span class="qb-pin qb-pin--gold" aria-hidden="true"></span>
+                        <div class="qb-notepad__head">
                             <div id="quest-assignment-date-chip" class="qb-notepad__date">
                                 <span class="qb-notepad__weekday">Today</span>
                                 <span class="qb-notepad__day">DD/MM/YYYY</span>
                             </div>
-                            <label for="quest-assignment-textarea" class="sr-only">Assignment for next lesson</label>
-                            <textarea id="quest-assignment-textarea" rows="8"
-                                class="notebook-textarea"
-                                placeholder="1.&#10;2.&#10;3."></textarea>
+                            <h3 id="qb-next-heading" class="qb-sheet-title">For next lesson</h3>
+                            <button id="qb-league-import-btn" type="button" class="qb-import-btn hidden"
+                                aria-expanded="false" aria-controls="qb-league-import-panel" aria-label="Copy from league"
+                                title="Copy the homework another class in this league has right now">
+                                <i class="fas fa-copy" aria-hidden="true"></i><span>Copy from league</span>
+                            </button>
                         </div>
-                    </section>
-                </div>
-
-                <!-- Photocopies for the families (features/photocopies/questBoardTray.js) -->
-                <section id="qb-photocopies" class="qbp is-empty" aria-label="Photocopies for the families"></section>
-
-                <!-- Test notice (shown when a test is scheduled in this session) -->
-                <div id="quest-test-summary-card" class="qb-notice hidden">
-                    <span class="qb-pin qb-pin--notice" aria-hidden="true"></span>
-                    <div class="qb-notice__stamp" aria-hidden="true">Test</div>
-                    <div class="qb-notice__text">
-                        <p class="qb-notice__kicker">Upcoming test</p>
-                        <h4 id="quest-test-summary-title" class="qb-notice__title">Unit 5 Final Test</h4>
-                        <p id="quest-test-summary-details" class="qb-notice__details">15/05/2024 • Grammar & Vocab</p>
+                        <label for="quest-assignment-textarea" class="sr-only">Assignment for next lesson</label>
+                        <textarea id="quest-assignment-textarea" rows="6"
+                            class="notebook-textarea"
+                            placeholder="1.&#10;2.&#10;3."></textarea>
                     </div>
-                    <button id="edit-quest-test-btn" type="button" class="qb-notice__edit">
-                        <i class="fas fa-pen" aria-hidden="true"></i> Edit test
+                </section>
+
+                <!-- What goes with it -->
+                <div class="qb-col qb-col--side">
+                    <!-- Photocopies for the families (features/photocopies/questBoardTray.js) -->
+                    <section id="qb-photocopies" class="qbp is-empty qb-hang" style="--h:2" aria-label="Photocopies for the families"></section>
+
+                    <button id="open-quest-test-modal-btn" type="button" class="qb-test-tag">
+                        <i class="fas fa-calendar-check" aria-hidden="true"></i>
+                        <strong>Schedule a test</strong>
+                        <small>Families see it with the homework.</small>
+                        <span id="quest-header-test-badge" class="qb-test-tag__badge hidden"></span>
                     </button>
+                    <!-- The test that will be pinned with this homework -->
+                    <div id="quest-test-summary-card" class="qb-notice hidden">
+                        <span class="qb-pin qb-pin--blue" aria-hidden="true"></span>
+                        <div>
+                            <h3 id="quest-test-summary-title" class="qb-notice__title"></h3>
+                            <p id="quest-test-summary-details" class="qb-notice__details"></p>
+                        </div>
+                        <button id="edit-quest-test-btn" type="button" class="qb-notice__edit" aria-label="Edit test">
+                            <i class="fas fa-pen" aria-hidden="true"></i> Edit
+                        </button>
+                    </div>
                 </div>
+
+                <!-- The neighbours' boards (ui/modals/questBoardImport.js) -->
+                <div id="qb-league-import-panel" class="qb-import hidden" role="region" aria-label="Homework from other classes in this league"></div>
             </div>
 
-            <footer class="qb-footer">
-                <button id="quest-assignment-cancel-btn" type="button" class="qb-btn qb-btn--ghost">
-                    Cancel
-                </button>
-                <button id="quest-assignment-confirm-btn" type="button" class="qb-btn qb-btn--pin">
-                    Save Quest Board
-                </button>
+            <footer class="qb-ledge">
+                <p class="qb-ledge__note">Families see it when you save.</p>
+                <button id="quest-assignment-cancel-btn" type="button" class="qb-btn qb-btn--ghost">Cancel</button>
+                <button id="quest-assignment-confirm-btn" type="button" class="qb-btn qb-btn--pin">Save Assignment</button>
             </footer>
         </div>
     </div>
 
-    <!-- New Test Modal -->
+    <!-- Schedule a test: the calendar lies open beside the notice (features/questDatePicker.js) -->
     <div id="quest-test-modal"
-        class="fixed inset-0 bg-black/60 z-[75] flex items-center justify-center p-4 hidden backdrop-blur-sm"
+        class="fixed inset-0 z-[75] flex items-center justify-center p-4 hidden"
         role="dialog" aria-modal="true" aria-labelledby="quest-test-title-heading">
         <div class="qb-test-card pop-in">
-            <span class="qb-pin qb-pin--notice" aria-hidden="true"></span>
-            <div class="qb-test-card__head">
-                <span class="qb-notice__stamp" aria-hidden="true">Test</span>
+            <button type="button" id="quest-test-close-x-btn" class="qb-x" aria-label="Back to the board"><i class="fas fa-times" aria-hidden="true"></i></button>
+            <div class="qb-test-card__calendar"><div id="quest-test-calendar" class="qdp-inline"></div></div>
+            <div class="qb-test-card__form">
                 <div>
                     <h2 id="quest-test-title-heading" class="qb-test-card__title">Schedule a test</h2>
-                    <p class="qb-test-card__subtitle">It is pinned to the board and shown to parents with the homework.</p>
+                    <p class="qb-test-card__subtitle">Saved with the homework, for families to see.</p>
                 </div>
-            </div>
-            <div class="qb-test-card__fields">
-                <div class="qb-field qb-field--date">
-                    <label id="quest-test-date-label" for="quest-test-date-btn">Test date</label>
-                    <input type="hidden" id="quest-test-date">
-                    <button type="button" id="quest-test-date-btn" class="qb-date-trigger is-empty"
-                        aria-haspopup="dialog" aria-expanded="false" aria-labelledby="quest-test-date-label quest-test-date-text">
-                        <span class="qb-date-trigger__page" aria-hidden="true">
-                            <span class="qb-date-trigger__month" id="quest-test-date-month"></span>
-                            <span class="qb-date-trigger__day" id="quest-test-date-day"><i class="fas fa-calendar-plus"></i></span>
-                        </span>
-                        <span class="qb-date-trigger__text" id="quest-test-date-text">Pick the day of the test</span>
-                        <i class="fas fa-chevron-down qb-date-trigger__chev" aria-hidden="true"></i>
-                    </button>
+                <input type="hidden" id="quest-test-date">
+                <div id="quest-test-day" class="qb-test-day is-empty" aria-live="polite">
+                    <span class="qb-date-trigger__page" aria-hidden="true">
+                        <span class="qb-date-trigger__month" id="quest-test-date-month"></span>
+                        <span class="qb-date-trigger__day" id="quest-test-date-day"><i class="fas fa-calendar-plus"></i></span>
+                    </span>
+                    <span class="qb-date-trigger__text" id="quest-test-date-text">Pick the day on the calendar</span>
                 </div>
                 <div class="qb-field">
                     <label for="quest-test-title">Test title</label>
-                    <input type="text" id="quest-test-title" placeholder="e.g. Unit 5 Review" autocomplete="off">
+                    <input type="text" id="quest-test-title" placeholder="Unit 5 Review" autocomplete="off">
                 </div>
                 <div class="qb-field">
                     <label for="quest-test-curriculum">Topics</label>
-                    <input type="text" id="quest-test-curriculum" placeholder="e.g. Past simple, vocabulary p. 40-45" autocomplete="off">
+                    <input type="text" id="quest-test-curriculum" placeholder="Past simple, words p. 40-45" autocomplete="off">
                 </div>
-            </div>
-            <div class="qb-test-card__actions">
-                <button id="quest-test-clear-btn" type="button" class="qb-btn qb-btn--ghost">Clear</button>
-                <button id="quest-test-done-btn" type="button" class="qb-btn qb-btn--test">Done</button>
+                <div class="qb-test-card__actions">
+                    <button id="quest-test-clear-btn" type="button" class="qb-btn qb-btn--ghost">Clear</button>
+                    <button id="quest-test-done-btn" type="button" class="qb-btn qb-btn--test">Done</button>
+                </div>
             </div>
         </div>
     </div>

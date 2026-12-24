@@ -67,7 +67,7 @@ export function openPhotocopyViewer({ pages = [], files = [], start = 0, lang = 
     root.dataset.lang = lang;
     root.innerHTML = `
         <header class="pcv__top">
-            <button type="button" class="pcv__close" data-pcv-close><i class="fas fa-arrow-left" aria-hidden="true"></i><span>${sayBi('close', lang)}</span></button>
+            <button type="button" class="pcv__close" data-pcv-close><i class="fas fa-xmark" aria-hidden="true"></i><span>${sayBi('close', lang)}</span></button>
             <div class="pcv__heading">
                 <p class="pcv__title">${esc(title)}</p>
                 ${many ? `<p class="pcv__count" aria-live="polite"></p>` : ''}

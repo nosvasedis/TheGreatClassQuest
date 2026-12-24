@@ -77,33 +77,37 @@ function closePanel() {
     btn?.classList.remove('is-open');
 }
 
+const panelHead = (hint) => `
+    <header class="qb-import__head">
+        <div><h3 class="qb-import__title">What did the others set?</h3>${hint ? `<p>${hint}</p>` : ''}</div>
+        <button type="button" class="qb-btn" data-import-back><i class="fas fa-arrow-left" aria-hidden="true"></i> Back</button>
+    </header>`;
+const stateHtml = (icon, text, loading = false) => `<p class="qb-import__state${loading ? ' is-loading' : ''}"><i class="fas ${icon}" aria-hidden="true"></i>${text}</p>`;
+
 function renderRows(panel, rows, leagueName) {
     if (!rows.length) {
-        panel.innerHTML = `
-            <p class="qb-import__empty">No other ${escapeHtml(leagueName)} class has homework on its board right now.</p>`;
+        panel.innerHTML = panelHead('') + stateHtml('fa-thumbtack', `No other ${escapeHtml(leagueName)} class has homework on its board right now.`);
         return;
     }
-    panel.innerHTML = `
-        <p class="qb-import__hint">Tap a class to copy its homework onto your notepad. Nothing is saved until you press Save.</p>
+    panel.innerHTML = `${panelHead('Nothing is saved until you press Save.')}
         <ul class="qb-import__list">
             ${rows.map(({ classData, assignment }, index) => {
                 const rawText = String(assignment.text || '').replace(LEGACY_DATE_PREFIX, '').trim();
                 const text = rawText === PHOTOCOPY_ONLY_TEXT ? '' : rawText;
                 const pages = assignment.photocopies?.pages?.length || 0;
                 const files = assignment.photocopies?.files?.length || 0;
-                const copies = pages ? `📄 Photocopy · ${pages} ${pages === 1 ? 'page' : 'pages'}` : files ? '📄 Photocopy file' : '';
-                const preview = [text.replace(/\s+/g, ' '), copies].filter(Boolean).join(' · ');
-                const teacher = assignment.createdBy?.name ? ` · ${escapeHtml(assignment.createdBy.name)}` : '';
+                const copies = pages ? `Photocopy, ${pages} ${pages === 1 ? 'page' : 'pages'}` : files ? 'Photocopy file' : '';
+                const meta = [describeSetAt(assignment.seconds), assignment.createdBy?.name && `by ${assignment.createdBy.name}`].filter(Boolean).join(' ');
                 return `
                 <li>
-                    <button type="button" class="qb-import__row" data-import-index="${index}">
-                        <span class="qb-import__logo" aria-hidden="true">${classData.logo || '📘'}</span>
+                    <button type="button" class="qb-import__row" style="--i:${index}" data-import-index="${index}">
+                        <span class="qb-import__roof"><span class="qb-import__logo" aria-hidden="true">${escapeHtml(classData.logo || '📘')}</span><span class="qb-import__name">${escapeHtml(classData.name || 'Class')}</span></span>
                         <span class="qb-import__body">
-                            <span class="qb-import__name">${escapeHtml(classData.name || 'Class')}</span>
-                            <span class="qb-import__meta">${escapeHtml(describeSetAt(assignment.seconds))}${teacher}</span>
-                            <span class="qb-import__preview">${escapeHtml(preview.length > 110 ? `${preview.slice(0, 107)}…` : preview)}</span>
+                            <span class="qb-import__meta">${escapeHtml(meta)}</span>
+                            ${text ? `<span class="qb-import__preview">${escapeHtml(text)}</span>` : ''}
+                            ${copies ? `<span class="qb-import__copies"><i class="fas fa-copy" aria-hidden="true"></i> ${copies}</span>` : ''}
                         </span>
-                        <span class="qb-import__go"><i class="fas fa-arrow-down" aria-hidden="true"></i> Copy</span>
+                        <span class="qb-import__go"><i class="fas fa-copy" aria-hidden="true"></i> Copy this</span>
                     </button>
                 </li>`;
             }).join('')}
@@ -152,7 +156,7 @@ async function openPanel(classId) {
     btn.setAttribute('aria-expanded', 'true');
     btn.classList.add('is-open');
     panel.classList.remove('hidden');
-    panel.innerHTML = `<p class="qb-import__loading"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Checking the other ${escapeHtml(leagueName)} boards…</p>`;
+    panel.innerHTML = panelHead('') + stateHtml('fa-person-walking', `Walking to the other ${escapeHtml(leagueName)} boards…`, true);
     try {
         const rows = await loadLeagueHomework(siblings);
         if (token !== loadToken) return;
@@ -160,7 +164,7 @@ async function openPanel(classId) {
     } catch (error) {
         console.error('Could not load league homework:', error);
         if (token !== loadToken) return;
-        panel.innerHTML = '<p class="qb-import__empty">Could not reach the other boards. Please try again.</p>';
+        panel.innerHTML = panelHead('') + stateHtml('fa-cloud', 'Could not reach the other boards. Go back and try again.');
     }
 }
 
@@ -170,6 +174,12 @@ export function setupLeagueHomeworkImport(classId) {
     if (!btn) return;
     closePanel();
     btn.classList.toggle('hidden', getLeagueSiblings(classId).length === 0);
+    const { panel } = getEls();
+    if (panel) panel.onclick = (event) => {
+        if (!event.target.closest('[data-import-back]')) return;
+        closePanel();
+        btn.focus();
+    };
     btn.onclick = () => {
         if (openForClassId === classId) closePanel();
         else openPanel(classId);

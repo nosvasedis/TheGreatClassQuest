@@ -2,7 +2,7 @@
 
 Award Stars is the **heart of the Quest**. In each lesson you place 1, 2, or 3 stars on one of four **life skills**. Those stars feed Team Quest, Hero’s Challenge, Guild Glory, Gold, Familiars, Hero Path, the Adventure Log, bounties, and the month’s ceremony.
 
-The tab opens under its title, a **night-sky star medal**, and is built as **floating clouds**: each student is an illustrated cloud with a portrait, a Gold purse, a guild emblem, a Hero Path ribbon, three tallies (Sun, Moon, Star) and four virtue gems.
+The tab opens under a **star board**, a slim plaque of night sky with a gold rim, and is built as **floating clouds**: each student is an illustrated cloud with a portrait, a Gold purse, a guild emblem, a Hero Path ribbon, three tallies (Sun, Moon, Star) and four virtue gems.
 
 ## Purpose
 
@@ -10,14 +10,16 @@ Name **virtue in action**, in the moment it happens — Teamwork, Creativity, Re
 
 ## What you see
 
-Above the clouds, a **sky summary** counts how many heroes are shining today (one dot per student), the stars given so far, and how many are still waiting. On a Bonus Day it also shows **2× Star Day** or the day's bonus virtue (for example **Respect Bonus Day**), and that virtue's gem wears a **+1**.
+The **star board** stays in view while you scroll. It counts how many heroes are shining today, the stars given so far, and how many are still waiting. Under the numbers runs the class's own **constellation**: one star per student, always in the same place (A to Z). It lights up gold when that hero gets a star, and a small rain cloud marks a hero who is away. Rest the mouse on a star to see whose it is; click a waiting one to go straight to that cloud. When everyone in the room shines, the line of light is complete, the board turns gold and the clouds hop: one shared moment for the class. On a Bonus Day it also shows **2× Star Day** or the day's bonus virtue (for example **Respect Bonus Day**), and that virtue's gem wears a **+1**.
 
 Each **cloud** holds:
 
 - The **portrait** with the guild emblem, a purple level-up arrow when a skill is ready (Pro), and the **Gold purse** beside it
 - The **Hero Path ribbon** and the student's name, with honours under it: **Hero of the Day +1**, **Prodigy of the Month**, **Birthday!**, **Name Day!**, or **Welcomed back**
 - Three tallies: the **Sun** (stars today, with three pips that light up), the **Moon** (this month) and the **Star** (all year)
-- The four **virtue gems**, then the star buttons
+- The four **virtue gems**, then the three star buttons, pale until you pick a virtue
+
+With no class chosen yet, your own classes float in the sky: tap one to start.
 
 Hero of the Day floats on a **gold cloud** with a crown. Last month's Prodigy of the Month (or each Co-Prodigy after a tie) floats on a **mint cloud**. A birthday or name day cloud gets a party tint. Clouds drift gently and pause while you scroll, so older laptops stay smooth.
 
@@ -30,9 +32,9 @@ Hero of the Day floats on a **gold cloud** with a crown. Last month's Prodigy of
 | **Respect** | Kindness, inclusion, care for the room |
 | **Focus** | Effort, attention, sticking with a hard task |
 
-Tap a gem first: it lights up, the cloud takes on that virtue's colour, and three star buttons rise: **Spark** (1), **Shine** (2) and **Supernova** (3). Each size is a bigger moment. Spark rings a single bell with a small burst. Shine lifts the cloud and chimes twice. Supernova rolls a drum swell into a bell chord, opens a sunburst behind the cloud, and rains stars. In every case the stars fly into the Sun tally.
+Tap a gem first: it lights up with its own small gesture (Teamwork's two lights circle and meet, Creativity throws sparks, Respect sends out calm rings, Focus gathers to a point), the cloud takes on that virtue's colour, and the three star buttons wake: **Spark** (1), **Shine** (2) and **Supernova** (3). Each size is a bigger moment. Spark rings a single bell with a small burst. Shine lifts the cloud and chimes twice. Supernova rolls a drum swell into a bell chord, opens a sunburst behind the cloud, and rains stars. In every case the stars fly into the Sun tally, a last spark lights the hero's star on the board, and a word of praise appears over the child's head. You never have to wait for it: tap the next child at once. When you award quickly, the show gets shorter by itself.
 
-The cloud then **seals**: the star buttons give way to a stamp such as **+2 ★ for Teamwork**, and the awarded gem keeps its stars. To take it back, tap the round **Undo** button in the top-right corner. Sounds and particles should feel like a celebration, not a slap on a chart.
+The cloud then **seals**: it turns gold, and a medal plate with the virtue and its stars takes the place of the buttons, such as **+2 for Teamwork**. From the back of the room you can see who has shone today. To take it back, tap the round **Undo** button in the top-right corner. Sounds and particles should feel like a celebration, not a slap on a chart.
 
 **The last lesson of the month.** On a class's final lesson of the month, this month's stars are **sealed until the Ceremony**, as on the Hero's Challenge: each cloud's Month chip shows a wax seal instead of a number, the Total card drops its month figure, the Teacher Boon list goes alphabetical with no star counts, and the Hero's Boon shows "month sealed". You still award stars as usual.
 
@@ -91,7 +93,7 @@ Do not confuse this with:
 
 ## Teacher Boon
 
-In the **last 7 days of the month** (from six days before month-end through the last day), a rose-gold **gift seal** appears above the clouds: **Month’s end gift · Teacher Boon**, with a **+2 ★** tag. The rest of the month it is not there, and once you have bestowed this month’s boon for the selected class it disappears until next month.
+In the **last 7 days of the month** (from six days before month-end through the last day), a rose-gold **gift seal** appears on the star board: **Month’s end gift · Teacher Boon**, with a **+2 ★** tag. The rest of the month it is not there, and once you have bestowed this month’s boon for the selected class it disappears until next month.
 
 Tap it and the Teacher Boon window walks you through three steps:
 

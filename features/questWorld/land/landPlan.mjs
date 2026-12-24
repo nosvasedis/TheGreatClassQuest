@@ -39,7 +39,7 @@ const insideQuad = (quad, x, z) => {
 
 /** Distance fields the ground shader reads: road, shore, squares, fields (one byte each). */
 export const FIELD_SCALE = Object.freeze({ road: 8, water: 16, square: 8, upper: 16 });
-function groundMaps(field, squares, fields) {
+export function groundMaps(field, squares, fields) {
     const { nx, nz, x0, z0, step } = field;
     const data = new Uint8Array(nx * nz * 4);
     const wheat = new Uint8Array(nx * nz);
@@ -65,7 +65,7 @@ function groundMaps(field, squares, fields) {
 }
 
 /** The ground itself, as a grid mesh with normals (shared vertices, indexed). */
-function groundMesh(field) {
+export function groundMesh(field) {
     const { nx, nz, x0, z0, step, h } = field;
     const buffer = new ArrayBuffer(nx * nz * 28);
     const f = new Float32Array(buffer);
@@ -96,7 +96,7 @@ function groundMesh(field) {
     return { vertices: new Uint8Array(buffer), index };
 }
 
-const ribbon = (m, line, mat, hex, lift = 0, widen = 1) => {
+export const ribbon = (m, line, mat, hex, lift = 0, widen = 1) => {
     let run = 0;
     for (let i = 1; i < line.length; i += 1) {
         const a = line[i - 1]; const b = line[i];
@@ -367,7 +367,7 @@ const makers = {
     flower: () => model.flower(3), boulder: () => model.boulder(2), bare: () => model.bareTree(4), tulip: () => model.tulip()
 };
 const modelCache = new Map();
-const modelMesh = (name) => {
+export const modelMesh = (name) => {
     if (!modelCache.has(name)) modelCache.set(name, makers[name]());
     return modelCache.get(name);
 };

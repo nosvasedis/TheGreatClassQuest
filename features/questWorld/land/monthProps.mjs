@@ -13,7 +13,7 @@ const LIGHTS = ['#ff5a5a', '#ffd25a', '#5ad27f', '#5aa8ff', '#ff8ad0'];
 const ball = (m, x, y, z, r, hex, mat = MAT.PLAIN, rings = 6, sides = 10) => m.at({ x, y, z }, () => m.ball(rings, sides, () => r, hex, mat));
 const cone = (m, x, y, z, r, h, hex, mat = MAT.PLAIN, sides = 12) => m.at({ x, y, z }, () => m.lathe([[r, 0], [0, h]], sides, hex, mat));
 
-function pumpkin(m, r, { lit = false, hex = '#f08a24' } = {}) {
+export function pumpkin(m, r, { lit = false, hex = '#f08a24' } = {}) {
     const n = 18; const squash = 0.78;
     m.at({ y: r * squash * 0.9, sy: squash }, () => m.ball(9, n, (d) => { const a = Math.atan2(d[0], d[2]); return r * (0.9 + 0.12 * Math.abs(Math.cos(a * 4))) * (1 - 0.1 * d[1] ** 6); }, hex, MAT.PLAIN));
     m.beam([0, r * 1.45, 0], [r * 0.16, r * 1.9, 0], r * 0.2, '#5f7a35');
@@ -22,7 +22,7 @@ function pumpkin(m, r, { lit = false, hex = '#f08a24' } = {}) {
     f([[-0.5, 0.12], [-0.16, 0.12], [-0.33, 0.42]]); f([[0.16, 0.12], [0.5, 0.12], [0.33, 0.42]]);
     f([[-0.55, -0.12], [-0.3, -0.34], [0.3, -0.34], [0.55, -0.12], [0.18, -0.16], [0, -0.05], [-0.18, -0.16]]);
 }
-function leafPile(m, seed) {
+export function leafPile(m, seed) {
     const rand = seeded(seed);
     m.at({ sy: 0.42 }, () => m.ball(6, 12, () => 1.35, '#b85a22', MAT.LEAF));
     for (let i = 0; i < 150; i += 1) {
@@ -34,14 +34,14 @@ function leafPile(m, seed) {
 function logs(m) {
     [[0, 0], [0.62, 0], [1.24, 0], [0.31, 0.52], [0.93, 0.52], [0.62, 1.04]].forEach(([x, y], i) => m.at({ x: x - 0.62, y: y + 0.3, rx: Math.PI / 2 }, () => { m.lathe([[0.31, -1.1], [0.31, 1.1]], 9, shade('#7a5433', 0.9 + (i % 3) * 0.1), MAT.WOOD); m.at({ y: 1.1 }, () => m.lathe([[0.29, 0], [0, 0.01]], 9, '#d9b382', MAT.PLAIN)); }));
 }
-function campfire(m) {
+export function campfire(m) {
     for (let i = 0; i < 9; i += 1) { const a = (i / 9) * 6.28; ball(m, Math.sin(a) * 0.95, 0.12, Math.cos(a) * 0.95, 0.24, '#8f8781', MAT.ROCK, 4, 6); }
     [0, 2.1, 4.2].forEach((a) => m.beam([Math.sin(a) * 0.7, 0.1, Math.cos(a) * 0.7], [0, 0.75, 0], 0.2, '#5f4128'));
     [[0, 0.42, 1.5, '#ff8a2a'], [0.16, 0.28, 1.05, '#ffc23a'], [-0.14, 0.2, 0.8, '#fff0a0']].forEach(([x, r, h, hex]) => m.at({ x, y: 0.2, z: x }, () => m.lathe([[r * 0.6, 0], [r, h * 0.28], [r * 0.5, h * 0.66], [0, h]], 8, hex, MAT.GLOW)));
     [[-2, 0.4, 0.5], [2, 0.6, -0.5]].forEach(([x, z, ry]) => m.at({ x, z, y: 0.3, ry, rx: Math.PI / 2 }, () => m.lathe([[0, -1], [0.3, -1], [0.3, 1], [0, 1]], 9, '#7a5433', MAT.WOOD)));
     m.anchor('lamp', 0, 1, 0.4);
 }
-function mushrooms(m) {
+export function mushrooms(m) {
     [[0, 0, 1], [0.8, 0.3, 0.7], [-0.7, 0.4, 0.62], [0.35, -0.6, 0.5]].forEach(([x, z, s]) => m.at({ x, z, s }, () => { m.lathe([[0.2, 0], [0.16, 0.6], [0.2, 0.75]], 8, '#f6ead2', MAT.PLAIN); m.lathe([[0.2, 0.7], [0.62, 0.72], [0.5, 1.02], [0, 1.22]], 14, '#d8412f', MAT.PLAIN); [[0.3, 0.95, 0.24], [-0.22, 1.02, 0.28], [0.02, 1.15, 0.06]].forEach(([a, b, c]) => ball(m, a, b, c, 0.08, '#ffffff', MAT.PLAIN, 3, 5)); }));
 }
 /** A fir hung with lights and gold, a star on top. */
@@ -57,10 +57,10 @@ export function festiveFir(m, h = 7) {
     m.at({ y: h - 0.15 }, () => { for (let i = 0; i < 5; i += 1) { const a = (i / 5) * 6.283; m.face([[Math.sin(a) * 0.62, Math.cos(a) * 0.62 + 0.4, 0], [Math.sin(a - 0.63) * 0.26, Math.cos(a - 0.63) * 0.26 + 0.4, 0], [0, 0.4, 0.2], [Math.sin(a + 0.63) * 0.26, Math.cos(a + 0.63) * 0.26 + 0.4, 0]], '#ffe27a', MAT.GLOW); } });
     m.anchor('lamp', 0, h * 0.4, h * 0.3);
 }
-function presents(m) {
+export function presents(m) {
     [[-0.7, 0.4, 0.9, 0.7, '#d8343f', '#ffe08a'], [0.4, 0.7, 0.7, 0.9, '#2f8f5a', '#ffffff'], [1.3, 0.2, 0.8, 0.55, '#3f7fd8', '#ffe08a']].forEach(([x, z, w, h, hex, band], i) => m.at({ x, z, ry: i * 0.5 }, () => { m.box(w, h, w, hex, MAT.PLAIN); m.box(w * 0.2, h + 0.02, w * 1.03, band, MAT.PLAIN); m.box(w * 1.03, h + 0.02, w * 0.2, band, MAT.PLAIN); [-1, 1].forEach((k) => ball(m, k * 0.13, h + 0.1, 0, 0.13, band, MAT.PLAIN, 4, 6)); }));
 }
-function snowman(m, scarf = '#d8343f') {
+export function snowman(m, scarf = '#d8343f') {
     ball(m, 0, 0.82, 0, 0.98, '#f3f8ff', MAT.PLAIN, 9, 16); ball(m, 0, 2.05, 0, 0.7, '#f6faff', MAT.PLAIN, 9, 14); ball(m, 0, 3, 0, 0.5, '#f8fbff', MAT.PLAIN, 8, 12);
     m.at({ y: 2.6 }, () => m.lathe([[0.42, 0], [0.56, 0.06], [0.52, 0.22], [0.36, 0.26]], 12, scarf, MAT.CLOTH));
     m.at({ x: 0.3, y: 2, z: 0.55, rz: 0.2 }, () => m.box(0.24, 0.7, 0.1, scarf, MAT.CLOTH));
@@ -81,7 +81,7 @@ function igloo(m) {
     m.anchor('lamp', 0, 0.7, 3.4);
 }
 /** Poles along `line` with a string of pennants (or lights) sagging between them. */
-function bunting(m, line, colours, { h = 4.6, lights = false } = {}) {
+export function bunting(m, line, colours, { h = 4.6, lights = false } = {}) {
     line.forEach((p, i) => {
         m.beam([p[0], p[1] - 0.3, p[2]], [p[0], p[1] + h, p[2]], 0.22, WOOD);
         ball(m, p[0], p[1] + h + 0.12, p[2], 0.2, '#ffd25a', MAT.METAL, 4, 7);
@@ -97,7 +97,7 @@ function bunting(m, line, colours, { h = 4.6, lights = false } = {}) {
         }
     });
 }
-function tent(m) {
+export function tent(m) {
     const n = 16; const c = ['#e8434f', '#fff4dc'];
     for (let i = 0; i < n; i += 1) {
         const a = (i / n) * 6.283; const b = ((i + 1) / n) * 6.283; const p = (t, r, y) => [Math.sin(t) * r, y, Math.cos(t) * r]; const hex = c[i % 2];
@@ -109,7 +109,7 @@ function tent(m) {
     m.beam([0, 5, 0], [0, 6.2, 0], 0.1, WOOD); m.face([[0, 6.2, 0], [0, 5.5, 0], [1.2, 5.85, 0.1]], '#7b5be0', MAT.CLOTH); m.face([[1.2, 5.85, 0.1], [0, 5.5, 0], [0, 6.2, 0]], '#7b5be0', MAT.CLOTH);
     m.face([[-0.7, 0, 2.62], [0.7, 0, 2.62], [0, 2, 2.56]], '#5a2438', MAT.PLAIN);
 }
-function maypole(m) {
+export function maypole(m) {
     const colours = ['#ff5f7e', '#ffd84a', '#5ab8ff', '#7ed06a', '#c98aff', '#ff9a4a'];
     m.lathe([[0.17, 0], [0.13, 6.6]], 9, '#f6ead2', MAT.WOOD); ball(m, 0, 6.8, 0, 0.32, '#ffd25a', MAT.METAL);
     m.at({ y: 6.1 }, () => { for (let i = 0; i < 22; i += 1) { const a = (i / 22) * 6.283; ball(m, Math.sin(a) * 0.72, Math.sin(i * 2) * 0.06, Math.cos(a) * 0.72, 0.21, ['#ff7fa6', '#ffffff', '#ffd84a', '#7fc455'][i % 4], MAT.LEAF, 4, 6); } });
@@ -119,12 +119,12 @@ function maypole(m) {
         for (let k = 0; k < n; k += 1) { m.beam(p(k / n, 0), p((k + 1) / n, 0), 0.2, hex, MAT.CLOTH); }
     }
 }
-function parasol(m, a, b) {
+export function parasol(m, a, b) {
     m.beam([0, 0, 0], [0.2, 3, 0], 0.12, '#f6ead2');
     m.at({ x: 0.2, y: 2.35, rz: -0.09 }, () => { for (let i = 0; i < 10; i += 1) { const u = (i / 10) * 6.283; const v = ((i + 1) / 10) * 6.283; const p = (t, r, y) => [Math.sin(t) * r, y, Math.cos(t) * r]; const hex = i % 2 ? a : b; m.face([p(u, 1.75, 0), p(v, 1.75, 0), p(v, 1, 0.62), p(u, 1, 0.62)], hex, MAT.CLOTH); m.face([p(u, 1, 0.62), p(v, 1, 0.62), [0, 0.9, 0]], hex, MAT.CLOTH); m.face([p(v, 1.75, 0), p(u, 1.75, 0), [0, 0.8, 0]], shade(hex, 0.65), MAT.CLOTH); } ball(m, 0, 0.95, 0, 0.1, a, MAT.PLAIN, 4, 6); });
     m.at({ x: -1.6, y: 0.08, z: 0.7, ry: 0.25 }, () => { for (let i = 0; i < 6; i += 1) m.at({ x: 0, z: -1 + i * 0.4 }, () => m.box(1.1, 0.08, 0.4, i % 2 ? a : '#ffffff', MAT.CLOTH)); });
 }
-function sunflower(m, h) {
+export function sunflower(m, h) {
     m.beam([0, 0, 0], [0.05, h, 0.05], 0.14, '#8fc24a');
     [[0.45, 0.35], [-0.45, 0.55]].forEach(([x, k]) => m.face([[0, h * k, 0], [x, h * k + 0.1, 0.24], [x * 1.6, h * k - 0.05, 0]], '#6fa343', MAT.LEAF));
     m.at({ y: h, z: 0.12, rx: 0.25 }, () => { for (let i = 0; i < 14; i += 1) { const a = (i / 14) * 6.283; m.face([[Math.sin(a - 0.2) * 0.26, Math.cos(a - 0.2) * 0.26, 0.05], [Math.sin(a + 0.2) * 0.26, Math.cos(a + 0.2) * 0.26, 0.05], [Math.sin(a) * 0.72, Math.cos(a) * 0.72, 0]].reverse(), i % 2 ? '#ffc928' : '#ffdb4d', MAT.PLAIN); m.face([[Math.sin(a - 0.2) * 0.26, Math.cos(a - 0.2) * 0.26, 0.05], [Math.sin(a + 0.2) * 0.26, Math.cos(a + 0.2) * 0.26, 0.05], [Math.sin(a) * 0.72, Math.cos(a) * 0.72, 0]], i % 2 ? '#ffc928' : '#ffdb4d', MAT.PLAIN); } m.at({ sz: 0.35 }, () => m.ball(4, 9, () => 0.3, '#6b3f1c', MAT.PLAIN)); });
@@ -139,12 +139,12 @@ function sailboat(m, { sail = '#fff6e2', stripe = '#e8434f', lights = false } = 
     m.at({ y: 4.6 }, () => cone(m, 0, 0, 0, 0.3, 0.6, '#ffe27a', MAT.GLOW, 5));
     m.anchor('lamp', 0, 1.6, 1);
 }
-function egg(m, a, b, r = 0.55) {
+export function egg(m, a, b, r = 0.55) {
     m.at({ y: r, rz: 0.2, sy: 1.28 }, () => { m.ball(9, 14, () => r, a, MAT.PLAIN); [-0.32, 0, 0.32].forEach((y, i) => m.at({ y: y * r }, () => m.lathe([[r * Math.sqrt(1 - (y - 0.09) ** 2) * 1.015, -0.09 * r], [r * Math.sqrt(1 - (y + 0.09) ** 2) * 1.015, 0.09 * r]], 14, i === 1 ? '#ffffff' : b, MAT.PLAIN))); });
 }
 function floe(m, r, seed) { const rand = seeded(seed); const pts = Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * 6.283; const k = r * (0.75 + rand() * 0.4); return [Math.sin(a) * k, 0.14, Math.cos(a) * k * 0.8]; }); pts.forEach((p, i) => { const q = pts[(i + 1) % 9]; m.face([p, q, [0, 0.16, 0]], i % 2 ? '#eef7ff' : '#e2f0fc', MAT.PLAIN); m.face([[p[0], -0.1, p[2]], [q[0], -0.1, q[2]], q, p], '#a9d4ee', MAT.PLAIN); }); }
-function sled(m) { [-0.5, 0.5].forEach((z) => { m.beam([-1.1, 0.12, z], [1, 0.12, z], 0.1, '#b9472f'); m.beam([1, 0.12, z], [1.4, 0.65, z], 0.1, '#b9472f'); }); m.at({ y: 0.35 }, () => m.box(2, 0.12, 1.2, '#d99a52', MAT.WOOD, { bottom: true })); }
-function kiteOnString(m, a, b) {
+export function sled(m) { [-0.5, 0.5].forEach((z) => { m.beam([-1.1, 0.12, z], [1, 0.12, z], 0.1, '#b9472f'); m.beam([1, 0.12, z], [1.4, 0.65, z], 0.1, '#b9472f'); }); m.at({ y: 0.35 }, () => m.box(2, 0.12, 1.2, '#d99a52', MAT.WOOD, { bottom: true })); }
+export function kiteOnString(m, a, b) {
     m.beam([0, 0, 0], [4.6, 9, -1], 0.035, '#f6ead2');
     m.at({ x: 4.6, y: 9.4, z: -1, rz: -0.5 }, () => { const p = [[0, 1.5, 0], [0.95, 0.3, 0], [0, -1.4, 0], [-0.95, 0.3, 0]]; [[0, 1, a], [1, 2, b], [2, 3, a], [3, 0, b]].forEach(([i, k, hex]) => m.face([p[i], [0, 0.3, 0.22], p[k]], hex, MAT.CLOTH)); for (let i = 0; i < 6; i += 1) m.at({ x: Math.sin(i * 1.2) * 0.25, y: -1.7 - i * 0.42 }, () => m.box(0.42, 0.16, 0.05, i % 2 ? a : b, MAT.CLOTH)); });
 }

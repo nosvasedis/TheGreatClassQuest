@@ -134,7 +134,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (/\/assets\/.*-[A-Za-z0-9_-]{8,}\.(?:js|css|woff2?|ttf|svg|png|webp)$/.test(url.pathname)) {
+  if (/\/assets\/.*-[A-Za-z0-9_-]{8,}\.(?:js|css|woff2?|ttf|svg|png|webp|avif)$/.test(url.pathname)) {
     event.respondWith(cacheFirst(event, request));
     return;
   }

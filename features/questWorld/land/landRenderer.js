@@ -375,6 +375,39 @@ export function createLandRenderer({ canvas = null, marks = null } = {}) {
             free([...parts.scrap, parts.lit, ink, f]);
             return picture;
         },
+        /**
+         * Another land than the Team Quest map, through its own camera (tools/home-art). `plan` has the shape of
+         * buildLandPlan(); `sprite` leaves out the ground's maps, the far ranges and the haze.
+         */
+        renderPlan(plan, { eye, forward, fov = 24, light = 'day', soft = false, width = 1600, height = 900, detail = 2, shadow = 4096, sprite = false, sun: at = { centre: [0, 8, 8], w: 104, h: 62 }, lights = {}, glow = null }) {
+            gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+            const scene = {
+                pieces: [
+                    ...(plan.ground ? [upload({ bytes: plan.ground.vertices, index: plan.ground.index })] : []),
+                    ...plan.meshes.map((m) => upload({ bytes: m.data(), count: m.count })),
+                    ...(plan.plants || []).map((bed) => upload({ bytes: bed.mesh.data(), count: bed.mesh.count, instances: bed.instances }))
+                ],
+                maps: plan.maps ? rgba(plan.field.nx, plan.field.nz, { data: plan.maps.data }) : null,
+                look: plan.look,
+                lamps: (plan.lamps || []).slice(0, MAX_LAMPS)
+            };
+            const lit = { name: light, ...(LIGHTS[light] || LIGHTS.day), ...lights };
+            const shone = soft ? overcast(lit) : lit;
+            const W = over(width, detail); const H = Math.round((W * height) / width);
+            const f = 1 / Math.tan((fov * Math.PI) / 360); const near = 10; const far = 420;
+            const proj = new Float32Array([(f * height) / width, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0]);
+            const view = mul(proj, lookFrom(eye, norm(forward), [0, 1, 0]));
+            const sun = sunMap(scene, shone, Math.min(maxSize, shadow), at);
+            let mirror = null;
+            if (!sprite) {
+                const mw = Math.round(W / 2 / 16) * 16;
+                mirror = compose(scene, shone, mw, Math.round((mw * height) / width), mul(view, MIRROR), { sun, isMirror: true, eye: [eye[0], -eye[1], eye[2]] });
+            }
+            const main = compose(scene, shone, W, H, view, { sun, mirror: mirror?.lit, sprite, eye });
+            const picture = finish(main.lit, width, height, { glow: glow ?? 0.12 + shone.lamps * 0.5 });
+            free([sun.depth, sun.f, ...(mirror ? [...mirror.scrap, mirror.lit] : []), ...main.scrap, main.lit]);
+            return picture;
+        },
         /** One moving piece on clear ground (landSprites.mjs). */
         renderSprite(name, { season = 'october' } = {}) {
             if (name === 'sky-aurora') {

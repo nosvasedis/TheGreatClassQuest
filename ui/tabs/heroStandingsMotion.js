@@ -1,23 +1,33 @@
-// Hero's Challenge motion: heroes glide to their new places (a hero who
-// steps onto the podium or down from it hops there, portrait first), and
-// every badge arrives and leaves with an effect that suits it.
+// Hero's Challenge motion. Three rules keep it calm:
+//
+//   1. One entrance. The class plate settles, the curtains open, each pedestal
+//      rises with its hero on it, then the rows follow. Badges, emblems and
+//      pets ride along with their hero; nothing pops in on its own.
+//   2. Nobody disappears. When places change, a hero is in full view all the
+//      way, even from a row to the podium: the face travels while the card
+//      around it changes shape.
+//   3. One thing at a time. Fresh data waits for whatever is playing.
 //
 // Loaded with the Hero's Challenge tab (not at startup). Without it the board
-// still updates, just without the motion.
+// still updates, just without the motion. Entrance styles: the "Entrance"
+// block at the end of styles/hero_board.css.
 
-import {
-    countUp,
-    morphStandingsList,
-    playStandingsChanges,
-    reducedMotion
-} from './heroStandings.js';
+import { countUp, morphStandingsList, reducedMotion } from './heroStandings.js';
 
 const EASE_GLIDE = 'cubic-bezier(0.22, 1, 0.36, 1)';
-const EASE_FLY = 'cubic-bezier(0.45, 0, 0.2, 1)';
-const GLIDE_MIN_MS = 620;
-const GLIDE_MAX_MS = 1100;
-const HOP_MS = 980;
-const BLOOM_MS = 460;
+/** Stars tick up where a hero stood for this long before anyone moves. */
+const TICK_LEAD_MS = 620;
+const TRAVEL_MIN_MS = 820;
+const TRAVEL_MAX_MS = 1250;
+/** A section making room (or closing up). */
+const SHIFT_MS = 620;
+/** How long an entrance runs (longest animation in hero_board.css, rounded up). */
+const ENTER_MS = 1900;
+const ENTER_QUICK_MS = 1150;
+/** The old board melting off the new one. */
+const MELT_MS = 380;
+/** A breath between the entrance and the changes that follow it. */
+const BREATH_MS = 350;
 
 // --- The motion layer ---------------------------------------------------------
 
@@ -50,6 +60,22 @@ function pin(layer, node, rect) {
     return node;
 }
 
+/** A ghost goes the moment its animation is over (or dropped). */
+function removeAfter(ghost, anim) {
+    anim.onfinish = () => ghost.remove();
+    anim.oncancel = () => ghost.remove();
+}
+
+/** The section is sliding (the news ribbon arrived): its ghosts slide with it. */
+function rideAlong(node, shift) {
+    if (Math.abs(shift) >= 1) node.animate([{ translate: `0 ${shift.toFixed(1)}px` }, { translate: '0 0' }], { duration: SHIFT_MS, easing: EASE_GLIDE });
+}
+
+/** Where a rectangle measured before that slide lies once it is over. */
+function inFrame(r, shift) {
+    return new DOMRect(r.left, r.top - shift, r.width, r.height);
+}
+
 function centre(rect) {
     return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
@@ -63,8 +89,7 @@ function visible(rect) {
 const rand = (a, b) => a + Math.random() * (b - a);
 
 /**
- * A puff of particles from a page point. shape: star | dot | ember | spark |
- * smoke | ring. rise lifts them, fall drops them, spread is how far they fly.
+ * A puff of particles from a page point. shape: star | dot | ring. rise lifts them, fall drops them, spread is how far they fly.
  */
 function sparkle(list, x, y, {
     count = 10, colors = ['#fde047'], shape = 'star', spread = 36, rise = 0, fall = 0,
@@ -84,9 +109,7 @@ function sparkle(list, x, y, {
         p.style.height = `${s}px`;
         p.style.setProperty('--c', colors[i % colors.length]);
         layer.appendChild(p);
-        const angle = shape === 'ember' || shape === 'smoke'
-            ? rand(-Math.PI * 0.85, -Math.PI * 0.15)
-            : (Math.PI * 2 * i) / count + rand(-0.3, 0.3);
+        const angle = (Math.PI * 2 * i) / count + rand(-0.3, 0.3);
         const dist = shape === 'ring' ? 0 : spread * rand(0.55, 1.05);
         const dx = Math.cos(angle) * dist;
         const dy = Math.sin(angle) * dist - rise + fall;
@@ -99,8 +122,8 @@ function sparkle(list, x, y, {
             : [
                 { opacity: 0, translate: '0 0', scale: '0.2', rotate: '0deg' },
                 { opacity: 1, offset: 0.18, scale: '1' },
-                { opacity: shape === 'smoke' ? 0.55 : 1, offset: 0.6 },
-                { opacity: 0, translate: `${dx.toFixed(1)}px ${dy.toFixed(1)}px`, scale: shape === 'smoke' ? '1.8' : '0.4', rotate: `${spin.toFixed(0)}deg` }
+                { opacity: 1, offset: 0.6 },
+                { opacity: 0, translate: `${dx.toFixed(1)}px ${dy.toFixed(1)}px`, scale: '0.4', rotate: `${spin.toFixed(0)}deg` }
             ];
         const anim = p.animate(frames, {
             duration: duration * rand(0.8, 1.15),
@@ -115,122 +138,39 @@ function sparkle(list, x, y, {
 
 // --- Badges ----------------------------------------------------------------------
 //
-// Each badge kind has an arrival (played on the badge itself) and a farewell
-// (played on a ghost of the old badge where it stood), with particles that
-// fit: gold stars for the Prodigy, embers for a hot week, sparks for a
-// perfect streak, a stamp for the Guild Champion, a swinging medal for the
-// Top Hero.
+// A badge that is earned while the board is up settles into place; the crown
+// drops from above and a guild medal swings. Only the honours throw sparkles,
+// so a busy update stays readable. A badge that is lost fades on a ghost of
+// the old badge where it stood.
 
 const GOLD = ['#fde047', '#f59e0b', '#fff7c2'];
 
 const ARRIVE = {
-    crownPop: [
-        { opacity: 0, scale: '0.2', rotate: '-14deg', filter: 'brightness(2.2)' },
-        { opacity: 1, scale: '1.2', rotate: '5deg', filter: 'brightness(1.7)', offset: 0.55 },
-        { opacity: 1, scale: '1', rotate: '0deg', filter: 'brightness(1)' }
-    ],
-    comet: [
-        { opacity: 0, translate: '-26px 18px', scale: '0.5', rotate: '-24deg', filter: 'brightness(2.4)' },
-        { opacity: 1, translate: '3px -3px', scale: '1.12', rotate: '4deg', filter: 'brightness(1.6)', offset: 0.6 },
-        { opacity: 1, translate: '0 0', scale: '1', rotate: '0deg', filter: 'brightness(1)' }
+    settle: [
+        { opacity: 0, translate: '0 6px', scale: '0.86' },
+        { opacity: 1, translate: '0 0', scale: '1' }
     ],
     drop: [
-        { opacity: 0, translate: '0 -28px', scale: '1.5', rotate: '-20deg' },
-        { opacity: 1, translate: '0 3px', scale: '0.94', rotate: '5deg', offset: 0.6 },
-        { opacity: 1, translate: '0 0', scale: '1', rotate: '0deg' }
-    ],
-    ember: [
-        { opacity: 0, translate: '0 10px', scale: '0.6', filter: 'saturate(2) brightness(1.4)' },
-        { opacity: 1, translate: '0 -3px', scale: '1.08', offset: 0.6 },
-        { opacity: 1, translate: '0 0', scale: '1', filter: 'none' }
-    ],
-    zap: [
-        { opacity: 0, scale: '0.5', filter: 'brightness(3)' },
-        { opacity: 1, scale: '1.22', filter: 'brightness(2.2)', offset: 0.22 },
-        { opacity: 0.55, scale: '0.95', filter: 'brightness(1)', offset: 0.4 },
-        { opacity: 1, scale: '1.05', filter: 'brightness(1.6)', offset: 0.55 },
-        { opacity: 1, scale: '1', filter: 'none' }
-    ],
-    bloom: [
-        { opacity: 0, scale: '0.4', filter: 'blur(4px)' },
-        { opacity: 1, scale: '1.1', filter: 'blur(0px)', offset: 0.6 },
-        { opacity: 1, scale: '1', filter: 'none' }
-    ],
-    wobble: [
-        { opacity: 0, scale: '0.3', rotate: '0deg' },
-        { opacity: 1, scale: '1.12', rotate: '-11deg', offset: 0.4 },
-        { rotate: '8deg', offset: 0.6 },
-        { rotate: '-4deg', scale: '1', offset: 0.8 },
-        { opacity: 1, rotate: '0deg', scale: '1' }
-    ],
-    stamp: [
-        { opacity: 0, scale: '1.9', rotate: '-9deg' },
-        { opacity: 1, scale: '0.9', rotate: '0deg', offset: 0.55 },
-        { scale: '1.05', offset: 0.75 },
-        { opacity: 1, scale: '1' }
+        { opacity: 0, translate: '0 -26px', rotate: '-14deg' },
+        { opacity: 1, translate: '0 2px', rotate: '4deg', offset: 0.62 },
+        { opacity: 1, translate: '0 0', rotate: '0deg' }
     ],
     swing: [
-        { opacity: 0, translate: '0 -10px', rotate: '-30deg', transformOrigin: '50% 0' },
-        { opacity: 1, translate: '0 0', rotate: '15deg', offset: 0.45, transformOrigin: '50% 0' },
-        { rotate: '-7deg', offset: 0.7, transformOrigin: '50% 0' },
-        { opacity: 1, rotate: '0deg', transformOrigin: '50% 0' }
-    ],
-    up: [
-        { opacity: 0, translate: '0 9px', scale: '0.6' },
-        { opacity: 1, translate: '0 -2px', scale: '1.1', offset: 0.6 },
-        { opacity: 1, translate: '0 0', scale: '1' }
-    ],
-    down: [
-        { opacity: 0, translate: '0 -9px', scale: '0.7' },
-        { opacity: 1, translate: '0 0', scale: '1' }
-    ],
-    unfurl: [
-        { opacity: 0, scale: '0.15 1', filter: 'brightness(1.8)' },
-        { opacity: 1, scale: '1.04 1', offset: 0.7 },
-        { opacity: 1, scale: '1 1', filter: 'none' }
-    ],
-    shine: [
-        { opacity: 0, scale: '0.6', filter: 'brightness(2.4)' },
-        { opacity: 1, scale: '1.06', filter: 'brightness(1.8)', offset: 0.5 },
-        { opacity: 1, scale: '1', filter: 'none' }
+        { opacity: 0, translate: '0 -8px', rotate: '-22deg', transformOrigin: '50% 0' },
+        { opacity: 1, translate: '0 0', rotate: '9deg', offset: 0.5, transformOrigin: '50% 0' },
+        { opacity: 1, translate: '0 0', rotate: '-3deg', offset: 0.76, transformOrigin: '50% 0' },
+        { opacity: 1, translate: '0 0', rotate: '0deg', transformOrigin: '50% 0' }
     ]
 };
 
 const LEAVE = {
-    goldDust: [
-        { opacity: 1, scale: '1', filter: 'brightness(1)' },
-        { opacity: 1, scale: '1.12', filter: 'brightness(1.9)', offset: 0.25 },
-        { opacity: 0, scale: '0.45', filter: 'brightness(1) blur(2px)' }
-    ],
-    smoke: [
-        { opacity: 1, translate: '0 0', filter: 'none' },
-        { opacity: 0, translate: '0 -12px', scale: '0.7', filter: 'blur(3px) grayscale(1)' }
-    ],
-    fizzle: [
-        { opacity: 1 },
-        { opacity: 0.25, offset: 0.2 },
-        { opacity: 0.9, offset: 0.35 },
-        { opacity: 0, scale: '0.6', filter: 'grayscale(1)' }
-    ],
     fade: [
-        { opacity: 1, scale: '1', filter: 'none' },
-        { opacity: 0, scale: '0.55', filter: 'blur(2px)' }
-    ],
-    tilt: [
-        { opacity: 1 },
-        { opacity: 0, translate: '0 12px', rotate: '16deg', scale: '0.8' }
+        { opacity: 1, scale: '1' },
+        { opacity: 0, scale: '0.85' }
     ],
     rise: [
-        { opacity: 1, translate: '0 0' },
-        { opacity: 0, translate: '0 -18px', scale: '0.8', rotate: '-10deg' }
-    ],
-    shrink: [
-        { opacity: 1, scale: '1' },
-        { opacity: 0, scale: '0.4' }
-    ],
-    furl: [
-        { opacity: 1, scale: '1 1' },
-        { opacity: 0, scale: '0.1 1' }
+        { opacity: 1, translate: '0 0', rotate: '0deg' },
+        { opacity: 0, translate: '0 -18px', rotate: '-8deg' }
     ]
 };
 
@@ -244,91 +184,17 @@ function toneColors(el, fallback) {
     }
 }
 
-/**
- * kind → { arrive, ms, leave, leaveMs, fx(el, rect, arriving) }. fx throws the
- * particles at the badge's page rectangle.
- */
+/** kind → { arrive, ms, leave, fx(list, rect, el) }. fx throws the sparkles on arrival. */
 const BADGES = {
-    prodigy: {
-        arrive: 'crownPop', ms: 760, leave: 'goldDust', leaveMs: 700,
-        fx: (list, r, arriving) => arriving
-            ? (sparkle(list, centre(r).x, centre(r).y, { count: 12, colors: GOLD, spread: 42 }),
-                sparkle(list, centre(r).x, centre(r).y, { count: 1, shape: 'ring', colors: ['#fcd34d'], size: 14, spread: 40, duration: 700 }))
-            : sparkle(list, centre(r).x, centre(r).y, { count: 9, colors: GOLD, shape: 'dot', spread: 22, fall: 22, duration: 1000, size: 6 })
-    },
-    'rising-star': {
-        arrive: 'comet', ms: 820, leave: 'goldDust', leaveMs: 640,
-        fx: (list, r, arriving) => arriving
-            ? (sparkle(list, r.left + 8, r.top + r.height * 0.8, { count: 7, colors: ['#c4b5fd', '#a78bfa', '#ffffff'], shape: 'dot', spread: 16, rise: 10, size: 5, duration: 700 }),
-                sparkle(list, centre(r).x, centre(r).y, { count: 10, colors: ['#fde047', '#c4b5fd', '#fff7c2'], spread: 36, delay: 380 }))
-            : sparkle(list, centre(r).x, centre(r).y, { count: 7, colors: ['#c4b5fd', '#fde047'], shape: 'dot', spread: 18, rise: 16, size: 5 })
-    },
-    crown: {
-        arrive: 'drop', ms: 820, leave: 'rise', leaveMs: 600,
-        fx: (list, r, arriving) => arriving
-            ? sparkle(list, centre(r).x, centre(r).y, { count: 12, colors: GOLD, spread: 46, delay: 420 })
-            : sparkle(list, centre(r).x, centre(r).y, { count: 6, colors: GOLD, shape: 'dot', spread: 18, rise: 18, size: 5 })
-    },
-    'shared-crown': {
-        arrive: 'unfurl', ms: 680, leave: 'furl', leaveMs: 480,
-        fx: (list, r, arriving) => arriving && sparkle(list, centre(r).x, centre(r).y, { count: 14, colors: GOLD, spread: Math.min(120, r.width / 2) })
-    },
-    legend: {
-        arrive: 'shine', ms: 700, leave: 'goldDust', leaveMs: 620,
-        fx: (list, r, arriving) => sparkle(list, centre(r).x, centre(r).y, arriving
-            ? { count: 10, colors: GOLD, spread: 34 }
-            : { count: 6, colors: GOLD, shape: 'dot', fall: 18, spread: 16, size: 5 })
-    },
-    fire: {
-        arrive: 'ember', ms: 640, leave: 'smoke', leaveMs: 620,
-        fx: (list, r, arriving) => arriving
-            ? sparkle(list, centre(r).x, r.top + r.height * 0.6, { count: 9, colors: ['#fb923c', '#f97316', '#fde047'], shape: 'ember', spread: 26, rise: 18, duration: 1000, size: 6 })
-            : sparkle(list, centre(r).x, centre(r).y, { count: 5, colors: ['#9ca3af', '#d1d5db'], shape: 'smoke', spread: 16, rise: 14, duration: 900, size: 10 })
-    },
-    bolt: {
-        arrive: 'zap', ms: 600, leave: 'fizzle', leaveMs: 560,
-        fx: (list, r, arriving) => sparkle(list, centre(r).x, centre(r).y, arriving
-            ? { count: 8, colors: ['#818cf8', '#c7d2fe', '#ffffff'], shape: 'spark', spread: 30, duration: 520 }
-            : { count: 4, colors: ['#a5b4fc', '#e0e7ff'], shape: 'spark', spread: 16, duration: 400 })
-    },
-    skill: {
-        arrive: 'bloom', ms: 620, leave: 'fade', leaveMs: 460,
-        fx: (list, r, arriving, el) => sparkle(list, centre(r).x, centre(r).y, arriving
-            ? { count: 8, colors: toneColors(el, ['#a78bfa', '#ffffff']), shape: 'dot', spread: 30, size: 6 }
-            : { count: 4, colors: toneColors(el, ['#a78bfa']), shape: 'dot', spread: 14, size: 5 })
-    },
-    egg: {
-        arrive: 'wobble', ms: 820, leave: 'shrink', leaveMs: 420,
-        fx: (list, r, arriving) => sparkle(list, centre(r).x, centre(r).y, arriving
-            ? { count: 8, colors: ['#34d399', '#a7f3d0', '#fef3c7'], spread: 28, size: 7 }
-            : { count: 5, colors: ['#fef3c7', '#a7f3d0'], shape: 'dot', spread: 18, size: 5 })
-    },
-    champion: {
-        arrive: 'stamp', ms: 620, leave: 'tilt', leaveMs: 520,
-        fx: (list, r, arriving, el) => arriving
-            ? (sparkle(list, centre(r).x, centre(r).y, { count: 1, shape: 'ring', colors: toneColors(el, ['#a78bfa']), size: 16, spread: 46, duration: 640, delay: 300 }),
-                sparkle(list, centre(r).x, centre(r).y, { count: 8, colors: toneColors(el, ['#a78bfa', '#ffffff']), shape: 'dot', spread: 34, delay: 300, size: 6 }))
-            : sparkle(list, centre(r).x, centre(r).y, { count: 4, colors: toneColors(el, ['#a78bfa']), shape: 'dot', spread: 14, fall: 12, size: 5 })
-    },
-    'top-hero': {
-        arrive: 'swing', ms: 860, leave: 'tilt', leaveMs: 500,
-        fx: (list, r, arriving) => sparkle(list, centre(r).x, centre(r).y, arriving
-            ? { count: 9, colors: GOLD, spread: 30, delay: 200, size: 8 }
-            : { count: 4, colors: GOLD, shape: 'dot', spread: 14, size: 5 })
-    },
-    'legend-title': null,
-    'move-up': {
-        arrive: 'up', ms: 480, leave: 'shrink', leaveMs: 320,
-        fx: (list, r, arriving) => arriving && sparkle(list, centre(r).x, r.top, { count: 5, colors: ['#4ade80', '#bbf7d0'], shape: 'dot', spread: 14, rise: 12, size: 5 })
-    },
-    'move-down': { arrive: 'down', ms: 420, leave: 'shrink', leaveMs: 300 },
-    gain: {
-        arrive: 'crownPop', ms: 560, leave: 'shrink', leaveMs: 320,
-        fx: (list, r, arriving) => arriving && sparkle(list, centre(r).x, centre(r).y, { count: 7, colors: GOLD, spread: 22, rise: 16, size: 7 })
-    }
+    crown: { arrive: 'drop', ms: 820, leave: 'rise', fx: (list, r) => sparkle(list, centre(r).x, centre(r).y, { count: 10, colors: GOLD, spread: 44, delay: 380 }) },
+    prodigy: { arrive: 'settle', ms: 620, fx: (list, r) => sparkle(list, centre(r).x, centre(r).y, { count: 9, colors: GOLD, spread: 38 }) },
+    'rising-star': { arrive: 'settle', ms: 620, fx: (list, r) => sparkle(list, centre(r).x, centre(r).y, { count: 9, colors: ['#fde047', '#c4b5fd', '#fff7c2'], spread: 36 }) },
+    'shared-crown': { arrive: 'settle', ms: 620, fx: (list, r) => sparkle(list, centre(r).x, centre(r).y, { count: 12, colors: GOLD, spread: Math.min(120, r.width / 2) }) },
+    legend: { arrive: 'settle', ms: 620, fx: (list, r) => sparkle(list, centre(r).x, centre(r).y, { count: 8, colors: GOLD, spread: 32 }) },
+    champion: { arrive: 'settle', ms: 620, fx: (list, r, el) => sparkle(list, centre(r).x, centre(r).y, { count: 7, colors: toneColors(el, ['#a78bfa', '#ffffff']), shape: 'dot', spread: 30, size: 6 }) },
+    'top-hero': { arrive: 'swing', ms: 900 }
 };
-BADGES['legend-title'] = BADGES.legend;
-const DEFAULT_BADGE = BADGES.skill;
+const DEFAULT_BADGE = { arrive: 'settle', ms: 520 };
 
 function badgeSpec(kind) {
     return BADGES[kind] || DEFAULT_BADGE;
@@ -337,62 +203,28 @@ function badgeSpec(kind) {
 /** A badge arrives where it stands now. */
 function badgeArrive(list, el, delay = 0) {
     const spec = badgeSpec(el.dataset.hcsBadge);
-    el.getAnimations?.().forEach((a) => { if (a.id === 'hcs-badge') a.cancel(); });
-    el.classList.remove('hcs-fx-wait');
-    if (reducedMotion()) {
-        el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay, fill: 'backwards' });
-        return;
-    }
-    const anim = el.animate(ARRIVE[spec.arrive], { duration: spec.ms, delay, easing: EASE_GLIDE, fill: 'backwards' });
-    anim.id = 'hcs-badge';
-    if (spec.fx) {
-        setTimeout(() => {
-            if (!el.isConnected) return;
-            const r = el.getBoundingClientRect();
-            if (visible(r)) spec.fx(list, r, true, el);
-        }, delay + 60);
-    }
+    el.animate(ARRIVE[spec.arrive], { duration: spec.ms, delay, easing: EASE_GLIDE, fill: 'backwards' }).id = 'hcs-badge';
+    if (!spec.fx) return;
+    setTimeout(() => {
+        if (!el.isConnected) return;
+        const r = el.getBoundingClientRect();
+        if (visible(r)) spec.fx(list, r, el);
+    }, delay + 80);
 }
 
-/** A badge that is gone: a ghost of it says goodbye where it stood. */
-function badgeLeave(list, oldEl, rect) {
-    if (!visible(rect) || reducedMotion()) return;
-    const spec = badgeSpec(oldEl.dataset.hcsBadge);
+/** A badge that is gone: a ghost of it fades where it stood. */
+function badgeLeave(list, oldEl, rect, shift = 0) {
+    if (!visible(rect)) return;
     const ghost = oldEl.cloneNode(true);
     ghost.removeAttribute('title');
     ghost.classList.add('hcs-fx-ghost');
-    pin(layerOf(list), ghost, rect);
-    const anim = ghost.animate(LEAVE[spec.leave], { duration: spec.leaveMs, easing: 'ease-in', fill: 'forwards' });
-    anim.onfinish = () => ghost.remove();
-    anim.oncancel = () => ghost.remove();
-    spec.fx?.(list, rect, false, oldEl);
-}
-
-/**
- * On a board drawn fresh (a new visit or another board), badges earned since
- * the last look wait hidden, then arrive with their effect.
- */
-export function revealNewBadges(list, sections, delay = 0) {
-    if (!list || reducedMotion()) return;
-    const waiting = [];
-    sections.forEach((section) => {
-        section.entries.forEach((e) => {
-            if (!e.newBadges?.length) return;
-            const sel = `[data-hcs-mover][data-hcs-id="${CSS.escape(e.id)}"]`;
-            list.querySelectorAll(sel).forEach((mover) => {
-                if (mover.closest('.hcs-section--sealed')) return;
-                e.newBadges.forEach((kind) => {
-                    mover.querySelectorAll(`[data-hcs-badge="${CSS.escape(kind)}"]`).forEach((b) => {
-                        b.classList.add('hcs-fx-wait');
-                        waiting.push(b);
-                    });
-                });
-            });
-        });
-    });
-    waiting.forEach((b, i) => {
-        setTimeout(() => { if (b.isConnected) badgeArrive(list, b); }, delay + Math.min(i, 8) * 140);
-    });
+    const box = document.createElement('div');
+    ghost.style.margin = '0';
+    ghost.style.position = 'static';
+    box.appendChild(ghost);
+    pin(layerOf(list), box, inFrame(rect, shift));
+    rideAlong(box, shift);
+    removeAfter(box, ghost.animate(LEAVE[badgeSpec(oldEl.dataset.hcsBadge).leave || 'fade'], { duration: 420, easing: 'ease-in', fill: 'forwards' }));
 }
 
 // --- Measuring the board -------------------------------------------------------
@@ -413,422 +245,488 @@ function ownerOf(badge) {
 }
 
 
+const METAL_VARS = ['--metal-1', '--metal-2', '--metal-3', '--metal-glow'];
+
 function measure(list) {
+    const sections = new Map();
     const movers = new Map();
     const badges = new Map();
     const pedestals = new Map();
+    const texts = new Map();
     list.querySelectorAll('[data-hcs-section]').forEach((sectionEl) => {
-        if (sectionEl.classList.contains('hcs-section--sealed')) return;
         const sid = sectionEl.dataset.hcsSection;
+        sections.set(sid, { el: sectionEl, rect: sectionEl.getBoundingClientRect() });
+        if (sectionEl.classList.contains('hcs-section--sealed')) return;
         sectionEl.querySelectorAll('[data-hcs-mover]').forEach((el) => {
             const rect = el.getBoundingClientRect();
             if (!visible(rect)) return;
             const portrait = portraitOf(el);
+            const spot = el.closest('.hcs-spot');
+            const metal = spot ? getComputedStyle(spot) : null;
             movers.set(`${sid}|${el.dataset.hcsId}`, {
                 el,
                 rect,
                 kind: moverKind(el),
                 slot: Number(el.dataset.hcsSlot),
                 portraitRect: portrait ? portrait.getBoundingClientRect() : rect,
-                count: el.querySelector('[data-hcs-count]')?.dataset.to
+                count: el.querySelector('[data-hcs-count]')?.dataset.to,
+                rank: el.querySelector('[data-hcs-rank]')?.textContent,
+                metal: metal ? METAL_VARS.map((v) => [v, metal.getPropertyValue(v)]) : []
             });
         });
         sectionEl.querySelectorAll('[data-hcs-badge]').forEach((el) => {
-            if (el.closest('.hcs-fx-layer')) return;
             const rect = el.getBoundingClientRect();
-            if (!visible(rect)) return;
-            badges.set(`${sid}|${ownerOf(el)}|${el.dataset.hcsBadge}`, { el, rect });
+            if (visible(rect)) badges.set(`${sid}|${ownerOf(el)}|${el.dataset.hcsBadge}`, { el, rect });
         });
         sectionEl.querySelectorAll('[data-hcs-key] > .hcs-pedestal').forEach((el) => {
             const rect = el.getBoundingClientRect();
             if (visible(rect)) pedestals.set(`${sid}|${el.parentElement.dataset.hcsKey}`, { el, rect });
         });
+        // Words on the plate that may read differently after an update.
+        sectionEl.querySelectorAll('.hcs-section__leader-copy, .hcs-section__facts > *').forEach((el, i) => {
+            texts.set(`${sid}|${i}`, { el, text: el.textContent });
+        });
     });
-    return { movers, badges, pedestals };
+    return { sections, movers, badges, pedestals, texts };
 }
 
-function stopMotion(el) {
-    el.getAnimations?.().forEach((a) => {
-        if (a.id === 'hcs-flip' || a.id === 'hcs-bloom') a.cancel();
-    });
-}
+// --- Travelling -------------------------------------------------------------------
 
-// --- Gliding and hopping ----------------------------------------------------------
-
-function glideTime(dist) {
-    return Math.round(Math.min(GLIDE_MAX_MS, Math.max(GLIDE_MIN_MS, GLIDE_MIN_MS + dist * 0.55)));
-}
-
-/** A same-shaped hero glides from where it stood (FLIP). */
-function glide(el, dx, dy, { climb, delay = 0, onLand } = {}) {
-    const dist = Math.hypot(dx, dy);
-    const duration = glideTime(dist);
-    el.classList.add(climb ? 'hcs-fx-climb' : 'hcs-fx-fall');
-    const lift = climb ? 1.035 : 0.985;
-    const anim = el.animate([
-        { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)` },
-        { transform: `translate(${(dx * 0.45).toFixed(1)}px, ${(dy * 0.45).toFixed(1)}px) scale(${lift})`, offset: 0.5 },
-        { transform: 'none' }
-    ], { duration, delay, easing: EASE_GLIDE, fill: 'backwards' });
-    anim.id = 'hcs-flip';
-    const done = () => {
-        el.classList.remove('hcs-fx-climb', 'hcs-fx-fall');
-        onLand?.();
-    };
-    anim.onfinish = done;
-    anim.oncancel = () => el.classList.remove('hcs-fx-climb', 'hcs-fx-fall');
-    return duration + delay;
+/** 0 → 1: leaves gently, lands long and soft. */
+function easeTravel(p) {
+    return 1 - Math.pow(1 - Math.pow(p, 1.7), 3);
 }
 
 /**
- * A hero changes shape (podium figure ↔ row): the card waits hidden while the
- * hero's portrait flies from the old place in an arc, then the card blooms
- * around it. hold keeps the portrait at the old place for a moment first.
+ * The path from an old place to the new one, sampled so speed and curve stay
+ * smooth all the way: (dx, dy, from) is where and how large it starts, arc
+ * lifts the middle of the path, swell grows it a touch on the way.
  */
-function hop(list, el, fromRect, { climb, hold = 0, delay = 0, onLand } = {}) {
-    const portrait = portraitOf(el);
-    if (!portrait) return 0;
-    const to = portrait.getBoundingClientRect();
-    if (!visible(to) || !visible(fromRect)) return 0;
-    const layer = layerOf(list);
-    const ghost = document.createElement('div');
-    const metal = el.closest('.hcs-spot')?.className.match(/hcs-spot--(gold|silver|bronze)/)?.[0] || '';
-    ghost.className = `hcs-fx-hop ${climb ? 'hcs-fx-hop--climb' : 'hcs-fx-hop--fall'} ${metal}`;
-    const face = portrait.cloneNode(true);
-    face.querySelectorAll('[title]').forEach((n) => n.removeAttribute('title'));
-    face.querySelectorAll('[tabindex], button, a').forEach((n) => n.setAttribute('tabindex', '-1'));
-    face.removeAttribute('title');
-    ghost.appendChild(face);
-    pin(layer, ghost, to);
+function travelFrames(dx, dy, { from = 1, to = null, arc = 0, swell = 0, opacity = null } = {}) {
+    const steps = 26;
+    return Array.from({ length: steps + 1 }, (_, i) => {
+        const p = i / steps;
+        const t = easeTravel(p);
+        const left = to ? t : 1 - t;
+        const bow = Math.sin(Math.PI * t);
+        const dir = to ? -1 : 1;
+        const size = (to ? 1 + (to - 1) * t : 1 + (from - 1) * left) + swell * bow;
+        const frame = {
+            transform: `translate(${(dir * dx * left).toFixed(2)}px, ${(dir * dy * left - arc * bow).toFixed(2)}px) scale(${size.toFixed(4)})`
+        };
+        if (opacity) frame.opacity = opacity(p).toFixed(3);
+        return frame;
+    });
+}
 
-    const a = centre(fromRect);
-    const b = centre(to);
+/** Turns and grows around its portrait, so faces line up. */
+function anchorAt(el, elRect, portraitRect) {
+    const c = centre(portraitRect);
+    el.style.transformOrigin = `${(c.x - elRect.left).toFixed(1)}px ${(c.y - elRect.top).toFixed(1)}px`;
+}
+
+const ramp = (a, b) => (p) => Math.max(0, Math.min(1, (p - a) / (b - a)));
+
+function moveClass(el, climb, ms) {
+    const cls = climb ? 'hcs-fx-climb' : 'hcs-fx-fall';
+    el.classList.add(cls);
+    setTimeout(() => el.classList.remove(cls), ms);
+}
+
+/** Same shape, new place: the whole card glides there. */
+function glide(el, was, now, dx, dy, { climb, moved, delay, duration }) {
+    // A podium figure may also change size (gold's portrait is larger).
+    const from = now.kind === 'figure' ? was.portraitRect.width / Math.max(1, now.portraitRect.width) : 1;
+    if (now.kind === 'figure') anchorAt(el, now.rect, now.portraitRect);
+    const anim = el.animate(travelFrames(dx, dy, { from, arc: moved && now.kind === 'figure' ? (climb ? 24 : -16) : 0, swell: moved && climb ? 0.03 : 0 }), {
+        duration, delay, fill: 'backwards'
+    });
+    anim.id = 'hcs-flip';
+    const done = () => { el.style.transformOrigin = ''; };
+    anim.onfinish = done;
+    anim.oncancel = done;
+    if (moved) moveClass(el, climb, delay + duration);
+}
+
+/**
+ * A hero changes shape (podium figure ↔ row). Three things travel together
+ * along one path: the face, solid the whole way; the old card, dissolving as
+ * it leaves; and the new card, forming around the face before it lands.
+ */
+function changeShape(list, stood, now, { climb, delay, duration, stars, shift = 0 }) {
+    const { el } = now;
+    const portrait = portraitOf(el);
+    if (!portrait || !visible(now.portraitRect) || !visible(stood.portraitRect)) return;
+    const was = { ...stood, rect: inFrame(stood.rect, shift), portraitRect: inFrame(stood.portraitRect, shift) };
+    const layer = layerOf(list);
+    const a = centre(was.portraitRect);
+    const b = centre(now.portraitRect);
     const dx = a.x - b.x;
     const dy = a.y - b.y;
-    const s = Math.max(0.35, Math.min(2.6, fromRect.width / to.width));
-    const arc = climb ? -Math.max(36, Math.abs(dy) * 0.22) : -Math.max(18, Math.abs(dy) * 0.1);
-    const total = hold + HOP_MS;
-    const holdAt = hold / total;
-    const from = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${s.toFixed(3)})`;
-    const frames = [
-        { transform: from, opacity: 0, offset: 0 },
-        { transform: from, opacity: 1, offset: Math.min(0.12, holdAt * 0.3 + 0.04) },
-        { transform: from, opacity: 1, offset: Math.max(Math.min(0.12, holdAt * 0.3 + 0.04) + 0.01, holdAt), easing: EASE_FLY },
-        {
-            transform: `translate(${(dx * 0.42).toFixed(1)}px, ${(dy * 0.42 + arc).toFixed(1)}px) scale(${(((s + 1) / 2) * (climb ? 1.12 : 1.02)).toFixed(3)})`,
-            opacity: 1,
-            offset: holdAt + (1 - holdAt) * 0.55,
-            easing: EASE_GLIDE
-        },
-        { transform: 'none', opacity: 1, offset: 1 }
-    ];
-    el.classList.add('hcs-fx-hidden');
-    const flight = ghost.animate(frames, { duration: total, delay, fill: 'both' });
-    flight.id = 'hcs-flip';
+    const size = was.portraitRect.width / Math.max(1, now.portraitRect.width);
+    const arc = climb ? Math.min(60, 18 + Math.abs(dy) * 0.08) : 10;
+    const timing = { duration, delay, fill: 'both' };
 
-    // A little trail of light behind the flying portrait.
-    if (!lite(list)) {
-        const trailAt = delay + hold + HOP_MS * 0.2;
-        [0, 0.25, 0.5].forEach((t, i) => setTimeout(() => {
-            if (!ghost.isConnected) return;
-            const r = ghost.getBoundingClientRect();
-            sparkle(list, centre(r).x, centre(r).y, {
-                count: 3,
-                colors: climb ? GOLD : ['#e0e7ff', '#c4b5fd', '#ffffff'],
-                shape: 'dot',
-                spread: 12,
-                fall: climb ? 8 : -6,
-                duration: 650,
-                size: 5
-            });
-        }, trailAt + i * HOP_MS * 0.2 + t));
+    // The old card, from the place it stood.
+    const old = document.createElement('div');
+    old.className = `hcs-fx-card ${was.kind === 'row' ? 'hcs-fx-card--row' : ''}`;
+    was.metal.forEach(([name, value]) => old.style.setProperty(name, value));
+    const body = was.el.cloneNode(true);
+    body.style.transform = '';
+    const oldFace = portraitOf(body);
+    if (oldFace) oldFace.style.visibility = 'hidden';
+    old.appendChild(body);
+    pin(layer, old, was.rect);
+    rideAlong(old, shift);
+    removeAfter(old, old.animate(travelFrames(dx, dy, { to: 1, arc, opacity: (p) => 1 - ramp(0.06, 0.42)(p) }), timing));
+    if (stars) {
+        const c = body.querySelector('[data-hcs-count]');
+        if (c) countUp(c, stars.from, stars.to, TICK_LEAD_MS);
     }
 
+    // The face.
+    const flyer = document.createElement('div');
+    flyer.className = 'hcs-fx-face';
+    const spot = el.closest('.hcs-spot');
+    const metal = spot ? getComputedStyle(spot) : null;
+    (metal ? METAL_VARS.map((v) => [v, metal.getPropertyValue(v)]) : was.metal).forEach(([name, value]) => flyer.style.setProperty(name, value));
+    const face = portrait.cloneNode(true);
+    face.querySelectorAll('[title]').forEach((n) => n.removeAttribute('title'));
+    flyer.appendChild(face);
+    pin(layer, flyer, now.portraitRect);
+    rideAlong(flyer, shift);
+    const flight = flyer.animate(travelFrames(dx, dy, { from: size, arc, swell: climb ? 0.08 : 0 }), timing);
+
+    // The new card, forming around it.
+    if (now.kind === 'figure') anchorAt(el, now.rect, now.portraitRect);
+    const forming = el.animate(travelFrames(dx, dy, { from: now.kind === 'figure' ? size : 1, arc, opacity: ramp(0.34, 0.74) }), { ...timing, fill: 'backwards' });
+    forming.id = 'hcs-flip';
+    moveClass(el, climb, delay + duration);
+
     const land = () => {
-        el.classList.remove('hcs-fx-hidden');
-        const bloom = el.animate([
-            { opacity: 0, transform: 'scale(0.94)' },
-            { opacity: 1, transform: 'none' }
-        ], { duration: BLOOM_MS, easing: EASE_GLIDE });
-        bloom.id = 'hcs-bloom';
-        const fade = ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, delay: 120, fill: 'forwards' });
-        fade.onfinish = () => ghost.remove();
+        flyer.remove();
+        el.style.transformOrigin = '';
+    };
+    flight.oncancel = land;
+    flight.onfinish = () => {
+        land();
+        if (!climb || !el.isConnected) return;
         const r = portrait.getBoundingClientRect();
-        if (climb && el.classList.contains('hcs-figure')) {
-            sparkle(list, centre(r).x, centre(r).y, { count: 14, colors: GOLD, spread: r.width * 0.9 });
-            sparkle(list, centre(r).x, centre(r).y, { count: 1, shape: 'ring', colors: ['#fde68a'], size: 18, spread: r.width * 0.8, duration: 700 });
-        } else if (climb) {
-            sparkle(list, centre(r).x, centre(r).y, { count: 8, colors: GOLD, spread: r.width * 0.8, size: 7 });
-        } else {
-            sparkle(list, centre(r).x, r.bottom, { count: 6, colors: ['#e0e7ff', '#ddd6fe'], shape: 'dot', spread: 22, rise: 6, size: 5 });
-        }
-        onLand?.();
+        sparkle(list, centre(r).x, centre(r).y, { count: 12, colors: GOLD, spread: r.width * 0.85 });
+        sparkle(list, centre(r).x, centre(r).y, { count: 1, shape: 'ring', colors: ['#fde68a'], size: 18, spread: r.width * 0.75, duration: 760 });
     };
-    flight.onfinish = land;
-    flight.oncancel = () => {
-        el.classList.remove('hcs-fx-hidden');
-        ghost.remove();
-    };
-    return total + delay + BLOOM_MS;
+    // A little trail of light behind a climber.
+    if (climb && !lite(list)) {
+        [0.3, 0.42, 0.54, 0.66].forEach((t) => setTimeout(() => {
+            if (!flyer.isConnected) return;
+            const r = flyer.getBoundingClientRect();
+            sparkle(list, centre(r).x, centre(r).y, { count: 2, colors: GOLD, shape: 'dot', spread: 12, fall: 12, duration: 720, size: 5 });
+        }, delay + duration * t));
+    }
 }
 
-/** The old card fades where it stood (it left the board, or changed shape). */
-function fadeGhost(list, oldEl, rect, { quick = false } = {}) {
-    if (!visible(rect)) return;
-    const ghost = oldEl.cloneNode(true);
-    ghost.classList.add('hcs-fx-ghost');
-    ghost.querySelectorAll('[data-hcs-mover]').forEach((m) => { m.style.visibility = 'hidden'; });
-    pin(layerOf(list), ghost, rect);
-    const anim = ghost.animate([
-        { opacity: 1, transform: 'none', filter: 'none' },
-        { opacity: 0, transform: quick ? 'scale(0.97)' : 'translateY(10px) scale(0.94)', filter: 'blur(1px)' }
-    ], { duration: quick ? 260 : 520, easing: 'ease-in', fill: 'forwards' });
-    anim.onfinish = () => ghost.remove();
-    anim.oncancel = () => ghost.remove();
+/** A hero who left the board: the card fades where it stood. */
+function fadeAway(list, was, shift = 0) {
+    const ghost = document.createElement('div');
+    ghost.className = 'hcs-fx-card';
+    was.metal.forEach(([name, value]) => ghost.style.setProperty(name, value));
+    ghost.appendChild(was.el.cloneNode(true));
+    pin(layerOf(list), ghost, inFrame(was.rect, shift));
+    rideAlong(ghost, shift);
+    removeAfter(ghost, ghost.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10px)' }], { duration: 420, easing: 'ease-in', fill: 'forwards' }));
 }
+
+// --- Taking turns ------------------------------------------------------------------
 
 function holdShow(list, ms) {
     list.__hcsShowUntil = Math.max(list.__hcsShowUntil || 0, performance.now() + ms);
 }
 
+/** Keeps the newest board waiting until whatever is playing has finished. */
+function queueUpdate(list, html) {
+    list.__hcsPending = html;
+    clearTimeout(list.__hcsPendingTimer);
+    list.__hcsPendingTimer = setTimeout(() => {
+        const next = list.__hcsPending;
+        list.__hcsPending = null;
+        if (next && list.isConnected) updateStandings(list, next);
+    }, Math.max(0, (list.__hcsShowUntil || 0) - performance.now()) + 30);
+}
+
 // --- Live updates ----------------------------------------------------------------
 
 /**
- * Same board, fresh data: the markup is laid over the board in place, then
- * every hero who moved glides (or hops) from where they stood, stars count
- * up, and badges that came or went play their effect. While a show is still
- * playing, the update waits for it and lands right after.
+ * Same board, fresh data: the markup is laid over the board in place. Stars
+ * tick up where the heroes stand, then everyone who moved travels to the new
+ * place together, and badges that were earned settle in as they land.
  */
 export function updateStandings(list, html) {
     if (!list) return;
+    // A portrait on a new node must be there from the first frame.
+    const ready = html.replace(/ loading="lazy"/g, '').replace(/ decoding="async"/g, ' decoding="sync"');
     if (reducedMotion()) {
-        morphStandingsList(list, html);
+        morphStandingsList(list, ready);
         return;
     }
-    const wait = (list.__hcsShowUntil || 0) - performance.now();
-    if (wait > 0) {
-        list.__hcsPending = html;
-        if (!list.__hcsPendingTimer) {
-            list.__hcsPendingTimer = setTimeout(() => {
-                list.__hcsPendingTimer = 0;
-                const next = list.__hcsPending;
-                list.__hcsPending = null;
-                if (next && list.isConnected) updateStandings(list, next);
-            }, wait + 40);
-        }
+    if ((list.__hcsShowUntil || 0) > performance.now()) {
+        queueUpdate(list, html);
         return;
     }
-    list.__hcsPending = null;
 
     const before = measure(list);
-    before.movers.forEach(({ el }) => stopMotion(el));
-    morphStandingsList(list, html);
+    morphStandingsList(list, ready);
     const after = measure(list);
-    let longest = 0;
 
-    // A node that was moved or newly added would replay the board's entrance
-    // (it starts over when it joins the page): set it to the same point the
-    // rest of the board is at, so it is simply there.
-    if (list.classList.contains('hcs-list--enter')) {
-        const at = list.__hcsEnterAt ? performance.now() - list.__hcsEnterAt : 99999;
-        const skip = `${Math.round(Math.max(0, at))}ms`;
-        after.movers.forEach(({ el }) => el.style.setProperty('--hcs-skip', skip));
-        after.pedestals.forEach(({ el }) => el.parentElement.style.setProperty('--hcs-skip', skip));
-        after.badges.forEach(({ el }, key) => { if (!before.badges.has(key)) el.style.setProperty('--hcs-skip', skip); });
-    }
+    // A section pushed down or up (the news ribbon arriving) slides as one.
+    const shift = new Map();
+    after.sections.forEach((now, sid) => {
+        const was = before.sections.get(sid);
+        const dy = was ? was.rect.top - now.rect.top : 0;
+        shift.set(sid, dy);
+        if (Math.abs(dy) >= 1) {
+            now.el.animate([{ transform: `translateY(${dy.toFixed(1)}px)` }, { transform: 'none' }], { duration: SHIFT_MS, easing: EASE_GLIDE }).id = 'hcs-flip';
+        }
+    });
+    const delta = (sid, was, now) => {
+        const a = centre(was);
+        const b = centre(now);
+        return { dx: a.x - b.x, dy: a.y - b.y - (shift.get(sid) || 0) };
+    };
+    const sectionOf = (key) => key.slice(0, key.lastIndexOf('|'));
 
-    const glided = new Map();
+    // Who goes where, and how far: everyone leaves and lands together.
+    const trips = [];
+    let far = 0;
+    let ticking = false;
     after.movers.forEach((now, key) => {
         const was = before.movers.get(key);
-        const { el } = now;
-        if (!was) {
-            // New on this board: rises in.
-            const anim = el.animate([
-                { opacity: 0, transform: 'translateY(18px) scale(0.96)' },
-                { opacity: 1, transform: 'none' }
-            ], { duration: 560, delay: 160, easing: EASE_GLIDE, fill: 'backwards' });
-            anim.id = 'hcs-bloom';
-            glided.set(key, { type: 'new', end: 720 });
-            longest = Math.max(longest, 720);
-            return;
-        }
-        const climb = now.slot < was.slot;
-        const countUpNow = () => {
-            const c = el.querySelector('[data-hcs-count]');
-            if (c && was.count !== undefined && was.count !== c.dataset.to) {
-                c.closest('.hcs-figure__stars, .hcs-row__stars')?.classList.add('hcs-ticking');
-                countUp(c, Number(was.count), Number(c.dataset.to), 800);
-                setTimeout(() => c.closest('.hcs-ticking')?.classList.remove('hcs-ticking'), 1000);
+        const trip = { key, was, now, type: 'new', dx: 0, dy: 0 };
+        if (was) {
+            Object.assign(trip, delta(sectionOf(key), was.rect, now.rect));
+            const reshaped = was.kind !== now.kind;
+            if (now.kind === 'figure' && !reshaped) Object.assign(trip, delta(sectionOf(key), was.portraitRect, now.portraitRect));
+            const dist = Math.hypot(trip.dx, trip.dy);
+            trip.type = reshaped ? 'reshape' : dist >= 1 ? 'glide' : 'still';
+            if (trip.type !== 'still') far = Math.max(far, dist);
+            trip.moved = now.slot !== was.slot;
+            trip.climb = now.slot < was.slot;
+            if (was.count !== undefined && was.count !== now.count) {
+                trip.stars = { from: Number(was.count), to: Number(now.count) };
+                ticking = true;
             }
-        };
-        if (was.kind !== now.kind) {
-            if (was.el !== el) fadeGhost(list, was.el, was.rect, { quick: true });
-            const end = hop(list, el, was.portraitRect, { climb, onLand: countUpNow });
-            glided.set(key, { type: 'hop', end });
-            longest = Math.max(longest, end);
+        }
+        trips.push(trip);
+    });
+    const travels = far > 0;
+    const lead = travels && ticking ? TICK_LEAD_MS : 0;
+    const duration = Math.round(Math.min(TRAVEL_MAX_MS, TRAVEL_MIN_MS + far * 0.7));
+    const landing = travels ? lead + duration : 0;
+    let end = Math.max(landing, ticking ? 900 : 0);
+
+    const tripOf = new Map();
+    trips.forEach((trip) => {
+        const { key, was, now, type, climb, moved, stars } = trip;
+        const { el } = now;
+        tripOf.set(key, trip);
+        if (type === 'new') {
+            el.animate([
+                { opacity: 0, transform: 'translateY(18px)' },
+                { opacity: 1, transform: 'none' }
+            ], { duration: 620, delay: travels ? lead + duration * 0.45 : 0, easing: EASE_GLIDE, fill: 'backwards' }).id = 'hcs-flip';
+            end = Math.max(end, 620);
             return;
         }
-        countUpNow();
-        const a = centre(was.rect);
-        const b = centre(now.rect);
-        const dx = a.x - b.x;
-        const dy = a.y - b.y;
-        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) {
-            glided.set(key, { type: 'still', dx: 0, dy: 0, end: 0 });
+        if (type === 'reshape') {
+            changeShape(list, was, now, { climb, delay: lead, duration, stars, shift: shift.get(sectionOf(key)) });
             return;
         }
-        const moved = now.slot !== was.slot;
-        const end = glide(el, dx, dy, {
-            climb: moved && climb,
-            onLand: moved && climb ? () => {
+        if (stars) {
+            const c = el.querySelector('[data-hcs-count]');
+            const box = c?.closest('.hcs-figure__stars, .hcs-row__stars');
+            if (c) countUp(c, stars.from, stars.to, 800);
+            box?.classList.add('hcs-ticking');
+            setTimeout(() => box?.classList.remove('hcs-ticking'), 1000);
+        }
+        if (type === 'glide') glide(el, was, now, trip.dx, trip.dy, { climb, moved, delay: lead, duration });
+        if (moved && climb) {
+            setTimeout(() => {
                 el.classList.add('hcs-landed');
-                setTimeout(() => el.classList.remove('hcs-landed'), 1400);
-            } : null
-        });
-        glided.set(key, { type: 'glide', dx, dy, end });
-        longest = Math.max(longest, end);
+                setTimeout(() => el.classList.remove('hcs-landed'), 1300);
+            }, landing - 120);
+        }
+        // The place number turns over halfway there.
+        const num = el.querySelector('[data-hcs-rank]');
+        if (num && was.rank && was.rank !== now.rank) {
+            num.textContent = was.rank;
+            setTimeout(() => {
+                num.textContent = now.rank;
+                num.animate([{ opacity: 0, translate: '0 5px' }, { opacity: 1, translate: '0 0' }], { duration: 320, easing: EASE_GLIDE });
+            }, lead + duration * 0.45);
+        }
     });
 
-    // Heroes who left the board fade where they stood.
     before.movers.forEach((was, key) => {
-        if (!after.movers.has(key)) fadeGhost(list, was.el, was.rect);
+        if (!after.movers.has(key)) fadeAway(list, was, shift.get(sectionOf(key)));
     });
 
-    // Pedestals slide to their new places, rise when new, sink when gone.
+    // Pedestals slide to their new places, rise when new, fade when gone.
     after.pedestals.forEach((now, key) => {
         const was = before.pedestals.get(key);
         if (!was) {
             now.el.animate([
-                { opacity: 0, transform: 'translateY(26px) scaleY(0.7)' },
+                { opacity: 0, transform: 'translateY(26px)' },
                 { opacity: 1, transform: 'none' }
-            ], { duration: 620, easing: EASE_GLIDE, fill: 'backwards' }).id = 'hcs-flip';
+            ], { duration: 700, delay: lead, easing: EASE_GLIDE, fill: 'backwards' }).id = 'hcs-flip';
             return;
         }
-        const dx = centre(was.rect).x - centre(now.rect).x;
-        const dy = centre(was.rect).y - centre(now.rect).y;
+        const { dx, dy } = delta(sectionOf(key), was.rect, now.rect);
         const sx = was.rect.width / Math.max(1, now.rect.width);
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.01) return;
         now.el.animate([
             { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scaleX(${sx.toFixed(3)})` },
             { transform: 'none' }
-        ], { duration: glideTime(Math.hypot(dx, dy)), easing: EASE_GLIDE }).id = 'hcs-flip';
-    });
-    before.pedestals.forEach((was, key) => {
-        if (after.pedestals.has(key)) return;
-        const ghost = was.el.cloneNode(true);
-        ghost.classList.add('hcs-fx-ghost');
-        pin(layerOf(list), ghost, was.rect);
-        const anim = ghost.animate([
-            { opacity: 1, transform: 'none' },
-            { opacity: 0, transform: 'translateY(30px) scaleY(0.6)' }
-        ], { duration: 560, easing: 'ease-in', fill: 'forwards' });
-        anim.onfinish = () => ghost.remove();
+        ], { duration, delay: lead, easing: EASE_GLIDE, fill: 'backwards' }).id = 'hcs-flip';
     });
 
-    // Badges.
+    // The plate's words change softly.
+    after.texts.forEach((now, key) => {
+        const was = before.texts.get(key);
+        if (was && was.text !== now.text) now.el.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 520, easing: 'ease-out' });
+    });
+
+    // Badges: new ones settle in as their hero lands, old ones fade.
+    let arriving = 0;
     after.badges.forEach((now, key) => {
-        const [sid, owner] = key.split('|');
-        const ownerMotion = owner.startsWith('id:') ? glided.get(`${sid}|${owner.slice(3)}`) : null;
+        const [sid, owner, kind] = key.split('|');
+        const trip = owner.startsWith('id:') ? tripOf.get(`${sid}|${owner.slice(3)}`) : null;
         const was = before.badges.get(key);
         if (!was) {
-            if (ownerMotion?.type === 'new') return;
-            const delay = ownerMotion?.type === 'hop' ? ownerMotion.end - BLOOM_MS + 120
-                : ownerMotion?.type === 'glide' ? Math.round(ownerMotion.end * 0.6) : 0;
-            badgeArrive(list, now.el, Math.max(0, delay));
-            longest = Math.max(longest, delay + 900);
+            // A new card, or one that changed shape, brings its small marks along.
+            if (trip?.type === 'new' || (trip?.type === 'reshape' && !BADGES[kind])) return;
+            const wait = kind === 'gain' ? 80 : (trip && trip.type !== 'still') || !trip ? landing * 0.92 : 0;
+            const delay = Math.round(wait + (kind === 'gain' ? 0 : Math.min(arriving++, 6) * 90));
+            badgeArrive(list, now.el, delay);
+            end = Math.max(end, delay + 700);
             return;
         }
-        if (ownerMotion && ownerMotion.type !== 'glide' && ownerMotion.type !== 'still') return;
+        if (trip && trip.type !== 'glide' && trip.type !== 'still') return;
         // Slide along with neighbours that came or went (relative to the hero).
-        const odx = ownerMotion?.dx || 0;
-        const ody = ownerMotion?.dy || 0;
-        const dx = centre(was.rect).x - centre(now.rect).x - odx;
-        const dy = centre(was.rect).y - centre(now.rect).y - ody;
-        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+        const { dx, dy } = delta(sid, was.rect, now.rect);
+        const ox = dx - (trip?.dx || 0);
+        const oy = dy - (trip?.dy || 0);
+        if (Math.hypot(ox, oy) < 1 || Math.hypot(ox, oy) > 160) return;
         now.el.animate([
-            { translate: `${dx.toFixed(1)}px ${dy.toFixed(1)}px` },
+            { translate: `${ox.toFixed(1)}px ${oy.toFixed(1)}px` },
             { translate: '0 0' }
         ], { duration: 520, easing: EASE_GLIDE, composite: 'add' }).id = 'hcs-flip';
     });
     before.badges.forEach((was, key) => {
         if (after.badges.has(key)) return;
         const [sid, owner] = key.split('|');
-        const ownerMotion = owner.startsWith('id:') ? glided.get(`${sid}|${owner.slice(3)}`) : 'section';
-        // A hero who hopped or left takes their old badges along.
-        if (!ownerMotion || (ownerMotion !== 'section' && ownerMotion.type !== 'glide' && ownerMotion.type !== 'still')) return;
-        badgeLeave(list, was.el, was.rect);
+        const trip = owner.startsWith('id:') ? tripOf.get(`${sid}|${owner.slice(3)}`) : { type: 'still' };
+        // A hero who changed shape or left takes their old badges along.
+        if (trip && (trip.type === 'glide' || trip.type === 'still')) badgeLeave(list, was.el, was.rect, shift.get(sid));
     });
 
-    if (longest > 0) holdShow(list, longest);
+    if (end > 0) holdShow(list, end + 60);
 }
 
-// --- The rank-change show on a fresh draw ------------------------------------------
+// --- The entrance ------------------------------------------------------------------
 
 /**
- * The show for a board drawn fresh (a new visit, another board): heroes start
- * where they stood at the last look, stars count up, then everyone glides to
- * the new place. Heroes who changed shape hop portrait first; badges earned
- * since the last look arrive as everyone lands.
+ * The board as it stood at the last look, ready to be drawn first: badges
+ * earned since then are taken off, so they arrive with everything else.
  */
-export function playStandingsShow(list, sections) {
-    list.__hcsPending = null;
+export function earlierBoardHtml(html, sections) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+    sections.forEach((section) => {
+        const sectionEl = tpl.content.querySelector(`[data-hcs-section="${CSS.escape(section.id)}"]`);
+        section.entries.forEach((e) => (e.newBadges || []).forEach((kind) => {
+            sectionEl?.querySelectorAll(`[data-hcs-id="${CSS.escape(e.id)}"] [data-hcs-badge="${CSS.escape(kind)}"]`).forEach((b) => b.remove());
+        }));
+    });
+    return tpl.innerHTML;
+}
+
+function enterSection(list, sectionEl, ms) {
+    sectionEl.classList.add('hcs-section--enter');
+    holdShow(list, ms);
+    setTimeout(() => sectionEl.classList.remove('hcs-section--enter'), ms);
+}
+
+/**
+ * Raises the curtain on a board that was just drawn (it waits unseen under
+ * .hcs-list--away). quick: the shorter version for switching boards. next: a
+ * newer board to change to once everyone is in place.
+ * Classes further down make their entrance when they are scrolled to.
+ */
+export function enterStandings(list, { quick = false, next = '' } = {}) {
+    restStandings(list);
+    list.classList.toggle('hcs-list--quick', quick);
+    list.classList.remove('hcs-list--away');
     if (reducedMotion()) {
-        playStandingsChanges(list, sections);
+        if (next) updateStandings(list, next);
+        if (!quick) list.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
         return;
     }
-    // Shape changers are taken out of the plain show before it measures.
-    const hops = [];
-    list.querySelectorAll('[data-hcs-section]').forEach((sectionEl) => {
-        if (sectionEl.classList.contains('hcs-section--sealed')) return;
-        const movers = [...sectionEl.querySelectorAll('[data-hcs-mover]')];
-        const bySlot = [];
-        movers.forEach((m) => { bySlot[Number(m.dataset.hcsSlot)] = m; });
-        movers.forEach((m) => {
-            const slot = Number(m.dataset.hcsSlot);
-            const from = Number(m.dataset.hcsFrom);
-            const there = from >= 0 ? bySlot[from] : null;
-            if (from === slot || !there || moverKind(there) === moverKind(m)) return;
-            const p = portraitOf(there);
-            hops.push({ m, fromRect: (p || there).getBoundingClientRect(), climb: from > slot });
-        });
+    const ms = quick ? ENTER_QUICK_MS : ENTER_MS;
+    const later = [];
+    [...list.children].forEach((el) => {
+        if (el.hasAttribute('data-hcs-fx-layer')) return;
+        if (el.getBoundingClientRect().top < window.innerHeight) enterSection(list, el, ms);
+        else if (el.hasAttribute('data-hcs-section')) later.push(el);
     });
-    hops.forEach(({ m }) => {
-        // The plain show leaves it alone: it hops instead.
-        m.dataset.hcsFromHop = m.dataset.hcsFrom;
-        m.dataset.hcsFrom = m.dataset.hcsSlot;
-    });
-    const counters = hops.map(({ m }) => m.querySelector('[data-hcs-count]')).filter(Boolean);
-    const counts = counters.map((c) => [c.dataset.from, c.dataset.to]);
-    counters.forEach((c) => { c.dataset.from = c.dataset.to; });
-
-    playStandingsChanges(list, sections);
-
-    hops.forEach(({ m, fromRect, climb }, i) => {
-        const c = m.querySelector('[data-hcs-count]');
-        const pair = counts[counters.indexOf(c)];
-        if (c && pair) c.textContent = c.dataset.from;
-        hop(list, m, fromRect, {
-            climb,
-            hold: 1350,
-            delay: Math.min(i, 4) * 60,
-            onLand: () => {
-                if (c && pair && pair[0] !== pair[1]) countUp(c, Number(pair[0]), Number(pair[1]), 700);
-            }
-        });
-    });
-    revealNewBadges(list, sections, 2450);
-    holdShow(list, 3300);
+    if (later.length && !lite(list) && 'IntersectionObserver' in window) {
+        // Fires just before the class comes into view, so it is never seen empty.
+        const watch = new IntersectionObserver((hits) => hits.forEach((hit) => {
+            if (!hit.isIntersecting) return;
+            watch.unobserve(hit.target);
+            enterSection(list, hit.target, ms);
+        }), { rootMargin: '0px 0px 40px 0px' });
+        later.forEach((el) => watch.observe(el));
+        list.__hcsWatch = watch;
+    }
+    if (next) {
+        holdShow(list, ms + BREATH_MS);
+        queueUpdate(list, next);
+    }
 }
 
-/** Plain entrance, then badges earned since the last look arrive. */
-export function afterStandingsEntrance(list, sections) {
-    list.__hcsPending = null;
-    revealNewBadges(list, sections, 1500);
+/** The board on screen, lifted out with the place of every part in view. */
+export function liftBoard(list) {
+    return [...list.children]
+        .filter((el) => !el.hasAttribute('data-hcs-fx-layer'))
+        .map((el) => ({ el, rect: el.getBoundingClientRect() }))
+        .filter(({ rect }) => rect.height && rect.bottom > 0 && rect.top < window.innerHeight);
 }
 
-/** A full redraw replaced the board: anything waiting is stale now. */
-export function resetStandingsMotion(list) {
+/**
+ * Another board took over: the old one lies on top of it for a moment, exactly
+ * where it stood, and melts away. Call after enterStandings.
+ */
+export function meltBoard(list, lifted) {
+    const layer = layerOf(list);
+    lifted.forEach(({ el, rect }) => {
+        [el, ...el.querySelectorAll('*')].forEach((node) => {
+            node.removeAttribute('id');
+            ['section', 'mover', 'seal', 'sealed-board', 'unseal', 'reseal', 'badge', 'count'].forEach((name) => node.removeAttribute(`data-hcs-${name}`));
+        });
+        el.classList.add('hcs-fx-ghost');
+        el.inert = true;
+        pin(layer, el, rect);
+        removeAfter(el, el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MELT_MS, easing: 'ease-in-out', fill: 'forwards' }));
+    });
+}
+
+/** Everything stops: the tab was left, or the board is about to be redrawn. */
+export function restStandings(list) {
     if (!list) return;
+    clearTimeout(list.__hcsPendingTimer);
+    list.__hcsWatch?.disconnect();
+    list.__hcsWatch = null;
     list.__hcsPending = null;
     list.__hcsShowUntil = 0;
+    list.querySelector(':scope > [data-hcs-fx-layer]')?.remove();
+    list.querySelectorAll('.hcs-section--enter').forEach((el) => el.classList.remove('hcs-section--enter'));
 }

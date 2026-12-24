@@ -9,7 +9,7 @@ import {
     rankHeroes
 } from '../features/heroRanking.js';
 import { rankStudentResults } from '../features/ceremonyDomain.js';
-import { renderStandingsSectionHtml } from '../ui/tabs/heroStandings.js';
+import { earlierStandings, renderStandingsSectionHtml } from '../ui/tabs/heroStandings.js';
 
 const hero = (id, stars, stats = {}) => ({
     id,
@@ -220,4 +220,17 @@ test('half stars show and rank exactly on the Hero\'s Challenge board', async ()
     assert.match(html, /data-to="19\.5">19\.5</);
     assert.match(html, /data-to="20">20</);
     assert.match(html, /Leads by 0\.5/);
+});
+
+test('the board opens as it was last seen: old places and stars, no marks, newcomers left out', () => {
+    const entry = (id, slot, fromSlot, score, fromScore) => ({
+        id, slot, fromSlot, rank: slot + 1, fromRank: fromSlot + 1, score, fromScore, gain: score - fromScore, climb: fromSlot - slot
+    });
+    const entries = [entry('c', 0, 2, 9, 3), entry('new', 1, -1, 8, 0), entry('a', 2, 0, 5, 5), entry('b', 3, 1, 4, 4)];
+    const sealed = { seal: 'sealed', entries };
+    const [open, shut] = earlierStandings([{ entries, factsFor: (list) => ({ heroes: list.length }) }, sealed]);
+    assert.deepEqual(open.entries.map((e) => [e.id, e.rank, e.score, e.gain, e.climb]), [['a', 1, 5, 0, 0], ['b', 2, 4, 0, 0], ['c', 3, 3, 0, 0]]);
+    assert.deepEqual(open.facts, { heroes: 3 });
+    assert.equal(shut, sealed);
+    assert.equal(entries[0].rank, 1, 'the new standings are left untouched');
 });

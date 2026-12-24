@@ -33,7 +33,7 @@ import { NAV_TABS, navTipText } from '../../templates/app/nav.js';
 import { loadLeagueControlStyles, prefetchLeagueControlStyles } from '../leagueControlsStyles.js';
 import { tabDirection } from '../motionCore.mjs';
 import { cloudSide, tabChangeLook } from '../tabCloudCore.mjs';
-import { playTabCloud, prepareTabCloud } from '../tabCloud.js';
+import { playTabCloud, prepareTabCloud, whenCloudsGone } from '../tabCloud.js';
 
 // Quiz setup (Settings › Quiz) loads the first time Settings asks for it.
 export const renderQuizOptionsUi = () => import('./quizSetup.js').then((m) => m.renderQuizOptionsUi());
@@ -220,14 +220,32 @@ export function syncAwardImmersiveSky(tabId, opts = {}) {
         return;
     }
 
-    awardSkyDelayTimer = window.setTimeout(() => {
+    awardSkyDelayTimer = window.setTimeout(async () => {
         awardSkyDelayTimer = null;
+        await whenCloudsGone();
         const visible = document.querySelector('.app-tab:not(.hidden)');
-        if (visible?.id === 'award-stars-tab') {
+        if (visible?.id === 'award-stars-tab' && awardSkyDelayTimer == null) {
             setAwardSkyOrigin(appScreen);
             appScreen.classList.add('award-sky-active');
         }
     }, delayMs);
+}
+
+/**
+ * The sky's part in a change of tab. An open sky folds back into the header only once the clouds
+ * have left the page, so the two shows never play over each other.
+ */
+function moveAwardSky(tabId) {
+    const isOpen = document.getElementById('app-screen')?.classList.contains('award-sky-active');
+    if (tabId === 'award-stars-tab' || !isOpen) {
+        // Back before it had begun to fold: it simply stays open.
+        syncAwardImmersiveSky(tabId, { continueSession: true });
+        return;
+    }
+    whenCloudsGone().then(() => {
+        const visible = document.querySelector('.app-tab:not(.hidden)');
+        syncAwardImmersiveSky(visible?.id || '', { continueSession: true });
+    });
 }
 
 /**
@@ -556,8 +574,7 @@ export async function showTab(tabName, { quiet = false } = {}) {
         // depth. Done first, while the page is still laid out: asking later would lay it out twice.
         const scroller = nextTab.closest('main');
         if (scroller && scroller.scrollTop !== 0) scroller.scrollTo({ top: 0, behavior: 'instant' });
-        // The Award sky restyles the whole page: behind the cloud, like the rest of the change.
-        syncAwardImmersiveSky(tabId);
+        moveAwardSky(tabId);
         leaving?.classList.add('hidden');
         nextTab.classList.remove('hidden');
         if (look === 'fade') nextTab.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });

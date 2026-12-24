@@ -94,13 +94,13 @@ export const LOADING_TIPS = Object.freeze([
 
     // ── Training Grounds ────────────────────────────────────────────
     'Training Grounds has four games, one for each of the four virtues.',
-    'Story Weavers trains Creativity. The class writes a tale together, page by page.',
-    'The Vanishing Hoard trains Focus. Spot which dragon treasure vanished!',
     'The Torn Map trains Teamwork. Each group holds one scrap of the riddle.',
+    'Story Weavers trains Creativity. The class writes a tale together, page by page.',
     'The Round Table trains Respect. Pass the Speaking Stone and let nobody interrupt.',
-    'One won Training Grounds round per lesson ties a knot on the rope.',
+    'The Vanishing Hoard trains Focus. Spot what the thieving magpie changed!',
+    'Every win in a Training Grounds game ties a knot on that game’s rope.',
     'Every second knot offers the class half a bonus star in that skill.',
-    'Not sure how a Training Grounds game works? Tap its ? card.',
+    'Not sure how a Training Grounds game works? Tap the ? beside its name.',
 
     // ── Quiz of the Week ────────────────────────────────────────────
     'In Quiz of the Week, each right first try earns a hero a star.',

@@ -18,7 +18,7 @@ export const ARENA_REASON_INFO = {
     respect: { icon: 'fa-hands-helping', tone: 'respect', name: 'Respect' },
     focus: { icon: 'fa-brain', tone: 'focus', name: 'Focus' },
     welcome_back: { icon: 'fa-hand-sparkles', tone: 'welcome', name: 'Welcome back' },
-    story_weaver: { icon: 'fa-feather-alt', tone: 'story', name: 'Story' },
+    story_weaver: { icon: 'fa-feather-pointed', tone: 'creativity', name: 'Story' },
     vanishing_hoard: { icon: 'fa-eye', tone: 'focus', name: 'Hoard' },
     torn_map: { icon: 'fa-compass', tone: 'teamwork', name: 'Map' },
     round_table: { icon: 'fa-shield-heart', tone: 'respect', name: 'Council' },

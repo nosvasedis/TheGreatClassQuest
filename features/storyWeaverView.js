@@ -61,7 +61,8 @@ export function deriveStoryPages(story, history = []) {
         id: page.id || null,
         sentence: page.sentence || '',
         word: page.word || '',
-        imageUrl: page.imageUrl || page.imageBase64 || ''
+        imageUrl: page.imageUrl || page.imageBase64 || '',
+        ...(page.createdAt ? { createdAt: page.createdAt } : {})
     }));
 }
 

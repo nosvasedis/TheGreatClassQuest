@@ -17,9 +17,9 @@ import { HERO_CLASSES, calculateHeroGold } from '../features/heroClasses.js';
 import { TRAINING_HERO, isLegacyHeroClass, normalizeHeroClass } from '../features/heroClassNames.mjs';
 
 test('every game has a skill reason, and the reasons are the four Training Grounds reasons', () => {
-    assert.deepEqual(TRAINING_GAME_KEYS, ['story', 'hoard', 'map', 'council']);
-    assert.deepEqual([...TRAINING_REASONS], ['story_weaver', 'vanishing_hoard', 'torn_map', 'round_table']);
-    assert.deepEqual(TRAINING_GAME_KEYS.map((k) => TRAINING_GAMES[k].skill), ['creativity', 'focus', 'teamwork', 'respect']);
+    assert.deepEqual(TRAINING_GAME_KEYS, ['map', 'story', 'council', 'hoard'], 'the order of the skill buttons on Award Stars');
+    assert.deepEqual([...TRAINING_REASONS], ['torn_map', 'story_weaver', 'round_table', 'vanishing_hoard']);
+    assert.deepEqual(TRAINING_GAME_KEYS.map((k) => TRAINING_GAMES[k].skill), ['teamwork', 'creativity', 'respect', 'focus']);
     for (const reason of TRAINING_REASONS) {
         assert.ok(isTrainingReason(reason));
         assert.equal(gameForReason(reason).reason, reason);

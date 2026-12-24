@@ -14,7 +14,7 @@ import { callGeminiApi, callCloudflareAiImageApi } from '../api.js';
 import { canUseFeature } from '../utils/subscription.js';
 import { simpleHashCode, compressImageBase64, getAgeGroupForLeague } from '../utils.js';
 import * as constants from '../constants.js';
-import { awardStoryWeaverBonusStarToClass, handleDeleteCompletedStory } from '../db/actions/index.js';
+import { awardTrainingBonusToClass, handleDeleteCompletedStory, handleEndStory } from '../db/actions/index.js';
 import { isSpeaking, speakText, stopSpeech, isTtsSupported } from './tts.js';
 import { loadPdfTools } from '../utils/lazyLibraries.js';
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
@@ -23,7 +23,7 @@ import {
     shelfBookHtml, shelfEmptyHtml, storyThreadHtml,
     lastPageHtml, libraryBookHtml, libraryEmptyHtml
 } from './storyWeaverView.js';
-import { knotsHtml } from './trainingGroundsView.mjs';
+import { logHtml } from './trainingGroundsView.mjs';
 import { PUBLIC_DATA_PATH } from '../utils/tenant.mjs';
 import { buildStoryIllustrationPrompt, attachStoryIllustration } from './storyWeaverArtwork.mjs';
 function storyWeaverClassId() {
@@ -103,16 +103,17 @@ export function handleStoryWeaversClassSelect() {
         }
     });
     stopPageNarration();
-    if (sw.classId !== classId) {
+    const sameClass = Boolean(classId) && sw.classId === classId;
+    if (!sameClass) {
         sw.history = [];
         sw.viewIndex = null;
         sw.shownKey = '';
     }
     sw.classId = classId;
 
-    resetStoryWeaverWordUI();
+    // The same class again (back to the tab, a refresh): the word on the desk stays, as a round does in the other games.
+    if (!sameClass) resetStoryWeaverWordUI();
     renderStoryWritingHelpers(classId);
-    renderClassChip(classId);
 
     if (classId) {
         mainContent.classList.remove('hidden');
@@ -133,9 +134,10 @@ export function handleStoryWeaversClassSelect() {
         mainContent.classList.add('hidden');
         placeholder.classList.remove('hidden');
         const sub = document.getElementById('sw-stage-sub');
-        if (sub) sub.textContent = 'The open book shows the latest page of your class story.';
+        if (sub) sub.textContent = 'The class writes one storybook together. The open book shows the latest page.';
         const milestone = document.getElementById('sw-milestone');
         if (milestone) milestone.innerHTML = '';
+        renderStoryLog(null);
     }
 
     import('../db/listeners.js')
@@ -144,14 +146,12 @@ export function handleStoryWeaversClassSelect() {
         .finally(() => renderStoryArchive());
 }
 
-function renderClassChip(classId) {
-    const chip = document.getElementById('sw-class-chip');
-    if (!chip) return;
-    const classData = storyWeaverClassData(classId);
-    chip.classList.toggle('hidden', !classData);
-    chip.innerHTML = classData
-        ? `<span aria-hidden="true">${escapeHtml(classData.logo || '📖')}</span> ${escapeHtml(classData.name || '')}`
-        : '';
+/** "Last rounds" beside the shelf, the same list every Training Grounds game keeps. */
+function renderStoryLog(pages) {
+    const el = document.getElementById('sw-log');
+    if (!el) return;
+    const log = (pages || []).map((page, i) => ({ ok: true, counted: true, title: `Page ${i + 1}, knot tied`, note: page.sentence, date: page.createdAt || null }));
+    el.innerHTML = logHtml(log.reverse(), Boolean(pages));
 }
 
 function renderStoryWeaversUI(classId) {
@@ -193,7 +193,9 @@ function renderStoryWeaversUI(classId) {
     const thread = document.getElementById('sw-thread');
     if (thread) {
         thread.innerHTML = storyThreadHtml(pages, activeIndex, { canWrite: wordLocked });
-        thread.querySelector('.sw-bead.is-active')?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'auto' });
+        // Only the thread itself moves: scrollIntoView would drag the whole page down to the book.
+        const bead = thread.querySelector('.sw-bead.is-active');
+        if (bead) thread.scrollLeft = bead.offsetLeft - (thread.clientWidth - bead.offsetWidth) / 2;
     }
     const prev = document.getElementById('sw-prev-page');
     const next = document.getElementById('sw-next-page');
@@ -208,18 +210,14 @@ function renderStoryWeaversUI(classId) {
     }
     const milestone = document.getElementById('sw-milestone');
     if (milestone) milestone.innerHTML = milestoneHtml(pages.length);
-    const tabKnots = document.querySelector('#tg-tabs [data-tg-knots="story"]');
-    if (tabKnots) {
-        tabKnots.innerHTML = knotsHtml(pages.length);
-        tabKnots.closest('.tg-gate')?.classList.toggle('is-star-next', pages.length % 2 === 1);
-    }
+    renderStoryLog(pages);
 
     const readBtn = document.getElementById('story-weavers-read-btn');
     if (readBtn) readBtn.disabled = !page || !isTtsSupported();
     const redrawBtn = document.getElementById('story-weavers-redraw-btn');
     if (redrawBtn) redrawBtn.disabled = !page || !isLatest || sw.weaving || sw.redrawing;
 
-    document.dispatchEvent(new CustomEvent('tg:refit'));
+    document.dispatchEvent(new CustomEvent('tg:progress'));
 
     // Story Spark on an empty book, Twist cards once it has pages (lazy helpers module).
     loadStoryHelpers()
@@ -553,6 +551,8 @@ async function paintStoryPage(classId, sentence, recentHistory, onStep = setLoom
 export function openStoryInputModal(options = {}) {
     const classId = storyWeaverClassId();
     if (!classId) return;
+    // The writing window belongs to the page, so a full-screen board steps aside for it.
+    document.dispatchEvent(new CustomEvent('tg:leave-board'));
     // Called directly as a click handler too, so ignore Event objects.
     const starter = typeof options?.starter === 'string' ? options.starter : '';
 
@@ -710,7 +710,7 @@ export async function handleLockInSentence() {
                 .then((m) => m.offerTrainingMilestoneStar({ gameKey: 'story', classId, round: newAdditionsCount }))
                 .catch((error) => {
                     console.error('Story milestone card failed to open:', error);
-                    modals.showModal('Story Milestone!', 'Award a +0.5 Creativity Bonus Star to every student in the class?', () => awardStoryWeaverBonusStarToClass(classId, { milestoneKey: `story_${classId}_${newAdditionsCount}_${Date.now()}` }), 'Yes, Award Bonus!', 'No, Thanks');
+                    modals.showModal('Two knots tied!', 'Give every student in the class a +0.5 Creativity bonus star?', () => awardTrainingBonusToClass(classId, 'story', { milestoneKey: `story_${classId}_${newAdditionsCount}_${Date.now()}` }), 'Yes, give the star', 'Not this time');
                 });
         } else if (imageUrl) {
             showToast("Story updated successfully!", "success");
@@ -838,6 +838,30 @@ function ensureStoryWeaverListeners() {
     const on = (id, type, fn) => document.getElementById(id)?.addEventListener(type, fn);
 
     on('story-weavers-lucky-btn', 'click', handleLuckyDip);
+    on('story-weavers-suggest-word-btn', 'click', handleSuggestWord);
+    on('story-weavers-confirm-word-btn', 'click', () => confirmStoryWord());
+    on('story-weavers-clear-word-btn', 'click', () => resetStoryWeaverWordUI());
+    on('story-weavers-word-input', 'input', (event) => {
+        if (event.target.value.trim()) showWordEditorControls();
+        else hideWordEditorControls();
+    });
+    on('story-weavers-lock-in-btn', 'click', openStoryInputModal);
+    on('story-weavers-reveal-btn', 'click', handleRevealStory);
+    on('story-weavers-history-btn', 'click', handleShowStoryHistory);
+    on('story-weavers-end-btn', 'click', handleEndStory);
+    on('story-weavers-reset-btn', 'click', handleResetStory);
+    on('story-weavers-archive-btn', 'click', openStoryArchiveModal);
+    on('story-input-confirm-btn', 'click', handleLockInSentence);
+    on('story-input-cancel-btn', 'click', () => modals.hideModal('story-input-modal'));
+    on('story-reveal-close-btn', 'click', () => modals.hideModal('story-reveal-modal'));
+    on('story-archive-close-btn', 'click', () => modals.hideModal('story-archive-modal'));
+    on('story-archive-search', 'input', handleStoryArchiveSearchInput);
+    on('story-archive-sort', 'change', handleStoryArchiveFilterChange);
+    on('story-archive-list', 'click', (event) => {
+        const book = event.target.closest('.view-storybook-btn');
+        if (book) openStorybookViewer(book.dataset.storyId);
+    });
+    on('storybook-viewer-close-btn', 'click', () => modals.hideModal('storybook-viewer-modal'));
     on('story-weavers-change-word-btn', 'click', () => {
         const word = state.get('storyWeaverLockedWord') || '';
         resetStoryWeaverWordUI();
@@ -885,6 +909,16 @@ function ensureStoryWeaverListeners() {
     on('story-reveal-close-btn', 'click', stopPageNarration);
     on('story-input-textarea', 'input', updateStoryInputMeta);
     on('story-input-helpers', 'click', () => window.setTimeout(updateStoryInputMeta, 0));
+    // Escape closes the window on top, as it does for How to play and the star window.
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
+        const top = ['story-reveal-modal', 'storybook-viewer-modal', 'story-archive-modal', 'story-input-modal']
+            .find((id) => document.getElementById(id)?.classList.contains('hidden') === false);
+        if (!top) return;
+        event.preventDefault();
+        stopPageNarration();
+        modals.hideModal(top);
+    });
     on('sw-shelf', 'click', (event) => {
         const book = event.target.closest('.view-storybook-btn');
         if (book) openStorybookViewer(book.dataset.storyId);

@@ -15,7 +15,7 @@ test('Training Grounds page shows all four games and the next bonus star', () =>
     });
     assert.equal(page.kind, 'training');
     for (const name of ['Story', 'Hoard', 'Map', 'Council']) assert.match(page.summary, new RegExp(`>${name}<`));
-    assert.match(page.summary, /Story or Map/);
+    assert.match(page.summary, /Map or Story/);
     assert.match(page.summary, /bonus star/);
     assert.match(page.detail, /The Vanishing Hoard/);
     assert.match(page.detail, /&lt;ran&gt;/);

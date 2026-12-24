@@ -688,7 +688,6 @@
 .cer-chip--focus { --t1: #ddd6fe; --t2: #8b5cf6; --t3: #3b0764; }
 .cer-chip--scholar { --t1: #bae6fd; --t2: #0ea5e9; --t3: #0c4a6e; }
 .cer-chip--welcome { --t1: #fde68a; --t2: #f59e0b; --t3: #78350f; }
-.cer-chip--story { --t1: #e9d5ff; --t2: #a855f7; --t3: #4c1d95; }
 .cer-chip--variety { --t1: #99f6e4; --t2: #14b8a6; --t3: #134e4a; }
 .cer-chip--boon, .cer-chip--pathfinder, .cer-chip--bonus { --t1: #fef3c7; --t2: #f5c542; --t3: #78350f; }
 .cer-chip--avg { --t1: #e0e7ff; --t2: #818cf8; --t3: #312e81; }

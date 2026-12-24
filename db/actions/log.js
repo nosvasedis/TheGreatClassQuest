@@ -23,7 +23,7 @@ import { showModal, hideModal } from '../../ui/modals/index.js';
 import { callGeminiApi } from '../../api.js';
 import { playSound } from '../../audio.js';
 import { canUseFeature } from '../../utils/subscription.js';
-import { handleStoryWeaversClassSelect } from '../../features/storyWeaver.js';
+import { handleStoryWeaversClassSelect, resetStoryWeaverWordUI } from '../../features/storyWeaver.js';
 import { getTodayDateString, parseFlexibleDate, normalizeToDateString, parseDDMMYYYY, doesClassMeetOnDate, datesMatch } from '../../utils.js';
 import { reconcileFamiliarLifecycle } from '../../features/familiars.js';
 import { applyAwardOutwardSkillEffects, applyReasonAwardScoreTransaction, showHeroLevelUpCelebration } from './stars.js';
@@ -203,6 +203,7 @@ export async function handleEndStory() {
 
             await batch.commit();
             
+            resetStoryWeaverWordUI();
             handleStoryWeaversClassSelect();
             showToast(`Storybook "${storyTitle}" has been archived!`, "success");
 

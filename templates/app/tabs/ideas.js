@@ -1,19 +1,19 @@
-// templates/app/tabs/ideas.js
+// templates/app/tabs/ideas.js — the Training Grounds: one tab, four equal games.
+// Every game gets the same gate and the same panel (board, knots, Game Master desk, keepsake shelf,
+// last rounds) from one table. Story Weavers' board and desk are fixed markup because its book,
+// word and pages keep their place; the other boards are drawn round by round into their slots.
 import { questHeaderHtml } from '../../../ui/tabs/questHeader.mjs';
+import { TRAINING_GAMES, TRAINING_GAME_KEYS } from '../../../features/trainingGroundsCore.mjs';
 
-const TG_GATES = [
-    { key: 'story', name: 'Story Weavers', skill: 'Creativity', c1: '#ec4899', c2: '#be185d' },
-    { key: 'hoard', name: 'The Vanishing Hoard', skill: 'Focus', c1: '#f59e0b', c2: '#c2410c' },
-    { key: 'map', name: 'The Torn Map', skill: 'Teamwork', c1: '#6f7ff0', c2: '#33439c' },
-    { key: 'council', name: 'The Round Table', skill: 'Respect', c1: '#10b981', c2: '#047857' }
-];
+/** Colours the phone Wand borrows for each gate. */
+const GATE_COLOURS = { map: ['#6f7ff0', '#33439c'], story: ['#ec4899', '#be185d'], council: ['#10b981', '#047857'], hoard: ['#f59e0b', '#c2410c'] };
 
 /** Four gates, one per game, hanging from the header board. They are the tab list. */
-const GATES = `<nav id="tg-tabs" class="tg-gates" role="tablist" aria-label="Training Grounds games">${TG_GATES.map((t, i) => `
-                        <button type="button" id="tg-tab-${t.key}" class="tg-gate tg-gate--${t.key}${i === 0 ? ' is-active' : ''}" role="tab" data-tg-game="${t.key}" aria-selected="${i === 0}" aria-controls="tg-panel-${t.key}" style="--i:${i}" data-remote-label="${t.name}" data-remote-bg="${t.c1}" data-remote-bg2="${t.c2}" data-remote-fg="#ffffff">
-                            <span class="tg-gate__emblem" data-tg-emblem="${t.key}" aria-hidden="true"></span>
-                            <span class="tg-gate__text"><span class="tg-gate__name">${t.name}</span><span class="tg-gate__skill">${t.skill}</span></span>
-                            <span class="tg-gate__knots" data-tg-knots="${t.key}" aria-hidden="true"><span class="sw-knot"></span><span class="sw-knot"></span></span>
+const GATES = `<nav id="tg-tabs" class="tg-gates" role="tablist" aria-label="Training Grounds games">${TRAINING_GAME_KEYS.map((key, i) => `
+                        <button type="button" id="tg-tab-${key}" class="tg-gate tg-gate--${key}" role="tab" data-tg-game="${key}" aria-selected="false" aria-controls="tg-panel-${key}" style="--i:${i}" data-remote-label="${TRAINING_GAMES[key].name}" data-remote-bg="${GATE_COLOURS[key][0]}" data-remote-bg2="${GATE_COLOURS[key][1]}" data-remote-fg="#ffffff">
+                            <span class="tg-gate__emblem" data-tg-emblem="${key}" aria-hidden="true"></span>
+                            <span class="tg-gate__text"><span class="tg-gate__name">${TRAINING_GAMES[key].name}</span><span class="tg-gate__skill">${TRAINING_GAMES[key].skillLabel}</span></span>
+                            <span class="tg-gate__knots" data-tg-knots="${key}" aria-hidden="true"><span class="sw-knot"></span><span class="sw-knot"></span></span>
                         </button>`).join('')}
                     </nav>`;
 
@@ -29,56 +29,13 @@ const HEADER = questHeaderHtml({
     deck: GATES
 });
 
-const TG_GAME_PANELS = [
-    { key: 'hoard', heading: 'The Vanishing Hoard', sub: 'A magpie loves shiny things. Watch the hoard: something is about to change.', shelf: 'Sealed vaults', shelfSub: 'Every vault the class seals is kept here.' },
-    { key: 'map', heading: 'The Torn Map', sub: 'A sea chart lies torn in pieces. Each group holds one scrap of every riddle.', shelf: 'The map chest', shelfSub: 'Every map the class makes whole is kept here.' },
-    { key: 'council', heading: 'The Round Table', sub: 'The council meets. Hold the Speaking Stone, echo, listen, and honour every voice.', shelf: 'Hall of banners', shelfSub: 'Every banner the council raises hangs here.' }
-];
-
-/** The small ? beside each game's title; it opens How to play (features/trainingGrounds.js). */
-const helpButton = (key, name) => `<button type="button" class="tg-help" data-tg-help="${key}" aria-label="How to play ${name}" title="How to play"><i class="fas fa-question" aria-hidden="true"></i></button>`;
-const fullButton = (what) => `<button type="button" class="tg-tool tg-tool--full" data-tg-action="fullscreen" aria-pressed="false" title="Show ${what} full screen on the board"><i class="fas fa-expand" aria-hidden="true"></i><span>Full screen</span></button>`;
-
-const TG_PANELS = TG_GAME_PANELS.map((g) => `
-                    <section id="tg-panel-${g.key}" class="tg-panel hidden" data-tg-panel="${g.key}" role="tabpanel" aria-labelledby="tg-tab-${g.key}">
-                        <div class="tg-layout" data-tg-look="${g.key}" data-tg-board="${g.key}">
-                            <section class="tg-stage" aria-labelledby="tg-${g.key}-heading" data-tg-stage="${g.key}">
-                                <header class="tg-bar">
-                                    <div class="tg-bar__name"><h3 id="tg-${g.key}-heading">${g.heading}</h3>${helpButton(g.key, g.heading)}<p>${g.sub}</p></div>
-                                    <div class="tg-bar__tools">${fullButton('the game')}</div>
-                                </header>
-                                <div class="tg-arena" data-tg-slot="stage" data-tg-fit aria-live="polite"></div>
-                                <div class="tg-knotbar" data-tg-slot="milestone"></div>
-                            </section>
-                            <section class="tg-desk" aria-label="Game Master controls" data-tg-slot="controls"></section>
-                            <div class="tg-below">
-                                <section class="tg-shelf" aria-labelledby="tg-${g.key}-shelf-heading">
-                                    <header class="tg-below__head"><h3 id="tg-${g.key}-shelf-heading">${g.shelf}</h3><p>${g.shelfSub}</p></header>
-                                    <div data-tg-slot="shelf"></div>
-                                </section>
-                                <section class="tg-recent" aria-labelledby="tg-${g.key}-log-heading">
-                                    <header class="tg-below__head"><h3 id="tg-${g.key}-log-heading">Last rounds</h3></header>
-                                    <div data-tg-slot="log"></div>
-                                </section>
-                            </div>
-                        </div>
-                    </section>`).join('');
-
-const STORY = `
-                    <section id="tg-panel-story" class="tg-panel" data-tg-panel="story" role="tabpanel" aria-labelledby="tg-tab-story">
-                    <div id="sw-root" class="tg-layout sw-layout" data-tg-look="story">
-                        <!-- The weaver's cottage: the class storybook lies open on the table -->
-                        <section class="tg-stage sw-stage" aria-labelledby="sw-book-heading" data-tg-board="story" data-tg-stage="story">
-                            <header class="tg-bar">
-                                <div class="tg-bar__name"><h3 id="sw-book-heading">Story Weavers</h3>${helpButton('story', 'Story Weavers')}<span id="sw-class-chip" class="hidden"></span><p id="sw-stage-sub">The open book shows the latest page of your class story.</p></div>
-                                <div class="tg-bar__tools">
+const STORY_TOOLS = `
                                     <button type="button" id="story-weavers-read-btn" class="tg-tool" disabled title="Read this page aloud"><i class="fas fa-volume-high" aria-hidden="true"></i><span>Read aloud</span></button>
                                     <button type="button" id="story-weavers-redraw-btn" class="tg-tool" disabled title="Paint a new picture for the latest page"><i class="fas fa-palette" aria-hidden="true"></i><span>Redraw</span></button>
-                                    <button type="button" id="story-weavers-reveal-btn" class="tg-tool tg-tool--gold" aria-label="Reveal story to class"><i class="fas fa-masks-theater" aria-hidden="true"></i><span>Reveal to class</span></button>
-                                    ${fullButton('the storybook')}
-                                </div>
-                            </header>
+                                    <button type="button" id="story-weavers-reveal-btn" class="tg-tool tg-tool--gold" aria-label="Reveal story to class"><i class="fas fa-masks-theater" aria-hidden="true"></i><span>Reveal to class</span></button>`;
 
+/** The weaver's cottage: the class storybook lies open on the table. */
+const STORY_STAGE = `
                             <div id="story-weavers-main-content" class="sw-table hidden" data-tg-fit>
                                 <div id="sw-book" class="sw-book">
                                     <div class="sw-page sw-page--left">
@@ -119,11 +76,9 @@ const STORY = `
                                 <span class="tg-empty__emblem" data-tg-emblem="story" aria-hidden="true"></span>
                                 <p class="tg-empty__title">Choose a class to open its storybook</p>
                                 <p class="tg-empty__sub">Use the class menu at the top of the page. You can still open every finished storybook on the shelf below.</p>
-                            </div>
-                            <div id="sw-milestone" class="tg-knotbar"></div>
-                        </section>
+                            </div>`;
 
-                        <section class="tg-desk sw-desk" aria-label="Game Master controls">
+const STORY_DESK = `
                             <ol class="sw-steps">
                                 <li id="sw-word-step" class="sw-step sw-step--word">
                                     <div class="sw-step__head">
@@ -172,24 +127,55 @@ const STORY = `
                                     <div><p class="tg-desk__q">Sentence starters <small>Tap one to begin the next page</small></p><div id="story-weavers-starters" class="sw-starter-chips"></div></div>
                                 </div>
                             </section>
-                        </section>
+                            `;
 
-                        <!-- Finished storybooks, standing on the class shelf -->
-                        <section class="tg-shelf sw-library" aria-labelledby="sw-shelf-heading">
-                            <header class="tg-below__head"><h3 id="sw-shelf-heading">Storybook shelf</h3><p id="sw-shelf-sub">Every finished story is bound and kept here.</p>
-                                <button type="button" id="story-weavers-archive-btn" class="tg-ghost"><i class="fas fa-book-open" aria-hidden="true"></i><span>Open the library</span></button>
-                            </header>
-                            <div id="sw-shelf" class="sw-shelf"></div>
-                        </section>
-                    </div>
+const PANELS = {
+    map: { sub: 'A sea chart lies torn in pieces. Each group holds one scrap of every riddle.', shelf: 'The map chest', shelfSub: 'Every map the class makes whole is kept here.' },
+    story: {
+        sub: 'The class writes one storybook together. The open book shows the latest page.', shelf: 'Storybook shelf', shelfSub: 'Every story the class finishes is bound and kept here.',
+        layout: ' id="sw-root"', layoutClass: ' sw-layout', stageClass: ' sw-stage', deskClass: ' sw-desk', shelfClass: ' sw-library',
+        subId: ' id="sw-stage-sub"', milestoneId: ' id="sw-milestone"', shelfSubId: ' id="sw-shelf-sub"', shelfId: ' id="sw-shelf" class="sw-shelf"', logId: ' id="sw-log"',
+        tools: STORY_TOOLS, stage: STORY_STAGE, desk: STORY_DESK,
+        shelfTool: '<button type="button" id="story-weavers-archive-btn" class="tg-ghost"><i class="fas fa-book-open" aria-hidden="true"></i><span>Open the library</span></button>'
+    },
+    council: { sub: 'The council meets. Hold the Speaking Stone, echo, listen, and honour every voice.', shelf: 'Hall of banners', shelfSub: 'Every banner the council raises hangs here.' },
+    hoard: { sub: 'A magpie loves shiny things. Watch the hoard: something is about to change.', shelf: 'Sealed vaults', shelfSub: 'Every vault the class seals is kept here.' }
+};
+
+const panelHtml = (key) => {
+    const g = PANELS[key];
+    const { name } = TRAINING_GAMES[key];
+    return `
+                    <section id="tg-panel-${key}" class="tg-panel hidden" data-tg-panel="${key}" role="tabpanel" aria-labelledby="tg-tab-${key}">
+                        <div${g.layout || ''} class="tg-layout${g.layoutClass || ''}" data-tg-look="${key}" data-tg-board="${key}">
+                            <section class="tg-stage${g.stageClass || ''}" aria-labelledby="tg-${key}-heading" data-tg-stage="${key}">
+                                <header class="tg-bar">
+                                    <div class="tg-bar__name"><h3 id="tg-${key}-heading">${name}</h3><button type="button" class="tg-help" data-tg-help="${key}" aria-label="How to play ${name}" title="How to play"><i class="fas fa-question" aria-hidden="true"></i></button><p${g.subId || ''}>${g.sub}</p></div>
+                                    <div class="tg-bar__tools">${g.tools || ''}<button type="button" class="tg-tool tg-tool--full" data-tg-action="fullscreen" aria-pressed="false" title="Show the game full screen on the board"><i class="fas fa-expand" aria-hidden="true"></i><span>Full screen</span></button></div>
+                                </header>
+                                ${g.stage || '<div class="tg-arena" data-tg-slot="stage" data-tg-fit aria-live="polite"></div>'}
+                                <div${g.milestoneId || ''} class="tg-knotbar" data-tg-slot="milestone"></div>
+                            </section>
+                            <section class="tg-desk${g.deskClass || ''}" aria-label="Game Master controls" data-tg-slot="controls">${g.desk || ''}</section>
+                            <div class="tg-below">
+                                <section class="tg-shelf${g.shelfClass || ''}" aria-labelledby="tg-${key}-shelf-heading">
+                                    <header class="tg-below__head"><h3 id="tg-${key}-shelf-heading">${g.shelf}</h3><p${g.shelfSubId || ''}>${g.shelfSub}</p>${g.shelfTool || ''}</header>
+                                    <div${g.shelfId || ''} data-tg-slot="shelf"></div>
+                                </section>
+                                <section class="tg-recent" aria-labelledby="tg-${key}-log-heading">
+                                    <header class="tg-below__head"><h3 id="tg-${key}-log-heading">Last rounds</h3></header>
+                                    <div${g.logId || ''} data-tg-slot="log"></div>
+                                </section>
+                            </div>
+                        </div>
                     </section>`;
+};
 
 export const ideasTabHTML = `
             <div id="reward-ideas-tab" class="app-tab hidden">
                 <div class="tg-tab max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
                     ${HEADER}
-${STORY}
-${TG_PANELS}
+${TRAINING_GAME_KEYS.map(panelHtml).join('')}
                 </div>
             </div>
 `;

@@ -23,35 +23,44 @@ export const TRAINING_BONUS_STARS = 0.5;
 export const ROUNDS_PER_STAR = 2;
 const LOG_LIMIT = 30;
 
+/**
+ * Four equal games, one per hero skill. They stand everywhere in the order of the skill buttons on
+ * Award Stars (Teamwork, Creativity, Respect, Focus), so no game is the first or the main one.
+ */
 export const TRAINING_GAMES = Object.freeze({
-    story: Object.freeze({
-        key: 'story', reason: 'story_weaver', skill: 'creativity', skillLabel: 'Creativity',
-        name: 'Story Weavers', short: 'Story', icon: 'fa-feather-pointed', emoji: '✒️',
-        tagline: 'Weave a class story, one page at a time.'
-    }),
-    hoard: Object.freeze({
-        key: 'hoard', reason: 'vanishing_hoard', skill: 'focus', skillLabel: 'Focus',
-        name: 'The Vanishing Hoard', short: 'Hoard', icon: 'fa-eye', emoji: '💎',
-        tagline: 'Watch the hoard. Spot what the magpie changed.',
-        keepsake: 'vault', pieces: 8
-    }),
     map: Object.freeze({
         key: 'map', reason: 'torn_map', skill: 'teamwork', skillLabel: 'Teamwork',
         name: 'The Torn Map', short: 'Map', icon: 'fa-compass', emoji: '🗺️',
         tagline: 'Every group holds one scrap. Only together can you read it.',
         keepsake: 'map', pieces: 6
     }),
+    story: Object.freeze({
+        key: 'story', reason: 'story_weaver', skill: 'creativity', skillLabel: 'Creativity',
+        name: 'Story Weavers', short: 'Story', icon: 'fa-feather-pointed', emoji: '✒️',
+        tagline: 'Weave a class story, one page at a time.',
+        keepsake: 'storybook'
+    }),
     council: Object.freeze({
         key: 'council', reason: 'round_table', skill: 'respect', skillLabel: 'Respect',
         name: 'The Round Table', short: 'Council', icon: 'fa-shield-heart', emoji: '🕯️',
         tagline: 'Pass the stone. Echo, listen, and let every voice be heard.',
         keepsake: 'banner', pieces: 6
+    }),
+    hoard: Object.freeze({
+        key: 'hoard', reason: 'vanishing_hoard', skill: 'focus', skillLabel: 'Focus',
+        name: 'The Vanishing Hoard', short: 'Hoard', icon: 'fa-eye', emoji: '💎',
+        tagline: 'Watch the hoard. Spot what the magpie changed.',
+        keepsake: 'vault', pieces: 8
     })
 });
 
-export const TRAINING_GAME_KEYS = Object.freeze(['story', 'hoard', 'map', 'council']);
-/** The games whose rounds live on the class doc under trainingGrounds.{key} (Story Weavers keeps its own). */
-export const ROUND_GAME_KEYS = Object.freeze(['hoard', 'map', 'council']);
+export const TRAINING_GAME_KEYS = Object.freeze(Object.keys(TRAINING_GAMES));
+
+/** Where a screen that never opened the tab starts: the four games take turns, one a day. */
+export function gameOfTheDay(date = new Date()) {
+    const day = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+    return TRAINING_GAME_KEYS[day % TRAINING_GAME_KEYS.length];
+}
 /**
  * The Training Grounds reasons the Hero Path (Vanguard) and guild notes use. The logbook row itself
  * is saved under the game's skill (`skill`); only rows from before 2026-12-22 carry these as `reason`.
@@ -111,6 +120,35 @@ export function normalizeGameState(gameKey, data) {
         log: Array.isArray(data.log) ? data.log : [],
         current: Array.isArray(data.current) ? data.current : []
     };
+}
+
+/**
+ * One game's progress in the same shape for all four, wherever its rounds are saved: Story Weavers
+ * keeps its pages with the story (`story`, and `pages` when they were read), the others keep a log
+ * on the class document (`games`). A page and a won round are the same thing here: a win.
+ * `wins` is newest first, each { date, note, word, emoji }.
+ */
+export function trainingProgress(gameKey, { games = null, story = null, pages = null } = {}) {
+    const game = TRAINING_GAMES[gameKey];
+    if (gameKey === 'story') {
+        const latest = story?.currentSentence ? [{ createdAt: story.updatedAt || story.lastUpdated || null, sentence: story.currentSentence, word: story.currentWord }] : [];
+        const wins = (pages?.length ? pages : latest).map((p) => ({ date: p.createdAt, note: String(p.sentence || ''), word: String(p.word || ''), emoji: '' }));
+        return { game, rounds: Math.max(0, Math.floor(Number(story?.storyAdditionsCount) || 0)), wins };
+    }
+    const saved = normalizeGameState(gameKey, games?.[gameKey]);
+    const pieces = [...saved.shelf.flatMap((k) => k?.pieces || []), ...saved.current].reverse();
+    const wins = saved.log.filter((entry) => entry?.ok).map((entry) => {
+        const at = pieces.findIndex((p) => p?.date === entry.date);
+        const [piece] = at < 0 ? [] : pieces.splice(at, 1);
+        return { date: entry.date, note: String(entry.note || ''), word: String(piece?.word || ''), emoji: String(piece?.emoji || ''), ask: String(piece?.note || '') };
+    });
+    return { game, rounds: saved.rounds, wins };
+}
+
+/** The wins of one day in the games that log on the class document: [{ key, word, note, ask }]. */
+export function gameWinsOn(classData, isThatDay) {
+    return TRAINING_GAME_KEYS.filter((key) => key !== 'story').flatMap((key) => trainingProgress(key, { games: classData?.trainingGrounds })
+        .wins.filter((win) => isThatDay(win.date)).map((win) => ({ key, word: win.word, note: win.note, ask: key === 'map' ? win.ask : '' })));
 }
 
 /** Knots tied toward the next star (0 or 1). */

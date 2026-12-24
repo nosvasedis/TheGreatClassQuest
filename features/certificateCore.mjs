@@ -3,6 +3,7 @@
 // so the maths (which month counts, which virtue leads, which honours print) is testable.
 
 import { getAwardLogMonthlyStarCredit } from './awardLogReasonMeta.js';
+import { gameForReason } from './trainingGroundsCore.mjs';
 import { getLegendQuest, readLegendRecord } from './legendQuestCore.mjs';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -18,7 +19,6 @@ export const VIRTUE_META = Object.freeze({
     focus: { label: 'Focus', emoji: '🎯' },
     creativity: { label: 'Creativity', emoji: '🎨' },
     scholar_s_bonus: { label: 'Scholarship', emoji: '📜' },
-    story_weaver: { label: 'Storytelling', emoji: '✒️' },
     welcome_back: { label: 'Coming Back Strong', emoji: '👟' },
     peer_boon: { label: 'Generosity', emoji: '💝' },
     teacher_boon: { label: "Teacher's Boon", emoji: '🎁' },
@@ -29,8 +29,13 @@ export const VIRTUE_META = Object.freeze({
     special_quest: { label: 'Special Quest', emoji: '🗺️' },
 });
 
+/** A star from any of the four Training Grounds games is a star of that game's skill. */
+function skillOf(reason) {
+    return gameForReason(reason)?.skill || reason;
+}
+
 export function virtueMeta(reason) {
-    const key = String(reason || '').toLowerCase();
+    const key = skillOf(String(reason || '').toLowerCase());
     if (VIRTUE_META[key]) return { key, ...VIRTUE_META[key] };
     const label = key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || 'Excellence';
     return { key, label, emoji: '⭐' };
@@ -88,7 +93,7 @@ export function leadingVirtue({ scopedLogs, starsByReason = null }) {
     if (starsByReason && typeof starsByReason === 'object') {
         for (const [reason, stars] of Object.entries(starsByReason)) {
             const n = Number(stars);
-            if (!NON_VIRTUE_REASONS.has(reason) && n > 0) totals.set(reason, n);
+            if (!NON_VIRTUE_REASONS.has(reason) && n > 0) totals.set(skillOf(reason), (totals.get(skillOf(reason)) || 0) + n);
         }
     }
     if (!totals.size) {
@@ -96,7 +101,7 @@ export function leadingVirtue({ scopedLogs, starsByReason = null }) {
             const reason = String(log?.reason || '');
             const n = Number(log?.stars);
             if (!reason || NON_VIRTUE_REASONS.has(reason) || !(n > 0)) continue;
-            totals.set(reason, (totals.get(reason) || 0) + n);
+            totals.set(skillOf(reason), (totals.get(skillOf(reason)) || 0) + n);
         }
     }
     const best = [...totals.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];

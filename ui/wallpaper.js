@@ -76,7 +76,6 @@ const CARD_FEATURE_REQUIREMENTS = {
     class_test_luck: 'scholarScroll',
     upcoming_test_countdown: 'scholarScroll',
     guild_leaderboard: 'guilds',
-    story_sentence: 'storyWeavers',
     class_familiar_parade: 'familiars',
     class_familiar_hatch_watch: 'familiars',
     school_adventure_count: 'adventureLog',
@@ -858,7 +857,7 @@ function getCooldownForType(type) {
     if (type.startsWith('ai_') || type === 'motivation_poster') {
         return 10 * 60 * 1000;
     }
-    if (type === 'story_sentence' || type === 'story_image' || type.startsWith('recent_award') || type.startsWith('log') || type.includes('bounty')) {
+    if (type === 'tg_last_win' || type.startsWith('recent_award') || type.startsWith('log') || type.includes('bounty')) {
         return 20 * 60 * 1000;
     }
     return 15 * 60 * 1000;
@@ -1267,7 +1266,7 @@ function buildDeckList(classId, capabilities = getWallpaperCapabilities(), { ign
     // --- 2. THE CLASS-SPECIFIC POOL ---
     const classPool = [
         'class_quest', 'treasury_class', 'streak', 'timekeeper',
-        'story_sentence', 'class_bounty', 'next_lesson',
+        'class_bounty', 'next_lesson',
         'attendance_summary', 'absent_heroes', 'mindfulness',
         'quest_map_position', 'class_rank_vs_school', 'class_gold_ranking',
         'reigning_hero_spotlight', 'lesson_milestone',
@@ -1452,7 +1451,6 @@ async function hydrateCard(type, classId, capabilities = getWallpaperCapabilitie
             case 'treasury_class': content = getTreasuryCard(classId); break;
             case 'streak': content = getAttendanceStreakCard(classId); break;
             case 'timekeeper': content = getTimekeeperCard(classId); break;
-            case 'story_sentence': content = getStoryCard(classId, 'text'); break;
             case 'class_bounty': content = getClassBountyCard(classId); break;
             case 'attendance_summary': content = getClassAttendanceCard(classId); break;
             case 'absent_heroes': content = getAbsentHeroesCard(classId); break;
@@ -2533,12 +2531,6 @@ function getBirthdayCard(studentId) {
 }
 
 function getNamedayCard(studentId) { const s = state.get('allStudents').find(x => x.id === studentId); if (!s) return null; return { html: `<div class="text-center relative"><div class="absolute -top-4 left-1/2 -translate-x-1/2 text-6xl animate-pulse">✨</div><div class="inline-block bg-green-100 text-green-700 text-xs font-bold px-4 py-2 rounded-full mb-6 uppercase tracking-widest border border-green-200">Happy Nameday!</div><div class="text-8xl mb-4">🎈</div><h2 class="font-title text-5xl text-green-900 mb-2">${s.name}</h2><p class="font-serif italic text-2xl text-green-600 mt-2">Happy Nameday!</p></div>`, css: 'float-card-green' }; }
-
-function getStoryCard(classId, mode) {
-    const story = state.get('currentStoryData')[classId]; if (!story) return null;
-    if (mode === 'image' && story.currentImageUrl) return { html: `<div class="text-center"><div class="badge-pill bg-cyan-100 text-cyan-700">Visual Chronicle</div><div class="p-2 bg-white rounded-2xl shadow-lg rotate-1"><img src="${story.currentImageUrl}" class="w-full h-56 object-cover rounded-xl"></div><p class="text-cyan-900 font-serif italic mt-3 text-sm">"From our story..."</p></div>`, css: 'float-card-cyan' };
-    return { html: `<div class="text-center"><div class="badge-pill bg-cyan-100 text-cyan-700">Story So Far</div><div class="bg-white/60 p-6 rounded-2xl border border-cyan-200 mt-4 relative shadow-sm"><i class="fas fa-quote-left absolute top-2 left-2 text-cyan-300 text-4xl opacity-50"></i><p class="font-serif text-2xl text-cyan-900 italic leading-relaxed">"${story.currentSentence}"</p></div></div>`, css: 'float-card-cyan' };
-}
 
 function getSpecificLogCard(logId) {
     const log = state.get('allAdventureLogs').find(l => l.id === logId);

@@ -58,7 +58,7 @@ function saveHarness({ paint, failSave = false, existing = true } = {}) {
         modals: { hideModal() {}, showModal() {}, showAnimatedModal: () => events.push('reopen') },
         playSound() {}, stopPageNarration() {}, setLoomStep() {}, highlightWord: text => text,
         showToast: text => events.push(text), resetStoryWeaverWordUI: () => events.push('reset'), renderStoryWeaversUI() {},
-        awardStoryWeaverBonusStarToClass() {}, console: { error() {} }
+        awardTrainingBonusToClass() {}, console: { error() {} }
     };
     const source = readFileSync(new URL('../features/storyWeaver.js', import.meta.url), 'utf8');
     const handler = source.slice(source.indexOf('export async function handleLockInSentence'), source.indexOf('export function handleRevealStory')).replace('export ', '');

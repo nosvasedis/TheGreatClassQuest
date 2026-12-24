@@ -1,8 +1,9 @@
-// /features/trainingGrounds.js — the Training Grounds tab: four skill games, one per subtab.
-// Story Weavers (Creativity) lives in storyWeaver.js. This file runs the other three:
-// The Vanishing Hoard (Focus), The Torn Map (Teamwork) and The Round Table (Respect).
-// Each class keeps its progress on its own class document (trainingGrounds.<game>), so the
-// class listener already carries it live to every screen. The games' content (treasures, map
+// /features/trainingGrounds.js — the Training Grounds tab: four equal games, one per hero skill.
+// This file runs what all four share (gates, knots, painted places, How to play, full screen) and
+// the rounds of The Torn Map, The Round Table and The Vanishing Hoard. Story Weavers' pages are
+// written in storyWeaver.js, which reports its knots here like every other game.
+// Rounds are saved on the class document (trainingGrounds.<game>), so the class listener
+// already carries them live to every screen; pages are saved with the story. The games' content (treasures, map
 // adventures, council questions) is per Quest League and loads lazily from
 // features/trainingGrounds/content/.
 
@@ -16,7 +17,7 @@ import { playSound } from '../audio.js';
 import { getTodayDateString } from '../utils.js';
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
 import {
-    TRAINING_GAME_KEYS, ROUND_GAME_KEYS,
+    TRAINING_GAME_KEYS, gameOfTheDay, trainingProgress,
     getLeagueKey, normalizeGameState, recordRound, keepsakeName, canCountRound,
     hoardLevel, hoardSettings, hoardModesFor, hoardThemesFor, buildHoard, parseLessonWords,
     mapAdventure, mapAdventureName, mapRiddleForStep, scrapCount, hintScrapIndex, MAP_TRIES,
@@ -49,9 +50,9 @@ const tg = {
 function readActiveGame() {
     try {
         const v = localStorage.getItem(TAB_KEY);
-        return TRAINING_GAME_KEYS.includes(v) ? v : 'story';
+        return TRAINING_GAME_KEYS.includes(v) ? v : gameOfTheDay();
     } catch {
-        return 'story';
+        return gameOfTheDay();
     }
 }
 
@@ -66,12 +67,14 @@ function loadContent() {
         tg.loading = Promise.all([
             import('./trainingGrounds/content/hoardContent.mjs'),
             import('./trainingGrounds/content/mapContent.mjs'),
-            import('./trainingGrounds/content/councilContent.mjs')
-        ]).then(([h, m, c]) => {
+            import('./trainingGrounds/content/councilContent.mjs'),
+            import('./trainingGrounds/content/storyContent.mjs')
+        ]).then(([h, m, c, s]) => {
             tg.content = {
                 hoard: { themes: h.HOARD_THEMES, rules: h.HOARD_RULES, modes: h.HOARD_MODES, frames: h.HOARD_FRAMES },
                 map: { adventures: m.MAP_ADVENTURES, reserve: m.MAP_RESERVE, frames: m.MAP_FRAMES },
-                council: { questions: c.COUNCIL_QUESTIONS, frames: c.COUNCIL_FRAMES, rules: c.COUNCIL_RULES, kinds: c.COUNCIL_KINDS, voteOptions: c.voteOptions }
+                council: { questions: c.COUNCIL_QUESTIONS, frames: c.COUNCIL_FRAMES, rules: c.COUNCIL_RULES, kinds: c.COUNCIL_KINDS, voteOptions: c.voteOptions },
+                story: { words: s.STORY_WORDS, starters: s.getLeagueStarters, structures: s.getLeagueStructures }
             };
             return tg.content;
         }).catch((error) => {
@@ -200,7 +203,7 @@ export function renderTrainingGrounds() {
     }
     showActiveTab();
     renderKnots();
-    for (const key of ROUND_GAME_KEYS) renderGame(key, { keepStage: true });
+    for (const key of ROUND_GAMES) renderGame(key, { keepStage: true });
 }
 
 /** Each board gets its painted place once, and every gate its emblem. */
@@ -213,9 +216,9 @@ function addScenery(root) {
 }
 
 /** The header's two plates: how much this class has trained, and which class it is. */
-function renderHeader(storyRounds) {
+function renderHeader() {
     const cls = classData();
-    const total = cls ? storyRounds + ROUND_GAME_KEYS.reduce((n, key) => n + gameState(key).rounds, 0) : 0;
+    const total = cls ? TRAINING_GAME_KEYS.reduce((n, key) => n + roundsOf(key), 0) : 0;
     const wins = document.getElementById('tg-head-wins');
     if (wins) wins.textContent = cls ? `${total} ${total === 1 ? 'win' : 'wins'}` : 'Four games';
     const winsLabel = document.getElementById('tg-head-wins-label');
@@ -238,26 +241,28 @@ function showActiveTab() {
     });
 }
 
+/** Won rounds of any of the four games, wherever they are saved. */
+function roundsOf(gameKey) {
+    if (!tg.classId) return 0;
+    return trainingProgress(gameKey, { games: { [gameKey]: gameState(gameKey) }, story: state.get('currentStoryData')?.[tg.classId] }).rounds;
+}
+
 function renderKnots() {
-    const storyRounds = tg.classId ? (state.get('currentStoryData')?.[tg.classId]?.storyAdditionsCount || 0) : 0;
     for (const key of TRAINING_GAME_KEYS) {
         const el = document.querySelector(`#tg-tabs [data-tg-knots="${key}"]`);
         if (!el) continue;
-        const rounds = key === 'story' ? storyRounds : (tg.classId ? gameState(key).rounds : 0);
+        const rounds = roundsOf(key);
         el.innerHTML = knotsHtml(rounds);
         el.closest('.tg-gate')?.classList.toggle('is-star-next', tg.classId !== '' && rounds % 2 === 1);
     }
-    renderHeader(storyRounds);
-}
-
-/** Story Weavers calls this when its page count changes. */
-export function refreshStoryKnots() {
-    renderKnots();
+    renderHeader();
 }
 
 /** Turning the cards happens in the picture the class is already looking at. */
 const PICTURE = { reveal: 'recall' };
-const STAGE_HTML = { hoard: hoardStageHtml, map: mapStageHtml, council: councilStageHtml };
+const STAGE_HTML = { map: mapStageHtml, council: councilStageHtml, hoard: hoardStageHtml };
+/** The games whose board this file draws round by round. */
+const ROUND_GAMES = Object.keys(STAGE_HTML);
 
 /**
  * Draws the board. Inside a phase only what changed is touched, so nothing the class is looking at
@@ -354,11 +359,15 @@ function settingsLine(gameKey) {
     if (gameKey === 'hoard') {
         const st = hoardSettings(tg.content.hoard.rules, league, hoardLevel(gameState('hoard')));
         const modes = hoardModesFor(tg.content.hoard.modes, league).map((k) => tg.content.hoard.modes[k].label).join(', ');
-        return `${st.count} treasures, ${st.watchSeconds} seconds to watch${st.shuffle ? ', and the hoard shuffles' : ''}. Round types: ${modes}. The hoard grows as runes light up.`;
+        return `${st.count} treasures, ${st.watchSeconds} seconds to watch${st.shuffle ? ', and the hoard shuffles' : ''}. Round types: ${modes.replaceAll('?,', '?')}`;
     }
     if (gameKey === 'map') {
         const n = scrapCount(tg.content.map, league);
         return `${n} groups, one scrap each, and ${n + 1} answers to choose from. Fewer groups? Give one group two scraps.`;
+    }
+    if (gameKey === 'story') {
+        const { words, starters, structures } = tg.content.story;
+        return `a word bank of ${(words[league] || words.a).length} words, ${structures(league).length} sentence patterns and ${starters(league).length} sentence starters. Two or three children can share every page.`;
     }
     const cs = councilSettings(tg.content.council.rules, league);
     return `${cs.speakers} speakers, about ${cs.seconds} seconds each with the stone. Change the number of speakers before you begin.`;
@@ -371,7 +380,7 @@ let howTo = null;
 function openHowTo(gameKey, opener) {
     closeHowTo(false);
     const cls = tg.classId ? classData() : null;
-    const line = cls && gameKey !== 'story' ? settingsLine(gameKey) : '';
+    const line = cls ? settingsLine(gameKey) : '';
     const forClass = line ? `For ${cls.questLevel ? `this ${cls.questLevel} class` : 'this class'}: ${line}` : '';
     // Full screen shows only the stage, so the card has to live inside it.
     const host = document.fullscreenElement || document.body;
@@ -703,12 +712,11 @@ function selectGame(key) {
     tg.active = key;
     writeActiveGame(key);
     showActiveTab();
-    if (key !== 'story') renderGame(key, { keepStage: true });
+    if (STAGE_HTML[key]) renderGame(key, { keepStage: true });
 }
 
 // ─── Full screen on the board ────────────────────────────────────────────────
-// The three round games fill the screen with the whole layout (board + a slim Game Master dock);
-// Story Weavers fills it with its book. Where the browser has no Fullscreen API for elements
+// Every game fills the screen with its own board. Where the browser has no Fullscreen API for elements
 // (iPhone Safari), the same layout is pinned over the page instead (.is-board). Either way the
 // board is zoomed to fit the screen, so every button stays in view on a laptop, a projector or a phone.
 
@@ -975,8 +983,12 @@ function bindOnce(root) {
         if (area) view('hoard').wordsText = area.value;
     });
     document.addEventListener('fullscreenchange', onBoardChange);
-    // Story Weavers asks for a refit when its page changes (it does not import this module).
-    document.addEventListener('tg:refit', () => { if (activeBoard()) fitBoard(); });
+    // storyWeaver.js reports a new page this way (it does not import this module).
+    document.addEventListener('tg:progress', () => {
+        renderKnots();
+        if (activeBoard()) fitBoard();
+    });
+    document.addEventListener('tg:leave-board', () => { if (activeBoard()) exitBoard(); });
     window.addEventListener('resize', () => { if (activeBoard()) fitBoard(); });
 }
 

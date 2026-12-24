@@ -1,4 +1,4 @@
-// /db/actions/trainingBonus.js — Training Grounds class bonus (Story Weavers, Hoard, Torn Map, Round Table).
+// /db/actions/trainingBonus.js — Training Grounds class bonus (any of the four games).
 // Moved here from the legacy db/actions.js facade (2026-10-31); behaviour unchanged.
 import { db, doc, runTransaction, serverTimestamp, deleteField } from '../../firebase.js';
 import * as modals from '../../ui/modals/base.js';
@@ -64,24 +64,19 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 
 const TRAINING_PRAISE = {
-    story: { emoji: '✒️', fallback: 'Another chapter in your story — well done!', moment: 'A class just successfully added to their story.' },
-    hoard: { emoji: '🐉', fallback: 'Sharp eyes! The dragon could not fool you.', moment: 'A class just won a memory game by spotting every treasure a dragon stole.' },
+    story: { emoji: '✒️', fallback: 'Another page in your storybook. What imagination!', moment: 'A class just wrote the next page of the storybook they are making together.' },
+    hoard: { emoji: '💎', fallback: 'Sharp eyes! The magpie could not fool you.', moment: 'A class just won a memory game by spotting everything a thieving magpie changed.' },
     map: { emoji: '🗺️', fallback: 'Together you read the torn map. Brilliant teamwork!', moment: 'A class just solved a riddle by sharing clues between groups.' },
     council: { emoji: '🕯️', fallback: 'A council of true respect. Every voice was heard.', moment: 'A class just held a respectful discussion where everyone listened and took turns.' }
 };
 
-/** Story Weavers keeps its own entry point; it is the Creativity game of the Training Grounds. */
-export function awardStoryWeaverBonusStarToClass(classId, options = {}) {
-    return awardTrainingBonusToClass(classId, 'story', options);
-}
-
 /**
  * Gives every student in the class the Training Grounds bonus for one game: +0.5 stars
  * (+1 with an Archivist's Quill, in any of the four games), logged as a star of the game's skill
- * (Creativity, Focus, Teamwork or Respect). `trainingMilestone` marks the row as a bonus, so it
+ * (Teamwork, Creativity, Respect or Focus). `trainingMilestone` marks the row as a bonus, so it
  * never touches the daily skill award. Heroes marked absent today get nothing. Vanguards also get their Gold, skills and Hero Path.
  */
-export async function awardTrainingBonusToClass(classId, gameKey = 'story', { milestoneKey = '', quiet = false } = {}) {
+export async function awardTrainingBonusToClass(classId, gameKey, { milestoneKey = '', quiet = false } = {}) {
     const game = TRAINING_GAMES[gameKey];
     if (!game) return { paid: 0, missed: 0 };
     // Only the heroes here today: an absent hero was not in the game.
@@ -156,7 +151,7 @@ export async function awardTrainingBonusToClass(classId, gameKey = 'story', { mi
         if (levelUps.length) showHeroLevelUpCelebration(levelUps[0]);
         if (levelUps.length > 1) showToast(`${levelUps.length - 1} more Vanguard${levelUps.length > 2 ? 's' : ''} levelled up too!`, 'success');
 
-        const praise = TRAINING_PRAISE[gameKey] || TRAINING_PRAISE.story;
+        const praise = TRAINING_PRAISE[gameKey];
         if (canUseFeature('eliteAI')) {
             const word = gameKey === 'story' ? (state.get('currentStoryData')[classId]?.currentWord || "a new idea") : '';
             const systemPrompt = "You are the 'Quest Master's Assistant'. Write a very short, single-sentence, celebratory message for the whole class. Do not use markdown.";

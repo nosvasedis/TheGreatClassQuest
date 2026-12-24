@@ -526,7 +526,7 @@ test('the Wand offers General view and Follow the schedule, and a crown that kno
 
 test('Training Grounds games reach the Wand by name, in their virtue colour', () => {
     const tpl = read('templates/app/tabs/ideas.js');
-    assert.match(tpl, /data-remote-label="\$\{t\.name\}" data-remote-bg="\$\{t\.c1\}"/);
+    assert.match(tpl, /data-remote-label="\$\{TRAINING_GAMES\[key\]\.name\}" data-remote-bg="\$\{GATE_COLOURS\[key\]\[0\]\}"/);
     const host = read('features/questRemote/remoteHost.js');
     assert.match(host, /el\.dataset\.remoteLabel \|\|/);
 });

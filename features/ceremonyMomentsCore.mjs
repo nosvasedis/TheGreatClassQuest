@@ -11,7 +11,7 @@
 // Tests: tests/ceremony-moments.test.mjs.
 
 import { REALM_STOPS, journalMonth } from './realmMomentsCore.mjs';
-import { TRAINING_GAMES, ROUND_GAME_KEYS, isTrainingAwardLog, normalizeGameState } from './trainingGroundsCore.mjs';
+import { TRAINING_GAME_KEYS, isTrainingAwardLog, trainingProgress } from './trainingGroundsCore.mjs';
 import { SEALS, isAcademicSeal } from './heroSealsCore.mjs';
 
 /** A Date from a Firestore Timestamp, {seconds}, a Date, an ISO string, a number or 'DD-MM-YYYY'. */
@@ -82,6 +82,7 @@ export function buildMonthMoments({
     bounties = [],
     quizzes = [],
     scores = [],
+    storyPages = [],
     young = false
 } = {}) {
     if (!monthKey || !classData) return [];
@@ -105,10 +106,10 @@ export function buildMonthMoments({
     }
 
     // 2. Training Grounds: rounds won that month (one per game per lesson day) + bonus stars.
-    const games = ROUND_GAME_KEYS.map((key) => {
-        const saved = normalizeGameState(key, classData.trainingGrounds?.[key]);
-        const days = new Set(saved.log.filter((entry) => entry?.ok && inMonth(entry.date, monthKey)).map((entry) => momentDate(entry.date)?.toDateString()));
-        return { key, emoji: TRAINING_GAMES[key].emoji, short: TRAINING_GAMES[key].short, won: days.size };
+    const games = TRAINING_GAME_KEYS.map((key) => {
+        const { game, wins } = trainingProgress(key, { games: classData.trainingGrounds, pages: storyPages });
+        const days = new Set(wins.filter((win) => inMonth(win.date, monthKey)).map((win) => momentDate(win.date)?.toDateString()));
+        return { key, emoji: game.emoji, short: game.short, won: days.size };
     });
     const won = games.reduce((sum, g) => sum + g.won, 0);
     const trainingStars = round1(logs.filter((l) => ids.has(l.studentId) && isTrainingAwardLog(l)).reduce((sum, l) => sum + Math.max(0, credit(l)), 0));

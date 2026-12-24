@@ -19,7 +19,7 @@ const clean = (value, max = 240) => String(value ?? '').replace(/[\u0000-\u0008\
 const list = value => Array.isArray(value) ? value : [];
 const unique = values => [...new Set(values.filter(Boolean))];
 const VIRTUES = { teamwork: 'Teamwork', creativity: 'Creativity', respect: 'Respect', focus: 'Focus' };
-const SPECIAL_AWARDS = { peer_boon: "Hero's Boon (a classmate's gift)", teacher_boon: 'Teacher Boon', scholar_s_bonus: "Scholar's Bonus", pathfinder_map: "Pathfinder's Map", story_weaver: 'Story line bonus', welcome_back: 'Welcome back after an absence', quiz_of_the_week: 'Quiz of the Week', excellence: 'Excellence', special_quest: 'Special Quest', quiet_dragon: 'The Quiet Dragon (the class kept calm)', showdown: 'Showdown Arena (a class team game)', ember_oath: 'An Ember Oath kept (a personal promise)' };
+const SPECIAL_AWARDS = { peer_boon: "Hero's Boon (a classmate's gift)", teacher_boon: 'Teacher Boon', scholar_s_bonus: "Scholar's Bonus", pathfinder_map: "Pathfinder's Map", welcome_back: 'Welcome back after an absence', quiz_of_the_week: 'Quiz of the Week', excellence: 'Excellence', special_quest: 'Special Quest', quiet_dragon: 'The Quiet Dragon (the class kept calm)', showdown: 'Showdown Arena (a class team game)', ember_oath: 'An Ember Oath kept (a personal promise)' };
 // Never public diary material: attendance ticks, corrections, and wheel effects (the wheel has its own section).
 const SILENT_AWARDS = new Set(['marked_present', 'correction', 'wheel_fortune', 'wheel_curse']);
 // Notes a person wrote about what happened. Notes the app writes itself (Starfall, Quiz, wheel)
@@ -43,10 +43,11 @@ function dayOffset(date, offset) {
     return adventureDateKey(new Date(year, month - 1, day + offset));
 }
 
+/** Three games keep a dated log on the class; Story Weavers' pages arrive as the `stories` section. */
 const TRAINING_TOLD = {
-    hoard: { game: 'The Vanishing Hoard', whatItIs: "a memory game: we look at a dragon's treasure and find what changed" },
     map: { game: 'The Torn Map', whatItIs: 'a riddle game: every group holds one clue and we solve it together' },
-    council: { game: 'The Round Table', whatItIs: 'a talking game: we pass a stone, listen and give our opinion' }
+    council: { game: 'The Round Table', whatItIs: 'a talking game: we pass a stone, listen and give our opinion' },
+    hoard: { game: 'The Vanishing Hoard', whatItIs: 'a memory game: we look at a treasure hoard and find what a magpie changed' }
 };
 
 /** All input sources are class-scoped again here, even when a caller has already queried them. */
@@ -88,8 +89,12 @@ export function buildAdventureLogContext(input = {}) {
     const dayAwards = scoped(input.awards).filter(award => today(award.date) && byId.has(award.studentId));
     const isStarfall = award => award.reason === 'scholar_s_bonus' && isStarfallNote(award.note);
     add('starfall', 'Starfall came to our class today (bonus stars from the sky; never say for whom or for which result)', dayAwards.some(isStarfall) ? [{ moment: 'Starfall' }] : [], true);
-    const games = unique([...dayAwards.map(award => trainingGameOfAwardLog(award)?.key), ...['hoard', 'map', 'council'].filter(key => list(classroom.trainingGrounds?.[key]?.log).some(round => round?.ok && today(round.date)))]).filter(key => key !== 'story');
-    add('training', 'Training Grounds games we played together today', games.map(key => TRAINING_TOLD[key]).filter(Boolean), true);
+    const games = unique([...dayAwards.map(award => trainingGameOfAwardLog(award)?.key), ...Object.keys(TRAINING_TOLD).filter(key => list(classroom.trainingGrounds?.[key]?.log).some(round => round?.ok && today(round.date)))]).filter(key => key !== 'story');
+    add('training', 'Training Grounds games we played together today', games.filter(key => TRAINING_TOLD[key]).map(key => {
+        // What the class solved, as Story Weavers tells its sentence. The bracketed counts are the teacher's.
+        const wins = list(classroom.trainingGrounds?.[key]?.log).filter(round => round?.ok && today(round.date)).map(round => clean(String(round.note || '').replace(/\s*\([^)]*\).*$/, ''), 140)).filter(Boolean);
+        return { ...TRAINING_TOLD[key], ...(wins.length ? { whatWeDid: wins.slice(0, 2) } : {}) };
+    }), true);
     const awards = scoped(input.awards).filter(award => today(award.date) && byId.has(award.studentId) && !SILENT_AWARDS.has(award.reason) && !isStarfall(award) && !trainingGameOfAwardLog(award) && (Number(award.stars) || 0) >= 0);
     const virtueGroups = new Map();
     const moments = [];
@@ -179,7 +184,7 @@ export function buildAdventureLogContext(input = {}) {
     add('occasions', 'Birthdays and namedays today', occasionsToday, true);
 
     add('quiz', 'Quiz of the Week played today', scoped(input.quizzes).filter(q => today(q.completedAt)).map(q => ({ focus: clean(q.curriculum?.lessonFocus?.note || q.curriculum?.keywords || q.curriculum?.topic || q.curriculum?.grammarTopic || q.curriculum?.vocabularyTopic, 200), grammar: list(q.curriculum?.lessonFocus?.grammarPoints).slice(0, 6).map(g => clean(g, 90)), vocabulary: list(q.curriculum?.lessonFocus?.words || q.curriculum?.words).slice(0, 16).map(w => clean(w, 35)), ...(early ? {} : { questions: list(q.questions).length }), revisitedEarlierQuestions: list(q.carryForward).length > 0 })), true);
-    add('stories', 'Our class story today', [
+    add('stories', 'Story Weavers, the Training Grounds writing game: what we added to our class storybook today', [
         ...list(input.storyChapters).filter(ch => today(ch.createdAt)).map(ch => ({ word: clean(ch.word, 40), sentence: clean(ch.sentence, 400) })),
         ...scoped(input.completedStories).filter(s => today(s.completedAt)).map(s => ({ completedStory: clean(s.title || s.name || 'Class storybook', 120) }))
     ], true);

@@ -37,10 +37,10 @@ const FAMILY_OF_TYPE = {
         'class_quest', 'treasury_class', 'streak', 'class_bounty', 'quest_map_position',
         'class_rank_vs_school', 'class_gold_ranking', 'class_gold_top_trio', 'class_familiar_parade',
         'class_familiar_hatch_watch', 'class_special_quest', 'attendance_summary', 'class_season_snapshot',
-        'lesson_milestone', 'story_sentence', 'log',
+        'lesson_milestone', 'log',
         'class_star_trail', 'class_best_day', 'class_virtue_wheel', 'class_constellation', 'class_every_hero',
         'class_guild_colours', 'class_month_so_far',
-        'tg_knots_week', 'realm_journal_month', 'class_teams_today', 'quest_rank_portal'
+        'tg_knots_week', 'tg_last_win', 'realm_journal_month', 'class_teams_today', 'quest_rank_portal'
     ],
     time: [
         'timekeeper', 'next_lesson', 'holiday', 'pre_holiday_hype', 'upcoming_test_countdown',
@@ -50,7 +50,7 @@ const FAMILY_OF_TYPE = {
         'time_week_path', 'time_month_calendar', 'time_weekend_countdown', 'time_world_clocks'
     ],
     words: [
-        'lang_learned_today', 'lang_quiz_rewind', 'lang_word_scramble', 'lang_story_recall',
+        'lang_learned_today', 'lang_quiz_rewind', 'lang_word_scramble', 'lang_training_recall',
         'lang_sentence_starter', 'lang_think_pair_share', 'lang_grammar_nugget', 'lang_minimal_pair',
         'lang_classroom_english', 'lang_next_quest', 'ai_word', 'ai_idiom', 'ai_tongue_twister',
         'fun_english_phrase', 'word_of_the_day', 'language_origin', 'book_recommendation', 'spell_it_right',

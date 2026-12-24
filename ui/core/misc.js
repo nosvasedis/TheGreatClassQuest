@@ -5,7 +5,6 @@ import * as state from '../../state.js';
 import { db, doc, updateDoc, setDoc } from '../../firebase.js';
 import * as utils from '../../utils.js';
 import { showToast } from '../effects.js';
-import * as storyWeaver from '../../features/storyWeaver.js';
 import { playSound } from '../../audio.js';
 import { bountyAudienceTagHtml } from '../bountyAudienceTag.js';
 import { normalizeAudience } from '../../features/bountyAudience.mjs';
@@ -45,18 +44,6 @@ export function updateStudentCardAttendanceState(studentId, isAbsent) {
         import('../tabs/index.js').then((tabs) => {
             tabs.updateStudentCardAttendanceState?.(studentId, isAbsent);
         }).catch((error) => console.warn('Could not refresh award cards after attendance change:', error));
-    }
-}
-
-export function confirmWord() {
-    storyWeaver.confirmStoryWord();
-}
-
-export function handleWordInputChange(event) {
-    if (event.target.value.trim() !== '') {
-        storyWeaver.showWordEditorControls();
-    } else {
-        storyWeaver.hideWordEditorControls();
     }
 }
 

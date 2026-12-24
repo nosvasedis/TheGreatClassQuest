@@ -507,7 +507,6 @@ export const REASON_DISPLAY_NAMES = {
     teamwork:        'Teamwork',
     focus:           'Focus',
     scholar_s_bonus: "Scholar's Bonus",
-    story_weaver:    'Story Weaver',
     ...TRAINING_REASON_LABELS,
     [TRAINING_PATH_KEY]: 'Training Grounds',
     welcome_back:    'Welcome Back',

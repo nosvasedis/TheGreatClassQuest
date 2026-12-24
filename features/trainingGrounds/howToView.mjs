@@ -47,15 +47,15 @@ const FRAMES = {
 
 const HOW_TO = {
     story: {
-        goal: 'Write one storybook together, a sentence at a time.',
+        goal: 'Write one storybook together, a page at a time.',
         steps: [
             ['Pick the Word of the Day', 'Choose a word and lock it in. Every new sentence must use it.'],
             ['Say the next sentence', 'One hero says what happens next in the story, using the word.'],
-            ['Add the page', 'Type it in with Continue. Stuck? Draw a Twist card. On Elite, a picture is painted for the page.'],
+            ['Add the page', 'Type it in and the page gets its own picture. Stuck? Draw a Twist card.'],
             ['Reveal and talk', 'Show the page to the class and talk about the three questions.']
         ],
-        win: 'Every second page you add is a star moment.',
-        keep: 'Press The End and the book goes to the Archive. You can print it or hear it read aloud.',
+        win: 'Every page the class adds makes the storybook grow.',
+        keep: 'Press The End to bind the book for the storybook shelf. You can print it or hear it read aloud.',
         tip: 'A new book? Draw a Story Spark (a hero, a place and a problem) for the first page. Lock the word before anyone writes, and let a different hero own each sentence.'
     },
     hoard: {

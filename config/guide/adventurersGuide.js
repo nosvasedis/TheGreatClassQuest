@@ -314,8 +314,8 @@ export const GUIDE_CHAPTERS = {
                 {
                     id: 'training-grounds', icon: 'fa-bullseye', name: 'Training Grounds', tier: 'elite',
                     where: 'Training Grounds tab', go: 'tab:reward-ideas-tab',
-                    text: `Four class games, one for each hero skill, with their own content for each of the seven Quest Leagues (Pre-Junior is picture-first). Story Weavers (Creativity): the class writes a storybook a sentence at a time around a Word of the Day, starting from a Story Spark and stirring it with Twist cards; Elite paints each page. The Vanishing Hoard (Focus): watch a themed treasure chest, then spot what vanished, what sneaked in or what moved. The Torn Map (Teamwork): six riddles tell one map adventure; every group holds one clue, and only by sharing them can the class find the answer. The Round Table (Respect): would-you-rather questions, dilemmas and royal decrees; pass the Speaking Stone, echo the last speaker, let nobody interrupt, then hold a Kingdom Vote. One round per lesson counts, and every second round won can give the whole class +0.5 stars of that skill.`,
-                    keys: 'training grounds story weavers word of the day creative writing storybook pdf vanishing hoard memory focus torn map clues groups teamwork round table speaking stone respect listening'
+                    text: `Four class games, one for each hero skill, with their own content for each of the seven Quest Leagues (Pre-Junior is picture-first). The Torn Map (Teamwork): six riddles tell one map adventure; every group holds one clue, and only by sharing them can the class find the answer. Story Weavers (Creativity): the class writes a storybook a page at a time around a Word of the Day, from a Story Spark and with Twist cards, and every page gets its picture. The Round Table (Respect): would-you-rather questions, dilemmas and royal decrees; pass the Speaking Stone, echo the last speaker, let nobody interrupt, then hold a Kingdom Vote. The Vanishing Hoard (Focus): watch a themed treasure chest, then spot what a cheeky magpie took, slipped in or moved. In every game two wins tie two knots, and two knots can give the whole class +0.5 stars of that skill.`,
+                    keys: 'training grounds torn map clues groups teamwork story weavers word of the day writing storybook pdf creativity round table speaking stone respect listening vanishing hoard memory focus magpie'
                 },
                 {
                     id: 'calendar', icon: 'fa-calendar-days', name: 'Quest Calendar', tier: 'pro',
@@ -601,8 +601,8 @@ export const GUIDE_CHAPTERS = {
                 },
                 {
                     id: 'training-grounds', icon: 'fa-bullseye', name: 'Training Grounds', tier: 'elite',
-                    text: `Four class games: write a storybook together, spot what the dragon changed in its hoard, share your group's clue to finish a map adventure, and pass the Speaking Stone at the Round Table. Win two rounds and the whole class earns a star!`,
-                    keys: 'training grounds story word of the day hoard map round table'
+                    text: `Four class games: share your group's clue to finish a map adventure, write a storybook together, pass the Speaking Stone at the Round Table, and spot what the magpie changed in the hoard. Win two rounds and the whole class earns a star!`,
+                    keys: 'training grounds torn map story weavers word of the day round table vanishing hoard magpie'
                 },
                 {
                     id: 'special-quests', icon: 'fa-dungeon', name: 'Special Quests', tier: 'pro',

@@ -26,7 +26,7 @@ export const FEATURE_DEFINITIONS = {
     storyWeavers: {
         name: 'Training Grounds',
         emoji: '🎯',
-        description: 'Story Weavers, The Vanishing Hoard, The Torn Map and The Round Table',
+        description: 'Four class games: The Torn Map, Story Weavers, The Round Table and The Vanishing Hoard',
         tier: 'Elite',
     },
     heroProgression: {
@@ -119,7 +119,7 @@ export const GATED_TABS = {
     'reward-ideas-tab': {
         feature: FEATURE_DEFINITIONS.storyWeavers.name,
         tier: 'Elite',
-        message: 'Four class games, one for each hero skill, including Story Weavers — available on the Elite plan.'
+        message: 'Four class games, one for each hero skill, on the Elite plan.'
     }
 };
 
@@ -146,7 +146,7 @@ export const UPGRADE_MESSAGES = {
     Elite: {
         default: 'AI-powered features unlock on the Elite plan. Contact me to upgrade.',
         adventureLog: 'The personalised AI diary and generated storybook image are on Elite. Pro has the full manual log, your own uploaded pictures, and Hero of the Day.',
-        storyWeavers: 'The Training Grounds (Story Weavers and three more class games) are available on the Elite plan. Contact me to upgrade.',
+        storyWeavers: 'The Training Grounds (four class games, one for each hero skill) are available on the Elite plan. Contact me to upgrade.',
         familiars: 'Familiars — one companion egg that hatches and evolves — are available on the Elite plan. Contact me to upgrade.',
         quizOfTheWeek: 'Quiz of the Week is available on the Elite plan. Configure it in Teacher Settings → Quiz and play from Home.',
         eliteAI: 'Market Manager and Restock are Elite. Repair Seasonal Treasures and the Festival Stall from Teacher Settings → Market.'
@@ -163,7 +163,7 @@ export function getTierSummary(rawTier) {
         return {
             badge: 'Top Tier',
             title: 'You are on Elite — the full magical toolkit.',
-            body: 'All Elite tools unlocked: Hero\'s Chronicle Oracle, Avatar Forge, AI reports & certificates, Story Weavers images, AI Adventure Log, Market Restock, Festival Stall, Familiars, Quiz of the Week, Family Portal, School Office, guilds, Hero Path, and every classroom ritual.',
+            body: 'All Elite tools unlocked: Hero\'s Chronicle Oracle, Avatar Forge, AI reports & certificates, all four Training Grounds games, AI Adventure Log, Market Restock, Festival Stall, Familiars, Quiz of the Week, Family Portal, School Office, guilds, Hero Path, and every classroom ritual.',
             cta: 'Thank you for being a founding legend of The Great Class Quest.',
             isTopTier: true
         };
@@ -205,7 +205,7 @@ export function getTiersAtAGlance() {
         {
             tier: 'Elite',
             label: 'Elite',
-            bullets: 'Everything in Pro plus Quiz of the Week, the Training Grounds (Story Weavers & three more class games), Familiars, School Office, and AI: Oracle, Avatar Forge, reports & certificates, story images, Adventure Log writer, Market Restock, Festival Stall, Nameday Lookup.'
+            bullets: 'Everything in Pro plus Quiz of the Week, the Training Grounds (four class games, one for each hero skill), Familiars, School Office, and AI: Oracle, Avatar Forge, reports & certificates, story images, Adventure Log writer, Market Restock, Festival Stall, Nameday Lookup.'
         }
     ];
 }

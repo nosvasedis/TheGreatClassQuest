@@ -70,7 +70,9 @@ export function controlsNoClassHtml(loading = false) {
     return `<div class="tg-desk__top"><h4 class="tg-desk__name">Game Master</h4><p class="tg-desk__hint">${loading ? 'One moment: the game is being laid out.' : 'Choose a class at the top of the page to begin.'}</p></div>`;
 }
 
-const day = (d) => {
+const day = (value) => {
+    const at = typeof value?.toDate === 'function' ? value.toDate() : value;
+    const d = at instanceof Date ? `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}` : at;
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || ''));
     return m ? `${Number(m[3])} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m[2] - 1]}` : String(d || '');
 };
@@ -81,7 +83,7 @@ export function logHtml(log = [], hasClass = true) {
     if (!log?.length) return '<p class="tg-none">No rounds yet. The first win ties a knot toward the next star.</p>';
     return `<ol class="tg-rounds">${log.slice(0, 5).map((e) => {
         const kind = !e.ok ? 'try' : e.counted ? 'knot' : 'practice';
-        return `<li class="is-${kind}"><span class="tg-rounds__mark" aria-hidden="true">${icon({ try: 'fa-rotate-right', knot: 'fa-star', practice: 'fa-check' }[kind])}</span><span class="tg-rounds__what"><strong>${{ try: 'Not this time', knot: 'Won, knot tied', practice: 'Won, practice' }[kind]}</strong>${e.note ? `<span>${esc(e.note)}</span>` : ''}</span><time>${esc(day(e.date))}</time></li>`;
+        return `<li class="is-${kind}"><span class="tg-rounds__mark" aria-hidden="true">${icon({ try: 'fa-rotate-right', knot: 'fa-star', practice: 'fa-check' }[kind])}</span><span class="tg-rounds__what"><strong>${e.title ? esc(e.title) : { try: 'Not this time', knot: 'Won, knot tied', practice: 'Won, practice' }[kind]}</strong>${e.note ? `<span>${esc(e.note)}</span>` : ''}</span><time>${esc(day(e.date))}</time></li>`;
     }).join('')}</ol>`;
 }
 

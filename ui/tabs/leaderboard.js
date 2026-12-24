@@ -928,7 +928,7 @@ export async function renderStudentLeaderboardTab({ freshVisit = false } = {}) {
         respect: { icon: 'fa-hands-helping', name: 'Respect' },
         focus: { icon: 'fa-brain', name: 'Focus' },
         welcome_back: { icon: 'fa-hand-sparkles', name: 'Back!' },
-        story_weaver: { icon: 'fa-feather-alt', name: 'Story' },
+        story_weaver: { icon: 'fa-feather-pointed', name: 'Story' },
         vanishing_hoard: { icon: 'fa-eye', name: 'Hoard' },
         torn_map: { icon: 'fa-compass', name: 'Map' },
         round_table: { icon: 'fa-shield-heart', name: 'Council' },

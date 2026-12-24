@@ -8,7 +8,10 @@ import { splitKeywords, looksLikeVocabulary } from '../utils/vocabularyText.mjs'
 
 export const LEARNED_TODAY_SOURCES = Object.freeze({
     quiz: { icon: '❓', label: 'Quiz of the Week' },
-    story: { icon: '🪶', label: 'Story Weavers' },
+    map: { icon: '🗺️', label: 'The Torn Map' },
+    story: { icon: '✒️', label: 'Story Weavers' },
+    council: { icon: '🕯️', label: 'The Round Table' },
+    hoard: { icon: '💎', label: 'The Vanishing Hoard' },
     quest: { icon: '🗺️', label: 'Special Quest' },
     trial: { icon: '📜', label: "Scholar's Scroll" },
     homework: { icon: '🎒', label: 'Quest Assignment' },
@@ -26,11 +29,12 @@ function clean(value, max = 140) {
  * @param {object} input
  * @param {{ curriculum?: { type?: string, categories?: string[], keywords?: string }, playedToday?: boolean }} [input.quiz]
  * @param {{ word?: string, sentence?: string, updatedToday?: boolean }} [input.story]
+ * @param {Array<{ key: string, word?: string, note?: string }>} [input.games] today's wins in the other three Training Grounds games
  * @param {Array<{ label?: string, prompt?: string }>} [input.quests]
  * @param {Array<{ type?: string, title?: string }>} [input.trials]
  * @param {{ text?: string, createdToday?: boolean, testTitle?: string, testToday?: boolean }} [input.assignment]
  */
-export function collectLearnedToday({ quiz = null, story = null, quests = [], trials = [], assignment = null } = {}) {
+export function collectLearnedToday({ quiz = null, story = null, games = [], quests = [], trials = [], assignment = null } = {}) {
     const items = [];
     const words = [];
     const seen = new Set();
@@ -70,6 +74,19 @@ export function collectLearnedToday({ quiz = null, story = null, quests = [], tr
             addItem('story', 'Wrote the next chapter of our story', story.sentence || '');
         }
     }
+
+    games.forEach((game) => {
+        const what = clean(game?.word);
+        if (!what || !LEARNED_TODAY_SOURCES[game.key]) return;
+        if (game.key === 'hoard') {
+            splitKeywords(what).forEach(addWord);
+            addItem('hoard', `Treasures we named: ${what}`);
+        } else if (game.key === 'map') {
+            addItem('map', `Riddle we solved: ${clean(game.ask) || what}`, game.ask ? what : '');
+        } else {
+            addItem('council', `We talked about: ${what}`);
+        }
+    });
 
     quests.forEach((quest) => {
         const label = clean(quest?.label, 60);

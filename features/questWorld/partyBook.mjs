@@ -21,7 +21,7 @@ const STRENGTHS = {
     respect: { icon: 'fa-hand-holding-heart', name: 'Respect' },
     focus: { icon: 'fa-brain', name: 'Focus' },
     scholar_s_bonus: { icon: 'fa-scroll', name: 'Scholarship' },
-    story_weaver: { icon: 'fa-feather-pointed', name: 'Storytelling' },
+    story_weaver: { icon: 'fa-feather-pointed', name: 'Story Weavers' },
     vanishing_hoard: { icon: 'fa-eye', name: 'the Vanishing Hoard' },
     torn_map: { icon: 'fa-compass', name: 'the Torn Map' },
     round_table: { icon: 'fa-shield-heart', name: 'the Round Table' }

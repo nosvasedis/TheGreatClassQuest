@@ -199,6 +199,11 @@
     .sw-helpers__cols { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
 }
 @media (max-width: 767px) {
+    .sw-spark__kicker { width: max-content; margin-inline: auto; padding: 0.25rem 1rem 0.35rem; border-radius: 1rem; background: rgba(74, 18, 44, 0.82); }
+    .sw-word-choices__row { gap: 0.4rem; }
+    .sw-word-card { padding-inline: 0.15rem; }
+    .sw-word-card__word { font-size: clamp(0.92rem, 4.2vw, 1.2rem); overflow-wrap: normal; }
+    .sw-word-card__kind { padding-inline: 0.45rem; font-size: 0.86rem; }
     .sw-steps, .sw-finish-row { grid-template-columns: minmax(0, 1fr); }
     .sw-book { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 0.6rem 0.65rem 0.8rem; }
     .sw-page--left { padding: 0.8rem; border-radius: 0.65rem 0.65rem 0 0; background: #fffaeb; }

@@ -1,5 +1,5 @@
 // /ui/wallpaperQuestCards.js — Projector Mode (The Director): cards for the newer quests.
-// Training Grounds knots this week, the Quiz Champion of the week, Ember Oaths kept this month
+// Training Grounds knots this week and the class's last win there, the Quiz Champion of the week, Ember Oaths kept this month
 // (a count only, never names), the class's Map Journal stamps, and the Mystic Market's festival
 // stall, today's Team Maker teams, and the school's Realm Raid. Then the class's quest rank and
 // Portal runes, Hero Seals pressed this week, today's Hero Duels, the Quiet Dragon's last gift,
@@ -10,8 +10,11 @@ import '../styles/wallpaper_quest_cards.css';
 import '../styles/hero_seals.css';
 import * as state from '../state.js';
 import * as utils from '../utils.js';
+import { db, doc, getDoc } from '../firebase.js';
+import { PUBLIC_DATA_PATH } from '../utils/tenant.mjs';
+import { latestWins } from '../features/trainingGrounds/recall.mjs';
 import { escapeCardText as esc } from './wallpaperDeck.mjs';
-import { TRAINING_GAMES, TRAINING_GAME_KEYS, knotsTied, normalizeGameState } from '../features/trainingGroundsCore.mjs';
+import { TRAINING_GAME_KEYS, knotsTied, trainingProgress } from '../features/trainingGroundsCore.mjs';
 import { REALM_STOPS, journalMonth, realmMonthKey } from '../features/realmMomentsCore.mjs';
 import { getActiveFestival, getFestivalWindow } from '../utils/shopCalendar.js';
 import { teamsForDay, teamBanner } from '../features/teamMakerCore.mjs';
@@ -26,7 +29,7 @@ import { GOLD_COIN_HTML } from '../utils/goldCoin.js';
 import { REALM_CRESTS } from '../features/questArt/questCrests.mjs';
 
 const CLASS_QUEST_CARDS = [
-    'tg_knots_week', 'quiz_champion_week', 'oaths_kept_month', 'realm_journal_month', 'class_teams_today',
+    'tg_knots_week', 'tg_last_win', 'quiz_champion_week', 'oaths_kept_month', 'realm_journal_month', 'class_teams_today',
     'quest_rank_portal', 'hero_seals_week', 'hero_duels_today', 'quiet_dragon_week', 'starfall_waiting', 'hero_paths_class'
 ];
 const SHARED_QUEST_CARDS = ['market_festival', 'realm_raid', 'guild_chapter_chronicle'];
@@ -36,6 +39,7 @@ export const QUEST_CARD_TYPES = Object.freeze([...CLASS_QUEST_CARDS, ...SHARED_Q
 /** Tier gates (see CARD_FEATURE_REQUIREMENTS in wallpaper.js). */
 export const QUEST_CARD_FEATURES = Object.freeze({
     tg_knots_week: 'storyWeavers',
+    tg_last_win: 'storyWeavers',
     quiz_champion_week: 'quizOfTheWeek',
     oaths_kept_month: 'heroCampfire',
     starfall_waiting: 'scholarScroll',
@@ -63,6 +67,18 @@ async function cached(key, ms, loader) {
     const value = await loader();
     cache.set(key, { at: Date.now(), value });
     return value;
+}
+
+let lastWinTurn = Math.floor(Math.random() * 4);
+
+/** The class's open story. It is only live while the Training Grounds are open, so read it once otherwise. */
+function storyOf(classId) {
+    const live = state.get('currentStoryData') || {};
+    if (Object.hasOwn(live, classId)) return live[classId];
+    return cached(`story:${classId}`, 5 * 60 * 1000, async () => {
+        const snap = await getDoc(doc(db, `${PUBLIC_DATA_PATH}/story_data`, classId)).catch(() => null);
+        return snap?.exists() ? snap.data() : null;
+    });
 }
 
 function classById(classId) {
@@ -111,20 +127,22 @@ function knotsHtml(tied) {
 // ─── Cards ──────────────────────────────────────────────────────────────────
 
 /** Training Grounds: rounds won this week per game, and the knots tied toward the next bonus star. */
-function trainingKnotsWeek(classId, now = new Date()) {
+async function trainingKnotsWeek(classId, now = new Date()) {
     const cls = classById(classId);
     if (!cls) return null;
     const weekStart = startOfWeek(now);
-    const storyRounds = Number(state.get('currentStoryData')?.[classId]?.storyAdditionsCount) || 0;
+    const story = await storyOf(classId);
+    const pages = await cached(`pages:${classId}`, 5 * 60 * 1000, async () => {
+        const { readStoryPages } = await import('../features/trainingGrounds/storyPages.js');
+        return readStoryPages(classId, weekStart).catch(() => []);
+    });
     let weekTotal = 0;
     const tiles = TRAINING_GAME_KEYS.map((key) => {
-        const game = TRAINING_GAMES[key];
-        if (key === 'story') return { game, rounds: storyRounds, week: null };
-        const saved = normalizeGameState(key, cls.trainingGrounds?.[key]);
-        const days = new Set(saved.log.filter((entry) => entry?.ok).map((entry) => toDate(entry.date))
+        const { game, rounds, wins } = trainingProgress(key, { games: cls.trainingGrounds, story, pages });
+        const days = new Set(wins.map((win) => toDate(win.date))
             .filter((d) => d && d >= weekStart && d <= now).map((d) => d.toDateString()));
         weekTotal += days.size;
-        return { game, rounds: saved.rounds, week: days.size };
+        return { game, rounds, week: days.size };
     });
     if (!weekTotal && !tiles.some((t) => t.rounds > 0)) return null;
     const nextStar = tiles.filter((t) => knotsTied(t.rounds) === 1).map((t) => t.game.short);
@@ -138,10 +156,25 @@ function trainingKnotsWeek(classId, now = new Date()) {
                     <b>${esc(t.game.short)}</b>
                     <small>${esc(t.game.skillLabel)}</small>
                     ${knotsHtml(knotsTied(t.rounds))}
-                    ${t.week !== null ? `<em>${t.week ? `${t.week} this week` : 'not yet'}</em>` : ''}
+                    <em>${t.week ? `${t.week} this week` : 'not yet'}</em>
                 </div>`).join('')}
             </div>
             <p class="sc-text">${nextStar.length ? `One more won round in <b>${esc(nextStar.join(', '))}</b> brings a bonus star!` : 'Two won rounds tie two knots, and two knots bring a bonus star.'}</p>`
+    };
+}
+
+/** What the class last did in one of the four games; each game that has a win takes its turn. */
+async function trainingLastWin(classId) {
+    const cls = classById(classId);
+    if (!cls) return null;
+    const found = latestWins({ games: cls.trainingGrounds, story: await storyOf(classId) });
+    if (!found.length) return null;
+    const { game, win } = found[lastWinTurn++ % found.length];
+    return {
+        sigil: game.emoji,
+        title: game.name,
+        html: `<p class="sc-quote">${esc(win.note)}</p>
+            <p class="sc-sub">Our last win in the Training Grounds · ${esc(game.skillLabel)}</p>`
     };
 }
 
@@ -493,6 +526,7 @@ export async function hydrateQuestCard(baseType, classId) {
     if (CLASS_QUEST_CARDS.includes(baseType) && !classId) return null;
     switch (baseType) {
         case 'tg_knots_week': return trainingKnotsWeek(classId);
+        case 'tg_last_win': return trainingLastWin(classId);
         case 'quiz_champion_week': return quizChampionWeek(classId);
         case 'oaths_kept_month': return oathsKeptMonth(classId);
         case 'realm_journal_month': return realmJournalMonth(classId);

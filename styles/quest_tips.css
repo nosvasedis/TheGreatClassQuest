@@ -494,7 +494,7 @@
 .qtip--calendar .qtip__head { font-family: var(--gcq-font-display, 'Fredoka', sans-serif); color: #b91c1c !important; }
 .qtip--calendar .qtip__key { background: #f3f4f6; border-color: #d1d5db; color: #111827; }
 
-/* ---------- Story (Ideas tab, Story Weavers): twilight violet with a shimmering edge ---------- */
+/* ---------- Training Grounds and its windows: twilight violet with a shimmering edge ---------- */
 .qtip--story {
     --qtip-bg: #2e1065;
     --qtip-fg: #f5f3ff;

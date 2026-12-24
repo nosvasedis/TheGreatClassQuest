@@ -20,12 +20,13 @@ import { renderFamiliarSprite } from '../../../../features/familiars.js';
 import {
   annotateStandingsChanges,
   buildStandingsSnapshot,
-  playStandingsChanges,
+  earlierStandings,
   renderHeroRoleBadgesHtml,
   renderHeroTraitsHtml,
   renderStandingsHeraldHtml,
   renderStandingsSectionHtml
 } from '../../../../ui/tabs/heroStandings.js';
+import { earlierBoardHtml, enterStandings } from '../../../../ui/tabs/heroStandingsMotion.js';
 
 function badge(guildId, size = 'w-8 h-8') {
   return getGuildBadgeHtml(guildId, size)
@@ -245,10 +246,12 @@ export function showHerosChallenge(mode = 'class') {
   }
   const moved = annotateStandingsChanges(sections, earlier, mode === 'replay' ? earlier : null);
   list.className = 'hcs-list';
-  list.innerHTML = renderStandingsHeraldHtml(sections, { byClass: view === 'class' })
-    + sections.map((sec, i) => renderStandingsSectionHtml(sec, { monthName: 'August', metric: 'monthly', delayIndex: i })).join('');
-  if (mode === 'replay' && moved) playStandingsChanges(list, sections);
-  else list.classList.add('hcs-list--settled');
+  const board = (shown) => renderStandingsHeraldHtml(sections, { byClass: view === 'class' })
+    + shown.map((sec) => renderStandingsSectionHtml(sec, { monthName: 'August', metric: 'monthly' })).join('');
+  if (mode === 'replay' && moved) {
+    list.innerHTML = earlierBoardHtml(board(earlierStandings(sections)), sections);
+    enterStandings(list, { quick: true, next: board(sections) });
+  } else list.innerHTML = board(sections);
 }
 
 export function hideHerosChallenge() {

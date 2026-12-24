@@ -7,6 +7,8 @@
 /* ─── Board ───────────────────────────────────────────────────────────────── */
 
 .hcs-board {
+    /* The board slides its own content when a line appears above it. */
+    overflow-anchor: none;
     max-width: 56rem;
     margin: 0 auto;
     padding: 0 1rem 2.5rem;
@@ -60,7 +62,7 @@
     color: #fff;
     background: linear-gradient(90deg, #4c1d95, #7c3aed 55%, #a21caf);
     box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.65), 0 12px 26px -12px rgba(76, 29, 149, 0.65);
-    animation: hcs-herald-in 0.7s cubic-bezier(0.22, 1.3, 0.36, 1) 0.15s both;
+    animation: hcs-herald-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .hcs-herald__horn {
@@ -98,8 +100,7 @@
 }
 
 @keyframes hcs-herald-in {
-    from { opacity: 0; transform: translateY(-10px) scale(0.92); }
-    to { opacity: 1; transform: none; }
+    from { opacity: 0; transform: translateY(-10px); }
 }
 
 @keyframes hcs-horn {
@@ -1339,7 +1340,6 @@
     font-size: 0.80rem;
     font-weight: 900;
     line-height: 1.2;
-    transition: opacity 0.4s ease, scale 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
 .hcs-move--up {
@@ -1368,7 +1368,6 @@
     background: linear-gradient(180deg, #fef08a, #f59e0b);
     box-shadow: 0 0 0 1.5px #fff, 0 3px 8px rgba(180, 83, 9, 0.4);
     animation: hcs-gain-float 2.6s ease-in-out infinite;
-    transition: opacity 0.4s ease, scale 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
 .hcs-figure__stars .hcs-gain {
@@ -1376,104 +1375,15 @@
     right: -1.35rem;
 }
 
-/* ─── The show: entrance ──────────────────────────────────────────────────── */
-
-.hcs-list--enter .hcs-section__head {
-    animation: hcs-rise-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms);
-}
-
-.hcs-list--enter .hcs-podium {
-    animation: hcs-fade-in 0.6s ease-out both;
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 60ms);
-}
-
-.hcs-list--enter .hcs-pedestal {
-    animation: hcs-ped-grow 0.7s cubic-bezier(0.22, 1.2, 0.36, 1) both;
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 140ms);
-}
-
-.hcs-list--enter .hcs-figure {
-    animation: hcs-figure-rise 0.8s cubic-bezier(0.22, 1.25, 0.36, 1) both;
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 380ms + min(var(--k, 0), 10) * 70ms);
-}
-
-.hcs-list--enter .hcs-spot--gold .hcs-figure { animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 560ms + min(var(--k, 0), 10) * 70ms); }
-.hcs-list--enter .hcs-spot--bronze .hcs-figure { animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 250ms + min(var(--k, 0), 10) * 70ms); }
-
-.hcs-list--enter .hcs-podium__banner {
-    animation: hcs-rise-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 700ms);
-}
-
-.hcs-list--enter .hcs-row {
-    animation: hcs-rise-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 300ms + min(var(--hcs-i, 0), 16) * 45ms);
-}
-
-.hcs-list--enter .hcs-road__fill {
-    animation: hcs-power-grow 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 600ms + min(var(--hcs-i, 0), 16) * 45ms);
-}
-
-/* ─── The show: rank changes ─────────────────────────────────────────────── */
-
-.hcs-list--replay .hcs-move,
-.hcs-list--replay .hcs-gain {
-    opacity: 0;
-    scale: 0.4;
-}
-
-.hcs-list--counting .hcs-gain {
-    opacity: 1;
-    scale: 1;
-}
-
-.hcs-list--settled .hcs-move,
-.hcs-list--settled .hcs-gain {
-    opacity: 1;
-    scale: 1;
-}
-
-.hcs-list--replay:not(.hcs-list--counting) .hcs-road__fill {
-    transform: scaleX(var(--hcs-power-from));
-    transition: none;
-}
-
-.hcs-list--replay .hcs-newcomer {
-    animation: hcs-rise-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1.35s both;
-}
+/* ─── Stars ticking up, climbers landing ─────────────────────────────────── */
 
 .hcs-ticking .hcs-count {
     display: inline-block;
     animation: hcs-tick 1s ease-out;
 }
 
-.hcs-row.hcs-climbing,
 .hcs-row.hcs-landed {
     z-index: 3;
-}
-
-.hcs-row.hcs-climbing {
-    box-shadow: 0 0 0 2px #fbbf24, 0 18px 40px -12px rgba(245, 158, 11, 0.65);
-}
-
-.hcs-row.hcs-falling {
-    z-index: 1;
-    opacity: 0.88;
-}
-
-.hcs-figure.hcs-climbing {
-    z-index: 3;
-    filter: drop-shadow(0 0 16px rgba(253, 224, 71, 0.8));
-}
-
-.hcs-gliding {
-    transition: transform 1.05s cubic-bezier(0.3, 1.2, 0.4, 1), opacity 0.6s ease, box-shadow 0.6s ease !important;
-}
-
-.hcs-row.hcs-gliding.hcs-climbing {
-    scale: 1.02;
 }
 
 .hcs-row.hcs-landed::after {
@@ -1482,49 +1392,10 @@
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    background: linear-gradient(100deg, transparent 25%, rgba(253, 224, 71, 0.55) 50%, transparent 75%) no-repeat;
-    background-size: 220% 100%;
-    animation: hcs-land-sweep 1.3s ease-out forwards;
-}
-
-.hcs-figure.hcs-landed .hcs-figure__ring {
-    animation: hcs-ring-flare 1.3s ease-out;
-}
-
-.hcs-spot--gold .hcs-figure.hcs-landed .hcs-figure__ring {
-    animation: hcs-ring-flare 1.3s ease-out, hcs-spin 9s linear infinite;
-}
-
-.hcs-crowned .hcs-figure__crown {
-    animation: hcs-crown-drop 0.9s cubic-bezier(0.3, 1.5, 0.5, 1) both, hcs-crown-bob 3.2s ease-in-out 0.9s infinite;
-}
-
-.hcs-burst {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    z-index: 5;
-    width: 0;
-    height: 0;
-    pointer-events: none;
-}
-
-.hcs-burst i {
-    position: absolute;
-    width: 11px;
-    height: 11px;
-    margin: -5.5px;
-    background: #fde047;
-    clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
-    filter: drop-shadow(0 0 4px rgba(253, 224, 71, 0.9));
-    animation: hcs-burst-fly 1.2s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
-}
-
-.hcs-burst i:nth-child(even) {
-    background: #fff;
-    width: 7px;
-    height: 7px;
-    margin: -3.5px;
+    background: linear-gradient(100deg, rgba(253, 224, 71, 0.08), rgba(253, 224, 71, 0.26) 50%, rgba(253, 224, 71, 0.08));
+    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.8);
+    opacity: 0;
+    animation: hcs-land-glow 1.2s ease-out;
 }
 
 /* ─── Keyframes ───────────────────────────────────────────────────────────── */
@@ -1543,12 +1414,6 @@
 @keyframes hcs-crown-bob {
     0%, 100% { transform: translateY(0) rotate(-3deg); }
     50% { transform: translateY(-5px) rotate(3deg); }
-}
-
-@keyframes hcs-crown-drop {
-    0% { opacity: 0; transform: translateY(-60px) rotate(-25deg) scale(1.4); }
-    60% { opacity: 1; }
-    100% { opacity: 1; transform: translateY(0) rotate(-3deg) scale(1); }
 }
 
 @keyframes hcs-twinkle {
@@ -1571,48 +1436,14 @@
     to { opacity: 1; }
 }
 
-@keyframes hcs-ped-grow {
-    from { transform: scaleY(0.05); }
-    to { transform: scaleY(1); }
-}
-
-@keyframes hcs-power-grow {
-    from { transform: scaleX(0); }
-}
-
 @keyframes hcs-tick {
-    0% { scale: 1; color: inherit; }
-    30% { scale: 1.3; color: #f59e0b; }
-    100% { scale: 1; }
+    0%, 100% { scale: 1; }
+    35% { scale: 1.14; }
 }
 
-@keyframes hcs-land-sweep {
-    from { background-position: 130% 0; opacity: 1; }
-    to { background-position: -30% 0; opacity: 0; }
-}
-
-@keyframes hcs-ring-flare {
-    0% { box-shadow: 0 0 22px 2px var(--metal-glow); }
-    35% { box-shadow: 0 0 40px 14px rgba(253, 224, 71, 0.85); }
-    100% { box-shadow: 0 0 22px 2px var(--metal-glow); }
-}
-
-@keyframes hcs-burst-fly {
-    0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(0.3); }
-    70% { opacity: 1; }
-    100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--d))) scale(1) rotate(90deg); }
-}
-
-/* ─── Switching boards: the old board fades, the new one rises in ────────── */
-
-.hcs-list > * {
-    transition: opacity 0.22s ease, translate 0.22s ease;
-}
-
-.hcs-list--leaving > * {
-    opacity: 0;
-    translate: 0 -10px;
-    pointer-events: none;
+@keyframes hcs-land-glow {
+    0%, 100% { opacity: 0; }
+    22% { opacity: 1; }
 }
 
 /* ─── The hero's portrait: emblem, guild crest and familiar on the rim ──────
@@ -1922,70 +1753,6 @@
     22%, 100% { translate: 420% 0; }
 }
 
-/* ─── Entrance: crests stamp, emblems and familiars pop, honours follow ─── */
-
-.hcs-list--enter .hcs-row .hcs-crest,
-.hcs-list--enter .hcs-row .hcs-emblem,
-.hcs-list--enter .hcs-row .hcs-pet {
-    animation: hcs-pin-pop 0.5s cubic-bezier(0.34, 1.6, 0.64, 1) both;
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 560ms + min(var(--hcs-i, 0), 16) * 45ms);
-}
-
-.hcs-list--enter .hcs-row .hcs-emblem { animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 640ms + min(var(--hcs-i, 0), 16) * 45ms); }
-.hcs-list--enter .hcs-row .hcs-pet {
-    animation: hcs-pin-pop 0.5s cubic-bezier(0.34, 1.6, 0.64, 1) both, hcs-pet-bob 3.4s ease-in-out infinite;
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 720ms + min(var(--hcs-i, 0), 16) * 45ms), calc(1.3s - var(--hcs-skip, 0ms));
-}
-
-.hcs-list--enter .hcs-figure .hcs-crest,
-.hcs-list--enter .hcs-figure .hcs-emblem,
-.hcs-list--enter .hcs-figure .hcs-pet {
-    animation: hcs-pin-pop 0.55s cubic-bezier(0.34, 1.6, 0.64, 1) both;
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 1050ms + min(var(--k, 0), 10) * 70ms);
-}
-
-.hcs-list--enter .hcs-figure .hcs-pet {
-    animation: hcs-pin-pop 0.55s cubic-bezier(0.34, 1.6, 0.64, 1) both, hcs-pet-bob 3.4s ease-in-out infinite;
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 1180ms + min(var(--k, 0), 10) * 70ms), calc(1.8s - var(--hcs-skip, 0ms));
-}
-
-.hcs-list--enter .hcs-row__meta > *,
-.hcs-list--enter .hcs-figure__pills > * {
-    animation: hcs-chip-in 0.4s cubic-bezier(0.34, 1.5, 0.64, 1) both;
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 620ms + min(var(--hcs-i, var(--k, 0)), 16) * 45ms);
-}
-
-.hcs-list--enter .hcs-figure__pills > * {
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 1150ms + min(var(--k, 0), 10) * 70ms);
-}
-
-.hcs-list--enter .hcs-row__meta > :nth-child(2),
-.hcs-list--enter .hcs-figure__pills > :nth-child(2) { translate: 0 0; animation-duration: 0.46s; }
-.hcs-list--enter .hcs-row__meta > :nth-child(3),
-.hcs-list--enter .hcs-figure__pills > :nth-child(3) { animation-duration: 0.52s; }
-.hcs-list--enter .hcs-row__meta > :nth-child(n+4),
-.hcs-list--enter .hcs-figure__pills > :nth-child(n+4) { animation-duration: 0.6s; }
-
-.hcs-list--enter .hcs-shield::after {
-    animation: hcs-shield-gleam 0.9s ease-out both;
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 700ms + min(var(--hcs-i, 0), 16) * 45ms);
-}
-
-@keyframes hcs-pin-pop {
-    0% { opacity: 0; scale: 0.2; }
-    100% { opacity: 1; }
-}
-
-@keyframes hcs-chip-in {
-    0% { opacity: 0; translate: -6px 0; scale: 0.8; }
-    100% { opacity: 1; translate: 0 0; scale: 1; }
-}
-
-@keyframes hcs-shield-gleam {
-    from { background-position: 140% 0; }
-    to { background-position: -40% 0; }
-}
-
 .hcs-list--lite .hcs-pet,
 .hcs-list--lite .hcs-road__fill::after {
     animation: none;
@@ -2001,7 +1768,6 @@
     .hcs-row:hover .hcs-row__stars > i {
         animation: none !important;
     }
-    .hcs-list > *,
     .hcs-halo,
     .hcs-shield::after {
         transition: none !important;
@@ -2453,8 +2219,7 @@ body.projector-mode .hcs-row {
     .hcs-herald,
     .hcs-herald__horn,
     .hcs-open-race__crown,
-    .hcs-list--enter *,
-    .hcs-list--replay * {
+    .hcs-section--enter * {
         animation: none !important;
     }
     .hcs-row,
@@ -2837,41 +2602,8 @@ body.projector-mode .hcs-row {
     z-index: 5;
     min-height: 0;
     pointer-events: none;
-    background: transparent;
-    box-shadow: none;
-}
-
-.hcs-seal--floating .hcs-seal__stage {
-    animation: hcs-fade-out 0.4s ease-out both;
-}
-
-.hcs-section--reveal .hcs-section__board .hcs-podium {
-    animation: hcs-fade-in 0.6s ease-out both;
-}
-
-.hcs-section--reveal .hcs-section__board .hcs-pedestal {
-    animation: hcs-ped-grow 0.7s cubic-bezier(0.22, 1.2, 0.36, 1) 0.1s both;
-}
-
-.hcs-section--reveal .hcs-section__board .hcs-figure {
-    animation: hcs-figure-rise 0.8s cubic-bezier(0.22, 1.25, 0.36, 1) 0.32s both;
-}
-
-.hcs-section--reveal .hcs-section__board .hcs-spot--gold .hcs-figure { animation-delay: 0.55s; }
-.hcs-section--reveal .hcs-section__board .hcs-spot--bronze .hcs-figure { animation-delay: 0.2s; }
-
-.hcs-section--reveal .hcs-section__board .hcs-row {
-    animation: hcs-rise-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: calc(0.45s + min(var(--hcs-i, 0), 16) * 45ms);
-}
-
-.hcs-section--reveal .hcs-section__board .hcs-road__fill {
-    animation: hcs-power-grow 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: calc(0.7s + min(var(--hcs-i, 0), 16) * 45ms);
-}
-
-.hcs-section--reveal .hcs-section__board .hcs-open-race {
-    animation: hcs-rise-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+    /* Curtains, frame and glow melt away as one: no empty frame over the stage */
+    animation: hcs-fade-out 0.6s ease-in-out both;
 }
 
 /* ─── Sealing: the curtains sweep shut, the wax stamps down ──────────────── */
@@ -2880,32 +2612,32 @@ body.projector-mode .hcs-row {
     animation: hcs-seal-board-out 0.32s ease-in both;
 }
 
-.hcs-list--enter .hcs-seal__curtain--l,
+.hcs-section--enter .hcs-seal__curtain--l,
 .hcs-seal--closing .hcs-seal__curtain--l {
     animation: hcs-seal-close-l 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.hcs-list--enter .hcs-seal__curtain--r,
+.hcs-section--enter .hcs-seal__curtain--r,
 .hcs-seal--closing .hcs-seal__curtain--r {
     animation: hcs-seal-close-r 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.hcs-list--enter .hcs-seal__valance,
+.hcs-section--enter .hcs-seal__valance,
 .hcs-seal--closing .hcs-seal__valance {
     animation: hcs-seal-valance-drop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.hcs-list--enter .hcs-seal__card,
+.hcs-section--enter .hcs-seal__card,
 .hcs-seal--closing .hcs-seal__card {
     animation: hcs-rise-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.5s both;
 }
 
-.hcs-list--enter .hcs-seal__wax,
+.hcs-section--enter .hcs-seal__wax,
 .hcs-seal--closing .hcs-seal__wax {
     animation: hcs-seal-stamp 0.6s cubic-bezier(0.34, 1.5, 0.64, 1) 0.8s both, hcs-seal-wax-glow 3.2s ease-in-out 1.4s infinite;
 }
 
-.hcs-list--enter .hcs-seal__peek,
+.hcs-section--enter .hcs-seal__peek,
 .hcs-seal--closing .hcs-seal__peek {
     animation: hcs-fade-in 0.4s ease-out 1.2s both;
 }
@@ -3530,41 +3262,9 @@ body.projector-mode .hcs-row {
     outline: none;
 }
 
-/* ─── Entrance: pedestals rise, light falls, heroes land ───────────────── */
-
-.hcs-list--enter .hcs-spot::before {
-    animation: hcs-light-in 0.9s ease-out both;
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 420ms);
-}
-
-.hcs-list--enter .hcs-pedestal__num {
-    animation: hcs-pin-pop 0.55s cubic-bezier(0.34, 1.6, 0.64, 1) both;
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 520ms);
-}
-
-.hcs-list--enter .hcs-figure::after {
-    animation: hcs-pool-in 0.7s ease-out both;
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 500ms + min(var(--k, 0), 10) * 70ms);
-}
-
-@keyframes hcs-figure-rise {
-    0% { opacity: 0; translate: 0 -26px; scale: 0.92; }
-    55% { opacity: 1; translate: 0 4px; scale: 1.02; }
-    78% { translate: 0 -2px; scale: 0.995; }
-    100% { opacity: 1; translate: 0 0; scale: 1; }
-}
-
 @keyframes hcs-rise-in {
     from { opacity: 0; translate: -12px 10px; }
     to { opacity: 1; translate: 0 0; }
-}
-
-@keyframes hcs-light-in {
-    from { opacity: 0; }
-}
-
-@keyframes hcs-pool-in {
-    from { opacity: 0; scale: 0.4 1; }
 }
 
 /* ─── A class picked in the header glows once ───────────────────────────── */
@@ -3590,29 +3290,6 @@ body.projector-mode .hcs-row {
     100% { opacity: 0; }
 }
 
-/* ─── Switching boards: a small compass turns while the next board comes ── */
-
-.hcs-list--leaving::before {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 2.5rem;
-    z-index: 2;
-    width: 2.6rem;
-    height: 2.6rem;
-    margin-left: -1.3rem;
-    border-radius: 50%;
-    border: 3px solid rgba(196, 181, 253, 0.45);
-    border-top-color: #8b5cf6;
-    border-right-color: #fbbf24;
-    opacity: 0;
-    animation: hcs-wait-show 0.3s ease-out 0.28s forwards, hcs-spin 0.9s linear infinite;
-}
-
-@keyframes hcs-wait-show {
-    to { opacity: 1; }
-}
-
 /* ─── Weak machines and calm motion ─────────────────────────────────────── */
 
 .hcs-list--lite .hcs-spot--gold .hcs-figure__portrait::after,
@@ -3625,9 +3302,6 @@ body.projector-mode .hcs-row {
     .hcs-spot--gold .hcs-figure__portrait::after,
     .hcs-section--picked .hcs-section__head::after {
         animation: none !important;
-    }
-    .hcs-list--leaving::before {
-        animation: hcs-wait-show 0.3s ease-out 0.28s forwards;
     }
 }
 
@@ -3918,39 +3592,6 @@ body.projector-mode .hcs-row {
     display: none;
 }
 
-/* Entrance: curtains settle, the valance drops */
-.hcs-list--enter .hcs-podium__curtain--l {
-    animation: hcs-curtain-l 1s cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms);
-}
-
-.hcs-list--enter .hcs-podium__curtain--r {
-    animation: hcs-curtain-r 1s cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms);
-}
-
-.hcs-list--enter .hcs-pedestal__gem {
-    animation: hcs-gem-in 0.6s cubic-bezier(0.34, 1.6, 0.64, 1) both;
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 700ms);
-}
-
-.hcs-list--enter .hcs-pedestal__wreath {
-    animation: hcs-fade-in 0.8s ease-out both;
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 600ms);
-}
-
-@keyframes hcs-curtain-l {
-    from { translate: 40% 0; scale: 1.6 1; transform-origin: left; }
-}
-
-@keyframes hcs-curtain-r {
-    from { translate: -40% 0; scale: 1.6 1; }
-}
-
-@keyframes hcs-gem-in {
-    from { opacity: 0; scale: 0.2; }
-}
-
 .hcs-list--lite .hcs-podium__aurora {
     animation: none;
 }
@@ -4146,11 +3787,6 @@ body.projector-mode .hcs-row {
 .hcs-section__leader--sealed .hcs-section__leader-icon {
     color: #fde68a;
     background: radial-gradient(circle at 35% 30%, #a21caf, #701a75);
-}
-
-.hcs-list--enter .hcs-section__leader {
-    animation: hcs-rise-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: calc(0ms - var(--hcs-skip, 0ms) + var(--hcs-d, 0) * 110ms + 900ms);
 }
 
 @media (max-width: 639px) {
@@ -4444,7 +4080,7 @@ body.projector-mode .hcs-row {
     }
 }
 
-/* ─── Motion: glides, hops and badge effects (ui/tabs/heroStandingsMotion.js) ───
+/* ─── Motion: travel and badge effects (ui/tabs/heroStandingsMotion.js) ───
    Ghosts and sparkles live in one layer over the board, so nothing they do
    shifts the layout or catches a tap. */
 
@@ -4467,18 +4103,10 @@ body.projector-mode .hcs-row {
 }
 
 .hcs-fx-ghost *,
-.hcs-fx-hop,
-.hcs-fx-hop * {
+.hcs-fx-card *,
+.hcs-fx-face * {
     animation: none !important;
     transition: none !important;
-}
-
-.hcs-fx-hidden {
-    opacity: 0 !important;
-}
-
-.hcs-fx-wait {
-    opacity: 0 !important;
 }
 
 /* A hero on the move rides above the others: climbers glow, fallers dim a little. */
@@ -4500,25 +4128,31 @@ body.projector-mode .hcs-row {
     z-index: 2;
 }
 
-/* The flying portrait when a hero steps onto the podium or down from it. */
-.hcs-fx-hop {
-    z-index: 3;
-    display: grid;
-    place-items: center;
+/* The card a hero leaves behind, and the face that travels. */
+.hcs-fx-card,
+.hcs-fx-face {
     will-change: transform, opacity;
 }
 
-.hcs-fx-hop > .hcs-figure__portrait,
-.hcs-fx-hop > .hcs-row__portrait {
+.hcs-fx-card {
+    z-index: 1;
+}
+
+.hcs-fx-card > * {
+    width: 100%;
+    height: 100%;
     margin: 0;
+    box-sizing: border-box;
 }
 
-.hcs-fx-hop--climb {
-    filter: drop-shadow(0 0 14px rgba(253, 224, 71, 0.85)) drop-shadow(0 10px 18px rgba(120, 53, 15, 0.35));
+.hcs-fx-face {
+    z-index: 3;
+    display: grid;
+    place-items: center;
 }
 
-.hcs-fx-hop--fall {
-    filter: drop-shadow(0 0 10px rgba(196, 181, 253, 0.75)) drop-shadow(0 8px 14px rgba(30, 27, 75, 0.35));
+.hcs-fx-face > * {
+    margin: 0;
 }
 
 /* Particles */
@@ -4541,22 +4175,6 @@ body.projector-mode .hcs-row {
     box-shadow: 0 0 6px 1px var(--c, #fde047);
 }
 
-.hcs-fx-p--ember {
-    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-    box-shadow: 0 0 8px 2px var(--c, #fb923c);
-}
-
-.hcs-fx-p--spark {
-    width: 3px !important;
-    border-radius: 2px;
-    box-shadow: 0 0 6px 1px var(--c, #818cf8);
-}
-
-.hcs-fx-p--smoke {
-    border-radius: 50%;
-    background: radial-gradient(circle, var(--c, #d1d5db) 0%, transparent 70%);
-}
-
 .hcs-fx-p--ring {
     background: none;
     border-radius: 50%;
@@ -4567,10 +4185,6 @@ body.projector-mode .hcs-row {
 @media (prefers-reduced-motion: reduce) {
     .hcs-fx-layer {
         display: none;
-    }
-    .hcs-fx-hidden,
-    .hcs-fx-wait {
-        opacity: 1 !important;
     }
 }
 
@@ -4591,11 +4205,13 @@ body.projector-mode .hcs-row {
    row, and a short laptop screen shows the whole podium sooner.
    ========================================================================== */
 
-.hcs-section__head:has(+ .hcs-podium) {
+.hcs-section__head:has(+ .hcs-podium),
+:is(.hcs-section--reveal, .hcs-section--peeked) > .hcs-section__head:has(~ .hcs-section__board > .hcs-podium) {
     z-index: 2;
     margin-bottom: -1.5rem;
 }
-.hcs-section__head + .hcs-podium { padding-top: 4rem; }
+.hcs-section__head + .hcs-podium,
+.hcs-section__board > .hcs-podium { padding-top: 4rem; }
 .hcs-section__name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-wrap: balance; overflow-wrap: anywhere; }
 
 .hcs-section__kicker .hcs-section__mine { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em; text-transform: none; }
@@ -4614,8 +4230,10 @@ body.projector-mode .hcs-row {
     .hcs-section__copy > .hcs-section__facts { grid-column: 2; grid-row: 1 / span 2; flex-wrap: nowrap; margin-top: 0; }
     .hcs-section__crest { width: 3rem; height: 3rem; font-size: 1.6rem; }
     .hcs-section__wreath { inset: -0.62rem; }
-    .hcs-section__head + .hcs-podium { padding-top: 2.6rem; }
-    .hcs-section__head + .hcs-podium:has(> .hcs-podium__banner) { padding-top: 3.1rem; }
+    .hcs-section__head + .hcs-podium,
+    .hcs-section__board > .hcs-podium { padding-top: 2.6rem; }
+    .hcs-section__head + .hcs-podium:has(> .hcs-podium__banner),
+    .hcs-section__board > .hcs-podium:has(> .hcs-podium__banner) { padding-top: 3.1rem; }
     .hcs-section__name { font-size: 1.55rem; line-height: 1.05; }
     .hcs-podium { --floor-h: 1.7rem; }
     .hcs-podium--classic, .hcs-podium--wide {
@@ -4624,4 +4242,82 @@ body.projector-mode .hcs-row {
         .hcs-spot--bronze { --ped-h: 4.1rem; }
         .hcs-figure { gap: 0.25rem; padding-bottom: 0.7rem; }
     }
+}
+
+/* ==========================================================================
+   Entrance (ui/tabs/heroStandingsMotion.js adds .hcs-section--enter while it
+   runs, and .hcs-list--quick when only the board is switched). One gesture per
+   thing: the plate settles, the curtains open, each pedestal rises with its
+   hero on it (bronze, silver, gold), then the rows follow. Badges, emblems and
+   pets are part of their hero and never move on their own.
+   ========================================================================== */
+
+/* Drawn, but its curtain is not up yet */
+.hcs-list--away > * {
+    opacity: 0;
+    transition: none;
+}
+.hcs-list--away .hcs-herald { animation: none; }
+
+.hcs-section--enter { --hcs-pace: 1; }
+.hcs-list--quick .hcs-section--enter,
+.hcs-section--enter.hcs-section--reveal { --hcs-pace: 0.4; }
+
+.hcs-section--enter:not(.hcs-section--reveal) > .hcs-section__head {
+    animation: hcs-enter-settle 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hcs-section--enter:not(.hcs-section--reveal) .hcs-podium {
+    animation: hcs-fade-in 0.45s ease-out both;
+}
+/* Switching boards: the old board melts off a stage that is already there */
+.hcs-list--over .hcs-section--enter:not(.hcs-section--reveal) > .hcs-section__head,
+.hcs-list--over .hcs-section--enter:not(.hcs-section--reveal) .hcs-podium { animation: none; }
+.hcs-section--enter .hcs-open-race {
+    animation: hcs-enter-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}
+
+/* The curtains start drawn and sweep to the sides */
+.hcs-list:not(.hcs-list--quick, .hcs-list--lite) .hcs-section--enter:not(.hcs-section--reveal) :is(.hcs-podium__curtain--l, .hcs-podium__curtain--r) {
+    animation: hcs-curtain-open-l 1.15s cubic-bezier(0.5, 0, 0.12, 1) 0.12s both;
+}
+.hcs-list:not(.hcs-list--quick, .hcs-list--lite) .hcs-section--enter:not(.hcs-section--reveal) .hcs-podium__curtain--r {
+    animation-name: hcs-curtain-open-r;
+}
+
+/* A pedestal and its hero come up together, from below the stage floor */
+.hcs-section--enter .hcs-podium__stage { clip-path: inset(-14rem -4rem 0); }
+.hcs-section--enter .hcs-spot {
+    animation: hcs-enter-stage 0.85s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--hcs-pace) * 480ms) both;
+}
+.hcs-section--enter .hcs-spot--silver { animation-delay: calc(var(--hcs-pace) * 610ms); }
+.hcs-section--enter .hcs-spot--gold { animation-delay: calc(var(--hcs-pace) * 760ms); }
+.hcs-section--enter .hcs-podium__banner {
+    animation: hcs-enter-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--hcs-pace) * 900ms) both;
+}
+
+/* Rows follow, close behind each other */
+.hcs-section--enter .hcs-row {
+    animation: hcs-enter-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--hcs-pace) * 560ms + min(var(--hcs-i, 0), 12) * 45ms);
+}
+
+@keyframes hcs-enter-settle {
+    from { opacity: 0; translate: 0 -14px; }
+}
+
+@keyframes hcs-enter-rise {
+    from { opacity: 0; translate: 0 18px; }
+}
+
+@keyframes hcs-enter-stage {
+    from { opacity: 0; translate: 0 4.5rem; }
+    45% { opacity: 1; }
+}
+
+@keyframes hcs-curtain-open-l {
+    from { transform: scaleX(12); }
+}
+
+@keyframes hcs-curtain-open-r {
+    from { transform: scaleX(-12); }
 }

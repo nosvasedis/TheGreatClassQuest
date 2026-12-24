@@ -688,10 +688,15 @@
     width: 72%;
     height: 72%;
 }
-.greeting-emblem__face svg.gcq-cico {
+.greeting-emblem__face svg.gcq-cico,
+.greeting-emblem__face svg.gcq-hico {
     width: 100%;
     height: 100%;
     filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.2));
+}
+.greeting-emblem__face > svg.gcq-hico {
+    width: 68%;
+    height: 68%;
 }
 @keyframes greeting-emblem-float {
     0%, 100% { transform: translateY(0) rotate(-3deg); }

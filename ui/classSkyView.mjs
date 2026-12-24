@@ -7,6 +7,7 @@
 import { escapeHtml } from '../utils/html.mjs';
 import { clockLabel } from '../features/classSkyCore.mjs';
 import { classLogoHtml } from './classLogoRender.js';
+import { HEADER_ICON_GENERAL } from './headerIcons.mjs';
 
 const STAR = '<svg class="csky-star" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 0 12.4 7.6 20 10 12.4 12.4 10 20 7.6 12.4 0 10 7.6 7.6Z"/></svg>';
 const RING = 2 * Math.PI * 46;
@@ -46,13 +47,14 @@ export function shellHtml() {
         <div class="csky-cloth" aria-hidden="true"><div class="csky-cloth__strip"><span class="csky-cloth__sky"></span></div></div>`;
 }
 
-function medalHtml({ logo, theme, live, progress }) {
+function medalHtml({ id, logo, theme, live, progress }) {
     const ring = live
         ? `<svg class="csky-medal__time" viewBox="0 0 100 100" focusable="false"><circle cx="50" cy="50" r="46"/><circle class="is-done" cx="50" cy="50" r="46" stroke-dasharray="${(RING * progress).toFixed(1)} ${RING.toFixed(1)}"/></svg>`
         : '';
+    const emblem = id ? classLogoHtml(logo) : HEADER_ICON_GENERAL;
     return `<span class="csky-medal ${theme}" aria-hidden="true">
             <i class="csky-medal__string"></i>
-            <span class="csky-medal__face">${ring}<span class="csky-medal__logo">${escapeHtml(logo)}</span></span>
+            <span class="csky-medal__face">${ring}<span class="csky-medal__logo">${emblem}</span></span>
         </span>`;
 }
 
@@ -109,7 +111,7 @@ function tagHtml(tag) {
 export function tileHtml(c, i, current) {
     return `<button type="button" class="csky-tile ${c.theme}${current ? ' is-current' : ''}${c.tag?.kind === 'live' ? ' is-live' : ''}" role="option" aria-selected="${current}"
             data-cs-id="${escapeHtml(c.id)}" data-cs-find="${escapeHtml(c.find)}" data-morph-key="tile-${escapeHtml(c.id)}" title="${escapeHtml(c.name)}" style="--i:${Math.min(i, 12)}">
-            <span class="csky-tile__gem" aria-hidden="true">${classLogoHtml(c.logo)}</span>
+            <span class="csky-tile__gem" aria-hidden="true">${c.id ? classLogoHtml(c.logo) : HEADER_ICON_GENERAL}</span>
             <span class="csky-tile__words">
                 <span class="csky-tile__name">${escapeHtml(c.name)}</span>
                 <span class="csky-tile__meta"><i class="fas ${escapeHtml(c.icon)}" aria-hidden="true"></i>${escapeHtml(c.meta)}</span>

@@ -14,9 +14,9 @@ ${headerTrimHTML}
                     <h1 class="font-title text-2xl text-white sm:text-4xl whitespace-nowrap" ${titleAttr} data-text="Loading...">Loading...</h1>
 ${titleFlourishHTML}
                 </div>
-                <div class="gcq-header-pill gcq-quote gcq-office-pill self-start inline-flex items-center gap-3 rounded-full px-4 py-1.5 mt-2 min-w-0 max-w-full">
+                <div class="gcq-header-pill gcq-quote gcq-office-pill self-start inline-flex items-center rounded-full mt-2 min-w-0 max-w-full">
                     ${pillStarHTML('l')}
-                    <p class="font-title text-sm text-white tracking-wide truncate"><span class="gcq-office-pill__eyebrow">School Office</span><span class="gcq-office-pill__dot" aria-hidden="true">·</span><span ${subtitleAttr}></span></p>
+                    <p class="gcq-quote__text truncate"><span class="gcq-office-pill__eyebrow">School Office</span><span class="gcq-office-pill__dot" aria-hidden="true">·</span><span ${subtitleAttr}></span></p>
                     ${pillStarHTML('r')}
                 </div>
             </div>

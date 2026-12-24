@@ -11,6 +11,7 @@ import {
     HEADER_ICON_GEAR,
     HEADER_ICON_GENERAL,
     HEADER_ICON_PROJECTOR,
+    HEADER_ICON_QUILL,
     HEADER_ICON_WAND,
     HEADER_ICON_WATCH,
 } from '../../ui/headerIcons.mjs';
@@ -178,9 +179,13 @@ ${headerTrimHTML}
 ${titleFlourishHTML}
                 </div>
                 <div id="header-quote-container"
-                    class="gcq-header-pill gcq-quote hidden self-start md:inline-flex items-center gap-3 rounded-full px-4 py-1.5 mt-2">
+                    class="gcq-header-pill gcq-quote hidden self-start md:inline-flex items-center rounded-full mt-2">
                     ${pillStarHTML('l')}
-                    <p id="header-quote-text" class="font-title text-sm text-white tracking-wide">Loading wisdom...</p>
+                    <span class="gcq-quote__track">
+                        <p id="header-quote-text" class="gcq-quote__text">Loading wisdom...</p>
+                        <i class="gcq-quote__inkspark" aria-hidden="true"></i>
+                        <span class="gcq-quote__writer" aria-hidden="true">${HEADER_ICON_QUILL}</span>
+                    </span>
                     ${pillStarHTML('r')}
                 </div>
             </div>

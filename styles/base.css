@@ -123,13 +123,9 @@ body {
     user-select: none;
 }
 
-/* Header quote & office eyebrow sit directly on the sky; class-picker label uses warm header ink */
+/* Header quote, office label & class-picker label all use warm ink inside their matched trays */
 #header-quote-text,
-.gcq-office-pill p {
-    text-shadow:
-        0 1px 3px color-mix(in srgb, var(--gcq-hdr-shadow-tone) 68%, transparent),
-        0 3px 10px color-mix(in srgb, var(--gcq-hdr-shadow-tone) 38%, transparent);
-}
+.gcq-office-pill p,
 #header-class-selector-text {
     color: var(--gcq-hdr-ink);
     text-shadow: none;

@@ -19,6 +19,7 @@ import { charmHtml } from './homeCharms.mjs';
 import { canTurnHome, glide, turnHome } from './homeTurn.js';
 import { currentLandHtml, currentCardLandHtml, syncVillage, wakeVillage } from './homeScene.js';
 import { wakeDiaryText } from '../ui/diaryPageLive.js';
+import { writeQuoteWithQuill } from '../ui/quoteWriter.js';
 import { getChronicleExtraPages } from './homeChronicleContext.js';
 import { callGeminiApi } from '../api.js';
 import { canUseFeature } from '../utils/subscription.js';
@@ -206,19 +207,13 @@ function startHomeQuestTimerTicker() {
 function updateHeaderQuote(quote) {
     const container = document.getElementById('header-quote-container');
     const textEl = document.getElementById('header-quote-text');
-    if (container && textEl) {
-        const wasShown = !container.classList.contains('hidden');
-        if (textEl.innerText !== quote) {
-            textEl.innerText = quote;
-            // A new saying fades in with a soft rise (styles/header_flourish.css).
-            if (wasShown) {
-                textEl.classList.remove('gcq-quote-new');
-                void textEl.offsetWidth;
-                textEl.classList.add('gcq-quote-new');
-            }
-        }
-        container.classList.remove('hidden');
-    }
+    if (!container || !textEl) return;
+    const clean = String(quote || '').trim();
+    const wasShown = !container.classList.contains('hidden');
+    const prev = container.dataset.quote ?? (wasShown ? textEl.textContent.trim() : '');
+    const changed = prev !== clean;
+    if (!changed && wasShown) return;
+    writeQuoteWithQuill(container, textEl, clean, { animate: changed || !wasShown });
 }
 
 // --- 2. MAIN RENDER ---

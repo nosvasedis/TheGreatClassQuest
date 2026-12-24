@@ -18,7 +18,7 @@ One purple and gold board at the top holds everything you need: the month and **
 - **The final lesson of the month is sealed.** On a class's last lesson of the month the board hides its standings behind a curtain and a wax seal (**The standings are sealed**), so the Ceremony at the next lesson keeps its surprise. Cancellations, one-off lessons and school breaks are taken into account. The eye button lets you peek on your own; **Seal again** closes it.
 - **Monthly Stars** / **Total Stars**
 
-Each class opens on a **podium**: a velvet stage where the top three stand on gold, silver and bronze pedestals, with a crown over first place and how far they lead. Only heroes with stars stand on it; before anyone has a star, the class shows an open-race note instead. Everyone else follows in rows with a rank shield, a bar showing their stars against the leader, and how many stars they need to catch the hero above.
+Each class opens on a **podium**: a wide theatre stage in front of a night arena, where the top three stand on broad gold, silver and bronze steps marked with the Sun, the Moon and a Star, with a crown over first place and how far they lead. Only heroes with stars stand on it; before anyone has a star, three empty steps wait under the crown. Everyone else follows in rows with their rank on a pennant in their guild's colour, a road with a star showing their stars against the leader, and how many stars they need to catch the hero above.
 
 Each hero can show: avatar, name, stars, Gold, **Familiar** (Elite), guild emblem, Hero Path title, a coloured **aura** from Hero Path level 3, **Reigning Prodigy** crown from last month, and **Guild Champion** / top-hero marks when those titles apply.
 

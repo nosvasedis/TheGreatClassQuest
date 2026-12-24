@@ -269,7 +269,11 @@ function takeAway(cloud) {
     if (at >= 0) clouds.splice(at, 1);
     if (!cloud.root.isConnected) return;
     cloud.root.remove();
-    if (!clouds.length) delete stage().dataset.tabCloud;
+    if (!clouds.length) {
+        delete stage().dataset.tabCloud;
+        sayGone?.();
+        sayGone = null;
+    }
     cloud.moves.forEach((animation) => animation.cancel());
     cloud.root.classList.remove('is-open');
     if (cloud.key === art?.key) spare = { key: cloud.key, width: cloud.width, height: cloud.height, root: cloud.root, layers: cloud.layers, light: cloud.light, badge: cloud.badge };
@@ -282,6 +286,12 @@ let sayOpening = null;
 
 /** Resolves when no cloud hides the page: at once, or as the cloud starts to open. */
 export const whenCloudOpens = () => opening;
+
+let gone = Promise.resolve();
+let sayGone = null;
+
+/** Resolves when the last cloud has left the page: at once when there is none. */
+export const whenCloudsGone = () => gone;
 
 /** True while a cloud hides the page or is on its way over it. */
 export const isTabCloudCovering = () => stage()?.dataset.tabCloud === 'closing';
@@ -302,6 +312,7 @@ export async function playTabCloud({ tabId, side, arrive }) {
     const cloud = Object.assign(buildCloud(), { side, arrive, phase: 'in', moves: [] });
     tint(cloud, tabId);
     clouds.push(cloud);
+    if (!sayGone) gone = new Promise((resolve) => { sayGone = resolve; });
     if (!sayOpening) opening = new Promise((resolve) => { sayOpening = resolve; });
     stage().dataset.tabCloud = 'closing';
     holder().append(cloud.root);

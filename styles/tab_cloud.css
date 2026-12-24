@@ -1,9 +1,10 @@
 /* Changing tab: the coloured cloud that closes over the page and opens with the new tab
-   (ui/tabCloud.js draws and moves it). The header and the bottom bar stay above it. */
+   (ui/tabCloud.js draws and moves it). It passes over the header too; only the bottom bar stays
+   above it. Windows (70 and up) stay above both. */
 .tab-cloud {
     position: fixed;
     inset: 0;
-    z-index: 45;
+    z-index: 64;
     overflow: hidden;
     contain: strict;
     /* While the page is hidden nothing under the cloud can be pressed by accident. */
@@ -42,6 +43,6 @@
     font-size: 3.6rem;
 }
 
-/* The Award sky lifts the page above the header while it folds away (styles/nav.css):
-   the cloud still has to pass over the page and under the header. */
-#app-screen.award-sky-active[data-tab-cloud] > main { z-index: 40; }
+/* !important: the bar's and the dock's own places under the Award sky are (styles/nav.css). */
+#app-screen[data-tab-cloud] #bottom-nav-bar,
+#app-screen[data-tab-cloud] #m-teacher-dock { z-index: 66 !important; }

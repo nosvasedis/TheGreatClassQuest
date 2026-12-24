@@ -105,3 +105,16 @@ test('the old sideways slide is gone, and the Quest Remote waits for the cloud',
     assert.match(remote, /showTab\(tab, \{ quiet: !inView \}\)/);
     assert.match(source('ui/tabCloud.js'), /dataset\.qrIgnore/);
 });
+
+test('the cloud passes over the header, under the bottom bar and every window', () => {
+    const css = source('styles/tab_cloud.css');
+    const cloud = Number(/\.tab-cloud \{[^}]*z-index: (\d+)/.exec(css)[1]);
+    const bar = Number(/#bottom-nav-bar,[^}]*z-index: (\d+)/.exec(css)[1]);
+    const header = Number(/#award-header-atmosphere \{[^}]*z-index: (\d+)/.exec(source('styles/nav.css'))[1]);
+    assert.ok(header < cloud && cloud < bar && bar < 70);
+});
+
+test('the Award sky folds back only after the clouds have gone', () => {
+    const nav = source('ui/tabs/navigation.js');
+    assert.match(nav, /whenCloudsGone\(\)\.then\(\(\) => \{[^}]*syncAwardImmersiveSky/);
+});

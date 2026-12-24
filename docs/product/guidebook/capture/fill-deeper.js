@@ -20,6 +20,7 @@ import '../../../../styles/training_council.css';
 import '../../../../styles/story.css';
 import { emblemSvg, placeHtml } from '../../../../features/trainingGrounds/places.mjs';
 import { milestoneHtml } from '../../../../features/trainingGrounds/bits.mjs';
+import { milestoneHtml as storyMilestoneHtml } from '../../../../features/storyWeaverView.js';
 import { mapStageHtml } from '../../../../features/trainingGrounds/mapView.mjs';
 import { councilStageHtml } from '../../../../features/trainingGrounds/councilView.mjs';
 import { hoardStageHtml } from '../../../../features/trainingGrounds/hoardView.mjs';
@@ -159,6 +160,17 @@ const TRAINING_BOARDS = {
   hoard: () => hoardStageHtml({ phase: 'vault', league: 'B', lit: 3, vaultNo: 2, vaultName: 'The Moonstone Vault', mode: 'auto', themeId: '', themes: [], modes: [], settings: { count: 7, watchSeconds: 10 } })
 };
 
+/** A drawn stand-in for the page picture the app paints: a lantern over a harbour at night. */
+const HARBOUR_PICTURE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 390">
+<defs><linearGradient id="n" x2="0" y2="1"><stop stop-color="#1d1b52"/><stop offset="1" stop-color="#7a4f9a"/></linearGradient>
+<radialGradient id="g"><stop stop-color="#ffe9a3"/><stop offset=".35" stop-color="#ffc85a" stop-opacity=".55"/><stop offset="1" stop-color="#ffc85a" stop-opacity="0"/></radialGradient></defs>
+<path fill="url(#n)" d="M0 0h520v390H0z"/><g fill="#fff6d6"><circle cx="60" cy="50" r="3"/><circle cx="130" cy="96" r="2"/><circle cx="236" cy="40" r="3"/><circle cx="300" cy="104" r="2"/><circle cx="470" cy="60" r="3"/><circle cx="430" cy="130" r="2"/></g>
+<path fill="#3b2f6e" d="M0 250q70-60 150-34t160-10 210 26v60H0z"/>
+<g><path fill="#f4d9b0" d="M36 208h58v62H36z"/><path fill="#c8465a" d="m26 210 39-34 39 34z"/><path fill="#e7bd8c" d="M110 194h52v76h-52z"/><path fill="#2f8f83" d="m100 196 36-34 36 34z"/><path fill="#ffd66e" d="M56 226h18v20H56zM126 214h18v20h-18z"/></g>
+<path fill="#23457f" d="M0 268h520v122H0z"/><path fill="none" stroke="#5f8fca" stroke-width="5" stroke-linecap="round" d="M40 312q20-10 40 0t40 0M210 352q20-10 40 0t40 0M420 320q18-9 36 0t36 0"/>
+<circle cx="356" cy="168" r="140" fill="url(#g)"/><path fill="#6b4226" d="M350 60h12v52h-12zM346 214h20v64h-20z"/><path fill="#8a5a33" d="M318 204h76v14h-76zM326 112h60l-10-18h-40z"/><path fill="#ffe08a" stroke="#8a5a33" stroke-width="6" d="M330 114h52v90h-52z"/><path fill="#ff9d3c" d="M356 134q24 30 0 54-24-24 0-54z"/>
+<path fill="#ffd97a" opacity=".5" d="M330 290h52l22 90h-96z"/><path fill="#a5562f" d="M168 292h124l-22 38h-80z"/><path fill="#5b2f1c" d="M226 214h7v80h-7z"/><path fill="#fff3d9" d="m238 220 50 62h-50z"/><circle cx="204" cy="274" r="12" fill="#f0c096"/><path fill="#2f8f83" d="M190 292q14-16 28 0z"/><path fill="#ffce4f" d="M188 268h32l-8-13h-16z"/></svg>`;
+
 export function showTrainingGame(key = 'map') {
   startShow();
   const tab = document.getElementById('reward-ideas-tab');
@@ -171,7 +183,7 @@ export function showTrainingGame(key = 'map') {
   tab.querySelectorAll('.tg-below, .tg-desk').forEach((el) => { el.style.display = 'none'; });
   const stage = tab.querySelector(`[data-tg-stage="${key}"]`);
   if (!stage.querySelector(':scope > .tg-place')) stage.insertAdjacentHTML('afterbegin', placeHtml(key));
-  stage.querySelector('[data-tg-slot="milestone"]').innerHTML = milestoneHtml(key, 3);
+  stage.querySelector('[data-tg-slot="milestone"]').innerHTML = key === 'story' ? storyMilestoneHtml(3) : milestoneHtml(key, 3);
   document.getElementById('tg-head-wins').textContent = '12 wins';
   document.getElementById('tg-head-class').textContent = 'Starlight A';
   document.getElementById('tg-head-logo').textContent = '🚀';
@@ -181,7 +193,13 @@ export function showTrainingGame(key = 'map') {
   }
   document.getElementById('story-weavers-placeholder').classList.add('hidden');
   document.getElementById('story-weavers-main-content').classList.remove('hidden');
-  document.getElementById('story-weavers-text').textContent = 'The luminous lantern woke the harbour, and even the shyest fisher found a sentence to add.';
+  document.getElementById('story-weavers-text').innerHTML = 'The <mark class="sw-word-mark">luminous</mark> lantern woke the harbour, and even the shyest fisher found a sentence to add.';
+  const image = document.getElementById('story-weavers-image');
+  image.src = `data:image/svg+xml,${encodeURIComponent(HARBOUR_PICTURE)}`;
+  image.classList.remove('hidden');
+  document.getElementById('story-weavers-image-placeholder').classList.add('hidden');
+  document.getElementById('story-weavers-word-ribbon-text').textContent = 'luminous';
+  document.getElementById('story-weavers-word-ribbon').classList.remove('hidden');
 }
 
 export function hideTrainingGame() {

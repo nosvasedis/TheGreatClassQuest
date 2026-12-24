@@ -98,7 +98,7 @@ export const LOADING_TIPS = Object.freeze([
     'Story Weavers trains Creativity. The class writes a tale together, page by page.',
     'The Round Table trains Respect. Pass the Speaking Stone and let nobody interrupt.',
     'The Vanishing Hoard trains Focus. Spot what the thieving magpie changed!',
-    'Every win in a Training Grounds game ties a knot on that game’s rope.',
+    'The first win of the day in a Training Grounds game ties a knot on its rope.',
     'Every second knot offers the class half a bonus star in that skill.',
     'Not sure how a Training Grounds game works? Tap the ? beside its name.',
 

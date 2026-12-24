@@ -46,6 +46,7 @@ import { rankForLevel } from './questRanksCore.mjs';
 import { rankCrestSvg } from './questRankCrest.mjs';
 import { planJourney, shareAt } from './questWorld/journeyPlan.mjs';
 import { lastSeen, raceStory, rememberSeen, whatHappened } from './questWorld/raceMemory.mjs';
+import { whenCloudOpens } from '../ui/tabCloud.js';
 
 /** League map HTML path: use tab-precomputed stars/goal when present (avoids re-scanning students/scores). */
 function resolveLeagueMapMetrics(c) {
@@ -2156,7 +2157,8 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
         updateMotionState();
         // A scroll about to open is brought to the middle of the page first.
         if (!offscreen && !revealPromise && root.dataset.scroll !== 'open') centreScrollInView();
-        if (!offscreen) artReady.then(unrollScroll).then(startJourney);
+        // Not behind the tab's cloud: the scroll opens as the cloud parts, if the tab is still the one on show.
+        if (!offscreen) artReady.then(whenCloudOpens).then(() => (offscreen ? null : unrollScroll().then(startJourney)));
     }, { threshold: 0.08 });
     intersectionObserver.observe(root);
 

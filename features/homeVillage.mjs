@@ -82,6 +82,14 @@ export function villageLessonsHtml(rows, mineIds = new Set()) {
 /** The sails turn on the realm's windmill (their place in the picture: styles/home_village.css). */
 const SAILS = `<span class="hv-sails"></span>`;
 
+const picHtml = (src) => (src ? `<img class="hv-pic" src="${esc(src)}" alt="" decoding="async" loading="lazy" draggable="false">` : '');
+
+/** What lies under Home's cards: the meadow, laid on `times` more times for a long page, and the nearest treetops where the page ends. */
+export function villageEarthHtml(footSrc, name, meadowSrc = '', times = 0) {
+    const more = Array.from({ length: times }, (_, i) => `<div class="hv-land" data-hv-land="glade" data-hv-picture="${esc(name)}" style="--i:${i}">${picHtml(meadowSrc)}</div>`).join('');
+    return `${more ? `<div class="hv-more" aria-hidden="true">${more}</div>` : ''}<div class="hv-earth" aria-hidden="true"><div class="hv-land hv-foot" data-hv-land="foot" data-hv-picture="${esc(name)}">${picHtml(footSrc)}</div></div>`;
+}
+
 /** The painted land, behind everything that can be pressed. `src` may be '' until the sky is known. */
 export function villageLandHtml(src, name, view = 'wide') {
     return `<div class="hv-box hv-land" data-hv-land="${view}" data-hv-picture="${esc(name)}">${src ? `<img class="hv-pic" src="${esc(src)}" alt="" decoding="async" fetchpriority="high" draggable="false">` : ''}${view === 'realm' ? SAILS : ''}</div>`;

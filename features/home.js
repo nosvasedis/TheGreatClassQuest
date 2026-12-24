@@ -15,7 +15,9 @@ import { buildRoadPlaqueHtml } from './homeQuestRoadCard.mjs';
 import { villageLessonsHtml, VILLAGE_ROOM } from './homeVillage.mjs';
 import { nextStepHtml, schoolMedalsHtml, toolOrbsHtml, raceCardHtml, storyCardHtml, soonCardHtml, homeworkPageHtml, awardStarsTool, allLessonsHtml, restSignHtml } from './homeVillageView.mjs';
 import { noteHtml } from './homeNotes.mjs';
-import { currentVillageHtml, syncVillage, wakeVillage } from './homeScene.js';
+import { charmHtml } from './homeCharms.mjs';
+import { canTurnHome, glide, turnHome } from './homeTurn.js';
+import { currentLandHtml, currentCardLandHtml, syncVillage, wakeVillage } from './homeScene.js';
 import { wakeDiaryText } from '../ui/diaryPageLive.js';
 import { getChronicleExtraPages } from './homeChronicleContext.js';
 import { callGeminiApi } from '../api.js';
@@ -265,9 +267,31 @@ export function renderHomeTab({ entrance = false } = {}) {
     }, 100);
 }
 
+let weatherAsked = false;
+function askWeatherQuietly() {
+    if (weatherAsked) return;
+    weatherAsked = true;
+    fetchLiveWeather().then((reading) => { if (reading) applyLiveSky(reading); })
+        .catch(quietly('features/home.js')).finally(() => { weatherAsked = false; });
+}
+
+/** The way to the projector is unpacked while Home is at rest, so the flight never meets an empty land. */
+let portalWarmed = false;
+function warmPortalAtRest() {
+    if (portalWarmed) return;
+    portalWarmed = true;
+    const warm = () => import('../ui/wallpaperPortal.js').then((m) => m.warmPortal()).catch(quietly('features/home.js'));
+    setTimeout(() => ('requestIdleCallback' in window ? window.requestIdleCallback(warm, { timeout: 8000 }) : warm()), 4000);
+}
+
+/** While one view changes into another, live refreshes wait their turn. */
+let homeTurning = false;
+let homeRefreshWaiting = false;
+
 async function executeRenderHome() {
     const container = document.getElementById('home-dashboard-container');
     if (!container) return;
+    if (homeTurning) { homeRefreshWaiting = true; return; }
 
     // --- CONTEXT ---
     const activeClassId = state.get('globalSelectedClassId');
@@ -277,7 +301,10 @@ async function executeRenderHome() {
     // features/liveWeather.js). Only the very first visit, before any reading, fetches.
     const lastReading = getSkyScene() ? getLastSkyReading() : null;
     const skyReading = isWeatherForActiveLocation(lastReading) ? lastReading : null;
-    const weatherData = skyReading || await fetchLiveWeather();
+    // Once Home is drawn nothing waits for the weather service: a late reading melts in by itself.
+    const drawn = !!container.querySelector('.horizons-grid [data-home-weather]');
+    if (!skyReading && drawn) askWeatherQuietly();
+    const weatherData = skyReading || (drawn ? null : await fetchLiveWeather());
 
     // One shared day/night source, so the greeting and the weather card never disagree.
     const dayPartInfo = utils.getCurrentDayPart();
@@ -285,7 +312,7 @@ async function executeRenderHome() {
 
     // --- STEP 2: PAINT THE SKY (header band, Award sky, phone header, Projector) ---
     theme.reading = weatherData;
-    theme.sky = skyReading ? getSkyScene() : applyLiveSky(weatherData);
+    theme.sky = skyReading || drawn ? getSkyScene() : applyLiveSky(weatherData);
     theme.sun = utils.getSolarTimes();
 
     // --- STEP 3: GREETING (same day/night source as the weather card; words in features/homeGreeting.js) ---
@@ -311,8 +338,8 @@ async function executeRenderHome() {
         contentHtml = getGeneralDashboard(theme);
     }
 
-    // DOM Update. A new view (another class, General) or opening the tab redraws the whole
-    // dashboard; a live refresh of the same view only patches the cards that changed, so a
+    // DOM Update. Opening the tab draws the whole dashboard; another view (a class, General)
+    // turns into place (features/homeTurn.js); a live refresh of the same view only patches the cards that changed, so a
     // colleague's stars never make every card replay its entrance (the Home "flashing").
     const isViewChange = currentRenderedViewId !== viewId;
     currentRenderedViewId = viewId;
@@ -322,6 +349,17 @@ async function executeRenderHome() {
     const wrapper = container.firstElementChild;
     if (!isViewChange && !entrance && wrapper?.querySelector('.horizons-grid')) {
         patchHomeDashboard(wrapper, fragment, theme);
+    } else if (!entrance && canTurnHome(wrapper?.querySelector('.hv-page'))) {
+        homeTurning = true;
+        try {
+            await turnHome({
+                page: wrapper.querySelector('.hv-page'), next: fragment.querySelector('.hv-page'),
+                apply: () => patchHomeDashboard(wrapper, fragment, theme)
+            });
+        } finally {
+            homeTurning = false;
+            if (homeRefreshWaiting) { homeRefreshWaiting = false; renderHomeTab(); }
+        }
     } else {
         const fresh = document.createElement('div');
         fresh.className = isViewChange ? 'home-fade w-full h-full' : 'w-full h-full';
@@ -356,7 +394,7 @@ async function executeRenderHome() {
     startHomeSmartLogic();
     startHomeQuestTimerTicker();
     startDayRingClock(container);
-
+    warmPortalAtRest();
 }
 
 /** Classes Home's scripts add for a while (an unfolded Chronicle page, its ink bloom): a patch keeps them. */
@@ -400,6 +438,8 @@ function patchHomeDashboard(wrapper, fragment, theme) {
             // The quiz ticket hangs itself up after each draw (setQuizFooter).
             if (from.id === 'weather-card-footer' && to.id === from.id && from.dataset.quizClass === to.dataset.quizClass) return true;
             if (from.classList.contains('greeting-sky') && to.classList.contains('greeting-sky')) return true;
+            // The land melts from one picture to the next by itself (features/homeScene.js).
+            if (from.hasAttribute('data-hv-land') && to.hasAttribute('data-hv-land')) return true;
             if (keepGreetingPart(from, to)) return true;
             if (from.hasAttribute('data-day-ring') && to.hasAttribute('data-day-ring')) return syncDayRing(from, to);
             return false;
@@ -425,7 +465,7 @@ function getChroniclePageHtml({ kind, index, icon, kicker, kickerAttr = '', body
                     <i class="fas ${icon} ch-page__watermark" aria-hidden="true"></i>
                     <span class="ch-page__ink" aria-hidden="true"></span>
                     <header class="ch-page__head">
-                        <span class="ch-page__badge"><i class="fas ${icon}"></i></span>
+                        <span class="ch-page__badge">${charmHtml(kind, { fallback: `<i class="fas ${icon}"></i>` })}</span>
                         <span class="ch-page__kicker" ${kickerAttr}>${kicker}</span>
                     </header>
                     <div class="ch-page__body" ${bodyAttr}>${body}${detail ? `<div class="chx-more">${detail}</div>` : ''}</div>
@@ -447,6 +487,8 @@ function getChronicleExtraPageHtml(page, index) {
 
 /** "More" stays open or shut through live refreshes; a new view starts shut. */
 let moreToolsOpen = false;
+/** This week's story, folded or told whole. */
+let storyOpen = false;
 function getGeneralDashboard(theme) {
     const now = new Date();
     const home = gatherSchoolHome(now);
@@ -466,8 +508,8 @@ function getGeneralDashboard(theme) {
             </div>
             ${note ? `<div class="hv-wide hv-daynote">${note}</div>` : ''}
             ${lessons.length > VILLAGE_ROOM ? allLessonsHtml(lessons, mineIds) : ''}
-            ${raceCardHtml(home.race)}
-            ${storyCardHtml(home.story, home.storyHtml)}
+            ${raceCardHtml(home.race, { landHtml: currentCardLandHtml() })}
+            ${storyCardHtml(home.story, home.storyHtml, { landHtml: currentCardLandHtml(), open: storyOpen })}
             ${soonCardHtml(home.soon)}`
     });
 }
@@ -521,9 +563,10 @@ function getActiveDashboard(classData, theme) {
 function getLayout(theme, parts) {
     const classId = state.get('globalSelectedClassId');
     const logo = classId ? (state.get('allSchoolClasses').find(c => c.id === classId)?.logo || '✨') : '🏫';
+    const { land, earth } = currentLandHtml();
     return homePageHtml({
         ...parts,
-        part: theme.dayPart, greeting: currentHomeGreeting(), landHtml: currentVillageHtml(),
+        part: theme.dayPart, greeting: currentHomeGreeting(), landHtml: land, earthHtml: earth,
         ringHtml: getDayRingEmblemHtml(escapeHtml(logo)), ribbonHtml: greetingRibbonHtml(),
         weatherHtml: getWeatherCardHtml(theme, theme.sky, { reading: theme.reading, sun: theme.sun }),
         notesHtml: getReminderPills(classId)
@@ -686,6 +729,13 @@ function attachListeners(container) {
     const tray = container.querySelector('#home-more-tools');
     if (tray && firstWiring(tray)) tray.addEventListener('click', (e) => { if (e.target.closest('button')) setMoreTools(false); });
     if (firstWiring(container)) container.addEventListener('keydown', (e) => { if (e.key === 'Escape' && moreToolsOpen) { e.stopPropagation(); setMoreTools(false, { focus: true }); } });
+    const story = container.querySelector('[data-home-story]');
+    if (story && firstWiring(story)) story.addEventListener('click', () => {
+        storyOpen = !storyOpen;
+        story.closest('.hv-card').classList.toggle('is-told', storyOpen);
+        story.setAttribute('aria-expanded', String(storyOpen));
+        story.textContent = storyOpen ? 'Fold the page' : 'Read the whole page';
+    });
     const bounty = container.querySelector('[data-home-bounty]');
     if (bounty && firstWiring(bounty)) bounty.addEventListener('click', () => document.getElementById('bounty-board-container')?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' }));
     const lessons = container.querySelector('[data-home-more-lessons]');
@@ -824,7 +874,7 @@ function setQuizFooter(footer, html, classId) {
     if (!footer.isConnected) return;
     const key = `${classId}:${hashMarkup(html)}`;
     if (footer.dataset.quizKey === key && (footer.firstElementChild || !html)) return;
-    footer.innerHTML = html;
+    glide([...(footer.parentElement?.children || [])].filter((el) => el !== footer), () => { footer.innerHTML = html; });
     footer.dataset.quizKey = key;
     if (!html) return;
     const btn = footer.querySelector('#quiz-week-trigger-btn');

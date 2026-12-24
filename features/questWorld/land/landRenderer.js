@@ -379,7 +379,7 @@ export function createLandRenderer({ canvas = null, marks = null } = {}) {
          * Another land than the Team Quest map, through its own camera (tools/home-art). `plan` has the shape of
          * buildLandPlan(); `sprite` leaves out the ground's maps, the far ranges and the haze.
          */
-        renderPlan(plan, { eye, forward, fov = 24, light = 'day', soft = false, width = 1600, height = 900, detail = 2, shadow = 4096, sprite = false, sun: at = { centre: [0, 8, 8], w: 104, h: 62 }, lights = {}, glow = null }) {
+        renderPlan(plan, { eye, forward, fov = 24, shift = 0, light = 'day', soft = false, width = 1600, height = 900, detail = 2, shadow = 4096, sprite = false, sun: at = { centre: [0, 8, 8], w: 104, h: 62 }, lights = {}, glow = null }) {
             gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
             const scene = {
                 pieces: [
@@ -395,7 +395,8 @@ export function createLandRenderer({ canvas = null, marks = null } = {}) {
             const shone = soft ? overcast(lit) : lit;
             const W = over(width, detail); const H = Math.round((W * height) / width);
             const f = 1 / Math.tan((fov * Math.PI) / 360); const near = 10; const far = 420;
-            const proj = new Float32Array([(f * height) / width, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0]);
+            // `shift` slides the window up or down without tilting the camera, so two pictures can carry one land on.
+            const proj = new Float32Array([(f * height) / width, 0, 0, 0, 0, f, 0, 0, 0, f * shift, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0]);
             const view = mul(proj, lookFrom(eye, norm(forward), [0, 1, 0]));
             const sun = sunMap(scene, shone, Math.min(maxSize, shadow), at);
             let mirror = null;

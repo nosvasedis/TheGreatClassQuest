@@ -11,12 +11,14 @@ import { gatherSchoolHome, gatherClassHome, todaysLessons } from '../features/ho
 import { playSound } from '../audio.js';
 import { buildScheduleDayNoteHtml, formatNextLessonLabel } from '../utils/scheduleEmptyScene.js';
 import { getGreetingSkyHtml, getDayRingEmblemHtml, startDayRingClock, syncDayRing } from '../features/homeGreetingScene.js';
-import { morphInto } from '../utils/domMorph.mjs';
+import { morphChildNodes, morphInto } from '../utils/domMorph.mjs';
 import {
     currentHomeGreeting, greetingTitleInnerHtml, greetingLineInnerHtml, greetingGlintHtml, greetingRibbonHtml,
     playGreetingIntro, followSkyWithGreeting, keepGreetingPart, GREETING_SCRIPT_CLASSES
 } from '../features/homeGreeting.js';
-import { currentVillageHtml, syncVillage, wakeVillage } from '../features/homeScene.js';
+import { charmHtml } from '../features/homeCharms.mjs';
+import { canTurnHome, turnHome } from '../features/homeTurn.js';
+import { currentLandHtml, currentCardLandHtml, syncVillage, wakeVillage } from '../features/homeScene.js';
 import { getSkyScene, getLastSkyReading } from '../features/skyWeatherStage.js';
 import { weatherThemeForReading } from '../features/weatherTheme.js';
 import { getWeatherCardHtml } from '../features/weatherCard.js';
@@ -35,6 +37,7 @@ let minuteTicker = null;
 let lastHtml = '';
 let lastViewKey = null;
 let toolsOpen = false;
+let storyOpen = false;
 
 /**
  * A live refresh of the same view (a colleague's stars, new attendance) patches the cards in
@@ -45,6 +48,7 @@ const MOBILE_HOME_MORPH = {
     keep(from, to) {
         if (from.classList.contains('greeting-sky') && to.classList.contains('greeting-sky')) return true;
         if (from.hasAttribute('data-home-weather') && to.hasAttribute('data-home-weather')) return true;
+        if (from.hasAttribute('data-hv-land') && to.hasAttribute('data-hv-land')) return true;
         if (keepGreetingPart(from, to)) return true;
         if (from.hasAttribute('data-day-ring') && to.hasAttribute('data-day-ring')) return syncDayRing(from, to);
         return false;
@@ -95,7 +99,7 @@ function sceneHtml(kind, logo, stage = '') {
     const { part, isNight } = utils.getCurrentDayPart();
     return `
         <section class="greeting-panel greeting-panel--${part || 'afternoon'} hv hv--${kind}" data-greeting-key="${escapeHtml(words.key)}">
-            ${getGreetingSkyHtml({ landHtml: currentVillageHtml('tall') })}
+            ${getGreetingSkyHtml({ landHtml: currentLandHtml('tall').land })}
             ${greetingGlintHtml()}
             <div class="hv-words">
                 <div class="hv-hello">
@@ -122,7 +126,7 @@ function chronicleHtml(classId, { homework, test, log, logHtml, logDay }) {
     const page = ({ kind, icon, kicker, body, attr = '', extra = '', tab = '', action = '', label }) => `
         <article class="hv-leaf hv-leaf--${escapeHtml(kind)}">
             <button type="button" class="hv-leaf__main" data-m-expand-target aria-expanded="false">
-                <span class="hv-leaf__title"><i class="fas ${escapeHtml(icon)}" aria-hidden="true"></i> ${escapeHtml(kicker)}</span>
+                <span class="hv-leaf__title">${charmHtml(kind, { fallback: `<i class="fas ${escapeHtml(icon)}" aria-hidden="true"></i>` })}<span>${escapeHtml(kicker)}</span></span>
                 <span class="hv-leaf__text"${attr}>${body}</span>${extra ? `<span class="chx-more">${extra}</span>` : ''}
             </button>
             <button type="button" class="hv-leaf__open" ${action ? `data-m-chronicle-action="${escapeHtml(action)}"` : `data-m-quick-tab="${escapeHtml(tab)}"`}>${escapeHtml(label)}</button>
@@ -173,16 +177,20 @@ function renderGeneralView() {
             ${phoneLessonsHtml(home.lessons, home.mineIds)}
             ${toolGridHtml(home.tools, { front: ['plan-today', 'new-class', 'quiz'], open: toolsOpen })}
             ${schoolMedalsHtml(home.numbers)}
-            ${raceCardHtml(home.race)}
-            ${storyCardHtml(home.story, home.storyHtml)}
+            ${raceCardHtml(home.race, { landHtml: currentCardLandHtml() })}
+            ${storyCardHtml(home.story, home.storyHtml, { landHtml: currentCardLandHtml(), open: storyOpen })}
             ${soonCardHtml(home.soon)}
             ${dailyQuoteHtml()}
         </div>`;
 }
 
-function render() {
+/** While one view changes into another, live refreshes wait their turn. */
+let turning = false;
+
+async function render() {
     const container = document.getElementById('home-dashboard-mobile');
     if (!container || !document.body.classList.contains('gcq-mobile')) return;
+    if (turning) { renderMobileHome(); return; }
 
     if (!state.get('allSchoolClasses')) {
         lastHtml = '';
@@ -196,20 +204,29 @@ function render() {
     const viewKey = classData ? `class:${classData.id}` : 'general';
     if (viewKey !== lastViewKey) toolsOpen = false;
 
-    const html = `<div class="hv-page hv-page--phone hv-page--${classData ? 'class' : 'school'}">${classData ? renderClassView(classData) : renderGeneralView()}</div>`;
+    const html = `<div class="hv-page hv-page--phone hv-page--${classData ? 'class' : 'school'}">${currentLandHtml('tall').earth}${classData ? renderClassView(classData) : renderGeneralView()}</div>`;
     wakeVillage();
     if (html === lastHtml) return;
     lastHtml = html;
 
-    if (viewKey === lastViewKey && container.firstElementChild?.classList.contains('hv-page')) {
+    const sameView = viewKey === lastViewKey;
+    lastViewKey = viewKey;
+    const page = container.querySelector(':scope > .hv-page');
+    if (sameView && container.firstElementChild?.classList.contains('hv-page')) {
         morphInto(container, html, MOBILE_HOME_MORPH);
+    } else if (canTurnHome(page)) {
+        const next = document.createElement('template');
+        next.innerHTML = html;
+        turning = true;
+        try {
+            await turnHome({ page, next: next.content.firstElementChild, apply: () => morphChildNodes(container, next.content, MOBILE_HOME_MORPH) });
+        } finally { turning = false; }
     } else {
         container.innerHTML = html;
         playGreetingIntro(container.querySelector('.greeting-panel'));
     }
     followSkyWithGreeting();
     void syncVillage();
-    lastViewKey = viewKey;
     startDayRingClock(container);
 }
 
@@ -228,6 +245,11 @@ function attachHomeListeners() {
             button.setAttribute('aria-expanded', String(toolsOpen));
             const tray = root.querySelector('.hv-tray');
             if (tray) tray.hidden = !toolsOpen;
+        } else if (on('[data-home-story]')) {
+            storyOpen = !storyOpen;
+            button.closest('.hv-card').classList.toggle('is-told', storyOpen);
+            button.setAttribute('aria-expanded', String(storyOpen));
+            button.textContent = storyOpen ? 'Fold the page' : 'Read the whole page';
         } else if (button.dataset.mQuickClass) {
             state.setGlobalSelectedClass(button.dataset.mQuickClass, true);
         } else if (button.dataset.mPeekClass) {
@@ -265,11 +287,7 @@ export function renderMobileHome() {
     }
     if (renderDebounce) clearTimeout(renderDebounce);
     renderDebounce = setTimeout(() => {
-        try {
-            render();
-        } catch (error) {
-            console.warn('Mobile home render failed:', error);
-        }
+        render().catch((error) => console.warn('Mobile home render failed:', error));
     }, 60);
 }
 

@@ -21,6 +21,8 @@ import { villageSrc } from '../features/homeVillageArt.js';
 const FULLSCREEN_WAIT_MS = 800;
 /** A slow connection never holds the button: after this the flight starts with what is there. */
 const PICTURES_WAIT_MS = 1600;
+/** The land the camera flies to: without it there is no flight, only a fade. */
+const LAND_WAIT_MS = 5000;
 
 const FLIGHT_MS = 4400;
 const RETURN_MS = 3900;
@@ -36,7 +38,11 @@ const SCORE = { leave: 0.03, landIn: 0.07, skyIn: 0.02, skyFull: 0.16, change: 0
 /** The pictures overlap by this share of their width; the village fades out within the second. */
 const OVERLAP = 0.15;
 const FADE = 0.105;
-/** How much of the meadow is laid below the pictures' foot (mirrored), for the first moments. */
+/**
+ * Below the village lies its own meadow (tools/home-art/glade.mjs), as on Home; its place and height
+ * are shares of the picture's width. Below the wallpaper's land, a mirrored strip for the first moments.
+ */
+const GLADE = { overlap: 0.04, height: 0.6 };
 const FOOT = 0.45;
 
 // The clock tower rises out of the land when the camera has come to rest, and sinks back first.
@@ -117,11 +123,40 @@ function picture(src) {
     return img;
 }
 
-/** Fetches the flight's pictures ahead of time (the projector button is under the pointer). */
+/** The flight's pictures, kept by address so that they are fetched and unpacked only once. */
+const ready = new Map();
+function readyPicture(src) {
+    if (!ready.has(src)) {
+        const img = picture(src);
+        ready.set(src, img);
+        img.decode().catch(() => ready.delete(src)); // tried again next time
+    }
+    return ready.get(src);
+}
+
+/** Fetches the flight's pictures ahead of time (Home is at rest, or the projector button is under the pointer). */
 export function warmPortal() {
     if (prefersReducedMotion()) return;
     const name = currentVillagePicture();
-    ['realm', 'grove'].forEach((view) => { picture(villageSrc(view, name)).decode?.().catch(quietly('ui/wallpaperPortal.js')); });
+    const views = ['realm', 'grove', 'glade'].map((view) => villageSrc(view, name));
+    [...ready.keys()].forEach((src) => { if (!views.includes(src)) ready.delete(src); });
+    views.forEach(readyPicture);
+}
+
+/** True once the wallpaper's land is there to fly to. */
+const landIsReady = (name) => Promise.race([
+    readyPicture(villageSrc('realm', name)).decode().then(() => true, () => false),
+    wait(LAND_WAIT_MS).then(() => false)
+]);
+
+/** The wallpaper's own land always carries its picture before anything is copied from it. */
+function hangRealm(name) {
+    const land = byId('wall-horizon').firstElementChild;
+    if (land.querySelector('.hv-pic')) return;
+    const img = readyPicture(villageSrc('realm', name)).cloneNode();
+    img.className = 'hv-pic';
+    land.dataset.hvPicture = name;
+    land.prepend(img);
 }
 
 /** Resolves when every picture is unpacked and can be shown without a hitch, or when time is up. */
@@ -156,17 +191,22 @@ function homeWords(village) {
 
 // ─── The stage ──────────────────────────────────────────────────────────────
 
-/** One stretch of land and, below its foot, its own meadow once more (mirrored). */
-function stretch(land, left, width, height, foot) {
+/** One stretch of land and what lies below its foot: its meadow's picture, or its own once more (mirrored). */
+function stretch(land, left, width, height, meadow = null) {
     const wrap = document.createElement('div');
     wrap.className = 'wp-stretch';
     Object.assign(wrap.style, { left: px(left), width: px(width), height: px(height) });
+    if (meadow) {
+        meadow.className = 'hv-pic wp-stretch__glade';
+        Object.assign(meadow.style, { top: px(height - width * GLADE.overlap), height: px(width * GLADE.height) });
+        wrap.append(land, meadow);
+        return wrap;
+    }
     const below = document.createElement('div');
     below.className = 'wp-stretch__foot';
     below.style.height = px(height * FOOT);
     const again = land.matches('img') ? land.cloneNode() : land.querySelector('.hv-pic')?.cloneNode();
     if (again) { again.style.height = px(height); below.append(again); }
-    foot.push(below);
     wrap.append(land, below);
     return wrap;
 }
@@ -211,14 +251,13 @@ async function buildStage(wallEl, vw, vh) {
     camera.className = 'wp-camera';
     const land = document.createElement('div');
     land.className = 'wp-land';
-    const foot = [];
     const villagePic = picture(village?.src || villageSrc('wide', name));
     villagePic.className = 'hv-pic';
-    const here = stretch(villagePic, 0, W, H, foot);
+    const here = stretch(villagePic, 0, W, H, picture(villageSrc('glade', name)));
     here.classList.add('wp-stretch--village');
     here.style.setProperty('--wp-solid', `${(1 - OVERLAP) * 100}%`);
     here.style.setProperty('--wp-gone', `${(1 - OVERLAP + FADE) * 100}%`);
-    const there = stretch(horizon.firstElementChild.cloneNode(true), W * (1 - OVERLAP), W, H, foot);
+    const there = stretch(horizon.firstElementChild.cloneNode(true), W * (1 - OVERLAP), W, H);
     land.append(there, here);
 
     const grove = picture(villageSrc('grove', name));
@@ -235,7 +274,7 @@ async function buildStage(wallEl, vw, vh) {
     const from = village?.box || { left: rest.left, top: rest.top, width: W };
     const at = (left, top, scale) => `translate3d(${px(left)}, ${px(top)}, 0) scale(${Math.round(scale * 1e5) / 1e5})`;
     return {
-        stage, sky, clouds, camera, land, grove, foot, village,
+        stage, sky, clouds, camera, land, grove, village,
         poses: [at(from.left, from.top, from.width / W), at(rest.left - W * (1 - OVERLAP), rest.top, 1)],
         groveRun: [px(vw * 1.04), px(-(grove.getBoundingClientRect().width || vw) * 1.04)]
     };
@@ -314,7 +353,10 @@ export async function playPortalOpen(wallEl, { onCovered } = {}) {
     await enterFullscreen();
     await Promise.race([syncVillage(), wait(PICTURES_WAIT_MS)]);
 
-    if (prefersReducedMotion()) {
+    const name = currentVillagePicture();
+    const landed = await landIsReady(name);
+    if (landed) hangRealm(name);
+    if (!landed || prefersReducedMotion()) {
         wallEl.style.visibility = '';
         cancelAll(holds);
         const fade = animate(wallEl, [{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: 'ease-out' });
@@ -379,6 +421,7 @@ export async function playPortalClose(wallEl, { onWake } = {}) {
     bows.push(animate(hub, [...TOWER_RISE].reverse(), { duration: TOWER_SINK_MS, easing: 'cubic-bezier(.5, 0, .85, .45)' }));
     await Promise.all([leaveFullscreen(), wait(TOWER_SINK_MS)]);
     onWake?.();
+    if (await landIsReady(currentVillagePicture())) hangRealm(currentVillagePicture());
     await nextFrames();
 
     // 2. The stage is laid out over the wallpaper, unseen, its land lying exactly on the wallpaper's.

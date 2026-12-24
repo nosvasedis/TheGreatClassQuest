@@ -2,12 +2,13 @@
 import { createLandRenderer } from '/features/questWorld/land/landRenderer.js';
 import { valleyPlan, NIGHT, VIEWS, projectTo } from './valley.mjs';
 import { realmPlan, grovePlan } from './realm.mjs';
+import { gladePlan, footPlan } from './glade.mjs';
 import { towerPlan, TOWER_VIEW } from './tower.mjs';
 const q = new URLSearchParams(location.search);
 const renderer = createLandRenderer({});
 window.paint = async ({ month = 'december', light = 'day', soft = false, view = 'wide', width, detail = 1.7, type = 'image/webp', quality = 0.86 }) => {
     const v = { ...(view === 'tower' ? TOWER_VIEW : VIEWS[view]) }; if (width) { v.height = Math.round((v.height * width) / v.width); v.width = width; }
-    const plan = ({ realm: realmPlan, grove: grovePlan, tower: (m) => towerPlan({ snow: m === 'snow' }) }[view] || valleyPlan)(month);
+    const plan = ({ realm: realmPlan, grove: grovePlan, glade: gladePlan, foot: footPlan, tower: (m) => towerPlan({ snow: m === 'snow' }) }[view] || valleyPlan)(month);
     const bitmap = renderer.renderPlan(plan, { ...v, light, soft, detail, lights: light === 'night' ? NIGHT : {} });
     const c = document.createElement('canvas'); c.width = v.width; c.height = v.height; c.getContext('2d').drawImage(bitmap, 0, 0); document.body.append(c); c.style.cssText = 'width:100%;display:block';
     const blob = await new Promise((r) => c.toBlob(r, type, quality));

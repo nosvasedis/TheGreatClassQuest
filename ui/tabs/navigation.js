@@ -324,8 +324,9 @@ export async function applyTabPrimaryRefresh(tabId, opts = {}) {
 
     if (tabId === 'about-tab') {
         // Opening Home plays the day/night ring's intro; background refreshes don't.
-        requestDayRingIntro();
-        renderHomeTab({ entrance: true });
+        // A header class change is not a fresh visit: the page turns to it in place (features/homeTurn.js).
+        if (!opts.classChange) requestDayRingIntro();
+        renderHomeTab({ entrance: !opts.classChange });
     }
 
     if (tabId === 'shop-tab') {

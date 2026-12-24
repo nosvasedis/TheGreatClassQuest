@@ -10,7 +10,7 @@ test('every month, hour and weather has a painted picture', async () => {
   const { villagePicture } = await load();
   const names = new Set();
   for (let month = 0; month < 12; month++) for (const light of ['dawn', 'day', 'golden', 'twilight', 'night']) for (const tone of ['fair', 'grey', 'rain', 'storm', 'snow', 'fog', 'ice']) names.add(villagePicture(month, light, tone));
-  for (const name of names) for (const view of ['wide', 'tall']) assert.ok(existsSync(join(__dirname, '../assets/home-village', `${view}-${name}.avif`)), `${view}-${name}`);
+  for (const name of names) for (const view of ['wide', 'tall', 'glade', 'foot']) assert.ok(existsSync(join(__dirname, '../assets/home-village', `${view}-${name}.avif`)), `${view}-${name}`);
 });
 
 test('snow whitens the village in any month, and a covered sky has no golden sun', async () => {
@@ -46,4 +46,37 @@ test('notes and the phone lessons escape what people typed', async () => {
     phoneLessonsHtml([{ cls: { id: '<x>', name: '<x>', logo: '<x>' }, status: 'now', label: '5 min left', progress: 0.5 }], new Set()),
     homeworkPageHtml({ text: '<x>' }, null)
   ]) assert.ok(!html.includes('<x>'), html);
+});
+
+test('every painted meadow has the ground colour the page goes on in', async () => {
+  const { VILLAGE_GROUND } = await import('../features/homeVillageGround.mjs');
+  const { readdirSync } = require('node:fs');
+  const glades = readdirSync(join(__dirname, '../assets/home-village')).filter((f) => f.startsWith('glade-')).map((f) => f.slice(6, -5));
+  assert.equal(glades.length, 33);
+  for (const name of glades) assert.match(VILLAGE_GROUND[name] || '', /^(#[0-9a-f]{6}|rgb)/i, name);
+});
+
+test('the meadow is laid on for a long page and ends in treetops', async () => {
+  const { villageEarthHtml } = await load();
+  const html = villageEarthHtml('foot.avif', 'may-day', 'glade.avif', 3);
+  assert.equal(html.match(/data-hv-land="glade"/g).length, 3);
+  assert.equal(html.match(/data-hv-land="foot"/g).length, 1);
+  assert.ok(!villageEarthHtml('', 'may-day').includes('<img'), 'no broken picture before the sky is known');
+});
+
+test('every charm is a picture, and an unknown one leaves its fallback', async () => {
+  const { CHARM_NAMES, charmHtml } = await import('../features/homeCharms.mjs');
+  for (const name of CHARM_NAMES) assert.match(charmHtml(name), /^<img class="hv-charm" src="data:image\/svg/, name);
+  assert.equal(charmHtml('no-such-charm', { fallback: '✨' }), '✨');
+});
+
+test('Home marks its open page with a class: :has() made every small change restyle the whole page', () => {
+  const css = require('node:fs').readFileSync(join(__dirname, '../styles/home_village.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!/(^|\n)[^{}\n]*\bmain:has\(/.test(css));
+  assert.ok(!/@property --hv-ground/.test(css));
+});
+
+test('a class change turns Home in place; only a fresh visit plays the entrance', () => {
+  const nav = require('node:fs').readFileSync(join(__dirname, '../ui/tabs/navigation.js'), 'utf8');
+  assert.match(nav, /renderHomeTab\(\{ entrance: !opts\.classChange \}\)/);
 });

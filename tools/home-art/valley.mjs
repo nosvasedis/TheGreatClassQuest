@@ -62,7 +62,7 @@ function near(line, x, z) {
     return { d: Math.sqrt(best), i: at, t: part };
 }
 
-function rawHeight(x, z) {
+export function rawHeight(x, z) {
     let y = 1.9 + fbm(x * 0.03 + 5, z * 0.03, 3) * 2.2;
     y += smooth(24, -6, z) * 1.6; // the village stands a little higher than the meadow
     y += smooth(66, 78, z) * -1.2;
@@ -245,6 +245,10 @@ export const VIEWS = {
     realm: { eye: [0, 37, 140], forward: [0, -0.216, -1], fov: 37.4, width: 2560, height: 1360, keep: 1216 },
     // The trees that pass close by on the way there.
     grove: { eye: [0, 189.5, 58], forward: [0, 0.03, -1], fov: 27, width: 1280, height: 720, sprite: true },
+    // The meadow in front of the village (glade.mjs), where Home's cards lie: the same camera, its window slid down.
+    glade: { eye: [0, 37, 140 - 55], forward: [0, -0.216, -1], fov: 41.83, shift: -0.598, width: 1920, height: 1152, sun: { centre: [0, 4, 36], w: 104, h: 62 } },
+    // The treetops nearest to us, along the page's lower edge.
+    foot: { eye: [0, 195, 58], forward: [0, -0.285, -1], fov: 12.8, width: 1920, height: 440, sprite: true, sun: { centre: [0, 178, 0], w: 60, h: 34 } },
     // The same village from closer by, for the tall screen of a phone.
     tall: { eye: [13, 30, 118], forward: [0, -0.115, -1], fov: 38, width: 1080, height: 1080 }
 };

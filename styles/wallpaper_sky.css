@@ -215,7 +215,8 @@
 .wp-camera { position: absolute; inset: 0; will-change: opacity; }
 .wp-land { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .wp-stretch { position: absolute; top: 0; }
-.wp-stretch > :is(.hv-pic, .hv-land) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.wp-stretch > .wp-stretch__glade { position: absolute; left: 0; width: 100%; filter: var(--hv-land-light, none); -webkit-mask-image: linear-gradient(transparent, #000 6.6%); mask-image: linear-gradient(transparent, #000 6.6%); }
+.wp-stretch > :is(.hv-pic, .hv-land):not(.wp-stretch__glade) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
 .wp-stretch .hv-pic { transition: none; max-width: none; }
 .wp-stretch > .hv-pic, .wp-stretch__foot .hv-pic { filter: var(--hv-land-light, none); }
 .wp-stretch--village {

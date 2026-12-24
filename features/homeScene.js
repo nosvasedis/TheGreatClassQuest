@@ -3,8 +3,9 @@
 // The markup is features/homeVillage.mjs, the clouds and weather features/skyWeatherStage.js.
 import '../styles/home_village.css';
 import { getSkyScene } from './skyWeatherStage.js';
-import { villageLandHtml, villagePicture, towerPicture } from './homeVillage.mjs';
+import { villageLandHtml, villageEarthHtml, villagePicture, towerPicture } from './homeVillage.mjs';
 import { villageSrc } from './homeVillageArt.js';
+import { VILLAGE_GROUND } from './homeVillageGround.mjs';
 
 const MELT_MS = 4200;
 
@@ -20,18 +21,54 @@ export function currentVillageHtml(view = 'wide') {
     return villageLandHtml(villageSrc(view, name), name, view);
 }
 
+/** The meadow's own colour carries the page on below the pictures. */
+function layGround(name) {
+    const colour = VILLAGE_GROUND[name];
+    if (colour) document.documentElement.style.setProperty('--hv-ground', colour);
+}
+
+/** `main.is-home-open` while the Home tab shows: its land is then the whole page (styles/home_village.css). */
+let watchedTab = null;
+function markHomeOpen() {
+    const tab = document.getElementById('about-tab');
+    if (!tab?.parentElement || tab === watchedTab) return;
+    watchedTab = tab;
+    const mark = () => tab.parentElement?.classList.toggle('is-home-open', !tab.classList.contains('hidden'));
+    new MutationObserver(mark).observe(tab, { attributes: true, attributeFilter: ['class'] });
+    mark();
+}
+
+/** All of Home's land in one go: the village (`view`), the meadow below it, and the treetops at the page's end. */
+export function currentLandHtml(view = 'wide') {
+    const name = currentVillagePicture();
+    layGround(name);
+    markHomeOpen();
+    return {
+        land: currentVillageHtml(view) + villageLandHtml(villageSrc('glade', name), name, 'glade'),
+        earth: villageEarthHtml(villageSrc('foot', name), name, villageSrc('glade', name), view === 'tall' ? 14 : 4)
+    };
+}
+
+/** A piece of the village for the window at the top of a card. */
+export const currentCardLandHtml = () => currentVillageHtml('wide').replace(' fetchpriority="high"', ' loading="lazy"');
+
 /** Melts every village on screen (and the projector's land, while it shows) to the picture of the moment. The new one is unpacked first, so nothing stutters. */
 export async function syncVillage() {
     const village = currentVillagePicture();
+    layGround(village);
     await Promise.all([...document.querySelectorAll('[data-hv-land]')].map(async (land) => {
         const name = land.dataset.hvLand === 'tower' ? towerPicture(village) : village;
         if (land.dataset.hvPicture === name || land.closest('.hidden')) return;
         const first = !land.querySelector('.hv-pic');
+        const before = land.dataset.hvPicture;
         land.dataset.hvPicture = name;
         const img = new Image();
         img.className = first ? 'hv-pic' : 'hv-pic is-arriving'; img.alt = ''; img.draggable = false; img.decoding = 'async';
         img.src = villageSrc(land.dataset.hvLand, name);
-        try { await img.decode(); } catch (_) { return; } // offline: the old picture stays
+        try { await img.decode(); } catch (_) { // offline: the old picture stays, and the next drawing tries again
+            if (land.dataset.hvPicture === name) land.dataset.hvPicture = before;
+            return;
+        }
         if (land.dataset.hvPicture !== name || !land.isConnected) return;
         const old = [...land.querySelectorAll('.hv-pic')];
         if (first) { land.prepend(img); return; }
@@ -50,11 +87,22 @@ function measureHeader() {
     if (head) document.documentElement.style.setProperty('--hv-head', `${head.offsetHeight}px`);
 }
 
+/** The bounty board stands on the last stretch of meadow; the page keeps that much room for it. */
+function measureBounties() {
+    const board = document.getElementById('bounty-board-container');
+    document.documentElement.style.setProperty('--hv-bounty', `${board?.offsetHeight || 0}px`);
+    if (board && !board.dataset.hvWatched && typeof ResizeObserver !== 'undefined') {
+        board.dataset.hvWatched = '1';
+        new ResizeObserver(measureBounties).observe(board);
+    }
+}
+
 let watched = null;
 let awake = false;
 /** On every drawing of Home; listens only once to the live sky and the header. */
 export function wakeVillage() {
     measureHeader();
+    measureBounties();
     if (!awake) {
         awake = true;
         window.addEventListener('gcq:sky-scene', () => { void syncVillage(); });

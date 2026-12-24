@@ -2,6 +2,7 @@
 // Pure markup, no app state. Styles: .hv-heroes and .hv-virtue in styles/home_village.css.
 import { escapeHtml as esc } from '../utils/html.mjs';
 import { AWARD_LOG_REASON_ICONS, getAwardReasonLabel } from './awardLogReasonMeta.js';
+import { charmHtml } from './homeCharms.mjs';
 import { VIRTUES as SOFT_SKILLS } from './questRanksCore.mjs';
 
 /** Only the soft-skill reasons can be the class virtue; game and bonus stars never compete. */
@@ -92,12 +93,12 @@ export function buildClassVirtueHtml(virtueStars = {}) {
         .sort((a, b) => b[1] - a[1]);
     const total = ranked.reduce((sum, [, n]) => sum + Number(n), 0);
     if (!total) {
-        return `<section class="hv-card hv-virtue" data-virtue="none"><h3 class="hv-card__title">Class virtue</h3>
-            <div class="hv-virtue__top"><span class="hv-gem" data-tone="slate" aria-hidden="true"><i class="fas fa-compass"></i></span><p class="hv-virtue__name">Ready to quest!<small>The first stars pick it</small></p></div></section>`;
+        return `<section class="hv-card hv-virtue" data-virtue="none"><h3 class="hv-card__title">${charmHtml('heart')}<span>Class virtue</span></h3><div class="hv-card__body">
+            <div class="hv-virtue__top"><span class="hv-gem" data-tone="slate" aria-hidden="true">${charmHtml('compass')}</span><p class="hv-virtue__name">Ready to quest!<small>The first stars pick it</small></p></div></div></section>`;
     }
     const [topKey, topStars] = ranked[0];
     const top = virtueInfo(topKey);
-    return `<section class="hv-card hv-virtue" data-virtue="${top.tone}"><h3 class="hv-card__title">Class virtue</h3>
-        <div class="hv-virtue__top"><span class="hv-gem" data-tone="${top.tone}" aria-hidden="true"><i class="fas ${top.icon}"></i></span><p class="hv-virtue__name">${esc(top.name)}<small>${formatStars(topStars)} of ${formatStars(total)} ${Number(total) === 1 ? 'star' : 'stars'} this month</small></p></div>
-        <ul class="hv-virtue__mix">${ranked.map(([k, n]) => { const v = virtueInfo(k); return `<li data-tone="${v.tone}"><i class="fas ${v.icon}" aria-hidden="true"></i><span>${esc(v.name)}</span><b>${formatStars(n)}</b><span class="hv-bar" aria-hidden="true"><i style="--share:${(Number(n) / Number(topStars)).toFixed(3)}"></i></span></li>`; }).join('')}</ul></section>`;
+    return `<section class="hv-card hv-virtue" data-virtue="${top.tone}"><h3 class="hv-card__title">${charmHtml('heart')}<span>Class virtue</span></h3><div class="hv-card__body">
+        <div class="hv-virtue__top"><span class="hv-gem" data-tone="${top.tone}" aria-hidden="true">${charmHtml(topKey, { fallback: `<i class="fas ${top.icon}"></i>` })}</span><p class="hv-virtue__name">${esc(top.name)}<small>${formatStars(topStars)} of ${formatStars(total)} ${Number(total) === 1 ? 'star' : 'stars'} this month</small></p></div>
+        <ul class="hv-virtue__mix">${ranked.map(([k, n]) => { const v = virtueInfo(k); return `<li data-tone="${v.tone}">${charmHtml(k, { fallback: `<i class="fas ${v.icon}" aria-hidden="true"></i>` })}<span>${esc(v.name)}</span><b>${formatStars(n)}</b><span class="hv-bar" aria-hidden="true"><i style="--share:${(Number(n) / Number(topStars)).toFixed(3)}"></i></span></li>`; }).join('')}</ul></div></section>`;
 }

@@ -8,7 +8,7 @@ See the school (or this class) at a glance, catch reminders before the bell, jum
 
 ## What you see
 
-The greeting follows the real sun: **Good Morning** until noon, **Good Afternoon** until 5 pm, **Good Evening** from 5 pm until sunset, and **Good Night** from sunset until sunrise. Behind it, a painted landscape of rolling hills, cypresses and a little cottage changes colour through the day, with stars in the evening and at night.
+The greeting follows the real sun: **Good Morning** until noon, **Good Afternoon** until 5 pm, **Good Evening** from 5 pm until sunset, and **Good Night** from sunset until sunrise. Behind it lies a storybook village below a castle, under the same sky as the header. It changes with the month, the hour and the real weather: snow in winter, flowers in spring, lit windows at night. The village’s meadow runs on under the cards, down to the treetops at the end of the page.
 
 The class logo (or 🏫 in General view) sits inside a **day/night ring**, a 24-hour dial with noon at the top and midnight at the bottom. Daylight is painted between today’s real sunrise and sunset, and the night side is a starry sky. The sun (or, after sunset, the moon in tonight’s real phase) travels round the ring to show the time now. Each time you open Home the ring plays a short show as it settles on the current time. Hover over it to see today’s sunrise and sunset times.
 
@@ -47,11 +47,13 @@ You are looking at **this group**:
 - **Class actions** — the same launcher tiles as Global Tools, for this class only and never a repeat of the bottom bar: **Roll Call** (shows who is away today), **Team Maker** (shows today's teams, or how many are here to split), **Fair Picker** (shows how many are still waiting for a turn this round), **Hero Duels** (a projector game where heroes face off a few at a time; not on the phone's home, but the Wand can run it), **Class Roster** (heroes, stars and Gold), **Class Report** (AI progress report), **Edit Class** and **Prodigies** (past Prodigies of the Month). In the last week of the month **Teacher Boon** comes first and shows who received it.
 - **Quiz of the Week** on the weather card when the class is eligible (Elite)
 
-**Calm refreshes.** When another teacher awards a star, someone is marked present or the school’s settings change, Home updates only the card that changed. The other cards, the weather window and the sky stay still instead of replaying their entrance, so the page no longer flashes while you teach. Opening the Home tab, or switching to another class view, still plays the entrance.
+**Calm refreshes.** When another teacher awards a star, someone is marked present or the school’s settings change, Home updates only the card that changed. The other cards, the weather window and the sky stay still instead of replaying their entrance, so the page no longer flashes while you teach. Opening the Home tab still plays the entrance.
+
+**Changing class.** When you pick another class in the header, Home turns to it in one calm movement: the children, the greeting and the cards of the old view step aside, the village comes a little closer (or further away for General view), and the new class arrives one child after another. If your computer is set to reduced motion, you see a short, quiet fade instead.
 
 ## What you can do
 
-- Switch class from the header; Home redraws immediately. Opening the app starts in **Follow today’s schedule** (the class in session, or General view when no lesson is on). Choosing **Enter class** in a schedule roster pins that class until you tap Follow today’s schedule again.
+- Switch class from the header; Home turns to it in place. Opening the app starts in **Follow today’s schedule** (the class in session, or General view when no lesson is on). Choosing **Enter class** in a schedule roster pins that class until you tap Follow today’s schedule again.
 - Open a reminder pill’s destination (ceremony, bounty, test).
 - Post a **Quest Bounty** for this class with the **Bounty** button.
 - Use Global Tools or class actions instead of hunting through tabs.
@@ -69,7 +71,7 @@ A bounty is a shared challenge, never “which student is first”. Tap **Bounty
 
 A one-line summary at the bottom reads the bounty back in plain words (for example “When 4A earns 12 stars for English Only, they win 5 min free time.”), and the poster tells you if a bounty is already on the board (a new one runs alongside it). If something is missing, the poster highlights it for you. Finish with **Pin it to the board** (Star Hunt) or **Start the clock** (Race the Clock), or **Not now** to close.
 
-Live bounties sit on the bounty board at the top of the screen and on the Projector wallpaper; **Time Warp Hourglass** adds five minutes to running countdowns.
+Live bounties sit on the bounty board (on Home it stands on the meadow at the end of the page) and on the Projector wallpaper; **Time Warp Hourglass** adds five minutes to running countdowns.
 
 ## Team Maker and Fair Picker
 

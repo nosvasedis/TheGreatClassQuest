@@ -3,7 +3,7 @@
 // cub huddle. In the chorus the whole sleuth walks in shoulder to shoulder, the camera pulls back to the
 // mountain and the sun crests the peak; the finale stamps a ring of golden paw prints around the crest.
 import '../../../styles/anthem_scenes/grizzly_might.css';
-import { joint, paintedSky, lightTrail, starDial, times, f, layer, wash } from '../sceneKit.js';
+import { seeded, poses, joint, paintedSky, lightTrail, starDial, times, f, layer, wash } from '../sceneKit.js';
 import pines from '../pines.webp';
 import head from '../bear-head.webp';
 import landscape from '../bear-range.webp';
@@ -34,9 +34,62 @@ export const cues = [
     { name: 'through', line: 7, word: 5 },
 ];
 
+// A great bear in the northern lights. The pinpoints share the outline's
+// vertices, so the travelling light joins them in order.
+function northernBear() {
+    const stars = [[-218,-34],[-164,-85],[-63,-91],[27,-126],[87,-110],[134,-81],[170,-94],[191,-58],[228,-28],[212,-2],[144,5],[101,46],[89,113],[131,144],[49,144],[25,44],[-89,31],[-140,95],[-109,131],[-184,128],[-177,60],[-204,24]];
+    const path = 'M'+stars.map(([x,y])=>x+' '+y).join('L')+'Z';
+    return `<g transform="translate(486 202) rotate(-8) scale(.8)">
+        <g class="gr-guardian" opacity="0">
+            <path d="${path}" fill="#91fff1" fill-opacity=".09" stroke="#adfafa" stroke-width="2"/>
+            <path d="M-164 -85L-89 31L-63 -91L25 44L87 -110L101 46L134 -81L144 5L191 -58" fill="none" stroke="#aefbf8" opacity=".58"/>
+            ${stars.map(([x,y],i)=>`<g transform="translate(${x} ${y})">
+                <circle r="${i%3?16:31}" fill="url(#gr-glow)"/>
+                <path d="M0 -10L2 -2L8 0L2 2L0 10L-2 2L-8 0L-2 -2Z" fill="#ffffec"/>
+            </g>`).join('')}
+            <circle cx="163" cy="-49" r="5" fill="#ffef9a"/>
+        </g>
+    </g>`;
+}
+
+function valley(lite) {
+    const rand = seeded(945);
+    return `<defs>
+        <radialGradient id="gr-mist"><stop stop-color="#f3edff" stop-opacity=".58"/><stop offset="1" stop-color="#c9dbff" stop-opacity="0"/></radialGradient>
+        <radialGradient id="gr-pad"><stop stop-color="#080611"/><stop offset="1" stop-color="#080611" stop-opacity="0"/></radialGradient>
+    </defs>
+    <g class="gr-mist">
+        ${times(6,i=>`<ellipse cx="${i*335}" cy="${f(396+rand()*133)}" rx="${f(208+rand()*180)}" ry="${f(20+rand()*46)}" fill="url(#gr-mist)"/>`)}
+    </g>
+    <g class="gr-flock" opacity="0">
+        ${times(lite?5:9,i=>`<g transform="translate(${-i*44} ${(i%2?1:-1)*i*13}) scale(${f(.47+rand()*.63)})">
+            <path class="gr-bird" fill="#101321" stroke="#ffdfa1" stroke-width=".75"/>
+        </g>`)}
+    </g>`;
+}
+
+// Combine the blades of each colour in one path and bend whole tufts.
+function alpineGrass(lite) {
+    const rand = seeded(7281);
+    return `<g transform="translate(0 614)">
+        ${['#263e2b','#486332','#b9ac58','#edc57d'].map((color,j)=>`<path class="gr-blades" fill="${color}" d="${times((lite?115:240)-j*29,()=>{
+            const x = rand()*1620, y = Math.abs(x-800)*.04+rand()*42-15;
+            const h = 4+rand()**3*32;
+            return `M${f(x)} ${f(y)}q-2 -9 ${f(rand()*21-12)} -${f(h)}l3 ${f(h)}Z`;
+        })}"/>`).join('')}
+        ${[-1,1].map(side=>`<g transform="translate(800 0) scale(${side} 1)">
+            ${times(lite?8:16,i=>`<g transform="translate(${f(200+i*34+rand()*31)} ${f(32+rand()*25)}) scale(${f(.34+rand())})">
+                <path d="M0 0Q-5 -21 8 -40M0 -6Q9 -25 22 -21Q11 -8 0 -6" fill="#819947" stroke="#8ca342" stroke-width="2"/>
+                <path d="M7 -38Q-17 -44 -9 -50Q-3 -55 6 -46Q1 -60 10 -61Q19 -62 12 -46Q25 -57 28 -48Q27 -39 7 -38" fill="${i%3?'#fbca5a':'#c3abed'}"/>
+                <circle cx="8" cy="-41" r="5" fill="#aa5321"/>
+            </g>`)}
+        </g>`).join('')}
+    </g>`;
+}
+
 function bear(n) {
     return `<g class="gr-bear gr-bear--${n} avs-mover">
-        <ellipse rx="119" ry="15" fill="#060911" opacity=".52"/>
+        <ellipse rx="147" ry="23" fill="url(#gr-pad)" opacity=".86"/>
         <g transform="scale(${n === 3 || n === 4 ? -1 : 1} 1)">
             <g class="gr-hind"><use href="#gr-art" clip-path="url(#gr-back-legs)"/></g>
             <g class="gr-fore"><use href="#gr-art" clip-path="url(#gr-front-legs)"/></g>
@@ -49,6 +102,15 @@ function bear(n) {
 }
 
 function rig(root, at, lite) {
+    const flock = joint(root, '.gr-flock');
+    const birds = root.querySelectorAll('.gr-bird');
+    const flight = root.querySelector('.gr-flock');
+    const guardian = root.querySelector('.gr-guardian');
+    const light = poses([[at('mountain'),0],[at('sings'),.88],[at('strength'),1],[at('smallest'),0]]);
+    const roots = root.querySelector('.gr-filaments');
+    const mist = joint(root, '.gr-mist');
+    const grasses = root.querySelectorAll('.gr-blades');
+    let landscapeAt = -1, flockVisible = false;
     const currents = root.querySelectorAll('.gr-current');
     const sprout = joint(root, '.gr-stalk');
     const bears = Array.from(root.querySelectorAll('.gr-bear'), (el, i) => ({
@@ -59,12 +121,34 @@ function rig(root, at, lite) {
         fore: joint(el, '.gr-fore'), hind: joint(el, '.gr-hind'),
     }));
     return (t, beats, beatSeconds) => {
-        if (t >= at('river')) {
+        if (Math.abs(t-landscapeAt) >= (lite ? .064 : .032)) {
+            landscapeAt = t;
+            const [brightness] = light(t);
+            const u = (t-at('sings'))/8;
+            const sun = (t-at('pullback'))/9;
+            const p = sun >= 0 ? sun : u;
+            const inFlight = p > 0 && p < 1;
+            if (inFlight || flockVisible) flight.setAttribute('opacity', f(Math.max(0, Math.min(1,p*8,(1-p)*6)),2));
+            flockVisible = inFlight;
+            if (inFlight) {
+                flock(`translate(${f(100+1800*p)} ${f(462-282*p-59*Math.sin(6*p))})`);
+                birds.forEach((bird,i)=>{
+                    const y = f(17*Math.sin(9*t+i*2.7));
+                    bird.setAttribute('d',`M-8 1Q-9 -4 -28 ${y}Q-12 ${y} 0 -3Q14 ${y} 26 ${y}Q9 -5 5 -1L13 2H1L-14 6Z`);
+                });
+            }
+            if (brightness || guardian.getAttribute('opacity')!=='0') guardian.setAttribute('opacity',String(brightness));
+            if (!lite) mist(`translate(${f(72*Math.sin(t*.37))} ${f(11*Math.cos(t*.66))})`);
+            grasses.forEach((el,i)=>{ if (!lite || i === 2) el.setAttribute('transform',`skewX(${f(8*Math.sin(t*2.7+i*.42)+4*Math.cos(t*4.2))})`); });
+            const growth = Math.min(1,Math.max(0,(t-at('roots')+.3)/1.62));
+            if (growth < 1 || roots.getAttribute('stroke-dashoffset')!=='0') roots.setAttribute('stroke-dashoffset',String(1-growth));
+        }
+        if (t >= at('river') && t === landscapeAt) {
             const surge = Math.max(0, Math.min(t, at('hold')) - at('wild'));
             const flow = (t - at('river'))*43 + surge*62;
             currents.forEach((g,i)=>g.setAttribute('stroke-dashoffset', f(-flow*(1+i*.36))));
         }
-        sprout(`rotate(${f(4*Math.sin(beats*1.6))})`);
+        if (t >= at('smallest') && t <= at('winter')+1) sprout(`rotate(${f(4*Math.sin(beats*1.6))})`);
         bears.forEach(({ moves, chest, head, fore, hind }, i) => {
             if (t < moves[0].at - moves[0].lead * beatSeconds) return;
             let walk = 0;
@@ -73,13 +157,17 @@ function rig(root, at, lite) {
                 if (p > 0 && p < 1) walk = Math.sin(Math.PI * p);
             }
             const step = (beats * (i === 1 ? 1.4 : 1) + i * .37) * Math.PI * 2;
-            const swing = Math.sin(step) * walk;
-            const breath = Math.sin(beats * .87 + i * 1.8);
+            const sway = !lite && t>at('chorus') ? .11*Math.sin(beats*.63+i) : 0;
+            const swing = Math.sin(step)*walk+sway;
+            const breath = Math.sin(beats * (.87+i*.034) + i * 1.8);
+            const look = Math.max(0, 1-Math.abs(t-at('strong')-.07*i)/.83)
+                + Math.max(0,1-Math.abs(t-at('through')+.12*i)/1.45);
+            const nuzzle = i===1 ? Math.max(0,1-Math.abs(t-at('belong'))/1.26) : 0;
             fore(`rotate(${f(swing * 10)} 50 -75)`);
             hind(`rotate(${f(-swing * 10)} -75 -75)`);
             chest(`translate(0 ${f(2 * breath - 5 * Math.abs(swing))})`);
             const huddle = i < 2 ? Math.max(0, Math.min(1, (t - at('other')) / beatSeconds, (at('chorus') - t) / beatSeconds)) : 0;
-            head(`rotate(${f(3 * breath + huddle * 10 + (lite ? 0 : 4 * swing))} 49 -128)`);
+            head(`rotate(${f(4 * breath + huddle * 10 - 13*look + 11*nuzzle + (lite ? 0 : 4 * swing))} 49 -128)`);
         });
     };
 }
@@ -95,7 +183,7 @@ function river(lite) {
     };
     const channel = lane => Array.from({length: 90}, (_,i)=>point(i/89,lane));
     const banks = `M${channel(-1).join('L')}L${channel(1).reverse().join('L')}Z`;
-    const lanes = lite ? 6 : 12;
+    const lanes = lite ? 4 : 12;
     return `<g class="gr-river-wrap">
         <defs>
             <linearGradient id="gr-stream" x2="0" y2="1">
@@ -107,7 +195,7 @@ function river(lite) {
         </defs>
         <path d="${banks}" fill="url(#gr-stream)" stroke="#163144" stroke-width="5" stroke-opacity=".48"/>
         <g clip-path="url(#gr-channel)" fill="none" stroke-linecap="round">
-            ${times(48,i=>`<path d="M715 ${487+i*3}h305" stroke="${i%3?'#fff5dc':'#053044'}" opacity="${f(.1+.08*Math.sin(i))}" stroke-width="${1+i%3}" stroke-dasharray="${i%9+5} 6 18 2"/>`)}
+            ${times(lite?24:48,i=>`<path d="M715 ${487+i*(lite?6:3)}h305" stroke="${i%3?'#fff5dc':'#053044'}" opacity="${f(.1+.08*Math.sin(i))}" stroke-width="${1+i%3}" stroke-dasharray="${i%9+5} 6 18 2"/>`)}
             ${[0,1].map(n=>`<g class="gr-current" stroke="#d7faff">
                 ${times(lanes,i=>`<path d="M${channel((i+.5)*2/lanes-1).join('L')}" opacity="${f(.24+.19*Math.cos(i*3+n))}" stroke-width="${n?1.4:2.6}" stroke-dasharray="${4+i*2} ${13+i} 2 6 5 ${22+i*3}"/>`)}
             </g>`).join('')}
@@ -221,6 +309,7 @@ export function render({ lite = false } = {}) {
             <path class="gr-aurora__band" d="M-500 160 C0 60 300 220 600 120 C900 20 1200 200 1500 90 C1700 20 1900 120 2100 80 L2100 260 C1800 300 1600 220 1400 290 C1100 380 900 230 600 300 C300 370 100 260 -500 330 Z" fill="url(#gr-aurora)"/>
             ${lite ? '' : '<path class="gr-aurora__band gr-aurora__band--b" d="M-500 220 C100 120 400 260 700 180 C1000 100 1300 250 1600 160 C1800 110 1900 170 2100 150 L2100 300 C1700 340 1400 280 1100 350 C800 420 500 300 200 360 C0 400 -200 330 -500 360 Z" fill="url(#gr-aurora)" opacity="0.7"/>'}
         </g>
+        ${northernBear()}
         <g transform="translate(1330 130)"><g class="gr-moon">
             <circle r="70" fill="url(#gr-glow)" opacity="0.4"/>
             <path d="M0 -38 A38 38 0 1 0 0 38 A24 38 0 1 1 0 -38 Z" fill="#fef3c7"/>
@@ -234,22 +323,25 @@ export function render({ lite = false } = {}) {
             <circle r="72" fill="url(#gr-sun)"/>
         </g></g>`;
     const mountain = `<image href="${landscape}" x="-340" y="143" width="2280" height="540" preserveAspectRatio="none"/>
+        ${valley(lite)}
         <ellipse class="gr-rim" cx="824" cy="214" rx="365" ry="180" fill="url(#gr-glow)"/>`;
     const mid = `<g class="gr-midforest">${forest(610, 415, 178)}</g>
         ${river(lite)}`;
     const meadow = `<path d="M-700 640 C-300 610 -100 600 200 620 C400 610 500 604 700 596 C900 596 1100 606 1400 620 C1700 600 2000 610 2300 630 L2300 1400 L-700 1400 Z" fill="url(#gr-meadow)"/>
         <path d="M-700 640 C-300 610 -100 600 200 620 C400 610 500 604 700 596 C900 596 1100 606 1400 620 C1700 600 2000 610 2300 630" stroke="#3f6b45" stroke-width="3" fill="none" opacity="0.7"/>
-        <path fill="#698546" opacity=".8" d="${times(lite?90:210,i=>{
-            const x = 130+(i*137)%1320;
-            return `M${x} ${f(607+Math.abs(x-800)*.035+7*Math.sin(i))}l${i%11-6} -${5+i%13}l${9-i%11} ${5+i%13}Z`;
-        })}"/>
+        ${alpineGrass(lite)}
+        <g class="gr-filaments" fill="none" stroke="#ffe485" stroke-dasharray="1" stroke-dashoffset="1" stroke-linecap="round">
+            ${[-1,1].map(side=>`<g transform="translate(800 598) scale(${side} 1)">
+                ${times(6,i=>`<path pathLength="1" d="M0 0Q${i*19} 25 ${87+i*21} ${i*9+12}T${221+i*35} ${88-i*9}q32 -24 74 7t132 -3" stroke-width="${i%2?1.4:3}" opacity=".72"/>`)}
+            </g>`).join('')}
+        </g>
         <g fill="none" stroke="#f6af66" opacity=".52">
             ${[-1,1].map(side => `<g transform="translate(800 601) scale(${side} 1)">
                 <path d="M0 0Q35 40 122 39T291 72Q334 69 375 91 M81 37C92 56 73 86 118 132 M176 42Q226 17 293 33 M233 55Q251 113 320 131" stroke-width="4"/>
                 ${lightTrail('roots','M0 0Q35 40 122 39T291 72L375 70','#ffce60',2.4)}
             </g>`).join('')}
         </g>
-        <ellipse class="gr-roots" cx="800" cy="640" rx="760" ry="70" fill="url(#gr-glow)"/>`;
+        <ellipse class="gr-roots" cx="800" cy="640" rx="590" ry="78" fill="url(#gr-glow)"/>`;
     const bears = `<defs>
         <image id="gr-art" href="${head}" x="-125" y="-190" width="250" height="194"/>
         <clipPath id="gr-trunk"><path d="M-125 -190H48L35 -142 66 -109 125 -98V-63H-125Z"/></clipPath>

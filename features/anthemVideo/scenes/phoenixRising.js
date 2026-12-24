@@ -73,7 +73,41 @@ function phoenix() {
         <g class="ph-tail">${plumes}</g>`, gild);
 }
 
+// Bake the gold colour once while the nest is on screen. Both articulated
+// wings can reuse it without running a colour filter per joint per frame.
+let gildedWing;
+async function goldPaint() {
+    const source = new Image();
+    source.src = feathers;
+    await source.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.min(672, source.naturalWidth);
+    canvas.height = Math.round(canvas.width * source.naturalHeight / source.naturalWidth);
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = pixels.data;
+    for (let i=0; i<data.length; i+=4) {
+        const r=data[i], g=data[i+1], b=data[i+2];
+        data[i] = 1.25*r + .34*g + 6;
+        data[i+1] = .72*r + .78*g - 23;
+        data[i+2] = .06*r + .76*g + .47*b - 26;
+    }
+    ctx.putImageData(pixels, 0, 0);
+    return canvas.toDataURL('image/webp', .94);
+}
+
 function rig(root, at, lite) {
+    gildedWing ??= goldPaint().catch(() => null);
+    gildedWing.then(src => {
+        if (!src || !root.isConnected) return; // SVG colour matrix remains the fallback.
+        root.querySelectorAll('.ph-gild').forEach(use => {
+            const paint = root.querySelector(use.getAttribute('href')).cloneNode();
+            paint.removeAttribute('id');
+            paint.setAttribute('href', src);
+            use.replaceWith(paint);
+        });
+    });
     const fly = birdMotion(root, 'ph', 334, lite);
     const sweep = joint(root, '.ph-front');
     const gold = poses([[at('golden') - .12, 72], [at('soar') - .06, -340]]);

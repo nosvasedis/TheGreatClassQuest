@@ -5,7 +5,7 @@
 // Built from depth layers (sky, town, tower, ledge, owl, framing branch) that a camera moves on the GPU;
 // stars, motes and bursts of light are drawn by the particle canvas.
 import '../../../styles/anthem_scenes/owl_wisdom.css';
-import { poses, joint, paintedSky, lightTrail, starDial, times, f, cloudPath, layer, wash } from '../sceneKit.js';
+import { poses, joint, paintedSky, lightTrail, starDial, times, f, seeded, layer, wash } from '../sceneKit.js';
 import feathers from '../owl-wing.webp';
 import { bird, birdMotion } from '../flight.js';
 import spire from '../spire.webp';
@@ -58,6 +58,7 @@ function rig(root, at, lite) {
     const quill = joint(root, '.ow-quill');
     const turn = poses([[at('page') - .22, 0], [at('page') + .69, Math.PI]]);
     let lastAngle;
+    const lights = Array.from(root.querySelectorAll('.ow-lanterns > g'), el=>el.firstElementChild);
     const spread = poses([[0, 0], [at('chorus'), 0], [at('wings'), 1], [at('way'), 1], [at('way') + 1.4, 0]]);
     const look = poses([[0, 0], [at('see'), -9], [at('map'), 8], [at('questions'), -14],
         [at('lead'), 12], [at('page'), -9], [at('candle'), 9], [at('chorus'), 0]]);
@@ -72,6 +73,9 @@ function rig(root, at, lite) {
             lastAngle = angle;
         }
         quill(`rotate(${f(2*Math.sin(t*2.7)+5*Math.sin(angle))} 2 -30)`);
+        if (!lite && t > at('lead')) lights.forEach((lamp,i)=>{
+            lamp.parentNode.setAttribute('transform', `translate(${f(LANTERNS[i][0]+5*Math.sin(t+i))} ${f(LANTERNS[i][1]+10*Math.cos(t*1.6+i*.8))}) rotate(${f(7*Math.sin(t*2+i))})`);
+        });
         const [open] = spread(t);
         const [tilt] = look(t);
         const blink = Math.max(0, 1 - Math.abs(t % 4.7 - 3.8) * 10);
@@ -163,11 +167,17 @@ function candle() {
 }
 
 function cloudBank(side) {
-    const sign = side === 'l' ? -1 : 1;
-    const cx = 800 + sign * 380;
-    return `<g fill="#141c44"><path d="${cloudPath(cx - 420, 240, [[0, 0, 90], [130, -50, 120], [280, -64, 130], [430, -30, 110], [560, 4, 80], [660, 20, 60]], 70)}"/></g>
-        <g fill="#1f2a5c"><path d="${cloudPath(cx - 320, 170, [[0, 0, 56], [100, -30, 76], [210, -16, 64], [300, 6, 46]], 36)}"/></g>
-`;
+    const rand = seeded(side === 'l' ? 77 : 239);
+    const x = side === 'l' ? 10 : 830;
+    return `<defs>
+        <radialGradient id="ow-storm-${side}" cx=".5" cy=".5" r=".5">
+            <stop stop-color="#0b0c23"/><stop offset=".57" stop-color="#151630" stop-opacity=".96"/>
+            <stop offset=".81" stop-color="#34305d" stop-opacity=".65"/><stop offset="1" stop-color="#706899" stop-opacity="0"/>
+        </radialGradient>
+    </defs>
+    <g fill="url(#ow-storm-${side})">
+        ${times(18,i=>`<ellipse cx="${f(x+i*44)}" cy="${f(96+rand()*152)}" rx="${f(164+rand()*95)}" ry="${f(89+rand()*114)}"/>`)}
+    </g>`;
 }
 
 function skyline() {
@@ -319,7 +329,7 @@ export function render({ lite = false } = {}) {
     const beam = '<path d="M290 240 L370 240 L900 612 L470 612 Z" fill="url(#ow-beam)"/>';
     const guide = `<path d="M760 90 L840 90 L900 600 L700 600 Z" fill="url(#ow-beam)"/>
         <g transform="translate(800 70)"><circle r="70" fill="url(#ow-starglow)"/><g class="ow-guide-star">${sparkle(0, 0, 34)}</g><circle r="10" fill="#fff"/></g>`;
-    const lanterns = `${lightTrail("lead","M600 560 Q912 157 1360 440","#ffc159",3.1)}<g class="ow-lanterns">${LANTERNS.map(([x, y], i) => `<g transform="translate(${f(x)} ${f(y)})"><g class="ow-lantern" style="--i:${i}"><circle r="26" fill="url(#ow-warm)"/><path d="M-6 -8 h12 l2 14 h-16 Z" fill="#fde68a" stroke="#92400e" stroke-width="1.5"/><path d="M-4 -8 v-4 h8 v4" stroke="#92400e" stroke-width="1.5" fill="none"/></g></g>`).join('')}</g>`;
+    const lanterns = `${lightTrail("lead","M600 560 Q912 157 1360 440","#ffc159",3.1)}<g class="ow-lanterns">${LANTERNS.map(([x, y], i) => `<g transform="translate(${f(x)} ${f(y)})"><g class="ow-lantern" style="--i:${i}"><circle r="46" fill="url(#ow-warm)"/><path d="M-9 -10H9L7 9H-7Z" fill="url(#ow-fire)" stroke="#703020" stroke-width="2"/><path d="M-13 -9L0 -19L13 -9ZM-8 9H8L0 16Z" fill="url(#ow-brass)" stroke="#49231d"/><path d="M0 -9V9M-4 -15Q0 -30 4 -15" stroke="#ffd394" stroke-width="1.4" fill="none"/></g></g>`).join('')}</g>`;
     const ledge = `<g class="ow-ledge">${balustrade()}</g>
         <ellipse class="ow-desk-glow" cx="800" cy="600" rx="440" ry="130" fill="url(#ow-warm)"/>
         ${shelf()}

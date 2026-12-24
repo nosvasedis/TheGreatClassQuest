@@ -60,8 +60,8 @@ export function createFx(canvas, spec = {}, { lite = false, still = false } = {}
     const bursts = spec.bursts || [];
     const parts = [];
     const sprites = new Map();
-    const MAX = lite ? 100 : 420;
-    const density = lite ? 0.35 : 1;
+    let MAX = lite ? 100 : 420;
+    let density = lite ? 0.35 : 1;
     let w = 0, h = 0, scale = 1, ox = 0, oy = 0, dpr = 1;
     let reached = new Set();
     let section = 'intro';
@@ -81,7 +81,7 @@ export function createFx(canvas, spec = {}, { lite = false, still = false } = {}
 
     function resize() {
         const rect = canvas.getBoundingClientRect();
-        dpr = lite ? Math.min(1, 960 / Math.max(1, rect.width)) : Math.min(1.5, window.devicePixelRatio || 1);
+        dpr = lite ? Math.min(1, 720 / Math.max(1, rect.width, rect.height)) : Math.min(1.5, window.devicePixelRatio || 1, 1920 / Math.max(1, rect.width, rect.height));
         w = Math.max(1, rect.width);
         h = Math.max(1, rect.height);
         canvas.width = Math.round(w * dpr);
@@ -149,7 +149,7 @@ export function createFx(canvas, spec = {}, { lite = false, still = false } = {}
         const s = spec.stars;
         if (!s) return;
         if (!starField) {
-            const n = Math.round(s.count * (lite ? 0.6 : 1));
+            const n = Math.round(s.count * (lite ? 0.4 : 1));
             starField = Array.from({ length: n }, () => ({ x: rand(0, WORLD_W), y: rand(0, s.bottom || 500), r: rand(...(s.size || [0.8, 2.2])), p: rand(0, Math.PI * 2), f: rand(0.6, 1.6) }));
         }
         let alpha = s.base ?? 1;
@@ -234,11 +234,18 @@ export function createFx(canvas, spec = {}, { lite = false, still = false } = {}
                 for (let i = 0; i < 40; i++) step(0.1);
             }
         },
+        conserve() {
+            if (lite) return;
+            lite = true;
+            MAX = 100;
+            density = .35;
+            resize();
+        },
         tick(dt, paused) {
             if (still) { draw(); return; }
             if (lite && !paused) {
                 elapsed += dt;
-                if (elapsed < .032) return;
+                if (elapsed < .039) return;
                 dt = elapsed;
                 elapsed = 0;
             }

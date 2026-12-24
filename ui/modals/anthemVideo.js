@@ -55,21 +55,11 @@ function isLite() {
 
 const NOTE_GLYPHS = ['♪', '♫', '♩', '♬', '♪', '♫', '♬', '♩', '♪', '♫'];
 
-function shellHtml(guild, timeline) {
+function shellHtml(guild) {
     const name = escapeHtml(guild.name);
     const emblem = getGuildEmblemUrl(guild.id);
     const crest = emblem ? `<img class="av-crest-img" src="${emblem}" alt="">` : '';
     const notes = NOTE_GLYPHS.map((n, i) => `<span class="av-portal__note" style="--i:${i};--a:${(i * 36 + 8) % 360}deg">${n}</span>`).join('');
-    let lineNo = 0;
-    const sheet = timeline.lines.reduce((acc, line) => {
-        if (!acc.length || acc[acc.length - 1].sectionIdx !== line.sectionIdx) acc.push({ sectionIdx: line.sectionIdx, section: line.section, lines: [] });
-        acc[acc.length - 1].lines.push(line);
-        return acc;
-    }, []).map(group => `
-        <div class="av-sheet__group av-sheet__group--${group.section}">
-            <span class="av-sheet__label">${group.section === 'chorus' ? 'Chorus' : 'Verse'}</span>
-            ${group.lines.map(line => `<button type="button" class="av-sheet__line" data-av-line="${lineNo++}">${escapeHtml(line.text)}</button>`).join('')}
-        </div>`).join('');
     return `
         <div class="av-portal" aria-hidden="true">
             <span class="av-portal__disk"></span>
@@ -93,8 +83,7 @@ function shellHtml(guild, timeline) {
                     </div>
                 </div>
                 <div class="av-top__right">
-                    <span class="av-section-chip" aria-hidden="true"><span class="av-eq"><i></i><i></i><i></i><i></i></span><span class="av-section-chip__text"></span></span>
-                    <button type="button" class="av-btn av-btn--icon av-btn--close" data-av="close" aria-label="Close the music video"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                    <button type="button" class="av-btn av-btn--icon av-btn--close" data-av="close" aria-label="Close the music video"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L19 19M5 19L19 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
                 </div>
             </header>
             <div class="av-intro" aria-hidden="true">
@@ -122,27 +111,18 @@ function shellHtml(guild, timeline) {
             <div class="av-karaoke" aria-hidden="true">
                 <div class="av-reel"></div>
             </div>
-            <aside class="av-sheet" aria-label="All the words">
-                <p class="av-sheet__title">All the words</p>
-                <div class="av-sheet__scroll">${sheet}</div>
-            </aside>
             <div class="av-controls">
+                <button type="button" class="av-btn av-btn--play" data-av="toggle" aria-label="Pause">
+                    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                        <path class="av-pause-icon" d="M5 4H10V20H5ZM14 4H19V20H14Z"/>
+                        <path class="av-play-icon" d="M6 3L21 12L6 21Z"/>
+                    </svg>
+                </button>
                 <div class="av-progress" data-av="seek" role="slider" tabindex="0" aria-label="Song position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                    <span class="av-progress__track"><span class="av-progress__segs"></span><span class="av-progress__fill"></span></span>
+                    <span class="av-progress__track"><span class="av-progress__fill"></span></span>
                     <span class="av-progress__knob"></span>
                 </div>
-                <div class="av-controls__row">
-                    <div class="av-dock">
-                        <button type="button" class="av-btn av-btn--icon" data-av="restart" aria-label="Start again"><i class="fas fa-backward-step" aria-hidden="true"></i></button>
-                        <button type="button" class="av-btn av-btn--play" data-av="toggle" aria-label="Pause"><i class="fas fa-pause" aria-hidden="true"></i></button>
-                        <span class="av-time" aria-hidden="true"><b class="av-time__now">0:00</b><span class="av-time__sep">/</span><span class="av-time__dur">0:39</span></span>
-                    </div>
-                    <span class="av-keys" aria-hidden="true"><kbd>Space</kbd> pause <kbd>L</kbd> words <kbd>F</kbd> full screen <kbd>Esc</kbd> close</span>
-                    <div class="av-dock av-dock--right">
-                        <button type="button" class="av-btn av-btn--icon" data-av="sheet" aria-label="Show all the words" aria-pressed="false"><i class="fas fa-align-left" aria-hidden="true"></i></button>
-                        <button type="button" class="av-btn av-btn--icon" data-av="fullscreen" aria-label="Full screen"><i class="fas fa-expand" aria-hidden="true"></i></button>
-                    </div>
-                </div>
+                <span class="av-time" aria-hidden="true"><b class="av-time__now">0:00</b><span class="av-time__sep">/</span><span class="av-time__dur"></span></span>
             </div>
         </div>`;
 }
@@ -247,7 +227,7 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
     root.style.setProperty('--g1', guild.primary);
     root.style.setProperty('--g2', guild.secondary);
     root.style.setProperty('--glow', guild.glow || guild.primary);
-    root.innerHTML = shellHtml(guild, timeline);
+    root.innerHTML = shellHtml(guild);
     document.body.appendChild(root);
 
     const $ = sel => root.querySelector(sel);
@@ -259,18 +239,13 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         shaker: $('.av-shaker'),
         fx: $('.av-fx'),
         flash: $('.av-flash'),
-        chip: $('.av-section-chip__text'),
         countdown: $('.av-countdown'),
         countNum: $('.av-countdown__num'),
         fill: $('.av-progress__fill'),
-        segs: $('.av-progress__segs'),
         progress: $('.av-progress'),
         time: $('.av-time__now'),
         dur: $('.av-time__dur'),
         toggle: $('[data-av="toggle"]'),
-        sheetBtn: $('[data-av="sheet"]'),
-        sheetScroll: $('.av-sheet__scroll'),
-        sheetLines: Array.from(root.querySelectorAll('.av-sheet__line')),
     };
     if (!still) runPortal(root, true);
     const openTimer = setTimeout(() => root.classList.remove('av--opening'), still ? 0 : OPEN_MS);
@@ -363,7 +338,7 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
             });
             els.reel.appendChild(el);
             session.lineEls.set(i, el);
-            void el.offsetWidth; // start from the queued place so it can glide in
+            // Queue one line ahead so entering the reel needs no forced layout.
         }
         return el;
     }
@@ -377,12 +352,18 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         session.lineIdx = idx;
         els.reel.classList.toggle('av-reel--instant', !smooth);
         if (!smooth) {
-            for (const [i, el] of session.lineEls) { if (i !== idx && i !== idx + 1) { el.remove(); session.lineEls.delete(i); } }
+            for (const [i, el] of session.lineEls) { if (i !== idx && i !== idx + 1 && i !== idx + 2) { el.remove(); session.lineEls.delete(i); } }
         }
         const cur = lineEl(idx);
         lineEl(idx + 1);
+        lineEl(idx + 2);
         for (const [i, el] of session.lineEls) {
             const state = i === idx ? 'is-current' : i === idx + 1 ? 'is-next' : i < idx ? 'is-leaving' : 'is-queued';
+            // A quick scrub back can reclaim the line during its exit transition.
+            if (state !== 'is-leaving' && el._leaving) {
+                clearTimeout(el._leaving);
+                el._leaving = null;
+            }
             if (!el.classList.contains(state)) {
                 el.classList.remove('is-current', 'is-next', 'is-leaving', 'is-queued');
                 el.classList.add(state);
@@ -397,37 +378,11 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         }
         if (!smooth) requestAnimationFrame(() => els.reel.classList.remove('av-reel--instant'));
         measureLine();
-        els.sheetLines.forEach((el, i) => {
-            el.classList.toggle('is-now', i === idx);
-            el.classList.toggle('is-sung', i < idx);
-        });
-        if (stage.classList.contains('av--sheet')) centerSheetLine(true);
         return prev;
     }
 
-    function centerSheetLine(smooth) {
-        const el = els.sheetLines[session.lineIdx];
-        const box = els.sheetScroll;
-        if (!el || !box) return;
-        const top = el.offsetTop - box.clientHeight * 0.4 + el.offsetHeight / 2;
-        box.scrollTo({ top: Math.max(0, top), behavior: smooth && !session.still ? 'smooth' : 'auto' });
-    }
-
-    /** Verse and chorus bands on the song bar, so the class can see where the chorus comes. */
-    function paintSegments() {
-        const dur = songDuration();
-        const groups = [];
-        timeline.lines.forEach(line => {
-            const last = groups[groups.length - 1];
-            if (last && last.sectionIdx === line.sectionIdx) last.end = line.end;
-            else groups.push({ sectionIdx: line.sectionIdx, section: line.section, start: line.start, end: line.end });
-        });
-        els.segs.innerHTML = groups.map(g => {
-            const left = (g.start / dur) * 100;
-            const width = Math.max(0.5, ((g.end - g.start) / dur) * 100);
-            return `<span class="av-seg av-seg--${g.section}" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%"></span>`;
-        }).join('');
-        els.dur.textContent = formatTime(dur);
+    function updateDuration() {
+        els.dur.textContent = formatTime(songDuration());
     }
     function songDuration() {
         return Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : Math.max(39, timeline.end + 2);
@@ -442,18 +397,27 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
     }
 
     function syncCues(t, jumped) {
-        const now = new Set(cuesReached(session.cues, t));
-        const fresh = [];
-        for (const name of session.reached) if (!now.has(name)) stage.classList.remove(`cue-${name}`);
-        for (const name of now) if (!session.reached.has(name)) { stage.classList.add(`cue-${name}`); fresh.push(name); }
-        session.reached = now;
-        if (!jumped && !session.settleNext && !audio.paused) fresh.forEach(name => safeFx(() => fireMoment(name)));
+        // Cue lists are sorted. Leave the DOM and particle emitters alone
+        // between boundaries, including after a backward scrub.
+        const next = session.cues[session.reached.size];
+        if (jumped || session.settleNext || t < session.lastT || (next && t >= next.at) || session.fxPhase !== session.phase) {
+            const now = new Set(cuesReached(session.cues, t));
+            for (const name of session.reached) if (!now.has(name)) stage.classList.remove(`cue-${name}`);
+            for (const name of now) {
+                if (session.reached.has(name)) continue;
+                stage.classList.add(`cue-${name}`);
+                if (!jumped && !session.settleNext && !audio.paused) safeFx(() => fireMoment(name));
+            }
+            session.reached = now;
+            session.fxPhase = session.phase;
+            safeFx(() => session.fx?.setState(now, session.phase));
+        }
         safeFx(() => syncTracks(t, jumped || session.settleNext));
-        safeFx(() => session.fx?.setState(now, session.phase));
         if (session.pose && (session.settleNext || session.lastT !== t) &&
-            (!lite || jumped || audio.paused || t < session.lastT || t >= (session.nextPose ?? 0))) {
-            session.nextPose = Math.max(t, (session.nextPose ?? t) + 1 / 30);
-            if (jumped || t < session.lastT) session.nextPose = t;
+            ((!lite && !session.economy) || jumped || audio.paused || t < session.lastT || t + .003 >= (session.nextPose ?? 0))) {
+            // Preserve the fractional remainder, even on a 50 Hz projector.
+            const due = session.nextPose ?? t;
+            session.nextPose = jumped || t < session.lastT || t - due > .05 ? t : due + 1 / 30;
             const beats = (t - timing.beatOffset) * timing.bpm / 60;
             safeFx(() => session.pose(t, beats, 60 / timing.bpm));
         }
@@ -520,7 +484,7 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         if (beat === session.beat) return;
         const jumped = Math.abs(beat - session.beat) > 1;
         session.beat = beat;
-        if (beat < 0 || session.still) return;
+        if (beat < 0 || session.still || lite || session.economy) return;
         if (jumped) return; // seeking: wait for the next real beat
         const flip = beat % 2 === 0;
         stage.classList.toggle('beat-a', flip);
@@ -566,6 +530,9 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         }
     }
 
+    // A projector may drive an older GPU even on a many-core desktop.
+    // Only trim decoration after sustained slow frames, never on a single seek.
+    let sampledMs = 0, sampledFrames = 0;
     function frame() {
         if (_session !== session) return;
         // schedule the next frame first, so a problem in this one can never freeze the video
@@ -579,16 +546,16 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
             session.phase = phase;
             stage.dataset.section = phase;
             stage.dataset.phase = f.phase;
-            if (phase === 'verse' || phase === 'chorus') els.chip.textContent = phase === 'verse' ? 'Verse' : 'Chorus';
         }
-        if (t >= (timing.outroAt ?? timeline.end)) stage.classList.add('is-finale');
-        else stage.classList.remove('is-finale');
+        stage.classList.toggle('is-finale', t >= (timing.outroAt ?? timeline.end));
 
         if (f.countdown !== session.countdown) {
             session.countdown = f.countdown;
             els.countNum.textContent = f.countdown > 0 ? String(f.countdown) : '';
-            els.countdown.classList.remove('is-tick');
-            if (f.countdown > 0) { void els.countdown.offsetWidth; els.countdown.classList.add('is-tick'); }
+            els.countdown.classList.toggle('is-tick', f.countdown > 0);
+            if (!lite && f.countdown > 0 && els.countdown.getAnimations) {
+                for (const tick of els.countdown.getAnimations({ subtree: true })) tick.currentTime = 0;
+            }
         }
 
         const jumped = session.seekPending || (session.lastT >= 0 && (t < session.lastT - .06 || Math.abs(t - session.lastT) > SEEK_JUMP_SECONDS));
@@ -632,10 +599,23 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         const nowMs = performance.now();
         const dt = session.lastPerfFrame ? (nowMs - session.lastPerfFrame) / 1000 : 0;
         session.lastPerfFrame = nowMs;
+        if (!lite && !still && !session.economy && !jumped && !audio.paused && dt > 0 && dt < .15) {
+            sampledMs += dt * 1000;
+            if (++sampledFrames >= 42) {
+                if (sampledMs > 1500) {
+                    session.economy = true;
+                    root.classList.add('av--economy');
+                    safeFx(() => session.fx?.conserve());
+                }
+                sampledMs = sampledFrames = 0;
+            }
+        }
         safeFx(() => session.fx?.tick(dt, audio.paused));
         session.settleNext = false;
         session.lastT = t;
 
+        // The dock is transparent for most of the song.
+        if (stage.classList.contains('av--idle') && !audio.paused && !jumped) return;
         const dur = songDuration();
         const frac = Math.max(0, Math.min(1, t / dur));
         els.fill.style.transform = `scaleX(${frac.toFixed(4)})`;
@@ -643,13 +623,15 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         const pct = String(Math.round(frac * 100));
         if (els.progress.getAttribute('aria-valuenow') !== pct) els.progress.setAttribute('aria-valuenow', pct);
         const label = formatTime(t);
-        if (els.time.textContent !== label) els.time.textContent = label;
+        if (els.time.textContent !== label) {
+            els.time.textContent = label;
+            els.progress.setAttribute('aria-valuetext', `${label} of ${els.dur.textContent}`);
+        }
     }
 
     function setPausedUi(paused) {
         stage.classList.toggle('av--paused', paused);
         els.toggle.setAttribute('aria-label', paused ? 'Play' : 'Pause');
-        els.toggle.innerHTML = `<i class="fas fa-${paused ? 'play' : 'pause'}" aria-hidden="true"></i>`;
         els.toggle.classList.toggle('is-paused', paused);
         // CSS play-state covers loops. Camera moves, transitions, flashes and
         // shakes use the Web Animations clock and need an explicit pause.
@@ -686,34 +668,17 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         session.lastCT = -1;
         if (audio.paused) audio.play().then(() => setPausedUi(false)).catch(() => setPausedUi(true));
     }
-    function toggleSheet() {
-        const on = stage.classList.toggle('av--sheet');
-        els.sheetBtn.setAttribute('aria-pressed', String(on));
-        els.sheetBtn.setAttribute('aria-label', on ? 'Hide all the words' : 'Show all the words');
-        if (on) requestAnimationFrame(() => centerSheetLine(false));
-    }
-    function fullscreen() {
-        if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
-        else root.requestFullscreen?.().catch(() => {});
-    }
-
     function showControls(stick = false) {
         stage.classList.remove('av--idle');
         clearTimeout(session.idleTimer);
         if (stick || audio.paused) return;
         session.idleTimer = setTimeout(() => {
-            if (_session === session && !audio.paused) stage.classList.add('av--idle');
+            if (_session === session && !audio.paused && !stage.classList.contains('av--scrubbing')) stage.classList.add('av--idle');
         }, CONTROLS_IDLE_MS);
     }
 
-    const actions = { toggle, restart, fullscreen, sheet: toggleSheet, close: () => closeAnthemVideo() };
+    const actions = { toggle, restart, close: () => closeAnthemVideo() };
     function onClick(e) {
-        const lineBtn = e.target.closest('[data-av-line]');
-        if (lineBtn) {
-            const line = timeline.lines[Number(lineBtn.dataset.avLine)];
-            if (line) { seek(Math.max(0, line.start - 0.35)); if (audio.paused) play(); }
-            return;
-        }
         const btn = e.target.closest('[data-av]');
         if (!btn || btn.dataset.av === 'seek') return;
         actions[btn.dataset.av]?.();
@@ -732,7 +697,7 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         seekFromPointer(e);
     }
     function onSeekMove(e) { if (stage.classList.contains('av--scrubbing')) seekFromPointer(e); }
-    function onSeekUp() { stage.classList.remove('av--scrubbing'); }
+    function onSeekUp() { stage.classList.remove('av--scrubbing'); showControls(); }
     function onKey(e) {
         if (_session !== session) return;
         const k = e.key;
@@ -740,8 +705,6 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         if (k === ' ' || k === 'k' || k === 'K') { if (!e.target.closest?.('button')) toggle(); else handled = false; }
         else if (k === 'Escape') closeAnthemVideo();
         else if (k === 'r' || k === 'R') restart();
-        else if (k === 'f' || k === 'F') fullscreen();
-        else if (k === 'l' || k === 'L') toggleSheet();
         else if (k === 'ArrowLeft') seek((audio.currentTime || 0) - 5);
         else if (k === 'ArrowRight') seek((audio.currentTime || 0) + 5);
         else if (k === 'Tab') { trapFocus(e); handled = false; }
@@ -750,7 +713,7 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         showControls();
     }
     function trapFocus(e) {
-        const focusables = Array.from(root.querySelectorAll('button, [tabindex="0"]')).filter(el => el.offsetParent !== null);
+        const focusables = Array.from(root.querySelectorAll('button, [tabindex="0"]')).filter(el => el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden');
         if (!focusables.length) return;
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
@@ -758,6 +721,8 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
     const onMove = () => showControls();
+    root.addEventListener('pointerdown', onMove);
+    root.addEventListener('focusin', onMove);
     const onResize = () => { measureLine(); session.fx?.resize(); session.redraw = true; };
     const onEnded = () => {
         session.ended = true;
@@ -765,35 +730,28 @@ export async function openAnthemVideo(guildId, { opener = document.activeElement
         setPausedUi(true);
         root.querySelector('.av-finale [data-av="restart"]')?.focus();
     };
-    const onFsChange = () => {
-        const fs = document.fullscreenElement === root;
-        const btn = root.querySelector('[data-av="fullscreen"]');
-        if (btn) btn.innerHTML = `<i class="fas fa-${fs ? 'compress' : 'expand'}" aria-hidden="true"></i>`;
-        requestAnimationFrame(() => { measureLine(); session.fx?.resize(); });
-    };
-
     root.addEventListener('click', onClick);
     els.progress.addEventListener('pointerdown', onSeekDown);
     els.progress.addEventListener('pointermove', onSeekMove);
     els.progress.addEventListener('pointerup', onSeekUp);
     els.progress.addEventListener('pointercancel', onSeekUp);
-    audio.addEventListener('loadedmetadata', paintSegments);
+    audio.addEventListener('loadedmetadata', updateDuration);
     root.addEventListener('pointermove', onMove);
     document.addEventListener('keydown', onKey, true);
     window.addEventListener('resize', onResize);
-    document.addEventListener('fullscreenchange', onFsChange);
     audio.addEventListener('ended', onEnded);
     session.cleanups.push(() => {
         root.removeEventListener('click', onClick);
-        audio.removeEventListener('loadedmetadata', paintSegments);
+        audio.removeEventListener('loadedmetadata', updateDuration);
         root.removeEventListener('pointermove', onMove);
+        root.removeEventListener('pointerdown', onMove);
+        root.removeEventListener('focusin', onMove);
         document.removeEventListener('keydown', onKey, true);
         window.removeEventListener('resize', onResize);
-        document.removeEventListener('fullscreenchange', onFsChange);
         audio.removeEventListener('ended', onEnded);
     });
 
-    paintSegments();
+    updateDuration();
     document.fonts?.ready?.then(() => { if (_session === session) measureLine(); });
     session.rafId = requestAnimationFrame(frame);
     root.querySelector('[data-av="toggle"]')?.focus({ preventScroll: true });
@@ -812,7 +770,6 @@ export function closeAnthemVideo({ immediate = false } = {}) {
     for (const animation of session.tracks) animation.cancel();
     clearTimeout(session.idleTimer);
     session.cleanups.forEach(fn => fn());
-    if (document.fullscreenElement === session.root) document.exitFullscreen?.().catch(() => {});
 
     const { audio, root } = session;
     const startV = audio.volume;

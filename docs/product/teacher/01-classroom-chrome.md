@@ -58,36 +58,36 @@ Each tab opens with a title drawn as **its own object** rather than a plain head
 
 ## Projector Mode (classroom wallpaper)
 
-Tap the **TV** in the header (classroom PC only — there is no Projector on the teacher phone). The Quest fills the display: a living **sky wallpaper** behind a huge clock.
+Tap the **TV** in the header (classroom PC only — there is no Projector on the teacher phone). The Quest fills the display: a **clock tower** with a huge clock, standing over the realm under a living sky.
 
 Open it **whenever it helps the lesson**: English on the board, children looking up for a countdown, a calm atmosphere during pair work. It is not a step you must do before Award Stars. Leave it running on the classroom TV or projector while you use Award Stars, the Market and the ceremonies on your own screen. The wallpaper is for **showing**, not for tapping every student.
 
-The wallpaper opens with a short animation and folds back the same way when you leave: out of the greeting card on Home, or as a circle growing from the **TV** button on any other tab.
+The way in is a small journey: out of the greeting card on Home (or from the middle of the screen on any other tab), along the hills, and up to the castle, where the clock tower rises. Leaving plays it backwards.
 
 Leave with **Esc** or the **power** button on the remote at the top-right of the wallpaper.
 
 ### What the room sees
 
 - **Sky.** Follows **real sunrise and sunset** for the school’s weather location. Day: sun and a bright sky. Night: moon and a starfield. The same drifting clouds, rain, snow, fog, hail and lightning as the header, sized to the big screen, follow live weather when the location is set.
-- **The realm on the horizon.** Rolling hills and a small castle with a waving flag. At night its windows glow; in snow the hills turn white.
-- **Season.** Leaves, snow, and similar atmosphere can appear with the calendar.
-- **The clock hub.** A glass panel with the **day arc** on top (the sun travels from sunrise to sunset, the moon from sunset to sunrise), the **huge digital clock**, the **date**, and a **ticking analogue clock**.
-- **Lesson ring.** When a class is in session, its lesson window is drawn on the analogue dial: a faint band from start to end that fills in gold as the lesson runs. Under the dial a pill says **Lesson ends in … min**; in the last 10 minutes it turns rose and gently pulses. Half an hour before the lesson it says when it starts.
-- **Class banner** when a class is selected: the class crest, name, and Quest League on a ribbon.
-- **Wisdom ribbon** along the bottom: the daily inspirational line. You can hide it in the Sky Deck.
+- **The realm on the horizon.** Mountains, hills, a village with a turning windmill, and a castle with waving flags. The trees change with the season. At night the windows glow; in winter the hills are white.
+- **Season.** Falling leaves, snow or petals drift by when there is no live weather to show.
+- **The clock tower.** A stone tower stands in the middle. In its arch the **sun** travels from sunrise to sunset, and the moon from sunset to sunrise, with the two times written underneath. Below hang the **huge digital clock** with the **date**, and a **ticking clock face** among turning gears.
+- **Lesson ring.** When a class is in session, its lesson is drawn around the clock face: a faint band from start to end that fills in as the lesson runs. A plate under it says **Lesson ends in … min**; in the last 10 minutes it turns red and gently pulses. Half an hour before the lesson it says when it starts.
+- **Class banner** on the tower when a class is selected: the class crest, name, and Quest League.
+- **Words of wisdom** on a scroll along the bottom: the daily inspirational line. You can hide it in the Card Cabinet.
 - **Sky Cards.** Cards drift in and change about once a minute (or at the pace you choose), so the wallpaper never goes stale. The part of the app that picks them is called **The Director**; it chooses the mix from whether you have a class selected, how far into the lesson you are, and your plan.
 
 **Sky Theater** (little emoji flights across the *header*) is a different toy. It is not Projector Mode.
 
 ### Sky Cards
 
-Every card has the same shape, so children learn to read it at a glance: a **crest** with the card’s emoji on a ribbon, the **family** name, the card’s **title**, the content, and a thin **time bar** at the bottom that slowly empties until the next card. Each family has its own colour:
+Every card is a little carved sign, built the same way so children learn to read it at a glance: a **crest** on top, the **family** name, the card’s **title**, the content, and a thin **time bar** at the bottom that slowly empties until the next card. Each family has its own colour and its own decorations, such as laurels for heroes, puzzle pieces for puzzles and small castles for the school:
 
 | Family | Colour | What it holds |
 |--------|--------|---------------|
-| **Hall of Heroes** | Gold | Spotlights, recent awards, birthdays, Star of the Week, stars so far today, first light, rising star, virtue champions, name poems |
-| **Class Quest** | Royal blue | Team Quest progress, treasury, streaks, bounties, map zone, Familiars, story, the class’s star trail, constellation and month so far |
-| **Time & Tides** | Rose | Lesson Timekeeper, next lesson, holidays, tests, the school-year journey, this week’s path, the month calendar, world clocks |
+| **Hall of Heroes** | Purple | Spotlights, recent awards, birthdays, Star of the Week, stars so far today, first light, rising star, virtue champions, name poems |
+| **Class Quest** | Wooden brown | Team Quest progress, treasury, streaks, bounties, map zone, Familiars, story, the class’s star trail, constellation and month so far |
+| **Time & Tides** | Crimson | Lesson Timekeeper, next lesson, holidays, tests, the school-year journey, this week’s path, the month calendar, world clocks |
 | **Word Workshop** | Teal | English from the class’s own lesson, words, phrases, spelling, and word games |
 | **Puzzle Nook** | Magenta | Riddles, maths, True or False, Odd one out, Letter hunt, Quick draw, patterns, code breaker, Who am I?, Simon says |
 | **Wonders** | Indigo | Facts, history, science, myths, namedays, animals, countries, space, inventions |
@@ -103,22 +103,31 @@ Cards with an answer (riddles, True or False, Odd one out, Spell it right, Quiz 
 
 ### The projector remote
 
-Move the mouse (or press any shortcut) and a small remote appears at the top-right. It fades away, with the cursor, after a few seconds of stillness, so the room only sees the sky.
+Move the mouse (or press any shortcut) and a slim remote appears at the top-right. It fades away, with the cursor, after a few seconds of stillness, so the room only sees the realm. Point at a button to read its name.
 
 - **⏮ Previous card** (**←**) brings back the card you just skipped past.
 - **📌 Pin** (**Space**) keeps the current card on the sky until you press it again. Its time bar stops and a pin appears on it. Great for a riddle the class is still arguing about.
 - **⏭ Next card** (**→**) sends the card away and brings a fresh one now.
+- **Closer** (**E**) brings the card to the middle of the screen, much bigger, for the back row. Press it again to put it back.
+- **Class hourglass** (**T**) starts a countdown for the class (below).
 - **The Quiet Dragon** (**Q**) opens the noise meter (below).
-- **Sky Deck** (**D**) opens the deck settings (below).
+- **Quest Remote** (**W**, Pro) lets your phone run this screen.
+- **Cards** (**D**) opens the Card Cabinet (below).
 - **Full screen** (**F**) and **power** (**Esc**) to leave.
 
-### The Sky Deck
+### The class hourglass
 
-Open it from the remote or press **D**. The settings stay on that classroom PC.
+Press **T** (or the hourglass on the remote) and pick **1, 2, 3, 5, 10 or 15 minutes**. A sign with a running hourglass drops into the top-left corner. It is calm at first, orange for the last third, and red for the last seconds. When it runs out, a big **Time’s up!** card takes the middle of the screen for a few seconds. To end it early, press **T** again and choose **Stop**.
 
-- **Families.** Tap a family to switch it off or on. The number shows how many kinds of card that family can deal right now. Birthdays and a finished bounty timer always come through. If you switch everything off, the full deck comes back rather than an empty sky.
+It lives only on this screen: nothing is saved, and no stars or Gold are involved. If a **Race the Clock** bounty is running for the class, the bounty’s clock is shown first.
+
+### The Card Cabinet
+
+Open it from the remote or press **D**. Each family has its own drawer. The settings stay on that classroom PC.
+
+- **Drawers.** Tap a family to switch it off or on. The small **play** button on a drawer deals one of its cards straight away. Birthdays and a finished countdown always come through. If you shut every drawer, all the cards come back rather than an empty sky. **Shut them all** is handy when you want only one or two families.
 - **Each card stays** 30 seconds, 1 minute, 2 minutes, or 5 minutes.
-- **Wisdom ribbon** on or off.
+- **Words of wisdom** on or off.
 
 ### The Quiet Dragon (noise meter)
 
@@ -141,10 +150,10 @@ When the calm minutes are done, the dragon wakes gently, breathes a stream of go
 
 The wallpaper is not a blank poster. It tells the room how long things last — but only when those clocks are real:
 
-- **Lesson Timekeeper** card: minutes **until this class’s scheduled end** (the analogue ring empties as the lesson runs down). It appears when a class is selected, the class has an end time, and there are still **1–120 minutes** left. It will not show a leftover timer from yesterday.
+- **Lesson Timekeeper** card: minutes **until this class’s scheduled end** (the ring around the clock face fills in as the lesson runs). It appears when a class is selected, the class has an end time, and there are still **1–120 minutes** left. It will not show a leftover timer from yesterday.
 - **Next Adventure** card: the **next scheduled lesson day** and start time for this class.
-- **Bounty timer pill** (top-left): if a **Race the Clock** bounty is running for the selected class, a live countdown sits on the wallpaper. The icon calms, then warns (⏳), then burns (🔥) as the last seconds go. When it reaches zero a big **Time’s Up!** card takes the middle of the screen for eight seconds (it outranks a pinned card), then the cards carry on. **Time Warp Hourglass** adds **+5 minutes** to that same countdown (and to the bounty board at the top of your teacher screen).
-- **Lesson ring** on the analogue dial and the **Lesson ends in … min** pill (see above).
+- **Bounty timer** (top-left): if a **Race the Clock** bounty is running for the selected class, a live countdown hangs on the wall. It is calm, then orange, then red as the last seconds go. When it reaches zero a big **Time’s up!** card takes the middle of the screen for eight seconds (it outranks a pinned card), then the cards carry on. **Time Warp Hourglass** adds **+5 minutes** to that same countdown (and to the bounty board at the top of your teacher screen).
+- **Lesson ring** on the clock face and the **Lesson ends in … min** plate (see above).
 - **Holiday countdown** and **pre-holiday hype** when a school holiday is within a week.
 - **Our year of adventure** card: how much of the school year you have travelled, month by month, and the days to go.
 - **Upcoming test** countdown (Scholar’s Scroll, Pro) when a paper is scheduled in the next seven days — and extra “luck” cards if the test is **today**.
@@ -183,7 +192,7 @@ Cards rotate. The Director avoids showing the same *kind* of card twice in a row
 - **Wonders and calm breaks** on every plan: an **animal**, a **country where English is spoken**, a **space wonder**, **Who invented it?**, **Bubble breathing**, a **Thankful moment**, **Today’s kindness quest**, and a **Stretch break**
 - On every plan, matched to the league: **Finish the sentence**, **Think · Pair · Share**, **Grammar nugget**, **Say it right** (minimal pairs such as *ship/sheep*, not for Pre-Junior), and **Classroom English**
 
-Cards float in the free space around the clock. They never cover the clock, the class banner, the wisdom ribbon or the top controls, and they shrink rather than slide off a smaller projector screen.
+Cards hang in the free space around the clock tower. They never cover the tower, the class banner, the words of wisdom or the remote, and they shrink rather than slide off a smaller projector screen.
 
 The first ~20 minutes of a lesson favour a calmer “opening” mix; after about 70 minutes the mix winds down (mindfulness, study tips, a look at the season).
 

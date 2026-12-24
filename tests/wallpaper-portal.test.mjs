@@ -16,13 +16,30 @@ test('portal exports an opening and a closing and wallpaper.js uses both', () =>
     assert.match(portal, /export async function playPortalOpen/);
     assert.match(portal, /export async function playPortalClose/);
     assert.match(wallpaper, /playPortalOpen\(wallpaperEl, \{ onCovered: enterProjectorMode \}\)/);
-    assert.match(wallpaper, /playPortalClose\(wallpaperEl\)/);
+    assert.match(wallpaper, /playPortalClose\(wallpaperEl, \{ onWake: wakeApp \}\)/);
 });
 
 test('projector page styles (they hide the header) wait until Home is covered', () => {
     const opening = wallpaper.slice(wallpaper.indexOf('if (isHidden) {'), wallpaper.indexOf('} else {', wallpaper.indexOf('if (isHidden) {')));
     assert.doesNotMatch(opening, /^\s*document\.body\.classList\.add\('projector-mode'\);/m);
     assert.ok(portal.indexOf("wallEl.style.visibility = '';\n    onCovered?.();") > 0);
+});
+
+test('the app sleeps behind the wall and is awake again before the way back measures Home', () => {
+    assert.match(readFileSync(new URL('../styles/projector.css', import.meta.url), 'utf8'), /body\.projector-resting #app-screen \{ content-visibility: hidden; \}/);
+    const close = portal.slice(portal.indexOf('export async function playPortalClose'));
+    // Once in the reduced-motion path, once in the journey, and always before Home is measured.
+    assert.equal(close.match(/onWake\?\.\(\);/g).length, 2);
+    assert.ok(close.lastIndexOf('onWake?.();') < close.indexOf('measureCard('));
+    // Whatever goes wrong on the way back, the app never stays asleep.
+    assert.match(wallpaper, /\.catch\(\(\) => \{\s*portalBusy = false;\s*wakeApp\(\);/);
+});
+
+test('nothing melts or glides on the whole wall, only on the sky itself', () => {
+    const sky = readFileSync(new URL('../styles/sky_weather.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    for (const [, selector, body] of sky.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        if (/#dynamic-wallpaper-screen\s*(,|$)/.test(selector.trim())) assert.doesNotMatch(body, /transition:/, selector);
+    }
 });
 
 test('toggle ignores presses while the portal is animating', () => {

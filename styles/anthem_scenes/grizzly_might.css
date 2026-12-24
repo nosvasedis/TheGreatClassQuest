@@ -49,20 +49,10 @@
 @keyframes gr-sparkle-b { 0% { opacity: 1; transform: scale(0.3) rotate(0); } 100% { opacity: 0; transform: scale(1.4) rotate(40deg); } }
 
 /* The river runs wild */
-.avs-grizzly .gr-river-wrap { opacity: 0; transition: opacity 1.2s; }
+.avs-grizzly .gr-river-wrap { opacity: 0; transition: opacity .6s; }
 .cue-river .avs-grizzly .gr-river-wrap { opacity: 1; }
-.cue-river .gr-flow { animation: gr-flow 1.6s linear infinite; }
-.cue-wild:not(.cue-hold) .gr-flow { animation-duration: .65s; }
-@keyframes gr-flow { to { stroke-dashoffset: -166; } }
 .cue-winter .gr-frontforest { transform-origin: bottom; animation: gr-wind 3.2s ease-in-out infinite alternate; }
 @keyframes gr-wind { to { transform: skewX(2deg); } }
-.avs-grizzly .gr-ripple { animation: gr-ripple 1.8s ease-in-out infinite; animation-delay: calc(var(--i) * -0.23s); }
-.cue-wild .avs-grizzly .gr-ripple { animation-duration: 0.8s; }
-.cue-chorus .avs-grizzly .gr-ripple { animation-duration: 1.8s; }
-@keyframes gr-ripple { 0% { transform: translateX(14px); opacity: 0; } 40% { opacity: 0.9; } 100% { transform: translateX(-34px); opacity: 0; } }
-.avs-grizzly .gr-splash { opacity: 0; }
-.cue-wild .avs-grizzly .gr-splash { animation: gr-splash 0.9s ease-out both; animation-delay: calc(var(--i) * 0.04s); }
-@keyframes gr-splash { 0% { opacity: 1; transform: rotate(var(--a)) translate(0, 0); } 100% { opacity: 0; transform: rotate(var(--a)) translate(0, -70px); } }
 
 /* The sleuth: placed in world coordinates, walking between marks */
 .avs-grizzly .gr-bear { transition: transform 2.2s cubic-bezier(.45, 0, .25, 1); }

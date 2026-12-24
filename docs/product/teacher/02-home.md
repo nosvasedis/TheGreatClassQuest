@@ -43,7 +43,7 @@ You are looking at **this group**:
 - **Reminder pills** along the top: birthdays, namedays, scheduled tests, a glowing **Ceremony of the Month** waiting to be run (never for August — school is closed), active bounty, Pathfinder bonus, and similar “do this today” notes
 - **Quest progress**: this class’s monthly stars versus the Team Quest goal (the goal already allows for holidays and cancelled lessons), drawn as a road through the four Team Quest realms (Bronze Meadows, Silver Peaks, Golden Citadel, Crystal Realm) to the goal flag. The class emblem stands where the class is now, realms already reached light up, and a line says how many stars remain to the next realm. Any Pathfinder bonus is counted and shown under the goal.
 - **Class virtue and class photo**: a crest for the virtue that has earned the class the most stars (or **Ready to Quest!** before the first stars), a ribbon showing how the stars split between virtues, and every hero standing on the meadow for a class photo. Hover a hero for their first name and stars this month; tap to open their Hero Stage. A small arrow marks a Hero Path skill waiting, and a gold star marks who has the most stars this month.
-- **The Chronicle** — latest homework, Story Weavers line, or Adventure Log sentence
+- **The Chronicle** — latest homework, Training Grounds wins, or Adventure Log sentence
 - **Class actions** — the same launcher tiles as Global Tools, for this class only and never a repeat of the bottom bar: **Roll Call** (shows who is away today), **Team Maker** (shows today's teams, or how many are here to split), **Fair Picker** (shows how many are still waiting for a turn this round), **Hero Duels** (a projector game where heroes face off a few at a time; not on the phone's home, but the Wand can run it), **Class Roster** (heroes, stars and Gold), **Class Report** (AI progress report), **Edit Class** and **Prodigies** (past Prodigies of the Month). In the last week of the month **Teacher Boon** comes first and shows who received it.
 - **Quiz of the Week** on the weather card when the class is eligible (Elite)
 
@@ -201,7 +201,7 @@ Configure in Settings; **play on Home**. Do not hunt for a Quiz tab in the cloud
 
 ## How this feeds the rest of the Quest
 
-Home does not award stars itself. It **points** you: Award Stars, Adventure Log, Scholar’s Scroll, Calendar, Story Weavers, ceremonies. Quiz rewards *do* add stars, Gold, Team Quest bonus and Glory, so they count for real. They just do not replace the four virtues on Award Stars.
+Home does not award stars itself. It **points** you: Award Stars, Adventure Log, Scholar’s Scroll, Calendar, Training Grounds, ceremonies. Quiz rewards *do* add stars, Gold, Team Quest bonus and Glory, so they count for real. They just do not replace the four virtues on Award Stars.
 
 ## Plan notes
 

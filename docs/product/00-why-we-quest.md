@@ -37,7 +37,7 @@ The wider Quest creates other legitimate routes to recognition. **Welcome Back**
 
 ## Academic learning still belongs here
 
-GCQ broadens recognition; it does not remove academic purpose. The English classroom still teaches language, literacy, knowledge, and confidence. **Scholar’s Scroll** supports tests and dictations, **Quiz of the Week** supports recall and review, **Story Weavers** makes writing communal, and **Quest Assignment** carries learning into the next lesson.
+GCQ broadens recognition; it does not remove academic purpose. The English classroom still teaches language, literacy, knowledge, and confidence. **Scholar’s Scroll** supports tests and dictations, **Quiz of the Week** supports recall and review, the **Training Grounds** practise teamwork, writing, listening and focus in English, and **Quest Assignment** carries learning into the next lesson.
 
 The distinction matters: a child does not need to be the highest-scoring student to be a valuable member of the class, and a life-skill star is not a substitute for academic feedback. The two strands can strengthen one another when the teacher keeps each one honest.
 
@@ -50,7 +50,7 @@ The design is informed by several complementary ideas in teaching and motivation
 | **Autonomy** | Children make bounded choices: a Hero Path, a branch in the Skill Tree, a Gold purchase, or a contribution to a shared story. |
 | **Competence** | Progress becomes visible through clouds, maps, levels, auras, stories, and fair milestones — not only through a hidden gradebook. |
 | **Relatedness** | A child belongs to a class, a guild, a story, and a school community that can include children they do not meet in every lesson. |
-| **Structured collaboration** | Shared class goals, Guild Hall, Bounties, and Story Weavers make participation social; the teacher still structures the task so quieter or less confident children can take part. |
+| **Structured collaboration** | Shared class goals, Guild Hall, Bounties, and the Training Grounds make participation social; the teacher still structures the task so quieter or less confident children can take part. |
 | **Purposeful feedback** | Award Stars name an observable action in the moment, while Hero’s Chronicle helps the teacher notice patterns over time. |
 
 Self-Determination Theory identifies autonomy, competence, and relatedness as basic needs that support active and positive involvement in learning ([Niemiec & Ryan, 2009](https://journals.sagepub.com/doi/10.1177/1477878509104318); [SDT in education](https://selfdeterminationtheory.org/topics/application-education/)). Guidance on collaborative learning likewise stresses structure and shared outcomes: competition can help a group work together, but too much emphasis on winning can pull attention away from learning ([EEF](https://educationendowmentfoundation.org.uk/education-evidence/teaching-learning-toolkit/collaborative-learning-approaches?search_term=collab)).
@@ -65,7 +65,7 @@ Gamification can support cognitive, motivational, and behavioural outcomes, but 
 | **Belong** | Team Quest, Guild Hall, Hero’s Boon | Give the class and the wider school a shared identity without making one ranking the whole story. |
 | **Grow** | Hero Path, Skill Tree, Gold, Mystic Market, Familiars | Turn progress into choice, identity, patience, and a visible long-term relationship with the Quest. |
 | **Remember** | Adventure Log, Hero’s Chronicle, ceremonies | Give the lesson a memory, give the teacher a private record, and give the year meaningful peaks. |
-| **Create and learn** | Scholar’s Scroll, Quiz of the Week, Story Weavers, Quest Assignment | Keep language learning, practice, writing, and continuity at the centre. |
+| **Create and learn** | Scholar’s Scroll, Quiz of the Week, Training Grounds, Quest Assignment | Keep language learning, practice, writing, and continuity at the centre. |
 
 One Award Star can feed several parts of the world, but each feature has a different job. Team Quest is a monthly class race. Hero’s Challenge is a monthly student race. Guild Hall is the year-long house identity. **Ceremony of the Month**, **Hero of the Day**, and **Grand Guild Ceremony** are different rituals with different meanings.
 

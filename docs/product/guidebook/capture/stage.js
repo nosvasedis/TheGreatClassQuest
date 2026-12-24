@@ -97,7 +97,7 @@ import {
   hideSpecialQuestProjector,
   hideSpecialQuestRunner,
   hideStarfall,
-  hideStoryWeavers,
+  hideTrainingGame,
   showBulkTrial,
   showCalendar,
   showChronicle,
@@ -110,7 +110,7 @@ import {
   showSpecialQuestProjector,
   showSpecialQuestRunner,
   showStarfall,
-  showStoryWeavers
+  showTrainingGame
 } from './fill-deeper.js';
 import {
   guideCloudCard,
@@ -265,8 +265,8 @@ window.__gcqCapture = {
   hideBulkTrial,
   showStarfall,
   hideStarfall,
-  showStoryWeavers,
-  hideStoryWeavers,
+  showTrainingGame,
+  hideTrainingGame,
   showSettings,
   hideSettings,
   showRoster,

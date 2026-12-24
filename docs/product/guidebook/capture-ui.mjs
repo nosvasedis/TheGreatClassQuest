@@ -225,7 +225,10 @@ try {
   await captureExtra('Bulk trial', () => window.__gcqCapture.showBulkTrial('dictation'), '#bulk-trial-modal.capture-bulk #bulk-trial-shell', 'scroll-bulk.png');
   await captureExtra('Bulk trial test', () => window.__gcqCapture.showBulkTrial('test'), '#bulk-trial-modal.capture-bulk #bulk-trial-shell', 'scroll-bulk-test.png');
   await captureExtra('Starfall', () => window.__gcqCapture.showStarfall(), '#starfall-modal.capture-starfall #starfall-modal-content', 'starfall.png');
-  await captureExtra('Story Weavers', () => window.__gcqCapture.showStoryWeavers(), '#reward-ideas-tab.capture-story', 'story-weavers.png');
+  await captureExtra('The Torn Map', () => window.__gcqCapture.showTrainingGame('map'), '#reward-ideas-tab.capture-training', 'training-map.png');
+  await captureExtra('Story Weavers', () => window.__gcqCapture.showTrainingGame('story'), '#reward-ideas-tab.capture-training', 'training-story.png');
+  await captureExtra('The Round Table', () => window.__gcqCapture.showTrainingGame('council'), '#reward-ideas-tab.capture-training', 'training-council.png');
+  await captureExtra('The Vanishing Hoard', () => window.__gcqCapture.showTrainingGame('hoard'), '#reward-ideas-tab.capture-training', 'training-hoard.png');
   await captureExtra('Settings Student Tools', () => window.__gcqCapture.showSettings('manage'), '#options-tab.capture-settings', 'settings-tools.png');
   await captureExtra('Settings My Classes', () => window.__gcqCapture.showSettings('classes'), '#options-tab.capture-settings', 'settings-classes.png');
   await captureExtra('Settings Profile', () => window.__gcqCapture.showSettings('profile'), '#options-tab.capture-settings', 'settings-profile.png');

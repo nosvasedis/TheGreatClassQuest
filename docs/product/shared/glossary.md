@@ -26,7 +26,7 @@ Use these names exactly, in the classroom and when you talk to parents. Mixing t
 | **Scholar’s Bonus** | Usually Starfall after a high trial | Award Stars reason button (there isn’t one) |
 | **Growth Starfall** | Scholar’s Bonus (+0.5) for a jump of 15+ points above a student’s own recent average; once a month | Classic Starfall (≥ 95% tests) |
 | **What we learned today** | Adventure Log strip gathered automatically from the day’s quiz, story, quests, trials and homework | Quest Assignment (next lesson’s homework) |
-| **Training Grounds stars** | Class bonus from a Training Grounds milestone (Story Weavers, Vanishing Hoard, Torn Map, Round Table) | Five-Sentence Saga (calendar event) |
+| **Training Grounds stars** | Class bonus from a Training Grounds milestone (Torn Map, Story Weavers, Round Table, Vanishing Hoard) | Five-Sentence Saga (calendar event) |
 | **Story Spark** | Story Weavers cards (hero, place, problem) that start an empty book | Twist card (mid-story); Word of the Day |
 | **Kingdom Vote** | Optional hand count after a Round Table council; never changes the verdict | The council verdict (honoured or not) |
 | **Side path** | A reserve riddle on the Torn Map when a story step was lost or skipped | A new map adventure |

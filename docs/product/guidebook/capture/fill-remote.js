@@ -70,14 +70,14 @@ function trainingStage() {
   return buildStageSummary({
     surface: 'tab', tab: 'reward-ideas-tab', title: 'Training Grounds',
     padActions: [
-      { id: 'g1', label: 'Story Weavers', icon: 'fa-feather', kind: 'tab', on: false, group: g, x: 0.2, y: 0.12, inView: true, bg: '#ec4899', bg2: '#be185d', fg: '#ffffff', round: 'soft' },
-      { id: 'g2', label: 'The Vanishing Hoard', icon: 'fa-gem', kind: 'tab', on: true, group: g, x: 0.4, y: 0.12, inView: true, bg: '#f59e0b', bg2: '#c2410c', fg: '#5b2408', round: 'soft' },
-      { id: 'g3', label: 'The Torn Map', icon: 'fa-map', kind: 'tab', on: false, group: g, x: 0.6, y: 0.12, inView: true, bg: '#8b5cf6', bg2: '#4338ca', fg: '#ffffff', round: 'soft' },
-      { id: 'g4', label: 'The Round Table', icon: 'fa-users', kind: 'tab', on: false, group: g, x: 0.8, y: 0.12, inView: true, bg: '#10b981', bg2: '#047857', fg: '#ffffff', round: 'soft' },
-      { id: 'h1', label: 'Use lesson words', kind: 'toggle', on: true, group: 'The Vanishing Hoard', x: 0.25, y: 0.4, inView: true },
+      { id: 'g1', label: 'The Torn Map', icon: 'fa-map', kind: 'tab', on: false, group: g, x: 0.2, y: 0.12, inView: true, bg: '#6f7ff0', bg2: '#33439c', fg: '#ffffff', round: 'soft' },
+      { id: 'g2', label: 'Story Weavers', icon: 'fa-feather', kind: 'tab', on: false, group: g, x: 0.4, y: 0.12, inView: true, bg: '#ec4899', bg2: '#be185d', fg: '#ffffff', round: 'soft' },
+      { id: 'g3', label: 'The Round Table', icon: 'fa-users', kind: 'tab', on: false, group: g, x: 0.6, y: 0.12, inView: true, bg: '#10b981', bg2: '#047857', fg: '#ffffff', round: 'soft' },
+      { id: 'g4', label: 'The Vanishing Hoard', icon: 'fa-gem', kind: 'tab', on: true, group: g, x: 0.8, y: 0.12, inView: true, bg: '#f59e0b', bg2: '#c2410c', fg: '#5b2408', round: 'soft' },
+      { id: 'h1', label: 'Add this lesson’s words', kind: 'toggle', on: true, group: 'The Vanishing Hoard', x: 0.25, y: 0.4, inView: true },
       { id: 'h2', label: 'Lesson words, separated by commas', kind: 'text', multiline: true, value: 'castle, lantern, brave', placeholder: 'castle, lantern, brave…', group: 'The Vanishing Hoard', x: 0.5, y: 0.46, inView: true },
-      { id: 'h3', label: 'Hide the treasure', icon: 'fa-eye-slash', group: 'The Vanishing Hoard', x: 0.4, y: 0.62, inView: true, bg: '#f59e0b', bg2: '#c2410c', fg: '#ffffff', round: 'pill' },
-      { id: 'h4', label: 'Reveal', icon: 'fa-eye', group: 'The Vanishing Hoard', x: 0.6, y: 0.62, inView: true, bg: '#ffffff', fg: '#7c2d12', border: '#fdba74', round: 'pill' },
+      { id: 'h3', label: 'Gather the hoard', icon: 'fa-gem', group: 'The Vanishing Hoard', x: 0.4, y: 0.62, inView: true, bg: '#f59e0b', bg2: '#c2410c', fg: '#ffffff', round: 'pill' },
+      { id: 'h4', label: 'Stop this round', icon: 'fa-xmark', group: 'The Vanishing Hoard', x: 0.6, y: 0.62, inView: true, bg: '#ffffff', fg: '#7c2d12', border: '#fdba74', round: 'pill' },
       { id: 'h5', label: 'How to play', icon: 'fa-circle-question', group: 'The Vanishing Hoard', x: 0.5, y: 1.2, inView: false, bg: '#fff7ed', fg: '#9a3412', round: 'soft' }
     ],
     scrollable: true

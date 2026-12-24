@@ -507,7 +507,7 @@ function widgets(id, print = false) {
         <div class="loop">
           <article class="step"><div class="n">1</div><h4><i class="fas fa-compass" aria-hidden="true"></i> Orient</h4><p>Follow today’s schedule (or pick a class). Projector Mode is a wallpaper you can open any time during the lesson.</p></article>
           <article class="step"><div class="n">2–3</div><h4><i class="fas fa-star" aria-hidden="true"></i> Teach</h4><p>Award Stars for four life skills. Welcome someone back. Quest Assignment and attendance near the end.</p></article>
-          <article class="step"><div class="n">4–5</div><h4><i class="fas fa-feather-alt" aria-hidden="true"></i> Close</h4><p>Crown Today's Hero picks the Hero of the Day for you, then you write the diary page. On the right week: Quiz, Wheel, or Story Weavers.</p></article>
+          <article class="step"><div class="n">4–5</div><h4><i class="fas fa-feather-alt" aria-hidden="true"></i> Close</h4><p>Crown Today's Hero picks the Hero of the Day for you, then you write the diary page. On the right week: Quiz, Wheel, or a Training Grounds game.</p></article>
         </div>
       </div>
       <div class="panel">
@@ -767,7 +767,10 @@ function headingWidgets(id, lang = 'en', print = false) {
   }
   if (id === 'story-weavers') {
     return [
-      { match: ['What you see', 'Τι βλέπεις'], html: uiShot('story-weavers.png', 'Story Weavers, the Creativity game of the Training Grounds: Current Chronicle, Word of the Day, and Game Master controls. Lock the word, then continue the tale.') }
+      { match: ['The Torn Map (Teamwork)'], html: uiShot('training-map.png', 'The Torn Map: a sea chart in pieces under the moon. Every group holds one scrap of the riddle.') },
+      { match: ['Story Weavers (Creativity)'], html: uiShot('training-story.png', 'Story Weavers: the class storybook lies open in the weaver’s cottage, a picture on the left and the words on the right.') },
+      { match: ['The Round Table (Respect)'], html: uiShot('training-council.png', 'The Round Table: the council meets in a sunlit hall, and every honoured council lights a candle.') },
+      { match: ['The Vanishing Hoard (Focus)'], html: uiShot('training-hoard.png', 'The Vanishing Hoard: the magpie sleeps by the vault door, and every round won lights a rune.') }
     ];
   }
   if (id === 'quest-calendar') {

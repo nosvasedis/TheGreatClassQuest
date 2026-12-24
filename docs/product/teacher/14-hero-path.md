@@ -115,7 +115,7 @@ Highest **self Gold** path.
 
 ## ⚜️ Vanguard (Training Grounds) — first onto every field
 
-Levels from **every Training Grounds game**: Story Weavers, The Vanishing Hoard, The Torn Map and The Round Table. Those stars come as class bonuses, never from Award Stars buttons, and every one of them pays the Vanguard's +10 Gold. Children who chose the class when it was called the **Weaver** keep their level, skills and Gold; their class simply reads Vanguard now.
+Levels from **every Training Grounds game**: The Torn Map, Story Weavers, The Round Table and The Vanishing Hoard. Those stars come as class bonuses, never from Award Stars buttons, and every one of them pays the Vanguard's +10 Gold. Children who chose the class when it was called the **Weaver** keep their level, skills and Gold; their class simply reads Vanguard now.
 
 | Level | Branch A | Branch B |
 |-------|----------|----------|

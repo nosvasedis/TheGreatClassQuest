@@ -60,7 +60,7 @@ Buttons at the foot of each page:
 
 When you choose **Auto**, the Chronicler first gathers a dated picture of the class’s day, including things from tabs you did not open. It sorts that picture into two piles:
 
-- **What happened today** (always on the page): the stars and the actions you recognised, grouped by the virtue you actually gave (it never mentions a virtue nobody received today), Hero’s Boon and Teacher Boon, tests and dictations recorded today (the topic only: no marks, no counts), Quiz of the Week played today, Story Weavers lines, Bounties posted or won, Fortune’s Wheel, Market items, Special Quests running or finished today, a birthday or nameday today, coming back from a holiday, the homework you set today, and the Hero Campfire and Ember Oaths **only if the Campfire was actually finished today**.
+- **What happened today** (always on the page): the stars and the actions you recognised, grouped by the virtue you actually gave (it never mentions a virtue nobody received today), Hero’s Boon and Teacher Boon, tests and dictations recorded today (the topic only: no marks, no counts), Quiz of the Week played today, what the class did in the Training Grounds games, Bounties posted or won, Fortune’s Wheel, Market items, Special Quests running or finished today, a birthday or nameday today, coming back from a holiday, the homework you set today, and the Hero Campfire and Ember Oaths **only if the Campfire was actually finished today**.
 - **Background** (used only when it adds something): the unit the class is working through (its theme and words, never claimed as today’s pages), who was missing, the Team Quest journey in plain words (the realm the class is in, how far along the road it is, the next realm, and whether it truly finished this month; the diary uses the same monthly goal as the Team Quest tab and Home, and never claims a finish or an arrival that did not happen), Hero Paths and Familiars, coming days (holidays, tests, Special Quests, birthdays in the next **14 days**) for the closing line, any Festival Stall season, the classroom sky, and recent diary pages so the wording stays fresh.
 
 **Every page is one short paragraph**, short enough to read aloud together. Its length and its English follow the class:
@@ -102,7 +102,7 @@ Picture changes apply with **Save changes**. **Cancel** leaves the saved picture
 Every entry records **What we learned today** automatically. You never have to type it. The app gathers it from what the class actually did that day:
 
 - **Quiz of the Week** played today: its topics and any vocabulary keywords
-- **Story Weavers** updated today: the Word of the Day
+- **Training Grounds** today: what the class did in the game it won (the riddle, the Word of the Day, the question, the treasures)
 - **Special Quests** held today: the quest and its prompt (Vocabulary Vault words become target words)
 - **Scholar's Scroll** trials logged today: the test or dictation titles, plus a scheduled test today
 - **Quest Assignment** saved today: the next quest

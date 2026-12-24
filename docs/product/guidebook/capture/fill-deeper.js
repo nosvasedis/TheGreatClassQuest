@@ -1,4 +1,4 @@
-/** Extra live chrome: Scroll bulk, Starfall, Story Weavers, Settings, Guild Quiz, Guild Hall, Calendar, Quiz play. */
+/** Extra live chrome: Scroll bulk, Starfall, Training Grounds, Settings, Guild Quiz, Guild Hall, Calendar, Quiz play. */
 
 import * as state from '../../../../state.js';
 import { ideasTabHTML } from '../../../../templates/app/tabs/ideas.js';
@@ -13,6 +13,16 @@ import { specialQuestModalHTML } from '../../../../templates/modals/specialQuest
 import { questBoardHtml, questControlsHtml, questRecipientHtml, questStageHtml, recipientCountText } from '../../../../ui/modals/specialQuestView.mjs';
 import { GUILDS, getGuildBadgeHtml, getGuildEmblemUrl } from '../../../../features/guilds.js';
 import { trialDateLabel, trialRowHtml, trialScaleLegendHtml, trialTally, trialTallyText, trialTipHtml } from '../../../../features/trialLogCore.mjs';
+import '../../../../styles/training_grounds.css';
+import '../../../../styles/training_hoard.css';
+import '../../../../styles/training_map.css';
+import '../../../../styles/training_council.css';
+import '../../../../styles/story.css';
+import { emblemSvg, placeHtml } from '../../../../features/trainingGrounds/places.mjs';
+import { milestoneHtml } from '../../../../features/trainingGrounds/bits.mjs';
+import { mapStageHtml } from '../../../../features/trainingGrounds/mapView.mjs';
+import { councilStageHtml } from '../../../../features/trainingGrounds/councilView.mjs';
+import { hoardStageHtml } from '../../../../features/trainingGrounds/hoardView.mjs';
 import { hideAppScreen, hideExtras, onHideExtras } from './fill-extras.js';
 import { classroomShellHtml, hideClassroom } from './fill-classroom.js';
 import { hideSurfaces, surfacesShellHtml } from './fill-surfaces.js';
@@ -31,7 +41,7 @@ export function deeperShellHtml() {
 export function hideDeeper() {
   hideBulkTrial();
   hideStarfall();
-  hideStoryWeavers();
+  hideTrainingGame();
   hideSettings();
   hideRoster();
   hideChronicle();
@@ -142,27 +152,42 @@ export function hideStarfall() {
   modal?.classList.remove('capture-starfall');
 }
 
-export function showStoryWeavers() {
+/** One of the four Training Grounds games, at rest, drawn by the app's own markup. */
+const TRAINING_BOARDS = {
+  map: () => mapStageHtml({ phase: 'map', league: 'B', restored: 3, mapNo: 1, mapName: 'The Runaway Robot', scraps: 3 }),
+  council: () => councilStageHtml({ phase: 'table', league: 'B', lit: 4, bannerNo: 2, bannerName: 'The Banner of the Oak' }),
+  hoard: () => hoardStageHtml({ phase: 'vault', league: 'B', lit: 3, vaultNo: 2, vaultName: 'The Moonstone Vault', mode: 'auto', themeId: '', themes: [], modes: [], settings: { count: 7, watchSeconds: 10 } })
+};
+
+export function showTrainingGame(key = 'map') {
   startShow();
   const tab = document.getElementById('reward-ideas-tab');
   if (!tab) return;
   tab.classList.remove('hidden');
-  tab.classList.add('capture-story');
-  document.getElementById('story-weavers-placeholder')?.classList.add('hidden');
-  document.getElementById('story-weavers-main-content')?.classList.remove('hidden');
-  const word = document.getElementById('story-weavers-word-input');
-  if (word) word.value = 'luminous';
-  document.getElementById('story-weavers-confirm-word-btn')?.classList.remove('hidden');
-  const line = document.getElementById('story-weavers-text');
-  if (line) {
-    line.textContent = 'The luminous lantern woke the harbour, and even the shyest fisher found a sentence to add.';
+  tab.classList.add('capture-training');
+  tab.querySelectorAll('[data-tg-emblem]').forEach((el) => { el.innerHTML = emblemSvg(el.dataset.tgEmblem); });
+  tab.querySelectorAll('.tg-gate').forEach((gate) => gate.classList.toggle('is-active', gate.dataset.tgGame === key));
+  tab.querySelectorAll('.tg-panel').forEach((panel) => panel.classList.toggle('hidden', panel.dataset.tgPanel !== key));
+  tab.querySelectorAll('.tg-below, .tg-desk').forEach((el) => { el.style.display = 'none'; });
+  const stage = tab.querySelector(`[data-tg-stage="${key}"]`);
+  if (!stage.querySelector(':scope > .tg-place')) stage.insertAdjacentHTML('afterbegin', placeHtml(key));
+  stage.querySelector('[data-tg-slot="milestone"]').innerHTML = milestoneHtml(key, 3);
+  document.getElementById('tg-head-wins').textContent = '12 wins';
+  document.getElementById('tg-head-class').textContent = 'Starlight A';
+  document.getElementById('tg-head-logo').textContent = '🚀';
+  if (TRAINING_BOARDS[key]) {
+    stage.querySelector('[data-tg-slot="stage"]').innerHTML = TRAINING_BOARDS[key]();
+    return;
   }
+  document.getElementById('story-weavers-placeholder').classList.add('hidden');
+  document.getElementById('story-weavers-main-content').classList.remove('hidden');
+  document.getElementById('story-weavers-text').textContent = 'The luminous lantern woke the harbour, and even the shyest fisher found a sentence to add.';
 }
 
-export function hideStoryWeavers() {
+export function hideTrainingGame() {
   const tab = document.getElementById('reward-ideas-tab');
   tab?.classList.add('hidden');
-  tab?.classList.remove('capture-story');
+  tab?.classList.remove('capture-training');
 }
 
 function activateOptionsSection(key) {

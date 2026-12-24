@@ -174,7 +174,7 @@ Cards rotate. The Director avoids showing the same *kind* of card twice in a row
 - **Today we are learning**: the topics and words from What we learned today
 - **Quiz rewind** (Elite): a question the class missed in the last Quiz of the Week, answer revealed slowly
 - **Word scramble**: one of the class's own words, letters mixed up
-- **Story recall** (Elite): the latest Story Weavers line with the Word of the Day missing
+- **Training recall** (Elite): a question about a recent Training Grounds win, from any of the four games
 - **Next quest**: the homework from Quest Assignment
 - **Growth Starfall** (Pro): a child who climbed well above their own average this week (name only, no scores)
 - **Quick games** on every plan, matched to the league: **True or False?**, **Odd one out**, **Spell it right**, **Letter hunt** (name five … that start with a letter, racing the time bar), **Quick draw** (draw it before the time bar runs out, then describe it in English), and **Would you rather…** (say why to a partner)
@@ -243,7 +243,7 @@ The **class picker** shows each of your classes with its days and time, a **Toda
 
 Every phone sheet (More, class picker, Settings sections) closes with ✕, a tap outside it, or by dragging its handle down.
 
-The phone is the same Quest. Prefer the PC whenever the class should *see* the world: Projector, ceremonies, Guild Hall banners, Story Weavers reveal, the Training Grounds games.
+The phone is the same Quest. Prefer the PC whenever the class should *see* the world: Projector, ceremonies, Guild Hall banners, the Training Grounds games.
 
 ## How this feeds the rest of the Quest
 

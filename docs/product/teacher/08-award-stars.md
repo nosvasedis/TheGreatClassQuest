@@ -6,7 +6,7 @@ The tab opens under a **star board**, a slim plaque of night sky with a gold rim
 
 ## Purpose
 
-Name **virtue in action**, in the moment it happens — Teamwork, Creativity, Respect, Focus. The four reasons give the class a shared language for good behaviour all year, so keep them visible. Scholar’s Bonus and Story Weaver stars arrive from their own rituals, not from extra gems on this cloud.
+Name **virtue in action**, in the moment it happens — Teamwork, Creativity, Respect, Focus. The four reasons give the class a shared language for good behaviour all year, so keep them visible. Scholar’s Bonus and Training Grounds stars arrive from their own rituals, not from extra gems on this cloud.
 
 ## What you see
 
@@ -38,7 +38,7 @@ The cloud then **seals**: it turns gold, and a medal plate with the virtue and i
 
 **The last lesson of the month.** On a class's final lesson of the month, this month's stars are **sealed until the Ceremony**, as on the Hero's Challenge: each cloud's Month chip shows a wax seal instead of a number, the Total card drops its month figure, the Teacher Boon list goes alphabetical with no star counts, and the Hero's Boon shows "month sealed". You still award stars as usual.
 
-**Scholar’s Bonus** and **Story Weaver** are **not** buttons here. Scholar’s Bonus arrives from **Starfall** after a high test or dictation. Story Weaver stars arrive from the **Story Weavers** tab when the class hits a writing milestone.
+**Scholar’s Bonus** and **Training Grounds** stars are **not** buttons here. Scholar’s Bonus arrives from **Starfall** after a high test or dictation. Training Grounds stars arrive from the **Training Grounds** tab, each time the class ties its second knot in any of the four games.
 
 ## Welcome Back
 

@@ -8,7 +8,7 @@ Turn the hour into a **story the class owns**. Children remember narrative. A lo
 
 ## Crown Today’s Hero, then write the page
 
-Needs a class selected and **stars awarded today**. One page per class per day. The big button changes as the lesson closes, and a short line under it tells you where you stand:
+Needs a class selected and **stars awarded today**. One page per class per day. The big button changes as the lesson closes, and a short line above it tells you where you stand:
 
 | Button | When | What it does |
 |--------|------|--------------|
@@ -32,11 +32,12 @@ The Campfire lights up only after you have chosen how to write the page, so the 
 
 **Save today’s page** puts it in the diary (Ctrl + Enter works too). If you close the page before saving, your title, story and highlights are kept **on this device** and come back the next time you open it. If the page was meanwhile written another way (for example Auto on another computer), saving stops and your words stay as a draft.
 
-At the top of the tab sits the diary desk:
+At the top of the tab lies the diary itself, **an open leather book with gold corners**. A page turns when you open another month.
 
 - **Month tabs** along the edge, like divider tabs in a notebook, from the start of the school year to **now**. Tap one to turn back to that month.
-- **This month in the diary**: pages written, heroes crowned, new words and teacher notes for the month you are looking at.
-- **Crown Today’s Hero** (later **Write Today’s Page** / **Open Today’s Page**), **Hall of Heroes** and, underneath, **Ember Oaths** (see the Hero Campfire chapter).
+- **Left page: the month.** Its name, the pages written, heroes crowned, new words and teacher notes. Under them runs **the heroes’ trail**: one stop on the path for every page of the month, with the crowned hero’s face and the date. Tap a face to go to that page. The trail ends at a castle; its gold sign opens the **Hall of Heroes**.
+- **Right page: today.** The date, a line that tells you where you stand, and **one big button**: **Crown Today’s Hero** (later **Write Today’s Page** / **Open Today’s Page**). When the Campfire is ready it glows right under that button.
+- **Three cards** under the button, always in the same place: **Attendance** (Pro), **Quest Assignment** and **Ember Oaths** (Pro, see the Hero Campfire chapter).
 
 | Plan | What happens |
 |------|----------------|
@@ -44,7 +45,7 @@ At the top of the tab sits the diary desk:
 | **Pro** | **Crown Today’s Hero**, then **Manual**: you write the whole page (title, story, highlights, an uploaded picture, what we learned). You are the chronicler. |
 | **Elite** | After the crowning, **Auto** lets the **AI Chronicler** write the page and paint a storybook illustration (see the stamps below while it works), or **Manual** with **Paint it from my words**. You can edit every page. |
 
-Each day becomes a **diary page**, newest first: a date stamp, the title, a **Hero of the Day** sticker with the hero's portrait, the picture taped on like a photo (Elite), the story on ruled lines, highlights as coloured tape and your sticky note if you added one. A small line says **Written by hand** or **Written by the Chronicler**; while Elite is still working a stamp shows **Being written**, **Rewriting**, **Waiting for the Chronicler** or **Needs a retry**.
+Under the book, each day is a **spread of two pages**, newest first. On the left: a date stamp, the title and the picture taped on like a photo; a page without a picture shows a framed portrait of its hero. On the right: a **Hero of the Day** sticker, the story on ruled lines, highlights as coloured tape and your sticky note if you added one. On a phone the two pages follow each other. A small line says **Written by hand** or **Written by the Chronicler**; while Elite is still working a stamp shows **Being written**, **Rewriting**, **Waiting for the Chronicler** or **Needs a retry**.
 
 Buttons at the foot of each page:
 
@@ -119,11 +120,11 @@ This is **not** Prodigy of the Month.
 
 ## Gather at the Campfire (Pro)
 
-When you close the Hero of the Day celebration (**Huzzah!**) and choose how to write the page (Auto, Manual or Later), a **Gather at the Campfire** button lights up under Crown Today’s Hero and Hall of Heroes, in place of the Ember Oaths button (it keeps an **Oaths** chip). It opens the **Hero Campfire**, a 2-minute closing reflection on the projector. It is optional: **Not today** hides it for the day. See the Hero Campfire chapter.
+When you close the Hero of the Day celebration (**Huzzah!**) and choose how to write the page (Auto, Manual or Later), a **Gather at the Campfire** strip lights up right under the big button. The **Ember Oaths** card stays in its place below it. It opens the **Hero Campfire**, a 2-minute closing reflection on the projector. It is optional: **Not today** hides it for the day. See the Hero Campfire chapter.
 
 ## Hall of Heroes
 
-Button on this tab. A portrait gallery of **this school year's** **Hero of the Day** crowns — who has been the face of many lessons. Last year's portraits stay with last year.
+The gold sign under the castle on the left page. A portrait gallery of **this school year's** **Hero of the Day** crowns — who has been the face of many lessons. Last year's portraits stay with last year.
 
 - Three plaques at the top: **crowns given**, **heroes crowned**, **still waiting**.
 - The top three hang as large framed portraits (**First**, **Second**, **Third**), the rest in **The gallery**. Each frame shows the crown count, the legend rank (**Rising Legend**, **Golden Legend**, **Mythic Legend**) with its Market discount, a bar to the next rank and the date they were last crowned.
@@ -134,7 +135,7 @@ Button on this tab. A portrait gallery of **this school year's** **Hero of the D
 
 ## Quest Assignment (Class tools)
 
-Under the diary, the **Class tools** row has two cards: **Quest Assignment** (homework and tests for the next lesson) and **Attendance** (who was there, lesson by lesson). Both need a class in the header.
+Two of the three cards on the right page of the book: **Attendance** (it says how many heroes are away today) and **Quest Assignment** (it says when the next quest was set and shows a coming test). Both need a class in the header.
 
 Opens the **Quest Board**, a cork noticeboard. **Pinned last time** shows the previous assignment (you can **Edit** it) and any test that was scheduled with it. **For next lesson** is the notepad where you write the new homework; numbered lines become a checklist. **Schedule Test** pins a test (date, title, topics) to the board when this class uses tests; it is shown to parents with the homework. **Save Quest Board** saves.
 

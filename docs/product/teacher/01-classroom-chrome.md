@@ -46,7 +46,7 @@ A field guide bound in green cloth, with a brass compass on the cover and a tag 
 
 ## The cloud dock (bottom navigation)
 
-The ten tabs live in a **cloud dock** along the bottom edge of the screen: one soft, coloured cloud per tab, overlapping into one continuous bank. Each cloud carries its tab’s icon — **Home** is the first cloud on the left, then Team Quest, Hero’s Challenge, Mystic Market, Guild Hall, Award Stars, Adventure Log, Scholar’s Scroll, Quest Calendar, and Training Grounds. The cloud you are on glows, lifts its icon, and shows the tab’s name; point at any other cloud to see its name. **Settings** is not a cloud: it stays the **cog** in the header.
+The ten tabs live in a **cloud dock** along the bottom edge of the screen: one soft, coloured cloud per tab, overlapping into one continuous bank. Each cloud carries its tab’s icon and name — **Home** is the first cloud on the left, then Team Quest, Hero’s Challenge, Mystic Market, Guild Hall, Award Stars, Adventure Log, Scholar’s Scroll, Quest Calendar, and Training Grounds. The clouds are pale; the one you are on is in full colour, with white letters. Point at a cloud to read what its tab is for. **Settings** is not a cloud: it stays the **cog** in the header.
 
 On a PC with a mouse, the clouds **sink out of sight** a few seconds after the pointer leaves the bottom of the screen, so the lesson has the whole display. Move the pointer to the **bottom edge** and they float back up. On a touch screen they never hide, and a touch near the bottom or keyboard focus on a cloud always brings them back. Projector Mode uses the same dock.
 
@@ -54,7 +54,7 @@ Whichever tab you open, it always starts **at the top** — never halfway down w
 
 ## Tab titles
 
-Each tab opens with a title drawn as **its own object** rather than a plain heading: a folded quest map for Team Quest, a royal banner for Hero’s Challenge, a stone archway for Guild Hall, a night-sky star board for Award Stars, a stitched leather journal for Adventure Log, a parchment scroll for Scholar’s Scroll, a ringed desk calendar for Quest Calendar, a training-yard sign with four skill pennants for Training Grounds, and a chalkboard for Teacher Settings. Only the **Mystic Market** keeps a shop sign. Team Quest and Hero’s Challenge also have a gilded month ribbon that names *this month’s race* or *this month’s challenge*. The titles are decoration; nothing to tap.
+Each tab opens with a title drawn as **its own object** rather than a plain heading: a folded quest map for Team Quest, a royal banner for Hero’s Challenge, a torch-lit board with the four-colour shield for Guild Hall, a night-sky star board for Award Stars, an open leather book for Adventure Log, a parchment scroll for Scholar’s Scroll, a ringed desk calendar for Quest Calendar, a training-yard sign with four skill pennants for Training Grounds, and a chalkboard for Teacher Settings. Only the **Mystic Market** keeps a shop sign. Team Quest and Hero’s Challenge also have a gilded month ribbon that names *this month’s race* or *this month’s challenge*. The titles are decoration; nothing to tap.
 
 ## Projector Mode (classroom wallpaper)
 

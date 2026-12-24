@@ -35,13 +35,15 @@ import { getRisingStars } from '../../features/risingStars.js';
 import {
     annotateStandingsChanges,
     buildStandingsSnapshot,
+    earlierStandings,
+    preloadPortraits,
+    reducedMotion,
     playReseal,
-    playStandingsChanges,
-    playStandingsEntrance,
-    resumeStandingsEntrance,
-    beginStandingsLeave,
-    awaitStandingsLeave,
-    finishStandingsLeave,
+    easeListHeight,
+    withReadyPortraits,
+    orderClasses,
+    keepShownOrder,
+    classHalls,
     morphStandingsList,
     playUnseal,
     readStandingsSnapshot,
@@ -100,13 +102,25 @@ function bindTeacherQuestCompactViewportListener() {
     teacherQuestCompactMediaListenerBound = true;
 }
 
-/** Hall of Prodigies + Trophy Room open for the selected class. */
+/** Whether the class halls may open on the board as it is now, and if not, why (see classHalls). */
+export function heroHallsState() {
+    const id = state.get('globalSelectedClassId');
+    const pickedClass = id ? (state.get('allSchoolClasses') || []).find((c) => c.id === id)
+        || (state.get('allTeachersClasses') || []).find((c) => c.id === id) : null;
+    return { pickedClass, ...classHalls({ pickedClass, league: getLeaderboardEffectiveLeague() }) };
+}
+
+/** Hall of Prodigies + Satchels: open for the header's class; shut ones say why when pressed. */
 function syncHeroChallengeHalls() {
-    const enable = Boolean(state.get('globalSelectedClassId'));
-    const prodigyBtn = document.getElementById('open-prodigy-btn');
-    const trophyBtn = document.getElementById('open-trophy-room-btn');
-    if (prodigyBtn) prodigyBtn.disabled = !enable;
-    if (trophyBtn) trophyBtn.disabled = !enable;
+    const { open, why, pickedClass } = heroHallsState();
+    [['open-prodigy-btn', 'a crown for every month'], ['open-trophy-room-btn', "every hero's relics and treasures"]].forEach(([id, what]) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.disabled = false;
+        btn.setAttribute('aria-disabled', String(!open));
+        btn.title = open ? `${pickedClass.name}: ${what}` : why;
+        btn.setAttribute('aria-description', btn.title);
+    });
 }
 
 // --- TAB CONTENT RENDERERS ---
@@ -532,16 +546,20 @@ function bindHeroSealControls(list) {
         const sectionEl = (unseal || reseal)?.closest('[data-hcs-section]');
         if (!sectionEl || !list.contains(sectionEl)) return;
         // The DOM now differs from the last render: let the next one redraw.
+        // An update still waiting its turn was worked out before this tap, so
+        // it is dropped and asked for again afterwards.
         list.__hcsHtml = '';
-        list.__hcsParts = null;
+        const waiting = Boolean(list.__hcsPending);
+        list.__hcsPending = null;
+        const onDone = waiting ? () => renderStudentLeaderboardTab() : undefined;
         if (unseal) {
             _heroPeeked.add(heroPeekKey(sectionEl.dataset.hcsSection));
             playSound('star3');
-            playUnseal(sectionEl);
+            playUnseal(sectionEl, { onDone });
         } else {
             _heroPeeked.delete(heroPeekKey(sectionEl.dataset.hcsSection));
             playSound('click');
-            playReseal(sectionEl, new Date().toLocaleString('en-US', { month: 'long' }));
+            playReseal(sectionEl, new Date().toLocaleString('en-US', { month: 'long' }), { onDone });
         }
     });
 }
@@ -585,21 +603,87 @@ function ensureHeroBoardStyles() {
     return _heroBoardStyles;
 }
 
-async function clearHeroStandingsList(list, html, seq) {
-    if (list.dataset.hcsBoard === '' && list.__hcsHtml === html && !list.classList.contains('hcs-list--leaving')) return;
-    beginStandingsLeave(list);
-    await awaitStandingsLeave(list, html);
-    if (seq !== _heroRenderSeq) return;
+// --- Coming in and going out ---
+//
+// Every visit has one entrance. Leaving the tab puts the board out of sight
+// (.hcs-list--away), so coming back never shows the last visit's board first.
+// The new board is drawn while the previous tab fades, and its curtain goes up
+// the moment this tab shows.
+
+let _heroVisitDrawn = false;
+let _heroCurtain = null;
+// The order the classes stand in on screen, and the header class it was made for.
+let _heroShownIds = [];
+let _heroShownPick = null;
+
+function heroTabHidden() {
+    return Boolean(document.getElementById('student-leaderboard-tab')?.classList.contains('hidden'));
+}
+
+function watchHeroTab(list) {
+    if (list.__hcsTabWatched) return;
+    list.__hcsTabWatched = true;
+    const tab = document.getElementById('student-leaderboard-tab');
+    if (!tab || typeof MutationObserver === 'undefined') return;
+    let hidden = heroTabHidden();
+    new MutationObserver(() => {
+        if (heroTabHidden() === hidden) return;
+        hidden = !hidden;
+        if (hidden) {
+            _heroVisitDrawn = false;
+            _heroCurtain = null;
+            _heroMotion?.restStandings(list);
+            list.classList.add('hcs-list--away');
+            return;
+        }
+        const curtain = _heroCurtain;
+        _heroCurtain = null;
+        if (curtain) curtain();
+        // Whatever happens, the board never stays out of sight.
+        setTimeout(() => {
+            if (!hidden && !_heroVisitDrawn) renderStudentLeaderboardTab({ freshVisit: true });
+        }, 2500);
+    }).observe(tab, { attributes: true, attributeFilter: ['class'] });
+}
+
+/** Plays the entrance now, or as soon as the tab shows. */
+function raiseHeroCurtain(list, { quick, next = '', still = false }) {
+    const raise = () => {
+        if (_heroMotion) _heroMotion.enterStandings(list, { quick, next, still });
+        else list.classList.remove('hcs-list--away');
+    };
+    _heroCurtain = null;
+    if (heroTabHidden()) _heroCurtain = raise;
+    else raise();
+}
+
+/**
+ * Puts a new board in place and plays its one entrance. On a visit's first
+ * drawing the list was out of sight; later on, the old board melts off the new.
+ */
+function showHeroBoard(list, html, { keep = false, next = '' } = {}) {
+    const quick = _heroVisitDrawn;
+    _heroVisitDrawn = true;
+    _heroMotion?.restStandings(list);
+    const held = quick ? list.offsetHeight : 0;
+    const old = quick && _heroMotion ? _heroMotion.liftBoard(list, { copy: keep }) : [];
+    const onStage = old.some(({ el }) => el.querySelector('.hcs-podium, .hcs-seal'));
+    list.className = `hcs-list${_heroLite ? ' hcs-list--lite' : ''} hcs-list--away${onStage ? ' hcs-list--over' : ''}`;
+    // The same classes keep their nodes, so portraits stay loaded.
+    if (keep) morphStandingsList(list, withReadyPortraits(html));
+    else list.innerHTML = withReadyPortraits(html);
+    // The old board lies over the new one, so this jump is never seen.
+    if (quick) returnToBoardTop(list);
+    raiseHeroCurtain(list, { quick, next, still: quick && keep });
+    if (old.length && !heroTabHidden()) _heroMotion.meltBoard(list, old, { still: keep });
+    if (held) easeListHeight(list, held);
+}
+
+function clearHeroStandingsList(list, html) {
+    if (_heroVisitDrawn && list.dataset.hcsBoard === '' && list.__hcsHtml === html) return;
     list.dataset.hcsBoard = '';
     list.__hcsHtml = html;
-    list.__hcsParts = null;
-    list.__hcsToken = null;
-    list.className = _heroLite ? 'hcs-list hcs-list--lite hcs-list--leaving' : 'hcs-list hcs-list--leaving';
-    _heroMotion?.resetStandingsMotion(list);
-    list.innerHTML = html;
-    list.__hcsDrawnAt = performance.now();
-    finishStandingsLeave(list);
-    playStandingsEntrance(list);
+    showHeroBoard(list, html);
 }
 
 /** The board this render will draw: school year, league, view, metric and month. */
@@ -626,8 +710,7 @@ async function reigningProdigiesQuickly() {
     if (!_prodigyPending) {
         _prodigyPending = fetch
             .then(() => {
-                const tab = document.getElementById('student-leaderboard-tab');
-                if (tab && !tab.classList.contains('hidden')) renderStudentLeaderboardTab();
+                if (!heroTabHidden()) renderStudentLeaderboardTab();
             })
             .catch(() => {})
             .finally(() => { _prodigyPending = null; });
@@ -647,8 +730,7 @@ async function reigningRisingStarsQuickly(classIds) {
         _risingPending = fetch
             .then((stars) => {
                 if (!Object.keys(stars || {}).length) return;
-                const tab = document.getElementById('student-leaderboard-tab');
-                if (tab && !tab.classList.contains('hidden')) renderStudentLeaderboardTab();
+                if (!heroTabHidden()) renderStudentLeaderboardTab();
             })
             .catch(() => {})
             .finally(() => { _risingPending = null; });
@@ -656,28 +738,48 @@ async function reigningRisingStarsQuickly(classIds) {
     return {};
 }
 
-/** A header class pick: bring that class's standings into view with a soft glow. */
-function spotlightPickedClass(list) {
+/** The class just picked in the header stands on top: a soft glow says which one it is. */
+function spotlightPickedClass(list, delay = 0) {
     const classId = state.get('globalSelectedClassId');
-    if (!classId) return;
-    const sectionEl = [...list.querySelectorAll('[data-hcs-section]')].find((el) => el.dataset.hcsSection === classId);
-    if (!sectionEl) return;
-    sectionEl.classList.remove('hcs-section--picked');
-    void sectionEl.offsetWidth;
-    sectionEl.classList.add('hcs-section--picked');
-    setTimeout(() => sectionEl.classList.remove('hcs-section--picked'), 1600);
-    const rect = sectionEl.getBoundingClientRect();
-    const offscreen = rect.top > window.innerHeight * 0.7 || rect.bottom < 80;
-    if (offscreen) {
-        sectionEl.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-    }
+    setTimeout(() => {
+        const sectionEl = classId && list.querySelector(`:scope > [data-hcs-section="${CSS.escape(classId)}"]`);
+        if (!sectionEl || state.get('globalSelectedClassId') !== classId) return;
+        sectionEl.classList.remove('hcs-section--picked');
+        void sectionEl.offsetWidth;
+        sectionEl.classList.add('hcs-section--picked');
+        setTimeout(() => sectionEl.classList.remove('hcs-section--picked'), 1600);
+    }, delay);
 }
 
-export async function renderStudentLeaderboardTab({ freshVisit = false, classChange = false } = {}) {
+/** The box this list scrolls in. */
+function scrollBoxOf(list) {
+    for (let el = list.parentElement; el; el = el.parentElement) {
+        if (/auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight) return el;
+    }
+    return document.scrollingElement;
+}
+
+/** Scrolled far down the board: back to its first class. Already near the top: nothing moves. */
+function returnToBoardTop(list, { smooth = false } = {}) {
+    const box = scrollBoxOf(list);
+    const edge = box === document.scrollingElement ? 0 : box.getBoundingClientRect().top;
+    const by = list.getBoundingClientRect().top - edge - 12;
+    if (by < 0) box.scrollBy({ top: by, behavior: smooth && !reducedMotion() ? 'smooth' : 'instant' });
+}
+
+export async function renderStudentLeaderboardTab({ freshVisit = false } = {}) {
     const list = document.getElementById('student-leaderboard-list');
     if (!list) return;
     // Renders can overlap (a tap, then live data): only the newest one draws.
     const seq = ++_heroRenderSeq;
+    watchHeroTab(list);
+
+    syncHeroChallengeHalls();
+    syncHeroStandingsSwitches();
+    // Match Team Quest: always refresh ribbon month (static HTML placeholder e.g. "February"
+    // would otherwise survive until after a league is chosen).
+    setQuestHeaderMonth(document.getElementById('hero-month-name'), new Date().toLocaleString('en-US', { month: 'long' }), monthSprigSvg());
+
     if (!_heroBoardStylesReady) {
         await ensureHeroBoardStyles();
         if (seq !== _heroRenderSeq) return;
@@ -685,31 +787,21 @@ export async function renderStudentLeaderboardTab({ freshVisit = false, classCha
     bindHeroSealControls(list);
     if (freshVisit) _heroPeeked.clear();
 
-    syncHeroChallengeHalls();
-    syncHeroStandingsSwitches();
-
     const heroProgressionEnabled = canUseFeature('heroProgression');
-
-    // Match Team Quest: always refresh ribbon month (static HTML placeholder e.g. "February"
-    // would otherwise survive until after a league is chosen).
-    setQuestHeaderMonth(document.getElementById('hero-month-name'), new Date().toLocaleString('en-US', { month: 'long' }), monthSprigSvg());
 
     const league = getLeaderboardEffectiveLeague();
     if (!league) {
-        await clearHeroStandingsList(list, emptyStateHtml({ icon: 'fa-shield-halved', title: 'Choose a Quest League', line: 'Pick a league above to see its heroes.', size: 'lg' }), seq);
+        clearHeroStandingsList(list, emptyStateHtml({ icon: 'fa-shield-halved', title: 'Choose a Quest League', line: 'Pick a league above to see its heroes.', size: 'lg' }));
         return;
     }
 
     const classesInLeague = state.get('allSchoolClasses').filter(c => c.questLevel === league);
     if (classesInLeague.length === 0) {
-        await clearHeroStandingsList(list, emptyStateHtml({ icon: 'fa-flag', title: 'No classes here yet', line: 'Nobody plays in this Quest League. Pick another one above.', size: 'lg' }), seq);
+        clearHeroStandingsList(list, emptyStateHtml({ icon: 'fa-flag', title: 'No classes here yet', line: 'Nobody plays in this Quest League. Pick another one above.', size: 'lg' }));
         return;
     }
 
-    // Another board (league, view or metric) was picked: the old one starts
-    // fading away right now, while the new one is worked out below.
     const boardKey = heroBoardKey(league);
-    if (!freshVisit && list.dataset.hcsBoard !== boardKey) beginStandingsLeave(list);
 
     // --- DATA PREPARATION ---
     const allLogs = state.get('allAwardLogs');
@@ -924,7 +1016,8 @@ export async function renderStudentLeaderboardTab({ freshVisit = false, classCha
         heroIcon: heroProgressionEnabled && s.heroClass && HERO_CLASSES[s.heroClass] ? HERO_CLASSES[s.heroClass].icon : '',
         heroClass: getHeroClassInfo(s),
         avatarHtml: getAvatarHtml(s, 'w-14 h-14 sm:w-16 sm:h-16'),
-        avatarLargeHtml: getAvatarHtml(s, rank === 1 ? 'w-20 h-20 sm:w-24 sm:h-24' : 'w-16 h-16 sm:w-20 sm:h-20'),
+        avatarLargeHtml: getAvatarHtml(s, 'w-16 h-16 sm:w-20 sm:h-20'),
+        avatarGoldHtml: getAvatarHtml(s, 'w-20 h-20 sm:w-24 sm:h-24'),
         familiarHtml: s.familiar
             ? `<div class="familiar-chip hero-challenge-familiar-chip">${renderFamiliarSprite(s.familiar, 'small', s.id)}</div>`
             : '',
@@ -964,6 +1057,7 @@ export async function renderStudentLeaderboardTab({ freshVisit = false, classCha
         return _heroPeeked.has(heroPeekKey(sectionId)) ? 'open' : 'sealed';
     };
 
+    const pickedId = state.get('globalSelectedClassId') || '';
     const sections = [];
     if (view === 'league') {
         // === GLOBAL VIEW === (top 50 across the league)
@@ -984,8 +1078,7 @@ export async function renderStudentLeaderboardTab({ freshVisit = false, classCha
             entries
         });
     } else {
-        // === BY CLASS VIEW === (the teacher's class in session now first, then
-        // the rest of their own classes, then everyone else's)
+        // === BY CLASS VIEW === (the class picked in the header on top; see orderClasses)
         const myLessonsToday = utils.getClassesOnDay(
             utils.getTodayDateString(),
             state.get('allSchoolClasses') || [],
@@ -998,18 +1091,19 @@ export async function renderStudentLeaderboardTab({ freshVisit = false, classCha
             acc[student.classId].students.push(student);
             return acc;
         }, {});
-        const allClassIds = Object.keys(classesMap);
-        const myClassIds = allClassIds.filter((id) => myClassIdSet.has(id));
-        const otherClassIds = allClassIds.filter((id) => !myClassIdSet.has(id));
-        const nameSort = (a, b) => (b === liveClassId) - (a === liveClassId)
-            || classesMap[a].name.localeCompare(classesMap[b].name);
-        [...myClassIds.sort(nameSort), ...otherClassIds.sort(nameSort)].forEach((classId) => {
+        const standing = _heroVisitDrawn && list.dataset.hcsBoard === boardKey && _heroShownPick === pickedId;
+        const classes = orderClasses(
+            Object.entries(classesMap).map(([id, c]) => ({ id, name: c.name })),
+            { pickedId, liveId: liveClassId, mineIds: myClassIdSet }
+        );
+        (standing ? keepShownOrder(classes, _heroShownIds) : classes).forEach(({ id: classId }) => {
             const classData = classesMap[classId];
             sections.push({
                 id: classId,
                 title: classData.name,
                 logo: classData.logo,
                 facts: [heroFact(classData.students.length), starFact(sumStars(classData.students))],
+                factsFor: (heroes) => [heroFact(heroes.length), starFact(sumStars(heroes))],
                 mine: myClassIdSet.has(classId),
                 live: classId === liveClassId,
                 seal: sealFor(classId, finaleClassIds.has(classId)),
@@ -1018,9 +1112,26 @@ export async function renderStudentLeaderboardTab({ freshVisit = false, classCha
         });
     }
 
+    // Everything from here to the drawing runs in one go, so a render that was
+    // overtaken by a newer one leaves no trace.
+    const portraits = sections.flatMap((section) => section.entries.map((e) => e.avatarHtml)).join('');
+    const sameBoard = list.dataset.hcsBoard === boardKey;
+    // Another class went on top: that is a new page, not heroes on the move.
+    const shownIds = sections.map((section) => section.id);
+    const reordered = _heroVisitDrawn && sameBoard && _heroShownPick !== pickedId
+        && shownIds.some((id, i) => id !== _heroShownIds[i]);
+    if (!_heroVisitDrawn) await preloadPortraits(portraits, 320);
+    else if (!sameBoard || reordered) await preloadPortraits(portraits);
+    if (seq !== _heroRenderSeq) return;
+    // The first drawing of a visit, however many renders it took to get here.
+    const fresh = !_heroVisitDrawn;
+    const picked = !fresh && Boolean(pickedId) && _heroShownPick !== pickedId;
+    _heroShownPick = pickedId;
+    _heroShownIds = shownIds;
+
     // --- Rank changes since this device last looked ---
     const dataReady = allStudentScores.length > 0;
-    if (freshVisit) _heroVisitBaselines.clear();
+    if (fresh) _heroVisitBaselines.clear();
     if (dataReady && !_heroVisitBaselines.has(boardKey)) {
         _heroVisitBaselines.set(boardKey, readStandingsSnapshot(boardKey));
     }
@@ -1029,10 +1140,10 @@ export async function renderStudentLeaderboardTab({ freshVisit = false, classCha
     const moved = annotateStandingsChanges(sections, baseline, previous);
 
     const heraldHtml = renderStandingsHeraldHtml(sections, { byClass: view === 'class' });
-    const parts = [heraldHtml, ...sections.map((section, i) => renderStandingsSectionHtml(section, { monthName, metric: starMetric, delayIndex: i }))]
-        .map((html) => html.trim())
-        .filter(Boolean);
-    const outputHtml = parts.join('');
+    const boardHtml = (shown) => [heraldHtml, ...shown.map((section) => renderStandingsSectionHtml(section, { monthName, metric: starMetric }))]
+        .map((part) => part.trim())
+        .join('');
+    const outputHtml = boardHtml(sections);
 
     if (dataReady) {
         const snap = buildStandingsSnapshot(sections);
@@ -1044,59 +1155,33 @@ export async function renderStudentLeaderboardTab({ freshVisit = false, classCha
     }
 
     // Live data re-renders often; leave the board alone (and any show in
-    // progress) when nothing on it changed. Where heroes came from is motion
-    // only, so it is left out of the comparison.
-    const signatureOf = (html) => html.replace(/ data-(?:hcs-)?from="[^"]*"|--hcs-power-from:[^;"]*;?/g, '');
-    const partSignatures = parts.map(signatureOf);
-    const boardSignature = partSignatures.join('');
-    const sameBoard = list.dataset.hcsBoard === boardKey;
-    const leaving = list.classList.contains('hcs-list--leaving');
-    if (!freshVisit && sameBoard && !leaving && list.__hcsHtml === boardSignature) {
-        if (classChange) spotlightPickedClass(list);
+    // progress) when nothing on it changed.
+    const showPicked = () => {
+        returnToBoardTop(list, { smooth: true });
+        spotlightPickedClass(list);
+    };
+    if (!fresh && sameBoard && !reordered && list.__hcsHtml === outputHtml) {
+        if (picked) showPicked();
         return;
     }
-
-    // A new board: wait for the old one to fade and the new portraits to load.
-    if (!sameBoard || leaving) {
-        await awaitStandingsLeave(list, outputHtml);
-        if (seq !== _heroRenderSeq) return;
-    }
-
-    const lite = _heroLite ? ' hcs-list--lite' : '';
     list.dataset.hcsBoard = boardKey;
-    list.__hcsHtml = boardSignature;
-    list.__hcsParts = partSignatures;
-    list.__hcsToken = null;
+    list.__hcsHtml = outputHtml;
 
     // Same board, something changed (a star, a chip, a new order): the fresh
     // markup is laid over the nodes already on screen (keyed by hero, so a
-    // hero's card follows the hero), then everyone who moved glides there
-    // from where they stood, stars count up and badges arrive or leave with
-    // their own effect. An entrance still playing just carries on, and an
-    // update landing mid-show waits for the show to finish.
-    // The list's classes are left exactly as they are: dropping the
-    // entrance class here used to cut every entrance animation short
-    // (some still run after 2.6s on a hidden-then-shown tab), which
-    // flashed the banner and podium once they had settled.
-    if (sameBoard && !freshVisit && !leaving) {
+    // hero's card follows the hero) and everyone travels to their new place.
+    // An update landing mid-show waits for the show to finish.
+    if (!fresh && sameBoard && !reordered) {
         if (_heroMotion) _heroMotion.updateStandings(list, outputHtml);
-        else morphStandingsList(list, outputHtml);
-        if (classChange) spotlightPickedClass(list);
+        else morphStandingsList(list, withReadyPortraits(outputHtml));
+        if (picked) showPicked();
         return;
     }
 
-    list.className = `hcs-list${lite}${leaving ? ' hcs-list--leaving' : ''}`;
-    _heroMotion?.resetStandingsMotion(list);
-    list.innerHTML = outputHtml;
-    list.__hcsDrawnAt = performance.now();
-    finishStandingsLeave(list);
-
-    if (moved) {
-        if (_heroMotion) _heroMotion.playStandingsShow(list, sections);
-        else playStandingsChanges(list, sections);
-    } else if (freshVisit || !sameBoard || leaving) {
-        playStandingsEntrance(list);
-        _heroMotion?.afterStandingsEntrance(list, sections);
-    } else if (!resumeStandingsEntrance(list)) list.classList.add('hcs-list--settled');
-    if (classChange) spotlightPickedClass(list);
+    // A new visit or another board: one entrance. When something changed since
+    // the last look, the board comes up the way it was left, and then the
+    // changes happen in view.
+    const replay = Boolean(moved && _heroMotion && !reducedMotion());
+    showHeroBoard(list, replay ? _heroMotion.earlierBoardHtml(boardHtml(earlierStandings(sections)), sections) : outputHtml, { keep: sameBoard, next: replay ? outputHtml : '' });
+    if (picked) spotlightPickedClass(list, 420);
 }

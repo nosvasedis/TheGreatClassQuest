@@ -493,7 +493,8 @@ export function getLeaderboardEffectiveLeague() {
 }
 
 export function setLeaderboardLeagueOverride(league) {
-    state.leaderboardLeagueOverride = league || null;
+    // The header class's own league is no detour: the board simply follows the class again.
+    state.leaderboardLeagueOverride = league && league !== getSelectedClassLeague() ? league : null;
     import("./ui/tabs/index.js").then((tabs) => {
         tabs.updateAllLeagueSelectors(true);
         const activeTabId =

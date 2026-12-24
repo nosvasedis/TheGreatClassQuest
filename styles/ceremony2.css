@@ -39,14 +39,14 @@
 /* --- HEADER TITLE FACE --- */
 
 header h1.font-title {
-    /* Fill is transparent — white face + inner carve live on ::before
-       (see #main-app-title in wallpaper2.css). Glow stays on the host. */
+    /* The face lives on ::before, the edge and shade on the host
+       (see #main-app-title in wallpaper2.css). */
     color: transparent !important;
     -webkit-text-fill-color: transparent;
     background: none !important;
     -webkit-background-clip: border-box !important;
     background-clip: border-box !important;
-    text-shadow: 0 4px 6px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 255, 255, 0.8) !important;
+    text-shadow: var(--gcq-sky-edge) !important;
     position: relative;
     display: inline-block;
 }
@@ -55,11 +55,12 @@ header h1.font-title::before {
     content: attr(data-text);
     position: absolute;
     inset: 0;
-    color: #fff !important;
-    -webkit-text-fill-color: #fff;
+    color: transparent !important;
+    -webkit-text-fill-color: transparent;
+    background: var(--gcq-sky-face);
+    -webkit-background-clip: text;
+    background-clip: text;
     text-shadow: none !important;
-    -webkit-text-stroke: 0.65px rgba(0, 0, 0, 0.38);
-    filter: url(#gcq-inner-soft-stroke);
     pointer-events: none;
     user-select: none;
 }

@@ -184,7 +184,7 @@
 .fw-progress-pill__copy { text-align: center; }
 
 .fw-progress-pill__name {
-    font-size: 0.62rem;
+    font-size: 0.79rem;
     white-space: nowrap;
     -webkit-line-clamp: 1;
     max-width: 6.5rem;
@@ -262,7 +262,7 @@
 }
 
 .fw-guild-banner__copy { flex: none; }
-.fw-guild-banner__eyebrow { font-size: 0.62rem; color: #fff3c4; }
+.fw-guild-banner__eyebrow { font-size: 0.79rem; color: #fff3c4; }
 
 .fw-guild-banner__name {
     font-size: 1.45rem;
@@ -1154,7 +1154,7 @@
     .fw-guild-banner { padding: 1rem 0.8rem 2rem; }
     .fw-guild-banner__crest { width: 60px; height: 60px; }
     .fw-actions .fw-btn-primary { min-height: 3.4rem; }
-    .fw-stage-caption { padding: 0.3rem 0.9rem; font-size: 0.78rem; }
+    .fw-stage-caption { padding: 0.3rem 0.9rem; font-size: 0.84rem; }
 }
 
 /* Phones and narrow screens: one column — banner, wheel, spin (kept in reach), heroes, fates */
@@ -1206,7 +1206,7 @@
     align-items: center;
     gap: 0.4rem;
     margin-bottom: 0.45rem;
-    font-size: 0.66rem;
+    font-size: 0.80rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     color: #b6c2d9;
@@ -1233,7 +1233,7 @@
     filter: grayscale(0.85) brightness(0.7);
 }
 
-.fw-party__hero.is-away .fw-party__name { color: #8d9ab3; font-size: 0.64rem; }
+.fw-party__hero.is-away .fw-party__name { color: #8d9ab3; font-size: 0.79rem; }
 
 /* a small rain cloud over the portrait's shoulder, with a few drops */
 .fw-party__hero.is-away { position: relative; }
@@ -1319,3 +1319,79 @@
 @media (prefers-reduced-motion: reduce) {
     .fw-comets { display: none; }
 }
+
+/* ═══ The observatory ═══════════════════════════════════════════════════════
+   The night the wheel stands in: hills, two star towers and the milky way,
+   one still picture painted once. The great zodiac turns slowly above it as
+   thin gilt lines. */
+.fw-card { background: #1a0f42; }
+.fw-atmosphere__halo {
+    background:
+        radial-gradient(48% 56% at 50% 46%, rgba(255, 226, 160, 0.2), transparent 72%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='xMidYMax slice'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23120a33'/%3E%3Cstop offset='.45' stop-color='%232b1a66'/%3E%3Cstop offset='.78' stop-color='%235b2f93'/%3E%3Cstop offset='1' stop-color='%23a4508f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1600' height='900' fill='url(%23s)'/%3E%3Cg fill='none' stroke='%23cbb6ff' stroke-opacity='.05'%3E%3Cpath d='M-100 720Q520 560 900 330T1700 0' stroke-width='330'/%3E%3Cpath d='M-100 720Q520 560 900 330T1700 0' stroke-width='250'/%3E%3Cpath d='M-100 720Q520 560 900 330T1700 0' stroke-width='180'/%3E%3Cpath d='M-100 720Q520 560 900 330T1700 0' stroke-width='110'/%3E%3Cpath d='M-100 720Q520 560 900 330T1700 0' stroke-width='50'/%3E%3C/g%3E%3Cg fill='%23fff6dc'%3E%3Ccircle cx='663' cy='154' r='2' opacity='0.85'/%3E%3Ccircle cx='98' cy='74' r='1' opacity='0.6'/%3E%3Ccircle cx='1193' cy='59' r='1.2' opacity='0.4'/%3E%3Ccircle cx='176' cy='444' r='2' opacity='0.4'/%3E%3Ccircle cx='492' cy='92' r='2' opacity='0.4'/%3E%3Ccircle cx='1158' cy='126' r='1.2' opacity='0.85'/%3E%3Ccircle cx='1284' cy='596' r='1' opacity='0.85'/%3E%3Ccircle cx='1199' cy='406' r='1' opacity='0.4'/%3E%3Ccircle cx='95' cy='570' r='1.2' opacity='0.6'/%3E%3Ccircle cx='858' cy='147' r='1' opacity='0.85'/%3E%3Ccircle cx='631' cy='573' r='1.2' opacity='0.4'/%3E%3Ccircle cx='1191' cy='584' r='1.2' opacity='0.6'/%3E%3Ccircle cx='199' cy='560' r='1' opacity='0.85'/%3E%3Ccircle cx='122' cy='633' r='1.2' opacity='0.6'/%3E%3Ccircle cx='1393' cy='544' r='2' opacity='0.6'/%3E%3Ccircle cx='953' cy='599' r='2' opacity='0.6'/%3E%3Ccircle cx='613' cy='254' r='1.2' opacity='0.85'/%3E%3Ccircle cx='1597' cy='249' r='1' opacity='0.85'/%3E%3Ccircle cx='614' cy='537' r='2' opacity='0.6'/%3E%3Ccircle cx='1493' cy='459' r='1.5' opacity='0.85'/%3E%3Ccircle cx='149' cy='120' r='2' opacity='0.4'/%3E%3Ccircle cx='1550' cy='350' r='1.2' opacity='0.6'/%3E%3Ccircle cx='863' cy='40' r='1' opacity='0.85'/%3E%3Ccircle cx='1173' cy='321' r='1.5' opacity='0.85'/%3E%3Ccircle cx='717' cy='608' r='2' opacity='0.85'/%3E%3Ccircle cx='934' cy='70' r='1' opacity='0.6'/%3E%3Ccircle cx='970' cy='66' r='1' opacity='0.85'/%3E%3Ccircle cx='1436' cy='317' r='2' opacity='0.6'/%3E%3Ccircle cx='1467' cy='395' r='1.5' opacity='0.4'/%3E%3Ccircle cx='945' cy='363' r='1.2' opacity='0.85'/%3E%3Ccircle cx='239' cy='505' r='1' opacity='0.4'/%3E%3Ccircle cx='1573' cy='294' r='1.2' opacity='0.85'/%3E%3Ccircle cx='507' cy='407' r='2' opacity='0.6'/%3E%3Ccircle cx='165' cy='170' r='2' opacity='0.6'/%3E%3Ccircle cx='1125' cy='284' r='1.2' opacity='0.6'/%3E%3Ccircle cx='1126' cy='285' r='2' opacity='0.6'/%3E%3Ccircle cx='1398' cy='389' r='1.2' opacity='0.4'/%3E%3Ccircle cx='169' cy='180' r='1.2' opacity='0.4'/%3E%3Ccircle cx='1348' cy='238' r='1' opacity='0.6'/%3E%3Ccircle cx='1206' cy='186' r='1.5' opacity='0.6'/%3E%3Ccircle cx='8' cy='149' r='2' opacity='0.85'/%3E%3Ccircle cx='756' cy='624' r='1.5' opacity='0.4'/%3E%3Ccircle cx='1414' cy='527' r='1' opacity='0.6'/%3E%3Ccircle cx='1597' cy='572' r='2' opacity='0.6'/%3E%3Ccircle cx='817' cy='403' r='1' opacity='0.6'/%3E%3Ccircle cx='1299' cy='410' r='1' opacity='0.4'/%3E%3Ccircle cx='137' cy='213' r='2' opacity='0.4'/%3E%3Ccircle cx='225' cy='348' r='1' opacity='0.4'/%3E%3Ccircle cx='0' cy='580' r='1.2' opacity='0.85'/%3E%3Ccircle cx='207' cy='372' r='1' opacity='0.4'/%3E%3Ccircle cx='425' cy='628' r='2' opacity='0.4'/%3E%3Ccircle cx='1299' cy='258' r='1.5' opacity='0.85'/%3E%3Ccircle cx='745' cy='485' r='1' opacity='0.4'/%3E%3Ccircle cx='999' cy='477' r='2' opacity='0.6'/%3E%3Ccircle cx='638' cy='87' r='1.2' opacity='0.4'/%3E%3Ccircle cx='1535' cy='350' r='1.5' opacity='0.6'/%3E%3Ccircle cx='1417' cy='165' r='1' opacity='0.4'/%3E%3Ccircle cx='1081' cy='370' r='1.2' opacity='0.85'/%3E%3Ccircle cx='1112' cy='27' r='1.5' opacity='0.85'/%3E%3Ccircle cx='186' cy='267' r='1.5' opacity='0.4'/%3E%3Ccircle cx='728' cy='228' r='1.5' opacity='0.85'/%3E%3Ccircle cx='456' cy='627' r='1.2' opacity='0.4'/%3E%3Ccircle cx='820' cy='232' r='1.2' opacity='0.85'/%3E%3Ccircle cx='1009' cy='364' r='1' opacity='0.4'/%3E%3Ccircle cx='572' cy='483' r='1.5' opacity='0.4'/%3E%3Ccircle cx='1418' cy='619' r='1.5' opacity='0.6'/%3E%3Ccircle cx='1480' cy='357' r='1.5' opacity='0.4'/%3E%3Ccircle cx='451' cy='104' r='1.2' opacity='0.6'/%3E%3Ccircle cx='402' cy='345' r='1.2' opacity='0.6'/%3E%3Ccircle cx='1278' cy='624' r='1' opacity='0.6'/%3E%3Ccircle cx='1337' cy='352' r='1' opacity='0.85'/%3E%3Ccircle cx='245' cy='397' r='1.2' opacity='0.6'/%3E%3Ccircle cx='365' cy='444' r='1.5' opacity='0.4'/%3E%3Ccircle cx='1478' cy='405' r='2' opacity='0.6'/%3E%3Ccircle cx='1522' cy='86' r='1.2' opacity='0.4'/%3E%3Ccircle cx='260' cy='28' r='1.2' opacity='0.85'/%3E%3Ccircle cx='953' cy='149' r='2' opacity='0.85'/%3E%3Ccircle cx='717' cy='159' r='1.2' opacity='0.4'/%3E%3Ccircle cx='29' cy='105' r='1.2' opacity='0.6'/%3E%3Ccircle cx='398' cy='216' r='1' opacity='0.6'/%3E%3Ccircle cx='435' cy='299' r='1.2' opacity='0.85'/%3E%3Ccircle cx='667' cy='265' r='2' opacity='0.4'/%3E%3Ccircle cx='124' cy='362' r='2' opacity='0.85'/%3E%3Ccircle cx='1194' cy='529' r='2' opacity='0.85'/%3E%3Ccircle cx='267' cy='544' r='1.2' opacity='0.85'/%3E%3Ccircle cx='1045' cy='19' r='2' opacity='0.4'/%3E%3Ccircle cx='1246' cy='4' r='1.2' opacity='0.4'/%3E%3Ccircle cx='289' cy='484' r='1' opacity='0.85'/%3E%3Ccircle cx='126' cy='333' r='2' opacity='0.4'/%3E%3Ccircle cx='1147' cy='58' r='1.2' opacity='0.4'/%3E%3Ccircle cx='567' cy='43' r='1' opacity='0.85'/%3E%3Ccircle cx='926' cy='575' r='1' opacity='0.4'/%3E%3Ccircle cx='907' cy='333' r='1.2' opacity='0.85'/%3E%3Ccircle cx='567' cy='463' r='2' opacity='0.85'/%3E%3Ccircle cx='507' cy='535' r='1.5' opacity='0.85'/%3E%3C/g%3E%3Cg fill='none' stroke='%23ffe9b0' stroke-opacity='.38' stroke-width='1.6'%3E%3Cpolyline points='90,250 170,190 262,214 330,150 420,176'/%3E%3Ccircle cx='90' cy='250' r='3.5' fill='%23fff3c4' stroke='none'/%3E%3Ccircle cx='170' cy='190' r='3.5' fill='%23fff3c4' stroke='none'/%3E%3Ccircle cx='262' cy='214' r='3.5' fill='%23fff3c4' stroke='none'/%3E%3Ccircle cx='330' cy='150' r='3.5' fill='%23fff3c4' stroke='none'/%3E%3Ccircle cx='420' cy='176' r='3.5' fill='%23fff3c4' stroke='none'/%3E%3Cpolyline points='1230,120 1300,186 1392,170 1450,240 1540,214'/%3E%3Ccircle cx='1230' cy='120' r='3.5' fill='%23fff3c4' stroke='none'/%3E%3Ccircle cx='1300' cy='186' r='3.5' fill='%23fff3c4' stroke='none'/%3E%3Ccircle cx='1392' cy='170' r='3.5' fill='%23fff3c4' stroke='none'/%3E%3Ccircle cx='1450' cy='240' r='3.5' fill='%23fff3c4' stroke='none'/%3E%3Ccircle cx='1540' cy='214' r='3.5' fill='%23fff3c4' stroke='none'/%3E%3Cpolyline points='60,520 130,470 150,560 230,540'/%3E%3Ccircle cx='60' cy='520' r='3.5' fill='%23fff3c4' stroke='none'/%3E%3Ccircle cx='130' cy='470' r='3.5' fill='%23fff3c4' stroke='none'/%3E%3Ccircle cx='150' cy='560' r='3.5' fill='%23fff3c4' stroke='none'/%3E%3Ccircle cx='230' cy='540' r='3.5' fill='%23fff3c4' stroke='none'/%3E%3Cpolyline points='1420,440 1500,400 1530,480'/%3E%3Ccircle cx='1420' cy='440' r='3.5' fill='%23fff3c4' stroke='none'/%3E%3Ccircle cx='1500' cy='400' r='3.5' fill='%23fff3c4' stroke='none'/%3E%3Ccircle cx='1530' cy='480' r='3.5' fill='%23fff3c4' stroke='none'/%3E%3C/g%3E%3Cpath d='M0 760Q170 660 330 730T640 740T960 715T1290 735T1600 680V900H0Z' fill='%233a1f6b'/%3E%3Cpath d='M0 815Q220 740 430 800T850 805T1250 800T1600 765V900H0Z' fill='%23231248'/%3E%3Cg fill='%23170b33'%3E%3Cpath d='M96 900V742H86V726H214V742H204V900Z'/%3E%3Cpath d='M80 728A70 70 0 0 1 220 728Z'/%3E%3Cpath d='M150 690L262 596L276 612L170 708Z'/%3E%3Cpath d='M1400 900V716H1390V700H1530V716H1520V900Z'/%3E%3Cpath d='M1384 702A76 76 0 0 1 1536 702Z'/%3E%3Cpath d='M1452 662L1336 560L1350 544L1474 640Z'/%3E%3Cpath d='M1290 900V780H1360V900ZM1282 782L1325 726L1368 782Z'/%3E%3Cpath d='M250 900V800H310V900ZM242 802L280 750L318 802Z'/%3E%3C/g%3E%3Cg fill='%23ffd27a'%3E%3Cpath d='M130 780H146V806H130ZM168 780H184V806H168ZM1436 756H1452V784H1436ZM1474 756H1490V784H1474ZM1316 806H1332V828H1316ZM272 824H286V844H272Z'/%3E%3C/g%3E%3Cpath d='M112 700A52 52 0 0 1 134 684' stroke='%238a5cc4' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1500 666A56 56 0 0 1 1520 690' stroke='%238a5cc4' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M0 868Q400 830 800 856T1600 846V900H0Z' fill='%23120828'/%3E%3C/svg%3E") center bottom / cover no-repeat;
+}
+.fw-atmosphere__veil { background: radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(8, 4, 24, 0.5) 100%); }
+.fw-atmosphere__zodiac {
+    width: max(150vmin, 1100px);
+    border: 2px solid rgba(255, 226, 150, 0.32);
+    box-shadow: none;
+    background: radial-gradient(closest-side, transparent calc(100% - 64px), rgba(255, 226, 150, 0.26) calc(100% - 63px) calc(100% - 62px), transparent calc(100% - 61px));
+}
+.fw-atmosphere__zodiac span::before { top: 12px; font-size: 32px; color: rgba(255, 233, 176, 0.5); }
+
+/* The wheel is the hero: on a computer the title and the road of guilds step into the two top
+   corners, and the wheel takes the whole height between them. */
+@media (min-width: 900px) and (min-height: 600px) {
+    .fw-card:not([data-phase="summary"]) .fw-content-unified { padding: 1rem clamp(1rem, 2.6vw, 2.6rem) 0.9rem; }
+    .fw-card:not([data-phase="summary"]) .fw-header-floating {
+        position: absolute;
+        z-index: 3;
+        inset: 1rem clamp(1rem, 2.6vw, 2.6rem) auto;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: flex-start;
+        pointer-events: none;
+    }
+    .fw-card:not([data-phase="summary"]) .fw-crest { align-items: flex-start; padding: 0 0 0 0.4rem; }
+    .fw-card:not([data-phase="summary"]) :is(.fw-crest__moon, .fw-kicker) { display: none; }
+    .fw-card:not([data-phase="summary"]) .fw-crest__flourish { width: 100%; margin-top: 0.1rem; }
+    .fw-card:not([data-phase="summary"]) .fw-title { font-size: clamp(1.8rem, 2.9vw, 3rem); }
+    .fw-card:not([data-phase="summary"]) .fw-progress-rail { margin: 0.4rem 4rem 0 0; }
+    .fw-card:not([data-phase="summary"]) .fw-progress-pill__name { display: none; }
+    .fw-card:not([data-phase="summary"]) .fw-progress-pill { padding: 0 0.55rem; }
+    .fw-card:not([data-phase="summary"]) .fw-main-layout { grid-template-columns: minmax(200px, 18.5rem) minmax(0, 1fr) minmax(200px, 18.5rem); max-width: 1680px; gap: 0.8rem; }
+    .fw-card:not([data-phase="summary"]) .fw-wing { padding-top: 4.9rem; }
+    .fw-stage-dock { flex-direction: row; justify-content: center; gap: 0.8rem; width: min(100%, 44rem); }
+    .fw-stage-dock .fw-stage-caption { flex: 1 1 0; }
+    .fw-stage-dock .fw-actions { flex: 0 0 16rem; width: auto; }
+    .fw-stage-frame { width: min(100cqw, 100cqh, 860px); }
+}
+@media (min-width: 900px) and (max-width: 1180px) {
+    .fw-card:not([data-phase="summary"]) .fw-main-layout { grid-template-columns: 12.6rem minmax(0, 1fr) 12.6rem; }
+    .fw-stage-dock .fw-actions { flex-basis: 13rem; }
+    .fw-wheel-legend { padding: 0.6rem; }
+    .fw-wheel-legend__chips { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem; }
+    .fw-wheel-legend__chip { padding: 0.3rem 0.35rem; font-size: 0.78rem; letter-spacing: 0; }
+    .fw-wheel-legend__chip > :is(i, .fw-gem, [class*="gem"]) { display: none; }
+    .fw-party__label { white-space: normal; }
+}
+
+/* The heroes a fate found: big medallions while there is room for them */
+@media (min-width: 900px) {
+    .fw-reveal-layer__shell.is-wide .fw-result-card--v2.has-heroes { align-items: center; align-content: center; }
+    .fw-reveal-layer__shell.is-wide .fw-heroes:not(:has(.fw-heroes__group + .fw-heroes__group)) .fw-heroes__list:not(:has(.fw-hero:nth-child(13))) { grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
+    .fw-reveal-layer__shell.is-wide .fw-heroes:not(:has(.fw-heroes__group + .fw-heroes__group)) .fw-heroes__list:has(.fw-hero:nth-child(7)):not(:has(.fw-hero:nth-child(13))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fw-reveal-layer__shell.is-wide .fw-heroes:not(:has(.fw-heroes__group + .fw-heroes__group)) .fw-heroes__list:not(:has(.fw-hero:nth-child(13))) .fw-hero { padding: 0.6rem 0.8rem 0.65rem 0.6rem; column-gap: 0.7rem; border-radius: 1rem; }
+    .fw-reveal-layer__shell.is-wide .fw-heroes:not(:has(.fw-heroes__group + .fw-heroes__group)) .fw-heroes__list:not(:has(.fw-hero:nth-child(13))) .fw-hero__avatar { width: 50px; height: 50px; font-size: 1.3rem; }
+    .fw-reveal-layer__shell.is-wide .fw-heroes:not(:has(.fw-heroes__group + .fw-heroes__group)) .fw-heroes__list:not(:has(.fw-hero:nth-child(13))) .fw-hero__name { font-size: 1.05rem; }
+    .fw-reveal-layer__shell.is-wide .fw-heroes:not(:has(.fw-heroes__group + .fw-heroes__group)) .fw-heroes__list:not(:has(.fw-hero:nth-child(13))) .fw-hero__b { font-size: 0.95rem; padding: 0.1rem 0.55rem; }
+}
+
+/* Projectors: the side cards and the fate card grow with the screen */
+@media (min-width: 1600px) and (min-height: 860px) {
+    .fw-card:not([data-phase="summary"]) .fw-wing > * { zoom: 1.2; }
+    .fw-card:not([data-phase="summary"]) .fw-main-layout { grid-template-columns: 23rem minmax(0, 1fr) 23rem; }
+    .fw-stage-dock { zoom: 1.2; }
+    .fw-reveal-layer__shell { zoom: 1.28; }
+}
+.fw-btn-primary > * { position: relative; z-index: 1; }

@@ -18,8 +18,12 @@ test('no tab template ships side FABs any more', () => {
 
 test('Adventure Log keeps the Quest Board and Attendance as in-page class tools', () => {
   const log = read('templates/app/tabs/log.js');
-  // Outside the .al-desk section so they stay usable when the diary itself is locked by plan.
-  assert.ok(log.indexOf('class="al-tools"') > log.indexOf('</section>'));
+  // On the right page, but outside .al-desk-today: the lock by plan hides that part, never the tools.
+  const sheet = read('styles/diary_book.css');
+  assert.ok(log.indexOf('class="al-tools"') > log.indexOf('id="log-adventure-btn"'));
+  assert.doesNotMatch(log.match(/class="al-desk-today"[\s\S]*?class="al-primary-actions"/)[0], /al-tools/);
+  assert.match(sheet, /\.al-desk\.is-locked :is\(([^)]*)\) \{ display: none; \}/);
+  assert.doesNotMatch(sheet.match(/\.al-desk\.is-locked :is\(([^)]*)\)/)[1], /al-tool|al-primary-actions/);
   assert.match(log, /id="quest-assignment-btn"/);
   assert.match(log, /id="attendance-chronicle-btn"/);
 

@@ -1,5 +1,6 @@
 // /ui/tabs/guilds.js — Guild Hall: month banners, the Crown Race, lore overlay, guild sounds, anthem music video
 
+import '../../styles/quest_header.css';
 import '../../styles/guild_hall.css';
 import '../../styles/fortune_ledger.css';
 import { quietly } from '../../utils/runtimeMetrics.js';
@@ -10,6 +11,7 @@ import { yearChronicles } from '../../features/guildChronicleCore.js';
 import { isSpeaking, isTtsSupported, speakText, stopSpeech } from '../../features/tts.js';
 import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { morphInto } from '../../utils/domMorph.mjs';
+import { restWhenCovered } from '../../utils/restWhenCovered.mjs';
 import { createLivePacer, diffStandings, formatGlory, heraldLines, standingsSnapshot } from '../../features/guildLiveCore.mjs';
 import { hideModal, showAnimatedModal } from '../modals/base.js';
 import { openFortunesWheel, advanceWheel, triggerSpin, closeFortunesWheel, canSpinThisWeek, getWheelState } from '../../features/fortunesWheel.js';
@@ -18,6 +20,7 @@ import { tailwindGlyphSvg, tailwindPipsHtml } from '../../features/tailwindArt.j
 import * as state from '../../state.js';
 import { showToast } from '../effects.js';
 import { isGameplaySeasonLiveFromAppState } from '../../utils/schoolYear.js';
+import { alcoveSvg, bottleSvg, guildHeaderHtml, torchHtml } from './guildHeader.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
 
 /** Guild scores stay frozen while the school year is sealed. */
@@ -54,7 +57,7 @@ export function guildPowerExplainerCardHtml() {
     ];
     return `
         <div class="guild-power-explainer-card pop-in">
-            <button type="button" class="guild-power-explainer-close" data-gpex-close="true" aria-label="Close">
+            <button type="button" class="gcq-close" data-gpex-close="true" aria-label="Close">
                 <i class="fas fa-xmark" aria-hidden="true"></i>
             </button>
             <header class="guild-power-explainer-head">
@@ -81,7 +84,7 @@ export function guildPowerExplainerCardHtml() {
                 Glory comes from stars, Quiz of the Week, Fortune’s Wheel and a few Mystic Market relics. Nothing random
                 takes Glory away, and every change is written in the Glory ledger, so the standings can always be checked.
             </p>
-            <button type="button" class="guild-power-explainer-ok" data-gpex-close="true">Got it</button>
+            <button type="button" class="gcq-btn gcq-btn--gold guild-power-explainer-ok" data-gpex-close="true">Got it</button>
         </div>
     `;
 }
@@ -451,7 +454,6 @@ function _actionButtonsHtml(seasonLive) {
                     aria-label="${seasonLive ? "Open Fortune's Wheel" : "Fortune's Wheel is locked until the school year begins."}">
                 ${seasonLive
         ? `<span class="gh-action__icon gh-wheelmini" aria-hidden="true"><i class="gh-wheelmini__face"></i><i class="gh-wheelmini__hub"></i><i class="gh-wheelmini__pin"></i></span>
-                <span class="gh-wheelbtn__sparks" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
                 <span class="gh-wheelbtn__sheen" aria-hidden="true"></span>`
         : '<span class="gh-action__icon" aria-hidden="true"><i class="fa-solid fa-snowflake"></i></span>'}
                 <span class="gh-action__text">
@@ -488,6 +490,7 @@ function _bannerShellHtml(guildId, i, seasonLive) {
     return `
             <article class="gh-banner${seasonLive ? '' : ' is-frozen'}" data-guild="${guildId}"
                      style="--g1:${g.primary || '#6b7280'};--g2:${g.secondary || '#9ca3af'};--gg:${g.glow || '#e5e7eb'};--i:${i};">
+                ${alcoveSvg()}${torchHtml()}
                 <span class="gh-banner__rod" aria-hidden="true"></span>
                 <div class="gh-banner__cloth">
                     <span class="gh-banner__burst" aria-hidden="true"></span>
@@ -500,6 +503,7 @@ function _bannerShellHtml(guildId, i, seasonLive) {
                     </div>
                     <h3 class="gh-banner__name">${_escapeHtml(name)}</h3>
                     <div class="gh-vial" aria-hidden="true">
+                        <div class="gh-vial__body">
                         <div class="gh-vial__liquid" data-gh="liquid" style="transform:translate3d(0,100%,0)">
                             <span class="gh-vial__surface"></span>
                             <span class="gh-vial__drop"></span>
@@ -508,7 +512,8 @@ function _bannerShellHtml(guildId, i, seasonLive) {
                             <span class="gh-vial__bubbles"><i></i><i></i><i></i></span>
                         </div>
                         <span class="gh-vial__frost"></span>
-                        <span class="gh-vial__shine"></span>
+                        </div>
+                        ${bottleSvg()}
                     </div>
                     <div class="gh-banner__score">
                         <span class="gh-banner__num-wrap"><b class="gh-banner__num" data-gh="num">${seasonLive ? '0' : '—'}</b><span class="gh-banner__gain" data-gh="gain" aria-hidden="true"></span></span>
@@ -533,7 +538,7 @@ const HERALD_IDLE = 'Every star a hero earns pours Glory into their guild’s vi
 function _heraldShellHtml() {
     return `
             <div class="gh-herald is-quiet" data-gh="herald">
-                <span class="gh-herald__live" aria-hidden="true"><i></i>Live</span>
+                <span class="gh-herald__live">Guild news</span>
                 <span class="gh-herald__horn" aria-hidden="true">📯</span>
                 <span class="gh-herald__stage" data-gh="heraldStage" role="status" aria-live="polite">
                     <span class="gh-herald__line is-idle">${HERALD_IDLE}</span>
@@ -558,7 +563,6 @@ function _raceShellHtml(model) {
                 <header class="gh-race__head">
                     <h3 class="gh-race__title"><i class="fas fa-crown" aria-hidden="true"></i>The Crown Race</h3>
                     <p class="gh-race__summary" data-gh="raceSummary"></p>
-                    <button type="button" class="gh-info" data-guild-power-info="true" aria-label="How the Crown Race works">?</button>
                 </header>
                 <div class="gh-race__board">
                     <div class="gh-race__row gh-race__row--head" aria-hidden="true">
@@ -568,37 +572,33 @@ function _raceShellHtml(model) {
                     </div>
                     <ol class="gh-race__rows" data-gh="raceRows">${rows}</ol>
                 </div>
-                <div class="gh-chron" data-gh="chronicle" aria-live="polite" hidden></div>
             </section>`;
 }
+
+/** Motes of torchlight: left %, seconds per rise, delay. */
+const _MOTES = [[6, 11, 0], [25, 14, 3], [40, 12, 6], [51, 15, 1.5], [68, 13, 4.5], [84, 11.5, 7]];
 
 function _hallShellHtml(model) {
     const live = model.seasonLive;
     const chapter = chapterName(model.liveKey) || 'This month';
     return `
         <div class="gh${live ? '' : ' gh--frozen'}${_lite ? ' gh--lite' : ''}">
-            <div class="gh-bar">
-                ${_actionButtonsHtml(live)}
-                <div class="gh-chapter" data-gh="chapter">
-                    ${live ? `
-                    <span class="gh-chapter__dial" data-gh="dial" aria-hidden="true"><span class="gh-chapter__days" data-gh="days"></span><small>days left</small></span>
-                    <span class="gh-chapter__text">
-                        <span class="gh-chapter__kicker">The race this month</span>
-                        <span class="gh-chapter__name"><span data-gh="chapterName">${chapter}</span> Chapter</span>
-                        <ol class="gh-payout" aria-label="Crowns paid when the month ends">${_payoutHtml()}</ol>
-                    </span>
-                    <button type="button" class="gh-info" data-guild-power-info="true" aria-label="How the Crown Race works">?</button>` : `
-                    <span class="gh-chapter__dial gh-chapter__dial--frozen" aria-hidden="true"><i class="fas fa-snowflake"></i></span>
-                    <span class="gh-chapter__text">
-                        <span class="gh-chapter__kicker">Guild Hall frozen</span>
-                        <span class="gh-chapter__name">The race wakes with the school year</span>
-                    </span>`}
-                </div>
-                ${_statsButtonHtml(live)}
+            ${guildHeaderHtml({
+        chapterName: chapter,
+        frozen: !live,
+        wheel: _actionButtonsHtml(live),
+        stats: _statsButtonHtml(live),
+        herald: _heraldShellHtml(),
+        payout: `<ol class="gh-payout" aria-label="Crowns paid when the month ends">${_payoutHtml()}</ol>`,
+        info: '<button type="button" class="gh-info" data-guild-power-info="true" aria-label="How the Crown Race works" title="How the Crown Race works">?</button>',
+    })}
+            <div class="gh-scene">
+                <div class="guild-hall-motes" aria-hidden="true">${_MOTES.map(([x, d, dl]) => `<span style="--x:${x}%;--d:${d}s;--dl:${dl}s"></span>`).join('')}</div>
+                <div class="gh-banners">${GUILD_IDS.map((id, i) => _bannerShellHtml(id, i, live)).join('')}</div>
+                ${live ? `<div class="gh-lower">${_raceShellHtml(model)}
+                    <div class="gh-chron" data-gh="chronicle" aria-live="polite" hidden></div>
+                </div>` : ''}
             </div>
-            ${live ? _heraldShellHtml() : ''}
-            <div class="gh-banners">${GUILD_IDS.map((id, i) => _bannerShellHtml(id, i, live)).join('')}</div>
-            ${live ? _raceShellHtml(model) : ''}
         </div>`;
 }
 
@@ -746,7 +746,7 @@ function _patchBanner(el, row, model, { fresh }) {
     el.classList.toggle('is-leading', place === 1);
     PLACE_CLASS.forEach((c, i) => el.classList.toggle(`is-${c}`, place === i + 1));
 
-    const placeHtml = place ? `<span class="gh-place__n">${_ordinal(place)}</span><span class="gh-place__sub">${tied ? 'tied' : 'this month'}</span>` : '<span class="gh-place__n">·</span>';
+    const placeHtml = place ? `<span class="gh-place__n">${_ordinal(place)}</span><span class="gh-place__sub${tied ? '' : ' gh-place__sub--month'}">${tied ? 'tied' : 'this month'}</span>` : '<span class="gh-place__n">·</span>';
     _setHtml(q('place'), placeHtml);
 
     const pct = per > 0.005 ? Math.max(4, Math.min(94, (per / model.scale) * 94)) : 0;
@@ -1074,6 +1074,7 @@ function _patchHall(hall, model, { fresh, reason = 'live' }) {
             dial.classList.toggle('is-last-day', model.daysLeft <= 1);
         }
         _setText(hall.querySelector('[data-gh="days"]'), String(model.daysLeft));
+        _setText(hall.querySelector('[data-gh="daysText"]'), model.daysLeft <= 1 ? 'the last day' : 'days left');
         _setText(hall.querySelector('[data-gh="chapterName"]'), chapterName(model.liveKey) || 'This month');
     }
     if (model.loading) return;
@@ -1154,6 +1155,7 @@ export function renderGuildsTab({ reason = 'open' } = {}) {
 
     _ensurePowerExplainerOverlay();
     wireGuildLoreListeners();
+    restWhenCovered(document.getElementById('guilds-tab'));
 
     const model = _hallModel();
     const sig = `${model.seasonLive ? 'live' : 'frozen'}|${model.roadKeys.join(',')}|${model.liveKey}`;
@@ -1481,7 +1483,7 @@ function _renderLedgerChrome(logs, tallies) {
     const last = _ledgerDate(logs[0]);
     if (summary) {
         _setText(summary, logs.length
-            ? `${logs.length} spin${logs.length === 1 ? '' : 's'} · ${_signed(totalGlory)} Glory${last ? ` · last spin ${last.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : ''}`
+            ? `${logs.length} spin${logs.length === 1 ? '' : 's'} · ${_signed(totalGlory)} Glory${last ? ` · last spin ${last.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''}`
             : 'No spins yet this year');
     }
     const topGlory = Math.max(...GUILD_IDS.map((id) => tallies[id].glory));
@@ -1524,9 +1526,9 @@ function _ledgerEntryHtml(entry, i, classNames) {
     return `
                 <li class="fl-entry" style="--i:${i};">
                     <span class="fl-entry__date" aria-label="${date ? date.toDateString() : 'Unknown date'}">
-                        <small>${date ? date.toLocaleDateString(undefined, { weekday: 'short' }) : '—'}</small>
+                        <small>${date ? date.toLocaleDateString('en-GB', { weekday: 'short' }) : '—'}</small>
                         <b>${date ? date.getDate() : '?'}</b>
-                        <small>${date ? date.toLocaleDateString(undefined, { month: 'short' }) : ''}</small>
+                        <small>${date ? date.toLocaleDateString('en-GB', { month: 'short' }) : ''}</small>
                     </span>
                     <div class="fl-entry__main">
                         <header class="fl-entry__head">

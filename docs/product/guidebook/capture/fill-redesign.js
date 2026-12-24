@@ -414,7 +414,7 @@ export async function showAdventureLogDiary(entry = 'oaths') {
     const wrap = document.createElement('div');
     wrap.className = 'campfire-entry';
     wrap.innerHTML = entry === 'gather'
-      ? campfireChipMarkup({ igniting: true })
+      ? campfireChipMarkup({ igniting: true }) + oathsButtonMarkup({ ready: 2 })
       : oathsButtonMarkup({ ready: 2 });
     actions.append(wrap);
   }

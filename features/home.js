@@ -36,7 +36,7 @@ import { shouldShowQuizButton } from './quizOfTheWeek.js';
 import { quizLaunchButtonHtml } from '../ui/modals/quizStageMarkup.js';
 import { sumLiveMonthlyStarsFromStudentScores, getAwardLogMonthlyStarCredit } from './awardLogReasonMeta.js';
 import { escapeHtml } from './roles/shared.js';
-import { getRaidView, raidPill, subscribeRaid, openRealmRaid, hasNewRaidStory } from './realmRaid.js';
+import { getRaidView, raidPill, subscribeRaid, openRealmRaid, hasNewRaidStory, canCloseRaidChip, isRaidChipClosed, closeRaidChip } from './realmRaid.js';
 import {
     resolveScheduleEmptyState
 } from '../utils/scheduleEmptyState.js';
@@ -1401,24 +1401,27 @@ function wireCeremonySeenPill(classId) {
     }, midnight - now);
 }
 
-/** The Realm Raid pill: the whole school's raid, from its herald week to its aftermath. */
+/** The Realm Raid pill: the whole school's raid, from its herald week to a few days after it. Once the raid is over it has a ✕. */
 function raidPillHtml() {
     const pill = raidPill(getRaidView());
-    if (!pill) return '';
-    return reminderPill({
+    if (!pill || isRaidChipClosed()) return '';
+    const closable = canCloseRaidChip();
+    const chip = reminderPill({
         tone: 'raid',
         icon: 'fa-shield-halved',
         eyebrow: pill.eyebrow,
         title: pill.title,
         tag: pill.tag,
         tagName: 'button',
-        extraClass: `${pill.won ? 'is-won' : ''}${hasNewRaidStory() ? ' has-story' : ''}`,
-        attrs: `id="home-raid-pill" data-home-raid data-sig="${escapeHtml(raidPillSig(pill))}" aria-label="${escapeHtml(`Open the Realm Raid. ${pill.title}${hasNewRaidStory() ? '. A new story is waiting' : ''}`)}"`
+        extraClass: `${pill.won ? 'is-won' : ''}${closable ? ' has-close' : ''}${hasNewRaidStory() ? ' has-story' : ''}`,
+        attrs: `data-home-raid aria-label="${escapeHtml(`Open the Realm Raid. ${pill.title}${hasNewRaidStory() ? '. A new story is waiting' : ''}`)}"`
     });
+    return `<span id="home-raid-pill" class="raid-chip" data-sig="${escapeHtml(raidPillSig(pill))}">${chip}${closable
+        ? '<button type="button" class="raid-chip__close" data-home-raid-close aria-label="Hide the Realm Raid result" title="Hide"><i class="fas fa-xmark" aria-hidden="true"></i></button>' : ''}</span>`;
 }
 
 function raidPillSig(pill) {
-    return pill ? [pill.eyebrow, pill.title, pill.won ? 1 : 0, hasNewRaidStory() ? 1 : 0].join('|') : '';
+    return pill ? [pill.eyebrow, pill.title, pill.won ? 1 : 0, hasNewRaidStory() ? 1 : 0, canCloseRaidChip() ? 1 : 0].join('|') : '';
 }
 
 let raidPillWatch = false;
@@ -1426,7 +1429,10 @@ function watchRaidPill() {
     if (raidPillWatch) return;
     raidPillWatch = true;
     document.addEventListener('click', (event) => {
-        if (event.target.closest?.('[data-home-raid]')) openRealmRaid();
+        if (event.target.closest?.('[data-home-raid-close]')) {
+            closeRaidChip();
+            toast('The raid result is put away. You can still open the raid from the Quest Calendar.', 'info');
+        } else if (event.target.closest?.('[data-home-raid]')) openRealmRaid();
     });
     subscribeRaid(() => {
         const html = raidPillHtml().trim();

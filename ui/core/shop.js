@@ -89,7 +89,7 @@ function keeperSay(text, { mood = '', sticky = false, revert = false, aside = fa
     keeper.dataset.mood = mood;
     // An `aside` (a word about the ware under the pointer) stays at the counter: down among the
     // shelves his bubble would cover the very wares it talks about.
-    keeperFloatSay(text, { mood, revert: revert || aside });
+    if (!aside) keeperFloatSay(text, { mood, revert });
     clearTimeout(keeperRevertTimer);
     if (!sticky) {
         keeperRevertTimer = setTimeout(() => {

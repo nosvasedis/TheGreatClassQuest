@@ -1,8 +1,8 @@
 // /ui/core/marketKeeperFloat.js
 // The Market Keeper follows shoppers down the shelves. Once the counter (and the keeper
-// behind it) scrolls out of view, a small keeper rises from the bottom-left corner on a
-// wooden ledge, still speaking every line. Scrolling back up, switching aisles until the
-// list is short, or leaving the tab sends him back down. Tapping him unfolds the Shoppers'
+// behind it) scrolls out of view, a small plaque rises from the bottom-left corner: his face
+// in a round frame, the shopper's name and Gold, and a way back up. He still speaks every line. Scrolling back up, switching aisles until the
+// list is short, or leaving the tab sends him back down. Tapping him or the name unfolds the Shoppers'
 // Ledger above his corner (marketShopperLedger.js) so the shopper can change mid-shelf;
 // tapping his speech bubble hushes him.
 
@@ -195,7 +195,7 @@ export function initMarketKeeperFloat() {
         schedule();
     }).observe(tabEl, { attributes: true, attributeFilter: ['class'] });
 
-    // The desktop cloud dock sleeps and wakes; the keeper's ledge steps up and down with it.
+    // The desktop cloud dock sleeps and wakes; the keeper's plaque steps up and down with it.
     const deskDock = document.getElementById('bottom-nav-bar');
     if (deskDock) {
         new MutationObserver(() => { if (isHere) placeFloat(); })

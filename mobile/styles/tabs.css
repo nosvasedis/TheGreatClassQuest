@@ -2,7 +2,8 @@
 
 body.gcq-mobile #app-screen main,
 body.gcq-mobile .role-main {
-    padding: 0.75rem 0.7rem calc(0.75rem + 0.25rem);
+    /* The top clears the header's drape (18px, mobile/styles/chrome.css). */
+    padding: 1.5rem 0.7rem calc(0.75rem + 0.25rem);
     padding-bottom: calc(0.5rem + var(--m-dock-clearance) * 0.15);
 }
 

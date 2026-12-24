@@ -1,5 +1,6 @@
 import { DEFAULT_SKY_SCENE, trimSparksHTML } from '../templates/app/header.js';
 import { buildCloudsHtml } from '../features/skyWeatherArt.js';
+import { PHONE_PINS, drapeHtml } from '../ui/headerDrape.mjs';
 const APP_LOGO_URL = new URL('../assets/great-class-quest-logo.svg', import.meta.url).href;
 
 const HEADER_CLOUDS = `
@@ -11,7 +12,7 @@ const HEADER_CLOUDS = `
 // Same gilded thread as the desktop header (styles/header_flourish.css), sized for a phone.
 const HEADER_TRIM = `
     <div class="m-header__trim" aria-hidden="true">
-        <span class="m-header__thread"></span>
+        ${drapeHtml(PHONE_PINS, 'm-header__thread')}
         <span class="m-header__bead" style="--x: 12%; --d: -0.4s"></span>
         <span class="m-header__bead" style="--x: 31%; --d: -2.1s"></span>
         <svg class="m-header__gem" viewBox="0 0 96 20" focusable="false">

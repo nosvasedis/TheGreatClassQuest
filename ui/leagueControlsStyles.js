@@ -26,7 +26,12 @@ export function loadLeagueControlStyles() {
 
 /** Warm the styles up once the app is idle, so the first visit shows at once. */
 export function prefetchLeagueControlStyles() {
-    const go = () => { loadLeagueControlStyles(); };
+    // The Hero's Challenge board and its motion come after the header's sheet.
+    const go = () => {
+        loadLeagueControlStyles()
+            .then(() => Promise.all([import('../styles/hero_board.css'), import('./tabs/heroStandingsMotion.js')]))
+            .catch(() => { /* the tab loads them itself */ });
+    };
     if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(go, { timeout: 4000 });
     else window.setTimeout(go, 2500);
 }

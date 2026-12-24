@@ -142,19 +142,29 @@
 .hc-hall--prodigy i { color: #c27803; }
 .hc-hall--satchel { background: #9a5526; color: #fff3da; box-shadow: 0 4px 0 #5f2d0e, inset 0 0 0 1.5px rgba(255, 226, 168, 0.4); }
 .hc-hall--satchel i { color: #fcd34d; }
-.hc-hall:disabled { opacity: 0.5; cursor: default; }
+.hc-hall:is(:disabled, [aria-disabled="true"]) { opacity: 0.5; cursor: default; }
 
 @media (hover: hover) {
     .qh-switch__btn:not(.is-active):hover { color: #fcd34d; }
-    .hc-hall:not(:disabled):hover { transform: translateY(-2px); }
+    .hc-hall:not(:disabled, [aria-disabled="true"]):hover { transform: translateY(-2px); }
 }
-.hc-hall:not(:disabled):active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(20, 4, 56, 0.6); }
+.hc-hall:not(:disabled, [aria-disabled="true"]):active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(20, 4, 56, 0.6); }
 
 @keyframes qh-crown { from { opacity: 0; transform: translateY(-1.6rem) scale(0.7); } }
 @keyframes qh-drape { from { opacity: 0; transform: translateY(-1.6rem); } }
 
 .qh__fresh { animation: qh-arrive 460ms var(--gcq-ease-out) both; }
 .qh__emblem svg { animation: qh-turn 620ms var(--gcq-ease-spring) 300ms both; }
+
+/* Hero's Challenge comes in as one piece: the board settles, its drape
+   unrolls, the crown lands. Nothing on it moves on its own, and the tab's own
+   slide stays out of the way. */
+.qh--crown :is(.qh__title, .qh__who, .qh__fresh, .qh__league i, .league-bar__pick-name, .qh__emblem svg) { animation: none; }
+.qh--crown .qh__deck { animation-delay: 120ms; }
+.qh--crown .qh__crest { animation: qh-crown 640ms var(--gcq-ease-out) 380ms both; }
+@media (prefers-reduced-motion: no-preference) {
+    #student-leaderboard-tab.tab-animate-in { animation: none; }
+}
 
 @keyframes qh-settle { from { opacity: 0; transform: translateY(-1.4rem); } }
 @keyframes qh-rise { from { opacity: 0; transform: translateY(0.6rem); } }

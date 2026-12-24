@@ -70,7 +70,7 @@
 .fl-toggle:hover .fl-toggle__book { transform: rotate(-6deg) translateY(-2px); }
 .fl[data-ledger-expanded="true"] .fl-toggle__clasp { transform: translateX(0.5rem); opacity: 0; }
 .fl-toggle__text { display: grid; min-width: 0; }
-.fl-toggle__kicker { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--fl-gold); }
+.fl-toggle__kicker { font-size: 0.80rem; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--fl-gold); }
 .fl-toggle__title {
     margin: 0.05rem 0 0;
     font-size: clamp(1.5rem, 2.6vw, 2rem);
@@ -78,7 +78,7 @@
     color: #fff4d6;
     text-shadow: 0 2px 0 #2a0d12;
 }
-.fl-toggle__summary { font-size: 0.82rem; font-weight: 700; color: rgba(253, 243, 216, 0.72); }
+.fl-toggle__summary { font-size: 0.86rem; font-weight: 700; color: rgba(253, 243, 216, 0.72); }
 .fl-peek { display: flex; gap: 0.35rem; }
 .fl-peek:empty { display: none; }
 .fl-peek__g {
@@ -91,7 +91,7 @@
     background: rgba(0, 0, 0, 0.25);
     border: 1px solid rgba(245, 201, 90, 0.25);
 }
-.fl-peek__g b { font-family: var(--gcq-font-display); font-weight: 600; font-size: 0.78rem; color: #fde68a; }
+.fl-peek__g b { font-family: var(--gcq-font-display); font-weight: 600; font-size: 0.84rem; color: #fde68a; }
 .fl-peek__g.is-lucky { border-color: var(--fl-gold); background: rgba(245, 201, 90, 0.16); }
 .fl-peek__emblem, .fl-chest__emblem, .fl-card__emblem, .fl-chip__emblem {
     flex: none;
@@ -102,7 +102,7 @@
 }
 .fl-peek__emblem { width: 1.7rem; height: 1.7rem; }
 .fl-peek__emblem--initial, .fl-chest__emblem--initial, .fl-card__emblem--initial, .fl-chip__emblem--initial {
-    display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 0.7rem;
+    display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 0.82rem;
 }
 .fl-toggle__chev {
     display: grid;
@@ -151,10 +151,10 @@
     border-radius: 999px;
     background: #3d1418;
     color: #fde68a;
-    font-size: 0.74rem;
+    font-size: 0.83rem;
     font-weight: 800;
 }
-.fl-status__text { flex: 1; min-width: 12rem; margin: 0; font-size: 0.82rem; color: var(--fl-ink-2); }
+.fl-status__text { flex: 1; min-width: 12rem; margin: 0; font-size: 0.86rem; color: var(--fl-ink-2); }
 .fl[data-state="ready"] .fl-status { background: rgba(187, 247, 208, 0.55); border-color: #16a34a; }
 
 /* Treasure count: one chest per guild */
@@ -162,7 +162,7 @@
 .fl-tally__title, .fl-filter::before {
     display: block;
     margin: 1.1rem 0 0.55rem;
-    font-size: 0.68rem;
+    font-size: 0.81rem;
     font-weight: 800;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -189,7 +189,7 @@
     border-radius: 999px;
     background: linear-gradient(180deg, #fde68a, var(--fl-gold-2));
     color: #3b2412;
-    font-size: 0.6rem;
+    font-size: 0.78rem;
     font-weight: 900;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -198,9 +198,9 @@
 .fl-chest__head { display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
 .fl-chest__emblem { width: 2rem; height: 2rem; }
 .fl-chest__name { font-weight: 800; font-size: 0.86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fl-chest__glory { font-size: 0.8rem; font-weight: 700; color: var(--fl-ink-2); }
+.fl-chest__glory { font-size: 0.85rem; font-weight: 700; color: var(--fl-ink-2); }
 .fl-chest__glory b { font-family: var(--gcq-font-title); font-weight: 400; font-size: 1.45rem; color: #8a4b0b; }
-.fl-chest__more { font-size: 0.7rem; font-weight: 700; color: var(--fl-ink-3); }
+.fl-chest__more { font-size: 0.82rem; font-weight: 700; color: var(--fl-ink-3); }
 .fl-chest__best {
     display: inline-flex;
     align-items: center;
@@ -211,7 +211,7 @@
     border-radius: 999px;
     background: color-mix(in srgb, var(--r) 18%, #fff);
     border: 1px solid color-mix(in srgb, var(--r) 60%, transparent);
-    font-size: 0.7rem;
+    font-size: 0.82rem;
     font-weight: 800;
     color: color-mix(in srgb, var(--r) 55%, #2a1a05);
     white-space: nowrap;
@@ -232,7 +232,7 @@
     border: 1px solid rgba(120, 80, 30, 0.3);
     background: rgba(255, 255, 255, 0.55);
     color: var(--fl-ink);
-    font-size: 0.78rem;
+    font-size: 0.84rem;
     font-weight: 800;
     cursor: pointer;
     transition: transform 0.2s var(--fl-ease), background 0.2s;
@@ -267,14 +267,14 @@
     text-align: center;
     line-height: 1.05;
 }
-.fl-entry__date small:first-child { font-size: 0.6rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: #fde68a; margin-top: -0.35rem; margin-bottom: 0.35rem; }
+.fl-entry__date small:first-child { font-size: 0.78rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: #fde68a; margin-top: -0.35rem; margin-bottom: 0.35rem; }
 .fl-entry__date b { font-family: var(--gcq-font-title); font-weight: 400; font-size: 1.35rem; color: var(--fl-ink); }
-.fl-entry__date small:last-child { font-size: 0.62rem; font-weight: 800; color: var(--fl-ink-3); text-transform: uppercase; }
+.fl-entry__date small:last-child { font-size: 0.79rem; font-weight: 800; color: var(--fl-ink-3); text-transform: uppercase; }
 .fl-entry__main { min-width: 0; }
 .fl-entry__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; margin-bottom: 0.55rem; }
 .fl-entry__class { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 800; font-size: 0.9rem; }
-.fl-entry__class i { color: #9a5b12; font-size: 0.8rem; }
-.fl-entry__by { font-size: 0.76rem; font-weight: 600; font-style: italic; color: var(--fl-ink-3); }
+.fl-entry__class i { color: #9a5b12; font-size: 0.85rem; }
+.fl-entry__by { font-size: 0.84rem; font-weight: 600; font-style: italic; color: var(--fl-ink-3); }
 .fl-entry__total {
     margin-left: auto;
     padding: 0.15rem 0.7rem;
@@ -329,7 +329,7 @@
     margin: 0 -0.55rem 0.2rem;
     padding: 0.3rem 0.4rem;
     background: linear-gradient(90deg, var(--g1), color-mix(in srgb, var(--g2) 70%, #000));
-    font-size: 0.68rem;
+    font-size: 0.81rem;
     font-weight: 800;
     white-space: nowrap;
     overflow: hidden;
@@ -338,9 +338,9 @@
 .fl-card__emblem { width: 1.2rem; height: 1.2rem; border-width: 1.5px; border-color: rgba(255, 255, 255, 0.8); }
 .fl-card__icon { font-size: 1.9rem; line-height: 1.2; }
 .fl-card__name { font-family: var(--gcq-font-display); font-weight: 600; font-size: 0.86rem; line-height: 1.15; }
-.fl-card__rarity { font-size: 0.56rem; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; color: color-mix(in srgb, var(--r) 70%, #fff); }
+.fl-card__rarity { font-size: 0.78rem; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; color: color-mix(in srgb, var(--r) 70%, #fff); }
 .fl-card__gifts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem; margin-top: 0.2rem; }
-.fl-gift { padding: 0.08rem 0.45rem; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-size: 0.66rem; font-weight: 800; white-space: nowrap; }
+.fl-gift { padding: 0.08rem 0.45rem; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-size: 0.80rem; font-weight: 800; white-space: nowrap; }
 .fl-gift--glory { background: rgba(245, 201, 90, 0.25); color: #fde68a; }
 .fl-gift--quiet { color: rgba(255, 255, 255, 0.6); font-weight: 700; }
 .fl-gift--loss { background: rgba(148, 163, 184, 0.22); color: #e2e8f0; }
@@ -373,7 +373,7 @@
     background: #3d1418;
     color: #fde68a;
     font-weight: 800;
-    font-size: 0.82rem;
+    font-size: 0.86rem;
     cursor: pointer;
     transition: transform 0.2s var(--fl-ease);
 }

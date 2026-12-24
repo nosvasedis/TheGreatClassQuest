@@ -79,8 +79,9 @@ test('phases: herald, active, aftermath, then nothing', () => {
     assert.equal(active.phase, 'active');
     assert.equal(active.dayNumber, 3);
     assert.equal(active.daysLeft, 2);
-    assert.equal(findRaid(new Date(2026, 11, 28), { holidays }).phase, 'aftermath');
-    assert.equal(findRaid(new Date(2026, 11, 29), { holidays }), null);
+    // The raid ends on Friday the 18th: its result stays five days and leaves by itself.
+    assert.equal(findRaid(new Date(2026, 11, 23, 20), { holidays }).phase, 'aftermath');
+    assert.equal(findRaid(new Date(2026, 11, 24), { holidays }), null);
     assert.equal(nextRaid(new Date(2026, 9, 4), { holidays }).raidId, 'winter_2026');
     assert.equal(nextRaid(new Date(2027, 0, 5), { holidays }).raidId, 'carnival_2026');
 });
@@ -178,7 +179,7 @@ test('raidOn gives a phase for any raid, near or far', async () => {
     assert.equal(raidOn(raid, new Date(2026, 10, 1)).daysToStart, 43);
     assert.equal(raidOn(raid, new Date(2026, 11, 16)).phase, 'active');
     assert.equal(raidOn(raid, new Date(2026, 11, 16)).dayNumber, 3);
-    assert.equal(raidOn(raid, new Date(2026, 11, 24)).phase, 'aftermath');
+    assert.equal(raidOn(raid, new Date(2026, 11, 22)).phase, 'aftermath');
     assert.equal(raidOn(raid, new Date(2027, 1, 1)).phase, 'over');
     assert.equal(raidById('nonsense'), null);
     // The Calendar marks the raid week, with its first and last day.

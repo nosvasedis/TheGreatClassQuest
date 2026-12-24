@@ -2,6 +2,7 @@
 
 import { resolveSkyScene } from '../../features/skyWeather.mjs';
 import { buildCloudsHtml } from '../../features/skyWeatherArt.js';
+import { DESKTOP_PINS, drapeHtml } from '../../ui/headerDrape.mjs';
 
 /** Fair-weather sky painted before the first live reading arrives. */
 export const DEFAULT_SKY_SCENE = resolveSkyScene({}, {});
@@ -34,43 +35,16 @@ export const svgFiltersHTML = `
                 <stop offset="0.7" stop-color="#ffffff"/>
                 <stop offset="1" stop-color="#fcd34d"/>
             </linearGradient>
-            <filter id="gcq-inner-soft-stroke" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
-                <!-- Thin soft inner rim -->
-                <feGaussianBlur in="SourceAlpha" stdDeviation="0.5" result="blur"/>
-                <feComposite in="blur" in2="SourceAlpha" operator="in" result="inBlur"/>
-                <feComposite in="SourceAlpha" in2="inBlur" operator="arithmetic" k1="0" k2="1" k3="-1" k4="0" result="rim"/>
-                <feComponentTransfer in="rim" result="rimBoost">
-                    <feFuncA type="linear" slope="2.4" intercept="0"/>
-                </feComponentTransfer>
-                <feFlood flood-color="rgb(0,0,0)" flood-opacity="0.42" result="shade"/>
-                <feComposite in="shade" in2="rimBoost" operator="in" result="softRim"/>
-                <feMerge>
-                    <feMergeNode in="SourceGraphic"/>
-                    <feMergeNode in="softRim"/>
-                </feMerge>
-            </filter>
-            <filter id="gcq-inner-soft-stroke-sm" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
-                <feGaussianBlur in="SourceAlpha" stdDeviation="0.35" result="blur"/>
-                <feComposite in="blur" in2="SourceAlpha" operator="in" result="inBlur"/>
-                <feComposite in="SourceAlpha" in2="inBlur" operator="arithmetic" k1="0" k2="1" k3="-1" k4="0" result="rim"/>
-                <feComponentTransfer in="rim" result="rimBoost">
-                    <feFuncA type="linear" slope="2.5" intercept="0"/>
-                </feComponentTransfer>
-                <feFlood flood-color="rgb(0,0,0)" flood-opacity="0.4" result="shade"/>
-                <feComposite in="shade" in2="rimBoost" operator="in" result="softRim"/>
-                <feMerge>
-                    <feMergeNode in="SourceGraphic"/>
-                    <feMergeNode in="softRim"/>
-                </feMerge>
-            </filter>
         </defs>
     </svg>
 `;
 
-/** The gilded thread along the header's lower edge (styles/header_flourish.css). */
+/** A far bank of cloud on the horizon, then the drape: the sky's lower edge hangs between gold stars
+ *  on a gold cord (ui/headerDrape.mjs, styles/header_flourish.css). */
 export const headerTrimHTML = `
+            <div class="gcq-horizon" aria-hidden="true"></div>
             <div class="gcq-header-trim" aria-hidden="true">
-                <span class="gcq-header-trim__thread"></span>
+                ${drapeHtml(DESKTOP_PINS, 'gcq-header-trim__thread')}
                 <span class="gcq-header-trim__bead" style="--x: 9%; --d: -0.4s"></span>
                 <span class="gcq-header-trim__bead" style="--x: 28%; --d: -2.1s"></span>
                 <svg class="gcq-header-trim__gem" style="--x: 50%" viewBox="0 0 96 20" focusable="false">

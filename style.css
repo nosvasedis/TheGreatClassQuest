@@ -252,8 +252,9 @@
 @import url('./styles/class_cards.css');
 @import url('./styles/history_archive.css');
 
-/* Adventure Log: the class diary (tab, pages, page editors, sticky note) */
+/* Adventure Log: the class diary (page editors, sticky note), then the open book itself */
 @import url('./styles/adventure_diary.css');
+@import url('./styles/diary_book.css');
 /* Crown first, then the page: Today's Page chooser, blank crowned page, Manual writer helpers */
 @import url('./styles/diary_chooser.css');
 /* styles/hall_of_heroes.css loads with ui/modals/rankings.js (lazy, not first paint) */

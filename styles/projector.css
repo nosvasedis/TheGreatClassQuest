@@ -11,6 +11,10 @@ body.projector-mode #award-immersive-sky {
     pointer-events: none !important;
 }
 
+/* Once the projector fills the screen, the app behind it rests: nobody can see it, and its clouds,
+   glows and drifting stars would only take strength from the wall. It wakes before the way back. */
+body.projector-resting #app-screen { content-visibility: hidden; }
+
 body.projector-mode .app-tab {
     padding: 0;
     max-width: 100vw;

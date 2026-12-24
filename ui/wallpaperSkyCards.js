@@ -188,7 +188,7 @@ export function getClassStarsTodayCard(classId) {
         sigil: '🌟',
         title: 'Stars so far today',
         html: `<p class="sc-big sc-big--xl"><span class="js-count-up" data-target="${total}">0</span></p>
-            <p class="sc-sub">stars for the whole class · ${rows.length} of ${students.length} heroes shining</p>
+            <p class="sc-sub">stars for the whole class<br>${rows.length} of ${students.length} heroes shining</p>
             <div class="sc-podium">
                 ${top.map((row, i) => `<div class="sc-podium__step sc-podium__step--${i + 1}">
                     ${avatarHtml(row.student, 'sm')}

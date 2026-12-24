@@ -51,6 +51,79 @@ function flamePath(time, index) {
     return 'M' + edge(-1).concat(edge(1).reverse()).join('L') + 'Z';
 }
 
+// The forward and rear views fill the angle where the profile disappears.
+// The two wings project separately across the shoulder line.
+function bankView() {
+    return `<g class="dr-keel" opacity="0">
+        <defs>
+            <radialGradient id="dr-scale"><stop stop-color="#ec8741"/><stop offset=".48" stop-color="#a82a12"/><stop offset="1" stop-color="#380c13"/></radialGradient>
+        </defs>
+        <clipPath id="dr-keel-clip"><ellipse cy="-19" rx="49" ry="62"/></clipPath>
+        <clipPath id="dr-claw"><rect x="34" y="21" width="72" height="65"/></clipPath>
+        ${[-1,1].map(side=>`<g transform="scale(${side*.72} .92) translate(-23 0)">
+            <use href="#dr-trunk" clip-path="url(#dr-claw)"/>
+        </g>`).join('')}
+        <ellipse cy="-19" rx="49" ry="62" fill="url(#dr-scale)"/>
+        ${times(9,i=>`<path d="M-31 ${-55+i*10}q31 23 62 0l-6 10q-24 17 -49 0Z" fill="url(#dr-tail)" stroke="#da7939"/>`)}
+        <g clip-path="url(#dr-keel-clip)" opacity=".55"><use href="#dr-trunk" transform="translate(0 -29) scale(.8 1.65)"/></g>
+        <g class="dr-crown">
+            ${[-1,1].map(side=>`<g transform="scale(${side} 1)">
+                <path d="M12 -70C68 -93 38 -113 83 -140Q64 -107 65 -94L30 -52Z" fill="url(#dr-fire)" stroke="#ffd398"/>
+                ${times(4,i=>`<path d="M24 ${-68+i*10}l${42-i*4} -24 -34 39Z" fill="url(#dr-tail)" stroke="#f59142"/>`)}
+            </g>`).join('')}
+            <path d="M0 -102L41 -77L32 -40L17 -13H-17L-32 -40L-41 -77Z" fill="url(#dr-scale)"/>
+            <clipPath id="dr-poll"><path d="M0 -102L41 -77L32 -40L17 -13H-17L-32 -40L-41 -77Z"/></clipPath>
+            <g clip-path="url(#dr-poll)"><use href="#dr-trunk" transform="translate(0 -62) scale(.9 1.45)"/></g>
+            ${times(6,i=>`<path d="M-19 ${i*10-80}l19 -26 19 26 -19 -9Z" fill="url(#dr-tail)" stroke="#da7939"/>`)}
+            <g class="dr-front">
+                ${[-1,1].map(side=>`<g transform="scale(${side} 1)">
+                    <path d="M5 -59L35 -74L29 -57L13 -47Z" fill="#260610"/>
+                    <path d="M11 -57L29 -66Q25 -48 11 -57" fill="#ffef80"/>
+                    <circle cx="21" cy="-58" r="13" fill="url(#dr-glow)"/>
+                    <path d="M4 -62L44 -87L31 -68Z" fill="#d3531a" stroke="#ffbb65"/>
+                </g>`).join('')}
+                <path d="M0 -70L24 -29L17 -15Q0 -7 -17 -15L-24 -29Z" fill="url(#dr-scale)" stroke="#fa923b"/>
+                <path d="M-17 -33l10 5 -4 5ZM17 -33l-10 5 4 5Z" fill="#23070e"/>
+            </g>
+        </g>
+    </g>`;
+}
+
+function turnRig(root) {
+    const trunk = joint(root, '.dr-trunk-pose'), tail = joint(root, '.dr-tail-pose');
+    const near = joint(root, '.dr-port'), far = joint(root, '.dr-starboard');
+    const skull = joint(root, '.dr-head-pose'), crown = joint(root, '.dr-crown');
+    const ribs = root.querySelector('.dr-trunk-pose');
+    const profile = root.querySelector('.dr-head-pose'), keel = root.querySelector('.dr-keel');
+    const face = root.querySelector('.dr-front');
+    const ramp = v => Math.min(1, Math.max(0, v));
+    const yaw = p => {
+        const arc = x => { const u = ramp(x); return u*u*(3-2*u); };
+        return Math.PI * (arc((p-.27)/.38) + arc((p-.75)/.25));
+    };
+    let last;
+    return lap => {
+        if (last === lap) return;
+        last = lap;
+        const angle = yaw(lap), side = Math.cos(angle), depth = Math.sin(angle);
+        const look = Math.cos(yaw(lap+.021)), rudder = Math.cos(yaw(lap-.038));
+        const forward = ramp((.74-Math.abs(look))/.33);
+        // Keep the rib cage round even when viewed head on.
+        const width = Math.sign(side)*Math.hypot(.46, .888*side);
+        trunk(`scale(${f(width,3)} 1)`);
+        tail(`translate(${f(-69*side)} 0) scale(${f(rudder,3)} 1) translate(69 0)`);
+        skull(`translate(${f(59*side)} 0) scale(${f(look,3)} 1) translate(-59 0)`);
+        crown(`translate(${f(96*look)} ${f(-17*depth)}) rotate(${f(look*21)})`);
+        ribs.setAttribute('opacity', f(ramp((Math.abs(side)-.06)/.32),3));
+        profile.setAttribute('opacity', f(1-forward,3));
+        keel.setAttribute('opacity', f(forward,3));
+        face.setAttribute('opacity', depth>0?'1':'0');
+        const span = Math.abs(depth);
+        near(`translate(${f(27*side-27*span)} -15) scale(${f(side+.94*span,3)} 1)`);
+        far(`translate(${f(40*side+27*span)} -27) scale(${f(.86*side-.94*span,3)} .94)`);
+    };
+}
+
 function dragon() {
     return `<g class="dr-path avs-mover"><g class="dr-orbit avs-mover"><g class="dr-flight">
         <defs>
@@ -67,8 +140,8 @@ function dragon() {
             <clipPath id="dr-skull"><path d="M24 -160H224V-96L173 -114 162 -85 150 -54 134 -20 Q72 14 24 -28Z"/></clipPath>
             <clipPath id="dr-chin"><path d="M151 -113L180 -109 190 -96 208 -87 208 -49 158 -52Z"/></clipPath>
         </defs>
-        <g transform="translate(40 -27) scale(.86 .94)" opacity=".83">${wing('dr-far', membrane, 294, 188, -152)}</g>
-        <g class="dr-tail">
+        <g class="dr-starboard" transform="translate(40 -27) scale(.86 .94)" opacity=".83">${wing('dr-far', membrane, 294, 188, -152)}</g>
+        <g class="dr-tail-pose"><g class="dr-tail">
             <path d="M-59 -20 C-173 -23 -170 96 -317 30 C-194 117 -135 30 -69 27Z" fill="url(#dr-tail)" stroke="#681725" stroke-width="2"/>
             <path d="M-82 14Q-195 100 -279 49" stroke="#fdad53" fill="none" stroke-width="1.5"/>
             ${times(16, i => {
@@ -79,9 +152,11 @@ function dragon() {
                     <path d="M3 5Q-4 19 -16 21Q-5 25 6 14" fill="#db6434" opacity=".55"/>
                 </g>`;
             })}
-        </g>
-        <g class="dr-legs"><use href="#dr-trunk" clip-path="url(#dr-legs)"/></g>
+        </g></g>
+        <g class="dr-trunk-pose"><g class="dr-legs"><use href="#dr-trunk" clip-path="url(#dr-legs)"/></g>
         <use href="#dr-trunk" clip-path="url(#dr-chest)"/>
+        <circle class="dr-heart" cx="50" cy="-4" r="32" fill="url(#dr-glow)"/></g>
+        <g class="dr-head-pose">
         <g transform="translate(-24 14)"><g class="dr-neck">
             <g class="dr-jaw"><use href="#dr-face" clip-path="url(#dr-chin)"/></g>
             <use href="#dr-face" mask="url(#dr-collar)" clip-path="url(#dr-skull)"/>
@@ -94,8 +169,9 @@ function dragon() {
                 </g>
             </g>
         </g></g>
-        <g transform="translate(27 -15)">${wing('dr-near', membrane, 294, 188, -152)}</g>
-        <circle class="dr-heart" cx="50" cy="-4" r="32" fill="url(#dr-glow)"/>
+        </g>
+        ${bankView()}
+        <g class="dr-port" transform="translate(27 -15)">${wing('dr-near', membrane, 294, 188, -152)}</g>
     </g></g></g>`;
 }
 
@@ -103,6 +179,7 @@ function rig(root, at, lite) {
     const near = wingMotion(root, 'dr-near', 294, lite);
     const far = wingMotion(root, 'dr-far', 294, lite);
     const body = joint(root, '.dr-flight'), neck = joint(root, '.dr-neck');
+    const turn = turnRig(root);
     const orbit = joint(root, '.dr-orbit');
     const jaw = joint(root, '.dr-jaw'), fire = joint(root, '.dr-firejet');
     const tail = joint(root, '.dr-tail'), legs = joint(root, '.dr-legs');
@@ -118,10 +195,15 @@ function rig(root, at, lite) {
         const [air] = flight(t), [call] = roar(t);
         const phase = beats * Math.PI;
         const lap = Math.max(0, Math.min(1, (t - at('rise')) / (at('bright') - at('rise') - .6)));
-        const theta = lap * lap * (3 - 2 * lap) * 2 * Math.PI;
+        // Fly towards the ledge, then pitch the nose towards the audience to land.
+        const landing = Math.min(1, Math.max(0, (t-at('stand')+1.25)/1.35));
+        turn(landing < 1 ? .65+.35*landing : lap);
+        const theta = lap * 2 * Math.PI;
         const depth = 1 - Math.cos(theta);
-        orbit(`translate(${f(275 * depth)} ${f(-82 * Math.sin(theta) - depth * 27)}) rotate(${f(-12 * Math.sin(theta))}) scale(${f(1 - depth * .21, 3)})`);
-        const flap = 4 + 30 * air;
+        const bank = Math.sin(theta);
+        const roll = -10*bank + 19*Math.sin(theta*2)*depth - 19*Math.sin(Math.PI*landing);
+        orbit(`translate(${f(263*depth)} ${f(-88*bank-depth*23)}) rotate(${f(roll)}) scale(${f(1-depth*.21,3)})`);
+        const flap = 4 + 30 * air - 10*depth;
         const pitch = Math.sin(phase - .45) * air;
         let jet = 0;
         for (const [start, duration] of jets) {
@@ -130,7 +212,7 @@ function rig(root, at, lite) {
         }
         body(`translate(0 ${f(air * Math.cos(phase) * 15 - 16)}) rotate(${f(pitch * 4 - 5 * call)})`);
         near(phase, flap, -14 + 24 * air, .69 + .31 * air);
-        far(phase + .36, flap, 26 + 18 * air, .74);
+        far(phase + .36, flap, 26 + 18 * air - 15*depth, .74+.12*depth);
         legs(`rotate(${f(air * (5 + pitch * 2))} -8 32)`);
         tail(`rotate(${f(Math.sin(phase * .5 - .7) * (4 + 7 * air))} -70 0)`);
         neck(`rotate(${f(5 + 3 * Math.cos(phase) - 16 * call - 3 * jet)} 83 -38)`);
@@ -311,7 +393,7 @@ export function render({ lite = false } = {}) {
     const wallLayer = `<g class="dr-wall">${wall()}${torches(lite)}</g>
         <path d="M1600 666 H2100 V1200 H1600 Z" fill="url(#dr-stone)"/>`;
     const hero = `
-        ${lightTrail("rise", "M675 315 C900 75 1400 -10 1400 200 S1040 355 875 305 Q710 232 690 314", "#ff8c24", 3.8)}
+        ${lightTrail("rise", "M710 298 C710 164 1262 120 1262 250 S710 414 710 298", "#ff8c24", 3.8)}
         ${lightTrail("burn", "M50 670 Q800 563 1550 670", "#ff8c24", 2)}
         <g transform="translate(531 416)" class="dr-waves">
             ${times(3, i => `<circle class="dr-wave" style="--i:${i}" r="40" fill="none" stroke="#ffd36b" stroke-width="6"/>`)}

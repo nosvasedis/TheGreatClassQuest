@@ -5,115 +5,181 @@
      data-pls-mood   day · golden · night
      .pls-rich       full motion · .pls-lite idle motion off (weak Androids,
                     data saver) · .pls-still reduced motion
-   One painted gradient, one SVG horizon, Lumi in her halo. Only transform
-   and opacity animate: no filters, blurs or animated shadows, so even a
-   weak phone keeps it on the compositor while the app boots. */
+   One painted gradient, one sculpted 2.5D SVG horizon, Lumi in her double
+   celestial orbit. Only transform and opacity animate: no filters, blurs,
+   backdrop-filter or animated shadows, so weak phones stay silky-smooth. */
 
 #loading-screen.gcq-loading-phone {
-    /* Teacher by day: the Quest's blue sky and green hills */
-    --pls-s1: #3f7fdf; --pls-s2: #7db8f2; --pls-s3: #d8efff;
+    /* Teacher by day: deep storybook blue so Lumi and crisp white text shine */
+    --pls-s1: #1947ad; --pls-s2: #2c67c9; --pls-s3: #6ca7e6;
     --pls-glow: rgba(255, 240, 180, 0.85);
-    --pls-ink: #ffffff; --pls-soft: rgba(255, 255, 255, 0.9);
-    --pls-ink-shadow: 0 2px 10px rgba(22, 52, 120, 0.35);
-    --pls-g1: #7fb99b; --pls-g2: #56996f; --pls-g3: #2f6b4f;
-    --pls-wall: #fffaf0; --pls-roof: #c96b4a; --pls-door: #3b4a7a; --pls-win: #4b5d8f;
+    --pls-ink: #ffffff; --pls-soft: #f2f7ff;
+    --pls-ink-shadow: 0 2px 10px rgba(10, 28, 76, 0.42);
+    --pls-mt: #6a9cc6; --pls-g1: #6fae8c; --pls-g2: #488e64; --pls-g3: #286144;
+    --pls-rim: rgba(255, 250, 224, 0.4); --pls-path: rgba(255, 232, 168, 0.56);
+    --pls-wall: #eef3fb; --pls-wall-shade: #bccae0; --pls-roof: #8b4646; --pls-roof-lit: #b8665e;
+    --pls-door: #28365c; --pls-win: #ffe28a; --pls-tree-lit: #3f845c;
+    --pls-stone: #dbe5f2; --pls-column: #f8fbff; --pls-smoke: rgba(255, 255, 255, 0.45);
     --pls-accent: #fbbf24; --pls-badge: #6d4bd8;
-    --pls-card: rgba(19, 55, 110, 0.5); --pls-card-ink: #f4f8ff; --pls-card-line: rgba(255, 255, 255, 0.22);
-    --pls-track: rgba(255, 255, 255, 0.28); --pls-fill: #ffd54a;
-    --pls-chip: rgba(255, 255, 255, 0.2); --pls-chip-ink: #ffffff;
+    --pls-orbit-line: rgba(255, 255, 255, 0.34); --pls-orbit-inner: rgba(253, 224, 130, 0.34);
+    --pls-card: linear-gradient(180deg, rgba(14, 42, 102, 0.84) 0%, rgba(10, 29, 74, 0.9) 100%);
+    --pls-card-ink: #f6faff; --pls-card-eyebrow: #fde047;
+    --pls-card-line: rgba(253, 224, 140, 0.36);
+    --pls-card-sheen: rgba(255, 250, 232, 0.24); --pls-card-bevel: rgba(6, 16, 46, 0.34);
+    --pls-track: rgba(10, 30, 76, 0.36); --pls-track-line: rgba(255, 255, 255, 0.28);
+    --pls-fill: #ffd54a; --pls-fill-grad: linear-gradient(180deg, #fff1a8 0%, #ffd24a 55%, #f2a516 100%);
+    --pls-status-bg: rgba(14, 42, 102, 0.44); --pls-status-line: rgba(255, 255, 255, 0.24); --pls-status-ink: #ffffff;
+    --pls-chip: linear-gradient(180deg, #fff2c2 0%, #fbd062 55%, #e6a234 100%);
+    --pls-chip-line: rgba(255, 248, 214, 0.72); --pls-chip-ink: #4e2a08;
     --pls-stars: 0;
-    --pls-land: clamp(110px, 21vh, 190px);
+    --pls-land: clamp(122px, 22.5vh, 200px);
     --pls-display: 'Fredoka One', 'Fredoka', 'Open Sans', system-ui, sans-serif;
 
     display: block;
     overflow: hidden;
     color: var(--pls-ink);
-    background: linear-gradient(180deg, var(--pls-s1) 0%, var(--pls-s2) 52%, var(--pls-s3) 100%);
+    background: linear-gradient(180deg, var(--pls-s1) 0%, var(--pls-s2) 54%, var(--pls-s3) 100%);
     contain: layout paint style;
     -webkit-tap-highlight-color: transparent;
 }
 
 #loading-screen.gcq-loading-phone[data-pls-mood="golden"] {
-    --pls-s1: #5a4fc4; --pls-s2: #d88aa6; --pls-s3: #ffd39a;
+    --pls-s1: #3c2d8f; --pls-s2: #9f5282; --pls-s3: #edb07c;
     --pls-glow: rgba(255, 214, 150, 0.85);
-    --pls-ink-shadow: 0 2px 12px rgba(70, 30, 90, 0.4);
-    --pls-g1: #8a6fa8; --pls-g2: #5f4f8c; --pls-g3: #3d3468;
-    --pls-win: #ffd27a; --pls-door: #2f2660;
-    --pls-card: rgba(52, 30, 92, 0.5);
-    --pls-stars: 0.35;
+    --pls-ink: #fffaf2; --pls-soft: #fbf0ff;
+    --pls-ink-shadow: 0 2px 12px rgba(48, 18, 72, 0.46);
+    --pls-mt: #8d6490; --pls-g1: #7b5f9c; --pls-g2: #544380; --pls-g3: #362c60;
+    --pls-rim: rgba(255, 218, 158, 0.36); --pls-path: rgba(255, 218, 134, 0.42);
+    --pls-wall: #725d8c; --pls-wall-shade: #4c3b68; --pls-roof: #6c385e; --pls-roof-lit: #9c5674;
+    --pls-win: #ffd478; --pls-door: #251c48; --pls-tree-lit: #52427e;
+    --pls-card: linear-gradient(180deg, rgba(44, 24, 76, 0.84) 0%, rgba(28, 14, 54, 0.9) 100%);
+    --pls-card-ink: #fff8f0; --pls-card-eyebrow: #fcd34d;
+    --pls-card-line: rgba(255, 212, 134, 0.36);
+    --pls-status-bg: rgba(48, 22, 74, 0.48); --pls-status-line: rgba(255, 222, 172, 0.3); --pls-status-ink: #fffaf2;
+    --pls-stars: 0.38;
 }
 
 #loading-screen.gcq-loading-phone[data-pls-mood="night"] {
-    --pls-s1: #120d38; --pls-s2: #2c2170; --pls-s3: #5e45a8;
-    --pls-glow: rgba(255, 220, 140, 0.6);
-    --pls-ink: #fff8e6; --pls-soft: rgba(237, 233, 254, 0.86);
-    --pls-ink-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
-    --pls-g1: #3a2f78; --pls-g2: #261d58; --pls-g3: #160f38;
-    --pls-wall: #4a3f7a; --pls-roof: #6b4370; --pls-door: #120c30; --pls-win: #ffd27a;
-    --pls-card: rgba(14, 10, 44, 0.55); --pls-card-line: rgba(221, 214, 254, 0.18);
+    --pls-s1: #0c0e32; --pls-s2: #211c5c; --pls-s3: #46358c;
+    --pls-glow: rgba(255, 220, 140, 0.62);
+    --pls-ink: #fff9ec; --pls-soft: #f0ebff;
+    --pls-ink-shadow: 0 2px 14px rgba(0, 0, 0, 0.4);
+    --pls-mt: #2e2968; --pls-g1: #372d72; --pls-g2: #231b52; --pls-g3: #140e34;
+    --pls-rim: rgba(199, 210, 254, 0.24); --pls-path: rgba(252, 211, 130, 0.22);
+    --pls-wall: #423874; --pls-wall-shade: #271f4f; --pls-roof: #5e3866; --pls-roof-lit: #82528a;
+    --pls-door: #110c2b; --pls-win: #ffd872; --pls-tree-lit: #2e2662;
+    --pls-card: linear-gradient(180deg, rgba(14, 12, 46, 0.86) 0%, rgba(8, 7, 30, 0.92) 100%);
+    --pls-card-ink: #f6f3ff; --pls-card-eyebrow: #fde047;
+    --pls-card-line: rgba(253, 224, 140, 0.32);
+    --pls-track: rgba(255, 255, 255, 0.16); --pls-track-line: rgba(221, 214, 254, 0.26);
+    --pls-status-bg: rgba(10, 9, 36, 0.56); --pls-status-line: rgba(253, 224, 140, 0.28); --pls-status-ink: #fff8ea;
     --pls-stars: 1;
 }
 
-/* Families: the portal's linen, terracotta and sage, a little town at home */
+/* Families: the portal's linen, terracotta and sage, a cozy village at home */
 #loading-screen.gcq-loading-phone[data-pls-role="parent"] {
-    --pls-s1: #ffd9b0; --pls-s2: #ffe7cc; --pls-s3: #fff6ea;
+    --pls-s1: #ffdfb8; --pls-s2: #ffebd6; --pls-s3: #fff7ee;
     --pls-glow: rgba(255, 196, 140, 0.8);
-    --pls-ink: #3f2d24; --pls-soft: #7a6557; --pls-ink-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
-    --pls-g1: #b9d3a8; --pls-g2: #8db57e; --pls-g3: #5f9160;
-    --pls-wall: #fffcf6; --pls-roof: #cf653d; --pls-door: #a94c28; --pls-win: #f3d6a4;
-    --pls-accent: #cf653d; --pls-badge: #cf5b70;
-    --pls-card: rgba(255, 252, 246, 0.82); --pls-card-ink: #5b463a; --pls-card-line: #ecdcc5;
-    --pls-track: rgba(169, 76, 40, 0.16); --pls-fill: #cf653d;
-    --pls-chip: rgba(255, 252, 246, 0.85); --pls-chip-ink: #3f2d24;
+    --pls-ink: #382218; --pls-soft: #563a2b; --pls-ink-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+    --pls-mt: #d9c6b0; --pls-g1: #b9d3a8; --pls-g2: #8db57e; --pls-g3: #5b8b5b;
+    --pls-rim: rgba(255, 250, 232, 0.52); --pls-path: rgba(236, 208, 162, 0.72);
+    --pls-wall: #fffdf8; --pls-wall-shade: #ead7c0; --pls-roof: #cc623a; --pls-roof-lit: #e47d54;
+    --pls-door: #9c4422; --pls-win: #f4d398; --pls-tree-lit: #7aa86a;
+    --pls-smoke: rgba(255, 250, 242, 0.7);
+    --pls-accent: #cf653d; --pls-badge: #c85068;
+    --pls-orbit-line: rgba(169, 76, 40, 0.26); --pls-orbit-inner: rgba(207, 101, 61, 0.26);
+    --pls-card: linear-gradient(180deg, rgba(255, 253, 249, 0.94) 0%, rgba(252, 244, 232, 0.96) 100%);
+    --pls-card-ink: #3f2a1f; --pls-card-eyebrow: #b54d25; --pls-card-line: #dec3a2;
+    --pls-card-sheen: rgba(255, 255, 255, 0.88); --pls-card-bevel: rgba(180, 128, 82, 0.16);
+    --pls-track: rgba(169, 76, 40, 0.14); --pls-track-line: rgba(169, 76, 40, 0.24);
+    --pls-fill: #cf653d; --pls-fill-grad: linear-gradient(180deg, #ee8c62 0%, #cf653d 65%, #b24b24 100%);
+    --pls-status-bg: rgba(255, 250, 242, 0.74); --pls-status-line: rgba(188, 130, 92, 0.34); --pls-status-ink: #4a2e20;
+    --pls-chip: linear-gradient(180deg, #fffdf9 0%, #fbeee0 100%);
+    --pls-chip-line: #e2c5a2; --pls-chip-ink: #3c2519;
 }
 
 #loading-screen.gcq-loading-phone[data-pls-role="parent"][data-pls-mood="golden"] {
-    --pls-s1: #f4a37c; --pls-s2: #fbc69a; --pls-s3: #ffe8cf;
-    --pls-ink: #4a2a1c; --pls-soft: #6e4a38;
-    --pls-g1: #b7a77e; --pls-g2: #8f8a5e; --pls-g3: #5f6a46;
-    --pls-win: #ffd27a;
+    --pls-s1: #f3a67e; --pls-s2: #fbc79c; --pls-s3: #ffead3;
+    --pls-ink: #3a1f13; --pls-soft: #522e1d;
+    --pls-mt: #cf9e88; --pls-g1: #b7a77e; --pls-g2: #8c875c; --pls-g3: #5b6543;
+    --pls-wall: #fff5e6; --pls-wall-shade: #dfc2a4; --pls-roof: #c15230; --pls-roof-lit: #df6f46;
+    --pls-win: #ffd478; --pls-tree-lit: #7c8556;
+    --pls-card: linear-gradient(180deg, rgba(255, 252, 246, 0.94) 0%, rgba(252, 240, 226, 0.96) 100%);
+    --pls-card-ink: #3e2316; --pls-card-eyebrow: #b14620; --pls-card-line: #dfb996;
+    --pls-status-bg: rgba(255, 246, 236, 0.72); --pls-status-line: rgba(180, 98, 56, 0.3); --pls-status-ink: #472515;
 }
 
 #loading-screen.gcq-loading-phone[data-pls-role="parent"][data-pls-mood="night"] {
-    --pls-s1: #1f1a3d; --pls-s2: #3e2f5e; --pls-s3: #84566a;
+    --pls-s1: #181334; --pls-s2: #332752; --pls-s3: #6d465e;
     --pls-glow: rgba(255, 190, 120, 0.55);
-    --pls-ink: #fff4e6; --pls-soft: rgba(255, 233, 214, 0.85); --pls-ink-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
-    --pls-g1: #3f3558; --pls-g2: #2c2542; --pls-g3: #1c172e;
-    --pls-wall: #5b4a66; --pls-roof: #8e4a3a; --pls-door: #2a1d2c; --pls-win: #ffcf7a;
-    --pls-card: rgba(31, 24, 52, 0.62); --pls-card-ink: #fbe9da; --pls-card-line: rgba(255, 220, 190, 0.18);
-    --pls-track: rgba(255, 220, 190, 0.2); --pls-fill: #f0a066;
-    --pls-chip: rgba(255, 240, 225, 0.14); --pls-chip-ink: #fff4e6;
+    --pls-ink: #fff4e6; --pls-soft: #f6e2d2; --pls-ink-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+    --pls-mt: #423358; --pls-g1: #3e3456; --pls-g2: #2b2440; --pls-g3: #1b162d;
+    --pls-rim: rgba(255, 212, 174, 0.22); --pls-path: rgba(255, 208, 148, 0.24);
+    --pls-wall: #5b4a68; --pls-wall-shade: #3d314c; --pls-roof: #8b4638; --pls-roof-lit: #ab5d4b;
+    --pls-door: #281b2a; --pls-win: #ffd17a; --pls-tree-lit: #342c4c;
+    --pls-smoke: rgba(255, 232, 210, 0.22);
+    --pls-orbit-line: rgba(255, 216, 180, 0.32); --pls-orbit-inner: rgba(240, 160, 102, 0.32);
+    --pls-card: linear-gradient(180deg, rgba(28, 20, 50, 0.86) 0%, rgba(18, 12, 34, 0.92) 100%);
+    --pls-card-ink: #fcf0e4; --pls-card-eyebrow: #f7ba82; --pls-card-line: rgba(255, 212, 174, 0.3);
+    --pls-card-sheen: rgba(255, 236, 214, 0.16); --pls-card-bevel: rgba(8, 6, 18, 0.38);
+    --pls-track: rgba(255, 220, 190, 0.18); --pls-track-line: rgba(255, 220, 190, 0.28);
+    --pls-fill: #f0a066; --pls-fill-grad: linear-gradient(180deg, #ffcca0 0%, #f0a066 65%, #cf743d 100%);
+    --pls-status-bg: rgba(20, 14, 40, 0.58); --pls-status-line: rgba(255, 212, 174, 0.28); --pls-status-ink: #fff2e4;
+    --pls-chip: linear-gradient(180deg, rgba(255, 238, 218, 0.22) 0%, rgba(255, 218, 186, 0.14) 100%);
+    --pls-chip-line: rgba(255, 220, 190, 0.36); --pls-chip-ink: #fff4e6;
 }
 
-/* The School Office: bright sky, manila and ink blue, the school itself */
+/* The School Office: crisp airy sky, manila & deep navy ink, classical schoolhouse */
 #loading-screen.gcq-loading-phone[data-pls-role="secretary"] {
-    --pls-s1: #2aa9e8; --pls-s2: #8fd4f8; --pls-s3: #eef8ff;
-    --pls-glow: rgba(255, 246, 210, 0.9);
-    --pls-ink: #1e3a5f; --pls-soft: #334e70; --pls-ink-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
-    --pls-g1: #c4e4c0; --pls-g2: #96c995; --pls-g3: #4f7f62;
-    --pls-wall: #fffdf8; --pls-roof: #efd9a4; --pls-door: #1e3a5f; --pls-win: #9cc3e6;
+    --pls-s1: #74c4ee; --pls-s2: #b8e3fa; --pls-s3: #eef7ff;
+    --pls-glow: rgba(255, 246, 210, 0.92);
+    --pls-ink: #102a4c; --pls-soft: #1a3a62; --pls-ink-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+    --pls-mt: #b4d2e4; --pls-g1: #bedec0; --pls-g2: #92c593; --pls-g3: #497a5e;
+    --pls-rim: rgba(255, 255, 255, 0.58); --pls-path: rgba(244, 232, 200, 0.65);
+    --pls-wall: #fffdf8; --pls-wall-shade: #dce4ee; --pls-roof: #c8a258; --pls-roof-lit: #e6c67e;
+    --pls-door: #1e3a5f; --pls-win: #8cbbe3; --pls-tree-lit: #6ca676;
+    --pls-stone: #e2e8f0; --pls-column: #ffffff;
     --pls-accent: #2563eb; --pls-badge: #d97706;
-    --pls-card: rgba(255, 253, 248, 0.85); --pls-card-ink: #334e70; --pls-card-line: #d9bd7e;
-    --pls-track: rgba(30, 58, 95, 0.14); --pls-fill: #2563eb;
-    --pls-chip: rgba(255, 253, 248, 0.88); --pls-chip-ink: #1e3a5f;
+    --pls-orbit-line: rgba(30, 58, 95, 0.24); --pls-orbit-inner: rgba(37, 99, 235, 0.24);
+    --pls-card: linear-gradient(180deg, rgba(255, 254, 250, 0.95) 0%, rgba(246, 249, 253, 0.97) 100%);
+    --pls-card-ink: #1c3658; --pls-card-eyebrow: #1d4ed8; --pls-card-line: #ccb072;
+    --pls-card-sheen: rgba(255, 255, 255, 0.92); --pls-card-bevel: rgba(30, 58, 95, 0.12);
+    --pls-track: rgba(30, 58, 95, 0.14); --pls-track-line: rgba(30, 58, 95, 0.22);
+    --pls-fill: #2563eb; --pls-fill-grad: linear-gradient(180deg, #60a5fa 0%, #2563eb 65%, #1d4ed8 100%);
+    --pls-status-bg: rgba(255, 253, 248, 0.8); --pls-status-line: rgba(30, 58, 95, 0.22); --pls-status-ink: #14335b;
+    --pls-chip: linear-gradient(180deg, #fffdf8 0%, #f7ebd0 100%);
+    --pls-chip-line: #d4b572; --pls-chip-ink: #142e52;
 }
 
 #loading-screen.gcq-loading-phone[data-pls-role="secretary"][data-pls-mood="golden"] {
-    --pls-s1: #5b7fc9; --pls-s2: #e6a77e; --pls-s3: #ffe2b8;
-    --pls-ink: #1e3a5f;
-    --pls-g1: #b6b98c; --pls-g2: #8c9a6a; --pls-g3: #4f5f46;
-    --pls-win: #ffd98a;
+    --pls-s1: #a4c2e6; --pls-s2: #f0caa2; --pls-s3: #ffeed2;
+    --pls-ink: #142c4c; --pls-soft: #203b60;
+    --pls-mt: #c4c8d8; --pls-g1: #b4b98c; --pls-g2: #8a9868; --pls-g3: #4d5d44;
+    --pls-wall: #fffaf0; --pls-wall-shade: #ded7c8; --pls-roof: #c69a50; --pls-roof-lit: #e4bc72;
+    --pls-win: #ffd98a; --pls-tree-lit: #728258;
+    --pls-card: linear-gradient(180deg, rgba(255, 253, 248, 0.95) 0%, rgba(252, 246, 234, 0.97) 100%);
+    --pls-card-ink: #1f3758; --pls-card-eyebrow: #b45309; --pls-card-line: #d4b678;
+    --pls-status-bg: rgba(255, 251, 242, 0.78); --pls-status-line: rgba(30, 58, 95, 0.2); --pls-status-ink: #173256;
 }
 
 #loading-screen.gcq-loading-phone[data-pls-role="secretary"][data-pls-mood="night"] {
-    --pls-s1: #0c1a34; --pls-s2: #1e3a5f; --pls-s3: #3e6290;
-    --pls-glow: rgba(255, 226, 160, 0.55);
-    --pls-ink: #f8f3e3; --pls-soft: rgba(226, 236, 250, 0.85); --pls-ink-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
-    --pls-g1: #2a4466; --pls-g2: #1c324f; --pls-g3: #101f36;
-    --pls-wall: #36557e; --pls-roof: #4c6a93; --pls-door: #0c1a34; --pls-win: #ffd98a;
-    --pls-card: rgba(10, 22, 44, 0.6); --pls-card-ink: #e6eef9; --pls-card-line: rgba(217, 189, 126, 0.3);
-    --pls-track: rgba(226, 236, 250, 0.18); --pls-fill: #ffd98a;
-    --pls-chip: rgba(226, 236, 250, 0.12); --pls-chip-ink: #f8f3e3;
+    --pls-s1: #09152c; --pls-s2: #182f54; --pls-s3: #335584;
+    --pls-glow: rgba(255, 226, 160, 0.56);
+    --pls-ink: #fdf6e6; --pls-soft: #e6effc; --pls-ink-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+    --pls-mt: #243b5e; --pls-g1: #2a4466; --pls-g2: #1c324f; --pls-g3: #101f36;
+    --pls-rim: rgba(214, 228, 252, 0.22); --pls-path: rgba(255, 226, 152, 0.22);
+    --pls-wall: #3a5a84; --pls-wall-shade: #223858; --pls-roof: #4e6b92; --pls-roof-lit: #6c8cb6;
+    --pls-door: #0c1a34; --pls-win: #ffd98a; --pls-tree-lit: #2a486e;
+    --pls-stone: #334e70; --pls-column: #5678a4;
+    --pls-orbit-line: rgba(226, 236, 250, 0.3); --pls-orbit-inner: rgba(252, 211, 118, 0.3);
+    --pls-card: linear-gradient(180deg, rgba(10, 22, 46, 0.86) 0%, rgba(6, 14, 32, 0.92) 100%);
+    --pls-card-ink: #eef3fb; --pls-card-eyebrow: #fcd34d; --pls-card-line: rgba(226, 198, 130, 0.34);
+    --pls-card-sheen: rgba(236, 244, 255, 0.14); --pls-card-bevel: rgba(4, 10, 24, 0.42);
+    --pls-track: rgba(226, 236, 250, 0.18); --pls-track-line: rgba(226, 236, 250, 0.28);
+    --pls-fill: #ffd98a; --pls-fill-grad: linear-gradient(180deg, #fff2c4 0%, #ffd98a 60%, #e0a942 100%);
+    --pls-status-bg: rgba(7, 17, 36, 0.6); --pls-status-line: rgba(226, 198, 130, 0.32); --pls-status-ink: #f8f2e2;
+    --pls-chip: linear-gradient(180deg, rgba(226, 236, 250, 0.2) 0%, rgba(226, 236, 250, 0.12) 100%);
+    --pls-chip-line: rgba(226, 198, 130, 0.38); --pls-chip-ink: #f8f3e3;
 }
 
 /* ── Sky and land ─────────────────────────────────────────── */
@@ -129,12 +195,12 @@
 .gcq-loading-phone .pls-glow {
     position: absolute;
     left: 50%;
-    top: 34%;
-    width: 120vmin;
-    height: 120vmin;
-    margin: -60vmin 0 0 -60vmin;
-    background: radial-gradient(circle, var(--pls-glow) 0%, transparent 50%);
-    opacity: 0.4;
+    top: 33%;
+    width: 128vmin;
+    height: 128vmin;
+    margin: -64vmin 0 0 -64vmin;
+    background: radial-gradient(circle, var(--pls-glow) 0%, transparent 52%);
+    opacity: 0.38;
 }
 
 .gcq-loading-phone .pls-stars {
@@ -162,14 +228,27 @@
     height: 100%;
 }
 
+.gcq-loading-phone .pls-mt { fill: var(--pls-mt); opacity: 0.58; }
 .gcq-loading-phone .pls-g1 { fill: var(--pls-g1); }
 .gcq-loading-phone .pls-g2 { fill: var(--pls-g2); }
 .gcq-loading-phone .pls-g3 { fill: var(--pls-g3); }
+.gcq-loading-phone .pls-rim { fill: none; stroke: var(--pls-rim); stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+.gcq-loading-phone .pls-path { fill: var(--pls-path); }
 .gcq-loading-phone .pls-wall { fill: var(--pls-wall); }
+.gcq-loading-phone .pls-wall-shade { fill: var(--pls-wall-shade); }
 .gcq-loading-phone .pls-roof { fill: var(--pls-roof); }
+.gcq-loading-phone .pls-roof-lit { fill: var(--pls-roof-lit); }
 .gcq-loading-phone .pls-win { fill: var(--pls-win); }
 .gcq-loading-phone .pls-accent { fill: var(--pls-accent); }
-.gcq-loading-phone .pls-door { fill: var(--pls-door); stroke: var(--pls-door); }
+.gcq-loading-phone .pls-door { fill: var(--pls-door); }
+.gcq-loading-phone .pls-tree-lit { fill: var(--pls-tree-lit); opacity: 0.72; }
+.gcq-loading-phone .pls-stone { fill: var(--pls-stone); }
+.gcq-loading-phone .pls-column { fill: var(--pls-column); }
+.gcq-loading-phone .pls-smoke { fill: var(--pls-smoke); }
+.gcq-loading-phone .pls-flagpole { stroke: var(--pls-door); stroke-width: 1.4; stroke-linecap: round; fill: none; }
+.gcq-loading-phone .pls-mullion { stroke: var(--pls-wall-shade); stroke-width: 0.9; fill: none; opacity: 0.85; }
+.gcq-loading-phone .pls-clock-ring { fill: var(--pls-roof); }
+.gcq-loading-phone .pls-clock-hand { stroke: var(--pls-door); stroke-width: 1.5; stroke-linecap: round; fill: none; }
 
 /* ── The stage ────────────────────────────────────────────── */
 
@@ -183,38 +262,51 @@
     padding:
         max(1.25rem, env(safe-area-inset-top))
         max(1.25rem, env(safe-area-inset-right))
-        calc(var(--pls-land) * 0.35 + 4rem)
+        calc(var(--pls-land) * 0.34 + 4.8rem)
         max(1.25rem, env(safe-area-inset-left));
     text-align: center;
 }
 
 .gcq-loading-phone .pls-brand {
-    margin: 0 0 1.1rem;
-    font: 400 0.82rem/1 var(--pls-display);
-    letter-spacing: 0.16em;
+    margin: 0 0 1.05rem;
+    font: 400 0.8rem/1 var(--pls-display);
+    letter-spacing: 0.17em;
     text-transform: uppercase;
     color: var(--pls-soft);
+    text-shadow: var(--pls-ink-shadow);
 }
 
 .gcq-loading-phone .pls-emblem {
     position: relative;
-    width: clamp(6.5rem, 30vw, 8.5rem);
+    width: clamp(6.6rem, 30vw, 8.6rem);
     aspect-ratio: 1;
     margin-bottom: 1rem;
 }
 
 .gcq-loading-phone .pls-halo {
     position: absolute;
-    inset: -30%;
+    inset: -34%;
     border-radius: 50%;
-    background: radial-gradient(circle, var(--pls-glow) 0%, transparent 66%);
+    background: radial-gradient(circle,
+        var(--pls-glow) 0%,
+        rgba(255, 232, 160, 0.22) 38%,
+        transparent 68%);
 }
 
+/* Refined double celestial ring orbit */
 .gcq-loading-phone .pls-orbit {
     position: absolute;
-    inset: -12%;
+    inset: -14%;
     border-radius: 50%;
-    border: 1.5px solid var(--pls-track);
+    border: 1px solid var(--pls-orbit-line);
+}
+
+.gcq-loading-phone .pls-orbit__inner {
+    position: absolute;
+    inset: 7%;
+    border-radius: 50%;
+    border: 1px dashed var(--pls-orbit-inner);
+    pointer-events: none;
 }
 
 .gcq-loading-phone .pls-orbit i {
@@ -232,11 +324,35 @@
     margin-left: -3.5px;
     border-radius: 50%;
     background: var(--pls-fill);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
 }
 
 .gcq-loading-phone .pls-orbit i:nth-child(2) { transform: rotate(120deg); }
+.gcq-loading-phone .pls-orbit i:nth-child(2)::before { width: 6px; height: 6px; margin-left: -3px; top: -3px; }
 .gcq-loading-phone .pls-orbit i:nth-child(3) { transform: rotate(240deg); }
-.gcq-loading-phone .pls-orbit i:nth-child(3)::before { width: 5px; height: 5px; margin-left: -2.5px; top: -3px; }
+.gcq-loading-phone .pls-orbit i:nth-child(3)::before { width: 5px; height: 5px; margin-left: -2.5px; top: -2.5px; }
+
+/* Four subtle twinkling diamond micro-stars around Lumi */
+.gcq-loading-phone .pls-orbit-stars {
+    position: absolute;
+    inset: -24%;
+    pointer-events: none;
+}
+
+.gcq-loading-phone .pls-orbit-stars b {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    background: var(--pls-fill);
+    opacity: 0.72;
+    transform: rotate(45deg);
+    border-radius: 1px;
+}
+
+.gcq-loading-phone .pls-orbit-stars b:nth-child(1) { top: 6%; left: 16%; width: 5px; height: 5px; }
+.gcq-loading-phone .pls-orbit-stars b:nth-child(2) { top: 18%; right: 4%; width: 6px; height: 6px; }
+.gcq-loading-phone .pls-orbit-stars b:nth-child(3) { bottom: 16%; left: 2%; width: 4.5px; height: 4.5px; }
+.gcq-loading-phone .pls-orbit-stars b:nth-child(4) { bottom: 6%; right: 18%; width: 5px; height: 5px; }
 
 .gcq-loading-phone .pls-lumi,
 .gcq-loading-phone .pls-lumi__hop {
@@ -266,20 +382,20 @@
     bottom: 4%;
     display: grid;
     place-items: center;
-    width: 32%;
+    width: 31%;
     aspect-ratio: 1;
     border-radius: 50%;
-    border: 2.5px solid #fff;
+    border: 1.5px solid rgba(255, 252, 244, 0.92);
     background: var(--pls-badge);
     color: #fff;
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 10px rgba(0, 0, 0, 0.22);
 }
 
 .gcq-loading-phone .pls-badge:empty { display: none; }
 
 .gcq-loading-phone .pls-badge svg {
-    width: 62%;
-    height: 62%;
+    width: 60%;
+    height: 60%;
 }
 
 .gcq-loading-phone .pls-title {
@@ -312,9 +428,9 @@
 .gcq-loading-phone .pls-cell {
     display: grid;
     place-items: start center;
-    min-height: 6.3rem;
+    min-height: 6.1rem;
     width: 100%;
-    margin-top: 0.5rem;
+    margin-top: 0.45rem;
 }
 
 .gcq-loading-phone .pls-sub,
@@ -326,8 +442,9 @@
 
 .gcq-loading-phone .pls-sub {
     max-width: 22rem;
-    font: 600 0.95rem/1.4 'Fredoka', 'Open Sans', system-ui, sans-serif;
+    font: 600 0.96rem/1.4 'Fredoka', 'Open Sans', system-ui, sans-serif;
     color: var(--pls-soft);
+    text-shadow: var(--pls-ink-shadow);
 }
 
 .gcq-loading-phone .pls-welcome {
@@ -355,10 +472,11 @@
     align-items: center;
     max-width: 100%;
     margin: 0;
-    padding: 0.3rem 1.2rem 0.4rem;
-    border-radius: 0.9rem;
+    padding: 0.34rem 1.25rem 0.42rem;
+    border-radius: 0.85rem;
     background: var(--pls-chip);
-    border: 1px solid var(--pls-card-line);
+    border: 1px solid var(--pls-chip-line);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), 0 6px 14px rgba(10, 12, 34, 0.16);
     color: var(--pls-chip-ink);
 }
 
@@ -366,7 +484,7 @@
     font: 700 0.62rem/1.3 'Fredoka', 'Open Sans', system-ui, sans-serif;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    opacity: 0.75;
+    opacity: 0.82;
 }
 
 .gcq-loading-phone .pls-school__name {
@@ -392,8 +510,9 @@
     gap: 0.45rem;
     max-width: 100%;
     margin: 0;
-    font: 600 0.9rem/1.2 'Fredoka', 'Open Sans', system-ui, sans-serif;
+    font: 600 0.92rem/1.2 'Fredoka', 'Open Sans', system-ui, sans-serif;
     color: var(--pls-soft);
+    text-shadow: var(--pls-ink-shadow);
 }
 
 .gcq-loading-phone .pls-person__crest {
@@ -403,9 +522,15 @@
     width: 1.6rem;
     height: 1.6rem;
     border-radius: 50%;
-    background: var(--pls-fill);
-    color: #fff;
+    background: var(--pls-fill-grad);
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    color: #3d2208;
     font: 400 0.85rem/1 var(--pls-display);
+}
+
+.gcq-loading-phone[data-pls-role="secretary"]:not([data-pls-mood="night"]) .pls-person__crest,
+.gcq-loading-phone[data-pls-role="parent"]:not([data-pls-mood="night"]) .pls-person__crest {
+    color: #ffffff;
 }
 
 .gcq-loading-phone .pls-person__name {
@@ -414,32 +539,35 @@
     white-space: nowrap;
 }
 
-/* ── Progress: three steps that fill as the app gets ready ─── */
+/* ── Progress: sculpted 3-step capsule track + crisp status pill ─── */
 
 .gcq-loading-phone .pls-progress {
-    width: min(15rem, 72vw);
-    margin-top: 0.6rem;
+    width: min(15.6rem, 74vw);
+    margin-top: 0.55rem;
 }
 
 .gcq-loading-phone .pls-steps {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 0.4rem;
+    gap: 0.45rem;
 }
 
 .gcq-loading-phone .pls-steps__seg {
     position: relative;
-    height: 5px;
+    height: 7px;
     overflow: hidden;
     border-radius: 999px;
     background: var(--pls-track);
+    border: 1px solid var(--pls-track-line);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.14);
 }
 
 .gcq-loading-phone .pls-steps__fill {
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: var(--pls-fill);
+    background: var(--pls-fill-grad);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
     transform: scaleX(0);
     transform-origin: left center;
     transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
@@ -448,33 +576,66 @@
 .gcq-loading-phone .pls-steps__seg.is-on .pls-steps__fill { transform: none; }
 
 .gcq-loading-phone .pls-status {
-    margin: 0.55rem 0 0;
-    min-height: 1.3em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0.62rem 0 0;
+    padding: 0.24rem 0.85rem;
+    min-height: 1.55rem;
+    border-radius: 999px;
+    border: 1px solid var(--pls-status-line);
+    background: var(--pls-status-bg);
     font: 600 0.8rem/1.3 'Fredoka', 'Open Sans', system-ui, sans-serif;
-    color: var(--pls-soft);
+    color: var(--pls-status-ink);
 }
 
-/* ── Tip, pinned above the bottom safe area ───────────────── */
+/* ── Tip: heirloom storybook card (NO backdrop-filter) ────── */
 
 .gcq-loading-phone .pls-tip {
     position: absolute;
     left: max(1rem, env(safe-area-inset-left));
     right: max(1rem, env(safe-area-inset-right));
     bottom: calc(max(0.9rem, env(safe-area-inset-bottom)) + 0.4rem);
-    display: grid;
-    place-items: center;
-    max-width: 22rem;
-    min-height: 3.2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.18rem;
+    max-width: 23rem;
+    min-height: 4.1rem;
     margin: 0 auto;
-    padding: 0.5rem 0.95rem;
+    padding: 0.5rem 1.05rem 0.58rem;
     border-radius: 1rem;
     border: 1px solid var(--pls-card-line);
     background: var(--pls-card);
+    box-shadow:
+        inset 0 1px 0 var(--pls-card-sheen),
+        inset 0 -2px 0 var(--pls-card-bevel),
+        0 8px 22px rgba(8, 10, 30, 0.22);
+}
+
+.gcq-loading-phone .pls-tip__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font: 700 0.58rem/1.2 'Fredoka', 'Open Sans', system-ui, sans-serif;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--pls-card-eyebrow);
+}
+
+.gcq-loading-phone .pls-tip__eyebrow::before,
+.gcq-loading-phone .pls-tip__eyebrow::after {
+    content: '';
+    width: 14px;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.55;
 }
 
 .gcq-loading-phone .pls-tip__text {
     margin: 0;
-    font: 500 0.8rem/1.4 'Fredoka', 'Open Sans', system-ui, sans-serif;
+    font: 500 0.8rem/1.38 'Fredoka', 'Open Sans', system-ui, sans-serif;
     color: var(--pls-card-ink);
     text-align: center;
     transition: opacity 0.36s ease;
@@ -536,14 +697,22 @@
 }
 
 .gcq-loading-phone.pls-rich .pls-orbit {
-    animation: pls-spin 16s linear infinite;
+    animation: pls-spin 18s linear infinite;
 }
+
+.gcq-loading-phone.pls-rich .pls-orbit-stars b {
+    animation: pls-twinkle 2.6s ease-in-out infinite alternate;
+}
+
+.gcq-loading-phone.pls-rich .pls-orbit-stars b:nth-child(2) { animation-delay: -0.7s; }
+.gcq-loading-phone.pls-rich .pls-orbit-stars b:nth-child(3) { animation-delay: -1.4s; }
+.gcq-loading-phone.pls-rich .pls-orbit-stars b:nth-child(4) { animation-delay: -2.1s; }
 
 .gcq-loading-phone.pls-rich .pls-stars__a { animation: pls-twinkle 3.4s ease-in-out infinite alternate; }
 .gcq-loading-phone.pls-rich .pls-stars__b { animation: pls-twinkle 4.1s ease-in-out -2s infinite alternate; }
 
 .gcq-loading-phone.pls-rich .pls-steps__seg.is-now .pls-steps__fill {
-    transform: scaleX(0.35);
+    transform: scaleX(0.38);
     animation: pls-wait 1.4s ease-in-out infinite alternate;
 }
 
@@ -567,8 +736,8 @@
 }
 
 @keyframes pls-wait {
-    from { opacity: 0.35; }
-    to { opacity: 0.8; }
+    from { opacity: 0.42; }
+    to { opacity: 0.88; }
 }
 
 /* The Welcome: Lumi gives a happy hop */
@@ -619,7 +788,9 @@
 /* ── Weak phones and reduced motion ───────────────────────── */
 
 .gcq-loading-phone.pls-lite .pls-orbit i,
-.gcq-loading-phone.pls-still .pls-orbit i {
+.gcq-loading-phone.pls-still .pls-orbit i,
+.gcq-loading-phone.pls-lite .pls-orbit-stars,
+.gcq-loading-phone.pls-still .pls-orbit-stars {
     display: none;
 }
 
@@ -646,20 +817,22 @@
     #loading-screen.gcq-loading-phone { --pls-land: 0px; }
 
     .gcq-loading-phone .pls-land { display: none; }
-    .gcq-loading-phone .pls-stage { padding-bottom: 4.4rem; }
+    .gcq-loading-phone .pls-stage { padding-bottom: 4.9rem; }
     .gcq-loading-phone .pls-brand { display: none; }
-    .gcq-loading-phone .pls-emblem { width: 4.4rem; margin-bottom: 0.5rem; }
+    .gcq-loading-phone .pls-emblem { width: 4.4rem; margin-bottom: 0.45rem; }
     .gcq-loading-phone .pls-title { max-width: none; font-size: 1.4rem; }
-    .gcq-loading-phone .pls-cell { min-height: 4.4rem; margin-top: 0.3rem; }
+    .gcq-loading-phone .pls-cell { min-height: 4.2rem; margin-top: 0.25rem; }
     .gcq-loading-phone .pls-welcome { gap: 0.3rem; }
-    .gcq-loading-phone .pls-school { padding: 0.15rem 1rem 0.25rem; }
-    .gcq-loading-phone .pls-tip { bottom: max(0.5rem, env(safe-area-inset-bottom)); min-height: 2.5rem; max-width: 30rem; }
+    .gcq-loading-phone .pls-school { padding: 0.16rem 1rem 0.26rem; }
+    .gcq-loading-phone .pls-tip { bottom: max(0.5rem, env(safe-area-inset-bottom)); min-height: 2.8rem; max-width: 30rem; padding: 0.38rem 0.9rem; }
+    .gcq-loading-phone .pls-tip__eyebrow { display: none; }
 }
 
 /* Very small phones (320px wide) */
 @media (max-width: 359px) {
     .gcq-loading-phone .pls-emblem { width: 5.6rem; }
     .gcq-loading-phone .pls-sub { font-size: 0.88rem; }
+    .gcq-loading-phone .pls-tip { padding: 0.46rem 0.85rem 0.52rem; }
 }
 
 .gcq-loading-phone.pls-still .pls-school:not([hidden]) { animation: none; }

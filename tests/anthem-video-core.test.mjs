@@ -16,6 +16,42 @@ import {
 } from '../features/anthemVideo/anthemVideoCore.mjs';
 import { GUILDS, GUILD_IDS } from '../features/guilds.js';
 import { ANTHEM_VIDEO_TIMINGS } from '../features/anthemVideo/anthemWordTimings.js';
+import { createFx } from '../features/anthemVideo/fxCanvas.js';
+
+test('lite particles keep 30 draws per second on 50, 60 and 120 Hz displays', () => {
+    for (const hz of [50, 60, 120]) {
+        let draws = 0;
+        const ctx = { setTransform() {}, clearRect() { draws++; } };
+        const fx = createFx({ getContext: () => ctx }, {}, { lite: true });
+        for (let frame = 0; frame < hz * 2; frame++) fx.tick(1 / hz, false);
+        assert.equal(draws, 60, `draw count at ${hz} Hz`);
+        fx.destroy();
+    }
+});
+
+test('particle bursts expire, recycle, pause and clear without carrying stale state', () => {
+    let strokes = 0;
+    const ctx = {
+        setTransform() {}, clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {},
+        stroke() { strokes++; },
+    };
+    const bursts = [{ cue: 'storm', type: 'rain', count: 8, at: [0, 0], speed: [0, 0], life: [.08, .08] }];
+    const fx = createFx({ getContext: () => ctx }, { bursts }, { lite: true });
+    for (let pass = 0; pass < 2; pass++) {
+        strokes = 0;
+        fx.burst('storm');
+        fx.tick(.04, false);
+        fx.tick(.1, true);
+        assert.equal(strokes, 8);
+        fx.tick(.05, false);
+        assert.equal(strokes, 8);
+    }
+    fx.burst('storm');
+    fx.clear();
+    fx.tick(.1, false);
+    assert.equal(strokes, 8);
+    fx.destroy();
+});
 
 const LYRICS = [
     { type: 'verse', lines: [{ text: 'Out of the embers,', time: 2 }, { text: 'a spark tonight', time: 6 }] },

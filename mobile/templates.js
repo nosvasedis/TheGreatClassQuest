@@ -66,7 +66,6 @@ const teacherHeaderHTML = `
             </button>
 
             <div class="m-header__clock m-header__clock--center" aria-live="polite">
-                <div class="sky-theater-cameo m-sky-theater-cameo" aria-hidden="true"></div>
                 <span id="m-current-time" class="m-header__time" data-text="--:--">--:--</span>
                 <span id="m-current-date" class="m-header__date" data-text="Loading…">Loading…</span>
             </div>

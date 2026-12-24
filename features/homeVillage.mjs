@@ -59,7 +59,7 @@ export function lessonSignHtml({ row, x, y, house }, { mine = false, index = 0 }
     const who = c.createdBy?.name || 'a colleague';
     const words = `${c.name}, ${time}${mine ? ', with you' : `, with ${who}`}. See the class list`;
     return `<button type="button" class="hv-sign schedule-class-peek-btn is-${row.status}${mine ? ' is-mine' : ''}${row.next ? ' is-next' : ''}" data-id="${esc(c.id)}" data-house="${house}"
-        style="left:${x}%;top:${y}%;--i:${index}" aria-label="${esc(words)}" title="${esc(mine ? `${c.name}, with you` : `${c.name}, with ${who}`)}">
+        style="left:${x}%;--y:${y};--i:${index}" aria-label="${esc(words)}" title="${esc(mine ? `${c.name}, with you` : `${c.name}, with ${who}`)}">
         <span class="hv-sign__name"><span aria-hidden="true">${esc(c.logo || '📚')}</span> ${esc(c.name)}</span>
         <span class="hv-sign__time">${row.status === 'past' ? '<i class="fas fa-check" aria-hidden="true"></i> ' : ''}${esc(time)}${mine && row.status !== 'now' ? ' · with you' : ''}</span>
     </button>`;
@@ -75,8 +75,28 @@ export function villageLessonsHtml(rows, mineIds = new Set()) {
     return {
         life: `${glow}${smoke}`,
         signs: placed.map((p, i) => lessonSignHtml(p, { mine: mineIds.has(p.row.cls.id), index: i })).join('')
-            + (more ? `<button type="button" class="hv-sign hv-sign--more" data-home-more-lessons style="left:73%;top:80%;--i:${placed.length}"><span class="hv-sign__name">+${more} more</span><span class="hv-sign__time">see them all</span></button>` : '')
+            + (more ? `<button type="button" class="hv-sign hv-sign--more" data-home-more-lessons style="left:73%;--y:80;--i:${placed.length}"><span class="hv-sign__name">+${more} more</span><span class="hv-sign__time">see them all</span></button>` : '')
     };
+}
+
+/**
+ * A special day's name, on bunting strung across the village: one letter to a flag, plain flags to
+ * both ends. `slots` is the fewest flags on the cord.
+ */
+export function buntingHtml(day, { slots = 20 } = {}) {
+    if (!day?.name) return '';
+    const letters = [...day.name.toUpperCase()];
+    const count = Math.max(slots, letters.length + 2);
+    const first = Math.floor((count - letters.length) / 2);
+    const at = (i) => { const x = (i + 0.5) / count; return [x * 100, 20 * (1 - x) + 60 * 4 * x * (1 - x)]; };
+    const cord = Array.from({ length: 25 }, (_, i) => { const x = i / 24; return `${(x * 100).toFixed(1)} ${(20 * (1 - x) + 240 * x * (1 - x)).toFixed(1)}`; }).join('L');
+    const flags = Array.from({ length: count }, (_, i) => {
+        const letter = letters[i - first] || '';
+        if (letter === ' ') return '';
+        const [x, y] = at(i);
+        return `<span class="hv-flag${letter ? '' : ' is-plain'}${i % 3 === 1 ? ' is-pale' : ''}" style="left:${x.toFixed(2)}%;top:${y.toFixed(1)}%;--i:${i};--c:var(--flag-${i % 3})"><i>${esc(letter)}</i></span>`;
+    }).join('');
+    return `<div class="hv-box hv-bunting" data-morph-key="bunting" data-scene="${esc(day.scene || 'holiday')}" role="img" aria-label="${esc(day.name)}"><div class="hv-bunting__cord" style="--n:${count}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${cord}"/></svg>${flags}</div></div>`;
 }
 
 /** The sails turn on the realm's windmill (their place in the picture: styles/home_village.css). */

@@ -4,7 +4,7 @@
 import * as state from '../state.js';
 import * as utils from '../utils.js';
 import { liveMonthlyStars } from './monthlyStarsCore.mjs';
-import { schoolNumbers, raceBoard, upcomingFeasts, comingSoon, storyOfTheWeek, nextSchoolStep, nextClassStep, whenLabel, heroesAtSchool } from './homeSchoolFacts.mjs';
+import { schoolNumbers, raceBoard, upcomingFeasts, comingSoon, storyOfTheWeek, nextSchoolStep, nextClassStep, whenLabel, heroesAtSchool, dayOnTheGreen } from './homeSchoolFacts.mjs';
 import { describeLessonTimeline } from '../mobile/homeTimeline.mjs';
 import { classPortalStatus } from './questPortal.js';
 import { diaryEvidence } from './diaryWords.mjs';
@@ -15,7 +15,9 @@ import { getUpcomingScheduledAssessment } from './assessmentConfig.js';
 import { getAwardLogMonthlyStarCredit } from './awardLogReasonMeta.js';
 import { normalizeQuestType, QUEST_TYPE_LABELS } from './specialQuestEngine.js';
 import { resolveScheduleEmptyState } from '../utils/scheduleEmptyState.js';
-import { upcomingSchoolDays, toIsoDay } from '../utils/schoolCalendar.mjs';
+import { formatNextLessonLabel } from '../utils/scheduleEmptyScene.js';
+import { storyParagraphs } from './homeVillageView.mjs';
+import { upcomingSchoolDays, toIsoDay, describeSchoolDay } from '../utils/schoolCalendar.mjs';
 import { isSchoolYearAwaitingOpen } from '../utils/schoolYear.js';
 import { getLiveYearGoldFromAppState } from '../utils/yearGold.js';
 
@@ -103,10 +105,12 @@ export function gatherSchoolHome(now = new Date()) {
     const lessons = todaysLessons(now);
     const heroes = heroesAtSchool(students, classes);
     const story = canUseFeature('adventureLog') ? storyOfTheWeek(list('allAdventureLogs'), { classes, mineIds, parseDate: utils.parseDDMMYYYY, now }) : null;
+    const rest = lessons.length ? null : restDay(now);
     return {
         lessons, mineIds, story,
-        storyHtml: story ? pageHtml(story.log, story.cls) : '',
-        rest: lessons.length ? null : restDay(now),
+        storyHtml: story ? storyParagraphs(pageHtml(story.log, story.cls)) : '',
+        rest,
+        day: dayOnTheGreen({ rest, info: rest ? null : describeSchoolDay(utils.parseFlexibleDate(today) || now), nextLesson: rest ? formatNextLessonLabel(rest.nextLesson) : '' }),
         numbers: schoolNumbers({ students, classes, scores, awardLogs: list('allAwardLogs'), todayKey: today, goldOf: (score) => getLiveYearGoldFromAppState(score, state), now }),
         step: nextSchoolStep(lessons, { mineIds, writtenIds: writtenToday(today), now, canWrite: canUseFeature('adventureLog') }),
         tools: getHomeGlobalTools({ canUseFeature, myLessonsToday: lessons.filter((r) => mineIds.has(r.cls.id)).length, myClassCount: myClasses.length }),

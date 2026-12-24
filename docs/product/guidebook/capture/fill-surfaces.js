@@ -17,7 +17,7 @@ import { homePageHtml } from '../../../../features/homePage.js';
 import { noteHtml, nameRibbonHtml } from '../../../../features/homeNotes.mjs';
 import { villageLandHtml } from '../../../../features/homeVillage.mjs';
 import { villageSrc } from '../../../../features/homeVillageArt.js';
-import { nextStepHtml, toolOrbsHtml, awardStarsTool, soonCardHtml, storyCardHtml } from '../../../../features/homeVillageView.mjs';
+import { nextStepHtml, toolEdgesHtml, awardStarsTool, soonCardHtml, storyCardHtml } from '../../../../features/homeVillageView.mjs';
 import { getHomeClassActions } from '../../../../features/homeGlobalTools.mjs';
 import { buildSkyCardInner, describeArc, getLessonDialArc } from '../../../../ui/wallpaperDeck.mjs';
 import { HOURGLASS } from '../../../../ui/wallpaperScene.mjs';
@@ -70,7 +70,7 @@ function greetingRingHtml() {
 /** The real Home of a class (features/homePage.js) with made-up children. */
 function homeDashboardHtml() {
   const tools = [awardStarsTool('capture'), ...getHomeClassActions({ classId: 'capture', heroCount: 8, absentToday: 1 })];
-  const { orbs, tray } = toolOrbsHtml(tools, { front: ['roll-call', 'award-stars', 'team-maker', 'fair-picker'] });
+  const edges = toolEdgesHtml(tools, { left: ['roll-call', 'award-stars', 'team-maker', 'fair-picker'], right: ['bounty', 'hero-duels', 'roster'] });
   return homePageHtml({
     kind: 'class', part: 'morning', ringHtml: greetingRingHtml(),
     greeting: { key: 'guide', hello: 'Good Morning', name: 'Junior B', line: 'A fresh page. What will you write on it?', icon: 'fa-sun' },
@@ -81,7 +81,7 @@ function homeDashboardHtml() {
       + noteHtml({ tone: 'gold', icon: 'fa-trophy', title: 'July Ceremony', line: 'Everything is ready. Begin!', extraClass: 'hv-note--ceremony', tagName: 'button' }),
     words: buildRoadPlaqueHtml({ stars: 86, goal: 138, logo: '📚' }),
     stage: buildVillageHeroesHtml({ students: sampleHeroes(), absentIds: ['guide-6'] }),
-    shelf: `${nextStepHtml({ kind: 'stars', lead: 'The lesson is on, 40 min left', button: 'Award stars', act: 'stars' }, 'capture')}${orbs}${tray}`,
+    ...edges,
     cards: `${soonCardHtml([{ icon: '🎂', title: "Maria's birthday", when: 'today', inDays: 0 }, { icon: '📜', title: 'Unit 1 test', when: 'in 3 days', inDays: 3 }])}
       ${buildClassVirtueHtml({ teamwork: 34, creativity: 18, respect: 12, focus: 9 })}
       ${storyCardHtml({ cls: { name: 'Junior B', logo: '📚' }, log: { id: 'guide' }, date: new Date(2026, 8, 14) }, 'Alex led the teamwork circle today.')}`

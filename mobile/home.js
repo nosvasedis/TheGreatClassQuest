@@ -9,13 +9,14 @@ import { wakeDiaryText } from '../ui/diaryPageLive.js';
 import { getChronicleExtraPages } from '../features/homeChronicleContext.js';
 import { gatherSchoolHome, gatherClassHome, todaysLessons } from '../features/homeFacts.js';
 import { playSound } from '../audio.js';
-import { buildScheduleDayNoteHtml, formatNextLessonLabel } from '../utils/scheduleEmptyScene.js';
 import { getGreetingSkyHtml, getDayRingEmblemHtml, startDayRingClock, syncDayRing } from '../features/homeGreetingScene.js';
 import { morphChildNodes, morphInto } from '../utils/domMorph.mjs';
 import {
     currentHomeGreeting, greetingTitleInnerHtml, greetingLineInnerHtml, greetingGlintHtml, greetingRibbonHtml,
     playGreetingIntro, followSkyWithGreeting, keepGreetingPart, GREETING_SCRIPT_CLASSES
 } from '../features/homeGreeting.js';
+import { buntingHtml } from '../features/homeVillage.mjs';
+import { turnStoryPage } from '../features/homeStoryPage.js';
 import { charmHtml } from '../features/homeCharms.mjs';
 import { canTurnHome, turnHome } from '../features/homeTurn.js';
 import { currentLandHtml, currentCardLandHtml, syncVillage, wakeVillage } from '../features/homeScene.js';
@@ -25,7 +26,7 @@ import { getWeatherCardHtml } from '../features/weatherCard.js';
 import { noteHtml } from '../features/homeNotes.mjs';
 import {
     nextStepHtml, schoolMedalsHtml, toolGridHtml, raceCardHtml, storyCardHtml, soonCardHtml,
-    phoneLessonsHtml, restSignHtml, homeworkPageHtml, awardStarsTool
+    phoneLessonsHtml, dayTaleHtml, homeworkPageHtml, awardStarsTool
 } from '../features/homeVillageView.mjs';
 import { getCuratedDailyQuote, isCuratedDailyQuote } from '../utils/dailyQuote.mjs';
 import { buildRoadPlaqueHtml } from '../features/homeQuestRoadCard.mjs';
@@ -115,8 +116,8 @@ function sceneHtml(kind, logo, stage = '') {
 
 const WAX = { '🎂': 'rose', '🎈': 'sky', '📜': 'berry', '✨': 'gold' };
 /** What makes today special, on the same sealed notes as the computer's. */
-function todayNotesHtml(soon) {
-    const notes = soon.filter((x) => x.inDays <= 0).slice(0, 4)
+function todayNotesHtml(soon, dayName = '') {
+    const notes = soon.filter((x) => x.inDays <= 0 && !(dayName && dayName.startsWith(x.title))).slice(0, 4)
         .map((x) => noteHtml({ tone: WAX[x.icon] || 'honey', emoji: x.icon, title: x.title, line: ['Today', x.detail].filter(Boolean).join(' · '), today: true }));
     return notes.length ? `<div class="hv-notes">${notes.join('')}</div>` : '';
 }
@@ -165,15 +166,12 @@ function renderClassView(classData) {
 
 function renderGeneralView() {
     const home = gatherSchoolHome();
-    const rest = home.rest ? restSignHtml(home.rest, formatNextLessonLabel(home.rest.nextLesson)) : '';
-    const note = home.rest ? '' : buildScheduleDayNoteHtml(utils.parseFlexibleDate(utils.getTodayDateString()) || new Date(), { compact: true });
     return `
-        ${sceneHtml(home.rest ? 'rest' : 'school', '🏫', greetingRibbonHtml())}
+        ${sceneHtml(home.rest ? 'rest' : 'school', '🏫', `${buntingHtml(home.day, { slots: 0 })}${greetingRibbonHtml()}`)}
         <div class="hv-flow">
-            ${rest}
-            ${todayNotesHtml(home.soon)}
+            ${dayTaleHtml(home.day)}
+            ${todayNotesHtml(home.soon, home.day?.name)}
             ${nextStepHtml(home.step)}
-            ${note ? `<div class="hv-daynote">${note}</div>` : ''}
             ${phoneLessonsHtml(home.lessons, home.mineIds)}
             ${toolGridHtml(home.tools, { front: ['plan-today', 'new-class', 'quiz'], open: toolsOpen })}
             ${schoolMedalsHtml(home.numbers)}
@@ -247,9 +245,7 @@ function attachHomeListeners() {
             if (tray) tray.hidden = !toolsOpen;
         } else if (on('[data-home-story]')) {
             storyOpen = !storyOpen;
-            button.closest('.hv-card').classList.toggle('is-told', storyOpen);
-            button.setAttribute('aria-expanded', String(storyOpen));
-            button.textContent = storyOpen ? 'Fold the page' : 'Read the whole page';
+            turnStoryPage(button, storyOpen);
         } else if (button.dataset.mQuickClass) {
             state.setGlobalSelectedClass(button.dataset.mQuickClass, true);
         } else if (button.dataset.mPeekClass) {

@@ -13,7 +13,7 @@ const EASE_OUT = 'cubic-bezier(.2, .8, .25, 1)';
 const EASE_SPRING = 'cubic-bezier(.25, 1.35, .45, 1)';
 
 /** What a view brings along, in the order it arrives. Pieces inside another piece move with it. */
-const PIECES = '.hv-road, .hv-sign, .hv-rest, .hv-heroes--empty, .hv-heroes .home-party__hero, .hv-shelf > *, .hv-cards > :not(.hv-chronicle, .hv-aside), .ch-page, .hv-aside > *, .hv-flow > *';
+const PIECES = '.hv-words > .hv-fold, .hv-do > *, .hv-sign, .hv-bunting__cord, .hv-heroes--empty, .hv-heroes .home-party__hero, .hv-edge > .hv-orbs, .hv-tray, .hv-cards > :not(.hv-chronicle, .hv-aside), .ch-page, .hv-aside > *, .hv-flow > *';
 const NOTES = '#home-reminders-container > *, .hv-notes > *';
 
 const calm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -27,7 +27,7 @@ const pieces = (root) => outermost([...root.querySelectorAll(PIECES)]);
 
 /** `from` and `to` are the piece's place and size at each end; signs hang by `translate`, so they move by `transform`. */
 function move(el, { from = [0, 0, 1], to = [0, 0, 1], show, ms, delay = 0, easing }) {
-    const byTransform = el.matches('.hv-sign, .hv-rest');
+    const byTransform = el.matches('.hv-sign');
     const pose = ([x, y, s]) => (byTransform ? { transform: `translate(${x}px, ${y}px) scale(${s})` } : { translate: `${x}px ${y}px`, scale: String(s) });
     const still = calm();
     const frames = [{ opacity: show ? 0 : 1, ...(still ? {} : pose(from)) }, { opacity: show ? 1 : 0, ...(still ? {} : pose(to)) }];
@@ -67,8 +67,7 @@ export async function turnHome({ page, next, apply }) {
     panel.classList.remove('is-greeting-intro', 'is-greeting-await');
 
     // Tools that read the same in both views stay and are only re-labelled.
-    const orbs = page.querySelector('.hv-orbs'); const nextOrbs = next.querySelector('.hv-orbs');
-    const steady = orbs && nextOrbs && orbs.textContent === nextOrbs.textContent ? orbs : null;
+    const steady = new Set([...page.querySelectorAll('.hv-orbs')].filter((el) => next.querySelector(`.hv-orbs[data-morph-key="${el.dataset.morphKey}"]`)?.textContent === el.textContent));
     const nextNotes = new Set([...next.querySelectorAll(NOTES)].map((n) => n.textContent.trim()));
 
     // 1. The camera sets off, and what belongs to the old view steps aside.
@@ -76,9 +75,9 @@ export async function turnHome({ page, next, apply }) {
     panel.toggleAttribute('data-hv-near', nextPanel.hasAttribute('data-hv-near'));
     scrollerOf(page)?.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
 
-    const leaving = pieces(page).filter((el) => el !== steady);
+    const leaving = pieces(page).filter((el) => !steady.has(el));
     const seen = leaving.filter(onScreen);
-    const goodbyes = seen.map((el, i) => move(el, { show: false, to: [0, el.matches('.hv-sign, .hv-road, .hv-rest') ? -12 : 16, 0.97], ms: LEAVE_MS, delay: Math.min(i * 10, 90), easing: 'ease-in' }));
+    const goodbyes = seen.map((el, i) => move(el, { show: false, to: [0, el.matches('.hv-sign, .hv-words > .hv-fold, .hv-bunting__cord') ? -12 : 16, 0.97], ms: LEAVE_MS, delay: Math.min(i * 10, 90), easing: 'ease-in' }));
     const sameTitle = page.querySelector('[data-greeting-title]')?.dataset.text === next.querySelector('[data-greeting-title]')?.dataset.text;
     const sameLine = page.querySelector('[data-greeting-line]')?.dataset.text === next.querySelector('[data-greeting-line]')?.dataset.text;
     const words = [...(sameTitle ? [] : panel.querySelectorAll('[data-greeting-title] .gw-word')), ...(sameLine ? [] : panel.querySelectorAll('[data-greeting-line] > *'))];

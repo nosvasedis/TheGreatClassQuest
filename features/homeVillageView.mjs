@@ -1,4 +1,4 @@
-// Home's shelf and cards under the village (computer and phone): the one next step, the
+// Home's words, tools and cards (computer and phone): the one next step, the
 // school's numbers, the round tool buttons with the rest in a tray, and the storybook cards.
 // The drawings are features/homeCharms.mjs.
 // Pure markup from plain facts (features/homeSchoolFacts.mjs), styled by styles/home_village.css.
@@ -20,7 +20,7 @@ export function nextStepHtml(step, classId = '') {
 }
 
 const MEDALS = [
-    { key: 'todayStars', tone: 'amber', words: (n) => `stars today${n.todayHeroes ? `, ${n.todayHeroes} ${n.todayHeroes === 1 ? 'hero' : 'heroes'}` : ''}` },
+    { key: 'todayStars', tone: 'amber', words: () => 'stars today', more: (n) => (n.todayHeroes ? `${n.todayHeroes} ${n.todayHeroes === 1 ? 'hero' : 'heroes'} earned them` : '') },
     { key: 'monthStars', tone: 'sapphire', words: () => 'stars this month' },
     { key: 'heroes', tone: 'emerald', words: (n) => (n.heroes === 1 ? 'hero at school' : 'heroes at school') },
     { key: 'gold', tone: 'amethyst', words: () => 'gold in the treasury' }
@@ -29,13 +29,17 @@ const MEDALS = [
 /** The school's numbers, each on its own jewel in a gilt frame. */
 export function schoolMedalsHtml(numbers) {
     return `<ul class="hv-medals" data-morph-key="medals" aria-label="The school's numbers">${MEDALS.map((m) => `
-        <li class="hv-medal" data-tone="${m.tone}">${charmHtml(m.key)}<span class="hv-medal__words"><b class="font-title">${formatCount(numbers[m.key])}</b><small>${esc(m.words(numbers))}</small></span></li>`).join('')}</ul>`;
+        <li class="hv-medal" data-tone="${m.tone}"${m.more?.(numbers) ? ` title="${esc(m.more(numbers))}"` : ''}>${charmHtml(m.key)}<span class="hv-medal__words"><b class="font-title">${formatCount(numbers[m.key])}</b><small>${esc(m.words(numbers))}</small></span></li>`).join('')}</ul>`;
 }
 
 /** A tool's enamel button face with its charm (its old icon stands in when nothing is drawn for it). */
 const gemHtml = (t) => `<span class="hv-gem" data-tone="${esc(t.tone)}" aria-hidden="true">${charmHtml(t.id, { fallback: `<i class="fas ${esc(t.icon)}"></i>` })}</span>`;
 
 const toolAttrs = (t, league = '') => (t.buttonId ? `id="${esc(t.buttonId)}"` : `data-action="${esc(t.action)}" data-id="${esc(t.classId || '')}" data-subtab="${esc(t.subtab || '')}" data-league="${esc(t.scoped ? league : '')}"`);
+
+const orbHtml = (t, league) => `<button type="button" class="hv-orb${t.buttonId ? '' : ' shortcut-action-btn'}${t.shine ? ' is-shining' : ''}" ${toolAttrs(t, league)} title="${esc(t.hint)}">${gemHtml(t)}<span class="hv-orb__label">${esc(t.label)}</span></button>`;
+const moreOrbHtml = (open) => `<button type="button" class="hv-orb hv-orb--more" data-home-more aria-expanded="${open}" aria-controls="home-more-tools">${gemHtml({ id: 'more', tone: 'bronze', icon: 'fa-ellipsis' })}<span class="hv-orb__label">More</span></button>`;
+const trayHtml = (rest, { league, open }) => (rest.length ? `<div class="hv-tray" id="home-more-tools" style="--cols:${Math.min(3, rest.length)}"${open ? '' : ' hidden'}>${rest.map((t, i) => `<button type="button" class="hv-tray__tool shortcut-action-btn" style="--i:${i}" ${toolAttrs(t, league)}>${gemHtml(t)}<span><b>${esc(t.label)}</b><small>${esc(t.hint)}</small></span></button>`).join('')}</div>` : '');
 
 /**
  * A few big round buttons; everything else waits in the tray behind "More".
@@ -44,10 +48,19 @@ const toolAttrs = (t, league = '') => (t.buttonId ? `id="${esc(t.buttonId)}"` : 
 export function toolOrbsHtml(tools, { front = [], league = '', open = false } = {}) {
     const out = front.map((id) => tools.find((t) => t.id === id)).filter(Boolean);
     const rest = tools.filter((t) => !out.includes(t));
-    const orbs = out.map((t) => `<button type="button" class="hv-orb${t.buttonId ? '' : ' shortcut-action-btn'}${t.shine ? ' is-shining' : ''}" ${toolAttrs(t, league)} title="${esc(t.hint)}">${gemHtml(t)}<span class="hv-orb__label">${esc(t.label)}</span></button>`).join('');
-    const more = rest.length ? `<button type="button" class="hv-orb hv-orb--more" data-home-more aria-expanded="${open}" aria-controls="home-more-tools">${gemHtml({ id: 'more', tone: 'bronze', icon: 'fa-ellipsis' })}<span class="hv-orb__label">More</span></button>` : '';
-    const tray = rest.length ? `<div class="hv-tray" id="home-more-tools"${open ? '' : ' hidden'}>${rest.map((t, i) => `<button type="button" class="hv-tray__tool shortcut-action-btn" style="--i:${i}" ${toolAttrs(t, league)}>${gemHtml(t)}<span><b>${esc(t.label)}</b><small>${esc(t.hint)}</small></span></button>`).join('')}</div>` : '';
-    return { orbs: `<div class="hv-orbs" data-morph-key="orbs">${orbs}${more}</div>`, tray };
+    return { orbs: `<div class="hv-orbs" data-morph-key="orbs">${out.map((t) => orbHtml(t, league)).join('')}${rest.length ? moreOrbHtml(open) : ''}</div>`, tray: trayHtml(rest, { league, open }) };
+}
+
+/**
+ * The computer's tools, standing at the two edges of the village where nothing is hidden behind them.
+ * `left` and `right` name ids in order of choice; each side takes the first `room` it finds, and "More" closes the right.
+ */
+export function toolEdgesHtml(tools, { left = [], right = [], room = 4, league = '', open = false } = {}) {
+    const pick = (ids, n) => ids.map((id) => tools.find((t) => t.id === id)).filter(Boolean).slice(0, n);
+    const a = pick(left, room); const b = pick(right.filter((id) => !a.some((t) => t.id === id)), room - 1);
+    const rest = tools.filter((t) => !a.includes(t) && !b.includes(t));
+    const side = (key, inner) => `<div class="hv-orbs" data-morph-key="orbs-${key}">${inner}</div>`;
+    return { left: side('left', a.map((t) => orbHtml(t, league)).join('')), right: side('right', b.map((t) => orbHtml(t, league)).join('') + (rest.length ? moreOrbHtml(open) : '')), tray: trayHtml(rest, { league, open }) };
 }
 
 /** A card's velvet ribbon: its drawing and its name. */
@@ -68,15 +81,21 @@ export function raceCardHtml(rows, { landHtml = '' } = {}) {
 /** A diary page's own picture, when it has one that is finished. */
 const diaryPicture = (log) => (['removed', 'failed', 'generating'].includes(log?.artworkStatus) ? '' : log?.imageUrl || log?.imageBase64 || '');
 
+/** The diary's own paragraphs, each with air around it (the diary text keeps them as line breaks). */
+export const storyParagraphs = (html = '') => html.split(/\n+/).map((p) => p.trim()).filter(Boolean).map((p) => `<p>${p}</p>`).join('');
+
+/** A story too long to show whole at first. */
+export const isLongStory = (textHtml = '') => textHtml.replace(/<[^>]*>/g, '').length > 420;
+
 /** The newest diary page, as this week's story. `textHtml` is already safe markup. */
 export function storyCardHtml(story, textHtml = '', { landHtml = '', open = false } = {}) {
     if (!story) return `<section class="hv-card hv-card--story">${cardScene(landHtml)}${ribbonTitle('book', "This week's story")}<div class="hv-card__body"><p class="hv-card__quiet">No diary page yet this week. The first one will be told here.</p></div></section>`;
     const { cls, log, date } = story;
     const picture = diaryPicture(log);
-    const long = textHtml.replace(/<[^>]*>/g, '').length > 420;
+    const long = isLongStory(textHtml);
     return `<section class="hv-card hv-card--story${open ? ' is-told' : ''}">${picture ? `<div class="hv-card__scene hv-card__scene--photo" aria-hidden="true"><img src="${esc(picture)}" alt="" loading="lazy" decoding="async"></div>` : cardScene(landHtml)}${ribbonTitle('book', "This week's story")}
         <div class="hv-card__body"><p class="hv-card__by"><span aria-hidden="true">${esc(cls.logo || '📚')}</span> ${esc(cls.name)} · ${esc(date.toLocaleDateString('en-GB', { weekday: 'long' }))}</p>
-        <div class="hv-story${long ? ' is-long' : ''}" data-dt="home:${esc(log.id)}">${textHtml}</div>${long ? `<button type="button" class="hv-story__more" data-home-story aria-expanded="${open}">${open ? 'Fold the page' : 'Read the whole page'}</button>` : ''}</div></section>`;
+        <div class="hv-story${long ? ' is-long' : ''}" id="home-story" data-dt="home:${esc(log.id)}">${textHtml}</div>${long ? `<button type="button" class="hv-story__more" data-home-story aria-controls="home-story" aria-expanded="${open}">${open ? 'Fold the page' : 'Read the whole page'}</button>` : ''}</div></section>`;
 }
 
 const LANTERNS = 14;
@@ -111,9 +130,10 @@ export function allLessonsHtml(rows, mineIds) {
         <button type="button" class="hv-lesson schedule-class-peek-btn is-${status}${mineIds.has(c.id) ? ' is-mine' : ''}" data-id="${esc(c.id)}"><b>${esc(c.timeStart || 'Today')}</b><span><span aria-hidden="true">${esc(c.logo || '📚')}</span> ${esc(c.name)}</span><small>${esc(label || c.createdBy?.name || '')}</small></button>`).join('')}</div></section>`;
 }
 
-/** The signpost on the green when nobody has a lesson: why, and when the next one is. */
-export function restSignHtml(empty, nextLabel = '') {
-    return `<section class="hv-rest" data-rest-kind="${esc(empty.kind)}"><span class="hv-rest__icon" aria-hidden="true">${esc(empty.icon || '⛺')}</span><div><p class="hv-rest__eyebrow">${esc(empty.eyebrow || 'No lessons today')}</p><h2 class="hv-rest__title">${esc(empty.title)}</h2><p>${esc(empty.message || '')}</p>${nextLabel ? `<p class="hv-rest__next">${empty.scene === 'summer' ? 'Quests resume' : 'Next lessons'}: <b>${esc(nextLabel)}</b></p>` : ''}</div></section>`;
+/** The few words of a special day or a day without lessons; its name hangs over the village (homeVillage.mjs#buntingHtml). */
+export function dayTaleHtml(day) {
+    if (!day || !(day.words || day.next)) return '';
+    return `<div class="hv-tale" data-morph-key="tale"><span class="hv-tale__icon" aria-hidden="true">${esc(day.icon)}</span><p>${esc(day.words)}${day.next ? ` <span class="hv-tale__next">${esc(day.next.label)}: <b>${esc(day.next.when)}</b></span>` : ''}</p></div>`;
 }
 
 /** Award Stars among a class's tools. */

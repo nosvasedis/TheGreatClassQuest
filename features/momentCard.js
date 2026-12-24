@@ -12,7 +12,7 @@ const LEAVE_MS = 520;
 const READY_MS = 3200;
 const BETWEEN_MS = 700;
 /** Full screens a card must not cover: the Portal story and the Guardian's riddles. */
-const SCENES = '.cf-scene, .cf-veil, .ps-host, .pg-host';
+const SCENES = '#ember-oaths-modal:not(.hidden), .cf-scene, .cf-veil, .ps-host, .pg-host';
 
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 let turn = Promise.resolve();

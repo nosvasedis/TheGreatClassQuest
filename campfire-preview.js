@@ -1,5 +1,5 @@
 // Local preview of the Campfire scene, its veil and its hearth with made-up children. Nothing is saved.
-// ?stage=kindling|words|talk|promises|sky|rise|glow|sleep|gaze|veil|entry & n=6 & league=A & tier=low & still=1 & empty=1 & plain=1
+// ?stage=kindling|words|talk|promises|sky|rise|glow|sleep|gaze|veil|entry|oaths & n=6 & league=A & tier=low & still=1 & empty=1 & plain=1
 import { openCampfireScene } from './features/campfire/campfireScene.js';
 import { buildCampfireScript } from './features/heroCampfireCore.mjs';
 import { getLeagueBand } from './features/languageScaffolds.mjs';
@@ -25,6 +25,22 @@ else if (stage === 'entry') {
     const row = (html) => `<div class="al-primary-actions" style="max-width:520px;margin:18px auto"><div class="campfire-entry">${html}</div></div>`;
     document.getElementById('app-screen').innerHTML = row(campfireChipMarkup({ igniting: true }) + oathsButtonMarkup({ ready: 2 })) + row(campfireChipMarkup({ line: 'The last fire before the Christmas holidays' })) + row(campfireChipMarkup({ held: true })) +
         `<div style="display:flex;gap:10px;justify-content:center;padding:20px;background:#fbcf9d">${campfireHomePillMarkup()}${campfireHomePillMarkup({ held: true })}</div>`;
+} else if (stage === 'oaths') {
+    // The Ember Oaths window on the same children; every save stays in this page.
+    const state = await import('./state.js'), { addOathCheckIn, createOathDraft } = await import('./features/emberOathCore.mjs');
+    const { openOathBoard } = await import('./ui/modals/emberOaths.js');
+    state.set('allTeachersClasses', [{ id: 'c1', name: 'Starlight A', questLevel: league, scheduleDays: ['1', '3', '5'] }]);
+    state.set('allStudents', students.map((s) => ({ ...s, classId: 'c1' })));
+    const find = (id) => oaths.find((o) => o.id === id);
+    await openOathBoard('c1', { preview: { api: {
+        oathContext: () => ({ teacherId: 'me', schoolYearKey: '2026-2027' }), loadEmberOaths: async () => oaths.map((o) => ({ ...o })), ensureEmberOathsListener() {},
+        createEmberOath: async (tpl, o) => { const oath = { id: 'n' + oaths.length, ...createOathDraft(tpl, { classId: 'c1', teacherId: 'me', schoolYearKey: '2026-2027', date, studentId: o.studentId, text: o.text }) }; oaths.push(oath); return oath; },
+        checkInEmberOath: async (id, mood, { date: on = date } = {}) => { const o = find(id); o.checkIns = addOathCheckIn(o, mood, on); return { ...o }; },
+        addEmberEvidence: async (id, label) => { find(id).evidence.push({ kind: 'manual', label, date, refId: 'm' + label }); },
+        getOathFacts: async () => ({ awards: [], writtenScores: [], quizzes: [], today: date }),
+        keepEmberOath: async (id) => Object.assign(find(id), { status: 'kept', legendLine: 'Kept a promise.', keptAt: { seconds: Date.now() / 1000 } }),
+        releaseEmberOath: async (id) => { find(id).status = 'released'; }
+    } } });
 } else {
     const words = [['lantern', 'I carry a lantern at night.'], ['explore', 'We explore the forest.'], ['curious', 'A curious cat opens the box.'], ['storm', 'The storm was very loud.'], ['brave', 'She was brave on the stage.']].map(([w, example]) => ({ w, example, pos: 'n' }));
     const script = buildCampfireScript({ league, date, words, kinds: ['quiz', 'words'], presentIds: students.map((s) => s.id), recentQuestionKeys: [] });

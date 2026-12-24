@@ -232,6 +232,7 @@ export function paintNight(root, { lite = false } = {}) {
         size = w + 'x' + h;
         paintSky(brush(el('.cf-sky'), w, h, dpr), w, h);
         paintLand(brush(el('.cf-landscape'), w, h, dpr), w, h);
+        if (!el('.cf-frame')) return; // the Ember Oaths window only wants the view
         paintFrame(brush(el('.cf-frame'), w, h, dpr), w, h);
         // Firelight is soft: half the pixels are plenty.
         const lit = el('.cf-firelight'), half = document.createElement('canvas');

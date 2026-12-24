@@ -1542,13 +1542,13 @@ function _renderStaticWheelAtOrigin(ctx, size, segments, guildDef) {
 
         const emoji = seg.emoji || '';
         const label = seg.label || '';
-        const maxTextWidth = radius * 0.42;
+        const maxTextWidth = radius * 0.47;
 
         const bgLum = _luminance(rarityConf.bg);
         const textColor = bgLum > 0.45 ? 'rgba(42, 23, 12, 0.92)' : '#fff7e6';
         const shadowColor = bgLum > 0.45 ? 'rgba(255, 255, 255, 0.35)' : 'rgba(0, 0, 0, 0.75)';
 
-        const emojiSize = Math.max(14, Math.floor(size / 26));
+        const emojiSize = Math.max(14, Math.floor(size / 23));
         ctx.font = `${emojiSize}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -1569,7 +1569,7 @@ function _renderStaticWheelAtOrigin(ctx, size, segments, guildDef) {
         }
 
         // Label text, reading outward from the hub
-        const fontSize = Math.max(9, Math.floor(size / 40));
+        const fontSize = Math.max(9, Math.floor(size / 33));
         ctx.font = `600 ${fontSize}px "Fredoka", "Fredoka One", "Trebuchet MS", system-ui, sans-serif`;
         ctx.fillStyle = textColor;
         ctx.textAlign = 'right';
@@ -3003,7 +3003,7 @@ function _sizeAndRenderWheel() {
     const parentWidth = parentEl?.clientWidth || 620;
     const parentHeight = parentEl?.clientHeight || parentWidth;
     const available = Math.min(parentWidth, parentHeight);
-    const displaySize = Math.round(Math.min(720, available));
+    const displaySize = Math.round(Math.min(860, available));
     if (!displaySize || displaySize < 10) return;
     // Render at device resolution (capped) so labels stay crisp on projectors and tablets
     const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));

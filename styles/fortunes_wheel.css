@@ -376,14 +376,14 @@
     gap: 0.5rem;
     margin-top: 1.1rem;
     color: var(--fw-moon-dim);
-    font-size: 0.62rem;
+    font-size: 0.79rem;
     font-weight: 700;
     letter-spacing: 0.34em;
     text-transform: uppercase;
 }
 
 .fw-kicker i {
-    font-size: 0.5rem;
+    font-size: 0.78rem;
     color: var(--fw-gold-light);
     animation: fw-kicker-sparkle 3s ease-in-out infinite;
 }
@@ -511,7 +511,7 @@
 
 .fw-guild-banner__eyebrow {
     color: var(--fw-gold-light);
-    font-size: 0.62rem;
+    font-size: 0.79rem;
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -602,7 +602,7 @@
     place-items: center;
     background: var(--fw-velvet-deep);
     border: 2px solid color-mix(in srgb, var(--guild-primary) 70%, var(--fw-gold));
-    font-size: 0.75rem;
+    font-size: 0.83rem;
     font-weight: 700;
 }
 
@@ -622,7 +622,7 @@
     border-radius: 50%;
     display: grid;
     place-items: center;
-    font-size: 0.5rem;
+    font-size: 0.78rem;
     color: #ecfdf5;
     background: linear-gradient(180deg, #10b981, #047857);
     border: 1.5px solid #064e3b;
@@ -635,7 +635,7 @@
 .fw-progress-pill__step {
     display: none;
     color: var(--fw-gold-light);
-    font-size: 0.54rem;
+    font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -643,7 +643,7 @@
 }
 
 .fw-progress-pill__name {
-    font-size: 0.7rem;
+    font-size: 0.82rem;
     font-weight: 600;
     color: var(--fw-moon);
     line-height: 1.1;
@@ -1072,7 +1072,7 @@
     border-radius: 50%;
     display: grid;
     place-items: center;
-    font-size: 0.8rem;
+    font-size: 0.85rem;
     color: rgba(255, 255, 255, 0.9);
     background: radial-gradient(circle at 35% 30%, #a78bfa, #6d28d9 60%, #3b0764);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35), inset 0 -2px 3px rgba(0, 0, 0, 0.3);
@@ -1097,7 +1097,7 @@
 
 .fw-availability-message {
     margin-top: 0.2rem;
-    font-size: 0.82rem;
+    font-size: 0.86rem;
     line-height: 1.4;
     color: var(--fw-moon-dim);
 }
@@ -1107,7 +1107,7 @@
     margin-top: 0.5rem;
     padding: 0.2rem 0.6rem;
     border-radius: 999px;
-    font-size: 0.72rem;
+    font-size: 0.82rem;
     font-weight: 600;
     color: var(--fw-gold-light);
     background: rgba(232, 196, 106, 0.12);
@@ -1130,7 +1130,7 @@
     gap: 0.5rem;
     margin-bottom: 0.55rem;
     color: var(--fw-gold-light);
-    font-size: 0.68rem;
+    font-size: 0.81rem;
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -1156,7 +1156,7 @@
     gap: 0.35rem;
     padding: 0.2rem 0.55rem 0.2rem 0.4rem;
     border-radius: 999px;
-    font-size: 0.72rem;
+    font-size: 0.82rem;
     font-weight: 600;
     color: #fff7e6;
     background: color-mix(in srgb, var(--chip-bg) 85%, #000);
@@ -1242,7 +1242,7 @@
 
 .fw-party__kicker {
     color: var(--fw-gold-light);
-    font-size: 0.6rem;
+    font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -1267,7 +1267,7 @@
     border-radius: 999px;
     display: grid;
     place-items: center;
-    font-size: 0.8rem;
+    font-size: 0.85rem;
     font-weight: 700;
     color: var(--fw-night-950);
     background: var(--fw-gold-grad);
@@ -1276,7 +1276,7 @@
 
 .fw-party__note {
     margin: 0 0 0.6rem;
-    font-size: 0.76rem;
+    font-size: 0.84rem;
     line-height: 1.4;
     color: var(--fw-moon-dim);
 }
@@ -1338,7 +1338,7 @@
 
 .fw-party__name {
     max-width: 100%;
-    font-size: 0.74rem;
+    font-size: 0.83rem;
     font-weight: 600;
     line-height: 1.1;
     color: var(--fw-moon);
@@ -1347,7 +1347,7 @@
     text-overflow: ellipsis;
 }
 
-.fw-party__list--class .fw-party__name { font-size: 0.66rem; }
+.fw-party__list--class .fw-party__name { font-size: 0.80rem; }
 
 /* While it spins, the party holds its breath (each hero bobs on its own beat) */
 .fw-guild-members-panel[data-mood="holding"] .fw-party__medal {
@@ -1461,7 +1461,7 @@
 
 .fw-btn-primary__sub {
     font-family: var(--gcq-font-display);
-    font-size: 0.66rem;
+    font-size: 0.80rem;
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -1753,7 +1753,7 @@
     transform: translateX(-50%);
     padding: 0.3rem 1.4rem 0.35rem;
     font-family: var(--gcq-font-title);
-    font-size: 0.72rem;
+    font-size: 0.82rem;
     letter-spacing: 0.2em;
     text-transform: uppercase;
     white-space: nowrap;
@@ -1826,7 +1826,7 @@
 }
 
 .fw-result-guild-row__name {
-    font-size: 0.72rem;
+    font-size: 0.82rem;
     font-weight: 700;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -1929,7 +1929,7 @@
 }
 
 .fw-result-stat__label {
-    font-size: 0.6rem;
+    font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -1940,7 +1940,7 @@
 .fw-result-artifacts-header {
     margin-top: 0.3rem;
     margin-bottom: 0.45rem;
-    font-size: 0.68rem;
+    font-size: 0.81rem;
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -1982,7 +1982,7 @@
 }
 
 .fw-result-artifact-pill__name {
-    font-size: 0.78rem;
+    font-size: 0.84rem;
     font-weight: 600;
 }
 
@@ -1992,7 +1992,7 @@
     align-items: center;
     padding: 0.3rem 0.7rem;
     border-radius: 999px;
-    font-size: 0.75rem;
+    font-size: 0.83rem;
     font-weight: 600;
     color: var(--fw-gold-light);
     background: rgba(15, 11, 36, 0.7);
@@ -2013,7 +2013,7 @@
     gap: 0.4rem;
     padding: 0.22rem 0.75rem 0.22rem 0.22rem;
     border-radius: 999px;
-    font-size: 0.82rem;
+    font-size: 0.86rem;
     font-weight: 600;
     color: var(--fw-moon);
     background: rgba(255, 244, 214, 0.08);
@@ -2036,7 +2036,7 @@
 .fw-result-student-avatar--initial {
     display: grid;
     place-items: center;
-    font-size: 0.72rem;
+    font-size: 0.82rem;
     font-weight: 700;
     color: var(--fw-moon);
     background: color-mix(in srgb, var(--rarity-color) 40%, var(--fw-velvet-deep));
@@ -2132,7 +2132,7 @@
     margin: 0.6rem 0 0;
     padding: 0.2rem 0.65rem;
     border-radius: 999px;
-    font-size: 0.74rem;
+    font-size: 0.83rem;
     font-weight: 600;
     color: var(--fw-gold-light);
     background: rgba(232, 196, 106, 0.12);
@@ -2155,7 +2155,7 @@
 }
 
 .fw-summary-eyebrow {
-    font-size: 0.66rem;
+    font-size: 0.80rem;
     font-weight: 700;
     letter-spacing: 0.3em;
     text-transform: uppercase;
@@ -2228,7 +2228,7 @@
     left: 50%;
     transform: translateX(-50%);
     font-family: 'Cinzel Decorative', serif;
-    font-size: 0.66rem;
+    font-size: 0.80rem;
     letter-spacing: 0.1em;
     color: rgba(251, 231, 166, 0.7);
 }
@@ -2239,7 +2239,7 @@
     align-items: center;
     gap: 0.4rem;
     margin-top: 0.5rem;
-    font-size: 0.68rem;
+    font-size: 0.81rem;
     font-weight: 700;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -2266,7 +2266,7 @@
 .fw-summary-rarity {
     padding: 0.1rem 0.6rem;
     border-radius: 999px;
-    font-size: 0.6rem;
+    font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -2276,7 +2276,7 @@
 }
 
 .fw-summary-desc {
-    font-size: 0.8rem;
+    font-size: 0.85rem;
     line-height: 1.4;
     color: var(--fw-moon-dim);
 }
@@ -2296,7 +2296,7 @@
     gap: 0.25rem;
     padding: 0.12rem 0.5rem;
     border-radius: 999px;
-    font-size: 0.78rem;
+    font-size: 0.84rem;
     font-weight: 700;
     color: #86efac;
     background: rgba(16, 185, 129, 0.14);
@@ -2405,14 +2405,14 @@
     width: 1.65rem;
     height: 1.65rem;
     margin-top: -0.825rem;
-    font-size: 0.7rem;
+    font-size: 0.82rem;
 }
 
 .fw-availability-title { font-size: 0.86rem; }
 
 .fw-availability-message {
     margin-top: 0.1rem;
-    font-size: 0.72rem;
+    font-size: 0.82rem;
     line-height: 1.35;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -2420,9 +2420,9 @@
     overflow: hidden;
 }
 
-.fw-availability-meta { margin-top: 0.3rem; font-size: 0.64rem; }
+.fw-availability-meta { margin-top: 0.3rem; font-size: 0.79rem; }
 
-.fw-wind-card__copy { font-size: 0.72rem; }
+.fw-wind-card__copy { font-size: 0.82rem; }
 
 /* ── The stage: god-rays behind, light streaks while it whirls, a glass dome on top ── */
 

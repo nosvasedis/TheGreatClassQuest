@@ -405,7 +405,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    font-size: 0.72rem;
+    font-size: 0.82rem;
     letter-spacing: 0.18em;
     text-transform: uppercase;
     color: var(--fam);
@@ -420,7 +420,7 @@
     background: rgba(255, 255, 255, 0.1);
     display: inline-grid;
     place-items: center;
-    font-size: 0.7rem;
+    font-size: 0.82rem;
     color: var(--fw-moon);
 }
 
@@ -546,7 +546,7 @@
     gap: 0.35rem;
     padding: 0.25rem 0.7rem;
     border-radius: 999px;
-    font-size: 0.82rem;
+    font-size: 0.86rem;
     font-weight: 600;
 }
 
@@ -580,7 +580,7 @@
     border-radius: 0.6rem;
     padding: 0.35rem 0.7rem;
     font: inherit;
-    font-size: 0.82rem;
+    font-size: 0.86rem;
     cursor: pointer;
     display: inline-flex;
     gap: 0.5rem;
@@ -700,7 +700,7 @@
     width: 4.6rem;
     padding: 0.45rem 0.2rem;
     border-radius: 0.8rem;
-    font-size: 0.78rem;
+    font-size: 0.84rem;
     color: var(--fw-moon-dim);
     opacity: 0.55;
     transition: opacity 120ms linear, transform 160ms ease;
@@ -961,7 +961,7 @@
     transition: opacity 260ms ease, transform 260ms ease;
 }
 
-.fwx-chest__label small { font-family: var(--gcq-font-display); font-size: 0.72rem; color: var(--fw-moon-dim); }
+.fwx-chest__label small { font-family: var(--gcq-font-display); font-size: 0.82rem; color: var(--fw-moon-dim); }
 
 .fwx-chest.is-chosen { animation: fwx-chest-rattle 0.6s ease both; }
 .fwx-chest.is-chosen .fwx-chest__glow { opacity: 1; }
@@ -1009,7 +1009,7 @@
 }
 
 .fwx-guild b { font-family: var(--gcq-font-title); font-weight: 400; font-size: 0.98rem; }
-.fwx-guild small { font-size: 0.75rem; color: var(--fw-moon-dim); }
+.fwx-guild small { font-size: 0.83rem; color: var(--fw-moon-dim); }
 .fwx-guild:hover:not(:disabled) { transform: translateY(-3px); }
 .fwx-guild:disabled { cursor: default; opacity: 0.4; }
 .fwx-guild.is-chosen { opacity: 1; transform: scale(1.08); border-color: var(--g); }
@@ -1127,7 +1127,7 @@
     margin: 0.15rem auto 0;
     padding: 0.2rem 0.75rem;
     border-radius: 999px;
-    font-size: 0.82rem;
+    font-size: 0.86rem;
     font-weight: 600;
     letter-spacing: 0.02em;
     color: var(--rarity-color);
@@ -1397,7 +1397,7 @@
     margin-top: 0.55rem;
     padding: 0.4rem 0.6rem;
     border-radius: 0.6rem;
-    font-size: 0.78rem;
+    font-size: 0.84rem;
     line-height: 1.35;
     color: #ffedd5;
     background: linear-gradient(90deg, rgba(255, 179, 71, 0.16), rgba(43, 11, 46, 0.4));
@@ -1519,7 +1519,7 @@
 
 .fw-heroes__title {
     text-align: center;
-    font-size: 0.68rem;
+    font-size: 0.81rem;
     font-weight: 700;
     letter-spacing: 0.18em;
     text-transform: uppercase;
@@ -1553,17 +1553,17 @@
     flex: none;
 }
 
-.fw-heroes__crest--blank { display: grid; place-items: center; font-size: 0.8rem; background: rgba(255, 255, 255, 0.08); }
+.fw-heroes__crest--blank { display: grid; place-items: center; font-size: 0.85rem; background: rgba(255, 255, 255, 0.08); }
 
 .fw-heroes__guild {
-    font-size: 0.74rem;
+    font-size: 0.83rem;
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: #fff;
 }
 
-.fw-heroes__count { font-size: 0.72rem; color: var(--fw-moon-dim); }
+.fw-heroes__count { font-size: 0.82rem; color: var(--fw-moon-dim); }
 
 .fw-heroes__glory {
     margin-left: auto;
@@ -1639,14 +1639,14 @@
     gap: 0.15rem;
     padding: 0.02rem 0.38rem;
     border-radius: 999px;
-    font-size: 0.74rem;
+    font-size: 0.83rem;
     font-weight: 800;
     line-height: 1.35;
     color: #86efac;
     background: rgba(16, 185, 129, 0.16);
 }
 
-.fw-hero__b i { font-style: normal; font-size: 0.78rem; }
+.fw-hero__b i { font-style: normal; font-size: 0.84rem; }
 .fw-hero__b.is-neg { color: #fca5a5; background: rgba(239, 68, 68, 0.18); }
 .fw-hero__b--gold:not(.is-neg) { color: #fde68a; background: rgba(234, 179, 8, 0.16); }
 .fw-hero__b--star:not(.is-neg) { color: #fef08a; background: rgba(250, 204, 21, 0.16); }
@@ -1682,7 +1682,7 @@
 .fw-summary-heroes li {
     padding: 0.05rem 0.42rem;
     border-radius: 999px;
-    font-size: 0.68rem;
+    font-size: 0.81rem;
     font-weight: 700;
     color: var(--fw-moon);
     background: rgba(255, 244, 214, 0.08);
@@ -1799,7 +1799,7 @@
 .fwx-wish:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .fwx-wish__icon { font-size: 2rem; line-height: 1.1; }
 .fwx-wish b { font-family: var(--gcq-font-title); font-weight: 400; font-size: 1.1rem; color: #fff; }
-.fwx-wish small { font-size: 0.78rem; line-height: 1.3; color: var(--fw-moon-dim); text-align: center; }
+.fwx-wish small { font-size: 0.84rem; line-height: 1.3; color: var(--fw-moon-dim); text-align: center; }
 .fwx-wish.is-chosen { transform: scale(1.06); border-color: var(--fw-gold); box-shadow: 0 0 26px rgba(249, 115, 22, 0.55); }
 .fwx-wish.is-faded { opacity: 0.3; }
 
@@ -1871,8 +1871,8 @@
     .fw-heroes__head { margin-bottom: 0.3rem; }
     .fw-heroes__list { gap: 0.3rem; }
     .fw-hero { padding: 0.22rem 0.45rem 0.25rem 0.28rem; }
-    .fw-hero__name { font-size: 0.78rem; }
-    .fw-hero__b { font-size: 0.7rem; }
+    .fw-hero__name { font-size: 0.84rem; }
+    .fw-hero__b { font-size: 0.82rem; }
     .fw-reveal-layer__shell.is-wide .fw-hero__avatar { width: 26px; height: 26px; }
     .fw-reveal-layer__shell.is-wide .fw-result-card--v2.has-heroes { padding-top: 2rem; padding-bottom: 1rem; }
     .fw-reveal-layer__shell.is-wide .fw-result-card--v2.has-heroes .fw-result-emoji-orb { width: 92px; height: 92px; font-size: 2.8rem; }
@@ -1944,13 +1944,13 @@
     text-shadow: 0 0 10px var(--tw-glow);
 }
 .fw-wind-card__name {
-    font-size: 0.62rem;
+    font-size: 0.79rem;
     font-weight: 800;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: color-mix(in srgb, var(--tw-a) 40%, white);
 }
-.fw-wind-card__copy { font-size: 0.74rem; line-height: 1.35; color: rgba(224, 242, 254, 0.88); }
+.fw-wind-card__copy { font-size: 0.83rem; line-height: 1.35; color: rgba(224, 242, 254, 0.88); }
 .fw-wind-pips { display: inline-flex; gap: 2px; align-items: flex-end; margin-left: auto; }
 .fw-wind-pips i { width: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.2); }
 .fw-wind-pips i:nth-child(1) { height: 5px; }
@@ -1967,7 +1967,7 @@
     padding: 0.4rem 0.8rem 0.4rem 0.4rem;
     max-width: 30rem;
     border-radius: 999px;
-    font-size: 0.8rem;
+    font-size: 0.85rem;
     line-height: 1.35;
     text-align: left;
     color: #e0f2fe;

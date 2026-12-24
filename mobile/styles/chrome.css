@@ -990,6 +990,24 @@ body.gcq-mobile .m-dock .m-dock-btn.active .text {
     font-weight: 700;
 }
 
+/* The drawn tab icons (ui/navIcons.mjs) keep their own colours; on a coloured gem a hairline of light lifts them off it. */
+body.gcq-mobile .m-dock .gcq-nico-wrap {
+    display: block;
+    width: 1.72rem;
+    height: 1.72rem;
+}
+
+body.gcq-mobile .m-dock .m-dock-btn.active .gcq-nico-wrap {
+    filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.95)) drop-shadow(0 2px 2px rgba(15, 23, 42, 0.22));
+}
+
+body.gcq-mobile .m-dock .m-dock-btn--coin .gcq-nico-wrap,
+body.gcq-mobile .m-dock .m-dock-btn--coin.active .gcq-nico-wrap {
+    width: 2.15rem;
+    height: 2.15rem;
+    filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 2px 2px rgba(146, 64, 14, 0.4));
+}
+
 /* Chosen: the icon hops onto its gem (mobile/dock.js adds .m-dock-btn--hop). */
 body.gcq-mobile .m-dock .m-dock-btn--hop .icon {
     animation: m-dock-hop 0.55s var(--m-spring);
@@ -1398,6 +1416,15 @@ body.gcq-mobile .m-more-item .icon {
     transform: none;
     transition: transform 0.4s var(--m-spring);
 }
+
+body.gcq-mobile .m-more-item .gcq-nico-wrap {
+    display: block;
+    width: 1.95rem;
+    height: 1.95rem;
+    filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.9)) drop-shadow(0 2px 2px rgba(15, 23, 42, 0.22));
+}
+
+.m-more-item .gcq-nico-wrap > svg { display: block; width: 100%; height: 100%; }
 
 body.gcq-mobile .m-more-item .text {
     position: static;

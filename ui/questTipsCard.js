@@ -4,6 +4,7 @@
 // in the Guild Hall, an ember in the Campfire, a wooden sign in the Mystic Market, and so on.
 // Styles: styles/quest_tips.css.
 import '../styles/quest_tips.css';
+import { navIconSvg } from './navIcons.mjs';
 
 /** Class-name prefix (`hd-` matches hd-btn, hd-stage…). */
 const pre = (...names) => names.map((n) => `[class^="${n}-"],[class*=" ${n}-"]`).join(',');
@@ -137,7 +138,10 @@ export function showQuestTip(target) {
     // Optional extras: an icon in the mark (data-gtip-icon="fa-store") and a small note pill (data-gtip-note).
     const mark = tip.querySelector('.qtip__mark');
     const icon = target.dataset.gtipIcon || '';
-    mark.innerHTML = /^fa-[\w-]+$/.test(icon) ? `<i class="fas ${icon}"></i>` : '';
+    // A bottom cloud names its tab here and gets that tab's own drawn icon.
+    const drawn = navIconSvg(icon);
+    mark.innerHTML = drawn || (/^fa-[\w-]+$/.test(icon) ? `<i class="fas ${icon}"></i>` : '');
+    tip.classList.toggle('has-drawn-icon', !!drawn);
     tip.classList.toggle('has-icon', !!mark.firstChild);
     const note = target.dataset.gtipNote || '';
     tip.querySelector('.qtip__note').textContent = note;

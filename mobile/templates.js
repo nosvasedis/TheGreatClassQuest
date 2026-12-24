@@ -1,7 +1,8 @@
 import { DEFAULT_SKY_SCENE, trimSparksHTML } from '../templates/app/header.js';
 import { buildCloudsHtml } from '../features/skyWeatherArt.js';
 import { PHONE_PINS, drapeHtml } from '../ui/headerDrape.mjs';
-import { HEADER_ICON_BOOK, HEADER_ICON_CHEVRON, HEADER_ICON_EXIT, HEADER_ICON_GEAR, HEADER_ICON_GENERAL } from '../ui/headerIcons.mjs';
+import { HEADER_ICON_BOOK, HEADER_ICON_CHEVRON, HEADER_ICON_EXIT, HEADER_ICON_GEAR, HEADER_ICON_GENERAL, HEADER_ICON_WAND } from '../ui/headerIcons.mjs';
+import { navIconSvg } from '../ui/navIcons.mjs';
 const APP_LOGO_URL = new URL('../assets/great-class-quest-logo.svg', import.meta.url).href;
 
 const HEADER_CLOUDS = `
@@ -83,28 +84,30 @@ const teacherHeaderHTML = `
 // Phone dock: a floating glass "sky island" (not the desktop clouds). One coloured gem slides under
 // the open tab (mobile/dock.js); Award Stars, the thing a teacher does most on a phone, is a raised
 // gold star coin in the middle. Styles: mobile/styles/chrome.css ("Sky island dock").
+const tabIcon = (tab) => `<span class="icon gcq-nico-wrap">${navIconSvg(tab)}</span>`;
+/** `icon`: a tab id wears its own drawn icon (ui/navIcons.mjs); a Font Awesome name stays a glyph (School Office). */
 const dockBtn = (attrs, color, icon, label, aria, extra = '') => `
         <button type="button" class="nav-button m-dock-btn m-pressable nav-color-${color}${extra}" ${attrs} aria-label="${aria}">
-            <span class="m-dock-icon" aria-hidden="true"><i class="fas ${icon} icon"></i></span><span class="text">${label}</span>
+            <span class="m-dock-icon" aria-hidden="true">${navIconSvg(icon) ? tabIcon(icon) : `<i class="fas ${icon} icon"></i>`}</span><span class="text">${label}</span>
         </button>`;
 
 const teacherDockHTML = `
     <nav id="m-teacher-dock" class="m-dock m-dock--teacher" aria-label="Main navigation">
         <span class="m-dock-ind" aria-hidden="true"></span>
         <button type="button" class="nav-button m-dock-btn m-pressable nav-color-cyan active" data-tab="about-tab" aria-label="Home" aria-current="page">
-            <span class="m-dock-icon" aria-hidden="true"><i class="fas fa-home icon"></i></span><span class="text">Home</span>
-        </button>${dockBtn('data-tab="class-leaderboard-tab"', 'amber', 'fa-route', 'Team', 'Team Quest')}
+            <span class="m-dock-icon" aria-hidden="true">${tabIcon('about-tab')}</span><span class="text">Home</span>
+        </button>${dockBtn('data-tab="class-leaderboard-tab"', 'amber', 'class-leaderboard-tab', 'Team', 'Team Quest')}
         <button type="button" class="nav-button m-dock-btn m-dock-btn--coin m-pressable nav-color-rose" data-tab="award-stars-tab" aria-label="Award Stars">
-            <span class="m-dock-coin" aria-hidden="true"><i class="fas fa-star icon"></i></span><span class="text">Award</span>
-        </button>${dockBtn('data-tab="student-leaderboard-tab"', 'purple', 'fa-user-graduate', 'Heroes', 'Heroes')}
+            <span class="m-dock-coin" aria-hidden="true">${tabIcon('award-stars-tab')}</span><span class="text">Award</span>
+        </button>${dockBtn('data-tab="student-leaderboard-tab"', 'purple', 'student-leaderboard-tab', 'Heroes', 'Heroes')}
         <button type="button" id="m-more-btn" class="nav-button m-dock-btn m-pressable nav-color-indigo" aria-label="More" aria-haspopup="dialog" aria-expanded="false">
-            <span class="m-dock-icon" aria-hidden="true"><i class="fas fa-compass icon" id="m-more-btn-icon"></i><span class="m-dock-more-dots"><i></i><i></i><i></i></span></span><span class="text" id="m-more-btn-text">More</span>
+            <span class="m-dock-icon" aria-hidden="true"><span class="icon gcq-nico-wrap" id="m-more-btn-icon">${navIconSvg('more')}</span><span class="m-dock-more-dots"><i></i><i></i><i></i></span></span><span class="text" id="m-more-btn-text">More</span>
         </button>
     </nav>`;
 
-const moreItem = (tab, color, icon, label, hint) => `
+const moreItem = (tab, color, label, hint) => `
     <button type="button" class="nav-button m-more-item m-pressable ${color}" data-tab="${tab}" aria-label="${label}">
-        <span class="m-more-item__medal" aria-hidden="true"><i class="fas ${icon} icon"></i></span>
+        <span class="m-more-item__medal" aria-hidden="true">${tabIcon(tab)}</span>
         <span class="text">${label}</span>
         <span class="m-more-item__hint">${hint}</span>
     </button>`;
@@ -120,19 +123,19 @@ const moreSheetHTML = `
                 <button type="button" id="m-more-close-btn" class="m-sheet__close m-pressable bubbly-button" aria-label="Close"><i class="fas fa-times"></i></button>
             </div>
             <div class="m-sheet__list m-more-grid">
-                ${moreItem('shop-tab', 'nav-color-lime', 'fa-store', 'Mystic Market', 'Spend Gold')}
-                ${moreItem('guilds-tab', 'nav-color-guild', 'fa-shield-alt', 'Guild Hall', 'Four guilds')}
-                ${moreItem('adventure-log-tab', 'nav-color-teal', 'fa-book-open', 'Adventure Log', 'Class diary')}
-                ${moreItem('scholars-scroll-tab', 'nav-color-scroll', 'fa-scroll', "Scholar's Scroll", 'Tests & marks')}
-                ${moreItem('calendar-tab', 'nav-color-blue', 'fa-calendar-alt', 'Quest Calendar', 'Plan the days')}
-                ${moreItem('reward-ideas-tab', 'nav-color-indigo', 'fa-bullseye', 'Training Grounds', 'Class games')}
-                ${moreItem('manage-students-tab', 'nav-color-fuchsia', 'fa-user-graduate', 'Student Roster', 'Your heroes')}
+                ${moreItem('shop-tab', 'nav-color-lime', 'Mystic Market', 'Spend Gold')}
+                ${moreItem('guilds-tab', 'nav-color-guild', 'Guild Hall', 'Four guilds')}
+                ${moreItem('adventure-log-tab', 'nav-color-teal', 'Adventure Log', 'Class diary')}
+                ${moreItem('scholars-scroll-tab', 'nav-color-scroll', "Scholar's Scroll", 'Tests & marks')}
+                ${moreItem('calendar-tab', 'nav-color-blue', 'Quest Calendar', 'Plan the days')}
+                ${moreItem('reward-ideas-tab', 'nav-color-indigo', 'Training Grounds', 'Class games')}
+                ${moreItem('manage-students-tab', 'nav-color-fuchsia', 'Student Roster', 'Your heroes')}
                 <button type="button" id="m-quest-remote-item" class="nav-button m-more-item m-pressable nav-color-amber hidden" aria-label="Quest Remote">
-                    <span class="m-more-item__medal" aria-hidden="true"><i class="fas fa-wand-magic-sparkles icon"></i></span>
+                    <span class="m-more-item__medal" aria-hidden="true"><span class="icon gcq-nico-wrap">${HEADER_ICON_WAND}</span></span>
                     <span class="text">Quest Remote</span>
                     <span class="m-more-item__hint">Run the projector</span>
                 </button>
-                ${moreItem('options-tab', 'nav-color-gray', 'fa-cog', 'Settings', 'Classes & tools')}
+                ${moreItem('options-tab', 'nav-color-gray', 'Settings', 'Classes & tools')}
             </div>
             <div class="m-sheet__footer">
                 <button type="button" id="m-more-guide-btn" class="m-sheet__footer-btn m-pressable">

@@ -4,6 +4,7 @@
 // on a dusk sky, toy buttons that press down. Built for one thumb on a 360–430px phone: 48px targets,
 // one scroll column, the five modes at the bottom, the projector's screens as the dock's own clouds.
 
+import { navIconSvg } from '../../ui/navIcons.mjs';
 import { forgeHtml, arenaHtml, finaleHtml } from './showdownWandView.mjs';
 import { CLASS_GENERAL, CLASS_FOLLOW, WAND_VIRTUES, CAST_TABS, TIMER_PRESETS, CHARM_SOUNDS, CUSTOM_TIMER_MIN, CUSTOM_TIMER_MAX, formatTimerClock } from './remoteCore.mjs';
 
@@ -85,7 +86,7 @@ export function nowStripHtml(stage, { mode = '', lastStar = null } = {}) {
         lastStar && mode === 'stars' ? `<button type="button" class="qw-quick__btn" data-qw-key="q-undo" data-qw="undo-last"><i class="fas fa-rotate-left" aria-hidden="true"></i> Undo ${'★'.repeat(lastStar.stars)} ${esc(lastStar.who)}</button>` : ''
     ].filter(Boolean).join('');
     return `${mode === 'stage' ? '' : `<button type="button" class="qw-now__screen" data-qw="to-stage" data-qw-key="q-screen" title="Open Screen mode">
-            <span class="qw-now__cloud" style="${colour}" aria-hidden="true"><i class="fas ${icon}"></i></span>
+            <span class="qw-now__cloud" style="${colour}" aria-hidden="true">${(!panelIcon && !stage.covered && navIconSvg(cast?.tab)) || `<i class="fas ${icon}"></i>`}</span>
             <span class="qw-now__text"><small>On the projector</small><b>${esc(stage.title || cast?.label || '…')}</b></span>
             <i class="fas fa-chevron-right qw-now__go" aria-hidden="true"></i></button>`}${quick ? `<div class="qw-quick" data-qw-key="quick">${quick}</div>` : ''}`;
 }
@@ -316,7 +317,7 @@ export function screensHtml(stage, castAllowed = () => true) {
     const on = stage?.covered ? '' : stage?.tab || '';
     return `<div class="qw-screens" role="group" aria-label="Cast a screen">${CAST_TABS.filter((t) => castAllowed(t)).map((t) => `
         <button type="button" class="qw-cloud${t.tab === on ? ' is-on' : ''}" data-qw-cmd="cast" data-tab="${t.tab}" style="--cloud-from:${t.from};--cloud-to:${t.to}" aria-label="Show ${esc(t.label)} on the projector"${t.tab === on ? ' aria-current="true"' : ''}>
-            <span class="qw-cloud__puff" aria-hidden="true"><i class="fas ${t.icon}"></i></span>
+            <span class="qw-cloud__puff" aria-hidden="true">${navIconSvg(t.tab) || `<i class="fas ${t.icon}"></i>`}</span>
             <span class="qw-cloud__label">${esc(t.label)}</span>
         </button>`).join('')}</div>`;
 }

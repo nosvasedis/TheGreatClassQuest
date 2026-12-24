@@ -48,7 +48,7 @@ function hop(btn) {
     void btn.offsetWidth;
     btn.classList.add('m-dock-btn--hop');
     clearTimeout(btn._hopTimer);
-    btn._hopTimer = setTimeout(() => btn.classList.remove('m-dock-btn--hop'), 650);
+    btn._hopTimer = setTimeout(() => btn.classList.remove('m-dock-btn--hop'), 960);
 }
 
 /** Wire one dock (teacher or School Office): gliding gem, hop on choose, haptic tick. */

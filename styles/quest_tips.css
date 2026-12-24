@@ -698,6 +698,13 @@
     color: #fff;
     font-size: 1.07rem;
 }
+.qtip--cloud.has-drawn-icon .qtip__mark {
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0.32rem;
+    box-sizing: border-box;
+    background: radial-gradient(circle at 35% 28%, #ffffff, color-mix(in srgb, var(--qtip-ink) 24%, #ffffff) 78%);
+}
 .qtip--cloud .qtip__mark i { filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--qtip-ink) 60%, #0f172a)); }
 .qtip--cloud .qtip__head { font-size: 1.1rem; font-weight: 600; letter-spacing: 0.01em; color: var(--qtip-fg) !important; }
 .qtip--cloud.has-head .qtip__body {

@@ -10,6 +10,7 @@ import { renderMobileHome } from './home.js';
 import { getTodayDateString, getClassesOnDay } from '../utils.js';
 import { canUseFeature } from '../utils/subscription.js';
 import { HEADER_ICON_GENERAL } from '../ui/headerIcons.mjs';
+import { navIconSvg } from '../ui/navIcons.mjs';
 
 
 let clockInterval = null;
@@ -215,14 +216,13 @@ function syncMoreButton() {
     [...moreBtn.classList].filter((c) => c.startsWith('nav-color-')).forEach((c) => moreBtn.classList.remove(c));
     if (tabId && !DOCK_TAB_IDS.has(tabId)) {
         moreBtn.classList.add(colorClass(activeItem) || 'nav-color-indigo', 'active', 'm-dock-btn--carrying');
-        const itemIcon = activeItem.querySelector('.icon');
-        icon.className = `${[...(itemIcon?.classList || [])].filter((c) => c.startsWith('fa')).join(' ') || 'fas fa-compass'} icon`;
+        icon.innerHTML = navIconSvg(tabId) || navIconSvg('more');
         text.textContent = MORE_SHORT_LABELS[tabId] || 'More';
         moreBtn.setAttribute('aria-label', `More (now: ${activeItem.getAttribute('aria-label') || text.textContent})`);
     } else {
         moreBtn.classList.remove('active', 'm-dock-btn--carrying');
         moreBtn.classList.add('nav-color-indigo');
-        icon.className = 'fas fa-compass icon';
+        icon.innerHTML = navIconSvg('more');
         text.textContent = 'More';
         moreBtn.setAttribute('aria-label', 'More');
     }

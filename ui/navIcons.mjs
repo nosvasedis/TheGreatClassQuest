@@ -1,10 +1,13 @@
 // ui/navIcons.mjs
-// Pure: bespoke, light-shaped storybook SVG icons for all 10 bottom Cloud Dock tabs
-// AND the sweeping Tab Cloud transition badge (ui/tabCloud.js).
+// Pure: bespoke, light-shaped storybook SVG icons, one per tab, worn everywhere a tab is named: the
+// cloud dock and its tips, the Tab Cloud (ui/tabCloud.js), the phone dock and More sheet
+// (mobile/templates.js) and the Quest Remote's screens. Movement: styles/nav_icons.css (gcq-np-*).
 // Flat layered fills ONLY (zero gradient/filter/clip ids): icons appear simultaneously
 // in the dock and inside the full-screen Tab Cloud overlay where duplicate url(#id) break.
 //
 // ViewBox 0 0 32 32: crisp from the compact dock cloud (~26px) to the 112px Tab Cloud hero badge.
+
+import { HEADER_ICON_GEAR } from './headerIcons.mjs';
 
 /** Human-readable label per tab id. */
 export const NAV_ICON_META = Object.freeze({
@@ -17,7 +20,10 @@ export const NAV_ICON_META = Object.freeze({
     'adventure-log-tab': { key: 'log', label: 'Adventure Log' },
     'scholars-scroll-tab': { key: 'scroll', label: "Scholar's Scroll" },
     'calendar-tab': { key: 'calendar', label: 'Quest Calendar' },
-    'reward-ideas-tab': { key: 'training', label: 'Training Grounds' }
+    'reward-ideas-tab': { key: 'training', label: 'Training Grounds' },
+    'manage-students-tab': { key: 'roster', label: 'Student Roster' },
+    'options-tab': { key: 'settings', label: 'Settings' },
+    more: { key: 'more', label: 'More' }
 });
 
 /**
@@ -279,7 +285,55 @@ export const NAV_ICON_BODIES = Object.freeze({
             <path d="M16.1 15.1l9.3-9.3" stroke="#d99a62" stroke-width="0.9" stroke-linecap="round"/>
             <path d="M22.5 9.1l.4-4.3 3.2-1.9-.6 3.5-3 2.7Z" fill="#d97706"/>
             <path d="M22.5 9.1l4.3-.4 1.9-3.2-3.5.6-2.7 3Z" fill="#fde047"/>
-        </g>`
+        </g>`,
+
+    // ── Student Roster: three heroes of the class ────────────────────────────
+    'manage-students-tab': `
+        <ellipse cx="16" cy="28.4" rx="13.6" ry="1.8" fill="#701a75" opacity="0.2"/>
+        <g transform="translate(8.2 14) scale(.82)"><g class="gcq-np-kid-b">
+            <path d="M-6.6 13c0-4.4 2.7-7.2 6.6-7.2s6.6 2.8 6.6 7.2v1.2h-13.2Z" fill="#0e9488"/>
+            <path d="M-6.6 13c0-4.4 2.7-7.2 6.6-7.2v8.4h-6.6Z" fill="#2dd4bf"/>
+            <circle cx="0" cy="0" r="5.2" fill="#fcd9b6"/>
+            <path d="M-5.4.6C-5.9-3.6-3.4-6 .2-6s5.9 2.6 5.2 6.6c-.9-1.8-2-2.8-3.5-3.2-2.2.9-5 .8-7.3 3.2Z" fill="#7c2d12"/>
+            <circle cx="-1.8" cy="1" r=".62" fill="#3b2417"/><circle cx="1.8" cy="1" r=".62" fill="#3b2417"/>
+            <path d="M-1.3 2.700c.8.7 1.8.7 2.6 0" stroke="#9a4a2c" stroke-width=".7" stroke-linecap="round" fill="none"/>
+        </g></g>
+        <g transform="translate(23.8 14) scale(.82)"><g class="gcq-np-kid-c">
+            <path d="M-6.6 13c0-4.4 2.7-7.2 6.6-7.2s6.6 2.8 6.6 7.2v1.2h-13.2Z" fill="#2563eb"/>
+            <path d="M-6.6 13c0-4.4 2.7-7.2 6.6-7.2v8.4h-6.6Z" fill="#60a5fa"/>
+            <circle cx="0" cy="0" r="5.2" fill="#fbe0c3"/>
+            <path d="M-5.4.6C-5.9-3.6-3.4-6 .2-6s5.9 2.6 5.2 6.6c-.9-1.8-2-2.8-3.5-3.2-2.2.9-5 .8-7.3 3.2Z" fill="#f59e0b"/>
+            <circle cx="-1.8" cy="1" r=".62" fill="#3b2417"/><circle cx="1.8" cy="1" r=".62" fill="#3b2417"/>
+            <path d="M-1.3 2.700c.8.7 1.8.7 2.6 0" stroke="#9a4a2c" stroke-width=".7" stroke-linecap="round" fill="none"/>
+        </g></g>
+        <g transform="translate(16 13.4) scale(1.04)"><g class="gcq-np-kid-a">
+            <path d="M-6.6 13c0-4.4 2.7-7.2 6.6-7.2s6.6 2.8 6.6 7.2v1.2h-13.2Z" fill="#a21caf"/>
+            <path d="M-6.6 13c0-4.4 2.7-7.2 6.6-7.2v8.4h-6.6Z" fill="#e879f9"/>
+            <circle cx="0" cy="0" r="5.2" fill="#f5c499"/>
+            <path d="M-5.4.6C-5.9-3.6-3.4-6 .2-6s5.9 2.6 5.2 6.6c-.9-1.8-2-2.8-3.5-3.2-2.2.9-5 .8-7.3 3.2Z" fill="#44220f"/>
+            <circle cx="-1.8" cy="1" r=".62" fill="#3b2417"/><circle cx="1.8" cy="1" r=".62" fill="#3b2417"/>
+            <path d="M-1.3 2.700c.8.7 1.8.7 2.6 0" stroke="#9a4a2c" stroke-width=".7" stroke-linecap="round" fill="none"/>
+        </g></g>`,
+
+    // ── Settings: the header's own golden wheel ──────────────────────────────
+    'options-tab': `<g transform="scale(1.3333)">${HEADER_ICON_GEAR.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`,
+
+    // ── The phone's More button: a compass ───────────────────────────────────
+    more: `
+        <circle cx="16" cy="16.8" r="13" fill="#7c4a12"/>
+        <circle cx="16" cy="16" r="13" fill="#e0a02f"/>
+        <path d="M16 3a13 13 0 0 0 0 26V3Z" fill="#fbd35f"/>
+        <circle cx="16" cy="16" r="10" fill="#312e81"/>
+        <circle cx="16" cy="16" r="9.2" fill="#fffaf0"/>
+        <path d="M16 6.800a9.2 9.2 0 0 1 0 18.400V6.800Z" fill="#e6e4fb"/>
+        <path d="M16 8v2M16 22v2M8 16h2M22 16h2" stroke="#6366f1" stroke-width="1.5" stroke-linecap="round"/>
+        <g transform="rotate(38 16 16)"><g class="gcq-np-needle">
+            <path d="M16 8.400l2.7 7.600h-5.400Z" fill="#e11d48"/>
+            <path d="M16 8.400v7.600h-2.700Z" fill="#fb7185"/>
+            <path d="M16 23.600l2.7-7.600h-5.400Z" fill="#4f46e5"/>
+            <path d="M16 23.600v-7.600h-2.700Z" fill="#818cf8"/>
+        </g></g>
+        <circle cx="16" cy="16" r="1.6" fill="#fde047"/>`
 });
 
 /** Render a standalone `<svg>` for a bottom-nav tab id (or Tab Cloud badge). */

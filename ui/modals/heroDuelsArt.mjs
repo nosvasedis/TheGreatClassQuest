@@ -6,6 +6,7 @@
 // (no thick comic-ink outlines and no SVG filters/blurs). The arena is split into layers so only small,
 // separate pieces move (the front row of the crowd, clouds, stars, bunting): each layer is painted once
 // and the animations are transform/opacity only, kind to weak classroom laptops.
+import { teamIconGroup } from '../teamIcons.mjs';
 
 const W = 1600;
 
@@ -257,7 +258,7 @@ function nearLayer(banners) {
             <path d="M0 6 L40 6 L40 120 L0 96Z" fill="#170d33" opacity="0.18"/>
             <path d="M-32 13 L32 13 L32 106 L0 86 L-32 106Z" fill="none" stroke="rgba(255,232,162,0.52)" stroke-width="1.5"/>
             <path d="M-30 14 L30 14 L30 104 L0 84 L-30 104Z" fill="#fff" opacity="0.09"/>
-            <text x="0" y="66" text-anchor="middle" font-size="44">${b.emoji}</text>
+            ${teamIconGroup(b.emoji, { x: -25, y: 21, size: 50 }) || `<text x="0" y="66" text-anchor="middle" font-size="44">${b.emoji}</text>`}
         </g>`;
     }).join('');
     const boxY = bowlY(690, 400, 562);

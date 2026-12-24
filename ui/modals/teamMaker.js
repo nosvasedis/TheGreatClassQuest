@@ -20,6 +20,7 @@ import {
     readClassField, saveClassField, reducedMotion, enterFullscreen, leaveFullscreen
 } from './classTools.js';
 import { openTeamLookEditor, TEAM_LOOKS_EVENT } from './teamLookEditor.js';
+import { teamIconHtml } from '../teamIcons.mjs';
 
 const MODAL_ID = 'team-maker-modal';
 const STAGE_ID = 'team-maker-stage';
@@ -149,7 +150,7 @@ function teamsHtml() {
     if (!ui.teams) {
         const enough = ui.here.size >= MIN_TEAMS;
         return `<div class="tm-empty">
-            <div class="tm-empty__banners" aria-hidden="true">${[0, 1, 2, 3].map((i) => teamBanner(i, looks())).map((b) => `<span style="--c:${b.primary}">${b.emoji}</span>`).join('')}</div>
+            <div class="tm-empty__banners" aria-hidden="true">${[0, 1, 2, 3].map((i) => teamBanner(i, looks())).map((b) => `<span style="--c:${b.primary}">${teamIconHtml(b.emoji)}</span>`).join('')}</div>
             <p>${enough ? 'Choose how many teams and how to mix them, then make the teams.' : 'At least two heroes need to be here to make teams.'}</p>
             <button type="button" class="ct-btn ct-btn--hero" data-tm-make ${enough ? '' : 'disabled'}><i class="fas fa-wand-magic-sparkles"></i> Make teams</button>
         </div>`;
@@ -161,7 +162,7 @@ function teamsHtml() {
         ${described.map((t) => `
             <article class="tm-team" data-tm-team="${t.index}" style="--c:${t.banner.primary};--cd:${t.banner.deep};--cs:${t.banner.soft};--i:${t.index}">
                 <header class="tm-team__banner">
-                    <span class="tm-team__emoji" aria-hidden="true">${t.banner.emoji}</span>
+                    <span class="tm-team__emoji" aria-hidden="true">${teamIconHtml(t.banner.emoji)}</span>
                     <span class="tm-team__name font-title">${esc(t.banner.name)}</span>
                     <button type="button" class="tm-team__rename" data-tm-rename="${t.index}" title="Rename the ${esc(t.banner.short)} or change the icon" aria-label="Rename this team"><i class="fas fa-pen"></i></button>
                     <span class="tm-team__count">${t.size}</span>
@@ -282,7 +283,7 @@ export function showTeamsStage(classId, teams) {
         <div class="tm-stage__grid" style="--tm-cols:${cols};--tm-grid-rows:${Math.ceil(described.length / cols)};--tm-rows:${Math.max(3, ...described.map((t) => t.size))}">
             ${described.map((t) => `
                 <section class="tm-stage__team" style="--c:${t.banner.primary};--cd:${t.banner.deep};--cs:${t.banner.soft};--i:${t.index}">
-                    <header><span class="tm-stage__emoji" aria-hidden="true">${t.banner.emoji}</span><span class="font-title">${esc(t.banner.name)}</span></header>
+                    <header><span class="tm-stage__emoji" aria-hidden="true">${teamIconHtml(t.banner.emoji)}</span><span class="font-title">${esc(t.banner.name)}</span></header>
                     <ul>${t.ids.map((id) => {
                         const h = byId.get(id);
                         return h ? `<li>${faceHtml(h, 'ct-face ct-face--lg')}<span>${esc(h.first)}</span></li>` : '';

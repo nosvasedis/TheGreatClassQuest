@@ -344,6 +344,7 @@
     font-size: 0.85rem;
     line-height: 1;
 }
+.bp-chip--audience .bp-chip__seal .gcq-tico { width: 1.15rem; height: 1.15rem; display: block; }
 .bp-chip--audience small { font-weight: 500; font-size: 0.79rem; opacity: 0.72; }
 .bp-chip--audience.is-picked { background: var(--bp-seal-ink, var(--bp-accent)); border-color: var(--bp-seal-ink, var(--bp-accent)); }
 .bp-heroes {

@@ -9,6 +9,7 @@
 import '../styles/tab_cloud.css';
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
 import { CLOUD_TIMES, cloudLayers, cloudPaints, cloudShape, enterMove, openMove } from './tabCloudCore.mjs';
+import { navIconSvg } from './navIcons.mjs';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /** After the next frame has been laid out and painted, not merely asked for. */
@@ -236,7 +237,12 @@ function tint(cloud, tabId) {
         ctx.globalCompositeOperation = 'destination-in';
         ctx.drawImage(grey, 0, 0);
     }
-    cloud.badge.firstChild.className = `fas ${icon}`;
+    const customSvg = navIconSvg(tabId, { className: 'gcq-nico tab-cloud__svg' });
+    if (customSvg) {
+        cloud.badge.innerHTML = customSvg;
+    } else {
+        cloud.badge.innerHTML = `<i class="fas ${icon}"></i>`;
+    }
     cloud.badge.style.setProperty('--tab-cloud-ink', paints.full[1]);
 }
 

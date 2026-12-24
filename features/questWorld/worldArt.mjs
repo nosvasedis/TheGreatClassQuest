@@ -14,7 +14,7 @@ import { PORTAL, lanternPositions, REALM_LANDMARKS } from './worldGeometry.mjs';
 
 export const WORLD_SEED = 20261013;
 /** Bump when the land or its light changes, so devices paint it afresh. */
-export const ART_VERSION = 17;
+export const ART_VERSION = 19;
 
 /** A piece drawn in code, to be dressed once its picture is ready. */
 export const propImg = (name, attrs = '') => `<img data-qw-prop="${name}" alt="" draggable="false" decoding="async"${attrs}>`;

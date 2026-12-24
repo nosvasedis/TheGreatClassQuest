@@ -13,6 +13,8 @@ import { buildLandPlan } from './landPlan.mjs';
 import { MAT, Mesh, VERTEX_BYTES, seeded } from './meshKit.mjs';
 import { SPRITES, cloudPuffs } from './landSprites.mjs';
 import { SKY_SPRITES } from './skySprites.mjs';
+import { AETHER_FS, RIVER_POINTS } from './skyShaders.js';
+import { RINGED_WORLD, SKY_LIGHTS, riverPoints } from '../skyScape.mjs';
 import {
     AO_FS, AURORA_FS, BLUR_FS, CLOUD_FS, FINISH_FS, INK_FS, LIGHT_FS, MATERIAL_FS, MATERIAL_VS, MAX_LAMPS, SCREEN_VS, SHADOW_FS
 } from './landShaders.js';
@@ -116,7 +118,7 @@ export function createLandRenderer({ canvas = null, marks = null } = {}) {
     const programs = {
         material: program(MATERIAL_VS, MATERIAL_FS), shadow: program(MATERIAL_VS, SHADOW_FS), ao: program(SCREEN_VS, AO_FS),
         blur: program(SCREEN_VS, BLUR_FS), light: program(SCREEN_VS, LIGHT_FS), ink: program(SCREEN_VS, INK_FS),
-        finish: program(SCREEN_VS, FINISH_FS), cloud: program(SCREEN_VS, CLOUD_FS), aurora: program(SCREEN_VS, AURORA_FS)
+        finish: program(SCREEN_VS, FINISH_FS), aether: program(SCREEN_VS, AETHER_FS), cloud: program(SCREEN_VS, CLOUD_FS), aurora: program(SCREEN_VS, AURORA_FS)
     };
     let noise = null;
     const use = (name) => {
@@ -378,6 +380,18 @@ export function createLandRenderer({ canvas = null, marks = null } = {}) {
             if (name === 'sky-aurora') {
                 show(1600, 900);
                 use('aurora');
+                screen();
+                return take();
+            }
+            if (name.startsWith('sky-aether-')) {
+                const light = SKY_LIGHTS[name.slice(11)];
+                show(1600, 900);
+                const p = use('aether');
+                const hue = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+                [['uTop', light.top], ['uMid', light.mid], ['uLow', light.low], ['uGlow', light.glow], ['uVeilA', light.veilA], ['uVeilB', light.veilB]].forEach(([u, hex]) => gl.uniform3fv(p.u(u), hue(hex)));
+                gl.uniform1f(p.u('uNight'), light.night);
+                gl.uniform2fv(p.u('uWay'), riverPoints(RIVER_POINTS).flat());
+                gl.uniform4f(p.u('uWorld'), RINGED_WORLD.x, RINGED_WORLD.y, RINGED_WORLD.r, light.world);
                 screen();
                 return take();
             }

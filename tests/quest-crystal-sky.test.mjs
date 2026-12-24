@@ -46,3 +46,10 @@ test('the journey never moves the anchor of the leaning land, and the race keeps
     assert.doesNotMatch(read('features/questWorld/vistaFlight.js'), /transformOrigin/);
     assert.match(read('styles/quest_world.css'), /is-race-ahead[^{]*tqs-way__gold/);
 });
+
+test('the way up waits for a hand near the top, and never shows before the race has ended', () => {
+    const css = read('styles/quest_sky.css');
+    assert.match(css, /is-settled:not\(\.is-near-top\) \.tq-skyward:not\(:focus-visible\) \{ opacity: 0;/);
+    assert.match(css, /@media \(hover: none\) \{\s*\.tq-living-map\.is-settled:not\(\.is-near-top, \.is-race-ahead, \.is-journey-show\)/);
+    assert.match(read('features/worldMap.js'), /classList\.toggle\('is-near-top'/);
+});

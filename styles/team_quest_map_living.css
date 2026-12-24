@@ -787,8 +787,8 @@
     gap: 0.55rem;
 }
 
-/* One set: walnut with a gold rim, like the board above the map. Beyond wears
-   the same rim round the Portal's violet (styles/quest_sky.css). */
+/* One set: walnut with a gold rim, like the board above the map. The two
+   ways to and from the sky are small dots of glass instead (styles/quest_sky.css). */
 .tq-living-map {
     --mb-face: linear-gradient(180deg, #8f4d1f, #5d290b 55%, #451c05);
     --mb-rim: #f2c55c;
@@ -801,8 +801,7 @@
 .tq-icon { display: block; width: 1em; height: 1em; overflow: visible; }
 
 .tq-chronicle-btn,
-.tq-map-replay,
-.tq-landward {
+.tq-map-replay {
     color: var(--mb-ink);
     border: 2px solid var(--mb-edge);
     background: var(--mb-face);

@@ -34,7 +34,9 @@ import { flyVista, runWayLights } from './questWorld/vistaFlight.js';
 import { crystalSkyHtml, crystalSkyInkSvg, skyWayHtml } from './questWorld/crystalSky.mjs';
 
 // The way up to the Crystal Sky sits on the land just left of the Portal.
-const SKYWARD_AT = Object.freeze({ x: PORTAL.x - 118, y: PORTAL.y - 30 });
+const SKYWARD_AT = Object.freeze({ x: PORTAL.x - 104, y: PORTAL.y - 34 });
+/** How much of the map, from its top edge, calls the way up. */
+const NEAR_TOP = 0.28;
 import { CLOUD_PROPS, propImg } from './questWorld/worldArt.mjs';
 import { mountQuestScroll } from './questWorld/questScroll.js';
 import { MAP_ICONS } from './questArt/mapIcons.mjs';
@@ -267,20 +269,18 @@ const textStamp = (text) => {
 const formatReach = (reach) => `${Math.floor(Math.max(0, Number(reach) || 0))}%`;
 
 /**
- * The way up to the Crystal Sky, on the map beside the Portal: shown once a party
- * is past its goal, with the crests of the parties up there.
+ * The way up to the Crystal Sky, a small dot of glass beside the Portal: there once a party
+ * is past its goal, and seen when the hand reaches the top of the map (`is-near-top`).
  */
 function renderSkywardButton(items) {
     const up = items.filter((item) => item.beyond).sort((a, b) => b.reach - a.reach);
     if (!up.length) return '';
-    const crests = up.slice(0, 3).map((item) => `<span class="tq-skyward__crest${item.isMine ? ' is-mine' : ''}">${escapeMapHtml(item.c.logo || '📚')}</span>`).join('');
-    const more = up.length > 3 ? `<span class="tq-skyward__crest tq-skyward__crest--more">+${up.length - 3}</span>` : '';
     const names = up.map((item) => `${item.c.name || 'Class'} ${formatReach(item.reach)}`).join(', ');
     return `
-        <button type="button" class="tq-skyward" data-sky-go="up" style="left:${((SKYWARD_AT.x / MAP_VIEWBOX_WIDTH) * 100).toFixed(3)}%;top:${((SKYWARD_AT.y / MAP_VIEWBOX_HEIGHT) * 100).toFixed(3)}%"
+        <button type="button" class="tq-skygo tq-skyward" data-sky-go="up" style="left:${((SKYWARD_AT.x / MAP_VIEWBOX_WIDTH) * 100).toFixed(3)}%;top:${((SKYWARD_AT.y / MAP_VIEWBOX_HEIGHT) * 100).toFixed(3)}%"
                 aria-label="Rise to the Crystal Sky, beyond the Portal: ${escapeMapHtml(names)}">
-            <span class="tq-skyward__orb" aria-hidden="true"><i></i>${MAP_ICONS.up}</span>
-            <span class="tq-skyward__more" aria-hidden="true"><span class="tq-skyward__label">Beyond</span><span class="tq-skyward__crests">${crests}${more}</span></span>
+            <span class="tq-skygo__dot" aria-hidden="true">${MAP_ICONS.up}</span>
+            <span class="tq-skygo__word" aria-hidden="true">Beyond</span>
         </button>`;
 }
 
@@ -471,8 +471,9 @@ export function generateLeagueMapHtml(classes, options = {}) {
             <div class="tq-skyrealm" data-sky-realm>
                 ${crystalSkyHtml({ vortexSrc: PORTAL_SWIRL.open, wayHtml: parts.skyWayHtml })}
                 <div class="tq-class-token-layer tq-sky-tokens" data-sky-tokens>${parts.skyTokensHtml}</div>
-                <button type="button" class="tq-landward" data-sky-go="down" aria-label="Back down to the map">
-                    <span class="tq-landward__chevron" aria-hidden="true">${MAP_ICONS.down}</span><span>Back to the map</span>
+                <button type="button" class="tq-skygo tq-landward" data-sky-go="down" aria-label="Back to the map">
+                    <span class="tq-skygo__dot" aria-hidden="true">${MAP_ICONS.down}</span>
+                    <span class="tq-skygo__word" aria-hidden="true">Back to the map</span>
                 </button>
             </div>
 
@@ -2008,6 +2009,21 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
     });
 
     // The way up beside the Portal, and the way back down from the sky.
+    // The way up shows itself only to a hand near the top of the map.
+    const nearTop = (near) => { if (root.classList.contains('is-near-top') !== near) root.classList.toggle('is-near-top', near); };
+    let nearTopTimer = 0;
+    ['pointermove', 'pointerdown'].forEach((type) => on(root, type, (event) => {
+        if (!hasSky || view === 'sky') return;
+        clearTimeout(nearTopTimer);
+        const box = root.getBoundingClientRect();
+        nearTop(event.clientY - box.top < box.height * NEAR_TOP);
+    }, { passive: true }));
+    on(root, 'pointerleave', (event) => {
+        clearTimeout(nearTopTimer);
+        // A finger leaves at once: it gets the time to come back and press.
+        if (event.pointerType === 'mouse') nearTop(false);
+        else nearTopTimer = later(() => nearTop(false), 4000);
+    });
     root.querySelectorAll('[data-sky-go]').forEach((button) => {
         // A hand on its way to the button is time enough to get the other view ready.
         on(button, 'pointerenter', () => root.classList.add('is-vista-ready'));

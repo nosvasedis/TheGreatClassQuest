@@ -14,6 +14,7 @@ import { buildVillageHeroesHtml, buildClassVirtueHtml } from './homePartyCard.mj
 import { buildRoadPlaqueHtml } from './homeQuestRoadCard.mjs';
 import { planHome, foldHtml, clearViewHtml, moreNotesHtml, sceneAttrs, weighNote, hangNotes, wakeFolds } from './homeFolds.js';
 import { NOTE_WEIGHT } from './homeDirector.mjs';
+import { classLogoHtml } from '../ui/classLogoRender.js';
 import { turnStoryPage } from './homeStoryPage.js';
 import { villageLessonsHtml, buntingHtml, VILLAGE_ROOM } from './homeVillage.mjs';
 import { nextStepHtml, schoolMedalsHtml, toolEdgesHtml, raceCardHtml, storyCardHtml, isLongStory, soonCardHtml, homeworkPageHtml, awardStarsTool, allLessonsHtml, dayTaleHtml } from './homeVillageView.mjs';
@@ -569,7 +570,7 @@ function getLayout(theme, parts) {
     return homePageHtml({
         ...parts,
         part: theme.dayPart, greeting: currentHomeGreeting(), landHtml: land, earthHtml: earth,
-        ringHtml: getDayRingEmblemHtml(escapeHtml(logo)), ribbonHtml: greetingRibbonHtml(),
+        ringHtml: getDayRingEmblemHtml(classLogoHtml(logo)), ribbonHtml: greetingRibbonHtml(),
         sceneAttrs: sceneAttrs(), sideExtra: moreNotesHtml,
         weatherHtml: `<div class="hv-side__top" data-morph-key="side-top">${clearViewHtml()}${foldHtml('weather', getWeatherCardHtml(theme, theme.sky, { reading: theme.reading, sun: theme.sun }))}</div>`,
         notesHtml: getReminderPills(classId, { dayName: parts.dayName })

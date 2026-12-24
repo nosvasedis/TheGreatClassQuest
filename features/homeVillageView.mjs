@@ -5,6 +5,7 @@
 import { escapeHtml as esc } from '../utils/html.mjs';
 import { formatCount } from './homeSchoolFacts.mjs';
 import { charmHtml } from './homeCharms.mjs';
+import { classLogoHtml } from '../ui/classLogoRender.js';
 
 const STEP_CHARM = { now: 'lantern', next: 'hourglass', tell: 'quill', done: 'crown', rest: 'cottage', before: 'hourglass', roll: 'lantern', stars: 'star' };
 
@@ -13,7 +14,7 @@ export function nextStepHtml(step, classId = '') {
     if (!step) return '';
     const cls = step.cls;
     const words = cls
-        ? `<b><span aria-hidden="true">${esc(cls.logo || '📚')}</span> ${esc(cls.name)}</b><small>${esc(step.lead)}${step.detail ? ` · ${esc(step.detail)}` : ''}</small>`
+        ? `<b><span aria-hidden="true">${classLogoHtml(cls.logo || '📚')}</span> ${esc(cls.name)}</b><small>${esc(step.lead)}${step.detail ? ` · ${esc(step.detail)}` : ''}</small>`
         : `<b>${esc(step.lead)}</b>${step.detail ? `<small>${esc(step.detail)}</small>` : ''}`;
     return `<div class="hv-next${step.button ? '' : ' is-plain'}" data-morph-key="next" data-step="${esc(step.kind)}">${charmHtml(STEP_CHARM[step.kind] || 'star')}<p class="hv-next__words">${words}</p>${step.button
         ? `<button type="button" class="hv-next__go shortcut-action-btn" data-action="open-${esc(step.act)}" data-id="${esc(cls?.id || classId)}">${esc(step.button)}</button>` : ''}</div>`;
@@ -73,7 +74,7 @@ const cardScene = (landHtml) => (landHtml ? `<div class="hv-card__scene" aria-hi
 export function raceCardHtml(rows, { landHtml = '' } = {}) {
     const body = rows.length ? `<ol class="hv-race">${rows.map((r) => `
         <li class="${r.mine ? 'is-mine' : ''}${r.percent >= 100 ? ' is-home' : ''}"><span class="hv-race__place" data-place="${r.place}">${r.place}</span><span class="hv-race__name">${esc(r.name)}${r.mine ? '<small>yours</small>' : ''}</span><b>${r.percent}%</b>
-            <span class="hv-track" style="--share:${Math.min(1, r.percent / 100).toFixed(3)}" aria-hidden="true"><span class="hv-bar"><i></i></span><span class="hv-track__run"><span class="hv-track__rider">${esc(r.logo || '📚')}</span></span>${charmHtml('castle', { cls: 'hv-track__end' })}</span></li>`).join('')}</ol>`
+            <span class="hv-track" style="--share:${Math.min(1, r.percent / 100).toFixed(3)}" aria-hidden="true"><span class="hv-bar"><i></i></span><span class="hv-track__run"><span class="hv-track__rider">${classLogoHtml(r.logo || '📚')}</span></span>${charmHtml('castle', { cls: 'hv-track__end' })}</span></li>`).join('')}</ol>`
         : '<p class="hv-card__quiet">The race starts with the first stars of the month.</p>';
     return `<section class="hv-card hv-card--race">${cardScene(landHtml)}${ribbonTitle('castle', 'The race to the castle')}<div class="hv-card__body">${body}</div></section>`;
 }
@@ -94,7 +95,7 @@ export function storyCardHtml(story, textHtml = '', { landHtml = '', open = fals
     const picture = diaryPicture(log);
     const long = isLongStory(textHtml);
     return `<section class="hv-card hv-card--story${open ? ' is-told' : ''}">${picture ? `<div class="hv-card__scene hv-card__scene--photo" aria-hidden="true"><img src="${esc(picture)}" alt="" loading="lazy" decoding="async"></div>` : cardScene(landHtml)}${ribbonTitle('book', "This week's story")}
-        <div class="hv-card__body"><p class="hv-card__by"><span aria-hidden="true">${esc(cls.logo || '📚')}</span> ${esc(cls.name)} · ${esc(date.toLocaleDateString('en-GB', { weekday: 'long' }))}</p>
+        <div class="hv-card__body"><p class="hv-card__by"><span aria-hidden="true">${classLogoHtml(cls.logo || '📚')}</span> ${esc(cls.name)} · ${esc(date.toLocaleDateString('en-GB', { weekday: 'long' }))}</p>
         <div class="hv-story${long ? ' is-long' : ''}" id="home-story" data-dt="home:${esc(log.id)}">${textHtml}</div>${long ? `<button type="button" class="hv-story__more" data-home-story aria-controls="home-story" aria-expanded="${open}">${open ? 'Fold the page' : 'Read the whole page'}</button>` : ''}</div></section>`;
 }
 
@@ -127,7 +128,7 @@ export function soonCardHtml(items, now = new Date()) {
 /** Every lesson of a very full day, when the village has more lessons than houses. */
 export function allLessonsHtml(rows, mineIds) {
     return `<section class="hv-card hv-card--lessons" id="home-all-lessons" tabindex="-1">${ribbonTitle('cottage', "All of today's lessons")}<div class="hv-card__body hv-lessons">${rows.map(({ cls: c, status, label }) => `
-        <button type="button" class="hv-lesson schedule-class-peek-btn is-${status}${mineIds.has(c.id) ? ' is-mine' : ''}" data-id="${esc(c.id)}"><b>${esc(c.timeStart || 'Today')}</b><span><span aria-hidden="true">${esc(c.logo || '📚')}</span> ${esc(c.name)}</span><small>${esc(label || c.createdBy?.name || '')}</small></button>`).join('')}</div></section>`;
+        <button type="button" class="hv-lesson schedule-class-peek-btn is-${status}${mineIds.has(c.id) ? ' is-mine' : ''}" data-id="${esc(c.id)}"><b>${esc(c.timeStart || 'Today')}</b><span><span aria-hidden="true">${classLogoHtml(c.logo || '📚')}</span> ${esc(c.name)}</span><small>${esc(label || c.createdBy?.name || '')}</small></button>`).join('')}</div></section>`;
 }
 
 /** The few words of a special day or a day without lessons; its name hangs over the village (homeVillage.mjs#buntingHtml). */
@@ -162,6 +163,6 @@ export function phoneLessonsHtml(rows, mineIds, activeId = '') {
         const mine = mineIds.has(c.id);
         const when = status === 'now' ? `now · ${label}` : status === 'past' ? 'done' : next ? label : '';
         return `<button type="button" class="hv-sign is-${status}${mine ? ' is-mine' : ''}${c.id === activeId ? ' is-here' : ''}" ${mine ? 'data-m-quick-class' : 'data-m-peek-class'}="${esc(c.id)}">
-            <b class="hv-plate__at">${esc(c.timeStart || 'Today')}</b><span class="hv-sign__name"><span aria-hidden="true">${esc(c.logo || '📚')}</span> ${esc(c.name)}</span><span class="hv-sign__time">${esc([mine ? 'with you' : `with ${c.createdBy?.name || 'a colleague'}`, when].filter(Boolean).join(' · '))}</span>${status === 'now' ? `<span class="hv-bar" aria-hidden="true"><i style="--share:${progress.toFixed(3)}"></i></span>` : ''}</button>`;
+            <b class="hv-plate__at">${esc(c.timeStart || 'Today')}</b><span class="hv-sign__name"><span aria-hidden="true">${classLogoHtml(c.logo || '📚')}</span> ${esc(c.name)}</span><span class="hv-sign__time">${esc([mine ? 'with you' : `with ${c.createdBy?.name || 'a colleague'}`, when].filter(Boolean).join(' · '))}</span>${status === 'now' ? `<span class="hv-bar" aria-hidden="true"><i style="--share:${progress.toFixed(3)}"></i></span>` : ''}</button>`;
     }).join('')}</div></section>`;
 }

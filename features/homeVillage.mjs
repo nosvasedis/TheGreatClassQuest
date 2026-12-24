@@ -3,6 +3,7 @@
 // (features/homeScene.js brings it to life). Pictures: tools/home-art/render.mjs.
 import { escapeHtml as esc } from '../utils/html.mjs';
 import { VILLAGE_MAP } from './homeVillageMap.mjs';
+import { classLogoHtml } from '../ui/classLogoRender.js';
 
 const LOOKS = ['january', 'february', 'march', 'april', 'may', 'june', 'summer', 'summer', 'september', 'october', 'november', 'december'];
 const LIGHTS = { dawn: 'golden', day: 'day', golden: 'golden', twilight: 'night', night: 'night' };
@@ -60,7 +61,7 @@ export function lessonSignHtml({ row, x, y, house }, { mine = false, index = 0 }
     const words = `${c.name}, ${time}${mine ? ', with you' : `, with ${who}`}. See the class list`;
     return `<button type="button" class="hv-sign schedule-class-peek-btn is-${row.status}${mine ? ' is-mine' : ''}${row.next ? ' is-next' : ''}" data-id="${esc(c.id)}" data-house="${house}"
         style="left:${x}%;--y:${y};--i:${index}" aria-label="${esc(words)}" title="${esc(mine ? `${c.name}, with you` : `${c.name}, with ${who}`)}">
-        <span class="hv-sign__name"><span aria-hidden="true">${esc(c.logo || '📚')}</span> ${esc(c.name)}</span>
+        <span class="hv-sign__name"><span aria-hidden="true">${classLogoHtml(c.logo || '📚')}</span> ${esc(c.name)}</span>
         <span class="hv-sign__time">${row.status === 'past' ? '<i class="fas fa-check" aria-hidden="true"></i> ' : ''}${esc(time)}${mine && row.status !== 'now' ? ' · with you' : ''}</span>
     </button>`;
 }

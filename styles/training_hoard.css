@@ -1,0 +1,129 @@
+/* The Vanishing Hoard: a great autumn oak, treasures in its hollows, and a magpie that loves
+   shiny things (features/trainingGrounds/hoardView.mjs, places.mjs). */
+
+/* The nest */
+.tg-nest { position: absolute; right: 1.5%; bottom: 3.6rem; width: clamp(9rem, 20%, 16rem); transform-origin: 100% 100%; transition: transform 620ms var(--gcq-ease-out); }
+.tg-nest > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tg-nest > .tg-magpie { width: 78%; margin: 0 0 -17% 6%; transform-origin: 50% 92%; animation: tgh-breathe 3.6s ease-in-out infinite; }
+.tg-nest__twigs { position: relative; }
+.tg-magpie__open, .tg-magpie__loot { opacity: 0; }
+.tg-magpie__head { transform-box: fill-box; transform-origin: 70% 90%; transition: transform 420ms var(--gcq-ease-spring); }
+.tg-stage:is([data-phase="recall"], [data-phase="reveal"], [data-phase="result"]) .tg-nest .tg-magpie__open,
+.tg-swoop .tg-magpie__open, .tg-stage[data-outcome="lose"] .tg-magpie__loot, .tg-swoop .tg-magpie__loot { opacity: 1; }
+.tg-stage:is([data-phase="recall"], [data-phase="reveal"], [data-phase="result"]) .tg-nest .tg-magpie__shut,
+.tg-swoop .tg-magpie__shut { opacity: 0; }
+.tg-stage:is([data-phase="recall"], [data-phase="reveal"]) .tg-nest .tg-magpie__head { transform: rotate(9deg) translateY(-3%); }
+.tg-stage[data-phase="sweep"] .tg-nest > .tg-magpie, .tg-stage[data-phase="sweep"] .tg-snore { visibility: hidden; }
+.tg-stage:is([data-phase="watch"], [data-phase="sweep"], [data-phase="recall"], [data-phase="reveal"]) .tg-nest { transform: scale(0.62); }
+.tg-snore { position: absolute; top: -8%; left: 30%; font-family: var(--gcq-font-title); color: #fff3cf; }
+.tg-snore b { position: absolute; font-size: 1.3rem; font-weight: 400; opacity: 0; animation: tgh-snore 3.6s ease-in-out infinite; }
+.tg-snore b:nth-child(2) { animation-delay: 0.7s; font-size: 1.7rem; }
+.tg-snore b:nth-child(3) { animation-delay: 1.4s; font-size: 2.1rem; }
+.tg-stage:is([data-phase="recall"], [data-phase="reveal"], [data-phase="result"]) .tg-snore { display: none; }
+
+/* Leaves drifting down past the trunk */
+.tg-place__leaves i { position: absolute; top: -6%; left: calc(4% + var(--i) * 14.6%); width: 1.15rem; height: 1.15rem; border-radius: 0 80% 0 80%; background: #ffb53a; animation: tgh-leaf calc(9s + var(--i) * 1.3s) linear calc(var(--i) * -2.7s) infinite; }
+.tg-place__leaves i:nth-child(3n) { background: #e8702a; }
+.tg-place__leaves i:nth-child(3n + 1) { background: #d9512c; }
+
+/* The vault */
+.tg-vault { filter: none; }
+.tg-rune__stone { fill: #4a2018; stroke: #2b0d18; stroke-width: 4; }
+.tg-rune__glyph { fill: none; stroke: #b98a6a; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.tg-rune__glow { fill: #ffd95a; opacity: 0; }
+.tg-rune.is-lit .tg-rune__stone { fill: #ffc53a; }
+.tg-rune.is-lit .tg-rune__glyph { stroke: #6b2a02; }
+.tg-rune.is-lit .tg-rune__glow { opacity: 0.34; }
+.tg-rune.is-new { animation: tgh-rune 900ms var(--gcq-ease-spring) 500ms both; }
+.tg-vault__wheel { transform-origin: 150px 150px; }
+.tg-vault.is-open .tg-vault__wheel { animation: tgh-wheel 1500ms var(--gcq-ease-out) 200ms both; }
+.tg-split--hoard .tg-split__copy { padding-right: clamp(0rem, 9cqw, 6rem); text-shadow: 0 2px 0 rgba(48, 20, 8, 0.55); }
+.tg-split--hoard .tg-foot { flex-wrap: wrap; padding-right: 0; }
+.tg-split--hoard .tg-cta { white-space: nowrap; }
+.tg-split--hoard .tg-foot button { text-shadow: none; }
+
+/* The wall of hollows */
+.tg-watch { display: grid; gap: 1.1rem; }
+.tg-watch__head { display: flex; align-items: center; justify-content: space-between; gap: 1.4rem; text-shadow: 0 2px 0 rgba(48, 20, 8, 0.55); }
+.tg-watch__head .tg-clock__n { text-shadow: none; }
+.tg-watch .tg-foot { justify-content: center; margin-top: 0; }
+.tg-wall { --art: min(calc(38cqw / var(--cols)), calc(9.8rem / var(--rows, 2)), 5.4rem); display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 0.9rem clamp(0.5rem, 1.6cqw, 1.3rem); }
+.tg-niche { display: grid; justify-items: center; align-content: start; min-width: 0; animation: tgh-peek 460ms var(--gcq-ease-spring) calc(80ms + var(--i) * 45ms) both; }
+.tg-niche__hole { position: relative; display: grid; place-items: center; width: min(100%, calc(var(--art) * 1.72)); height: calc(var(--art) * 1.42); border: 5px solid #43200f; border-radius: 48% 52% 46% 54% / 56% 54% 46% 44%; background: radial-gradient(ellipse at 50% 62%, #ffe7a3 0, #f5b44e 34%, #9c4d1b 72%, #5a2810 100%); box-shadow: 0 0 0 4px #b06a35, 0 5px 0 4px #5f3018; }
+.tg-niche:nth-child(even) .tg-niche__hole { border-radius: 54% 46% 52% 48% / 50% 56% 44% 50%; }
+.tg-niche__art { font-size: var(--art); line-height: 1; }
+.tg-niche__art--gem { color: #1f8fb5; font-size: calc(var(--art) * 0.7); }
+.tg-niche__word { position: relative; max-width: 100%; margin-top: -0.45rem; padding: 0.18rem 0.85rem 0.26rem; border: 3px solid #43200f; border-radius: 0.65rem; background: #fff2cf; color: #46210f; font-size: clamp(1.02rem, 2.1cqw, 1.45rem); font-weight: 600; line-height: 1.12; text-align: center; overflow-wrap: anywhere; }
+.has-long-word .tg-niche__word { font-size: clamp(0.92rem, 1.7cqw, 1.15rem); }
+.tg-niche--gap .tg-niche__hole { background: radial-gradient(ellipse at 50% 60%, #5a2a14, #24100a 80%); }
+.tg-niche--gap b { color: #ffcf73; font: 400 calc(var(--art) * 0.8)/1 var(--gcq-font-title); animation: tg-beat 2.2s ease-in-out infinite; }
+.tg-niche.is-answer .tg-niche__hole { box-shadow: 0 0 0 5px #fff2a8, 0 0 0 10px #35b3b8; }
+.tg-niche.is-answer .tg-niche__word { background: #35b3b8; color: #04282c; }
+
+/* The swoop: the bird crosses the whole board on one layer, trailing feathers */
+.tg-watch.is-swept .tg-wall { animation: tgh-dim 1700ms ease-in-out both; }
+.tg-whoosh { font-size: clamp(2.4rem, 6.5cqw, 4.6rem); }
+.tg-swoop { position: absolute; z-index: 4; inset: 8% 0 0; pointer-events: none; animation: tgh-swoop 1650ms cubic-bezier(0.45, 0.05, 0.5, 0.95) both; }
+.tg-swoop .tg-magpie { position: absolute; top: 12%; left: 0; width: 50%; height: auto; overflow: visible; rotate: -8deg; }
+.tg-swoop i { position: absolute; top: calc(22% + (var(--i) * 9%)); left: calc(50% + var(--i) * 6%); width: 2.6rem; height: 0.95rem; border-radius: 100% 0 100% 0; background: #35b3b8; border: 2px solid #1a1838; rotate: calc(var(--i) * 37deg); }
+.tg-swoop i:nth-of-type(even) { background: #4b5a96; }
+
+/* Remembering, then turning the cards */
+.tg-recall { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: center; gap: clamp(1rem, 2.6cqw, 2rem); }
+.tg-wall--beside { --art: min(calc(21cqw / var(--cols)), calc(11.4rem / var(--rows, 3)), 4.3rem); gap: 0.65rem 0.7rem; }
+.tg-wall--beside .tg-niche__word { padding-inline: 0.4rem; font-size: clamp(0.95rem, 1.55cqw, 1.2rem); overflow-wrap: normal; }
+.tg-recall__side > .tg-title, .tg-recall__side > .tg-line { text-shadow: 0 2px 0 rgba(48, 20, 8, 0.55); }
+.tg-recall .tg-say { margin-top: 0.7rem; gap: 0.4rem; }
+.tg-recall .tg-say__bubble { font-size: clamp(1rem, 1.6cqw, 1.2rem); }
+.tg-recall .tg-foot { margin-top: 0.8rem; }
+.tg-recall__side .tg-title { font-size: clamp(1.5rem, 3.1cqw, 2.4rem); }
+.tg-dcards { display: flex; flex-wrap: wrap; gap: 0.9rem; margin-top: 1rem; }
+.tg-dcard { flex: 0 1 12.5rem; perspective: 60rem; animation: tgh-deal 480ms var(--gcq-ease-spring) calc(120ms + var(--i) * 90ms) both; }
+.tg-dcard__turn { position: relative; height: 12.6rem; transform-style: preserve-3d; transition: transform 620ms cubic-bezier(0.3, 1.25, 0.5, 1); }
+.tg-dcard.is-flipped .tg-dcard__turn { transform: rotateY(180deg); }
+.tg-dcard__back, .tg-dcard__face { position: absolute; inset: 0; width: 100%; border: 4px solid #1a1838; border-radius: 1.2rem; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.tg-dcard__back { display: grid; place-items: center; padding: 0; background: radial-gradient(circle at 50% 46%, #6fdcc4 0 24%, transparent 24.5%), repeating-conic-gradient(from 45deg at 50% 46%, #2c3a78 0 11.25deg, #344a94 11.25deg 22.5deg); box-shadow: inset 0 0 0 5px #35b3b8, 0 6px 0 #1a1838; cursor: pointer; }
+.tg-dcard__back b { color: #14224e; font: 400 2.5rem/1 var(--gcq-font-title); translate: 0 -8%; }
+.tg-dcard__back:disabled { cursor: default; }
+.tg-dcard__back:not(:disabled) { animation: tgh-ready 2s ease-in-out infinite; }
+.tg-dcard__face { display: grid; justify-items: center; align-content: center; gap: 0.35rem; padding: 0.6rem; background: #fff8e6; color: #46210f; box-shadow: inset 0 0 0 5px #ffd35c, 0 6px 0 #1a1838; transform: rotateY(180deg); text-align: center; }
+.tg-dcard__art { font-size: 3.7rem; line-height: 1; }
+.tg-dcard__art--gem { color: #1f8fb5; font-size: 3rem; }
+.tg-dcard__word { font: 400 1.4rem/1.05 var(--gcq-font-title); overflow-wrap: anywhere; }
+.tg-dcard__ask { display: grid; gap: 0.35rem; width: 100%; }
+.tg-mark { min-height: 2.3rem; border: 2.5px solid; border-radius: 0.75rem; background: #fff; font: 600 1rem/1.1 var(--gcq-font-display); cursor: pointer; transition: transform var(--gcq-dur-fast) ease; }
+.tg-mark:hover { transform: scale(1.04); }
+.tg-mark--yes { background: #1c7f4d; border-color: #0c4f2d; color: #fff; }
+.tg-mark--no { border-color: #b4384a; color: #96233a; }
+.tg-dcard__verdict { padding: 0.35rem 0.95rem; border-radius: 1rem; background: #1c7f4d; color: #fff; font-weight: 600; font-size: 1.1rem; animation: tg-pop 460ms var(--gcq-ease-spring) both; }
+.tg-dcard.is-missed .tg-dcard__verdict { background: #a32c40; }
+.tg-kept { width: min(100%, 24rem); padding: 1.2rem; border-radius: 1.6rem; background: rgba(48, 20, 8, 0.5); }
+.tg-kept .tg-wall { --art: 4.6rem; }
+.is-picture-first .tg-wall { --art: min(calc(46cqw / var(--cols)), calc(12rem / var(--rows, 2)), 6.6rem); }
+.is-picture-first .tg-wall--beside { --art: min(calc(24cqw / var(--cols)), calc(13rem / var(--rows, 3)), 5.4rem); }
+.is-picture-first .tg-dcard__art { font-size: 4.9rem; }
+
+@container tgstage (max-width: 760px) {
+    .tg-recall { grid-template-columns: minmax(0, 1fr); }
+    .tg-watch__head { flex-direction: column; align-items: stretch; text-align: center; gap: 0.8rem; }
+    .tg-wall:not(.tg-wall--beside) { --cols: 3 !important; }
+    .tg-wall { --art: min(15cqw, 4.4rem); }
+    .tg-wall--beside { --art: min(calc(36cqw / var(--cols)), 4rem); }
+    .tg-kept .tg-wall { --cols: 2 !important; --art: 3.6rem; }
+    .tg-recall__side { text-align: center; }
+    .tg-dcards { justify-content: center; }
+    .tg-dcard { flex-basis: 9.6rem; }
+    .tg-split--hoard .tg-split__copy, .tg-split--hoard .tg-foot { padding-right: 0; }
+    .tg-nest { opacity: 0; }
+}
+
+@keyframes tgh-breathe { 50% { transform: scale(1.025, 1.05); } }
+@keyframes tgh-snore { 0% { opacity: 0; transform: translate(0, 0) scale(0.6); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(-2.4rem, -3.6rem) scale(1.1) rotate(-14deg); } }
+@keyframes tgh-leaf { from { transform: translate(0, 0) rotate(0); } 50% { transform: translate(3.4rem, 22rem) rotate(220deg); } to { transform: translate(-1rem, 46rem) rotate(430deg); } }
+@keyframes tgh-rune { 0% { transform: scale(0.2); opacity: 0; } 60% { transform: scale(1.45); opacity: 1; } }
+@keyframes tgh-wheel { from { transform: rotate(-200deg); } }
+@keyframes tgh-peek { from { opacity: 0; transform: scale(0.7); } }
+@keyframes tgh-dim { 40%, 65% { opacity: 0.25; } }
+@keyframes tgh-swoop { from { transform: translate(105%, -26%); } 50% { transform: translate(18%, 14%); } to { transform: translate(-110%, -34%); } }
+@keyframes tgh-deal { from { opacity: 0; transform: translateY(2.4rem) rotate(6deg); } }
+@keyframes tgh-ready { 50% { transform: translateY(-0.4rem); } }

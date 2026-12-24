@@ -1,7 +1,7 @@
 /**
  * Training Grounds: the four skill games that share one tab.
  *   story   Story Weavers         Creativity   (features/storyWeaver.js)
- *   hoard   The Vanishing Hoard   Focus        a dragon's-treasure memory game
+ *   hoard   The Vanishing Hoard   Focus        the magpie's memory game
  *   map     The Torn Map          Teamwork     each group holds one clue to a riddle
  *   council The Round Table       Respect      a council with a Speaking Stone and the Echo Rule
  *
@@ -31,8 +31,8 @@ export const TRAINING_GAMES = Object.freeze({
     }),
     hoard: Object.freeze({
         key: 'hoard', reason: 'vanishing_hoard', skill: 'focus', skillLabel: 'Focus',
-        name: 'The Vanishing Hoard', short: 'Hoard', icon: 'fa-eye', emoji: '🐉',
-        tagline: 'Watch the hoard. Spot what the dragon changed.',
+        name: 'The Vanishing Hoard', short: 'Hoard', icon: 'fa-eye', emoji: '💎',
+        tagline: 'Watch the hoard. Spot what the magpie changed.',
         keepsake: 'vault', pieces: 8
     }),
     map: Object.freeze({
@@ -319,7 +319,7 @@ function treasurePool(content, league, { themeId = '', lessonWords = [], rng = M
  *   treasures  what the class watches (ids t0…)
  *   extras     intruders that sneak in (ids x0…, intruder mode only)
  *   answerIds  what the class must name
- *   after      the hoard after the dragon: gaps for vanished treasures (or a shuffled remainder),
+ *   after      the hoard after the magpie: gaps for vanished treasures (or a shuffled remainder),
  *              intruders slipped in, or two treasures swapped
  */
 export function buildHoard(content, league, level, { mode = 'vanish', themeId = '', rng = Math.random, lessonWords = [] } = {}) {

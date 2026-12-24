@@ -1,6 +1,7 @@
 // /features/storyWeaver.js
 
 // --- IMPORTS ---
+import '../styles/training_grounds.css';
 import '../styles/story.css';
 import { quietly } from '../utils/runtimeMetrics.js';
 import { db, auth, doc, getDocs, collection, query, orderBy, setDoc, updateDoc, writeBatch, runTransaction, serverTimestamp, increment, limit, onSnapshot } from '../firebase.js';
@@ -19,7 +20,8 @@ import { loadPdfTools } from '../utils/lazyLibraries.js';
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
 import {
     countWords, deriveStoryPages, escapeHtml, highlightWord, milestoneHtml, sentenceUsesWord,
-    shelfBookHtml, shelfEmptyHtml, storyThreadHtml
+    shelfBookHtml, shelfEmptyHtml, storyThreadHtml,
+    lastPageHtml, libraryBookHtml, libraryEmptyHtml
 } from './storyWeaverView.js';
 import { knotsHtml } from './trainingGroundsView.mjs';
 import { PUBLIC_DATA_PATH } from '../utils/tenant.mjs';
@@ -130,6 +132,10 @@ export function handleStoryWeaversClassSelect() {
     } else {
         mainContent.classList.add('hidden');
         placeholder.classList.remove('hidden');
+        const sub = document.getElementById('sw-stage-sub');
+        if (sub) sub.textContent = 'The open book shows the latest page of your class story.';
+        const milestone = document.getElementById('sw-milestone');
+        if (milestone) milestone.innerHTML = '';
     }
 
     import('../db/listeners.js')
@@ -205,7 +211,7 @@ function renderStoryWeaversUI(classId) {
     const tabKnots = document.querySelector('#tg-tabs [data-tg-knots="story"]');
     if (tabKnots) {
         tabKnots.innerHTML = knotsHtml(pages.length);
-        tabKnots.closest('.tg-tab')?.classList.toggle('is-star-next', pages.length % 2 === 1);
+        tabKnots.closest('.tg-gate')?.classList.toggle('is-star-next', pages.length % 2 === 1);
     }
 
     const readBtn = document.getElementById('story-weavers-read-btn');
@@ -368,7 +374,7 @@ function renderWordChoices(choices, { source = '' } = {}) {
     box.innerHTML = `<p class="sw-word-choices__label">${source === 'ai' ? '<i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> The Chronicler suggests' : '<i class="fas fa-dice" aria-hidden="true"></i> From the word bank'} <span>Tap one to seal it</span></p>
         <div class="sw-word-choices__row">${choices.map((choice, index) => `
             <button type="button" class="sw-word-card" data-word-choice="${escapeHtml(choice.word)}" style="--i:${index}">
-                <span class="sw-word-card__word">${escapeHtml(choice.word)}</span>
+                ${choice.picture ? `<span class="sw-word-card__picture" aria-hidden="true">${escapeHtml(choice.picture)}</span>` : ''}<span class="sw-word-card__word">${escapeHtml(choice.word)}</span>
                 ${choice.kind ? `<span class="sw-word-card__kind sw-word-card__kind--${escapeHtml(choice.kind)}">${escapeHtml(choice.kind)}</span>` : ''}
             </button>`).join('')}</div>`;
 }
@@ -556,12 +562,12 @@ export function openStoryInputModal(options = {}) {
     const previous = document.getElementById('story-input-previous');
     if (previous) {
         const last = pages[pages.length - 1];
-        previous.innerHTML = last ? `<span>So far…</span> ${highlightWord(last.sentence, last.word)}` : '';
-        previous.classList.toggle('hidden', !last);
+        previous.innerHTML = lastPageHtml(last, pages.length);
     }
 
     const textarea = document.getElementById('story-input-textarea');
     textarea.value = '';
+    textarea.placeholder = pages.length ? 'And then…' : 'Once upon a time…';
     updateStoryInputMeta();
     modals.showAnimatedModal('story-input-modal');
     loadStoryHelpers()
@@ -1009,14 +1015,14 @@ function renderArchiveSurface({ listEl, searchEl, sortEl, stories, selectedClass
     const visibleStories = typeof limit === 'number' ? filtered.slice(0, limit) : filtered;
 
     if (stories.length === 0) {
-        listEl.innerHTML = `<div class="sw-library-empty"><i class="fas fa-book" aria-hidden="true"></i><p>You have no completed storybooks yet. Finish a story to see it here!</p></div>`;
+        listEl.innerHTML = `${libraryEmptyHtml('The shelves are waiting', 'You have no completed storybooks yet. Finish a story to see it here!')}`;
         return;
     }
 
     if (visibleStories.length === 0) {
         listEl.innerHTML = selectedClassId
-            ? `<div class="sw-library-empty"><i class="fas fa-book" aria-hidden="true"></i><p>No storybooks for this class yet.</p></div>`
-            : `<div class="sw-library-empty"><i class="fas fa-magnifying-glass" aria-hidden="true"></i><p>No matching storybooks.</p></div>`;
+            ? libraryEmptyHtml(queryText ? 'No book by that name' : 'No storybooks for this class yet', queryText ? 'Try another word from the title.' : 'Press The End on a finished story and it is bound for this shelf.')
+            : libraryEmptyHtml('No matching storybooks', 'Try another word from the title, or a class name.');
         return;
     }
 
@@ -1026,37 +1032,9 @@ function renderArchiveSurface({ listEl, searchEl, sortEl, stories, selectedClass
         ensureStorybookCover(s.id);
     });
 
-    listEl.innerHTML = visibleStories.map((story, index) => {
-        const title = escapeHtml(story.title || 'Untitled Story');
-        const classLine = escapeHtml(`${story.classLogo || ''} ${story.className || ''}`.trim() || 'Unknown class');
-        const completedDate = story.completedAt?.toDate?.().toLocaleDateString?.() || '';
-        const completedText = completedDate ? `Completed ${escapeHtml(completedDate)}` : 'Completed earlier';
-        const coverUrl = story.coverImageUrl || story.coverImageBase64 || '';
-        const hue = [...String(story.title || '')].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 360;
-
-        const cover = coverUrl
-            ? `<img src="${escapeHtml(coverUrl)}" alt="" loading="lazy" decoding="async" class="story-weavers-archive-cover" />`
-            : `<div class="story-weavers-archive-cover story-weavers-archive-cover--placeholder" aria-hidden="true">
-                    <i class="fas fa-feather-pointed"></i>
-               </div>`;
-
-        return `
-            <button type="button"
-                class="story-weavers-archive-tile view-storybook-btn"
-                data-story-id="${escapeHtml(story.id)}" style="--hue:${hue};--i:${index}"
-                aria-label="Open storybook: ${title}">
-                <div class="story-weavers-archive-cover-wrap">
-                    ${cover}
-                    <span class="story-weavers-archive-open" aria-hidden="true"><i class="fas fa-book-open"></i> Read</span>
-                </div>
-                <div class="story-weavers-archive-body">
-                    <div class="story-weavers-archive-title">${title}</div>
-                    <div class="story-weavers-archive-meta">${classLine}</div>
-                    <div class="story-weavers-archive-submeta">${completedText}</div>
-                </div>
-            </button>
-        `;
-    }).join('');
+    listEl.innerHTML = visibleStories.map((story, index) => libraryBookHtml(story, index, {
+        finished: story.completedAt?.toDate?.().toLocaleDateString?.() || ''
+    })).join('');
 }
 
 async function ensureStorybookCover(storyId) {
@@ -1196,10 +1174,14 @@ async function handlePrintStorybook(storyId) {
             } catch (_) {
                 /* ignore */
             }
-            const canvas = await html2canvas(pageEl, canvasOpts);
+            const canvas = await html2canvas(pageEl, {
+                ...canvasOpts,
+                // Only the page being printed is copied; without this every page copies the whole app first.
+                ignoreElements: (el) => !(el.contains(pageEl) || pageEl.contains(el) || document.head.contains(el))
+            });
             const imgData = canvas.toDataURL('image/png');
             if (i > 0) pdf.addPage([800, 600], 'landscape');
-            pdf.addImage(imgData, 'PNG', 0, 0, 800, 600);
+            pdf.addImage(imgData, 'PNG', 0, 0, 800, 600, undefined, 'FAST');
         }
 
         pdf.save(`${story.title}_Storybook.pdf`);

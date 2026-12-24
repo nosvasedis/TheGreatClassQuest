@@ -1,11 +1,13 @@
 // /features/storyReader.js — the Story Weavers book reader (storybook-viewer-modal).
 // Reads the class's current story and finished storybooks one spread at a time,
 // with page turns, an all-pages view, and narration that turns the pages by itself.
+import '../styles/training_grounds.css';
 import '../styles/story.css';
 import * as modals from '../ui/modals/index.js';
 import { showToast } from '../ui/effects.js';
 import { isSpeaking, speakText, stopSpeech, isTtsSupported } from './tts.js';
-import { readerGridHtml, readerSpreadHtml } from './storyWeaverView.js';
+import { readerGridHtml, readerLeafHtml, readerSpreadHtml } from './storyWeaverView.js';
+import { emblemSvg, placeHtml } from './trainingGrounds/places.mjs';
 
 const NARRATE_IDLE = `<i class="fas fa-play-circle mr-2"></i> Narrate Story`;
 const NARRATE_ON = `<i class="fas fa-stop-circle mr-2"></i> Stop Narration`;
@@ -20,6 +22,11 @@ const reader = {
 
 function el(id) {
     return document.getElementById(id);
+}
+
+/** The book has nothing to show yet, is still opening, or could not be opened. */
+function messageHtml(line, mood = '') {
+    return `<div class="sw-reader__empty ${mood}" role="status"><span aria-hidden="true">${emblemSvg('story')}</span><p>${line}</p></div>`;
 }
 
 function isOpen() {
@@ -40,13 +47,21 @@ function render(direction = 0) {
     });
 
     if (!total) {
-        body.innerHTML = `<p class="sw-reader__empty">This story is just beginning!</p>`;
+        body.innerHTML = messageHtml('This story is just beginning!');
     } else if (reader.view === 'grid') {
         body.innerHTML = readerGridHtml(reader.pages);
     } else {
+        const old = direction ? body.querySelector(':scope > .sw-reader-spread') : null;
+        const half = (root, side) => root?.querySelector(`.sw-reader-spread__${side}`)?.outerHTML || '';
+        const [oldLeft, oldRight] = [half(old, 'left'), half(old, 'right')];
         body.innerHTML = readerSpreadHtml(reader.pages[reader.index], reader.index, total);
         const spread = body.firstElementChild;
-        if (spread && direction) spread.classList.add(direction > 0 ? 'is-turning-next' : 'is-turning-prev');
+        if (old && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+            spread.insertAdjacentHTML('beforeend', readerLeafHtml({ oldLeft, oldRight, newLeft: half(spread, 'left'), newRight: half(spread, 'right'), forward: direction > 0 }));
+            const flip = spread.querySelector('.sw-flip');
+            flip.querySelector('.sw-flip__leaf').addEventListener('animationend', () => flip.remove());
+            window.setTimeout(() => flip.remove(), 1400);
+        }
     }
 
     const pos = el('storybook-viewer-pos');
@@ -110,6 +125,7 @@ function narrateFrom(index) {
 function bindOnce() {
     if (reader.bound) return;
     reader.bound = true;
+    el('storybook-viewer-modal')?.querySelector('.sw-reader')?.insertAdjacentHTML('afterbegin', placeHtml('story'));
     el('storybook-viewer-prev')?.addEventListener('click', () => { stopNarration(); goTo(reader.index - 1); });
     el('storybook-viewer-next')?.addEventListener('click', () => { stopNarration(); goTo(reader.index + 1); });
     el('storybook-viewer-modal')?.addEventListener('click', (event) => {
@@ -173,7 +189,7 @@ export function openStoryReader({ eyebrow = 'Storybook', title = '', subtitle = 
     playBtn.onclick = null;
 
     if (!pages) {
-        el('storybook-viewer-content').innerHTML = `<p class="sw-reader__empty"><i class="fas fa-spinner fa-spin mr-2"></i>Loading pages...</p>`;
+        el('storybook-viewer-content').innerHTML = messageHtml('Opening the book…', 'is-loading');
         el('storybook-viewer-pos').textContent = '';
     } else {
         render();
@@ -196,7 +212,7 @@ export function setReaderPages(pages, { onPrint } = {}) {
 }
 
 export function showReaderError(message) {
-    el('storybook-viewer-content').innerHTML = `<p class="sw-reader__empty sw-reader__empty--error">${message}</p>`;
+    el('storybook-viewer-content').innerHTML = messageHtml(message, 'is-error');
 }
 
 function enableNarration() {

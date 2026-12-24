@@ -23,9 +23,12 @@ import {
     councilSettings, councilKindsFor, pickCouncilQuestion, councilVerdict, voteSummary
 } from './trainingGroundsCore.mjs';
 import {
-    knotsHtml, milestoneHtml, noClassHtml, loadingStageHtml, hoardStageHtml, mapStageHtml, councilStageHtml,
-    controlsHtml, controlsNoClassHtml, logHtml, shelfHtml, printableScrapsHtml, howToHtml, sceneHtml
+    knotsHtml, milestoneHtml, noClassHtml, loadingStageHtml, loadFailedHtml, hoardStageHtml, mapStageHtml, councilStageHtml,
+    controlsHtml, controlsNoClassHtml, logHtml, shelfHtml, printableScrapsHtml, howToHtml, placeHtml, emblemSvg
 } from './trainingGroundsView.mjs';
+import { startClock, clockSeconds, clockIsUp, clockNextIn } from './trainingGrounds/roundClock.mjs';
+import { morphInto } from '../utils/domMorph.mjs';
+import { restWhenCovered } from '../utils/restWhenCovered.mjs';
 import { dataPath } from '../utils/tenant.mjs';
 
 const TAB_KEY = 'tg-active-game';
@@ -137,6 +140,8 @@ function hoardMenus(league) {
     };
 }
 
+const clockNow = () => performance.now();
+
 function homeView(gameKey, keep = {}) {
     const s = gameState(gameKey);
     const league = leagueFor();
@@ -198,13 +203,27 @@ export function renderTrainingGrounds() {
     for (const key of ROUND_GAME_KEYS) renderGame(key, { keepStage: true });
 }
 
-/** Each board gets its own place behind it once: the lair, the chart, the hall, the loom. */
+/** Each board gets its painted place once, and every gate its emblem. */
 function addScenery(root) {
-    root.querySelectorAll('[data-tg-board]').forEach((board) => {
-        const stage = board.matches('.sw-stage') ? board : board.querySelector('.tg-stage');
-        if (!stage || stage.querySelector(':scope > .tg-scene')) return;
-        stage.insertAdjacentHTML('afterbegin', sceneHtml(board.dataset.tgBoard));
+    root.querySelectorAll('[data-tg-stage]').forEach((stage) => {
+        if (!stage.querySelector(':scope > .tg-place')) stage.insertAdjacentHTML('afterbegin', placeHtml(stage.dataset.tgStage));
     });
+    root.querySelectorAll('[data-tg-emblem]:empty').forEach((el) => { el.innerHTML = emblemSvg(el.dataset.tgEmblem); });
+    restWhenCovered(root);
+}
+
+/** The header's two plates: how much this class has trained, and which class it is. */
+function renderHeader(storyRounds) {
+    const cls = classData();
+    const total = cls ? storyRounds + ROUND_GAME_KEYS.reduce((n, key) => n + gameState(key).rounds, 0) : 0;
+    const wins = document.getElementById('tg-head-wins');
+    if (wins) wins.textContent = cls ? `${total} ${total === 1 ? 'win' : 'wins'}` : 'Four games';
+    const winsLabel = document.getElementById('tg-head-wins-label');
+    if (winsLabel) winsLabel.textContent = cls ? 'Trained so far' : 'Pick a class first';
+    const name = document.getElementById('tg-head-class');
+    if (name) name.textContent = cls ? (cls.name || 'Your class') : 'No class yet';
+    const logo = document.getElementById('tg-head-logo');
+    if (logo) logo.textContent = cls ? (cls.logo || '🏰') : '🏰';
 }
 
 function showActiveTab() {
@@ -226,8 +245,9 @@ function renderKnots() {
         if (!el) continue;
         const rounds = key === 'story' ? storyRounds : (tg.classId ? gameState(key).rounds : 0);
         el.innerHTML = knotsHtml(rounds);
-        el.closest('.tg-tab')?.classList.toggle('is-star-next', tg.classId !== '' && rounds % 2 === 1);
+        el.closest('.tg-gate')?.classList.toggle('is-star-next', tg.classId !== '' && rounds % 2 === 1);
     }
+    renderHeader(storyRounds);
 }
 
 /** Story Weavers calls this when its page count changes. */
@@ -235,48 +255,96 @@ export function refreshStoryKnots() {
     renderKnots();
 }
 
+/** Turning the cards happens in the picture the class is already looking at. */
+const PICTURE = { reveal: 'recall' };
+const STAGE_HTML = { hoard: hoardStageHtml, map: mapStageHtml, council: councilStageHtml };
+
+/**
+ * Draws the board. Inside a phase only what changed is touched, so nothing the class is looking at
+ * starts its entrance again; a new phase is a new picture. A running clock keeps its own fuse.
+ */
+function drawStage(gameKey, v) {
+    const slotEl = slot(gameKey, 'stage');
+    const html = STAGE_HTML[gameKey]({ ...v, now: clockNow() });
+    const picture = PICTURE[v.phase] || v.phase;
+    const same = (PICTURE[slotEl.dataset.phase] || slotEl.dataset.phase) === picture && slotEl.dataset.classId === tg.classId && slotEl.childElementCount;
+    if (same) {
+        morphInto(slotEl, html, { keep: (from, to) => Boolean(from.dataset?.tgClock) && from.dataset.tgClock === to.dataset?.tgClock });
+    } else {
+        const hadFocus = slotEl.contains(document.activeElement);
+        slotEl.innerHTML = html;
+        if (slotEl.dataset.classId === tg.classId && !isIdle(v)) requestAnimationFrame(() => showWholeStage(slotEl.closest('[data-tg-stage]')));
+        if (hadFocus) (slotEl.querySelector('.tg-cta') || slotEl.querySelector('button:not(:disabled)'))?.focus({ preventScroll: true });
+    }
+    slotEl.dataset.phase = v.phase;
+    slotEl.dataset.classId = tg.classId;
+    const stage = slotEl.closest('[data-tg-stage]');
+    stage.dataset.phase = v.phase;
+    stage.dataset.outcome = v.result ? (v.result.success ? 'win' : 'lose') : '';
+    stage.classList.toggle('is-picture-first', v.league === 'prejunior');
+    // The ship sails on with every piece of the map.
+    if (gameKey === 'map' && !same) stage.style.setProperty('--tg-voyage', String(Math.min(6, v.restored || 0) / 6));
+}
+
+/** A new picture has to be seen whole: the page moves up when part of the board is off the screen. */
+function showWholeStage(stage) {
+    if (activeBoard() || stage.closest('[data-tg-panel]')?.classList.contains('hidden')) return;
+    const box = stage.closest('main')?.getBoundingClientRect() || { top: 0, bottom: window.innerHeight };
+    const rect = stage.getBoundingClientRect();
+    if (rect.top >= box.top && rect.bottom <= box.bottom) return;
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    stage.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+}
+
+function blankStage(gameKey, html, mood) {
+    const slotEl = slot(gameKey, 'stage');
+    slotEl.innerHTML = html;
+    slotEl.dataset.phase = mood;
+    const stage = slotEl.closest('[data-tg-stage]');
+    stage.dataset.phase = mood;
+    stage.dataset.outcome = '';
+}
+
+function openContent(gameKey) {
+    blankStage(gameKey, loadingStageHtml(gameKey), 'loading');
+    slot(gameKey, 'controls').innerHTML = controlsNoClassHtml(true);
+    loadContent()
+        .then(() => { if (tg.classId) renderGame(gameKey); })
+        .catch((error) => {
+            console.error('Training Grounds content failed to load:', error);
+            blankStage(gameKey, loadFailedHtml(gameKey), 'failed');
+            slot(gameKey, 'controls').innerHTML = '';
+        });
+}
+
 function renderGame(gameKey, { keepStage = false } = {}) {
     const stage = slot(gameKey, 'stage');
     if (!stage) return;
-    const chip = panel(gameKey)?.querySelector('[data-tg-class-chip]');
-    const cls = classData();
-    if (chip) {
-        chip.classList.toggle('hidden', !cls);
-        chip.textContent = cls ? `${cls.logo || '🏰'} ${cls.name || ''}` : '';
-    }
     if (!tg.classId) {
-        stage.innerHTML = noClassHtml(gameKey);
+        blankStage(gameKey, noClassHtml(gameKey), 'empty');
         slot(gameKey, 'milestone').innerHTML = '';
         slot(gameKey, 'controls').innerHTML = controlsNoClassHtml();
         slot(gameKey, 'log').innerHTML = logHtml([], false);
         slot(gameKey, 'shelf').innerHTML = shelfHtml(gameKey, [], false);
+        slot(gameKey, 'shelf').dataset.shown = '';
         return;
     }
-    if (!tg.content) {
-        stage.innerHTML = loadingStageHtml(gameKey);
-        slot(gameKey, 'controls').innerHTML = controlsNoClassHtml();
-        loadContent()
-            .then(() => { if (tg.classId) renderGame(gameKey); })
-            .catch((error) => {
-                console.error('Training Grounds content failed to load:', error);
-                showToast('The Training Grounds could not load. Check the connection and try again.', 'error');
-            });
-        return;
-    }
+    if (!tg.content) { openContent(gameKey); return; }
     const v = view(gameKey);
-    // A round in progress keeps its stage (and its timers) when the class document refreshes.
+    // A round in progress keeps its stage (and its clock) when the class document refreshes.
     if (isIdle(v)) tg.views[gameKey] = homeView(gameKey, keepChoices(v));
     const current = tg.views[gameKey];
-    if (!(keepStage && !isIdle(current) && stage.childElementCount)) {
-        stage.innerHTML = gameKey === 'hoard' ? hoardStageHtml(current) : gameKey === 'map' ? mapStageHtml(current) : councilStageHtml(current);
-        stage.dataset.phase = current.phase;
-        stage.dataset.league = current.league || '';
-    }
+    if (!(keepStage && !isIdle(current) && stage.childElementCount && stage.dataset.phase === current.phase)) drawStage(gameKey, current);
     const s = gameState(gameKey);
-    slot(gameKey, 'milestone').innerHTML = milestoneHtml(gameKey, s.rounds, { countedToday: !canCountRound(s, getTodayDateString()) });
-    slot(gameKey, 'controls').innerHTML = controlsHtml(gameKey, current);
-    slot(gameKey, 'log').innerHTML = logHtml(s.log, true);
-    slot(gameKey, 'shelf').innerHTML = shelfHtml(gameKey, s.shelf, true);
+    morphInto(slot(gameKey, 'milestone'), milestoneHtml(gameKey, s.rounds, { countedToday: !canCountRound(s, getTodayDateString()) }));
+    morphInto(slot(gameKey, 'controls'), controlsHtml(gameKey, current));
+    morphInto(slot(gameKey, 'log'), logHtml(s.log, true));
+    const shelf = slot(gameKey, 'shelf');
+    const shelfKey = `${tg.classId}:${s.shelf.length}`;
+    if (shelf.dataset.shown !== shelfKey) {
+        shelf.innerHTML = shelfHtml(gameKey, s.shelf, true);
+        shelf.dataset.shown = shelfKey;
+    }
     if (activeBoard()) fitBoard();
 }
 
@@ -341,7 +409,7 @@ function closeHowTo(restoreFocus = true) {
     document.removeEventListener('keydown', onKey, true);
     el.classList.remove('is-open');
     el.classList.add('is-closing');
-    setTimeout(() => el.remove(), LITE ? 0 : 220);
+    setTimeout(() => el.remove(), 260);
     if (restoreFocus) opener?.focus?.({ preventScroll: true });
 }
 
@@ -424,23 +492,33 @@ function hoardStart() {
     const hoard = buildHoard(c, league, hoardLevel(gameState('hoard')), { mode, themeId: v.themeId, lessonWords });
     tg.views.hoard = {
         ...homeView('hoard', keepChoices(v)),
-        phase: 'watch', hoard, settings: hoard.settings, seconds: hoard.settings.watchSeconds,
+        phase: 'watch', hoard, settings: hoard.settings, clock: startClock(hoard.settings.watchSeconds, clockNow()),
         frames: c.frames[league]?.[mode] || [], marks: {}, flipped: []
     };
     renderGame('hoard');
     playSound('click');
-    let left = hoard.settings.watchSeconds;
-    const tick = setInterval(() => {
-        left -= 1;
-        const el = slot('hoard', 'stage')?.querySelector('[data-tg-countdown]');
-        if (el) el.textContent = String(Math.max(0, left));
-        if (left <= 0) {
-            clearInterval(tick);
-            tg.timers.delete(tick);
-            hoardSweep();
-        }
-    }, 1000);
-    tg.timers.add(tick);
+    runClock('hoard', hoardSweep);
+}
+
+/**
+ * Follows a view's clock: wakes at each new second, writes it, and calls `done` when time is up.
+ * The clock is a finish time, so a slow or sleeping computer catches up instead of drifting.
+ */
+function runClock(gameKey, done) {
+    const clock = tg.views[gameKey]?.clock;
+    if (!clock) return;
+    const step = () => {
+        if (tg.views[gameKey]?.clock !== clock) return;
+        const now = clockNow();
+        const el = slot(gameKey, 'stage')?.querySelector(`[data-tg-clock="${clock.id}"]`);
+        const shown = el?.querySelector('[data-tg-countdown]');
+        const text = String(clockSeconds(clock, now));
+        if (shown && shown.textContent !== text) shown.textContent = text;
+        el?.classList.toggle('is-low', clockSeconds(clock, now) <= 3);
+        if (clockIsUp(clock, now)) { el?.classList.add('is-up'); done?.(); return; }
+        later(step, clockNextIn(clock, now));
+    };
+    step();
 }
 
 function hoardSweep() {
@@ -448,6 +526,7 @@ function hoardSweep() {
     const v = tg.views.hoard;
     if (!v || v.phase !== 'watch') return;
     v.phase = 'sweep';
+    v.clock = null;
     renderGame('hoard');
     playSound('writing');
     later(() => {
@@ -580,8 +659,22 @@ function councilStart(another = false) {
     renderGame('council');
 }
 
-function councilClose() {
+/** A fresh turn with the Speaking Stone. When its fuse is out nobody is cut off: the teacher passes it on. */
+function councilTurn(speaker) {
+    clearTimers();
     const v = tg.views.council;
+    v.phase = 'speaking';
+    v.speaker = speaker;
+    v.clock = startClock(v.seconds, clockNow());
+    playSound('click');
+    renderGame('council');
+    runClock('council');
+}
+
+function councilClose() {
+    clearTimers();
+    const v = tg.views.council;
+    v.clock = null;
     v.echoes = (v.echoed || []).length;
     v.verdict = councilVerdict({ speakers: v.speakers, echoes: v.echoes, interruptions: v.interruptions });
     v.phase = 'verdict';
@@ -737,6 +830,12 @@ function handleAction(action, btn) {
             v('hoard').mode = btn.dataset.mode || 'auto';
             playSound('click');
             return renderGame('hoard');
+        case 'hoard-theme':
+            if (v('hoard')?.phase !== 'vault') return;
+            v('hoard').themeId = btn.dataset.theme || '';
+            playSound('click');
+            return renderGame('hoard');
+        case 'reload': return renderGame(tg.active);
         case 'hoard-check':
             if (v('hoard')?.phase !== 'recall') return;
             v('hoard').phase = 'reveal';
@@ -791,10 +890,7 @@ function handleAction(action, btn) {
             return renderGame('council');
         }
         case 'council-begin':
-            v('council').phase = 'speaking';
-            v('council').speaker = 1;
-            playSound('click');
-            return renderGame('council');
+            return councilTurn(1);
         case 'council-echo': {
             const c = v('council');
             const was = (c.echoed || []).includes(c.speaker);
@@ -806,9 +902,7 @@ function handleAction(action, btn) {
             v('council').interruptions += 1;
             return renderGame('council');
         case 'council-pass':
-            v('council').speaker += 1;
-            playSound('click');
-            return renderGame('council');
+            return councilTurn(v('council').speaker + 1);
         case 'council-close': return councilClose();
         case 'council-vote':
             if (v('council')?.phase !== 'verdict') return;
@@ -870,12 +964,6 @@ function bindOnce(root) {
         document.getElementById(`tg-tab-${keys[i]}`)?.focus();
     });
     root.addEventListener('change', (event) => {
-        const theme = event.target.closest('[data-tg-input="hoard-theme"]');
-        if (theme) {
-            view('hoard').themeId = theme.value;
-            renderGame('hoard');
-            return;
-        }
         const input = event.target.closest('[data-tg-input="hoard-use-words"]');
         if (!input) return;
         view('hoard').useWords = input.checked;

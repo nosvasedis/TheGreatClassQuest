@@ -10,9 +10,14 @@ import { HERO_SKILL_TREE } from '../../../../features/heroSkillTree.js';
 import { GUILDS, getGuildEmblemUrl } from '../../../../features/guilds.js';
 import { buildCertificateModel, certificateStyleVars, renderCertificateInner, CERTIFICATE_WIDTH } from '../../../../features/certificateCore.mjs';
 import { hideAppScreen, hideExtras, captureWeatherCardHtml } from './fill-extras.js';
-import { getGreetingHillsHtml, getDayRingEmblemHtml } from '../../../../features/homeGreetingScene.js';
-import { buildHomePartyCardHtml } from '../../../../features/homePartyCard.mjs';
-import { buildHomeQuestRoadCardHtml } from '../../../../features/homeQuestRoadCard.mjs';
+import { getDayRingEmblemHtml } from '../../../../features/homeGreetingScene.js';
+import { buildVillageHeroesHtml, buildClassVirtueHtml } from '../../../../features/homePartyCard.mjs';
+import { buildRoadPlaqueHtml } from '../../../../features/homeQuestRoadCard.mjs';
+import { homePageHtml } from '../../../../features/homePage.js';
+import { noteHtml, nameRibbonHtml } from '../../../../features/homeNotes.mjs';
+import { villageLandHtml } from '../../../../features/homeVillage.mjs';
+import { villageSrc } from '../../../../features/homeVillageArt.js';
+import { nextStepHtml, toolOrbsHtml, awardStarsTool, soonCardHtml, storyCardHtml } from '../../../../features/homeVillageView.mjs';
 import { getHomeClassActions } from '../../../../features/homeGlobalTools.mjs';
 import { buildSkyCardInner, describeArc, getLessonDialArc } from '../../../../ui/wallpaperDeck.mjs';
 import { HOURGLASS } from '../../../../ui/wallpaperScene.mjs';
@@ -40,45 +45,20 @@ export function hideSurfaces() {
   hideHeroClass();
 }
 
-function reminderPillsHtml() {
-  return `
-                <div class="date-pill bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-lg flex items-center gap-2 px-4 py-2 rounded-full border-2 border-white/50">
-                    <span class="text-xl">🎂</span>
-                    <span class="font-bold text-shadow-sm">Happy Birthday, Maria!</span>
-                </div>
-                <button type="button" id="trigger-ceremony-btn" class="date-pill bg-gradient-to-r from-indigo-600 to-purple-600 text-white border border-indigo-400 shadow-lg flex items-center gap-2 px-4 py-2 rounded-full">
-                    <i class="fas fa-trophy text-yellow-300"></i>
-                    <span class="font-bold">July Ceremony!</span>
-                </button>`;
-}
-
-function bountyPillHtml() {
-  return `
-        <button type="button" id="open-bounty-modal-btn" class="home-bounty-pill group" title="Post a bounty for this class">
-            <span class="home-bounty-pill__glow" aria-hidden="true"></span>
-            <span class="home-bounty-pill__icon" aria-hidden="true"><i class="fas fa-crosshairs"></i></span>
-            <div class="home-bounty-pill__text">
-                <span class="home-bounty-pill__title font-title">Bounty</span>
-            </div>
-            <span class="home-bounty-pill__chev" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
-        </button>`;
-}
-
 function partyFace(emoji, bg) {
   return 'data:image/svg+xml,' + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="' + bg + '"/><text x="32" y="44" font-size="32" text-anchor="middle">' + emoji + '</text></svg>'
   );
 }
 
-/** The real class party card (features/homePartyCard.mjs) with a small sample class. */
-function homePartyCardHtml() {
-  const heroes = [
+/** A small sample class for the village green. */
+function sampleHeroes() {
+  return [
     ['Alex', '🦊', '#fde68a', 6], ['Maria', '🐼', '#bfdbfe', 9], ['Nikos', '🦁', '#fecdd3', 4], ['Eleni', '🐯', '#fed7aa', 7, true],
     ['Robin', '🐸', '#bbf7d0', 3], ['Sofia', '🦉', '#ddd6fe', 5], ['Yannis', '', '', 2], ['Zoe', '🐨', '#e0f2fe', 8]
   ].map(([name, emoji, bg, monthlyStars, pendingSkillChoice], i) => ({
     id: `guide-${i}`, name, avatar: emoji ? partyFace(emoji, bg) : '', monthlyStars, pendingSkillChoice: !!pendingSkillChoice
   }));
-  return buildHomePartyCardHtml({ students: heroes, virtueStars: { teamwork: 34, creativity: 18, respect: 12, focus: 9 } });
 }
 
 /** The real day/night ring, frozen at 09:40 on a mid-September day so captures stay stable. */
@@ -87,84 +67,25 @@ function greetingRingHtml() {
   return getDayRingEmblemHtml('📚', { now: at(9, 40), sunrise: at(7, 5), sunset: at(19, 25), intro: false });
 }
 
+/** The real Home of a class (features/homePage.js) with made-up children. */
 function homeDashboardHtml() {
-  const tools = getHomeClassActions({ classId: 'capture', heroCount: 14, absentToday: 2 });
-  return `
-    <div class="w-full max-w-7xl mx-auto p-4">
-        <div class="horizons-grid">
-            <div class="vibrant-card h-span-8 greeting-panel greeting-panel--morning">
-                <div class="greeting-bg-mesh"></div>
-                <div class="greeting-sky" aria-hidden="true">
-                    <span class="greeting-sky__glow"></span>
-                    <span class="greeting-sky__stars"></span>
-                    ${getGreetingHillsHtml()}
-                </div>
-                ${greetingRingHtml()}
-                <div class="relative z-10 flex flex-col justify-between h-full">
-                    <div class="greeting-top-row">
-                        <div id="home-reminders-container" class="greeting-top-row__reminders flex flex-wrap items-center gap-3 py-1">
-                            ${reminderPillsHtml()}
-                        </div>
-                        <div class="greeting-top-row__bounty">
-                            ${bountyPillHtml()}
-                        </div>
-                    </div>
-                    <div>
-                        <h1 class="font-title text-4xl md:text-5xl text-slate-800 drop-shadow-sm mb-1">
-                            <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400">Good Morning</span>,
-                            <span class="text-transparent bg-clip-text bg-gradient-to-r from-slate-700 to-slate-500 whitespace-nowrap">Ms. Elena</span>!
-                        </h1>
-                        <p class="text-gray-500 font-bold text-base opacity-75" data-school-name>
-                            <i class="fas fa-university mr-2"></i>Your School
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            ${captureWeatherCardHtml()}
-
-            ${buildHomeQuestRoadCardHtml({ stars: 86, goal: 138, logo: '📚' })}
-
-            ${homePartyCardHtml()}
-
-            <div class="vibrant-card h-span-8 p-5 bg-gray-50/50 backdrop-blur-sm">
-                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4"><i class="fas fa-history mr-2"></i> The Chronicle</h3>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 h-full">
-                    <div class="chronicle-item chronicle-homework">
-                        <div class="chronicle-card-accent chronicle-accent-homework"></div>
-                        <div class="flex items-center gap-2.5 mb-3">
-                            <div class="chronicle-icon-badge bg-indigo-500/15 text-indigo-600"><i class="fas fa-book text-sm"></i></div>
-                            <span class="text-xs font-bold text-indigo-700 uppercase tracking-wider">Homework</span>
-                        </div>
-                        <p class="text-sm text-indigo-900 font-medium leading-snug line-clamp-3 flex-1">Revise irregular verbs, page 42.</p>
-                    </div>
-                    <div class="chronicle-item chronicle-story">
-                        <div class="chronicle-card-accent chronicle-accent-story"></div>
-                        <div class="flex items-center gap-2.5 mb-3">
-                            <div class="chronicle-icon-badge bg-cyan-500/15 text-cyan-600"><i class="fas fa-feather-alt text-sm"></i></div>
-                            <span class="text-xs font-bold text-cyan-700 uppercase tracking-wider">Story: brave</span>
-                        </div>
-                        <p class="text-sm text-cyan-900 font-serif italic leading-snug line-clamp-3 flex-1">The dragon waited at the gate while the class chose a word.</p>
-                    </div>
-                    <div class="chronicle-item chronicle-log">
-                        <div class="chronicle-card-accent chronicle-accent-log"></div>
-                        <div class="flex items-center gap-2.5 mb-3">
-                            <div class="chronicle-icon-badge bg-emerald-500/15 text-emerald-600"><i class="fas fa-compass text-sm"></i></div>
-                            <span class="text-xs font-bold text-emerald-700 uppercase tracking-wider">Sun, 30</span>
-                        </div>
-                        <p class="text-sm text-green-900 font-medium leading-snug line-clamp-3 flex-1">Alex led the teamwork circle today.</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="vibrant-card h-span-4 card-glass-white">
-                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest p-4 pb-0">Class Actions</h3>
-                <div class="gt-grid">
-                    ${tools.map((t, i) => `<button type="button" class="gt-tile gt-tile--${t.tone}" style="--gt-i:${i}"><span class="gt-tile__icon" aria-hidden="true"><i class="fas ${t.icon}"></i></span><span class="gt-tile__text"><span class="gt-tile__label">${t.label}</span><span class="gt-tile__hint">${t.hint}</span></span><i class="fas fa-chevron-right gt-tile__go" aria-hidden="true"></i></button>`).join('')}
-                </div>
-            </div>
-        </div>
-    </div>`;
+  const tools = [awardStarsTool('capture'), ...getHomeClassActions({ classId: 'capture', heroCount: 8, absentToday: 1 })];
+  const { orbs, tray } = toolOrbsHtml(tools, { front: ['roll-call', 'award-stars', 'team-maker', 'fair-picker'] });
+  return homePageHtml({
+    kind: 'class', part: 'morning', ringHtml: greetingRingHtml(),
+    greeting: { key: 'guide', hello: 'Good Morning', name: 'Junior B', line: 'A fresh page. What will you write on it?', icon: 'fa-sun' },
+    landHtml: villageLandHtml(villageSrc('wide', 'september-day'), 'september-day'),
+    ribbonHtml: nameRibbonHtml('Your School', 'Ms Elena'),
+    weatherHtml: captureWeatherCardHtml(),
+    notesHtml: noteHtml({ tone: 'rose', emoji: '🎂', title: 'Happy birthday, Maria!', line: 'Today', today: true })
+      + noteHtml({ tone: 'gold', icon: 'fa-trophy', title: 'July Ceremony', line: 'Everything is ready. Begin!', extraClass: 'hv-note--ceremony', tagName: 'button' }),
+    words: buildRoadPlaqueHtml({ stars: 86, goal: 138, logo: '📚' }),
+    stage: buildVillageHeroesHtml({ students: sampleHeroes(), absentIds: ['guide-6'] }),
+    shelf: `${nextStepHtml({ kind: 'stars', lead: 'The lesson is on, 40 min left', button: 'Award stars', act: 'stars' }, 'capture')}${orbs}${tray}`,
+    cards: `${soonCardHtml([{ icon: '🎂', title: "Maria's birthday", when: 'today', inDays: 0 }, { icon: '📜', title: 'Unit 1 test', when: 'in 3 days', inDays: 3 }])}
+      ${buildClassVirtueHtml({ teamwork: 34, creativity: 18, respect: 12, focus: 9 })}
+      ${storyCardHtml({ cls: { name: 'Junior B', logo: '📚' }, log: { id: 'guide' }, date: new Date(2026, 8, 14) }, 'Alex led the teamwork circle today.')}`
+  });
 }
 
 export function showHomeTab() {

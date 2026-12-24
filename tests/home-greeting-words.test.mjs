@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { composeHomeGreeting, questNudge, skyMood, teacherInitial } from '../features/homeGreetingWords.mjs';
+import { composeHomeGreeting, skyMood } from '../features/homeGreetingWords.mjs';
 
 const tuesdayMorning = new Date(2026, 9, 27, 10, 0);
 
@@ -40,34 +40,4 @@ test('young leagues get their own short lines', () => {
     const young = composeHomeGreeting({ mode: 'class', className: 'Junior A', young: true, part: 'morning', scene: { condition: 'snow' }, now: tuesdayMorning });
     assert.match(young.line, /snow/i);
     assert.equal(young.line, 'Look, snow! A magic day to play and learn!');
-});
-
-test('the month badge says how the quest stands', () => {
-    const now = new Date(2026, 9, 15);
-    assert.equal(questNudge({ monthStars: 50, goal: 48, now }).tone, 'won');
-    assert.equal(questNudge({ monthStars: 45, goal: 48, now }).text, 'Only 3 ★ to the goal!');
-    assert.equal(questNudge({ monthStars: 0, goal: 48, now: new Date(2026, 9, 3) }).tone, 'fresh');
-    assert.equal(questNudge({ monthStars: 10, goal: 48, now: new Date(2026, 9, 30) }).tone, 'rush');
-    assert.equal(questNudge({ monthStars: 10, goal: 48, now }).text, '10 ★ of 48 this month');
-    assert.equal(questNudge({ monthStars: 10, goal: 0, now }), null);
-});
-
-test('the month badge counts half stars like the Team Quest map', () => {
-    const now = new Date(2026, 9, 15);
-    // 45.5 of 48: the map says 3 to the Portal, so the badge must too (it used to round to 46 and say 2).
-    assert.equal(questNudge({ monthStars: 45.5, goal: 48, now }).text, 'Only 3 ★ to the goal!');
-    // 47.5 of 48 is not the goal yet.
-    assert.equal(questNudge({ monthStars: 47.5, goal: 48, now }).text, 'Only 1 ★ to the goal!');
-    assert.equal(questNudge({ monthStars: 48, goal: 48, now }).tone, 'won');
-    assert.equal(questNudge({ monthStars: 10.5, goal: 48, now }).text, '10.5 ★ of 48 this month');
-});
-
-test('the teacher badge letter skips Mr., Ms., Miss, Mrs. and the Greek κ.', () => {
-    assert.equal(teacherInitial('Mr. Nasos'), 'N');
-    assert.equal(teacherInitial('Ms Elena'), 'E');
-    assert.equal(teacherInitial('Miss Anna'), 'A');
-    assert.equal(teacherInitial('Mrs. Papadopoulou'), 'P');
-    assert.equal(teacherInitial('κ. Νάσος'), 'Ν');
-    assert.equal(teacherInitial('Nasos'), 'N');
-    assert.equal(teacherInitial(''), '★');
 });

@@ -1465,6 +1465,8 @@ async function initApp() {
         // Dynamic Wallpaper Toggle Listeners
         const projBtn = document.getElementById('projector-mode-btn');
         if (projBtn) {
+            // Under the pointer already: fetch the flight's pictures, so the press answers at once.
+            projBtn.addEventListener('pointerenter', () => { import('./ui/wallpaperPortal.js').then((m) => m.warmPortal()).catch(() => {}); }, { once: true });
             projBtn.addEventListener('click', async () => {
                 const { toggleWallpaperMode: toggle } = await import('./ui/wallpaper.js');
                 toggle();

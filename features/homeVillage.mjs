@@ -21,6 +21,12 @@ export function villagePicture(month, light = 'day', tone = 'fair') {
     return `${look}-${lit === 'golden' && tone !== 'fair' ? 'day' : lit}`;
 }
 
+/** The projector's clock tower beside that village: 'snow-golden' or 'green-day'. */
+export function towerPicture(village) {
+    const [look, light] = village.split('-');
+    return `${SNOWY.has(look) ? 'snow' : 'green'}-${light}`;
+}
+
 // The best places first: the open front row, then the houses between them, then the back.
 const WIDE_ORDER = [1, 2, 0, 3, 5, 6, 10, 4, 7];
 /** Houses whose doorstep is hidden behind a neighbour carry their sign on the roof. */
@@ -73,7 +79,10 @@ export function villageLessonsHtml(rows, mineIds = new Set()) {
     };
 }
 
+/** The sails turn on the realm's windmill (their place in the picture: styles/home_village.css). */
+const SAILS = `<span class="hv-sails"></span>`;
+
 /** The painted land, behind everything that can be pressed. `src` may be '' until the sky is known. */
 export function villageLandHtml(src, name, view = 'wide') {
-    return `<div class="hv-box hv-land" data-hv-land="${view}" data-hv-picture="${esc(name)}">${src ? `<img class="hv-pic" src="${esc(src)}" alt="" decoding="async" fetchpriority="high" draggable="false">` : ''}</div>`;
+    return `<div class="hv-box hv-land" data-hv-land="${view}" data-hv-picture="${esc(name)}">${src ? `<img class="hv-pic" src="${esc(src)}" alt="" decoding="async" fetchpriority="high" draggable="false">` : ''}${view === 'realm' ? SAILS : ''}</div>`;
 }

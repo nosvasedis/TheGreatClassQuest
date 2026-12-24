@@ -40,9 +40,10 @@ import { getRaidView, raidPill, subscribeRaid, openRealmRaid, hasNewRaidStory, c
 import { formatNextLessonLabel, buildScheduleDayNoteHtml } from '../utils/scheduleEmptyScene.js';
 import { upcomingSchoolDays, toIsoDay, describeSchoolDay } from '../utils/schoolCalendar.mjs';
 import { activeClassTreasure, treasureForSpecial, eventWindow } from './dayTreasureDays.js';
-import { getGreetingSkyHtml, getDayRingEmblemHtml, startDayRingClock, syncDayRing } from './homeGreetingScene.js';
+import { getDayRingEmblemHtml, startDayRingClock, syncDayRing } from './homeGreetingScene.js';
+import { homePageHtml } from './homePage.js';
 import {
-    currentHomeGreeting, greetingTitleInnerHtml, greetingLineInnerHtml, greetingGlintHtml, greetingRibbonHtml,
+    currentHomeGreeting, greetingRibbonHtml,
     playGreetingIntro, followSkyWithGreeting, keepGreetingPart, GREETING_SCRIPT_CLASSES
 } from './homeGreeting.js';
 import { weatherThemeForReading } from './weatherTheme.js';
@@ -517,42 +518,16 @@ function getActiveDashboard(classData, theme) {
     });
 }
 
-/**
- * Home: the village under the header's own sky (words left, weather and notices right, the
- * lessons or the class on the green), the shelf below it, then the paper cards.
- */
-function getLayout(theme, { kind, words = '', life = '', stage = '', shelf = '', cards = '' }) {
+function getLayout(theme, parts) {
     const classId = state.get('globalSelectedClassId');
     const logo = classId ? (state.get('allSchoolClasses').find(c => c.id === classId)?.logo || '✨') : '🏫';
-    const greeting = currentHomeGreeting();
-    return `
-    <div class="hv-page hv-page--${kind}">
-        <div class="horizons-grid">
-            <section class="greeting-panel greeting-panel--${theme.dayPart || 'afternoon'} hv hv--${kind}" data-greeting-key="${escapeHtml(greeting.key)}">
-                ${getGreetingSkyHtml({ landHtml: currentVillageHtml() })}
-                <div class="hv-box hv-life" aria-hidden="true">${life}</div>
-                ${greetingGlintHtml()}
-                ${stage}
-                <div class="hv-words">
-                    <div class="hv-hello">
-                        ${getDayRingEmblemHtml(escapeHtml(logo))}
-                        <div class="greeting-main">
-                            <h1 class="greeting-title font-title" data-greeting-title data-text="${escapeHtml(`${greeting.hello}|${greeting.name}`)}">${greetingTitleInnerHtml(greeting)}</h1>
-                            <p class="greeting-line" data-greeting-line data-text="${escapeHtml(greeting.line)}">${greetingLineInnerHtml(greeting)}</p>
-                            ${greetingRibbonHtml()}
-                        </div>
-                    </div>
-                    ${words}
-                </div>
-                <div class="hv-side">
-                    ${getWeatherCardHtml(theme, theme.sky, { reading: theme.reading, sun: theme.sun })}
-                    <div id="home-reminders-container" class="greeting-top-row__reminders">${getReminderPills(classId)}</div>
-                </div>
-            </section>
-            <div class="hv-shelf">${shelf}</div>
-            <div class="hv-cards">${cards}</div>
-        </div>
-    </div>`;
+    return homePageHtml({
+        ...parts,
+        part: theme.dayPart, greeting: currentHomeGreeting(), landHtml: currentVillageHtml(),
+        ringHtml: getDayRingEmblemHtml(escapeHtml(logo)), ribbonHtml: greetingRibbonHtml(),
+        weatherHtml: getWeatherCardHtml(theme, theme.sky, { reading: theme.reading, sun: theme.sun }),
+        notesHtml: getReminderPills(classId)
+    });
 }
 
 // --- HELPERS ---

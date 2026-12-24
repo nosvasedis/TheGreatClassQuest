@@ -95,22 +95,20 @@ const DRESSING = {
     summer: ({ m, stand }) => { stand(-17, 50, 2.6, () => prop.tent(m), { ry: 0.3, s: 1.2 }); stand(43, 48, 2, () => prop.parasol(m, '#22a3b8', '#fff4dc'), { s: 1.3 }); }
 };
 
-let shared = null;
-function buildGround() {
-    if (shared) return shared;
+/** The ground under a land: its height, its lane (climbing evenly), its water and a level spot for every house. */
+export function groundOf({ height, lane, wetAt, houses, squares }) {
     const step = 0.5;
     const nx = Math.round((LAND.x1 - LAND.x0) / step) + 1; const nz = Math.round((LAND.z1 - LAND.z0) / step) + 1;
     const size = nx * nz;
     const h = new Float32Array(size); const roadDist = new Float32Array(size).fill(99); const water = new Float32Array(size).fill(99); const upper = new Float32Array(size).fill(99);
-    const laneY = lane.map(([x, z]) => rawHeight(x, z));
+    const laneY = lane.map(([x, z]) => height(x, z));
     // The lane climbs evenly.
     for (let k = 0; k < 60; k += 1) for (let i = 1; i < laneY.length - 1; i += 1) laneY[i] = (laneY[i - 1] + laneY[i] * 2 + laneY[i + 1]) / 4;
     for (let iz = 0; iz < nz; iz += 1) {
         for (let ix = 0; ix < nx; ix += 1) {
             const x = LAND.x0 + ix * step; const z = LAND.z0 + iz * step; const i = iz * nx + ix;
-            let y = rawHeight(x, z);
-            const s = near(stream, x, z);
-            const wet = s.d - mix(stream[s.i][2], stream[Math.min(stream.length - 1, s.i + 1)][2], s.t);
+            let y = height(x, z);
+            const wet = wetAt(x, z);
             if (wet < 9) {
                 water[i] = wet;
                 y = wet > 0 ? Math.min(y, mix(0.3 + wet * 0.4, y, smooth(1.6, 8, wet))) : Math.max(-2.6, wet * 0.8 + 0.2);
@@ -121,7 +119,7 @@ function buildGround() {
                 const level = mix(laneY[r.i], laneY[Math.min(laneY.length - 1, r.i + 1)], r.t);
                 y = mix(y, level, (1 - smooth(1.5, 6, r.d)) * smooth(0.6, 3, wet));
             }
-            HOUSES.forEach(([hx, hz]) => { const d = Math.hypot(x - hx, z - hz); if (d < 8) y = mix(y, houseY(hx, hz), 1 - smooth(3.6, 8, d)); });
+            houses.forEach(([hx, hz]) => { const d = Math.hypot(x - hx, z - hz); if (d < 8) y = mix(y, height(hx, hz) + 0.15, 1 - smooth(3.6, 8, d)); });
             h[i] = y;
         }
     }
@@ -132,15 +130,20 @@ function buildGround() {
         return mix(mix(data[k], data[k + 1], a), mix(data[k + nx], data[k + nx + 1], a), b);
     };
     field.heightAt = sample(h); field.roadAt = sample(roadDist); field.waterAt = sample(water);
-    const squares = [{ x: -8, z: 25, rx: 11, rz: 5.4 }, { x: HILL.x - 1, z: HILL.z + 6, rx: 8, rz: 4 }];
-    const maps = groundMaps(field, squares, []);
-    // A castle's court is paved only above six units: fine, it stands at seventeen.
-    shared = { field, maps, squares, ground: groundMesh(field) };
-    return shared;
+    return { field, maps: groundMaps(field, squares, []), squares, ground: groundMesh(field) };
 }
+
+/** How far a point is from the water of a stream [x, z, half its width]; below zero it is wet. */
+export const streamAt = (stream) => (x, z) => { const s = near(stream, x, z); return s.d - mix(stream[s.i][2], stream[Math.min(stream.length - 1, s.i + 1)][2], s.t); };
+
+let shared = null;
+const buildGround = () => (shared ??= groundOf({
+    height: rawHeight, lane, wetAt: streamAt(stream), houses: HOUSES,
+    // A castle's court is paved only above six units: fine, it stands at seventeen.
+    squares: [{ x: -8, z: 25, rx: 11, rz: 5.4 }, { x: HILL.x - 1, z: HILL.z + 6, rx: 8, rz: 4 }]
+}));
 /** Tiles under snow keep a breath of their own colour. */
-const frosted = (hex) => `#${hexRgb(hex).map((v, i) => Math.round(v * 0.42 + [226, 236, 248][i] * 0.58).toString(16).padStart(2, '0')).join('')}`;
-const houseY = (x, z) => rawHeight(x, z) + 0.15;
+export const frosted = (hex) => `#${hexRgb(hex).map((v, i) => Math.round(v * 0.42 + [226, 236, 248][i] * 0.58).toString(16).padStart(2, '0')).join('')}`;
 
 export function valleyPlan(month) {
     const { field, maps, squares, ground } = buildGround();
@@ -160,27 +163,43 @@ export function valleyPlan(month) {
     stand(6, 20, 2.6, () => model.stall(m, { cloth: '#3f7fc8', goods: ['#f6c0d0', '#ffffff', '#f2b134'], seed: 12 }), { ry: -0.25, s: 1.1 });
     stand(13, 22, 1.8, () => model.cart(m), { ry: 0.6 });
     stand(-24, 22, 0.8, () => model.barrel(m)); stand(-25.4, 21.4, 0.8, () => model.barrel(m));
-    for (let i = 8; i < lane.length - 22; i += 9) {
-        const [x, z] = lane[i]; const [u, v] = lane[i + 1]; const l = Math.hypot(u - x, v - z); const side = (i / 9) % 2 ? 1 : -1;
+    lampsAlong(m, field, lane, solid, lane.length - 22);
+    (DRESSING[look.key] || (() => {}))({ m, stand, up: (x, z, dy = 0) => [x, field.heightAt(x, z) + dy, z] });
+
+    // Trees must not hide a house front, the lane by the green or the castle.
+    const hides = (x, z) => HOUSES.some(([hx, hz]) => z > hz && z - hz < 15 && Math.abs(x - hx) < 6.5) || (Math.abs(x - HILL.x) < 15 && z > HILL.z && z < 2) || (z > 24 && z < 74 && x > -34 && x < 24);
+    const beds = plantLand({ look, field, solid, squares, hides, sides: (x) => smooth(50, 74, Math.abs(x)) });
+    return planOf({ look, field, maps, ground, m, beds });
+}
+
+/** Lamp posts by the lane, now on one side, now on the other. */
+export function lampsAlong(m, field, line, solid, end = line.length - 1) {
+    for (let i = 8; i < end; i += 9) {
+        const [x, z] = line[i]; const [u, v] = line[i + 1]; const l = Math.hypot(u - x, v - z); const side = (i / 9) % 2 ? 1 : -1;
         const px = x - ((v - z) / l) * 2.5 * side; const pz = z + ((u - x) / l) * 2.5 * side;
         if (field.waterAt(px, pz) > 2 && !solid.some((s) => Math.hypot(s.x - px, s.z - pz) < s.r - 1)) m.at({ x: px, y: field.heightAt(px, pz), z: pz, s: 0.95, ry: side > 0 ? Math.PI : 0 }, () => model.lampPost(m));
     }
-    (DRESSING[look.key] || (() => {}))({ m, stand, up: (x, z, dy = 0) => [x, field.heightAt(x, z) + dy, z] });
+}
 
+/** Everything the painter needs, with the water laid through the land. */
+export function planOf({ look, field, maps, ground, m, beds }) {
     const water = new Mesh(64);
     water.face([[LAND.x0, 0, 74], [LAND.x1, 0, 74], [LAND.x1, 0, -40], [LAND.x0, 0, -40]], '#3aa6d8', MAT.WATER, [[0, 0], [1, 0], [1, 1], [0, 1]]);
+    warmTimber(m);
+    return { look, field, maps, ground, meshes: [m, water], plants: [...beds].map(([name, list]) => ({ name, mesh: modelMesh(name), instances: new Float32Array(list) })), lamps: m.anchors.filter((a) => a.name === 'lamp').map((a) => a.at), anchors: m.anchors };
+}
 
-    // Planting: the same trees, bushes and grass as the Quest World, thick on the hills, open on the green.
+/** The same trees, bushes and grass as the Quest World, thick on the hills and wherever `sides` says, open on the green. */
+export function plantLand({ look, field, solid, squares, hides, sides: sidesAt }) {
+
     const rand = seeded(4242); const beds = new Map();
     const put = (name, x, y, z, s, tint) => { if (!beds.has(name)) beds.set(name, []); beds.get(name).push(x, y, z, s, rand() * 6.283, tint[0] / 255, tint[1] / 255, tint[2] / 255); };
     const free = (x, z, gap) => field.waterAt(x, z) > gap * 0.7 + 0.5 && field.roadAt(x, z) > gap + 1.4 && !solid.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + gap * 0.5) && !squares.some((s) => Math.hypot((x - s.x) / (s.rx + gap), (z - s.z) / (s.rz + gap)) < 1);
     const slope = (x, z) => Math.hypot(field.heightAt(x + 0.6, z) - field.heightAt(x - 0.6, z), field.heightAt(x, z + 0.6) - field.heightAt(x, z - 0.6)) / 1.2;
-    // Trees must not hide a house front, the lane by the green or the castle.
-    const hides = (x, z) => HOUSES.some(([hx, hz]) => z > hz && z - hz < 15 && Math.abs(x - hx) < 6.5) || (Math.abs(x - HILL.x) < 15 && z > HILL.z && z < 2) || (z > 24 && z < 74 && x > -34 && x < 24);
     const cell = 1.9;
     for (let gz = -74; gz < 72; gz += cell) for (let gx = -112; gx < 112; gx += cell) {
         const x = gx + (rand() - 0.5) * 2; const z = gz + (rand() - 0.5) * 2; const roll = rand(); const size = rand(); const kind = rand();
-        const y = field.heightAt(x, z); const woods = smooth(-8, -22, z); const sides = smooth(50, 74, Math.abs(x));
+        const y = field.heightAt(x, z); const woods = smooth(-8, -22, z); const sides = sidesAt(x, z);
         const density = 0.05 + (fbm(x * 0.055 + 40, z * 0.055, 3)) * 0.34 + woods * 0.66 + sides * 0.6 - smooth(10, 40, z) * smooth(50, 30, Math.abs(x)) * 0.2;
         if (roll > density || y > 27 - size * 6 || slope(x, z) > 1.5 || hides(x, z) || !free(x, z, 1.5)) continue;
         const fir = kind < 0.1 + smooth(-14, -34, z) * 0.72;
@@ -207,8 +226,7 @@ export function valleyPlan(month) {
         if ((slope(x, z) < 0.8 && wet > 1.3) || field.roadAt(x, z) < 2.4) continue;
         put('boulder', x, field.heightAt(x, z), z, 0.3 + rand() * 0.7, hexRgb(pick(['#a39a92', '#8f8781', '#b3a99d'], rand)));
     }
-    warmTimber(m);
-    return { look, field, maps, ground, meshes: [m, water], plants: [...beds].map(([name, list]) => ({ name, mesh: modelMesh(name), instances: new Float32Array(list) })), lamps: m.anchors.filter((a) => a.name === 'lamp').map((a) => a.at), anchors: m.anchors };
+    return beds;
 }
 
 /** Sunlit oak in place of near-black timber: forms are drawn by light, never by a dark line. */
@@ -219,10 +237,14 @@ export function warmTimber(m) {
     }
 }
 
-/** The two views of the valley. */
+/** The views of the valley. */
 export const VIEWS = {
     // The wide picture on the computer; The castle stands clear of the top and the front doors well above the foot, so every screen shows both; `keep` cuts the picture where the painted land ends.
     wide: { eye: [0, 37, 140], forward: [0, -0.216, -1], fov: 37.4, width: 2560, height: 1360, keep: 1216 },
+    // The land beyond the woods (realm.mjs), through the very same window: it carries the wide picture on.
+    realm: { eye: [0, 37, 140], forward: [0, -0.216, -1], fov: 37.4, width: 2560, height: 1360, keep: 1216 },
+    // The trees that pass close by on the way there.
+    grove: { eye: [0, 189.5, 58], forward: [0, 0.03, -1], fov: 27, width: 1280, height: 720, sprite: true },
     // The same village from closer by, for the tall screen of a phone.
     tall: { eye: [13, 30, 118], forward: [0, -0.115, -1], fov: 38, width: 1080, height: 1080 }
 };

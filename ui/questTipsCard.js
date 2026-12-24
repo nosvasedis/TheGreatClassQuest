@@ -33,9 +33,9 @@ const LOOKS = [
     ['passport', `#edit-student-modal,${pre('sp')}`],
     ['office', `#secretary-screen,${pre('office', 'secretary-shell')}`],
     ['family', `#parent-screen,${pre('fp')}`],
-    ['classes', `${pre('mc', 'crm')}`],
+    ['classes', `${pre('mc', 'cw')}`],
     ['header', '.gcq-sky-header,.m-header-btn'],
-    ['home', `#about-tab,${pre('home', 'greeting', 'gs', 'weather', 'wx', 'schedule-card')}`],
+    ['home', `#about-tab,${pre('hv', 'home', 'greeting', 'gs', 'weather', 'wx', 'schedule-card')}`],
 ];
 const SELECTOR = LOOKS.map(([, s]) => s).join(',');
 const LOOK_NAMES = new Set(LOOKS.map(([n]) => n).concat('quest'));

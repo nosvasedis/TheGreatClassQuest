@@ -116,7 +116,7 @@ test('home, utils, and wallpaper consume the shared weather theme module', () =>
 
   const live = read('features/liveWeather.js');
 
-  assert.match(home, /resolveWeatherTheme/);
+  assert.match(home, /weatherThemeForReading/);
   assert.match(home, /applyLiveSky/);
   assert.match(live, /headerClassesForTheme/);
   assert.match(live, /syncAwardSkyWeather/);

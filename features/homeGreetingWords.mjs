@@ -8,7 +8,6 @@
  * re-render never swaps them mid-lesson; only a real change (weather, hour, stars) moves them.
  */
 
-import { formatQuestStars, starsToReachPercent } from './teamQuestRace.mjs';
 
 const HELLO = {
     morning: 'Good Morning',
@@ -152,23 +151,6 @@ function dateKey(now) {
 }
 
 /**
- * How the month's quest stands, as a badge (class view only). Stars can come in halves, so
- * the count left is the map's own (starsToReachPercent): 45.5 of 48 is 3 to go, never 2.
- */
-export function questNudge({ monthStars, goal, now = new Date() } = {}) {
-    const stars = Math.max(0, Number(monthStars) || 0);
-    const target = Number(goal) || 0;
-    if (!(target > 0)) return null;
-    const left = starsToReachPercent(stars, target, 100);
-    const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
-    if (left <= 0) return { tone: 'won', icon: 'fa-trophy', text: 'Monthly goal reached!' };
-    if (left <= Math.max(3, Math.round(target * 0.12))) return { tone: 'close', icon: 'fa-flag-checkered', text: `Only ${left} ★ to the goal!` };
-    if (stars === 0 && now.getDate() <= 7) return { tone: 'fresh', icon: 'fa-seedling', text: 'The first star is waiting' };
-    if (daysLeft <= 3) return { tone: 'rush', icon: 'fa-hourglass-half', text: `${left} ★ to go, every star counts!` };
-    return { tone: 'road', icon: 'fa-route', text: `${formatQuestStars(stars)} ★ of ${formatQuestStars(target)} this month` };
-}
-
-/**
  * The greeting. `mode` is 'class' (with `className`) or 'general'.
  * Returns { hello, name, line, icon, mood, key } where `key` changes only when the words do.
  */
@@ -195,15 +177,4 @@ export function composeHomeGreeting({
         line = pick(lines[voice] || lines.we, seed);
     }
     return { hello, name, line, icon, mood, key: `${hello}|${name}|${line}` };
-}
-
-/** Titles a teacher's name may start with (English and Greek); the crest skips them. */
-const NAME_TITLES = /^(mr|mrs|ms|miss|mx|mister|madam|madame|dr|sir|teacher|κ|κος|κα|κυρία|κύριος|κυρια|κυριος)\.?$/i;
-
-/** The crest letter: the first letter of the teacher's own name, never of "Mr." or "Ms.". */
-export function teacherInitial(name) {
-    const words = String(name || '').trim().split(/\s+/).filter(Boolean);
-    const own = words.find((w) => !NAME_TITLES.test(w)) || words[0] || '';
-    const ch = own.replace(/^[^\p{L}\p{N}]+/u, '').charAt(0);
-    return ch ? ch.toLocaleUpperCase() : '★';
 }

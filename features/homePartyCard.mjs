@@ -1,6 +1,5 @@
-// Home tab: the class party card (class virtue + a class photo of the heroes on the meadow).
-// Pure markup, no app state, so the guidebook capture renders the same card
-// (docs/product/guidebook/capture/fill-surfaces.js). Styles: styles/home_party.css.
+// Home: the class on the village green, and the class virtue on its paper card.
+// Pure markup, no app state. Styles: .hv-heroes and .hv-virtue in styles/home_village.css.
 import { escapeHtml as esc } from '../utils/html.mjs';
 import { AWARD_LOG_REASON_ICONS, getAwardReasonLabel } from './awardLogReasonMeta.js';
 import { VIRTUES as SOFT_SKILLS } from './questRanksCore.mjs';
@@ -31,18 +30,6 @@ function formatStars(n) {
     return Number.isInteger(v) ? String(v) : v.toFixed(1);
 }
 
-/** How the photo stands the class: rows of heroes, back rows first, the front row the fullest. */
-export function arrangePartyRows(count) {
-    if (count <= 0) return [];
-    const rows = count <= 7 ? 1 : count <= 16 ? 2 : 3;
-    const base = Math.floor(count / rows);
-    let extra = count % rows;
-    // Front rows take the leftovers, so the back row is never wider than the front.
-    const sizes = Array.from({ length: rows }, () => base);
-    for (let i = rows - 1; extra > 0; i -= 1, extra -= 1) sizes[i] += 1;
-    return sizes;
-}
-
 function heroHtml(s, index, { leadId, absent }) {
     const name = String(s.name || '');
     const first = name.split(' ')[0] || name;
@@ -68,95 +55,6 @@ function heroHtml(s, index, { leadId, absent }) {
         : `<span class="home-party__tag" aria-hidden="true">${esc(first)} <b>${stars}★</b></span>`;
     const classes = `home-party__hero${s.id === leadId ? ' is-lead' : ''}${isAbsent ? ' is-absent' : ''}`;
     return `<div class="${classes}" style="--i:${index}">${lead}${away}${avatar}${tag}</div>`;
-}
-
-function meadowSvg() {
-    return `
-        <svg class="home-party__meadow" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <path class="home-party__hill home-party__hill--back" d="M0 46 C 60 30, 110 26, 170 38 C 230 50, 280 22, 340 24 C 370 25, 390 32, 400 36 L400 120 L0 120 Z"/>
-            <path class="home-party__hill home-party__hill--front" d="M0 70 C 50 58, 120 52, 200 60 C 280 68, 340 54, 400 60 L400 120 L0 120 Z"/>
-        </svg>`;
-}
-
-/**
- * @param {object} p
- * @param {{id:string,name:string,avatar?:string,monthlyStars?:number,pendingSkillChoice?:boolean}[]} p.students
- * @param {Record<string, number>} p.virtueStars stars per award reason for this class
- * @param {(string[]|Set<string>)} [p.absentIds] students away today, shown greyed out
- */
-export function buildHomePartyCardHtml({ students = [], virtueStars = {}, absentIds = [] } = {}) {
-    const absent = absentIds instanceof Set ? absentIds : new Set(absentIds);
-    const heroes = [...students].sort((a, b) => String(a.name).localeCompare(String(b.name)));
-    const ranked = Object.entries(virtueStars || {})
-        .filter(([key, n]) => SOFT_SKILL_IDS.has(key) && Number(n) > 0)
-        .sort((a, b) => b[1] - a[1]);
-    const total = ranked.reduce((sum, [, n]) => sum + Number(n), 0);
-    const [topKey, topStars] = ranked[0] || [];
-    const top = topKey ? virtueInfo(topKey) : null;
-
-    const crest = top
-        ? `<div class="home-party__crest" aria-hidden="true"><i class="fas ${top.icon}"></i></div>
-           <div class="home-party__virtue">
-               <span class="home-party__eyebrow">Class virtue</span>
-               <span class="home-party__name font-title">${esc(top.name)}</span>
-               <span class="home-party__sub">${formatStars(topStars)} of ${formatStars(total)} ${Number(total) === 1 ? 'star' : 'stars'}</span>
-           </div>`
-        : `<div class="home-party__crest home-party__crest--compass" aria-hidden="true"><i class="fas fa-compass"></i></div>
-           <div class="home-party__virtue">
-               <span class="home-party__eyebrow">Class virtue</span>
-               <span class="home-party__name font-title">Ready to Quest!</span>
-               <span class="home-party__sub">The first stars pick it</span>
-           </div>`;
-
-    // Up to four named virtues on the ribbon; anything smaller joins a grey tail.
-    const shown = ranked.slice(0, 4);
-    const rest = ranked.slice(4).reduce((sum, [, n]) => sum + Number(n), 0);
-    const ribbon = total > 0
-        ? `<div class="home-party__ribbon" role="img" aria-label="${esc(shown.map(([k, n]) => `${virtueInfo(k).name} ${formatStars(n)} ${Number(n) === 1 ? 'star' : 'stars'}`).join(', '))}">
-               ${shown.map(([k, n]) => `<span class="home-party__seg" data-tone="${virtueInfo(k).tone}" style="flex-grow:${Number(n)}" title="${esc(virtueInfo(k).name)}: ${formatStars(n)} ⭐"></span>`).join('')}
-               ${rest > 0 ? `<span class="home-party__seg" data-tone="slate" style="flex-grow:${rest}" title="Other: ${formatStars(rest)} ⭐"></span>` : ''}
-           </div>`
-        : '<div class="home-party__ribbon home-party__ribbon--empty" aria-hidden="true"></div>';
-
-    const leader = heroes.reduce((best, s) => ((Number(s.monthlyStars) || 0) > (Number(best?.monthlyStars) || 0) ? s : best), null);
-    const leadId = leader && Number(leader.monthlyStars) > 0 ? leader.id : null;
-
-    let photo;
-    if (heroes.length) {
-        const sizes = arrangePartyRows(heroes.length);
-        const widest = Math.max(...sizes);
-        let at = 0;
-        const rows = sizes.map((n, r) => {
-            const row = heroes.slice(at, at + n).map((s, k) => heroHtml(s, at + k, { leadId, absent })).join('');
-            at += n;
-            // Equal rows would hide the back row behind the front one: shift it half a portrait.
-            const stagger = r < sizes.length - 1 && sizes[r + 1] === n ? ' is-staggered' : '';
-            return `<div class="home-party__row${stagger}" style="--row:${r};--rows:${sizes.length}">${row}</div>`;
-        }).join('');
-        photo = `<div class="home-party__photo" style="--per-row:${widest};--rows:${sizes.length}">${rows}</div>`;
-    } else {
-        photo = '<div class="home-party__photo home-party__photo--empty"><span>No heroes on the roster yet</span></div>';
-    }
-
-    const count = heroes.length;
-    const awayCount = heroes.filter(s => absent.has(s.id)).length;
-    const awayPill = awayCount > 0
-        ? `<span class="home-party__count home-party__count--away" title="${awayCount} away today"><i class="fas fa-cloud-rain"></i>${awayCount}<span class="home-party__count-label">away</span></span>`
-        : '';
-    return `
-        <div class="vibrant-card h-span-4 home-party" data-virtue="${top ? top.tone : 'meadow'}">
-            <div class="home-party__sky" aria-hidden="true"><span class="home-party__sun"></span></div>
-            <div class="home-party__head">
-                ${crest}
-                <span class="home-party__count" title="Heroes on the roster"><i class="fas fa-user-friends"></i>${count}<span class="home-party__count-label">${count === 1 ? 'hero' : 'heroes'}</span></span>
-                ${awayPill}
-            </div>
-            ${ribbon}
-            <div class="home-party__stage">
-                ${meadowSvg()}
-                ${photo}
-            </div>
-        </div>`;
 }
 
 /** How many heroes stand side by side before a second row starts behind them. */

@@ -296,7 +296,7 @@ export function buildCloudsHtml(scene, surface, { count, seed = 7 } = {}) {
             `animation-duration:${c.duration}s`,
             `animation-delay:${c.delay}s`
         ].join(';');
-        return `<div class="wx-cloud wx-cloud--${c.shape}${c.flip ? ' is-flipped' : ''}${c.depth < 0.34 ? ' is-far' : c.depth > 0.7 ? ' is-near' : ''}" data-wx-i="${i}" style="${style}">${surface === 'greeting' ? clayCloud(i) : cloudSvg(c.shape, c.variant)}</div>`;
+        return `<div class="wx-cloud wx-cloud--${c.shape}${c.flip ? ' is-flipped' : ''}${c.depth < 0.34 ? ' is-far' : c.depth > 0.7 ? ' is-near' : ''}" data-wx-i="${i}" style="${style}">${surface === 'greeting' || surface === 'wall' ? clayCloud(i) : cloudSvg(c.shape, c.variant)}</div>`;
     }).join('');
 }
 

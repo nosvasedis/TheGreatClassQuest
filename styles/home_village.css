@@ -58,7 +58,7 @@ html[data-wx-light="dawn"] .hv { --hv-cloud-light: sepia(0.35) saturate(1.5) hue
 html[data-wx-light="golden"] .hv { --hv-cloud-light: sepia(0.5) saturate(1.7) hue-rotate(-14deg); }
 html[data-wx-light="twilight"] .hv { --hv-cloud-light: brightness(0.62) sepia(0.4) hue-rotate(205deg) saturate(1.9); }
 html[data-wx-light="night"] .hv { --hv-cloud-light: brightness(0.42) sepia(0.4) hue-rotate(192deg) saturate(2.2); }
-html[data-wx-night="0"]:is([data-wx-tone="grey"], [data-wx-tone="rain"], [data-wx-tone="ice"]) .hv { --hv-cloud-light: brightness(0.86) saturate(0.6); }
+html[data-wx-night="0"]:is([data-wx-tone="grey"], [data-wx-tone="rain"], [data-wx-tone="ice"]) :is(.hv, .wall-horizon, .wp-land) { --hv-cloud-light: brightness(0.86) saturate(0.6); }
 html[data-wx-night="0"][data-wx-tone="storm"] .hv { --hv-cloud-light: brightness(0.6) saturate(0.7); }
 
 /* Everything pinned to a spot of the picture lives in a box the size of the whole picture. */
@@ -74,10 +74,15 @@ html[data-wx-night="0"][data-wx-tone="storm"] .hv { --hv-cloud-light: brightness
 .hv-land { filter: var(--hv-land-light, none); }
 .hv-pic { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 1; transition: opacity 4s ease-in-out; user-select: none; }
 .hv-pic.is-arriving { opacity: 0; }
-html[data-wx-tone="grey"] .hv { --hv-land-light: saturate(0.82) brightness(0.95); }
-html:is([data-wx-tone="rain"], [data-wx-tone="ice"]) .hv { --hv-land-light: saturate(0.72) brightness(0.86); }
-html[data-wx-tone="storm"] .hv { --hv-land-light: saturate(0.6) brightness(0.72); }
-html[data-wx-tone="fog"] .hv { --hv-land-light: saturate(0.55) brightness(1.06) contrast(0.82); }
+/* The mill on the projector's land. */
+.hv-sails { position: absolute; left: 27.4%; top: 40%; width: 8%; aspect-ratio: 1; margin: -4% 0 0 -4%; background: url('../assets/home-village/sails.avif') center / contain no-repeat; animation: hv-sails-turn 38s linear infinite; }
+html[data-wx-light="golden"] .hv-sails { filter: sepia(0.5) saturate(1.5) brightness(0.92); }
+html:is([data-wx-light="twilight"], [data-wx-light="night"]) .hv-sails { filter: brightness(0.42) saturate(0.7) hue-rotate(200deg); }
+@keyframes hv-sails-turn { to { transform: rotate(360deg); } }
+html[data-wx-tone="grey"] :is(.hv, .wall-horizon, .wp-land) { --hv-land-light: saturate(0.82) brightness(0.95); }
+html:is([data-wx-tone="rain"], [data-wx-tone="ice"]) :is(.hv, .wall-horizon, .wp-land) { --hv-land-light: saturate(0.72) brightness(0.86); }
+html[data-wx-tone="storm"] :is(.hv, .wall-horizon, .wp-land) { --hv-land-light: saturate(0.6) brightness(0.72); }
+html[data-wx-tone="fog"] :is(.hv, .wall-horizon, .wp-land) { --hv-land-light: saturate(0.55) brightness(1.06) contrast(0.82); }
 
 /* A gold cord closes the scene, the same thread the header hangs from. */
 .hv::after {

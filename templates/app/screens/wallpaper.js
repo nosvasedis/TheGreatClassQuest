@@ -1,7 +1,8 @@
 // templates/app/screens/wallpaper.js
 
 import moonUrl from '../../../assets/celestial/moon.jpg?url';
-import { realmHorizonHtml, TOWER_TOP, TOWER_SHAFT, gearSvg } from '../../../ui/wallpaperScene.mjs';
+import { villageLandHtml } from '../../../features/homeVillage.mjs';
+import { TOWER_TOP, DIAL_PAINT, gearSvg } from '../../../ui/wallpaperScene.mjs';
 
 export function celestialMoonHTML() {
     // The dark side is painted over the photo in the real phase (features/skyWeatherStage.js).
@@ -46,12 +47,12 @@ export const wallpaperHTML = `
         <div id="wall-parallax-clouds" class="wx-clouds absolute inset-0 pointer-events-none z-[3] overflow-hidden" aria-hidden="true"></div>
         <div id="wall-weather-fx" class="wx-stage wx-stage--wall absolute inset-0 pointer-events-none z-[5] overflow-hidden" aria-hidden="true"></div>
 
-        <!-- The realm on the horizon: hills, a village and the castle, in the light of the hour (ui/wallpaperScene.mjs) -->
-        <div id="wall-horizon" class="wall-horizon" aria-hidden="true">${realmHorizonHtml()}</div>
+        <!-- The land beyond the village's woods, painted for the month and the hour (features/homeScene.js keeps it in step) -->
+        <div id="wall-horizon" class="wall-horizon" aria-hidden="true">${villageLandHtml('', '', 'realm')}</div>
 
         <!-- The clock tower: a window onto today's sky, the time, the dial with the lesson on its rim, the class's banner -->
         <div id="wall-center-hub" class="z-20 text-center relative wall-center-hub sky-hub sky-tower">
-            ${TOWER_SHAFT}
+            <div class="sky-tower__stone" aria-hidden="true">${villageLandHtml('', '', 'tower')}</div>
             <div class="sky-tower__roof" aria-hidden="true">
                 ${TOWER_TOP}
                 <span id="wall-sunrise" class="sky-hub__dayarc-label sky-hub__dayarc-label--rise"></span>
@@ -67,12 +68,14 @@ export const wallpaperHTML = `
                 ${gearSvg(10, 'sky-gear--left')}${gearSvg(8, 'sky-gear--small')}${gearSvg(12, 'sky-gear--right')}
                 <div id="wall-analogue-clock" class="wall-analogue-clock sky-hub__dial mx-auto">
                     <svg id="wall-clock-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                        ${DIAL_PAINT}
                         <circle cx="100" cy="100" r="98" class="clock-outer-ring" />
                         <g class="clock-lesson" aria-hidden="true">
                             <path id="wall-lesson-track" class="clock-lesson__track" d="" />
                             <path id="wall-lesson-done" class="clock-lesson__done" d="" />
                         </g>
                         <circle cx="100" cy="100" r="87" class="clock-face" />
+                        <circle cx="100" cy="100" r="87" fill="url(#dial-deep)" />
                         <g class="clock-ticks-major">${dialTicks}</g>
                         <g class="clock-ticks-minor" id="clock-minor-ticks"></g>
                         ${dialNumbers}

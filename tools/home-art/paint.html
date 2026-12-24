@@ -1,16 +1,18 @@
 <!doctype html><meta charset="utf-8"><title>Home valley painter</title><body style="margin:0;background:linear-gradient(#6fb6ff,#e6f4ff)"><script type="module">
 import { createLandRenderer } from '/features/questWorld/land/landRenderer.js';
 import { valleyPlan, NIGHT, VIEWS, projectTo } from './valley.mjs';
+import { realmPlan, grovePlan } from './realm.mjs';
+import { towerPlan, TOWER_VIEW } from './tower.mjs';
 const q = new URLSearchParams(location.search);
 const renderer = createLandRenderer({});
 window.paint = async ({ month = 'december', light = 'day', soft = false, view = 'wide', width, detail = 1.7, type = 'image/webp', quality = 0.86 }) => {
-    const v = { ...VIEWS[view] }; if (width) { v.height = Math.round((v.height * width) / v.width); v.width = width; }
-    const plan = valleyPlan(month);
+    const v = { ...(view === 'tower' ? TOWER_VIEW : VIEWS[view]) }; if (width) { v.height = Math.round((v.height * width) / v.width); v.width = width; }
+    const plan = ({ realm: realmPlan, grove: grovePlan, tower: (m) => towerPlan({ snow: m === 'snow' }) }[view] || valleyPlan)(month);
     const bitmap = renderer.renderPlan(plan, { ...v, light, soft, detail, lights: light === 'night' ? NIGHT : {} });
     const c = document.createElement('canvas'); c.width = v.width; c.height = v.height; c.getContext('2d').drawImage(bitmap, 0, 0); document.body.append(c); c.style.cssText = 'width:100%;display:block';
     const blob = await new Promise((r) => c.toBlob(r, type, quality));
     const bytes = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768));
-    return { data: btoa(s), anchors: plan.anchors.filter((a) => a.name !== 'lamp').map((a) => ({ name: a.name, ...projectTo(VIEWS[view], a.at) })) };
+    return { data: btoa(s), anchors: plan.anchors.filter((a) => a.name !== 'lamp').map((a) => ({ name: a.name, ...projectTo(v, a.at) })) };
 };
 window.cloud = (name) => { const s = renderer.renderSprite(name); const b = s.bitmap || s; const c = document.createElement('canvas'); c.width = b.width; c.height = b.height; c.getContext('2d').drawImage(b, 0, 0); return c.toDataURL('image/png').split(',')[1]; };
 if (q.get('month')) window.paint(Object.fromEntries(q));

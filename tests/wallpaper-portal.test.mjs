@@ -46,12 +46,13 @@ test('toggle ignores presses while the portal is animating', () => {
     assert.match(wallpaper, /if \(portalBusy\) return;/);
 });
 
-test('the camera starts on the Home greeting card and its meadow', () => {
+test('the camera starts on Home sky and its village', () => {
     assert.match(portal, /\.greeting-panel/);
-    assert.match(portal, /getGreetingHillsHtml/);
+    assert.match(portal, /function buildVillage\(card, frame, vw\)/);
+    assert.match(portal, /querySelector\('\.hv-pic:last-of-type'\)/);
     assert.match(portal, /function cameraFrames\(card/);
     assert.match(css, /\.wp-cardsky\b/);
-    assert.match(css, /\.wp-strip--meadow\b/);
+    assert.match(portal, /wp-strip--village/);
 });
 
 test('the journey travels by depth to the real castle horizon', () => {

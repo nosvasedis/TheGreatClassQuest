@@ -36,14 +36,14 @@ test('August can still offer July’s ceremony if a teacher opens the app in sum
   assert.equal(pending.monthName, 'July');
 });
 
-test('Home and ceremony status share the August-skip helper and a dedicated glowing pill', () => {
+test('Home and ceremony status share the August-skip helper and a dedicated golden note', () => {
   const home = readFileSync(new URL('../features/home.js', import.meta.url), 'utf8');
   const ceremony = readFileSync(new URL('../features/ceremony.js', import.meta.url), 'utf8');
-  const css = readFileSync(new URL('../styles/home.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../styles/home_village.css', import.meta.url), 'utf8');
   assert.match(home, /resolvePendingCeremonyMonth/);
-  assert.match(home, /date-pill--ceremony/);
+  assert.match(home, /hv-note--ceremony/);
   assert.match(ceremony, /resolvePendingCeremonyMonth/);
-  assert.match(css, /\.date-pill\.date-pill--ceremony/);
+  assert.match(css, /\.hv-note--ceremony/);
   assert.doesNotMatch(home, /id="trigger-ceremony-btn"[^>]*animate-pulse/);
 });
 

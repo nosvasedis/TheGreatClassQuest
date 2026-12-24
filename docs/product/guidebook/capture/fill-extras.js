@@ -1,6 +1,5 @@
 /** Live Market, Fortune's Wheel, Skill Tree, and related chrome for guidebook capture. */
 
-import { quizLaunchButtonHtml } from '../../../../ui/modals/quizStageMarkup.js';
 import { getWeatherCardHtml } from '../../../../features/weatherCard.js';
 import { resolveSkyScene } from '../../../../features/skyWeather.mjs';
 import { shopTabHTML } from '../../../../templates/app/tabs/shop.js';
@@ -437,5 +436,5 @@ export function captureWeatherCardHtml({ extraClass = '' } = {}) {
   const reading = { code: 1, temp: 18, hi: 21, lo: 12, cloudCover: 30, windSpeed: 11, windDirection: 300, hours };
   const scene = resolveSkyScene(reading, sun);
   const theme = { weatherBg: 'w-day', temp: '18°', weatherText: 'Mainly Sunny', hi: 21, lo: 12 };
-  return getWeatherCardHtml(theme, scene, { reading, sun, now, extraClass, footerHtml: quizLaunchButtonHtml({ questionCount: 8 }) });
+  return getWeatherCardHtml(theme, scene, { reading, sun, now, extraClass });
 }

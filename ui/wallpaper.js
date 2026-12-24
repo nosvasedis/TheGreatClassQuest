@@ -40,7 +40,6 @@ import { playPortalOpen, playPortalClose, enterFullscreen, leaveFullscreen } fro
 import { HOURGLASS } from './wallpaperScene.mjs';
 import { CARD_BOARD, FAMILY_ART } from './wallpaperArt.mjs';
 import { formatWallTimer, hourglassTone, HOURGLASS_MINUTES } from './wallpaperTimer.mjs';
-import { lookOf, monthLookFor } from '../features/questWorld/monthLook.mjs';
 import { openQuietDragonFrom } from './quietDragonButton.js';
 import { PUBLIC_DATA_PATH } from '../utils/tenant.mjs';
 import {
@@ -333,7 +332,7 @@ export function toggleWallpaperMode() {
         wallpaperEl.classList.add('wallpaper-enter');
 
         // The opening enters full screen first (this press is the user's go-ahead), then the camera
-        // travels from the meadow to the castle. Cards start only once everything is at rest, so
+        // flies from the village to the wallpaper's land. Cards start only once everything is at rest, so
         // they are placed against the final layout and never shift afterwards. Projector mode's
         // page styles (they hide the app header and reflow the tabs) switch on only once the
         // journey covers the screen, so Home never jumps while it is still in view.
@@ -362,7 +361,6 @@ export function toggleWallpaperMode() {
         wakeWallControls(6000);
 
         utils.fetchSolarCycle();
-        dressRealm();
         startWallpaperClock();
 
         lastWeatherRefresh = Date.now();
@@ -975,19 +973,6 @@ function updateLessonRing(now, currentClass) {
     caption.textContent = arc.started
         ? `Lesson ends in ${arc.minutesLeft} min`
         : `Lesson starts at ${currentClass.timeStart}`;
-}
-
-/** The realm wears its month: the Quest World's own grass, leaves, flowers and snow. */
-function dressRealm(now = new Date()) {
-    const horizon = document.getElementById('wall-horizon');
-    if (!horizon) return;
-    const look = lookOf(monthLookFor(now));
-    look.grass.forEach((colour, i) => horizon.style.setProperty(`--grass-${i}`, colour));
-    horizon.style.setProperty('--tree-0', look.leafy[0]);
-    horizon.style.setProperty('--tree-1', look.leafy[1]);
-    horizon.style.setProperty('--tree-2', look.fir[0]);
-    [0, 1, 2].forEach((i) => horizon.style.setProperty(`--bloom-${i}`, look.flowers[i % look.flowers.length]));
-    horizon.toggleAttribute('data-snow', look.snow > 0.3);
 }
 
 function startWallpaperClock() {

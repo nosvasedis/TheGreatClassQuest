@@ -3,7 +3,7 @@
 // The markup is features/homeVillage.mjs, the clouds and weather features/skyWeatherStage.js.
 import '../styles/home_village.css';
 import { getSkyScene } from './skyWeatherStage.js';
-import { villageLandHtml, villagePicture } from './homeVillage.mjs';
+import { villageLandHtml, villagePicture, towerPicture } from './homeVillage.mjs';
 import { villageSrc } from './homeVillageArt.js';
 
 const MELT_MS = 4200;
@@ -20,19 +20,22 @@ export function currentVillageHtml(view = 'wide') {
     return villageLandHtml(villageSrc(view, name), name, view);
 }
 
-/** Melts every village on screen to the picture of the moment. The new one is unpacked first, so nothing stutters. */
+/** Melts every village on screen (and the projector's land, while it shows) to the picture of the moment. The new one is unpacked first, so nothing stutters. */
 export async function syncVillage() {
-    const name = currentVillagePicture();
+    const village = currentVillagePicture();
     await Promise.all([...document.querySelectorAll('[data-hv-land]')].map(async (land) => {
-        if (land.dataset.hvPicture === name) return;
+        const name = land.dataset.hvLand === 'tower' ? towerPicture(village) : village;
+        if (land.dataset.hvPicture === name || land.closest('.hidden')) return;
+        const first = !land.querySelector('.hv-pic');
         land.dataset.hvPicture = name;
         const img = new Image();
-        img.className = 'hv-pic is-arriving'; img.alt = ''; img.draggable = false; img.decoding = 'async';
+        img.className = first ? 'hv-pic' : 'hv-pic is-arriving'; img.alt = ''; img.draggable = false; img.decoding = 'async';
         img.src = villageSrc(land.dataset.hvLand, name);
         try { await img.decode(); } catch (_) { return; } // offline: the old picture stays
         if (land.dataset.hvPicture !== name || !land.isConnected) return;
-        const old = [...land.children];
-        land.append(img);
+        const old = [...land.querySelectorAll('.hv-pic')];
+        if (first) { land.prepend(img); return; }
+        old.at(-1).after(img);
         requestAnimationFrame(() => requestAnimationFrame(() => img.classList.remove('is-arriving')));
         setTimeout(() => old.forEach((n) => n.remove()), MELT_MS);
     }));

@@ -1,20 +1,22 @@
 /* ============================================================================
-   PROJECTOR MODE — the clock tower and the realm it looks over
-   Drawn by ui/wallpaperScene.mjs, imported by ui/wallpaper.js.
-   The room stands high up a clock tower: an arched window with today's sun or moon,
-   the time on an enamel plate, a dial with the lesson on its golden rim, the class's
-   banner, and behind it hills, a village and the castle in the light of the hour.
-   Everything on the tower is sized from its width (cqw), so it keeps its shape on
-   every projector. Motion is transform and opacity only; nothing blurs or filters.
+   PROJECTOR MODE — the clock tower and the land it looks over
+   What lives on the tower is drawn by ui/wallpaperScene.mjs; imported by ui/wallpaper.js.
+   A window with today's sun or moon, the time on an enamel plate, a dial with the lesson on
+   its golden rim and the class's banner, on a tower painted in the light of the hour.
+   Everything on it is sized from its width (cqw), so it keeps its shape on every projector.
+   Motion is transform and opacity only; nothing blurs or filters.
    ============================================================================ */
 
 /* ── The tower ───────────────────────────────────────────────────────────── */
+/* Stone, roofs, ledges and lanterns are one painted picture (tools/home-art/tower.mjs, in the light
+   of the hour); the places of the plate, the dial and the banner below follow its ledges and niches. */
 #dynamic-wallpaper-screen .sky-tower {
-    --ink: #23123f;
-    --gold: #ffcf4d;
+    --gilt: linear-gradient(155deg, #fff3c0, #f3c04e 24%, #b9771d 52%, #f0bd52 78%, #a8691a);
     container-type: inline-size;
-    width: clamp(300px, min(51vh, 35vw), 640px);
-    margin-bottom: clamp(58px, 10vh, 118px);
+    width: clamp(260px, min(45.5vh, 33vw), 640px);
+    height: auto;
+    margin-top: 7vh;
+    margin-bottom: clamp(48px, 8vh, 96px);
     padding: 0;
     background: none;
     border: 0;
@@ -31,56 +33,39 @@
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
 }
-
 .sky-tower svg { display: block; }
-.sky-tower__shaft {
-    position: absolute;
-    z-index: -1;
-    top: 33cqw;
-    left: 0;
-    width: 100cqw;
-    height: 238cqw;
-}
-.st-dusk { fill: #1d1a56; opacity: 0; transition: opacity 6s ease-in-out; }
-html[data-wx-light="golden"] .st-dusk { fill: #e06a3a; opacity: 0.16; }
-html[data-wx-light="dawn"] .st-dusk { fill: #f08aa0; opacity: 0.14; }
-html[data-wx-light="twilight"] .st-dusk { opacity: 0.42; }
-html[data-wx-light="night"] .st-dusk { opacity: 0.58; }
+.sky-tower__stone { position: absolute; z-index: -1; top: 0; left: 0; }
+.sky-tower__stone .hv-land { inset: auto; top: -19cqw; left: -14cqw; width: 128cqw; height: 255cqw; }
 
 .sky-tower__roof { position: relative; z-index: 2; }
 .sky-tower__top { width: 100%; height: auto; overflow: visible; }
-.st-window { fill: #7a63c9; transition: fill 6s ease-in-out; }
-.is-night .st-window, html[data-wx-light="twilight"] .st-window { fill: #ffd76a; }
-.st-flag { fill: #ff5a6e; animation: tower-flag-wave 3.6s ease-in-out infinite; }
-.st-flag--b { fill: var(--gold); animation-delay: -1.4s; }
-@keyframes tower-flag-wave { 50% { transform: scaleX(0.84) skewY(-7deg); } }
 
 /* The sky window: today's real sky, with the sun (or the moon) where it stands now. */
-.st-sky { fill: #79c6ff; transition: fill 6s ease-in-out; }
-html[data-wx-light="dawn"] .st-sky { fill: #ffb9a3; }
-html[data-wx-light="golden"] .st-sky { fill: #ffab66; }
-html[data-wx-light="twilight"] .st-sky { fill: #6a55b8; }
-html[data-wx-light="night"] .st-sky { fill: #25307f; }
+.st-air-0 { stop-color: var(--wx-sky-3, #58a8f4); }
+.st-air-1 { stop-color: var(--wx-sky-2, #9ad4fb); }
+.st-air-2 { stop-color: var(--wx-sky-1, #e8f6ff); }
+html:is([data-wx-light="twilight"], [data-wx-light="night"]) .st-air-0 { stop-color: var(--wx-sky-1); }
+html:is([data-wx-light="twilight"], [data-wx-light="night"]) .st-air-2 { stop-color: var(--wx-sky-3); }
 .st-stars { opacity: 0; transition: opacity 6s ease-in-out; }
 html[data-wx-light="twilight"] .st-stars { opacity: 0.6; }
 html[data-wx-light="night"] .st-stars { opacity: 1; }
-.st-hill { fill: #59b368; transition: fill 6s ease-in-out; }
-html[data-wx-light="golden"] .st-hill { fill: #8c9c4a; }
-html[data-wx-light="twilight"] .st-hill, html[data-wx-light="night"] .st-hill { fill: #2f4f7d; }
-.sky-hub__dayarc-path { fill: none; stroke: #fff; stroke-opacity: 0.75; stroke-width: 3; stroke-dasharray: 1 9; stroke-linecap: round; }
-.sky-hub__dayarc-done { fill: none; stroke: #fff3b8; stroke-width: 4.5; stroke-linecap: round; }
+.st-hill-0 { stop-color: #8fd077; }
+.st-hill-1 { stop-color: #3f8f52; }
+html[data-wx-light="golden"] .st-hill-0, html[data-wx-light="dawn"] .st-hill-0 { stop-color: #d9b25f; }
+html[data-wx-light="golden"] .st-hill-1, html[data-wx-light="dawn"] .st-hill-1 { stop-color: #7d7a45; }
+html:is([data-wx-light="twilight"], [data-wx-light="night"]) .st-hill-0 { stop-color: #4a679e; }
+html:is([data-wx-light="twilight"], [data-wx-light="night"]) .st-hill-1 { stop-color: #22355f; }
+.sky-hub__dayarc-path { fill: none; stroke: #fff; stroke-opacity: 0.8; stroke-width: 2.6; stroke-dasharray: 0.1 8; stroke-linecap: round; }
+.sky-hub__dayarc-done { fill: none; stroke: #fff3b8; stroke-width: 3.6; stroke-linecap: round; }
 .sky-hub__dayarc-marker { transition: transform 1s linear; }
-.sky-hub__dayarc-glow { fill: #fff6c9; opacity: 0.4; }
-.sky-hub__dayarc-body { fill: #ffd23f; stroke: #e98516; stroke-width: 2.5; }
-.st-sun path { transform-origin: 0 0; animation: tower-sun-turn 40s linear infinite; }
-@keyframes tower-sun-turn { to { transform: rotate(360deg); } }
-.st-moon { display: none; fill: #fff3c4; stroke: #c6a95a; stroke-width: 2; }
+.st-moon { display: none; }
 .sky-hub__dayarc-marker.is-moon .st-sun { display: none; }
 .sky-hub__dayarc-marker.is-moon .st-moon { display: block; }
 
+/* Sunrise and sunset, in gold on the oak beam. */
 .sky-hub__dayarc-label {
     position: absolute;
-    bottom: 1.3cqw;
+    top: 36cqw;
     display: flex;
     align-items: center;
     gap: 1.2cqw;
@@ -89,55 +74,65 @@ html[data-wx-light="twilight"] .st-hill, html[data-wx-light="night"] .st-hill { 
     font-size: 4cqw;
     line-height: 1;
     font-variant-numeric: tabular-nums;
-    color: #fff;
+    color: #fff0c4;
+    text-shadow: 0 1px 2px rgba(58, 26, 6, 0.85), 0 0 1.6cqw rgba(58, 26, 6, 0.6);
 }
-.sky-hub__dayarc-label--rise { left: 6cqw; }
-.sky-hub__dayarc-label--set { right: 6cqw; }
-.sky-hub__dayarc-label i { color: var(--gold); font-size: 0.85em; }
+.sky-hub__dayarc-label--rise { left: 9cqw; }
+.sky-hub__dayarc-label--set { right: 9cqw; }
+.sky-hub__dayarc-label i { color: #ffd76a; font-size: 0.85em; }
 
-/* The time: white letters on deep enamel, readable from the last row in any light. */
+/* The time: ivory letters on deep enamel in a gilt frame, readable from the last row in any light. */
 .sky-tower__plate {
     position: relative;
     z-index: 1;
-    width: 85cqw;
-    margin: 3cqw auto 0;
-    padding: 2.6cqw 2cqw 2.8cqw;
-    border-radius: 5.5cqw;
-    background: linear-gradient(180deg, #3b4bc4 0%, #27308f 48%, #1d2272 100%);
-    border: 0.9cqw solid var(--ink);
-    box-shadow: inset 0 0 0 1cqw var(--gold), inset 0 0 0 1.6cqw rgba(35, 18, 63, 0.55), 0 1.6cqw 0 rgba(35, 18, 63, 0.35);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 79cqw;
+    height: 38.6cqw;
+    margin: 3.4cqw auto 0;
+    border: 1.5cqw solid transparent;
+    border-radius: 5.4cqw;
+    background:
+        radial-gradient(120% 70% at 50% -8%, rgba(190, 208, 255, 0.5), transparent 62%) padding-box,
+        linear-gradient(180deg, #3d55b4 0%, #263a8c 46%, #17225f 100%) padding-box,
+        var(--gilt) border-box;
+    box-shadow:
+        inset 0 0.7cqw 1.6cqw rgba(8, 12, 52, 0.75), inset 0 -0.5cqw 1cqw rgba(150, 178, 255, 0.35),
+        0 0.4cqw 0.5cqw rgba(66, 36, 8, 0.6), 0 1.8cqw 3cqw rgba(48, 26, 10, 0.45);
 }
-.sky-tower__plate::before,
+/* A fine gold line inside the enamel, and the light that slides over its glass. */
+.sky-tower__plate::before {
+    content: '';
+    position: absolute;
+    inset: 1.5cqw;
+    border: 0.3cqw solid rgba(255, 219, 130, 0.62);
+    border-radius: 3cqw;
+}
 .sky-tower__plate::after {
     content: '';
     position: absolute;
-    top: 3.4cqw;
-    width: 1.9cqw;
-    height: 1.9cqw;
-    border-radius: 50%;
-    background: var(--gold);
-    box-shadow: 0 0 0 0.5cqw var(--ink);
+    inset: 0.5cqw 1cqw 54%;
+    border-radius: 3.6cqw 3.6cqw 40% 40% / 3.6cqw 3.6cqw 26% 26%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.03));
 }
-.sky-tower__plate::before { left: 3.6cqw; }
-.sky-tower__plate::after { right: 3.6cqw; }
-
 #dynamic-wallpaper-screen .sky-hub__time {
     margin: 0;
-    font-size: 28.5cqw;
-    line-height: 0.93;
+    font-size: 27cqw;
+    line-height: 0.88;
     letter-spacing: -0.01em;
-    color: #fff;
+    color: #fffaf0;
     font-variant-numeric: tabular-nums;
-    text-shadow: 0 0.9cqw 0 #141650, 0 0 5cqw rgba(140, 170, 255, 0.55);
+    text-shadow: 0 0.3cqw 0.4cqw rgba(8, 12, 52, 0.7), 0 1cqw 1.8cqw rgba(8, 12, 52, 0.55), 0 0 6cqw rgba(160, 188, 255, 0.5);
     transition: none;
 }
 #dynamic-wallpaper-screen .sky-hub__date {
-    margin: 1cqw 0 0;
-    font-size: 5.9cqw;
+    margin: 1.1cqw 0 0;
+    font-size: 5.7cqw;
     line-height: 1.1;
     letter-spacing: 0.01em;
-    color: #ffe9a8;
-    text-shadow: 0 0.35cqw 0 #141650;
+    color: #ffe6a3;
+    text-shadow: 0 0.2cqw 0.5cqw rgba(8, 12, 52, 0.8);
     white-space: nowrap;
 }
 
@@ -146,37 +141,39 @@ html[data-wx-light="twilight"] .st-hill, html[data-wx-light="night"] .st-hill { 
 .sky-tower.is-striking .sky-hub__time { animation: tower-strike 1.5s ease-in-out 3; }
 @keyframes tower-strike { 40% { transform: scale(1.07); } }
 
-/* The dial and its clockwork. */
-.sky-tower__works { position: relative; width: 85cqw; margin: 2.8cqw auto 0; }
+/* The dial in its round niche, and its clockwork. */
+.sky-tower__works { position: relative; width: 85cqw; margin: 6.2cqw auto 0; }
 #dynamic-wallpaper-screen .sky-hub__dial {
     position: relative;
-    width: 43cqw;
-    height: 43cqw;
+    width: 44cqw;
+    height: 44cqw;
     margin: 0 auto;
+    border-radius: 50%;
     filter: none;
+    box-shadow: 0 0.6cqw 1.2cqw rgba(60, 32, 8, 0.55);
 }
 .sky-hub__dial svg { width: 100%; height: 100%; overflow: visible; }
-.sky-tower .clock-outer-ring { fill: #e9a52d; stroke: var(--ink); stroke-width: 4; filter: none; }
-.sky-tower .clock-face { fill: #fffaf0; stroke: var(--ink); stroke-width: 3.5; filter: none; }
-.sky-tower .clock-ticks-major line { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; opacity: 1; }
-.sky-tower .clock-ticks-minor line { stroke: #9a8bbb; stroke-width: 1.6; opacity: 1; }
-.sky-tower .clock-number { fill: #4a3a78; font-family: var(--gcq-font-title); font-size: 17px; font-weight: 400; text-shadow: none; opacity: 1; }
-.sky-tower .clock-number--main { fill: var(--ink); font-size: 22px; }
+.sky-tower .clock-outer-ring { fill: url(#dial-gilt); stroke: #8f5a17; stroke-width: 0.8; filter: none; }
+.sky-tower .clock-face { fill: url(#dial-ivory); stroke: #9a641c; stroke-width: 1; filter: none; }
+.sky-tower .clock-ticks-major line { stroke: #8a5b1f; stroke-width: 3; stroke-linecap: round; opacity: 1; }
+.sky-tower .clock-ticks-minor line { stroke: #c4a26a; stroke-width: 1.3; opacity: 1; }
+.sky-tower .clock-number { fill: #7a5a2e; font-family: var(--gcq-font-title); font-size: 17px; font-weight: 400; text-shadow: none; opacity: 1; }
+.sky-tower .clock-number--main { fill: #4a2c10; font-size: 22px; }
 .sky-tower :is(.clock-hand-hour, .clock-hand-minute, .clock-hand-second) { transform-origin: 100px 100px; transition: transform 0.35s cubic-bezier(0.4, 2.1, 0.6, 1); }
-.sky-tower .clock-hand-hour { stroke: var(--ink); stroke-width: 9; filter: none; }
-.sky-tower .clock-hand-minute { stroke: #3347c8; stroke-width: 6; filter: none; }
-.sky-tower .clock-hand-second { stroke: #ff4f62; stroke-width: 2.6; filter: none; }
-.sky-tower .clock-center-cap { fill: var(--gold); stroke: var(--ink); stroke-width: 3; filter: none; }
-.sky-tower .clock-center-dot { fill: var(--ink); }
+.sky-tower .clock-hand-hour { stroke: #3a2a5c; stroke-width: 8; filter: none; }
+.sky-tower .clock-hand-minute { stroke: #35529f; stroke-width: 5.4; filter: none; }
+.sky-tower .clock-hand-second { stroke: #d9433f; stroke-width: 2; filter: none; }
+.sky-tower .clock-center-cap { fill: url(#dial-gilt); stroke: #8f5a17; stroke-width: 0.8; filter: none; }
+.sky-tower .clock-center-dot { fill: #6b4313; }
 .clock-lesson__track,
 .clock-lesson__done { fill: none; stroke-width: 7; stroke-linecap: butt; }
 .clock-lesson__track { stroke: #fff6d6; }
-.clock-lesson__done { stroke: #e8354f; }
+.clock-lesson__done { stroke: #c9364a; }
 
 .sky-gear { position: absolute; z-index: -1; animation: tower-gear 60s steps(120) infinite; }
-.sky-gear--left { left: 0.5cqw; bottom: 1cqw; width: 23cqw; }
-.sky-gear--small { left: 14cqw; top: 1cqw; width: 14cqw; animation-direction: reverse; animation-duration: 48s; animation-timing-function: steps(96); }
-.sky-gear--right { right: -0.5cqw; top: 6cqw; width: 26cqw; animation-direction: reverse; }
+.sky-gear--left { left: 12.5cqw; bottom: -5cqw; width: 13cqw; }
+.sky-gear--small { left: 20.5cqw; bottom: -10.5cqw; width: 9cqw; animation-direction: reverse; animation-duration: 48s; animation-timing-function: steps(96); }
+.sky-gear--right { right: 12cqw; bottom: -7.5cqw; width: 15cqw; animation-direction: reverse; }
 @keyframes tower-gear { to { transform: rotate(360deg); } }
 
 .sky-hub__lesson {
@@ -185,29 +182,29 @@ html[data-wx-light="twilight"] .st-hill, html[data-wx-light="night"] .st-hill { 
     z-index: 2;
     width: max-content;
     max-width: 84cqw;
-    margin: -1.5cqw auto 0;
-    padding: 1.2cqw 4.5cqw 1.3cqw;
+    margin: 1cqw auto 0;
+    padding: 1.4cqw 4.4cqw 1.5cqw;
+    border: 0.7cqw solid transparent;
     border-radius: 99px;
     font-family: var(--gcq-font-title);
     font-size: 5cqw;
     line-height: 1.15;
-    color: #4a2600;
-    background: linear-gradient(180deg, #ffe48f, #f9b93a);
-    border: 0.8cqw solid var(--ink);
-    box-shadow: inset 0 0.6cqw 0 rgba(255, 255, 255, 0.6);
+    color: #54300a;
+    background: radial-gradient(120% 90% at 50% 0, #fffdf6, #fdeec8 60%, #f3d898) padding-box, var(--gilt) border-box;
+    box-shadow: inset 0 -0.4cqw 0.8cqw rgba(178, 120, 30, 0.35), 0 1cqw 2cqw rgba(48, 26, 10, 0.5);
 }
 .sky-hub__lesson.is-visible { display: block; }
-.sky-hub__lesson.is-closing { color: #fff; background: linear-gradient(180deg, #ff6b7d, #d92547); animation: tower-lesson-nudge 2.4s ease-in-out infinite; }
+.sky-hub__lesson.is-closing { color: #fff; background: radial-gradient(120% 90% at 50% 0, #f27a83, #c9364a 55%, #97213a) padding-box, var(--gilt) border-box; animation: tower-lesson-nudge 2.4s ease-in-out infinite; }
 @keyframes tower-lesson-nudge { 0%, 70%, 100% { transform: none; } 80% { transform: scale(1.05); } }
 
-/* The class's banner hangs from a golden rod. */
+/* The class's banner: velvet with a gold hem, hung from a gilt rod between the columns. */
 #dynamic-wallpaper-screen .sky-hub__banner {
     position: relative;
     z-index: 1;
     display: block;
-    width: 90cqw;
-    margin: 3.4cqw auto 0;
-    padding: 4.6cqw 5cqw 7.6cqw;
+    width: 74cqw;
+    margin: 3cqw auto 0;
+    padding: 5cqw 4cqw 9cqw;
     border: 0;
     border-radius: 0;
     background: none;
@@ -218,25 +215,28 @@ html[data-wx-light="twilight"] .st-hill, html[data-wx-light="night"] .st-hill { 
     content: '';
     position: absolute;
     z-index: -1;
-    inset: 1.4cqw 3cqw 0;
+    inset: 1.4cqw 1.5cqw 0;
     background:
-        linear-gradient(180deg, rgba(20, 0, 50, 0.38), transparent 22%),
-        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.09) 0 3cqw, transparent 3cqw 9cqw),
-        linear-gradient(180deg, #b23be0, #7a1fb8);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 87.500% 78%, 75% 100%, 62.500% 78%, 50% 100%, 37.500% 78%, 25% 100%, 12.500% 78%, 0 100%);
+        linear-gradient(180deg, rgba(34, 6, 52, 0.62), transparent 20%),
+        repeating-linear-gradient(90deg, rgba(255, 214, 255, 0.13) 0 1.6cqw, transparent 4.6cqw, rgba(38, 4, 62, 0.26) 7.4cqw, transparent 9.6cqw),
+        linear-gradient(180deg, #8a3a9e, #6a2584 55%, #521a6b);
+    clip-path: polygon(0 0, 100% 0, 100% 80%, 50% 100%, 0 80%);
 }
+/* Its hem: the same cut in gold, a little lower, behind the velvet; and the rod. */
 #dynamic-wallpaper-screen .sky-hub__banner::after {
     content: '';
     position: absolute;
-    left: -1cqw;
-    right: -1cqw;
-    top: 0;
+    z-index: -2;
+    inset: 0 -0.5cqw -1.1cqw;
+    background:
+        radial-gradient(circle at 1.6cqw 1.6cqw, #fff3c0, #d99a30 1.5cqw, transparent 1.6cqw) 0 0 / 3.2cqw 3.2cqw no-repeat,
+        radial-gradient(circle at 1.6cqw 1.6cqw, #fff3c0, #d99a30 1.5cqw, transparent 1.6cqw) 100% 0 / 3.2cqw 3.2cqw no-repeat,
+        linear-gradient(180deg, #fff0b4, #f0b945 42%, #a8691a) 0 0.7cqw / 100% 1.8cqw no-repeat,
+        linear-gradient(180deg, #b9771d, #f3c04e 70%, #ffe9a6) 50% 100% / calc(100% - 3.2cqw) calc(100% - 2cqw) no-repeat;
+    clip-path: polygon(0 0, 100% 0, 100% 80.5%, 50% 100%, 0 80.5%);
+    border: 0;
     width: auto;
-    height: 3cqw;
-    border-radius: 99px;
-    background: linear-gradient(180deg, #ffe89a, #f2ab2b);
-    border: 0.7cqw solid var(--ink);
-    clip-path: none;
+    height: auto;
 }
 #dynamic-wallpaper-screen.is-night .sky-hub__banner { background: none !important; box-shadow: none !important; }
 #dynamic-wallpaper-screen .sky-hub__class,
@@ -246,13 +246,13 @@ html[data-wx-light="twilight"] .st-hill, html[data-wx-light="night"] .st-hill { 
     justify-content: center;
     gap: 2cqw;
     margin: 0;
-    font-size: 9.2cqw;
+    font-size: 9cqw;
     line-height: 1.02;
-    color: #fff !important;
-    text-shadow: 0 0.6cqw 0 #3d0b63 !important;
+    color: #fff8ea !important;
+    text-shadow: 0 0.3cqw 0.4cqw rgba(38, 4, 62, 0.8), 0 0.8cqw 1.8cqw rgba(38, 4, 62, 0.6) !important;
     text-wrap: balance;
 }
-#dynamic-wallpaper-screen .sky-hub__class.is-long { font-size: 6.8cqw; }
+#dynamic-wallpaper-screen .sky-hub__class.is-long { font-size: 6.6cqw; }
 .sky-hub__logo { flex: none; font-size: 0.95em; text-shadow: none; }
 #dynamic-wallpaper-screen .sky-hub__league,
 #dynamic-wallpaper-screen.is-night .sky-hub__league {
@@ -266,70 +266,17 @@ html[data-wx-light="twilight"] .st-hill, html[data-wx-light="night"] .st-hill { 
     color: #ffe08a !important;
 }
 
-/* ── The realm ───────────────────────────────────────────────────────────── */
-/* Paint for a clear day. --hour is the light that falls on all of it; ui/wallpaper.js sets
-   the month's own grass and leaves (--grass-*, --tree-*) and [data-snow]. */
-.wall-horizon {
-    position: absolute;
-    inset: auto 0 0;
-    height: max(31vh, 16.25vw);
-    z-index: 4;
-    pointer-events: none;
-    --hour: #ffffff;
-    --mix: 0%;
-    --lamp: #7d6bb0;
-    --far: color-mix(in srgb, color-mix(in srgb, var(--grass-2, #8fc9a0), #a9d2ec 58%), var(--hour) var(--mix));
-    --mid: color-mix(in srgb, color-mix(in srgb, var(--grass-1, #86c26a), #a9d2ec 24%), var(--hour) var(--mix));
-    --near: color-mix(in srgb, var(--grass-0, #6fb556), var(--hour) var(--mix));
-    --line: color-mix(in srgb, #2c3f63 70%, var(--hour) var(--mix));
+/* ── The land ────────────────────────────────────────────────────────────── */
+/* The next stretch of Home's own country (tools/home-art/realm.mjs). It reaches past the left
+   edge, where the village's woods melt into it on the way here, and looks up: more sky than land. */
+.wall-horizon { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
+.wall-horizon .hv-land {
+    --wl-w: max(112vw, 116vh);
+    top: auto; left: auto; right: 0;
+    bottom: calc(var(--wl-w) * -0.119);
+    width: var(--wl-w);
+    height: calc(var(--wl-w) * 0.475);
 }
-html[data-wx-light="dawn"] .wall-horizon { --hour: #f3a6b4; --mix: 26%; }
-html[data-wx-light="golden"] .wall-horizon { --hour: #f08a4a; --mix: 30%; --lamp: #ffd977; }
-html[data-wx-light="twilight"] .wall-horizon { --hour: #4a3687; --mix: 62%; --lamp: #ffd45e; }
-.is-night .wall-horizon,
-html[data-wx-light="night"] .wall-horizon { --hour: #1c2a72; --mix: 60%; --lamp: #ffd45e; }
-:is(.weather-rainy, .weather-stormy, .weather-foggy, .weather-cloudy):not(.is-night) .wall-horizon { --hour: #7f93a8; --mix: 34%; }
-
-html[data-wx-light="golden"] .wall-horizon[data-snow] { --hour: #ffc0a0; }
-
-.wall-horizon svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; }
-#dynamic-wallpaper-screen .wall-horizon path { transition: fill 8s ease-in-out, stroke 8s ease-in-out; }
-.wall-horizon__far .wall-horizon__ridge { fill: var(--far); }
-.wall-horizon__near .wall-horizon__ridge { fill: var(--near); stroke: color-mix(in srgb, var(--near), #fff 34%); stroke-width: 4; }
-.wh-midhill { fill: var(--mid); stroke: color-mix(in srgb, var(--mid), #fff 28%); stroke-width: 3; }
-.wh-peak { fill: color-mix(in srgb, #a8bfe6, var(--hour) var(--mix)); }
-.wh-peak-snow { fill: color-mix(in srgb, #ffffff, var(--hour) calc(var(--mix) * 0.7)); }
-.wh-shade { fill: #17305a; opacity: 0.1; }
-.wh-road { fill: color-mix(in srgb, #f4dfae, var(--hour) var(--mix)); stroke: color-mix(in srgb, #c9a662, var(--hour) var(--mix)); stroke-width: 3; }
-.wh-leaf-a { fill: color-mix(in srgb, var(--tree-0, #58a556), var(--hour) var(--mix)); }
-.wh-leaf-b { fill: color-mix(in srgb, var(--tree-1, #77b95a), var(--hour) var(--mix)); }
-.wh-leaf-deep { fill: color-mix(in srgb, var(--tree-2, #3f8558), var(--hour) var(--mix)); }
-.wh-trunk { fill: color-mix(in srgb, #8a5a34, var(--hour) var(--mix)); }
-.wh-shine { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; opacity: 0.35; }
-.wh-village path, .wh-castle path, .wh-village circle { stroke: var(--line); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
-.wh-stone { fill: color-mix(in srgb, #d8c8ee, var(--hour) var(--mix)); }
-.wh-castle .wh-stone-lit { fill: color-mix(in srgb, #f2e8fb, var(--hour) var(--mix)); stroke: none; }
-.wh-wall { fill: color-mix(in srgb, #fff1d3, var(--hour) var(--mix)); }
-.wh-roof-castle { fill: color-mix(in srgb, #4f69e8, var(--hour) var(--mix)); }
-.wh-roof-a { fill: color-mix(in srgb, #e8604c, var(--hour) var(--mix)); }
-.wh-roof-b { fill: color-mix(in srgb, #f0a33c, var(--hour) var(--mix)); }
-.wh-roof-c { fill: color-mix(in srgb, #4fa7c9, var(--hour) var(--mix)); }
-.wh-door { fill: color-mix(in srgb, #8a5230, var(--hour) var(--mix)); }
-.wh-gate-ring { fill: color-mix(in srgb, #b7a2d8, var(--hour) var(--mix)); }
-.wh-castle .wh-line, .wh-village .wh-line { fill: none; stroke-width: 1.6; opacity: 0.55; }
-.wh-window { fill: var(--lamp); }
-.wh-pole { fill: none; }
-.wh-gold { fill: #ffcf4d; }
-.wh-sail { fill: color-mix(in srgb, #fff8e8, var(--hour) var(--mix)); }
-.wh-sails { transform-origin: 0 0; animation: realm-sails 26s linear infinite; }
-@keyframes realm-sails { to { transform: rotate(360deg); } }
-.wall-horizon .wall-horizon__flag { fill: #ff5a6e; animation: wall-flag-wave 3.4s ease-in-out infinite; }
-@keyframes wall-flag-wave { 50% { transform: scaleX(0.82) skewY(-6deg); } }
-.wh-bloom-0 { fill: var(--bloom-0, #ffd84a); } .wh-bloom-1 { fill: var(--bloom-1, #fff); } .wh-bloom-2 { fill: var(--bloom-2, #ff8fb0); }
-.wh-flowers { opacity: 0.9; }
-.is-night .wh-flowers, html[data-wx-light="night"] .wh-flowers { opacity: 0.3; }
-.wh-castle .wh-snow, .wh-village .wh-snow { display: none; fill: color-mix(in srgb, #fff, var(--hour) calc(var(--mix) * 0.6)); stroke-width: 1.6; }
-.wall-horizon[data-snow] .wh-snow { display: block; }
 
 /* ── The wisdom scroll ───────────────────────────────────────────────────── */
 #wall-quote-container.is-muted { opacity: 0 !important; visibility: hidden; }
@@ -342,10 +289,9 @@ html[data-wx-light="golden"] .wall-horizon[data-snow] { --hour: #ffc0a0; }
     max-width: min(1080px, 84vw);
     min-height: 7.4vh;
     padding: 0.9vh 44px;
-    background: linear-gradient(180deg, #fffaf0 0%, #ffefc9 100%);
-    border: 3px solid #23123f;
-    border-width: 3px 0;
-    box-shadow: inset 0 3px 0 #fff, inset 0 -5px 0 #f1cf8c, 0 14px 22px -12px rgba(35, 18, 63, 0.6);
+    background: linear-gradient(90deg, rgba(150, 98, 34, 0.32), transparent 5% 95%, rgba(150, 98, 34, 0.32)), linear-gradient(180deg, #fffdf6 0%, #fdf1d3 58%, #f0d69e 100%);
+    border: 0;
+    box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 #c99645, 0 2px 3px rgba(70, 40, 10, 0.35), 0 14px 26px -8px rgba(48, 26, 10, 0.55);
 }
 /* The two rolled ends. */
 .wall-ribbon::before,
@@ -356,8 +302,8 @@ html[data-wx-light="golden"] .wall-horizon[data-snow] { --hour: #ffc0a0; }
     bottom: -9px;
     width: 24px;
     border-radius: 12px;
-    background: linear-gradient(90deg, #f4cf86, #fff4d6 42%, #dca955);
-    border: 3px solid #23123f;
+    background: linear-gradient(90deg, #d9a552, #fff6dc 38%, #f0cd8a 62%, #a8742c);
+    box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.7), inset 0 -2px 3px rgba(120, 70, 16, 0.5), 0 4px 10px rgba(48, 26, 10, 0.45);
 }
 .wall-ribbon::before { left: -13px; }
 .wall-ribbon::after { right: -13px; }
@@ -374,9 +320,9 @@ html[data-wx-light="golden"] .wall-horizon[data-snow] { --hour: #ffc0a0; }
     gap: 3px;
     padding: 6px 8px;
     border-radius: 999px;
-    background: linear-gradient(180deg, #3b4bc4, #1d2272);
-    border: 3px solid #23123f;
-    box-shadow: inset 0 0 0 2px #ffcf4d, 0 10px 20px -10px rgba(35, 18, 63, 0.7);
+    border: 2px solid transparent;
+    background: linear-gradient(180deg, #44579f, #1c2869) padding-box, linear-gradient(155deg, #fff3c0, #f3c04e 30%, #b9771d 60%, #f0bd52) border-box;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 5px rgba(20, 14, 50, 0.4), 0 12px 24px -8px rgba(20, 14, 50, 0.6);
     opacity: 0;
     transform: translateY(-120%);
     pointer-events: none;
@@ -553,7 +499,7 @@ html[data-wx-light="golden"] .wall-horizon[data-snow] { --hour: #ffc0a0; }
     .wall-tray__words { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .st-flag, .st-sun path, .sky-gear, .wh-sails, .wall-horizon .wall-horizon__flag, .sky-hub__lesson.is-closing,
+    .sky-gear, .hv-sails, .sky-hub__lesson.is-closing,
     .sky-tower.is-striking .sky-hub__time, .wall-timer-pill, .wall-timer-pill--critical, .wall-hourglass__thread, .wall-tray { animation: none; }
     .wall-remote { transform: none; }
 }

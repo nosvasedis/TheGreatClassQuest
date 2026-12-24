@@ -59,7 +59,7 @@ test('the drawings are whole pictures with no broken numbers', () => {
         ...[0, 1, 50, 100, 140].map((pct) => art.roadArt(pct, '🦊')),
         ...['morning', 'afternoon', 'night', 'monday', 'friday'].map(art.sceneArt),
         ...[0, 1, 2, 3].map(art.treeArt), ...[0, 1, 6].map(art.testArt),
-        scene.realmHorizonHtml(), scene.TOWER_TOP, scene.TOWER_SHAFT, scene.HOURGLASS, scene.gearSvg(12)
+        scene.TOWER_TOP, scene.HOURGLASS, scene.gearSvg(12)
     ];
     for (const html of pictures) {
         assert.doesNotMatch(html, /NaN|undefined|\[object/);

@@ -1324,6 +1324,7 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
             if (!destroyed) standStill();
             return conductor ? 'left' : 'seen';
         }
+        scene?.easePainter(true);
         const playing = conductor.playJourneyShow({
             root,
             frame,
@@ -1340,6 +1341,7 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
             rise: riseOut,
             crown,
             show: (next, { cut = false } = {}) => { setView(next, { animate: !cut, rise: false, during: true }); },
+            foresee: () => { if (view === 'land' && !vistaAnimations.length) root.classList.add('is-vista-ready'); },
             wake: (progress) => { if (progress > lastExplored) updateExploration(progress); },
             veil: () => updateExploration(0),
             greet: (gate) => celebrateWaypoint(gate),
@@ -1355,6 +1357,8 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
         show = playing;
         mapMemory.showing = { league: leagueKey, viewer: viewer?.id || '', finished: playing.finished };
         const how = await playing.finished;
+        if (!vistaAnimations.length) root.classList.remove('is-vista-ready');
+        scene?.easePainter(false);
         if (show === playing) show = null;
         mapMemory.showing = null;
         return how;
@@ -2130,6 +2134,21 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
             // machine); after that it comes from the device cache at once.
             new Promise((done) => later(done, 6000))
         ]).then(() => { markArtReady(); });
+    // A race needs the whole graphics card and a band that is already in its seats: on a device's
+    // first visit the scroll stays sealed a little longer, until the last piece is painted.
+    const stageReady = !waiting ? artReady : artReady.then(() => Promise.race([
+        Promise.all([
+            scenePromise.then((mounted) => mounted?.whenDressed()).then(async () => {
+                // The Crystal Sky is drawn once, unseen, behind the sealed scroll: its first drawing is the slow one.
+                if (!hasSky || view !== 'land') return;
+                root.classList.add('is-vista-ready');
+                await new Promise((done) => later(done, 500));
+                if (!vistaAnimations.length) root.classList.remove('is-vista-ready');
+            }),
+            import('./questWorld/journeyShow.js').then(({ warmJourneyShow }) => warmJourneyShow())
+        ]).catch(() => {}),
+        new Promise((done) => later(done, 8000))
+    ]));
 
     /**
      * The page glides down just far enough to show the whole scroll as it opens
@@ -2171,7 +2190,7 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
         // A scroll about to open is brought to the middle of the page first.
         if (!offscreen && !revealPromise && root.dataset.scroll !== 'open') centreScrollInView();
         // Not behind the tab's cloud: the scroll opens as the cloud parts, if the tab is still the one on show.
-        if (!offscreen) artReady.then(whenCloudOpens).then(() => (offscreen ? null : unrollScroll().then(startJourney)));
+        if (!offscreen) stageReady.then(whenCloudOpens).then(() => (offscreen ? null : unrollScroll().then(startJourney)));
     }, { threshold: 0.08 });
     intersectionObserver.observe(root);
 

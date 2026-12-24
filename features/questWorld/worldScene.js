@@ -23,7 +23,7 @@ import '../../styles/quest_world.css';
 import { CLOUD_PROPS, WORLD_SEED, buildWorldArt, propImg } from './worldArt.mjs';
 import { leagueTouchKey, leagueTouchSprites } from './leagueTouches.mjs';
 import { MONTH_LOOKS, monthLookFor } from './monthLook.mjs';
-import { bakeWidthFor, dressHeavens, dressProps, forgetLands, gradeInto, paintLand, readyLand } from './worldPainter.js';
+import { bakeWidthFor, dressHeavens, dressProps, easePainter, forgetLands, gradeInto, paintLand, readyLand, readyPieces } from './worldPainter.js';
 import {
     WORLD_H,
     WORLD_W,
@@ -134,13 +134,15 @@ export function skyBodyPosition(progress) {
     return { x: 6 + p * 88, y: 30 - Math.sin(p * Math.PI) * 25 };
 }
 
-/** Paints the land of the moment ahead, while a sealed scroll waits for its class. */
+/** Paints the land of the moment and every piece of its world ahead, while a sealed scroll waits for its class. */
 export function warmQuestWorld(width, { tier = 'full' } = {}) {
     const sky = getSkyScene();
     if (!sky) return Promise.resolve();
     const grade = landGrade(sky.light, sky.tone);
     const lite = tier !== 'full';
-    return readyLand({ season: monthLookFor(Date.now()), light: grade.light, soft: grade.soft, width: bakeWidthFor(width, { dpr: window.devicePixelRatio || 1, lite }), lite });
+    const season = monthLookFor(Date.now());
+    return readyLand({ season, light: grade.light, soft: grade.soft, width: bakeWidthFor(width, { dpr: window.devicePixelRatio || 1, lite }), lite })
+        .then(() => readyPieces(season, sky.light));
 }
 
 /**
@@ -220,6 +222,8 @@ export function mountQuestWorld(root, { tier = 'full' } = {}) {
         </div>
         <div class="tq-world__vignette"></div>`;
 
+    // The map is wanted now: whatever was only being painted ahead goes at full speed.
+    easePainter(false);
     const landSlot = world.querySelector('[data-layer="mid"]');
 
     // ── The land ──────────────────────────────────────────────────────────
@@ -281,13 +285,12 @@ export function mountQuestWorld(root, { tier = 'full' } = {}) {
     // The Crystal Sky's pieces are painted only once a party stands up there.
     const skyRealm = root.querySelector('[data-sky-realm]');
     const hasSky = () => Boolean(root.querySelector('[data-sky-tokens]')?.childElementCount);
+    let dressed = Promise.resolve();
     const dress = () => {
-        if (hasSky() || !skyRealm) {
-            dressProps(root, month);
-            if (root.dataset.light) dressHeavens(root, root.dataset.light);
-            return;
-        }
-        dressProps(root, month, (img) => !skyRealm.contains(img));
+        const work = hasSky() || !skyRealm
+            ? [dressProps(root, month), root.dataset.light ? dressHeavens(root, root.dataset.light) : null]
+            : [dressProps(root, month, (img) => !skyRealm.contains(img))];
+        dressed = Promise.all([dressed, ...work]);
     };
 
     // ── Sprites, by tier ──────────────────────────────────────────────────
@@ -366,7 +369,7 @@ export function mountQuestWorld(root, { tier = 'full' } = {}) {
         d.night = scene.isNight ? '1' : '0';
         root.dataset.night = d.night;
         root.dataset.light = scene.light;
-        if (hasSky()) dressHeavens(root, scene.light);
+        if (hasSky()) dressed = Promise.all([dressed, dressHeavens(root, scene.light)]);
         d.sun = scene.sun ? '1' : '0';
         d.moon = scene.moon ? '1' : '0';
         d.stars = !scene.stars ? '0' : scene.shootingStars ? '2' : '1';
@@ -654,6 +657,12 @@ export function mountQuestWorld(root, { tier = 'full' } = {}) {
 
     const scene = {
         ready,
+        /** Resolves when every picture asked for so far hangs in its place. */
+        whenDressed: async () => {
+            for (let seen = null; seen !== dressed;) { seen = dressed; await seen; }
+        },
+        /** The painter rests between two pictures while something moves on the map. */
+        easePainter,
         get destroyed() { return destroyed; },
         get sky() { return sky; },
         setTier(next) {

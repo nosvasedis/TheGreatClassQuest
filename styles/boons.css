@@ -75,27 +75,6 @@
 .hb-sky__puff--2, .tb-sky__puff--2 { top: 0.6rem; right: 2.2rem; transform: scale(0.6); opacity: 0.5; }
 .hb-sky__puff--3, .tb-sky__puff--3 { bottom: 5.5rem; right: 1.6rem; transform: scale(1); opacity: 0.45; }
 
-.hb-close,
-.tb-close {
-    flex: none;
-    width: 2.4rem;
-    height: 2.4rem;
-    display: grid;
-    place-items: center;
-    border: none;
-    border-radius: 50%;
-    color: #64748b;
-    background: linear-gradient(180deg, #ffffff, #eef2f7);
-    box-shadow: 0 2px 0 #cbd5e1, 0 5px 12px rgba(30, 64, 175, 0.12);
-    cursor: pointer;
-    transition: transform 0.2s var(--spring), color 0.2s ease;
-}
-
-.hb-close:hover,
-.tb-close:hover { color: #e11d48; transform: rotate(90deg) scale(1.05); }
-.hb-close:active,
-.tb-close:active { transform: scale(0.9); }
-
 .hb-close:focus-visible,
 .tb-close:focus-visible,
 .hb-btn:focus-visible,
@@ -235,6 +214,16 @@
     position: absolute;
     inset: -0.2rem -0.6rem -0.1rem;
     z-index: -1;
+    /* The cloud's own colours (features/awardCloudCard.mjs draws it with these): a blushing white. */
+    --awc-top: #ffffff;
+    --awc-mid: #fff7fa;
+    --awc-bot: #fbd5e2;
+    --awc-belly: #f0a9c1;
+    --awc-heart: #fffcfd;
+    --awc-rim: rgba(232, 132, 164, 0.7);
+    --awc-shadow: rgba(136, 19, 55, 0.12);
+    --awc-sheen: #ffffff;
+    --awc-glint: #fbbf24;
 }
 
 .hb-end__ring {
@@ -476,7 +465,7 @@
     border: none;
     outline: none;
     background: transparent;
-    font: 600 0.95rem 'Fredoka', sans-serif;
+    font: 600 0.95rem var(--gcq-font-display);
     color: #1e293b;
 }
 
@@ -733,7 +722,7 @@
     padding: 0 1.25rem;
     border: none;
     border-radius: 999px;
-    font: 700 1rem 'Fredoka', sans-serif;
+    font: 700 1rem var(--gcq-font-display);
     cursor: pointer;
     transition: transform 0.2s var(--spring), opacity 0.2s ease;
 }
@@ -1231,7 +1220,7 @@
     border: 2px solid #e2e8f0;
     border-radius: 1.1rem;
     background: rgba(255, 255, 255, 0.9);
-    font: 600 0.98rem/1.4 'Fredoka', sans-serif;
+    font: 600 0.98rem/1.4 var(--gcq-font-display);
     color: #1e293b;
     outline: none;
     transition: border-color 0.2s ease;
@@ -1273,6 +1262,16 @@
     position: absolute;
     inset: 0;
     z-index: -1;
+    /* The gold of a sealed cloud: this hero is being honoured. */
+    --awc-top: #ffffff;
+    --awc-mid: #fff4cf;
+    --awc-bot: #ffd670;
+    --awc-belly: #f5a93a;
+    --awc-heart: #fffaea;
+    --awc-rim: rgba(234, 145, 20, 0.85);
+    --awc-shadow: rgba(146, 84, 14, 0.16);
+    --awc-sheen: #ffffff;
+    --awc-glint: #ffffff;
 }
 
 .tb-card__avatar-wrap {
@@ -1373,7 +1372,7 @@
     padding: 0 1.25rem;
     border: none;
     border-radius: 999px;
-    font: 700 1rem 'Fredoka', sans-serif;
+    font: 700 1rem var(--gcq-font-display);
     cursor: pointer;
     transition: transform 0.2s var(--spring);
 }

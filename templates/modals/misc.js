@@ -416,7 +416,7 @@ export const miscModalsHTML = `
                     <p class="hb-eyebrow">A gift between classmates</p>
                     <h2 id="bestow-boon-title" class="hb-title">Hero’s Boon</h2>
                 </div>
-                <button id="boon-close-btn" class="hb-close" type="button" aria-label="Close">
+                <button id="boon-close-btn" class="gcq-close hb-close" type="button" aria-label="Close">
                     <i class="fas fa-xmark" aria-hidden="true"></i>
                 </button>
             </header>
@@ -477,7 +477,7 @@ export const miscModalsHTML = `
                     <h2 id="teacher-boon-title" class="tb-title">Teacher Boon</h2>
                     <p id="teacher-boon-class-name" class="tb-subtitle"></p>
                 </div>
-                <button id="teacher-boon-close-btn" class="tb-close" type="button" aria-label="Close">
+                <button id="teacher-boon-close-btn" class="gcq-close tb-close" type="button" aria-label="Close">
                     <i class="fas fa-xmark" aria-hidden="true"></i>
                 </button>
             </header>

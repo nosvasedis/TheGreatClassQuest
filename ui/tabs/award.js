@@ -1,5 +1,6 @@
 // /ui/tabs/award.js
 import '../../styles/award_stars.css';
+import '../../styles/award_board.css';
 import { quietly } from '../../utils/runtimeMetrics.js';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
@@ -12,6 +13,7 @@ import {
     AWARD_CLOUD_HUES,
     buildAwardAttendanceHtml,
     buildAwardBoonButtonHtml,
+    buildAwardCloudSvg,
     buildAwardCloudCardHtml,
     buildAwardFinaleHtml,
     buildAwardHonoursHtml,
@@ -43,7 +45,10 @@ import { withPendingAttendance } from '../../features/attendancePending.mjs';
 import { describeLessonChange } from '../../features/lessonChangesCore.mjs';
 import { lessonChipHtml } from '../lessonChangeMarks.js';
 import { isMonthFinaleLesson, monthFinaleContextFrom } from '../../features/monthFinale.js';
-import { playAttendanceTurn, readCloudPalette } from '../awardFx.js';
+import { justBecameWhole } from '../../features/awardFxPlan.mjs';
+import { escapeHtml } from '../../utils/html.mjs';
+import { morphChildNodes } from '../../utils/domMorph.mjs';
+import { playAttendanceTurn, playClassShines, prepareAwardFx, readCloudPalette } from '../awardFx.js';
 import { renderAwardPhoneStage, syncAwardPhoneStage } from '../awardPhoneStage.js';
 import { bindAwardRollTips, hideAwardRollTip, refreshAwardRollTip, registerAwardTipBuilder } from '../awardRollTip.js';
 import { classHeroBoonEligibility } from '../../features/heroMonthStandings.js';
@@ -392,7 +397,8 @@ function buildStudentCloudView(student, ctx, index = 0) {
         cloud: visual.cloud,
         hue: visual.hue,
         floatDelay: visual.floatDelay,
-        riseDelay: Math.min(index * 38, 620)
+        riseDelay: Math.min(index * 45, 460),
+        rises: index < 12
     };
 }
 
@@ -447,7 +453,50 @@ function renderAwardLessonNote() {
 }
 let awardLessonChipBound = false;
 
-/** The star roll above the clouds: who shines today, who still waits, who is away. */
+/**
+ * Brings the constellation up to date piece by piece, so a hero's star catches light in place and
+ * nothing else on the board is redrawn (or read out again).
+ */
+function patchAwardRoll(el, html) {
+    const roll = el.querySelector('.aw-roll');
+    const fresh = mountFromHtml(html);
+    const [facts, beads] = [roll?.querySelector('.aw-roll__facts'), roll?.querySelector('.aw-roll__beads')];
+    const [newFacts, newBeads] = [fresh.querySelector('.aw-roll__facts'), fresh.querySelector('.aw-roll__beads')];
+    if (!facts || !beads || beads.children.length !== newBeads.children.length || facts.children.length !== newFacts.children.length) {
+        el.replaceChildren(fresh);
+        return;
+    }
+    if (roll.className !== fresh.className) roll.className = fresh.className;
+    if (roll.getAttribute('style') !== fresh.getAttribute('style')) roll.setAttribute('style', fresh.getAttribute('style'));
+    const swap = (from, to) => [...to.children].forEach((next, i) => {
+        const old = from.children[i];
+        if (old.outerHTML === next.outerHTML) return;
+        // The count is a live region: only its words change, so it is read out once.
+        if (next.classList.contains('aw-roll__count')) old.innerHTML = next.innerHTML;
+        else old.replaceWith(next.cloneNode(true));
+    });
+    swap(facts, newFacts);
+    swap(beads, newBeads);
+}
+
+/** Many parts of one award ask for a fresh board; it is drawn once, on the next frame. */
+let awardSummaryFrame = 0;
+let awardSummaryTimer = 0;
+function scheduleAwardSkySummary() {
+    if (awardSummaryFrame) return;
+    const draw = () => {
+        cancelAnimationFrame(awardSummaryFrame);
+        clearTimeout(awardSummaryTimer);
+        awardSummaryFrame = 0;
+        const tab = document.getElementById('award-stars-tab');
+        if (tab && !tab.classList.contains('hidden')) renderAwardSkySummary(state.get('globalSelectedClassId'));
+    };
+    awardSummaryFrame = requestAnimationFrame(draw);
+    awardSummaryTimer = setTimeout(draw, 250); // a window in the background draws no frames
+}
+
+/** The class's constellation on the star board: who shines today, who still waits, who is away. */
+let awardWhole = null;
 function renderAwardSkySummary(classId) {
     const el = document.getElementById('award-sky-summary');
     if (!el) return;
@@ -455,12 +504,14 @@ function renderAwardSkySummary(classId) {
     if (!students.length) {
         el.classList.add('hidden');
         el.innerHTML = '';
+        el.closest('.aw-board')?.classList.remove('is-whole');
         awardSkySummaryHtml = null;
+        awardWhole = null;
         renderAwardPhoneStage({ classId: null });
         return;
     }
     bindAwardSkySummary(el);
-    // The same attendance reading the clouds use, so the roll and the clouds always agree.
+    // The same attendance reading the clouds use, so the board and the clouds always agree.
     const ctx = buildAwardClassContext(classId, students);
     const lessonHtml = awardLessonChipHtml(classId);
     let starsToday = 0;
@@ -486,27 +537,31 @@ function renderAwardSkySummary(classId) {
     });
     const html = buildAwardSkySummaryHtml({ heroes, starsToday, modifier: ctx.modifier, lessonHtml });
     if (html !== awardSkySummaryHtml || !el.firstChild) {
-        // A new class (or the first visit) strings the beads in one by one; after that only
-        // a hero who has just started shining gets a burst.
+        // A new class (or the first visit) strings the stars up one by one.
         const entering = awardSkySummaryClassId !== classId || !el.querySelector('.aw-roll');
-        const wasShining = new Set([...el.querySelectorAll('.aw-roll__bead.is-shining')].map((b) => b.dataset.rollId));
         hideAwardRollTip();
-        el.innerHTML = html;
+        if (entering) el.innerHTML = html;
+        else patchAwardRoll(el, html);
         awardSkySummaryHtml = html;
         awardSkySummaryClassId = classId;
         const roll = el.querySelector('.aw-roll');
         if (entering && roll) {
             roll.classList.add('is-entering');
-            setTimeout(() => roll.classList.remove('is-entering'), 1600);
-        } else {
-            el.querySelectorAll('.aw-roll__bead.is-shining').forEach((bead) => {
-                if (wasShining.has(bead.dataset.rollId)) return;
-                bead.classList.add('is-just-lit');
-                setTimeout(() => bead.classList.remove('is-just-lit'), 950);
-            });
+            setTimeout(() => roll.classList.remove('is-entering'), 1400);
         }
     }
     el.classList.remove('hidden');
+
+    const here = heroes.filter((h) => h.status !== 'away').length;
+    const now = { classId, here, whole: here > 0 && heroes.every((h) => h.status === 'away' || h.status === 'shining') };
+    el.closest('.aw-board')?.classList.toggle('is-whole', now.whole);
+    // The last star is still flying: the class's own moment comes just after it lands.
+    if (justBecameWhole(awardWhole, now)) {
+        setTimeout(() => {
+            if (awardWhole?.whole && state.get('globalSelectedClassId') === classId) playClassShines();
+        }, 1150);
+    }
+    awardWhole = now;
 }
 
 /** Tapping a waiting hero on the roll brings their cloud into view and makes it glow. */
@@ -673,20 +728,17 @@ function bindAwardCloudTips(listContainer) {
     if (!listContainer || listContainer.dataset.tipsBound) return;
     listContainer.dataset.tipsBound = '1';
     bindAwardRollTips(listContainer);
+    listContainer.addEventListener('click', (event) => {
+        const id = event.target.closest?.('[data-award-class]')?.dataset.awardClass;
+        if (!id) return;
+        state.setGlobalSelectedClass(id, true);
+        import('../headerClassSelector.js').then((m) => m.syncHeaderClassSelector?.()).catch(quietly('ui/tabs/award.js'));
+    });
 }
 
 // Attendance can change without any cloud redrawing (another computer, a register
 // filled elsewhere), so the roll follows the register itself.
-let awardSummaryFrame = 0;
-state.subscribe('allAttendanceRecords', () => {
-    if (awardSummaryFrame) return;
-    awardSummaryFrame = requestAnimationFrame(() => {
-        awardSummaryFrame = 0;
-        const tab = document.getElementById('award-stars-tab');
-        if (!tab || tab.classList.contains('hidden')) return;
-        renderAwardSkySummary(state.get('globalSelectedClassId'));
-    });
-});
+state.subscribe('allAttendanceRecords', () => scheduleAwardSkySummary());
 
 // Clouds drift only while on screen, so a long class never keeps dozens of layers busy.
 let awardFloatObserver = null;
@@ -700,13 +752,49 @@ function observeAwardFloat(listContainer) {
             entries.forEach((entry) => entry.target.classList.toggle('is-afloat', entry.isIntersecting));
         }, { rootMargin: '80px 0px' });
     }
+    watchAwardSkyCover();
     awardFloatObserver.disconnect();
     listContainer.querySelectorAll('.aw-card').forEach((card) => awardFloatObserver.observe(card));
 }
 
-function renderAwardEmptyState(listContainer, message) {
+/** The clouds hold still while a window covers them (checked after a tap or a key, never on a timer). */
+let awardCoverWatched = false;
+function watchAwardSkyCover() {
+    if (awardCoverWatched) return;
+    awardCoverWatched = true;
+    let timer = 0;
+    const check = () => {
+        const tab = document.getElementById('award-stars-tab');
+        if (!tab || tab.classList.contains('hidden')) return;
+        const top = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
+        tab.classList.toggle('aw-sky-still', Boolean(top) && !document.getElementById('app-screen')?.contains(top));
+    };
+    const later = () => { clearTimeout(timer); timer = setTimeout(check, 700); };
+    document.addEventListener('click', later, { passive: true });
+    document.addEventListener('keyup', later, { passive: true });
+}
+
+/** No class yet: the teacher's own classes float in the sky, one tap away. */
+function renderAwardClassPicker(listContainer, classes) {
     awardCardSignatures.clear();
-    listContainer.innerHTML = `<p class="aw-empty col-span-full"><i class="fas fa-cloud" aria-hidden="true"></i> ${message}</p>`;
+    const all = state.get('allStudents') || [];
+    const clouds = classes.map((c, i) => {
+        const heroes = all.filter((s) => s.classId === c.id).length;
+        return `<button type="button" class="aw-class-cloud tab-mount-rise" style="--tab-rise-delay:${Math.min(i * 55, 500)}ms" data-award-class="${escapeHtml(c.id)}">`
+            + `<span class="aw-card aw-class-cloud__art" data-hue="${AWARD_CLOUD_HUES[(i * 2 + 1) % AWARD_CLOUD_HUES.length]}" aria-hidden="true">${buildAwardCloudSvg(AWARD_CLOUD_KEYS[(i * 3 + 4) % AWARD_CLOUD_KEYS.length], `class-${c.id}`)}</span>`
+            + `<span class="aw-class-cloud__logo" aria-hidden="true">${escapeHtml(c.logo || '📚')}</span>`
+            + `<span class="aw-class-cloud__name font-title">${escapeHtml(c.name)}</span>`
+            + `<span class="aw-class-cloud__note">${heroes} ${heroes === 1 ? 'hero' : 'heroes'}</span></button>`;
+    }).join('');
+    listContainer.innerHTML = `<div class="aw-choose"><p class="aw-choose__title font-title">Which class is here?</p>`
+        + `<p class="aw-choose__line">Tap a cloud, or pick a class in the header.</p><div class="aw-choose__sky">${clouds}</div></div>`;
+}
+
+function renderAwardEmptyState(listContainer, { icon, title, line }) {
+    awardCardSignatures.clear();
+    listContainer.innerHTML = `<div class="aw-choose aw-empty" role="status"><span class="aw-class-cloud aw-empty__cloud tab-mount-rise" aria-hidden="true">`
+        + `<span class="aw-card aw-class-cloud__art" data-hue="aqua">${buildAwardCloudSvg('a', 'empty')}</span><i class="fas ${icon}"></i></span>`
+        + `<p class="aw-choose__title font-title">${title}</p><p class="aw-choose__line">${line}</p></div>`;
 }
 
 /**
@@ -714,7 +802,7 @@ function renderAwardEmptyState(listContainer, message) {
  * month and year stars) or the entrance timing, so those never force a redraw.
  */
 function awardCardSignature(view) {
-    return buildAwardCloudCardHtml({ ...view, gold: 0, month: 0, total: 0, riseDelay: 0, boon: null });
+    return buildAwardCloudCardHtml({ ...view, gold: 0, month: 0, total: 0, riseDelay: 0, rises: true, boon: null });
 }
 
 /** Which virtue each open (not yet sealed) cloud has picked, by student. */
@@ -746,50 +834,80 @@ function mountFromHtml(html) {
     return template.content.firstElementChild;
 }
 
+/** The buttons are matched by what they do, so a button under a finger stays the same button. */
+const AWARD_MORPH = {
+    keepClasses: ['is-afloat', 'animate-reason-select'],
+    keyOf: (n) => {
+        if (n.nodeType !== 1) return null;
+        const act = n.dataset.reason && n.classList.contains('reason-btn') ? `virtue-${n.dataset.reason}`
+            : n.dataset.stars ? `stars-${n.dataset.stars}`
+                : n.dataset.action ? `act-${n.dataset.action}` : null;
+        return act || n.id || null;
+    }
+};
+
+/**
+ * Brings one cloud up to date in place. Never swaps the cloud or its buttons for new ones: a refresh that
+ * lands between a press and its release (or while the Quest Remote is reaching for a button) would
+ * otherwise leave the tap on a cloud that is no longer there, and the award would be lost.
+ */
+function morphAwardMount(mount, view, openReason = null) {
+    const fresh = mountFromHtml(`<div>${buildAwardCloudCardHtml(view)}</div>`);
+    const holder = mount.querySelector('.student-cloud-card')?.parentElement;
+    const next = fresh.querySelector('.student-cloud-card');
+    if (!holder || !next) return null;
+    morphChildNodes(holder, next.parentElement, AWARD_MORPH);
+    const card = holder.querySelector('.student-cloud-card');
+    if (!card.classList.contains('is-absent')) restoreAwardOpenCloud(card, openReason);
+    return card;
+}
+
 /**
  * Brings the cloud list up to date without wiping it: clouds whose content is unchanged
- * stay exactly as they are (open virtue, float, effects), changed ones are swapped one
- * by one and keep an open virtue, and the order follows `views`.
+ * stay exactly as they are (open virtue, float, effects), changed ones are updated in place
+ * and keep an open virtue, and the order follows `views`. `entrance` (the tab was just
+ * opened): every cloud takes its new place and rises in again.
  */
-function patchAwardCloudList(listContainer, views) {
+function patchAwardCloudList(listContainer, views, { entrance = false } = {}) {
     const existing = new Map();
     listContainer.querySelectorAll('.award-card-mount').forEach((mount) => {
         const id = mount.querySelector('.student-cloud-card')?.dataset.studentid;
         if (id) existing.set(id, mount);
     });
-    if (!existing.size) listContainer.innerHTML = '';
     const openClouds = captureAwardOpenClouds(listContainer);
-    const keep = new Set();
-    let previous = null;
+    const mounts = [];
 
     for (const view of views) {
         const id = String(view.id);
         const signature = awardCardSignature(view);
         let mount = existing.get(id);
-        if (!mount || awardCardSignatures.get(id) !== signature) {
-            const fresh = mountFromHtml(buildAwardCloudCardHtml(view));
-            if (!fresh) continue;
-            fresh.classList.remove('tab-mount-rise');
-            const oldCard = mount?.querySelector('.student-cloud-card');
-            const newCard = fresh.querySelector('.student-cloud-card');
-            if (oldCard?.classList.contains('is-afloat')) newCard?.classList.add('is-afloat');
-            if (mount) mount.replaceWith(fresh);
-            mount = fresh;
-            restoreAwardOpenCloud(newCard, openClouds.get(id));
-            if (newCard) awardFloatObserver?.observe(newCard);
+        if (!mount) {
+            mount = mountFromHtml(buildAwardCloudCardHtml(view));
+            if (!mount) continue;
+            if (!entrance) mount.classList.remove('tab-mount-rise');
+            const card = mount.querySelector('.student-cloud-card');
+            if (card) awardFloatObserver?.observe(card);
+        } else {
+            if (entrance || awardCardSignatures.get(id) !== signature) morphAwardMount(mount, view, openClouds.get(id));
+            if (entrance) {
+                mount.classList.toggle('tab-mount-rise', view.rises !== false);
+                mount.style.setProperty('--tab-rise-delay', `${view.riseDelay || 0}ms`);
+            }
         }
         awardCardSignatures.set(id, signature);
-        keep.add(mount);
-        const expected = previous ? previous.nextSibling : listContainer.firstChild;
-        if (expected !== mount) listContainer.insertBefore(mount, expected);
-        previous = mount;
+        mounts.push(mount);
     }
 
-    [...listContainer.children].forEach((child) => {
-        if (keep.has(child)) return;
-        const id = child.querySelector?.('.student-cloud-card')?.dataset.studentid;
-        if (id) awardCardSignatures.delete(id);
-        child.remove();
+    const keep = new Set(mounts);
+    existing.forEach((mount, id) => { if (!keep.has(mount)) awardCardSignatures.delete(id); });
+    if (entrance) {
+        listContainer.replaceChildren(...mounts);
+        return;
+    }
+    [...listContainer.children].forEach((child) => { if (!keep.has(child)) child.remove(); });
+    mounts.forEach((mount, i) => {
+        const expected = i ? mounts[i - 1].nextSibling : listContainer.firstChild;
+        if (expected !== mount) listContainer.insertBefore(mount, expected);
     });
 }
 
@@ -805,7 +923,7 @@ export function renderAwardStarsTab(options = {}) {
     const allTeachersClasses = state.get('allTeachersClasses');
 
     if (allTeachersClasses.length === 0) {
-        renderAwardEmptyState(studentListContainer, 'You must create a class first.');
+        renderAwardEmptyState(studentListContainer, { icon: 'fa-chalkboard-teacher', title: 'Your sky is ready', line: 'Create your first class in Settings, under My Classes, and its heroes will float here.' });
         renderTeacherBoonLaunchState(null);
         renderAwardSkySummary(null);
         return;
@@ -816,7 +934,7 @@ export function renderAwardStarsTab(options = {}) {
         renderTeacherBoonLaunchState(selectedClassId);
         renderAwardStarsStudentList(selectedClassId, !preserveStudentOrder);
     } else {
-        renderAwardEmptyState(studentListContainer, 'Choose a class from the header to award stars.');
+        renderAwardClassPicker(studentListContainer, allTeachersClasses);
         renderTeacherBoonLaunchState(null);
         renderAwardSkySummary(null);
     }
@@ -852,18 +970,17 @@ export function renderAwardStarsStudentList(selectedClassId, fullRender = true) 
         renderAwardLessonNote(selectedClassId);
 
         if (studentsInClass.length === 0) {
-            renderAwardEmptyState(listContainer, 'No students in this class yet. Add some in "My Classes"!');
+            renderAwardEmptyState(listContainer, { icon: 'fa-user-plus', title: 'No heroes here yet', line: 'Add your students in Settings, under My Classes.' });
             return;
         }
 
         const ctx = buildAwardClassContext(selectedClassId, studentsInClass);
         const views = studentsInClass.map((s, index) => buildStudentCloudView(s, ctx, fullRender ? index : 0));
         if (fullRender) {
-            listContainer.innerHTML = views.map((view) => buildAwardCloudCardHtml(view)).join('');
-            awardCardSignatures.clear();
-            views.forEach((view) => awardCardSignatures.set(String(view.id), awardCardSignature(view)));
+            patchAwardCloudList(listContainer, views, { entrance: true });
             observeAwardFloat(listContainer);
             syncAwardPhoneStage({ reset: true });
+            prepareAwardFx();
         } else {
             // Live updates (often another teacher's change) patch only the clouds that
             // changed, so an open cloud never snaps shut or flashes under the teacher.
@@ -928,21 +1045,17 @@ export function refreshAwardCloud(studentId) {
     const view = buildStudentCloudView(student, ctx);
     const signature = awardCardSignature(view);
     if (awardCardSignatures.get(String(studentId)) === signature) return;
-    const template = document.createElement('template');
-    template.innerHTML = buildAwardCloudCardHtml(view);
-    const fresh = template.content.querySelector('.student-cloud-card');
-    if (!fresh) return;
+    const mount = card.closest('.award-card-mount');
+    if (!mount) return;
     const openReason = card.classList.contains('is-locked') ? null : card.querySelector('.reason-btn.active')?.dataset.reason;
-    if (card.classList.contains('is-afloat')) fresh.classList.add('is-afloat');
-    // Away <-> here: the old cloud's colours melt into the new one (read before it leaves).
-    const turning = card.classList.contains('is-absent') !== fresh.classList.contains('is-absent');
+    // Away <-> here: the old cloud's colours melt into the new one (read before they change).
+    const turning = card.classList.contains('is-absent') !== view.isAbsent;
     const wasPalette = turning ? readCloudPalette(card) : null;
-    card.replaceWith(fresh);
-    restoreAwardOpenCloud(fresh, openReason);
-    if (turning) playAttendanceTurn(fresh, { toAbsent: view.isAbsent, wasPalette, cloud: view.cloud });
+    const now = morphAwardMount(mount, view, openReason);
+    if (!now) return;
+    if (turning) playAttendanceTurn(now, { toAbsent: view.isAbsent, wasPalette, cloud: view.cloud });
     awardCardSignatures.set(String(studentId), signature);
-    awardFloatObserver?.observe(fresh);
-    renderAwardSkySummary(classId);
+    scheduleAwardSkySummary();
 }
 
 export function updateStudentCardAttendanceState(studentId) {
@@ -977,8 +1090,11 @@ export function updateAwardCardState(studentId) {
         const item = todayStarsEl.closest('.aw-tally__item');
         item?.querySelectorAll('.aw-tally__pip').forEach((pip, i) => pip.classList.toggle('is-lit', stars >= i + 1));
         if (item) {
-            item.classList.remove('counter-animate');
-            void item.offsetWidth;
+            // Only a pop that is still playing needs the restart: it makes the page measure itself.
+            if (item.classList.contains('counter-animate')) {
+                item.classList.remove('counter-animate');
+                void item.offsetWidth;
+            }
             item.classList.add('counter-animate');
             setTimeout(() => item.classList.remove('counter-animate'), 700);
         }
@@ -1008,6 +1124,10 @@ export function updateAwardCardState(studentId) {
         if (finale) finale.innerHTML = buildAwardFinaleHtml(sealView);
         studentCard.querySelector('.post-award-undo-btn')?.classList.toggle('hidden', !locked);
         studentCard.removeAttribute('data-aura');
+        if (!locked) {
+            studentCard.classList.add('aw-reopen');
+            setTimeout(() => studentCard.classList.remove('aw-reopen'), 460);
+        }
     } else if (locked) {
         // The saved award can be bigger than the tap (a 2x day, the Hero's Boon): keep the seal honest.
         const sealStars = studentCard.querySelector('.aw-seal__stars');
@@ -1028,7 +1148,7 @@ export function updateAwardCardState(studentId) {
         awardCardSignatures.set(String(studentId), awardCardSignature(view));
     }
 
-    renderAwardSkySummary(classId);
+    scheduleAwardSkySummary();
 }
 
 /**
@@ -1050,7 +1170,7 @@ export function updateAwardBoonButtons(selectedClassId) {
 
     // Refresh teacher boon launch button
     renderTeacherBoonLaunchState(selectedClassId);
-    renderAwardSkySummary(selectedClassId);
+    scheduleAwardSkySummary();
 }
 
 /** Hero's Boon buttons follow the class standings in place (they are not part of a cloud's redraw signature). */

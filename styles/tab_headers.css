@@ -119,7 +119,6 @@
 }
 
 .tab-sign--guild    { --ts-tag-ink: #4a2d6b; --ts-tag-accent: #f59e0b; }
-.tab-sign--award    { --ts-tag-ink: #9d174d; --ts-tag-accent: #f472b6; }
 .tab-sign--log      { --ts-tag-ink: #115e59; --ts-tag-accent: #d4a017; }
 .tab-sign--scroll   { --ts-tag-ink: #831843; --ts-tag-accent: #b45309; }
 .tab-sign--calendar { --ts-tag-ink: #1e3a8a; --ts-tag-accent: #3b82f6; }
@@ -127,7 +126,6 @@
 .tab-sign--settings { --ts-tag-ink: #1f3d2b; --ts-tag-accent: #a16207; }
 .mm-facade          { --ts-tag-ink: #5b21b6; --ts-tag-accent: #d97706; }
 
-.app-tab .tab-sign--award .tab-sign__tagline,
 .app-tab .tab-sign--scroll .tab-sign__tagline {
     margin-top: 2.2rem;
 }
@@ -247,93 +245,6 @@
 }
 
 .tab-sign--guild .tab-sign__shield--r .tab-sign__flame { animation-delay: -0.7s; }
-
-/* ── Award Stars: night-sky star medal ──────────────────────────────────── */
-
-.tab-sign--award {
-    --ts-title: linear-gradient(180deg, #ffffff 0%, #ffe4ef 34%, #f9a8d4 66%, #f472b6 100%);
-    --ts-title-shadow: drop-shadow(0 2px 0 #1e1b4b) drop-shadow(0 0 14px rgba(244, 114, 182, 0.45));
-}
-
-.tab-sign--award .tab-sign__piece {
-    padding-top: 1.35rem;
-}
-
-.tab-sign--award .tab-sign__board {
-    padding-top: 1.25rem;
-    background:
-        radial-gradient(1.5px 1.5px at 12% 28%, #fff 50%, transparent 52%),
-        radial-gradient(1px 1px at 22% 74%, #fde68a 50%, transparent 52%),
-        radial-gradient(1.5px 1.5px at 37% 18%, #fbcfe8 50%, transparent 52%),
-        radial-gradient(1px 1px at 63% 82%, #fff 50%, transparent 52%),
-        radial-gradient(1.5px 1.5px at 78% 24%, #fde68a 50%, transparent 52%),
-        radial-gradient(1px 1px at 90% 66%, #fff 50%, transparent 52%),
-        radial-gradient(1px 1px at 52% 52%, rgba(255, 255, 255, 0.7) 50%, transparent 52%),
-        radial-gradient(ellipse 70% 60% at 50% 0%, rgba(244, 114, 182, 0.28), transparent 70%),
-        linear-gradient(180deg, #312e81 0%, #1e1b4b 60%, #17133a 100%);
-    border: 3px solid #f5c16c;
-    box-shadow:
-        0 0 0 2px #831843,
-        inset 0 0 0 2px rgba(0, 0, 0, 0.25),
-        inset 0 2px 0 rgba(255, 255, 255, 0.18),
-        0 14px 28px rgba(49, 46, 129, 0.35),
-        0 4px 10px rgba(30, 27, 75, 0.3);
-}
-
-.tab-sign--award .tab-sign__kicker { color: #fbcfe8; }
-
-.tab-sign--award .tab-sign__crest {
-    position: absolute;
-    z-index: 3;
-    top: -0.1rem;
-    left: 50%;
-    width: 2.8rem;
-    height: 2.8rem;
-    margin-left: -1.4rem;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: radial-gradient(circle at 40% 35%, #3b3796, #1e1b4b 70%);
-    border: 3px solid #f5c16c;
-    box-shadow: 0 0 0 2px #831843, 0 0 18px rgba(251, 191, 36, 0.55);
-    font-size: 1.35rem;
-    color: #fcd34d;
-}
-
-.tab-sign--award .tab-sign__crest > i {
-    filter: drop-shadow(0 0 6px rgba(252, 211, 77, 0.9));
-    animation: tab-sign-glow 3.2s ease-in-out infinite;
-}
-
-@keyframes tab-sign-glow {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.14); }
-}
-
-.tab-sign--award .tab-sign__twinkle {
-    position: absolute;
-    z-index: 2;
-    color: #fde68a;
-    text-shadow: 0 0 8px rgba(253, 230, 138, 0.9);
-    animation: tab-sign-twinkle 2.6s ease-in-out infinite;
-}
-
-.tab-sign--award .tab-sign__twinkle--a { top: 0.4rem; left: -1.3rem; font-size: 1.15rem; }
-.tab-sign--award .tab-sign__twinkle--b { top: 1.6rem; right: -1.45rem; font-size: 1.35rem; animation-delay: -1s; }
-.tab-sign--award .tab-sign__twinkle--c { bottom: -0.2rem; right: 14%; font-size: 0.8rem; animation-delay: -1.8s; }
-
-.tab-sign--award .tab-sign__ribbon {
-    position: absolute;
-    z-index: 0;
-    bottom: -1.9rem;
-    width: 1.4rem;
-    height: 2.8rem;
-    background: linear-gradient(90deg, #9d174d, #db2777 50%, #9d174d);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
-}
-
-.tab-sign--award .tab-sign__ribbon--l { left: calc(50% - 2.9rem); transform: rotate(14deg); }
-.tab-sign--award .tab-sign__ribbon--r { right: calc(50% - 2.9rem); transform: rotate(-14deg); }
 
 /* ── Adventure Log: stitched leather journal ────────────────────────────── */
 

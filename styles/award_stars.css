@@ -1,296 +1,27 @@
 /*
  * Award Stars: the star clouds (markup: features/awardCloudCard.mjs, effects: ui/awardFx.js).
+ * The star board on top: styles/award_board.css.
  *
  * Weak-laptop rules for this tab:
  * - no CSS filters, backdrop blurs or animated box-shadows; glows are pre-drawn gradients
  *   whose opacity changes;
  * - everything that moves animates transform or opacity only;
- * - small loops inside a cloud (heartbeat, desk sun, z's, sheens) play only on the cloud under the
- *   pointer, so a resting sky holds few animated layers;
- * - clouds keep still (no idle drift); .is-afloat (on-screen, set by an IntersectionObserver)
- *   still gates the few loops a cloud has, and every loop stops while the page scrolls (.award-scroll-pause).
+ * - clouds out of sight are skipped whole (content-visibility), clouds in view breathe as one layer
+ *   each (.is-afloat), and not at all on weak machines or while the page scrolls;
+ * - no universal (*) or :has() rules that hang on a changing class: they make the browser look at
+ *   every cloud again for one tap;
+ * - small loops inside a cloud (heartbeat, desk sun, z's, sheens) play only under the pointer.
  */
 
 #award-stars-tab > .aw-stage-wide {
     position: relative;
-    max-width: 76rem;
+    max-width: 112rem;
 }
 
-
-/* ───────────────────────── Today's star roll ─────────────────────────
- * One slim row above the clouds: the count, today's stars, and a bead per hero.
- * Gold beads shine, open sky rings still wait (tap one to find the cloud),
- * little rain clouds are away today. Static gradients only.
- */
-
-.aw-sky-summary {
-    position: relative;
-    z-index: 3; /* stays in front of the first cloud's top puffs */
-    max-width: 58rem;
-    margin: -0.5rem auto 1rem;
-    display: flex;
-    justify-content: center;
-}
-
-.aw-sky-summary.hidden { display: none; }
-
-.aw-roll {
-    --roll-ink: #1e3a8a;
-    --roll-soft: #64748b;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 0.35rem 0.7rem;
-    max-width: 100%;
-    padding: 0.4rem 1rem 0.4rem 0.45rem;
-    border-radius: 999px;
-    background:
-        radial-gradient(70% 160% at 0% 0%, rgba(254, 243, 199, 0.7), transparent 60%),
-        linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(239, 246, 255, 0.9));
-    border: 1.5px solid rgba(255, 255, 255, 0.95);
-    box-shadow: 0 8px 20px rgba(30, 64, 175, 0.12), inset 0 -2px 0 rgba(191, 219, 254, 0.55);
-    color: var(--roll-ink);
-    font-family: var(--gcq-font-display);
-    font-size: 0.88rem;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.aw-roll__sigil {
-    flex: none;
-    width: 1.75rem;
-    height: 1.75rem;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    color: #fff;
-    font-size: 0.78rem;
-    background: radial-gradient(circle at 35% 30%, #fef3c7, #fbbf24 48%, #d97706);
-    box-shadow: 0 2px 0 #b45309, 0 3px 8px rgba(217, 119, 6, 0.3);
-}
-
-.aw-roll.is-empty .aw-roll__sigil {
-    background: radial-gradient(circle at 35% 30%, #f1f5f9, #94a3b8 60%, #64748b);
-    box-shadow: 0 2px 0 #475569;
-}
-
-.aw-roll__count b,
-.aw-roll__stars b {
-    font-family: var(--gcq-font-title);
-    font-size: 1.05rem;
-    color: #1d4ed8;
-}
-
-.aw-roll__stars { display: inline-flex; align-items: baseline; gap: 0.25rem; color: var(--roll-soft); }
-.aw-roll__stars b { color: #b45309; }
-.aw-roll__stars .fa-star { color: #f59e0b; font-size: 0.75rem; }
-
-.aw-roll__mod {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.05rem 0.5rem;
-    border-radius: 999px;
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: #6d28d9;
-    background: linear-gradient(135deg, #f5f3ff, #ede9fe);
-    border: 1.5px solid rgba(139, 92, 246, 0.35);
-}
-
-.aw-roll__mod--double {
-    color: #9a3412;
-    background: linear-gradient(135deg, #fff7ed, #fed7aa);
-    border-color: rgba(249, 115, 22, 0.45);
-}
-
-/* The beads: one per hero, shining first, then waiting, then away.
- * Motion is transform/opacity only: shining beads breathe and glint, waiting rings
- * sway softly, rain clouds drip. Everything holds still while the page scrolls. */
-.aw-roll__beads {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    padding: 0.3rem 0.55rem;
-    border-radius: 999px;
-    background:
-        linear-gradient(180deg, rgba(219, 234, 254, 0.7), rgba(224, 242, 254, 0.45));
-    box-shadow: inset 0 1px 2px rgba(30, 64, 175, 0.12), 0 1px 0 rgba(255, 255, 255, 0.9);
-    white-space: normal;
-}
-
-.aw-roll__bead {
-    position: relative;
-    flex: none;
-    width: 14px;
-    height: 14px;
-    padding: 0;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    border: 0;
-    background: none;
-    font-size: 0;
-    color: inherit;
-}
-
-/* Shining: a little sun with a travelling glint. */
-.aw-roll__bead.is-shining {
-    background: radial-gradient(circle at 35% 30%, #fffbeb 0 18%, #fde047 40%, #f59e0b 80%, #d97706);
-    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.25), 0 1px 2px rgba(180, 83, 9, 0.35);
-    animation: aw-bead-breathe 3.2s ease-in-out infinite;
-    animation-delay: calc(var(--i, 0) * -0.37s);
-}
-
-.aw-roll__bead.is-shining::before {
-    content: '';
-    position: absolute;
-    inset: -5px;
-    border-radius: 50%;
-    background: radial-gradient(closest-side, rgba(253, 224, 71, 0.55), transparent);
-    opacity: 0.55;
-    animation: aw-bead-halo 3.2s ease-in-out infinite;
-    animation-delay: calc(var(--i, 0) * -0.37s);
-    pointer-events: none;
-}
-
-.aw-roll__glint {
-    position: absolute;
-    top: 2px;
-    left: 3px;
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: #fff;
-    opacity: 0;
-    animation: aw-bead-glint 4.4s ease-in-out infinite;
-    animation-delay: calc(var(--i, 0) * 0.55s);
-}
-
-@keyframes aw-bead-breathe {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.12); }
-}
-
-@keyframes aw-bead-halo {
-    0%, 100% { opacity: 0.35; transform: scale(0.9); }
-    50% { opacity: 0.9; transform: scale(1.15); }
-}
-
-@keyframes aw-bead-glint {
-    0%, 70%, 100% { opacity: 0; transform: scale(0.4); }
-    80% { opacity: 1; transform: scale(1.2); }
-}
-
-/* Waiting: an open ring of sky that sways, asking to be tapped. */
-button.aw-roll__bead {
-    cursor: pointer;
-    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.aw-roll__ring {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: radial-gradient(circle at 40% 35%, #ffffff, #e0f2fe);
-    box-shadow: inset 0 0 0 2px #38bdf8;
-    animation: aw-ring-sway 2.8s ease-in-out infinite;
-    animation-delay: calc(var(--i, 0) * -0.29s);
-}
-
-.aw-roll__bead.is-returning .aw-roll__ring {
-    background: radial-gradient(circle at 40% 35%, #ffffff, #fef3c7);
-    box-shadow: inset 0 0 0 2px #f59e0b;
-}
-
-@keyframes aw-ring-sway {
-    0%, 100% { transform: translateY(0) scale(1); }
-    50% { transform: translateY(-1.5px) scale(0.92); }
-}
-
-button.aw-roll__bead:hover,
-button.aw-roll__bead:focus-visible { transform: scale(1.4); }
-button.aw-roll__bead:focus-visible { outline: none; }
-button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px #38bdf8, 0 0 0 2px #fff, 0 0 0 4px #0ea5e9; }
-
-/* Away today: a little grey cloud with falling drops. */
-.aw-roll__bead.is-away { width: 17px; }
-
-.aw-roll__cloud {
-    font-size: 11px;
-    color: #94a3b8;
-    transform: translateY(-2px);
-}
-
-.aw-roll__drop {
-    position: absolute;
-    left: 6px;
-    top: 9px;
-    width: 1.5px;
-    height: 4px;
-    border-radius: 1px;
-    background: #60a5fa;
-    opacity: 0;
-    animation: aw-drop-fall 1.6s ease-in infinite;
-    animation-delay: calc(var(--i, 0) * 0.21s);
-}
-
-.aw-roll__drop--b { left: 10px; animation-delay: calc(var(--i, 0) * 0.21s + 0.8s); }
-
-@keyframes aw-drop-fall {
-    0% { opacity: 0; transform: translateY(-1px); }
-    25% { opacity: 1; }
-    100% { opacity: 0; transform: translateY(6px); }
-}
-
-/* A new class strings its beads in one by one. */
-.aw-roll.is-entering .aw-roll__bead {
-    animation: aw-bead-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-    animation-delay: calc(var(--i, 0) * 45ms);
-}
-
-@keyframes aw-bead-in {
-    0% { opacity: 0; transform: scale(0.2) translateY(6px); }
-    100% { opacity: 1; transform: none; }
-}
-
-/* A hero who has just started shining: the bead pops and throws a ring of light. */
-.aw-roll__bead.is-just-lit { animation: aw-bead-lit 0.9s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.aw-roll__bead.is-just-lit::after {
-    content: '';
-    position: absolute;
-    inset: -3px;
-    border-radius: 50%;
-    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.9);
-    animation: aw-bead-ripple 0.9s ease-out forwards;
-    pointer-events: none;
-}
-
-@keyframes aw-bead-lit {
-    0% { transform: scale(0.3); }
-    45% { transform: scale(1.7); }
-    100% { transform: scale(1); }
-}
-
-@keyframes aw-bead-ripple {
-    0% { opacity: 1; transform: scale(0.6); }
-    100% { opacity: 0; transform: scale(2.6); }
-}
-
-#award-stars-tab.award-scroll-pause .aw-roll *,
-#award-stars-tab.award-scroll-pause .aw-roll *::before,
-#award-stars-tab.award-scroll-pause .aw-roll *::after { animation-play-state: paused !important; }
 
 @media (prefers-reduced-motion: reduce) {
     .aw-ledger-tip__bar span,
-    .aw-ledger-tip__share span,
-    .aw-roll *,
-    .aw-roll *::before,
-    .aw-roll *::after { animation: none !important; }
-    .aw-roll__glint, .aw-roll__drop { display: none; }
+    .aw-ledger-tip__share span { animation: none !important; }
 }
 
 /* The roll's own tooltip (ui/awardRollTip.js): a small sky card with an arrow. */
@@ -363,7 +94,7 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 .aw-roll-tip__text { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
 .aw-roll-tip__text b { font-weight: 700; font-size: 0.86rem; }
 .aw-roll-tip__note { font-weight: 600; color: #0369a1; }
-.aw-roll-tip__hint { font-size: 0.68rem; font-weight: 600; color: #64748b; }
+.aw-roll-tip__hint { font-size: 0.75rem; font-weight: 600; color: #64748b; }
 
 .aw-roll-tip[data-tone="shining"] { border-color: #fcd34d; background: linear-gradient(180deg, #fffdf5, #fef3c7); }
 .aw-roll-tip[data-tone="shining"]::after { background: #fef3c7; border-color: #fcd34d; }
@@ -376,48 +107,6 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 .aw-roll-tip[data-tone="away"] .aw-roll-tip__face { box-shadow: 0 0 0 2px #94a3b8; opacity: 0.7; }
 .aw-roll-tip[data-tone="away"] .aw-roll-tip__note { color: #475569; }
 
-.aw-roll__note {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    font-size: 0.74rem;
-    font-weight: 700;
-}
-
-.aw-roll__note--waiting { color: #0369a1; }
-.aw-roll__note--away { color: #64748b; }
-.aw-roll__note--away .fa-cloud-rain { color: #60a5fa; }
-.aw-roll__note--full { color: #b45309; }
-.aw-roll__note--full .fa-sun { color: #f59e0b; }
-
-.aw-roll.is-complete {
-    background:
-        radial-gradient(70% 160% at 0% 0%, rgba(253, 230, 138, 0.8), transparent 60%),
-        linear-gradient(180deg, #fffdf5, #fef3c7);
-    box-shadow: 0 8px 22px rgba(217, 119, 6, 0.18), inset 0 -2px 0 rgba(252, 211, 77, 0.6);
-}
-
-/* Night sky */
-#app-screen.header-night .aw-roll {
-    --roll-ink: #e0e7ff;
-    --roll-soft: #c7d2fe;
-    background:
-        radial-gradient(70% 160% at 0% 0%, rgba(99, 102, 241, 0.35), transparent 60%),
-        linear-gradient(180deg, rgba(30, 27, 75, 0.9), rgba(49, 46, 129, 0.86));
-    border-color: rgba(165, 180, 252, 0.35);
-    box-shadow: 0 8px 20px rgba(2, 6, 23, 0.35), inset 0 -2px 0 rgba(129, 140, 248, 0.25);
-}
-#app-screen.header-night .aw-roll__count b,
-#app-screen.header-night .aw-roll__stars b { color: #fde68a; }
-#app-screen.header-night .aw-roll__beads { background: rgba(15, 23, 42, 0.4); }
-#app-screen.header-night .aw-roll__ring { background: rgba(224, 242, 254, 0.15); box-shadow: inset 0 0 0 2px #7dd3fc; }
-#app-screen.header-night .aw-roll__bead.is-returning .aw-roll__ring { background: rgba(254, 243, 199, 0.15); box-shadow: inset 0 0 0 2px #fbbf24; }
-#app-screen.header-night .aw-roll__cloud { color: #cbd5e1; }
-#app-screen.header-night .aw-roll__note--waiting { color: #bae6fd; }
-#app-screen.header-night .aw-roll__note--away { color: #cbd5e1; }
-#app-screen.header-night .aw-roll__note--full { color: #fde68a; }
-
-
 /* ───────────────────────── Star cards on the Today / Month / Total chips ───────────────────────── */
 
 .aw-tally__item[data-tip-build] { cursor: help; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
@@ -428,13 +117,13 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 .aw-roll-tip.is-rich { max-width: 17.5rem; padding: 0.6rem 0.75rem 0.65rem; }
 .aw-ledger-tip { display: flex; flex-direction: column; gap: 0.3rem; min-width: 14.5rem; }
 .aw-ledger-tip__head { display: flex; align-items: center; gap: 0.5rem; padding-bottom: 0.15rem; }
-.aw-ledger-tip__kicker { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #64748b; }
+.aw-ledger-tip__kicker { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #64748b; }
 
 .aw-ledger-tip__section {
     margin-top: 0.15rem;
-    font-size: 0.6rem;
+    font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #94a3b8;
 }
@@ -491,7 +180,7 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 }
 
 .aw-ledger-tip__extra b { color: #1e3a8a; }
-.aw-ledger-tip__extra-title { flex-basis: 100%; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; }
+.aw-ledger-tip__extra-title { flex-basis: 100%; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #94a3b8; }
 .aw-ledger-tip__extra.is-games { background: rgba(255, 241, 242, 0.9); }
 .aw-ledger-tip__extra.is-games b { color: #be123c; }
 
@@ -613,61 +302,104 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 .aw-sky-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 20.5rem), 1fr));
-    gap: 3.4rem 2.1rem;
+    gap: 2.7rem 1.9rem;
     align-items: start;
-    padding: 1.9rem 0.6rem 7rem;
+    padding: 1.35rem 1.4rem 5rem;
     overflow: visible;
 }
 
-/* A loose, cloud-like formation: the middle column drifts lower. */
-@media (min-width: 1180px) {
-    .aw-sky-grid > .award-card-mount:nth-child(3n + 2) { margin-top: 1.75rem; }
-    .aw-sky-grid > .award-card-mount:nth-child(3n + 3) { margin-top: 0.6rem; }
+/* Clouds out of sight cost nothing: the browser skips drawing and measuring them until they come
+   near. The mount is bigger than its cloud (padding, taken back by the margin) because a skipped
+   box clips, and the puffs, halo and hops need room. Only the cloud itself takes taps. */
+.aw-sky-grid > .award-card-mount {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 28rem;
+    margin: -3.4rem -3.6rem;
+    padding: 3.4rem 3.6rem;
+    pointer-events: none;
+}
+.aw-sky-grid > .award-card-mount > .aw-card { pointer-events: auto; }
+/* Its own stacking follows the row, so a hopping or glowing cloud never hides under a neighbour. */
+.aw-sky-grid > .award-card-mount:is(:hover, :focus-within) { z-index: 2; }
+
+/* A loose, cloud-like formation, and room for big faces on a big board. */
+@media (min-width: 1500px) {
+    .aw-sky-grid { grid-template-columns: repeat(auto-fill, minmax(23rem, 1fr)); gap: 3rem 2.6rem; }
+    .aw-sky-grid > .award-card-mount:nth-child(2n) { position: relative; top: 1.1rem; }
 }
 
-@media (min-width: 720px) and (max-width: 1179.98px) {
-    .aw-sky-grid > .award-card-mount:nth-child(2n) { margin-top: 1.5rem; }
+@media (min-width: 1120px) and (max-width: 1499.98px) {
+    .aw-sky-grid > .award-card-mount:nth-child(3n + 2) { position: relative; top: 0.9rem; }
 }
 
-.aw-empty {
-    grid-column: 1 / -1;
-    justify-self: center;
-    display: inline-flex;
+@media (min-width: 720px) and (max-width: 1119.98px) {
+    .aw-sky-grid > .award-card-mount:nth-child(2n) { position: relative; top: 0.9rem; }
+}
+
+.aw-empty__cloud { margin: 0 auto 0.9rem; cursor: default; pointer-events: none; }
+.aw-empty__cloud > i { position: relative; font-size: 2.3rem; color: #60a5fa; }
+
+/* One or two heroes float in the middle of the sky, not in its corner. */
+@media (min-width: 720px) {
+    .aw-sky-grid:has(> .award-card-mount:nth-child(-n + 2):last-child) {
+        grid-template-columns: repeat(auto-fit, minmax(20.5rem, 25rem));
+        justify-content: center;
+    }
+}
+
+/* No class chosen: the teacher's own classes as clouds. */
+.aw-choose { grid-column: 1 / -1; padding: 1.2rem 0 2rem; text-align: center; }
+.aw-choose__title { margin: 0; font-size: 2.1rem; color: #1e3a8a; text-shadow: 0 1px 0 #fff, 0 0 12px rgba(255, 255, 255, 0.9); }
+.aw-choose__line { margin: 0.25rem 0 0; font: 600 1.05rem/1.4 var(--gcq-font-display); color: #334155; text-shadow: 0 0 8px rgba(255, 255, 255, 0.9); }
+#app-screen.header-night .aw-choose__title { color: #fff3c4; text-shadow: 0 2px 6px rgba(15, 23, 42, 0.7); }
+#app-screen.header-night .aw-choose__line { color: #e0e7ff; text-shadow: 0 1px 4px rgba(15, 23, 42, 0.8); }
+.aw-choose__sky { display: flex; flex-wrap: wrap; justify-content: center; gap: 2rem 2.2rem; margin-top: 1.9rem; }
+
+.aw-class-cloud {
+    position: relative;
+    width: 15.5rem;
+    min-height: 11rem;
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 0.55rem;
-    margin: 1rem auto;
-    padding: 0.9rem 1.4rem;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.86);
-    color: #334155;
-    font-family: var(--gcq-font-display);
-    font-size: 1.05rem;
-    font-weight: 600;
-    box-shadow: 0 8px 20px rgba(30, 64, 175, 0.1);
+    justify-content: center;
+    gap: 0.15rem;
+    padding: 1.1rem 1.4rem 1.2rem;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    color: #172554;
 }
-
-.aw-empty .fa-cloud { color: #93c5fd; }
+.aw-class-cloud > :not(.aw-class-cloud__art) { position: relative; }
+.aw-class-cloud .aw-class-cloud__art { position: absolute; inset: 0 0.6rem; padding: 0; transition: transform 0.3s cubic-bezier(0.34, 1.5, 0.64, 1); }
+.aw-class-cloud:hover .aw-class-cloud__art { transform: translateY(-4px) scale(1.04); }
+.aw-class-cloud:active .aw-class-cloud__art { transform: scale(0.96); }
+.aw-class-cloud:focus-visible { outline: 3px solid #0ea5e9; outline-offset: 4px; border-radius: 2rem; }
+.aw-class-cloud__logo { font-size: 2.7rem; line-height: 1.1; }
+.aw-class-cloud__name { font-size: 1.45rem; line-height: 1.1; }
+.aw-class-cloud__note { font: 600 0.95rem/1.2 var(--gcq-font-display); color: #475569; }
 
 /* ───────────────────────── The cloud card ───────────────────────── */
 
 .aw-card {
-    /* Cloud palette (day). The SVG gradient and layers read these. */
+    /* Cloud palette (day). The SVG gradients and layers read these. */
     --awc-top: #ffffff;
-    --awc-mid: #f7f9ff;
-    --awc-bot: #dde5fb;
-    --awc-rim: rgba(160, 176, 228, 0.6);
-    --awc-shelf: rgba(71, 91, 168, 0.17);
-    --awc-sheen: rgba(255, 255, 255, 0.95);
+    --awc-mid: #f8faff;
+    --awc-bot: #d9e3fb;
+    --awc-belly: #b9c8ef;
+    --awc-heart: #fbfcff;
+    --awc-rim: rgba(140, 160, 222, 0.75);
+    --awc-shadow: rgba(40, 62, 140, 0.13);
+    --awc-sheen: #ffffff;
     --awc-glint: #fcd34d;
-    --awc-tint: #c7d2fe;
-    --awc-tint-o: 0;
     --awc-halo: rgba(255, 255, 255, 0);
-    --awc-flare: rgba(125, 211, 252, 0.8);
+    --awc-flare: rgba(125, 211, 252, 0.85);
+    --awc-aura: transparent;
 
     position: relative;
     isolation: isolate;
     min-width: 0;
-    padding: 0.4rem 1.35rem 2rem;
+    padding: 0.2rem 1.2rem 1.5rem;
     color: #1e293b;
 }
 
@@ -676,27 +408,43 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.6rem;
+    gap: 0.5rem;
     transform-origin: 50% 60%;
 }
 
-/* No idle drift: a sky of clouds that all bob on their own loops costs every frame on a weak
-   laptop (each one needs its own layer, and everything overlapping it is pulled into more).
-   The cloud under the pointer rises a touch instead; the sky behind keeps its own motion. */
 .aw-card { transition: transform 0.4s cubic-bezier(0.34, 1.4, 0.64, 1); }
 @media (hover: hover) {
     .aw-card:hover { transform: translateY(-3px); }
 }
 
-/* The cloud art (buildAwardCloudSvg in features/awardCloudCard.mjs): one static SVG,
-   reaching out past the card's sides so the clouds are broad, never squeezed. The cards and
-   their gaps keep their size; neighbouring clouds only just touch, behind everyone's content. */
+/* The cloud art (buildAwardCloudSvg in features/awardCloudCard.mjs): one still picture per
+   card, reaching out past the card's sides so the clouds are broad, never squeezed.
+   */
 .aw-cloud {
     position: absolute;
-    inset: -0.9rem -2.6rem -1.5rem;
+    inset: -1rem -2.7rem -1.6rem;
     z-index: -1;
     pointer-events: none;
 }
+
+/* Alive, cheaply: only clouds in view (.is-afloat), and each floats as ONE piece with everything on it.
+   (Floating only the cloud behind its buttons looks the same but makes the browser split every card into
+   layers: three times the work per frame.) Never on a weak machine, while the page scrolls, or under
+   an open window (ui/tabs/award.js sets .aw-sky-still). */
+@keyframes aw-cloud-breathe {
+    from { translate: -2px 2px; }
+    to { translate: 2px -4px; }
+}
+
+.aw-card.is-afloat {
+    animation: aw-cloud-breathe 5.6s ease-in-out infinite alternate;
+    animation-delay: var(--aw-float-delay, 0s);
+}
+
+.aw-sky-still .aw-card.is-afloat,
+.award-scroll-pause .aw-card.is-afloat { animation-play-state: paused; }
+html[data-wx-lite="1"] .aw-card.is-afloat,
+.aw-sky-lite .aw-card.is-afloat { animation: none; }
 
 .aw-cloud__art {
     display: block;
@@ -705,161 +453,102 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     overflow: visible;
 }
 
-.aw-cloud__shadow { fill: var(--awc-shadow, rgba(30, 58, 138, 0.09)); }
-.aw-cloud__shelf { fill: var(--awc-shelf); }
-.aw-cloud__belly { fill: var(--awc-belly, var(--awc-bot)); }
-.aw-cloud__rim { fill: var(--awc-rim); stroke: var(--awc-rim); stroke-width: 7; }
-.aw-cloud__tint {
-    fill: var(--awc-tint);
-    opacity: var(--awc-tint-o);
-    transition: opacity 0.35s ease-out;
-}
+.aw-cloud__shadow { fill: var(--awc-shadow); }
+.aw-cloud__rim { fill: var(--awc-rim); stroke: var(--awc-rim); stroke-width: 5; }
 .aw-cloud__sheen path {
     fill: none;
     stroke: var(--awc-sheen);
-    stroke-width: 7;
+    stroke-width: 6;
     stroke-linecap: round;
-    opacity: 0.85;
+    opacity: 0.9;
 }
 .aw-cloud__rain { display: none; stroke: #93c5fd; stroke-width: 4; stroke-linecap: round; }
+.aw-cloud__glints path { fill: var(--awc-glint); opacity: 0.9; }
 
-.aw-cloud__glints path { fill: var(--awc-glint); opacity: 0.85; }
+/* The picked virtue lights the cloud from inside: a ready-made glow that only fades. */
+.aw-cloud__aura {
+    position: absolute;
+    inset: 24% 3% 2%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, var(--awc-aura) 12%, transparent);
+    opacity: 0;
+    transition: opacity 0.28s ease-out;
+}
+.aw-card[data-aura] .aw-cloud__aura { opacity: 1; }
+.aw-card[data-aura="teamwork"] { --awc-aura: rgba(139, 92, 246, 0.42); }
+.aw-card[data-aura="creativity"] { --awc-aura: rgba(236, 72, 153, 0.36); }
+.aw-card[data-aura="respect"] { --awc-aura: rgba(16, 185, 129, 0.4); }
+.aw-card[data-aura="focus"] { --awc-aura: rgba(245, 158, 11, 0.46); }
 
-
-/* Each hero's cloud is lit a little differently: snow, lilac, aqua, dawn or mist.
-   Heroes, prodigies, special days and the absent keep their own colours. */
-.aw-card[data-hue="snow"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising):not(.aw-card--party):not(.is-absent) { --awc-belly: #d3dcf2; }
-.aw-card[data-hue="lilac"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising):not(.aw-card--party):not(.is-absent) { --awc-mid: #f8f5ff; --awc-bot: #e9e2fc; --awc-belly: #d8ccf5; --awc-rim: rgba(176, 160, 230, 0.6); }
-.aw-card[data-hue="aqua"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising):not(.aw-card--party):not(.is-absent) { --awc-mid: #f3fbff; --awc-bot: #dcf0fb; --awc-belly: #c2e0f4; --awc-rim: rgba(130, 190, 228, 0.62); }
-.aw-card[data-hue="dawn"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising):not(.aw-card--party):not(.is-absent) { --awc-mid: #fffaf6; --awc-bot: #f6e7e9; --awc-belly: #ecd2d8; --awc-rim: rgba(214, 170, 190, 0.55); }
-.aw-card[data-hue="mist"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising):not(.aw-card--party):not(.is-absent) { --awc-mid: #f6f9fc; --awc-bot: #e4eaf2; --awc-belly: #cdd7e5; --awc-rim: rgba(150, 170, 200, 0.58); }
-
-/* Pre-drawn glow behind the cloud (hero, prodigy, and the award flare). */
+/* Glow behind the cloud, drawn once (hero, prodigy, sealed, and the award flare). */
 .aw-cloud__halo {
     position: absolute;
-    inset: -14% -12%;
+    inset: -13% -12%;
     border-radius: 50%;
     background: radial-gradient(closest-side, var(--awc-halo), transparent);
     opacity: 0;
 }
 
-.aw-card--hero {
-    --awc-top: #fffdf6;
-    --awc-mid: #fff8e8;
-    --awc-bot: #fbe4ae;
-    --awc-rim: rgba(245, 180, 40, 0.8);
-    --awc-shelf: rgba(180, 110, 20, 0.18);
-    --awc-halo: rgba(253, 224, 71, 0.55);
+/* Every hero's cloud is lit a little differently. Later rules win: hue, special day, rising star,
+   prodigy, Hero of the Day, then sealed gold and rain grey (all one class strong on purpose). */
+.aw-card:where([data-hue="lilac"]) { --awc-mid: #faf7ff; --awc-bot: #e3d8fb; --awc-belly: #c6b3ee; --awc-heart: #fdfbff; --awc-rim: rgba(170, 148, 230, 0.75); }
+.aw-card:where([data-hue="aqua"]) { --awc-mid: #f4fcff; --awc-bot: #cfeaf9; --awc-belly: #a4d2ec; --awc-heart: #fafeff; --awc-rim: rgba(110, 178, 222, 0.75); }
+.aw-card:where([data-hue="dawn"]) { --awc-mid: #fffaf7; --awc-bot: #f7dfe3; --awc-belly: #e8bcc8; --awc-heart: #fffdfb; --awc-rim: rgba(218, 158, 182, 0.7); }
+.aw-card:where([data-hue="mist"]) { --awc-mid: #f6f9fc; --awc-bot: #dbe4ef; --awc-belly: #b8c6d9; --awc-heart: #fbfcfe; --awc-rim: rgba(140, 162, 194, 0.75); }
+
+/* Birthday: a rose-pink cloud. Name day: an Aegean olive-gold cloud. */
+.aw-card--birthday { --awc-top: #ffffff; --awc-mid: #fff3f9; --awc-bot: #fbcbe3; --awc-belly: #f29fc8; --awc-heart: #fffafd; --awc-rim: rgba(236, 72, 153, 0.55); --awc-glint: #f472b6; --awc-halo: rgba(249, 168, 212, 0.6); }
+.aw-card--nameday { --awc-top: #ffffff; --awc-mid: #f9fbec; --awc-bot: #dce7b4; --awc-belly: #b9c982; --awc-heart: #fdfef7; --awc-rim: rgba(132, 154, 60, 0.65); --awc-glint: #d4a017; --awc-halo: rgba(196, 214, 128, 0.6); }
+/* Rising Star: twilight lilac with gold glints, the colour of the ceremony's comet. */
+.aw-card--rising { --awc-top: #ffffff; --awc-mid: #f7f1ff; --awc-bot: #d9c6fb; --awc-belly: #b79af0; --awc-heart: #fcf9ff; --awc-rim: rgba(150, 118, 246, 0.8); --awc-glint: #fbbf24; --awc-halo: rgba(196, 181, 253, 0.65); }
+.aw-card--prodigy { --awc-top: #ffffff; --awc-mid: #f0fcf6; --awc-bot: #bfe9d3; --awc-belly: #86cfae; --awc-heart: #fafffc; --awc-rim: rgba(40, 178, 122, 0.75); --awc-glint: #34d399; --awc-halo: rgba(110, 231, 183, 0.55); }
+.aw-card--hero { --awc-top: #ffffff; --awc-mid: #fff8e6; --awc-bot: #fcdf9b; --awc-belly: #f2bd57; --awc-heart: #fffdf6; --awc-rim: rgba(240, 168, 26, 0.85); --awc-glint: #f59e0b; --awc-halo: rgba(253, 224, 71, 0.6); }
+
+.aw-card:is(.aw-card--hero, .aw-card--prodigy, .aw-card--rising, .aw-card--party, .is-locked) .aw-cloud__halo { opacity: 1; }
+
+/* Sealed: the sun has come out inside the cloud. Gold from any seat in the room. */
+.aw-card.is-locked {
+    --awc-top: #ffffff;
+    --awc-mid: #fff4cf;
+    --awc-bot: #ffd670;
+    --awc-belly: #f5a93a;
+    --awc-heart: #fffaea;
+    --awc-rim: rgba(234, 145, 20, 0.85);
+    --awc-shadow: rgba(146, 84, 14, 0.16);
+    --awc-glint: #ffffff;
+    --awc-halo: rgba(255, 217, 102, 0.75);
 }
-
-.aw-card--prodigy:not(.aw-card--hero) {
-    --awc-top: #fbfffd;
-    --awc-mid: #f1fbf6;
-    --awc-bot: #cdeedd;
-    --awc-rim: rgba(52, 190, 130, 0.62);
-    --awc-shelf: rgba(20, 110, 80, 0.16);
-    --awc-halo: rgba(110, 231, 183, 0.45);
-}
-
-/* Rising Star: a twilight lilac cloud with gold glints, the colour of the ceremony's comet. */
-.aw-card--rising:not(.aw-card--hero) {
-    --awc-top: #fefcff;
-    --awc-mid: #f6f0ff;
-    --awc-bot: #e2d4fb;
-    --awc-belly: #d4c2f7;
-    --awc-rim: rgba(167, 139, 250, 0.72);
-    --awc-shelf: rgba(91, 33, 182, 0.16);
-    --awc-halo: rgba(196, 181, 253, 0.55);
-}
-
-.aw-card--rising .aw-cloud__glints path { fill: #fbbf24; }
-
-.aw-card--hero .aw-cloud__halo,
-.aw-card--prodigy .aw-cloud__halo,
-.aw-card--rising .aw-cloud__halo { opacity: 1; }
-
-/* Birthday: a rose-pink cloud with pink glints. Name day: an Aegean olive-gold cloud.
-   Hero of the Day and Prodigy colours win when a hero holds both. */
-.aw-card--birthday:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising) {
-    --awc-top: #fffafc;
-    --awc-mid: #fff0f7;
-    --awc-bot: #fbd3e7;
-    --awc-rim: rgba(236, 72, 153, 0.5);
-    --awc-shelf: rgba(157, 23, 77, 0.14);
-    --awc-halo: rgba(249, 168, 212, 0.5);
-}
-
-.aw-card--nameday:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising) {
-    --awc-top: #fdfdf6;
-    --awc-mid: #f6f8e8;
-    --awc-bot: #dfe8bf;
-    --awc-rim: rgba(132, 154, 60, 0.58);
-    --awc-shelf: rgba(77, 92, 25, 0.15);
-    --awc-halo: rgba(196, 214, 128, 0.5);
-}
-
-.aw-card--party .aw-cloud__halo { opacity: 1; }
-.aw-card--birthday .aw-cloud__glints path { fill: #f472b6; }
-.aw-card--nameday .aw-cloud__glints path { fill: #d4a017; }
-
-/* The picked virtue tints the whole cloud. */
-.aw-card[data-aura="teamwork"] { --awc-tint: #a78bfa; --awc-tint-o: 0.2; }
-.aw-card[data-aura="creativity"] { --awc-tint: #f472b6; --awc-tint-o: 0.18; }
-.aw-card[data-aura="respect"] { --awc-tint: #34d399; --awc-tint-o: 0.2; }
-.aw-card[data-aura="focus"] { --awc-tint: #fbbf24; --awc-tint-o: 0.24; }
 
 /* Moonlit clouds at night */
 #app-screen.header-night .aw-card {
-    --awc-top: #f4f6ff;
-    --awc-mid: #e6ebff;
-    --awc-bot: #b8c3f0;
-    --awc-rim: rgba(199, 210, 254, 0.8);
-    --awc-shelf: rgba(2, 6, 23, 0.34);
+    --awc-top: #f8f9ff;
+    --awc-mid: #e9edff;
+    --awc-bot: #aebcf0;
+    --awc-belly: #7f8fd6;
+    --awc-heart: #f1f4ff;
+    --awc-rim: rgba(199, 210, 254, 0.85);
+    --awc-shadow: rgba(2, 6, 23, 0.32);
     --awc-glint: #fef9c3;
 }
-
-#app-screen.header-night .aw-card[data-hue="lilac"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising):not(.aw-card--party):not(.is-absent) { --awc-mid: #ebe6ff; --awc-bot: #c3b6ef; }
-#app-screen.header-night .aw-card[data-hue="aqua"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising):not(.aw-card--party):not(.is-absent) { --awc-mid: #e3f1ff; --awc-bot: #a9c8ec; }
-#app-screen.header-night .aw-card[data-hue="dawn"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising):not(.aw-card--party):not(.is-absent) { --awc-mid: #f1e9fb; --awc-bot: #cdb6dc; }
-#app-screen.header-night .aw-card[data-hue="mist"]:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising):not(.aw-card--party):not(.is-absent) { --awc-mid: #e6ebf7; --awc-bot: #b5c0db; }
-
-#app-screen.header-night .aw-card--hero {
-    --awc-top: #fffbeb;
-    --awc-mid: #fdf1cf;
-    --awc-bot: #e8cc88;
-}
-
-#app-screen.header-night .aw-card--prodigy:not(.aw-card--hero) {
-    --awc-top: #f3fdf8;
-    --awc-mid: #ddf5ea;
-    --awc-bot: #a9dcc4;
-}
-
-#app-screen.header-night .aw-card--rising:not(.aw-card--hero) {
-    --awc-top: #f8f4ff;
-    --awc-mid: #e9dfff;
-    --awc-bot: #bba6ee;
-}
-
-#app-screen.header-night .aw-card--birthday:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising) {
-    --awc-top: #fff6fb;
-    --awc-mid: #fbe3ef;
-    --awc-bot: #e9b3cf;
-}
-
-#app-screen.header-night .aw-card--nameday:not(.aw-card--hero):not(.aw-card--prodigy):not(.aw-card--rising) {
-    --awc-top: #fbfcf1;
-    --awc-mid: #eef2d8;
-    --awc-bot: #cdd8a2;
-}
+#app-screen.header-night .aw-card:where([data-hue="lilac"]) { --awc-mid: #efe9ff; --awc-bot: #bfaef0; --awc-belly: #9480d4; --awc-heart: #f6f2ff; }
+#app-screen.header-night .aw-card:where([data-hue="aqua"]) { --awc-mid: #e4f3ff; --awc-bot: #9fc6ee; --awc-belly: #6f9fd2; --awc-heart: #eff8ff; }
+#app-screen.header-night .aw-card:where([data-hue="dawn"]) { --awc-mid: #f6ebfb; --awc-bot: #cdb0dd; --awc-belly: #a686c2; --awc-heart: #fbf5fd; }
+#app-screen.header-night .aw-card--birthday { --awc-top: #fffafd; --awc-mid: #fde8f3; --awc-bot: #eba9cd; --awc-belly: #cc7aa9; --awc-heart: #fff4fa; }
+#app-screen.header-night .aw-card--nameday { --awc-top: #fdfef6; --awc-mid: #f0f5da; --awc-bot: #c6d393; --awc-belly: #9aa968; --awc-heart: #f8fbea; }
+#app-screen.header-night .aw-card--rising { --awc-top: #fbf8ff; --awc-mid: #ece2ff; --awc-bot: #b79cf2; --awc-belly: #8d6fd6; --awc-heart: #f5efff; }
+#app-screen.header-night .aw-card--prodigy { --awc-top: #f8fffb; --awc-mid: #dff7ec; --awc-bot: #94d6b8; --awc-belly: #62ab8b; --awc-heart: #eefbf5; }
+#app-screen.header-night .aw-card--hero { --awc-top: #fffdf4; --awc-mid: #fdf0c8; --awc-bot: #eebf5f; --awc-belly: #c98f33; --awc-heart: #fff9e6; }
+#app-screen.header-night .aw-card.is-locked { --awc-top: #fffdf2; --awc-mid: #ffeebb; --awc-bot: #f7bd4f; --awc-belly: #cf8526; --awc-heart: #fff7dd; --awc-rim: rgba(253, 224, 130, 0.9); --awc-glint: #fffbeb; }
 
 /* A grey rain cloud while a hero is away */
-.aw-card.is-absent {
+.aw-card.is-absent,
+#app-screen.header-night .aw-card.is-absent {
     --awc-top: #f8fafc;
-    --awc-mid: #e8edf3;
-    --awc-bot: #c9d3df;
-    --awc-rim: rgba(100, 116, 139, 0.42);
-    --awc-shelf: rgba(51, 65, 85, 0.16);
+    --awc-mid: #e9eef4;
+    --awc-bot: #bcc8d6;
+    --awc-belly: #95a4b7;
+    --awc-heart: #f1f5f9;
+    --awc-rim: rgba(100, 116, 139, 0.5);
     --awc-glint: #cbd5e1;
     --awc-halo: rgba(255, 255, 255, 0);
 }
@@ -871,14 +560,13 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 .aw-card.is-absent .aw-tally,
 .aw-card.is-absent .aw-card__head .aw-purse { opacity: 0.62; }
 .aw-card.is-absent .aw-portrait__img { background-color: #cbd5e1; }
-.aw-card.is-absent .aw-virtues,
-.aw-card.is-absent .aw-card__finale { display: none; }
+.aw-card.is-absent .aw-card__play { display: none; }
 
 /* ───────────── Corners: boon heart, attendance, undo ───────────── */
 
 .aw-card__corner {
     position: absolute;
-    top: 2.35rem;
+    top: 1.9rem;
     z-index: 3;
     display: flex;
     flex-direction: column;
@@ -886,8 +574,8 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     gap: 0.4rem;
 }
 
-.aw-card__corner--left { left: 0.95rem; }
-.aw-card__corner--right { right: 0.95rem; }
+.aw-card__corner--left { left: 0.35rem; }
+.aw-card__corner--right { right: 0.35rem; }
 
 .aw-card__corner .absence-controls:empty { display: none; }
 
@@ -895,8 +583,8 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 .aw-att,
 .aw-undo {
     position: relative;
-    width: 2.45rem;
-    height: 2.45rem;
+    width: 2.75rem;
+    height: 2.75rem;
     display: grid;
     place-items: center;
     padding: 0;
@@ -949,7 +637,7 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     background: #fff;
     color: #be123c;
     border: 1.5px solid #fecdd3;
-    font: 700 0.62rem/1.2 'Fredoka', sans-serif;
+    font: 700 0.78rem/1.2 var(--gcq-font-display);
     white-space: nowrap;
     pointer-events: none;
 }
@@ -957,9 +645,9 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 .aw-boon--resting { cursor: not-allowed; }
 
 .aw-boon--resting .aw-boon__heart {
-    color: rgba(148, 163, 184, 0.9);
-    background: rgba(255, 255, 255, 0.7);
-    border: 1.5px dashed rgba(148, 163, 184, 0.55);
+    color: #a3afc2;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(232, 238, 248, 0.9));
+    box-shadow: 0 2px 0 rgba(100, 116, 139, 0.16);
 }
 
 /* Attendance and undo: quiet white pebbles with a tip on hover. */
@@ -986,7 +674,7 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     border-radius: 999px;
     background: #1e293b;
     color: #fff;
-    font: 600 0.66rem/1.4 'Fredoka', sans-serif;
+    font: 600 0.78rem/1.4 var(--gcq-font-display);
     white-space: nowrap;
     opacity: 0;
     pointer-events: none;
@@ -1006,8 +694,8 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 .aw-card__head {
     position: relative;
     width: 100%;
-    height: 6.1rem;
-    margin-top: 0.75rem;
+    height: 6.5rem;
+    margin-top: 0.35rem;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -1015,8 +703,8 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 
 .aw-portrait {
     position: relative;
-    width: 5.2rem;
-    height: 5.2rem;
+    width: 5.9rem;
+    height: 5.9rem;
     flex: none;
 }
 
@@ -1070,7 +758,7 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     display: grid;
     place-items: center;
     color: var(--guild, #6366f1);
-    font: 700 0.8rem 'Fredoka', sans-serif;
+    font: 700 0.8rem var(--gcq-font-display);
 }
 
 .aw-portrait__levelup {
@@ -1131,9 +819,9 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     z-index: 0;
     left: 50%;
     top: 50%;
-    width: 8rem;
-    height: 8rem;
-    margin: -4rem 0 0 -4rem;
+    width: 9.1rem;
+    height: 9.1rem;
+    margin: -4.55rem 0 0 -4.55rem;
     overflow: visible;
     pointer-events: none;
 }
@@ -1170,9 +858,9 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     z-index: 3;
     left: 50%;
     top: 50%;
-    width: 8rem;
-    height: 8rem;
-    margin: -4rem 0 0 -4rem;
+    width: 9.1rem;
+    height: 9.1rem;
+    margin: -4.55rem 0 0 -4.55rem;
     overflow: visible;
     pointer-events: none;
 }
@@ -1242,17 +930,17 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 /* Gold purse: a minted coin on a little tag. */
 .aw-purse {
     position: absolute;
-    left: calc(50% + 2.85rem);
-    top: 0.95rem;
+    left: calc(50% + 2.95rem);
+    top: 0.7rem;
     display: flex;
     align-items: center;
-    height: 1.65rem;
-    padding: 0 0.6rem 0 0.14rem;
+    height: 1.85rem;
+    padding: 0 0.65rem 0 0.16rem;
     border-radius: 999px;
     background: linear-gradient(180deg, #fffbeb, #fde68a);
     border: 1.5px solid #f59e0b;
     color: #78350f;
-    font: 700 0.85rem/1 'Fredoka', sans-serif;
+    font: 700 1rem/1 var(--gcq-font-display);
     box-shadow: 0 2px 0 #d97706, 0 5px 10px rgba(180, 83, 9, 0.18);
     white-space: nowrap;
     pointer-events: none;
@@ -1264,7 +952,6 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     place-items: center;
     font-size: 1.15rem;
     line-height: 1;
-    filter: drop-shadow(0 1px 1px rgba(120, 53, 15, 0.35));
 }
 
 .aw-purse__coin .gq-gold { vertical-align: 0; }
@@ -1279,14 +966,14 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 
 .aw-familiar {
     position: absolute;
-    right: calc(50% + 3.2rem);
+    right: calc(50% + 3.5rem);
     bottom: 0;
     transform-origin: 50% 100%;
 }
 
 /* A Prodigy's laurel curls round the portrait's left side, so the familiar steps a little aside. */
 .aw-card--prodigy .aw-familiar,
-.aw-card--rising .aw-familiar { right: calc(50% + 3.7rem); }
+.aw-card--rising .aw-familiar { right: calc(50% + 4.1rem); }
 
 /* Familiars rest on the tab and walk only when pointed at, to keep the page calm and cheap. */
 .aw-familiar .familiar-sprite { animation-play-state: paused !important; }
@@ -1299,7 +986,7 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.62rem;
+    gap: 0.5rem;
 }
 
 .aw-card__nameplate {
@@ -1314,26 +1001,27 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 .aw-card__name {
     max-width: 100%;
     margin: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 1.55rem;
-    line-height: 1.15;
-    color: #1e293b;
-    text-shadow: 0 1px 0 #fff, 0 2px 0 rgba(191, 219, 254, 0.7);
+    font-size: 1.75rem;
+    line-height: 1.12;
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    color: #172554;
+    text-shadow: 0 1px 0 #fff;
 }
 
-.aw-card__name--long { font-size: 1.35rem; }
-.aw-card__name--xlong { font-size: 1.16rem; }
+.aw-card__name--long { font-size: 1.45rem; }
+/* A very long name takes two lines instead of losing its end. */
+.aw-card__name--xlong { font-size: 1.28rem; line-height: 1.08; }
 
 .aw-ribbon {
     position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    padding: 0.14rem 1rem;
+    padding: 0.14rem 1.05rem;
     color: #fff;
-    font: 700 0.7rem/1.35 'Fredoka', sans-serif;
+    font: 700 0.84rem/1.35 var(--gcq-font-display);
     letter-spacing: 0.03em;
     background: linear-gradient(180deg, color-mix(in srgb, var(--aura) 72%, #fff), var(--aura) 60%);
     clip-path: polygon(0 0, 100% 0, calc(100% - 0.45rem) 50%, 100% 100%, 0 100%, 0.45rem 50%);
@@ -1355,9 +1043,7 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     gap: 0.28rem;
     padding: 0.12rem 0.55rem;
     border-radius: 999px;
-    font: 700 0.64rem/1.4 'Fredoka', sans-serif;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    font: 700 0.8rem/1.4 var(--gcq-font-display);
     border: 1.5px solid transparent;
 }
 
@@ -1375,7 +1061,7 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     border-radius: 999px;
     background: #78350f;
     color: #fef3c7;
-    font-size: 0.6rem;
+    font-size: 0.75rem;
 }
 
 .aw-honour--prodigy {
@@ -1412,7 +1098,7 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     grid-template-rows: auto auto;
     align-items: center;
     column-gap: 0.4rem;
-    padding: 0.42rem 0.5rem 0.38rem 0.42rem;
+    padding: 0.36rem 0.45rem 0.34rem 0.42rem;
     border-radius: 1.05rem;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 2px 0 var(--tally-edge), 0 5px 12px rgba(30, 41, 59, 0.07);
 }
@@ -1429,7 +1115,7 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 }
 
 .aw-tally__value {
-    font-size: 1.38rem;
+    font-size: 1.6rem;
     line-height: 1;
     min-width: 0;
     overflow: hidden;
@@ -1437,10 +1123,8 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 }
 
 .aw-tally__label {
-    font: 700 0.56rem/1.2 'Fredoka', sans-serif;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    opacity: 0.78;
+    font: 700 0.76rem/1.15 var(--gcq-font-display);
+    opacity: 0.86;
 }
 
 .aw-tally__item--today {
@@ -1506,8 +1190,8 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 }
 
 .aw-tally__pip {
-    width: 6px;
-    height: 6px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
     background: rgba(249, 115, 22, 0.22);
     transition: background-color 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -1529,6 +1213,16 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 
 /* ───────────────────────── Virtues ───────────────────────── */
 
+/* The virtues and the stars share one box, so the gold seal can take the place of both
+   without the cloud changing its height. */
+.aw-card__play {
+    position: relative;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
 .aw-virtues {
     width: 100%;
     display: grid;
@@ -1538,218 +1232,151 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 
 .aw-virtue {
     --v: #8b5cf6;
-    --v-deep: #6d28d9;
+    --v-deep: #5b21b6;
     --v-soft: #ede9fe;
-    --v-glow: rgba(139, 92, 246, 0.35);
+    --v-glow: rgba(139, 92, 246, 0.4);
     position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.28rem;
+    gap: 0.22rem;
     min-width: 0;
-    padding: 0.45rem 0.15rem 0.4rem;
-    border-radius: 1rem;
-    border: 1.5px solid color-mix(in srgb, var(--v) 22%, transparent);
-    background: rgba(255, 255, 255, 0.92);
-    box-shadow: 0 2px 0 color-mix(in srgb, var(--v) 25%, transparent), 0 5px 12px rgba(30, 41, 59, 0.06);
+    padding: 0.4rem 0.1rem 0.36rem;
+    border-radius: 1.15rem;
+    border: 2px solid color-mix(in srgb, var(--v) 30%, #fff);
+    background: linear-gradient(180deg, #ffffff, var(--v-soft));
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--v) 45%, #fff), 0 7px 12px -4px rgba(30, 41, 59, 0.16);
     cursor: pointer;
-    transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
 }
 
-.aw-virtue--creativity { --v: #ec4899; --v-deep: #be185d; --v-soft: #fce7f3; --v-glow: rgba(236, 72, 153, 0.35); }
-.aw-virtue--respect { --v: #10b981; --v-deep: #047857; --v-soft: #d1fae5; --v-glow: rgba(16, 185, 129, 0.35); }
-.aw-virtue--focus { --v: #f59e0b; --v-deep: #b45309; --v-soft: #fef3c7; --v-glow: rgba(245, 158, 11, 0.4); }
+.aw-virtue--creativity { --v: #ec4899; --v-deep: #9d174d; --v-soft: #fce7f3; --v-glow: rgba(236, 72, 153, 0.4); }
+.aw-virtue--respect { --v: #10b981; --v-deep: #065f46; --v-soft: #d9f8ea; --v-glow: rgba(16, 185, 129, 0.4); }
+.aw-virtue--focus { --v: #f59e0b; --v-deep: #92400e; --v-soft: #fef0c7; --v-glow: rgba(245, 158, 11, 0.45); }
 
 .aw-virtue__gem {
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 2.65rem;
+    height: 2.65rem;
     display: grid;
     place-items: center;
     border-radius: 50%;
     color: #fff;
-    font-size: 0.95rem;
-    background: radial-gradient(circle at 32% 26%, color-mix(in srgb, var(--v) 35%, #fff), var(--v) 55%, var(--v-deep));
-    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.12), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+    font-size: 1.2rem;
+    background:
+        radial-gradient(60% 38% at 50% 14%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(circle at 34% 26%, color-mix(in srgb, var(--v) 45%, #fff), var(--v) 55%, var(--v-deep) 115%);
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.14), 0 2px 5px var(--v-glow);
     transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .aw-virtue__label {
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
     color: var(--v-deep);
-    font: 700 0.6rem/1.2 'Fredoka', sans-serif;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font: 700 0.84rem/1.15 var(--gcq-font-display);
+    letter-spacing: -0.005em;
+    white-space: nowrap;
 }
 
-.aw-virtue:hover {
-    transform: translateY(-3px);
-    border-color: color-mix(in srgb, var(--v) 45%, transparent);
-    background-color: #fff;
+@media (hover: hover) {
+    .aw-virtue:hover { transform: translateY(-3px); }
+    .aw-virtue:hover .aw-virtue__gem { transform: rotate(-8deg) scale(1.07); }
 }
 
-.aw-virtue:hover .aw-virtue__gem { transform: rotate(-10deg) scale(1.08); }
-
-.aw-virtue:focus-visible { outline: 3px solid var(--v); outline-offset: 2px; }
-
-/* Selection ring: drawn once, bursts with transform + opacity. */
-.aw-virtue::after {
-    content: '';
-    position: absolute;
-    inset: -4px;
-    border-radius: 1.2rem;
-    border: 2.5px solid var(--v);
-    opacity: 0;
-    pointer-events: none;
-}
-
-@keyframes aw-virtue-ring {
-    0% { opacity: 0.9; transform: scale(0.9); }
-    100% { opacity: 0; transform: scale(1.28); }
-}
-
-.aw-virtue.animate-reason-select::after { animation: aw-virtue-ring 0.55s ease-out; }
+/* The press: down at once, before anything else happens. */
+.aw-virtue:active { transform: translateY(3px) scale(0.95); transition-duration: 0.05s; }
+.aw-virtue:focus-visible { outline: 3px solid var(--v-deep); outline-offset: 2px; }
 
 .aw-virtue.active {
-    transform: translateY(-4px) scale(1.05);
-    border-color: var(--v);
-    background: linear-gradient(170deg, var(--v-soft), #fff 80%);
-    box-shadow: 0 3px 0 var(--v-deep), 0 8px 18px var(--v-glow);
+    transform: translateY(-4px) scale(1.06);
+    border-color: var(--v-deep);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--v) 55%, #fff), var(--v));
+    box-shadow: 0 4px 0 var(--v-deep), 0 10px 18px -2px var(--v-glow);
+    z-index: 1;
 }
 
-.aw-virtue.active .aw-virtue__gem { transform: scale(1.12); }
+.aw-virtue.active .aw-virtue__label { color: #fff; text-shadow: 0 1px 2px var(--v-deep); }
+.aw-virtue.active .aw-virtue__gem {
+    transform: scale(1.12);
+    color: var(--v-deep);
+    background: radial-gradient(circle at 36% 28%, #ffffff 30%, var(--v-soft));
+}
+
+/* While one is picked, the other three step back. */
+.aw-card[data-aura] .aw-virtues:not(.is-locked) .aw-virtue:not(.active) { opacity: 0.6; }
 
 .aw-virtue__bonus,
 .aw-virtue__earned {
     position: absolute;
-    top: -0.5rem;
+    top: -0.6rem;
     right: -0.3rem;
-    padding: 0.02rem 0.32rem;
+    padding: 0.02rem 0.4rem;
     border-radius: 999px;
-    font: 700 0.6rem/1.3 'Fredoka', sans-serif;
+    font: 700 0.82rem/1.35 var(--gcq-font-display);
     pointer-events: none;
 }
 
-.aw-virtue__bonus {
-    color: #fff;
-    background: linear-gradient(180deg, #a78bfa, #7c3aed);
-    border: 1.5px solid #fff;
-}
+.aw-virtue__bonus { color: #fff; background: linear-gradient(180deg, #a78bfa, #6d28d9); border: 2px solid #fff; }
+.aw-virtue__earned { display: none; }
 
-.aw-virtue__earned {
-    color: #b45309;
-    background: #fef3c7;
-    border: 1.5px solid #fcd34d;
-    letter-spacing: -0.04em;
-}
-
-/* Sealed for today: the virtue that earned the stars stays lit. */
-.aw-virtues.is-locked .aw-virtue { opacity: 0.42; pointer-events: none; }
-.aw-virtues.is-locked .aw-virtue.is-awarded {
-    opacity: 1;
-    border-color: var(--v);
-    background: linear-gradient(170deg, var(--v-soft), #fff 80%);
-    box-shadow: 0 2px 0 var(--v-deep), 0 6px 14px var(--v-glow);
-}
+/* Sealed for today: the medal plate covers them (they keep their room). */
+.aw-virtues.is-locked { visibility: hidden; }
 
 /* ───────────────────────── The stars ───────────────────────── */
 
 .aw-card__finale {
     position: relative;
     width: 100%;
-    min-height: 4.55rem;
+    min-height: 4.5rem;
     display: grid;
     place-items: center;
 }
 
-.aw-stage {
-    position: relative;
-    width: 100%;
-    min-height: 4.55rem;
-    display: grid;
-    place-items: center;
-}
-
-.aw-stage__hint {
-    margin: 0;
-    color: #64748b;
-    font: 600 0.78rem/1.3 'Fredoka', sans-serif;
-    transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.aw-stage__hint .fa-hand-pointer { color: #94a3b8; margin-right: 0.2rem; }
+.aw-stage { position: relative; width: 100%; height: 4.5rem; }
 
 .aw-stars {
     position: absolute;
     inset: 0;
     display: grid;
-    grid-template-columns: 0.86fr 1fr 1.18fr;
+    grid-template-columns: 0.82fr 1fr 1.24fr;
     align-items: end;
-    gap: 0.45rem;
-    pointer-events: none;
+    gap: 0.5rem;
 }
-
-.aw-stars.visible { pointer-events: auto; }
-.aw-stage:has(.aw-stars.visible) .aw-stage__hint { opacity: 0; transform: translateY(6px); }
-
-/* Aura glow behind the buttons, coloured by the virtue (pre-drawn, opacity only). */
-.aw-stars::before {
-    content: '';
-    position: absolute;
-    inset: -60% -8%;
-    border-radius: 50%;
-    background: radial-gradient(closest-side, var(--aura-bg, transparent), transparent);
-    opacity: 0;
-    transition: opacity 0.35s ease-out;
-    pointer-events: none;
-    z-index: -1;
-}
-
-.aw-stars[data-aura="teamwork"] { --aura-bg: rgba(139, 92, 246, 0.38); }
-.aw-stars[data-aura="creativity"] { --aura-bg: rgba(236, 72, 153, 0.36); }
-.aw-stars[data-aura="respect"] { --aura-bg: rgba(16, 185, 129, 0.36); }
-.aw-stars[data-aura="focus"] { --aura-bg: rgba(245, 158, 11, 0.42); }
-.aw-stars.visible::before { opacity: 1; }
 
 .aw-star {
-    --s-top: #e0f2fe;
-    --s-mid: #7dd3fc;
-    --s-bot: #0284c7;
-    --s-edge: #0369a1;
-    --s-glow: rgba(56, 189, 248, 0.55);
+    --s-top: #d7f1ff;
+    --s-mid: #5cc3fa;
+    --s-bot: #0b7fc7;
+    --s-edge: #075985;
+    --s-glow: rgba(56, 189, 248, 0.6);
     position: relative;
-    height: 3.15rem;
+    height: 3.35rem;
     padding: 0;
     border: none;
     background: none;
     cursor: pointer;
-    opacity: 0;
-    transform: translateY(14px) scale(0.6);
-    transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transform: translateY(3px) scale(0.9);
+    transition: transform 0.3s cubic-bezier(0.34, 1.7, 0.64, 1);
 }
 
-.aw-star--2 {
-    --s-top: #fae8ff;
-    --s-mid: #c084fc;
-    --s-bot: #7c3aed;
-    --s-edge: #5b21b6;
-    --s-glow: rgba(192, 132, 252, 0.6);
-    height: 3.6rem;
-}
+.aw-star--2 { --s-top: #f3e3ff; --s-mid: #b57bf6; --s-bot: #6d28d9; --s-edge: #4c1d95; --s-glow: rgba(168, 85, 247, 0.6); height: 3.85rem; }
+.aw-star--3 { --s-top: #fff6bf; --s-mid: #fbbf24; --s-bot: #f0720c; --s-edge: #9a3412; --s-glow: rgba(251, 191, 36, 0.85); height: 4.4rem; }
 
-.aw-star--3 {
-    --s-top: #fef9c3;
-    --s-mid: #fbbf24;
-    --s-bot: #f97316;
-    --s-edge: #c2410c;
-    --s-glow: rgba(251, 191, 36, 0.75);
-    height: 4.1rem;
-}
+.aw-stars.visible .aw-star { transform: none; }
 
-.aw-stars.visible .aw-star { opacity: 1; transform: translateY(0) scale(1); }
-.aw-stars.visible .aw-star--2 { transition-delay: 0.06s; }
-.aw-stars.visible .aw-star--3 { transition-delay: 0.12s; }
+/* Asleep until a virtue is picked: there, so everyone sees what is coming, but pale. */
+.aw-stars:not(.visible) .aw-star__face {
+    color: color-mix(in srgb, var(--s-bot) 80%, #fff);
+    background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--s-mid) 20%, #fff));
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--s-mid) 34%, #fff), inset 0 0 0 1.5px color-mix(in srgb, var(--s-mid) 30%, #fff);
+}
+.aw-stars:not(.visible) .aw-star__icons { color: color-mix(in srgb, var(--s-mid) 52%, #fff); text-shadow: none; }
+.aw-stars:not(.visible) .aw-star__name { text-shadow: none; }
+.aw-stars.visible .aw-star--2 { transition-delay: 0.035s; }
+.aw-stars.visible .aw-star--3 { transition-delay: 0.07s; }
 
 .aw-star__face {
     position: relative;
@@ -1758,51 +1385,58 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.08rem;
+    gap: 0.14rem;
     overflow: hidden;
-    border-radius: 1.05rem;
+    border-radius: 1.2rem;
     color: #fff;
-    background: linear-gradient(170deg, var(--s-top) -10%, var(--s-mid) 45%, var(--s-bot));
-    box-shadow: 0 4px 0 var(--s-edge), 0 8px 16px rgba(30, 41, 59, 0.14), inset 0 2px 0 rgba(255, 255, 255, 0.55);
-    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    background:
+        radial-gradient(90% 46% at 50% 0%, rgba(255, 255, 255, 0.6), transparent),
+        linear-gradient(175deg, var(--s-top) -18%, var(--s-mid) 42%, var(--s-bot));
+    box-shadow: 0 4px 0 var(--s-edge), 0 9px 14px -3px rgba(30, 41, 59, 0.28), inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .aw-star__icons {
     display: flex;
-    gap: 0.12rem;
-    font-size: 0.95rem;
-    text-shadow: 0 1px 0 var(--s-edge), 0 0 6px rgba(255, 255, 255, 0.8);
+    align-items: center;
+    gap: 0.1rem;
+    font-size: 1.2rem;
+    line-height: 1;
+    color: #fffdf0;
+    text-shadow: 0 2px 0 var(--s-edge);
 }
-
-.aw-star--2 .aw-star__icons { font-size: 1.02rem; }
-.aw-star--3 .aw-star__icons { font-size: 1.12rem; }
+.aw-star--2 .aw-star__icons { font-size: 1.35rem; }
+.aw-star--3 .aw-star__icons { font-size: 1.5rem; }
+/* Three stars stand like a crest: the middle one leads. */
+.aw-star--3 .aw-star__icons i:nth-child(2) { font-size: 1.28em; margin: -0.18em -0.02em 0; }
 
 .aw-star__name {
-    font: 700 0.55rem/1 'Fredoka', sans-serif;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    opacity: 0.92;
-    text-shadow: 0 1px 0 var(--s-edge);
+    font: 700 0.84rem/1 var(--gcq-font-display);
+    text-shadow: 0 1px 1px var(--s-edge), 0 0 3px var(--s-edge);
 }
+.aw-star--3 .aw-star__name { font-size: 0.96rem; }
 
 .aw-star__glow {
     position: absolute;
-    inset: -45% -25%;
+    inset: -45% -22%;
     border-radius: 50%;
     background: radial-gradient(closest-side, var(--s-glow), transparent);
     opacity: 0;
-    transition: opacity 0.22s ease;
+    transition: opacity 0.2s ease;
     pointer-events: none;
 }
 
-.aw-star:hover .aw-star__glow,
-.aw-star:focus-visible .aw-star__glow { opacity: 1; }
-.aw-star:hover .aw-star__face { transform: translateY(-4px) scale(1.05); }
-.aw-star:active .aw-star__face { transform: translateY(2px) scale(0.97); box-shadow: 0 1px 0 var(--s-edge), 0 3px 8px rgba(30, 41, 59, 0.16), inset 0 2px 0 rgba(255, 255, 255, 0.55); }
+.aw-stars.visible .aw-star--3 .aw-star__glow { opacity: 0.75; }
+@media (hover: hover) {
+    .aw-stars.visible .aw-star:hover .aw-star__glow { opacity: 1; }
+    .aw-stars.visible .aw-star:hover .aw-star__face { transform: translateY(-4px) scale(1.05); }
+}
+.aw-star:active .aw-star__face { transform: translateY(4px) scale(0.95) !important; transition-duration: 0.04s; }
 .aw-star:focus-visible { outline: none; }
+.aw-star:focus-visible .aw-star__glow { opacity: 1; }
 .aw-star:focus-visible .aw-star__face { outline: 3px solid var(--s-edge); outline-offset: 2px; }
 
-/* Supernova: a sheen crosses the gold every few seconds and two sparks circle it. */
+/* Supernova: a sheen crosses the gold while it waits to be pressed. */
 .aw-star--3 .aw-star__face::after {
     content: '';
     position: absolute;
@@ -1810,79 +1444,90 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     bottom: -20%;
     left: -40%;
     width: 38%;
-    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.75), transparent);
     transform: translateX(-120%) skewX(-18deg);
 }
 
 @keyframes aw-sheen {
-    0%, 55% { transform: translateX(-120%) skewX(-18deg); }
-    85%, 100% { transform: translateX(420%) skewX(-18deg); }
+    0%, 50% { transform: translateX(-120%) skewX(-18deg); }
+    80%, 100% { transform: translateX(420%) skewX(-18deg); }
 }
 
-.aw-card.is-afloat .aw-stars.visible .aw-star--3 .aw-star__face::after { animation: aw-sheen 3.4s ease-in-out infinite; }
+.aw-card.is-afloat .aw-stars.visible .aw-star--3 .aw-star__face::after { animation: aw-sheen 2.6s ease-in-out 0.3s infinite; }
 
-.aw-star--3::before,
-.aw-star--3::after {
-    content: '✦';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    z-index: 2;
-    margin: -0.45rem 0 0 -0.35rem;
-    color: #fff7cc;
-    font-size: 0.75rem;
-    line-height: 0.9rem;
-    text-shadow: 0 0 6px rgba(251, 191, 36, 0.95);
-    opacity: 0;
-    pointer-events: none;
-}
-
-@keyframes aw-orbit {
-    from { transform: rotate(0deg) translateX(2.6rem) rotate(0deg) scale(0.8); }
-    to { transform: rotate(360deg) translateX(2.6rem) rotate(-360deg) scale(0.8); }
-}
-
-.aw-card.is-afloat .aw-stars.visible .aw-star--3::before,
-.aw-card.is-afloat .aw-stars.visible .aw-star--3::after {
-    opacity: 1;
-    animation: aw-orbit 4.5s linear infinite;
-}
-
-.aw-card.is-afloat .aw-stars.visible .aw-star--3::after { animation-delay: -2.25s; }
-
-/* Sealed for today */
-.aw-seal {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.55rem;
-    padding: 0.5rem 1.1rem 0.5rem 0.6rem;
-    border-radius: 999px;
-    background: linear-gradient(180deg, #fffbeb, #fef3c7);
-    border: 1.5px solid #fcd34d;
-    box-shadow: 0 3px 0 #f59e0b, 0 8px 18px rgba(245, 158, 11, 0.2);
-    color: #92400e;
-    font-family: var(--gcq-font-display);
-    animation: aw-seal-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-@keyframes aw-seal-in {
-    from { opacity: 0; transform: translateY(8px) scale(0.8); }
+/* A cloud opened again (Undo): the stars settle back in. */
+.aw-card.aw-reopen .aw-card__play > * { animation: aw-reopen-in 0.4s cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+@keyframes aw-reopen-in {
+    from { opacity: 0; transform: translateY(-6px) scale(0.94); }
     to { opacity: 1; transform: none; }
 }
 
-.aw-seal__stars {
-    display: inline-flex;
+/* ───────────────────────── Sealed for today: the gold medal ───────────────────────── */
+
+.aw-card.is-locked .aw-card__finale { position: static; }
+
+.aw-seal {
+    --v: #f59e0b;
+    --v-deep: #92400e;
+    position: absolute;
+    inset: 0.1rem 0 0.15rem;
+    display: flex;
     align-items: center;
-    gap: 0.25rem;
-    padding: 0.18rem 0.6rem;
-    border-radius: 999px;
-    color: #fff;
-    background: linear-gradient(170deg, #fcd34d, #f59e0b 55%, #ea580c);
-    font: 700 1rem/1.2 'Fredoka One', 'Fredoka', sans-serif;
-    text-shadow: 0 1px 0 #c2410c;
+    justify-content: center;
+    gap: 1rem;
+    padding: 0.6rem 1rem;
+    border-radius: 1.6rem;
+    color: #78350f;
+    background:
+        radial-gradient(70% 90% at 16% 50%, rgba(255, 255, 255, 0.95), transparent 72%),
+        linear-gradient(180deg, #fffbe8, #ffe9a6 70%, #ffdc80);
+    border: 2px solid #f7b733;
+    box-shadow: 0 4px 0 #d97706, 0 12px 20px -6px rgba(180, 83, 9, 0.35), inset 0 0 0 3px rgba(255, 255, 255, 0.65);
+    animation: aw-seal-in 0.46s cubic-bezier(0.3, 1.5, 0.6, 1) both;
 }
 
-.aw-seal__text { font-weight: 700; font-size: 0.85rem; }
+.aw-seal--teamwork { --v: #8b5cf6; --v-deep: #5b21b6; }
+.aw-seal--creativity { --v: #ec4899; --v-deep: #9d174d; }
+.aw-seal--respect { --v: #10b981; --v-deep: #065f46; }
+
+@keyframes aw-seal-in {
+    from { opacity: 0; transform: translateY(6px) scale(0.86); }
+    to { opacity: 1; transform: none; }
+}
+
+.aw-seal__gem {
+    position: relative;
+    flex: none;
+    width: 4.9rem;
+    height: 4.9rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 2.1rem;
+    background:
+        radial-gradient(58% 34% at 50% 13%, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(circle at 34% 26%, color-mix(in srgb, var(--v) 45%, #fff), var(--v) 55%, var(--v-deep) 115%);
+    box-shadow: 0 0 0 4px #fff, 0 0 0 7px #f7b733, 0 5px 0 7px #c2690a, inset 0 -5px 0 rgba(0, 0, 0, 0.14);
+}
+
+.aw-seal__words { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; min-width: 0; }
+.aw-seal__row { display: flex; gap: 0.12rem; }
+.aw-seal__row i {
+    width: 2.5rem;
+    height: 2.5rem;
+    animation: aw-seal-star 0.5s cubic-bezier(0.3, 1.7, 0.6, 1) both;
+    animation-delay: calc(0.12s + var(--s, 0) * 0.08s);
+}
+.aw-seal__row.is-many i { width: 1.75rem; height: 1.75rem; }
+
+@keyframes aw-seal-star {
+    from { opacity: 0; transform: scale(0.2) rotate(-80deg); }
+    to { opacity: 1; transform: none; }
+}
+
+.aw-seal__line { font: 400 1.3rem/1.1 var(--gcq-font-title); color: var(--v-deep); white-space: nowrap; }
+.aw-seal__stars { color: #b45309; }
 
 /* ───────────────────────── Welcome desk (away cloud) ───────────────────────── */
 
@@ -1905,15 +1550,13 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 .aw-desk__title {
     margin: 0;
     color: #475569;
-    font: 700 0.78rem/1.2 'Fredoka', sans-serif;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font: 700 0.98rem/1.2 var(--gcq-font-display);
 }
 
 .aw-desk__note {
     margin: 0;
     color: #64748b;
-    font: 500 0.8rem/1.3 'Fredoka', sans-serif;
+    font: 500 0.92rem/1.3 var(--gcq-font-display);
 }
 
 .aw-desk--returning {
@@ -1974,7 +1617,7 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 .aw-desk__welcome-text {
     flex: 1;
     text-align: left;
-    font: 700 1.05rem/1.1 'Fredoka One', 'Fredoka', sans-serif;
+    font: 400 1.2rem/1.1 var(--gcq-font-title);
     text-shadow: 0 1px 0 #c2410c;
 }
 
@@ -1983,7 +1626,7 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.9);
     color: #c2410c;
-    font: 700 0.8rem/1.2 'Fredoka', sans-serif;
+    font: 700 0.8rem/1.2 var(--gcq-font-display);
 }
 
 .aw-desk__row {
@@ -2003,7 +1646,7 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     border-radius: 999px;
     border: 1.5px solid;
     background: #fff;
-    font: 700 0.78rem/1.2 'Fredoka', sans-serif;
+    font: 700 0.92rem/1.2 var(--gcq-font-display);
     cursor: pointer;
     transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease;
 }
@@ -2032,7 +1675,7 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 }
 
 .aw-desk--away .aw-desk__title { color: #4338ca; }
-.aw-desk--away .aw-desk__note { color: #6366a8; font-size: 0.78rem; }
+.aw-desk--away .aw-desk__note { color: #565a99; font-size: 0.9rem; }
 
 .aw-desk__head {
     min-width: 0;
@@ -2059,14 +1702,14 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     box-shadow: 0 3px 0 #312e81, 0 6px 14px rgba(67, 56, 202, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.3);
 }
 
-.aw-desk__moon i { filter: drop-shadow(0 0 4px rgba(253, 230, 138, 0.8)); transform: rotate(-18deg); }
+.aw-desk__moon i { transform: rotate(-18deg); }
 
 .aw-desk__z {
     position: absolute;
     top: -0.1rem;
     right: -0.25rem;
     color: #6366f1;
-    font: 700 0.62rem/1 'Fredoka One', 'Fredoka', sans-serif;
+    font: 700 0.62rem/1 var(--gcq-font-title);
     opacity: 0;
 }
 
@@ -2173,7 +1816,6 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     bottom: 0.32rem;
     color: #fff;
     font-size: 0.95rem;
-    filter: drop-shadow(0 1px 0 rgba(14, 116, 144, 0.35));
     transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -2189,7 +1831,7 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 .aw-desk__arrive-text {
     flex: 1;
     text-align: left;
-    font: 700 1rem/1.1 'Fredoka One', 'Fredoka', sans-serif;
+    font: 400 1.12rem/1.1 var(--gcq-font-title);
     text-shadow: 0 1px 0 #0e7490;
 }
 
@@ -2202,7 +1844,7 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.92);
     color: #0e7490;
-    font: 700 0.72rem/1.2 'Fredoka', sans-serif;
+    font: 700 0.84rem/1.2 var(--gcq-font-display);
 }
 
 /* Ties the desk to the next lesson's welcome desk: the same amber sun. */
@@ -2218,7 +1860,7 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
     background: #fef3c7;
     border: 1px solid #fde68a;
     color: #b45309;
-    font: 600 0.72rem/1.2 'Fredoka', sans-serif;
+    font: 600 0.84rem/1.2 var(--gcq-font-display);
 }
 
 .aw-desk--quiet.aw-desk--away {
@@ -2234,20 +1876,12 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 
 /* ───────────────────────── Award moments (ui/awardFx.js) ───────────────────────── */
 
-/* The cloud flares with the tier's colour, then settles (halo opacity only). */
+/* A tap on the board: the hero's cloud glows (halo opacity only). */
 @keyframes aw-flare {
     0% { opacity: 0; transform: scale(0.85); }
     25% { opacity: 1; transform: scale(1.06); }
     100% { opacity: 0; transform: scale(1.14); }
 }
-
-.aw-card.aw-flare .aw-cloud__halo {
-    --awc-halo: var(--awc-flare);
-    animation: aw-flare var(--aw-flare-dur, 0.9s) ease-out;
-}
-
-.aw-card.aw-flare--2 { --awc-flare: rgba(216, 180, 254, 0.85); }
-.aw-card.aw-flare--3 { --awc-flare: rgba(253, 224, 71, 0.95); --aw-flare-dur: 1.4s; }
 
 /* The effect layer: one fixed, isolated sheet over the page. */
 .aw-fx-layer {
@@ -2276,29 +1910,36 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 
 .aw-fx-ring--small { width: 90px; height: 90px; border-width: 2.5px; }
 
-.aw-fx-star {
-    width: 26px;
-    height: 26px;
-    background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fde047' stroke='%23f59e0b' stroke-width='1.4' stroke-linejoin='round' d='M12 1.8l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 16.9l-6 3.3 1.3-6.7-5-4.7 6.8-.8z'/%3E%3Cpath fill='%23fffbeb' d='M12 5.5l1.3 2.9-2.6.2z'/%3E%3C/svg%3E");
+/* Ready-painted sheets of sparks (ui/awardFxSprites.js). */
+.aw-fx-sheet { background: center / 100% 100% no-repeat; }
+.aw-fx-sheet--rays { width: 440px; height: 440px; margin: -220px 0 0 -220px; }
+.aw-fx-sheet--rain { width: 360px; height: 300px; margin: 0 0 0 -180px; }
+
+/* A flying star and its tail; it turns and scales around the star itself. */
+.aw-fx-comet {
+    width: 113px;
+    height: 42px;
+    margin: -21px 0 0 -92px;
+    transform-origin: 92px 21px;
+    background: right center / 100% 100% no-repeat radial-gradient(circle 14px at 92px 21px, #fffbeb, #fbbf24 55%, transparent);
 }
+.aw-fx-comet--sky { background-image: radial-gradient(circle 14px at 92px 21px, #fff, #38bdf8 55%, transparent); }
+.aw-fx-comet--violet { background-image: radial-gradient(circle 14px at 92px 21px, #fff, #a855f7 55%, transparent); }
 
-.aw-fx-star--sky {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23bae6fd' stroke='%230ea5e9' stroke-width='1.4' stroke-linejoin='round' d='M12 1.8l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 16.9l-6 3.3 1.3-6.7-5-4.7 6.8-.8z'/%3E%3Cpath fill='%23fff' d='M12 5.5l1.3 2.9-2.6.2z'/%3E%3C/svg%3E");
+/* The small lights of a picked virtue. */
+.aw-fx-orb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff 0 24%, var(--c, #60a5fa) 46%, transparent 72%);
 }
-
-.aw-fx-star--violet {
-    width: 28px;
-    height: 28px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e9d5ff' stroke='%239333ea' stroke-width='1.4' stroke-linejoin='round' d='M12 1.8l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 16.9l-6 3.3 1.3-6.7-5-4.7 6.8-.8z'/%3E%3Cpath fill='%23fff' d='M12 5.5l1.3 2.9-2.6.2z'/%3E%3C/svg%3E");
+.aw-fx-orb--spark {
+    width: 24px;
+    height: 24px;
+    border-radius: 0;
+    background: var(--c, #ec4899);
+    clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
 }
-
-.aw-fx-star--gold { width: 32px; height: 32px; }
-
-.aw-fx-star--white {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fffbeb' stroke='%23fcd34d' stroke-width='1.2' stroke-linejoin='round' d='M12 1.8l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 16.9l-6 3.3 1.3-6.7-5-4.7 6.8-.8z'/%3E%3C/svg%3E");
-}
-
-.aw-fx-star--rain { width: 22px; height: 22px; }
 
 .aw-fx-rays {
     width: 420px;
@@ -2317,32 +1958,36 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 }
 
 .aw-fx-glow {
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    left: 0 !important;
-    top: 0 !important;
+    width: 130vmax;
+    height: 130vmax;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(253, 224, 71, 0.38), rgba(251, 146, 60, 0.13) 45%, transparent);
 }
 
 .aw-fx-label {
     display: flex !important;
     flex-direction: column;
     align-items: center;
-    font: 700 1.9rem/1 'Fredoka One', 'Fredoka', sans-serif;
+    font: 400 2.2rem/1 var(--gcq-font-title);
     color: #fff;
     white-space: nowrap;
-    text-shadow: 0 2px 0 var(--fx-edge, #0369a1), 0 0 14px var(--fx-glow, rgba(56, 189, 248, 0.8));
+    -webkit-text-stroke: 0.16em var(--fx-edge, #0369a1);
+    paint-order: stroke fill;
+    text-align: center;
+    text-shadow: 0 0.08em 0 var(--fx-edge, #0369a1);
 }
 
 .aw-fx-label small {
-    margin-top: 0.2rem;
-    font-size: 0.85rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    max-width: 19rem;
+    margin-top: 0.1rem;
+    font-size: 1.5rem;
+    line-height: 1.08;
+    white-space: normal;
+    text-wrap: balance;
 }
 
-.aw-fx-label--violet { --fx-edge: #6d28d9; --fx-glow: rgba(192, 132, 252, 0.85); font-size: 2.2rem; }
-.aw-fx-label--gold { --fx-edge: #c2410c; --fx-glow: rgba(251, 191, 36, 0.95); font-size: 2.7rem; }
+.aw-fx-label--violet { --fx-edge: #6d28d9; --fx-glow: rgba(192, 132, 252, 0.85); font-size: 2.7rem; }
+.aw-fx-label--gold { color: #fff3b0; --fx-edge: #9a3412; --fx-glow: rgba(251, 191, 36, 0.95); font-size: 3.6rem; }
 
 /* Away <-> here: the old cloud melting over the new one (ui/awardFx.js playAttendanceTurn) */
 .aw-card .aw-turn-was { pointer-events: none; }
@@ -2357,7 +2002,7 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 }
 
 .aw-fx-zzz {
-    font: 700 1.8rem/1 'Fredoka One', 'Fredoka', sans-serif;
+    font: 700 1.8rem/1 var(--gcq-font-title);
     color: #475569;
     text-shadow: 0 1px 0 #fff, 0 0 8px rgba(255, 255, 255, 0.9);
 }
@@ -2373,17 +2018,6 @@ button.aw-roll__bead:focus-visible .aw-roll__ring { box-shadow: inset 0 0 0 2px 
 }
 
 .aw-fx-label--here { --fx-edge: #047857; --fx-glow: rgba(253, 224, 71, 0.9); font-size: 2rem; }
-
-/* Pause every loop while the page scrolls */
-#award-stars-tab.award-scroll-pause .aw-card,
-#award-stars-tab.award-scroll-pause .aw-card *,
-#award-stars-tab.award-scroll-pause .aw-card *::before,
-#award-stars-tab.award-scroll-pause .aw-card *::after,
-#award-stars-tab.award-scroll-pause .teacher-boon-launch-btn,
-#award-stars-tab.award-scroll-pause .teacher-boon-launch-btn * {
-    animation-play-state: paused !important;
-}
-
 
 /* Weak machines (html[data-wx-lite="1"], set by the sky engine) and reduced motion: the sky keeps
    still, clouds stop drifting; everything stays drawn. */
@@ -2423,13 +2057,16 @@ body.projector-mode .aw-desk__arrive {
     .aw-card .aw-desk__drop,
     .aw-card .aw-desk__dawn-sun,
     .aw-card .aw-desk__arrive::after,
-    .aw-card .aw-star--3::before,
-    .aw-card .aw-star--3::after,
+    .aw-card.is-afloat,
+    .aw-card .aw-seal,
+    .aw-card .aw-seal__row i,
+    .aw-card .aw-card__play > *,
     .aw-card .aw-star__face::after {
         animation: none !important;
     }
     .aw-star,
     .aw-stars.visible .aw-star { transition: opacity 0.15s ease; transform: none; }
+    .aw-virtue, .aw-virtue__gem, .aw-star__face { transition-duration: 0.01s; }
 }
 
 /* One small row when today isn't an ordinary lesson for the class (Lesson Change slip). */
@@ -2447,7 +2084,7 @@ body.projector-mode .aw-desk__arrive {
     gap: 0.3rem;
     padding: 0.08rem 0.22rem 0.08rem 0.5rem;
     border-radius: 999px;
-    font: 700 0.7rem/1.35 var(--gcq-font-display, 'Fredoka', 'Open Sans', sans-serif);
+    font: 700 0.82rem/1.35 var(--gcq-font-display);
     white-space: nowrap;
     cursor: pointer;
     transition: transform 0.18s ease, box-shadow 0.18s ease;
@@ -2479,7 +2116,7 @@ body.projector-mode .aw-desk__arrive {
     color: #fff;
     background: linear-gradient(180deg, #14b8a6, #0f9c8c);
     box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.12);
-    font-size: 0.66rem;
+    font-size: 0.78rem;
 }
 .aw-lesson-chip--off {
     padding-right: 0.5rem;

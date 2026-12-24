@@ -30,7 +30,10 @@ body.gcq-mobile #award-stars-tab > .aw-stage-wide {
     display: flex;
     flex-direction: column;
 }
-body.gcq-mobile #award-stars-tab .tab-sign--award { display: none; }
+body.gcq-mobile #award-stars-tab .aw-board { display: block; position: static; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+body.gcq-mobile #award-stars-tab .aw-board::before,
+body.gcq-mobile #award-stars-tab .aw-board__crest,
+body.gcq-mobile #award-stars-tab .aw-board__title { display: none; }
 body.gcq-mobile #award-stars-tab .award-stars-toolbar { margin: 0 0 0.45rem; }
 body.gcq-mobile #award-stars-tab .award-stars-toolbar:not(:has(.teacher-boon-launch-btn:not(.hidden))) { display: none; }
 /* Teacher Boon on phones: one slim row, so the cloud keeps its room. */
@@ -232,6 +235,7 @@ body.gcq-mobile .aw-dock .aw-dock__seg.is-current { flex-grow: 2.2; max-width: 2
     border-color: rgba(165, 180, 252, 0.3);
 }
 #app-screen.header-night .aw-dock__name { color: #f8fafc; }
+#app-screen.header-night .aw-dock__today { color: #fde68a; }
 
 /* ───────────────────────── The stage ───────────────────────── */
 
@@ -258,6 +262,11 @@ body.gcq-mobile #award-stars-student-list.aw-sky-grid.is-gliding { scroll-snap-t
 body.gcq-mobile #award-stars-student-list.aw-sky-grid::-webkit-scrollbar { display: none; }
 
 body.gcq-mobile .aw-sky-grid > .award-card-mount {
+    /* The stage measures every cloud to fit it, so none is skipped here as on the big grid. */
+    content-visibility: visible;
+    contain-intrinsic-size: none;
+    pointer-events: auto;
+    top: 0;
     flex: 0 0 100%;
     width: 100%;
     max-width: none;
@@ -291,6 +300,7 @@ body.gcq-mobile .aw-sky-grid > .award-card-mount::after {
     min-height: 0;
 }
 
+body.gcq-mobile .aw-class-cloud .aw-class-cloud__art { position: absolute; inset: 0 0.6rem; width: auto; min-height: 0; margin: 0; padding: 0; transform: none; }
 body.gcq-mobile .aw-sky-grid > .aw-empty { flex: 0 0 calc(100% - 1.4rem); margin: 2rem 0.7rem; }
 
 /* The same hand-drawn clouds as on laptops, one per stage. */

@@ -233,7 +233,8 @@ export async function showWelcomeBackMessage(firstName, stars) {
     }
 }
 
-export function triggerDynamicPraise(studentName, starCount, reason) {
+/** `say(message)` may show the praise in its own place (the hero's cloud) and return true; otherwise it is a notice. */
+export function triggerDynamicPraise(studentName, starCount, reason, say = null) {
     const firstName = studentName.split(' ')[0];
 
     // 1. Get Gender from State (Cached from DB)
@@ -334,6 +335,8 @@ export function triggerDynamicPraise(studentName, starCount, reason) {
     // Pick random message
     const rawMessage = messages[Math.floor(Math.random() * messages.length)];
     const message = rawMessage.replace("${name}", firstName);
+
+    if (say?.(message)) return;
 
     // Determine Icon
     let icon = '✨';

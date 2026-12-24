@@ -123,33 +123,37 @@ function sparkPath(cx, cy, s) {
 }
 
 /**
- * The cloud art: a faint shadow and a soft shelf underneath, a rim, a shaded belly, the body
- * with a sky gradient, a virtue tint
- * that fades in when a reason is picked, a sheen along the top puffs and a few glints.
- * Drawn once and never animated from inside, so it rasterises once per card.
+ * The cloud art: a faint shadow, a rim, then every puff lit on its own like a real cumulus
+ * (one shared gradient sized to each puff's own box: bright at the upper left, shaded underneath),
+ * a calm heart in the middle for the words to rest on, a sheen along the top puffs and a few glints.
+ * Drawn once and never animated from inside, so it rasterises once per card. The picked
+ * virtue's light is a separate layer (.aw-cloud__aura) that only fades.
  */
 export function buildAwardCloudSvg(cloudKey, uid) {
     const shape = AWARD_CLOUD_SHAPES[cloudKey] || AWARD_CLOUD_SHAPES.a;
     const id = `awc-${safeIdPart(uid)}`;
     const topPuffs = shape.puffs.filter(([, cy]) => cy < 140);
     const sheen = topPuffs.map(([cx, cy, r]) => {
-        const a = r * 0.72;
-        return `<path d="M${(cx - a).toFixed(1)} ${(cy - r * 0.16).toFixed(1)}A${a.toFixed(1)} ${a.toFixed(1)} 0 0 1 ${(cx + a * 0.18).toFixed(1)} ${(cy - r * 0.7).toFixed(1)}"/>`;
+        const a = r * 0.76;
+        return `<path d="M${(cx - a).toFixed(1)} ${(cy - r * 0.16).toFixed(1)}A${a.toFixed(1)} ${a.toFixed(1)} 0 0 1 ${(cx - a * 0.1).toFixed(1)} ${(cy - r * 0.76).toFixed(1)}"/>`;
     }).join('');
     const glints = shape.glints.map(([cx, cy], i) => `<path d="${sparkPath(cx, cy, i === 1 ? 9 : 7)}"/>`).join('');
+    const [x, y, w, h, rx] = shape.body;
+    // Lowest puffs first, so each higher one rests on the one below it.
+    const puffs = [...shape.puffs].sort((a, b) => b[1] - a[1])
+        .map(([cx, cy, r]) => `<circle cx="${cx}" cy="${cy}" r="${r}"/>`).join('');
     return `<svg class="aw-cloud__art" viewBox="0 0 400 440" preserveAspectRatio="none" aria-hidden="true" focusable="false">`
-        + `<defs><g id="${id}-s">${cloudShapesSvg(shape)}</g><clipPath id="${id}-c">${cloudShapesSvg(shape)}</clipPath>`
-        + `<linearGradient id="${id}-g" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="0" y2="440">`
-        + `<stop offset="0" style="stop-color:var(--awc-top)"/><stop offset="0.55" style="stop-color:var(--awc-mid)"/><stop offset="1" style="stop-color:var(--awc-bot)"/></linearGradient></defs>`
-        // A faint drop shadow and a soft shelf: plain fills, no blur, so they cost nothing to draw.
-        + `<use href="#${id}-s" class="aw-cloud__shadow" transform="translate(6 26)"/>`
-        + `<use href="#${id}-s" class="aw-cloud__shelf" transform="translate(0 14)"/>`
+        + `<defs><g id="${id}-s">${cloudShapesSvg(shape)}</g>`
+        + `<linearGradient id="${id}-g" gradientUnits="userSpaceOnUse" x1="0" y1="40" x2="0" y2="430">`
+        + `<stop offset="0" style="stop-color:var(--awc-top)"/><stop offset="0.6" style="stop-color:var(--awc-mid)"/><stop offset="1" style="stop-color:var(--awc-bot)"/></linearGradient>`
+        + `<radialGradient id="${id}-p" cx="0.42" cy="0.36" r="0.68" fx="0.34" fy="0.24">`
+        + `<stop offset="0" style="stop-color:var(--awc-top)"/><stop offset="0.52" style="stop-color:var(--awc-mid)"/><stop offset="0.82" style="stop-color:var(--awc-bot)"/><stop offset="1" style="stop-color:var(--awc-belly)"/></radialGradient>`
+        + `<radialGradient id="${id}-h"><stop offset="0.62" style="stop-color:var(--awc-heart)"/><stop offset="1" style="stop-color:var(--awc-heart);stop-opacity:0"/></radialGradient></defs>`
+        + `<use href="#${id}-s" class="aw-cloud__shadow" transform="translate(5 22)"/>`
         + `<use href="#${id}-s" class="aw-cloud__rim"/>`
-        // A soft belly under the lit cloud: the cloud drawn in its shade colour, the lit cloud
-        // lifted a little inside it, so a light band shows along every bump of the bottom edge.
-        + `<use href="#${id}-s" class="aw-cloud__belly"/>`
-        + `<g clip-path="url(#${id}-c)"><use href="#${id}-s" fill="url(#${id}-g)" transform="translate(0 -18)"/></g>`
-        + `<use href="#${id}-s" class="aw-cloud__tint"/>`
+        + `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="url(#${id}-g)"/>`
+        + `<g fill="url(#${id}-p)">${puffs}</g>`
+        + `<ellipse cx="200" cy="262" rx="196" ry="158" fill="url(#${id}-h)"/>`
         + `<g class="aw-cloud__sheen">${sheen}</g>`
         + `<g class="aw-cloud__rain"><path d="M118 424l-6 14M168 430l-6 14M222 428l-6 14M276 424l-6 14"/></g>`
         + `<g class="aw-cloud__glints">${glints}</g>`
@@ -372,7 +376,6 @@ function starsHtml() {
             + `<span class="aw-star__name">${esc(t.name)}</span></span></button>`;
     }).join('');
     return `<div class="aw-stage">`
-        + `<p class="aw-stage__hint" aria-hidden="true"><i class="fas fa-hand-pointer"></i> Pick a virtue, then the stars</p>`
         + `<div class="star-selector-container aw-stars" role="group" aria-label="How many stars">${buttons}</div>`
         + `</div>`;
 }
@@ -382,12 +385,21 @@ export function buildAwardFinaleHtml(view) {
     return view.locked ? sealHtml(view) : starsHtml();
 }
 
-/** Today's award, shown in place of the star buttons once the cloud is sealed. */
+/**
+ * Today's award as a gold medal plate over the virtues and star buttons: the virtue's gem,
+ * the stars, and what they were for. Big enough to read from the back of the room.
+ */
 function sealHtml(view) {
-    const name = VIRTUE_NAMES[view.todayReason] || 'today';
+    const virtue = AWARD_VIRTUES.find((v) => v.key === view.todayReason);
     const stars = formatAwardStars(view.today);
-    return `<div class="aw-seal" aria-live="polite"><span class="aw-seal__stars">+${esc(stars)} <i class="fas fa-star" aria-hidden="true"></i></span>`
-        + `<span class="aw-seal__text">for ${esc(name)}</span></div>`;
+    const whole = Math.round(Number(view.today) || 0);
+    const row = whole >= 1 && whole <= 5 && String(whole) === stars
+        ? `<span class="aw-seal__row${whole > 3 ? ' is-many' : ''}" aria-hidden="true">${Array.from({ length: whole }, (_, i) => `<i style="--s:${i}"></i>`).join('')}</span>`
+        : '<span class="aw-seal__row" aria-hidden="true"><i style="--s:0"></i></span>';
+    return `<div class="aw-seal${virtue ? ` aw-seal--${virtue.key}` : ''}">`
+        + `<span class="aw-seal__gem" aria-hidden="true"><i class="fas ${virtue?.icon || 'fa-star'}"></i></span>`
+        + `<span class="aw-seal__words">${row}<span class="aw-seal__line"><span class="aw-seal__stars">+${esc(stars)}</span> `
+        + `<span class="aw-seal__text">for ${esc(virtue?.name || 'today')}</span></span></span></div>`;
 }
 
 /** The sleepy moon on an away desk: a crescent, drifting z's and a few drops. */
@@ -479,10 +491,11 @@ export function buildAwardCloudCardHtml(view) {
     const rise = Number.isFinite(view.riseDelay) ? view.riseDelay : 0;
     const float = Number.isFinite(view.floatDelay) ? view.floatDelay : 0;
 
-    return `<div class="award-card-mount tab-mount-rise" style="--tab-rise-delay:${rise}ms">`
+    // Only the clouds a teacher can see on arrival rise into place; the rest are simply there.
+    return `<div class="award-card-mount${view.rises === false ? '' : ' tab-mount-rise'}" style="--tab-rise-delay:${rise}ms">`
         + `<article class="${cardClasses}" data-studentid="${esc(id)}" data-cloud="${esc(view.cloud || 'a')}" data-hue="${esc(AWARD_CLOUD_HUES.includes(view.hue) ? view.hue : 'snow')}"${locked && view.todayReason ? ` data-awarded="${esc(view.todayReason)}"` : ''} style="--aw-float-delay:-${float}ms" aria-label="${esc(view.name)}">`
         + `<div class="aw-card__lift">`
-        + `<div class="aw-cloud" aria-hidden="true"><span class="aw-cloud__halo"></span>${buildAwardCloudSvg(view.cloud, id)}</div>`
+        + `<div class="aw-cloud" aria-hidden="true"><span class="aw-cloud__halo"></span>${buildAwardCloudSvg(view.cloud, id)}<span class="aw-cloud__aura"></span></div>`
         + `<div class="aw-card__corner aw-card__corner--left">${buildAwardBoonButtonHtml(id, view.boon || {})}</div>`
         + `<div class="aw-card__corner aw-card__corner--right"><div class="absence-controls">${cornerAttendance}</div>`
         + `<button type="button" id="post-award-undo-${esc(id)}" class="post-award-undo-btn aw-undo${locked ? '' : ' hidden'}" title="Undo today's award" aria-label="Undo today's award"><i class="fas fa-rotate-left" aria-hidden="true"></i><span class="aw-undo__tip">Undo</span></button></div>`
@@ -492,8 +505,8 @@ export function buildAwardCloudCardHtml(view) {
         + `<div class="aw-card__honours">${honoursHtml}</div></div>`
         + tallyHtml(view)
         + `<div class="aw-card__desk">${desk}</div>`
-        + buildAwardVirtuesHtml(view)
-        + `<div class="aw-card__finale">${buildAwardFinaleHtml(view)}</div>`
+        + `<div class="aw-card__play">${buildAwardVirtuesHtml(view)}`
+        + `<div class="aw-card__finale">${buildAwardFinaleHtml(view)}</div></div>`
         + `</div></div></article></div>`;
 }
 
@@ -503,8 +516,6 @@ export function resolveAwardRollStatus({ starsToday = 0, isMarkedAbsentToday = f
     if ((Number(starsToday) || 0) > 0) return 'shining';
     return attendanceMode === 'returning' ? 'returning' : 'waiting';
 }
-
-const ROLL_ORDER = { shining: 0, waiting: 1, returning: 1, away: 2 };
 
 /** What the roll's own tooltip says about one hero: a title line and a note. */
 function rollTip(hero) {
@@ -517,62 +528,79 @@ function rollTip(hero) {
     }
 }
 
-/** One bead on the star roll: gold when shining, an open ring while waiting, a rain cloud when away. */
-function rollBeadHtml(hero, index) {
+/** The constellation's gentle zigzag: how far each star sits above or below the line, in px. */
+const SKY_WAVE = [3, -5, 5, -2, 6, -6, 1, 5, -4, 2, -6, 4];
+export function constellationPitch(count) {
+    if (count <= 10) return 58;
+    if (count <= 14) return 48;
+    if (count <= 18) return 38;
+    if (count <= 24) return 30;
+    return count <= 30 ? 26 : 21;
+}
+
+/** One hero's own star: gold when shining, an open star while waiting, a little rain cloud when away. */
+function rollBeadHtml(hero, index, { pitch, linked, last }) {
     const status = hero.status;
     const tip = rollTip(hero);
     const said = [hero.name, tip.note, tip.hint].filter(Boolean).join('. ');
-    const attrs = `class="aw-roll__bead is-${esc(status)}" style="--i:${index}" data-roll-id="${esc(hero.id)}"`
+    const dy = SKY_WAVE[index % SKY_WAVE.length];
+    const next = SKY_WAVE[(index + 1) % SKY_WAVE.length] - dy;
+    const len = Math.hypot(pitch, next);
+    const link = last ? '' : `<span class="aw-roll__link" aria-hidden="true" style="width:${len.toFixed(1)}px;transform:rotate(${(Math.atan2(next, pitch) * 180 / Math.PI).toFixed(1)}deg)"></span>`;
+    const attrs = `class="aw-roll__bead is-${esc(status)}${linked ? ' is-linked' : ''}" style="--i:${index};--dy:${dy}px" data-roll-id="${esc(hero.id)}"`
         + ` data-tip-name="${esc(hero.name)}" data-tip-note="${esc(tip.note)}"${tip.hint ? ` data-tip-hint="${esc(tip.hint)}"` : ''}`
         + `${hero.avatar ? ` data-tip-avatar="${esc(hero.avatar)}"` : ''} aria-label="${esc(said)}"`;
+    const star = '<span class="aw-roll__star" aria-hidden="true"></span>';
     if (status === 'waiting' || status === 'returning') {
-        return `<button type="button" ${attrs} data-roll-student="${esc(hero.id)}"><span class="aw-roll__ring" aria-hidden="true"></span></button>`;
+        return `<button type="button" ${attrs} data-roll-student="${esc(hero.id)}">${link}${star}</button>`;
     }
     if (status === 'away') {
-        return `<span ${attrs} role="img"><i class="fas fa-cloud aw-roll__cloud" aria-hidden="true"></i>`
-            + '<span class="aw-roll__drop" aria-hidden="true"></span><span class="aw-roll__drop aw-roll__drop--b" aria-hidden="true"></span></span>';
+        return `<span ${attrs} role="img">${link}<i class="fas fa-cloud-rain aw-roll__cloud" aria-hidden="true"></i></span>`;
     }
-    return `<span ${attrs} role="img"><span class="aw-roll__glint" aria-hidden="true"></span></span>`;
+    return `<span ${attrs} role="img">${link}${star}</span>`;
 }
 
 /**
- * Today's star roll above the clouds, one slim row: how many heroes in the room shine,
- * today's stars, and a bead per hero (shining, still waiting, away today).
+ * The class's constellation on the star board: how many heroes in the room shine, today's stars,
+ * and a star per hero, always in the same place (by name), so the class sees its own sky fill up.
+ * Neighbours who both shine are joined by a line of light; when everyone shines it is whole.
  * heroes: [{ id, name, avatar, status: 'shining'|'waiting'|'returning'|'away', stars }]
  * Away heroes never count as waiting, and the class total is the heroes in the room.
  */
 export function buildAwardSkySummaryHtml({ heroes = [], starsToday = 0, modifier = null, lessonHtml = '' } = {}) {
-    const sorted = [...heroes].sort((a, b) => (ROLL_ORDER[a.status] ?? 1) - (ROLL_ORDER[b.status] ?? 1)
-        || String(a.name || '').localeCompare(String(b.name || '')));
+    const sorted = [...heroes].sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')) || String(a.id).localeCompare(String(b.id)));
     const away = sorted.filter((h) => h.status === 'away').length;
     const shining = sorted.filter((h) => h.status === 'shining').length;
     const here = sorted.length - away;
     const waiting = here - shining;
     const allShining = here > 0 && waiting === 0;
     const nobodyHere = sorted.length > 0 && here === 0;
+    const pitch = constellationPitch(sorted.length);
+    // A line of light passes over an away hero's rain cloud, so an absence never breaks the picture.
+    const glows = (h) => Boolean(h) && (h.status === 'shining' || (h.status === 'away' && shining > 0));
 
     const mod = modifier?.type === 'double'
-        ? '<span class="aw-roll__mod aw-roll__mod--double" data-tip-name="2× Star Day" data-tip-note="Every award counts twice today"><i class="fas fa-bolt" aria-hidden="true"></i>2×</span>'
+        ? '<span class="aw-roll__mod aw-roll__mod--double" data-tip-name="2× Star Day" data-tip-note="Every award counts twice today"><i class="fas fa-bolt" aria-hidden="true"></i>2× Star Day</span>'
         : modifier?.type === 'reason' && VIRTUE_NAMES[modifier.reason]
-            ? `<span class="aw-roll__mod" data-tip-name="${esc(VIRTUE_NAMES[modifier.reason])} Bonus Day" data-tip-note="${esc(VIRTUE_NAMES[modifier.reason])} awards get +1 star today"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i>${esc(VIRTUE_NAMES[modifier.reason])}</span>`
+            ? `<span class="aw-roll__mod" data-tip-name="${esc(VIRTUE_NAMES[modifier.reason])} Bonus Day" data-tip-note="${esc(VIRTUE_NAMES[modifier.reason])} awards get +1 star today"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i>${esc(VIRTUE_NAMES[modifier.reason])} +1</span>`
             : '';
     const count = nobodyHere
-        ? '<span class="aw-roll__count">Everyone is away today</span>'
-        : `<span class="aw-roll__count"><b>${shining}</b> of ${here} shining</span>`;
+        ? '<span class="aw-roll__count" role="status">Everyone is away today</span>'
+        : `<span class="aw-roll__count" role="status"><b>${shining}</b> of ${here} shining</span>`;
     const notes = [
         allShining ? '<span class="aw-roll__note aw-roll__note--full"><i class="fas fa-sun" aria-hidden="true"></i>Everyone shines!</span>' : '',
         !allShining && waiting > 0 ? `<span class="aw-roll__note aw-roll__note--waiting">${waiting} waiting</span>` : '',
         away > 0 ? `<span class="aw-roll__note aw-roll__note--away"><i class="fas fa-cloud-rain" aria-hidden="true"></i>${away} away</span>` : ''
     ].filter(Boolean).join('');
+    const beads = sorted.map((hero, i) => rollBeadHtml(hero, i, {
+        pitch, last: i === sorted.length - 1, linked: glows(hero) && glows(sorted[i + 1])
+    })).join('');
 
-    return `<div class="aw-roll${allShining ? ' is-complete' : ''}${nobodyHere ? ' is-empty' : ''}">`
-        + `<span class="aw-roll__sigil" aria-hidden="true"><i class="fas ${nobodyHere ? 'fa-cloud-rain' : 'fa-star'}"></i></span>`
-        + count
+    return `<div class="aw-roll${allShining ? ' is-complete' : ''}${nobodyHere ? ' is-empty' : ''}" style="--pitch:${pitch}px">`
+        + `<div class="aw-roll__facts">${count}`
         + `<span class="aw-roll__stars"><b>${esc(formatAwardStars(starsToday))}</b><i class="fas fa-star" aria-hidden="true"></i>today</span>`
-        + mod
-        + lessonHtml
-        + `<span class="aw-roll__beads">${sorted.map((hero, i) => rollBeadHtml(hero, i)).join('')}</span>`
-        + notes
+        + `<span class="aw-roll__notes">${notes}</span>${mod}${lessonHtml}</div>`
+        + `<div class="aw-roll__beads" role="group" aria-label="One star for each hero">${beads}</div>`
         + `</div>`;
 }
 

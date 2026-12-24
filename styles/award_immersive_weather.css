@@ -124,11 +124,6 @@
     visibility: visible;
 }
 
-#app-screen.award-sky-active.header-night #award-stars-tab .award-stars-hero-subtitle {
-    color: #f8fafc;
-    text-shadow: 0 1px 3px rgba(15, 23, 42, 0.5);
-}
-
 #app-screen.award-sky-active.award-sky-leaving #award-immersive-sky.header-night .award-immersive-stars {
     opacity: 0;
     visibility: hidden;

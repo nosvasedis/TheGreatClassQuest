@@ -20,7 +20,7 @@ import { playSound } from '../../audio.js';
 import { clearLocalAppData, getDeviceCacheChoice } from '../../utils/deviceCache.js';
 import { getLiveYearGoldFromAppState } from '../../utils/yearGold.js';
 import { showToast, triggerDynamicPraise } from '../effects.js';
-import { triggerAwardEffects, playVirtuePick } from '../awardFx.js';
+import { triggerAwardEffects, sayAwardPraise, playVirtuePick } from '../awardFx.js';
 import { confirmAwardPending, markAwardPending, runAwardWriteInOrder, settleAwardPending } from '../../features/awardPending.mjs';
 import { confirmAttendancePending, markAttendancePending, settleAttendancePending, withPendingAttendance } from '../../features/attendancePending.mjs';
 import { updateShopStudentDisplay, isShopSeasonLive } from './shop.js';
@@ -806,8 +806,10 @@ export function setupUIListeners() {
                 starSelector.setAttribute('data-aura', reasonBtn.dataset.reason);
                 studentCard.dataset.aura = reasonBtn.dataset.reason;
                 playVirtuePick(reasonBtn, reasonBtn.dataset.reason);
-                reasonBtn.classList.remove('animate-reason-select');
-                void reasonBtn.offsetWidth;
+                if (reasonBtn.classList.contains('animate-reason-select')) {
+                    reasonBtn.classList.remove('animate-reason-select');
+                    void reasonBtn.offsetWidth; // restarts the little hop; not measured on a first press
+                }
                 reasonBtn.classList.add('animate-reason-select');
                 setTimeout(() => reasonBtn.classList.remove('animate-reason-select'), 600);
             }
@@ -839,7 +841,7 @@ export function setupUIListeners() {
             triggerAwardEffects(starBtn, starValue);
 
             // Optimistic UI update — respond instantly, DB transaction runs in background
-            triggerDynamicPraise(student.name, starValue, reason);
+            triggerDynamicPraise(student.name, starValue, reason, sayAwardPraise);
             saveAwardWithOptimisticCloud(studentId, starValue, reason);
 
             // --- BIRTHDAY / NAMEDAY CHECK (birthday wins if both fall today) ---

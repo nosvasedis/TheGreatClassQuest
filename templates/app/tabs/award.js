@@ -3,24 +3,15 @@
 export const awardTabHTML = `
             <div id="award-stars-tab" class="app-tab hidden">
                 <div class="max-w-4xl mx-auto aw-stage-wide">
-                    <!-- Tab title: Award Stars -->
-                    <header class="tab-sign tab-sign--award">
-                        <div class="tab-sign__piece">
-                            <span class="tab-sign__crest" aria-hidden="true"><i class="fas fa-star"></i></span>
-                            <span class="tab-sign__twinkle tab-sign__twinkle--a" aria-hidden="true">&#10022;</span>
-                            <span class="tab-sign__twinkle tab-sign__twinkle--b" aria-hidden="true">&#10023;</span>
-                            <span class="tab-sign__twinkle tab-sign__twinkle--c" aria-hidden="true">&#10022;</span>
-                            <span class="tab-sign__ribbon tab-sign__ribbon--l" aria-hidden="true"></span>
-                            <span class="tab-sign__ribbon tab-sign__ribbon--r" aria-hidden="true"></span>
-                            <div class="tab-sign__board">
-                                <span class="tab-sign__kicker">Effort · Courage · Kindness</span>
-                                <h2 class="font-title tab-sign__title">Award Stars</h2>
-                            </div>
+                    <!-- The star board: title, the class's constellation (ui/tabs/award.js) and the Teacher Boon. Styles: award_board.css -->
+                    <header class="aw-board">
+                        <span class="aw-board__crest" aria-hidden="true"><span class="aw-board__crest-rays"></span><span class="aw-board__crest-star"></span></span>
+                        <div class="aw-board__title">
+                            <h2 class="font-title aw-board__name">Award Stars</h2>
+                            <p class="aw-board__motto">Effort · Courage · Kindness</p>
                         </div>
-                        <p class="tab-sign__tagline award-stars-hero-subtitle">Recognize your students' excellence and effort.</p>
-                    </header>
-
-                    <div class="award-stars-toolbar mb-6 flex flex-wrap items-center justify-center gap-4">
+                        <div id="award-sky-summary" class="aw-sky-summary hidden"></div>
+                        <div class="award-stars-toolbar">
                         <button id="open-teacher-boon-btn"
                             class="teacher-boon-launch-btn hidden"
                             type="button"
@@ -47,14 +38,13 @@ export const awardTabHTML = `
                             <span class="teacher-boon-launch-btn__sparkle teacher-boon-launch-btn__sparkle--c" aria-hidden="true">&#10022;</span>
                             <span class="teacher-boon-launch-btn__sparkle teacher-boon-launch-btn__sparkle--d" aria-hidden="true">&#10023;</span>
                         </button>
-                    </div>
+                        </div>
+                    </header>
 
                     <div id="award-lesson-note" class="aw-lesson-note hidden"></div>
-                    <div id="award-sky-summary" class="aw-sky-summary hidden" aria-live="polite"></div>
                     <div id="award-phone-dock" class="aw-dock-wrap hidden"></div>
 
                     <div id="award-stars-student-list" class="aw-sky-grid">
-                        <p class="aw-empty col-span-full"><i class="fas fa-cloud" aria-hidden="true"></i> Please choose a class from the header to award stars.</p>
                     </div>
                 </div>
             </div>

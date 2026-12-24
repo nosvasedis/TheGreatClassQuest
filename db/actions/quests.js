@@ -627,11 +627,18 @@ async function finalizeAdventureLogGeneration({
     const { parseChroniclerDiary, buildChroniclerPrompts } = await import('../../features/adventureLogContextCore.mjs');
     let finalDiary = parseChroniclerDiary(aiResult.content, context);
     let finalProvider = aiResult.providerId;
-    if (!finalDiary) {
-        const repair = buildChroniclerPrompts(context, { repairOutput: aiResult.content });
-        const repaired = await callGeminiApiDetailed(repair.systemPrompt, repair.userPrompt, { retries: 0, timeoutMs: 65000, jsonMode: true });
-        finalDiary = parseChroniclerDiary(repaired.content, context);
-        finalProvider = repaired.providerId;
+    // One repair: for a broken answer, or for a page the class would find too long to read aloud.
+    // A usable long page is kept as the fallback (already cut at the end of a sentence).
+    if (!finalDiary || finalDiary.tooLong || finalDiary.brokeRule) {
+        const usable = finalDiary;
+        const repair = buildChroniclerPrompts(context, { repairOutput: aiResult.content, tooLong: !!usable?.tooLong });
+        try {
+            const repaired = await callGeminiApiDetailed(repair.systemPrompt, repair.userPrompt, { retries: 0, timeoutMs: 65000, jsonMode: true });
+            const second = parseChroniclerDiary(repaired.content, context);
+            if (second) { finalDiary = second; finalProvider = repaired.providerId; }
+        } catch (error) {
+            if (!usable) throw error;
+        }
     }
     if (!finalDiary) throw new Error('The Chronicler returned an incomplete diary. The saved lesson will be retried.');
     const applied = await runTransaction(db, async tx => {

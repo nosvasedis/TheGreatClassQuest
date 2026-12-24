@@ -884,12 +884,13 @@
 #adventure-log-tab .diary-text {
     margin: 0;
     font-family: var(--dl-serif);
-    font-size: 1.05rem;
-    line-height: 2rem;
+    --row: 2.5rem;
+    font-size: 1.22rem;
+    line-height: var(--row);
     color: var(--dl-ink);
     white-space: pre-line;
     overflow-wrap: anywhere;
-    background: linear-gradient(180deg, transparent calc(2rem - 1px), var(--dl-rule) calc(2rem - 1px)) 0 0 / 100% 2rem;
+    background: linear-gradient(180deg, transparent calc(var(--row) - 1px), var(--dl-rule) calc(var(--row) - 1px)) 0 0 / 100% var(--row);
 }
 
 /* highlights as strips of washi tape */
@@ -1226,7 +1227,7 @@
     .al-tool__status { font-size: 0.98rem; }
     .al-title__name { font-size: 3.1rem; }
     .al-today-title { font-size: 1.6rem; }
-    #adventure-log-tab .diary-text { font-size: 1.2rem; }
+    #adventure-log-tab .diary-text { --row: 2.8rem; font-size: 1.42rem; }
     #adventure-log-tab .diary-side--left .diary-image-container { width: min(100%, 25rem); }
 }
 

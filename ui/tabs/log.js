@@ -11,8 +11,11 @@ import { setQuestHeaderLeague } from './questHeader.mjs';
 import { renderLearnedTodayHtml } from '../../features/learnedToday.js';
 import { pageTurn, patchList, trailPath, trailStops } from './diaryBook.mjs';
 import { restWhenCovered } from '../../utils/restWhenCovered.mjs';
+import { alsoToday, diaryEvidence, WORD_KINDS } from '../../features/diaryWords.mjs';
+import { classNames, diaryTextHtml } from '../../features/diaryPageText.mjs';
+import { bindDiaryText, wakeDiaryText } from '../diaryPageLive.js';
 import { mountCampfireEntry } from '../../features/campfireEntry.js';
-import { getCrownControlState, isAwaitingAdventurePage, normalizeChroniclerText } from '../../features/adventurePageCore.mjs';
+import { getCrownControlState, isAwaitingAdventurePage } from '../../features/adventurePageCore.mjs';
 
 function classHasAwardedStarsToday(classId) {
     if (!classId) return false;
@@ -243,7 +246,11 @@ function syncDiaryMonthTabs() {
         tab.classList.toggle('is-active', active);
         tab.setAttribute('aria-selected', active ? 'true' : 'false');
         tab.tabIndex = active ? 0 : -1;
-        if (active) tab.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+        // Slide only the row of tabs: scrollIntoView would also pull the whole page back up on every refresh.
+        if (!active) return;
+        const row = tabsEl.getBoundingClientRect(), at = tab.getBoundingClientRect();
+        if (at.left < row.left) tabsEl.scrollLeft -= row.left - at.left;
+        else if (at.right > row.right) tabsEl.scrollLeft += at.right - row.right;
     });
 }
 
@@ -536,6 +543,18 @@ function renderDiaryEntry(log) {
     const league = (state.get('allTeachersClasses') || []).find(c => c.id === log.classId)?.questLevel;
     const totalStars = league === 'Pre-Junior' ? 0 : Number(log.totalStars) || 0;
 
+    // The words that mean something today wear their colour; an old, long page opens with its first lines.
+    const evidence = diaryEvidence(log, { early: league === 'Pre-Junior' });
+    const storyHtml = diaryTextHtml(log.text, { evidence, names: classNames(state.get('allStudents'), log.classId), tap: true, fold: entryMode === 'ai' });
+    const isStory = !['generating', 'retrying', 'pending', 'failed'].includes(String(log.generationStatus || '').toLowerCase());
+    const also = isStory ? alsoToday(log, evidence) : [];
+    const toolsHtml = isStory && log.text ? `
+                    ${also.length ? `<ul class="dt-also" aria-label="Also today"><li class="dt-also__label">Also today:</li>${also.map((a) => `<li style="--dw:${WORD_KINDS[a.kind].ink}"><i class="fas ${WORD_KINDS[a.kind].icon}" aria-hidden="true"></i>${escapeDiaryHtml(a.label)}</li>`).join('')}</ul>` : ''}
+                    <div class="dt-tools">
+                        ${storyHtml.includes('class="dt-rest"') ? '<button type="button" class="dt-btn dt-more"><i class="fas fa-chevron-down" aria-hidden="true"></i><span>Read more</span></button>' : ''}
+                        <button type="button" class="dt-btn dt-read" title="Lights one line at a time, so the class can read it aloud"><i class="fas fa-book-open-reader" aria-hidden="true"></i><span>Read together</span></button>
+                    </div>` : '';
+
     const noteHtml = log.note ? `
         <aside class="diary-note" aria-label="Teacher's note">
             <span class="diary-note__pin" aria-hidden="true"></span>
@@ -567,7 +586,8 @@ function renderDiaryEntry(log) {
             <div class="diary-side diary-side--right">
                 ${renderHeroSticker(log)}
                 <div class="diary-text-content">
-                    <p class="diary-text">${escapeDiaryHtml(normalizeChroniclerText(log.text))}</p>
+                    <p class="diary-text" data-dt="${log.id}:${String(log.text || '').length}">${storyHtml}</p>
+                    ${toolsHtml}
                     ${highlightsHtml ? `<ul class="diary-highlights" aria-label="Highlights">${highlightsHtml}</ul>` : ''}
                     ${renderLearnedTodayHtml(log.learnedToday)}
                     ${noteHtml}
@@ -661,7 +681,12 @@ export async function renderAdventureLog() {
         return holder.content.firstElementChild;
     });
 
+    bindDiaryText(feed);
+    wakeDiaryText(feed);
+
     // New pages are laid down one after the other; those further down are simply there.
+    // Without motion the entrance never ends and the page would stay invisible, so it is not started.
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     [...feed.children].filter((page) => fresh.includes(page.dataset.logId)).slice(0, 3).forEach((page, index) => {
         page.style.setProperty('--i', index);
         page.classList.add('pop-in-start');

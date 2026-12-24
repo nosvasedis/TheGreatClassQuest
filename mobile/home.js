@@ -3,7 +3,9 @@ import { liveMonthlyStars } from '../features/monthlyStarsCore.mjs';
 import * as state from '../state.js';
 import * as utils from '../utils.js';
 import { escapeHtml } from '../features/roles/shared.js';
-import { normalizeChroniclerText } from '../features/adventurePageCore.mjs';
+import { diaryEvidence } from '../features/diaryWords.mjs';
+import { classNames, diaryTextHtml } from '../features/diaryPageText.mjs';
+import { wakeDiaryText } from '../ui/diaryPageLive.js';
 import { getChronicleExtraPages } from '../features/homeChronicleContext.js';
 import { sumLiveMonthlyStarsFromStudentScores, getAwardLogMonthlyStarCredit } from '../features/awardLogReasonMeta.js';
 import { getUpcomingScheduledAssessment } from '../features/assessmentConfig.js';
@@ -254,11 +256,11 @@ function getChronicleHtml(classId) {
         ? new Date(utils.parseDDMMYYYY(lastLog.date)).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })
         : '';
 
-    const page = ({ kind, icon, kicker, text, empty, extra = '', tab = '', action = '', tabLabel }) => `
+    const page = ({ kind, icon, kicker, text, textAttr = '', empty, extra = '', tab = '', action = '', tabLabel }) => `
         <article class="m-hpage m-hpage--${kind}${empty ? ' is-empty' : ''}">
             <button type="button" class="m-hpage__main" data-m-expand-target aria-label="${escapeHtml(kicker.replace(/<[^>]+>/g, ''))}: show all">
                 <span class="m-hpage__kicker"><span class="m-hpage__icon" aria-hidden="true"><i class="fas ${icon}"></i></span>${kicker}</span>
-                <span class="m-hpage__text">${text}</span>
+                <span class="m-hpage__text"${textAttr}>${text}</span>
                 ${extra}
             </button>
             <button type="button" class="m-hpage__open" ${action ? `data-m-chronicle-action="${action}"` : `data-m-quick-tab="${tab}"`}>${tabLabel}<i class="fas fa-arrow-right" aria-hidden="true"></i></button>
@@ -281,7 +283,10 @@ function getChronicleHtml(classId) {
         richPage(training),
         page({
             kind: 'log', icon: 'fa-compass', kicker: lastLog ? escapeHtml(logDay) : 'Adventure Log',
-            text: escapeHtml(lastLog ? normalizeChroniclerText(lastLog.text) : 'No adventures written yet.'),
+            textAttr: lastLog ? ` data-dt="phone:${escapeHtml(lastLog.id)}"` : '',
+            text: lastLog
+                ? diaryTextHtml(lastLog.text, { evidence: diaryEvidence(lastLog, { early: (state.get('allTeachersClasses') || []).find((c) => c.id === classId)?.questLevel === 'Pre-Junior' }), names: classNames(state.get('allStudents'), classId) })
+                : 'No adventures written yet.',
             empty: !lastLog, tab: 'adventure-log-tab', tabLabel: 'Open diary'
         }),
         ...lower.map(richPage)
@@ -551,7 +556,8 @@ function attachHomeListeners() {
         const expandable = event.target.closest('[data-m-expand-target]');
         if (expandable) {
             playSound('click');
-            expandable.closest('.m-hpage')?.classList.toggle('m-hpage--open');
+            const sheet = expandable.closest('.m-hpage');
+            if (sheet?.classList.toggle('m-hpage--open')) wakeDiaryText(sheet);
         }
     });
 }

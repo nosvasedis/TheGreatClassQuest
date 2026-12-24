@@ -207,31 +207,28 @@ export const miscModalsHTML = `
                         <stop offset="0" stop-color="#e2b47a"/>
                         <stop offset="1" stop-color="#a06a38"/>
                     </linearGradient>
-                    <mask id="sfl-moon-cut">
-                        <rect x="0" y="0" width="48" height="48" fill="#fff"/>
-                        <circle cx="31" cy="17" r="15" fill="#000"/>
-                    </mask>
                 </defs>
             </svg>
 
             <!-- The night sky outside the window: painted once; only opacity and transform move. -->
             <div class="sfl-sky" aria-hidden="true">
-                <div class="sfl-sky__aurora"></div>
                 <div class="sfl-sky__stars sfl-sky__stars--far"></div>
                 <div class="sfl-sky__stars sfl-sky__stars--near"></div>
-                <svg class="sfl-moon" viewBox="0 0 48 48"><circle cx="22" cy="24" r="17" fill="#fdf3cf" mask="url(#sfl-moon-cut)"/></svg>
-                <svg class="sfl-constellation" viewBox="0 0 120 70">
-                    <path class="sfl-constellation__lines" d="M6 52 L26 40 L44 44 L60 28 L84 22 L104 8 M60 28 L70 48 L92 52"/>
-                    <circle cx="6" cy="52" r="1.6"/><circle cx="26" cy="40" r="2"/><circle cx="44" cy="44" r="1.5"/>
-                    <circle cx="60" cy="28" r="2.4"/><circle cx="84" cy="22" r="1.7"/><circle cx="104" cy="8" r="2.1"/>
-                    <circle cx="70" cy="48" r="1.5"/><circle cx="92" cy="52" r="1.8"/>
-                </svg>
+                <svg class="sfl-moon" viewBox="0 0 120 120"><circle cx="60" cy="60" r="55" fill="#ffe9a8" stroke="#0c1033" stroke-width="5"/><g fill="#f3cf78"><circle cx="40" cy="42" r="11"/><circle cx="78" cy="34" r="7"/><circle cx="82" cy="74" r="14"/><circle cx="42" cy="82" r="7"/></g></svg>
                 <span class="sfl-shooting sfl-shooting--1"></span>
                 <span class="sfl-shooting sfl-shooting--2"></span>
-                <div class="sfl-sky__horizon"></div>
+                <svg class="sfl-scene" viewBox="0 -25 1200 445" preserveAspectRatio="xMidYMax slice" focusable="false">
+                    <g fill="#2f3f9a"><path d="M0 250c130-110 270-90 390-20s230 60 360-30 300-70 450 40v180H0z"/></g>
+                    <path d="M0 330c190-90 330-60 520-20s400 30 680-70v180H0z" fill="#1c2768"/>
+                    <g stroke="#0c1033" stroke-width="6" stroke-linejoin="round">
+                        <path d="M88 330V210h150v125z" fill="#4a5bc4"/><path d="M74 212a89 89 0 0 1 178 0z" fill="#e9a93a"/>
+                        <path d="m150 160 104-74 22 30-104 74z" fill="#b9c8ff"/><path d="m248 82 14-10 30 41-14 10z" fill="#f0b94a"/>
+                        <path d="M142 335v-52a21 21 0 0 1 42 0v52z" fill="#ffd977"/>
+                        <path d="M1046 330v-60h24v60z" fill="#7b4520"/><path d="M1058 96 976 214h34l-50 70h196l-50-70h34z" fill="#23795f"/>
+                    </g>
+                </svg>
             </div>
             <span class="sfl-meteor" aria-hidden="true"></span>
-            <div class="sfl-frame" aria-hidden="true"></div>
             <div class="sfl-rain" aria-hidden="true"></div>
             <div class="sfl-sparkles" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--k:${i}"></i>`).join('')}</div>
 
@@ -243,7 +240,6 @@ export const miscModalsHTML = `
                     ${starfallCrestStarSvg()}
                 </div>
 
-                <p class="sfl-eyebrow"><span>✦</span> Starfall <span>✦</span></p>
                 <h2 id="starfall-title" class="sfl-title">Stars are falling!</h2>
                 <p id="starfall-waited" class="sfl-waited hidden"><i class="fas fa-hourglass-half" aria-hidden="true"></i> <span>Kept safe in the sky until this lesson</span></p>
 

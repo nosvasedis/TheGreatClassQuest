@@ -41,7 +41,6 @@ export function sealBookPanelHtml(seals, student, { reading = false } = {}) {
             <header class="hs-book__head">
                 <span class="hs-book__latest">${latest ? sealArtHtml(latest, { size: 84 }) : sealArtHtml('virtue_respect', { earned: false, size: 84 })}</span>
                 <div class="hs-book__heading">
-                    <p class="sf-sheet__kicker">Seal Book</p>
                     <h3 class="hs-book__title">${esc(first)}’s Hero Seals</h3>
                     <p class="hs-book__sub">${sub}</p>
                 </div>

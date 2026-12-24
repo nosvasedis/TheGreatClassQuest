@@ -66,26 +66,22 @@ function jarHtml(student, index) {
                 <span class="sfl-jar__flash" aria-hidden="true"></span>
                 <span class="sfl-jar__plus" aria-hidden="true">+${formatStarAmount(student.bonusAmount)} ★</span>
                 <span class="sfl-jar__twinkle" aria-hidden="true"></span>
-                ${faceHtml(student)}
                 <svg class="sfl-jar__art" viewBox="0 -8 64 92" aria-hidden="true" focusable="false">
-                    <ellipse cx="32" cy="81.5" rx="23" ry="3" fill="#050818" opacity="0.55"/>
-                    <circle class="sfl-jar__glow" cx="32" cy="55" r="23" fill="url(#sfl-jar-glow)"/>
-                    <path class="sfl-jar__glass" d="M20 18h24v5c0 2 2 3 5 5c5 3 7 7 7 13v28c0 7-5 11-12 11h-24c-7 0-12-4-12-11v-28c0-6 2-10 7-13c3-2 5-3 5-5z"/>
-                    <polygon class="sfl-jar__slot" points="${JAR_STAR}"/>
-                    <polygon class="sfl-jar__star" points="${JAR_STAR}"/>
-                    <path class="sfl-jar__shine" d="M13.5 46c0-4.5 1.6-7.6 4.5-9.6v27.4c-2.9-1.8-4.5-4.6-4.5-8z"/>
-                    <rect x="21" y="6" width="22" height="13" rx="3" fill="url(#sfl-jar-cork)"/>
-                    <path d="M24 9.5h16M24 13.5h16" stroke="#8a5a2b" stroke-opacity="0.35" stroke-width="1"/>
-                    <path d="M19 19.2h26" stroke="#e7eeff" stroke-opacity="0.75" stroke-width="2.4" stroke-linecap="round"/>
-                    <path d="M20 22.6q12 3.2 24 0" stroke="#f1d39b" stroke-width="1.3" fill="none"/>
-                    ${growth ? `<g class="sfl-jar__sprout">
-                        <path d="M32 6V-1" stroke="#4ade80" stroke-width="1.8" stroke-linecap="round"/>
-                        <path d="M32 1c-6 0-9-3-9-6c5 0 9 2 9 6z" fill="#86efac"/>
-                        <path d="M32 -1c5 0 8-3 8-6c-5 0-8 2-8 6z" fill="#4ade80"/>
+                    <g stroke="#0c1033" stroke-width="3" stroke-linejoin="round">
+                        <path class="sfl-jar__glass" d="M20 18h24v5c0 2 2 3 5 5c5 3 7 7 7 13v28c0 7-5 11-12 11h-24c-7 0-12-4-12-11v-28c0-6 2-10 7-13c3-2 5-3 5-5z"/>
+                        <circle class="sfl-jar__glow" cx="32" cy="55" r="22" fill="url(#sfl-jar-glow)" stroke="none"/>
+                        <polygon class="sfl-jar__slot" points="${JAR_STAR}"/>
+                        <polygon class="sfl-jar__star" points="${JAR_STAR}"/>
+                        <rect x="20" y="4" width="24" height="15" rx="4" fill="#c98a4e"/>
+                    </g>
+                    <path class="sfl-jar__shine" d="M14 47c0-4.500 1.600-7.600 4.500-9.600v27.400c-2.900-1.800-4.500-4.600-4.500-8z"/>
+                    ${growth ? `<g class="sfl-jar__sprout" stroke="#0c1033" stroke-width="2" stroke-linejoin="round">
+                        <path d="M32 5V-1"/><path d="M32 0c-7 0-10-3-10-7c6 0 10 2 10 7z" fill="#86efac"/><path d="M32 -1c6 0 9-3 9-7c-6 0-9 2-9 7z" fill="#4ade80"/>
                     </g>` : ''}
                 </svg>
             </div>
             <figcaption class="sfl-jar__label">
+                ${faceHtml(student)}
                 ${nameHtml(student.name)}
                 <span class="sfl-jar__tags">
                     <span class="sfl-coin${growth ? ' starfall-growth-chip' : ''}" title="${esc(starfallReason(student))}">${growth ? '<span aria-hidden="true">🌱</span>' : ''}+${formatStarAmount(student.bonusAmount)} <b aria-hidden="true">★</b><span class="sr-only">${growth ? ' growth' : ''} bonus star${plural(student.bonusAmount)}</span></span>
@@ -169,10 +165,10 @@ export function prepareStarfall({ mode, students, onBestow, close, delayed = nul
         const msg = document.querySelector('#starfall-batch-view .starfall-message');
         if (msg) {
             const lead = delayed
-                ? `When your ${delayedTrialWords(delayed.trialTypes)} were marked, ${list.length === 1 ? 'one scholar' : `${list.length} scholars`} shone so brightly that stars slipped from the sky. They waited up there for this lesson, so you could watch them fall.`
+                ? `When your ${delayedTrialWords(delayed.trialTypes)} were marked, ${list.length === 1 ? 'one scholar' : `${list.length} scholars`} shone. The stars waited in the sky for this lesson.`
                 : `${list.length} scholar${list.length === 1 ? '' : 's'} shone so brightly that stars slipped from the sky.`;
             msg.innerHTML = lead
-                + (hasGrowth ? ' <span class="sfl-message__growth">🌱 Growth stars go to those who beat their own usual level, climbed steadily or bounced back.</span>' : '');
+                + (hasGrowth ? ' <span class="sfl-message__growth">🌱 Growth stars are for scholars who beat their own usual level.</span>' : '');
         }
     }
 
@@ -183,7 +179,7 @@ export function prepareStarfall({ mode, students, onBestow, close, delayed = nul
     }
 
     const prompt = document.getElementById('starfall-prompt');
-    if (prompt) prompt.textContent = single ? 'Shall we catch it and bestow the bonus?' : 'Shall we catch them and bestow the bonus?';
+    if (prompt) prompt.textContent = single ? 'Ready to catch it?' : 'Ready to catch them?';
 
     // Fresh buttons each time, so an earlier Starfall's handler never fires again.
     const oldConfirm = document.getElementById('starfall-confirm-btn');
@@ -191,7 +187,7 @@ export function prepareStarfall({ mode, students, onBestow, close, delayed = nul
     oldConfirm.parentNode.replaceChild(confirmBtn, oldConfirm);
     confirmBtn.disabled = false;
     const label = confirmBtn.querySelector('.sfl-catch__label');
-    const bestowText = `Bestow ${formatStarAmount(total)} Bonus Star${plural(total)}`;
+    const bestowText = `Catch ${formatStarAmount(total)} star${plural(total)}`;
     if (label) label.textContent = bestowText;
     const cancelBtn = document.getElementById('starfall-cancel-btn');
     if (cancelBtn) {

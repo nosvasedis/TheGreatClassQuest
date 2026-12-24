@@ -3,6 +3,7 @@ import { db, doc, getDoc, collection, query, where, getDocs } from '../firebase.
 import * as state from '../state.js';
 import { getDDMMYYYY, getNextLessonDate, getLeagueAiAudience } from '../utils.js';
 import { buildAdventureLogContext, adventureDateKey } from './adventureLogContextCore.mjs';
+import { gameWinsOn } from './trainingGroundsCore.mjs';
 import { collectLearnedToday } from './learnedTodayCore.mjs';
 import { QUEST_TYPE_LABELS, normalizeQuestType } from './specialQuestEngine.js';
 import { getISOWeekKey } from './guildScoring.js';
@@ -67,6 +68,7 @@ export async function gatherAdventureLogContext(classId, { date = new Date(), he
     const learnedToday = collectLearnedToday({
         quiz: played ? { playedToday: true, curriculum: played.curriculum } : null,
         story: chapters.length ? { updatedToday: true, word: chapters.at(-1).word, sentence: chapters.at(-1).sentence } : null,
+        games: gameWinsOn(data.classData, date => adventureDateKey(date) === dateKey),
         trials: (data.trials || []).filter(t => t.classId === classId && adventureDateKey(t.date) === dateKey).map(t => ({ type: t.type, title: t.title })),
         quests: events.filter(e => e.classId === classId && adventureDateKey(e.dateKey || e.date) === dateKey && (data.questRuns || []).some(r => r.eventId === e.id && ['active', 'completed'].includes(r.status))).map(e => ({ label: QUEST_TYPE_LABELS[normalizeQuestType(e.type)] || '', prompt: e.presentation?.prompt || e.prompt || '' })),
         assignment: assignment ? { text: assignment.text, createdToday: adventureDateKey(assignment.createdAt) === dateKey, testToday: false } : null
@@ -82,15 +84,6 @@ export async function gatherAdventureLogContext(classId, { date = new Date(), he
         s.heroTitle = getHeroTitle(s.heroClass, score?.heroLevel);
         s.heroSkillNames = getActiveSkills(s.heroClass, score?.heroSkills || []).map(skill => skill.name);
     });
-    const { BOOK_ATLAS } = await import('./bookAtlas.data.mjs');
-    const bookPlan = data.classData.bookPlan;
-    if (bookPlan?.history?.length) {
-        data.classData = { ...data.classData, bookPlan: { ...bookPlan, history: bookPlan.history.map(h => {
-            const book = BOOK_ATLAS.find(b => b.id === h.bookId);
-            const unit = book?.units?.find(u => String(u.n) === String(h.unit));
-            return { ...h, bookTitle: book?.title || h.bookId, theme: unit?.theme || unit?.title || '', grammar: unit?.grammar || '' };
-        }) } };
-    }
     const { getActiveFestival } = await import('../utils/shopCalendar.js');
     const festival = getActiveFestival(day);
     let weather = null;

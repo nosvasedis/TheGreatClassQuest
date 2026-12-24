@@ -28,7 +28,8 @@ import {
     TEAM_BANNERS, TEAM_ICONS, setTeamLook, cleanTeamName
 } from '../teamMakerCore.mjs';
 import { getGuildById } from '../guilds.js';
-import { defaultWordChoice, cleanWordChoice, reachedUnit, wordKindsForBook, WORD_KINDS, shortBookTitle } from './showdownDeck.mjs';
+import { defaultWordChoice, cleanWordChoice, wordKindsForLeague, WORD_KINDS, MET_TOPIC } from './showdownDeck.mjs';
+import { getLeagueKey } from '../trainingGrounds/leagueKey.mjs';
 import {
     wandShellHtml, nowStripHtml, chooserHtml, starsHtml, awardSheetHtml, classSheetHtml, stageHtml, magicHtml, lessonHtml, showHtml,
     spellsSheetHtml, WAND_MODES
@@ -488,7 +489,7 @@ function savedForge() {
         split: SHOWDOWN_SPLITS.includes(saved.split) ? saved.split : 'fair',
         count: Number(saved.count) || 0,
         rules: normalizeShowdownRules(saved.rules),
-        // book words per class: { [classId]: { book, units, kinds } }
+        // topic words per class: { [classId]: { book: league key, units: topic numbers, kinds } }
         words: saved.words && typeof saved.words === 'object' && !Array.isArray(saved.words) ? saved.words : {},
         teams: null,
         sig: '',
@@ -521,88 +522,74 @@ function forgeRoster(classId) {
         }));
 }
 
-// ─── Book words for the Showdown (the book atlas, loaded only when the teacher picks Book words) ───
+// ─── Topic words for the Showdown (the league topics, loaded only when the teacher picks Topic words) ───
 
-/** The class's book plan (what bookProgress.getClassBookPlan reads), without loading the atlas up front. */
-function getClassBookPlan(classId) {
-    return classObj(classId)?.bookPlan || {};
-}
-
-function wandAtlas() {
-    if (wand?.atlas) return wand.atlas;
-    if (wand && !wand.atlasLoading) {
-        wand.atlasLoading = import('../bookAtlas.mjs').then((m) => {
+function wandShelves() {
+    if (wand?.shelves) return wand.shelves;
+    if (wand && !wand.shelvesLoading) {
+        wand.shelvesLoading = import('../leagueTopics/index.mjs').then((m) => {
             if (!wand) return;
-            wand.atlas = { atlas: m.BOOK_ATLAS, wordBooks: [...m.WORDLIST_BOOK_IDS] };
+            wand.shelves = { shelves: m.LEAGUE_SHELVES.map((s) => ({ ...s, topics: m.leagueWordTopics(s.id) })) };
             render();
-        }).catch(() => { if (wand) wand.atlasLoading = null; });
+        }).catch(() => { if (wand) wand.shelvesLoading = null; });
     }
     return null;
 }
 
-/** The class's choice of book words (the teacher's own, or a fresh default from the class's book and units). */
+/** The class's choice of topic words (the teacher's own, or a fresh default from the class's league). */
 function wordChoiceFor(classId) {
-    const a = wandAtlas();
+    const a = wandShelves();
     if (!a || !classId) return null;
     const f = wand.forge;
     const saved = cleanWordChoice(f.words[classId], a);
     if (saved) return saved;
-    const fresh = defaultWordChoice({ ...a, bookPlan: getClassBookPlan(classId), league: classObj(classId)?.questLevel });
+    const fresh = defaultWordChoice({ ...a, league: getLeagueKey(classObj(classId)?.questLevel) });
     if (fresh) f.words[classId] = fresh;
     return fresh;
 }
 
-/** What the Forge's "Book words" panel shows: the books with wordlists, the units (chosen ones lit), the kinds. */
+/** What the Forge's "Topic words" panel shows: the leagues, the topics (chosen ones lit), the kinds. */
 function wordsModel(classId) {
-    const a = wandAtlas();
+    const a = wandShelves();
     if (!a) return { loading: true };
     const choice = wordChoiceFor(classId);
     if (!choice) return { none: true };
-    const book = a.atlas.find((b) => b.id === choice.book);
-    const plan = getClassBookPlan(classId);
-    const can = wordKindsForBook(choice.book);
+    const shelf = a.shelves.find((s) => s.id === choice.book);
+    const can = wordKindsForLeague(choice.book);
     const chosen = new Set(choice.units);
     return {
-        books: a.atlas.filter((b) => a.wordBooks.includes(b.id)).map((b) => ({ id: b.id, label: shortBookTitle(b), on: b.id === choice.book })),
-        reached: reachedUnit(plan, choice.book),
-        units: (book?.units || []).map((u) => ({ n: u.n, title: String(u.title || ''), on: chosen.has(u.n) })),
-        kinds: WORD_KINDS.filter((k) => can.includes(k.key)).map((k) => ({ ...k, on: choice.kinds.includes(k.key) })),
-        summary: choice.units.slice(0, 3).map((n) => book?.units?.find((u) => u.n === n)?.title).filter(Boolean)
+        leagues: a.shelves.map((s) => ({ id: s.id, label: s.label, on: s.id === choice.book })),
+        topics: [{ n: MET_TOPIC, icon: '⭐', label: 'Words we met', on: chosen.has(MET_TOPIC) },
+            ...shelf.topics.map((t) => ({ n: t.n, icon: t.icon, label: t.label, on: chosen.has(t.n) }))],
+        kinds: WORD_KINDS.filter((k) => can.includes(k.key)).map((k) => ({ ...k, on: choice.kinds.includes(k.key) }))
     };
 }
 
-/** A tap in the Book words panel (book, unit, kind, or a quick unit range). */
+/** A tap in the Topic words panel (league, topic, kind, or a quick choice). */
 function wordsTap(t, classId) {
-    const a = wandAtlas();
+    const a = wandShelves();
     const f = wand.forge;
     const choice = a && wordChoiceFor(classId);
     if (!choice) return false;
-    const book = a.atlas.find((b) => b.id === choice.book);
-    const size = book?.units?.length || 1;
-    const reached = Math.min(size, reachedUnit(getClassBookPlan(classId), choice.book) || Math.max(...choice.units));
-    const range = (from, to) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
     const el = t.closest('[data-qw-wbook], [data-qw-wunit], [data-qw-wkind], [data-qw^="forge-words-"]');
     if (!el) return false;
     let next = { ...choice };
     if (el.dataset.qwWbook) {
-        const id = el.dataset.qwWbook;
-        const r = Math.max(1, reachedUnit(getClassBookPlan(classId), id));
-        next = { book: id, units: range(Math.max(1, r - 2), r), kinds: wordKindsForBook(id) };
+        next = defaultWordChoice({ ...a, league: el.dataset.qwWbook });
     } else if (el.dataset.qwWunit) {
         const n = Number(el.dataset.qwWunit);
         const has = choice.units.includes(n);
-        if (has && choice.units.length === 1) { buzz([20, 30, 20]); toast('Keep at least one unit', 'warn'); return true; }
-        next.units = has ? choice.units.filter((u) => u !== n) : [...choice.units, n].sort((x, y) => x - y).slice(0, 40);
+        if (has && choice.units.length === 1) { buzz([20, 30, 20]); toast('Keep at least one topic', 'warn'); return true; }
+        next.units = has ? choice.units.filter((u) => u !== n) : [...choice.units, n].sort((x, y) => x - y);
     } else if (el.dataset.qwWkind) {
         const k = el.dataset.qwWkind;
         const has = choice.kinds.includes(k);
         if (has && choice.kinds.length === 1) { buzz([20, 30, 20]); toast('Keep at least one kind of question', 'warn'); return true; }
         next.kinds = has ? choice.kinds.filter((x) => x !== k) : [...choice.kinds, k];
-    } else {
-        const act = el.dataset.qw;
-        if (act === 'forge-words-latest') next.units = range(Math.max(1, reached - 2), reached);
-        else if (act === 'forge-words-sofar') next.units = range(1, reached).slice(-40);
-        else if (act === 'forge-words-all') next.units = range(1, size).slice(0, 40);
+    } else if (el.dataset.qw === 'forge-words-all') {
+        next.units = defaultWordChoice({ ...a, league: choice.book }).units;
+    } else if (el.dataset.qw === 'forge-words-met') {
+        next.units = [MET_TOPIC];
     }
     f.words[classId] = next;
     rememberForge(); buzz(6); render();

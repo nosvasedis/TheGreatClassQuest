@@ -125,8 +125,8 @@ export function describeQuizWeek({ quiz = null, nextLesson = null, generating = 
             return {
                 ...base, phase: 1, tone: 'idle', icon: '✨', title: 'No quiz for this week yet',
                 sub: playsAt
-                    ? `Choose what it covers below and press Create the quiz. Next lesson: ${playsAt}.`
-                    : 'Choose what it covers below and press Create the quiz.'
+                    ? `Choose what it is about, then press Create the quiz. Next lesson: ${playsAt}.`
+                    : 'Choose what it is about, then press Create the quiz.'
             };
     }
 }
@@ -161,7 +161,11 @@ export function planSummaryText(curriculum) {
     const focus = curriculum.lessonFocus;
     const type = QUIZ_TYPES.find((t) => t.id === curriculum.type)?.label || '';
     const parts = [type];
-    if (focus && focus.source === 'book-pages') {
+    if (focus && focus.source === 'topics') {
+        const names = [...(focus.topics || []).map((t) => t.label), ...(focus.grammarPoints || [])];
+        const list = names.length ? names : (focus.words || []);
+        if (list.length) parts.push(list.slice(0, 3).join(', ') + (list.length > 3 ? ` +${list.length - 3}` : ''));
+    } else if (focus && focus.source === 'book-pages') {
         const picks = (focus.picks || []).map((pick) => pick.label).filter(Boolean);
         if (picks.length) parts.push(picks[0] + (picks.length > 1 ? ` +${picks.length - 1}` : ''));
         const words = focus.words || [];
@@ -182,22 +186,35 @@ export function planSummaryText(curriculum) {
     return parts.filter(Boolean).join(' · ');
 }
 
-/** The three ways to say what the quiz covers. */
-export const QUIZ_SOURCES = [
-    { id: 'lessons', icon: 'fa-clock-rotate-left', label: 'Since the last quiz', hint: 'From your Quest Assignments' },
-    { id: 'book', icon: 'fa-book-open', label: 'Choose book pages', hint: 'Any book, unit or pages' },
-    { id: 'own', icon: 'fa-pen-nib', label: 'Describe it', hint: 'In your own words' }
-];
-
-export function quizSourceTabsHtml(active = 'own', { lessonsReady = false } = {}) {
-    return QUIZ_SOURCES.map((source) => {
-        const off = source.id === 'lessons' && !lessonsReady;
-        return `<button type="button" role="tab" class="qwk-source__tab" data-source="${source.id}" aria-selected="${source.id === active}"${off ? ' disabled aria-disabled="true" title="No Quest Assignments saved since the last quiz"' : ''}>
-            <i class="fas ${source.icon}" aria-hidden="true"></i>
-            <span class="qwk-source__label">${source.label}</span>
-            <span class="qwk-source__hint">${off ? 'Nothing saved yet' : source.hint}</span>
+/** Word topics as picture tiles: tap what the class has been learning. */
+export function topicTilesHtml(topics = [], chosen = []) {
+    return topics.map((t, i) => {
+        const on = chosen.includes(t.id);
+        const taste = (t.words || []).slice(0, 3).map((w) => w.w || w).join(', ');
+        return `<button type="button" class="qwk-topic" data-topic="${escapeQuizText(t.id)}" aria-pressed="${on}" style="--i:${i}">
+            <span class="qwk-topic__icon" aria-hidden="true">${t.icon}</span>
+            <span class="qwk-topic__copy"><span class="qwk-topic__name">${escapeQuizText(t.label)}</span><span class="qwk-topic__taste">${escapeQuizText(taste)}</span></span>
+            <i class="fas fa-check qwk-topic__tick" aria-hidden="true"></i>
         </button>`;
     }).join('');
+}
+
+/** Small tappable labels: grammar patterns, or words the class met in the app. */
+export function pickChipsHtml(items = [], chosen = [], attr = 'pick') {
+    return items.map((item) => `<button type="button" class="qwk-pick" data-${attr}="${escapeQuizText(item.id)}" aria-pressed="${chosen.includes(item.id)}">${escapeQuizText(item.label)}</button>`).join('');
+}
+
+/** The ticket: what this quiz will be about, in full, before anything is made. */
+export function planTicketHtml(plan, { count = 0, carried = 0, formats = '' } = {}) {
+    if (!plan?.ready && !carried) {
+        return `<div class="qwk-ticket__empty"><span aria-hidden="true">🎟️</span><p>Tap a topic, or type your own words.</p><small>Everything you choose is printed here.</small></div>`;
+    }
+    const about = plan.about.map((a) => `<li><span aria-hidden="true">${a.icon}</span>${escapeQuizText(a.label)}</li>`).join('')
+        + (carried ? `<li><span aria-hidden="true">🔁</span>${plural(carried, 'question')} from last time</li>` : '');
+    const words = plan.words.map((w) => `<li>${escapeQuizText(w)}<button type="button" data-drop-word="${escapeQuizText(w)}" aria-label="Take ${escapeQuizText(w)} off"><i class="fas fa-xmark" aria-hidden="true"></i></button></li>`).join('');
+    return `<ul class="qwk-ticket__about">${about}</ul>
+        ${words ? `<div class="qwk-ticket__words"><p>Words it may ask <b>${plan.words.length}</b></p><ul>${words}</ul></div>` : ''}
+        <p class="qwk-ticket__count"><b>${count}</b> questions${formats ? `<small>${escapeQuizText(formats)}</small>` : ''}</p>`;
 }
 
 export function quizHistoryHtml(history = []) {

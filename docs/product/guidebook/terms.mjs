@@ -355,10 +355,10 @@ export const TERMS = [
     chapter: 'story-weavers',
     widget: 'story-weavers',
     names: { en: 'Training Grounds', el: 'Training Grounds' },
-    aliases: ['training grounds', 'story weavers', 'story weaver', 'vanishing hoard', 'torn map', 'round table'],
+    aliases: ['training grounds', 'torn map', 'story weavers', 'story weaver', 'round table', 'vanishing hoard'],
     def: {
-      en: 'Elite tab of four class games, one per skill: Story Weavers (Creativity), The Vanishing Hoard (Focus), The Torn Map (Teamwork) and The Round Table (Respect). Milestone stars arrive from this tab — there is no button for them on Award Stars.',
-      el: 'Elite καρτέλα με τέσσερα ομαδικά παιχνίδια, ένα ανά δεξιότητα: Story Weavers (Creativity), The Vanishing Hoard (Focus), The Torn Map (Teamwork) και The Round Table (Respect). Τα αστέρια οροσήμου έρχονται από εδώ — όχι από κουμπί στο Award Stars.'
+      en: 'Elite tab of four class games, one per skill: The Torn Map (Teamwork), Story Weavers (Creativity), The Round Table (Respect) and The Vanishing Hoard (Focus). Milestone stars arrive from this tab — there is no button for them on Award Stars.',
+      el: 'Elite καρτέλα με τέσσερα ομαδικά παιχνίδια, ένα ανά δεξιότητα: The Torn Map (Teamwork), Story Weavers (Creativity), The Round Table (Respect) και The Vanishing Hoard (Focus). Τα αστέρια οροσήμου έρχονται από εδώ — όχι από κουμπί στο Award Stars.'
     },
     confuse: { en: 'Five-Sentence Saga (calendar event)', el: 'Five-Sentence Saga (γεγονός ημερολογίου)' }
   },
@@ -540,7 +540,7 @@ export const TERMS = [
       en: 'A one-lesson class quest from the calendar: Vocabulary Vault, Grammar Guardians, The Unbroken Chain, The Scribe’s Sketch, or Five-Sentence Saga. Progress is remembered. Completion pays Stars and the same Gold once.',
       el: 'Quest ενός μαθήματος από το ημερολόγιο: Vocabulary Vault, Grammar Guardians, The Unbroken Chain, The Scribe’s Sketch ή Five-Sentence Saga. Η πρόοδος θυμάται. Η ολοκλήρωση δίνει Stars και το ίδιο Gold μία φορά.'
     },
-    confuse: { en: 'Story Weavers, Quiz of the Week, Quest Assignment', el: 'Story Weavers, Quiz of the Week, Quest Assignment' }
+    confuse: { en: 'Training Grounds, Quiz of the Week, Quest Assignment', el: 'Training Grounds, Quiz of the Week, Quest Assignment' }
   },
   {
     id: 'vocabulary-vault',
@@ -576,7 +576,7 @@ export const TERMS = [
       en: 'Special Quest. Default goal 10 successful turns (range 5–30). Buttons are Successful Turn and Chain Broke. A break starts the current chain again; the best chain remains.',
       el: 'Special Quest. Προεπιλεγμένος στόχος 10 επιτυχημένες turns (5–30). Κουμπιά Successful Turn και Chain Broke. Το σπάσιμο ξεκινά ξανά την τρέχουσα αλυσίδα· η καλύτερη μένει.'
     },
-    confuse: { en: 'Story Weavers, Quiz of the Week', el: 'Story Weavers, Quiz of the Week' }
+    confuse: { en: 'Training Grounds, Quiz of the Week', el: 'Training Grounds, Quiz of the Week' }
   },
   {
     id: 'scribes-sketch',
@@ -1013,7 +1013,7 @@ export const PLAN_EXPLORER = {
       'Quest Assignment & attendance', 'Bounties', 'Market artifacts',
       "Hero's Boon", 'Teacher Boon', 'Projector Mode'
     ],
-    later: ['Guild Hall', 'Hero Path', "Scholar's Scroll", 'Adventure Log diary', 'Family Access', 'Story Weavers', 'School Office']
+    later: ['Guild Hall', 'Hero Path', "Scholar's Scroll", 'Adventure Log diary', 'Family Access', 'Training Grounds', 'School Office']
   },
   pro: {
     cap: { teachers: '6', classes: '10' },
@@ -1023,12 +1023,12 @@ export const PLAN_EXPLORER = {
       'Adventure Log, Hero of the Day, Hall of Heroes', 'Hero Campfire & Ember Oaths', 'Quest Remote & Showdown Arena', 'Attendance Chronicle',
       'Family Access', 'My Planning', 'Class grading override'
     ],
-    later: ['Story Weavers', 'Familiars', 'Quiz of the Week', 'School Office', 'AI chronicler & images']
+    later: ['Training Grounds', 'Familiars', 'Quiz of the Week', 'School Office', 'AI chronicler & images']
   },
   elite: {
     cap: { teachers: 'Unlimited', classes: 'Unlimited' },
     has: [
-      'Everything in Pro', 'Story Weavers', 'Familiars', 'Quiz of the Week',
+      'Everything in Pro', 'Training Grounds', 'Familiars', 'Quiz of the Week',
       'School Office', 'AI: Oracle, Avatar Forge, Restock, nameday, certificates, chronicler, images'
     ],
     later: []

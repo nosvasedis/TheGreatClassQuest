@@ -61,7 +61,8 @@ export function deriveStoryPages(story, history = []) {
         id: page.id || null,
         sentence: page.sentence || '',
         word: page.word || '',
-        imageUrl: page.imageUrl || page.imageBase64 || ''
+        imageUrl: page.imageUrl || page.imageBase64 || '',
+        ...(page.createdAt ? { createdAt: page.createdAt } : {})
     }));
 }
 
@@ -87,18 +88,18 @@ export function storyThreadHtml(pages, activeIndex, { canWrite = false } = {}) {
     return beads + nextBead;
 }
 
-/** Bonus Creativity Star moments come every second page. */
-export function milestoneHtml(pageCount) {
-    const into = pageCount % 2;
+/** The first page of a day ties a knot; every second knot is a Creativity Star moment. */
+export function milestoneHtml(rounds, { countedToday = false } = {}) {
+    const into = rounds % 2;
     const knots = [0, 1].map((i) => `<span class="sw-knot${i < into ? ' is-tied' : ''}"></span>`).join('');
-    const line = pageCount === 0
-        ? 'Every two pages, the class can earn a <strong>Creativity Star</strong>.'
+    const line = rounds === 0
+        ? 'New pages on two different days can earn the class a <strong>Creativity Star</strong>.'
         : into === 1
-            ? 'One more page and the class reaches a <strong>Creativity Star</strong> moment!'
-            : `<strong>${pageCount}</strong> pages woven. Two more for the next <strong>Creativity Star</strong>.`;
-    return `<span class="sw-milestone__star" aria-hidden="true"><i class="fas fa-star"></i></span>
-        <span class="sw-milestone__knots" aria-hidden="true">${knots}</span>
-        <span class="sw-milestone__text">${line}</span>`;
+            ? 'One more day with a new page and the class reaches a <strong>Creativity Star</strong> moment!'
+            : `<strong>${rounds}</strong> ${rounds === 1 ? 'win' : 'wins'}. Two more for the next <strong>Creativity Star</strong>.`;
+    return `<span class="tg-thread${into ? ' is-close' : ''}" aria-hidden="true">${knots}<span class="tg-thread__star"><i class="fas fa-star"></i></span></span>
+        <span class="tg-knotbar__text">${line}</span>${countedToday
+        ? '<span class="tg-knotbar__today"><i class="fas fa-check" aria-hidden="true"></i> Today’s knot is tied. More pages today still grow the story.</span>' : ''}`;
 }
 
 /** Book covers for the shelf. Covers fall back to a woven pattern tinted from the title. */
@@ -119,11 +120,44 @@ export function shelfBookHtml(story, index) {
     </button>`;
 }
 
+const hueOf = (title) => [...String(title || '')].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 360;
+
+/** A finished storybook in the library: its cover on the shelf, its label on the shelf's edge. */
+export function libraryBookHtml(story, index, { finished = '' } = {}) {
+    const title = escapeHtml(story.title || 'Untitled Story');
+    const cover = story.coverImageUrl || story.coverImageBase64 || '';
+    return `<button type="button" class="sw-tome view-storybook-btn" data-story-id="${escapeHtml(story.id)}" style="--hue:${hueOf(story.title)};--i:${Math.min(index, 14)}" aria-label="Open storybook: ${title}">
+        <span class="sw-tome__book"><span class="sw-tome__art">${cover ? `<img src="${escapeHtml(cover)}" alt="" loading="lazy" decoding="async">` : '<i class="fas fa-feather-pointed" aria-hidden="true"></i>'}</span><span class="sw-tome__title">${title}</span></span>
+        <span class="sw-tome__label"><b>${escapeHtml(`${story.classLogo || ''} ${story.className || ''}`.trim() || 'Unknown class')}</b><small>${finished ? `Completed ${escapeHtml(finished)}` : 'Completed earlier'}</small></span>
+    </button>`;
+}
+
+export function libraryEmptyHtml(title, line) {
+    return `<div class="sw-library-empty"><span class="sw-library-empty__books" aria-hidden="true"><i></i><i></i><i></i></span><p><strong>${escapeHtml(title)}</strong>${escapeHtml(line)}</p></div>`;
+}
+
+/** The page before, lying beside the fresh sheet: its picture and its words. */
+export function lastPageHtml(page, pageCount) {
+    if (!page) return `<p class="sw-writing__so">A brand new book</p><p class="sw-writing__first">This sentence begins the whole story. Who is in it, and where are they?</p>`;
+    return `<p class="sw-writing__so">So far… page ${pageCount}</p>${page.imageUrl ? `<img src="${escapeHtml(page.imageUrl)}" alt="" decoding="async">` : ''}<p class="sw-writing__was">${highlightWord(page.sentence, page.word)}</p>`;
+}
+
 export function shelfEmptyHtml(hasClass) {
     return `<div class="sw-shelf__empty">
-        <span class="sw-shelf__empty-book" aria-hidden="true"><i class="fas fa-book"></i></span>
+        <span class="sw-library-empty__books" aria-hidden="true"><i></i><i></i><i></i></span>
         <p><strong>${hasClass ? 'This shelf is waiting for its first storybook.' : 'No storybooks yet.'}</strong>
         Write a few pages, then press <em>The End</em> to bind the story into a book.</p>
+    </div>`;
+}
+
+/**
+ * The leaf that turns between two spreads: the old half stays until it is covered, and the leaf
+ * carries the old page on its front and the new page on its back. Halves are ready markup.
+ */
+export function readerLeafHtml({ oldLeft, oldRight, newLeft, newRight, forward }) {
+    return `<div class="sw-flip sw-flip--${forward ? 'next' : 'prev'}" aria-hidden="true">
+        <div class="sw-flip__rest">${forward ? oldLeft : oldRight}</div>
+        <div class="sw-flip__leaf"><div class="sw-flip__face">${forward ? oldRight : oldLeft}</div><div class="sw-flip__face sw-flip__face--back">${forward ? newLeft : newRight}</div></div>
     </div>`;
 }
 
@@ -162,12 +196,12 @@ const SPARK_DECKS = {
 };
 
 /** The Story Spark for an empty book: draw-or-reroll cards and the opening line they make. */
-export function storySparkHtml({ spark = {}, decks = [], opening = '', wordLocked = false } = {}) {
+export function storySparkHtml({ spark = {}, decks = [], opening = '', wordLocked = false, pictures = {} } = {}) {
     const cards = decks.map((deck, i) => {
         const meta = SPARK_DECKS[deck] || { label: deck, icon: 'fa-star' };
         return `<button type="button" class="sw-spark__card sw-spark__card--${escapeHtml(deck)}" data-spark-deck="${escapeHtml(deck)}" style="--i:${i}" title="Draw another card">
             <span class="sw-spark__deck"><i class="fas ${meta.icon}" aria-hidden="true"></i> ${escapeHtml(meta.label)}</span>
-            <span class="sw-spark__value">${escapeHtml(spark[deck] || '…')}</span>
+            ${pictures[deck] ? `<span class="sw-spark__picture" aria-hidden="true">${escapeHtml(pictures[deck])}</span>` : ''}<span class="sw-spark__value">${escapeHtml(spark[deck] || '…')}</span>
             <span class="sw-spark__reroll" aria-hidden="true"><i class="fas fa-rotate"></i></span>
         </button>`;
     }).join('');
@@ -178,8 +212,8 @@ export function storySparkHtml({ spark = {}, decks = [], opening = '', wordLocke
         <div class="sw-spark__cards">${cards}</div>
         ${opening ? `<p class="sw-spark__opening">“${escapeHtml(opening)}”</p>` : ''}
         <div class="sw-spark__actions">
-            <button type="button" class="sw-ghost-btn" data-spark-all><i class="fas fa-shuffle" aria-hidden="true"></i><span>Draw all again</span></button>
-            <button type="button" class="sw-weave-btn sw-spark__use" data-spark-use${opening ? '' : ' disabled'} title="${wordLocked ? 'Start the first page with this opening' : 'Lock in the Word of the Day first'}"><i class="fas fa-feather-pointed" aria-hidden="true"></i><span>Use this opening</span></button>
+            <button type="button" class="tg-ghost" data-spark-all><i class="fas fa-shuffle" aria-hidden="true"></i><span>Draw all again</span></button>
+            <button type="button" class="tg-cta sw-spark__use" data-spark-use${opening ? '' : ' disabled'} title="${wordLocked ? 'Start the first page with this opening' : 'Lock in the Word of the Day first'}"><i class="fas fa-feather-pointed" aria-hidden="true"></i><span>Use this opening</span></button>
         </div>`;
 }
 

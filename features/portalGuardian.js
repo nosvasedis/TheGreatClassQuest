@@ -51,10 +51,9 @@ function render(mood = null) {
 
 async function loadForgeRiddles(classId, league) {
     try {
-        const [{ getClassBookPlan }, { BOOK_ATLAS }, forge] = await Promise.all([
-            import('./bookProgress.js'), import('./bookAtlas.data.mjs'), import('./grammarForge/index.mjs')]);
+        const [{ loadClassMet }, forge] = await Promise.all([import('./classWordsSource.js'), import('./grammarForge/index.mjs')]);
         const band = challengeBand(league);
-        const { recent, covered } = forge.classGrammarLines(getClassBookPlan(classId), BOOK_ATLAS);
+        const { recent, covered } = (await loadClassMet(classId)).grammar;
         return band === 'e' ? forge.forgeRiddles([], 'e') : [...forge.forgeRiddles(recent, band), ...forge.forgeRiddles(covered, band)];
     } catch (err) {
         console.warn('Portal Guardian: grammar riddles', err);

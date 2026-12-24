@@ -10,15 +10,23 @@
  * into the sheets: write var(--gcq-font-title) and friends instead.
  */
 
+/* A gap in a sentence is typed as underscores. This one-glyph face draws them joined, so ____ is always one
+ * unbroken line, on every screen and in every typeface. (Made by hand: a single wide underscore, nothing else.) */
+@font-face {
+    font-family: 'GCQ Line';
+    src: url(data:font/woff;base64,d09GRgABAAAAAAI8AAoAAAAAAjQAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAAA9AAAAEYAAABgYS1TqWNtYXAAAAE8AAAAJgAAACwADACSZ2x5ZgAAAWQAAAAkAAAAJAALBMtoZWFkAAABiAAAACoAAAA2bKCTs2hoZWEAAAG0AAAAIAAAACQFUwFfaG10eAAAAdQAAAAIAAAACARg//Rsb2NhAAAB3AAAAAYAAAAGABIAAG1heHAAAAHkAAAAFwAAACAABAAFbmFtZQAAAfwAAAArAAAALAFECbxwb3N0AAACKAAAABMAAAAg/4YAMnjaY2BhMmCcwMDKwMDUxRTBwMDgDaEZ4xiMGH4xoAJGZI67c6ACgwNDPEM8s8J/CwYGZgWGEzA1jF+Y9gApBQYGAN+0CoIAAHjaY2BgYGRgBmIGBh4GFgYFIM0ChCB+/P//EPL/IjCfAQBQCQabAAAAAf/0/1sCPP+rAAMAAAEBAQH/9AAAAkgAAP9bAFAAAP+wAAB42mNgZGBgAGLuyODieH6brwzMzC8Y0MD/L/+jmWzATA4GJhANAM/kB08AAHjaY2BkYGBW+G/BwMBk8P/L/y9MNgxAERTABACKFgW1AjAAAAIw//QAAAAAABIAAHjaY2BkYGBgYmBhANEMUBIJAAABAQAKAHjaY2BgYGKQY2BmYGThZGBk4GNggLLZwGx3hmSGQgYfhkyGPIZUAB2EAwkAeNpjYGYAg//NDEYMWAAAKEQBuAA=) format('woff');
+    unicode-range: U+5F;
+}
+
 :root {
     /* Fonts (loaded in index.html from Google Fonts) */
-    --gcq-font-title: 'Fredoka One', 'Fredoka', sans-serif;
-    --gcq-font-display: 'Fredoka', sans-serif;
-    --gcq-font-body: 'Open Sans', sans-serif;
-    --gcq-font-serif: 'Lora', Georgia, serif;
-    --gcq-font-rune: 'Cinzel', serif;
-    --gcq-font-hand: 'Caveat', cursive;
-    --gcq-font-book: Georgia, 'Times New Roman', serif;
+    --gcq-font-title: 'GCQ Line', 'Fredoka One', 'Fredoka', sans-serif;
+    --gcq-font-display: 'GCQ Line', 'Fredoka', sans-serif;
+    --gcq-font-body: 'GCQ Line', 'Open Sans', sans-serif;
+    --gcq-font-serif: 'GCQ Line', 'Lora', Georgia, serif;
+    --gcq-font-rune: 'GCQ Line', 'Cinzel', serif;
+    --gcq-font-hand: 'GCQ Line', 'Caveat', cursive;
+    --gcq-font-book: 'GCQ Line', Georgia, 'Times New Roman', serif;
 
     /* Motion */
     --gcq-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -77,17 +85,17 @@
  */
 @media (max-width: 1023px) {
     :root {
-        --gcq-font-display: 'Fredoka', 'Fredoka One', 'Open Sans', sans-serif;
-        --gcq-font-body: 'Fredoka', 'Open Sans', sans-serif;
-        --gcq-font-serif: 'Fredoka', 'Open Sans', sans-serif;
-        --gcq-font-rune: 'Fredoka', 'Fredoka One', 'Open Sans', sans-serif;
-        --gcq-font-hand: 'Fredoka', 'Open Sans', sans-serif;
-        --gcq-font-book: 'Fredoka', 'Open Sans', sans-serif;
+        --gcq-font-display: 'GCQ Line', 'Fredoka', 'Fredoka One', 'Open Sans', sans-serif;
+        --gcq-font-body: 'GCQ Line', 'Fredoka', 'Open Sans', sans-serif;
+        --gcq-font-serif: 'GCQ Line', 'Fredoka', 'Open Sans', sans-serif;
+        --gcq-font-rune: 'GCQ Line', 'Fredoka', 'Fredoka One', 'Open Sans', sans-serif;
+        --gcq-font-hand: 'GCQ Line', 'Fredoka', 'Open Sans', sans-serif;
+        --gcq-font-book: 'GCQ Line', 'Fredoka', 'Open Sans', sans-serif;
         /* Tailwind's font-sans / font-serif (and the page default) */
-        --font-sans: 'Fredoka', 'Open Sans', sans-serif;
-        --font-serif: 'Fredoka', 'Open Sans', sans-serif;
-        --default-font-family: 'Fredoka', 'Open Sans', sans-serif;
-        --qr-caps: 'Fredoka One', 'Fredoka', 'Open Sans', sans-serif;
+        --font-sans: 'GCQ Line', 'Fredoka', 'Open Sans', sans-serif;
+        --font-serif: 'GCQ Line', 'Fredoka', 'Open Sans', sans-serif;
+        --default-font-family: 'GCQ Line', 'Fredoka', 'Open Sans', sans-serif;
+        --qr-caps: 'GCQ Line', 'Fredoka One', 'Fredoka', 'Open Sans', sans-serif;
     }
     /* Feature sheets that set their own font variables on their own roots */
     .diary-chooser-overlay, .sf-overlay, #quest-assignment-modal, #quest-test-modal,

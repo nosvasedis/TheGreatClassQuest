@@ -34,12 +34,25 @@ export class VoicePool {
     /** Let go of voices that have been silent for a while: a silent voice still costs audio CPU. */
     _trim() {
         if (this.voices.length <= 1) return;
-        const quietSince = this.Tone.getContext().currentTime - 1.5;
+        const now = this.Tone.getContext().currentTime;
+        const quietSince = now - 1.5;
         this.voices = this.voices.filter((v) => {
-            if (v.held || v.busyUntil > quietSince) return true;
+            if (v.held || v.busyUntil > quietSince || v.keptUntil > now) return true;
             try { v.synth.dispose(); } catch (_) { /* gone */ }
             return false;
         });
+    }
+
+    _build(keptUntil = 0) {
+        const v = { synth: new this.Voice(this.options).connect(this.output), lastStart: -1, busyUntil: 0, held: false, keptUntil };
+        this.voices.push(v);
+        return v;
+    }
+
+    /** Builds one more voice ahead of its first note and keeps it for `seconds`: building one mid-show costs a frame. */
+    prepare(seconds = 20) {
+        if (this.voices.length < this.maxPolyphony) this._build(this.Tone.getContext().currentTime + seconds);
+        return this;
     }
 
     /** A voice that is free at `time` and has nothing scheduled after it (that would be cut). */
@@ -55,11 +68,7 @@ export class VoicePool {
             }
         }
         if (free) return free;
-        if (this.voices.length < this.maxPolyphony) {
-            const v = { synth: new this.Voice(this.options).connect(this.output), lastStart: -1, busyUntil: 0, held: false };
-            this.voices.push(v);
-            return v;
-        }
+        if (this.voices.length < this.maxPolyphony) return this._build();
         // Every voice is busy: take the one that finishes first.
         return soonest;
     }

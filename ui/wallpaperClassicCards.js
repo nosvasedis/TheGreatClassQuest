@@ -426,12 +426,6 @@ export function getActiveSpecialQuestCard(classId) {
     };
 }
 
-export function getStoryCard(classId) {
-    const sentence = String(state.get('currentStoryData')?.[classId]?.currentSentence || '').trim();
-    if (!sentence) return null;
-    return { sigil: '🪶', title: 'Our story so far', html: `<p class="sc-quote">${quoted(sentence)}</p>` };
-}
-
 export function getSpecificLogCard(logId) {
     const log = (state.get('allAdventureLogs') || []).find((l) => l.id === logId);
     const text = String(log?.text || '').trim();

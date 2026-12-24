@@ -12,33 +12,3 @@
 
 
 /* The enlarged-avatar overlay itself (Hero Stage) lives in styles/hero_stage.css. */
-
-/* --- FIX #10: Smooth Resizing for Idea Forge --- */
-#reward-ideas-tab .grid {
-    align-items: start;
-    transition: align-items 0.4s ease-in-out;
-}
-#reward-ideas-tab .grid.story-weavers-active {
-    display: flex;
-    flex-direction: column;
-}
-@media (min-width: 768px) {
-    #reward-ideas-tab .grid.story-weavers-active {
-        flex-direction: row;
-        align-items: stretch;
-    }
-}
-#reward-ideas-tab .grid > div {
-    transition: flex-grow 0.4s ease-in-out;
-    width: 100%;
-}
-@media (min-width: 768px) {
-    #reward-ideas-tab .grid > div {
-        width: auto;
-    }
-}
-
-
-#reward-ideas-tab .grid.story-weavers-active > div:last-child {
-    flex-grow: 1;
-}

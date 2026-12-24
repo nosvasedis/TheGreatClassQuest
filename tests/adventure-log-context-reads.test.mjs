@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { buildAdventureLogContext, adventureDateKey } from '../features/adventureLogContextCore.mjs';
 import { collectLearnedToday } from '../features/learnedTodayCore.mjs';
 import { QUEST_TYPE_LABELS, normalizeQuestType } from '../features/specialQuestEngine.js';
+import { gameWinsOn } from '../features/trainingGroundsCore.mjs';
 import { buildSchoolCalendar } from '../utils/schoolCalendar.mjs';
 
 const ROOT = 'artifacts/great-class-quest/public/data/';
@@ -19,7 +20,7 @@ function harness({ unavailable = '', owner = 'teacher', changeYear = false } = {
         [ROOT + 'written_scores']: [row({ studentId: 'a', date: '02-10-2026', type: 'dictation', title: 'Weather words' })],
         [ROOT + 'story_data/class-1/story_history']: [{ createdAt: new Date(2026, 9, 2, 14), word: 'river', sentence: 'Our river sparkles.' }]
     };
-    const modules = { './worldMap.js': { getClassQuestProgressData: () => ({ pct: 40 }) }, './guilds.js': { GUILDS: {} }, './heroSkillTree.js': { getActiveSkills: () => [], getHeroTitle: () => '' }, './bookAtlas.data.mjs': { BOOK_ATLAS: [] }, '../utils/shopCalendar.js': { getActiveFestival: () => null }, './liveWeather.js': { getCachedWeather: () => null }, './weatherTheme.js': { resolveWeatherTheme: () => ({}) } };
+    const modules = { './worldMap.js': { getClassQuestProgressData: () => ({ pct: 40 }) }, './guilds.js': { GUILDS: {} }, './heroSkillTree.js': { getActiveSkills: () => [], getHeroTitle: () => '' }, '../utils/shopCalendar.js': { getActiveFestival: () => null }, './liveWeather.js': { getCachedWeather: () => null }, './weatherTheme.js': { resolveWeatherTheme: () => ({}) } };
     const snapshot = (value, id = '') => ({ id, exists: () => Boolean(value), data: () => value });
     const deps = {
         dataPath, db: {}, doc: (_, path, id) => path + '/' + id, collection: (_, path) => path, query: (path, ...constraints) => ({ path, constraints }), where: (key, operator, value) => ({ key, operator, value }),
@@ -33,7 +34,7 @@ function harness({ unavailable = '', owner = 'teacher', changeYear = false } = {
         },
         state: { get: key => values[key], getActiveSchoolYearKey: () => year },
         getDDMMYYYY: d => `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`, getNextLessonDate: () => null, getLeagueAiAudience: () => '10-12 year olds',
-        buildAdventureLogContext, adventureDateKey, collectLearnedToday, buildSchoolCalendar, QUEST_TYPE_LABELS, normalizeQuestType, getISOWeekKey: () => '2026-W40', modules,
+        buildAdventureLogContext, adventureDateKey, collectLearnedToday, gameWinsOn, buildSchoolCalendar, QUEST_TYPE_LABELS, normalizeQuestType, getISOWeekKey: () => '2026-W40', modules,
         console: { warn() {} }
     };
     const source = fs.readFileSync(new URL('../features/adventureLogContext.js', import.meta.url), 'utf8').replace(/^import .*;\r?$/gm, '').replace(/export /g, '').replace(/import\('([^']+)'\)/g, (_, path) => `Promise.resolve(modules[${JSON.stringify(path)}])`);

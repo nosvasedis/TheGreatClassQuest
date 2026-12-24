@@ -507,7 +507,7 @@ function widgets(id, print = false) {
         <div class="loop">
           <article class="step"><div class="n">1</div><h4><i class="fas fa-compass" aria-hidden="true"></i> Orient</h4><p>Follow today’s schedule (or pick a class). Projector Mode is a wallpaper you can open any time during the lesson.</p></article>
           <article class="step"><div class="n">2–3</div><h4><i class="fas fa-star" aria-hidden="true"></i> Teach</h4><p>Award Stars for four life skills. Welcome someone back. Quest Assignment and attendance near the end.</p></article>
-          <article class="step"><div class="n">4–5</div><h4><i class="fas fa-feather-alt" aria-hidden="true"></i> Close</h4><p>Crown Today's Hero picks the Hero of the Day for you, then you write the diary page. On the right week: Quiz, Wheel, or Story Weavers.</p></article>
+          <article class="step"><div class="n">4–5</div><h4><i class="fas fa-feather-alt" aria-hidden="true"></i> Close</h4><p>Crown Today's Hero picks the Hero of the Day for you, then you write the diary page. On the right week: Quiz, Wheel, or a Training Grounds game.</p></article>
         </div>
       </div>
       <div class="panel">
@@ -698,7 +698,7 @@ function headingWidgets(id, lang = 'en', print = false) {
   if (id === 'home') {
     return [
       { match: ['What you see', 'Τι βλέπεις'], html: uiShot('home-tab.png', 'Class Home: the greeting for the time of day, the Bounty button, weather with Quiz of the Week, reminder pills, the Quest Progress road, the class virtue and class photo, Chronicle, and class actions.') },
-      { match: ['Before the lesson', 'Πριν το μάθημα'], html: uiShot('settings-quiz.png', 'Quiz setup in Teacher Settings: class from the header, this week’s unit and words, then Generate. Ready this week — play it on Home.') },
+      { match: ['Before the lesson', 'Πριν το μάθημα'], html: uiShot('settings-quiz.png', 'Quiz setup in Teacher Settings: tap the topics and words on the left, and the ticket on the right shows what the quiz is about.') },
       { match: ['When it appears', 'Όταν εμφανίζεται'], html: uiShot('quiz-of-the-week.png', 'When the quiz is ready, a lit Quiz of the Week ticket appears on the Home weather card: first lesson of the week, during lesson time. After the show it reads See the results.') },
       { match: ['How play feels', 'Πώς παίζεται'], html: `${uiShot('quiz-play-intro.png', 'The quiz stage opens: the questions, the heroes on stage today, the three rules, then Raise the curtain.')}${uiShot('quiz-play-question.png', 'A question in play: the spotlight has passed it to Sofia, the answer already tried is crossed out, and the lights at the top show how each question went.')}${uiShot('quiz-play-results.png', 'The curtain call: the tier medal, first-try accuracy, stars and Team Quest bonus, the stars of the show, Glory for the guilds, any treasure, and a recap of every question.')}` },
       { match: ['Posting a Quest Bounty', 'Quest Bounty'], html: `${uiShot('bounty-poster.png', 'The bounty poster, Star Hunt: pick the quest, the star target (Quick win, Fair fight or Heroic) and the reward. The line at the bottom reads the whole bounty back before you pin it.')}${uiShot('bounty-poster-timer.png', 'Race the Clock: choose 5 to 30 minutes, your own minutes, or Until the bell, and see the time the sand runs out.')}` }
@@ -767,7 +767,10 @@ function headingWidgets(id, lang = 'en', print = false) {
   }
   if (id === 'story-weavers') {
     return [
-      { match: ['What you see', 'Τι βλέπεις'], html: uiShot('story-weavers.png', 'Story Weavers, the Creativity game of the Training Grounds: Current Chronicle, Word of the Day, and Game Master controls. Lock the word, then continue the tale.') }
+      { match: ['The Torn Map (Teamwork)'], html: uiShot('training-map.png', 'The Torn Map: a sea chart in pieces under the moon. Every group holds one scrap of the riddle.') },
+      { match: ['Story Weavers (Creativity)'], html: uiShot('training-story.png', 'Story Weavers: the class storybook lies open in the weaver’s cottage, a picture on the left and the words on the right.') },
+      { match: ['The Round Table (Respect)'], html: uiShot('training-council.png', 'The Round Table: the council meets in a sunlit hall, and every honoured council lights a candle.') },
+      { match: ['The Vanishing Hoard (Focus)'], html: uiShot('training-hoard.png', 'The Vanishing Hoard: the magpie sleeps by the vault door, and every round won lights a rune.') }
     ];
   }
   if (id === 'quest-calendar') {
@@ -790,7 +793,7 @@ function headingWidgets(id, lang = 'en', print = false) {
       { match: ['Family Access'], html: uiShot('settings-family.png', 'Family Access: pick a student; the key tag shows whether a parent login exists. One username and password per child.') },
       { match: ['Adventurer’s Passport', "Adventurer's Passport"], html: uiShot('adventurers-passport.png', 'The Adventurer’s Passport from Edit on the roster: portrait and identity, quest record, Birthday and Nameday stamps, the Hero path visa, and shortcuts to Chronicle, Certificate, Avatar Forge and more.') },
       { match: ['Avatar Forge'], html: uiShot('avatar-forge.png', 'The Avatar Forge (Elite): choose the creature, the colour and the relic, then Strike the Anvil and keep the portrait you like.') },
-      { match: ['Quiz (Elite)', 'Quiz Elite'], html: uiShot('settings-quiz.png', 'Quiz setup: Junior B from the header, this week’s Primary Path unit and words, Generate, and a Ready banner. Play it on Home.') }
+      { match: ['Quiz (Elite)', 'Quiz Elite'], html: uiShot('settings-quiz.png', 'Quiz setup: Junior B from the header, the topics and words you tapped, Generate, and a Ready banner. Play it on Home.') }
     ];
   }
   if (id === 'hero-path') {
@@ -816,9 +819,9 @@ function headingWidgets(id, lang = 'en', print = false) {
   }
   if (id === 'hero-campfire') {
     return [
-      { match: ['When it appears', 'Όταν εμφανίζεται'], html: uiShot('campfire-entry.png', 'Gather at the Campfire on Adventure Log after Hero of the Day. The hearth spans the row; Oaths stays beside it. Not today hides it until tomorrow.') },
-      { match: ['What the class sees', 'Τι βλέπει η τάξη'], html: `${uiShot('campfire-words.png', 'Word Embers: the practised words sit around the fire. Tap one when the class has used it — it flies into the hearth. No book codes or page numbers appear on the projector.')}${uiShot('campfire-scene.png', 'The Oath Circle: three or four children sit with their promise. Tap 🔥 / 🕯️ / 🌙 under each child. The Hero of the Day wears the crown.')}` },
-      { match: ['Ember Oaths'], html: uiShot('ember-oaths.png', 'The Oath Board: one card per child, glowing embers for progress, today’s check-in, and Ready to keep. Choosing ceremony is one tap per child.') }
+      { match: ['When it appears', 'Όταν εμφανίζεται'], html: uiShot('campfire-entry.png', 'Gather at the Campfire on Adventure Log after Hero of the Day. Not today hides it until tomorrow.') },
+      { match: ['What the class sees', 'Τι βλέπει η τάξη'], html: `${uiShot('campfire-words.png', 'Today: a few words hang on pieces of wood. Tap one when the class has used it and it burns in the fire.')}${uiShot('campfire-scene.png', 'Promises: every child with a promise has a seat, and one child at a time is asked. The Hero of the Day wears the crown.')}` },
+      { match: ['Ember Oaths'], html: uiShot('ember-oaths.png', 'Ember Oaths: one lantern per child, and one paper page that shows the next useful step.') }
     ];
   }
   return [];

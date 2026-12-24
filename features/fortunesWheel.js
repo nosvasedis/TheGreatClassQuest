@@ -2165,16 +2165,15 @@ function _applyAvailability(classId, leagueLevel, alreadySpun) {
 }
 
 /**
- * Trial questions from the Grammar Forge for the grammar this class has met in its books
- * (loaded in the background; until then, and for classes with no book plan, the general bank).
+ * Trial questions from the Grammar Forge: the grammar of the quizzes this class has played, then its
+ * league's (loaded in the background; until then, the general bank).
  */
 async function _loadForgeRiddles(classId, leagueLevel) {
     try {
-        const [{ getClassBookPlan }, { BOOK_ATLAS }, forge] = await Promise.all([
-            import('./bookProgress.js'), import('./bookAtlas.data.mjs'), import('./grammarForge/index.mjs')]);
+        const [{ loadClassMet }, forge] = await Promise.all([import('./classWordsSource.js'), import('./grammarForge/index.mjs')]);
         const band = challengeBand(leagueLevel);
-        const { recent, covered } = forge.classGrammarLines(getClassBookPlan(classId), BOOK_ATLAS);
-        // the newest units' grammar twice over, so it comes up most
+        const { recent, covered } = (await loadClassMet(classId)).grammar;
+        // the grammar of its last quizzes twice over, so it comes up most
         const riddles = band === 'e' ? forge.forgeRiddles([], 'e')
             : [...forge.forgeRiddles(recent, band), ...forge.forgeRiddles(recent, band), ...forge.forgeRiddles(covered, band)];
         if (_wheelState.classId === classId) _wheelState.forgeRiddles = riddles;

@@ -60,8 +60,8 @@ Buttons at the foot of each page:
 
 When you choose **Auto**, the Chronicler first gathers a dated picture of the class’s day, including things from tabs you did not open. It sorts that picture into two piles:
 
-- **What happened today** (always on the page): the stars and the actions you recognised, grouped by the virtue you actually gave (it never mentions a virtue nobody received today), Hero’s Boon and Teacher Boon, tests and dictations recorded today (the topic only: no marks, no counts), Quiz of the Week played today, Story Weavers lines, Bounties posted or won, Fortune’s Wheel, Market items, Special Quests running or finished today, a birthday or nameday today, coming back from a holiday, the homework you set today, and the Hero Campfire and Ember Oaths **only if the Campfire was actually finished today**.
-- **Background** (used only when it adds something): the unit the class is working through (its theme and words, never claimed as today’s pages), who was missing, the Team Quest journey in plain words (the realm the class is in, how far along the road it is, the next realm, and whether it truly finished this month; the diary uses the same monthly goal as the Team Quest tab and Home, and never claims a finish or an arrival that did not happen), Hero Paths and Familiars, coming days (holidays, tests, Special Quests, birthdays in the next **14 days**) for the closing line, any Festival Stall season, the classroom sky, and recent diary pages so the wording stays fresh.
+- **What happened today** (always on the page): the stars and the actions you recognised, grouped by the virtue you actually gave (it never mentions a virtue nobody received today), Hero’s Boon and Teacher Boon, tests and dictations recorded today (the topic only: no marks, no counts), Quiz of the Week played today, what the class did in the Training Grounds games, Bounties posted or won, Fortune’s Wheel, Market items, Special Quests running or finished today, a birthday or nameday today, coming back from a holiday, the homework you set today, and the Hero Campfire and Ember Oaths **only if the Campfire was actually finished today**.
+- **Background** (used only when it adds something): who was missing, the Team Quest journey in plain words (the realm the class is in, how far along the road it is, the next realm, and whether it truly finished this month; the diary uses the same monthly goal as the Team Quest tab and Home, and never claims a finish or an arrival that did not happen), Hero Paths and Familiars, coming days (holidays, tests, Special Quests, birthdays in the next **14 days**) for the closing line, any Festival Stall season, the classroom sky, and recent diary pages so the wording stays fresh.
 
 **Every page is one short paragraph**, short enough to read aloud together. Its length and its English follow the class:
 
@@ -102,7 +102,7 @@ Picture changes apply with **Save changes**. **Cancel** leaves the saved picture
 Every entry records **What we learned today** automatically. You never have to type it. The app gathers it from what the class actually did that day:
 
 - **Quiz of the Week** played today: its topics and any vocabulary keywords
-- **Story Weavers** updated today: the Word of the Day
+- **Training Grounds** today: what the class did in the game it won (the riddle, the Word of the Day, the question, the treasures)
 - **Special Quests** held today: the quest and its prompt (Vocabulary Vault words become target words)
 - **Scholar's Scroll** trials logged today: the test or dictation titles, plus a scheduled test today
 - **Quest Assignment** saved today: the next quest
@@ -177,13 +177,7 @@ Opens the **Quest Board**, the village notice board under its tiled roof. Everyt
 
 Saving can sync a homework line into the **Family Portal** so parents see the same quest without seeing your private notes.
 
-**Book recognition (Pro).** As you type, a small chip under the text recognises the book, its **part** (Student’s Book, Activity book, Companion / Language booster, Grammar book, Test book, Reader), the unit and the pages. It understands lines such as `PP2 un.4 pp.78-80`, `SB p.42, GB unit 5`, `PP2 activity book p.15`, `yeti 2 language booster p.108`, `CU B1 u.2 p.17`, `σελ. 110-112` or `Yeti 2 unit 13`. This only tells the **Hero Campfire** what the children practised; it never changes the homework that families see.
-
-- **Confirming.** Tap **Yes, that’s it**, or **Another book…** and add a short theme. When the app is not sure, it asks “Is this the right lesson?” in amber.
-- **More than one book or part.** A class may use several books, or several parts of one book, on the same day. Each part you name becomes its own lesson with its own pages, however you join them: `SB p.42, AB p.30`, `SB p.42 and AB p.30`, `Pupil's Book p.42 & Activity Book p.30`, `SB/AB unit 5`, `βιβλίο μαθητή σελ. 42 και ασκήσεις σελ. 30`, or on separate lines. Short names work too (`Student p.42`, `Activity p.30`, `Language p.20`). A part without a book name belongs to the book named beside it (`PP1 SB p.42, AB p.20` is all Primary Path 1). Parts joined without numbers share the unit (`Student's Book and Activity Book unit 5`). The Student’s / Pupil’s Book always leads; an activity book never takes its place. **Choose the books** opens a row per part (Book, Part, Unit, Pages) with **＋ Add another book**. Every coursebook offers the Student’s Book, Activity book, Companion / Language booster, Test book and Reader, even where the app has no page list for that part.
-- **Unit and Pages fill each other.** Where the app has a page list for that part (the Student’s Book, Activity book and Language booster of the books it knows, and the grammar books), typing a unit fills that part’s pages and typing a page fills its unit. Changing the part or the book keeps your unit and shows the new part’s pages, or re-finds the unit from pages you typed yourself. Pages the app filled are cleared when they no longer fit, never left over from another part. Where there is no page list, a note says so and you type both.
-- **Senior courses.** Choosing a unit shows its **Vocabulary pages** as chips. Tap the page set you actually taught, so the Campfire uses just those words. Junior courses are taught as one whole lesson, so they need no narrowing.
-- **Shortcuts.** A line with only a page or a part (`p.40`, `G.B. unit 5`) uses the class’s current book. Words written after `words:`, `φωτοτυπία:`, `worksheet:` or `elab:` are kept as the homework words, even when the book is unsure.
+Your homework stays exactly as you typed it. The app does not read books, units or pages out of it.
 
 Use it every lesson if you can. Continuity is the hidden curriculum.
 

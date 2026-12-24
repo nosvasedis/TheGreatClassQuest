@@ -91,7 +91,7 @@ On **Elite**, **Ask the Oracle** writes a short citation from the child's month 
 
 ## How this feeds the rest of the Quest
 
-Hero’s Challenge **shows** the stars given through Award Stars, Welcome Back, boons, Starfall, Story Weavers, the Quiz and the Teacher Boon. It does not add a second kind of score.
+Hero’s Challenge **shows** the stars given through Award Stars, Welcome Back, boons, Starfall, the Training Grounds, the Quiz and the Teacher Boon. It does not add a second kind of score.
 
 Familiar growth and Hero Path auras **show** here so that identity is public and kind — a glowing ring means “this hero has walked far in their chosen virtue,” not “this child is better at English than you.”
 

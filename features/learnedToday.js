@@ -1,11 +1,12 @@
 // /features/learnedToday.js — gathers "What we learned today" for the Adventure Log automatically.
-// Reads what the class actually did today (Quiz of the Week, Story Weavers, Special Quests,
+// Reads what the class actually did today (Quiz of the Week, the four Training Grounds games, Special Quests,
 // Scholar's Scroll, Quest Assignment). The pure shaping lives in learnedTodayCore.mjs.
 import { db, doc, getDoc } from '../firebase.js';
 import * as state from '../state.js';
 import * as utils from '../utils.js';
 import { canUseFeature } from '../utils/subscription.js';
 import { applyLearnedTodayEdits, collectLearnedToday, LEARNED_TODAY_SOURCES } from './learnedTodayCore.mjs';
+import { gameWinsOn } from './trainingGroundsCore.mjs';
 import { isSpecialQuestType, normalizeQuestType, QUEST_TYPE_LABELS } from './specialQuestEngine.js';
 import { PUBLIC_DATA_PATH } from '../utils/tenant.mjs';
 
@@ -43,7 +44,7 @@ async function readStoryInput(classId, today) {
     if (!canUseFeature('storyWeavers')) return null;
     let story = state.get('currentStoryData')?.[classId] || null;
     if (!story) {
-        // Story data is only live while Story Weavers is open; read it once otherwise.
+        // Story data is only live while the Training Grounds are open; read it once otherwise.
         try {
             const snap = await getDoc(doc(db, `${PUBLIC_DATA_PATH}/story_data`, classId));
             story = snap.exists() ? snap.data() : null;
@@ -57,6 +58,13 @@ async function readStoryInput(classId, today) {
         sentence: story.currentSentence || '',
         updatedToday: isSameDay(toDate(story.updatedAt), today)
     };
+}
+
+/** Today's wins in the Torn Map, the Round Table and the Vanishing Hoard. */
+function readGameInputs(classId, todayStr) {
+    if (!canUseFeature('storyWeavers')) return [];
+    const cls = (state.get('allSchoolClasses') || []).find((c) => c.id === classId) || (state.get('allTeachersClasses') || []).find((c) => c.id === classId);
+    return gameWinsOn(cls, (date) => utils.datesMatch(date, todayStr));
 }
 
 function readQuestInputs(classId, todayStr) {
@@ -111,6 +119,7 @@ export async function gatherLearnedToday(classId) {
         return collectLearnedToday({
             quiz,
             story,
+            games: readGameInputs(classId, todayStr),
             quests: readQuestInputs(classId, todayStr),
             trials: readTrialInputs(classId, todayStr),
             assignment: readAssignmentInput(classId, todayStr)

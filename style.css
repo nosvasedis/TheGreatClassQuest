@@ -91,11 +91,10 @@
 /* 11c. Fortune's Wheel modal */
 /* styles/fortunes_wheel.css loads with the module that draws it (lazy, not first paint) */
 
-/* 12. Diary/adventure log pages, story-weaver styles, quest avatar tooltip */
+/* 12. Diary/adventure log pages, quest avatar tooltip */
 @import url('./styles/diary_log.css');
 
-/* 13. Story Weavers panel, storybook archive */
-/* styles/story.css loads with the Story Weavers modules (features/storyWeaver.js, storyReader.js, trainingGrounds.js) (lazy, not first paint) */
+/* 13. Training Grounds: styles/training_grounds.css, training_*.css and story*.css load with features/trainingGrounds.js, storyWeaver.js and storyReader.js (lazy, not first paint) */
 
 /* 14. Loading screen star pulse, spinning rings */
 @import url('./styles/loading.css');

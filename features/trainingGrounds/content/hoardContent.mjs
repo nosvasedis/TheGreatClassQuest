@@ -135,11 +135,11 @@ export const HOARD_RULES = Object.freeze({
 });
 
 /**
- * Round types. vanish: the dragon steals some treasure. intruder: a new treasure sneaks in.
+ * Round types. vanish: the magpie steals some treasure. intruder: a new treasure sneaks in.
  * moved: two treasures swap places. `from` is the first league index that plays it.
  */
 export const HOARD_MODES = Object.freeze({
-    vanish: Object.freeze({ id: 'vanish', label: 'What vanished?', icon: 'fa-dragon', from: 0 }),
+    vanish: Object.freeze({ id: 'vanish', label: 'What vanished?', icon: 'fa-feather', from: 0 }),
     intruder: Object.freeze({ id: 'intruder', label: 'Who sneaked in?', icon: 'fa-user-ninja', from: 0 }),
     moved: Object.freeze({ id: 'moved', label: 'What moved?', icon: 'fa-right-left', from: 2 })
 });
@@ -152,7 +152,7 @@ export const HOARD_FRAMES = Object.freeze({
         moved: ['The … moved!', 'Look at the …!']
     },
     juniorA: {
-        vanish: ['Where is the …? It isn’t here!', 'The dragon has got the …!'],
+        vanish: ['Where is the …? It isn’t here!', 'The magpie has got the …!'],
         intruder: ['There is a new … in the hoard!', 'Look! It’s a …!'],
         moved: ['The … and the … are in a new place.', 'The … is next to the … now.']
     },
@@ -162,23 +162,23 @@ export const HOARD_FRAMES = Object.freeze({
         moved: ['The … was next to the …', 'The … and the … swapped places.']
     },
     a: {
-        vanish: ['The dragon took the …', 'I remember the … It isn’t there now.'],
-        intruder: ['The … wasn’t there before. It sneaked in!', 'The dragon brought a …'],
-        moved: ['The … moved. It was on the left / right.', 'The dragon swapped the … and the …']
+        vanish: ['The magpie took the …', 'I remember the … It isn’t there now.'],
+        intruder: ['The … wasn’t there before. It sneaked in!', 'The magpie brought a …'],
+        moved: ['The … moved. It was on the left / right.', 'The magpie swapped the … and the …']
     },
     b: {
-        vanish: ['While we were watching, the dragon took the …', 'I think the … is missing because…'],
+        vanish: ['While we were watching, the magpie took the …', 'I think the … is missing because…'],
         intruder: ['While we were blinking, a … sneaked in.', 'I’m sure there wasn’t a … before.'],
         moved: ['The … was next to the … when we looked.', 'The … used to be in the top / bottom row.']
     },
     c: {
-        vanish: ['The dragon has taken the …', 'I’ve looked twice: the … has vanished.'],
+        vanish: ['The magpie has taken the …', 'I’ve looked twice: the … has vanished.'],
         intruder: ['Someone has added a …', 'The … has appeared out of nowhere.'],
         moved: ['The … and the … have swapped places.', 'The … has moved from … to …']
     },
     d: {
-        vanish: ['The … has been stolen.', 'The dragon must have taken the …'],
+        vanish: ['The … has been stolen.', 'The magpie must have taken the …'],
         intruder: ['A … has been slipped into the hoard.', 'The … can’t have been there before.'],
-        moved: ['The … had been next to the … before the dragon came.', 'The … and the … must have been swapped.']
+        moved: ['The … had been next to the … before the magpie came.', 'The … and the … must have been swapped.']
     }
 });

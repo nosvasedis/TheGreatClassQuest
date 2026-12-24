@@ -10,6 +10,7 @@ import {
     pickLeagueStoryWords, drawSpark, drawSparkCard, drawTwist, sparkDecks, sparkOpening
 } from './trainingGrounds/content/storyContent.mjs';
 import { storySparkHtml, storyTwistHtml } from './storyWeaverView.js';
+import { storyPicture } from './trainingGrounds/content/storyPictures.mjs';
 
 function storyWeaverClassId() {
     return state.get('globalSelectedClassId') || '';
@@ -199,7 +200,7 @@ export function ensureStoryHelperListeners({ openStoryInputModal } = {}) {
 
 /** Three Lucky Dip words for the class's league: a noun, a verb and an adjective. */
 export function pickLuckyWords(league, { exclude = [] } = {}) {
-    return pickLeagueStoryWords(league, { exclude });
+    return pickLeagueStoryWords(league, { exclude }).map((choice) => ({ ...choice, picture: storyPicture(league, choice.word) }));
 }
 
 const SPARK_KEY = 'gcq_sw_spark_';
@@ -241,6 +242,7 @@ export function renderStorySpark(classId, pageCount = 0) {
             const decks = sparkDecks(league).filter((d) => d !== 'genre' || spark.genre);
             sparkEl.innerHTML = storySparkHtml({
                 spark, decks,
+                pictures: Object.fromEntries(decks.map((deck) => [deck, storyPicture(league, spark[deck])])),
                 opening: sparkOpening(league, spark),
                 wordLocked: !document.getElementById('story-weavers-lock-in-btn')?.disabled
             });
@@ -268,9 +270,9 @@ export function renderRevealPrompts(classId) {
     }
     const prompts = getDialogicPrompts(classData.questLevel, { word: story.currentWord || '' });
     list.innerHTML = prompts.map((prompt) => `
-        <div class="sw-reveal-prompt sw-reveal-prompt--${prompt.type}">
-            <span class="sw-reveal-prompt-kind"><span aria-hidden="true">${prompt.icon}</span> ${escapeHtml(prompt.label)}</span>
-            <p class="sw-reveal-prompt-text">${escapeHtml(prompt.text)}</p>
+        <div class="sw-talk__card sw-talk__card--${prompt.type}">
+            <span class="sw-talk__kind"><span aria-hidden="true">${prompt.icon}</span> ${escapeHtml(prompt.label)}</span>
+            <p class="sw-talk__text">${escapeHtml(prompt.text)}</p>
         </div>`).join('');
     panel.classList.remove('hidden');
 }

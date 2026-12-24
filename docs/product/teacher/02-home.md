@@ -43,7 +43,7 @@ You are looking at **this group**:
 - **Reminder pills** along the top: birthdays, namedays, scheduled tests, a glowing **Ceremony of the Month** waiting to be run (never for August — school is closed), active bounty, Pathfinder bonus, and similar “do this today” notes
 - **Quest progress**: this class’s monthly stars versus the Team Quest goal (the goal already allows for holidays and cancelled lessons), drawn as a road through the four Team Quest realms (Bronze Meadows, Silver Peaks, Golden Citadel, Crystal Realm) to the goal flag. The class emblem stands where the class is now, realms already reached light up, and a line says how many stars remain to the next realm. Any Pathfinder bonus is counted and shown under the goal.
 - **Class virtue and class photo**: a crest for the virtue that has earned the class the most stars (or **Ready to Quest!** before the first stars), a ribbon showing how the stars split between virtues, and every hero standing on the meadow for a class photo. Hover a hero for their first name and stars this month; tap to open their Hero Stage. A small arrow marks a Hero Path skill waiting, and a gold star marks who has the most stars this month.
-- **The Chronicle** — latest homework, Story Weavers line, or Adventure Log sentence
+- **The Chronicle** — latest homework, Training Grounds wins, or Adventure Log sentence
 - **Class actions** — the same launcher tiles as Global Tools, for this class only and never a repeat of the bottom bar: **Roll Call** (shows who is away today), **Team Maker** (shows today's teams, or how many are here to split), **Fair Picker** (shows how many are still waiting for a turn this round), **Hero Duels** (a projector game where heroes face off a few at a time; not on the phone's home, but the Wand can run it), **Class Roster** (heroes, stars and Gold), **Class Report** (AI progress report), **Edit Class** and **Prodigies** (past Prodigies of the Month). In the last week of the month **Teacher Boon** comes first and shows who received it.
 - **Quiz of the Week** on the weather card when the class is eligible (Elite)
 
@@ -125,17 +125,19 @@ Quiz of the Week is a **live game-show review**, not a paper test. It does not r
 The page opens on a **This week** ticket: where the quiz stands (Plan, Create, Check, Play), the class's next lesson, and the one button that matters now (**Check & approve**, **Open the quiz show** or **See the results**). Below it is the plan, which folds away once questions exist (**Change the plan** opens it) and locks once the quiz has been played.
 
 1. Select the class in the header.
-2. Part 1, **What should it cover?**, has three ways in. The app remembers which one you used for each class.
-   - **Since the last quiz.** If you have been saving Quest Assignments for this class, this shows **this week’s lessons**: the units, grammar and words practised since the last finished Quiz of the Week (or last week, if this class has never played). It is greyed out when nothing is saved yet.
-   - **Choose book pages.** Pick a book (the class's own books come first), its part (Student's Book, Workbook…), a unit and/or pages, for example `50-70`. A unit fills in its pages; pages find their own unit. **Add another book** takes up to three books, for example the course book and the grammar book. The quiz is written from exactly those pages.
-   - **Describe it.** Type what the quiz should cover in your own words, for example "animals, can / can't, was / were". This box is needed in this mode. Topic chips are optional extras.
-   With lessons or book pages, the units, grammar and words appear in a box below: untick a word to drop it, and the AI keeps to the rest. For the grammar, the **Grammar Forge** gives the AI the rule as the class learns it, model sentences at the class's level and the mistakes Greek-speaking children really make (used as wrong answers); a question whose "right" answer is one of those mistakes is thrown away.
-3. Part 2: choose **Mix**, **Vocabulary** or **Grammar**. The **note for the quiz writer** is always optional, for example "keep sentences short".
-4. The number of questions scales with class size (about three-quarters of the roster, at least 5, at most 15). The line beside **Create the quiz** shows how many of each kind of question the class will get (see **Four kinds of question** below).
-5. You can reset and generate again if the set is wrong for this week.
-6. **Before it goes live** (part 3, both off unless you tick them; the app remembers your choice per class):
-   - **Let me check the questions first.** The quiz waits as **In review** and the play button stays hidden until you press **Approve & make live**. In the review window you can edit any question, its four answers, the correct answer and the short explanation, or delete a question (a quiz keeps at least 3). A Listen and choose question also shows the words the class will hear, which you can change and play with the speaker button; a Fix the sentence question shows the sentence with the mistake. A quiz that is already ready can also be opened with **Review & edit questions** at any time before it is played.
-   - **Bring back questions they missed.** The app lists every question from the last finished quiz that was wrong on the first try or skipped, with the answer most children chose. Tick the ones to return: they take the first places in the new quiz (their answers are shuffled), and the AI writes only the rest. A question comes back as the same kind, pictures included. This is spaced review of real weak spots.
+2. On the left, tap what the class has been learning:
+   - **What has the class been learning?** Word topics for the class's league, such as animals or food. Tap one or more.
+   - **Words you met together.** Words from your Story Weavers stories, Words of the Day and earlier quizzes. **Take all** picks them together. The shelf appears when the app has some.
+   - **Grammar.** Only if you want it. The grammar of the league comes first; **Earlier grammar** opens the rest.
+   - **Your own words.** Type or paste them, with commas between. This is the place for the words of your coursebook: the app does not know which page you taught, so you tell it.
+   - **A note for the quiz writer.** Always optional, for example "Keep the sentences short".
+   - **Bring back questions they missed.** Lists the questions of the last finished quiz that were wrong on the first try or skipped. Tick the ones to return: they come first, with the answers shuffled, and the AI writes only the rest. A question comes back as the same kind, pictures included.
+3. The ticket on the right, **This quiz is about**, shows everything you chose, in one place. Choose **Mix**, **Vocabulary** or **Grammar** there.
+4. **I check the questions first.** When it is on, the quiz waits as **In review** and the play button stays hidden until you approve it. In the check window you can edit any question, its four answers, the correct answer and the short explanation, or delete a question (a quiz keeps at least 3). A Listen and choose question also shows the words the class will hear; a Fix the sentence question shows the sentence with the mistake. A quiz that is already ready can also be opened for editing at any time before it is played.
+5. Press the gold button to make the quiz. The number of questions follows the class size (about three-quarters of the roster, at least 5, at most 15).
+6. You can reset and make it again if the set is wrong for this week.
+
+For grammar, the **Grammar Forge** gives the AI the rule at the class's level, model sentences and the mistakes Greek-speaking children really make (used as wrong answers). A question whose "right" answer is one of those mistakes is thrown away.
 
 ### Four kinds of question
 
@@ -201,7 +203,7 @@ Configure in Settings; **play on Home**. Do not hunt for a Quiz tab in the cloud
 
 ## How this feeds the rest of the Quest
 
-Home does not award stars itself. It **points** you: Award Stars, Adventure Log, Scholar’s Scroll, Calendar, Story Weavers, ceremonies. Quiz rewards *do* add stars, Gold, Team Quest bonus and Glory, so they count for real. They just do not replace the four virtues on Award Stars.
+Home does not award stars itself. It **points** you: Award Stars, Adventure Log, Scholar’s Scroll, Calendar, Training Grounds, ceremonies. Quiz rewards *do* add stars, Gold, Team Quest bonus and Glory, so they count for real. They just do not replace the four virtues on Award Stars.
 
 ## Plan notes
 

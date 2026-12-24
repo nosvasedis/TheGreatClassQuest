@@ -34,7 +34,9 @@ test('the page thread ends with a bead for the next page', () => {
     assert.equal((html.match(/data-page-index=/g) || []).length, 2);
     assert.match(html, /data-page-next="1"[\s\S]*Write page 3/);
     assert.match(html, /sw-bead is-active[^"]*" role="listitem" data-page-index="1"/);
-    assert.match(milestoneHtml(1), /One more page/);
+    assert.match(milestoneHtml(1), /One more day with a new page/);
+    assert.doesNotMatch(milestoneHtml(1), /knot is tied/);
+    assert.match(milestoneHtml(1, { countedToday: true }), /Today’s knot is tied/);
 });
 
 test('Lucky dip draws distinct bank words for the league', () => {

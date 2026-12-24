@@ -26,7 +26,7 @@ export const readingFor = (league) => DIARY_READING[league] || DIARY_READING.B;
 /** How much each kind of moment matters to a class, before the day's details are looked at. */
 const WEIGHT = {
     ceremonies: 95, realmArrival: 92, occasions: 80, quiz: 78, campfire: 76, calendar: 74, assessments: 66, bounties: 64,
-    training: 63, stories: 62, wheel: 58, starfall: 57, virtues: 55, holidays: 52, learning: 50, heroSeals: 48, homework: 40, market: 34
+    training: 63, stories: 63, wheel: 58, starfall: 57, virtues: 55, holidays: 52, learning: 50, heroSeals: 48, homework: 40, market: 34
 };
 
 /** Today's sections, most important first: [{ key, score }]. Ties keep one fixed order. */

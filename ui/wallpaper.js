@@ -85,7 +85,6 @@ import {
     getSchoolUpcomingEventCard,
     getSeasonalCard,
     getSpecificLogCard,
-    getStoryCard,
     getStudentFunFactCard,
     getStudentSpotlightCard,
     getTeacherShoutoutCard,
@@ -120,7 +119,6 @@ const CARD_FEATURE_REQUIREMENTS = {
     class_test_luck: 'scholarScroll',
     upcoming_test_countdown: 'scholarScroll',
     guild_leaderboard: 'guilds',
-    story_sentence: 'storyWeavers',
     class_familiar_parade: 'familiars',
     class_familiar_hatch_watch: 'familiars',
     school_adventure_count: 'adventureLog',
@@ -1103,7 +1101,7 @@ function getCooldownForType(type) {
     if (type.startsWith('ai_') || type === 'motivation_poster') {
         return 10 * 60 * 1000;
     }
-    if (type === 'story_sentence' || type === 'story_image' || type.startsWith('recent_award') || type.startsWith('log') || type.includes('bounty')) {
+    if (type === 'tg_last_win' || type.startsWith('recent_award') || type.startsWith('log') || type.includes('bounty')) {
         return 20 * 60 * 1000;
     }
     return 15 * 60 * 1000;
@@ -1514,7 +1512,7 @@ function buildDeckList(classId, capabilities = getWallpaperCapabilities(), { ign
     // --- 2. THE CLASS-SPECIFIC POOL ---
     const classPool = [
         'class_quest', 'treasury_class', 'streak', 'timekeeper',
-        'story_sentence', 'class_bounty', 'next_lesson',
+        'class_bounty', 'next_lesson',
         'attendance_summary', 'absent_heroes', 'mindfulness',
         'quest_map_position', 'class_rank_vs_school', 'class_gold_ranking',
         'reigning_hero_spotlight', 'lesson_milestone',
@@ -1699,7 +1697,6 @@ async function hydrateCard(type, classId, capabilities = getWallpaperCapabilitie
             case 'treasury_class': content = getTreasuryCard(classId); break;
             case 'streak': content = getAttendanceStreakCard(classId); break;
             case 'timekeeper': content = getTimekeeperCard(classId); break;
-            case 'story_sentence': content = getStoryCard(classId); break;
             case 'class_bounty': content = getClassBountyCard(classId); break;
             case 'attendance_summary': content = getClassAttendanceCard(classId); break;
             case 'absent_heroes': content = getAbsentHeroesCard(classId); break;

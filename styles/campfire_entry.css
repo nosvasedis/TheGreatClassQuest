@@ -3,131 +3,80 @@
 .campfire-entry{grid-column:1/-1;display:flex;min-width:0}
 .campfire-entry:not(.campfire-entry--home)>*{flex:1}
 .campfire-entry--class{display:contents}
-.campfire-oaths-badge{margin-left:.35rem;padding:.1rem .55rem;border-radius:999px;background:#fff;color:#be123c;font-family:var(--gcq-font-body);font-size:.72rem;font-weight:800;text-shadow:none;animation:campfire-badge 1.8s ease-in-out infinite}
+.campfire-oaths-badge{margin-left:.35rem;padding:.1rem .55rem;border-radius:999px;background:#fff;color:#be123c;font-family:var(--gcq-font-body);font-size:.8rem;font-weight:800;text-shadow:none;animation:campfire-badge 1.8s ease-in-out infinite}
 .campfire-class-oaths .campfire-oaths-badge{background:#f97316;color:#fff}
 
-/* ---------- Shared: the hearth medallion (ember disc, glow, flame, crossed logs) ---------- */
-.campfire-medallion{position:relative;flex:none;display:grid;place-items:end center;border-radius:50%;
-  background:radial-gradient(circle at 50% 84%,rgba(255,180,92,.62),transparent 58%),radial-gradient(circle at 50% 38%,#3d2140,#1a1024 76%);
-  box-shadow:0 0 0 2px rgba(251,191,36,.72),0 0 0 5px rgba(251,191,36,.13),0 0 22px rgba(249,115,22,.55),inset 0 -6px 10px rgba(0,0,0,.38);
-  transition:box-shadow .3s}
-.campfire-medallion__halo{position:absolute;inset:20% 18% 6%;border-radius:50%;background:radial-gradient(circle,rgba(255,200,110,.8),transparent 70%);filter:blur(4px);animation:campfire-breath 2.8s ease-in-out infinite}
-.campfire-medallion .campfire-flame{position:relative;width:46%;height:60%;margin-bottom:22%;overflow:visible;filter:drop-shadow(0 0 6px #ffab55cc);transform-origin:50% 100%}
-.campfire-medallion__logs{position:absolute;bottom:16%;left:50%;width:58%;height:13%;transform:translateX(-50%);
-  background:linear-gradient(10deg,transparent 38%,#7a5240 38% 68%,transparent 68%),linear-gradient(-10deg,transparent 38%,#a0704f 38% 68%,transparent 68%)}
-.campfire-flame{overflow:visible;transform-origin:50% 100%}
-.campfire-flame__outer{transform-origin:50% 100%;animation:campfire-lick 1.3s ease-in-out infinite}
-.campfire-flame__mid{transform-origin:50% 100%;animation:campfire-lick 1.7s ease-in-out infinite reverse}
-.campfire-flame__core{transform-origin:50% 100%;animation:campfire-lick 2.1s ease-in-out infinite}
-
-/* ---------- Adventure Log: the lit hearth, a little night scene under Log / Hall of Heroes ---------- */
-.campfire-hearth{position:relative;flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:.65rem;padding:.6rem .95rem .6rem .6rem;border-radius:1.15rem;isolation:isolate;color:#fff1d2;
-  background:linear-gradient(135deg,#1b1530 0%,#2b1a3c 42%,#4c1d2f 74%,#7a2a12 100%);
-  border:1px solid rgba(251,191,36,.5);border-bottom:3px solid #2a0f1c;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 30px -16px rgba(76,29,47,.85),0 0 0 4px rgba(251,191,36,.08)}
-.campfire-hearth__sky{position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden;pointer-events:none;
-  background:radial-gradient(55% 150% at 6% 100%,rgba(249,115,22,.55),transparent 62%),radial-gradient(50% 120% at 100% 0%,rgba(129,140,248,.22),transparent 65%)}
-.campfire-hearth__stars{position:absolute;inset:0;opacity:.8;animation:campfire-twinkle 4.5s ease-in-out infinite;
-  background-image:radial-gradient(1px 1px at 22% 20%,#fff 50%,transparent),radial-gradient(1px 1px at 36% 10%,#ffffffb0 50%,transparent),radial-gradient(1.5px 1.5px at 51% 26%,#fff 50%,transparent),radial-gradient(1px 1px at 61% 12%,#ffffffa0 50%,transparent),radial-gradient(1px 1px at 72% 30%,#ffffffc0 50%,transparent),radial-gradient(1.3px 1.3px at 84% 14%,#fff 50%,transparent),radial-gradient(1px 1px at 94% 40%,#ffffff90 50%,transparent),radial-gradient(1px 1px at 43% 48%,#ffffff60 50%,transparent)}
-.campfire-hearth__hills{position:absolute;left:-4%;right:-4%;bottom:-2px;height:38%;opacity:.7;
-  background:radial-gradient(45% 100% at 32% 100%,#170b1b 62%,transparent 63%),radial-gradient(50% 85% at 82% 100%,#1f0e21 62%,transparent 63%)}
-.campfire-chip{flex:1;min-width:0;display:flex;align-items:center;gap:.9rem;padding:.15rem .25rem .15rem .1rem;border:0;border-radius:.9rem;background:transparent;color:inherit;text-align:left;cursor:pointer}
-.campfire-chip:disabled{opacity:.7;cursor:wait}
-.campfire-hearth button:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
-.campfire-chip__hearth{width:3.3rem;height:3.3rem}
-.campfire-chip:hover .campfire-chip__hearth{box-shadow:0 0 0 2px #fbbf24,0 0 0 6px rgba(251,191,36,.2),0 0 30px rgba(249,115,22,.8),inset 0 -6px 10px rgba(0,0,0,.38)}
+/* ---------- The hearth: a little camp at night, framed in warm wood like the rest of the diary ---------- */
+.campfire-hearth{position:relative;isolation:isolate;display:flex;min-width:0;min-height:5.6rem;border-radius:1.4rem;color:#fff1d3;background:linear-gradient(#141b52,#47408f 62%,#8a5a94);box-shadow:inset 0 0 0 2px #ffd9a055,0 0 0 3px #b4662f,0 6px 0 3px #6e3423}
+.campfire-camp{position:absolute;inset:0;z-index:-1;width:100%;height:100%;border-radius:inherit}
+.campfire-flame{transform-box:fill-box;transform-origin:50% 100%;animation:campfire-lick 1.9s ease-in-out infinite}
+.campfire-lit{animation:campfire-breath 2.8s ease-in-out infinite}
+.campfire-chip{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:1rem;padding:.7rem 1.2rem .7rem 9.6rem;border:0;border-radius:inherit;background:none;color:inherit;text-align:left;cursor:pointer}
+.campfire-chip:disabled{cursor:wait}
+.campfire-hearth button:focus-visible{outline:3px solid #fbbf24;outline-offset:4px}
 .campfire-chip__text{flex:1;min-width:0;display:flex;flex-direction:column;gap:.1rem}
-.campfire-chip__eyebrow{font-size:.6rem;font-weight:800;letter-spacing:.17em;text-transform:uppercase;color:#fcd34d}
-.campfire-chip strong{font-family:var(--gcq-font-title);font-weight:400;font-size:1.2rem;line-height:1.1;letter-spacing:.01em;color:#fff4dc;
-  text-shadow:0 1px 2px rgba(0,0,0,.35),0 0 16px rgba(255,180,92,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.campfire-chip small{font-size:.74rem;font-weight:600;color:#f1d9b5;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.campfire-chip__cta{flex:none;display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .9rem;border-radius:999px;
-  background:linear-gradient(135deg,#fde68a 0%,#fbbf24 45%,#f97316 100%);color:#431407;font-family:'Fredoka','Fredoka One',sans-serif;font-weight:700;font-size:.88rem;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 16px -6px rgba(249,115,22,.9);transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .25s}
-.campfire-chip__cta i{font-size:.72rem;transition:transform .25s}
-.campfire-chip:hover .campfire-chip__cta{transform:translateY(-1px) scale(1.04);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 9px 22px -6px #f97316}
-.campfire-chip:hover .campfire-chip__cta .fa-arrow-right{transform:translateX(3px)}
-/* "Not today": a small paper-white disc pinned to the hearth's top-right corner */
-.campfire-later{position:absolute;top:-.55rem;right:-.55rem;z-index:3;display:grid;place-items:center;width:1.5rem;height:1.5rem;padding:0;border-radius:50%;cursor:pointer;
-  border:1px solid rgba(124,45,18,.22);background:#fffaf0;color:#9a3412;font-size:.66rem;box-shadow:0 3px 8px -2px rgba(60,20,10,.45);
-  transition:transform .25s cubic-bezier(.34,1.56,.64,1),color .2s,background .2s}
-.campfire-later:hover{transform:rotate(90deg) scale(1.08);background:#fff;color:#be123c}
-.campfire-hearth.is-igniting{animation:campfire-ignite .9s cubic-bezier(.2,.8,.3,1.2) both}
-.campfire-chip__sparks{position:absolute;left:2.25rem;bottom:2.5rem;pointer-events:none;z-index:2}
-.campfire-chip__sparks i{position:absolute;width:4px;height:4px;border-radius:50%;background:#ffe3a0;box-shadow:0 0 6px #ffb45c;opacity:0;animation:campfire-spark 1.2s ease-out forwards;animation-delay:calc(var(--i) * 45ms);--a:calc(var(--i) * 30deg)}
-.campfire-hearth.is-held{background:linear-gradient(135deg,#1e1b2e 0%,#2c2640 60%,#3b2f3f 100%);border-color:rgba(156,132,99,.55);border-bottom-color:#15121f;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 26px -16px rgba(30,27,46,.8)}
-.campfire-hearth.is-held .campfire-hearth__sky{background:radial-gradient(55% 150% at 6% 100%,rgba(249,115,22,.16),transparent 62%)}
-.campfire-hearth.is-held .campfire-medallion{box-shadow:0 0 0 2px rgba(156,132,99,.6),0 0 0 5px rgba(156,132,99,.1),inset 0 -6px 10px rgba(0,0,0,.38)}
-.campfire-hearth.is-held .campfire-medallion .campfire-flame{transform:scale(.62);filter:saturate(.5) drop-shadow(0 0 4px #ff8a3a66)}
-.campfire-hearth.is-held .campfire-medallion__halo{opacity:.3;animation:none}
-.campfire-hearth.is-held .campfire-chip__eyebrow{color:#c9b28a}
-.campfire-hearth.is-held .campfire-chip strong{color:#ead8ba;text-shadow:none}
-.campfire-hearth.is-held .campfire-chip__cta{background:rgba(255,255,255,.1);color:#ead8ba;box-shadow:inset 0 0 0 1px rgba(234,216,186,.35)}
+.campfire-chip strong{font-family:var(--gcq-font-title);font-weight:400;font-size:1.4rem;line-height:1.1;text-shadow:0 2px 0 #0a0d2b}
+.campfire-chip small{font-family:var(--gcq-font-display);font-size:.98rem;font-weight:600;line-height:1.25;color:#ffe9cd;text-shadow:0 1px 3px #0a0d2b,0 0 8px #0a0d2b}
+.campfire-chip__cta{flex:none;--btn-a:#ffd873;--btn-b:#ff9d3a;--btn-deep:#a8421f;--btn-ink:#4a1a10}
+.campfire-chip:hover .campfire-chip__cta{transform:translateY(-2px)}
+/* "Not today": a small paper disc pinned to the corner */
+.campfire-later{position:absolute;top:-.65rem;right:-.65rem;z-index:3;display:grid;place-items:center;width:1.7rem;height:1.7rem;padding:0;border:0;border-radius:50%;cursor:pointer;background:#fff6df;color:#a3401b;font-size:.75rem;box-shadow:0 0 0 2px #b4662f,0 3px 0 2px #6e3423;transition:transform .25s var(--gcq-ease-spring)}
+.campfire-later::after{content:"";position:absolute;inset:-9px}
+.campfire-later:hover{transform:rotate(90deg) scale(1.08)}
+.campfire-hearth.is-igniting,.campfire-home-pill.is-igniting{animation:campfire-ignite .9s cubic-bezier(.2,.8,.3,1.2) both}
+.campfire-chip__sparks{position:absolute;left:5.8rem;bottom:2.5rem;pointer-events:none;z-index:2}
+.campfire-chip__sparks i{position:absolute;width:6px;height:6px;border-radius:50%;background:#ffe3a0;opacity:0;animation:campfire-spark 1.2s ease-out forwards;animation-delay:calc(var(--i) * 45ms);--a:calc(var(--i) * 30deg)}
+/* After the evening: the fire is down to its embers */
+.campfire-hearth.is-held{background:linear-gradient(#10163f,#2b2d68 70%,#3f3a72)}
+.campfire-hearth.is-held .campfire-flame{animation:none;transform:scale(.42)}
+.campfire-hearth.is-held .campfire-lit{animation:none;opacity:.45}
+.campfire-hearth.is-held .campfire-chip__cta{--btn-a:#5a65bd;--btn-b:#3d479a;--btn-deep:#1a2054;--btn-ink:#fff3d6}
 
 /* ---------- Home: a reminder badge in the greeting card (base from .home-pill in home_roster.css) ---------- */
 .campfire-entry--home{display:contents}
-.date-pill.home-pill.home-pill--campfire{flex:0 0 auto;gap:.2rem;padding:.26rem .3rem .26rem .26rem;
-  --pill-bg:linear-gradient(120deg,#1f1630 0%,#4c1d2f 55%,#9a3412 100%);--pill-fg:#fff1d2;--pill-border:rgba(251,191,36,.55);--pill-shadow:rgba(234,88,12,.6);
-  text-shadow:0 1px 2px rgba(15,23,42,.3)}
-.campfire-home-pill::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;opacity:.7;
-  background-image:radial-gradient(1px 1px at 46% 24%,#fff 50%,transparent),radial-gradient(1px 1px at 63% 70%,#ffffffa0 50%,transparent),radial-gradient(1.2px 1.2px at 78% 28%,#fff 50%,transparent),radial-gradient(1px 1px at 90% 64%,#ffffff80 50%,transparent)}
-.campfire-home-pill__open{display:inline-flex;align-items:center;gap:.5rem;min-width:0;padding:0 .3rem 0 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.campfire-home-pill__icon{width:1.95rem;height:1.95rem;box-shadow:0 0 0 1.5px rgba(251,191,36,.8),0 0 12px rgba(249,115,22,.65),inset 0 -4px 6px rgba(0,0,0,.35)}
-.campfire-home-pill .home-pill__eyebrow{color:#fcd34d;opacity:.95}
+.date-pill.home-pill.home-pill--campfire{flex:0 0 auto;gap:.2rem;padding:.26rem .4rem .26rem .5rem;--pill-bg:linear-gradient(#1c2463,#4a3f8c);--pill-fg:#fff1d2;--pill-border:#e0a55e;--pill-shadow:rgba(28,36,99,.5)}
+.campfire-lantern{position:relative;flex:none;width:1.5rem;height:1.8rem;border-radius:46% 46% 42% 42%;background:radial-gradient(circle at 50% 58%,#fffbe0,#ffd36b 42%,#f5943a);box-shadow:inset 0 0 0 1.5px #ffe9b0,inset 0 -4px 0 #b4552c,inset 0 4px 0 #b4552c,0 0 12px 2px #ffb45c88;transform-origin:50% -20%;animation:campfire-swing 3.6s ease-in-out infinite}
+.campfire-home-pill__open{display:inline-flex;align-items:center;gap:.6rem;min-width:0;padding:0 .3rem 0 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.campfire-home-pill .home-pill__eyebrow{color:#ffd9a0;opacity:1}
 .campfire-home-pill .home-pill__title{color:#fff4dc}
-.campfire-home-pill .campfire-later{position:static;width:1.2rem;height:1.2rem;border:0;background:rgba(255,255,255,.14);color:rgba(255,241,210,.75);font-size:.55rem;box-shadow:none}
-.campfire-home-pill .campfire-later:hover{background:rgba(255,255,255,.3);color:#fff;transform:rotate(90deg)}
+.campfire-home-pill .campfire-later{position:relative;top:auto;right:auto;width:1.4rem;height:1.4rem;background:#fff3;color:#fff1d2;font-size:.65rem;box-shadow:none}
 .campfire-home-pill__open:focus-visible,.campfire-home-pill .campfire-later:focus-visible{outline:2px solid #fbbf24;outline-offset:2px;border-radius:999px}
-.campfire-home-pill.is-igniting{animation:campfire-ignite .9s cubic-bezier(.2,.8,.3,1.2) both}
-.date-pill.home-pill.campfire-home-pill.is-held{--pill-bg:linear-gradient(115deg,#26233b,#3a3048);--pill-border:rgba(156,132,99,.6);--pill-shadow:rgba(38,35,59,.45);--pill-fg:#ead8ba}
-.campfire-home-pill.is-held .campfire-medallion{box-shadow:0 0 0 1.5px rgba(156,132,99,.7),inset 0 -4px 6px rgba(0,0,0,.35)}
-.campfire-home-pill.is-held .campfire-flame{transform:scale(.62);filter:saturate(.5) drop-shadow(0 0 3px #ff8a3a66)}
-.campfire-home-pill.is-held .campfire-medallion__halo{opacity:.3;animation:none}
-.campfire-home-pill.is-held .home-pill__eyebrow{color:#c9b28a}
-.campfire-home-pill.is-held .home-pill__title{color:#ead8ba}
+.date-pill.home-pill.campfire-home-pill.is-held{--pill-bg:linear-gradient(#1b2150,#34366f);--pill-border:#8a83b8;--pill-fg:#e6e3ff}
+.campfire-home-pill.is-held .campfire-lantern{animation:none;background:linear-gradient(100deg,#343c80,#5a62ac 45%,#2a3170);box-shadow:inset 0 0 0 1.5px #8a91d6,inset 0 -4px 0 #232a63,inset 0 4px 0 #232a63}
 
-/* ---------- Gathering veil: shown the instant Gather is tapped, lifts away over the scene ---------- */
-.cf-veil{position:fixed;inset:0;z-index:1060;display:grid;place-items:center;overflow:hidden;background:#070b1d;color:#fff0cf;font-family:"Fredoka","Open Sans",sans-serif;
-  animation:cf-veil-in .22s ease-out both;transition:opacity .6s ease}
-.cf-veil.is-lifting{opacity:0;pointer-events:none}
-.cf-veil.is-lifting .cf-veil__body{transform:scale(1.08);opacity:0;transition:transform .6s ease,opacity .45s ease}
-.cf-veil__sky{position:absolute;inset:0;background:linear-gradient(#050817 0%,#0f1433 38%,#1d1d44 66%,#2c2547 100%)}
-.cf-veil__sky::after{content:"";position:absolute;inset:0;animation:campfire-twinkle 4.5s ease-in-out infinite;
-  background-image:radial-gradient(1.5px 1.5px at 12% 18%,#fff 50%,transparent),radial-gradient(1px 1px at 26% 9%,#ffffffb0 50%,transparent),radial-gradient(1.5px 1.5px at 41% 22%,#fff 50%,transparent),radial-gradient(1px 1px at 58% 7%,#ffffffa0 50%,transparent),radial-gradient(1.5px 1.5px at 69% 27%,#fff 50%,transparent),radial-gradient(1px 1px at 83% 12%,#ffffffc0 50%,transparent),radial-gradient(1.5px 1.5px at 92% 31%,#fff 50%,transparent),radial-gradient(1px 1px at 7% 40%,#ffffff80 50%,transparent),radial-gradient(1px 1px at 35% 36%,#ffffff70 50%,transparent),radial-gradient(1px 1px at 77% 44%,#ffffff70 50%,transparent)}
-.cf-veil__glow{position:absolute;left:50%;bottom:-25vh;width:120vmax;height:80vh;transform:translateX(-50%);background:radial-gradient(ellipse 45% 55% at 50% 70%,#ff8a3d40,#ff6a2a14 45%,transparent 70%);animation:campfire-breath 2.8s ease-in-out infinite}
-.cf-veil__body{position:relative;display:grid;justify-items:center;gap:.35rem;text-align:center;padding:1rem}
-.cf-veil__hearth{position:relative;width:clamp(110px,15vmin,170px);aspect-ratio:1;display:grid;place-items:end center;margin-bottom:.6rem}
-.cf-veil__halo{position:absolute;inset:8% 4% 0;border-radius:50%;background:radial-gradient(circle at 50% 70%,#ffc46e88,#ff7a2a33 45%,transparent 70%);animation:campfire-breath 2.4s ease-in-out infinite}
-.cf-veil__flame{position:relative;width:52%;height:72%;margin-bottom:16%;overflow:visible;transform-origin:50% 100%;animation:cf-veil-kindle .9s cubic-bezier(.2,.8,.3,1.2) both}
-.cf-veil__flame path{transform-origin:50% 100%}
-.cf-veil__f1{animation:campfire-lick 1.3s ease-in-out infinite}.cf-veil__f2{animation:campfire-lick 1.7s ease-in-out infinite reverse}.cf-veil__f3{animation:campfire-lick 2.1s ease-in-out infinite}
-.cf-veil__logs{position:absolute;bottom:8%;left:50%;width:64%;height:12%;transform:translateX(-50%);
-  background:linear-gradient(10deg,transparent 38%,#7a5240 38% 68%,transparent 68%),linear-gradient(-10deg,transparent 38%,#a0704f 38% 68%,transparent 68%)}
-.cf-veil__sparks{position:absolute;left:50%;bottom:30%}
-.cf-veil__sparks i{position:absolute;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#ffe3a0;opacity:0;
-  --x:calc((var(--i) - 3) * 9px);animation:cf-veil-spark 1.9s ease-out infinite;animation-delay:calc(var(--i) * 270ms)}
-.cf-veil__eyebrow{margin:0;font-size:.78rem;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:#f2c178}
-.cf-veil__title{margin:0;font-family:var(--gcq-font-title);font-weight:400;font-size:clamp(2rem,5vw,3.4rem);line-height:1.05;color:#fff4dc}
-.cf-veil__step{margin:.3rem 0 0;min-height:1.5em;font-size:clamp(1rem,1.8vw,1.3rem);color:#f1d9b5}
-.cf-veil__trail{display:flex;gap:.55rem;margin:.6rem 0 0;padding:0;list-style:none}
-.cf-veil__trail li{width:.62rem;height:.62rem;border-radius:50%;background:#ffffff26;transition:background .3s,transform .3s}
-.cf-veil__trail li.is-done{background:#f2c178}
-.cf-veil__trail li.is-now{background:#ffd27a;animation:campfire-badge 1.1s ease-in-out infinite}
-.cf-veil__cancel{position:absolute;top:clamp(14px,2.6vh,30px);right:clamp(14px,2.6vw,34px);padding:.5rem 1rem;border-radius:999px;border:1px solid #f2c17855;background:#ffffff10;color:#f1d9b5;font:inherit;font-size:.9rem;cursor:pointer}
-.cf-veil__cancel:hover{background:#ffffff22;color:#fff}
+/* ---------- Gathering veil: leaves close the instant Gather is tapped, then part over the scene ---------- */
+.cf-veil{position:fixed;inset:0;z-index:1060;display:grid;place-items:center;overflow:hidden;color:#fff1d3;font-family:var(--gcq-font-display)}
+.cf-veil__leaves{position:absolute;top:0;bottom:0;left:0;width:64%;pointer-events:none;animation:cf-veil-close .34s cubic-bezier(.2,.8,.3,1) both}
+.cf-veil__leaves.is-right{left:auto;right:0;transform:scaleX(-1);animation-name:cf-veil-close-right}
+.cf-veil__leaves svg{overflow:visible;position:absolute;inset:0;width:100%;height:100%;transition:transform .9s cubic-bezier(.6,0,.3,1)}
+.cf-veil.is-lifting{pointer-events:none}
+.cf-veil.is-lifting .cf-veil__leaves svg{transform:translateX(-104%);transition-delay:calc(var(--n) * 45ms - 20ms);transition-duration:calc(.86s - var(--n) * 45ms)}
+.cf-veil__body{position:relative;display:grid;justify-items:center;text-align:center;padding:0 1rem 4vh;transition:transform .5s ease,opacity .35s ease;animation:cf-veil-in .3s .12s ease-out both}
+.cf-veil.is-lifting .cf-veil__body{transform:translateY(-40px);opacity:0}
+.cf-veil__glow{position:absolute;z-index:-1;left:50%;top:34%;width:min(130vmin,1200px);aspect-ratio:1;margin:calc(min(130vmin,1200px) / -2) 0 0 calc(min(130vmin,1200px) / -2);border-radius:50%;background:radial-gradient(circle,#ffc46ecc,#ff8a3d55 28%,#ff7a2a1a 48%,transparent 68%);opacity:.35;transform:scale(.6);transition:opacity .7s,transform .9s ease-out}
+.cf-veil__swing{display:block;width:clamp(96px,15vmin,170px);margin-top:-24vh;transform-origin:50% 0;animation:cf-veil-swing 3.2s ease-in-out infinite}
+.cf-veil__lantern{display:block;width:100%;overflow:visible}
+.cf-veil__lit{opacity:.45;transition:opacity .7s}
+.cf-veil[data-light="1"] .cf-veil__glow{opacity:.65;transform:scale(.8)}.cf-veil[data-light="1"] .cf-veil__lit{opacity:.75}
+.cf-veil[data-light="2"] .cf-veil__glow{opacity:1;transform:none}.cf-veil[data-light="2"] .cf-veil__lit{opacity:1}
+.cf-veil__title{margin:1.2rem 0 0;font-family:var(--gcq-font-title);font-weight:400;font-size:clamp(2.4rem,6vw,4.6rem);line-height:1.05;text-shadow:0 3px 0 #0a0d2b,0 0 22px #0a0d2b}
+.cf-veil__step{margin:.6rem 0 0;min-height:1.5em;font-size:clamp(1.15rem,2.1vw,1.7rem);font-weight:600;color:#ffe9cd;text-shadow:0 1px 6px #0a0d2b,0 0 12px #0a0d2b}
+.cf-veil__cancel{position:absolute;top:clamp(14px,2.6vh,30px);right:clamp(14px,2.6vw,34px);min-height:44px;padding:.5rem 1.2rem;border-radius:999px;border:0;background:#141a48;box-shadow:inset 0 0 0 2px #7f86d055,0 4px 0 #0a0d2b;color:#ffe9cd;font:inherit;font-weight:600;font-size:1rem;cursor:pointer}
+.cf-veil__cancel:hover{background:#232b6b}
+.cf-veil.is-lifting .cf-veil__cancel{opacity:0}
 .cf-veil__cancel:focus-visible{outline:3px solid #ffe6a8;outline-offset:3px}
 @keyframes cf-veil-in{from{opacity:0}}
-@keyframes cf-veil-kindle{0%{transform:scale(.2);opacity:0}100%{transform:none;opacity:1}}
-@keyframes cf-veil-spark{0%{opacity:0;transform:translate(0,0) scale(1)}15%{opacity:1}100%{opacity:0;transform:translate(var(--x),-90px) scale(.4)}}
-@media(prefers-reduced-motion:reduce){.cf-veil,.cf-veil *,.cf-veil *::after{animation:none!important;transition:none!important}.cf-veil__sparks{display:none}}
+@keyframes cf-veil-close{from{transform:translateX(-100%)}}
+@keyframes cf-veil-close-right{from{transform:scaleX(-1) translateX(-100%)}}
+@keyframes cf-veil-swing{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@media(prefers-reduced-motion:reduce){.cf-veil,.cf-veil *{animation:none!important;transition:none!important}}
 
-@keyframes campfire-lick{0%,100%{transform:scale(1,1) skewX(0)}30%{transform:scale(.95,1.07) skewX(-3deg)}65%{transform:scale(1.04,.95) skewX(2deg)}}
+@keyframes campfire-lick{0%,100%{transform:none}30%{transform:scale(.95,1.08) skewX(-4deg)}65%{transform:scale(1.04,.95) skewX(3deg)}}
 @keyframes campfire-breath{50%{opacity:.55}}
-@keyframes campfire-twinkle{50%{opacity:.45}}
+@keyframes campfire-swing{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
 @keyframes campfire-badge{50%{transform:scale(1.08)}}
-@keyframes campfire-ignite{0%{opacity:0;transform:scale(.94) translateY(8px);filter:brightness(2)}60%{opacity:1;filter:brightness(1.25)}100%{transform:none;filter:none}}
+@keyframes campfire-ignite{0%{opacity:0;transform:scale(.94) translateY(8px)}100%{transform:none}}
 @keyframes campfire-spark{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(-46px)}}
-@media(max-width:640px){.campfire-chip small{display:none}}
-@media(max-width:420px){.campfire-chip__cta span{display:none}.campfire-chip__cta{padding:.5rem}}
+@media(max-width:640px){.campfire-chip{padding-left:7.6rem;gap:.6rem}.campfire-chip strong{font-size:1.2rem}.campfire-chip small{font-size:.85rem}}
+@media(max-width:420px){.campfire-chip__cta span{display:none}}
 @media(prefers-reduced-motion:reduce){.campfire-hearth,.campfire-hearth *,.campfire-home-pill,.campfire-home-pill *{animation:none!important;transition:none!important}.campfire-chip__sparks{display:none}}

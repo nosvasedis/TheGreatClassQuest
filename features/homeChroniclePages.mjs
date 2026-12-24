@@ -13,7 +13,7 @@
  * Covered by tests/home-chronicle-pages.test.mjs.
  */
 
-import { TRAINING_GAMES, TRAINING_GAME_KEYS, knotsTied, normalizeGameState } from './trainingGroundsCore.mjs';
+import { TRAINING_GAME_KEYS, knotsTied, trainingProgress } from './trainingGroundsCore.mjs';
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ESC[ch]);
@@ -57,21 +57,14 @@ function knotsHtml(tied) {
 
 /**
  * All four Training Grounds games: rounds won, the knots toward the next bonus star,
- * and the last day each was won. The Story Weavers word and sentence ride along.
+ * and the last day each was won, with a line of what the class did.
  * @param {{ story?: object, games?: object, now?: Date }} facts
  *   story: the class's story_data doc; games: classData.trainingGrounds.
  */
 export function buildTrainingPage({ story = null, games = {}, now = new Date() } = {}) {
     const tiles = TRAINING_GAME_KEYS.map((key) => {
-        const game = TRAINING_GAMES[key];
-        if (key === 'story') {
-            const rounds = Math.max(0, Math.floor(Number(story?.storyAdditionsCount) || 0));
-            const last = toDate(story?.updatedAt || story?.lastUpdated);
-            return { game, rounds, last };
-        }
-        const saved = normalizeGameState(key, games?.[key]);
-        const won = saved.log.filter((e) => e?.ok).map((e) => toDate(e.date)).filter(Boolean).sort((a, b) => b - a);
-        return { game, rounds: saved.rounds, last: won[0] || toDate(saved.lastCountedDate) };
+        const { game, rounds, wins } = trainingProgress(key, { games, story });
+        return { game, rounds, last: toDate(wins[0]?.date), told: wins[0]?.note || '' };
     });
     const played = tiles.filter((t) => t.rounds > 0);
     const nearStar = tiles.filter((t) => knotsTied(t.rounds) === 1).map((t) => t.game.short);
@@ -92,12 +85,9 @@ export function buildTrainingPage({ story = null, games = {}, now = new Date() }
     const rows = tiles.map((t) => `
         <li class="chx-row chx-row--${t.game.key}">
             <span class="chx-row__emoji" aria-hidden="true">${t.game.emoji}</span>
-            <span class="chx-row__text"><b>${esc(t.game.name)}</b><small>${esc(t.game.skillLabel)} · ${t.rounds ? `${plural(t.rounds, 'round', 'rounds')} won${t.last ? `, last win ${esc(whenLabel(t.last, now))}` : ''}` : 'not played yet'}</small></span>
+            <span class="chx-row__text"><b>${esc(t.game.name)}</b><small>${esc(t.game.skillLabel)} · ${t.rounds ? `${plural(t.rounds, 'round', 'rounds')} won${t.last ? `, last win ${esc(whenLabel(t.last, now))}` : ''}` : 'not played yet'}</small>${t.told ? `<q>${esc(t.told)}</q>` : ''}</span>
             ${knotsHtml(knotsTied(t.rounds))}
         </li>`).join('');
-    const storyLine = story?.currentSentence
-        ? `<p class="chx-story"><span>Story${story.currentWord ? ` · <em>${esc(story.currentWord)}</em>` : ''}</span>“…${esc(story.currentSentence)}…”</p>`
-        : '';
 
     return {
         kind: 'training',
@@ -105,7 +95,7 @@ export function buildTrainingPage({ story = null, games = {}, now = new Date() }
         kicker: 'Training Grounds',
         empty: !played.length,
         summary: `${grid}<span class="chx-line">${line}</span>`,
-        detail: `<ul class="chx-rows">${rows}</ul>${storyLine}`,
+        detail: `<ul class="chx-rows">${rows}</ul>`,
         open: { tab: 'reward-ideas-tab', label: 'Training Grounds' }
     };
 }

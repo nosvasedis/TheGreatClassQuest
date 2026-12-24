@@ -8,8 +8,8 @@
  *  · Scholar's Scroll: dictation / test / qualitative scores — level, trend (falling, rising), excellence
  *  · Quiz of the Week: first-try accuracy, the exact questions they missed
  *  · real absences, the class star median (quiet vs shining), the child's guild
- *  · the words of the unit we are practising, the unit theme / Big Question, the unit grammar pattern,
- *    the next lesson's focus, the book being used (coursebook vs grammar)
+ *  · the words the class met in the app (features/classWords.mjs) and the grammar of its last quiz;
+ *    never what a coursebook lesson was about: the app does not know that
  *  · Story Weavers' Word of the Day, the Vocabulary Vault count, pending make-ups
  *  · the child's own earlier promises (never repeat; prefer kinds they have not tried), and the rung
  *    above every promise they kept
@@ -64,7 +64,6 @@ const TEMPLATES = {
     welcomeBack: { early: 'I say hello and join in. 👋', junior: 'I catch up on one thing I missed. 👋', mid: 'I ask a friend what I missed and catch up.', upper: 'I catch up on what I missed and ask one question.' },
     speakUp: { early: 'I say one word in English. 🗣️', junior: 'I put my hand up once in English. 🗣️', mid: 'I share one idea in English.', upper: 'I explain my opinion and give a reason.' },
     helper: { junior: 'I help someone who is stuck. 🌟', mid: 'I help a classmate who is stuck, without giving the answer.', upper: 'I help a classmate by asking a good question.' },
-    readTheme: theme => ({ early: 'I show my family a picture about ' + theme + '. 🏠', junior: 'I tell my family about ' + theme + '. 🏠', mid: 'I tell someone at home what I learned about ' + theme + '.', upper: 'I find one extra fact about ' + theme + '.' }),
     readStory: { early: 'I listen to a story. 📖', junior: 'I share one thing from a story. 📖', mid: 'I explain an idea I read or heard.', upper: 'I support my answer with the text.' },
     ready: { early: 'I get ready with a friend. 🎒', junior: 'I bring what I need to every lesson. 🎒', mid: 'I come ready with my book and homework.', upper: 'I plan my homework time each week.' }
 };
@@ -91,10 +90,10 @@ const BANK = [
         s => (s.totalVirtue ? (s.counts.Creativity < 2 ? 2.45 : 1.8) : 0), { target: { kind: 'virtue', reason: 'Creativity' }, rule: 'virtue' }),
 
     // ── Language: words ────────────────────────────────────────────────────────
-    fam('words', 'words', s => TEMPLATES.words(s.band, s.words), s => (s.words.length ? 'Real words the class is practising now.' : 'New words stick when we use them.'), s => (s.words.length ? 3.2 : 1.6)),
-    fam('words_sentence', 'words', { early: 'I say “I can see a…” with one new word. 👀', junior: 'I put one new word in my own sentence. ✍️', mid: 'I use two new words in sentences that are mine.', upper: 'I use three unit words in a paragraph of my own.' },
+    fam('words', 'words', s => TEMPLATES.words(s.band, s.words), s => (s.words.length ? 'Words this class has met here.' : 'New words stick when we use them.'), s => (s.words.length ? 3.2 : 1.6)),
+    fam('words_sentence', 'words', { early: 'I say “I can see a…” with one new word. 👀', junior: 'I put one new word in my own sentence. ✍️', mid: 'I use two new words in sentences that are mine.', upper: 'I use three new words in a paragraph of my own.' },
         s => (s.words.length >= 2 ? 'Targets ' + s.words.slice(0, 2).join(' and ') + '.' : 'Using a word is what makes it stick.'), () => 2.4),
-    fam('words_family', 'words', s => ({ early: 'I show ' + (s.words[0] || 'a new word') + ' to someone at home and say it. 🏠', junior: 'I teach ' + (s.words[0] || 'a new word') + ' to someone at home. 🏠', mid: 'I teach someone at home two words: ' + (s.words.slice(0, 2).join(', ') || 'our new words') + '.', upper: 'I explain two unit words to someone at home, with an example each.' }),
+    fam('words_family', 'words', s => ({ early: 'I show ' + (s.words[0] || 'a new word') + ' to someone at home and say it. 🏠', junior: 'I teach ' + (s.words[0] || 'a new word') + ' to someone at home. 🏠', mid: 'I teach someone at home two words: ' + (s.words.slice(0, 2).join(', ') || 'our new words') + '.', upper: 'I explain two new words to someone at home, with an example each.' }),
         s => (s.words.length ? 'Teaching a word is the strongest test of knowing it.' : 'Explaining a word proves you own it.'), s => (s.words.length ? 2.3 : 1.5)),
     fam('words_vault', 'words', { early: 'I give the class one word for our Vocabulary Vault. 🏺', junior: 'I add words to our Vocabulary Vault. 🏺', mid: 'I add three words to our Vocabulary Vault.', upper: 'I add and explain three words to our Vocabulary Vault.' },
         s => (s.vaultWords ? 'Our Vault quest is running — ' + s.vaultWords + ' collected so far.' : 'Growing our shared word bank.'), s => (s.vaultWords ? 3.1 : 1.45)),
@@ -106,7 +105,7 @@ const BANK = [
     fam('words_opposite', 'words', { early: 'I show “big” and “small” with my hands. 🔁', junior: 'I find an opposite for one new word. 🔁', mid: 'I find an opposite or a partner word for two new words.', upper: 'I build a word family around one new word.' },
         s => (s.words.length ? 'Words: ' + s.words.slice(0, 2).join(', ') + '.' : 'Playing with a word makes it yours.'), s => (s.words.length ? 2.1 : 1.4)),
     fam('words_sort', 'words', { early: 'I put our word pictures into two groups. 🧩', junior: 'I put our new words into groups. 🧩', mid: 'I sort today’s words into groups and say why.', upper: 'I group new vocabulary by meaning or form.' },
-        s => (s.words.length >= 3 ? 'Enough words today to sort: ' + s.words.slice(0, 3).join(', ') + '.' : ''), s => (s.words.length >= 3 ? 2.0 : 0)),
+        s => (s.words.length >= 3 ? 'Enough words to sort: ' + s.words.slice(0, 3).join(', ') + '.' : ''), s => (s.words.length >= 3 ? 2.0 : 0)),
 
     // ── Language: speaking ─────────────────────────────────────────────────────
     fam('speak_up', 'speak', s => say(s.band, TEMPLATES.speakUp), s => (s.quiet ? 'Fewer stars than most this month. A small, safe step to be seen.' : 'Speaking up in English builds confidence.'), s => (s.quiet ? 3.3 : 1.8)),
@@ -121,7 +120,7 @@ const BANK = [
     fam('speak_present', 'speak', { early: 'I stand up and say my name and one word. 🎤', junior: 'I say one sentence to the class. 🎤', mid: 'I present one sentence to the class.', upper: 'I present for one minute without reading every word.' },
         s => (s.presentedRecently ? 'They presented well before — a repeat builds fluency.' : 'Standing up once makes the next time easier.'), () => 1.7),
     fam('speak_describe', 'speak', s => ({ early: 'I say three words about the picture. 🖼️', junior: 'I describe a picture with three words.', mid: 'I describe a picture with a full sentence.', upper: 'I describe a picture with two linked sentences.' }),
-        s => (s.words.length >= 3 ? 'Can use today’s words: ' + s.words.slice(0, 3).join(', ') + '.' : 'Picture description needs no preparation.'), s => (s.words.length >= 3 ? 2.45 : 1.7)),
+        s => (s.words.length >= 3 ? 'Can use our words: ' + s.words.slice(0, 3).join(', ') + '.' : 'Picture description needs no preparation.'), s => (s.words.length >= 3 ? 2.45 : 1.7)),
     fam('speak_retell', 'speak', { early: 'I show what happened in our story with my hands. 📖', junior: 'I tell one thing from our story. 📖', mid: 'I retell one part of our story in my own words.', upper: 'I summarise the story in three sentences.' },
         s => (s.storyWord ? 'We are reading with “' + s.storyWord + '” this week.' : 'Retelling proves real understanding.'), s => (s.storyWord ? 2.5 : 1.55)),
     fam('speak_explain', 'speak', { early: 'I show a friend what a new word means with my hands. 🗣️', junior: 'I explain a word to a friend. 🗣️', mid: 'I explain a new word to a classmate.', upper: 'I explain a word with an example, not just a translation.' },
@@ -134,10 +133,10 @@ const BANK = [
     // ── Language: writing ──────────────────────────────────────────────────────
     fam('stretch_write', 'write', s => say(s.band, TEMPLATES.stretchWrite), s => (s.overall != null && s.overall >= 85 ? 'Strong recent scores (' + Math.round(s.overall) + '%). A stretch, not a repeat.' : 'Writing makes thinking visible.'), s => (s.overall != null && s.overall >= 85 && !s.early ? 2.7 : 1.55)),
     fam('spelling', 'write', s => say(s.band, TEMPLATES.spelling), s => (s.dictationAvg != null && s.dictationAvg < 72 ? 'Recent dictations around ' + Math.round(s.dictationAvg) + '%. Growth is measured against their own scores.' : ''), s => (s.dictationAvg != null && s.dictationAvg < 72 ? 3.3 : 0), { rule: 'practice', target: { kind: 'practice' } }),
-    fam('write_sentence', 'write', s => ({ early: 'I copy my new word neatly. ✍️', junior: 'I write one sentence with a new word.', mid: 'I write two sentences with today’s words.', upper: 'I write a short paragraph with two unit words.' }),
+    fam('write_sentence', 'write', s => ({ early: 'I copy my new word neatly. ✍️', junior: 'I write one sentence with a new word.', mid: 'I write two sentences with today’s words.', upper: 'I write a short paragraph with two new words.' }),
         s => (s.words.length ? 'Words available: ' + s.words.slice(0, 2).join(', ') + '.' : 'One sentence is enough to start.'), () => 2.05),
     fam('write_pattern', 'write', s => (s.grammar ? { early: '', junior: 'I write one sentence with our new pattern.', mid: 'I write two sentences using “' + s.grammar + '”.', upper: 'I use “' + s.grammar + '” correctly in my own writing.' } : {}),
-        s => (s.grammar ? (s.grammarBook ? 'This is our grammar focus: ' + s.grammar : 'Our unit pattern: ' + s.grammar + '.') : ''), s => (s.grammar ? (s.grammarBook ? 3.35 : 2.8) : 0)),
+        s => (s.grammar ? 'Our last quiz practised it: ' + s.grammar + '.' : ''), s => (s.grammar ? 2.8 : 0)),
     fam('write_edit', 'write', { early: 'I start my name with a big capital letter. ✍️', junior: 'I check my sentence for a capital letter and a full stop. ✍️', mid: 'I check my work for capitals and full stops before I hand it in.', upper: 'I proofread my writing for one kind of mistake.' },
         s => (s.falling || (s.overall != null && s.overall < 70) ? 'Careless slips cost marks recently.' : 'A habit that pays off in every test.'), s => (s.falling || (s.overall != null && s.overall < 70) ? 2.6 : 1.6)),
     fam('write_linking', 'write', { mid: 'I use a linking word to join two ideas.', upper: 'I use two linking words in my writing.' },
@@ -152,13 +151,9 @@ const BANK = [
         s => (s.reasons.story_weaver ? 'They have joined Story Weavers before.' : ''), s => (s.reasons.story_weaver ? 2.55 : 1.45)),
 
     // ── Language: reading & listening ──────────────────────────────────────────
-    fam('read', 'read/listen', s => say(s.band, s.theme ? TEMPLATES.readTheme(s.theme) : TEMPLATES.readStory), s => (s.theme ? 'Connects this unit to home.' : 'Reading and listening grow every other skill.'), s => (s.theme ? 2.2 : 1.4)),
-    fam('read_book', 'read/listen', s => (s.bookTitle ? { early: 'I look at a page of ' + s.bookTitle + ' and name three things. 📖', junior: 'I read one page of ' + s.bookTitle + ' aloud. 📖', mid: 'I read a page of ' + s.bookTitle + ' aloud at home.', upper: 'I read a page aloud and note two new words from ' + s.bookTitle + '.' } : {}),
-        s => (s.bookTitle ? 'Their own coursebook: ' + s.bookTitle + (s.unit ? ' · unit ' + s.unit : '') + '.' : ''), s => (s.bookTitle ? 2.4 : 0)),
+    fam('read', 'read/listen', s => say(s.band, TEMPLATES.readStory), () => 'Reading and listening grow every other skill.', () => 1.4),
     fam('read_aloud', 'read/listen', { early: 'I listen to the whole story. 👂', junior: 'I read one page aloud to someone at home. 📖', mid: 'I read a page aloud and say what happened.', upper: 'I read aloud with expression for a minute.' },
-        s => (s.words.length ? 'Page contains today’s words: ' + s.words[0] + '.' : 'Reading aloud builds fluency and confidence.'), () => 1.9),
-    fam('read_bigquestion', 'read/listen', s => (s.bigQuestion ? { early: '', junior: 'I think about our question: ' + s.bigQuestion + ' 🧭', mid: 'I add one new idea to our Big Question: ' + s.bigQuestion, upper: 'I find one fact that helps answer: ' + s.bigQuestion } : {}),
-        s => (s.bigQuestion ? 'Our unit question: “' + s.bigQuestion + '”' : ''), s => (s.bigQuestion ? 2.35 : 0)),
+        s => (s.words.length ? 'A word to listen for: ' + s.words[0] + '.' : 'Reading aloud builds fluency and confidence.'), () => 1.9),
     fam('read_words_in_text', 'read/listen', { early: 'I find a letter I know in my book. 🔎', junior: 'I find two little words I know in my book. 🔎', mid: 'I find three new words in a text and guess their meaning.', upper: 'I find and note three words from a text I read.' },
         s => (s.words.length >= 2 ? 'Start from: ' + s.words.slice(0, 3).join(', ') + '.' : 'Noticing words is half the skill.'), s => (s.words.length >= 2 ? 2.05 : 1.5)),
     fam('read_summarise', 'read/listen', { mid: 'I say what happened in three sentences.', upper: 'I summarise a text in three sentences.' },
@@ -230,8 +225,6 @@ export function readOathSignals(p = {}) {
     const quizMissed = (p.questionStats || []).filter(s => !s.firstTryCorrect);
     const missedSample = clean(quizMissed.find(s => s.prompt || s.text)?.prompt || quizMissed.find(s => s.prompt || s.text)?.text, 60);
     const words = (p.words || []).map(w => clean(w, 30)).filter(Boolean).slice(0, 8);
-    const theme = clean(p.theme, 60);
-    const bigQuestion = clean(p.bigQuestion || (/\?$/.test(theme) ? theme : ''), 80);
     const grammar = clean(p.grammar, 60);
     const pair = getMinimalPair(p.league, rng);
     return {
@@ -243,8 +236,7 @@ export function readOathSignals(p = {}) {
         absences: Math.max(0, Number(p.absences) || 0),
         stars, median, quiet: Number.isFinite(stars) && Number.isFinite(median) && median > 0 && stars < median * 0.7,
         shining: Number.isFinite(stars) && Number.isFinite(median) && median > 0 && stars > median * 1.3,
-        words, theme, bigQuestion, grammar, bookTitle: clean(p.bookTitle, 40), unit: p.unit || null,
-        bookKind: p.bookKind || 'coursebook', grammarBook: p.bookKind === 'grammar',
+        words, grammar,
         storyWord: clean(p.storyWord, 24), vaultWords: Math.max(0, Number(p.vaultWords) || 0),
         makeUp: Math.max(0, Number(p.makeUp) || 0), guildName: clean(p.guildName, 24),
         phrase: getClassroomPhrase(p.league, rng) || 'Can you help me, please?',
@@ -380,11 +372,8 @@ export function profileDigest(p = {}) {
     if (s.quizMissed.length) lines.push('Missed items: ' + (s.missedSample ? '“' + s.missedSample + '”' : s.quizMissed.length + ' questions'));
     if (s.absences) lines.push('Absent from ' + s.absences + ' lesson' + (s.absences === 1 ? '' : 's') + ' recently');
     if (Number.isFinite(s.stars) && Number.isFinite(s.median)) lines.push('Stars this month: ' + s.stars + ' (class median ' + s.median + ')' + (s.quiet ? ' — quieter than most' : s.shining ? ' — near the top' : ''));
-    if (s.words.length) lines.push('Current unit words: ' + s.words.join(', '));
-    if (s.theme) lines.push('Unit theme: ' + s.theme);
-    if (s.bigQuestion) lines.push('Unit Big Question: ' + s.bigQuestion);
-    if (s.grammar) lines.push('Grammar focus: ' + s.grammar);
-    if (s.bookTitle) lines.push('Book: ' + s.bookTitle + (s.unit ? ' · unit ' + s.unit : '') + (s.grammarBook ? ' (grammar book — no word list)' : ''));
+    if (s.words.length) lines.push('Words the class met: ' + s.words.join(', '));
+    if (s.grammar) lines.push('Grammar of our last quiz: ' + s.grammar);
     if (s.storyWord) lines.push('Story Weavers Word of the Day: ' + s.storyWord);
     if (s.vaultWords) lines.push('Vocabulary Vault words collected: ' + s.vaultWords);
     if (s.makeUp) lines.push('Work to catch up: ' + s.makeUp);
@@ -424,7 +413,7 @@ export function emberSigns(p = {}) {
     const kept = s.previous.filter(o => o.status === 'kept').length;
     if (kept) add('🔥', kept + (kept === 1 ? ' promise kept' : ' promises kept'), 'gold', 'The ladder starts here');
     if (s.birthdayMonth && s.birthdayMonth === Number(String(s.day).slice(5, 7))) add('🎂', 'Birthday month', 'rose', '');
-    if (s.words.length) add('📘', s.words.length + ' unit words', 'sky', s.words.slice(0, 4).join(', '));
+    if (s.words.length) add('📘', s.words.length + ' words we met', 'sky', s.words.slice(0, 4).join(', '));
     if (s.guildName) add('🏰', s.guildName, 'violet', 'Guild');
     return out;
 }

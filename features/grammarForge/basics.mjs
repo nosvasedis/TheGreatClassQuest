@@ -2,7 +2,7 @@
 // (Junior A/B and A/B books). Data only; see features/grammarForge/index.mjs.
 //
 // Each pattern: id, label, bands (j = Junior A/B, m = A/B, u = C/D), match (and optional notMatch)
-// tested against one part of a Book Atlas unit's grammar line, rule (one line a child can follow),
+// tested against one part of a plain grammar line (a quiz's "Past simple"), rule (one line a child can follow),
 // examples (model sentences), choose rows [bands, sentence with ___, [right, ...wrong], why],
 // fix rows [bands, wrong, right] (the slips Greek-speaking children really make), say rows
 // [bands, an oral task for the class].

@@ -1,4 +1,4 @@
-/** Extra live chrome: Scroll bulk, Starfall, Story Weavers, Settings, Guild Quiz, Guild Hall, Calendar, Quiz play. */
+/** Extra live chrome: Scroll bulk, Starfall, Training Grounds, Settings, Guild Quiz, Guild Hall, Calendar, Quiz play. */
 
 import * as state from '../../../../state.js';
 import { ideasTabHTML } from '../../../../templates/app/tabs/ideas.js';
@@ -13,11 +13,24 @@ import { specialQuestModalHTML } from '../../../../templates/modals/specialQuest
 import { questBoardHtml, questControlsHtml, questRecipientHtml, questStageHtml, recipientCountText } from '../../../../ui/modals/specialQuestView.mjs';
 import { GUILDS, getGuildBadgeHtml, getGuildEmblemUrl } from '../../../../features/guilds.js';
 import { trialDateLabel, trialRowHtml, trialScaleLegendHtml, trialTally, trialTallyText, trialTipHtml } from '../../../../features/trialLogCore.mjs';
+import '../../../../styles/training_grounds.css';
+import '../../../../styles/training_hoard.css';
+import '../../../../styles/training_map.css';
+import '../../../../styles/training_council.css';
+import '../../../../styles/story.css';
+import { emblemSvg, placeHtml } from '../../../../features/trainingGrounds/places.mjs';
+import { milestoneHtml } from '../../../../features/trainingGrounds/bits.mjs';
+import { milestoneHtml as storyMilestoneHtml } from '../../../../features/storyWeaverView.js';
+import { mapStageHtml } from '../../../../features/trainingGrounds/mapView.mjs';
+import { councilStageHtml } from '../../../../features/trainingGrounds/councilView.mjs';
+import { hoardStageHtml } from '../../../../features/trainingGrounds/hoardView.mjs';
 import { hideAppScreen, hideExtras, onHideExtras } from './fill-extras.js';
 import { classroomShellHtml, hideClassroom } from './fill-classroom.js';
 import { hideSurfaces, surfacesShellHtml } from './fill-surfaces.js';
 import { hideRedesign, seedSchool } from './fill-redesign.js';
-import { QUIZ_TYPES, describeQuizWeek, planSummaryText, quizFactsHtml, quizHistoryHtml, quizTrackHtml, weekRangeLabel } from '../../../../ui/tabs/quizSetupView.mjs';
+import { QUIZ_TYPES, describeQuizWeek, pickChipsHtml, planSummaryText, planTicketHtml, quizFactsHtml, quizHistoryHtml, quizTrackHtml, topicTilesHtml, weekRangeLabel } from '../../../../ui/tabs/quizSetupView.mjs';
+import { buildQuizPlan } from '../../../../features/quizPlan.mjs';
+import { leagueGrammar, leagueWordTopics } from '../../../../features/leagueTopics/index.mjs';
 import { quizIntroHtml as stageIntroHtml, quizResultsHtml as stageResultsHtml, quizStageShellHtml, quizTurnHtml, quizVerdictHtml } from '../../../../ui/modals/quizStageMarkup.js';
 
 function quizPlayShellHtml() {
@@ -31,7 +44,7 @@ export function deeperShellHtml() {
 export function hideDeeper() {
   hideBulkTrial();
   hideStarfall();
-  hideStoryWeavers();
+  hideTrainingGame();
   hideSettings();
   hideRoster();
   hideChronicle();
@@ -142,27 +155,59 @@ export function hideStarfall() {
   modal?.classList.remove('capture-starfall');
 }
 
-export function showStoryWeavers() {
+/** One of the four Training Grounds games, at rest, drawn by the app's own markup. */
+const TRAINING_BOARDS = {
+  map: () => mapStageHtml({ phase: 'map', league: 'B', restored: 3, mapNo: 1, mapName: 'The Runaway Robot', scraps: 3 }),
+  council: () => councilStageHtml({ phase: 'table', league: 'B', lit: 4, bannerNo: 2, bannerName: 'The Banner of the Oak' }),
+  hoard: () => hoardStageHtml({ phase: 'vault', league: 'B', lit: 3, vaultNo: 2, vaultName: 'The Moonstone Vault', mode: 'auto', themeId: '', themes: [], modes: [], settings: { count: 7, watchSeconds: 10 } })
+};
+
+/** A drawn stand-in for the page picture the app paints: a lantern over a harbour at night. */
+const HARBOUR_PICTURE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 390">
+<defs><linearGradient id="n" x2="0" y2="1"><stop stop-color="#1d1b52"/><stop offset="1" stop-color="#7a4f9a"/></linearGradient>
+<radialGradient id="g"><stop stop-color="#ffe9a3"/><stop offset=".35" stop-color="#ffc85a" stop-opacity=".55"/><stop offset="1" stop-color="#ffc85a" stop-opacity="0"/></radialGradient></defs>
+<path fill="url(#n)" d="M0 0h520v390H0z"/><g fill="#fff6d6"><circle cx="60" cy="50" r="3"/><circle cx="130" cy="96" r="2"/><circle cx="236" cy="40" r="3"/><circle cx="300" cy="104" r="2"/><circle cx="470" cy="60" r="3"/><circle cx="430" cy="130" r="2"/></g>
+<path fill="#3b2f6e" d="M0 250q70-60 150-34t160-10 210 26v60H0z"/>
+<g><path fill="#f4d9b0" d="M36 208h58v62H36z"/><path fill="#c8465a" d="m26 210 39-34 39 34z"/><path fill="#e7bd8c" d="M110 194h52v76h-52z"/><path fill="#2f8f83" d="m100 196 36-34 36 34z"/><path fill="#ffd66e" d="M56 226h18v20H56zM126 214h18v20h-18z"/></g>
+<path fill="#23457f" d="M0 268h520v122H0z"/><path fill="none" stroke="#5f8fca" stroke-width="5" stroke-linecap="round" d="M40 312q20-10 40 0t40 0M210 352q20-10 40 0t40 0M420 320q18-9 36 0t36 0"/>
+<circle cx="356" cy="168" r="140" fill="url(#g)"/><path fill="#6b4226" d="M350 60h12v52h-12zM346 214h20v64h-20z"/><path fill="#8a5a33" d="M318 204h76v14h-76zM326 112h60l-10-18h-40z"/><path fill="#ffe08a" stroke="#8a5a33" stroke-width="6" d="M330 114h52v90h-52z"/><path fill="#ff9d3c" d="M356 134q24 30 0 54-24-24 0-54z"/>
+<path fill="#ffd97a" opacity=".5" d="M330 290h52l22 90h-96z"/><path fill="#a5562f" d="M168 292h124l-22 38h-80z"/><path fill="#5b2f1c" d="M226 214h7v80h-7z"/><path fill="#fff3d9" d="m238 220 50 62h-50z"/><circle cx="204" cy="274" r="12" fill="#f0c096"/><path fill="#2f8f83" d="M190 292q14-16 28 0z"/><path fill="#ffce4f" d="M188 268h32l-8-13h-16z"/></svg>`;
+
+export function showTrainingGame(key = 'map') {
   startShow();
   const tab = document.getElementById('reward-ideas-tab');
   if (!tab) return;
   tab.classList.remove('hidden');
-  tab.classList.add('capture-story');
-  document.getElementById('story-weavers-placeholder')?.classList.add('hidden');
-  document.getElementById('story-weavers-main-content')?.classList.remove('hidden');
-  const word = document.getElementById('story-weavers-word-input');
-  if (word) word.value = 'luminous';
-  document.getElementById('story-weavers-confirm-word-btn')?.classList.remove('hidden');
-  const line = document.getElementById('story-weavers-text');
-  if (line) {
-    line.textContent = 'The luminous lantern woke the harbour, and even the shyest fisher found a sentence to add.';
+  tab.classList.add('capture-training');
+  tab.querySelectorAll('[data-tg-emblem]').forEach((el) => { el.innerHTML = emblemSvg(el.dataset.tgEmblem); });
+  tab.querySelectorAll('.tg-gate').forEach((gate) => gate.classList.toggle('is-active', gate.dataset.tgGame === key));
+  tab.querySelectorAll('.tg-panel').forEach((panel) => panel.classList.toggle('hidden', panel.dataset.tgPanel !== key));
+  tab.querySelectorAll('.tg-below, .tg-desk').forEach((el) => { el.style.display = 'none'; });
+  const stage = tab.querySelector(`[data-tg-stage="${key}"]`);
+  if (!stage.querySelector(':scope > .tg-place')) stage.insertAdjacentHTML('afterbegin', placeHtml(key));
+  stage.querySelector('[data-tg-slot="milestone"]').innerHTML = key === 'story' ? storyMilestoneHtml(3) : milestoneHtml(key, 3);
+  document.getElementById('tg-head-wins').textContent = '12 wins';
+  document.getElementById('tg-head-class').textContent = 'Starlight A';
+  document.getElementById('tg-head-logo').textContent = '🚀';
+  if (TRAINING_BOARDS[key]) {
+    stage.querySelector('[data-tg-slot="stage"]').innerHTML = TRAINING_BOARDS[key]();
+    return;
   }
+  document.getElementById('story-weavers-placeholder').classList.add('hidden');
+  document.getElementById('story-weavers-main-content').classList.remove('hidden');
+  document.getElementById('story-weavers-text').innerHTML = 'The <mark class="sw-word-mark">luminous</mark> lantern woke the harbour, and even the shyest fisher found a sentence to add.';
+  const image = document.getElementById('story-weavers-image');
+  image.src = `data:image/svg+xml,${encodeURIComponent(HARBOUR_PICTURE)}`;
+  image.classList.remove('hidden');
+  document.getElementById('story-weavers-image-placeholder').classList.add('hidden');
+  document.getElementById('story-weavers-word-ribbon-text').textContent = 'luminous';
+  document.getElementById('story-weavers-word-ribbon').classList.remove('hidden');
 }
 
-export function hideStoryWeavers() {
+export function hideTrainingGame() {
   const tab = document.getElementById('reward-ideas-tab');
   tab?.classList.add('hidden');
-  tab?.classList.remove('capture-story');
+  tab?.classList.remove('capture-training');
 }
 
 function activateOptionsSection(key) {
@@ -275,7 +320,7 @@ const QUIZ_SAMPLE_QUESTIONS = Array.from({ length: 8 }, (_, i) => ({ id: `q${i +
 const QUIZ_SAMPLE_CURRICULUM = {
   type: 'mix',
   categories: [],
-  lessonFocus: { source: 'book-atlas', units: [{ unit: 4 }], words: ['friend', 'kind', 'share', 'trust', 'help'] }
+  lessonFocus: { source: 'topics', topics: [{ id: 'friends', label: 'Friends' }], words: ['friend', 'kind', 'share', 'trust', 'help'] }
 };
 const QUIZ_SAMPLE = {
   none: null,
@@ -321,11 +366,11 @@ function fillQuizSetup(stateName = 'ready') {
       el.classList.toggle('is-now', el.dataset.genStep === '2');
     });
     const fill = week.querySelector('.qwk-gen__fill');
-    if (fill) { fill.style.animation = 'none'; fill.style.width = '46%'; }
+    if (fill) { fill.style.animation = 'none'; fill.style.transform = 'scaleX(0.46)'; }
   }
   const actions = new Set(model.actions);
   show($('quiz-review-btn'), actions.has('review') || actions.has('edit'));
-  $('quiz-review-btn').classList.toggle('ts-btn--quiet', !actions.has('review'));
+  $('quiz-review-btn').classList.toggle('gcq-btn--quiet', !actions.has('review'));
   $('quiz-review-btn-label').textContent = actions.has('review') ? 'Check & approve' : 'Read & edit the questions';
   show($('qwk-play-btn'), actions.has('play'));
   show($('qwk-results-btn'), actions.has('results'));
@@ -342,24 +387,13 @@ function fillQuizSetup(stateName = 'ready') {
   show($('qwk-plan-summary'), !open && Boolean(quiz));
   show($('qwk-plan-toggle'), hasQuestions && !locked);
 
-  show($('qwk-lesson'), true);
-  show($('qwk-topics'), false);
-  $('qwk-lesson-window').textContent = 'Since last quiz (Week 39): 3 lessons';
-  $('qwk-lesson-units').innerHTML = '<p class="qwk-lesson__unit"><i class="fas fa-bookmark" aria-hidden="true"></i> Cambridge Primary Path 2 · Unit 4 · What is a friend?</p>';
-  $('qwk-lesson-grammar').innerHTML = '<span class="qwk-grammar"><i class="fas fa-spell-check" aria-hidden="true"></i> present simple: affirmative, negative and questions</span>';
-  const words = [['friend', true], ['kind', true], ['share', true], ['trust', true], ['help', true], ['together', false]];
-  $('qwk-lesson-words').innerHTML = words.map(([word, on]) => `
-            <label class="qwk-chip">
-                <input type="checkbox" value="${word}" class="qwk-chip__input qwk-lesson-word"${on ? ' checked' : ''} />
-                <span>${word}</span>
-            </label>`).join('');
-  $('qwk-words-count').textContent = '5 of 6';
-  $('qwk-type').innerHTML = QUIZ_TYPES.map((t) => `
-        <button type="button" role="radio" class="qwk-type__opt" data-type="${t.id}" aria-checked="${t.id === 'mix'}">
-            <span class="qwk-type__icon" aria-hidden="true">${t.icon}</span>
-            <span class="qwk-type__label">${t.label}</span>
-            <span class="qwk-type__hint">${t.hint}</span>
-        </button>`).join('');
+  const chosen = { topicIds: ['family', 'home'], metWords: ['friend', 'share'], grammarIds: ['have_got'] };
+  const { fresh } = leagueGrammar('Junior B');
+  $('qwk-topics').innerHTML = topicTilesHtml(leagueWordTopics('Junior B'), chosen.topicIds);
+  $('qwk-met').innerHTML = pickChipsHtml(['friend', 'share', 'brave', 'garden'].map((w) => ({ id: w, label: w })), chosen.metWords, 'met');
+  $('qwk-grammar').innerHTML = pickChipsHtml(fresh, chosen.grammarIds, 'grammar');
+  $('qwk-ticket-body').innerHTML = planTicketHtml(buildQuizPlan({ league: 'Junior B', ...chosen }), { count: 9, carried: 1 });
+  $('qwk-type').innerHTML = QUIZ_TYPES.map((t) => `<button type="button" role="radio" class="qwk-type__opt" data-type="${t.id}" aria-checked="${t.id === 'mix'}">${t.label}</button>`).join('');
   $('quiz-review-toggle').checked = true;
   $('quiz-carry-toggle').checked = true;
   show($('quiz-carry-panel'), true);
@@ -375,7 +409,6 @@ function fillQuizSetup(stateName = 'ready') {
                     <span class="qwk-carry__meta"><span class="qwk-carry__answer"><i class="fas fa-check" aria-hidden="true"></i> ${a}</span><span class="qwk-carry__wrong">Most chose “${w}”</span></span>
                 </span>
             </label>`).join('');
-  $('qwk-go-summary').textContent = 'About 9 questions · Mix · 5 words · 1 back from last time';
   const generate = $('quiz-generate-btn');
   generate.disabled = false;
   $('quiz-generate-btn-label').textContent = 'Create the quiz';

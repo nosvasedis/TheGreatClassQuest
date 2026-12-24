@@ -127,10 +127,10 @@
     border: 1px solid color-mix(in srgb, var(--gm, #d97706) 28%, white);
     box-shadow: 0 3px 8px -6px var(--gm, #d97706);
 }
-.chx-game--story { --gm: #0891b2; }
-.chx-game--hoard { --gm: #d97706; }
-.chx-game--map { --gm: #059669; }
-.chx-game--council { --gm: #7c3aed; }
+.chx-game--story { --gm: #d03a78; }
+.chx-game--hoard { --gm: #c9650f; }
+.chx-game--map { --gm: #4f5fd0; }
+.chx-game--council { --gm: #0f7f65; }
 .chx-game.is-new { filter: saturate(0.55); opacity: 0.8; }
 .chx-game__emoji { font-size: 1.15rem; line-height: 1; }
 .chx-game__name {
@@ -168,35 +168,15 @@
     background: rgba(255, 255, 255, 0.72);
     border: 1px solid color-mix(in srgb, var(--ch-accent, var(--pg)) 14%, white);
 }
-.chx-row--story { --gm: #0891b2; }
-.chx-row--hoard { --gm: #d97706; }
-.chx-row--map { --gm: #059669; }
-.chx-row--council { --gm: #7c3aed; }
+.chx-row--story { --gm: #d03a78; }
+.chx-row--hoard { --gm: #c9650f; }
+.chx-row--map { --gm: #4f5fd0; }
+.chx-row--council { --gm: #0f7f65; }
 .chx-row__emoji { font-size: 1.2rem; width: 1.6rem; text-align: center; flex-shrink: 0; }
 .chx-row__text { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
 .chx-row__text b { font-size: 0.9rem; font-weight: 700; }
 .chx-row__text small { font-size: 0.81rem; opacity: 0.78; }
-.chx-story {
-    margin: 0;
-    padding: 0.6rem 0.8rem;
-    border-radius: 0.85rem;
-    background: rgba(255, 255, 255, 0.6);
-    border-left: 3px solid #0891b2;
-    font-family: var(--gcq-font-serif, Georgia, serif);
-    font-style: italic;
-    line-height: 1.5;
-}
-.chx-story span {
-    display: block;
-    font-family: 'Fredoka', system-ui, sans-serif;
-    font-style: normal;
-    font-size: 0.78rem;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: #0e7490;
-}
-.chx-story em { text-transform: none; letter-spacing: 0; font-size: 0.8rem; }
+.chx-row__text q { margin-top: 0.1rem; font: 500 0.9rem/1.35 var(--gcq-font-book); color: color-mix(in srgb, var(--gm) 72%, #1c1222); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 
 /* ---------- Ember Oaths: three tallies ---------- */
 .chx-tallies { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }

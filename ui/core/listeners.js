@@ -13,7 +13,6 @@ import { setupSpecialQuestRunnerListeners } from '../modals/specialQuest.js';
 import { prepareBountyPoster, focusBountyPoster, setupBountyPoster, validateBountyPoster } from '../modals/bountyPoster.js';
 import { downloadCertificateAsPdf } from '../modals/index.js';
 import * as tabs from '../tabs/index.js';
-import * as storyWeaver from '../../features/storyWeaver.js';
 import * as avatar from '../../features/avatar.js';
 import * as utils from '../../utils.js';
 import { playSound } from '../../audio.js';
@@ -25,7 +24,6 @@ import { confirmAwardPending, markAwardPending, runAwardWriteInOrder, settleAwar
 import { confirmAttendancePending, markAttendancePending, settleAttendancePending, withPendingAttendance } from '../../features/attendancePending.mjs';
 import { updateShopStudentDisplay, isShopSeasonLive } from './shop.js';
 import { setupCloudDock, chooseCloud } from './cloudDock.js';
-import { confirmWord, handleWordInputChange } from './misc.js';
 import {
   handleAddClass,
   handleAddStudent,
@@ -44,7 +42,6 @@ import {
   handleAddQuestEvent,
   handleDeleteQuestEvent,
   handleAddOneTimeLesson,
-  handleEndStory,
   addOrUpdateHeroChronicleNote,
   deleteHeroChronicleNote
 } from '../../db/actions/index.js';
@@ -225,6 +222,7 @@ export function setupUIListeners() {
             return;
         }
 
+        import('../tabs/calendarAlmanac.js').then((m) => m.stopSkim());
         calDate.setDate(1);
         calDate.setMonth(calDate.getMonth() + direction);
         state.set('calendarCurrentDate', calDate);
@@ -234,42 +232,36 @@ export function setupUIListeners() {
         const isCurrentMonth = calDate.getMonth() === now.getMonth() && calDate.getFullYear() === now.getFullYear();
         const isFuture = calDate > now;
 
-        // 2. Clear grid and show loading state immediately
-        const grid = document.getElementById('calendar-grid');
-        if (grid) {
-            const loaderEl = document.getElementById('calendar-loader');
-            grid.innerHTML = '<div class="qc-travel"><span class="qc-travel__hourglass" aria-hidden="true"><i class="fas fa-hourglass-half"></i></span><p class="font-title">Turning the pages…</p></div>';
-            if (loaderEl) grid.appendChild(loaderEl);
-        }
-
-        // 3. Data Retrieval Strategy
-        let logsForView = [];
-
+        // 2. The page turns at once: lessons, holidays and tests are already known.
         if (isCurrentMonth || isFuture) {
-            // A. Current Month: Use the Real-Time State (Already loaded on app start)
-            logsForView = state.get('allAwardLogs');
-
-            // Re-render immediately
-            import('../tabs/index.js').then(m => m.renderCalendarTab(logsForView));
-
+            import('../tabs/index.js').then(m => m.renderCalendarTab(state.get('allAwardLogs')));
         } else {
-            // B. Past Month: Fetch On Demand (Save Reads)
-            const year = calDate.getFullYear();
-            const month = calDate.getMonth() + 1;
-
-            try {
-                // Import query dynamically
-                const { fetchLogsForMonth: fetchLogs } = await import('../../db/queries.js');
-                logsForView = await fetchLogs(year, month, { fresh: true });
-
-                // Render with fetched data
-                import('../tabs/index.js').then(m => m.renderCalendarTab(logsForView));
-
-            } catch (error) {
-                console.error("History fetch failed:", error);
-                if (grid) grid.innerHTML = '<div class="qc-travel qc-travel--error"><span class="qc-travel__hourglass" aria-hidden="true"><i class="fas fa-scroll"></i></span><p class="font-title">Could not load this month.</p></div>';
-            }
+            await showPastMonth();
         }
+    };
+
+    // An earlier month: turn the page now, fetch its stars on demand (saves reads), and let them
+    // land when the sheet has come to rest. Another month chosen meanwhile wins.
+    const showPastMonth = async () => {
+        const shownDate = state.get('calendarCurrentDate');
+        const year = shownDate.getFullYear();
+        const month = shownDate.getMonth();
+        const { renderCalendarTab } = await import('../tabs/index.js');
+        const stillHere = () => state.get('calendarCurrentDate').getFullYear() === year && state.get('calendarCurrentDate').getMonth() === month;
+        if (!stillHere()) return;
+        renderCalendarTab([], { starsState: 'waiting' });
+        let logs = [];
+        let starsState = '';
+        try {
+            const { fetchLogsForMonth } = await import('../../db/queries.js');
+            logs = await fetchLogsForMonth(year, month + 1, { fresh: true });
+        } catch (error) {
+            console.error('History fetch failed:', error);
+            starsState = 'failed';
+        }
+        const { almanacSettled } = await import('../tabs/calendarAlmanac.js');
+        await almanacSettled();
+        if (stillHere()) renderCalendarTab(logs, { starsState });
     };
 
     document.getElementById('prev-month-btn').addEventListener('click', () => handleCalendarNav(-1));
@@ -283,6 +275,11 @@ export function setupUIListeners() {
             const eventId = deleteBtn.dataset.id;
             const eventName = deleteBtn.dataset.name;
             modals.showModal('Delete Event?', `Are you sure you want to delete the "${eventName}" event?`, () => handleDeleteQuestEvent(eventId));
+            return;
+        }
+
+        if (e.target.closest('[data-calendar-retry]')) {
+            showPastMonth();
             return;
         }
 
@@ -310,10 +307,17 @@ export function setupUIListeners() {
     });
 
     document.getElementById('calendar-today-btn')?.addEventListener('click', () => {
-        state.set('calendarCurrentDate', new Date());
-        import('../tabs/index.js').then((m) => {
-            m.renderCalendarTab(state.get('allAwardLogs'));
-            document.querySelector('.qc-day--today')?.focus({ preventScroll: true });
+        // Leaf through the months in between, as with a real calendar.
+        Promise.all([import('../tabs/index.js'), import('../tabs/calendarAlmanac.js')]).then(async ([{ renderCalendarTab }, { skimAlmanac }]) => {
+            const arrived = await skimAlmanac({
+                from: state.get('calendarCurrentDate'),
+                to: new Date(),
+                show: (date, last) => {
+                    state.set('calendarCurrentDate', date);
+                    renderCalendarTab(last ? state.get('allAwardLogs') : [], { quick: true, starsState: last ? '' : 'waiting' });
+                }
+            });
+            if (arrived) document.querySelector('.qc-day--today')?.focus({ preventScroll: true });
         });
     });
 
@@ -1003,31 +1007,6 @@ export function setupUIListeners() {
 
     document.getElementById('trial-history-close-btn').addEventListener('click', () => modals.hideModal('trial-history-modal'));
     document.getElementById('starfall-cancel-btn').addEventListener('click', () => modals.hideModal('starfall-modal'));
-
-    // Story Weavers
-    document.getElementById('story-weavers-suggest-word-btn').addEventListener('click', storyWeaver.handleSuggestWord);
-    document.getElementById('story-weavers-lock-in-btn').addEventListener('click', storyWeaver.openStoryInputModal);
-    document.getElementById('story-weavers-end-btn').addEventListener('click', handleEndStory);
-    document.getElementById('story-weavers-reveal-btn').addEventListener('click', storyWeaver.handleRevealStory);
-    document.getElementById('story-weavers-history-btn').addEventListener('click', storyWeaver.handleShowStoryHistory);
-    document.getElementById('story-weavers-archive-btn').addEventListener('click', storyWeaver.openStoryArchiveModal);
-    document.getElementById('story-weavers-reset-btn').addEventListener('click', storyWeaver.handleResetStory);
-    document.getElementById('story-reveal-close-btn').addEventListener('click', () => modals.hideModal('story-reveal-modal'));
-    document.getElementById('story-archive-close-btn').addEventListener('click', () => modals.hideModal('story-archive-modal'));
-    document.getElementById('storybook-viewer-close-btn').addEventListener('click', () => modals.hideModal('storybook-viewer-modal'));
-    document.getElementById('story-archive-search').addEventListener('input', storyWeaver.handleStoryArchiveSearchInput);
-    document.getElementById('story-archive-sort').addEventListener('change', storyWeaver.handleStoryArchiveFilterChange);
-    document.getElementById('story-archive-list').addEventListener('click', (e) => {
-        const viewBtn = e.target.closest('.view-storybook-btn');
-        if (viewBtn) {
-            storyWeaver.openStorybookViewer(viewBtn.dataset.storyId);
-        }
-    });
-    document.getElementById('story-input-confirm-btn').addEventListener('click', storyWeaver.handleLockInSentence);
-    document.getElementById('story-input-cancel-btn').addEventListener('click', () => modals.hideModal('story-input-modal'));
-    document.getElementById('story-weavers-confirm-word-btn').addEventListener('click', confirmWord);
-    document.getElementById('story-weavers-clear-word-btn').addEventListener('click', storyWeaver.resetStoryWeaverWordUI);
-    document.getElementById('story-weavers-word-input').addEventListener('input', handleWordInputChange);
 
     // Avatar Maker
     document.getElementById('avatar-maker-close-btn').addEventListener('click', () => modals.hideModal('avatar-maker-modal'));

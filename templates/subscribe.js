@@ -43,7 +43,7 @@ const PLANS = [
         features: [
             'Everything in Pro, plus:',
             'AI that writes the class diary, reports and certificates',
-            'Quiz of the Week and Story Weavers',
+            'Quiz of the Week and the four Training Grounds games',
             'Familiars and a hero portrait for every student',
             'A School Office for your secretary',
             'Unlimited teachers and classes',

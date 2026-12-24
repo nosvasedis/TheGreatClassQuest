@@ -206,7 +206,10 @@
         + termShot('quiz-play-question.png', 'Quiz of the Week in play: the spotlight picks a hero for each question, answered with A, B, C or D');
     }
     if (w === 'story-weavers') {
-      return termShot('story-weavers.png', 'Story Weavers: Word of the Day and the Current Chronicle');
+      return termShot('training-map.png', 'The Torn Map, the Teamwork game')
+        + termShot('training-story.png', 'Story Weavers, the Creativity game')
+        + termShot('training-council.png', 'The Round Table, the Respect game')
+        + termShot('training-hoard.png', 'The Vanishing Hoard, the Focus game');
     }
     if (w === 'quest-event') {
       return termShot('calendar-planner-event.png', 'Day Planner · Quest Event');

@@ -1,0 +1,121 @@
+/* The Torn Map: a night sea, riddles on an unrolled chart, answers that are islands
+   (features/trainingGrounds/mapView.mjs, places.mjs). */
+.tg-place__sail { position: absolute; left: 86%; right: 5%; bottom: 13%; height: 0; transform: translateX(calc(var(--tg-voyage, 0) * 100%)); transition: transform 1800ms var(--gcq-ease-out); }
+.tg-place__sail .tg-ship { position: absolute; left: -3.4rem; bottom: 0; width: 6.8rem; overflow: visible; transform-origin: 50% 90%; animation: tgs-bob 4.4s ease-in-out infinite; }
+.tg-place .tg-place__waves { inset: 0 auto 0 -6%; width: 112%; animation: tgs-wave 9s ease-in-out infinite alternate; }
+.tg-place__beam { animation: tgs-beam 6s ease-in-out infinite; }
+
+/* The map itself */
+.tg-piece.is-lost text { fill: #e6e1ff; font: 400 72px/1 var(--gcq-font-title); }
+.tg-piece.is-new { transform-box: fill-box; transform-origin: 50% 50%; animation: tgs-piece 1100ms var(--gcq-ease-spring) 420ms both; }
+.tg-map.is-whole .tg-map__seal circle, .tg-map.is-whole .tg-map__seal path { transform-box: fill-box; transform-origin: 50% 50%; animation: tg-pop 620ms var(--gcq-ease-spring) 1300ms both; }
+.tg-split--map .tg-split__art { rotate: -2deg; }
+.tg-facts__seals { display: inline-flex; }
+.tg-facts__seals .tg-seal { width: 1.8rem; height: 1.8rem; margin-left: -0.5rem; }
+.tg-facts__seals .tg-seal:first-child { margin-left: 0; }
+
+/* The unrolled chart */
+.tg-paper { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tg-paper__sheet { stroke: rgba(150, 100, 40, 0.65); stroke-width: 1.2px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.tg-chart { display: grid; justify-items: center; text-align: center; }
+.tg-chart__sheet { position: relative; isolation: isolate; width: 100%; padding: 1.2rem clamp(1.1rem, 4cqw, 3rem) 1.4rem; color: #46260f; text-align: center; transform-origin: 50% 0; animation: tgs-unroll 560ms var(--gcq-ease-out) both; }
+.tg-chart__name { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0 0 0.3rem; color: #6d411d; font-size: 1.1rem; font-weight: 600; }
+.tg-voyage { display: flex; align-items: center; gap: 1.35rem; padding-right: 0.8rem; }
+.tg-voyage i { position: relative; width: 0.95rem; height: 0.95rem; border: 0; border-radius: 50%; background: radial-gradient(circle at 36% 26%, #ffffff, #fbeccb 60%, #cfa569); box-shadow: 0 0 0 1px rgba(120, 72, 24, 0.5), 0 2px 4px rgba(70, 38, 10, 0.4); }
+.tg-voyage i:not(:last-child)::after { content: ''; position: absolute; left: 120%; top: 50%; width: 1rem; border-top: 3px dotted #a06a35; margin-top: -1.5px; }
+.tg-voyage .is-done { background: radial-gradient(circle at 36% 26%, #9cf0c8, #1f9e72 55%, #0d6446); }
+.tg-voyage .is-now { background: radial-gradient(circle at 36% 26%, #fffbe0, #ffd35c 50%, #d98a14); }
+.tg-voyage .tg-ship { position: absolute; left: 50%; bottom: 50%; width: 2.5rem; translate: -50% 0; }
+.tg-beat { margin: 0.1rem auto 0.35rem; max-width: 52rem; color: #6d411d; font-family: var(--gcq-font-serif); font-size: clamp(1.05rem, 2cqw, 1.3rem); font-style: italic; line-height: 1.4; }
+.tg-ask { margin: 0.15rem auto 0.9rem; max-width: 56rem; font: 400 clamp(1.5rem, 3.6cqw, 2.5rem)/1.14 var(--gcq-font-title); text-wrap: balance; }
+.tg-ask--sea { color: #fff; text-align: center; font-size: clamp(1.25rem, 2.7cqw, 1.8rem); }
+.tg-chart > .tg-line { margin-top: 0.7rem; }
+
+/* Islands to choose from */
+.tg-isles { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0.5rem; padding: calc(0.9rem + 3px) calc(0.8rem + 3px) calc(0.8rem + 3px); border: 0; border-radius: 1.1rem; background: radial-gradient(ellipse 60% 50% at 30% 0, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0)), repeating-radial-gradient(circle at 50% -60%, #86cbe0 0, #97d6e6 1.3rem, #b4e4ee 1.5rem, #86cbe0 1.7rem), linear-gradient(180deg, #a5dcea, #4e9fc0); background-blend-mode: normal, soft-light, normal; box-shadow: inset 0 4px 9px rgba(20, 70, 100, 0.55), inset 0 0 0 1px rgba(30, 90, 120, 0.35), 0 1.5px 0 rgba(255, 255, 255, 0.8); }
+.tg-isle { display: grid; justify-items: center; gap: 0.15rem; min-width: 0; padding: 0.2rem 0.1rem 0.3rem; border: 0; background: none; color: #23245c; cursor: pointer; transition: transform var(--gcq-dur-med) var(--gcq-ease-spring); }
+.tg-isle.is-still, .tg-isle:disabled { cursor: default; }
+.tg-isle:not(:disabled):hover { transform: translateY(-0.5rem) scale(1.04); }
+.tg-isle:not(:disabled):active { transform: scale(0.97); }
+.tg-isle__land { position: relative; display: grid; place-items: center; width: min(100%, 10.5rem); }
+.tg-isle__land > svg:first-child { width: 100%; height: auto; overflow: visible; }
+.tg-isle__green { transform: scale(0.84); transform-box: fill-box; transform-origin: 50% 45%; }
+.tg-isle__land b { position: absolute; bottom: 24%; font-size: clamp(2.4rem, 6cqw, 4.2rem); line-height: 1; font-weight: 400; transition: opacity var(--gcq-dur-med) ease; }
+.tg-isle__word { max-width: 100%; padding: 0.15rem 0.75rem 0.22rem; border-radius: 0.65rem; background: linear-gradient(180deg, #ffffff 40%, #e4effa); font-size: clamp(1.05rem, 2.2cqw, 1.45rem); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; box-shadow: 0 0 0 1px rgba(40, 80, 130, 0.22), 0 5px 9px -3px rgba(14, 50, 90, 0.6); }
+.has-long-word .tg-isle__word { font-size: clamp(0.94rem, 1.75cqw, 1.15rem); }
+.tg-isle__cross { position: absolute; width: 60%; overflow: visible; }
+.tg-isle__cross path { fill: none; stroke: #d8304a; stroke-width: 9; stroke-linecap: round; stroke-dasharray: 110; stroke-dashoffset: 110; }
+.tg-isle:is(.is-ruled, .is-out) .tg-isle__cross path { stroke-dashoffset: 0; transition: stroke-dashoffset 260ms ease; }
+.tg-isle:is(.is-ruled, .is-out) .tg-isle__cross path:nth-child(2) { transition-delay: 200ms; }
+.tg-isle:is(.is-ruled, .is-out) .tg-isle__land b { opacity: 0.4; }
+.tg-isle:is(.is-ruled, .is-out) .tg-isle__word { background: #e4dcd0; color: #665a4c; text-decoration: line-through; }
+.tg-isle.is-out { animation: tgs-shake 420ms ease both; }
+
+/* One group at a time: a rolled scrap on two rods */
+.tg-deal { display: grid; justify-items: center; gap: 0.4rem; text-align: center; }
+.tg-scroll { position: relative; width: min(100%, 44rem); margin-top: 0.5rem; }
+.tg-scroll__rod { position: relative; z-index: 2; display: block; height: calc(1.7rem); margin: 0 -0.7rem; border: 0; border-radius: 1rem; background: linear-gradient(90deg, rgba(48, 20, 4, 0.6), rgba(48, 20, 4, 0) 5% 95%, rgba(48, 20, 4, 0.6)), linear-gradient(180deg, #f8cf96, #d2914f 28%, #97592a 66%, #5a2f10); box-shadow: 0 8px 14px -4px rgba(12, 10, 50, 0.7); }
+.tg-scroll__sheet { display: grid; place-items: center; min-height: 13rem; margin: -0.3rem 0; padding: 1.5rem 2rem 1.7rem; border: 0; border-width: 0 4px; background: linear-gradient(180deg, rgba(90, 50, 12, 0.5), rgba(90, 50, 12, 0) 1.6rem calc(100% - 1.6rem), rgba(90, 50, 12, 0.42)), linear-gradient(90deg, #e2bf80, #fdf2d0 9% 90%, #dfba79); color: #46260f; box-shadow: 0 18px 26px -10px rgba(12, 10, 50, 0.7); }
+.tg-scroll.is-open .tg-scroll__sheet > * { animation: tgs-unroll 420ms var(--gcq-ease-out) both; }
+.tg-scroll__clue { display: grid; justify-items: center; gap: 0.5rem; margin: 0; }
+.tg-scroll__clue .tg-scrap__text { font: 400 clamp(1.6rem, 4cqw, 2.7rem)/1.18 var(--gcq-font-title); text-wrap: balance; }
+.tg-scroll__clue .tg-scrap__pic { font-size: 5rem; line-height: 1; }
+.tg-scroll__secret { display: grid; gap: 0.35rem; margin: 0; }
+.tg-scroll__secret strong { font: 400 clamp(1.6rem, 4cqw, 2.6rem)/1.15 var(--gcq-font-title); }
+.tg-scroll__secret span { font-size: 1.3rem; font-weight: 500; }
+.tg-scroll__seal { position: absolute; z-index: 3; right: -1.6rem; bottom: -1.2rem; display: grid; place-items: center; }
+.tg-scroll__seal .tg-seal { width: 6rem; height: 6rem; animation: tg-pop 520ms var(--gcq-ease-spring) 160ms both; }
+.tg-scroll__seal b { margin-top: -0.7rem; padding: 0.1rem 0.7rem; border-radius: 0.7rem; background: linear-gradient(180deg, #ffffff 40%, #f2e2bd); color: #46260f; font-weight: 600; box-shadow: 0 4px 8px -2px rgba(40, 20, 6, 0.55); }
+.tg-dealt { display: flex; gap: 0.5rem; margin: 0.7rem 0 0; }
+.tg-dealt span { opacity: 0.42; transition: opacity var(--gcq-dur-med) ease; }
+.tg-dealt .tg-seal { width: 2.4rem; height: 2.4rem; }
+.tg-dealt .is-now { opacity: 1; transform: scale(1.18); }
+.tg-dealt .is-done { opacity: 0.85; }
+
+/* Clues on the table */
+.tg-pool { display: grid; gap: 0.55rem; text-align: center; }
+.tg-pool .tg-ask { margin-bottom: 0.6rem; font-size: clamp(1.4rem, 3.1cqw, 2.1rem); }
+.tg-pool .tg-isle__land { width: min(100%, 7.4rem); }
+.tg-pool .tg-line { margin: 0; }
+.tg-storm { margin: 0; padding: 0.55rem 1.2rem; justify-self: center; border-radius: 1rem; background: linear-gradient(180deg, #ffffff 30%, #ffe0df); color: #96233a; font-size: clamp(1.05rem, 2cqw, 1.3rem); font-weight: 600; animation: tgs-shake 460ms ease both; box-shadow: var(--tg-lift); }
+.tg-scraps { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0.8rem; }
+.tg-scrap { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 7.6rem; padding: 0.55rem 0.8rem 0.7rem; color: #46260f; rotate: var(--r); animation: tgs-toss 520ms var(--gcq-ease-spring) calc(var(--i) * 90ms) both; }
+.tg-scrap__turn { flex: 1; display: grid; align-content: start; gap: 0.35rem; width: 100%; border: 0; background: none; color: inherit; font-family: var(--gcq-font-display); cursor: pointer; }
+.tg-scrap__who { display: flex; align-items: center; justify-content: center; gap: 0.4rem; color: #6d411d; font-size: 1.05rem; font-weight: 600; }
+.tg-scrap__who .tg-seal { width: 2rem; height: 2rem; }
+.tg-scrap__clue { display: grid; justify-items: center; font-size: clamp(1.08rem, 2.1cqw, 1.4rem); font-weight: 600; line-height: 1.24; }
+.tg-scrap__pic { font-size: 2.6rem; line-height: 1.1; }
+.tg-scrap__shut { align-self: center; padding: 1rem 0; color: #6d411d; font-size: 1.1rem; font-weight: 500; }
+.tg-scrap__rule { min-height: 2.5rem; margin-top: 0.5rem; border: 1px solid rgba(180, 56, 74, 0.5); border-radius: 0.75rem; background: linear-gradient(180deg, #ffffff 30%, #fde3e0); color: #96233a; font: 600 1.02rem/1.1 var(--gcq-font-display); cursor: pointer; box-shadow: 0 3px 6px -2px rgba(90, 40, 20, 0.45); }
+.tg-scrap__rule:hover { background: #ffe5e4; }
+.tg-scrap.is-crossed .tg-scrap__clue { opacity: 0.6; }
+.tg-scrap.is-crossed .tg-scrap__rule { border-color: #6d411d; color: #6d411d; }
+.tg-pool .tg-say { justify-content: center; margin-top: 0; gap: 0.4rem; }
+.tg-pool .tg-say__bubble { padding: 0.35rem 0.75rem; font-size: clamp(1rem, 1.55cqw, 1.2rem); }
+.tg-pool .tg-chart__sheet { padding-block: 0.8rem 1rem; }
+.tg-stage[data-phase="pool"] .tg-arena { padding-block: 0.8rem 0.7rem; }
+.tg-answer { display: inline-flex; align-items: center; gap: 0.7rem; margin: 0.8rem 0 0; padding: 0.3rem 1.2rem 0.35rem 0.7rem; border-radius: 1.1rem; background: linear-gradient(180deg, #ffffff 40%, #e6ecfb); color: #23245c; font-size: 1.6rem; box-shadow: var(--tg-lift); }
+.tg-answer span { font-size: 2.3rem; line-height: 1; }
+.tg-finale { margin: 0.7rem 0 0; font: italic 500 clamp(1.1rem, 2.2cqw, 1.45rem)/1.4 var(--gcq-font-serif); }
+.is-picture-first .tg-isle__land b { font-size: clamp(3rem, 7.6cqw, 5.2rem); }
+.is-picture-first .tg-scrap__pic { font-size: 3.6rem; }
+
+@container tgstage (max-width: 760px) {
+    .tg-chart__name { flex-direction: column; gap: 1.6rem; }
+    .tg-isles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tg-isle:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .tg-isle__land { width: 8rem; }
+    .tg-scraps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tg-scraps .tg-scrap:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .tg-scroll__sheet { padding: 1.2rem 1rem 2.6rem; }
+    .tg-scroll__seal { right: 50%; translate: 50% 0; bottom: -1.8rem; }
+    .tg-scroll__seal .tg-seal { width: 4.4rem; height: 4.4rem; }
+    .tg-deal .tg-foot { margin-top: 2.4rem; width: 100%; }
+}
+@keyframes tgs-bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-0.5rem) rotate(3deg); } }
+@keyframes tgs-wave { from { transform: translateX(-2.5%); } to { transform: translateX(2.5%); } }
+@keyframes tgs-beam { 50% { opacity: 0.45; } }
+@keyframes tgs-piece { 0% { opacity: 0; transform: translate(60%, -90%) rotate(34deg) scale(1.3); } }
+@keyframes tgs-unroll { from { opacity: 0; transform: scaleY(0.35); } }
+@keyframes tgs-toss { from { opacity: 0; transform: translateY(3rem) rotate(10deg); } }
+@keyframes tgs-shake { 20% { transform: translateX(-0.5rem); } 45% { transform: translateX(0.45rem); } 70% { transform: translateX(-0.25rem); } }

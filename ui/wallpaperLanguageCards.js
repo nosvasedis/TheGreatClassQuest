@@ -4,6 +4,7 @@
 import * as state from '../state.js';
 import * as utils from '../utils.js';
 import { gatherLearnedToday } from '../features/learnedToday.js';
+import { latestWins, recallQuestion } from '../features/trainingGrounds/recall.mjs';
 import { isGrowthStarfallNote } from '../features/growthStarfallCore.mjs';
 import {
     getClassroomPhrase,
@@ -20,7 +21,7 @@ export const LANGUAGE_CARD_TYPES = Object.freeze([
     'lang_learned_today',
     'lang_quiz_rewind',
     'lang_word_scramble',
-    'lang_story_recall',
+    'lang_training_recall',
     'lang_sentence_starter',
     'lang_think_pair_share',
     'lang_grammar_nugget',
@@ -33,11 +34,11 @@ export const LANGUAGE_CARD_TYPES = Object.freeze([
 /** Plan flag each card needs (cards not listed work on every plan). */
 export const LANGUAGE_CARD_FEATURES = Object.freeze({
     lang_quiz_rewind: 'quizOfTheWeek',
-    lang_story_recall: 'storyWeavers',
+    lang_training_recall: 'storyWeavers',
     lang_growth_star: 'scholarScroll'
 });
 
-const CLASS_ONLY = new Set(['lang_learned_today', 'lang_quiz_rewind', 'lang_word_scramble', 'lang_story_recall', 'lang_growth_star', 'lang_next_quest']);
+const CLASS_ONLY = new Set(['lang_learned_today', 'lang_quiz_rewind', 'lang_word_scramble', 'lang_training_recall', 'lang_growth_star', 'lang_next_quest']);
 const CACHE_MS = 10 * 60 * 1000;
 const cache = new Map();
 
@@ -144,26 +145,27 @@ async function wordScrambleCard(classId) {
     };
 }
 
-function storyRecallCard(classId) {
-    const story = state.get('currentStoryData')?.[classId];
-    const sentence = String(story?.currentSentence || '').trim();
-    const word = String(story?.currentWord || '').trim();
-    if (!sentence || !word) return null;
-    const pattern = new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
-    if (!pattern.test(sentence)) return null;
-    const gapped = esc(sentence).replace(new RegExp(pattern.source, 'i'), '<span class="wall-lang-gap">_____</span>');
+/** A look back at a win in one of the four Training Grounds games: a missing word, a treasure, a riddle or a question. */
+function trainingRecallCard(classId) {
+    const cls = (state.get('allSchoolClasses') || []).find((c) => c.id === classId);
+    const cards = latestWins({ games: cls?.trainingGrounds, story: state.get('currentStoryData')?.[classId] })
+        .map(({ game, win }) => ({ game, q: recallQuestion(game.key, win) }))
+        .filter(({ q }) => q);
+    const pick = pickOne(cards);
+    if (!pick) return null;
+    const { game, q } = pick;
     return {
         html: `<div class="text-center w-full">
-            <div class="badge-pill bg-cyan-100 text-cyan-800">Story recall</div>
-            <div class="text-5xl my-3">🪶</div>
-            <p class="font-serif text-2xl text-cyan-900 leading-relaxed">${gapped}</p>
-            <div class="wallpaper-card-answer-blur mt-4 pt-3 border-t border-cyan-200">
-                <div class="text-xs font-bold text-cyan-500 uppercase tracking-widest mb-1">Missing word</div>
-                <p class="text-3xl font-bold text-cyan-800">${esc(word)}</p>
-            </div>
+            <div class="badge-pill bg-cyan-100 text-cyan-800">${esc(q.lead)}</div>
+            <div class="${q.picture ? 'text-7xl' : 'text-5xl'} my-3">${esc(q.picture || game.emoji)}</div>
+            <p class="font-serif text-2xl text-cyan-900 leading-relaxed">${esc(q.before)}${q.gap ? `<span class="wall-lang-gap">_____</span>${esc(q.after)}` : ''}</p>
+            ${q.answer ? `<div class="wallpaper-card-answer-blur mt-4 pt-3 border-t border-cyan-200">
+                <div class="text-xs font-bold text-cyan-500 uppercase tracking-widest mb-1">${esc(q.answerLabel)}</div>
+                <p class="text-3xl font-bold text-cyan-800">${esc(q.answer)}</p>
+            </div>` : `<p class="text-lg text-cyan-700 mt-4">What do you say today?</p>`}
         </div>`,
         css: 'float-card-cyan',
-        timedBlurAnswer: true
+        timedBlurAnswer: Boolean(q.answer)
     };
 }
 
@@ -265,7 +267,7 @@ export async function hydrateLanguageCard(type, classId) {
         case 'lang_learned_today': return learnedTodayCard(classId);
         case 'lang_quiz_rewind': return quizRewindCard(classId);
         case 'lang_word_scramble': return wordScrambleCard(classId);
-        case 'lang_story_recall': return storyRecallCard(classId);
+        case 'lang_training_recall': return trainingRecallCard(classId);
         case 'lang_sentence_starter': return sentenceStarterCard(questLevel);
         case 'lang_think_pair_share': return thinkPairShareCard(questLevel);
         case 'lang_grammar_nugget': return grammarNuggetCard(questLevel);

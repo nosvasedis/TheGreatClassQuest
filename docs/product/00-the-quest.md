@@ -45,7 +45,7 @@ These are the ten clouds of the **cloud dock** along the bottom of the teacher s
 | **Adventure Log** | End-of-lesson diary, Hero of the Day, Hero Campfire, attendance, homework |
 | **Scholar’s Scroll** | Tests and dictations |
 | **Quest Calendar** | Lessons, holidays, Quest Events |
-| **Training Grounds** | Four class games, one per skill (including Story Weavers) |
+| **Training Grounds** | Four class games, one per skill: The Torn Map, Story Weavers, The Round Table, The Vanishing Hoard |
 
 **My Classes**, Family Access, Quiz setup, Hero Path, and grading overrides live under **Teacher Settings**.
 

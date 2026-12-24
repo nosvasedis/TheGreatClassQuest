@@ -1,10 +1,10 @@
-// features/grammarForge/index.mjs — the Grammar Forge: a checked bank of grammar items, matched to
-// the grammar lines of the Book Atlas units a class has reached. Pure: no DOM, no Firestore.
+// features/grammarForge/index.mjs — the Grammar Forge: a checked bank of grammar items, found by
+// pattern id (features/leagueTopics) or by grammar written in plain words. Pure: no DOM, no Firestore.
 // Covered by tests/grammar-forge.test.mjs.
 //
-// Used by the Fortune's Wheel Trials (questions from the class's own grammar), the Quest Remote
-// Showdown (grammar cards next to the book words), the Quiz of the Week AI prompt (model sentences
-// and typical slips) and the Campfire grammar question (a real example sentence).
+// Used by the Fortune's Wheel Trials (questions from the class's league and quizzes), the Quest Remote
+// Showdown (grammar cards next to the topic words), the Quiz of the Week AI prompt (model sentences
+// and typical slips).
 // Bands as in features/wonderLibrary: e = Pre-Junior, j = Junior A/B, m = A/B, u = C/D.
 // Pre-Junior never gets written grammar: only the spoken chunks in EARLY_CHUNKS.
 
@@ -32,11 +32,13 @@ function grammarParts(line) {
 
 /**
  * The Forge patterns a list of grammar lines teaches, in the order they first appear.
- * @param {string|string[]} lines - Book Atlas `grammar` strings (or quiz grammar points)
+ * @param {string|string[]} lines - pattern ids, or plain words such as a quiz's "Past simple"
  */
 export function patternsForGrammar(lines) {
     const found = [];
     for (const line of [].concat(lines || [])) {
+        const byId = FORGE_PATTERNS.find((p) => p.id === line);
+        if (byId) { if (!found.includes(byId)) found.push(byId); continue; }
         for (const part of grammarParts(line)) {
             for (const p of FORGE_PATTERNS) {
                 if (found.includes(p)) continue;
@@ -145,45 +147,6 @@ export function forgeAnchors(lines, band = 'm', { patterns: max = 3 } = {}) {
         examples: patterns.flatMap((p) => p.examples.slice(0, 2)),
         slips: patterns.flatMap((p) => rowsFor(p.fix, band).slice(0, 2).map(([, wrong, right]) => `"${wrong}" (right: "${right}")`)),
     };
-}
-
-/** One model sentence for a grammar line, picked steadily by `seed` (''). */
-export function forgeExample(line, band = 'm', seed = '') {
-    if (band === 'e') return '';
-    const [p] = patternsForGrammar(line);
-    if (!p?.examples?.length) return '';
-    let h = 0;
-    for (const c of String(seed)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    return p.examples[h % p.examples.length];
-}
-
-/**
- * The grammar a class has met, from its bookPlan: `recent` = the newest units' lines (newest first),
- * `covered` = every unit up to the one reached in those books.
- * atlas: BOOK_ATLAS (units with { n, grammar }).
- */
-export function classGrammarLines(bookPlan = {}, atlas = [], { recentUnits = 3 } = {}) {
-    const marks = [];
-    const add = (t) => {
-        if (!t?.bookId || !(Number(t.unit) > 0)) return;
-        if (!marks.some((m) => m.bookId === t.bookId && m.unit === Number(t.unit))) marks.push({ bookId: t.bookId, unit: Number(t.unit) });
-    };
-    const history = (Array.isArray(bookPlan?.history) ? bookPlan.history : []).filter((h) => h && !h.unconfirmed)
-        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-    for (const h of history) { add(h); (Array.isArray(h.books) ? h.books : []).forEach(add); }
-    add({ bookId: bookPlan?.currentBookId, unit: bookPlan?.unit });
-    const grammarOf = (bookId, n) => atlas.find((b) => b.id === bookId)?.units?.find((u) => u.n === n)?.grammar || '';
-    const recent = [...new Set(marks.slice(0, recentUnits).map((m) => grammarOf(m.bookId, m.unit)).filter(Boolean))];
-    const reached = new Map();
-    for (const m of marks) reached.set(m.bookId, Math.max(reached.get(m.bookId) || 0, m.unit));
-    const covered = [];
-    for (const [bookId, last] of reached) {
-        for (let n = 1; n <= last; n += 1) {
-            const g = grammarOf(bookId, n);
-            if (g && !covered.includes(g)) covered.push(g);
-        }
-    }
-    return { recent, covered };
 }
 
 /** How many items the Forge holds (for the guidebook and the tests). */

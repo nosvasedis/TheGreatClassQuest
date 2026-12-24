@@ -29,12 +29,7 @@ export const calendarTabHTML = `
                         <div class="qc-page">
                             <div class="qa-rings" aria-hidden="true">${'<span></span>'.repeat(12)}</div>
                             <ul id="qc-month-specials" class="qc-specials" aria-label="Holidays and special days this month" hidden></ul>
-                            <div id="calendar-grid" class="qc-grid" role="grid" aria-label="Quest Calendar month">
-                                <div id="calendar-loader" class="qc-loader hidden">
-                                    <i class="fas fa-star" aria-hidden="true"></i>
-                                    <p class="font-title">Counting the stars…</p>
-                                </div>
-                            </div>
+                            <div id="calendar-grid" class="qc-grid" role="grid" aria-label="Quest Calendar month"></div>
                         </div>
                         <ul class="qa-legend" aria-label="Calendar key">
                             ${key('today', 'Today')}${key('stars', 'Stars')}${key('event', 'Quest Event')}${key('test', 'Test')}${key('raid', 'Realm Raid')}${key('off', 'No lessons')}${key('special', 'Special day')}

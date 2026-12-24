@@ -479,12 +479,13 @@ async function loadMonthMoments() {
         const [year, month] = monthKey.split('-').map(Number);
         const students = (state.get('allStudents') || []).filter((s) => s.classId === classId && existedByMonthEnd(s, monthKey));
         const scores = state.get('allStudentScores') || [];
-        const [logs, oaths, quizzes] = await Promise.all([
+        const [logs, oaths, quizzes, storyPages] = await Promise.all([
             ceremonyData.monthLogs || withinTime(fetchLogsForMonth(year, month, { fresh: true }), 4000, []),
             (state.get('allEmberOaths') || []).length
                 ? state.get('allEmberOaths')
                 : withinTime(import('../db/actions/emberOaths.js').then((m) => m.loadEmberOaths(classId)), 3500, []),
-            withinTime(import('../db/actions/quizOfTheWeek.js').then((m) => m.getQuizHistory(classId, 12)), 3500, [])
+            withinTime(import('../db/actions/quizOfTheWeek.js').then((m) => m.getQuizHistory(classId, 12)), 3500, []),
+            withinTime(import('./trainingGrounds/storyPages.js').then((m) => m.readStoryPages(classId, new Date(year, month - 1, 1))), 3500, [])
         ]);
         if (!ceremonyData.active || ceremonyData.classId !== classId) return;
         const young = ceremonyData.mode === 'growth_festival' || utils.isYoungLearnerLeague(ceremonyData.league);
@@ -497,6 +498,7 @@ async function loadMonthMoments() {
             bounties: state.get('allQuestBounties') || [],
             quizzes: quizzes || [],
             scores,
+            storyPages: storyPages || [],
             young
         });
         if (ceremonyData.mode !== 'growth_festival') {

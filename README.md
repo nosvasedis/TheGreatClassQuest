@@ -46,8 +46,8 @@
 | [Live Classroom: Projector Mode](#-live-classroom-projector-mode) | The Director, cards, clock, celebrations |
 | [Quest Bounties](#-quest-bounties) | Short-term group challenges |
 | [Special Quest Types](#-special-quest-types) | Vocabulary Vault, Unbroken Chain, and more |
-| [Story Weavers](#-story-weavers) | Collaborative story writing with AI illustrations |
-| [AI & Creative Tools](#-ai--creative-tools) | Avatar Forge, Nameday lookup, reports, Story Weavers |
+| [Training Grounds](#-training-grounds) | Four class games, one for each hero skill |
+| [AI & Creative Tools](#-ai--creative-tools) | Avatar Forge, Nameday lookup, reports, Training Grounds words and pictures |
 | [Tracking & Analytics](#-tracking--analytics) | Hero's Chronicle, Attendance, certificates |
 | [Teacher Settings](#-teacher-settings) | My Classes (opens first), Student Tools, planning, grading, Family Access, Quiz, Market |
 
@@ -91,7 +91,7 @@ The app is built on four pedagogical pillars:
 | **Triple-layer motivation** | **Team Quest:** The class advances together on a map (belonging). **Hero's Challenge:** Students compete for rank and Prodigy status (accountability). **Guild Hall:** Cross-age houses race all year in the **Crown Race**, a month-by-month race for Crowns (identity). |
 | **Tangible "Gold" Economy** | Stars become purchasing power. The **Mystic Market** (seasonal + **Legendary Artifacts**) and **Hero's Boon** (peer-to-peer gift) teach delayed gratification and generosity. |
 | **Visual Feedback Loops** | Progress is never abstract: progress bars, floating stats, growing avatars, **League Map** zones (Bronze Meadows → Silver Peaks → Golden Citadel → Crystal Realm), and **Projector Mode** keep the quest visible. |
-| **AI as the "Dungeon Master"** | On **Elite**, AI narrates daily logs, suggests words for Story Weavers, generates avatars and certificates, and powers **Hero's Chronicle** Oracle reports. On **Pro**, the same rituals exist with more of the teacher's own words. |
+| **AI as the "Dungeon Master"** | On **Elite**, AI narrates daily logs, suggests words and paints pages in the Training Grounds, generates avatars and certificates, and powers **Hero's Chronicle** Oracle reports. On **Pro**, the same rituals exist with more of the teacher's own words. |
 
 ---
 
@@ -110,7 +110,7 @@ The teacher **bottom bar has ten tabs**. **My Classes** and roster tools live un
 | **Adventure Log** | **Crown Today's Hero**, then write today's page: **Auto** (AI + image, Elite) or **Manual** (Pro). Records **What we learned today** automatically (quiz, story, quests, trials, homework). FABs: **Quest Assignment** (recognises the book, unit and pages), **Attendance Chronicle**. **Gather at the Campfire** (Pro) lights up after the crowning. **Hall of Heroes** = Hero of the Day legends (not Prodigies). |
 | **Scholar's Scroll** | Tests, dictations, Starfall, make-ups, charts. **Pro.** |
 | **Quest Calendar** | Month grid, Day Planner, Quest Events. School-wide holidays are set in the **School Office**. **Pro.** |
-| **Story Weavers** | Collaborative story, Word of the Day, AI art, PDF print. **Elite.** |
+| **Training Grounds** | Four class games, one per skill: The Torn Map, Story Weavers, The Round Table, The Vanishing Hoard. **Elite.** |
 
 **Teacher Settings** (cog): opens on **My Classes**. Other sections in the dropdown — Student Tools, My Planning (class end dates), Profile, Class Grading, Family Access, Quiz, Market.
 
@@ -124,7 +124,7 @@ The teacher **bottom bar has ten tabs**. **My Classes** and roster tools live un
 - **Personalization:** Edit student → Birthday, **Nameday** (Elite: **AI Nameday Lookup** for the Greek Orthodox calendar), **Hero Path** (Pro; **Choose Hero Class** ceremony — first choice free, then lock if they change).
 
 ### 2. The Daily Session (**Award Stars**)
-- Choose a student and one of the four virtues (**Teamwork**, **Creativity**, **Respect**, **Focus**) at 1–3 stars. **Welcome Back** is an absence flow on the cloud, not a fifth reason button. **Scholar’s Bonus** comes from Starfall; **Story Weaver** stars come from the Story Weavers tab.
+- Choose a student and one of the four virtues (**Teamwork**, **Creativity**, **Respect**, **Focus**) at 1–3 stars. **Welcome Back** is an absence flow on the cloud, not a fifth reason button. **Scholar’s Bonus** comes from Starfall; **Training Grounds** stars come from its four class games.
 - **Visual feedback:** Particle effects + unique sound (e.g. Magic Chime).
 - Data (timestamp, reason, value) is written to Firestore; on **Pro**, **Hero Path** can grant **+10 Gold** for a matching reason and extra Gold or stars from that hero’s **Skill Tree**.
 
@@ -164,7 +164,7 @@ The teacher **bottom bar has ten tabs**. **My Classes** and roster tools live un
 | **Chalice of Unity** | 55 | +1 Glory right away for the student and every guildmate in the class. |
 | **Compassion Token** | 55 | Hero's Boon costs **0 Gold** for the rest of the month. |
 | **The Pathfinder’s Map** | 60 | Instant **+10** Team Quest stars (class limit: 1/month). |
-| **Archivist's Quill** | 62 | Next Story Weaver class bonus is **1★ instead of 0.5**. |
+| **Archivist's Quill** | 62 | Next Training Grounds class bonus is **1★ instead of 0.5**. |
 | **The Mask of the Protagonist** | 75 | Guarantees **Hero of the Day** on the next log (1/student/month). |
 | **Guild Standard** | 75 | The student’s name flies on the guild’s column for this Chapter, plus +2 Glory. |
 
@@ -258,7 +258,7 @@ The **Home** tab is your command center and adapts to **weather** and **time of 
 
 ## ⭐ Award Stars
 
-- **Reasons:** Teamwork, Creativity, Respect, Focus. Welcome Back greets a child who was away. Scholar's Bonus comes from **Starfall**; Story Weaver stars come from **Story Weavers**. On **Pro**, Hero Path adds +10 Gold when the reason matches, plus Skill Tree perks.
+- **Reasons:** Teamwork, Creativity, Respect, Focus. Welcome Back greets a child who was away. Scholar's Bonus comes from **Starfall**; Training Grounds stars come from its four **class games**. On **Pro**, Hero Path adds +10 Gold when the reason matches, plus Skill Tree perks.
 - **Effects:** Click award → particle burst + sound (e.g. Magic Chime). **Clarity** (Crystal of Clarity) shows a pulsing gem on the card.
 - **Quest Bounties:** “Post a Bounty” → set **Target** (e.g. 20 stars), **Time limit**, **Reward** (e.g. 5 mins free time). Progress bar on **Award Stars** and **Projector Mode**; victory fanfare when target is hit. **Time Warp Hourglass** adds +5 minutes to active timers.
 - **Hero's Boon / Teacher Boon:** See the economy section above. Heart button on eligible clouds; Teacher Boon in the last week of the month.
@@ -347,11 +347,16 @@ The **Home** tab is your command center and adapts to **weather** and **time of 
 
 ---
 
-## 🎨 Story Weavers
+## 🎯 Training Grounds
 
-| Tool | Description |
-|------|-------------|
-| **The Story Weavers** | **Elite.** Select class. Class builds a story **one sentence at a time**. **Word of the Day** (teacher or AI suggestion). **Lock in** → illustration. Every second addition can award **+0.5** Story Weaver stars to the class. Open-book view, league-matched **sentence starters** and **structure focus**, and **Reveal** with discussion questions (dialogic reading). Chronicle, archive, **Print** PDF. |
+**Elite.** Four equal games in one tab, one per skill. Every second won round (or story page) can award **+0.5** stars of that skill to the whole class, and each game grows a keepsake across lessons.
+
+| Game | Skill | What the class does |
+|------|-------|---------------------|
+| **The Torn Map** | Teamwork | Every group holds one clue of a riddle; together they rule out answers and restore a map, six riddles to an adventure. Printable scraps. |
+| **Story Weavers** | Creativity | One storybook, a page at a time, around a **Word of the Day**. Each page gets a picture; finished books can be read aloud and printed. |
+| **The Round Table** | Respect | Pass the Speaking Stone, echo the last speaker, never interrupt. Six honoured councils make a banner. |
+| **The Vanishing Hoard** | Focus | Study the magpie's treasures, then spot what vanished, sneaked in or moved. Eight runes seal a vault. |
 
 ---
 

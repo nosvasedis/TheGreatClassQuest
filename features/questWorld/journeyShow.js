@@ -4,7 +4,7 @@
  * are compositor animations. A press or Escape before the race goes straight to the
  * starting line; the next one ends the show, with every party standing where it belongs. Lazy: loaded for the first show.
  */
-import { ensureAudioReady, playJourneyMusic } from '../../audio.js';
+import { ensureAudioReady, playJourneyMusic, warmJourneyMusic } from '../../audio.js';
 import { escapeHtml } from '../../utils/html.mjs';
 import { quietly } from '../../utils/runtimeMetrics.js';
 import { PORTAL_SWIRL, REALM_CRESTS, TOKEN_RIMS, TOKEN_ROSES } from '../questArt/questCrests.mjs';
@@ -22,6 +22,45 @@ const MILESTONES = {
     portal: { name: 'The Crystal Portal', sign: 'The goal', line: '100% of the road: the way to the Crystal Sky!', look: [1380, 230, 1.8] }
 };
 
+/** The realms' crests and the Portal, already drawn: `id → address` (readyCrests). */
+const crests = new Map();
+const crestOf = (id) => crests.get(id) || (id === 'portal' ? PORTAL_SWIRL.open : REALM_CRESTS[id]);
+/**
+ * Turns the crests into plain pictures before the scroll opens. As drawings each has some thirty
+ * shaded shapes, and the graphics card painted all of them the moment the first sign appeared:
+ * the whole screen stood still for over half a second. The processor draws them here, one by one.
+ */
+async function readyCrests() {
+    for (const id of Object.keys(MILESTONES)) {
+        if (crests.has(id)) continue;
+        try {
+            const drawing = new Image();
+            drawing.src = crestOf(id);
+            await drawing.decode();
+            const size = id === 'portal' ? 416 : 208;
+            const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
+            canvas.getContext('2d', { willReadFrequently: true }).drawImage(drawing, 0, 0, size, size);
+            const file = await new Promise((resolve) => { canvas.toBlob(resolve); });
+            const picture = new Image();
+            picture.src = URL.createObjectURL(file);
+            await picture.decode();
+            crests.set(id, picture.src);
+        } catch { /* the drawing itself still serves */ }
+    }
+}
+const signHtml = (stops) => `<div class="tq-milestone" aria-hidden="true"><div class="tq-milestone__road">${stops.map((id) => `<span class="tq-milestone__stop"><img src="${crestOf(id)}" alt=""></span>`).join('')}</div><div class="tq-milestone__words"></div></div>`;
+const signWordsHtml = ({ sign, name, line }) => `<div class="tq-milestone__text"><small>${sign}</small><strong>${name}</strong><span>${line}</span></div>`;
+const beaconHtml = (id, style) => `<div class="tq-beacon is-now" aria-hidden="true" style="${style}"><i></i><i></i><span><img src="${crestOf(id)}" alt=""></span></div>`;
+
+/** Readies the show before the scroll opens: its crests are drawn and the band is tuned. Never waits long for sound. */
+export const warmJourneyShow = () => Promise.all([
+    readyCrests(),
+    Promise.race([
+        ensureAudioReady().then((ready) => (ready ? warmJourneyMusic() : null)).catch(quietly('features/questWorld/journeyShow.js')),
+        new Promise((resolve) => { setTimeout(resolve, 2500); })
+    ])
+]);
+
 /**
  * What the map lends the show: root, frame, tier, magic, scene;
  *   plan (planJourney), parties [{ key, name, token, runner, gain, rankThen, … }]: `runner` is what
@@ -30,10 +69,10 @@ const MILESTONES = {
  *   party they are about; own { key, top, ending, sub }, the words for the class in view when the hero is another;
  *   stand(party, reach), enter(party, run), race(party, run, legs), climb(party, leg, legs),
  *   rise(party, { x, y, duration }) (out of the Portal's light, into the sky),
- *   crown() (the leader's pennant and the Beyond button come back), show(view, { cut }), wake(progress), veil() (the clouds close over the road), greet(gate), land() (everything as it is now).
+ *   foresee() (the sky is drawn unseen, before the light opens on it), crown() (the leader's pennant and the Beyond button come back), show(view, { cut }), wake(progress), veil() (the clouds close over the road), greet(gate), land() (everything as it is now).
  * @returns {{ stop(how?): void, finished: Promise<'whole'|'skipped'|'seen'|'left'> }}
  */
-export function playJourneyShow({ root, frame, tier, magic, scene, plan, parties, title, ending, top = '', sub = '', hero, own = null, stand, enter, race, climb, rise, crown, show, wake, veil, greet, land, slow }) {
+export function playJourneyShow({ root, frame, tier, magic, scene, plan, parties, title, ending, top = '', sub = '', hero, own = null, stand, enter, race, climb, rise, crown, show, foresee, wake, veil, greet, land, slow }) {
     const byKey = new Map(parties.map((party) => [party.key, party]));
     const whole = plan.kind === 'whole';
     // A machine that cannot keep up goes light while the race runs (watchPace).
@@ -161,18 +200,16 @@ export function playJourneyShow({ root, frame, tier, magic, scene, plan, parties
     };
     // ── The milestones, one by one ──
     const at = ({ x, y }) => `left:${(x / 16).toFixed(2)}%;top:${(y / 9).toFixed(2)}%`;
-    const crestOf = (id) => (id === 'portal' ? PORTAL_SWIRL.open : REALM_CRESTS[id]);
     const beacons = [];
     let card = null;
     /** Its flag goes up on the road, and the sign says what it is and how far along the road that is. */
     const present = (stop, index) => {
-        const { name, sign, line } = MILESTONES[stop.id];
-        card ||= put(`<div class="tq-milestone" aria-hidden="true"><div class="tq-milestone__road">${plan.milestones.map(({ id }) => `<span class="tq-milestone__stop"><img src="${crestOf(id)}" alt=""></span>`).join('')}</div><div class="tq-milestone__words"></div></div>`, frame);
+        card ||= put(signHtml(plan.milestones.map(({ id }) => id)), frame);
         card.classList.toggle('is-aside', index === 0);
         [...card.querySelectorAll('.tq-milestone__stop')].forEach((el, i) => { el.classList.toggle('is-past', i < index); el.classList.toggle('is-now', i === index); });
-        card.querySelector('.tq-milestone__words').innerHTML = `<div class="tq-milestone__text"><small>${sign}</small><strong>${name}</strong><span>${line}</span></div>`;
+        card.querySelector('.tq-milestone__words').innerHTML = signWordsHtml(MILESTONES[stop.id]);
         beacons.forEach((el) => el.classList.remove('is-now'));
-        beacons.push(put(`<div class="tq-beacon is-now" aria-hidden="true" style="${at(stop.gate >= 100 ? PORTAL : pointAtProgress(stop.gate))}"><i></i><i></i><span><img src="${crestOf(stop.id)}" alt=""></span></div>`, frame.querySelector('.tq-stage')));
+        beacons.push(put(beaconHtml(stop.id, at(stop.gate >= 100 ? PORTAL : pointAtProgress(stop.gate))), frame.querySelector('.tq-stage')));
         wake(stop.gate);
     };
     const milestoneCues = () => plan.milestones.flatMap((stop, i) => [
@@ -217,7 +254,7 @@ export function playJourneyShow({ root, frame, tier, magic, scene, plan, parties
     const openSky = () => {
         const { entrance } = plan;
         if (entrance.warp) warp?.classList.add('is-open');
-        put(`<div class="tq-skygate" aria-hidden="true" style="${at({ x: FOOT.x, y: 850 })}"><s></s><img src="${PORTAL_SWIRL.open}" alt=""></div>`, sky);
+        put(`<div class="tq-skygate" aria-hidden="true" style="${at({ x: FOOT.x, y: 850 })}"><s></s><img src="${crestOf('portal')}" alt=""></div>`, sky);
         caption.classList.add('is-high');
         say('<span><small>Beyond the Portal</small>The Crystal Sky</span>');
     };
@@ -243,6 +280,7 @@ export function playJourneyShow({ root, frame, tier, magic, scene, plan, parties
         const seen = entrance.rises.at(-1);
         return [
             ...(entrance.warp ? [[entrance.at - BEAT * 2.6, intoTheLight]] : []),
+            [entrance.at - BEAT * 6, foresee],
             // The sky is close from its first moment, so the light opens on the Portal's other side.
             [entrance.at + 60, () => leanSky(102)],
             [Math.max(entrance.at + BEAT * 0.8, entrance.opens - BEAT * 2.4), openSky],
@@ -371,7 +409,7 @@ export function playJourneyShow({ root, frame, tier, magic, scene, plan, parties
             say(names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)} step through the Portal!` : `${name} steps through the Portal!`);
         }
         // Nobody's class in view: the race keeps its secret a little longer.
-        else say(`<img src="${REALM_CRESTS[realm]}" alt="">${whole && !parties.some((party) => party.mine) ? 'A class' : name} reaches the ${REALM_NAMES[realm]}!`);
+        else say(`<img src="${crestOf(realm)}" alt="">${whole && !parties.some((party) => party.mine) ? 'A class' : name} reaches the ${REALM_NAMES[realm]}!`);
     };
 
     /** Close enough to see everyone who moves on the road; the whole map when they are spread out. */

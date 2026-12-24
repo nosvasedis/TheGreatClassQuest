@@ -340,16 +340,28 @@ export const YEAR_STAGES = [
     },
     steps: [
       {
+        plan: 'elite', icon: 'fa-map',
+        name: { en: 'The Torn Map', el: 'The Torn Map' },
+        what: { en: 'Every group holds one clue of the riddle, and only together can the class solve it.', el: 'Κάθε ομάδα κρατά ένα στοιχείο του γρίφου, και μόνο μαζί τον λύνει η τάξη.' },
+        go: { chapter: 'story-weavers', en: 'The Torn Map (Teamwork)', el: 'The Torn Map (Teamwork)' }
+      },
+      {
         plan: 'elite', icon: 'fa-feather-pointed',
         name: { en: 'Story Weavers', el: 'Story Weavers' },
-        what: { en: 'The class writes a story together, a sentence at a time, around the Word of the Day.', el: 'Η τάξη γράφει μαζί μια ιστορία, πρόταση πρόταση, γύρω από τη Λέξη της Ημέρας.' },
+        what: { en: 'The class writes one storybook together, a page at a time, around the Word of the Day.', el: 'Η τάξη γράφει ένα βιβλίο μαζί, σελίδα με σελίδα, γύρω από τη Λέξη της Ημέρας.' },
         go: { chapter: 'story-weavers', en: 'Story Weavers (Creativity)', el: 'Story Weavers (Creativity)' }
       },
       {
+        plan: 'elite', icon: 'fa-comments',
+        name: { en: 'The Round Table', el: 'The Round Table' },
+        what: { en: 'The Speaking Stone goes round, and everyone echoes the last speaker before sharing.', el: 'Η Speaking Stone κάνει τον γύρο, και ο καθένας επαναλαμβάνει τον προηγούμενο πριν μιλήσει.' },
+        go: { chapter: 'story-weavers', en: 'The Round Table (Respect)', el: 'The Round Table (Respect)' }
+      },
+      {
         plan: 'elite', icon: 'fa-gem',
-        name: { en: 'The Vanishing Hoard, the Torn Map, the Round Table', el: 'The Vanishing Hoard, The Torn Map, The Round Table' },
-        what: { en: 'Memory, reasoning and talking games in English. Every second won round is a star moment for the class.', el: 'Παιχνίδια μνήμης, σκέψης και συζήτησης στα αγγλικά. Κάθε δεύτερος κερδισμένος γύρος είναι στιγμή αστεριών για την τάξη.' },
-        go: { chapter: 'story-weavers', en: 'In class', el: 'Στην τάξη' }
+        name: { en: 'The Vanishing Hoard', el: 'The Vanishing Hoard' },
+        what: { en: 'The class studies the magpie’s treasures, then spots what it changed.', el: 'Η τάξη κοιτάζει τους θησαυρούς της καρακάξας και βρίσκει τι άλλαξε.' },
+        go: { chapter: 'story-weavers', en: 'The Vanishing Hoard (Focus)', el: 'The Vanishing Hoard (Focus)' }
       }
     ]
   },

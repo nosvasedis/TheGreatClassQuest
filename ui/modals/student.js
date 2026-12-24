@@ -712,7 +712,6 @@ export async function openQuestAssignmentModal() {
         .then((m) => { m.mountPhotocopyTray(modal); return m; })
         .catch((error) => { console.warn('Photocopy tray could not load:', error); return null; });
     showAnimatedModal('quest-assignment-modal');
-    import('../../features/bookProgress.js').then(m => m.attachBookRecognition(classId)).catch(console.error);
 
     try {
         const q = query(

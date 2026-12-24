@@ -140,20 +140,14 @@ function scenePayload() {
     presentIds: present.map((s) => s.id),
     recentQuestionKeys: [],
     words: ['family', 'home', 'friend', 'lion'],
-    atlasWords: [
+    knownWords: [
       { w: 'family', pos: 'n', example: 'We are five people in my family.' },
       { w: 'home', pos: 'n', example: 'My home is near the school.' },
       { w: 'friend', pos: 'n', example: 'My friend is kind.' },
       { w: 'lion', pos: 'n', example: 'A lion lives in the wild.' }
     ],
-    continuity: 'first',
-    random: () => 0,
-    lessonTarget: {
-      bookId: 'primary-path-1', component: 'sb', unit: 1, page: 8,
-      summary: 'Cambridge Primary Path 1 · Unit 1 · What is a family? · p. 8',
-      theme: '', bigQuestion: 'What is a family?', grammar: 'be: affirmative, negative and questions'
-    },
-    next: { nextBigQuestion: 'What is school like?' }
+    kinds: ['words'],
+    random: () => 0
   });
   const oaths = present.map((s, i) => ({
     id: 'scene-o' + i,

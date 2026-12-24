@@ -1,8 +1,9 @@
-// /features/trainingGrounds.js — the Training Grounds tab: four skill games, one per subtab.
-// Story Weavers (Creativity) lives in storyWeaver.js. This file runs the other three:
-// The Vanishing Hoard (Focus), The Torn Map (Teamwork) and The Round Table (Respect).
-// Each class keeps its progress on its own class document (trainingGrounds.<game>), so the
-// class listener already carries it live to every screen. The games' content (treasures, map
+// /features/trainingGrounds.js — the Training Grounds tab: four equal games, one per hero skill.
+// This file runs what all four share (gates, knots, painted places, How to play, full screen) and
+// the rounds of The Torn Map, The Round Table and The Vanishing Hoard. Story Weavers' pages are
+// written in storyWeaver.js, which reports its knots here like every other game.
+// Rounds are saved on the class document (trainingGrounds.<game>), so the class listener
+// already carries them live to every screen; pages are saved with the story. The games' content (treasures, map
 // adventures, council questions) is per Quest League and loads lazily from
 // features/trainingGrounds/content/.
 
@@ -16,16 +17,20 @@ import { playSound } from '../audio.js';
 import { getTodayDateString } from '../utils.js';
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
 import {
-    TRAINING_GAME_KEYS, ROUND_GAME_KEYS,
+    TRAINING_GAME_KEYS, gameOfTheDay, trainingProgress,
     getLeagueKey, normalizeGameState, recordRound, keepsakeName, canCountRound,
     hoardLevel, hoardSettings, hoardModesFor, hoardThemesFor, buildHoard, parseLessonWords,
     mapAdventure, mapAdventureName, mapRiddleForStep, scrapCount, hintScrapIndex, MAP_TRIES,
     councilSettings, councilKindsFor, pickCouncilQuestion, councilVerdict, voteSummary
 } from './trainingGroundsCore.mjs';
 import {
-    knotsHtml, milestoneHtml, noClassHtml, loadingStageHtml, hoardStageHtml, mapStageHtml, councilStageHtml,
-    controlsHtml, controlsNoClassHtml, logHtml, shelfHtml, printableScrapsHtml, howToHtml, sceneHtml
+    knotsHtml, milestoneHtml, noClassHtml, loadingStageHtml, loadFailedHtml, hoardStageHtml, mapStageHtml, councilStageHtml,
+    controlsHtml, controlsNoClassHtml, logHtml, shelfHtml, printableScrapsHtml, howToHtml, placeHtml, emblemSvg
 } from './trainingGroundsView.mjs';
+import { milestoneHtml as storyMilestoneHtml } from './storyWeaverView.js';
+import { startClock, clockSeconds, clockIsUp, clockNextIn } from './trainingGrounds/roundClock.mjs';
+import { morphInto } from '../utils/domMorph.mjs';
+import { restWhenCovered } from '../utils/restWhenCovered.mjs';
 import { dataPath } from '../utils/tenant.mjs';
 
 const TAB_KEY = 'tg-active-game';
@@ -46,9 +51,9 @@ const tg = {
 function readActiveGame() {
     try {
         const v = localStorage.getItem(TAB_KEY);
-        return TRAINING_GAME_KEYS.includes(v) ? v : 'story';
+        return TRAINING_GAME_KEYS.includes(v) ? v : gameOfTheDay();
     } catch {
-        return 'story';
+        return gameOfTheDay();
     }
 }
 
@@ -63,12 +68,14 @@ function loadContent() {
         tg.loading = Promise.all([
             import('./trainingGrounds/content/hoardContent.mjs'),
             import('./trainingGrounds/content/mapContent.mjs'),
-            import('./trainingGrounds/content/councilContent.mjs')
-        ]).then(([h, m, c]) => {
+            import('./trainingGrounds/content/councilContent.mjs'),
+            import('./trainingGrounds/content/storyContent.mjs')
+        ]).then(([h, m, c, s]) => {
             tg.content = {
                 hoard: { themes: h.HOARD_THEMES, rules: h.HOARD_RULES, modes: h.HOARD_MODES, frames: h.HOARD_FRAMES },
                 map: { adventures: m.MAP_ADVENTURES, reserve: m.MAP_RESERVE, frames: m.MAP_FRAMES },
-                council: { questions: c.COUNCIL_QUESTIONS, frames: c.COUNCIL_FRAMES, rules: c.COUNCIL_RULES, kinds: c.COUNCIL_KINDS, voteOptions: c.voteOptions }
+                council: { questions: c.COUNCIL_QUESTIONS, frames: c.COUNCIL_FRAMES, rules: c.COUNCIL_RULES, kinds: c.COUNCIL_KINDS, voteOptions: c.voteOptions },
+                story: { words: s.STORY_WORDS, starters: s.getLeagueStarters, structures: s.getLeagueStructures }
             };
             return tg.content;
         }).catch((error) => {
@@ -137,6 +144,8 @@ function hoardMenus(league) {
     };
 }
 
+const clockNow = () => performance.now();
+
 function homeView(gameKey, keep = {}) {
     const s = gameState(gameKey);
     const league = leagueFor();
@@ -195,16 +204,30 @@ export function renderTrainingGrounds() {
     }
     showActiveTab();
     renderKnots();
-    for (const key of ROUND_GAME_KEYS) renderGame(key, { keepStage: true });
+    for (const key of ROUND_GAMES) renderGame(key, { keepStage: true });
 }
 
-/** Each board gets its own place behind it once: the lair, the chart, the hall, the loom. */
+/** Each board gets its painted place once, and every gate its emblem. */
 function addScenery(root) {
-    root.querySelectorAll('[data-tg-board]').forEach((board) => {
-        const stage = board.matches('.sw-stage') ? board : board.querySelector('.tg-stage');
-        if (!stage || stage.querySelector(':scope > .tg-scene')) return;
-        stage.insertAdjacentHTML('afterbegin', sceneHtml(board.dataset.tgBoard));
+    root.querySelectorAll('[data-tg-stage]').forEach((stage) => {
+        if (!stage.querySelector(':scope > .tg-place')) stage.insertAdjacentHTML('afterbegin', placeHtml(stage.dataset.tgStage));
     });
+    root.querySelectorAll('[data-tg-emblem]:empty').forEach((el) => { el.innerHTML = emblemSvg(el.dataset.tgEmblem); });
+    restWhenCovered(root);
+}
+
+/** The header's two plates: how much this class has trained, and which class it is. */
+function renderHeader() {
+    const cls = classData();
+    const total = cls ? TRAINING_GAME_KEYS.reduce((n, key) => n + roundsOf(key), 0) : 0;
+    const wins = document.getElementById('tg-head-wins');
+    if (wins) wins.textContent = cls ? `${total} ${total === 1 ? 'win' : 'wins'}` : 'Four games';
+    const winsLabel = document.getElementById('tg-head-wins-label');
+    if (winsLabel) winsLabel.textContent = cls ? 'Trained so far' : 'Pick a class first';
+    const name = document.getElementById('tg-head-class');
+    if (name) name.textContent = cls ? (cls.name || 'Your class') : 'No class yet';
+    const logo = document.getElementById('tg-head-logo');
+    if (logo) logo.textContent = cls ? (cls.logo || '🏰') : '🏰';
 }
 
 function showActiveTab() {
@@ -219,64 +242,121 @@ function showActiveTab() {
     });
 }
 
+/** Won rounds of any of the four games, wherever they are saved. */
+function roundsOf(gameKey) {
+    if (!tg.classId) return 0;
+    const games = gameKey === 'story' ? classData()?.trainingGrounds : { [gameKey]: gameState(gameKey) };
+    return trainingProgress(gameKey, { games, story: state.get('currentStoryData')?.[tg.classId] }).rounds;
+}
+
 function renderKnots() {
-    const storyRounds = tg.classId ? (state.get('currentStoryData')?.[tg.classId]?.storyAdditionsCount || 0) : 0;
     for (const key of TRAINING_GAME_KEYS) {
         const el = document.querySelector(`#tg-tabs [data-tg-knots="${key}"]`);
         if (!el) continue;
-        const rounds = key === 'story' ? storyRounds : (tg.classId ? gameState(key).rounds : 0);
+        const rounds = roundsOf(key);
         el.innerHTML = knotsHtml(rounds);
-        el.closest('.tg-tab')?.classList.toggle('is-star-next', tg.classId !== '' && rounds % 2 === 1);
+        el.closest('.tg-gate')?.classList.toggle('is-star-next', tg.classId !== '' && rounds % 2 === 1);
     }
+    const storyBar = document.getElementById('sw-milestone');
+    if (storyBar) {
+        const story = classData()?.trainingGrounds?.story;
+        storyBar.innerHTML = tg.classId ? storyMilestoneHtml(roundsOf('story'), { countedToday: !canCountRound(story, getTodayDateString()) }) : '';
+    }
+    renderHeader();
 }
 
-/** Story Weavers calls this when its page count changes. */
-export function refreshStoryKnots() {
-    renderKnots();
+/** Turning the cards happens in the picture the class is already looking at. */
+const PICTURE = { reveal: 'recall' };
+const STAGE_HTML = { map: mapStageHtml, council: councilStageHtml, hoard: hoardStageHtml };
+/** The games whose board this file draws round by round. */
+const ROUND_GAMES = Object.keys(STAGE_HTML);
+
+/**
+ * Draws the board. Inside a phase only what changed is touched, so nothing the class is looking at
+ * starts its entrance again; a new phase is a new picture. A running clock keeps its own fuse.
+ */
+function drawStage(gameKey, v) {
+    const slotEl = slot(gameKey, 'stage');
+    const html = STAGE_HTML[gameKey]({ ...v, now: clockNow() });
+    const picture = PICTURE[v.phase] || v.phase;
+    const same = (PICTURE[slotEl.dataset.phase] || slotEl.dataset.phase) === picture && slotEl.dataset.classId === tg.classId && slotEl.childElementCount;
+    if (same) {
+        morphInto(slotEl, html, { keep: (from, to) => Boolean(from.dataset?.tgClock) && from.dataset.tgClock === to.dataset?.tgClock });
+    } else {
+        const hadFocus = slotEl.contains(document.activeElement);
+        slotEl.innerHTML = html;
+        if (slotEl.dataset.classId === tg.classId && !isIdle(v)) requestAnimationFrame(() => showWholeStage(slotEl.closest('[data-tg-stage]')));
+        if (hadFocus) (slotEl.querySelector('.tg-cta') || slotEl.querySelector('button:not(:disabled)'))?.focus({ preventScroll: true });
+    }
+    slotEl.dataset.phase = v.phase;
+    slotEl.dataset.classId = tg.classId;
+    const stage = slotEl.closest('[data-tg-stage]');
+    stage.dataset.phase = v.phase;
+    stage.dataset.outcome = v.result ? (v.result.success ? 'win' : 'lose') : '';
+    stage.classList.toggle('is-picture-first', v.league === 'prejunior');
+    // The ship sails on with every piece of the map.
+    if (gameKey === 'map' && !same) stage.style.setProperty('--tg-voyage', String(Math.min(6, v.restored || 0) / 6));
+}
+
+/** A new picture has to be seen whole: the page moves up when part of the board is off the screen. */
+function showWholeStage(stage) {
+    if (activeBoard() || stage.closest('[data-tg-panel]')?.classList.contains('hidden')) return;
+    const box = stage.closest('main')?.getBoundingClientRect() || { top: 0, bottom: window.innerHeight };
+    const rect = stage.getBoundingClientRect();
+    if (rect.top >= box.top && rect.bottom <= box.bottom) return;
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    stage.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+}
+
+function blankStage(gameKey, html, mood) {
+    const slotEl = slot(gameKey, 'stage');
+    slotEl.innerHTML = html;
+    slotEl.dataset.phase = mood;
+    const stage = slotEl.closest('[data-tg-stage]');
+    stage.dataset.phase = mood;
+    stage.dataset.outcome = '';
+}
+
+function openContent(gameKey) {
+    blankStage(gameKey, loadingStageHtml(gameKey), 'loading');
+    slot(gameKey, 'controls').innerHTML = controlsNoClassHtml(true);
+    loadContent()
+        .then(() => { if (tg.classId) renderGame(gameKey); })
+        .catch((error) => {
+            console.error('Training Grounds content failed to load:', error);
+            blankStage(gameKey, loadFailedHtml(gameKey), 'failed');
+            slot(gameKey, 'controls').innerHTML = '';
+        });
 }
 
 function renderGame(gameKey, { keepStage = false } = {}) {
     const stage = slot(gameKey, 'stage');
     if (!stage) return;
-    const chip = panel(gameKey)?.querySelector('[data-tg-class-chip]');
-    const cls = classData();
-    if (chip) {
-        chip.classList.toggle('hidden', !cls);
-        chip.textContent = cls ? `${cls.logo || '🏰'} ${cls.name || ''}` : '';
-    }
     if (!tg.classId) {
-        stage.innerHTML = noClassHtml(gameKey);
+        blankStage(gameKey, noClassHtml(gameKey), 'empty');
         slot(gameKey, 'milestone').innerHTML = '';
         slot(gameKey, 'controls').innerHTML = controlsNoClassHtml();
         slot(gameKey, 'log').innerHTML = logHtml([], false);
         slot(gameKey, 'shelf').innerHTML = shelfHtml(gameKey, [], false);
+        slot(gameKey, 'shelf').dataset.shown = '';
         return;
     }
-    if (!tg.content) {
-        stage.innerHTML = loadingStageHtml(gameKey);
-        slot(gameKey, 'controls').innerHTML = controlsNoClassHtml();
-        loadContent()
-            .then(() => { if (tg.classId) renderGame(gameKey); })
-            .catch((error) => {
-                console.error('Training Grounds content failed to load:', error);
-                showToast('The Training Grounds could not load. Check the connection and try again.', 'error');
-            });
-        return;
-    }
+    if (!tg.content) { openContent(gameKey); return; }
     const v = view(gameKey);
-    // A round in progress keeps its stage (and its timers) when the class document refreshes.
+    // A round in progress keeps its stage (and its clock) when the class document refreshes.
     if (isIdle(v)) tg.views[gameKey] = homeView(gameKey, keepChoices(v));
     const current = tg.views[gameKey];
-    if (!(keepStage && !isIdle(current) && stage.childElementCount)) {
-        stage.innerHTML = gameKey === 'hoard' ? hoardStageHtml(current) : gameKey === 'map' ? mapStageHtml(current) : councilStageHtml(current);
-        stage.dataset.phase = current.phase;
-        stage.dataset.league = current.league || '';
-    }
+    if (!(keepStage && !isIdle(current) && stage.childElementCount && stage.dataset.phase === current.phase)) drawStage(gameKey, current);
     const s = gameState(gameKey);
-    slot(gameKey, 'milestone').innerHTML = milestoneHtml(gameKey, s.rounds, { countedToday: !canCountRound(s, getTodayDateString()) });
-    slot(gameKey, 'controls').innerHTML = controlsHtml(gameKey, current);
-    slot(gameKey, 'log').innerHTML = logHtml(s.log, true);
-    slot(gameKey, 'shelf').innerHTML = shelfHtml(gameKey, s.shelf, true);
+    morphInto(slot(gameKey, 'milestone'), milestoneHtml(gameKey, s.rounds, { countedToday: !canCountRound(s, getTodayDateString()) }));
+    morphInto(slot(gameKey, 'controls'), controlsHtml(gameKey, current));
+    morphInto(slot(gameKey, 'log'), logHtml(s.log, true));
+    const shelf = slot(gameKey, 'shelf');
+    const shelfKey = `${tg.classId}:${s.shelf.length}`;
+    if (shelf.dataset.shown !== shelfKey) {
+        shelf.innerHTML = shelfHtml(gameKey, s.shelf, true);
+        shelf.dataset.shown = shelfKey;
+    }
     if (activeBoard()) fitBoard();
 }
 
@@ -286,11 +366,15 @@ function settingsLine(gameKey) {
     if (gameKey === 'hoard') {
         const st = hoardSettings(tg.content.hoard.rules, league, hoardLevel(gameState('hoard')));
         const modes = hoardModesFor(tg.content.hoard.modes, league).map((k) => tg.content.hoard.modes[k].label).join(', ');
-        return `${st.count} treasures, ${st.watchSeconds} seconds to watch${st.shuffle ? ', and the hoard shuffles' : ''}. Round types: ${modes}. The hoard grows as runes light up.`;
+        return `${st.count} treasures, ${st.watchSeconds} seconds to watch${st.shuffle ? ', and the hoard shuffles' : ''}. Round types: ${modes.replaceAll('?,', '?')}`;
     }
     if (gameKey === 'map') {
         const n = scrapCount(tg.content.map, league);
         return `${n} groups, one scrap each, and ${n + 1} answers to choose from. Fewer groups? Give one group two scraps.`;
+    }
+    if (gameKey === 'story') {
+        const { words, starters, structures } = tg.content.story;
+        return `a word bank of ${(words[league] || words.a).length} words, ${structures(league).length} sentence patterns and ${starters(league).length} sentence starters. Two or three children can share every page.`;
     }
     const cs = councilSettings(tg.content.council.rules, league);
     return `${cs.speakers} speakers, about ${cs.seconds} seconds each with the stone. Change the number of speakers before you begin.`;
@@ -303,7 +387,7 @@ let howTo = null;
 function openHowTo(gameKey, opener) {
     closeHowTo(false);
     const cls = tg.classId ? classData() : null;
-    const line = cls && gameKey !== 'story' ? settingsLine(gameKey) : '';
+    const line = cls ? settingsLine(gameKey) : '';
     const forClass = line ? `For ${cls.questLevel ? `this ${cls.questLevel} class` : 'this class'}: ${line}` : '';
     // Full screen shows only the stage, so the card has to live inside it.
     const host = document.fullscreenElement || document.body;
@@ -341,7 +425,7 @@ function closeHowTo(restoreFocus = true) {
     document.removeEventListener('keydown', onKey, true);
     el.classList.remove('is-open');
     el.classList.add('is-closing');
-    setTimeout(() => el.remove(), LITE ? 0 : 220);
+    setTimeout(() => el.remove(), 260);
     if (restoreFocus) opener?.focus?.({ preventScroll: true });
 }
 
@@ -424,23 +508,33 @@ function hoardStart() {
     const hoard = buildHoard(c, league, hoardLevel(gameState('hoard')), { mode, themeId: v.themeId, lessonWords });
     tg.views.hoard = {
         ...homeView('hoard', keepChoices(v)),
-        phase: 'watch', hoard, settings: hoard.settings, seconds: hoard.settings.watchSeconds,
+        phase: 'watch', hoard, settings: hoard.settings, clock: startClock(hoard.settings.watchSeconds, clockNow()),
         frames: c.frames[league]?.[mode] || [], marks: {}, flipped: []
     };
     renderGame('hoard');
     playSound('click');
-    let left = hoard.settings.watchSeconds;
-    const tick = setInterval(() => {
-        left -= 1;
-        const el = slot('hoard', 'stage')?.querySelector('[data-tg-countdown]');
-        if (el) el.textContent = String(Math.max(0, left));
-        if (left <= 0) {
-            clearInterval(tick);
-            tg.timers.delete(tick);
-            hoardSweep();
-        }
-    }, 1000);
-    tg.timers.add(tick);
+    runClock('hoard', hoardSweep);
+}
+
+/**
+ * Follows a view's clock: wakes at each new second, writes it, and calls `done` when time is up.
+ * The clock is a finish time, so a slow or sleeping computer catches up instead of drifting.
+ */
+function runClock(gameKey, done) {
+    const clock = tg.views[gameKey]?.clock;
+    if (!clock) return;
+    const step = () => {
+        if (tg.views[gameKey]?.clock !== clock) return;
+        const now = clockNow();
+        const el = slot(gameKey, 'stage')?.querySelector(`[data-tg-clock="${clock.id}"]`);
+        const shown = el?.querySelector('[data-tg-countdown]');
+        const text = String(clockSeconds(clock, now));
+        if (shown && shown.textContent !== text) shown.textContent = text;
+        el?.classList.toggle('is-low', clockSeconds(clock, now) <= 3);
+        if (clockIsUp(clock, now)) { el?.classList.add('is-up'); done?.(); return; }
+        later(step, clockNextIn(clock, now));
+    };
+    step();
 }
 
 function hoardSweep() {
@@ -448,6 +542,7 @@ function hoardSweep() {
     const v = tg.views.hoard;
     if (!v || v.phase !== 'watch') return;
     v.phase = 'sweep';
+    v.clock = null;
     renderGame('hoard');
     playSound('writing');
     later(() => {
@@ -580,8 +675,22 @@ function councilStart(another = false) {
     renderGame('council');
 }
 
-function councilClose() {
+/** A fresh turn with the Speaking Stone. When its fuse is out nobody is cut off: the teacher passes it on. */
+function councilTurn(speaker) {
+    clearTimers();
     const v = tg.views.council;
+    v.phase = 'speaking';
+    v.speaker = speaker;
+    v.clock = startClock(v.seconds, clockNow());
+    playSound('click');
+    renderGame('council');
+    runClock('council');
+}
+
+function councilClose() {
+    clearTimers();
+    const v = tg.views.council;
+    v.clock = null;
     v.echoes = (v.echoed || []).length;
     v.verdict = councilVerdict({ speakers: v.speakers, echoes: v.echoes, interruptions: v.interruptions });
     v.phase = 'verdict';
@@ -610,12 +719,11 @@ function selectGame(key) {
     tg.active = key;
     writeActiveGame(key);
     showActiveTab();
-    if (key !== 'story') renderGame(key, { keepStage: true });
+    if (STAGE_HTML[key]) renderGame(key, { keepStage: true });
 }
 
 // ─── Full screen on the board ────────────────────────────────────────────────
-// The three round games fill the screen with the whole layout (board + a slim Game Master dock);
-// Story Weavers fills it with its book. Where the browser has no Fullscreen API for elements
+// Every game fills the screen with its own board. Where the browser has no Fullscreen API for elements
 // (iPhone Safari), the same layout is pinned over the page instead (.is-board). Either way the
 // board is zoomed to fit the screen, so every button stays in view on a laptop, a projector or a phone.
 
@@ -737,6 +845,12 @@ function handleAction(action, btn) {
             v('hoard').mode = btn.dataset.mode || 'auto';
             playSound('click');
             return renderGame('hoard');
+        case 'hoard-theme':
+            if (v('hoard')?.phase !== 'vault') return;
+            v('hoard').themeId = btn.dataset.theme || '';
+            playSound('click');
+            return renderGame('hoard');
+        case 'reload': return renderGame(tg.active);
         case 'hoard-check':
             if (v('hoard')?.phase !== 'recall') return;
             v('hoard').phase = 'reveal';
@@ -791,10 +905,7 @@ function handleAction(action, btn) {
             return renderGame('council');
         }
         case 'council-begin':
-            v('council').phase = 'speaking';
-            v('council').speaker = 1;
-            playSound('click');
-            return renderGame('council');
+            return councilTurn(1);
         case 'council-echo': {
             const c = v('council');
             const was = (c.echoed || []).includes(c.speaker);
@@ -806,9 +917,7 @@ function handleAction(action, btn) {
             v('council').interruptions += 1;
             return renderGame('council');
         case 'council-pass':
-            v('council').speaker += 1;
-            playSound('click');
-            return renderGame('council');
+            return councilTurn(v('council').speaker + 1);
         case 'council-close': return councilClose();
         case 'council-vote':
             if (v('council')?.phase !== 'verdict') return;
@@ -870,12 +979,6 @@ function bindOnce(root) {
         document.getElementById(`tg-tab-${keys[i]}`)?.focus();
     });
     root.addEventListener('change', (event) => {
-        const theme = event.target.closest('[data-tg-input="hoard-theme"]');
-        if (theme) {
-            view('hoard').themeId = theme.value;
-            renderGame('hoard');
-            return;
-        }
         const input = event.target.closest('[data-tg-input="hoard-use-words"]');
         if (!input) return;
         view('hoard').useWords = input.checked;
@@ -887,8 +990,12 @@ function bindOnce(root) {
         if (area) view('hoard').wordsText = area.value;
     });
     document.addEventListener('fullscreenchange', onBoardChange);
-    // Story Weavers asks for a refit when its page changes (it does not import this module).
-    document.addEventListener('tg:refit', () => { if (activeBoard()) fitBoard(); });
+    // storyWeaver.js reports a new page this way (it does not import this module).
+    document.addEventListener('tg:progress', () => {
+        renderKnots();
+        if (activeBoard()) fitBoard();
+    });
+    document.addEventListener('tg:leave-board', () => { if (activeBoard()) exitBoard(); });
     window.addEventListener('resize', () => { if (activeBoard()) fitBoard(); });
 }
 

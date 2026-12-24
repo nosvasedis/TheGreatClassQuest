@@ -623,7 +623,8 @@ export function updateAllClassSelectors(isManual) {
 export function updateAllLeagueSelectors() {
     state.set('isProgrammaticSelection', true);
     const effective = getLeaderboardEffectiveLeague();
-    const peeking = Boolean(state.get('leaderboardLeagueOverride'));
+    // Without a class in the header there is no league of one's own to peek away from.
+    const peeking = Boolean(state.get('leaderboardLeagueOverride') && state.get('globalSelectedClassId'));
     ['leaderboard-league-picker-btn', 'student-leaderboard-league-picker-btn'].forEach(id => {
         const btn = document.getElementById(id);
         if (btn) {

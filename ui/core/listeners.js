@@ -550,9 +550,15 @@ export function setupUIListeners() {
 
 
     // --- Prodigy Button Listener ---
+    // The two class halls on Hero's Challenge: a shut one says why.
+    const openHeroHall = (open) => {
+        const { open: allowed, why } = tabs.heroHallsState();
+        if (allowed) open();
+        else showToast(why, 'info');
+    };
     const openProdigyBtn = document.getElementById('open-prodigy-btn');
     if (openProdigyBtn) {
-        openProdigyBtn.addEventListener('click', modals.openProdigyModal);
+        openProdigyBtn.addEventListener('click', () => openHeroHall(modals.openProdigyModal));
     }
     document.getElementById('prodigy-close-btn').addEventListener('click', () => modals.hideModal('prodigy-modal'));
 
@@ -561,7 +567,7 @@ export function setupUIListeners() {
     // Trophy Room
     const openTrophyRoomBtn = document.getElementById('open-trophy-room-btn');
     if (openTrophyRoomBtn) {
-        openTrophyRoomBtn.addEventListener('click', () => modals.openTrophyRoomModal());
+        openTrophyRoomBtn.addEventListener('click', () => openHeroHall(modals.openTrophyRoomModal));
     }
     const trophyRoomCloseBtn = document.getElementById('trophy-room-close-btn');
     if (trophyRoomCloseBtn) {

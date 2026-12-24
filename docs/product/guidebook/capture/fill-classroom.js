@@ -230,7 +230,9 @@ export function showHerosChallenge(mode = 'class') {
     if (on) btn?.parentElement?.style.setProperty('--seg-i', id === 'view-by-league' ? '1' : '0');
   });
   document.getElementById('open-prodigy-btn')?.removeAttribute('disabled');
+  document.getElementById('open-prodigy-btn')?.removeAttribute('aria-disabled');
   document.getElementById('open-trophy-room-btn')?.removeAttribute('disabled');
+  document.getElementById('open-trophy-room-btn')?.removeAttribute('aria-disabled');
   tab.querySelectorAll('.tab-fab-cluster, .hc-fab-cluster').forEach((el) => el.classList.add('revealed'));
   const list = document.getElementById('student-leaderboard-list');
   if (!list) return;

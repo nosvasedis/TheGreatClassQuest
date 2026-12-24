@@ -134,6 +134,35 @@ export function annotateStandingsChanges(sections, baseline, previous) {
 }
 
 /**
+ * Which class stands where on the By Class board: the class picked in the
+ * header, then the teacher's class in its lesson, then the rest of their own
+ * classes, then everyone else's; by name within each.
+ */
+export function orderClasses(classes, { pickedId = '', liveId = '', mineIds = new Set() } = {}) {
+    const place = ({ id }) => (id === pickedId ? 0 : id === liveId ? 1 : mineIds.has(id) ? 2 : 3);
+    return [...classes].sort((a, b) => place(a) - place(b) || String(a.name).localeCompare(String(b.name)));
+}
+
+/** Live news never shuffles the classes while someone is reading: those on screen keep their order. */
+export function keepShownOrder(classes, shownIds) {
+    const at = new Map(shownIds.map((id, i) => [id, i]));
+    return [...classes].sort((a, b) => (at.get(a.id) ?? Infinity) - (at.get(b.id) ?? Infinity) || 0);
+}
+
+/**
+ * The Hall of Prodigies and the Satchels belong to the class picked in the
+ * app header, and only while the board shows that class's league. Otherwise
+ * `why` says what to do.
+ */
+export function classHalls({ pickedClass, league }) {
+    if (!pickedClass) return { open: false, why: 'Choose a class from the header first.' };
+    if (league && pickedClass.questLevel !== league) {
+        return { open: false, why: `You are looking at the ${league} League. Choose one of its classes from the header, or go back to ${pickedClass.name}.` };
+    }
+    return { open: true, why: '' };
+}
+
+/**
  * The same sections as they stood at the last look (after
  * annotateStandingsChanges): old order, places and stars, no ▲/+N chips. The
  * board opens like this, then everything that changed since happens in view.
@@ -843,6 +872,11 @@ function morphChildren(from, to) {
         }
         from.insertBefore(n, ref || null);
     });
+}
+
+/** A portrait is there from the first frame, also in a class scrolled to later. */
+export function withReadyPortraits(html) {
+    return html.replace(/ loading="lazy"/g, '').replace(/ decoding="async"/g, ' decoding="sync"');
 }
 
 /** Lays fresh board markup over the list, keyed by section. */

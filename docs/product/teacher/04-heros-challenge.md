@@ -14,7 +14,7 @@ The leaderboard is **not** a guild table. Guild competition lives in **Guild Hal
 
 One purple and gold board at the top holds everything you need: the month and **Past months** on the left, the **Quest League** picker on the right, and below them two switches with the **Hall of Prodigies** and **Satchels** buttons. The standings start right under it:
 
-- **By Class** / **Global Rank** (everyone in that Quest League). By Class shows the class **in session now** first (with an **In session now** chip), then your other classes, then everyone else's.
+- **By Class** / **Global Rank** (everyone in that Quest League). By Class puts the class you **picked in the header** on top, then your class **in session now** (with an **In session now** chip), then your other classes, then everyone else's.
 - **The final lesson of the month is sealed.** On a class's last lesson of the month the board hides its standings behind a curtain and a wax seal (**The standings are sealed**), so the Ceremony at the next lesson keeps its surprise. Cancellations, one-off lessons and school breaks are taken into account. The eye button lets you peek on your own; **Seal again** closes it.
 - **Monthly Stars** / **Total Stars**
 
@@ -24,7 +24,7 @@ Each hero can show: avatar, name, stars, Gold, **Familiar** (Elite), guild emble
 
 **Rank changes come alive.** The board remembers what this device last showed. When you come back after awarding stars (or stars arrive while the tab is open), the board first opens the way you last saw it. A banner says what happened since your last look, stars count up where each hero stands, and then everyone travels to their new place in full view. Climbers flash gold, a new leader gets the crown, and small **▲ / ▼** and **+N** marks stay on each hero for the rest of the visit. With reduced motion switched on in the device, the marks appear without the motion.
 
-**Hall of Prodigies** (monthly archive) and **Satchels** (the Trophy Room, every hero's items) open from the board at the top.
+**Hall of Prodigies** (monthly archive) and **Satchels** (the Trophy Room, every hero's items) open from the board at the top. Both belong to the class picked in the header: with no class picked, or while you look at another league, they are dimmed and tell you what to choose.
 
 ### Open a student
 

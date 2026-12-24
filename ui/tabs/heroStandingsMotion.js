@@ -12,7 +12,7 @@
 // still updates, just without the motion. Entrance styles: the "Entrance"
 // block at the end of styles/hero_board.css.
 
-import { countUp, morphStandingsList, reducedMotion } from './heroStandings.js';
+import { countUp, morphStandingsList, withReadyPortraits, reducedMotion } from './heroStandings.js';
 
 const EASE_GLIDE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 /** Stars tick up where a hero stood for this long before anyone moves. */
@@ -462,8 +462,7 @@ function queueUpdate(list, html) {
  */
 export function updateStandings(list, html) {
     if (!list) return;
-    // A portrait on a new node must be there from the first frame.
-    const ready = html.replace(/ loading="lazy"/g, '').replace(/ decoding="async"/g, ' decoding="sync"');
+    const ready = withReadyPortraits(html);
     if (reducedMotion()) {
         morphStandingsList(list, ready);
         return;
@@ -658,10 +657,12 @@ function enterSection(list, sectionEl, ms) {
 /**
  * Raises the curtain on a board that was just drawn (it waits unseen under
  * .hcs-list--away). quick: the shorter version for switching boards. next: a
- * newer board to change to once everyone is in place.
- * Classes further down make their entrance when they are scrolled to.
+ * newer board to change to once everyone is in place. still: the same classes in
+ * another order, so nobody makes an entrance; the old page just melts away.
+ * Only what is on screen makes an entrance: classes further down simply stand
+ * there, complete, when they are scrolled to.
  */
-export function enterStandings(list, { quick = false, next = '' } = {}) {
+export function enterStandings(list, { quick = false, next = '', still = false } = {}) {
     restStandings(list);
     list.classList.toggle('hcs-list--quick', quick);
     list.classList.remove('hcs-list--away');
@@ -671,43 +672,53 @@ export function enterStandings(list, { quick = false, next = '' } = {}) {
         return;
     }
     const ms = quick ? ENTER_QUICK_MS : ENTER_MS;
-    const later = [];
-    [...list.children].forEach((el) => {
+    if (still) holdShow(list, ms);
+    else [...list.children].forEach((el) => {
         if (el.hasAttribute('data-hcs-fx-layer')) return;
         if (el.getBoundingClientRect().top < window.innerHeight) enterSection(list, el, ms);
-        else if (el.hasAttribute('data-hcs-section')) later.push(el);
     });
-    if (later.length && !lite(list) && 'IntersectionObserver' in window) {
-        // Fires just before the class comes into view, so it is never seen empty.
-        const watch = new IntersectionObserver((hits) => hits.forEach((hit) => {
-            if (!hit.isIntersecting) return;
-            watch.unobserve(hit.target);
-            enterSection(list, hit.target, ms);
-        }), { rootMargin: '0px 0px 40px 0px' });
-        later.forEach((el) => watch.observe(el));
-        list.__hcsWatch = watch;
-    }
     if (next) {
         holdShow(list, ms + BREATH_MS);
         queueUpdate(list, next);
     }
 }
 
-/** The board on screen, lifted out with the place of every part in view. */
-export function liftBoard(list) {
+/**
+ * What is on screen now, with the place of every part, ready to melt away.
+ * copy: the real cards stay in use (the same classes in another order), so a
+ * light copy melts instead. Cards below the screen are left out.
+ */
+export function liftBoard(list, { copy = false } = {}) {
     return [...list.children]
         .filter((el) => !el.hasAttribute('data-hcs-fx-layer'))
         .map((el) => ({ el, rect: el.getBoundingClientRect() }))
-        .filter(({ rect }) => rect.height && rect.bottom > 0 && rect.top < window.innerHeight);
+        .filter(({ rect }) => rect.height && rect.bottom > 0 && rect.top < window.innerHeight)
+        .map(({ el, rect }) => {
+            const old = copy ? el.cloneNode(true) : el;
+            const below = [...el.querySelectorAll('.hcs-row')].map((row) => row.getBoundingClientRect().top > window.innerHeight);
+            const rows = [...old.querySelectorAll('.hcs-row')];
+            return { el: old, rect, drop: rows.filter((_, i) => below[i]) };
+        });
 }
 
 /**
  * Another board took over: the old one lies on top of it for a moment, exactly
- * where it stood, and melts away. Call after enterStandings.
+ * where it stood, and melts away. Call after enterStandings. The browser first
+ * gets two frames to paint the new board underneath, so the melt runs evenly.
+ * still: the new board has no entrance of its own, so it fades in meanwhile and
+ * never shows between the old cards.
  */
-export function meltBoard(list, lifted) {
+export function meltBoard(list, lifted, { still = false } = {}) {
     const layer = layerOf(list);
-    lifted.forEach(({ el, rect }) => {
+    const rising = !still ? [] : [...list.children].filter((el) => el !== layer && el.getBoundingClientRect().top < window.innerHeight).map((el) => {
+        // Not quite 0: an invisible board would only be painted once the fade starts.
+        const fade = el.animate([{ opacity: 0.01 }, { opacity: 1 }], { duration: MELT_MS, easing: 'ease-in-out', fill: 'backwards' });
+        fade.pause();
+        return fade;
+    });
+    list.__hcsRising = rising;
+    lifted.forEach(({ el, rect, drop }) => {
+        drop.forEach((row) => row.remove());
         [el, ...el.querySelectorAll('*')].forEach((node) => {
             node.removeAttribute('id');
             ['section', 'mover', 'seal', 'sealed-board', 'unseal', 'reseal', 'badge', 'count'].forEach((name) => node.removeAttribute(`data-hcs-${name}`));
@@ -715,18 +726,24 @@ export function meltBoard(list, lifted) {
         el.classList.add('hcs-fx-ghost');
         el.inert = true;
         pin(layer, el, rect);
-        removeAfter(el, el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MELT_MS, easing: 'ease-in-out', fill: 'forwards' }));
     });
+    const melt = () => {
+        if (list.__hcsRising === rising) rising.forEach((fade) => fade.play());
+        lifted.forEach(({ el }) => {
+            if (el.isConnected) removeAfter(el, el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MELT_MS, easing: 'ease-in-out', fill: 'forwards' }));
+        });
+    };
+    requestAnimationFrame(() => requestAnimationFrame(melt));
 }
 
 /** Everything stops: the tab was left, or the board is about to be redrawn. */
 export function restStandings(list) {
     if (!list) return;
     clearTimeout(list.__hcsPendingTimer);
-    list.__hcsWatch?.disconnect();
-    list.__hcsWatch = null;
     list.__hcsPending = null;
     list.__hcsShowUntil = 0;
     list.querySelector(':scope > [data-hcs-fx-layer]')?.remove();
+    list.__hcsRising?.forEach((fade) => fade.cancel());
+    list.__hcsRising = null;
     list.querySelectorAll('.hcs-section--enter').forEach((el) => el.classList.remove('hcs-section--enter'));
 }

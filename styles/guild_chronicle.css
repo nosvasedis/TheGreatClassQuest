@@ -1,78 +1,43 @@
 /* styles/guild_chronicle.css — Chapter chronicles (Guild Hall scroll + Grand Ceremony story).
    Loaded lazily with features/guildChronicleView.js. Transform and opacity only. */
 
-.gh-chron { margin-top: 0.9rem; scroll-margin: 1.5rem; }
+.gh-chron { position: relative; min-width: 0; scroll-margin: 1.5rem; }
 .gh-chron[hidden] { display: none; }
 
-.gh-chron__scroll {
-    position: relative;
-    max-width: 640px;
-    margin: 0 auto;
-    padding: 0 0.6rem;
-}
-.gh-chron__rod {
-    display: block;
-    height: 0.7rem;
-    margin: 0 -0.6rem;
-    border-radius: 999px;
-    background: linear-gradient(180deg, #a86b2c, #6b3f12 60%, #4a2a0a);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-}
+.gh-chron__scroll { position: relative; display: flex; flex-direction: column; height: 100%; max-width: 44rem; margin: 0 auto; padding: 0 0.7rem; }
+.gh-chron__rod { flex: none; display: block; position: relative; z-index: 1; height: 1.05rem; margin: 0 -0.7rem; border: 3px solid #140d24; border-radius: 999px; background: linear-gradient(180deg, #d99a4e 0 35%, #a5642a 35% 65%, #6b3f12 65%); }
 .gh-chron__paper {
-    padding: 0.7rem 1rem 0.65rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    margin-block: -0.3rem;
+    padding: 0.95rem 1rem 0.95rem;
+    border: solid #140d24;
+    border-width: 0 3px;
     color: #3b2508;
-    background:
-        radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 60%),
-        linear-gradient(180deg, #f6e7c1, #ead3a0);
-    box-shadow: inset 0 0 22px rgba(122, 75, 12, 0.28);
+    background: radial-gradient(120% 80% at 50% 0%, #fffaf0, rgba(255, 250, 240, 0) 70%), linear-gradient(90deg, #dcbf83, #f8e9c4 9% 91%, #dcbf83);
     transform-origin: 50% 0;
     animation: gh-chron-unroll 0.55s var(--gh-ease, ease-out) both;
 }
 @keyframes gh-chron-unroll { from { transform: scaleY(0.2); opacity: 0; } to { transform: none; opacity: 1; } }
-.gh-chron__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.gh-chron__title {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    font-family: var(--gcq-font-rune);
-    font-weight: 700;
-    font-size: 1.15rem;
-    line-height: 1.15;
-    color: #6b3f12;
-}
-.gh-chron__title small { font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase; color: #8a5a20; }
-.gh-chron__nav, .gh-chron__read {
-    border: 1px solid rgba(107, 63, 18, 0.35);
-    background: rgba(255, 255, 255, 0.35);
-    color: #6b3f12;
-    border-radius: 999px;
-    cursor: pointer;
-}
-.gh-chron__nav { width: 2rem; height: 2rem; display: grid; place-items: center; }
-.gh-chron__nav:disabled { opacity: 0.3; cursor: default; }
-.gh-chron__nav:not(:disabled):hover, .gh-chron__read:hover { background: rgba(255, 255, 255, 0.6); }
-.gh-chron__lines {
-    list-style: none;
-    margin: 0.55rem 0 0.4rem;
-    padding: 0;
-    font-family: var(--gcq-font-book);
-    font-style: italic;
-    font-size: 1rem;
-    line-height: 1.45;
-    text-align: center;
-    user-select: text;
-}
+.gh-chron__head { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
+.gh-chron__title { display: flex; flex-direction: column; align-items: center; font-family: var(--gcq-font-title); font-size: 1.5rem; line-height: 1.1; color: #7a2a12; text-align: center; }
+.gh-chron__title small { font-family: var(--gcq-font-display); font-size: 0.86rem; font-weight: 600; color: #8a5a20; }
+#guilds-tab .gh-chron__nav, #guilds-tab .gh-chron__read { min-height: 0; border: 0; background: #7a441d; color: #fff3cf; box-shadow: 0 2.5px 0 #4a2407; cursor: pointer; transition: transform 0.15s ease; }
+#guilds-tab .gh-chron__nav { flex: none; width: 2.3rem; height: 2.3rem; border-radius: 50%; display: grid; place-items: center; }
+.gh-chron__nav:disabled { opacity: 0.28; cursor: default; }
+.gh-chron__nav:not(:disabled):hover, .gh-chron__read:hover { transform: translateY(-2px); }
+.gh-chron__lines { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 0.35rem; list-style: none; margin: 0.6rem 0 0.7rem; padding: 0; font-family: var(--gcq-font-serif); font-weight: 600; font-size: 1rem; line-height: 1.38; text-align: center; text-wrap: pretty; user-select: text; }
 .gh-chron__lines li { opacity: 0; animation: gh-chron-ink 0.5s ease-out calc(0.35s + var(--i) * 0.22s) both; }
-.gh-chron__lines li + li { margin-top: 0.15rem; }
 @keyframes gh-chron-ink { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-.gh-chron__foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; font-size: 0.75rem; color: #8a5a20; }
+.gh-chron__foot { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; flex-wrap: wrap; font-size: 0.84rem; font-weight: 600; color: #8a5a20; }
 .gh-chron__by { display: inline-flex; align-items: center; gap: 0.35rem; }
-.gh-chron__read { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.7rem; font-size: 0.75rem; font-weight: 700; }
+.gh-chron__read { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.8rem; border-radius: 0.8rem; font-size: 0.9rem; font-weight: 600; }
 
 .gh-stone[data-chronicle-key] { cursor: pointer; }
-.gh-stone.is-chronicled { outline: 2px solid rgba(246, 231, 193, 0.85); outline-offset: 1px; }
-.gh-stone[data-chronicle-key] { transition: transform 0.2s ease, filter 0.2s ease; }
-.gh-stone[data-chronicle-key]:hover { transform: translateY(-1px); filter: brightness(1.08); }
+.gh-stone.is-chronicled { box-shadow: 0 0 0 2.5px #fff3cf; }
+.gh-stone[data-chronicle-key] { transition: transform 0.2s ease; }
+.gh-stone[data-chronicle-key]:hover { transform: translateY(-3px); }
 .gh-stone[data-chronicle-key]:focus-visible { outline: 2px solid #fde68a; outline-offset: 2px; }
 .gh-stone.is-picked { animation: gh-stone-picked 0.45s var(--gh-ease, ease-out); }
 @keyframes gh-stone-picked { 40% { transform: scale(0.88); } 100% { transform: none; } }

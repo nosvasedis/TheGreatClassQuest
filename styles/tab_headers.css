@@ -7,7 +7,6 @@
 
    quest    Team Quest        folded quest map tracing the race route
    hero     Hero's Challenge  royal velvet banner on a gilded rod, crowned
-   guild    Guild Hall        stone archway between torch-lit guild shields
    award    Award Stars       night-sky enamel medal with a golden star
    log      Adventure Log     stitched leather journal with a bookmark
    scroll   Scholar's Scroll  parchment on wooden rollers, wax-sealed
@@ -118,7 +117,6 @@
     mask: var(--ts-tag-flourish) center / contain no-repeat;
 }
 
-.tab-sign--guild    { --ts-tag-ink: #4a2d6b; --ts-tag-accent: #f59e0b; }
 .tab-sign--award    { --ts-tag-ink: #9d174d; --ts-tag-accent: #f472b6; }
 .tab-sign--log      { --ts-tag-ink: #115e59; --ts-tag-accent: #d4a017; }
 .tab-sign--scroll   { --ts-tag-ink: #831843; --ts-tag-accent: #b45309; }
@@ -142,111 +140,22 @@
     50% { opacity: 1; transform: scale(1.15); }
 }
 
-@keyframes tab-sign-flicker {
-    0%, 100% { transform: translateX(-50%) scale(1, 1); opacity: 0.95; }
-    30% { transform: translateX(-50%) scale(0.92, 1.08) rotate(-3deg); opacity: 1; }
-    60% { transform: translateX(-50%) scale(1.05, 0.94) rotate(2deg); opacity: 0.85; }
-}
 
 @keyframes tab-sign-spin {
     to { transform: rotate(360deg); }
 }
 
-/* ── Guild Hall: stone archway flanked by torch-lit guild shields ────────── */
 
-.tab-sign--guild {
-    --ts-title: linear-gradient(180deg, #fff7d6 0%, #fcd34d 42%, #f59e0b 68%, #c084fc 100%);
-    --ts-title-shadow: drop-shadow(0 2px 0 #140d1f) drop-shadow(0 0 14px rgba(245, 158, 11, 0.35));
-}
 
-.tab-sign--guild .tab-sign__piece {
-    padding: 0.4rem 1.7rem 0;
-}
 
-.tab-sign--guild .tab-sign__board {
-    padding: 0.8rem clamp(2rem, 5.5vw, 3.8rem) 0.9rem;
-    border: 11px solid transparent;
-    border-bottom-width: 7px;
-    border-radius: 3rem 3rem 0.6rem 0.6rem;
-    background:
-        radial-gradient(ellipse 60% 80% at 50% 0%, rgba(251, 191, 36, 0.24), transparent 70%) padding-box,
-        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 7px) padding-box,
-        linear-gradient(180deg, #33284a 0%, #261d38 55%, #1a1328 100%) padding-box,
-        /* the arch ring: stone voussoirs fanning from the doorway's heart */
-        linear-gradient(180deg, transparent 55%, #5d4f71 55%) border-box,
-        repeating-conic-gradient(from -90deg at 50% 150%, transparent 0 5.4deg, rgba(20, 13, 31, 0.75) 5.4deg 6deg) border-box,
-        linear-gradient(180deg, #8a7a9e 0%, #6b5b7e 50%, #4f4263 100%) border-box;
-    box-shadow:
-        0 0 0 2px #140d1f,
-        inset 0 0 0 2px rgba(0, 0, 0, 0.45),
-        inset 0 10px 18px rgba(0, 0, 0, 0.35),
-        0 14px 28px rgba(31, 23, 48, 0.38),
-        0 4px 10px rgba(31, 23, 48, 0.3);
-}
 
-.tab-sign--guild .tab-sign__board::before { /* keystone */
-    content: '';
-    position: absolute;
-    top: -13px;
-    left: 50%;
-    width: 1.7rem;
-    height: 1.25rem;
-    margin-left: -0.85rem;
-    background: linear-gradient(180deg, #e4c089, #a0763f 60%, #6f4d22);
-    clip-path: polygon(0 0, 100% 0, 80% 100%, 20% 100%);
-}
 
-.tab-sign--guild .tab-sign__kicker { color: #e9d5ff; }
 
-/* the Guild Hall gradient title (styles/guilds.css) gets the sign's gilt */
-.tab-sign--guild h2.guild-hall-title { letter-spacing: 0.02em; }
 
-.tab-sign--guild .tab-sign__shield {
-    position: absolute;
-    z-index: 2;
-    top: 50%;
-    display: grid;
-    place-items: center;
-    width: 2.7rem;
-    height: 3.2rem;
-    margin-top: -1.35rem;
-    border: 2px solid #f2c46d;
-    border-radius: 0.55rem 0.55rem 50% 50% / 0.55rem 0.55rem 62% 62%;
-    font-size: 1rem;
-    color: #fff7e0;
-    box-shadow: 0 0 0 2px #140d1f, 0 8px 14px rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.3);
-}
 
-.tab-sign--guild .tab-sign__shield > i {
-    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.45));
-}
 
-.tab-sign--guild .tab-sign__shield--l {
-    left: 0;
-    background: linear-gradient(90deg, #d97706 0 50%, #b45309 50% 100%);
-    transform: rotate(-8deg);
-}
 
-.tab-sign--guild .tab-sign__shield--r {
-    right: 0;
-    background: linear-gradient(90deg, #7c3aed 0 50%, #6d28d9 50% 100%);
-    transform: rotate(8deg);
-}
 
-.tab-sign--guild .tab-sign__flame {
-    position: absolute;
-    top: -1.45rem;
-    left: 50%;
-    width: 0.8rem;
-    height: 1.2rem;
-    border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
-    background: radial-gradient(ellipse at 50% 75%, #fff7d6 0%, #fcd34d 30%, #f97316 65%, rgba(239, 68, 68, 0) 100%);
-    filter: blur(0.3px) drop-shadow(0 0 8px rgba(249, 115, 22, 0.8));
-    transform-origin: 50% 100%;
-    animation: tab-sign-flicker 1.6s ease-in-out infinite;
-}
-
-.tab-sign--guild .tab-sign__shield--r .tab-sign__flame { animation-delay: -0.7s; }
 
 /* ── Award Stars: night-sky star medal ──────────────────────────────────── */
 
@@ -710,9 +619,6 @@
     .tab-sign--calendar .tab-sign__ring { height: 1.35rem; }
     .tab-sign--calendar .tab-sign__ring--l { left: 12%; }
     .tab-sign--calendar .tab-sign__ring--r { right: 12%; }
-    .tab-sign--guild .tab-sign__piece { padding-left: 1.2rem; padding-right: 1.2rem; }
-    .tab-sign--guild .tab-sign__board { padding-left: 1.9rem; padding-right: 1.9rem; }
-    .tab-sign--guild .tab-sign__shield { width: 2.2rem; height: 2.65rem; margin-top: -1.1rem; font-size: 0.85rem; }
     .tab-sign--log .tab-sign__board { padding-left: 2.2rem; padding-right: 1.8rem; }
     .tab-sign--scroll .tab-sign__board { padding-left: 1.9rem; padding-right: 1.9rem; }
     .tab-sign--calendar .tab-sign__board,

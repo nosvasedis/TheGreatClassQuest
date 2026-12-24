@@ -509,40 +509,98 @@ header.header-night .gcq-header-pill::before {
     background: linear-gradient(180deg, rgba(255, 244, 214, 0.14), rgba(255, 244, 214, 0));
 }
 
-/* ---------- Saying & School Office line: unboxed illuminated serif directly on the sky ---------- */
+/* ---------- Saying & School Office capsule: exact Fredoka mirror twin of the Controls Tray ---------- */
 .gcq-header-pill.gcq-quote {
-    border: 0;
-    border-radius: 0;
-    background: transparent !important;
-    box-shadow: none !important;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.62rem;
+    min-height: 2.94rem;
+    max-width: 100%;
+    padding: 0 1.05rem;
+    border-radius: 999px;
+    border: 1px solid var(--gcq-hdr-pill-border);
+    background: var(--gcq-hdr-pill-bg);
+    color: var(--gcq-hdr-ink);
+    -webkit-backdrop-filter: blur(10px) saturate(1.18);
+    backdrop-filter: blur(10px) saturate(1.18);
+    box-shadow: var(--gcq-hdr-pill-shadow);
     overflow: visible;
-    padding: 0.18rem 0.2rem 0 0.08rem;
-    gap: 0.45rem;
+    transition: translate 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.26s ease, box-shadow 0.28s ease;
 }
-.gcq-header-pill.gcq-quote::before,
+.gcq-header-pill.gcq-quote.hidden { display: none; }
+/* Subtle sunlit sheen across the upper parchment rim */
+.gcq-header-pill.gcq-quote::before {
+    content: '';
+    position: absolute;
+    inset: 1px 10px auto;
+    height: 44%;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0));
+    pointer-events: none;
+}
+html[data-wx-night="1"] .gcq-header-pill.gcq-quote::before,
+html[data-wx-light="twilight"] .gcq-header-pill.gcq-quote::before,
+header.header-night .gcq-header-pill.gcq-quote::before {
+    background: linear-gradient(180deg, rgba(255, 244, 214, 0.14), rgba(255, 244, 214, 0));
+}
+/* Rare soft sunlight glint gliding inside the capsule without clipping the floating quill */
 .gcq-header-pill.gcq-quote::after {
-    display: none;
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(105deg, transparent 34%, rgba(255, 250, 214, 0.48) 50%, transparent 66%);
+    background-size: 280% 100%;
+    background-position: 130% 0;
+    pointer-events: none;
+    animation: gcq-quote-glint-bg 16s ease-in-out 4s infinite;
 }
+@keyframes gcq-quote-glint-bg {
+    0%, 84% { background-position: 130% 0; opacity: 0; }
+    86% { opacity: 1; }
+    96%, 100% { background-position: -30% 0; opacity: 0; }
+}
+.gcq-header-pill.gcq-quote:hover {
+    translate: 0 -1px;
+    border-color: rgba(217, 168, 78, 0.8);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.92),
+        0 0 0 2px rgba(247, 201, 72, 0.42),
+        0 8px 20px -6px rgba(120, 72, 14, 0.32);
+}
+.gcq-header-pill.gcq-quote:hover::after {
+    animation: gcq-quote-glint-hover 1.05s cubic-bezier(0.45, 0, 0.25, 1) both;
+}
+@keyframes gcq-quote-glint-hover {
+    from { background-position: 130% 0; opacity: 0.95; }
+    to { background-position: -30% 0; opacity: 0; }
+}
+
+/* Unified Fredoka voice matching General, Update Ready & the entire UI */
+.gcq-quote__track {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    overflow: visible;
+}
+.gcq-quote__text,
 .gcq-quote > p {
     position: relative;
     z-index: 1;
-    font-family: var(--gcq-font-serif);
-    font-style: italic;
-    font-weight: 400;
-    color: rgba(255, 254, 248, 0.96);
-    letter-spacing: 0.012em;
-    text-shadow:
-        0 1px 3px color-mix(in srgb, var(--gcq-hdr-shadow-tone) 68%, transparent),
-        0 2px 10px color-mix(in srgb, var(--gcq-hdr-shadow-tone) 38%, transparent);
+    margin: 0;
+    font-family: var(--gcq-font-display);
+    font-style: normal;
+    font-weight: 500;
+    font-size: 0.94rem;
+    line-height: 1.3;
+    letter-spacing: 0.008em;
+    color: var(--gcq-hdr-ink);
+    text-shadow: none;
 }
-.gcq-header-pill.gcq-quote:hover {
-    translate: none;
-    box-shadow: none !important;
-    border-color: transparent;
-}
-/* Small constant gold diamond mark leading the saying — gently pulses like a candle spark */
+
+/* Small gold diamond stars framing the capsule (echoing the drape pins) */
 .gcq-pill-star {
     position: relative;
     top: auto;
@@ -550,31 +608,105 @@ header.header-night .gcq-header-pill::before {
     right: auto;
     margin: 0;
     z-index: 1;
-    width: 0.62rem;
-    height: 0.62rem;
+    width: 0.56rem;
+    height: 0.56rem;
     flex-shrink: 0;
-    opacity: 0.96;
+    opacity: 0.88;
     transform: none;
-    filter: drop-shadow(0 1px 2px rgba(96, 58, 8, 0.4)) drop-shadow(0 0 4px rgba(253, 224, 120, 0.8));
+    filter: drop-shadow(0 1px 1px rgba(120, 78, 16, 0.25));
     pointer-events: none;
 }
-.gcq-pill-star--r { display: none; }
 .gcq-pill-star::before {
     content: '';
     position: absolute;
     inset: 0;
     background: linear-gradient(135deg, #fffbe6 0%, #fcd34d 48%, #d97706 100%);
     clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
-    animation: gcq-pill-star 3.6s ease-in-out infinite;
+    animation: gcq-pill-star 4.4s ease-in-out infinite;
 }
-.gcq-quote:hover .gcq-pill-star::before {
-    animation: gcq-pill-star 2.2s ease-in-out infinite;
-}
+.gcq-pill-star--r::before { animation-delay: -2.2s; }
+.gcq-quote:hover .gcq-pill-star::before { animation: gcq-pill-star 2s ease-in-out infinite; }
 @keyframes gcq-pill-star {
     0%, 100% { transform: scale(1) rotate(0deg); }
-    50% { transform: scale(0.8) rotate(45deg); }
+    50% { transform: scale(0.76) rotate(45deg); }
 }
-/* A new saying settles in softly (features/home.js#updateHeaderQuote) */
+
+/* ---------- Enchanted writing quill: writes the daily quote on open, then vanishes in stardust ---------- */
+.gcq-quote__writer {
+    display: none;
+    position: absolute;
+    z-index: 5;
+    left: 0;
+    bottom: 0.08rem;
+    width: 1.65rem;
+    height: 1.65rem;
+    pointer-events: none;
+    transform-origin: 10% 90%;
+}
+.gcq-quote__writer .gcq-hico--quill {
+    display: block;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 2px 4px rgba(68, 42, 8, 0.34));
+}
+.gcq-quote__inkspark {
+    position: absolute;
+    left: -0.18rem;
+    bottom: -0.18rem;
+    width: 0.68rem;
+    height: 0.68rem;
+    opacity: 0;
+    background: linear-gradient(135deg, #ffffff, #fde047 48%, #f59e0b);
+    clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+    filter: drop-shadow(0 0 4px rgba(253, 224, 120, 0.95));
+}
+.gcq-quote.is-writing {
+    transform-origin: 0% 50%;
+    animation: gcq-quote-capsule-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.gcq-quote.is-writing .gcq-quote__text {
+    animation: gcq-quote-write 1750ms cubic-bezier(0.32, 0.08, 0.24, 1) 180ms both;
+}
+.gcq-quote.is-writing .gcq-quote__writer {
+    display: block;
+    animation: gcq-quill-travel 2280ms cubic-bezier(0.32, 0.08, 0.24, 1) 180ms both;
+}
+.gcq-quote.is-writing .gcq-hico--quill {
+    animation: gcq-quill-scribe 300ms ease-in-out 180ms 6;
+}
+.gcq-quote.is-writing .gcq-quote__inkspark {
+    animation: gcq-quill-vanish-spark 700ms ease-out 1910ms both;
+}
+.gcq-quote.is-writing::after {
+    animation: gcq-quote-glint-hover 950ms cubic-bezier(0.45, 0, 0.25, 1) 1860ms both;
+}
+@keyframes gcq-quote-capsule-in {
+    from { opacity: 0; transform: translateX(-8px) scaleX(0.92); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes gcq-quote-write {
+    from { clip-path: inset(0 100% -20% 0); opacity: 0.4; }
+    6% { opacity: 1; }
+    to { clip-path: inset(0 0% -20% 0); opacity: 1; }
+}
+@keyframes gcq-quill-travel {
+    0%   { left: 0%;   opacity: 0; transform: translate(-2px, -8px) rotate(-14deg) scale(0.8); }
+    7%   { left: 0%;   opacity: 1; transform: translate(-2px, 0px) rotate(0deg) scale(1); }
+    77%  { left: 100%; opacity: 1; transform: translate(-2px, 0px) rotate(2deg) scale(1); }
+    88%  { left: 100%; opacity: 0.85; transform: translate(6px, -10px) rotate(18deg) scale(1.06); }
+    100% { left: 100%; opacity: 0; transform: translate(12px, -18px) rotate(26deg) scale(0.55); }
+}
+@keyframes gcq-quill-scribe {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    35%      { transform: translateY(-2.5px) rotate(-8deg); }
+    70%      { transform: translateY(0.8px) rotate(4deg); }
+}
+@keyframes gcq-quill-vanish-spark {
+    0%   { opacity: 0; transform: scale(0.2) rotate(0deg); }
+    38%  { opacity: 1; transform: scale(1.45) rotate(35deg); }
+    100% { opacity: 0; transform: scale(0.5) rotate(85deg); }
+}
+
 .gcq-quote > p.gcq-quote-new {
     animation: gcq-quote-text-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -582,7 +714,7 @@ header.header-night .gcq-header-pill::before {
     from { opacity: 0; transform: translateY(5px); }
     to { opacity: 1; transform: none; }
 }
-/* School Office line: clean small-caps eyebrow before the school's name */
+/* School Office line: matching warm-ink small-caps eyebrow inside the same capsule */
 .gcq-office-pill > p {
     font-family: var(--gcq-font-display);
     font-style: normal;
@@ -592,11 +724,16 @@ header.header-night .gcq-header-pill::before {
     font-weight: 700;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: #fff3cc;
+    color: #9c6415;
+}
+html[data-wx-night="1"] .gcq-office-pill__eyebrow,
+html[data-wx-light="twilight"] .gcq-office-pill__eyebrow,
+header.header-night .gcq-office-pill__eyebrow {
+    color: #fde68a;
 }
 .gcq-office-pill__dot {
     margin: 0 0.5em;
-    color: #fcd34d;
+    color: #c9922a;
 }
 
 /* ---------- Symmetrical header proportions (ισορροπία) & medallion buttons ---------- */
@@ -614,8 +751,9 @@ header.header-night .gcq-header-pill::before {
     }
     .gcq-sky-header .gcq-header-date { word-spacing: 0.03em !important; }
     .gcq-sky-header #main-app-title { white-space: nowrap; }
-    .gcq-quote { margin-top: 0.65rem; }
-    .gcq-quote > p { font-size: 0.96rem; line-height: 1.35; }
+    .gcq-quote { margin-top: 0.55rem; }
+    .gcq-quote__text,
+    .gcq-quote > p { font-size: 0.95rem; line-height: 1.3; }
     /* Enchanted Hour commands the lower-right corner cleanly beside the living controls tray */
     .gcq-sky-header .gcq-header-time {
         font-size: clamp(2rem, 2.55vw, 2.48rem);
@@ -1216,7 +1354,8 @@ header.header-night .gcq-swash { filter: drop-shadow(0 0 3px rgba(253, 230, 138,
     .gcq-ambient-motes,
     .gcq-sunarc__star,
     .gcq-sunarc__chime,
-    .gcq-time-halo { display: none; }
+    .gcq-time-halo,
+    .gcq-quote__writer { display: none !important; }
     .gcq-sunarc__fill { transition: none !important; }
     .gcq-hico :is(g, path, circle),
     .gcq-header-trim__bead,

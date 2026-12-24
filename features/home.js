@@ -205,17 +205,23 @@ function updateHeaderQuote(quote) {
     const container = document.getElementById('header-quote-container');
     const textEl = document.getElementById('header-quote-text');
     if (container && textEl) {
+        const changed = textEl.innerText !== quote;
         const wasShown = !container.classList.contains('hidden');
-        if (textEl.innerText !== quote) {
+        if (changed) {
             textEl.innerText = quote;
-            // A new saying fades in with a soft rise (styles/header_flourish.css).
-            if (wasShown) {
-                textEl.classList.remove('gcq-quote-new');
-                void textEl.offsetWidth;
-                textEl.classList.add('gcq-quote-new');
-            }
         }
         container.classList.remove('hidden');
+        // Play the enchanted quill-writing animation on first reveal and whenever a new saying arrives.
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        if (!reduced && (changed || !wasShown)) {
+            container.classList.remove('is-writing');
+            void container.offsetWidth;
+            container.classList.add('is-writing');
+            window.clearTimeout(container._gcqWriteTimer);
+            container._gcqWriteTimer = window.setTimeout(() => {
+                container.classList.remove('is-writing');
+            }, 2650);
+        }
     }
 }
 

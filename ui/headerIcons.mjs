@@ -161,3 +161,21 @@ export const HEADER_ICON_GENERAL = `<svg class="gcq-hico gcq-hico--general" view
     <!-- Ground foundation step -->
     <path d="M2.4 20.9h19.2" stroke="#b5986a" stroke-width="1.4" stroke-linecap="round"/>
 </svg>`;
+
+/** Enchanted feathered writing quill — glides across the daily quote when the app opens,
+ *  then lifts away and vanishes into stardust. Nib tip aligns at bottom-left (x=2, y=22). */
+export const HEADER_ICON_QUILL = `<svg class="gcq-hico gcq-hico--quill" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <!-- Soft outer feather silhouette -->
+    <path d="M20.6 2.8C14.2 3.1 8.8 7.2 6 13.8L2.8 21.4l7.6-3.2C17 15.4 21.1 10 21.4 3.6c0-.5-.3-.8-.8-.8Z" fill="#fffaf0"/>
+    <!-- Warm shaded vane underside -->
+    <path d="M20.9 3.3c-4.8 1.5-8.9 5.3-11.5 10.3L4.2 20l6.2-1.8C16.8 15.4 20.7 10.1 21.3 3.7l-.4-.4Z" fill="#f0d9a8"/>
+    <!-- Subtle sunlit feather barbs -->
+    <path d="M15.4 6.8l-2.3-1.1M12.6 9.8l-2.5-1.1M9.8 13.1l-2.2-.9" stroke="#d4af68" stroke-width="1.1" stroke-linecap="round" opacity="0.78"/>
+    <!-- Central gilded rachis shaft down to the brass nib -->
+    <path d="M20.4 3.6C14.6 9.4 8.9 15.1 2.9 21.2" stroke="#a66d1f" stroke-width="1.65" stroke-linecap="round" fill="none"/>
+    <!-- Faceted brass nib tip -->
+    <path d="M2.2 21.8l3.6-1.1-2.5-2.5-1.1 3.6Z" fill="#d99a28"/>
+    <path d="M2.2 21.8l1.6-2.4 1.1 1.1-2.7 1.3Z" fill="#fff1b8"/>
+    <!-- Tiny glowing ink-spark at the feather tip -->
+    <circle cx="20.4" cy="3.6" r="1.25" fill="#fde68a"/>
+</svg>`;

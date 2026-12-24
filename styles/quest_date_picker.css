@@ -6,7 +6,7 @@ body.gcq-mobile .qdp-layer { z-index: 2350; } /* above the phone app's windows *
 .qdp-scrim { position: absolute; inset: 0; }
 
 .qdp {
-    --qdp-line: #2b160c;
+    --qdp-line: #c9ae7c;
     --qdp-ink: #33201a;
     --qdp-soft: #72543c;
     --qdp-red: #cf2f3f;
@@ -15,9 +15,9 @@ body.gcq-mobile .qdp-layer { z-index: 2350; } /* above the phone app's windows *
     width: 21.5rem;
     max-width: 100%;
     padding: 0 0.85rem 0.8rem;
-    border: 3px solid var(--qdp-line);
+    border: 1px solid var(--qdp-line);
     border-radius: 1rem;
-    background: linear-gradient(180deg, var(--qdp-red) 0 3.85rem, var(--qdp-line) 3.85rem 4.03rem, #fffaf0 4.03rem);
+    background: linear-gradient(180deg, #e8505e 0, var(--qdp-red) 1.6rem, #a92134 3.85rem, #7d1626 3.95rem, #e4d2a8 4rem, #fffaf0 4.6rem, #fdf5e2 100%);
     color: var(--qdp-ink);
     font-family: var(--gcq-font-display);
 }
@@ -29,13 +29,13 @@ body.gcq-mobile .qdp-layer { z-index: 2350; } /* above the phone app's windows *
 .qdp-inline .qdp { width: 100%; }
 
 .qdp-binding { display: flex; justify-content: space-evenly; height: 0.7rem; }
-.qdp-binding span { width: 0.6rem; height: 1.35rem; margin-top: -0.75rem; border: 2.5px solid var(--qdp-line); border-radius: 0.35rem; background: linear-gradient(90deg, #b7c0cf, #fff 45%, #9aa5b8); }
+.qdp-binding span { width: 0.6rem; height: 1.35rem; margin-top: -0.75rem; border-radius: 0.35rem; background: linear-gradient(90deg, #6f7a99, #dfe6f4 26%, #fff 42%, #aab5cf 66%, #59637f); box-shadow: 1px 2px 4px rgba(50, 20, 24, 0.5); }
 
 .qdp-head { display: flex; align-items: center; justify-content: space-between; height: 3.15rem; padding-bottom: 0.25rem; }
 .qdp-title { display: flex; align-items: baseline; gap: 0.45rem; color: #fff; font-family: var(--gcq-font-title); }
 .qdp-title__month { font-size: 1.5rem; }
 .qdp-title__year { color: #ffd9b8; font-size: 1.05rem; }
-.qdp-nav { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: 2.5px solid var(--qdp-line); border-radius: 50%; background: #fff6e0; color: var(--qdp-red-deep); cursor: pointer; transition: transform 0.15s ease; }
+.qdp-nav { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: 1px solid #b9781a; border-radius: 50%; background: linear-gradient(180deg, #fffdf4, #fbe3b0); box-shadow: inset 0 1.5px 0 #fff, 0 2px 5px -1px rgba(70, 10, 20, 0.55); color: var(--qdp-red-deep); cursor: pointer; transition: transform 0.15s ease; }
 .qdp-nav:disabled { opacity: 0.4; cursor: default; }
 .qdp-nav:active { transform: scale(0.92); }
 
@@ -69,7 +69,7 @@ body.gcq-mobile .qdp-layer { z-index: 2350; } /* above the phone app's windows *
 .qdp-day.is-closed { background: repeating-linear-gradient(135deg, rgba(180, 83, 9, 0.2) 0 3px, transparent 3px 7px); }
 .qdp-day.is-today::before { content: ''; position: absolute; inset: 0.1rem 0.3rem; border: 2.5px solid var(--qdp-blue); border-radius: 48% 52% 45% 55% / 55% 45% 55% 45%; transform: rotate(-8deg); }
 .qdp-day.is-selected { color: #fff; }
-.qdp-day.is-selected::before { content: ''; position: absolute; inset: 0 0.25rem; border: 2.5px solid var(--qdp-line); border-radius: 50%; background: radial-gradient(circle at 38% 28%, #ff8b8b, var(--qdp-red) 55%, var(--qdp-red-deep)); transform: rotate(-6deg); }
+.qdp-day.is-selected::before { content: ''; position: absolute; inset: 0 0.25rem; border-radius: 50%; box-shadow: 0 3px 5px -1px rgba(120, 20, 34, 0.55); background: radial-gradient(circle at 38% 28%, #ff8b8b, var(--qdp-red) 55%, var(--qdp-red-deep)); transform: rotate(-6deg); }
 .qdp-day.is-selected.is-lesson::after { background: #fff; }
 .qdp-day.is-stamping::before { animation: qdp-stamp 0.34s var(--gcq-ease-out); }
 @keyframes qdp-stamp { from { transform: scale(2) rotate(-24deg); opacity: 0; } }

@@ -7,7 +7,7 @@
 import '../../styles/quest_almanac.css';
 import { monthSceneSvg, SCENE_DRIFT } from '../../features/calendarScene.mjs';
 import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
-import { bendFrames, monthsBetween, skimPause, SKIM_MS, TURN_MS } from '../../features/calendarTurn.mjs';
+import { bendFrames, monthsBetween, shadeSpan, skimPause, SKIM_MS, TURN_MS } from '../../features/calendarTurn.mjs';
 
 let shown = null;
 let held = null;
@@ -70,12 +70,14 @@ function clearFlight(which) {
     if (flight === which) flight = null;
 }
 
-function stripOf(sheet, index, height) {
+function stripOf(sheet, index, height, count) {
     const strip = document.createElement('div');
     strip.className = 'qa-bend';
     strip.style.height = `${height}px`;
     strip.style.top = index ? `${height}px` : '0';
     strip.innerHTML = '<div class="qa-face"><i class="qa-shade"></i></div><div class="qa-back"></div>';
+    const [light, deep] = shadeSpan(index, count);
+    strip.querySelector('.qa-shade').style.background = `linear-gradient(180deg, rgba(84, 56, 26, ${light}), rgba(84, 56, 26, ${deep}))`;
     sheet.style.top = `${-index * height}px`;
     strip.firstChild.prepend(sheet);
     return strip;
@@ -121,7 +123,7 @@ export function turnAlmanacPage({ quick = false } = {}) {
     const running = [];
     let parent = leaf;
     for (let i = 0; i < count; i += 1) {
-        const bend = stripOf(paper(i * strip, (i + 1) * strip), i, strip);
+        const bend = stripOf(paper(i * strip, (i + 1) * strip), i, strip, count);
         const frames = bendFrames(i, count);
         running.push(bend.animate(frames.turn, options));
         running.push(bend.querySelector('.qa-shade').animate(frames.shade, options));

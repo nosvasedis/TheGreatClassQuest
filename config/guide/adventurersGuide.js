@@ -281,7 +281,7 @@ export const GUIDE_CHAPTERS = {
                 {
                     id: 'attendance', icon: 'fa-clipboard-user', name: 'Attendance Chronicle', tier: 'pro',
                     where: 'Adventure Log, Class tools: Attendance', go: 'tab:adventure-log-tab',
-                    text: `A month register you can tap to change, with holidays, attendance %, lessons held and Perfect Attendees. Older months are read only. On Starter, mark absences on the Award Stars clouds.`,
+                    text: `The month's register as a wall of lanterns: lit means here, a rain cloud means away. Tap to change it. The calendar beside it shows holidays and who was away each day. Older months can be read, not changed. On Starter, mark absences on the Award Stars clouds.`,
                     keys: 'attendance register absences perfect attendees month'
                 }
             ]

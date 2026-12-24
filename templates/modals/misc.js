@@ -382,61 +382,35 @@ export const miscModalsHTML = `
 
     <div id="bestow-boon-modal"
         class="hb-overlay fixed inset-0 z-[90] flex items-center justify-center p-4 hidden">
-        <div id="bestow-boon-shell" class="hb-shell pop-in" role="dialog" aria-modal="true" aria-labelledby="bestow-boon-title">
-            <div class="hb-sky" aria-hidden="true">
-                <span class="hb-sky__glow"></span>
-                <span class="hb-sky__puff hb-sky__puff--1"></span>
-                <span class="hb-sky__puff hb-sky__puff--2"></span>
-                <span class="hb-sky__puff hb-sky__puff--3"></span>
-                <span class="hb-sky__twinkle hb-sky__twinkle--1"></span>
-                <span class="hb-sky__twinkle hb-sky__twinkle--2"></span>
-                <span class="hb-sky__twinkle hb-sky__twinkle--3"></span>
-            </div>
-
-            <header class="hb-header">
-                <span class="hb-gem" aria-hidden="true"><i class="fas fa-heart"></i></span>
-                <div class="hb-header__text">
-                    <p class="hb-eyebrow">A gift between classmates</p>
-                    <h2 id="bestow-boon-title" class="hb-title">Hero’s Boon</h2>
-                </div>
-                <button id="boon-close-btn" class="gcq-close hb-close" type="button" aria-label="Close">
-                    <i class="fas fa-xmark" aria-hidden="true"></i>
-                </button>
-            </header>
-
-            <section class="hb-bridge" aria-live="polite">
-                <div id="boon-giver-slot" class="hb-end hb-end--giver"></div>
-                <div class="hb-arc" aria-hidden="true">
-                    <svg class="hb-arc__art" viewBox="0 0 200 64" preserveAspectRatio="none" focusable="false">
-                        <path class="hb-arc__track" d="M8 58 Q100 -6 192 58"/>
-                        <path class="hb-arc__lit" d="M8 58 Q100 -6 192 58" pathLength="100"/>
-                    </svg>
-                    <span class="hb-arc__heart"><i class="fas fa-heart"></i></span>
-                    <span id="boon-deal" class="hb-deal"></span>
-                </div>
-                <div id="boon-receiver-slot" class="hb-end hb-end--receiver"></div>
+        <div id="bestow-boon-shell" class="hb-house pop-in" role="dialog" aria-modal="true" aria-labelledby="bestow-boon-title">
+            <button id="boon-close-btn" class="hb-close" type="button" aria-label="Close">
+                <i class="fas fa-xmark" aria-hidden="true"></i>
+            </button>
+            <section class="hb-stage" aria-live="polite">
+                <div id="boon-scene" class="hb-sky" aria-hidden="true"></div>
+                <h2 id="bestow-boon-title" class="hb-plaque">Hero’s Boon</h2>
+                <div id="boon-span" class="hb-span" aria-hidden="true"></div>
+                <div id="boon-giver-slot" class="hb-isle hb-isle--giver"></div>
+                <div id="boon-receiver-slot" class="hb-isle hb-isle--receiver"></div>
+                <div id="boon-deal" class="hb-gift"></div>
             </section>
 
-            <p class="hb-prompt">
-                Who will share their Gold with <b id="boon-receiver-name" class="hb-prompt__name"></b>?
-            </p>
-
-            <div class="hb-picker-wrap">
-                <span id="boon-sender-label" class="sr-only">Choose the sponsor</span>
+            <div class="hb-page">
+                <header class="hb-ask">
+                    <h3 id="boon-sender-label" class="hb-ask__title">Who gives <b id="boon-receiver-name"></b> a gift?</h3>
+                    <p id="boon-today" class="hb-today"></p>
+                </header>
                 <select id="boon-sender-select" class="hb-native" tabindex="-1" aria-hidden="true"></select>
-                <div id="boon-sponsor-picker" class="hb-picker"></div>
-            </div>
-
-            <footer class="hb-footer">
-                <div id="boon-today" class="hb-today"></div>
-                <div class="hb-footer__actions">
-                    <button id="boon-cancel-btn" class="hb-btn hb-btn--ghost" type="button">Cancel</button>
-                    <button id="boon-confirm-btn" class="hb-btn hb-btn--gift" type="button" disabled>
-                        <i class="fas fa-heart" aria-hidden="true"></i>
-                        <span id="boon-confirm-label">Choose a sponsor</span>
+                <div id="boon-sponsor-picker" class="hb-picker scrollbar-custom"></div>
+                <footer class="hb-footer">
+                    <p id="boon-sentence" class="hb-sentence"></p>
+                    <button id="boon-cancel-btn" class="hb-btn hb-btn--quiet" type="button">Not now</button>
+                    <button id="boon-confirm-btn" class="hb-btn hb-btn--send" type="button" disabled>
+                        <i class="fas fa-gift" aria-hidden="true"></i>
+                        <span id="boon-confirm-label">Choose who gives</span>
                     </button>
-                </div>
-            </footer>
+                </footer>
+            </div>
         </div>
     </div>
 

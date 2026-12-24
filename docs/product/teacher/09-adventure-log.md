@@ -189,20 +189,19 @@ Use it every lesson if you can. Continuity is the hidden curriculum.
 
 ## Attendance Chronicle (Class tools)
 
-**Pro.** Opens **Attendance Chronicle** — the class register, drawn as a friendly notebook, not a grim ledger. A tick marks present, a cross marks absent.
+**Pro.** Opens **Attendance Chronicle**, the class register as a wall of lanterns at dusk. Every hero has a string with one lantern for each lesson of the month: a **lit lantern** means here, a **rain cloud** means away (the same cloud they wear on Award Stars).
 
 You can take the register at the **start or end** of the lesson. Award Stars clouds also mark absent/present/Welcome Back for today.
 
 In the Chronicle:
 
-- Move **previous / next month** (from school-year start through the current month)
-- Dates **before the school year's opening day** are marked **Before lessons** — they are never counted as lesson days (the Secretary sets the opening day in the School Office → School Year → *Opening day* card)
-- **Live month** is editable (*This month · tap a mark to change it*); older months are a read-only archive (*Past month · read only*)
-- Holiday banners; **Month at a glance** day rail
-- Summary: **monthly attendance %**, lessons held, total absences, **Perfect Attendees**
-- Grid: tap a mark to switch present / absent
-- Delete a column to turn that date into a **No Lesson** day; the checkbox **Is this a School Holiday?** chooses whether it counts for the whole school or only this class
-- A small note explains each day: school holiday, cancelled, before lessons began, after term end, lesson, or no weekly class
+- **Tap a lantern** when a hero is away; tap the cloud to bring them back. If the hero earned stars that day, the app asks first: marking them away takes those stars back, and marking them here again does not return them
+- **The paper calendar** on the left shows the month. Gold days are lessons (the small number is how many were away), dashed days are lessons to come, violet days are breaks. The arrows go to the previous or next month (from school-year start through the current month)
+- **Pick a day** on the calendar or above the wall and its card says in plain words what happened: who was away (tap a name to mark them here), a holiday, a cancelled lesson, or no lesson
+- **This lesson didn't happen** (on the day's card, or **This lesson can't happen** for a coming one) cancels that lesson for this class, and you can choose a make-up date
+- Along the top: lessons held, how many were here (%), how many heroes were **always here**, days off
+- **A–Z / Most away** changes the order of the heroes
+- Older months can be read, not changed. Dates **before the school year's opening day** are never counted as lesson days (the Secretary sets the opening day in the School Office → School Year → *Opening day* card)
 
 School-wide holiday *ranges* are owned by the **Secretary**. This window is for a single day and this class only.
 

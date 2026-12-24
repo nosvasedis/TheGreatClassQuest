@@ -40,6 +40,7 @@
 @import url('./styles/update_badge.css');
 @import url('./styles/nav_icons.css');
 @import url('./styles/power_icons.css');
+@import url('./styles/star_tiers.css');
 
 /* 3. Modal shells, league picker, award toolbar */
 @import url('./styles/modals.css');

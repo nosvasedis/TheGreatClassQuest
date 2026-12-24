@@ -1,0 +1,100 @@
+/* Spark, Shine and Supernova (ui/starTiers.mjs): the size of one award. A scene plays once, when a star
+   is reached for or has just been given; nothing moves at rest and every movement ends where it began. */
+.gcq-ti {
+    display: inline-block;
+    flex: none;
+    width: 1.5em;
+    height: 1.5em;
+    vertical-align: -0.42em;
+    line-height: 0;
+    font-style: normal;
+}
+.gcq-ti > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.gcq-ti [class^="gcq-st-"] { transform-box: fill-box; transform-origin: center; }
+.gcq-ti .gcq-st-dance, .gcq-ti .gcq-st-orbit { transform-box: view-box; transform-origin: 16px 16px; }
+.gcq-ti .gcq-st-meet { opacity: 0; }
+
+/* Where a scene plays: a star button under the hand, the one just sent from the phone, the projector's
+   ribbon, or anything marked .is-power-live (the seal of a star just given). */
+:is(.aw-stars.visible .aw-star:is(:hover, :focus-visible), .qw-give.is-given, .qr-ribbon__band, .is-power-live) .gcq-ti {
+    /* Spark: the light flicks open and one chip of it jumps off. */
+    & .gcq-st-flare { animation: gcq-st-flick 760ms ease-out; }
+    & .gcq-st-star { animation: gcq-st-wink 760ms ease-out; }
+    & .gcq-st-chip { animation: gcq-st-chip 820ms ease-out; }
+    /* Shine: the two swing once round each other and flash as they meet. */
+    & .gcq-st-dance { animation: gcq-st-swing 900ms cubic-bezier(0.45, 0.05, 0.25, 1); }
+    & .gcq-st-partner { animation: gcq-st-upright 900ms cubic-bezier(0.45, 0.05, 0.25, 1); }
+    & .gcq-st-meet { animation: gcq-st-flash 900ms ease-out; }
+    /* Supernova: it draws in its breath, then bursts; the little ones are flung once round. */
+    & .gcq-st-rays { animation: gcq-st-burst 940ms ease-out; }
+    & .gcq-st-heart { animation: gcq-st-nova 940ms ease-out; }
+    & .gcq-st-orbit { animation: gcq-st-orbit 940ms cubic-bezier(0.5, 0, 0.2, 1); }
+    & .gcq-st-moon { animation: gcq-st-moon 940ms cubic-bezier(0.5, 0, 0.2, 1); }
+}
+
+@keyframes gcq-st-flick {
+    18% { transform: scale(0.7); }
+    46% { transform: scale(1.2) rotate(28deg); }
+    74% { transform: scale(0.97) rotate(-4deg); }
+}
+@keyframes gcq-st-wink {
+    18% { transform: scale(0.84); }
+    46% { transform: scale(1.16) rotate(-10deg); }
+    74% { transform: scale(0.98) rotate(2deg); }
+}
+@keyframes gcq-st-chip {
+    0% { transform: none; opacity: 1; }
+    20% { transform: translate(-7px, 7px) scale(0.5); opacity: 0; }
+    34% { transform: translate(-5px, 5px) scale(0.8); opacity: 1; }
+    58% { transform: translate(4px, -5px) scale(1.5) rotate(90deg); opacity: 1; }
+    100% { transform: rotate(180deg); opacity: 1; }
+}
+@keyframes gcq-st-swing {
+    50% { transform: rotate(-200deg) scale(0.86); }
+    100% { transform: rotate(-360deg); }
+}
+@keyframes gcq-st-upright {
+    50% { transform: rotate(200deg); }
+    100% { transform: rotate(360deg); }
+}
+@keyframes gcq-st-flash {
+    0%, 34% { opacity: 0; transform: scale(0.2); }
+    52% { opacity: 1; transform: scale(1.35) rotate(30deg); }
+    100% { opacity: 0; transform: scale(1.7) rotate(60deg); }
+}
+@keyframes gcq-st-burst {
+    30% { transform: scale(0.52) rotate(-16deg); }
+    52% { transform: scale(1.24) rotate(24deg); }
+    76% { transform: scale(0.97) rotate(29deg); }
+    100% { transform: rotate(30deg); }
+}
+@keyframes gcq-st-nova {
+    30% { transform: scale(0.7); }
+    52% { transform: scale(1.24); }
+    76% { transform: scale(0.97); }
+}
+@keyframes gcq-st-orbit {
+    30% { transform: rotate(-14deg) scale(0.74); }
+    58% { transform: rotate(210deg) scale(1.1); }
+    100% { transform: rotate(360deg); }
+}
+@keyframes gcq-st-moon {
+    30% { transform: rotate(14deg); }
+    58% { transform: rotate(-210deg); }
+    100% { transform: rotate(-360deg); }
+}
+
+/* Where they sit */
+.aw-star .gcq-ti { width: 1em; height: 1em; font-size: 2.15rem; filter: drop-shadow(0 1px 1px rgba(40, 20, 70, 0.3)); }
+.aw-star--2 .gcq-ti { font-size: 2.6rem; }
+.aw-star--3 .gcq-ti { font-size: 3.05rem; }
+.aw-stars:not(.visible) .gcq-ti { opacity: 0.5; filter: saturate(0.6); }
+.aw-seal__tier { display: block; font-size: 3.5rem; line-height: 0; animation: gcq-st-land 0.5s cubic-bezier(0.3, 1.5, 0.6, 1) both; }
+.aw-seal__tier .gcq-ti { width: 1em; height: 1em; }
+@keyframes gcq-st-land { from { opacity: 0; transform: scale(0.3); } }
+.qw-give .gcq-ti { width: 1em; height: 1em; font-size: 2.4rem; filter: none; }
+.qr-ribbon__stars .gcq-ti { width: 1.7em; height: 1.7em; margin: -0.35em 0; filter: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .gcq-ti *, .aw-seal__tier { animation: none !important; }
+}

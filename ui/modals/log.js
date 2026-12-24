@@ -21,6 +21,7 @@ import { classUsesTests, getClassAssessmentUsage } from '../../features/assessme
 import { resolveCalendarTestForClass } from '../../features/scheduledTestsCore.mjs';
 import { lessonReasonHtml, lessonRouteHtml, noLessonStampHtml, makeupTagHtml, extraTagHtml } from '../lessonChangeMarks.js';
 import { powerIconHtml } from '../powerIcons.mjs';
+import { starTierHtml } from '../starTiers.mjs';
 
 
 function getQuestBonusFromLog(log) {
@@ -33,7 +34,7 @@ function getLogRewardMarkup(log) {
     }
     const credit = getAwardLogMonthlyStarCredit(log);
     const rounded = Number.isFinite(credit) ? (Math.round(credit * 4) / 4) : 0;
-    const label = rounded === 1 ? '⭐' : `${rounded} ⭐`;
+    const label = `${rounded} ${starTierHtml(rounded, '⭐')}`;
     return `<span class="font-title text-lg text-amber-600">${label}</span>`;
 }
 

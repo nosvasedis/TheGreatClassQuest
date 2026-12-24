@@ -34,6 +34,7 @@ import { renderInstallCard } from './phone.js';
 import { renderHomeTip } from './tips.js';
 import { renderJarArt } from './starJar.js';
 import { powerIconHtml } from '../../ui/powerIcons.mjs';
+import { starTierHtml } from '../../ui/starTiers.mjs';
 
 function formatStars(value) {
     const n = Number(value || 0);
@@ -269,7 +270,7 @@ function renderMoments(snapshot, name) {
                                     ${note ? `<span class="fp-moment__note">${escapeHtml(note)}</span>` : ''}
                                 </span>
                                 <span class="fp-moment__side">
-                                    ${item.stars ? `<span class="fp-moment__stars">+${formatStars(item.stars)} <i class="fas fa-star" aria-hidden="true"></i></span>` : ''}
+                                    ${item.stars ? `<span class="fp-moment__stars">+${formatStars(item.stars)} ${starTierHtml(item.stars, '<i class="fas fa-star" aria-hidden="true"></i>')}</span>` : ''}
                                     <span class="fp-moment__when">${escapeHtml(relativeDay(item.date))}</span>
                                 </span>
                             </li>`;

@@ -4,11 +4,12 @@
 [data-tg-look="council"] .tg-arena { color: var(--tg-ink); }
 [data-tg-look="council"] .tg-arena .tg-title { color: var(--tg-ink); }
 [data-tg-look="council"] .tg-arena .tg-kicker { color: var(--tg-hue-deep); }
-.tg-table { filter: none; }
-.tg-candle__fire { opacity: 0; transform-box: fill-box; transform-origin: 50% 90%; }
-.tg-candle.is-lit .tg-candle__fire { opacity: 1; animation: tgc-flame 1.7s ease-in-out calc(var(--i) * -0.37s) infinite; }
-.tg-candle.is-new .tg-candle__fire { animation: tgc-light 900ms var(--gcq-ease-spring) 500ms both, tgc-flame 1.7s ease-in-out 1.4s infinite; }
-.tg-stone { transform-box: fill-box; transform-origin: 50% 50%; animation: tgc-stone 3.6s ease-in-out infinite; }
+.tg-table { position: relative; width: min(100%, 33.3rem); margin-inline: auto; aspect-ratio: 480 / 360; }
+.tg-table > svg:first-child { display: block; width: 100%; height: 100%; }
+.tg-table > :is(.tg-flame, .tg-stone) { position: absolute; overflow: visible; will-change: transform; }
+.tg-flame { transform-origin: 50% 64%; animation: tgc-flame 1.7s ease-in-out calc(var(--i) * -0.37s) infinite; }
+.tg-flame.is-new { animation: tgc-light 900ms var(--gcq-ease-spring) 500ms both, tgc-flame 1.7s ease-in-out 1.4s infinite; }
+.tg-stone { animation: tgc-stone 3.6s ease-in-out infinite; }
 .tg-laws { display: grid; gap: 0.55rem; margin: 0.8rem 0 0; padding: 0; list-style: none; }
 .tg-laws li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.8rem; font-size: clamp(1.05rem, 1.95cqw, 1.28rem); line-height: 1.3; }
 .tg-laws li > i { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--tg-hue); color: #ffe08a; font-size: 1.1rem; }
@@ -93,7 +94,10 @@
     .tg-seat { width: 2.7rem; height: 2.7rem; margin: -1.35rem; font-size: 1.1rem; }
     .tg-speak__side { width: 100%; padding: 1rem; }
     .tg-wordwall { grid-auto-flow: row; }
-    .tg-vote { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
+    .tg-vote { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+    .tg-ballot { min-width: 0; padding-inline: 0.2rem; }
+    .tg-ballot__label { font-size: 1.1rem; }
+    .tg-ballot .tg-stepper { gap: 0.15rem; }
     .tg-decree__sheet { padding-inline: 0.9rem; }
     .tg-choices--big .tg-choice { min-width: 0; flex: 1; }
     .tg-waxes { gap: 0.8rem 1.2rem; }

@@ -110,9 +110,9 @@ function mapPlace() {
         <g fill="#c9c3f2" opacity=".5"><path d="M70 214c4 -32 50 -38 62 -12c20 -20 58 -8 56 18c22 0 28 26 6 30H66c-22 -4 -20 -32 4 -36Z"/><path d="M824 262c4 -24 38 -28 48 -10c16 -14 44 -6 42 14c18 0 20 20 4 22H820c-16 -2 -14 -24 4 -26Z"/></g>
         <path d="M0 552C40 520 74 470 118 470C160 470 176 506 220 520C260 532 290 548 310 566H0Z" fill="#3a3576"/>
         <g stroke="#2a2458" stroke-width="4" stroke-linejoin="round"><path d="M104 472L112 366H146L154 472Z" fill="#f7ecd9"/><path d="M109 408H149L151 436H107Z" fill="#e2566c"/><path d="M106 366H152V354H106Z" fill="#7a4a90"/><path d="M114 354V332H144V354Z" fill="#ffe27a"/><path d="M108 332L129 312L150 332Z" fill="#e2566c"/></g>
-        <path class="tg-place__beam" d="M144 342L700 236V448Z" fill="url(#${id}l)"/>
         <path d="${wave(556, 14, 150)}" fill="#4a83cf"/>
     </svg>
+    <svg class="tg-place__paint tg-place__beam" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" focusable="false"><path d="M144 342L700 236V448Z" fill="url(#${id}l)"/></svg>
     <span class="tg-place__sail">${shipSvg()}</span>
     <svg class="tg-place__paint tg-place__waves" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" focusable="false"><path d="${wave(604, 18, 200)}" fill="url(#${id}w)"/><g fill="none" stroke="#9ccdf5" stroke-opacity=".7" stroke-width="4" stroke-linecap="round"><path d="M90 640q14 -12 28 0t28 0M430 656q14 -12 28 0t28 0M730 636q14 -12 28 0t28 0M1010 660q14 -12 28 0t28 0"/></g></svg>`;
 }

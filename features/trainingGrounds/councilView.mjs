@@ -7,27 +7,34 @@ import { clockHtml, cta, esc, ghost, icon, resultNote, sceneSplit, stepper } fro
 const LINE = '#4d3518';
 const around = (i, n, rx, ry, from = -90) => { const a = (from + (i * 360) / n) * Math.PI / 180; return [Math.cos(a) * rx, Math.sin(a) * ry]; };
 
-const STONE = `<g class="tg-stone" stroke="#0d4a3e" stroke-width="4" stroke-linejoin="round"><path d="M-22 -6L-4 -28L18 -14L24 10L6 26L-18 20Z" fill="#35cfa0"/><path d="M-22 -6L2 -4L18 -14M2 -4L-4 -28M2 -4L6 26M2 -4L24 10" fill="none" stroke-width="3"/><path d="M-14 -8L-5 -20" stroke="#d9fff0" stroke-width="4" stroke-linecap="round"/></g>`;
+const STONE = `<g stroke="#0d4a3e" stroke-width="4" stroke-linejoin="round"><path d="M-22 -6L-4 -28L18 -14L24 10L6 26L-18 20Z" fill="#35cfa0"/><path d="M-22 -6L2 -4L18 -14M2 -4L-4 -28M2 -4L6 26M2 -4L24 10" fill="none" stroke-width="3"/><path d="M-14 -8L-5 -20" stroke="#d9fff0" stroke-width="4" stroke-linecap="round"/></g>`;
+
+/** A moving part in its own small picture, laid over the 480x360 table: only that patch is ever redrawn. */
+const part = (cls, x, y, w, h, body, style = '') => `<svg class="${cls}" viewBox="${x} ${y} ${w} ${h}" aria-hidden="true" focusable="false" style="${style}">${body}</svg>`;
+const laid = (left, top, width) => `left:${(left / 4.8).toFixed(2)}%;top:${((top + 30) / 3.6).toFixed(2)}%;width:${(width / 4.8).toFixed(2)}%`;
 
 /** The council table in its hall: six candles round the rim, the Speaking Stone in the middle. */
 export function tableSvg(lit = 0, { newest = -1, label = 'Round Table' } = {}) {
     const id = artId('tgt');
     const candle = (i) => {
         const [x, y] = around(i, 6, 168, 62);
-        return `<g transform="translate(${(240 + x).toFixed(1)} ${(168 + y).toFixed(1)})"><g class="tg-candle${i < lit ? ' is-lit' : ''}${i === newest ? ' is-new' : ''}" style="--i:${i}">
-            <ellipse cy="8" rx="22" ry="8" fill="#d99a34" stroke="${LINE}" stroke-width="4"/><path d="M-10 6V-34C-10 -40 10 -40 10 -34V6C6 10 -6 10 -10 6Z" fill="#fff8e4" stroke="${LINE}" stroke-width="4"/><path d="M0 -38V-46" stroke="${LINE}" stroke-width="4" stroke-linecap="round"/>
-            <g class="tg-candle__fire"><circle cy="-60" r="34" fill="url(#${id}h)"/><path d="M0 -88C13 -70 14 -60 10 -52C5 -44 -5 -44 -10 -52C-14 -60 -11 -72 0 -88Z" fill="#ff9d2e" stroke="${LINE}" stroke-width="3.500"/><path d="M0 -70C6 -62 6 -54 0 -49C-6 -54 -6 -62 0 -70Z" fill="#fff1a8"/></g></g></g>`;
+        return `<g transform="translate(${(240 + x).toFixed(1)} ${(168 + y).toFixed(1)})"><g>
+            <ellipse cy="8" rx="22" ry="8" fill="#d99a34" stroke="${LINE}" stroke-width="4"/><path d="M-10 6V-34C-10 -40 10 -40 10 -34V6C6 10 -6 10 -10 6Z" fill="#fff8e4" stroke="${LINE}" stroke-width="4"/><path d="M0 -38V-46" stroke="${LINE}" stroke-width="4" stroke-linecap="round"/></g></g>`;
+    };
+    const flame = (i) => {
+        const [x, y] = around(i, 6, 168, 62);
+        return part(`tg-flame${i === newest ? ' is-new' : ''}`, -38, -98, 76, 76, `<circle cy="-60" r="34" fill="url(#${id}h)"/><path d="M0 -88C13 -70 14 -60 10 -52C5 -44 -5 -44 -10 -52C-14 -60 -11 -72 0 -88Z" fill="#ff9d2e" stroke="${LINE}" stroke-width="3.500"/><path d="M0 -70C6 -62 6 -54 0 -49C-6 -54 -6 -62 0 -70Z" fill="#fff1a8"/>`, `--i:${i};${laid(240 + x - 38, 168 + y - 98, 76)}`);
     };
     const seat = (i) => { const [x, y] = around(i, 8, 222, 100, -67.5); return `<path transform="translate(${(240 + x).toFixed(1)} ${(166 + y).toFixed(1)})" d="M-24 12V-26C-24 -46 24 -46 24 -26V12Z" fill="#17826a" stroke="${LINE}" stroke-width="5" stroke-linejoin="round"/>`; };
-    return `<svg class="tg-table" viewBox="0 -30 480 360" role="img" aria-label="${esc(label)}: ${lit} of 6 candles lit">
+    return `<div class="tg-table" role="img" aria-label="${esc(label)}: ${lit} of 6 candles lit"><svg viewBox="0 -30 480 360" aria-hidden="true" focusable="false">
         <defs><radialGradient id="${id}h"><stop offset="0" stop-color="#ffe98a" stop-opacity=".9"/><stop offset="1" stop-color="#ffe98a" stop-opacity="0"/></radialGradient><linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98746"/><stop offset="1" stop-color="#9c5c29"/></linearGradient></defs>
         ${[0, 7].map(seat).join('')}${[1, 6].map(seat).join('')}
         <path d="M206 210H274L292 318H188Z" fill="#8a4f22" stroke="${LINE}" stroke-width="5" stroke-linejoin="round"/>
         <path d="M32 168V190C32 240 124 276 240 276S448 240 448 190V168Z" fill="#7d451c" stroke="${LINE}" stroke-width="6"/>
         <ellipse cx="240" cy="168" rx="208" ry="86" fill="url(#${id}w)" stroke="${LINE}" stroke-width="6"/><ellipse cx="240" cy="168" rx="186" ry="74" fill="none" stroke="#f1c77c" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/>
         <ellipse cx="240" cy="168" rx="92" ry="36" fill="#17826a" stroke="${LINE}" stroke-width="5"/><ellipse cx="240" cy="168" rx="80" ry="29" fill="none" stroke="#f4c659" stroke-width="4"/>
-        ${[0, 1, 5].map(candle).join('')}<g transform="translate(240 154)">${STONE}</g>${[2, 4, 3].map(candle).join('')}
-    </svg>`;
+        ${[0, 1, 5, 2, 4, 3].map(candle).join('')}
+    </svg>${part('tg-stone', -30, -34, 60, 66, STONE, laid(210, 120, 60))}${[0, 1, 5, 2, 4, 3].filter((i) => i < lit).map(flame).join('')}</div>`;
 }
 
 const SIGILS = ['<path d="M0 -15L4.500 -5L15 -4L7 3L9.500 14L0 8L-9.500 14L-7 3L-15 -4L-4.500 -5Z"/>', '<path d="M6 -15A15 15 0 1 0 14 9A13 13 0 0 1 6 -15Z"/>', '<path d="M0 15C-17 5 -13 -12 0 -16C13 -12 17 5 0 15Z"/>', '<path d="M-14 10L-15 -9L-7 -2L0 -14L7 -2L15 -9L14 10Z"/>', '<path d="M0 14C-21 0 -12 -18 0 -7C12 -18 21 0 0 14Z"/>', '<circle r="8"/><path d="M0 -16V-12M0 12V16M-16 0H-12M12 0H16M-11 -11L-8.500 -8.500M8.500 8.500L11 11M-11 11L-8.500 8.500M8.500 -8.500L11 -11" stroke-width="4"/>'];
@@ -72,7 +79,7 @@ export function councilRingHtml(v) {
     return `<div class="tg-ring" data-morph-key="ring" role="img" aria-label="Speaker ${v.speaker} of ${n} holds the Speaking Stone">
         <span class="tg-ring__table"></span>
         ${Array.from({ length: n }, (_, i) => { const k = i + 1; return `<span class="tg-seat${k < v.speaker ? ' is-done' : k === v.speaker ? ' is-now' : ''}${(v.echoed || []).includes(k) ? ' is-echo' : ''}" data-morph-key="seat-${k}" style="${spot(i, 1)};--i:${i}"><b>${k}</b><i class="fas fa-repeat" aria-hidden="true"></i></span>`; }).join('')}
-        <span class="tg-ring__orbit" data-morph-key="stone" style="${spot(v.speaker - 1, 0.6)}"><svg viewBox="-34 -34 68 68" aria-hidden="true" focusable="false">${STONE}</svg></span>
+        <span class="tg-ring__orbit" data-morph-key="stone" style="${spot(v.speaker - 1, 0.6)}"><svg class="tg-stone" viewBox="-34 -34 68 68" aria-hidden="true" focusable="false">${STONE}</svg></span>
     </div>`;
 }
 

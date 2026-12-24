@@ -107,7 +107,8 @@
     .tg-recall { grid-template-columns: minmax(0, 1fr); }
     .tg-watch__head { flex-direction: column; align-items: stretch; text-align: center; gap: 0.8rem; }
     .tg-wall:not(.tg-wall--beside) { --cols: 3 !important; }
-    .tg-wall { --art: min(15cqw, 4.4rem); }
+    .tg-wall { --art: min(15cqw, 4.4rem); gap: 0.8rem 0.25rem; }
+    .tg-wall:not(.tg-wall--beside) .tg-niche__word { padding-inline: 0.35rem; font-size: clamp(0.78rem, 4.1cqw, 1.1rem); overflow-wrap: normal; }
     .tg-wall--beside { --art: min(calc(36cqw / var(--cols)), 4rem); }
     .tg-kept .tg-wall { --cols: 2 !important; --art: 3.6rem; }
     .tg-recall__side { text-align: center; }

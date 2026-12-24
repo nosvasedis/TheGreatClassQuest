@@ -49,7 +49,7 @@ function round2(n) { return Math.round(n * 100) / 100; }
 /**
  * Build the sung timeline from a guild's `anthemLyrics` and optional tuned word times.
  * @param {Array<{type:string, lines:Array<{text:string, time:number}>}>} lyrics
- * @param {{ words?: number[][], lastLineSeconds?: number }} [timing]
+ * @param {{ words?: number[][], releases?: number[], outroAt?: number, lastLineSeconds?: number }} [timing]
  */
 export function buildWordTimeline(lyrics, timing = {}) {
     const flat = [];
@@ -57,15 +57,19 @@ export function buildWordTimeline(lyrics, timing = {}) {
         (section.lines || []).forEach(line => flat.push({ section: section.type === 'chorus' ? 'chorus' : 'verse', sectionIdx, text: line.text, start: Number(line.time) || 0 }));
     });
     const lastHold = timing.lastLineSeconds ?? LAST_LINE_SECONDS;
+    for (const [i, line] of flat.entries()) {
+        const row = timing.words?.[i];
+        if (row?.length === splitWords(line.text).length && Number.isFinite(row?.[0])) line.start = row[0];
+    }
     const lines = flat.map((line, idx) => {
-        const end = idx + 1 < flat.length ? flat[idx + 1].start : line.start + lastHold;
+        const end = flat[idx + 1]?.start ?? timing.outroAt ?? line.start + lastHold;
         const texts = splitWords(line.text);
         const tuned = timing.words?.[idx];
         const starts = Array.isArray(tuned) && tuned.length === texts.length ? tuned : estimateWordStarts(line.text, line.start, end);
         const words = texts.map((text, i) => {
             const wStart = starts[i];
             const nextStart = i + 1 < starts.length ? starts[i + 1] : null;
-            const wEnd = nextStart ?? Math.min(end, wStart + Math.max(0.45, (end - wStart) * 0.7));
+            const wEnd = nextStart ?? timing.releases?.[idx] ?? Math.min(end, wStart + Math.max(0.45, (end - wStart) * 0.7));
             return { text, start: wStart, end: Math.max(wStart + 0.05, wEnd) };
         });
         const start = Math.min(line.start, words[0]?.start ?? line.start);
@@ -166,7 +170,7 @@ export function beatPhase(bpm, offset, t) {
 /** Check tuned word times against the lyrics; returns a list of problems (empty when all good). */
 export function validateWordTimings(lyrics, timing) {
     const problems = [];
-    const tl = buildWordTimeline(lyrics, {});
+    const tl = buildWordTimeline(lyrics, timing);
     const words = timing?.words || [];
     if (words.length !== tl.lines.length) problems.push(`expected ${tl.lines.length} lines, got ${words.length}`);
     tl.lines.forEach((line, i) => {
@@ -176,8 +180,34 @@ export function validateWordTimings(lyrics, timing) {
         for (let w = 0; w < tuned.length; w++) {
             if (!Number.isFinite(tuned[w])) problems.push(`line ${i} word ${w}: not a number`);
             if (w > 0 && tuned[w] <= tuned[w - 1]) problems.push(`line ${i} word ${w}: not after the word before`);
-            if (tuned[w] < line.start - 0.35 || tuned[w] >= line.end) problems.push(`line ${i} word ${w}: ${tuned[w]} outside ${line.start}–${line.end}`);
+            if (tuned[w] < 0 || tuned[w] < line.start || tuned[w] >= line.end) problems.push(`line ${i} word ${w}: ${tuned[w]} outside ${line.start}–${line.end}`);
         }
+        const release = timing.releases?.[i];
+        if (timing.releases && !(release > tuned.at(-1) && release <= line.end)) problems.push(`line ${i}: invalid release`);
     });
     return problems;
+}
+
+/** Build one continuous camera track. A move can anticipate a vocal attack
+ * slightly, but must arrive before the following move takes over. */
+export function cameraTrack(marks, cueAt, bpm, duration) {
+    const beat = 60 / bpm;
+    const shots = marks.map(m => ({
+        ...m, at: m.cue === 'start' ? 0 : cueAt.get(m.cue) - (m.lead ?? .35) * beat,
+    })).filter(m => Number.isFinite(m.at) && m.at >= 0 && m.at < duration)
+        .sort((a, b) => a.at - b.at);
+    if (!shots.length) return [];
+    const frames = [{ ...shots[0], offset: 0 }];
+    for (let i = 1; i < shots.length; i++) {
+        const shot = shots[i];
+        const next = shots[i + 1]?.at ?? duration;
+        const span = Math.min(next - shot.at, (shot.beats ?? 2) * beat);
+        const previous = frames.at(-1);
+        const offset = shot.at / duration;
+        if (offset > previous.offset + 1e-6) frames.push({ ...previous, offset });
+        frames.at(-1).easing = shot.ease ?? 'cubic-bezier(.42,0,.24,1)';
+        frames.push({ ...shot, offset: (shot.at + span) / duration });
+    }
+    if (frames.at(-1).offset < 1) frames.push({ ...frames.at(-1), offset: 1 });
+    return frames;
 }

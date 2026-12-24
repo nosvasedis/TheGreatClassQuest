@@ -24,10 +24,10 @@
 }
 
 /* The nest fire burns low, an ember survives, and it begins again */
-.avs-phoenix .ph-nest-fire { transform-origin: 50% 100%; transition: transform 1s cubic-bezier(.3, 1.3, .4, 1); }
+.av-scene .avs-phoenix .ph-nest-fire { transform-box: view-box; transform-origin: 0 0; transition: transform 1s cubic-bezier(.3, 1.3, .4, 1); }
 .cue-low .avs-phoenix .ph-nest-fire { transform: scale(0.3); }
 .cue-begin .avs-phoenix .ph-nest-fire { transform: scale(1.05); }
-.cue-chorus .avs-phoenix .ph-nest-fire { transform: scale(1.35); }
+.cue-chorus .avs-phoenix .ph-nest-fire { transform: scale(.75); }
 .avs-phoenix .ph-flick { transform-origin: 50% 100%; animation: ph-flick 0.34s ease-in-out infinite alternate; }
 @keyframes ph-flick { from { transform: scale(0.92, 1.06); } to { transform: scale(1.06, 0.9) skewX(4deg); } }
 .avs-phoenix .ph-ember { opacity: 0; transform-box: fill-box; transform-origin: center; transition: opacity 0.6s; }
@@ -70,19 +70,13 @@
 .cue-down2 .avs-phoenix .ph-path { transform: translate(800px, 410px) scale(0.8); transition-duration: 0.75s; }
 .cue-rise2 .avs-phoenix .ph-path { transform: translate(800px, 270px) scale(0.95); }
 .cue-more .avs-phoenix .ph-path { transform: translate(800px, 210px) scale(1.1); }
-.av-stage.is-finale .avs-phoenix .ph-path { transform: translate(800px, 118px) scale(0.55); transition-duration: 1.4s; }
-.avs-phoenix .ph-bob { animation: ph-bob 1s ease-in-out infinite; }
-@keyframes ph-bob { 50% { transform: translateY(-8px); } }
-.avs-phoenix .ph-wing { transform-box: view-box; transform-origin: 0 0; animation: ph-flap-l 0.5s ease-in-out infinite alternate; }
-.avs-phoenix .ph-wing--r { animation-name: ph-flap-r; }
-@keyframes ph-flap-l { from { transform: rotate(-18deg); } to { transform: rotate(14deg); } }
-@keyframes ph-flap-r { from { transform: rotate(18deg); } to { transform: rotate(-14deg); } }
+.av-stage.is-finale .avs-phoenix .ph-path { transform: translate(800px, 145px) scale(0.55); transition-duration: 1.4s; }
 .avs-phoenix .ph-tail { transform-origin: 50% 0%; animation: ph-tail 1.2s ease-in-out infinite alternate; }
 @keyframes ph-tail { from { transform: rotate(-5deg); } to { transform: rotate(5deg) skewX(4deg); } }
-.avs-phoenix .ph-gold { opacity: 0; transition: opacity 1s; }
-.cue-golden .avs-phoenix .ph-gold { opacity: 1; }
-.avs-phoenix .ph-heart { opacity: 0.35; transform-box: fill-box; transform-origin: center; transition: opacity 0.6s; }
-.cue-hope .avs-phoenix .ph-heart { opacity: 1; animation: ph-ember 0.5s ease-in-out infinite alternate; }
+
+
+
+
 
 /* Fall down seven, rise up eight */
 .avs-phoenix .ph-num { opacity: 0; transform-origin: center; }
@@ -115,7 +109,7 @@
 @keyframes ph-plume { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
 .avs-phoenix .ph-aura { transform-origin: center; opacity: 0.6; animation: ph-ember 1.2s ease-in-out infinite alternate; }
 .cue-golden .avs-phoenix .ph-aura { opacity: 1; }
-.avs-phoenix .ph-crest { transform-origin: 50% 100%; animation: ph-plume 0.9s ease-in-out infinite alternate; }
+
 .avs-phoenix .ph-nest-glow { opacity: 0.25; transform-origin: center; transition: opacity 1s; }
 .cue-ember .avs-phoenix .ph-nest-glow { opacity: 0.45; }
 .cue-begin .avs-phoenix .ph-nest-glow { opacity: 0.8; }

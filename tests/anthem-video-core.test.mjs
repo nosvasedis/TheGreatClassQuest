@@ -10,6 +10,7 @@ import {
     cuesReached,
     cueAt,
     beatPhase,
+    cameraTrack,
     validateWordTimings,
     LAST_LINE_SECONDS,
 } from '../features/anthemVideo/anthemVideoCore.mjs';
@@ -128,4 +129,45 @@ test('validateWordTimings reports mismatches', () => {
     const problems = validateWordTimings(LYRICS, { words: [[2, 1.9, 3, 4], [6, 7], [10, 11]] });
     assert.ok(problems.some(p => p.includes('line 0 word 1')));
     assert.ok(problems.some(p => p.includes('line 1: expected 3')));
+});
+
+test('all recorded attacks, releases and finale boundaries use the same clock', () => {
+    let count = 0;
+    for (const id of GUILD_IDS) {
+        const timing = ANTHEM_VIDEO_TIMINGS[id];
+        const tl = buildWordTimeline(GUILDS[id].anthemLyrics, timing);
+        assert.equal(tl.end, timing.outroAt);
+        for (const line of tl.lines) {
+            assert.equal(line.start, timing.words[line.idx][0]);
+            assert.equal(line.words.at(-1).end, timing.releases[line.idx]);
+            for (const [index, word] of line.words.entries()) {
+                const frame = frameAt(tl, word.start, 0);
+                assert.equal(frame.lineIdx, line.idx);
+                assert.equal(frame.wordIdx, index);
+                assert.equal(frame.wordProgress, 0);
+                const mid = frameAt(tl, (word.start + word.end) / 2, 0);
+                assert.ok(Math.abs(mid.wordProgress - .5) < 1e-8);
+                count++;
+            }
+        }
+        assert.equal(frameAt(tl, timing.outroAt - .01, 0).phase, 'sing');
+        assert.equal(frameAt(tl, timing.outroAt, 0).phase, 'outro');
+    }
+    assert.equal(count, 249);
+});
+
+test('rejects overlaps between lines and invalid vocal releases', () => {
+    const bad = { words: [[2, 3, 4, 6.1], [6, 6.5, 7], [10, 11]], releases: [6.3, 7, 11.6] };
+    const problems = validateWordTimings(LYRICS, bad);
+    assert.ok(problems.some(p => p.includes('outside')));
+    assert.equal(problems.filter(p => p.includes('invalid release')).length, 2);
+});
+
+test('camera moves anticipate a beat, hold and finish before a competing cue', () => {
+    const frames = cameraTrack([
+        { cue: 'start', x: 0 },
+        { cue: 'wide', x: 2, beats: 5, lead: 1 },
+        { cue: 'close', x: 4, beats: 1, lead: 0 },
+    ], new Map([['wide', 2], ['close', 3]]), 120, 5);
+    assert.deepEqual(frames.map(f => [f.offset, f.x]), [[0, 0], [.3, 0], [.6, 2], [.7, 4], [1, 4]]);
 });

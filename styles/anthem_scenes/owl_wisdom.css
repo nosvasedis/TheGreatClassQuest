@@ -56,30 +56,13 @@
 .avs-owl .ow-path { transform: translate(800px, 596px) scale(0.95); transition: transform 1.9s cubic-bezier(.45, 0, .2, 1); }
 .cue-wings .avs-owl .ow-path { transform: translate(800px, 330px) scale(0.85); }
 .cue-light .avs-owl .ow-path { transform: translate(800px, 300px) scale(0.9); }
-.cue-ask .avs-owl .ow-path { transform: translate(1250px, 330px) scale(0.7); }
+.cue-ask .avs-owl .ow-path { transform: translate(1250px, 330px) scale(0.84); }
 .cue-knowledge .avs-owl .ow-path { transform: translate(800px, 300px) scale(0.9); }
 .cue-way .avs-owl .ow-path { transform: translate(800px, 596px) scale(0.95); }
 .av-stage.is-finale .avs-owl .ow-path { transform: translate(1190px, 596px) scale(0.7); }
-.avs-owl .ow-bob { animation: ow-bob 3s ease-in-out infinite; }
-@keyframes ow-bob { 50% { transform: translateY(-4px); } }
-.cue-wings .avs-owl .ow-bob { animation: ow-fly 0.72s ease-in-out infinite; }
-.cue-way .avs-owl .ow-bob { animation: ow-bob 3s ease-in-out infinite; }
-@keyframes ow-fly { 50% { transform: translateY(-12px); } }
-.avs-owl .ow-wing { transition: transform 0.6s cubic-bezier(.2, 1.3, .4, 1); }
-.avs-owl .ow-wing--l { transform-origin: 100% 0%; }
-.avs-owl .ow-wing--r { transform-origin: 0% 0%; }
-.cue-chorus .avs-owl .ow-wing--l { transform: rotate(72deg); }
-.cue-chorus .avs-owl .ow-wing--r { transform: rotate(-72deg); }
-.cue-wings .avs-owl .ow-wing--l { animation: ow-flap-l 0.36s ease-in-out infinite alternate; }
-.cue-wings .avs-owl .ow-wing--r { animation: ow-flap-r 0.36s ease-in-out infinite alternate; }
-.cue-way .avs-owl .ow-wing--l,
-.cue-way .avs-owl .ow-wing--r { animation: none; transform: none; }
-@keyframes ow-flap-l { from { transform: rotate(48deg); } to { transform: rotate(104deg); } }
-@keyframes ow-flap-r { from { transform: rotate(-48deg); } to { transform: rotate(-104deg); } }
-.avs-owl .ow-lids { transform-origin: 50% 0%; transition: transform 0.35s ease; }
-.cue-see .avs-owl .ow-lids { transform: scaleY(0); animation: ow-blink 5s 1s infinite; }
-@keyframes ow-blink { 0%, 95%, 100% { transform: scaleY(0); } 97% { transform: none; } }
 
+.avs-owl :is(.ow-left,.ow-right) { opacity: 0; transition: opacity .55s; }
+.cue-chorus:not(.cue-way) .avs-owl :is(.ow-left,.ow-right) { opacity: 1; }
 /* Guided by light */
 .av--owl_wisdom .avl--guide { opacity: 0; transition: opacity 1s; }
 .cue-guided .avl--guide { opacity: 0.6; }

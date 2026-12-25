@@ -1,12 +1,13 @@
 // /ui/modals/chronicleClassRibbon.js
 // The Hero's Chronicle and the Class Greenhouse in tandem. The Chronicle reads one child; the
 // Greenhouse reads the whole class. This module carries the class view into the Chronicle:
-// the green ribbon on the cover (the child's growth profile, a tap opens their glowing dot in
+// the ribbon on the cover (the child's growth profile, a tap opens their plant in
 // the Greenhouse) and the "In the class" section at the top of the Oracle's reading.
 // Everything here is computed on this computer from the Greenhouse records (no AI).
 
 import { escapeHtml as esc } from '../../utils/html.mjs';
 import { classRoleBrief } from '../../features/classGreenhouseCore.mjs';
+import { growIcon } from '../growIcons.mjs';
 
 const ROLE_CACHE_MS = 3 * 60 * 1000;
 const roles = new Map(); // studentId → { at, role }
@@ -52,15 +53,18 @@ export function paintCoverRibbon(button, student) {
     if (!student?.classId) return;
     const first = String(student.name || '').trim().split(/\s+/)[0] || 'this hero';
     const label = button.querySelector('[data-ribbon-label]');
+    const seed = button.querySelector('.hc-greenhouse-link__seed');
     button.dataset.profile = '';
     button.classList.remove('is-ready');
     if (label) label.textContent = `${first} in the class`;
+    if (seed) seed.innerHTML = growIcon('sprout');
     button.title = `See ${first} among the whole class in the Class Greenhouse`;
     const studentId = student.id;
     const draw = (role) => {
         if (!role || button.closest('#hero-chronicle-modal')?.dataset.studentId !== studentId) return;
         button.dataset.profile = role.profile;
-        if (label) label.textContent = `${role.profileLabel} in the class`;
+        if (label) label.textContent = role.profileLabel;
+        if (seed) seed.innerHTML = growIcon(role.profileIcon);
         const plans = role.roles.length ? ` · ${role.roles.length} thing${role.roles.length === 1 ? '' : 's'} planned for next lesson` : '';
         button.title = `${role.meaning}${plans}. Tap to see ${first} among the whole class.`;
         requestAnimationFrame(() => button.classList.add('is-ready'));
@@ -72,42 +76,27 @@ export function paintCoverRibbon(button, student) {
 
 // ------------------------------------------------------------------ the Oracle's "In the class"
 
-const pct = (v) => (v == null ? '' : `${v > 0 ? '+' : ''}${v}`);
-
-/** The "In the class" section at the top of the Oracle reading. */
+/** The "In the class" part of the Oracle reading: how the child grows, three facts, the class plan. */
 export function classSectionHtml(role) {
     if (!role) return '';
     const n = role.numbers;
-    const facts = [];
-    if (n.starsPerLesson != null) {
-        const vs = n.classStarsPerLesson != null ? `<small>class ${esc(n.classStarsPerLesson)}</small>` : '';
-        facts.push(`<span class="hco-class__fact"><b>${esc(n.starsPerLesson)}</b><span>stars a lesson</span>${vs}</span>`);
-    }
-    if (n.papersVsClass != null) facts.push(`<span class="hco-class__fact"><b>${esc(pct(n.papersVsClass))}</b><span>points vs class papers</span>${n.papersAvg != null ? `<small>average ${esc(n.papersAvg)}%</small>` : ''}</span>`);
-    if (n.attendance != null) facts.push(`<span class="hco-class__fact"><b>${esc(n.attendance)}%</b><span>attendance</span></span>`);
-    const plan = role.roles.slice(0, 6).map((r, i) => `
-        <li class="hco-class__role" style="--k:${i}">
-            <i class="fas ${esc(r.icon)}" aria-hidden="true"></i>
-            <span><b>${esc(r.label)}</b>${r.text ? `<small>${esc(r.text)}</small>` : ''}</span>
-        </li>`).join('');
+    const fact = (value, label, foot = '') => `<li><b>${esc(value)}</b>${label}${foot ? `<small>${esc(foot)}</small>` : ''}</li>`;
+    const facts = [
+        n.starsPerLesson != null ? fact(n.starsPerLesson, 'stars a lesson', n.classStarsPerLesson != null ? `class ${n.classStarsPerLesson}` : '') : '',
+        n.papersVsClass != null ? fact(Math.abs(n.papersVsClass), `points ${n.papersVsClass < 0 ? 'below' : 'above'} the class`, n.papersAvg != null ? `average ${n.papersAvg}%` : '') : '',
+        n.attendance != null ? fact(`${n.attendance}%`, 'attendance') : ''
+    ].join('');
+    const plan = role.roles.slice(0, 6).map((r) => `<li>${growIcon(r.icon)}<span><b>${esc(r.label)}</b>${r.text ? `<small>${esc(r.text)}</small>` : ''}</span></li>`).join('');
     const grouped = new Set(role.roles.filter((r) => r.id === 'group').map((r) => r.label));
     const shared = role.shared.filter((s) => !grouped.has(`${s.label} group`)).slice(0, 4).map((s) => `
-        <span class="hco-chip hco-chip--shared"><i class="fas ${esc(s.icon || 'fa-tag')}" aria-hidden="true"></i> ${esc(s.label)} <small>with ${esc(s.others.slice(0, 3).join(', '))}${s.others.length > 3 ? ` +${s.others.length - 3}` : ''}</small></span>`).join('');
+        <span class="hco-chip">${growIcon(s.icon)}${esc(s.label)} <small>with ${esc(s.others.slice(0, 3).join(', '))}${s.others.length > 3 ? ` +${s.others.length - 3}` : ''}</small></span>`).join('');
     return `
-        <section class="hco-class hco-class--${esc(role.profile)}" aria-label="${esc(role.first)} in the class">
-            <div class="hco-class__head">
-                <span class="hco-class__seed" aria-hidden="true"><i class="fas ${esc(role.profileIcon)}"></i></span>
-                <div class="hco-class__title">
-                    <p class="hco-class__kicker">In the class · from the Class Greenhouse</p>
-                    <p class="hco-class__profile font-title">${esc(role.profileLabel)}</p>
-                    <p class="hco-class__meaning">${esc(role.meaning)}</p>
-                </div>
-                <button type="button" class="hco-class__go" data-class-greenhouse="${esc(role.id)}">
-                    <i class="fas fa-seedling" aria-hidden="true"></i> See ${esc(role.first)} among ${esc(role.classSize)}
-                </button>
-            </div>
-            ${facts.length ? `<div class="hco-class__facts">${facts.join('')}</div>` : ''}
-            ${plan ? `<p class="hco-class__sub">The class plan for next lesson</p><ul class="hco-class__roles">${plan}</ul>` : `<p class="hco-class__sub">Nothing special planned for ${esc(role.first)} next lesson.</p>`}
-            ${shared ? `<p class="hco-class__sub">Shared with classmates</p><div class="hco-chips">${shared}</div>` : ''}
+        <section class="hco-class" data-profile="${esc(role.profile)}" aria-label="${esc(role.first)} in the class">
+            <h4 class="hco-h">${growIcon(role.profileIcon)}<span>${esc(role.profileLabel)}<small>among ${esc(role.classSize)} in the class</small></span></h4>
+            <p class="hco-class__meaning">${esc(role.meaning)}</p>
+            ${facts ? `<ul class="hco-facts">${facts}</ul>` : ''}
+            ${plan ? `<p class="hco-sub">In the plan for the next lesson</p><ul class="hco-roles">${plan}</ul>` : ''}
+            ${shared ? `<p class="hco-sub">Shared with classmates</p><div class="hco-chips">${shared}</div>` : ''}
+            <button type="button" class="dk-btn dk-btn--quiet dk-btn--sm" data-class-greenhouse="${esc(role.id)}">${growIcon('sprout')}See ${esc(role.first)} in the Greenhouse</button>
         </section>`;
 }

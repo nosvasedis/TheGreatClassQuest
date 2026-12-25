@@ -1,4 +1,5 @@
 // /ui/modals/hero.js
+import '../../styles/desk.css';
 import '../../styles/chronicle.css';
 import { quietly } from '../../utils/runtimeMetrics.js';
 import * as state from '../../state.js';
@@ -6,6 +7,9 @@ import { showAnimatedModal, hideModal } from './base.js';
 
 import { canUseFeature } from '../../utils/subscription.js';
 import { heroFaceAttr } from '../core/heroFace.mjs';
+import { escapeHtml } from '../../utils/html.mjs';
+import { ensureDeskIcons, deskIcon } from '../deskIcons.mjs';
+import { fillGrowIcons, growIcon } from '../growIcons.mjs';
 
 // --- NEW: HERO'S CHRONICLE MODAL ---
 
@@ -23,13 +27,20 @@ export function openHeroChronicleModal(studentId, { tab = 'notes' } = {}) {
 function openHeroChronicleModalContent(studentId, student) {
     const modal = document.getElementById('hero-chronicle-modal');
     modal.dataset.studentId = studentId;
+    ensureDeskIcons();
+    fillGrowIcons(modal);
+    // Without Elite the Oracle still reads the notes on this computer; the written counsels show a lock.
+    const elite = canUseFeature('eliteAI');
+    modal.classList.toggle('hc-no-elite', !elite);
+    document.getElementById('oracle-status-badge').textContent = elite ? 'From your notes, papers and stars' : 'Written answers come with Elite';
+    if (!elite) modal.querySelectorAll('.hc-counsel, .hc-publish').forEach((b) => { if (!b.querySelector('.hc-lock')) b.insertAdjacentHTML('beforeend', deskIcon('lock', 'hc-lock')); });
     const oathsButton = document.getElementById('chronicle-tab-oaths');
     if (oathsButton) {
         oathsButton.hidden = !canUseFeature('heroCampfire');
         oathsButton.onclick = () => switchHeroChronicleTab('oaths');
     }
 
-    // The green ribbon on the cover: the child's growth profile in the class; a tap shows them there.
+    // On the cover: the child's growth profile in the class; a tap shows them there.
     const greenhouseButton = document.getElementById('hero-chronicle-greenhouse-btn');
     if (greenhouseButton) {
         greenhouseButton.hidden = !student.classId;
@@ -38,14 +49,14 @@ function openHeroChronicleModalContent(studentId, student) {
     }
 
     // Set student name
-    document.getElementById('hero-chronicle-student-name').innerText = `The deeds of ${student.name}`;
+    document.getElementById('hero-chronicle-student-name').textContent = student.name;
     
     // Inject Avatar
     const avatarContainer = document.getElementById('hero-chronicle-avatar');
     if (student.avatar) {
-        avatarContainer.innerHTML = `<img src="${student.avatar}" alt="${student.name}">`;
+        avatarContainer.innerHTML = `<img src="${escapeHtml(student.avatar)}" alt="">`;
     } else {
-        avatarContainer.innerHTML = `<span${heroFaceAttr(student.id)} class="hc-medallion__initial font-title">${student.name.charAt(0)}</span>`;
+        avatarContainer.innerHTML = `<span${heroFaceAttr(student.id)} class="hc-portrait__initial">${escapeHtml(student.name.charAt(0))}</span>`;
     }
 
     bindChronicleCategoryChips();
@@ -61,17 +72,12 @@ function openHeroChronicleModalContent(studentId, student) {
     markChosenCounsel(null);
     const oracleOutput = document.getElementById('hero-chronicle-ai-output');
     oracleOutput.dataset.view = 'idle';
-    oracleOutput.innerHTML = `
-        <div class="hc-oracle-empty">
-            <span class="hc-orb" aria-hidden="true"></span>
-            <p>The Oracle is opening ${student.name.split(' ')[0]}'s notes…</p>
-        </div>
-    `;
+    oracleOutput.innerHTML = `<div class="hc-oracle-empty is-thinking">${growIcon('orb')}<p>Opening ${escapeHtml(student.name.split(' ')[0])}'s notes…</p></div>`;
 
     showAnimatedModal('hero-chronicle-modal');
 }
 
-/** Closes the Chronicle and shows this child's glowing dot in the Class Greenhouse (stepping it forward when it waits behind). */
+/** Closes the Chronicle and shows this child's plant in the Class Greenhouse (stepping it forward when it waits behind). */
 export function showChildInGreenhouse(studentId) {
     const student = state.get('allStudents').find(s => s.id === studentId);
     if (!student?.classId) return;
@@ -80,7 +86,7 @@ export function showChildInGreenhouse(studentId) {
 }
 
 export function switchHeroChronicleTab(tabId) {
-    // Drives the page tint and bookmark colour in styles/chronicle.css
+    // Which chapter is open, for styles/chronicle.css and tests
     const chronicleModal = document.getElementById('hero-chronicle-modal');
     if (chronicleModal) chronicleModal.dataset.chronicleTab = tabId;
     const oathsTab = document.getElementById('hero-chronicle-content-oaths');
@@ -117,7 +123,7 @@ export function switchHeroChronicleTab(tabId) {
         oracleBtn.classList.add('active');
         notesBtn.setAttribute('aria-selected', 'false');
         oracleBtn.setAttribute('aria-selected', 'true');
-        // The reading opens first; a counsel already on the page stays until "The reading" is tapped.
+        // The reading opens first; a counsel already on the page stays until "The story" is tapped.
         const studentId = chronicleModal?.dataset.studentId;
         const output = document.getElementById('hero-chronicle-ai-output');
         if (studentId && !['answer', 'thinking'].includes(output?.dataset.view)) {
@@ -135,56 +141,37 @@ export function renderHeroChronicleContent(studentId) {
 
     if (noteCountEl) noteCountEl.textContent = `${notes.length} ${notes.length === 1 ? 'Note' : 'Notes'}`;
 
+    paintStory(studentId, notes.length);
     if (notes.length === 0) {
+        const first = escapeHtml((state.get('allStudents').find(s => s.id === studentId)?.name || 'This hero').split(' ')[0]);
         notesFeed.innerHTML = `
             <div class="hc-feed-empty">
-                <span class="hc-feed-empty__book" aria-hidden="true"><i class="fas fa-feather-pointed"></i></span>
-                <p class="hc-feed-empty__title font-title">The chronicle is empty...</p>
-                <p class="hc-feed-empty__hint">Write the first deed and it will appear here.</p>
+                ${deskIcon('chronicle')}
+                <p class="hc-page__title">${first}'s book is still blank</p>
+                <p>Write one line about today: something that went well, or something to help with. The story starts there.</p>
             </div>
         `;
         refreshOracleIfOpen(studentId);
         return;
     }
 
-    const categoryIcons = {
-        'General': 'fa-bookmark',
-        'Academic': 'fa-graduation-cap',
-        'Behavior': 'fa-masks-theater',
-        'Social': 'fa-comments',
-        'Goals': 'fa-bullseye'
-    };
-
+    const categoryIcons = { General: 'bookmark', Academic: 'cap', Behavior: 'mask', Social: 'people', Goals: 'target' };
+    let month = '';
     notesFeed.innerHTML = notes.map((note, index) => {
-        const icon = categoryIcons[note.category] || 'fa-bookmark';
-        const tone = categoryIcons[note.category] ? note.category.toLowerCase() : 'general';
         const date = note.createdAt ? note.createdAt.toDate() : new Date();
-        const dateStr = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-        const day = date.toLocaleDateString('en-GB', { day: 'numeric' });
-        const month = date.toLocaleDateString('en-GB', { month: 'short' });
-        const year = date.getFullYear();
-        
-        return `
-            <article class="hc-entry hc-entry--${tone}" data-note-id="${note.id}" style="--i:${Math.min(index, 8)}">
-                <time class="hc-entry__date" title="${dateStr}">
-                    <span class="hc-entry__day">${day}</span>
-                    <span class="hc-entry__month">${month}</span>
-                    <span class="hc-entry__year">${year}</span>
-                </time>
-                <span class="hc-entry__seal" aria-hidden="true"><i class="fas ${icon}"></i></span>
+        const thisMonth = date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+        const divider = thisMonth === month ? '' : `<h4 class="hc-month">${thisMonth}</h4>`;
+        month = thisMonth;
+        return `${divider}
+            <article class="hc-entry" data-note-id="${note.id}" style="--i:${Math.min(index, 8)}">
+                <span class="hc-entry__seal">${growIcon(categoryIcons[note.category] || 'bookmark')}</span>
                 <div class="hc-entry__body">
                     <div class="hc-entry__head">
-                        <span class="hc-entry__cat">${note.category}</span>
-                        <div class="hc-entry__actions">
-                            <button type="button" class="edit-chronicle-note-btn hc-entry__btn" data-note-id="${note.id}" title="Edit Entry" aria-label="Edit entry">
-                                <i class="fas fa-pen-to-square" aria-hidden="true"></i>
-                            </button>
-                            <button type="button" class="delete-chronicle-note-btn hc-entry__btn hc-entry__btn--danger" data-note-id="${note.id}" title="Delete Entry" aria-label="Delete entry">
-                                <i class="fas fa-trash-can" aria-hidden="true"></i>
-                            </button>
-                        </div>
+                        <p><b class="hc-entry__cat">${escapeHtml(note.category || 'General')}</b><time>${date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</time></p>
+                        <button type="button" class="edit-chronicle-note-btn hc-entry__btn" data-note-id="${note.id}" title="Change this note" aria-label="Change this note">${deskIcon('edit')}</button>
+                        <button type="button" class="delete-chronicle-note-btn hc-entry__btn" data-note-id="${note.id}" title="Delete this note" aria-label="Delete this note">${deskIcon('remove')}</button>
                     </div>
-                    <p class="hc-entry__text">${escapeNoteText(note.noteText)}</p>
+                    <p class="hc-entry__text">${escapeHtml(note.noteText)}</p>
                 </div>
             </article>
         `;
@@ -194,8 +181,18 @@ export function renderHeroChronicleContent(studentId) {
     refreshOracleIfOpen(studentId);
 }
 
-function escapeNoteText(text) {
-    return String(text || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]));
+/** Above the notes: the child's story in one or two sentences, read on this computer (no AI). */
+function paintStory(studentId, noteCount) {
+    const el = document.getElementById('hc-story');
+    if (!el) return;
+    if (!noteCount) { el.hidden = true; el.innerHTML = ''; return; }
+    import('./heroOracle.js').then(m => {
+        if (document.getElementById('hero-chronicle-modal')?.dataset.studentId !== studentId) return;
+        el.innerHTML = m.storyHtml(studentId);
+        el.hidden = !el.innerHTML;
+        const more = el.querySelector('[data-story-more]');
+        if (more) more.onclick = () => switchHeroChronicleTab('oracle');
+    }).catch(quietly('ui/modals/hero.js'));
 }
 
 function refreshOracleIfOpen(studentId) {

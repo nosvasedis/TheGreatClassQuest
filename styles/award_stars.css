@@ -122,15 +122,14 @@ body:not(.gcq-mobile) .aw-sky-grid { position: relative; z-index: 2; }
 /* ───────────────────────── The cloud card ───────────────────────── */
 
 .aw-card {
-    /* Cloud palette (day). The SVG gradients and layers read these. */
+    /* Cloud palette (day). The sculpted layers read these. */
     --awc-top: #ffffff;
     --awc-mid: #f8faff;
     --awc-bot: #d9e3fb;
     --awc-belly: #b9c8ef;
     --awc-heart: #fbfcff;
-    --awc-rim: rgba(140, 160, 222, 0.75);
-    --awc-shadow: rgba(40, 62, 140, 0.13);
-    --awc-sheen: #ffffff;
+    --awc-shadow: rgba(36, 58, 138, 0.3);
+    --awc-pearl: #ffe1ef;
     --awc-glint: #fcd34d;
     --awc-halo: rgba(255, 255, 255, 0);
     --awc-flare: rgba(125, 211, 252, 0.85);
@@ -157,7 +156,7 @@ body:not(.gcq-mobile) .aw-sky-grid { position: relative; z-index: 2; }
     .aw-card:hover { transform: translateY(-3px); }
 }
 
-/* The cloud art (buildAwardCloudSvg in features/awardCloudCard.mjs): one still picture per
+/* The cloud art (buildAwardCloudArt in features/awardCloudCard.mjs): one still picture per
    card, reaching out past the card's sides so the clouds are broad, never squeezed.
    */
 .aw-cloud {
@@ -193,15 +192,29 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
     overflow: visible;
 }
 
-.aw-cloud__shadow { fill: var(--awc-shadow); }
-.aw-cloud__rim { fill: var(--awc-rim); stroke: var(--awc-rim); stroke-width: 5; }
-.aw-cloud__sheen path {
-    fill: none;
-    stroke: var(--awc-sheen);
-    stroke-width: 6;
-    stroke-linecap: round;
-    opacity: 0.9;
+.aw-cloud__art { position: relative; }
+/* The outline's box, never painted: ui/awardCloudPass.js measures how far neighbours overlap. */
+.aw-cloud__rim { position: absolute; visibility: hidden; }
+/* One layer of the sculpture: a colour of this card poured through a mask. The masks reach past the
+   400 x 440 board by 40 at the sides and 50 at top and foot (tools/award-art/render.mjs). */
+.aw-sculpt {
+    position: absolute;
+    inset: -11.364% -10%;
+    -webkit-mask: var(--m) 0 0 / 100% 100% no-repeat;
+    mask: var(--m) 0 0 / 100% 100% no-repeat;
 }
+.aw-sculpt--shadow { background: var(--awc-shadow); transform: translate(1%, 4.4%); }
+.aw-sculpt--body { background: linear-gradient(var(--awc-top) 12%, var(--awc-mid) 48%, var(--awc-bot) 92%); }
+.aw-sculpt--shade { background: var(--awc-belly); }
+.aw-sculpt--pearl { background: var(--awc-pearl); opacity: 0.75; }
+.aw-sculpt--light { background: var(--awc-top); }
+.aw-cloud__heart {
+    position: absolute;
+    inset: 24% 1% 4%;
+    background: radial-gradient(closest-side, var(--awc-heart) 55%, transparent);
+    opacity: 0.8;
+}
+.aw-cloud__sparks { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .aw-cloud__rain { display: none; fill: #8fc3f7; opacity: 0.8; }
 .aw-cloud__glints path { fill: var(--awc-glint); opacity: 0.9; }
 
@@ -231,18 +244,18 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
 
 /* Every hero's cloud is lit a little differently. Later rules win: hue, special day, rising star,
    prodigy, Hero of the Day, then sealed gold and rain grey (all one class strong on purpose). */
-.aw-card:where([data-hue="lilac"]) { --awc-mid: #faf7ff; --awc-bot: #e3d8fb; --awc-belly: #c6b3ee; --awc-heart: #fdfbff; --awc-rim: rgba(170, 148, 230, 0.75); }
-.aw-card:where([data-hue="aqua"]) { --awc-mid: #f4fcff; --awc-bot: #cfeaf9; --awc-belly: #a4d2ec; --awc-heart: #fafeff; --awc-rim: rgba(110, 178, 222, 0.75); }
-.aw-card:where([data-hue="dawn"]) { --awc-mid: #fffaf7; --awc-bot: #f7dfe3; --awc-belly: #e8bcc8; --awc-heart: #fffdfb; --awc-rim: rgba(218, 158, 182, 0.7); }
-.aw-card:where([data-hue="mist"]) { --awc-mid: #f6f9fc; --awc-bot: #dbe4ef; --awc-belly: #b8c6d9; --awc-heart: #fbfcfe; --awc-rim: rgba(140, 162, 194, 0.75); }
+.aw-card:where([data-hue="lilac"]) { --awc-mid: #faf7ff; --awc-bot: #e3d8fb; --awc-belly: #c6b3ee; --awc-pearl: #ffd9f6; --awc-heart: #fdfbff; }
+.aw-card:where([data-hue="aqua"]) { --awc-mid: #f4fcff; --awc-bot: #cfeaf9; --awc-belly: #a4d2ec; --awc-pearl: #d2fff2; --awc-heart: #fafeff; }
+.aw-card:where([data-hue="dawn"]) { --awc-mid: #fffaf7; --awc-bot: #f7dfe3; --awc-belly: #e8bcc8; --awc-pearl: #ffe4bd; --awc-heart: #fffdfb; }
+.aw-card:where([data-hue="mist"]) { --awc-mid: #f6f9fc; --awc-bot: #dbe4ef; --awc-belly: #b8c6d9; --awc-pearl: #e2e9ff; --awc-heart: #fbfcfe; }
 
 /* Birthday: a rose-pink cloud. Name day: an Aegean olive-gold cloud. */
-.aw-card--birthday { --awc-top: #ffffff; --awc-mid: #fff3f9; --awc-bot: #fbcbe3; --awc-belly: #f29fc8; --awc-heart: #fffafd; --awc-rim: rgba(236, 72, 153, 0.55); --awc-glint: #f472b6; --awc-halo: rgba(249, 168, 212, 0.6); }
-.aw-card--nameday { --awc-top: #ffffff; --awc-mid: #f9fbec; --awc-bot: #dce7b4; --awc-belly: #b9c982; --awc-heart: #fdfef7; --awc-rim: rgba(132, 154, 60, 0.65); --awc-glint: #d4a017; --awc-halo: rgba(196, 214, 128, 0.6); }
+.aw-card--birthday { --awc-top: #ffffff; --awc-mid: #fff3f9; --awc-bot: #fbcbe3; --awc-belly: #f29fc8; --awc-pearl: #ffdcb8; --awc-heart: #fffafd; --awc-glint: #f472b6; --awc-halo: rgba(249, 168, 212, 0.6); }
+.aw-card--nameday { --awc-top: #ffffff; --awc-mid: #f9fbec; --awc-bot: #dce7b4; --awc-belly: #b9c982; --awc-pearl: #fff2a6; --awc-heart: #fdfef7; --awc-glint: #d4a017; --awc-halo: rgba(196, 214, 128, 0.6); }
 /* Rising Star: twilight lilac with gold glints, the colour of the ceremony's comet. */
-.aw-card--rising { --awc-top: #ffffff; --awc-mid: #f7f1ff; --awc-bot: #d9c6fb; --awc-belly: #b79af0; --awc-heart: #fcf9ff; --awc-rim: rgba(150, 118, 246, 0.8); --awc-glint: #fbbf24; --awc-halo: rgba(196, 181, 253, 0.65); }
-.aw-card--prodigy { --awc-top: #ffffff; --awc-mid: #f0fcf6; --awc-bot: #bfe9d3; --awc-belly: #86cfae; --awc-heart: #fafffc; --awc-rim: rgba(40, 178, 122, 0.75); --awc-glint: #34d399; --awc-halo: rgba(110, 231, 183, 0.55); }
-.aw-card--hero { --awc-top: #ffffff; --awc-mid: #fff8e6; --awc-bot: #fcdf9b; --awc-belly: #f2bd57; --awc-heart: #fffdf6; --awc-rim: rgba(240, 168, 26, 0.85); --awc-glint: #f59e0b; --awc-halo: rgba(253, 224, 71, 0.6); }
+.aw-card--rising { --awc-top: #ffffff; --awc-mid: #f7f1ff; --awc-bot: #d9c6fb; --awc-belly: #b79af0; --awc-pearl: #ffcdf3; --awc-heart: #fcf9ff; --awc-glint: #fbbf24; --awc-halo: rgba(196, 181, 253, 0.65); }
+.aw-card--prodigy { --awc-top: #ffffff; --awc-mid: #f0fcf6; --awc-bot: #bfe9d3; --awc-belly: #86cfae; --awc-pearl: #e2ffc4; --awc-heart: #fafffc; --awc-glint: #34d399; --awc-halo: rgba(110, 231, 183, 0.55); }
+.aw-card--hero { --awc-top: #ffffff; --awc-mid: #fff8e6; --awc-bot: #fcdf9b; --awc-belly: #f2bd57; --awc-pearl: #ffe6a3; --awc-heart: #fffdf6; --awc-glint: #f59e0b; --awc-halo: rgba(253, 224, 71, 0.6); }
 
 .aw-card:is(.aw-card--hero, .aw-card--prodigy, .aw-card--rising, .aw-card--party, .is-locked) .aw-cloud__halo { opacity: 1; }
 
@@ -253,8 +266,8 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
     --awc-bot: #ffd670;
     --awc-belly: #f5a93a;
     --awc-heart: #fffaea;
-    --awc-rim: rgba(234, 145, 20, 0.85);
-    --awc-shadow: rgba(146, 84, 14, 0.16);
+    --awc-pearl: #ffd98c;
+    --awc-shadow: rgba(140, 78, 10, 0.32);
     --awc-glint: #ffffff;
     --awc-halo: rgba(255, 217, 102, 0.75);
 }
@@ -266,19 +279,19 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
     --awc-bot: #aebcf0;
     --awc-belly: #7f8fd6;
     --awc-heart: #f1f4ff;
-    --awc-rim: rgba(199, 210, 254, 0.85);
-    --awc-shadow: rgba(2, 6, 23, 0.32);
+    --awc-pearl: #e6c8ff;
+    --awc-shadow: rgba(2, 6, 23, 0.5);
     --awc-glint: #fef9c3;
 }
-#app-screen.header-night .aw-card:where([data-hue="lilac"]) { --awc-mid: #efe9ff; --awc-bot: #bfaef0; --awc-belly: #9480d4; --awc-heart: #f6f2ff; }
-#app-screen.header-night .aw-card:where([data-hue="aqua"]) { --awc-mid: #e4f3ff; --awc-bot: #9fc6ee; --awc-belly: #6f9fd2; --awc-heart: #eff8ff; }
-#app-screen.header-night .aw-card:where([data-hue="dawn"]) { --awc-mid: #f6ebfb; --awc-bot: #cdb0dd; --awc-belly: #a686c2; --awc-heart: #fbf5fd; }
-#app-screen.header-night .aw-card--birthday { --awc-top: #fffafd; --awc-mid: #fde8f3; --awc-bot: #eba9cd; --awc-belly: #cc7aa9; --awc-heart: #fff4fa; }
-#app-screen.header-night .aw-card--nameday { --awc-top: #fdfef6; --awc-mid: #f0f5da; --awc-bot: #c6d393; --awc-belly: #9aa968; --awc-heart: #f8fbea; }
-#app-screen.header-night .aw-card--rising { --awc-top: #fbf8ff; --awc-mid: #ece2ff; --awc-bot: #b79cf2; --awc-belly: #8d6fd6; --awc-heart: #f5efff; }
-#app-screen.header-night .aw-card--prodigy { --awc-top: #f8fffb; --awc-mid: #dff7ec; --awc-bot: #94d6b8; --awc-belly: #62ab8b; --awc-heart: #eefbf5; }
-#app-screen.header-night .aw-card--hero { --awc-top: #fffdf4; --awc-mid: #fdf0c8; --awc-bot: #eebf5f; --awc-belly: #c98f33; --awc-heart: #fff9e6; }
-#app-screen.header-night .aw-card.is-locked { --awc-top: #fffdf2; --awc-mid: #ffeebb; --awc-bot: #f7bd4f; --awc-belly: #cf8526; --awc-heart: #fff7dd; --awc-rim: rgba(253, 224, 130, 0.9); --awc-glint: #fffbeb; }
+#app-screen.header-night .aw-card:where([data-hue="lilac"]) { --awc-mid: #efe9ff; --awc-bot: #bfaef0; --awc-belly: #9480d4; --awc-pearl: #ffc4f0; --awc-heart: #f6f2ff; }
+#app-screen.header-night .aw-card:where([data-hue="aqua"]) { --awc-mid: #e4f3ff; --awc-bot: #9fc6ee; --awc-belly: #6f9fd2; --awc-pearl: #b9f5ec; --awc-heart: #eff8ff; }
+#app-screen.header-night .aw-card:where([data-hue="dawn"]) { --awc-mid: #f6ebfb; --awc-bot: #cdb0dd; --awc-belly: #a686c2; --awc-pearl: #ffd0c0; --awc-heart: #fbf5fd; }
+#app-screen.header-night .aw-card--birthday { --awc-top: #fffafd; --awc-mid: #fde8f3; --awc-bot: #eba9cd; --awc-belly: #cc7aa9; --awc-pearl: #ffc6a8; --awc-heart: #fff4fa; }
+#app-screen.header-night .aw-card--nameday { --awc-top: #fdfef6; --awc-mid: #f0f5da; --awc-bot: #c6d393; --awc-belly: #9aa968; --awc-pearl: #f3e08e; --awc-heart: #f8fbea; }
+#app-screen.header-night .aw-card--rising { --awc-top: #fbf8ff; --awc-mid: #ece2ff; --awc-bot: #b79cf2; --awc-belly: #8d6fd6; --awc-pearl: #f7b4ec; --awc-heart: #f5efff; }
+#app-screen.header-night .aw-card--prodigy { --awc-top: #f8fffb; --awc-mid: #dff7ec; --awc-bot: #94d6b8; --awc-belly: #62ab8b; --awc-pearl: #c4f5b0; --awc-heart: #eefbf5; }
+#app-screen.header-night .aw-card--hero { --awc-top: #fffdf4; --awc-mid: #fdf0c8; --awc-bot: #eebf5f; --awc-belly: #c98f33; --awc-pearl: #ffd691; --awc-heart: #fff9e6; }
+#app-screen.header-night .aw-card.is-locked { --awc-top: #fffdf2; --awc-mid: #ffeebb; --awc-bot: #f7bd4f; --awc-belly: #cf8526; --awc-pearl: #ffcb7d; --awc-heart: #fff7dd; --awc-glint: #fffbeb; }
 
 /* A grey rain cloud while a hero is away */
 .aw-card.is-absent,
@@ -288,7 +301,7 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
     --awc-bot: #bcc8d6;
     --awc-belly: #95a4b7;
     --awc-heart: #f1f5f9;
-    --awc-rim: rgba(100, 116, 139, 0.5);
+    --awc-pearl: #dfe4f2;
     --awc-glint: #cbd5e1;
     --awc-halo: rgba(255, 255, 255, 0);
 }

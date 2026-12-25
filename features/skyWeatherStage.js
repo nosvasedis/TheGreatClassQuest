@@ -12,6 +12,7 @@
 import { resolveSkyScene, sceneLayoutKey } from './skyWeather.mjs';
 import { buildCloudsHtml, buildWeatherFxHtml, BOLT_PATHS } from './skyWeatherArt.js';
 import { moonPhase, moonShadowPath } from '../utils/dayCycle.mjs';
+import { setCloudSky } from './skyClouds.js';
 import { loadingSkyPlan } from './skyMemory.mjs';
 
 let currentScene = null;
@@ -187,6 +188,7 @@ export function applySkyScene(scene) {
     if (skyIsCovered()) holdSkyInstant();
     else if (turned) beginNightfall();
     setHtmlState(scene);
+    setCloudSky(scene);
     paintMoonPhase(scene.now);
     for (const { surface } of SURFACES) paintSkySurface(surface);
     setLightning(scene.lightning);

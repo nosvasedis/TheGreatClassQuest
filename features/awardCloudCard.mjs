@@ -12,6 +12,7 @@ import { escapeHtml as esc } from '../utils/html.mjs';
 import { GOLD_COIN_HTML } from '../utils/goldCoin.js';
 import { powerIconHtml } from '../ui/powerIcons.mjs';
 import { starTierHtml } from '../ui/starTiers.mjs';
+import { AWARD_CLOUD_FILES } from './awardCloudFiles.mjs';
 
 /** The four life skills a teacher can name on a cloud, in button order. */
 export const AWARD_VIRTUES = [
@@ -34,6 +35,7 @@ export const AWARD_STAR_TIERS = [
  * Cloud silhouettes, drawn on a 400 x 440 board: one body plus puffs (cx, cy, r).
  * Every shape keeps a central dome near (200, 92) so the portrait always sits on cloud;
  * the ten differ in their edges: crowns, towers, scallops, billows, drifts and domes.
+ * tools/award-art/render.mjs sculpts them: run it again after changing a shape.
  */
 export const AWARD_CLOUD_SHAPES = {
     a: {
@@ -105,16 +107,6 @@ export function formatAwardStars(value) {
     return Number.isInteger(n) ? String(n) : n.toFixed(1);
 }
 
-function safeIdPart(value) {
-    return String(value ?? '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'hero';
-}
-
-function cloudShapesSvg(shape) {
-    const [x, y, w, h, rx] = shape.body;
-    const puffs = shape.puffs.map(([cx, cy, r]) => `<circle cx="${cx}" cy="${cy}" r="${r}"/>`).join('');
-    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"/>${puffs}`;
-}
-
 function nameSizeClass(name) {
     const length = String(name || '').length;
     return length > 22 ? ' aw-card__name--xlong' : length > 17 ? ' aw-card__name--long' : '';
@@ -125,42 +117,35 @@ function sparkPath(cx, cy, s) {
     return `M${cx} ${cy - s}Q${cx + k} ${cy - k} ${cx + s} ${cy}Q${cx + k} ${cy + k} ${cx} ${cy + s}Q${cx - k} ${cy + k} ${cx - s} ${cy}Q${cx - k} ${cy - k} ${cx} ${cy - s}Z`;
 }
 
+/** Where the outline ends, in % of the board: clouds passing each other measure this box (ui/awardCloudPass.js). */
+function outlineBox({ body: [x, y, w, h], puffs }) {
+    const left = Math.min(x, ...puffs.map(([cx, , r]) => cx - r));
+    const right = Math.max(x + w, ...puffs.map(([cx, , r]) => cx + r));
+    const top = Math.min(y, ...puffs.map(([, cy, r]) => cy - r));
+    const foot = Math.max(y + h, ...puffs.map(([, cy, r]) => cy + r));
+    const pct = (v, of) => `${((v / of) * 100).toFixed(2)}%`;
+    return `left:${pct(left, 400)};top:${pct(top, 440)};width:${pct(right - left, 400)};height:${pct(foot - top, 440)}`;
+}
+
 /**
- * The cloud art: a faint shadow, a rim, then every puff lit on its own like a real cumulus
- * (one shared gradient sized to each puff's own box: bright at the upper left, shaded underneath),
- * a calm heart in the middle for the words to rest on, a sheen along the top puffs and a few glints.
- * Drawn once and never animated from inside, so it rasterises once per card. The picked
- * virtue's light is a separate layer (.aw-cloud__aura) that only fades.
+ * The cloud art: one sculpted cloud (assets/award-clouds) as still layers. Each layer is a mask with
+ * one of the card's own colours (--awc-*) poured through it: the body, the shade in its folds, the
+ * sun on its shoulders and a pearl glow from below, then a calm heart for the words to rest on and a
+ * few glints. So a state, the night or a passing three-star wave only changes colours, and a copy of
+ * this markup in another palette is the same cloud in that light. Nothing inside it ever moves.
  */
-export function buildAwardCloudSvg(cloudKey, uid) {
-    const shape = AWARD_CLOUD_SHAPES[cloudKey] || AWARD_CLOUD_SHAPES.a;
-    const id = `awc-${safeIdPart(uid)}`;
-    const topPuffs = shape.puffs.filter(([, cy]) => cy < 140);
-    const sheen = topPuffs.map(([cx, cy, r]) => {
-        const a = r * 0.76;
-        return `<path d="M${(cx - a).toFixed(1)} ${(cy - r * 0.16).toFixed(1)}A${a.toFixed(1)} ${a.toFixed(1)} 0 0 1 ${(cx - a * 0.1).toFixed(1)} ${(cy - r * 0.76).toFixed(1)}"/>`;
-    }).join('');
+export function buildAwardCloudArt(cloudKey) {
+    const key = AWARD_CLOUD_SHAPES[cloudKey] ? cloudKey : 'a';
+    const shape = AWARD_CLOUD_SHAPES[key];
+    const layer = (name) => `<span class="aw-sculpt aw-sculpt--${name}" style="--m:url('${esc(AWARD_CLOUD_FILES[key][name])}')"></span>`;
     const glints = shape.glints.map(([cx, cy], i) => `<path d="${sparkPath(cx, cy, i === 1 ? 9 : 7)}"/>`).join('');
-    const [x, y, w, h, rx] = shape.body;
-    // Lowest puffs first, so each higher one rests on the one below it.
-    const puffs = [...shape.puffs].sort((a, b) => b[1] - a[1])
-        .map(([cx, cy, r]) => `<circle cx="${cx}" cy="${cy}" r="${r}"/>`).join('');
-    return `<svg class="aw-cloud__art" viewBox="0 0 400 440" preserveAspectRatio="none" aria-hidden="true" focusable="false">`
-        + `<defs><g id="${id}-s">${cloudShapesSvg(shape)}</g>`
-        + `<linearGradient id="${id}-g" gradientUnits="userSpaceOnUse" x1="0" y1="40" x2="0" y2="430">`
-        + `<stop offset="0" style="stop-color:var(--awc-top)"/><stop offset="0.6" style="stop-color:var(--awc-mid)"/><stop offset="1" style="stop-color:var(--awc-bot)"/></linearGradient>`
-        + `<radialGradient id="${id}-p" cx="0.42" cy="0.36" r="0.68" fx="0.34" fy="0.24">`
-        + `<stop offset="0" style="stop-color:var(--awc-top)"/><stop offset="0.52" style="stop-color:var(--awc-mid)"/><stop offset="0.82" style="stop-color:var(--awc-bot)"/><stop offset="1" style="stop-color:var(--awc-belly)"/></radialGradient>`
-        + `<radialGradient id="${id}-h"><stop offset="0.62" style="stop-color:var(--awc-heart)"/><stop offset="1" style="stop-color:var(--awc-heart);stop-opacity:0"/></radialGradient></defs>`
-        + `<use href="#${id}-s" class="aw-cloud__shadow" transform="translate(5 22)"/>`
-        + `<use href="#${id}-s" class="aw-cloud__rim"/>`
-        + `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="url(#${id}-g)"/>`
-        + `<g fill="url(#${id}-p)">${puffs}</g>`
-        + `<ellipse cx="200" cy="262" rx="196" ry="158" fill="url(#${id}-h)"/>`
-        + `<g class="aw-cloud__sheen">${sheen}</g>`
+    return `<div class="aw-cloud__art" aria-hidden="true">`
+        + `<span class="aw-cloud__rim" style="${outlineBox(shape)}"></span>`
+        + ['shadow', 'body', 'shade', 'pearl', 'light'].map(layer).join('')
+        + `<span class="aw-cloud__heart"></span>`
+        + `<svg class="aw-cloud__sparks" viewBox="0 0 400 440" preserveAspectRatio="none" focusable="false">`
         + `<g class="aw-cloud__rain"><path d="M124 420c6 8 6 15 0 15s-6-7 0-15ZM176 428c6 8 6 15 0 15s-6-7 0-15ZM229 425c6 8 6 15 0 15s-6-7 0-15ZM280 420c6 8 6 15 0 15s-6-7 0-15Z"/></g>`
-        + `<g class="aw-cloud__glints">${glints}</g>`
-        + `</svg>`;
+        + `<g class="aw-cloud__glints">${glints}</g></svg></div>`;
 }
 
 /*
@@ -497,7 +482,7 @@ export function buildAwardCloudCardHtml(view) {
     return `<div class="award-card-mount">`
         + `<article class="${cardClasses}" data-studentid="${esc(id)}" data-cloud="${esc(view.cloud || 'a')}" data-hue="${esc(AWARD_CLOUD_HUES.includes(view.hue) ? view.hue : 'snow')}"${locked && view.todayReason ? ` data-awarded="${esc(view.todayReason)}"` : ''} style="--aw-float-delay:-${float}ms" aria-label="${esc(view.name)}">`
         + `<div class="aw-card__lift">`
-        + `<div class="aw-cloud" aria-hidden="true"><span class="aw-cloud__halo"></span>${buildAwardCloudSvg(view.cloud, id)}<span class="aw-cloud__aura"></span></div>`
+        + `<div class="aw-cloud" aria-hidden="true"><span class="aw-cloud__halo"></span>${buildAwardCloudArt(view.cloud)}<span class="aw-cloud__aura"></span></div>`
         + `<div class="aw-card__corner aw-card__corner--left">${buildAwardBoonButtonHtml(id, view.boon || {})}</div>`
         + `<div class="aw-card__corner aw-card__corner--right"><div class="absence-controls">${cornerAttendance}</div>`
         + `<button type="button" id="post-award-undo-${esc(id)}" class="post-award-undo-btn aw-undo${locked ? '' : ' hidden'}" title="Undo today's award" aria-label="Undo today's award"><i class="aw-charm aw-charm--undo" aria-hidden="true"></i></button></div>`

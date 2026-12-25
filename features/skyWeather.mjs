@@ -158,6 +158,7 @@ export function resolveSkyScene(weather = {}, sun = {}, { lite = false } = {}) {
         icicles: condition === 'freezing' || (condition === 'fog' && intensity === 'heavy'),
         lite: !!lite,
         now,
+        day: dayNumber(now),
         counts: {}
     };
     for (const surface of ['header', 'sky', 'card', 'greeting', 'wall', 'mobile']) {
@@ -180,7 +181,7 @@ export function seededRandom(seed) {
 
 /** Cloud shapes each weather family draws from (see skyWeatherArt CLOUD_SHAPES). */
 export const SHAPE_POOLS = {
-    fair: ['cumulus', 'puff', 'twin', 'long', 'cumulus', 'puff', 'wisp', 'tower', 'cumulus', 'twin'],
+    fair: ['cumulus', 'puff', 'wisp', 'twin', 'long', 'cumulus', 'tower', 'puff', 'wisp', 'cumulus', 'fractus', 'twin'],
     grey: ['long', 'cumulus', 'twin', 'tower', 'long', 'fractus', 'cumulus'],
     storm: ['anvil', 'tower', 'long', 'fractus', 'cumulus', 'anvil', 'twin', 'fractus'],
     fog: ['long', 'wisp', 'long', 'twin', 'fractus'],
@@ -189,8 +190,14 @@ export const SHAPE_POOLS = {
     ice: ['long', 'cumulus', 'twin', 'long', 'fractus']
 };
 
-/** Variants each family has (kept in step with skyWeatherArt CLOUD_SHAPES). */
-export const SHAPE_VARIANTS = { cumulus: 7, puff: 5, twin: 4, long: 5, tower: 4, anvil: 3, fractus: 5, wisp: 5 };
+/** Variants each family has (kept in step with skyCloudFiles.mjs). */
+export const SHAPE_VARIANTS = { puff: 4, cumulus: 5, twin: 3, long: 4, tower: 3, anvil: 3, fractus: 4, wisp: 4 };
+
+/** How wide a family is beside a plain cumulus: puffs are small, banks and storm heads are broad. */
+const SHAPE_WIDTH = { puff: 0.72, cumulus: 1, twin: 1.15, long: 1.55, tower: 0.95, anvil: 1.25, fractus: 1.05, wisp: 1.5 };
+
+/** The local day as a whole number: every day the sky deals its clouds anew. */
+const dayNumber = (now) => { const d = new Date(now); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };
 
 /** Vertical band (fraction of the surface height) where clouds may sit. */
 const BANDS = {
@@ -207,11 +214,16 @@ const BASE_SECONDS = { header: 70, sky: 150, card: 34, greeting: 110, wall: 150,
 
 /**
  * Where each cloud sits and how it drifts. Deterministic for (surface, count, tone, seed).
- * Returns [{ shape, top (%), size (rem), depth 0..1, alpha, duration (s), delay (s), flip }]
+ * Returns [{ shape, variant, top (%), size (rem), depth 0..1, far 0..1, alpha, duration (s), delay (s), flip }]
  */
 export function cloudLayout(surface, count, tone = 'fair', seed = 7, wind = { factor: 1 }) {
     const rand = seededRandom(`${surface}:${tone}`.split('').reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, seed));
-    const pool = SHAPE_POOLS[tone] || SHAPE_POOLS.fair;
+    // Shuffled and then dealt out, so one sky shows as many kinds as it can.
+    const pool = [...(SHAPE_POOLS[tone] || SHAPE_POOLS.fair)];
+    for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
     const [top0, top1] = BANDS[surface] || BANDS.header;
     const base = BASE_SECONDS[surface] || 90;
     const factor = Math.max(0.4, Number(wind?.factor) || 1);
@@ -225,10 +237,10 @@ export function cloudLayout(surface, count, tone = 'fair', seed = 7, wind = { fa
     for (let i = 0; i < count; i++) {
         // Spread depths evenly, then jitter, so there is always a near and a far cloud.
         const depth = clamp((i + 0.5) / Math.max(1, count) + (rand() - 0.5) * 0.25, 0, 1);
-        const shape = pool[Math.floor(rand() * pool.length)];
-        const size = sizeRange[0] + (sizeRange[1] - sizeRange[0]) * (0.35 + depth * 0.65) * (0.85 + rand() * 0.3);
+        const shape = pool[i % pool.length];
+        const size = sizeRange[0] + (sizeRange[1] - sizeRange[0]) * (0.3 + depth * 0.7) * (0.85 + rand() * 0.3) * (SHAPE_WIDTH[shape] || 1);
         const top = (top0 + (top1 - top0) * rand()) * 100;
-        const duration = (base * (1.9 - depth * 0.95) * (0.85 + rand() * 0.3)) / factor;
+        const duration = (base * (2.3 - depth * 1.35) * (0.85 + rand() * 0.3)) / factor;
         // Walk through a family's variants so two clouds of one family rarely match.
         const nv = SHAPE_VARIANTS[shape] || 1;
         used[shape] = used[shape] ?? Math.floor(vrand() * nv);
@@ -240,7 +252,9 @@ export function cloudLayout(surface, count, tone = 'fair', seed = 7, wind = { fa
             top: Math.round(top * 10) / 10,
             size: Math.round(size * 10) / 10,
             depth: Math.round(depth * 100) / 100,
-            alpha: Math.round((0.62 + depth * 0.38) * 100) / 100,
+            // In quarter steps, so skies can share finished clouds (skyClouds.js).
+            far: Math.round((1 - depth) * 4) / 4,
+            alpha: Math.round((0.84 + depth * 0.16) * 100) / 100,
             duration: Math.round(duration),
             // Evenly spaced start points along the crossing, so clouds never bunch up.
             delay: -Math.round(duration * ((i / Math.max(1, count)) + rand() * 0.18) % duration),
@@ -267,7 +281,7 @@ export function skySummary(scene) {
 export function sceneLayoutKey(scene, surface) {
     if (!scene) return '';
     return [
-        surface, scene.condition, scene.intensity, scene.tone, scene.counts?.[surface],
+        surface, scene.day, scene.condition, scene.intensity, scene.tone, scene.counts?.[surface],
         scene.wind?.dir, Math.round((scene.wind?.factor || 1) * 4), scene.rainbow, scene.gusts,
         scene.stars, scene.shootingStars, scene.icicles, scene.fog, scene.lightning
     ].join('|');

@@ -13,10 +13,10 @@ const MID = SIZE / 2;
 const CREST = 300;
 
 const PALETTES = {
-    teamwork: { top: '#fbf8ff', mid: '#e4d8ff', bot: '#b294f8', belly: '#8660ea', heart: '#f3edff', rim: 'rgba(124, 58, 237, 0.75)', glint: '#ffffff', halo: 'rgba(167, 139, 250, 0.75)' },
-    creativity: { top: '#fff7fb', mid: '#ffd9ec', bot: '#fa94c8', belly: '#ea58a5', heart: '#ffeef7', rim: 'rgba(219, 39, 119, 0.7)', glint: '#fde047', halo: 'rgba(249, 168, 212, 0.8)' },
-    respect: { top: '#f5fffa', mid: '#cff7e4', bot: '#78d9ae', belly: '#36b681', heart: '#ebfdf5', rim: 'rgba(5, 150, 105, 0.7)', glint: '#ffffff', halo: 'rgba(110, 231, 183, 0.8)' },
-    focus: { top: '#fffdf4', mid: '#ffeabb', bot: '#ffb84d', belly: '#f08a24', heart: '#fff8e6', rim: 'rgba(217, 119, 6, 0.75)', glint: '#ffffff', halo: 'rgba(252, 211, 77, 0.8)' }
+    teamwork: { top: '#fbf8ff', mid: '#e4d8ff', bot: '#b294f8', belly: '#8660ea', heart: '#f3edff', pearl: '#ffd3f4', glint: '#ffffff', halo: 'rgba(167, 139, 250, 0.75)' },
+    creativity: { top: '#fff7fb', mid: '#ffd9ec', bot: '#fa94c8', belly: '#ea58a5', heart: '#ffeef7', pearl: '#ffe0b8', glint: '#fde047', halo: 'rgba(249, 168, 212, 0.8)' },
+    respect: { top: '#f5fffa', mid: '#cff7e4', bot: '#78d9ae', belly: '#36b681', heart: '#ebfdf5', pearl: '#e6ffb8', glint: '#ffffff', halo: 'rgba(110, 231, 183, 0.8)' },
+    focus: { top: '#fffdf4', mid: '#ffeabb', bot: '#ffb84d', belly: '#f08a24', heart: '#fff8e6', pearl: '#ffc4a0', glint: '#ffffff', halo: 'rgba(252, 211, 77, 0.8)' }
 };
 
 // ───────────── The four rings ─────────────
@@ -194,8 +194,7 @@ function tint(cloudEl, virtue, timing, peak) {
     const copy = document.createElement('div');
     copy.className = 'aw-cloud__tint';
     for (const [name, value] of Object.entries(PALETTES[virtue])) copy.style.setProperty(`--awc-${name}`, value);
-    // Only the ids change: the colour variables must stay --awc-*.
-    copy.innerHTML = art.outerHTML.replace(/(id="|#)awc-/g, '$1awcv-');
+    copy.innerHTML = art.outerHTML;
     art.after(copy);
     const anim = copy.animate(fade(peak), { ...timing, fill: 'both' });
     anim.onfinish = () => copy.remove();

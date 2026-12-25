@@ -118,10 +118,7 @@ header.header-night {
         --wx-zenith var(--gcq-dusk) ease-in-out,
         --wx-horizon var(--gcq-dusk) ease-in-out,
         --wx-glow var(--gcq-dusk) ease-in-out,
-        --wx-cloud-shade var(--gcq-dusk) ease-in-out,
-        --wx-cloud-body var(--gcq-dusk) ease-in-out,
         --wx-cloud-lit var(--gcq-dusk) ease-in-out,
-        --wx-cloud-glint var(--gcq-dusk) ease-in-out,
         --wx-cloud-alpha var(--gcq-dusk) ease-in-out,
         --wx-card-ink var(--gcq-dusk) ease-in-out,
         --gcq-hdr-pill-1 var(--gcq-dusk) ease-in-out,
@@ -158,8 +155,7 @@ html.is-nightfall .gcq-sky-header :is(.gcq-header-pill, .gcq-hbtn, .gcq-hico) { 
 .gcq-drape__cord,
 .gcq-drape__lining,
 .gcq-drape__shade { transition: stroke var(--gcq-dusk) ease-in-out, fill var(--gcq-dusk) ease-in-out, fill-opacity var(--gcq-dusk) ease-in-out; }
-.gcq-horizon::before,
-.gcq-horizon::after { transition: opacity var(--gcq-dusk) ease-in-out; }
+.gcq-horizon__row { transition: opacity var(--gcq-dusk) ease-in-out; }
 html.is-nightfall .gcq-swash { transition: filter var(--gcq-dusk) ease-in-out; }
 
 /* The last (or first) sunlight passes once through the two pills, left to right, as they turn. */
@@ -216,8 +212,7 @@ html.is-nightfall body { transition: --gcq-dusk-1 var(--gcq-dusk) ease-in-out, -
 .hr-art,
 .hr-wisp,
 .hv-sails,
-.hv-smoke,
-.wx-cloud__clay { transition: filter var(--gcq-dusk) ease-in-out; }
+.hv-smoke { transition: filter var(--gcq-dusk) ease-in-out; }
 html.is-nightfall .hv-pic { transition-duration: var(--gcq-dusk); }
 html.is-nightfall .hv :is(.hv-weather, .hv-clear) {
     transition: --pane-1 var(--gcq-dusk) ease-in-out, --pane-2 var(--gcq-dusk) ease-in-out, box-shadow var(--gcq-dusk) ease-in-out,
@@ -275,7 +270,7 @@ html.is-nightfall .m-header__clouds { transition: opacity var(--gcq-dusk) ease-i
 @property --awc-bot { syntax: '<color>'; inherits: true; initial-value: transparent; }
 @property --awc-belly { syntax: '<color>'; inherits: true; initial-value: transparent; }
 @property --awc-heart { syntax: '<color>'; inherits: true; initial-value: transparent; }
-@property --awc-rim { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --awc-pearl { syntax: '<color>'; inherits: true; initial-value: transparent; }
 @property --awc-shadow { syntax: '<color>'; inherits: true; initial-value: transparent; }
 @property --awc-glint { syntax: '<color>'; inherits: true; initial-value: transparent; }
 html.is-nightfall .aw-card {
@@ -286,7 +281,7 @@ html.is-nightfall .aw-card {
         --awc-bot 6.8s steps(8) var(--turn, 0s),
         --awc-belly 6.8s steps(8) var(--turn, 0s),
         --awc-heart 6.8s steps(8) var(--turn, 0s),
-        --awc-rim 6.8s steps(8) var(--turn, 0s),
+        --awc-pearl 6.8s steps(8) var(--turn, 0s),
         --awc-shadow 6.8s steps(8) var(--turn, 0s),
         --awc-glint 6.8s steps(8) var(--turn, 0s);
 }

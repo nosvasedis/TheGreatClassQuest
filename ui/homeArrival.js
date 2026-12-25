@@ -20,6 +20,9 @@ const SPRING = 'cubic-bezier(.3, 1.45, .5, 1)';
 const WAKING = 'is-lumi-waking';
 /** On <html> while Home still waits for Lumi to settle. */
 const HOLDS = 'is-lumi-on-her-way';
+/** ...and while her light crosses it: a redraw then would blink, so it waits (features/homeTurn.js#homeOpening). */
+const CROSSES = 'is-lumi-crossing';
+const LAST_PIECE_MS = 850;
 // The header: what the edge of the light itself uncovers, and what opens as it passes.
 const HEADER_DRAWN = '.gcq-title-wrap > h1, .gcq-swash, .gcq-header-trim';
 const HEADER_PIECES = '.gcq-quote, .gcq-header-date .gcq-glyph-cell, .gcq-twinkle, .gcq-header-controls, .gcq-header-controls > *, .gcq-time-halo, .gcq-header-time .gcq-glyph-cell, .gcq-sunarc';
@@ -63,6 +66,7 @@ export function wakeHome({ star, lands, lite = false, header = true }) {
     const high = window.innerHeight;
     const began = performance.now();
     const known = new Set();
+    const woken = new WeakSet();
 
     html.classList.add(WAKING, HOLDS);
     const light = document.createElement('div');
@@ -89,6 +93,7 @@ export function wakeHome({ star, lands, lite = false, header = true }) {
         const places = els.map((el) => ({ el, box: el.getBoundingClientRect(), placed: getComputedStyle(el).translate !== 'none' }))
             .filter(({ box }) => box.width && box.top < high && box.bottom > 0);
         places.forEach(({ el, box, placed }) => {
+            woken.add(el);
             const name = nameOf(el, box);
             const again = known.has(name);
             known.add(name);
@@ -148,18 +153,13 @@ export function wakeHome({ star, lands, lite = false, header = true }) {
     }
     document.body.append(light);
 
-    // Home is drawn again as the school's data comes in: what is new waits for her too.
-    const root = page.parentElement;
-    const watch = new MutationObserver((changes) => {
-        const fresh = new Set();
-        changes.forEach(({ addedNodes }) => addedNodes.forEach((n) => {
-            if (n.nodeType !== 1 || !n.isConnected || !n.closest('.hv-page') || n.closest(NOT_WOKEN)) return;
-            const whole = n.closest(ALONE);
-            if (!whole || whole === n) piecesOf(n).forEach((el) => fresh.add(el));
-        }));
-        if (fresh.size) wake([...fresh]);
+    // Home is brought up to date as the school's data comes in: what is new waits for her too, and so does what was
+    // there but folded away (a note that comes out must not stand in the valley before her).
+    const watch = new MutationObserver(() => {
+        const fresh = piecesOf(page).filter((el) => !woken.has(el));
+        if (fresh.length) wake(fresh);
     });
-    watch.observe(root, { childList: true, subtree: true });
+    watch.observe(page, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'data-state'] });
 
     // The phone island includes its own background and selection marker. Raise it as one piece.
     const dock = !header && document.getElementById('m-teacher-dock');
@@ -182,8 +182,12 @@ export function wakeHome({ star, lands, lite = false, header = true }) {
     const settle = () => {
         if (settled) return;
         settled = true;
-        html.classList.remove(HOLDS);
+        html.classList.replace(HOLDS, CROSSES);
         window.dispatchEvent(new Event('gcq:lumi-home'));
+        setTimeout(() => {
+            html.classList.remove(CROSSES);
+            window.dispatchEvent(new Event('gcq:home-open'));
+        }, lands + WAVE_MS - greetingAt + LAST_PIECE_MS);
     };
     const greeting = !header && page.querySelector('.hv-words')?.getBoundingClientRect();
     const greetingAt = greeting ? waveMoment(star, { x: greeting.left + greeting.width / 2, y: greeting.top }, { from: lands, wide, high }) : lands;

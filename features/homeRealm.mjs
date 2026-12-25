@@ -30,7 +30,7 @@ export function realmParty({ stars = 0, goal = 18, portal = null }) {
 
 const furthestOf = (parties) => parties.reduce((best, p) => Math.max(best, p.reach), 0);
 const isleState = (parties) => (parties.some((p) => p.standing.phase === 'sky') ? 'open' : furthestOf(parties) >= 100 ? 'gate' : furthestOf(parties) >= 85 ? 'awake' : 'asleep');
-const pictureHtml = (art, name, cls = '') => `<img class="hr-art${cls}" src="${esc(art(name))}" alt="" draggable="false" decoding="async">`;
+const pictureHtml = (art, name, cls = '') => `<img class="hr-art${cls}" src="${esc(art(name))}" alt="" draggable="false" decoding="sync">`;
 
 /**
  * The far distance, for the sky behind the painted land, so mountains and castle stand in front of it.
@@ -45,8 +45,8 @@ export function farRealmHtml({ parties = [], shining = 0 } = {}, { view = 'wide'
     return `<div class="hv-box hr-heavens" aria-hidden="true" data-hr-heavens="${isle}-${lit}-${shown}" data-view="${view}" data-isle="${isle}">
         ${stars ? `<span class="hr-stars">${stars}</span>` : ''}
         ${sky.stones.map((p, i) => `<i class="hr-stone${lit > i ? ' is-lit' : ''}" style="${spot(p)};--s:${1 - i * 0.12}"></i>`).join('')}
-        <span class="hr-palace" style="${spot(sky.palace)}">${pictureHtml(art, 'palace')}<img class="hr-wisp" src="${esc(art('cloud'))}" alt="" draggable="false" decoding="async"></span>
-        <span class="hr-far-isle" style="${spot(sky.isle)}"><span class="hr-isle__body">${pictureHtml(art, 'isle')}<img class="hr-isle__swirl" src="${awake ? PORTAL_SWIRL.open : PORTAL_SWIRL.veiled}" alt="" draggable="false" decoding="async"></span></span>
+        <span class="hr-palace" style="${spot(sky.palace)}">${pictureHtml(art, 'palace')}<img class="hr-wisp" src="${esc(art('cloud'))}" alt="" draggable="false" decoding="sync"></span>
+        <span class="hr-far-isle" style="${spot(sky.isle)}"><span class="hr-isle__body">${pictureHtml(art, 'isle')}<img class="hr-isle__swirl" src="${awake ? PORTAL_SWIRL.open : PORTAL_SWIRL.veiled}" alt="" draggable="false" decoding="sync"></span></span>
     </div>`;
 }
 

@@ -33,7 +33,9 @@
     100% { opacity: 0; transform: scale(1.15); }
 }
 html.is-lumi-waking .hv.is-greeting-await :is(.hv-sign, .hv-heroes .home-party__hero, .hv-road, .hv-weather) { opacity: 1; }
-html.is-lumi-waking .hv.hv.is-greeting-intro :is(.hv-sign, .hv-heroes .home-party__avatar, .hv-road, .hv-weather) { animation: none; }
+/* `is-lumi-lit` comes and goes with the entrance itself, so nothing can start a second time at its end. Her light is
+   the only one that crosses the valley: the greeting's own sheen stays away. */
+.hv.hv.is-lumi-lit.is-greeting-intro :is(.hv-sign, .hv-heroes .home-party__avatar, .hv-road, .hv-weather, .greeting-glint__band) { animation: none; }
 /* The valley is already standing where the loading screen left it: it must not step closer once more. */
 .hv.hv.is-from-story.is-greeting-intro .hv-land { animation: none; }
 

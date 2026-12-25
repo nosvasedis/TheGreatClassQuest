@@ -2,6 +2,7 @@
 // nobody sees it. It is scenery only: it never follows the pointer and cannot be pressed.
 import '../styles/home_realm.css';
 import { villageRealmHtml, farRealmHtml } from './homeRealm.mjs';
+import { morphChildNodes } from '../utils/domMorph.mjs';
 
 const artUrls = {
     isle: new URL('../assets/home-village/life-isle.avif', import.meta.url).href,
@@ -18,10 +19,13 @@ export const currentRealmHtml = (realm, view = 'wide') => villageRealmHtml(realm
 /** The far distance, to stand behind the land in Home's sky. */
 export const currentFarRealmHtml = (realm, view = 'wide') => farRealmHtml(realm, { view, art: (name) => artUrls[name] });
 
-/** Home's sky stays through every refresh; only its far distance is brought up to date, when it has changed. */
+/** Home's sky stays through every refresh; only its far distance is brought up to date, when it has
+ * changed, and always in place: a picture put there anew would blink. */
 export function syncFarRealm(sky, nextSky) {
     const old = sky.querySelector('[data-hr-heavens]'); const next = nextSky.querySelector('[data-hr-heavens]');
-    if (old && next && old.dataset.hrHeavens !== next.dataset.hrHeavens) old.replaceWith(next.cloneNode(true));
+    if (!old || !next || old.dataset.hrHeavens === next.dataset.hrHeavens) return;
+    Object.assign(old.dataset, next.dataset);
+    morphChildNodes(old, next.cloneNode(true));
 }
 
 /** Classes this file adds to what Home draws: a live refresh leaves them. */

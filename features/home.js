@@ -23,7 +23,7 @@ import { dayTaleHtml } from './homeTale.mjs';
 import { schoolCardsHtml, classCardsHtml, wakeCards } from './homeCards.js';
 import { noteHtml } from './homeNotes.mjs';
 import { charmHtml } from './homeCharms.mjs';
-import { canTurnHome, glide, turnHome } from './homeTurn.js';
+import { canTurnHome, glide, glideCamera, homeOpening, turnHome, TURN_SCRIPT_CLASSES } from './homeTurn.js';
 import { currentLandHtml, currentCardLandHtml, syncVillage, wakeVillage } from './homeScene.js';
 import { wakeDiaryText } from '../ui/diaryPageLive.js';
 import { writeQuoteWithQuill } from '../ui/quoteWriter.js';
@@ -290,10 +290,19 @@ function warmPortalAtRest() {
 let homeTurning = false;
 let homeRefreshWaiting = false;
 
+/** And while Lumi's light opens Home after loading, they wait until it has passed. */
+let waitsForLight = false;
+function refreshWhenOpen() {
+    if (waitsForLight) return;
+    waitsForLight = true;
+    window.addEventListener('gcq:home-open', () => { waitsForLight = false; renderHomeTab(); }, { once: true });
+}
+
 async function executeRenderHome() {
     const container = document.getElementById('home-dashboard-container');
     if (!container) return;
     if (homeTurning) { homeRefreshWaiting = true; return; }
+    if (homeOpening() === 'light') { refreshWhenOpen(); return; }
 
     // --- CONTEXT ---
     const activeClassId = state.get('globalSelectedClassId');
@@ -349,7 +358,10 @@ async function executeRenderHome() {
     homeEntrancePending = false;
     const fragment = homeDashboardFragment(contentHtml);
     const wrapper = container.firstElementChild;
-    if (!isViewChange && !entrance && wrapper?.querySelector('.horizons-grid')) {
+    // Behind the loading screen, and until Lumi has settled, whatever comes in is put in place: a new drawing would blink in the open valley.
+    const unseen = homeOpening() === 'dark' && canTurnHome(wrapper?.querySelector('.hv-page'));
+    if (unseen || (!isViewChange && !entrance && wrapper?.querySelector('.horizons-grid'))) {
+        if (unseen && isViewChange) glideCamera(wrapper.querySelector('.greeting-panel'));
         patchHomeDashboard(wrapper, fragment, theme);
     } else if (!entrance && canTurnHome(wrapper?.querySelector('.hv-page'))) {
         homeTurning = true;
@@ -402,7 +414,7 @@ async function executeRenderHome() {
 }
 
 /** Classes Home's scripts add for a while (an unfolded Chronicle page, its ink bloom): a patch keeps them. */
-const HOME_SCRIPT_CLASSES = ['is-open', 'has-open', 'is-inking', 'date-pill--quest-tone-shift', 'date-pill--quest-exit', ...GREETING_SCRIPT_CLASSES, ...REALM_SCRIPT_CLASSES];
+const HOME_SCRIPT_CLASSES = ['is-open', 'has-open', 'is-inking', 'date-pill--quest-tone-shift', 'date-pill--quest-exit', ...GREETING_SCRIPT_CLASSES, ...REALM_SCRIPT_CLASSES, ...TURN_SCRIPT_CLASSES];
 
 function hashMarkup(text) {
     let h = 0;

@@ -11,6 +11,7 @@ import { getAwardLogMonthlyStarCredit, STAR_MANAGER_SOURCE } from './awardLogRea
 import {
     buildArchiveMonthEntry,
     collectArchiveCrossings,
+    keepCeremonyResults,
     listArchiveLostLessons,
     resolveArchiveHeroStars,
     sumArchiveLogStarsByStudent
@@ -40,7 +41,7 @@ export const schoolReads = Object.freeze({
     async questHistory() {
         return yearRows('quest_history');
     },
-    /** What the Ceremonies of the Month locked for that month. */
+    /** What the Ceremonies of the Month announced for that month. */
     async ceremonies(monthKey) {
         const { db, query, collection, where, getDocs } = await import('../firebase.js');
         const { PUBLIC_DATA_PATH } = await import('../utils/tenant.mjs');
@@ -58,18 +59,25 @@ async function yearRows(name, more = null) {
     return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
-/** What each class's locked ceremony said of it: its goal, stars and place, by class id. */
-export function readCeremonyResults(snapshots = [], yearKey = '') {
-    const results = new Map();
-    snapshots.forEach((data) => {
-        if (!['locked', 'completed'].includes(data?.status)) return;
-        if (data.schoolYearKey && data.schoolYearKey !== yearKey) return;
-        (Array.isArray(data.classResults) ? data.classResults : []).forEach((row) => {
-            const goal = Number(row?.goal);
-            if (row?.id && goal > 0 && !results.has(row.id)) results.set(row.id, { goal, score: Number(row.score) || 0, rank: Number(row.rank) || 0 });
+const timeOf = (at) => (typeof at?.toMillis === 'function' ? at.toMillis() : at?.seconds ? at.seconds * 1000 : at ? new Date(at).getTime() : NaN);
+
+/**
+ * The standings the Ceremonies of the Month announced, by league. Every class of a league holds its own
+ * ceremony; the first one held is the league's result, so its places always fit together. The
+ * youngest leagues' Growth Festival announces no places or goals, so it has no standings here.
+ */
+export function readCeremonyTables(snapshots = [], yearKey = '') {
+    const tables = new Map();
+    const heldAt = (data) => { const at = timeOf(data.lockedAt); return Number.isFinite(at) ? at : Infinity; };
+    snapshots
+        .filter((data) => ['locked', 'completed'].includes(data?.status) && (!data.schoolYearKey || data.schoolYearKey === yearKey) && data.mode !== 'growth_festival' && data.questLeague)
+        .sort((a, b) => (heldAt(a) === heldAt(b) ? 0 : heldAt(a) - heldAt(b)))
+        .forEach((data) => {
+            const rows = (Array.isArray(data.classResults) ? data.classResults : []).filter((row) => row?.id);
+            const whole = rows.length > 0 && rows.every((row) => Number(row.rank) > 0) && rows.some((row) => Number(row.goal) > 0);
+            if (whole && !tables.has(data.questLeague)) tables.set(data.questLeague, rows);
         });
-    });
-    return results;
+    return tables;
 }
 
 /** Classes and heroes that did not exist yet by the end of that month are left out of it. */
@@ -114,7 +122,8 @@ export function createArchiveReader({ reads = schoolReads, patience = PATIENCE_M
         ]);
         const missing = [];
         if (!monthLogs || !managerLogs || !totals) missing.push('stars');
-        if (!questHistory || !ceremonies) missing.push('goals');
+        if (!questHistory) missing.push('goals');
+        if (!ceremonies) missing.push('ceremony');
 
         const [y, m] = monthKey.split('-').map(Number);
         const monthStart = new Date(y, m - 1, 1);
@@ -125,7 +134,8 @@ export function createArchiveReader({ reads = schoolReads, patience = PATIENCE_M
         const scoresById = new Map((state.get('allStudentScores') || []).map((s) => [s.id, s]));
         const logTotals = sumArchiveLogStarsByStudent([...(monthLogs || []), ...(managerLogs || [])], monthKey, getAwardLogMonthlyStarCredit);
         const crossings = collectArchiveCrossings(allClasses, questHistory || []);
-        const told = readCeremonyResults(ceremonies || [], state.getActiveSchoolYearKey());
+        const tables = readCeremonyTables(ceremonies || [], state.getActiveSchoolYearKey());
+        const toldGoals = new Map([...tables.values()].flat().map((row) => [row.id, Number(row.goal) || 0]));
         const rosters = new Map();
         (state.get('allStudents') || []).forEach((student) => {
             if (!existedBy(student, monthEnd)) return;
@@ -141,7 +151,6 @@ export function createArchiveReader({ reads = schoolReads, patience = PATIENCE_M
                     studentId: s.id, monthKey, history: totals || {}, score: scoresById.get(s.id), logTotals
                 }).stars, 0);
                 const lessons = utils.getMonthlyLessonBalanceForDate(c, ranges, overrides, monthStart);
-                const ceremony = told.get(c.id) || null;
                 return {
                     ...c,
                     ...buildArchiveMonthEntry({
@@ -149,9 +158,8 @@ export function createArchiveReader({ reads = schoolReads, patience = PATIENCE_M
                         classBonus: Number(c.teamQuestBonuses?.[monthKey]) || 0,
                         goal: utils.calculateMonthlyClassGoalForDate(c, roster.length, ranges, overrides, monthStart, crossings),
                         crossing: crossings.find((row) => row.classId === c.id && row.monthKey === monthKey) || null,
-                        lockedGoal: ceremony?.goal || 0
+                        lockedGoal: toldGoals.get(c.id) || 0
                     }),
-                    ceremony,
                     heroes: roster.length,
                     daysLost: lessons.lost,
                     lessonsScheduled: lessons.scheduled,
@@ -163,7 +171,8 @@ export function createArchiveReader({ reads = schoolReads, patience = PATIENCE_M
             });
             if (entries.length) byLeague.set(league, utils.assignUniqueTeamQuestRanks(entries));
         }
-        return { monthKey, byLeague, missing };
+        // What the ceremony announced stays the class's result, whatever changed in the school since.
+        return { monthKey, byLeague: keepCeremonyResults(byLeague, tables, { leagues: questLeagues, compare: !missing.length }), missing };
     }
 
     return {

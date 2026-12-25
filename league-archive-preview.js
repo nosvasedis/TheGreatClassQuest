@@ -73,7 +73,16 @@ const read = async (rows, kind) => {
     if (fail === kind) throw new Error('Made-up failure');
     return rows;
 };
-const ceremony = (monthKey) => [{ status: 'completed', schoolYearKey: yearKey, monthKey, classResults: classes.filter((c) => c.id === 'c4' && monthKey === monthKeyOf(2)).map((c) => ({ id: c.id, goal: 180, score: 88, rank: 4 })) }];
+// November was announced before some stars were put right: the archive keeps what the ceremony said.
+const ANNOUNCED = [['c2', 276, 234], ['c1', 217, 197], ['c0', 268, 245], ['c4', 98, 180], ['c3', 77, 142], ['c5', 0, 123]];
+const ceremony = (monthKey) => (monthKey === monthKeyOf(2) ? [{
+    status: 'completed', schoolYearKey: yearKey, monthKey, questLeague: 'Junior B', mode: 'classic_arena',
+    classResults: ANNOUNCED.map(([id, score, goal], i) => {
+        const c = classes.find((item) => item.id === id);
+        const teamBonus = c.teamQuestBonuses[monthKey] || 0;
+        return { id, name: c.name, logo: c.logo, score, goal, rank: i + 1, crossed: id === 'c2', studentStars: score - (score ? teamBonus : 0), teamBonus: score ? teamBonus : 0, studentCount: students.filter((s) => s.classId === id).length };
+    })
+}] : []);
 const reads = {
     monthLogs: () => read([], 'stars'),
     managerLogs: () => read([], 'manager'),

@@ -19,7 +19,8 @@ import {
     listArchiveClosures,
     describeArchiveGoal,
     compareArchiveMonths,
-    describeCeremonyDifference,
+    describeLaterCorrection,
+    keepCeremonyResults,
     summarizeArchiveMonth,
     foldArchiveText
 } from '../features/leagueArchiveCore.mjs';
@@ -203,11 +204,29 @@ test('a class is compared with its own month before, when it raced both', () => 
     assert.equal(compareArchiveMonths(now, null), null);
 });
 
-test('the ceremony is mentioned only when it told the month differently', () => {
-    const entry = { totalStars: 90, rank: 2, ceremony: { score: 90, rank: 2, goal: 100 } };
-    assert.equal(describeCeremonyDifference(entry), null);
-    assert.equal(describeCeremonyDifference({ ...entry, ceremony: null }), null);
-    assert.deepEqual(describeCeremonyDifference({ ...entry, rank: 1 }), { stars: 90, rank: 2, starsDiffer: false, rankDiffers: true });
+test('what the ceremony announced stays the result, and later corrections are only told', () => {
+    const now = (id, rank, totalStars, more = {}) => ({ id, rank, name: id, questLevel: 'A', totalStars, diamondGoal: 100, progress: totalStars, heroStars: totalStars, classBonus: 0, heroes: 9, historicalLevel: 0, isQuestComplete: false, ...more });
+    const recounted = new Map([
+        ['A', [now('owls', 1, 95), now('foxes', 2, 90), now('newcomers', 3, 20)]],
+        ['B', [now('movers', 1, 50, { questLevel: 'B' }), now('bees', 2, 10, { questLevel: 'B' })]]
+    ]);
+    const row = (id, rank, score, more = {}) => ({ id, name: id, rank, score, goal: 100, crossed: false, studentStars: score, teamBonus: 0, studentCount: 10, level: 2, ...more });
+    const tables = new Map([['A', [row('gone', 4, 5), row('movers', 3, 40), row('owls', 2, 80), row('foxes', 1, 90)]]]);
+    const month = keepCeremonyResults(recounted, tables, { leagues: ['A', 'B'] });
+    const a = month.get('A');
+    assert.deepEqual(a.map((e) => [e.id, e.rank, e.totalStars]), [['foxes', 1, 90], ['owls', 2, 80], ['movers', 3, 40], ['gone', 4, 5], ['newcomers', 5, 20]]);
+    assert.equal(a[1].heroes, 10);
+    assert.equal(a[1].historicalLevel, 1);
+    assert.deepEqual(describeLaterCorrection(a[1]), { stars: 95, rank: 1, starsDiffer: true, rankDiffers: true });
+    assert.deepEqual(describeLaterCorrection(a[2]), { stars: 50, rank: null, starsDiffer: true, rankDiffers: false });
+    assert.equal(describeLaterCorrection(a[3]), null, 'a class that is gone has nothing to compare');
+    assert.equal(describeLaterCorrection(a[4]), null);
+    assert.deepEqual(month.get('B').map((e) => [e.id, e.rank]), [['bees', 1]], 'a class is told in one league only');
+    // The newcomers have more stars than the class above them: no star was missing.
+    assert.equal(describeArchiveGaps(a).get('newcomers'), null);
+    // Records that could not be read say nothing about corrections.
+    assert.equal(describeLaterCorrection(keepCeremonyResults(recounted, tables, { compare: false }).get('A')[1]), null);
+    assert.equal(keepCeremonyResults(recounted, new Map()), recounted);
 });
 
 test('the search does not mind accents or capitals', () => {

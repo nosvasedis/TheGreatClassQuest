@@ -6,7 +6,7 @@ import { escapeHtml as esc } from '../../utils/html.mjs';
 import { getQuestLeagueDefinition } from '../../constants.js';
 import {
     BEYOND_MARKS, QUEST_ROAD_STOPS, compareArchiveMonths, describeArchiveGaps, describeArchiveGoal, describeArchiveSky, describeArchiveStretch,
-    describeCeremonyDifference, describeChampionLine, formatArchiveStars, getArchiveTrackMax, getArchiveTrackPosition, summarizeArchiveLeague, summarizeArchiveMonth
+    describeChampionLine, describeLaterCorrection, formatArchiveStars, getArchiveTrackMax, getArchiveTrackPosition, summarizeArchiveLeague, summarizeArchiveMonth
 } from '../../features/leagueArchiveCore.mjs';
 import { archiveIcon as icon, leagueIconName } from '../../features/questArt/archiveIcons.mjs';
 import { PORTAL_SWIRL, REALM_CRESTS, TOKEN_HOLES, TOKEN_RIMS } from '../../features/questArt/questCrests.mjs';
@@ -252,14 +252,15 @@ export function rowHtml(entry, { gap, trackMax, mine, showLeague = false, monthK
 export function taleHtml(entry, { gap, sky = describeArchiveSky(entry.progress, entry.isQuestComplete, entry.totalStars, entry.diamondGoal), monthKey }) {
     const level = entry.historicalLevel + 1;
     const line = (sign, title, text, more = '') => `<li${more}>${icon(sign)}<span><b>${title}</b> ${text}</span></li>`;
+    const known = entry.heroStars !== null && entry.classBonus !== null && entry.heroes !== null;
     const gifts = Math.round(entry.classBonus * 4) / 4;
-    const crossedExtra = Math.max(0, entry.totalStars - Math.max(0, entry.heroStars + entry.classBonus));
-    const stars = [
+    const crossedExtra = !known ? 0 : Math.max(0, entry.totalStars - Math.max(0, entry.heroStars + entry.classBonus));
+    const stars = !known ? 'As announced at the ceremony' : [
         `${formatArchiveStars(entry.heroStars)}★ by ${entry.heroes} ${entry.heroes === 1 ? 'hero' : 'heroes'}`,
         gifts > 0 ? `and ${formatArchiveStars(gifts)}★ from Team Quest gifts (${TEAM_GIFTS})` : gifts < 0 ? `minus ${formatArchiveStars(-gifts)}★ from a Wheel setback` : ''
     ].filter(Boolean).join(' ');
     const lost = entry.lostLessons || [];
-    const told = describeCeremonyDifference(entry);
+    const later = describeLaterCorrection(entry);
     const lessons = entry.lessonsScheduled > 0
         ? `${entry.lessonsRan} of ${entry.lessonsScheduled} ran.${lost.length ? ` Lost: ${lost.map((l) => `${esc(dayLabel(l.day))} (${esc(l.why)})`).join(', ')}.` : ''}${lost.length > entry.daysLost ? ' Make-up lessons gave some back.' : ''}`
         : '';
@@ -270,7 +271,7 @@ export function taleHtml(entry, { gap, sky = describeArchiveSky(entry.progress, 
         ${gap ? line('chase', 'The race.', gap.level ? `Side by side with ${esc(gap.name)}.` : `${gap.starsToCatch}★ more would have caught ${esc(gap.name)}.`) : ''}
         ${entry.isQuestComplete ? line('portal', 'The Portal.', `It opened, and the class rose to Quest Level ${level + 1}.`) : ''}
         ${sky.inSky && sky.next && !sky.palace ? line('sky', 'The Crystal Sky.', `${sky.next.starsShort}★ short of ${esc(sky.next.label.replace(/^The /, 'the '))}.`) : ''}
-        ${told ? line('bell', 'At the ceremony.', `${told.rank ? `It was told as ${ordinal(told.rank)} with ` : 'It was told with '}${formatArchiveStars(told.stars)}★. Stars put right later, or heroes who changed class, moved it since.`) : ''}
+        ${entry.announced ? line('bell', 'The ceremony.', `This is the result announced that day.${later ? ` Today’s records count ${formatArchiveStars(later.stars)}★${later.rankDiffers ? `, which would be ${ordinal(later.rank)}` : ''}: stars were put right, or a hero changed class, since then.` : ''}`) : ''}
         <li class="la-tale__before" data-la-before></li>
     </ul>`;
 }
@@ -324,5 +325,10 @@ export function foundHtml(leagueMap, hits, { query, league, mine, monthKey, open
 
 export const messageHtml = (sign, title, text, action = '') => `<div class="la-empty">${icon(sign)}<h3>${title}</h3><p>${text}</p>${action}</div>`;
 export const retryHtml = () => `<button type="button" class="la-pill" data-la-retry>${icon('again')}<span>Try again</span></button>`;
-export const missingHtml = (missing) => `<div class="la-warn" role="status">${icon('warn')}<span>${missing.includes('stars') ? 'Some of this month’s stars could not be read, so the numbers may be low.' : 'Some of this month’s goals could not be read, so the percentages may be a little off.'}</span>${retryHtml()}</div>`;
+function missingText(missing) {
+    if (missing.includes('stars')) return 'Some of this month’s stars could not be read, so the numbers may be low.';
+    if (missing.includes('ceremony')) return 'The ceremony’s results could not be read, so places and stars may differ from what was announced.';
+    return 'Some of this month’s goals could not be read, so the percentages may be a little off.';
+}
+export const missingHtml = (missing) => `<div class="la-warn" role="status">${icon('warn')}<span>${esc(missingText(missing))}</span>${retryHtml()}</div>`;
 export const loadingHtml = (monthKey) => `<div class="la-loading" role="status"><p>Unrolling ${esc(monthName(monthKey))}…</p>${'<span class="la-ghost"></span>'.repeat(4)}</div>`;

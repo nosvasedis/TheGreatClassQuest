@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import * as state from '../state.js';
-import { createArchiveReader, readCeremonyResults } from '../features/leagueArchiveReader.js';
+import { createArchiveReader, readCeremonyTables } from '../features/leagueArchiveReader.js';
 
 const YEAR = '2026-2027';
 const cls = { id: 'c1', name: 'Owls', questLevel: 'Junior B', scheduleDays: ['1', '3'], difficultyLevel: 0, teamQuestBonuses: { '2026-10': 10 } };
@@ -60,13 +60,28 @@ test('a read that never answers does not hold the page, and a failed yearly read
     assert.equal(asked, 2, 'the year is read once it could be read');
 });
 
-test('only locked or finished ceremonies of this school year count, the first one told', () => {
-    const row = (goal, rank) => [{ id: 'c1', goal, rank, score: 30 }];
-    const results = readCeremonyResults([
-        { status: 'draft', classResults: row(10, 5) },
-        { status: 'completed', schoolYearKey: '2025-2026', classResults: row(20, 4) },
-        { status: 'locked', schoolYearKey: YEAR, classResults: row(40, 2) },
-        { status: 'completed', schoolYearKey: YEAR, classResults: row(50, 3) }
+test('the first ceremony held in a league gives its standings, and only real ones count', () => {
+    const rows = (rank) => [{ id: 'c1', goal: 40, rank, score: 30 }];
+    const at = (seconds) => ({ seconds });
+    const base = { status: 'completed', schoolYearKey: YEAR, questLeague: 'Junior B', mode: 'classic_arena' };
+    const tables = readCeremonyTables([
+        { ...base, status: 'draft', lockedAt: at(1), classResults: rows(5) },
+        { ...base, schoolYearKey: '2025-2026', lockedAt: at(2), classResults: rows(4) },
+        { ...base, lockedAt: at(9), classResults: rows(3) },
+        { ...base, classResults: rows(6) },
+        { ...base, status: 'locked', lockedAt: at(5), classResults: rows(2) },
+        { ...base, lockedAt: at(3), classResults: [{ id: 'c1', score: 30 }] },
+        { ...base, questLeague: 'Pre-Junior', mode: 'growth_festival', lockedAt: at(3), classResults: rows(1) }
     ], YEAR);
-    assert.deepEqual(results.get('c1'), { goal: 40, score: 30, rank: 2 });
+    assert.deepEqual([...tables].map(([league, [row]]) => [league, row.rank]), [['Junior B', 2]]);
+});
+
+test('an old month keeps what its ceremony announced', async (t) => {
+    const told = [{ status: 'completed', schoolYearKey: YEAR, questLeague: 'Junior B', mode: 'classic_arena', classResults: [{ id: 'c1', name: 'Owls', goal: 40, score: 28, rank: 1, crossed: false, studentStars: 18, teamBonus: 10, studentCount: 3 }] }];
+    const [entry] = (await createArchiveReader({ reads: reads({ ceremonies: async () => told }) }).month('2026-10')).byLeague.get('Junior B');
+    assert.deepEqual([entry.totalStars, entry.diamondGoal, entry.progress, entry.heroes], [28, 40, 70, 3]);
+    assert.equal(entry.recount.stars, 34);
+    quiet(t);
+    const unread = await createArchiveReader({ reads: reads({ ceremonies: async () => { throw new Error('offline'); } }) }).month('2026-10');
+    assert.deepEqual(unread.missing, ['ceremony']);
 });

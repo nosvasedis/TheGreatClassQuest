@@ -70,6 +70,8 @@ export function describeArchiveGaps(entries = []) {
     entries.forEach((entry, index) => {
         const ahead = entries[index - 1];
         if (!ahead) { gaps.set(entry.id, null); return; }
+        // An announced place stands even where the numbers alone would put it higher: no stars were missing.
+        if (!isLevel(entry, ahead) && num(entry.progress) > num(ahead.progress)) { gaps.set(entry.id, null); return; }
         const starsToCatch = starsToReachPercent(entry.totalStars, entry.diamondGoal, num(ahead.progress));
         gaps.set(entry.id, { id: ahead.id, name: ahead.name || 'Class', starsToCatch: Math.max(1, starsToCatch), level: isLevel(entry, ahead) });
     });
@@ -103,6 +105,7 @@ export function describeChampionLine(summary) {
     const { champion, runnerUp, margin } = summary;
     if (!runnerUp) return `${champion.name} raced the road alone`;
     if (isLevel(champion, runnerUp)) return `Side by side at the line with ${runnerUp.name}`;
+    if (num(runnerUp.progress) > num(champion.progress)) return `Announced first, ahead of ${runnerUp.name}`;
     if (margin <= 2) return `A photo finish: ${runnerUp.name} was only ${margin}★ behind`;
     return `Planted the flag ${margin}★ ahead of ${runnerUp.name}`;
 }
@@ -328,7 +331,7 @@ const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one :
  */
 export function describeArchiveGoal(entry = {}, { june = false } = {}) {
     if (entry.goalSource === 'crossing') return 'The goal it filled to open the Portal.';
-    if (entry.goalSource === 'ceremony') return 'The goal kept by the Ceremony of the Month.';
+    if (entry.goalSource === 'ceremony') return 'The goal announced at the Ceremony of the Month.';
     const base = `${plural(num(entry.heroes), 'hero', 'heroes')} at Quest Level ${num(entry.historicalLevel) + 1}`;
     if (june) return `${base}. June asks every class for half.`;
     const share = num(entry.goalModifier);
@@ -358,17 +361,75 @@ export function compareArchiveMonths(entry, before) {
     };
 }
 
+/** One class as the ceremony announced it. `now`: the same class worked out from today's records, if it is still here. */
+function toldEntry(row, now, league) {
+    const kept = (value, fallback) => (Number.isFinite(value) ? value : fallback);
+    const goal = num(row.goal) > 0 ? num(row.goal) : num(now?.diamondGoal);
+    const stars = Math.max(0, num(row.score));
+    const crossed = typeof row.crossed === 'boolean' ? row.crossed : Boolean(now?.isQuestComplete);
+    return {
+        daysLost: 0,
+        lessonsScheduled: 0,
+        lessonsRan: 0,
+        lostLessons: [],
+        ...now,
+        id: row.id,
+        name: now?.name || row.name || row.className || 'Class',
+        logo: now?.logo || row.logo || '',
+        questLevel: league,
+        rank: num(row.rank),
+        totalStars: stars,
+        diamondGoal: goal,
+        progress: goal > 0 ? (stars / goal) * 100 : 0,
+        isQuestComplete: crossed,
+        goalSource: crossed ? 'crossing' : 'ceremony',
+        // Null when that ceremony did not keep it: then the story does not guess.
+        heroStars: kept(row.studentStars, null),
+        classBonus: kept(row.teamBonus, null),
+        heroes: kept(row.studentCount, null),
+        historicalLevel: num(row.level) > 0 ? num(row.level) - 1 : num(now?.historicalLevel),
+        announced: true
+    };
+}
+
 /**
- * How the Ceremony of the Month told this class's month, when that differs from the archive (stars
- * put right afterwards, a hero who changed class). Null when they agree or there was no ceremony.
+ * The month as its ceremonies announced it. A league that held one keeps those places, stars and
+ * goals, with the classes that stood in it then (also one that has since changed league or closed);
+ * a class the ceremony did not know follows after them. Leagues without one stay as worked out from the records.
+ *   recounted  Map of league to ranked entries, worked out from today's records
+ *   tables     Map of league to the ceremony's rows
+ *   compare    false when some records could not be read: then nothing is said about later corrections
  */
-export function describeCeremonyDifference(entry) {
-    const told = entry?.ceremony;
-    if (!told || !(num(told.score) > 0)) return null;
-    const starsDiffer = Math.abs(num(told.score) - num(entry.totalStars)) >= 0.25;
-    const rankDiffers = num(told.rank) > 0 && num(told.rank) !== num(entry.rank);
+export function keepCeremonyResults(recounted, tables, { leagues = [...recounted.keys()], compare = true } = {}) {
+    if (!tables.size) return recounted;
+    const today = new Map([...recounted.values()].flat().map((entry) => [entry.id, entry]));
+    const homeOf = new Map([...tables].flatMap(([league, rows]) => rows.map((row) => [row.id, league])));
+    const month = new Map();
+    leagues.forEach((league) => {
+        const others = (recounted.get(league) || []).filter((entry) => !homeOf.has(entry.id));
+        const told = (tables.get(league) || []).filter((row) => homeOf.get(row.id) === league).sort((a, b) => num(a.rank) - num(b.rank)).map((row) => {
+            const now = today.get(row.id);
+            const entry = toldEntry(row, now, league);
+            const recount = compare && now ? { stars: num(now.totalStars), rank: now.questLevel === league ? num(now.rank) : 0 } : null;
+            return { ...entry, recount };
+        });
+        const entries = told.concat(others.map((entry, i) => ({ ...entry, rank: told.length + i + 1 })));
+        if (entries.length) month.set(league, entries);
+    });
+    return month;
+}
+
+/**
+ * What today's records say of a class whose result the ceremony announced, when that differs (stars
+ * put right afterwards, a hero who changed class). Null when they agree or nothing was announced.
+ */
+export function describeLaterCorrection(entry) {
+    const now = entry?.recount;
+    if (!now) return null;
+    const starsDiffer = Math.abs(num(now.stars) - num(entry.totalStars)) >= 0.25;
+    const rankDiffers = num(now.rank) > 0 && num(now.rank) !== num(entry.rank);
     if (!starsDiffer && !rankDiffers) return null;
-    return { stars: num(told.score), rank: num(told.rank) || null, starsDiffer, rankDiffers };
+    return { stars: num(now.stars), rank: num(now.rank) || null, starsDiffer, rankDiffers };
 }
 
 /** The whole month across its leagues, for the notes beside the map. `leagues`: Map of league to ranked entries. */
@@ -385,8 +446,8 @@ export function summarizeArchiveMonth(leagues = new Map()) {
             if (entry.isQuestComplete && num(entry.progress) >= BEYOND_FROM) month.skyward += 1;
             if (!month.furthest || num(entry.progress) > num(month.furthest.progress)) month.furthest = { ...entry, league };
         });
-        if (runners.length < 2) return;
-        const gap = describeArchiveGaps(runners).get(runners[1].id);
+        const gap = runners.length > 1 ? describeArchiveGaps(runners).get(runners[1].id) : null;
+        if (!gap) return;
         const stars = gap.level ? 0 : gap.starsToCatch;
         if (!month.closest || stars < month.closest.stars) month.closest = { league, stars, first: runners[0].name || 'Class', second: runners[1].name || 'Class' };
     });

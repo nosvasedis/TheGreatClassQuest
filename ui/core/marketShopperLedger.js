@@ -122,7 +122,7 @@ export function syncSatchelButton() {
         satchelShown = { id: '', count: -1 };
         if (countEl) countEl.textContent = 'No shopper yet';
         if (badge) badge.hidden = true;
-        btn.dataset.tooltip = 'Choose a shopper first';
+        btn.dataset.gtip = 'Choose a shopper first';
         btn.setAttribute('aria-label', 'Choose a shopper to open their Satchel');
         btn.classList.remove('is-filling');
         return;
@@ -135,7 +135,7 @@ export function syncSatchelButton() {
         badge.textContent = count > 99 ? '99+' : String(count);
         badge.hidden = count === 0;
     }
-    btn.dataset.tooltip = `Open ${first}'s Satchel`;
+    btn.dataset.gtip = `Open ${first}'s Satchel`;
     btn.setAttribute('aria-label', `Open ${student.name}'s Satchel, ${items}`);
     // a fresh buy for the same shopper: the flap lifts and the ware drops in
     const filled = satchelShown.id === student.id && count > satchelShown.count && satchelShown.count >= 0;

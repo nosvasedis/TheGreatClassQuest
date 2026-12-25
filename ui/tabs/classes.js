@@ -1,7 +1,6 @@
 // /ui/tabs/classes.js
 import '../../styles/student_roster.css';
 import * as state from '../../state.js';
-import { bindRosterTips } from './rosterTips.js';
 import { emptyStateHtml } from '../emptyStateView.mjs';
 import { morphInto } from '../../utils/domMorph.mjs';
 import { TRAINING_HERO, withLegacyHeroAliases } from '../../features/heroClassNames.mjs';
@@ -31,6 +30,9 @@ import {
 let returningStudentSearchQuery = '';
 let returningStudentsPanelExpanded = false;
 const returningStudentCheckedIds = new Set();
+
+/** The drawn charm in each roster tool's tooltip seal (features/homeCharms.mjs). */
+const TOOL_CHARMS = { guild: 'shields', class: 'helm', skills: 'jewels', chronicle: 'book', parents: 'cottage', avatar: 'star', certificate: 'medal', edit: 'quill' };
 
 function escapeHtml(value) {
     return String(value || '')
@@ -478,7 +480,6 @@ export function renderManageStudentsTab() {
     if (!list || !currentManagingClassId) return;
     const greenhouseBtn = document.getElementById('class-greenhouse-roster-btn');
     if (greenhouseBtn) greenhouseBtn.onclick = () => openGreenhouse(currentManagingClassId);
-    bindRosterTips(document.getElementById('manage-students-tab'));
 
     renderReturningStudentsPanel(currentManagingClassId);
 
@@ -553,13 +554,13 @@ export function renderManageStudentsTab() {
         const guild = s.guildId ? getGuildById(s.guildId) : null;
 
         // Every row carries the same tools in the same slots, so the columns line up down the roster.
-        // tipTitle + tip feed the custom tooltip (ui/tabs/rosterTips.js); the accessible name keeps the visible label.
+        // tipTitle + tip feed the app's tooltip (ui/questTips.js); the accessible name keeps the visible label.
         const tool = ({ cls, tone, icon, label, tipTitle, tip, locked = false, tag = 'button', rank = '', style = '' }) => {
             const lock = locked ? '<i class="fas fa-lock roster-tool__lock" aria-hidden="true"></i>' : '';
             const attrs = tag === 'button' ? `type="button" data-id="${s.id}"` : 'tabindex="0" role="img"';
             const name = tipTitle.toLowerCase().includes(label.toLowerCase()) ? tipTitle : `${label}: ${tipTitle}`;
             const ribbon = rank ? `<span class="roster-tool__rank${rank.length > 10 ? ' is-long' : ''}" aria-hidden="true">${escapeHtml(rank)}</span>` : '';
-            return `<${tag} ${attrs} class="roster-tool roster-tool--${tone}${locked ? ' is-locked' : ''}${rank ? ' is-ranked' : ''}${cls ? ' ' + cls : ''}" aria-label="${escapeHtml(name)}" data-tip-title="${escapeHtml(tipTitle)}" data-tip="${escapeHtml(tip)}"${style ? ` style="${style}"` : ''}>
+            return `<${tag} ${attrs} class="roster-tool roster-tool--${tone}${locked ? ' is-locked' : ''}${rank ? ' is-ranked' : ''}${cls ? ' ' + cls : ''}" aria-label="${escapeHtml(name)}" data-tip-title="${escapeHtml(tipTitle)}" data-tip="${escapeHtml(tip)}"${TOOL_CHARMS[tone] ? ` data-gtip-charm="${TOOL_CHARMS[tone]}"` : ''}${style ? ` style="${style}"` : ''}>
                 <span class="roster-tool__icon" aria-hidden="true">${icon}${lock}</span>
                 <span class="roster-tool__label" aria-hidden="true">${escapeHtml(label)}</span>${ribbon}
             </${tag}>`;

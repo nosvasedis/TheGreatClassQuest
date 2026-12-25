@@ -1,15 +1,16 @@
 // App-wide tooltips: every `title` (and SVG <title>) becomes a custom card drawn to fit where it
-// sits (a ledger tag in the Scholar's Scroll, a pennant in the Guild Hall, an ember in the Campfire…)
-// instead of the browser's grey box. This file is the tiny always-on part: it lifts the title off
+// sits (shields in the Guild Hall, a flame at the Campfire…) instead of the browser's grey box. This file is the tiny always-on part: it lifts the title off
 // the element before the browser can show it, keeps an accessible name, and wakes the card module
 // (ui/questTipsCard.js + styles/quest_tips.css) on the first hover.
 //   Mouse    → after a short pause (straight away while another tip is open).
 //   Keyboard → on focus (keyboard focus only).
 //   Touch    → press and hold.
-// Opt out with data-gtip-off; pick a look with data-gtip-look="<look>" on the element or an ancestor.
+// data-tip-title + data-tip give a tip its ribbon and its words apart (the Students tab does).
+// Opt out with data-gtip-off; name the charm in its seal with data-gtip-charm; pick a look with data-gtip-look="<look>" on the element or an ancestor.
 
 const HOVER_DELAY = 320;
 const HOLD_DELAY = 480;
+const WARM_FOR = 420;
 const INTERACTIVE = /^(A|BUTTON|INPUT|SELECT|TEXTAREA|SUMMARY|LABEL)$/;
 
 let card = null;
@@ -17,6 +18,7 @@ let cardLoad = null;
 let current = null;
 let timer = 0;
 let shownAt = 0;
+let hiddenAt = 0;
 let keyboard = false;
 
 function loadCard() {
@@ -57,20 +59,23 @@ function harvest(el) {
     else if (INTERACTIVE.test(el.tagName) && !el.hasAttribute('aria-description')) el.setAttribute('aria-description', text);
 }
 
+const hasTip = ({ dataset }) => Boolean(dataset?.gtip || dataset?.tipTitle || dataset?.tip);
+
 function tipTarget(node) {
     for (let el = node; el && el.nodeType === 1; el = el.parentNode) {
         if (el.hasAttribute('data-gtip-off')) return null;
         if (el.hasAttribute('title') || (el instanceof SVGElement && svgTitleOf(el))) harvest(el);
-        if (el.dataset?.gtip) return el;
-        // Another tip system owns this element (Students tab, Award Stars roll).
-        if (el.hasAttribute('data-tip') || el.hasAttribute('data-tip-title') || el.hasAttribute('data-tip-name') || el.hasAttribute('data-tip-build')) return null;
+        // A roster tool speaks for the badge inside it.
+        if (hasTip(el)) return el.closest('[data-tip-title]') || el;
+        // The Award Stars roll and star badges open their own (ui/awardRollTip.js).
+        if (el.hasAttribute('data-tip-name') || el.hasAttribute('data-tip-build')) return null;
     }
     return null;
 }
 
 let pending = null;
 function show(el) {
-    if (!el.isConnected || !el.dataset.gtip) return;
+    if (!el.isConnected || !hasTip(el)) return;
     pending = el;
     loadCard().then((m) => {
         if (!m || !el.isConnected || pending !== el) return;
@@ -86,12 +91,14 @@ function hide() {
     pending = null;
     if (!current) return;
     current = null;
+    hiddenAt = Date.now();
     card?.hideQuestTip();
 }
 
 function schedule(el, delay) {
     clearTimeout(timer);
-    timer = setTimeout(() => show(el), card?.isQuestTipOpen() ? 40 : delay);
+    // Along a row of icons the next tip follows at once.
+    timer = setTimeout(() => show(el), Date.now() - hiddenAt < WARM_FOR ? 40 : delay);
 }
 
 function onOver(e) {
@@ -107,7 +114,7 @@ function onOver(e) {
 function onOut(e) {
     if (e.pointerType === 'touch') return;
     const to = e.relatedTarget;
-    const from = current || e.target.closest?.('[data-gtip]');
+    const from = current || e.target.closest?.('[data-gtip], [data-tip-title], [data-tip]');
     if (from && to && from.contains(to)) return;
     if (!current) clearTimeout(timer);
     else if (!to || !current.contains(to)) hide();

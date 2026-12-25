@@ -52,6 +52,9 @@ state.setAllStudents(people.map(([id, name, , bg, fur]) => ({ id, name, classId:
 state.setAllStudentScores(people.map(([id, , stars], i) => ({ id, gold: 18 + i * 5, goldYearKey: '2026-2027', monthlyStars: stars, totalStars: stars * 4, lastMonthlyResetDate: '2026-11-01' })));
 // Iris and Danae missed the lesson before today.
 state.setAllAttendanceRecords(['iris', 'danae'].map((id) => ({ id: `a-${id}`, studentId: id, classId: 'c1', date: '25-11-2026' })));
+// Made-up award logs, so the badges' skies have something to tell (features/awardStarTips.mjs).
+const LOGGED = [['teamwork', 0.4, '25-11-2026'], ['creativity', 0.15, '25-11-2026'], ['focus', 0.25, '20-11-2026'], ['respect', 0.1, '18-11-2026'], ['peer_boon', 0.1, '18-11-2026']];
+state.setAllAwardLogs(people.flatMap(([id, , stars]) => LOGGED.map(([reason, part, date], i) => ({ id: `${id}-${i}`, studentId: id, classId: 'c1', reason, date, stars: Math.round(stars * part * 2) / 2 }))).filter((log) => log.stars));
 state.setGlobalSelectedClass('c1');
 tab.renderAwardStarsTab();
 wireTeacherBoonModal();

@@ -776,30 +776,6 @@ body:has(#shop-shopper-listbox.is-open) .mm-keeper-float { opacity: 0; visibilit
     pointer-events: none;
 }
 
-/* parchment tooltip, like the restock button's */
-.mm-satchel::after {
-    content: attr(data-tooltip);
-    position: absolute;
-    right: 0;
-    bottom: calc(100% + 0.55rem);
-    transform: translateY(4px);
-    padding: 0.3rem 0.6rem;
-    border-radius: 0.5rem;
-    border: 1.5px solid var(--mm-brass);
-    background: var(--mm-parchment);
-    color: var(--mm-ink);
-    font-family: var(--gcq-font-display);
-    font-size: 0.92rem;
-    white-space: nowrap;
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.18s ease, transform 0.18s ease;
-    z-index: 5;
-}
-.mm-satchel:hover::after,
-.mm-satchel:focus-visible::after { opacity: 1; transform: translateY(0); }
-
 /* nobody at the till: the bag waits, muted, and a tap unfolds the ledger */
 .mm-satchel:not(.has-shopper) .mm-satchel__count { font-weight: 500; }
 

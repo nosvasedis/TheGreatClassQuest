@@ -368,9 +368,9 @@
 .mm-counter__bar .mm-restock-btn i { transition: transform 0.3s ease; }
 .mm-counter__bar .mm-restock-btn:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
 
-/* parchment tooltip above the button */
+/* while the shelves refill, a parchment slip says so (the hover words are the app's tooltip) */
 .mm-counter__bar .mm-restock-btn::after {
-    content: attr(data-tooltip);
+    content: attr(aria-label);
     position: absolute;
     right: 0;
     bottom: calc(100% + 0.7rem);
@@ -390,8 +390,6 @@
     transition: opacity 0.15s ease, transform 0.15s ease;
 }
 
-.mm-counter__bar .mm-restock-btn:hover::after,
-.mm-counter__bar .mm-restock-btn:focus-visible::after,
 .mm-counter__bar .mm-restock-btn.is-restocking::after {
     opacity: 1;
     transform: translateY(0);

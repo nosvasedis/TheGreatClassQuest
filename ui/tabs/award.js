@@ -19,9 +19,6 @@ import {
     buildAwardCloudCardHtml,
     buildAwardFinaleHtml,
     buildAwardHonoursHtml,
-    buildAwardMonthTipHtml,
-    buildAwardTodayTipHtml,
-    buildAwardTotalTipHtml,
     buildAwardSkySummaryHtml,
     buildAwardVirtuesHtml,
     formatAwardStars,
@@ -58,6 +55,7 @@ import { bindAwardCloudPass } from '../awardCloudPass.js';
 import { blowAwardCloudsAway, blowAwardCloudsIn } from '../awardWind.js';
 import { whenCloudOpens } from '../tabCloud.js';
 import { renderAwardPhoneStage, syncAwardPhoneStage } from '../awardPhoneStage.js';
+import { buildAwardMonthTipHtml, buildAwardTodayTipHtml, buildAwardTotalTipHtml } from '../../features/awardStarTips.mjs';
 import { bindAwardRollTips, hideAwardRollTip, refreshAwardRollTip, registerAwardTipBuilder } from '../awardRollTip.js';
 import { classHeroBoonEligibility } from '../../features/heroMonthStandings.js';
 import { ceremonyCrownedClass, getRisingStar, peekRisingStar } from '../../features/risingStars.js';

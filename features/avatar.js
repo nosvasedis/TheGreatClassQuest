@@ -1,6 +1,8 @@
 // /features/avatar.js
 
 // --- IMPORTS ---
+import '../styles/desk.css';
+import '../styles/avatar_forge.css';
 import { db, auth, doc, updateDoc } from '../firebase.js';
 
 import * as state from '../state.js';
@@ -19,6 +21,9 @@ import {
     composeForgeImagePrompt, cleanSpecialTouch
 } from '../functions/avatarForgeRecipe.mjs';
 import { PUBLIC_DATA_PATH } from '../utils/tenant.mjs';
+import { classLogoHtml } from '../ui/classLogoRender.js';
+import { ensureDeskIcons } from '../ui/deskIcons.mjs';
+import { forgeIcon } from '../ui/forgeIcons.mjs';
 
 // --- LOCAL STATE ---
 const REQUIRED_POOLS = ['creature', 'color', 'accessory'];
@@ -35,10 +40,11 @@ const FORGE_POOLS = {
 // The callable version that understands mood, style, backdrop, framing and the special touch.
 const SERVER_FORGE_VERSION = 2;
 const MAX_GALLERY = 6;
-const LOADER_LINES = ['Heating the metal…', 'Folding in the colour…', 'Hammering out the details…', 'Quenching the portrait…'];
+const LOADER_LINES = ['Heating the metal…', 'Adding the colour…', 'Working on the details…', 'Almost ready…'];
 
 let avatarMakerData = freshForgeState(null);
 let loaderTimer = null;
+let stepTimer = null;
 
 function freshForgeState(studentId) {
     return {
@@ -65,7 +71,7 @@ function optionButton(option, pool) {
         </button>`;
     }
     return `<button type="button" class="avatar-maker-option-btn" data-value="${escapeAttr(option.value)}" aria-pressed="false">
-        <span class="avatar-maker-option-btn__icon" aria-hidden="true">${option.icon || ''}</span><span>${escapeAttr(label)}</span>
+        <span class="avatar-maker-option-btn__icon" aria-hidden="true">${forgeIcon(option, (emoji) => classLogoHtml(emoji))}</span><span>${escapeAttr(label)}</span>
     </button>`;
 }
 
@@ -77,20 +83,43 @@ function markSelected(pool, value) {
         btn.classList.toggle('selected', on);
         btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    revealInPool(container);
+    const pick = document.querySelector(`[data-forge-pick="${pool}"]`);
+    if (pick) pick.textContent = labelFor(pool, value) || 'Choose';
 }
 
-/** Scrolls a long list (only that list, never the bench) so its chosen token shows. */
-function revealInPool(container) {
-    const chosen = container.querySelector('.selected');
-    if (!chosen || container.scrollHeight <= container.clientHeight) return;
-    const top = chosen.offsetTop; // the list is positioned, so this is inside it
-    const pad = 8;
-    if (top < container.scrollTop + pad) {
-        container.scrollTo({ top: Math.max(0, top - pad), behavior: 'smooth' });
-    } else if (top + chosen.offsetHeight > container.scrollTop + container.clientHeight - pad) {
-        container.scrollTo({ top: top + chosen.offsetHeight - container.clientHeight + pad, behavior: 'smooth' });
-    }
+/** One choice on the bench at a time; the row above shows what is chosen so far. */
+function showForgeStep(step, { focus = false } = {}) {
+    clearTimeout(stepTimer);
+    document.querySelectorAll('#avatar-maker-modal [data-forge-step]').forEach((tab) => {
+        const on = tab.dataset.forgeStep === step;
+        tab.setAttribute('aria-selected', on ? 'true' : 'false');
+        tab.tabIndex = on ? 0 : -1;
+        document.getElementById(`af-panel-${tab.dataset.forgeStep}`)?.classList.toggle('hidden', !on);
+        if (on && focus) tab.focus({ preventScroll: true });
+        const row = tab.parentElement;
+        if (on && row.scrollWidth > row.clientWidth) row.scrollTo({ left: tab.offsetLeft - 60, behavior: 'smooth' });
+    });
+    const panels = document.getElementById('avatar-maker-options-wrapper');
+    if (panels) panels.scrollTop = 0;
+}
+
+function bindForgeSteps() {
+    const row = document.querySelector('#avatar-maker-modal .af-tabs');
+    if (!row || row.dataset.bound) return;
+    row.dataset.bound = '1';
+    document.querySelector('#avatar-maker-modal .af-card').classList.add('dk-win');
+    row.addEventListener('click', (event) => {
+        const tab = event.target.closest('[data-forge-step]');
+        if (tab) showForgeStep(tab.dataset.forgeStep);
+    });
+    row.addEventListener('keydown', (event) => {
+        const move = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+        if (!move) return;
+        event.preventDefault();
+        const tabs = [...row.querySelectorAll('[data-forge-step]')];
+        const at = tabs.indexOf(event.target.closest('[data-forge-step]'));
+        showForgeStep(tabs[(at + move + tabs.length) % tabs.length].dataset.forgeStep, { focus: true });
+    });
 }
 
 function labelFor(pool, value) {
@@ -120,9 +149,10 @@ function refreshForgeHeat() {
                 ? `A ${avatarMakerData.color.toLowerCase()} ${avatarMakerData.creature.toLowerCase()}`
                 : (avatarMakerData.creature ? `A ${avatarMakerData.creature.toLowerCase()}` : ''),
             avatarMakerData.accessory && avatarMakerData.accessory !== 'None' ? `with ${avatarMakerData.accessory.toLowerCase()}` : '',
-            avatarMakerData.creature ? `· ${labelFor('style', avatarMakerData.style)}` : ''
         ].filter(Boolean);
-        summary.textContent = parts.join(' ');
+        const missing = REQUIRED_POOLS.filter((pool) => !avatarMakerData[pool]).map((pool) => ({ creature: 'a creature', color: 'a colour', accessory: 'a relic' })[pool]);
+        summary.textContent = ready ? `${parts.join(' ')}. Ready!`
+            : `Choose ${missing.length === 3 ? 'a creature, a colour and a relic' : missing.join(' and ')}.`;
     }
 }
 
@@ -133,7 +163,7 @@ function renderGallery() {
     const { gallery, generatedImage } = avatarMakerData;
     wrap.classList.toggle('hidden', gallery.length < 2);
     row.innerHTML = gallery.map((src, index) => `
-        <button type="button" class="af-gallery__thumb${src === generatedImage ? ' is-current' : ''}" data-index="${index}" aria-label="Use strike ${index + 1}">
+        <button type="button" class="af-gallery__thumb${src === generatedImage ? ' is-current' : ''}" data-index="${index}" aria-label="Choose portrait ${index + 1}">
             <img src="${escapeAttr(src)}" alt="">
         </button>`).join('');
 }
@@ -180,7 +210,7 @@ export function openAvatarMaker(studentId) {
 
     avatarMakerData = freshForgeState(studentId);
 
-    document.getElementById('avatar-maker-student-name').textContent = `Forging a portrait for ${student.name}`;
+    document.getElementById('avatar-maker-student-name').textContent = `A new portrait for ${student.name}`;
 
     const deleteBtn = document.getElementById('avatar-delete-btn');
     if (student.avatar) {
@@ -189,6 +219,8 @@ export function openAvatarMaker(studentId) {
         deleteBtn.classList.add('hidden');
     }
 
+    ensureDeskIcons();
+    document.querySelectorAll('[data-forge-pick]').forEach((el) => { el.textContent = 'Choose'; });
     Object.entries(FORGE_POOLS).forEach(([pool, options]) => {
         const container = document.getElementById(`avatar-${pool}-pool`);
         if (container) container.innerHTML = options.map((option) => optionButton(option, pool)).join('');
@@ -225,7 +257,8 @@ export function openAvatarMaker(studentId) {
         if (btn) btn.disabled = false;
     });
     setHasResult(false);
-    document.getElementById('avatar-maker-options-wrapper').scrollTop = 0;
+    bindForgeSteps();
+    showForgeStep('creature');
     renderGallery();
     refreshForgeHeat();
 
@@ -237,14 +270,14 @@ function createForgeParticles() {
     const container = document.getElementById('forge-particles-container');
     if (!container) return;
     container.innerHTML = '';
-    const count = 26;
+    const count = 12;
     for (let i = 0; i < count; i++) {
         const p = document.createElement('span');
         p.className = 'af-ember';
         p.style.left = `${Math.random() * 100}%`;
         p.style.setProperty('--af-size', `${(Math.random() * 4 + 2).toFixed(1)}px`);
-        p.style.setProperty('--af-dur', `${(Math.random() * 8 + 7).toFixed(1)}s`);
-        p.style.setProperty('--af-delay', `${(-Math.random() * 14).toFixed(1)}s`);
+        p.style.setProperty('--af-dur', `${(Math.random() * 4 + 5).toFixed(1)}s`);
+        p.style.setProperty('--af-delay', `${(-Math.random() * 9).toFixed(1)}s`);
         p.style.setProperty('--af-drift', `${Math.round(Math.random() * 80 - 40)}px`);
         container.appendChild(p);
     }
@@ -261,6 +294,11 @@ export function handleAvatarOptionSelect(event, pool) {
     refreshForgeHeat();
 
     if (!wasReady && recipeReady()) playSound('magic_chime_short');
+    // The three choices that must be made lead from one to the next.
+    if (REQUIRED_POOLS.includes(pool)) {
+        const next = REQUIRED_POOLS.find((name) => !avatarMakerData[name]);
+        if (next) stepTimer = setTimeout(() => showForgeStep(next), 380);
+    }
 }
 
 export function handleAvatarSpecialInput() {
@@ -269,6 +307,8 @@ export function handleAvatarSpecialInput() {
     if (!input) return;
     avatarMakerData.special = input.value;
     if (count) count.textContent = `${input.value.length}/${FORGE_SPECIAL_MAX}`;
+    const pick = document.querySelector('[data-forge-pick="special"]');
+    if (pick) pick.textContent = input.value.trim() || 'Nothing';
 }
 
 /** Fills every step with a random choice, so a teacher can forge in one tap. */
@@ -283,7 +323,6 @@ export function handleAvatarSurprise() {
     avatarMakerData.backdrop = pick(FORGE_BACKDROPS);
     Object.keys(FORGE_POOLS).forEach((pool) => markSelected(pool, avatarMakerData[pool]));
     refreshForgeHeat();
-    document.querySelector('#avatar-creature-pool .selected')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     playSound('magic_chime_short');
 }
 
@@ -406,7 +445,7 @@ export async function handleGenerateAvatar() {
     } catch (error) {
         console.error("Avatar Generation Error:", error);
         if (!stillOpen()) return;
-        showToast("The Avatar Forge had a hiccup. Please try again.", "error");
+        showToast('The portrait did not work this time. Please try again.', "error");
         if (avatarMakerData.generatedImage) {
             showPortrait(avatarMakerData.generatedImage);
         } else {
@@ -449,7 +488,7 @@ export async function handleSaveAvatar() {
 
     const saveBtn = document.getElementById('avatar-save-btn');
     saveBtn.disabled = true;
-    saveBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i><span>Cooling and saving…</span>`;
+    saveBtn.textContent = 'Saving…';
 
     try {
         const compressedAvatar = await compressAvatarImageBase64(generatedImage);
@@ -472,14 +511,14 @@ export async function handleSaveAvatar() {
         state.setAllStudents(nextStudents);
         await refreshVisibleStudentPortraits();
 
-        showToast("Avatar saved successfully!", "success");
+        showToast('The new portrait is saved.', "success");
         modals.hideModal('avatar-maker-modal');
     } catch (error) {
         console.error("Error saving avatar:", error);
-        showToast("Could not save the avatar. Please try again.", "error");
+        showToast('Could not save the portrait. Please try again.', "error");
     } finally {
         saveBtn.disabled = false;
-        saveBtn.innerHTML = `<i class="fas fa-save" aria-hidden="true"></i><span>Keep this portrait</span>`;
+        saveBtn.textContent = 'Keep this portrait';
     }
 }
 
@@ -488,12 +527,12 @@ export async function handleDeleteAvatar() {
     if (!studentId) return;
 
     modals.showModal(
-        'Remove Avatar?',
-        'Are you sure you want to remove this student\'s avatar? This will revert them to the default initial.',
+        'Remove this portrait?',
+        'The first letter of their name shows instead. You can make a new portrait at any time.',
         async () => {
             const deleteBtn = document.getElementById('avatar-delete-btn');
             deleteBtn.disabled = true;
-            deleteBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i><span>Melting…</span>`;
+            deleteBtn.textContent = 'Removing…';
 
             try {
                 const studentRef = doc(db, `${PUBLIC_DATA_PATH}/students`, studentId);
@@ -506,17 +545,17 @@ export async function handleDeleteAvatar() {
                 state.setAllStudents(nextStudents);
                 await refreshVisibleStudentPortraits();
                 
-                showToast("Avatar removed successfully!", "success");
+                showToast('The portrait is removed.', "success");
                 modals.hideModal('avatar-maker-modal');
             } catch (error) {
                 console.error("Error removing avatar:", error);
-                showToast("Could not remove the avatar. Please try again.", "error");
+                showToast('Could not remove the portrait. Please try again.', "error");
             } finally {
                 deleteBtn.disabled = false;
-                deleteBtn.innerHTML = `<i class="fas fa-trash-alt" aria-hidden="true"></i><span>Melt the current portrait</span>`;
+                deleteBtn.textContent = 'Remove the portrait they have';
             }
         },
-        'Yes, Remove It',
+        'Remove the portrait',
         'Cancel'
     );
 }

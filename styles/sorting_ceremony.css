@@ -39,6 +39,7 @@
 }
 .sq.hidden { display: none; }
 body.sq-open { overflow: hidden; }
+body.sq-full #app-screen { visibility: hidden; }
 .sq[data-stage="reveal"] { --x: 0vw; --y: -5vh; --dusk: #0c0929e0; }
 
 /* ── The Guild Hall by night ───────────────────────────────────────────── */

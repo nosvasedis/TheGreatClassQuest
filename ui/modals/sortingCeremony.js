@@ -742,7 +742,10 @@ export async function openSortingCeremony(studentId, opts = {}) {
     void modal.offsetWidth;
     modal.classList.add('is-entering');
     requestAnimationFrame(() => requestAnimationFrame(() => modal.classList.remove('sq-pre')));
-    later(() => modal.classList.remove('is-entering'), reducedMotion() ? 0 : OPEN_SETTLE_MS);
+    later(() => {
+        modal.classList.remove('is-entering');
+        document.body.classList.add('sq-full'); // the hall covers everything: the app behind it stops drawing
+    }, reducedMotion() ? 0 : OPEN_SETTLE_MS);
     if (!reducedMotion()) watchFrames();
     sound('magic_chime');
 }
@@ -756,6 +759,7 @@ export function closeSortingCeremony() {
     stopFrameWatch();
     import('../../audio.js').then((a) => a.stopSortingMusic?.()).catch(quietly('ui/modals/sortingCeremony.js'));
     stopGuildAnthemExcerpt({ fade: 500 });
+    document.body.classList.remove('sq-full');
     const saved = ctx.saved;
     ctx.busy = false;
 

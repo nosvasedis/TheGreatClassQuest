@@ -27,10 +27,8 @@ import { getSkyScene, getLastSkyReading } from '../features/skyWeatherStage.js';
 import { weatherThemeForReading } from '../features/weatherTheme.js';
 import { getWeatherCardHtml } from '../features/weatherCard.js';
 import { noteHtml } from '../features/homeNotes.mjs';
-import {
-    nextStepHtml, schoolMedalsHtml, toolGridHtml, raceCardHtml, storyCardHtml, soonCardHtml,
-    phoneLessonsHtml, dayTaleHtml, homeworkPageHtml, awardStarsTool
-} from '../features/homeVillageView.mjs';
+import { nextStepHtml, schoolMedalsHtml, toolGridHtml, raceCardHtml, storyCardHtml, soonCardHtml, phoneLessonsHtml, homeworkPageHtml, awardStarsTool } from '../features/homeVillageView.mjs';
+import { dayTaleHtml } from '../features/homeTale.mjs';
 import { getCuratedDailyQuote, isCuratedDailyQuote } from '../utils/dailyQuote.mjs';
 import { buildRoadPlaqueHtml } from '../features/homeQuestRoadCard.mjs';
 import { buildVillageHeroesHtml, buildClassVirtueHtml } from '../features/homePartyCard.mjs';

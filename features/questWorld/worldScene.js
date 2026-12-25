@@ -20,6 +20,7 @@
  */
 
 import '../../styles/quest_world.css';
+import '../../styles/seal_stones.css';
 import { CLOUD_PROPS, WORLD_SEED, buildWorldArt, propImg } from './worldArt.mjs';
 import { MONTH_LOOKS, monthLookFor } from './monthLook.mjs';
 import { bakeWidthFor, dressHeavens, dressProps, easePainter, forgetLands, gradeInto, paintLand, readyLand, readyPieces } from './worldPainter.js';

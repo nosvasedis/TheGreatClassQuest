@@ -1,63 +1,156 @@
-// features/heroSealsView.mjs — Hero Seals markup (no state, no DOM, no Firebase).
-// The Seal Book panel (Scholar's Folio → Seals), the teacher's notice and the summary.
-// Kept pure so the preview page and the guidebook capture can render the real markup.
-// Styles: styles/hero_seals.css.
+// features/heroSealsView.mjs — the Seal Book (Scholar's Folio → Seals) and the words of the teacher's notice.
+// The book is one child's own road through the four realms of the Team Quest: sixteen places on it, wax where a
+// seal is pressed, the bare mark of the die where one still waits. Pressing a place tells its story on top.
+// Pure markup: no state, no DOM, no Firebase. Styles: styles/hero_seals.css.
 
-import { heroFaceAttr } from '../ui/core/heroFace.mjs';
-import { firstNameOf, sealArtHtml } from './heroSealsCore.mjs';
+import { firstNameOf, getSeal, sealArtHtml, sealPicture } from './heroSealsCore.mjs';
 
 export function escSeal(value) {
     return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 const esc = escSeal;
 
-// ─── Seal Book ───────────────────────────────────────────────────────────────
+// ─── The road ────────────────────────────────────────────────────────────────
 
-function sealTileHtml(seal, i) {
-    // A note only when it says more than the seal's own rule ("Up 12 points", "Every lesson of Sep").
-    const extra = seal.earned && seal.note && !/^First /.test(seal.note) && !/^(Hero Path level 1|Quiz Champion|Hero of the Day)$/.test(seal.note) ? ` · ${esc(seal.note)}` : '';
-    return `<article class="hs-tile${seal.earned ? ' is-pressed' : ''}" style="--i:${Math.min(i, 16)};--hs-tint:${seal.tint}">
-        ${sealArtHtml(seal, { earned: seal.earned, size: 64 })}
-        <div class="hs-tile__text">
-            <b class="hs-tile__name">${esc(seal.name)}</b>
-            <span class="hs-tile__line">${esc(seal.how)}</span>
-            ${seal.earned ? `<span class="hs-tile__pressed"><i class="fas fa-check" aria-hidden="true"></i>Pressed ${esc(seal.dateLabel || 'this year')}${extra}</span>` : ''}
-            ${seal.reason ? `<em class="hs-tile__why">${esc(seal.reason)}</em>` : ''}
+/** Rows of the road, as [places, first x, last x] in %, on a wide page and on a phone. Odd rows run back. */
+const spread = (count, from, to) => Array.from({ length: count }, (_, i) => (count === 1 ? (from + to) / 2 : from + ((to - from) * i) / (count - 1)));
+const chunk = (list, size) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size));
+
+/** Where every seal stands: `[{ seal, row, x }]` for one layout; each row turns back where the last one ended. */
+function lay(rows, span) {
+    return rows.flatMap((row, r) => {
+        const xs = spread(row.length, ...span(r, row.length));
+        if (r % 2) xs.reverse();
+        return row.map((seal, i) => ({ seal, row: r, x: xs[i] }));
+    });
+}
+
+/** The road's line through every row, in a box 1000 wide and 100 high for each row. */
+function roadPath(rows, left, right) {
+    let d = `M${left} 46`;
+    for (let r = 0; r < rows; r += 1) {
+        const [from, to] = r % 2 ? [right, left] : [left, right];
+        const y = r * 100 + 46;
+        const mid = (from + to) / 2;
+        d += ` C${from + (to - from) * 0.18} ${y - 9} ${mid - (to - from) * 0.16} ${y + 9} ${mid} ${y} S${to - (to - from) * 0.16} ${y - 7} ${to} ${y}`;
+        if (r < rows - 1) {
+            const out = to + (to > from ? 62 : -62);
+            d += ` C${out} ${y + 4} ${out} ${y + 96} ${to} ${y + 100}`;
+        }
+    }
+    return d;
+}
+
+const roadSvg = (rows, left, right, kind) => {
+    const d = roadPath(rows, left, right);
+    return `<svg class="sbk-road__way sbk-road__way--${kind}" viewBox="0 0 1000 ${rows * 100}" preserveAspectRatio="none" aria-hidden="true">
+        ${['shade', 'edge', 'bed', 'light'].map((part) => `<path class="sbk-way__${part}" d="${d}"/>`).join('')}</svg>`;
+};
+
+/** How far a waiting seal has come, as a ring of its own wax round the die. */
+function ringHtml(progress) {
+    if (!progress?.have || progress.need < 2) return '';
+    const length = 2 * Math.PI * 46;
+    return `<svg class="sbk-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle class="sbk-ring__wax" cx="50" cy="50" r="46" stroke-dasharray="${((progress.have / progress.need) * length).toFixed(1)} ${length.toFixed(1)}"/></svg>`;
+}
+
+/** The small line under a seal's name: the day it was pressed, or how far it has come. */
+function underline(seal) {
+    if (seal.earned) return seal.dateLabel || 'This year';
+    const p = seal.progress;
+    return p?.have && p.need > 1 ? `${p.have} of ${p.need}` : '';
+}
+
+function placeHtml({ seal, row, x }, narrow, picked, i) {
+    const line = underline(seal);
+    return `<button type="button" class="sbk-place${seal.earned ? ' is-pressed' : ''}${seal.personal ? ' is-own' : ''}" data-seal-pick="${esc(seal.id)}" aria-pressed="${seal.id === picked}"
+        style="--x:${x.toFixed(1)}%;--row:${row};--nx:${narrow.x.toFixed(1)}%;--nrow:${narrow.row};--i:${i};--hs-tint:${seal.tint}" aria-label="${esc(seal.name)}, ${seal.earned ? `pressed ${esc(line)}` : `waiting${line ? `, ${esc(line)}` : ''}`}">
+        <span class="sbk-place__seal">${sealArtHtml(seal, { earned: seal.earned, size: 84 })}${seal.earned ? '' : ringHtml(seal.progress)}</span>
+        <span class="sbk-place__name">${esc(seal.name)}</span>
+        ${line ? `<span class="sbk-place__line">${esc(line)}</span>` : ''}
+    </button>`;
+}
+
+// ─── The story on top ────────────────────────────────────────────────────────
+
+/** A press's note, only when it says more than the seal's own rule ("Up 12 points", "Every lesson of Sep"). */
+const extraNote = (seal) => (seal.note && !/^First /.test(seal.note) && !/^(Hero Path level 1|Quiz Champion|Hero of the Day)$/.test(seal.note) ? seal.note : '');
+
+/** One seal, large, with its whole story. */
+export function sealStoryHtml(seal, { kicker = '' } = {}) {
+    const p = seal.progress;
+    const counted = p && p.need > 1;
+    const state = seal.earned
+        ? `<p class="sbk-story__state is-pressed">Pressed ${esc(seal.dateLabel || 'this year')}${extraNote(seal) ? `<span>${esc(extraNote(seal))}</span>` : ''}</p>`
+        : p ? `<p class="sbk-story__state">${counted ? `<b>${p.have} of ${p.need}</b>` : ''}${esc(p.next)}</p>
+            ${counted ? `<span class="sbk-story__bar" aria-hidden="true"><i style="transform:scaleX(${(p.have / p.need).toFixed(3)})"></i></span>` : ''}` : '';
+    return `<article class="sbk-story${seal.earned ? ' is-pressed' : ''}" style="--hs-tint:${seal.tint}">
+        <span class="sbk-story__seal">${sealArtHtml(seal, { earned: seal.earned, size: 148 })}</span>
+        <div class="sbk-story__words">
+            ${kicker ? `<p class="sbk-story__kicker">${esc(kicker)}</p>` : ''}
+            <h3 class="sbk-story__name">${esc(seal.name)}</h3>
+            <p class="sbk-story__how">${esc(seal.how)}${seal.reason ? ` <em>${esc(seal.reason)}.</em>` : ''}</p>
+            ${state}
         </div>
     </article>`;
 }
 
-/** The Seal Book. `seals` is buildSealBookView(); `student` needs a name; `reading` while the book is being read. */
-export function sealBookPanelHtml(seals, student, { reading = false } = {}) {
+/** The three seals this child is closest to. */
+function nextHtml(next, first) {
+    if (!next.length) return '';
+    return `<section class="sbk-next" aria-label="Closest to being pressed">
+        <h4>Next for ${esc(first)}</h4>
+        ${next.map((s) => `<button type="button" class="sbk-next__row" data-seal-pick="${esc(s.id)}" style="--hs-tint:${s.tint}">
+            <span class="sbk-next__seal">${sealArtHtml(s, { earned: false, size: 46 })}${ringHtml(s.progress)}</span>
+            <span><b>${esc(s.name)}</b><small>${esc(s.progress.next)}</small></span></button>`).join('')}
+    </section>`;
+}
+
+/** Which seal the book opens at: the one asked for, else the latest press, else the closest. */
+export function sealToShow(seals, pick = '') {
+    const all = [...seals.shared, ...seals.personal];
+    return all.find((s) => s.id === pick) || seals.latest || seals.next[0] || all[0];
+}
+
+const storyKicker = (seals, seal, pick) => {
+    if (seal.id === seals.latest?.id) return 'Latest seal';
+    return pick || seal.earned ? '' : 'The first one is close';
+};
+
+/** The story for a seal pressed on the road (ui/modals/studentAnalytics.js swaps it in). */
+export function pickedStoryHtml(seals, id) {
+    const seal = sealToShow(seals, id);
+    return sealStoryHtml(seal, { kicker: storyKicker(seals, seal, id) });
+}
+
+/**
+ * The Seal Book. `seals` is buildSealBookView(); `student` needs a name; `pick` keeps the seal being read;
+ * `reading` while the year's records are still on their way.
+ */
+export function sealBookPanelHtml(seals, student, { reading = false, pick = '' } = {}) {
     const first = firstNameOf(student?.name);
-    const latest = seals.latest;
-    const dots = [...seals.shared, ...seals.personal]
-        .map((s) => `<i class="${s.earned ? 'is-on' : ''}" style="--hs-tint:${s.tint}"></i>`).join('');
-    let n = 0;
-    const sub = latest
-        ? `Latest: <b>${esc(latest.name)}</b>${latest.dateLabel ? `, ${esc(latest.dateLabel)}` : ''}`
-        : (reading && !seals.ready ? '<i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i> Reading this year’s story…' : 'No seals pressed yet. The first one is close.');
+    const shown = sealToShow(seals, pick);
+    const virtues = seals.shared.filter((s) => s.family === 'virtue');
+    const deeds = seals.shared.filter((s) => s.family !== 'virtue');
+    const wideRows = [virtues, deeds, ...(seals.personal.length ? [seals.personal] : [])];
+    const narrowRows = [virtues, ...chunk(deeds, 3), ...chunk(seals.personal, 3)];
+    const wide = lay(wideRows, (r, n) => (r === 0 ? [35, 80] : r === 1 ? [18, 84] : [16, n > 6 ? 82 : 78]));
+    const narrow = new Map(lay(narrowRows, (_, n) => (n > 3 ? [13, 87] : [18, 82])).map((spot) => [spot.seal.id, spot]));
     return `
-        <section class="hs-book">
-            <header class="hs-book__head">
-                <span class="hs-book__latest">${latest ? sealArtHtml(latest, { size: 84 }) : sealArtHtml('virtue_respect', { earned: false, size: 84 })}</span>
-                <div class="hs-book__heading">
-                    <h3 class="hs-book__title">${esc(first)}’s Hero Seals</h3>
-                    <p class="hs-book__sub">${sub}</p>
-                </div>
-                <div class="hs-book__count" aria-label="${seals.earnedCount} of ${seals.total} seals pressed"><b>${seals.earnedCount}</b><span>of ${seals.total}</span></div>
+        <section class="sbk" data-seal-book>
+            <header class="sbk-top">
+                <div class="sbk-top__story" data-seal-story aria-live="polite">${pickedStoryHtml(seals, pick)}</div>
+                ${nextHtml(seals.next, first)}
+                <p class="sbk-top__count"><b>${seals.earnedCount}</b>${seals.personal.length ? `<span>of ${seals.total}</span>` : ''}</p>
             </header>
-            <div class="hs-book__dots" aria-hidden="true">${dots}</div>
-            <div class="hs-book__group">
-                <h4 class="hs-book__group-title"><i class="fas fa-users" aria-hidden="true"></i>Shared seals <small>Every hero can press these</small></h4>
-                <div class="hs-grid">${seals.shared.map((s) => sealTileHtml(s, n++)).join('')}</div>
+            <div class="sbk-road" style="--rows:${wideRows.length};--nrows:${narrowRows.length}">
+                ${['village', 'citadel', 'castle', ...(seals.personal.length ? ['portal'] : [])].map((name) => `<img class="sbk-land sbk-land--${name}" src="${sealPicture(`place-${name}`)}" alt="" decoding="async" draggable="false">`).join('')}
+                ${roadSvg(wideRows.length, 200, 880, 'wide')}${roadSvg(narrowRows.length, 130, 870, 'narrow')}
+                ${wide.map((spot, i) => placeHtml(spot, narrow.get(spot.seal.id), shown.id, i)).join('')}
+                ${seals.personal.length ? `<p class="sbk-road__own">Chosen for ${esc(first)} alone</p>` : ''}
+                ${reading && !seals.ready ? '<p class="sbk-road__own">Reading this year’s story…</p>' : ''}
             </div>
-            ${seals.personal.length ? `
-            <div class="hs-book__group hs-book__group--own">
-                <h4 class="hs-book__group-title"><i class="fas fa-feather-pointed" aria-hidden="true"></i>${esc(first)}’s own seals <small>Chosen for ${esc(first)} alone</small></h4>
-                <div class="hs-grid">${seals.personal.map((s) => sealTileHtml(s, n++)).join('')}</div>
-            </div>` : ''}
-            <p class="hs-book__foot"><i class="fas fa-circle-info" aria-hidden="true"></i>Seals give no Gold or stars. They are milestones of ${esc(first)}’s own story, and once pressed a seal stays.</p>
+            <p class="sbk-foot">Seals give no Gold or stars. Each one marks a moment in ${esc(first)}’s own story, and once pressed it stays.</p>
         </section>`;
 }
 
@@ -76,61 +169,5 @@ export function heroSealsNoticeCopy(groups) {
     return { title: `${groups.length} heroes pressed Hero Seals`, sub: `${seals} seals in all` };
 }
 
-// ─── The summary ─────────────────────────────────────────────────────────────
-
-function portraitHtml(student) {
-    if (student?.avatar) return `<span class="hs-sum__portrait"><img src="${esc(student.avatar)}" alt="" loading="lazy" decoding="async"></span>`;
-    return `<span${heroFaceAttr(student?.id)} class="hs-sum__portrait is-initial" aria-hidden="true">${esc(String(student?.name || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
-}
-
-/** The summary dialog's markup. `groups` is collectNewSeals(). */
-export function heroSealsSummaryHtml(groups, { lite = false } = {}) {
-    const seals = groups.reduce((n, g) => n + g.seals.length, 0);
-    const live = groups.reduce((n, g) => n + g.liveCount, 0);
-    const byClass = new Map();
-    groups.forEach((g) => {
-        const k = g.classLabel || '';
-        if (!byClass.has(k)) byClass.set(k, []);
-        byClass.get(k).push(g);
-    });
-    let i = 0;
-    const cards = [...byClass.entries()].map(([label, list]) => `
-        ${byClass.size > 1 && label ? `<p class="hs-sum__class">${esc(label)}</p>` : ''}
-        ${list.map((g) => `
-            <article class="hs-sum__card" style="--i:${Math.min(i++, 14)}">
-                <button type="button" class="hs-sum__who" data-hs-folio="${esc(g.student.id)}" title="Open ${esc(firstNameOf(g.student.name))}'s Seal Book">
-                    ${portraitHtml(g.student)}
-                    <span class="hs-sum__name"><b>${esc(g.student.name)}</b><small>${g.seals.length} seal${g.seals.length === 1 ? '' : 's'}${byClass.size > 1 || !g.classLabel ? '' : ` · ${esc(g.classLabel)}`}</small></span>
-                    <i class="fas fa-book-open hs-sum__book" aria-hidden="true"></i>
-                </button>
-                <ul class="hs-sum__seals">
-                    ${g.seals.map((s, n) => `
-                        <li class="hs-sum__seal" style="--n:${Math.min(n, 8)}">
-                            ${sealArtHtml(s, { size: 58 })}
-                            <span class="hs-sum__seal-text">
-                                <b>${esc(s.name)}</b>
-                                <small>${esc(firstNameOf(g.student.name))} ${esc(s.told)}${s.dateLabel ? ` · ${esc(s.dateLabel)}` : ''}</small>
-                            </span>
-                        </li>`).join('')}
-                </ul>
-            </article>`).join('')}`).join('');
-    const heroSeal = groups[0]?.seals[0];
-    return `
-        <div class="hs-sum__card-shell${lite ? ' hs--lite' : ''}" role="dialog" aria-modal="true" aria-labelledby="hs-sum-title">
-            <header class="hs-sum__head">
-                <span class="hs-sum__rays" aria-hidden="true"></span>
-                <span class="hs-sum__hero-seal">${heroSeal ? sealArtHtml(heroSeal, { size: 96 }) : ''}</span>
-                <div class="hs-sum__heading">
-                    <p class="hs-sum__kicker">Hero Seals</p>
-                    <h2 id="hs-sum-title" class="font-title">${live ? 'New seals pressed' : 'The Seal Book opens'}</h2>
-                    <p class="hs-sum__sub">${groups.length} hero${groups.length === 1 ? '' : 'es'} · ${seals} seal${seals === 1 ? '' : 's'}${live ? '' : ' already earned this year'}</p>
-                </div>
-                <button type="button" class="gcq-close gcq-close--dark hs-sum__close" data-hs-close aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
-            </header>
-            <p class="hs-sum__intro">Quiet milestones from each child's own story. They give no Gold or stars; they are simply theirs. Tap a name to open their Seal Book.</p>
-            <div class="hs-sum__list custom-scrollbar">${cards}</div>
-            <footer class="hs-sum__foot">
-                <button type="button" class="hs-sum__done" data-hs-close><i class="fas fa-check" aria-hidden="true"></i>Lovely</button>
-            </footer>
-        </div>`;
-}
+/** The seal a small button or tab wears: the last one named, or the first virtue's. */
+export const sealBadgeHtml = (id = '', size = 24) => sealArtHtml(getSeal(id) ? id : 'virtue_respect', { size });

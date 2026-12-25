@@ -55,8 +55,8 @@ import { fetchAllTrialsForClass } from '../../db/queries.js';
 import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import '../../styles/hero_seals.css';
 import { buildSealBookView } from '../../features/heroSealsCore.mjs';
-import { sealBookPanelHtml } from '../../features/heroSealsView.mjs';
-import { ensureHeroSealsForClass } from '../../features/heroSeals.js';
+import { pickedStoryHtml, sealBadgeHtml, sealBookPanelHtml } from '../../features/heroSealsView.mjs';
+import { ensureHeroSealsForClass, getSealOutlook } from '../../features/heroSeals.js';
 
 const MODAL_ID = 'student-analytics-modal';
 const LITE = (() => { try { return detectLowPowerTier(); } catch { return false; } })();
@@ -82,6 +82,7 @@ const view = {
     filter: 'all',
     sort: 'newest',
     model: null,
+    sealPick: '',
     yearLoading: false,
     chartPoints: [],
     resizeObserver: null,
@@ -174,7 +175,7 @@ function collect(studentId) {
 
     const schemes = { test: getAssessmentSchemeForClass(classData, 'test'), dictation: getAssessmentSchemeForClass(classData, 'dictation') };
     const heroSeals = (state.get('allStudentScores') || []).find((s) => s.id === studentId)?.heroSeals || null;
-    const seals = buildSealBookView({ student, heroSeals });
+    const seals = buildSealBookView({ student, heroSeals, outlook: getSealOutlook(studentId) });
     return { student, classData, classmates, usage, folio, starfall, schemes, seals };
 }
 
@@ -279,7 +280,7 @@ function renderHead(model) {
                 <div class="sf-id__chips">
                     ${rankChip}
                     ${Number.isFinite(avg) ? `<span class="sf-chip sf-chip--tier" data-tier="${folio.tier}">${esc(TIER_LABEL[folio.tier])}</span>` : ''}
-                    ${model.seals.earnedCount ? `<button type="button" class="sf-chip sf-chip--seals" data-sf-tab="seals" title="Open the Seal Book"><i class="fas fa-stamp" aria-hidden="true"></i>${model.seals.earnedCount} Hero Seal${model.seals.earnedCount === 1 ? '' : 's'}</button>` : ''}
+                    ${model.seals.earnedCount ? `<button type="button" class="sf-chip sf-chip--seals" data-sf-tab="seals" title="Open the Seal Book">${sealBadgeHtml(model.seals.latest?.id, 28)}${model.seals.earnedCount} Hero Seal${model.seals.earnedCount === 1 ? '' : 's'}</button>` : ''}
                 </div>
         </div>
         <div class="sf-head__foot">
@@ -296,6 +297,7 @@ function renderHead(model) {
         </div>`;
 
     $('sf-trial-count').textContent = folio.trials.length ? String(folio.trials.length) : '';
+    $('sf-seal-mark').innerHTML = sealBadgeHtml(model.seals.latest?.id, 26);
     $('sf-seal-count').textContent = model.seals.earnedCount ? String(model.seals.earnedCount) : '';
     const hasOracle = canUseFeature('eliteAI');
     $('sf-oracle-lock').hidden = hasOracle;
@@ -785,7 +787,19 @@ function printFolio() {
 
 function renderSeals(model) {
     const panel = $('sf-panel-seals');
-    if (panel) panel.innerHTML = sealBookPanelHtml(model.seals, model.student, { reading: view.sealsReading === model.student.classId });
+    if (panel) panel.innerHTML = sealBookPanelHtml(model.seals, model.student, { reading: view.sealsReading === model.student.classId, pick: view.sealPick });
+}
+
+/** Another place on the Seal Book's road was pressed: its story comes up on top. */
+function pickSeal(id) {
+    const panel = $('sf-panel-seals');
+    const story = panel?.querySelector('[data-seal-story]');
+    if (!story || !view.model) return;
+    view.sealPick = id;
+    story.innerHTML = pickedStoryHtml(view.model.seals, id);
+    panel.querySelectorAll('.sbk-place').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.sealPick === id)));
+    const body = $('sf-body');
+    if (body && story.getBoundingClientRect().top < body.getBoundingClientRect().top) body.scrollTo({ top: 0, behavior: motionOff() ? 'auto' : 'smooth' });
 }
 
 // ─── Render orchestration ────────────────────────────────────────────────────
@@ -863,6 +877,7 @@ async function switchTo(studentId) {
         ).finished.catch(quietly('ui/modals/studentAnalytics.js'))));
     }
     view.studentId = studentId;
+    view.sealPick = '';
     renderAll();
     const freshParts = [...card.querySelectorAll('.sf-id, .sf-body')];
     if (!motionOff()) {
@@ -917,6 +932,8 @@ function onClick(e) {
         if (tab.dataset.sfFocus === 'missed') $('sf-missed')?.scrollIntoView({ block: 'start', behavior: motionOff() ? 'auto' : 'smooth' });
         return;
     }
+    const seal = t.closest('[data-seal-pick]');
+    if (seal) { pickSeal(seal.dataset.sealPick); return; }
     const range = t.closest('[data-sf-range]');
     if (range) { void setRange(range.dataset.sfRange); return; }
     const filter = t.closest('[data-sf-filter]');
@@ -1043,7 +1060,7 @@ function wire() {
     state.subscribe(['allWrittenScores', 'allAttendanceRecords', 'allAwardLogs', 'allStudents', 'allStudentScores'], scheduleRefresh);
 }
 
-export async function openStudentAnalyticsModal(studentId, triggerElement = null, { tab = '' } = {}) {
+export async function openStudentAnalyticsModal(studentId, triggerElement = null, { tab = '', seal = '' } = {}) {
     const student = (state.get('allStudents') || []).find((s) => s.id === studentId);
     if (!student) {
         showToast('Student not found.', 'error');
@@ -1053,6 +1070,7 @@ export async function openStudentAnalyticsModal(studentId, triggerElement = null
     wire();
     const reopen = view.open;
     view.studentId = studentId;
+    view.sealPick = seal;
     view.trigger = triggerElement || view.trigger;
     view.order = scholarOrder(student, triggerElement);
     view.filter = 'all';
@@ -1066,8 +1084,7 @@ export async function openStudentAnalyticsModal(studentId, triggerElement = null
         view.sealsReading = student.classId;
     }
     ensureHeroSealsForClass(student.classId).catch(quietly('ui/modals/studentAnalytics.js')).finally(() => {
-        if (view.sealsReading !== student.classId) return;
-        view.sealsReading = '';
+        if (view.sealsReading === student.classId) view.sealsReading = '';
         scheduleRefresh();
     });
     const overlay = $(MODAL_ID);

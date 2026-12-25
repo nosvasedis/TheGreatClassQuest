@@ -19,7 +19,7 @@ export const studentAnalyticsModalHTML = `
                         <i class="fas fa-scroll" aria-hidden="true"></i><span>Trials</span><b class="sf-tab__count" id="sf-trial-count"></b>
                     </button>
                     <button type="button" class="sf-tab" role="tab" id="sf-tab-seals" data-sf-tab="seals" aria-selected="false" aria-controls="sf-panel-seals" tabindex="-1">
-                        <i class="fas fa-stamp" aria-hidden="true"></i><span>Seals</span><b class="sf-tab__count" id="sf-seal-count"></b>
+                        <span class="sf-tab__seal" id="sf-seal-mark" aria-hidden="true"></span><span>Seals</span><b class="sf-tab__count" id="sf-seal-count"></b>
                     </button>
                     <button type="button" class="sf-tab" role="tab" id="sf-tab-oracle" data-sf-tab="oracle" aria-selected="false" aria-controls="sf-panel-oracle" tabindex="-1">
                         <i class="fas fa-hat-wizard" aria-hidden="true"></i><span>Oracle</span><i class="fas fa-lock sf-tab__lock" id="sf-oracle-lock" aria-hidden="true" hidden></i>

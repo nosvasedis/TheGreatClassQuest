@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import {
     SEALS,
     SHARED_SEALS,
@@ -14,14 +15,13 @@ import {
     sealDateKey,
     sealArtHtml,
     sealReason,
-    waxOutlinePath,
 } from '../features/heroSealsCore.mjs';
 
 const award = (date, reason, stars = 1) => ({ date, reason, stars });
 
 test('every seal is complete and every shared seal exists', () => {
     for (const s of Object.values(SEALS)) {
-        assert.ok(s.id && s.name && s.icon && /^#[0-9a-f]{6}$/i.test(s.tint) && s.how && s.told, s.id);
+        assert.ok(s.id && s.name && /^#[0-9a-f]{6}$/i.test(s.tint) && s.how && s.told, s.id);
     }
     SHARED_SEALS.forEach((id) => assert.ok(SEALS[id], id));
     assert.equal(SHARED_SEALS.length, 10);
@@ -217,13 +217,14 @@ test('reasons never mention a level or a mark', () => {
     });
 });
 
-test('art: stable outline and escaped markup', () => {
-    assert.equal(waxOutlinePath('steadfast'), waxOutlinePath('steadfast'));
-    assert.notEqual(waxOutlinePath('steadfast'), waxOutlinePath('open_hand'));
+test('art: every seal has its wax and its impression', () => {
+    for (const id of Object.keys(SEALS)) {
+        for (const file of [id, `${id}-blind`]) assert.ok(existsSync(new URL(`../assets/hero-seals/${file}.avif`, import.meta.url)), file);
+    }
     const html = sealArtHtml('quiz_champion', { size: 64 });
     assert.match(html, /is-pressed/);
     assert.match(html, /is-rare/);
-    assert.match(html, /fa-trophy/);
+    assert.match(html, /quiz_champion/);
     assert.match(sealArtHtml('steadfast', { earned: false }), /is-unpressed/);
     assert.equal(sealArtHtml('nope'), '');
 });

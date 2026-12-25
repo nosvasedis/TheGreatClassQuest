@@ -145,7 +145,7 @@ function paintMoonPhase(now = Date.now()) {
  * once (no melt, no cloud cross-fade): when the screen lifts, the app is
  * already under the right light and weather, never easing into it.
  */
-function skyIsCovered() {
+export function skyIsCovered() {
     const screen = document.getElementById('loading-screen');
     return !!screen && !screen.classList.contains('hidden') && !screen.classList.contains('loading-revealing')
         && !screen.classList.contains('opacity-0');

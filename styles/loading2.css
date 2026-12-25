@@ -862,6 +862,8 @@
     transition: opacity 0.6s cubic-bezier(0.4, 0, 0.6, 1) 0.1s, transform 0.7s ease 0.1s;
 }
 
+#loading-screen.loading-into-home.loading-screen-exit :is(.loading-heading, .loading-lower) { transition-duration: 0.36s; transition-delay: 0s; }
+
 #loading-screen.loading-screen-exit .loading-lumi__orbit {
     opacity: 0;
     transition: opacity 0.3s ease;

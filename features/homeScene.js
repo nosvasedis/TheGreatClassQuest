@@ -3,7 +3,7 @@
 // The markup is features/homeVillage.mjs, the clouds and weather features/skyWeatherStage.js.
 import '../styles/home_village.css';
 import '../styles/home_sundial.css';
-import { getSkyScene } from './skyWeatherStage.js';
+import { getSkyScene, skyIsCovered } from './skyWeatherStage.js';
 import { villageLandHtml, villageEarthHtml, villagePicture, towerPicture } from './homeVillage.mjs';
 import { villageSrc } from './homeVillageArt.js';
 import { VILLAGE_GROUND } from './homeVillageGround.mjs';
@@ -75,6 +75,8 @@ export async function syncVillage() {
         if (land.dataset.hvPicture !== name || !land.isConnected) return;
         const old = [...land.querySelectorAll('.hv-pic')];
         if (first) { land.prepend(img); return; }
+        // Nobody sees it yet: the loading screen already shows this picture, so Home must too when it steps aside.
+        if (skyIsCovered()) { img.classList.remove('is-arriving'); old.at(-1).after(img); old.forEach((n) => n.remove()); return; }
         old.at(-1).after(img);
         requestAnimationFrame(() => requestAnimationFrame(() => img.classList.remove('is-arriving')));
         setTimeout(() => old.forEach((n) => n.remove()), document.documentElement.classList.contains('is-nightfall') ? NIGHTFALL_MELT_MS : MELT_MS);

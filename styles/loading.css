@@ -172,6 +172,9 @@
    templates/loading.js (reveal 1.15s, gone 1.95s). */
 #loading-screen.loading-screen-exit { animation: ls-scene-melt 1950ms linear forwards; }
 
+/* Home waits behind (templates/loading.js, HOME_MELT_*): the same valley, so it melts early and Lumi wakes the rest. */
+#loading-screen.loading-into-home.loading-screen-exit { animation: ls-scene-fade 620ms cubic-bezier(0.4, 0, 0.5, 1) 420ms forwards; pointer-events: none; }
+
 @keyframes ls-scene-melt {
     0%, 59% { opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1); }
     100% { opacity: 0; }

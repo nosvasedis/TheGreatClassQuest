@@ -4,6 +4,7 @@ import { lightLantern, loadingGarlandHTML, loadingLandHTML, settleLoadingLand, s
 import { lumiSvg } from '../ui/lumiArt.mjs';
 import { getFamilyLang } from '../utils/familyLang.js';
 import { LUMI_CYCLE_MS, hermiteAt } from '../ui/lumiFlight.mjs';
+import { homeLand, releaseHeader, wakeHome } from '../ui/homeArrival.js';
 import { createTipDeck, FAMILY_LOADING_TIPS } from './loadingTips.mjs';
 import {
     wantsPhoneLoading, isPhoneLoading, phoneLoadingHTML, initPhoneLoading, phoneMarkStage,
@@ -123,6 +124,13 @@ const WOOSH_FLIGHT_MS = 1050;
 const WOOSH_REVEAL_AT_MS = 1150;
 const WOOSH_GONE_AT_MS = 1950;
 const REDUCED_FADE_MS = 600;
+// When Home waits behind the screen, its valley is this very valley: the scene melts early (MELT_AT, for
+// MELT_MS), Lumi wakes Home piece by piece as she flies over it (ui/homeArrival.js), and the header and the
+// greeting open at the cue, so they are ready as she lands.
+const HOME_MELT_AT_MS = 420;
+const HOME_MELT_MS = 620;
+const HOME_CUE_AT_MS = 1350;
+const HOME_GONE_AT_MS = 1450;
 
 const r1 = (n) => Math.round(n * 100) / 100;
 
@@ -934,7 +942,7 @@ function sprinkleStardustVeil(delayMs, { even = false } = {}) {
 
 const PIXIE_HANDOFF_AT = 0.03; // of her cycle: faded in, full size
 const HOME_WINDUP_MS = 280;
-const HOME_FLIGHT_MS = 1950;
+const HOME_FLIGHT_MS = 2250;
 const HOME_TAIL_MS = 220; // courier and header Lumi overlap, moving together
 
 const COURIER_LUMI_SVG = lumiSvg('gcq-courier');
@@ -1015,7 +1023,7 @@ function lumiPoseNow(loadingScreen) {
     };
 }
 
-function flyLumiHome(loadingScreen, home) {
+function flyLumiHome(loadingScreen, home, wakes) {
     const from = lumiPoseNow(loadingScreen);
     if (!from) return false;
     const W = window.innerWidth;
@@ -1038,6 +1046,8 @@ function flyLumiHome(loadingScreen, home) {
     ];
     // A short tail past the hand-off, moving on with the header Lumi.
     keys.push({ t: T + HOME_TAIL_MS, x: home.x + v.x * HOME_TAIL_MS, y: home.y + v.y * HOME_TAIL_MS, vx: v.x, vy: v.y, s: endScale });
+
+    if (wakes) wakeHome({ keys, startIn: HOME_WINDUP_MS, from: HOME_MELT_AT_MS + HOME_MELT_MS * 0.6, cue: HOME_CUE_AT_MS, flight: T, lite: lowPower });
 
     const layer = document.createElement('div');
     layer.className = 'gcq-lumi-courier';
@@ -1240,11 +1250,14 @@ export function playLoadingExit(loadingScreen, { schoolName = '', dayPart = '', 
     const landWait = reduced ? 0 : Math.max(0, landAt - sinceShown);
     const hold = hasWelcome ? (reduced ? WELCOME_HOLD_REDUCED_MS : timing.hold) : 0;
     const wooshAt = landWait + hold;
-    const revealIn = wooshAt + (reduced ? 0 : WOOSH_REVEAL_AT_MS);
-    const goneIn = wooshAt + (reduced ? REDUCED_FADE_MS : WOOSH_GONE_AT_MS);
+    const intoHome = !reduced && Boolean(homeLand()) && [...document.querySelectorAll('.gcq-pixie-lane')].some((lane) => lane.offsetWidth);
+    const revealIn = wooshAt + (reduced ? 0 : intoHome ? HOME_CUE_AT_MS : WOOSH_REVEAL_AT_MS);
+    const goneIn = wooshAt + (reduced ? REDUCED_FADE_MS : intoHome ? HOME_GONE_AT_MS : WOOSH_GONE_AT_MS);
+    loadingScreen.classList.toggle('loading-into-home', intoHome);
     _revealAt = performance.now() + revealIn;
     // The view reaches Home's frame just as the scene starts to melt.
-    settleLoadingLand(loadingScreen, revealIn);
+    const restIn = intoHome ? wooshAt + HOME_MELT_AT_MS : revealIn;
+    settleLoadingLand(loadingScreen, restIn);
 
     const welcome = () => revealStagedLoadingPersonalization({ schoolName, dayPart });
     if (hasWelcome) {
@@ -1252,12 +1265,14 @@ export function playLoadingExit(loadingScreen, { schoolName = '', dayPart = '', 
     }
 
     later(wooshAt, () => {
+        // Once more, now that Home has quite settled behind the screen.
+        if (intoHome) settleLoadingLand(loadingScreen, HOME_MELT_AT_MS);
         if (!reduced) {
             let home = null;
             let flewHome = false;
             try {
                 home = catchHeaderLumi();
-                if (home) flewHome = flyLumiHome(loadingScreen, home);
+                if (home) flewHome = flyLumiHome(loadingScreen, home, intoHome);
             } catch (error) {
                 console.warn('Lumi could not fly home:', error);
             }
@@ -1279,7 +1294,7 @@ export function playLoadingExit(loadingScreen, { schoolName = '', dayPart = '', 
         }
         loadingScreen.classList.add('loading-screen-exit');
     });
-    later(revealIn, () => loadingScreen.classList.add('loading-revealing'));
+    later(revealIn, () => { releaseHeader(); loadingScreen.classList.add('loading-revealing'); });
     later(goneIn, () => {
         loadingScreen.classList.add('opacity-0', 'pointer-events-none', 'hidden');
         _revealAt = 0;
@@ -1303,7 +1318,7 @@ export function reopenLoadingScreen({ fromGate = false } = {}) {
     clearExitTimers();
     _revealAt = 0;
     loadingScreen.dataset.exiting = '';
-    loadingScreen.classList.remove('loading-screen-exit', 'loading-revealing', 'loading-final-moment', 'loading-early-welcome', 'loading-no-tip', 'hidden');
+    loadingScreen.classList.remove('loading-screen-exit', 'loading-revealing', 'loading-into-home', 'loading-final-moment', 'loading-early-welcome', 'loading-no-tip', 'hidden');
     applyFilmCut(fromGate && !prefersReducedMotion() ? 'gate' : loadingFilmCut());
     // Time has passed since the first paint: the sky catches up.
     paintLoadingSky(loadingScreen, { mobile: isMobileLoadingViewport(), lowPower: detectLowPowerTier() });

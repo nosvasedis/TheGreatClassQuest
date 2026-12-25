@@ -41,6 +41,8 @@ export function setupCloudDock() {
 
     function sleep() {
         sleepTimer = null;
+        // Still behind the loading screen: the clouds have not said hello yet (ui/homeArrival.js).
+        if (document.getElementById('loading-screen')?.classList.contains('hidden') === false) { scheduleSleep(IDLE_MS + 1500); return; }
         if (!canAutoHide() || pointerNearDock || hasKeyboardFocus()) return;
         dock.classList.add(ASLEEP_CLASS);
     }

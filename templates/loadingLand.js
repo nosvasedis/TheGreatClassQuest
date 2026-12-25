@@ -4,6 +4,7 @@
 //
 // The view opens a little nearer to the castle and draws back slowly. At the hand-over it comes to
 // rest on Home's frame, so the loading screen fades and the very same valley is still there.
+import { homeLandFrame } from '../ui/homeArrival.js';
 import { VALLEY_NEAR, dressStoryScene, storyGladeHtml, storyLandHtml, storySkyHtml, storyView } from '../ui/storyScene.js';
 
 const DRIFT_MS = 11000;
@@ -43,13 +44,13 @@ export function startLoadingLand(screen) {
     );
 }
 
-/** Brings the view to rest on Home's frame within `ms`. */
+/** Brings the view to rest within `ms` on the very place where Home shows the village (nearer when a class is open). */
 export function settleLoadingLand(screen, ms) {
     const el = screen?.querySelector('.loading-land__view');
     if (!el || !view) return;
     const now = getComputedStyle(el).transform;
     const last = view;
-    view = el.animate([{ transform: now }, { transform: 'matrix(1, 0, 0, 1, 0, 0)' }], { duration: Math.max(1, ms), easing: 'cubic-bezier(.45, 0, .3, 1)', fill: 'both' });
+    view = el.animate([{ transform: now }, { transform: homeLandFrame(el, el.querySelector('.story-land')) || 'matrix(1, 0, 0, 1, 0, 0)' }], { duration: Math.max(1, ms), easing: 'cubic-bezier(.45, 0, .3, 1)', fill: 'both' });
     last.cancel();
 }
 

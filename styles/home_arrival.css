@@ -36,3 +36,13 @@ html.is-lumi-waking .hv.is-greeting-await :is(.hv-sign, .hv-heroes .home-party__
 html.is-lumi-waking .hv.hv.is-greeting-intro :is(.hv-sign, .hv-heroes .home-party__avatar, .hv-road, .hv-weather) { animation: none; }
 /* The valley is already standing where the loading screen left it: it must not step closer once more. */
 .hv.hv.is-from-story.is-greeting-intro .hv-land { animation: none; }
+
+/* Phone data can replace the greeting before the loading screen fades. Keep even a
+   freshly rendered title and line behind the light until the wave reaches them. */
+html.is-lumi-on-her-way .hv-page--phone :is(.greeting-title, .greeting-line) { visibility: hidden; }
+html.is-lumi-waking:not(.is-lumi-on-her-way) .hv-page--phone .greeting-title {
+    animation: gcq-phone-hello 0.45s ease-out backwards;
+}
+@keyframes gcq-phone-hello { from { opacity: 0; transform: translateY(5px); } }
+
+html .gcq-quote.is-writing.is-lumi-lit { animation: none; }

@@ -330,7 +330,7 @@ export function writeQuoteWithQuill(container, textEl, quote, { animate = true }
     const writer = container.querySelector('.gcq-quote__writer');
     const spark = container.querySelector('.gcq-quote__inkspark');
 
-    container.classList.remove('is-writing', 'is-glint');
+    container.classList.remove('is-writing', 'is-glint', 'is-lumi-lit');
     container.dataset.quote = cleanQuote;
     textEl.setAttribute('aria-label', cleanQuote);
 
@@ -416,6 +416,8 @@ function startWriting({ container, textEl, track, writer, spark, cleanQuote, cha
     let smoothTilt = -4;
 
     // Measure actual rendered quill box so the brass nib tip stays sub-pixel locked
+    // The light already unfolded the pill. Only the ink should enter now.
+    container.classList.toggle('is-lumi-lit', document.documentElement.classList.contains('is-lumi-waking'));
     container.classList.add('is-writing');
     const nibOffsetX = (writer.offsetWidth || 26.4) * NIB_FRAC_X;
     const nibOffsetY = (writer.offsetHeight || 26.4) * NIB_FRAC_Y;
@@ -440,7 +442,7 @@ function startWriting({ container, textEl, track, writer, spark, cleanQuote, cha
         if (container._gcqWriteToken !== token) return;
         removeInkOverlay(track);
         textEl.textContent = cleanQuote;
-        container.classList.remove('is-writing', 'is-glint');
+        container.classList.remove('is-writing', 'is-glint', 'is-lumi-lit');
         cancelActive(container);
         writer.style.opacity = '0';
     }

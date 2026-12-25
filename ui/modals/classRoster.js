@@ -164,7 +164,7 @@ function renderFacts(ctx) {
     }).join('')}</ul>` : '';
     return `
         <aside class="cw-facts" aria-label="About the class">
-            <div class="cw-road"><h3>Road to the castle</h3><b>${progress}%</b><span class="hv-bar" aria-hidden="true"><i style="--share:${progress / 100}"></i></span><p>${num(classStars)} of ${num(goal)} ${starIcon} this month</p></div>
+            <div class="cw-road"><h3>Road to the Portal</h3><b>${progress}%</b><span class="hv-bar" aria-hidden="true"><i style="--share:${progress / 100}"></i></span><p>${num(classStars)} of ${num(goal)} ${starIcon} this month</p></div>
             <dl class="cw-list">${facts.map(([icon, name, words]) => `<div><dt><i class="fas ${icon}" aria-hidden="true"></i>${name}</dt><dd>${escapeHtml(words)}</dd></div>`).join('')}</dl>
             <p class="cw-year">This year: <b>${num(view.totals.total)}</b> stars and <b>${num(view.totals.gold)}</b> gold</p>
             ${guilds}

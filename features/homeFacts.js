@@ -4,9 +4,10 @@
 import * as state from '../state.js';
 import * as utils from '../utils.js';
 import { liveMonthlyStars } from './monthlyStarsCore.mjs';
-import { schoolNumbers, raceBoard, upcomingFeasts, comingSoon, storyOfTheWeek, nextSchoolStep, nextClassStep, whenLabel, heroesAtSchool, dayOnTheGreen } from './homeSchoolFacts.mjs';
+import { schoolNumbers, raceBoard, upcomingFeasts, comingSoon, storyOfTheWeek, nextSchoolStep, nextClassStep, whenLabel, heroesAtSchool, dayOnTheGreen, isFeastDay } from './homeSchoolFacts.mjs';
 import { describeLessonTimeline } from '../mobile/homeTimeline.mjs';
 import { classPortalStatus } from './questPortal.js';
+import { realmParty } from './homeRealm.mjs';
 import { diaryEvidence } from './diaryWords.mjs';
 import { classNames, diaryTextHtml } from './diaryPageText.mjs';
 import { canUseFeature } from '../utils/subscription.js';
@@ -106,20 +107,24 @@ export function gatherSchoolHome(now = new Date()) {
     const heroes = heroesAtSchool(students, classes);
     const story = canUseFeature('adventureLog') ? storyOfTheWeek(list('allAdventureLogs'), { classes, mineIds, parseDate: utils.parseDDMMYYYY, now }) : null;
     const rest = lessons.length ? null : restDay(now);
+    const day = dayOnTheGreen({ rest, info: rest ? null : describeSchoolDay(utils.parseFlexibleDate(today) || now), nextLesson: rest ? formatNextLessonLabel(rest.nextLesson) : '' });
+    const numbers = schoolNumbers({ students, classes, scores, awardLogs: list('allAwardLogs'), todayKey: today, goldOf: (score) => getLiveYearGoldFromAppState(score, state), now });
+    const soon = gatherComingSoon('', now);
+    const racers = classes.map((c) => {
+        const own = heroes.filter((s) => s.classId === c.id);
+        const { stars, goal } = classRoad(c, own, now);
+        return { id: c.id, name: c.name, logo: c.logo, league: c.questLevel || '', mine: mineIds.has(c.id), heroes: own.length, stars, goal, portal: stars >= goal ? questPortalFor(c, own) : null };
+    });
     return {
         lessons, mineIds, story,
         storyHtml: story ? storyParagraphs(pageHtml(story.log, story.cls)) : '',
         rest,
-        day: dayOnTheGreen({ rest, info: rest ? null : describeSchoolDay(utils.parseFlexibleDate(today) || now), nextLesson: rest ? formatNextLessonLabel(rest.nextLesson) : '' }),
-        numbers: schoolNumbers({ students, classes, scores, awardLogs: list('allAwardLogs'), todayKey: today, goldOf: (score) => getLiveYearGoldFromAppState(score, state), now }),
+        day, numbers,
         step: nextSchoolStep(lessons, { mineIds, writtenIds: writtenToday(today), now, canWrite: canUseFeature('adventureLog') }),
         tools: getHomeGlobalTools({ canUseFeature, myLessonsToday: lessons.filter((r) => mineIds.has(r.cls.id)).length, myClassCount: myClasses.length }),
-        race: raceBoard(classes.map((c) => {
-            const own = heroes.filter((s) => s.classId === c.id);
-            const { stars, goal } = classRoad(c, own, now);
-            return { id: c.id, name: c.name, logo: c.logo, mine: mineIds.has(c.id), heroes: own.length, stars, goal };
-        })),
-        soon: gatherComingSoon('', now)
+        race: raceBoard(racers),
+        realm: { parties: racers.filter((r) => r.heroes > 0).map(realmParty), shining: numbers.todayHeroes, feast: isFeastDay({ day: rest ? null : day, soon }) },
+        soon
     };
 }
 
@@ -161,14 +166,23 @@ export function gatherClassHome(classData, { now = new Date(), projector = true 
     const boonHero = boon ? students.find((s) => s.id === boon.studentId) : null;
     const newest = (rows, at) => rows.filter((r) => r.classId === classId).sort((a, b) => at(b) - at(a))[0] || null;
     const log = newest(list('allAdventureLogs'), (l) => utils.parseDDMMYYYY(l.date));
-    const starsToday = list('allAwardLogs').filter((l) => l.classId === classId && l.date === today).reduce((sum, l) => sum + getAwardLogMonthlyStarCredit(l), 0);
+    const logsToday = list('allAwardLogs').filter((l) => l.classId === classId && l.date === today);
+    const starsToday = logsToday.reduce((sum, l) => sum + getAwardLogMonthlyStarCredit(l), 0);
+    const soon = gatherComingSoon(classId, now);
+    const road = { ...classRoad(classData, students, now), logo: classData.logo || '📚', portal: questPortalFor(classData, students) };
+    const lessons = todaysLessons(now).filter((r) => r.cls.id === classId);
     return {
-        students, absentIds, log, boonGiven: Boolean(boon),
+        students, absentIds, log, lessons, boonGiven: Boolean(boon),
         logHtml: log ? pageHtml(log, classData) : '',
         logDay: log ? new Date(utils.parseDDMMYYYY(log.date)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }) : '',
         homework: newest(list('allQuestAssignments'), (a) => (a.createdAt?.toMillis ? a.createdAt.toMillis() : 0)),
         test: canUseFeature('scholarScroll') ? getUpcomingScheduledAssessment(classId) : null,
-        road: { ...classRoad(classData, students, now), logo: classData.logo || '📚', portal: questPortalFor(classData, students) },
+        road,
+        realm: {
+            parties: [realmParty({ ...road, id: classId, name: classData.name, league: classData.questLevel || '', mine: true })], single: true,
+            shining: new Set(logsToday.filter((l) => getAwardLogMonthlyStarCredit(l) > 0).map((l) => l.studentId)).size,
+            feast: isFeastDay({ soon })
+        },
         heroes: students.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, monthlyStars: liveMonthlyStars(scoreOf.get(s.id)), pendingSkillChoice: !!scoreOf.get(s.id)?.pendingSkillChoice })),
         virtueStars: monthVirtues(classId, now),
         tools: getHomeClassActions({
@@ -178,9 +192,9 @@ export function gatherClassHome(classData, { now = new Date(), projector = true 
             ...getClassToolCounts({ classData, studentIds: students.map((s) => s.id), absentIds, dateKey: today })
         }),
         step: nextClassStep({
-            row: todaysLessons(now).find((r) => r.cls.id === classId) || null,
+            row: lessons[0] || null,
             away: absentIds.size, starsToday, written: writtenToday(today).has(classId), now, canWrite: canUseFeature('adventureLog')
         }),
-        soon: gatherComingSoon(classId, now)
+        soon
     };
 }

@@ -13,7 +13,7 @@ import { honourIconHtml } from '../../../../ui/honourIcons.mjs';
 import { villagePicture } from '../../../../features/homeVillage.mjs';
 import { familiarArtSvg } from '../../../../features/familiars.js';
 import { hideAppScreen, hideExtras, captureWeatherCardHtml } from './fill-extras.js';
-import { getDayRingEmblemHtml } from '../../../../features/homeGreetingScene.js';
+import { getDayRingEmblemHtml } from '../../../../features/homeSundial.js';
 import { buildVillageHeroesHtml, buildClassVirtueHtml } from '../../../../features/homePartyCard.mjs';
 import { buildRoadPlaqueHtml } from '../../../../features/homeQuestRoadCard.mjs';
 import { homePageHtml } from '../../../../features/homePage.js';

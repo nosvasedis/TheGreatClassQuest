@@ -8,7 +8,6 @@ import {
     formatArchiveStars,
     getArchiveTrackMax,
     getArchiveTrackPosition,
-    layoutArchiveRaceLanes,
     summarizeArchiveLeague,
     awardLogMonthKey,
     sumArchiveLogStarsByStudent,
@@ -16,7 +15,13 @@ import {
     collectArchiveCrossings,
     buildArchiveMonthEntry,
     describeArchiveSky,
-    listArchiveLostLessons
+    listArchiveLostLessons,
+    listArchiveClosures,
+    describeArchiveGoal,
+    compareArchiveMonths,
+    describeCeremonyDifference,
+    summarizeArchiveMonth,
+    foldArchiveText
 } from '../features/leagueArchiveCore.mjs';
 import { getAwardLogMonthlyStarCredit } from '../features/awardLogReasonMeta.js';
 import { getHistoricalDifficultyForMonth, calculateMonthlyDaysLostForDate } from '../utils.js';
@@ -40,14 +45,6 @@ test('the chart ends at the finish line unless a party ran past it', () => {
     assert.equal(getArchiveTrackPosition(-5, 100), 0);
     assert.equal(getArchiveTrackPosition(900, 160), 1);
     assert.equal(getArchiveTrackPosition(Number.NaN, 100), 0);
-});
-
-test('race tokens that would overlap move to another lane', () => {
-    assert.deepEqual(layoutArchiveRaceLanes([0.9, 0.5, 0.1]), [0, 0, 0]);
-    assert.deepEqual(layoutArchiveRaceLanes([0.9, 0.88, 0.87, 0.2]), [0, 1, 2, 0]);
-    // A fourth crowded token takes the roomiest lane instead of a fourth lane.
-    const lanes = layoutArchiveRaceLanes([0.5, 0.5, 0.5, 0.5]);
-    assert.ok(lanes.every((lane) => lane >= 0 && lane < 3));
 });
 
 test('each party gets its last realm and how far it fell short', () => {
@@ -174,4 +171,45 @@ test('lost lessons are named, and only on the class\'s own days', () => {
     assert.equal(calculateMonthlyDaysLostForDate(tueThu, ranges, overrides, new Date(2026, 9, 1)), 1);
     const wed = { id: 'c2', scheduleDays: ['3'] };
     assert.deepEqual(listArchiveLostLessons(wed, '2026-10', ranges, []), [{ day: '2026-10-28', why: 'Ohi Day' }]);
+});
+
+test('parties that finished side by side are not told a star was missing', () => {
+    const pair = [{ id: 'a', name: 'Owls', totalStars: 50, diamondGoal: 100, progress: 50 }, { id: 'b', name: 'Foxes', totalStars: 100, diamondGoal: 200, progress: 50 }];
+    assert.equal(describeArchiveGaps(pair).get('b').level, true);
+    assert.equal(describeChampionLine(summarizeArchiveLeague(pair)), 'Side by side at the line with Foxes');
+    assert.equal(summarizeArchiveMonth(new Map([['A', pair]])).closest.stars, 0);
+});
+
+test('two breaks that share a name stay two; days that touch over a weekend are one', () => {
+    const day = (start, end = start, name = 'School holiday') => ({ name, start, end });
+    const closures = listArchiveClosures([day('2026-11-27'), day('2026-11-02'), day('2026-11-06'), day('2026-11-09'), day('2026-11-14', '2026-11-15', 'Weekend fair'), day('2026-10-28', '2026-11-01', 'Half term')], '2026-11');
+    assert.deepEqual(closures.map((c) => [c.from, c.to]), [['2026-11-02', '2026-11-02'], ['2026-11-06', '2026-11-09'], ['2026-11-27', '2026-11-27']]);
+    assert.deepEqual(listArchiveClosures([day('2026-12-24', '2027-01-07', 'Christmas')], '2027-01').map((c) => [c.from, c.to]), [['2027-01-01', '2027-01-07']]);
+});
+
+test('a goal blames lost lessons only when the class lost one', () => {
+    const entry = { goalSource: 'computed', heroes: 10, historicalLevel: 1, goalModifier: 0.9, daysLost: 0, lessonsRan: 8 };
+    assert.equal(describeArchiveGoal(entry), '10 heroes at Quest Level 2, set for 8 lessons that month.');
+    assert.equal(describeArchiveGoal({ ...entry, daysLost: 1, lessonsRan: 7 }), '10 heroes at Quest Level 2, eased for 1 lost lesson.');
+    assert.equal(describeArchiveGoal({ ...entry, goalModifier: 1 }), '10 heroes at Quest Level 2.');
+    assert.match(describeArchiveGoal(entry, { june: true }), /June asks every class for half/);
+    assert.match(describeArchiveGoal({ ...entry, goalSource: 'ceremony' }), /Ceremony of the Month/);
+});
+
+test('a class is compared with its own month before, when it raced both', () => {
+    const now = { totalStars: 90, progress: 94.7, rank: 1 };
+    assert.deepEqual(compareArchiveMonths(now, { totalStars: 70, progress: 76.2, rank: 3 }), { rankBefore: 3, progressBefore: 76, starsBefore: 70, places: 2, points: 18, trend: 'up' });
+    assert.equal(compareArchiveMonths(now, { totalStars: 0, progress: 0, rank: 4 }), null);
+    assert.equal(compareArchiveMonths(now, null), null);
+});
+
+test('the ceremony is mentioned only when it told the month differently', () => {
+    const entry = { totalStars: 90, rank: 2, ceremony: { score: 90, rank: 2, goal: 100 } };
+    assert.equal(describeCeremonyDifference(entry), null);
+    assert.equal(describeCeremonyDifference({ ...entry, ceremony: null }), null);
+    assert.deepEqual(describeCeremonyDifference({ ...entry, rank: 1 }), { stars: 90, rank: 2, starsDiffer: false, rankDiffers: true });
+});
+
+test('the search does not mind accents or capitals', () => {
+    assert.equal(foldArchiveText(' Άλφα Café '), 'αλφα cafe');
 });

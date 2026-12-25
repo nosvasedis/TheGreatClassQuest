@@ -8,7 +8,10 @@ import { heroClassModalsHTML } from '../../../../templates/modals/heroClass.js';
 import { HERO_CLASSES } from '../../../../features/heroClasses.js';
 import { HERO_SKILL_TREE } from '../../../../features/heroSkillTree.js';
 import { GUILDS, getGuildEmblemUrl } from '../../../../features/guilds.js';
-import { buildCertificateModel, certificateStyleVars, renderCertificateInner, CERTIFICATE_WIDTH } from '../../../../features/certificateCore.mjs';
+import { buildCertificateModel, certificateScene, certificateStyleVars, honourPicture, renderCertificateInner, CERTIFICATE_WIDTH } from '../../../../features/certificateCore.mjs';
+import { honourIconHtml } from '../../../../ui/honourIcons.mjs';
+import { villagePicture } from '../../../../features/homeVillage.mjs';
+import { familiarArtSvg } from '../../../../features/familiars.js';
 import { hideAppScreen, hideExtras, captureWeatherCardHtml } from './fill-extras.js';
 import { getDayRingEmblemHtml } from '../../../../features/homeGreetingScene.js';
 import { buildVillageHeroesHtml, buildClassVirtueHtml } from '../../../../features/homePartyCard.mjs';
@@ -220,19 +223,23 @@ export function showCertificateForge() {
   const model = sampleCertificateModel();
   paintCertificateTemplate(model, '');
   const student = document.getElementById('certificate-modal-student');
-  if (student) student.textContent = `${model.name} · ${model.classLogo} ${model.className}`;
+  if (student) student.textContent = `${model.name} · ${model.className}`;
+  modal.querySelectorAll('[data-hw-icon]').forEach((el) => { el.innerHTML = honourIconHtml(el.dataset.hwIcon); });
+  const scene = document.getElementById('certificate-scene');
+  if (scene) { scene.src = certificateAssets(model).scene; scene.classList.add('is-in'); }
   content.innerHTML = `
         <div class="cert-desk"><div id="cert-preview" class="cert-preview"></div></div>
         <aside class="cert-scribe">
             <section class="cert-card">
-                <p class="cert-card__label">Honours on the page</p>
-                <ul class="cert-honours-list">${model.allHonours.map((h) => `<li><span class="cert-h-icon">${h.icon}</span><span class="cert-h-text"><span class="cert-h-value">${h.value}</span><span class="cert-h-label">${h.label}</span></span></li>`).join('')}</ul>
+                <p class="cert-card__label">${honourIconHtml('🏅')}Honours on the page</p>
+                <ul class="cert-honours-list">${model.allHonours.map((h) => `<li><span class="cert-h-icon">${honourPicture(h, certificateAssets(model))}</span><span class="cert-h-text"><span class="cert-h-value">${h.value}</span><span class="cert-h-label">${h.label}</span></span></li>`).join('')}</ul>
                 <p class="cert-honours-note">Counted from ${model.periodLabel} only.</p>
             </section>
             <section class="cert-card cert-inscription">
-                <p class="cert-card__label">The Oracle's citation</p>
-                <p class="cert-inscription__intro">The Oracle reads Alex's month and writes a short citation in words for the Junior B league. You can edit it before sealing.</p>
-                <button type="button" id="generate-cert-btn" class="cert-btn cert-btn--oracle"><i class="fas fa-wand-sparkles"></i> Ask the Oracle</button>
+                <p class="cert-card__label">${honourIconHtml('✒️')}Words of praise</p>
+                <p class="cert-inscription__intro">The Oracle can write a short text from Alex's month, in words that suit Junior B. Or write your own. You can change every word before you save.</p>
+                <div class="cert-inscription__actions"><button type="button" id="generate-cert-btn" class="hw-btn hw-btn--violet">${honourIconHtml('🔮')}Ask the Oracle</button>
+                <button type="button" class="hw-btn hw-btn--ivory">${honourIconHtml('✒️')}Write my own</button></div>
             </section>
         </aside>`;
   const preview = document.getElementById('cert-preview');
@@ -264,6 +271,15 @@ function sampleCertificateModel() {
   });
 }
 
+function certificateAssets(model) {
+  const scene = certificateScene(model);
+  return {
+    guildEmblem: emblemUrl('dragon_flame'),
+    scene: villageSrc('realm', villagePicture(scene.month, scene.light)),
+    familiarSvg: familiarArtSvg({ typeId: 'emberfang', name: 'Cinder', state: 'alive', level: 2 }, 'alex'),
+  };
+}
+
 function paintCertificateTemplate(model, citation) {
   const tpl = document.getElementById('certificate-template');
   if (!tpl) return null;
@@ -271,7 +287,7 @@ function paintCertificateTemplate(model, citation) {
   tpl.setAttribute('style', certificateStyleVars(model));
   tpl.innerHTML = renderCertificateInner(model, {
     citation,
-    assets: { guildEmblem: emblemUrl('dragon_flame'), appLogo: '/assets/great-class-quest-logo.svg' },
+    assets: certificateAssets(model),
   });
   return tpl;
 }

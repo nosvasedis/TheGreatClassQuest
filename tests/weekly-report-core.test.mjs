@@ -10,6 +10,8 @@ import {
     parseWeeklyReading,
     buildWeeklyReportText,
     formatStars,
+    namesInFamilyNote,
+    weeklyReadingKey,
 } from '../features/weeklyReportCore.mjs';
 
 test('parseReportDate reads every stored format as a local day', () => {
@@ -109,7 +111,7 @@ test('highlights call out growth, the lead virtue and unseen heroes', () => {
     const texts = buildWeeklyHighlights(buildWeeklyReportModel(fixture())).map((h) => h.text).join(' | ');
     assert.match(texts, /up 500%/);
     assert.match(texts, /Teamwork led the way/);
-    assert.match(texts, /1 hero was present but not yet recognised/);
+    assert.match(texts, /Chloe has had no star for two weeks/);
 });
 
 test('prompt carries first names only and asks for JSON', () => {
@@ -154,4 +156,67 @@ test('an untitled dictation is named and framed as written vocabulary work', () 
     assert.match(system, /dictation is a written vocabulary check/i);
     assert.match(system, /never a listening, speaking or oral task/i);
     assert.match(user, /"type":"dictation"/);
+});
+
+test('a week still running is compared with the same days of the week before', () => {
+    const f = fixture();
+    const week = getReportWeek(new Date(2026, 8, 22), 0); // Tuesday
+    f.awardLogs.push({ classId: 'k', studentId: 'b', date: '18-09-2026', reason: 'focus', stars: 9 }); // last Friday
+    const m = buildWeeklyReportModel({ ...f, week });
+    assert.equal(m.prevStars, 1);
+    assert.equal(m.prevSameDays, true);
+    assert.equal(buildWeeklyReportModel(f).prevStars, 10, 'a finished week is compared with the whole one');
+});
+
+test('no comparison when the week before is older than the loaded history', () => {
+    const m = buildWeeklyReportModel({ ...fixture(), historyStart: new Date(2026, 8, 16) });
+    assert.equal(m.prevKnown, false);
+    assert.equal(m.starChange, null);
+    const said = buildWeeklyHighlights(m).map((h) => h.text).join(' ');
+    assert.doesNotMatch(said, /week before|last week|fresh start|two weeks/);
+    assert.doesNotMatch(buildWeeklyReportText(m), /week before/);
+});
+
+test('an unreadable mark counts as sat, never as 0%', () => {
+    const f = fixture();
+    f.writtenScores.push({ classId: 'k', studentId: 'c', date: '2026-09-24', type: 'test', title: 'Unit 1', unmarkable: true, normalizedPercent: null });
+    const m = buildWeeklyReportModel(f);
+    assert.equal(m.trials[0].count, 3);
+    assert.equal(m.trials[0].average, 80);
+    assert.equal(m.trialAverage, 80);
+});
+
+test('Training Grounds stars count for their skill; a bonus alone is not a lesson', () => {
+    const f = fixture();
+    f.awardLogs = [
+        { classId: 'k', studentId: 'a', date: '22-09-2026', reason: 'torn_map', stars: 1 },
+        { classId: 'k', studentId: 'a', date: '26-09-2026', reason: 'teacher_boon', stars: 1 }, // Saturday
+    ];
+    const m = buildWeeklyReportModel(f);
+    assert.equal(m.virtues.find((v) => v.id === 'teamwork').stars, 1);
+    assert.equal(m.days[5].lesson, false);
+});
+
+test('a timetabled lesson with nothing logged is pointed out', () => {
+    const m = buildWeeklyReportModel({ ...fixture(), week: getReportWeek(new Date(2026, 8, 30), -1), meetsOn: (d) => [1, 2, 4, 5].includes(d.getDay()) });
+    assert.ok(buildWeeklyHighlights(m).some((h) => h.text === 'Nothing is logged for Mon 21 and Fri 25.'));
+});
+
+test('one absence per hero per day, and none from another class', () => {
+    const f = fixture();
+    f.attendance.push({ ...f.attendance[0] }, { classId: 'other', studentId: 'c', date: '24-09-2026' });
+    assert.equal(buildWeeklyReportModel(f).absences, 1);
+});
+
+test('a reading belongs to the records it was written from', () => {
+    const f = fixture();
+    const before = weeklyReadingKey(buildWeeklyReportModel(f));
+    f.awardLogs.push({ classId: 'k', studentId: 'c', date: '24-09-2026', reason: 'focus', stars: 1 });
+    assert.notEqual(weeklyReadingKey(buildWeeklyReportModel(f)), before);
+});
+
+test('a family note that names a child is caught, in Greek too', () => {
+    const students = [{ name: 'Anna K' }, { name: 'Ίρις Μ' }];
+    assert.deepEqual(namesInFamilyNote("Anna's team and ίρις did well.", students), ['Anna', 'Ίρις']);
+    assert.deepEqual(namesInFamilyNote('Annabel is a nice word.', students), []);
 });

@@ -74,21 +74,22 @@ This is **not** the Hall of Heroes. Hall of Heroes (Adventure Log) counts **Hero
 
 ### Certificates
 
-Open a **Hero Certificate** from **Certificate** in a student's row on **Manage Students** (the **Records** group), or from the certificate button in the student's profile. The window shows a live preview of the page with two ribbons at the top:
+Open a **Hero Certificate** from **Certificate** in a student's row on **Manage Students** (the **Records** group), or from the certificate button in the student's profile. The window shows a live preview of the page, and the period is chosen at the top:
 
-- **Monthly Quest**: this calendar month's deeds only.
-- **Legend's Journey**: the whole school year.
+- **This month** (Monthly Quest): this calendar month's deeds only.
+- **Last month** (Monthly Quest): the month that has just ended, so a certificate can still be made in the first days of the next one. It is not offered when that month was July or August.
+- **The whole year** (Legend's Journey): the whole school year.
 
-Beside the preview, **Honours on the page** lists what the app found for that period: stars, the shining virtue, the Hero Path level, Prodigy of the Month crowns, kept Ember Oaths, the best trial, the Familiar and treasures won (the first six are printed). The certificate itself is an illuminated A4 landscape page in the child's guild colours (or their age group's colours before sorting), with a wax seal, the hero's portrait, the guild shield, the school year and wording that suits the child's age.
+Beside the preview, **Honours on the page** lists what the app found for that period: stars, the shining virtue, the Hero Path level, Prodigy of the Month crowns, kept Ember Oaths, the best trial (only when it is 70% or more), the Familiar and treasures won (the first six are printed). The certificate itself is an A4 landscape page in the child's guild colours (or their age group's colours before sorting): the village of that month, the guild and Hero Path on silk banners, the hero's portrait, the Familiar, a gold seal and wording that suits the child's age.
 
-On **Elite**, **Ask the Oracle** writes a short citation from the child's month or year. You can edit it freely (the page updates as you type) or **Write a new one**. **Seal & Download PDF** appears once there is a citation, and saves the A4 PDF. On Starter and Pro you can open the preview and the honours, but the PDF needs the Oracle's citation.
+On **Elite**, **Ask the Oracle** writes a few words of praise from the child's month or year. It is never told about low marks. You can change every word (the page updates as you type), **Ask for new words**, or choose **Write my own** and start from a plain sentence. **Save PDF** appears once there are words on the page. On Starter and Pro you can open the preview and the honours, but writing and saving need Elite.
 
 ## What you can do
 
 - Project this tab so the class sees fair ranks.
 - Switch monthly vs total depending on the conversation (“this month” vs “your whole quest”).
 - Open Trophy Room when a child wants to use a relic (a Kindness Locket, the Pathfinder’s Map) or spend a treasure’s charm.
-- Print certificates as a celebration, not instead of the ceremony. **Monthly Quest** always counts the current calendar month, so print a month's certificate before that month ends.
+- Print certificates as a celebration, not instead of the ceremony. Missed the end of the month? Choose last month at the top of the window.
 
 ## How this feeds the rest of the Quest
 

@@ -230,7 +230,7 @@ export const GUIDE_CHAPTERS = {
                 {
                     id: 'certificate', icon: 'fa-award', name: 'Hero Certificate', tier: 'starter',
                     where: 'The Certificate button on the roster', go: 'options:classes',
-                    text: `An illuminated A4 page in the child's guild colours, for this month (Monthly Quest) or the whole year (Legend's Journey), with the honours the app found. Every plan sees the preview; on Elite the Oracle writes the citation and you save the PDF.`,
+                    text: `An A4 page in the child's guild colours, for this month, last month (Monthly Quest) or the whole year (Legend's Journey), with the honours the app found. Every plan sees the preview; on Elite the Oracle or you write the words, and you save the PDF.`,
                     keys: 'certificate pdf praise print oracle citation'
                 }
             ]
@@ -338,7 +338,7 @@ export const GUIDE_CHAPTERS = {
                 {
                     id: 'weekly-report', icon: 'fa-chart-column', name: 'Weekly report', tier: 'elite',
                     where: 'Report on a class card, or on Home', go: 'options:classes',
-                    text: `The Week's Scroll for one class: stars by day and virtue, who shone, who is waiting to be noticed, attendance and trials, then the Oracle's reading with a Mini-Quest and a note for families. Copy it or save a PDF.`,
+                    text: `One class, one week: stars by day and virtue, who shone, who is waiting to be noticed, attendance and trials, then the Oracle's reading with a Mini-Quest and a note for families. Copy it or save a PDF.`,
                     keys: 'report week scroll oracle mini-quest families pdf'
                 }
             ]

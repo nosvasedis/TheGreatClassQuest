@@ -11,7 +11,7 @@
     display: grid;
     grid-template-columns: minmax(18rem, 25rem) minmax(0, 1fr);
     height: calc(100dvh - 10.6rem);
-    min-height: 33.5rem;
+    min-height: 35.3rem; /* the tallest child page fits, so no scrollbar waits beside it */
     max-height: 52rem;
     border-radius: 1.9rem;
     background: var(--dk-paper);
@@ -39,7 +39,10 @@
 .sa-head__count { margin: .1rem 0 0; color: var(--dk-soft); font-size: 1.02rem; font-weight: 500; }
 .sa-one, .is-one .sa-many { display: none; }
 .is-one .sa-one { display: inline; }
-.sa-back::before { content: ''; width: .5rem; height: .5rem; margin-right: -.2rem; border: solid currentColor; border-width: 0 0 2.5px 2.5px; border-radius: 1px; rotate: 45deg; }
+/* one drawn arrow, always whole: it neither shrinks in a tight row nor breaks into strokes at odd zooms */
+.sa-back { flex: none; }
+.sa-back::before { content: ''; flex: none; width: 1.15rem; height: 1.15rem; margin: 0 -.1rem 0 -.2rem; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12H5M11 5.5 4.5 12l6.5 6.5'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .2s var(--gcq-ease-out); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .sa-back:hover::before { transform: translateX(-2px); } }
 
 /* ---------- Waiting for you ---------- */
 .roster-todo { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
@@ -91,7 +94,8 @@
 .sa-add__row .dk-btn { flex: none; }
 @keyframes sa-drop { from { opacity: 0; transform: translateY(-10px); } }
 
-.sa-page { flex: 1; min-height: 0; margin: 0 -.7rem; padding: 0 .7rem .5rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #d3b77f transparent; }
+/* the parts slide in from the side: hidden sideways, so the slide never brings up a scrollbar */
+.sa-page { flex: 1; min-height: 0; margin: 0 -.7rem; padding: 0 .7rem .5rem; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #d3b77f transparent; }
 .sa-child { display: flex; flex-direction: column; min-height: 100%; }
 /* a new child is a new page: the parts settle one after the other */
 .sa-child > * { animation: sa-part .4s var(--gcq-ease-out) backwards; }

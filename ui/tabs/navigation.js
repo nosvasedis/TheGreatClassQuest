@@ -390,10 +390,6 @@ function patchOptionsTabForClassChange() {
     if (canUseFeature('eliteAI')) {
         renderMarketManagerUi();
     }
-    const hasAccessCenter = canUseFeature('parentAccess');
-    if (hasAccessCenter) {
-        renderAccessCenterUi();
-    }
     renderClassEndDatesList();
 }
 
@@ -491,11 +487,50 @@ function syncTeacherBadge() {
     }
 }
 
+// Pages of Settings that need a bigger plan. Planning is not here: it opens and says so itself.
+const OPTIONS_PAGE_PLAN = { assessments: 'scholarScroll', access: 'parentAccess', quiz: 'quizOfTheWeek', market: 'eliteAI' };
+const optionsPageOpens = (key) => !OPTIONS_PAGE_PLAN[key] || canUseFeature(OPTIONS_PAGE_PLAN[key]);
+
+const openOptionsPage = () => document.querySelector('#options-tab .options-subtab-active')?.dataset.optionsTab || 'classes';
+
+/** Turns Settings to one page. Only shows and hides: drawOptionsSection fills it. */
+function selectOptionsSection(key) {
+    getOptionsSubtabButtons().forEach((btn) => btn.classList.toggle('options-subtab-active', btn.dataset.optionsTab === key));
+    document.querySelectorAll('#options-tab [data-options-section]').forEach((sec) => {
+        const isVisible = sec.dataset.optionsSection === key;
+        sec.classList.toggle('hidden', !isVisible);
+        sec.classList.toggle('options-section-visible', isVisible);
+    });
+    // Planning is Pro+: the locked card or the real page.
+    const hasPlanning = canUseFeature('schoolYearPlanner');
+    document.getElementById('options-planning-locked')?.classList.toggle('hidden', hasPlanning || key !== 'planning');
+    document.getElementById('options-planning-content')?.classList.toggle('hidden', !hasPlanning || key !== 'planning');
+    syncOptionsShelf();
+}
+
+function drawOptionsSection(key) {
+    if (!optionsPageOpens(key)) return;
+    if (key === 'classes') renderManageClassesTab();
+    if (key === 'manage') renderStarManagerStudentSelect();
+    if (key === 'assessments') renderAssessmentOptionsUi();
+    if (key === 'access') renderAccessCenterUi().catch(quietly('ui/tabs/navigation.js'));
+    if (key === 'quiz') renderQuizOptionsUi().catch(quietly('ui/tabs/navigation.js'));
+    if (key === 'market') renderMarketManagerUi();
+    // Holidays and last days must be fresh when this page is shown.
+    if (key === 'planning' && canUseFeature('schoolYearPlanner')) renderClassEndDatesList();
+}
+
+/**
+ * Opens Settings on one page. The page is turned before the tab is shown, so the teacher never sees
+ * the page that was open last time.
+ */
 export async function showOptionsSubtab(key) {
+    if (!document.querySelector(`#options-tab .options-subtab-btn[data-options-tab="${key}"]`)) return;
+    const opens = optionsPageOpens(key);
+    const alreadyHere = isOnScreen('options-tab');
+    if (opens) selectOptionsSection(key);
+    if (opens && alreadyHere) drawOptionsSection(key);
     await showTab('options-tab');
-    const button = document.querySelector(`#options-tab .options-subtab-btn[data-options-tab="${key}"]`);
-    if (!button || button.classList.contains('hidden')) return;
-    button.click();
 }
 
 let leagueStylesPrefetched = false;
@@ -660,11 +695,7 @@ async function drawTab(tabId) {
         if (hasAssessmentAccess) {
             renderAssessmentOptionsUi();
         }
-        if (hasAccessCenter) {
-            renderAccessCenterUi();
-        }
-
-        // Options subtabs: dropdown selector, active state, tier-aware Planning
+        // Options pages: the shelf's buttons, wired once.
         if (!window.__optionsSubtabsWired) {
             window.__optionsSubtabsWired = true;
             wireAccessCenterEvents();
@@ -672,52 +703,13 @@ async function drawTab(tabId) {
             wireMendSwitch();
             wireSettingsClassBars();
             const buttons = getOptionsSubtabButtons();
-            const sections = document.querySelectorAll('#options-tab [data-options-section]');
             const planningLocked = document.getElementById('options-planning-locked');
-            const planningContent = document.getElementById('options-planning-content');
-
-            const activate = (key) => {
-                buttons.forEach(btn => {
-                    btn.classList.toggle('options-subtab-active', btn.dataset.optionsTab === key);
-                });
-                sections.forEach(sec => {
-                    const isVisible = sec.dataset.optionsSection === key;
-                    sec.classList.toggle('hidden', !isVisible);
-                    sec.classList.toggle('options-section-visible', isVisible);
-                });
-                syncOptionsShelf();
-                if (key === 'classes') {
-                    renderManageClassesTab();
-                }
-                if (key === 'manage') {
-                    renderStarManagerStudentSelect();
-                }
-                if (key === 'assessments' && hasAssessmentAccess) {
-                    renderAssessmentOptionsUi();
-                }
-                if (key === 'access' && hasAccessCenter) {
-                    renderAccessCenterUi();
-                }
-                if (key === 'quiz' && hasQuizFeature) {
-                    renderQuizOptionsUi().catch(quietly('ui/tabs/navigation.js'));
-                }
-                if (key === 'market' && hasMarketManager) {
-                    renderMarketManagerUi();
-                }
-                // Tier: Planning is Pro+. Show locked card or real content
-                const hasPlanning = canUseFeature('schoolYearPlanner');
-                if (planningLocked) planningLocked.classList.toggle('hidden', hasPlanning || key !== 'planning');
-                if (planningContent) planningContent.classList.toggle('hidden', !hasPlanning || key !== 'planning');
-                // Planning UI (holidays + class end dates) must refresh when this sub-tab is shown — async import on main options visit can race or skip if Holidays throws.
-                if (key === 'planning' && hasPlanning) {
-                    renderClassEndDatesList();
-                }
-            };
 
             buttons.forEach(btn => {
                 btn.addEventListener('click', () => {
                     const key = btn.dataset.optionsTab || 'classes';
-                    activate(key);
+                    selectOptionsSection(key);
+                    drawOptionsSection(key);
                     if (typeof playSound === 'function') playSound('click');
                 });
             });
@@ -733,9 +725,11 @@ async function drawTab(tabId) {
                     handleSaveAssessmentSettingsFromOptions();
                 });
             }
-            activate('classes');
         }
-        syncOptionsShelf();
+        // The page showing now: the classes were drawn with the tab, and these four just above.
+        const page = optionsPageOpens(openOptionsPage()) ? openOptionsPage() : 'classes';
+        selectOptionsSection(page);
+        if (!['classes', 'manage', 'assessments', 'planning'].includes(page)) drawOptionsSection(page);
 
         const summaryEl = document.getElementById('options-tier-summary');
 

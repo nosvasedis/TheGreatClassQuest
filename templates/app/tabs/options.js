@@ -6,7 +6,6 @@
 export const optionsTabHTML = `
             <div id="options-tab" class="app-tab hidden">
                 <div class="ts-room">
-                    <span class="dk-sky" aria-hidden="true"><i></i><i></i><i></i></span>
 
                     <nav class="options-subtab-bar" aria-label="Settings pages">
                         <div class="ts-rail">

@@ -453,9 +453,10 @@ const TEACHER_CHAPTERS = [
                 where: 'The Certificate button on the roster', go: 'options:classes',
                 line: 'A page to be proud of, for the month or the year.',
                 how: [
-                    'Monthly Quest covers this month. Legend\'s Journey covers the whole year.',
+                    'Choose this month, last month or the whole year.',
                     'It carries the child\'s guild colours and the honours the app found.',
-                    'Every plan sees the preview. On Elite the Oracle writes the words and you save the PDF.'
+                    'Only test marks of 70% and up are printed.',
+                    'Every plan sees the preview. On Elite the Oracle writes the words, or you write your own, then Save PDF.'
                 ],
                 see: ['weekly-report', 'chronicle'],
                 keys: 'certificate pdf praise print oracle citation βεβαίωση πιστοποιητικό'
@@ -674,12 +675,13 @@ const TEACHER_CHAPTERS = [
                 line: 'One class\'s week, read for you.',
                 how: [
                     'Stars by day and virtue, attendance and trials.',
+                    'A week still running is compared with the same days of the week before.',
                     'Who shone, and who is waiting to be noticed.',
                     'The Oracle adds a Mini-Quest and a note for families.',
                     'Copy it, or save a PDF.'
                 ],
                 see: ['greenhouse', 'certificate'],
-                keys: 'report week scroll oracle mini-quest families pdf αναφορά εβδομάδα'
+                keys: 'report week compare oracle mini-quest families pdf αναφορά εβδομάδα'
             }
         ]
     },

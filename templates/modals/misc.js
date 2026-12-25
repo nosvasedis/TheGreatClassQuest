@@ -11,23 +11,6 @@ function pricingHeaderPrice(tier) {
                             <p class="text-sm font-semibold opacity-90 mb-2">or ${month.amount}/month, Sept–June · ${year.vat}</p>`;
 }
 
-// Starfall crest: a faceted gold star, each point split into a lit and a shaded half.
-function starfallCrestStarSvg() {
-    const cx = 50, cy = 52;
-    const pts = Array.from({ length: 10 }, (_, k) => {
-        const a = (-90 + k * 36) * Math.PI / 180;
-        const r = k % 2 === 0 ? 46 : 19;
-        return [+(cx + r * Math.cos(a)).toFixed(2), +(cy + r * Math.sin(a)).toFixed(2)];
-    });
-    const facets = pts.map((p, k) => {
-        const q = pts[(k + 1) % 10];
-        const fill = k % 2 === 0 ? '#ffe680' : '#f2a516';
-        return `<polygon points="${cx},${cy} ${p[0]},${p[1]} ${q[0]},${q[1]}" fill="${fill}"/>`;
-    }).join('');
-    const outline = pts.map((p) => p.join(',')).join(' ');
-    return `<svg class="sfl-crest__star" viewBox="0 0 100 100"><polygon points="${outline}" fill="url(#sfl-star-gold)"/>${facets}<polygon points="${outline}" fill="none" stroke="#fff7d1" stroke-opacity="0.85" stroke-width="2.2" stroke-linejoin="round"/><circle cx="${cx - 9}" cy="${cy - 12}" r="4" fill="#fffdf2" opacity="0.85"/></svg>`;
-}
-
 export const miscModalsHTML = `
     <div id="milestone-details-modal"
         class="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center p-4 hidden">
@@ -181,54 +164,21 @@ export const miscModalsHTML = `
                         <stop offset="0.45" stop-color="#ffd54f"/>
                         <stop offset="1" stop-color="#f59e0b"/>
                     </linearGradient>
-                    <radialGradient id="sfl-jar-glow" cx="0.5" cy="0.5" r="0.5">
-                        <stop offset="0" stop-color="#fffbe0" stop-opacity="1"/>
-                        <stop offset="0.38" stop-color="#ffd760" stop-opacity="0.85"/>
-                        <stop offset="1" stop-color="#f59e0b" stop-opacity="0"/>
-                    </radialGradient>
-                    <linearGradient id="sfl-jar-glass" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0" stop-color="#d6e2ff" stop-opacity="0.22"/>
-                        <stop offset="1" stop-color="#7f95e0" stop-opacity="0.08"/>
-                    </linearGradient>
-                    <linearGradient id="sfl-jar-cork" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0" stop-color="#e2b47a"/>
-                        <stop offset="1" stop-color="#a06a38"/>
-                    </linearGradient>
                 </defs>
             </svg>
 
-            <!-- The night sky outside the window: painted once; only opacity and transform move. -->
+            <!-- The night over the hill: painted once; only opacity and transform move. -->
             <div class="sfl-sky" aria-hidden="true">
                 <div class="sfl-sky__stars sfl-sky__stars--far"></div>
                 <div class="sfl-sky__stars sfl-sky__stars--near"></div>
-                <svg class="sfl-moon" viewBox="0 0 120 120"><circle cx="60" cy="60" r="55" fill="#ffe9a8" stroke="#0c1033" stroke-width="5"/><g fill="#f3cf78"><circle cx="40" cy="42" r="11"/><circle cx="78" cy="34" r="7"/><circle cx="82" cy="74" r="14"/><circle cx="42" cy="82" r="7"/></g></svg>
-                <span class="sfl-shooting sfl-shooting--1"></span>
-                <span class="sfl-shooting sfl-shooting--2"></span>
-                <svg class="sfl-scene" viewBox="0 -25 1200 445" preserveAspectRatio="xMidYMax slice" focusable="false">
-                    <g fill="#2f3f9a"><path d="M0 250c130-110 270-90 390-20s230 60 360-30 300-70 450 40v180H0z"/></g>
-                    <path d="M0 330c190-90 330-60 520-20s400 30 680-70v180H0z" fill="#1c2768"/>
-                    <g stroke="#0c1033" stroke-width="6" stroke-linejoin="round">
-                        <path d="M88 330V210h150v125z" fill="#4a5bc4"/><path d="M74 212a89 89 0 0 1 178 0z" fill="#e9a93a"/>
-                        <path d="m150 160 104-74 22 30-104 74z" fill="#b9c8ff"/><path d="m248 82 14-10 30 41-14 10z" fill="#f0b94a"/>
-                        <path d="M142 335v-52a21 21 0 0 1 42 0v52z" fill="#ffd977"/>
-                        <path d="M1046 330v-60h24v60z" fill="#7b4520"/><path d="M1058 96 976 214h34l-50 70h196l-50-70h34z" fill="#23795f"/>
-                    </g>
-                </svg>
+                <span class="sfl-moon"></span>
+                <div id="starfall-land" class="sfl-land"></div>
+                <span class="sfl-dawn"></span>
             </div>
-            <span class="sfl-meteor" aria-hidden="true"></span>
-            <div class="sfl-rain" aria-hidden="true"></div>
-            <div class="sfl-sparkles" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--k:${i}"></i>`).join('')}</div>
 
             <div class="sfl-body">
-                <div class="sfl-crest" aria-hidden="true">
-                    <span class="sfl-crest__rays"></span>
-                    <span class="sfl-crest__halo"></span>
-                    <span class="sfl-crest__burst"></span>
-                    ${starfallCrestStarSvg()}
-                </div>
-
                 <h2 id="starfall-title" class="sfl-title">Stars are falling!</h2>
-                <p id="starfall-waited" class="sfl-waited hidden"><i class="fas fa-hourglass-half" aria-hidden="true"></i> <span>Kept safe in the sky until this lesson</span></p>
+                <p id="starfall-waited" class="sfl-waited hidden"><span class="sfl-waited__glass" aria-hidden="true"></span> <span>Kept safe in the sky until this lesson</span></p>
 
                 <div id="starfall-single-view" class="sfl-copy">
                     <p id="starfall-message" class="sfl-message starfall-message">The stars noticed <b
@@ -238,8 +188,8 @@ export const miscModalsHTML = `
                     <p class="sfl-message starfall-message">These scholars shone so brightly that stars slipped from the sky.</p>
                 </div>
 
-                <div class="sfl-shelf">
-                    <div id="starfall-batch-list" class="sfl-jars"></div>
+                <div class="sfl-hill">
+                    <div id="starfall-batch-list" class="sfl-heroes"></div>
                 </div>
 
                 <p id="starfall-prompt" class="sfl-prompt">Shall we catch them and bestow the bonus?</p>

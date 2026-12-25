@@ -12,6 +12,7 @@ import {
     SORTING_RING_ORDER,
     GUILD_REVEAL_LINES,
     GUILD_WELCOME_LINES,
+    GUILD_TRAIT_SIGNS,
     firstName,
     computeGuildAffinity,
     orbColorsForShares,
@@ -22,6 +23,10 @@ import {
     questionLabel,
 } from '../../features/sortingCeremonyCore.mjs';
 import { heroFaceAttr } from '../core/heroFace.mjs';
+import { sortingIconHtml, warmSortingIcons } from './sortingIcons.mjs';
+import { charmHtml } from '../../features/homeCharms.mjs';
+import { starHeroSrc } from '../starHeroArt.js';
+import { playGuildAnthemExcerpt, preloadGuildAnthemExcerpt, stopGuildAnthemExcerpt } from '../../features/guildAnthemExcerpt.js';
 
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
 const QUIZ_MODAL_ID = 'sorting-quiz-modal';
@@ -150,23 +155,32 @@ function resolveQuestLevel(student) {
 
 // ─── Render pieces ──────────────────────────────────────────────────────────
 
-function renderRing() {
-    const ring = $('sq-ring');
-    if (!ring) return;
-    ring.innerHTML = SORTING_RING_ORDER.map((id, i) => {
+/** The four windows of the hall, each with its guild's emblem in the glass. */
+export function renderWindows() {
+    const wall = $('sq-ring');
+    if (!wall) return;
+    wall.innerHTML = SORTING_RING_ORDER.map((id, i) => {
         const g = GUILDS[id];
         const url = getGuildEmblemUrl(id);
-        const face = url
-            ? `<img src="${url}" alt="" class="sq-seat__emblem" draggable="false">`
-            : `<span class="sq-seat__emblem sq-seat__emblem--emoji">${g.emoji}</span>`;
-        return `<div class="sq-seat" data-guild="${id}" style="--seat:${i}; --seat-glow:${g.glow}; --seat-a:${g.primary}; --seat-b:${g.secondary};">
-            <div class="sq-seat__body">
-                <span class="sq-seat__halo"></span>
-                ${face}
-                <span class="sq-seat__name">${escapeHtml(g.name)}</span>
-            </div>
+        return `<div class="sq-window" data-guild="${id}" style="--seat:${i}; --seat-glow:${g.glow}; --seat-a:${g.primary};">
+            <span class="sq-window__bay"></span>
+            <span class="sq-window__dark"></span>
+            <span class="sq-window__shine"></span>
+            <span class="sq-window__beam"></span>
+            <div class="sq-window__crest">${url ? `<img src="${url}" alt="" draggable="false">` : ''}<span class="sq-window__name">${escapeHtml(g.name)}</span></div>
         </div>`;
     }).join('');
+}
+
+/** The hero before the orb: in the traveller's cloak until a guild has chosen. */
+export function renderFigure(guildId = '') {
+    const figure = $('sq-figure');
+    if (!figure) return;
+    if (!guildId) {
+        figure.innerHTML = `<img src="${starHeroSrc('stand', '')}" alt="" draggable="false">`;
+        return;
+    }
+    figure.insertAdjacentHTML('beforeend', `<img class="sq-figure__guild" src="${starHeroSrc('stand', guildId)}" alt="" draggable="false">`);
 }
 
 function renderHero(student) {
@@ -179,58 +193,25 @@ function renderHero(student) {
     hero.innerHTML = `<div class="sq-hero__frame">${face}</div><span class="sq-hero__name">${escapeHtml(name)}</span>`;
     const lede = $('sq-intro-lede');
     if (lede) {
-        lede.textContent = `${firstName(name)}, four great houses are waiting for you. Answer from the heart: there are no wrong answers.`;
+        lede.textContent = `${firstName(name)}, four guilds are waiting for you. Tell the orb what you like: there are no wrong answers.`;
     }
 }
 
-let _nebFront = 0;
-
-/**
- * Recolour the nebula by fading a second, freshly painted layer in over it.
- * Easing the colour itself would repaint the whole sky every frame, which
- * stalls weak laptops; a cross-fade paints once and lets the GPU do the rest.
- */
-function paintNebula(a, b, ms = 900) {
-    const layers = modalEl()?.querySelectorAll('.sq-sky__nebula');
-    if (!layers || layers.length < 2) return;
-    const front = layers[_nebFront];
-    if (front.dataset.a === a && front.dataset.b === b) return;
-    const next = layers[1 - _nebFront];
-    [front, next].forEach((el) => el.getAnimations().forEach((anim) => anim.cancel()));
-    front.style.opacity = '1';
-    front.style.zIndex = '0';
-    next.dataset.a = a;
-    next.dataset.b = b;
-    next.style.setProperty('--neb-a', a);
-    next.style.setProperty('--neb-b', b);
-    next.style.zIndex = '1';
-    next.style.visibility = 'visible';
-    _nebFront = 1 - _nebFront;
-    const settle = () => {
-        next.style.opacity = '1';
-        front.style.visibility = 'hidden';
-    };
-    if (ms <= 0 || reducedMotion() || !next.animate) { settle(); return; }
-    next.style.opacity = '0';
-    const anim = next.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease', fill: 'forwards' });
-    anim.onfinish = () => { settle(); anim.cancel(); };
-}
-
-function setOrbColors(a, b, nebulaMs, nebula = true) {
+function setOrbColors(a, b) {
     const modal = modalEl();
     if (!modal) return;
     modal.style.setProperty('--sq-orb-a', a);
     modal.style.setProperty('--sq-orb-b', b);
-    if (nebula) paintNebula(a, b, nebulaMs);
 }
 
-function applyOrbColors(nebulaMs) {
+function applyOrbColors() {
     const { questions, answers } = sortingQuiz.getQuizState();
     const { shares } = computeGuildAffinity(questions, answers);
     const { a, b } = orbColorsForShares(shares, GUILDS);
-    setOrbColors(a, b, nebulaMs);
+    setOrbColors(a, b);
 }
 
+/** One candle for every question; an answer lights it. */
 function renderRunes(step, total, answers) {
     const runes = $('sorting-quiz-dots');
     if (!runes) return;
@@ -252,7 +233,7 @@ function renderQuizStep(animate = false) {
 
     const glyph = $('sorting-quiz-question-emoji');
     if (glyph) {
-        glyph.textContent = question.emoji || '✨';
+        glyph.innerHTML = sortingIconHtml(question.emoji) || charmHtml('question');
         if (animate) {
             glyph.classList.remove('is-arriving');
             void glyph.offsetWidth;
@@ -277,9 +258,10 @@ function renderQuizStep(animate = false) {
             const raw = typeof opt === 'object' && opt !== null && 'text' in opt ? opt.text : opt;
             const { glyph: pic, text, isEmoji } = splitOptionGlyph(raw, OPTION_LABELS[i] || String(i + 1));
             const chosen = selectedIdx === i;
+            const art = isEmoji ? sortingIconHtml(pic) : '';
             return `<button type="button" class="sq-option${chosen ? ' is-chosen' : ''}" data-option-index="${i}" style="--i:${i}" aria-pressed="${chosen}">
-                <span class="sq-option__key">${OPTION_LABELS[i] || i + 1}</span>
-                <span class="sq-option__glyph${isEmoji ? '' : ' sq-option__glyph--letter'}">${escapeHtml(pic)}</span>
+                <span class="sq-option__glyph${art ? '' : ' sq-option__glyph--letter'}">${art || OPTION_LABELS[i] || i + 1}</span>
+                ${art ? `<span class="sq-option__key">${OPTION_LABELS[i] || i + 1}</span>` : ''}
                 <span class="sq-option__text">${escapeHtml(text)}</span>
             </button>`;
         }).join('');
@@ -392,14 +374,14 @@ function beginQuestions() {
 
 // ─── The reveal ─────────────────────────────────────────────────────────────
 
-function lightSeat(guildId) {
-    const ring = $('sq-ring');
-    ring?.querySelectorAll('.sq-seat').forEach((seat) => {
-        seat.classList.toggle('is-lit', seat.dataset.guild === guildId);
-    });
+/** Only this guild's window is lit (none: all four rest in the dusk). */
+function lightWindow(guildId) {
+    $('sq-ring')?.querySelectorAll('.sq-window').forEach((el) => el.classList.toggle('is-lit', el.dataset.guild === guildId));
     const g = GUILDS[guildId];
-    // On lite machines the sky stays put while the spotlight races; the orb still follows it.
-    if (g) setOrbColors(g.glow, g.secondary, 260, !_lite);
+    const modal = modalEl();
+    if (!g || !modal) return;
+    modal.style.setProperty('--sq-won', String(SORTING_RING_ORDER.indexOf(guildId)));
+    setOrbColors(g.glow, g.secondary);
 }
 
 async function startReveal() {
@@ -425,9 +407,10 @@ async function startReveal() {
     });
     ctx.savePromise.catch(quietly('ui/modals/sortingCeremony.js')); // handled at landing
 
+    preloadGuildAnthemExcerpt([guildId]);
     setStage('reveal');
     const line = $('sq-reveal-line');
-    if (line) line.textContent = 'The stars are deciding…';
+    if (line) line.textContent = 'The windows are deciding…';
 
     const audio = await import('../../audio.js').catch(() => null);
     const sequence = reducedMotion()
@@ -439,7 +422,7 @@ async function startReveal() {
     let i = 0;
     const tick = () => {
         const stepInfo = sequence[i];
-        lightSeat(stepInfo.guildId);
+        lightWindow(stepInfo.guildId);
         if (!reducedMotion()) {
             audio?.playSortingMusic?.('flash', { guildId: stepInfo.guildId, step: i, steps: sequence.length, gap: stepInfo.delay / 1000 });
         }
@@ -480,14 +463,17 @@ async function land(audio) {
     void modal?.offsetWidth;
     modal?.classList.add('is-flashing');
 
+    renderFigure(guildId);
     setStage('result');
     // The guild's own call answers once the fanfare's first chord has rung.
     later(() => playGuildVoice(guildId), reducedMotion() ? 0 : 1100);
+    // Then its anthem, without voices, welcomes the new hero until it ends or the ceremony closes.
+    later(() => { if (!audio?.isCeremonyMuted?.()) playGuildAnthemExcerpt([guildId], { volume: 0.75 }); }, reducedMotion() ? 1500 : ANTHEM_DELAY_MS);
     ctx.busy = false;
 
     if (!reducedMotion() && g) {
         requestAnimationFrame(() => {
-            const crest = $('sorting-quiz-result-emblem');
+            const crest = $('sq-figure');
             const r = crest?.getBoundingClientRect();
             const cx = r ? r.left + r.width / 2 : window.innerWidth / 2;
             const cy = r ? r.top + r.height / 2 : window.innerHeight / 3;
@@ -497,16 +483,19 @@ async function land(audio) {
     }
 }
 
+/** "Take my place!": the banner rolls up and the hero walks to the window of their guild, then the hall closes. */
+function takePlace() {
+    const modal = modalEl();
+    if (!modal || modal.classList.contains('is-home')) return;
+    if (reducedMotion()) { closeSortingCeremony(); return; }
+    modal.classList.add('is-home');
+    sound('magic_chime');
+    later(closeSortingCeremony, HOME_MS);
+}
+
 function fillResult(guildId) {
     const g = getGuildById(guildId);
     if (!g) return;
-    const url = getGuildEmblemUrl(guildId);
-    const emblem = $('sorting-quiz-result-emblem');
-    if (emblem) {
-        emblem.innerHTML = url
-            ? `<img src="${url}" alt="${escapeHtml(g.name)}" class="sq-crest__img" draggable="false">`
-            : `<span class="sq-crest__emoji">${g.emoji}</span>`;
-    }
     const who = $('sq-result-who');
     if (who) who.textContent = `${ctx.student?.name || 'Our hero'} joins`;
     const name = $('sorting-quiz-result-name');
@@ -520,7 +509,7 @@ function fillResult(guildId) {
     if (motto) motto.textContent = `“${g.motto || ''}”`;
     const traits = $('sq-result-traits');
     if (traits) {
-        traits.innerHTML = (g.traits || []).map((t, i) => `<span class="sq-trait" style="--t:${i}">${escapeHtml(t)}</span>`).join('');
+        traits.innerHTML = (g.traits || []).map((t, i) => `<li class="sq-trait" style="--t:${i}"><span class="sq-trait__medal" aria-hidden="true">${sortingIconHtml(GUILD_TRAIT_SIGNS[t])}</span>${escapeHtml(t)}</li>`).join('');
     }
     const why = $('sq-result-why');
     if (why) why.textContent = `${GUILD_WELCOME_LINES[guildId] || ''} ${GUILD_REVEAL_LINES[guildId] || ''}`.trim();
@@ -528,17 +517,19 @@ function fillResult(guildId) {
     const echo = $('sq-result-echo');
     if (echo) {
         const { questions, answers } = sortingQuiz.getQuizState();
-        const rows = buildAffinityEcho(computeGuildAffinity(questions, answers).shares).filter((r) => r.percent > 0);
-        echo.innerHTML = `<p class="sq-echo__label">Your answers echoed</p>
-            <div class="sq-echo__bar">${rows.map((r) => {
-                const rg = GUILDS[r.guildId];
-                return `<span class="sq-echo__seg" style="--w:${r.percent}%; --c:${rg.glow};" title="${escapeHtml(rg.name)} ${r.percent}%"></span>`;
-            }).join('')}</div>
-            <div class="sq-echo__legend">${rows.map((r) => {
-                const rg = GUILDS[r.guildId];
-                return `<span><i style="background:${rg.glow}"></i>${rg.emoji} ${r.percent}%</span>`;
-            }).join('')}</div>`;
+        const percent = Object.fromEntries(buildAffinityEcho(computeGuildAffinity(questions, answers).shares).map((r) => [r.guildId, r.percent]));
+        // The four crests in the order of their windows; the ring of each fills with what the answers gave it.
+        echo.innerHTML = `<p class="sq-echo__label">What the orb saw in you</p>
+            <ul class="sq-echo__row">${SORTING_RING_ORDER.map((id, i) => {
+                const said = `${GUILDS[id].name} ${percent[id] || 0}%`;
+                return `<li class="sq-echo__crest${id === guildId ? ' is-won' : ''}" style="--p:${(percent[id] || 0) / 100}; --c:${GUILDS[id].glow}; --e:${i};" aria-label="${escapeHtml(said)}">
+                    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><circle class="sq-echo__fill" cx="32" cy="32" r="29" pathLength="1"/></svg>
+                    <img src="${getGuildEmblemUrl(id)}" alt="" draggable="false">
+                </li>`;
+            }).join('')}</ul>`;
     }
+    const plaque = $('sq-plaque-crest');
+    if (plaque) plaque.innerHTML = `<img src="${getGuildEmblemUrl(guildId)}" alt="" draggable="false">`;
 }
 
 // ─── Sparks (Canvas 2D, short-lived) ────────────────────────────────────────
@@ -668,12 +659,12 @@ function wireQuizListeners() {
     $('sq-seal-back-btn')?.addEventListener('click', goBack);
     $('sorting-quiz-next-btn')?.addEventListener('click', startReveal);
     $('sq-retry-btn')?.addEventListener('click', () => {
-        lightSeat(null);
+        lightWindow(null);
         applyOrbColors();
         setStage('seal');
     });
     $('sorting-quiz-cancel-btn')?.addEventListener('click', () => closeSortingCeremony());
-    $('sorting-quiz-result-done-btn')?.addEventListener('click', () => closeSortingCeremony());
+    $('sorting-quiz-result-done-btn')?.addEventListener('click', takePlace);
     document.addEventListener('keydown', onKeydown);
 }
 
@@ -682,6 +673,9 @@ function wireQuizListeners() {
 // ─── Opening and closing: a golden portal ───────────────────────────────────
 
 const OPEN_SETTLE_MS = 1900;
+/** The fanfare and the guild's own call come first. */
+const ANTHEM_DELAY_MS = 2600;
+const HOME_MS = 1250;
 const CLOSE_MS = 820;
 let _leaveTimer = 0;
 
@@ -695,7 +689,7 @@ function setPortalPoint(modal, point) {
 
 /** The ceremony folds back into whatever is glowing at its heart: orb or crest. */
 function closingPoint(modal) {
-    const heart = modal.dataset.stage === 'result' ? $('sorting-quiz-result-emblem') : $('sq-orb');
+    const heart = modal.dataset.stage === 'result' ? $('sq-figure') : $('sq-orb');
     const r = heart?.getBoundingClientRect();
     if (!r || !r.width) return null;
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
@@ -706,10 +700,11 @@ function closingPoint(modal) {
  * @param {string} studentId
  * @param {{ origin?: {x:number, y:number} }} [opts] - where the portal opens (the tapped hat)
  */
-export function openSortingCeremony(studentId, opts = {}) {
+export async function openSortingCeremony(studentId, opts = {}) {
     const modal = modalEl();
     if (!modal) return;
 
+    await warmSortingIcons();
     const student = resolveStudent(studentId);
     // Guilds are for life: never run the ceremony for a student who is already sorted.
     if (student?.guildId && getGuildById(student.guildId)) return;
@@ -724,19 +719,20 @@ export function openSortingCeremony(studentId, opts = {}) {
     ctx.student = student;
 
     wireQuizListeners();
-    renderRing();
+    renderWindows();
+    renderFigure();
     renderHero(student);
     const count = $('sq-intro-count');
-    if (count) count.textContent = `🎲 ${data.totalSteps} questions, just for you`;
+    if (count) count.textContent = `${data.totalSteps} questions, just for you`;
     const glyph = $('sorting-quiz-question-emoji');
-    if (glyph) glyph.textContent = '🔮';
+    if (glyph) glyph.innerHTML = charmHtml('star');
 
-    ['--sq-g1', '--sq-g2', '--sq-glow'].forEach((p) => modal.style.removeProperty(p));
+    ['--sq-g1', '--sq-g2', '--sq-glow', '--sq-won'].forEach((p) => modal.style.removeProperty(p));
     delete modal.dataset.guild;
     modal.classList.remove('is-flashing', 'is-leaving', 'is-entering');
-    applyOrbColors(0);
+    applyOrbColors();
 
-    // Start folded (sq-pre), then let the portal open and the sigil unfurl.
+    // Start folded (sq-pre), then the portal opens and the hall comes closer.
     setPortalPoint(modal, opts.origin);
     modal.classList.add('sq-pre');
     applyLite();
@@ -759,6 +755,7 @@ export function closeSortingCeremony() {
     stopSparks();
     stopFrameWatch();
     import('../../audio.js').then((a) => a.stopSortingMusic?.()).catch(quietly('ui/modals/sortingCeremony.js'));
+    stopGuildAnthemExcerpt({ fade: 500 });
     const saved = ctx.saved;
     ctx.busy = false;
 
@@ -768,7 +765,7 @@ export function closeSortingCeremony() {
     clearTimeout(_leaveTimer);
     _leaveTimer = setTimeout(() => {
         modal.classList.add('hidden');
-        modal.classList.remove('is-leaving');
+        modal.classList.remove('is-leaving', 'is-home');
         document.body.classList.remove('sq-open');
         if (saved) import('../tabs/index.js').then((t) => t.renderManageStudentsTab?.());
     }, reducedMotion() ? 0 : CLOSE_MS);

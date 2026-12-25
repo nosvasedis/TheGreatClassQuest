@@ -30,19 +30,6 @@
 .skt button:focus-visible { outline: 3px solid var(--gcq-ring); outline-offset: 3px; }
 .skt-bit, .skt .gcq-emblem { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.28em; object-fit: contain; }
 
-/* ---------- The land ---------- */
-.skt-land { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(180deg, #58a7e6 0%, #9bd1f4 45%, #e4f4fb 74%); }
-.skt-land::after { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 75% at 66% 48%, #ffffffa6, #ffffff47 55%, transparent 80%); }
-.skt-land__pic { position: absolute; left: 0; bottom: 0; width: 100%; height: 78%; object-fit: cover; object-position: 50% 100%; opacity: 0.8; }
-.skt-cloud { position: absolute; top: 4%; left: 30%; width: 17rem; opacity: 0.9; animation: skt-drift 60s ease-in-out infinite alternate; }
-.skt-cloud--2 { top: 15%; left: 74%; width: 13rem; animation-duration: 80s; animation-direction: alternate-reverse; }
-@keyframes skt-drift { to { transform: translateX(5rem); } }
-.skt-land[data-light="golden"] { background: linear-gradient(180deg, #8b7cc4 0%, #ee9f88 42%, #ffd69a 74%); }
-.skt-land[data-light="golden"]::after { background: radial-gradient(60% 75% at 66% 48%, #fff3d3b8, #ffe9b84d 55%, transparent 80%); }
-.skt-land[data-light="night"] { background: linear-gradient(180deg, #1a1c52 0%, #323a86 52%, #6a6fbd 82%); }
-.skt-land[data-light="night"]::after { background: radial-gradient(60% 75% at 66% 48%, #b9c4ff75, #8f9bea33 55%, transparent 80%); }
-.skt-land[data-light="night"] .skt-cloud { filter: brightness(0.5) hue-rotate(20deg); opacity: 0.6; }
-
 /* ---------- The hero's page ---------- */
 .skt-page { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 0.8rem; min-height: 0; margin: 1rem 0 1rem 1rem; padding: 1.1rem 1.1rem 1rem; border-radius: 1.4rem; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #c9952f80 transparent; background: var(--skt-paper); box-shadow: inset 0 2px 0 #fff, var(--skt-gilt), var(--skt-lift); }
 .skt-head { display: flex; align-items: center; gap: 1.4rem; }
@@ -210,7 +197,7 @@
 @media (max-width: 899px) {
     .skt { display: grid; height: auto; max-height: calc(100dvh - 1.5rem); overflow: hidden auto; border-radius: 1.6rem; }
     .skt > * { grid-area: 1 / 1; min-width: 0; }
-    .skt-land { position: sticky; inset: 0 auto auto 0; align-self: start; height: 100dvh; }
+    .htr-land { position: sticky; inset: 0 auto auto 0; align-self: start; height: 100dvh; }
     .skt-stage { position: relative; inset: auto; display: flex; flex-direction: column; }
     .skt-page { display: contents; }
     .skt-head { position: relative; z-index: 1; margin: 0.8rem 0.8rem 0; padding: 0.8rem 3.6rem 0.8rem 0.9rem; border-radius: 1.3rem; background: var(--skt-paper); box-shadow: var(--skt-gilt); }
@@ -233,5 +220,5 @@
     .skt *, .skt *::before { animation: none !important; transition: none !important; }
     .skt-node.is-choosable .skt-orb__glow, .skt-crown:is(.is-open, .is-legend) .skt-crown__glow { opacity: 0.85; }
 }
-.skt.is-lite :is(.skt-cloud, .skt-petals i, .skt-born__rays) { animation: none; }
+.skt.is-lite :is(.htr-cloud, .skt-petals i, .skt-born__rays) { animation: none; }
 .skt.is-lite .htr-art { transition: none; }

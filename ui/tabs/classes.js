@@ -1,4 +1,5 @@
 // /ui/tabs/classes.js
+import { heroEmblemHtml } from '../heroEmblems.mjs';
 import '../../styles/desk.css';
 import '../../styles/student_roster.css';
 import * as state from '../../state.js';
@@ -682,7 +683,7 @@ function renderStudentPage(s, scoreData, waits) {
     };
     const heroClassTool = s.heroClass
         ? tool({ tag: heroProgressionEnabled ? 'button' : 'div', tone: 'class', cls: `is-set${heroProgressionEnabled ? ' hero-class-select-btn' : ''}`,
-            icon: deskIcon('hero'), label: s.heroClass, hint: heroClassHint() })
+            icon: heroEmblemHtml(s.heroClass) || deskIcon('hero'), label: s.heroClass, hint: heroClassHint() })
         : tool({ cls: `hero-class-select-btn${heroProgressionEnabled ? ' is-todo' : ''}`, tone: 'class', icon: deskIcon('hero'), label: 'Hero class', locked: !heroProgressionEnabled,
             hint: heroProgressionEnabled ? 'Choose their hero' : 'Pro plan' });
 

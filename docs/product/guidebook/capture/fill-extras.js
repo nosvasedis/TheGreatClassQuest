@@ -11,7 +11,6 @@ import { FAMILIAR_TYPES } from '../../../../features/familiars.js';
 import { HERO_SKILL_TREE, getReasonDisplayName } from '../../../../features/heroSkillTree.js';
 import { buildSkillTreeModel } from '../../../../features/skillTreeCore.mjs';
 import { renderSkillTreeStage, skillTreeThemeStyle } from '../../../../ui/modals/skillTreeView.mjs';
-import { HERO_CLASSES } from '../../../../features/heroClasses.js';
 import { GUILD_IDS, getGuildById, getGuildEmblemUrl } from '../../../../features/guilds.js';
 import { getHeroLegendTierInfo } from '../../../../utils.js';
 import { classModalsHTML } from '../../../../templates/modals/class.js';
@@ -218,7 +217,6 @@ export function showSkillTree() {
   const model = buildSkillTreeModel({
     heroClass,
     tree,
-    classIcon: HERO_CLASSES[heroClass].icon,
     studentName: 'Alex',
     heroSkills: ['guardian_1a'],
     starsInReason: 52,
@@ -228,12 +226,7 @@ export function showSkillTree() {
   modal.classList.remove('hidden');
   modal.classList.add('capture-skill');
   panel.setAttribute('style', skillTreeThemeStyle(model));
-  const sigil = document.getElementById('skill-tree-class-bg-icon');
-  if (sigil) sigil.textContent = model.icon;
   stage.innerHTML = renderSkillTreeStage(model);
-  const scroller = document.getElementById('skill-tree-content');
-  const focus = scroller?.querySelector('.st-tier.is-focus');
-  if (scroller && focus) scroller.scrollTop = Math.max(0, focus.offsetTop - (scroller.clientHeight - focus.offsetHeight) / 2);
 }
 
 export function hideSkillTree() {

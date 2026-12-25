@@ -1,87 +1,89 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    GUILD SORTING CEREMONY
-   Markup: templates/modals/sortingQuiz.js · Behaviour: ui/modals/sortingQuiz.js
-   One full-screen night stage: intro → question → seal → reveal → result.
-   The orb and the whole sky take their colour from --sq-orb-a / --sq-orb-b
-   (the answers so far); the result floods the room with the guild's colours.
+   Markup: templates/modals/sortingQuiz.js · Behaviour: ui/modals/sortingCeremony.js
+   One full-screen place: the Guild Hall by night (the pictures of the Guild Hall tab). The child's hero stands
+   before the orb, under the windows of the four guilds, all in the dusk.
+     intro, question, seal   hero and orb on the left, words on the right; every answer lights a candle
+     reveal                  the hero steps to the middle, the light runs from window to window
+     result                  the chosen window comes closer and pours its light on the hero, in the guild's cloak
 
-   Weak classroom laptops: only the orb eases between colours (an eased colour
-   on the root would restyle and repaint the whole stage every frame); the
-   nebula changes colour by cross-fading two layers (paintNebula in
-   ui/modals/sortingCeremony.js), nothing large is blurred by a CSS filter, and the portal rim is a
-   gradient, not a huge blurred shadow. ui/modals/sortingCeremony.js adds
-   .sq--lite on low-power machines, or when frames run long, which drops the
-   last few costly extras without changing how the ceremony looks.
+   Weak classroom laptops: nothing is blurred, only opacity and transform move, and the light of a window is one
+   layer that fades. ui/modals/sortingCeremony.js adds .sq--lite on low-power machines, or when frames run long.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 @property --sq-orb-a { syntax: '<color>'; inherits: true; initial-value: #8b5cf6; }
 @property --sq-orb-b { syntax: '<color>'; inherits: true; initial-value: #22d3ee; }
-@property --sq-g1    { syntax: '<color>'; inherits: true; initial-value: #6d28d9; }
-@property --sq-g2    { syntax: '<color>'; inherits: true; initial-value: #a855f7; }
-@property --sq-glow  { syntax: '<color>'; inherits: true; initial-value: #a78bfa; }
 
 .sq {
     --sq-gold: #fcd34d;
     --sq-gold-deep: #f59e0b;
     --sq-ink: #f5f3ff;
-    --sq-soft: #c4b5fd;
-    --sq-sigil: min(44vh, 380px);
+    --sq-soft: #dccfff;
+    --sq-g1: #6d28d9;
+    --sq-g2: #a855f7;
+    --sq-glow: #a78bfa;
+    /* the hall: how wide one window is, where the floor begins, where the hero stands */
+    --bay: max(25vw, 33vh);
+    --floor: 31vh;
+    --tile: 90vw;
+    --fig: min(64vh, 38vw);
+    --x: -24vw;
+    --s: 1;
+    --dusk: #17124ac4;
     display: flex;
     color: var(--sq-ink);
-    font-family: 'Fredoka', 'Open Sans', sans-serif;
+    background: #17133f;
+    font-family: var(--gcq-font-display);
     overflow: hidden;
     isolation: isolate;
 }
 .sq.hidden { display: none; }
 body.sq-open { overflow: hidden; }
+.sq[data-stage="reveal"] { --x: 0vw; --y: -5vh; --dusk: #0c0929e0; }
 
-/* ── The night sky ─────────────────────────────────────────────────────── */
-.sq-sky {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    background:
-        radial-gradient(120% 80% at 50% 0%, #2b1b63 0%, #140c38 45%, #07051a 100%);
-    animation: sq-fade-in 0.6s ease both;
-}
-.sq-sky__nebula {
-    position: absolute;
-    inset: -20%;
-    background:
-        radial-gradient(44% 38% at 28% 38%, color-mix(in srgb, var(--neb-a, var(--sq-orb-a)) 40%, transparent) 0%, color-mix(in srgb, var(--neb-a, var(--sq-orb-a)) 14%, transparent) 45%, transparent 100%),
-        radial-gradient(40% 36% at 74% 62%, color-mix(in srgb, var(--neb-b, var(--sq-orb-b)) 32%, transparent) 0%, color-mix(in srgb, var(--neb-b, var(--sq-orb-b)) 11%, transparent) 45%, transparent 100%),
-        radial-gradient(36% 30% at 60% 20%, rgba(236, 72, 153, 0.15) 0%, rgba(236, 72, 153, 0.05) 45%, transparent 100%);
-    animation: sq-nebula-drift 28s ease-in-out infinite alternate;
-    will-change: transform;
-}
-.sq-sky__stars {
-    position: absolute;
-    inset: 0;
-    background-repeat: repeat;
-}
-.sq-sky__stars--far {
-    background-image:
-        radial-gradient(1px 1px at 12% 18%, #fff 60%, transparent 100%),
-        radial-gradient(1px 1px at 38% 72%, #e9d5ff 60%, transparent 100%),
-        radial-gradient(1px 1px at 64% 34%, #fff 60%, transparent 100%),
-        radial-gradient(1px 1px at 86% 82%, #c7d2fe 60%, transparent 100%),
-        radial-gradient(1px 1px at 52% 8%, #fff 60%, transparent 100%),
-        radial-gradient(1px 1px at 22% 56%, #fde68a 60%, transparent 100%),
-        radial-gradient(1px 1px at 92% 44%, #fff 60%, transparent 100%);
-    background-size: 260px 260px;
-    opacity: 0.7;
-    animation: sq-twinkle 5s ease-in-out infinite alternate;
-}
-.sq-sky__stars--near {
-    background-image:
-        radial-gradient(1.6px 1.6px at 18% 28%, #fff 55%, transparent 100%),
-        radial-gradient(2px 2px at 72% 16%, #fde68a 50%, transparent 100%),
-        radial-gradient(1.6px 1.6px at 46% 88%, #fff 55%, transparent 100%),
-        radial-gradient(1.8px 1.8px at 84% 58%, #e9d5ff 55%, transparent 100%);
-    background-size: 420px 420px;
-    animation: sq-twinkle 3.4s ease-in-out infinite alternate-reverse;
-}
-.sq-sky__motes {
+/* ── The Guild Hall by night ───────────────────────────────────────────── */
+.sq-hall { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+.sq-hall__cam { position: absolute; inset: 0; isolation: isolate; transform-origin: 50% 34%; transition: transform 1.5s cubic-bezier(0.3, 0, 0.15, 1); }
+.sq.sq-pre .sq-hall__cam { transform: scale(1.22); }
+/* the camera walks up to the chosen window until it stands behind the hero */
+.sq[data-stage="result"] .sq-hall__cam { transform: translateX(calc(var(--x) - (var(--sq-won, 0) - 1.5) * var(--bay) * 1.22)) scale(1.22); }
+.sq-windows { position: absolute; top: 0; left: 50%; display: flex; width: calc(var(--bay) * 4); height: calc(100% - var(--floor)); margin-left: calc(var(--bay) * -2); }
+/* the plain wall goes on to both sides */
+.sq-windows::before { content: ''; position: absolute; inset: 0 calc(var(--bay) * -3); background: url("../assets/guild-hall/run.avif") center top / var(--bay) auto; }
+.sq-windows::after { content: ''; position: absolute; inset: 0 calc(var(--bay) * -3); background: linear-gradient(180deg, #100c3380, transparent 30%), var(--dusk); }
+.sq-window { position: relative; z-index: 1; flex: none; width: var(--bay); }
+.sq-window > span { position: absolute; inset: 0; }
+.sq-window__bay { background: center top / 100% auto no-repeat; -webkit-mask: linear-gradient(#000 82%, transparent); mask: linear-gradient(#000 82%, transparent); }
+.sq-window[data-guild="dragon_flame"] .sq-window__bay { background-image: url("../assets/guild-hall/bay-dragon_flame.avif"); }
+.sq-window[data-guild="grizzly_might"] .sq-window__bay { background-image: url("../assets/guild-hall/bay-grizzly_might.avif"); }
+.sq-window[data-guild="owl_wisdom"] .sq-window__bay { background-image: url("../assets/guild-hall/bay-owl_wisdom.avif"); }
+.sq-window[data-guild="phoenix_rising"] .sq-window__bay { background-image: url("../assets/guild-hall/bay-phoenix_rising.avif"); }
+.sq-window__dark { background: var(--dusk); transition: opacity 0.22s ease-out; }
+/* the light inside the glass, and the shaft it throws on the floor */
+.sq-window__shine { background: radial-gradient(46% 42% at 50% 38%, #fffbe6b3, color-mix(in srgb, var(--seat-glow) 50%, transparent) 46%, transparent); opacity: 0; transition: opacity 0.22s ease-out; }
+.sq-window > .sq-window__beam { inset: 12% -26% calc(var(--floor) * -0.92); clip-path: polygon(34% 0, 66% 0, 100% 100%, 0 100%); background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--seat-glow) 62%, transparent) 26%, color-mix(in srgb, var(--seat-glow) 34%, transparent) 72%, transparent); opacity: 0; transition: opacity 0.22s ease-out; }
+.sq-window::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--dusk), transparent 30% 70%, var(--dusk)), linear-gradient(180deg, var(--dusk), transparent 24% 78%, var(--dusk)); opacity: 0; transition: opacity 0.22s ease-out; }
+.sq-window.is-lit { z-index: 2; }
+.sq-window.is-lit::after { opacity: 1; }
+.sq-window.is-lit .sq-window__dark { opacity: 0; }
+.sq-window.is-lit :is(.sq-window__shine, .sq-window__beam) { opacity: 1; }
+.sq-window__crest { position: absolute; z-index: 1; top: calc(var(--bay) * 0.4); left: 0; right: 0; display: grid; justify-items: center; gap: 0.5rem; opacity: 0.62; transition: transform 0.35s cubic-bezier(0.34, 1.5, 0.64, 1), opacity 0.22s; }
+.sq-window__crest img { width: calc(var(--bay) * 0.4); order: 2; aspect-ratio: 1; border-radius: 50%; box-shadow: 0 0 0 3px #f3cf7a, 0 0 0 5px #8a5a1c99, 0 10px 18px -4px #0a0728cc; }
+.sq-window__name { padding: 0.12rem 0.85rem 0.18rem; border-radius: 99px; color: #4a2c12; background: linear-gradient(180deg, #fffdf3, #fbeac6); box-shadow: 0 0 0 2px #e3b252; font: 400 clamp(0.95rem, calc(var(--bay) * 0.055), 1.25rem) var(--gcq-font-title); white-space: nowrap; }
+.sq[data-stage="question"] .sq-window__crest { opacity: 0.34; }
+.sq[data-stage="question"] .sq-window__name { opacity: 0; }
+.sq-window.is-lit .sq-window__crest { opacity: 1; transform: scale(1.13); }
+.sq[data-stage="result"] .sq-window__crest { transform: none; }
+.sq[data-stage="result"] .sq-window__name { opacity: 0; }
+
+.sq-hall__floor { position: absolute; bottom: 0; left: calc(50% - var(--tile) * 1.5); width: calc(var(--tile) * 3); height: calc(var(--floor) + 1px); background: url("../assets/guild-hall/floor.avif") center top / var(--tile) 100%; }
+.sq-hall__floor::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #0f0b34d9, #1c1654ad 45%, #130f3fd1); }
+/* a soft dark behind the words, so they read from the last row */
+.sq-hall__dusk { position: absolute; inset: 0; background: linear-gradient(90deg, transparent 34%, #120e3ba6 56%, #120e3bc7); transition: opacity 0.7s; }
+.sq[data-stage="reveal"] .sq-hall__dusk { opacity: 0; }
+/* candles float under the ceiling */
+.sq-hall__candles i { position: absolute; top: calc(1.5% + 2.4% * mod(var(--c) * 4, 5)); left: calc(4% + 11.4% * var(--c)); width: 2.3rem; height: 4.6rem; background: url("../assets/guild-hall/candle.svg") center / contain no-repeat; animation: sq-float 5s calc(var(--c) * -1.3s) ease-in-out infinite; }
+.sq-hall__motes {
     position: absolute;
     inset: 0;
     background-image:
@@ -94,17 +96,30 @@ body.sq-open { overflow: hidden; }
     animation: sq-motes-rise 16s linear infinite;
     opacity: 0.8;
 }
-.sq-sky__flood {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    background:
-        radial-gradient(60% 55% at 50% 32%, color-mix(in srgb, var(--sq-glow) 55%, transparent) 0%, transparent 70%),
-        radial-gradient(120% 90% at 50% 110%, color-mix(in srgb, var(--sq-g1) 70%, transparent) 0%, transparent 70%),
-        linear-gradient(180deg, color-mix(in srgb, var(--sq-g1) 30%, #07051a) 0%, #07051a 100%);
-    transition: opacity 1.1s ease;
-}
-.sq[data-stage="result"] .sq-sky__flood { opacity: 1; }
+
+/* none of them hangs over the words of the result */
+.sq-hall__candles i { transition: opacity 0.5s; }
+.sq[data-stage="result"] .sq-hall__candles i:nth-child(n + 5) { opacity: 0; }
+
+/* ── The hero before the orb ───────────────────────────────────────────── */
+.sq-scene { position: absolute; z-index: 1; bottom: 5vh; left: calc(50% - var(--fig) / 2); width: var(--fig); height: var(--fig); transform: translate(var(--x), var(--y, 0px)) scale(var(--s)); transform-origin: 50% 100%; transition: transform 1.1s cubic-bezier(0.3, 0, 0.15, 1), opacity 0.6s; pointer-events: none; }
+.sq.sq-pre .sq-scene { opacity: 0; transform: translateX(var(--x)) scale(0.86); }
+.sq-scene__stand { position: absolute; bottom: 13%; left: 9%; width: auto; height: 47%; }
+.sq-scene__hero { position: absolute; bottom: 0; left: 46%; width: 42%; aspect-ratio: 309 / 480; }
+.sq-scene__hero img { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* the new cloak spreads over the old one from the shoulders down */
+.sq-figure__guild { animation: sq-cloak 1.5s 0.35s ease-out both; }
+.sq-scene__pool { position: absolute; bottom: -6%; left: -6%; width: 108%; height: 30%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--sq-orb-a) 50%, transparent), transparent); }
+.sq-orb { position: absolute; bottom: 47%; left: 11.500%; width: 32%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--sq-orb-a) 72%, #2a1a5c), #1a1046 82%); box-shadow: 0 0 2.6rem color-mix(in srgb, var(--sq-orb-a) 80%, transparent), 0 0 7rem color-mix(in srgb, var(--sq-orb-b) 50%, transparent); transition: --sq-orb-a 0.9s ease, --sq-orb-b 0.9s ease; }
+.sq-orb__swirl { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 32% 34%, color-mix(in srgb, var(--sq-orb-a) 80%, #fff), transparent 46%), radial-gradient(circle at 70% 64%, color-mix(in srgb, var(--sq-orb-b) 80%, #fff), transparent 44%); animation: sq-spin 9s linear infinite; will-change: rotate; }
+.sq-orb__glass { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 31% 24%, #ffffffcc, #ffffff24 15%, transparent 30%), radial-gradient(circle at 70% 84%, #ffffff40, transparent 28%); box-shadow: inset 0 0 1.4rem #ffffff52, inset 0 -0.7rem 1.6rem #0b083073; }
+.sq-orb__glyph { position: absolute; inset: 0; display: grid; place-items: center; line-height: 0; }
+#sorting-quiz-question-emoji > * { width: 58%; height: 58%; filter: drop-shadow(0 4px 5px #0f0b3a80); }
+.sq-orb__glyph.is-arriving { animation: sq-glyph-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.sq-orb.is-drinking { animation: sq-orb-drink 0.7s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.sq:is([data-stage="seal"], [data-stage="reveal"]) .sq-orb { animation: sq-orb-ready 1.4s ease-in-out infinite; }
+.sq[data-stage="reveal"] .sq-orb__swirl { animation-duration: 1.4s; }
+.sq:is([data-stage="reveal"], [data-stage="result"]) .sq-orb__glyph { opacity: 0; animation: none; transition: opacity 0.4s; }
 
 .sq-sparks {
     position: fixed;
@@ -134,223 +149,25 @@ body.sq-open { overflow: hidden; }
     border-radius: 9999px;
     display: grid;
     place-items: center;
-    color: var(--sq-soft);
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(196, 181, 253, 0.25);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    color: #6b3d06;
+    background: radial-gradient(circle at 36% 26%, #fffdf2, #ffe7a6 55%, #efb94c);
+    border: 0;
+    box-shadow: 0 0 0 2px #fff6d9, 0 6px 12px -4px #1a0b33b3;
     transition: background 0.2s, color 0.2s, transform 0.2s;
 }
-.sq-close:hover { background: rgba(255, 255, 255, 0.14); color: #fff; transform: rotate(90deg); }
+.sq-close svg { width: 1.3rem; height: 1.3rem; }
+.sq-close:hover { transform: scale(1.07); }
 .sq-close:focus-visible { outline: 2px solid var(--sq-gold); outline-offset: 3px; }
 
-/* ── Stage ─────────────────────────────────────────────────────────────── */
-.sq-stage {
-    position: relative;
-    z-index: 2;
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    justify-content: safe center;
-    gap: clamp(0.75rem, 2.4vh, 1.5rem);
-    padding: clamp(3.5rem, 7vh, 4.5rem) 16px clamp(1.25rem, 4vh, 2.5rem);
-}
-.sq[data-stage="question"] { --sq-sigil: min(24vh, 210px); }
-.sq[data-stage="seal"]     { --sq-sigil: min(46vh, 400px); }
-.sq[data-stage="reveal"]   { --sq-sigil: min(64vh, 560px, 92vw); }
-/* the lowest house carries its name under it: room before the words */
-.sq[data-stage="seal"] .sq-sigil { margin-bottom: 1.6rem; }
-.sq[data-stage="result"] .sq-sigil,
-.sq[data-stage="error"] .sq-sigil { display: none; }
-
-/* ── The Sorting Sigil ─────────────────────────────────────────────────── */
-.sq-sigil {
-    position: relative;
-    flex: none;
-    width: var(--sq-sigil);
-    height: var(--sq-sigil);
-    transition:
-        width 0.8s cubic-bezier(0.22, 1, 0.36, 1),
-        height 0.8s cubic-bezier(0.22, 1, 0.36, 1),
-        scale 1.15s 0.18s cubic-bezier(0.34, 1.45, 0.64, 1),
-        rotate 1.3s 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.6s 0.18s ease,
-        filter 1.2s 0.18s ease;
-}
-.sq-sigil__runes {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    animation: sq-spin 90s linear infinite;
-    will-change: rotate;
-    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--sq-orb-a) 60%, transparent));
-}
-.sq-sigil__line {
-    fill: none;
-    stroke: rgba(196, 181, 253, 0.42);
-    stroke-width: 0.8;
-}
-.sq-sigil__line--thin { stroke-width: 0.5; stroke: rgba(253, 230, 138, 0.28); }
-.sq-sigil__line--faint { stroke-width: 0.4; stroke: rgba(196, 181, 253, 0.18); }
-.sq-sigil__runetext {
-    fill: rgba(253, 230, 138, 0.62);
-    font-size: 8.5px;
-    letter-spacing: 2.4px;
-    font-family: 'Segoe UI Historic', 'Noto Sans Runic', 'Segoe UI Symbol', serif;
-}
-.sq[data-stage="reveal"] .sq-sigil__runes { animation-duration: 6s; }
-.sq[data-stage="seal"] .sq-sigil__runes { animation-duration: 30s; }
-
-/* The orb */
-.sq-orb {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 44%;
-    height: 44%;
-    translate: -50% -50%;
-    border-radius: 50%;
-    overflow: hidden;
-    background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--sq-orb-a) 70%, #1e1147) 0%, #120a30 78%);
-    box-shadow:
-        0 0 0 2px rgba(255, 255, 255, 0.18),
-        0 0 36px color-mix(in srgb, var(--sq-orb-a) 75%, transparent),
-        0 0 110px color-mix(in srgb, var(--sq-orb-b) 45%, transparent),
-        inset 0 -14px 40px rgba(0, 0, 0, 0.45);
-    animation: sq-orb-breathe 4.2s ease-in-out infinite;
-    transition: --sq-orb-a 0.9s ease, --sq-orb-b 0.9s ease;
-}
-.sq-orb__swirl {
-    position: absolute;
-    inset: -20%;
-    background: conic-gradient(from 0deg, var(--sq-orb-a), transparent 22%, var(--sq-orb-b) 38%, transparent 55%, var(--sq-orb-a) 72%, transparent 86%, var(--sq-orb-b));
-    filter: blur(10px);
-    opacity: 0.85;
-    mix-blend-mode: screen;
-    animation: sq-spin 7s linear infinite;
-    will-change: rotate;
-}
-.sq-orb__glass {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background:
-        radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0.12) 16%, transparent 32%),
-        radial-gradient(circle at 70% 82%, rgba(255, 255, 255, 0.18) 0%, transparent 30%);
-    box-shadow: inset 0 0 26px rgba(255, 255, 255, 0.25);
-}
-.sq-orb__glyph {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    font-size: calc(var(--sq-sigil) * 0.17);
-    line-height: 1;
-    filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 18px rgba(255, 255, 255, 0.35));
-    animation: sq-float 3.4s ease-in-out infinite;
-}
-.sq-orb__glyph.is-arriving { animation: sq-glyph-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both, sq-float 3.4s 0.6s ease-in-out infinite; }
-.sq-orb.is-drinking { animation: sq-orb-drink 0.7s cubic-bezier(0.34, 1.56, 0.64, 1), sq-orb-breathe 4.2s 0.7s ease-in-out infinite; }
-.sq[data-stage="seal"] .sq-orb { animation: sq-orb-ready 1.6s ease-in-out infinite; }
-.sq[data-stage="reveal"] .sq-orb { animation: sq-orb-ready 0.9s ease-in-out infinite; }
-.sq[data-stage="reveal"] .sq-orb__swirl { animation-duration: 1.4s; }
-.sq[data-stage="reveal"] .sq-orb__glyph { opacity: 0; transition: opacity 0.4s; }
-
-/* The four house seats */
-.sq-ring {
-    position: absolute;
-    inset: 0;
-    animation: sq-spin 60s linear infinite;
-    transition: scale 1.25s 0.4s cubic-bezier(0.34, 1.5, 0.64, 1);
-}
-.sq-seat {
-    --angle: calc(var(--seat) * 90deg - 135deg);
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 0;
-    height: 0;
-    transform: rotate(var(--angle)) translateX(calc(var(--sq-sigil) * 0.41)) rotate(calc(-1 * var(--angle)));
-}
-.sq-seat__body {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: calc(var(--sq-sigil) * 0.22);
-    height: calc(var(--sq-sigil) * 0.22);
-    min-width: 40px;
-    min-height: 40px;
-    transform: translate(-50%, -50%);
-    animation: sq-counter-spin 60s linear infinite;
-    transition: scale 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s, filter 0.25s;
-    opacity: 0.9;
-}
-.sq-seat__halo {
-    position: absolute;
-    inset: -18%;
-    border-radius: 50%;
-    background: radial-gradient(circle, color-mix(in srgb, var(--seat-glow) 55%, transparent) 0%, transparent 68%);
-    opacity: 0.55;
-    transition: opacity 0.25s, inset 0.25s;
-}
-.sq-seat__emblem {
-    position: relative;
-    display: block;
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 3px solid color-mix(in srgb, var(--seat-glow) 80%, #fff);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 16px color-mix(in srgb, var(--seat-glow) 60%, transparent);
-    background: linear-gradient(135deg, var(--seat-a), var(--seat-b));
-    user-select: none;
-}
-.sq-seat__emblem--emoji { display: grid; place-items: center; font-size: calc(var(--sq-sigil) * 0.1); }
-.sq-seat__name {
-    position: absolute;
-    left: 50%;
-    top: calc(100% + 6px);
-    translate: -50% 0;
-    white-space: nowrap;
-    font-family: 'Cinzel Decorative', 'Fredoka One', serif;
-    font-size: clamp(0.62rem, calc(var(--sq-sigil) * 0.034), 0.9rem);
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    color: color-mix(in srgb, var(--seat-glow) 45%, #fff);
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8), 0 0 12px color-mix(in srgb, var(--seat-glow) 70%, transparent);
-    transition: opacity 0.3s;
-}
-.sq[data-stage="question"] .sq-seat__name { opacity: 0; }
-
-/* Reveal: the ring stops, the spotlight circles */
-.sq[data-stage="reveal"] .sq-ring,
-.sq[data-stage="reveal"] .sq-seat__body { animation-play-state: paused; }
-.sq[data-stage="reveal"] .sq-seat__body { opacity: 0.35; filter: saturate(0.4) brightness(0.7); }
-.sq[data-stage="reveal"] .sq-seat.is-lit .sq-seat__body {
-    opacity: 1;
-    scale: 1.32;
-    filter: none;
-}
-.sq-seat.is-lit .sq-seat__halo { opacity: 1; inset: -48%; }
-.sq-seat.is-lit .sq-seat__emblem {
-    border-color: #fff;
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--seat-glow) 70%, transparent), 0 0 44px var(--seat-glow), 0 0 90px var(--seat-glow);
-}
-
-/* ── Panels ────────────────────────────────────────────────────────────── */
+/* ── Panels: the words stand to the right of the hero ──────────────────── */
+.sq-stage { position: relative; z-index: 2; display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: safe center; min-height: 0; padding: 1.4rem clamp(1.4rem, 4vw, 5rem) 1.4rem 45vw; overflow: hidden auto; }
+.sq[data-stage="reveal"] .sq-stage { padding: 1.1rem; justify-content: flex-end; }
 .sq-panel {
     display: none;
     flex-direction: column;
     align-items: center;
     text-align: center;
-    width: min(880px, 100%);
+    width: min(54rem, 100%);
     animation: sq-panel-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .sq[data-stage="intro"] .sq-panel--intro,
@@ -360,35 +177,34 @@ body.sq-open { overflow: hidden; }
 .sq[data-stage="result"] .sq-panel--result,
 .sq[data-stage="error"] .sq-panel--error { display: flex; }
 
+/* the words are written on a card of the hall's own paper */
+.sq-panel:is(.sq-panel--intro, .sq-panel--question, .sq-panel--seal, .sq-panel--error) { position: relative; padding: 1.7rem 1.9rem 1.5rem; border-radius: 1.9rem; color: #46311f; background: radial-gradient(120% 90% at 30% 0%, #fffefa, #fff5dc 62%, #f6e2b4); box-shadow: inset 0 0 0 1px #fff, 0 0 0 3px #f7dd98, 0 0 0 5px #c9952f, 0 30px 50px -18px #080524e6; }
+.sq-panel--intro { max-width: 40rem; }
+.sq-panel--seal, .sq-panel--error { max-width: 37rem; }
+.sq .sq-panel--question { margin-top: 2.7rem; padding: 1.35rem 1.5rem 1.1rem; }
 .sq-kicker {
-    font-family: 'Cinzel Decorative', 'Fredoka One', serif;
-    font-size: clamp(0.72rem, 1.3vw, 0.92rem);
-    font-weight: 700;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--sq-gold);
-    text-shadow: 0 0 14px rgba(252, 211, 77, 0.45);
+    font-family: var(--gcq-font-title);
+    font-size: clamp(1.05rem, 1.7vw, 1.3rem);
+    font-weight: 400;
+    color: #a8660c;
     margin: 0 0 0.35rem;
 }
 .sq-title {
-    font-family: 'Cinzel Decorative', 'Fredoka One', serif;
-    font-weight: 900;
-    font-size: clamp(2rem, 4.6vw, 3.4rem);
+    font-family: var(--gcq-font-title);
+    font-weight: 400;
+    font-size: clamp(1.9rem, 3.5vw, 3.2rem);
     line-height: 1.08;
     margin: 0;
-    background: linear-gradient(180deg, #fffbeb 0%, #fde68a 45%, #f59e0b 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 4px 18px rgba(245, 158, 11, 0.35));
+    color: #6a2f8f;
+    text-wrap: balance;
 }
 .sq-title--small { font-size: clamp(1.6rem, 3.4vw, 2.5rem); }
 .sq-lede {
-    font-family: var(--gcq-font-serif);
-    font-style: italic;
+    font-family: var(--gcq-font-display);
     font-size: clamp(1rem, 1.7vw, 1.25rem);
-    color: #ddd6fe;
-    max-width: 38rem;
+    max-width: 34rem;
+    font-weight: 500;
+    text-wrap: balance;
     margin: 0.6rem auto 0;
     line-height: 1.55;
 }
@@ -399,41 +215,14 @@ body.sq-open { overflow: hidden; }
     gap: 0.5rem;
     margin: 1rem 0 1.4rem;
 }
-.sq-chip {
-    padding: 0.3rem 0.85rem;
-    border-radius: 9999px;
-    font-size: 0.86rem;
-    font-weight: 600;
-    color: #fde68a;
-    background: rgba(252, 211, 77, 0.1);
-    border: 1px solid rgba(252, 211, 77, 0.32);
-}
+.sq-chip { padding: 0.3rem 0.95rem; border-radius: 99px; color: #6b4310; background: #fff; box-shadow: inset 0 0 0 1.5px #e8c778; font-size: 1.05rem; font-weight: 600; }
 
-/* Hero plate in the intro */
-.sq-hero {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin-bottom: 0.9rem;
-    padding: 0.3rem 1rem 0.3rem 0.3rem;
-    border-radius: 9999px;
-    background: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(252, 211, 77, 0.3);
-    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
-}
-.sq-hero__frame {
-    width: 46px;
-    height: 46px;
-    border-radius: 50%;
-    overflow: hidden;
-    display: grid;
-    place-items: center;
-    background: linear-gradient(135deg, #7c3aed, #db2777);
-    box-shadow: 0 0 0 2px var(--sq-gold), 0 0 16px rgba(252, 211, 77, 0.5);
-}
+/* Who is being sorted */
+.sq-hero { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 0.5rem; }
+.sq-hero__frame { display: grid; place-items: center; width: 3.6rem; height: 3.6rem; overflow: hidden; border-radius: 50%; background: linear-gradient(135deg, #7c3aed, #db2777); box-shadow: 0 0 0 2px #fff, 0 0 0 4px #e3b252, 0 6px 10px -4px #5a320999; }
 .sq-hero__img { width: 100%; height: 100%; object-fit: cover; }
-.sq-hero__initial { font-family: 'Fredoka One', sans-serif; font-size: 1.3rem; color: #fff; }
-.sq-hero__name { font-family: 'Fredoka One', sans-serif; font-size: 1.05rem; color: #fff; letter-spacing: 0.02em; }
+.sq-hero__initial { color: #fff; font: 400 1.6rem var(--gcq-font-title); }
+.sq-hero__name { font: 400 1.5rem var(--gcq-font-title); }
 
 /* ── Buttons ───────────────────────────────────────────────────────────── */
 .sq-btn {
@@ -458,10 +247,9 @@ body.sq-open { overflow: hidden; }
 .sq-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .sq-btn--big { padding: 1rem 2.2rem; font-size: clamp(1.1rem, 1.8vw, 1.35rem); }
 .sq-btn--gold {
-    color: #3b1d02;
-    background: linear-gradient(180deg, #fef3c7 0%, #fcd34d 40%, #f59e0b 100%);
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5) inset, 0 8px 26px rgba(245, 158, 11, 0.45), 0 0 44px rgba(252, 211, 77, 0.3);
-    animation: sq-gold-pulse 2.4s ease-in-out infinite;
+    color: #5a3000;
+    background: linear-gradient(180deg, #ffefb0, #ffcf5c 48%, #f2a838);
+    box-shadow: inset 0 2px 0 #fffbe9, inset 0 -5px 0 #d98d1d, 0 0 0 3px #fff3bd66, 0 12px 26px -6px #ffc44680;
 }
 .sq-btn--gold::after,
 .sq-btn--guild::after {
@@ -476,14 +264,10 @@ body.sq-open { overflow: hidden; }
     animation: sq-shine 3.2s ease-in-out infinite;
     pointer-events: none;
 }
-.sq-btn--ghost {
-    color: var(--sq-soft);
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(196, 181, 253, 0.28);
-    padding: 0.6rem 1.2rem;
-    font-size: 0.95rem;
-}
-.sq-btn--ghost:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+.sq-btn--ghost { padding: 0.55rem 1.2rem; color: #6b4310; background: #fff; box-shadow: inset 0 0 0 1.5px #e0b965, inset 0 -3px 0 #f0dcae; font-size: 1.05rem; }
+.sq-arrow { width: 1.15rem; height: 1.15rem; }
+.sq-arrow path, .sq-close path { fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.sq-btn--ghost:hover { background: #fff8e4; }
 .sq-btn--guild {
     color: #fff;
     background: linear-gradient(135deg, var(--sq-g1) 0%, var(--sq-g2) 100%);
@@ -492,41 +276,15 @@ body.sq-open { overflow: hidden; }
 }
 
 /* ── Questions ─────────────────────────────────────────────────────────── */
-.sq-runes {
-    display: flex;
-    justify-content: center;
-    gap: 0.7rem;
-    margin-bottom: 0.4rem;
-}
-.sq-rune {
-    width: 14px;
-    height: 14px;
-    rotate: 45deg;
-    border-radius: 3px;
-    border: 1.5px solid rgba(196, 181, 253, 0.45);
-    background: rgba(255, 255, 255, 0.05);
-    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.sq-rune.is-lit {
-    background: linear-gradient(135deg, #fef3c7, #f59e0b);
-    border-color: #fde68a;
-    box-shadow: 0 0 12px rgba(252, 211, 77, 0.75);
-}
-.sq-rune.is-current {
-    scale: 1.35;
-    border-color: #fff;
-    background: color-mix(in srgb, var(--sq-orb-a) 70%, #fff);
-    box-shadow: 0 0 16px var(--sq-orb-a);
-    animation: sq-rune-pulse 1.6s ease-in-out infinite;
-}
-.sq-progress {
-    font-size: 0.83rem;
-    font-weight: 700;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--sq-soft);
-    margin: 0.3rem 0 0.5rem;
-}
+/* one candle for every question: an answer lights it */
+.sq-runes { position: absolute; bottom: calc(100% - 0.35rem); left: 0; right: 0; display: flex; justify-content: center; gap: 0.5rem; }
+.sq-rune { position: relative; width: 1.7rem; height: 3.4rem; transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.sq-rune::before { content: ''; position: absolute; inset: 38% 32% 6%; border-radius: 0.25rem 0.25rem 0.1rem 0.1rem; background: linear-gradient(90deg, #b9a7c4, #f3e8f4 35%, #cdbcd6 70%, #8d7ba6); }
+.sq-rune i { position: absolute; inset: 0; background: url("../assets/guild-hall/candle.svg") center / contain no-repeat; opacity: 0; transition: opacity 0.45s; }
+.sq-rune.is-lit i { opacity: 1; }
+.sq-rune.is-current { transform: translateY(-0.3rem) scale(1.14); }
+.sq-rune.is-current::before { box-shadow: 0 0 0 2px #ffe39a, 0 0 14px 3px #ffd76a99; }
+.sq-progress { margin: 0 0 0.15rem; color: #a8660c; font-size: 1.05rem; font-weight: 600; }
 .sq-question { width: 100%; }
 .sq-question.is-entering .sq-question__text { animation: sq-question-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .sq-question.is-entering .sq-option { animation: sq-option-in 0.5s calc(0.08s + var(--i) * 0.07s) cubic-bezier(0.22, 1, 0.36, 1) both; }
@@ -535,10 +293,10 @@ body.sq-open { overflow: hidden; }
     font-family: var(--gcq-font-title);
     font-size: clamp(1.45rem, 2.8vw, 2.25rem);
     line-height: 1.25;
-    color: #fff;
+    color: #46311f;
     margin: 0 auto 1.1rem;
     max-width: 44rem;
-    text-shadow: 0 2px 20px color-mix(in srgb, var(--sq-orb-a) 60%, transparent), 0 2px 4px rgba(0, 0, 0, 0.4);
+    text-wrap: balance;
 }
 .sq-options {
     display: grid;
@@ -555,32 +313,26 @@ body.sq-open { overflow: hidden; }
     min-height: clamp(68px, 10vh, 96px);
     padding: 0.7rem 1.2rem 0.7rem 0.75rem;
     text-align: left;
-    border-radius: 22px;
-    color: #f5f3ff;
+    border: 0;
+    border-radius: 1.5rem;
+    color: #46311f;
     cursor: pointer;
-    background:
-        linear-gradient(160deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.03) 60%),
-        rgba(20, 12, 56, 0.55);
-    border: 1.5px solid rgba(196, 181, 253, 0.26);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 24px rgba(0, 0, 0, 0.28);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s, box-shadow 0.25s, background 0.25s, opacity 0.3s, filter 0.3s;
+    background: radial-gradient(120% 130% at 20% 0%, #fffefa, #fff6df 60%, #f7e4b8);
+    box-shadow: inset 0 2px 0 #fff, 0 0 0 2px #f7dd98, 0 0 0 3.5px #c9952f, 0 14px 22px -12px #0a0730cc;
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s;
 }
 .sq-option:hover {
     transform: translateY(-3px);
-    border-color: rgba(252, 211, 77, 0.6);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 14px 32px rgba(0, 0, 0, 0.35), 0 0 30px color-mix(in srgb, var(--sq-orb-a) 35%, transparent);
 }
 .sq-option:focus-visible { outline: 3px solid var(--sq-gold); outline-offset: 3px; }
 .sq-option__key {
     position: absolute;
     top: 8px;
     right: 12px;
-    font-family: 'Cinzel Decorative', serif;
+    font-family: var(--gcq-font-title);
     font-size: 0.82rem;
     font-weight: 700;
-    color: rgba(196, 181, 253, 0.55);
+    color: #a07a3c;
 }
 .sq-option__glyph {
     flex: none;
@@ -591,12 +343,12 @@ body.sq-open { overflow: hidden; }
     border-radius: 50%;
     font-size: clamp(1.6rem, 3.4vh, 2.1rem);
     line-height: 1;
-    background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.05) 70%);
-    border: 1.5px solid rgba(255, 255, 255, 0.18);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    background: radial-gradient(circle at 35% 28%, #fff, #fdeec4);
+    box-shadow: 0 0 0 1.5px #ecd08d, 0 5px 8px -4px #5a320966;
     transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.25s, box-shadow 0.25s;
 }
-.sq-option__glyph--letter { font-family: 'Fredoka One', sans-serif; font-size: 1.3rem; color: #e9d5ff; }
+.sq-option__glyph--letter { font-family: var(--gcq-font-title); font-size: 1.6rem; color: #7a4508; }
+.sq-option__glyph > svg, .sq-option__glyph > img { width: 78%; height: 78%; }
 .sq-option:hover .sq-option__glyph { transform: scale(1.1) rotate(-8deg); }
 .sq-option__text {
     flex: 1;
@@ -605,11 +357,7 @@ body.sq-open { overflow: hidden; }
     line-height: 1.35;
 }
 .sq-option.is-chosen {
-    border-color: var(--sq-gold);
-    background:
-        linear-gradient(160deg, rgba(252, 211, 77, 0.28) 0%, rgba(245, 158, 11, 0.1) 70%),
-        rgba(40, 20, 60, 0.6);
-    box-shadow: 0 0 0 3px rgba(252, 211, 77, 0.35), 0 0 40px rgba(252, 211, 77, 0.35), 0 14px 32px rgba(0, 0, 0, 0.35);
+    background: linear-gradient(180deg, #fff3bd, #ffd768 60%, #f7b844);
     transform: translateY(-3px) scale(1.02);
 }
 .sq-option.is-chosen .sq-option__glyph {
@@ -629,7 +377,7 @@ body.sq-open { overflow: hidden; }
     animation: sq-shine-once 0.7s ease-out both;
     pointer-events: none;
 }
-.sq-option.is-dimmed { opacity: 0.32; filter: saturate(0.5); transform: scale(0.97); }
+.sq-option.is-dimmed { opacity: 0.45; transform: scale(0.97); }
 
 .sq-footer {
     display: flex;
@@ -655,223 +403,115 @@ body.sq-open { overflow: hidden; }
 }
 
 /* ── Reveal ────────────────────────────────────────────────────────────── */
-.sq-reveal-line {
-    font-family: 'Cinzel Decorative', 'Fredoka One', serif;
-    font-weight: 700;
-    font-size: clamp(1.2rem, 2.6vw, 1.9rem);
-    letter-spacing: 0.08em;
-    color: #fde68a;
-    text-shadow: 0 0 20px rgba(252, 211, 77, 0.6);
-    margin: 0;
-    animation: sq-breathe-text 1.2s ease-in-out infinite;
-}
+.sq-reveal-line { margin: 0; color: #ffe49a; font: 400 clamp(1.5rem, 2.8vw, 2.3rem) var(--gcq-font-title); text-shadow: 0 2px 6px #0a0728, 0 0 20px #0a0728; animation: sq-breathe-text 1.2s ease-in-out infinite; }
 
-/* ── Result ────────────────────────────────────────────────────────────── */
-.sq-panel--result { max-width: 680px; }
-.sq-crest {
-    position: relative;
-    width: clamp(170px, 30vh, 260px);
-    height: clamp(170px, 30vh, 260px);
-    margin-bottom: clamp(0.6rem, 2vh, 1.2rem);
-    display: grid;
-    place-items: center;
-}
-.sq-crest__rays {
-    position: absolute;
-    inset: -70%;
-    border-radius: 50%;
-    background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--sq-glow) 38%, transparent) 0deg 6deg, transparent 6deg 18deg);
-    -webkit-mask: radial-gradient(circle, #000 18%, transparent 68%);
-    mask: radial-gradient(circle, #000 18%, transparent 68%);
-    animation: sq-spin 24s linear infinite, sq-fade-in 1.2s 0.2s ease both;
-}
-.sq-crest__halo {
-    position: absolute;
-    inset: -18%;
-    border-radius: 50%;
-    background: radial-gradient(circle, color-mix(in srgb, var(--sq-glow) 75%, #fff) 0%, color-mix(in srgb, var(--sq-glow) 40%, transparent) 40%, transparent 70%);
-    animation: sq-halo 2.8s ease-in-out infinite;
-}
-.sq-crest__emblem {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    animation: sq-crest-in 1s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-.sq-crest__img,
-.sq-crest__emoji {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 5px solid rgba(255, 255, 255, 0.85);
-    box-shadow: 0 0 0 8px color-mix(in srgb, var(--sq-glow) 35%, transparent), 0 0 60px var(--sq-glow), 0 20px 50px rgba(0, 0, 0, 0.5);
-}
-.sq-crest__emoji {
-    display: grid;
-    place-items: center;
-    font-size: 5rem;
-    background: linear-gradient(135deg, var(--sq-g1), var(--sq-g2));
-}
-.sq-kicker--result { animation: sq-rise 0.6s 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.sq-result-who {
-    font-family: var(--gcq-font-serif);
-    font-style: italic;
-    font-size: clamp(1rem, 1.8vw, 1.25rem);
-    color: rgba(255, 255, 255, 0.85);
-    margin: 0.2rem 0 0;
-    animation: sq-rise 0.6s 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.sq-result-name {
-    font-family: 'Cinzel Decorative', 'Fredoka One', serif;
-    font-weight: 900;
-    font-size: clamp(2.3rem, 6.2vw, 4.6rem);
-    line-height: 1.05;
-    margin: 0.15rem 0 0.3rem;
-    color: #fff;
-    text-shadow: 0 0 24px var(--sq-glow), 0 0 60px color-mix(in srgb, var(--sq-glow) 60%, transparent), 0 4px 10px rgba(0, 0, 0, 0.5);
-}
-.sq-letter {
-    display: inline-block;
-    animation: sq-letter-in 0.7s calc(0.55s + var(--l) * 0.055s) cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-.sq-letter--space { width: 0.35em; }
-.sq-result-motto {
-    font-family: var(--gcq-font-serif);
-    font-style: italic;
-    font-size: clamp(1.05rem, 2vw, 1.4rem);
-    color: color-mix(in srgb, var(--sq-glow) 30%, #fff);
-    margin: 0 0 0.8rem;
-    animation: sq-rise 0.6s 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.sq-traits {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5rem;
-    margin-bottom: 0.8rem;
-}
-.sq-trait {
-    padding: 0.35rem 1rem;
-    border-radius: 9999px;
-    font-family: 'Fredoka One', sans-serif;
-    font-size: 0.95rem;
-    letter-spacing: 0.04em;
-    color: #fff;
-    background: color-mix(in srgb, var(--sq-g1) 55%, rgba(255, 255, 255, 0.08));
-    border: 1.5px solid color-mix(in srgb, var(--sq-glow) 70%, #fff);
-    box-shadow: 0 0 18px color-mix(in srgb, var(--sq-glow) 45%, transparent);
-    animation: sq-pop 0.5s calc(1.35s + var(--t) * 0.12s) cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-.sq-result-why {
-    font-size: clamp(0.98rem, 1.6vw, 1.12rem);
-    line-height: 1.55;
-    color: rgba(255, 255, 255, 0.9);
-    max-width: 34rem;
-    margin: 0 auto 0.9rem;
-    animation: sq-rise 0.6s 1.7s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.sq-echo {
-    width: min(360px, 100%);
-    margin: 0 auto 0.9rem;
-    animation: sq-rise 0.6s 1.9s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.sq-echo__label {
-    font-size: 0.82rem;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.6);
-    margin: 0 0 0.35rem;
-}
-.sq-echo__bar {
-    display: flex;
-    height: 9px;
-    border-radius: 9999px;
-    overflow: hidden;
-    background: rgba(255, 255, 255, 0.1);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
-}
-.sq-echo__seg {
-    width: var(--w);
-    background: var(--c);
-    box-shadow: 0 0 10px var(--c);
-    transform-origin: left;
-    animation: sq-grow-x 0.9s 2s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.sq-echo__legend {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 0.35rem 0.9rem;
-    margin-top: 0.4rem;
-    font-size: 0.85rem;
-    color: rgba(255, 255, 255, 0.78);
-}
-.sq-echo__legend i {
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    margin-right: 0.3rem;
-    vertical-align: middle;
-}
-.sq-result-msg {
-    font-size: 0.92rem;
-    color: rgba(255, 255, 255, 0.72);
-    margin: 0 0 1.1rem;
-    animation: sq-rise 0.6s 2.1s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.sq-panel--result .sq-btn--guild { animation: sq-pop 0.6s 2.3s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+/* ── Result: the guild's banner ────────────────────────────────────────── */
+/* It hangs from the ceiling: the rod drops, the silk unrolls, then the words arrive from the top down. */
+.sq[data-stage="result"] .sq-stage { justify-content: flex-start; padding-top: 0; }
+.sq-panel--result { position: relative; flex: none; width: min(39rem, 100%); padding: 3.2rem 3.4rem 0; color: #fff7e2; animation: none; }
+.sq-silk { position: absolute; z-index: -1; inset: 1.5rem 0 1.6rem; background: center / 100% 100% no-repeat; transform-origin: 50% 0; animation: sq-unroll 0.95s 0.75s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sq[data-guild="dragon_flame"] .sq-silk { background-image: url("../assets/guild-hall/banner-dragon_flame.avif"); }
+.sq[data-guild="grizzly_might"] .sq-silk { background-image: url("../assets/guild-hall/banner-grizzly_might.avif"); }
+.sq[data-guild="owl_wisdom"] .sq-silk { background-image: url("../assets/guild-hall/banner-owl_wisdom.avif"); }
+.sq[data-guild="phoenix_rising"] .sq-silk { background-image: url("../assets/guild-hall/banner-phoenix_rising.avif"); }
+.sq-rod { position: absolute; top: -0.35rem; left: -1.6rem; right: -1.6rem; height: 3.4rem; background: url("../assets/guild-hall/rod.avif") center / 100% 100% no-repeat; animation: sq-drop 0.6s 0.35s cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+.sq-panel--result > :is(.sq-result-who, .sq-result-motto, .sq-result-why, .sq-echo) { animation: sq-rise 0.6s var(--in) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sq-result-who { --in: 1.25s; margin: 0; font: 400 clamp(1.25rem, 2vw, 1.6rem) var(--gcq-font-title); text-shadow: 0 2px 4px #1c061499; }
+.sq-result-name { margin: 0 -2rem; color: #ffe9a8; font: 400 clamp(2.4rem, 5vw, 4rem)/1.12 var(--gcq-font-title); text-shadow: 0 1px 0 #fffbe9, 0 3px 0 #a8661c, 0 6px 12px #1c0614b3; }
+.sq-letter { display: inline-block; animation: sq-letter-in 0.6s calc(1.4s + var(--l) * 0.045s) cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.sq-letter--space { width: 0.3em; }
+.sq-result-motto { --in: 2.1s; margin: 0.1rem 0 0.8rem; font-size: 1.3rem; font-weight: 600; text-shadow: 0 2px 4px #1c061499; }
+/* what the guild stands for: three gilt medals */
+.sq-traits { display: flex; justify-content: center; gap: 1.4rem; margin: 0 0 0.7rem; padding: 0; list-style: none; }
+.sq-trait { display: grid; justify-items: center; gap: 0.3rem; min-width: 6.4rem; font: 400 1.15rem var(--gcq-font-title); text-shadow: 0 2px 4px #1c061499; animation: sq-pop 0.55s calc(2.35s + var(--t) * 0.16s) cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.sq-trait__medal { display: grid; place-items: center; width: 4.6rem; height: 4.6rem; border-radius: 50%; background: radial-gradient(circle at 36% 26%, #fffefa, #fff3d3 58%, #f0d59a); box-shadow: inset 0 0 0 2px #fffaf0, 0 0 0 4px #e9b64e, 0 0 0 5.5px #9a621d, 0 9px 12px -3px #1c0614b3; }
+.sq-trait__medal :is(span, svg) { display: block; width: 3.2rem; height: 3.2rem; }
+.sq-result-why { --in: 2.95s; max-width: 29rem; margin: 0 auto 0.7rem; font-size: 1.1rem; font-weight: 500; line-height: 1.4; text-wrap: balance; text-shadow: 0 1px 3px #1c0614cc; }
+/* what the orb saw: a ring round every crest fills with the answers it was given */
+.sq-echo { --in: 3.15s; }
+.sq-echo__label { margin: 0 0 0.45rem; color: #ffe9a8; font: 400 1.1rem var(--gcq-font-title); text-shadow: 0 2px 4px #1c061499; }
+.sq-echo__row { display: flex; align-items: center; justify-content: center; gap: 0.9rem; margin: 0; padding: 0; list-style: none; }
+.sq-echo__crest { position: relative; width: 3.5rem; height: 3.5rem; }
+.sq-echo__crest.is-won { width: 4.6rem; height: 4.6rem; }
+.sq-echo__crest img { position: absolute; inset: 11%; width: 78%; height: 78%; border-radius: 50%; object-fit: cover; }
+.sq-echo__crest svg { position: absolute; inset: 0; border-radius: 50%; background: #1c0a2ab3; transform: rotate(-90deg); }
+.sq-echo__crest circle { fill: none; stroke: #ffffff2e; stroke-width: 5; }
+.sq-echo__crest .sq-echo__fill { stroke: color-mix(in srgb, var(--c) 62%, #fff); stroke-dasharray: var(--p) 1; animation: sq-ring-fill 0.9s calc(3.35s + var(--e) * 0.12s) ease-out both; }
+/* the gold plaque at the tip of the banner */
+.sq-plaque { position: relative; display: inline-flex; align-items: center; gap: 0.8rem; min-height: 4rem; margin-top: 1.5rem; padding: 0.3rem 2rem 0.45rem 0.45rem; border: 0; border-radius: 99px; color: #4c2606; background: linear-gradient(180deg, #fff6cf, #ffdc7e 38%, #f1ac34 82%, #ffcf6b); box-shadow: inset 0 2px 0 #fffdf0, inset 0 -4px 0 #b9701c80, 0 0 0 3px #8d5418, 0 0 0 5px #ffe6a0, 0 14px 22px -6px #1c0614cc; font: 400 1.55rem var(--gcq-font-title); cursor: pointer; animation: sq-pop 0.6s 3.7s cubic-bezier(0.34, 1.56, 0.64, 1) both; transition: transform 0.16s, filter 0.16s; }
+.sq-plaque:hover { transform: translateY(-3px) scale(1.03); filter: brightness(1.05); }
+.sq-plaque:active { transform: translateY(2px) scale(0.98); }
+.sq-plaque:focus-visible { outline: 4px solid #fff; outline-offset: 6px; }
+.sq-plaque__crest img { display: block; width: 3.2rem; height: 3.2rem; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2.5px #8d5418, 0 2px 5px #4c260699; }
 
-/* ── Small screens ─────────────────────────────────────────────────────── */
-@media (max-width: 640px) {
-    .sq { --sq-sigil: min(38vh, 300px, 78vw); }
-    .sq[data-stage="question"] { --sq-sigil: min(20vh, 150px); }
-    .sq[data-stage="reveal"] { --sq-sigil: min(56vh, 86vw); }
-    .sq-options { grid-template-columns: 1fr; }
-    .sq-option { min-height: 62px; border-radius: 18px; }
-    .sq-seat__name { display: none; }
-    .sq-stage { justify-content: flex-start; }
-}
-/* Class laptops (768 high): the button of every scene stays on the first look */
+/* "Take my place!": the banner rolls up, the hero walks to the window */
+.sq-scene__stand, .sq-orb, .sq-scene__pool { transition: opacity 0.5s; }
+.sq-scene__hero { transition: transform 1.2s cubic-bezier(0.45, 0, 0.35, 1); transform-origin: 50% 100%; }
+.sq.is-home :is(.sq-scene__stand, .sq-orb, .sq-scene__pool) { opacity: 0; }
+.sq.is-home .sq-scene__hero { transform: translate(-40%, -26%) scale(0.56); }
+.sq.is-home .sq-panel--result { pointer-events: none; transform: translateY(-112%); transition: transform 0.8s cubic-bezier(0.6, 0, 0.7, 0.2); }
+
+/* ── Class laptops: the button of every scene stays on the first look ──── */
 @media (max-height: 860px) and (min-width: 641px) {
-    .sq { --sq-sigil: min(37vh, 330px); }
-    .sq[data-stage="seal"] { --sq-sigil: min(42vh, 360px); }
-    .sq-stage { gap: 0.7rem; padding-block: 1.6rem 1.1rem; }
-    .sq-crest { width: 24vh; height: 24vh; margin-bottom: 0.4rem; }
-    .sq-result-msg { margin-bottom: 0.7rem; }
+    .sq-stage { padding-block: 0.9rem; }
+    .sq-chip-row { margin: 0.8rem 0 1rem; }
 }
 @media (max-height: 700px) and (min-width: 641px) {
-    .sq[data-stage="question"] { --sq-sigil: min(20vh, 150px); }
-    .sq[data-stage="question"] .sq-question__text { margin-bottom: 0.7rem; }
+    .sq-panel--result { padding-top: 2.9rem; }
+    .sq-result-name { font-size: 3.3rem; }
+    .sq-trait__medal { width: 4rem; height: 4rem; }
+    .sq-plaque { margin-top: 1rem; }
+    .sq-question__text { margin-bottom: 0.7rem; }
+    .sq-footer { margin-top: 0.7rem; }
+    .sq-hall__candles i { width: 1.8rem; height: 3.6rem; }
+}
+/* the projector: words for the last row */
+@media (min-height: 900px) and (min-width: 1400px) { .sq-panel { zoom: 1.32; } }
+/* Tablets held upright and phones: the hero above, the words below */
+@media (max-width: 640px), (max-aspect-ratio: 1/1) {
+    .sq { --bay: max(50vw, 27vh); --floor: 52vh; --tile: 190vw; --fig: min(40vh, 80vw); --x: 0vw; }
+    .sq:is([data-stage="intro"], [data-stage="seal"]) { --s: 0.84; }
+    .sq[data-stage="question"] { --s: 0.72; }
+    .sq[data-stage="result"] { --s: 0.66; }
+    .sq[data-stage="reveal"] { --s: 1.3; --y: 5vh; }
+    .sq-scene { top: 6vh; bottom: auto; transform-origin: 50% 0; }
+    .sq-hall__dusk { background: linear-gradient(180deg, transparent 34%, #120e3bb3 54%, #120e3bd9); }
+    /* on a narrow screen the camera follows the light */
+    .sq[data-stage="reveal"] .sq-hall__cam { transform: translateX(calc((var(--sq-won, 1.5) - 1.5) * var(--bay) * -1)); transition-duration: 0.3s; }
+    #sorting-quiz-modal > .sq-stage { justify-content: safe flex-start; padding: 43vh 1rem calc(1rem + env(safe-area-inset-bottom)); }
+    #sorting-quiz-modal[data-stage="question"] > .sq-stage { padding-top: 32vh; }
+    #sorting-quiz-modal[data-stage="result"] > .sq-stage { padding-top: 29vh; }
+    .sq-panel--result { padding: 2.7rem 1.4rem 0; }
+    .sq-rod { left: -0.6rem; right: -0.6rem; height: 2.6rem; }
+    .sq-silk { top: 1rem; }
+    .sq-result-name { margin: 0; }
+    .sq-traits { gap: 0.3rem; }
+    .sq-trait { min-width: 5.6rem; }
+    .sq-trait__medal { width: 3.9rem; height: 3.9rem; }
+    .sq-trait__medal :is(span, svg) { width: 2.7rem; height: 2.7rem; }
+    .sq-plaque { margin-top: 1rem; }
+    .sq.is-home .sq-panel--result { transform: translateY(100%); }
+    #sorting-quiz-modal[data-stage="reveal"] > .sq-stage { justify-content: flex-end; padding-bottom: 12vh; }
+    .sq-panel:is(.sq-panel--intro, .sq-panel--seal, .sq-panel--error) { padding: 1.1rem 1.1rem 1.2rem; }
+    .sq .sq-panel--question { margin-top: 2rem; padding: 0.9rem 0.8rem 0.8rem; }
+    .sq-rune { width: 1.25rem; height: 2.5rem; }
+    .sq-options { gap: 0.5rem; }
+    .sq-hall__candles i:nth-child(even) { display: none; }
+}
+@media (max-width: 640px) {
+    .sq-chip-row { display: none; }
+    .sq-panel--intro .sq-btn { margin-top: 1rem; }
+    .sq-options { grid-template-columns: 1fr; }
+    .sq-option { min-height: 3.6rem; padding-block: 0.4rem; border-radius: 1.2rem; }
+    .sq-option__glyph { width: 2.8rem; height: 2.8rem; }
 }
 
 /* ── Opening: a golden portal blooms from the tapped hat ───────────────────
-   ui/modals/sortingCeremony.js adds .sq-pre (folded) for one frame, then
+   ui/modals/sortingCeremony.js adds .sq-pre for one frame, then
    .is-entering for ~1.9 s; --sq-ox / --sq-oy hold the portal point. */
 .sq.is-entering { animation: sq-iris-open 0.85s cubic-bezier(0.65, 0, 0.35, 1) both; }
-
-/* Folded start: sigil small, turned back, dim and over-bright; houses gathered in the orb. */
-.sq.sq-pre .sq-sigil { scale: 0.2; rotate: -140deg; opacity: 0; filter: brightness(2.2); }
-.sq.sq-pre .sq-ring { scale: 0.12; }
-
-.sq-sigil::after {
-    content: '';
-    position: absolute;
-    inset: 28%;
-    border-radius: 50%;
-    border: 2px solid rgba(253, 230, 138, 0.9);
-    box-shadow: 0 0 30px rgba(252, 211, 77, 0.7), inset 0 0 24px rgba(252, 211, 77, 0.5);
-    opacity: 0;
-    pointer-events: none;
-}
-.sq.is-entering .sq-sigil::after { animation: sq-shockwave 1.2s 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.sq.is-entering .sq-seat__emblem { animation: sq-seat-pop 0.7s calc(0.7s + var(--seat) * 0.11s) cubic-bezier(0.34, 1.7, 0.64, 1) both; }
-.sq.is-entering .sq-seat__name { animation: sq-fade-in 0.5s calc(1.05s + var(--seat) * 0.11s) ease both; }
-.sq.is-entering .sq-orb__glyph { animation: sq-glyph-in 0.8s 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) both, sq-float 3.4s 1.55s ease-in-out infinite; }
+.sq.is-entering .sq-window__crest { animation: sq-fade-in 0.6s calc(0.5s + var(--seat) * 0.16s) ease both; }
 .sq.is-entering .sq-panel--intro { animation-delay: 0.95s; }
-.sq.is-entering .sq-panel--intro .sq-hero { animation: sq-pop 0.6s 1.1s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 .sq.is-entering .sq-close { animation: sq-fade-in 0.4s 1.2s ease both; }
 
 /* The portal's glowing rim, riding the edge of the iris. Id-scoped so the
@@ -899,24 +539,17 @@ body.sq-open { overflow: hidden; }
 #sorting-quiz-modal.is-entering > .sq-portal { animation: sq-portal-open 0.85s cubic-bezier(0.65, 0, 0.35, 1) both; }
 #sorting-quiz-modal.is-leaving > .sq-portal { animation: sq-portal-close 0.62s 0.2s cubic-bezier(0.55, 0, 0.8, 0.25) both; }
 
-/* ── Closing: everything folds back into the orb, then the portal shuts ── */
+/* ── Closing: the light folds back to the hero, then the portal shuts ──── */
 .sq.is-leaving { animation: sq-iris-close 0.62s 0.2s cubic-bezier(0.55, 0, 0.8, 0.25) both; pointer-events: none; }
 .sq.is-leaving .sq-panel { animation: sq-panel-out 0.32s cubic-bezier(0.55, 0, 1, 0.45) both; }
-.sq.is-leaving .sq-sigil {
-    scale: 0.15;
-    rotate: 160deg;
-    opacity: 0;
-    filter: brightness(2);
-    transition: scale 0.6s cubic-bezier(0.55, 0, 0.8, 0.25), rotate 0.6s ease-in, opacity 0.5s 0.12s ease-in, filter 0.5s ease-in;
-}
-.sq.is-leaving .sq-ring { scale: 0.1; transition: scale 0.45s cubic-bezier(0.55, 0, 0.8, 0.25); }
 .sq.is-leaving .sq-close { opacity: 0; transition: opacity 0.2s; }
 .sq.is-leaving .sq-sparks { opacity: 0; }
 
 /* Phones: mobile/styles/tabs.css turns every [id$="-modal"] child into a
    bottom sheet. The ceremony stays a full-screen stage. */
 body.gcq-mobile #sorting-quiz-modal { align-items: stretch; }
-body.gcq-mobile #sorting-quiz-modal > .sq-sky,
+body.gcq-mobile #sorting-quiz-modal > .sq-hall,
+body.gcq-mobile #sorting-quiz-modal > .sq-scene,
 body.gcq-mobile #sorting-quiz-modal > .sq-sparks,
 body.gcq-mobile #sorting-quiz-modal > .sq-flash,
 body.gcq-mobile #sorting-quiz-modal > .sq-stage {
@@ -926,12 +559,12 @@ body.gcq-mobile #sorting-quiz-modal > .sq-stage {
     animation: none;
     padding-bottom: 0;
 }
-body.gcq-mobile #sorting-quiz-modal > .sq-sky,
+body.gcq-mobile #sorting-quiz-modal > .sq-hall,
 body.gcq-mobile #sorting-quiz-modal > .sq-sparks,
 body.gcq-mobile #sorting-quiz-modal > .sq-flash { overflow: hidden !important; }
 body.gcq-mobile #sorting-quiz-modal.is-flashing > .sq-flash { animation: sq-flash 1s ease-out both; }
 body.gcq-mobile #sorting-quiz-modal > .sq-stage {
-    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+    overflow: hidden auto !important;
 }
 body.gcq-mobile #sorting-quiz-modal > .sq-close {
     width: 44px;
@@ -943,51 +576,16 @@ body.gcq-mobile #sorting-quiz-modal > .sq-close {
     padding-bottom: 0;
 }
 
-/* ── Lite: low-power laptops (see the header) ─────────────────────────────
-   Same scene, minus the costliest extras: no live blur behind the cards, one
-   twinkling star layer instead of two, a crisp orb swirl, no golden rim on
-   the opening iris, and entrances that fade instead of blurring. */
-.sq--lite .sq-close,
-.sq--lite .sq-option {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-}
-.sq--lite .sq-option {
-    background:
-        linear-gradient(160deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.03) 60%),
-        rgba(24, 15, 64, 0.82);
-}
-.sq--lite .sq-sky__stars--far { animation: none; }
+/* ── Lite: low-power laptops (see the header): the same scene, fewer things that never stop moving ── */
 /* The portal rim is a 300vmax circle: on a weak GPU its first paint alone freezes a frame. The iris still opens. */
-#sorting-quiz-modal.sq--lite > .sq-portal { display: none; }
-.sq--lite .sq-orb__swirl { filter: none; opacity: 0.7; }
-.sq--lite .sq-sigil__runes { filter: none; }
-.sq--lite .sq-question.is-entering .sq-question__text { animation-name: sq-question-in-lite; }
-.sq--lite .sq-question.is-leaving { animation-name: sq-question-out-lite; }
-.sq--lite.is-leaving .sq-panel { animation-name: sq-panel-out-lite; }
-.sq--lite .sq-letter { animation-name: sq-letter-in-lite; }
-.sq--lite .sq-seat__body { transition: scale 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s; }
-.sq--lite[data-stage="reveal"] .sq-seat__body { filter: none; }
-.sq--lite[data-stage="reveal"] .sq-seat:not(.is-lit) .sq-seat__body { opacity: 0.3; }
-.sq--lite .sq-seat.is-lit .sq-seat__emblem {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--seat-glow) 70%, transparent), 0 0 36px var(--seat-glow);
-}
-@keyframes sq-question-in-lite {
-    from { opacity: 0; transform: translateY(14px) scale(0.97); }
-    to   { opacity: 1; transform: none; }
-}
-@keyframes sq-question-out-lite {
-    to { opacity: 0; transform: translateY(-12px) scale(0.98); }
-}
-@keyframes sq-panel-out-lite {
-    to { opacity: 0; transform: translateY(16px) scale(0.97); }
-}
-@keyframes sq-letter-in-lite {
-    from { opacity: 0; transform: translateY(-0.7em) scale(1.8); }
-    to   { opacity: 1; transform: none; }
-}
+#sorting-quiz-modal.sq--lite > .sq-portal, .sq--lite .sq-hall__motes { display: none; }
+.sq--lite :is(.sq-hall__candles i, .sq-orb__swirl) { animation: none; }
 
 /* ── Keyframes ─────────────────────────────────────────────────────────── */
+@keyframes sq-unroll { from { transform: scaleY(0.02); } }
+@keyframes sq-drop { from { transform: translateY(-130%); } }
+@keyframes sq-ring-fill { from { stroke-dasharray: 0 1; } }
+@keyframes sq-cloak { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
 @keyframes sq-iris-open {
     from { clip-path: circle(0px at var(--sq-ox, 50%) var(--sq-oy, 50%)); }
     to   { clip-path: circle(150vmax at var(--sq-ox, 50%) var(--sq-oy, 50%)); }
@@ -1006,28 +604,8 @@ body.gcq-mobile #sorting-quiz-modal > .sq-close {
     30%  { opacity: 1; }
     100% { scale: 0; opacity: 1; }
 }
-@keyframes sq-shockwave {
-    0%   { scale: 0.4; opacity: 1; }
-    100% { scale: 3.2; opacity: 0; }
-}
-@keyframes sq-seat-pop {
-    from { scale: 0; rotate: -60deg; opacity: 0; }
-    to   { scale: 1; rotate: 0deg; opacity: 1; }
-}
-@keyframes sq-panel-out {
-    to { opacity: 0; transform: translateY(16px) scale(0.97); filter: blur(4px); }
-}
 @keyframes sq-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sq-spin { to { rotate: 360deg; } }
-@keyframes sq-counter-spin {
-    from { transform: translate(-50%, -50%) rotate(0deg); }
-    to   { transform: translate(-50%, -50%) rotate(-360deg); }
-}
-@keyframes sq-twinkle { from { opacity: 0.35; } to { opacity: 0.95; } }
-@keyframes sq-nebula-drift {
-    from { transform: translate(-2%, -1%); }
-    to   { transform: translate(2%, 2%); }
-}
 @keyframes sq-motes-rise {
     from { transform: translateY(0); opacity: 0; }
     15%  { opacity: 0.8; }
@@ -1047,41 +625,22 @@ body.gcq-mobile #sorting-quiz-modal > .sq-close {
     from { transform: scale(0.2) rotate(-25deg); opacity: 0; }
     to   { transform: scale(1) rotate(0); opacity: 1; }
 }
-@keyframes sq-orb-breathe {
-    0%, 100% { scale: 1; }
-    50%      { scale: 1.035; }
-}
 @keyframes sq-orb-drink {
     0%   { scale: 1; filter: brightness(1); }
     40%  { scale: 1.16; filter: brightness(1.6); }
     100% { scale: 1; filter: brightness(1); }
 }
 @keyframes sq-orb-ready {
-    0%, 100% { scale: 1; filter: brightness(1); }
-    50%      { scale: 1.07; filter: brightness(1.35); }
+    0%, 100% { scale: 1; }
+    50%      { scale: 1.07; }
 }
 @keyframes sq-panel-in {
     from { opacity: 0; transform: translateY(18px); }
     to   { opacity: 1; transform: translateY(0); }
 }
-@keyframes sq-question-in {
-    from { opacity: 0; transform: translateY(14px) scale(0.97); filter: blur(4px); }
-    to   { opacity: 1; transform: none; filter: none; }
-}
-@keyframes sq-question-out {
-    to { opacity: 0; transform: translateY(-12px) scale(0.98); filter: blur(3px); }
-}
 @keyframes sq-option-in {
     from { opacity: 0; translate: 0 18px; scale: 0.95; }
     to   { opacity: 1; translate: 0 0; scale: 1; }
-}
-@keyframes sq-rune-pulse {
-    0%, 100% { box-shadow: 0 0 10px var(--sq-orb-a); }
-    50%      { box-shadow: 0 0 22px var(--sq-orb-a), 0 0 4px #fff; }
-}
-@keyframes sq-gold-pulse {
-    0%, 100% { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5) inset, 0 8px 26px rgba(245, 158, 11, 0.45), 0 0 34px rgba(252, 211, 77, 0.25); }
-    50%      { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5) inset, 0 8px 30px rgba(245, 158, 11, 0.6), 0 0 64px rgba(252, 211, 77, 0.5); }
 }
 @keyframes sq-shine {
     0%, 55% { transform: translateX(0) skewX(-20deg); }
@@ -1089,25 +648,12 @@ body.gcq-mobile #sorting-quiz-modal > .sq-close {
 }
 @keyframes sq-shine-once { to { transform: translateX(500%) skewX(-20deg); } }
 @keyframes sq-breathe-text {
-    0%, 100% { opacity: 0.65; letter-spacing: 0.08em; }
-    50%      { opacity: 1; letter-spacing: 0.12em; }
-}
-@keyframes sq-halo {
-    0%, 100% { scale: 1; opacity: 0.8; }
-    50%      { scale: 1.12; opacity: 1; }
-}
-@keyframes sq-crest-in {
-    from { transform: scale(0.15) rotate(-30deg); opacity: 0; filter: brightness(3); }
-    60%  { filter: brightness(1.4); }
-    to   { transform: scale(1) rotate(0); opacity: 1; filter: none; }
+    0%, 100% { opacity: 0.65; }
+    50%      { opacity: 1; }
 }
 @keyframes sq-rise {
     from { opacity: 0; transform: translateY(14px); }
     to   { opacity: 1; transform: none; }
-}
-@keyframes sq-letter-in {
-    from { opacity: 0; transform: translateY(-0.7em) scale(1.8); filter: blur(8px); }
-    to   { opacity: 1; transform: none; filter: none; }
 }
 @keyframes sq-pop {
     from { opacity: 0; scale: 0.6; }
@@ -1116,6 +662,20 @@ body.gcq-mobile #sorting-quiz-modal > .sq-close {
 @keyframes sq-grow-x {
     from { transform: scaleX(0); }
     to   { transform: scaleX(1); }
+}
+@keyframes sq-question-in {
+    from { opacity: 0; transform: translateY(14px) scale(0.97); }
+    to   { opacity: 1; transform: none; }
+}
+@keyframes sq-question-out {
+    to { opacity: 0; transform: translateY(-12px) scale(0.98); }
+}
+@keyframes sq-panel-out {
+    to { opacity: 0; transform: translateY(16px) scale(0.97); }
+}
+@keyframes sq-letter-in {
+    from { opacity: 0; transform: translateY(-0.7em) scale(1.8); }
+    to   { opacity: 1; transform: none; }
 }
 
 /* ── Reduced motion: keep the colour and the story, drop the movement ── */
@@ -1130,5 +690,5 @@ body.gcq-mobile #sorting-quiz-modal > .sq-close {
         animation-delay: 0ms !important;
         transition-duration: 0.01ms !important;
     }
-    .sq-sky__motes { display: none; }
+    .sq-hall__motes { display: none; }
 }

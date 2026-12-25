@@ -1,7 +1,9 @@
 // ui/modals/heroStats.js — "Hero stats": one hero's record of the school year (lazy).
 // Opens from the Hero Stage (Hero stats button) and from a hero in the Home class roster.
-// Look: an illuminated hero's ledger on warm vellum, inked in the hero's Path colour.
+// Look: the village behind the hero's portrait, then gilt-edged cream cards; every picture is our own.
 // Maths lives in features/heroStatsCore.mjs; styles in styles/hero_stats.css (loaded here).
+import { heroEmblemHtml } from '../heroEmblems.mjs';
+import { skillIconHtml } from '../skillIcons.mjs';
 import { heroFaceAttr } from '../core/heroFace.mjs';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
@@ -15,7 +17,6 @@ import { escapeHtml } from '../../features/roles/shared.js';
 import { buildClassRosterView, buildHeroMonthSummary, pickBestTest, resolveTeacherBoonStatus } from '../../features/classRosterCore.mjs';
 import { monthStartOf, isMonthlyCounterStale } from '../../features/monthlyStarsCore.mjs';
 import {
-    AWARD_LOG_REASON_ICONS,
     getAwardLogMonthlyStarCredit,
     shouldShowInStarAwardLog,
     getAwardReasonLabel,
@@ -44,6 +45,9 @@ import {
     withCarriedMonth,
 } from '../../features/heroStatsCore.mjs';
 import { powerIconHtml } from '../powerIcons.mjs';
+import { reasonIconHtml } from '../reasonCharms.mjs';
+import { charmHtml } from '../../features/homeCharms.mjs';
+import { paintHeroLand } from '../heroLand.js';
 import { charmPicture } from '../dayCharms.mjs';
 import { starTierHtml } from '../starTiers.mjs';
 
@@ -51,10 +55,10 @@ const MODAL_ID = 'hero-stats-modal';
 const ATTENDANCE_DAYS = 28; // the attendance listener keeps the last 30 days
 
 const VIRTUES = {
-    teamwork: { icon: 'fa-users', color: '#7c3aed', word: 'works well with others' },
-    creativity: { icon: 'fa-lightbulb', color: '#db2777', word: 'brings new ideas' },
-    respect: { icon: 'fa-handshake', color: '#059669', word: 'treats everyone kindly' },
-    focus: { icon: 'fa-bullseye', color: '#d97706', word: 'keeps their mind on the quest' },
+    teamwork: { color: '#7c3aed', word: 'works well with others' },
+    creativity: { color: '#db2777', word: 'brings new ideas' },
+    respect: { color: '#059669', word: 'treats everyone kindly' },
+    focus: { color: '#d97706', word: 'keeps their mind on the quest' },
 };
 const VIRTUE_KEYS = Object.keys(VIRTUES);
 const AVATAR_TONES = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#f97316'];
@@ -65,7 +69,7 @@ const plural = (n, one, many = `${one}s`) => `${num(n)} ${Math.abs(Number(n)) ==
 
 let cssReady = null;
 const loadStyles = () => {
-    cssReady ||= import('../../styles/hero_stats.css').catch((err) => { cssReady = null; throw err; });
+    cssReady ||= Promise.all([import('../../styles/hero_tree.css'), import('../../styles/hero_stats.css')]).catch((err) => { cssReady = null; throw err; });
     return cssReady;
 };
 
@@ -295,7 +299,7 @@ function portraitHtml(ctx) {
 function risingStarTagHtml(star) {
     return `
                     <span class="hx-tag hx-tag--rising" data-hx-rising>
-                        <span class="hx-tag__coin" aria-hidden="true"><i class="fas fa-meteor"></i></span>
+                        <span class="hx-tag__coin" aria-hidden="true">${charmHtml('skyComet')}</span>
                         <span class="hx-tag__text"><small>${esc(star.monthName ? `${star.monthName}'s` : 'Ceremony')}</small>Rising Star</span>
                     </span>`;
 }
@@ -313,36 +317,36 @@ function renderHead(ctx) {
     const tags = [
         tag('class', esc(classData.logo || '📚'), 'Class', esc(classData.name || 'Class')),
         guild ? tag('guild', emblem ? `<img src="${esc(emblem)}" alt="">` : esc(guild.emoji || '🛡️'), 'Guild', esc(guild.name), `--hx-guild:${esc(guild.primary)}`) : '',
-        hero.isHero ? tag('gold', '👑', 'Honour', 'Latest Hero of the Day') : '',
+        hero.isHero ? tag('gold', charmHtml('crown'), 'Honour', 'Latest Hero of the Day') : '',
         rising?.id === hero.id ? risingStarTagHtml(rising) : '',
         hero.isBirthday ? tag('rose', charmPicture('cake'), 'Today', 'Birthday') : '',
         hero.isNameday ? tag('rose', charmPicture('branch'), 'Today', 'Name day') : '',
     ].join('');
     const pathLine = path
-        ? `<p class="hx-pathline"><span aria-hidden="true">${esc(path.icon || '')}</span>${path.level > 0 ? `<b>${esc(path.title)}</b> · ` : ''}${esc(path.name)} path${path.level > 0 ? '' : ' · first level ahead'}</p>`
+        ? `<p class="hx-pathline"><span aria-hidden="true">${heroEmblemHtml(path.name)}</span>${path.level > 0 ? `<b>${esc(path.title)}</b> · ` : ''}${esc(path.name)} path${path.level > 0 ? '' : ' · first level ahead'}</p>`
         : '';
     const seal = !gentle && hero.rank && !staleMonth
         ? `<div class="hx-seal" title="Place in the class this month"><small>No.</small><b>${hero.rank}</b><span>of ${ctx.classSize}<br>in ${esc(monthName)}</span></div>`
         : '';
     return `
         <header class="hx-head">
-            <span class="hx-head__art" aria-hidden="true"></span>
+            <span class="hx-head__art htr-land" aria-hidden="true"></span>
             ${portraitHtml(ctx)}
             <div class="hx-head__text">
-                <p class="hx-eyebrow"><i class="fas fa-feather-alt" aria-hidden="true"></i> Hero stats · ${esc(monthName)}</p>
+                <p class="hx-eyebrow">Hero stats · ${esc(monthName)}</p>
                 <h2 id="hx-title" class="hx-name">${esc(hero.name)}</h2>
                 ${pathLine}
                 <div class="hx-tags">${tags}</div>
             </div>
             ${seal}
-            <button type="button" class="gcq-close gcq-close--dark hx-close" data-hx-close aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
+            <button type="button" class="hx-close" data-hx-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </header>`;
 }
 
 function vital(kind, icon, value, label, note = '') {
     return `
         <div class="hx-vital hx-vital--${kind}">
-            <span class="hx-vital__icon" aria-hidden="true"><i class="fas ${icon}"></i></span>
+            <span class="hx-vital__icon" aria-hidden="true">${charmHtml(icon)}</span>
             <strong>${value}</strong>
             <span class="hx-vital__label">${label}</span>
             ${note ? `<small>${note}</small>` : ''}
@@ -355,10 +359,10 @@ function renderVitals(ctx) {
     const ready = satchel.relicCount;
     return `
         <section class="hx-vitals" aria-label="At a glance">
-            ${vital('month', 'fa-star', num(monthStars), `Stars in ${esc(monthName)}`, todayStars > 0 ? `<b>+${num(todayStars)}</b> today` : 'none yet today')}
-            ${vital('year', 'fa-medal', num(hero.totalStars), 'Stars this year', '<span data-hx-best>Counting the months…</span>')}
-            ${vital('gold', 'fa-coins', num(hero.gold), 'Gold', satchel.total ? `${plural(satchel.total, 'treasure')} in the Satchel${ready ? ` · ${ready} ready` : ''}` : 'Satchel is empty')}
-            ${vital('crown', 'fa-crown', num(legend.wins), legend.wins === 1 ? 'Day as Hero of the Day' : 'Days as Hero of the Day', legend.tier ? esc(legend.tier.label) : `${legend.toNext} more to Rising Legend`)}
+            ${vital('month', 'star', num(monthStars), `Stars in ${esc(monthName)}`, todayStars > 0 ? `<b>+${num(todayStars)}</b> today` : 'none yet today')}
+            ${vital('year', 'medal', num(hero.totalStars), 'Stars this year', '<span data-hx-best>Counting the months…</span>')}
+            ${vital('gold', 'chest', num(hero.gold), 'Gold', satchel.total ? `${plural(satchel.total, 'treasure')} in the Satchel${ready ? ` · ${ready} ready` : ''}` : 'Satchel is empty')}
+            ${vital('crown', 'crown', num(legend.wins), legend.wins === 1 ? 'Day as Hero of the Day' : 'Days as Hero of the Day', legend.tier ? esc(legend.tier.label) : `${legend.toNext} more to Rising Legend`)}
         </section>`;
 }
 
@@ -379,20 +383,20 @@ function renderYear(ctx, history, status) {
         const label = m.state === 'future' ? `${m.long}: still ahead` : m.stars === null ? `${m.long}: loading` : `${m.long} ${m.year}: ${plural(m.stars, 'star')}`;
         return `
             <li class="hx-month hx-month--${m.state}${m.best ? ' hx-month--best' : ''}" title="${esc(label)}">
-                <span class="hx-month__value">${m.best ? '<i class="fas fa-crown" aria-hidden="true"></i>' : ''}${value}</span>
+                <span class="hx-month__value">${m.best ? charmHtml('crown') : ''}${value}</span>
                 <span class="hx-month__track"><span class="hx-month__bar" style="height:${pct}%"></span></span>
                 <span class="hx-month__name">${esc(m.short)}</span>
             </li>`;
     }).join('');
     const facts = [];
-    if (year.best && year.best.stars > 0) facts.push(`<span><i class="fas fa-crown" aria-hidden="true"></i> Best month <b>${esc(year.best.long)}</b> · ${num(year.best.stars)}</span>`);
-    if (year.average > 0) facts.push(`<span><i class="fas fa-wave-square" aria-hidden="true"></i> About <b>${num(year.average)}</b> a month</span>`);
+    if (year.best && year.best.stars > 0) facts.push(`<span>${charmHtml('crown')} Best month <b>${esc(year.best.long)}</b> · ${num(year.best.stars)}</span>`);
+    if (year.average > 0) facts.push(`<span>About <b>${num(year.average)}</b> a month</span>`);
     return {
         year,
         html: `
             <section class="hx-card hx-year" data-hx-year>
                 <div class="hx-card__head">
-                    <h3 class="hx-card__title"><i class="fas fa-calendar-alt" aria-hidden="true"></i> The year in stars</h3>
+                    <h3 class="hx-card__title">${charmHtml('calendar')} The year in stars</h3>
                     <div class="hx-year__facts">${loaded ? facts.join('') : `<span class="hx-muted">${status === 'failed' ? 'Earlier months could not be read just now.' : 'Opening the old pages…'}</span>`}</div>
                 </div>
                 <ol class="hx-months" style="--hx-cols:${year.months.length}">${cols}</ol>
@@ -425,11 +429,11 @@ function renderVirtues(ctx) {
             ? '<p class="hx-rose__caption">A balanced month: no single virtue leads.</p>'
             : `<p class="hx-rose__caption">No virtue stars yet in ${esc(monthName)}. The compass fills as stars arrive.</p>`;
     const extras = month.extras.length
-        ? `<div class="hx-extras"><span class="hx-extras__label">Other stars this month</span>${month.extras.map((e) => `<span class="hx-extra"><i class="fas ${AWARD_LOG_REASON_ICONS[e.reason] || 'fa-star'}" aria-hidden="true"></i>${esc(getAwardReasonLabel(e.reason))} <b>${e.stars > 0 ? '+' : ''}${num(e.stars)}</b></span>`).join('')}</div>`
+        ? `<div class="hx-extras"><span class="hx-extras__label">Other stars this month</span>${month.extras.map((e) => `<span class="hx-extra">${reasonIconHtml(e.reason)}${esc(getAwardReasonLabel(e.reason))} <b>${e.stars > 0 ? '+' : ''}${num(e.stars)}</b></span>`).join('')}</div>`
         : '';
     return `
         <section class="hx-card hx-virtues">
-            <h3 class="hx-card__title"><i class="fas fa-compass" aria-hidden="true"></i> Virtue compass · ${esc(monthName)}</h3>
+            <h3 class="hx-card__title">${charmHtml('compass')} Virtue compass · ${esc(monthName)}</h3>
             <div class="hx-rose-wrap">
                 <svg class="hx-rose" viewBox="-14 -14 ${rose.size + 28} ${rose.size + 28}" role="img" aria-label="${esc(VIRTUE_KEYS.map((k) => `${getAwardReasonLabel(k)} ${num(rose.points.find((p) => p.key === k)?.stars)}`).join(', '))}">
                     <g class="hx-rose__rings">${rose.rings.map((r) => `<polygon points="${r}" />`).join('')}</g>
@@ -449,18 +453,18 @@ function renderVirtues(ctx) {
 function renderLedger(ctx) {
     const items = ctx.recent.map((r) => `
         <li class="hx-entry${r.bonus ? ' hx-entry--bonus' : ''}" style="--hx-v:${VIRTUES[r.reason]?.color || 'var(--hx-accent)'}">
-            <span class="hx-entry__icon" aria-hidden="true">${powerIconHtml(r.reason, AWARD_LOG_REASON_ICONS[r.reason] || 'fa-star')}</span>
+            <span class="hx-entry__icon" aria-hidden="true">${reasonIconHtml(r.reason)}</span>
             <span class="hx-entry__body">
                 <span class="hx-entry__line"><strong>${esc(getAwardReasonLabel(r.reason))}</strong>${r.bonus ? '<em title="Game bonus: counts for the month and the year, not for today">bonus</em>' : ''}</span>
                 ${r.note ? `<span class="hx-entry__note">“${esc(r.note)}”</span>` : ''}
                 <small>${esc(formatDay(r.date))}</small>
             </span>
-            <b class="hx-entry__stars">${r.stars > 0 ? '+' : ''}${num(r.stars)}${starTierHtml(r.stars, '<i class="fas fa-star" aria-hidden="true"></i>')}</b>
+            <b class="hx-entry__stars">${r.stars > 0 ? '+' : ''}${num(r.stars)}${starTierHtml(r.stars, charmHtml('star'))}</b>
         </li>`).join('');
     return `
         <section class="hx-card hx-ledger">
-            <h3 class="hx-card__title"><i class="fas fa-scroll" aria-hidden="true"></i> Latest stars</h3>
-            ${items ? `<ol class="hx-entries">${items}</ol>` : `<div class="hx-empty"><span aria-hidden="true">🌙</span><p>No stars written down yet this month.</p></div>`}
+            <h3 class="hx-card__title">${charmHtml('scroll')} Latest stars</h3>
+            ${items ? `<ol class="hx-entries">${items}</ol>` : `<div class="hx-empty">${charmHtml('skyMoonstep')}<p>No stars written down yet this month.</p></div>`}
         </section>`;
 }
 
@@ -485,17 +489,17 @@ function renderPath(ctx) {
             ? `<p class="hx-path__status"><b>${plural(Math.ceil(path.progress.toNext * 10) / 10, path.progress.unitOne || `${path.progress.reasonLabel} star`, path.progress.unitMany || `${path.progress.reasonLabel} stars`)}</b> to Level ${path.progress.nextLevel}, ${esc(path.progress.nextTitle)}.</p>`
             : '';
     const learned = skills.length
-        ? `<div class="hx-skills"><span class="hx-extras__label">Skills learned</span>${skills.map((s) => `<span class="hx-skill" title="${esc(s.desc || '')}"><span aria-hidden="true">${esc(s.icon || '✨')}</span>${esc(s.name)}</span>`).join('')}</div>`
+        ? `<div class="hx-skills"><span class="hx-extras__label">Skills learned</span>${skills.map((s) => `<span class="hx-skill" title="${esc(s.desc || '')}">${skillIconHtml(s.id)}${esc(s.name)}</span>`).join('')}</div>`
         : '';
     return `
         <section class="hx-card hx-path" style="--hx-path:${esc(path.color || 'var(--hx-accent)')}">
-            <h3 class="hx-card__title"><i class="fas fa-route" aria-hidden="true"></i> Hero Path · ${esc(path.icon || '')} ${esc(path.name)}</h3>
+            <h3 class="hx-card__title">${heroEmblemHtml(path.name)} ${esc(path.name)} path</h3>
             <div class="hx-road" style="--hx-fill:${filled}%;--hx-cols:${Math.max(1, levels.length)}">
                 <span class="hx-road__line" aria-hidden="true"><span></span></span>
                 <ol class="hx-stones">${stones}</ol>
             </div>
             ${status}
-            ${ctx.score.pendingSkillChoice ? `<p class="hx-path__pending"><i class="fas fa-arrow-up" aria-hidden="true"></i> Level up waiting: pick a skill in the Skill Tree.</p>` : ''}
+            ${ctx.score.pendingSkillChoice ? `<p class="hx-path__pending">${charmHtml('star')} Level up waiting: pick a skill in the Skill Tree.</p>` : ''}
             ${learned}
         </section>`;
 }
@@ -512,7 +516,7 @@ function renderLegend(ctx) {
     const { legend, hero } = ctx;
     const steps = legend.steps.map((s) => `
         <li class="hx-rung hx-rung--${s.key}${s.reached ? ' is-reached' : ''}">
-            <span class="hx-rung__gem" aria-hidden="true"><i class="fas fa-crown"></i></span>
+            <span class="hx-rung__gem" aria-hidden="true">${charmHtml('crown')}</span>
             <b>${esc(s.label)}</b>
             <small>${s.wins} days</small>
         </li>`).join('');
@@ -521,7 +525,7 @@ function renderLegend(ctx) {
         : `${esc(hero.firstName)} has been Hero of the Day <b>${plural(legend.wins, 'time')}</b> this year: a Mythic Legend.`;
     return `
         <section class="hx-card hx-legend">
-            <h3 class="hx-card__title"><i class="fas fa-crown" aria-hidden="true"></i> Hero of the Day legend</h3>
+            <h3 class="hx-card__title">${charmHtml('crown')} Hero of the Day legend</h3>
             <ol class="hx-ladder" style="--hx-ladder-f:${ladderFill(legend)}">${steps}</ol>
             <p class="hx-legend__line">${line}</p>
         </section>`;
@@ -533,7 +537,7 @@ function renderAttendance(ctx) {
     if (!a.lessons) {
         return `
             <section class="hx-card hx-mini">
-                <h3 class="hx-card__title"><i class="fas fa-door-open" aria-hidden="true"></i> At lessons</h3>
+                <h3 class="hx-card__title">${charmHtml('cottage')} At lessons</h3>
                 <p class="hx-muted">No lessons in the last four weeks.</p>
             </section>`;
     }
@@ -543,7 +547,7 @@ function renderAttendance(ctx) {
         : `Present at <b>${a.present} of ${a.lessons}</b> lessons in the last four weeks.`;
     return `
         <section class="hx-card hx-mini">
-            <h3 class="hx-card__title"><i class="fas fa-door-open" aria-hidden="true"></i> At lessons</h3>
+            <h3 class="hx-card__title">${charmHtml('cottage')} At lessons</h3>
             <ol class="hx-dots" aria-hidden="true">${dots}</ol>
             <p class="hx-mini__line">${line}</p>
         </section>`;
@@ -554,18 +558,18 @@ function renderBoons(ctx) {
     const st = boon.status;
     const opens = st.opensOn.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
     let teacher = '';
-    if (st.state === 'received') teacher = `<b>Teacher Boon received</b> · +2 ⭐${boon.reason ? ` · ${esc(boon.reason)}` : ''}`;
+    if (st.state === 'received') teacher = `<b>Teacher Boon received</b> · +2 stars${boon.reason ? ` · ${esc(boon.reason)}` : ''}`;
     else if (st.state === 'given_to_other') teacher = `This month’s Teacher Boon went to ${esc(boon.winner || 'a classmate')}.`;
-    else if (st.state === 'open') teacher = '<b>Teacher Boon is open</b> this week: +2 ⭐ for one hero.';
-    else teacher = `Teacher Boon opens ${esc(opens)} (one hero, +2 ⭐).`;
+    else if (st.state === 'open') teacher = '<b>Teacher Boon is open</b> this week: +2 stars for one hero.';
+    else teacher = `Teacher Boon opens ${esc(opens)} (one hero, +2 stars).`;
     const peers = month.peerBoons > 0
-        ? `<li class="is-warm"><i class="fas fa-heart" aria-hidden="true"></i><span><b>${plural(month.peerBoons, 'Hero’s Boon')}</b> from classmates this month.</span></li>`
-        : `<li><i class="far fa-heart" aria-hidden="true"></i><span>No Hero’s Boons from classmates yet in ${esc(today.toLocaleDateString('en-GB', { month: 'long' }))}.</span></li>`;
+        ? `<li class="is-warm">${charmHtml('heart')}<span><b>${plural(month.peerBoons, 'Hero’s Boon')}</b> from classmates this month.</span></li>`
+        : `<li>${charmHtml('heart')}<span>No Hero’s Boons from classmates yet in ${esc(today.toLocaleDateString('en-GB', { month: 'long' }))}.</span></li>`;
     return `
         <section class="hx-card hx-mini">
-            <h3 class="hx-card__title"><i class="fas fa-gift" aria-hidden="true"></i> Boons</h3>
+            <h3 class="hx-card__title">${charmHtml('gift')} Boons</h3>
             <ul class="hx-boons">
-                <li class="${st.state === 'received' ? 'is-gold' : ''}"><i class="fas fa-gift" aria-hidden="true"></i><span>${teacher}</span></li>
+                <li class="${st.state === 'received' ? 'is-gold' : ''}">${charmHtml('gift')}<span>${teacher}</span></li>
                 ${peers}
             </ul>
         </section>`;
@@ -582,10 +586,10 @@ function renderCompanion(ctx) {
         : f.nextName ? `${esc(f.stageName)} · ${pct}% to ${esc(f.nextName)}` : `${esc(f.stageName)} · fully grown`;
     return `
         <section class="hx-card hx-mini hx-companion" style="--hx-fam:${esc(f.accent || f.color || 'var(--hx-accent)')}">
-            <h3 class="hx-card__title"><i class="fas fa-paw" aria-hidden="true"></i> Familiar</h3>
+            <h3 class="hx-card__title">${charmHtml('egg')} Familiar</h3>
             <div class="hx-companion__row">
                 <span class="hx-companion__art" aria-hidden="true">${art}</span>
-                <span><strong>${esc(f.name)}</strong><small>${esc(f.kind)}${f.shiny ? ' · ✨ shiny' : ''}</small></span>
+                <span><strong>${esc(f.name)}</strong><small>${esc(f.kind)}${f.shiny ? ' · shiny' : ''}</small></span>
             </div>
             <p class="hx-mini__line">${growth}</p>
             <span class="hx-meter" aria-hidden="true"><span style="width:${pct}%"></span></span>
@@ -595,7 +599,7 @@ function renderCompanion(ctx) {
 function renderTrials(ctx) {
     const t = ctx.trials;
     if (!t) return '';
-    const head = '<h3 class="hx-card__title"><i class="fas fa-feather" aria-hidden="true"></i> Scholar’s Scroll · last 3 months</h3>';
+    const head = `<h3 class="hx-card__title">${charmHtml('quill')} Scholar’s Scroll · last 3 months</h3>`;
     if (!t.count) return `<section class="hx-card hx-trials">${head}<p class="hx-muted">No trials logged for ${esc(ctx.hero.firstName)} in the last 3 months.</p></section>`;
     const s = t.spark;
     const chart = s.dots.length > 1
@@ -630,7 +634,7 @@ function renderFoot({ fromRoster }) {
     if (!fromRoster) return '';
     return `
         <footer class="hx-foot">
-            <button type="button" class="hx-btn hx-btn--ghost" data-hx-close><i class="fas fa-arrow-left" aria-hidden="true"></i> Back to roster</button>
+            <button type="button" class="hx-btn hx-btn--ghost" data-hx-close><svg class="hx-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg> Back to roster</button>
         </footer>`;
 }
 
@@ -694,6 +698,7 @@ export async function openHeroStatsModal(studentId, opts = {}) {
     shell.style.setProperty('--hx-accent', ctx.accent);
     shell.classList.toggle('hx-shell--gentle', ctx.gentle);
     shell.innerHTML = renderAll(ctx, opts);
+    paintHeroLand(shell.querySelector('.hx-head__art'));
     const body = shell.querySelector('[data-hx-body]');
     body.scrollTop = 0;
 

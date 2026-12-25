@@ -1,346 +1,186 @@
-// /ui/modals/heroClass.js — Hero Class selection ceremony
-
+// ui/modals/heroClass.js: the window where a hero gets a class (markup: heroClassView.mjs).
 import '../../styles/hero_class_ceremony.css';
 import * as state from '../../state.js';
 import { HERO_CLASSES, heroClassChangesRemaining, heroClassLockApplies } from '../../features/heroClasses.js';
-import { getReasonDisplayName, HERO_SKILL_TREE } from '../../features/heroSkillTree.js';
-import { TRAINING_HERO } from '../../features/heroClassNames.mjs';
 import { canUseFeature } from '../../utils/subscription.js';
 import { showUpgradePrompt } from '../../utils/upgradePrompt.js';
 import { getUpgradeMessage } from '../../config/tiers/features.js';
+import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { showAnimatedModal, hideModal } from './base.js';
 import { playSound } from '../../audio.js';
 import { showToast } from '../effects.js';
+import { paintHeroLand } from '../heroLand.js';
+import { treeBloom } from '../heroTree.mjs';
+import { aOrAn, classChoiceHtml, classReadingHtml, classWelcomeHtml } from './heroClassView.mjs';
 
 const MODAL_ID = 'hero-class-select-modal';
-const CLASS_NAMES = Object.keys(HERO_CLASSES);
+const FULL_BLOOM = treeBloom(1, 1);
 
-let currentStudentId = null;
-let previewClass = null;
+let hero = null; // { id, name, avatar }
+let reading = null; // the class whose tree is awake
+let mode = 'choose'; // choose | welcome | settled
+let saving = false;
 let restoreEditStudentId = null;
 let listenersWired = false;
-let ceremonyMode = 'pick';
-let heldClass = null;
 
-function escapeHtml(value) {
-    return String(value || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+const byId = (id) => document.getElementById(id);
+const getStudent = (studentId) => (state.get('allStudents') || []).find((s) => s.id === studentId) || null;
+const chooseBtn = () => byId('hcp-stage')?.querySelector('[data-hcp="choose"]');
+
+function tint(name) {
+    const accent = HERO_CLASSES[name]?.theme.accent;
+    if (accent) byId('hcp-panel')?.style.setProperty('--hcp-aura', accent);
+    else byId('hcp-panel')?.style.removeProperty('--hcp-aura');
 }
 
-function getStudent(studentId) {
-    return (state.get('allStudents') || []).find((s) => s.id === studentId) || null;
+function draw(html, nextMode, { lite = detectLowPowerTier() } = {}) {
+    const panel = byId('hcp-panel');
+    const stage = byId('hcp-stage');
+    if (!panel || !stage) return;
+    mode = nextMode;
+    panel.dataset.mode = nextMode;
+    panel.classList.toggle('is-lite', lite);
+    stage.innerHTML = html;
+    stage.scrollTop = 0;
 }
 
-const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-
-const CLASS_MOTTOS = {
-    Guardian: 'Stands tall and keeps every friend safe.',
-    Sage: 'Dreams up ideas nobody has seen before.',
-    Paladin: 'Leads the guild, shoulder to shoulder.',
-    Artificer: 'Builds greatness one careful step at a time.',
-    Scholar: 'Turns every trial into treasure.',
-    [TRAINING_HERO]: 'First onto every field in the Training Grounds.',
-    Nomad: 'Always finds the way back to the quest.',
-    Patron: 'Grows stronger by giving to others.'
-};
-
-function numeralFor(className) {
-    return NUMERALS[CLASS_NAMES.indexOf(className)] || '';
+/** The blossom climbs the tree: the new pictures must be drawn once at 0 before the edge may move. */
+function wakeTree(bloom = FULL_BLOOM) {
+    const art = byId('hcp-stage')?.querySelector('.htr-art');
+    if (!art) return;
+    void art.offsetWidth;
+    art.style.setProperty('--htr-bloom', `${bloom}%`);
 }
 
-function cardStyle(info, index = 0) {
-    return `--card-accent:${info.theme.accent};--card-accent-rgb:${info.theme.rgb};--i:${index};`;
+function setChooseButton() {
+    const btn = chooseBtn();
+    if (!btn) return;
+    btn.disabled = !reading || saving;
+    btn.textContent = saving ? 'Saving…' : reading ? `Become ${aOrAn(reading)} ${reading}` : 'Choose a class';
 }
 
-function cardFaceHTML(className) {
-    const info = HERO_CLASSES[className];
-    const virtue = getReasonDisplayName(info.reason);
-    return `<span class="hcs-card-face">
-            <span class="hcs-card-numeral">${numeralFor(className)}</span>
-            <span class="hcs-card-art"><span class="hcs-card-sigil">${info.icon}</span></span>
-            <span class="hcs-card-name">${escapeHtml(className)}</span>
-            <span class="hcs-card-virtue">${escapeHtml(virtue)}</span>
-        </span>`;
-}
-
-function ranksHTML(className) {
-    const titles = HERO_SKILL_TREE[className]?.titles || [];
-    if (!titles.length) return '';
-    return `<p class="hcs-pathranks-label">Ranks on this path</p>
-        <ol class="hcs-pathranks-list">${titles.map((title, i) => `<li><span class="hcs-rank-step">${i + 1}</span>${escapeHtml(title)}</li>`).join('')}</ol>`;
-}
-
-function applyShellTheme(className) {
-    const shell = document.getElementById('hcs-shell');
-    if (!shell) return;
-
-    const info = HERO_CLASSES[className];
-    if (!info) {
-        shell.removeAttribute('data-theme');
-        shell.style.removeProperty('--hcs-accent');
-        shell.style.removeProperty('--hcs-accent-rgb');
-        return;
-    }
-
-    shell.dataset.theme = className;
-    shell.style.setProperty('--hcs-accent', info.theme.accent);
-    shell.style.setProperty('--hcs-accent-rgb', info.theme.rgb);
-}
-
-function setMode(mode) {
-    ceremonyMode = mode;
-    const shell = document.getElementById('hcs-shell');
-    if (shell) shell.dataset.mode = mode;
-}
-
-function renderCards() {
-    const mount = document.getElementById('hcs-cards');
-    if (!mount) return;
-
-    mount.innerHTML = CLASS_NAMES.map((name, index) => {
-        const info = HERO_CLASSES[name];
-        const virtue = getReasonDisplayName(info.reason);
-        return `<button type="button"
-            class="hcs-card"
-            role="option"
-            aria-selected="false"
-            aria-label="${escapeHtml(`${name}, ${virtue}`)}"
-            data-class="${name}"
-            data-index="${index}"
-            style="${cardStyle(info, index)}">
-            ${cardFaceHTML(name)}
-            ${name === heldClass ? '<span class="hcs-card-current">Your path</span>' : ''}
-            <span class="hcs-card-check" aria-hidden="true"><i class="fas fa-check"></i></span>
-        </button>`;
-    }).join('');
-
-    // Deal the cards onto the cloth once per opening.
-    mount.classList.remove('is-dealing', 'has-choice');
-    void mount.offsetWidth;
-    mount.classList.add('is-dealing');
-    window.setTimeout(() => mount.classList.remove('is-dealing'), 1100);
-}
-
-function syncSelection() {
-    const mount = document.getElementById('hcs-cards');
-    if (!mount) return;
-    mount.classList.toggle('has-choice', Boolean(previewClass));
-    mount.querySelectorAll('.hcs-card').forEach((card) => {
-        const selected = card.dataset.class === previewClass;
-        card.classList.toggle('is-selected', selected);
-        card.setAttribute('aria-selected', selected ? 'true' : 'false');
+function read(name) {
+    if (!HERO_CLASSES[name] || mode !== 'choose' || saving) return;
+    reading = name;
+    tint(name);
+    byId('hcp-stage').querySelectorAll('.hcp-card').forEach((card) => {
+        card.setAttribute('aria-selected', String(card.dataset.class === name));
     });
+    const mount = byId('hcp-stage').querySelector('.hcp-reading');
+    mount.innerHTML = classReadingHtml(name);
+    mount.classList.add('is-read');
+    wakeTree();
+    setChooseButton();
+    // On a phone the tree stands under the cards: bring it up.
+    const stage = byId('hcp-stage');
+    if (stage.scrollHeight > stage.clientHeight + 4) mount.scrollIntoView({ block: 'end', behavior: byId('hcp-panel').classList.contains('is-lite') ? 'auto' : 'smooth' });
 }
 
-function renderReading() {
-    const mount = document.getElementById('hcs-reading');
-    if (!mount) return;
-    const info = HERO_CLASSES[previewClass];
-    if (!info) {
-        mount.classList.remove('has-reading');
-        mount.style.cssText = '';
-        mount.innerHTML = `<div class="hcs-reading-empty">
-                <div class="hcs-cardback" aria-hidden="true"><span>✦</span></div>
-                <div>
-                    <p class="hcs-reading-prompt">Every hero walks one path.</p>
-                    <p class="hcs-reading-hint">Tap a card to read its fortune.</p>
-                </div>
-            </div>`;
-        return;
-    }
-    mount.classList.add('has-reading');
-    mount.style.cssText = cardStyle(info);
-    mount.innerHTML = `<div class="hcs-reading-card">
-            <p class="hcs-reading-numeral">${numeralFor(previewClass)}</p>
-            <h3 class="hcs-reading-name"><span aria-hidden="true">${info.icon}</span> The ${escapeHtml(previewClass)}</h3>
-            <p class="hcs-reading-motto">${escapeHtml(CLASS_MOTTOS[previewClass] || '')}</p>
-            <dl class="hcs-reading-facts">
-                <div><dt>Virtue</dt><dd><span class="hcs-virtue-chip">${escapeHtml(getReasonDisplayName(info.reason))}</span></dd></div>
-                <div><dt>Reward</dt><dd class="hcs-reward"><span class="hcs-coin" aria-hidden="true"></span>${escapeHtml(info.desc)}</dd></div>
-            </dl>
-            <div class="hcs-pathranks">${ranksHTML(previewClass)}</div>
-        </div>`;
-}
-
-function updateSwearButton() {
-    const swearBtn = document.getElementById('hcs-swear-btn');
-    if (!swearBtn) return;
-    swearBtn.disabled = !previewClass || ceremonyMode !== 'pick';
-}
-
-function preview(className) {
-    if (!HERO_CLASSES[className]) return;
-    previewClass = className;
-    applyShellTheme(className);
-    syncSelection();
-    renderReading();
-    updateSwearButton();
-    playSound('click');
-}
-
-/** Paints the Deck of Paths with one card read, without saving anything (the guidebook capture uses it). */
-export function paintHeroClassDeck(className, { held = null } = {}) {
-    heldClass = held;
-    previewClass = null;
-    setMode('pick');
-    renderCards();
-    document.getElementById('hcs-cards')?.classList.remove('is-dealing');
-    if (!HERO_CLASSES[className]) {
-        renderReading();
-        updateSwearButton();
-        return;
-    }
-    previewClass = className;
-    applyShellTheme(className);
-    syncSelection();
-    renderReading();
-    updateSwearButton();
-}
-
-function fillResult(className, { shrine = false, studentName = '' } = {}) {
-    const info = HERO_CLASSES[className];
-    if (!info) return;
-    applyShellTheme(className);
-    const article = /^[AEIOU]/i.test(className) ? 'an' : 'a';
-    const titleEl = document.getElementById('hcs-result-title');
-    const nameEl = document.getElementById('hcs-result-name');
-    const virtueEl = document.getElementById('hcs-result-virtue');
-    const perkEl = document.getElementById('hcs-result-perk');
-    const emblemEl = document.getElementById('hcs-result-emblem');
-    const ranksEl = document.getElementById('hcs-result-ranks');
-    const doneBtn = document.getElementById('hcs-done-btn');
-    const kickerEl = document.getElementById('hcs-result-kicker');
-    const name = studentName || getStudent(currentStudentId)?.name || '';
-
-    if (titleEl) titleEl.textContent = shrine ? `The path of the ${className}` : `You are ${article} ${className}!`;
-    if (nameEl) {
-        nameEl.textContent = name || className;
-    }
-    if (virtueEl) virtueEl.textContent = `Virtue of ${getReasonDisplayName(info.reason)}`;
-    if (perkEl) perkEl.textContent = info.desc;
-    if (emblemEl) {
-        emblemEl.style.cssText = cardStyle(info);
-        emblemEl.innerHTML = `<div class="hcs-card hcs-card--hero" style="${cardStyle(info)}">${cardFaceHTML(className)}</div>`;
-    }
-    if (ranksEl) ranksEl.innerHTML = ranksHTML(className);
-    if (kickerEl) kickerEl.textContent = shrine ? 'Sworn for this school year' : 'Your card is drawn';
-    if (doneBtn) doneBtn.textContent = shrine ? 'Close' : "Let's Go!";
-}
-
-async function refreshRosterIfVisible() {
-    const tabs = await import('../tabs/index.js');
-    tabs.renderManageStudentsTab?.();
+/** Paints the choice with one class read, without saving anything (the handbook capture uses it). */
+export function paintHeroClassDeck(className, { held = null, name = '' } = {}) {
+    hero = { id: '', name, avatar: '' };
+    reading = null;
+    saving = false;
+    tint(null);
+    draw(classChoiceHtml(hero, { held }), 'choose', { lite: true });
+    paintHeroLand(byId('hcp-land'));
+    read(className);
 }
 
 async function finishClose() {
     hideModal(MODAL_ID);
     const restoreId = restoreEditStudentId;
     restoreEditStudentId = null;
-    currentStudentId = null;
-    previewClass = null;
+    hero = null;
+    reading = null;
     if (restoreId) {
         const { openEditStudentModal } = await import('./student.js');
         openEditStudentModal(restoreId, { tab: 'hero' });
         return;
     }
-    await refreshRosterIfVisible();
+    const tabs = await import('../tabs/index.js');
+    tabs.renderManageStudentsTab?.();
 }
 
-async function swearPath() {
-    if (!previewClass || !currentStudentId) return;
-    const swearBtn = document.getElementById('hcs-swear-btn');
-    if (swearBtn) {
-        swearBtn.disabled = true;
-        swearBtn.textContent = 'Swearing…';
-    }
+async function chooseClass() {
+    if (!reading || !hero || saving) return;
+    const chosen = hero;
+    const name = reading;
+    saving = true;
+    setChooseButton();
     try {
         const { saveStudentHeroClass } = await import('../../db/actions/index.js');
-        const result = await saveStudentHeroClass(currentStudentId, previewClass);
-        if (!result?.saved) {
-            if (swearBtn) {
-                swearBtn.disabled = false;
-                swearBtn.textContent = 'Swear this Path';
-            }
-            return;
-        }
+        const result = await saveStudentHeroClass(chosen.id, name);
+        if (hero !== chosen) return; // closed while it saved
+        if (!result?.saved) return;
         playSound('magic_chime');
-        fillResult(previewClass, { shrine: false });
-        setMode('result');
+        draw(classWelcomeHtml(chosen, name), 'welcome');
+        wakeTree();
+        byId('hcp-stage').querySelector('.hcp-btn--gold')?.focus({ preventScroll: true });
     } catch (error) {
-        console.error('Hero Class ceremony failed:', error);
-        showToast(error?.message || 'Could not swear this path.', 'error');
-        if (swearBtn) {
-            swearBtn.disabled = false;
-            swearBtn.textContent = 'Swear this Path';
-        }
+        console.error('Choosing a Hero Class failed:', error);
+        showToast(error?.message || 'Could not save this class.', 'error');
+    } finally {
+        saving = false;
+        setChooseButton();
     }
 }
 
-function focusCardByOffset(offset) {
-    const cards = [...document.querySelectorAll('#hcs-cards .hcs-card')];
+/** The cards stand four in a row (two on a phone); up and down move a whole row. */
+function moveFocus(key) {
+    const cards = [...byId('hcp-stage').querySelectorAll('.hcp-card')];
     if (!cards.length) return;
-    const focused = cards.indexOf(document.activeElement);
-    const currentIndex = focused >= 0 ? focused : cards.findIndex((card) => card.classList.contains('is-selected'));
-    const nextIndex = currentIndex < 0
-        ? 0
-        : (currentIndex + offset + cards.length) % cards.length;
-    cards[nextIndex].focus();
+    const at = cards.indexOf(document.activeElement);
+    const from = at >= 0 ? at : cards.findIndex((card) => card.dataset.class === reading);
+    if (from < 0) {
+        cards[0].focus();
+        return;
+    }
+    const perRow = cards.filter((card) => card.offsetTop === cards[0].offsetTop).length || 1;
+    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: perRow, ArrowUp: -perRow }[key];
+    cards[(from + step + cards.length) % cards.length].focus();
 }
 
 function wireListeners() {
-    if (listenersWired) return;
+    const modal = byId(MODAL_ID);
+    if (listenersWired || !modal) return;
     listenersWired = true;
 
-    const modal = document.getElementById(MODAL_ID);
-    if (!modal) return;
-
-    document.getElementById('hcs-cards')?.addEventListener('click', (event) => {
-        const card = event.target.closest('.hcs-card');
-        if (!card || ceremonyMode !== 'pick') return;
-        preview(card.dataset.class);
-    });
-
-    document.getElementById('hcs-swear-btn')?.addEventListener('click', () => {
-        swearPath();
-    });
-
-    document.getElementById('hcs-cancel-btn')?.addEventListener('click', () => {
-        finishClose();
-    });
-    document.getElementById('hcs-close-btn')?.addEventListener('click', () => {
-        finishClose();
-    });
-    document.getElementById('hcs-done-btn')?.addEventListener('click', () => {
-        finishClose();
-    });
-
     modal.addEventListener('click', (event) => {
-        if (event.target === modal || event.target.classList.contains('hcs-backdrop')) {
-            if (ceremonyMode === 'pick') finishClose();
-        }
+        const card = event.target.closest('.hcp-card');
+        const act = event.target.closest('[data-hcp]')?.dataset.hcp;
+        if (card) read(card.dataset.class);
+        else if (act === 'choose') chooseClass();
+        else if (act === 'close') finishClose();
+        else if (event.target === modal && mode === 'choose' && !saving) finishClose();
     });
-
     modal.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') {
             event.preventDefault();
             finishClose();
-            return;
-        }
-        if (ceremonyMode !== 'pick') return;
-        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+        } else if (mode === 'choose' && event.key.startsWith('Arrow')) {
             event.preventDefault();
-            focusCardByOffset(1);
-        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-            event.preventDefault();
-            focusCardByOffset(-1);
-        } else if (event.key === 'Enter' && document.activeElement?.classList.contains('hcs-card')) {
-            event.preventDefault();
-            preview(document.activeElement.dataset.class);
+            moveFocus(event.key);
         }
     });
+}
+
+/** Said over the cards when the hero already has a class. */
+function changeNote(student, yearKey) {
+    if (!HERO_CLASSES[student.heroClass]) return '';
+    return heroClassChangesRemaining(student, yearKey) === 1
+        ? `${student.name} is ${aOrAn(student.heroClass)} ${student.heroClass}. One class change is left this school year.`
+        : `${student.name} is ${aOrAn(student.heroClass)} ${student.heroClass}. The class can change twice in a school year.`;
+}
+
+function hideEditStudent() {
+    const edit = byId('edit-student-modal');
+    if (!edit) return;
+    edit.classList.add('hidden');
+    edit.querySelector('.pop-in')?.classList.remove('is-modal-exiting', 'modal-origin-start', 'pop-out');
+    edit.style.backgroundColor = '';
+    edit.style.transition = '';
+    edit.style.opacity = '';
 }
 
 export function openHeroClassSelectModal(studentId, options = {}) {
@@ -352,57 +192,27 @@ export function openHeroClassSelectModal(studentId, options = {}) {
         });
         return;
     }
-
     const student = getStudent(studentId);
     if (!student) return;
 
     wireListeners();
-    currentStudentId = studentId;
+    hero = { id: studentId, name: student.name || '', avatar: student.avatar || '' };
+    reading = null;
+    saving = false;
     restoreEditStudentId = options.restoreEditStudent ? studentId : null;
-    previewClass = null;
-    heldClass = HERO_CLASSES[student.heroClass] ? student.heroClass : null;
+    if (options.restoreEditStudent) hideEditStudent();
 
-    const nameEl = document.getElementById('hcs-student-name');
-    if (nameEl) nameEl.textContent = student.name || '';
-
-    const banner = document.getElementById('hcs-lock-banner');
-    const swearBtn = document.getElementById('hcs-swear-btn');
-    if (swearBtn) swearBtn.textContent = 'Swear this Path';
-
-    if (options.restoreEditStudent) {
-        const edit = document.getElementById('edit-student-modal');
-        if (edit) {
-            edit.classList.add('hidden');
-            edit.querySelector('.pop-in')?.classList.remove('is-modal-exiting', 'modal-origin-start', 'pop-out');
-            edit.style.backgroundColor = '';
-            edit.style.transition = '';
-            edit.style.opacity = '';
-        }
-    }
-
-    const pathLocked = heroClassLockApplies(student, state.getActiveSchoolYearKey());
-    if (pathLocked && student.heroClass && HERO_CLASSES[student.heroClass]) {
-        fillResult(student.heroClass, { shrine: true, studentName: student.name });
-        setMode('shrine');
-        if (banner) banner.classList.add('hidden');
+    const yearKey = state.getActiveSchoolYearKey();
+    const held = HERO_CLASSES[student.heroClass] ? student.heroClass : null;
+    if (held && heroClassLockApplies(student, yearKey)) {
+        const score = (state.get('allStudentScores') || []).find((s) => s.id === studentId);
+        tint(held);
+        draw(classWelcomeHtml(hero, held, { settled: true, level: Number(score?.heroLevel) || 0 }), 'settled');
     } else {
-        applyShellTheme(null);
-        if (banner) {
-            const showWarn = Boolean(student.heroClass && !pathLocked);
-            banner.classList.toggle('hidden', !showWarn);
-            if (showWarn) {
-                const remaining = heroClassChangesRemaining(student, state.getActiveSchoolYearKey());
-                banner.textContent = remaining === 1
-                    ? `You are a ${student.heroClass}. You have one class change left this school year.`
-                    : `You are a ${student.heroClass}. You keep this class, and you can change it twice this school year.`;
-            }
-        }
-        renderCards();
-        renderReading();
-        updateSwearButton();
-        setMode('pick');
+        tint(null);
+        draw(classChoiceHtml(hero, { held, note: changeNote(student, yearKey) }), 'choose');
     }
-
+    paintHeroLand(byId('hcp-land'));
     showAnimatedModal(MODAL_ID);
 }
 

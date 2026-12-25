@@ -5,7 +5,6 @@ import '../../styles/hall_of_heroes.css';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import { db, doc, writeBatch } from '../../firebase.js';
-import { HERO_CLASSES } from '../../features/heroClasses.js';
 import { getYearLegendContextFromState, getYearScopedHeroOfDayWins } from '../../utils/yearLegend.js';
 import { getSchoolYearStartMonthDate, withActiveScoreYear } from '../../utils/schoolYear.js';
 import { canUseFeature } from '../../utils/subscription.js';
@@ -125,7 +124,7 @@ async function fillHall(modal, classId) {
     }
     if (mine !== visit) return;
 
-    const options = { early: classData?.questLevel === 'Pre-Junior', elsewhere: counted.elsewhere, icons: HERO_CLASSES, tierOf };
+    const options = { early: classData?.questLevel === 'Pre-Junior', elsewhere: counted.elsewhere, tierOf };
     content.innerHTML = buildHallOfHeroesHtml(counted.rows, counted.crownCount, options);
     content.scrollTop = 0;
     content.removeAttribute('aria-busy');

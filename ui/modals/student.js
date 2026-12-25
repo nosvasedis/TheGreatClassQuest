@@ -1,4 +1,5 @@
 // /ui/modals/student.js
+import { heroEmblemHtml } from '../heroEmblems.mjs';
 import '../../styles/desk.css';
 import '../../styles/student_profile.css';
 import { liveMonthlyStars } from '../../features/monthlyStarsCore.mjs';
@@ -22,7 +23,7 @@ import { getLiveYearGoldFromAppState } from '../../utils/yearGold.js';
 import { escapeHtml } from '../../features/roles/shared.js';
 import { isSecretaryOfficeActive } from '../../features/secretary/officeModal.js';
 import { openMoveStudentModal } from './moveStudent.js';
-import { fillDeskIcons } from '../deskIcons.mjs';
+import { deskIcon, fillDeskIcons } from '../deskIcons.mjs';
 
 // The passport closes before a lazily loaded window opens, so a failed load would
 // otherwise look like a dead button. Say so; the rethrow lets the app's stale-build
@@ -421,6 +422,8 @@ export function openEditStudentModal(studentId, options = {}) {
     const chooseBtn = document.getElementById('edit-student-choose-hero-class-btn');
     const chooseLabel = document.getElementById('edit-student-choose-hero-class-label');
 
+    const summaryEmblem = document.querySelector('#edit-student-hero-summary .sp-visa__emblem');
+    if (summaryEmblem) summaryEmblem.innerHTML = heroEmblemHtml(student.heroClass) || deskIcon('hero');
     if (summaryName) summaryName.textContent = classInfo ? student.heroClass : 'No hero class yet';
     if (summaryVirtue) {
         summaryVirtue.textContent = classInfo
@@ -438,7 +441,7 @@ export function openEditStudentModal(studentId, options = {}) {
         chooseLabel.textContent = !heroProgressionEnabled
             ? 'Choose Hero Class'
             : isLocked
-                ? 'See the heroes'
+                ? 'See the class'
                 : (student.heroClass ? 'Change Hero Class' : 'Choose Hero Class');
     }
     if (chooseBtn) {
@@ -841,11 +844,16 @@ export async function openQuestAssignmentModal() {
 
 export { openMoveStudentModal };
 
-// --- STARFALL: bonus stars fall into a jar for each scholar (see ui/modals/starfall.js) ---
+// --- STARFALL: a star falls into the lantern of each scholar's hero (see ui/modals/starfall.js) ---
+/** The portrait and the guild (the hero's cloak) come from the school's list. */
+function starfallHero(entry) {
+    const student = state.get('allStudents').find((s) => s.id === entry.studentId);
+    return { ...entry, avatar: entry.avatar || student?.avatar || '', guildId: student?.guildId || '' };
+}
 export function showStarfallModal(studentId, studentName, bonusAmount, trialType) {
     prepareStarfall({
         mode: 'single',
-        students: [{ studentId, name: studentName, bonusAmount, trialType, avatar: state.get('allStudents').find((s) => s.id === studentId)?.avatar || '' }],
+        students: [starfallHero({ studentId, name: studentName, bonusAmount, trialType })],
         onBestow: () => handleAwardBonusStar(studentId, bonusAmount, trialType),
         close: () => hideModal('starfall-modal')
     });
@@ -859,7 +867,7 @@ export function showStarfallModal(studentId, studentName, bonusAmount, trialType
 export function showBatchStarfallModal(eligibleStudents, opts = {}) {
     prepareStarfall({
         mode: 'batch',
-        students: eligibleStudents,
+        students: eligibleStudents.map(starfallHero),
         delayed: opts.delayed || null,
         laterLabel: opts.laterLabel,
         onBestow: opts.onBestow || (() => handleBatchAwardBonus(eligibleStudents)),

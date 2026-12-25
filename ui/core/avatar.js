@@ -69,7 +69,7 @@ export function prewarmHeroStage() {
  */
 export function wrapAvatarWithLevelUpIndicator(avatarInnerHtml, pendingSkillChoice) {
     if (!pendingSkillChoice) return avatarInnerHtml;
-    const badge = '<span class="level-up-badge" aria-hidden="true" title="Level up! Assign skill in Skill Tree"><i class="fas fa-arrow-up"></i></span>';
+    const badge = '<span class="level-up-badge" aria-hidden="true" title="Level up! A new skill is waiting in the Skill Tree"></span>';
     return `<div class="avatar-with-level-up-wrap">${badge}${avatarInnerHtml}</div>`;
 }
 

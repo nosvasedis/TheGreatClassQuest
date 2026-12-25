@@ -483,7 +483,7 @@ function starfallWaiting(classId) {
 async function heroPathsClass(classId) {
     const students = classStudents(classId).filter((s) => normalizeHeroClass(s.heroClass));
     if (students.length < 2) return null;
-    const { HERO_CLASSES } = await import('../features/heroClasses.js');
+    const { heroEmblemHtml } = await import('./heroEmblems.mjs');
     const paths = new Map();
     const legends = [];
     students.forEach((s) => {
@@ -498,7 +498,7 @@ async function heroPathsClass(classId) {
         title: 'Our Hero Paths',
         html: `<div class="qc-paths">
                 ${rows.slice(0, 8).map(([path, heroes]) => `<div class="qc-path">
-                    <span class="qc-path__icon" aria-hidden="true">${HERO_CLASSES[path]?.icon || '⭐'}</span>
+                    <span class="qc-path__icon" aria-hidden="true">${heroEmblemHtml(path)}</span>
                     <b>${esc(path)}</b>
                     <small>${heroes.length} ${heroes.length === 1 ? 'hero' : 'heroes'}</small>
                 </div>`).join('')}

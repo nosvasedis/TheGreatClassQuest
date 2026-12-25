@@ -1,5 +1,6 @@
 /** Extra live chrome: Scroll bulk, Starfall, Training Grounds, Settings, Guild Quiz, Guild Hall, Calendar, Quiz play. */
 
+import { prepareStarfall } from '../../../../ui/modals/starfall.js';
 import * as state from '../../../../state.js';
 import { ideasTabHTML } from '../../../../templates/app/tabs/ideas.js';
 import { optionsTabHTML } from '../../../../templates/app/tabs/options.js';
@@ -133,20 +134,8 @@ export function showStarfall() {
   if (!modal) return;
   modal.classList.remove('hidden');
   modal.classList.add('capture-starfall');
-  document.getElementById('starfall-single-view')?.classList.add('hidden');
-  document.getElementById('starfall-batch-view')?.classList.remove('hidden');
-  const list = document.getElementById('starfall-batch-list');
-  if (list) {
-    list.innerHTML = `
-        <div class="flex justify-between items-center p-2 border-b border-white/20 last:border-0">
-            <span class="font-semibold text-white">Alex</span>
-            <span class="bg-yellow-400 text-yellow-900 text-xs font-bold px-2 py-1 rounded-full">+1 ⭐</span>
-        </div>
-        <div class="flex justify-between items-center p-2 border-b border-white/20 last:border-0">
-            <span class="font-semibold text-white">Maria</span>
-            <span class="bg-yellow-400 text-yellow-900 text-xs font-bold px-2 py-1 rounded-full">+1 ⭐</span>
-        </div>`;
-  }
+  // The window's own painter, so the handbook shows the real hill and heroes.
+  prepareStarfall({ mode: 'batch', students: [{ name: 'Alex', bonusAmount: 1, guildId: 'dragon_flame' }, { name: 'Maria', bonusAmount: 1.5, guildId: 'owl_wisdom' }, { name: 'Nikos', bonusAmount: 1, kind: 'growth', guildId: 'phoenix_rising' }] });
 }
 
 export function hideStarfall() {
@@ -557,7 +546,7 @@ export function hideChronicle() {
   modal?.classList.remove('capture-chronicle');
 }
 
-export function showSortingQuiz() {
+export async function showSortingQuiz() {
   startShow();
   const modal = document.getElementById('sorting-quiz-modal');
   if (!modal) return;
@@ -566,19 +555,19 @@ export function showSortingQuiz() {
   modal.dataset.stage = 'question';
   modal.style.setProperty('--sq-orb-a', '#b45cf0');
   modal.style.setProperty('--sq-orb-b', '#f472b6');
-  const ring = document.getElementById('sq-ring');
-  if (ring) {
-    ring.innerHTML = ['dragon_flame', 'grizzly_might', 'owl_wisdom', 'phoenix_rising'].map((id, i) => {
-      const g = GUILDS[id];
-      return `<div class="sq-seat" data-guild="${id}" style="--seat:${i}; --seat-glow:${g.glow}; --seat-a:${g.primary}; --seat-b:${g.secondary};"><div class="sq-seat__body"><span class="sq-seat__halo"></span><img src="${getGuildEmblemUrl(id)}" alt="" class="sq-seat__emblem"><span class="sq-seat__name">${g.name}</span></div></div>`;
-    }).join('');
-  }
+  // The ceremony's own painters, so the handbook shows the real hall.
+  const { renderWindows, renderFigure } = await import('../../../../ui/modals/sortingCeremony.js');
+  const { sortingIconHtml, warmSortingIcons } = await import('../../../../ui/modals/sortingIcons.mjs');
+  await warmSortingIcons();
+  renderWindows();
+  for (const img of document.querySelectorAll('#sq-ring img')) img.src = `/${img.getAttribute('src').replace(/^\.?\//, '')}`;
+  renderFigure();
   const glyph = document.getElementById('sorting-quiz-question-emoji');
   const progress = document.getElementById('sorting-quiz-progress');
   const q = document.getElementById('sorting-quiz-question-text');
   const opts = document.getElementById('sorting-quiz-options');
   const runes = document.getElementById('sorting-quiz-dots');
-  if (glyph) glyph.textContent = '🎨';
+  if (glyph) glyph.innerHTML = sortingIconHtml('🎨');
   if (progress) progress.textContent = 'Question 3 of 7';
   if (q) q.textContent = 'I like to…';
   if (runes) {
@@ -588,12 +577,12 @@ export function showSortingQuiz() {
   }
   if (opts) {
     opts.innerHTML = [
-      ['🔥', 'Play a brave hero'],
-      ['🤝', 'Play with friends'],
+      ['⚔️', 'Play a brave hero'],
+      ['🧸', 'Play with friends'],
       ['🧩', 'Do a puzzle'],
       ['🌈', 'Make something new']
     ].map(([ico, text], i) =>
-      `<button type="button" class="sq-option${i === 0 ? ' is-chosen' : ''}" style="--i:${i}"><span class="sq-option__key">${'ABCD'[i]}</span><span class="sq-option__glyph">${ico}</span><span class="sq-option__text">${text}</span></button>`
+      `<button type="button" class="sq-option${i === 0 ? ' is-chosen' : ''}" style="--i:${i}"><span class="sq-option__key">${'ABCD'[i]}</span><span class="sq-option__glyph">${sortingIconHtml(ico)}</span><span class="sq-option__text">${text}</span></button>`
     ).join('');
   }
 }

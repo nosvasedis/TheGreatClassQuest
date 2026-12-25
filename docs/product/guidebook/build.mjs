@@ -742,7 +742,7 @@ function headingWidgets(id, lang = 'en', print = false) {
   if (id === 'guild-hall') {
     return [
       { match: ['The four guilds', 'Τα τέσσερα σπίτια'], html: `${housesHtml()}${uiShot('guild-banner.png', 'Tap a guild’s emblem and its banner unfurls: crest, motto, traits, Crowns, this Chapter’s Glory and the Unity Seal.')}${uiShot('guild-anthem.png', 'The music-note button sings the guild’s anthem in a torch-lit alcove, verse by verse.')}` },
-      { match: ['Guild Placement', 'Guild Sorting', 'Τοποθέτηση'], html: uiShot('guild-sorting-quiz.png', 'Guild Sorting Ceremony: seven story-style questions, one tap each, while the orb takes on the colours the answers lean toward. The questions match the league — Pre-Junior language is not D language. The answers decide a house for life.') },
+      { match: ['Guild Placement', 'Guild Sorting', 'Τοποθέτηση'], html: uiShot('guild-sorting-quiz.png', 'Guild Sorting Ceremony: seven story-style questions, one tap each, while the orb takes on the colours the answers lean toward and a candle lights for every answer. The questions match the league — Pre-Junior language is not D language. The answers decide a house for life.') },
       { match: ['Glory and the Crown Race', 'Glory και Crown Race'], html: uiShot('guild-power.png', 'How the Crown Race works: every month is a Chapter won on Glory per member, Chapters pay Crowns, the Unity Seal adds one more, the Tailwind helps the guilds behind, and most Crowns in June wins the year.') },
       { match: ['What you see', 'Τι βλέπεις στην καρτέλα'], html: uiShot('guild-hall.png', 'Guild Hall: this month’s Chapter in the top bar, four guild banners whose vials fill with this Chapter’s Glory per member, and the Crown Race board below. Tap a crest to unfurl the guild’s banner; the music-note button plays the anthem.') },
       { match: ["Fortune’s Wheel", "Fortune's Wheel"], html: uiShot('fortunes-wheel.png', "Fortune’s Wheel, the celestial Wheel of Fate: each guild takes its turn on its own 20-wedge wheel. Last lesson of a Monday–Friday week, once per class.") },
@@ -762,7 +762,7 @@ function headingWidgets(id, lang = 'en', print = false) {
   if (id === 'scholars-scroll') {
     return [
       { match: ['Log a trial', 'Καταγραφή δοκιμασίας'], html: `${uiShot('scroll-bulk.png', 'Log New Trial opens the marking book. Dictation and Test sit on the cover when the class uses both. Tap a stamp to grade, tap Present to mark someone absent; the tally shows who is still unmarked.')}${uiShot('scroll-bulk-test.png', 'A numeric test: type each score and press Enter to jump to the next student. Save results writes the trial.')}` },
-      { match: ['Starfall'], html: uiShot('starfall.png', 'Starfall after a bulk save: confirm bonus Scholar’s Bonus stars for outstanding scores. Nothing is forced.') }
+      { match: ['Starfall'], html: uiShot('starfall.png', 'Starfall after a bulk save: a hero for each scholar waits on the hill with a lantern, and the stars fall when you press Catch. Nothing is forced.') }
     ];
   }
   if (id === 'story-weavers') {
@@ -798,9 +798,9 @@ function headingWidgets(id, lang = 'en', print = false) {
   }
   if (id === 'hero-path') {
     return [
-      { match: ['How you assign a class', 'Πώς ορίζεις τάξη'], html: uiShot('hero-class.png', 'Hero Class ceremony: Alex previews Guardian; the hall morphs to that vocation. Swear this Path writes the class. First choice is free.') },
+      { match: ['How you assign a class', 'Πώς ορίζεις τάξη'], html: uiShot('hero-class.png', 'Choose a Hero Class: Alex reads about the Guardian. The tree wakes up in the colours of the class, and the gold button saves it. The first choice does not use up a change.') },
       { match: ['The eight classes', 'Οι οκτώ τάξεις'], html: heroClassesHtml() },
-      { match: ['Skill Tree on screen', 'Skill Tree στην οθόνη'], html: uiShot('skill-tree.png', 'Skill Tree for a Guardian: Iron Resolve is active; level 2 is pending. The Skills button on Manage Students pulses until they pick one permanent branch.') }
+      { match: ['Skill Tree on screen', 'Skill Tree στην οθόνη'], html: uiShot('skill-tree.png', 'Skill Tree for a Guardian: Iron Resolve is awake, and level 2 is waiting for a choice. The Skill tree button says A new skill to choose until they pick one.') }
     ];
   }
   if (id === 'school-office') {

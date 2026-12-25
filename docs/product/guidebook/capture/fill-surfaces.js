@@ -316,16 +316,12 @@ export function hideCertificatePrint() {
 export async function showHeroClass() {
   startShow();
   const modal = document.getElementById('hero-class-select-modal');
-  const shell = document.getElementById('hcs-shell');
-  if (!modal || !shell) return;
+  if (!modal) return;
   modal.classList.remove('hidden');
   modal.classList.add('capture-hero-class');
-  const nameEl = document.getElementById('hcs-student-name');
-  if (nameEl) nameEl.textContent = 'Alex';
-  document.getElementById('hcs-lock-banner')?.classList.add('hidden');
-  // The live ceremony's own painter, so the guidebook shows the real Deck of Paths.
+  // The live ceremony's own painter, so the guidebook shows the real window.
   const { paintHeroClassDeck } = await import('../../../../ui/modals/heroClass.js');
-  paintHeroClassDeck('Guardian');
+  paintHeroClassDeck('Guardian', { name: 'Alex' });
 }
 
 export function hideHeroClass() {

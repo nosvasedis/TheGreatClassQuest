@@ -181,7 +181,7 @@ body.gcq-mobile [id$="-modal"] :is(
     #report-modal-close-btn,
     #app-info-close-btn, #attendance-chronicle-close-btn,
     #pricing-modal-close-btn, #skill-tree-close-btn, #guild-heroes-close-btn,
-    #fw-close-btn, #hcs-close-btn
+    #fw-close-btn
 ),
 body.gcq-mobile [id$="-modal"] button.absolute.top-4 {
     position: absolute !important;

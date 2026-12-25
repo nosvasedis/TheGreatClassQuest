@@ -2,6 +2,7 @@
 // Pure: no state, no DOM. `ui/core/avatar.js` gathers the data and wires the clicks.
 // The hero is the sun over the village: one star of light stands around the portrait for every star won
 // this month. Beside it lie the counts, the road of the Hero Path, spells working now and the Satchel.
+import { heroEmblemHtml } from '../heroEmblems.mjs';
 import { legendaryArtLive, legendaryArtSvg } from '../../features/legendaryArt.mjs';
 import { draw, shade, glint, star, charmSrc } from '../../features/homeCharms.mjs';
 import { powerIconHtml, isPower } from '../powerIcons.mjs';
@@ -174,7 +175,7 @@ function pathHtml(path) {
     }).join('');
     const walker = p.mastered ? '' : `<span class="hs-walker" style="left:${(at * 100).toFixed(1)}%;top:${roadY(at).toFixed(1)}%">${path.avatar ? `<img src="${escStage(path.avatar)}" alt="" draggable="false">` : charm('banner')}</span>`;
     return `<section class="hs-path hs-sheet" style="--hs-path:${escStage(path.color || '#8b5cf6')}" aria-label="Hero Path">
-            <div class="hs-path-head"><span class="hs-path-icon" aria-hidden="true">${roadIcon(path.reason)}</span>
+            <div class="hs-path-head"><span class="hs-path-icon" aria-hidden="true">${heroEmblemHtml(path.name) || roadIcon(path.reason)}</span>
                 <span class="hs-path-name"><b>${escStage(path.name)} Path</b><small>${path.level > 0 ? `Level ${path.level} · ${escStage(path.title)}` : 'Starting out'}</small></span>
                 ${note}</div>
             <div class="hs-path-${p.nextLevel ? 'road' : 'walked'}"${bar} style="--pct:${(p.mastered ? 1 : pct).toFixed(3)};--way:${at.toFixed(3)}">

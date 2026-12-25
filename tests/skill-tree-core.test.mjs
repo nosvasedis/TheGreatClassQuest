@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HERO_SKILL_TREE, getHeroPathUnit, formatHeroPathAmount } from '../features/heroSkillTree.js';
 import { buildSkillTreeModel, formatPathStars } from '../features/skillTreeCore.mjs';
-import { renderSkillTreeStage, renderSkillRiteHtml, renderAwakenBurstHtml, escTree } from '../ui/modals/skillTreeView.mjs';
+import { renderSkillTreeStage, renderAwakenBurstHtml, escTree } from '../ui/modals/skillTreeView.mjs';
 
 const guardian = HERO_SKILL_TREE.Guardian;
 const build = (over = {}) => buildSkillTreeModel({
@@ -21,7 +21,7 @@ test('no tree gives a pathless model', () => {
     const model = buildSkillTreeModel({ studentName: 'Mia' });
     assert.equal(model.hasPath, false);
     assert.deepEqual(model.tiers, []);
-    assert.match(renderSkillTreeStage(model), /Path Unchosen/);
+    assert.match(renderSkillTreeStage(model), /The tree is asleep/);
 });
 
 test('a fresh hero: every seal sealed, focus on the first, climb partly filled', () => {
@@ -68,23 +68,32 @@ test('max level: complete meter, capstone focus', () => {
     assert.equal(model.tiers.at(-1).meterPos, 100);
 });
 
-test('stage markup: capstone first, origin last, only choosable skills are buttons', () => {
+test('the tree: both skills of every level, the open choice on the page, its button waiting for a pick', () => {
     const html = renderSkillTreeStage(build({ starsInReason: 52, heroSkills: ['guardian_1a'] }));
-    assert.ok(html.indexOf('data-level="5"') < html.indexOf('data-level="1"'));
-    assert.ok(html.lastIndexOf('st-origin') > html.indexOf('data-level="1"'));
-    assert.equal((html.match(/<button type="button" class="st-skill/g) || []).length, 2);
+    assert.equal((html.match(/class="skt-node /g) || []).length, 10);
+    assert.match(html, /aria-label="Iron Resolve, awake"/);
+    assert.match(html, /aria-label="Bulwark, not chosen"/);
+    assert.equal((html.match(/, ready to pick"/g) || []).length, 2);
+    assert.equal((html.match(/class="skt-option"/g) || []).length, 2);
+    assert.match(html, /data-awaken="" data-level-index="1" disabled/);
     assert.match(html, /id="skill-tree-modal-title"/);
     assert.match(html, /id="skill-tree-content"/);
     assert.match(html, /18<\/b> more Respect stars to become <b>Protector/);
 });
 
-test('markup escapes names and the rite/burst helpers render', () => {
+test('the page wears our own drawings: no Font Awesome, no emoji', () => {
+    for (const [heroClass, tree] of Object.entries(HERO_SKILL_TREE)) {
+        const html = renderSkillTreeStage(buildSkillTreeModel({ heroClass, tree, starsInReason: 12, titles: tree.titles, unit: getHeroPathUnit(heroClass) }));
+        assert.doesNotMatch(html, /\bfa[srb]? fa-/, heroClass);
+        assert.doesNotMatch(html.replace(/data:image[^"]*/g, ''), /\p{Extended_Pictographic}/u, heroClass);
+    }
+});
+
+test('names are escaped and the burst has a petal for each count', () => {
     const html = renderSkillTreeStage(build({ studentName: '<b>x</b>' }));
     assert.ok(!html.includes('<b>x</b>'));
     assert.equal(escTree('"&'), '&quot;&amp;');
-    const tier = build({ starsInReason: 25 }).tiers[0];
-    assert.match(renderSkillRiteHtml(tier.branches[0], tier), /Iron Resolve/);
-    assert.equal((renderAwakenBurstHtml(6).match(/st-burst-spark/g) || []).length, 6);
+    assert.equal((renderAwakenBurstHtml(6).match(/skt-burst__petal/g) || []).length, 6);
 });
 
 test('formatPathStars', () => {
@@ -116,20 +125,19 @@ test('Patron path speaks in boons given, other paths in stars', () => {
     assert.equal(model.toNext, 2);
     assert.equal(model.unitMany, 'boons given');
     const html = renderSkillTreeStage(model);
-    assert.match(html, /2<\/b> more boons given to break the first seal/);
-    assert.match(html, /fa-hand-holding-heart/);
-    assert.match(html, /Every Hero&#39;s Boon you give climbs the path|Every Hero's Boon you give climbs the path/);
+    assert.match(html, /2<\/b> more boons given to reach level 1/);
+    assert.match(html, /3 boons given/);
     assert.doesNotMatch(html, /Hero&#39;s Boon stars|Hero's Boon stars/);
 
     const one = renderSkillTreeStage(buildSkillTreeModel({
         heroClass: 'Patron', tree: patron, starsInReason: 4, reasonLabel: "Hero's Boon", unit: getHeroPathUnit('Patron'), titles: patron.titles
     }));
-    assert.match(one, /1<\/b> more boon given to break the first seal/);
+    assert.match(one, /1<\/b> more boon given to reach level 1/);
 
     assert.equal(getHeroPathUnit('Guardian').many, 'Respect stars');
     assert.equal(getHeroPathUnit('Guardian').countsStars, true);
     assert.equal(formatHeroPathAmount('Patron', 1), '1 boon given');
     assert.equal(formatHeroPathAmount('Scholar', 2.5), '2.5 Trial stars');
     const guardianHtml = renderSkillTreeStage(build({ starsInReason: 2 }));
-    assert.match(guardianHtml, /more Respect stars to break the first seal/);
+    assert.match(guardianHtml, /more Respect stars to reach level 1/);
 });

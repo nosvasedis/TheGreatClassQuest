@@ -1,6 +1,7 @@
 // ui/modals/classRoster.js — Home › School Schedule class peek (lazy).
 // Shows any class on today's schedule: the teacher's own classes (with shortcuts)
 // and colleagues' classes (read-only). View-model math lives in classRosterCore.mjs.
+import { heroEmblemHtml } from '../heroEmblems.mjs';
 import { heroFaceAttr } from '../core/heroFace.mjs';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
@@ -187,7 +188,7 @@ function renderHeroCard(hero, ctx) {
             <span class="cw-hero__face">${faceHtml(hero)}${medal}${honours ? `<span class="cw-honours">${honours}</span>` : ''}</span>
             <span class="cw-hero__name">${escapeHtml(hero.name)}</span>
             <span class="cw-hero__stars">${num(hero.monthlyStars)}${starIcon}</span>
-            <small>${[guild && escapeHtml(guild.name), title && escapeHtml(title)].filter(Boolean).join(' · ')}</small>
+            <small>${[guild && escapeHtml(guild.name), title && `${heroEmblemHtml(hero.heroClass)}${escapeHtml(title)}`].filter(Boolean).join(' · ')}</small>
             <small>${num(hero.totalStars)} this year · ${num(hero.gold)} gold</small>
         </button>`;
 }

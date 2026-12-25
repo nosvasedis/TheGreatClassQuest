@@ -21,6 +21,7 @@ import { db, doc, updateDoc } from '../../firebase.js';
 import { requireProHeroProgression } from '../../utils/upgradePrompt.js';
 import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { quietly } from '../../utils/runtimeMetrics.js';
+import { paintHeroLand } from '../heroLand.js';
 import { PUBLIC_DATA_PATH as publicDataPath } from '../../utils/tenant.mjs';
 
 /** The open window: whose tree, which card its page shows ('choice', 'legend' or a skill's id) and the skill picked so far. */
@@ -104,23 +105,12 @@ export function openSkillTreeModal(studentId) {
     const panel = document.getElementById('skill-tree-modal-panel');
     panel?.querySelector('.skt-born')?.remove();
     wire(panel);
-    paintLand();
+    paintHeroLand(document.getElementById('skill-tree-land'));
     _renderTree(student, scoreData);
     panel?.classList.add('is-entering');
     clearTimeout(panel?._enter);
     if (panel) panel._enter = setTimeout(() => panel.classList.remove('is-entering'), 1600);
     showAnimatedModal('skill-tree-modal');
-}
-
-/** The village of this month and hour, far behind the tree. */
-function paintLand() {
-    const land = document.getElementById('skill-tree-land');
-    if (!land) return;
-    import('../core/avatar.js').then((m) => m.loadLandNow()).then(({ src, light, snow, clouds }) => {
-        land.dataset.light = light;
-        land.toggleAttribute('data-snow', Boolean(snow));
-        land.innerHTML = `${(clouds || []).slice(0, 2).map((c, i) => `<img class="skt-cloud skt-cloud--${i + 1}" src="${c}" alt="">`).join('')}<img class="skt-land__pic" src="${src}" alt="">`;
-    }).catch(quietly('skill tree land'));
 }
 
 function _renderTree(student, scoreData, { bloom } = {}) {

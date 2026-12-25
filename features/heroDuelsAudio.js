@@ -1,6 +1,7 @@
-// features/heroDuelsAudio.js — Hero Duels' own sound: an arena band (drums, a sword clang, a cheering
-// crowd, heraldic trumpets, marimba and bells) and a light arena tune with two moods: "calm" while the
-// next duellists are picked, "duel" (drums, a driving bass) while a duel runs. All synthesised, no files.
+// features/heroDuelsAudio.js — Hero Duels' own sound, made for a sky full of flying isles: harps, bells,
+// round horns, a choir of air, wind, soft drums and a cheering class, and a tune with two moods: "calm"
+// (a floating harp waltz) while the next duellists are picked, "duel" (a soaring gallop) while a duel runs.
+// All synthesised, no files.
 //
 // Loaded only with Hero Duels (not in the app's first download). Like audio.js it schedules every note
 // straight onto the audio clock (utils/voiceBank.js VoicePool), and the tune is planned two seconds
@@ -52,11 +53,9 @@ const bank = createVoiceBank((keep) => {
             modulationEnvelope: { attack: 0.002, decay: 0.3, sustain: 0, release: 0.3 }, volume: -15
         }];
     const v = lazyVoices({
-        // ── The arena band (sound effects) ──
+        // ── The sky band (sound effects) ──
         kick: () => mono(keep, new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 4, envelope: { attack: 0.001, decay: 0.45, sustain: 0, release: 0.2 }, volume: -6 }).connect(bus)),
         tom: () => mono(keep, new Tone.MembraneSynth({ pitchDecay: 0.03, octaves: 2, envelope: { attack: 0.001, decay: 0.22, sustain: 0, release: 0.1 }, volume: -10 }).connect(reverb)),
-        snareFilter: () => keep(new Tone.Filter({ type: 'highpass', frequency: 1500 }).connect(bus)),
-        snare: () => mono(keep, new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.001, decay: 0.09, sustain: 0, release: 0.03 }, volume: -21 }).connect(v.snareFilter)),
         // Swords: a ringing metal voice (the light band uses one FM pair instead of six).
         clang: () => mono(keep, LIGHT
             ? new Tone.FMSynth({ harmonicity: 7.1, modulationIndex: 18, envelope: { attack: 0.001, decay: 0.5, sustain: 0, release: 0.2 }, modulationEnvelope: { attack: 0.001, decay: 0.25, sustain: 0, release: 0.2 }, volume: -15 }).connect(reverb)
@@ -69,20 +68,21 @@ const bank = createVoiceBank((keep) => {
         crowd: () => mono(keep, new Tone.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.2, decay: 1.1, sustain: 0, release: 0.4 }, volume: -15 }).connect(v.crowdFilter)),
         whooshFilter: () => keep(new Tone.Filter({ type: 'bandpass', frequency: 700, Q: 0.8 }).connect(bus)),
         whoosh: () => mono(keep, new Tone.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.1, decay: 0.3, sustain: 0, release: 0.1 }, volume: -7 }).connect(v.whooshFilter)),
-        mallet: () => pool(keep, Tone.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: 0.002, decay: 0.25, sustain: 0, release: 0.2 }, volume: -9 }, LIGHT ? 6 : 10).connect(reverb),
         bell: () => pool(keep, bellVoice[0], bellVoice[1], LIGHT ? 5 : 9).connect(reverb),
-        brassFilter: () => keep(new Tone.Filter({ type: 'lowpass', frequency: 2200, Q: 0.6 }).connect(reverb)),
+        // The harp: a soft pluck that rings on. The air: a slow choir under the big moments.
+        harp: () => pool(keep, Tone.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: 0.003, decay: 0.75, sustain: 0, release: 0.5 }, volume: -12 }, LIGHT ? 6 : 12).connect(reverb),
+        air: () => pool(keep, Tone.Synth, { oscillator: LIGHT ? { type: 'sine' } : { type: 'fatsine', count: 2, spread: 16 }, envelope: { attack: 0.35, decay: 0.2, sustain: 0.8, release: 1.1 }, volume: LIGHT ? -21 : -20 }, LIGHT ? 4 : 6).connect(reverb),
+        brassFilter: () => keep(new Tone.Filter({ type: 'lowpass', frequency: 1500, Q: 0.4 }).connect(reverb)),
         brass: () => pool(keep, Tone.Synth, {
             oscillator: LIGHT ? { type: 'sawtooth' } : { type: 'fatsawtooth', count: 2, spread: 14 },
-            envelope: { attack: 0.025, decay: 0.15, sustain: 0.7, release: 0.3 }, volume: LIGHT ? -17 : -19
+            envelope: { attack: 0.035, decay: 0.2, sustain: 0.65, release: 0.4 }, volume: LIGHT ? -15 : -17
         }, LIGHT ? 6 : 9).connect(v.brassFilter),
-        // ── The arena tune (its own voices on the music bus, so an effect never cuts a note) ──
+        // ── The tune (its own voices on the music bus, so an effect never cuts a note) ──
         mKick: () => mono(keep, new Tone.MembraneSynth({ pitchDecay: 0.04, octaves: 3.5, envelope: { attack: 0.001, decay: 0.3, sustain: 0, release: 0.1 }, volume: -6 }).connect(musicBus)),
         mTom: () => mono(keep, new Tone.MembraneSynth({ pitchDecay: 0.025, octaves: 1.8, envelope: { attack: 0.001, decay: 0.2, sustain: 0, release: 0.08 }, volume: -11 }).connect(musicBus)),
         mHatFilter: () => keep(new Tone.Filter({ type: 'highpass', frequency: 7000 }).connect(musicBus)),
         mHat: () => mono(keep, new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.001, decay: 0.03, sustain: 0, release: 0.02 }, volume: -30 }).connect(v.mHatFilter)),
         mBass: () => mono(keep, new Tone.Synth({ oscillator: { type: 'triangle' }, envelope: { attack: 0.005, decay: 0.25, sustain: 0.2, release: 0.15 }, volume: -7 }).connect(musicBus)),
-        mMallet: () => pool(keep, Tone.Synth, { oscillator: { type: 'sine' }, envelope: { attack: 0.002, decay: 0.3, sustain: 0, release: 0.2 }, volume: -11 }, LIGHT ? 3 : 6).connect(musicBus),
         mBell: () => (LIGHT
             ? pool(keep, Tone.Synth, { oscillator: { type: 'sine' }, envelope: { attack: 0.003, decay: 0.45, sustain: 0, release: 0.3 }, volume: -17 }, 2)
             : pool(keep, Tone.FMSynth, {
@@ -90,6 +90,8 @@ const bank = createVoiceBank((keep) => {
                 envelope: { attack: 0.003, decay: 0.6, sustain: 0, release: 0.6 },
                 modulationEnvelope: { attack: 0.002, decay: 0.2, sustain: 0, release: 0.2 }, volume: -19
             }, 4)).connect(musicBus),
+        mHarp: () => pool(keep, Tone.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: 0.004, decay: 0.8, sustain: 0, release: 0.5 }, volume: -14 }, LIGHT ? 4 : 9).connect(musicBus),
+        mAir: () => pool(keep, Tone.Synth, { oscillator: { type: 'sine' }, envelope: { attack: 0.6, decay: 0.3, sustain: 0.8, release: 1.2 }, volume: -19 }, LIGHT ? 2 : 6).connect(musicBus),
         bus: () => bus,
         musicBus: () => musicBus
     });
@@ -129,20 +131,29 @@ function roar(v, t, { level = 0.8, freq = 1100, to = 1500, length = 1.2 } = {}) 
     v.crowd.triggerAttackRelease(length * 0.5, t, level);
 }
 
-function roll(v, t, seconds, from = 0.12, to = 0.6) {
-    const steps = Math.max(2, Math.round(seconds / 0.055));
-    for (let i = 0; i < steps; i++) {
-        const k = i / steps;
-        v.snare.triggerAttackRelease(0.04, t + i * (seconds / steps), from + (to - from) * k * k);
-    }
+/** Wind: a band of air sweeping from one pitch to another. */
+function wind(v, t, from, to, seconds, level = 0.6) {
+    const f = v.whooshFilter.frequency;
+    f.cancelScheduledValues(t);
+    f.setValueAtTime(from, t);
+    f.exponentialRampToValueAtTime(to, t + seconds);
+    v.whoosh.envelope.attack = seconds * 0.4;
+    v.whoosh.envelope.decay = seconds * 0.6;
+    v.whoosh.triggerAttackRelease(seconds, t, level);
+}
+
+/** A harp swept through `names`, one string every `gap` seconds. */
+function sweep(v, t, names, gap = 0.045, level = 0.4) {
+    names.forEach((n, i) => v.harp.triggerAttackRelease(n, 0.5, t + i * gap, level * (0.7 + 0.3 * (i / names.length))));
 }
 
 /**
  * Hero Duels sound effects.
- * 'open' the arena opens · 'tap' a quiet setup tap · 'pick' ({ step }) a hero joins the duel · 'unpick' ·
- * 'roll' ({ step, k }) the spotlight hops · 'chosen' it lands · 'clash' the duel starts (a roll, the
- * swords clang at 0.45 s, "GO!" at 1.25 s) · 'point' ({ key, delta }) · 'minus' · 'lead' a new leader ·
- * 'tie' · 'crown' the winner · 'bank' points land on a team · 'cancel' · 'undo' · 'finale' the champions ·
+ * 'gust' the clouds part · 'open' take off · 'tap' a quiet setup tap · 'pick' ({ step }) a hero lands on
+ * an isle · 'unpick' · 'roll' ({ k }) the light hops · 'chosen' it lands · 'clash' the duel starts (a rising
+ * wind, the swords ring at 0.45 s, "GO!" at 1.25 s) · 'point' ({ key, delta }) the isle climbs · 'minus' it
+ * sinks · 'near' one point from the golden line · 'lead' a new leader · 'tie' · 'crown' the winner ·
+ * 'spark' ({ k }) a firework · 'bank' points land on a team · 'cancel' · 'undo' · 'finale' the champions ·
  * 'stars' reward stars paid · 'close'.
  */
 export function playDuelSfx(name, opts = {}) {
@@ -152,184 +163,224 @@ export function playDuelSfx(name, opts = {}) {
     const key = KEYS[Math.abs(Number(opts.key) || 0) % KEYS.length];
     try {
         switch (name) {
+            case 'gust':
+                wind(v, t, 320, 1500, 1.1, 0.7);
+                v.air.triggerAttackRelease(['C4', 'G4', 'D5'], 1.2, t + 0.1, 0.6);
+                sweep(v, t + 0.25, ['C4', 'E4', 'G4', 'B4', 'D5', 'E5', 'G5', 'B5', 'D6'], 0.07, 0.38);
+                ['G6', 'B6', 'D7'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.7, t + 0.95 + i * 0.09, 0.28));
+                break;
             case 'open': {
-                duck(3.2);
-                roll(v, t, 0.9, 0.1, 0.65);
-                const at = t + 0.95;
-                v.kick.triggerAttackRelease('C1', 0.5, at, 1);
-                v.cymbal.triggerAttackRelease(1.5, at, 0.9);
-                [[0, ['G3', 'C4', 'E4'], 0.13], [0.16, ['G3', 'C4', 'E4'], 0.13], [0.32, ['A3', 'C4', 'F4'], 0.13], [0.48, ['C4', 'E4', 'G4', 'C5'], 0.9]]
-                    .forEach(([dt, chord, len]) => v.brass.triggerAttackRelease(chord, len, at + dt, 0.9));
-                v.kick.triggerAttackRelease('C1', 0.4, at + 0.48, 0.9);
-                roar(v, at + 0.3, { level: 0.75, length: 1.6 });
-                ['C6', 'E6', 'G6', 'C7'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.6, at + 0.6 + i * 0.07, 0.4));
+                duck(2.6);
+                wind(v, t, 260, 2100, 0.95, 0.8);
+                sweep(v, t, ['G3', 'C4', 'D4', 'E4', 'G4', 'A4', 'C5', 'D5', 'E5', 'G5', 'A5', 'C6'], 0.06, 0.42);
+                const at = t + 0.78;
+                v.kick.triggerAttackRelease('C1', 0.5, at, 0.8);
+                v.brass.triggerAttackRelease(['C4', 'E4', 'G4'], 0.26, at, 0.75);
+                v.brass.triggerAttackRelease(['D4', 'F4', 'A4'], 0.26, at + 0.28, 0.75);
+                v.brass.triggerAttackRelease(['E4', 'G4', 'C5'], 1, at + 0.56, 0.9);
+                v.air.triggerAttackRelease(['C4', 'G4', 'E5'], 1.2, at + 0.5, 0.7);
+                roar(v, at + 0.5, { level: 0.6, length: 1.5 });
+                ['C6', 'E6', 'G6', 'C7'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.6, at + 0.62 + i * 0.08, 0.36));
                 break;
             }
             case 'tap':
-                v.mallet.triggerAttackRelease(opts.on === false ? 'G5' : 'C6', 0.06, t, 0.25);
+                v.harp.triggerAttackRelease(opts.on === false ? 'G5' : 'C6', 0.1, t, 0.22);
                 break;
             case 'pick': {
-                const step = Math.max(0, Number(opts.step) || 0);
-                v.mallet.triggerAttackRelease(note('C', step + 2, 5), 0.18, t, 0.55);
-                v.mallet.triggerAttackRelease(note('C', step + 4, 5), 0.18, t + 0.06, 0.45);
-                v.tom.triggerAttackRelease(step % 2 ? 'G3' : 'C4', 0.1, t, 0.4);
+                // A whistle down through the air, then feet on the isle.
+                const step = Math.max(1, Number(opts.step) || 1);
+                wind(v, t, 1900, 700, 0.28, 0.35);
+                v.tom.triggerAttackRelease('C3', 0.14, t + 0.26, 0.55);
+                [step + 1, step + 3, step + 5].forEach((s, i) => v.harp.triggerAttackRelease(note('C', s, 4), 0.4, t + 0.26 + i * 0.06, 0.5));
+                v.bell.triggerAttackRelease(note('C', step + 5, 5), 0.5, t + 0.42, 0.3);
                 break;
             }
             case 'unpick':
-                v.mallet.triggerAttackRelease('E5', 0.12, t, 0.35);
-                v.mallet.triggerAttackRelease('B4', 0.18, t + 0.08, 0.3);
+                wind(v, t, 700, 1700, 0.25, 0.28);
+                v.harp.triggerAttackRelease('E5', 0.15, t, 0.35);
+                v.harp.triggerAttackRelease('A4', 0.25, t + 0.09, 0.3);
                 break;
             case 'roll': {
                 const k = Math.max(0, Math.min(1, Number(opts.k) || 0));
-                v.tom.triggerAttackRelease(k > 0.6 ? 'G3' : 'D4', 0.06, t, 0.25 + 0.3 * k);
-                v.mallet.triggerAttackRelease(note('D', Math.round(k * 9), 5), 0.08, t, 0.3 + 0.3 * k);
+                v.harp.triggerAttackRelease(note('C', Math.round(k * 10), 5), 0.12, t, 0.34 + 0.28 * k);
+                if (k > 0.55) v.tom.triggerAttackRelease('G3', 0.06, t, 0.12 + 0.25 * k);
                 break;
             }
             case 'chosen':
-                v.kick.triggerAttackRelease('C1', 0.3, t, 0.8);
-                ['C6', 'E6', 'G6'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.7, t + i * 0.05, 0.5));
-                roar(v, t + 0.05, { level: 0.4, freq: 600, to: 900, length: 0.9 });
+                v.kick.triggerAttackRelease('C1', 0.3, t, 0.55);
+                sweep(v, t, ['C5', 'E5', 'G5', 'C6'], 0.05, 0.5);
+                ['E6', 'G6', 'C7'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.7, t + 0.16 + i * 0.07, 0.4));
                 break;
             case 'clash': {
-                duck(2.4);
-                roll(v, t, 0.42, 0.1, 0.55);
+                duck(2.2);
+                wind(v, t, 300, 2600, 0.44, 1);
+                sweep(v, t, ['D4', 'F#4', 'A4', 'D5', 'F#5', 'A5'], 0.065, 0.4);
                 const hit = t + 0.45;
-                v.clang.triggerAttackRelease('C4', 0.5, hit, 0.9);
-                v.clang.triggerAttackRelease('G4', 0.35, hit + 0.05, 0.5);
-                v.kick.triggerAttackRelease('A0', 0.6, hit, 1);
-                v.cymbal.triggerAttackRelease(1.2, hit, 0.8);
-                roar(v, hit + 0.05, { level: 0.55, freq: 520, to: 700, length: 0.9 });
+                v.clang.triggerAttackRelease('C4', 0.5, hit, 0.75);
+                v.clang.triggerAttackRelease('G4', 0.35, hit + 0.05, 0.4);
+                v.kick.triggerAttackRelease('A0', 0.6, hit, 0.95);
+                v.cymbal.triggerAttackRelease(1.2, hit, 0.7);
+                ['D7', 'A6', 'F#7', 'D7'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.4, hit + 0.06 + i * 0.05, 0.26));
+                v.brass.triggerAttackRelease(['A3', 'D4'], 0.34, hit + 0.38, 0.5);
                 const go = t + 1.25;
-                v.brass.triggerAttackRelease(['D4', 'F#4', 'A4', 'D5'], 0.3, go, 1);
+                v.brass.triggerAttackRelease(['D4', 'F#4', 'A4', 'D5'], 0.55, go, 1);
                 v.kick.triggerAttackRelease('D1', 0.3, go, 0.9);
-                v.snare.triggerAttackRelease(0.08, go, 0.7);
-                roar(v, go + 0.05, { level: 0.6, length: 1.1 });
+                v.tom.triggerAttackRelease('D3', 0.2, go, 0.7);
+                v.bell.triggerAttackRelease(['D6', 'A6'], 0.8, go, 0.35);
+                roar(v, go + 0.03, { level: 0.6, length: 1.1 });
                 break;
             }
             case 'point': {
+                // The isle climbs: wind underneath, a harp up its own scale, a bell where it stops.
                 const delta = Math.max(1, Math.min(3, Number(opts.delta) || 1));
                 const steps = 2 + delta;
-                for (let i = 0; i < steps; i++) v.mallet.triggerAttackRelease(note(key, i, 5), 0.12, t + i * 0.06, 0.45 + i * 0.07);
-                const land = t + steps * 0.06;
-                v.bell.triggerAttackRelease([note(key, 5, 5), note(key, 7, 5)], 0.6, land, 0.45);
-                v.kick.triggerAttackRelease(delta > 1 ? 'C1' : 'G1', 0.25, land, 0.6);
-                if (delta > 2) v.cymbal.triggerAttackRelease(0.8, land, 0.6);
-                roar(v, land, { level: 0.25 + delta * 0.14, length: 0.6 + delta * 0.25 });
+                wind(v, t, 420, 1100 + delta * 350, 0.3 + delta * 0.1, 0.4 + delta * 0.1);
+                for (let i = 0; i < steps; i++) v.harp.triggerAttackRelease(note(key, i + 1, 4), 0.35, t + i * 0.065, 0.45 + i * 0.06);
+                const land = t + steps * 0.065;
+                v.bell.triggerAttackRelease([note(key, 5, 5), note(key, 7, 5)], 0.7, land, 0.42);
+                v.tom.triggerAttackRelease(delta > 1 ? 'C3' : 'G3', 0.2, land, 0.45);
+                if (delta > 2) v.kick.triggerAttackRelease('C1', 0.3, land, 0.7);
+                roar(v, land, { level: 0.2 + delta * 0.13, length: 0.6 + delta * 0.25 });
                 break;
             }
             case 'minus':
-                v.mallet.triggerAttackRelease('E4', 0.14, t, 0.4);
-                v.mallet.triggerAttackRelease('C4', 0.3, t + 0.14, 0.35);
-                v.tom.triggerAttackRelease('C3', 0.2, t + 0.14, 0.3);
-                roar(v, t + 0.1, { level: 0.3, freq: 700, to: 380, length: 0.7 });
+                wind(v, t, 1100, 330, 0.4, 0.45);
+                v.harp.triggerAttackRelease('G4', 0.2, t, 0.4);
+                v.harp.triggerAttackRelease('E4', 0.2, t + 0.12, 0.38);
+                v.harp.triggerAttackRelease('C4', 0.4, t + 0.24, 0.36);
+                break;
+            case 'near':
+                // Two quick heartbeats and a held breath.
+                [0, 0.16, 0.62, 0.78].forEach((dt, i) => v.kick.triggerAttackRelease('A0', 0.18, t + dt, i % 2 ? 0.4 : 0.62));
+                v.air.triggerAttackRelease(['G4', 'C5', 'D5'], 0.8, t, 0.55);
+                v.bell.triggerAttackRelease(['G6', 'D7'], 0.8, t + 0.1, 0.26);
                 break;
             case 'lead':
-                v.brass.triggerAttackRelease(['G3', 'D4'], 0.14, t, 0.7);
-                v.brass.triggerAttackRelease(['C4', 'E4', 'G4'], 0.45, t + 0.18, 0.8);
-                v.cymbal.triggerAttackRelease(0.6, t + 0.18, 0.4);
+                v.brass.triggerAttackRelease(['G3', 'D4'], 0.16, t, 0.6);
+                v.brass.triggerAttackRelease(['C4', 'E4', 'G4'], 0.5, t + 0.18, 0.7);
+                sweep(v, t + 0.18, ['C5', 'E5', 'G5', 'C6'], 0.05, 0.35);
                 break;
             case 'tie':
-                ['E6', 'C6', 'E6', 'C6'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.25, t + i * 0.12, 0.35));
+                ['E6', 'C6', 'E6', 'C6'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.25, t + i * 0.13, 0.32));
                 break;
             case 'crown': {
-                duck(3.4);
-                for (let i = 0; i < 6; i++) v.tom.triggerAttackRelease(['C4', 'A3', 'G3', 'E3', 'D3', 'C3'][i], 0.08, t + i * 0.055, 0.5 + i * 0.06);
-                const at = t + 0.38;
+                duck(3.6);
+                wind(v, t, 300, 2400, 0.45, 0.9);
+                sweep(v, t, ['C4', 'E4', 'G4', 'C5', 'E5', 'G5', 'C6', 'E6'], 0.05, 0.45);
+                const at = t + 0.42; // the crown lands
                 v.kick.triggerAttackRelease('C1', 0.6, at, 1);
-                v.cymbal.triggerAttackRelease(1.8, at, 1);
-                [[0, 'G4', 0.12], [0.13, 'C5', 0.12], [0.26, 'E5', 0.12], [0.39, 'G5', 0.34], [0.78, 'E5', 0.12], [0.91, 'G5', 0.8]]
+                v.cymbal.triggerAttackRelease(1.8, at, 0.8);
+                v.air.triggerAttackRelease(['C4', 'G4', 'E5'], 1.9, at, 0.8);
+                [[0, 'G4', 0.2], [0.24, 'C5', 0.2], [0.48, 'E5', 0.2], [0.72, 'G5', 0.42], [1.2, 'F5', 0.2], [1.44, 'G5', 1.1]]
                     .forEach(([dt, n, len]) => v.brass.triggerAttackRelease(n, len, at + dt, 0.95));
-                v.brass.triggerAttackRelease(['C4', 'E4', 'G4'], 0.36, at + 0.39, 0.7);
-                v.brass.triggerAttackRelease(['C4', 'F4', 'A4'], 0.12, at + 0.78, 0.7);
-                v.brass.triggerAttackRelease(['C4', 'E4', 'G4', 'C5'], 0.8, at + 0.91, 0.8);
-                v.kick.triggerAttackRelease('C1', 0.5, at + 0.91, 0.9);
-                roar(v, at + 0.1, { level: 0.95, length: 2.2 });
-                ['C7', 'G6', 'E7', 'C7', 'G7', 'E7', 'C8'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.4, at + 1.0 + i * 0.05, 0.35));
+                v.brass.triggerAttackRelease(['C4', 'E4'], 0.44, at + 0.72, 0.65);
+                v.brass.triggerAttackRelease(['C4', 'F4', 'A4'], 0.2, at + 1.2, 0.65);
+                v.brass.triggerAttackRelease(['C4', 'E4', 'C5'], 1.1, at + 1.44, 0.75);
+                [0.72, 1.44].forEach((dt) => v.kick.triggerAttackRelease('C1', 0.4, at + dt, 0.8));
+                roar(v, at + 0.1, { level: 0.9, length: 2.4 });
+                ['C7', 'G6', 'E7', 'C7', 'G7', 'E7', 'C8'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.5, at + 1.5 + i * 0.07, 0.3));
+                break;
+            }
+            case 'spark': {
+                // A far firework: a soft thump and glitter falling.
+                const k = Math.abs(Number(opts.k) || 0);
+                v.tom.triggerAttackRelease('C2', 0.2, t, 0.35);
+                [9, 7, 8, 5, 6].forEach((s, i) => v.bell.triggerAttackRelease(note('C', s + (k % 3), 5), 0.3, t + 0.05 + i * 0.055, 0.16));
                 break;
             }
             case 'bank':
-                for (let i = 0; i < 8; i++) v.bell.triggerAttackRelease(['C7', 'G7', 'E7', 'C8', 'A7', 'D8', 'G7', 'E8'][i], 0.18, t + i * 0.04, 0.28);
-                v.mallet.triggerAttackRelease(['C5', 'E5', 'G5'], 0.3, t + 0.3, 0.5);
+                for (let i = 0; i < 8; i++) v.bell.triggerAttackRelease(['C7', 'G7', 'E7', 'C8', 'A7', 'D8', 'G7', 'E8'][i], 0.18, t + i * 0.045, 0.24);
+                v.harp.triggerAttackRelease(['C5', 'E5', 'G5'], 0.5, t + 0.36, 0.5);
                 break;
             case 'cancel':
-                v.whooshFilter.frequency.setValueAtTime(1800, t);
-                v.whooshFilter.frequency.exponentialRampToValueAtTime(300, t + 0.5);
-                v.whoosh.triggerAttackRelease(0.4, t, 0.6);
-                ['A4', 'F4', 'D4'].forEach((n, i) => v.mallet.triggerAttackRelease(n, 0.18, t + 0.05 + i * 0.12, 0.4));
+                wind(v, t, 1700, 300, 0.6, 0.6);
+                ['A4', 'F4', 'D4'].forEach((n, i) => v.harp.triggerAttackRelease(n, 0.3, t + 0.05 + i * 0.13, 0.4));
                 break;
             case 'undo':
-                v.whooshFilter.frequency.setValueAtTime(2400, t);
-                v.whooshFilter.frequency.exponentialRampToValueAtTime(700, t + 0.2);
-                v.whoosh.triggerAttackRelease(0.15, t, 0.45);
-                v.mallet.triggerAttackRelease('G5', 0.08, t + 0.1, 0.35);
-                v.mallet.triggerAttackRelease('C5', 0.15, t + 0.18, 0.35);
+                wind(v, t, 2200, 700, 0.24, 0.4);
+                v.harp.triggerAttackRelease('G5', 0.12, t + 0.08, 0.35);
+                v.harp.triggerAttackRelease('C5', 0.25, t + 0.17, 0.35);
                 break;
             case 'finale': {
-                duck(6);
-                roll(v, t, 1.3, 0.08, 0.7);
+                duck(6.4);
+                wind(v, t, 240, 2600, 1.25, 1);
+                sweep(v, t + 0.1, ['C3', 'G3', 'C4', 'D4', 'E4', 'G4', 'A4', 'C5', 'D5', 'E5', 'G5', 'A5', 'C6', 'E6', 'G6'], 0.078, 0.45);
                 const at = t + 1.35;
+                const beat = 0.34;
                 v.kick.triggerAttackRelease('C1', 0.7, at, 1);
-                v.cymbal.triggerAttackRelease(2.2, at, 1);
-                // A little march: I IV V I, the melody on trumpets over the band.
-                const beat = 0.3;
-                const melody = [['C5', 0, 1], ['E5', 1, 1], ['G5', 2, 1.5], ['A5', 3.5, 0.5], ['G5', 4, 1], ['F5', 5, 0.5], ['E5', 5.5, 0.5], ['D5', 6, 1], ['G4', 7, 1],
-                    ['C5', 8, 0.75], ['D5', 8.75, 0.25], ['E5', 9, 1], ['G5', 10, 1], ['C6', 11, 2.5]];
-                melody.forEach(([n, b, len]) => v.brass.triggerAttackRelease(n, len * beat * 0.92, at + b * beat, 0.95));
-                [['C3', 0], ['F3', 4], ['G3', 6], ['C3', 8], ['G2', 10], ['C3', 11]].forEach(([n, b]) => {
-                    v.brass.triggerAttackRelease([n, n.replace('3', '4').replace('2', '3')], beat * 1.6, at + b * beat, 0.55);
-                    v.kick.triggerAttackRelease('C1', 0.3, at + b * beat, 0.8);
+                v.cymbal.triggerAttackRelease(2.2, at, 0.9);
+                // The champions' song: horns over a flying harp (C, F, G, C).
+                [['G4', 0, 1], ['C5', 1, 1], ['E5', 2, 1.5], ['D5', 3.5, 0.5], ['C5', 4, 1], ['F5', 5, 1.5], ['E5', 6.5, 0.5], ['D5', 7, 1],
+                    ['G5', 8, 1.5], ['F5', 9.5, 0.5], ['E5', 10, 0.75], ['D5', 10.75, 0.25], ['C5', 11, 1], ['G5', 12, 2.8]]
+                    .forEach(([n, b, len]) => v.brass.triggerAttackRelease(n, len * beat * 0.94, at + b * beat, 0.95));
+                [[['C3', 'G3', 'E4'], 0], [['F3', 'C4', 'A4'], 4], [['G3', 'D4', 'B4'], 7], [['A3', 'E4', 'C5'], 10], [['C3', 'G3', 'E4'], 12]].forEach(([chord, b], i, all) => {
+                    const len = ((all[i + 1]?.[1] ?? 15) - b) * beat;
+                    v.air.triggerAttackRelease(chord, len * 0.9, at + b * beat, 0.8);
+                    v.kick.triggerAttackRelease('C1', 0.35, at + b * beat, 0.8);
+                    if (!LIGHT) for (let k = 0; k * beat < len - 0.05; k += 1) v.harp.triggerAttackRelease(chord[k % 3].replace('4', '5').replace('3', '4'), 0.3, at + (b + k + 0.5) * beat, 0.26);
                 });
-                for (let b = 0; b < 13; b++) v.snare.triggerAttackRelease(0.05, at + (b + 0.5) * beat, 0.35);
-                v.cymbal.triggerAttackRelease(2.4, at + 11 * beat, 1);
-                roar(v, at + 0.2, { level: 0.9, length: 2.4 });
-                roar(v, at + 11 * beat, { level: 1, length: 2.6 });
-                ['C7', 'E7', 'G7', 'C8', 'G7', 'E7', 'C8'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.5, at + 11 * beat + 0.1 + i * 0.06, 0.35));
+                for (let b = 0; b < 12; b += 1) v.tom.triggerAttackRelease(b % 2 ? 'G3' : 'C3', 0.1, at + b * beat, b % 2 ? 0.25 : 0.4);
+                v.cymbal.triggerAttackRelease(2.4, at + 12 * beat, 0.9);
+                roar(v, at + 0.2, { level: 0.8, length: 2.2 });
+                roar(v, at + 12 * beat, { level: 0.95, length: 2.6 });
+                ['C7', 'E7', 'G7', 'C8', 'G7', 'E7', 'C8'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.5, at + 12 * beat + 0.1 + i * 0.07, 0.32));
                 break;
             }
             case 'stars':
-                ['C6', 'E6', 'G6', 'C7', 'E7'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.6, t + i * 0.07, 0.45));
+                sweep(v, t, ['C5', 'E5', 'G5', 'C6'], 0.06, 0.4);
+                ['C6', 'E6', 'G6', 'C7', 'E7'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.6, t + 0.1 + i * 0.08, 0.42));
                 break;
             case 'close':
                 stopDuelMusic();
-                v.whooshFilter.frequency.setValueAtTime(2400, t);
-                v.whooshFilter.frequency.exponentialRampToValueAtTime(300, t + 0.5);
-                v.whoosh.triggerAttackRelease(0.45, t, 0.7);
-                ['C7', 'G6', 'E6', 'C6'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.5, t + 0.1 + i * 0.07, 0.3));
+                wind(v, t, 1600, 260, 0.8, 0.7);
+                sweep(v, t, ['G5', 'E5', 'C5', 'G4', 'E4', 'C4'], 0.075, 0.36);
                 break;
             default:
         }
     } catch (_) { /* overlapping triggers are harmless */ }
 }
 
-// ─── The arena tune ─────────────────────────────────────────────────────────────
+// ─── The tune ───────────────────────────────────────────────────────────────
 
 const MOODS = {
-    // A cheerful little march while the class picks the next duellists (C – Am – F – G).
+    // A floating waltz on the harp while the class picks the next duellists (Cmaj7, Em7, Fmaj7, G6).
     calm: {
-        bpm: 108,
+        bpm: 104,
+        beats: 3,
         bars: [
-            { bass: ['C2', 'G2'], tones: ['C4', 'E4', 'G4', 'C5'] },
-            { bass: ['A1', 'E2'], tones: ['A3', 'C4', 'E4', 'A4'] },
-            { bass: ['F1', 'C2'], tones: ['F3', 'A3', 'C4', 'F4'] },
-            { bass: ['G1', 'D2'], tones: ['G3', 'B3', 'D4', 'G4'] }
+            { bass: 'C2', tones: ['C4', 'E4', 'G4', 'B4', 'E5'] },
+            { bass: 'E2', tones: ['B3', 'E4', 'G4', 'B4', 'D5'] },
+            { bass: 'F2', tones: ['A3', 'C4', 'E4', 'A4', 'C5'] },
+            { bass: 'G2', tones: ['B3', 'D4', 'G4', 'A4', 'D5'] },
+            { bass: 'A1', tones: ['A3', 'C4', 'E4', 'G4', 'C5'] },
+            { bass: 'E2', tones: ['B3', 'D4', 'E4', 'G4', 'B4'] },
+            { bass: 'F2', tones: ['A3', 'C4', 'F4', 'A4', 'C5'] },
+            { bass: 'G2', tones: ['B3', 'D4', 'F4', 'G4', 'B4'] }
         ],
-        // a bell tune over each 4 bars, in beats
-        tune: [['E5', 0], ['G5', 1], ['C6', 2], ['A5', 4], ['G5', 5], ['E5', 6], ['F5', 8], ['A5', 9], ['C6', 10], ['B5', 12], ['G5', 13], ['D5', 14]]
+        // a bell tune over the 8 bars: [note, bar, beat]
+        tune: [['G5', 0, 0], ['E6', 0, 2], ['D6', 1, 0], ['B5', 1, 2], ['C6', 2, 0], ['A5', 2, 1], ['E5', 2, 2], ['G5', 3, 0],
+            ['A5', 4, 0], ['C6', 4, 1], ['E6', 4, 2], ['G6', 5, 0], ['E6', 5, 2], ['F6', 6, 0], ['C6', 6, 1.5], ['D6', 7, 0]]
     },
-    // The duel: taiko drums, a driving bass and a minor ostinato (Dm – Bb – C – A).
+    // The duel: a soaring gallop (D, C, G, A) with round drums and a horn-like bell call.
     duel: {
         bpm: 126,
+        beats: 4,
         bars: [
-            { bass: ['D2', 'D2'], tones: ['D4', 'F4', 'A4', 'D5'] },
-            { bass: ['A#1', 'A#1'], tones: ['A#3', 'D4', 'F4', 'A#4'] },
-            { bass: ['C2', 'C2'], tones: ['C4', 'E4', 'G4', 'C5'] },
-            { bass: ['A1', 'A1'], tones: ['A3', 'C#4', 'E4', 'A4'] }
+            { bass: 'D2', tones: ['D4', 'F#4', 'A4', 'D5'] },
+            { bass: 'C2', tones: ['C4', 'E4', 'G4', 'C5'] },
+            { bass: 'G1', tones: ['B3', 'D4', 'G4', 'B4'] },
+            { bass: 'A1', tones: ['A3', 'C#4', 'E4', 'A4'] },
+            { bass: 'B1', tones: ['B3', 'D4', 'F#4', 'B4'] },
+            { bass: 'G1', tones: ['B3', 'D4', 'G4', 'D5'] },
+            { bass: 'C2', tones: ['C4', 'E4', 'G4', 'E5'] },
+            { bass: 'A1', tones: ['A3', 'C#4', 'E4', 'C#5'] }
         ],
-        tune: []
+        tune: [['D5', 0, 0], ['A5', 0, 1.5], ['G5', 1, 0], ['E5', 1, 1.5], ['D5', 2, 0], ['G5', 2, 1.5], ['B5', 2, 3], ['A5', 3, 0],
+            ['F#5', 4, 0], ['B5', 4, 1.5], ['A5', 5, 0], ['G5', 5, 1.5], ['E5', 6, 0], ['G5', 6, 1.5], ['C6', 6, 3], ['C#6', 7, 0]]
     }
 };
 
-// How far ahead the tune is planned. A weak laptop can freeze for a second while the arena draws;
+// How far ahead the tune is planned. A weak laptop can freeze for a second while the sky draws;
 // with two bars already on the audio clock the tune plays straight through it.
 const AHEAD = LIGHT ? 2.6 : 2;
 const music = { mood: 'off', timer: 0, nextBar: 0, plannedUntil: 0, bar: 0, level: MUSIC_LEVEL, duckUntil: 0 };
@@ -339,27 +390,27 @@ function scheduleBar(v, mood, index, t) {
     const m = MOODS[mood];
     const beat = 60 / m.bpm;
     const bar = m.bars[index % m.bars.length];
-    const arp = [0, 1, 2, 3, 2, 1, 2, 3];
+    const phrase = index % m.bars.length;
     if (mood === 'calm') {
-        v.mBass.triggerAttackRelease(bar.bass[0], beat * 0.9, t, 0.75);
-        v.mBass.triggerAttackRelease(bar.bass[1], beat * 0.9, t + beat * 2, 0.6);
-        arp.forEach((k, i) => { if (!LIGHT || i % 2 === 0) v.mMallet.triggerAttackRelease(bar.tones[k], beat * 0.45, t + i * beat / 2, i % 2 ? 0.3 : 0.45); });
-        v.mKick.triggerAttackRelease('C2', 0.2, t, 0.5);
-        v.mKick.triggerAttackRelease('C2', 0.2, t + beat * 2, 0.35);
-        for (let i = 0; i < 4; i += LIGHT ? 2 : 1) v.mHat.triggerAttackRelease(0.03, t + i * beat + beat / 2, 0.5);
-        if (index % 2) v.mTom.triggerAttackRelease('G3', 0.1, t + beat * 3.5, 0.35);
-        const phraseBar = index % 4;
-        m.tune.filter(([, b]) => Math.floor(b / 4) === phraseBar)
-            .forEach(([n, b]) => v.mBell.triggerAttackRelease(n, beat * 0.9, t + (b % 4) * beat, 0.4));
+        v.mBass.triggerAttackRelease(bar.bass, beat * 1.6, t, 0.55);
+        [0, 2, 3, 4, 3, 2].forEach((k, i) => { if (!LIGHT || i % 2 === 0) v.mHarp.triggerAttackRelease(bar.tones[k], beat * 0.8, t + i * beat / 2, i ? 0.3 : 0.46); });
+        v.mAir.triggerAttackRelease(LIGHT ? bar.tones[1] : [bar.tones[1], bar.tones[2], bar.tones[3]], beat * 2.6, t, 0.5);
+        for (let i = 1; i < 3; i += 1) v.mHat.triggerAttackRelease(0.02, t + i * beat, 0.24);
     } else {
-        for (let i = 0; i < 8; i++) v.mBass.triggerAttackRelease(bar.bass[0], beat * 0.32, t + i * beat / 2, i % 2 ? 0.45 : 0.7);
-        [0, 2.5, 3].forEach((b) => v.mKick.triggerAttackRelease('A1', 0.25, t + b * beat, b ? 0.55 : 0.85));
-        [[1, 'E3'], [2, 'C3'], [3.5, 'E3']].forEach(([b, n]) => v.mTom.triggerAttackRelease(n, 0.12, t + b * beat, 0.55));
-        for (let i = 0; i < 8; i += LIGHT ? 2 : 1) v.mHat.triggerAttackRelease(0.025, t + i * beat / 2, i % 2 ? 0.35 : 0.6);
-        [0, 2, 1, 3].forEach((k, i) => v.mMallet.triggerAttackRelease(bar.tones[k], beat * 0.35, t + (i * 2 + 1) * beat / 2, 0.32));
-        if (index % 4 === 0) v.mBell.triggerAttackRelease(LIGHT ? bar.tones[3] : bar.tones.slice(1), beat * 1.2, t, 0.3);
+        // the gallop: long, short-short
+        for (let b = 0; b < 4; b += 1) {
+            v.mBass.triggerAttackRelease(bar.bass, beat * 0.42, t + b * beat, b % 2 ? 0.55 : 0.75);
+            v.mBass.triggerAttackRelease(bar.bass, beat * 0.2, t + (b + 0.5) * beat, 0.4);
+            if (!LIGHT) v.mBass.triggerAttackRelease(bar.bass, beat * 0.2, t + (b + 0.75) * beat, 0.42);
+        }
+        [0, 2].forEach((b) => v.mKick.triggerAttackRelease('C2', 0.22, t + b * beat, b ? 0.55 : 0.8));
+        [[1, 'E3'], [2.75, 'C3'], [3, 'E3'], [3.5, 'G3']].forEach(([b, n]) => v.mTom.triggerAttackRelease(n, 0.12, t + b * beat, 0.45));
+        for (let i = 0; i < 8; i += LIGHT ? 2 : 1) v.mHat.triggerAttackRelease(0.022, t + i * beat / 2, i % 2 ? 0.3 : 0.5);
+        [0, 1, 2, 3, 2, 1, 2, 3].forEach((k, i) => { if (!LIGHT || i % 2 === 0) v.mHarp.triggerAttackRelease(bar.tones[k], beat * 0.4, t + i * beat / 2, i % 2 ? 0.26 : 0.38); });
+        if (!LIGHT) v.mAir.triggerAttackRelease([bar.tones[0], bar.tones[2]], beat * 3.4, t, 0.5);
     }
-    return beat * 4;
+    m.tune.filter(([, b]) => b === phrase).forEach(([n, , at]) => v.mBell.triggerAttackRelease(n, beat * 1.2, t + at * beat, mood === 'calm' ? 0.4 : 0.46));
+    return beat * m.beats;
 }
 
 function tick() {
@@ -403,7 +454,7 @@ function duck(seconds) {
     } catch (_) { /* fine */ }
 }
 
-/** The arena tune: 'calm' (picking), 'duel' (a duel runs) or 'off'. A change lands on the next bar. */
+/** The tune: 'calm' (picking), 'duel' (a duel runs) or 'off'. A change lands on the next bar. */
 export function setDuelMusic(mood) {
     const next = MOODS[mood] ? mood : 'off';
     if (next === 'off') { stopDuelMusic(); return; }

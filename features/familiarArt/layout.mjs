@@ -7,7 +7,7 @@ export const SMALL_SCALE = 0.32;
 /** Flat pictures up to this many pixels come from the small sheets. */
 export const SMALL_PX = 200;
 /** How tall each form stands beside a grown one. */
-export const STATURE = { full: [0.74, 0.81, 0.88, 0.95, 1], chip: [0.86, 0.89, 0.93, 0.97, 1] };
+export const STATURE = { own: { stormwing: [0.92, 0.84, 0.82, 1.14, 1.22], sparkling: [1, 1, 1, 1.05, 1.08] }, full: [0.74, 0.81, 0.88, 0.95, 1], chip: [0.86, 0.89, 0.93, 0.97, 1] };
 
 const HEAD_PARTS = new Set(['head', 'eyes', 'lids', 'hat']);
 export const isHeadPart = (name) => HEAD_PARTS.has(name);

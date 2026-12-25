@@ -80,7 +80,7 @@ class FamiliarArt extends Base {
     }
     build(recipe, { size, floor, pins, parts }) {
         const img = (p) => `<img alt="" src="${p.url}" style="left:${pct(p.x, size)};top:${pct(p.y, size)};width:${pct(p.w, size)};height:${pct(p.h, size)}">`;
-        const scale = recipe.egg ? 0.94 : STATURE.full[recipe.form - 1]; const frame = `--floor:${pct(floor, size)};--stature:${scale}`; const wide = `style="${frame};inset:${(-(1 / FILL - 1) * 50).toFixed(2)}%"`;
+        const scale = recipe.egg ? 0.94 : STATURE.full[recipe.form - 1] * (STATURE.own[recipe.species]?.[recipe.form - 1] || 1); const frame = `--floor:${pct(floor, size)};--stature:${scale}`; const wide = `style="${frame};inset:${(-(1 / FILL - 1) * 50).toFixed(2)}%"`;
         const hold = (name, t, inside) => { const c = cssOf(t, size); return `<div class="p" style="transform-origin:${c.origin};transform:${c.transform}"><div class="m m-${name}" style="transform-origin:${c.origin}">${inside}</div></div>`; };
         if (recipe.egg) { const t = eggLayout(recipe.shape, size, floor); return `<div class="stage" ${wide}><i class="shade"></i>${parts.map((p) => hold(p.name, t, img(p))).join('')}</div>`; }
         const L = layoutOf(recipe.shape, pins, floor); const by = Object.fromEntries(parts.map((p) => [p.name, p])); const bit = (name) => (by[name] ? hold(name, L[name], img(by[name])) : '');

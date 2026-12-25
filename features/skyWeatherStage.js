@@ -165,10 +165,27 @@ function holdSkyInstant() {
     });
 }
 
+/** Long enough for the slowest piece of styles/nightfall.css to finish. */
+export const NIGHTFALL_MS = 9000;
+let nightfallTimer = 0;
+
+/**
+ * Night is falling (or day is breaking) in front of the teacher: `html.is-nightfall` lets every
+ * piece with a night look melt with the sky, then goes, so hovers and presses are quick again.
+ */
+function beginNightfall() {
+    const html = document.documentElement;
+    clearTimeout(nightfallTimer);
+    html.classList.add('is-nightfall');
+    nightfallTimer = setTimeout(() => html.classList.remove('is-nightfall'), NIGHTFALL_MS);
+}
+
 export function applySkyScene(scene) {
     if (!scene || typeof document === 'undefined') return;
+    const turned = !!currentScene && currentScene.isNight !== scene.isNight;
     currentScene = scene;
     if (skyIsCovered()) holdSkyInstant();
+    else if (turned) beginNightfall();
     setHtmlState(scene);
     paintMoonPhase(scene.now);
     for (const { surface } of SURFACES) paintSkySurface(surface);

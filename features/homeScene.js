@@ -8,7 +8,9 @@ import { villageLandHtml, villageEarthHtml, villagePicture, towerPicture } from 
 import { villageSrc } from './homeVillageArt.js';
 import { VILLAGE_GROUND } from './homeVillageGround.mjs';
 
+/** The land's own melt (`.hv-pic`), and the longer one it shares with the sky at nightfall and daybreak (styles/nightfall.css). */
 const MELT_MS = 4200;
+const NIGHTFALL_MELT_MS = 8200;
 
 /** The picture the village shows at this moment. */
 export function currentVillagePicture(now = new Date()) {
@@ -75,7 +77,7 @@ export async function syncVillage() {
         if (first) { land.prepend(img); return; }
         old.at(-1).after(img);
         requestAnimationFrame(() => requestAnimationFrame(() => img.classList.remove('is-arriving')));
-        setTimeout(() => old.forEach((n) => n.remove()), MELT_MS);
+        setTimeout(() => old.forEach((n) => n.remove()), document.documentElement.classList.contains('is-nightfall') ? NIGHTFALL_MELT_MS : MELT_MS);
     }));
 }
 

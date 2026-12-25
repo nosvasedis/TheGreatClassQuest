@@ -298,3 +298,6 @@
 /* 52. Sky weather: one palette, storybook clouds and weather layers for every sky (features/skyWeather*.js) */
 @import url('./styles/sky_weather.css');
 @import url('./styles/home_greeting.css');
+
+/* 53. Nightfall: every piece with a night look turns with the sky, on the same second (after all of them) */
+@import url('./styles/nightfall.css');

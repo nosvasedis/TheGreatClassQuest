@@ -1,0 +1,301 @@
+/*
+ * Nightfall (and daybreak): every piece with a night look turns with the sky.
+ *
+ * The moment is one: utils.js#updateDateTime moves the sky and sets the night classes in the same
+ * tick, on the very second the sun sets or rises. The melt is one: --gcq-dusk, the same 8 seconds
+ * as the sky's own palette (styles/sky_weather.css, --wx-melt).
+ *
+ * A gradient cannot blend and a hover must stay quick, so nothing here slows an element's own
+ * transitions for good:
+ *   - the header's colours are registered single colours that melt on the header itself; its pills,
+ *     buttons and icons only wear them;
+ *   - everything else melts only while <html> carries .is-nightfall (skyWeatherStage.js, 9 s).
+ * A new piece with a night look belongs here: give it registered colours, or a line in part 3.
+ */
+
+:root {
+    --gcq-dusk: 8s;
+    /* Ink and icons cross over quickly in the middle, while their paper is half way: dark on light
+       becomes light on dark with no long moment of grey on grey. */
+    --gcq-dusk-ink: 1.2s ease-in-out 3.4s;
+}
+
+/* ============================================================
+   1. THE HEADER: ivory parchment melts into moonlit navy and champagne gold
+   ============================================================ */
+@property --gcq-hdr-ink { syntax: '<color>'; inherits: true; initial-value: #273244; }
+@property --gcq-hdr-ink-soft { syntax: '<color>'; inherits: true; initial-value: #526071; }
+@property --gcq-hdr-eyebrow { syntax: '<color>'; inherits: true; initial-value: #9c6415; }
+@property --gcq-hdr-wet-ink { syntax: '<color>'; inherits: true; initial-value: #b97515; }
+@property --gcq-hdr-pill-1 { syntax: '<color>'; inherits: true; initial-value: rgba(255, 253, 247, 0.93); }
+@property --gcq-hdr-pill-2 { syntax: '<color>'; inherits: true; initial-value: rgba(246, 238, 220, 0.87); }
+@property --gcq-hdr-pill-border { syntax: '<color>'; inherits: true; initial-value: rgba(196, 152, 68, 0.56); }
+@property --gcq-hdr-pill-glint { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.95); }
+@property --gcq-hdr-pill-foot { syntax: '<color>'; inherits: true; initial-value: rgba(168, 124, 48, 0.14); }
+@property --gcq-hdr-pill-fall { syntax: '<color>'; inherits: true; initial-value: rgba(24, 36, 52, 0.28); }
+@property --gcq-hdr-pill-sheen { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.34); }
+@property --gcq-hdr-chip-1 { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.88); }
+@property --gcq-hdr-chip-2 { syntax: '<color>'; inherits: true; initial-value: rgba(249, 243, 228, 0.72); }
+@property --gcq-hdr-chip-border { syntax: '<color>'; inherits: true; initial-value: rgba(188, 146, 68, 0.34); }
+@property --gcq-hdr-chip-hover { syntax: '<color>'; inherits: true; initial-value: rgba(255, 253, 245, 0.98); }
+@property --gcq-hdr-chip-glint { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.78); }
+@property --gcq-hdr-chip-fall { syntax: '<color>'; inherits: true; initial-value: rgba(24, 34, 48, 0.1); }
+@property --gcq-hdr-shadow-tone { syntax: '<color>'; inherits: true; initial-value: #36567d; }
+@property --gcq-ico-grey { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --gcq-ico-sepia { syntax: '<number>'; inherits: true; initial-value: 0.4; }
+@property --gcq-ico-sat { syntax: '<number>'; inherits: true; initial-value: 0.4; }
+@property --gcq-ico-light { syntax: '<number>'; inherits: true; initial-value: 0.9; }
+@property --gcq-ico-contrast { syntax: '<number>'; inherits: true; initial-value: 1.2; }
+@property --gcq-ico-alpha { syntax: '<number>'; inherits: true; initial-value: 0.95; }
+
+html[data-wx-night="1"] .gcq-sky-header,
+header.header-night,
+html[data-wx-night="1"] .m-header,
+body.night-mode .m-header {
+    --gcq-hdr-ink: #f9f5ea;
+    --gcq-hdr-ink-soft: rgba(249, 245, 234, 0.78);
+    --gcq-hdr-pill-1: rgba(24, 39, 68, 0.78);
+    --gcq-hdr-pill-2: rgba(14, 24, 46, 0.86);
+    --gcq-hdr-pill-border: rgba(245, 214, 138, 0.44);
+    --gcq-hdr-pill-glint: rgba(255, 244, 214, 0.22);
+    --gcq-hdr-pill-foot: rgba(4, 9, 22, 0.42);
+    --gcq-hdr-pill-fall: rgba(4, 8, 22, 0.58);
+    --gcq-hdr-pill-sheen: rgba(255, 244, 214, 0.14);
+    --gcq-hdr-chip-1: rgba(255, 255, 255, 0.14);
+    --gcq-hdr-chip-2: rgba(255, 255, 255, 0.06);
+    --gcq-hdr-chip-border: rgba(255, 240, 200, 0.2);
+    --gcq-hdr-chip-hover: rgba(255, 248, 224, 0.22);
+    --gcq-hdr-chip-glint: rgba(255, 244, 214, 0.18);
+    --gcq-hdr-chip-fall: rgba(5, 10, 24, 0.36);
+    --gcq-hdr-eyebrow: #fde68a;
+    --gcq-hdr-wet-ink: #fde68a;
+    --gcq-hdr-shadow-tone: #071022;
+}
+/* The computer's icons turn to silver; the phone's keep their own look. */
+html[data-wx-night="1"] .gcq-sky-header,
+header.header-night {
+    --gcq-ico-grey: 1;
+    --gcq-ico-sepia: 0;
+    --gcq-ico-sat: 1;
+    --gcq-ico-light: 1.45;
+    --gcq-ico-contrast: 0.95;
+    --gcq-ico-alpha: 0.88;
+}
+
+.gcq-sky-header {
+    transition:
+        --gcq-hdr-pill-1 var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-pill-2 var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-pill-border var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-pill-glint var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-pill-foot var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-pill-fall var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-pill-sheen var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-chip-1 var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-chip-2 var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-chip-border var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-chip-hover var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-chip-glint var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-chip-fall var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-shadow-tone var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-ink var(--gcq-dusk-ink),
+        --gcq-hdr-ink-soft var(--gcq-dusk-ink),
+        --gcq-hdr-eyebrow var(--gcq-dusk-ink),
+        --gcq-hdr-wet-ink var(--gcq-dusk-ink),
+        --gcq-ico-grey var(--gcq-dusk-ink),
+        --gcq-ico-sepia var(--gcq-dusk-ink),
+        --gcq-ico-sat var(--gcq-dusk-ink),
+        --gcq-ico-light var(--gcq-dusk-ink),
+        --gcq-ico-contrast var(--gcq-dusk-ink),
+        --gcq-ico-alpha var(--gcq-dusk-ink);
+}
+/* The phone's header carries the sky as well. */
+.m-header {
+    transition:
+        --wx-sky-1 var(--gcq-dusk) ease-in-out,
+        --wx-sky-2 var(--gcq-dusk) ease-in-out,
+        --wx-sky-3 var(--gcq-dusk) ease-in-out,
+        --wx-zenith var(--gcq-dusk) ease-in-out,
+        --wx-horizon var(--gcq-dusk) ease-in-out,
+        --wx-glow var(--gcq-dusk) ease-in-out,
+        --wx-cloud-shade var(--gcq-dusk) ease-in-out,
+        --wx-cloud-body var(--gcq-dusk) ease-in-out,
+        --wx-cloud-lit var(--gcq-dusk) ease-in-out,
+        --wx-cloud-glint var(--gcq-dusk) ease-in-out,
+        --wx-cloud-alpha var(--gcq-dusk) ease-in-out,
+        --wx-card-ink var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-pill-1 var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-pill-2 var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-pill-border var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-pill-glint var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-pill-foot var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-pill-fall var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-pill-sheen var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-chip-1 var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-chip-2 var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-chip-border var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-chip-hover var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-chip-glint var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-chip-fall var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-shadow-tone var(--gcq-dusk) ease-in-out,
+        --gcq-hdr-ink var(--gcq-dusk-ink),
+        --gcq-hdr-ink-soft var(--gcq-dusk-ink),
+        --gcq-hdr-eyebrow var(--gcq-dusk-ink),
+        --gcq-hdr-wet-ink var(--gcq-dusk-ink),
+        --gcq-ico-grey var(--gcq-dusk-ink),
+        --gcq-ico-sepia var(--gcq-dusk-ink),
+        --gcq-ico-sat var(--gcq-dusk-ink),
+        --gcq-ico-light var(--gcq-dusk-ink),
+        --gcq-ico-contrast var(--gcq-dusk-ink),
+        --gcq-ico-alpha var(--gcq-dusk-ink);
+}
+
+/* What wears those melting colours must not ease them a second time: its own quick hover easing would
+   start again on every frame and hold the old colour until the end. For these seconds only the moves ease. */
+html.is-nightfall .gcq-sky-header :is(.gcq-header-pill, .gcq-hbtn, .gcq-hico) { transition-property: translate, scale, transform !important; }
+
+/* The gold cord, the flourishes and the far bank of cloud. */
+.gcq-drape__cord,
+.gcq-drape__lining,
+.gcq-drape__shade { transition: stroke var(--gcq-dusk) ease-in-out, fill var(--gcq-dusk) ease-in-out, fill-opacity var(--gcq-dusk) ease-in-out; }
+.gcq-horizon::before,
+.gcq-horizon::after { transition: opacity var(--gcq-dusk) ease-in-out; }
+html.is-nightfall .gcq-swash { transition: filter var(--gcq-dusk) ease-in-out; }
+
+/* The last (or first) sunlight passes once through the two pills, left to right, as they turn. */
+html.is-nightfall .gcq-sky-header .gcq-header-pill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(100deg, transparent 30%, rgba(255, 196, 132, 0.4) 46%, rgba(255, 226, 170, 0.55) 51%, rgba(244, 160, 170, 0.32) 57%, transparent 72%) 130% 0 / 280% 100% no-repeat;
+    animation: gcq-last-light 5.4s ease-in-out 0.8s both;
+}
+html.is-nightfall .gcq-sky-header .gcq-header-controls.gcq-header-pill::after { animation-delay: 2.2s; }
+@keyframes gcq-last-light {
+    0% { background-position: 130% 0; opacity: 0; }
+    25%, 75% { opacity: 1; }
+    100% { background-position: -30% 0; opacity: 0; }
+}
+
+/* ============================================================
+   2. THE STARS come out last, and are the first to go
+   ============================================================ */
+html.is-nightfall[data-wx-night="1"]:not([data-wx-stars="0"]) :is(header .header-night-stars, #award-immersive-sky .award-immersive-stars) {
+    transition: opacity 5s ease-in 3s, visibility 0s !important;
+}
+
+/* On the Award sky the sun goes down as the moon blooms, and at daybreak the moon goes down. */
+html.is-nightfall #award-immersive-sky :is(.award-immersive-sun, .award-immersive-moon) {
+    transition: opacity 5s ease-in-out, translate var(--gcq-dusk) ease-in, visibility 0s linear 7s !important;
+}
+html.is-nightfall[data-wx-night="1"] #award-immersive-sky .award-immersive-sun,
+html.is-nightfall[data-wx-night="0"] #award-immersive-sky .award-immersive-moon { translate: 0 24vh; }
+html.is-nightfall[data-wx-night="1"] #app-screen.award-sky-active:not(.award-sky-leaving) #award-immersive-sky.header-night .award-immersive-moon,
+html.is-nightfall[data-wx-night="0"] #app-screen.award-sky-active:not(.award-sky-leaving) #award-immersive-sky .award-immersive-sun {
+    animation-duration: 6s !important;
+    animation-delay: 2s !important;
+}
+html.is-nightfall .award-immersive-sky-gradient::after { transition: opacity var(--gcq-dusk) ease-in-out; }
+
+/* ============================================================
+   3. THE REST OF THE APP, only while night falls or day breaks
+   ============================================================ */
+@property --gcq-dusk-1 { syntax: '<color>'; inherits: false; initial-value: transparent; }
+@property --gcq-dusk-2 { syntax: '<color>'; inherits: false; initial-value: transparent; }
+body.night-mode { --gcq-dusk-1: #c7d2fe; --gcq-dusk-2: #cbd5e1; }
+html.is-nightfall body { transition: --gcq-dusk-1 var(--gcq-dusk) ease-in-out, --gcq-dusk-2 var(--gcq-dusk) ease-in-out; }
+
+/* Home: the light on the far isle, the clouds and the mill; the weather's glass and the round button. */
+@property --glint { syntax: '<color>'; inherits: true; initial-value: #fffdf2; }
+@property --air { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --pane-1 { syntax: '<color>'; inherits: false; initial-value: transparent; }
+@property --pane-2 { syntax: '<color>'; inherits: false; initial-value: transparent; }
+.hr-heavens { transition: --glint var(--gcq-dusk) ease-in-out, --air var(--gcq-dusk) ease-in-out; }
+.hr-art,
+.hr-wisp,
+.hv-sails,
+.hv-smoke,
+.wx-cloud__clay { transition: filter var(--gcq-dusk) ease-in-out; }
+html.is-nightfall .hv-pic { transition-duration: var(--gcq-dusk); }
+html.is-nightfall .hv :is(.hv-weather, .hv-clear) {
+    transition: --pane-1 var(--gcq-dusk) ease-in-out, --pane-2 var(--gcq-dusk) ease-in-out, box-shadow var(--gcq-dusk) ease-in-out,
+        color var(--gcq-dusk-ink), transform 0.25s var(--gcq-ease-spring);
+}
+
+/* The projector's sun. */
+@property --sun-hi { syntax: '<color>'; inherits: true; initial-value: #fffbe6; }
+@property --sun-core { syntax: '<color>'; inherits: true; initial-value: #fde68a; }
+@property --sun-rim { syntax: '<color>'; inherits: true; initial-value: #fbbf24; }
+@property --sun-halo { syntax: '<color>'; inherits: true; initial-value: rgba(255, 236, 160, 0.55); }
+.wall-sun {
+    transition: translate 8s cubic-bezier(0.4, 0, 0.2, 1), opacity 3s ease,
+        --sun-hi var(--gcq-dusk) ease-in-out, --sun-core var(--gcq-dusk) ease-in-out, --sun-rim var(--gcq-dusk) ease-in-out, --sun-halo var(--gcq-dusk) ease-in-out;
+}
+
+/* The projector's tower: the sky in its window and the hills behind it. */
+:is(.st-air-0, .st-air-1, .st-air-2, .st-hill-0, .st-hill-1) { transition: stop-color var(--gcq-dusk) ease-in-out; }
+
+/* The cloud dock: its haze, its halos and the clouds. */
+@property --haze-1 { syntax: '<color>'; inherits: false; initial-value: transparent; }
+@property --haze-2 { syntax: '<color>'; inherits: false; initial-value: transparent; }
+@property --haze-3 { syntax: '<color>'; inherits: false; initial-value: transparent; }
+html.is-nightfall #bottom-nav-bar::before {
+    transition: opacity 600ms ease, --haze-1 var(--gcq-dusk) ease-in-out, --haze-2 var(--gcq-dusk) ease-in-out, --haze-3 var(--gcq-dusk) ease-in-out;
+}
+html.is-nightfall #bottom-nav-bar .nav-button {
+    transition:
+        transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1),
+        opacity 520ms ease var(--cloud-rise-delay),
+        top 700ms cubic-bezier(0.34, 1.4, 0.64, 1) var(--cloud-rise-delay),
+        filter var(--gcq-dusk) ease-in-out;
+}
+html.is-nightfall #bottom-nav-bar .nav-cloud { transition: scale 450ms cubic-bezier(0.34, 1.56, 0.64, 1), filter var(--gcq-dusk) ease-in-out; }
+
+/* The phone's dock. */
+@property --dock-1 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --dock-2 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --dock-3 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --isle-glow { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --isle-1 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --isle-2 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+html.is-nightfall .m-dock {
+    transition: --dock-1 var(--gcq-dusk) ease-in-out, --dock-2 var(--gcq-dusk) ease-in-out, --dock-3 var(--gcq-dusk) ease-in-out, --isle-glow var(--gcq-dusk) ease-in-out, --isle-1 var(--gcq-dusk) ease-in-out, --isle-2 var(--gcq-dusk) ease-in-out;
+}
+html.is-nightfall .m-dock::before { transition: border-color var(--gcq-dusk) ease-in-out, box-shadow var(--gcq-dusk) ease-in-out; }
+html.is-nightfall body.gcq-mobile .m-dock .m-dock-btn :is(.icon, .text) { transition: color var(--gcq-dusk-ink), transform 0.4s var(--m-spring) !important; }
+html.is-nightfall body .m-dock-coin { transition: border-color var(--gcq-dusk) ease-in-out, box-shadow 0.35s ease, transform 0.4s var(--m-spring); }
+html.is-nightfall .m-header__clouds { transition: opacity var(--gcq-dusk) ease-in-out; }
+
+/* Award Stars: the heroes' clouds turn moonlit. Every change of colour paints a whole cloud again, so they take
+   eight small steps, and take turns: never all the clouds in one frame. */
+@property --awc-top { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --awc-mid { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --awc-bot { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --awc-belly { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --awc-heart { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --awc-rim { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --awc-shadow { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --awc-glint { syntax: '<color>'; inherits: true; initial-value: transparent; }
+html.is-nightfall .aw-card {
+    transition:
+        transform 0.4s cubic-bezier(0.34, 1.4, 0.64, 1),
+        --awc-top 6.8s steps(8) var(--turn, 0s),
+        --awc-mid 6.8s steps(8) var(--turn, 0s),
+        --awc-bot 6.8s steps(8) var(--turn, 0s),
+        --awc-belly 6.8s steps(8) var(--turn, 0s),
+        --awc-heart 6.8s steps(8) var(--turn, 0s),
+        --awc-rim 6.8s steps(8) var(--turn, 0s),
+        --awc-shadow 6.8s steps(8) var(--turn, 0s),
+        --awc-glint 6.8s steps(8) var(--turn, 0s);
+}
+html.is-nightfall .student-cloud-wrapper:nth-child(9n + 2) .aw-card { --turn: 0.095s; }
+html.is-nightfall .student-cloud-wrapper:nth-child(9n + 3) .aw-card { --turn: 0.19s; }
+html.is-nightfall .student-cloud-wrapper:nth-child(9n + 4) .aw-card { --turn: 0.285s; }
+html.is-nightfall .student-cloud-wrapper:nth-child(9n + 5) .aw-card { --turn: 0.38s; }
+html.is-nightfall .student-cloud-wrapper:nth-child(9n + 6) .aw-card { --turn: 0.475s; }
+html.is-nightfall .student-cloud-wrapper:nth-child(9n + 7) .aw-card { --turn: 0.57s; }
+html.is-nightfall .student-cloud-wrapper:nth-child(9n + 8) .aw-card { --turn: 0.665s; }
+html.is-nightfall .student-cloud-wrapper:nth-child(9n + 9) .aw-card { --turn: 0.76s; }
+html.is-nightfall :is(.aw-choose__title, .aw-choose__line) { transition: color var(--gcq-dusk-ink), text-shadow var(--gcq-dusk-ink); }

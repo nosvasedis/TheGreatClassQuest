@@ -6,7 +6,6 @@
 import '../../styles/realm_raid_world.css';
 import '../../styles/realm_raid.css';
 import * as state from '../../state.js';
-import { playSound } from '../../audio.js';
 import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { getRaidView, subscribeRaid, revealRaidHero, currentRaid, buildRaidView, ensureRaidLogs, raidViewById, raidOptions } from '../../features/realmRaid.js';
 import { owedRaidRewards, raidsOfYear, raidOn, raidOutcome } from '../../features/realmRaidCore.mjs';
@@ -352,7 +351,6 @@ async function revealHero() {
         if (hero && row) row.receipt = { ...(row.receipt || {}), hero };
         if (hall.focusId === classId) hall.heroCard = heroCardFor(view, classId);
         playRaidSfx('chest', { step: 2 });
-        playSound('hero_fanfare');
     } catch (error) {
         warn('hero')(error);
         toast('The Raid Hero could not be chosen. Try again in a moment.', 'error');

@@ -4,48 +4,35 @@
 export const aiModalsHTML = `
     <div id="app-info-modal" class="ag-overlay fixed inset-0 z-[95] hidden" role="dialog" aria-modal="true" aria-labelledby="ag-title">
         <div class="ag-book pop-in">
-            <header class="ag-cover">
-                <svg class="ag-compass" viewBox="0 0 64 64" aria-hidden="true">
-                    <circle cx="32" cy="32" r="29" class="ag-compass__rim"/>
-                    <circle cx="32" cy="32" r="24.5" class="ag-compass__face"/>
-                    <path class="ag-compass__rose" d="M32 9 35 29 55 32 35 35 32 55 29 35 9 32 29 29Z"/>
-                    <path class="ag-compass__rose ag-compass__rose--small" d="M32 20 33.6 30.4 44 32 33.6 33.6 32 44 30.4 33.6 20 32 30.4 30.4Z" transform="rotate(45 32 32)"/>
-                    <g class="ag-compass__needle">
-                        <path d="M32 12 36 32H28Z" class="ag-compass__north"/>
-                        <path d="M32 52 28 32H36Z" class="ag-compass__south"/>
-                        <circle cx="32" cy="32" r="2.6" class="ag-compass__pin"/>
-                    </g>
-                </svg>
-                <div class="ag-cover__text">
-                    <h2 id="ag-title" class="ag-cover__title">The Adventurer's Guide</h2>
-                    <p id="ag-cover-sub" class="ag-cover__sub">A field guide to The Great Class Quest</p>
-                </div>
-                <div id="ag-plan-stamp" class="ag-stamp"></div>
-                <button type="button" id="app-info-close-btn" class="ag-close" aria-label="Close the guide">
-                    <i class="fas fa-xmark" aria-hidden="true"></i>
-                </button>
-            </header>
-
-            <div class="ag-toolbar">
-                <div class="ag-audience" role="group" aria-label="Who is reading">
-                    <button type="button" class="ag-audience__btn is-active" data-ag-audience="teacher" aria-pressed="true">
-                        <i class="fas fa-chalkboard-user" aria-hidden="true"></i> Quest Master
-                    </button>
-                    <button type="button" class="ag-audience__btn" data-ag-audience="class" aria-pressed="false">
-                        <i class="fas fa-children" aria-hidden="true"></i> For the class
-                    </button>
-                </div>
-                <div class="ag-search">
-                    <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
-                    <input type="search" id="ag-search-input" placeholder="Search the guide" aria-label="Search the guide" autocomplete="off" enterkeyhint="search">
-                    <button type="button" id="ag-search-clear" class="ag-search__clear" aria-label="Clear the search" hidden>
-                        <i class="fas fa-xmark" aria-hidden="true"></i>
-                    </button>
-                </div>
+            <div class="ag-scene" aria-hidden="true">
+                <img id="ag-land" class="ag-scene__land" alt="" decoding="async" draggable="false">
+                <img id="ag-cloud" class="ag-scene__cloud" alt="" decoding="async" draggable="false">
             </div>
 
-            <div class="ag-body">
+            <aside class="ag-side">
+                <div class="ag-side__head">
+                    <img class="ag-art" data-ag-art="compass" alt="" draggable="false">
+                    <h2 id="ag-title" class="ag-side__title">The Adventurer's Guide</h2>
+                </div>
                 <nav id="ag-index" class="ag-index" aria-label="Chapters"></nav>
+                <div id="ag-plan-stamp" class="ag-plan-slot"></div>
+            </aside>
+
+            <div class="ag-tools">
+                <div class="ag-audience" role="group" aria-label="Who is reading">
+                    <button type="button" class="ag-audience__btn" data-ag-audience="teacher" aria-pressed="true">Quest Master</button>
+                    <button type="button" class="ag-audience__btn" data-ag-audience="class" aria-pressed="false">For the class</button>
+                </div>
+                <div class="ag-search">
+                    <img class="ag-art" data-ag-art="search" alt="" draggable="false">
+                    <input type="search" id="ag-search-input" placeholder="Search the guide" aria-label="Search the guide" autocomplete="off" spellcheck="false" enterkeyhint="search">
+                    <button type="button" id="ag-search-clear" class="ag-search__clear" aria-label="Clear the search" hidden><img class="ag-art" data-ag-art="cross" alt="" draggable="false"></button>
+                </div>
+            </div>
+            <button type="button" id="app-info-close-btn" class="ag-close" aria-label="Close the guide"><img class="ag-art" data-ag-art="cross" alt="" draggable="false"></button>
+
+            <header id="ag-head" class="ag-head"></header>
+            <div class="ag-body">
                 <div id="ag-page" class="ag-page" tabindex="-1"></div>
             </div>
         </div>

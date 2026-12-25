@@ -14,7 +14,7 @@ const { chromium } = createRequire(`${root}package.json`)('@playwright/test');
 const port = process.argv.find((a) => a.startsWith('--port='))?.slice(7) || 5231;
 /** What is painted, the file it goes to and how wide it is kept (about twice its size on a big screen). */
 const PIECES = [
-    ['isle', 'isle', 400], ['sky-palace', 'palace', 380], ['balloon', 'balloon', 180], ['geese-up', 'geese-up', 240], ['geese-down', 'geese-down', 240],
+    ['isle', 'isle', 400], ['sky-palace', 'palace', 380], ['geese-up', 'geese-up', 240], ['geese-down', 'geese-down', 240],
     ['swan', 'swan', 110], ['lantern', 'lantern', 72]
 ];
 const PACK = `import sys

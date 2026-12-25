@@ -4,13 +4,15 @@ The School Office is the **control desk for the school year**. It is not a secon
 
 **Elite.** Teachers may open it from the header shield when this school has Secretary access. Mobile uses the same five tabs in a compact dock.
 
-Header: **School Office** title and log out. The School Office is its own place: a Secretary account cannot open the Teacher App, and there is no button for it. Each tab title sits on its own small sign: a corkboard for School, a report card for Grades, an envelope for Messages, a file folder for Admin.
+Header: **Secretary Office** title, the school's name, one search box, the date and log out. The School Office is its own place: a Secretary account cannot open the Teacher App, and there is no button for it. On a computer the pages stand as books on a wooden shelf at the left, with the Admin pages each on their own book below.
+
+**One search for everything.** Type a student, a class or a page in the box at the top, from anywhere in the Office, and press the answer. A student opens their card; a class opens its students. On a computer, press **/** to jump into the box.
 
 ## The five tabs
 
 | Tab | Job |
 |-----|-----|
-| **Home** | The front desk: greeting, plan badge, four counts (Students, Classes, School stars, Treasury), **On your desk today**, **Latest at school**, and **Office drawers** |
+| **Home** | The front desk: greeting, plan badge, four counts (Students, Classes, School stars, Gold), **Needs you today**, **Everyday jobs**, **Letters from families**, and **Newest grade** |
 | **School** | **Classes** is a live, read-only classroom view. Tap a class card to open it. **Students** groups the roster by class, with Edit, Notes, and Message on every hero card |
 | **Grades** | **Scholar's Scroll** scores and **Quest Assignment**, school-wide. **Change how grades work** jumps to Admin → Grading |
 | **Messages** | Inbox and replies with families and teachers |
@@ -23,24 +25,27 @@ Teacher accounts are created when the school is first set up (together with bill
 ## Home — the front desk
 
 - **Greeting** with today's date, the school name, and the plan badge
-- **Four counts** — Students (seated and waiting), Classes, School stars, Treasury (Gold this year). Students and Classes open the School tab
-- **On your desk today** — what is waiting on you, most urgent first: returning students to seat, family messages waiting for an answer, and the last school day if it is not set. Each item opens the place where it gets done. When nothing is waiting it says **All clear**
-- **Latest at school** — the latest grade and the latest family conversation, pinned like notes
-- **Office drawers** — one tap to Classes, Students, Grades, Messages, Students & Classes, and Settings
+- **Four counts** — Students (seated and waiting), Classes, School stars, Gold (in the purses this year). Students and Classes open the School tab
+- **Needs you today** — what is waiting on you, most urgent first: returning students to seat, family messages waiting for an answer, and the last school day if it is not set. Each item opens the place where it gets done. When nothing is waiting it says **All clear**
+- **Everyday jobs** — one tap to what you do most, with **Enrol a student** first
+- **Letters from families** — the newest family conversations
+- **Newest grade** — the latest result, or a button to Grades
 
 On Home, in Students & Classes, and in the leave and return dialogs, students show their own avatar; initials appear only when a student has no avatar yet.
 
 ## School → a class
 
-Tapping a class opens a bright class banner (logo, teacher, league, schedule, how many heroes) and a row of ten views: **Overview**, **Award Stars**, **Team Quest**, **Hero's Challenge**, **Mystic Market**, **Guild Hall**, **Adventure Log**, **Quest Calendar**, **Attendance**, **Grades**. Everything is read-only: stars per hero and per virtue, the league race, the Hero's Challenge podium, gold purses, guild houses, the class diary, next and last lesson, absences, and the class's grades. **Open class desk** edits the class; **All classes** goes back.
+Tapping a class opens a bright class banner (logo, teacher, league, schedule, how many heroes) and a row of ten views: **Overview**, **Award Stars**, **Team Quest**, **Hero's Challenge**, **Mystic Market**, **Guild Hall**, **Adventure Log**, **Quest Calendar**, **Attendance**, **Grades**. Everything is read-only: stars per hero and per virtue, the league race, the Hero's Challenge podium, gold purses, guild houses, the class diary, next and last lesson, absences, and the class's grades. **Edit class** opens the class's file; **All classes** goes back.
 
 ## Admin → Students & Classes
 
-One place for the whole student journey, laid out as one path. On top, the front counter reads left to right: **1 Open a new class**, then **2 Enrol a new student**. When returning students are waiting, a third desk, **Seat returning students**, appears with a count. Under them, a folder with three lanes, each with its own search:
+One place for the whole student journey, laid out as one path. On top, three buttons read left to right: **Open a new class**, **Enrol a new student** and, when returning students are waiting, **Seat returning** with a count. Under them, three lists, each with its own search:
 
-- **Students** — everyone enrolled, grouped by class, with **Waiting for a class** first (its **Seat them** button opens placement). Each class drawer has **Enrol**, which adds a new student straight into that class. Each row has **Edit** (opens the student's passport) and **Leaves**
-- **Classes** — class cards with teacher, schedule, and roster size. **Enrol** adds a new student to that class, **Edit** opens the class's file, and the eye opens the class in the School tab. The **Open a new class** card starts a new one
+- **Students** — a cabinet with one drawer for each class, and **Waiting** on top (its **Seat them** button opens placement). Press a drawer to see its students. Each class drawer has **Enrol**, which adds a new student straight into that class. Each row has **Edit** (opens the student's passport) and **Leaves**; press the student's name for the **student card**
+- **Classes** — class cards with teacher, schedule, and roster size. **Enrol** adds a new student to that class, **Edit** opens the class's file, and **View** opens the class in the School tab
 - **Former students** — everyone who has left, with reason chips to filter (**All**, **Moved away**, **Graduated**, **Other reason**)
+
+The **student card** answers "What do you need?": **Student record**, **Office notes**, **Family login**, **Move to another class**, **See their class**, and, set apart at the bottom, **Leaves the school**. It is the same card the search at the top opens.
 
 Typing in a search only changes the results; the rest of the page stays still.
 
@@ -57,24 +62,25 @@ The **class teacher** owns the student, exactly as if they had tapped **New Stud
 
 ### Open and edit classes
 
-**Open a new class** (the first desk, or the dashed card in the Classes lane) opens the class desk, a step-by-step wizard (not the teacher’s Add New Class window):
+**Open a new class** (the first button) opens the class desk, a step-by-step wizard (not the teacher’s Add New Class window):
 
 1. Chip tracker (**Teacher**, **Name**, **League**, **Schedule**, **Review**; finished chips jump back). Pick the teacher, then name + logo, **Quest League** chips, schedule days and times, review, create. The teacher owns the class in their Teacher App
 2. Once the class is open, two next steps sit side by side: **Enrol its students** (opens the student desk on the new class) and **Open another class** (keeps the same teacher picked)
 
 **Edit** on a class card opens the class's file: **Enrol a new student here** on top, then the class's **Students**, each with **Edit** (the student record), **Notes** (office notes), **Move** (to another class; stars, gold, guild and notes go with them), **Waiting list** (asks first, then they wait in Student placement; Undo puts them back) and **Leaves** (left the school). Closing any of these comes back to the class file. Then **Teacher** (including moving the class to another teacher), **Name and emblem**, **Quest League**, and **Lesson days and times**. **Save class** or **Cancel** returns to the list. Empty classes can be removed.
 
-The School tab does **not** create or edit classes. Use the Classes lane for that, or **Open class desk** from a class view.
+The School tab does **not** create or edit classes. Use the Classes lane for that, or **Edit class** from a class view.
 
 ### Place returning students
 
-**Seat returning students** opens a three-step placement wizard (not a dropdown of class names):
+**Seat returning** opens one window with two sides (not a dropdown of class names):
 
-1. **Gather** — group by **Previous class** (default), **League**, or **A–Z**. Search by name, old class, league, or teacher. Tap a last-year group to take everyone forward. In A–Z, tick individual heroes, or use **Select all** / **Unselect all** for everyone currently on the list (respects search). Each card can show a suggested class.
-2. **New class** — choose this year’s class from tiles (logo, teacher, league chip, how many already seated). The best match is highlighted using last year’s league: natural next league first, then the same teacher, then the smaller roster. If no classes exist yet, open one from here.
-3. **Review** — avatars, previous class, league chips, and guild emblems with house names. Uncheck anyone who should wait, or use **Select all** / **Unselect all**. **Seat** the rest. **Leaves school** opens the same leaving dialog as the Students lane.
+1. **Who is coming back?** — group by last year's class (the first choice), league, or A–Z. Search by name, old class, league, or teacher. Tick a group to take everyone forward, or open it for the names and tick only some. In A–Z, **Select all** / **Unselect all** take everyone on the list (respects search). A student who is not coming back has a leaving button here too.
+2. **Which class this year?** — this year's classes with emblem, teacher, league and how many are already seated. The best match is chosen for you using last year's league: natural next league first, then the same teacher, then the smaller roster. Pick another if you prefer. If no classes exist yet, open one from here.
 
-The wizard stays open until everyone is seated or you tap **Done**. Every hero keeps the guild they already have. Teachers can still place returning students from **Student setup** on their own class roster.
+The blue button says exactly what will happen, for example **Seat 5 students in Blue Comets**. On a phone you see one side at a time, with a button that turns to the other.
+
+The window stays open until everyone is seated or you close it. Every hero keeps the guild they already have. Teachers can still place returning students from **Student setup** on their own class roster.
 
 ### When a student leaves
 
@@ -108,19 +114,19 @@ Portraits, the skill tree, hero ceremonies, certificates, and the teacher's chro
 
 ## Admin → Family Logins (Pro and Elite)
 
-The office **key cabinet**: every enrolled student hangs a key tag, grouped in one drawer per class. A green tag means the family **can sign in**, a grey one is **switched off**, a dashed one has **no login yet**. The top shows how many families can sign in, with a search (student, username or class) and filters: **Everyone**, **No login yet**, **Can sign in**, **Switched off**.
+The office **key cabinet**: one drawer for each class, and in it a line for each student that says **Can sign in**, **Switched off** or **No login yet**. The top shows how many families can sign in, with a search (student, username or class) and filters: **Everyone**, **No login yet**, **Can sign in**, **Switched off**.
 
-- **Tap a tag** with no login to create one. A username is suggested from the child's name (Greek names are written in Latin letters, e.g. *maria.p*) and an easy password such as *sunny-otter-47*; the dice makes a new one. Brothers and sisters each get their own login.
-- **Tap a tag** that has a login to give a **new password**, change the **username**, **Switch off** the login, or **Delete** it. A switched-off login comes back with **Switch back on** and a new password.
+- Press a student with **no login** to create one. A username is suggested from the child's name (Greek names are written in Latin letters, e.g. *maria.p*) and an easy password such as *sunny-otter-47*; the dice makes a new one. Brothers and sisters each get their own login.
+- Press a student who has a login to give a **new password**, change the **username**, **Switch off** the login, or **Delete** it. A switched-off login comes back with **Switch back on** and a new password.
 - **Create N missing** on a class drawer makes logins for every student in that class who has none, in one go.
-- After saving, the dialog shows the details once, with **Copy** and **Print slip(s)**: each slip has the username, password and the sign-in QR, two to an A4 page. Passwords are not shown again after you close it.
+- After saving, the dialog shows the details once, with **Copy** and **Print slip(s)**: each slip has the username, password and the sign-in QR, two to an A4 page. You can print a slip again later from the same place.
 - **Parent sign-in QR**: **Print poster** gives an A4 poster for the notice board; **Copy link** copies the address that opens the Parent sign-in.
 
 Teachers keep their own **Family Access** sheet for their students; both work on the same logins.
 
 ## Admin → School Year
 
-This is how the **school year** is opened, run, and closed. A wall-calendar cover shows the year and a status stamp. Under it, a **Students & classes** roll call (students, classes, waiting for a class, former students) links to Students & Classes. Modes you will meet:
+This is how the **school year** is opened, run, and closed. The top shows the year, a status stamp, and a road with a lantern at today, from the opening day to the last day. Under it, four counts (students, classes, waiting for a class, former students) link to Students & Classes. Modes you will meet:
 
 - **Not started yet** — opening day; last day
 - **Between years** — opening day; **Open school year**
@@ -128,11 +134,11 @@ This is how the **school year** is opened, run, and closed. A wall-calendar cove
 
 ### School calendar — opening day and last day
 
-Two **School calendar** cards, each with a calendar leaf, carry the year's dates. **Opening day** is the first day of lessons: **no date before it counts as a class day**, so a school that starts on 18 September shows no lessons on 1–17 September in the attendance register, the Quest Calendar, or anywhere else that counts class days. It is the same value teachers see as the year's start date. Leave it at 1 September if lessons really do begin with the month. **Last day of the school year** is the close date (see *Finish the school year*). Between years only the opening day card is shown.
+Two calendar leaves carry the year's dates. **Opening day** is the first day of lessons: **no date before it counts as a class day**, so a school that starts on 18 September shows no lessons on 1–17 September in the attendance register, the Quest Calendar, or anywhere else that counts class days. It is the same value teachers see as the year's start date. Leave it at 1 September if lessons really do begin with the month. **Last day of the school year** is the close date (see *Finish the school year*). Between years only the opening day card is shown.
 
 ### Finish the school year
 
-Three numbered steps: **Set the last school day**, **Check readiness** (opens a preview), then type the confirmation phrase and **Finish school year**. The button stays locked until the last school day arrives. Finishing the year saves it as a closed year, archives that year’s Gold, keeps every guild membership, keeps that year’s Fortune Ledger with it, resets live progress (stars, Gold, Golden Legend and this year’s Prodigy counts), and moves returning students into placement. The Treasury starts at 0 in the new year. The old year’s Gold, crowns and Wheel history stay in that year and do not affect the new year’s Market, Hall of Heroes, Hall of Prodigies or Fortune Ledger.
+At the bottom, on a dark red card because it happens once a year and cannot be undone. Three numbered steps: **Set the last school day**, **Check readiness** (shows what will happen and what still needs a look; nothing changes yet), then type the confirmation phrase and **Finish school year**. The button stays locked until the last school day arrives. Finishing the year saves it as a closed year, archives that year’s Gold, keeps every guild membership, keeps that year’s Fortune Ledger with it, resets live progress (stars, Gold, Golden Legend and this year’s Prodigy counts), and moves returning students into placement. The Treasury starts at 0 in the new year. The old year’s Gold, crowns and Wheel history stay in that year and do not affect the new year’s Market, Hall of Heroes, Hall of Prodigies or Fortune Ledger.
 
 Finishing a year **archives** it, so wait until the grades, reports and certificates the school still needs are done. If something is missed, emergency printing tools exist outside this guidebook; they are for recovery, not for daily use.
 
@@ -140,16 +146,16 @@ Guild Crowns, Hero Path progress and Familiars belong to one school year at a ti
 
 ## Admin → School Details
 
-Index cards, one job each:
+Three pages: **School**, **Holidays and breaks**, **Account and plan**.
 
 - School **name**
 - **Weather location** (Greek cities) — drives teacher Home and Projector skies
 - **Your account** — a staff badge showing who is signed in
-- **Greek school calendar** — the built-in days off for frontistiria (28 October, 17 November, Christmas 24 December to 7 January, Epiphany, Clean Monday, 25 March, two weeks of Easter, 1 May, Holy Spirit Monday, the town's patron saint). Set each day to **No lessons**, **Lessons on** or **Hide**, and use **Open the school on a holiday** for a single date
-- **Holidays and breaks** (name, start, end, theme: Christmas/Winter, Easter/Spring, generic) — your own breaks, added to the built-in calendar (a break replaces a built-in day it covers). They shade every teacher calendar and **lower Team Quest goals**
-- **Secretary credentials**
+- **Holidays and breaks** → **Greek school calendar** — the built-in days off for frontistiria (28 October, 17 November, Christmas 24 December to 7 January, Epiphany, Clean Monday, 25 March, two weeks of Easter, 1 May, Holy Spirit Monday, the town's patron saint). Set each day to **No lessons**, **Lessons on** or **Hide**, and use **Open the school on a holiday** for a single date
+- **Holidays and breaks** → **Your own breaks** (name, first day off, last day off, look) — your own breaks, added to the built-in calendar (a break replaces a built-in day it covers). They shade every teacher calendar and **lower Team Quest goals**
+- **Update sign-in details** — the Secretary's username and password
 - **Plan and billing** (**View plan and billing**; see the Plans chapter)
-- **Helpful shortcuts**: refresh family information, view all grades, answer families, Students & Classes
+- **Refresh family information** — use it if a family sees something old
 
 Teachers’ **My Planning** only sets a class finale date. **You** own the breaks.
 

@@ -40,7 +40,8 @@ function makeStory() {
 const story = makeStory();
 window.__story = story;
 const banner = () => showPortalBanner(story, classData).then((how) => { window.__bannerDone = how; });
-const open = () => openPortalStory(story, { onPortal: () => console.log('portal'), onGuardian: () => console.log('guardian') });
+const say = (place) => (leave) => { leave(); console.log(place); };
+const open = () => openPortalStory(story, { ways: { map: say('map'), portal: say('portal'), guardian: say('guardian') } });
 document.getElementById('pv-banner').onclick = banner;
 document.getElementById('pv-story').onclick = open;
 document.getElementById('pv-sound').onclick = async () => {

@@ -124,3 +124,8 @@
     align-items: center;
     gap: 6px;
 }
+
+/* The page a class's arrival led to: a warm light passes over it once. */
+.mj-page.is-found::after { content: ''; position: absolute; inset: -4px; border-radius: 22px; box-shadow: 0 0 0 3px #f7c548, 0 0 26px rgba(247, 181, 44, 0.75); pointer-events: none; animation: mj-found 2.6s 0.5s ease-out both; }
+@keyframes mj-found { 0% { opacity: 0; } 20%, 55% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mj-page.is-found::after { animation: none; opacity: 1; } }

@@ -311,7 +311,7 @@ function journalButtonHtml() {
 }
 
 /** The Map Journal replaces the month's sheets while it is open. */
-async function showJournal() {
+async function showJournal(classId = '') {
     const contentEl = document.getElementById('league-archive-content');
     if (!contentEl) return;
     const token = ++archiveToken;
@@ -319,6 +319,9 @@ async function showJournal() {
         const { renderMapJournalHtml } = await import('./mapJournal.js');
         if (token !== archiveToken || !view.journal) return;
         contentEl.innerHTML = renderMapJournalHtml({ league: view.league, query: view.query });
+        contentEl.scrollTop = 0;
+        const page = classId && [...contentEl.querySelectorAll('[data-mj-class]')].find((el) => el.dataset.mjClass === classId);
+        if (page) { page.classList.add('is-found'); page.scrollIntoView({ block: 'center' }); }
     } catch (error) {
         console.error('Map Journal render error:', error);
         if (token === archiveToken) contentEl.innerHTML = emptyHtml('fa-triangle-exclamation', 'The Map Journal couldn’t open', 'Please try again.', 'error');
@@ -823,8 +826,11 @@ function showYearEmpty() {
     }
 }
 
-/** Opens the League Archive on the latest closed month. `league` preselects a league (else the header's league, else all). */
-export function openLeagueArchive({ league = null } = {}) {
+/**
+ * Opens the League Archive on the latest closed month. `league` preselects a league (else the header's
+ * league, else all). `journal` opens it on the Map Journal, at the page of `classId`.
+ */
+export function openLeagueArchive({ league = null, journal = false, classId = '' } = {}) {
     bindOnce();
     monthCache.clear();
     questHistoryRows = null;
@@ -839,6 +845,13 @@ export function openLeagueArchive({ league = null } = {}) {
     const months = listChartedMonths();
     showAnimatedModal(MODAL_ID);
 
+    if (journal) {
+        view.monthKey = months.at(-1) || '';
+        view.journal = true;
+        updateTitles();
+        refreshControls();
+        return showJournal(classId);
+    }
     if (!months.length) {
         view.monthKey = '';
         updateTitles();

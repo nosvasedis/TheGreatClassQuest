@@ -4,8 +4,9 @@
 // the stars landing on their days once they are loaded. Nothing here ever makes the teacher wait
 // behind a splash: the month is drawn at once from what the app already knows.
 // Styles for the whole tab: styles/quest_almanac.css.
+import '../../styles/month_scene.css';
 import '../../styles/quest_almanac.css';
-import { monthSceneSvg, SCENE_DRIFT } from '../../features/calendarScene.mjs';
+import { monthSceneHtml, SCENE_DRIFT } from '../../features/calendarScene.mjs';
 import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { bendFrames, monthsBetween, shadeSpan, skimPause, SKIM_MS, TURN_MS } from '../../features/calendarTurn.mjs';
 
@@ -192,7 +193,7 @@ export function landAlmanacStars(grid, wait = 0) {
 }
 
 /** Draws the month's picture (only when it changed); the old one melts into it. */
-export function paintAlmanac({ year, month, today = new Date(), phone = false }) {
+export function paintAlmanac({ year, month, today = new Date() }) {
     const frame = document.getElementById('qa-picture');
     if (!pageOf() || !frame) return;
     const isNow = today.getFullYear() === year && today.getMonth() === month;
@@ -201,8 +202,7 @@ export function paintAlmanac({ year, month, today = new Date(), phone = false })
     if (frame.dataset.stamp === stamp) return;
     const days = new Date(year, month + 1, 0).getDate();
     const before = frame.querySelector('.qa-scene:not(.is-leaving)');
-    frame.innerHTML = monthSceneSvg(month, { progress: isNow ? (today.getDate() - 1) / (days - 1) : 0.5 });
-    if (phone) frame.firstElementChild.setAttribute('preserveAspectRatio', 'xMinYMax slice'); // the left end holds the month's own things
+    frame.innerHTML = monthSceneHtml(month, { progress: isNow ? (today.getDate() - 1) / (days - 1) : 0.5 });
     const drift = SCENE_DRIFT[frame.firstElementChild.dataset.look];
     if (drift) {
         const count = detectLowPowerTier() ? 5 : 11;

@@ -6,6 +6,7 @@ import { escapeHtml as esc } from '../utils/html.mjs';
 import { formatCount } from './homeSchoolFacts.mjs';
 import { charmHtml } from './homeCharms.mjs';
 import { classLogoHtml } from '../ui/classLogoRender.js';
+import { dayCharmHtml } from '../ui/dayCharms.mjs';
 
 const STEP_CHARM = { now: 'lantern', next: 'hourglass', tell: 'quill', done: 'crown', rest: 'cottage', before: 'hourglass', roll: 'lantern', stars: 'star' };
 
@@ -111,7 +112,7 @@ function garlandHtml(items, now) {
     return `<div class="hv-garland" aria-hidden="true"><svg viewBox="0 0 200 40" preserveAspectRatio="none"><path d="M0 4Q50 40 100 4Q150 40 200 4" pathLength="1"/></svg>${Array.from({ length: LANTERNS }, (_, d) => {
         const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 12);
         const what = lit.get(d);
-        return `<span class="hv-lamp${what ? ' is-lit' : ''}${d === 0 ? ' is-today' : ''}" style="--x:${((d + 0.5) / LANTERNS * 100).toFixed(2)}%;--sag:${sag(d).toFixed(3)};--i:${d}"><i>${what ? esc(what.icon || '✨') : ''}</i><small>${day.toLocaleDateString('en-GB', { weekday: 'narrow' })}<b>${day.getDate()}</b></small></span>`;
+        return `<span class="hv-lamp${what ? ' is-lit' : ''}${d === 0 ? ' is-today' : ''}" style="--x:${((d + 0.5) / LANTERNS * 100).toFixed(2)}%;--sag:${sag(d).toFixed(3)};--i:${d}"><i>${what ? dayCharmHtml(what.icon || '✨') : ''}</i><small>${day.toLocaleDateString('en-GB', { weekday: 'narrow' })}<b>${day.getDate()}</b></small></span>`;
     }).join('')}</div>`;
 }
 
@@ -120,7 +121,7 @@ export function soonCardHtml(items, now = new Date()) {
     return `<section class="hv-card hv-card--soon"><div class="hv-card__scene hv-card__scene--dusk">${garlandHtml(items, now)}</div>${ribbonTitle('lantern', 'Coming soon')}<div class="hv-card__body">${items.length
         ? `<ul class="hv-soon">${items.map((x) => {
             const day = new Date(now.getTime() + Math.max(0, x.inDays) * DAY_MS);
-            return `<li${x.inDays <= 0 ? ' class="is-today"' : ''}><span class="hv-soon__leaf" aria-hidden="true"><small>${day.toLocaleDateString('en-GB', { month: 'short' })}</small><b>${day.getDate()}</b></span><span class="hv-soon__name">${esc(x.title)}${x.detail ? `<small>${esc(x.detail)}</small>` : ''}</span><span class="hv-soon__when">${esc(x.when)}</span><span class="hv-soon__icon" aria-hidden="true">${esc(x.icon || '✨')}</span></li>`;
+            return `<li${x.inDays <= 0 ? ' class="is-today"' : ''}><span class="hv-soon__leaf" aria-hidden="true"><small>${day.toLocaleDateString('en-GB', { month: 'short' })}</small><b>${day.getDate()}</b></span><span class="hv-soon__name">${esc(x.title)}${x.detail ? `<small>${esc(x.detail)}</small>` : ''}</span><span class="hv-soon__when">${esc(x.when)}</span><span class="hv-soon__icon" aria-hidden="true">${dayCharmHtml(x.icon || '✨')}</span></li>`;
         }).join('')}</ul>`
         : '<p class="hv-card__quiet">Two calm weeks ahead. Nothing on the calendar yet.</p>'}</div></section>`;
 }
@@ -134,7 +135,7 @@ export function allLessonsHtml(rows, mineIds) {
 /** The few words of a special day or a day without lessons; its name hangs over the village (homeVillage.mjs#buntingHtml). */
 export function dayTaleHtml(day) {
     if (!day || !(day.words || day.next)) return '';
-    return `<div class="hv-tale" data-morph-key="tale"><span class="hv-tale__icon" aria-hidden="true">${esc(day.icon)}</span><p>${esc(day.words)}${day.next ? ` <span class="hv-tale__next">${esc(day.next.label)}: <b>${esc(day.next.when)}</b></span>` : ''}</p></div>`;
+    return `<div class="hv-tale" data-morph-key="tale"><span class="hv-tale__icon" aria-hidden="true">${dayCharmHtml(day.icon)}</span><p>${esc(day.words)}${day.next ? ` <span class="hv-tale__next">${esc(day.next.label)}: <b>${esc(day.next.when)}</b></span>` : ''}</p></div>`;
 }
 
 /** Award Stars among a class's tools. */

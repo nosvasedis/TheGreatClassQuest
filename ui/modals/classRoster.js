@@ -22,6 +22,7 @@ import {
     filterRosterHeroes,
     sortRosterHeroes
 } from '../../features/classRosterCore.mjs';
+import { charmPicture } from '../dayCharms.mjs';
 
 const MODAL_ID = 'class-roster-modal';
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -177,8 +178,8 @@ function renderHeroCard(hero, ctx) {
     const rising = ctx.risingStar?.id === hero.id ? (ctx.risingStar.monthName ? `${ctx.risingStar.monthName}'s Rising Star` : 'Rising Star') : '';
     const honours = [
         hero.isHero && ['fa-crown', 'Latest Hero of the Day'], rising && ['fa-meteor', rising],
-        hero.isBirthday && ['fa-cake-candles', 'Birthday today'], hero.isNameday && ['fa-gift', 'Name day today']
-    ].filter(Boolean).slice(0, 2).map(([icon, words]) => `<i class="fas ${icon}" title="${escapeHtml(words)}"></i>`).join('');
+        hero.isBirthday && ['cake', 'Birthday today'], hero.isNameday && ['balloon', 'Name day today']
+    ].filter(Boolean).slice(0, 2).map(([icon, words]) => (icon.startsWith('fa-') ? `<i class="fas ${icon}" title="${escapeHtml(words)}"></i>` : `<i title="${escapeHtml(words)}">${charmPicture(icon)}</i>`)).join('');
     // Little ones are never ranked; for the others the month's first three wear a medal.
     const medal = !ctx.gentle && hero.rank && hero.rank <= 3 ? `<span class="cw-medal" data-place="${hero.rank}" title="Place ${hero.rank} this month">${hero.rank}</span>` : '';
     return `

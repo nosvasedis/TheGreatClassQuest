@@ -5,6 +5,8 @@ import { quietly } from '../../utils/runtimeMetrics.js';
 import * as state from '../../state.js';
 import { escapeHtml } from '../../features/roles/shared.js';
 import { raidDayOf, raidsInMonth, raidOn, raidOutcome, RAID_LENGTH_DAYS, RAID_HERALD_DAYS, daysBetween } from '../../features/realmRaidCore.mjs';
+import { dayTipHtml } from '../dayTip.mjs';
+import { charmPicture, dayCharmHtml } from '../dayCharms.mjs';
 import '../../styles/realm_raid_calendar.css';
 
 export function raidCalendarOptions() {
@@ -30,7 +32,7 @@ export function raidRibbonHtml(raidDay) {
     const { raid, dayNumber, first, last } = raidDay;
     const label = first ? `${raid.season.name.replace(/^The /, '')} · turn 1` : last ? `Final turn!` : `Raid · turn ${dayNumber}`;
     return `<button type="button" class="qc-day__raid" data-raid-open="${escapeHtml(raid.raidId)}" title="${escapeHtml(`${raid.season.name}: turn ${dayNumber} of ${RAID_LENGTH_DAYS}. Every star any class earns hits the boss. Click to open the battle.`)}" aria-label="${escapeHtml(`${raid.season.name}, turn ${dayNumber} of ${RAID_LENGTH_DAYS}. Open the Raid Hall`)}">
-        <span class="qc-day__raid-icon" aria-hidden="true">${escapeHtml(raid.season.emoji)}</span><span class="qc-day__raid-name">${escapeHtml(label)}</span><span class="qc-day__raid-sw" aria-hidden="true">⚔️</span>
+        <span class="qc-day__raid-icon" aria-hidden="true">${dayCharmHtml(raid.season.emoji)}</span><span class="qc-day__raid-name">${escapeHtml(label)}</span><span class="qc-day__raid-sw" aria-hidden="true">${charmPicture('swords')}</span>
     </button>`;
 }
 
@@ -54,19 +56,11 @@ export function raidChipsHtml(year, month) {
         return `<li class="qc-raid-chip qc-raid-chip--${escapeHtml(raid.season.id)} is-${escapeHtml(look.tone)}">
             <button type="button" class="qc-raid-chip__btn" data-raid-open="${escapeHtml(raid.raidId)}" aria-label="${escapeHtml(`${raid.season.name}, ${range}: ${look.word}. Open the Raid Hall`)}">
                 <span class="qc-raid-chip__date"><b>${escapeHtml(String(raid.start.getDate()))}–${escapeHtml(String(raid.end.getDate()))}</b><small>${escapeHtml(raid.end.toLocaleDateString('en-GB', { month: 'short' }))}</small></span>
-                <span class="qc-raid-chip__icon" aria-hidden="true">${escapeHtml(raid.season.emoji)}</span>
+                <span class="qc-raid-chip__icon" aria-hidden="true">${dayCharmHtml(raid.season.emoji)}</span>
                 <span class="qc-raid-chip__name">Realm Raid · ${escapeHtml(raid.season.name.replace(/^The /, ''))}</span>
                 <span class="qc-raid-chip__tag">${look.tone === 'live' ? '<span class="qc-raid-chip__pulse" aria-hidden="true"></span>' : ''}${escapeHtml(look.word)}</span>
             </button>
-            <span class="qc-special-tip qc-raid-tip" role="tooltip">
-                <span class="qc-special-tip__icon" aria-hidden="true">🛡️</span>
-                <span class="qc-special-tip__body">
-                    <strong>${escapeHtml(raid.season.title)}</strong>
-                    <span class="qc-special-tip__when"><i class="fas fa-calendar-day" aria-hidden="true"></i> ${escapeHtml(range)} · ${RAID_LENGTH_DAYS} days</span>
-                    <span class="qc-special-tip__blurb">${escapeHtml(blurb)}</span>
-                    <span class="qc-special-tip__hint">Click to open the Raid Hall</span>
-                </span>
-            </span>
+            ${dayTipHtml({ picture: dayCharmHtml(raid.season.emoji), title: raid.season.title, when: `${range} · ${RAID_LENGTH_DAYS} days`, blurb, hint: 'Press to open the Raid Hall', extraClass: 'qc-raid-tip' })}
         </li>`;
     }).join('');
 }
@@ -92,7 +86,7 @@ export function raidDayBannerHtml(date, { compact = false } = {}) {
         line = `${soon.season.guardian} arrives ${gap === 1 ? 'tomorrow' : `in ${gap} days`}. Raid week: ${soon.start.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} to ${soon.end.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}.`;
     }
     return `<button type="button" class="qc-raid-banner qc-raid-banner--${escapeHtml(raid.season.id)}${raidDay ? '' : ' is-herald'}${compact ? ' is-compact' : ''}" data-raid-open="${escapeHtml(raid.raidId)}">
-        <span class="qc-raid-banner__icon" aria-hidden="true">${escapeHtml(raid.season.emoji)}</span>
+        <span class="qc-raid-banner__icon" aria-hidden="true">${dayCharmHtml(raid.season.emoji)}</span>
         <span class="qc-raid-banner__body">
             <span class="qc-raid-banner__kicker">Realm Raid · ${escapeHtml(raid.season.name.replace(/^The /, ''))}</span>
             <span class="qc-raid-banner__line">${escapeHtml(line)}</span>

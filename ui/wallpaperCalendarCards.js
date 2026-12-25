@@ -9,6 +9,7 @@ import * as utils from '../utils.js';
 import { escapeCardText as esc } from './wallpaperDeck.mjs';
 import { addDaysIso, daysBetweenIso, describeSchoolDay, findClosureRange, toIsoDay, upcomingSchoolDays } from '../utils/schoolCalendar.mjs';
 import { GOLD_COIN_HTML } from '../utils/goldCoin.js';
+import { charmPicture, dayCharmHtml } from './dayCharms.mjs';
 
 export const CALENDAR_CARD_TYPES = Object.freeze(['holiday', 'pre_holiday_hype', 'post_holiday_welcome', 'special_day', 'next_lesson']);
 
@@ -72,9 +73,9 @@ function holidayCard(now = new Date()) {
     if (!next) return null;
     const look = closureLook(next.range);
     return {
-        sigil: look.icon,
+        sigil: dayCharmHtml(look.icon),
         title: next.ongoing ? 'No lessons today' : (look.single ? 'Next holiday' : 'Next school break'),
-        html: `<div class="qc-festival"><span class="qc-festival__emoji">${esc(look.icon)}</span></div>
+        html: `<div class="qc-festival"><span class="qc-festival__emoji">${dayCharmHtml(look.icon)}</span></div>
             <p class="sc-big">${esc(look.name)}</p>
             <p class="sc-sub">${esc(rangeLabel(next.range))}${look.single ? '' : ` · ${look.days} days`}</p>
             ${next.ongoing ? '' : `<div class="sc-chips sc-chips--big"><span class="sc-chip">${next.inDays === 1 ? 'Tomorrow!' : `in ${next.inDays} days`}</span></div>`}
@@ -93,9 +94,9 @@ function preHolidayHype(now = new Date()) {
         if (wd !== 0 && wd !== 6) lessonsLeft += 1;
     }
     return {
-        sigil: '🎊',
+        sigil: charmPicture('popper'),
         title: 'Holiday countdown',
-        html: `<div class="qc-festival"><span class="qc-festival__emoji">${esc(look.icon)}</span></div>
+        html: `<div class="qc-festival"><span class="qc-festival__emoji">${dayCharmHtml(look.icon)}</span></div>
             <p class="sc-big sc-big--xl"><b>${next.inDays}</b></p>
             <p class="sc-big sc-big--sm">${next.inDays === 1 ? 'day' : 'days'} until ${esc(look.name)}!</p>
             <p class="sc-sub">${lessonsLeft === 0 ? 'Today is the last school day before it!' : `${lessonsLeft} more school ${lessonsLeft === 1 ? 'day' : 'days'} after today`}</p>`
@@ -106,11 +107,11 @@ function postHolidayWelcome(now = new Date()) {
     const edge = describeSchoolDay(todayIso(now)).breakEdge;
     const look = edge?.edge === 'back-from' ? closureLook(edge.range) : null;
     return {
-        sigil: '🎒',
+        sigil: charmPicture('satchel'),
         title: 'Welcome back!',
-        html: `<div class="qc-festival"><span class="qc-festival__emoji">🎒</span></div>
+        html: `<div class="qc-festival"><span class="qc-festival__emoji">${charmPicture('satchel')}</span></div>
             <p class="sc-big sc-big--sm">Great to see you again!</p>
-            <p class="sc-sub">${look ? `${esc(look.icon)} We're back from the ${esc(look.name.replace(/^the\s+/i, ''))}.` : 'The quest missed its heroes.'}</p>
+            <p class="sc-sub">${look ? `${dayCharmHtml(look.icon)} We're back from the ${esc(look.name.replace(/^the\s+/i, ''))}.` : 'The quest missed its heroes.'}</p>
             <p class="sc-text">Ready for new adventures? Every star today counts for this month's quest!</p>`
     };
 }
@@ -137,16 +138,16 @@ async function specialDay(classId, now = new Date()) {
     const colors = Array.isArray(special?.colors) ? special.colors : null;
     const style = colors ? ` style="--sd-a:${esc(colors[0])};--sd-b:${esc(colors[1])};--sd-ink:${esc(colors[2])}"` : '';
     const chest = treasure && isToday
-        ? `<div class="qc-prize"><span class="qc-prize__icon">${treasure.opened ? GOLD_COIN_HTML : '🧰'}</span><span>
+        ? `<div class="qc-prize"><span class="qc-prize__icon">${treasure.opened ? GOLD_COIN_HTML : charmPicture('chest')}</span><span>
                 <small>${treasure.opened ? 'Day Treasure opened' : 'Day Treasure waiting'}</small>
                 <b>${esc(treasure.name)}${treasure.opened && treasure.total ? ` · ${treasure.total} Gold found` : ''}</b>
             </span></div>`
         : '';
     return {
-        sigil: special?.icon || '🎁',
+        sigil: dayCharmHtml(special?.icon || '🎁', { key: special?.key }),
         title: isToday ? 'Today is a special day' : 'A special day is coming',
         html: `<div class="qc-special"${style}>
-                <span class="qc-festival__emoji">${esc(special?.icon || '🎁')}</span>
+                <span class="qc-festival__emoji">${dayCharmHtml(special?.icon || '🎁', { key: special?.key })}</span>
                 <p class="sc-big">${esc(special?.name || 'A treasure day!')}</p>
                 ${isToday ? '' : `<p class="sc-sub">${esc(dayLabel(soon.iso, { weekday: 'long', day: 'numeric', month: 'long' }))} · ${inDays === 1 ? 'tomorrow' : `in ${inDays} days`}</p>`}
             </div>
@@ -178,12 +179,12 @@ function nextLesson(classId, now = new Date()) {
     const special = describeSchoolDay(iso).headline;
     const time = cls.timeStart || '';
     return {
-        sigil: '📅',
+        sigil: charmPicture('calendar'),
         title: 'Our next adventure',
         html: `<p class="sc-big">${esc(date.toLocaleDateString('en-GB', { weekday: 'long' }))}</p>
             <p class="sc-sub">${esc(date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }))}${time ? ` · ${esc(time)}` : ''} · ${inDays === 1 ? 'tomorrow' : `in ${inDays} days`}</p>
-            ${gap ? `<p class="sc-text">${esc(gap.icon)} After ${esc(gap.name)}. Rest well, heroes!</p>` : ''}
-            ${special && !special.closed ? `<div class="sc-chips"><span class="sc-chip">${esc(special.icon)} ${esc(special.name)}</span></div>` : ''}`
+            ${gap ? `<p class="sc-text">${dayCharmHtml(gap.icon)} After ${esc(gap.name)}. Rest well, heroes!</p>` : ''}
+            ${special && !special.closed ? `<div class="sc-chips"><span class="sc-chip">${dayCharmHtml(special.icon, { key: special.key })} ${esc(special.name)}</span></div>` : ''}`
     };
 }
 

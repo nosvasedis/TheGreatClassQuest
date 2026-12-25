@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { isoOf, parseIso, sameDayInMonth, monthWeeks, relativeWords, inRange, nearestLesson, quickPicks } from '../features/questDateCore.mjs';
 import { trialKeyAction, UNMARKABLE_VALUE, trialRowValue } from '../features/trialLogCore.mjs';
 import { owlSvg } from '../features/scholarStudyArt.mjs';
-import { monthSceneSvg } from '../features/calendarScene.mjs';
+import { monthSceneHtml } from '../features/calendarScene.mjs';
 
 const day = (iso) => parseIso(iso);
 const monAndWed = (d) => [1, 3].includes(d.getDay());
@@ -74,8 +74,8 @@ test('the owl brings a letter or sleeps, but never both', () => {
 
 test('every month has a night picture of the same land, without numbers gone wrong', () => {
     for (let m = 0; m < 12; m += 1) {
-        const dayPicture = monthSceneSvg(m);
-        const night = monthSceneSvg(m, { night: true, progress: 7 });
+        const dayPicture = monthSceneHtml(m);
+        const night = monthSceneHtml(m, { night: true, progress: 7 });
         assert.match(night, /qa-scene--night/);
         assert.doesNotMatch(dayPicture, /qa-scene--night/);
         assert.doesNotMatch(night + dayPicture, /NaN|undefined/);

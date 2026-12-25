@@ -11,10 +11,11 @@ import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { playSound } from '../../audio.js';
 import '../../styles/market_parcel.css';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
+import { marketIcon } from '../../features/marketIcons.mjs';
 
 const AUTO_CLOSE_MS = 12000; // time for the class to see it and read the receipt
 const REVEAL_MS = 1500; // when the ware has risen and the receipt is out
-const USE_IDLE_HTML = '<i class="fas fa-bolt" aria-hidden="true"></i><span>Use it now</span>';
+const USE_IDLE_HTML = `${marketIcon('bolt')}<span>Use it now</span>`;
 
 let active = null; // { close } of the parcel on screen
 
@@ -55,7 +56,7 @@ function parcelMarkup({ kind, itemName, itemDescription, itemVisualHtml, finalPr
                     <span class="mmp-twine mmp-twine--h"></span>
                     <span class="mmp-parcel__tag">For ${escapeHtml(studentName.split(' ')[0] || studentName)}</span>
                 </div>
-                <span class="mmp-seal"><span>✦</span></span>
+                <span class="mmp-seal">${marketIcon('spinner')}</span>
             </div>
             <div class="mmp-cloth"></div>
         </div>
@@ -82,7 +83,7 @@ function parcelMarkup({ kind, itemName, itemDescription, itemVisualHtml, finalPr
 
         <div class="mmp-actions">
             <button type="button" class="gcq-btn mmp-btn--use hidden" data-mmp-use>${USE_IDLE_HTML}</button>
-            <button type="button" class="gcq-btn gcq-btn--gold mmp-btn--done" data-mmp-close><i class="fas fa-check" aria-hidden="true"></i><span>${escapeHtml(cta)}</span></button>
+            <button type="button" class="gcq-btn gcq-btn--gold mmp-btn--done" data-mmp-close>${marketIcon('check')}<span>${escapeHtml(cta)}</span></button>
         </div>
         <div class="mmp-wick" aria-hidden="true"><span class="mmp-wick__burn"></span></div>
     </div>`;
@@ -135,7 +136,7 @@ export function showShopPurchasePopup({
         kind,
         itemName,
         itemDescription: itemDescription || 'A rare artifact for your collection!',
-        itemVisualHtml: itemVisualHtml || '🎁',
+        itemVisualHtml: itemVisualHtml || marketIcon('gift'),
         finalPrice,
         basePrice,
         newGoldBalance,
@@ -278,7 +279,7 @@ export function showShopPurchasePopup({
             clearTimeout(autoCloseTimer);
             overlay.classList.add('is-paused');
             useBtn.disabled = true;
-            useBtn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i><span>Using…</span>';
+            useBtn.innerHTML = `${marketIcon('spinner', { cls: 'is-turning' })}<span>Using…</span>`;
             let used = false;
             try {
                 const result = await handleUseItem(useContext.studentId, useContext.itemIndex);

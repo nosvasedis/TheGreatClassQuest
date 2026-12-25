@@ -45,7 +45,7 @@ function shelfHtml() {
         ? BEFORE.map((item) => renderShopItemCard(item, 'legendary')).join('')
         : LEGENDARY_FAMILIES.map((f) => renderLegendaryRelicCard(f, legendaryFamilyVariants(f.id), formsShot ? picks[f.id] : '')).join('');
     return renderMarketAisle({
-        id: 'legendary', label: 'Artifacts', icon: 'fa-scroll', tone: 'indigo', title: 'Legendary Artifacts',
+        id: 'legendary', label: 'Artifacts', icon: 'scroll', tone: 'indigo', title: 'Legendary Artifacts',
         desc: params.has('before')
             ? 'Evergreen relics with battle-shaping perks. Stock is precious: two legendary buys per student each month.'
             : 'Five relics that change something real in class. Each comes in a few forms: tap a form under the name to choose. Two artifacts per hero each month.',

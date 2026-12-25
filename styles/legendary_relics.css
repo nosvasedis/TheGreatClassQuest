@@ -44,14 +44,14 @@
     border-radius: 0.8rem;
     font-family: var(--gcq-font-display);
     color: var(--mm-ink);
-    background: rgba(160, 106, 60, 0.13);
+    background: rgba(125, 79, 100, 0.1);
     cursor: pointer;
     transition: background-color 0.18s ease, transform 0.12s ease;
 }
 @media (hover: hover) { .mm-relic-form:hover { background: color-mix(in srgb, var(--relic) 22%, #fff8e6); } }
 .mm-relic-form:active { transform: translateY(2px); }
 .mm-relic-form:focus-visible { outline: 3px solid var(--relic); outline-offset: 2px; }
-.mm-relic-form.is-active { background: color-mix(in srgb, var(--relic) 16%, #fffaf0); box-shadow: inset 0 0 0 2.5px var(--relic); }
+.mm-relic-form.is-active { background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--relic) 20%, #fffaf0)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--relic) 62%, #fff), 0 6px 12px -6px color-mix(in srgb, var(--relic) 70%, #2b1830); }
 
 .mm-relic-form__art { display: block; width: 2.5rem; height: 2.5rem; font-size: 1.6rem; line-height: 2.5rem; text-align: center; }
 .mm-relic-form__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.95rem; font-weight: 600; line-height: 1.2; }

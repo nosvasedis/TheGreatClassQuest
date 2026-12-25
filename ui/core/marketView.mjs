@@ -5,7 +5,8 @@ import { buildFamiliarEggSvg, describeFamiliar, getFamiliarPresets } from '../..
 import { CHARM_SET_SIZE, charmFor, charmText, treasureTierLabel } from '../../features/treasureCharmsCore.mjs';
 import { legendaryArtSvg } from '../../features/legendaryArt.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
-import { closedStallSvg, emptyShelfSvg, marketBoardSvg, marketSceneSvg } from '../../features/marketScene.mjs';
+import { closedStallSvg, emptyShelfSvg, marketBoardSvg, marketRoomHtml } from '../../features/marketScene.mjs';
+import { marketIcon } from '../../features/marketIcons.mjs';
 import { monthSprigSvg } from '../../features/questArt/mapTitle.mjs';
 
 /**
@@ -16,10 +17,12 @@ export function dressMarketFront({ date = new Date(), monthLabel = '', collectio
     const sign = document.querySelector('#shop-tab .mm-facade');
     const scene = document.getElementById('shop-scene');
     if (!sign || !scene) return;
+    // The template only marks where an icon goes (data-mk), so the drawings stay out of the first paint.
+    document.querySelectorAll('#shop-tab [data-mk]').forEach((spot) => { spot.outerHTML = marketIcon(spot.dataset.mk); });
     const month = String(date.getMonth());
     if (scene.dataset.month !== month) {
         scene.dataset.month = month;
-        scene.innerHTML = marketSceneSvg({ date });
+        scene.innerHTML = marketRoomHtml({ date });
         if (!sign.querySelector('.qh__board')) sign.insertAdjacentHTML('afterbegin', marketBoardSvg());
         document.getElementById('shop-sign-emblem').innerHTML = monthSprigSvg(date);
         document.getElementById('shop-empty-icon').innerHTML = emptyShelfSvg();
@@ -32,7 +35,7 @@ export function dressMarketFront({ date = new Date(), monthLabel = '', collectio
     write('shop-sign-collection', collection || name);
 }
 
-export { closedStallSvg };
+export { closedStallSvg, marketIcon };
 
 const YOUNG_LEAGUES = ['Pre-Junior', 'Junior A', 'Junior B'];
 
@@ -111,17 +114,17 @@ export function shopBuyBtnClass(isFamiliar, variant) {
 }
 
 export const BUY_BTN_ICONS = {
-    waiting: 'fa-hand-pointer',
-    cta: 'fa-shopping-bag',
-    muted: 'fa-piggy-bank',
-    success: 'fa-check',
-    danger: 'fa-hourglass-half'
+    waiting: 'pick',
+    cta: 'bag',
+    muted: 'jar',
+    success: 'check',
+    danger: 'hourglass'
 };
 
 export function shopBuyBtnInner(variant, label) {
     // A label about Gold ends with the coin, so it reads at a glance.
     const coin = variant === 'cta' || variant === 'muted' ? GOLD_COIN_HTML : '';
-    return `<i class="fas ${BUY_BTN_ICONS[variant] || 'fa-tag'}" aria-hidden="true"></i><span>${escapeShopHtml(label)}</span>${coin}`;
+    return `${marketIcon(BUY_BTN_ICONS[variant] || 'tag')}<span>${escapeShopHtml(label)}</span>${coin}`;
 }
 
 export function shopCopiesLabel(item) {
@@ -222,7 +225,7 @@ export function renderLegendaryRelicCard(family, variants, activeId = '') {
 }
 
 export function renderFamiliarEggCard(fType) {
-    const forms = fType.levelNames.map(n => `<span>${escapeShopHtml(n)}</span>`).join(' <i class="fas fa-caret-right" aria-hidden="true"></i> ');
+    const forms = fType.levelNames.map(n => `<span>${escapeShopHtml(n)}</span>`).join(' <i class="mm-ware__step" aria-hidden="true"></i> ');
     return `
         <article class="shop-item-card shop-item-card--familiar mm-ware mm-ware--familiar" data-kind="familiar" data-item-id="${escapeShopHtml(fType.id)}"
             data-name="${escapeShopHtml(fType.name)}" data-price="${Number(fType.price) || 0}" data-state="waiting"
@@ -246,6 +249,16 @@ export function renderFamiliarEggCard(fType) {
         </article>`;
 }
 
+/** A paper note on a shelf with nothing to sell yet. `busy` turns its star while the Keeper unpacks. */
+export function marketNote({ icon, title, text, button = '', busy = false }) {
+    return `
+                <div class="mm-note${busy ? ' is-busy' : ''}">
+                    <span class="mm-note__icon" aria-hidden="true">${marketIcon(icon)}</span>
+                    <div class="mm-note__words"><p class="mm-note__title">${title}</p><p class="mm-note__text">${text}</p></div>
+                    ${button}
+                </div>`;
+}
+
 export function renderShelf(cardsHtml) {
     return `<div class="mm-shelf-grid">${cardsHtml}</div>`;
 }
@@ -259,7 +272,7 @@ export function renderMarketAisle({ id, label, icon, tone, title, month = '', de
         <section class="mm-aisle mm-aisle--${tone}" data-aisle="${id}" data-label="${escapeShopHtml(label)}" data-icon="${icon}" id="shop-aisle-${id}">
             ${before}
             <header class="mm-aisle__sign">
-                <span class="mm-aisle__sign-icon" aria-hidden="true"><i class="fas ${icon}"></i></span>
+                <span class="mm-aisle__sign-icon" aria-hidden="true">${marketIcon(icon)}</span>
                 <div class="mm-aisle__words">
                     <h3 class="mm-aisle__title">${title}${month ? ` <span class="mm-aisle__month">${escapeShopHtml(month)}</span>` : ''}</h3>
                     <p class="mm-aisle__desc">${desc}</p>

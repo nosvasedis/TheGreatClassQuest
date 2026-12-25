@@ -41,7 +41,9 @@ import {
   renderShelf,
   renderMarketAisle,
   dressMarketFront,
-  closedStallSvg
+  closedStallSvg,
+  marketIcon,
+  marketNote
 } from './marketView.mjs';
 import { renderFestivalStall } from './festivalStall.mjs';
 import '../../styles/festival_stall.css';
@@ -147,10 +149,10 @@ function renderShopAisleChips() {
     const chip = (id, icon, label, count) => `
         <button type="button" class="mm-aisle-chip mm-aisle-chip--${id}${shopActiveAisle === id ? ' is-active' : ''}"
             data-aisle="${id}" aria-pressed="${shopActiveAisle === id ? 'true' : 'false'}">
-            <i class="fas ${icon}" aria-hidden="true"></i><span>${label}</span>${count ? `<span class="mm-aisle-chip__count">${count}</span>` : ''}
+            ${marketIcon(icon)}<span>${label}</span>${count ? `<span class="mm-aisle-chip__count">${count}</span>` : ''}
         </button>`;
-    chips.innerHTML = chip('all', 'fa-store', 'All wares', total) + aisles.map(a =>
-        chip(a.dataset.aisle, a.dataset.icon || 'fa-box', a.dataset.label || a.dataset.aisle, a.querySelectorAll('.mm-ware').length)
+    chips.innerHTML = chip('all', 'stall', 'All wares', total) + aisles.map(a =>
+        chip(a.dataset.aisle, a.dataset.icon || 'box', a.dataset.label || a.dataset.aisle, a.querySelectorAll('.mm-ware').length)
     ).join('');
     const sortSel = document.getElementById('shop-sort-select');
     if (sortSel) sortSel.value = shopSortMode;
@@ -242,8 +244,8 @@ function setShopOpenSign(open) {
     if (!sign) return;
     sign.classList.toggle('is-closed', !open);
     sign.innerHTML = open
-        ? '<i class="fas fa-door-open" aria-hidden="true"></i> Open for trade'
-        : '<i class="fas fa-door-closed" aria-hidden="true"></i> Closed';
+        ? `${marketIcon('doorOpen')} Open for trade`
+        : `${marketIcon('doorShut')} Closed`;
 }
 
 function showShopCurtain(copy) {
@@ -283,8 +285,8 @@ function syncShopRestockButton() {
     restockBtn.setAttribute('aria-label', label);
     restockBtn.dataset.tooltip = label;
     restockBtn.innerHTML = shopRestockBusy
-        ? '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i>'
-        : '<i class="fas fa-sync-alt" aria-hidden="true"></i>';
+        ? marketIcon('refresh', { cls: 'is-turning' })
+        : marketIcon('refresh');
 }
 
 function ensureShopStudentDropdownListeners() {
@@ -655,26 +657,21 @@ export function renderShopUI() {
             const monthLabel = monthTheme.label;
 
             const legendarySection = renderMarketAisle({
-                id: 'legendary', label: 'Artifacts', icon: 'fa-scroll', tone: 'indigo',
+                id: 'legendary', label: 'Artifacts', icon: 'scroll', tone: 'indigo',
                 title: 'Legendary Artifacts',
                 desc: 'Each relic comes in a few forms. Tap one to choose it.',
                 badge: '2 each month',
                 body: renderShelf(relicCards)
             });
 
-            const callout = ({ icon, title, text, button = '', busy = false }) => `
-                <div class="mm-note${busy ? ' is-busy' : ''}">
-                    <span class="mm-note__icon" aria-hidden="true"><i class="fas ${icon}"></i></span>
-                    <div class="mm-note__words"><p class="mm-note__title">${title}</p><p class="mm-note__text">${text}</p></div>
-                    ${button}
-                </div>`;
+            const callout = marketNote;
             const noSeasonalHtml = shopRestockBusy
-                ? callout({ icon: 'fa-spinner fa-spin', busy: true, title: 'The Keeper is unpacking this month\'s treasures', text: 'Keep teaching. Each one appears here as soon as its picture is ready.' })
+                ? callout({ icon: 'spinner', busy: true, title: 'The Keeper is unpacking this month\'s treasures', text: 'Keep teaching. Each one appears here as soon as its picture is ready.' })
                 : seasonalSoldOut
-                ? callout({ icon: 'fa-heart', title: 'Every treasure found a home', text: 'This month\'s stall is sold out. Save your Gold: new treasures come next month.' })
+                ? callout({ icon: 'heart', title: 'Every treasure found a home', text: 'This month\'s stall is sold out. Save your Gold: new treasures come next month.' })
                 : canUseAI
-                ? callout({ icon: 'fa-box-open', title: 'New treasures are on the way', text: 'They appear on this shelf as they arrive.' })
-                : callout({ icon: 'fa-leaf', title: 'A new stall every month', text: 'Elite brings fresh classroom treasures each month.', button: '<button type="button" class="gcq-btn gcq-btn--gold shop-upgrade-seasonal-btn">See Elite</button>' });
+                ? callout({ icon: 'box', title: 'New treasures are on the way', text: 'They appear on this shelf as they arrive.' })
+                : callout({ icon: 'leaf', title: 'A new stall every month', text: 'Elite brings fresh classroom treasures each month.', button: '<button type="button" class="gcq-btn gcq-btn--gold shop-upgrade-seasonal-btn">See Elite</button>' });
 
             // The Festival Stall dresses itself for the celebration. While its first pictures
             // are still being made, Elite teachers see the marquee with a "being unpacked" note.
@@ -687,11 +684,11 @@ export function renderShopUI() {
 
             const collectionName = seasonalItems.map(item => String(item.collection || '').trim()).find(Boolean) || '';
             const seasonalSection = renderMarketAisle({
-                id: 'seasonal', label: 'Seasonal', icon: 'fa-leaf', tone: 'amber',
+                id: 'seasonal', label: 'Seasonal', icon: 'leaf', tone: 'amber',
                 title: 'Seasonal Treasures',
                 month: monthLabel,
                 desc: `Every treasure hides a Charm. Collect a set to wake it.${seasonalSoldOut && seasonalItems.length ? ` ${seasonalSoldOut} already sold out.` : ''}`,
-                action: '<button type="button" class="mm-guide-btn" data-market-guide><i class="fas fa-circle-question" aria-hidden="true"></i><span>How treasures work</span></button>',
+                action: `<button type="button" class="mm-guide-btn" data-market-guide>${marketIcon('question')}<span>How treasures work</span></button>`,
                 body: seasonalItems.length === 0
                     ? noSeasonalHtml
                     : renderShelf(seasonalItems.map(item => renderShopItemCard(item, 'seasonal')).join(''))
@@ -705,14 +702,14 @@ export function renderShopUI() {
             // ─── Familiar Eggs section (Elite only) ────────────────────────────
             if (canUseFeature('familiars')) {
                 html += renderMarketAisle({
-                    id: 'eggs', label: 'Familiar Eggs', icon: 'fa-egg', tone: 'violet',
+                    id: 'eggs', label: 'Familiar Eggs', icon: 'egg', tone: 'violet',
                     title: 'Familiar Eggs',
                     desc: `It hatches after ${FAMILIAR_STAGE_BOND[1]} stars together, grows at ${FAMILIAR_STAGE_BOND.slice(2, -1).join(', ')} and ${FAMILIAR_STAGE_BOND.at(-1)}, then earns Starbond marks.`,
                     badge: '1 for each hero',
                     body: renderShelf(Object.values(FAMILIAR_TYPES).map(fType => renderFamiliarEggCard(fType)).join(''))
                 });
             } else {
-                html += `<div class="mm-aisle-note">${callout({ icon: 'fa-dragon', title: 'Familiar Eggs', text: 'Elite brings little companions that hatch and grow with every star.', button: '<button type="button" class="gcq-btn gcq-btn--gold shop-upgrade-familiars-btn">See Elite</button>' })}</div>`;
+                html += `<div class="mm-aisle-note">${callout({ icon: 'dragon', title: 'Familiar Eggs', text: 'Elite brings little companions that hatch and grow with every star.', button: '<button type="button" class="gcq-btn gcq-btn--gold shop-upgrade-familiars-btn">See Elite</button>' })}</div>`;
             }
 
             container.innerHTML = html;
@@ -866,13 +863,13 @@ export async function updateShopStudentDisplay(studentId, { quiet = false, only 
             till.dataset.standing = 'hero';
             badge.id = 'shop-hero-badge';
             badge.className = `shop-status-badge bg-linear-to-r ${gradientMap.hero} text-white ${isMythic ? 'animate-pulse' : ''}`;
-            badge.innerHTML = '<i class="fas fa-crown"></i><span>Hero of the Day</span>';
+            badge.innerHTML = `${marketIcon('crown')}<span>Hero of the Day</span>`;
             till.appendChild(badge);
         } else if (legendMeta.legendDiscount > 0) {
             till.dataset.standing = themeKey;
             badge.id = 'shop-legend-badge';
             badge.className = `shop-status-badge bg-linear-to-r ${gradientMap[themeKey]} text-white ${isMythic ? 'animate-pulse' : ''}`;
-            badge.innerHTML = `<i class="fas fa-trophy"></i><span>${legendMeta.legendTier.label} ${legendMeta.legendDiscount}% off</span>`;
+            badge.innerHTML = `${marketIcon('trophy')}<span>${legendMeta.legendTier.label} ${legendMeta.legendDiscount}% off</span>`;
             till.appendChild(badge);
         }
     }

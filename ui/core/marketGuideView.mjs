@@ -2,6 +2,7 @@
 // The controller (marketGuide.js) passes in the live numbers for this league and shopper.
 // Looks like the Market itself: a wooden sign over a parchment ledger with three bookmarks.
 import { escapeShopHtml, charmGemsMarkup } from './marketView.mjs';
+import { marketIcon } from '../../features/marketIcons.mjs';
 import {
     TREASURE_CHARMS,
     HOARD_RANKS,
@@ -189,9 +190,9 @@ export function renderMarketGuideHtml({
         <p class="mg-lead">The stall is shared, so the keeper stocks it for the heroes who shop here.</p>
         ${fairBoardHtml({ league, children, classCount, leagueChildren, leagueClassCount, copies })}
         <ul class="mg-rules">
-            <li><span aria-hidden="true">🎒</span><span><b>One of each treasure</b> per hero, and at most ${limits.rare} rare and ${limits.legendary} legendary from each month's stall.</span></li>
-            <li><span aria-hidden="true">🤝</span><span><b>Every class gets its share</b> of each rarity, by size. In the month's last week, whatever is left is open to all.</span></li>
-            <li><span aria-hidden="true">🕯️</span><span><b>Sold out means sold out.</b> When the last copy goes, the keeper does not refill it until next month.</span></li>
+            <li><span aria-hidden="true">${marketIcon('bag')}</span><span><b>One of each treasure</b> per hero, and at most ${limits.rare} rare and ${limits.legendary} legendary from each month's stall.</span></li>
+            <li><span aria-hidden="true">${marketIcon('heart')}</span><span><b>Every class gets its share</b> of each rarity, by size. In the month's last week, whatever is left is open to all.</span></li>
+            <li><span aria-hidden="true">${marketIcon('hourglass')}</span><span><b>Sold out means sold out.</b> When the last copy goes, the keeper does not refill it until next month.</span></li>
         </ul>`;
 
     return `
@@ -214,7 +215,7 @@ export function renderMarketGuideHtml({
                     ${panel('fair', fairPanel)}
                 </div>
                 <footer class="mg-foot">
-                    <button type="button" class="gcq-btn gcq-btn--gold mg-done" data-mg-close><i class="fas fa-store" aria-hidden="true"></i>Back to the stall</button>
+                    <button type="button" class="gcq-btn gcq-btn--gold mg-done" data-mg-close>${marketIcon('stall')}Back to the stall</button>
                 </footer>
             </div>
         </div>`;

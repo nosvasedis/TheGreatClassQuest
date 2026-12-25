@@ -190,7 +190,7 @@ test('Training Grounds stars count for their skill; a bonus alone is not a lesso
     const f = fixture();
     f.awardLogs = [
         { classId: 'k', studentId: 'a', date: '22-09-2026', reason: 'torn_map', stars: 1 },
-        { classId: 'k', studentId: 'a', date: '26-09-2026', reason: 'teacher_boon', stars: 1 }, // Saturday
+        { classId: 'k', studentId: 'a', date: '26-09-2026', reason: 'ember_oath', stars: 1 }, // Saturday
     ];
     const m = buildWeeklyReportModel(f);
     assert.equal(m.virtues.find((v) => v.id === 'teamwork').stars, 1);

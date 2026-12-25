@@ -11,6 +11,10 @@ const bookSrc = (name) => new URL(`../assets/storybook/${name}.avif`, import.met
 /** Where the castle stands in each picture (shares of its width and height). */
 export const CASTLE = { wide: [0.655, 0.24], tall: [0.695, 0.3] };
 
+/** How near to the castle the loading screens begin, and where Lumi waits in them (shares of the screen). */
+export const VALLEY_NEAR = { wide: 1.16, tall: 1.3 };
+export const LUMI_SPOT = { wide: [0.42, 0.37], tall: [0.3, 0.36] };
+
 export const storyView = () => (window.matchMedia?.('(min-width: 1024px)').matches === false ? 'tall' : 'wide');
 
 /**

@@ -10,7 +10,7 @@
 // by scaling a clipping box while its contents are scaled back by the opposite amount.
 
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
-import { CASTLE, dressStoryScene, storyGateHtml, storyGladeHtml, storyLandHtml, storySkyHtml, storyView } from './storyScene.js';
+import { CASTLE, LUMI_SPOT, VALLEY_NEAR, dressStoryScene, storyGateHtml, storyGladeHtml, storyLandHtml, storySkyHtml, storyView } from './storyScene.js';
 import { lumiSvg } from './lumiArt.mjs';
 
 const TIMING = {
@@ -24,8 +24,6 @@ const EDGE_PX = 9; // the gilt frame's width (styles/auth.css .story-dive__edge)
 const BACK_MS = 980;        // the valley draws back into its page
 const STEPS = 30;
 const GATE_STATES = ['is-gate-closing', 'is-gate-opening', 'is-gate-entering', 'is-gate-leaving', 'is-book-awake'];
-/** How close to the castle the loading screen begins (styles/loading-land.css starts there too). */
-export const VALLEY_NEAR = { wide: 1.16, tall: 1.3 };
 
 let activeGate = null;
 let backTimers = [];
@@ -157,15 +155,17 @@ function flyLumi(dive, m, slow, lowPower) {
     const gateX = m.gate.left + m.gate.width / 2;
     const gateY = m.gate.top + m.gate.height * 0.55;
     const s0 = 1 / 1.7;
+    // She lands where the loading screen's Lumi waits, at her size (styles/loading2.css, loading-phone.css).
+    const [spotX, spotY] = LUMI_SPOT[storyView()];
+    const end = (storyView() === 'tall' ? Math.min(124, Math.max(92, m.vw * 0.27)) : Math.min(150, Math.max(104, m.vh * 0.15))) / size;
     // Time (ms), centre, scale, turn.
     const keys = [
         [0, x0, y0, s0, 0], [110, x0, y0 + 5, s0 * 1.12, -8], [300, x0 + m.lumi.width * 0.3, y0 - m.lumi.height * 1.25, s0 * 1.75, 10],
         [520, mix(x0, gateX, 0.6), gateY - m.gate.height * 0.24, 1.15, 150], [760, gateX + m.gate.width * 0.13, gateY, 0.95, 360],
-        [1080, m.vw * 0.53, m.vh * 0.47, 0.8, 366], [1500, m.vw * 0.5, m.vh * 0.3, 0.7, 360]
+        [1080, m.vw * 0.53, m.vh * 0.47, 0.8, 366], [1460, m.vw * spotX, m.vh * spotY, end, 360], [1500, m.vw * spotX, m.vh * spotY, end, 360]
     ];
     const at = (key) => `translate(${n(key[1] - size / 2)}px, ${n(key[2] - size / 2)}px) rotate(${key[4]}deg) scale(${n(key[3])})`;
     lumi.animate(keys.map((key) => ({ offset: key[0] / TIMING.handoff, transform: at(key), easing: 'cubic-bezier(.4,.1,.6,.9)' })), { duration: TIMING.handoff * slow, fill: 'both' });
-    lumi.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320 * slow, delay: 1420 * slow, fill: 'forwards' });
     // Stardust where she has passed.
     const grains = lowPower ? 10 : 26;
     let html = '';

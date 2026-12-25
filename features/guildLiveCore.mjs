@@ -3,14 +3,14 @@
 // which guilds gained or lost, who climbed past whom and who took the lead, and turns that into
 // the herald's lines. Pure: no state, no DOM, so the rules are tested on their own.
 
-const EPS = 0.0451; // under ~0.05 Glory per member is rounding, not news
+const EPS = 0.0045; // under half a hundredth of Glory per member is rounding, not news
 
-const round1 = (n) => Math.round((Number(n) || 0) * 10) / 10;
+const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
-/** Glory per member as the Hall writes it: one decimal below 100, whole numbers above. */
+/** Glory per member as the Hall writes it: up to two decimals below 100 (one star in a big guild is 0.05), whole numbers above. */
 export function formatGlory(n) {
     const v = Math.abs(Number(n) || 0);
-    return v >= 100 ? String(Math.round(v)) : String(round1(v));
+    return v >= 100 ? String(Math.round(v)) : String(round2(v));
 }
 
 export function ordinal(n) {
@@ -27,7 +27,7 @@ export function standingsSnapshot(rows = [], { counts = true } = {}) {
         const live = r.live || {};
         byId[r.guildId] = {
             name: r.guildName || r.guildId,
-            per: round1(live.perMember),
+            per: round2(live.perMember),
             place: counts && live.place ? Number(live.place) : null,
             crowns: Number(r.crowns) || 0,
             liveCrowns: counts ? Number(live.crowns) || 0 : 0,
@@ -51,7 +51,7 @@ export function diffStandings(prev, next) {
     for (const id of ids) {
         const a = prev.byId[id];
         const b = next.byId[id];
-        const delta = round1(b.per - a.per);
+        const delta = round2(b.per - a.per);
         const passed = ids
             .filter((o) => o !== id && rank(prev.byId[o].place) < rank(a.place) && rank(next.byId[o].place) > rank(b.place))
             .sort((x, y) => rank(next.byId[x].place) - rank(next.byId[y].place))

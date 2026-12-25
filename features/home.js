@@ -18,7 +18,8 @@ import { classLogoHtml } from '../ui/classLogoRender.js';
 import { HEADER_ICON_GENERAL } from '../ui/headerIcons.mjs';
 import { turnStoryPage } from './homeStoryPage.js';
 import { villageLessonsHtml, buntingHtml, VILLAGE_ROOM } from './homeVillage.mjs';
-import { nextStepHtml, schoolMedalsHtml, toolEdgesHtml, raceCardHtml, storyCardHtml, isLongStory, soonCardHtml, homeworkPageHtml, awardStarsTool, allLessonsHtml, dayTaleHtml } from './homeVillageView.mjs';
+import { nextStepHtml, schoolMedalsHtml, toolEdgesHtml, soonCardHtml, homeworkPageHtml, awardStarsTool, allLessonsHtml, dayTaleHtml } from './homeVillageView.mjs';
+import { schoolCardsHtml, classCardsHtml, wakeCards } from './homeCards.js';
 import { noteHtml } from './homeNotes.mjs';
 import { charmHtml } from './homeCharms.mjs';
 import { canTurnHome, glide, turnHome } from './homeTurn.js';
@@ -47,8 +48,9 @@ import { escapeHtml } from './roles/shared.js';
 import { getRaidView, raidPill, subscribeRaid, openRealmRaid, hasNewRaidStory, canCloseRaidChip, isRaidChipClosed, closeRaidChip } from './realmRaid.js';
 import { upcomingSchoolDays, toIsoDay, describeSchoolDay } from '../utils/schoolCalendar.mjs';
 import { activeClassTreasure, treasureForSpecial, eventWindow } from './dayTreasureDays.js';
-import { getDayRingEmblemHtml, startDayRingClock, syncDayRing } from './homeGreetingScene.js';
+import { getDayRingEmblemHtml, startDayRingClock, syncDayRing } from './homeSundial.js';
 import { homePageHtml } from './homePage.js';
+import { currentRealmHtml, currentFarRealmHtml, syncFarRealm, wakeRealm, REALM_SCRIPT_CLASSES } from './homeRealmLife.js';
 import {
     currentHomeGreeting, greetingRibbonHtml,
     playGreetingIntro, followSkyWithGreeting, keepGreetingPart, GREETING_SCRIPT_CLASSES
@@ -369,6 +371,7 @@ async function executeRenderHome() {
     }
     followSkyWithGreeting();
     wakeVillage();
+    wakeRealm(container);
     void syncVillage();
 
     // The coherent dashboard is now visible. Everything below enhances it and
@@ -398,7 +401,7 @@ async function executeRenderHome() {
 }
 
 /** Classes Home's scripts add for a while (an unfolded Chronicle page, its ink bloom): a patch keeps them. */
-const HOME_SCRIPT_CLASSES = ['is-open', 'has-open', 'is-inking', 'date-pill--quest-tone-shift', 'date-pill--quest-exit', ...GREETING_SCRIPT_CLASSES];
+const HOME_SCRIPT_CLASSES = ['is-open', 'has-open', 'is-inking', 'date-pill--quest-tone-shift', 'date-pill--quest-exit', ...GREETING_SCRIPT_CLASSES, ...REALM_SCRIPT_CLASSES];
 
 function hashMarkup(text) {
     let h = 0;
@@ -437,7 +440,7 @@ function patchHomeDashboard(wrapper, fragment, theme) {
             }
             // The quiz ticket hangs itself up after each draw (setQuizFooter).
             if (from.id === 'weather-card-footer' && to.id === from.id && from.dataset.quizClass === to.dataset.quizClass) return true;
-            if (from.classList.contains('greeting-sky') && to.classList.contains('greeting-sky')) return true;
+            if (from.classList.contains('greeting-sky') && to.classList.contains('greeting-sky')) { syncFarRealm(from, to); return true; }
             if (from.id === 'home-notes-more' && to.id === from.id) return true;
             // The land melts from one picture to the next by itself (features/homeScene.js).
             if (from.hasAttribute('data-hv-land') && to.hasAttribute('data-hv-land')) return true;
@@ -498,12 +501,11 @@ function getGeneralDashboard(theme) {
     const plan = planHome({ view: 'school', stepKind: home.step?.kind, facts: { noWeather: Boolean(theme.offline), tale: Boolean(home.day?.words || home.day?.next) } });
     const edges = toolEdgesHtml(home.tools, { ...plan.tools, league: resolveActiveHomeLeague() || '', open: moreToolsOpen });
     const village = villageLessonsHtml(lessons, mineIds);
-    const longStory = isLongStory(home.storyHtml); // what is coming fills the shorter column
 
     return getLayout(theme, {
-        kind: lessons.length ? 'school' : 'rest',
+        kind: lessons.length ? 'school' : 'rest', lessons, mineIds, realm: home.realm,
         life: village.life,
-        stage: `<div class="hv-box hv-signs" role="group" aria-label="Today's lessons">${village.signs}</div>${buntingHtml(home.day)}`,
+        stage: `${currentRealmHtml(home.realm)}<div class="hv-box hv-signs" role="group" aria-label="Today's lessons">${village.signs}</div>${buntingHtml(home.day)}`,
         dayName: home.day?.name || '',
         words: `${foldHtml('medals', schoolMedalsHtml(home.numbers))}<div class="hv-do">${nextStepHtml(home.step)}${foldHtml('tale', dayTaleHtml(home.day))}</div>`,
         ...edges,
@@ -512,8 +514,7 @@ function getGeneralDashboard(theme) {
                 <button type="button" class="hv-crown" onclick="startGrandGuildCeremony()"><i class="fas fa-crown" aria-hidden="true"></i><span><b>Grand Guild Ceremony</b><small>The whole school is ready. Press to begin!</small></span></button>
             </div>
             ${lessons.length > VILLAGE_ROOM ? allLessonsHtml(lessons, mineIds) : ''}
-            <div class="hv-aside hv-aside--book">${storyCardHtml(home.story, home.storyHtml, { landHtml: currentCardLandHtml(), open: storyOpen })}${longStory ? '' : soonCardHtml(home.soon)}</div>
-            <div class="hv-aside">${raceCardHtml(home.race, { landHtml: currentCardLandHtml() })}${longStory ? soonCardHtml(home.soon) : ''}</div>`
+            ${schoolCardsHtml(home, { now, landHtml: currentCardLandHtml(), storyOpen, whenReady: renderHomeTab })}`
     });
 }
 
@@ -546,20 +547,20 @@ function getActiveDashboard(classData, theme) {
     const pageOf = getChroniclePageHtml;
 
     return getLayout(theme, {
-        kind: 'class',
+        kind: 'class', lessons: home.lessons, mineIds: new Set([classId]), realm: home.realm,
         words: `${foldHtml('road', buildRoadPlaqueHtml(home.road))}<div class="hv-do">${nextStepHtml(home.step, classId)}<div id="weather-card-footer" class="hv-quiz" data-quiz-class="${escapeHtml(classId)}"></div></div>`,
         ...edges,
-        stage: buildVillageHeroesHtml({ students: home.heroes, absentIds: home.absentIds }),
+        stage: currentRealmHtml(home.realm) + buildVillageHeroesHtml({ students: home.heroes, absentIds: home.absentIds }),
         cards: `
             <div id="grand-guild-ceremony-btn-class" class="hidden hv-wide">
                 <button type="button" class="hv-crown" onclick="startGrandGuildCeremony(['${escapeHtml(classId)}'])"><i class="fas fa-crown" aria-hidden="true"></i><span><b>Your Class Ceremony</b><small>Everything is ready. Press to begin!</small></span></button>
             </div>
-            <section class="hv-chronicle" aria-label="The Chronicle"><div class="ch-deck" data-chronicle-deck>
+            <div class="hv-main"><section class="hv-chronicle" aria-label="The Chronicle"><div class="ch-deck" data-chronicle-deck>
                 ${pageOf({ kind: 'homework', index: 0, icon: 'fa-book', kicker: 'Homework', body: homeworkPageHtml(homework, test), openTarget: 'adventure-log-tab', openLabel: 'Adventure Log', empty: !homework && !test })}
                 ${pageOf({ kind: 'log', index: 1, icon: 'fa-compass', kicker: log ? `Last time · ${home.logDay}` : 'Last time', body: home.logHtml || 'No adventures chronicled yet.', bodyAttr: log ? `data-dt="home:${escapeHtml(log.id)}"` : '', openTarget: 'adventure-log-tab', openLabel: 'Adventure Log', empty: !log })}
                 ${chronicle.training ? getChronicleExtraPageHtml(chronicle.training, 2) : ''}
                 ${chronicle.lower.map((page, i) => getChronicleExtraPageHtml(page, 3 + i)).join('')}
-            </div></section>
+            </div></section>${classCardsHtml(classData, home.step?.kind, { now, whenReady: renderHomeTab })}</div>
             <div class="hv-aside">${soonCardHtml(home.soon)}${buildClassVirtueHtml(home.virtueStars)}</div>`
     });
 }
@@ -570,8 +571,8 @@ function getLayout(theme, parts) {
     const { land, earth } = currentLandHtml();
     return homePageHtml({
         ...parts,
-        part: theme.dayPart, greeting: currentHomeGreeting(), landHtml: land, earthHtml: earth,
-        ringHtml: getDayRingEmblemHtml(logo), ribbonHtml: greetingRibbonHtml(),
+        part: theme.dayPart, greeting: currentHomeGreeting(), landHtml: currentFarRealmHtml(parts.realm) + land, earthHtml: earth,
+        ringHtml: getDayRingEmblemHtml(logo, { lessons: parts.lessons, mineIds: parts.mineIds }), ribbonHtml: greetingRibbonHtml(),
         sceneAttrs: sceneAttrs(), sideExtra: moreNotesHtml,
         weatherHtml: `<div class="hv-side__top" data-morph-key="side-top">${clearViewHtml()}${foldHtml('weather', getWeatherCardHtml(theme, theme.sky, { reading: theme.reading, sun: theme.sun }))}</div>`,
         notesHtml: getReminderPills(classId, { dayName: parts.dayName })
@@ -752,6 +753,7 @@ function attachListeners(container) {
     });
     container.querySelectorAll('[data-chronicle-deck]').forEach(wireChronicleDeck);
     wakeFolds(container);
+    wakeCards(container);
 
     container.querySelectorAll('.schedule-class-peek-btn').forEach(btn => {
         if (!firstWiring(btn)) return;

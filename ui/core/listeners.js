@@ -47,7 +47,7 @@ import {
   addOrUpdateHeroChronicleNote,
   deleteHeroChronicleNote
 } from '../../db/actions/index.js';
-import { handleAvatarClick } from './avatar.js';
+import { handleAvatarClick, setupHeroPortraits } from './avatar.js';
 import {
     updateFamiliarOptionsState,
     handleRegenerateFamiliarFromOptions
@@ -56,6 +56,7 @@ import {
 // --- MAIN UI EVENT LISTENERS SETUP ---
 
 export function setupUIListeners() {
+    setupHeroPortraits();
     document.body.addEventListener('click', (e) => {
         const analyticsTrigger = e.target.closest('.chart-label-button');
         if (analyticsTrigger) {
@@ -104,8 +105,8 @@ export function setupUIListeners() {
 
     // Modals & Pickers
     document.getElementById('modal-cancel-btn').addEventListener('click', () => modals.hideModal('confirmation-modal'));
-    document.getElementById('leaderboard-league-picker-btn').addEventListener('click', () => modals.showLeaguePicker({ scope: 'leaderboard' }));
-    document.getElementById('student-leaderboard-league-picker-btn').addEventListener('click', () => modals.showLeaguePicker({ scope: 'leaderboard' }));
+    document.getElementById('leaderboard-league-picker-btn').addEventListener('click', () => modals.showLeaguePicker());
+    document.getElementById('student-leaderboard-league-picker-btn').addEventListener('click', () => modals.showLeaguePicker());
     // Sound: body listener handles .bubbly-button; these match buttons are bubbly-button.
     document.getElementById('leaderboard-league-match-btn')?.addEventListener('click', () => {
         state.setLeaderboardLeagueOverride(null);

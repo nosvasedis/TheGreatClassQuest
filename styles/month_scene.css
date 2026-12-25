@@ -1,0 +1,15 @@
+/* Home's painted land in the month's own dress (features/calendarScene.mjs): over the Quest Calendar's
+   page, at the head of the day-book and in the window of a special day's card. */
+
+.qa-scene { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 52%, var(--sky-low) 88%); }
+.qa-light { position: absolute; left: var(--sun-x); top: var(--sun-y); width: 17rem; height: 17rem; margin: -8.5rem 0 0 -8.5rem; border-radius: 50%; background: radial-gradient(circle, #fffdf0 0 7.5%, #ffe9a0 8.6%, rgba(255, 226, 140, 0.5) 12%, rgba(255, 236, 176, 0.24) 26%, transparent 64%); }
+.qa-scene--night .qa-light { background: radial-gradient(circle at 46% 47%, rgba(214, 208, 170, 0.75) 0 1.1%, transparent 1.6%), radial-gradient(circle at 53% 53%, rgba(214, 208, 170, 0.75) 0 1.5%, transparent 2.1%), radial-gradient(circle, #fff8dc 0 7%, #e9ddac 8%, rgba(210, 214, 255, 0.34) 9.5%, rgba(180, 190, 255, 0.15) 26%, transparent 60%); }
+.qa-scene--night::before { content: ''; position: absolute; inset: 0 0 45%; background: radial-gradient(circle, #fff 0 1px, transparent 1.6px) 1rem 0.6rem / 7.3rem 4.1rem, radial-gradient(circle, #ffeeba 0 1.2px, transparent 1.9px) 4.2rem 2rem / 11.7rem 5.3rem, radial-gradient(circle, rgba(207, 224, 255, 0.8) 0 0.8px, transparent 1.4px) 2.6rem 1.2rem / 4.9rem 3.1rem; }
+/* As wide as the frame; --land lifts it (a share of its own height) so the castle and the mill stand in view. */
+.qa-land { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1600 / 456; min-height: 100%; transform: translateY(var(--land, 0)); }
+.qa-land img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; }
+.qa-sails { position: absolute; left: 27.4%; top: 50%; width: 8%; aspect-ratio: 1; margin: -4% 0 0 -4%; background: url('../assets/home-village/sails.avif') center / contain no-repeat; animation: qa-sails-turn 38s linear infinite; }
+.qa-scene--night .qa-sails { filter: brightness(0.42) saturate(0.7) hue-rotate(200deg); }
+@keyframes qa-sails-turn { to { transform: rotate(360deg); } }
+body.gcq-lite .qa-sails { animation: none; }
+@media (prefers-reduced-motion: reduce) { .qa-sails { animation: none; } }

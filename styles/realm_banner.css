@@ -1,6 +1,6 @@
 /* The realm arrival (features/realmBanner.js) on the moment card (moment_card.css): the living
-   map in the window (milestone_window.css), the realm's crest across the frame, the road of
-   four crests and the journal's stamp. Motion is transform and opacity only. */
+   map in the window (milestone_window.css), the realm's crest across the curl of the page and
+   the road of four crests. Motion is transform and opacity only. */
 
 .rb-card { --ro-accent: #0369a1; }
 .mo-card.rb-card--silver { --mo-accent: #0b6aa3; }
@@ -18,13 +18,14 @@
 .rb-card--plain .ro-window { visibility: hidden; }
 .rb-card--plain.is-live .rb-crest { left: 26%; bottom: 50%; margin: 0 0 calc(var(--mo-h) * -0.36) calc(var(--mo-h) * -0.36); width: calc(var(--mo-h) * 0.72); height: calc(var(--mo-h) * 0.72); }
 
-.rb-crest { position: absolute; left: 51.9%; bottom: calc(var(--mo-h) * 0.05); z-index: 3; margin-left: calc(var(--mo-h) * -0.27); width: calc(var(--mo-h) * 0.4); height: calc(var(--mo-h) * 0.4); opacity: 0; }
+.rb-crest { position: absolute; left: 51.4%; bottom: calc(var(--mo-h) * 0.05); z-index: 3; margin-left: calc(var(--mo-h) * -0.27); width: calc(var(--mo-h) * 0.4); height: calc(var(--mo-h) * 0.4); opacity: 0; }
 .rb-crest img { width: 100%; height: 100%; max-width: none; filter: drop-shadow(0 8px 8px rgba(30, 16, 6, 0.45)); }
 .rb-card.is-live .rb-crest { animation: rb-crest 0.95s 2.55s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
 @keyframes rb-crest { from { opacity: 0; transform: scale(0.3) rotate(-22deg); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
-.rb-card .mo-plate { padding-left: calc(var(--mo-h) * 0.18); padding-right: 1rem; }
+.rb-card .mo-plate { padding-left: calc(var(--mo-h) * 0.17); padding-right: 1.2rem; }
+.mo-host.is-to-story .rb-crest { animation: mo-fade 0.3s ease-out both; opacity: 1; }
 
-.rb-road { position: relative; display: flex; align-items: center; gap: 1.5rem; margin: 0.25rem 0 0; padding: 0; list-style: none; }
+.rb-road { position: relative; display: flex; align-items: center; gap: 1.5rem; margin: 0.15rem 0 0; padding: 0; list-style: none; }
 .rb-road li { position: relative; width: 2.5rem; height: 2.5rem; }
 .rb-road li:not(:last-child)::after { content: ''; position: absolute; left: calc(100% + 0.2rem); top: calc(50% - 2px); width: 1.1rem; border-top: 4px dotted #d9b77c; }
 .rb-road img { width: 100%; height: 100%; max-width: none; }
@@ -34,19 +35,16 @@
 @keyframes rb-here { from { opacity: 0.34; transform: none; } to { opacity: 1; transform: scale(1.28); } }
 
 .rb-card .mo-title { font-size: clamp(1.8rem, 3.5vw, 2.9rem); white-space: nowrap; }
-.rb-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.7rem; margin-top: 0.3rem; }
-.rb-stamp { white-space: nowrap; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.16rem 0.7rem; border: 2px solid var(--mo-accent); border-radius: 0.5rem; color: var(--mo-accent); font-size: 0.95rem; font-weight: 700; transform: rotate(-3deg); }
-.rb-card.is-live .rb-stamp { animation: rb-stamp 0.5s 3.9s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
-@keyframes rb-stamp { from { opacity: 0; transform: rotate(-9deg) scale(1.9); } to { opacity: 1; transform: rotate(-3deg); } }
+.rb-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.1rem; }
 
 @media (max-width: 720px) {
     .rb-card--plain.is-live .rb-crest { left: 50%; top: calc(var(--mo-h) * 0.14); margin-bottom: 0; }
     .rb-crest { left: 50%; bottom: auto; top: calc(var(--mo-h) * 0.8); margin-left: calc(var(--mo-h) * -0.2); }
     .rb-card .mo-plate { padding: calc(var(--mo-h) * 0.23) 1.1rem 1.2rem; }
-    .rb-foot { justify-content: center; }
+    .rb-line { justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .rb-card :is(.rb-crest, .rb-road img, .rb-stamp) { animation: none !important; }
+    .rb-card :is(.rb-crest, .rb-road img) { animation: none !important; }
     .rb-crest { opacity: 1; }
     .rb-card .ro-window__cloud { display: none; }
 }

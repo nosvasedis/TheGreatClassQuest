@@ -689,7 +689,7 @@ function headingWidgets(id, lang = 'en', print = false) {
   if (id === 'classroom-chrome') {
     return [
       { match: ['What you see (desktop header)', 'Τι βλέπεις (κεφαλίδα'], html: `${uiShot('header-day.png', 'The classroom header by day: title, daily quote, class picker, Adventurer’s Guide (i), Projector (TV), Settings and log out. On Pro the Quest Remote wand joins them, and the Quiet Dragon button appears when you turn it on in Profile.')}${uiShot('header-night.png', 'The same header after sunset — the sky turns to night for your school’s location.')}` },
-      { match: ['The Adventurer’s Guide (i)'], html: uiShot('adventurers-guide.png', 'The Adventurer’s Guide on an Elite school: the green cloth cover with the brass compass and plan tag, Quest Master and For the class, the search box, the chapter tabs, and The three races open with a Take me there on every field note.') },
+      { match: ['The Adventurer’s Guide (i)'], html: uiShot('adventurers-guide.png', 'The Adventurer’s Guide on an Elite school: an open storybook in Home’s painted village, with the chapters on the left, Quest Master and For the class, the search box, and the picture pages of The three races.') },
       { match: ['The cloud dock', 'Το cloud dock'], html: uiShot('nav-dock.png', 'The cloud dock awake: the active tab’s cloud glows and shows its name. On a mouse PC the dock sinks away when idle and floats back at the bottom edge.') },
       { match: ['Projector Mode'], html: uiShot('projector.png', 'Projector Mode on the classroom PC: living sky over the realm’s hills, the day arc and huge digital clock, the lesson ring on the analogue dial (“Lesson ends in 45 min”), the Junior B banner, a bounty countdown, two Sky Cards (Sky Watch “Tonight’s constellation” and a Mind & Heart “Would you rather…”), the wisdom ribbon, and the projector remote.') },
       { match: ['Mobile teacher layout', 'Κινητό'], html: mobileDockHtml() }
@@ -721,7 +721,7 @@ function headingWidgets(id, lang = 'en', print = false) {
   if (id === 'heros-challenge') {
     return [
       { match: ['What you see', 'Τι βλέπεις'], html: uiShot('heros-challenge.png', "Hero's Challenge: the Quest League bar with By Class / Monthly Stars, a gold, silver and bronze podium for each class, ranked rows below with each hero's gap to the one above, Hall of Prodigies and Trophy Room.") },
-      { match: ['Trophy Room'], html: uiShot('trophy-room.png', 'Trophy Room: a student’s backpack. Use a relic such as the Kindness Locket, spend a treasure’s charm, or keep the treasure in the collection.') },
+      { match: ['Trophy Room'], html: uiShot('trophy-room.png', 'The Satchel: use a relic such as the Kindness Locket, watch the charm sets fill, or look closer at a treasure.') },
       { match: ['Hall of Prodigies'], html: uiShot('hall-of-prodigies.png', 'Hall of Prodigies: a marble hall under the rose window. Maria is Prodigy of the Month for July, crowned 3× this year. The coins along the bottom show every month’s Prodigy; August is still being earned, so it is not in the hall yet.') },
       { match: ['Certificates'], html: `${uiShot('certificate-forge.png', 'Hero Certificate: Monthly Quest or Legend’s Journey ribbons, a live preview, Honours on the page, and the Oracle’s citation (Elite). Open it from Certificate on Manage Students.')}${uiShot('certificate.png', 'The printed certificate: an illuminated A4 landscape page in guild colours, wax seal, hero portrait, guild shield, honours and the Oracle’s citation.')}` }
     ];

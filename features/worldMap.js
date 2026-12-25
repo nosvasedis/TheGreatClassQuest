@@ -50,6 +50,7 @@ import { rankForLevel } from './questRanksCore.mjs';
 import { rankCrestSvg } from './questRankCrest.mjs';
 import { planJourney, shareAt } from './questWorld/journeyPlan.mjs';
 import { lastSeen, raceStory, rememberSeen, whatHappened } from './questWorld/raceMemory.mjs';
+import { sealStonesHtml } from './questWorld/sealStones.mjs';
 import { whenCloudOpens } from '../ui/tabCloud.js';
 
 /** League map HTML path: use tab-precomputed stars/goal when present (avoids re-scanning students/scores). */
@@ -380,6 +381,19 @@ function renderTokenCard(item, _, all) {
         <template data-card-for="${tokenKey}">${partyBookHtml(model, { many: all.length > 1 })}</template>`;
 }
 
+// The seals already standing on the map, by class: a seal pressed while the map is open is pressed there too.
+const standingSeals = new Map();
+
+/** The waymarkers of the class in session; the other parties' seals are in their books. */
+function renderSealStones(items) {
+    const mine = items.find((item) => item.isMine)?.c;
+    if (!mine?.id || !mine.seals) return '';
+    const parties = items.filter((item) => !item.beyond).map((item) => Number(item.pct ?? item.c.progress) || 0);
+    const html = sealStonesHtml(mine.seals, { classId: mine.id, before: standingSeals.get(mine.id) || null, parties });
+    standingSeals.set(mine.id, new Set(mine.seals.flatMap((stone) => stone.seals.map((seal) => `${seal.studentId}.${seal.sealId}`))));
+    return html;
+}
+
 function buildLeagueMapParts(classes, options = {}) {
     const items = buildMapItems(classes, options);
     return {
@@ -387,6 +401,7 @@ function buildLeagueMapParts(classes, options = {}) {
         tokensHtml: items.filter((item) => !item.beyond).map(renderMapToken).join(''),
         cardsHtml: items.map(renderTokenCard).join(''),
         beyondHtml: renderSkywardButton(items),
+        sealsHtml: renderSealStones(items),
         ...renderSkyParts(items),
         connectorsHtml: items.map((item) => (
             `<line class="tq-route__connector" data-connector-key="${item.tokenKey}" x1="0" y1="0" x2="0" y2="0"></line>`
@@ -455,6 +470,7 @@ export function generateLeagueMapHtml(classes, options = {}) {
 
                 <div class="tq-beyond-slot" data-beyond-slot data-drawn="${textStamp(parts.beyondHtml)}">${parts.beyondHtml}</div>
                 ${places}
+                <div class="tq-wax-layer" data-seal-stones>${parts.sealsHtml}</div>
                 <span class="tq-route-finish" data-route-progress="100" data-offset-x="${PORTAL.x - ROUTE_POINTS[ROUTE_POINTS.length - 1][0]}" data-offset-y="${PORTAL.y - ROUTE_POINTS[ROUTE_POINTS.length - 1][1]}">
                     <button type="button" class="tq-route-finish__button portal-trigger" data-place="portal" style="--place-glow:${PLACE_GLOW.portal}" aria-label="The Crystal Portal: open it">
                         <span class="tq-route-finish__glow" aria-hidden="true"></span>
@@ -536,6 +552,8 @@ export function renderLeagueMapInto(slot, classes, options = {}) {
     const cards = root.querySelector('[data-token-cards]');
     const connectors = root.querySelector('.tq-route__connectors');
     if (tokenLayer) tokenLayer.innerHTML = parts.tokensHtml;
+    const stones = root.querySelector('[data-seal-stones]');
+    if (stones) stones.innerHTML = parts.sealsHtml;
     if (cards) cards.innerHTML = parts.cardsHtml;
     if (connectors) connectors.innerHTML = parts.connectorsHtml;
     // The way up and the sky's Starward Way are redrawn only when they change, so nothing flashes.
@@ -1851,6 +1869,8 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
                 import('./portalGuardian.js').then(({ openPortalGuardian }) => openPortalGuardian(classId)).catch(quietly('features/worldMap.js'));
                 return;
             }
+            // The page of seals itself is opened by the board (ui/tabs/leaderboard.js), like a stone on the road.
+            if (event.target.closest('[data-class-seals]')) { closePopover(); return; }
             const story = event.target.closest('[data-portal-story]');
             if (story) {
                 const classData = insideClasses.get(story.dataset.portalStory);

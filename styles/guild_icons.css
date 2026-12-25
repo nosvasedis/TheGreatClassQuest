@@ -1,0 +1,43 @@
+/* The Guild Hall’s own icons (ui/guildIcons.mjs, pictures in assets/guild-hall/icons). */
+:where(.ghi) {
+    display: inline-block;
+    flex: none;
+    width: 1.3em;
+    height: 1.3em;
+    vertical-align: -0.28em;
+    background: center / contain no-repeat;
+}
+
+.ghi--book { background-image: url("../assets/guild-hall/icons/book.svg"); }
+.ghi--castle { background-image: url("../assets/guild-hall/icons/castle.svg"); }
+.ghi--class { background-image: url("../assets/guild-hall/icons/class.svg"); }
+.ghi--climb { background-image: url("../assets/guild-hall/icons/climb.svg"); }
+.ghi--crest { background-image: url("../assets/guild-hall/icons/crest.svg"); }
+.ghi--crown { background-image: url("../assets/guild-hall/icons/crown.svg"); }
+.ghi--down { background-image: url("../assets/guild-hall/icons/down.svg"); }
+.ghi--flag { background-image: url("../assets/guild-hall/icons/flag.svg"); }
+.ghi--gift { background-image: url("../assets/guild-hall/icons/gift.svg"); }
+.ghi--glory { background-image: url("../assets/guild-hall/icons/glory.svg"); }
+.ghi--growth { background-image: url("../assets/guild-hall/icons/growth.svg"); }
+.ghi--heroes { background-image: url("../assets/guild-hall/icons/heroes.svg"); }
+.ghi--horn { background-image: url("../assets/guild-hall/icons/horn.svg"); }
+.ghi--left { background-image: url("../assets/guild-hall/icons/left.svg"); }
+.ghi--month { background-image: url("../assets/guild-hall/icons/month.svg"); }
+.ghi--note { background-image: url("../assets/guild-hall/icons/note.svg"); }
+.ghi--quill { background-image: url("../assets/guild-hall/icons/quill.svg"); }
+.ghi--right { background-image: url("../assets/guild-hall/icons/right.svg"); }
+.ghi--scroll { background-image: url("../assets/guild-hall/icons/scroll.svg"); }
+.ghi--search { background-image: url("../assets/guild-hall/icons/search.svg"); }
+.ghi--shield { background-image: url("../assets/guild-hall/icons/shield.svg"); }
+.ghi--slip { background-image: url("../assets/guild-hall/icons/slip.svg"); }
+.ghi--snow { background-image: url("../assets/guild-hall/icons/snow.svg"); }
+.ghi--sparkle { background-image: url("../assets/guild-hall/icons/sparkle.svg"); }
+.ghi--speaker { background-image: url("../assets/guild-hall/icons/speaker.svg"); }
+.ghi--star { background-image: url("../assets/guild-hall/icons/star.svg"); }
+.ghi--stats { background-image: url("../assets/guild-hall/icons/stats.svg"); }
+.ghi--stop { background-image: url("../assets/guild-hall/icons/stop.svg"); }
+.ghi--storm { background-image: url("../assets/guild-hall/icons/storm.svg"); }
+.ghi--trophy { background-image: url("../assets/guild-hall/icons/trophy.svg"); }
+.ghi--unity { background-image: url("../assets/guild-hall/icons/unity.svg"); }
+.ghi--wheel { background-image: url("../assets/guild-hall/icons/wheel.svg"); }
+.ghi--wind { background-image: url("../assets/guild-hall/icons/wind.svg"); }

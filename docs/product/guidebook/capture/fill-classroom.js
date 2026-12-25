@@ -9,7 +9,6 @@ import { setQuestHeaderMonth } from '../../../../ui/tabs/questHeader.mjs';
 import { monthSprigSvg } from '../../../../features/questArt/mapTitle.mjs';
 import { trophyRoomModalsHTML } from '../../../../templates/modals/trophyRoom.js';
 import '../../../../styles/satchel.css';
-import '../../../../styles/charm_sets.css';
 import { renderTrophyRosterHtml, renderTrophySatchelHtml } from '../../../../ui/modals/trophyRoomView.js';
 import { buildProdigyNavHtml, buildProdigyShrinesHtml, buildProdigyYearHtml } from '../../../../ui/modals/prodigyHallView.js';
 import { buildTrophySatchel, buildActiveEffects } from '../../../../features/trophyRoomCore.mjs';
@@ -393,7 +392,6 @@ export function showTrophyRoom() {
   if (content) {
     content.innerHTML = renderTrophySatchelHtml({
       student: { id: 'alex', name: 'Alex' },
-      classLabel: '🦊 Junior B Foxes',
       gold: 42,
       satchel: buildTrophySatchel(inventory, { isUsable }),
       effects: buildActiveEffects({ gloryBannerCharges: 2 }, '2026-09'),

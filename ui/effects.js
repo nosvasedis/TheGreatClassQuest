@@ -31,10 +31,10 @@ export function showUndoToast(message, onUndo, { key = 'undo', duration = 9000 }
     });
 }
 
-export async function showWelcomeBackMessage(firstName, stars, avatar = '') {
+export async function showWelcomeBackMessage(firstName, stars, avatar = '', studentId = '') {
     try {
         const { showWelcomeBack } = await import('../features/welcomeBack.js');
-        showWelcomeBack(firstName, stars, { avatar });
+        showWelcomeBack(firstName, stars, { avatar, studentId });
     } catch (e) {
         console.warn('Welcome back card failed to load:', e);
         showToast(`Welcome back, ${firstName}! +${stars} bonus stars`, 'success');

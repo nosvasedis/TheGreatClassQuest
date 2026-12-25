@@ -802,7 +802,13 @@ export async function fetchMonthlyHistory(monthKey, options = {}) {
         monthTotalReads.set(cacheKey, readMonthTotals(cacheKey, monthKey, activeYearKey, PUBLIC_DATA_PATH)
             .finally(() => monthTotalReads.delete(cacheKey)));
     }
-    return { ...(await monthTotalReads.get(cacheKey)) };
+    try {
+        return { ...(await monthTotalReads.get(cacheKey)) };
+    } catch (error) {
+        // Most screens show what they have; one that must not mistake "unread" for "no stars" asks to know.
+        if (options.throwOnError) throw error;
+        return {};
+    }
 }
 
 async function readMonthTotals(cacheKey, monthKey, activeYearKey, dataRoot) {
@@ -837,7 +843,7 @@ async function readMonthTotals(cacheKey, monthKey, activeYearKey, dataRoot) {
             .map((id) => [id, remembered[id][1]]));
     } catch (error) {
         console.error("Error fetching monthly history:", error);
-        return {};
+        throw error;
     }
 }
 

@@ -14,7 +14,7 @@ export const NAV_TABS = [
     { tab: 'student-leaderboard-tab', color: 'purple', icon: 'fa-user-graduate', label: "Hero's Challenge", ink: '#7e22ce',
         tip: "Every hero's own standings, in the class or across the school, on the road to Prodigy of the Month." },
     { tab: 'shop-tab', color: 'lime', icon: 'fa-store', label: 'Mystic Market', ink: '#4d7c0f',
-        tip: 'Heroes spend the Gold they earned on relics, charms and treasures that go into their Satchel.' },
+        tip: 'Heroes spend the Gold they earned on relics and treasures that go into their Satchel.' },
     { tab: 'guilds-tab', color: 'guild', icon: 'fa-shield-alt', label: 'Guild Hall', ink: '#c2410c',
         tip: 'The four guilds compete each month for the Crowns. Banners, anthems, lore and who leads the year.' },
     { tab: 'award-stars-tab', color: 'rose', icon: 'fa-star', label: 'Award Stars', ink: '#be123c',

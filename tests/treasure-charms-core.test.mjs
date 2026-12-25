@@ -1,14 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    TREASURE_CHARMS,
-    charmFor,
-    charmUseCheck,
+    CHARM_SETS,
+    treasureTier,
     buildCharmSets,
     charmSetLine,
-    CHARM_SET_SIZE,
-    buildHoard,
-    hoardRankPayout,
+    charmSetRule,
+    charmSetPayout,
     smartStockMax,
     leagueRoster,
     resizedStock,
@@ -21,71 +19,56 @@ import {
 
 const stall = (over = {}) => ({ id: 'x', name: 'Owl Lantern', price: 12, league: 'A', monthKey: '2026-11', shelf: 'seasonal', stockMax: 3, stock: 3, ...over });
 
-test('every treasure carries the same charm for every owner, chosen by rarity', () => {
-    const a = charmFor({ id: 'abc', price: 12 });
-    assert.equal(a.tier, 'common');
-    assert.deepEqual(charmFor({ id: 'abc', tier: 'common' }).id, a.id);
-    assert.ok(TREASURE_CHARMS.legendary.some((c) => c.id === charmFor({ id: 'z', price: 95 }).id));
-    // Old satchel entries (no tier, no price) still get a charm.
-    assert.ok(TREASURE_CHARMS.common.some((c) => c.id === charmFor({ id: 'old', name: 'Pumpkin' }).id));
-    assert.equal(charmFor({ id: 'q', tier: 'rare', charm: 'hint' }).id, 'hint');
-});
+const wares = (n, tier, from = 0) => Array.from({ length: n }, (_, i) => ({ id: `${tier}${from + i}`, name: 'T', tier }));
 
-test('relics and Ember keepsakes are not treasures; charms wake in sets, one a day', () => {
+test('relics and Ember keepsakes are not treasures; old entries still have a rarity', () => {
     assert.equal(isStallTreasure({ id: 'leg_luck', name: 'Elixir' }), false);
     assert.equal(isStallTreasure({ id: 'k', name: 'Ember', source: 'ember_oath' }), false);
-    // b was used before charm sets (no charmSet flag): it neither counts toward a set nor spends one.
-    const inv = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B', charmUsedAt: '2026-11-03T09:00:00Z' }, { id: 'c', name: 'C' }];
-    assert.equal(charmUseCheck(inv, 1, { today: '2026-11-04' }).ok, false);
-    const locked = charmUseCheck(inv, 0, { today: '2026-11-04' });
-    assert.equal(locked.ok, false);
-    assert.equal(locked.locked, true);
-    assert.match(locked.reason, /2 of 3/);
-    const full = [...inv, { id: 'd', name: 'D' }];
-    assert.equal(charmUseCheck(full, 0, { today: '2026-11-04' }).ok, true);
-    assert.equal(charmUseCheck(full, 0, { today: '2026-11-03' }).ok, false);
-    assert.equal(charmUseCheck(full, 0, { today: '2026-11-04', classCharmsToday: 3 }).ok, false);
+    assert.equal(treasureTier({ id: 'z', price: 95 }), 'legendary');
+    assert.equal(treasureTier({ id: 'old', name: 'Pumpkin' }), 'common');
 });
 
-test('charm sets: every full set of a rarity wakes one charm, spent by a charmSet use', () => {
-    const commons = (n, extra = {}) => Array.from({ length: n }, (_, i) => ({ id: `c${i}`, name: `C${i}`, tier: 'common', ...extra }));
-    let sets = buildCharmSets(commons(2));
-    assert.deepEqual([sets.tiers.common.ready, sets.tiers.common.inSet, sets.tiers.common.toNext], [0, 2, 1]);
-    sets = buildCharmSets(commons(3));
-    assert.equal(sets.tiers.common.ready, 1);
-    assert.equal(sets.ready, 1);
-    // Using the woken charm spends it; the next one needs three more commons.
-    const used = commons(3);
-    used[1] = { ...used[1], charmUsedAt: '2026-11-04T09:00:00Z', charmSet: true };
-    sets = buildCharmSets(used);
-    assert.deepEqual([sets.tiers.common.ready, sets.tiers.common.woken, sets.tiers.common.used], [0, 1, 1]);
-    assert.equal(charmUseCheck(used, 0, { today: '2026-11-05' }).ok, false);
-    assert.equal(buildCharmSets([...used, ...commons(3).map((t) => ({ ...t, id: `n${t.id}` }))]).tiers.common.ready, 1);
-    // Rarities fill their own sets: two rares wake a rare charm, commons do not help.
-    const mixed = [...commons(2), { id: 'r1', name: 'R1', tier: 'rare' }, { id: 'r2', name: 'R2', price: 40 }];
-    sets = buildCharmSets(mixed);
-    assert.equal(sets.tiers.rare.ready, 1);
-    assert.equal(sets.tiers.common.ready, 0);
-    assert.equal(sets.tiers.legendary.need, CHARM_SET_SIZE.legendary);
-    assert.match(charmSetLine(sets.tiers.common), /2 of 3 common treasures: 1 more wakes a charm/);
-    assert.match(charmSetLine(sets.tiers.rare), /1 rare charm awake/);
-    assert.equal(buildHoard(mixed).charmsReady, 1);
+test('charm sets fill by rarity, and treasures with an old spent charm count like any other', () => {
+    const inv = [...wares(4, 'common'), ...wares(1, 'rare'), { id: 'leg_luck', name: 'Elixir' }];
+    inv[0] = { ...inv[0], charm: 'seat', charmUsedAt: '2026-11-03T09:00:00Z' };
+    const sets = buildCharmSets(inv);
+    assert.deepEqual(sets.tiers.common, { tier: 'common', need: 3, gold: 3, owned: 4, filled: 1, inSet: 1, toNext: 2 });
+    assert.equal(sets.tiers.rare.inSet, 1);
+    assert.equal(sets.filled, 1);
+    assert.equal(sets.gold, 3);
+    assert.equal(charmSetRule('legendary'), '2 Legendary treasures = +12 Gold');
+    assert.equal(charmSetLine(sets.tiers.common), '1 of 3 Common treasures, 2 more for +3 Gold');
+    assert.equal(buildCharmSets(undefined).gold, 0);
 });
 
-test('the Hoard counts treasures by rarity and pays each rank once', () => {
-    const inv = [
-        { id: '1', name: 'a', tier: 'common' },
-        { id: '2', name: 'b', tier: 'rare' },
-        { id: '3', name: 'c', tier: 'legendary', shelf: 'festival' },
-        { id: 'leg_luck', name: 'Elixir' }
-    ];
-    const hoard = buildHoard(inv);
-    assert.equal(hoard.points, 1 + 3 + 7);
-    assert.equal(hoard.title, 'Treasure Seeker');
-    const first = hoardRankPayout(inv, 0);
-    assert.equal(first.gold, 3 + 5);
-    assert.equal(first.rank, 2);
-    assert.equal(hoardRankPayout(inv, 2).gold, 0);
+test('every full set pays its Gold once', () => {
+    let score = {};
+    let gold = 0;
+    let inv = [];
+    [...wares(7, 'common'), ...wares(2, 'rare'), ...wares(4, 'legendary')].forEach((item) => {
+        const next = [...inv, item];
+        const pay = charmSetPayout(inv, next, score);
+        gold += pay.gold;
+        score = { charmSetsPaid: pay.paid };
+        inv = next;
+    });
+    assert.equal(gold, 2 * CHARM_SETS.common.gold + CHARM_SETS.rare.gold + 2 * CHARM_SETS.legendary.gold);
+    assert.deepEqual(score.charmSetsPaid, { common: 2, rare: 1, legendary: 2 });
+    assert.equal(charmSetPayout(inv, inv, score).gold, 0);
+});
+
+test('the first payout settles older sets, less what the old Hoard paid', () => {
+    const old = [...wares(3, 'common'), ...wares(2, 'rare')]; // sets worth 9; the Hoard paid 8 (rank 2)
+    const quiet = charmSetPayout(old, [...old, ...wares(1, 'common', 3)], { hoardRankPaid: 2 });
+    assert.equal(quiet.gold, 1);
+    assert.deepEqual(quiet.paid, { common: 1, rare: 1, legendary: 0 });
+    assert.deepEqual(quiet.tiers, []);
+    // The Hoard paid more than the sets are worth: nothing is taken back, and a new set still pays in full.
+    const rich = wares(5, 'common');
+    const filled = charmSetPayout(rich, [...rich, ...wares(1, 'common', 5)], { hoardRankPaid: 6 });
+    assert.equal(filled.gold, 3);
+    assert.deepEqual(filled.tiers, ['common']);
+    assert.deepEqual(filled.paid, { common: 2, rare: 0, legendary: 0 });
 });
 
 test('smart stock follows the league size and keeps rare things rare', () => {
@@ -149,22 +132,11 @@ test('one class cannot empty a rarity before the others get their turn', () => {
     assert.equal(stallBuyCheck({ ...base, item: legendaries[0], studentId: 'a', classId: 'c1' }).label, 'Owned');
 });
 
-test('a satchel entry keeps what the fair rules and the Hoard need', () => {
+test('a satchel entry keeps what the fair rules and the charm sets need', () => {
     const entry = stallInventoryEntry(stall({ id: 'f1', price: 40, shelf: 'festival', festivalId: 'christmas-2026' }), { classId: 'c1', source: 'quiz_prize' });
     assert.equal(entry.tier, 'rare');
     assert.equal(entry.festivalId, 'christmas-2026');
     assert.equal(entry.classId, 'c1');
     assert.equal(entry.source, 'quiz_prize');
-    assert.ok(TREASURE_CHARMS.rare.some((c) => c.id === entry.charm));
-});
-
-test('charms stay small lesson moments: no homework, tests, stars or Glory', () => {
-    const all = Object.values(TREASURE_CHARMS).flat();
-    all.forEach((charm) => {
-        const words = `${charm.title} ${charm.young} ${charm.older}`.toLowerCase();
-        assert.doesNotMatch(words, /\b(homework|skip|stars?|glory|gold|marks?|grades?)\b/);
-    });
-    // A retired charm on an old satchel entry falls back to a current one.
-    assert.ok(TREASURE_CHARMS.rare.some((c) => c.id === charmFor({ id: 'old', tier: 'rare', charm: 'shield' }).id));
-    assert.ok(TREASURE_CHARMS.legendary.some((c) => c.id === charmFor({ id: 'old', tier: 'legendary', charm: 'pass' }).id));
+    assert.equal('charm' in entry, false);
 });

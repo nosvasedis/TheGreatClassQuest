@@ -6,16 +6,25 @@
 
 import { esc } from './remoteWandView.mjs';
 import { charm } from './remoteCharms.mjs';
-import { CREST_SVG, CROWN_SVG } from '../../ui/modals/heroDuelsArt.mjs';
+import { SWORDS_HTML, CROWN_HTML, DUEL_ART, isleImg, sign } from '../../ui/modals/heroDuelsArt.mjs';
 import { teamIconHtml } from '../../ui/teamIcons.mjs';
+import { classIconHtml } from '../../ui/classIcons/index.mjs';
+import { TEAM_BANNERS } from '../teamMakerCore.mjs';
 
 const cmd = (action, extra = '') => `data-qw-cmd="showdown" data-action="${action}"${extra ? ` ${extra}` : ''}`;
+
+/** A class name arrives as "🦉 Junior B": its logo is drawn in our own hand too. */
+const withLogo = (text) => esc(text).replace(/\p{Extended_Pictographic}[\uFE0F\u200D\p{Extended_Pictographic}]*/gu, (icon) => classIconHtml(icon));
+/** Team names arrive as "🦊 Foxes": the picture in front is drawn in the game's own hand. */
+const named = (text) => esc(text).replace(/\p{Extended_Pictographic}\uFE0F?/gu, (icon) => teamIconHtml(icon));
+/** The isle that wears a duellist's colour, as on the projector. */
+const isleOf = (color) => isleImg(TEAM_BANNERS.find((b) => b.primary === color)?.key, 'qwd-isle');
 
 function face(hero, avatarOf, cls = 'qwd-face') {
     const url = avatarOf?.(hero.id) || '';
     return url
         ? `<span class="${cls}"><img src="${esc(url)}" alt="" loading="lazy" decoding="async"></span>`
-        : `<span class="${cls} ${cls}--initial">${esc(String(hero.n || '?').charAt(0).toUpperCase())}</span>`;
+        : `<span class="${cls} qwd-face--initial">${esc(String(hero.n || '?').charAt(0).toUpperCase())}</span>`;
 }
 
 function seg(rule, value, options) {
@@ -27,10 +36,10 @@ function seg(rule, value, options) {
 
 function headHtml(panel, title, sub = '') {
     return `<header class="qwd-head" data-qw-key="qwd-head">
-        <span class="qwd-head__crest" aria-hidden="true">${CREST_SVG}</span>
-        <div><h2 class="qw-h2">${esc(title)}</h2><p>${esc(sub || panel.className || '')}</p></div>
-        <button type="button" class="qwd-iconbtn${panel.music ? ' is-on' : ''}" ${cmd('duel-music')} aria-pressed="${Boolean(panel.music)}" aria-label="${panel.music ? 'Turn the arena music off' : 'Turn the arena music on'}"><i class="fas ${panel.music ? 'fa-music' : 'fa-volume-xmark'}"></i></button>
-        ${panel.undo && panel.view !== 'setup' ? `<button type="button" class="qwd-iconbtn" ${cmd('duel-undo')} aria-label="Undo"><i class="fas fa-rotate-left"></i></button>` : ''}
+        <span class="qwd-head__crest" aria-hidden="true">${SWORDS_HTML}</span>
+        <div><h2 class="qw-h2">${esc(title)}</h2><p>${withLogo(sub || panel.className || '')}</p></div>
+        <button type="button" class="qwd-iconbtn${panel.music ? ' is-on' : ''}" ${cmd('duel-music')} aria-pressed="${Boolean(panel.music)}" aria-label="${panel.music ? 'Turn the music off' : 'Turn the music on'}">${sign(panel.music ? 'music' : 'mute')}</button>
+        ${panel.undo && panel.view !== 'setup' ? `<button type="button" class="qwd-iconbtn" ${cmd('duel-undo')} aria-label="Undo">${sign('undo')}</button>` : ''}
     </header>`;
 }
 
@@ -39,9 +48,9 @@ function crownedHtml(panel) {
     if (!panel.crownN) return '';
     return `<div class="qwd-crowned" data-qw-key="qwd-crowned-${esc(panel.crownN)}" style="${panel.crownColor ? `--team:${esc(panel.crownColor)}` : ''}" role="status">
         <span class="qwd-crowned__confetti" aria-hidden="true">${'<i></i>'.repeat(12)}</span>
-        <span class="qwd-crowned__crown" aria-hidden="true">${CROWN_SVG}</span>
+        <span class="qwd-crowned__crown" aria-hidden="true">${CROWN_HTML}</span>
         <span class="qwd-crowned__text"><small>Duel ${esc(panel.crownN)} winner</small><b>${esc(panel.crownNames)}</b></span>
-        ${panel.crownGain ? `<span class="qwd-crowned__gain">+${esc(panel.crownGain)}${panel.crownTeam ? `<small>${esc(panel.crownTeam)}</small>` : ''}</span>` : ''}
+        ${panel.crownGain ? `<span class="qwd-crowned__gain">+${esc(panel.crownGain)}${panel.crownTeam ? `<small>${named(panel.crownTeam)}</small>` : ''}</span>` : ''}
     </div>`;
 }
 
@@ -59,7 +68,7 @@ function teamsHtml(panel) {
         <div class="qwd-team${t.lead ? ' is-lead' : ''}" style="--team:${esc(t.color)};--fill:${((Number(t.pts) || 0) / top).toFixed(3)}" data-qw-key="qwd-team-${i}">
             <span class="qwd-team__fill" aria-hidden="true"></span>
             <span class="qwd-team__emoji" aria-hidden="true">${teamIconHtml(t.emoji)}</span><span class="qwd-team__name">${esc(t.name)}</span>
-            ${t.lead ? `<span class="qwd-team__crown" aria-label="In front">${CROWN_SVG}</span>` : ''}
+            ${t.lead ? `<span class="qwd-team__crown" aria-label="In front">${CROWN_HTML}</span>` : ''}
             <b class="qwd-coin">${esc(t.pts)}</b>
         </div>`).join('')}</div>`;
 }
@@ -68,17 +77,17 @@ function teamsHtml(panel) {
 export function duelsLauncherHtml({ className = '' } = {}) {
     return `<section class="qw-show qwd">
         <div class="qwd-launch">
-            <div class="qwd-launch__swords" aria-hidden="true"><span>${CREST_SVG}</span></div>
+            <div class="qwd-launch__sky" aria-hidden="true">${isleImg('dolphin', 'qwd-isle')}${SWORDS_HTML}${isleImg('fox', 'qwd-isle')}</div>
             <h2 class="qw-h2">Hero Duels</h2>
-            <p>Every hero on the big screen on their own. Pick a few, give the points, crown the winner, pick the next ones. Big teams can collect every duel's points.</p>
-            <button type="button" class="qw-btn qw-btn--gold qw-btn--wide" ${cmd('duel-open')}><i class="fas fa-bolt" aria-hidden="true"></i> Open Hero Duels${className ? ` for ${esc(className)}` : ''}</button>
+            <p>Every hero flies on an isle of their own. Pick a few, give the points, crown the winner, pick the next ones. Big teams can collect every duel's points.</p>
+            <button type="button" class="qw-btn qw-btn--gold qw-btn--wide" ${cmd('duel-open')}>${sign('bolt')} Open Hero Duels${className ? ` for ${withLogo(className)}` : ''}</button>
             <p class="qw-hint qw-hint--center">It opens for the class selected on the projector (top right).</p>
         </div>
     </section>`;
 }
 
 function setupHtml(panel) {
-    const teamOpts = [{ key: '0', label: 'Solo' }, ...['2', '3', '4', '5', '6'].map((n) => ({ key: n, label: n }))];
+    const teamOpts = [{ key: '0', label: 'None' }, ...['2', '3', '4', '5', '6'].map((n) => ({ key: n, label: n }))];
     const sources = [
         { key: 'today', label: 'Today', off: !panel.canToday },
         { key: 'guild', label: 'Mix guilds' },
@@ -91,25 +100,25 @@ function setupHtml(panel) {
             <h3 class="qw-forge__h"><span>1</span> Big teams</h3>
             ${seg('teams', String(panel.teamCount), teamOpts)}
             ${panel.teamCount ? `${seg('source', panel.source, sources)}
-            ${panel.source === 'today' ? '' : `<button type="button" class="qw-chip" ${cmd('duel-shuffle')}><i class="fas fa-dice" aria-hidden="true"></i> Shuffle the teams</button>`}
+            ${panel.source === 'today' ? '' : `<button type="button" class="qw-chip" ${cmd('duel-shuffle')}>${sign('shuffle')} Shuffle the teams</button>`}
             <div class="qwd-preview">${(panel.teams || []).map((t, i) => `<div class="qwd-preview__team" style="--team:${esc(t.color)}"><b>${teamIconHtml(t.emoji)} ${esc(t.name)} · ${esc(t.size)}</b>${teamLookButton(t.slot ?? i, t.name)}<small>${esc(t.names)}</small></div>`).join('')}</div>`
         : '<p class="qw-hint">Everyone plays for themselves.</p>'}
         </div>
         <div class="qw-forge__card">
             <h3 class="qw-forge__h"><span>2</span> Duel rules</h3>
-            <p class="qw-forge__label">Heroes per duel (Pick for me)</p>
+            <p class="qw-forge__label">Heroes in a duel</p>
             ${seg('size', String(panel.size), ['2', '3', '4', '5', '6'].map((n) => ({ key: n, label: n })))}
             <p class="qw-forge__label">Winner's bonus</p>
             ${seg('bonus', String(panel.bonus), [{ key: '0', label: 'None' }, { key: '1', label: '+1' }, { key: '2', label: '+2' }, { key: '3', label: '+3' }])}
-            <p class="qw-forge__label">A duel ends</p>
-            ${seg('target', String(panel.target), [{ key: '0', label: 'I crown' }, { key: '3', label: 'First to 3' }, { key: '5', label: 'to 5' }, { key: '10', label: 'to 10' }])}
-            <p class="qw-forge__label">Points banked</p>
+            <p class="qw-forge__label">First to</p>
+            ${seg('target', String(panel.target), [{ key: '3', label: '3' }, { key: '5', label: '5' }, { key: '10', label: '10' }, { key: '0', label: 'I decide' }])}
+            <p class="qw-forge__label">Points to keep</p>
             ${seg('bank', panel.bank, [{ key: 'all', label: 'Every point' }, { key: 'winner', label: 'Winner takes all' }])}
         </div>
-        <button type="button" class="qw-btn qw-btn--gold qw-btn--wide" ${cmd('duel-arena')}${panel.here >= 2 ? '' : ' disabled'}><i class="fas fa-bolt" aria-hidden="true"></i> ${panel.resuming ? 'Back to the arena' : 'Open the arena'}</button>
+        <button type="button" class="qw-btn qw-btn--gold qw-btn--wide" ${cmd('duel-arena')}${panel.here >= 2 ? '' : ' disabled'}>${sign('bolt')} ${panel.resuming ? 'Back to the duels' : 'Take off!'}</button>
         <div class="qw-showtools">
-            ${panel.resuming ? `<button type="button" class="qw-chip" ${cmd('duel-fresh')}><i class="fas fa-rotate" aria-hidden="true"></i> New game</button>` : ''}
-            <button type="button" class="qw-chip" ${cmd('duel-close')}><i class="fas fa-xmark" aria-hidden="true"></i> Close</button>
+            ${panel.resuming ? `<button type="button" class="qw-chip" ${cmd('duel-fresh')}>${sign('again')} New game</button>` : ''}
+            <button type="button" class="qw-chip" ${cmd('duel-close')}>${sign('close')} Close</button>
         </div>
         <p class="qw-hint qw-hint--center">Who plays: heroes away in Roll Call are left out. Tap names on the projector to change it.</p>
     </section>`;
@@ -122,23 +131,23 @@ function pickHtml(panel, avatarOf) {
         ${teamsHtml(panel)}
         ${crownedHtml(panel)}
         <div class="qwd-pickbar" data-qw-key="qwd-pickbar">
-            <button type="button" class="qw-btn qw-btn--ghost qwd-pickbar__dice" ${cmd('duel-suggest')}${panel.rolling ? ' disabled' : ''}><i class="fas fa-dice" aria-hidden="true"></i> Pick ${esc(panel.size)}</button>
-            <button type="button" class="qw-btn qw-btn--gold qwd-pickbar__go" ${cmd('duel-start')}${ready ? '' : ' disabled'}><i class="fas fa-bolt" aria-hidden="true"></i> ${ready ? `Start: ${esc(panel.picked)} heroes` : 'Tap 2 to 6 heroes'}</button>
+            <button type="button" class="qw-btn qw-btn--ghost qwd-pickbar__dice" ${cmd('duel-suggest')}${panel.rolling ? ' disabled' : ''}>${sign('dice')} Pick ${esc(panel.size)}</button>
+            <button type="button" class="qw-btn qw-btn--gold qwd-pickbar__go" ${cmd('duel-start')}${ready ? '' : ' disabled'}>${sign('bolt')} ${ready ? `Start: ${esc(panel.picked)} heroes` : 'Tap 2 to 6 heroes'}</button>
         </div>
         <p class="qw-hint qwd-hint">${panel.waiting ? `${esc(panel.waiting)} not duelled yet · ` : ''}tap a hero to pick or unpick${panel.picked ? ` · <button type="button" class="qwd-link" ${cmd('duel-clear')}>clear</button>` : ''}</p>
         <div class="qwd-heroes">${(panel.heroes || []).map((h) => `
             <button type="button" class="qwd-hero${h.k ? ' is-picked' : ''}${h.d ? '' : ' is-new'}" style="${h.c ? `--team:${esc(h.c)}` : ''}" ${cmd('duel-pick', `data-student="${esc(h.id)}"`)} data-qw-key="qwd-h-${esc(h.id)}" aria-pressed="${Boolean(h.k)}">
                 <span class="qwd-hero__band" aria-hidden="true"></span>
                 ${h.k ? `<span class="qwd-hero__no">${esc(h.k)}</span>` : ''}
-                ${h.w ? `<span class="qwd-hero__crowns">${CROWN_SVG}${h.w > 1 ? `<b>${esc(h.w)}</b>` : ''}</span>` : ''}
+                ${h.w ? `<span class="qwd-hero__crowns">${CROWN_HTML}${h.w > 1 ? `<b>${esc(h.w)}</b>` : ''}</span>` : ''}
                 ${face(h, avatarOf)}
                 <span class="qwd-hero__name">${esc(h.n)}</span>
                 <span class="qwd-hero__foot"><b class="qwd-hero__pts">${esc(h.p)}</b>${h.d ? '' : '<em>New!</em>'}</span>
             </button>`).join('')}</div>
         <div class="qw-showctrl">
-            <button type="button" class="qw-roundbtn qw-roundbtn--lg" ${cmd('duel-setup')} aria-label="Players, teams and rules"><i class="fas fa-sliders"></i><small>Rules</small></button>
-            <button type="button" class="qw-roundbtn qw-roundbtn--lg qw-roundbtn--gold" ${cmd('duel-finish')} aria-label="Finish the game"${panel.canFinish ? '' : ' disabled'}><i class="fas fa-trophy"></i><small>Finish</small></button>
-            <button type="button" class="qw-roundbtn qw-roundbtn--lg" ${cmd('duel-close')} aria-label="Close Hero Duels"><i class="fas fa-xmark"></i><small>Close</small></button>
+            <button type="button" class="qw-roundbtn qw-roundbtn--lg" ${cmd('duel-setup')} aria-label="Players, teams and rules">${sign('rules')}<small>Rules</small></button>
+            <button type="button" class="qw-roundbtn qw-roundbtn--lg qw-roundbtn--gold" ${cmd('duel-finish')} aria-label="Finish the game"${panel.canFinish ? '' : ' disabled'}>${sign('finish')}<small>Finish</small></button>
+            <button type="button" class="qw-roundbtn qw-roundbtn--lg" ${cmd('duel-close')} aria-label="Close Hero Duels">${sign('close')}<small>Close</small></button>
         </div>
     </section>`;
 }
@@ -154,36 +163,35 @@ function duelHtml(panel, avatarOf) {
             ${i ? '<span class="qwd-vs" aria-hidden="true">VS</span>' : ''}
             <div class="qwd-fighter${f.lead ? ' is-lead' : ''}${f.lead && panel.tie ? ' is-tied' : ''}" style="--team:${esc(f.color)}" data-qw-key="qwd-f-${esc(f.id)}">
                 <div class="qwd-fighter__who">
-                    ${face(f, avatarOf, 'qwd-face qwd-face--lg')}
-                    <span class="qwd-fighter__text"><b>${esc(f.n)}</b>${f.team ? `<small>${esc(f.team)}</small>` : ''}</span>
+                    <span class="qwd-perch">${isleOf(f.color)}${face(f, avatarOf, 'qwd-face qwd-face--lg')}${f.lead ? CROWN_HTML : ''}</span>
+                    <span class="qwd-fighter__text"><b>${esc(f.n)}</b>${f.team ? `<small>${named(f.team)}</small>` : ''}</span>
                     <span class="qwd-fighter__score qwd-coin">${esc(f.s)}</span>
                 </div>
                 <div class="qwd-fighter__pad">
                     <button type="button" class="qwd-pt qwd-pt--minus" ${cmd('duel-point', `data-student="${esc(f.id)}" data-delta="-1"`)} aria-label="Take a point from ${esc(f.n)}">−1</button>
                     ${[1, 2, 3].map((n) => `<button type="button" class="qwd-pt" ${cmd('duel-point', `data-student="${esc(f.id)}" data-delta="${n}"`)} aria-label="Give ${esc(f.n)} ${n}">+${n}</button>`).join('')}
-                    <button type="button" class="qwd-pt qwd-pt--crown" ${cmd('duel-crown', `data-student="${esc(f.id)}"`)} aria-label="Crown ${esc(f.n)}"><i class="fas fa-crown"></i></button>
+                    <button type="button" class="qwd-pt qwd-pt--crown" ${cmd('duel-crown', `data-student="${esc(f.id)}"`)} aria-label="Crown ${esc(f.n)}">${sign('crown')}</button>
                 </div>
             </div>`).join('')}</div>
-        ${leader ? `<button type="button" class="qw-btn qw-btn--gold qw-btn--wide qwd-crown" ${cmd('duel-crown', `data-student="${esc(leader.id)}"`)}><i class="fas fa-crown" aria-hidden="true"></i> Crown ${esc(leader.n)}</button>`
-        : panel.tie ? `<button type="button" class="qw-btn qw-btn--gold qw-btn--wide qwd-crown" ${cmd('duel-share')}><i class="fas fa-crown" aria-hidden="true"></i> A tie: share the crown</button>
+        ${leader ? `<button type="button" class="qw-btn qw-btn--gold qw-btn--wide qwd-crown" ${cmd('duel-crown', `data-student="${esc(leader.id)}"`)}>${sign('crown')} Crown ${esc(leader.n)}</button>`
+        : panel.tie ? `<button type="button" class="qw-btn qw-btn--gold qw-btn--wide qwd-crown" ${cmd('duel-share')}>${sign('crown')} A tie: share the crown</button>
             <p class="qw-hint qw-hint--center">Or tap the crown on one hero's row.</p>`
             : '<p class="qw-hint qw-hint--center">Give the first point…</p>'}
         <div class="qw-showtools">
-            <button type="button" class="qw-chip" ${cmd('duel-cancel')}><i class="fas fa-ban" aria-hidden="true"></i> Call it off</button>
-            <button type="button" class="qw-chip" ${cmd('duel-finish')}><i class="fas fa-trophy" aria-hidden="true"></i> Finish game</button>
+            <button type="button" class="qw-chip" ${cmd('duel-cancel')}>${sign('stop')} Call it off</button>
+            <button type="button" class="qw-chip" ${cmd('duel-finish')}>${sign('finish')} Finish game</button>
         </div>
     </section>`;
 }
 
 function finaleHtml(panel) {
-    const medal = ['', '🥇', '🥈', '🥉'];
     return `<section class="qw-show qwd">
         <div class="qw-showintro">
-            <span class="qw-showintro__badge qwd-trophy" aria-hidden="true">${CROWN_SVG}</span>
-            <h2 class="qw-h2">${esc(panel.champ || 'The champions are crowned')}</h2>
+            <span class="qw-showintro__badge qwd-trophy" aria-hidden="true"><img src="${DUEL_ART.laurel}" alt="">${CROWN_HTML}</span>
+            <h2 class="qw-h2">${named(panel.champ || 'Our champions!')}</h2>
             <p>${esc(panel.duels)} ${panel.duels === 1 ? 'duel' : 'duels'} fought</p>
             ${teamsHtml(panel)}
-            ${panel.podium?.length ? `<ol class="qwd-podium">${panel.podium.map((x) => `<li><span>${medal[x.place] || x.place}</span><b>${esc(x.n)}</b><small>${esc(x.p)} ${Number(x.p) === 1 ? 'pt' : 'pts'}</small></li>`).join('')}</ol>` : ''}
+            ${panel.podium?.length ? `<ol class="qwd-podium">${panel.podium.map((x) => `<li><span class="qwd-medal qwd-medal--${esc(x.place)}">${esc(x.place)}</span><b>${esc(x.n)}</b><small>${esc(x.p)} ${Number(x.p) === 1 ? 'pt' : 'pts'}</small></li>`).join('')}</ol>` : ''}
         </div>
         <div class="qw-forge__card">
             <h3 class="qw-forge__h">${charm('star')} Reward stars (optional)</h3>
@@ -192,9 +200,9 @@ function finaleHtml(panel) {
             <p class="qw-hint">Once per hero per game. Bonus stars on the month and the year; today's stars are untouched.</p>
         </div>
         <div class="qw-showtools">
-            <button type="button" class="qw-chip" ${cmd('duel-back')}><i class="fas fa-arrow-left" aria-hidden="true"></i> Back to the arena</button>
-            <button type="button" class="qw-chip" ${cmd('duel-fresh')}><i class="fas fa-rotate" aria-hidden="true"></i> New game</button>
-            <button type="button" class="qw-chip" ${cmd('duel-close')}><i class="fas fa-check" aria-hidden="true"></i> Done</button>
+            <button type="button" class="qw-chip" ${cmd('duel-back')}>${sign('back')} Back to the duels</button>
+            <button type="button" class="qw-chip" ${cmd('duel-fresh')}>${sign('again')} New game</button>
+            <button type="button" class="qw-chip" ${cmd('duel-close')}>${sign('done')} Done</button>
         </div>
     </section>`;
 }
@@ -217,7 +225,7 @@ export function showGamesHtml(game = 'showdown') {
 
 /** The little pen that opens the team name & icon sheet (Hero Duels setup, the Showdown's Team Forge). */
 export function teamLookButton(slot, name) {
-    return `<button type="button" class="qwd-rename" data-qw-teamlook="${esc(slot)}" aria-label="Rename ${esc(name)} or change the icon"><i class="fas fa-pen" aria-hidden="true"></i></button>`;
+    return `<button type="button" class="qwd-rename" data-qw-teamlook="${esc(slot)}" aria-label="Rename ${esc(name)} or change the icon">${sign('pen')}</button>`;
 }
 
 /**
@@ -237,8 +245,8 @@ export function teamLookSheetHtml(edit, base, icons) {
         return `<button type="button" class="qwd-tl__icon${on ? ' is-on' : ''}" role="radio" aria-checked="${on}" data-qw-tlicon="${esc(ic)}">${teamIconHtml(ic)}</button>`;
     }).join('')}</div>
         <div class="qwd-tl__foot">
-            <button type="button" class="qw-btn qw-btn--ghost" data-qw="tl-reset"><i class="fas fa-rotate-left" aria-hidden="true"></i> Default</button>
-            <button type="button" class="qw-btn qw-btn--gold" data-qw="tl-save"><i class="fas fa-check" aria-hidden="true"></i> Save</button>
+            <button type="button" class="qw-btn qw-btn--ghost" data-qw="tl-reset">${sign('undo')} Default</button>
+            <button type="button" class="qw-btn qw-btn--gold" data-qw="tl-save">${sign('done')} Save</button>
         </div>
         <p class="qw-hint qw-hint--center">The colours stay. The new name shows on the projector, in Team Maker, Hero Duels and the Showdown.</p>
     </div>`;

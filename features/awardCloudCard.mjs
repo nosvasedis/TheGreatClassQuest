@@ -315,7 +315,7 @@ export function buildAwardHonoursHtml(honours = {}) {
     return chips.join('');
 }
 
-/** Today, Month and Total each open their own star card (ui/awardRollTip.js builds it on hover). */
+/** Today, Month and Total each open their own little sky (features/awardStarTips.mjs, on hover). */
 function tallyTipAttrs(view, kind) {
     const label = { today: 'Stars today', month: 'Stars this month', total: 'Stars all year' }[kind]
         + ((kind === 'month' && view.monthSealed) || (kind === 'total' && view.totalSealed) ? ': sealed until the Ceremony' : '');
@@ -420,7 +420,7 @@ export function buildAwardAttendanceHtml(mode, firstName = '') {
     const who = esc(firstName || 'this hero');
     if (mode === 'absent-offer') {
         return `<button type="button" class="aw-att aw-att--away" data-action="mark-absent" title="Mark ${who} absent today" aria-label="Mark ${who} absent today">`
-            + `<span class="aw-att__night" aria-hidden="true">${charmHtml('moon', 'aw-att__moon')}${charmHtml('cloud', 'aw-att__cloud')}</span><span class="aw-att__tip">Absent</span></button>`;
+            + `<span class="aw-att__night" aria-hidden="true">${charmHtml('moon', 'aw-att__moon')}${charmHtml('cloud', 'aw-att__cloud')}</span></button>`;
     }
     if (mode === 'returning') {
         return '<div class="aw-desk aw-desk--returning"><span class="aw-desk__sky" aria-hidden="true"><i class="aw-desk__drift"></i><i class="aw-desk__drift aw-desk__drift--b"></i></span>'
@@ -500,7 +500,7 @@ export function buildAwardCloudCardHtml(view) {
         + `<div class="aw-cloud" aria-hidden="true"><span class="aw-cloud__halo"></span>${buildAwardCloudSvg(view.cloud, id)}<span class="aw-cloud__aura"></span></div>`
         + `<div class="aw-card__corner aw-card__corner--left">${buildAwardBoonButtonHtml(id, view.boon || {})}</div>`
         + `<div class="aw-card__corner aw-card__corner--right"><div class="absence-controls">${cornerAttendance}</div>`
-        + `<button type="button" id="post-award-undo-${esc(id)}" class="post-award-undo-btn aw-undo${locked ? '' : ' hidden'}" title="Undo today's award" aria-label="Undo today's award"><i class="aw-charm aw-charm--undo" aria-hidden="true"></i><span class="aw-undo__tip">Undo</span></button></div>`
+        + `<button type="button" id="post-award-undo-${esc(id)}" class="post-award-undo-btn aw-undo${locked ? '' : ' hidden'}" title="Undo today's award" aria-label="Undo today's award"><i class="aw-charm aw-charm--undo" aria-hidden="true"></i></button></div>`
         + `<header class="aw-card__head">${familiarHtml(view)}${portraitHtml(view)}${purseHtml(view)}</header>`
         + `<div class="card-content-wrapper aw-card__body">`
         + `<div class="aw-card__nameplate">${heroRibbonHtml(view)}<h3 class="aw-card__name font-title${nameSizeClass(view.name)}">${esc(view.name)}</h3>`
@@ -569,7 +569,7 @@ function rollBeadHtml(hero, index, { pitch, linked, last }) {
  * heroes: [{ id, name, avatar, status: 'shining'|'waiting'|'returning'|'away', stars }]
  * Away heroes never count as waiting, and the class total is the heroes in the room.
  */
-export function buildAwardSkySummaryHtml({ heroes = [], starsToday = 0, modifier = null, lessonHtml = '' } = {}) {
+export function buildAwardSkySummaryHtml({ heroes = [], starsToday = 0, modifier = null } = {}) {
     const sorted = [...heroes].sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')) || String(a.id).localeCompare(String(b.id)));
     const away = sorted.filter((h) => h.status === 'away').length;
     const shining = sorted.filter((h) => h.status === 'shining').length;
@@ -601,138 +601,7 @@ export function buildAwardSkySummaryHtml({ heroes = [], starsToday = 0, modifier
     return `<div class="aw-roll${allShining ? ' is-complete' : ''}${nobodyHere ? ' is-empty' : ''}" style="--pitch:${pitch}px">`
         + `<div class="aw-roll__facts">${count}`
         + `<span class="aw-roll__stars"><b>${esc(formatAwardStars(starsToday))}</b><i class="aw-charm aw-charm--star" aria-hidden="true"></i>today</span>`
-        + `<span class="aw-roll__notes">${notes}</span>${mod}${lessonHtml}</div>`
+        + `<span class="aw-roll__notes">${notes}</span>${mod}</div>`
         + `<div class="aw-roll__beads" role="group" aria-label="One star for each hero">${beads}</div>`
         + `</div>`;
-}
-
-// ───────────────────────── The star ledger (a cloud's tooltip) ─────────────────────────
-
-const LEDGER_VIRTUE_COLORS = { teamwork: '#7c3aed', creativity: '#db2777', respect: '#059669', focus: '#d97706' };
-
-/** Award log reasons as people say them, for the ledger's "other stars" lines. */
-export const AWARD_REASON_NAMES = {
-    teamwork: 'Teamwork', creativity: 'Creativity', respect: 'Respect', focus: 'Focus',
-    welcome_back: 'Welcome Back', story_weaver: 'Story Weavers', vanishing_hoard: 'Vanishing Hoard', torn_map: 'Torn Map',
-    round_table: 'Round Table', scholar_s_bonus: 'Scholar\u2019s Bonus', teacher_boon: 'Teacher Boon', peer_boon: 'Hero\u2019s Boon',
-    pathfinder_map: 'Pathfinder\u2019s Map', quiz_of_the_week: 'Quiz of the Week', wheel_fortune: 'Fortune\u2019s Wheel',
-    wheel_curse: 'Fortune\u2019s Wheel', excellence: 'Excellence', special_quest: 'Special Quest', quiet_dragon: 'The Quiet Dragon',
-    showdown: 'Showdown Arena', ember_oath: 'Ember Oath kept', correction: 'Correction'
-};
-
-function ledgerHead(data, kicker) {
-    const first = String(data.name || '?');
-    const face = data.avatar
-        ? `<img class="aw-roll-tip__face" src="${esc(data.avatar)}" alt="">`
-        : `<span class="aw-roll-tip__face aw-roll-tip__face--initial">${esc(first.charAt(0))}</span>`;
-    return `<span class="aw-ledger-tip__head" data-initial="${esc(first.charAt(0))}">${face}<span class="aw-roll-tip__text"><b>${esc(first)}</b>`
-        + `<span class="aw-ledger-tip__kicker">${esc(kicker)}</span></span></span>`;
-}
-
-function reasonChips(reasons = []) {
-    return reasons.map((r) => {
-        const virtue = AWARD_VIRTUES.find((v) => v.key === r.reason);
-        const color = virtue ? LEDGER_VIRTUE_COLORS[virtue.key] : '#6366f1';
-        return `<span class="aw-ledger-tip__chip" style="--v:${color}">${powerIconHtml(virtue?.key, 'fa-star')}`
-            + `${esc(AWARD_REASON_NAMES[r.reason] || r.reason)}<b>+${esc(formatAwardStars(r.stars))}</b></span>`;
-    }).join('');
-}
-
-function bigStars(n, cls = '') {
-    return `<span class="aw-ledger-tip__big ${cls}"><b>${esc(formatAwardStars(n))}</b><i class="aw-charm aw-charm--star" aria-hidden="true"></i></span>`;
-}
-
-/**
- * Today's card (the Today chip).
- * data: { name, avatar, status, today: {stars, reasons: [{reason, stars}]},
- *   lastLesson: { date, away, stars, reasons, loading } | null }
- */
-export function buildAwardTodayTipHtml(data = {}) {
-    const todayStars = Number(data.today?.stars) || 0;
-    let todayHtml;
-    if (data.status === 'away') {
-        todayHtml = '<span class="aw-ledger-tip__status is-away"><i class="aw-charm aw-charm--raincloud" aria-hidden="true"></i>Away today</span>';
-    } else if (todayStars > 0) {
-        todayHtml = `<span class="aw-ledger-tip__row">${bigStars(todayStars, 'is-gold')}<span class="aw-ledger-tip__chips">${reasonChips(data.today.reasons)}</span></span>`;
-    } else if (data.status === 'returning') {
-        todayHtml = '<span class="aw-ledger-tip__status"><i class="aw-charm aw-charm--suncloud" aria-hidden="true"></i>Back from an absence: welcome them!</span>';
-    } else {
-        todayHtml = '<span class="aw-ledger-tip__status"><i class="aw-charm aw-charm--hourglass" aria-hidden="true"></i>No star yet today</span>';
-    }
-    const last = data.lastLesson;
-    let lastHtml = '';
-    if (last) {
-        const when = `<span class="aw-ledger-tip__section">Last lesson · ${esc(last.date)}</span>`;
-        if (last.loading) lastHtml = `${when}<span class="aw-ledger-tip__status is-soft"><i class="aw-charm aw-charm--feather" aria-hidden="true"></i>Opening the log…</span>`;
-        else if (last.away) lastHtml = `${when}<span class="aw-ledger-tip__status is-away"><i class="aw-charm aw-charm--raincloud" aria-hidden="true"></i>Away that day</span>`;
-        else if (Number(last.stars) > 0) lastHtml = `${when}<span class="aw-ledger-tip__row">${bigStars(last.stars)}<span class="aw-ledger-tip__chips">${reasonChips(last.reasons)}</span></span>`;
-        else lastHtml = `${when}<span class="aw-ledger-tip__status is-soft"><i class="aw-charm aw-charm--cloud" aria-hidden="true"></i>No stars that lesson</span>`;
-    }
-    return `<span class="aw-ledger-tip">${ledgerHead(data, "Today's stars")}`
-        + `<span class="aw-ledger-tip__section">Today</span>${todayHtml}${lastHtml}</span>`;
-}
-
-/**
- * This month's card (the Month chip).
- * data: { name, avatar, month, rank: {place, of}, virtues, other, games }
- *   or, on the class's last lesson of the month, { name, avatar, sealed: true, monthName }
- */
-export function buildAwardMonthTipHtml(data = {}) {
-    if (data.sealed) {
-        const month = data.monthName ? esc(data.monthName) : 'this month';
-        return `<span class="aw-ledger-tip">${ledgerHead(data, 'This month')}`
-            + `<span class="aw-ledger-tip__status is-sealed"><i class="aw-charm aw-charm--crown" aria-hidden="true"></i>Sealed until the Ceremony</span>`
-            + `<span class="aw-ledger-tip__foot">Every star of ${month} is counted. Who wears the crown is revealed next lesson!</span>`
-            + `</span>`;
-    }
-    const virtues = data.virtues || {};
-    const top = Math.max(1, ...AWARD_VIRTUES.map((v) => Number(virtues[v.key]) || 0));
-    const bars = AWARD_VIRTUES.map((v) => {
-        const n = Number(virtues[v.key]) || 0;
-        return `<span class="aw-ledger-tip__virtue${n ? '' : ' is-empty'}" style="--v:${LEDGER_VIRTUE_COLORS[v.key]};--w:${Math.round((n / top) * 100)}%">`
-            + `${powerIconHtml(v.key)}<span class="aw-ledger-tip__vname">${esc(v.name)}</span>`
-            + `<span class="aw-ledger-tip__bar"><span></span></span><b>${esc(formatAwardStars(n))}</b></span>`;
-    }).join('');
-    const favourite = AWARD_VIRTUES.reduce((best, v) => ((Number(virtues[v.key]) || 0) > (Number(virtues[best?.key]) || 0) ? v : best), null);
-    const line = (list, cls, title) => (list && list.length
-        ? `<span class="aw-ledger-tip__extra ${cls}"><span class="aw-ledger-tip__extra-title">${title}</span>`
-            + list.map((x) => `<span>${esc(AWARD_REASON_NAMES[x.reason] || x.reason)} <b>${Number(x.stars) > 0 ? '+' : ''}${esc(formatAwardStars(x.stars))}</b></span>`).join('')
-            + '</span>'
-        : '');
-    const rank = data.rank?.place ? `<span class="aw-ledger-tip__rank"><i class="aw-charm aw-charm--podium" aria-hidden="true"></i>#${data.rank.place} of ${data.rank.of} in class</span>` : '';
-    return `<span class="aw-ledger-tip">${ledgerHead(data, 'This month')}`
-        + `<span class="aw-ledger-tip__row">${bigStars(data.month, 'is-moon')}${rank}</span>`
-        + `<span class="aw-ledger-tip__section">By virtue</span><span class="aw-ledger-tip__virtues">${bars}</span>`
-        + line(data.other, 'is-other', 'Other stars')
-        + line(data.games, 'is-games', 'Game bonuses (month and total only)')
-        + (favourite ? `<span class="aw-ledger-tip__foot"><i class="aw-charm aw-charm--heart" aria-hidden="true"></i>Strongest virtue: <b>${esc(favourite.name)}</b></span>` : '')
-        + `</span>`;
-}
-
-/**
- * The whole year's card (the Total chip).
- * data: { name, avatar, total, month, rank: {place, of}, gold, heroTitle, crowns }
- * month: null while the month's stars are sealed (the class's last lesson of the month)
- * total: null while the year total is sealed too (it would give the month away)
- */
-export function buildAwardTotalTipHtml(data = {}) {
-    const totalSealed = data.total == null;
-    const total = Number(data.total) || 0;
-    const sealed = data.month == null;
-    const month = Number(data.month) || 0;
-    const share = total > 0 && !sealed ? Math.min(100, Math.round((month / total) * 100)) : 0;
-    const rank = data.rank?.place ? `<span class="aw-ledger-tip__rank is-night"><i class="aw-charm aw-charm--podium" aria-hidden="true"></i>#${data.rank.place} of ${data.rank.of} in class</span>` : '';
-    const facts = [
-        totalSealed ? '' : sealed
-            ? '<span class="aw-ledger-tip__fact"><i class="aw-charm aw-charm--crown" aria-hidden="true"></i>This month sealed until the Ceremony</span>'
-            : `<span class="aw-ledger-tip__fact"><i class="aw-charm aw-charm--moon" aria-hidden="true"></i><b>${esc(formatAwardStars(month))}</b> earned this month</span>`,
-        data.gold != null ? `<span class="aw-ledger-tip__fact">${GOLD_COIN_HTML}<b>${esc(formatAwardStars(data.gold))}</b> Gold in the purse</span>` : '',
-        data.heroTitle ? `<span class="aw-ledger-tip__fact"><i class="aw-charm aw-charm--shield" aria-hidden="true"></i>${esc(data.heroTitle)}</span>` : ''
-    ].filter(Boolean).join('');
-    return `<span class="aw-ledger-tip">${ledgerHead(data, 'All year')}`
-        + (totalSealed
-            ? '<span class="aw-ledger-tip__status is-sealed"><i class="aw-charm aw-charm--crown" aria-hidden="true"></i>Sealed until the Ceremony</span>'
-            : `<span class="aw-ledger-tip__row">${bigStars(total, 'is-night')}${rank}</span>`)
-        + (sealed ? '' : `<span class="aw-ledger-tip__share" style="--w:${share}%"><span></span></span>`)
-        + `<span class="aw-ledger-tip__facts">${facts}</span></span>`;
 }

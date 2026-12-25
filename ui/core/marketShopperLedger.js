@@ -12,6 +12,8 @@ import * as state from '../../state.js';
 import { getLiveYearGoldFromAppState } from '../../utils/yearGold.js';
 import '../../styles/market_till.css';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
+import { heroFaceAttr } from './heroFace.mjs';
+import { marketIcon } from '../../features/marketIcons.mjs';
 
 export const SHOPPER_PLACEHOLDER = 'Choose your adventurer…';
 const TILL_PLACEHOLDER_HTML = `<span class="mm-till__ph-long">${SHOPPER_PLACEHOLDER}</span><span class="mm-till__ph-short">Tap to choose</span>`;
@@ -33,12 +35,12 @@ function initials(name) {
 }
 
 function faceHtml(student, cls = 'mm-face') {
-    if (!student) return `<span class="${cls} ${cls}--empty" aria-hidden="true"><i class="fas fa-hat-wizard"></i></span>`;
+    if (!student) return `<span class="${cls} ${cls}--empty" aria-hidden="true">${marketIcon('hat')}</span>`;
     if (student.avatar) {
         return `<span class="${cls} ${cls}--photo" aria-hidden="true"><img src="${esc(student.avatar)}" alt="" loading="lazy" decoding="async"></span>`;
     }
     const tone = (String(student.name || '').charCodeAt(0) || 0) % 6;
-    return `<span class="${cls} ${cls}--tone-${tone}" aria-hidden="true">${esc(initials(student.name))}</span>`;
+    return `<span${heroFaceAttr(student.id)} class="${cls} ${cls}--tone-${tone}" aria-hidden="true">${esc(initials(student.name))}</span>`;
 }
 
 function goldOf(studentId) {
@@ -121,7 +123,7 @@ export function syncSatchelButton() {
         satchelShown = { id: '', count: -1 };
         if (countEl) countEl.textContent = 'No shopper yet';
         if (badge) badge.hidden = true;
-        btn.dataset.tooltip = 'Choose a shopper first';
+        btn.dataset.gtip = 'Choose a shopper first';
         btn.setAttribute('aria-label', 'Choose a shopper to open their Satchel');
         btn.classList.remove('is-filling');
         return;
@@ -134,7 +136,7 @@ export function syncSatchelButton() {
         badge.textContent = count > 99 ? '99+' : String(count);
         badge.hidden = count === 0;
     }
-    btn.dataset.tooltip = `Open ${first}'s Satchel`;
+    btn.dataset.gtip = `Open ${first}'s Satchel`;
     btn.setAttribute('aria-label', `Open ${student.name}'s Satchel, ${items}`);
     // a fresh buy for the same shopper: the flap lifts and the ware drops in
     const filled = satchelShown.id === student.id && count > satchelShown.count && satchelShown.count >= 0;
@@ -166,7 +168,7 @@ function optionHtml(student, { selected, hero, gold, index }) {
             aria-selected="${selected ? 'true' : 'false'}" tabindex="-1" style="--i:${Math.min(index, 14)}">
             <span class="mm-ledger__face-wrap">
                 ${faceHtml(student, 'mm-face')}
-                ${hero ? '<span class="mm-ledger__crown" title="Hero of the Day" aria-hidden="true">👑</span>' : ''}
+                ${hero ? `<span class="mm-ledger__crown" title="Hero of the Day" aria-hidden="true">${marketIcon('crown')}</span>` : ''}
             </span>
             <span class="mm-ledger__who">
                 <span class="mm-ledger__first">${esc(first || '')}</span>
@@ -197,7 +199,7 @@ function renderLedger(host = 'till') {
     panel.innerHTML = `
         <span class="mm-ledger__tail" aria-hidden="true"></span>
         <div class="mm-ledger__head">
-            <span class="mm-ledger__quill" aria-hidden="true"><i class="fas fa-feather-alt"></i></span>
+            <span class="mm-ledger__quill" aria-hidden="true">${marketIcon('quill')}</span>
             <div class="mm-ledger__titles">
                 <span class="mm-ledger__kicker">The Shoppers' Ledger</span>
                 <span class="mm-ledger__title" id="shop-ledger-title-${host}">${host === 'keeper' ? 'Who\'s shopping next?' : 'Who\'s at the counter?'}</span>
@@ -206,7 +208,7 @@ function renderLedger(host = 'till') {
         </div>
         ${searchable ? `
         <label class="mm-ledger__search">
-            <i class="fas fa-search" aria-hidden="true"></i>
+            ${marketIcon('search')}
             <span class="sr-only">Find a shopper</span>
             <input type="search" class="mm-ledger__find" autocomplete="off" spellcheck="false" placeholder="Find a name…">
         </label>` : ''}
@@ -217,7 +219,7 @@ function renderLedger(host = 'till') {
         ${sel.value ? `
         <div class="mm-ledger__foot">
             <button type="button" class="mm-ledger__clear" data-ledger-clear>
-                <i class="fas fa-door-open" aria-hidden="true"></i> Nobody, close the till
+                ${marketIcon('doorShut')} Nobody, close the till
             </button>
         </div>` : ''}`;
 }

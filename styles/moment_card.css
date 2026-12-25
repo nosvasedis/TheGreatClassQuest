@@ -1,39 +1,46 @@
-/* The card of a class's big moment (features/momentCard.js): a gold-framed picture on the left,
-   papyrus on the right, like the windows of the Team Quest map. realm_banner.css fills it for
-   the realms, portal_moments.css for the Portal. Motion is transform and opacity only. */
+/* The card of a class's big moment (features/momentCard.js): a page of the quest's own story book.
+   Its picture is a window on the place itself; the paper beside it curls over the picture along a
+   thread of gold. realm_banner.css fills it for the realms, portal_moments.css for the Portal.
+   Play makes the picture grow into the story (questPassage.js), so the picture is never cut off by
+   the card itself, and the paper and the frame can leave on their own.
+   Forms come from light: soft edges and shadows, no outlines. Motion is transform and opacity only. */
 
 .mo-host { position: fixed; left: 0; right: 0; top: clamp(0.8rem, 2.6vh, 1.8rem); z-index: 9000; display: flex; justify-content: center; padding: 0 1.1rem; pointer-events: none; }
 .mo-host.is-waiting { opacity: 0; }
 
 .mo-card {
-    --mo-h: clamp(15.5rem, 41vh, 20.5rem);
+    --mo-h: clamp(16.5rem, 43vh, 22rem);
     --mo-accent: #5b34d6;
     --mo-ink: #3b2614;
+    --mo-round: 1.9rem;
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-    width: min(66rem, 100%);
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    width: min(68rem, 100%);
     height: var(--mo-h);
-    overflow: hidden;
-    border-radius: 1.6rem;
-    background: linear-gradient(180deg, #fffaf0, #f7e8c8);
-    box-shadow: 0 0 0 3px #6b4423, 0 0 0 6px #e8bd62, 0 0 0 8px #6b4423, 0 26px 54px rgba(14, 8, 2, 0.5);
+    border-radius: var(--mo-round);
     color: var(--mo-ink);
     font-family: var(--gcq-font-display);
     cursor: pointer;
     pointer-events: auto;
 }
-.mo-host:not(.is-waiting) .mo-card { animation: mo-in 0.85s cubic-bezier(0.2, 1.05, 0.35, 1) both; }
+.mo-host:not(.is-waiting) .mo-card { animation: mo-in 0.95s cubic-bezier(0.2, 1.05, 0.35, 1) both; }
 .mo-host.is-leaving .mo-card { animation: mo-out 0.5s ease-in both; }
-@keyframes mo-in { from { opacity: 0; transform: translateY(-2.4rem) scale(0.95); } 55% { opacity: 1; } to { opacity: 1; transform: none; } }
-@keyframes mo-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-1.4rem) scale(0.98); } }
+@keyframes mo-in { from { opacity: 0; transform: translateY(-3rem) rotate(-1.4deg) scale(0.94); } 55% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes mo-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-1.6rem) scale(0.97); } }
 
-.mo-view { position: relative; overflow: hidden; border-right: 3px solid #e8bd62; background: #4a3fa8; }
-.mo-view::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 1.6rem rgba(24, 12, 50, 0.4); pointer-events: none; }
+/* The shadow it throws on the page: a layer of its own, so it can fade when the picture grows. */
+.mo-card::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; box-shadow: 0 2px 5px rgba(60, 36, 10, 0.28), 0 14px 26px -8px rgba(38, 26, 60, 0.42), 0 38px 64px -18px rgba(24, 18, 58, 0.5); }
 
-.mo-plate { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 0.35rem; min-width: 0; padding: 1rem 1.5rem 1.2rem 1.7rem; }
-.mo-over { margin: 0; padding-right: 2.4rem; font-size: clamp(1rem, 1.55vw, 1.25rem); font-weight: 600; line-height: 1.2; color: var(--mo-accent); overflow-wrap: anywhere; }
-.mo-title { margin: 0; font-family: var(--gcq-font-title); font-size: clamp(1.9rem, 3.7vw, 3.1rem); font-weight: 400; line-height: 1.04; color: var(--mo-ink); text-wrap: balance; }
+.mo-view { position: relative; z-index: 0; overflow: hidden; margin-right: -1px; border-radius: var(--mo-round) 0 0 var(--mo-round); background: linear-gradient(180deg, #7db7f0, #dcefff); transform-origin: 0 0; }
+/* Depth: the window is set into the page, so its upper edge throws a little shade on the view. */
+.mo-view::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0.5rem 1rem -0.4rem rgba(24, 16, 54, 0.45), inset 0.4rem 0 0.9rem -0.4rem rgba(24, 16, 54, 0.32); pointer-events: none; }
+
+.mo-plate { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 0.42rem; min-width: 0; padding: 1rem 1.6rem 1.15rem 1.2rem; border-radius: 0 var(--mo-round) var(--mo-round) 0; background: radial-gradient(120% 90% at 92% 4%, #fffefa 0%, rgba(255, 254, 250, 0) 60%), linear-gradient(178deg, #fffaf0 0%, #fdf0d6 58%, #f8e2b9 100%); }
+/* The paper's edge curls over the picture, with a thread of gold along it and its shade beneath. */
+.mo-plate::before { content: ''; position: absolute; top: 0; bottom: 0; right: calc(100% - 1px); width: 3.9rem; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 62 320' preserveAspectRatio='none'><defs><linearGradient id='p' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fffaf0'/><stop offset='.58' stop-color='%23fdf0d6'/><stop offset='1' stop-color='%23f8e2b9'/></linearGradient><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fff0b8'/><stop offset='.3' stop-color='%23f2bd45'/><stop offset='.55' stop-color='%23fff3c4'/><stop offset='.8' stop-color='%23e3a22f'/><stop offset='1' stop-color='%23ffe9a6'/></linearGradient><linearGradient id='s' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='%231c1240' stop-opacity='0'/><stop offset='1' stop-color='%231c1240' stop-opacity='.4'/></linearGradient></defs><path d='M46 0C18 62 6 112 22 168S50 262 26 320H62V0Z' fill='url(%23s)' transform='translate(-9 0)'/><path d='M46 0C18 62 6 112 22 168S50 262 26 320H63V0Z' fill='url(%23p)'/><path d='M46 0C18 62 6 112 22 168S50 262 26 320' fill='none' stroke='url(%23g)' stroke-width='3.4'/></svg>") center / 100% 100% no-repeat; pointer-events: none; }
+.mo-over { margin: 0; padding-right: 2.6rem; font-size: clamp(1rem, 1.55vw, 1.25rem); font-weight: 600; line-height: 1.2; color: var(--mo-accent); overflow-wrap: anywhere; }
+.mo-title { margin: 0; font-family: var(--gcq-font-title); font-size: clamp(1.9rem, 3.7vw, 3.1rem); font-weight: 400; line-height: 1.04; color: var(--mo-ink); text-shadow: 0 1px 0 #fff; text-wrap: balance; }
 .mo-text { margin: 0; font-size: clamp(1rem, 1.5vw, 1.2rem); font-weight: 500; line-height: 1.3; color: #6a4f35; text-wrap: pretty; }
 .mo-host:not(.is-waiting) .mo-plate > * { animation: mo-line 0.6s calc(0.45s + var(--n, 0) * 0.16s) ease-out both; }
 .mo-plate > :nth-child(2) { --n: 1; }
@@ -41,20 +48,39 @@
 .mo-plate > :nth-child(n + 4) { --n: 3; }
 @keyframes mo-line { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 
-.mo-chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.75rem; border: 1.5px solid #d9b77c; border-radius: 999px; background: #fff5da; color: #6b3a08; font-size: 0.98rem; font-weight: 600; }
-.mo-chip i { color: #d98a12; }
-.mo-btn { display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.45rem 1.2rem; border: 2px solid #6b4423; border-radius: 999px; background: linear-gradient(180deg, #ffe58a, #f7b52c); color: #4a2507; font: 600 clamp(1rem, 1.5vw, 1.2rem) var(--gcq-font-display); cursor: pointer; box-shadow: 0 3px 0 #6b4423; transition: transform 0.18s ease; }
+/* The gilded edge of the page. */
+.mo-frame { position: absolute; inset: 0; z-index: 3; border-radius: inherit; box-shadow: inset 0 0 0 1.5px rgba(255, 236, 178, 0.95), inset 0 0 0 3px rgba(222, 165, 52, 0.85), inset 0 -4px 8px -3px rgba(150, 92, 18, 0.4); pointer-events: none; }
+
+/* ── Buttons ── */
+.mi { display: block; flex: 0 0 auto; width: 1.25em; height: 1.25em; overflow: visible; }
+.mo-chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.16rem 0.7rem 0.18rem 0.5rem; border-radius: 999px; background: linear-gradient(180deg, #fff, #ffefc4); box-shadow: inset 0 0 0 1px rgba(214, 160, 58, 0.5), 0 2px 5px -1px rgba(120, 76, 14, 0.3); color: #7a430a; font-size: 1rem; font-weight: 600; }
+.mo-chip .mi { width: 1.15em; height: 1.15em; color: #f0a21a; }
+.mo-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem 0.7rem; margin-top: 0.3rem; }
+.mo-btn { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.42rem 1.25rem 0.5rem 1rem; border: 0; border-radius: 999px; background: linear-gradient(180deg, #fff3bd 0%, #ffd65e 46%, #f7ae24 100%); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.85), inset 0 -3px 0 rgba(196, 116, 8, 0.45), 0 7px 14px -5px rgba(150, 84, 6, 0.6); color: #542a05; font: 600 clamp(1.02rem, 1.5vw, 1.22rem) var(--gcq-font-display); white-space: nowrap; cursor: pointer; transition: transform 0.2s var(--gcq-ease-spring); }
+.mo-btn--quiet { background: linear-gradient(180deg, #fff, #fff4dc); box-shadow: inset 0 1.5px 0 #fff, inset 0 0 0 1px rgba(214, 170, 90, 0.55), inset 0 -3px 0 rgba(214, 170, 90, 0.32), 0 5px 11px -5px rgba(120, 76, 14, 0.5); color: #6b4014; }
+.mo-btn .mi { transition: transform 0.3s var(--gcq-ease-spring); }
 .mo-btn:hover { transform: translateY(-2px); }
-.mo-btn:active { transform: translateY(2px); }
-.mo-close { position: absolute; top: 0.7rem; right: 0.7rem; z-index: 5; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; padding: 0; border: 2px solid #6b4423; border-radius: 50%; background: linear-gradient(180deg, #fffdf6, #fbe3ac); color: #5a3413; font-size: 1.05rem; cursor: pointer; box-shadow: 0 2px 0 #6b4423; transition: transform 0.18s ease; }
-.mo-close:hover { transform: translateY(-2px); }
+.mo-btn:hover .mi { transform: scale(1.18) rotate(-6deg); }
+.mo-btn:active { transform: translateY(1px) scale(0.97); }
+.mo-close { position: absolute; top: 0.8rem; right: 0.85rem; z-index: 5; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 0; border-radius: 50%; background: linear-gradient(180deg, #fff, #fdeac2); box-shadow: inset 0 0 0 1px rgba(214, 170, 90, 0.6), 0 4px 9px -3px rgba(120, 76, 14, 0.55); color: #6b4014; cursor: pointer; transition: transform 0.2s var(--gcq-ease-spring); }
+.mo-close:hover { transform: scale(1.08) rotate(90deg); }
 .mo-btn:focus-visible, .mo-close:focus-visible { outline: 3px solid #7c3aed; outline-offset: 3px; }
 
-/* How long it stays: a thin line of gold that runs out, and rests while someone reads. */
-.mo-timer { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; height: 5px; background: linear-gradient(90deg, #f7b52c, #ffe58a); transform-origin: 0 50%; }
+/* How long it stays: a thread of gold along the foot that runs out, and rests while someone reads. */
+.mo-timer { position: absolute; left: calc(var(--mo-round) * 0.8); right: calc(var(--mo-round) * 0.8); bottom: 5px; z-index: 4; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #f7b52c, #fff0b0); box-shadow: 0 0 6px rgba(255, 214, 110, 0.9); transform-origin: 0 50%; }
 .mo-host:not(.is-waiting) .mo-timer { animation: mo-timer var(--mo-life) linear both; }
 .mo-card.is-held .mo-timer { animation-play-state: paused; }
 @keyframes mo-timer { to { transform: scaleX(0); } }
+
+/* Play was pressed: the paper slips away to the side and the picture is free to grow. */
+.mo-host.is-to-story .mo-plate { animation: mo-slip 0.5s cubic-bezier(0.5, 0, 0.8, 0.5) both; }
+.mo-host.is-to-story .mo-plate > * { animation: none; }
+.mo-host.is-to-story .mo-view, .mo-host.is-to-story .mo-view::after { border-radius: var(--mo-round); }
+.mo-host.is-to-story :is(.mo-frame, .mo-close, .mo-timer) { animation: mo-fade 0.24s ease-out both; }
+.mo-host.is-to-story .mo-card::before { animation: mo-fade 0.4s ease-out both; }
+.mo-host.is-opening .mo-btn { pointer-events: none; }
+@keyframes mo-slip { to { opacity: 0; transform: translateX(3.5rem); } }
+@keyframes mo-fade { to { opacity: 0; } }
 
 /* The class's own medallion, in the gold rim of the map. */
 .mo-seal { position: relative; display: grid; place-items: center; width: var(--seal, 5.6rem); height: var(--seal, 5.6rem); }
@@ -63,13 +89,15 @@
 .mo-seal img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
 
 @media (max-width: 720px) {
-    .mo-card { --mo-h: 11.5rem; grid-template-columns: 1fr; grid-template-rows: var(--mo-h) auto; height: auto; border-radius: 1.3rem; }
-    .mo-view { border-right: 0; border-bottom: 3px solid #e8bd62; }
-    .mo-plate { padding: 0.9rem 1.1rem 1.2rem; align-items: center; text-align: center; }
+    .mo-card { --mo-h: 11.5rem; grid-template-columns: 1fr; grid-template-rows: var(--mo-h) auto; height: auto; --mo-round: 1.5rem; }
+    .mo-view { margin: 0 0 -1px; border-radius: var(--mo-round) var(--mo-round) 0 0; }
+    .mo-plate::before { display: none; }
+    .mo-ways { justify-content: center; }
+    .mo-plate { padding: 0.9rem 1.1rem 1.2rem; align-items: center; text-align: center; border-radius: 0 0 var(--mo-round) var(--mo-round); }
     .mo-over { padding: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .mo-host .mo-card, .mo-host .mo-plate > * { animation: none !important; }
+    .mo-host .mo-card, .mo-host .mo-plate, .mo-host .mo-plate > * { animation: none !important; }
     .mo-host.is-leaving { opacity: 0; }
 }

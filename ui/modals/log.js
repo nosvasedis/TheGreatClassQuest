@@ -22,6 +22,8 @@ import { resolveCalendarTestForClass } from '../../features/scheduledTestsCore.m
 import { lessonReasonHtml, lessonRouteHtml, noLessonStampHtml, makeupTagHtml, extraTagHtml } from '../lessonChangeMarks.js';
 import { powerIconHtml } from '../powerIcons.mjs';
 import { starTierHtml } from '../starTiers.mjs';
+import { charmPicture } from '../dayCharms.mjs';
+import { classLogoHtml } from '../classLogoRender.js';
 
 
 function getQuestBonusFromLog(log) {
@@ -105,14 +107,14 @@ function logbookLessonsStripHtml(dateString) {
             const school = change.reason === 'school';
             const time = change.makeup ? [change.makeup.timeStart || c.timeStart, change.makeup.timeEnd || c.timeEnd].filter(Boolean).join('–') : '';
             return { t: c.timeStart || '99', html: `<article class="lcx-ticket lcx-ticket--compact">
-                <span class="lcx-ticket__logo" aria-hidden="true">${escapeLogText(c.logo || '🏫')}</span>
+                <span class="lcx-ticket__logo" aria-hidden="true">${classLogoHtml(c.logo || '🏫')}</span>
                 <div class="lcx-ticket__body">
                     <h4 class="lcx-ticket__name">${escapeLogText(c.name)}</h4>
                     ${lessonReasonHtml(change.reason)}
                     ${lessonRouteHtml({ from: dateString, to: change.makeupDate, time, school })}
                 </div>
                 ${noLessonStampHtml('No lesson')}
-                <button type="button" class="lcx-ticket__btn${change.makeupDate || school ? '' : ' lcx-ticket__btn--go'}" data-log-lesson="${escapeLogText(c.id)}"><i class="fas ${change.makeupDate || school ? 'fa-pen' : 'fa-rotate'}" aria-hidden="true"></i><span>${change.makeupDate || school ? 'Edit' : 'Make it up'}</span></button>
+                <button type="button" class="lcx-ticket__btn${change.makeupDate || school ? '' : ' lcx-ticket__btn--go'}" data-log-lesson="${escapeLogText(c.id)}"><i class="${change.makeupDate || school ? 'fas fa-pen' : 'aw-charm aw-charm--makeup'}" aria-hidden="true"></i><span>${change.makeupDate || school ? 'Edit' : 'Make it up'}</span></button>
             </article>` };
         }
         const resolvedTest = classUsesTests(c)
@@ -127,14 +129,14 @@ function logbookLessonsStripHtml(dateString) {
         if (!lesson) return null;
         const tag = change?.kind === 'makeup' ? makeupTagHtml(change.makeupFor, { on: dateString }) : change?.kind === 'extra' ? extraTagHtml() : '';
         const testTag = resolvedTest
-            ? `<span class="qc-log-lesson__test qc-log-lesson__test--${resolvedTest.testState}" title="${escapeLogText(resolvedTest.testTitle)}">📝 ${escapeLogText(resolvedTest.testTitle)}${resolvedTest.testState === 'pending' ? ' · Pending' : (resolvedTest.testState === 'logged' ? ' · Logged' : '')}</span>`
+            ? `<span class="qc-log-lesson__test qc-log-lesson__test--${resolvedTest.testState}" title="${escapeLogText(resolvedTest.testTitle)}">${charmPicture('scroll')} ${escapeLogText(resolvedTest.testTitle)}${resolvedTest.testState === 'pending' ? ' · Pending' : (resolvedTest.testState === 'logged' ? ' · Logged' : '')}</span>`
             : '';
         const logTestBtn = resolvedTest?.testState === 'pending'
             ? `<button type="button" class="qc-log-lesson__log-test" data-log-test-class="${escapeLogText(c.id)}" data-log-test-date="${escapeLogText(resolvedTest.testDate)}" data-log-test-title="${escapeLogText(resolvedTest.testTitle)}"><i class="fas fa-feather-alt" aria-hidden="true"></i> Log results</button>`
             : '';
         return { t: lesson.timeStart || '99', html: `<div class="qc-log-lesson${change?.kind === 'makeup' ? ' qc-log-lesson--makeup' : ''}${resolvedTest ? ` qc-log-lesson--test qc-log-lesson--test-${resolvedTest.testState}` : ''}">
             <span class="qc-log-lesson__time">${escapeLogText(lesson.timeStart || '')}</span>
-            <span class="qc-log-lesson__logo" aria-hidden="true">${escapeLogText(c.logo || '🏫')}</span>
+            <span class="qc-log-lesson__logo" aria-hidden="true">${classLogoHtml(c.logo || '🏫')}</span>
             <span class="qc-log-lesson__name">${escapeLogText(c.name)}</span>
             ${tag}${testTag}${logTestBtn}
             <button type="button" class="qc-log-lesson__btn" data-log-lesson="${escapeLogText(c.id)}"><i class="fas fa-calendar-xmark" aria-hidden="true"></i> Didn't happen?</button>
@@ -203,9 +205,10 @@ export async function showLogbookModal(dateString, isOndemand = false) {
 
     // A holiday or celebration opens the log with its own card (ui/daySceneHeader.js).
     const daySpecial = specialDayFor(dateString);
-    const dayCard = dayCardHtml(daySpecial, { compact: true, eyebrow: daySpecial && !daySpecial.closed ? 'On this day' : '' });
+    const lessonsHtml = logbookLessonsStripHtml(dateString);
+    const dayCard = dayCardHtml(daySpecial, { night: true, date: utils.parseDDMMYYYY(dateString), grand: !lessonsHtml && !logs.length, eyebrow: daySpecial && !daySpecial.closed ? 'On this day' : '' });
     if (logs.length === 0) {
-        contentEl.innerHTML = logbookPagesHtml(dayCard + (logbookLessonsStripHtml(dateString) || '<h3 class="qd-title">Your lessons</h3><p class="qd-note">You had no lessons on this day.</p>'), logbookEmptyStateHtml(dateString));
+        contentEl.innerHTML = logbookPagesHtml(dayCard + (lessonsHtml || (daySpecial?.closed ? '' : '<h3 class="qd-title">Your lessons</h3><p class="qd-note">You had no lessons on this day.</p>')), logbookEmptyStateHtml(dateString));
     } else {
         const allSchoolClasses = state.get('allSchoolClasses') || [];
         const allStudents = state.get('allStudents') || [];
@@ -255,7 +258,7 @@ export async function showLogbookModal(dateString, isOndemand = false) {
                 ${tile('stars', '<i class="fas fa-star"></i>', 'Stars', formatStars(totalStars), totalClassQuestBonus > 0 ? `+${totalClassQuestBonus} Class Quest` : '')}
                 ${tile('heroes', '<i class="fas fa-user-group"></i>', 'Heroes', heroesCount, `${logs.length} award${logs.length === 1 ? '' : 's'}`)}
                 ${tile('virtue', powerIconHtml(topReason, reasonIcons[topReason] || 'fa-trophy'), 'Top virtue', topReason ? escapeLogText(reasonLabel(topReason)) : '—')}
-                ${tile('class', topClass ? escapeLogText(topClass.logo || '🏫') : '<i class="fas fa-users"></i>', 'Top class', topClass ? escapeLogText(topClass.name) : '—')}
+                ${tile('class', topClass ? classLogoHtml(topClass.logo || '🏫') : '<i class="fas fa-users"></i>', 'Top class', topClass ? escapeLogText(topClass.name) : '—')}
             </section>`;
 
         const reasonTotal = reasonEntries.reduce((sum, [, v]) => sum + v, 0);
@@ -318,7 +321,7 @@ export async function showLogbookModal(dateString, isOndemand = false) {
             detailsHtml += `
                 <details class="log-class-section qc-log-class ${palette.border}${isMyClass ? ' qc-log-class--mine' : ''}" data-mine="${isMyClass ? '1' : '0'}" ${openByDefault ? 'open' : ''}>
                     <summary class="log-class-section__summary qc-log-class__summary">
-                        <span class="qc-log-class__logo ${palette.bg} ${palette.border}" aria-hidden="true">${escapeLogText(classInfo.logo || '🏫')}</span>
+                        <span class="qc-log-class__logo ${palette.bg} ${palette.border}" aria-hidden="true">${classLogoHtml(classInfo.logo || '🏫')}</span>
                         <span class="qc-log-class__name">
                             <span class="font-title">${escapeLogText(classInfo.name)}</span>
                             <span class="qc-log-class__meta">
@@ -372,7 +375,7 @@ export async function showLogbookModal(dateString, isOndemand = false) {
             detailsHtml += `</ol></details>`;
         }
         detailsHtml += '</div>';
-        contentEl.innerHTML = logbookPagesHtml(dayCard + logbookLessonsStripHtml(dateString) + `<section class="qc-log-day"><h3 class="qd-title">The day in stars</h3>${summaryHtml}${mixHtml}</section>`, toolbarHtml + detailsHtml);
+        contentEl.innerHTML = logbookPagesHtml(dayCard + lessonsHtml + `<section class="qc-log-day"><h3 class="qd-title">The day in stars</h3>${summaryHtml}${mixHtml}</section>`, toolbarHtml + detailsHtml);
         syncLogbookToggleAll(contentEl);
     }
 

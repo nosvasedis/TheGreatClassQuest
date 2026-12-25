@@ -3,7 +3,12 @@
 // and no DOM access: features/grandGuildCeremony.js and the guidebook capture
 // stage both build their screens from these functions.
 
+import { heroFaceAttr } from '../ui/core/heroFace.mjs';
 import { escapeCeremonyHtml as esc } from './ceremonyArenaView.js';
+import { classIconHtml } from '../ui/classIcons/index.mjs';
+
+const signHtml = (sign) => classIconHtml(sign, { className: 'cer-logo' });
+const CROWN = '<span class="cer-crown"></span>';
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -25,7 +30,7 @@ const PLACE_LABEL = ['1st', '2nd', '3rd', '4th'];
 
 function faceHtml(person, className) {
     if (person?.avatar) return `<img src="${esc(person.avatar)}" class="${className}" alt="" loading="lazy" decoding="async">`;
-    return `<span class="${className} ${className}--initial">${esc(String(person?.name || '?').trim().charAt(0) || '?')}</span>`;
+    return `<span${heroFaceAttr(person?.id)} class="${className} ${className}--initial">${esc(String(person?.name || '?').trim().charAt(0) || '?')}</span>`;
 }
 
 function guildVars(guild) {
@@ -53,50 +58,14 @@ function starsSvg() {
     </svg>`;
 }
 
-function hillSvg() {
-    return `<svg class="grd-hill" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-        <path class="grd-hill__far" d="M0 760 C220 700 420 690 640 720 C860 680 1120 690 1320 716 C1440 706 1540 716 1600 730 V900 H0 Z"/>
-        <g class="grd-tents">
-            <path d="M40 790 L150 690 L260 790 Z"/><path d="M210 800 L300 720 L390 800 Z"/>
-            <path d="M1340 790 L1450 690 L1560 790 Z"/><path d="M1210 800 L1300 720 L1390 800 Z"/>
-        </g>
-        <g class="grd-tent-flags">
-            <path d="M150 690 V664 L172 671 L150 678"/><path d="M300 720 V698 L318 704 L300 710"/>
-            <path d="M1450 690 V664 L1472 671 L1450 678"/><path d="M1300 720 V698 L1318 704 L1300 710"/>
-        </g>
-        <path class="grd-hill__ground" d="M0 790 C300 740 520 730 800 736 C1080 730 1300 740 1600 790 V900 H0 Z"/>
-    </svg>`;
-}
-
-/** The festival castle, cropped to its own box so the banners line up with its towers. */
-function fortressHtml(guilds) {
+/** The festival castle at sunset and by night (tools/ceremony-art), with each guild's banner on its tower. */
+function castleHtml(guilds) {
     const banners = guilds.slice(0, 4).map((g, i) => `<span class="grd-banner grd-banner--${i}" style="${guildVars(g)};--i:${i}">
         ${g.emblem ? `<img src="${esc(g.emblem)}" alt="" decoding="async">` : `<b>${esc(g.emoji)}</b>`}
     </span>`).join('');
     return `<div class="grd-fortress" aria-hidden="true">
-        <svg class="grd-castle" viewBox="370 340 860 390" aria-hidden="true">
-            <g class="grd-castle__keep">
-                <path d="M560 730 V520 H600 V496 H630 V520 H660 V496 H690 V520 H720 V470 L800 380 L880 470 V520 H910 V496 H940 V520 H970 V496 H1000 V520 H1040 V730 Z"/>
-                <path d="M470 730 V430 L515 360 L560 430 V730 Z"/>
-                <path d="M1040 730 V430 L1085 360 L1130 430 V730 Z"/>
-                <path d="M660 730 V410 L700 350 L740 410 V730 Z"/>
-                <path d="M860 730 V410 L900 350 L940 410 V730 Z"/>
-                <rect x="380" y="600" width="90" height="130"/><rect x="1130" y="600" width="90" height="130"/>
-                <path d="M380 600 V585 H395 V600 H410 V585 H425 V600 H440 V585 H455 V600 H470 Z"/>
-                <path d="M1130 600 V585 H1145 V600 H1160 V585 H1175 V600 H1190 V585 H1205 V600 H1220 Z"/>
-            </g>
-            <g class="grd-castle__rim">
-                <path d="M470 430 L515 360 L560 430"/><path d="M1040 430 L1085 360 L1130 430"/>
-                <path d="M660 410 L700 350 L740 410"/><path d="M860 410 L900 350 L940 410"/><path d="M720 470 L800 380 L880 470"/>
-            </g>
-            <g class="grd-castle__windows">
-                <rect x="505" y="470" width="20" height="34" rx="10"/><rect x="1075" y="470" width="20" height="34" rx="10"/>
-                <rect x="690" y="440" width="20" height="32" rx="10"/><rect x="890" y="440" width="20" height="32" rx="10"/>
-                <rect x="780" y="470" width="40" height="60" rx="20"/>
-                <rect x="620" y="580" width="18" height="28" rx="9"/><rect x="962" y="580" width="18" height="28" rx="9"/>
-                <path d="M765 730 V660 C765 632 835 632 835 660 V730 Z"/>
-            </g>
-        </svg>
+        <span class="grd-castle grd-castle--sunset"></span>
+        <span class="grd-castle grd-castle--night"></span>
         <div class="grd-banners">${banners}</div>
     </div>`;
 }
@@ -129,8 +98,7 @@ export function grandBackdropHtml(guilds = []) {
         <div class="grd-moon" aria-hidden="true"></div>
         <div class="grd-sunset" aria-hidden="true"></div>
         ${lanternsHtml()}
-        ${fortressHtml(guilds)}
-        ${hillSvg()}
+        ${castleHtml(guilds)}
         ${stringLightsHtml()}
         <div class="grd-dim" aria-hidden="true"></div>
         <div class="grd-beams" aria-hidden="true"><span class="grd-beam grd-beam--l"></span><span class="grd-beam grd-beam--r"></span></div>
@@ -142,7 +110,7 @@ export function grandBackdropHtml(guilds = []) {
 
 export function grandOpeningHtml({ yearLabel = '', classes = [], guilds = [] } = {}) {
     const orbit = guilds.slice(0, 4).map((g, i) => `<span class="grd-orbit__slot" style="--i:${i}">${crestHtml(g, 'grd-crest grd-crest--orbit')}</span>`).join('');
-    const chips = classes.slice(0, 8).map((c, i) => `<span class="grd-chip" style="--i:${i}"><span aria-hidden="true">${esc(c.logo || '📚')}</span>${esc(c.name)}</span>`).join('');
+    const chips = classes.slice(0, 8).map((c, i) => `<span class="grd-chip" style="--i:${i}"><span aria-hidden="true">${signHtml(c.logo || '📚')}</span>${esc(c.name)}</span>`).join('');
     const more = classes.length > 8 ? `<span class="grd-chip" style="--i:8">+${classes.length - 8}</span>` : '';
     const title = 'The Grand Guild Ceremony';
     const letters = [...title].map((ch, i) => (ch === ' ' ? ' ' : `<span style="--i:${i}">${esc(ch)}</span>`)).join('');
@@ -150,7 +118,7 @@ export function grandOpeningHtml({ yearLabel = '', classes = [], guilds = [] } =
         <div class="grd-orbit">
             <div class="grd-orbit__ring" aria-hidden="true"></div>
             <div class="grd-orbit__spin">${orbit}</div>
-            <div class="grd-orbit__heart" aria-hidden="true"><i class="fas fa-crown"></i></div>
+            <div class="grd-orbit__heart" aria-hidden="true">${CROWN}</div>
         </div>
         <p class="grd-opening__kicker">Midsummer Festival of the Guilds · ${esc(yearLabel)}</p>
         <h1 class="grd-opening__title" aria-label="${title}">${letters}</h1>
@@ -201,7 +169,7 @@ export function grandQuestYearHtml(classes = []) {
         const rank = c.rank;
         return `<article class="grd-quest" style="--i:${index}${rank?.colors ? `;--r1:${esc(rank.colors[0])};--r2:${esc(rank.colors[1])};--r3:${esc(rank.colors[2])}` : ''}">
             <header class="grd-quest__head">
-                <span class="grd-quest__logo" aria-hidden="true">${esc(c.logo || '📚')}</span>
+                <span class="grd-quest__logo" aria-hidden="true">${signHtml(c.logo || '📚')}</span>
                 <span class="grd-quest__who"><b>${esc(c.name)}</b><small>${esc(c.league || '')}</small></span>
                 ${rank ? `<span class="grd-quest__rank" title="${esc(rank.title)}">${c.rankCrest || ''}<small>${esc(rank.title)}</small></span>` : ''}
             </header>
@@ -252,7 +220,7 @@ export function grandWondersHtml(input = {}) {
         const value = typeof t.value === 'number'
             ? `<span class="grd-count" data-count="${Number(t.value) || 0}">0</span>`
             : esc(t.value ?? '—');
-        const icon = t.crest ? crestHtml(t.crest, 'grd-crest grd-crest--mini') : `<span aria-hidden="true">${esc(t.icon || '✨')}</span>`;
+        const icon = t.crest ? crestHtml(t.crest, 'grd-crest grd-crest--mini') : `<span aria-hidden="true">${signHtml(t.icon || '✨')}</span>`;
         return `<div class="grd-wonder grd-wonder--${esc(t.tone || 'gold')}${typeof t.value === 'number' ? '' : ' grd-wonder--text'}" style="--i:${i}">
             <span class="grd-wonder__icon">${icon}</span>
             <b class="grd-wonder__value">${value}</b>
@@ -269,7 +237,7 @@ function legacyWonderTiles({ wheel = {}, familiars = {}, luckyGuild = null } = {
         luckyGuild
             ? { tone: 'luck', crest: luckyGuild, value: luckyGuild.name, label: 'Luckiest guild at the wheel', note: `+${Number(wheel.luckiestGuild?.totalGlory) || 0} Glory` }
             : { tone: 'luck', icon: '🍀', value: '—', label: 'Luckiest guild at the wheel' },
-        { tone: 'hatch', icon: '🥚', value: Number(familiars.totalHatched) || 0, label: 'Familiars hatched', note: familiars.totalEggs ? `${Number(familiars.totalEggs)} still in their eggs` : '' },
+        { tone: 'hatch', icon: '🐣', value: Number(familiars.totalHatched) || 0, label: 'Familiars hatched', note: familiars.totalEggs ? `${Number(familiars.totalEggs)} still in their eggs` : '' },
         { tone: 'legend', icon: '🐉', value: (familiars.mostAdvanced || []).length, label: 'Familiars at their final form' }
     ];
 }
@@ -302,7 +270,7 @@ export function grandGuildPillarsHtml(rows = [], { maxCrowns = 1 } = {}) {
                 <span class="grd-pillar__value"><span class="grd-count" data-count="${crowns}">?</span><small>Crowns</small></span>
                 <div class="grd-pillar__rider">
                     <div class="grd-pillar__head">
-                        <div class="grd-pillar__crown" aria-hidden="true"><i class="fas fa-crown"></i></div>
+                        <div class="grd-pillar__crown" aria-hidden="true">${CROWN}</div>
                         ${crestHtml(g, 'grd-crest grd-pillar__crest')}
                         <b class="grd-pillar__name">${esc(g.name || row.guildName)}</b>
                     </div>
@@ -336,7 +304,7 @@ export function grandChampionHtml(row, { heroes = [] } = {}) {
                 <span class="grd-champion__rays" aria-hidden="true"></span>
                 <div class="grd-champion__crest">
                     ${crestHtml(g, 'grd-crest grd-crest--hero')}
-                    <span class="grd-champion__crown" aria-hidden="true"><i class="fas fa-crown"></i></span>
+                    <span class="grd-champion__crown" aria-hidden="true">${CROWN}</span>
                 </div>
                 <span class="grd-champion__year">Champions of the Year</span>
             </div>
@@ -365,7 +333,7 @@ export function grandHallHtml(students = [], { stats = [] } = {}) {
 
 export function grandFarewellHtml({ yearLabel = '', champion = null } = {}) {
     return `<div class="grd-farewell">
-        <span class="grd-farewell__icon" aria-hidden="true"><i class="fas fa-graduation-cap"></i></span>
+        <span class="grd-farewell__icon" aria-hidden="true">${signHtml('🎓')}</span>
         <h2>Thank you for an amazing year!</h2>
         <p>${esc(yearLabel)} is written in the stars. Rest well, heroes, and come back ready for a new quest.</p>
         ${champion ? `<p class="grd-farewell__champ" style="${guildVars(champion)}">${crestHtml(champion, 'grd-crest grd-crest--mini')}<span>Champions of the Year: <b>${esc(champion.name)}</b></span></p>` : ''}

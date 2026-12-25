@@ -6,6 +6,7 @@ import { db, doc, updateDoc, setDoc } from '../../firebase.js';
 import * as utils from '../../utils.js';
 import { showToast } from '../effects.js';
 import { playSound } from '../../audio.js';
+import { classLogoHtml } from '../classLogoRender.js';
 import { bountyAudienceTagHtml } from '../bountyAudienceTag.js';
 import { normalizeAudience } from '../../features/bountyAudience.mjs';
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
@@ -82,7 +83,7 @@ export function renderClassEndDatesList() {
         list.innerHTML = `
             <div class="ts-empty">
                 <div class="ts-empty__icon" aria-hidden="true">📚</div>
-                <p class="ts-empty__text">No classes on your roster yet. Add a class first, then choose it in the header.</p>
+                <p class="ts-empty__text">You have no classes yet. Add one on the Classes page first.</p>
             </div>`;
         return;
     }
@@ -92,8 +93,8 @@ export function renderClassEndDatesList() {
         list.innerHTML = `
             <div class="ts-empty">
                 <div class="ts-empty__icon" aria-hidden="true">🎓</div>
-                <p class="ts-empty__title font-title">Choose a class in the header</p>
-                <p class="ts-empty__text">Then set its <strong>final lesson date</strong> here, one class at a time.</p>
+                <p class="ts-empty__title font-title">Which class?</p>
+                <p class="ts-empty__text">Press a class above, then choose its last lesson day.</p>
             </div>`;
         return;
     }
@@ -104,7 +105,7 @@ export function renderClassEndDatesList() {
         list.innerHTML = `
             <div class="ts-empty ts-empty--warn">
                 <div class="ts-empty__icon" aria-hidden="true">🧭</div>
-                <p class="ts-empty__text">The class selected in the header isn’t in your teaching roster. Pick one of your classes from the header menu.</p>
+                <p class="ts-empty__text">The class chosen at the top belongs to another teacher. Press one of your own classes above.</p>
             </div>`;
         return;
     }
@@ -115,7 +116,7 @@ export function renderClassEndDatesList() {
         const scheduleRaw = (cls.scheduleDays || []).map((d) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]).join(', ');
         const schedule = escapeHtml(scheduleRaw || '—');
         const name = escapeHtml(cls.name ?? 'Class');
-        const logo = escapeHtml(cls.logo ?? '📚');
+        const logo = classLogoHtml(cls.logo ?? '📚');
         const cid = cls.id ?? '';
         const currentEndDate = classEndDates[cid] || '';
         const suggestedDdMm = calculateSuggestedEndDate(cls.scheduleDays || []);
@@ -145,13 +146,13 @@ export function renderClassEndDatesList() {
                         <div class="min-w-0">
                             <div class="ts-finale__name-row">
                                 <h3 class="font-title ts-finale__name">${name}</h3>
-                                ${league ? `<span class="ts-chip">League ${league}</span>` : ''}
+                                ${league ? `<span class="ts-chip">${league}</span>` : ''}
                             </div>
                             <p class="ts-finale__meta"><i class="fas fa-calendar-week" aria-hidden="true"></i> ${schedule}</p>
-                            <p class="ts-finale__saved"><strong>Saved end date:</strong> ${savedLabel}</p>
+                            <p class="ts-finale__saved">Saved last day: <strong>${savedLabel}</strong></p>
                         </div>
                     </div>
-                    <label for="class-end-date-active" class="ts-label">Final lesson date</label>
+                    <label for="class-end-date-active" class="ts-label">Last lesson day</label>
                     <div class="ts-finale__pick">
                         <input type="date"
                             id="class-end-date-active"
@@ -163,15 +164,15 @@ export function renderClassEndDatesList() {
                             class="class-end-date-use-suggested-btn ts-btn ts-btn--quiet"
                             data-suggested="${escapeHtml(suggestedPicker)}">
                             <i class="fas fa-wand-magic-sparkles"></i>
-                            Use suggested
+                            Use the last lesson in June
                         </button>
                     </div>
-                    <p class="ts-help">Suggested picks the last scheduled weekday in June. Clear the date and save to remove an end date for this class.</p>
+                    <p class="ts-help">Empty the date and save if this class should have no last day.</p>
                 </div>
             </div>`;
     } catch (e) {
         console.error('renderClassEndDatesList failed:', e);
-        list.innerHTML = '<p class="text-center text-sm text-rose-600 py-6">Could not load class end date. Check the console for details.</p>';
+        list.innerHTML = '<div class="ts-empty ts-empty--warn"><p class="ts-empty__text">The last day could not be shown. Open this page again.</p></div>';
         setSaveEnabled(false);
         return;
     }

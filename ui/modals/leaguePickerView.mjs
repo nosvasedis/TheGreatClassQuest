@@ -1,133 +1,95 @@
-// Quest League picker markup: a gallery of league pennants hanging from four
-// stage rods (styles/league_controls.css). Pure, no app state, so the preview
-// page (league-controls-preview.js) draws exactly what the app draws.
+// ui/modals/leaguePickerView.mjs
+// Pure markup of the Quest League picker: seven silk banners over the village, one per league, let
+// down from the race header (ui/modals/leagueSheet.js moves it, styles/league_controls.css paints it).
+// A banner carries the league's own sign and the classes that race there; a league without classes
+// hangs rolled up. No app state, so league-controls-preview.js draws exactly what the app draws.
+import { escapeHtml } from '../../utils/html.mjs';
+import { classLogoHtml } from '../classLogoRender.js';
+import { leagueSignHtml } from '../../features/questArt/leagueSigns.mjs';
 
-// The picker walks the leagues in age order, grouped into the four stages of
-// a hero's journey (QUEST_LEAGUE_DEFINITIONS' ageCategory).
+// The leagues in age order, in the four stages of a hero's journey (QUEST_LEAGUE_DEFINITIONS' ageCategory).
 export const LEAGUE_PICKER_STAGES = [
-    { key: 'early', title: 'Little Explorers', icon: 'fa-shapes' },
-    { key: 'junior', title: 'Junior Adventurers', icon: 'fa-seedling' },
-    { key: 'mid', title: 'Pathfinders', icon: 'fa-compass' },
-    { key: 'senior', title: 'Champions', icon: 'fa-crown' }
+    { key: 'early', title: 'Little Explorers' },
+    { key: 'junior', title: 'Junior Adventurers' },
+    { key: 'mid', title: 'Pathfinders' },
+    { key: 'senior', title: 'Champions' }
 ];
 
-export function escapeLeaguePickerText(value) {
-    return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+/** Faces of classes on one banner before "+N" takes the last place. */
+export const BANNER_ROOM = 4;
+
+/** "League A", "Junior B": a bare letter needs the word beside it. */
+export const leagueWords = (name) => (String(name).length <= 2 ? `League ${name}` : String(name));
+
+/** The classes of one league, the teacher's own first, cut to the room on a banner. */
+export function bannerParties(classes, league, mine, room = BANNER_ROOM) {
+    const all = classes.filter((c) => c?.questLevel === league)
+        .sort((a, b) => Number(mine.has(b.id)) - Number(mine.has(a.id)) || String(a.name || '').localeCompare(String(b.name || '')));
+    const shown = all.length > room ? all.slice(0, room - 1) : all;
+    return {
+        shown: shown.map((c) => ({ id: c.id, name: c.name || 'Class', logo: c.logo, mine: mine.has(c.id) })),
+        more: all.length - shown.length,
+        count: all.length,
+        own: all.filter((c) => mine.has(c.id)).length
+    };
 }
 
-function leagueAgeLabel(ageGroup) {
-    return String(ageGroup || '').replace('-', '–');
-}
-
-export function leagueStageAgeLabel(definitions) {
-    const first = String(definitions[0]?.ageGroup || '');
-    const last = String(definitions[definitions.length - 1]?.ageGroup || '');
-    const min = first.split('-')[0].replace('+', '');
-    if (last.endsWith('+')) return `Ages ${min}+`;
-    const max = last.split('-').pop();
-    return min === max ? `Age ${min}` : `Ages ${min}–${max}`;
-}
-
-/** The active class ticket at the top: "Following", or one tap back while peeking. */
-export function leaguePickerFollowHtml({ activeClass, peeking, currentLeague }) {
+/** The class in the header and its league; while peeking, the way back. */
+export function leaguePickerFollowHtml({ activeClass, peeking }) {
     if (!activeClass && !peeking) return '';
-    const action = peeking
-        ? `<button type="button" class="league-match-active-btn lp-follow__btn">
-                <i class="fas fa-rotate-left" aria-hidden="true"></i><span>${activeClass ? 'Follow my class' : 'Back to my league'}</span>
-            </button>`
-        : `<span class="lp-follow__state"><i class="fas fa-circle-check" aria-hidden="true"></i>Following</span>`;
-    const logo = activeClass?.logo
-        ? `<span class="lp-follow__logo" aria-hidden="true">${activeClass.logo}</span>`
-        : '<span class="lp-follow__logo lp-follow__logo--icon" aria-hidden="true"><i class="fas fa-chalkboard-teacher"></i></span>';
-    const name = activeClass ? escapeLeaguePickerText(activeClass.name) : 'Your league';
-    const league = activeClass?.questLevel
-        ? `${escapeLeaguePickerText(activeClass.questLevel)} League`
-        : 'Your selected class sets the league';
-    const note = peeking && currentLeague
-        ? `<span class="lp-follow__peek"><span class="lp-follow__peek-lens" aria-hidden="true"><i class="fas fa-eye"></i></span>Peeking at ${escapeLeaguePickerText(currentLeague)}</span>`
-        : '';
-    return `
-        <div class="lp-follow${peeking ? ' is-peeking' : ''}">
-            ${logo}
-            <div class="lp-follow__copy">
-                <span class="lp-follow__kicker">Your active class</span>
-                <span class="lp-follow__name font-title">${name}</span>
-                <span class="lp-follow__league"><i class="fas fa-shield-halved" aria-hidden="true"></i>${league}${note}</span>
-            </div>
-            ${action}
-        </div>`;
+    const face = activeClass ? `<span class="lp-face is-mine" aria-hidden="true">${classLogoHtml(activeClass.logo)}</span>` : '';
+    if (peeking) {
+        return `<button type="button" class="league-match-active-btn lp-home">${face}<span>${activeClass ? `Back to ${escapeHtml(activeClass.name)}` : 'Back to my league'}</span></button>`;
+    }
+    return `<p class="lp-follow">${face}<span><b>${escapeHtml(activeClass.name)}</b> races in ${escapeHtml(leagueWords(activeClass.questLevel || 'no league yet'))}</span></p>`;
 }
 
-/** One league pennant. */
-export function leaguePickerCardHtml(definition, index, { currentLeague, classCounts, myCounts }) {
-    const ageLabel = leagueAgeLabel(definition.ageGroup);
-    const count = classCounts.get(definition.name) || 0;
-    const mine = myCounts.get(definition.name) || 0;
+// The silk: straight at the pole, drawn to a point below. Rolled: a short cloth with its roll at the hem.
+const CLOTH = 'M1 0H99V123Q73 128 50 149Q27 128 1 123Z';
+const TRIM = 'M7 0V117Q30 122 50 140.500Q70 122 93 117V0';
+const clothSvg = (theme) => `<svg class="lp-silk" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                <linearGradient id="lp-silk-${theme}" x1="0" x2="0" y1="0" y2="1"><stop class="lp-silk__light" offset="0"/><stop class="lp-silk__deep" offset=".72"/></linearGradient>
+                <path d="${CLOTH}" fill="url(#lp-silk-${theme})"/><path class="lp-silk__folds" d="${CLOTH}"/><path class="lp-silk__trim" d="${TRIM}" vector-effect="non-scaling-stroke"/></svg>`;
+
+/** One league's banner. */
+export function leaguePickerCardHtml(definition, index, { currentLeague, classes, mine }) {
+    const age = String(definition.ageGroup || '').replace('-', '–');
+    const { shown, more, count, own } = bannerParties(classes, definition.name, mine);
     const isCurrent = definition.name === currentLeague;
-    const countHtml = count
-        ? `<span class="lp-card__count"><i class="fas fa-flag" aria-hidden="true"></i>${count} class${count === 1 ? '' : 'es'}</span>`
-        : '<span class="lp-card__count lp-card__count--none">No classes yet</span>';
-    const mineHtml = mine
-        ? `<span class="lp-card__mine" title="${mine} of your classes race here"><i class="fas fa-star" aria-hidden="true"></i>${mine === 1 ? 'Your class' : `${mine} yours`}</span>`
-        : '';
-    const nowHtml = isCurrent
-        ? '<span class="lp-card__now"><i class="fas fa-eye" aria-hidden="true"></i>Watching</span>'
-        : '';
-    const label = `${definition.name} league, ages ${ageLabel}, ${count || 'no'} class${count === 1 ? '' : 'es'}${mine ? `, ${mine} yours` : ''}${isCurrent ? ', currently shown' : ''}`;
-    return `<button
-            type="button"
-            class="league-select-btn league-picker-option lp-pennant league-picker-option--${definition.pickerTheme}${isCurrent ? ' is-current' : ''}${count ? '' : ' is-empty'}"
-            style="--league-order:${index}"
-            data-league="${escapeLeaguePickerText(definition.name)}"
-            aria-pressed="${isCurrent ? 'true' : 'false'}"
-            aria-label="${escapeLeaguePickerText(label)}"
-        >
-            ${nowHtml}
-            <span class="lp-pennant__rings" aria-hidden="true"></span>
-            <span class="lp-pennant__shadow" aria-hidden="true"></span>
-            <span class="lp-pennant__cloth">
-                <span class="lp-pennant__icon" aria-hidden="true"><i class="fas ${definition.pickerIcon}"></i></span>
-                <span class="league-picker-option__label">${escapeLeaguePickerText(definition.name)}</span>
-                <span class="league-picker-option__age">Ages ${ageLabel}</span>
-                <span class="lp-card__meta">${countHtml}${mineHtml}</span>
+    const words = count ? `${count} ${count === 1 ? 'class' : 'classes'}` : 'No classes yet';
+    const label = `${leagueWords(definition.name)}, ages ${age}, ${words.toLowerCase()}${own ? `, ${own} yours` : ''}${isCurrent ? ', showing now' : ''}`;
+    const faces = shown.map((c) => `<span class="lp-face${c.mine ? ' is-mine' : ''}" title="${escapeHtml(c.name)}${c.mine ? ' (yours)' : ''}">${classLogoHtml(c.logo)}</span>`).join('')
+        + (more ? `<span class="lp-face lp-face--more">+${more}</span>` : '');
+    return `<button type="button"
+            class="league-select-btn lp-banner lp-banner--${definition.pickerTheme}${isCurrent ? ' is-current' : ''}${count ? '' : ' is-empty'}"
+            style="--i:${index}" data-league="${escapeHtml(definition.name)}" aria-pressed="${isCurrent}" aria-label="${escapeHtml(label)}">
+            <span class="lp-banner__pole" aria-hidden="true"></span>
+            <span class="lp-banner__hang">
+                ${count ? clothSvg(definition.pickerTheme) : '<span class="lp-rolled" aria-hidden="true"></span>'}
+                <span class="lp-medal" aria-hidden="true">${leagueSignHtml(definition.pickerIcon)}</span>
+                <span class="lp-banner__name">${escapeHtml(definition.name)}</span>
+                <span class="lp-banner__age">Ages ${age}</span>
+                ${count ? `<span class="lp-banner__faces" aria-hidden="true">${faces}</span>` : ''}
+                <span class="lp-banner__count">${words}</span>
             </span>
+            ${isCurrent ? '<span class="lp-banner__now">Showing now</span>' : ''}
         </button>`;
 }
 
 /**
- * The whole picker body.
- * @param {object} opts
- * @param {Array} opts.definitions QUEST_LEAGUE_DEFINITIONS
- * @param {string|null} opts.currentLeague the league on screen
- * @param {Map<string, number>} opts.classCounts classes per league (school)
- * @param {Map<string, number>} opts.myCounts the teacher's classes per league
- * @param {string} [opts.followHtml] the active class ticket, if any
+ * All the banners, standing in their four stages.
+ * @param {{ definitions: object[], currentLeague: string|null, classes: object[], mine: Set<string> }} model
+ *   classes = every class of the school, mine = the ids of the teacher's own.
  */
-export function renderLeaguePickerHtml({ definitions, currentLeague, classCounts, myCounts, followHtml = '' }) {
+export function renderLeaguePickerHtml({ definitions, currentLeague, classes, mine }) {
     let order = 0;
-    const stages = LEAGUE_PICKER_STAGES.map((stage, stageIndex) => {
+    return LEAGUE_PICKER_STAGES.map((stage) => {
         const leagues = definitions.filter((d) => d.ageCategory === stage.key);
         if (!leagues.length) return '';
-        const cards = leagues
-            .map((definition) => leaguePickerCardHtml(definition, order++, { currentLeague, classCounts, myCounts }))
-            .join('');
-        return `
-            <section class="lp-stage lp-stage--${stage.key}" style="--stage-i:${stageIndex};--stage-n:${leagues.length}" aria-label="${escapeLeaguePickerText(stage.title)}">
-                <div class="lp-stage__label">
-                    <b class="lp-stage__step" aria-hidden="true">${stageIndex + 1}</b>
-                    <span class="lp-stage__copy">
-                        <span class="lp-stage__title font-title">${escapeLeaguePickerText(stage.title)}</span>
-                        <span class="lp-stage__ages">${leagueStageAgeLabel(leagues)}</span>
-                    </span>
-                </div>
-                <span class="lp-stage__rod" aria-hidden="true"></span>
-                <div class="lp-stage__grid">${cards}</div>
+        const banners = leagues.map((d) => leaguePickerCardHtml(d, order++, { currentLeague, classes, mine })).join('');
+        return `<section class="lp-stage" style="--n:${leagues.length}" aria-label="${stage.title}">
+                <div class="lp-stage__banners">${banners}</div>
+                <h3 class="lp-stage__sign">${stage.title}</h3>
             </section>`;
     }).join('');
-    return `${followHtml}<div class="lp-gallery">${stages}</div>`;
 }

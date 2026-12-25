@@ -33,8 +33,8 @@ async function readCopy(name) {
     } catch { return null; }
 }
 
-/** How many lands a device keeps: the lights of a day, fair and grey, at one size. */
-const MAX_LANDS = 14;
+/** How many lands a device keeps: the lights of a day, fair and grey, at one size, and the closed months of the League Archive. */
+const MAX_LANDS = 24;
 async function keepCopy(name, blob) {
     try {
         const cache = await openCache();

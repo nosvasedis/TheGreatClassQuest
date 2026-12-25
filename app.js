@@ -54,6 +54,9 @@ import { clearLocalAppData, getDeviceCacheChoice, offerDeviceCacheChoice } from 
 import { familySpeaksGreek } from './utils/familyLang.js';
 import { recordModuleLoaded, quietly } from './utils/runtimeMetrics.js';
 import { onSecond } from './utils/clock.mjs';
+import { installTapSounds } from './utils/sound/taps.js';
+
+installTapSounds();
 
 let state;
 let setupDataListeners;
@@ -430,7 +433,8 @@ function dismissLoadingAfterHomeIsReady(loadingScreen) {
     }, INITIALIZATION_TIMEOUT_MS);
 }
 
-// Sound starts on the first tap, but building the sound engine (Tone.js, its audio context, the
+// Presses have their own light engine (utils/sound/taps.js), listening from the first moment. This is
+// about the big one, for the shows. It starts on the first tap, but building it (Tone.js, its audio context, the
 // reverb) blocks the page for a long moment on a school laptop. Done inside that first tap it froze
 // the tap's own reaction (the first cloud tap after loading showed nothing). So the engine is built
 // at idle once the app is up (warmAudioWhenIdle), and a tap only switches the sound on, which is
@@ -461,31 +465,16 @@ function warmAudioWhenIdle() {
     }, { delay: 900, timeout: 4000 });
 }
 
-function stopListeningForAudioGesture() {
-    AUDIO_GESTURE_SCREENS.forEach((screenId) => {
-        document.getElementById(screenId)?.removeEventListener('pointerdown', onFirstUserGesture);
-    });
-}
-
-function startAudio(audio) {
-    return audio.ensureAudioReady().then((ready) => {
-        if (ready) stopListeningForAudioGesture();
-        return ready;
-    });
-}
-
-// Stays on every tap until the sound is running (some browsers only allow it inside a tap).
-function onFirstUserGesture() {
+// Stays on every tap: some browsers only start sound inside one, and a phone call or a laptop's sleep
+// can pause a running engine, which the next tap then starts again. A running engine costs one check.
+function onUserGesture() {
     loadAudioModule()
         .then((audio) => {
-            if (audio.isAudioReady()) {
-                stopListeningForAudioGesture();
-                return undefined;
-            }
-            if (audio.isAudioPrepared()) return startAudio(audio);
+            if (audio.isAudioReady()) return undefined;
+            if (audio.isAudioPrepared()) return audio.ensureAudioReady();
             // Not built yet: let this tap's animation run, then build the engine.
             audioDeferredStart ??= new Promise((resolve) => {
-                whenPageIsQuiet(() => resolve(startAudio(audio)), { delay: 700, timeout: 1500 });
+                whenPageIsQuiet(() => resolve(audio.ensureAudioReady()), { delay: 700, timeout: 1500 });
             }).finally(() => { audioDeferredStart = null; });
             return audioDeferredStart;
         })
@@ -1320,7 +1309,7 @@ function setupAuthListeners() {
                         .catch((error) => console.warn('App Check initialization is temporarily unavailable:', error?.message || error));
                 }
                 AUDIO_GESTURE_SCREENS.forEach((screenId) => {
-                    document.getElementById(screenId)?.addEventListener('pointerdown', onFirstUserGesture, { passive: true });
+                    document.getElementById(screenId)?.addEventListener('pointerdown', onUserGesture, { passive: true });
                 });
 
                 if (gateHandoff) {

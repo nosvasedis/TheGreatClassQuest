@@ -5,8 +5,8 @@
    stop on lite laptops and with reduced motion. */
 
 .gcr {
-    --gcr-title: 'Cinzel Decorative', 'Cinzel', Georgia, serif;
-    --gcr-caps: 'Cinzel', Georgia, serif;
+    --gcr-title: var(--gcq-font-title);
+    --gcr-caps: var(--gcq-font-display);
     --gcr-ink: #fef3c7;
     --gcr-soft: rgba(254, 243, 199, 0.78);
     --gcr-plate: linear-gradient(180deg, rgba(30, 16, 52, 0.88), rgba(17, 10, 34, 0.9));
@@ -77,9 +77,7 @@
     gap: 8px;
     padding: 5px 14px;
     border-radius: 999px;
-    font: 700 clamp(0.68rem, 1.4vw, 0.82rem)/1.2 var(--gcr-caps);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font: 700 clamp(0.85rem, 1.75vw, 0.85rem)/1.2 var(--gcr-caps);
     background: var(--gcr-plate);
     border: 1px solid var(--gcr-plate-edge);
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
@@ -88,7 +86,6 @@
 .gcr__title {
     margin: 0;
     font: 900 clamp(1.6rem, 4.4vw, 3rem)/1.05 var(--gcr-title);
-    letter-spacing: 0.02em;
     color: #fde68a;
     text-shadow: 0 2px 0 #7c2d12, 0 6px 22px rgba(0, 0, 0, 0.45);
 }
@@ -234,9 +231,7 @@
     font-size: 2rem;
 }
 .gcr-ban__name {
-    font: 800 clamp(0.78rem, 1.55vw, 1.08rem)/1.15 var(--gcr-caps);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font: 800 clamp(0.86rem, 1.71vw, 1.08rem)/1.15 var(--gcr-caps);
     text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
 .gcr-ban__place {
@@ -305,7 +300,6 @@
     align-items: center;
     gap: 8px;
     font: 900 clamp(0.95rem, 2.2vw, 1.4rem)/1 var(--gcr-title);
-    letter-spacing: 0.08em;
     color: #fde68a;
     text-shadow: 0 2px 0 #7c2d12, 0 0 18px rgba(251, 191, 36, 0.55);
     opacity: 0;
@@ -427,7 +421,7 @@
 .gcr-ban.is-told .gcr-ban__fill { transform: scaleX(var(--p)); }
 .gcr-ban__glory,
 .gcr-ban__crowns {
-    font: 700 clamp(0.72rem, 1.3vw, 0.9rem)/1.2 var(--gcr-caps);
+    font: 700 clamp(0.86rem, 1.55vw, 0.90rem)/1.2 var(--gcr-caps);
     opacity: 0;
     transform: translateY(6px);
     transition: opacity 0.4s ease 0.25s, transform 0.4s ease 0.25s;
@@ -487,8 +481,6 @@
 .gcr__cochamps {
     margin: 0;
     font: 800 0.9rem/1 var(--gcr-caps);
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
     color: #fbbf24;
 }
 .gcr__champs {
@@ -561,9 +553,7 @@
 }
 .gcr-champ__kicker {
     margin: 0;
-    font: 800 clamp(0.74rem, 1.4vw, 0.9rem)/1 var(--gcr-caps);
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
+    font: 800 clamp(0.86rem, 1.63vw, 0.90rem)/1 var(--gcr-caps);
     color: #fbbf24;
 }
 .gcr-champ__name {
@@ -575,8 +565,7 @@
 .gcr--day .gcr-champ__name { color: color-mix(in srgb, var(--g1) 80%, #000); text-shadow: 0 3px 0 #fff7d6, 0 0 22px color-mix(in srgb, var(--gg) 55%, transparent); }
 .gcr-champ__motto {
     margin: 0;
-    font: 500 clamp(0.95rem, 1.9vw, 1.25rem)/1.3 var(--cer-body-font, 'Fredoka', 'Open Sans', sans-serif);
-    letter-spacing: 0.01em;
+    font: 500 clamp(0.95rem, 1.9vw, 1.25rem)/1.3 var(--gcq-font-display);
     color: var(--gcr-soft);
 }
 .gcr-champ__facts { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -586,7 +575,7 @@
     gap: 7px;
     padding: 6px 13px;
     border-radius: 999px;
-    font: 700 clamp(0.74rem, 1.3vw, 0.9rem)/1 var(--gcr-caps);
+    font: 700 clamp(0.86rem, 1.51vw, 0.90rem)/1 var(--gcr-caps);
     color: #fff;
     background: linear-gradient(180deg, color-mix(in srgb, var(--g2) 85%, #fff), var(--g1));
     border: 1px solid rgba(255, 255, 255, 0.45);
@@ -601,8 +590,7 @@
 .gcr-heroes { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
 .gcr-heroes__label {
     margin: 0;
-    font: 700 clamp(0.72rem, 1.3vw, 0.86rem)/1.2 var(--gcr-caps);
-    letter-spacing: 0.08em;
+    font: 700 clamp(0.86rem, 1.55vw, 0.86rem)/1.2 var(--gcr-caps);
     color: var(--gcr-soft);
 }
 .gcr-heroes__label i { color: #fbbf24; }
@@ -615,7 +603,7 @@
     border-radius: 10px;
     background: var(--gcr-plate);
     border: 1px solid color-mix(in srgb, var(--gg) 60%, transparent);
-    font: 700 clamp(0.8rem, 1.4vw, 0.95rem)/1.15 var(--gcr-caps);
+    font: 700 clamp(0.86rem, 1.50vw, 0.95rem)/1.15 var(--gcr-caps);
     opacity: 0;
     transform: translateY(8px) scale(0.9);
     transition: opacity 0.35s ease calc(var(--i) * 70ms), transform 0.45s cubic-bezier(.3, 1.5, .5, 1) calc(var(--i) * 70ms);
@@ -633,7 +621,6 @@
     background: var(--gcr-plate);
     border: 1px solid var(--gcr-plate-edge);
     font: 700 0.8rem/1 var(--gcr-caps);
-    letter-spacing: 0.08em;
     opacity: 0;
     transition: opacity 0.5s ease;
 }
@@ -666,7 +653,7 @@
     background: linear-gradient(180deg, color-mix(in srgb, var(--g1) 85%, #fff 0%), color-mix(in srgb, var(--g1) 65%, #000));
     border: 1px solid rgba(255, 255, 255, 0.3);
     color: #fff;
-    font: 700 clamp(0.7rem, 1.2vw, 0.82rem)/1 var(--gcr-caps);
+    font: 700 clamp(0.86rem, 1.47vw, 0.86rem)/1 var(--gcr-caps);
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
 }
 .gcr-strip__place {
@@ -678,7 +665,7 @@
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.92);
     color: #3b2508;
-    font-size: 0.72rem;
+    font-size: 0.82rem;
 }
 .gcr-strip__item[data-place="1"] .gcr-strip__place { background: linear-gradient(180deg, #fff7c2, #f59e0b); }
 .gcr-strip__emblem { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
@@ -688,7 +675,7 @@
 .gcr--day { gap: 10px; }
 .gcr--day .gcr__sub { display: none; }
 .gcr--day .gcr__title { display: none; }
-.gcr--day .gcr__kicker { font-size: clamp(0.78rem, 1.6vw, 0.95rem); padding: 7px 16px; }
+.gcr--day .gcr__kicker { font-size: clamp(0.86rem, 1.76vw, 0.95rem); padding: 7px 16px; }
 .gcr--day .gcr-champ__kicker { color: #b45309; }
 .gcr--day .gcr-heroes__label i,
 .gcr--day .gcr-hero small { color: #b45309; }
@@ -718,8 +705,8 @@
     .gcr-ban__rod i:last-child { right: -4px; }
     .gcr-ban__cloth { min-height: 0; padding: 10px 3px 10px; gap: 6px; }
     .gcr-ban__seal { width: 46px; padding: 3px; }
-    .gcr-ban__name { font-size: 0.6rem; letter-spacing: 0.02em; min-height: 2.3em; display: grid; place-items: center; }
-    .gcr-ban__place, .gcr-ban__q { width: 36px; font-size: 0.72rem; border-width: 2px; }
+    .gcr-ban__name { font-size: 0.78rem; min-height: 2.3em; display: grid; place-items: center; }
+    .gcr-ban__place, .gcr-ban__q { width: 36px; font-size: 0.82rem; border-width: 2px; }
     .gcr-ban--duel { width: 38vw; }
     .gcr-ban--duel .gcr-ban__seal { width: 64px; }
     .gcr-ban--duel .gcr-ban__name { font-size: 0.78rem; }
@@ -727,8 +714,8 @@
     .gcr-vs { width: 52px; }
     .gcr__duel-row { gap: 4px; }
     .gcr-ban__meter { width: 84%; height: 7px; }
-    .gcr-ban__glory { font-size: 0.6rem; }
-    .gcr-ban__crowns { font-size: 0.62rem; padding: 2px 7px; }
+    .gcr-ban__glory { font-size: 0.78rem; }
+    .gcr-ban__crowns { font-size: 0.78rem; padding: 2px 7px; }
     .gcr-ban__crown { top: -36px; width: 50px; margin-left: -25px; }
     .gcr-champ { flex-direction: column; text-align: center; }
     .gcr-champ__text { align-items: center; }
@@ -827,7 +814,7 @@
     border-radius: 999px;
     background: linear-gradient(90deg, rgba(58, 22, 12, 0.9), rgba(30, 14, 44, 0.9));
     border: 1px solid rgba(245, 197, 66, 0.45);
-    font: 700 clamp(0.9rem, 1.8vw, 1.1rem)/1.3 'Cinzel', Georgia, serif;
+    font: 700 clamp(0.9rem, 1.8vw, 1.1rem)/1.3 var(--gcq-font-display);
     text-align: center;
     opacity: 0;
     transform: translateY(8px);
@@ -842,8 +829,7 @@
     border: 2px solid #fde68a;
     background: linear-gradient(180deg, #fbbf24, #b45309);
     color: #3b1d03;
-    font: 800 clamp(0.95rem, 1.8vw, 1.1rem)/1.1 'Cinzel', Georgia, serif;
-    letter-spacing: 0.04em;
+    font: 800 clamp(0.95rem, 1.8vw, 1.1rem)/1.1 var(--gcq-font-display);
     box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.5);
     cursor: pointer;
 }
@@ -912,3 +898,61 @@ body.gcq-lite .gcr.is-crowned .gcr__rays { animation: none; }
 /* The garden's duel fits under the beds too. */
 .gcr--day .gcr-ban--duel .gcr-ban__cloth { min-height: 0; }
 .gcr--day .gcr-ban--duel .gcr-ban__seal { width: clamp(54px, min(8vw, 10vh), 84px); }
+
+/* ---------------------------------------------------------------- storybook dress: silk heading, cream paper, sculpted crown and swords */
+.gcr { --gcr-plate: linear-gradient(180deg, #fffdf6, #fbeed4); --gcr-plate-edge: #e4b64d; }
+.gcr-crown { aspect-ratio: 4 / 3; background: url('../assets/ceremony/art/crown.webp') center / contain no-repeat; filter: none; }
+.gcr-vs__swords { width: 150%; aspect-ratio: 1; justify-self: center; background: url('../assets/ceremony/art/swords.webp') center / contain no-repeat; filter: none; }
+.gcr__kicker { padding: 6px 20px 7px; font-weight: 600; font-size: clamp(0.95rem, 1.5vw, 1.15rem); color: #6a2a08; border-width: 2px; }
+.gcr__kicker i { color: #c8650c; }
+.gcr--night .gcr__title { font-weight: 400; color: #fff1c4; text-shadow: 0 3px 0 rgba(60, 16, 90, 0.85), 0 8px 16px rgba(20, 4, 30, 0.6); }
+.gcr__sub { font-weight: 500; font-size: clamp(1rem, 1.7vw, 1.25rem); }
+.gcr--night .gcr__sub { color: #fff3dc; text-shadow: 0 2px 5px rgba(20, 4, 30, 0.9); }
+.gcr__rays { border-radius: 0; background: url('../assets/ceremony/art/light-rays-gold.webp') center / contain no-repeat; -webkit-mask: none; mask: none; }
+.gcr__spot { background: url('../assets/ceremony/art/light-beam.webp') center / 100% 100% no-repeat; clip-path: none; }
+.gcr__duel-kicker { font-weight: 400; font-size: clamp(1.3rem, 2.8vw, 2.1rem); }
+.gcr-ban__cloth {
+    border-color: #f5c542;
+    background:
+        linear-gradient(90deg, rgba(0, 0, 0, 0.28), transparent 13%, rgba(255, 255, 255, 0.16) 29%, transparent 45%, rgba(0, 0, 0, 0.14) 61%, rgba(255, 255, 255, 0.12) 77%, transparent 87%, rgba(0, 0, 0, 0.28)),
+        linear-gradient(180deg, var(--g1), color-mix(in srgb, var(--g1) 70%, #0b0614));
+    box-shadow: 0 16px 24px rgba(0, 0, 0, 0.35);
+}
+.gcr-ban__name { font-family: var(--gcr-title); font-weight: 400; font-size: clamp(1rem, 1.9vw, 1.4rem); }
+.gcr-ban--duel .gcr-ban__name { font-size: clamp(1.1rem, 2.2vw, 1.7rem); }
+.gcr-ban__place { width: clamp(46px, min(6.6vw, 9vh), 74px); border: 0; box-shadow: none; font-family: var(--gcr-title); font-weight: 400; }
+.gcr-ban[data-place="1"] .gcr-ban__place { background: url('../assets/ceremony/art/coin-gold.webp') center / contain no-repeat; }
+.gcr-ban[data-place="2"] .gcr-ban__place { background: url('../assets/ceremony/art/coin-silver.webp') center / contain no-repeat; }
+.gcr-ban[data-place="3"] .gcr-ban__place { background: url('../assets/ceremony/art/coin-bronze.webp') center / contain no-repeat; }
+.gcr-ban[data-place="4"] .gcr-ban__place { border: 3px solid #fffaf0; box-shadow: 0 5px 10px rgba(0, 0, 0, 0.35); }
+.gcr-ban__glory, .gcr-ban__crowns { font-weight: 600; font-size: clamp(0.92rem, 1.5vw, 1.1rem); }
+.gcr-ban__crowns { background: #fffaf0; color: #a04e06; }
+.gcr-ban__crowns i { color: #f2a91f; }
+.gcr-champ__ring { display: none; }
+.gcr-champ__crown { width: 62%; margin-left: -31%; top: -34%; }
+.gcr-champ__name { font-weight: 400; }
+.gcr-champ__kicker { font-weight: 600; font-size: clamp(1rem, 1.7vw, 1.3rem); }
+.gcr--night .gcr-champ__kicker { color: #ffe3a3; }
+.gcr--night :is(.gcr-champ__motto, .gcr-heroes__label) { color: #fff3dc; text-shadow: 0 2px 5px rgba(20, 4, 30, 0.9); }
+.gcr-heroes__label { font-weight: 600; font-size: 1rem; }
+.gcr-fact { font-weight: 600; font-size: clamp(0.95rem, 1.5vw, 1.1rem); }
+.gcr-hero { border: 2px solid var(--g2); border-radius: 999px; font-weight: 600; font-size: clamp(0.95rem, 1.5vw, 1.1rem); color: #2f2150; }
+.gcr-hero small { font-size: 0.86em; color: #a04e06; }
+.gcr__anthem { border-width: 2px; font-weight: 600; font-size: 0.95rem; color: #2f2150; }
+.gcr__eq i { background: #ef9a14; }
+.gcr-strip__item { font-weight: 600; font-size: 0.95rem; }
+.gcr-overlay__btn { border: 0; background: #fffaf0; color: #43327a; }
+.gcr-overlay__btn:hover { background: #fff; }
+.gcr-overlay__herald { border: 2px solid #e4b64d; background: linear-gradient(180deg, #fffdf7, #fbeed4); color: #4a3324; font-weight: 600; }
+.gcr-overlay__action { border: 0; border-radius: 18px; background: linear-gradient(180deg, #ffe48c, #fcc63d 52%, #f2a91f); color: #4a2503; font-family: var(--gcq-font-title); font-weight: 400; font-size: clamp(1.1rem, 1.7vw, 1.4rem); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.75), 0 5px 0 #a8650c, 0 12px 22px rgba(20, 8, 10, 0.4); }
+@media (max-width: 640px) { .gcr-ban__name, .gcr-ban--duel .gcr-ban__name { font-size: 0.86rem; } }
+.gcr.is-crowned .gcr__rays { opacity: 0; animation: none; }
+.gcr-champ__halo { inset: -62%; border-radius: 0; background: url('../assets/ceremony/art/light-rays-gold.webp') center / contain no-repeat; animation: gcr-spin 60s linear infinite; }
+.cer-screen[data-tier="lite"] .gcr-champ__halo, body.gcq-lite .gcr-champ__halo { animation: none; }
+@media (prefers-reduced-motion: reduce) { .gcr-champ__halo { animation: none; } }
+/* The festival's evening: light lettering on the dusk sky. */
+.cer-screen[data-realm="dusk"] .gcr--day { --gcr-soft: #fff3dc; }
+.cer-screen[data-realm="dusk"] .gcr--day :is(.gcr-champ__name, .gcr__duel-kicker) { color: #fff1c4; text-shadow: 0 3px 0 rgba(74, 20, 90, 0.85), 0 8px 16px rgba(20, 4, 30, 0.6); }
+.cer-screen[data-realm="dusk"] .gcr--day :is(.gcr-champ__kicker, .gcr-heroes__label i, .gcr__cochamps) { color: #ffe08a; }
+.cer-screen[data-realm="dusk"] .gcr--day :is(.gcr-champ__motto, .gcr-heroes__label) { text-shadow: 0 2px 5px rgba(20, 4, 30, 0.9); }
+.gcr--day .gcr__spot { background: url('../assets/ceremony/art/light-beam.webp') center / 100% 100% no-repeat; clip-path: none; }

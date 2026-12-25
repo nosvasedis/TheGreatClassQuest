@@ -2,6 +2,7 @@
 // The modal itself, its timeline and sparks live in ui/modals/heroLevelUp.js;
 // styles in styles/hero_level_up.css (.hlu-*).
 import { escapeHtml as esc } from '../../utils/html.mjs';
+import { heroFaceAttr } from '../core/heroFace.mjs';
 
 /** When each piece arrives, in ms from opening. The burst is the moment the new level lights. */
 export const HLU_TIMELINE = Object.freeze({
@@ -25,7 +26,7 @@ function hexToRgb(hex) {
  * Everything the moment shows, from the level-up info and the hero's skill tree.
  * `tree` is HERO_SKILL_TREE[heroClass] (titles, levels, auraColor).
  */
-export function buildHeroLevelUpModel({ studentName, newHeroLevel, heroClass, avatar = '', classIcon = '', tree = null, waiting = 0 } = {}) {
+export function buildHeroLevelUpModel({ studentId = '', studentName, newHeroLevel, heroClass, avatar = '', classIcon = '', tree = null, waiting = 0 } = {}) {
     const name = String(studentName || 'Hero').trim() || 'Hero';
     const levels = Math.max(1, tree?.levels?.length || tree?.titles?.length || 1);
     const level = Math.min(levels, Math.max(1, Math.floor(Number(newHeroLevel) || 1)));
@@ -33,6 +34,7 @@ export function buildHeroLevelUpModel({ studentName, newHeroLevel, heroClass, av
     const title = titles[level - 1] || heroClass || 'Hero';
     const branches = tree?.levels?.[level - 1]?.branches || [];
     return {
+        studentId,
         name,
         initial: name.charAt(0).toUpperCase(),
         avatar: String(avatar || ''),
@@ -70,7 +72,7 @@ export function buildHeroLevelUpHtml(model, t = HLU_TIMELINE) {
     const delays = ladderDelays(m.level, t);
     const face = m.avatar
         ? `<img src="${esc(m.avatar)}" alt="" class="hlu-medal__img" decoding="async">`
-        : `<span class="hlu-medal__initial">${esc(m.initial)}</span>`;
+        : `<span${heroFaceAttr(m.studentId)} class="hlu-medal__initial">${esc(m.initial)}</span>`;
     const kicker = [...KICKER].map((ch, i) =>
         `<span style="--d:${t.burst + 60 + i * 45}ms">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
     const ladder = Array.from({ length: m.levels }, (_, i) => {

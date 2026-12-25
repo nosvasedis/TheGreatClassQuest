@@ -6,6 +6,7 @@
 // a Starfall waiting for the lesson, the class's Hero Paths, and the last Crown Race chronicle.
 // Every builder returns null when it has nothing real to show, so the Director moves on.
 // Everything here is seen by the whole class: no marks, no absences, no teacher-only notes.
+import { heroFaceAttr } from './core/heroFace.mjs';
 import '../styles/wallpaper_quest_cards.css';
 import '../styles/hero_seals.css';
 import * as state from '../state.js';
@@ -28,6 +29,8 @@ import { isLegendHero, getLegendQuest } from '../features/legendQuestCore.mjs';
 import { GOLD_COIN_HTML } from '../utils/goldCoin.js';
 import { REALM_CRESTS } from '../features/questArt/questCrests.mjs';
 import { powerIconHtml } from './powerIcons.mjs';
+import { teamIconHtml } from './teamIcons.mjs';
+import { CROWN_HTML } from './modals/heroDuelsArt.mjs';
 
 const CLASS_QUEST_CARDS = [
     'tg_knots_week', 'tg_last_win', 'quiz_champion_week', 'oaths_kept_month', 'realm_journal_month', 'class_teams_today',
@@ -96,7 +99,7 @@ function firstName(student) {
 
 function avatarHtml(student) {
     if (student?.avatar) return `<img src="${esc(student.avatar)}" alt="" class="sc-avatar sc-avatar--lg">`;
-    return `<span class="sc-avatar sc-avatar--lg sc-avatar--letter">${esc((student?.name || '?').charAt(0))}</span>`;
+    return `<span${heroFaceAttr(student?.id)} class="sc-avatar sc-avatar--lg sc-avatar--letter">${esc((student?.name || '?').charAt(0))}</span>`;
 }
 
 function toDate(value) {
@@ -415,7 +418,6 @@ function heroDuelsToday(classId) {
     if (!top.length) return null;
     const cls = classById(classId);
     const teams = teamTotals(game).sort((a, b) => a.place - b.place || a.index - b.index);
-    const medals = ['🥇', '🥈', '🥉'];
     return {
         sigil: '⚔️',
         title: 'Today’s Hero Duels',
@@ -424,16 +426,16 @@ function heroDuelsToday(classId) {
                 ${top.map((r, i) => {
                     const hero = studentById(r.id);
                     return `<div class="qc-duel-hero${i === 0 ? ' is-first' : ''}">
-                        <span class="qc-duel-hero__medal" aria-hidden="true">${medals[i]}</span>
+                        <span class="qc-duel-hero__medal qc-duel-hero__medal--${i + 1}" aria-hidden="true">${i + 1}</span>
                         ${hero ? avatarHtml(hero).replace('sc-avatar--lg', i === 0 ? 'sc-avatar--md' : 'sc-avatar--sm') : ''}
                         <b>${firstName(hero)}</b>
-                        <small>${r.points} ${r.points === 1 ? 'point' : 'points'} · 👑 ${r.wins}</small>
+                        <small>${r.points} ${r.points === 1 ? 'point' : 'points'} · <span class="qc-duel-hero__crown" role="img" aria-label="crowns">${CROWN_HTML}</span> ${r.wins}</small>
                     </div>`;
                 }).join('')}
             </div>
             ${teams.length ? `<div class="sc-chips">${teams.map((t) => {
                 const b = teamBanner(t.index, cls?.teamLooks);
-                return `<span class="sc-chip" style="background:${b.soft};color:${b.deep}">${b.emoji} ${esc(b.short)} · ${t.points}</span>`;
+                return `<span class="sc-chip" style="background:${b.soft};color:${b.deep}">${teamIconHtml(b.emoji)} ${esc(b.short)} · ${t.points}</span>`;
             }).join('')}</div>` : ''}`
     };
 }

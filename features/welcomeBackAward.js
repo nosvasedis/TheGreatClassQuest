@@ -97,7 +97,7 @@ export async function giveWelcomeBack(student, { onScene = null } = {}) {
         }
         applyAwardOutwardSkillEffects(studentId, student.classId, 'welcome_back', stars).catch((e) => console.warn('Welcome back outward skill effect failed:', e));
         onScene?.();
-        await showWelcomeBackMessage(firstName, stars, student.avatar || '');
+        await showWelcomeBackMessage(firstName, stars, student.avatar || '', studentId);
         reconcileFamiliarLifecycle(studentId, { announce: true, source: 'welcome-back' }).catch((e) => console.warn('Welcome back familiar reconciliation failed:', e));
         showHeroLevelUpCelebration(levelUpInfo);
     } catch (error) {

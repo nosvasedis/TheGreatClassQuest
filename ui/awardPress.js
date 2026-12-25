@@ -293,6 +293,10 @@ const ANSWERS = {
         ], 560, { delay: i * 80 }));
         move(el.querySelector('.aw-seal__gem'), [{ transform: 'none' }, { transform: 'rotate(-9deg) scale(1.08)', offset: 0.35 }, { transform: 'none' }], 520, { easing: SPRING });
     },
+    // The lesson window's calendar leaf turns over.
+    lesson(el) {
+        move(el.querySelector('.aw-lesson__pic'), [{ transform: 'none' }, { transform: 'translateY(-5px) rotateY(180deg) scale(1.2)', offset: 0.5 }, { transform: 'rotateY(360deg)' }], 620);
+    },
     // A star on the board sends a comet to the hero's own cloud (which then glows: ui/tabs/award.js).
     bead(el) {
         const star = el.querySelector('.aw-roll__star, .aw-roll__cloud');

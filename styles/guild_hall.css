@@ -212,7 +212,9 @@
 .gh-banner > .gh-lantern { top: calc(var(--bay) * 0.66); left: calc(var(--gh-gap) / -2); width: calc(var(--bay) * 0.092); margin-left: calc(var(--bay) * -0.046); }
 .gh-banner:first-child > .gh-lantern { display: none; }
 
-.gh-banner__rod { position: absolute; z-index: 1; top: calc(var(--rod) - var(--cloth) * 0.055); left: calc(var(--cloth) * -0.055); right: calc(var(--cloth) * -0.055); height: calc(var(--cloth) * 0.148); background: url("../assets/guild-hall/rod.avif") center / 100% 100% no-repeat; pointer-events: none; }
+/* The rod hangs inside the cloth: any movement of the cloth makes a layer of its own, and only there can the rod stay
+   over the silk and behind the crest at the same time. */
+.gh-banner__cloth > .gh-banner__rod { position: absolute; z-index: 1; top: calc(var(--cloth) * -0.055); left: calc(var(--cloth) * -0.055); right: calc(var(--cloth) * -0.055); height: calc(var(--cloth) * 0.148); background: url("../assets/guild-hall/rod.avif") center / 100% 100% no-repeat; pointer-events: none; }
 
 /* The light of the window gathers behind the crest; the leader's turns slowly like a sun. */
 .gh-banner__halo { position: absolute; z-index: -1; left: 50%; top: var(--rod); width: calc(var(--crest) * 2.1); height: calc(var(--crest) * 2.1); margin: calc(var(--crest) * -1.33) 0 0 calc(var(--crest) * -1.05); border-radius: 50%; background: radial-gradient(circle, rgba(255, 250, 226, 0.95) 28%, color-mix(in srgb, var(--gg) 45%, rgba(255, 236, 180, 0.6)) 48%, transparent 70%); opacity: 0.55; pointer-events: none; }
@@ -233,7 +235,7 @@
     transition: transform 0.35s var(--gh-ease);
 }
 .gh-banner__cloth > * { position: relative; z-index: 1; grid-column: 1 / -1; }
-.gh-banner__cloth > :is(.gh-banner__silk, .gh-banner__burst, .gh-banner__move, .gh-banner__crest, .gh-banner__place) { grid-column: auto; }
+.gh-banner__cloth > :is(.gh-banner__rod, .gh-banner__silk, .gh-banner__burst, .gh-banner__move, .gh-banner__crest, .gh-banner__place) { grid-column: auto; }
 .gh-banner__cloth > .gh-banner__silk {
     position: absolute;
     z-index: 0;
@@ -250,7 +252,7 @@
 .gh-banner[data-guild="owl_wisdom"] .gh-banner__silk { border-image-source: url("../assets/guild-hall/banner-owl_wisdom.avif"); }
 .gh-banner[data-guild="phoenix_rising"] .gh-banner__silk { border-image-source: url("../assets/guild-hall/banner-phoenix_rising.avif"); }
 @keyframes gh-unfurl { from { transform: scaleY(0.04); } }
-.gh-banner__cloth > :not(.gh-banner__silk, .gh-banner__burst, .gh-banner__move, .gh-banner__crest, .gh-banner__place) { animation: gh-words-in 0.5s ease-out calc(var(--i, 0) * 90ms + 420ms) backwards; }
+.gh-banner__cloth > :not(.gh-banner__rod, .gh-banner__silk, .gh-banner__burst, .gh-banner__move, .gh-banner__crest, .gh-banner__place) { animation: gh-words-in 0.5s ease-out calc(var(--i, 0) * 90ms + 420ms) backwards; }
 @keyframes gh-words-in { from { opacity: 0; } }
 .gh-banner:hover .gh-banner__cloth, .gh-banner.is-active .gh-banner__cloth { transform: translate3d(0, 3px, 0); }
 

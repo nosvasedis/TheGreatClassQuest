@@ -9,6 +9,7 @@ import { evaluateOathEvidence } from './emberOathEvidence.mjs';
 import { classDayNow } from './oathCalendarLive.js';
 import { classDayShort } from './oathCalendar.mjs';
 import { escapeHtml } from '../utils/html.mjs';
+import { deskIcon } from '../ui/deskIcons.mjs';
 import { showCampfireVeil } from './campfire/campfireVeil.js';
 
 const FLAME = '<g class="campfire-flame"><path fill="#ee4a2a" d="M30 0C46 22 58 34 53 52 48 71 13 73 5 53-3 34 19 25 19 11c7 6 10 11 9 18C36 20 36 11 30 0Z"/>' +
@@ -57,7 +58,7 @@ export function oathsButtonMarkup({ ready = 0, variant = 'log', disabled = false
     const badge = ready ? '<span class="campfire-oaths-badge">' + ready + ' ready</span>' : '';
     const off = disabled ? ' disabled aria-disabled="true" title="Select a class in the header first"' : '';
     // My Classes card tool (styles/class_cards.css): name plus a hint, like its neighbours.
-    if (variant === 'class') return '<button type="button" data-campfire-oaths class="mc-tool mc-tool--oaths campfire-class-oaths" title="Ember Oaths: the promises each student is keeping"' + off + '><span class="mc-tool__icon" aria-hidden="true"><i class="fas fa-fire-alt"></i></span><span class="mc-tool__text"><span class="mc-tool__name">Ember Oaths</span><span class="mc-tool__hint">' + (escapeHtml(line) || 'Students\' promises') + '</span></span>' + badge + '</button>';
+    if (variant === 'class') return '<button type="button" data-campfire-oaths class="mc-tool mc-tool--oaths campfire-class-oaths" title="' + (escapeHtml(line) || 'Ember Oaths: the promises each student is keeping') + '"' + off + '><span class="mc-tool__icon" aria-hidden="true">' + deskIcon('oaths') + '</span><span class="mc-tool__text"><span class="mc-tool__name">Ember Oaths</span></span>' + badge + '</button>';
     // The Adventure Log card: same shape as Attendance and Quest Assignment beside it (styles/diary_book.css).
     return '<button type="button" data-campfire-oaths class="al-tool al-tool--oaths"' + off + '><span class="al-tool__icon" aria-hidden="true"><i class="fas fa-fire-alt"></i></span><span class="al-tool__title">Ember Oaths</span><span class="al-tool__status">' + (escapeHtml(line) || 'The heroes\' promises') + '</span>' + badge + '</button>';
 }

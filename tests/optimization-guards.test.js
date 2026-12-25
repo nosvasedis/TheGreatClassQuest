@@ -130,14 +130,13 @@ test('device cache choice uses role-appropriate wording and never forces a disru
   // The prompt UI is lazy-loaded so it never weighs on the startup bundle.
   assert.match(read('utils/deviceCache.js'), /import\('\.\.\/ui\/modals\/deviceCachePrompt\.js'\)/);
   // Role-specific copy exists for every role this prompt can appear for.
-  assert.match(deviceCache, /Keep this teacher device fast\?/);
-  assert.match(deviceCache, /Yes — teacher device/);
-  assert.match(deviceCache, /Keep this secretary device fast\?/);
-  assert.match(deviceCache, /Yes — secretary device/);
-  assert.match(deviceCache, /Keep this family device fast\?/);
-  assert.match(deviceCache, /Yes — family device/);
-  assert.match(deviceCache, /students, parents, guests, or unrelated accounts/);
-  assert.match(deviceCache, /not login, permissions, school-year data, or app features/);
+  assert.match(deviceCache, /It is mine\. Students and guests never use it\./);
+  assert.match(deviceCache, /Only the school office uses it\./);
+  assert.match(deviceCache, /yesTitle: 'Only our family'/);
+  assert.match(deviceCache, /Students, parents or guests use it as well\./);
+  assert.match(deviceCache, /Your account and your classes stay exactly the same\./);
+  // A teacher's question never uses technical words.
+  assert.doesNotMatch(read('ui/modals/deviceCachePrompt.js').match(/const ROLE_COPY = \{[\s\S]*?\n\};/)[0], /Firebase|cach|browser|profile/i);
   // Saving the "trusted" choice must never force the current session to reload.
   assert.doesNotMatch(deviceCache, /window\.location\.reload\(\)/);
   assert.doesNotMatch(app, /stageLoadingPersonalization\([\s\S]{0,160}offerDeviceCacheChoice\(/);

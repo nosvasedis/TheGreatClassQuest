@@ -45,38 +45,27 @@ export const baseModalsHTML = `
     </div>
 
     <div id="logo-picker-modal"
-        class="logo-picker-backdrop fixed inset-0 z-[2400] flex items-center justify-center p-3 sm:p-4 hidden"
+        class="logo-picker-backdrop dk-veil fixed inset-0 z-[2400] flex items-center justify-center p-3 sm:p-4 hidden"
         role="dialog" aria-modal="true" aria-labelledby="logo-picker-title">
-        <div class="logo-picker-shell pop-in w-full flex flex-col overflow-hidden">
-            <div class="logo-picker-header">
-                <div class="logo-picker-header__glow" aria-hidden="true"></div>
-                <button type="button" id="logo-picker-close-btn"
-                    class="logo-picker-close" aria-label="Close class logo picker">
-                    <i class="fas fa-times" aria-hidden="true"></i>
-                </button>
-                <div class="logo-picker-intro">
-                    <div class="logo-picker-medallion" aria-hidden="true">
-                        <div id="logo-picker-preview" class="logo-picker-preview">📚</div>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <p class="logo-picker-kicker">Class emblem</p>
-                        <h2 id="logo-picker-title" class="logo-picker-title">Choose a Class Logo</h2>
-                        <p class="logo-picker-subtitle">Every emblem rests in the case. Browse a drawer or search by name, then tap one to pin it on your class.</p>
-                    </div>
+        <div class="logo-picker-shell dk-win pop-in">
+            <header class="dk-win__head">
+                <span id="logo-picker-preview" class="logo-picker-preview dk-seat" aria-hidden="true">📚</span>
+                <div class="dk-win__copy">
+                    <h2 id="logo-picker-title" class="dk-win__title">Choose a Class Logo</h2>
+                    <p class="dk-win__sub">Press one and it is yours.</p>
                 </div>
-                <label class="logo-picker-search-wrap" for="logo-picker-search">
-                    <i class="fas fa-search" aria-hidden="true"></i>
-                    <input type="text" id="logo-picker-search" placeholder="Search dragons, rockets, books..."
-                        autocomplete="off" spellcheck="false" role="searchbox" enterkeyhint="search">
-                </label>
-                <div id="logo-picker-categories" class="logo-picker-chips" role="group" aria-label="Logo categories"></div>
-            </div>
+                <button type="button" id="logo-picker-close-btn" class="dk-win__close" aria-label="Close class logo picker">&times;</button>
+            </header>
             <div class="logo-picker-tray">
+                <div class="logo-picker-tools">
+                    <input type="text" id="logo-picker-search" class="dk-field" placeholder="Find a logo: dragon, rocket, book"
+                        aria-label="Find a logo" autocomplete="off" spellcheck="false" role="searchbox" enterkeyhint="search">
+                    <div id="logo-picker-categories" class="logo-picker-chips" role="group" aria-label="Kinds of logo"></div>
+                </div>
                 <div id="logo-picker-list" class="logo-picker-list"></div>
                 <div id="logo-picker-empty" class="logo-picker-empty hidden">
-                    <span aria-hidden="true">🔍</span>
-                    <p>No emblems match that search.</p>
-                    <p>Try another word, or open a different drawer above.</p>
+                    <p>No logo with that name.</p>
+                    <p>Try another word, or press All.</p>
                 </div>
             </div>
         </div>

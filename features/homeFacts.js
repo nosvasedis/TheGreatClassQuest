@@ -4,9 +4,10 @@
 import * as state from '../state.js';
 import * as utils from '../utils.js';
 import { liveMonthlyStars } from './monthlyStarsCore.mjs';
-import { schoolNumbers, raceBoard, upcomingFeasts, comingSoon, storyOfTheWeek, nextSchoolStep, nextClassStep, whenLabel, heroesAtSchool, dayOnTheGreen, isFeastDay } from './homeSchoolFacts.mjs';
+import { schoolNumbers, upcomingFeasts, comingSoon, storyOfTheWeek, nextSchoolStep, nextClassStep, whenLabel, heroesAtSchool, dayOnTheGreen, isFeastDay } from './homeSchoolFacts.mjs';
+import { raceBoard } from './homeRace.mjs';
 import { describeLessonTimeline } from '../mobile/homeTimeline.mjs';
-import { classPortalStatus } from './questPortal.js';
+import { classPortalStatus, completedThisMonth } from './questPortal.js';
 import { realmParty } from './homeRealm.mjs';
 import { diaryEvidence } from './diaryWords.mjs';
 import { classNames, diaryTextHtml } from './diaryPageText.mjs';
@@ -113,7 +114,7 @@ export function gatherSchoolHome(now = new Date()) {
     const racers = classes.map((c) => {
         const own = heroes.filter((s) => s.classId === c.id);
         const { stars, goal } = classRoad(c, own, now);
-        return { id: c.id, name: c.name, logo: c.logo, league: c.questLevel || '', mine: mineIds.has(c.id), heroes: own.length, stars, goal, portal: stars >= goal ? questPortalFor(c, own) : null };
+        return { id: c.id, name: c.name, logo: c.logo, mine: mineIds.has(c.id), heroes: own.length, stars, goal, portal: stars >= goal || completedThisMonth(c, now) ? questPortalFor(c, own) : null };
     });
     return {
         lessons, mineIds, story,
@@ -179,7 +180,7 @@ export function gatherClassHome(classData, { now = new Date(), projector = true 
         test: canUseFeature('scholarScroll') ? getUpcomingScheduledAssessment(classId) : null,
         road,
         realm: {
-            parties: [realmParty({ ...road, id: classId, name: classData.name, league: classData.questLevel || '', mine: true })], single: true,
+            parties: [realmParty(road)],
             shining: new Set(logsToday.filter((l) => getAwardLogMonthlyStarCredit(l) > 0).map((l) => l.studentId)).size,
             feast: isFeastDay({ soon })
         },

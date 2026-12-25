@@ -4,6 +4,7 @@ import { showToast } from '../../ui/effects.js';
 import * as utils from '../../utils.js';
 import { canUseFeature } from '../../utils/subscription.js';
 import { questLeagues } from '../../constants.js';
+import { escapeHtml } from '../../utils/html.mjs';
 import {
     getSchoolAssessmentDefaults,
     normalizeClassAssessmentConfig
@@ -173,7 +174,7 @@ export function renderAssessmentOptionsUi() {
                 const config = schoolDefaults[league] || {};
                 return `
                 <article class="class-grading-league-card">
-                    <h4>${league}</h4>
+                    <h4>${escapeHtml(league)}</h4>
                     <div class="class-grading-league-card__row">
                         <span>Tests</span>
                         <strong>${compactSchemeLabel(config.tests)}</strong>
@@ -186,9 +187,7 @@ export function renderAssessmentOptionsUi() {
             }).join('')}
         </div>`;
 
-    const allSchoolClasses = state.get('allSchoolClasses') || [];
     const classes = (state.get('allTeachersClasses') || []).slice().sort((a, b) => a.name.localeCompare(b.name));
-    const hiddenClassCount = Math.max(0, allSchoolClasses.length - classes.length);
     const headerClassId = state.get('globalSelectedClassId');
     if (!gradingClassId || !classes.some((item) => item.id === gradingClassId)) {
         gradingClassId = (headerClassId && classes.some((item) => item.id === headerClassId))
@@ -198,25 +197,24 @@ export function renderAssessmentOptionsUi() {
     const classSelect = document.getElementById('class-grading-class-select');
     if (classSelect) {
         classSelect.innerHTML = classes.length
-            ? classes.map((classData) => `<option value="${classData.id}">${classData.logo || '📚'} ${classData.name}</option>`).join('')
+            ? classes.map((classData) => `<option value="${escapeHtml(classData.id)}">${escapeHtml(classData.name)}</option>`).join('')
             : '<option value="">No classes yet</option>';
         classSelect.disabled = classes.length === 0;
         if (gradingClassId) classSelect.value = gradingClassId;
     }
 
     if (classes.length === 0) {
-        classesContainer.innerHTML = `<div class="rounded-2xl border border-dashed border-indigo-200 bg-white px-4 py-5 text-center text-sm text-slate-500">Create a class first to manage per-class overrides.</div>`;
+        classesContainer.innerHTML = `<div class="ts-empty"><p class="ts-empty__title font-title">No classes yet</p><p class="ts-empty__text">Add a class on the Classes page. Then you can choose how it is graded here.</p></div>`;
     } else {
         classesContainer.innerHTML = `
-            ${hiddenClassCount > 0 ? `<div class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 mb-3">School defaults apply to every class. You can only override the ${classes.length === 1 ? 'class' : 'classes'} you own.</div>` : ''}
-            ${classes.map((classData) => getAssessmentConfigCardHtml(
+                        ${classes.map((classData) => getAssessmentConfigCardHtml(
             classData.assessmentConfig || normalizeClassAssessmentConfig(null, classData.questLevel),
             `options-class-${classData.id}`,
             {
                 allowInherit: true,
                 compactHeader: true,
                 questLevel: classData.questLevel,
-                title: `${classData.logo || '📚'} ${classData.name}`,
+                title: classData.name,
                 description: `${classData.questLevel || 'League'} class`
             }
         )).join('')}
@@ -238,7 +236,7 @@ export async function handleSaveAssessmentSettingsFromOptions() {
     const saveBtn = document.getElementById('save-assessment-settings-btn');
     if (saveBtn) {
         saveBtn.disabled = true;
-        saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Saving...';
+        saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…';
     }
 
     try {
@@ -268,7 +266,7 @@ export async function handleSaveAssessmentSettingsFromOptions() {
     } finally {
         if (saveBtn) {
             saveBtn.disabled = false;
-            saveBtn.innerHTML = '<i class="fas fa-save mr-2"></i> Save My Class Grading';
+            saveBtn.innerHTML = '<i class="fas fa-check"></i> Save grading';
         }
     }
 }

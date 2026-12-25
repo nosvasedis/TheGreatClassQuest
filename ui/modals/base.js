@@ -127,7 +127,12 @@ export function showModal(title, message, onConfirm, confirmText = 'Confirm', ca
     // button) never carries over into the next.
     const { tone, icon } = confirmLook(title);
     const card = confirmBtn.closest('.gcq-confirm');
-    if (card) card.dataset.tone = tone;
+    if (card) {
+        card.dataset.tone = tone;
+        // Settings and the student album have their own wood and paper (styles/desk.css).
+        const onDesk = /^(default|danger)$/.test(tone) && document.querySelector('#options-tab:not(.hidden), #manage-students-tab:not(.hidden)');
+        if (onDesk) card.dataset.look = 'desk'; else delete card.dataset.look;
+    }
     if (iconContainer) {
         iconContainer.innerHTML = `<i class="fas ${icon}"></i>`;
         iconContainer.classList.toggle('hidden', !icon);
@@ -645,7 +650,7 @@ function ensureLogoPickerCatalog() {
             icon: category.icon
         }))
     ].map((chip) => (
-        `<button type="button" class="logo-picker-chip" data-logo-category="${chip.id}" aria-pressed="false"><span data-logo-icon="${escapeLogoPickerText(chip.icon)}" aria-hidden="true">${renderClassIcon(chip.icon)}</span><span>${escapeLogoPickerText(chip.label)}</span></button>`
+        `<button type="button" class="logo-picker-chip dk-pick" data-logo-category="${chip.id}" aria-pressed="false"><span data-logo-icon="${escapeLogoPickerText(chip.icon)}" aria-hidden="true">${renderClassIcon(chip.icon)}</span><span>${escapeLogoPickerText(chip.label)}</span></button>`
     )).join('');
 
     list.innerHTML = constants.classLogoCategories.map((category) => {

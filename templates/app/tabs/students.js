@@ -1,81 +1,52 @@
 // templates/app/tabs/students.js
+// The student album: names on the left page, the open child on the right page.
+// Drawn by ui/tabs/classes.js renderManageStudentsTab, styles in styles/student_roster.css.
 
 export const studentsTabHTML = `
     <div id="manage-students-tab" class="app-tab hidden">
-        <div class="max-w-5xl mx-auto px-2 sm:px-4">
+        <div class="sa-room">
+            <div class="dk-sky" aria-hidden="true"><i></i><i></i><i></i></div>
 
-            <!-- Class banner: back to classes, the class name, its tools and the add-student form -->
-            <div class="roster-banner">
-                <div class="roster-banner__row">
-                    <button id="back-to-classes-btn" type="button" class="roster-banner__back bubbly-button"
-                        aria-label="Back to My Classes" data-tip-title="Back to My Classes" data-tip="All your classes and their tools.">
-                        <i class="fas fa-arrow-left" aria-hidden="true"></i>
-                        <span class="hidden sm:inline">Classes</span>
-                    </button>
-                    <span class="roster-banner__crest" aria-hidden="true"><i class="fas fa-users"></i></span>
-                    <div class="roster-banner__name">
-                        <p class="roster-banner__kicker">Managing class</p>
-                        <h2 class="roster-banner__title" id="manage-class-name"></h2>
-                    </div>
-                    <div id="student-count-badge" class="roster-banner__count hidden">
-                        <i class="fas fa-user-graduate" aria-hidden="true"></i><span id="student-count-number">0</span><span class="roster-count-word"> students</span>
-                    </div>
-                    <button id="class-greenhouse-roster-btn" type="button" aria-label="Class Greenhouse"
-                        data-tip-title="Class Greenhouse" data-tip="See how the whole class is growing, and who could use a hand."
-                        class="roster-banner__btn roster-banner__btn--greenhouse bubbly-button">
-                        <i class="fas fa-seedling" aria-hidden="true"></i>
-                        <span class="hidden sm:inline">Greenhouse</span>
-                    </button>
-                    <button id="add-student-toggle-btn" type="button" aria-label="New Student" aria-controls="add-student-panel" aria-expanded="false"
-                        data-tip-title="Add a student" data-tip="Type a name to add a new student to this class."
-                        class="roster-banner__btn roster-banner__btn--add bubbly-button">
-                        <i class="fas fa-user-plus" aria-hidden="true"></i>
-                        <span class="hidden sm:inline">New Student</span>
-                    </button>
-                </div>
+            <!-- Students from last year who still need a class (only when there are some) -->
+            <div id="returning-students-panel" class="hidden"></div>
 
-                <!-- Inline expandable add-student form (hidden by default) -->
-                <div id="add-student-panel" class="roster-banner__add hidden">
-                    <form id="add-student-form" class="roster-banner__form">
-                        <input type="hidden" id="manage-class-id">
-                        <label for="student-name" class="roster-banner__label">
-                            <i class="fas fa-feather-pointed" aria-hidden="true"></i> New adventurer
-                        </label>
-                        <input type="text" id="student-name" placeholder="Student's full name..."
-                            class="roster-banner__input" autocomplete="off" required>
-                        <button type="submit" class="roster-banner__submit bubbly-button">
-                            <i class="fas fa-plus" aria-hidden="true"></i>
-                            <span>Add to Roster</span>
-                        </button>
-                    </form>
-                </div>
-            </div>
-
-            <div id="returning-students-panel" class="hidden mb-5"></div>
-
-            <!-- Student Roster — full width -->
-            <section class="roster-panel">
-                <header class="roster-panel__head">
-                    <div class="roster-panel__title">
-                        <span class="roster-panel__crest" aria-hidden="true"><i class="fas fa-scroll"></i></span>
-                        <div>
-                            <h3 class="font-title roster-panel__heading">Student Roster</h3>
-                            <p class="roster-panel__hint">
-                                <span class="roster-hint--hover">Rest the mouse on a tool to see what it does.</span>
-                                <span class="roster-hint--touch">Press and hold a tool to see what it does.</span>
-                            </p>
+            <section id="student-album" class="sa-album" data-view="list" aria-label="Student album">
+                <div class="sa-left">
+                    <header class="sa-head">
+                        <button id="back-to-classes-btn" type="button" class="dk-btn dk-btn--quiet dk-btn--sm sa-back" aria-label="Back to My Classes">Classes</button>
+                        <span id="manage-class-logo" class="sa-head__logo dk-seat" aria-hidden="true"></span>
+                        <div class="sa-head__name">
+                            <h2 class="sa-head__title" id="manage-class-name"></h2>
+                            <p id="student-count-badge" class="sa-head__count"><span id="student-count-number">0</span> <span class="sa-many">students</span><span class="sa-one">student</span></p>
                         </div>
-                    </div>
-                    <div class="roster-panel__columns" aria-hidden="true">
-                        <span class="roster-column roster-column--hero"><i class="fas fa-shield-halved"></i> Hero path</span>
-                        <span class="roster-column roster-column--records"><i class="fas fa-book-open"></i> Records</span>
-                        <span class="roster-column roster-column--admin"><i class="fas fa-sliders-h"></i> Manage</span>
-                    </div>
-                </header>
-                <p id="roster-todo" class="roster-todo hidden" aria-live="polite"></p>
-                <div id="student-list" class="roster-register"></div>
-            </section>
+                    </header>
+                    <input type="search" id="student-search" class="dk-field sa-search" placeholder="Find a student" aria-label="Find a student"
+                        autocomplete="off" spellcheck="false">
+                    <div id="roster-todo" class="roster-todo hidden" role="group" aria-label="Waiting for you"></div>
+                    <div id="student-list" class="roster-register" aria-label="Student Roster"></div>
+                </div>
 
+                <div class="sa-right">
+                    <div class="sa-bar">
+                        <button id="student-list-back" type="button" class="dk-btn dk-btn--quiet dk-btn--sm sa-back sa-bar__names">All names</button>
+                        <button id="class-greenhouse-roster-btn" type="button" class="dk-btn dk-btn--quiet dk-btn--sm"
+                            title="Class Greenhouse: see how the whole class is growing, and who could use a hand"><span data-dk-icon="greenhouse"></span>Greenhouse</button>
+                        <button id="add-student-toggle-btn" type="button" class="dk-btn dk-btn--gold dk-btn--sm"
+                            aria-controls="add-student-panel" aria-expanded="false">New student</button>
+                    </div>
+                    <div id="add-student-panel" class="sa-add hidden">
+                        <form id="add-student-form" class="sa-add__form">
+                            <input type="hidden" id="manage-class-id">
+                            <label for="student-name" class="dk-label">Name and surname</label>
+                            <div class="sa-add__row">
+                                <input type="text" id="student-name" class="dk-field" placeholder="For example Maria Vale" autocomplete="off" required>
+                                <button type="submit" class="dk-btn dk-btn--gold">Add student</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div id="student-page" class="sa-page"></div>
+                </div>
+            </section>
         </div>
     </div>
 `;

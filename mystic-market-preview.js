@@ -97,6 +97,7 @@ if (q.has('shopper')) {
         btn.className = shopBuyBtnClass(card.dataset.kind === 'familiar', kind);
         btn.disabled = kind !== 'cta';
         btn.innerHTML = shopBuyBtnInner(kind, { success: 'Owned', danger: '1 of 1 this month', cta: `Buy for ${i ? price : Math.round(price * 0.8)}`, muted: `Need ${price - gold} more` }[kind]);
+        if (i === 4 && q.has('sold')) card.classList.add('is-sold-out');
         if (i === 0) {
             card.classList.add('is-on-sale');
             card.dataset.saleTheme = 'hero';
@@ -137,8 +138,9 @@ if (q.has('parcel')) {
     document.body.insertAdjacentHTML('beforeend', '<div id="shop-purchase-modal" class="mmp-overlay fixed inset-0 hidden" style="z-index:9000"></div>');
     const { showShopPurchasePopup } = await import('./ui/core/marketParcel.js');
     const kind = q.get('parcel') || 'ware';
+    const long = q.has('long');
     const art = kind === 'legendary' ? box.querySelector('.mm-relic__art').innerHTML : kind === 'familiar' ? box.querySelector('.mm-ware__egg').innerHTML : `<img src="${SEASONAL[0].image}" alt="">`;
-    showShopPurchasePopup({ itemName: 'Chestnut Lantern', itemDescription: SEASONAL[0].description, itemVisualHtml: art, finalPrice: 10, basePrice: 12, newGoldBalance: 36, studentName: 'Aria Moon', kind, discountNote: 'Hero of the Day' });
+    showShopPurchasePopup({ soldOut: long, itemName: long ? 'The Whispering Lantern of the Far Northern Lights' : 'Chestnut Lantern', itemDescription: long ? 'A lantern that glows brighter each time somebody helps a friend, and hums an old song when the page is turned.' : SEASONAL[0].description, itemVisualHtml: art, finalPrice: 10, basePrice: 12, newGoldBalance: 36, studentName: long ? 'Aria-Seraphina Moonwhisper' : 'Aria Moon', kind, useContext: long ? { studentId: 'x', itemIndex: 0, itemName: q.get('use') || '' } : null, discountNote: 'Hero of the Day' });
 }
 if (q.has('shot')) document.body.classList.add('pv-shot');
 $('pv-toolbar').innerHTML = ['', 'shopper=1', 'shopper=1&ledger=1', 'keeper=1', 'fest=halloween', 'fest=christmas&month=11', 'fest=easter&month=3', 'notes=1', 'empty=1', 'closed=night', 'closed=summer&month=6', 'curtain=1', 'guide=hoard', 'parcel=ware', 'parcel=legendary', 'month=0', 'month=4', 'lite=1']

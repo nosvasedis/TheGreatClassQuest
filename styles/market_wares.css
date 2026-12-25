@@ -209,22 +209,25 @@
     box-shadow: inset 0 1px 0 #fff, 0 3px 6px -2px rgba(36, 10, 30, 0.55);
 }
 
-/* today's lower price: one small paper corner, the same on every ware */
+/* today's lower price: one small swing tag, the same on every ware */
 .mm-ware__sale { display: none; }
 .mm-ware.is-on-sale .mm-ware__sale:not(:empty) {
     position: absolute;
-    top: 0.6rem;
-    right: 0.6rem;
+    top: 0.55rem;
+    right: 0;
     z-index: 3;
     display: block;
-    padding: 0.15rem 0.7rem 0.2rem;
-    border-radius: 999px;
+    padding: 0.2rem 0.75rem 0.25rem 1.75rem;
     font-family: var(--gcq-font-title);
-    font-size: 1.02rem;
+    font-size: 1.05rem;
     color: #fff;
     text-shadow: 0 1px 2px rgba(60, 10, 10, 0.4);
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), transparent 55%), var(--sale-color, #c2410c);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 2px 4px rgba(36, 10, 30, 0.35), 0 8px 14px -5px rgba(36, 10, 30, 0.6);
+    /* a swing tag: pointed end, brass eyelet, lit top edge */
+    background:
+        radial-gradient(circle at 0.95rem 50%, #4a1c2c 0 0.13rem, #ffe2a0 0.17rem 0.27rem, transparent 0.31rem),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.42), transparent 45%, rgba(50, 6, 30, 0.22)),
+        var(--sale-color, #c2410c);
+    clip-path: polygon(0.75rem 0, 100% 0, 100% 100%, 0.75rem 100%, 0 50%);
 }
 .mm-ware[data-sale-theme='hero'] { --sale-color: #c2410c; }
 .mm-ware[data-sale-theme='mythic'] { --sale-color: #a21caf; }
@@ -377,21 +380,17 @@
 }
 
 .mm-ware__stamp {
-    box-shadow: 0 10px 18px -8px rgba(36, 10, 30, 0.6);
     display: none;
     position: absolute;
     left: 50%;
     top: 50%;
     z-index: 6;
-    padding: 0.1rem 1.1rem 0.2rem;
-    font-family: var(--gcq-font-title);
-    font-size: 2.3rem;
-    color: #b3261e;
-    border: 3px solid currentcolor;
-    border-radius: 0.7rem;
-    background: rgba(255, 250, 240, 0.92);
+    width: 7.4rem;
+    filter: drop-shadow(0 8px 8px rgba(36, 10, 30, 0.55));
     transform: translate(-50%, -50%) rotate(-10deg);
 }
+.mm-ware__stamp svg { display: block; width: 100%; overflow: visible; }
+.mm-ware__stamp text { font-family: var(--gcq-font-title); font-size: 24px; fill: #fff3d9; }
 .mm-ware.is-sold-out .mm-ware__stamp { display: block; animation: mm-stamp 0.35s var(--gcq-ease-spring); }
 .mm-shelves .shop-item-card.mm-ware.is-sold-out { pointer-events: none; animation: mm-sold-fade 1.5s ease-in forwards; }
 
@@ -411,19 +410,13 @@
 .mm-ware__nest {
     position: absolute;
     left: 50%;
-    bottom: -3px;
+    bottom: -4px;
     z-index: 2;
-    width: 8.2rem;
-    height: 2.1rem;
-    margin-left: -4.1rem;
-    border-radius: 45% 45% 50% 50% / 30% 30% 90% 90%;
-    background:
-        linear-gradient(180deg, rgba(255, 236, 190, 0.6), transparent 34%, rgba(62, 24, 44, 0.5)),
-        repeating-linear-gradient(28deg, rgba(110, 60, 40, 0.45) 0 1.5px, transparent 3px 7px),
-        repeating-linear-gradient(-32deg, rgba(255, 226, 170, 0.6) 0 1.5px, transparent 3px 8px),
-        radial-gradient(ellipse at 38% 20%, #e3b577, #a86f47 60%, #77474a);
-    box-shadow: 0 -3px 6px -2px rgba(48, 18, 48, 0.35);
+    width: 9rem;
+    margin-left: -4.5rem;
+    filter: drop-shadow(0 4px 4px rgba(48, 18, 48, 0.4));
 }
+.mm-ware__nest svg { display: block; width: 100%; overflow: visible; }
 
 @media (min-width: 1101px) {
     .mm-aisle--violet .mm-shelf-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -454,8 +447,8 @@
     .mm-shelves .mm-ware .shop-buy-btn { min-height: 2.85rem; padding-inline: 0.3rem; font-size: 1rem; gap: 0.3rem; }
     .mm-shelves .mm-ware .shop-buy-btn .mk-ico { display: none; }
     .mm-ware__egg.mm-ware__emoji { width: 5rem; height: 5rem; }
-    .mm-ware__nest { width: 6.6rem; margin-left: -3.3rem; height: 1.7rem; }
-    .mm-ware__stamp { font-size: 1.7rem; }
+    .mm-ware__nest { width: 7.2rem; margin-left: -3.6rem; }
+    .mm-ware__stamp { width: 5.6rem; }
 }
 
 @media (max-width: 400px) { .mm-shelves .mm-ware .shop-buy-btn { padding-inline: 0.3rem; font-size: 0.88rem; } }

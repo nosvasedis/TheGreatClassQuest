@@ -82,5 +82,32 @@ export function festivalArt(name) {
     return body ? `<svg class="mk-fest" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${body}</svg>` : '';
 }
 
+/** The twig nest a familiar egg sits in: a woven rim over a shaded bowl, with a few loose straws. */
+export function nestArt() {
+    const twigs = Array.from({ length: 17 }, (_, i) => {
+        const x = 12 + i * 9.6;
+        const lift = Math.sin((i / 16) * Math.PI) * 7;
+        const tone = ['#f4cf8e', '#c98f56', '#e2b06e'][i % 3];
+        return `<path d="M${(x - 11).toFixed(1)} ${(15 + lift).toFixed(1)}q11 ${i % 2 ? -10 : 8} 23 ${i % 2 ? 3 : -3}" stroke="${tone}"/>`;
+    }).join('');
+    const bowl = Array.from({ length: 11 }, (_, i) => `<path d="M${22 + i * 13} ${(26 + Math.sin((i / 10) * Math.PI) * 5).toFixed(1)}q${(7 - i * 1.3).toFixed(1)} 11 ${(18 - i * 3.6).toFixed(1)} ${(15 + Math.sin((i / 10) * Math.PI) * 5).toFixed(1)}" stroke="${i % 2 ? '#d9a566' : '#8a5238'}"/>`).join('');
+    return `<svg viewBox="0 0 176 54" aria-hidden="true" focusable="false"><path d="M7 17c4 24 36 35 81 35s77-11 81-35c-20 12-142 12-162 0Z" fill="#6f3f38"/><path d="M7 17c4 24 36 35 81 35-28-6-52-14-66-29Z" fill="#a4683f"/><g fill="none" stroke-width="3.600" stroke-linecap="round" opacity=".85">${bowl}</g><g fill="none" stroke-width="5" stroke-linecap="round">${twigs}</g><g fill="none" stroke="#f9dfa8" stroke-width="2.600" stroke-linecap="round"><path d="M10 14 1 4M164 15l10-11M150 20l14 8M28 21l-12 10"/></g></svg>`;
+}
+
+/** The wax seal pressed over a ware when its last copy sells. */
+export function soldSealArt() {
+    const blob = (r) => Array.from({ length: 30 }, (_, i) => {
+        const a = (i / 30) * Math.PI * 2;
+        const wide = r + Math.sin(i * 2.1) * 2 + Math.sin(i * 0.9) * 1.5;
+        return `${(60 + Math.cos(a) * wide).toFixed(1)} ${(52 + Math.sin(a) * wide).toFixed(1)}`;
+    }).join('L');
+    return `<svg viewBox="0 0 120 124" aria-hidden="true" focusable="false"><path d="M40 78 26 121l18-9 12 11 6-42ZM80 78l14 43-18-9-12 11-6-42Z" fill="#7c1539"/><path d="M${blob(47)}Z" fill="#8f1b42" stroke="#8f1b42" stroke-width="4" stroke-linejoin="round"/><path d="M${blob(44)}Z" fill="#c4345c" transform="translate(-1.500 -2)"/><circle cx="60" cy="51" r="34" fill="#8f1b42"/><circle cx="60" cy="53" r="33" fill="#b8294f"/><path d="M24 34c7-13 18-20 32-21" stroke="#ffb9c6" stroke-width="5" stroke-linecap="round" fill="none" opacity=".8"/><text x="60" y="62" text-anchor="middle">Sold!</text></svg>`;
+}
+
+/** The shopper's bag on the counter; its flap and glint move (styles/market_till.css). */
+export function satchelArt() {
+    return '<svg viewBox="0 0 40 40" focusable="false"><path d="M10.500 17C9.500 3.500 30.500 3.500 29.500 17" fill="none" stroke="#5a2a3a" stroke-width="3.400" stroke-linecap="round"/><path d="M11.500 14.500C12.500 5 27 5 28.300 13" fill="none" stroke="#e2a771" stroke-width="1.100" stroke-linecap="round"/><path d="M4 21q0-7 7-7h18q7 0 7 7v9.500q0 6.500-6.500 6.500h-19Q4 37 4 30.500Z" fill="#b5653f"/><path d="M27 14h2q7 0 7 7v9.500q0 6.500-6.500 6.500H21q7-9 6-23Z" fill="#7d3f3c"/><path d="M7.500 33.800q1.500 1.200 3.500 1.200h17" stroke="#ffcf98" stroke-width="1.100" stroke-linecap="round" stroke-dasharray="2 1.700" fill="none"/><g class="mm-satchel__flap"><path d="M4 21q0-7 7-7h18q7 0 7 7v4.500Q20 35 4 25.500Z" fill="#5a2a3a" opacity=".35" transform="translate(0 1.300)"/><path d="M4 21q0-7 7-7h18q7 0 7 7v4.500Q20 34 4 25.500Z" fill="#eaa367"/><path d="M27 14h2q7 0 7 7v4.500q-5 2.700-10 3.700 2-7 1-15.200Z" fill="#bd6f44"/><path d="M7 24.300Q20 31 33 24.300" stroke="#fff0d2" stroke-width="1.100" stroke-linecap="round" stroke-dasharray="2 1.700" fill="none" opacity=".85"/><path d="M7 20q0-3.600 4-3.600h11" fill="none" stroke="#ffe3bd" stroke-width="1.500" stroke-linecap="round"/><path d="M20 21.800l5.400 5.600L20 34l-5.400-6.600Z" fill="#c98324"/><path d="M20 21.800l5.400 5.600h-10.800Z" fill="#ffd978"/><path d="M20 24.200l3 3.200-3 3.900-3-3.900Z" fill="#a673ee"/><path d="M20 24.200l3 3.200h-6Z" fill="#e2ccff"/></g><circle class="mm-satchel__glint" cx="27" cy="9" r="1.600"/></svg>';
+}
+
 export const MARKET_ICON_NAMES = Object.freeze(Object.keys(ICONS));
 export const FESTIVAL_ART_NAMES = Object.freeze(Object.keys(FESTIVE));

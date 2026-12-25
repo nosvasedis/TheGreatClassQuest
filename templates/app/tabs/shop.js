@@ -82,22 +82,7 @@ export const shopTabHTML = `
                                          Without a shopper it unfolds the Shoppers' Ledger instead (ui/core/marketShopperLedger.js). -->
                                     <button type="button" id="shop-satchel-btn" class="mm-satchel"
                                         aria-label="Choose a shopper to open their Satchel" data-tooltip="Choose a shopper first">
-                                        <span class="mm-satchel__art" aria-hidden="true">
-                                            <svg viewBox="0 0 40 40" focusable="false">
-                                                <path d="M11.5 17C11 5 29 5 28.500 17" fill="none" stroke="#6d3b22" stroke-width="3" stroke-linecap="round" />
-                                                <path d="M12 15C12 6.500 28 6.500 28 15" fill="none" stroke="#c98a55" stroke-width="1" stroke-linecap="round" />
-                                                <path d="M5 20Q5 14 11 14H29Q35 14 35 20V30Q35 35.500 29 35.500H11Q5 35.500 5 30Z" fill="#b4703f" />
-                                                <path d="M26 14H29Q35 14 35 20V30Q35 35.500 29 35.500H22Q28 27 26 14Z" fill="#87492b" />
-                                                <path d="M9 32.500H27" stroke="#e8b27c" stroke-width="1" stroke-linecap="round" stroke-dasharray="1.800 1.600" />
-                                                <g class="mm-satchel__flap">
-                                                    <path d="M5 20Q5 14 11 14H29Q35 14 35 20V25Q20 32.500 5 25Z" fill="#d8945a" />
-                                                    <path d="M26 14H29Q35 14 35 20V25Q30.500 27.300 26 28.300Q28 21 26 14Z" fill="#b06b3b" />
-                                                    <path d="M8 19.500Q8 16.200 11 16.200H22" fill="none" stroke="#ffd9ab" stroke-width="1.200" stroke-linecap="round" />
-                                                    <rect x="16.300" y="22.500" width="7.400" height="7.600" rx="2.200" fill="#f0b843" /><path d="M20 22.500H21.500Q23.700 22.500 23.700 24.700V27.900Q23.700 30.100 21.500 30.100H20Z" fill="#c9861f" /><circle cx="20" cy="26.200" r="1.500" fill="#fff2bd" />
-                                                </g>
-                                                <circle class="mm-satchel__glint" cx="27" cy="9" r="1.6" />
-                                            </svg>
-                                        </span>
+                                        <span class="mm-satchel__art" id="shop-satchel-art" aria-hidden="true"></span>
                                         <span class="mm-satchel__text">
                                             <span class="mm-satchel__label">Satchel</span>
                                             <span class="mm-satchel__count" id="shop-satchel-count">No shopper yet</span>

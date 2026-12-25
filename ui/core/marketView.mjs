@@ -6,7 +6,7 @@ import { CHARM_SET_SIZE, charmFor, charmText, treasureTierLabel } from '../../fe
 import { legendaryArtSvg } from '../../features/legendaryArt.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
 import { closedStallSvg, emptyShelfSvg, marketBoardSvg, marketRoomHtml } from '../../features/marketScene.mjs';
-import { marketIcon } from '../../features/marketIcons.mjs';
+import { marketIcon, nestArt, satchelArt, soldSealArt } from '../../features/marketIcons.mjs';
 import { monthSprigSvg } from '../../features/questArt/mapTitle.mjs';
 
 /**
@@ -24,6 +24,7 @@ export function dressMarketFront({ date = new Date(), monthLabel = '', collectio
         scene.dataset.month = month;
         scene.innerHTML = marketRoomHtml({ date });
         if (!sign.querySelector('.qh__board')) sign.insertAdjacentHTML('afterbegin', marketBoardSvg());
+        document.getElementById('shop-satchel-art').innerHTML = satchelArt();
         document.getElementById('shop-sign-emblem').innerHTML = monthSprigSvg(date);
         document.getElementById('shop-empty-icon').innerHTML = emptyShelfSvg();
     }
@@ -139,7 +140,7 @@ function wareStage({ id, price, art, stock = '' }) {
             <div class="shop-item-stage mm-ware__display">
                 <span class="mm-ware__sale" aria-hidden="true"></span>
                 <div class="mm-ware__item">${art}</div>
-                <span class="mm-ware__stamp" aria-hidden="true">Sold!</span>
+                <span class="mm-ware__stamp" aria-hidden="true">${soldSealArt()}</span>
             </div>
             <div class="mm-ware__ledge">
                 <div class="shop-price-display mm-tag" data-item-id="${escapeShopHtml(id)}" data-base-price="${Number(price) || 0}">
@@ -231,7 +232,7 @@ export function renderFamiliarEggCard(fType) {
             data-name="${escapeShopHtml(fType.name)}" data-price="${Number(fType.price) || 0}" data-state="waiting"
             style="--egg-color:${fType.eggColor};--egg-accent:${fType.eggAccent};">
             ${wareStage({ id: fType.id, price: fType.price, art: `
-                    <span class="mm-ware__nest" aria-hidden="true"></span>
+                    <span class="mm-ware__nest" aria-hidden="true">${nestArt()}</span>
                     <span class="mm-ware__emoji mm-ware__egg familiar-egg-wobble" aria-hidden="true">${familiarEggArt(fType.id)}</span>` })}
             <div class="shop-item-body mm-ware__body">
                 <h3 class="font-title mm-ware__name">${escapeShopHtml(fType.name)}</h3>

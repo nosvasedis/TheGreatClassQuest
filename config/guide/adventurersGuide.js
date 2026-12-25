@@ -136,13 +136,13 @@ const TEACHER_CHAPTERS = [
                 where: 'Home, Class Actions (on the computer)', go: 'tab:about-tab',
                 line: 'A projector game where heroes face off a few at a time.',
                 how: [
-                    'Choose who plays, on their own or in 2 to 6 big teams.',
-                    'Tap 2 to 6 heroes, or Pick for me, then Start the duel.',
-                    'Give points as they answer, then press the crown to end the duel.',
+                    'Every duellist stands on an island in the sky. The more points, the higher it flies.',
+                    'Play one by one or in 2 to 6 big teams, then press Take off!',
+                    'Tap 2 to 6 heroes, or Pick for me, then Start the duel. The crown ends it.',
                     'Your phone can run the whole game with the Quest Remote.'
                 ],
                 see: ['team-maker', 'quest-remote'],
-                keys: 'duel arena game versus competition points crown μονομαχία παιχνίδι'
+                keys: 'duel arena sky isles island game versus competition points crown μονομαχία παιχνίδι'
             },
             {
                 id: 'bonus-days', art: 'twostars', name: 'Bonus days', tier: 'pro', feature: 'calendar',
@@ -987,9 +987,9 @@ const CLASS_CHAPTERS = [
             },
             {
                 id: 'hero-duels', art: 'swords', name: 'Hero Duels', tier: 'starter',
-                line: 'Step into the arena and answer for points.',
-                how: ['A few heroes play at a time.', 'Points bring you the crown.', 'In a team game, your points help your team too.'],
-                see: ['teams-and-turns'], keys: 'duel arena points μονομαχία'
+                line: 'Your answers lift your island into the sky.',
+                how: ['A few heroes play at a time.', 'The more points you win, the higher you fly.', 'In a team game, your points help your team too.'],
+                see: ['teams-and-turns'], keys: 'duel arena sky isles island points μονομαχία'
             },
             {
                 id: 'quiet-dragon-class', art: 'dragon', name: 'The Quiet Dragon', tier: 'starter',

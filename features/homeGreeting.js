@@ -67,7 +67,7 @@ export function greetingRibbonHtml() {
 }
 
 /** Classes the greeting adds for a while: a Home morph never strips them. */
-export const GREETING_SCRIPT_CLASSES = ['is-greeting-await', 'is-greeting-intro', 'is-sky-shift', 'is-shifting', 'is-pill-arrive'];
+export const GREETING_SCRIPT_CLASSES = ['is-greeting-await', 'is-greeting-intro', 'is-from-story', 'is-sky-shift', 'is-shifting', 'is-pill-arrive'];
 
 /** For a Home morph: a greeting title or line already showing the same words is left alone. */
 export function keepGreetingPart(from, to) {
@@ -92,15 +92,23 @@ export function playGreetingIntro(panel) {
     panel.classList.add('is-greeting-await');
     const start = () => {
         if (!panel.isConnected) return;
+        // Lumi is still flying to the header: Home opens when she has settled (ui/homeArrival.js).
+        if (document.documentElement.classList.contains('is-lumi-on-her-way')) {
+            panel.classList.add('is-from-story');
+            window.addEventListener('gcq:lumi-home', start, { once: true });
+            return;
+        }
         panel.classList.remove('is-greeting-await');
         panel.classList.add('is-greeting-intro');
-        setTimeout(() => panel.classList.remove('is-greeting-intro'), INTRO_MS);
+        setTimeout(() => panel.classList.remove('is-greeting-intro', 'is-from-story'), INTRO_MS);
     };
     if (!loadingScreenShowing()) {
         requestAnimationFrame(start);
         return;
     }
     const screen = document.getElementById('loading-screen');
+    // The loading screen leaves its valley exactly where Home's stands (styles/home_arrival.css).
+    panel.classList.add('is-from-story');
     // Wait for Lumi's woosh (not the Welcome before it), and start as the scene begins to melt.
     const observer = new MutationObserver(() => {
         if (screen.classList.contains('hidden') || screen.classList.contains('loading-revealing')) {

@@ -366,7 +366,7 @@ export function writeQuoteWithQuill(container, textEl, quote, { animate = true }
         if (isHeaderCovered()) return false;
         // Not laid out yet (the app is still opening), or never here (phones have their own header).
         if (!track.offsetWidth) return performance.now() - waitingSince > LAYOUT_WAIT_MAX_MS;
-        if (container.getAnimations?.().some((a) => a.animationName === 'gcq-pill-unfurl' && a.playState === 'running')) return false;
+        if (container.getAnimations?.().some((a) => (a.animationName === 'gcq-pill-unfurl' || a.id === 'gcq-lit') && a.playState === 'running')) return false;
         const font = getComputedStyle(textEl);
         return performance.now() - waitingSince > FONT_WAIT_MAX_MS
             || !document.fonts?.check

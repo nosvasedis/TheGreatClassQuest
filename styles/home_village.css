@@ -59,21 +59,23 @@ main.is-home-open #home-dashboard-container { max-width: none; min-height: 0; }
     --wx-melt: 8s;
     transition:
         --wx-sky-1 var(--wx-melt) ease-in-out, --wx-sky-2 var(--wx-melt) ease-in-out, --wx-sky-3 var(--wx-melt) ease-in-out,
-        --wx-horizon var(--wx-melt) ease-in-out, --wx-glow var(--wx-melt) ease-in-out;
+        --wx-horizon var(--wx-melt) ease-in-out, --wx-glow var(--wx-melt) ease-in-out,
+        --gcq-hdr-shadow-tone var(--wx-melt) ease-in-out;
 }
 .hv .greeting-sky { border-radius: 0; overflow: visible; }
 .hv .greeting-sky__glow { display: none; }
 .hv .greeting-sky .wx-clouds--greeting .wx-cloud { opacity: calc(var(--wx-a, 1) * var(--wx-cloud-alpha)); }
 .hv .greeting-sky__stars { inset: 0 0 55%; background-size: 50% 100%; }
 
-/* Sculpted clouds take the light of the hour. */
-.wx-cloud__clay { filter: var(--hv-cloud-light, none); }
-html[data-wx-light="dawn"] .hv { --hv-cloud-light: sepia(0.35) saturate(1.5) hue-rotate(-22deg); }
-html[data-wx-light="golden"] .hv { --hv-cloud-light: sepia(0.5) saturate(1.7) hue-rotate(-14deg); }
-html[data-wx-light="twilight"] .hv { --hv-cloud-light: brightness(0.62) sepia(0.4) hue-rotate(205deg) saturate(1.9); }
-html[data-wx-light="night"] .hv { --hv-cloud-light: brightness(0.42) sepia(0.4) hue-rotate(192deg) saturate(2.2); }
-html[data-wx-night="0"]:is([data-wx-tone="grey"], [data-wx-tone="rain"], [data-wx-tone="ice"]) :is(.hv, .wall-horizon, .wp-land) { --hv-cloud-light: brightness(0.86) saturate(0.6); }
-html[data-wx-night="0"][data-wx-tone="storm"] .hv { --hv-cloud-light: brightness(0.6) saturate(0.7); }
+/* Sculpted clouds take the light of the hour. Always the same four, in the same order, so one light
+   melts into the next; dusk turns backwards, from gold through rose to blue (styles/nightfall.css). */
+.wx-cloud__clay { filter: var(--hv-cloud-light, brightness(1) sepia(0) saturate(1) hue-rotate(0deg)); }
+html[data-wx-light="dawn"] .hv { --hv-cloud-light: brightness(1) sepia(0.35) saturate(1.5) hue-rotate(-22deg); }
+html[data-wx-light="golden"] .hv { --hv-cloud-light: brightness(1) sepia(0.5) saturate(1.7) hue-rotate(-14deg); }
+html[data-wx-light="twilight"] .hv { --hv-cloud-light: brightness(0.62) sepia(0.4) saturate(1.9) hue-rotate(-155deg); }
+html[data-wx-light="night"] .hv { --hv-cloud-light: brightness(0.42) sepia(0.4) saturate(2.2) hue-rotate(-168deg); }
+html[data-wx-night="0"]:is([data-wx-tone="grey"], [data-wx-tone="rain"], [data-wx-tone="ice"]) :is(.hv, .wall-horizon, .wp-land) { --hv-cloud-light: brightness(0.86) sepia(0) saturate(0.6) hue-rotate(0deg); }
+html[data-wx-night="0"][data-wx-tone="storm"] .hv { --hv-cloud-light: brightness(0.6) sepia(0) saturate(0.7) hue-rotate(0deg); }
 
 /* Everything pinned to a spot of the picture lives in a box the size of the whole picture. */
 .hv-box {
@@ -104,8 +106,8 @@ html[data-wx-night="0"][data-wx-tone="storm"] .hv { --hv-cloud-light: brightness
 .hv-pic.is-arriving { opacity: 0; }
 /* The mill on the projector's land. */
 .hv-sails { position: absolute; left: 27.4%; top: 40%; width: 8%; aspect-ratio: 1; margin: -4% 0 0 -4%; background: url('../assets/home-village/sails.avif') center / contain no-repeat; animation: hv-sails-turn 38s linear infinite; }
-html[data-wx-light="golden"] .hv-sails { filter: sepia(0.5) saturate(1.5) brightness(0.92); }
-html:is([data-wx-light="twilight"], [data-wx-light="night"]) .hv-sails { filter: brightness(0.42) saturate(0.7) hue-rotate(200deg); }
+html[data-wx-light="golden"] .hv-sails { filter: sepia(0.5) saturate(1.5) brightness(0.92) hue-rotate(0deg); }
+html:is([data-wx-light="twilight"], [data-wx-light="night"]) .hv-sails { filter: sepia(0) saturate(0.7) brightness(0.42) hue-rotate(-160deg); }
 @keyframes hv-sails-turn { to { transform: rotate(360deg); } }
 html[data-wx-tone="grey"] :is(.hv-page, .wall-horizon, .wp-land) { --hv-land-light: saturate(0.82) brightness(0.95); }
 html:is([data-wx-tone="rain"], [data-wx-tone="ice"]) :is(.hv-page, .wall-horizon, .wp-land) { --hv-land-light: saturate(0.72) brightness(0.86); }
@@ -234,7 +236,9 @@ html[data-wx-night="1"] .hv-smoke { filter: brightness(0.6); }
     padding: 0.5rem 0.95rem 0.55rem 0.8rem;
     border-radius: 1.35rem;
     color: #23406b;
-    background: linear-gradient(160deg, #ffffffde 0%, #f1f7ffc4 55%, #dfecffb8 100%);
+    --pane-1: #ffffffde;
+    --pane-2: #dfecffb8;
+    background: linear-gradient(160deg, var(--pane-1), var(--pane-2));
     box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #ffffff94, 0 1px 2px #1f3a701f, 0 14px 28px -14px #1f3a7080;
 }
 .hv-weather .weather-glyph { position: static; width: 3.4rem; height: 3.4rem; margin: 0; }
@@ -254,7 +258,7 @@ html[data-wx-night="1"] .hv-smoke { filter: brightness(0.6); }
 .hv-weather .wx-hour__g { width: 1.6rem; height: 1.6rem; }
 .hv-weather .wx-hour__deg { color: inherit; font-size: 0.84rem; }
 .hv-weather .wx-hour__pop { padding: 0; background: none; color: #1d6fc4; font-size: 0.7rem; }
-.hv-weather.weather-night { color: #eef2ff; background: linear-gradient(160deg, #4a56a0d1 0%, #333d82cc 55%, #262f6bcc 100%); box-shadow: inset 0 1px 0 #ffffff59, inset 0 0 0 1px #ffffff2b, 0 14px 28px -14px #080c2ecc; }
+.hv-weather.weather-night { color: #eef2ff; --pane-1: #4a56a0d1; --pane-2: #262f6bcc; box-shadow: inset 0 1px 0 #ffffff59, inset 0 0 0 1px #ffffff2b, 0 14px 28px -14px #080c2ecc; }
 .hv-weather.weather-night .wx-hours { border-color: #ffffff2e; }
 .hv-weather.weather-night .wx-hour__pop { color: #a5d3ff; }
 .hv-weather.weather-card--offline .weather-temp { font-size: 1.35rem; }
@@ -274,9 +278,9 @@ html[data-wx-night="1"] .hv-smoke { filter: brightness(0.6); }
 @media (hover: hover) { .hv-fold[data-state="small"]:hover > :first-child { transform: translateY(-2px); } }
 .hv-side__top { display: flex; align-items: center; justify-content: flex-end; gap: 0.6rem; }
 .hv-side__top > .hv-fold[data-state="open"] { flex: 1; min-width: 0; }
-.hv-clear { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 0; border-radius: 50%; color: #35568c; background: linear-gradient(160deg, #ffffffe0, #dfecffb8); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #ffffff94, 0 10px 18px -10px #1f3a7099; font-size: 1.05rem; cursor: pointer; transition: transform 0.25s var(--gcq-ease-spring); }
+.hv-clear { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 0; border-radius: 50%; color: #35568c; --pane-1: #ffffffe0; --pane-2: #dfecffb8; background: linear-gradient(160deg, var(--pane-1), var(--pane-2)); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #ffffff94, 0 10px 18px -10px #1f3a7099; font-size: 1.05rem; cursor: pointer; transition: transform 0.25s var(--gcq-ease-spring); }
 .hv-clear.is-on { color: #7a4a12; background: radial-gradient(circle at 35% 25%, #fffdf2, #fbe3a6 65%, #eec266); }
-html[data-wx-night="1"] .hv-clear:not(.is-on) { color: #eef2ff; background: linear-gradient(160deg, #4a56a0d1, #262f6bcc); box-shadow: inset 0 1px 0 #ffffff59, inset 0 0 0 1px #ffffff2b; }
+html[data-wx-night="1"] .hv-clear:not(.is-on) { color: #eef2ff; --pane-1: #4a56a0d1; --pane-2: #262f6bcc; box-shadow: inset 0 1px 0 #ffffff59, inset 0 0 0 1px #ffffff2b; }
 @media (hover: hover) { .hv-clear:hover { transform: scale(1.08); } }
 .hv-notes-more { justify-self: end; min-height: 1.9rem; padding: 0.16rem 1rem 0.24rem; border: 0; border-radius: 99px; color: #6b4513; background: linear-gradient(#fffdf4, #f6e5bd); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #dcb468, 0 6px 10px -6px #3a240a99; font-family: var(--gcq-font-title); font-size: 0.9rem; cursor: pointer; transition: transform 0.25s var(--gcq-ease-spring); }
 .hv-notes-more[hidden] { display: none; }

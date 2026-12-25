@@ -834,7 +834,7 @@ html[data-wx-moon="0"] #award-immersive-sky .award-immersive-moon {
     visibility: hidden !important;
     animation: none !important;
 }
-html[data-wx-light="golden"] #award-immersive-sky .award-immersive-sun::before {
+html:is([data-wx-light="golden"], [data-wx-light="twilight"]) #award-immersive-sky .award-immersive-sun::before {
     background: radial-gradient(circle at 38% 36%, #fff8e7 0%, #fed7aa 26%, #fb923c 58%, #ea580c 82%, rgba(234, 88, 12, 0.1) 100%);
 }
 html[data-wx-light="dawn"] #award-immersive-sky .award-immersive-sun::before {
@@ -1125,6 +1125,9 @@ html[data-wx-light="dawn"] #dynamic-wallpaper-screen {
 html[data-wx-light="golden"] #dynamic-wallpaper-screen {
     --sun-x: 78vw;
     --sun-y: 58vh;
+}
+/* A setting sun keeps its evening colours while it fades. */
+html:is([data-wx-light="golden"], [data-wx-light="twilight"], [data-wx-light="night"]) #dynamic-wallpaper-screen {
     --sun-hi: #fff1d6;
     --sun-core: #fdba74;
     --sun-rim: #f97316;

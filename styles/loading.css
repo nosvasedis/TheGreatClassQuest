@@ -1,7 +1,7 @@
 /* --- THE LOADING SCENE: HOME'S VALLEY, WAITING ---------------------------
    The valley is Home's own (styles/loading-land.css); this sheet adds what
    the night has (moon, stars, fireflies) and the hand-over. The stage in
-   front of it (Lumi, the words, the garland, the woosh) lives in
+   front of it (Lumi, the words, the woosh) lives in
    styles/loading2.css, phones in styles/loading-phone.css.
    Markup and timing: templates/loading.js.
 
@@ -171,6 +171,9 @@
    the same valley is already behind it. Timed against the woosh in
    templates/loading.js (reveal 1.15s, gone 1.95s). */
 #loading-screen.loading-screen-exit { animation: ls-scene-melt 1950ms linear forwards; }
+
+/* Home waits behind (templates/loading.js, HOME_MELT_*): the same valley, so it melts early and Lumi wakes the rest. */
+#loading-screen.loading-into-home.loading-screen-exit { animation: ls-scene-fade 620ms cubic-bezier(0.4, 0, 0.5, 1) 420ms forwards; pointer-events: none; }
 
 @keyframes ls-scene-melt {
     0%, 59% { opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1); }

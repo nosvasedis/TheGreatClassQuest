@@ -7,8 +7,7 @@
 //   Lumi              floats beside the castle, wearing a small badge for the role
 //   words             a line for the role, then the Welcome: the school on a
 //                     velvet ribbon and the person under it
-//   the garland       three lanterns that light as the app really gets ready,
-//                     with a line saying what is happening
+//   a line            saying what is happening
 //   a tip             from the deck that fits the role (families read theirs
 //                     in English or Greek, as their portal does)
 //
@@ -18,7 +17,8 @@
 // Weak Androids and data savers get the scene without its idle motion, reduced
 // motion gets it still. styles/loading-phone.css paints it.
 
-import { lightLantern, loadingGarlandHTML, loadingLandHTML, settleLoadingLand, startLoadingLand } from './loadingLand.js';
+import { loadingLandHTML, settleLoadingLand, startLoadingLand } from './loadingLand.js';
+import { wakeHome } from '../ui/homeArrival.js';
 import { lumiSvg } from '../ui/lumiArt.mjs';
 import { LOADING_TIPS, FAMILY_LOADING_TIPS, OFFICE_LOADING_TIPS, createTipDeck } from './loadingTips.mjs';
 import { getFamilyLang } from '../utils/familyLang.js';
@@ -44,8 +44,9 @@ const TIMES = {
     again: { arrive: 450, signedOut: 700, welcome: 1200 },
 };
 const STILL_WELCOME_MS = 2200;
-const EXIT_REVEAL_MS = 120;  // the scene starts fading as Lumi lifts off
-const EXIT_GONE_MS = 600;
+const EXIT_REVEAL_MS = 260;  // the words are gone, the scene starts fading as Lumi lifts off
+const EXIT_GONE_MS = 700;
+const LUMI_HOME_MS = 560;    // she has gone up into the header: now Home opens
 const STILL_GONE_MS = 650;   // reduced motion: one plain fade (styles/loading.css)
 const FONT_WAIT_MS = 700;
 const TIP_ROTATE_MS = 6500;
@@ -265,7 +266,6 @@ export function phoneLoadingHTML() {
                 <p class="pls-person loading-parchment" id="loading-greeting-person" hidden></p>
             </div>
             <div class="pls-progress">
-                ${loadingGarlandHTML(['', '', ''])}
                 <p class="pls-status loading-slip" role="status"><span class="pls-swap">${esc(copy.steps[0])}</span></p>
             </div>
             <div class="pls-tip loading-parchment">
@@ -305,7 +305,6 @@ function swapText(el, text) {
 function paintSteps() {
     const screen = screenEl();
     if (!screen) return;
-    [0, 1, 2].forEach((i) => lightLantern(screen, i, i < _step));
     swapText(screen.querySelector('.pls-status .pls-swap'), copyFor().steps[Math.min(3, _step)]);
 }
 
@@ -489,6 +488,10 @@ export function phoneLoadingExit(screen, { schoolName = '', dayPart = '', onHidd
         paintSteps();
         stopTips();
         screen.classList.add('loading-screen-exit');
+        // Home opens from its top once Lumi has gone up into the header (ui/homeArrival.js).
+        if (!still) {
+            wakeHome({ star: { x: window.innerWidth / 2, y: 0 }, lands: LUMI_HOME_MS, lite: motionTier() !== 'rich', header: false });
+        }
     });
     later(revealIn, () => screen.classList.add('loading-revealing'));
     later(goneIn, () => {

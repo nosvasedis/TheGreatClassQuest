@@ -11,7 +11,6 @@
     --pls-badge: linear-gradient(#5d9ae6, #1f5aa8);
     --pls-display: 'Fredoka One', 'Fredoka', 'Open Sans', system-ui, sans-serif;
     --pls-text: 'Fredoka', 'Open Sans', system-ui, sans-serif;
-    --garland: min(18.5rem, 78vw);
     --t-colour: 0.35s;
     --paper-dur: 0.7s;
     contain: layout paint style;
@@ -85,7 +84,7 @@
 .gcq-loading-phone .pls-badge:empty { display: none; }
 .gcq-loading-phone .pls-badge svg { width: 60%; height: 60%; }
 
-/* ── Low over the meadow: the Welcome, the garland, the tip ── */
+/* ── Low over the meadow: the Welcome and the tip ── */
 
 .gcq-loading-phone .pls-lower {
     position: absolute;
@@ -120,8 +119,6 @@
 .gcq-loading-phone .pls-person__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .gcq-loading-phone .pls-progress { display: grid; justify-items: center; }
-.gcq-loading-phone .loading-path { aspect-ratio: 420 / 80; }
-.gcq-loading-phone .loading-path__labels { display: none; }
 .gcq-loading-phone .pls-status { margin: 0.2rem 0 0; font: 600 0.92rem/1.3 var(--pls-text); }
 
 .gcq-loading-phone .pls-tip { display: grid; align-content: center; gap: 0.1rem; width: 100%; max-width: 23rem; min-height: 4.3rem; padding: 0.45rem 1rem 0.55rem; border-radius: 1rem; }
@@ -160,7 +157,9 @@
 
 /* ── The hand-over: Lumi lifts off as the scene fades into the app ── */
 
-#loading-screen.gcq-loading-phone.loading-screen-exit { animation: pls-out 0.48s ease 0.12s forwards; }
+#loading-screen.gcq-loading-phone.loading-screen-exit { animation: pls-out 0.46s ease 0.2s forwards; }
+/* The words go first, so they never lie over Home's own. */
+#loading-screen.gcq-loading-phone.loading-screen-exit :is(.pls-head, .pls-lower) { animation: pls-out 0.2s ease forwards; }
 #loading-screen.gcq-loading-phone.loading-screen-exit .pls-emblem { animation: pls-lift 0.55s cubic-bezier(0.5, 0, 0.75, 0) forwards; }
 @keyframes pls-out { to { opacity: 0; } }
 @keyframes pls-lift { to { opacity: 0; transform: translateY(-38vh) scale(0.55); } }
@@ -182,7 +181,6 @@
     .gcq-loading-phone .pls-welcome { flex-direction: row; gap: 2rem; }
 }
 @media (min-width: 600px) and (min-height: 541px) {
-    #loading-screen.gcq-loading-phone { --garland: 24rem; }
     .gcq-loading-phone .pls-brand { font-size: 1.3rem; }
     .gcq-loading-phone .pls-title { max-width: none; font-size: 2.6rem; }
     .gcq-loading-phone :is(.pls-sub, .pls-status) { font-size: 1.1rem; }

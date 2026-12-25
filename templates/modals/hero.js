@@ -2,117 +2,18 @@
 // Hero celebration, hero stats, hero chronicle, prodigy
 import { PRODIGY_HALL_DEFS_SVG, PRODIGY_ROSE_WINDOW_SVG } from '../../ui/modals/prodigyHallView.js';
 
-/** Two laurel branches around the Hero of the Day medallion. */
-const HOD_LAUREL = (() => {
-    const leaves = [];
-    for (let i = 0; i < 8; i++) {
-        for (const side of [-1, 1]) {
-            // Left branch climbs from the bottom (112°) to the upper left; the right mirrors it.
-            const deg = side < 0 ? 112 + i * 16 : 68 - i * 16;
-            for (const [r, lean] of [[83, 24], [95, -24]]) {
-                const rad = deg * Math.PI / 180;
-                const x = (100 + Math.cos(rad) * r).toFixed(1);
-                const y = (100 + Math.sin(rad) * r).toFixed(1);
-                const tilt = (deg + lean * side * -1).toFixed(0);
-                leaves.push(`<ellipse cx="${x}" cy="${y}" rx="5" ry="12" transform="rotate(${tilt} ${x} ${y})"/>`);
-            }
-        }
-    }
-    return `<g fill="#8cc06f" stroke="#3f6b2d" stroke-width="1.5">${leaves.join('')}</g>`;
-})();
-
-/** Gold petals that fall when the crown lands, and again on the final chord. */
-const HOD_PETALS = Array.from({ length: 28 }, (_, i) =>
-    `<i class="hod-petal" style="--i:${i % 14};--x:${(i * 37) % 96 + 2}%;--wave:${i < 14 ? 0 : 1}"></i>`).join('');
-
-/** Sparks that burst out of the medallion as the crown lands. */
-const HOD_SPARKS = Array.from({ length: 16 }, (_, i) =>
-    `<i class="hod-spark" style="--a:${i * 22.5}deg;--d:${i % 2 ? 118 : 150}px"></i>`).join('');
-
-/** Confetti that fires up from the banner on the anthem's final chord. */
-const HOD_CONFETTI = Array.from({ length: 22 }, (_, i) =>
-    `<i class="hod-confetti__bit" style="--a:${(i * 163) % 360}deg;--d:${150 + (i * 53) % 170}px;--r:${(i * 97) % 720}deg;--i:${i}"></i>`).join('');
-
-/** Music notes that drift up beside the banner while the anthem plays. */
-const HOD_NOTES = Array.from({ length: 10 }, (_, i) =>
-    `<i class="hod-note" style="--n:${i};--side:${i % 2 ? 1 : -1}">${i % 3 ? '♪' : '♫'}</i>`).join('');
-
 export const heroModalsHTML = `
-    <div id="hero-celebration-modal" class="hod-modal fixed inset-0 z-[95] hidden" role="dialog" aria-modal="true" aria-labelledby="hero-celebration-name">
-        <!-- Tournament pavilion: striped canvas, scalloped valance, bunting -->
-        <div class="hod-pavilion" aria-hidden="true">
-            <div class="hod-pavilion__stripes"></div>
-            <div class="hod-pavilion__light"></div>
-            <div class="hod-pavilion__valance"></div>
-            <div class="hod-pavilion__bunting"></div>
-            <div class="hod-pavilion__dim"></div>
-        </div>
-        <div class="hod-petals" aria-hidden="true">${HOD_PETALS}</div>
-        <div class="hod-flash" aria-hidden="true"></div>
-
-        <div class="hod-stage pop-in">
-            <!-- The herald's banner hangs from a gilded rod -->
-            <div class="hod-rod" aria-hidden="true">
-                <span class="hod-rod__finial hod-rod__finial--l"></span>
-                <span class="hod-rod__bar"></span>
-                <span class="hod-rod__finial hod-rod__finial--r"></span>
-                <span class="hod-rod__tassel hod-rod__tassel--l"></span>
-                <span class="hod-rod__tassel hod-rod__tassel--r"></span>
+    <div id="hero-celebration-modal" class="hdd fixed inset-0 z-[95] hidden" role="dialog" aria-modal="true" aria-label="Hero of the Day" tabindex="-1" data-own-sound>
+        <div class="hdd-stage"></div>
+        <div class="hdd-landing">
+            <h2 class="hdd-ribbon"><span id="hero-celebration-name"></span></h2>
+            <div class="hdd-story">
+                <p class="hdd-story__line"></p>
+                <p class="hdd-story__small">Everyone’s day comes.</p>
             </div>
-            <div class="hod-banner">
-                <div class="hod-banner__cloth">
-                    <p class="hod-kicker"><span class="hod-kicker__line"></span><span id="hero-celebration-kicker">Hear ye, hear ye!</span><span class="hod-kicker__line"></span></p>
-                    <p class="hod-title">Hero of the Day</p>
-
-                    <div class="hod-crest">
-                        <!-- Drawing of lots: the class's shields in a ring -->
-                        <div id="hero-celebration-draw" class="hod-draw" aria-hidden="true"></div>
-                        <div class="hod-rays" aria-hidden="true"></div>
-                        <div class="hod-shock" aria-hidden="true"></div>
-                        <div class="hod-sparks" aria-hidden="true">${HOD_SPARKS}</div>
-                        <div class="hod-medallion">
-                            <svg class="hod-crown" viewBox="0 0 120 84" aria-hidden="true">
-                                <defs>
-                                    <linearGradient id="hod-crown-gold" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0" stop-color="#fff2b8"/><stop offset=".45" stop-color="#f2c14e"/><stop offset="1" stop-color="#b9781f"/>
-                                    </linearGradient>
-                                </defs>
-                                <path d="M10 70 L6 22 L32 44 L60 8 L88 44 L114 22 L110 70 Z" fill="url(#hod-crown-gold)" stroke="#8a5512" stroke-width="3" stroke-linejoin="round"/>
-                                <rect x="9" y="64" width="102" height="14" rx="4" fill="url(#hod-crown-gold)" stroke="#8a5512" stroke-width="3"/>
-                                <circle cx="6" cy="20" r="6" fill="#fff2b8" stroke="#8a5512" stroke-width="2.5"/>
-                                <circle cx="60" cy="7" r="7" fill="#fff2b8" stroke="#8a5512" stroke-width="2.5"/>
-                                <circle cx="114" cy="20" r="6" fill="#fff2b8" stroke="#8a5512" stroke-width="2.5"/>
-                                <circle cx="60" cy="71" r="5" fill="#d23a4a" stroke="#7a1724" stroke-width="2"/>
-                                <circle cx="34" cy="71" r="4" fill="#2f7fd6" stroke="#173f7a" stroke-width="2"/>
-                                <circle cx="86" cy="71" r="4" fill="#2f9a6a" stroke="#14553a" stroke-width="2"/>
-                                <path d="M60 30 L66 44 L60 52 L54 44 Z" fill="#d23a4a" stroke="#7a1724" stroke-width="2"/>
-                            </svg>
-                            <svg class="hod-laurel" viewBox="0 0 200 200" aria-hidden="true">${HOD_LAUREL}</svg>
-                            <div id="hero-celebration-avatar" class="hod-avatar"></div>
-                        </div>
-                    </div>
-
-                    <div class="hod-ribbon">
-                        <svg class="hod-ribbon__tails" viewBox="0 0 320 60" preserveAspectRatio="none" aria-hidden="true">
-                            <path d="M0 18 H44 V54 H0 L14 36 Z" fill="#a8242f"/>
-                            <path d="M320 18 H276 V54 H320 L306 36 Z" fill="#a8242f"/>
-                            <path d="M44 54 L58 44 V54 Z M276 54 L262 44 V54 Z" fill="#6e1219"/>
-                        </svg>
-                        <h2 id="hero-celebration-name" class="hod-name">Student Name</h2>
-                    </div>
-                    <p id="hero-celebration-reason" class="hod-reason">The Class Hero!</p>
-                    <p id="hero-celebration-date" class="hod-date"></p>
-
-                    <button id="hero-celebration-close-btn" type="button" class="hod-btn bubbly-button">
-                        <svg class="hod-btn__horn" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 9 H18 L40 2 V22 L18 15 H2 Z" fill="currentColor"/><rect x="40" y="0" width="5" height="24" rx="2" fill="currentColor"/></svg>
-                        <span>Huzzah!</span>
-                    </button>
-                </div>
-            </div>
-            <p class="hod-skip" id="hero-celebration-skip">Tap to reveal now</p>
-            <div class="hod-notes" aria-hidden="true">${HOD_NOTES}</div>
-            <div class="hod-confetti" aria-hidden="true">${HOD_CONFETTI}</div>
+            <button id="hero-celebration-close-btn" type="button" class="hdd-huzzah gcq-btn gcq-btn--gold">Huzzah!</button>
         </div>
+        <button type="button" class="hdd-skip">Skip</button>
     </div>
 
     <!-- The hero level-up moment: filled by ui/modals/heroLevelUp.js -->

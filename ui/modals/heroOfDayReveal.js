@@ -1,228 +1,160 @@
 // ui/modals/heroOfDayReveal.js
-// The Hero of the Day reveal: the present classmates' shields hang in a ring,
-// a glint hops between them, slows to a crawl and lands on the hero who was
-// already chosen; the pavilion holds its breath for a moment under a spotlight,
-// then a flash, a boom and the crowning. Purely theatrical: the choice itself is made (and saved)
-// before this runs, by the fair rotation in db/actions/quests.js.
+// The Hero of the Day show, seen from outside. db/actions/quests.js opens it at the press, draws and saves
+// the hero while the lanterns rise, and then hands the name over. How it looks, moves and sounds lives in
+// features/heroDawn/; the fair choice itself in utils/heroTurn.mjs.
 
-const MAX_SHIELDS = 14;
-/** The held breath between the glint landing and the crown coming down (seconds). */
-const HUSH_SECONDS = 1.9;
-/** How many of the final hops count as "slowing down" (kicker changes, lights dim). */
-const SLOW_HOPS = 11;
-let runToken = 0;
-let timers = [];
+import { isCeremonyMuted } from '../../audio.js';
+import { openDawnStage, warmDawnPictures, forgetDawnPictures } from '../../features/heroDawn/stage.js';
+import { warmDawnSound, forgetDawnSound } from '../../features/heroDawn/sound.js';
+import { heroSeason, heroStory } from '../../features/heroDawn/story.mjs';
+import { chooseAct } from '../../features/heroDawn/plan.mjs';
+import { escapeHtml } from '../../features/heroDawn/face.mjs';
+import { powerIconHtml } from '../powerIcons.mjs';
+import { takeStage } from '../awardStage.mjs';
 
-function escapeHtml(value) {
-    return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+const LAST_ACT = 'gcq_hero_dawn_act:';
+/** Must be a little longer than the fade of hideModal (ui/modals/base.js). */
+const FADE_MS = 340;
+/** The page behind may go to sleep once the night covers it completely. */
+const COVERED_MS = 420;
+/** Nothing else may wait for ever, should a show be left standing. */
+const STAGE_MAX_MS = 180000;
+
+let current = null;
+
+const modalEl = () => document.getElementById('hero-celebration-modal');
+const isCalm = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+const isLite = () => document.documentElement.dataset.wxLite === '1';
+
+function lastAct(classId) {
+    try { return localStorage.getItem(LAST_ACT + classId); } catch (_) { return null; }
+}
+function rememberAct(classId, act) {
+    try { localStorage.setItem(LAST_ACT + classId, act); } catch (_) { /* a private window: any act will do */ }
 }
 
-function faceHtml(student) {
-    if (student?.avatar) return `<img src="${escapeHtml(student.avatar)}" alt="" decoding="async">`;
-    return escapeHtml((student?.name || '?').trim().charAt(0).toUpperCase() || '?');
-}
+let planned = null; // { classId, act }: chosen while warming up, so that its music is the one that is ready
 
-function firstName(name) {
-    return String(name || '').trim().split(/\s+/)[0] || '';
-}
-
-function shuffle(list) {
-    const out = [...list];
-    for (let i = out.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [out[i], out[j]] = [out[j], out[i]];
-    }
-    return out;
-}
-
-/** The ring: the hero plus up to MAX_SHIELDS - 1 classmates, in a random order. */
-function pickContenders(hero, contenders) {
-    const others = shuffle((contenders || []).filter(s => s && s.id !== hero.id)).slice(0, MAX_SHIELDS - 1);
-    return shuffle([hero, ...others]);
-}
-
-/**
- * Hop delays for the glint: quick at first, then slowing down into the landing.
- * Returns cumulative times in seconds; the last entry is the landing on the hero.
- */
-function buildHopSchedule(ringSize, startIndex, heroIndex) {
-    const minHops = ringSize <= 2 ? 12 : 22;
-    let hops = ((heroIndex - startIndex) % ringSize + ringSize) % ringSize;
-    while (hops < minHops) hops += ringSize;
-    const times = [];
-    let t = 0.15;
-    let gap = 0.07;
-    const easeFrom = Math.max(0, hops - SLOW_HOPS);
-    for (let i = 0; i <= hops; i++) {
-        times.push(t);
-        if (i >= easeFrom) gap *= 1.22;
-        // The glint teeters on the hero's neighbour before the last step.
-        t += i === hops - 1 ? gap * 1.35 : gap;
-    }
-    return times;
-}
-
-function formatToday() {
-    try {
-        return new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-    } catch (_) {
-        return '';
-    }
-}
-
-function clearTimers() {
-    timers.forEach(clearTimeout);
-    timers = [];
-}
-
-function later(fn, ms) {
-    timers.push(setTimeout(fn, ms));
+/** Pictures and sound of the next show, fetched and decoded at a quiet moment. */
+export function warmHeroOfDayShow({ classId, count = 2 }) {
+    if (current) return Promise.resolve();
+    if (planned?.classId !== classId) planned = { classId, act: chooseAct(count, lastAct(classId)) };
+    const act = isCalm() ? 'calm' : planned.act;
+    return Promise.all([
+        warmDawnPictures(heroSeason(new Date().getMonth()).season),
+        isCeremonyMuted() ? null : warmDawnSound(act)
+    ]);
 }
 
 /**
- * Fill the modal and run the draw. The modal must already be in the DOM;
- * the caller opens it (showAnimatedModal) right after this returns.
- * @param {{ hero: object, contenders?: object[], reasonText?: string, audio?: object }} opts
+ * Opens the stage at once: night falls and the lanterns of everyone present rise.
+ * @returns {{ crown: (options: { heroId: string, awards?: object[], onClosed?: () => void }) => void, cancel: () => void }}
  */
-export function startHeroOfDayReveal({ hero, contenders = [], reasonText = 'The Class Hero!', audio = null }) {
-    const modal = document.getElementById('hero-celebration-modal');
-    if (!modal || !hero) return;
-    const token = ++runToken;
-    clearTimers();
+export function openHeroOfDayShow({ classId, heroes, month = new Date().getMonth(), act = null, long = null, muted = isCeremonyMuted(), calm = isCalm(), lite = isLite() }) {
+    cancelHeroOfDayShow();
+    const modal = modalEl();
+    if (!modal || !heroes?.length) return null;
+    const leaveStage = takeStage(STAGE_MAX_MS);
+    const before = document.activeElement;
+    const scroll = window.scrollY;
+    let awards = [];
 
-    const nameEl = document.getElementById('hero-celebration-name');
-    const reasonEl = document.getElementById('hero-celebration-reason');
-    const dateEl = document.getElementById('hero-celebration-date');
-    const kickerEl = document.getElementById('hero-celebration-kicker');
-    const avatarEl = document.getElementById('hero-celebration-avatar');
-    const drawEl = document.getElementById('hero-celebration-draw');
-    const stage = modal.querySelector('.hod-stage');
+    modal.classList.remove('hidden', 'is-crowned', 'is-ready', 'is-leaving', 'is-open');
+    modal.style.opacity = '';
+    modal.classList.toggle('is-calm', calm);
+    modal.classList.toggle('is-lite', lite);
+    const { season, drift } = heroSeason(month);
+    modal.dataset.season = season;
 
-    nameEl.textContent = hero.name || 'Our Hero';
-    reasonEl.textContent = reasonText;
-    if (dateEl) dateEl.textContent = formatToday();
-    avatarEl.innerHTML = faceHtml(hero);
-
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const crest = modal.querySelector('.hod-crest');
-    modal.classList.remove('hod-finale');
-
-    // The Hero's March plays from the moment of the reveal: the crest thumps on
-    // every bar of the theme and confetti fires on the final chord.
-    const keepTimeWithAnthem = () => {
-        const bar = (audio?.HERO_ANTHEM_BAR || 1.905) * 1000;
-        const finalBar = audio?.HERO_ANTHEM_FINAL_BAR || 5;
-        for (let n = 1; n <= finalBar; n++) {
-            later(() => {
-                if (token !== runToken) return;
-                if (crest) {
-                    crest.classList.remove('is-beat');
-                    void crest.offsetWidth;
-                    crest.classList.add('is-beat');
-                }
-                if (n === finalBar) modal.classList.add('hod-finale');
-            }, n * bar);
+    const mine = { closed: false, onClosed: null };
+    mine.stage = openDawnStage({
+        modal, season, drift, long, calm, lite, muted,
+        heroes: heroes.map(({ id, name, avatar }) => ({ id, name, avatar })),
+        act: act || (planned?.classId === classId ? planned.act : null),
+        previousAct: lastAct(classId),
+        storyOf(id, name) {
+            const { text, power } = heroStory(name, awards);
+            return `${power ? powerIconHtml(power) : ''}<span>${escapeHtml(text)}</span>`;
         }
-    };
-
-    const reveal = (skipped = false) => {
-        if (token !== runToken || modal.dataset.phase === 'reveal') return;
-        clearTimers();
-        if (skipped) audio?.stopHeroDrawSound?.();
-        if (kickerEl) kickerEl.textContent = 'Hear ye, hear ye!';
-        modal.classList.remove('hod-tense');
-        modal.dataset.phase = 'reveal';
-        audio?.playHeroCrowningSound?.();
-        if (stage) stage.onclick = null;
-        if (!reduceMotion) keepTimeWithAnthem();
-        later(() => document.getElementById('hero-celebration-close-btn')?.focus({ preventScroll: true }), 1200);
-    };
-
-    const ring = pickContenders(hero, contenders);
-    if (ring.length < 2 || reduceMotion) {
-        drawEl.innerHTML = '';
-        modal.classList.remove('hod-tense');
-        modal.dataset.phase = 'draw';
-        // Let the banner unfurl before the crown comes down.
-        later(() => reveal(false), reduceMotion ? 50 : 650);
-        return;
-    }
-
-    // Build the ring of shields.
-    const size = ring.length > 10 ? 38 : 44;
-    const radius = 84;
-    drawEl.style.setProperty('--hod-shield', `${size}px`);
-    drawEl.innerHTML = ring.map((s, i) => {
-        const a = (i / ring.length) * Math.PI * 2 - Math.PI / 2;
-        const x = 50 + (Math.cos(a) * radius / 216) * 100;
-        const y = 50 + (Math.sin(a) * radius / 216) * 100;
-        return `<span class="hod-shield" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%"><span class="hod-shield__face">${faceHtml(s)}</span></span>`;
-    }).join('') + `<span class="hod-draw__name"><svg class="hod-draw__horn" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 9 H18 L40 2 V22 L18 15 H2 Z" fill="currentColor"/><rect x="40" y="0" width="5" height="24" rx="2" fill="currentColor"/></svg><span class="hod-draw__label"></span></span><span class="hod-draw__glow"></span>`;
-    const shields = [...drawEl.querySelectorAll('.hod-shield')];
-    const label = drawEl.querySelector('.hod-draw__label');
-
-    if (kickerEl) kickerEl.textContent = 'Drawing lots';
-    modal.classList.remove('hod-tense');
-    modal.dataset.phase = 'draw';
-
-    const heroIndex = ring.indexOf(hero);
-    const startIndex = Math.floor(Math.random() * ring.length);
-    const hopTimes = buildHopSchedule(ring.length, startIndex, heroIndex);
-    const landing = hopTimes[hopTimes.length - 1];
-    // Wait for the banner to unfurl, then start the draw and its sound together.
-    const lead = 0.55;
-    later(() => audio?.playHeroDrawSound?.(hopTimes, HUSH_SECONDS), lead * 1000);
-
-    // The lots slow down: the lights dim, then the herald leans in.
-    const slowAt = hopTimes[Math.max(0, hopTimes.length - 1 - SLOW_HOPS)];
-    const leanAt = hopTimes[Math.max(0, hopTimes.length - 6)];
-    later(() => modal.classList.add('hod-tense'), (lead + slowAt) * 1000);
-    later(() => { if (kickerEl) kickerEl.textContent = 'The lots are slowing…'; }, (lead + leanAt) * 1000);
-
-    let lit = null;
-    hopTimes.forEach((t, i) => {
-        later(() => {
-            const shield = shields[(startIndex + i) % ring.length];
-            lit?.classList.remove('is-lit');
-            shield.classList.add('is-lit');
-            lit = shield;
-            if (label) label.textContent = firstName(ring[(startIndex + i) % ring.length].name);
-        }, (lead + t) * 1000);
     });
-    // Landing, then the hush: a spotlight on the chosen shield while everyone waits.
-    later(() => {
-        lit?.classList.remove('is-lit');
-        const chosen = shields[heroIndex];
-        chosen.classList.add('is-chosen');
-        const glow = drawEl.querySelector('.hod-draw__glow');
-        if (glow) {
-            glow.style.left = chosen.style.left;
-            glow.style.top = chosen.style.top;
-        }
-        if (label) label.textContent = '';
-        if (kickerEl) kickerEl.textContent = 'And the Hero of the Day is…';
-        drawEl.style.setProperty('--hod-hush', `${HUSH_SECONDS}s`);
-        modal.dataset.phase = 'hush';
-    }, (lead + landing) * 1000 + 10);
-    later(() => reveal(false), (lead + landing + HUSH_SECONDS) * 1000);
+    planned = null;
+    if (!calm) rememberAct(classId, mine.stage.act);
 
-    if (stage) stage.onclick = (e) => {
-        if (e.target.closest('#hero-celebration-close-btn')) return;
-        reveal(true);
+    void modal.offsetWidth;
+    modal.classList.add('is-open');
+    modal.focus({ preventScroll: true });
+    const rest = setTimeout(() => document.body.classList.add('hdd-app-rests'), COVERED_MS);
+
+    const close = () => modal.querySelector('#hero-celebration-close-btn')?.click();
+    const onKey = (event) => {
+        if (event.key === 'Tab') {
+            // Only the one button of the moment can be reached.
+            event.preventDefault();
+            modal.querySelector(modal.classList.contains('is-ready') ? '#hero-celebration-close-btn' : '.hdd-skip')?.focus();
+            return;
+        }
+        if (!['Escape', ' ', 'Enter'].includes(event.key)) return;
+        event.stopPropagation();
+        if (mine.stage.ready) {
+            if (event.key === 'Escape') close();
+            return; // Enter and Space press the focused Huzzah button by themselves
+        }
+        event.preventDefault();
+        if (!event.repeat) mine.stage.skip();
+    };
+    const onPress = (event) => { if (!event.target.closest('#hero-celebration-close-btn')) mine.stage.skip(); };
+    document.addEventListener('keydown', onKey, true);
+    modal.addEventListener('click', onPress);
+
+    mine.finish = () => {
+        if (mine.closed) return;
+        mine.closed = true;
+        if (current === mine) current = null;
+        clearTimeout(rest);
+        document.removeEventListener('keydown', onKey, true);
+        modal.removeEventListener('click', onPress);
+        mine.stage.close();
+        document.body.classList.remove('hdd-app-rests');
+        if (window.scrollY !== scroll) window.scrollTo(0, scroll);
+        if (before?.isConnected) before.focus?.({ preventScroll: true });
+        mine.onClosed?.();
+        setTimeout(() => {
+            leaveStage();
+            if (current) return;
+            modal.classList.remove('is-open', 'is-crowned', 'is-ready', 'is-leaving');
+            modal.querySelector('.hdd-stage').replaceChildren();
+            modal.querySelector('#hero-celebration-name').textContent = '';
+            forgetDawnSound();
+            forgetDawnPictures();
+        }, FADE_MS);
+    };
+    current = mine;
+
+    return {
+        crown({ heroId, awards: own = [], onClosed = null }) {
+            if (mine.closed) { onClosed?.(); return; }
+            awards = own;
+            mine.onClosed = onClosed;
+            const hero = heroes.find((h) => h.id === heroId) || heroes[0];
+            mine.stage.crown(hero, () => modal.querySelector('#hero-celebration-close-btn')?.focus({ preventScroll: true }));
+        },
+        cancel() { if (!mine.closed) leaveQuietly(mine); }
     };
 }
 
-/** Called when the modal closes: stop timers and fade any sound still scheduled. */
-export function stopHeroOfDayReveal(audio = null) {
-    runToken++;
-    clearTimers();
-    const modal = document.getElementById('hero-celebration-modal');
-    const stage = modal?.querySelector('.hod-stage');
-    if (stage) stage.onclick = null;
-    modal?.classList.remove('hod-tense', 'hod-finale');
-    audio?.stopHeroRevealSound?.();
+/** The curtain falls without a hero: the save failed, or another computer was faster. */
+function leaveQuietly(show) {
+    const modal = modalEl();
+    modal.classList.add('is-leaving');
+    show.finish();
+    setTimeout(() => { if (!current) modal.classList.add('hidden'); }, FADE_MS - 20);
+}
+
+export function cancelHeroOfDayShow() {
+    if (current) leaveQuietly(current);
+}
+
+/** Huzzah! was pressed (ui/core/listeners.js fades the window itself). */
+export function stopHeroOfDayReveal() {
+    current?.finish();
 }

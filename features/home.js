@@ -505,7 +505,7 @@ function getGeneralDashboard(theme) {
     return getLayout(theme, {
         kind: lessons.length ? 'school' : 'rest', lessons, mineIds, realm: home.realm,
         life: village.life,
-        stage: `${currentRealmHtml({ ...home.realm, league: resolveActiveHomeLeague() || '' })}<div class="hv-box hv-signs" role="group" aria-label="Today's lessons">${village.signs}</div>${buntingHtml(home.day)}`,
+        stage: `${currentRealmHtml(home.realm)}<div class="hv-box hv-signs" role="group" aria-label="Today's lessons">${village.signs}</div>${buntingHtml(home.day)}`,
         dayName: home.day?.name || '',
         words: `${foldHtml('medals', schoolMedalsHtml(home.numbers))}<div class="hv-do">${nextStepHtml(home.step)}${foldHtml('tale', dayTaleHtml(home.day))}</div>`,
         ...edges,
@@ -819,9 +819,6 @@ export async function handleAction(action, data) {
     else if (action === 'open-diary') { state.setGlobalSelectedClass(data.id, true); tabs.showTab('adventure-log-tab'); }
     else if (action === 'open-stars') tabs.showTab('award-stars-tab');
     else if (action === 'open-plan') { if (canUseFeature('calendar')) modals.openDayPlannerModal(utils.getTodayDateString(), document.body); else openScheduleClassRoster(data.id); }
-    else if (action === 'open-quest-map') tabs.showTab('class-leaderboard-tab');
-    // A realm's window needs a league to count in; without one, the map itself asks for it.
-    else if (action === 'open-realm') { if (state.getLeaderboardEffectiveLeague()) import('../ui/modals/realmOverview.js').then((m) => m.openRealmWindow(data.id)).catch(quietly('features/home.js')); else tabs.showTab('class-leaderboard-tab'); }
     else if (action === 'open-roster') openScheduleClassRoster(data.id);
     else if (action === 'open-team-history') modals.openHistoryModal('team', { league: scopedLeague || null });
     else if (action === 'open-holidays') await activateOptionsSubtab('planning');

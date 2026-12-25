@@ -174,7 +174,7 @@ const TEACHER_CHAPTERS = [
                 ],
                 why: 'Every star moves the whole class, so nobody is a lonely high scorer.',
                 see: ['portal', 'realm-raid', 'ceremony'],
-                keys: 'league map class race monthly goal party book league archive past races history realms journal balloon χάρτης τάξη αγώνας'
+                keys: 'league map class race monthly goal party book league archive past races history realms journal χάρτης τάξη αγώνας'
             },
             {
                 id: 'portal', art: 'portal', name: 'Crystal Portal and quest ranks', tier: 'starter',
@@ -698,11 +698,11 @@ const TEACHER_CHAPTERS = [
                 how: [
                     'General view shows the school: today\'s lessons live in the houses. Tap one for its class list.',
                     'With a class open, you see its road, its photo and its actions.',
-                    'The balloons float where each class really stands on the Team Quest map.',
+                    'Far behind the village you can see the Crystal Portal and the Celestial Palace. They grow clearer as classes near them.',
                     'Reminders cover birthdays, tests and the ceremony.'
                 ],
                 see: ['follow-schedule', 'team-quest'],
-                keys: 'home dashboard reminders schedule greeting weather village balloon sundial αρχική χωριό'
+                keys: 'home dashboard reminders schedule greeting weather village sundial αρχική χωριό'
             },
             {
                 id: 'follow-schedule', art: 'tower', name: "Follow today's schedule", tier: 'starter',

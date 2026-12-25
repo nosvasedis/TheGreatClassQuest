@@ -502,9 +502,9 @@ function _bannerShellHtml(guildId, i, seasonLive) {
             <article class="gh-banner${seasonLive ? '' : ' is-frozen'}" data-guild="${guildId}"
                      style="--g1:${g.primary || '#6b7280'};--g2:${g.secondary || '#9ca3af'};--gg:${g.glow || '#e5e7eb'};--i:${i};">
                 ${bayHtml()}${lanternHtml()}
-                <span class="gh-banner__rod" aria-hidden="true"></span>
                 <span class="gh-banner__halo" aria-hidden="true"></span>
                 <div class="gh-banner__cloth">
+                    <span class="gh-banner__rod" aria-hidden="true"></span>
                     <span class="gh-banner__silk" aria-hidden="true"></span>
                     <span class="gh-banner__burst" aria-hidden="true"></span>
                     <span class="gh-banner__move" data-gh="move" aria-hidden="true"></span>

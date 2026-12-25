@@ -105,8 +105,8 @@ export function setupUIListeners() {
 
     // Modals & Pickers
     document.getElementById('modal-cancel-btn').addEventListener('click', () => modals.hideModal('confirmation-modal'));
-    document.getElementById('leaderboard-league-picker-btn').addEventListener('click', () => modals.showLeaguePicker({ scope: 'leaderboard' }));
-    document.getElementById('student-leaderboard-league-picker-btn').addEventListener('click', () => modals.showLeaguePicker({ scope: 'leaderboard' }));
+    document.getElementById('leaderboard-league-picker-btn').addEventListener('click', () => modals.showLeaguePicker());
+    document.getElementById('student-leaderboard-league-picker-btn').addEventListener('click', () => modals.showLeaguePicker());
     // Sound: body listener handles .bubbly-button; these match buttons are bubbly-button.
     document.getElementById('leaderboard-league-match-btn')?.addEventListener('click', () => {
         state.setLeaderboardLeagueOverride(null);

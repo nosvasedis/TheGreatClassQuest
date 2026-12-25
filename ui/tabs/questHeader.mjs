@@ -18,6 +18,8 @@
  * (updateAllLeagueSelectors) into `.league-bar__pick`, the same hook in both race tabs.
  */
 
+import { leagueSignHtml } from '../../features/questArt/leagueSigns.mjs';
+
 const icon = (name) => `<i class="fas ${name}" aria-hidden="true"></i>`;
 
 // One outline, stretched to any width: strokes keep their thickness (non-scaling).
@@ -42,8 +44,8 @@ export function questHeaderHtml({ theme, title, kicker = '', month, league, arch
             <button type="button" id="${archive.id}" class="qh__quiet bubbly-button" title="${archive.title}">${icon('fa-clock-rotate-left')}<span>${archive.label}</span></button>`}
         </div>
         <div class="qh__who" role="group"${who ? '' : ' aria-label="Quest League"'}>${who || `
-            <button type="button" id="${league.pickerId}" class="qh__pick bubbly-button" title="Choose a Quest League">
-                <span class="qh__league" data-qh-league aria-hidden="true">${icon('fa-shield-halved')}</span>
+            <button type="button" id="${league.pickerId}" class="qh__pick bubbly-button" title="Choose a Quest League" aria-haspopup="dialog" aria-expanded="false">
+                <span class="qh__league" data-qh-league aria-hidden="true">${leagueSignHtml()}</span>
                 <span class="qh__copy"><span class="qh__label">Quest League</span><span class="league-bar__pick"><span class="league-bar__pick-name">Select a League</span>${icon('fa-chevron-down league-bar__pick-caret')}</span></span>
             </button>
             <button type="button" id="${league.matchId}" class="qh__home bubbly-button hidden" title="Show the league for your selected class">${icon('fa-rotate-left')}<span>My class</span></button>`}
@@ -70,11 +72,12 @@ export function setQuestHeaderMonth(nameEl, monthName, emblemHtml = '') {
     return true;
 }
 
-/** The league's own icon on the picker; a shield while none is chosen. */
+/** The league's own sign on the picker (its definition's `pickerIcon`); a shield while none is chosen. */
 export function setQuestHeaderLeague(pickerBtn, iconName) {
     const slot = pickerBtn?.querySelector('[data-qh-league]');
     const next = iconName || 'fa-shield-halved';
-    if (!slot || slot.firstElementChild?.classList.contains(next)) return false;
-    slot.innerHTML = icon(next);
+    if (!slot || slot.dataset.qhLeague === next) return false;
+    slot.dataset.qhLeague = next;
+    slot.innerHTML = leagueSignHtml(next);
     return true;
 }

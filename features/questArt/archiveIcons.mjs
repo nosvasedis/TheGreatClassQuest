@@ -5,28 +5,10 @@
  * list of classes costs almost nothing to draw. Plain arrows and crosses take the colour of
  * their words. Decoration only: whatever a sign means is also written. Pure.
  */
-const GRADIENTS = {
-    gold: ['#fff0b0', '#f8c33c', '#c97a10'],
-    amber: ['#ffd9a0', '#f28d2c', '#b04a0c'],
-    red: ['#ffa79a', '#e2473f', '#96182a'],
-    rose: ['#ffe0ec', '#f78fb6', '#c44a80'],
-    violet: ['#dcc8ff', '#8e62ea', '#4a2599'],
-    blue: ['#bfe3ff', '#4a93e6', '#1d4c9f'],
-    teal: ['#b7f3e4', '#2fb39b', '#0d6660'],
-    green: ['#cdf09a', '#62b04a', '#256a35'],
-    cream: ['#ffffff', '#fdf0d2', '#dcbd83'],
-    wood: ['#d9a26b', '#9a6234', '#5c3416'],
-    steel: ['#ffffff', '#cdd9ea', '#7f92b3'],
-    night: ['#7f8fe0', '#3f449c', '#1e1b56']
-};
-const paint = (name) => `url(#lai-${name})`;
-const shape = (d, fill, more = '') => `<path d="${d}" fill="${GRADIENTS[fill] ? paint(fill) : fill}"${more}/>`;
-const disc = (x, y, r, fill, more = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${GRADIENTS[fill] ? paint(fill) : fill}"${more}/>`;
-const shine = (d, by = 0.55) => shape(d, '#fff', ` opacity="${by}"`);
-const dim = (d, by = 0.22) => shape(d, '#2a1204', ` opacity="${by}"`);
-const rib = (d, stroke, width = 1, by = 1) => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${by < 1 ? ` opacity="${by}"` : ''}/>`;
-const ink = (d, width = 3) => rib(d, 'currentColor', width);
-const turned = (angles, body) => angles.map((a) => `<g transform="rotate(${a} 16 16)">${body}</g>`).join('');
+import { LEAGUE_DRAWINGS, dim, disc, gradientDefs, ink, paint, rib, shape, shine, turned } from './leagueSigns.mjs';
+
+export { leagueIconName } from './leagueSigns.mjs';
+
 const LEAF = 'M16 16C10.500 13 10 6.500 16 2C22 6.500 21.500 13 16 16Z';
 const STAR = 'M16 2.600L20 11L29.200 12.200L22.500 18.600L24.200 27.700L16 23.200L7.800 27.700L9.500 18.600L2.800 12.200L12 11Z';
 
@@ -59,13 +41,7 @@ const DRAWINGS = {
     warn: shape('M16 3Q17.500 3 18.500 4.700L29.500 24Q31 27.500 27.500 28H4.500Q1 27.500 2.500 24L13.500 4.700Q14.500 3 16 3Z', 'gold') + shape('M14.300 10H17.700L17.100 19.500H14.900Z', '#7a3c05') + disc(16, 23.300, 1.900, '#7a3c05'),
     quill: shape('M28 3Q14 4 9.500 14Q7.500 18.500 7 24Q19 24 23 15.500Q26 10 28 3Z', 'blue') + shine('M27 4Q14 6 10.500 15Q9 18.500 8.500 21Q16 9 27 4Z', 0.45) + rib('M4 29Q9 17 22 8.500', '#fff6dc', 1.500),
     // ── The leagues ──
-    plane: shape('M2.500 15.500L29.500 3L22 28L15 20Z', 'blue') + shape('M2.500 15.500L29.500 3L12.500 18.500V27L15.500 20.500Z', 'steel') + dim('M12.500 18.500L29.500 3L15.500 20.500L12.500 27Z', 0.2),
-    sprout: shape('M14.600 15H17.400V26H14.600Z', 'green') + shape('M16 17Q4.500 17 4 6Q15 5.500 16 17Z', 'green') + shape('M16 14Q16.500 3.500 28 3.500Q28 14.500 16 14Z', 'green') + shine('M6 7.500Q12.500 8.500 15 15.500Q8 14.500 6 7.500Z', 0.35) + shape('M6 25Q16 20.500 26 25Q26 29.500 16 29.500T6 25Z', 'wood'),
-    feather: shape('M27 3.500Q11 3 7.500 16L6.500 24.500L14.500 22.500Q27 19 27 3.500Z', 'teal') + shine('M25.500 5Q13 6 9.500 17Q8.500 20 8.500 22Q13 11 25.500 5Z', 0.45) + rib('M4 28.500Q9 17.500 21.500 9', '#fff6dc', 1.500),
-    compass: disc(16, 16, 13.500, 'gold') + disc(16, 16, 10.300, 'cream') + shape('M16 7.500L19 16H13Z', 'red') + shape('M16 24.500L13 16H19Z', 'steel') + disc(16, 16, 1.700, 'gold') + shine('M5 13Q7 5.500 14.500 3.800Q8.500 7 6.800 13.500Z', 0.6),
-    shield: shape('M16 2.500L27.500 6.500V15.500Q27.500 25 16 29.500Q4.500 25 4.500 15.500V6.500Z', 'gold') + shape('M16 5.500L24.800 8.500V15.500Q24.800 23 16 26.700Q7.200 23 7.200 15.500V8.500Z', 'red') + shape('M16 5.500V26.700Q7.200 23 7.200 15.500V8.500Z', '#fff', ' opacity=".22"') + shape('M16 10L17.700 14L22 14.500L18.800 17.400L19.700 21.600L16 19.400L12.300 21.600L13.200 17.400L10 14.500L14.300 14Z', 'gold'),
-    book: shape('M3 8Q9.500 4.500 16 8.500Q22.500 4.500 29 8V26Q22.500 23 16 27.500Q9.500 23 3 26Z', 'violet') + shape('M4.700 7Q10.500 4.200 16 8V25Q10.500 21.500 4.700 23.800Z', 'cream') + shape('M27.300 7Q21.500 4.200 16 8V25Q21.500 21.500 27.300 23.800Z', 'cream') + dim('M16 8Q18 6.700 20 6.200V22.300Q17.500 23.300 16 25Z', 0.14) + rib('M7.500 11Q10.500 9.900 13.500 11.500M7.500 15Q10.500 13.900 13.500 15.500M24.500 11Q21.500 9.900 18.500 11.500M24.500 15Q21.500 13.900 18.500 15.500', '#b99860', 1.300),
-    scroll: shape('M8 5H25V24Q25 28 21 28H8Z', 'cream') + shape('M8 5Q4 5 4 8.500T8 12Z', 'amber') + shape('M12 24H28Q28 28.500 23.500 28.500H9.500Q12 27.500 12 24Z', 'amber') + rib('M12 10H21M12 14H21M12 18H18', '#b99860', 1.600) + disc(21, 21, 3.200, 'red'),
+    ...LEAGUE_DRAWINGS,
     // ── The months ──
     wheat: turned([-32, 32, 0], `${rib('M16 29V12', '#c58a1c', 1.500)}${[5, 10, 15].map((y) => shape(`M16 ${y + 6}Q10.500 ${y + 4} 12 ${y - 1}Q16 ${y + 1} 16 ${y + 6}Q21.500 ${y + 4} 20 ${y - 1}Q16 ${y + 1} 16 ${y + 6}Z`, 'gold')).join('')}`),
     leaf: [[-52, 'gold'], [52, 'red'], [0, 'amber']].map(([a, c]) => `<g transform="rotate(${a} 16 27)"><path d="M16 27C6.500 21 7 10 16 3C25 10 25.500 21 16 27Z" fill="${paint(c)}"/>${rib('M16 25V9M16 19L11.500 15.500M16 19L20.500 15.500', '#7d3208', 1, 0.45)}</g>`).join(''),
@@ -87,11 +63,6 @@ export function archiveIcon(name, className = '') {
 
 /** Every sign and its colours, to be put in the page once. */
 export function archiveIconSheet() {
-    const colours = Object.entries(GRADIENTS).map(([name, [light, mid, deep]]) => `<linearGradient id="lai-${name}" x1=".2" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="${light}"/><stop offset=".45" stop-color="${mid}"/><stop offset="1" stop-color="${deep}"/></linearGradient>`).join('');
     const signs = Object.entries(DRAWINGS).map(([name, body]) => `<symbol id="lai-i-${name}" viewBox="0 0 32 32">${body}</symbol>`).join('');
-    return `<svg class="lai-sheet" width="0" height="0" aria-hidden="true" focusable="false"><defs>${colours}</defs>${signs}</svg>`;
+    return `<svg class="lai-sheet" width="0" height="0" aria-hidden="true" focusable="false"><defs>${gradientDefs()}</defs>${signs}</svg>`;
 }
-
-const LEAGUE_ICONS = Object.freeze({ 'fa-paper-plane': 'plane', 'fa-seedling': 'sprout', 'fa-feather': 'feather', 'fa-compass': 'compass', 'fa-shield-halved': 'shield', 'fa-book-open': 'book', 'fa-scroll': 'scroll' });
-/** The sign of a league, by the picker icon its definition names (constants.js). */
-export const leagueIconName = (pickerIcon) => LEAGUE_ICONS[pickerIcon] || 'shield';

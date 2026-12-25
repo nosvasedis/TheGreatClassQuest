@@ -87,57 +87,50 @@ test('sorting quiz uses a dedicated early pool and senior content for advanced l
   assert.ok(senior.every((question) => question.id.startsWith('cd')));
 });
 
-test('league picker is themed, grouped by age stage, repeatable, and silent', async () => {
+test('league picker: every league hangs once, in its stage, with its own classes', async () => {
   const { QUEST_LEAGUE_DEFINITIONS } = await import('../constants.js');
-  const picker = read('ui/modals/base.js');
-  const pickerFunction = picker.slice(
-    picker.indexOf('export async function showLeaguePicker'),
-    picker.indexOf('export function showLogoPicker'),
-  );
-  assert.match(pickerFunction, /QUEST_LEAGUE_DEFINITIONS/);
-  assert.match(pickerFunction, /renderLeaguePickerHtml/);
-  assert.match(pickerFunction, /leaguePickerFollowHtml/);
-  assert.match(pickerFunction, /is-selected/);
-  // The picker's styles load lazily, before it opens.
-  assert.match(pickerFunction, /await loadLeagueControlStyles\(\)/);
-
-  const view = read('ui/modals/leaguePickerView.mjs');
-  const renderFunction = view.slice(view.indexOf('export function renderLeaguePickerHtml'));
-  assert.match(renderFunction, /LEAGUE_PICKER_STAGES/);
-  assert.match(renderFunction, /ageCategory === stage\.key/);
-  const cardFunction = view.slice(
-    view.indexOf('export function leaguePickerCardHtml'),
-    view.indexOf('export function renderLeaguePickerHtml'),
-  );
-  assert.match(cardFunction, /league-picker-option--\$\{definition\.pickerTheme\}/);
-  assert.match(cardFunction, /lp-pennant__cloth/);
-  assert.match(cardFunction, /is-current/);
-  const followFunction = view.slice(
-    view.indexOf('export function leaguePickerFollowHtml'),
-    view.indexOf('export function leaguePickerCardHtml'),
-  );
-  assert.match(followFunction, /league-match-active-btn/);
-  // Every league lands in exactly one stage.
-  const stageKeys = ['early', 'junior', 'mid', 'senior'];
-  for (const definition of QUEST_LEAGUE_DEFINITIONS) {
-    assert.ok(stageKeys.includes(definition.ageCategory), `${definition.name} has a picker stage`);
+  const { bannerParties, leaguePickerFollowHtml, renderLeaguePickerHtml } = await import('../ui/modals/leaguePickerView.mjs');
+  const classes = [
+    { id: '1', name: 'Zebras', questLevel: 'A', logo: '🦓' }, { id: '2', name: 'Bears', questLevel: 'A', logo: '🐻' },
+    { id: '3', name: 'Owls', questLevel: 'A', logo: '🦉' }, { id: '4', name: 'Foxes', questLevel: 'A', logo: '🦊' },
+    { id: '5', name: 'Cats', questLevel: 'A', logo: '🐱' }, { id: '6', name: '<b>Ants</b>', questLevel: 'B', logo: '🐜' },
+  ];
+  const mine = new Set(['1', '6']);
+  const html = renderLeaguePickerHtml({ definitions: QUEST_LEAGUE_DEFINITIONS, currentLeague: 'A', classes, mine });
+  for (const { name, pickerTheme } of QUEST_LEAGUE_DEFINITIONS) {
+    assert.equal(html.split(`data-league="${name}"`).length, 2, name);
+    assert.match(html, new RegExp(`lp-banner--${pickerTheme}[ "]`));
   }
-  const unlockIndex = pickerFunction.indexOf("list.classList.remove('is-selecting')");
-  const rebuildIndex = pickerFunction.indexOf('list.innerHTML = renderLeaguePickerHtml(');
-  assert.ok(unlockIndex >= 0, 'reopening must clear the prior selection lock');
-  assert.ok(unlockIndex < rebuildIndex, 'the prior selection lock must clear before rebuilding buttons');
-  assert.doesNotMatch(pickerFunction, /playSound/);
+  assert.equal(html.split('aria-pressed="true"').length, 2);
+  assert.equal(html.split('class="lp-rolled"').length - 1, 5, 'leagues without classes hang rolled up');
+  assert.match(html, /aria-label="League A, ages 9–10, 5 classes, 1 yours, showing now"/);
+  assert.doesNotMatch(html, /undefined|<b>Ants/);
+
+  const parties = bannerParties(classes, 'A', mine);
+  assert.equal(parties.shown[0].name, 'Zebras', "the teacher's own class comes first");
+  assert.deepEqual([parties.shown.length, parties.more, parties.count, parties.own], [3, 2, 5, 1]);
+  assert.equal(bannerParties(classes.slice(0, 4), 'A', mine).more, 0, 'four fit without a +N');
+
+  assert.equal(leaguePickerFollowHtml({ activeClass: null, peeking: false }), '');
+  assert.match(leaguePickerFollowHtml({ activeClass: classes[0], peeking: false }), /Zebras<\/b> races in League A/);
+  assert.match(leaguePickerFollowHtml({ activeClass: classes[0], peeking: true }), /league-match-active-btn[\s\S]*Back to Zebras/);
+});
+
+test('league picker: repeatable, silent, and the league changes only once the sheet has gone', () => {
+  const sheet = read('ui/modals/leagueSheet.js');
+  const open = sheet.slice(sheet.indexOf('export function openLeagueSheet'), sheet.indexOf('export function closeLeagueSheet'));
+  const unlock = open.indexOf("classList.remove('is-selecting')");
+  assert.ok(unlock >= 0 && unlock < open.indexOf('paint()'), 'reopening must clear the prior selection lock');
+  assert.doesNotMatch(sheet, /playSound/);
+  assert.match(sheet, /waiting = \(\) => state\.setLeaderboardLeagueOverride\(league\)/);
+  assert.match(read('ui/modals/base.js'), /import\('\.\/leagueSheet\.js'\), loadLeagueControlStyles\(\)/);
 
   const template = read('templates/modals/base.js');
-  assert.match(template, /league-picker-shell[^\n]+max-w-5xl/);
-  assert.match(template, /id="league-picker-list"/);
-  assert.match(template, /id="league-picker-close-btn"/);
-
+  for (const id of ['league-picker-modal', 'league-picker-list', 'league-picker-close-btn', 'league-picker-title']) {
+    assert.equal(template.split(`id="${id}"`).length, 2, id);
+  }
   const css = read('styles/modals.css');
-  for (const theme of [
-    'pre-junior', 'junior-a', 'junior-b',
-    'a', 'b', 'c', 'd',
-  ]) {
+  for (const theme of ['pre-junior', 'junior-a', 'junior-b', 'a', 'b', 'c', 'd']) {
     assert.match(css, new RegExp(`league-picker-option--${theme}\\s*\\{`));
   }
   assert.match(read('styles/league_controls.css'), /prefers-reduced-motion: reduce/);

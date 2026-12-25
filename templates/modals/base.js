@@ -21,27 +21,27 @@ export const baseModalsHTML = `
         </div>
     </div>
 
-    <div id="league-picker-modal"
-        class="lp-backdrop fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4 hidden">
-        <div class="league-picker-shell lp-shell pop-in w-full max-w-5xl flex flex-col max-h-[92vh] overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="league-picker-title" aria-describedby="league-picker-subtitle">
-            <!-- Header: a heraldic plaque with a gold-hemmed banner -->
-            <header class="lp-head">
-                <span class="lp-head__banner" aria-hidden="true"></span>
-                <span class="lp-head__crest" aria-hidden="true">
-                    <i class="fas fa-shield-halved lp-head__shield"></i>
-                    <i class="fas fa-crown lp-head__crown"></i>
-                </span>
-                <div class="lp-head__titles">
-                    <p class="lp-head__kicker">Quest Leagues</p>
-                    <h2 id="league-picker-title" class="lp-head__title font-title">Choose a League</h2>
-                    <p id="league-picker-subtitle" class="lp-head__sub">Classes race only against their own league. Pick whose race to watch.</p>
-                </div>
-                <button id="league-picker-close-btn" type="button" class="lp-close" aria-label="Close the league picker">
-                    <i class="fas fa-xmark" aria-hidden="true"></i>
-                </button>
-            </header>
-            <div id="league-picker-list" class="lp-body flex-1 overflow-y-auto custom-scrollbar"></div>
+    <!-- The Quest League picker: a painted sheet on a rail, let down from the race header (ui/modals/leagueSheet.js) -->
+    <div id="league-picker-modal" class="fixed inset-0 z-[70] hidden">
+        <div class="lp-veil"></div>
+        <div class="lp-window" role="dialog" aria-modal="true" aria-labelledby="league-picker-title" aria-describedby="league-picker-subtitle">
+            <div class="lp-sheet">
+                <img class="lp-land" alt="" aria-hidden="true" draggable="false">
+                <header class="lp-head">
+                    <div class="lp-head__words">
+                        <h2 id="league-picker-title" class="lp-head__title">Choose a League</h2>
+                        <p id="league-picker-subtitle" class="lp-head__sub">Classes race inside their own league. Whose race shall we watch?</p>
+                    </div>
+                    <div class="lp-head__follow"></div>
+                    <button id="league-picker-close-btn" type="button" class="gcq-close lp-close" aria-label="Close the league picker">
+                        <i class="fas fa-xmark" aria-hidden="true"></i>
+                    </button>
+                </header>
+                <div id="league-picker-list" class="lp-stages"></div>
+            </div>
         </div>
+        <svg class="lp-defs" width="0" height="0" aria-hidden="true" focusable="false"><linearGradient id="lp-folds" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#1a0828" stop-opacity=".34"/><stop offset=".14" stop-color="#fff" stop-opacity=".1"/><stop offset=".3" stop-color="#fff" stop-opacity=".26"/><stop offset=".48" stop-color="#1a0828" stop-opacity=".1"/><stop offset=".66" stop-color="#fff" stop-opacity=".2"/><stop offset=".84" stop-color="#1a0828" stop-opacity=".06"/><stop offset="1" stop-color="#1a0828" stop-opacity=".36"/></linearGradient></svg>
+        <span class="lp-rail" aria-hidden="true"></span>
     </div>
 
     <div id="logo-picker-modal"

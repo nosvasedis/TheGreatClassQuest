@@ -87,8 +87,9 @@
 .qh button { font-family: inherit; cursor: pointer; }
 .qh__pick { display: flex; align-items: center; gap: 0.55rem; min-width: 0; min-height: 3.35rem; padding: 0.3rem 0.7rem 0.3rem 0.4rem; border: 0; border-radius: 1rem; background: var(--qh-plate); color: var(--qh-plate-ink); box-shadow: 0 4px 0 var(--qh-plate-edge); transition: transform var(--gcq-dur-fast) ease, box-shadow var(--gcq-dur-fast) ease; }
 .qh__pick .qh__label { color: var(--qh-plate-soft); }
-.qh__league { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 0.75rem; background: var(--qh-accent); color: #fff; font-size: 1.1rem; }
-.qh__league i { animation: qh-arrive 420ms var(--gcq-ease-spring) both; }
+.qh__league { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: radial-gradient(circle at 38% 28%, #fff, #fff3d6 55%, #f0d49a); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--qh-plate-edge) 75%, transparent), 0 2px 4px rgba(60, 30, 5, 0.22); }
+.qh__league imgmg { display: block; width: 74%; height: 74%; }
+.qh__league img { animation: qh-arrive 420ms var(--gcq-ease-spring) both; }
 .qh .league-bar__pick { display: flex; align-items: center; gap: 0.45rem; min-width: 0; font-family: var(--gcq-font-title); font-size: clamp(1.1rem, 2.1cqw, 1.4rem); line-height: 1.15; }
 .qh .league-bar__pick-name { overflow: visible; color: inherit; white-space: nowrap; animation: qh-arrive 420ms var(--gcq-ease-out) both; }
 .qh .league-bar__pick-caret { flex: none; display: inline-block; width: auto; height: auto; background: none; box-shadow: none; color: var(--qh-accent); font-size: 0.8rem; transition: transform var(--gcq-dur-med) var(--gcq-ease-out); }
@@ -106,6 +107,7 @@
 @media (hover: hover) {
     .qh__pick:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--qh-plate-edge); }
     .qh__pick:hover .league-bar__pick-caret { transform: translateY(3px); }
+    .qh__pick[aria-expanded='true'] .league-bar__pick-caret { transform: rotate(180deg); }
     .qh__quiet:hover { background: rgba(255, 255, 255, 0.2); }
     .qh__quiet:hover i { transform: rotate(-180deg); }
     .qh__home:hover { background: #a7f3d0; }
@@ -158,7 +160,7 @@
 
 /* Hero's Challenge comes in as one piece: the board settles, its drape
    unrolls, the crown lands. Nothing on it moves on its own. */
-.qh--crown :is(.qh__title, .qh__who, .qh__fresh, .qh__league i, .league-bar__pick-name, .qh__emblem svg) { animation: none; }
+.qh--crown :is(.qh__title, .qh__who, .qh__fresh, .qh__league img, .league-bar__pick-name, .qh__emblem svg) { animation: none; }
 .qh--crown .qh__deck { animation-delay: 120ms; }
 .qh--crown .qh__crest { animation: qh-crown 640ms var(--gcq-ease-out) 380ms both; }
 
@@ -240,7 +242,7 @@
 @media (prefers-reduced-motion: reduce) {
     .qh, .qh * { animation: none !important; transition: none !important; }
 }
-:is(.lgc-lite, .gcq-perf-low) .qh :is(.qh__emblem svg, .qh__league i) { animation: none; }
+:is(.lgc-lite, .gcq-perf-low) .qh :is(.qh__emblem svg, .qh__league img) { animation: none; }
 
 /* Looking at another league: the picker says so in words, so its little arrow steps aside. */
 .qh--crown .is-peeking .league-bar__pick-caret { display: none; }

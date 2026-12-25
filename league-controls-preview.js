@@ -1,9 +1,10 @@
 // Preview: the Team Quest + Hero's Challenge controls and the Quest League picker, with fake data.
-// Open /league-controls-preview.html?view=quest|hero|picker[&peek=1][&league=A&month=September][&shot=1]
+// Open /league-controls-preview.html?view=quest|hero|picker[&peek=1][&light=night][&league=A&month=September][&shot=1]
 import { leaderboardTabHTML } from './templates/app/tabs/leaderboard.js';
 import { baseModalsHTML } from './templates/modals/base.js';
 import * as constants from './constants.js';
-import { leaguePickerFollowHtml, renderLeaguePickerHtml } from './ui/modals/leaguePickerView.mjs';
+import * as state from './state.js';
+import { closeLeagueSheet, openLeagueSheet } from './ui/modals/leagueSheet.js';
 import './styles/league_controls.css';
 import './styles/quest_header.css';
 import { setQuestHeaderLeague, setQuestHeaderMonth } from './ui/tabs/questHeader.mjs';
@@ -50,16 +51,15 @@ document.querySelectorAll('.qh-switch').forEach((seg) => {
   }));
 });
 
-function openPicker() {
-  const list = document.getElementById('league-picker-list');
-  const classCounts = new Map([['Pre-Junior', 2], ['Junior A', 3], ['Junior B', 4], ['A', 3], ['B', 2], ['C', 1]]);
-  const myCounts = new Map([['Junior B', 2], ['A', 1]]);
-  const currentLeague = peek ? 'A' : league;
-  const followHtml = leaguePickerFollowHtml({ activeClass: { name: 'Junior B · Tue/Thu', logo: '🦉', questLevel: 'Junior B' }, peeking: peek, currentLeague });
-  list.innerHTML = renderLeaguePickerHtml({ definitions: constants.QUEST_LEAGUE_DEFINITIONS, currentLeague, classCounts, myCounts, followHtml });
-  document.getElementById('league-picker-modal').classList.remove('hidden');
-}
-loadStyles.then(() => { if (view === 'picker') openPicker(); });
-document.getElementById('leaderboard-league-picker-btn').addEventListener('click', openPicker);
-document.getElementById('student-leaderboard-league-picker-btn').addEventListener('click', openPicker);
-document.getElementById('league-picker-close-btn').addEventListener('click', () => document.getElementById('league-picker-modal').classList.add('hidden'));
+// The real sheet, on made-up classes (?light=day|golden|night).
+document.documentElement.dataset.wxLight = params.get('light') || 'day';
+const classes = [['Pre-Junior', '🐣'], ['Junior A', '🦊'], ['Junior A', '🐻'], ['Junior B', '🦉'], ['Junior B', '🐬'], ['A', '🚀'], ['A', '🦁'], ['A', '🐯'], ['A', '🐼'], ['A', '🦄'], ['B', '🧭']]
+  .map(([questLevel, logo], i) => ({ id: `c${i}`, name: `Class ${i + 1}`, questLevel, logo }));
+state.set('allSchoolClasses', classes);
+state.set('allTeachersClasses', [classes[3], classes[5]]);
+state.set('globalSelectedClassId', 'c3');
+state.set('leaderboardLeagueOverride', peek ? 'A' : null);
+loadStyles.then(() => { if (view === 'picker') openLeagueSheet(); });
+document.getElementById('leaderboard-league-picker-btn').addEventListener('click', openLeagueSheet);
+document.getElementById('student-leaderboard-league-picker-btn').addEventListener('click', openLeagueSheet);
+document.getElementById('league-picker-close-btn').addEventListener('click', () => closeLeagueSheet());

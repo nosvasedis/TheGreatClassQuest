@@ -460,6 +460,13 @@ header.header-night .gcq-horizon::after { opacity: 0.18; }
     66%, 100% { filter: none; }
 }
 
+/* Out with a notification (ui/lumiErrand.js): her flight waits, and if she left from the star its place is empty. */
+.gcq-pixie-lane.is-lumi-out .gcq-pixie { visibility: hidden; }
+.gcq-swash__star,
+.m-header__star { transition: opacity 0.35s ease; }
+.gcq-swash__star.is-lumi-out,
+.m-header__star.is-lumi-out { opacity: 0; }
+
 /* ---------- Night / twilight / dark skies: parchment shifts smoothly to moonlit navy & champagne gold ---------- */
 html[data-wx-night="1"] .gcq-sky-header,
 html[data-wx-light="twilight"] .gcq-sky-header,

@@ -1,6 +1,7 @@
 import { detectLowPowerTier as sharedLowPowerTier } from '../utils/devicePerformance.mjs';
 import { paintLoadingSky } from './loadingSky.js';
 import { getFamilyLang } from '../utils/familyLang.js';
+import { LUMI_CYCLE_MS, hermiteAt } from '../ui/lumiFlight.mjs';
 import { createTipDeck, FAMILY_LOADING_TIPS } from './loadingTips.mjs';
 import {
     wantsPhoneLoading, isPhoneLoading, phoneLoadingHTML, initPhoneLoading, phoneMarkStage,
@@ -1231,7 +1232,6 @@ function sprinkleStardustVeil(delayMs, { even = false } = {}) {
 // are paused at the hand-off point (3% of her cycle, fully shown) while the
 // courier flies, then they play on from there: the same flight, unbroken.
 
-const PIXIE_CYCLE_MS = 26000;
 const PIXIE_HANDOFF_AT = 0.03; // of her cycle: faded in, full size
 const HOME_WINDUP_MS = 280;
 const HOME_FLIGHT_MS = 1950;
@@ -1264,17 +1264,17 @@ function catchHeaderLumi() {
         // Her cycle (flight, glow, melt, spark), the swash star's flare, and
         // her sway. Specks of stardust already falling are left alone.
         const anims = [...lane.getAnimations({ subtree: true }), ...(swashStar?.getAnimations() || [])]
-            .filter(a => Number(a.effect?.getTiming?.().duration) === PIXIE_CYCLE_MS || a.animationName === 'gcq-lumi-sway');
+            .filter(a => Number(a.effect?.getTiming?.().duration) === LUMI_CYCLE_MS || a.animationName === 'gcq-lumi-sway');
         const flyAnim = pixie.getAnimations().find(a => a.animationName === 'gcq-pixie-fly');
         if (!flyAnim) continue;
         const base = Number(flyAnim.effect?.getTiming?.().delay) || 0;
-        const handoff = base + PIXIE_CYCLE_MS * PIXIE_HANDOFF_AT;
+        const handoff = base + LUMI_CYCLE_MS * PIXIE_HANDOFF_AT;
         // Every part of her cycle (and the swash star's flare) to the same
         // moment; her sway to its middle, where she is upright.
         const seek = (offset) => anims.forEach((a) => {
             const timing = a.effect?.getTiming?.() || {};
             a.pause();
-            a.currentTime = Number(timing.duration) === PIXIE_CYCLE_MS ? handoff + offset : Number(timing.duration) / 2;
+            a.currentTime = Number(timing.duration) === LUMI_CYCLE_MS ? handoff + offset : Number(timing.duration) / 2;
         });
         seek(120);
         const ahead = centerOf(body.getBoundingClientRect());
@@ -1294,34 +1294,6 @@ function catchHeaderLumi() {
         };
     }
     return null;
-}
-
-/** Hermite spline through timed points with set velocities (px/ms). */
-function hermiteAt(keys, t) {
-    let i = 0;
-    while (i < keys.length - 2 && t > keys[i + 1].t) i += 1;
-    const a = keys[i];
-    const b = keys[i + 1];
-    const d = b.t - a.t;
-    const u = Math.min(1, Math.max(0, (t - a.t) / d));
-    const u2 = u * u;
-    const u3 = u2 * u;
-    const h00 = 2 * u3 - 3 * u2 + 1;
-    const h10 = u3 - 2 * u2 + u;
-    const h01 = -2 * u3 + 3 * u2;
-    const h11 = u3 - u2;
-    const dh00 = 6 * u2 - 6 * u;
-    const dh10 = 3 * u2 - 4 * u + 1;
-    const dh01 = -6 * u2 + 6 * u;
-    const dh11 = 3 * u2 - 2 * u;
-    const smooth = u2 * (3 - 2 * u);
-    return {
-        x: h00 * a.x + h10 * d * a.vx + h01 * b.x + h11 * d * b.vx,
-        y: h00 * a.y + h10 * d * a.vy + h01 * b.y + h11 * d * b.vy,
-        vx: (dh00 * a.x + dh10 * d * a.vx + dh01 * b.x + dh11 * d * b.vx) / d,
-        vy: (dh00 * a.y + dh10 * d * a.vy + dh01 * b.y + dh11 * d * b.vy) / d,
-        scale: a.s + (b.s - a.s) * smooth,
-    };
 }
 
 /** Where she is on the loading screen right now: centre, size, tilt, scale. */

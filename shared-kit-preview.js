@@ -1,5 +1,6 @@
 // The shared small pieces, side by side (shared-kit-preview.html). No Firebase, no real data.
 import { notify, showToast, showPraiseToast, showUndoToast } from './ui/effects.js';
+import { powerIconHtml } from './ui/powerIcons.mjs';
 import { setupQuestTips } from './ui/questTips.js';
 import { emptyStateHtml } from './ui/emptyStateView.mjs';
 
@@ -25,7 +26,7 @@ document.getElementById('kit').innerHTML = [
     section('Chips', '<span class="gcq-chip">Today</span><span class="gcq-chip" style="--chip:#059669">Saved</span><span class="gcq-chip" style="--chip:#d97706"><i class="fas fa-star"></i> 12</span><span class="gcq-chip" style="--chip:#e11d48">Missed</span>'),
     section('Waiting', '<p class="gcq-wait"><i class="fas fa-spinner fa-spin"></i>Opening the diary…</p>'),
     section('Tooltips (hover)', LOOKS.map((look) => `<button type="button" class="gcq-btn gcq-btn--quiet gcq-btn--sm" data-gtip-look="${look}" title="Unity Seal: every hero earned a star in the same lesson.">${look}</button>`).join('')),
-    section('Notifications', btn('Saved', 'gcq-btn--sm', 'data-say="ok"') + btn('Problem', 'gcq-btn--sm', 'data-say="bad"') + btn('Undo', 'gcq-btn--sm', 'data-say="undo"') + btn('Praise', 'gcq-btn--sm', 'data-say="praise"') + btn('Long, with a button', 'gcq-btn--sm', 'data-say="long"')),
+    section('Notifications', btn('Saved', 'gcq-btn--sm', 'data-say="ok"') + btn('Problem', 'gcq-btn--sm', 'data-say="bad"') + btn('Undo', 'gcq-btn--sm', 'data-say="undo"') + btn('Praise', 'gcq-btn--sm', 'data-say="praise"') + btn('Heads up', 'gcq-btn--sm', 'data-say="warn"') + btn('Good to know', 'gcq-btn--sm', 'data-say="info"') + btn('Praise for a power', 'gcq-btn--sm', 'data-say="power"') + btn('A choice that waits', 'gcq-btn--sm', 'data-say="ask"') + btn('Long, with a button', 'gcq-btn--sm', 'data-say="long"')),
     section('Nothing here yet', emptyStateHtml({ icon: 'fa-users', title: 'No heroes here yet', line: 'Add your first student with the form.' }) + emptyStateHtml({ icon: 'fa-scroll', title: 'No trials yet', line: 'Log a test to begin.', size: 'sm' })),
     section('Folding part', '<details style="width:100%"><summary>More choices</summary><p>Folded words appear here.</p></details>')
 ].join('');
@@ -34,6 +35,12 @@ const SAY = {
     ok: () => showToast('Saved the lesson plan.', 'success'),
     bad: () => showToast('Could not save. Check the internet and try again.', 'error'),
     undo: () => showUndoToast('2 stars for Alex Pine', () => {}),
+    warn: () => showToast('Lock in the Word of the Day first, then use the card.', 'warning'),
+    info: () => showToast('Choose a class from the header first.', 'info'),
+    power: () => showPraiseToast('Pure magic!', powerIconHtml('creativity'), 'Creativity'),
+    ask: () => notify({ type: 'info', sticky: true, className: 'herald--page', title: "Today's Page", message: 'How shall we write it?', actions: [{ label: 'Auto', onClick() {} }, { label: 'Manual', className: 'tpn-manual', onClick() {} }] }),
+    boon: () => notify({ type: 'praise', mood: 'love', title: 'Hero’s Boon', message: 'Maria gave Alex a gift of 1 ★' }),
+    wow: () => notify({ type: 'praise', mood: 'wow', title: 'Hero of the Day', message: 'Maria claimed the Hero’s Bonus!' }),
     praise: () => showPraiseToast('Great helper, Maria!'),
     long: () => notify({ type: 'info', title: 'Hero Seals', message: 'The Seal Book opens. 155 seals already earned this year by 26 heroes.', duration: 9000, action: { label: 'See who', icon: 'fa-scroll', onClick() {} } })
 };

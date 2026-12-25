@@ -1,120 +1,9 @@
-/* styles/familiar_moments.css — the familiar's notices, its Evolution Moment and its hover card
+/* styles/familiar_moments.css — the familiar's Evolution Moment and its hover card
+ * (its notice is a ribbon: .herald--familiar in styles/notifications.css)
  * (features/familiarMoments.js). Each card takes the species colours (--fam-color, --fam-accent).
  * Everything that moves is a transform or opacity. */
 
 /* ─── Notices: small cards that rise from the bottom-left corner ──────────────── */
-.fam-notice-stack {
-    position: fixed;
-    left: 16px;
-    bottom: 16px;
-    z-index: 125;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-    width: min(360px, calc(100vw - 32px));
-    pointer-events: none;
-}
-.fam-notice-more {
-    pointer-events: auto;
-    padding: 4px 12px;
-    border-radius: 999px;
-    background: rgba(15, 12, 35, .82);
-    color: #fef3c7;
-    font: 600 12px/1.4 'Fredoka', sans-serif;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, .3);
-}
-.fam-notice {
-    --fam-color: #8b5cf6;
-    --fam-accent: #c4b5fd;
-    position: relative;
-    display: grid;
-    grid-template-columns: 70px 1fr;
-    gap: 12px;
-    align-items: center;
-    width: 100%;
-    padding: 12px 34px 14px 12px;
-    border-radius: 20px;
-    overflow: hidden;
-    pointer-events: auto;
-    color: #fff;
-    background:
-        radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--fam-color) 55%, transparent), transparent 60%),
-        linear-gradient(160deg, #1b1538 0%, #0f0b24 100%);
-    border: 1.5px solid color-mix(in srgb, var(--fam-accent) 65%, transparent);
-    box-shadow: 0 14px 34px rgba(2, 6, 23, .45), 0 0 0 4px color-mix(in srgb, var(--fam-accent) 14%, transparent), 0 0 26px color-mix(in srgb, var(--fam-color) 45%, transparent);
-    animation: fam-notice-in .62s cubic-bezier(.2, 1.3, .4, 1) both;
-}
-.fam-notice.is-folded { display: none; }
-.fam-notice.is-leaving { animation: fam-notice-out .42s ease-in both; }
-.fam-notice--mythic { border-color: #fde68a; box-shadow: 0 14px 34px rgba(2, 6, 23, .45), 0 0 0 4px rgba(253, 230, 138, .22), 0 0 30px rgba(251, 191, 36, .5); }
-.fam-notice__art {
-    position: relative;
-    width: 70px;
-    height: 70px;
-    display: grid;
-    place-items: center;
-}
-.fam-notice__art .fc { position: relative; z-index: 1; animation: fam-notice-wiggle 1.6s ease-in-out .6s infinite; }
-.fam-notice__glow {
-    position: absolute;
-    inset: 2px;
-    border-radius: 50%;
-    background: radial-gradient(circle, color-mix(in srgb, var(--fam-accent) 85%, #fff) 0%, color-mix(in srgb, var(--fam-color) 50%, transparent) 45%, transparent 70%);
-    animation: fam-notice-glow 1.6s ease-in-out infinite;
-}
-.fam-notice__kicker {
-    font: 700 11px/1.2 'Fredoka', sans-serif;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: var(--fam-accent);
-}
-.fam-notice__line { margin-top: 3px; font: 600 14px/1.35 'Fredoka', sans-serif; color: #fff; }
-.fam-notice__actions { display: flex; gap: 8px; margin-top: 9px; flex-wrap: wrap; }
-.fam-notice__watch, .fam-notice__later {
-    border: 0;
-    border-radius: 999px;
-    padding: 6px 13px;
-    font: 700 12.5px/1.2 'Fredoka', sans-serif;
-    cursor: pointer;
-    transition: transform .15s ease, filter .15s ease;
-}
-.fam-notice__watch {
-    color: #1a1026;
-    background: linear-gradient(135deg, #fff 0%, var(--fam-accent) 45%, color-mix(in srgb, var(--fam-color) 70%, #fff) 100%);
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--fam-color) 50%, transparent);
-}
-.fam-notice__later { color: rgba(255, 255, 255, .78); background: rgba(255, 255, 255, .1); }
-.fam-notice__watch:hover, .fam-notice__later:hover { transform: translateY(-1px); filter: brightness(1.08); }
-.fam-notice__close {
-    position: absolute;
-    top: 6px;
-    right: 8px;
-    border: 0;
-    background: none;
-    color: rgba(255, 255, 255, .55);
-    font-size: 20px;
-    line-height: 1;
-    cursor: pointer;
-}
-.fam-notice__close:hover { color: #fff; }
-.fam-notice__timer {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    height: 3px;
-    width: 100%;
-    background: linear-gradient(90deg, var(--fam-color), var(--fam-accent));
-    transform-origin: left;
-    animation: fam-notice-timer 16s linear both;
-}
-.fam-notice.is-held .fam-notice__timer { animation-play-state: paused; }
-@keyframes fam-notice-in { 0% { opacity: 0; transform: translateY(40px) scale(.85); } 100% { opacity: 1; transform: none; } }
-@keyframes fam-notice-out { to { opacity: 0; transform: translateX(-40px) scale(.95); } }
-@keyframes fam-notice-glow { 0%, 100% { opacity: .55; transform: scale(.88); } 50% { opacity: 1; transform: scale(1.06); } }
-@keyframes fam-notice-wiggle { 0%, 60%, 100% { transform: rotate(0); } 66% { transform: rotate(-8deg); } 74% { transform: rotate(7deg); } 82% { transform: rotate(-4deg); } 90% { transform: rotate(2deg); } }
-@keyframes fam-notice-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-
 /* ─── The Evolution Moment ─────────────────────────────────────────────────────── */
 .fem {
     --fam-color: #8b5cf6;
@@ -472,6 +361,5 @@
 .fam-tip__note--ready { color: #fde68a; font-weight: 700; }
 
 @media (prefers-reduced-motion: reduce) {
-    .fam-notice, .fam-notice.is-leaving, .fam-notice__art .fc, .fam-notice__glow, .fam-notice__timer { animation: none !important; }
     .fam-tip { transition: none; }
 }

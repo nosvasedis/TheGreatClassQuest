@@ -335,6 +335,7 @@ export function announceBoon({ giverName, receiverName, stars, patronGoldBack = 
     return notify({
         type: 'praise',
         className: 'herald--boon',
+        mood: 'love',
         title: 'Hero’s Boon',
         icon: '<span class="amx-herald-heart" aria-hidden="true"></span>',
         message: `<b>${esc(firstName(giverName))}</b> gave <b>${esc(firstName(receiverName))}</b> a gift of <b class="amx-herald-gift">${gift}</b>${patron}`,
@@ -490,6 +491,7 @@ export function announceHeroBonus(name) {
     return notify({
         type: 'praise',
         className: 'herald--hero',
+        mood: 'wow',
         title: 'Hero of the Day',
         icon: '<span class="amx-herald-crown" aria-hidden="true"></span>',
         message: `<b>${esc(firstName(name))}</b> claimed the Hero’s Bonus: <b class="amx-herald-gift">+1 ★</b> on top of today’s stars!`,

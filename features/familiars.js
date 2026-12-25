@@ -590,7 +590,7 @@ export function refreshFamiliarSprites(studentId, { awardSlot = false } = {}) {
         return next;
     };
     document.querySelectorAll(`.familiar-container[data-student-id="${esc}"]`).forEach((el) => {
-        if (el.closest('.fam-hab, .fam-modal-card, .fam-moment, .fam-notice')) return;
+        if (el.closest('.fam-hab, .fam-modal-card, .fam-moment, .herald')) return;
         if (!familiar || !FAMILIAR_TYPES[familiar.typeId]) {
             (el.closest('.aw-familiar') || el).remove();
             return;

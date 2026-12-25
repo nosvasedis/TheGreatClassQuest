@@ -42,14 +42,12 @@
 }
 
 /* ── The herald (seals ride the app's ordinary notification) ─────────── */
-.herald--praise .herald__gem-core .hs-herald-seal { filter: none; }
+.herald .herald__gem-core .hs-herald-seal { width: 2.9rem; height: 2.9rem; }
 .herald .hs-herald-sub {
     display: block;
     margin-top: 0.1rem;
-    font-family: var(--gcq-font-body);
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: #a16207;
+    font-size: 0.95rem;
+    font-weight: 500;
 }
 
 /* ── The summary ─────────────────────────────────────────────────────── */

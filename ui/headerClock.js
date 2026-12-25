@@ -184,7 +184,7 @@ function dropPixieDust() {
     // Nor while the Team Quest map or the projector has the whole window: the header is away.
     if (document.hidden || document.body.classList.contains('is-map-full') || document.body.classList.contains('projector-mode')) return;
     document.querySelectorAll('.gcq-pixie-lane').forEach((lane) => {
-        if (lane.style.opacity === '0') return;
+        if (lane.style.opacity === '0' || lane.classList.contains('is-lumi-out')) return;
         const pixie = lane.querySelector('.gcq-pixie');
         if (!pixie) return;
         const now = performance.now();

@@ -32,7 +32,7 @@ const TITLE_SWASH = `
     <svg class="m-header__swash" viewBox="0 0 260 18" aria-hidden="true" focusable="false">
         <path d="M4 11 C 46 15, 86 4, 128 9 S 206 14, 238 7" fill="none" stroke="#fde68a" stroke-width="2.6" stroke-linecap="round"/>
         <path d="M60 13.2 C 92 15.5, 118 10.5, 150 12.4" fill="none" stroke="#fffbe8" stroke-width="1" stroke-linecap="round" opacity="0.75"/>
-        <path d="M249 7 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 z" fill="#fff7d6"/>
+        <path class="m-header__star" d="M249 7 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 z" fill="#fff7d6"/>
     </svg>`;
 
 const HEADER_ACTION_BTN = (id, icon, label, extraClass = '') => `

@@ -1,413 +1,580 @@
 /* ============================================================
-   HERALD NOTIFICATIONS — the one notification style of the app
-   (ui/effects.js → notify / showToast / showPraiseToast / showUndoToast)
-   A gem medallion, a kicker, the message, an optional action and
-   a draining timer rune. Tones only change the colours.
+   LUMI'S RIBBONS: the one notification style of the app
+   (ui/herald.js; notify / showToast / showPraiseToast / showUndoToast)
+   Lumi flies in, unrolls a silk ribbon in the empty sky of the
+   header, and a gold thread along its hem burns down like a fuse.
+   A kind of news only changes the silk (--silk-*, --thread, --ink).
+   The ribbon's bow is a fixed 7px arc, so it fits every size.
    ============================================================ */
 
-/* Bottom left, above the cloud bar: the one corner with no header, no window buttons and no title.
-   Newest on top, so an arriving message never pushes the one being read. */
+/* The place comes from ui/heraldCore.mjs#heraldPlace: --hx, --hy, --hw. */
 #toast-container {
+    --ribbon-arc: polygon(0% 7px, 8.33% 4.86px, 16.67% 3.11px, 25% 1.75px, 33.33% 0.78px, 41.67% 0.19px, 50% 0px, 58.33% 0.19px, 66.67% 0.78px, 75% 1.75px, 83.33% 3.11px, 91.67% 4.86px, 100% 7px, 100% calc(100% - 0px), 91.67% calc(100% - 2.14px), 83.33% calc(100% - 3.89px), 75% calc(100% - 5.25px), 66.67% calc(100% - 6.22px), 58.33% calc(100% - 6.81px), 50% calc(100% - 7px), 41.67% calc(100% - 6.81px), 33.33% calc(100% - 6.22px), 25% calc(100% - 5.25px), 16.67% calc(100% - 3.89px), 8.33% calc(100% - 2.14px), 0% calc(100% - 0px));
     position: fixed;
-    bottom: calc(5.9rem + env(safe-area-inset-bottom, 0px));
-    left: 1rem;
+    top: calc(var(--hy, 16px) + env(safe-area-inset-top, 0px));
+    left: var(--hx, 14px);
     z-index: 2450;
-    display: flex;
-    flex-direction: column-reverse;
-    align-items: stretch;
-    gap: 0.65rem;
-    width: min(25rem, calc(100vw - 2rem));
-    padding: 0;
+    display: grid;
+    width: var(--hw, min(31rem, calc(100vw - 28px)));
+    height: 0;
     pointer-events: none;
 }
-
-/* Two characters live in the same corner: the Market Keeper and a familiar with news. Stand above the one, beside the other.
-   The full path (>) matters: a loose body:has(.x) makes the browser search the whole page whenever anything appears anywhere. */
-@media (min-width: 1024px) {
-    body:has(> #app-root > #app-screen > main > #shop-tab > .mm-keeper-float.is-here) #toast-container { bottom: 17.5rem; }
-    body:has(> .fam-notice-stack > *) #toast-container { left: calc(min(360px, 100vw - 32px) + 32px); }
+/* A window with its own title and buttons is open: the quiet corner at the bottom instead. */
+#toast-container[data-spot="corner"] {
+    top: auto;
+    bottom: calc(var(--hy, 24px) + env(safe-area-inset-bottom, 0px));
+    align-items: end;
+    height: auto;
 }
 
-@keyframes herald-in {
-    0%   { opacity: 0; transform: translateX(-2rem) scale(0.94); }
-    100% { opacity: 1; transform: none; }
-}
-/* Only fades and drifts; ui/effects.js then slides the others gently into the gap. */
-@keyframes herald-out {
-    to { opacity: 0; transform: translateX(-1.5rem) scale(0.97); }
-}
-/* The same message again: the card already on show gives a small nod instead of a twin. */
-@keyframes herald-again {
-    0%, 100% { scale: 1; }
-    40% { scale: 1.025; }
-}
-@keyframes herald-gem-in {
-    0%   { transform: scale(0.2) rotate(-40deg); opacity: 0; }
-    65%  { transform: scale(1.15) rotate(8deg); opacity: 1; }
-    100% { transform: scale(1) rotate(0); opacity: 1; }
-}
-@keyframes herald-shine {
-    0%   { transform: translateX(-120%) skewX(-18deg); }
-    100% { transform: translateX(260%) skewX(-18deg); }
-}
-@keyframes herald-timer {
-    from { transform: scaleX(1); }
-    to   { transform: scaleX(0); }
-}
-@keyframes herald-halo {
-    to { transform: rotate(360deg); }
-}
-@keyframes herald-nudge {
-    0%, 100% { transform: translateX(0); }
-    20% { transform: translateX(-4px); }
-    40% { transform: translateX(4px); }
-    60% { transform: translateX(-2px); }
-    80% { transform: translateX(2px); }
-}
+/* The saying under the title steps back while a ribbon hangs over it (ui/herald.js#quoteMakesWay). */
+.gcq-header-pill.gcq-quote { transition: opacity 0.35s ease; }
+.gcq-header-pill.gcq-quote.is-making-way { opacity: 0 !important; pointer-events: none; }
 
 .herald {
-    --tone-a: #a78bfa;
-    --tone-b: #7c3aed;
-    --tone-ink: #6d28d9;
-    --tone-glow: rgba(124, 58, 237, 0.32);
-    --tone-wash: rgba(237, 233, 254, 0.55);
+    --silk-a: #8b6cf0;
+    --silk-b: #6442cf;
+    --silk-c: #42269c;
+    --thread: #ffd978;
+    --ink: #ffffff;
+    --ink-title: #ffe7a3;
+    --btn-a: #fff3c4;
+    --btn-b: #ffc94d;
+    --btn-ink: #5f2f05;
 
+    position: relative;
+    grid-area: 1 / 1;
+    align-self: start;
+    width: 100%;
+    font-family: var(--gcq-font-display);
+    color: var(--ink);
+    translate: 0 var(--y, 0px);
+    transition: translate 0.34s var(--gcq-ease-out), opacity 0.2s ease, visibility 0.2s;
+    pointer-events: auto;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+}
+[data-spot="corner"] > .herald { align-self: end; }
+.herald.is-behind { opacity: 0; visibility: hidden; pointer-events: none; }
+.herald.is-dragged { transition: none; }
+
+/* ── The silk ──────────────────────────────────────────────── */
+.herald__silk {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 0.8rem;
-    padding: 0.8rem 0.6rem 0.9rem 0.8rem;
-    border: 1.5px solid transparent;
-    border-radius: 1.2rem;
+    gap: 0.7rem;
+    min-height: 4.7rem;
+    margin: 0 1.5rem 0 1.9rem;
+    padding: 0.95rem 0.55rem 1.05rem 3.1rem;
+    clip-path: var(--ribbon-arc);
     background:
-        radial-gradient(120% 140% at 0% 0%, var(--tone-wash), transparent 55%) padding-box,
-        linear-gradient(160deg, #ffffff, #fffaf0) padding-box,
-        linear-gradient(135deg, var(--tone-a), rgba(255, 255, 255, 0.75) 42%, rgba(255, 255, 255, 0.75) 58%, var(--tone-b)) border-box;
-    box-shadow:
-        0 22px 44px -16px var(--tone-glow),
-        0 8px 20px -6px rgba(15, 23, 42, 0.26),
-        inset 0 1px 0 rgba(255, 255, 255, 0.95);
-    font-family: var(--gcq-font-body);
-    overflow: hidden;
-    pointer-events: auto;
-    animation: herald-in 0.42s var(--gcq-ease-out) both;
+        linear-gradient(90deg, rgba(20, 8, 40, 0.34), rgba(20, 8, 40, 0.06) 7%, rgba(255, 255, 255, 0.16) 17%, rgba(255, 255, 255, 0) 31%, rgba(20, 8, 40, 0.09) 48%, rgba(255, 255, 255, 0.13) 66%, rgba(255, 255, 255, 0) 82%, rgba(20, 8, 40, 0.1) 93%, rgba(20, 8, 40, 0.36)),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' fill='%23fff' fill-opacity='.085'%3E%3Cpath id='s' d='M11 4l1.7 4.900 4.900 1.700-4.900 1.700L11 17.200l-1.700-4.900-4.900-1.700 4.900-1.700z'/%3E%3Cpath d='M33 26l1.7 4.900 4.900 1.700-4.900 1.700L33 39.200l-1.700-4.900-4.900-1.700 4.900-1.700z'/%3E%3C/svg%3E"),
+        linear-gradient(180deg, var(--silk-a), var(--silk-b) 46%, var(--silk-c));
 }
-.herald.is-again { animation: herald-again 0.45s ease-in-out; }
+/* The ends fold back behind the ribbon and finish in a swallow's tail. */
+.herald__tail {
+    position: absolute;
+    top: 1.05rem;
+    bottom: -0.55rem;
+    width: 3.1rem;
+    background:
+        linear-gradient(90deg, rgba(255, 255, 255, 0.14), rgba(20, 8, 40, 0.12) 45%, rgba(20, 8, 40, 0.62) 92%),
+        linear-gradient(180deg, var(--silk-b), var(--silk-c));
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 26% 50%);
+}
+.herald__tail--l { left: 0; }
+.herald__tail--r { right: 0; transform: scaleX(-1); }
+.herald__shade {
+    position: absolute;
+    inset: 45% 3% -1.5rem;
+    background: radial-gradient(50% 50% at 50% 50%, rgba(22, 12, 52, 0.42), rgba(22, 12, 52, 0.18) 55%, rgba(22, 12, 52, 0) 100%);
+}
 
-/* One sweep of light as it arrives */
-.herald::after {
+/* The gold thread along both edges; the lower one is the fuse. */
+.herald__hem,
+.herald__hem::after,
+.herald__fuse,
+.herald__fuse i {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+.herald__hem { background: var(--thread); clip-path: polygon(0% 10.5px, 8.33% 8.36px, 16.67% 6.61px, 25% 5.25px, 33.33% 4.28px, 41.67% 3.69px, 50% 3.5px, 58.33% 3.69px, 66.67% 4.28px, 75% 5.25px, 83.33% 6.61px, 91.67% 8.36px, 100% 10.5px, 100% 12.2px, 91.67% 10.06px, 83.33% 8.31px, 75% 6.95px, 66.67% 5.98px, 58.33% 5.39px, 50% 5.2px, 41.67% 5.39px, 33.33% 5.98px, 25% 6.95px, 16.67% 8.31px, 8.33% 10.06px, 0% 12.2px); opacity: 0.9; }
+.herald__fuse { overflow: hidden; }
+.herald__fuse i {
+    background: linear-gradient(90deg, var(--thread), #fff6d2);
+    clip-path: polygon(0% calc(100% - 5.4px), 8.33% calc(100% - 7.54px), 16.67% calc(100% - 9.29px), 25% calc(100% - 10.65px), 33.33% calc(100% - 11.62px), 41.67% calc(100% - 12.21px), 50% calc(100% - 12.4px), 58.33% calc(100% - 12.21px), 66.67% calc(100% - 11.62px), 75% calc(100% - 10.65px), 83.33% calc(100% - 9.29px), 91.67% calc(100% - 7.54px), 100% calc(100% - 5.4px), 100% calc(100% - 3.4px), 91.67% calc(100% - 5.54px), 83.33% calc(100% - 7.29px), 75% calc(100% - 8.65px), 66.67% calc(100% - 9.62px), 58.33% calc(100% - 10.21px), 50% calc(100% - 10.4px), 41.67% calc(100% - 10.21px), 33.33% calc(100% - 9.62px), 25% calc(100% - 8.65px), 16.67% calc(100% - 7.29px), 8.33% calc(100% - 5.54px), 0% calc(100% - 3.4px));
+}
+.herald__fuse b {
+    position: absolute;
+    right: -1px;
+    bottom: -1.5px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffffff 18%, #ffe48a 38%, rgba(255, 190, 70, 0.45) 58%, rgba(255, 170, 40, 0) 72%);
+}
+/* The thread is shortened by sliding its window left and its picture right: movement only, no repaint. */
+.herald__fuse { animation: herald-burn var(--burn) linear forwards; }
+.herald__fuse i { animation: herald-burn-back var(--burn) linear forwards; }
+.herald__fuse b { animation: herald-spark var(--burn) linear forwards; }
+.herald.is-paused :is(.herald__fuse, .herald__fuse i, .herald__fuse b) { animation-play-state: paused; }
+@keyframes herald-burn { to { transform: translateX(-100%); } }
+@keyframes herald-burn-back { to { transform: translateX(100%); } }
+@keyframes herald-spark {
+    0% { transform: translateY(-0px); }
+    8.33% { transform: translateY(-2.14px); }
+    16.67% { transform: translateY(-3.89px); }
+    25% { transform: translateY(-5.25px); }
+    33.33% { transform: translateY(-6.22px); }
+    41.67% { transform: translateY(-6.81px); }
+    50% { transform: translateY(-7px); }
+    58.33% { transform: translateY(-6.81px); }
+    66.67% { transform: translateY(-6.22px); }
+    75% { transform: translateY(-5.25px); }
+    83.33% { transform: translateY(-3.89px); }
+    91.67% { transform: translateY(-2.14px); }
+    100% { transform: translateY(-0px); }
+}
+
+/* The rolled end that runs ahead as the ribbon opens. */
+.herald__roll { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.herald__roll::after {
     content: '';
     position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 35%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
-    pointer-events: none;
-    transform: translateX(-120%) skewX(-18deg);
-    animation: herald-shine 0.9s 0.25s ease-out both;
+    inset: 0 -2px 0 auto;
+    width: 1.5rem;
+    background:
+        linear-gradient(90deg, rgba(20, 8, 40, 0.55), rgba(255, 255, 255, 0.5) 42%, rgba(255, 255, 255, 0.1) 60%, rgba(20, 8, 40, 0.5)),
+        var(--silk-b);
 }
 
-.herald.is-leaving {
-    animation: herald-out 0.24s ease-in forwards;
-    pointer-events: none;
-}
-
-/* ── Gem medallion ─────────────────────────────────────────── */
+/* ── Lumi's seat, and the news's own picture on a pearl ────── */
 .herald__gem {
-    position: relative;
-    flex: 0 0 auto;
+    position: absolute;
+    top: 50%;
+    left: -0.35rem;
+    width: 5.1rem;
+    height: 5.1rem;
+    margin-top: -2.75rem;
+    pointer-events: none;
+}
+/* An empty place: she lands here. On a pearl she perches on its upper edge. */
+.herald__seat { position: absolute; inset: 0; }
+.herald__gem--own .herald__seat { inset: -0.62rem auto auto -0.1rem; width: 2.6rem; height: 2.6rem; }
+
+/* The one and only Lumi (ui/lumiErrand.js moves her, in viewport pixels) */
+.herald-lumi,
+.herald-dust > * { position: fixed; top: 0; left: 0; pointer-events: none; }
+.herald-lumi { z-index: 25; width: 5.1rem; height: 5.1rem; visibility: hidden; }
+.herald-lumi.is-out { visibility: visible; will-change: transform; }
+.herald-lumi__body,
+.herald-lumi__float,
+.herald-lumi__face { position: absolute; inset: 0; }
+.herald-lumi__face { filter: drop-shadow(0 4px 5px rgba(30, 12, 50, 0.4)); }
+.herald-lumi.is-seated .herald-lumi__float { animation: herald-float 3.2s 0.5s ease-in-out infinite; }
+.herald-lumi__tail {
+    position: absolute;
+    top: 50%;
+    right: 50%;
+    width: 11rem;
+    height: 3rem;
+    margin-top: -1.5rem;
+    transform-origin: 100% 50%;
+    background:
+        linear-gradient(90deg, rgba(255, 214, 102, 0), rgba(255, 226, 138, 0.55) 62%, #fffbe6) 0 50% / 100% 34% no-repeat,
+        linear-gradient(90deg, rgba(255, 190, 80, 0), rgba(255, 205, 96, 0.45));
+    clip-path: polygon(0 50%, 100% 0, 100% 100%);
+    opacity: 0;
+}
+.herald-dust i {
+    width: 0.6rem;
+    height: 0.6rem;
+    margin: -0.3rem 0 0 -0.3rem;
+    background: radial-gradient(circle, #ffffff 25%, #ffdf7e 75%);
+    clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+    opacity: 0;
+}
+.herald-dust b {
+    width: 4.6rem;
+    height: 4.6rem;
+    margin: -2.3rem 0 0 -2.3rem;
+    background:
+        conic-gradient(from 0deg, rgba(255, 249, 220, 0.95) 0 4deg, rgba(255, 244, 190, 0) 12deg 78deg, rgba(255, 249, 220, 0.95) 86deg 94deg, rgba(255, 244, 190, 0) 102deg 168deg, rgba(255, 249, 220, 0.95) 176deg 184deg, rgba(255, 244, 190, 0) 192deg 258deg, rgba(255, 249, 220, 0.95) 266deg 274deg, rgba(255, 244, 190, 0) 282deg 348deg, rgba(255, 249, 220, 0.95) 356deg),
+        radial-gradient(circle, #ffffff 8%, rgba(255, 226, 130, 0.85) 26%, rgba(255, 200, 80, 0) 62%);
+    -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%);
+    mask: radial-gradient(circle, #000 20%, transparent 70%);
+    opacity: 0;
+}
+.hl-lumi { display: block; width: 100%; height: 100%; overflow: visible; }
+.hl-eyes { transform-box: fill-box; transform-origin: center; animation: herald-blink 4.2s 1.6s ease-in-out infinite; }
+.herald-lumi__sign {
+    position: absolute;
+    right: -0.05rem;
+    bottom: 0.05rem;
     display: grid;
     place-items: center;
-    width: 2.6rem;
-    height: 2.6rem;
-    border-radius: 999px;
-    background:
-        radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.7), transparent 42%),
-        linear-gradient(145deg, var(--tone-a), var(--tone-b));
-    color: #fff;
-    font-size: 1rem;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    color: #7a3f0a;
+    background: radial-gradient(circle at 34% 26%, #ffffff 30%, #fff3d6 68%, #f0d49a);
+    box-shadow: 0 0 0 2px #f5c95c, 0 3px 6px rgba(30, 12, 50, 0.45);
+    opacity: 0;
+    transform: scale(0);
+    transition: transform 0.12s ease-in, opacity 0.12s ease-in;
+}
+.herald-lumi.has-sign .herald-lumi__sign { opacity: 1; transform: none; transition: transform 0.32s var(--gcq-ease-spring), opacity 0.1s; }
+.hl-sign { width: 1.15rem; height: 1.15rem; }
+
+.herald__pearl {
+    position: absolute;
+    inset: 0.72rem 0.55rem 0.4rem 0.57rem;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 24%, #ffffff 24%, #fff6e2 60%, #ecd3a2);
     box-shadow:
-        0 0 0 3px rgba(255, 255, 255, 0.95),
-        0 0 0 4.5px var(--tone-a),
-        0 8px 16px -6px var(--tone-glow),
-        inset 0 -3px 6px rgba(0, 0, 0, 0.15);
-    animation: herald-gem-in 0.6s 0.1s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+        0 0 0 3px #f5c95c,
+        0 0 0 4px #b9791c,
+        0 6px 12px 1px rgba(30, 12, 50, 0.42),
+        inset 0 -5px 8px -3px rgba(150, 96, 30, 0.35);
 }
 .herald__gem-core {
+    position: absolute;
+    inset: 0;
     display: grid;
     place-items: center;
+    font-size: 1.85rem;
     line-height: 1;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    color: var(--silk-b);
 }
+.herald__gem-core > .gcq-pi { width: 2.75rem; height: 2.75rem; }
+/* A ribbon she is not sitting on wears its sign on the pearl. */
+.herald__pearl--sign { transition: opacity 0.2s ease; }
+.herald__pearl--sign .hl-sign { width: 2.5rem; height: 2.5rem; }
+.is-hers .herald__pearl--sign { opacity: 0; }
 
-/* ── Copy ──────────────────────────────────────────────────── */
+.herald__rays { position: absolute; opacity: 0; }
+
+/* ── The words ─────────────────────────────────────────────── */
 .herald__body {
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
-    gap: 0.1rem;
+    gap: 0.05rem;
     min-width: 0;
 }
 .herald__kicker {
-    font-family: var(--gcq-font-display);
-    font-size: 0.8rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--tone-ink);
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--ink-title);
 }
 .herald__message {
-    font-size: 1rem;
+    font-size: 1.08rem;
     font-weight: 600;
-    line-height: 1.4;
-    color: #1e293b;
+    line-height: 1.26;
     overflow-wrap: anywhere;
+    text-wrap: pretty;
 }
+.herald__message b,
+.herald__message strong { font-weight: 700; color: var(--ink-title); }
 
 /* ── Buttons ───────────────────────────────────────────────── */
 .herald__action {
     display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
     gap: 0.4rem;
-    height: 2.5rem;
-    padding: 0 1rem;
+    min-height: 2.4rem;
+    padding: 0.2rem 1rem 0.25rem;
     border: 0;
-    flex: 0 0 auto;
-    border-radius: 0.8rem;
-    background: linear-gradient(145deg, var(--tone-a), var(--tone-b));
-    color: #fff;
+    border-radius: 999px;
+    background: linear-gradient(180deg, var(--btn-a), var(--btn-b));
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.8), inset 0 -3px 5px -2px rgba(150, 80, 0, 0.35), 0 3px 8px rgba(20, 8, 40, 0.32);
+    color: var(--btn-ink);
     font-family: var(--gcq-font-display);
-    font-size: 0.96rem;
-    font-weight: 700;
+    font-size: 1rem;
+    font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
-    box-shadow: 0 6px 14px -6px var(--tone-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
     transition: transform 0.15s ease, filter 0.15s ease;
 }
-.herald__action:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+.herald__action:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.05); }
+.herald__action:active:not(:disabled) { transform: translateY(1px); }
 .herald__action:disabled { opacity: 0.75; cursor: progress; }
-
 .herald__close {
-    align-self: flex-start;
-    flex: 0 0 auto;
     display: grid;
+    flex: 0 0 auto;
+    align-self: center;
     place-items: center;
     width: 2.25rem;
     height: 2.25rem;
+    margin-left: -0.35rem;
     border: 0;
-    border-radius: 999px;
+    border-radius: 50%;
     background: transparent;
-    color: #64748b;
-    font-size: 1rem;
+    color: inherit;
+    opacity: 0.8;
     cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
+    transition: background 0.15s ease, opacity 0.15s ease;
 }
-.herald__close:hover { background: rgba(148, 163, 184, 0.16); color: #334155; }
+.herald__close:hover { background: rgba(255, 255, 255, 0.2); opacity: 1; }
 .herald__action:focus-visible,
-.herald__close:focus-visible { outline: 2px solid var(--tone-b); outline-offset: 2px; }
+.herald__close:focus-visible,
+.herald-more:focus-visible { outline: 3px solid #ffffff; outline-offset: -3px; box-shadow: 0 0 0 2px var(--gcq-ring); }
 
-/* ── Timer rune ────────────────────────────────────────────── */
-.herald__timer {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 3px;
-    background: linear-gradient(90deg, var(--tone-a), var(--tone-b));
-    opacity: 0.75;
-    transform-origin: left center;
-    animation: herald-timer linear forwards;
-}
-.herald.is-paused .herald__timer { animation-play-state: paused; }
-
-/* ── Tones ─────────────────────────────────────────────────── */
-.herald--success {
-    --tone-a: #34d399;
-    --tone-b: #059669;
-    --tone-ink: #047857;
-    --tone-glow: rgba(5, 150, 105, 0.35);
-    --tone-wash: rgba(209, 250, 229, 0.6);
-}
-.herald--error {
-    --tone-a: #fb7185;
-    --tone-b: #e11d48;
-    --tone-ink: #be123c;
-    --tone-glow: rgba(225, 29, 72, 0.35);
-    --tone-wash: rgba(255, 228, 230, 0.65);
-    animation:
-        herald-in 0.42s var(--gcq-ease-out) both,
-        herald-nudge 0.4s 0.55s ease-in-out;
-}
-.herald--warning {
-    --tone-a: #fbbf24;
-    --tone-b: #f97316;
-    --tone-ink: #c2410c;
-    --tone-glow: rgba(249, 115, 22, 0.35);
-    --tone-wash: rgba(254, 243, 199, 0.65);
-}
-.herald--info {
-    --tone-a: #a78bfa;
-    --tone-b: #7c3aed;
-    --tone-ink: #6d28d9;
-    --tone-glow: rgba(124, 58, 237, 0.32);
-    --tone-wash: rgba(237, 233, 254, 0.6);
-}
-.herald--undo {
-    --tone-a: #6b8fc4;
-    --tone-b: #1e3a5f;
-    --tone-ink: #1e3a5f;
-    --tone-glow: rgba(30, 58, 95, 0.35);
-    --tone-wash: rgba(219, 234, 254, 0.6);
-}
-.herald--undo .herald__gem-core { color: #fde68a; }
-.herald--undo .herald__action {
-    background: linear-gradient(145deg, #fde68a, #fbbf24);
-    color: #78350f;
-}
-
-/* Praise: gold, a turning halo behind an emoji, warmer words */
-.herald--praise {
-    --tone-a: #fde047;
-    --tone-b: #f59e0b;
-    --tone-ink: #b45309;
-    --tone-glow: rgba(245, 158, 11, 0.42);
-    --tone-wash: rgba(254, 243, 199, 0.85);
-}
-.herald--praise .herald__gem {
-    width: 2.9rem;
-    height: 2.9rem;
-    font-size: 1.45rem;
-}
-.herald--praise .herald__gem::before {
-    content: '';
-    position: absolute;
-    inset: -7px;
-    z-index: -1;
-    border-radius: 999px;
-    background: repeating-conic-gradient(rgba(251, 191, 36, 0.55) 0 10deg, transparent 10deg 30deg);
-    -webkit-mask: radial-gradient(circle, transparent 55%, #000 57%);
-    mask: radial-gradient(circle, transparent 55%, #000 57%);
-    animation: herald-halo 8s linear infinite;
-}
-.herald--praise .herald__gem-core { text-shadow: none; filter: drop-shadow(0 1px 2px rgba(146, 64, 14, 0.3)); }
-.herald--praise .herald__message {
-    font-family: var(--gcq-font-display);
-    font-size: 1.12rem;
-    font-weight: 600;
-    color: #92400e;
-}
-
-/* ── A row of choices under the message (notify({ actions })) ─ */
-.herald__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem;
-    margin-top: 0.55rem;
-}
-.herald__actions .herald__action { height: 2.4rem; }
+.herald__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.45rem; }
 /* A long message keeps the full width; its button waits on the line below, under the words. */
-.herald--long { flex-wrap: wrap; row-gap: 0.55rem; }
-.herald--long .herald__body { flex-basis: 55%; }
-.herald--long > .herald__close { order: 1; }
-.herald--long > .herald__action { order: 2; margin-left: 3.4rem; }
+.herald--long .herald__silk { flex-wrap: wrap; row-gap: 0.45rem; }
+.herald--long .herald__body { flex-basis: 60%; }
+.herald--long .herald__close { order: 1; }
+.herald--long .herald__action--one { order: 2; }
 .herald.is-busy .herald__close { opacity: 0.35; cursor: default; }
 
-/* ── Sticky: waits for a choice, so it keeps a gentle pulse instead of a timer ─ */
-@keyframes herald-wait {
-    0%, 100% { scale: 1; }
-    50%      { scale: 1.07; }
+/* ── The ones that wait: folds of silk under the ribbon, and a count ── */
+.herald-folds { grid-area: 1 / 1; position: relative; align-self: start; height: 0; translate: 0 var(--fold, 0px); transition: translate 0.34s var(--gcq-ease-out); }
+.herald-folds[hidden] { display: none; }
+[data-spot="corner"] > .herald-folds { align-self: end; }
+.herald-folds i {
+    position: absolute;
+    top: -0.75rem;
+    left: 3rem;
+    right: 2.6rem;
+    z-index: 1;
+    height: 1.1rem;
+    border-radius: 0 0 50% 50% / 0 0 0.45rem 0.45rem;
+    background: linear-gradient(180deg, rgba(20, 8, 40, 0.6), rgba(20, 8, 40, 0.05) 75%), var(--silk-b, #6442cf);
+    box-shadow: inset 0 -2px 0 -0.5px var(--thread, #ffd978), 0 4px 8px -2px rgba(20, 8, 40, 0.35);
 }
-.herald--sticky .herald__gem {
-    animation:
-        herald-gem-in 0.6s 0.1s cubic-bezier(0.34, 1.56, 0.64, 1) both,
-        herald-wait 2.8s 1s ease-in-out infinite;
+.herald-folds i + i { top: -0.35rem; left: 4.2rem; right: 3.8rem; z-index: 0; }
+.herald-folds i.is-none,
+.herald-folds.is-fanned i { display: none; }
+[data-spot="corner"] > .herald-folds i { top: -0.35rem; rotate: 180deg; }
+[data-spot="corner"] > .herald-folds i + i { top: -0.75rem; }
+.herald-more {
+    position: absolute;
+    top: -0.65rem;
+    right: 1.9rem;
+    z-index: 30;
+    min-width: 2.3rem;
+    height: 1.75rem;
+    padding: 0 0.65rem;
+    border: 0;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #fffdf6, #f8e2ae);
+    box-shadow: 0 0 0 1.5px #d99a2b, 0 3px 8px rgba(20, 8, 40, 0.35);
+    color: #5f2f05;
+    font-family: var(--gcq-font-display);
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    pointer-events: auto;
 }
-.herald--sticky.is-busy .herald__gem { animation: herald-wait 1.2s ease-in-out infinite; }
+.herald-folds.is-fanned .herald-more { top: 0.15rem; }
+[data-spot="corner"] > .herald-folds .herald-more { top: -1.1rem; }
 
-/* ── Today's Page (ui/core/todaysPageNotice.js): the diary's teal and cream ─ */
-.herald--page {
-    --tone-a: #2dd4bf;
-    --tone-b: #0f766e;
-    --tone-ink: #0f766e;
-    --tone-glow: rgba(15, 118, 110, 0.32);
-    --tone-wash: rgba(204, 251, 241, 0.7);
-    align-items: flex-start;
+/* ── The silks ─────────────────────────────────────────────── */
+.herald--success { --silk-a: #22a87c; --silk-b: #0b7f5c; --silk-c: #065844; }
+.herald--error { --silk-a: #e2476b; --silk-b: #b91f49; --silk-c: #7f0f33; }
+.herald--warning { --silk-a: #e07a1f; --silk-b: #b45309; --silk-c: #7f3508; --thread: #ffe08a; }
+.herald--info { --silk-a: #8b6cf0; --silk-b: #6442cf; --silk-c: #42269c; }
+.herald--undo { --silk-a: #3f7fc4; --silk-b: #24589a; --silk-c: #163a70; }
+/* Praise is cloth of gold, with dark words. */
+.herald--praise {
+    --silk-a: #fff0b0;
+    --silk-b: #ffd05a;
+    --silk-c: #ee9f22;
+    --thread: #fffbe8;
+    --ink: #54260a;
+    --ink-title: #8a3a06;
+    --btn-a: #a34612;
+    --btn-b: #74290a;
+    --btn-ink: #fff4d2;
 }
-.herald--page .herald__gem {
-    width: 2.9rem;
-    height: 2.9rem;
-    margin-top: 0.1rem;
-    overflow: visible;
-}
-.herald--page .herald__gem-core {
-    position: relative;
-    width: 100%;
-    height: 100%;
-}
+.herald--praise .herald__gem-core { color: #b45309; }
+.herald--praise .herald__action { box-shadow: inset 0 1.5px 0 rgba(255, 224, 160, 0.45), 0 3px 8px rgba(84, 38, 10, 0.35); }
+
+/* Today's Page (ui/core/todaysPageNotice.js): the diary's teal */
+.herald--page { --silk-a: #22a39a; --silk-b: #0c7a74; --silk-c: #07524f; }
 .herald--page .tpn-face {
     display: grid;
     place-items: center;
     width: 100%;
     height: 100%;
     overflow: hidden;
-    border-radius: 999px;
-    font-family: var(--gcq-font-display);
-    font-size: 1.15rem;
+    border-radius: 50%;
+    font-size: 1.5rem;
     font-weight: 700;
 }
-.herald--page .tpn-face img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
+.herald--page .tpn-face img { width: 100%; height: 100%; object-fit: cover; }
 .herald--page .tpn-crown {
     position: absolute;
-    top: -0.62rem;
+    top: -0.8rem;
     left: 50%;
-    transform: translateX(-50%) rotate(-8deg);
+    transform: translateX(-50%) rotate(-4deg);
     color: #fbbf24;
-    font-size: 0.85rem;
-    text-shadow: 0 1px 0 #b45309, 0 2px 4px rgba(120, 53, 15, 0.35);
+    font-size: 1.1rem;
+    text-shadow: 0 1px 0 #b45309, 0 2px 4px rgba(60, 20, 5, 0.5);
 }
-.herald--page .herald__message strong { color: #0f766e; font-weight: 800; }
-.herald--page .tpn-ask { display: block; margin-top: 0.1rem; font-weight: 600; color: #334155; }
-.herald--page .tpn-auto {
-    background: linear-gradient(145deg, #fde68a, #f59e0b);
-    color: #78350f;
-    box-shadow: 0 6px 14px -6px rgba(245, 158, 11, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.5);
-}
-.herald--page .tpn-auto.is-locked {
-    background: linear-gradient(145deg, #f1f5f9, #e2e8f0);
-    color: #64748b;
-    box-shadow: inset 0 0 0 1px #cbd5e1;
-}
-.herald--page .tpn-manual {
-    background: #fff;
-    color: #0f766e;
-    box-shadow: inset 0 0 0 1.5px #5eead4, 0 4px 10px -6px var(--tone-glow);
-}
-.herald--page .tpn-manual:hover:not(:disabled) { background: #f0fdfa; }
+.herald--page:has(.tpn-crown) .herald__seat { inset: auto auto -0.45rem -0.3rem; }
+.herald--page .tpn-ask { display: block; margin-top: 0.1rem; font-size: 1rem; font-weight: 500; }
+.herald--page .tpn-auto.is-locked { --btn-a: #dfe9e8; --btn-b: #b9cbc9; --btn-ink: #33504e; }
+.herald--page .tpn-manual,
+.herald__action--ghost { --btn-a: #ffffff; --btn-b: #e3efee; --btn-ink: #0b5e59; }
 
-/* ── Small screens ─────────────────────────────────────────── */
-@media (max-width: 640px) {
-    #toast-container {
-        left: 0.75rem;
-        right: 0.75rem;
-        width: auto;
-    }
-    .herald { gap: 0.65rem; }
-    .herald__action { padding: 0 0.7rem; }
+/* A familiar ready to hatch or evolve (features/familiarMoments.js), in its own colours */
+.herald--familiar {
+    --silk-a: color-mix(in srgb, var(--fam-color, #8b5cf6) 74%, #ffffff);
+    --silk-b: color-mix(in srgb, var(--fam-color, #8b5cf6) 62%, #1d1145);
+    --silk-c: color-mix(in srgb, var(--fam-color, #8b5cf6) 34%, #160b3a);
+    --thread: color-mix(in srgb, var(--fam-accent, #ffd978) 60%, #ffe9ae);
 }
+.herald--familiar .herald__silk { padding-left: 3.7rem; }
+.herald--familiar .herald__gem { width: 6rem; height: 6rem; left: -0.7rem; margin-top: -3.2rem; }
+.herald--familiar .herald__gem-core .fc { width: 5.3rem; height: 5.3rem; animation: herald-wiggle 1.8s 1s ease-in-out infinite; }
+@keyframes herald-wiggle { 0%, 55%, 100% { transform: none; } 63% { transform: rotate(-8deg); } 72% { transform: rotate(7deg); } 81% { transform: rotate(-4deg); } 90% { transform: rotate(2deg); } }
+
+/* ── Arriving and leaving: the ribbon waits for her (--lead) ── */
+.herald.is-arriving .herald__silk { animation: herald-unroll 0.52s var(--lead, 0ms) cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+.herald.is-arriving .herald__shade { animation: herald-shade 0.5s calc(var(--lead, 0ms) + 200ms) ease-out both; }
+.herald.is-arriving .herald__roll { animation: herald-roll 0.52s var(--lead, 0ms) cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+.herald.is-arriving .herald__tail--l { animation: herald-tail 0.3s var(--lead, 0ms) ease-out both; }
+.herald.is-arriving .herald__tail--r { --tx: 1.4rem; --flip: -1; animation: herald-tail 0.34s calc(var(--lead, 0ms) + 380ms) var(--gcq-ease-spring) both; }
+.herald.is-arriving .herald__pearl { animation: herald-pearl 0.42s var(--lead, 0ms) var(--gcq-ease-spring) both; }
+.herald.is-arriving .herald__rays { animation: herald-shade 0.5s calc(var(--lead, 0ms) + 100ms) ease-out both, herald-turn 14s linear infinite; }
+
+/* Praise turns a ring of light behind the star. */
+.herald--praise .herald__rays {
+    inset: -1.1rem;
+    background: repeating-conic-gradient(rgba(255, 244, 190, 0.85) 0 9deg, rgba(255, 244, 190, 0) 9deg 30deg);
+    border-radius: 50%;
+    -webkit-mask: radial-gradient(circle, #000 38%, transparent 70%);
+    mask: radial-gradient(circle, #000 38%, transparent 70%);
+    opacity: 1;
+    animation: herald-turn 14s linear infinite;
+}
+
+.herald.is-leaving { pointer-events: none; }
+.herald.is-leaving .herald__silk { animation: herald-rollup 0.24s ease-in forwards; }
+.herald.is-leaving :is(.herald__tail, .herald__shade) { animation: herald-fade 0.12s ease-in forwards; }
+.herald.is-leaving .herald__gem { animation: herald-pearl-off 0.2s ease-in forwards; }
+.herald.is-dropped { opacity: 0; pointer-events: none; }
+
+@keyframes herald-pearl { from { opacity: 0; transform: scale(0.2) rotate(-50deg); } }
+@keyframes herald-pearl-off { to { opacity: 0; transform: scale(0.4); } }
+@keyframes herald-unroll { from { clip-path: polygon(0% 7px, 0% 4.86px, 0% 3.11px, 0% 1.75px, 0% 0.78px, 0% 0.19px, 0% 0px, 0% 0.19px, 0% 0.78px, 0% 1.75px, 0% 3.11px, 0% 4.86px, 0% 7px, 0% calc(100% - 0px), 0% calc(100% - 2.14px), 0% calc(100% - 3.89px), 0% calc(100% - 5.25px), 0% calc(100% - 6.22px), 0% calc(100% - 6.81px), 0% calc(100% - 7px), 0% calc(100% - 6.81px), 0% calc(100% - 6.22px), 0% calc(100% - 5.25px), 0% calc(100% - 3.89px), 0% calc(100% - 2.14px), 0% calc(100% - 0px)); } }
+@keyframes herald-roll {
+    0% { opacity: 1; transform: translateX(-100%); }
+    88% { opacity: 1; }
+    100% { opacity: 0; transform: none; }
+}
+@keyframes herald-tail {
+    from { opacity: 0; transform: translateX(calc(var(--tx, -1.4rem) * -1)) scaleX(var(--flip, 1)); }
+    to { opacity: 1; transform: scaleX(var(--flip, 1)); }
+}
+/* ── Her acting: face and posture for every mood ──────────────
+   The gesture of her whole body is ui/lumiActing.mjs; it starts 0.24s after she lands. */
+.herald-lumi :is(.hl-look, .hl-brows, .hl-mouth, .hl-cheeks, .hl-laugh, .hl-big, .hl-drop, .hl-heart, .hl-glint, .hl-talk, .hl-hush, .hl-open, .hl-shut) { transform-box: fill-box; transform-origin: center; }
+/* Standing still: one mouth, one right eye */
+.hl-talk, .hl-open { opacity: 0; }
+
+.herald-lumi[data-mood="smile"] .hl-mouth { animation: herald-mood-grin 0.7s 0.24s var(--gcq-ease-spring) backwards; }
+.herald-lumi[data-mood="smile"] .hl-cheeks { animation: herald-mood-blush 0.9s 0.24s ease-out; }
+
+.herald-lumi.is-seated[data-mood="cheer"] .herald-lumi__float { animation: herald-mood-bounce 1.5s 1.6s ease-in-out infinite; }
+.herald-lumi[data-mood="cheer"] .hl-mouth { transform-origin: 50% 0; animation: herald-mood-laugh 0.36s 0.3s ease-in-out 5 alternate, herald-mood-laugh 0.36s 3.1s ease-in-out 4 alternate; }
+.herald-lumi[data-mood="cheer"] .hl-laugh { animation: herald-mood-crinkle 0.36s 0.3s ease-in-out 6 alternate; }
+
+.herald-lumi.is-seated[data-mood="wow"] .herald-lumi__float { animation: herald-mood-hover 2.4s 1.4s ease-in-out infinite; }
+.herald-lumi[data-mood="wow"] .hl-big { animation: herald-mood-widen 0.55s 0.5s var(--gcq-ease-spring) backwards, herald-mood-shine 1.2s 1.2s ease-in-out infinite; }
+.herald-lumi[data-mood="wow"] .hl-brows { animation: herald-mood-brows 0.9s 0.24s ease-out; }
+.herald-lumi[data-mood="wow"] .hl-mouth { animation: herald-mood-gasp 1.15s 0.24s ease-in-out; }
+
+.herald-lumi.is-seated[data-mood="love"] .herald-lumi__float { animation: herald-mood-sway 2.8s 1.5s ease-in-out infinite; }
+.herald-lumi[data-mood="love"] .hl-big { animation: herald-mood-heartbeat 1s 0.3s ease-in-out infinite; }
+.herald-lumi[data-mood="love"] .hl-heart { animation: herald-mood-heart-up 1.9s 0.5s ease-out infinite backwards; }
+.herald-lumi[data-mood="love"] .hl-cheeks { animation: herald-mood-blush 1.6s 0.24s ease-in-out infinite; }
+
+.herald-lumi.is-seated[data-mood="sorry"] .herald-lumi__float { animation: herald-mood-droop 3.6s 0.6s ease-in-out infinite; }
+.herald-lumi[data-mood="sorry"] .hl-look { animation: herald-mood-downcast 3.6s 0.4s ease-in-out infinite; }
+.herald-lumi[data-mood="sorry"] .hl-brows { animation: herald-mood-worry 3.6s 0.4s ease-in-out infinite; }
+.herald-lumi[data-mood="sorry"] .hl-mouth { animation: herald-mood-quiver 0.16s 0.4s linear 6 alternate; }
+.herald-lumi[data-mood="sorry"] .hl-drop { animation: herald-mood-drop 2.2s 0.5s ease-in infinite; }
+
+.herald-lumi.is-seated[data-mood="alert"] .herald-lumi__float { animation: herald-mood-perk 3s 1.3s ease-in-out infinite; }
+.herald-lumi[data-mood="alert"] .hl-look { animation: herald-mood-startle 0.5s 0.24s var(--gcq-ease-spring) backwards, herald-mood-lookout 3s 1.3s ease-in-out infinite; }
+.herald-lumi[data-mood="alert"] .hl-brows { animation: herald-mood-brows 0.9s 0.24s ease-out, herald-mood-brows 0.7s 3.2s ease-out; }
+.herald-lumi[data-mood="alert"] .hl-mouth { animation: herald-mood-gasp 0.8s 0.24s ease-out; }
+
+.herald-lumi.is-seated[data-mood="tell"] .herald-lumi__float { animation: herald-mood-lean 3.4s 1.4s ease-in-out infinite; }
+.herald-lumi[data-mood="tell"] .hl-look { animation: herald-mood-read 3.4s 0.3s ease-in-out infinite; }
+.herald-lumi[data-mood="tell"] .hl-talk { transform-origin: 50% 0; animation: herald-mood-talk 1.7s 0.3s ease-in-out 2; }
+.herald-lumi[data-mood="tell"] .hl-hush { animation: herald-mood-hush 1.7s 0.3s step-end 2; }
+
+.herald-lumi[data-mood="wink"] .hl-open { animation: herald-mood-wink-open 3.6s 0.1s linear infinite both; }
+.herald-lumi[data-mood="wink"] .hl-shut { animation: herald-mood-wink-shut 3.6s 0.1s linear infinite both; }
+.herald-lumi[data-mood="wink"] .hl-mouth { animation: herald-mood-grin 0.6s 0.5s var(--gcq-ease-spring) backwards; }
+
+.herald-lumi[data-mood] .hl-glint { animation: herald-mood-glint 1.6s 0.7s ease-in-out infinite backwards; }
+.herald-lumi[data-mood] .hl-glint--2 { animation-delay: 1.1s; }
+.herald-lumi[data-mood] .hl-glint--3 { animation-delay: 1.6s; }
+
+@keyframes herald-mood-grin { from { transform: scale(0.45, 0.6); } }
+@keyframes herald-mood-blush { 50% { transform: scale(1.3); } }
+@keyframes herald-mood-bounce { 0%, 46%, 100% { transform: none; } 8% { transform: scale(1.05, 0.93); } 22% { transform: translateY(-6px) rotate(5deg); } 36% { transform: scale(1.04, 0.95); } }
+@keyframes herald-mood-laugh { to { transform: scale(1.12, 1.35); } }
+@keyframes herald-mood-crinkle { to { transform: translateY(-1.4px); } }
+@keyframes herald-mood-hover { 0%, 100% { transform: none; } 50% { transform: translateY(-4px) scale(1.04); } }
+@keyframes herald-mood-widen { from { transform: scale(0.55) rotate(-30deg); } }
+@keyframes herald-mood-shine { 0%, 100% { transform: none; } 50% { transform: scale(1.14); } }
+@keyframes herald-mood-brows { 0%, 100% { transform: none; } 35%, 65% { transform: translateY(-4px); } }
+@keyframes herald-mood-gasp { 0%, 100% { transform: none; } 20%, 42% { transform: scale(0.5, 0.9); } 62% { transform: scale(1.3); } }
+@keyframes herald-mood-sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(6deg) translateY(-2px); } }
+@keyframes herald-mood-heartbeat { 0%, 60%, 100% { transform: none; } 15% { transform: scale(1.2); } 30% { transform: scale(1.02); } 42% { transform: scale(1.14); } }
+@keyframes herald-mood-heart-up { 0% { opacity: 0; transform: translate(-6px, 14px) scale(0.3); } 25% { opacity: 1; } 70% { opacity: 1; transform: translate(3px, -4px) scale(1); } 100% { opacity: 0; transform: translate(-2px, -16px) scale(1.1); } }
+@keyframes herald-mood-droop { 0%, 100% { transform: translateY(1px) rotate(-3deg); } 50% { transform: translateY(3px) rotate(-6deg) scale(1.01, 0.98); } }
+@keyframes herald-mood-downcast { 0%, 48%, 100% { transform: translate(-1px, 2.6px); } 60%, 86% { transform: translate(1.6px, -0.4px); } }
+@keyframes herald-mood-worry { 0%, 48%, 100% { transform: translateY(1px); } 60%, 86% { transform: translateY(-2.4px); } }
+@keyframes herald-mood-quiver { from { transform: translateX(-0.7px); } to { transform: translateX(0.7px); } }
+@keyframes herald-mood-drop { 0% { opacity: 0; transform: translateY(-5px) scale(0.4); } 25% { opacity: 1; transform: none; } 60% { opacity: 1; transform: translateY(5px); } 88%, 100% { opacity: 0; transform: translateY(20px) scale(0.8); } }
+@keyframes herald-mood-perk { 0%, 66%, 100% { transform: none; } 70% { transform: rotate(-5deg); } 74% { transform: rotate(5deg); } 78% { transform: rotate(-4deg); } 82% { transform: rotate(3deg); } }
+@keyframes herald-mood-startle { from { transform: scale(0.6); } }
+@keyframes herald-mood-lookout { 0%, 8%, 58%, 100% { transform: none; } 14%, 28% { transform: translateX(-3px); } 36%, 52% { transform: translateX(3.4px); } }
+@keyframes herald-mood-lean { 0%, 100% { transform: none; } 30%, 60% { transform: rotate(6deg) translateX(1px); } }
+@keyframes herald-mood-read { 0%, 100% { transform: none; } 8% { transform: translate(1px, 0.6px); } 34% { transform: translate(4.2px, 0.6px); } 38% { transform: translate(1px, 1.8px); } 60% { transform: translate(4.2px, 1.8px); } 70%, 92% { transform: none; } }
+@keyframes herald-mood-talk { 0% { opacity: 1; transform: scaleY(0.3); } 12% { transform: none; } 24% { transform: scaleY(0.4); } 38% { transform: scale(0.8, 1.1); } 52% { transform: scaleY(0.3); } 66% { transform: none; } 80% { opacity: 1; transform: scaleY(0.3); } 80.1%, 100% { opacity: 0; } }
+@keyframes herald-mood-hush { 0% { opacity: 0; } 80%, 100% { opacity: 1; } }
+@keyframes herald-mood-wink-open { 0%, 13% { opacity: 1; transform: none; } 16% { opacity: 1; transform: scaleY(0.12); } 16.1%, 30% { opacity: 0; transform: scaleY(0.12); } 30.1% { opacity: 1; transform: scaleY(0.12); } 34%, 100% { opacity: 1; transform: none; } }
+@keyframes herald-mood-wink-shut { 0%, 16% { opacity: 0; } 16.1%, 30% { opacity: 1; } 30.1%, 100% { opacity: 0; } }
+@keyframes herald-mood-glint { 0%, 100% { opacity: 0; transform: scale(0.2); } 40% { opacity: 1; transform: scale(1.1) rotate(30deg); } 70% { opacity: 0; transform: scale(0.4) rotate(70deg); } }
+
+@keyframes herald-float { 0%, 100% { transform: none; } 50% { transform: translateY(-3px) rotate(2deg); } }
+@keyframes herald-blink { 0%, 93%, 100% { transform: none; } 96.5% { transform: scaleY(0.1); } }
+@keyframes herald-turn { to { transform: rotate(360deg); } }
+@keyframes herald-rollup { to { clip-path: polygon(0% 7px, 0% 4.86px, 0% 3.11px, 0% 1.75px, 0% 0.78px, 0% 0.19px, 0% 0px, 0% 0.19px, 0% 0.78px, 0% 1.75px, 0% 3.11px, 0% 4.86px, 0% 7px, 0% calc(100% - 0px), 0% calc(100% - 2.14px), 0% calc(100% - 3.89px), 0% calc(100% - 5.25px), 0% calc(100% - 6.22px), 0% calc(100% - 6.81px), 0% calc(100% - 7px), 0% calc(100% - 6.81px), 0% calc(100% - 6.22px), 0% calc(100% - 5.25px), 0% calc(100% - 3.89px), 0% calc(100% - 2.14px), 0% calc(100% - 0px)); } }
+@keyframes herald-shade { from { opacity: 0; } }
+@keyframes herald-fade { to { opacity: 0; } }
+
+/* ── Phones ────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+    .herald__silk { margin: 0 0.9rem 0 1.2rem; padding-left: 3.45rem; gap: 0.5rem; }
+    .herald__tail { width: 2.1rem; }
+    .herald__gem, .herald-lumi { width: 4.7rem; height: 4.7rem; }
+    .herald__gem { margin-top: -2.5rem; left: -0.45rem; }
+    .herald__action { padding: 0.2rem 0.85rem 0.25rem; }
+    .herald__close { width: 2.5rem; height: 2.5rem; }
+}
+
+/* ── Weak computers: she flies, but rests on the ribbon ─────── */
+#toast-container.is-lite :is(.herald-lumi__float, .herald__rays, .herald-lumi__face *) { animation: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
-    .herald,
-    .herald--error,
-    .herald.is-again,
-    .herald__gem,
-    .herald--sticky .herald__gem,
-    .herald--sticky.is-busy .herald__gem { animation: none; }
-    .herald::after,
-    .herald--praise .herald__gem::before { animation: none; display: none; }
-    .herald.is-leaving { animation: none; opacity: 0; transition: opacity 0.2s ease; }
+    .herald, .herald-folds { transition: none; }
+    .herald *, .herald.is-arriving *, .herald-lumi * { animation: none !important; }
+    .herald-dust { display: none; }
+    .herald.is-leaving { opacity: 0; transition: opacity 0.2s ease; }
+    .herald__fuse b { display: none; }
 }

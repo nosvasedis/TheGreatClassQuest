@@ -7,15 +7,6 @@ body.gcq-mobile .role-main {
     padding-bottom: calc(0.5rem + var(--m-dock-clearance) * 0.15);
 }
 
-body.gcq-mobile #toast-container {
-    top: calc(var(--m-header-height) + 0.5rem);
-    bottom: auto;
-    flex-direction: column;
-    left: 0.75rem;
-    right: 0.75rem;
-    width: auto;
-}
-
 /* Single-column breathing room for tab content */
 body.gcq-mobile .app-tab {
     max-width: 100%;

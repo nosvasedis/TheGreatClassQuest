@@ -6,6 +6,8 @@
 import * as state from '../state.js';
 import { canUseFeature } from '../utils/subscription.js';
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
+import { ensureAudioReady, playFamiliarSound, prepareFamiliarSounds } from '../audio.js';
+import { callSound } from '../utils/familiarSound/cues.mjs';
 import { FAMILIAR_TYPES, familiarArtSvg, playFamiliarCall } from './familiars.js';
 
 let active = null;
@@ -57,23 +59,33 @@ export function startFamiliarParade(classId, { host = document.body, muted = fal
     host.appendChild(layer);
 
     const timers = [];
-    if (!muted && !reduced) {
-        shown.slice(0, 16).forEach(({ student, familiar }, i) => {
-            timers.push(setTimeout(() => playFamiliarCall(familiar, student.id), (1.2 + i * gap + walk * 0.35) * 1000));
-        });
+    const parade = { layer, timers, hush: () => {} };
+    if (!muted) {
+        // A small march under the little feet, and every companion greets the class as it passes the middle.
+        const mood = (i) => (i % 3 === 2 ? 'happy' : 'tiny');
+        prepareFamiliarSounds(['parade', ...shown.slice(0, 24).map(({ familiar }, i) => callSound(familiar.typeId, familiar.level, mood(i)))]);
+        ensureAudioReady().then(() => {
+            if (active === parade) parade.hush = playFamiliarSound('parade', { loop: true, late: 4000 });
+        }).catch(() => {});
+        if (!reduced) {
+            shown.forEach(({ student, familiar }, i) => {
+                timers.push(setTimeout(() => playFamiliarCall(familiar, student.id, mood(i)), (1.2 + i * gap + walk * 0.42) * 1000));
+            });
+        }
     }
     const total = reduced ? 9 : 1.2 + (shown.length - 1) * gap + walk + 0.5;
     timers.push(setTimeout(() => stopFamiliarParade(), total * 1000));
     layer.querySelector('.fam-parade__skip').addEventListener('click', () => stopFamiliarParade());
-    active = { layer, timers };
+    active = parade;
     return true;
 }
 
 export function stopFamiliarParade() {
     if (!active) return;
-    const { layer, timers } = active;
+    const { layer, timers, hush } = active;
     active = null;
     timers.forEach(clearTimeout);
+    hush(1);
     layer.classList.add('is-leaving');
     setTimeout(() => layer.remove(), 650);
 }

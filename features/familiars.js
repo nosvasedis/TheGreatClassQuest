@@ -8,7 +8,7 @@
 
 import { db, doc, getDoc, updateDoc } from '../firebase.js';
 import * as state from '../state.js';
-import { playSound, playFamiliarVoice } from '../audio.js';
+import { playFamiliarSound } from '../audio.js';
 import { showToast } from '../ui/effects.js';
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
 import {
@@ -220,11 +220,19 @@ export function getFamiliarGenome(familiar, studentId = '') {
     return genomeCache.get(key);
 }
 
-/** Play this familiar's voice (no-op until the audio context is running). */
-export function playFamiliarCall(familiar, studentId = '') {
+/**
+ * Play this familiar's voice (no-op until the audio context is running).
+ * @param {'hello'|'happy'|'curious'|'sleepy'|'wake'|'tiny'|'grand'} [mood]
+ * @param {{ level?: number, pan?: number, late?: number }} [options]
+ */
+export function playFamiliarCall(familiar, studentId = '', mood = 'hello', options = {}) {
     const genome = getFamiliarGenome(familiar, studentId);
     if (!genome) return;
-    try { playFamiliarVoice(familiarVoice(genome, familiar.level || 1)); } catch (_) { /* audio is optional */ }
+    const voice = familiarVoice(genome, familiar.level || 1, mood);
+    try {
+        playFamiliarSound(voice.sound, { late: 900, ...options, rate: voice.rate });
+        if (voice.shiny && (mood === 'hello' || mood === 'happy' || mood === 'grand')) setTimeout(() => playFamiliarSound('shiny', options), 260);
+    } catch (_) { /* audio is optional */ }
 }
 
 // ─── LIFECYCLE ────────────────────────────────────────────────────────────────
@@ -461,12 +469,6 @@ function _announceStageChange(studentId, familiar, newLevel) {
         .catch((e) => console.warn('Familiar notice failed:', e));
 }
 
-export function playFamiliarSoundEffect(type) {
-    try {
-        playSound(type === 'hatch' ? 'familiar_hatch' : 'familiar_levelup');
-    } catch (_) {}
-}
-
 // ─── RENDER HELPERS ───────────────────────────────────────────────────────────
 
 const SIZE_PX = { small: 40, medium: 64, large: 128, xl: 168 };
@@ -492,7 +494,8 @@ function shouldHop(studentId) {
         seen.hopUntil = now + 1600;
         if (score?.familiar?.state === 'alive' && now - lastHopCall > 2500) {
             lastHopCall = now;
-            setTimeout(() => playFamiliarCall(score.familiar, studentId), 160);
+            // One small peep of joy, after the star itself has been heard.
+            setTimeout(() => playFamiliarCall(score.familiar, studentId, 'tiny', { level: 0.8 }), 420);
         }
     }
     seen.stars = stars;
@@ -778,7 +781,8 @@ export async function useFamiliarTrick(studentId) {
         const scoreRef = doc(db, `${publicDataPath}/student_scores`, studentId);
         await updateDoc(scoreRef, { 'familiar.trickMonth': month, 'familiar.trickUses': uses });
         _patchLocalFamiliarState(studentId, (current) => ({ ...current, trickMonth: month, trickUses: uses }));
-        playFamiliarCall(ready.familiar, studentId);
+        playFamiliarSound(`trick_${ready.familiar.typeId}`, { late: 900 });
+        setTimeout(() => playFamiliarCall(ready.familiar, studentId, 'happy'), 620);
         return true;
     } catch (error) {
         console.warn('Familiar trick could not be saved:', error);

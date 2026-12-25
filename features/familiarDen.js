@@ -14,7 +14,8 @@
 import '../styles/familiar_habitat.css';
 import { quietly } from '../utils/runtimeMetrics.js';
 import * as state from '../state.js';
-import { ensureAudioReady } from '../audio.js';
+import { ensureAudioReady, playFamiliarSound, prepareFamiliarSounds } from '../audio.js';
+import { STEP_EVERY, denSounds } from '../utils/familiarSound/cues.mjs';
 import { FAMILIAR_MAX_LEVEL, FAMILIAR_STAGE_BOND } from './familiarProgression.mjs';
 import {
     FAMILIAR_TRICKS,
@@ -34,7 +35,6 @@ import {
     familiarStageName,
     getFamiliarGenome,
     playFamiliarCall,
-    playFamiliarSoundEffect,
     saveFamiliarName,
     spawnFamiliarBurst
 } from './familiars.js';
@@ -325,12 +325,25 @@ export function renderFamiliarDen(studentId) {
     const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
     let closed = false;
 
+    // ─── Sound: everything comes from where it happens in the place ──────────
+    const pitch = genome?.voice || 1;
+    const panAt = (x) => Math.max(-0.6, Math.min(0.6, (x - HABITAT_W / 2) / (HABITAT_W / 2)));
+    const sound = (name, x = null, options = {}) => (closed ? () => {} : playFamiliarSound(name, { ...options, pan: x === null ? 0 : panAt(x) }));
+    const call = (mood, level = 1) => { if (!closed) playFamiliarCall(familiar, studentId, mood, { level, pan: panAt(walkerState.x) }); };
+    let hushHome = () => {};
+    let steps = 0;
+    function stopSteps() { clearInterval(steps); steps = 0; }
+    prepareFamiliarSounds(denSounds(familiar.typeId, level));
+
     // ─── Close ──────────────────────────────────────────────────────────────
     const onKey = (e) => { if (e.key === 'Escape') closeOverlay(); };
     let resizeObs = null;
     function closeOverlay() {
         if (closed) return;
+        hushHome(0.4);
+        sound('den_close');
         closed = true;
+        stopSteps();
         timers.forEach(clearTimeout);
         timers.clear();
         document.removeEventListener('keydown', onKey);
@@ -420,7 +433,7 @@ export function renderFamiliarDen(studentId) {
     // ─── Walking ────────────────────────────────────────────────────────────
     let lastTouch = 0;
     let walkDone = null;
-    function walkTo(x, then) {
+    function walkTo(x, then, loud = 1) {
         if (isEgg) return;
         const [lo, hi] = visibleRange(walkerState.size / geo.s / 2);
         const target = Math.max(lo, Math.min(hi, x));
@@ -429,11 +442,27 @@ export function renderFamiliarDen(studentId) {
         const dur = still ? 0 : Math.max(0.5, Math.min(2.6, distPx / 230));
         walker.style.setProperty('--walk-dur', `${dur.toFixed(2)}s`);
         body.style.setProperty('--dir', target < walkerState.x ? '-1' : '1');
+        const from = walkerState.x;
         walkerState.x = target;
         walker.classList.add('is-walking');
         placeWalker(false);
+        // Little feet: one footfall each step of its own gait, left and right a touch different.
+        stopSteps();
+        if (dur) {
+            const every = STEP_EVERY[familiar.typeId] || 0.3;
+            const total = Math.max(1, Math.floor(dur / every));
+            let n = 0;
+            const step = () => {
+                sound(`step_${familiar.typeId}`, from + (target - from) * (n / total), { rate: pitch * (n % 2 ? 1.06 : 0.97), level: loud, late: 90 });
+                n += 1;
+                if (n >= total) stopSteps();
+            };
+            steps = setInterval(step, every * 1000);
+            step();
+        }
         if (walkDone) clearTimeout(walkDone);
         walkDone = later(() => {
+            stopSteps();
             walker.classList.remove('is-walking');
             then?.();
         }, dur * 1000 + 40);
@@ -446,7 +475,7 @@ export function renderFamiliarDen(studentId) {
                 const [lo, hi] = visibleRange(walkerState.size / geo.s / 2 + 40);
                 const roll = Math.random();
                 if (roll < 0.25) { react('fam-react-hop'); }
-                else walkTo(lo + Math.random() * (hi - lo));
+                else walkTo(lo + Math.random() * (hi - lo), null, 0.5);
             }
             wander();
         }, 6000 + Math.random() * 5000);
@@ -484,7 +513,7 @@ export function renderFamiliarDen(studentId) {
         snackBtn?.classList.toggle('is-empty', n === 0);
     }
     function doSnack() {
-        if (bitesLeft === 0) { walkTo(TREAT_SPOT[0] + 95, () => { react('fam-react-wiggle'); say('hungry'); busy = false; }); return; }
+        if (bitesLeft === 0) { walkTo(TREAT_SPOT[0] + 95, () => { react('fam-react-wiggle'); say('hungry'); call('curious'); busy = false; }); return; }
         walkTo(TREAT_SPOT[0] + 95, () => {
             body.style.setProperty('--dir', '-1');
             walker.classList.add('is-eating');
@@ -495,15 +524,17 @@ export function renderFamiliarDen(studentId) {
                 n -= 1;
                 setBites(n);
                 crumbs();
+                sound(`munch_${familiar.typeId}`, TREAT_SPOT[0], { rate: 0.94 + Math.random() * 0.12 });
                 if (n > 0) { later(chomp, 750); return; }
                 later(() => {
                     walker.classList.remove('is-eating');
                     react('fam-react-hop');
                     hearts('♥');
                     say(n === 0 ? 'full' : 'eat');
-                    playFamiliarCall(familiar, studentId);
+                    sound('snack_done', TREAT_SPOT[0]);
+                    later(() => call('happy'), 420);
                     busy = false;
-                    if (n === 0) later(() => { setBites(STATION_BITES); snackBtn?.classList.add('is-regrow'); later(() => snackBtn?.classList.remove('is-regrow'), 900); }, 9000);
+                    if (n === 0) later(() => { setBites(STATION_BITES); sound('snack_back', TREAT_SPOT[0]); snackBtn?.classList.add('is-regrow'); later(() => snackBtn?.classList.remove('is-regrow'), 900); }, 9000);
                 }, 500);
             };
             later(chomp, 450);
@@ -535,6 +566,8 @@ export function renderFamiliarDen(studentId) {
             void toyBtn.offsetWidth;
             toyBtn.classList.add('is-kicked');
             placeStations();
+            sound('ball_kick', walkerState.x);
+            if (dur) [0.42, 0.72, 0.94].forEach((k, i) => later(() => sound('ball_bounce', target, { level: 1 - i * 0.25, rate: 1 + i * 0.08 }), k * dur * 1000));
             say('play');
             later(() => {
                 toyBtn.classList.remove('is-kicked');
@@ -543,7 +576,8 @@ export function renderFamiliarDen(studentId) {
                     react(Math.random() < 0.5 ? 'fam-react-spin' : 'fam-react-hop');
                     spawnFamiliarBurst(walker, familiar.typeId, theme.burst);
                     say('caught');
-                    playFamiliarCall(familiar, studentId);
+                    sound('ball_catch', toy.x);
+                    later(() => call('happy'), 240);
                     busy = false;
                 });
             }, dur * 1000 + 150);
@@ -552,9 +586,11 @@ export function renderFamiliarDen(studentId) {
     function doNap() {
         walkTo(HOME_SPOT[0], () => {
             walker.classList.add('is-going-in');
+            sound('nest_in', HOME_SPOT[0]);
             later(() => {
                 homeGlow?.classList.add('is-on');
                 say('sleep');
+                call('sleepy');
             }, 650);
             later(() => {
                 if (closed) return;
@@ -562,6 +598,8 @@ export function renderFamiliarDen(studentId) {
                 walker.classList.remove('is-going-in');
                 walker.classList.add('is-coming-out');
                 say('wake');
+                sound('nest_out', HOME_SPOT[0]);
+                later(() => call('wake'), 200);
                 later(() => { walker.classList.remove('is-coming-out'); react('fam-react-hop'); busy = false; }, 700);
             }, 5200);
         });
@@ -575,6 +613,7 @@ export function renderFamiliarDen(studentId) {
         busy = true;
         ensureAudioReady().catch(() => false);
         say('come');
+        call('curious');
         const kind = btn.dataset.station;
         if (kind === 'snack') doSnack();
         else if (kind === 'toy') doPlay();
@@ -588,6 +627,7 @@ export function renderFamiliarDen(studentId) {
         if (busy) return;
         const r = world.getBoundingClientRect();
         say('come');
+        call('tiny');
         walkTo(toUnits(e.clientX - r.left));
     });
 
@@ -599,7 +639,8 @@ export function renderFamiliarDen(studentId) {
         if (isEgg) {
             react('fam-react-wiggle');
             say('egg');
-            playFamiliarSoundEffect('hatch');
+            sound('egg_knock', null, { rate: 0.95 + Math.random() * 0.1 });
+            if (Math.random() < 0.6) later(() => sound('egg_peep', null, { rate: pitch }), 380);
             return;
         }
         if (walker.classList.contains('is-going-in')) return;
@@ -607,7 +648,7 @@ export function renderFamiliarDen(studentId) {
         hearts();
         say('pet');
         spawnFamiliarBurst(walker, familiar.typeId, theme.burst);
-        playFamiliarCall(familiar, studentId);
+        call(Math.random() < 0.7 ? 'happy' : 'hello');
     });
 
     // A gentle tilt toward the pointer; the head and eyes follow a little.
@@ -628,6 +669,7 @@ export function renderFamiliarDen(studentId) {
     // ─── Journal tabs ───────────────────────────────────────────────────────
     const tabs = [...overlay.querySelectorAll('.fam-hab-tab')];
     tabs.forEach((tab) => tab.addEventListener('click', () => {
+        if (!tab.classList.contains('is-on')) sound('den_page');
         tabs.forEach((t) => { const on = t === tab; t.classList.toggle('is-on', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
         overlay.querySelectorAll('.fam-hab-pane').forEach((pane) => {
             const on = pane.dataset.pane === tab.dataset.tab;
@@ -658,6 +700,8 @@ export function renderFamiliarDen(studentId) {
                 overlay.querySelector('.fam-modal-name').textContent = shown;
                 overlay.querySelector('.fam-modal-species').textContent = now?.name ? `${typeDef.name} · ${kindLabel}` : kindLabel;
                 nameRow.hidden = true;
+                sound('name_saved');
+                later(() => call('happy'), 900);
                 hearts('♥');
                 react('fam-react-hop');
             } catch (error) {
@@ -686,7 +730,12 @@ export function renderFamiliarDen(studentId) {
     }
     if (!isEgg) {
         later(() => say('hello'), 700);
-        ensureAudioReady().then(() => playFamiliarCall(familiar, studentId)).catch(quietly('features/familiarDen.js'));
         wander();
     }
+    // Its place breathes in with the species' own little tune, then somebody says hello.
+    ensureAudioReady().then(() => {
+        hushHome = sound(`home_${familiar.typeId}`, null, { late: 1500 });
+        if (isEgg) later(() => sound('egg_knock'), 1500);
+        else later(() => call('hello'), 900);
+    }).catch(quietly('features/familiarDen.js'));
 }

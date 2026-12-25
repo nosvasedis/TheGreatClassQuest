@@ -13,7 +13,8 @@
 import { quietly } from '../utils/runtimeMetrics.js';
 import { escapeHtml as esc } from '../utils/html.mjs';
 import * as state from '../state.js';
-import { ensureAudioReady, playFamiliarEvolutionSfx } from '../audio.js';
+import { ensureAudioReady, playFamiliarSound, prepareFamiliarSounds } from '../audio.js';
+import { MOMENT, callSound, momentSounds } from '../utils/familiarSound/cues.mjs';
 import { notify } from '../ui/herald.js';
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
 import {
@@ -93,8 +94,13 @@ export function showFamiliarNotice(studentId, familiar) {
     shown.element.style.setProperty('--fam-accent', typeDef.eggAccent);
 
     ensureAudioReady().then(() => {
-        playFamiliarEvolutionSfx('notice');
-        setTimeout(() => playFamiliarCall({ ...familiar, level: Math.max(1, seen) }, studentId), 380);
+        playFamiliarSound(`notice_${familiar.typeId}`, { late: 1200 });
+        setTimeout(() => {
+            if (hatch) playFamiliarSound('egg_peep', { late: 900 });
+            else playFamiliarCall({ ...familiar, level: seen }, studentId, 'curious');
+        }, 620);
+        // Somebody may press "Watch it" any moment now.
+        prepareFamiliarSounds([...momentSounds(familiar.typeId, seen, level), callSound(familiar.typeId, level, 'grand')]);
     }).catch(quietly('features/familiarMoments.js'));
 }
 
@@ -138,6 +144,8 @@ export function playFamiliarEvolution(studentId, { then = null } = {}) {
     const pending = getPendingFamiliarMoment(familiar) || { from: Math.max(0, (Number(familiar.level) || 1) - 1), to: Number(familiar.level) || 1 };
     const { from, to } = pending;
     const hatch = from === 0;
+    const [buildUp, fanfare] = momentSounds(familiar.typeId, from, to);
+    prepareFamiliarSounds([buildUp, fanfare, callSound(familiar.typeId, to, 'grand')]);
     const info = describeFamiliarForTip(studentId);
     const displayName = info?.name || typeDef.name;
     const firstName = info?.firstName || '';
@@ -194,6 +202,7 @@ export function playFamiliarEvolution(studentId, { then = null } = {}) {
     const at = (ms, fn) => timers.push(setTimeout(fn, ms));
     activeMoment = { layer, timers, studentId, then };
     let revealed = false;
+    let hushBuildUp = () => {};
 
     const reveal = () => {
         if (revealed) return;
@@ -201,8 +210,9 @@ export function playFamiliarEvolution(studentId, { then = null } = {}) {
         timers.forEach(clearTimeout);
         layer.dataset.phase = 'reveal';
         markFamiliarSeen(studentId, to);
-        playFamiliarEvolutionSfx('fanfare');
-        setTimeout(() => playFamiliarCall({ ...familiar, level: to }, studentId), 520);
+        hushBuildUp(0.4);
+        playFamiliarSound(fanfare, { late: 900, sync: true });
+        setTimeout(() => { if (activeMoment?.layer === layer) playFamiliarCall({ ...familiar, level: to }, studentId, 'grand'); }, MOMENT.call * 1000);
         setTimeout(() => layer.querySelector('[data-act="done"]')?.focus({ preventScroll: true }), 60);
     };
 
@@ -231,10 +241,11 @@ export function playFamiliarEvolution(studentId, { then = null } = {}) {
     }
     ensureAudioReady().catch(() => false).finally(() => {
         if (activeMoment?.layer !== layer || revealed) return;
-        playFamiliarEvolutionSfx(hatch ? 'crack' : 'charge');
-        at(1700, () => { layer.dataset.phase = 'morph'; playFamiliarEvolutionSfx('morph'); });
-        at(4300, () => { layer.dataset.phase = 'flash'; playFamiliarEvolutionSfx('burst'); });
-        at(4750, reveal);
+        // One piece of music from the first tremble to the flash; the pictures follow its beats.
+        hushBuildUp = playFamiliarSound(buildUp, { late: 2500, sync: true });
+        at(MOMENT.morph * 1000, () => { layer.dataset.phase = 'morph'; });
+        at(MOMENT.flash * 1000, () => { layer.dataset.phase = 'flash'; });
+        at(MOMENT.reveal * 1000, reveal);
     });
 }
 

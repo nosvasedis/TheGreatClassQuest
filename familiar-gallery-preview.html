@@ -1,1 +1,11 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Familiar gallery preview</title><link rel="stylesheet" href="/style.css"></head><body><div id="root"></div><script type="module" src="/familiar-gallery-preview.js"></script></body></html>
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Familiar gallery preview</title><link rel="stylesheet" href="/style.css"></head><body><div id="toast-container" aria-live="polite"></div><div id="root"></div><script>
+    // Invented children only: this page may talk to its own dev server and the fonts, never to the school's database.
+    (() => {
+      const own = (url) => { const u = new URL(url, location.href); return u.host === location.host || /^fonts\.(googleapis|gstatic)\.com$/.test(u.host) || !/^(http|ws)/.test(u.protocol); };
+      const { fetch } = window;
+      window.fetch = (input, init) => (own(input?.url || input) ? fetch(input, init) : Promise.reject(new TypeError('Blocked in the preview')));
+      const { open } = XMLHttpRequest.prototype;
+      XMLHttpRequest.prototype.open = function (method, url, ...rest) { return open.call(this, method, own(url) ? url : 'data:,', ...rest); };
+    })();
+  </script>
+  <script type="module" src="/familiar-gallery-preview.js"></script></body></html>

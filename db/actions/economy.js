@@ -18,7 +18,7 @@ import { canUseFeature } from '../../utils/subscription.js';
 import { getTodayDateString, getSeasonalShopPriceMeta, normalizeToDateString, getLocalIsoDateString } from '../../utils.js';
 import { handleMarkAbsent } from './log.js';
 import { bumpScholarPaperVersion } from './scholarPaperVersion.js';
-import { playSound } from '../../audio.js';
+import { playFamiliarSound, playSound } from '../../audio.js';
 import { reconcileFamiliarLifecycle } from '../../features/familiars.js';
 import { classUsesDictations, classUsesTests, createAssessmentScorePayload, getNormalizedPercentForScore, qualifiesForHighScore } from '../../features/assessmentConfig.js';
 import { withSchoolYear, isGameplaySeasonLiveFromAppState } from '../../utils/schoolYear.js';
@@ -924,6 +924,8 @@ export async function handleBuyFamiliarEgg(studentId, typeId) {
         });
 
         playSound('cash');
+        // The coins, then the egg settling in its new nest.
+        setTimeout(() => playFamiliarSound('egg_new', { late: 1200 }), 280);
         animateShopGoldChange(newGoldBalance);
         emitShopPurchaseEvent('gcq:shop-purchase', {
             studentId,

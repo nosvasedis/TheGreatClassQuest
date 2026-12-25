@@ -3,6 +3,7 @@ import { loadTone } from './utils/lazyLibraries.js';
 import { VoicePool, guardMonoVoice, createVoiceBank, lazyVoices } from './utils/voiceBank.js';
 import { isAwardSound, playAwardSound, prepareSounds } from './utils/awardSound/player.js';
 import { TAB_SOUNDS } from './utils/awardSound/cues.mjs';
+import { isFamiliarSound, playFamiliarSound as playFamiliar, prepareFamiliarSounds as prepareFamiliars } from './utils/familiarSound/player.js';
 
 // How the sound effects stay smooth during heavy animations (see utils/voiceBank.js):
 // - chords and bells are VoicePools, which put every note straight on the audio clock
@@ -54,16 +55,6 @@ const baseBank = createVoiceBank((keep) => {
             envelope: { attack: 0.005, decay: 0.1, sustain: 0 },
             volume: -10
         }).toDestination()),
-        familiar_hatch: () => pool(keep, Tone.Synth, {
-            oscillator: { type: 'triangle' },
-            envelope: { attack: 0.02, decay: 0.15, sustain: 0.1, release: 0.4 },
-            volume: -8
-        }, 8).connect(reverb),
-        familiar_levelup: () => pool(keep, Tone.Synth, {
-            oscillator: { type: 'sawtooth' },
-            envelope: { attack: 0.01, decay: 0.2, sustain: 0.1, release: 0.6 },
-            volume: -10
-        }, 10).connect(reverb),
         // Plucked notes: one light triangle pluck shared by the star, chime and quiz plucks
         // (Tone.PluckSynth ran an audio-thread script all the time, even in silence).
         pluck: () => pool(keep, Tone.Synth, {
@@ -244,16 +235,6 @@ export function playSound(sound) {
         else if (sound === 'cash') {
             sounds.cash.triggerAttackRelease(["B5", "E6"], "16n", playTime);
             sounds.cash.triggerAttackRelease(["C6", "G6"], "16n", playTime + 0.05);
-        }
-        else if (sound === 'familiar_hatch') {
-            sounds.familiar_hatch.triggerAttackRelease(['C5', 'E5'], '8n', playTime);
-            sounds.familiar_hatch.triggerAttackRelease(['G5', 'C6'], '8n', playTime + 0.12);
-            sounds.familiar_hatch.triggerAttackRelease(['E6', 'G6', 'C7'], '4n', playTime + 0.25);
-        }
-        else if (sound === 'familiar_levelup') {
-            sounds.familiar_levelup.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', playTime);
-            sounds.familiar_levelup.triggerAttackRelease(['F5', 'A5', 'C6'], '8n', playTime + 0.15);
-            sounds.familiar_levelup.triggerAttackRelease(['G5', 'B5', 'D6', 'G6'], '4n', playTime + 0.3);
         }
         else if (sound === 'quiz_open') {
             sounds.quiz_open.triggerAttackRelease(['C5', 'E5'], '16n', playTime);
@@ -975,125 +956,23 @@ export function playWheelSfx(name) {
     } catch (_) { /* overlapping triggers are harmless */ }
 }
 
-// ─── Familiar voices ──────────────────────────────────────────────────────────
-// One voice per class (see familiarVoice() in features/familiarForge.mjs), pitched per familiar.
-let familiarChassis = null;
-const familiarBank = createVoiceBank((keep) => {
-    if (!familiarChassis) {
-        const out = new Tone.Gain(0.8).toDestination();
-        familiarChassis = { out, reverb: new Tone.Reverb({ decay: 1.6, wet: 0.25 }).connect(out) };
-    }
-    const { reverb } = familiarChassis;
-    const v = lazyVoices({
-        lead: () => mono(keep, new Tone.Synth({ oscillator: { type: 'triangle' }, envelope: { attack: 0.01, decay: 0.12, sustain: 0.5, release: 0.18 }, volume: -10 }).connect(reverb)),
-        growlFilter: () => keep(new Tone.Filter({ type: 'lowpass', frequency: 1500, Q: 2 }).connect(reverb)),
-        growl: () => mono(keep, new Tone.Synth({ oscillator: { type: 'sawtooth' }, envelope: { attack: 0.02, decay: 0.1, sustain: 0.6, release: 0.15 }, volume: -16 }).connect(v.growlFilter)),
-        croakFilter: () => keep(new Tone.Filter({ type: 'lowpass', frequency: 700, Q: 4 }).connect(reverb)),
-        croak: () => mono(keep, new Tone.Synth({ oscillator: { type: 'square' }, envelope: { attack: 0.005, decay: 0.05, sustain: 0.4, release: 0.05 }, volume: -16 }).connect(v.croakFilter)),
-        puffFilter: () => keep(new Tone.Filter({ type: 'bandpass', frequency: 900, Q: 0.8 }).connect(reverb)),
-        puff: () => mono(keep, new Tone.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.02, decay: 0.25, sustain: 0, release: 0.1 }, volume: -14 }).connect(v.puffFilter)),
-        bell: () => pool(keep, Tone.Synth, { oscillator: { type: 'sine' }, envelope: { attack: 0.002, decay: 0.35, sustain: 0, release: 0.4 }, volume: -14 }, 8).connect(reverb),
-        // Evolution Moment: a swelling pad, a deep thump for the flash and a glassy shimmer.
-        swell: () => mono(keep, new Tone.Synth({ oscillator: { type: 'fattriangle', count: 3, spread: 24 }, envelope: { attack: 0.4, decay: 0.2, sustain: 0.8, release: 0.6 }, volume: -15 }).connect(reverb)),
-        thump: () => mono(keep, new Tone.MembraneSynth({ pitchDecay: 0.08, octaves: 4, envelope: { attack: 0.002, decay: 0.6, sustain: 0, release: 0.3 }, volume: -8 }).connect(familiarChassis.out)),
-        shimmer: () => pool(keep, Tone.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: 0.005, decay: 0.5, sustain: 0, release: 0.6 }, volume: -16 }, 10).connect(reverb),
-    });
-    return v;
-}, { idle: 6, span: 3 });
+// ─── Familiars ────────────────────────────────────────────────────────────────
+// Their voices, footsteps, food, tricks and great moments: utils/familiarSound/ (names in cues.mjs).
 
-function getFamiliarVoices() {
-    return Tone ? familiarBank.get() : null;
-}
-
-function glide(synth, t, points, end) {
-    synth.triggerAttack(points[0][1], t);
-    for (const [at, freq] of points.slice(1)) synth.frequency.exponentialRampToValueAtTime(freq, t + at);
-    synth.triggerRelease(t + end);
-}
-
-/** A familiar's call: { kind: 'chirr' | 'yip' | 'croak' | 'hum' | 'trill' | 'squeak' | 'hoot' | 'chime' | 'whinny' | 'boing', pitch, shiny, mythic }. */
-export function playFamiliarVoice(voice = {}) {
-    if (!soundsReady || !audioRunning()) return;
-    const v = getFamiliarVoices();
-    if (!v) return;
-    const p = Math.max(0.5, Math.min(1.6, Number(voice.pitch) || 1));
-    const t = Tone.now() + 0.03;
-    try {
-        if (voice.kind === 'chirr') {
-            glide(v.growl, t, [[0, 260 * p], [0.08, 420 * p], [0.32, 210 * p]], 0.34);
-            v.puff.triggerAttackRelease(0.22, t + 0.3);
-        } else if (voice.kind === 'yip') {
-            glide(v.lead, t, [[0, 780 * p], [0.05, 1150 * p], [0.13, 820 * p]], 0.14);
-            glide(v.lead, t + 0.2, [[0, 820 * p], [0.05, 1250 * p], [0.15, 880 * p]], 0.16);
-            v.bell.triggerAttackRelease([2637 * p, 3136 * p], 0.3, t + 0.38, 0.4);
-        } else if (voice.kind === 'croak') {
-            [0, 0.1, 0.2].forEach((dt, i) => glide(v.croak, t + dt, [[0, (170 - i * 12) * p], [0.07, (120 - i * 8) * p]], 0.075));
-        } else if (voice.kind === 'hum') {
-            glide(v.lead, t, [[0, 330 * p], [0.25, 495 * p], [0.6, 392 * p]], 0.62);
-            v.puff.triggerAttackRelease(0.5, t + 0.05);
-        } else if (voice.kind === 'squeak') {
-            [0, 0.12, 0.22].forEach((dt, i) => glide(v.lead, t + dt, [[0, (900 + i * 120) * p], [0.06, (1400 + i * 160) * p]], 0.08));
-            v.bell.triggerAttackRelease(1760 * p, 0.2, t + 0.34, 0.35);
-        } else if (voice.kind === 'hoot') {
-            glide(v.lead, t, [[0, 420 * p], [0.12, 470 * p], [0.3, 400 * p]], 0.32);
-            glide(v.lead, t + 0.42, [[0, 400 * p], [0.18, 450 * p], [0.42, 360 * p]], 0.46);
-        } else if (voice.kind === 'whinny') {
-            glide(v.lead, t, [[0, 640 * p], [0.07, 1080 * p], [0.15, 900 * p], [0.22, 1040 * p], [0.3, 860 * p], [0.38, 980 * p], [0.56, 620 * p]], 0.58);
-            [1568, 2093, 2637].forEach((freq, i) => v.bell.triggerAttackRelease(freq * p, 0.3, t + 0.5 + i * 0.08, 0.4));
-        } else if (voice.kind === 'boing') {
-            [0, 0.2].forEach((dt, i) => glide(v.lead, t + dt, [[0, (300 + i * 80) * p], [0.09, (980 + i * 140) * p], [0.13, (860 + i * 120) * p]], 0.14));
-            v.bell.triggerAttackRelease([1319 * p, 1976 * p], 0.25, t + 0.4, 0.4);
-        } else if (voice.kind === 'chime') {
-            [523, 784, 1047, 1568].forEach((freq, i) => v.bell.triggerAttackRelease(freq * p, 0.5, t + i * 0.09, 0.55));
-        } else {
-            [1047, 1319, 1568, 2093, 1568, 2637].forEach((freq, i) => v.bell.triggerAttackRelease(freq * p, 0.12, t + i * 0.055, 0.6));
-        }
-        if (voice.shiny) [2093, 2637, 3136, 4186].forEach((freq, i) => v.bell.triggerAttackRelease(freq, 0.3, t + 0.45 + i * 0.07, 0.35));
-        if (voice.mythic) [1568, 2093, 3136].forEach((freq, i) => v.shimmer.triggerAttackRelease(freq, 0.4, t + 0.6 + i * 0.08, 0.3));
-    } catch (_) { /* overlapping triggers are harmless */ }
+/** Have these rendered in the background, so they are there when the picture needs them. */
+export async function prepareFamiliarSounds(names) {
+    if (await prepareAudio()) prepareFamiliars(Tone, names);
 }
 
 /**
- * The Evolution Moment's sound, in phases:
- * 'notice' (a little bell call), 'crack' / 'charge' (the glow builds), 'morph' (the shape flickers
- * faster and faster), 'burst' (the flash) and 'fanfare' (the new form appears).
+ * Play one of the Familiars' sounds.
+ * @param {string} name
+ * @param {{ rate?: number, level?: number, loop?: boolean, pan?: number, late?: number, sync?: boolean }} [options]
+ * @returns {(seconds?: number) => void}  fades it out before its end
  */
-export function playFamiliarEvolutionSfx(phase) {
-    if (!soundsReady || !audioRunning()) return;
-    const v = getFamiliarVoices();
-    if (!v) return;
-    const t = Tone.now() + 0.03;
-    try {
-        if (phase === 'notice') {
-            ['E6', 'G#6', 'B6'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.35, t + i * 0.08, 0.45));
-        } else if (phase === 'crack') {
-            [0, 0.45, 0.8, 1.1, 1.35].forEach((dt, i) => {
-                v.puff.triggerAttackRelease(0.06, t + dt);
-                v.bell.triggerAttackRelease(1800 + i * 160, 0.08, t + dt, 0.4);
-            });
-            glide(v.swell, t + 0.2, [[0, 196], [1.4, 392]], 1.6);
-        } else if (phase === 'charge') {
-            glide(v.swell, t, [[0, 196], [1.6, 523]], 1.7);
-            v.puff.triggerAttackRelease(1.2, t + 0.3);
-        } else if (phase === 'morph') {
-            let at = 0;
-            let gap = 0.34;
-            for (let i = 0; i < 14 && at < 2.5; i++) {
-                v.shimmer.triggerAttackRelease(i % 2 ? 1319 : 988, 0.12, t + at, 0.5);
-                at += gap;
-                gap = Math.max(0.08, gap * 0.84);
-            }
-            glide(v.swell, t, [[0, 523], [2.5, 1047]], 2.6);
-        } else if (phase === 'burst') {
-            v.thump.triggerAttackRelease('C2', 0.6, t);
-            v.puff.triggerAttackRelease(0.5, t);
-            ['C6', 'E6', 'G6', 'C7'].forEach((n) => v.shimmer.triggerAttackRelease(n, 0.6, t + 0.02, 0.5));
-        } else if (phase === 'fanfare') {
-            [['C5', 0], ['E5', 0.12], ['G5', 0.24], ['C6', 0.38]].forEach(([n, dt]) => v.bell.triggerAttackRelease(n, 0.4, t + dt, 0.7));
-            ['E6', 'G6', 'C7'].forEach((n) => v.shimmer.triggerAttackRelease(n, 0.9, t + 0.56, 0.45));
-            [2637, 3136, 3951, 4186].forEach((freq, i) => v.bell.triggerAttackRelease(freq, 0.25, t + 0.9 + i * 0.06, 0.3));
-        }
-    } catch (_) { /* overlapping triggers are harmless */ }
+export function playFamiliarSound(name, options) {
+    if (!soundsReady || !audioRunning() || !isFamiliarSound(name)) return () => {};
+    return playFamiliar(Tone, name, options);
 }
 
 // ─── Quiz of the Week show ────────────────────────────────────────────────────
@@ -1443,7 +1322,7 @@ const QUIZ_EVERYDAY_FALLBACK = { open: 'quiz_open', question: 'quiz_question_in'
  * 'curtain' the stage opens · 'open' the show begins · 'question' a question card arrives · 'flick' one
  * name under the roulette ({ step, steps, gap } with gap in seconds until the next name) · 'land' the
  * spotlight lands ({ passed }) · 'buzz' a wrong answer · 'pass' the question moves on · 'missed' nobody got
- * it · 'cheer' a right answer ({ firstTry }) · 'skip' · 'trick' a Familiar's trick · 'pause' / 'resume' ·
+ * it · 'cheer' a right answer ({ firstTry }) · 'skip' · 'pause' / 'resume' ·
  * 'tally' drum roll ({ seconds }) · 'count' the curtain-call numbers ({ seconds }) · 'fanfare' the medal
  * ({ tier }) · 'confetti' · 'replay' a finished show reopens.
  */
@@ -1535,12 +1414,6 @@ function playQuizShowLive(name, opts = {}) {
             v.whooshFilter.frequency.setValueAtTime(500, t);
             v.whooshFilter.frequency.exponentialRampToValueAtTime(3000, t + 0.35);
             v.whoosh.triggerAttackRelease(0.3, t, 0.7);
-        } else if (name === 'trick') {
-            v.whooshFilter.frequency.setValueAtTime(2600, t);
-            v.whooshFilter.frequency.exponentialRampToValueAtTime(700, t + 0.4);
-            v.whoosh.triggerAttackRelease(0.3, t, 0.6);
-            ['C7', 'G6', 'E6', 'C6', 'G5'].forEach((n, i) => v.bell.triggerAttackRelease(n, 0.4, t + i * 0.05, 0.45));
-            v.mallet.triggerAttackRelease('C4', 0.2, t + 0.3, 0.5);
         } else if (name === 'pause') {
             v.mallet.triggerAttackRelease('G5', 0.2, t, 0.45);
             v.mallet.triggerAttackRelease('C5', 0.35, t + 0.12, 0.45);

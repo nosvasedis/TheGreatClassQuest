@@ -13,6 +13,8 @@
 // Pure module: no DOM, no Firebase. Everything that moves is a CSS transform or opacity
 // (styles/familiar_creatures.css); this file only names the moving groups.
 
+import { callSound } from '../utils/familiarSound/cues.mjs';
+
 export const FAMILIAR_LOOK_VERSION = 1;
 
 // ─── Seeded randomness and colour helpers ─────────────────────────────────────
@@ -1847,11 +1849,9 @@ export function buildFamiliarEggSvg(genome, opts = {}) {
     </svg>`;
 }
 
-/** Sound recipe for the familiar's voice: one per class, pitched by the individual and its stage. */
-export function familiarVoice(genome, level = 1) {
-    const kinds = { emberfang: 'chirr', frostpaw: 'yip', thornback: 'croak', veilshade: 'hum', sparkling: 'trill', tidefin: 'squeak', stormwing: 'hoot', gemshell: 'chime', starfoal: 'whinny', cloverhop: 'boing' };
-    const lvl = lvlOf(level);
-    return { kind: kinds[genome?.typeId] || 'trill', pitch: (genome?.voice || 1) * [1.18, 1.04, 0.92, 0.85, 0.8][lvl - 1], shiny: Boolean(genome?.shiny), mythic: lvl === 5 };
+/** This familiar's own voice: its species' call for the form and the mood, a little higher or lower than its brothers'. */
+export function familiarVoice(genome, level = 1, mood = 'hello') {
+    return { sound: callSound(genome?.typeId || 'sparkling', level, mood), rate: genome?.voice || 1, shiny: Boolean(genome?.shiny) };
 }
 
 /** The trick each class learns at its third form (used in the Quiz of the Week). */

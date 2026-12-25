@@ -147,10 +147,10 @@ test('the trick is ready once a month from level 3', () => {
     assert.equal(isFamiliarTrickReady({ state: 'alive', level: 3, trickMonth: '2026-05' }, june), true);
 });
 
-test('each class has its own voice, deeper as it grows', () => {
+test('each familiar speaks with the voice of its species, at its own pitch', () => {
     const genome = describeFamiliar('thornback', { v: 1, preset: 'fernback-bloom', seed: 8 });
-    const young = familiarVoice(genome, 1);
-    const old = familiarVoice(genome, 3);
-    assert.equal(young.kind, 'croak');
-    assert.ok(old.pitch < young.pitch);
+    assert.equal(familiarVoice(genome, 1).sound, 'call_thornback_1_hello');
+    assert.equal(familiarVoice(genome, 3, 'happy').sound, 'call_thornback_3_happy');
+    assert.equal(familiarVoice(genome, 1).rate, genome.voice);
+    // (How deep each form sounds: tests/familiar-sounds.test.mjs.)
 });

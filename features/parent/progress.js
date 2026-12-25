@@ -112,7 +112,7 @@ function renderResults(snapshot) {
         ? Number(snapshot.gradeAveragePercent)
         : null;
     return `
-        <section class="fp-part fp-report">
+        <section class="fp-part fp-report" id="fp-results">
             <h3 class="fp-flourish"><span>${uses.tests && uses.dictations ? tr('Tests and dictations', 'Διαγωνίσματα και ορθογραφίες') : uses.tests ? tr('Recent tests', 'Πρόσφατα διαγωνίσματα') : tr('Recent dictations', 'Πρόσφατες ορθογραφίες')}</span></h3>
             ${history.length ? `<div class="fp-report__glance">
                 ${average !== null ? `<span>${tr('Average', 'Μέσος όρος')} <b>${average}%</b></span>` : ''}

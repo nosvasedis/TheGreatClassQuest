@@ -49,24 +49,28 @@ function stars(n) {
 
 const strong = (text) => `<strong>${escapeHtml(text)}</strong>`;
 
-/** How the child is doing, as the first lines of the letter (HTML). */
+/** How the child is doing, in one short sentence (HTML). */
 function letterOpening(snapshot, name) {
-    const progress = snapshot.progress || {};
     const week = Number(snapshot.weekStars || 0);
-    const month = Number(progress.monthlyStars || 0);
+    const month = Number(snapshot.progress?.monthlyStars || 0);
     const child = escapeHtml(name);
-    const sentences = [];
     // Greek sentences leave the child's name out: the verb carries it, and no article has to guess a gender.
     if (week > 0) {
-        const row = `<span class="fp-hello__stars" aria-hidden="true">${charm('star').repeat(Math.min(5, Math.max(1, Math.floor(week))))}</span>`;
-        sentences.push(tr(
-            `${child} earned ${strong(stars(week))} ${row} this week${month > week ? `, and ${formatStars(month)} so far this month` : ''}.`,
-            `Αυτή την εβδομάδα κέρδισε ${strong(stars(week))} ${row}${month > week ? ` και ${formatStars(month)} συνολικά αυτόν τον μήνα` : ''}.`
-        ));
-    } else if (month > 0) {
-        sentences.push(tr(`${child} has ${strong(stars(month))} so far this month.`, `Αυτόν τον μήνα έχει ήδη ${strong(stars(month))}.`));
-    } else {
-        sentences.push(tr(`A new month of stars is beginning for ${child}.`, 'Ένας καινούργιος μήνας με αστέρια μόλις ξεκινά.'));
+        const row = Array.from({ length: Math.min(5, Math.max(1, Math.floor(week))) }, (_, i) => charm('star').replace('<img', `<img style="--i:${i}"`)).join('');
+        return `<p class="fp-hello__text">${tr(`${child} earned ${strong(stars(week))} this week.`, `Αυτή την εβδομάδα κέρδισε ${strong(stars(week))}.`)}</p>
+            <span class="fp-hello__stars" aria-hidden="true">${row}</span>`;
+    }
+    return `<p class="fp-hello__text">${month > 0
+        ? tr(`${child} is having a good month in class.`, 'Ο μήνας στην τάξη πάει καλά.')
+        : tr(`A new month of stars is beginning for ${child}.`, 'Ένας καινούργιος μήνας με αστέρια μόλις ξεκινά.')}</p>`;
+}
+
+/** This month's stars and the latest result, big enough to read without reading. */
+function renderGlance(snapshot) {
+    const month = Number(snapshot.progress?.monthlyStars || 0);
+    const tiles = [];
+    if (month > 0) {
+        tiles.push(`<button type="button" class="fp-tile" data-parent-tab-link="progress"><span class="fp-tile__big">${formatStars(month)} ${charm('star')}</span><span class="fp-tile__small">${tr('this month', 'αυτόν τον μήνα')}</span></button>`);
     }
     const latest = snapshot.latestGrade;
     if (latest?.label && snapshotAssessmentUses(snapshot).any) {
@@ -74,29 +78,24 @@ function letterOpening(snapshot, name) {
         const title = escapeHtml(isDictation ? tr('dictation', 'ορθογραφία') : latest.title || '');
         // "?" is what the teacher writes when a paper could not be marked at all.
         const unmarkable = latest.label === '?';
-        // "18 / 20" stays on one line.
-        const label = strong(String(latest.label).replace(/ \/ /g, '\u00a0/\u00a0'));
-        sentences.push(unmarkable ? tr(
-            `The latest ${title ? `result (${title})` : 'result'} could not be marked.`,
-            `Ο τελευταίος βαθμός${title ? ` (${title})` : ''} δεν μπόρεσε να βαθμολογηθεί.`
-        ) : tr(
-            `Latest ${title ? `result (${title})` : 'result'}: ${label}.`,
-            `Τελευταίος βαθμός${title ? ` (${title})` : ''}: ${label}.`
-        ));
+        tiles.push(`<button type="button" class="fp-tile fp-tile--result" data-parent-tab-link="progress" data-parent-scroll-to="fp-results">
+            <span class="fp-tile__big">${unmarkable ? '–' : escapeHtml(String(latest.label))}</span>
+            <span class="fp-tile__small">${unmarkable ? tr('could not be marked', 'δεν μπόρεσε να βαθμολογηθεί') : tr('latest result', 'τελευταίος βαθμός')}${title ? `<br>${title}` : ''}</span></button>`);
     }
-    return sentences.join(' ');
+    return tiles.length ? `<div class="fp-glance">${tiles.join('')}</div>` : '';
 }
 
 function renderNews(snapshot, homework) {
     const since = sinceLastVisit(snapshot);
     const chips = [];
     if (since?.stars > 0) chips.push({ tab: 'progress', icon: 'star', text: `+${stars(since.stars)}` });
-    if (homework && isHomeworkNew(homework)) chips.push({ tab: 'homework', icon: 'book', text: tr('New homework', 'Νέα εργασία') });
     const unread = unreadThreadCount();
     if (unread) {
         chips.push({ tab: 'messages', icon: 'envelope', text: tr(`${unread} new message${unread === 1 ? '' : 's'}`, `${unread} ${unread === 1 ? 'νέο μήνυμα' : 'νέα μηνύματα'}`) });
     }
     if (since?.newNote) chips.push({ tab: 'home-note', icon: 'quill', text: tr('New note from the teacher', 'Νέο σημείωμα από την τάξη') });
+    // New homework carries its own red tag two lines below.
+    if (!chips.length && homework && isHomeworkNew(homework)) return '';
     if (!chips.length) {
         return `<p class="fp-news fp-news--calm">${glyph('check')} ${tr('You are all caught up.', 'Τα έχετε δει όλα.')}</p>`;
     }
@@ -193,7 +192,7 @@ function renderStarJar(snapshot, name) {
         : '';
     const howLine = month > 0
         ? (split.coloured
-            ? tr('One star in the jar for every star this month, in the colour of the skill it was earned for.', 'Ένα αστέρι στο βάζο για κάθε αστέρι του μήνα, στο χρώμα της δεξιότητας που το κέρδισε.')
+            ? tr('Each colour is a skill.', 'Κάθε χρώμα είναι μια δεξιότητα.')
             : tr('One star in the jar for every star this month.', 'Ένα αστέρι στο βάζο για κάθε αστέρι του μήνα.'))
         : tr('The first star of the month will land here.', 'Το πρώτο αστέρι του μήνα θα πέσει εδώ.');
     return `
@@ -202,7 +201,7 @@ function renderStarJar(snapshot, name) {
             <div class="fp-jarbox__art">${svg}</div>
             <div class="fp-jarbox__copy">
                 <p class="fp-jarbox__big"><strong>${formatStars(month)}</strong> ${tr(month === 1 ? 'star' : 'stars', month === 1 ? 'αστέρι' : 'αστέρια')} ${tr('this month', 'αυτόν τον μήνα')}</p>
-                <p class="fp-jarbox__facts">${formatStars(snapshot.weekStars || 0)} ${tr('this week', 'αυτή την εβδομάδα')} · ${formatStars(progress.totalStars || 0)} ${tr('this year', 'φέτος')}</p>
+                <p class="fp-jarbox__facts">${formatStars(snapshot.weekStars || 0)} ${tr('this week', 'αυτή την εβδομάδα')}<br>${formatStars(progress.totalStars || 0)} ${tr('this year', 'φέτος')}</p>
                 ${legend}
             </div>
             <p class="fp-jarbox__note">${howLine}${bestLine ? ` ${bestLine}` : ''}</p>
@@ -328,10 +327,11 @@ export function renderParentHome() {
                     <span class="fp-seal" aria-hidden="true">${snapshot.classLogo ? classLogoHtml(snapshot.classLogo) : charm('star')}</span>
                     <p class="fp-hello__date">${escapeHtml(greeting())} · ${escapeHtml(weekdayName(today))} ${escapeHtml(shortDate(today, { weekday: false }))}</p>
                     <h2 class="fp-title">${bi('Dear family,', 'Αγαπητή οικογένεια,')}</h2>
-                    <p class="fp-hello__text">${letterOpening(snapshot, name)}</p>
-                    ${renderNews(snapshot, homework)}
+                    ${letterOpening(snapshot, name)}
+                    ${renderGlance(snapshot)}
                 </article>
                 ${renderAnswers(getNextLesson(snapshot), homework, parts)}
+                ${renderNews(snapshot, homework)}
                 ${renderQuickActions()}
                 ${renderStarJar(snapshot, name)}
             </div>

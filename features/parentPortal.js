@@ -14,6 +14,7 @@ import '../styles/family_portal_progress.css';
 import '../styles/family_portal_windows.css';
 import { charm, glyph } from './parent/icons.mjs';
 import { greetPet, wireSceneDepth } from './parent/scene.js';
+import { wireTouch } from './parent/touch.js';
 import { showTreasureDetail, hydrateTreasures } from './parent/treasures.js';
 import { handleInstallClick, wirePullToRefresh, wireKeyboardRoom, confirmLogout, keepFocusIn } from './parent/phone.js';
 import {
@@ -27,26 +28,14 @@ import {
 
 let listenersWired = false;
 
-// Greek faces for the letter (Alegreya), its labels (M PLUS Rounded 1c) and handwriting (Playpen Sans).
-// Added as a link so a slow phone shows the page first; Google sends only the letters a page uses.
-const FACES = 'https://fonts.googleapis.com/css2?family=Alegreya:wght@500..800&family=M+PLUS+Rounded+1c:wght@500;700;800&family=Playpen+Sans:wght@500;600&display=swap';
-function loadFaces() {
-    if (document.querySelector('link[data-fp-faces]')) return;
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = FACES;
-    link.dataset.fpFaces = '1';
-    document.head.append(link);
-}
-
 /** The shell is plain HTML in the first download; its drawings are put in here, once. */
 function dressShell(screen) {
     if (!screen || screen.dataset.dressed) return;
     screen.dataset.dressed = '1';
-    loadFaces();
     screen.querySelectorAll('[data-fp-charm]').forEach((el) => { el.innerHTML = charm(el.dataset.fpCharm); });
     screen.querySelectorAll('[data-fp-glyph]').forEach((el) => { el.innerHTML = glyph(el.dataset.fpGlyph); });
     wireSceneDepth(screen);
+    wireTouch(screen);
 }
 
 const TAB_RENDERERS = {

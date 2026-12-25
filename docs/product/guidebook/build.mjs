@@ -722,7 +722,7 @@ function headingWidgets(id, lang = 'en', print = false) {
     return [
       { match: ['What you see', 'Τι βλέπεις'], html: uiShot('heros-challenge.png', "Hero's Challenge: the Quest League bar with By Class / Monthly Stars, a gold, silver and bronze podium for each class, ranked rows below with each hero's gap to the one above, Hall of Prodigies and Trophy Room.") },
       { match: ['Trophy Room'], html: uiShot('trophy-room.png', 'The Satchel: use a relic such as the Kindness Locket, watch the charm sets fill, or look closer at a treasure.') },
-      { match: ['Hall of Prodigies'], html: uiShot('hall-of-prodigies.png', 'Hall of Prodigies: a marble hall under the rose window. Maria is Prodigy of the Month for July, crowned 3× this year. The coins along the bottom show every month’s Prodigy; August is still being earned, so it is not in the hall yet.') },
+      { match: ['Hall of Prodigies'], html: uiShot('hall-of-prodigies.png', 'Hall of Prodigies: every month has its own arch, open on the land in that season. Maria is Prodigy of May, under the poppies of the month, with her story beside her. The little windows along the floor show the whole year; June is still being earned, so it does not open yet.') },
       { match: ['Certificates'], html: `${uiShot('certificate-forge.png', 'Hero Certificate: Monthly Quest or Legend’s Journey ribbons, a live preview, Honours on the page, and the Oracle’s citation (Elite). Open it from Certificate on Manage Students.')}${uiShot('certificate.png', 'The printed certificate: an illuminated A4 landscape page in guild colours, wax seal, hero portrait, guild shield, honours and the Oracle’s citation.')}` }
     ];
   }
@@ -753,7 +753,7 @@ function headingWidgets(id, lang = 'en', print = false) {
   if (id === 'adventure-log') {
     return [
       { match: ['Crown Today’s Hero, then write', 'Crown Today’s Hero και μετά', 'Log Today’s Adventure', "Log Today's Adventure"], html: uiShot('adventure-log.png', 'Adventure Log as the class diary: month tabs and This month in the diary on the desk, Crown Today’s Hero, Hall of Heroes and Ember Oaths, then today’s diary page. Quest Assignment and Attendance sit in the corners. Pressing Crown Today’s Hero chooses the Hero of the Day automatically.') },
-      { match: ['Hero of the Day'], html: uiShot('hero-of-the-day.png', 'The Hero of the Day celebration after you press Crown Today’s Hero. The crown is automatic — you do not pick a name by hand.', 'ui-shot-portrait') },
+      { match: ['Hero of the Day'], html: uiShot('hero-of-the-day.png', 'The Hero of the Day show after you press Crown Today’s Hero: the sun rises for today’s hero and the classmates shine around them. You do not pick the name by hand.') },
       { match: ['Gather at the Campfire'], html: uiShot('campfire-entry.png', 'After you close Huzzah!, Gather at the Campfire lights up under the diary buttons. Optional: Not today hides it until the next lesson.') },
       { match: ['Hall of Heroes'], html: uiShot('hall-of-heroes.png', 'Hall of Heroes: every child has a stained-glass window, and each Hero of the Day crown this year lights one pane of it. Below each name: the crowns, the legend rank and its Market discount. Not the Hall of Prodigies.') },
       { match: ['Attendance Chronicle'], html: uiShot('attendance-chronicle.png', 'Attendance Chronicle: the class register as a wall of lanterns. Lit means here, a rain cloud means away; tap one to change it. The calendar shows the month, and the card below it tells you about the day you picked.') }

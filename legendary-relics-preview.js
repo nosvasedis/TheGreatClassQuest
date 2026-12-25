@@ -5,6 +5,7 @@ import './styles/mystic_market.css';
 import './styles/market_till.css';
 import './styles/market_wares.css';
 import './styles/legendary_relics.css';
+import './ui/core/relicAurora.js';
 import './styles/market_charms.css';
 import { shopTabHTML } from './templates/app/tabs/shop.js';
 import { dressMarketFront, renderMarketAisle, renderShelf, renderShopItemCard, renderLegendaryRelicCard, shopBuyBtnInner, shopBuyBtnClass } from './ui/core/marketView.mjs';

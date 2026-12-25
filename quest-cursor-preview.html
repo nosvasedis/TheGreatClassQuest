@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quest cursor: try it</title>
+<link rel="stylesheet" href="./styles/quest_cursor.css">
+<style>
+@font-face { font-family: Fredoka; src: local('Fredoka'); }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 28px clamp(16px, 3vw, 48px) 60px; font: 16px/1.45 Fredoka, 'Baloo 2', 'Segoe UI', sans-serif; color: #33246e; background: linear-gradient(#d9f3ff, #f3efff 45%, #fff8e6); }
+h1 { margin: 0; font-size: 32px; font-weight: 600; } h2 { margin: 34px 0 10px; font-size: 21px; font-weight: 600; } p { margin: 4px 0 0; max-width: 70ch; }
+.qcp-grounds { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.qcp-ground { padding: 12px; border-radius: 18px; box-shadow: 0 6px 18px rgba(60, 40, 140, .14); }
+.qcp-ground > b { font-weight: 600; } .qcp-spots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+.qcp-spot { display: grid; place-items: center; gap: 2px; min-height: 66px; border-radius: 12px; background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 1px rgba(120, 100, 220, .22); font-size: 12px; text-align: center; user-select: none; }
+.qcp-spot img { width: 32px; height: 32px; pointer-events: none; }
+button { font: inherit; color: #fff; border: 0; border-radius: 999px; padding: 8px 18px; background: linear-gradient(#8b6cff, #5a37d8); box-shadow: 0 3px 8px rgba(70, 40, 170, .3); cursor: pointer; }
+button:disabled { opacity: .55; cursor: not-allowed; } button[aria-busy=true] { cursor: progress; opacity: 1; }
+.qcp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.qcp-row input, textarea { font: inherit; padding: 8px 12px; border: 1px solid #c9bdf3; border-radius: 12px; background: #fff; }
+.qcp-stage { display: grid; grid-template-columns: 330px 1fr; gap: 18px; align-items: start; } @media (max-width: 760px) { .qcp-stage { grid-template-columns: 1fr; } }
+.qcp-big { position: relative; width: 320px; height: 320px; border-radius: 22px; background: linear-gradient(90deg, #fff 50%, #1c1650 50%); box-shadow: 0 8px 24px rgba(60, 40, 140, .2); overflow: hidden; }
+.qcp-big img { position: absolute; width: 256px; height: 256px; }
+.qcp-big::after { content: ''; position: absolute; left: 124px; top: 124px; width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 2px #14b8a6; opacity: .8; }
+.qcp-film { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; } .qcp-film img { width: 72px; height: 72px; border-radius: 10px; background: linear-gradient(90deg, #fff 50%, #1c1650 50%); }
+.qcp-roads { display: flex; flex-wrap: wrap; gap: 6px; } .qcp-roads button { padding: 4px 12px; font-size: 14px; }
+.qcp-field { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; } .qcp-field button { padding: 6px 0; border-radius: 10px; font-size: 13px; }
+.qcp-grab { cursor: grab; touch-action: none; padding: 18px 26px; border-radius: 16px; background: linear-gradient(#ffe9a8, #ffc84a); user-select: none; } .qcp-grab:active { cursor: grabbing; }
+</style>
+</head>
+<body>
+<h1>The Quest cursor</h1>
+<p>A shard of evening-sky glass in a gold edge that always carries its little star. Move, press and rest your mouse here.</p>
+<h2>1. Real things to try</h2>
+<div class="qcp-row">
+  <button>Press me</button><button disabled>Not now</button><button id="qcp-work">Do some work (3 seconds)</button>
+  <span class="aw-stars"><button>Award star</button></span><button class="shop-buy-btn">12 coins</button>
+  <input value="Write in me"><span class="qcp-grab">Hold and drag</span><span style="cursor:help">What is this?</span>
+</div>
+<p>This sentence can be selected, so the cursor becomes a slim beam here.</p>
+<h2>2. Every form, on every background</h2>
+<div class="qcp-grounds" id="qcp-grounds"></div>
+<h2>3. One form becoming another, slowly</h2>
+<div class="qcp-stage"><div><div class="qcp-big"><img id="qcp-big" alt=""></div><p>The green ring is the exact point you aim with. It never moves.</p>
+<label>Slower <input type="range" id="qcp-speed" min="36" max="700" value="260" dir="rtl"> Real speed</label></div>
+<div><div class="qcp-roads" id="qcp-roads"></div><div class="qcp-film" id="qcp-film"></div></div></div>
+<h2>4. Sweep across these quickly</h2>
+<div class="qcp-field" id="qcp-field"></div>
+<script type="module" src="./quest-cursor-preview.js"></script>
+</body>
+</html>

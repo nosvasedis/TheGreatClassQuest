@@ -2,6 +2,7 @@
 // /satchel-preview.html?hero=helen|nikos|empty|none[&tab=relics|treasures|seals][&mobile=1]
 import './styles/hero_seals.css';
 import './styles/legendary_relics.css';
+import './ui/core/relicAurora.js';
 import * as state from './state.js';
 import { applySubscriptionPreview } from './utils/subscription.js';
 import { trophyRoomModalsHTML } from './templates/modals/trophyRoom.js';

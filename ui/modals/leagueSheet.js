@@ -107,7 +107,7 @@ function place() {
     const win = part('window');
     win.style.cssText = '';
     if (onPhone()) return;
-    const width = Math.min((at?.width || 1100) - 40, window.innerWidth - 32);
+    const width = Math.min(1130, window.innerWidth - 32);
     const left = at ? at.left + (at.width - width) / 2 : (window.innerWidth - width) / 2;
     // The window is wider than the sheet by the room its shadow needs.
     const room = parseFloat(getComputedStyle(win).paddingLeft);

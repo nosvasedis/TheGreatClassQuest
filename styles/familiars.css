@@ -29,17 +29,7 @@
     filter: brightness(1.15);
 }
 
-/* ─── Familiar in stats overlay ─────────────────────────────────────────────── */
-.familiar-stats-overlay .familiar-container {
-    filter: drop-shadow(0 0 12px rgba(255,255,255,0.3));
-}
-
-@keyframes fam-overlay-tap-bump {
-    0%   { transform: translateY(0) scale(1); }
-    50%  { transform: translateY(-6px) scale(1.08); }
-    100% { transform: translateY(0) scale(1); }
-}
-
+/* ─── The pet in the Den (a button) ──────────────────────────────────────────── */
 .fam-overlay-tap {
     border: 0;
     background: transparent;
@@ -48,10 +38,6 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-}
-
-.fam-overlay-tap.fam-tap-bump {
-    animation: fam-overlay-tap-bump 220ms ease-out;
 }
 
 .fam-overlay-tap:focus-visible {

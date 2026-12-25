@@ -104,6 +104,13 @@ test('award and wallpaper moons share the cartoon Quest moon', () => {
   );
 });
 
+test('tab headers keep their space and wait for both the open sky and the returning cord', () => {
+  const css = read('styles/quest_header.css');
+  const hold = '#app-screen:is(.award-sky-active, .gcq-trim-return) .qh';
+  assert.ok(css.includes(hold + ' { visibility: hidden; }'));
+  assert.ok(css.includes(hold + ' > * { animation-play-state: paused; }'));
+});
+
 test('back on Home the bar is whole at once and only the gold thread wraps back', () => {
   const nav = read('ui/tabs/navigation.js').replace(/\r\n/g, '\n');
   const css = read('styles/header_flourish.css').replace(/\r\n/g, '\n');

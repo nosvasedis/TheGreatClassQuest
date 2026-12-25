@@ -76,10 +76,8 @@ function folio() {
     const overlay = document.getElementById('student-analytics-modal');
     overlay.classList.remove('hidden');
     if (lite) overlay.classList.add('sf--lite');
-    document.getElementById('sf-head').innerHTML = `<div class="sf-id"><div class="sf-portrait"><span class="sf-portrait__initial">M</span><span class="sf-portrait__badge">🛡️</span></div>
-        <div class="sf-id__text"><p class="sf-id__kicker">Scholar’s Folio</p><h2 id="sf-name" class="sf-id__name">Maria Papadopoulou</h2>
-        <p class="sf-id__meta"><span>🛡️ Guardian</span><span>🦉 Fifth Grade Owls</span></p>
-        <div class="sf-id__chips"><span class="sf-chip">2nd of 18</span><button type="button" class="sf-chip sf-chip--seals">${sealBadgeHtml('path_guardian', 28)}6 Hero Seals</button></div></div></div>`;
+    document.getElementById('sf-head').innerHTML = `<div class="sf-who"><div class="sf-portrait"><span class="sf-portrait__initial">M</span></div>
+        <div class="sf-who__words"><h2 id="sf-name" class="sf-name">Maria Papadopoulou</h2><p class="sf-meta"><span>Fifth Grade Owls</span><span>Guardian</span></p></div></div>`;
     document.querySelectorAll('.sf-tab').forEach((b) => b.classList.toggle('is-active', b.dataset.sfTab === 'seals'));
     document.getElementById('sf-seal-count').textContent = '6';
     document.getElementById('sf-range').hidden = true;

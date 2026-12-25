@@ -9,6 +9,7 @@
 
 import '../styles/story.css';
 import { quietly } from '../utils/runtimeMetrics.js';
+import '../styles/quest_header.css';
 import '../styles/training_grounds.css';
 import { db, doc, runTransaction } from '../firebase.js';
 import * as state from '../state.js';

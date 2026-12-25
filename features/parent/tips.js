@@ -10,20 +10,18 @@
 // Families tick the ideas they tried (this device only) and Lumi offers fresh ones first.
 import { escapeHtml, getSnapshot, firstName, newestHomework, splitHomework, daysFromToday, toDate, snapshotAssessmentUses } from './helpers.js';
 import { tr, bi, isGreek } from './i18n.js';
+import { charm, glyph } from './icons.mjs';
 import { TIPS, CATEGORIES, QUESTIONS, LEVEL_TIER, TIER_INFO } from './tipsLibrary.mjs';
 
 const TRIED_KEY = 'gcq_family_tips_tried_v1';
 const TIERS = ['E', 'J', 'M', 'S'];
 
-// Lumi, drawn small with flat fills so she can sit on more than one page.
-export const LUMI_SVG = `<svg class="fp-lumi" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-    <path d="M45.4 8.7Q50 0 54.6 8.7L60.7 20.3Q65.3 29 75 30.6L87.9 32.9Q97.6 34.5 90.7 41.6L81.6 51Q74.7 58 76.1 67.8L78 80.7Q79.4 90.5 70.6 86.1L58.8 80.3Q50 76 41.2 80.3L29.4 86.1Q20.6 90.5 22 80.7L23.9 67.8Q25.3 58 18.4 51L9.3 41.6Q2.4 34.5 12.1 32.9L25 30.6Q34.7 29 39.3 20.3Z" fill="#ffd84d" stroke="#f2a516" stroke-width="3" stroke-linejoin="round"/>
-    <ellipse cx="38" cy="31" rx="11" ry="6.5" fill="#fffbe6" opacity="0.75" transform="rotate(-32 38 31)"/>
-    <ellipse cx="36" cy="63" rx="5.5" ry="3.4" fill="#ff8fa3" opacity="0.65"/>
-    <ellipse cx="64" cy="63" rx="5.5" ry="3.4" fill="#ff8fa3" opacity="0.65"/>
-    <g class="fp-lumi__eyes"><ellipse cx="42" cy="54" rx="4.6" ry="6" fill="#2b2250"/><ellipse cx="58" cy="54" rx="4.6" ry="6" fill="#2b2250"/><circle cx="43.6" cy="51.6" r="1.8" fill="#fff"/><circle cx="59.6" cy="51.6" r="1.8" fill="#fff"/></g>
-    <path d="M45 62.5Q50 67 55 62.5" stroke="#8a3a2a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-</svg>`;
+// The drawing on each shelf of ideas.
+const SHELF_ART = {
+    routine: 'clock', words: 'letters', reading: 'book', speaking: 'talk', writing: 'quill', play: 'dice',
+    everyday: 'note', tests: 'scroll', focus: 'target', heart: 'heart', screens: 'screen', seasons: 'sun'
+};
+const shelfArt = (key) => charm(SHELF_ART[key] || 'lumi');
 
 // Each class level's ages (constants.js QUEST_LEAGUE_DEFINITIONS).
 const LEVEL_AGES = {
@@ -290,10 +288,6 @@ function pickVaried(ranked, weekly, tried) {
 
 /* ---------------------------------------------------------------- drawing */
 
-function category(key) {
-    return CATEGORIES.find((c) => c.key === key) || CATEGORIES[0];
-}
-
 function words(tip) {
     const [title, why, tryIt] = isGreek() ? tip.el : tip.en;
     return { title, why, tryIt };
@@ -301,24 +295,23 @@ function words(tip) {
 
 function tipCard(tip, tried, { open = false, reason = '' } = {}) {
     const w = words(tip);
-    const cat = category(tip.cat);
     const done = tried.has(tip.id);
     return `
-        <details class="fp-tip-card fp-tip-card--${cat.tone}${done ? ' is-tried' : ''}" data-tip-id="${tip.id}" ${open ? 'open' : ''}>
+        <details class="fp-idea${done ? ' is-tried' : ''}" data-tip-id="${tip.id}" ${open ? 'open' : ''}>
             <summary>
-                <span class="fp-tip-card__icon" aria-hidden="true"><i class="fas ${cat.icon}"></i></span>
-                <span class="fp-tip-card__head">
-                    <span class="fp-tip-card__title">${bi(escapeHtml(tip.en[0]), escapeHtml(tip.el[0]))}</span>
-                    ${reason ? `<span class="fp-tip-card__reason">${escapeHtml(reason)}</span>` : ''}
+                ${shelfArt(tip.cat)}
+                <span class="fp-idea__head">
+                    <span class="fp-idea__title">${bi(escapeHtml(tip.en[0]), escapeHtml(tip.el[0]))}</span>
+                    ${reason ? `<span class="fp-idea__reason">${escapeHtml(reason)}</span>` : ''}
                 </span>
-                <span class="fp-tip-card__tick${done ? '' : ' hidden'}" aria-label="${escapeHtml(tr('Tried', 'Δοκιμάστηκε'))}"><i class="fas fa-check" aria-hidden="true"></i></span>
-                <i class="fas fa-chevron-down fp-tip-card__chev" aria-hidden="true"></i>
+                ${done ? `<span class="fp-idea__tick" role="img" aria-label="${escapeHtml(tr('Tried', 'Δοκιμάστηκε'))}">${glyph('check')}</span>` : ''}
+                ${glyph('down', 'fp-idea__chev')}
             </summary>
-            <div class="fp-tip-card__body">
+            <div class="fp-idea__body">
                 <p>${escapeHtml(w.why)}</p>
-                <p class="fp-tip-card__try"><i class="fas fa-seedling" aria-hidden="true"></i> <span><strong>${escapeHtml(tr('Try this week:', 'Δοκιμάστε αυτή την εβδομάδα:'))}</strong> ${escapeHtml(w.tryIt)}</span></p>
-                <button type="button" class="fp-tip-card__done" data-parent-tip-tried="${tip.id}" aria-pressed="${done}">
-                    <i class="fas ${done ? 'fa-circle-check' : 'fa-circle'}" aria-hidden="true"></i>
+                <p class="fp-idea__try"><strong>${escapeHtml(tr('Try this week:', 'Δοκιμάστε αυτή την εβδομάδα:'))}</strong> ${escapeHtml(w.tryIt)}</p>
+                <button type="button" class="fp-idea__done" data-parent-tip-tried="${tip.id}" aria-pressed="${done}">
+                    <span class="fp-idea__box">${glyph('check')}</span>
                     ${done ? tr('We tried it!', 'Το δοκιμάσαμε!') : tr('We tried it', 'Το δοκιμάσαμε')}
                 </button>
             </div>
@@ -331,14 +324,14 @@ export function renderHomeTip(snapshot = getSnapshot()) {
     if (!tip) return '';
     const w = words(tip);
     return `
-        <aside class="fp-lumi-tip fp-rise" style="--fp-delay:2">
-            <span class="fp-lumi-tip__lumi">${LUMI_SVG}</span>
-            <div class="fp-lumi-tip__copy">
-                <p class="fp-lumi-tip__kicker">${escapeHtml(tr('Lumi’s tip of the week', 'Η συμβουλή της Lumi'))}</p>
-                <p class="fp-lumi-tip__title">${bi(escapeHtml(tip.en[0]), escapeHtml(tip.el[0]))}</p>
-                <p class="fp-lumi-tip__try">${escapeHtml(w.tryIt)}</p>
-                <p class="fp-lumi-tip__why">${escapeHtml(reason)}</p>
-                <button type="button" class="fp-link" data-parent-tab-link="tips">${escapeHtml(tr('More ideas from Lumi', 'Περισσότερες ιδέες από τη Lumi'))} <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+        <aside class="fp-part fp-lumicard">
+            ${charm('lumi', 'fp-lumicard__lumi')}
+            <div>
+                <p class="fp-kicker">${escapeHtml(tr('Lumi’s tip of the week', 'Η συμβουλή της Lumi'))}</p>
+                <p class="fp-lumicard__title">${bi(escapeHtml(tip.en[0]), escapeHtml(tip.el[0]))}</p>
+                <p class="fp-lumicard__try">${escapeHtml(w.tryIt)}</p>
+                <p class="fp-lumicard__why">${escapeHtml(reason)}</p>
+                <button type="button" class="fp-link" data-parent-tab-link="tips">${escapeHtml(tr('More ideas from Lumi', 'Περισσότερες ιδέες από τη Lumi'))} ${glyph('next')}</button>
             </div>
         </aside>`;
 }
@@ -381,71 +374,73 @@ export function renderParentTips() {
     const triedCount = ownLibrary.filter((t) => tried.has(t.id)).length;
 
     return `
-        <div class="fp-tips">
-            <header class="fp-lumi-hero fp-rise" style="--fp-delay:0">
-                <span class="fp-lumi-hero__lumi">${LUMI_SVG}</span>
-                <div class="fp-lumi-hero__bubble">
-                    <h2 class="fp-lumi-hero__title">${bi('Lumi’s corner', 'Η γωνιά της Lumi')}</h2>
-                    <p class="fp-lumi-hero__text">${hello(snapshot, ownTier)}</p>
-                    <span class="fp-lumi-hero__chip"><i class="fas fa-cake-candles" aria-hidden="true"></i> ${escapeHtml(levelChip(snapshot))}</span>
-                </div>
-            </header>
-
-            ${weekly.tip ? `
-            <section class="fp-tip-week fp-rise" style="--fp-delay:1" aria-labelledby="fp-tip-week-title">
-                <p class="fp-kicker" id="fp-tip-week-title"><i class="fas fa-star" aria-hidden="true"></i> ${escapeHtml(tr('Lumi’s pick this week', 'Η πρόταση της εβδομάδας'))}</p>
-                ${tipCard(weekly.tip, tried, { open: true, reason: weekly.reason })}
-            </section>` : ''}
-
-            ${forNow.length ? `
-            <section class="fp-tip-now fp-rise" style="--fp-delay:2">
-                <h3 class="fp-section-title"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> <span>${bi('Good ideas right now', 'Ταιριάζουν τώρα')}</span></h3>
-                ${forNow.map((r) => tipCard(r.tip, tried, { reason: r.reason })).join('')}
-            </section>` : ''}
-
-            <section class="fp-card fp-ask-card fp-rise" style="--fp-delay:3">
-                <p class="fp-kicker"><i class="fas fa-comments" aria-hidden="true"></i> ${escapeHtml(tr('A question for after class', 'Μια ερώτηση για μετά το μάθημα'))}</p>
-                <p class="fp-ask-card__q" data-parent-question data-index="${qIndex}">${bi(escapeHtml(question[1]), escapeHtml(question[2]))}</p>
-                <button type="button" class="fp-btn fp-btn--soft fp-btn--sm" data-parent-next-question><i class="fas fa-shuffle" aria-hidden="true"></i> ${escapeHtml(tr('Another question', 'Άλλη ερώτηση'))}</button>
-            </section>
-
-            <section class="fp-tip-shelf fp-rise" style="--fp-delay:4" aria-labelledby="fp-tip-shelf-title">
-                <div class="fp-tip-shelf__head">
-                    <h3 class="fp-section-title" id="fp-tip-shelf-title"><i class="fas fa-book-bookmark" aria-hidden="true"></i> <span>${bi('All of Lumi’s ideas', 'Όλες οι ιδέες της Lumi')}</span></h3>
-                    <div class="fp-tip-progress" role="status">
-                        <span class="fp-tip-progress__bar" style="--fp-tried:${Math.round((triedCount / Math.max(1, ownLibrary.length)) * 100)}%"><span></span></span>
-                        <span>${escapeHtml(tr(`${triedCount} of ${ownLibrary.length} tried`, `Δοκιμάσατε ${triedCount} από ${ownLibrary.length}`))}</span>
+        <div class="fp-spread">
+            <div class="fp-leaf">
+                <header class="fp-part fp-lumihello">
+                    ${charm('lumi', 'fp-lumihello__lumi')}
+                    <div class="fp-lumihello__bubble">
+                        <h2 class="fp-title">${bi('Lumi’s corner', 'Η γωνιά της Lumi')}</h2>
+                        <p>${hello(snapshot, ownTier)}</p>
+                        <span class="fp-lumihello__chip">${charm('cake')} ${escapeHtml(levelChip(snapshot))}</span>
                     </div>
-                </div>
-                ${cat === 'all' ? `
-                <div class="fp-tip-shelves">
-                    ${cats.map((c) => {
-                        const list = library.filter((t) => t.cat === c.key);
-                        const done = list.filter((t) => tried.has(t.id)).length;
-                        return `<button type="button" class="fp-tip-shelfbtn fp-tip-shelfbtn--${c.tone}" data-parent-tip-cat="${c.key}">
-                            <span class="fp-tip-shelfbtn__icon" aria-hidden="true"><i class="fas ${c.icon}"></i></span>
-                            <span class="fp-tip-shelfbtn__name">${escapeHtml(tr(c.en, c.el))}</span>
-                            <span class="fp-tip-shelfbtn__count">${escapeHtml(tr(`${list.length} ideas`, `${list.length} ιδέες`))}${done ? ` · <i class="fas fa-check" aria-hidden="true"></i> ${done}` : ''}</span>
-                        </button>`;
-                    }).join('')}
-                </div>` : `
-                <div class="fp-tip-chips" role="group" aria-label="${escapeHtml(tr('Choose a theme', 'Διαλέξτε θέμα'))}">
-                    <button type="button" class="fp-tip-chip" data-parent-tip-cat="all"><i class="fas fa-grip" aria-hidden="true"></i> ${escapeHtml(tr('All themes', 'Όλα τα θέματα'))}</button>
-                    ${cats.map((c) => `<button type="button" class="fp-tip-chip${cat === c.key ? ' is-on' : ''}" data-parent-tip-cat="${c.key}" aria-pressed="${cat === c.key}"><i class="fas ${c.icon}" aria-hidden="true"></i> ${escapeHtml(tr(c.en, c.el))}</button>`).join('')}
-                </div>
-                <div class="fp-tip-shelf__list">
-                    ${shelf.length ? shelf.map((t) => tipCard(t, tried)).join('') : `<p class="fp-tip-shelf__empty">${escapeHtml(tr('Lumi already put these ideas at the top of the page.', 'Η Lumi έχει ήδη βάλει αυτές τις ιδέες στην κορυφή της σελίδας.'))}</p>`}
-                </div>`}
-                <div class="fp-tip-ages">
-                    <span>${escapeHtml(tr('Ideas for other ages:', 'Ιδέες για άλλες ηλικίες:'))}</span>
-                    ${TIERS.map((t) => `<button type="button" class="fp-tip-chip fp-tip-chip--age${t === tier ? ' is-on' : ''}" data-parent-tip-tier="${t}" aria-pressed="${t === tier}">${escapeHtml(tr(`${TIER_INFO[t].ages}`, `${TIER_INFO[t].ages}`))}${t === ownTier ? ' <i class="fas fa-heart" aria-hidden="true"></i>' : ''}</button>`).join('')}
-                </div>
-                ${browsingOther ? `<p class="fp-tip-ages__note">${escapeHtml(tr(`You are looking at ideas for ages ${TIER_INFO[tier].ages}.`, `Βλέπετε ιδέες για ηλικίες ${TIER_INFO[tier].ages}.`))} <button type="button" class="fp-inline-link" data-parent-tip-tier="${ownTier}">${escapeHtml(tr('Back to my child’s age', 'Πίσω στην ηλικία του παιδιού μου'))}</button></p>` : ''}
-            </section>
+                </header>
 
-            <p class="fp-tips__foot fp-rise" style="--fp-delay:5">${isGreek()
-                ? 'Έχετε απορία για την πρόοδο του παιδιού σας; <button type="button" class="fp-inline-link" data-parent-compose="question">Γράψτε στο σχολείο</button>.'
-                : 'Questions about your child’s progress? <button type="button" class="fp-inline-link" data-parent-compose="question">Write to the school</button>.'}</p>
+                ${weekly.tip ? `
+                <section class="fp-part fp-week" aria-labelledby="fp-tip-week-title">
+                    <h3 class="fp-flourish" id="fp-tip-week-title"><span>${escapeHtml(tr('Lumi’s pick this week', 'Η πρόταση της εβδομάδας'))}</span></h3>
+                    ${tipCard(weekly.tip, tried, { open: true, reason: weekly.reason })}
+                </section>` : ''}
+
+                ${forNow.length ? `
+                <section class="fp-part">
+                    <h3 class="fp-flourish"><span>${bi('Good ideas right now', 'Ταιριάζουν τώρα')}</span></h3>
+                    ${forNow.map((r) => tipCard(r.tip, tried, { reason: r.reason })).join('')}
+                </section>` : ''}
+            </div>
+            <div class="fp-leaf">
+                <section class="fp-part fp-ask-card">
+                    ${charm('talk')}
+                    <p class="fp-kicker">${escapeHtml(tr('A question for after class', 'Μια ερώτηση για μετά το μάθημα'))}</p>
+                    <p class="fp-ask-card__q" data-parent-question data-index="${qIndex}" aria-live="polite">${bi(escapeHtml(question[1]), escapeHtml(question[2]))}</p>
+                    <button type="button" class="fp-btn" data-parent-next-question>${glyph('again')} ${escapeHtml(tr('Another question', 'Άλλη ερώτηση'))}</button>
+                </section>
+
+                <section class="fp-part fp-tip-shelf" aria-labelledby="fp-tip-shelf-title">
+                    <h3 class="fp-flourish" id="fp-tip-shelf-title"><span>${bi('All of Lumi’s ideas', 'Όλες οι ιδέες της Lumi')}</span></h3>
+                    <p class="fp-tried" role="status">
+                        <span class="fp-tried__bar" style="--fp-tried:${(triedCount / Math.max(1, ownLibrary.length)).toFixed(3)}"><span></span></span>
+                        ${escapeHtml(tr(`${triedCount} of ${ownLibrary.length} tried`, `Δοκιμάσατε ${triedCount} από ${ownLibrary.length}`))}
+                    </p>
+                    ${cat === 'all' ? `
+                    <div class="fp-shelves">
+                        ${cats.map((c, i) => {
+                            const list = library.filter((t) => t.cat === c.key);
+                            const done = list.filter((t) => tried.has(t.id)).length;
+                            return `<button type="button" class="fp-shelf" style="--i:${i}" data-parent-tip-cat="${c.key}">
+                                ${shelfArt(c.key)}
+                                <span class="fp-shelf__name">${escapeHtml(tr(c.en, c.el))}</span>
+                                <span class="fp-shelf__count">${escapeHtml(tr(`${list.length} ideas`, `${list.length} ιδέες`))}${done ? ` · ${glyph('check')} ${done}` : ''}</span>
+                            </button>`;
+                        }).join('')}
+                    </div>` : `
+                    <div class="fp-tip-chips" role="group" aria-label="${escapeHtml(tr('Choose a theme', 'Διαλέξτε θέμα'))}">
+                        <button type="button" class="fp-tip-chip" data-parent-tip-cat="all">${glyph('grid')} ${escapeHtml(tr('All themes', 'Όλα τα θέματα'))}</button>
+                        ${cats.map((c) => `<button type="button" class="fp-tip-chip${cat === c.key ? ' is-on' : ''}" data-parent-tip-cat="${c.key}" aria-pressed="${cat === c.key}">${shelfArt(c.key)} ${escapeHtml(tr(c.en, c.el))}</button>`).join('')}
+                    </div>
+                    <div class="fp-tip-list">
+                        ${shelf.length ? shelf.map((t) => tipCard(t, tried)).join('') : `<p class="fp-quietline">${charm('lumi')}<span>${escapeHtml(tr('Lumi already put these ideas at the top of the page.', 'Η Lumi έχει ήδη βάλει αυτές τις ιδέες στην κορυφή της σελίδας.'))}</span></p>`}
+                    </div>`}
+                    <div class="fp-ages" role="group" aria-label="${escapeHtml(tr('Ideas for other ages', 'Ιδέες για άλλες ηλικίες'))}">
+                        <span>${escapeHtml(tr('Ideas for other ages:', 'Ιδέες για άλλες ηλικίες:'))}</span>
+                        ${TIERS.map((t) => `<button type="button" class="fp-tip-chip${t === tier ? ' is-on' : ''}" data-parent-tip-tier="${t}" aria-pressed="${t === tier}">${escapeHtml(TIER_INFO[t].ages)}${t === ownTier ? ` ${charm('heart')}` : ''}</button>`).join('')}
+                    </div>
+                    ${browsingOther ? `<p class="fp-part__foot">${escapeHtml(tr(`You are looking at ideas for ages ${TIER_INFO[tier].ages}.`, `Βλέπετε ιδέες για ηλικίες ${TIER_INFO[tier].ages}.`))} <button type="button" class="fp-inline-link" data-parent-tip-tier="${ownTier}">${escapeHtml(tr('Back to my child’s age', 'Πίσω στην ηλικία του παιδιού μου'))}</button></p>` : ''}
+                </section>
+
+                <p class="fp-part fp-part__foot fp-tips__foot">${isGreek()
+                    ? 'Έχετε απορία για την πρόοδο του παιδιού σας; <button type="button" class="fp-inline-link" data-parent-compose="question">Γράψτε στο σχολείο</button>.'
+                    : 'Questions about your child’s progress? <button type="button" class="fp-inline-link" data-parent-compose="question">Write to the school</button>.'}</p>
+            </div>
         </div>`;
 }
 

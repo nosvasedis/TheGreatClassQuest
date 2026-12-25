@@ -76,7 +76,7 @@ For Pre-Junior classes the report leaves out per-hero star counts and trial aver
 
 Your **display name** is the Quest Master name on logs, ceremonies, and the Adventurer’s Guide greeting. The badge beside the box shows it as you type. **Save my name**.
 
-**Quest cursor** switches the sky-blue and gold mouse pointer on or off straight away, for this browser only. Touch screens and high-contrast mode use the normal pointer automatically.
+**Quest cursor** switches the violet glass and gold mouse pointer on or off straight away, for this browser only. Touch screens and high-contrast mode use the normal pointer automatically.
 
 Under them, a card says which plan the school has.
 

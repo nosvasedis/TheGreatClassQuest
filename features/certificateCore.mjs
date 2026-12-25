@@ -456,7 +456,7 @@ export function certificateScene(model) {
  * Inner markup of #certificate-template. Element ids are kept stable (cert-title, cert-student-name,
  * cert-text, cert-avatar, cert-guild-emblem, cert-teacher-name, cert-date, …) so
  * callers and the guidebook capture can still find them. `assets` carries resolved image URLs and,
- * as ready SVG markup, the hero's own drawn companion (`familiarSvg`).
+ * as ready markup, the hero's own drawn companion (`familiarSvg`).
  */
 export function renderCertificateInner(model, { citation = '', placeholder = '', assets = {} } = {}) {
     const c = model.palette;

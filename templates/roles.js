@@ -74,66 +74,47 @@ const officeShelf = `
         </div>
     </nav>`;
 
-// The Family Portal has its own home-like shell (header and tab bar) on every screen size.
+// The Family Portal has its own shell on every screen size: a painted cottage (features/parent/scene.js),
+// the family's letter below it, and ribbon tabs. Its drawings arrive with features/parentPortal.js.
 const familyHeader = `
-    <header class="fp-header" aria-label="Πύλη γονέων">
-        <div class="fp-header__town" aria-hidden="true">
-            <span class="fp-town fp-town--back"></span>
-            <span class="fp-town fp-town--front"></span>
-            <span class="fp-town fp-town--windows"></span>
-        </div>
-        <div class="fp-header__row">
-            <div class="fp-portrait" data-parent-portrait aria-hidden="true"><span>?</span></div>
-            <div class="fp-header__copy">
-                <p class="fp-header__eyebrow"><i class="fas fa-house-chimney-window" aria-hidden="true"></i> <span data-parent-i18n="portal">Πύλη γονέων</span><span class="fp-header__school" data-parent-school></span></p>
-                <h1 class="fp-header__title" data-parent-title>Φόρτωση…</h1>
-                <p class="fp-header__sub" data-parent-student-name></p>
-            </div>
-            <div class="fp-header__actions">
-                <button type="button" id="parent-lang-btn" class="fp-lang" aria-label="Γλώσσα / Language" title="Γλώσσα / Language" aria-haspopup="dialog">
-                    <i class="fas fa-globe" aria-hidden="true"></i><span class="fp-lang__code" data-lang-code>ΕΛ</span>
-                </button>
-                <button type="button" id="parent-refresh-btn" class="fp-icon-btn" title="Έλεγχος για νέα" aria-label="Έλεγχος για νέα">
-                    <i class="fas fa-rotate" aria-hidden="true"></i>
-                </button>
-                <button type="button" id="parent-logout-btn" class="fp-icon-btn fp-icon-btn--quiet" title="Αποσύνδεση" aria-label="Αποσύνδεση">
-                    <i class="fas fa-arrow-right-from-bracket" aria-hidden="true"></i>
-                </button>
-            </div>
-        </div>
-    </header>`;
-
-// Lumi's star for the Tips tab: one flat path so it takes the tab's colour.
-// Lumi as a tab icon: one solid colour like the other icons, the face cut out of the star.
-const NAV_LUMI = '<svg class="fp-nav__lumi" viewBox="0 3 100 90" aria-hidden="true" focusable="false"><defs><mask id="fp-nav-lumi-face"><rect x="0" y="0" width="100" height="100" fill="#fff"/><circle cx="42" cy="53" r="5" fill="#000"/><circle cx="58" cy="53" r="5" fill="#000"/><path d="M43 63q7 5.5 14 0" stroke="#000" stroke-width="4.5" fill="none" stroke-linecap="round"/></mask></defs><path mask="url(#fp-nav-lumi-face)" d="M45.4 8.7Q50 0 54.6 8.7L60.7 20.3Q65.3 29 75 30.6L87.9 32.9Q97.6 34.5 90.7 41.6L81.6 51Q74.7 58 76.1 67.8L78 80.7Q79.4 90.5 70.6 86.1L58.8 80.3Q50 76 41.2 80.3L29.4 86.1Q20.6 90.5 22 80.7L23.9 67.8Q25.3 58 18.4 51L9.3 41.6Q2.4 34.5 12.1 32.9L25 30.6Q34.7 29 39.3 20.3Z" fill="currentColor"/></svg>';
+            <header class="fp-header" aria-label="Πύλη γονέων">
+                <div class="fp-scene" data-parent-scene aria-hidden="true"></div>
+                <div class="fp-header__row">
+                    <div class="fp-portrait" aria-hidden="true"><span class="fp-portrait__face" data-parent-portrait><span>?</span></span></div>
+                    <div class="fp-header__copy">
+                        <h1 class="fp-header__title" data-parent-title>Φόρτωση…</h1>
+                        <p class="fp-header__sub" data-parent-student-name></p>
+                        <p class="fp-header__school" data-parent-school></p>
+                    </div>
+                    <div class="fp-header__actions">
+                        <button type="button" id="parent-lang-btn" class="fp-coin fp-coin--lang" aria-label="Γλώσσα / Language" title="Γλώσσα / Language" aria-haspopup="dialog"><span data-lang-code>ΕΛ</span></button>
+                        <button type="button" id="parent-refresh-btn" class="fp-coin" title="Έλεγχος για νέα" aria-label="Έλεγχος για νέα" data-fp-glyph="again"></button>
+                        <button type="button" id="parent-logout-btn" class="fp-coin" title="Αποσύνδεση" aria-label="Αποσύνδεση" data-fp-charm="door"></button>
+                    </div>
+                </div>
+            </header>`;
 
 const familyNav = `
-    <nav id="parent-bottom-nav" class="fp-nav" aria-label="Πύλη γονέων">
-        ${[
-            { key: 'home', icon: 'fa-house', label: 'Αρχική' },
-            { key: 'homework', icon: 'fa-book-open', label: 'Εργασίες' },
-            { key: 'progress', icon: 'fa-seedling', label: 'Πρόοδος' },
-            { key: 'tips', icon: 'lumi', label: 'Συμβουλές' },
-            { key: 'messages', icon: 'fa-envelope', label: 'Μηνύματα' }
-        ].map(({ key, icon, label }, index) => `
-            <button type="button" class="fp-nav__btn fp-nav__btn--${key}${index === 0 ? ' active' : ''}" data-parent-tab="${key}" aria-current="${index === 0 ? 'page' : 'false'}">
-                <span class="fp-nav__icon">${icon === 'lumi' ? NAV_LUMI : `<i class="fas ${icon}" aria-hidden="true"></i>`}<span class="fp-nav__badge hidden" data-parent-badge="${key}"></span></span>
-                <span class="fp-nav__label" data-parent-i18n="${key}">${label}</span>
-            </button>
-        `).join('')}
-    </nav>`;
+            <nav id="parent-bottom-nav" class="fp-nav" aria-label="Πύλη γονέων">
+                ${[['home', 'cottage', 'Αρχική'], ['homework', 'book', 'Εργασίες'], ['progress', 'sprout', 'Πρόοδος'], ['tips', 'lumi', 'Συμβουλές'], ['messages', 'envelope', 'Μηνύματα']].map(([key, icon, label], index) => `
+                <button type="button" class="fp-nav__btn fp-nav__btn--${key}${index === 0 ? ' active' : ''}" data-parent-tab="${key}" aria-current="${index === 0 ? 'page' : 'false'}">
+                    <span class="fp-nav__icon"><span data-fp-charm="${icon}"></span><span class="fp-nav__badge hidden" data-parent-badge="${key}"></span></span>
+                    <span class="fp-nav__label" data-parent-i18n="${key}">${label}</span>
+                </button>`).join('')}
+            </nav>`;
 
 export const roleShellsHTML = `
-    <div id="parent-screen" class="hidden role-shell fp-shell flex flex-col h-full overflow-hidden" data-time="day">
-        ${familyHeader}
-        <main class="fp-main flex-1 overflow-y-auto custom-scrollbar min-h-0">
-            <section class="fp-tab" data-parent-section="home"></section>
-            <section class="fp-tab hidden" data-parent-section="homework"></section>
-            <section class="fp-tab hidden" data-parent-section="progress"></section>
-            <section class="fp-tab hidden" data-parent-section="tips"></section>
-            <section class="fp-tab hidden" data-parent-section="messages"></section>
-        </main>
-        ${familyNav}
+    <div id="parent-screen" class="hidden role-shell fp-shell flex flex-col h-full overflow-hidden" data-time="day" data-tab="home">
+        <div class="fp-sky" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+        <div class="fp-main flex-1 overflow-y-auto custom-scrollbar min-h-0">${familyHeader}${familyNav}
+            <main class="fp-book">
+                <section class="fp-tab" data-parent-section="home"></section>
+                <section class="fp-tab hidden" data-parent-section="homework"></section>
+                <section class="fp-tab hidden" data-parent-section="progress"></section>
+                <section class="fp-tab hidden" data-parent-section="tips"></section>
+                <section class="fp-tab hidden" data-parent-section="messages"></section>
+            </main>
+        </div>
     </div>
 
     <div id="secretary-screen" class="hidden role-shell role-shell--secretary flex flex-col h-full overflow-hidden">

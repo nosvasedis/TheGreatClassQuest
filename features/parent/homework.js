@@ -1,4 +1,4 @@
-// features/parent/homework.js — homework pinned to the family fridge
+// features/parent/homework.js: what to do for the next lesson, the next test, and earlier homework
 import {
     escapeHtml,
     getSnapshot,
@@ -8,7 +8,6 @@ import {
     relativeDay,
     countdownLabel,
     daysFromToday,
-    monthShort,
     toDate,
     toMillis,
     isHomeworkNew,
@@ -19,10 +18,11 @@ import {
     isGreek
 } from './helpers.js';
 import { bi, getLang } from './i18n.js';
-import '../../styles/family_portal_photocopies.css';
+import { charm, glyph } from './icons.mjs';
+import { calendarLeaf } from './home.js';
 import { documentKind } from '../photocopies/photocopyCore.mjs';
 
-/** The homework's photocopy, clipped to the note: the first page, the rest stacked behind it. */
+/** The homework's photocopy, clipped to the page: the first sheet, the rest stacked behind it. */
 function renderPhotocopies(item) {
     const copies = item.photocopies;
     const pages = Array.isArray(copies?.pages) ? copies.pages : [];
@@ -35,21 +35,20 @@ function renderPhotocopies(item) {
         : (documentKind({ name: files[0].path || files[0].name }) === 'docx' ? tr('Word file', 'Αρχείο Word') : tr('PDF file', 'Αρχείο PDF'));
     return `
         <button type="button" class="fp-copy" data-parent-photocopy="${escapeHtml(item.id)}" aria-label="${escapeHtml(tr(`Look at the photocopy (${label})`, `Δείτε τη φωτοτυπία (${label})`))}">
-            <span class="fp-copy__clip" aria-hidden="true"></span>
-            <span class="fp-copy__pages${count > 1 ? ' fp-copy__pages--stack' : ''}" aria-hidden="true">
-                ${first ? `<img src="${escapeHtml(first.thumb || first.url)}" alt="" loading="lazy">` : `<i class="fas ${documentKind({ name: files[0].path || files[0].name }) === 'docx' ? 'fa-file-word' : 'fa-file-pdf'}"></i>`}
+            <span class="fp-copy__pages${count > 1 ? ' is-stack' : ''}" aria-hidden="true">
+                ${first ? `<img src="${escapeHtml(first.thumb || first.url)}" alt="" loading="lazy">` : `<span class="fp-copy__file">${glyph('file')}</span>`}
                 ${count > 1 ? `<span class="fp-copy__more">+${count - 1}</span>` : ''}
             </span>
             <span class="fp-copy__copy">
-                <span class="fp-copy__kicker"><i class="fas fa-copy" aria-hidden="true"></i> ${tr('Photocopy', 'Φωτοτυπία')} · ${escapeHtml(label)}</span>
+                <span class="fp-copy__kicker">${tr('Photocopy', 'Φωτοτυπία')} · ${escapeHtml(label)}</span>
                 <span class="fp-copy__title">${bi('Tap to see it', 'Πατήστε για να τη δείτε')}</span>
                 <span class="fp-copy__note">${tr('You can save it or print it too.', 'Μπορείτε επίσης να την αποθηκεύσετε ή να την εκτυπώσετε.')}</span>
-                <span class="fp-copy__cta" aria-hidden="true"><i class="fas fa-eye"></i></span>
             </span>
+            ${glyph('next', 'fp-copy__go')}
         </button>`;
 }
 
-/** Opens the homework's photocopy on the light table. */
+/** Opens the homework's photocopy in the reader. */
 export function openHomeworkPhotocopy(homeworkId) {
     const item = familyHomework().find((entry) => entry.id === homeworkId);
     if (!item?.photocopies) return false;
@@ -71,20 +70,16 @@ function sortedHomework() {
 function renderTestCard(item, test) {
     const diff = daysFromToday(test.date);
     const upcoming = diff !== null && diff >= 0;
-    const date = toDate(test.date);
     return `
-        <div class="fp-test${upcoming ? '' : ' fp-test--past'}">
-            <span class="fp-leaf fp-leaf--violet" aria-hidden="true">
-                <span class="fp-leaf__month">${escapeHtml(monthShort(test.date))}</span>
-                <span class="fp-leaf__day">${date ? date.getDate() : '–'}</span>
-            </span>
+        <div class="fp-test${upcoming ? '' : ' is-past'}">
+            ${calendarLeaf(test.date)}
             <div class="fp-test__copy">
                 <p class="fp-kicker">${upcoming ? tr('Test coming up', 'Έρχεται διαγώνισμα') : tr('Test', 'Διαγώνισμα')}</p>
                 <p class="fp-test__title">${escapeHtml(test.title)}</p>
                 <p class="fp-test__when">${escapeHtml(shortDate(test.date))}${upcoming ? ` · <strong>${escapeHtml(countdownLabel(test.date))}</strong>` : ''}</p>
-                ${test.curriculum ? `<p class="fp-test__topics"><i class="fas fa-list-check" aria-hidden="true"></i> ${escapeHtml(test.curriculum)}</p>` : ''}
+                ${test.curriculum ? `<p class="fp-test__topics">${escapeHtml(test.curriculum)}</p>` : ''}
             </div>
-            ${upcoming ? `<button type="button" class="fp-btn fp-btn--soft fp-test__cal" data-parent-ics="${escapeHtml(item.id)}"><i class="fas fa-calendar-plus" aria-hidden="true"></i> ${tr('Add to calendar', 'Στο ημερολόγιο')}</button>` : ''}
+            ${upcoming ? `<button type="button" class="fp-btn fp-test__cal" data-parent-ics="${escapeHtml(item.id)}">${charm('calendar')} ${tr('Add to calendar', 'Στο ημερολόγιο')}</button>` : ''}
         </div>`;
 }
 
@@ -102,14 +97,12 @@ function renderNote(item, { main = false } = {}) {
     if (parts.title === 'Homework') parts.title = tr('Homework', 'Εργασία για το σπίτι');
     const isNew = isHomeworkNew(item);
     return `
-        <article class="fp-note${main ? ' fp-note--main' : ''} fp-rise" style="--fp-delay:${main ? 1 : 2}">
-            <span class="fp-note__magnet" aria-hidden="true"></span>
-            <header class="fp-note__head">
-                <h3 class="fp-note__title">${escapeHtml(parts.title)}</h3>
-                ${isNew ? `<span class="fp-new-tag">${tr('New', 'Νέο')}</span>` : ''}
+        <article class="fp-part fp-task${main ? ' fp-task--main' : ''}">
+            <header class="fp-task__head">
+                <h3 class="fp-task__title">${escapeHtml(parts.title)}${isNew ? `<span class="fp-new">${tr('New', 'Νέο')}</span>` : ''}</h3>
+                <p class="fp-task__date">${tr('Set', 'Δόθηκε')} ${escapeHtml(relativeDay(parts.setOn))}${parts.setOn ? ` · ${escapeHtml(shortDate(parts.setOn))}` : ''}</p>
             </header>
-            <p class="fp-note__date"><i class="fas fa-thumbtack" aria-hidden="true"></i> ${tr('Set', 'Δόθηκε')} ${escapeHtml(relativeDay(parts.setOn))}${parts.setOn ? ` · ${escapeHtml(shortDate(parts.setOn))}` : ''}</p>
-            ${parts.body ? `<div class="fp-note__body">${escapeHtml(parts.body)}</div>` : ''}
+            ${parts.body ? `<div class="fp-task__body">${escapeHtml(parts.body)}</div>` : ''}
             ${renderPhotocopies(item)}
             ${parts.test ? renderTestCard(item, parts.test) : ''}
         </article>`;
@@ -120,27 +113,30 @@ export function renderParentHomework() {
     const name = firstName(getSnapshot().studentName);
     const [current, ...earlier] = items;
     return `
-        <header class="fp-pagehead fp-rise">
-            <span class="fp-pagehead__icon fp-pagehead__icon--amber" aria-hidden="true"><i class="fas fa-book-open"></i></span>
-            <div>
-                <h2 class="fp-pagehead__title">${bi('Homework', 'Εργασίες')}</h2>
-                <p class="fp-pagehead__sub">${isGreek() ? 'Τι χρειάζεται να γίνει πριν από το επόμενο μάθημα.' : `What ${escapeHtml(name)} needs to do before the next lesson.`}</p>
+        <div class="fp-spread">
+            <div class="fp-leaf">
+                <header class="fp-head fp-part">
+                    ${charm('book', 'fp-head__art')}
+                    <h2 class="fp-title">${bi('Homework', 'Εργασίες')}</h2>
+                    <p>${isGreek() ? 'Τι χρειάζεται να γίνει πριν από το επόμενο μάθημα.' : `What ${escapeHtml(name)} needs to do before the next lesson.`}</p>
+                </header>
+                ${current ? renderNote(current, { main: true }) : `
+                    <div class="fp-part fp-empty">
+                        ${charm('scroll')}
+                        <h3>${bi('No homework yet', 'Δεν έχει δοθεί εργασία ακόμη')}</h3>
+                        <p>${tr('When the teacher sets homework after a lesson, it appears here.', 'Όταν δοθεί εργασία μετά το μάθημα, θα εμφανιστεί εδώ.')}</p>
+                    </div>`}
             </div>
-        </header>
-        <div class="fp-fridge">
-            ${current ? renderNote(current, { main: true }) : `
-                <div class="fp-note fp-note--empty fp-rise">
-                    <span class="fp-note__magnet" aria-hidden="true"></span>
-                    <h3 class="fp-note__title">${bi('Nothing pinned yet', 'Τίποτα καρφιτσωμένο ακόμη')}</h3>
-                    <p class="fp-note__body">${tr('When the teacher sets homework after a lesson, it appears here.', 'Όταν δοθεί εργασία μετά το μάθημα, θα εμφανιστεί εδώ.')}</p>
-                </div>`}
-            ${earlier.length ? `
-                <p class="fp-section-label">${tr('Earlier', 'Παλαιότερες')}</p>
-                ${earlier.map((item) => renderNote(item)).join('')}` : ''}
-        </div>
-        <p class="fp-tip"><i class="fas fa-lightbulb" aria-hidden="true"></i> ${isGreek()
-            ? 'Λίγα ήρεμα λεπτά κάθε μέρα αξίζουν περισσότερο από ένα μεγάλο απόγευμα διαβάσματος. Ζητήστε από το παιδί σας να σας εξηγήσει την εργασία στα αγγλικά.'
-            : `A few calm minutes a day beats one long evening. Ask ${escapeHtml(name)} to explain the task to you in English.`}</p>`;
+            <div class="fp-leaf">
+                <p class="fp-part fp-whisper">${charm('lumi')}<span>${isGreek()
+                    ? 'Λίγα ήρεμα λεπτά κάθε μέρα αξίζουν περισσότερο από ένα μεγάλο απόγευμα διαβάσματος. Ζητήστε από το παιδί σας να σας εξηγήσει την εργασία στα αγγλικά.'
+                    : `A few calm minutes a day beats one long evening. Ask ${escapeHtml(name)} to explain the task to you in English.`}</span></p>
+                ${earlier.length ? `
+                    <h3 class="fp-flourish fp-part"><span>${tr('Earlier', 'Παλαιότερες')}</span></h3>
+                    ${earlier.map((item) => renderNote(item)).join('')}` : `
+                    <div class="fp-part fp-restful">${charm('cottage')}</div>`}
+            </div>
+        </div>`;
 }
 
 function icsDate(date) {

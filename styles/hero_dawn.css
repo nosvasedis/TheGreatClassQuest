@@ -1,0 +1,192 @@
+/* The Hero of the Day show (features/heroDawn/stage.js, ui/modals/heroOfDayReveal.js). Loaded with it.
+   Only transform and opacity move. Lanterns, crown and beam are placed by the script; the sunrise,
+   the ribbon and the story are transitions that a phase of the stage turns on. */
+
+/* The app behind the closed curtain does no work. */
+body.hdd-app-rests #app-screen { content-visibility: hidden; }
+
+.hdd {
+    --ink: #4a2a12;
+    overflow: hidden;
+    outline: none;
+    opacity: 0;
+    background: #0a1030;
+    color: #fff;
+    font-family: var(--gcq-font-round);
+    user-select: none;
+    transition: opacity 0.3s ease-out;
+}
+.hdd.hidden { display: none; }
+.hdd.is-open { opacity: 1; }
+.hdd.is-leaving { opacity: 0; pointer-events: none; }
+.hdd-stage { position: absolute; inset: 0; overflow: hidden; contain: strict; }
+.hdd-stage img { max-width: none; pointer-events: none; }
+.hdd-world, .hdd-night, .hdd-day, .hdd-dark, .hdd-lanterns, .hdd-stars, .hdd-sparks { position: absolute; inset: 0; }
+.hdd-stars, .hdd-sparks { width: 100%; height: 100%; }
+.hdd-sparks { z-index: 5; pointer-events: none; }
+
+/* ── The sky ─────────────────────────────────────────────── */
+.hdd-night { background: linear-gradient(180deg, #080d33 0%, #161c5c 34%, #37358a 62%, #7a5aa8 84%, #b47fae 100%); }
+.hdd[data-season="winter"] .hdd-night { background: linear-gradient(180deg, #071233 0%, #12265e 36%, #2f4c93 64%, #6f86c4 86%, #a5b4de 100%); }
+.hdd[data-season="autumn"] .hdd-night { background: linear-gradient(180deg, #120b30 0%, #2a1a55 36%, #57346f 64%, #9c5a72 86%, #d58c6d 100%); }
+.hdd-moon {
+    position: absolute;
+    right: 9%;
+    top: 9%;
+    width: clamp(3rem, 10vh, 6rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 34%, #fffef4 0 22%, #fbf0cf 55%, #dcc9a4 100%);
+    box-shadow: 0 0 2.4rem 0.6rem rgba(255, 244, 208, 0.45), 0 0 7rem 2.6rem rgba(196, 204, 255, 0.24);
+}
+.hdd-day {
+    opacity: 0;
+    background: linear-gradient(180deg, #4a8fdc 0%, #8cbcec 26%, #ffd9a8 56%, #ffb878 72%, #ff9c74 100%);
+    transition: opacity 1.7s ease-out;
+}
+.hdd[data-season="winter"] .hdd-day { background: linear-gradient(180deg, #6aa6e4 0%, #a9cdf2 28%, #ffe3d0 58%, #ffc7b4 100%); }
+.hdd-sun {
+    position: absolute;
+    left: 50%;
+    top: var(--medal-y);
+    width: 0;
+    height: 0;
+    transform: translate3d(0, 46vh, 0);
+    transition: transform 2.3s cubic-bezier(0.16, 0.72, 0.24, 1);
+}
+.hdd-sun__disc, .hdd-sun__glow { position: absolute; border-radius: 50%; translate: -50% -50%; }
+.hdd-sun__disc { width: calc(var(--medal) * 1.3); height: calc(var(--medal) * 1.3); opacity: 0; background: radial-gradient(closest-side, #fffdf0 0 52%, #fff2bd 68%, rgba(255, 224, 140, 0.75) 82%, rgba(255, 205, 96, 0) 100%); }
+.hdd-sun__glow { width: 190vmax; height: 190vmax; opacity: 0; background: radial-gradient(circle, rgba(255, 243, 196, 0.95) 0, rgba(255, 222, 140, 0.55) 16%, rgba(255, 190, 110, 0.2) 34%, rgba(255, 180, 110, 0) 56%); transition: opacity 1.2s ease-out; }
+.hdd-cloud { position: absolute; width: min(38vw, 34rem); opacity: 0; transition: opacity 1.8s 0.3s ease-out, transform 9s ease-out; }
+.hdd-cloud--a { left: -7vw; top: 9%; transform: translate3d(-8vw, 0, 0); }
+.hdd-cloud--b { right: -8vw; top: 17%; transform: translate3d(8vw, 0, 0); }
+
+/* The hill sinks a little while everyone looks up, and comes back with the sun. */
+.hdd-hill {
+    position: absolute;
+    left: 50%;
+    bottom: -4vh;
+    width: max(100vw, 124vh);
+    aspect-ratio: 1920 / 760;
+    margin-left: calc(max(100vw, 124vh) / -2);
+    transform: translate3d(0, 6%, 0);
+    transition: transform 2.8s cubic-bezier(0.3, 0, 0.2, 1);
+}
+.hdd-stage[data-phase="suspense"] .hdd-hill, .hdd-stage[data-phase="dark"] .hdd-hill { transform: translate3d(0, 24%, 0); }
+.hdd-hill img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hdd-hill .hdd-hill__dawn { opacity: 0; transition: opacity 1.4s ease-out; }
+
+/* ── The held breath ─────────────────────────────────────── */
+.hdd-dark { z-index: 1; opacity: 0; background: radial-gradient(120% 90% at 50% 100%, rgba(9, 9, 38, 0.82), #04051a 72%); transition: opacity 0.45s ease-in; }
+.hdd-stage[data-phase="dark"] .hdd-dark { opacity: 0.93; }
+/* One thread of light where the sun waits; it beats like a heart. */
+.hdd-seam { position: absolute; z-index: 2; left: 50%; bottom: 0; width: 90vw; height: 46vh; margin-left: -45vw; opacity: 0; background: radial-gradient(50% 60% at 50% 100%, rgba(255, 203, 112, 0.85), rgba(255, 150, 90, 0.28) 45%, rgba(255, 140, 90, 0) 100%); transform-origin: 50% 100%; }
+.hdd-world { z-index: 0; }
+.hdd-stage[data-phase="dark"] .hdd-world { z-index: 1; }
+.hdd-stage[data-phase="dark"] .hdd-seam { animation: hdd-heart 2s linear both; }
+@keyframes hdd-heart {
+    0%, 8% { opacity: 0; transform: scale(0.7, 0.5); }
+    13% { opacity: 0.75; transform: scale(0.9, 0.8); }
+    21% { opacity: 0.35; transform: scale(0.8, 0.6); }
+    26% { opacity: 0.6; transform: scale(0.86, 0.7); }
+    46% { opacity: 0.18; transform: scale(0.74, 0.5); }
+    53% { opacity: 1; transform: scale(1, 1); }
+    62% { opacity: 0.45; transform: scale(0.85, 0.7); }
+    66% { opacity: 0.8; transform: scale(0.95, 0.85); }
+    100% { opacity: 1; transform: scale(1.05, 1.1); }
+}
+
+/* ── Lanterns ────────────────────────────────────────────── */
+.hdd-lanterns { z-index: 3; }
+.hdd-lantern { position: absolute; left: calc(var(--u, 1) * -59px); top: calc(var(--u, 1) * -69.5px); width: calc(var(--u, 1) * 118px); height: calc(var(--u, 1) * 139px); opacity: 0; will-change: transform, opacity; }
+.hdd-lantern > * { position: absolute; }
+.hdd-lantern__glow { left: -58%; top: -38%; width: 216%; height: 184%; background: radial-gradient(closest-side, rgba(255, 226, 138, 0.95) 0, rgba(255, 190, 84, 0.62) 40%, rgba(255, 164, 70, 0.2) 68%, rgba(255, 160, 70, 0) 100%); }
+.hdd-lantern__glass { left: 19.5%; top: 28.2%; width: 61%; height: 52%; overflow: hidden; border-radius: 50%; background: #2c2560; }
+.hdd-lantern__shade { position: absolute; inset: 0; background: radial-gradient(circle at 50% 38%, rgba(28, 26, 88, 0.72), #0d0f3c); }
+.hdd-lantern__frame { inset: 0; width: 100%; height: 100%; }
+
+.hdd-lantern__name { font-size: calc(var(--u, 1) * 21px); left: 50%; top: 99%; width: max-content; max-width: none; transform: translateX(-50%); }
+.hdd-lantern__name span { display: block; padding: 0.06em 0.6em 0.1em; border-radius: 999px; background: linear-gradient(180deg, rgba(30, 24, 84, 0.9), rgba(16, 14, 56, 0.9)); box-shadow: inset 0 1px 0 rgba(255, 226, 150, 0.45); font: 600 1em/1.25 var(--gcq-font-round); color: #fff6dc; white-space: nowrap; }
+.hdd-face { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hdd-face--letter { display: grid; place-items: center; background: radial-gradient(circle at 36% 28%, var(--fa), var(--fb) 92%); font: 600 calc(var(--u, 1) * 38px)/1 var(--gcq-font-round); color: #fff; text-shadow: 0 2px 5px rgba(20, 10, 50, 0.4); }
+
+/* ── The first ray ───────────────────────────────────────── */
+.hdd-beam { position: absolute; z-index: 2; left: 50%; bottom: -2vh; width: 70vh; height: 150vh; margin-left: -35vh; opacity: 0; pointer-events: none; transform-origin: 50% 100%; background: conic-gradient(from -11deg at 50% 100%, transparent 0deg, rgba(255, 214, 120, 0.1) 3deg, rgba(255, 232, 164, 0.62) 9deg, rgba(255, 247, 214, 0.86) 11deg, rgba(255, 232, 164, 0.62) 13deg, rgba(255, 214, 120, 0.1) 19deg, transparent 22deg); -webkit-mask-image: linear-gradient(0deg, #000 30%, transparent 96%); mask-image: linear-gradient(0deg, #000 30%, transparent 96%); will-change: transform; }
+
+/* ── The crown ───────────────────────────────────────────── */
+.hdd-crown { position: absolute; z-index: 7; left: calc(var(--c, 1) * -75px); top: calc(var(--c, 1) * -118px); width: calc(var(--c, 1) * 150px); height: calc(var(--c, 1) * 137.5px); opacity: 0; transform-origin: 50% 86%; pointer-events: none; will-change: transform; }
+.hdd-crown__halo { position: absolute; inset: -48% -44%; background: radial-gradient(closest-side, rgba(255, 238, 176, 0.75), rgba(255, 202, 96, 0.28) 48%, rgba(255, 196, 90, 0) 100%); }
+.hdd-crown__clip { position: absolute; inset: 0; overflow: hidden; }
+.hdd-crown__clip img { display: block; width: 1200%; height: 100%; }
+
+/* ── The hero ────────────────────────────────────────────── */
+.hdd-hero { position: absolute; z-index: 4; left: 50%; top: var(--medal-y); width: 0; height: 0; visibility: hidden; }
+.hdd-hero > * { position: absolute; translate: -50% -50%; }
+.hdd-rays { width: calc(var(--medal) * 2.5); height: calc(var(--medal) * 2.5); opacity: 0; transform: scale(0.5); transition: opacity 0.9s ease-out, transform 1.8s cubic-bezier(0.16, 0.8, 0.3, 1); }
+.hdd-burst { width: calc(var(--medal) * 1.9); height: calc(var(--medal) * 1.9); opacity: 0; border-radius: 50%; background: radial-gradient(closest-side, #fffef4 0, rgba(255, 246, 204, 0.92) 34%, rgba(255, 214, 120, 0.4) 64%, rgba(255, 200, 100, 0) 100%); }
+.hdd-medal { width: var(--medal); height: var(--medal); transform: scale(0.5); opacity: 0; }
+.hdd-medal > * { position: absolute; }
+.hdd-medal__face { left: 26.8%; top: 26.8%; width: 46.4%; height: 46.4%; overflow: hidden; border-radius: 50%; background: #ffe9ae; }
+.hdd-medal__face .hdd-face--letter { font-size: calc(var(--medal) * 0.25); }
+.hdd-medal__sun { inset: 0; width: 100%; height: 100%; }
+.hdd-medal__laurel { left: 9%; top: 8%; width: 82%; height: 82%; }
+
+/* ── Words ───────────────────────────────────────────────── */
+.hdd-title { position: absolute; z-index: 6; left: 0; right: 0; top: clamp(0.5rem, 2.2vh, 1.6rem); margin: 0; text-align: center; font: 400 clamp(1.7rem, 6.2vh, 3.8rem)/1.1 var(--gcq-font-title); color: transparent; background: linear-gradient(180deg, #fffbe6 20%, #ffe184 58%, #ffb637 92%); -webkit-background-clip: text; background-clip: text; transition: opacity 0.4s ease-out; }
+.hdd-stage[data-phase="dark"] .hdd-title { opacity: 0; }
+.hdd-caption { position: absolute; z-index: 6; left: 1rem; right: 1rem; bottom: clamp(1rem, 5vh, 3.4rem); margin: 0; min-height: 1.5em; text-align: center; font: 600 clamp(1.15rem, 4.2vh, 2.4rem)/1.25 var(--gcq-font-round); color: #fff3d0; text-shadow: 0 2px 10px rgba(6, 6, 30, 0.85), 0 0 2px rgba(6, 6, 30, 0.7); }
+.hdd-caption span { display: inline-block; }
+.hdd-caption .is-new { animation: hdd-say 0.45s ease-out both; }
+.hdd-stage[data-phase="dark"] .hdd-caption { bottom: 47vh; font-size: clamp(1.5rem, 6.2vh, 3.6rem); }
+@keyframes hdd-say { from { opacity: 0; transform: translate3d(0, 0.4em, 0); } to { opacity: 1; transform: none; } }
+
+.hdd-landing { position: absolute; z-index: 8; inset: 0; pointer-events: none; }
+.hdd-landing > * { position: absolute; left: 50%; translate: -50% 0; visibility: hidden; opacity: 0; }
+.hdd-ribbon { --fit: 1; top: 64.5%; margin: 0; font: 400 calc(clamp(1.7rem, 7.2vh, 4.2rem) * var(--fit))/1.12 var(--gcq-font-round); font-weight: 700; transform: scale(0.2, 0.7); transition: transform 0.55s cubic-bezier(0.2, 1.35, 0.4, 1), opacity 0.2s ease-out; }
+.hdd-ribbon span { position: relative; z-index: 1; display: block; min-width: 5em; padding: 0.24em 1em 0.32em; border-radius: 0.4rem; text-align: center; white-space: nowrap; color: #fffaf0; text-shadow: 0 0.07em 0.12em rgba(90, 4, 36, 0.6); background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), transparent 42%), linear-gradient(90deg, #96103f, #dc2c5d 22%, #ea3f6d 50%, #dc2c5d 78%, #96103f); box-shadow: 0 1rem 1.8rem -0.7rem rgba(60, 10, 40, 0.75), inset 0 0.16rem 0 -0.02rem #ffd977, inset 0 -0.16rem 0 -0.02rem #e8a62c; }
+.hdd-ribbon.is-long { top: 62.5%; }
+.hdd-ribbon.is-long span { width: min(86vw, 13em); white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
+.hdd-ribbon::before, .hdd-ribbon::after { content: ''; position: absolute; top: 0.33em; width: 1.2em; height: 100%; background: linear-gradient(180deg, #a51246, #6d0a31); }
+.hdd-ribbon::before { right: calc(100% - 0.45em); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 32% 50%); }
+.hdd-ribbon::after { left: calc(100% - 0.45em); clip-path: polygon(0 0, 100% 0, 68% 50%, 100% 100%, 0 100%); }
+.hdd-story { bottom: clamp(4.9rem, 11.8vh, 7rem); width: max-content; max-width: min(92vw, 40rem); padding: 0.5em 1.3em 0.55em; border-radius: 1.1rem; text-align: center; color: var(--ink); font-size: clamp(1rem, 3.1vh, 1.7rem); background: linear-gradient(180deg, #fffdf4, #ffefc9); box-shadow: 0 1rem 2rem -0.9rem rgba(90, 40, 10, 0.75), inset 0 0 0 2px #f1c766, inset 0 2px 0 3px rgba(255, 255, 255, 0.8); transform: translate3d(0, 1rem, 0); transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.4s ease-out; }
+.hdd-story p { margin: 0; }
+.hdd-story__line { display: flex; align-items: center; justify-content: center; gap: 0.35em; font: 600 1em/1.2 var(--gcq-font-round); }
+.hdd-story__line .gcq-pi { flex: none; }
+.hdd-story__line span { text-wrap: balance; }
+.hdd-story__small { font: 500 0.72em/1.25 var(--gcq-font-round); color: #8a5a22; }
+.hdd-huzzah { bottom: clamp(0.9rem, 2.6vh, 1.8rem); min-width: 11rem; font-size: clamp(1.2rem, 3.2vh, 1.7rem); transform: scale(0.7); }
+.hdd-skip { position: absolute; z-index: 9; right: clamp(0.7rem, 1.5vw, 1.5rem); bottom: clamp(0.7rem, 2vh, 1.3rem); min-width: 4.6rem; min-height: 2.75rem; padding: 0.4rem 1.1rem 0.5rem; border: 0; border-radius: 999px; color: #fff3d0; background: linear-gradient(180deg, rgba(78, 66, 160, 0.72), rgba(32, 26, 92, 0.78)); box-shadow: inset 0 1px 0 rgba(255, 236, 180, 0.5), 0 0.5rem 1.2rem -0.5rem rgba(0, 0, 20, 0.8); font: 600 1rem/1 var(--gcq-font-round); cursor: pointer; transition: opacity 0.3s ease-out; }
+.hdd-skip:focus-visible, .hdd-huzzah:focus-visible { outline: 3px solid #fff3b0; outline-offset: 3px; }
+.hdd.is-crowned .hdd-skip { opacity: 0; visibility: hidden; }
+
+/* ── The sun rises ───────────────────────────────────────── */
+.hdd-stage[data-phase="crowned"] .hdd-day, .hdd-stage[data-phase="crowned"] .hdd-hill__dawn, .hdd-stage[data-phase="crowned"] .hdd-sun__glow { opacity: 1; }
+.hdd-stage[data-phase="crowned"] .hdd-sun__disc { opacity: 1; }
+.hdd-stage[data-phase="crowned"] .hdd-sun, .hdd-stage[data-phase="crowned"] .hdd-hill { transform: none; }
+.hdd-stage[data-phase="crowned"] .hdd-cloud { opacity: 0.92; transform: none; }
+.hdd-stage[data-phase="crowned"] .hdd-hero { visibility: visible; }
+.hdd-stage[data-phase="crowned"] .hdd-rays { opacity: 0.8; transform: scale(1); }
+.hdd-stage[data-phase="crowned"] .hdd-burst { animation: hdd-burst 1.1s ease-out both; }
+.hdd-stage[data-phase="crowned"] .hdd-medal { opacity: 1; transform: none; animation: hdd-medal 0.75s cubic-bezier(0.18, 1.2, 0.35, 1) both; }
+.hdd-stage[data-phase="crowned"] .hdd-title { background-image: linear-gradient(180deg, #a3341c 10%, #7c1d3c 90%); animation: hdd-say 0.6s 0.7s ease-out both; }
+@keyframes hdd-burst { 0% { opacity: 1; transform: scale(0.2); } 30% { opacity: 1; transform: scale(1.15); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes hdd-medal { 0% { transform: scale(0.35); } 45% { transform: scale(1.09); } 72% { transform: scale(0.975); } 100% { transform: scale(1); } }
+.hdd-stage.has-name ~ .hdd-landing .hdd-ribbon { visibility: visible; opacity: 1; transform: none; }
+.hdd-stage.has-story ~ .hdd-landing .hdd-story { visibility: visible; opacity: 1; transform: none; }
+.hdd.is-ready .hdd-huzzah { visibility: visible; opacity: 1; transform: none; pointer-events: auto; animation: hdd-pop 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes hdd-pop { from { opacity: 0; transform: scale(0.7); } }
+
+/* ── A phone held upright ────────────────────────────────── */
+.hdd-stage[data-shape="tall"] .hdd-hill { bottom: -2vh; }
+.hdd-stage[data-shape="tall"] .hdd-title { font-size: clamp(1.7rem, 8.5vw, 3.2rem); }
+.hdd-stage[data-shape="tall"] ~ .hdd-landing .hdd-ribbon { top: calc(52% + min(31vh, 47vw) * 0.7); font-size: calc(clamp(1.7rem, 9vw, 3.8rem) * var(--fit)); }
+.hdd-stage[data-shape="tall"] ~ .hdd-landing .hdd-story { font-size: clamp(1rem, 4.7vw, 1.7rem); }
+.hdd-stage[data-shape="tall"] .hdd-caption { font-size: clamp(1.2rem, 5.6vw, 2.2rem); bottom: 10vh; }
+.hdd-stage[data-shape="tall"][data-phase="dark"] .hdd-caption { bottom: 47vh; font-size: clamp(1.5rem, 8vw, 3rem); }
+
+/* ── Light computers and calm motion ─────────────────────── */
+.hdd.is-lite .hdd-rays { width: calc(var(--medal) * 1.8); height: calc(var(--medal) * 1.8); transition: opacity 0.6s; transform: none; }
+.hdd.is-calm .hdd-hill, .hdd.is-calm .hdd-sun, .hdd.is-calm .hdd-cloud, .hdd.is-calm .hdd-rays, .hdd.is-calm .hdd-ribbon, .hdd.is-calm .hdd-story { transform: none !important; transition: opacity 0.8s ease-out; }
+.hdd.is-calm .hdd-stage[data-phase="dark"] .hdd-seam, .hdd.is-calm .hdd-caption .is-new, .hdd.is-calm .hdd-burst, .hdd.is-calm .hdd-stage[data-phase="crowned"] .hdd-medal, .hdd.is-calm.is-ready .hdd-huzzah { animation: none; }
+.hdd.is-calm .hdd-medal { transform: none; transition: opacity 0.8s ease-out; }

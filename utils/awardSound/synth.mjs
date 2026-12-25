@@ -21,7 +21,7 @@ function randomFrom(seed) {
 }
 
 /** A struck partial: a decaying sine from two multiplications a sample. */
-function strike(out, rate, at, hz, amp, decay, attack = 0.0015) {
+export function strike(out, rate, at, hz, amp, decay, attack = 0.0015) {
     if (hz > rate * 0.45) return;
     const n = Math.min(out.length - at, Math.ceil(decay * 6.9 * rate));
     const r = Math.exp(-1 / (decay * rate));
@@ -164,7 +164,7 @@ function drip(out, rate, at, hz, amp, length) {
 }
 
 /** Noise shaped by a moving filter: from -> to Hz, high-pass or band-pass. */
-function air(out, rate, at, amp, length, random, { from, to, q = 0.7, high = false, shape }) {
+export function air(out, rate, at, amp, length, random, { from, to, q = 0.7, high = false, shape }) {
     const n = Math.min(out.length - at, Math.ceil(length * rate));
     let low = 0;
     let band = 0;
@@ -280,9 +280,10 @@ function master(left, right, rate, peak, drive) {
 
 /**
  * @param {{ notes: object[], seconds: number, peak: number, drive?: number, hall?: object }} score
+ * @param {object} [more]  instruments of another family: name -> (out, rate, at, note, random)
  * @returns {{ left: Float32Array, right: Float32Array, rate: number }}
  */
-export function renderScore(score, rate = 44100) {
+export function renderScore(score, rate = 44100, more = {}) {
     const n = Math.ceil(score.seconds * rate);
     const left = new Float32Array(n);
     const right = new Float32Array(n);
@@ -306,6 +307,7 @@ export function renderScore(score, rate = 44100) {
         else if (i === 'boom') boom(out, rate, at, midiHz(m), v, d);
         else if (i === 'drop') drip(out, rate, at, midiHz(m), v, d);
         else if (AIR[i]) AIR[i](out, rate, at, v, d, random);
+        else if (more[i]) more[i](out, rate, at, note, random);
         else throw new Error(`Unknown instrument: ${i}`);
     }
     for (const { pan, samples } of tracks) {

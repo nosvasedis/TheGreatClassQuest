@@ -1,0 +1,318 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   THE PLAN SCREEN — a street in the valley
+   Three buildings stand in Home's meadow, a parchment board in front of each:
+   the cottage (Starter), the guild house (Pro), the castle (Elite). Further
+   down an open book holds what the school gets and what is promised.
+   Loaded by ui/planScreen.js only when the screen is needed; the markup is in
+   templates/subscribe.js. Only transform and opacity move.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+#subscribe-screen {
+    --plan-ink: #46301d;
+    --plan-ink-soft: #6b4d2f;
+    --plan-gilt: 0 0 0 2px #f7dd98, 0 0 0 3px #b98328;
+    --plan-paper: radial-gradient(120% 90% at 30% 0%, #fffdf5 0%, #fdf5e0 46%, #f4e4c0 100%);
+    --plan-lift: 0 1px 1px #1d4683, 0 0 8px #1d4683e6, 0 0 18px #1d4683a6;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    overflow: hidden auto;
+    background: #86ab62;
+    color: var(--plan-ink);
+    font-family: var(--gcq-font-body);
+    scrollbar-width: thin;
+    scrollbar-color: #c79a55 transparent;
+}
+#subscribe-screen.hidden, #subscribe-screen .hidden { display: none; }
+:where(#subscribe-screen) :where(h1, h2, h3, p, ul) { margin: 0; padding: 0; list-style: none; }
+#subscribe-screen :is(button, summary):focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 7px #17467f; }
+
+/* ── The valley: it stays while the page scrolls over it ─────── */
+.plan-scene { position: sticky; top: 0; height: 100vh; height: 100dvh; margin-bottom: -100vh; margin-bottom: -100dvh; overflow: hidden; }
+.plan-realm { position: absolute; left: 0; bottom: 0; width: 100%; height: 88%; max-width: none; object-fit: cover; object-position: 50% 0; }
+#subscribe-screen[data-plan-mode="paused"] .plan-scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#1b2358a6, #2c2a6b80 60%, #1a2a3f99); }
+
+.plan-page { position: relative; width: min(84rem, 100%); margin: 0 auto; padding: 0.8rem 1.4rem 2.5rem; }
+
+/* ── Name of the school, Sign out ────────────────────────────── */
+.plan-head { display: flex; align-items: center; gap: 0.6rem; min-height: 2.9rem; }
+.plan-head .hv-charm { width: 2.7rem; height: 2.7rem; }
+.plan-head__names { min-width: 0; color: #fff; text-shadow: var(--plan-lift); }
+#subscribe-school-name { display: -webkit-box; overflow: hidden; font: 400 1.1rem/1.15 var(--gcq-font-title); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.plan-head__brand { font: 600 0.85rem/1.2 var(--gcq-font-display); }
+.plan-signout {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex: none;
+    min-height: 2.75rem;
+    margin-left: auto;
+    padding: 0 1.1rem 0 0.8rem;
+    border-radius: 99px;
+    color: #fff8ea;
+    background: linear-gradient(#96603a, #6d3f20);
+    box-shadow: inset 0 1px 0 #ffffff4d, inset 0 -5px 8px -5px #2f1608cc, var(--plan-gilt), 0 8px 14px -8px #1c0e05b3;
+    font: 600 0.95rem/1 var(--gcq-font-display);
+    text-shadow: 0 1px 1px #2f1608;
+}
+.plan-signout svg { width: 1.3rem; height: 1.3rem; }
+
+/* ── The line across the sky ─────────────────────────────────── */
+.plan-title { padding: 0 1rem; color: #fff; text-align: center; text-shadow: var(--plan-lift); }
+#subscribe-eyebrow { font: 600 1rem/1.2 var(--gcq-font-display); color: #fff3bf; }
+#subscribe-headline { margin: 0.1rem 0 0.2rem; font: 400 clamp(1.7rem, 3.3vw, 2.8rem)/1.08 var(--gcq-font-title); text-wrap: balance; }
+#subscribe-lead { max-width: 46rem; margin: 0 auto; font: 600 clamp(0.98rem, 1.25vw, 1.12rem)/1.35 var(--gcq-font-display); text-wrap: balance; }
+
+/* ── Yearly / Monthly ────────────────────────────────────────── */
+.plan-switch {
+    position: relative;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: min(23rem, 100%);
+    margin: 0.7rem auto 0;
+    padding: 0.25rem;
+    border-radius: 99px;
+    scroll-margin-top: 1rem;
+    background: linear-gradient(#ecd9ac, #fdf5e0);
+    box-shadow: inset 0 2px 4px #8a5d2459, var(--plan-gilt), 0 8px 16px -8px #1c0e0599;
+}
+.plan-switch::before {
+    content: '';
+    position: absolute;
+    inset: 0.25rem 50% 0.25rem 0.25rem;
+    border-radius: 99px;
+    background: linear-gradient(#4fb584, #1f7a52 60%, #17633f);
+    box-shadow: inset 0 1px 0 #ffffff80, inset 0 -4px 6px -4px #06301ccc, 0 2px 5px #17462f80;
+    transition: transform 0.35s var(--gcq-ease-spring);
+}
+.plan-switch[data-interval="month"]::before { transform: translateX(100%); }
+.plan-switch button { position: relative; min-height: 2.6rem; border-radius: 99px; color: #5a3c1e; font: 600 1.02rem/1.1 var(--gcq-font-display); transition: color 0.2s ease; }
+.plan-switch button span { margin-left: 0.2rem; font-size: 0.85rem; }
+.plan-switch button[aria-pressed="true"] { color: #fff; text-shadow: 0 1px 1px #0b3b23; }
+
+/* ── The street ──────────────────────────────────────────────── */
+.plan-street { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1.5rem; margin-top: 0.4rem; }
+.plan-lot { --tier-lit: #63b3e0; --tier: #2374ab; --tier-deep: #124a73; display: flex; flex-direction: column; }
+.plan-lot--pro { --tier-lit: #a57fe6; --tier: #6c42b8; --tier-deep: #40227a; }
+.plan-lot--elite { --tier-lit: #ec7087; --tier: #b8304f; --tier-deep: #761730; }
+.plan-house { --rise: clamp(7.4rem, 22vh, 14rem); position: relative; display: flex; align-items: flex-end; justify-content: center; height: var(--rise); }
+.plan-house > * { position: relative; }
+/* Each building stands on its own small hill behind the board. */
+.plan-house::before {
+    content: '';
+    position: absolute;
+    inset: auto 3% -4.2rem;
+    height: 6.4rem;
+    border-radius: 50%;
+    background: radial-gradient(38% 26% at 50% 21%, #1d3a1080, transparent), radial-gradient(75% 90% at 38% 0%, #b9d978, #7fb04a 48%, #4d7f31 85%);
+    box-shadow: inset 0 2px 3px #e4f4a999;
+}
+[data-plan-ground="snow"] .plan-house::before { background: radial-gradient(38% 26% at 50% 21%, #5b78a880, transparent), radial-gradient(75% 90% at 38% 0%, #fff, #e6eefb 48%, #b3c6e6 85%); box-shadow: inset 0 2px 3px #fff; }
+#subscribe-screen[data-story-light="golden"] .plan-house::before { filter: sepia(0.35) saturate(1.3) brightness(0.9); }
+#subscribe-screen[data-story-light="night"] .plan-house::before { filter: brightness(0.5) saturate(0.8) hue-rotate(12deg); }
+.plan-house img { position: relative; z-index: 1; width: auto; max-width: none; height: 100%; margin-bottom: 0.75rem; transform-origin: 50% 100%; user-select: none; transition: transform 0.45s var(--gcq-ease-spring); }
+.plan-lot--starter .plan-house img { height: 82%; }
+.plan-lot--pro .plan-house img { height: 92%; }
+.plan-lot--elite .plan-house img { height: 108%; }
+.plan-scene, .plan-house { user-select: none; }
+#subscribe-screen[data-story-light="golden"] .plan-house img { filter: sepia(0.28) saturate(1.25) brightness(0.96); }
+#subscribe-screen[data-story-light="night"] .plan-house img { filter: brightness(0.62) saturate(0.85) hue-rotate(8deg); }
+
+.plan-board {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 1.5rem 1.2rem 1.1rem;
+    border-radius: 1.3rem;
+    background: var(--plan-paper);
+    box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #dfc590, inset 0 -14px 22px -18px #a9762c99, var(--plan-gilt), 0 18px 26px -16px #14220ecc;
+}
+.plan-name {
+    position: absolute;
+    left: 50%;
+    top: -1.15rem;
+    min-width: 8.5rem;
+    padding: 0.3rem 1.5rem 0.42rem;
+    border-radius: 0.8rem;
+    color: #fff;
+    background: radial-gradient(90% 100% at 50% -10%, var(--tier-lit), transparent 75%), linear-gradient(var(--tier), var(--tier-deep));
+    box-shadow: inset 0 1px 0 #ffffff80, inset 0 -5px 8px -5px #0008, var(--plan-gilt), 0 6px 10px -5px #1c0e05b3;
+    font: 400 1.32rem/1.2 var(--gcq-font-title);
+    text-align: center;
+    text-shadow: 0 1px 2px #0009;
+    transform: translateX(-50%);
+}
+.plan-popular {
+    position: absolute;
+    right: 0.7rem;
+    top: -2.1rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.24rem 0.7rem 0.28rem 0.5rem;
+    border-radius: 99px;
+    color: #5b3208;
+    background: linear-gradient(#fff0b8, #f6c95a 60%, #e5a83a);
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #a8752a, 0 5px 9px -4px #1c0e05b3;
+    font: 600 0.88rem/1.2 var(--gcq-font-display);
+}
+.plan-popular svg { width: 0.95rem; height: 0.95rem; color: #b0620f; }
+.plan-tagline { min-height: 2.7em; font: 500 0.95rem/1.35 var(--gcq-font-display); color: var(--plan-ink-soft); text-align: center; text-wrap: balance; }
+.plan-price { margin-top: 0.35rem; text-align: center; animation: plan-price-in 0.35s var(--gcq-ease-out) both; }
+.plan-price__line { font: 600 1rem/1.1 var(--gcq-font-display); color: var(--plan-ink-soft); }
+.plan-price__amount { font: 400 2.55rem/1 var(--gcq-font-title); color: var(--tier-deep); }
+.plan-price__note { margin: 0.15rem 0 0.4rem; font: 600 0.92rem/1.3 var(--gcq-font-display); color: #17633f; }
+@keyframes plan-price-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.plan-choose {
+    --tier-lit: #ffd98a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 3rem;
+    margin: 0.2rem 0 0.75rem;
+    padding: 0.3rem 1rem 0.45rem;
+    border-radius: 0.95rem;
+    color: #fff;
+    background: linear-gradient(#ffffff47, transparent 48%), linear-gradient(var(--tier), var(--tier-deep));
+    box-shadow: inset 0 1px 0 #ffffff8c, inset 0 -7px 10px -7px #000a, var(--plan-gilt), 0 9px 14px -9px #1c0e05cc;
+    font: 400 1.18rem/1.15 var(--gcq-font-title);
+    text-shadow: 0 1px 2px #0009;
+    transition: transform 0.15s ease, opacity 0.2s ease;
+}
+.plan-choose:active:not(:disabled) { transform: translateY(2px); }
+.plan-choose:disabled:not([aria-busy="true"]) { opacity: 0.5; }
+.plan-choose[aria-busy="true"] { font-size: 1.05rem; cursor: progress; }
+
+.plan-features { display: grid; padding-top: 0.15rem; gap: 0.42rem; font-size: 0.92rem; line-height: 1.35; }
+.plan-features li { display: grid; grid-template-columns: 1.15rem 1fr; gap: 0.5rem; }
+.plan-features .plan-features__lead { display: block; font: 600 0.98rem/1.3 var(--gcq-font-display); color: var(--tier-deep); }
+.plan-tick { width: 1.15rem; height: 1.15rem; margin-top: 0.08rem; }
+.plan-tick circle { fill: var(--tier); }
+.plan-tick path { fill: none; stroke: #fff; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (hover: hover) {
+    .plan-lot:hover .plan-house img { transform: scale(1.05); }
+    .plan-choose:hover:not(:disabled), .plan-signout:hover { transform: translateY(-1px); }
+}
+
+/* ── Messages ────────────────────────────────────────────────── */
+.plan-status { position: relative; z-index: 3; width: fit-content; max-width: 44rem; margin: 0.8rem auto 0; padding: 0.6rem 1.3rem 0.65rem; border-radius: 1rem; scroll-margin: 1rem; color: #7c1428; background: linear-gradient(#fffafa, #fde3e3); box-shadow: 0 0 0 2px #e7a0a8, 0 10px 16px -10px #1c0e05cc; font: 600 1rem/1.35 var(--gcq-font-display); text-align: center; }
+.plan-hint, .plan-small { width: fit-content; margin: 1.1rem auto 0; padding: 0.35rem 1.1rem 0.4rem; border-radius: 99px; color: var(--plan-ink); background: #fdf5e0eb; font: 500 0.95rem/1.35 var(--gcq-font-display); text-align: center; text-wrap: balance; }
+
+/* ── The open book: what the school gets, what is promised ───── */
+.plan-book {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 1.8rem auto 0;
+    border-radius: 0.7rem;
+    background: linear-gradient(90deg, transparent 44%, #7a4d1a4d 49.7%, #5a35124d 50%, #7a4d1a40 50.3%, transparent 56%), var(--plan-paper);
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #d6b87c, 0 5px 0 -1px #efdcb0, 0 6px 0 -1px #c9a566, 0 10px 0 -2px #efdcb0, 0 0 0 9px #7b2333, 0 0 0 10.5px #d7a748, 0 26px 30px -12px #14220ecc;
+}
+.plan-leaf { display: grid; align-content: space-evenly; gap: 1rem; }
+.plan-leaf { padding: 1.6rem 2.2rem; }
+.plan-leaf li { display: grid; grid-template-columns: 3.4rem 1fr; align-items: center; gap: 1rem; }
+.plan-leaf .hv-charm { width: 3.4rem; height: 3.4rem; }
+.plan-leaf:first-child li { grid-template-columns: 4.4rem 1fr; }
+.plan-leaf:first-child .hv-charm { width: 4.4rem; height: 4.4rem; }
+.plan-leaf h3 { font: 400 1.14rem/1.25 var(--gcq-font-title); color: #6a1f30; }
+.plan-leaf p { margin-top: 0.15rem; font-size: 0.98rem; line-height: 1.45; color: var(--plan-ink); }
+
+/* ── Questions ───────────────────────────────────────────────── */
+.plan-faq { width: min(50rem, 100%); margin: 2.4rem auto 0; padding: 1.1rem 1.6rem 0.8rem; border-radius: 1.3rem; background: var(--plan-paper); box-shadow: inset 0 0 0 1px #dfc590, var(--plan-gilt), 0 18px 26px -16px #14220ecc; }
+.plan-faq h2 { font: 400 1.5rem/1.2 var(--gcq-font-title); color: #6a1f30; text-align: center; }
+.plan-faq details + details { border-top: 1px solid #dcc18a; }
+.plan-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3rem; border-radius: 0.5rem; cursor: pointer; font: 600 1.05rem/1.3 var(--gcq-font-display); list-style: none; }
+.plan-faq summary::-webkit-details-marker { display: none; }
+.plan-chevron { flex: none; width: 1.3rem; height: 1.3rem; fill: none; stroke: #a8752a; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.25s ease; }
+.plan-faq details[open] .plan-chevron { transform: rotate(180deg); }
+.plan-faq details p { padding: 0 2rem 0.9rem 0; font-size: 1rem; line-height: 1.5; }
+
+/* ── The closing part ────────────────────────────────────────── */
+.plan-close {
+    --tier: #d99a2b;
+    --tier-deep: #9a5f10;
+    display: grid;
+    grid-template-columns: 6rem 1fr auto;
+    align-items: center;
+    gap: 1.3rem;
+    width: min(62rem, 100%);
+    margin: 2.2rem auto 0;
+    padding: 1.2rem 1.8rem;
+    border-radius: 1.5rem;
+    color: #fffaf0;
+    background: radial-gradient(60% 130% at 10% 40%, #b98af0b3, transparent 70%), linear-gradient(#7a43b8, #57298f 60%, #421d72);
+    box-shadow: inset 0 1px 0 #ffffff4d, inset 0 -18px 26px -18px #1c0638e6, var(--plan-gilt), 0 20px 28px -16px #14220ee6;
+}
+.plan-close h2 { font: 400 clamp(1.35rem, 2.2vw, 1.8rem)/1.2 var(--gcq-font-title); text-shadow: 0 1px 2px #1c0638; text-wrap: balance; }
+.plan-close p { margin-top: 0.25rem; font: 500 1.02rem/1.4 var(--gcq-font-display); }
+.plan-close .plan-choose { width: auto; min-width: 13rem; margin: 0; }
+.plan-close__lumi { animation: plan-float 3.4s ease-in-out infinite alternate; }
+.plan-page .lumi { display: block; width: 100%; height: auto; }
+.plan-page .lumi__cheer { opacity: 0; }
+@keyframes plan-float { from { transform: translateY(4px) rotate(-3deg); } to { transform: translateY(-5px) rotate(3deg); } }
+
+/* ── Paused: a quiet evening, no prices ──────────────────────── */
+#subscribe-screen[data-plan-mode="paused"] .plan-title { margin-top: clamp(1rem, 9vh, 6rem); }
+#subscribe-screen[data-plan-mode="paused"] #subscribe-eyebrow { font: 400 clamp(1.8rem, 4vw, 2.8rem)/1.15 var(--gcq-font-title); }
+#subscribe-screen[lang="el"] #subscribe-eyebrow { font-family: 'Fredoka', 'M PLUS Rounded 1c', 'Open Sans', system-ui, sans-serif; font-weight: 700; }
+.plan-paused { position: relative; width: min(36rem, 100%); margin: 5.4rem auto 0; padding: 4.4rem 2rem 2rem; border-radius: 1.5rem; background: var(--plan-paper); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #dfc590, var(--plan-gilt), 0 24px 34px -16px #0a1030e6; text-align: center; }
+.plan-paused__lumi { position: absolute; left: 50%; top: -4.1rem; width: 8rem; margin-left: -4rem; }
+.plan-paused__lumi::before { content: ''; position: absolute; inset: -45%; border-radius: 50%; background: radial-gradient(closest-side, #ffedb0b3, #ffd97040 50%, transparent); }
+.plan-paused__lumi .lumi { position: relative; transform: rotate(-8deg); }
+.plan-paused__lumi .lumi__eyes { animation: none; transform: scaleY(0.13); transform-box: fill-box; transform-origin: 50% 60%; }
+#subscribe-paused-text { font: 500 1.15rem/1.55 var(--gcq-font-display); text-wrap: pretty; }
+
+/* ── Arriving: the houses rise, the boards follow ────────────── */
+.plan-house img { animation: plan-rise 0.7s var(--gcq-ease-spring) calc(0.15s + var(--i, 0) * 0.12s) backwards; }
+.plan-board { animation: plan-board-in 0.5s var(--gcq-ease-out) calc(0.05s + var(--i, 0) * 0.12s) backwards; }
+.plan-lot:nth-child(2) { --i: 1; }
+.plan-lot:nth-child(3) { --i: 2; }
+@keyframes plan-rise { from { opacity: 0; transform: translateY(45%) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes plan-board-in { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+
+/* ── Sizes ───────────────────────────────────────────────────── */
+@media (min-width: 1024px) {
+    /* The headline shares the first row with the school and Sign out. */
+    .plan-head { margin-bottom: -2.9rem; }
+    .plan-head__names { max-width: clamp(10rem, 17vw, 17rem); }
+    .plan-title { padding: 0 clamp(13.5rem, 21vw, 20rem); }
+    #subscribe-lead { max-width: none; }
+}
+@media (max-width: 1023px) {
+    .plan-street { gap: 0 1rem; }
+    .plan-board { padding-inline: 0.9rem; }
+    .plan-popular { right: auto; left: 50%; top: 1.4rem; white-space: nowrap; transform: translateX(-50%); }
+    .plan-lot--pro .plan-board { padding-top: 3.3rem; }
+    .plan-lot:not(.plan-lot--pro) .plan-board { padding-top: 3.3rem; }
+    .plan-price__line { font-size: 0.9rem; }
+    .plan-price__amount { font-size: 2.2rem; }
+}
+@media (max-width: 767px) {
+    .plan-page { padding-inline: 1rem; }
+    .plan-title { margin-top: 0.5rem; padding: 0; }
+    .plan-realm { height: 82%; object-position: 42% 0; }
+    .plan-street { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+    .plan-house { --rise: 9.5rem; }
+    .plan-board, .plan-lot:not(.plan-lot--pro) .plan-board, .plan-lot--pro .plan-board { padding: 1.7rem 1.2rem 1.2rem; }
+    .plan-popular { left: auto; right: 0.7rem; top: -2.3rem; transform: none; }
+    .plan-tagline { min-height: 0; }
+    .plan-features { font-size: 1rem; }
+    .plan-book { grid-template-columns: 1fr; margin-inline: 0.6rem; background: var(--plan-paper); }
+    .plan-leaf { padding: 1.3rem 1.1rem; }
+    .plan-leaf + .plan-leaf { border-top: 1px solid #dcc18a; }
+    .plan-faq { padding-inline: 1.1rem; }
+    .plan-close { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+    .plan-close__lumi { width: 5.5rem; }
+    .plan-close .plan-choose { width: 100%; }
+    :is(.plan-hint, .plan-small) { border-radius: 1rem; }
+}
+.gcq-perf-low .plan-close__lumi { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+    .plan-page *, .plan-switch::before, .plan-close__lumi { animation: none !important; transition: none !important; }
+}

@@ -18,7 +18,7 @@ import { canUseFeature } from '../../utils/subscription.js';
 import { getTodayDateString, getSeasonalShopPriceMeta, normalizeToDateString, getLocalIsoDateString } from '../../utils.js';
 import { handleMarkAbsent } from './log.js';
 import { bumpScholarPaperVersion } from './scholarPaperVersion.js';
-import { playSound } from '../../audio.js';
+import { playFamiliarSound, playSound } from '../../audio.js';
 import { reconcileFamiliarLifecycle } from '../../features/familiars.js';
 import { classUsesDictations, classUsesTests, createAssessmentScorePayload, getNormalizedPercentForScore, qualifiesForHighScore } from '../../features/assessmentConfig.js';
 import { withSchoolYear, isGameplaySeasonLiveFromAppState } from '../../utils/schoolYear.js';
@@ -455,7 +455,7 @@ export async function handleBuyItem(studentId, itemId) {
     const isLegendary = itemId.startsWith('leg_');
     let item;
     let pathfinderUsedThisMonth = () => false;
-    let legendaryArtSvg = () => '';
+    let legendaryArtLive = () => '';
 
     if (isLegendary) {
         const [powerUps, art] = await Promise.all([
@@ -464,7 +464,7 @@ export async function handleBuyItem(studentId, itemId) {
         ]);
         item = powerUps.LEGENDARY_ARTIFACTS.find(i => i.id === itemId);
         pathfinderUsedThisMonth = powerUps.pathfinderUsedThisMonth;
-        legendaryArtSvg = art.legendaryArtSvg;
+        legendaryArtLive = art.legendaryArtLive;
     } else {
         item = state.get('currentShopItems').find(i => i.id === itemId);
     }
@@ -659,7 +659,7 @@ export async function handleBuyItem(studentId, itemId) {
             itemDescription: isLegendary
                 ? (item.description || 'A rare artifact for your collection!')
                 : `${item.description || ''} ${boughtSetLine}`.trim(),
-            itemVisualHtml: (isLegendary && legendaryArtSvg(item.id, { className: 'lg-art lg-art--parcel' })) || (item.icon ? item.icon : (item.image ? `<img src="${item.image}" class="w-16 h-16 object-contain mx-auto">` : '🎁')),
+            itemVisualHtml: (isLegendary && legendaryArtLive(item.id, { className: 'lg-live lg-live--parcel' })) || (item.icon ? item.icon : (item.image ? `<img src="${item.image}" class="w-16 h-16 object-contain mx-auto">` : '🎁')),
             finalPrice: appliedFinalPrice,
             basePrice: item.price,
             newGoldBalance,
@@ -924,6 +924,8 @@ export async function handleBuyFamiliarEgg(studentId, typeId) {
         });
 
         playSound('cash');
+        // The coins, then the egg settling in its new nest.
+        setTimeout(() => playFamiliarSound('egg_new', { late: 1200 }), 280);
         animateShopGoldChange(newGoldBalance);
         emitShopPurchaseEvent('gcq:shop-purchase', {
             studentId,

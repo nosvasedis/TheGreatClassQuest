@@ -226,6 +226,7 @@ export function getCurrentDayPart(nowTime = Date.now()) {
 }
 
 let lastSkyLightMinute = -1;
+let lastSkyLightNight = null;
 
 export function updateDateTime() {
     const now = new Date();
@@ -241,7 +242,15 @@ export function updateDateTime() {
     // One shared rule: it is night after sunset or before sunrise.
     const isNight = isNightTime(nowTime, sunrise, sunset);
 
-    // 2. Apply Global Classes IMMEDIATELY
+    // 2. The sky first, then the classes, in the same tick: the header's pills, the clouds, the
+    // land and the sky all turn on one second (styles/nightfall.css blends them). The light moves
+    // once a minute, and at once when the sun sets or rises in the middle of one.
+    const minute = Math.floor(nowTime / 60000);
+    if (minute !== lastSkyLightMinute || isNight !== lastSkyLightNight) {
+        lastSkyLightMinute = minute;
+        lastSkyLightNight = isNight;
+        refreshSkyLight({ now: nowTime, sunrise, sunset });
+    }
     document.querySelectorAll('header.gcq-sky-header').forEach((el) => el.classList.toggle('header-night', isNight));
     if (isNight) {
         document.body.classList.add('night-mode');
@@ -253,13 +262,6 @@ export function updateDateTime() {
         if (wallScreen) wallScreen.classList.remove('is-night');
     }
     syncAwardSkyWeather(header);
-
-    // Sky light (dawn, golden hour, twilight, night) moves once a minute.
-    const minute = Math.floor(nowTime / 60000);
-    if (minute !== lastSkyLightMinute) {
-        lastSkyLightMinute = minute;
-        refreshSkyLight({ now: nowTime, sunrise, sunset });
-    }
 
     // Date words and clock digits are painted as glyphs, so a turning minute or hour
     // fades only the digits that changed (ui/headerClock.js). Teacher + School Office.

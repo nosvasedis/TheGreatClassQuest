@@ -1,20 +1,22 @@
 // templates/app/tabs/scroll.js
 // Scholar's Scroll: the scholar's study. Board, shelf (class results), desk (tests and makeups), Honour Roll.
-import { questHeaderHtml } from '../../../ui/tabs/questHeader.mjs';
-import { STUDY_CREST, SHELF_LEFT, SHELF_RIGHT, owlSvg } from '../../../features/scholarStudyArt.mjs';
+import { headerCharm, headerPlateHtml, questHeaderHtml } from '../../../ui/tabs/questHeader.mjs';
+import { SHELF_LEFT, SHELF_RIGHT, owlSvg } from '../../../features/scholarStudyArt.mjs';
 
 const header = questHeaderHtml({
     theme: 'study',
+    tab: 'scholars-scroll-tab',
     title: "Scholar's Scroll",
     kicker: 'Tests, dictations and proud results',
-    crest: STUDY_CREST,
-    when: `<div class="ss-head__class" id="scroll-head-class" aria-live="polite">
-                <span class="ss-head__logo" data-ss-head="logo" aria-hidden="true">📜</span>
-                <span class="qh__copy"><span class="qh__value" data-ss-head="name">No class yet</span><span class="qh__label" data-ss-head="note">Choose one above</span></span>
-            </div>`,
-    who: `<button type="button" class="qh__quiet bubbly-button" data-ss-action="history" title="Browse every logged test and dictation" disabled><i class="fas fa-book-open" aria-hidden="true"></i><span>History</span></button>
-            <button type="button" class="qh__pick ss-head__log bubbly-button" data-ss-action="log-trial" disabled>
-                <span class="qh__league" aria-hidden="true"><i class="fas fa-feather-pointed"></i></span><span>Log New Trial</span>
+    when: headerPlateHtml({
+        attrs: ' id="scroll-head-class" aria-live="polite"',
+        art: '<span class="qh__seat" data-ss-head="logo" aria-hidden="true">📜</span>',
+        label: '<span class="qh__label" data-ss-head="note">Choose one above</span>',
+        value: '<span class="qh__value" data-ss-head="name">No class yet</span>'
+    }),
+    who: `<button type="button" class="qh__quiet bubbly-button" data-ss-action="history" title="Browse every logged test and dictation" disabled>${headerCharm('book')}<span>History</span></button>
+            <button type="button" class="qh__pick bubbly-button" data-ss-action="log-trial" disabled>
+                <span class="qh__league" aria-hidden="true">${headerCharm('quill')}</span><span class="qh__word">Log New Trial</span>
             </button>`
 });
 

@@ -5,6 +5,7 @@
 // behind a splash: the month is drawn at once from what the app already knows.
 // Styles for the whole tab: styles/quest_almanac.css.
 import '../../styles/month_scene.css';
+import '../../styles/quest_header.css';
 import '../../styles/quest_almanac.css';
 import { monthSceneHtml, SCENE_DRIFT } from '../../features/calendarScene.mjs';
 import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';

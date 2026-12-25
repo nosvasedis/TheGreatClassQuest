@@ -1,8 +1,30 @@
 // templates/app/tabs/log.js
+import { headerCharm, headerPlateHtml, questHeaderHtml } from '../../../ui/tabs/questHeader.mjs';
+
+// Which class's diary this is, and how far its month has come (ui/tabs/log.js#paintDiaryHead).
+const header = questHeaderHtml({
+    theme: 'diary',
+    tab: 'adventure-log-tab',
+    title: 'Adventure Log',
+    kicker: '<span id="adventure-log-tagline">Every lesson, a page of its own</span>',
+    when: headerPlateHtml({
+        art: '<span class="qh__seat" id="diary-head-logo" aria-hidden="true">📖</span>',
+        label: '<span class="qh__label">The diary of</span>',
+        value: '<span class="qh__value" id="diary-head-class">No class yet</span>'
+    }),
+    who: headerPlateHtml({
+        attrs: ' id="diary-head-month" aria-live="polite"',
+        art: `<span class="qh__seat" aria-hidden="true">${headerCharm('book')}</span>`,
+        label: '<span class="qh__label" id="diary-head-month-name">This month</span>',
+        value: '<span class="qh__value" id="diary-head-pages">No pages yet</span>'
+    })
+});
 
 export const logTabHTML = `
             <div id="adventure-log-tab" class="app-tab hidden">
                 <div class="al-room">
+                    ${header}
+
                     <!-- ═══════════════════════════════════════════════════════════════
                          THE OPEN BOOK (styles/diary_book.css): month tabs on the edge of the pages,
                          the month and its trail on the left page, today on the right page.
@@ -21,10 +43,6 @@ export const logTabHTML = `
                             <span class="al-cover__corner al-cover__corner--br" aria-hidden="true"></span>
                             <div class="al-desk-page">
                                 <div class="al-side al-side--month">
-                                    <header class="al-title">
-                                        <h2 class="font-title al-title__name">Adventure Log</h2>
-                                        <p class="al-title__tagline" id="adventure-log-tagline">A visual diary of your class's epic journey!</p>
-                                    </header>
                                     <div class="al-desk-month">
                                         <h3 id="adventure-log-month-name" class="al-desk-month-name">&nbsp;</h3>
                                         <div id="adventure-log-month-stats" class="al-desk-stats" aria-live="polite"></div>

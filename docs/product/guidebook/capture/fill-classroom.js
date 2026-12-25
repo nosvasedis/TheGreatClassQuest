@@ -10,7 +10,7 @@ import { monthSprigSvg } from '../../../../features/questArt/mapTitle.mjs';
 import { trophyRoomModalsHTML } from '../../../../templates/modals/trophyRoom.js';
 import '../../../../styles/satchel.css';
 import { renderTrophyRosterHtml, renderTrophySatchelHtml } from '../../../../ui/modals/trophyRoomView.js';
-import { buildProdigyNavHtml, buildProdigyShrinesHtml, buildProdigyYearHtml } from '../../../../ui/modals/prodigyHallView.js';
+import { prodigyBayHtml, prodigyYearHtml } from '../../../../ui/modals/prodigyHallView.js';
 import { buildTrophySatchel, buildActiveEffects } from '../../../../features/trophyRoomCore.mjs';
 import { getGuildBadgeHtml, getGuildById, getGuildEmblemUrl } from '../../../../features/guilds.js';
 import { buildAwardCloudCardHtml, buildAwardSkySummaryHtml } from '../../../../features/awardCloudCard.mjs';
@@ -120,10 +120,10 @@ export function hideAwardStarsTab() {
 }
 
 const HC_SKILLS = {
-  Teamwork: { key: 'teamwork', icon: 'fa-users', name: 'Teamwork' },
-  Focus: { key: 'focus', icon: 'fa-brain', name: 'Focus' },
-  Respect: { key: 'respect', icon: 'fa-hands-helping', name: 'Respect' },
-  Creativity: { key: 'creativity', icon: 'fa-lightbulb', name: 'Creativity' }
+  Teamwork: { key: 'teamwork', name: 'Teamwork' },
+  Focus: { key: 'focus', name: 'Focus' },
+  Respect: { key: 'respect', name: 'Respect' },
+  Creativity: { key: 'creativity', name: 'Creativity' }
 };
 
 const HC_AVATAR_TINTS = ['bg-indigo-100 text-indigo-600', 'bg-rose-100 text-rose-600', 'bg-emerald-100 text-emerald-700', 'bg-amber-100 text-amber-700', 'bg-sky-100 text-sky-700'];
@@ -134,6 +134,8 @@ function hcAvatar(h, size) {
   return `<div data-student-id="${h.id}" class="${size} rounded-full ${tint} flex items-center justify-center font-bold text-lg border-4 border-white shadow-md enlargeable-avatar" ${aura}>${h.name.charAt(0)}</div>`;
 }
 
+const HC_CLASS_OF = { '🛡️': 'Guardian', '🔮': 'Sage', '⚔️': 'Paladin', '⚙️': 'Artificer', '📜': 'Scholar', '⚜️': 'Vanguard', '👟': 'Nomad', '💝': 'Patron' };
+
 function hcEntry(h, rank, showClass) {
   return {
     id: h.id,
@@ -141,13 +143,12 @@ function hcEntry(h, rank, showClass) {
     rank,
     score: h.stars,
     gold: h.gold,
-    heroIcon: h.icon,
     avatarHtml: hcAvatar(h, 'w-14 h-14 sm:w-16 sm:h-16'),
     avatarLargeHtml: hcAvatar(h, rank === 1 ? 'w-20 h-20 sm:w-24 sm:h-24' : 'w-16 h-16 sm:w-20 sm:h-20'),
     familiarHtml: h.familiar ? `<div class="familiar-chip hero-challenge-familiar-chip">${renderFamiliarSprite(h.familiar, 'small', h.id)}</div>` : '',
     guildBadgeHtml: `<span class="hcs-guild">${badge(h.guildId, 'w-6 h-6')}</span>`,
     guildName: getGuildById(h.guildId)?.name || '',
-    heroClass: { cls: h.cls || 'Hero', icon: h.icon, aura: h.titleColor, title: h.title, level: h.level || 2, maxLevel: 5 },
+    heroClass: { cls: h.cls || HC_CLASS_OF[h.icon], aura: h.titleColor, title: h.title, level: h.level || 2, maxLevel: 5 },
     roleBadgesHtml: renderHeroRoleBadgesHtml({ champion: h.champion, color: getGuildById(h.guildId)?.primary }),
     pillsHtml: renderHeroTraitsHtml({ prodigy: h.prodigy, weekStars: h.week || 0, streak: h.streak || 0, skill: HC_SKILLS[h.skill] }),
     accent: getGuildById(h.guildId)?.primary || '',
@@ -186,13 +187,13 @@ const HC_EARLIER = { maria: 17, alex: 18, nikos: 14, eleni: 7, sofia: 9, yannis:
 const HC_EARLIER_ORDER = ['alex', 'maria', 'nikos', 'sofia', 'eleni', 'dimitra', 'yannis'];
 
 function hcSections(view) {
-  const star = (n) => ({ icon: 'fa-star', tone: 'gold', value: String(n), label: 'stars in August' });
+  const star = (n) => ({ icon: 'star', tone: 'gold', value: String(n), label: 'stars in August' });
   if (view === 'league') {
     const all = HC_CLASSES.flatMap((c) => c.heroes.map((h) => ({ ...h, className: c.title, classLogo: c.logo })));
     all.sort((a, b) => b.stars - a.stars || a.name.localeCompare(b.name));
     return [{
       id: 'league:Junior', title: 'Junior League', logo: '', mine: false,
-      facts: [{ icon: 'fa-users', value: String(all.length), label: 'heroes' }, { icon: 'fa-flag', tone: 'sky', value: '2', label: 'classes' }, star(all.reduce((n, h) => n + h.stars, 0))],
+      facts: [{ icon: 'heroes', value: String(all.length), label: 'heroes' }, { icon: 'classes', tone: 'sky', value: '2', label: 'classes' }, star(all.reduce((n, h) => n + h.stars, 0))],
       entries: all.map((h, i) => hcEntry(h, i + 1, true))
     }];
   }
@@ -201,7 +202,7 @@ function hcSections(view) {
     let lastRank = 0;
     return {
       id: c.id, title: c.title, logo: c.logo, mine: c.mine,
-      facts: [{ icon: 'fa-users', value: String(heroes.length), label: 'heroes' }, star(heroes.reduce((n, h) => n + h.stars, 0))],
+      facts: [{ icon: 'heroes', value: String(heroes.length), label: 'heroes' }, star(heroes.reduce((n, h) => n + h.stars, 0))],
       entries: heroes.map((h, i) => {
         lastRank = i > 0 && heroes[i - 1].stars === h.stars && lastRank > 3 ? lastRank : i + 1;
         return hcEntry({ ...h, className: c.title, classLogo: c.logo }, lastRank, false);
@@ -420,34 +421,27 @@ export function showHallOfProdigies() {
   const maria = { id: 'maria', name: 'Maria', avatar: captureFace('🐼', '#bfdbfe') };
   const alex = { id: 'alex', name: 'Alex', avatar: captureFace('🦊', '#fde68a') };
   const eleni = { id: 'eleni', name: 'Eleni', avatar: captureFace('🐯', '#fed7aa') };
-  const nav = document.getElementById('prodigy-nav-container');
-  if (nav) nav.innerHTML = buildProdigyNavHtml({ monthName: 'July 2026', canGoBack: true, canGoForward: false });
-  const content = document.getElementById('prodigy-content');
-  if (content) {
-    content.innerHTML = buildProdigyShrinesHtml({
-      monthName: 'July 2026',
-      winners: [{ ...maria, monthlyStars: 48, stats: { count3: 6, uniqueReasons: 5, academicAvg: 92 } }],
-      crownsById: { maria: 3 },
-      inventoryById: { maria: [{ name: 'Kindness Locket', icon: '💗' }, { name: 'Map of Stars', icon: '🗺️' }, { name: 'Owl Quill', icon: '🪶' }, { name: 'Crystal Orb', icon: '🔮' }] },
-    });
-  }
-  const year = document.getElementById('prodigy-year-strip');
-  if (year) {
-    const winnersByMonth = [alex, maria, eleni, maria, null, alex, eleni, [alex, eleni], maria, eleni, maria];
-    const months = ['Sep 2025', 'Oct 2025', 'Nov 2025', 'Dec 2025', 'Jan 2026', 'Feb 2026', 'Mar 2026', 'Apr 2026', 'May 2026', 'Jun 2026', 'Jul 2026', 'Aug 2026'];
-    year.innerHTML = buildProdigyYearHtml(months.map((label, i) => {
-      const won = winnersByMonth[i];
-      const winners = !won ? [] : (Array.isArray(won) ? won : [won]);
-      return {
-        key: `m${i}`,
-        short: label.slice(0, 3),
-        label,
-        state: i === 11 ? 'live' : (winners.length ? 'crowned' : 'empty'),
-        isCurrent: i === 10,
-        winners,
-      };
-    }));
-  }
+  modal.classList.add('is-ready');
+  document.getElementById('prodigy-class').textContent = 'Junior B Owls';
+  const winnersByMonth = [[alex], [maria], [eleni], [maria], [], [alex], [eleni], [alex, eleni], [maria]];
+  const names = ['September', 'October', 'November', 'December', 'January', 'February', 'March', 'April', 'May', 'June'];
+  const months = names.map((name, i) => ({
+    key: `m${i}`, month: (8 + i) % 12, name, short: name.slice(0, 3), label: `${name} ${i < 4 ? 2025 : 2026}`,
+    state: i === 9 ? 'live' : (winnersByMonth[i].length ? 'crowned' : 'empty'), winners: winnersByMonth[i] || [],
+  }));
+  const winner = { ...maria, stars: 48, stats: { count3: 6, uniqueReasons: 5, academicAvg: 92 } };
+  const logs = [['teamwork', 14], ['creativity', 12], ['respect', 10], ['focus', 8], ['quiz_of_the_week', 4]]
+    .map(([reason, stars]) => ({ studentId: 'maria', reason, stars }));
+  const crowns = months.filter((m) => m.winners.includes(maria)).map((m) => ({ name: m.name, isHere: m.key === 'm8' }));
+  document.getElementById('prodigy-content').innerHTML = prodigyBayHtml({
+    month: months[8], variant: 'crowned', light: 'day', winners: [winner], ranked: [winner], logs, trialsKnown: true, growth: false,
+    crownsById: new Map([['maria', crowns]]),
+    inventoryById: new Map([['maria', [{ id: 'leg_quill', name: "Archivist's Quill" }, { name: 'Map of Stars', icon: '🗺️' }, { name: 'Crystal Orb', icon: '🔮' }]]]),
+  });
+  document.getElementById('prodigy-year-strip').innerHTML = prodigyYearHtml(months, { currentKey: 'm8' });
+  const back = document.getElementById('prodigy-prev-btn');
+  back.setAttribute('aria-disabled', 'false');
+  back.querySelector('span').textContent = 'Apr';
 }
 
 export function hideHallOfProdigies() {

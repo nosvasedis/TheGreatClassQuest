@@ -22,6 +22,8 @@ Each class opens on a **podium**: a wide theatre stage in front of a night arena
 
 Each hero can show: avatar, name, stars, Gold, **Familiar** (Elite), guild emblem, Hero Path title, a coloured **aura** from Hero Path level 3, **Reigning Prodigy** crown from last month, and **Guild Champion** / top-hero marks when those titles apply.
 
+The **class badge** at the top left of a portrait shows how far the hero has walked the Hero Path: bronze, silver, gold with laurel, then a silk ribbon and a jewel, and wings with a crown when the path is finished. A Legend has the sun behind the badge. Shorter paths climb the same steps faster. Point at the badge to read the rank in words.
+
 **Rank changes come alive.** The board remembers what this device last showed. When you come back after awarding stars (or stars arrive while the tab is open), the board first opens the way you last saw it. A banner says what happened since your last look, stars count up where each hero stands, and then everyone travels to their new place in full view. Climbers flash gold, a new leader gets the crown, and small **▲ / ▼** and **+N** marks stay on each hero for the rest of the visit. With reduced motion switched on in the device, the marks appear without the motion.
 
 **Hall of Prodigies** (monthly archive) and **Satchels** (the Trophy Room, every hero's items) open from the board at the top. Both belong to the class picked in the header: with no class picked, or while you look at another league, they are dimmed and tell you what to choose.
@@ -41,6 +43,7 @@ Every hero’s satchel for the chosen class. The hero list on the left shows eac
 - **Hero Seals:** the seals this hero has pressed, newest first, with **Seal Book** to open the full book in their Scholar's Folio.
 - **Relics:** unused Legendary Artifacts, with copies stacked (×2). **Use** asks to confirm, then uses up one copy and applies the effect (see Mystic Market).
 - **Treasures:** kept for good, newest first: seasonal and Festival pieces, quiz prizes and Star-Embers from kept Ember Oaths. Each tile shows where it came from and when; tap one to look closer.
+- **A closer look:** tap any item, here or on the Hero Stage, and it flies up onto its own stage: the background of its picture spreads out and becomes the room it stands in. The paper beside it says what it is, whose it is, where it came from and how far its charm set is. For a relic it also says whether it can be used now, and if not, what it is waiting for (a running Bounty timer, a guild, next month). The gold **Use it** button appears only when it can work. The arrows, ← → or a swipe go through the rest of the satchel; Esc closes.
 
 On a phone the hero list becomes a strip across the top.
 
@@ -69,9 +72,9 @@ A seal is pressed a little after the star that earns it (so a star given by mist
 
 ### Hall of Prodigies
 
-A sunlit marble hall under a stained-glass rose window. Each **completed month** enshrines its **Prodigy of the Month**: the crown settles on a laurel medallion, the name is engraved on a gold-edged plaque with an honour (**Ancient Sage**, **Learned Hero** or **Heroic Spirit**, from that month's written work), and four tablets show the month's stars, **times crowned this year**, different praise reasons and awards of 3★ or more. The student's treasures from the Mystic Market sit underneath. The ranking is the same as the ceremony's, so when the top students truly match, each **Co-Prodigy** gets an arched niche of their own.
+A marble gallery high in the castle. Every **completed month** has its own arch, open on the land as it is in that month and hung with a garland of what grows then: pumpkins in October, snow and candles in December, poppies in May. The month's **Prodigy of the Month** looks out of a crowned gold frame in the middle. The story hangs beside it: why the crown went there, the month's stars, the awards of 3★ or more, the different reasons for praise, what the stars were for, an honour from that month's written work (**Ancient Sage**, **Learned Hero** or **Heroic Spirit**), the months this child was **crowned this year**, and the treasures in the Satchel. The honour stays away for older months whose written work the app no longer keeps open. The ranking is the same as the ceremony's, so when the top students truly match, each **Co-Prodigy** gets a frame of their own. Pre-Junior classes see the same hall without numbers.
 
-Change month with the arrows beside the month name, or tap a coin in **This year's crowns** along the bottom: a gold coin with the Prodigy's portrait for each crowned month, an empty coin for a month without a crown, and an hourglass for the month still being earned. Only **completed months** open: never the live month, and never last school year's months. The crown count is this year only; last year's Prodigies stay in last year's archive. You can open it from this tab or from Home.
+Walk to another month with the arrows on the columns, the arrow keys, or a swipe, or tap a little window in the row along the floor: it shows the whole school year, with the Prodigy's portrait in every crowned month, an empty window for a month without a crown, an hourglass for the month still being earned, and pale windows for the months to come. Only **completed months** open: never the live month, and never last school year's months. The crowns are this year's only; last year's Prodigies stay in last year's archive. If a month could not be read, it says so and offers **Try again**. You can open the hall from this tab or from Home.
 
 This is **not** the Hall of Heroes. Hall of Heroes (Adventure Log) counts **Hero of the Day** wins **this school year**.
 

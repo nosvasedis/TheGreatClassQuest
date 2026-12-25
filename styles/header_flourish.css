@@ -467,23 +467,7 @@ header.header-night .gcq-horizon::after { opacity: 0.18; }
 .gcq-swash__star.is-lumi-out,
 .m-header__star.is-lumi-out { opacity: 0; }
 
-/* ---------- Night / twilight / dark skies: parchment shifts smoothly to moonlit navy & champagne gold ---------- */
-html[data-wx-night="1"] .gcq-sky-header,
-html[data-wx-light="twilight"] .gcq-sky-header,
-header.header-night {
-    --gcq-hdr-ink: #f9f5ea;
-    --gcq-hdr-ink-soft: rgba(249, 245, 234, 0.78);
-    --gcq-hdr-pill-bg: linear-gradient(180deg, rgba(24, 39, 68, 0.78) 0%, rgba(14, 24, 46, 0.86) 100%);
-    --gcq-hdr-pill-border: rgba(245, 214, 138, 0.44);
-    --gcq-hdr-pill-shadow:
-        inset 0 1px 0 rgba(255, 244, 214, 0.22),
-        inset 0 -3px 8px rgba(4, 9, 22, 0.42),
-        0 7px 20px -6px rgba(4, 8, 22, 0.58);
-    --gcq-hdr-chip-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.06) 100%);
-    --gcq-hdr-chip-border: rgba(255, 240, 200, 0.2);
-    --gcq-hdr-chip-hover: rgba(255, 248, 224, 0.22);
-    --gcq-hdr-shadow-tone: #071022;
-}
+/* The night colours of these pills, and how they melt in with the sky: styles/nightfall.css */
 
 /* ---------- Header controls pill: warm ivory-parchment & brass heirloom tray ---------- */
 .gcq-header-pill {
@@ -501,13 +485,8 @@ header.header-night {
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 52%);
+    background: linear-gradient(180deg, var(--gcq-hdr-pill-sheen), transparent 52%);
     pointer-events: none;
-}
-html[data-wx-night="1"] .gcq-header-pill::before,
-html[data-wx-light="twilight"] .gcq-header-pill::before,
-header.header-night .gcq-header-pill::before {
-    background: linear-gradient(180deg, rgba(255, 244, 214, 0.14), rgba(255, 244, 214, 0) 52%);
 }
 
 /* ---------- Saying & School Office capsule: exact Fredoka mirror twin of the Controls Tray ---------- */
@@ -638,7 +617,7 @@ header.header-night .gcq-header-pill::before {
 }
 .gcq-qink__stroke {
     fill: none;
-    stroke: #b97515;
+    stroke: var(--gcq-hdr-wet-ink);
     stroke-width: 1.55;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -649,11 +628,6 @@ header.header-night .gcq-header-pill::before {
 .gcq-qink__stroke.is-wet {
     visibility: visible;
     filter: drop-shadow(0 0 2.5px rgba(251, 191, 36, 0.7));
-}
-html[data-wx-night="1"] .gcq-qink__stroke,
-html[data-wx-light="twilight"] .gcq-qink__stroke,
-header.header-night .gcq-qink__stroke {
-    stroke: #fde68a;
 }
 .gcq-qink__stroke.is-dried {
     opacity: 0;
@@ -749,12 +723,7 @@ header.header-night .gcq-qink__stroke {
     font-weight: 700;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: #9c6415;
-}
-html[data-wx-night="1"] .gcq-office-pill__eyebrow,
-html[data-wx-light="twilight"] .gcq-office-pill__eyebrow,
-header.header-night .gcq-office-pill__eyebrow {
-    color: #fde68a;
+    color: var(--gcq-hdr-eyebrow);
 }
 .gcq-office-pill__dot {
     margin: 0 0.5em;
@@ -804,13 +773,8 @@ header.header-night .gcq-office-pill__eyebrow {
     color: var(--gcq-hdr-ink);
     border-color: var(--gcq-hdr-chip-border);
     background: var(--gcq-hdr-chip-bg);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 1px 3px rgba(24, 34, 48, 0.1);
+    box-shadow: var(--gcq-hdr-chip-shadow);
     transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, translate 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), scale 0.12s ease-out;
-}
-html[data-wx-night="1"] .gcq-header-pill .gcq-hbtn,
-html[data-wx-light="twilight"] .gcq-header-pill .gcq-hbtn,
-header.header-night .gcq-header-pill .gcq-hbtn {
-    box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.18), 0 2px 5px rgba(5, 10, 24, 0.36);
 }
 .gcq-header-pill .gcq-hbtn:hover,
 .gcq-header-pill .gcq-hbtn:focus-visible {
@@ -829,7 +793,7 @@ header.header-night .gcq-header-pill .gcq-hbtn {
     color: var(--gcq-hdr-ink);
     border-color: var(--gcq-hdr-chip-border);
     background: var(--gcq-hdr-chip-bg);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 1px 3px rgba(24, 34, 48, 0.1);
+    box-shadow: var(--gcq-hdr-chip-shadow);
 }
 .gcq-header-pill .gcq-hbtn--danger .gcq-hico--exit path,
 .gcq-header-pill .gcq-hbtn--danger .gcq-hico--exit .gcq-p-exit-arrow path {
@@ -867,18 +831,9 @@ header.header-night .gcq-header-pill .gcq-hbtn {
 .gcq-hbtn > .gcq-hico:not(.gcq-hico--chev):not(.gcq-hico--watch),
 #header-class-selector-logo > .gcq-hico--general,
 .m-class-pill__logo > .gcq-hico--general {
-    filter: sepia(0.4) saturate(0.4) brightness(0.9) contrast(1.2);
-    opacity: 0.95;
+    filter: grayscale(var(--gcq-ico-grey)) sepia(var(--gcq-ico-sepia)) saturate(var(--gcq-ico-sat)) brightness(var(--gcq-ico-light)) contrast(var(--gcq-ico-contrast));
+    opacity: var(--gcq-ico-alpha);
     transition: filter 0.28s ease, opacity 0.25s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-html[data-wx-night="1"] .gcq-hbtn > .gcq-hico:not(.gcq-hico--chev):not(.gcq-hico--watch),
-html[data-wx-light="twilight"] .gcq-hbtn > .gcq-hico:not(.gcq-hico--chev):not(.gcq-hico--watch),
-header.header-night .gcq-hbtn > .gcq-hico:not(.gcq-hico--chev):not(.gcq-hico--watch),
-html[data-wx-night="1"] #header-class-selector-logo > .gcq-hico--general,
-html[data-wx-light="twilight"] #header-class-selector-logo > .gcq-hico--general,
-header.header-night #header-class-selector-logo > .gcq-hico--general {
-    filter: grayscale(1) brightness(1.45) contrast(0.95);
-    opacity: 0.88;
 }
 .gcq-hbtn:hover > .gcq-hico,
 .gcq-hbtn:focus-visible > .gcq-hico,

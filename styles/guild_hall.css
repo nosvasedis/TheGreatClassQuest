@@ -25,10 +25,8 @@
 }
 
 .guild-hall-scene { max-width: min(1180px, calc(100% - 1rem)); margin: 0 auto; }
-@media (min-width: 1600px) { .guild-hall-scene { max-width: 1440px; } #guilds-tab .fl { max-width: 1440px; } .gh .qh--guild { width: min(100%, 78rem); } }
+@media (min-width: 1600px) { .guild-hall-scene { max-width: 1440px; } #guilds-tab .fl { max-width: 1440px; } }
 
-/* the lanterns' light may reach past the board, never past the screen */
-#guilds-tab { overflow-x: clip; }
 .gh { display: grid; color: var(--gh-ink); }
 /* A window lies over the hall: lanterns, motes and sheens wait (utils/restWhenCovered.mjs) */
 #guilds-tab.is-resting *, #guilds-tab.is-resting *::before, #guilds-tab.is-resting *::after { animation-play-state: paused !important; }
@@ -48,51 +46,17 @@
     box-shadow: inset 0 1px 1px var(--c-hi), inset 0 -1px 2px var(--c-c), 0 2px 5px rgba(28, 14, 66, 0.4);
 }
 
-/* ═══ The header: dusk velvet in a gilt frame, two lanterns ══════════════════ */
+/* ═══ On the header (styles/quest_header.css): its two lanterns, and what hangs under it ═══ */
 
-.qh--guild {
-    --qh-ink: #fff8ea;
-    --qh-soft: #ffdf9c;
-    --qh-face-a: #7d69bd;
-    --qh-face-b: #43367f;
-    --qh-rim: #f8dc97;
-    --qh-edge: #b07b2c;
-    --qh-shadow: rgba(60, 38, 110, 0.34);
-    --qh-plate: linear-gradient(180deg, #fffdf6, #f8e8c6);
-    --qh-plate-ink: #4a2a78;
-    --qh-plate-soft: #6f5d8c;
-    --qh-plate-edge: #cfa35c;
-    --qh-accent: #b45309;
-    z-index: 2;
-    grid-template-columns: minmax(0, 34fr) minmax(0, 32fr) minmax(0, 34fr);
-    margin-top: 1.5rem;
-    margin-bottom: 0.9rem;
-}
-.qh--guild .qh__board .qh__edge { stroke-width: 5px; translate: 0 2px; }
-.qh--guild .qh__board .qh__face { stroke: #c89443; stroke-width: 4.5px; }
-.qh--guild .qh__board .qh__rim { stroke-width: 1.75px; }
-.qh--guild .qh__grain { display: none; }
 /* starlight on the velvet */
-.qh--guild::before { content: ''; position: absolute; z-index: 0; inset: 1.4rem 0.7rem auto; height: 4.2rem; background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent 70%), var(--gh-stars); opacity: 0.7; pointer-events: none; }
-.qh--guild.qh .qh__crest { width: 3.5rem; translate: -50% -58%; filter: drop-shadow(0 3px 4px rgba(38, 20, 84, 0.45)); }
-.gh-arms { display: block; width: 100%; height: auto; aspect-ratio: 1; }
-.app-tab .qh.qh--guild h2.qh__name { font-size: clamp(1.9rem, 3.8cqw, 2.6rem); text-shadow: 0 1px 0 rgba(58, 30, 110, 0.7), 0 3px 10px rgba(30, 14, 72, 0.55); }
-.qh--guild .qh__deck {
-    align-items: center;
-    gap: 0.8rem;
-    border: 0;
-    background: linear-gradient(180deg, rgba(20, 10, 56, 0.55), transparent 45%), linear-gradient(180deg, #43367f, #554798);
-    box-shadow: inset 0 0 0 1.5px rgba(248, 220, 151, 0.75), inset 0 -10px 18px -10px rgba(255, 214, 140, 0.35), 0 8px 18px -8px rgba(30, 14, 72, 0.6);
-}
 
 /* A lantern is a picture; its light is one soft round layer that breathes */
 .gh-lantern { position: absolute; z-index: 1; width: 1.9rem; aspect-ratio: 300 / 480; pointer-events: none; background: url("../assets/guild-hall/lantern.avif") center / 100% 100% no-repeat; }
 .gh-lantern::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 56%; width: 8.5rem; height: 8.5rem; margin: -4.25rem 0 0 -4.25rem; border-radius: 50%; background: radial-gradient(circle, rgba(255, 206, 120, 0.62), rgba(255, 176, 88, 0.2) 42%, transparent 68%); animation: gh-lantern-breathe 4.6s ease-in-out infinite; }
-.qh--guild > .gh-lantern { top: 0.9rem; width: 2.1rem; transform-origin: 50% 0; animation: gh-lantern-sway 6.5s ease-in-out infinite; }
-.qh--guild > .gh-lantern--l { left: -1.55rem; }
-.qh--guild > .gh-lantern--r { right: -1.55rem; animation-delay: -3s; }
+.qh > .gh-lantern { top: calc(var(--qh-h) * 0.62 - 0.35rem); left: 28%; width: 1.95rem; margin-left: -0.975rem; transform-origin: 50% 0; animation: qh-hang 1.5s cubic-bezier(0.3, 0.1, 0.3, 1) 420ms both, gh-lantern-sway 6.5s ease-in-out 1.92s infinite alternate; }
+.qh > .gh-lantern--r { left: 72%; animation-delay: 480ms, 1.98s; }
 @keyframes gh-lantern-breathe { 0%, 100% { opacity: 0.72; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.05); } }
-@keyframes gh-lantern-sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
+@keyframes gh-lantern-sway { from { transform: rotate(-1.6deg); } to { transform: rotate(2.2deg); } }
 
 /* The Chapter: a dial of the days left and the month's name */
 .gh-chapter { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
@@ -108,7 +72,9 @@
 .gh-chapter__kicker { color: var(--qh-soft); font-size: 0.86rem; font-weight: 600; }
 
 /* What the month pays, on the drape under the board */
-.gh-payout { display: flex; align-items: center; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.gh-payout { display: flex; align-items: center; gap: 0.35rem; margin: 0; padding: 0.3rem 0.4rem; list-style: none; border-radius: 99px; background: linear-gradient(180deg, var(--qh-face-a), var(--qh-face-b)); box-shadow: 0 0 0 1.5px #f1cf82, 0 6px 14px -5px rgb(var(--qh-deep) / 0.6); }
+.gh-info { margin-right: auto; }
+.qh__deck > .gh-herald { flex: 0 1 calc(50% - 12.6rem); }
 .gh-payout__item { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2rem; padding: 0 0.5rem 0 0.25rem; border-radius: 999px; background: rgba(24, 12, 62, 0.4); box-shadow: inset 0 1px 3px rgba(14, 5, 44, 0.45), 0 1px 0 rgba(255, 255, 255, 0.12); font-size: 0.98rem; }
 .gh-payout__item b { font-family: var(--gcq-font-title); font-weight: 400; color: #ffeab5; }
 .gh-payout__item > .ghi--crown { width: 1.15em; height: 1.15em; }
@@ -127,7 +93,7 @@
 .gh-action--wheel { isolation: isolate; overflow: hidden; min-height: 3.5rem; padding: 0.3rem 1.05rem 0.3rem 0.5rem; border-radius: 1.2rem; background: var(--qh-plate); color: var(--qh-plate-ink); box-shadow: inset 0 1px 0 #fff, inset 0 -2px 3px rgba(190, 134, 60, 0.35), 0 0 0 1px rgba(207, 163, 92, 0.8), 0 5px 12px -3px rgba(26, 12, 66, 0.5); }
 .gh-action--wheel .gh-action__title { font-family: var(--gcq-font-title); font-size: 1.2rem; font-weight: 400; }
 .gh-action__sub { display: flex; align-items: center; gap: 0.35rem; color: var(--qh-plate-soft); font-size: 0.86rem; font-weight: 600; line-height: 1.15; }
-.gh-action--stats { min-height: 2.6rem; padding: 0 0.95rem 0 0.7rem; border-radius: 1.1rem; background: rgba(255, 255, 255, 0.13); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 226, 164, 0.45); color: var(--gh-ink); font-size: 1rem; gap: 0.5rem; }
+.gh-action--stats { min-height: 2.6rem; padding: 0 0.95rem 0 0.7rem; border-radius: 1.1rem; background: var(--qh-plate); box-shadow: 0 0 0 1.5px #f1cf82, 0 6px 14px -5px rgb(var(--qh-deep) / 0.6); color: var(--qh-plate-ink); font-size: 1rem; gap: 0.5rem; }
 .gh--frozen .gh-action--stats { margin-inline: auto; }
 .gh-action--stats .gh-action__icon { font-size: 1.3rem; line-height: 1; }
 .gh-action--stats .gh-action__sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -135,7 +101,7 @@
 .gh-action[aria-expanded="true"] .gh-action__chev { transform: rotate(180deg); }
 @media (hover: hover) {
     .gh-action:hover:not(:disabled) { transform: translateY(-2px); }
-    .gh-action--stats:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
+    .gh-action--stats:hover:not(:disabled) { background: #fff; }
 }
 .gh-action:active:not(:disabled) { transform: translateY(1px) scale(0.985); }
 .gh-action--wheel .gh-action__icon { position: relative; flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; font-size: 1.6rem; }
@@ -164,8 +130,7 @@
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    margin-top: -1.9rem;
-    padding: 1.9rem var(--gh-pad) 1.5rem;
+    padding: 1.2rem var(--gh-pad) 1.5rem;
     border-radius: 1.75rem;
     background: var(--gh-stars) 0 0 / 20rem auto, linear-gradient(180deg, #2f2566 0, #6a5aa6 9rem, #7c6ba8 30rem);
     box-shadow: 0 0 0 2px #f7dd98, 0 0 0 3.5px #b98432, 0 1.4rem 2.4rem -0.9rem rgba(48, 28, 98, 0.5);
@@ -576,10 +541,7 @@
 }
 /* short laptop screens: the whole month race fits the first look */
 @media (min-width: 1024px) and (max-height: 850px) {
-    .qh--guild { margin-top: 1.1rem; }
-    .qh--guild .qh__deck { padding-block: 1.05rem 0.5rem; }
-    .qh--guild.qh .qh__crest { width: 3rem; }
-    .gh-scene { padding-top: 1.5rem; }
+    .gh-scene { padding-top: 0.9rem; }
     .gh-banners { --rod: calc(var(--bay) * 0.43); --crest: clamp(4.2rem, calc(var(--bay) * 0.31), 6rem); }
     .gh-banner { padding-bottom: 0.6rem; }
     .gh-banner__cloth > .gh-vial { height: 7.6rem; width: 4.56rem; }
@@ -587,18 +549,12 @@
 }
 
 @media (max-width: 1023px) {
-    .qh--guild { width: 100%; margin-top: 1.4rem; border-width: 2px; box-shadow: 0 0 0 1.5px #b98432, 0 0.7rem 1.2rem -0.5rem rgba(48, 28, 98, 0.5); }
-    .qh--guild .qh__title { grid-area: 1 / 1 / auto / -1; justify-self: center; padding-top: 0.7rem; }
-    .qh--guild .gh-chapter { grid-area: 2 / 1 / auto / -1; justify-self: center; }
-    .qh--guild > .gh-lantern { display: none; }
     .gh-chapter__dial { width: 3.1rem; height: 3.1rem; }
     .gh-chapter__days { font-size: 1.3rem; }
     .gh-chapter__name { font-size: 1.1rem; }
     .gh-chapter__kicker { font-size: 0.8rem; }
     .gh-action--wheel { grid-area: 3 / 1 / auto / -1; justify-content: flex-start; }
     .gh-action--stats { grid-column: 1 / -1; justify-content: center; }
-    .qh--guild .qh__deck { grid-template-columns: minmax(0, 1fr) auto; background: none; box-shadow: none; }
-    .qh--guild .gh-herald { grid-column: 1 / -1; }
     .gh-payout { justify-content: space-between; }
     .gh-scene { margin-top: 0; padding-top: 1.2rem; }
 }
@@ -884,4 +840,13 @@
 @media (prefers-reduced-motion: reduce) {
     .guild-hall-motes, .gh-vial__bubbles, .gh-banner.is-leading .gh-banner__cloth::after { display: none; }
     .gh, .gh *, .gh *::before, .gh *::after { animation: none !important; transition: none !important; }
+}
+
+@media (max-width: 640px) {
+    .qh .gh-chapter { gap: 0.45rem; }
+    .qh .gh-chapter__name { font-size: 1rem; white-space: normal; }
+    .qh .gh-action--wheel { gap: 0.4rem; min-height: 3rem; padding: 0.2rem 0.7rem 0.2rem 0.3rem; }
+    .qh .gh-action--wheel .gh-action__title { font-size: 1.02rem; }
+    .qh .gh-action--wheel .gh-action__icon { width: 2.2rem; height: 2.2rem; font-size: 1.3rem; }
+    .qh__deck > .gh-herald { flex: 1 1 100%; order: 3; }
 }

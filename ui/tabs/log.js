@@ -2,12 +2,14 @@
 import { heroFaceAttr } from '../core/heroFace.mjs';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
+import { quietly } from '../../utils/runtimeMetrics.js';
 import { canUseFeature } from '../../utils/subscription.js';
 import { getLogTabCopy } from '../../config/tiers/features.js';
 import { syncHeaderClassSelector } from '../headerClassSelector.js';
 import { getLeaderboardEffectiveLeague } from '../../state.js';
 import { getQuestLeagueDefinition } from '../../constants.js';
-import { setQuestHeaderLeague } from './questHeader.mjs';
+import '../../styles/quest_header.css';
+import { chevron, setQuestHeaderLeague } from './questHeader.mjs';
 import { renderLearnedTodayHtml } from '../../features/learnedToday.js';
 import { pageTurn, patchList, trailPath, trailStops } from './diaryBook.mjs';
 import { restWhenCovered } from '../../utils/restWhenCovered.mjs';
@@ -166,6 +168,21 @@ function renderDiaryArtwork(log, entryMode) {
         ${renderHeroMedal(log)}`;
 }
 
+/** The header's two plates: whose diary this is, and how many pages the open month has. */
+function paintDiaryHead(pages) {
+    const cls = (state.get('allSchoolClasses') || []).find((c) => c.id === state.get('globalSelectedClassId'));
+    const put = (id, text) => {
+        const el = document.getElementById(id);
+        if (el && el.textContent !== text) el.textContent = text;
+    };
+    put('diary-head-logo', cls?.logo || '📖');
+    put('diary-head-class', cls?.name || 'No class yet');
+    put('diary-head-month-name', formatMonthKey(document.getElementById('adventure-log-month-filter')?.value) || 'This month');
+    put('diary-head-pages', pages ? `${pages} ${pages === 1 ? 'page' : 'pages'}` : 'No pages yet');
+    // Plans without the diary have no pages to count.
+    document.getElementById('diary-head-month')?.classList.toggle('hidden', !canUseFeature('adventureLog'));
+}
+
 function renderDiaryMonthStats(logs) {
     const statsEl = document.getElementById('adventure-log-month-stats');
     if (!statsEl) return;
@@ -174,8 +191,8 @@ function renderDiaryMonthStats(logs) {
     const words = new Set(list.flatMap((log) => log.learnedToday?.words || []).map((w) => String(w).trim().toLowerCase()).filter(Boolean));
     const notes = list.filter((log) => String(log.note || '').trim()).length;
     const stat = (value, label, icon) => `<span class="al-desk-stat"><i class="fas ${icon}" aria-hidden="true"></i><strong>${value}</strong> ${label}</span>`;
+    paintDiaryHead(list.length);
     statsEl.innerHTML = [
-        stat(list.length, list.length === 1 ? 'page' : 'pages', 'fa-book-open'),
         stat(heroes.size, heroes.size === 1 ? 'hero crowned' : 'heroes crowned', 'fa-crown'),
         stat(words.size, words.size === 1 ? 'new word' : 'new words', 'fa-spell-check'),
         stat(notes, notes === 1 ? 'teacher note' : 'teacher notes', 'fa-sticky-note')
@@ -377,6 +394,19 @@ function isOwnActiveLog(log) {
     return log?.createdBy?.uid === state.get('currentUserId') && log.schoolYearKey === state.getActiveSchoolYearKey();
 }
 
+let warmedShowFor = '';
+/** The crown can be pressed any moment now: its show gets ready in a quiet one, so that it opens complete. */
+function warmHeroShow(classId) {
+    if (warmedShowFor === classId || document.getElementById('adventure-log-tab')?.classList.contains('hidden')) return;
+    warmedShowFor = classId;
+    const count = (state.get('allStudents') || []).filter((s) => s.classId === classId).length;
+    const warm = () => import('../modals/heroOfDayReveal.js')
+        .then((m) => m.warmHeroOfDayShow({ classId, count }))
+        .catch(quietly('ui/tabs/log.js'));
+    if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 4000 });
+    else setTimeout(warm, 1200);
+}
+
 /**
  * The diary's main button + hint: Crown Today's Hero → Write Today's Page → Open Today's Page.
  * Runs on every tab render and every adventure_logs snapshot.
@@ -404,6 +434,7 @@ export function syncAdventureLogTodayControls() {
         }
     }
     if (hintEl) hintEl.textContent = hasAdventureLog ? control.hint : '';
+    if (hasAdventureLog && control.mode === 'crown' && !control.disabled) warmHeroShow(classVal);
     const now = new Date();
     const stamp = document.getElementById('adventure-log-today-stamp');
     const stampHtml = dateStampHtml(now);
@@ -737,7 +768,7 @@ export function updateAllLeagueSelectors() {
                 : '';
             // The plate keeps its emblem and kicker; only the league line changes.
             const line = btn.querySelector('.league-bar__pick') || btn;
-            const html = `<span class="league-bar__pick-name">${label}</span>${peekTag}<i class="fas fa-chevron-down league-bar__pick-caret" aria-hidden="true"></i>`;
+            const html = `<span class="league-bar__pick-name">${label}</span>${peekTag}${chevron('down', 'league-bar__pick-caret')}`;
             // Redrawn only on a real change, so the new league's arrival plays once.
             if (line.__leagueHtml !== html) { line.innerHTML = html; line.__leagueHtml = html; }
             setQuestHeaderLeague(btn, getQuestLeagueDefinition(effective)?.pickerIcon);

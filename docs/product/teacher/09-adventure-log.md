@@ -116,17 +116,21 @@ You do not pick the hero by hand. When you press **Crown Today’s Hero**, the Q
 **Who is chosen**
 
 1. If a student who is present has bought the **Mask of the Protagonist**, they are guaranteed the crown.
-2. Otherwise the class uses a **fair rotation**: everyone present gets a turn before the cycle repeats; the same child is not immediately repeated when others are still waiting.
+2. Otherwise one simple rule: **everyone here gets a turn before anyone gets a second one, and luck decides who is next.** A child who was away keeps their turn and gets it soon after coming back (nobody ever has more than two turns saved up). A new child joins the round that is running. When a new round begins, luck starts with the children who have the fewest crowns this year, and the hero of last time rests.
 
 If nobody is present, the log can honour “The Class Team.”
 
-The crowning is played to **the Hero’s March**, a recorded anthem that starts loading while you write the page or the draw runs, so the music never stutters, even on a slow classroom computer. If the computer’s sound was asleep, it wakes for the crowning instead of skipping the music. Closing the celebration fades it out.
+The crown is saved while the show opens, and there is one per class and day: pressing twice, or on two computers, never crowns two children.
+
+**The show** takes about a quarter of a minute. Night falls over the hill and every child who is present rises into the sky as a glowing lantern. Then the class waits, each time in another way: the **crown flies** from lantern to lantern, the lanterns **turn in a ring**, or the **first ray of light** searches the faces (never the same way twice in a row in one class). Everything goes dark for a breath. The crown falls, the sun rises, and the hero appears in a golden sun with their name and one true line about today. The classmates light up around them. The hill wears the season of the month.
+
+The faces that light up while the class waits are pure theatre and never give the hero away. **Skip** (or a tap, **Space** or **Escape**) goes straight to the crowning; **Huzzah!** closes the show. The music is made for the show and stops when it closes. If the device asks for less motion, the show is calm and short.
 
 **Perks (while they reign, plus this school year’s legend)**
 
 | Perk | Detail |
 |------|--------|
-| Celebration | Name and “The Class Hero!” |
+| Celebration | Name, crown and one line about their day |
 | Award Stars | Cloud marked **Reigning Hero** |
 | First star today | **+1 bonus star** (“Includes Hero’s Boon (+1 Bonus Star)”) — once |
 | Mystic Market | **25% off** seasonal treasures while reigning |

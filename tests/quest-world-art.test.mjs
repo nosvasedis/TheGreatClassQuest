@@ -16,7 +16,7 @@ import { SCENE_TIERS, scenePlan, WORLD_W, WORLD_H, pointAtProgress } from '../fe
 const art = buildWorldArt(WORLD_SEED, 'autumn');
 
 test('the map is drawn in code: nothing on it loads a picture file', () => {
-    const files = ['features/worldMap.js', 'styles/quest_world.css', 'styles/team_quest_map_living.css', 'styles/party_book.css', 'styles/quest_header.css', 'styles/milestone_window.css'];
+    const files = ['features/worldMap.js', 'styles/quest_world.css', 'styles/team_quest_map_living.css', 'styles/party_book.css', 'styles/milestone_window.css'];
     for (const dir of ['features/questWorld', 'features/questWorld/land', 'features/questArt']) {
         readdirSync(new URL(`../${dir}/`, import.meta.url)).filter((name) => /\.m?js$/.test(name)).forEach((name) => files.push(`${dir}/${name}`));
     }

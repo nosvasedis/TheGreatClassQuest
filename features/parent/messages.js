@@ -19,6 +19,7 @@ import {
     isGreek
 } from './helpers.js';
 import { bi } from './i18n.js';
+import { charm, glyph } from './icons.mjs';
 
 export function getActiveThread() {
     const threads = state.get('currentCommunicationThreads') || [];
@@ -32,36 +33,35 @@ function sortedThreads() {
         .sort((a, b) => toMillis(b.lastMessageAt) - toMillis(a.lastMessageAt));
 }
 
-function renderInbox() {
+/** The list of letters. On a computer it stays on the left page while one is open on the right. */
+function renderInbox(activeId = '') {
     const threads = sortedThreads();
     const name = firstName(getSnapshot().studentName);
     return `
-        <header class="fp-pagehead fp-rise">
-            <span class="fp-pagehead__icon fp-pagehead__icon--rose" aria-hidden="true"><i class="fas fa-envelope"></i></span>
-            <div>
-                <h2 class="fp-pagehead__title">${bi('Messages', 'Μηνύματα')}</h2>
-                <p class="fp-pagehead__sub">${isGreek() ? 'Μηνύματα ανάμεσα στο σπίτι και το σχολείο.' : `Notes between home and school about ${escapeHtml(name)}.`}</p>
-            </div>
+        <header class="fp-head fp-part">
+            ${charm('envelope', 'fp-head__art')}
+            <h2 class="fp-title">${bi('Messages', 'Μηνύματα')}</h2>
+            <p>${isGreek() ? 'Μηνύματα ανάμεσα στο σπίτι και το σχολείο.' : `Notes between home and school about ${escapeHtml(name)}.`}</p>
         </header>
-        <button type="button" class="fp-write fp-rise" style="--fp-delay:1" data-parent-message-view="compose">
-            <span class="fp-write__icon" aria-hidden="true"><i class="fas fa-pen-nib"></i></span>
+        <button type="button" class="fp-write fp-part" data-parent-message-view="compose">
+            ${charm('quill')}
             <span class="fp-write__copy">
                 <span class="fp-write__title">${bi('Write to the school', 'Γράψτε στο σχολείο')}</span>
                 <span class="fp-write__sub">${tr('Ask a question, ask to meet, or let us know about an absence.', 'Κάντε μια ερώτηση, ζητήστε συνάντηση ή ενημερώστε μας για μια απουσία.')}</span>
             </span>
-            <i class="fas fa-chevron-right fp-write__chev" aria-hidden="true"></i>
+            ${glyph('next')}
         </button>
         ${threads.length ? `
-            <ul class="fp-letters fp-rise" style="--fp-delay:2">
-                ${threads.map((thread) => {
+            <ul class="fp-letters fp-part">
+                ${threads.map((thread, i) => {
                     const meta = threadMeta(thread.threadType);
                     const unread = isThreadUnread(thread);
                     return `
-                        <li>
-                            <button type="button" class="fp-envelope${unread ? ' is-unread' : ''}" data-parent-thread-id="${escapeHtml(thread.id)}">
-                                <span class="fp-bubble fp-bubble--${meta.tone}"><i class="fas ${meta.icon}" aria-hidden="true"></i></span>
+                        <li style="--i:${Math.min(i, 8)}">
+                            <button type="button" class="fp-envelope${unread ? ' is-unread' : ''}${thread.id === activeId ? ' is-open' : ''}" data-parent-thread-id="${escapeHtml(thread.id)}"${thread.id === activeId ? ' aria-current="true"' : ''}>
+                                <span class="fp-envelope__art">${charm(meta.icon)}${unread ? `<span class="fp-dot" role="img" aria-label="${tr('Unread', 'Αδιάβαστο')}"></span>` : ''}</span>
                                 <span class="fp-envelope__copy">
-                                    <span class="fp-envelope__title">${escapeHtml(meta.label)}${unread ? `<span class="fp-dot" aria-label="${tr('Unread', 'Αδιάβαστο')}"></span>` : ''}</span>
+                                    <span class="fp-envelope__title">${escapeHtml(meta.label)}</span>
                                     <span class="fp-envelope__preview">${escapeHtml(thread.previewText || tr('Open to read the conversation.', 'Ανοίξτε για να διαβάσετε τη συζήτηση.'))}</span>
                                 </span>
                                 <span class="fp-envelope__when">${escapeHtml(relativeDay(thread.lastMessageAt))}</span>
@@ -69,10 +69,26 @@ function renderInbox() {
                         </li>`;
                 }).join('')}
             </ul>` : `
-            <div class="fp-empty-card fp-rise" style="--fp-delay:2">
-                <i class="fas fa-envelope-open" aria-hidden="true"></i>
+            <div class="fp-part fp-empty">
+                ${charm('envelope')}
                 <p>${tr('No messages yet. Notes from the teacher and the school office will arrive here.', 'Δεν υπάρχουν μηνύματα ακόμη. Τα μηνύματα της τάξης και της γραμματείας θα έρχονται εδώ.')}</p>
             </div>`}`;
+}
+
+/** The right-hand page while no letter is open (computers only). */
+function renderInvitation() {
+    return `
+        <div class="fp-invite">
+            ${charm('envelope')}
+            <p>${sortedThreads().length
+                ? tr('Choose a letter to read it here, or write a new one.', 'Διαλέξτε ένα μήνυμα για να το διαβάσετε εδώ ή γράψτε ένα καινούργιο.')
+                : tr('Write to the school whenever you need to.', 'Γράψτε στο σχολείο όποτε το χρειάζεστε.')}</p>
+            <button type="button" class="fp-btn fp-btn--gold" data-parent-message-view="compose">${charm('quill')} ${tr('Write to the school', 'Γράψτε στο σχολείο')}</button>
+        </div>`;
+}
+
+function backButton() {
+    return `<button type="button" class="fp-coin fp-back" data-parent-message-view="inbox" aria-label="${tr('Back to messages', 'Πίσω στα μηνύματα')}">${glyph('back')}</button>`;
 }
 
 function dayLabel(date) {
@@ -84,7 +100,7 @@ function dayLabel(date) {
 
 function renderConversation() {
     const thread = getActiveThread();
-    if (!thread) return renderInbox();
+    if (!thread) return renderInvitation();
     const meta = threadMeta(thread.threadType);
     const messages = state.get('currentCommunicationMessages') || [];
     let lastDay = '';
@@ -105,8 +121,8 @@ function renderConversation() {
     return `
         <div class="fp-thread">
             <header class="fp-thread__head">
-                <button type="button" class="fp-icon-btn fp-icon-btn--ink" data-parent-message-view="inbox" aria-label="${tr('Back to messages', 'Πίσω στα μηνύματα')}"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
-                <span class="fp-bubble fp-bubble--${meta.tone}"><i class="fas ${meta.icon}" aria-hidden="true"></i></span>
+                ${backButton()}
+                ${charm(meta.icon)}
                 <div>
                     <h2 class="fp-thread__title">${escapeHtml(meta.label)}</h2>
                     <p class="fp-thread__sub">${isGreek()
@@ -120,7 +136,7 @@ function renderConversation() {
             <form id="parent-message-form" class="fp-reply" autocomplete="off">
                 <label class="sr-only" for="parent-message-text">${tr('Your reply', 'Η απάντησή σας')}</label>
                 <textarea id="parent-message-text" rows="1" placeholder="${tr('Write a reply…', 'Γράψτε μια απάντηση…')}" maxlength="2000"></textarea>
-                <button type="submit" class="fp-send" aria-label="${tr('Send reply', 'Αποστολή απάντησης')}"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+                <button type="submit" class="fp-send" aria-label="${tr('Send reply', 'Αποστολή απάντησης')}">${glyph('send')}</button>
             </form>
         </div>`;
 }
@@ -146,7 +162,8 @@ function renderCompose() {
     return `
         <div class="fp-compose">
             <header class="fp-thread__head">
-                <button type="button" class="fp-icon-btn fp-icon-btn--ink" data-parent-message-view="inbox" aria-label="${tr('Back to messages', 'Πίσω στα μηνύματα')}"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
+                ${backButton()}
+                ${charm('quill')}
                 <div>
                     <h2 class="fp-thread__title">${bi('Write to the school', 'Γράψτε στο σχολείο')}</h2>
                     <p class="fp-thread__sub">${isGreek()
@@ -154,12 +171,12 @@ function renderCompose() {
                         : `${escapeHtml(snapshot.teacherName || 'The teacher')} and the school office will read it.`}</p>
                 </div>
             </header>
-            <form id="parent-compose-form" class="fp-card fp-compose__card" autocomplete="off">
+            <form id="parent-compose-form" class="fp-compose__card" autocomplete="off">
                 <fieldset class="fp-topics">
                     <legend class="fp-kicker">${tr('What is it about?', 'Τι αφορά;')}</legend>
                     ${topics.map((item) => `
-                        <button type="button" class="fp-topic fp-topic--${item.tone}${item.key === topic.key ? ' is-active' : ''}" data-parent-topic="${item.key}" aria-pressed="${item.key === topic.key}">
-                            <i class="fas ${item.icon}" aria-hidden="true"></i><span>${escapeHtml(item.label)}</span>
+                        <button type="button" class="fp-topic${item.key === topic.key ? ' is-active' : ''}" data-parent-topic="${item.key}" aria-pressed="${item.key === topic.key}">
+                            ${charm(item.icon)}<span>${escapeHtml(item.label)}</span>
                         </button>`).join('')}
                 </fieldset>
                 <label class="fp-field">
@@ -167,16 +184,20 @@ function renderCompose() {
                     <textarea id="parent-compose-text" rows="6" maxlength="2000" placeholder="${escapeHtml(topic.placeholder)}"></textarea>
                 </label>
                 <div class="fp-compose__actions">
-                    <p class="fp-compose__hint"><i class="fas fa-lock" aria-hidden="true"></i> ${tr('Only the school can read this.', 'Μόνο το σχολείο μπορεί να το διαβάσει.')}</p>
-                    <button type="submit" class="fp-btn fp-btn--primary"><i class="fas fa-paper-plane" aria-hidden="true"></i> ${tr('Send', 'Αποστολή')}</button>
+                    <p class="fp-compose__hint">${glyph('lock')} ${tr('Only the school can read this.', 'Μόνο το σχολείο μπορεί να το διαβάσει.')}</p>
+                    <button type="submit" class="fp-btn fp-btn--gold">${glyph('send')} ${tr('Send', 'Αποστολή')}</button>
                 </div>
             </form>
         </div>`;
 }
 
 export function renderParentMessages() {
-    const messageView = state.get('parentView')?.messageView || 'inbox';
-    if (messageView === 'compose') return renderCompose();
-    if (messageView === 'thread') return renderConversation();
-    return renderInbox();
+    let messageView = state.get('parentView')?.messageView || 'inbox';
+    if (messageView === 'thread' && !getActiveThread()) messageView = 'inbox';
+    const page = messageView === 'compose' ? renderCompose() : messageView === 'thread' ? renderConversation() : renderInvitation();
+    return `
+        <div class="fp-spread fp-post" data-view="${messageView}">
+            <div class="fp-leaf fp-post__list">${renderInbox(messageView === 'thread' ? getActiveThread()?.id : '')}</div>
+            <div class="fp-leaf fp-post__page">${page}</div>
+        </div>`;
 }

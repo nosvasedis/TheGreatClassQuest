@@ -43,7 +43,21 @@ page.on('pageerror', (e) => { throw e; });
 await page.routeWebSocket(/.*/, () => {}); // no live reload: a file saved meanwhile must not restart the painting
 await page.goto(`http://localhost:${port}/tools/home-art/paint.html`);
 await page.waitForFunction(() => window.ready);
-const map = {}; const ground = {}; let packing = []; let total = 0;
+let total = 0;
+// The storybook of the sign-in screen (gate.mjs, table.mjs) and the plan page's three homes: `--view=storybook`.
+if (views.includes('storybook')) {
+    const BOOK = join(root, 'assets', 'storybook'); mkdirSync(BOOK, { recursive: true });
+    await page.evaluate(() => window.paint({ view: 'realm', width: 64 }));
+    const list = ['day', 'golden', 'night'].flatMap((light) => [['gate', 'green', light, 50], ['gate', 'snow', light, 50], ['doors', '', light, 50], ['table', '', light, 48]]).concat(['cottage', 'hall', 'castle'].flatMap((h) => ['green', 'snow'].map((look) => [`house-${h}`, look, 'day', 56])));
+    const only = args.find((a) => a.startsWith('--only='))?.slice(7) || ''; // --only=table: just the pictures whose name starts so
+    for (const [view, month, light, quality] of list.filter(([v]) => v.startsWith(only))) {
+        const { data } = await page.evaluate((o) => window.paint(o), { month, light, view, detail: 2, type: 'image/png' });
+        const name = [view, month, view.startsWith('house') ? '' : light].filter(Boolean).join('-'); const raw = join(tmpdir(), `gcq-book-${name}.png`);
+        writeFileSync(raw, Buffer.from(data, 'base64')); await run('python', ['-c', PACK, raw, join(BOOK, `${name}.avif`), String(quality)]); rmSync(raw); total += 1;
+    }
+    await browser.close(); console.log(`${total} pictures`); process.exit();
+}
+const map = {}; const ground = {}; let packing = [];
 for (const month of looks[0] === 'clouds' ? [] : looks.length ? looks : Object.keys(MONTH_LOOKS)) for (const light of ['day', 'golden', 'night']) for (const view of views.filter((v) => v !== 'tower')) {
     const { data, anchors } = await page.evaluate((o) => window.paint(o), { month, light, view, detail: 2, type: 'image/png' });
     map[view] = anchors;

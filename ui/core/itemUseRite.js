@@ -142,7 +142,7 @@ export function openItemUseRite(opts) {
             </div>
             <span class="iur-wick" aria-hidden="true"></span>
         </div>`;
-    document.body.appendChild(overlay);
+    (document.fullscreenElement || document.body).appendChild(overlay);
 
     const card = overlay.querySelector('.iur-card');
     const title = overlay.querySelector('#iur-title');

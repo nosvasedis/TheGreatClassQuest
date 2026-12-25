@@ -3,6 +3,7 @@
 // gift, the Whirlwind, the Trickster's fake-out, the Omens' comet and dragon, the genie's wish)
 // and the stage effects (storm, omen, shield, swirl, bursts). Every animation moves only transform and opacity, and the lite tier trims the extras.
 
+import { heroFaceAttr } from '../ui/core/heroFace.mjs';
 import { quietly } from '../utils/runtimeMetrics.js';
 import { escapeHtml as esc } from '../utils/html.mjs';
 import { drawChallenge } from '../utils/wheelChallenges.mjs';
@@ -58,7 +59,7 @@ function headHtml({ family, kicker, emoji, title, guild }) {
 function avatarHtml(student, cls = 'fwx-avatar') {
     return student?.avatar
         ? `<img class="${cls}" src="${esc(student.avatar)}" alt="">`
-        : `<span class="${cls} ${cls}--initial">${esc((student?.name || '?').charAt(0).toUpperCase())}</span>`;
+        : `<span${heroFaceAttr(student?.id)} class="${cls} ${cls}--initial">${esc((student?.name || '?').charAt(0).toUpperCase())}</span>`;
 }
 
 // ─── Trial: a question, a dare or a lightning round, judged by the teacher ───────────────

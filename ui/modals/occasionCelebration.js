@@ -6,6 +6,7 @@ import { quietly } from '../../utils/runtimeMetrics.js';
 import { escapeHtml as esc } from '../../utils/html.mjs';
 import { playOccasionSfx } from '../../audio.js';
 import '../../styles/occasion_celebration.css';
+import { heroFaceAttr } from '../core/heroFace.mjs';
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -92,7 +93,7 @@ function oliveBranch(from, to, side) {
 function namedayArt(student) {
     const face = student?.avatar
         ? `<img src="${esc(student.avatar)}" alt="" decoding="async">`
-        : `<span>${esc(firstName(student?.name).charAt(0).toUpperCase())}</span>`;
+        : `<span${heroFaceAttr(student?.id)}>${esc(firstName(student?.name).charAt(0).toUpperCase())}</span>`;
     return `
     <div class="occ-wreath" aria-hidden="true">
         <svg viewBox="0 0 200 200" focusable="false">

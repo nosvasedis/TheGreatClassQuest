@@ -47,7 +47,7 @@ import {
   addOrUpdateHeroChronicleNote,
   deleteHeroChronicleNote
 } from '../../db/actions/index.js';
-import { handleAvatarClick } from './avatar.js';
+import { handleAvatarClick, setupHeroPortraits } from './avatar.js';
 import {
     updateFamiliarOptionsState,
     handleRegenerateFamiliarFromOptions
@@ -56,6 +56,7 @@ import {
 // --- MAIN UI EVENT LISTENERS SETUP ---
 
 export function setupUIListeners() {
+    setupHeroPortraits();
     document.body.addEventListener('click', (e) => {
         const analyticsTrigger = e.target.closest('.chart-label-button');
         if (analyticsTrigger) {

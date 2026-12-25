@@ -7,6 +7,7 @@
  * ui/modals/realmRaidStrikes.js; tests in tests/realm-raid-heroes.test.mjs.
  * Words stay gentle: moves are light, the shield "loses light", nobody is hurt.
  */
+import { heroFaceAttr } from '../ui/core/heroFace.mjs';
 import { heroArt, wordTier } from './realmRaidBattle.mjs';
 import { dayKey, addDays } from './realmRaidCore.mjs';
 import { escapeHtml as esc } from '../utils/html.mjs';
@@ -158,5 +159,5 @@ function toneFor(key) {
 export function heroPicHtml(hero = {}) {
     return hero.avatar
         ? `<img src="${esc(hero.avatar)}" alt="" loading="lazy" decoding="async" draggable="false">`
-        : `<b style="--tone:${toneFor(hero.id || hero.studentId || hero.name)}">${esc(String(hero.name || '?').trim().charAt(0).toUpperCase())}</b>`;
+        : `<b${heroFaceAttr(hero.id || hero.studentId)} style="--tone:${toneFor(hero.id || hero.studentId || hero.name)}">${esc(String(hero.name || '?').trim().charAt(0).toUpperCase())}</b>`;
 }

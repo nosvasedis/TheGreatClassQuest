@@ -7,6 +7,7 @@
 // Loaded on demand with its styles (styles/team_quest_phone.css), off the startup bundle.
 // Pure HTML builders: no state, no DOM.
 
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import '../../styles/team_quest_phone.css';
 import { describeQuestRaceGaps, describeQuestRaceLine, formatQuestStars } from '../../features/teamQuestRace.mjs';
 import { classLogoHtml } from '../classLogoRender.js';
@@ -160,7 +161,7 @@ function partyHtml(entry, open) {
     return `
             <div class="tqp-more"${open ? '' : ' inert'}><div class="tqp-more__in">
                 ${heroes.length ? `<ul class="tqp-heroes">${heroes.map((hero) => `
-                    <li class="tqp-hero${hero.leads ? ' is-leading' : ''}"><span>${hero.avatar ? `<img src="${esc(hero.avatar)}" alt="" loading="lazy" decoding="async">` : esc(String(hero.name).charAt(0))}</span><b>${esc(String(hero.name).split(/\s+/)[0])}</b>${hero.leads ? `<small>${formatQuestStars(hero.stars)}★</small>` : ''}</li>`).join('')}</ul>` : '<p>No heroes in this party yet.</p>'}
+                    <li class="tqp-hero${hero.leads ? ' is-leading' : ''}"><span${hero.avatar ? '' : heroFaceAttr(hero.id)}>${hero.avatar ? `<img src="${esc(hero.avatar)}" alt="" loading="lazy" decoding="async">` : esc(String(hero.name).charAt(0))}</span><b>${esc(String(hero.name).split(/\s+/)[0])}</b>${hero.leads ? `<small>${formatQuestStars(hero.stars)}★</small>` : ''}</li>`).join('')}</ul>` : '<p>No heroes in this party yet.</p>'}
                 ${notes.length ? `<ul class="tqp-notes">${notes.map((note) => `<li>${powerIconHtml(note.power, note.icon)}<span>${note.big ? `<b>${esc(note.big)}</b> ` : ''}${esc(note.text)}</span></li>`).join('')}</ul>` : ''}
             </div></div>`;
 }

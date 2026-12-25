@@ -2,6 +2,7 @@
 // Pure markup for the Weekly Report ("The Week's Scroll"). The model comes from
 // features/weeklyReportCore.mjs; ui/modals/reports.js mounts it and wires the buttons.
 
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import { buildWeeklyHighlights, formatStars } from '../../features/weeklyReportCore.mjs';
 import { powerIconHtml } from '../powerIcons.mjs';
 
@@ -22,7 +23,7 @@ function initials(name) {
 function avatar(hero, size = 'md') {
     const img = hero.avatar && /^(https?:|data:image\/)/.test(hero.avatar)
         ? `<img src="${esc(hero.avatar)}" alt="" loading="lazy" decoding="async">`
-        : `<span>${esc(initials(hero.name))}</span>`;
+        : `<span${heroFaceAttr(hero.id)}>${esc(initials(hero.name))}</span>`;
     return `<span class="wr-avatar wr-avatar--${size}" aria-hidden="true">${img}</span>`;
 }
 

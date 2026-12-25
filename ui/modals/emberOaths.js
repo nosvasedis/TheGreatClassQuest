@@ -1,6 +1,7 @@
 // /ui/modals/emberOaths.js — Ember Oaths (lazy). The class's promises as lanterns under the Campfire's own night:
 // a wall with one lantern per child, and one paper page beside it that shows the next useful thing or the promise
 // you tapped (check-in, moments, keep). Choosing, a kept promise and the family note each take the whole window.
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import '../../styles/chronicle.css';
 import { quietly } from '../../utils/runtimeMetrics.js';
 import { escapeHtml as esc } from '../../utils/html.mjs';
@@ -48,7 +49,7 @@ function avatarHtml(student, size = 'md') {
     const guild = getGuildById(student?.guildId);
     const hue = guild?.primary || HUES[[...String(student?.name || '?')].reduce((n, c) => n + c.charCodeAt(0), 0) % HUES.length];
     const inner = student?.avatar ? '<img src="' + esc(student.avatar) + '" alt="" loading="lazy">' : '<span>' + esc((student?.name || '?').charAt(0).toUpperCase()) + '</span>';
-    return '<span class="eo-avatar eo-avatar--' + size + '" style="--ring:' + esc(hue) + '">' + inner + '</span>';
+    return '<span class="eo-avatar eo-avatar--' + size + '"' + (student?.avatar ? '' : heroFaceAttr(student?.id)) + ' style="--ring:' + esc(hue) + '">' + inner + '</span>';
 }
 function categoryChip(category) {
     const meta = CATEGORY_META[category] || { icon: '✨', label: 'Promise', hue: 'amber' };

@@ -3,6 +3,7 @@
 // budget is full). Pure markup: features/ceremony.js runs the timelines; the data comes from
 // ceremonyMomentsCore.mjs.
 
+import { heroFaceAttr } from '../ui/core/heroFace.mjs';
 import '../styles/ceremony_moments.css';
 import '../styles/hero_seals.css';
 import { escapeCeremonyHtml as esc } from './ceremonyArenaView.js';
@@ -16,7 +17,7 @@ function fmt(value) {
 function faceHtml(hero, className) {
     return hero.avatar
         ? `<img src="${esc(hero.avatar)}" class="${className}" alt="" decoding="async">`
-        : `<span class="${className} ${className}--initial">${esc(String(hero.name || '?').charAt(0))}</span>`;
+        : `<span${heroFaceAttr(hero.id)} class="${className} ${className}--initial">${esc(String(hero.name || '?').charAt(0))}</span>`;
 }
 
 function tileItemsHtml(tile) {

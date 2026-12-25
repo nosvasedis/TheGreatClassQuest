@@ -19,6 +19,7 @@
 // motion skip the choreography, and .sf--still (live refreshes) never replays it.
 // Markup shell: templates/modals/studentAnalytics.js · styles: styles/student_analytics.css
 
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import '../../styles/performance_chart.css';
 import '../../styles/student_analytics.css';
 import { quietly } from '../../utils/runtimeMetrics.js';
@@ -219,7 +220,7 @@ function signed(v) {
 function portraitHtml(student) {
     const inner = student.avatar
         ? `<img src="${esc(student.avatar)}" alt="" decoding="async">`
-        : `<span class="sf-portrait__initial">${esc(String(student.name || '?').charAt(0))}</span>`;
+        : `<span${heroFaceAttr(student.id)} class="sf-portrait__initial">${esc(String(student.name || '?').charAt(0))}</span>`;
     const hero = student.heroClass && HERO_CLASSES[student.heroClass];
     return `<div class="sf-portrait">${inner}${hero ? `<span class="sf-portrait__badge" title="${esc(student.heroClass)}">${hero.icon}</span>` : ''}</div>`;
 }

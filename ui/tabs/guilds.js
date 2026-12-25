@@ -1,5 +1,6 @@
 // /ui/tabs/guilds.js — Guild Hall: month banners, the Crown Race, lore overlay, guild sounds, anthem music video
 
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import '../../styles/quest_header.css';
 import '../../styles/guild_hall.css';
 import '../../styles/fortune_ledger.css';
@@ -703,7 +704,7 @@ function _detailsHtml(row) {
         const initial = String(p.name || '?').trim().charAt(0).toUpperCase() || '?';
         return p.avatar
             ? `<span class="${cls}"><img src="${p.avatar}" alt="" loading="lazy" decoding="async" width="40" height="40"></span>`
-            : `<span class="${cls}">${_escapeHtml(initial)}</span>`;
+            : `<span${heroFaceAttr(p.id || p.studentId)} class="${cls}">${_escapeHtml(initial)}</span>`;
     };
     const stars = (row.chapterTop || []).slice(0, 3);
     const podium = [1, 0, 2].filter((i) => stars[i]).map((i) => `

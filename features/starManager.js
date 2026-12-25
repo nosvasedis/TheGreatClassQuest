@@ -3,6 +3,7 @@
 //   "Add missed stars": pick a class, the lesson day, a reason and the students; one tap
 //   files a dated row for each of them. The day stays put while students are picked.
 //   "Fix star counts": set one student's today / month / year counters, kept nested.
+import { heroFaceAttr } from '../ui/core/heroFace.mjs';
 import '../styles/teacher_settings.css';
 import * as state from "../state.js";
 import {
@@ -119,7 +120,7 @@ function avatarHtml(student) {
         return `<span class="sm-avatar"><img src="${esc(student.avatar)}" alt="" loading="lazy" decoding="async"></span>`;
     }
     const letter = String(student.name || "?").trim().charAt(0).toUpperCase() || "?";
-    return `<span class="sm-avatar sm-avatar--letter" aria-hidden="true">${esc(letter)}</span>`;
+    return `<span${heroFaceAttr(student.id)} class="sm-avatar sm-avatar--letter" aria-hidden="true">${esc(letter)}</span>`;
 }
 
 // ── Day logs (what each student already has on the chosen day) ──────────────

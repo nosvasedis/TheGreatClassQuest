@@ -12,6 +12,7 @@ import * as state from '../../state.js';
 import { getLiveYearGoldFromAppState } from '../../utils/yearGold.js';
 import '../../styles/market_till.css';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
+import { heroFaceAttr } from './heroFace.mjs';
 
 export const SHOPPER_PLACEHOLDER = 'Choose your adventurer…';
 const TILL_PLACEHOLDER_HTML = `<span class="mm-till__ph-long">${SHOPPER_PLACEHOLDER}</span><span class="mm-till__ph-short">Tap to choose</span>`;
@@ -38,7 +39,7 @@ function faceHtml(student, cls = 'mm-face') {
         return `<span class="${cls} ${cls}--photo" aria-hidden="true"><img src="${esc(student.avatar)}" alt="" loading="lazy" decoding="async"></span>`;
     }
     const tone = (String(student.name || '').charCodeAt(0) || 0) % 6;
-    return `<span class="${cls} ${cls}--tone-${tone}" aria-hidden="true">${esc(initials(student.name))}</span>`;
+    return `<span${heroFaceAttr(student.id)} class="${cls} ${cls}--tone-${tone}" aria-hidden="true">${esc(initials(student.name))}</span>`;
 }
 
 function goldOf(studentId) {

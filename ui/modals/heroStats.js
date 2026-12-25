@@ -2,6 +2,7 @@
 // Opens from the Hero Stage (Hero stats button) and from a hero in the Home class roster.
 // Look: an illuminated hero's ledger on warm vellum, inked in the hero's Path colour.
 // Maths lives in features/heroStatsCore.mjs; styles in styles/hero_stats.css (loaded here).
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import { getQuestLeagueDefinition } from '../../constants.js';
@@ -284,7 +285,7 @@ function portraitHtml(ctx) {
     const ring = path?.progress?.mastered ? 1 : Math.max(0, Math.min(1, Number(path?.progress?.pct) || 0));
     const face = hero.avatar
         ? `<img src="${esc(hero.avatar)}" alt="" decoding="async">`
-        : `<span class="hx-portrait__initials" style="--hx-face:${AVATAR_TONES[utils.simpleHashCode(hero.id) % AVATAR_TONES.length]}">${esc(hero.initials || '?')}</span>`;
+        : `<span${heroFaceAttr(hero.id)} class="hx-portrait__initials" style="--hx-face:${AVATAR_TONES[utils.simpleHashCode(hero.id) % AVATAR_TONES.length]}">${esc(hero.initials || '?')}</span>`;
     const level = path && path.level > 0 ? `<span class="hx-portrait__level" title="Hero level">Lv ${path.level}</span>` : '';
     return `<div class="hx-portrait${path ? ' hx-portrait--path' : ''}" style="--hx-ring:${Math.round(ring * 360)}deg">${face}${level}</div>`;
 }

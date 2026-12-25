@@ -3,6 +3,7 @@
 // has in memory and returns { sigil, title, html, timedBlurAnswer? }, or null when there is
 // nothing true to say. Written with the shared .sc-* pieces (styles/wallpaper_sky.css) and the
 // drawings of ui/wallpaperCardArt.mjs. The Director itself lives in ui/wallpaper.js.
+import { heroFaceAttr } from './core/heroFace.mjs';
 import * as state from '../state.js';
 import * as utils from '../utils.js';
 import { liveMonthlyStars } from '../features/monthlyStarsCore.mjs';
@@ -45,7 +46,7 @@ const scoreMap = () => new Map((state.get('allStudentScores') || []).map((score)
 
 function avatar(student, size = 'md') {
     if (student?.avatar) return `<img src="${esc(student.avatar)}" alt="" class="sc-avatar sc-avatar--${size}">`;
-    return `<span class="sc-avatar sc-avatar--${size} sc-avatar--letter">${esc((student?.name || '?').charAt(0))}</span>`;
+    return `<span${heroFaceAttr(student?.id)} class="sc-avatar sc-avatar--${size} sc-avatar--letter">${esc((student?.name || '?').charAt(0))}</span>`;
 }
 const portrait = (student) => `<div class="sc-portrait">${LAUREL}${avatar(student, 'lg')}</div>`;
 const answer = (text, label = 'Answer') => `<div class="wallpaper-card-answer-blur sc-reveal"><small>${esc(label)}</small><p class="sc-answer">${esc(text)}</p></div>`;

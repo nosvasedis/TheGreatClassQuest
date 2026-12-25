@@ -1,6 +1,7 @@
 // ui/modals/classRoster.js — Home › School Schedule class peek (lazy).
 // Shows any class on today's schedule: the teacher's own classes (with shortcuts)
 // and colleagues' classes (read-only). View-model math lives in classRosterCore.mjs.
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import { getQuestLeagueDefinition } from '../../constants.js';
@@ -117,7 +118,7 @@ const starIcon = '<i class="fas fa-star" aria-hidden="true"></i>';
 function faceHtml(hero) {
     return hero.avatar
         ? `<span class="cw-face"><img src="${escapeHtml(hero.avatar)}" alt="" loading="lazy" decoding="async" class="enlargeable-avatar" data-student-id="${escapeHtml(hero.id)}"></span>`
-        : `<span class="cw-face cw-face--letter" data-shade="${utils.simpleHashCode(hero.id) % 4}">${escapeHtml(hero.initials)}</span>`;
+        : `<span${heroFaceAttr(hero.id)} class="cw-face cw-face--letter enlargeable-avatar" data-shade="${utils.simpleHashCode(hero.id) % 4}">${escapeHtml(hero.initials)}</span>`;
 }
 
 /** The top of the window: the village outside, and the class's own sign over the door. */

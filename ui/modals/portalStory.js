@@ -24,6 +24,7 @@ import { monthSprigSvg } from '../../features/questArt/mapTitle.mjs';
 import { dressStage, lightNow, seaHtml, stageHtml, starFieldHtml, stillStage } from '../../features/portalStage/portalStage.js';
 import { stageLayout } from '../../features/portalStage/portalStageCore.mjs';
 import { FLIGHT_MS, arrivalGap, crossingGap, portalBeats, portalNotes } from '../../features/portalStage/portalTimeline.mjs';
+import { heroFaceAttr } from '../core/heroFace.mjs';
 
 const LEAVE_MS = 520;
 let active = null;
@@ -34,7 +35,7 @@ function sfx(name, opts) {
 
 function heroFace(hero) {
     if (hero.avatar) return `<img src="${esc(hero.avatar)}" alt="" draggable="false" decoding="async" loading="eager">`;
-    return `<span class="ps-hero__initial" style="--tint:${heroTint(hero.name)}">${esc(hero.name.charAt(0).toUpperCase() || '★')}</span>`;
+    return `<span${heroFaceAttr(hero.id)} class="ps-hero__initial" style="--tint:${heroTint(hero.name)}">${esc(hero.name.charAt(0).toUpperCase() || '★')}</span>`;
 }
 
 const heroesHtml = (story) => story.heroes.shown.map((hero, i) => `<span class="ps-hero" style="--i:${i}"><span class="ps-hero__fly"><span class="ps-hero__pop"><span class="ps-hero__face">${heroFace(hero)}</span><span class="ps-hero__name">${esc(hero.name)}</span></span></span></span>`).join('');

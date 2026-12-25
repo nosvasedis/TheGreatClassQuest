@@ -1,6 +1,7 @@
 // ui/modals/trophyRoomView.js — HTML for the Satchel modal (code name trophy room; no state, no DOM access).
 // The satchel opens to four leather pockets (tabs): Relics, Charms, Treasures, Seals. Styles: styles/satchel.css.
 // Kept pure so the guidebook capture can render the real markup from sample data.
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import { sealArtHtml } from '../../features/heroSealsCore.mjs';
 import { legendaryArtSvg } from '../../features/legendaryArt.mjs';
 
@@ -17,7 +18,7 @@ function portraitHtml(student, className) {
         return `<span class="${className}"><img src="${escTrophy(student.avatar)}" alt="" loading="lazy"></span>`;
     }
     const initial = String(student?.name || '?').trim().charAt(0).toUpperCase() || '?';
-    return `<span class="${className} is-initial" aria-hidden="true">${escTrophy(initial)}</span>`;
+    return `<span${heroFaceAttr(student?.id)} class="${className} is-initial" aria-hidden="true">${escTrophy(initial)}</span>`;
 }
 
 function itemArtHtml(item) {

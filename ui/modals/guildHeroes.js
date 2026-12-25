@@ -1,5 +1,6 @@
 // /ui/modals/guildHeroes.js — the Guild Spotlight: one guild's month, heroes, Crown Road and Wheel finds
 
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import '../../styles/guild_spotlight.css';
 import { getGuildHeroAnalytics } from '../../features/guildHeroAnalytics.js';
 import { getCrownRoadKeys } from '../../features/guildScoring.js';
@@ -127,7 +128,7 @@ function _face(hero, cls = 'gsp-face') {
     const initial = String(name).trim().charAt(0).toUpperCase() || '?';
     return hero?.avatar
         ? `<span class="${cls}"><img src="${_esc(hero.avatar)}" alt="" loading="lazy" decoding="async"></span>`
-        : `<span class="${cls} ${cls}--initial">${_esc(initial)}</span>`;
+        : `<span${heroFaceAttr(hero?.studentId || hero?.id)} class="${cls} ${cls}--initial">${_esc(initial)}</span>`;
 }
 
 function _emblem(guildId, name, cls) {

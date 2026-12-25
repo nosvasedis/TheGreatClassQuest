@@ -1,28 +1,59 @@
 // /ui/core/avatar.js
-// Avatar enlargement: the portrait flies out of the list into the Hero Stage card
-// (markup: ui/core/heroStageView.mjs, satchel model: features/trophyRoomCore.mjs).
+// The Hero Stage: press any portrait and it flies out of its place and lands as the sun over the
+// hero's own card. Which press counts: ui/core/heroFaces.js. The flight: ui/core/heroStageFlight.js.
+// Markup: ui/core/heroStageView.mjs. Satchel model: features/trophyRoomCore.mjs.
 import * as state from '../../state.js';
 import { liveMonthlyStars } from '../../features/monthlyStarsCore.mjs';
 import { getLocalMonthKey } from '../../utils.js';
 import { currentArtifactFor, isItemUsable } from '../../features/powerUps.js';
 import { renderFamiliarSprite, openFamiliarStatsOverlay } from '../../features/familiars.js';
-import { getGuildById } from '../../features/guilds.js';
+import { getGuildById, getGuildEmblemUrl } from '../../features/guilds.js';
 import { HERO_CLASSES } from '../../features/heroClasses.js';
-import { HERO_SKILL_TREE, getHeroTitle, getHeroPathLabel, getHeroPathUnit } from '../../features/heroSkillTree.js';
+import { HERO_SKILL_TREE, getHeroReason, getReasonDisplayName, getHeroTitle, getHeroPathLabel, getHeroPathUnit } from '../../features/heroSkillTree.js';
 import { buildTrophySatchel, buildActiveEffects } from '../../features/trophyRoomCore.mjs';
 import { canUseFeature } from '../../utils/subscription.js';
 import { openSkillTreeModal } from '../modals/skillTree.js';
 import { getLiveYearGoldFromAppState } from '../../utils/yearGold.js';
+import { classLogoHtml } from '../classLogoRender.js';
+import { escapeHtml } from '../../utils/html.mjs';
+import { playSound } from '../../audio.js';
+import { findFaceHome } from './heroFace.mjs';
+import { faceUnder, heroIndex, setupHeroFaces } from './heroFaces.js';
+import { fly, dust, stepAside, welcomeHome, settled, lessMotion, HOME_MS } from './heroStageFlight.js';
 
-// The card's markup and look load on the first tap, not with the first paint.
-let stageModules = null;
+// The card's markup, look and painted land come before the first press (heroFaces.js asks for them), or with it.
+let stageView = null;
+let stageLoading = null;
 const loadStageView = () => {
-    stageModules ||= Promise.all([import('./heroStageView.mjs'), import('../../styles/hero_stage.css')])
-        .then(([view]) => view)
-        .catch((err) => { stageModules = null; throw err; });
-    return stageModules;
+    stageLoading ||= Promise.all([
+        import('./heroStageView.mjs'), import('../../features/homeVillage.mjs'), import('../../features/homeVillageArt.js'),
+        import('../../features/skyWeatherStage.js'), import('../../styles/hero_stage.css')
+    ]).then(([view, village, art, sky]) => {
+        stageView = { ...view, landNow: () => landNow(village, art, sky) };
+        return stageView;
+    }).catch((err) => { stageLoading = null; throw err; });
+    return stageLoading;
 };
-const FLIGHT_MS = 460;
+
+/** The village of this month and hour, as Home shows it. */
+function landNow({ villagePicture }, { villageSrc }, { getSkyScene }) {
+    const scene = getSkyScene() || {};
+    const name = villagePicture(new Date().getMonth(), scene.light || 'day', scene.tone);
+    return { src: villageSrc('realm', name), light: name.split('-')[1], snow: /^(dec|jan|feb)/.test(name), clouds: ['0', '2'].map((n) => villageSrc('cloud', n)) };
+}
+
+const landPictures = new Map();
+export function prewarmHeroStage() {
+    loadStageView().then((view) => {
+        const { src, clouds } = view.landNow();
+        [src, ...clouds].forEach((url) => {
+            if (landPictures.has(url)) return;
+            const img = new Image();
+            img.src = url;
+            landPictures.set(url, img);
+        });
+    }).catch(() => {}); // offline for a moment: the press itself asks again
+}
 
 /**
  * Wraps avatar HTML with the level-up indicator (arrow + glow) when the student has leveled up
@@ -67,6 +98,9 @@ export function buildPath(student, scoreData) {
         title: level > 0 ? getHeroTitle(student.heroClass, level) : '',
         level,
         color: tree?.auraColor || heroClass.theme?.accent || '',
+        reason: getHeroReason(student.heroClass),
+        titles: (tree?.levels || []).map((_, i) => getHeroTitle(student.heroClass, i + 1)),
+        avatar: student.avatar || '',
         progress: null,
     };
     const levels = tree?.levels || [];
@@ -92,8 +126,8 @@ export function buildPath(student, scoreData) {
 }
 
 /** Everything that changes when an item is used (stats, path, effects, satchel). */
-async function buildStageBody(studentId) {
-    const { stageSatchelTiles } = await loadStageView();
+function buildStageBody(studentId) {
+    const { stageSatchelTiles } = stageView;
     const scoreData = (state.get('allStudentScores') || []).find((s) => s.id === studentId) || {};
     const student = (state.get('allStudents') || []).find((s) => s.id === studentId) || {};
     const satchel = buildTrophySatchel(scoreData.inventory, { isUsable: isItemUsable, present: currentArtifactFor });
@@ -114,19 +148,29 @@ async function buildStageBody(studentId) {
     };
 }
 
-async function buildStageView(studentId) {
+/** The virtue this hero has shown most this year, once there is enough to tell. */
+function brightestVirtue(scoreData) {
+    const [reason, stars] = ['teamwork', 'creativity', 'respect', 'focus']
+        .map((key) => [key, Number(scoreData.starsByReason?.[key]) || 0])
+        .sort((a, b) => b[1] - a[1])[0];
+    return stars >= 3 ? { reason, label: getReasonDisplayName(reason) } : null;
+}
+
+function buildStageView(studentId) {
     const student = (state.get('allStudents') || []).find((s) => s.id === studentId) || { id: studentId, name: 'Hero' };
     const scoreData = (state.get('allStudentScores') || []).find((s) => s.id === studentId) || {};
     const cls = findClass(student.classId);
     const guildDef = canUseFeature('guilds') && student.guildId ? getGuildById(student.guildId) : null;
     return {
         student: { id: studentId, name: student.name || 'Hero' },
-        classLabel: [cls?.logo, cls?.name].filter(Boolean).join(' '),
-        guild: guildDef ? { name: guildDef.name, emoji: guildDef.emoji, primary: guildDef.primary } : null,
+        classHtml: cls ? `${classLogoHtml(cls.logo)}<span>${escapeHtml(cls.name || '')}</span>` : '',
+        guild: guildDef ? { name: guildDef.name, emoji: guildDef.emoji, emblem: getGuildEmblemUrl(student.guildId), primary: guildDef.primary } : null,
+        shines: brightestVirtue(scoreData),
+        land: stageView.landNow(),
         pendingSkillChoice: !!scoreData.pendingSkillChoice,
         hasFamiliar: !!scoreData.familiar,
         showFolio: canUseFeature('scholarScroll'),
-        ...(await buildStageBody(studentId)),
+        ...buildStageBody(studentId),
     };
 }
 
@@ -152,19 +196,25 @@ async function openHeroView(studentId) {
     showToast("This hero's stats could not be opened.", 'error');
 }
 
-function placeFixed(el, rect) {
-    el.style.position = 'fixed';
-    el.style.top = `${rect.top}px`;
-    el.style.left = `${rect.left}px`;
-    el.style.width = `${rect.width}px`;
-    el.style.height = `${rect.height}px`;
+// --- THE HERO STAGE ---
+let openStage = null;
+
+/** Opens the stage of the hero whose portrait is `el`. Always answers: the portrait takes off at once. */
+export function openHeroStageFrom(el, studentId) {
+    try {
+        openHeroStage(el, studentId || '');
+    } catch (err) {
+        openStage?.drop();
+        console.error('Hero Stage failed to open:', err);
+    }
 }
 
-// --- AVATAR ENLARGEMENT (Hero Stage) ---
+/** Every portrait in the app, from one place (called once by ui/core/listeners.js). */
+export const setupHeroPortraits = () => setupHeroFaces({ open: openHeroStageFrom, prewarm: prewarmHeroStage });
+
+/** Familiars, and portraits opened by keyboard; a pressed portrait is caught earlier, by heroFaces.js. */
 export function handleAvatarClick(e) {
-    // Cards opened over the stage (item close-up, use rite) keep it open.
     if (e.target.closest('.familiar-stats-overlay, .icu-overlay, .iur-overlay')) return;
-    // Familiar tap — show stats overlay
     const familiarEl = e.target.closest('.enlargeable-familiar');
     if (familiarEl) {
         e.stopPropagation();
@@ -172,227 +222,279 @@ export function handleAvatarClick(e) {
         if (studentId) openFamiliarStatsOverlay(studentId);
         return;
     }
-
-    // Clicks inside an open stage are handled by the stage itself.
-    if (e.target.closest('.enlarged-avatar-container')) return;
-
-    const avatar = e.target.closest('.enlargeable-avatar');
-
-    // Close existing if open
-    const existingEnlarged = document.querySelector('.enlarged-avatar-container:not(.is-closing)');
-    if (existingEnlarged) existingEnlarged.click();
-
-    if (!avatar) return;
+    const face = faceUnder(e);
+    if (!face || face.hold) return;
     e.stopPropagation();
-
-    let studentId = null;
-    const card = avatar.closest('[data-studentid], [data-id], .student-leaderboard-card');
-    if (card) studentId = card.dataset.studentid || card.dataset.id;
-    if (!studentId && avatar.dataset.studentId) studentId = avatar.dataset.studentId;
-    if (studentId && !(state.get('allStudents') || []).some((s) => s.id === studentId)) studentId = null;
-
-    openHeroStage(avatar, studentId).catch((err) => console.error('Hero Stage failed to open:', err));
+    openHeroStageFrom(face.el, face.studentId);
 }
 
-/** Numbers on the medallions count up as the card lands. */
+/** Numbers on the jewels count up as the portrait lands. */
 function countUp(root) {
     const els = [...root.querySelectorAll('[data-hs-count]')];
-    if (!els.length) return;
+    if (!els.length || lessMotion()) return;
     const start = performance.now();
-    const DURATION = 900;
     const targets = els.map((el) => Number(el.dataset.hsCount) || 0);
     const step = (now) => {
-        const t = Math.min(1, (now - start) / DURATION);
+        const t = Math.min(1, (now - start) / 800);
         const eased = 1 - Math.pow(1 - t, 3);
         els.forEach((el, i) => {
-            if (!el.isConnected) return;
-            const target = targets[i];
-            const value = target * eased;
-            el.textContent = t >= 1 ? el.dataset.hsCount : String(Number.isInteger(target) ? Math.round(value) : Math.round(value * 10) / 10);
+            const value = targets[i] * eased;
+            el.textContent = t >= 1 ? el.dataset.hsCount : String(Number.isInteger(targets[i]) ? Math.round(value) : Math.round(value * 10) / 10);
         });
         if (t < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
 }
 
-async function openHeroStage(avatar, studentId) {
-    const { renderHeroStageHtml, renderHeroStageBodyHtml } = await loadStageView();
-    const view = studentId ? await buildStageView(studentId) : null;
-    // A quick double tap could land here twice while the markup module loads.
-    if (document.querySelector('.enlarged-avatar-container:not(.is-closing)') || !avatar.isConnected) return;
-    const rect = avatar.getBoundingClientRect();
-    const isImageAvatar = avatar.tagName === 'IMG';
-    const scoreData = studentId ? (state.get('allStudentScores') || []).find((sc) => sc.id === studentId) : null;
-    const pendingSkillChoice = !!scoreData?.pendingSkillChoice;
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+/** A clean medal with the hero's face on the front and a gold star on the back. */
+function makeFlyer(el, student) {
+    const src = student?.avatar || (el.tagName === 'IMG' ? el.currentSrc || el.src : '');
+    const flyer = document.createElement('div');
+    flyer.className = 'hs-flyer';
+    flyer.setAttribute('aria-hidden', 'true');
+    flyer.innerHTML = '<div class="hs-coin"><span class="hs-coin__face"></span><span class="hs-coin__back"></span></div>';
+    const face = flyer.querySelector('.hs-coin__face');
+    const letter = () => {
+        const look = getComputedStyle(el);
+        if (el.tagName !== 'IMG' && (look.backgroundImage !== 'none' || !/, 0\)$|transparent/.test(look.backgroundColor))) {
+            face.style.background = `${look.backgroundImage !== 'none' ? look.backgroundImage : ''} ${look.backgroundColor}`;
+            face.style.color = look.color;
+        }
+        face.textContent = (String(student?.name || '').trim() || el.textContent.trim() || '?').charAt(0).toUpperCase();
+    };
+    if (src) {
+        const img = new Image();
+        img.alt = '';
+        img.draggable = false;
+        img.onerror = () => { img.remove(); letter(); };
+        img.src = src;
+        face.append(img);
+    } else letter();
+    return flyer;
+}
+
+/** The highest layer `el` lives in, so what the stage opens can stand above the window it came from. */
+function layerOf(el) {
+    let top = 0;
+    for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+        const z = Number(getComputedStyle(n).zIndex);
+        if (z > top) top = z;
+    }
+    return top;
+}
+
+const DOOR_WINDOWS = ['trophy-room-modal', 'hero-stats-modal', 'skill-tree-modal', 'student-analytics-modal'];
+/** A door of the stage opened a window: over a game or a full screen it must stand higher than usual. */
+function liftDoorWindows(layer) {
+    [...DOOR_WINDOWS.map((id) => document.getElementById(id)), document.querySelector('.familiar-stats-overlay')].forEach((modal) => {
+        if (!modal) return;
+        modal.style.zIndex = '';
+        if (layer > 60 && !modal.classList.contains('hidden') && (Number(getComputedStyle(modal).zIndex) || 0) <= layer) modal.style.zIndex = String(layer + 1);
+    });
+}
+
+function openHeroStage(el, studentId) {
+    if (openStage) {
+        if (!openStage.closing) return;
+        openStage.drop();
+    }
+    const still = lessMotion();
+    const host = document.fullscreenElement || document.body;
+    const layer = layerOf(el);
+    const student = studentId ? (state.get('allStudents') || []).find((s) => s.id === studentId) : null;
+    const from = el.getBoundingClientRect();
     const returnFocusTo = document.activeElement;
 
     const container = document.createElement('div');
-    container.className = `enlarged-avatar-container hero-stage${studentId ? '' : ' hero-stage--portrait-only'}`;
-    container.innerHTML = studentId
-        ? renderHeroStageHtml(view)
-        : '<div class="hs-card hs-card--bare" role="dialog" aria-modal="true" aria-label="Portrait"><div class="hs-portrait-slot" data-hs-portrait><span class="hs-aura" aria-hidden="true"></span></div></div>';
+    container.className = 'enlarged-avatar-container hero-stage';
+    container.tabIndex = -1;
+    const flyer = makeFlyer(el, student);
+    container.append(flyer);
+    host.append(container);
+    const size = flyer.offsetWidth;
 
-    const stageCard = container.querySelector('.hs-card');
-    const slot = container.querySelector('[data-hs-portrait]');
-
-    // --- The flying portrait (clone of the tapped avatar) ---
-    const clone = avatar.cloneNode(true);
-    clone.classList.remove('enlargeable-avatar');
-    clone.classList.add('enlarged-avatar-image');
-    clone.removeAttribute('id');
-    clone.removeAttribute('tabindex');
-    clone.setAttribute('aria-hidden', 'true');
-    // List avatars carry layout utilities (margins, translate, max sizes) that must not follow them.
-    Object.assign(clone.style, { transform: 'none', margin: '0', maxWidth: 'none', maxHeight: 'none', animation: 'none' });
-    if (isImageAvatar) {
-        clone.style.objectFit = 'cover';
-    } else {
-        clone.style.display = 'flex';
-        clone.style.alignItems = 'center';
-        clone.style.justifyContent = 'center';
-        clone.style.lineHeight = '1';
-        clone.style.overflow = 'hidden';
-    }
-    const setGlyphSize = (width) => {
-        if (!isImageAvatar) clone.style.fontSize = `${Math.max(width * 0.42, 24)}px`;
-    };
-
-    let flyer = clone;
-    if (pendingSkillChoice) {
-        const wrap = document.createElement('div');
-        wrap.className = 'enlarged-avatar-level-up-wrap';
-        clone.style.position = 'absolute';
-        clone.style.inset = '0';
-        clone.style.width = '100%';
-        clone.style.height = '100%';
-        wrap.appendChild(clone);
-        const badge = document.createElement('button');
-        badge.type = 'button';
-        badge.className = 'level-up-badge level-up-badge--enlarged';
-        badge.dataset.hsAction = 'skills';
-        badge.title = 'Level up! Open the Skill Tree';
-        badge.setAttribute('aria-label', 'Level up! Open the Skill Tree');
-        badge.innerHTML = '<i class="fas fa-arrow-up" aria-hidden="true"></i>';
-        wrap.appendChild(badge);
-        flyer = wrap;
-    }
-    flyer.classList.add('hs-flyer');
-    placeFixed(flyer, rect);
-    setGlyphSize(rect.width);
-    container.appendChild(flyer);
-
-    // Familiar sprite (rendered by the familiar module) inside its companion bubble
-    const familiarBtn = container.querySelector('.hs-familiar');
-    if (familiarBtn && scoreData?.familiar) {
-        familiarBtn.innerHTML = renderFamiliarSprite(scoreData.familiar, 'small', studentId);
-    }
-
-    document.body.appendChild(container);
-
-    // Where the portrait lands. Offsets ignore the card's entrance transform, so this is its final pose.
-    const target = {
-        left: stageCard.offsetLeft + stageCard.clientLeft + slot.offsetLeft,
-        top: stageCard.offsetTop + stageCard.clientTop + slot.offsetTop,
-        width: slot.offsetWidth,
-        height: slot.offsetHeight,
-    };
-
+    let card = null;
+    let slot = null;
     let docked = false;
-    let closed = false;
-    const dock = () => {
-        if (docked || closed) return;
+    let comeBack = stepAside(el);
+    const stage = openStage = { closing: false, close, drop };
+
+    /** Everything off the screen at once, whatever was moving. */
+    function drop() {
+        window.removeEventListener('keydown', onKey, true);
+        comeBack?.();
+        comeBack = null;
+        container.remove();
+        if (openStage === stage) openStage = null;
+    }
+
+    const wait = () => ({ left: (window.innerWidth - size) / 2, top: Math.max(24, (window.innerHeight - size) / 2 - 40), width: size, height: size });
+    const land = async () => {
+        const target = slot ? slot.getBoundingClientRect() : wait();
+        const start = flyer.getBoundingClientRect();
+        await fly(flyer, start.width ? start : from, target, size, { turns: slot ? 1 : 0 });
+        if (stage.closing || !slot || docked) return;
         docked = true;
+        flyer.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+        flyer.style.transform = '';
         flyer.classList.add('is-docked');
-        ['position', 'top', 'left', 'width', 'height'].forEach((p) => { flyer.style[p] = ''; });
-        setGlyphSize(slot.clientWidth || target.width);
-        slot.appendChild(flyer);
+        slot.append(flyer);
+        container.classList.add('is-landed');
+        if (!still) playSound('magic_chime');
+        countUp(container);
     };
 
-    requestAnimationFrame(() => {
-        container.classList.add('active');
-        placeFixed(flyer, target);
-        setGlyphSize(target.width);
-        setTimeout(dock, reduceMotion ? 20 : FLIGHT_MS);
-        if (!reduceMotion) countUp(container);
-        (container.querySelector('.hs-close') || stageCard)?.focus?.({ preventScroll: true, focusVisible: false });
-    });
-
-    const close = () => {
-        if (closed) return;
-        closed = true;
-        window.removeEventListener('keydown', onKey, true);
-        if (docked) {
-            // Lift the portrait out of the card so it can fly home.
-            // `is-docked` has no transition, so the jump back to fixed coordinates is instant.
-            const from = slot.getBoundingClientRect();
-            placeFixed(flyer, from);
-            container.appendChild(flyer);
-            void flyer.offsetWidth;
-            flyer.classList.remove('is-docked');
-            void flyer.offsetWidth;
+    const showCard = () => {
+        const holder = document.createElement('div');
+        holder.innerHTML = student
+            ? stageView.renderHeroStageHtml(buildStageView(studentId))
+            : stageView.renderPortraitOnlyHtml({ land: stageView.landNow(), name: el.getAttribute('alt') || '' });
+        card = holder.firstElementChild;
+        container.prepend(card);
+        slot = card.querySelector('[data-hs-portrait]');
+        const familiar = (state.get('allStudentScores') || []).find((s) => s.id === studentId)?.familiar;
+        const familiarBtn = card.querySelector('.hs-familiar');
+        if (familiarBtn && familiar) familiarBtn.innerHTML = renderFamiliarSprite(familiar, 'small', studentId);
+        void land();
+        if (!still) {
+            // The card opens out of the very spot that was pressed.
+            const box = card.getBoundingClientRect();
+            const dx = from.left + from.width / 2 - (box.left + box.width / 2);
+            const dy = from.top + from.height / 2 - (box.top + box.height / 2);
+            card.animate([
+                { transform: `translate(${dx}px, ${dy}px) scale(${Math.max(0.06, from.width / box.width)})`, opacity: 0 },
+                { opacity: 1, offset: 0.35 },
+                { transform: 'none', opacity: 1 }
+            ], { duration: 540, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1)' });
         }
-        const home = avatar.isConnected ? avatar.getBoundingClientRect() : null;
+        (card.querySelector('.hs-close') || container).focus({ preventScroll: true, focusVisible: false });
+    };
+
+    requestAnimationFrame(() => container.classList.add('active'));
+    setTimeout(() => container.classList.add('active'), 60); // a sleeping tab draws no frames
+    if (!still) {
+        const flare = document.createElement('i');
+        flare.className = 'hs-flare';
+        Object.assign(flare.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px` });
+        container.prepend(flare);
+    }
+    flyer.style.transform = `translate(${from.left}px, ${from.top}px) scale(${from.width / size})`;
+    container.focus({ preventScroll: true });
+    if (stageView) {
+        showCard();
+        dust(container, from, slot.getBoundingClientRect());
+    } else {
+        // First press on a slow line: the portrait waits in the middle, then the card opens under it.
+        void land();
+        container.classList.add('is-waiting');
+        loadStageView().catch(() => new Promise((again) => { setTimeout(again, 900); }).then(loadStageView)).then(() => {
+            if (stage.closing) return;
+            container.classList.remove('is-waiting');
+            showCard();
+        }).catch((err) => {
+            console.error('Hero Stage failed to load:', err);
+            if (stage.closing) return;
+            container.classList.remove('is-waiting');
+            const note = document.createElement('p');
+            note.className = 'hs-offline';
+            note.textContent = `${student?.name || 'This hero'}'s card needs the internet. Try again in a moment.`;
+            container.append(note);
+        });
+    }
+
+    async function close() {
+        if (stage.closing) return;
+        stage.closing = true;
+        window.removeEventListener('keydown', onKey, true);
+        const now = (docked ? slot : flyer).getBoundingClientRect();
+        flyer.classList.remove('is-docked');
+        container.append(flyer);
+        const home = (el.isConnected && el.getBoundingClientRect().width > 0) ? el : findFaceHome(studentId, from, heroIndex());
+        if (home !== el) { comeBack?.(); comeBack = home ? stepAside(home) : null; }
         container.classList.remove('active');
         container.classList.add('is-closing');
-        if (home && home.width > 0) {
-            placeFixed(flyer, home);
-            setGlyphSize(home.width);
-        } else {
-            flyer.style.opacity = '0';
+        if (returnFocusTo?.isConnected) returnFocusTo.focus?.({ preventScroll: true });
+        const to = home?.getBoundingClientRect();
+        if (card && !still) {
+            const box = card.getBoundingClientRect();
+            const goal = to || from;
+            card.animate([
+                { transform: 'none', opacity: 1 },
+                { transform: `translate(${(goal.left + goal.width / 2 - box.left - box.width / 2) * 0.5}px, ${(goal.top + goal.height / 2 - box.top - box.height / 2) * 0.5}px) scale(0.5)`, opacity: 0 }
+            ], { duration: 260, easing: 'ease-in', fill: 'forwards' });
         }
-        setTimeout(() => container.remove(), reduceMotion ? 20 : 340);
-        if (returnFocusTo?.isConnected && typeof returnFocusTo.focus === 'function') {
-            returnFocusTo.focus({ preventScroll: true });
+        if (to) await fly(flyer, now, to, size, { ms: HOME_MS, turns: -1 });
+        else {
+            flyer.style.transform = `translate(${now.left}px, ${now.top}px) scale(${now.width / size})`;
+            if (!still) await settled(flyer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }), 220);
         }
-    };
-    const closeThen = (fn) => { close(); fn(); };
+        if (!container.isConnected) return;
+        drop();
+        if (home) welcomeHome(home);
+    }
 
-    const onKey = (e) => {
-        if (e.key !== 'Escape' || document.querySelector('.icu-overlay, .iur-overlay')) return;
-        e.stopPropagation();
-        close();
+    /** A door: the card steps out of the way and the window opens above whatever was there. */
+    const openDoor = async (door) => {
+        void close();
+        try {
+            if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+            await door();
+            liftDoorWindows(layer);
+        } catch (err) {
+            console.error('Hero Stage door failed to open:', err);
+            const { showToast } = await import('../effects.js');
+            showToast('That page could not be opened. Please try again.', 'error');
+        }
     };
+    const DOORS = {
+        vault: () => import('../modals/index.js').then((m) => m.openTrophyRoomModal(studentId)),
+        stats: () => openHeroView(studentId),
+        skills: () => openSkillTreeModal(studentId),
+        folio: () => import('../modals/studentAnalytics.js').then((m) => m.openStudentAnalyticsModal(studentId)),
+        familiar: () => openFamiliarStatsOverlay(studentId)
+    };
+
+    function onKey(e) {
+        if (document.querySelector('.icu-overlay, .iur-overlay')) return;
+        if (e.key === 'Escape') {
+            e.stopPropagation();
+            e.preventDefault();
+            void close();
+        } else if (e.key === 'Tab') {
+            const stops = [...container.querySelectorAll('button')].filter((b) => b.offsetWidth);
+            if (!stops.length) return;
+            const i = stops.indexOf(document.activeElement);
+            e.preventDefault();
+            stops[(i + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
+        }
+    }
     window.addEventListener('keydown', onKey, true);
 
-    container.addEventListener('click', async (e) => {
-        // Programmatic .click() on the container (another avatar opened) or a backdrop tap closes.
-        if (e.target === container || !e.target.closest('.hs-card, .hs-flyer')) {
-            close();
-            return;
-        }
+    container.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (stage.closing) return;
+        if (!e.target.closest('.hs-card, .hs-flyer')) { void close(); return; }
 
-        const actionEl = e.target.closest('[data-hs-action]');
-        if (actionEl) {
-            const action = actionEl.dataset.hsAction;
-            if (action === 'close') close();
-            else if (!studentId) return;
-            else if (action === 'vault') closeThen(() => import('../modals/index.js').then((m) => m.openTrophyRoomModal(studentId)));
-            else if (action === 'stats') closeThen(() => openHeroView(studentId));
-            else if (action === 'skills') closeThen(() => openSkillTreeModal(studentId));
-            else if (action === 'folio') closeThen(() => import('../modals/studentAnalytics.js').then((m) => m.openStudentAnalyticsModal(studentId)));
-            else if (action === 'familiar') closeThen(() => openFamiliarStatsOverlay(studentId));
-            return;
-        }
+        const action = e.target.closest('[data-hs-action]')?.dataset.hsAction;
+        if (action === 'close') { void close(); return; }
+        if (action && DOORS[action] && studentId) { playSound('click'); void openDoor(DOORS[action]); return; }
 
         const zoomEl = e.target.closest('[data-hs-zoom]');
-        if (zoomEl && studentId) {
-            const index = parseInt(zoomEl.dataset.hsZoom, 10);
-            const score = (state.get('allStudentScores') || []).find((s) => s.id === studentId);
-            const item = score?.inventory?.[index];
-            if (!item) return;
-            showInventoryItemDetail(item, {
-                studentId,
-                index,
-                from: zoomEl,
-                // After a relic or charm is used, the card's stars, spells and satchel catch up.
-                onUsed: async () => {
-                    const body = container.querySelector('[data-hs-body]');
-                    if (!body || closed) return;
-                    body.innerHTML = renderHeroStageBodyHtml(await buildStageBody(studentId));
-                    body.classList.add('is-refreshed');
-                },
-            });
-        }
+        if (!zoomEl || !studentId) return;
+        const index = parseInt(zoomEl.dataset.hsZoom, 10);
+        const item = (state.get('allStudentScores') || []).find((s) => s.id === studentId)?.inventory?.[index];
+        if (!item) return;
+        showInventoryItemDetail(item, {
+            studentId,
+            index,
+            from: zoomEl,
+            // After a relic or charm is used, the card's stars, spells and satchel catch up.
+            onUsed: () => {
+                const body = container.querySelector('[data-hs-body]');
+                if (!body || stage.closing) return;
+                body.innerHTML = stageView.renderHeroStageBodyHtml(buildStageBody(studentId));
+                body.classList.add('is-refreshed');
+            },
+        });
     });
 }

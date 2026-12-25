@@ -1,5 +1,6 @@
 // /ui/modals/quizStageMarkup.js — Pure markup for the Quiz of the Week show stage.
 // No state, DOM or Firebase imports: the live modal and the guidebook captures both build from here.
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import { QUIZ_KIND_INFO, questionKind } from '../../features/quizKindsCore.mjs';
 import { joinGaps } from '../../utils/gapLine.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
@@ -91,7 +92,7 @@ export function quizAvatarHtml(student, className = 'qs-avatar') {
     const initial = esc(name.trim().charAt(0).toUpperCase() || '?');
     return student?.avatar
         ? `<span class="${className}"><img src="${esc(student.avatar)}" alt="" loading="lazy" decoding="async"></span>`
-        : `<span class="${className} ${className}--initial" aria-hidden="true">${initial}</span>`;
+        : `<span${heroFaceAttr(student?.id)} class="${className} ${className}--initial" aria-hidden="true">${initial}</span>`;
 }
 
 // ─── Stage shell ────────────────────────────────────────────────────────────

@@ -388,7 +388,7 @@ export function openItemCloseUp({ item, studentId = '', index = -1, from = null,
     }
 
     paint();
-    document.body.appendChild(overlay);
+    (document.fullscreenElement || document.body).appendChild(overlay);
     requestAnimationFrame(() => {
         overlay.classList.add('is-open');
         (overlay.querySelector('[data-icu="use"]') || overlay.querySelector('.icu-actions [data-icu="close"]'))?.focus({ preventScroll: true, focusVisible: false });

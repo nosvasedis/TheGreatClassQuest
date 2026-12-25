@@ -1,4 +1,5 @@
 // /ui/modals/rankings.js
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import '../../styles/hero_logs.css';
 import '../../styles/prodigy_hall.css';
 import * as state from '../../state.js';
@@ -202,7 +203,7 @@ function rankHeroesForMonth(students, scores, logs, monthKey) {
 function hlPortrait(s, size = '') {
     return s.avatar
         ? `<img src="${escapeHl(s.avatar)}" alt="" loading="lazy" decoding="async" class="hl-portrait${size}">`
-        : `<span class="hl-portrait${size} hl-portrait--initial" aria-hidden="true">${escapeHl((s.name || '?').charAt(0))}</span>`;
+        : `<span${heroFaceAttr(s.id)} class="hl-portrait${size} hl-portrait--initial" aria-hidden="true">${escapeHl((s.name || '?').charAt(0))}</span>`;
 }
 
 function hlPodiumHtml(top, showClass) {

@@ -3,6 +3,7 @@
 // virtue wheels; heroes close to a milestone or climbing fast; the week, the month and the
 // English-speaking world's clocks; word games, puzzles, wonders, calm breaks and the night sky.
 // Every builder returns null when it has nothing real to show, so the Director picks another.
+import { heroFaceAttr } from './core/heroFace.mjs';
 import * as state from '../state.js';
 import { liveMonthlyStars } from '../features/monthlyStarsCore.mjs';
 import * as utils from '../utils.js';
@@ -138,7 +139,7 @@ function classMeetsOn(classId, date) {
 
 function avatarHtml(student, size = 'md') {
     if (student?.avatar) return `<img src="${esc(student.avatar)}" alt="" class="sc-avatar sc-avatar--${size}">`;
-    return `<span class="sc-avatar sc-avatar--${size} sc-avatar--letter">${esc((student?.name || '?').charAt(0))}</span>`;
+    return `<span${heroFaceAttr(student?.id)} class="sc-avatar sc-avatar--${size} sc-avatar--letter">${esc((student?.name || '?').charAt(0))}</span>`;
 }
 
 function firstName(student) {

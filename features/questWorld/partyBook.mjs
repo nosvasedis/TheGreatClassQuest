@@ -6,6 +6,7 @@
  * `partyCardModel` turns a map item into the words both use. Placing and motion: partyBookStage.js.
  * Styles: styles/party_book.css. Tests: tests/party-book.test.mjs.
  */
+import { heroFaceAttr } from '../../ui/core/heroFace.mjs';
 import { escapeHtml as esc } from '../../utils/html.mjs';
 import { PORTAL_SWIRL, REALM_CRESTS, TOKEN_RIMS } from '../questArt/questCrests.mjs';
 import { getQuestMapZoneForProgressPercent } from '../questMapZones.mjs';
@@ -188,7 +189,7 @@ function classPhotoHtml(rows) {
             <li class="tq-book__hero${hero.leads ? ' is-leading' : ''}" style="--d:${delay}ms">
                 <span class="tq-book__figure">${hero.avatar
                     ? `<img src="${esc(hero.avatar)}" alt="" decoding="async" draggable="false">`
-                    : `<span class="tq-book__initial">${esc(name.charAt(0) || '?')}</span>`}</span>
+                    : `<span${heroFaceAttr(hero.id)} class="tq-book__initial">${esc(name.charAt(0) || '?')}</span>`}</span>
                 <span class="tq-book__stand"><b>${esc(name)}</b>${hero.leads ? `<small>${formatQuestStars(hero.stars)}★</small>` : ''}</span>
             </li>`;
     };

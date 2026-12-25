@@ -3,6 +3,7 @@
 // Kept pure so the preview page and the guidebook capture can render the real markup.
 // Styles: styles/hero_seals.css.
 
+import { heroFaceAttr } from '../ui/core/heroFace.mjs';
 import { firstNameOf, sealArtHtml } from './heroSealsCore.mjs';
 
 export function escSeal(value) {
@@ -79,7 +80,7 @@ export function heroSealsNoticeCopy(groups) {
 
 function portraitHtml(student) {
     if (student?.avatar) return `<span class="hs-sum__portrait"><img src="${esc(student.avatar)}" alt="" loading="lazy" decoding="async"></span>`;
-    return `<span class="hs-sum__portrait is-initial" aria-hidden="true">${esc(String(student?.name || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
+    return `<span${heroFaceAttr(student?.id)} class="hs-sum__portrait is-initial" aria-hidden="true">${esc(String(student?.name || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
 }
 
 /** The summary dialog's markup. `groups` is collectNewSeals(). */

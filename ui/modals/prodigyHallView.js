@@ -1,6 +1,7 @@
 // ui/modals/prodigyHallView.js — HTML for the Hall of Prodigies (no state, no DOM access).
 // A sunlit marble hall: every completed month enshrines its Prodigy under the rose window.
 // Kept pure so the guidebook capture can render the real markup from sample data.
+import { heroFaceAttr } from '../core/heroFace.mjs';
 
 export function escProdigy(value) {
     return String(value ?? '')
@@ -125,7 +126,7 @@ export function getProdigyHonour(academicAvg) {
 
 function portraitHtml(winner) {
     if (winner.avatar) return `<img src="${escProdigy(winner.avatar)}" alt="" loading="lazy" decoding="async">`;
-    return `<span class="ph-portrait__initial" aria-hidden="true">${escProdigy(initialOf(winner.name))}</span>`;
+    return `<span${heroFaceAttr(winner.id)} class="ph-portrait__initial" aria-hidden="true">${escProdigy(initialOf(winner.name))}</span>`;
 }
 
 function crownTallyHtml(times) {
@@ -288,7 +289,7 @@ export function buildProdigyYearHtml(months = []) {
             const first = m.winners[0] || {};
             face = first.avatar
                 ? `<img src="${escProdigy(first.avatar)}" alt="" loading="lazy" decoding="async">`
-                : `<span class="ph-coin__initial" aria-hidden="true">${escProdigy(initialOf(first.name))}</span>`;
+                : `<span${heroFaceAttr(first.id)} class="ph-coin__initial" aria-hidden="true">${escProdigy(initialOf(first.name))}</span>`;
             if (m.winners.length > 1) face += `<span class="ph-coin__co" aria-hidden="true">${m.winners.length}</span>`;
         }
         const label = m.state === 'live'

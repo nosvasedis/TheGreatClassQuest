@@ -1,4 +1,5 @@
 // /ui/tabs/log.js
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import { canUseFeature } from '../../utils/subscription.js';
@@ -80,7 +81,7 @@ function findHeroStudent(log) {
 function heroFaceHtml(student) {
     return student?.avatar
         ? `<img src="${escapeDiaryHtml(student.avatar)}" alt="" class="diary-hero__img" loading="lazy" decoding="async">`
-        : `<span class="diary-hero__initial">${student ? escapeDiaryHtml(String(student.name || '?').trim().charAt(0).toUpperCase()) : '<i class="fas fa-users"></i>'}</span>`;
+        : `<span${heroFaceAttr(student?.id)} class="diary-hero__initial">${student ? escapeDiaryHtml(String(student.name || '?').trim().charAt(0).toUpperCase()) : '<i class="fas fa-users"></i>'}</span>`;
 }
 
 /** Under the day's picture: the hero's face in a laurel wreath, a ribbon and the name. */

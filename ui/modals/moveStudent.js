@@ -5,6 +5,7 @@
 //     lot the Secretary and the September rollover use, until someone seats them)
 // A student who is already waiting can be seated in one of the teacher's own classes.
 // Markup shell: templates/modals/student.js (#move-student-modal). Styles: styles/move_student.css.
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import '../../styles/move_student.css';
 import * as state from '../../state.js';
 import { showAnimatedModal, hideModal } from './base.js';
@@ -91,7 +92,7 @@ function avatar(student) {
         return `<span class="ms-avatar ms-avatar--photo" aria-hidden="true"><img src="${escapeHtml(student.avatar)}" alt="" loading="lazy" decoding="async"></span>`;
     }
     const initial = String(student.name || '?').trim().charAt(0).toUpperCase() || '?';
-    return `<span class="ms-avatar" aria-hidden="true">${escapeHtml(initial)}</span>`;
+    return `<span${heroFaceAttr(student.id)} class="ms-avatar" aria-hidden="true">${escapeHtml(initial)}</span>`;
 }
 
 function classChip(classData, { current }) {

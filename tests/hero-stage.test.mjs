@@ -103,7 +103,7 @@ test('stage card escapes names, shows guild once and folds level-up into the Ski
     const plain = renderHeroStageHtml(base);
     assert.ok(plain.includes(escStage(base.student.name)));
     assert.doesNotMatch(plain, /<Brave>/);
-    assert.doesNotMatch(plain, /hs-chip--guild|is-levelup|hs-familiar|hs-pennant|hs-path/);
+    assert.doesNotMatch(plain, /hs-chip--guild|is-levelup|hs-familiar|hs-levelup|hs-drape|hs-path/);
     assert.match(plain, />Skill Tree</);
     assert.doesNotMatch(plain, /Open Satchel/, 'the Satchel peek itself opens the Satchel');
 
@@ -121,7 +121,8 @@ test('stage card escapes names, shows guild once and folds level-up into the Ski
     assert.match(rich, /is-levelup/);
     assert.match(rich, /Level up! Pick a skill/);
     assert.match(rich, /hs-familiar/);
-    assert.match(rich, /hs-pennant/);
+    assert.match(rich, /hs-drape/);
+    assert.match(rich, /class="hs-levelup" data-hs-action="skills"/);
     assert.match(rich, /🦊 Foxes/);
     assert.equal((rich.match(/Dragon Flame/g) || []).length, 1);
 });

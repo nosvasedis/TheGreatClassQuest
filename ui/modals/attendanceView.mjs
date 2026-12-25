@@ -2,6 +2,7 @@
 // guidebook capture draws the same window. Model: features/attendanceRegisterCore.mjs#buildRegister.
 // Controller: ui/modals/attendance.js. Styles: styles/attendance_register.css (.ar-*).
 
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import { escapeHtml as esc } from '../../utils/html.mjs';
 import { dayLabel, markKey } from '../../features/attendanceRegisterCore.mjs';
 
@@ -11,7 +12,7 @@ const DAY_ICONS = { break: 'fa-umbrella-beach', cancelled: 'fa-calendar-xmark', 
 
 const face = (person, cls = 'ar-face') => (person.avatar
     ? `<img src="${esc(person.avatar)}" alt="" class="${cls}" loading="lazy" decoding="async">`
-    : `<span class="${cls} ${cls}--initial" aria-hidden="true">${esc(person.name.trim().charAt(0).toUpperCase() || '?')}</span>`);
+    : `<span${heroFaceAttr(person.id)} class="${cls} ${cls}--initial" aria-hidden="true">${esc(person.name.trim().charAt(0).toUpperCase() || '?')}</span>`);
 
 /** The village at lamp-lighting time: hills, pines and the schoolhouse with its bell. */
 export function duskSceneSvg() {

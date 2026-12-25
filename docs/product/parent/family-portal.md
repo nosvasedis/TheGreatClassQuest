@@ -8,15 +8,16 @@ The Family Portal is a **warm window** onto one child, built for a parent's phon
 
 If the School Office records that the child has left the school, the login is paused (the records are kept). If the child comes back, the login works again — unless the teacher had already switched it off.
 
-Phones and computers share one layout: a header with the child’s portrait, first name, class, guild and hero class, and a tab bar at the bottom. The header sky follows the time of day. **Check for news** asks the school for a fresh summary; the portal also does this by itself each time a family opens it.
+At the top a painted village with the child’s portrait, first name and class follows the season and the time of day. On a phone the news is one letter with a tab bar at the bottom; on a computer it is an open book with ribbon tabs. Families choose Greek, English or both with the round language button. **Check for news** asks the school for a fresh summary; the portal also does this by itself each time a family opens it.
 
-## The four tabs
+## The five tabs
 
 | Tab | What families see |
 |-----|-------------------|
-| **Home** | A postcard that sums up the week in plain words (stars this week, a test coming up, the latest result, the next lesson), then what is **new since the last visit** on this phone. Below: the **next lesson** (from the class days and time, skipping school holidays) and the next **test day** or homework; the **star jar** for this month; the latest **published** note from the teacher with **Reply**; and **star moments**, the recent reasons stars were given |
-| **Homework** | The current Quest Assignment pinned like a note on the fridge, titled by the lesson it is for. A test in the assignment gets its own card with a countdown, the topics, and **Add to calendar** (a reminder the evening before) |
-| **Progress** | Stars month by month as marks on a height chart; a **report card** with each test or dictation, its score and an average ring (only if this class records assessments); attendance with the dates missed; and the child’s hero class, guild, level and gold, with **How the class game works** for families |
+| **Home** | A short letter: the stars of this week, this month’s stars and the latest result, then the **next lesson** (from the class days and time, skipping school holidays), the homework and the next **test day**. Below: what is **new since the last visit** on this phone, buttons to **write to the school** or **report an absence**, the **star jar** for this month, the **next two weeks** as a calendar, the latest **published** note from the teacher with **Reply**, a tip from Lumi, and **star moments**, the recent reasons stars were given. If the child has a familiar, it sits on the edge of the letter and leads to the child’s treasures |
+| **Homework** | The current Quest Assignment, titled by the lesson it is for, with its photocopies to read, save or print. A test in the assignment gets its own card with a countdown, the topics, and **Add to calendar** (a reminder the evening before) |
+| **Progress** | Stars month by month as candles; each test or dictation with its score (only if this class records assessments); attendance with the dates missed; stars by skill; and the child’s hero class, guild, level, gold, familiar and Satchel, with **How the class game works** for families |
+| **Tips** | **Lumi’s corner**: short ideas for helping with English at home, chosen for the child’s age and for what is coming up in class, and a question to ask after the lesson |
 | **Messages** | **Write to the school** with a topic: **A question**, **Ask to meet**, **Absence note** (it starts the sentence with the next lesson’s date), or **Just a note**. Conversations look like a chat; unread ones are marked on the tab bar |
 
 If the class does **not** use tests or dictations, Progress says so and tells the story through stars and attendance.

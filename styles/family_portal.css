@@ -213,6 +213,9 @@
 .fp-tab .fp-part:nth-child(3) { animation-delay: 0.14s; }
 .fp-tab .fp-part:nth-child(n + 4) { animation-delay: 0.21s; }
 .fp-chip, .fp-seal { animation: fp-pop 0.5s var(--gcq-ease-spring) calc(0.35s + var(--i, 0) * 0.09s) both; }
+/* The lower parts wait until the family scrolls to them: pages open lighter, and their bars and stars move when seen. */
+:is(.fp-skills, .fp-game, .fp-treasures, .fp-moments, .fp-install, .fp-howto, .fp-tip-shelf) { content-visibility: auto; contain-intrinsic-size: auto 420px; overflow-clip-margin: 24px; }
+.fp-treasures { contain-intrinsic-size: auto 1000px; }
 /* News arriving while a family reads must not restart the page. */
 .fp-shell .fp-tab.is-still, .fp-shell .fp-tab.is-still * { animation-duration: 1ms; animation-delay: 0s; animation-iteration-count: 1; }
 .fp-lang-flip { animation: fp-lang-flip 0.4s var(--gcq-ease-out) both; }

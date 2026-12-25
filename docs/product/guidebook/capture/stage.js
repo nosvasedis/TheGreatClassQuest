@@ -2,6 +2,7 @@ import '../../../../styles/ceremony_arena.css';
 import '../../../../styles/ceremony_garden.css';
 // Feature sheets that load with their modules in the app (no longer in style.css).
 import '../../../../styles/fortunes_wheel.css';
+import '../../../../styles/plan_screen.css';
 import '../../../../styles/hero_board.css';
 import '../../../../styles/league_archive.css';
 import '../../../../styles/trial_history.css';
@@ -15,6 +16,9 @@ import '../../../../styles/sorting_ceremony.css';
 import '../../../../styles/secretary_office.css';
 import '../../../../styles/bounty_poster.css';
 import '../../../../styles/family_portal.css';
+import '../../../../styles/family_portal_pages.css';
+import '../../../../styles/family_portal_progress.css';
+import '../../../../styles/family_portal_windows.css';
 import '../../../../styles/adventurers_guide.css';
 import '../../../../styles/student_roster.css';
 import '../../../../styles/legendary_relics.css';

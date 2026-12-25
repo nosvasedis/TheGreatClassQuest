@@ -1,7 +1,8 @@
-// ui/authRoleMorph.js — smooth changes on the Quest Gate.
+// ui/authRoleMorph.js — smooth changes in the sign-in book: a page turns over the form while its
+// words change underneath (it never takes a press, so typing can start at once).
 // Switching Teacher / Parent / Secretary (or sign-in / sign-up, or the family language)
 // used to swap every text and resize the arch in one frame. Now the old words fade out,
-// the change is applied, and the arch, welcome column and pills glide to their new size
+// the change is applied, and the page, welcome column and pills glide to their new size
 // while the new words fade in. Only transform/opacity and a few element sizes animate,
 // all with the Web Animations API so a quick second tap simply takes over mid-way.
 
@@ -41,6 +42,7 @@ const RESIZE_TARGETS = [
     { selector: '.auth-footnote', height: true, width: true, overflow: 'hidden', collapse: true }
 ];
 const HOLD_CLASS = 'auth-morph-hold';
+const LEAF_MS = 620;
 
 let phase = 'idle'; // idle | out | in
 let pendingApply = null;
@@ -63,6 +65,25 @@ function screenIsShowing() {
     if (!screen || screen.classList.contains('hidden')) return false;
     // During the gate's door/zoom scenes the screen is busy with its own animation.
     return !/\bis-gate-(closing|opening|leaving|entering)\b/.test(screen.className);
+}
+
+/** A fresh leaf settles over the form while the old words fade, then turns over to the left page. */
+function turnLeaf() {
+    const book = document.querySelector('#auth-screen .auth-content');
+    if (!book) return;
+    book.querySelector('.auth-leaf')?.remove();
+    const leaf = document.createElement('div');
+    leaf.className = 'auth-leaf';
+    leaf.setAttribute('aria-hidden', 'true');
+    leaf.innerHTML = '<div class="auth-leaf__page"></div>';
+    book.appendChild(leaf);
+    const turn = leaf.firstElementChild.animate([
+        { offset: 0, opacity: 0, transform: 'rotateY(0deg)' },
+        { offset: 0.2, opacity: 1, transform: 'rotateY(-4deg)', easing: 'cubic-bezier(.45,.05,.35,1)' },
+        { offset: 0.8, opacity: 1, transform: 'rotateY(-128deg)' },
+        { offset: 1, opacity: 0, transform: 'rotateY(-176deg)' }
+    ], { duration: LEAF_MS, fill: 'both' });
+    turn.finished.catch(() => null).then(() => leaf.remove());
 }
 
 function visibleElements(selectors) {
@@ -238,6 +259,7 @@ export function morphAuthGate(apply) {
     inAnimations = cancelAll(inAnimations);
     sizeAnimations.forEach((anim) => { try { anim.pause(); } catch (_) { /* gone */ } });
 
+    turnLeaf();
     phase = 'out';
     pendingApply = apply;
     outAnimations = els.map((el) => el.animate([

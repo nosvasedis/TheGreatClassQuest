@@ -103,6 +103,7 @@
 /* 14. Loading screen star pulse, spinning rings */
 @import url('./styles/loading.css');
 @import url('./styles/loading-sky.css');
+@import url('./styles/loading-land.css');
 
 /* 15. Scholar's Scroll: chart bars, trial history, bulk-log (Starfall loads styles/starfall.css with its module) */
 @import url('./styles/scholar.css');
@@ -201,6 +202,7 @@
 @import url('./styles/roles.css');
 
 /* 38b. Auth screen revamp: sky backdrop, glass card, icon role tabs & inputs */
+@import url('./styles/story_scene.css');
 @import url('./styles/auth.css');
 
 /* 39. Quiz of the Week: weather button + game-show modal styles */

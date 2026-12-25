@@ -1,5 +1,7 @@
 import { detectLowPowerTier as sharedLowPowerTier } from '../utils/devicePerformance.mjs';
 import { paintLoadingSky } from './loadingSky.js';
+import { lightLantern, loadingGarlandHTML, loadingLandHTML, settleLoadingLand, startLoadingLand } from './loadingLand.js';
+import { lumiSvg } from '../ui/lumiArt.mjs';
 import { getFamilyLang } from '../utils/familyLang.js';
 import { LUMI_CYCLE_MS, hermiteAt } from '../ui/lumiFlight.mjs';
 import { createTipDeck, FAMILY_LOADING_TIPS } from './loadingTips.mjs';
@@ -10,27 +12,26 @@ import {
 } from './loadingPhone.js';
 // templates/loading.js
 //
-// The loading screen is a short film starring Lumi, the app's guiding star.
-// The house lights dim into a twilight sky over the Quest hills, and then:
+// The loading screen is a short film starring Lumi, the app's guiding star, played in Home's own
+// painted valley (templates/loadingLand.js). It opens as a picture asleep in storybook paper:
 //
 //   arrive    The Great Class Quest logo drifts down from the sky and lands.
-//   title     A spark writes "The Great Class Quest" in starlight under it
-//             and a gold sparkle between two lines pops: logo and title
-//             together, for a moment.
-//   wake      A ring of light gathers into the logo's star and Lumi wakes
-//             out of it (a breath, a spring to full size, eyes open, a ring
-//             of light and a shower of sparkles) as the logo fades away
-//             (styles/loading2.css).
-//   wait      Lumi floats and plays (a twirl, a peek, a happy bounce, a
-//             shower of sparkles). Each real step of the start-up lights a
-//             star in the constellation: she casts a spark to it.
-//   welcome   A big starlit line for the moment, the school on a gold
-//             ribbon, the person under it. Lumi cheers.
-//   woosh     She winds up and swoops low over the hills, sprinkling
-//             stardust; dawn breaks, the scene melts away, and she flies home
-//             to the header, landing where its little Lumi starts her trip
-//             round the title and becoming her (flyLumiHome). Where that Lumi
-//             is not shown (phones), she swoops off past the top corner.
+//   title     A spark writes "The Great Class Quest" across the sky.
+//   wake      A ring of light gathers into the logo's star, Lumi wakes out of it (a breath, a
+//             spring to full size, eyes open) and the valley takes colour.
+//   wait      Lumi floats and plays (a twirl, a peek, a happy bounce, a shower of sparkles).
+//             Each real step of the start-up lights a lantern on the garland: she casts a spark
+//             to it. The view draws slowly back from the castle.
+//   welcome   The line for the moment on a velvet ribbon, the person and the school under it.
+//             Lumi cheers.
+//   woosh     She winds up and swoops low over the valley, sprinkling stardust; the words fade,
+//             the view comes to rest exactly on Home's frame and the screen melts, so the valley
+//             simply stays. She flies home to the header, landing where its little Lumi starts
+//             her trip round the title and becoming her (flyLumiHome). Where that Lumi is not
+//             shown, she swoops off past the top corner.
+//
+// Right after a sign-in she is already awake and the valley already alive (ui/authGate.js), so
+// the "gate" cut skips straight to the wait and the Welcome.
 //
 // Phones and small tablets get a light scene of their own instead
 // (templates/loadingPhone.js); every export below hands over to it there.
@@ -60,26 +61,23 @@ const MOBILE_LOADING_QUERY = '(max-width: 1023px)';
 const LOADING_LOGO_URL = new URL('../assets/great-class-quest-logo.svg', import.meta.url).href;
 
 // ── Timing (ms) ──────────────────────────────────────────────────────
-// Two cuts of the same film (styles/loading2.css has the matching clock).
+// Three cuts of the same film (styles/loading2.css has the matching clock).
 // The first load of the day on this device plays the full film; later loads
-// the same day play the short cut. In both, the Welcome arrives at THE
-// REVEAL, together with the crest sparkle and all three stars.
-//   reveal        the crest sparkle pops; the earliest the Welcome can arrive
-//   pathShown     when the constellation has risen in (if still loading)
-//   signedOutMin  the earliest woosh with no Welcome (title and crest seen)
-//   hold          the Welcome arrives in ~2.3s, then stays still a moment
+// the same day play the short cut; right after a sign-in Lumi is awake, so the
+// gate cut has no arrival at all.
+//   reveal        the earliest the Welcome can arrive
+//   pathStart / pathShown   when the garland starts and finishes rising (--t-path)
+//   tipAt         when the tip has begun to rise (--t-tip); a Welcome that comes first leaves it out
+//   signedOutMin  the earliest woosh with no Welcome (title seen)
+//   hold          how long the Welcome stays
 //   tricksAt      Lumi's first trick, if the app is still loading
+//   wakePop       the moment she springs out of the logo (--t-wake + 0.72 × --wake-dur)
 const FILM_CUTS = {
-    // pathStart / pathShown: when the constellation starts and finishes rising
-    // (--t-path in styles/loading2.css, plus its 0.7s rise).
-    // lineStart / lineDwell: when the line under the title starts rising
-    // (--t-tagline, plus its 0.8s rise), and how long it stays once risen.
-    // wakePop: the moment Lumi springs out of the logo (--t-wake + 0.72 × --wake-dur).
-    full: { reveal: 4300, lineStart: 4500, lineDwell: 1400, pathStart: 4800, pathShown: 5300, signedOutMin: 5000, hold: 3600, tricksAt: 6200, letterWaveMs: 750, wakePop: 3850 },
-    short: { reveal: 2250, lineStart: 2450, lineDwell: 1100, pathStart: 2650, pathShown: 3150, signedOutMin: 2600, hold: 2700, tricksAt: 3900, letterWaveMs: 550, wakePop: 1990 },
+    full: { reveal: 4200, pathStart: 3300, pathShown: 4000, tipAt: 2600, signedOutMin: 4400, hold: 3000, tricksAt: 6000, letterWaveMs: 700, wakePop: 3850 },
+    short: { reveal: 2150, pathStart: 1200, pathShown: 1900, tipAt: 3400, signedOutMin: 2300, hold: 2100, tricksAt: 3900, letterWaveMs: 500, wakePop: 1990 },
+    gate: { reveal: 900, pathStart: 200, pathShown: 850, tipAt: 2200, signedOutMin: 900, hold: 2100, tricksAt: 2600, letterWaveMs: 500, wakePop: -1000 },
 };
 const WELCOME_HOLD_REDUCED_MS = 2600;
-const LINE_RISE_MS = 800;
 const FILM_DAY_KEY = 'gcq-loading-film-day';
 let _cut = 'full';
 
@@ -104,10 +102,12 @@ function rememberFullFilmSeen() {
 
 function applyFilmCut(cut) {
     _cut = FILM_CUTS[cut] ? cut : 'full';
-    document.getElementById('loading-screen')?.classList.toggle('loading-short', _cut === 'short');
+    const list = document.getElementById('loading-screen')?.classList;
+    list?.toggle('loading-short', _cut === 'short');
+    list?.toggle('loading-gate', _cut === 'gate');
 }
 
-/** Dev previews: force a cut ('full' or 'short'). */
+/** Dev previews: force a cut ('full', 'short' or 'gate'). */
 export function setLoadingFilmCut(cut) {
     if (isPhoneLoading()) return;
     applyFilmCut(cut);
@@ -138,35 +138,6 @@ function escapeHTML(text) {
     return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-// ── Lumi, the guiding star ───────────────────────────────────────────
-// The app's mascot: a golden, rounded five-point star with a face. One small
-// SVG painted once; every move she makes is a transform on a wrapper.
-const LUMI_STAR_PATH = 'M45.4 8.7Q50 0 54.6 8.7L60.7 20.3Q65.3 29 75 30.6L87.9 32.9Q97.6 34.5 90.7 41.6L81.6 51Q74.7 58 76.1 67.8L78 80.7Q79.4 90.5 70.6 86.1L58.8 80.3Q50 76 41.2 80.3L29.4 86.1Q20.6 90.5 22 80.7L23.9 67.8Q25.3 58 18.4 51L9.3 41.6Q2.4 34.5 12.1 32.9L25 30.6Q34.7 29 39.3 20.3Z';
-
-const LUMI_EYE = '<ellipse rx="4.4" ry="5.8" fill="#2b2250"/><circle cx="1.5" cy="-2.2" r="1.7" fill="#fff"/><circle cx="-1.4" cy="2" r="0.8" fill="#fff" opacity="0.8"/>';
-
-// Two mouths: her quiet smile, and the open "hooray" for the Welcome and the woosh.
-// The eyes sit in two groups: __look slides them (following the title's spark,
-// peeking around), __eyes blinks.
-const LUMI_SVG = `
-    <svg class="lumi" viewBox="0 0 100 100" focusable="false">
-        <use href="#lumi-star" fill="url(#lumi-body)" stroke="#f2a516" stroke-width="1.4" stroke-linejoin="round"/>
-        <ellipse cx="38" cy="30" rx="12" ry="7" fill="url(#lumi-shine)" transform="rotate(-32 38 30)"/>
-        <ellipse cx="36.5" cy="62" rx="5.2" ry="3.2" fill="#ff8fa3" opacity="0.6"/>
-        <ellipse cx="63.5" cy="62" rx="5.2" ry="3.2" fill="#ff8fa3" opacity="0.6"/>
-        <g class="lumi__look">
-            <g class="lumi__eyes">
-                <g transform="translate(42 54)">${LUMI_EYE}</g>
-                <g transform="translate(58 54)">${LUMI_EYE}</g>
-            </g>
-        </g>
-        <path class="lumi__smile" d="M45.5 62.5Q50 66.5 54.5 62.5" stroke="#8a3a2a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-        <g class="lumi__cheer">
-            <path d="M45 62Q50 63.2 55 62Q54 68 50 68.9Q46 68 45 62Z" fill="#7a2e2e"/>
-            <ellipse cx="50" cy="67" rx="2.6" ry="1.2" fill="#ff7b8a"/>
-        </g>
-    </svg>`;
-
 // Shared gradients live in one always-rendered <defs> block: Chrome will not
 // paint a gradient whose defining <svg> sits inside a display:none subtree.
 const LOADING_DEFS_SVG = `
@@ -182,33 +153,6 @@ const LOADING_DEFS_SVG = `
                 <stop offset="0.5" stop-color="#fef9c3"/>
                 <stop offset="1" stop-color="#fbbf24"/>
             </radialGradient>
-            <radialGradient id="lumi-body" cx="0.42" cy="0.35" r="0.75">
-                <stop offset="0" stop-color="#fffbe0"/>
-                <stop offset="0.45" stop-color="#ffe066"/>
-                <stop offset="0.85" stop-color="#ffb938"/>
-                <stop offset="1" stop-color="#f59e0b"/>
-            </radialGradient>
-            <radialGradient id="lumi-shine">
-                <stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/>
-                <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
-            </radialGradient>
-            <linearGradient id="ls-mt-grad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#4f4186"/>
-                <stop offset="1" stop-color="#2f255e"/>
-            </linearGradient>
-            <linearGradient id="ls-hill-far" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#5b4a8f"/>
-                <stop offset="1" stop-color="#3a2f68"/>
-            </linearGradient>
-            <linearGradient id="ls-hill-mid" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#3f3474"/>
-                <stop offset="1" stop-color="#271f4f"/>
-            </linearGradient>
-            <linearGradient id="ls-hill-near" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#2a2254"/>
-                <stop offset="1" stop-color="#160f33"/>
-            </linearGradient>
-            <path id="lumi-star" d="${LUMI_STAR_PATH}"/>
         </defs>
     </svg>`;
 
@@ -243,161 +187,6 @@ function makeGlint(className = '') {
     glint.innerHTML = GLINT_SVG;
     return glint;
 }
-
-// ── The land: distant mountains, hills, the Quest castle and its grove ──
-// The same hills and castle that wait behind the sign-in card, painted with
-// sunlit/moonlit crest rims, atmospheric mist, and a winding golden quest path.
-const MTNS_PATH = 'M0 198 L120 132 L210 156 L355 96 L465 142 L590 78 L720 136 L860 92 L995 144 L1120 68 L1255 128 L1390 88 L1510 138 L1600 108 L1600 300 L0 300 Z';
-const MTNS_RIM = 'M0 198 L120 132 L210 156 L355 96 L465 142 L590 78 L720 136 L860 92 L995 144 L1120 68 L1255 128 L1390 88 L1510 138 L1600 108';
-const HILLS_FAR_LINE = 'M0 150 C 120 118 230 104 360 116 C 470 126 540 92 660 86 C 790 80 880 118 1000 112 C 1120 106 1210 74 1330 80 C 1450 86 1530 110 1600 104';
-const HILLS_MID_LINE = 'M0 196 C 140 160 260 150 400 170 C 520 188 600 150 740 142 C 880 134 960 176 1100 172 C 1240 168 1330 138 1450 146 C 1530 151 1570 160 1600 158';
-const HILLS_NEAR_LINE = 'M0 250 C 160 214 300 206 460 226 C 600 244 700 214 860 210 C 1020 206 1120 240 1280 236 C 1420 232 1520 214 1600 218';
-const HILLS_FAR = `${HILLS_FAR_LINE} L 1600 300 L 0 300 Z`;
-const HILLS_MID = `${HILLS_MID_LINE} L 1600 300 L 0 300 Z`;
-const HILLS_NEAR = `${HILLS_NEAR_LINE} L 1600 300 L 0 300 Z`;
-// A gentle winding golden path curving up toward the castle hill crest.
-const QUEST_PATH = 'M286 152 C 306 170 356 184 378 212 C 396 235 372 256 320 278 C 302 286 286 294 276 300 L 320 300 C 334 290 356 282 374 268 C 414 239 422 212 396 186 C 374 164 328 158 302 152 Z';
-
-const MTNS_SVG = `
-    <svg class="ls-mtns" viewBox="0 0 1600 300" preserveAspectRatio="none" focusable="false">
-        <path d="${MTNS_PATH}" fill="url(#ls-mt-grad)"/>
-        <path d="M355 96 L390 130 L328 140 Z M590 78 L636 124 L560 126 Z M860 92 L900 132 L826 138 Z M1120 68 L1168 118 L1082 122 Z M1390 88 L1432 128 L1356 134 Z" fill="rgba(255,255,255,0.06)"/>
-        <path class="ls-mtns__rim" d="${MTNS_RIM}" fill="none" stroke-width="1.3" vector-effect="non-scaling-stroke"/>
-    </svg>`;
-
-const HILLS_SVG = (path, rim, fill, cls, extra = '') => `
-    <svg class="ls-hills ${cls}" viewBox="0 0 1600 300" preserveAspectRatio="none" focusable="false">
-        <path d="${path}" fill="${fill}"/>
-        ${extra}
-        <path class="ls-hill__rim" d="${rim}" fill="none" stroke-width="1.4" vector-effect="non-scaling-stroke"/>
-    </svg>`;
-
-const CASTLE_SVG = `
-    <svg viewBox="0 0 150 136" focusable="false">
-        <!-- Soft base mounds anchoring the castle into the hill -->
-        <path class="ls-castle__base" d="M6 136 Q22 118 42 128 Q66 114 96 126 Q118 116 144 136 Z"/>
-        <!-- Outer flanking low wall & rear turret -->
-        <rect class="ls-castle__shade" x="14" y="88" width="22" height="48"/>
-        <rect class="ls-castle__shade" x="114" y="88" width="22" height="48"/>
-        <path class="ls-castle__body" d="M14 88 v-5 h4 v5 h4 v-5 h4 v5 h4 v-5 h4 v5 Z M114 88 v-5 h4 v5 h4 v-5 h4 v5 h4 v-5 h4 v5 Z"/>
-        <!-- Left tapered corner turret + pointed spire -->
-        <path class="ls-castle__body" d="M26 136 L29 66 H45 L48 136 Z"/>
-        <path class="ls-castle__lit" d="M26 136 L29 66 H36 L35 136 Z"/>
-        <path class="ls-castle__shade" d="M41 66 H45 L48 136 H42 Z"/>
-        <rect class="ls-castle__body" x="26.5" y="61" width="21" height="6" rx="1"/>
-        <path class="ls-castle__roof" d="M24 62 L37 32 L50 62 Z"/>
-        <path class="ls-castle__roof-lit" d="M24 62 L37 32 L36 62 Z"/>
-        <circle class="ls-castle__trim" cx="37" cy="30" r="1.4" fill="#fcd34d"/>
-        <!-- Right tapered corner turret + pointed spire -->
-        <path class="ls-castle__body" d="M102 136 L105 66 H121 L124 136 Z"/>
-        <path class="ls-castle__lit" d="M102 136 L105 66 H112 L111 136 Z"/>
-        <path class="ls-castle__shade" d="M117 66 H121 L124 136 H118 Z"/>
-        <rect class="ls-castle__body" x="102.5" y="61" width="21" height="6" rx="1"/>
-        <path class="ls-castle__roof" d="M100 62 L113 32 L126 62 Z"/>
-        <path class="ls-castle__roof-lit" d="M100 62 L113 32 L112 62 Z"/>
-        <circle class="ls-castle__trim" cx="113" cy="30" r="1.4" fill="#fcd34d"/>
-        <!-- Curtain wall & battlements -->
-        <rect class="ls-castle__body" x="43" y="80" width="64" height="56"/>
-        <rect class="ls-castle__lit" x="43" y="80" width="14" height="56"/>
-        <rect class="ls-castle__shade" x="93" y="80" width="14" height="56"/>
-        <path class="ls-castle__body" d="M43 80 v-6 h6 v6 h5 v-6 h6 v6 h5 v-6 h6 v6 h8 v-6 h6 v6 h5 v-6 h6 v6 h5 v-6 h6 v6 Z"/>
-        <!-- Tall grand central keep tower -->
-        <path class="ls-castle__body" d="M55 136 L58 46 H92 L95 136 Z"/>
-        <path class="ls-castle__lit" d="M55 136 L58 46 H72 L70 136 Z"/>
-        <path class="ls-castle__shade" d="M84 46 H92 L95 136 H86 Z"/>
-        <!-- Keep corbelled crown & slender spirelet -->
-        <rect class="ls-castle__body" x="55" y="42" width="40" height="6" rx="1"/>
-        <path class="ls-castle__roof" d="M52 43 L75 12 L98 43 Z"/>
-        <path class="ls-castle__roof-lit" d="M52 43 L75 12 L73 43 Z"/>
-        <!-- Little watch spirelet off the keep shoulder -->
-        <path class="ls-castle__body" d="M87 62 V44 H97 V62 Z"/>
-        <path class="ls-castle__roof" d="M85.5 45 L92 31 L98.5 45 Z"/>
-        <!-- Banner pole & fluttering gold pennant -->
-        <path class="ls-castle__pole" d="M75 13 V1.5" stroke-width="1.6" stroke-linecap="round"/>
-        <path class="ls-castle__banner" d="M75.6 2 L89 5.5 L85.5 7.4 L89 9.5 L75.6 10.6 Z" fill="#fbbf24"/>
-        <!-- Gatehouse projection & recessed pointed arch doorway -->
-        <path class="ls-castle__body" d="M58 136 V96 H92 V136 Z"/>
-        <path class="ls-castle__lit" d="M58 136 V96 H65 V136 Z"/>
-        <path class="ls-castle__shade" d="M85 96 H92 V136 H85 Z"/>
-        <path class="ls-castle__door" d="M66 136 V114 Q66 101 75 100 Q84 101 84 114 V136 Z"/>
-        <path class="ls-castle__trim" d="M64 136 V113 Q64 98.5 75 97.5 Q86 98.5 86 113 V136" stroke-width="1.1"/>
-        <!-- Crisp architectural rim trim on rooflines -->
-        <path class="ls-castle__trim" d="M52 43 L75 12 M24 62 L37 32 M100 62 L113 32" stroke-width="0.9"/>
-    </svg>`;
-
-// The windows are their own layer, so their glow can breathe as opacity.
-const CASTLE_WINDOWS_SVG = `
-    <svg viewBox="0 0 150 136" focusable="false">
-        <g fill="#ffd870">
-            <!-- Grand keep lancet & upper rose glow -->
-            <circle cx="75" cy="54" r="3.4" fill="#fff2b8"/>
-            <path d="M66 66 Q66 62 68.5 62 Q71 62 71 66 V74 H66 Z"/>
-            <path d="M79 66 Q79 62 81.5 62 Q84 62 84 66 V74 H79 Z"/>
-            <path d="M71.5 83 Q71.5 78.5 75 78.5 Q78.5 78.5 78.5 83 V91 H71.5 Z" fill="#ffeba0"/>
-            <!-- Flanking turret windows -->
-            <rect x="35" y="69" width="4" height="7" rx="2"/>
-            <rect x="35" y="88" width="3.5" height="6" rx="1.75"/>
-            <rect x="111" y="69" width="4" height="7" rx="2"/>
-            <rect x="111.5" y="88" width="3.5" height="6" rx="1.75"/>
-            <!-- Curtain wall slits -->
-            <rect x="49" y="92" width="3.5" height="6.5" rx="1.75"/>
-            <rect x="97.5" y="92" width="3.5" height="6.5" rx="1.75"/>
-            <!-- Warm gatehouse lantern light peeking from arch -->
-            <rect x="72" y="109" width="6" height="9" rx="3" fill="#ffe794" opacity="0.65"/>
-        </g>
-    </svg>`;
-
-// A lush grouped pine, cypress & rounded oak grove on the right-hand hill.
-const GROVE_SVG = `
-    <svg viewBox="0 0 240 100" focusable="false">
-        <g class="ls-grove__shade">
-            <rect x="43" y="76" width="4" height="24"/>
-            <rect x="104" y="66" width="4.5" height="34"/>
-            <rect x="128" y="72" width="3.5" height="28"/>
-            <rect x="180" y="74" width="4.5" height="26"/>
-        </g>
-        <g class="ls-grove__dark">
-            <!-- Left tiered pine -->
-            <path d="M45 18 L34 46 H40 L31 66 H38 L29 84 H61 L52 66 H59 L50 46 H56 Z"/>
-            <!-- Companion smaller pine -->
-            <path d="M70 36 L61 58 H66 L59 76 H81 L74 58 H79 Z"/>
-            <!-- Slender Mediterranean cypress -->
-            <ellipse cx="18" cy="64" rx="7" ry="22"/>
-            <!-- Rounded storybook oak pair -->
-            <circle cx="106" cy="54" r="21"/>
-            <circle cx="88" cy="64" r="14"/>
-            <circle cx="130" cy="61" r="16"/>
-            <!-- Right tall layered pine cluster -->
-            <path d="M182 14 L169 44 H176 L165 66 H173 L163 86 H201 L191 66 H199 L188 44 H195 Z"/>
-            <path d="M210 38 L200 60 H205 L198 78 H222 L215 60 H220 Z"/>
-            <ellipse cx="155" cy="62" rx="6.5" ry="20"/>
-        </g>
-        <g class="ls-grove__lit" opacity="0.88">
-            <path d="M45 18 L39 46 L45 43 Z M45 42 L35 66 L44 63 Z"/>
-            <path d="M70 36 L65 58 L70 55 Z"/>
-            <path d="M182 14 L175 44 L182 41 Z M182 40 L170 66 L181 62 Z"/>
-            <circle cx="100" cy="46" r="10"/>
-            <circle cx="84" cy="59" r="6"/>
-            <circle cx="125" cy="54" r="7"/>
-            <ellipse cx="16" cy="56" rx="3" ry="12"/>
-            <ellipse cx="153" cy="54" rx="2.8" ry="10"/>
-        </g>
-    </svg>`;
-
-const EDGE_TREES_SVG = `
-    <svg viewBox="0 0 160 90" focusable="false">
-        <g class="ls-edge-trees__dark">
-            <path d="M20 18 L4 58 H12 L0 90 H42 L30 58 H38 Z"/>
-            <path d="M52 38 L40 68 H46 L36 90 H68 L58 68 H64 Z"/>
-            <circle cx="82" cy="74" r="16"/>
-            <circle cx="102" cy="82" r="12"/>
-        </g>
-        <g class="ls-edge-trees__lit" opacity="0.5">
-            <path d="M20 18 L28 54 L20 50 Z"/>
-            <path d="M52 38 L58 64 L52 61 Z"/>
-            <circle cx="88" cy="70" r="6"/>
-        </g>
-    </svg>`;
 
 const MOON_SVG = `
     <svg viewBox="0 0 100 100" focusable="false">
@@ -484,47 +273,21 @@ function sheenHTML(innerHTML) {
 
 const TITLE_LETTERS = lettersHTML(LOADING_TITLE_TEXT);
 
-/** One star of the constellation: a pale outline and a gold copy that lights over it. */
-const CONSTELLATION_STAR = (i) => `
-    <span class="loading-path__star" style="--n:${i}">
-        <svg class="loading-path__dim" viewBox="0 0 100 100" focusable="false"><use href="#lumi-star"/></svg>
-        <svg class="loading-path__lit" viewBox="0 0 100 100" focusable="false"><use href="#lumi-star" fill="url(#lumi-body)" stroke="#f2a516" stroke-width="3"/></svg>
-    </span>`;
-
 export const loadingHTML = `
     <div id="loading-screen"
         class="fixed inset-0 flex flex-col items-center justify-center z-[1100]">
 
         ${LOADING_DEFS_SVG}
 
-        <!-- The sky: twilight, stars, the moon, a few dusky clouds -->
-        <div class="ls-sky" aria-hidden="true">
-            <div class="ls-sky__band"></div>
-            <div class="ls-sky__veil"></div>
-            <div class="ls-sun"></div>
+        <!-- Home's valley and sky; at night the moon and stars; the paper it sleeps in -->
+        ${loadingLandHTML(`<div class="ls-sky">
             <div class="ls-stars ls-stars--far"></div>
             <div class="ls-stars ls-stars--near"></div>
             <div class="ls-stars ls-stars--bright"></div>
             <div class="ls-moon">${MOON_SVG}</div>
-            <div class="ls-clouds"></div>
             <div class="ls-meteors"><span class="ls-meteor"></span><span class="ls-meteor"></span></div>
-        </div>
-
-        <!-- The land: misty mountains, hills, the Quest castle, grove, fireflies -->
-        <div class="ls-land" aria-hidden="true">
-            <div class="ls-horizon"></div>
-            ${MTNS_SVG}
-            <div class="ls-mist"></div>
-            ${HILLS_SVG(HILLS_FAR, HILLS_FAR_LINE, 'url(#ls-hill-far)', 'ls-hills--far')}
-            <div class="ls-castle">${CASTLE_SVG}<span class="ls-castle__windows">${CASTLE_WINDOWS_SVG}</span></div>
-            <div class="ls-grove">${GROVE_SVG}</div>
-            ${HILLS_SVG(HILLS_MID, HILLS_MID_LINE, 'url(#ls-hill-mid)', 'ls-hills--mid', `<path class="ls-hill__path" d="${QUEST_PATH}"/>`)}
-            ${HILLS_SVG(HILLS_NEAR, HILLS_NEAR_LINE, 'url(#ls-hill-near)', 'ls-hills--near')}
-            <div class="ls-edge-trees ls-edge-trees--left">${EDGE_TREES_SVG}</div>
-            <div class="ls-edge-trees ls-edge-trees--right">${EDGE_TREES_SVG}</div>
-            <div class="ls-meadow-glow"></div>
-            <div class="ls-motes"></div>
-        </div>
+        </div>`)}
+        <div class="ls-motes" aria-hidden="true"></div>
 
         <!-- Rain, snow, fog or lightning, when the real sky has them (templates/loadingSky.js) -->
         <div class="ls-weather" aria-hidden="true"></div>
@@ -544,7 +307,7 @@ export const loadingHTML = `
                                 <span class="loading-lumi__halo"></span>
                                 <span class="loading-lumi__burst"></span>
                                 <span class="loading-lumi__orbit">${glints('lo', 3)}</span>
-                                ${LUMI_SVG}
+                                ${lumiSvg('film-lumi')}
                             </div>
                         </div>
                     </div>
@@ -552,65 +315,36 @@ export const loadingHTML = `
                 <div class="loading-lumi__sprinkle"></div>
             </div>
 
-            <!-- The title, the gold sparkle crest, and under them one cell that holds
-                 the line under the title and, from the reveal, the Welcome -->
-            <div class="loading-words">
-                <div class="loading-heading">
-                    <h1 class="loading-title" aria-label="${LOADING_TITLE_TEXT}">
-                        <span class="loading-title__glow" aria-hidden="true">${TITLE_LETTERS}</span>
-                        <span class="loading-title__ink" aria-hidden="true">${TITLE_LETTERS}</span>
-                        <span class="loading-title__pen" aria-hidden="true"><span class="loading-title__nib">${GLINT_SVG}</span></span>
-                    </h1>
-                    <div class="loading-crest" aria-hidden="true">
-                        <span class="loading-crest__line"></span>
-                        <span class="loading-crest__medal">${GLINT_SVG}</span>
-                        <span class="loading-crest__line"></span>
-                    </div>
-                    <div class="loading-sub">
-                        <p class="loading-tagline"${familyLoading() ? ` lang="${familyLang()}"` : ''}><span class="loading-tagline__text">${loadingTagline()}</span></p>
-                        <div id="loading-greeting" class="loading-welcome">
-                            <div id="loading-greeting-text" class="loading-welcome__line"></div>
-                            <div id="loading-greeting-school" class="loading-welcome__school"></div>
-                            <div id="loading-greeting-person" class="loading-welcome__person"></div>
-                        </div>
+            <!-- The title across the sky, and the line under it -->
+            <div class="loading-heading">
+                <h1 class="loading-title" aria-label="${LOADING_TITLE_TEXT}">
+                    <span class="loading-title__glow" aria-hidden="true">${TITLE_LETTERS}</span>
+                    <span class="loading-title__ink" aria-hidden="true">${TITLE_LETTERS}</span>
+                    <span class="loading-title__pen" aria-hidden="true"><span class="loading-title__nib">${GLINT_SVG}</span></span>
+                </h1>
+                <p class="loading-tagline"${familyLoading() ? ` lang="${familyLang()}"` : ''}>${loadingTagline()}</p>
+            </div>
+
+            <!-- Low over the meadow: the Welcome, the garland of lanterns, the tip -->
+            <div class="loading-lower">
+                <div id="loading-greeting" class="loading-welcome">
+                    <div id="loading-greeting-text" class="loading-welcome__line loading-velvet"></div>
+                    <div class="loading-welcome__plate loading-parchment">
+                        <div id="loading-greeting-person" class="loading-welcome__person"></div>
+                        <div id="loading-greeting-school" class="loading-welcome__school"></div>
                     </div>
                 </div>
-            </div>
-
-            <!-- A constellation that lights up as the app gets ready -->
-            <div class="loading-path" aria-hidden="true">
-                <svg class="loading-path__lines" viewBox="0 0 240 46" preserveAspectRatio="none" focusable="false">
-                    <path class="loading-path__spurs" d="M24 31 L10 14 M24 31 L42 41 M120 15 L100 4 M120 15 L142 5 M216 31 L200 41 M216 31 L232 14"/>
-                    <g class="loading-path__dots">
-                        <circle cx="10" cy="14" r="1.4"/><circle cx="42" cy="41" r="1.2"/>
-                        <circle cx="100" cy="4" r="1.3"/><circle cx="142" cy="5" r="1.2"/>
-                        <circle cx="200" cy="41" r="1.2"/><circle cx="232" cy="14" r="1.4"/>
-                    </g>
-                    <path class="loading-path__base" d="M24 31 L120 15 L216 31"/>
-                    <path class="loading-path__line-glow" pathLength="1" d="M24 31 L120 15"/>
-                    <path class="loading-path__line-glow" pathLength="1" d="M120 15 L216 31"/>
-                    <path class="loading-path__line" pathLength="1" d="M24 31 L120 15"/>
-                    <path class="loading-path__line" pathLength="1" d="M120 15 L216 31"/>
-                </svg>
-                ${CONSTELLATION_STAR(0)}${CONSTELLATION_STAR(1)}${CONSTELLATION_STAR(2)}
-                <div class="loading-path__labels">${loadingStageLabels().map((label) => `<span>${escapeHTML(label)}</span>`).join('')}</div>
-            </div>
-
-            <!-- Celestial storybook tip card (fixed min-height prevents layout shift) -->
-            <div class="loading-tip-card">
-                <span class="loading-tip__eyebrow" aria-hidden="true">${loadingTipEyebrow()}</span>
-                <div id="loading-tip" class="loading-tip" aria-live="polite">Lighting the lanterns for your quest&hellip;</div>
+                ${loadingGarlandHTML(loadingStageLabels().map(escapeHTML))}
+                <!-- Fixed min-height prevents layout shift -->
+                <div class="loading-tip-card loading-parchment">
+                    <span class="loading-tip__eyebrow" aria-hidden="true">${loadingTipEyebrow()}</span>
+                    <div id="loading-tip" class="loading-tip" aria-live="polite">Lighting the lanterns for your quest&hellip;</div>
+                </div>
             </div>
         </div>
 
-        <!-- Stardust and sparks (placed by the woosh and the constellation) -->
+        <!-- Stardust and sparks (placed by the woosh and the garland) -->
         <div class="loading-dust" aria-hidden="true"></div>
-
-        <!-- Dawn breaking over the hills at the end -->
-        <div class="loading-dawn" aria-hidden="true"></div>
-
-        <!-- Daylight: the sign-in gate's light, when the screen arrives through it -->
-        <div class="loading-daylight" aria-hidden="true"></div>
     </div>
 `;
 
@@ -786,8 +520,9 @@ export function initLoadingAtmosphere() {
     }
     // The real time of day and weather (templates/loadingSky.js).
     paintLoadingSky(loadingScreen, { mobile, lowPower });
-    buildStars({ mobile, lowPower });
-    buildMotes({ mobile, lowPower });
+    startLoadingLand(loadingScreen);
+    if (loadingScreen?.dataset.lsStars !== '0') buildStars({ mobile, lowPower });
+    if (loadingScreen?.dataset.lsMotes !== '0') buildMotes({ mobile, lowPower });
     scheduleLumiTricks();
 }
 
@@ -847,10 +582,10 @@ function scheduleLumiTricks() {
     _trickTimer = setTimeout(next, cutTiming().tricksAt);
 }
 
-// ── The constellation ────────────────────────────────────────────────
+// ── The garland ──────────────────────────────────────────────────────
 // Real readiness lights it, never a timer: 1 when sign-in has answered,
 // 2 when the account has loaded (stageLoadingPersonalization), 3 for the
-// Welcome. For each, Lumi casts a spark that flies to the star.
+// Welcome. For each, Lumi casts a spark that flies to the lantern.
 
 const SPARK_MS = 520;
 
@@ -873,7 +608,7 @@ function castSpark(star) {
     return SPARK_MS - 60;
 }
 
-// While the app is still loading, the constellation rises in after the
+// While the app is still loading, the garland rises in after the
 // reveal; a star that is ready earlier waits for it, so every cast can be
 // seen, and casts are spaced so each star gets its own moment. At the
 // Welcome all the remaining stars light together.
@@ -881,16 +616,7 @@ const CAST_SPACING_MS = 700;
 let _litStep = 0;
 let _castTimer = 0;
 
-function lightStar(i) {
-    const path = loadingPart('.loading-path');
-    if (!path) return;
-    path.querySelectorAll('.loading-path__star')[i]?.classList.add('is-on');
-    path.querySelectorAll('.loading-path__labels span')[i]?.classList.add('is-on');
-    if (i > 0) {
-        path.querySelectorAll('.loading-path__line')[i - 1]?.classList.add('is-on');
-        path.querySelectorAll('.loading-path__line-glow')[i - 1]?.classList.add('is-on');
-    }
-}
+const lightStar = (i) => lightLantern(document.getElementById('loading-screen'), i);
 
 function castNextStar() {
     clearTimeout(_castTimer);
@@ -912,7 +638,7 @@ function castNextStar() {
 }
 
 /**
- * Light the constellation up to `step` (1–3). Steps only ever go forward.
+ * Light the garland up to `step` (1–3). Steps only ever go forward.
  * quiet: light it at once, without Lumi's cast (used when the screen reopens).
  */
 export function markLoadingStage(step, { quiet = false } = {}) {
@@ -920,8 +646,7 @@ export function markLoadingStage(step, { quiet = false } = {}) {
     const next = Math.min(3, Math.max(_loadingStep, step));
     if (next === _loadingStep) return;
     _loadingStep = next;
-    // The quick load has no constellation on screen: nothing to cast at.
-    if (quiet || _cut === 'short') {
+    if (quiet) {
         clearTimeout(_castTimer);
         while (_litStep < _loadingStep) lightStar(_litStep++);
         return;
@@ -975,30 +700,6 @@ export function stageLoadingPersonalization(name, role) {
     markLoadingStage(2);
 }
 
-// The Welcome is taller than the line it replaces, so the stage grows and
-// everything around it shifts. Measure before, then glide each part from where
-// it was to where it now sits (an added translate, so it rides on top of any
-// arrival animation already running) instead of letting it jump.
-const GLIDE_PARTS = ['.loading-lumi', '.loading-words', '.loading-path', '.loading-tip-card'];
-
-function measureGlide(screen) {
-    if (!screen || prefersReducedMotion()) return () => {};
-    const parts = GLIDE_PARTS.map(sel => screen.querySelector(sel)).filter(Boolean);
-    const before = parts.map(el => el.getBoundingClientRect().top);
-    return () => {
-        parts.forEach((el, i) => {
-            const dy = before[i] - el.getBoundingClientRect().top;
-            if (Math.abs(dy) < 1 || typeof el.animate !== 'function') return;
-            try {
-                el.animate(
-                    [{ translate: `0 ${dy.toFixed(1)}px` }, { translate: '0 0' }],
-                    { duration: 820, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', composite: 'add' },
-                );
-            } catch { /* an old browser simply skips the glide */ }
-        });
-    };
-}
-
 /**
  * Show the staged Welcome. schoolName rides the ribbon (left out when unknown);
  * dayPart is morning / afternoon / evening / night from the real sky.
@@ -1015,12 +716,12 @@ export function revealStagedLoadingPersonalization({ schoolName = '', dayPart = 
     stopTipRotation();
     clearTimeout(_trickTimer);
 
-    // The constellation may not have started rising yet: it comes in with the
+    // The garland may not have started rising yet: it comes in with the
     // Welcome. One already on its way keeps rising (restarting it would blink).
     const early = performance.now() - _shownAt < cutTiming().pathStart;
-    // Where everything sits now, so the Welcome can make room smoothly.
-    const glide = measureGlide(loadingScreen);
     loadingScreen?.classList.toggle('loading-early-welcome', early);
+    // A tip that has not begun to rise stays away; one being read stays to the end.
+    loadingScreen?.classList.toggle('loading-no-tip', performance.now() - _shownAt < cutTiming().tipAt);
     loadingScreen?.classList.add('loading-final-moment');
     // Every star still dark lights now, one quick beat after another.
     clearTimeout(_castTimer);
@@ -1036,7 +737,7 @@ export function revealStagedLoadingPersonalization({ schoolName = '', dayPart = 
     }
     _litStep = 3;
     lumiReact('is-cheer');
-    if (_cut === 'full') rememberFullFilmSeen();
+    if (_cut !== 'short') rememberFullFilmSeen();
 
     // Three stacked copies of the same letters: a soft glow behind, the
     // starlit ink that rises in letter by letter, and a sheen that sweeps
@@ -1062,7 +763,7 @@ export function revealStagedLoadingPersonalization({ schoolName = '', dayPart = 
     if (schoolEl) {
         schoolEl.hidden = !school;
         schoolEl.innerHTML = school
-            ? `<span class="loading-ribbon"><span class="loading-ribbon__eyebrow">${role === 'parent' && !familyEnglish() ? 'Καλώς ήρθατε στο' : 'Welcome to'}</span><span class="loading-ribbon__name">${escapeHTML(school)}</span></span>`
+            ? `<span class="loading-school"><span class="loading-school__eyebrow">${role === 'parent' && !familyEnglish() ? 'Καλώς ήρθατε στο' : 'Welcome to'}</span><span class="loading-school__name">${escapeHTML(school)}</span></span>`
             : '';
     }
     if (personEl) {
@@ -1072,7 +773,6 @@ export function revealStagedLoadingPersonalization({ schoolName = '', dayPart = 
             : '';
     }
     greetingEl.classList.add('loading-greeting-visible');
-    glide();
     // The tip on screen stays as it is, so whoever is reading it can finish.
 
     _stagedPersonalization = null;
@@ -1237,14 +937,7 @@ const HOME_WINDUP_MS = 280;
 const HOME_FLIGHT_MS = 1950;
 const HOME_TAIL_MS = 220; // courier and header Lumi overlap, moving together
 
-const COURIER_LUMI_SVG = LUMI_SVG
-    .replace('<svg class="lumi" viewBox="0 0 100 100" focusable="false">', `<svg class="lumi" viewBox="0 0 100 100" focusable="false"><defs>
-        <radialGradient id="gcq-courier-body" cx="0.42" cy="0.35" r="0.75"><stop offset="0" stop-color="#fffbe0"/><stop offset="0.45" stop-color="#ffe066"/><stop offset="0.85" stop-color="#ffb938"/><stop offset="1" stop-color="#f59e0b"/></radialGradient>
-        <radialGradient id="gcq-courier-shine"><stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
-        <path id="gcq-courier-star" d="${LUMI_STAR_PATH}"/></defs>`)
-    .replace('href="#lumi-star"', 'href="#gcq-courier-star"')
-    .replace('url(#lumi-body)', 'url(#gcq-courier-body)')
-    .replace('url(#lumi-shine)', 'url(#gcq-courier-shine)');
+const COURIER_LUMI_SVG = lumiSvg('gcq-courier');
 
 function centerOf(rect) {
     return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
@@ -1521,7 +1214,7 @@ export function loadingRevealEta() {
 
 /**
  * The hand-over, from start to finish: the Welcome (when there is one), the
- * woosh, the stardust, dawn, and the screen hidden at the end. A very early
+ * woosh, the stardust, and the screen hidden at the end. A very early
  * call waits for the reveal (see FILM_CUTS). Returns the milliseconds until the
  * scene starts melting, so the screen underneath can time its entrance.
  * onHidden runs once the screen is gone.
@@ -1543,17 +1236,15 @@ export function playLoadingExit(loadingScreen, { schoolName = '', dayPart = '', 
     const timing = cutTiming();
     // The Welcome arrives at the reveal, never before; with no Welcome the
     // woosh waits until the title and the crest have been seen.
-    let landAt = hasWelcome ? timing.reveal : timing.signedOutMin;
-    // A line under the title that has begun rising gets its moment, read in
-    // full, before the Welcome takes its place (never a flash).
-    const lineDone = timing.lineStart + LINE_RISE_MS + timing.lineDwell;
-    if (hasWelcome && sinceShown >= timing.lineStart && sinceShown < lineDone) landAt = Math.max(landAt, lineDone);
+    const landAt = hasWelcome ? timing.reveal : timing.signedOutMin;
     const landWait = reduced ? 0 : Math.max(0, landAt - sinceShown);
     const hold = hasWelcome ? (reduced ? WELCOME_HOLD_REDUCED_MS : timing.hold) : 0;
     const wooshAt = landWait + hold;
     const revealIn = wooshAt + (reduced ? 0 : WOOSH_REVEAL_AT_MS);
     const goneIn = wooshAt + (reduced ? REDUCED_FADE_MS : WOOSH_GONE_AT_MS);
     _revealAt = performance.now() + revealIn;
+    // The view reaches Home's frame just as the scene starts to melt.
+    settleLoadingLand(loadingScreen, revealIn);
 
     const welcome = () => revealStagedLoadingPersonalization({ schoolName, dayPart });
     if (hasWelcome) {
@@ -1561,7 +1252,6 @@ export function playLoadingExit(loadingScreen, { schoolName = '', dayPart = '', 
     }
 
     later(wooshAt, () => {
-        loadingScreen.classList.remove('loading-screen-from-gate');
         if (!reduced) {
             let home = null;
             let flewHome = false;
@@ -1603,11 +1293,9 @@ export function playLoadingExit(loadingScreen, { schoolName = '', dayPart = '', 
  * happened from the visible sign-in screen. It was already dismissed once on
  * cold boot; this resets that state so Lumi can arrive again. The user is
  * signed in, so the first star is lit.
- * fromGate: the sign-in gate has just opened into daylight (ui/authGate.js);
- * the screen appears inside that light and dusk falls as the stars come out.
+ * fromGate: the storybook has just come to life and Lumi has flown through the gate
+ * (ui/authGate.js); the screen takes over the very same valley, with her awake in it.
  */
-let fromGateTimer = 0;
-
 export function reopenLoadingScreen({ fromGate = false } = {}) {
     const loadingScreen = document.getElementById('loading-screen');
     if (!loadingScreen) return;
@@ -1615,10 +1303,11 @@ export function reopenLoadingScreen({ fromGate = false } = {}) {
     clearExitTimers();
     _revealAt = 0;
     loadingScreen.dataset.exiting = '';
-    loadingScreen.classList.remove('loading-screen-exit', 'loading-revealing', 'loading-final-moment', 'loading-early-welcome', 'loading-screen-from-gate', 'hidden');
-    applyFilmCut(loadingFilmCut());
+    loadingScreen.classList.remove('loading-screen-exit', 'loading-revealing', 'loading-final-moment', 'loading-early-welcome', 'loading-no-tip', 'hidden');
+    applyFilmCut(fromGate && !prefersReducedMotion() ? 'gate' : loadingFilmCut());
     // Time has passed since the first paint: the sky catches up.
     paintLoadingSky(loadingScreen, { mobile: isMobileLoadingViewport(), lowPower: detectLowPowerTier() });
+    startLoadingLand(loadingScreen);
     _shownAt = performance.now();
     loadingScreen.style.setProperty('--since', '0ms');
     const screenLumi = loadingScreen.querySelector('.loading-lumi');
@@ -1630,16 +1319,11 @@ export function reopenLoadingScreen({ fromGate = false } = {}) {
             if (typeof CSSAnimation === 'undefined' || !(animation instanceof CSSAnimation)) animation.cancel();
         });
     });
-    clearTimeout(fromGateTimer);
-    if (fromGate) {
-        loadingScreen.classList.add('loading-screen-from-gate');
-        fromGateTimer = setTimeout(() => loadingScreen.classList.remove('loading-screen-from-gate'), 2400);
-    }
     document.getElementById('loading-greeting')?.classList.remove('loading-greeting-visible');
     loadingPart('.loading-lumi__hop')?.classList.remove('is-hop', 'is-cheer', 'is-cast', ...TRICKS);
     const dust = loadingPart('.loading-dust');
     if (dust) dust.innerHTML = '';
-    loadingScreen.querySelectorAll('.loading-path .is-on').forEach((el) => el.classList.remove('is-on'));
+    [0, 1, 2].forEach((i) => lightLantern(loadingScreen, i, false));
     clearTimeout(_castTimer);
     _castTimer = 0;
     _loadingStep = 0;

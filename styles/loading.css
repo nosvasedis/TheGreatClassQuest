@@ -1,13 +1,9 @@
-/* --- THE LOADING SCENE: TWILIGHT OVER THE QUEST HILLS -------------------
-   The stage in front of it (Lumi, the words, the constellation, the woosh)
-   lives in styles/loading2.css. Phones get their own light scene instead
-   (templates/loadingPhone.js, styles/loading-phone.css).
+/* --- THE LOADING SCENE: HOME'S VALLEY, WAITING ---------------------------
+   The valley is Home's own (styles/loading-land.css); this sheet adds what
+   the night has (moon, stars, fireflies) and the hand-over. The stage in
+   front of it (Lumi, the words, the garland, the woosh) lives in
+   styles/loading2.css, phones in styles/loading-phone.css.
    Markup and timing: templates/loading.js.
-
-   The house lights go down: the light page dims into a twilight sky, the
-   stars come out layer by layer, the moon rises and the hills with the
-   Quest castle settle in along the bottom. At the end dawn breaks over the
-   same hills and the scene melts into the next screen.
 
    Every layer is painted once. Only transform and opacity move. */
 
@@ -18,55 +14,15 @@
     height: 100dvh !important;
     min-height: 100vh !important;
     overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    /* The page's own light colour: the twilight fades in over it. */
-    background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 50%, #d6f9e3 100%);
-    color: #f5f3ff;
-    --land-h: clamp(170px, 30vh, 300px);
+    display: block;
+    background: var(--wx-horizon, #dff3ff);
+    color: #fff;
     /* Seconds since the screen appeared when the words became ready
        (templates/loading.js), so their entrances keep to the film's clock. */
     --since: 0ms;
 }
 
-/* ── The sky ─────────────────────────────────────────────────── */
-
-.ls-sky,
-.ls-land {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-}
-
-.ls-sky {
-    z-index: 0;
-    /* The colours follow the real time of day (styles/loading-sky.css). */
-    background: linear-gradient(180deg,
-        var(--ls-s0) 0%,
-        var(--ls-s1) 22%,
-        var(--ls-s2) 44%,
-        var(--ls-s3) 62%,
-        var(--ls-s4) 76%,
-        var(--ls-s5) 88%,
-        var(--ls-s6) 100%);
-    animation: ls-lights-down 0.8s cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-
-@keyframes ls-lights-down {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
-
-/* A faint river of stars across the sky */
-.ls-sky__band {
-    position: absolute;
-    inset: -20% -10%;
-    background:
-        radial-gradient(ellipse 60% 18% at 50% 50%, rgba(221, 214, 254, 0.16) 0%, rgba(221, 214, 254, 0.06) 55%, rgba(221, 214, 254, 0) 100%);
-    transform: rotate(-18deg);
-    opacity: 0.9;
-}
+.ls-sky { position: absolute; inset: 0; pointer-events: none; }
 
 .ls-stars {
     position: absolute;
@@ -151,41 +107,6 @@
 }
 
 
-/* Dusky clouds, lit rose from the sunset below (shapes: features/skyWeatherArt.js) */
-.ls-clouds {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    animation: ls-fade-in 2s ease 0.6s backwards;
-}
-
-.ls-cloud {
-    position: absolute;
-    left: 0;
-    --wx-cloud-shade: var(--ls-cloud-shade);
-    --wx-cloud-body: var(--ls-cloud-body);
-    --wx-cloud-lit: var(--ls-cloud-lit);
-    animation-timing-function: linear;
-    animation-iteration-count: infinite;
-    will-change: transform;
-}
-
-.ls-cloud svg { display: block; width: 100%; height: auto; overflow: visible; }
-.ls-cloud .wx-cs { fill: var(--wx-cloud-shade); }
-.ls-cloud .wx-cb { fill: var(--wx-cloud-body); }
-.ls-cloud .wx-cl { fill: var(--wx-cloud-lit); }
-.ls-cloud .wx-cg { display: none; }
-
-@keyframes ls-drift-right {
-    from { transform: translate3d(-30vw, 0, 0); }
-    to { transform: translate3d(115vw, 0, 0); }
-}
-
-@keyframes ls-drift-left {
-    from { transform: translate3d(115vw, 0, 0); }
-    to { transform: translate3d(-30vw, 0, 0); }
-}
-
 /* Now and then a shooting star crosses the far sky */
 .ls-meteors {
     position: absolute;
@@ -221,163 +142,11 @@
     100% { opacity: 0; transform: rotate(28deg) translate3d(320px, 0, 0) scaleX(1); }
 }
 
-/* ── The land ────────────────────────────────────────────────── */
-
-.ls-land {
-    z-index: 2;
-    top: auto;
-    height: var(--land-h);
-    animation: ls-land-rise 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
-}
-
-@keyframes ls-land-rise {
-    from { opacity: 0; transform: translate3d(0, 40px, 0); }
-    to { opacity: 1; transform: none; }
-}
-
-/* The last light of the sunset, glowing behind the hills */
-.ls-horizon {
-    position: absolute;
-    left: -12%;
-    right: -12%;
-    bottom: 26%;
-    height: 126%;
-    background:
-        radial-gradient(ellipse 62% 54% at 50% 100%, var(--ls-glow-a) 0%, var(--ls-glow-b) 42%, rgba(250, 160, 160, 0) 100%),
-        linear-gradient(0deg, var(--ls-glow-b) 0%, rgba(255, 255, 255, 0) 62%);
-    animation: ls-horizon-breathe 7s ease-in-out 2s infinite alternate;
-}
-
-@keyframes ls-horizon-breathe {
-    from { opacity: 0.82; }
-    to { opacity: 1; }
-}
-
-/* Distant misty mountains behind the rolling hills */
-.ls-mtns {
-    position: absolute;
-    left: 0;
-    bottom: 18%;
-    width: 100%;
-    height: 108%;
-    display: block;
-    opacity: 0.72;
-}
-
-.ls-mist {
-    position: absolute;
-    left: -6%;
-    right: -6%;
-    bottom: 28%;
-    height: 58%;
-    background: radial-gradient(ellipse 68% 58% at 50% 65%, var(--ls-mist) 0%, rgba(255, 255, 255, 0) 100%);
-    pointer-events: none;
-}
-
-.ls-hills {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    width: 100%;
-    height: 100%;
-    display: block;
-}
-
-.ls-hills--mid { height: 78%; }
-.ls-hills--near { height: 48%; }
-
-.ls-castle {
-    position: absolute;
-    left: 13.5%;
-    bottom: 53%;
-    width: clamp(86px, 9.6vw, 144px);
-    aspect-ratio: 150 / 136;
-}
-
-.ls-castle svg,
-.ls-castle__windows {
-    position: absolute;
-    inset: 0;
-    display: block;
-    width: 100%;
-    height: 100%;
-}
-
-.ls-grove {
-    position: absolute;
-    right: 6.5%;
-    bottom: 45%;
-    width: clamp(150px, 16.5vw, 260px);
-    aspect-ratio: 240 / 100;
-}
-
-.ls-grove svg { display: block; width: 100%; height: 100%; }
-
-.ls-edge-trees {
-    position: absolute;
-    bottom: 0;
-    width: clamp(84px, 10vw, 160px);
-    aspect-ratio: 160 / 90;
-    pointer-events: none;
-}
-
-.ls-edge-trees--left { left: -0.5%; }
-.ls-edge-trees--right { right: -0.5%; transform: scaleX(-1); }
-.ls-edge-trees svg { display: block; width: 100%; height: 100%; }
-
-/* Soft grounded meadow fireflies/starlight dots along the lower hills */
-.ls-meadow-glow {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 36%;
-    background:
-        radial-gradient(2px 2px at 8% 64%, rgba(255, 248, 210, 0.72), transparent 100%),
-        radial-gradient(1.5px 1.5px at 14% 78%, rgba(255, 224, 130, 0.65), transparent 100%),
-        radial-gradient(2.2px 2.2px at 22% 56%, rgba(255, 248, 210, 0.62), transparent 100%),
-        radial-gradient(1.5px 1.5px at 31% 74%, rgba(255, 224, 130, 0.58), transparent 100%),
-        radial-gradient(1.8px 1.8px at 42% 66%, rgba(255, 248, 210, 0.5), transparent 100%),
-        radial-gradient(2px 2px at 58% 72%, rgba(255, 224, 130, 0.56), transparent 100%),
-        radial-gradient(1.6px 1.6px at 67% 58%, rgba(255, 248, 210, 0.6), transparent 100%),
-        radial-gradient(2.2px 2.2px at 76% 76%, rgba(255, 224, 130, 0.66), transparent 100%),
-        radial-gradient(1.6px 1.6px at 85% 62%, rgba(255, 248, 210, 0.7), transparent 100%),
-        radial-gradient(2px 2px at 93% 70%, rgba(255, 224, 130, 0.62), transparent 100%);
-    opacity: var(--ls-windows);
-    pointer-events: none;
-}
-
-.ls-castle__banner {
-    transform-box: fill-box;
-    transform-origin: 0% 50%;
-    animation: ls-banner-wave 3.2s ease-in-out infinite alternate;
-}
-
-@keyframes ls-banner-wave {
-    from { transform: scaleX(1) skewY(0deg); }
-    to { transform: scaleX(0.86) skewY(-6deg); }
-}
-
-.ls-castle__windows {
-    animation: ls-windows 3.4s ease-in-out 1.5s infinite alternate;
-}
-
-.ls-castle__windows::before {
-    content: '';
-    position: absolute;
-    inset: -38% -55%;
-    background: radial-gradient(closest-side, rgba(255, 214, 114, 0.34) 0%, rgba(255, 211, 107, 0) 100%);
-}
-
-@keyframes ls-windows {
-    from { opacity: 0.75; }
-    to { opacity: 1; }
-}
-
 /* Fireflies of light drifting up out of the grass */
 .ls-motes {
     position: absolute;
     inset: 0;
+    pointer-events: none;
 }
 
 .ls-mote {
@@ -397,82 +166,18 @@
     100% { opacity: 0; transform: translate3d(var(--sway, 0px), -34vh, 0) scale(1.1); }
 }
 
-/* ── Dawn: the hand-over ─────────────────────────────────────────
-   As Lumi sweeps past, dawn breaks over the hills (::before), a soft
-   morning veil settles over everything (::after), and the whole screen
-   melts away with a gentle push forward. Timed against the woosh in
+/* ── The hand-over ──────────────────────────────────────────────
+   The view has come to rest on Home's frame, so the screen only has to melt:
+   the same valley is already behind it. Timed against the woosh in
    templates/loading.js (reveal 1.15s, gone 1.95s). */
-.loading-dawn {
-    position: absolute;
-    inset: 0;
-    z-index: 30;
-    pointer-events: none;
-}
-
-.loading-dawn::before,
-.loading-dawn::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-}
-
-.loading-dawn {
-    /* The hand-over light follows the real sky (styles/loading-sky.css data-ls-light):
-       a morning glow by day, moonlight after dark, so the app opens under the
-       same time of day instead of a sunrise. */
-    --ls-exit-pool: rgba(255, 224, 170, 0.95);
-    --ls-exit-pool-soft: rgba(255, 236, 205, 0.6);
-    --ls-exit-pool-edge: rgba(255, 236, 205, 0);
-    --ls-exit-low: rgba(255, 233, 196, 0.85);
-    --ls-exit-mid: rgba(214, 238, 255, 0.55);
-    --ls-exit-high: rgba(186, 225, 255, 0.35);
-    --ls-exit-veil: linear-gradient(180deg, #eef8ff 0%, #f7fbff 50%, #f4fff6 100%);
-}
-
-.loading-dawn::before {
-    background:
-        radial-gradient(ellipse 80% 60% at 50% 100%, var(--ls-exit-pool) 0%, var(--ls-exit-pool-soft) 40%, var(--ls-exit-pool-edge) 80%),
-        linear-gradient(0deg, var(--ls-exit-low) 0%, var(--ls-exit-mid) 55%, var(--ls-exit-high) 100%);
-}
-
-.loading-dawn::after {
-    background: var(--ls-exit-veil);
-}
-
-#loading-screen.loading-screen-exit .loading-dawn::before {
-    animation: ls-dawn 650ms cubic-bezier(0.4, 0, 0.2, 1) 820ms both;
-}
-
-#loading-screen.loading-screen-exit .loading-dawn::after {
-    animation: ls-dawn-veil 600ms cubic-bezier(0.45, 0, 0.55, 1) 1150ms both;
-}
-
-@keyframes ls-dawn {
-    to { opacity: 1; }
-}
-
-@keyframes ls-dawn-veil {
-    to { opacity: 0.7; }
-}
-
-#loading-screen.loading-screen-exit {
-    animation: ls-scene-melt 1950ms linear forwards;
-}
+#loading-screen.loading-screen-exit { animation: ls-scene-melt 1950ms linear forwards; }
 
 @keyframes ls-scene-melt {
-    0% { opacity: 1; transform: none; }
-    59% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1); }
-    100% { opacity: 0; transform: scale(1.045); }
+    0%, 59% { opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1); }
+    100% { opacity: 0; }
 }
 
-/* The stars, the moon and the clouds pale slowly as the morning comes,
-   while Lumi is still in the air. */
-#loading-screen.loading-screen-exit .ls-stars,
-#loading-screen.loading-screen-exit .ls-moon,
-#loading-screen.loading-screen-exit .ls-sun,
-#loading-screen.loading-screen-exit .ls-weather,
-#loading-screen.loading-screen-exit .ls-meteors {
+#loading-screen.loading-screen-exit :is(.ls-sky, .ls-weather, .ls-motes) {
     opacity: 0;
     transition: opacity 1.1s cubic-bezier(0.4, 0, 0.6, 1) 0.6s;
 }
@@ -501,84 +206,20 @@
     100% { opacity: 0; transform: translate3d(var(--drift, 0px), var(--fall, 30vh), 0) scale(0.5) rotate(200deg); }
 }
 
-/* ── Arriving through the Quest Gate ─────────────────────────────
-   The sign-in gate opens into daylight (ui/authGate.js); the loading screen
-   appears inside that light and dusk falls as the stars come out, the
-   dawn at the end played backwards. */
-.loading-daylight {
-    position: absolute;
-    inset: 0;
-    z-index: 31;
-    pointer-events: none;
-    opacity: 0;
-    background:
-        radial-gradient(ellipse 70% 55% at 50% 100%, rgba(255, 240, 210, 0.9) 0%, rgba(255, 240, 210, 0) 80%),
-        linear-gradient(180deg, #e9f6ff 0%, #f7fbff 55%, #f2fdf3 100%);
-}
-
-#loading-screen.loading-screen-from-gate .loading-daylight {
-    animation: ls-from-gate 1.9s cubic-bezier(0.3, 0, 0.2, 1) both;
-}
-
-@keyframes ls-from-gate {
-    0%, 20% { opacity: 1; }
-    100% { opacity: 0; }
-}
-
 /* ── Weaker machines ─────────────────────────────────────────── */
 
-#loading-screen.gcq-perf-low .ls-stars--far svg,
-#loading-screen.gcq-perf-low .ls-stars--near svg,
-#loading-screen.gcq-perf-low .ls-horizon,
-#loading-screen.gcq-perf-low .ls-castle__banner {
-    animation: none;
-}
+#loading-screen.gcq-perf-low :is(.ls-stars--far svg, .ls-stars--near svg, .story-cloud) { animation: none; }
+#loading-screen.gcq-perf-low .ls-meteor + .ls-meteor { display: none; }
 
-#loading-screen.gcq-perf-low .ls-meteor + .ls-meteor {
-    display: none;
-}
-
-/* ── Reduced motion: a still twilight, and a gentle fade at the end ── */
+/* ── Reduced motion: a still valley, and a gentle fade at the end ── */
 
 @media (prefers-reduced-motion: reduce) {
-    .ls-stars svg,
-    .ls-horizon,
-    .ls-castle__windows,
-    .ls-castle__banner,
-    .ls-moon,
-    .ls-land {
-        animation: none !important;
-    }
-
-    .ls-meteors,
-    .ls-motes {
-        display: none;
-    }
-
-    .ls-cloud {
-        animation-play-state: paused !important;
-    }
+    .ls-stars svg, .ls-moon { animation: none !important; }
+    .ls-meteors, .ls-motes { display: none; }
 
     /* !important: the app-wide reduced-motion net (styles/polish.css) cuts every
-       animation to 0.01ms; these fades are the gentle versions. */
-    .ls-sky {
-        animation: ls-lights-down 0.4s ease both !important;
-    }
-
-    .ls-stars,
-    .ls-clouds {
-        animation: ls-fade-in 0.4s ease both !important;
-    }
-
-    #loading-screen.loading-screen-exit {
-        animation: ls-scene-fade 0.6s ease forwards !important;
-    }
-
-    #loading-screen.loading-screen-exit .loading-dawn::before,
-    #loading-screen.loading-screen-exit .loading-dawn::after,
-    #loading-screen.loading-screen-from-gate .loading-daylight {
-        animation: none !important;
-    }
+       animation to 0.01ms; this fade is the gentle version. */
+    #loading-screen.loading-screen-exit { animation: ls-scene-fade 0.6s ease forwards !important; }
 }
 
 @keyframes ls-scene-fade {

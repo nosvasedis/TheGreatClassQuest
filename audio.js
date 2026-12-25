@@ -1,7 +1,8 @@
 import { quietly } from './utils/runtimeMetrics.js';
 import { loadTone } from './utils/lazyLibraries.js';
 import { VoicePool, guardMonoVoice, createVoiceBank, lazyVoices } from './utils/voiceBank.js';
-import { AWARD_VOICES, AWARD_SCORES, NOTE_SECONDS, recordAwardSounds, playAwardRecording } from './utils/awardSounds.js';
+import { isAwardSound, playAwardSound, prepareSounds } from './utils/awardSound/player.js';
+import { TAB_SOUNDS } from './utils/awardSound/cues.mjs';
 
 // How the sound effects stay smooth during heavy animations (see utils/voiceBank.js):
 // - chords and bells are VoicePools, which put every note straight on the audio clock
@@ -113,14 +114,22 @@ const baseBank = createVoiceBank((keep) => {
             modulationEnvelope: { attack: 0.01, decay: 0.1, sustain: 0.2, release: 0.4 },
             volume: -5
         }).connect(reverb)),
-        // Award Stars: a bell choir that grows with the award (spark, shine, supernova),
-        // a sparkle wash, a soft low swell for three stars, and one chime per virtue.
-        award_bell: () => pool(keep, Tone.FMSynth, AWARD_VOICES.bell.options, 12).connect(reverb),
-        awardSparkleFilter: () => keep(new Tone.Filter(AWARD_VOICES.sparkle.filter).connect(reverb)),
-        award_sparkle: () => mono(keep, new Tone.NoiseSynth(AWARD_VOICES.sparkle.options).connect(v.awardSparkleFilter)),
-        award_swell: () => mono(keep, new Tone.MembraneSynth(AWARD_VOICES.swell.options).toDestination()),
-        award_pad: () => pool(keep, Tone.Synth, AWARD_VOICES.pad.options, 6).connect(reverb),
-        // The Hero of the Day bonus: a soft brass for the royal call (FM at harmonicity 1).
+        // The level-up moment's voices: a bell choir, a sparkle wash, a soft low swell and a pad.
+        // (The stars and award moments have their own orchestra: utils/awardSound/.)
+        award_bell: () => pool(keep, Tone.FMSynth, {
+            harmonicity: 3.01,
+            modulationIndex: 7,
+            oscillator: { type: 'sine' },
+            envelope: { attack: 0.002, decay: 0.55, sustain: 0, release: 0.9 },
+            modulation: { type: 'sine' },
+            modulationEnvelope: { attack: 0.002, decay: 0.35, sustain: 0, release: 0.4 },
+            volume: -15
+        }, 12).connect(reverb),
+        awardSparkleFilter: () => keep(new Tone.Filter({ frequency: 7000, type: 'highpass' }).connect(reverb)),
+        award_sparkle: () => mono(keep, new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.02, decay: 0.45, sustain: 0, release: 0.2 }, volume: -24 }).connect(v.awardSparkleFilter)),
+        award_swell: () => mono(keep, new Tone.MembraneSynth({ pitchDecay: 0.08, octaves: 4, envelope: { attack: 0.002, decay: 0.6, sustain: 0, release: 0.5 }, volume: -13 }).toDestination()),
+        award_pad: () => pool(keep, Tone.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: 0.04, decay: 0.5, sustain: 0.25, release: 1.1 }, volume: -20 }, 6).connect(reverb),
+        // A soft brass for the level-up call (FM at harmonicity 1).
         royal_brass: () => pool(keep, Tone.FMSynth, {
             harmonicity: 1,
             modulationIndex: 3.2,
@@ -188,18 +197,18 @@ function nextPlayTime(maxLead) {
     return lastSoundTime;
 }
 
-/** Record the Award Stars sounds in quiet moments, so a tap only has to press "play". */
-export async function prepareAwardSounds() {
-    if (await prepareAudio()) await recordAwardSounds(Tone);
+/** Have the award sounds rendered in the background, so a tap only has to press "play". */
+export async function prepareAwardSounds(names = TAB_SOUNDS) {
+    if (await prepareAudio()) prepareSounds(Tone, names);
 }
 
 export function playSound(sound) {
     if (!soundsReady || !audioRunning()) return;
-    const score = Object.hasOwn(AWARD_SCORES, sound) ? AWARD_SCORES[sound] : null;
-    if (score && playAwardRecording(Tone, sound, () => nextPlayTime(0.35), baseReverb)) return;
-    const sounds = getSounds(sound === 'award_3' ? 3 : 2);
+    // Stars, virtues, boons and the other award moments (utils/awardSound/).
+    if (isAwardSound(sound)) { playAwardSound(Tone, sound); return; }
+    const sounds = getSounds(2);
     const cloudPick = typeof sound === 'string' && sound.startsWith('cloud_') && sounds.pluck;
-    if (!sounds[sound] && !score && !cloudPick) return;
+    if (!sounds[sound] && !cloudPick) return;
     
     const playTime = nextPlayTime(sound === 'click' ? 0.12 : 0.35);
 
@@ -214,13 +223,6 @@ export function playSound(sound) {
             sounds.star3.triggerAttackRelease('E5', '16n', playTime + 0.05);
             sounds.star3.triggerAttackRelease('G5', '16n', playTime + 0.1);
             sounds.star3.triggerAttackRelease('C7', '16n', playTime + 0.15);
-        } else if (score) {
-            const live = { bell: 'award_bell', pad: 'award_pad', sparkle: 'award_sparkle', swell: 'award_swell', twang: 'star3', whisk: 'star_remove' };
-            for (const { voice, note, length, at, velocity } of score) {
-                const seconds = NOTE_SECONDS[length];
-                if (note) sounds[live[voice]].triggerAttackRelease(note, seconds, playTime + at, velocity);
-                else sounds[live[voice]].triggerAttackRelease(seconds, playTime + at, velocity);
-            }
         } else if (sound === 'star_remove') sounds.star_remove.triggerAttackRelease('8n', playTime);
         else if (sound === 'confirm') sounds.confirm.triggerAttackRelease('E4', '8n', playTime);
         else if (sound === 'writing') sounds.writing.triggerAttackRelease('4n', playTime);
@@ -296,62 +298,6 @@ export function playSound(sound) {
     } catch (e) { 
         // Suppress overlapping errors silently now that we have a queue
         // console.error('Audio ignored:', e); 
-    }
-}
-
-/**
- * The two big award moments (ui/awardMoments.js).
- * Hero's Boon, in A major: 'boon_launch' a lub-dub and a harp lifting the heart ·
- * 'boon_fly' a glide of bells across the sky · 'boon_land' a warm bloom of bells, pad and sparkle ·
- * 'boon_fizzle' a soft falling pair when the boon could not be given.
- * 'hero_bonus' the Hero of the Day: a brass call, the crown landing on a D-major chord, a cascade.
- */
-export function playAwardMomentSfx(name) {
-    if (!soundsReady || !audioRunning()) return;
-    const sounds = getSounds(name === 'hero_bonus' ? 5 : 3);
-    const t = Tone.now() + 0.03;
-    const bell = (note, dur, at, vel) => sounds.award_bell.triggerAttackRelease(note, dur, t + at, vel);
-    const harp = (note, at, vel = 0.6) => sounds.pluck.triggerAttackRelease(note, '16n', t + at, vel);
-    try {
-        if (name === 'boon_launch') {
-            sounds.award_swell.triggerAttackRelease('A1', '16n', t, 0.55);
-            sounds.award_swell.triggerAttackRelease('A1', '16n', t + 0.16, 0.38);
-            ['A4', 'C#5', 'E5', 'A5', 'C#6', 'E6'].forEach((n, i) => harp(n, 0.42 + i * 0.07, 0.45 + i * 0.06));
-            sounds.award_sparkle.triggerAttackRelease('8n', t + 0.8);
-        } else if (name === 'boon_fly') {
-            ['E6', 'F#6', 'A6', 'B6', 'C#7', 'E7'].forEach((n, i) => bell(n, '32n', i * 0.2, 0.18 + i * 0.04));
-            sounds.award_sparkle.triggerAttackRelease('4n', t + 0.3);
-        } else if (name === 'boon_land') {
-            sounds.award_swell.triggerAttackRelease('A1', '8n', t, 0.6);
-            bell(['A5', 'C#6', 'E6', 'G#6'], '4n', 0.02, 0.75);
-            sounds.award_pad.triggerAttackRelease(['A4', 'E5', 'C#6'], '2n', t + 0.02);
-            sounds.award_sparkle.triggerAttackRelease('4n', t + 0.04);
-            ['A7', 'G#7', 'E7', 'C#7', 'A6'].forEach((n, i) => bell(n, '64n', 0.36 + i * 0.09, 0.32 - i * 0.03));
-        } else if (name === 'boon_fizzle') {
-            bell('E6', '32n', 0, 0.3);
-            bell('B5', '16n', 0.14, 0.26);
-        } else if (name === 'hero_bonus') {
-            // A herald's call: ta-ta-taaa, rising.
-            const brass = (notes, dur, at, vel = 0.7) => sounds.royal_brass.triggerAttackRelease(notes, dur, t + at, vel);
-            brass('A4', 0.1, 0, 0.55);
-            brass('A4', 0.1, 0.13, 0.55);
-            brass('D5', 0.32, 0.26, 0.7);
-            sounds.award_sparkle.triggerAttackRelease('8n', t + 0.1);
-            ['D6', 'F#6', 'A6', 'D7'].forEach((n, i) => bell(n, '32n', 0.5 + i * 0.07, 0.3 + i * 0.08));
-            // The crown lands.
-            const land = 0.98;
-            sounds.award_swell.triggerAttackRelease('D2', '8n', t + land, 0.85);
-            brass(['D5', 'F#5', 'A5'], 0.7, land, 0.75);
-            bell(['D6', 'F#6', 'A6', 'D7'], '4n', land + 0.02, 0.9);
-            sounds.award_pad.triggerAttackRelease(['D5', 'A5', 'F#6'], '2n', t + land);
-            sounds.award_sparkle.triggerAttackRelease('4n', t + land + 0.02);
-            sounds.star3.triggerAttackRelease('D7', '32n', t + land + 0.2);
-            // The bonus star flies into the tally.
-            ['A7', 'F#7', 'D7', 'A6', 'F#6'].forEach((n, i) => bell(n, '64n', land + 0.55 + i * 0.1, 0.34 - i * 0.04));
-            bell(['D7', 'A7'], '8n', land + 1.55, 0.5);
-        }
-    } catch (e) {
-        console.warn('Award moment sound skipped:', e);
     }
 }
 

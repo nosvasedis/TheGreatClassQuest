@@ -15,7 +15,8 @@ import { downloadCertificateAsPdf } from '../modals/index.js';
 import * as tabs from '../tabs/index.js';
 import * as avatar from '../../features/avatar.js';
 import * as utils from '../../utils.js';
-import { playSound } from '../../audio.js';
+import { playSound, prepareAwardSounds } from '../../audio.js';
+import { BOON_SOUNDS, WELCOME_SOUNDS } from '../../utils/awardSound/cues.mjs';
 import { clearLocalAppData, getDeviceCacheChoice } from '../../utils/deviceCache.js';
 import { getLiveYearGoldFromAppState } from '../../utils/yearGold.js';
 import { showToast, triggerDynamicPraise } from '../effects.js';
@@ -724,7 +725,9 @@ export function setupUIListeners() {
         if (boonBtn) {
             e.stopPropagation();
             const receiverId = boonBtn.dataset.receiverId;
-            // NEW: Open the nice modal instead of prompt
+            playSound('award_tap');
+            // The boon's own music gets ready while the giver is being chosen.
+            prepareAwardSounds(BOON_SOUNDS).catch(quietly('ui/core/listeners.js'));
             modals.openBestowBoonModal(receiverId);
             return;
         }
@@ -743,14 +746,14 @@ export function setupUIListeners() {
 
             // --- CASE 1: MARK ABSENT ---
             if (actionBtn.dataset.action === 'mark-absent') {
-                playSound('click');
+                playSound('award_away');
                 await saveAttendanceWithOptimisticCloud(studentId, student.classId, true);
                 return;
             }
 
             // --- CASE 2: MARK PRESENT ---
             if (actionBtn.dataset.action === 'mark-present') {
-                playSound('click');
+                playSound('award_here');
                 const today = utils.getTodayDateString();
                 const isMarkedAbsentToday = withPendingAttendance(state.get('allAttendanceRecords')).some(r => r.studentId === studentId && r.date === today);
 
@@ -765,7 +768,8 @@ export function setupUIListeners() {
 
             // --- CASE 3: WELCOME BACK --- (stars by lessons missed in a row; lazy: features/welcomeBackAward.js)
             if (actionBtn.dataset.action === 'welcome-back') {
-                playSound('award_2');
+                playSound('award_here'); // the card brings its own music (features/welcomeBack.js)
+                prepareAwardSounds(WELCOME_SOUNDS).catch(quietly('ui/core/listeners.js'));
                 try {
                     const { giveWelcomeBack } = await import('../../features/welcomeBackAward.js');
                     await giveWelcomeBack(student);
@@ -800,6 +804,7 @@ export function setupUIListeners() {
 
             if (!starSelector) return;
             if (reasonBtn.classList.contains('active')) {
+                playSound('virtue_off');
                 reasonBtn.classList.remove('active');
                 reasonBtn.setAttribute('aria-pressed', 'false');
                 starSelector.classList.remove('visible');
@@ -848,7 +853,7 @@ export function setupUIListeners() {
             const reason = activeReasonBtn.dataset.reason;
             const starValue = parseInt(starBtn.dataset.stars);
 
-            triggerAwardEffects(starBtn, starValue);
+            triggerAwardEffects(starBtn, starValue, reason);
 
             // Optimistic UI update — respond instantly, DB transaction runs in background
             triggerDynamicPraise(student.name, starValue, reason, sayAwardPraise);

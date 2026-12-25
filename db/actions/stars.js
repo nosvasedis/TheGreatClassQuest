@@ -1,4 +1,5 @@
 // /db/actions/stars.js — scores, stars, award log
+import { takeStage, whenStageClears } from "../../ui/awardStage.mjs";
 import { quietly } from '../../utils/runtimeMetrics.js';
 import {
   db,
@@ -23,7 +24,6 @@ import { getLiveYearGold, getLiveYearGoldContextFromState } from "../../utils/ye
 import * as state from "../../state.js";
 import { showToast } from "../../ui/effects.js";
 import { hideModal } from "../../ui/modals/index.js";
-import { playSound } from "../../audio.js";
 import {
   getTodayDateString,
   getStartOfMonthString,
@@ -110,11 +110,7 @@ async function writeStudentStarsForToday(
     const modifier = resolveDailyModifier(activeEvents);
     finalStarValue = applyDailyModifier(finalStarValue, reason, modifier);
 
-    // Audio: the award moment itself (ui/awardFx.js) plays the star sounds in time with the
-    // effects, before this write starts; here only a quiet confirm for a present mark.
-    if (reason === "marked_present") {
-        playSound("confirm");
-    }
+    // No sound here: the tap that starts an award (or a present mark) has already played its own.
 
     let studentClassId = null;
     let difference = 0;
@@ -474,8 +470,11 @@ async function writeStudentStarsForToday(
             const student = state
                 .get("allStudents")
                 .find((s) => s.id === studentId);
-            // The crown waits for the star burst of the award itself to settle first.
+            // The crown waits for the star burst of the award itself to settle first: a supernova sings longer.
+            const settleMs = [0, 1150, 1600, 2400][Math.max(1, Math.min(3, Math.round(Number(starValue) || 1)))];
             const sinceTap = Date.now() - awardStartedAt;
+            // The stage is the crown's from now on, so a level-up waits for it.
+            const leaveStage = takeStage();
             setTimeout(() => {
                 import("../../ui/awardMoments.js")
                     .then((m) => m.playHeroBonusMoment({
@@ -483,8 +482,9 @@ async function writeStudentStarsForToday(
                         name: student?.name || "Hero",
                         avatar: student?.avatar || "",
                     }))
-                    .catch((e) => console.warn("Hero bonus moment failed:", e));
-            }, Math.max(200, 1150 - sinceTap));
+                    .catch((e) => console.warn("Hero bonus moment failed:", e))
+                    .finally(leaveStage);
+            }, Math.max(200, settleMs - sinceTap));
         }
 
         // Clearing yesterday's scratch rows waits until today's stars are safely saved.
@@ -653,9 +653,10 @@ export function applyReasonAwardScoreTransaction(
 
 export function showHeroLevelUpCelebration(levelUpInfo) {
     if (!levelUpInfo) return;
-    import("../../ui/modals/heroLevelUp.js").then((m) =>
+    // After the crowning, the boon or the welcome, never underneath it (ui/awardStage.mjs).
+    whenStageClears(() => import("../../ui/modals/heroLevelUp.js").then((m) =>
         m.showHeroLevelUpCelebration(levelUpInfo),
-    );
+    ));
 }
 
 export function applyAwardOutwardSkillEffects(

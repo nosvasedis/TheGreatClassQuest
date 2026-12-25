@@ -4,6 +4,11 @@
 // One star is a spark, two a shine, three a supernova. When a teacher taps fast, or the machine
 // is weak or has just shown slow frames, the show gets shorter and lighter but keeps its shape:
 // the burst, the flying stars and the landing always play.
+//
+// `sign` is how many pieces the virtue's own gesture gets (ui/awardVirtueFx.js). It takes the place of the
+// plain twinkles and one ring, so knowing the virtue never makes a show heavier than a handful of layers.
+// `wave`: three stars also send a wave over the whole tab (features/awardWavePlan.mjs), in place of the wide
+// second ring of sparks; 'light' colours only the glow of the other clouds.
 
 /** The full show for one, two and three stars. */
 const SHOWS = {
@@ -11,6 +16,8 @@ const SHOWS = {
     2: { tone: 'violet', comets: 2, dust: 1, twinkles: 1, rings: 2, rays: false, glow: false, rain: 0, hop: 0.6, label: '+2', title: '' },
     3: { tone: 'gold', comets: 3, dust: 2, twinkles: 1, rings: 2, rays: true, glow: true, rain: 2, hop: 1, label: '+3', title: '' }
 };
+
+const SIGNS = { 1: 1, 2: 2, 3: 3 };
 
 /** Awards inside this window count as one fast run. */
 export const FAST_RUN_MS = 1600;
@@ -21,23 +28,24 @@ export function countRecentAwards(times, now, windowMs = FAST_RUN_MS) {
 }
 
 /**
- * @param {{ stars: number, recent?: number, lite?: boolean, slow?: boolean, reduced?: boolean }} input
- *   recent: awards already in the air; lite: a weak machine; slow: this machine has just dropped frames.
+ * @param {{ stars: number, recent?: number, lite?: boolean, slow?: boolean, reduced?: boolean, virtue?: boolean }} input
+ *   virtue: the award has a virtue whose gesture is drawn; recent: awards already in the air; lite: a weak machine; slow: this machine has just dropped frames.
  * @returns the layers to draw, `mode` ('full' | 'light' | 'dash' | 'still') and `pace` (1 = full length)
  */
-export function planAwardShow({ stars, recent = 0, lite = false, slow = false, reduced = false }) {
+export function planAwardShow({ stars, recent = 0, lite = false, slow = false, reduced = false, virtue = false }) {
     const tier = Math.max(1, Math.min(3, Math.round(Number(stars) || 1)));
-    const show = { tier, ...SHOWS[tier] };
+    const show = { tier, sign: 0, wave: '', ...SHOWS[tier] };
+    if (virtue) Object.assign(show, { sign: SIGNS[tier], twinkles: 0, rings: Math.min(show.rings, 4 - tier), dust: 1, wave: tier === 3 ? 'full' : '' });
     if (reduced) {
-        return { ...show, mode: 'still', pace: 1, comets: 0, dust: 0, twinkles: 0, rings: 0, rays: false, glow: false, rain: 0, hop: 0 };
+        return { ...show, mode: 'still', pace: 1, sign: 0, wave: '', comets: 0, dust: 0, twinkles: 0, rings: 0, rays: false, glow: false, rain: 0, hop: 0 };
     }
     if (recent >= 4 || (slow && recent >= 2)) {
-        return { ...show, mode: 'dash', pace: 0.7, comets: 1, dust: 1, twinkles: 0, rings: 1, rays: false, glow: false, rain: 0, hop: 0, title: '' };
+        return { ...show, mode: 'dash', pace: 0.7, wave: '', comets: 1, dust: 1, sign: Math.min(show.sign, 1), twinkles: 0, rings: 1, rays: false, glow: false, rain: 0, hop: 0, title: '' };
     }
     if (recent >= 2 || lite || slow) {
         return {
             ...show, mode: 'light', pace: recent >= 2 ? 0.8 : 0.9,
-            dust: 1, rings: 1, glow: false, rain: tier === 3 && recent < 2 && !slow ? 1 : 0, rays: show.rays && recent < 2
+            dust: 1, rings: 1, sign: Math.min(show.sign, 2), wave: show.wave && 'light', glow: false, rain: tier === 3 && recent < 2 && !slow ? 1 : 0, rays: show.rays && recent < 2
         };
     }
     return { ...show, mode: 'full', pace: 1 };
@@ -45,7 +53,7 @@ export function planAwardShow({ stars, recent = 0, lite = false, slow = false, r
 
 /** Moving layers a show needs (each is one small picture on the graphics card). */
 export function countShowLayers(show) {
-    return show.comets + show.dust + show.twinkles + show.rings + (show.rays ? 2 : 0) + (show.glow ? 1 : 0) + show.rain
+    return show.comets + show.dust + show.twinkles + show.sign + (show.wave ? 1 : 0) + show.rings + (show.rays ? 2 : 0) + (show.glow ? 1 : 0) + show.rain
         + (show.mode === 'still' ? 0 : 1);
 }
 

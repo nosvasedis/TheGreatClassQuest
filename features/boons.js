@@ -2,8 +2,7 @@
 import { db, doc, runTransaction, increment, serverTimestamp, collection, query, where, getDocs, deleteField } from '../firebase.js';
 import { liveMonthlyStars, monthStartOf } from './monthlyStarsCore.mjs';
 import * as state from '../state.js';
-import { showToast, showPraiseToast } from '../ui/effects.js';
-import { playSound } from '../audio.js';
+import { showToast } from '../ui/effects.js';
 import * as utils from '../utils.js';
 import { reconcileFamiliarLifecycle } from './familiars.js';
 import { applyReasonAwardScoreTransaction, applyAwardOutwardSkillEffects, checkAndRecordQuestCompletion, showHeroLevelUpCelebration } from '../db/actions/stars.js';
@@ -253,6 +252,8 @@ export async function handleBestowBoon(senderId, receiverId) {
             .then((fx) => fx.announceBoon({
                 giverName: sender.name,
                 receiverName: receiver.name,
+                giverAvatar: sender.avatar || '',
+                receiverAvatar: receiver.avatar || '',
                 stars: receiverStarDelta,
                 patronGoldBack: patronGiftResult.applies ? patronGiftResult.giverGoldBonus : 0
             }))
@@ -362,9 +363,6 @@ export async function awardTeacherBoon({ classId, studentId, stars, presetKey, c
         console.warn('Teacher boon familiar reconciliation failed:', error);
     });
     await checkAndRecordQuestCompletion(classId);
-
-    playSound('star3');
-    showPraiseToast(`Teacher Boon bestowed! ${numericStars} star${numericStars === 1 ? '' : 's'} added.`, '✨');
 
     return {
         monthKey,

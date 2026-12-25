@@ -5,6 +5,8 @@
 // Used by ui/awardFx.js. Until the pictures are ready the flying stars and rings play alone.
 
 import { quietly } from '../utils/runtimeMetrics.js';
+import { VIRTUE_JOBS } from './awardVirtueFx.js';
+import { WAVE_JOBS } from './awardWave.js';
 
 const TONES = {
     sky: ['#ffffff', '#7dd3fc', '#38bdf8'],
@@ -169,7 +171,8 @@ const JOBS = [
     ['dust-sky', () => paintDust('sky')], ['dust-violet', () => paintDust('violet')], ['dust-gold', () => paintDust('gold')],
     ['twinkle-violet', () => paintTwinkles('violet')], ['twinkle-gold', () => paintTwinkles('gold')],
     ['rays', paintRays], ['rain', paintRain],
-    ...['teamwork', 'creativity', 'respect', 'focus'].map((v) => [`dust-${v}`, () => paintDust(v)])
+    ...['teamwork', 'creativity', 'respect', 'focus'].map((v) => [`dust-${v}`, () => paintDust(v)]),
+    ...VIRTUE_JOBS, ...WAVE_JOBS
 ];
 
 let started = false;

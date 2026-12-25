@@ -1,18 +1,24 @@
-// Welcome Back card: shown when a teacher welcomes back a student after an absence.
-// The rain cloud the absent student wore on the Award tab clears, the sun climbs over the
-// hills, a rainbow arcs, and the bonus stars drop in one by one.
+// Welcome Back: the whole sky turns when a teacher welcomes a hero back after an absence.
+// The rain stops, the grey clouds part, the sun climbs behind the hero, a rainbow arcs over them
+// and the bonus stars drop in one by one, each on its own note.
 // Every animation is transform/opacity only (no animated filters) so it stays smooth on
 // classroom laptops. Loaded on demand, so none of this sits in the startup bundle.
+// The portrait, title and gift pill are the award moments' own (styles/award_moments.css);
+// the beats are shared with the music (MOMENT_BEATS.welcome in utils/awardSound/cues.mjs).
 
+import '../styles/award_moments.css';
 import '../styles/welcome_back.css';
+import { playSound } from '../audio.js';
+import { MOMENT_BEATS } from '../utils/awardSound/cues.mjs';
+import { takeStage } from '../ui/awardStage.mjs';
+import { escapeHtml as esc } from '../utils/html.mjs';
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
 
 const MODAL_ID = 'welcome-back-modal';
-const SHOW_MS = 5600;
+const SHOW_MS = 6800;
 const EXIT_MS = 380;
 
 let closeTimer = null;
-let removeTimer = null;
 let activeClose = null;
 
 function messageFor(stars) {
@@ -43,69 +49,60 @@ function starTokens(stars) {
     return { html: out.join(''), count: out.length };
 }
 
+/** "½", "1", "1½", "2" */
+const amountText = (stars) => `${Math.floor(stars) || ''}${stars % 1 >= 0.5 ? '½' : ''}`;
+
 function rainDrops(n) {
-    let html = '';
-    for (let i = 0; i < n; i++) {
-        const x = 30 + ((i * 37) % 40);
-        const delay = ((i * 0.13) % 0.6).toFixed(2);
-        html += `<i style="left:${x}%;animation-delay:-${delay}s"></i>`;
-    }
-    return html;
+    return Array.from({ length: n }, (_, i) => `<i style="left:${((i * 61) % 100)}%;top:${((i * 47 + (i * i) % 13) % 100) - 25}%;animation-delay:-${((i * 0.13) % 0.6).toFixed(2)}s"></i>`).join('');
 }
 
 function cloudSvg(cls) {
+    const shape = 'M30 82a24 24 0 0 1 2-47.8A32 32 0 0 1 92 26a26 26 0 0 1 40 17 20 20 0 0 1-2 39z';
     return `<svg class="wb-cloud ${cls}" viewBox="0 0 160 90" aria-hidden="true">
-        <g class="wb-cloud__grey"><path d="M30 82a24 24 0 0 1 2-47.8A32 32 0 0 1 92 26a26 26 0 0 1 40 17 20 20 0 0 1-2 39z"/></g>
-        <g class="wb-cloud__white"><path d="M30 82a24 24 0 0 1 2-47.8A32 32 0 0 1 92 26a26 26 0 0 1 40 17 20 20 0 0 1-2 39z"/>
-        <path class="wb-cloud__shine" d="M38 44a22 22 0 0 1 30-14"/></g>
+        <path fill="url(#wb-grey)" d="${shape}"/>
+        <path class="wb-cloud__white" fill="url(#wb-white)" d="${shape}"/>
     </svg>`;
 }
 
-function markup(firstName, stars, low) {
+const RAINBOW = [['#ff6f7d', 0], ['#ffa24f', 1], ['#ffdc55', 2], ['#6fdc8c', 3], ['#5bb8ff', 4], ['#a98bff', 5]];
+
+const flower = (x, y, color) => `<g transform="translate(${x} ${y})"><circle cx="-3" cy="0" r="2.6" fill="${color}"/><circle cx="3" cy="0" r="2.6" fill="${color}"/><circle cx="0" cy="-3" r="2.6" fill="${color}"/><circle cx="0" cy="3" r="2.6" fill="${color}"/><circle r="2" fill="#ffe27a"/></g>`;
+
+function markup(firstName, stars, avatar, low) {
     const tokens = starTokens(stars);
-    const amount = Number.isInteger(stars) ? String(stars) : stars.toFixed(1);
+    const name = esc(firstName);
     return `
-    <div class="wb-card" role="dialog" aria-modal="true" aria-labelledby="wb-name" style="--tokens:${tokens.count}">
-        <div class="wb-sky" aria-hidden="true">
-            <div class="wb-sky__storm"></div>
-            <div class="wb-sky__day"></div>
-            <div class="wb-sun">
-                <svg class="wb-sun__rays" viewBox="0 0 200 200">
-                    ${Array.from({ length: 12 }, (_, i) => `<path d="M100 100 L93 6 L107 6 Z" transform="rotate(${i * 30} 100 100)"/>`).join('')}
-                </svg>
-                <span class="wb-sun__glow"></span>
-                <span class="wb-sun__disc"></span>
-            </div>
-            <svg class="wb-rainbow" viewBox="0 0 300 150">
-                <path d="M20 150a130 130 0 0 1 260 0" stroke="#f87171"/>
-                <path d="M32 150a118 118 0 0 1 236 0" stroke="#fb923c"/>
-                <path d="M44 150a106 106 0 0 1 212 0" stroke="#facc15"/>
-                <path d="M56 150a94 94 0 0 1 188 0" stroke="#4ade80"/>
-                <path d="M68 150a82 82 0 0 1 164 0" stroke="#60a5fa"/>
-                <path d="M80 150a70 70 0 0 1 140 0" stroke="#a78bfa"/>
-            </svg>
-            <svg class="wb-hills" viewBox="0 0 400 80" preserveAspectRatio="none">
-                <path class="wb-hills__back" d="M0 46C70 18 130 20 200 40s140 18 200-6v46H0z"/>
-                <path class="wb-hills__front" d="M0 62c80-30 150-30 230-8s120 14 170-2v28H0z"/>
-            </svg>
-            <div class="wb-rain">${rainDrops(low ? 8 : 16)}</div>
-            ${cloudSvg('wb-cloud--l')}
-            ${cloudSvg('wb-cloud--r')}
-            <span class="wb-bird wb-bird--1"><svg viewBox="0 0 24 10"><path d="M1 8q5-7 11 0q6-7 11 0"/></svg></span>
-            <span class="wb-bird wb-bird--2"><svg viewBox="0 0 24 10"><path d="M1 8q5-7 11 0q6-7 11 0"/></svg></span>
-            <span class="wb-twinkle wb-twinkle--1"></span>
-            <span class="wb-twinkle wb-twinkle--2"></span>
-            <span class="wb-twinkle wb-twinkle--3"></span>
-        </div>
-        <div class="wb-body">
-            <p class="wb-kicker">Welcome back</p>
-            <h2 id="wb-name" class="wb-name"><span class="wb-name__ink"></span></h2>
-            <p class="wb-message"></p>
-            <div class="wb-tokens">${tokens.html}</div>
-            <p class="wb-amount"><span class="wb-amount__plus">+${amount}</span> bonus ${stars === 1 ? 'star' : 'stars'}</p>
-            <p class="wb-hint">Tap anywhere to continue</p>
-        </div>
-        <span class="wb-timer" aria-hidden="true"></span>
+    <div class="wb-sky" aria-hidden="true">
+        <svg width="0" height="0"><defs>
+            <linearGradient id="wb-grey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b9bb3"/><stop offset="1" stop-color="#5b6b85"/></linearGradient>
+            <linearGradient id="wb-white" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="#ffffff"/><stop offset="1" stop-color="#d5ecfb"/></linearGradient>
+            <linearGradient id="wb-hill-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9e88b"/><stop offset="1" stop-color="#63c376"/></linearGradient>
+            <linearGradient id="wb-hill-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fdc72"/><stop offset="1" stop-color="#2f9f5e"/></linearGradient>
+        </defs></svg>
+        <span class="wb-sky__storm"></span>
+        <span class="wb-sky__day"></span>
+        <span class="wb-sun"><span class="wb-sun__rays"></span><span class="wb-sun__disc"></span></span>
+        <svg class="wb-rainbow" viewBox="0 0 400 200">
+            ${RAINBOW.map(([color, i]) => `<path d="M${10 + i * 11} 200a${190 - i * 11} ${190 - i * 11} 0 0 1 ${380 - i * 22} 0" stroke="${color}"/>`).join('')}
+        </svg>
+        <svg class="wb-hills" viewBox="0 0 1000 220" preserveAspectRatio="none">
+            <path fill="url(#wb-hill-a)" d="M0 74C150 16 300 30 480 74s330 6 520-34v180H0z"/>
+            <path fill="url(#wb-hill-b)" d="M0 142c190-70 380-62 560-22s300 22 440-12v112H0z"/>
+        </svg>
+        <svg class="wb-flowers" viewBox="0 0 1000 120" preserveAspectRatio="xMidYMax slice">
+            ${[[60, 74, '#fff'], [128, 98, '#ffb3cb'], [205, 70, '#fff'], [268, 104, '#ffd3e0'], [742, 100, '#fff'], [806, 76, '#ffb3cb'], [872, 104, '#fff'], [940, 78, '#ffd3e0']].map((f) => flower(...f)).join('')}
+        </svg>
+        ${cloudSvg('wb-cloud--l')}${cloudSvg('wb-cloud--r')}
+        <span class="wb-rain">${rainDrops(low ? 22 : 56)}</span>
+        <span class="wb-bird wb-bird--1"><svg viewBox="0 0 24 10"><path d="M1 8q5-7 11 0q6-7 11 0"/></svg></span>
+        <span class="wb-bird wb-bird--2"><svg viewBox="0 0 24 10"><path d="M1 8q5-7 11 0q6-7 11 0"/></svg></span>
+    </div>
+    <div class="wb-stage" role="dialog" aria-modal="true" aria-labelledby="wb-name">
+        <h2 id="wb-name" class="amx-title wb-title"><small>Welcome back</small><strong>${name}!</strong></h2>
+        <span class="amx-medal wb-medal"><span class="amx-medal__face">${avatar ? `<img src="${esc(avatar)}" alt="" decoding="async">` : `<b aria-hidden="true">${esc(firstName.charAt(0).toUpperCase())}</b>`}</span></span>
+        <div class="wb-tokens" aria-hidden="true">${tokens.html}</div>
+        <p class="wb-card"><b>+${amountText(stars)} bonus ${stars > 1 ? 'stars' : 'star'}</b><span>${messageFor(stars)}</span></p>
+        <p class="wb-hint">Tap anywhere to continue</p>
     </div>`;
 }
 
@@ -115,34 +112,37 @@ function close(modal) {
     modal.classList.add('is-leaving');
     document.removeEventListener('keydown', activeClose);
     activeClose = null;
-    removeTimer = setTimeout(() => modal.remove(), EXIT_MS);
+    modal.wbLeave?.();
+    setTimeout(() => modal.remove(), EXIT_MS);
 }
 
 /**
- * Show the Welcome Back card for a returning student.
+ * Show the Welcome Back scene for a returning student.
  * `hold: true` keeps it open (used by the preview harness for screenshots).
  */
-export function showWelcomeBack(firstName, stars, { hold = false } = {}) {
+export function showWelcomeBack(firstName, stars, { avatar = '', hold = false } = {}) {
     const amount = Math.max(0.5, Number(stars) || 0.5);
     clearTimeout(closeTimer);
-    clearTimeout(removeTimer);
     if (activeClose) document.removeEventListener('keydown', activeClose);
-    document.getElementById(MODAL_ID)?.remove();
+    const old = document.getElementById(MODAL_ID);
+    old?.wbLeave?.();
+    old?.remove();
 
     const low = detectLowPowerTier();
+    const beat = MOMENT_BEATS.welcome;
     const modal = document.createElement('div');
     modal.id = MODAL_ID;
     modal.className = `wb-modal${low ? ' wb-modal--low' : ''}`;
-    modal.innerHTML = markup(firstName, amount, low);
-    modal.querySelector('.wb-name__ink').textContent = `${firstName}!`;
-    modal.querySelector('.wb-message').textContent = messageFor(amount);
-    modal.style.setProperty('--wb-show', `${SHOW_MS}ms`);
+    modal.innerHTML = markup(String(firstName || 'Hero'), amount, avatar, low);
+    for (const [name, seconds] of Object.entries(beat)) modal.style.setProperty(`--${name}`, `${seconds}s`);
+    modal.style.setProperty('--tokens', String(Math.ceil(amount)));
+    modal.wbLeave = takeStage();
     document.body.appendChild(modal);
+    playSound(`welcome_back_${Math.max(1, Math.min(3, Math.ceil(amount)))}`);
 
     modal.addEventListener('click', () => close(modal));
     activeClose = (e) => { if (e.key === 'Escape' || e.key === 'Enter') close(modal); };
     document.addEventListener('keydown', activeClose);
-    if (hold) modal.classList.add('is-held');
-    else closeTimer = setTimeout(() => close(modal), SHOW_MS);
+    if (!hold) closeTimer = setTimeout(() => close(modal), SHOW_MS);
     return modal;
 }

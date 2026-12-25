@@ -17,13 +17,16 @@
 </head>
 <body>
   <div id="toast-container"></div>
-  <div id="pv-grid" class="aw-sky-grid"></div>
+  <main id="app-screen"><div id="pv-grid" class="aw-sky-grid"></div></main>
   <div class="pv-toolbar">
     <button id="pv-boon">Hero's Boon</button>
     <button id="pv-boon-fail">Boon refused</button>
     <button id="pv-hero">Hero of the Day bonus</button>
+    <button id="pv-teacher">Teacher Boon</button>
+    <button id="pv-welcome">Welcome Back</button>
     <button id="pv-hero-away">Hero bonus (cloud out of view)</button>
   </div>
   <script type="module" src="/award-moments-preview.js"></script>
+  <div class="pv-toolbar" id="pv-stars" style="left:auto;right:10px;flex-wrap:wrap;max-width:28rem"></div>
 </body>
 </html>

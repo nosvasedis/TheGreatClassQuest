@@ -4,6 +4,7 @@
 // its value and dispatches 'change', so the listeners in ui/core/listeners.js keep working.
 
 import '../styles/hero_boon.css';
+import { playSound } from '../audio.js';
 import {
     boonSentence, bridgeHtml, canGive, giftHtml, giverSlotHtml, giversHtml, halfStars, heartsLeftHtml,
     receiverSlotHtml, shortNames, sortGivers, sunsetSceneSvg
@@ -99,6 +100,7 @@ export function renderBoonSponsorPicker(options, context = {}) {
     const choose = (tile) => {
         const { id } = tile.dataset;
         if (select.value === id) return;
+        playSound('award_tap');
         select.value = id;
         select.dispatchEvent(new Event('change', { bubbles: true }));
         tiles().forEach((el) => {

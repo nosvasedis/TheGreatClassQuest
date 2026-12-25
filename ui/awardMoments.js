@@ -1,20 +1,23 @@
 // Award Stars: the two big moments after an award.
-// - The Hero's Boon: a classmate's heart flies across the sky to the receiver and bursts into
-//   hearts. It starts on the tap and waits over the receiver until the save answers, so a
-//   refused boon fades instead of celebrating.
-// - The Hero of the Day bonus: a golden crown drops onto the hero's cloud, a banner unfurls and
-//   the bonus star flies into today's tally.
+// - The Hero's Boon: over a sea of clouds at dusk, a classmate's heart flies to the receiver and
+//   opens into a wreath of hearts. It starts on the tap and waits over the receiver until the save
+//   answers, so a refused boon fades instead of celebrating.
+// - The Hero of the Day bonus: under a night sky the crown falls onto the hero, a gold laurel grows
+//   around them, and the bonus star flies home into today's tally.
 // Everything is transform and opacity on small elements in the shared award layer
 // (ui/awardFx.js); glows are pre-drawn gradients. Reduced motion keeps only sound and the
-// notification; weak laptops get fewer particles and no full-screen glow.
-// Styles: styles/award_moments.css (.amx-*), loaded with this module. Sounds: audio.js playAwardMomentSfx.
+// notification; weak laptops get fewer particles. The notification waits until the stage is empty.
+// Styles: styles/award_moments.css (.amx-*), loaded with this module.
+// Sounds: utils/awardSound/ (the beats they share: MOMENT_BEATS in cues.mjs).
 
 import '../styles/award_stars.css';
 import { quietly } from '../utils/runtimeMetrics.js';
 import { escapeHtml as esc } from '../utils/html.mjs';
 import '../styles/award_moments.css';
-import { playAwardMomentSfx } from '../audio.js';
+import { playSound } from '../audio.js';
+import { MOMENT_BEATS } from '../utils/awardSound/cues.mjs';
 import { notify } from './effects.js';
+import { takeStage, whenStageClears } from './awardStage.mjs';
 import { formatBoonStars } from './boonSponsorPicker.js';
 import { PEER_BOON_BASE_STARS } from '../features/heroClasses.js';
 import { getLayer, prefersReducedMotion, isLitePower, centerOf, spawn, run, popElement, isOnScreen } from './awardFx.js';
@@ -33,21 +36,34 @@ function wait(ms) {
 /** One fixed scene inside the award layer; removing it removes every piece at once. */
 function openScene(kind) {
     const scene = spawn(getLayer(), `amx-scene amx-scene--${kind}`, 0, 0);
+    scene.amxLeave = takeStage();
     return scene;
 }
 
 function closeScene(scene, duration = 420) {
-    if (!scene?.isConnected) return;
+    if (!scene) return;
+    scene.amxLeave();
+    if (!scene.isConnected) return;
     const anim = scene.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration, easing: 'ease-in', fill: 'forwards' });
     if (anim) anim.finished.then(() => scene.remove()).catch(() => scene.remove());
     else scene.remove();
 }
 
-function medalHtml(person, extra = '') {
+/** Leaves (or hearts) set around a portrait, growing in one after the other from the bottom up. */
+function wreathHtml(kind, count, from, step) {
+    return `<span class="amx-wreath amx-wreath--${kind}">${Array.from({ length: count * 2 }, (_, i) => {
+        const side = i % 2 ? 1 : -1;
+        const n = Math.floor(i / 2);
+        const angle = side * (168 - n * (kind === 'laurel' ? 138 : 168) / (count - 1));
+        return `<i style="--a:${angle.toFixed(1)}deg;--s:${side};--w:${Math.round((from + n * step) * 1000)}ms"></i>`;
+    }).join('')}</span>`;
+}
+
+function faceHtml(person) {
     const face = person?.avatar
         ? `<img src="${esc(person.avatar)}" alt="" decoding="async">`
         : `<b>${esc(String(person?.name || '?').charAt(0).toUpperCase())}</b>`;
-    return `<span class="amx-medal__face">${face}</span>${extra}`;
+    return `<span class="amx-medal__face">${face}</span>`;
 }
 
 function heartBurst(parent, at, count, { spread = [70, 170], rise = 120, kinds = ['rose', 'pink', 'white'], delay = 0 } = {}) {
@@ -89,27 +105,6 @@ function ring(parent, at, className, scale, duration, delay = 0) {
     ], { duration, delay, easing: 'cubic-bezier(0.1, 0.6, 0.3, 1)' });
 }
 
-function popLabel(parent, at, html, className, { duration = 1700, delay = 0, rise = 90 } = {}) {
-    const label = spawn(parent, `amx-label ${className}`, at.x, at.y);
-    label.innerHTML = html;
-    run(label, [
-        // Overshoot easing goes on the pop only: on the whole run it would reach into the fade.
-        { transform: 'translate(-50%, -50%) scale(0.3)', opacity: 0, easing: 'cubic-bezier(0.22, 1.4, 0.36, 1)' },
-        { transform: `translate(-50%, calc(-50% - ${rise * 0.4}px)) scale(1.2)`, opacity: 1, offset: 0.2, easing: 'ease-out' },
-        { transform: `translate(-50%, calc(-50% - ${rise * 0.7}px)) scale(1)`, opacity: 1, offset: 0.75, easing: 'ease-in' },
-        { transform: `translate(-50%, calc(-50% - ${rise}px)) scale(0.92)`, opacity: 0 }
-    ], { duration, delay });
-}
-
-function glowVeil(parent, at, className) {
-    const veil = spawn(parent, `amx-veil ${className}`, 0, 0, {
-        background: className === 'amx-veil--gold'
-            ? `radial-gradient(circle at ${at.x}px ${at.y}px, rgba(255, 247, 200, 0.92), rgba(251, 191, 36, 0.55) 16%, rgba(146, 64, 14, 0.62) 42%, rgba(41, 15, 4, 0.82) 85%)`
-            : `radial-gradient(ellipse at ${at.x}px ${at.y}px, rgba(255, 228, 236, 0.85), rgba(244, 114, 182, 0.55) 26%, rgba(136, 19, 55, 0.66) 62%, rgba(46, 6, 24, 0.84))`
-    });
-    return veil;
-}
-
 /** A point on the quadratic arc from a to b that rises `lift` px. */
 function arcPoint(a, b, lift, t) {
     const cx = (a.x + b.x) / 2;
@@ -123,20 +118,6 @@ function arcPoint(a, b, lift, t) {
 
 // ───────────── The Hero's Boon ─────────────
 
-function boonStage() {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    const narrow = w < 640;
-    const gap = Math.min(w * (narrow ? 0.3 : 0.24), 300);
-    const y = h * (narrow ? 0.44 : 0.47);
-    return {
-        narrow,
-        giver: { x: w / 2 - gap, y },
-        receiver: { x: w / 2 + gap, y },
-        mid: { x: w / 2, y }
-    };
-}
-
 function cardFor(studentId) {
     if (!studentId) return null;
     return document.querySelector(`.student-cloud-card[data-studentid="${CSS.escape(studentId)}"]`);
@@ -148,45 +129,47 @@ function cardFor(studentId) {
  * @returns {{ land: (result: {stars?: number}) => void, fizzle: () => void }}
  */
 export function startBoonMoment({ giver, receiver, origin } = {}) {
-    playAwardMomentSfx('boon_launch');
+    playSound('boon_launch');
     if (prefersReducedMotion()) {
         return {
-            land: () => playAwardMomentSfx('boon_land'),
-            fizzle: () => playAwardMomentSfx('boon_fizzle')
+            land: () => playSound('boon_land'),
+            fizzle: () => playSound('boon_fizzle')
         };
     }
 
     const lite = isLitePower();
-    const stage = boonStage();
+    const narrow = window.innerWidth < 640;
     const scene = openScene('boon');
     let settled = false;
+    const giverName = esc(firstName(giver?.name));
+    const receiverName = esc(firstName(receiver?.name));
 
-    const veil = glowVeil(scene, stage.mid, 'amx-veil--rose');
-    hold(veil, [{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease-out' });
+    const figure = (person, name, role) => `<span class="amx-figure amx-figure--${role}">
+            <span class="amx-puff"></span>
+            ${role === 'receiver' ? '<span class="amx-halo"></span>' : ''}
+            <span class="amx-medal amx-medal--${role}">${faceHtml(person)}</span>
+            <span class="amx-plate">${name}</span>
+        </span>`;
+    scene.innerHTML = `
+        <span class="amx-dusk"></span><span class="amx-stars"></span><span class="amx-sun"></span>
+        <span class="amx-cloudsea amx-cloudsea--far"></span><span class="amx-cloudsea"></span>
+        <span class="amx-boonstage">
+            <span class="amx-title amx-title--boon"><small>A gift between classmates</small><strong>Hero’s Boon</strong></span>
+            <span class="amx-pair">${figure(giver, giverName, 'giver')}${figure(receiver, receiverName, 'receiver')}</span>
+            <span class="amx-words">
+                <span class="amx-words__line"><b>${giverName}</b> is sending a boon to <b>${receiverName}</b></span>
+            </span>
+        </span>`;
+    hold(scene, [{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' });
 
     // The tap itself: a little puff of hearts from the button.
     if (origin) heartBurst(scene, origin, lite ? 5 : 9, { spread: [30, 80], rise: 60 });
 
-    const banner = spawn(scene, 'amx-banner amx-banner--boon', stage.mid.x, stage.mid.y - (stage.narrow ? 150 : 190));
-    banner.innerHTML = `<small>A gift between classmates</small><strong>Hero’s Boon</strong>`;
-    hold(banner, [
-        { transform: 'translate(-50%, -50%) scale(0.4, 0.2)', opacity: 0 },
-        { transform: 'translate(-50%, -50%) scale(1.06, 1.06)', opacity: 1, offset: 0.65 },
-        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }
-    ], { duration: 620, delay: 80, easing: 'cubic-bezier(0.22, 1.3, 0.36, 1)' });
-
-    const medal = (person, at, role, delay) => {
-        const el = spawn(scene, `amx-medal amx-medal--${role}`, at.x, at.y);
-        el.innerHTML = medalHtml(person, `<span class="amx-medal__name">${esc(firstName(person?.name))}</span>`);
-        hold(el, [
-            { transform: 'translate(-50%, -50%) scale(0.3)', opacity: 0 },
-            { transform: 'translate(-50%, -50%) scale(1.1)', opacity: 1, offset: 0.6 },
-            { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }
-        ], { duration: 560, delay, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' });
-        return el;
-    };
-    const giverEl = medal(giver, stage.giver, 'giver', 60);
-    const receiverEl = medal(receiver, stage.receiver, 'receiver', 200);
+    // Every place is read once, before anything flies.
+    const giverEl = scene.querySelector('.amx-medal--giver');
+    const receiverEl = scene.querySelector('.amx-medal--receiver');
+    const stage = { giver: centerOf(giverEl), receiver: centerOf(receiverEl) };
+    const medalRadius = receiverEl.offsetHeight / 2;
 
     // The giver's heart beats twice, then the boon heart rises out of it.
     hold(giverEl.querySelector('.amx-medal__face'), [
@@ -194,8 +177,8 @@ export function startBoonMoment({ giver, receiver, origin } = {}) {
         { transform: 'scale(1.08)', offset: 0.45 }, { transform: 'scale(1)', offset: 0.65 }, { transform: 'scale(1)' }
     ], { duration: 900, delay: 420, easing: 'ease-in-out' });
 
-    const lift = stage.narrow ? 90 : 150;
-    const hover = { x: stage.receiver.x, y: stage.receiver.y - (stage.narrow ? 74 : 96) };
+    const lift = narrow ? 46 : 70;
+    const hover = { x: stage.receiver.x, y: stage.receiver.y - medalRadius - (narrow ? 26 : 34) };
     const heart = spawn(scene, 'amx-bigheart', stage.giver.x, stage.giver.y);
     const path = [];
     const steps = 16;
@@ -216,7 +199,7 @@ export function startBoonMoment({ giver, receiver, origin } = {}) {
     ], { duration: 1900, delay: 900, easing: 'cubic-bezier(0.45, 0.05, 0.4, 1)' });
 
     // A trail of little hearts and sparkles that light up as the boon passes.
-    const trailCount = lite ? 7 : 12;
+    const trailCount = lite ? 9 : 17;
     for (let i = 1; i <= trailCount; i += 1) {
         const t = i / (trailCount + 1);
         const p = arcPoint(stage.giver, hover, lift, t);
@@ -224,11 +207,12 @@ export function startBoonMoment({ giver, receiver, origin } = {}) {
         const bit = spawn(scene, i % 3 === 0 ? 'amx-twinkle' : `amx-heart amx-heart--${i % 2 ? 'pink' : 'white'} amx-heart--tiny`, p.x, p.y);
         run(bit, [
             { transform: 'translate(-50%, -50%) scale(0.2)', opacity: 0 },
-            { transform: 'translate(-50%, -50%) scale(1)', opacity: 0.95, offset: 0.2 },
-            { transform: 'translate(-50%, calc(-50% + 26px)) scale(0.5)', opacity: 0 }
-        ], { duration: 1100, delay: passAt, easing: 'ease-out' });
+            { transform: 'translate(-50%, -50%) scale(1.15)', opacity: 1, offset: 0.15 },
+            { transform: 'translate(-50%, calc(-50% + 4px)) scale(0.9)', opacity: 0.85, offset: 0.55 },
+            { transform: 'translate(-50%, calc(-50% + 22px)) scale(0.5)', opacity: 0 }
+        ], { duration: 1500, delay: passAt, easing: 'ease-out' });
     }
-    setTimeout(() => { if (!settled) playAwardMomentSfx('boon_fly'); }, 1150);
+    setTimeout(() => { if (scene.isConnected) playSound('boon_fly'); }, 1420);
 
     // Arrived and still saving: the heart hovers over the receiver and keeps beating.
     let beating = null;
@@ -265,7 +249,7 @@ export function startBoonMoment({ giver, receiver, origin } = {}) {
                 ], { duration: 420, easing: 'cubic-bezier(0.55, 0, 0.75, 0.4)' });
                 const burst = () => {
                     heart.remove();
-                    playAwardMomentSfx('boon_land');
+                    playSound('boon_land');
                     const at = stage.receiver;
                     const flash = spawn(scene, 'amx-flash amx-flash--rose', at.x, at.y);
                     run(flash, [
@@ -273,19 +257,21 @@ export function startBoonMoment({ giver, receiver, origin } = {}) {
                         { transform: 'translate(-50%, -50%) scale(1.2)', opacity: 1, offset: 0.2 },
                         { transform: 'translate(-50%, -50%) scale(1.7)', opacity: 0 }
                     ], { duration: 900, easing: 'ease-out' });
-                    ring(scene, at, 'amx-ring--rose', 2.1, 800);
-                    ring(scene, at, 'amx-ring--gold', 2.8, 1000, 140);
-                    heartBurst(scene, at, lite ? 12 : 26, { spread: [80, stage.narrow ? 150 : 220], rise: 140, kinds: ['rose', 'pink', 'white', 'gold'] });
-                    if (!lite) twinkles(scene, at, 12, 160, 100);
-                    receiverEl.classList.add('is-loved');
+                    ring(scene, at, 'amx-ring--rose', 2.4, 800);
+                    ring(scene, at, 'amx-ring--gold', 3.2, 1050, 140);
+                    heartBurst(scene, at, lite ? 12 : 26, { spread: [110, narrow ? 170 : 260], rise: 130, kinds: ['rose', 'pink', 'white', 'gold'] });
+                    if (!lite) twinkles(scene, at, 12, 190, 100);
+                    receiverEl.closest('.amx-figure').classList.add('is-loved');
+                    receiverEl.insertAdjacentHTML('beforebegin', wreathHtml('hearts', lite ? 6 : 8, 0.12, 0.05));
                     hold(receiverEl.querySelector('.amx-medal__face'), [
-                        { transform: 'scale(1)' }, { transform: 'scale(1.22)', offset: 0.3 },
-                        { transform: 'scale(0.94)', offset: 0.6 }, { transform: 'scale(1.04)', offset: 0.8 }, { transform: 'scale(1)' }
+                        { transform: 'scale(1)' }, { transform: 'scale(1.16)', offset: 0.3 },
+                        { transform: 'scale(0.96)', offset: 0.6 }, { transform: 'scale(1.03)', offset: 0.8 }, { transform: 'scale(1)' }
                     ], { duration: 760, easing: 'ease-out' });
                     const stars = Number(result.stars);
-                    popLabel(scene, { x: at.x, y: at.y - 84 }, `${esc(formatBoonStars(stars > 0 ? stars : PEER_BOON_BASE_STARS))}<i aria-hidden="true">★</i>`, 'amx-label--boon', { duration: 2000, rise: 70 });
-                    showLoveOnCard(receiver?.id, lite);
-                    finish(2100);
+                    const gift = esc(formatBoonStars(stars > 0 ? stars : PEER_BOON_BASE_STARS));
+                    scene.querySelector('.amx-words').innerHTML = `<span class="amx-gift amx-gift--boon"><b>${gift}</b><i class="amx-gift__star"></i><span>for ${receiverName}, from ${giverName}</span></span>`;
+                    showLoveOnCard(receiver?.id, lite, 2700);
+                    finish(2700);
                 };
                 if (dive) dive.finished.then(burst).catch(burst);
                 else burst();
@@ -298,7 +284,7 @@ export function startBoonMoment({ giver, receiver, origin } = {}) {
             arrived.then(() => {
                 if (!scene.isConnected) return;
                 beating?.cancel();
-                playAwardMomentSfx('boon_fizzle');
+                playSound('boon_fizzle');
                 const hx = hover.x - stage.giver.x;
                 const hy = hover.y - stage.giver.y;
                 hold(heart, [
@@ -313,7 +299,7 @@ export function startBoonMoment({ giver, receiver, origin } = {}) {
 }
 
 /** After the boon lands: a soft shower of hearts over the receiver's cloud, if it is in view. */
-function showLoveOnCard(studentId, lite) {
+function showLoveOnCard(studentId, lite, delay) {
     const card = cardFor(studentId);
     if (!card || !isOnScreen(card)) return;
     const portrait = card.querySelector('.aw-portrait') || card;
@@ -323,23 +309,26 @@ function showLoveOnCard(studentId, lite) {
         heartBurst(layer, at, lite ? 6 : 12, { spread: [40, 110], rise: 90, kinds: ['rose', 'pink', 'white'] });
         popElement(card.querySelector('.aw-tally__item--month'), 1.14);
         popElement(portrait, 1.08);
-    }, 650);
+    }, delay);
 }
 
-/** The boon's notification in the app's normal notification stack. */
-export function announceBoon({ giverName, receiverName, stars, patronGoldBack = 0 }) {
-    const gift = `${esc(formatBoonStars(stars))} ★`;
+const heraldFace = (person, cls = '') => `<span class="amx-herald-face ${cls}">${person?.avatar
+    ? `<img src="${esc(person.avatar)}" alt="" decoding="async">`
+    : esc(String(person?.name || '?').charAt(0).toUpperCase())}</span>`;
+
+/** The boon's notification in the app's normal notification stack, once the scene has left. */
+export function announceBoon({ giverName, receiverName, giverAvatar = '', receiverAvatar = '', stars, patronGoldBack = 0 }) {
     const patron = patronGoldBack > 0
         ? `<span class="amx-herald-sub"><i class="fas fa-hand-holding-heart" aria-hidden="true"></i> Patron’s thanks: ${esc(firstName(giverName))} gets ${esc(patronGoldBack)} Gold back</span>`
         : '';
-    return notify({
+    whenStageClears(() => notify({
         type: 'praise',
         className: 'herald--boon',
         title: 'Hero’s Boon',
-        icon: '<span class="amx-herald-heart" aria-hidden="true"></span>',
-        message: `<b>${esc(firstName(giverName))}</b> gave <b>${esc(firstName(receiverName))}</b> a gift of <b class="amx-herald-gift">${gift}</b>${patron}`,
+        icon: `<span class="amx-herald-pair">${heraldFace({ name: giverName, avatar: giverAvatar })}<span class="amx-herald-heart"></span>${heraldFace({ name: receiverName, avatar: receiverAvatar })}</span>`,
+        message: `<b>${esc(firstName(giverName))}</b> gave <b>${esc(firstName(receiverName))}</b> <b class="amx-herald-gift">${esc(formatBoonStars(stars))} ★</b>${patron}`,
         duration: 6500
-    });
+    }));
 }
 
 // ───────────── The Hero of the Day bonus ─────────────
@@ -349,112 +338,111 @@ export function announceBoon({ giverName, receiverName, stars, patronGoldBack = 
  * @param {{ studentId: string, name: string, avatar?: string }} hero
  */
 export function playHeroBonusMoment({ studentId, name, avatar } = {}) {
-    playAwardMomentSfx('hero_bonus');
-    announceHeroBonus(name);
+    playSound('hero_crown');
+    const card = cardFor(studentId);
     if (prefersReducedMotion()) {
-        const card = cardFor(studentId);
+        announceHeroBonus(name, avatar);
         popElement(card?.querySelector('.aw-tally__item--today'), 1.08);
         return;
     }
 
+    const beat = MOMENT_BEATS.hero;
+    const at = (seconds) => seconds * 1000;
     const lite = isLitePower();
-    const card = cardFor(studentId);
-    const onCard = Boolean(card && isOnScreen(card));
     const scene = openScene('hero');
-    // The hero takes the stage mid-screen, where the whole class can see the crowning;
-    // the bonus star then flies down into their cloud when it is in view.
-    const narrow = window.innerWidth < 640;
-    const anchor = { x: window.innerWidth / 2, y: window.innerHeight * (narrow ? 0.5 : 0.54) };
-    const veil = glowVeil(scene, anchor, 'amx-veil--gold');
-    hold(veil, [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 4300, easing: 'ease-in-out' });
-    // Slow royal rays behind the hero.
-    const rays = spawn(scene, 'amx-rays', anchor.x, anchor.y);
-    hold(rays, [
-        { transform: 'translate(-50%, -50%) scale(0.2) rotate(0deg)', opacity: 0 },
-        { transform: 'translate(-50%, -50%) scale(1) rotate(30deg)', opacity: 1, offset: 0.25 },
-        { transform: 'translate(-50%, -50%) scale(1.08) rotate(80deg)', opacity: 0.85, offset: 0.75 },
-        { transform: 'translate(-50%, -50%) scale(1.2) rotate(110deg)', opacity: 0 }
-    ], { duration: 3600, easing: 'ease-out' });
+    announceHeroBonus(name, avatar);
+    scene.innerHTML = `
+        <span class="amx-night"></span><span class="amx-stars"></span><span class="amx-shafts"></span>
+        <span class="amx-herostage">
+            <span class="amx-title amx-title--hero"><small>The crown goes to</small><strong>Hero of the Day</strong></span>
+            <span class="amx-throne">
+                <span class="amx-glory"></span>
+                ${wreathHtml('laurel', lite ? 8 : 11, beat.laurel, 0.05)}
+                <span class="amx-medal amx-medal--hero">${faceHtml({ name, avatar })}</span>
+                <span class="amx-crown"></span>
+            </span>
+            <span class="amx-ribbon"><b>${esc(firstName(name))}</b></span>
+            <span class="amx-gift amx-gift--hero"><b>+1</b><i class="amx-gift__star"></i><span>Hero’s Bonus</span></span>
+        </span>`;
+    const el = (selector) => scene.querySelector(selector);
+    hold(scene, [{ opacity: 0 }, { opacity: 1 }], { duration: 360, easing: 'ease-out' });
 
-    const medal = spawn(scene, 'amx-medal amx-medal--hero', anchor.x, anchor.y);
-    medal.innerHTML = medalHtml({ name, avatar }, `<span class="amx-medal__name">${esc(firstName(name))}</span>`);
-    hold(medal, [
-        { transform: 'translate(-50%, -50%) scale(0.3)', opacity: 0 },
-        { transform: 'translate(-50%, -50%) scale(1.08)', opacity: 1, offset: 0.6 },
-        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }
-    ], { duration: 520, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' });
-    const headRadius = (medal.offsetHeight || 132) / 2;
-    const crownAt = { x: anchor.x, y: anchor.y - headRadius - 22 };
+    // Every place is read once, before anything moves.
+    const crown = el('.amx-crown');
+    const medal = el('.amx-medal--hero');
+    const crownAt = centerOf(crown);
+    const medalAt = centerOf(medal);
+    const giftAt = centerOf(el('.amx-gift__star'));
+    const tally = card && isOnScreen(card) ? card.querySelector('.aw-tally__item--today') : null;
+    const target = tally ? centerOf(tally.querySelector('.aw-tally__sigil') || tally) : medalAt;
 
-    // The crown falls from the top of the screen, spinning a little, and lands with a bounce.
-    const crown = spawn(scene, 'amx-crown', crownAt.x, crownAt.y);
-    const fall = crownAt.y + 120;
+    const rise = 'cubic-bezier(0.2, 1.2, 0.35, 1)';
+    hold(medal, [{ transform: 'translateY(26px) scale(0.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 560, delay: 80, easing: rise });
+
+    // The crown falls out of the light, turning a little, and lands with weight.
+    const fall = crownAt.y + 110;
+    const drop = at(beat.crown) - 200;
     hold(crown, [
-        { transform: `translate(-50%, calc(-50% - ${fall}px)) scale(1.5) rotate(-24deg)`, opacity: 0, offset: 0 },
-        { transform: `translate(-50%, calc(-50% - ${fall * 0.75}px)) scale(1.45) rotate(-14deg)`, opacity: 1, offset: 0.12 },
-        { transform: 'translate(-50%, -50%) scale(1.05) rotate(4deg)', opacity: 1, offset: 0.55, easing: 'ease-out' },
-        { transform: 'translate(-50%, calc(-50% + 6px)) scale(1.18, 0.86) rotate(0deg)', opacity: 1, offset: 0.64 },
-        { transform: 'translate(-50%, calc(-50% - 14px)) scale(0.96, 1.06) rotate(-3deg)', opacity: 1, offset: 0.78 },
-        { transform: 'translate(-50%, -50%) scale(1) rotate(0deg)', opacity: 1, offset: 1 }
-    ], { duration: 1500, delay: 150, easing: 'cubic-bezier(0.55, 0, 0.9, 0.5)' });
-    // Then it rests, glints and melts into the cloud's own crown.
-    hold(crown, [
-        { opacity: 1, transform: 'translate(-50%, -50%) scale(1)' },
-        { opacity: 0, transform: 'translate(-50%, -50%) scale(0.9)' }
-    ], { duration: 520, delay: 3550, easing: 'ease-in', fill: 'forwards' });
-
-    const landAt = 150 + 1500 * 0.55;
+        { transform: `translateY(${-fall}px) rotate(-22deg) scale(1.35)`, opacity: 0 },
+        { transform: `translateY(${-fall * 0.8}px) rotate(-16deg) scale(1.32)`, opacity: 1, offset: 0.15 },
+        { transform: 'none', opacity: 1 }
+    ], { duration: drop, delay: 200, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' });
     setTimeout(() => {
         if (!scene.isConnected) return;
-        ring(scene, crownAt, 'amx-ring--gold', 2.4, 900);
-        ring(scene, anchor, 'amx-ring--gold amx-ring--wide', 2.2, 1100, 120);
-        const flash = spawn(scene, 'amx-flash amx-flash--gold', crownAt.x, crownAt.y);
+        crown.animate?.([
+            { transform: 'none' }, { transform: 'translateY(9px) scale(1.12, 0.84)', offset: 0.18 },
+            { transform: 'translateY(-15px) rotate(-3deg) scale(0.97, 1.05)', offset: 0.45 },
+            { transform: 'translateY(2px) scale(1.03, 0.97)', offset: 0.75 }, { transform: 'none' }
+        ], { duration: 720, easing: 'ease-out' });
+        hold(el('.amx-medal--hero .amx-medal__face'), [
+            { transform: 'none' }, { transform: 'translateY(8px) scale(1.03, 0.95)', offset: 0.2 },
+            { transform: 'translateY(-3px) scale(1.03)', offset: 0.55 }, { transform: 'none' }
+        ], { duration: 700, easing: 'ease-out' });
+        const flash = spawn(scene, 'amx-flash amx-flash--gold', medalAt.x, crownAt.y);
         run(flash, [
             { transform: 'translate(-50%, -50%) scale(0.3)', opacity: 0 },
-            { transform: 'translate(-50%, -50%) scale(1.25)', opacity: 1, offset: 0.2 },
-            { transform: 'translate(-50%, -50%) scale(1.8)', opacity: 0 }
+            { transform: 'translate(-50%, -50%) scale(1.5)', opacity: 1, offset: 0.18 },
+            { transform: 'translate(-50%, -50%) scale(2.3)', opacity: 0 }
         ], { duration: 900, easing: 'ease-out' });
-        goldConfetti(scene, crownAt, lite ? 14 : 30);
-        if (!lite) twinkles(scene, crownAt, 10, 110, 150);
-        hold(medal.querySelector('.amx-medal__face'), [
-            { transform: 'scale(1)' }, { transform: 'scale(0.92, 1.06)', offset: 0.25 },
-            { transform: 'scale(1.08)', offset: 0.55 }, { transform: 'scale(1)' }
-        ], { duration: 700, easing: 'ease-out' });
-    }, landAt);
+        ring(scene, medalAt, 'amx-ring--gold', 2.9, 950);
+        ring(scene, medalAt, 'amx-ring--gold amx-ring--wide', 3.4, 1200, 130);
+        goldConfetti(scene, crownAt, lite ? 14 : 34);
+        if (!lite) twinkles(scene, medalAt, 14, 230, 150);
+    }, at(beat.crown));
 
-    // The banner unfurls over the hero.
-    const banner = spawn(scene, 'amx-banner amx-banner--hero', anchor.x, Math.max(narrow ? 70 : 90, crownAt.y - (narrow ? 90 : 110)));
-    banner.innerHTML = `<small>Hero’s Bonus</small><strong>Hero of the Day</strong><em>${esc(firstName(name))}</em>`;
-    hold(banner, [
-        { transform: 'translate(-50%, -50%) scale(0.05, 0.6)', opacity: 0, easing: 'cubic-bezier(0.22, 1.2, 0.36, 1)' },
-        { transform: 'translate(-50%, -50%) scale(1.08, 1)', opacity: 1, offset: 0.12, easing: 'ease-out' },
-        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.18 },
-        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.82, easing: 'ease-in' },
-        { transform: 'translate(-50%, calc(-50% - 16px)) scale(0.96)', opacity: 0 }
-    ], { duration: 3150, delay: landAt + 60 });
+    const arrive = (selector, seconds, from) => hold(el(selector), [{ transform: from, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 560, delay: at(seconds), easing: rise });
+    hold(el('.amx-glory'), [{ transform: 'scale(0.4)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 700, delay: at(beat.crown), easing: 'ease-out' });
+    arrive('.amx-title--hero', beat.crown + 0.12, 'translateY(18px) scale(0.86)');
+    arrive('.amx-ribbon', beat.crown + 0.3, 'scale(0.2, 0.8)');
+    arrive('.amx-gift--hero', beat.gift, 'translateY(16px) scale(0.6)');
 
-    // The bonus star rises from the crown and flies into today's tally.
-    const tally = onCard ? card.querySelector('.aw-tally__item--today') : null;
-    const sigil = tally?.querySelector('.aw-tally__sigil') || tally;
-    const target = sigil ? centerOf(sigil) : { x: anchor.x, y: anchor.y + headRadius * 0.4 };
-    const star = spawn(scene, 'amx-bonus-star', crownAt.x, crownAt.y);
-    const sx = target.x - crownAt.x;
-    const sy = target.y - crownAt.y;
-    const starAnim = hold(star, [
-        { transform: 'translate(-50%, -50%) scale(0.2) rotate(0deg)', opacity: 0 },
-        { transform: 'translate(-50%, calc(-50% - 60px)) scale(1.5) rotate(180deg)', opacity: 1, offset: 0.3 },
-        { transform: 'translate(-50%, calc(-50% - 70px)) scale(1.35) rotate(250deg)', opacity: 1, offset: 0.45 },
-        { transform: `translate(calc(-50% + ${sx * 0.6 + 50}px), calc(-50% + ${sy * 0.4 - 40}px)) scale(1.1) rotate(450deg)`, opacity: 1, offset: 0.75 },
-        { transform: `translate(calc(-50% + ${sx}px), calc(-50% + ${sy}px)) scale(0.5) rotate(540deg)`, opacity: 0.9 }
-    ], { duration: 1500, delay: landAt + 420, easing: 'cubic-bezier(0.45, 0, 0.3, 1)' });
-    popLabel(scene, { x: crownAt.x + (narrow ? 80 : 110), y: crownAt.y + 10 }, '+1<i aria-hidden="true">★</i>', 'amx-label--hero', { duration: 1500, delay: landAt + 500, rise: 70 });
+    // The night lifts, and the bonus star flies home into the hero's own cloud.
+    const starAnim = (() => {
+        const star = spawn(scene, 'amx-bonus-star', giftAt.x, giftAt.y);
+        const dx = target.x - giftAt.x;
+        const dy = target.y - giftAt.y;
+        const move = (x, y, scale, turn) => `translate(calc(-50% + ${x.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px)) scale(${scale}) rotate(${turn}deg)`;
+        const flight = run(star, [
+            { transform: move(0, 0, 0.6, 0), opacity: 0 },
+            { transform: move(0, -34, 1.5, 70), opacity: 1, offset: 0.25 },
+            { transform: move(dx * 0.35, dy * 0.3 - 70, 1.35, 170), opacity: 1, offset: 0.55 },
+            { transform: move(dx * 0.75, dy * 0.75 - 40, 1, 280), opacity: 1, offset: 0.8 },
+            { transform: move(dx, dy, 0.55, 360), opacity: 1 }
+        ], { duration: at(beat.home - beat.fly), delay: at(beat.fly), easing: 'cubic-bezier(0.4, 0, 0.5, 1)', fill: 'forwards' });
+        if (flight) star.style.opacity = '0';
+        return flight;
+    })();
+    if (tally) {
+        const away = { duration: 520, delay: at(beat.fly) + 120, easing: 'ease-in', fill: 'forwards' };
+        for (const selector of ['.amx-night', '.amx-stars', '.amx-shafts']) hold(el(selector), [{ opacity: 1 }, { opacity: 0 }], away);
+        hold(el('.amx-herostage'), [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-14px) scale(0.94)', opacity: 0 }], away);
+    }
     const landStar = () => {
-        star.remove();
         if (!scene.isConnected) return;
-        ring(scene, target, 'amx-ring--gold amx-ring--small', 1.2, 520);
-        twinkles(scene, target, lite ? 3 : 6, 40);
-        popElement(tally, 1.22);
-        (onCard ? card : null)?.querySelector('.aw-card__lift')?.animate?.([
+        ring(scene, target, 'amx-ring--gold amx-ring--small', 1.9, 620);
+        twinkles(scene, target, lite ? 4 : 9, 60);
+        popElement(tally, 1.26);
+        (tally ? card : null)?.querySelector('.aw-card__lift')?.animate?.([
             { transform: 'none' },
             { transform: 'translateY(6px) scale(1.02, 0.98)', offset: 0.2 },
             { transform: 'translateY(-10px) scale(1.03)', offset: 0.5 },
@@ -463,7 +451,7 @@ export function playHeroBonusMoment({ studentId, name, avatar } = {}) {
     };
     if (starAnim) starAnim.finished.then(landStar).catch(landStar);
 
-    setTimeout(() => closeScene(scene, 520), 4250);
+    setTimeout(() => closeScene(scene, 420), at(tally ? beat.home + 0.7 : beat.end));
 }
 
 function goldConfetti(parent, at, count) {
@@ -485,14 +473,82 @@ function goldConfetti(parent, at, count) {
     }
 }
 
-/** The Hero of the Day bonus in the app's normal notification stack. */
-export function announceHeroBonus(name) {
-    return notify({
+/** The Hero of the Day bonus in the app's normal notification stack, once the scene has left. */
+export function announceHeroBonus(name, avatar = '') {
+    whenStageClears(() => notify({
         type: 'praise',
         className: 'herald--hero',
         title: 'Hero of the Day',
-        icon: '<span class="amx-herald-crown" aria-hidden="true"></span>',
-        message: `<b>${esc(firstName(name))}</b> claimed the Hero’s Bonus: <b class="amx-herald-gift">+1 ★</b> on top of today’s stars!`,
+        icon: `<span class="amx-herald-crowned">${heraldFace({ name, avatar })}<span class="amx-herald-crown"></span></span>`,
+        message: `<b>${esc(firstName(name))}</b> wears the crown: <b class="amx-herald-gift">+1 ★</b> bonus today`,
         duration: 6500
-    });
+    }));
+}
+
+// ───────────── The Teacher Boon ─────────────
+
+/**
+ * The month's gift from the teacher, just saved: two stars come down to the chosen hero.
+ * @param {{ name: string, avatar?: string, reason?: string, stars?: number }} gift
+ */
+export function playTeacherBoonMoment({ name, avatar, reason = '', stars = 2 } = {}) {
+    playSound('teacher_boon');
+    const said = () => whenStageClears(() => notify({
+        type: 'praise',
+        className: 'herald--hero',
+        title: 'Teacher Boon',
+        icon: heraldFace({ name, avatar }),
+        message: `<b>${esc(firstName(name))}</b> receives <b class="amx-herald-gift">+${esc(stars)} ★</b>`,
+        duration: 6500
+    }));
+    if (prefersReducedMotion()) { said(); return; }
+
+    const beat = MOMENT_BEATS.teacher;
+    const lite = isLitePower();
+    const scene = openScene('teacher');
+    said();
+    scene.innerHTML = `
+        <span class="amx-night amx-night--teacher"></span><span class="amx-stars"></span><span class="amx-shafts"></span>
+        <span class="amx-herostage">
+            <span class="amx-title amx-title--hero"><small>From your teacher, once a month</small><strong>Teacher Boon</strong></span>
+            <span class="amx-throne amx-throne--teacher">
+                <span class="amx-glory"></span>
+                ${wreathHtml('laurel', lite ? 8 : 11, beat.second, 0.045)}
+                <span class="amx-medal amx-medal--hero">${faceHtml({ name, avatar })}</span>
+                <span class="amx-giftstar amx-giftstar--l"></span><span class="amx-giftstar amx-giftstar--r"></span>
+            </span>
+            <span class="amx-ribbon"><b>${esc(firstName(name))}</b></span>
+            <span class="amx-gift amx-gift--hero"><b>+${esc(stars)}</b><i class="amx-gift__star"></i>${reason ? `<span class="amx-gift__why">${esc(reason)}</span>` : ''}</span>
+        </span>`;
+    const el = (selector) => scene.querySelector(selector);
+    const rise = 'cubic-bezier(0.2, 1.2, 0.35, 1)';
+    hold(scene, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
+    const arrive = (selector, seconds, from) => hold(el(selector), [{ transform: from, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 560, delay: seconds * 1000, easing: rise });
+    arrive('.amx-title--hero', 0.1, 'translateY(18px) scale(0.86)');
+    arrive('.amx-medal--hero', 0.05, 'translateY(26px) scale(0.5)');
+    arrive('.amx-ribbon', 0.3, 'scale(0.2, 0.8)');
+    arrive('.amx-gift--hero', beat.second + 0.35, 'translateY(16px) scale(0.6)');
+    hold(el('.amx-glory'), [{ transform: 'scale(0.4)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 700, delay: beat.second * 1000, easing: 'ease-out' });
+
+    const medalAt = centerOf(el('.amx-medal--hero'));
+    for (const [side, landsAt] of [['l', beat.first], ['r', beat.second]]) {
+        const star = el(`.amx-giftstar--${side}`);
+        const at = centerOf(star);
+        const lean = side === 'l' ? -1 : 1;
+        hold(star, [
+            { transform: `translate(${lean * 90}px, ${-at.y - 90}px) rotate(${lean * 200}deg) scale(1.5)`, opacity: 0 },
+            { transform: `translate(${lean * 60}px, ${-at.y * 0.6}px) rotate(${lean * 130}deg) scale(1.4)`, opacity: 1, offset: 0.3 },
+            { transform: 'none', opacity: 1 }
+        ], { duration: 440, delay: landsAt * 1000 - 440, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' });
+        setTimeout(() => {
+            if (!scene.isConnected) return;
+            star.animate?.([{ transform: 'none' }, { transform: 'scale(1.28)', offset: 0.3 }, { transform: 'scale(0.95)', offset: 0.65 }, { transform: 'none' }], { duration: 520, easing: 'ease-out' });
+            ring(scene, at, 'amx-ring--gold', 1.5, 700);
+            twinkles(scene, at, lite ? 4 : 8, 90);
+            if (side === 'l') return;
+            ring(scene, medalAt, 'amx-ring--gold amx-ring--wide', 3.2, 1100, 80);
+            goldConfetti(scene, medalAt, lite ? 14 : 34);
+        }, landsAt * 1000);
+    }
+    setTimeout(() => closeScene(scene, 480), 4600);
 }

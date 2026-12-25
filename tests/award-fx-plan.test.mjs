@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { planAwardShow, countShowLayers, cometKeyframes, createFrameWatch, countRecentAwards, justBecameWhole } from '../features/awardFxPlan.mjs';
+import { VIRTUE_RING, VIRTUE_JOBS, hasGesture, virtueGesturePieces } from '../ui/awardVirtueFx.js';
 
 test('one, two and three stars grow clearly, and stay a handful of layers', () => {
     const [one, two, three] = [1, 2, 3].map((stars) => planAwardShow({ stars }));
@@ -68,4 +69,44 @@ test('the class is whole only when it happens live in the same class', () => {
     assert.equal(justBecameWhole(a, { classId: 'c2', whole: true, here: 5 }), false);
     assert.equal(justBecameWhole({ ...a, whole: true }, { ...a, whole: true }), false);
     assert.equal(justBecameWhole({ ...a, here: 1 }, { ...a, whole: true, here: 1 }), false);
+});
+
+test('a virtue adds its own gesture, which grows with the stars and stays a handful of layers', () => {
+    const shows = [1, 2, 3].map((stars) => planAwardShow({ stars, virtue: true }));
+    assert.deepEqual(shows.map((s) => s.sign), [1, 2, 3]);
+    assert.ok(countShowLayers(shows[2]) <= 15);
+    assert.equal(planAwardShow({ stars: 3 }).sign, 0);
+    // Fast taps and weak machines still show which virtue it was; reduced motion shows nothing that moves.
+    const dash = planAwardShow({ stars: 3, virtue: true, recent: 6 });
+    assert.equal(dash.sign, 1);
+    assert.ok(countShowLayers(dash) <= 5);
+    const lite = planAwardShow({ stars: 3, virtue: true, lite: true });
+    assert.ok(lite.sign >= 1 && countShowLayers(lite) < countShowLayers(shows[2]));
+    assert.equal(countShowLayers(planAwardShow({ stars: 3, virtue: true, reduced: true })), 0);
+});
+
+test('each virtue has a different gesture, painted ahead, moved by transform and opacity only', () => {
+    const painted = new Set(VIRTUE_JOBS.map(([name]) => name));
+    const seen = new Set();
+    for (const virtue of ['teamwork', 'creativity', 'respect', 'focus']) {
+        assert.ok(VIRTUE_RING[virtue]);
+        const widest = [1, 2, 3].map((stars) => {
+            const show = planAwardShow({ stars, virtue: hasGesture(virtue) });
+            const pieces = virtueGesturePieces(virtue, show);
+            assert.equal(pieces.length, show.sign);
+            for (const piece of pieces) {
+                assert.ok(painted.has(piece.sprite), piece.sprite);
+                assert.ok(piece.delay + piece.duration < 2000);
+                for (const frame of piece.frames) assert.ok(Object.keys(frame).every((k) => ['transform', 'opacity', 'offset'].includes(k)));
+                assert.deepEqual([piece.frames[0].opacity, piece.frames.at(-1).opacity], [0, 0]);
+            }
+            return Math.max(...pieces.map((p) => p.size));
+        });
+        assert.ok(widest[0] < widest[1] && widest[1] < widest[2], `${virtue}: ${widest}`);
+        seen.add(JSON.stringify(virtueGesturePieces(virtue, planAwardShow({ stars: 1, virtue: true }))[0].frames));
+    }
+    assert.equal(seen.size, 4);
+    assert.equal(hasGesture('welcome_back'), false);
+    assert.equal(hasGesture('constructor'), false);
+    assert.deepEqual(virtueGesturePieces(undefined, planAwardShow({ stars: 2 })), []);
 });

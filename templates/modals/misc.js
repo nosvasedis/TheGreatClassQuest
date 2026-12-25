@@ -468,19 +468,6 @@ export const miscModalsHTML = `
                 <button id="teacher-boon-next-btn" class="tb-btn tb-btn--primary" type="button"></button>
                 <button id="teacher-boon-confirm-btn" class="tb-btn tb-btn--bestow hidden" type="button"></button>
             </footer>
-
-            <div id="teacher-boon-success-overlay" class="tb-success hidden" aria-live="polite">
-                <span class="tb-success__rays" aria-hidden="true"></span>
-                <div class="tb-success__burst" aria-hidden="true">
-                    <span></span><span></span><span></span><span></span>
-                    <span></span><span></span><span></span><span></span>
-                </div>
-                <div class="tb-success__stars" aria-hidden="true">
-                    <i class="fas fa-star"></i><i class="fas fa-star"></i>
-                </div>
-                <p class="tb-success__title">Boon bestowed!</p>
-                <p id="teacher-boon-success-copy" class="tb-success__copy"></p>
-            </div>
         </div>
     </div>
 

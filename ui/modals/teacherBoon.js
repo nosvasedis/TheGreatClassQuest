@@ -2,7 +2,8 @@ import '../../styles/boons.css';
 import { quietly } from '../../utils/runtimeMetrics.js';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
-import { playSound } from '../../audio.js';
+import { playSound, prepareAwardSounds } from '../../audio.js';
+import { takeStage } from '../awardStage.mjs';
 import { showToast } from '../effects.js';
 import { hideModal, showAnimatedModal } from './base.js';
 import { escapeHtml } from '../../features/roles/shared.js';
@@ -105,15 +106,8 @@ function goToTeacherBoonStep(step) {
     const shell = document.getElementById('teacher-boon-shell');
     if (shell) shell.dataset.direction = target > teacherBoonModalState.currentStep ? 'forward' : 'back';
     teacherBoonModalState.currentStep = target;
-    playSound('click');
+    playSound('award_tap');
     renderTeacherBoonChrome();
-}
-
-function hideTeacherBoonSuccessOverlay() {
-    const overlay = document.getElementById('teacher-boon-success-overlay');
-    if (!overlay) return;
-    overlay.classList.add('hidden');
-    overlay.classList.remove('is-visible');
 }
 
 function renderAvatar(student, className) {
@@ -339,6 +333,8 @@ async function submitTeacherBoon() {
 
     teacherBoonModalState.isSubmitting = true;
     renderTeacherBoonChrome();
+    // Held for the gift's own moment: a level-up it brings waits its turn.
+    const leaveStage = takeStage(30000);
 
     try {
         const result = await awardTeacherBoon({
@@ -352,25 +348,21 @@ async function submitTeacherBoon() {
         teacherBoonModalState.existingBoon = result;
         teacherBoonModalState.isSubmitting = false;
 
-        const copy = document.getElementById('teacher-boon-success-copy');
-        if (copy) copy.textContent = `${selectedStudent.name} earns two stars.`;
-        const overlay = document.getElementById('teacher-boon-success-overlay');
-        if (overlay) {
-            overlay.classList.remove('hidden');
-            requestAnimationFrame(() => overlay.classList.add('is-visible'));
-        }
-
-        playSound('ceremony');
         document.getElementById('open-teacher-boon-btn')?.classList.add('hidden');
-
-        setTimeout(() => {
-            hideModal('teacher-boon-modal');
-            setTimeout(hideTeacherBoonSuccessOverlay, 400);
-        }, 2200);
+        hideModal('teacher-boon-modal');
+        // Saved already: whatever happens to the show, the gift is given.
+        const reason = getTeacherBoonFinalReason();
+        await import('../awardMoments.js')
+            .then((moments) => moments.playTeacherBoonMoment({
+                name: selectedStudent.name, avatar: selectedStudent.avatar || '', reason, stars: TEACHER_BOON_FIXED_STARS
+            }))
+            .catch(() => showToast(`${escapeHtml(selectedStudent.name)} receives the Teacher Boon: ${TEACHER_BOON_FIXED_STARS} stars!`, 'success'));
     } catch (error) {
         teacherBoonModalState.isSubmitting = false;
         renderTeacherBoonChrome();
         showToast(error?.message || 'The Teacher Boon could not be saved. Please try again.', 'error');
+    } finally {
+        leaveStage();
     }
 }
 
@@ -409,9 +401,9 @@ export function openTeacherBoonModal() {
     const shell = document.getElementById('teacher-boon-shell');
     if (shell) shell.dataset.direction = 'forward';
 
-    hideTeacherBoonSuccessOverlay();
     renderTeacherBoonModal();
     showAnimatedModal('teacher-boon-modal');
+    prepareAwardSounds(['award_tap', 'teacher_boon']).catch(quietly('ui/modals/teacherBoon.js'));
     // Last month's Prodigy crowns come from the same cache as the Hero's Challenge.
     const prodigiesShown = peekReigningProdigies()[classId];
     getReigningProdigies().then((prodigies) => {
@@ -477,7 +469,7 @@ export function wireTeacherBoonModal() {
         const studentBtn = event.target.closest('[data-teacher-boon-student]');
         if (studentBtn) {
             teacherBoonModalState.selectedStudentId = studentBtn.dataset.teacherBoonStudent;
-            playSound('click');
+            playSound('award_tap');
             syncSelection('teacher-boon-student-grid', 'data-teacher-boon-student', teacherBoonModalState.selectedStudentId);
             renderTeacherBoonChrome();
             return;
@@ -487,7 +479,7 @@ export function wireTeacherBoonModal() {
         if (presetBtn) {
             teacherBoonModalState.selectedPresetKey = presetBtn.dataset.teacherBoonPreset;
             teacherBoonModalState.customReason = '';
-            playSound('click');
+            playSound('award_tap');
             syncSelection('teacher-boon-presets', 'data-teacher-boon-preset', teacherBoonModalState.selectedPresetKey);
             renderTeacherBoonChrome();
         }

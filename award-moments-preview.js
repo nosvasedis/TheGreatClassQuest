@@ -1,9 +1,14 @@
-// Dev-only preview of the two award moments (ui/awardMoments.js), no Firebase.
-// Open /award-moments-preview.html under `npm run dev`; ?play=boon|fail|hero|away plays one on load.
+// Dev-only preview of the award moments (ui/awardMoments.js, features/welcomeBack.js) and every
+// Award Stars sound (utils/awardSound/), no Firebase.
+// Open /award-moments-preview.html under `npm run dev`; ?play=boon|fail|hero|away|teacher|welcome plays one on load.
 import './styles/award_stars.css';
 import { buildAwardCloudCardHtml } from './features/awardCloudCard.mjs';
-import { startBoonMoment, announceBoon, playHeroBonusMoment } from './ui/awardMoments.js';
+import { startBoonMoment, announceBoon, playHeroBonusMoment, playTeacherBoonMoment } from './ui/awardMoments.js';
 import { bindAwardCloudPass } from './ui/awardCloudPass.js';
+import { showWelcomeBack } from './features/welcomeBack.js';
+import { ensureAudioReady, prepareAwardSounds, playSound } from './audio.js';
+import { SOUND_NAMES } from './utils/awardSound/cues.mjs';
+import { prepareAwardFx, triggerAwardEffects } from './ui/awardFx.js';
 
 const params = new URLSearchParams(location.search);
 if (params.get('shot') === '1') document.body.classList.add('pv-shot');
@@ -45,5 +50,20 @@ document.getElementById('pv-boon').onclick = () => boon(true);
 document.getElementById('pv-boon-fail').onclick = () => boon(false);
 document.getElementById('pv-hero').onclick = () => hero(false);
 document.getElementById('pv-hero-away').onclick = () => hero(true);
+document.getElementById('pv-teacher').onclick = () => playTeacherBoonMoment({ name: 'Eleni Dimitriou', reason: 'Remarkable Growth' });
+document.getElementById('pv-welcome').onclick = () => showWelcomeBack('Maria', Number(params.get('stars')) || 1.5);
+
+// Every sound by name; the star sounds bring their celebration along.
+document.addEventListener('pointerdown', () => ensureAudioReady().then(() => prepareAwardSounds(SOUND_NAMES)), { once: true });
+prepareAwardFx();
+const board = document.getElementById('pv-stars');
+board.innerHTML = SOUND_NAMES.map((name) => `<button data-sound="${name}">${name.replaceAll('_', ' ')}</button>`).join('');
+board.onclick = ({ target }) => {
+    const name = target.dataset.sound;
+    if (!name) return;
+    const [family, tier, virtue] = name.split('_');
+    if (family === 'award' && Number(tier)) triggerAwardEffects(document.querySelector(`[data-studentid="nikos"] .star-award-btn[data-stars="${tier}"]`), Number(tier), virtue);
+    else playSound(name);
+};
 const play = params.get('play');
-if (play) setTimeout(() => ({ boon: () => boon(true), fail: () => boon(false), hero: () => hero(false), away: () => hero(true) })[play]?.(), 400);
+if (play) setTimeout(() => ({ boon: () => boon(true), fail: () => boon(false), hero: () => hero(false), away: () => hero(true), teacher: () => document.getElementById('pv-teacher').click(), welcome: () => document.getElementById('pv-welcome').click() })[play]?.(), 400);

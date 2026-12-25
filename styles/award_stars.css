@@ -1996,6 +1996,8 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
 
 /* Away <-> here: the old cloud melting over the new one (ui/awardFx.js playAttendanceTurn) */
 .aw-card .aw-turn-was { pointer-events: none; }
+/* The colour a passing three-star wave leaves on a cloud for a moment (ui/awardWave.js). */
+.aw-cloud__tint { position: absolute; inset: 0; opacity: 0; }
 .aw-card .aw-turn-was .aw-cloud__rain { display: none; }
 .aw-card .aw-turn-was--rain .aw-cloud__rain { display: inline; }
 

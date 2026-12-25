@@ -10,10 +10,13 @@
 import '../styles/award_stars.css';
 import { quietly } from '../utils/runtimeMetrics.js';
 import { playSound, prepareAwardSounds } from '../audio.js';
+import { starSound } from '../utils/awardSound/cues.mjs';
 import { buildAwardCloudSvg } from '../features/awardCloudCard.mjs';
 import { planAwardShow, countRecentAwards, cometKeyframes, createFrameWatch } from '../features/awardFxPlan.mjs';
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
 import { hasSprite, prepareAwardSprites } from './awardFxSprites.js';
+import { VIRTUE_RING, hasGesture, virtueGesturePieces } from './awardVirtueFx.js';
+import { playAwardWave, readWaveClouds } from './awardWave.js';
 
 const RING_TONES = {
     sky: ['rgba(56, 189, 248, 0.9)', 'rgba(186, 230, 253, 0.8)'],
@@ -188,6 +191,21 @@ function throwSparks(layer, origin, sprite, { size, turn, duration, delay = 0, f
     ], { duration, delay, easing: 'cubic-bezier(0.12, 0.72, 0.3, 1)' });
 }
 
+/** One ready-painted picture, centred on the stars and moved along its own path. */
+function throwPicture(layer, origin, sprite, size, frames, timing) {
+    if (!hasSprite(sprite)) return;
+    run(spawn(layer, 'aw-fx-sheet', origin.x, origin.y, {
+        width: `${size}px`, height: `${size}px`, margin: `${-size / 2}px 0 0 ${-size / 2}px`, backgroundImage: `var(--fx-${sprite})`
+    }), frames, timing);
+}
+
+/** The virtue's own gesture around the pressed star: the same picture for a spark and a supernova, only bigger. */
+function throwVirtue(layer, origin, virtue, show) {
+    for (const { sprite, size, frames, ...timing } of virtueGesturePieces(virtue, show, window.innerWidth)) {
+        throwPicture(layer, origin, sprite, size, frames, timing);
+    }
+}
+
 function throwRing(layer, origin, color, { size = 1, delay = 0, duration = 620 } = {}) {
     const ring = spawn(layer, 'aw-fx-ring', origin.x, origin.y, { borderColor: color });
     run(ring, [
@@ -318,10 +336,11 @@ export function sayAwardPraise(message) {
  * The award moment. Call before the card seals (the star button is still in place).
  * @param {HTMLElement} button the pressed star button
  * @param {number} starCount 1, 2 or 3
+ * @param {string} [virtue] what the stars are for: it colours the sound and gives the burst its own gesture
  */
-export function triggerAwardEffects(button, starCount) {
+export function triggerAwardEffects(button, starCount, virtue) {
     const stars = Math.max(1, Math.min(3, Number(starCount) || 1));
-    playAfterPaint(`award_${stars}`);
+    playAfterPaint(starSound(stars, virtue));
 
     const card = button?.closest?.('.student-cloud-card');
     const todayItem = card?.querySelector('.aw-tally__item--today');
@@ -329,7 +348,7 @@ export function triggerAwardEffects(button, starCount) {
     const recent = countRecentAwards(awardTimes, now);
     awardTimes.push(now);
     if (awardTimes.length > 12) awardTimes.shift();
-    const show = planAwardShow({ stars, recent, lite: isLitePower(), slow: watch.slow, reduced: prefersReducedMotion() });
+    const show = planAwardShow({ stars, recent, lite: isLitePower(), slow: watch.slow, reduced: prefersReducedMotion(), virtue: hasGesture(virtue) });
     if (show.mode === 'still') {
         popElement(todayItem, 1.08);
         return;
@@ -338,7 +357,8 @@ export function triggerAwardEffects(button, starCount) {
     const byHand = press?.button === button && now - press.at < 1500;
     const origin = byHand ? { x: press.x, y: press.y } : centerOf(button);
     // Pressed by the Quest Remote under a window: the class cannot see the cloud, so praise stays a notice.
-    nextShow = byHand || !isCovered(origin) ? show : null;
+    const inSight = byHand || !isCovered(origin);
+    nextShow = inSight ? show : null;
 
     // The cloud seals in this same moment. The show is drawn on the next frame, where every place is read
     // in one go before anything is added, so the page is measured once.
@@ -354,15 +374,20 @@ export function triggerAwardEffects(button, starCount) {
         const labelAt = face
             ? { x: Math.max(150, Math.min(window.innerWidth - 150, face.left + face.width / 2)), y: Math.max(118, face.top) }
             : { x: origin.x, y: Math.max(118, origin.y - 60) };
+        const others = show.wave && inSight ? readWaveClouds(card) : null;
         const layer = getLayer();
         const { pace, tone } = show;
         if (show.glow) skyGlow(layer, origin);
         if (show.rays) throwRays(layer, origin, pace);
-        throwSparks(layer, origin, `dust-${tone}`, { size: [0, 210, 280, 340][show.tier], turn: 26, duration: 720 * pace });
+        throwSparks(layer, origin, `dust-${show.sign ? virtue : tone}`, { size: [0, 210, 280, 340][show.tier], turn: 26, duration: 720 * pace });
         if (show.dust > 1) throwSparks(layer, origin, 'dust-gold', { size: 470, turn: -34, duration: 1000 * pace, delay: 70, from: 0.1 });
         if (show.twinkles) throwSparks(layer, origin, `twinkle-${tone}`, { size: show.tier === 3 ? 430 : 320, turn: 62, duration: 1080 * pace, delay: 50 });
         for (let i = 0; i < show.rings; i += 1) {
             throwRing(layer, origin, RING_TONES[tone][i], { size: 0.9 + show.tier * 0.3 + i * 0.5, delay: i * 100, duration: 600 * pace + i * 140 });
+        }
+        throwVirtue(layer, origin, virtue, show);
+        if (others) {
+            playAwardWave((...picture) => throwPicture(layer, origin, ...picture), { virtue, origin, clouds: others, light: show.wave === 'light' });
         }
         floatLabel(layer, labelAt, { label: show.label, title: show.title, star: tone });
         if (cardBox) starRain(layer, cardBox, show.rain, pace);
@@ -372,7 +397,7 @@ export function triggerAwardEffects(button, starCount) {
         }
         flyComets(layer, origin, target, show, (i, last) => {
             popElement(sigil, 1.3);
-            if (i === 0) throwRing(layer, target, RING_TONES[tone][0], { size: 0.5, duration: 380 });
+            if (i === 0) throwRing(layer, target, VIRTUE_RING[virtue] || RING_TONES[tone][0], { size: 0.5, duration: 380 });
             if (last && beadAt && show.mode !== 'dash') sparkToBoard(layer, target, beadAt, studentId, tone);
             else if (last && studentId) lightBoardStar(studentId);
         });
@@ -415,7 +440,7 @@ function virtueGesture(layer, at, reason, color) {
     }
 }
 
-/** A soft chime and the virtue's own little gesture when it is picked. */
+/** The first notes of the virtue's tune (the stars answer them) and its own little gesture when it is picked. */
 export function playVirtuePick(button, reason) {
     playAfterPaint(`virtue_${reason}`);
     if (prefersReducedMotion() || !button) return;

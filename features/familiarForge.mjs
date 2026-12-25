@@ -430,6 +430,36 @@ function rollSculpture(typeId, seed) {
     };
 }
 
+// A fourth stream: the colours. The palette says which family of colours a familiar comes from (a Midnight Barn owl
+// is a dark blue one); its own coat shade, second colour, tips, tummy and eyes are its alone, so children who drew
+// the same palette can still tell their familiars apart from across the room.
+const IRISES = ['#f59e0b', '#fde047', '#22c55e', '#0d9488', '#38bdf8', '#2563eb', '#8b5cf6', '#c026d3', '#f43f5e', '#b45309', '#65a30d', '#a5f3fc'];
+const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const blend = (a, b, t) => { const [x, y] = [channels(a), channels(b)]; return `#${x.map((v, i) => Math.round(v * (1 - t) + y[i] * t).toString(16).padStart(2, '0')).join('')}`; };
+/** How far apart two colours look, 0 to 765. */
+export const colourGap = (a, b) => { const [x, y] = [channels(a), channels(b)]; return x.reduce((sum, v, i) => sum + Math.abs(v - y[i]), 0); };
+
+function ownColours(typeId, seed, base) {
+    const rand = seededRandom(hashString(`${typeId}:${seed}:colours`));
+    const family = FAMILIAR_PALETTES[typeId] || [base];
+    const [h, s, l] = hexToHsl(base.main);
+    // Snow, soot and silver have no colour to turn: they take a tint of their own instead.
+    const plain = s < 0.22 || l > 0.86 || l < 0.12;
+    const main = plain
+        ? blend(base.main, hslToHex(rand() * 360, 0.75, l > 0.5 ? 0.72 : 0.34), between(rand, 0.06, 0.4))
+        : hslToHex(h + between(rand, -34, 34), s * between(rand, 0.72, 1.12), l + between(rand, -0.09, 0.12));
+    const from = (own, clear) => {
+        const others = Array.from({ length: 8 }, () => pick(rand, family)[rand() < 0.5 ? 'second' : 'accent']).map((c) => shiftHue(c, rand() < 0.3 ? between(rand, 80, 280) : between(rand, -20, 20)));
+        const keep = shiftHue(own, between(rand, -24, 24));
+        return [...(rand() < 0.3 ? [keep, ...others] : [...others, keep])].find(clear) || keep;
+    };
+    const second = from(base.second, (c) => colourGap(c, main) > 130);
+    const accent = from(base.accent, (c) => colourGap(c, main) > 110 && colourGap(c, second) > 90);
+    const belly = rand() < 0.4 ? shiftHue(base.belly, between(rand, -30, 30)) : blend(rand() < 0.5 ? second : accent, '#fffaf0', between(rand, 0.66, 0.9));
+    const eye = rand() < 0.2 ? base.eye : pick(rand, IRISES);
+    return { main, second, belly, accent, eye, glow: rand() < 0.5 ? base.glow : blend(second, '#ffffff', 0.2) };
+}
+
 /** Every familiar grows through five forms. */
 const FAMILIAR_FORM_COUNT = 5;
 
@@ -466,10 +496,12 @@ export function describeFamiliar(typeId, look) {
 
     const hueJitter = (rand() - 0.5) * 12;
     const base = preset.palette;
+    const own = ownColours(typeId, look?.seed || hashString(`${typeId}:${look?.preset}`), base);
     const palette = {
         ...base,
-        main: shiftHue(base.main, hueJitter),
-        second: shiftHue(base.second, hueJitter * 0.6)
+        ...own,
+        main: shiftHue(own.main, hueJitter),
+        second: shiftHue(own.second, hueJitter * 0.6)
     };
 
     const eyes = weighted(rand, EYE_STYLES[typeId] || EYE_STYLES.emberfang);

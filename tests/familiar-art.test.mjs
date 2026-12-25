@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { describeFamiliar, eggTints, familiarGrowthTraits, getFamiliarPresets } from '../features/familiarForge.mjs';
+import { colourGap, describeFamiliar, eggTints, familiarGrowthTraits, getFamiliarPresets } from '../features/familiarForge.mjs';
 import { creatureRecipe, eggRecipe, recipeKey } from '../features/familiarArt/recipe.mjs';
 import { filesFor, partsOf } from '../features/familiarArt/paint.mjs';
 import { KIN_ORDER } from '../features/familiarArt/names.mjs';
@@ -65,6 +65,26 @@ for (const species of KIN_ORDER) {
         for (const name of files) assert.ok(picture(name) && picture(`${name}-s`), name);
     });
 }
+
+test('children with the same colour set still get clearly different colours', () => {
+    const keys = ['main', 'second', 'belly', 'accent', 'eye'];
+    for (const species of KIN_ORDER) {
+        for (const preset of getFamiliarPresets(species)) {
+            const paints = Array.from({ length: 60 }, (_, i) => genomeOf(species, i, preset.id).palette);
+            let pairs = 0;
+            let close = 0;
+            for (let a = 0; a < paints.length; a++) {
+                for (let b = a + 1; b < paints.length; b++) {
+                    pairs += 1;
+                    // Two colours out of five that anyone can tell apart (the few pairs left still differ in their parts).
+                    if (keys.filter((key) => colourGap(paints[a][key], paints[b][key]) > 90).length < 2) close += 1;
+                }
+            }
+            assert.ok(close / pairs < 0.1, `${preset.id}: ${close} of ${pairs} pairs look alike`);
+            for (const paint of paints) assert.ok(colourGap(paint.main, paint.second) > 60, `${preset.id}: the second colour is lost on the coat`);
+        }
+    }
+});
 
 test('a saved look gives the same familiar every time', () => {
     for (const species of KIN_ORDER) {

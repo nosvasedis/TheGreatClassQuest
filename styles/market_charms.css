@@ -27,6 +27,9 @@
 .mm-charm__set { white-space: nowrap; }
 .mm-charm__gold { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: auto; font-size: 1.1rem; font-weight: 600; color: #7a3d06; }
 
+/* Two wares sit side by side on a phone: let the Gold drop under the set. */
+@media (max-width: 640px) { .mm-charm { flex-wrap: wrap; gap: 0.3rem 0.4rem; padding: 0.4rem 0.5rem; font-size: 0.92rem; } }
+
 .mm-guide-btn {
     flex: none;
     display: inline-flex;

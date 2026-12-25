@@ -89,3 +89,18 @@ test('the little hero has a picture for every guild and pose; no guild wears the
     assert.ok(onDisk(orbStandSrc()));
     for (const look of ['snow', 'grass', 'autumn']) assert.ok(onDisk(knollSrc(look)));
 });
+
+test('the way so far is a vine: one blossom per level won, the next level is a bud', async () => {
+    const { vineHtml } = await import('../ui/modals/skillTreeView.mjs');
+    const tiers = [1, 2, 3, 4, 5].map((level, index) => ({ level, index, fill: index === 2 ? 0.25 : index < 2 ? 1 : 0 }));
+    const html = vineHtml({ level: 2, maxLevel: 5, tiers });
+    assert.equal(html.match(/is-won/g).length, 2);
+    assert.equal(html.match(/is-next/g).length, 1);
+    assert.match(html, /stroke-dasharray="0.25 2"/);
+    assert.doesNotMatch(vineHtml({ level: 5, maxLevel: 5, tiers }), /is-next/);
+});
+
+test('every word in the Skill Tree window is Fredoka', () => {
+    const css = readFileSync(new URL('../styles/skill_tree.css', import.meta.url), 'utf8');
+    assert.match(css, /--gcq-font-body: var\(--gcq-font-round\)/);
+});

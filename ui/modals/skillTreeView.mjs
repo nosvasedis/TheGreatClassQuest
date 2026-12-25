@@ -9,7 +9,7 @@ import { heroEmblemHtml, crownPart, HERO_EMBLEM_NAMES } from '../heroEmblems.mjs
 import { heroRankBadgeHtml } from '../heroRankBadge.mjs';
 import { skillIconHtml } from '../skillIcons.mjs';
 import { goldCoinHtml } from '../../utils/goldCoin.js';
-import { treeArtHtml, treeBloom, treeRows, TREE_TOP } from '../heroTree.mjs';
+import { treeArtHtml, treeBloom, treeRows, treePicture, TREE_TOP } from '../heroTree.mjs';
 
 export function escTree(value) {
     return String(value ?? '')
@@ -54,16 +54,44 @@ function headHtml(model, legend, { avatar = '' } = {}) {
         ? `<img src="${escTree(avatar)}" alt="" decoding="async" draggable="false">`
         : `<span>${escTree(String(model.studentName || '?').trim().charAt(0).toUpperCase())}</span>`;
     const isLegend = legend?.status === 'legend';
+    const title = String(isLegend ? legend.quest.legend : model.title);
+    // "Elder Sage" already says the class.
+    const cls = title.includes(model.heroClass) ? '' : `<span>${escTree(model.heroClass)}</span>`;
     return `
         <header class="skt-head">
+            <span class="skt-head__leaves" aria-hidden="true"><img src="${treePicture(model.hasPath ? model.heroClass : '')}" alt="" draggable="false"></span>
             <span class="skt-face" data-no-hero-face>${face}${model.hasPath ? `${heroRankBadgeHtml({ cls: model.heroClass, level: model.level, maxLevel: model.maxLevel, legend: isLegend }, 'skt-face__badge')}` : ''}</span>
             <div class="skt-head__words">
                 <h2 id="skill-tree-modal-title" class="skt-name"><span class="skt-sr">Skill Tree of </span><span id="skill-tree-student-name">${escTree(model.studentName)}</span></h2>
                 <p class="skt-rank">${model.hasPath
-        ? `${escTree(model.heroClass)}, <b>${escTree(isLegend ? legend.quest.legend : model.title)}</b>`
-        : 'No Hero Class yet'}</p>
+        ? `<b>${escTree(title)}</b>${cls}`
+        : '<span>No Hero Class yet</span>'}</p>
             </div>
         </header>`;
+}
+
+/* The way so far is a vine: every level won is an open blossom, the next one is still a bud. */
+const VINE = { width: 320, left: 8, right: 300, low: 35, high: 25 };
+const PETAL = 'M0 -3C-7.500 -7 -7 -16.500 0 -18C7 -16.500 7.500 -7 0 -3Z';
+const petals = (turn, cls) => Array.from({ length: 6 }, (_, i) => `<path class="${cls}" d="${PETAL}" transform="rotate(${turn + i * 60})"/>`).join('');
+
+export function vineHtml(model) {
+    const step = (VINE.right - VINE.left) / model.maxLevel;
+    const spot = (n) => [VINE.left + step * n, n % 2 ? VINE.high : VINE.low];
+    const parts = model.tiers.map((tier, i) => {
+        const [x0, y0] = spot(i);
+        const [x1, y1] = spot(i + 1);
+        const grown = i < model.level ? 1 : i === model.level ? Math.max(0, Math.min(1, tier.fill || 0)) : 0;
+        const d = `M${x0} ${y0}C${x0 + step / 2} ${y0} ${x1 - step / 2} ${y1} ${x1} ${y1}`;
+        const up = i % 2 ? 1 : -1;
+        const leaf = `<path class="skt-vine__leaf${grown > 0.5 ? ' is-green' : ''}" d="M0 0C3 -9 11 -11 17 -9C15 -2 8 3 0 0Z" transform="translate(${x0 + step / 2} ${(y0 + y1) / 2}) scale(1 ${-up})"/>`;
+        const won = i < model.level;
+        return {
+            stem: `${leaf}<path class="skt-vine__stem" d="${d}"/>${grown ? `<path class="skt-vine__grown" d="${d}" pathLength="1" stroke-dasharray="${grown} 2"/>` : ''}`,
+            head: `<g class="skt-vine__level${won ? ' is-won' : i === model.level ? ' is-next' : ''}" transform="translate(${x1} ${y1})">${won ? `${petals(30, 'skt-vine__petal is-back')}${petals(0, 'skt-vine__petal')}` : ''}<circle r="${won ? 9.5 : 10.5}"/><text y="4.600">${tier.level}</text></g>`
+        };
+    });
+    return `<svg class="skt-vine" viewBox="0 0 ${VINE.width} 58" aria-hidden="true">${parts.map((p) => p.stem).join('')}${parts.map((p) => p.head).join('')}</svg>`;
 }
 
 function meterHtml(model, legend) {
@@ -74,13 +102,18 @@ function meterHtml(model, legend) {
             : legend?.status === 'open' ? 'Every level is won. One Legend Quest is left!'
                 : 'Every level is won!'
         : model.level === 0 ? `${next} to reach level 1` : `${next} to become <b>${escTree(model.nextTitle)}</b>`;
-    const pips = model.tiers.map((t) => `<li class="skt-pip is-${t.state}"${t.index === model.level ? ` style="--fill:${t.fill}"` : ''}><span></span></li>`).join('');
     return `
-        <section class="skt-meter" aria-label="Progress">
-            <p class="skt-meter__top"><b>Level ${model.level}</b> of ${model.maxLevel}<span class="skt-meter__stars">${stepIcon(model)} ${formatPathStars(model.stars)} ${escTree(stepWord(model, model.stars))}</span></p>
-            <ol class="skt-pips" aria-hidden="true">${pips}</ol>
+        <section class="skt-meter${model.isMax ? ' is-full' : ''}" aria-label="Progress">
+            <p class="skt-meter__top"><span><b>Level ${model.level}</b> of ${model.maxLevel}</span><span class="skt-meter__stars">${stepIcon(model)} ${formatPathStars(model.stars)} ${escTree(stepWord(model, model.stars))}</span></p>
+            ${vineHtml(model)}
             <p class="skt-meter__next">${caption}</p>
         </section>`;
+}
+
+/** The blossom a skill (or the Legend Quest) sits in. */
+export function blossomHtml(inner) {
+    const ring = (turn, cls) => Array.from({ length: 8 }, (_, i) => `<path class="${cls}" d="M0 -20C-21 -28 -17 -57 0 -60C17 -57 21 -28 0 -20Z" transform="rotate(${turn + i * 45})"/>`).join('');
+    return `<span class="skt-bloom"><svg viewBox="-62 -62 124 124" aria-hidden="true">${ring(22.5, 'skt-bloom__petal is-back')}${ring(0, 'skt-bloom__petal')}</svg><span class="skt-skill__orb">${inner}</span></span>`;
 }
 
 const branchOf = (model, id) => {
@@ -98,7 +131,7 @@ function choiceHtml(tier, pick) {
             <h3 class="skt-card__title">Level ${tier.level}! Pick one skill</h3>
             <div class="skt-options" role="radiogroup" aria-label="Skills of level ${tier.level}">
                 ${tier.branches.map((b) => `<button type="button" class="skt-option" role="radio" aria-checked="${b.id === pick}" data-pick="${escTree(b.id)}">
-                    ${skillIconHtml(b.id, 'skt-option__icon')}
+                    <span class="skt-option__orb">${skillIconHtml(b.id, 'skt-option__icon')}</span>
                     <span class="skt-option__words"><b>${escTree(b.name)}</b><span>${escTree(b.desc)}</span></span>
                     ${b.id === pick ? treeBit('check', 'skt-option__check') : ''}
                 </button>`).join('')}
@@ -119,7 +152,7 @@ function skillHtml(model, tier, branch, canGoBack) {
     }[branch.state];
     return `
         <section class="skt-card skt-skill is-${branch.state}" aria-label="${escTree(branch.name)}">
-            <span class="skt-skill__orb">${skillIconHtml(branch.id)}</span>
+            ${blossomHtml(skillIconHtml(branch.id))}
             <h3 class="skt-card__title">${escTree(branch.name)}</h3>
             <p class="skt-skill__desc">${escTree(branch.desc)}</p>
             <p class="skt-skill__where">${where}</p>

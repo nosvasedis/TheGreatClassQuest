@@ -2,7 +2,7 @@
 // Pure: state comes from features/legendQuestCore.mjs; ui/modals/skillTree.js wires the buttons.
 // Styles: styles/skill_tree.css (.skt-legend, .skt-born).
 
-import { escTree, treeBit } from './skillTreeView.mjs';
+import { escTree, treeBit, blossomHtml } from './skillTreeView.mjs';
 import { formatLegendDay } from '../../features/legendQuestCore.mjs';
 import { charmHtml } from '../../features/homeCharms.mjs';
 
@@ -32,7 +32,7 @@ export function renderLegendCardHtml(legend, model) {
     }[legend.status];
     return `
         <section class="skt-card skt-legend is-${legend.status}" aria-label="Legend Quest">
-            <span class="skt-skill__orb">${treeBit(legend.status === 'locked' ? 'crownAsleep' : 'crown')}</span>
+            ${blossomHtml(treeBit(legend.status === 'locked' ? 'crownAsleep' : 'crown'))}
             <h3 class="skt-card__title">${escTree(legend.status === 'legend' ? q.legend : q.quest)}</h3>
             <p class="skt-skill__desc">${note}</p>
             ${legend.status === 'locked' ? '' : `<ol class="skt-steps" aria-label="${legend.steps.length} of ${legend.stepsNeeded} steps done">${stepsHtml(legend)}</ol>`}

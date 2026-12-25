@@ -2,6 +2,7 @@
 import { heroFaceAttr } from '../core/heroFace.mjs';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
+import { quietly } from '../../utils/runtimeMetrics.js';
 import { canUseFeature } from '../../utils/subscription.js';
 import { getLogTabCopy } from '../../config/tiers/features.js';
 import { syncHeaderClassSelector } from '../headerClassSelector.js';
@@ -393,6 +394,19 @@ function isOwnActiveLog(log) {
     return log?.createdBy?.uid === state.get('currentUserId') && log.schoolYearKey === state.getActiveSchoolYearKey();
 }
 
+let warmedShowFor = '';
+/** The crown can be pressed any moment now: its show gets ready in a quiet one, so that it opens complete. */
+function warmHeroShow(classId) {
+    if (warmedShowFor === classId || document.getElementById('adventure-log-tab')?.classList.contains('hidden')) return;
+    warmedShowFor = classId;
+    const count = (state.get('allStudents') || []).filter((s) => s.classId === classId).length;
+    const warm = () => import('../modals/heroOfDayReveal.js')
+        .then((m) => m.warmHeroOfDayShow({ classId, count }))
+        .catch(quietly('ui/tabs/log.js'));
+    if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 4000 });
+    else setTimeout(warm, 1200);
+}
+
 /**
  * The diary's main button + hint: Crown Today's Hero → Write Today's Page → Open Today's Page.
  * Runs on every tab render and every adventure_logs snapshot.
@@ -420,6 +434,7 @@ export function syncAdventureLogTodayControls() {
         }
     }
     if (hintEl) hintEl.textContent = hasAdventureLog ? control.hint : '';
+    if (hasAdventureLog && control.mode === 'crown' && !control.disabled) warmHeroShow(classVal);
     const now = new Date();
     const stamp = document.getElementById('adventure-log-today-stamp');
     const stampHtml = dateStampHtml(now);

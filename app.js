@@ -1309,7 +1309,6 @@ function setupAuthListeners() {
                 audioModulePromise.then((audio) => {
                     audio.stopAllCeremonyAudio?.();
                     audio.stopDrumRoll?.();
-                    audio.stopWritingLoop?.();
                 }).catch(quietly('app.js'));
             }
             appScreen.classList.add('hidden');

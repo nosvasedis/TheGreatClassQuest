@@ -239,7 +239,7 @@ export function adventureLogHtml() {
     </div>
     <aside class="hcd-auto">
       <strong>Automatic crown</strong>
-      <p>You do not pick Hero of the Day by hand. Pressing the button crowns a present student, and the class sees the celebration. A student who bought the Mask of the Protagonist is crowned first; otherwise it is a fair rotation.</p>
+      <p>You do not pick Hero of the Day by hand. Pressing the button crowns a present student, and the class sees the celebration. A student who bought the Mask of the Protagonist is crowned first; otherwise everyone here gets a turn before anyone gets a second one, and luck decides who is next.</p>
     </aside>
     <div class="hcd-mini hcd-mini--wide">
       <span>👑</span>

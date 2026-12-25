@@ -7,6 +7,7 @@ import './styles/market_till.css';
 import './styles/market_wares.css';
 import './styles/market_charms.css';
 import './styles/legendary_relics.css';
+import './ui/core/relicAurora.js';
 import './styles/festival_stall.css';
 import './styles/familiars.css';
 import { shopTabHTML } from './templates/app/tabs/shop.js';

@@ -24,7 +24,7 @@ test('things without a background of their own stand on the stone, drawn by us',
     assert.match(none, /itw-chest/);
     assert.doesNotMatch(none, /🎁/);
     assert.match(sceneHtml({ kind: 'keepsake', image: 'data:image/svg+xml,%3Csvg%3E' }, look), /itw-scene--drawn/);
-    for (const { id } of LEGENDARY_ARTIFACTS) assert.match(sceneHtml({ kind: 'relic', id, artId: id }, look), /<svg class="lg-art itw-drawing"/, id);
+    for (const { id } of LEGENDARY_ARTIFACTS) assert.match(sceneHtml({ kind: 'relic', id, artId: id }, look), /<span class="lg-live itw-drawing itw-relic"><relic-aurora /, id);
     assert.match(sceneHtml({ kind: 'relic', artId: 'leg_luck' }, look), /itw-drawing/);
     assert.deepEqual(['ember_o1', 'starpath_3_h', 'starpath_8_h', 'starpath_12_h', 'w1'].map(keepsakeDrawing), ['ember', 'charm', 'map', 'astrolabe', '']);
 });

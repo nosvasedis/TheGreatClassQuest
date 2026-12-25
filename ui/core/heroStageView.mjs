@@ -2,7 +2,7 @@
 // Pure: no state, no DOM. `ui/core/avatar.js` gathers the data and wires the clicks.
 // The hero is the sun over the village: one star of light stands around the portrait for every star won
 // this month. Beside it lie the counts, the road of the Hero Path, spells working now and the Satchel.
-import { legendaryArtSvg } from '../../features/legendaryArt.mjs';
+import { legendaryArtLive, legendaryArtSvg } from '../../features/legendaryArt.mjs';
 import { draw, shade, glint, star, charmSrc } from '../../features/homeCharms.mjs';
 import { powerIconHtml, isPower } from '../powerIcons.mjs';
 import { goldCoinHtml } from '../../utils/goldCoin.js';
@@ -111,7 +111,7 @@ export function stageSatchelTiles(satchel, { limit = STAGE_TILE_LIMIT } = {}) {
 }
 
 function artHtml(item) {
-    const art = item.artId ? legendaryArtSvg(item.artId, { className: 'lg-art lg-art--stage' }) : '';
+    const art = item.artId ? legendaryArtLive(item.artId, { className: 'lg-live lg-live--stage', still: true }) : '';
     if (art) return art;
     if (item.image) return `<img src="${escStage(item.image)}" alt="" loading="lazy" draggable="false">`;
     return `<span class="hs-emoji" aria-hidden="true">${escStage(item.icon || '📦')}</span>`;
@@ -199,7 +199,7 @@ export function renderHeroStageBodyHtml({ stats = {}, path = null, effects = [],
     const effectsHtml = effects.length ? `
         <section class="hs-spells" aria-label="Working now">
             <ul>${effects.map((e, i) => `
-                <li style="--i:${i}"><span class="hs-spell-art" aria-hidden="true">${(e.artId && legendaryArtSvg(e.artId)) || escStage(e.icon)}</span><span class="hs-spell-text"><b>${escStage(e.title)}</b><small>${escStage(e.body)}</small></span><em>Working now</em></li>`).join('')}
+                <li style="--i:${i}"><span class="hs-spell-art" aria-hidden="true">${(e.artId && legendaryArtSvg(e.artId, { small: true })) || escStage(e.icon)}</span><span class="hs-spell-text"><b>${escStage(e.title)}</b><small>${escStage(e.body)}</small></span><em>Working now</em></li>`).join('')}
             </ul>
         </section>` : '';
 

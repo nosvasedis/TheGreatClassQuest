@@ -197,7 +197,7 @@ export async function hydrateTreasures(root = document) {
         try {
             const { legendaryArtSvg } = await import('../legendaryArt.mjs');
             artSlots.forEach((slot) => {
-                const svg = legendaryArtSvg(slot.dataset.fpArt, { className: 'lg-art fp-item__lg' });
+                const svg = legendaryArtSvg(slot.dataset.fpArt, { className: 'lg-art fp-item__lg', small: true });
                 if (svg) slot.innerHTML = svg;
             });
         } catch (error) {

@@ -49,6 +49,7 @@ import { renderFestivalStall } from './festivalStall.mjs';
 import '../../styles/festival_stall.css';
 import '../../styles/market_charms.css';
 import '../../styles/legendary_relics.css';
+import './relicAurora.js';
 import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { initMarketKeeperFloat, keeperFloatSay } from './marketKeeperFloat.js';
 import { closeMarketCurtains, openMarketCurtains, shopStageIsLive } from './marketCurtains.js';

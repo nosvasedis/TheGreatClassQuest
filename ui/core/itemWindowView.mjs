@@ -3,7 +3,7 @@
 // beside it with the words. The close-up (itemCloseUp.js) and the Use moment (itemUseRite.js) both
 // fill this same window, so pressing Use turns the page instead of opening something new.
 // Styles: styles/item_window.css.
-import { legendaryArtSvg } from '../../features/legendaryArt.mjs';
+import { legendaryArtLive } from '../../features/legendaryArt.mjs';
 import { LEGENDARY_ARTIFACTS, LEGENDARY_FAMILIES } from '../../features/legendaryCatalog.mjs';
 import { charmSetRule } from '../../features/treasureCharmsCore.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
@@ -70,9 +70,9 @@ export function splitKeptPromise(text) {
     return match ? { oath: match[1].trim(), promise: match[2].trim() } : null;
 }
 
-/** What stands on the stage: a relic's drawing, a keepsake's drawing, the item's own picture, or our chest. */
+/** What stands on the stage: a relic with its aurora, a keepsake's drawing, the item's own picture, or our chest. */
 function stageArt({ id = '', artId = '', image = '', tier = '', kind = '' }) {
-    const relic = artId ? legendaryArtSvg(artId, { className: 'lg-art itw-drawing' }) : '';
+    const relic = artId ? legendaryArtLive(artId, { className: 'lg-live itw-drawing itw-relic' }) : '';
     if (relic) return { html: relic };
     const keepsake = keepsakeDrawing(id);
     if (keepsake) return { html: keepsakeArt(keepsake) };

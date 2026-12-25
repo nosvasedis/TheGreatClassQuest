@@ -1,27 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { legendaryArtSvg, hasLegendaryArt } from '../features/legendaryArt.mjs';
+import { existsSync } from 'node:fs';
+import { hasLegendaryArt, legendaryArtLive, legendaryArtSvg, legendaryArtUrl } from '../features/legendaryArt.mjs';
+import { AURORA } from '../features/relicAuroraCore.mjs';
 
 const SOLD = ['leg_aurum_silver', 'leg_gilded', 'leg_aurum', 'leg_bulwark', 'leg_glory_banner', 'leg_glory_chalice',
     'leg_glory_crown', 'leg_hourglass', 'leg_pathfinder', 'leg_quill', 'leg_protagonist', 'leg_kindness', 'leg_compassion'];
 
-test('every Legendary Artifact on sale has drawn art; retired ones keep their emoji', () => {
-    SOLD.forEach((id) => {
+test('every Legendary Artifact, the retired ones too, has its large and small picture on disk', () => {
+    [...SOLD, 'leg_clarity', 'leg_luck', 'leg_banner', 'leg_catalyst'].forEach((id) => {
         assert.ok(hasLegendaryArt(id), id);
-        const svg = legendaryArtSvg(id);
-        assert.match(svg, /^<svg class="lg-art" viewBox="0 0 64 64"/);
-        assert.ok(svg.endsWith('</svg>'));
-        assert.doesNotMatch(svg, /NaN|undefined/);
+        for (const small of [false, true]) assert.ok(existsSync(new URL(legendaryArtUrl(id, { small }))), `${id} small=${small}`);
+        assert.match(legendaryArtSvg(id), /^<img class="lg-art" src="[^"]+\.webp" alt="" aria-hidden="true"/);
     });
-    ['leg_clarity', 'leg_luck', 'leg_banner', 'leg_catalyst', ''].forEach((id) => assert.equal(legendaryArtSvg(id), ''));
+    ['', 'toString', 'leg_unknown', null].forEach((id) => { assert.equal(legendaryArtSvg(id), ''); assert.equal(legendaryArtLive(id), ''); });
 });
 
-test('two copies of the same art on one page never share gradient ids', () => {
-    const ids = (svg) => [...svg.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
-    const a = ids(legendaryArtSvg('leg_aurum'));
-    const b = ids(legendaryArtSvg('leg_aurum'));
-    assert.ok(a.length > 0);
-    assert.equal(a.filter((id) => b.includes(id)).length, 0);
+test('every relic family has an aurora: live colours, and a still picture for weak computers', () => {
+    const families = [...new Set(SOLD.map((id) => /family="([a-z]+)"/.exec(legendaryArtLive(id))[1])), 'retired'];
+    assert.deepEqual(families.sort(), Object.keys(AURORA).sort());
+    families.forEach((f) => assert.ok(existsSync(new URL(`../assets/relics/aurora-${f}.webp`, import.meta.url)), f));
+    assert.doesNotMatch(legendaryArtLive('leg_quill', { still: true }), /relic-aurora/);
+    assert.match(legendaryArtLive('leg_quill', { still: true }), /aurora-story/);
 });
 
 test('the catalog: five relics, each with forms, every form drawn and priced', async () => {

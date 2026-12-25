@@ -32,6 +32,8 @@ Do not hand out Gold instead of stars. The star is the act of recognition; Gold 
 
 ## Legendary Artifacts (power-ups)
 
+Every artifact is a small sculpture with its own aurora behind it, in the colours of its relic family. On the shelf and in the item window the light moves. On a slower computer it stays still, so nothing gets heavy.
+
 Always in stock. The shelf shows **five relics**, each with a drawn picture. Most relics come in a few **forms**: tap a form under the relic's name to see its picture, price and power, then buy that form. **Two legendary buys per student per month**, whatever the form. Use them from the Trophy Room, or by tapping the hero's portrait. Using an artifact uses it up.
 
 | Relic | Form | Gold | Effect | Extra limit |

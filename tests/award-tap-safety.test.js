@@ -18,7 +18,7 @@ test('praise flies over the hero, and becomes a notice only when it cannot be se
 });
 
 test('page-wide :has() rules name the full path, so one new element never means searching the whole page', () => {
-  for (const file of ['styles/notifications.css', 'styles/family_portal_more.css', 'styles/team_quest_cards.css', 'styles/award_stars.css', 'styles/award_board.css']) {
+  for (const file of ['styles/notifications.css', 'styles/family_portal.css', 'styles/team_quest_cards.css', 'styles/award_stars.css', 'styles/award_board.css']) {
     const css = read(file).replace(/\/\*[\s\S]*?\*\//g, '');
     assert.doesNotMatch(css, /(^|[\s,])(html|body|main|#app-screen):has\((?!>)/m, file);
   }

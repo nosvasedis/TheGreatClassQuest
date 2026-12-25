@@ -210,12 +210,12 @@ const GLASS = 'M30 30h60v8c8 6 12 14 12 24v54c0 8-6 14-14 14H32c-8 0-14-6-14-14V
 
 function skillDefs(prefix = 'fp-jar') {
     const gradients = JAR_SKILLS.map((skill) => `
-        <linearGradient id="${prefix}-g-${skill.id}" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="${skill.from}"/><stop offset="1" stop-color="${skill.to}"/>
-        </linearGradient>`).join('');
+        <radialGradient id="${prefix}-g-${skill.id}" cx=".34" cy=".26" r=".85">
+            <stop offset="0" stop-color="${skill.from}"/><stop offset=".6" stop-color="${skill.to}"/><stop offset="1" stop-color="${skill.edge}"/>
+        </radialGradient>`).join('');
     const shapes = JAR_SKILLS.map((skill) => `
         <g id="${prefix}-s-${skill.id}">
-            <path d="${SHAPES[skill.id]}" fill="url(#${prefix}-g-${skill.id})" stroke="${skill.edge}" stroke-width="1.3" stroke-linejoin="round" fill-rule="evenodd"/>
+            <path d="${SHAPES[skill.id]}" fill="url(#${prefix}-g-${skill.id})" stroke="${skill.to}" stroke-width="1" stroke-linejoin="round" fill-rule="evenodd"/>
             <path d="${GLINTS[skill.id]}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity="0.85"/>
         </g>`).join('');
     return `${gradients}${shapes}`;
@@ -226,8 +226,18 @@ function defs() {
         <clipPath id="fp-jar-inside"><path d="${GLASS}"/></clipPath>
         <clipPath id="fp-jar-half"><rect x="-12" y="-12" width="12" height="24"/></clipPath>
         <radialGradient id="fp-jar-warm" cx="0.5" cy="0.95" r="0.75">
-            <stop offset="0" stop-color="#ffe9b0" stop-opacity="0.95"/><stop offset="1" stop-color="#fff7e4" stop-opacity="0"/>
+            <stop offset="0" stop-color="#ffd98a" stop-opacity="0.95"/><stop offset="1" stop-color="#fff7e4" stop-opacity="0"/>
         </radialGradient>
+        <linearGradient id="fp-jar-glass" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#8fc3ea" stop-opacity=".75"/><stop offset=".1" stop-color="#fff" stop-opacity=".75"/><stop offset=".24" stop-color="#fff" stop-opacity="0"/>
+            <stop offset=".8" stop-color="#cfe8fa" stop-opacity=".1"/><stop offset=".93" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#6fa7d6" stop-opacity=".8"/>
+        </linearGradient>
+        <linearGradient id="fp-jar-cork" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#9a6334"/><stop offset=".25" stop-color="#e8bd84"/><stop offset=".7" stop-color="#c78d52"/><stop offset="1" stop-color="#7d4b22"/>
+        </linearGradient>
+        <linearGradient id="fp-jar-silk" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#8d2b3f"/><stop offset=".35" stop-color="#ef8495"/><stop offset=".7" stop-color="#c94c5d"/><stop offset="1" stop-color="#7a2036"/>
+        </linearGradient>
         ${skillDefs()}`;
 }
 
@@ -282,18 +292,18 @@ export function renderJarArt(snapshot, label) {
         return `<g class="fp-jar__drop" style="--i:${Math.min(i, 44)}"><g transform="${place}">${star}</g></g>`;
     }).join('');
     const svg = `
-        <svg class="fp-jar" viewBox="0 0 120 140" role="img" aria-label="${label}">
+        <svg class="fp-jar" viewBox="8 0 104 134" role="img" aria-label="${label}">
             <defs>${defs()}</defs>
             <path class="fp-jar__back" d="${GLASS}"/>
             <g clip-path="url(#fp-jar-inside)">
                 <rect x="0" y="40" width="120" height="100" fill="url(#fp-jar-warm)"/>
                 ${starsSvg}
             </g>
-            <path class="fp-jar__glass" d="${GLASS}"/>
-            <path class="fp-jar__shine" d="M27 68v38"/>
-            <path class="fp-jar__shine fp-jar__shine--dot" d="M27 114v1"/>
-            <rect class="fp-jar__lid" x="25" y="17" width="70" height="15" rx="5"/>
-            <path class="fp-jar__ribbon" d="M25 24.5h70"/>
+            <path d="${GLASS}" fill="url(#fp-jar-glass)"/>
+            <path d="M27 66v40M27 114v1" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" opacity=".85"/>
+            <path d="M31 5h58l-4 23H35z" fill="url(#fp-jar-cork)"/><ellipse cx="60" cy="6" rx="29" ry="4" fill="#f3d3a2"/>
+            <rect x="26" y="25" width="68" height="8" rx="4" fill="url(#fp-jar-silk)"/>
+            <path d="M60 29C50 18 42 21 44 27S54 34 60 29C66 34 74 33 76 27S70 18 60 29ZM58 30L50 43L56 42L60 47L61 31ZM62 30L70 43L64 42L61 46Z" fill="url(#fp-jar-silk)"/><circle cx="60" cy="29" r="3.2" fill="#f5a3b0"/>
         </svg>`;
     const keys = split.coloured
         ? JAR_SKILLS.filter((skill) => split.counts[skill.id] > 0)

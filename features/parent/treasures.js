@@ -2,6 +2,8 @@
 // The familiar's drawing and legendary relic art load on demand once the tab is on screen.
 import { escapeHtml, getSnapshot, firstName, relativeDay, tr, isGreek } from './helpers.js';
 import { bi, gameName, gameNameHtml } from './i18n.js';
+import { classLogoHtml } from '../../ui/classLogoRender.js';
+import { charm } from './icons.mjs';
 
 const TIER_WORDS = {
     common: ['Common', 'Κοινό'],
@@ -12,7 +14,7 @@ const TIER_WORDS = {
 
 function itemArt(item) {
     if (item.image) return `<img src="${escapeHtml(item.image)}" alt="" loading="lazy" decoding="async">`;
-    return `<span class="fp-item__emoji" aria-hidden="true">${escapeHtml(item.icon || (item.kind === 'keepsake' ? '🔥' : '🎁'))}</span>`;
+    return `<span class="fp-item__emoji" aria-hidden="true">${item.icon ? classLogoHtml(item.icon) : charm(item.kind === 'keepsake' ? 'flame' : 'gift')}</span>`;
 }
 
 function itemNote(item) {
@@ -41,9 +43,8 @@ function renderSatchel(items, name) {
     }).join('');
     return `
         <div class="fp-satchel">
-            <div class="fp-satchel__flap" aria-hidden="true"><span class="fp-satchel__buckle"></span></div>
             <div class="fp-satchel__head">
-                <span class="fp-satchel__bag" aria-hidden="true">🎒</span>
+                ${charm('satchel', 'fp-satchel__bag')}
                 <div>
                     <h4 class="fp-satchel__title">${bi('Satchel', 'Σακίδιο')}</h4>
                     <p class="fp-satchel__sub">${items.length
@@ -59,11 +60,10 @@ function renderSatchel(items, name) {
                             <button type="button" class="fp-item is-${tierOf(item)}" data-parent-item="${index}" aria-expanded="false">
                                 <span class="fp-item__art"${item.artId ? ` data-fp-art="${escapeHtml(item.artId)}"` : ''}>${itemArt(item)}</span>
                                 <span class="fp-item__name">${escapeHtml(item.name)}</span>
-                                <span class="fp-item__gem" aria-hidden="true"></span>
                             </button>
                         </li>`).join('')}
                 </ul>
-                <div class="fp-satchel__detail" data-parent-item-detail aria-live="polite"><i class="fas fa-hand-pointer" aria-hidden="true"></i> ${tr('Tap a treasure to read about it.', 'Πατήστε έναν θησαυρό για να διαβάσετε γι’ αυτόν.')}</div>` : ''}
+                <div class="fp-satchel__detail" data-parent-item-detail aria-live="polite">${tr('Tap a treasure to read about it.', 'Πατήστε έναν θησαυρό για να διαβάσετε γι’ αυτόν.')}</div>` : ''}
         </div>`;
 }
 
@@ -73,12 +73,8 @@ function renderFamiliar(familiar, name) {
     return `
         <div class="fp-fam${egg ? ' is-egg' : ''}" data-fp-fam>
             <div class="fp-fam__scene" aria-hidden="true">
-                <span class="fp-fam__sun"></span>
-                <span class="fp-fam__hill"></span>
-                <span class="fp-fam__sparkle" style="--x:18%;--y:22%;--d:0s"></span>
-                <span class="fp-fam__sparkle" style="--x:78%;--y:30%;--d:1.1s"></span>
-                <span class="fp-fam__sparkle" style="--x:62%;--y:12%;--d:2s"></span>
-                <div class="fp-fam__stage" data-fp-familiar><span class="fp-familiar__wait">${egg ? '🥚' : '🐾'}</span></div>
+                <i></i><i></i><i></i>
+                <div class="fp-fam__stage" data-fp-familiar>${charm('egg', 'fp-fam__wait')}</div>
             </div>
             <div class="fp-fam__copy">
                 <p class="fp-fam__kicker">${tr('Familiar', 'Ζωάκι-σύντροφος')}</p>
@@ -102,14 +98,10 @@ export function renderTreasures() {
     if (!items && !familiar) return '';
     const name = firstName(snapshot.studentName);
     return `
-        <article class="fp-card fp-treasures fp-rise" style="--fp-delay:5">
-            <p class="fp-kicker">${tr('Treasures from the class game', 'Θησαυροί από το παιχνίδι της τάξης')}</p>
-            <h3 class="fp-card__title">${isGreek() ? 'Τι έχει κερδίσει' : `What ${escapeHtml(name)} has earned`}</h3>
-            <div class="fp-treasures__body">
-                ${familiar ? renderFamiliar(familiar, name) : ''}
-                ${items ? renderSatchel(items, name) : ''}
-            </div>
-        </article>`;
+        <section class="fp-part fp-treasures" id="fp-treasures" aria-label="${tr('Treasures from the class game', 'Θησαυροί από το παιχνίδι της τάξης')}">
+            ${familiar ? renderFamiliar(familiar, name) : ''}
+            ${items ? renderSatchel(items, name) : ''}
+        </section>`;
 }
 
 /** Shows a treasure's story under the grid. */
@@ -193,7 +185,7 @@ export async function hydrateTreasures(root = document) {
                 if (next) next.textContent = line;
                 if (meter && fill && growth.phase !== 'max') {
                     meter.hidden = false;
-                    requestAnimationFrame(() => { fill.style.width = `${pending ? 100 : Math.max(4, progress)}%`; });
+                    requestAnimationFrame(() => { fill.style.transform = `scaleX(${(pending ? 100 : Math.max(4, progress)) / 100})`; });
                 }
             }
         } catch (error) {

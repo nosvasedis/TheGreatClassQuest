@@ -44,6 +44,7 @@ import {
     withCarriedMonth,
 } from '../../features/heroStatsCore.mjs';
 import { powerIconHtml } from '../powerIcons.mjs';
+import { charmPicture } from '../dayCharms.mjs';
 import { starTierHtml } from '../starTiers.mjs';
 
 const MODAL_ID = 'hero-stats-modal';
@@ -314,8 +315,8 @@ function renderHead(ctx) {
         guild ? tag('guild', emblem ? `<img src="${esc(emblem)}" alt="">` : esc(guild.emoji || '🛡️'), 'Guild', esc(guild.name), `--hx-guild:${esc(guild.primary)}`) : '',
         hero.isHero ? tag('gold', '👑', 'Honour', 'Latest Hero of the Day') : '',
         rising?.id === hero.id ? risingStarTagHtml(rising) : '',
-        hero.isBirthday ? tag('rose', '🎂', 'Today', 'Birthday') : '',
-        hero.isNameday ? tag('rose', '🫒', 'Today', 'Name day') : '',
+        hero.isBirthday ? tag('rose', charmPicture('cake'), 'Today', 'Birthday') : '',
+        hero.isNameday ? tag('rose', charmPicture('branch'), 'Today', 'Name day') : '',
     ].join('');
     const pathLine = path
         ? `<p class="hx-pathline"><span aria-hidden="true">${esc(path.icon || '')}</span>${path.level > 0 ? `<b>${esc(path.title)}</b> · ` : ''}${esc(path.name)} path${path.level > 0 ? '' : ' · first level ahead'}</p>`

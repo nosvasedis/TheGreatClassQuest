@@ -25,6 +25,7 @@ import { timeInWords } from './wallpaperTimer.mjs';
 import { LAUREL, balloonsArt, cakeArt, chestArt, cloudArt, flameArt, roadArt, sceneArt, testArt, treeArt } from './wallpaperCardArt.mjs';
 import { powerIconHtml } from './powerIcons.mjs';
 import { starTierHtml } from './starTiers.mjs';
+import { charmPicture } from './dayCharms.mjs';
 
 const COIN_CREST = goldCoinHtml('gq-gold--xl');
 
@@ -193,7 +194,7 @@ export function getBirthdayCard(studentId) {
     const hero = studentById(studentId);
     if (!hero) return null;
     return {
-        sigil: '🎂',
+        sigil: charmPicture('cake'),
         title: 'Happy birthday!',
         html: `${cakeArt()}
             <p class="sc-big">${esc(hero.name)}</p>
@@ -205,7 +206,7 @@ export function getNamedayCard(studentId) {
     const hero = studentById(studentId);
     if (!hero) return null;
     return {
-        sigil: '🎈',
+        sigil: charmPicture('balloon'),
         title: 'Happy name day!',
         html: `${balloonsArt()}
             <p class="sc-big">${esc(hero.name)}</p>
@@ -676,7 +677,7 @@ export function getGreekNamedayCard() {
     const names = [...new Set(feasts.flatMap((f) => f.names))];
     const shown = names.slice(0, 8);
     return {
-        sigil: '🎈',
+        sigil: charmPicture('balloon'),
         title: 'Name day today',
         html: `<div class="sc-chips sc-chips--big">${shown.map((name) => `<span class="sc-chip">${esc(name)}</span>`).join('')}${names.length > shown.length ? `<span class="sc-chip">+${names.length - shown.length}</span>` : ''}</div>
             <p class="sc-sub">${esc(feasts.map((f) => f.feast).join(' · '))}</p>

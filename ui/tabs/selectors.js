@@ -12,6 +12,9 @@ import { escapeHtml } from '../../features/roles/shared.js';
 // Holiday tiles, the month's holiday strip and the Planner's day story; loaded with this module.
 import '../../styles/calendar_holidays.css';
 import { dealAlmanacDays, holdAlmanacPage, landAlmanacStars, paintAlmanac, turnAlmanacPage } from './calendarAlmanac.js';
+import { charmPicture, dayCharmHtml, quietCharmHtml } from '../dayCharms.mjs';
+import { dayTipHtml } from '../dayTip.mjs';
+import { dayCardHtml } from '../daySceneHeader.js';
 import { raidDayOf } from '../../features/realmRaidCore.mjs';
 import { classLogoHtml } from '../classLogoRender.js';
 import { raidCalendarOptions, raidRibbonHtml, raidDayClasses, raidChipsHtml, raidDayBannerHtml, wireRaidClicks } from './raidCalendar.js';
@@ -120,38 +123,25 @@ function renderMobileCalendarDay(customLogs = null) {
     }
 
     const special = agenda.special;
-    const holidayHtml = agenda.isNoSchool
-        ? `<section class="m-cal-banner m-cal-banner--holiday qc-day--theme-${escapeHtml(agenda.theme || 'break')}" aria-label="Holiday">
-                <span class="m-cal-banner__icon" aria-hidden="true">${escapeHtml(agenda.holidayIcon || '📅')}</span>
-                <div>
-                    <p class="m-cal-banner__label">${escapeHtml(agenda.holidayLabel || 'No School')}</p>
-                    ${special?.nameEl && special.nameEl !== agenda.holidayLabel ? `<p class="m-cal-banner__sub" lang="el">${escapeHtml(special.nameEl)}</p>` : ''}
-                    <p class="m-cal-banner__hint">${escapeHtml(special?.blurb || 'No regular lessons this day')}</p>
-                </div>
-           </section>`
+    const holidayHtml = (agenda.isNoSchool
+        ? dayCardHtml({ ...(special || { name: agenda.holidayLabel || 'No school', icon: agenda.holidayIcon || '📅', theme: agenda.theme || 'break', blurb: 'No regular lessons this day.' }), closed: true }, { date: agenda.day, grand: true })
         : (special?.key
-            ? `<section class="m-cal-banner m-cal-banner--special qc-day--theme-${escapeHtml(special.theme)}" aria-label="Special day">
-                    <span class="m-cal-banner__icon" aria-hidden="true">${escapeHtml(special.icon)}</span>
-                    <div>
-                        <p class="m-cal-banner__label">${escapeHtml(special.name)}</p>
-                        <p class="m-cal-banner__hint">${escapeHtml(special.kind === 'closure' || special.kind === 'local' ? 'A holiday, but your school is open. Lessons as normal.' : special.blurb)}</p>
-                    </div>
-               </section>`
-            : '')
+            ? dayCardHtml({ ...special, closed: false }, { date: agenda.day, grand: true, ...(special.kind === 'closure' || special.kind === 'local' ? { eyebrow: 'Holiday, but your school is open' } : {}) })
+            : ''))
         + (agenda.breakEdge
-            ? `<p class="m-cal-edge">${agenda.breakEdge.edge === 'last-before' ? `🎒 Last lessons before ${escapeHtml(agenda.breakEdge.range.name || 'the break')}` : `🔔 Back from ${escapeHtml(agenda.breakEdge.range.name || 'the break')}`}</p>`
+            ? `<p class="m-cal-edge">${agenda.breakEdge.edge === 'last-before' ? `${charmPicture('satchel')} Last lessons before ${escapeHtml(agenda.breakEdge.range.name || 'the break')}` : `${charmPicture('bell')} Back from ${escapeHtml(agenda.breakEdge.range.name || 'the break')}`}</p>`
             : '');
 
     const lessonsHtml = agenda.classes.length
         ? agenda.classes.map((c) => {
             const testTitle = c.testTitle || c.testAssignment?.testData?.title;
             const testState = c.testState || 'upcoming';
-            const testBadgeText = testState === 'pending' ? '📝 To mark' : (testState === 'logged' ? '📝 Marked' : '📝 Test');
+            const testBadgeText = testState === 'pending' ? 'To mark' : (testState === 'logged' ? 'Marked' : 'Test');
             const testTip = testTitle
                 ? `${testTitle}${testState === 'pending' ? ' · Pending results' : (testState === 'logged' ? ' · Results logged' : '')}`
                 : 'Test';
             const testHtml = c.testAssignment
-                ? `<span class="m-cal-lesson__test${testState === 'pending' ? ' m-cal-lesson__test--pending' : (testState === 'logged' ? ' m-cal-lesson__test--logged' : '')}" title="${escapeHtml(testTip)}">${testBadgeText}</span>`
+                ? `<span class="m-cal-lesson__test${testState === 'pending' ? ' m-cal-lesson__test--pending' : (testState === 'logged' ? ' m-cal-lesson__test--logged' : '')}" title="${escapeHtml(testTip)}">${charmPicture('scroll')} ${testBadgeText}</span>`
                 : '';
             return `<article class="m-cal-lesson ${c.color?.bg || ''} ${c.color?.text || ''} ${c.color?.border ? `border-l-4 ${c.color.border}` : ''}">
                 <div class="m-cal-lesson__meta">
@@ -179,10 +169,10 @@ function renderMobileCalendarDay(customLogs = null) {
         ? agenda.questEvents.map((e) => {
             return `
             <article class="m-cal-event qc-ribbon--${QC_EVENT_THEMES[normalizeQuestType(e.type)] || 'custom'}">
-                <span class="m-cal-event__icon">${escapeHtml(e.icon)}</span>
+                <span class="m-cal-event__icon" aria-hidden="true">${dayCharmHtml(splitEventIcon(e.icon))}</span>
                 <div class="m-cal-event__body">
                     <p class="m-cal-event__title">${escapeHtml(e.title)}</p>
-                    <p class="m-cal-event__type">${escapeHtml(e.type || 'Quest Event')}</p>
+                    <p class="m-cal-event__type">Quest Event</p>
                 </div>
                 <button type="button" class="m-cal-event__delete delete-event-btn" data-id="${escapeHtml(e.id)}" data-name="${escapeHtml(e.title)}" aria-label="Delete event">
                     <i class="fas fa-times" aria-hidden="true"></i>
@@ -193,7 +183,7 @@ function renderMobileCalendarDay(customLogs = null) {
 
     const starsHtml = agenda.starTotal > 0
         ? `<section class="m-cal-stars" aria-label="Stars earned">
-                <i class="fas fa-star" aria-hidden="true"></i>
+                ${charmPicture('star')}
                 <span><strong>${agenda.starTotal}</strong> star${agenda.starTotal === 1 ? '' : 's'} earned this day</span>
            </section>`
         : '';
@@ -201,7 +191,7 @@ function renderMobileCalendarDay(customLogs = null) {
     const isEmpty = !agenda.isNoSchool && !agenda.classes.length && !(agenda.cancelledLessons || []).length && !agenda.questEvents.length && agenda.starTotal <= 0;
     const emptyHtml = isEmpty
         ? `<div class="m-cal-empty-state">
-                <span aria-hidden="true">🌤️</span>
+                <span aria-hidden="true">${charmPicture('sun')}</span>
                 <p>No lessons or quest events on this day.</p>
            </div>`
         : '';
@@ -214,7 +204,7 @@ function renderMobileCalendarDay(customLogs = null) {
            </section>`
         : '';
 
-    paintAlmanac({ year: calendarCurrentDate.getFullYear(), month: calendarCurrentDate.getMonth(), today, phone: true });
+    paintAlmanac({ year: calendarCurrentDate.getFullYear(), month: calendarCurrentDate.getMonth(), today });
     wireRaidClicks();
     const raidBanner = raidDayBannerHtml(calendarCurrentDate);
     dayRoot.innerHTML = `
@@ -274,7 +264,7 @@ function renderQuestEventRibbon(e) {
         : '';
     return `
         <div class="qc-ribbon qc-ribbon--${theme}" title="${title}">
-            <span class="qc-ribbon__glyph" aria-hidden="true">${escapeHtml(splitEventIcon(e.icon))}</span>
+            <span class="qc-ribbon__glyph" aria-hidden="true">${dayCharmHtml(splitEventIcon(e.icon))}</span>
             <span class="qc-ribbon__title">${title}</span>
             ${status}
             <button type="button" class="qc-ribbon__delete delete-event-btn" data-id="${escapeHtml(e.id)}" data-name="${title}" aria-label="Delete ${title}">
@@ -294,7 +284,7 @@ function renderLessonChip(c) {
         ? ' qc-lesson__test--pending'
         : (testState === 'logged' ? ' qc-lesson__test--logged' : '');
     const test = c.testAssignment
-        ? `<span class="qc-lesson__test${testBadgeClass}" title="Test: ${escapeHtml(testTitle)}${testSuffix}">📝</span>`
+        ? `<span class="qc-lesson__test${testBadgeClass}" title="Test: ${escapeHtml(testTitle)}${testSuffix}">${charmPicture('scroll')}</span>`
         : '';
     // A make-up carries a teal turn-arrow (ui/lessonChangeMarks.js has the same teal).
     const change = c.makeupFor
@@ -347,37 +337,6 @@ function holidayRunEdges(range, dateString) {
     return { inside: true, first: iso === range.start, last: iso === range.end };
 }
 
-// Tiny CSS-drawn decorations behind a holiday's stamp (shapes styled in styles/calendar_holidays.css).
-const HOLIDAY_ART = {
-    national: '<span class="qc-art__flag"><span></span></span><span class="qc-art__laurel"></span>',
-    remembrance: '<span class="qc-art__candle"><span></span></span>',
-    winter: '<span class="qc-art__flake" style="--x:14%;--d:0s"></span><span class="qc-art__flake" style="--x:48%;--d:1.4s"></span><span class="qc-art__flake" style="--x:80%;--d:2.6s"></span>',
-    spring: '<span class="qc-art__egg" style="--x:12%;--c:#ef4444"></span><span class="qc-art__egg" style="--x:80%;--c:#f59e0b"></span>',
-    kites: '<span class="qc-art__kite" style="--x:16%;--c:#f43f5e;--d:0s"></span><span class="qc-art__kite" style="--x:74%;--c:#0ea5e9;--d:1.2s"></span>',
-    flowers: '<span class="qc-art__bloom" style="--x:10%;--c:#f472b6"></span><span class="qc-art__bloom" style="--x:30%;--c:#facc15"></span><span class="qc-art__bloom" style="--x:72%;--c:#a78bfa"></span><span class="qc-art__bloom" style="--x:90%;--c:#fb7185"></span>',
-    dove: '<span class="qc-art__wave"></span>',
-    summer: '<span class="qc-art__sun"></span><span class="qc-art__wave"></span>',
-    local: '<span class="qc-art__bell"></span>',
-};
-
-// Celebration days with lessons: a few floating shapes behind the tile (calendar_holidays.css).
-const CELEBRATION_ART = {
-    bats: '<span class="qc-art__bat" style="--x:18%;--y:42%;--d:0s"></span><span class="qc-art__bat" style="--x:62%;--y:58%;--d:1.1s"></span>',
-    hearts: '<span class="qc-art__heart" style="--x:14%;--d:0s"></span><span class="qc-art__heart" style="--x:52%;--d:1.6s"></span><span class="qc-art__heart" style="--x:80%;--d:3s"></span>',
-    clovers: '<span class="qc-art__clover" style="--x:12%"></span><span class="qc-art__clover" style="--x:46%"></span>',
-    leaves: '<span class="qc-art__leaf" style="--x:16%;--d:0s"></span><span class="qc-art__leaf" style="--x:58%;--d:2s"></span>',
-    sparks: '<span class="qc-art__spark" style="--x:16%;--y:46%;--d:0s"></span><span class="qc-art__spark" style="--x:52%;--y:70%;--d:.9s"></span><span class="qc-art__spark" style="--x:82%;--y:40%;--d:1.8s"></span>',
-    confetti: '<span class="qc-art__bit" style="--x:12%;--c:#f472b6;--d:0s"></span><span class="qc-art__bit" style="--x:38%;--c:#facc15;--d:1.2s"></span><span class="qc-art__bit" style="--x:64%;--c:#38bdf8;--d:2.1s"></span><span class="qc-art__bit" style="--x:86%;--c:#34d399;--d:.6s"></span>',
-};
-
-function celebrationArtHtml(art) {
-    return CELEBRATION_ART[art] || CELEBRATION_ART.confetti;
-}
-
-function holidayArtHtml(theme) {
-    return HOLIDAY_ART[theme] || '';
-}
-
 /** The month's holidays and special days, as a strip of chips under the month title. */
 function renderMonthSpecials(items, raidMonth = null) {
     const host = document.getElementById('qc-month-specials');
@@ -410,21 +369,14 @@ function renderMonthSpecials(items, raidMonth = null) {
         return `<li class="qc-special-chip qc-special-chip--${escapeHtml(item.theme || 'break')}${item.closed ? ' qc-special-chip--closed' : ''}"${vars}>
             <button type="button" class="qc-special-chip__btn" data-special-day="${escapeHtml(range ? '' : (item.dateString || ''))}" aria-label="${escapeHtml(`${label}, ${longDate}: ${state}`)}">
                 ${dateBadge}
-                <span class="qc-special-chip__icon" aria-hidden="true">${escapeHtml(icon || '📅')}</span>
+                <span class="qc-special-chip__icon" aria-hidden="true">${dayCharmHtml(icon || '📅', { key: range ? '' : special?.key })}</span>
                 <span class="qc-special-chip__name">${escapeHtml(label)}</span>
                 ${item.closed ? '<span class="qc-special-chip__tag">No lessons</span>' : ''}
             </button>
-            <span class="qc-special-tip" role="tooltip">
-                <span class="qc-special-tip__icon" aria-hidden="true">${escapeHtml(icon || '📅')}</span>
-                <span class="qc-special-tip__body">
-                    <strong>${escapeHtml(label)}</strong>
-                    ${greek ? `<span class="qc-special-tip__greek" lang="el">${escapeHtml(greek)}</span>` : ''}
-                    <span class="qc-special-tip__when"><i class="fas fa-calendar-day" aria-hidden="true"></i> ${escapeHtml(longDate)}${spanDays > 1 ? ` · ${spanDays} days` : ''}</span>
-                    <span class="qc-special-tip__state${item.closed ? ' is-closed' : ''}">${item.closed ? '<i class="fas fa-umbrella-beach" aria-hidden="true"></i>' : '<i class="fas fa-school" aria-hidden="true"></i>'} ${escapeHtml(state)}</span>
-                    ${blurb ? `<span class="qc-special-tip__blurb">${escapeHtml(blurb)}</span>` : ''}
-                    ${range ? '' : '<span class="qc-special-tip__hint">Click to open the day</span>'}
-                </span>
-            </span>
+            ${dayTipHtml({
+                picture: dayCharmHtml(icon || '📅', { key: range ? '' : special?.key }), title: label, greek, blurb, state, closed: item.closed,
+                when: `${longDate}${spanDays > 1 ? ` · ${spanDays} days` : ''}`, hint: range ? '' : 'Press to open the day'
+            })}
         </li>`;
     });
     const raidChips = raidMonth ? raidChipsHtml(...raidMonth) : '';
@@ -473,7 +425,7 @@ const STAT_DAY = (day) => day.toLocaleDateString('en-GB', { weekday: 'short', da
 function statTipHtml(tone, title, lead, rows, empty) {
     const list = rows.length
         ? `<ul class="qc-tip__rows">${rows.slice(0, 6).map((r) => `
-            <li><span class="qc-tip__when">${escapeHtml(r.when || '')}</span><span class="qc-tip__what">${r.icon ? `<span aria-hidden="true">${escapeHtml(r.icon)}</span> ` : ''}${escapeHtml(r.what)}</span>${r.value != null ? `<b>${escapeHtml(String(r.value))}</b>` : ''}</li>`).join('')}</ul>
+            <li><span class="qc-tip__when">${escapeHtml(r.when || '')}</span><span class="qc-tip__what">${r.logo ? `<span aria-hidden="true">${classLogoHtml(r.logo)}</span> ` : r.icon ? `${dayCharmHtml(r.icon)} ` : ''}${escapeHtml(r.what)}</span>${r.value != null ? `<b>${escapeHtml(String(r.value))}</b>` : ''}</li>`).join('')}</ul>
             ${rows.length > 6 ? `<p class="qc-tip__more">and ${rows.length - 6} more</p>` : ''}`
         : `<p class="qc-tip__empty">${escapeHtml(empty)}</p>`;
     return `<span class="qc-tip qc-tip--${tone}" role="tooltip"><strong class="qc-tip__title">${escapeHtml(title)}</strong><span class="qc-tip__lead">${escapeHtml(lead)}</span>${list}</span>`;
@@ -494,38 +446,38 @@ function renderMonthStats({ stars, events, schoolDays, tests, daysOff = 0, detai
     const classLogo = (id) => classes.get(id)?.logo || '📚';
 
     const starRows = Object.entries(detail.starsByClass || {}).sort((a, b) => b[1] - a[1])
-        .map(([id, n]) => ({ icon: classLogo(id), what: className(id), value: formatStarCount(n) }));
+        .map(([id, n]) => ({ logo: classLogo(id), what: className(id), value: formatStarCount(n) }));
     const best = detail.bestStarDay;
     const lessonRows = Object.entries(detail.lessonsByClass || {}).sort((a, b) => b[1] - a[1])
-        .map(([id, n]) => ({ icon: classLogo(id), what: className(id), value: `${n} ${n === 1 ? 'lesson' : 'lessons'}` }));
+        .map(([id, n]) => ({ logo: classLogo(id), what: className(id), value: `${n} ${n === 1 ? 'lesson' : 'lessons'}` }));
 
     host.innerHTML = [
         starsState ? `
         <span class="qc-stat qc-stat--stars is-${starsState}" tabindex="0" aria-label="${starsState === 'waiting' ? 'The stars are on their way' : 'The stars could not be loaded'}">
             ${starsState === 'waiting'
         ? '<span class="qa-twinkle" aria-hidden="true"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></span>'
-        : '<span class="qc-stat__icon" aria-hidden="true"><i class="fas fa-star"></i></span><span class="qc-stat__value">?</span>'}
+        : '<span class="qc-stat__icon" aria-hidden="true"><i class="dc dc--star"></i></span><span class="qc-stat__value">?</span>'}
             <span class="qc-stat__label">stars</span>
-        </span>` : pill('stars', '<i class="fas fa-star"></i>', formatStarCount(stars), stars === 1 ? 'star' : 'stars',
+        </span>` : pill('stars', charmPicture('star'), formatStarCount(stars), stars === 1 ? 'star' : 'stars',
             statTipHtml('stars', `${formatStarCount(stars)} ${stars === 1 ? 'star' : 'stars'} in ${monthLabel}`,
                 best ? `Brightest day: ${STAT_DAY(best.day)} with ${formatStarCount(best.stars)} ★` : 'Stars awarded to every class, all teachers together.',
                 starRows, 'No stars awarded yet. The first one is waiting!')),
-        pill('events', '<i class="fas fa-wand-magic-sparkles"></i>', events, events === 1 ? 'event' : 'events',
+        pill('events', charmPicture('wand'), events, events === 1 ? 'event' : 'events',
             statTipHtml('events', `${events} quest ${events === 1 ? 'event' : 'events'}`, 'Special quest days planned on lesson days.',
                 (detail.events || []).map((e) => ({ when: STAT_DAY(e.day), what: e.title, icon: String(e.icon || '').split(' ')[0] })),
                 'Nothing planned yet. Open a day to add a quest event.')),
-        pill('days', '<i class="fas fa-school"></i>', schoolDays, schoolDays === 1 ? 'lesson day' : 'lesson days',
+        pill('days', charmPicture('school'), schoolDays, schoolDays === 1 ? 'lesson day' : 'lesson days',
             statTipHtml('days', `${schoolDays} lesson ${schoolDays === 1 ? 'day' : 'days'}`, `Days when at least one of your classes meets. ${detail.lessonTotal || 0} lessons in all.`,
                 lessonRows, 'None of your classes meet this month.')),
-        tests ? pill('tests', '📝', tests, tests === 1 ? 'test' : 'tests',
+        tests ? pill('tests', charmPicture('scroll'), tests, tests === 1 ? 'test' : 'tests',
             statTipHtml('tests', `${tests} ${tests === 1 ? 'test' : 'tests'}`, 'Tests set or written for your classes this month.',
                 (detail.tests || []).map((t) => ({
                     when: STAT_DAY(t.day),
-                    icon: classLogo(t.classId),
+                    logo: classLogo(t.classId),
                     what: t.title ? `${className(t.classId)} · ${t.title}` : className(t.classId),
                     value: t.state === 'pending' ? 'pending' : (t.state === 'logged' ? 'logged' : null)
                 })), '')) : '',
-        daysOff ? pill('off', '<i class="fas fa-umbrella-beach"></i>', daysOff, daysOff === 1 ? 'day off' : 'days off',
+        daysOff ? pill('off', charmPicture('parasol'), daysOff, daysOff === 1 ? 'day off' : 'days off',
             statTipHtml('off', `${daysOff} ${daysOff === 1 ? 'weekday' : 'weekdays'} off`, 'School days with no lessons: holidays and breaks. Weekends are not counted.',
                 (detail.daysOff || []).map((d) => ({ when: d.when, icon: d.icon, what: d.label })), '')) : '',
     ].join('');
@@ -681,7 +633,7 @@ export function renderCalendarTab(customLogs = null, { starsState = '', quick = 
             <span class="qc-day__num">${i}</span>
             ${agenda.isToday ? '<span class="qc-day__today-tag">Today</span>' : ''}`;
         const starBadge = agenda.starTotal > 0
-            ? `<span class="calendar-star-count qc-day__stars" title="${formatStarCount(agenda.starTotal)} stars awarded"><i class="fas fa-star" aria-hidden="true"></i>${formatStarCount(agenda.starTotal)}</span>`
+            ? `<span class="calendar-star-count qc-day__stars" title="${formatStarCount(agenda.starTotal)} stars awarded">${charmPicture('star')}${formatStarCount(agenda.starTotal)}</span>`
             : '';
         stats.stars += agenda.starTotal;
         Object.entries(agenda.starsByClass || {}).forEach(([id, n]) => { detail.starsByClass[id] = (detail.starsByClass[id] || 0) + n; });
@@ -695,7 +647,7 @@ export function renderCalendarTab(customLogs = null, { starsState = '', quick = 
             const subName = special?.nameEl && special.nameEl !== special.name ? special.nameEl : '';
             // Inside a long break only its first day and the named feasts carry the full stamp.
             const quiet = edge.inside && !(special && special.key && special.key !== agenda.holiday?.key) && !edge.first;
-            const runNote = edge.inside && special?.closureName && special.closureName !== agenda.holidayLabel ? special.closureName : '';
+            const runNote = edge.first && special?.closureName && special.closureName !== agenda.holidayLabel ? special.closureName : '';
             dayCell.className = [
                 'calendar-day-cell calendar-holiday-cell qc-day qc-day--holiday',
                 `qc-day--hol-${legacyKey}`,
@@ -711,14 +663,13 @@ export function renderCalendarTab(customLogs = null, { starsState = '', quick = 
             dayCell.setAttribute('aria-label', `${longDate}: ${agenda.holidayLabel}${special?.also ? ` and ${special.also.name}` : ''}${runNote ? ` (${runNote})` : ''}. No lessons. ${opensPlanner ? 'Open planner' : 'Open quest log'}`);
             if (special?.blurb) dayCell.title = `${agenda.holidayLabel}${subName ? ` · ${subName}` : ''}\n${special.blurb}${special.also ? `\n\n${special.also.icon} ${special.also.name}${special.also.blurb ? `: ${special.also.blurb}` : ''}` : ''}`;
             dayCell.innerHTML = `
-                <span class="qc-day__art qc-art--${themeKey}" aria-hidden="true">${holidayArtHtml(themeKey)}</span>
                 <div class="qc-day__head">${dayNumber}${starBadge}</div>
                 ${raidRibbonHtml(raidDay)}
                 <div class="qc-day__stamp">
-                    <span class="qc-day__stamp-icon" aria-hidden="true">${escapeHtml(agenda.holidayIcon || '📅')}</span>
+                    <span class="qc-day__stamp-icon" aria-hidden="true">${quiet ? quietCharmHtml(themeKey, i, agenda.holidayIcon || '📅') : dayCharmHtml(agenda.holidayIcon || '📅', { key: special?.key })}</span>
                     <span class="qc-day__stamp-label">${escapeHtml(agenda.holidayLabel || 'No School')}</span>
                     ${subName && !quiet ? `<span class="qc-day__stamp-sub" lang="el">${escapeHtml(subName)}</span>` : ''}
-                    ${special?.also ? `<span class="qc-day__stamp-also"><span aria-hidden="true">${escapeHtml(special.also.icon)}</span> & ${escapeHtml(special.also.name)}</span>` : ''}
+                    ${special?.also ? `<span class="qc-day__stamp-also">${dayCharmHtml(special.also.icon, { key: special.also.key })} & ${escapeHtml(special.also.name)}</span>` : ''}
                     ${runNote && !quiet ? `<span class="qc-day__stamp-run">${escapeHtml(runNote)}</span>` : ''}
                 </div>
                 ${agenda.classes.length ? `<span class="qc-day__makeup" title="Extra lessons on this holiday">${agenda.classes.map(c => classLogoHtml(c.logo || '🏫')).join('')} extra lesson${agenda.classes.length === 1 ? '' : 's'}</span>` : ''}`;
@@ -798,18 +749,21 @@ export function renderCalendarTab(customLogs = null, { starsState = '', quick = 
         }
         const specialRibbon = special
             ? `<div class="qc-day__special qc-special--${escapeHtml(special.theme)}" title="${escapeHtml(`${special.name}${special.nameEl && special.nameEl !== special.name ? ` · ${special.nameEl}` : ''}${special.blurb ? `\n${special.blurb}` : ''}`)}">
-                    <span aria-hidden="true">${escapeHtml(special.icon)}</span><span class="qc-day__special-name">${escapeHtml(special.name)}</span>${special.kind === 'closure' || special.kind === 'local' ? '<span class="qc-day__special-open">open</span>' : ''}
+                    ${dayCharmHtml(special.icon, { key: special.key })}<span class="qc-day__special-name">${escapeHtml(special.name)}</span>${special.kind === 'closure' || special.kind === 'local' ? '<span class="qc-day__special-open">open</span>' : ''}
                </div>`
             : '';
         const edgeTag = agenda.breakEdge && !isWeekend
             ? `<div class="qc-day__edge qc-day__edge--${agenda.breakEdge.edge}" title="${escapeHtml(agenda.breakEdge.edge === 'last-before' ? `Last school day before ${agenda.breakEdge.range.name || 'the break'}` : `Back from ${agenda.breakEdge.range.name || 'the break'}`)}">
-                    <span aria-hidden="true">${agenda.breakEdge.edge === 'last-before' ? '🎒' : '🔔'}</span><span>${agenda.breakEdge.edge === 'last-before' ? 'Last day before the break' : 'Back to school!'}</span>
+                    ${charmPicture(agenda.breakEdge.edge === 'last-before' ? 'satchel' : 'bell')}<span>${agenda.breakEdge.edge === 'last-before' ? 'Last day before the break' : 'Back to school!'}</span>
                </div>`
             : '';
         if (special) dayCell.setAttribute('aria-label', `${dayCell.getAttribute('aria-label')} ${special.name}.`);
 
-        const celebrationArt = special?.colors
-            ? `<span class="qc-day__art qc-art--${escapeHtml(special.art || 'confetti')}" aria-hidden="true">${celebrationArtHtml(special.art)}<span class="qc-day__watermark">${escapeHtml(special.icon)}</span></span>`
+        // A day with room to spare shows its picture large, standing in the corner of the tile.
+        const roomy = agenda.classes.length + (agenda.cancelledLessons || []).length + events.length <= 1;
+        if (special && roomy) dayCell.classList.add('qc-day--pictured');
+        const celebrationArt = special && roomy
+            ? `<span class="qc-day__figure" aria-hidden="true">${dayCharmHtml(special.icon, { key: special.key })}</span>`
             : '';
         dayCell.innerHTML = `
             ${celebrationArt}

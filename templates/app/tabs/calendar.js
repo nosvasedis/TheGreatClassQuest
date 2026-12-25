@@ -1,6 +1,7 @@
 // templates/app/tabs/calendar.js
 // Quest Calendar: a living almanac. The month's picture on top, its ring-bound page below.
 import { questHeaderHtml } from '../../../ui/tabs/questHeader.mjs';
+import { charmPicture } from '../../../ui/dayCharms.mjs';
 import { ALMANAC_CREST } from '../../../features/calendarScene.mjs';
 
 const header = questHeaderHtml({
@@ -15,7 +16,7 @@ const header = questHeaderHtml({
     who: `<button id="calendar-today-btn" type="button" class="qh__pick qa-today hidden"><span class="qh__league" aria-hidden="true"><i class="fas fa-rotate-left"></i></span><span>Back to today</span></button>`
 });
 
-const key = (mark, label) => `<li><span class="qa-key qa-key--${mark}" aria-hidden="true">${{ stars: '<i class="fas fa-star"></i>', test: '📝', raid: '<i class="fas fa-shield-halved"></i>', special: '🎃' }[mark] || ''}</span>${label}</li>`;
+const key = (mark, label) => `<li><span class="qa-key qa-key--${mark}" aria-hidden="true">${{ stars: charmPicture('star'), event: charmPicture('wand'), test: charmPicture('scroll'), raid: charmPicture('swords'), off: charmPicture('parasol'), special: charmPicture('pumpkin') }[mark] || ''}</span>${label}</li>`;
 
 export const calendarTabHTML = `
             <div id="calendar-tab" class="app-tab hidden">

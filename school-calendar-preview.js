@@ -1,6 +1,7 @@
 // School calendar preview: the real Quest Calendar, Home rest scenes, Planner glance and School
 // Office panel with sample classes, no Firebase.
 // /school-calendar-preview.html?view=calendar|scenes|weekends|office|breaks[&month=2026-10][&mobile=1][&city=Thessaloniki]
+import './styles/quest_header.css';
 import * as state from './state.js';
 import { calendarTabHTML } from './templates/app/tabs/calendar.js';
 import { renderCalendarTab } from './ui/tabs/selectors.js';

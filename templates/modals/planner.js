@@ -1,6 +1,8 @@
 // templates/modals/planner.js
 // Day planner modal
 
+import { charmPicture } from '../../ui/dayCharms.mjs';
+
 export const plannerModalHTML = `
     <div id="day-planner-modal"
         class="fixed inset-0 bg-slate-950/60 z-[70] flex items-center justify-center p-4 hidden">
@@ -116,12 +118,12 @@ export const plannerModalHTML = `
                             </header>
                             <div class="quest-event-type-grid quest-event-type-grid--standard" role="listbox" aria-label="Standard events">
                                 <button type="button" class="quest-event-type-card quest-event-type-card--star" data-quest-type="2x Star Day" aria-pressed="false">
-                                    <span class="quest-event-type-card__glyph" aria-hidden="true">⭐×2</span>
+                                    <span class="quest-event-type-card__glyph" aria-hidden="true">${charmPicture('star')}<b>×2</b></span>
                                     <span class="quest-event-type-card__name">2x Star Day</span>
                                     <span class="quest-event-type-card__hint">Every positive award is doubled</span>
                                 </button>
                                 <button type="button" class="quest-event-type-card quest-event-type-card--reason" data-quest-type="Reason Bonus Day" aria-pressed="false">
-                                    <span class="quest-event-type-card__glyph" aria-hidden="true">🎯</span>
+                                    <span class="quest-event-type-card__glyph" aria-hidden="true">${charmPicture('target')}</span>
                                     <span class="quest-event-type-card__name">Reason Bonus Day</span>
                                     <span class="quest-event-type-card__hint">+1 star for one Award Stars virtue</span>
                                 </button>
@@ -135,27 +137,27 @@ export const plannerModalHTML = `
                             </header>
                             <div class="quest-event-type-grid quest-event-type-grid--quests" role="listbox" aria-label="Special Quests">
                                 <button type="button" class="quest-event-type-card quest-event-type-card--vault" data-quest-type="Vocabulary Vault" aria-pressed="false">
-                                    <span class="quest-event-type-card__glyph" aria-hidden="true">💎</span>
+                                    <span class="quest-event-type-card__glyph" aria-hidden="true">${charmPicture('key')}</span>
                                     <span class="quest-event-type-card__name">Vocabulary Vault</span>
                                     <span class="quest-event-type-card__hint">Count valid word uses</span>
                                 </button>
                                 <button type="button" class="quest-event-type-card quest-event-type-card--grammar" data-quest-type="Grammar Guardians" aria-pressed="false">
-                                    <span class="quest-event-type-card__glyph" aria-hidden="true">🛡️</span>
+                                    <span class="quest-event-type-card__glyph" aria-hidden="true">${charmPicture('shield')}</span>
                                     <span class="quest-event-type-card__name">Grammar Guardians</span>
                                     <span class="quest-event-type-card__hint">Rescue sentences</span>
                                 </button>
                                 <button type="button" class="quest-event-type-card quest-event-type-card--chain" data-quest-type="The Unbroken Chain" aria-pressed="false">
-                                    <span class="quest-event-type-card__glyph" aria-hidden="true">🔗</span>
+                                    <span class="quest-event-type-card__glyph" aria-hidden="true">${charmPicture('chain')}</span>
                                     <span class="quest-event-type-card__name">The Unbroken Chain</span>
                                     <span class="quest-event-type-card__hint">Keep a spoken chain going</span>
                                 </button>
                                 <button type="button" class="quest-event-type-card quest-event-type-card--scribe" data-quest-type="The Scribe's Sketch" aria-pressed="false">
-                                    <span class="quest-event-type-card__glyph" aria-hidden="true">✏️</span>
+                                    <span class="quest-event-type-card__glyph" aria-hidden="true">${charmPicture('pencil')}</span>
                                     <span class="quest-event-type-card__name">The Scribe's Sketch</span>
                                     <span class="quest-event-type-card__hint">Listen and draw</span>
                                 </button>
                                 <button type="button" class="quest-event-type-card quest-event-type-card--saga" data-quest-type="Five-Sentence Saga" aria-pressed="false">
-                                    <span class="quest-event-type-card__glyph" aria-hidden="true">📜</span>
+                                    <span class="quest-event-type-card__glyph" aria-hidden="true">${charmPicture('scroll')}</span>
                                     <span class="quest-event-type-card__name">Five-Sentence Saga</span>
                                     <span class="quest-event-type-card__hint">Five given sentences</span>
                                 </button>
@@ -169,7 +171,7 @@ export const plannerModalHTML = `
                             <div id="quest-event-class-chips" class="quest-event-class-chips"></div>
                             <div id="quest-event-all-classes" class="quest-event-class-chips hidden">
                                 <span class="quest-event-class-chip quest-event-class-chip--selected quest-event-class-chip--locked" role="note">
-                                    <span class="quest-event-class-chip__logo" aria-hidden="true">🏫</span>
+                                    <span class="quest-event-class-chip__logo" aria-hidden="true">${charmPicture('school')}</span>
                                     <span>All classes</span>
                                 </span>
                             </div>

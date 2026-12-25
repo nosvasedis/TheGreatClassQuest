@@ -52,6 +52,7 @@ import {
     whatTheyAreDoing
 } from './wallpaperAtlas.mjs';
 import { powerIconHtml } from './powerIcons.mjs';
+import { charmPicture } from './dayCharms.mjs';
 
 /** Cards that read the class's own awards, roster and timetable. */
 const CLASS_ATLAS = [
@@ -306,7 +307,7 @@ function heroBirthdaysMonth(classId, now = new Date()) {
     if (!rows.length) return null;
     const today = now.getDate();
     return {
-        sigil: '🎂',
+        sigil: charmPicture('cake'),
         title: `${monthName(now)} birthdays`,
         html: `<div class="sc-list">
                 ${rows.slice(0, 5).map((row) => `<div class="sc-list__row ${row.day === today ? 'is-now' : row.day < today ? 'is-done' : ''}">
@@ -526,7 +527,7 @@ function timeWeekendCountdown(now = new Date()) {
     if (!left) return null;
     const friday = now.getDay() === 5;
     return {
-        sigil: '🎈',
+        sigil: charmPicture('balloon'),
         title: friday ? 'It’s Friday!' : 'Weekend watch',
         html: `<p class="sc-big sc-big--xl">${left.sleeps}</p>
             <p class="sc-sub">${left.sleeps === 1 ? 'sleep' : 'sleeps'} until the weekend</p>

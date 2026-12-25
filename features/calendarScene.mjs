@@ -1,52 +1,28 @@
 /**
- * The Quest Calendar's picture: one drawn landscape for each month of the year, like the
- * picture on a wall calendar. The land takes its colours from the Quest World's own month
- * looks (features/questWorld/monthLook.mjs), so the two agree about the season.
- * Pure strings: no state, no DOM. Drawn by ui/tabs/calendarAlmanac.js.
+ * The Quest Calendar's picture: Home's painted land in each month of the year, like the picture on a
+ * wall calendar. The land is cut from Home's own art (tools/home-art/almanac.py, assets/almanac); the
+ * sky, its sun or moon and the mill's sails are drawn here, so only a small strip has to load.
+ * Pure strings: no state, no DOM. Drawn by ui/tabs/calendarAlmanac.js and ui/daySceneHeader.js.
  */
 import { MONTH_LOOKS, monthLookFor } from './questWorld/monthLook.mjs';
 
-const INK = '#4a3228';
-
-// Multi-stop atmospheric skies: [zenith, mid-sky, horizon haze].
+/** Skies from the zenith to the horizon's haze. */
 const SKY = {
-    autumn: ['#e58e49', '#f6b874', '#ffebc8'],
-    winter: ['#5a96dc', '#8fc0f0', '#eaf4ff'],
-    spring: ['#55b1ec', '#90d4fa', '#ecfaff'],
-    summer: ['#259be2', '#64c6f5', '#dcf7ff'],
+    autumn: ['#5fa6dc', '#a8d0ec', '#ffe9c9'],
+    winter: ['#5a96dc', '#9cc8f0', '#eef6ff'],
+    spring: ['#55b1ec', '#97d6f8', '#f0fbff'],
+    summer: ['#259be2', '#74cbf5', '#e6f9ff'],
 };
 const SKY_OF = {
-    november: ['#7d94b2', '#aebccf', '#f9ead4'],
-    december: ['#31519c', '#5e82c4', '#dceafa'],
-    february: ['#7da6e6', '#b8ccf2', '#ffe9f1'],
+    october: ['#e08a4c', '#f8bd7e', '#fff0d2'],
+    november: ['#7d94b2', '#b4c2d4', '#fbeedd'],
+    december: ['#3f6cbc', '#86aee2', '#f4f4ff'],
+    february: ['#7da6e6', '#bdd0f4', '#ffeef4'],
 };
-const NIGHT = ['#161f54', '#2c3679', '#d88874'];
+const NIGHT = ['#111a4a', '#29357c', '#6a6bb0'];
 
-// Soft elliptical ground contact shadow under every tree and prop.
-const shadow = (cx, cy, rx, ry = 5) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#223228" opacity=".17"/>`;
-
-// Soft wispy cloud puffs (un-ID'd layered shapes).
-const cloud = (x, y, s, fill = '#fff', op = '.52') =>
-    `<g transform="translate(${x} ${y}) scale(${s})" fill="${fill}" opacity="${op}"><path d="M-42 6a14 14 0 0 1 6-26 18 18 0 0 1 30-10 20 20 0 0 1 34 8 13 13 0 0 1 12 28z"/><path d="M-30-6a14 14 0 0 1 20-16 17 17 0 0 1 28 2 11 11 0 0 1 10 14z" fill="#fff" opacity=".32"/></g>`;
-
-const tree = (x, y, s, fill) => `<g transform="translate(${x} ${y}) scale(${s})">${shadow(2, 1, 28, 5.5)}<path d="M-5 0v-28H5V0z" fill="#7a4926"/><path d="M-5 0v-28h3V0z" fill="#9c653b" opacity=".5"/><path d="M0 0v-28h5V0z" fill="#4f2c14" opacity=".34"/><path d="M0-86c22 0 30 16 27 27 12 5 11 30-9 32h-38c-19-3-20-27-8-32-3-12 6-27 28-27z" fill="${fill}"/><path d="M-19-27c24 5 46-4 49-26 8 12 4 28-12 31h-34c-10-1-16-6-17-12 4 4 8 6 14 7z" fill="#172d1f" opacity=".18"/><path d="M-2-82c-16 2-22 14-20 24-9 4-10 20 1 26 2-12 10-20 20-28 4-9 3-17-1-22z" fill="#fff" opacity=".2"/><path d="M-14-72c6-6 16-8 24-4-8-2-16 1-21 8-2 2-5 0-3-4z" fill="#fff8dc" opacity=".28"/></g>`;
-
-const fir = (x, y, s, fill, snow) => `<g transform="translate(${x} ${y}) scale(${s})">${shadow(2, 1, 26, 5)}<path d="M-5 0v-15H5V0z" fill="#784826"/><path d="M0 0v-15h5V0z" fill="#4c2b14" opacity=".32"/><path d="M0-92-22-56h9l-20 26h12l-16 20h74L21-30h12L13-56h9z" fill="${fill}"/><path d="M0-92-12-72l8 4 4-6zM-10-56-24-36l9 3 9-7zM-18-30-32-12l12 2 10-8z" fill="#fff" opacity=".12"/><path d="M0-92 13-56H0zM0-56 21-30H0zM0-30 37-10H0z" fill="#0d251d" opacity=".2"/>${snow ? '<path d="M0-92-14-69l8 5 6-4 7 5 7-6zM-18-56-10-46l10-3 10 4 9-9-11 2-8-6-7 5z" fill="#f9fcff"/><path d="M0-92 14-69l-7 6-7-5zM0-49l10 4 9-9-11 2z" fill="#b7cde8" opacity=".52"/>' : ''}</g>`;
-
-/** What stands in the foreground: the month's own things, at the left and right of the picture. */
-const PROPS = {
-    september: `<g transform="translate(210 132)">${shadow(2, 1, 38, 6)}<path d="M-34 0c-6-30 12-46 34-46S40-30 34 0z" fill="#e6b342"/><path d="M8-45c22 2 32 18 26 45H4c8-16 10-32 4-45z" fill="#a87018" opacity=".22"/><path d="M-28-8c-4-20 8-32 24-34" fill="none" stroke="#fff6d4" stroke-width="4" stroke-linecap="round" opacity=".52"/><path d="M-37-18c20 8 54 8 74 0M-34-8c20 6 48 6 68 0" fill="none" stroke="#a67424" stroke-width="2" opacity=".72"/></g><g transform="translate(1015 134)">${shadow(2, 1, 52, 6.5)}<path d="M-46 0v-46h92V0z" fill="#c84e42"/><path d="M8 0v-46h38V0z" fill="#7c2824" opacity=".24"/><path d="M-46-46h92v5H-46z" fill="#6b2121" opacity=".28"/><path d="M-54-44 0-80l54 36z" fill="#84323b"/><path d="M0-80l54 36H0z" fill="#531e25" opacity=".28"/><path d="M-48-44 0-76 48-44" fill="none" stroke="#e4a498" stroke-width="2" opacity=".35"/><path d="M-8-76v-12H8v12" fill="#9c4239"/><path d="M-11-88h22v4H-11z" fill="#6b2824"/><path d="M-12 0v-27h24V0z" fill="#6b3426"/><path d="M-9 0v-24h18V0z" fill="#ffe6a3"/><path d="M-9-24h18v7H-9z" fill="#f0b64a" opacity=".45"/><path d="M-34-31h14v13h-14zM20-31h14v13H20z" fill="#ffe9ad"/><path d="M-27-31v13M-34-24.5h14M27-31v13M20-24.5h14" stroke="#8a4430" stroke-width="1.2" opacity=".6"/></g>`,
-    october: `<g transform="translate(205 134)">${shadow(2, 2, 34, 6)}<ellipse cx="0" cy="-20" rx="31" ry="22" fill="#e06f1d"/><ellipse cx="-10" cy="-20" rx="19" ry="21" fill="#ef862c"/><ellipse cx="14" cy="-20" rx="17" ry="20" fill="#be5312" opacity=".32"/><ellipse cx="-2" cy="-20" rx="13" ry="22" fill="#ffa348"/><path d="M-14-31c-4 6-4 14 0 21" fill="none" stroke="#ffe0a3" stroke-width="3" stroke-linecap="round" opacity=".52"/><path d="M-2-41c0-8 4-12 10-13" fill="none" stroke="#5c6e2c" stroke-width="5" stroke-linecap="round"/><path d="M-1-42c-5-4-9-2-11 2" fill="none" stroke="#768d38" stroke-width="2" stroke-linecap="round"/></g><g transform="translate(262 137)">${shadow(1, 2, 22, 4.5)}<ellipse cx="0" cy="-13" rx="21" ry="15" fill="#e06f1d"/><ellipse cx="9" cy="-13" rx="11" ry="14" fill="#b84e10" opacity=".28"/><ellipse cx="-2" cy="-13" rx="8" ry="15" fill="#ffa348"/><path d="M-9-20c-3 4-3 10 0 14" fill="none" stroke="#ffe0a3" stroke-width="2.2" stroke-linecap="round" opacity=".48"/><path d="M0-28v-8" fill="none" stroke="#5c6e2c" stroke-width="4" stroke-linecap="round"/></g><g transform="translate(1010 134)">${shadow(2, 2, 30, 5.5)}<ellipse cx="0" cy="-18" rx="28" ry="20" fill="#e8822a"/><ellipse cx="12" cy="-18" rx="15" ry="19" fill="#bd5814" opacity=".28"/><ellipse cx="-2" cy="-18" rx="11" ry="20" fill="#ffb360"/><path d="M-12-28c-3 6-3 12 0 18" fill="none" stroke="#ffe8ba" stroke-width="2.6" stroke-linecap="round" opacity=".52"/><path d="M0-37v-9" fill="none" stroke="#5c6e2c" stroke-width="4.5" stroke-linecap="round"/></g>`,
-    november: `<g transform="translate(220 132)">${shadow(0, 1, 30, 5)}<path d="M0 0v-52" fill="none" stroke="#5c3620" stroke-width="3.6" stroke-linecap="round"/><path d="M0-52v-8" stroke="#c89438" stroke-width="2.6" stroke-linecap="round"/><path d="M-44-50C-40-84 40-84 44-50c-9-7-20-7-29 0-9-7-21-7-30 0-9-7-20-7-29 0z" fill="#c93f4f"/><path d="M2-76c24 2 39 13 42 26-9-7-20-7-29 0-5-12-8-21-13-26z" fill="#7d1f2d" opacity=".26"/><path d="M-14-75c-4 8-5 17-1 25M14-75c4 8 5 17 1 25" fill="none" stroke="#7d1f2d" stroke-width="1.3" opacity=".35"/><path d="M-36-56c6-18 28-24 38-20" fill="none" stroke="#ffc4cc" stroke-width="3.2" stroke-linecap="round" opacity=".5"/></g><g transform="translate(1000 134)">${shadow(2, 1, 32, 5.5)}<path d="M-30 0c-3-24 10-34 30-34S33-24 30 0z" fill="#bd6d28"/><path d="M8-33c17 3 25 14 22 33H4c8-12 9-24 4-33z" fill="#783e12" opacity=".25"/><path d="M-22-10c-2-14 6-22 18-22" fill="none" stroke="#f5cb8c" stroke-width="3" stroke-linecap="round" opacity=".45"/><path d="M-8-22 2-14 12-26" fill="none" stroke="#6e3a16" stroke-width="2" opacity=".6"/></g>`,
-    december: `<g transform="translate(225 136)">${shadow(2, 1, 46, 6.5)}<path d="M-6 0v-14H6V0z" fill="#7b4b28"/><path d="M0 0v-14h6V0z" fill="#4f2c14" opacity=".3"/><path d="M0-106-26-68h10l-24 28h14L-44-12h88L26-40h14L16-68h10z" fill="#1f7a55"/><path d="M0-106 16-68H0zM0-68 26-40H0zM0-40 44-12H0z" fill="#0d3b28" opacity=".24"/><path d="M-16-66q16 9 32-2M-28-38q28 11 56-3" fill="none" stroke="#ffd86e" stroke-width="2.2" stroke-linecap="round" opacity=".8"/><g><circle cx="-10" cy="-58" r="5.2" fill="#f5c038"/><circle cx="-11.5" cy="-59.5" r="1.8" fill="#fff8d6"/><circle cx="12" cy="-42" r="5.2" fill="#f04a62"/><circle cx="10.5" cy="-43.5" r="1.8" fill="#ffd8de"/><circle cx="-18" cy="-26" r="5.2" fill="#5abaf5"/><circle cx="-19.5" cy="-27.5" r="1.8" fill="#e6f6ff"/><circle cx="18" cy="-20" r="5.2" fill="#f5c038"/><circle cx="16.5" cy="-21.5" r="1.8" fill="#fff8d6"/></g><circle cx="0" cy="-106" r="18" fill="#ffe98a" opacity=".28"/><path d="m0-122 5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#ffd44f"/><path d="m0-122 5 11 12 1-17 0z" fill="#fff6cc" opacity=".6"/></g><g transform="translate(1010 136)">${shadow(2, 1, 36, 5.5)}<path d="M-28 0v-30h56V0z" fill="#d83c52"/><path d="M8 0v-30h20V0z" fill="#8f1c30" opacity=".26"/><path d="M-28-28h56v5h-56z" fill="#7a1829" opacity=".26"/><path d="M-34-28h68v-13h-68z" fill="#ef5a6f"/><path d="M-34-41h68v3h-68z" fill="#ff96a6" opacity=".55"/><path d="M-6 0v-41H6V0z" fill="#ffd44f"/><path d="M0 0v-41h6V0z" fill="#d4961a" opacity=".32"/><path d="M0-42c-20-20-28 2 0 0 28 2 20-20 0 0z" fill="#ffd44f"/><path d="M-10-46c-6-4-9 0-4 3" fill="none" stroke="#fff7d4" stroke-width="2" stroke-linecap="round" opacity=".75"/></g>`,
-    january: `<g transform="translate(225 136)">${shadow(2, 1, 30, 5.5)}<circle cx="0" cy="-22" r="24" fill="#edf4fc"/><path d="M12-40a24 24 0 0 1-24 38 24 24 0 0 0 24-38z" fill="#b8cce6" opacity=".62"/><circle cx="-7" cy="-30" r="7" fill="#fff" opacity=".65"/><circle cx="0" cy="-58" r="18" fill="#f3f8fe"/><path d="M9-71a18 18 0 0 1-18 28 18 18 0 0 0 18-28z" fill="#b8cce6" opacity=".58"/><circle cx="-6" cy="-64" r="5.5" fill="#fff" opacity=".7"/><path d="M-15-72h30M-10-73v-18h20v18z" fill="#325296"/><path d="M-10-77h20v4h-20z" fill="#d83c52"/><path d="M0-73v-18h10v18z" fill="#1b3066" opacity=".28"/><path d="M-8-90h5v11h-5z" fill="#7da0de" opacity=".35"/><path d="M0-58l17 4-17 3z" fill="#ff8e33"/><path d="M0-55l17 1-17 3z" fill="#c95b12" opacity=".35"/><path d="M-17-43c10 6 24 6 34 0" fill="none" stroke="#d83c52" stroke-width="6.5" stroke-linecap="round"/><path d="M10-40l4 16" fill="none" stroke="#b82438" stroke-width="5.5" stroke-linecap="round"/><g fill="${INK}"><circle cx="-6" cy="-63" r="2.500"/><circle cx="6" cy="-63" r="2.500"/><circle cx="0" cy="-28" r="2.500"/><circle cx="0" cy="-18" r="2.500"/></g><g fill="#fff" opacity=".7"><circle cx="-6.8" cy="-63.8" r=".9"/><circle cx="5.2" cy="-63.8" r=".9"/></g></g><g transform="translate(1010 134)">${shadow(0, -4, 46, 5)}<path d="M-44-10h82c8 0 10-10 4-14M-30-10v-16M20-10v-16M-40-28h72" fill="none" stroke="#7a4b28" stroke-width="5.5" stroke-linecap="round"/><path d="M-40-29h72" fill="none" stroke="#b87d48" stroke-width="2" stroke-linecap="round" opacity=".7"/></g>`,
-    february: `<g transform="translate(1012 134)">${shadow(0, 1, 20, 4.5)}<path d="M0 0c-3-22 2-34 0-52" fill="none" stroke="#3f8f45" stroke-width="4.5" stroke-linecap="round"/><path d="M-1-16c-14-3-18-11-16-16 10 1 16 8 16 16z" fill="#4f9f52"/><path d="M0-52c-26-30-46 4 0 34 46-30 26-64 0-34z" fill="#ef6288"/><path d="M0-52c26-30 46 4 0 34 10-14 14-26 0-34z" fill="#b82c56" opacity=".24"/><path d="M-14-56c-6-6-10 4-2 16" fill="none" stroke="#ffdce6" stroke-width="3.2" stroke-linecap="round" opacity=".68"/></g>`,
-    march: `<g transform="translate(236 84)">${shadow(10, 56, 22, 4)}<path d="M0-34 24-4 0 34-24-4z" fill="#ff6274"/><path d="M0-34 24-4H0z" fill="#ffd24e"/><path d="M0 34-24-4H0z" fill="#ff8f6b"/><path d="M0-34v68M-24-4h48" stroke="#fff7dc" stroke-width="1.5" opacity=".7"/><path d="M0 34c14 12-10 20 6 34 10 9-4 14 2 20" fill="none" stroke="#5c4230" stroke-opacity=".55" stroke-width="1.8"/><path d="M4 46l7-3-2 7zM-2 60l-7-2 3 6z" fill="#ffd24e"/></g><g transform="translate(1010 135)">${shadow(0, 1, 20, 4.5)}<path d="M0 0v-34M0-8c-16-4-20-14-20-20 14 0 20 10 20 20zM0-14c14-3 18-11 18-18-13 0-18 9-18 18z" fill="#58a94b"/><path d="M0-8c-12-4-17-12-19-18" fill="none" stroke="#9be082" stroke-width="1.6" opacity=".6"/><circle cx="0" cy="-42" r="14" fill="#ffd93b"/><circle cx="-4" cy="-45" r="7" fill="#fff2a8" opacity=".55"/><circle cx="0" cy="-42" r="6" fill="#f09a1e"/></g>`,
-    april: `<g transform="translate(215 137)">${shadow(0, 1, 52, 5.5)}${[-36, 0, 36].map((x, i) => `<path d="M${x} 0v-34" fill="none" stroke="#388545" stroke-width="4.5" stroke-linecap="round"/><path d="M${x} -12c-10-4-12-12-10-16 8 2 10 9 10 16z" fill="#4fa258"/><path d="M${x - 13}-54l8 9 5-12 5 12 8-9c3 20-3 29-13 29s-16-9-13-29z" fill="${['#ff6784', '#ffdb54', '#b580f0'][i]}"/><path d="M${x + 2}-53l5 8 6-8c2 16-2 24-11 26 2-8 2-17 0-26z" fill="#000" opacity=".11"/><path d="M${x - 9}-46c0 6 1 11 4 14" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/>`).join('')}</g><g transform="translate(1012 136)">${shadow(16, 1, 44, 5.5)}<ellipse cx="0" cy="-19" rx="17" ry="22" fill="#63bef7"/><ellipse cx="7" cy="-18" rx="9" ry="20" fill="#2e7cb8" opacity=".24"/><path d="m-16-20 8 7 8-7 8 7 8-7" fill="none" stroke="#fff" stroke-opacity=".88" stroke-width="2.2" stroke-linejoin="round"/><path d="M-8-33c-3 4-4 9-3 14" fill="none" stroke="#e8f7ff" stroke-width="2.6" stroke-linecap="round" opacity=".68"/><ellipse cx="34" cy="-15" rx="13" ry="17" fill="#ff8db0"/><ellipse cx="39" cy="-14" rx="7" ry="15" fill="#c44d75" opacity=".22"/><circle cx="29" cy="-14" r="2.2" fill="#fff6cc"/><circle cx="38" cy="-18" r="2" fill="#fff6cc"/><path d="M27-26c-2 3-3 7-2 10" fill="none" stroke="#ffeef4" stroke-width="2.2" stroke-linecap="round" opacity=".65"/></g>`,
-    may: `<g transform="translate(215 137)">${shadow(0, 1, 56, 5.5)}${[-38, 0, 36].map((x, i) => `<path d="M${x} 0c4-16-4-22 0-38" fill="none" stroke="#388545" stroke-width="4.5" stroke-linecap="round"/><circle cx="${x}" cy="${-46 + i * 3}" r="16" fill="#e8413a"/><path d="M${x + 4} ${-61 + i * 3}a16 16 0 0 1 0 30 16 16 0 0 0 0-30z" fill="#9c1e1d" opacity=".26"/><path d="M${x - 10} ${-52 + i * 3}a10 10 0 0 1 12-5" fill="none" stroke="#ffb8b0" stroke-width="2.5" stroke-linecap="round" opacity=".55"/><circle cx="${x}" cy="${-46 + i * 3}" r="5.2" fill="${INK}"/><circle cx="${x - 1.5}" cy="${-47.5 + i * 3}" r="1.4" fill="#ffe9a3" opacity=".8"/>`).join('')}</g><g transform="translate(1012 100)">${shadow(0, 36, 26, 4.5)}<circle cx="0" cy="0" r="27" fill="none" stroke="#398540" stroke-width="11"/><circle cx="0" cy="0" r="27" fill="none" stroke="#5db85f" stroke-width="4" stroke-dasharray="14 20" opacity=".6"/><g>${[0, 72, 144, 216, 288].map((a, i) => { const cx = (27 * Math.cos(a / 57.3)).toFixed(1), cy = (27 * Math.sin(a / 57.3)).toFixed(1); return `<circle cx="${cx}" cy="${cy}" r="9" fill="${['#ff85a3', '#ffdb54', '#fff', '#c9a8ff', '#ff85a3'][i]}"/><circle cx="${cx}" cy="${cy}" r="3" fill="#ffbe33" opacity=".85"/>`; }).join('')}</g></g>`,
-    june: `<g transform="translate(220 137)">${shadow(0, 1, 46, 6)}<path d="M6 0-6-72" fill="none" stroke="#a67442" stroke-width="4.5" stroke-linecap="round"/><path d="M-58-50C-54-92 30-104 46-66z" fill="#fa6e60"/><path d="M8-84c20 0 34 8 38 18L4-58c6-12 6-20 4-26z" fill="#bf3b32" opacity=".24"/><path d="M-26-58c-2-22 8-34 20-34 12 0 22 10 22 26z" fill="#fff4d4"/><path d="M-40-62c4-14 14-22 26-24" fill="none" stroke="#ffd8cc" stroke-width="3" stroke-linecap="round" opacity=".5"/><circle cx="-7" cy="-76" r="3" fill="#f5c038"/></g><g transform="translate(1012 135)">${shadow(0, 1, 24, 5)}<circle cx="0" cy="-22" r="23" fill="#fffbf0"/><path d="M10-42a23 23 0 0 1-18 42 23 23 0 0 0 18-42z" fill="#e6d6b0" opacity=".52"/><path d="M0-45c-14 12-14 34 0 46 14-12 14-34 0-46z" fill="#ffd23f"/><path d="M-8-34c-4 6-4 14-2 20" fill="none" stroke="#fff9d8" stroke-width="2.5" stroke-linecap="round" opacity=".75"/></g>`,
-    summer: `<g transform="translate(228 128)">${shadow(0, 9, 46, 5.5)}<path d="M-46-14h92L32 6h-64z" fill="#c84e42"/><path d="M-38-4h76l-4 4h-68z" fill="#fff4dc" opacity=".72"/><path d="M-32 6h64l4-6h-72z" fill="#782420" opacity=".32"/><path d="M0-14v-74" fill="none" stroke="#7a4b28" stroke-width="4" stroke-linecap="round"/><path d="M6-84c30 14 40 40 40 62H6z" fill="#fffdf6"/><path d="M18-76c20 15 28 36 28 54H32c-2-20-6-38-14-54z" fill="#dce6f5" opacity=".48"/><path d="M-6-74c-18 14-26 32-28 52h28z" fill="#ffd44f"/><path d="M-6-74c-10 12-16 30-16 52h-12c2-20 10-38 28-52z" fill="#d9941e" opacity=".24"/><path d="M0-88l14 4-14 5z" fill="#ff6b6b"/></g><g transform="translate(1010 135)">${shadow(0, 1, 24, 5)}<path d="M0 0c-4-30 2-52 10-66" fill="none" stroke="#8a5a2b" stroke-width="7.5" stroke-linecap="round"/><path d="M-2-12h5M-1-24h5M1-36h5M3-48h5M6-59h4" stroke="#5c3816" stroke-width="1.4" opacity=".45"/><path d="M10-66c-16-20-38-14-46 2 16-4 30-4 46-2zM10-66c14-22 38-18 46 0-16-4-30-2-46 0zM10-66C-6-60-14-44-12-32c8-12 14-22 22-34z" fill="#3f9b4f"/><path d="M10-66c-14-14-30-12-40-2 14-2 26 0 40 2zM10-66c14-15 30-13 40-3-14-2-26 0-40 3z" fill="#76cf72" opacity=".48"/><path d="M10-66c12 4 22 14 26 24-10-8-18-16-26-24z" fill="#226630" opacity=".48"/><circle cx="6" cy="-62" r="3.6" fill="#7a4b28"/><circle cx="13" cy="-61" r="3.6" fill="#6b3f20"/></g>`,
-};
+/** Where the month's own strip of land lives. */
+export const almanacSrc = (key, night = false) => new URL(`../assets/almanac/${key}-${night ? 'night' : 'day'}.avif`, import.meta.url).href;
 
 /** What drifts through the picture. Drawn as a handful of small HTML bits, never as SVG motion. */
 export const SCENE_DRIFT = Object.freeze({
@@ -58,53 +34,13 @@ export const SCENE_DRIFT = Object.freeze({
  * The month's landscape. `month` is 0 to 11; `progress` (0 to 1) is how far the month has gone:
  * the sun has travelled that far across the sky. `night` is the same land after dusk (the day log).
  */
-export function monthSceneSvg(month, { progress = 0.5, night = false } = {}) {
+export function monthSceneHtml(month, { progress = 0.5, night = false } = {}) {
     const key = monthLookFor(new Date(2026, month, 15));
-    const look = MONTH_LOOKS[key];
-    const sky = SKY_OF[key] || SKY[look.base];
+    const [top, mid, low] = night ? NIGHT : (SKY_OF[key] || SKY[MONTH_LOOKS[key].base]);
     const p = Math.max(0, Math.min(1, Number(progress) || 0));
-    const sunX = Math.round(330 + p * 540);
-    const sunY = Math.round(94 - Math.sin(p * Math.PI) * 18);
-    const snowy = look.snow > 0.3;
-    const wood = snowy && key !== 'february'
-        ? [[66, 118, 0.9], [126, 126, 0.7], [335, 118, 0.62], [860, 116, 0.6], [1100, 124, 0.85], [1160, 118, 1]].map(([x, y, s], i) => fir(x, y, s, look.fir[i % look.fir.length], true)).join('')
-        : [[62, 122, 0.95], [122, 128, 0.72], [338, 118, 0.6], [862, 118, 0.62], [1102, 126, 0.8], [1162, 120, 1]].map(([x, y, s], i) => tree(x, y, s, look.leafy[i % look.leafy.length])).join('');
-    const sea = key === 'summer'
-        ? `<path d="M0 104h1200v60H0z" fill="#1e94c4"/><path d="M0 124h1200v40H0z" fill="#46bce0" opacity=".55"/><path d="M0 132h1200v8H0z" fill="#fff" opacity=".28"/><path d="M40 116h90M330 114h70M520 120h120M820 114h80M1080 118h70M180 126h54M690 127h64M940 124h58" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".58"/>`
-        : '';
-    // The sky is a CSS background: an SVG gradient id would stop working while the first picture that owns it is hidden.
-    const [top, mid, low] = night ? NIGHT : sky;
-    const stars = night
-        ? '<path d="M120 70h.1M210 58h.1M310 42h.1M470 62h.1M585 56h.1M760 60h.1M905 72h.1M1050 58h.1M1120 40h.1" stroke="#fff3c4" stroke-width="4.2" stroke-linecap="round" opacity=".92"/><path d="M270 36h.1M520 34h.1M685 44h.1M980 34h.1" stroke="#cfe0ff" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>'
-        : '';
-    const clouds = night
-        ? `${cloud(260, 48, 0.72, '#4e5d9e', '.28')}${cloud(920, 42, 0.66, '#5c66a6', '.25')}`
-        : `${cloud(220, 44, 0.78, '#fff', '.52')}${cloud(780, 38, 0.62, '#fff', '.46')}${cloud(1020, 52, 0.7, '#fff', '.48')}`;
-    const mistFill = night ? '#6d78b0' : low;
-    const propMarkup = PROPS[key].replace(/transform="translate\(([\d.]+) ([\d.]+)\)"/g, 'transform="translate($1 $2) scale(.8)"');
-    return `<svg class="qa-scene${night ? ' qa-scene--night' : ''}" data-look="${key}" style="background:linear-gradient(180deg,${top} 0%,${mid} 62%,${low} 100%)" viewBox="0 0 1200 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-        ${stars}
-        <g stroke="none" stroke-linejoin="round" stroke-linecap="round">
-            ${clouds}
-            ${night ? '' : `<circle cx="${sunX}" cy="${sunY}" r="68" fill="${low}" opacity=".26"/><circle cx="${sunX}" cy="${sunY}" r="42" fill="#ffe98a" opacity=".28"/><circle cx="${sunX}" cy="${sunY}" r="21" fill="#ffd84a"/><circle cx="${sunX - 5}" cy="${sunY - 5}" r="8" fill="#fff6cc" opacity=".55"/>`}
-            <path d="M290 132 395 86l52 24 85-20 82 26 78-30 140 46z" fill="${snowy ? '#c8daf0' : '#bfd0e8'}" opacity=".58"/>
-            <path d="M370 134 520 76l74 34 70-46 160 72z" fill="${snowy ? '#b2c8e8' : '#a8bede'}" opacity=".94"/>
-            <path d="M520 76l-150 58 98-2 52-24zM664 64l-46 42 46 28z" fill="#fff" opacity=".18"/>
-            <path d="M520 76l74 34-26 24-48-12zM664 64l160 72-120-2-40-26z" fill="#465e8c" opacity=".22"/>
-            ${look.peaks > 0.3 ? '<path d="m520 76-27 10 12 6 14-7 14 9 13-9zM664 64l-22 15 12 5 10-7 13 8 15-9z" fill="#fafdff"/><path d="m520 76 14 9 13-9-11-4zM664 64l13 8 15-9-14-4z" fill="#bfd3ec" opacity=".48"/>' : ''}
-            <path d="M340 124c120-18 260-12 360-6s120-8 210 10v16H340z" fill="${mistFill}" opacity=".42"/>
-            <path d="M-10 160v-44c130-42 260-34 400-12s270-34 420-10 260 8 400-6v72z" fill="${look.grass[1]}"/>
-            <path d="M-10 116c130-42 260-34 400-12s270-34 420-10 260 8 400-6v12c-140 14-260 12-400-6s-280 28-420 8-270-26-400 8z" fill="#fff" opacity=".16"/>
-            <path d="M-10 160v-22c150-24 270-12 420-4s300-16 440-4 240 4 360-8v38z" fill="#182f22" opacity=".12"/>
-            ${sea}${wood}
-            <path d="M-10 170v-34c150-22 270-12 420-6s300-10 440-6 240 8 360-6v52z" fill="${key === 'summer' ? '#f0d79a' : look.grass[2]}"/>
-            <path d="M-10 136c150-22 270-12 420-6s300-10 440-6 240 8 360-6v7c-120 12-220 4-360 4s-290 12-440 4-270-14-420 6z" fill="#fff" opacity=".2"/>
-            <path d="M-10 170v-14c150-10 290-6 450-4s300-6 450-2 220 2 320-6v26z" fill="${key === 'summer' ? '#b89452' : '#14261c'}" opacity=".14"/>
-            ${propMarkup}
-        </g>
-        ${night ? '<path d="M-10-60h1220v230H-10z" fill="#1b1f63" opacity=".36"/>' : ''}
-        ${night ? `<circle cx="${sunX}" cy="84" r="56" fill="#fff3c4" opacity=".1"/><circle cx="${sunX}" cy="84" r="32" fill="#fff3c4" opacity=".18"/><circle cx="${sunX}" cy="84" r="19" fill="#fff5cc" stroke="#e8cf8a" stroke-opacity=".55" stroke-width="1.3"/><circle cx="${sunX - 6}" cy="79" r="4" fill="#e6cf8e" opacity=".7"/><circle cx="${sunX + 6}" cy="90" r="3" fill="#e6cf8e" opacity=".7"/><circle cx="${sunX - 6}" cy="77" r="7" fill="#fff" opacity=".25"/>` : ''}
-    </svg>`;
+    const x = (14 + p * 56).toFixed(1);
+    const y = (30 - Math.sin(p * Math.PI) * 14).toFixed(1);
+    return `<div class="qa-scene${night ? ' qa-scene--night' : ''}" data-look="${key}" style="--sky-top:${top};--sky-mid:${mid};--sky-low:${low};--sun-x:${x}%;--sun-y:${y}%" aria-hidden="true"><i class="qa-light"></i><span class="qa-land"><img src="${almanacSrc(key, night)}" alt="" width="1600" height="456" decoding="async" draggable="false"><i class="qa-sails"></i></span></div>`;
 }
 
 /** The almanac's dial on the header: half day, half night. */

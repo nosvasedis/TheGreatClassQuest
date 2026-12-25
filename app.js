@@ -53,7 +53,6 @@ import {
     wireAuthFieldHelpers
 } from './ui/authScreen.js';
 import { clearLocalAppData, getDeviceCacheChoice, offerDeviceCacheChoice } from './utils/deviceCache.js';
-import { familySpeaksGreek } from './utils/familyLang.js';
 import { recordModuleLoaded, quietly } from './utils/runtimeMetrics.js';
 import { onSecond } from './utils/clock.mjs';
 import { installTapSounds } from './utils/sound/taps.js';
@@ -611,133 +610,23 @@ async function openSecretaryConsole({ loadingScreen, authScreen }) {
     animateLoadingScreenOut(loadingScreen);
 }
 
-// What the plan screen says for each situation. Families never see prices.
-const PLAN_SCREEN_COPY = {
-    pending: {
-        eyebrow: 'Your adventure starts here',
-        headline: 'Make every lesson an adventure',
-        lead: 'Your school is ready. Choose the plan that fits and start your Quest today.'
-    },
-    expired: {
-        eyebrow: 'Welcome back',
-        headline: 'Your Quest is waiting for you',
-        lead: 'Renew your plan and pick up exactly where you left off. Every star, story and diary page is safe and waiting.'
-    },
-    suspended: {
-        eyebrow: 'A short pause',
-        paused: 'Your school’s access is paused for now, and everything you have created is safe. Get in touch with us and we will have you back on your Quest in no time.'
-    },
-    family: {
-        eyebrow: 'A short pause',
-        paused: 'Your child’s school has paused The Great Class Quest for a little while. Every star and story is safe. Please contact the school office for more.'
-    },
-    familyGreek: {
-        eyebrow: 'Μια μικρή παύση',
-        paused: 'Το σχολείο του παιδιού σας έχει σταματήσει για λίγο το The Great Class Quest. Όλα τα αστέρια και οι ιστορίες είναι ασφαλή. Για περισσότερα, επικοινωνήστε με τη γραμματεία.'
-    }
-};
-
-function showSubscribeScreen(loadingScreen, authScreen, { audience = 'staff' } = {}) {
+async function showSubscribeScreen(loadingScreen, authScreen, { audience = 'staff' } = {}) {
+    const sessionId = authSessionId;
+    const { showPlanScreen } = await import('./ui/planScreen.js');
+    if (sessionId !== authSessionId) return;
     resetAuthSubmitState();
     authScreen.classList.add('hidden');
     document.getElementById('app-screen')?.classList.add('hidden');
     document.getElementById('setup-screen')?.classList.add('hidden');
-    const subscribeScreen = document.getElementById('subscribe-screen');
-    if (!subscribeScreen) return;
-    const byId = (id) => document.getElementById(id);
-    const status = byId('subscribe-status');
-
-    const accessState = getSchoolAccessState();
-    const situation = audience === 'family' ? 'family' : (accessState === 'suspended' ? 'suspended' : accessState === 'expired' ? 'expired' : 'pending');
-    const canBuy = situation === 'pending' || situation === 'expired';
-    const familyGreek = situation === 'family' && familySpeaksGreek();
-    const copy = PLAN_SCREEN_COPY[familyGreek ? 'familyGreek' : situation];
-    byId('subscribe-eyebrow').textContent = copy.eyebrow;
-    const signOutBtn = byId('subscribe-signout-btn');
-    if (signOutBtn) signOutBtn.innerHTML = `<i class="fas fa-arrow-right-from-bracket mr-1.5" aria-hidden="true"></i>${familyGreek ? 'Αποσύνδεση' : 'Sign out'}`;
-    byId('subscribe-headline').classList.toggle('hidden', !canBuy);
-    byId('subscribe-lead').classList.toggle('hidden', !canBuy);
-    if (canBuy) {
-        byId('subscribe-headline').textContent = copy.headline;
-        byId('subscribe-lead').textContent = copy.lead;
-    }
-    byId('subscribe-school-name').textContent = state.get('schoolName') || '';
-    byId('subscribe-plans').classList.toggle('hidden', !canBuy);
-    byId('subscribe-paused').classList.toggle('hidden', canBuy);
-    byId('subscribe-paused-text').textContent = copy.paused || '';
-    if (status) {
-        status.classList.add('hidden');
-        status.textContent = '';
-    }
-    byId('subscribe-refresh-hint')?.classList.toggle('hidden', !canBuy);
-    byId('subscribe-signout-btn').onclick = () => signOut(auth).catch(quietly('app.js'));
-    const backToPlans = byId('subscribe-back-to-plans');
-    if (backToPlans) backToPlans.onclick = () => byId('subscribe-plan-cards')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-    // Yearly / Monthly switch: shows that price on every plan and is what checkout uses.
-    let billingInterval = 'year';
-    const intervalButtons = subscribeScreen.querySelectorAll('#subscribe-interval-switch [data-billing-interval]');
-    const showInterval = (interval) => {
-        billingInterval = interval === 'month' ? 'month' : 'year';
-        intervalButtons.forEach((button) => {
-            const on = button.dataset.billingInterval === billingInterval;
-            button.setAttribute('aria-pressed', on ? 'true' : 'false');
-            button.classList.toggle('bg-indigo-600', on);
-            button.classList.toggle('text-white', on);
-            button.classList.toggle('shadow', on);
-            button.classList.toggle('text-slate-600', !on);
-        });
-        subscribeScreen.querySelectorAll('[data-price-interval]').forEach((block) => {
-            block.classList.toggle('hidden', block.dataset.priceInterval !== billingInterval);
-        });
-    };
-    intervalButtons.forEach((button) => {
-        button.onclick = () => showInterval(button.dataset.billingInterval);
+    await showPlanScreen({
+        audience,
+        accessState: getSchoolAccessState(),
+        schoolName: state.get('schoolName') || '',
+        onlineBilling: isOnlineBillingAvailable(),
+        requestCheckout: requestCheckoutSession,
+        onSignOut: () => signOut(auth).catch(quietly('app.js'))
     });
-    showInterval('year');
-
-    const planButtons = ['starter', 'pro', 'elite'].map((tier) => byId(`subscribe-${tier}-btn`)).filter(Boolean);
-    if (canBuy && isOnlineBillingAvailable()) {
-        planButtons.forEach((button) => {
-            const tier = button.id.replace('subscribe-', '').replace('-btn', '');
-            button.classList.remove('hidden');
-            button.onclick = async () => {
-                if (status) {
-                    status.classList.add('hidden');
-                    status.textContent = '';
-                }
-                planButtons.forEach((other) => { other.disabled = true; });
-                button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Opening secure payment…';
-                try {
-                    const data = await requestCheckoutSession({
-                        tier,
-                        interval: billingInterval,
-                        successUrl: window.location.href,
-                        cancelUrl: window.location.href
-                    });
-                    window.location.assign(data.url);
-                } catch (e) {
-                    console.error(e);
-                    if (status) {
-                        status.textContent = e.message || 'Could not open checkout right now.';
-                        status.classList.remove('hidden');
-                    }
-                    planButtons.forEach((other) => { other.disabled = false; });
-                    button.textContent = button.dataset.planLabel || 'Choose';
-                }
-            };
-        });
-    } else if (canBuy) {
-        // Only the founding school cannot pay online, and it never reaches this screen.
-        planButtons.forEach((button) => button.classList.add('hidden'));
-        if (status) {
-            status.textContent = 'Online payment is not available for this school. Please contact us to choose a plan.';
-            status.classList.remove('hidden');
-        }
-    }
-
-    subscribeScreen.scrollTop = 0;
-    subscribeScreen.classList.remove('hidden');
+    if (sessionId !== authSessionId) return;
     if (loadingScreen) animateLoadingScreenOut(loadingScreen);
 }
 
@@ -752,7 +641,7 @@ async function routeAuthenticatedTeacher({ user, loadingScreen, authScreen, appS
     }
 
     if (!hasActiveSubscription()) {
-        showSubscribeScreen(loadingScreen, authScreen);
+        await showSubscribeScreen(loadingScreen, authScreen);
         return;
     }
 
@@ -774,7 +663,7 @@ async function routeAuthenticatedTeacher({ user, loadingScreen, authScreen, appS
 
 async function routeAuthenticatedSecretary({ user, loadingScreen, authScreen }) {
     if (!hasActiveSubscription()) {
-        showSubscribeScreen(loadingScreen, authScreen);
+        await showSubscribeScreen(loadingScreen, authScreen);
         return;
     }
     await openSecretaryConsole({ loadingScreen, authScreen });
@@ -782,7 +671,7 @@ async function routeAuthenticatedSecretary({ user, loadingScreen, authScreen }) 
 
 async function routeAuthenticatedParent({ loadingScreen, authScreen }) {
     if (!hasActiveSubscription() || !canUseFeature('parentAccess')) {
-        showSubscribeScreen(loadingScreen, authScreen, { audience: 'family' });
+        await showSubscribeScreen(loadingScreen, authScreen, { audience: 'family' });
         return;
     }
     await openParentPortal({ loadingScreen, authScreen });

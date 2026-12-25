@@ -43,6 +43,8 @@ export function storyPictures(view = storyView()) {
         village,
         land: villageSrc(view, village),
         glade: villageSrc('glade', village),
+        realm: villageSrc('realm', village),
+        ...Object.fromEntries(['cottage', 'hall', 'castle'].map((house) => [house, bookSrc(`house-${house}-${SNOWY.has(look) ? 'snow' : 'green'}`)])),
         gate: bookSrc(`gate-${SNOWY.has(look) ? 'snow' : 'green'}-${lit}`),
         door: bookSrc(`doors-${lit}`),
         table: bookSrc(`table-${lit}`)

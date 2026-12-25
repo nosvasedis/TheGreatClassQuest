@@ -205,6 +205,8 @@
 @keyframes auth-ribbon-tail { from { opacity: 0; } }
 
 #auth-interactive, .auth-school-line { margin-block: auto; }
+.auth-card--activation #auth-interactive { margin-bottom: 0.4rem; }
+.auth-card--activation #secretary-activation-form { margin-bottom: auto; }
 .auth-school-line { margin-bottom: 0; }
 
 /* ── The three doors: page tabs ────────────────────────────────────────── */
@@ -406,6 +408,12 @@
     .auth-welcome__lede, .auth-subtitle { font-size: 1.04rem; }
 }
 
+@media (min-width: 1024px) and (max-width: 1180px) {
+    .auth-role-switcher { gap: 0.35rem; }
+    #auth-screen .auth-role-btn { gap: 0.2rem; padding-inline: 0.25rem; font-size: 0.9rem; }
+    .auth-role-btn__icon, .auth-role-btn__icon .hv-charm { width: 1.6rem; height: 1.6rem; }
+}
+
 /* ── Phones and small tablets: one page ────────────────────────────────── */
 @media (max-width: 1023px) {
     .auth-stage { padding: max(0.5rem, env(safe-area-inset-top)) 0.5rem max(0.9rem, env(safe-area-inset-bottom)); }
@@ -428,6 +436,9 @@
     .auth-field-input { height: 3rem; font-size: 1.05rem; }
     .auth-toggle-link { min-height: 2.6rem; }
     .auth-leaf { inset: 0.7rem 0.75rem 0.8rem; perspective-origin: 0% 30%; }
+}
+@media (max-width: 379px) {
+    #auth-screen[lang="el"] .auth-role-btn__label { font-size: 0.76rem; }
 }
 @media (max-width: 1023px) and (max-height: 700px) {
     .auth-picture { height: 7.4rem; }

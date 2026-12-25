@@ -1,5 +1,5 @@
 /*
- * Lumi wakes Home as the loading screen melts into it (ui/homeArrival.js). The pieces themselves are moved
+ * Home opens in a wave of light once Lumi has settled on the header (ui/homeArrival.js). The pieces themselves are moved
  * from there; here is the touch of light on each, and Home's own entrance stepping aside for these seconds.
  */
 .gcq-waking { position: fixed; inset: 0; z-index: 1190; overflow: hidden; pointer-events: none; }

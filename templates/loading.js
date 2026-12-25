@@ -1,6 +1,6 @@
 import { detectLowPowerTier as sharedLowPowerTier } from '../utils/devicePerformance.mjs';
 import { paintLoadingSky } from './loadingSky.js';
-import { lightLantern, loadingGarlandHTML, loadingLandHTML, settleLoadingLand, startLoadingLand } from './loadingLand.js';
+import { loadingLandHTML, settleLoadingLand, startLoadingLand } from './loadingLand.js';
 import { lumiSvg } from '../ui/lumiArt.mjs';
 import { getFamilyLang } from '../utils/familyLang.js';
 import { LUMI_CYCLE_MS, hermiteAt } from '../ui/lumiFlight.mjs';
@@ -21,8 +21,7 @@ import {
 //   wake      A ring of light gathers into the logo's star, Lumi wakes out of it (a breath, a
 //             spring to full size, eyes open) and the valley takes colour.
 //   wait      Lumi floats and plays (a twirl, a peek, a happy bounce, a shower of sparkles).
-//             Each real step of the start-up lights a lantern on the garland: she casts a spark
-//             to it. The view draws slowly back from the castle.
+//             The tip under her is read meanwhile. The view draws slowly back from the castle.
 //   welcome   The line for the moment on a velvet ribbon, the person and the school under it.
 //             Lumi cheers.
 //   woosh     She winds up and swoops low over the valley, sprinkling stardust; the words fade,
@@ -45,7 +44,6 @@ let _tipIntervalId = null;
 let _trickTimer = 0;
 let _stagedPersonalization = null;
 let _isLowPowerDevice = null;
-let _loadingStep = 0;
 // When the screen last appeared, so an early exit can let Lumi land first.
 let _shownAt = 0;
 // When the scene will start melting into the next screen (performance.now()).
@@ -67,16 +65,15 @@ const LOADING_LOGO_URL = new URL('../assets/great-class-quest-logo.svg', import.
 // the same day play the short cut; right after a sign-in Lumi is awake, so the
 // gate cut has no arrival at all.
 //   reveal        the earliest the Welcome can arrive
-//   pathStart / pathShown   when the garland starts and finishes rising (--t-path)
 //   tipAt         when the tip has begun to rise (--t-tip); a Welcome that comes first leaves it out
 //   signedOutMin  the earliest woosh with no Welcome (title seen)
 //   hold          how long the Welcome stays
 //   tricksAt      Lumi's first trick, if the app is still loading
 //   wakePop       the moment she springs out of the logo (--t-wake + 0.72 × --wake-dur)
 const FILM_CUTS = {
-    full: { reveal: 4200, pathStart: 3300, pathShown: 4000, tipAt: 2600, signedOutMin: 4400, hold: 3000, tricksAt: 6000, letterWaveMs: 700, wakePop: 3850 },
-    short: { reveal: 2150, pathStart: 1200, pathShown: 1900, tipAt: 3400, signedOutMin: 2300, hold: 2100, tricksAt: 3900, letterWaveMs: 500, wakePop: 1990 },
-    gate: { reveal: 900, pathStart: 200, pathShown: 850, tipAt: 2200, signedOutMin: 900, hold: 2100, tricksAt: 2600, letterWaveMs: 500, wakePop: -1000 },
+    full: { reveal: 4200, tipAt: 2600, signedOutMin: 4400, hold: 3000, tricksAt: 6000, letterWaveMs: 700, wakePop: 3850 },
+    short: { reveal: 2150, tipAt: 1200, signedOutMin: 2300, hold: 2100, tricksAt: 3900, letterWaveMs: 500, wakePop: 1990 },
+    gate: { reveal: 900, tipAt: 500, signedOutMin: 900, hold: 2100, tricksAt: 2600, letterWaveMs: 500, wakePop: -1000 },
 };
 const WELCOME_HOLD_REDUCED_MS = 2600;
 const FILM_DAY_KEY = 'gcq-loading-film-day';
@@ -124,11 +121,10 @@ const WOOSH_FLIGHT_MS = 1050;
 const WOOSH_REVEAL_AT_MS = 1150;
 const WOOSH_GONE_AT_MS = 1950;
 const REDUCED_FADE_MS = 600;
-// When Home waits behind the screen, its valley is this very valley: the scene melts early (MELT_AT, for
-// MELT_MS), Lumi wakes Home piece by piece as she flies over it (ui/homeArrival.js), and the header and the
-// greeting open at the cue, so they are ready as she lands.
+// When Home waits behind the screen, its valley is this very valley: the scene melts early (styles/loading.css,
+// from HOME_MELT_AT_MS), the header opens at the cue, so it is ready as Lumi lands, and only then does Home
+// itself open, in a wave of light from her (ui/homeArrival.js).
 const HOME_MELT_AT_MS = 420;
-const HOME_MELT_MS = 620;
 const HOME_CUE_AT_MS = 1350;
 const HOME_GONE_AT_MS = 1450;
 
@@ -236,14 +232,6 @@ function loadingTagline() {
     return LOADING_TAGLINE;
 }
 
-function loadingStageLabels() {
-    if (familyLoading()) {
-        return familyLang() === 'el' ? ['Πύλη', 'Ήρωας', 'Αστέρια'] : ['Gate', 'Hero', 'Stars'];
-    }
-    if (officeLoading()) return ['Gate', 'Office', 'Ready'];
-    return ['Gate', 'Classes', 'Ready'];
-}
-
 function loadingTipEyebrow() {
     if (familyLoading() && familyLang() === 'el') return 'Γνωρίζατε;';
     return 'Did you know?';
@@ -333,7 +321,7 @@ export const loadingHTML = `
                 <p class="loading-tagline"${familyLoading() ? ` lang="${familyLang()}"` : ''}>${loadingTagline()}</p>
             </div>
 
-            <!-- Low over the meadow: the Welcome, the garland of lanterns, the tip -->
+            <!-- Low over the meadow: the Welcome and the tip -->
             <div class="loading-lower">
                 <div id="loading-greeting" class="loading-welcome">
                     <div id="loading-greeting-text" class="loading-welcome__line loading-velvet"></div>
@@ -342,16 +330,15 @@ export const loadingHTML = `
                         <div id="loading-greeting-school" class="loading-welcome__school"></div>
                     </div>
                 </div>
-                ${loadingGarlandHTML(loadingStageLabels().map(escapeHTML))}
                 <!-- Fixed min-height prevents layout shift -->
                 <div class="loading-tip-card loading-parchment">
                     <span class="loading-tip__eyebrow" aria-hidden="true">${loadingTipEyebrow()}</span>
-                    <div id="loading-tip" class="loading-tip" aria-live="polite">Lighting the lanterns for your quest&hellip;</div>
+                    <div id="loading-tip" class="loading-tip" aria-live="polite">Lumi is getting your quest ready&hellip;</div>
                 </div>
             </div>
         </div>
 
-        <!-- Stardust and sparks (placed by the woosh and the garland) -->
+        <!-- Stardust and sparks (placed by the woosh) -->
         <div class="loading-dust" aria-hidden="true"></div>
     </div>
 `;
@@ -544,7 +531,7 @@ let _trickIndex = 0;
 function lumiReact(kind) {
     const hop = loadingPart('.loading-lumi__hop');
     if (!hop) return;
-    hop.classList.remove('is-hop', 'is-cheer', 'is-cast', ...TRICKS);
+    hop.classList.remove('is-hop', 'is-cheer', ...TRICKS);
     void hop.offsetWidth;
     hop.classList.add(kind);
 }
@@ -590,77 +577,9 @@ function scheduleLumiTricks() {
     _trickTimer = setTimeout(next, cutTiming().tricksAt);
 }
 
-// ── The garland ──────────────────────────────────────────────────────
-// Real readiness lights it, never a timer: 1 when sign-in has answered,
-// 2 when the account has loaded (stageLoadingPersonalization), 3 for the
-// Welcome. For each, Lumi casts a spark that flies to the lantern.
-
-const SPARK_MS = 520;
-
-function castSpark(star) {
-    const lumi = loadingPart('.loading-lumi');
-    const dust = loadingPart('.loading-dust');
-    if (!lumi || !dust || !star || prefersReducedMotion()) return 0;
-    const from = lumi.getBoundingClientRect();
-    const to = star.getBoundingClientRect();
-    if (!from.width || !to.width) return 0;
-    const x0 = from.left + from.width * 0.5;
-    const y0 = from.top + from.height * 0.62;
-    const spark = makeGlint('loading-spark');
-    spark.style.left = `${Math.round(x0)}px`;
-    spark.style.top = `${Math.round(y0)}px`;
-    spark.style.setProperty('--dx', `${Math.round(to.left + to.width / 2 - x0)}px`);
-    spark.style.setProperty('--dy', `${Math.round(to.top + to.height / 2 - y0)}px`);
-    dust.appendChild(spark);
-    setTimeout(() => spark.remove(), SPARK_MS + 200);
-    return SPARK_MS - 60;
-}
-
-// While the app is still loading, the garland rises in after the
-// reveal; a star that is ready earlier waits for it, so every cast can be
-// seen, and casts are spaced so each star gets its own moment. At the
-// Welcome all the remaining stars light together.
-const CAST_SPACING_MS = 700;
-let _litStep = 0;
-let _castTimer = 0;
-
-const lightStar = (i) => lightLantern(document.getElementById('loading-screen'), i);
-
-function castNextStar() {
-    clearTimeout(_castTimer);
-    _castTimer = 0;
-    if (_litStep >= _loadingStep) return;
-    const wait = cutTiming().pathShown - (performance.now() - _shownAt);
-    if (wait > 0 && !prefersReducedMotion()) {
-        _castTimer = setTimeout(castNextStar, wait);
-        return;
-    }
-    const i = _litStep;
-    _litStep += 1;
-    const star = loadingPart('.loading-path')?.querySelectorAll('.loading-path__star')[i];
-    const screen = document.getElementById('loading-screen');
-    if (!screen?.classList.contains('loading-final-moment')) lumiReact('is-cast');
-    const travel = castSpark(star);
-    setTimeout(() => lightStar(i), travel);
-    if (_litStep < _loadingStep) _castTimer = setTimeout(castNextStar, CAST_SPACING_MS);
-}
-
-/**
- * Light the garland up to `step` (1–3). Steps only ever go forward.
- * quiet: light it at once, without Lumi's cast (used when the screen reopens).
- */
-export function markLoadingStage(step, { quiet = false } = {}) {
-    if (isPhoneLoading()) { phoneMarkStage(step); return; }
-    const next = Math.min(3, Math.max(_loadingStep, step));
-    if (next === _loadingStep) return;
-    _loadingStep = next;
-    if (quiet) {
-        clearTimeout(_castTimer);
-        while (_litStep < _loadingStep) lightStar(_litStep++);
-        return;
-    }
-    // A cast already waiting picks up the new star in its turn.
-    if (!_castTimer) castNextStar();
+/** A real step of the start-up is done (1–3): the phone scene says it in words; in the film Lumi is the show. */
+export function markLoadingStage(step) {
+    if (isPhoneLoading()) phoneMarkStage(step);
 }
 
 // ── The Welcome ──────────────────────────────────────────────────────
@@ -700,12 +619,10 @@ function buildPersonalizedCopy(name, role) {
 
 /**
  * Stage the personalized copy so it can be shown at the last moment.
- * The account has loaded by now, so the second star lights.
  */
 export function stageLoadingPersonalization(name, role) {
     if (isPhoneLoading()) { phoneStagePersonalization(name, role); return; }
     _stagedPersonalization = buildPersonalizedCopy(name, role);
-    markLoadingStage(2);
 }
 
 /**
@@ -724,26 +641,9 @@ export function revealStagedLoadingPersonalization({ schoolName = '', dayPart = 
     stopTipRotation();
     clearTimeout(_trickTimer);
 
-    // The garland may not have started rising yet: it comes in with the
-    // Welcome. One already on its way keeps rising (restarting it would blink).
-    const early = performance.now() - _shownAt < cutTiming().pathStart;
-    loadingScreen?.classList.toggle('loading-early-welcome', early);
     // A tip that has not begun to rise stays away; one being read stays to the end.
     loadingScreen?.classList.toggle('loading-no-tip', performance.now() - _shownAt < cutTiming().tipAt);
     loadingScreen?.classList.add('loading-final-moment');
-    // Every star still dark lights now, one quick beat after another.
-    clearTimeout(_castTimer);
-    _castTimer = 0;
-    _loadingStep = 3;
-    // Counted from the first star still dark: one whose cast spark is still
-    // in flight lights in this same wave, so they always light left to right.
-    const pathStars = [...(loadingScreen?.querySelectorAll('.loading-path__star') || [])];
-    const dark = pathStars.findIndex(star => !star.classList.contains('is-on'));
-    const firstDark = !pathStars.length ? _litStep : (dark < 0 ? 3 : dark);
-    for (let i = firstDark, k = 0; i < 3; i += 1, k += 1) {
-        _exitTimers.push(setTimeout(() => lightStar(i), (early ? 450 : 150) + k * 160));
-    }
-    _litStep = 3;
     lumiReact('is-cheer');
     if (_cut !== 'short') rememberFullFilmSeen();
 
@@ -942,7 +842,7 @@ function sprinkleStardustVeil(delayMs, { even = false } = {}) {
 
 const PIXIE_HANDOFF_AT = 0.03; // of her cycle: faded in, full size
 const HOME_WINDUP_MS = 280;
-const HOME_FLIGHT_MS = 2250;
+const HOME_FLIGHT_MS = 1950;
 const HOME_TAIL_MS = 220; // courier and header Lumi overlap, moving together
 
 const COURIER_LUMI_SVG = lumiSvg('gcq-courier');
@@ -1047,7 +947,7 @@ function flyLumiHome(loadingScreen, home, wakes) {
     // A short tail past the hand-off, moving on with the header Lumi.
     keys.push({ t: T + HOME_TAIL_MS, x: home.x + v.x * HOME_TAIL_MS, y: home.y + v.y * HOME_TAIL_MS, vx: v.x, vy: v.y, s: endScale });
 
-    if (wakes) wakeHome({ keys, startIn: HOME_WINDUP_MS, from: HOME_MELT_AT_MS + HOME_MELT_MS * 0.6, cue: HOME_CUE_AT_MS, flight: T, lite: lowPower });
+    if (wakes) wakeHome({ star: { x: home.x, y: home.y }, lands: HOME_WINDUP_MS + T, lite: lowPower });
 
     const layer = document.createElement('div');
     layer.className = 'gcq-lumi-courier';
@@ -1335,15 +1235,9 @@ export function reopenLoadingScreen({ fromGate = false } = {}) {
         });
     });
     document.getElementById('loading-greeting')?.classList.remove('loading-greeting-visible');
-    loadingPart('.loading-lumi__hop')?.classList.remove('is-hop', 'is-cheer', 'is-cast', ...TRICKS);
+    loadingPart('.loading-lumi__hop')?.classList.remove('is-hop', 'is-cheer', ...TRICKS);
     const dust = loadingPart('.loading-dust');
     if (dust) dust.innerHTML = '';
-    [0, 1, 2].forEach((i) => lightLantern(loadingScreen, i, false));
-    clearTimeout(_castTimer);
-    _castTimer = 0;
-    _loadingStep = 0;
-    _litStep = 0;
-    markLoadingStage(1, { quiet: true });
     scheduleLumiTricks();
     void loadingScreen.offsetWidth; // flush the display change before animating opacity
     requestAnimationFrame(() => {

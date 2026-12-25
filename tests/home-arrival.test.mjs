@@ -1,19 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { passMoment } from '../ui/homeArrivalPlan.mjs';
+import { waveMoment } from '../ui/homeArrivalPlan.mjs';
 
-const path = [0, 1, 2, 3, 4].map((i) => ({ t: 300 + i * 500, x: i * 300, y: 500 }));
+const star = { x: 200, y: 30 };
 
-test('a piece of Home wakes just after Lumi has passed it, in the order she flies', () => {
-    const at = [0, 300, 900, 1200].map((x) => passMoment(path, { x, y: 520 }));
-    assert.deepEqual([...at].sort((a, b) => a - b), at);
-    assert.ok(at[1] > 800 && at[1] < 900);
+test('nothing on Home opens before Lumi has settled on the header', () => {
+    for (const p of [star, { x: 0, y: 0 }, { x: 1366, y: 768 }]) assert.ok(waveMoment(star, p, { from: 2230 }) >= 2230);
 });
 
-test('nothing wakes while the loading scene still covers it, and far pieces wake a little later', () => {
-    assert.ok(passMoment(path, { x: 0, y: 500 }, { from: 790 }) >= 790);
-    assert.ok(passMoment(path, { x: 600, y: 60 }) > passMoment(path, { x: 600, y: 480 }));
+test('the light runs out from her: near pieces open first, the far corner within a second', () => {
+    const at = [[200, 120], [300, 400], [900, 600], [1360, 760]].map(([x, y]) => waveMoment(star, { x, y }));
+    assert.deepEqual([...at].sort((a, b) => a - b), at);
+    assert.ok(at[3] <= 1000);
 });
 
 test('the loading view rests on Home\'s own frame, and Home does not step closer a second time', () => {

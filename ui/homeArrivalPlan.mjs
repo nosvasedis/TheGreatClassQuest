@@ -1,16 +1,14 @@
 // ui/homeArrivalPlan.mjs
-// Pure timing for ui/homeArrival.js: when does a piece of Home wake as Lumi flies over the village?
+// Pure timing for ui/homeArrival.js: when does a piece of Home open, once Lumi has settled on the header?
+
+/** The ms the wave of light needs to cross the whole screen. */
+export const WAVE_MS = 900;
 
 /**
- * The ms at which a piece at `{ x, y }` wakes: a breath after Lumi is nearest to it, later the further off
- * she passes, never before `from`. `path` is her flight as `{ t, x, y }`; `wide` the width of the screen.
+ * The ms at which the piece at `{ x, y }` opens: never before `from` (she has settled at `star`), and later the
+ * further it stands from her.
  */
-export function passMoment(path, { x, y }, { from = 0, wide = 1366 } = {}) {
-    let best = Infinity;
-    let at = from;
-    for (const p of path) {
-        const far = Math.hypot(p.x - x, p.y - y);
-        if (far < best) { best = far; at = p.t; }
-    }
-    return Math.round(Math.max(from, at + 60 + Math.min(1, best / wide) * 700));
+export function waveMoment(star, { x, y }, { from = 0, wide = 1366, high = 768 } = {}) {
+    const far = Math.hypot(x - star.x, y - star.y) / Math.hypot(wide, high);
+    return Math.round(from + Math.min(1, far) * WAVE_MS);
 }

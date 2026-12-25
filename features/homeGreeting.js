@@ -92,6 +92,12 @@ export function playGreetingIntro(panel) {
     panel.classList.add('is-greeting-await');
     const start = () => {
         if (!panel.isConnected) return;
+        // Lumi is still flying to the header: Home opens when she has settled (ui/homeArrival.js).
+        if (document.documentElement.classList.contains('is-lumi-on-her-way')) {
+            panel.classList.add('is-from-story');
+            window.addEventListener('gcq:lumi-home', start, { once: true });
+            return;
+        }
         panel.classList.remove('is-greeting-await');
         panel.classList.add('is-greeting-intro');
         setTimeout(() => panel.classList.remove('is-greeting-intro', 'is-from-story'), INTRO_MS);

@@ -6,6 +6,7 @@
 // celebrations run on the shared canvas engine (ui/ceremonyFx.js); music and
 // effects come from ceremonyAudio.js and only load when the ceremony opens.
 
+import { preloadCeremonyArt } from '../ui/ceremonyArt.js';
 import { db, doc, writeBatch } from '../firebase.js';
 import * as state from '../state.js';
 import { fetchLogsForMonth } from '../db/queries.js';
@@ -367,11 +368,21 @@ function resumeAppBackdrop() {
     frozen.forEach((animation) => { if (animation.playState === 'paused') animation.play(); });
 }
 
+// Everything a press replays (heading, button, herald, flash) is restarted together after one
+// measurement: a measurement each made weak PCs lay the whole stage out four times over.
+let replays = [];
 function replay(el, className) {
     if (!el) return;
     el.classList.remove(className);
-    void el.offsetWidth;
-    el.classList.add(className);
+    if (!replays.length) {
+        queueMicrotask(() => {
+            const all = replays;
+            replays = [];
+            void document.body.offsetWidth;
+            all.forEach(([item, name]) => item.classList.add(name));
+        });
+    }
+    replays.push([el, className]);
 }
 
 /** Scene keys that belong to a chapter of the ribbon. */
@@ -478,6 +489,11 @@ function runTimeline(steps, onDone) {
     if (!tl.steps.length) settle();
 }
 
+/** A fast-forwarded scene stands finished at once: every running transition jumps to its end. */
+function settleTransitions(screen) {
+    screen?.getAnimations?.({ subtree: true }).forEach((a) => { if (a.transitionProperty) a.finish(); });
+}
+
 /** Jumps the running sequence to its end. True when there was one to finish. */
 function finishTimeline() {
     const tl = timeline;
@@ -492,7 +508,11 @@ function finishTimeline() {
         try { s.run(true); } catch (error) { console.warn('Grand ceremony step failed', error); }
     });
     tl.onDone?.();
-    requestAnimationFrame(() => requestAnimationFrame(() => screen?.classList.remove('is-skipping')));
+    settleTransitions(screen);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        settleTransitions(screen);
+        screen?.classList.remove('is-skipping');
+    }));
     return true;
 }
 
@@ -596,6 +616,7 @@ export async function startGrandGuildCeremony(classIds = null) {
     if (starting) return;
     starting = true;
     try {
+        await import('../styles/ceremony_art.css');
         await import('../styles/ceremony_grand.css');
     } catch (error) {
         console.warn('Grand ceremony styles failed to load', error);
@@ -604,6 +625,7 @@ export async function startGrandGuildCeremony(classIds = null) {
     }
     if (ceremony.active) return;
 
+    preloadCeremonyArt('grand').catch(() => {});
     ceremony = freshCeremony();
     ceremony.active = true;
     ceremony.participatingClasses = participatingClasses;
@@ -843,7 +865,7 @@ function wonderTiles() {
         }
     }
     if (familiars.totalHatched > 0 || familiars.totalEggs > 0) {
-        tiles.push({ tone: 'hatch', icon: '🥚', value: familiars.totalHatched, label: 'Familiars hatched', note: familiars.totalEggs ? `${familiars.totalEggs} still in their eggs` : '' });
+        tiles.push({ tone: 'hatch', icon: '🐣', value: familiars.totalHatched, label: 'Familiars hatched', note: familiars.totalEggs ? `${familiars.totalEggs} still in their eggs` : '' });
         if (familiars.finalForm > 0) tiles.push({ tone: 'legend', icon: '🐉', value: familiars.finalForm, label: 'Familiars at their final form' });
         else if (familiars.highestForm > 1) tiles.push({ tone: 'legend', icon: '🐉', value: `Form ${familiars.highestForm}`, label: 'Highest familiar form' });
     }
@@ -1004,6 +1026,8 @@ function crownChampion() {
         stopCeremonyDrumroll({ crash: !fast });
         others.forEach((el) => el.classList.remove('is-spot'));
         screen.classList.remove('is-drumroll');
+        const light = pillar?.getBoundingClientRect();
+        if (light) screen.style.setProperty('--grd-spot-x', `${Math.round(light.left + light.width / 2)}px`);
         screen.classList.add('is-revealed');
         revealPillar(pillar, { fast, champion: true });
         stage.querySelector('.grd-pillars')?.classList.add('is-crowned');

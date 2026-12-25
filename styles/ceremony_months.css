@@ -21,14 +21,6 @@
 .cer-screen[data-month] .cer-pennant--a { background: linear-gradient(180deg, var(--mt-pa1), var(--mt-pa2)); }
 .cer-screen[data-month] .cer-pennant--b { background: linear-gradient(180deg, var(--mt-pb1), var(--mt-pb2)); }
 .cer-screen[data-month] .cer-pennant--c { background: linear-gradient(180deg, var(--mt-pc1), var(--mt-pc2)); }
-.cer-screen[data-month]:not([data-realm="violet"]) .cer-flame--outer { fill: var(--mt-flame-o); }
-.cer-screen[data-month]:not([data-realm="violet"]) .cer-flame--mid { fill: var(--mt-flame-m); }
-.cer-screen[data-month]:not([data-realm="violet"]) .cer-flame--core { fill: var(--mt-flame-c); }
-.cer-screen[data-month]:not([data-realm="violet"]) .cer-torch__glow { background: radial-gradient(circle, var(--mt-torch-glow), transparent 65%); }
-.cer-screen[data-month]:not([data-realm="violet"]) .cer-crowd { fill: var(--mt-crowd-0); }
-.cer-screen[data-month]:not([data-realm="violet"]) .cer-crowd--1 { fill: var(--mt-crowd-1); }
-.cer-screen[data-month]:not([data-realm="violet"]) .cer-crowd--2 { fill: var(--mt-crowd-2); }
-
 /* The intro names the month's stage. */
 .cer-intro__stage {
     margin: 2px 0 6px;
@@ -37,9 +29,9 @@
     color: var(--mt-accent, #fde68a);
     animation: cer-rise 0.8s ease 0.3s both;
 }
-.cer-intro__stage b { font-size: clamp(0.95rem, 2.4vh, 1.25rem); letter-spacing: 0.12em; text-transform: uppercase; }
+.cer-intro__stage b { font-size: clamp(0.95rem, 2.4vh, 1.25rem); }
 .cer-intro__stage span { opacity: 0.8; }
-.cer-intro__stage small { flex-basis: 100%; font-family: var(--gcq-font-serif); font-style: italic; font-size: 0.95rem; letter-spacing: 0.02em; color: var(--cer-muted); }
+.cer-intro__stage small { flex-basis: 100%; font-family: var(--gcq-font-serif); font-style: italic; font-size: 0.95rem; color: var(--cer-muted); }
 
 /* ---------------------------------------------------------------- horizon */
 

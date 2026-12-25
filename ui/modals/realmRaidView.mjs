@@ -148,7 +148,7 @@ function raidHeroHtml(hero) {
     if (!hero) return '';
     if (hero.none) return '<p class="rr-champ is-none">No hero struck the shield this time.</p>';
     const prize = hero.prize?.kind === 'treasure'
-        ? `<span class="rr-champ__prize">${hero.prize.image ? `<img src="${esc(hero.prize.image)}" alt="">` : `<i>${esc(hero.prize.icon || '🎁')}</i>`}${esc(hero.prize.name)}</span>`
+        ? `<span class="rr-champ__prize">${hero.prize.image ? `<img src="${esc(hero.prize.image)}" alt="">` : `<i>${esc(hero.prize.icon || '🎁')}</i>`}${esc(hero.prize.name)}${hero.prize.setGold > 0 ? ` · charm set +${hero.prize.setGold} ${GOLD_COIN_HTML}` : ''}</span>`
         : hero.prize?.kind === 'gold' ? `<span class="rr-champ__prize">${GOLD_COIN_HTML} +${hero.prize.gold} Gold (the stall was empty)</span>` : '';
     return `<div class="rr-champ">${hero.faceHtml || ''}<span><small>Raid Hero</small><b>${esc(hero.name || 'Our hero')}</b><em>Struck in ${plural(hero.days, 'lesson')} (${fmt(hero.stars)} ★)</em>${prize}</span></div>`;
 }

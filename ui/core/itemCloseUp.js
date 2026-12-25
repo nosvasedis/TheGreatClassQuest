@@ -1,7 +1,7 @@
 // ui/core/itemCloseUp.js — the close-up of one thing in a hero's Satchel.
 // Opened from a tile on the Hero Stage or in the Satchel modal. The item floats on a slowly
 // turning rune lens (same tones as the use rite in itemUseRite.js), with where it came from,
-// when it was found, its charm, and — for relics and awake charms — a button that hands over
+// when it was found, the charm set it counts toward, and — for relics — a button that hands over
 // to the use rite. Arrows (and ← →) flip through the rest of the Satchel.
 // Styles: styles/item_closeup.css (lazy, loaded with this module).
 import '../../styles/item_closeup.css';
@@ -10,7 +10,8 @@ import { legendaryArtSvg } from '../../features/legendaryArt.mjs';
 import { LEGENDARY_ARTIFACTS } from '../../features/legendaryCatalog.mjs';
 import { currentArtifactFor, isItemUsable, handleUseItem } from '../../features/powerUps.js';
 import { buildTrophySatchel } from '../../features/trophyRoomCore.mjs';
-import { isYoungClass } from '../../features/treasureCharms.js';
+import { charmSetRule } from '../../features/treasureCharmsCore.mjs';
+import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
 import { riteLook } from './itemUseRite.js';
 
 const esc = (value) => String(value ?? '')
@@ -76,19 +77,12 @@ export function describeSatchelItem(inventory, index, { satchel, student = null 
             action: null,
         };
     }
-    if (t.charm) {
-        const look = riteLook({ kind: 'charm', tier: t.tier });
-        const set = satchel?.charmSets?.tiers?.[t.tier];
-        const awake = !t.charmUsed && set?.ready > 0;
+    if (t.tier) {
+        const look = riteLook({ kind: 'treasure', tier: t.tier });
         return {
-            ...base, kind: 'treasure', tier: t.tier, look, kicker: `Treasure · ${t.tierLabel}`, ownerWord: 'treasure', tags,
-            charm: { icon: t.charm.icon, title: t.charm.title, text: t.charm.text },
-            status: t.charmUsed
-                ? { tone: 'spent', icon: 'fa-moon', text: 'Charm already used. The treasure stays, kept for good.' }
-                : awake
-                    ? { tone: 'ready', icon: 'fa-hand-sparkles', text: 'Charm awake and ready' }
-                    : { tone: 'asleep', icon: 'fa-hourglass-half', text: asleepLine(set, t.tierLabel) },
-            action: awake ? { label: 'Use charm', icon: 'fa-hand-sparkles' } : null,
+            ...base, kind: 'treasure', tier: t.tier, look, kicker: look.kicker, ownerWord: 'treasure', tags,
+            set: satchel?.charmSets?.tiers?.[t.tier] || null,
+            status: null, action: null,
         };
     }
     const look = { tone: '#fbbf24', deep: '#5b3d0e' };
@@ -96,13 +90,6 @@ export function describeSatchelItem(inventory, index, { satchel, student = null 
         ...base, kind: 'treasure', look, kicker: `Treasure · ${t.sourceLabel || 'kept for good'}`, ownerWord: 'treasure', tags,
         status: null, action: null,
     };
-}
-
-/** "Charm asleep. 1 more rare treasure wakes it." */
-function asleepLine(set, tierLabel) {
-    const more = Math.max(1, Number(set?.toNext) || 1);
-    const word = String(tierLabel || '').toLowerCase();
-    return `Charm asleep. ${more} more ${word} treasure${more === 1 ? ' wakes' : 's wake'} it.`;
 }
 
 function artHtml(info) {
@@ -163,10 +150,10 @@ function bodyHtml(info, student, position) {
     const tags = info.tags.length
         ? `<ul class="icu-tags">${info.tags.map((t) => `<li><i class="fas ${t.icon}" aria-hidden="true"></i>${esc(t.text)}</li>`).join('')}</ul>`
         : '';
-    const charm = info.charm ? `
-        <div class="icu-charm">
-            <span class="icu-charm-orb" aria-hidden="true">${esc(info.charm.icon)}</span>
-            <span class="icu-charm-text"><small>Its charm</small><b>${esc(info.charm.title)}</b><span>${esc(info.charm.text)}</span></span>
+    const set = info.set ? `
+        <div class="icu-set">
+            <span class="icu-set__pips" aria-hidden="true">${Array.from({ length: info.set.need }, (_, i) => `<i class="${i < info.set.inSet ? 'is-filled' : ''}"></i>`).join('')}</span>
+            <span class="icu-set__text"><b>${esc(charmSetRule(info.set.tier).replace(' Gold', ''))} ${GOLD_COIN_HTML}</b><span>${info.set.filled ? `${info.set.filled} set${info.set.filled === 1 ? '' : 's'} filled. ` : ''}${info.set.toNext} more for the next.</span></span>
         </div>` : '';
     const status = info.status
         ? `<p class="icu-status is-${info.status.tone}"><i class="fas ${info.status.icon}" aria-hidden="true"></i><span>${esc(info.status.text)}</span></p>`
@@ -189,7 +176,7 @@ function bodyHtml(info, student, position) {
         <h2 id="icu-title" class="icu-name font-title">${esc(info.name)}</h2>
         ${ownerHtml(student, info)}
         ${storyHtml(info)}
-        ${charm}
+        ${set}
         ${tags}
         ${status}
         <p class="icu-error" role="alert" hidden></p>
@@ -237,7 +224,7 @@ export function openItemCloseUp({ item, studentId = '', index = -1, from = null,
     const snapshot = () => {
         const inventory = readScore()?.inventory || fallbackInventory;
         const satchel = buildTrophySatchel(inventory, {
-            isUsable: isItemUsable, present: currentArtifactFor, young: student ? isYoungClass(student.classId) : false,
+            isUsable: isItemUsable, present: currentArtifactFor,
         });
         return { inventory, satchel, order: flipOrder(satchel) };
     };

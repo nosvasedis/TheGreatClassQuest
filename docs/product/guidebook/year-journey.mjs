@@ -277,9 +277,9 @@ export const YEAR_STAGES = [
       },
       {
         plan: 'elite', icon: 'fa-leaf',
-        name: { en: 'Seasonal treasures and Charms', el: 'Εποχιακοί θησαυροί και Charms' },
+        name: { en: 'Seasonal treasures and Charm sets', el: 'Εποχιακοί θησαυροί και Charm sets' },
         what: { en: 'A new stall every month. Treasures collected in sets wake small classroom privileges.', el: 'Νέος πάγκος κάθε μήνα. Οι θησαυροί που μαζεύονται σε σετ ξυπνούν μικρά προνόμια μέσα στην τάξη.' },
-        go: { chapter: 'market', en: 'What treasures do: Charms', el: 'Τι κάνουν οι θησαυροί: Charms' }
+        go: { chapter: 'market', en: 'What treasures do: Charm sets', el: 'Τι κάνουν οι θησαυροί: Charm sets' }
       },
       {
         plan: 'elite', icon: 'fa-chart-column',

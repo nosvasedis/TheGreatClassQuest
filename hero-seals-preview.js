@@ -89,7 +89,7 @@ function trophy() {
         { name: 'A Kept Promise', icon: '🔥', description: 'A small promise, kept with care.', source: 'ember_oath', acquiredAt: '2026-09-28' },
     ], { isUsable: (n) => n === 'Elixir of Luck' });
     document.getElementById('trophy-room-content').innerHTML = renderTrophySatchelHtml({
-        student: maria, classLabel: '🦉 Fifth Grade Owls', gold: 46, satchel, effects: [],
+        student: maria, gold: 46, satchel, effects: [],
         seals: buildSealBookView({ student: maria, heroSeals: mariaSeals }),
     });
     document.querySelector('.tr-satchel')?.classList.add('tr-satchel--enter');

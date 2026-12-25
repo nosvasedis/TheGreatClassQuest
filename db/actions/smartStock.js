@@ -7,7 +7,7 @@ import { db, doc, runTransaction } from '../../firebase.js';
 import * as state from '../../state.js';
 import { isCurrentStallItem, shopItemShelf, shopItemTier, shopItemStock, stockMaxForTier } from '../../utils/shopRestock.js';
 import { shopMonthKey, getActiveFestival } from '../../utils/shopCalendar.js';
-import { assignStallCharms, leagueRoster, resizedStock, smartStockMax, stallBuyCheck } from '../../features/treasureCharmsCore.mjs';
+import { leagueRoster, resizedStock, smartStockMax, stallBuyCheck } from '../../features/treasureCharmsCore.mjs';
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
 
 const running = new Set();
@@ -63,21 +63,19 @@ export async function syncSmartStallStock(league) {
     const items = (state.get('currentShopItems') || []).filter((item) => (
         item?.id && (item.teacherId === teacherId || item.sharedStall) && isCurrentStallItem(item, scope)
     ));
-    // Each treasure also gets its charm written on it, so every buyer gets the one on the card.
-    const charms = assignStallCharms(items);
     const work = items
         .map((item) => {
             const tier = item.tier || shopItemTier(item.price);
             const target = smartStockMax({ tier, shelf: shopItemShelf(item), children: roster.children });
-            return { item, tier, target, charm: charms.get(item.id) || '' };
+            return { item, tier, target };
         })
-        .filter(({ item, target, charm }) => charm || needsResize(item, target, roster.children) || needsRepair(item));
+        .filter(({ item, target }) => needsResize(item, target, roster.children) || needsRepair(item));
     if (!work.length) return 0;
 
     running.add(league);
     let changed = 0;
     try {
-        for (const { item, tier, target, charm } of work) {
+        for (const { item, tier, target } of work) {
             try {
                 const patch = await runTransaction(db, async (transaction) => {
                     const ref = doc(db, `${PUBLIC_DATA_PATH}/shop_items`, item.id);
@@ -85,7 +83,6 @@ export async function syncSmartStallStock(league) {
                     if (!snap.exists()) return null;
                     const data = snap.data() || {};
                     const update = {};
-                    if (charm && data.charm !== charm) update.charm = charm;
                     const owners = ownersOf(item.id);
                     if (needsRepair(data)) {
                         const original = stockMaxForTier(tier) - owners;

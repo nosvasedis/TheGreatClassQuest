@@ -627,7 +627,7 @@ export function renderShopUI() {
     const shelfSignature = JSON.stringify([
         league, currentMonthKey, activeFestival?.festivalId || '', shopRestockBusy,
         canUseFeature('eliteAI'), canUseFeature('familiars'), seasonalSoldOut,
-        [...seasonalItems, ...festivalItems].map((i) => [i.id, i.name, i.price, i.image, i.description, i.stock, i.charm || '', i.collection || ''])
+        [...seasonalItems, ...festivalItems].map((i) => [i.id, i.name, i.price, i.image, i.description, i.stock, i.collection || ''])
     ]);
     if (shelfSignature === lastShelfSignature && container?.querySelector('.mm-ware')) {
         updateShopStudentDisplay(document.getElementById('shop-student-select')?.value || '')
@@ -690,7 +690,7 @@ export function renderShopUI() {
                 id: 'seasonal', label: 'Seasonal', icon: 'fa-leaf', tone: 'amber',
                 title: 'Seasonal Treasures',
                 month: monthLabel,
-                desc: `Every treasure hides a Charm. Collect a set to wake it.${seasonalSoldOut && seasonalItems.length ? ` ${seasonalSoldOut} already sold out.` : ''}`,
+                desc: `Fill a set of one rarity for extra Gold.${seasonalSoldOut && seasonalItems.length ? ` ${seasonalSoldOut} already sold out.` : ''}`,
                 action: '<button type="button" class="mm-guide-btn" data-market-guide><i class="fas fa-circle-question" aria-hidden="true"></i><span>How treasures work</span></button>',
                 body: seasonalItems.length === 0
                     ? noSeasonalHtml

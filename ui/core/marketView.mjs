@@ -2,7 +2,7 @@
 // Shared by ui/core/shop.js and the guidebook capture (no Firebase / state imports).
 import { shopItemStock } from '../../utils/shopRestock.js';
 import { buildFamiliarEggSvg, describeFamiliar, getFamiliarPresets } from '../../features/familiarForge.mjs';
-import { CHARM_SET_SIZE, charmFor, charmText, treasureTierLabel } from '../../features/treasureCharmsCore.mjs';
+import { CHARM_SETS, charmSetRule, treasureTier, treasureTierLabel } from '../../features/treasureCharmsCore.mjs';
 import { legendaryArtSvg } from '../../features/legendaryArt.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
 import { closedStallSvg, emptyShelfSvg, marketBoardSvg, marketSceneSvg } from '../../features/marketScene.mjs';
@@ -34,8 +34,6 @@ export function dressMarketFront({ date = new Date(), monthLabel = '', collectio
 
 export { closedStallSvg };
 
-const YOUNG_LEAGUES = ['Pre-Junior', 'Junior A', 'Junior B'];
-
 const TIER_GEMS = { common: 1, rare: 2, legendary: 3 };
 
 /** Rarity as one to three small gems: easier to read across a room than a word. */
@@ -44,23 +42,15 @@ export function charmGemsMarkup(tier) {
     return [1, 2, 3].map((n) => `<i class="mm-charm__gem${n <= lit ? ' is-lit' : ''}"></i>`).join('');
 }
 
-/**
- * The privilege a stall treasure carries: a little hanging charm tag under its blurb.
- * The seal's rim and the gems show the rarity; the words say what it lets the hero do.
- */
+/** The charm set a treasure counts toward: how many fill it and the Gold it pays. */
 export function shopCharmMarkup(item) {
-    const charm = charmFor(item);
-    const words = charmText(charm, { young: YOUNG_LEAGUES.includes(String(item?.league || '')) });
-    const tierLabel = treasureTierLabel(charm.tier);
-    const setSize = CHARM_SET_SIZE[charm.tier];
+    const tier = treasureTier(item);
+    const { need, gold } = CHARM_SETS[tier];
     return `
-                <div class="mm-charm mm-charm--${charm.tier}" title="${escapeShopHtml(`${charm.title}: ${words} Collect ${setSize} ${tierLabel.toLowerCase()} treasures to wake one ${tierLabel.toLowerCase()} charm, then use it from the Satchel; the treasure stays.`)}">
-                    <span class="mm-charm__seal" aria-hidden="true"><span class="mm-charm__icon">${escapeShopHtml(charm.icon)}</span></span>
-                    <span class="mm-charm__body">
-                        <b class="mm-charm__title">${escapeShopHtml(charm.title)}</b>
-                        <span class="mm-charm__text">${escapeShopHtml(words)}</span>
-                        <span class="mm-charm__kicker"><span class="mm-charm__gems" role="img" aria-label="${tierLabel}">${charmGemsMarkup(charm.tier)}</span><span class="mm-charm__set">Set of ${setSize}</span></span>
-                    </span>
+                <div class="mm-charm mm-charm--${tier}" title="${escapeShopHtml(`Fill a set: ${charmSetRule(tier)}. The treasures stay in the Satchel.`)}">
+                    <span class="mm-charm__gems" role="img" aria-label="${treasureTierLabel(tier)}">${charmGemsMarkup(tier)}</span>
+                    <span class="mm-charm__set">Set of ${need}</span>
+                    <b class="mm-charm__gold">+${gold}${GOLD_COIN_HTML}<span class="sr-only"> Gold</span></b>
                 </div>`;
 }
 

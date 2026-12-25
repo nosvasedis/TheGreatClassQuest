@@ -22,7 +22,8 @@ import { tailwindGlyphSvg, tailwindPipsHtml } from '../../features/tailwindArt.j
 import * as state from '../../state.js';
 import { showToast } from '../effects.js';
 import { isGameplaySeasonLiveFromAppState } from '../../utils/schoolYear.js';
-import { bayHtml, candlesHtml, flaskHtml, guildHeaderHtml, lanternHtml } from './guildHeader.mjs';
+import { flaskMeasure, flaskTitle, gloryParts, liquidTransform, round2, tubeTransform, vialHtml } from './guildFlask.mjs';
+import { bayHtml, candlesHtml, guildHeaderHtml, lanternHtml } from './guildHeader.mjs';
 import { GLORY_ICON_HTML, guildIconHtml } from '../guildIcons.mjs';
 import { prizeIconHtml, splitPrizeLabel } from '../guildPrizes.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
@@ -40,7 +41,7 @@ export function guildPowerExplainerCardHtml() {
     const parts = [
         {
             key: 'season', icon: 'month', name: 'Every month is a Chapter',
-            copy: 'On the 1st every guild starts at 0. The guild whose members earn the most Glory each, on average, wins the Chapter. Size never matters.',
+            copy: 'On the 1st every guild starts at 0. The guild whose members earn the most Glory each, on average, wins the Chapter. Size never matters. The flasks show it: every line is an equal step, and the thin tube fills once for every whole Glory.',
         },
         {
             key: 'week', icon: 'crown', name: 'Chapters pay Crowns',
@@ -411,18 +412,19 @@ function _setText(el, text) {
     if (el && el.textContent !== text) el.textContent = text;
 }
 
+/** Glory per member on a banner: the hundredths stand smaller beside the whole number. */
+function _writeGlory(el, [whole, rest]) {
+    if (!el.lastElementChild) el.innerHTML = '<span></span><small></small>';
+    _setText(el.firstElementChild, whole);
+    _setText(el.lastElementChild, rest);
+}
+
 /** Re-run a one-shot CSS animation class (place change, Unity sealed, Glory gained). */
 function _pulse(el, cls) {
     if (!el || _reduceMotion()) return;
     el.classList.remove(cls);
     void el.offsetWidth;
     el.classList.add(cls);
-}
-
-/** The vials share one scale: a round mark just above this Chapter's leader (never under 10). */
-function _vialScale(top) {
-    const marks = [10, 15, 20, 25, 30, 40, 50, 60, 75, 100, 150, 200, 300, 500, 1000];
-    return marks.find((m) => m >= top * 1.12) || Math.ceil((top * 1.12) / 500) * 500;
 }
 
 function _hallModel(now = new Date()) {
@@ -444,7 +446,7 @@ function _hallModel(now = new Date()) {
         liveKey,
         counts: rows[0]?.live?.counts !== false,
         roadKeys: getCrownRoadKeys(),
-        scale: _vialScale(top),
+        measure: flaskMeasure(top),
         daysLeft: chapterDaysLeft(now),
         daysInMonth,
     };
@@ -513,19 +515,7 @@ function _bannerShellHtml(guildId, i, seasonLive) {
                     </div>
                     <span class="gh-banner__place" data-gh="place" aria-live="polite"></span>
                     <h3 class="gh-banner__name">${_escapeHtml(name)}</h3>
-                    <div class="gh-vial" aria-hidden="true">
-                        <div class="gh-vial__body">
-                        <div class="gh-vial__liquid" data-gh="liquid" style="transform:translate3d(0,100%,0)">
-                            <span class="gh-vial__surface"></span>
-                            <span class="gh-vial__drop"></span>
-                            <span class="gh-vial__ripple"></span>
-                            <span class="gh-vial__shade"></span>
-                            <span class="gh-vial__bubbles"><i></i><i></i><i></i></span>
-                        </div>
-                        <span class="gh-vial__frost"></span>
-                        </div>
-                        ${flaskHtml()}
-                    </div>
+                    ${vialHtml({ empty: true, frost: !seasonLive })}
                     <div class="gh-banner__score">
                         <span class="gh-banner__num-wrap"><b class="gh-banner__num" data-gh="num">${seasonLive ? '0' : '—'}</b><span class="gh-banner__gain" data-gh="gain" aria-hidden="true"></span></span>
                         <span class="gh-banner__unit">${GLORY_ICON_HTML}Glory per member</span>
@@ -617,7 +607,7 @@ function _hallShellHtml(model) {
 // ── Patching ─────────────────────────────────────────────────────────────────
 
 /** Roll a number from what is on screen to its new value. Returns the value it rolled from. */
-function _roll(el, key, to, fmt, { fromZero = false } = {}) {
+function _roll(el, key, to, fmt, { fromZero = false, write = _setText } = {}) {
     if (!el) return to;
     const had = _shown.has(key);
     // A roll still running starts again from the number on screen, never from its old target,
@@ -628,7 +618,7 @@ function _roll(el, key, to, fmt, { fromZero = false } = {}) {
     el._rollFrame = 0;
     if (from === to || _reduceMotion() || document.hidden) {
         el._rollNow = to;
-        _setText(el, fmt(to));
+        write(el, fmt(to));
         return from;
     }
     const start = performance.now();
@@ -637,7 +627,7 @@ function _roll(el, key, to, fmt, { fromZero = false } = {}) {
         const t = Math.min(1, (now - start) / duration);
         const eased = 1 - Math.pow(1 - t, 3);
         el._rollNow = from + (to - from) * eased;
-        _setText(el, fmt(t < 1 ? el._rollNow : to));
+        write(el, fmt(t < 1 ? el._rollNow : to));
         el._rollFrame = t < 1 ? requestAnimationFrame(step) : 0;
     };
     el._rollFrame = requestAnimationFrame(step);
@@ -660,7 +650,7 @@ function _showGain(el, delta) {
     const now = performance.now();
     const sign = delta > 0 ? 1 : -1;
     const sum = el._gainUntil > now && el._gainSign === sign ? (el._gainSum || 0) + delta : delta;
-    el._gainSum = Math.round(sum * 10) / 10;
+    el._gainSum = round2(sum);
     el._gainSign = sign;
     el._gainUntil = now + 2000;
     _setText(el, `${sign > 0 ? '+' : '−'}${formatGlory(el._gainSum)}`);
@@ -761,14 +751,17 @@ function _patchBanner(el, row, model, { fresh }) {
     const placeHtml = place ? `<span class="gh-place__n">${_ordinal(place)}</span><span class="gh-place__sub${tied ? '' : ' gh-place__sub--month'}">${tied ? 'tied' : 'this month'}</span>` : '<span class="gh-place__n">·</span>';
     _setHtml(q('place'), placeHtml);
 
-    const pct = per > 0.005 ? Math.max(4, Math.min(94, (per / model.scale) * 94)) : 0;
-    const liquid = q('liquid');
-    if (liquid) {
-        liquid.dataset.target = `translate3d(0, ${(100 - pct).toFixed(2)}%, 0)`;
-        if (!fresh) liquid.style.transform = liquid.dataset.target;
+    const vial = el.querySelector('.gh-vial');
+    if (vial) {
+        vial.style.setProperty('--lines', String(Math.round(model.measure.full / model.measure.step)));
+        vial.title = flaskTitle(per, model.measure);
+        for (const [part, to] of [[q('liquid'), liquidTransform(per, model.measure)], [q('tube'), tubeTransform(per)]]) {
+            part.dataset.target = to;
+            if (!fresh) part.style.transform = to;
+        }
     }
 
-    _roll(q('num'), `${row.guildId}:per`, Math.round(per * 10) / 10, _fmtGlory, { fromZero: fresh });
+    _roll(q('num'), `${row.guildId}:per`, round2(per), gloryParts, { fromZero: fresh, write: _writeGlory });
 
     if (_setHtml(q('prize'), _prizeHtml(model, live, tied)) && !fresh) _flash(q('prize'), 'is-tick', 900);
 
@@ -1109,7 +1102,7 @@ function _patchHall(hall, model, { fresh, reason = 'live' }) {
     if (first) {
         // The vials pour from empty on the first paint with data.
         requestAnimationFrame(() => requestAnimationFrame(() => {
-            hall.querySelectorAll('[data-gh="liquid"]').forEach((l) => { l.style.transform = l.dataset.target || ''; });
+            hall.querySelectorAll('[data-gh="liquid"], [data-gh="tube"]').forEach((l) => { l.style.transform = l.dataset.target || ''; });
         }));
     }
 }
@@ -1509,13 +1502,22 @@ function _renderLedgerChrome(logs, tallies) {
         const g = getGuildById(id) || {};
         const t = tallies[id];
         const [bestIcon, bestName] = t.best ? splitPrizeLabel(t.best.segmentLabel) : ['', ''];
+        const facts = [
+            `<li>${guildIconHtml('wheel')}${t.finds} spin${t.finds === 1 ? '' : 's'}</li>`,
+            t.stars ? `<li>${guildIconHtml('star')}${_signed(t.stars)}</li>` : '',
+            t.gold ? `<li>${GOLD_COIN_HTML}${_signed(t.gold)}</li>` : '',
+            t.braved ? `<li title="Omens braved">${guildIconHtml('shield')}${t.braved}</li>` : '',
+        ].join('');
         return `
                                     <li class="fl-chest${isLucky(id) ? ' is-lucky' : ''}" style="--g1:${g.primary || '#666'};--g2:${g.secondary || '#999'};--i:${i};">
-                                        ${isLucky(id) ? '<span class="fl-chest__ribbon">Luckiest guild</span>' : ''}
-                                        <span class="fl-chest__head">${_emblemBadge(id, g.name, 'fl-chest__emblem')}<span class="fl-chest__name">${_escapeHtml(g.name || id)}</span></span>
-                                        <span class="fl-chest__glory"><b>${_signed(t.glory)}</b> ${GLORY_ICON_HTML} Glory</span>
-                                        <span class="fl-chest__more">${t.finds} spin${t.finds === 1 ? '' : 's'} · ${_signed(t.stars)} ${guildIconHtml('star')} · ${_signed(t.gold)} ${GOLD_COIN_HTML}${t.braved ? ` · ${guildIconHtml('shield')} ${t.braved}` : ''}</span>
-                                        ${t.best ? `<span class="fl-chest__best fl-r--${_escapeHtml(t.best.rarity || 'common')}" title="Best find">${prizeIconHtml(bestIcon)}${_escapeHtml(bestName)}</span>` : ''}
+                                        <div class="fl-chest__silk">
+                                            ${_emblemBadge(id, g.name, 'fl-chest__emblem')}
+                                            <span class="fl-chest__name">${_escapeHtml(g.name || id)}</span>
+                                            ${isLucky(id) ? `<span class="fl-chest__ribbon">${guildIconHtml('crown')}Luckiest guild</span>` : ''}
+                                        </div>
+                                        <div class="fl-chest__glory"><b>${_signed(t.glory)}</b><span>${GLORY_ICON_HTML} Glory</span></div>
+                                        <ul class="fl-chest__more">${facts}</ul>
+                                        ${t.best ? `<div class="fl-chest__best fl-r--${_escapeHtml(t.best.rarity || 'common')}"><span class="fl-chest__orb">${prizeIconHtml(bestIcon)}</span><span><small>Best find</small><b>${_escapeHtml(bestName)}</b></span></div>` : ''}
                                     </li>`;
     }).join('')}</ul>` : '');
 
@@ -1551,8 +1553,8 @@ function _ledgerEntryHtml(entry, i, classNames) {
         const [icon, name] = splitPrizeLabel(r.segmentLabel || r.segmentId);
         return `
                             <li class="fl-card fl-r--${_escapeHtml(r.rarity || 'common')}" style="--g1:${g.primary || '#666'};--g2:${g.secondary || '#999'};--k:${k};" title="${_escapeHtml(r.description || r.segmentDescription || '')}">
+                                <span class="fl-card__window"><span class="fl-card__icon">${prizeIconHtml(icon)}</span></span>
                                 <span class="fl-card__guild">${_emblemBadge(r.guildId, g.name, 'fl-card__emblem')}<span>${_escapeHtml(g.name || r.guildId)}</span></span>
-                                <span class="fl-card__icon">${prizeIconHtml(icon)}</span>
                                 <b class="fl-card__name">${_escapeHtml(name)}${r.favored ? ' <span title="Gilded by Fortune’s Favor">' + guildIconHtml('sparkle') + '</span>' : ''}</b>
                                 <span class="fl-card__rarity">${LEDGER_RARITY[r.rarity] || 'Find'}</span>
                                 <span class="fl-card__gifts">${_ledgerGifts(r)}</span>

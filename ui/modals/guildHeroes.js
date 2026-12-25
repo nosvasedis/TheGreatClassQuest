@@ -13,7 +13,7 @@ import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { morphInto } from '../../utils/domMorph.mjs';
 import { createLivePacer } from '../../features/guildLiveCore.mjs';
 import { prizeIconHtml, splitPrizeLabel } from '../guildPrizes.mjs';
-import { flaskHtml } from '../tabs/guildHeader.mjs';
+import { flaskMeasure, flaskTitle, gloryParts, vialHtml } from '../tabs/guildFlask.mjs';
 import { hideModal, showAnimatedModal } from './base.js';
 import * as state from '../../state.js';
 import { GLORY_ICON_HTML, guildIconHtml } from '../guildIcons.mjs';
@@ -65,7 +65,7 @@ const _one = (n) => {
 const _ordinal = (n) => ['1st', '2nd', '3rd', '4th'][Number(n) - 1] || `${n}th`;
 const _plural = (n, word, many = `${word}s`) => `${_num(n)} ${Number(n) === 1 ? word : many}`;
 /** A small Glory gap, never shown as a bare "0". */
-const _gap = (n) => (Number(n) < 0.1 ? 'under 0.1' : _one(n));
+const _gap = (n) => (Number(n) < 0.01 ? 'under 0.01' : gloryParts(n).join(''));
 const _reduceMotion = () => _lite || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 function _setHtml(el, html) {
@@ -263,15 +263,16 @@ function _raceBarsHtml(payload, guild) {
                 <li class="gsp-bar${r.g.guildId === guild.guildId ? ' is-me' : ''}" data-morph-key="bar-${r.g.guildId}" style="${_guildVars(r.g)}--w:${(r.per / top).toFixed(3)};--i:${i};">
                     <span class="gsp-bar__who">${_emblem(r.g.guildId, r.g.guildName, 'gsp-bar__emblem')}<span>${_esc(r.g.guildName)}</span></span>
                     <span class="gsp-bar__track"><span class="gsp-bar__fill"></span></span>
-                    <span class="gsp-bar__val">${_one(r.per)}</span>
+                    <span class="gsp-bar__val">${gloryParts(r.per).join('')}</span>
                 </li>`).join('')}</ol>`;
 }
 
 function _flaskHtml(payload, guild) {
     const live = guild.race?.live || {};
     const per = Number(live.perMember) || 0;
-    const top = Math.max(0.001, ...payload.guilds.map((g) => Number(g.race?.live?.perMember) || 0));
-    const frac = per > 0 ? Math.max(0.04, Math.min(1, per / top)) : 0;
+    const top = Math.max(0, ...payload.guilds.map((g) => Number(g.race?.live?.perMember) || 0));
+    const measure = flaskMeasure(top);
+    const [whole, rest] = gloryParts(per);
     const counts = live.counts !== false;
     const place = counts && live.place ? live.place : null;
     let prize;
@@ -279,15 +280,12 @@ function _flaskHtml(payload, guild) {
     else if (!place) prize = '<b>—</b><small>no Glory yet this month</small>';
     else prize = `<b>+${_num(live.crowns)} ${guildIconHtml('crown')}</b><small>if the month ended now</small>`;
     return `
-                <div class="gsp-flask">
-                    <div class="gh-vial" aria-hidden="true">
-                        <div class="gh-vial__body"><div class="gh-vial__liquid" style="transform:translate3d(0, ${((1 - frac) * 100).toFixed(1)}%, 0)"><span class="gh-vial__surface"></span><span class="gh-vial__bubbles"><i></i><i></i><i></i></span></div></div>
-                        ${flaskHtml()}
-                    </div>
+                <div class="gsp-flask" title="${flaskTitle(per, measure)}">
+                    ${vialHtml({ per, measure })}
                     ${place ? `<span class="gsp-flask__place gsp-metal--${PLACE[place - 1]}">${_ordinal(place)}</span>` : ''}
                 </div>
                 <div class="gsp-flask__side">
-                    <span class="gsp-flask__num"><b>${_one(per)}</b><small>${GLORY_ICON_HTML} per member</small></span>
+                    <span class="gsp-flask__num"><b>${whole}<i>${rest}</i></b><small>${GLORY_ICON_HTML} per member</small></span>
                     <span class="gsp-prize">${prize}</span>
                 </div>`;
 }

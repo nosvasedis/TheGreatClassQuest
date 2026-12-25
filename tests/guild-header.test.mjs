@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bayHtml, candlesHtml, flaskHtml, guildHeaderHtml, lanternHtml } from '../ui/tabs/guildHeader.mjs';
+import { bayHtml, candlesHtml, guildHeaderHtml, lanternHtml } from '../ui/tabs/guildHeader.mjs';
 import { questHeaderHtml } from '../ui/tabs/questHeader.mjs';
 import { isCovered, lookPoints } from '../utils/restWhenCovered.mjs';
 
@@ -22,7 +22,7 @@ test('a frozen season shows the snowflake and only the resting doors', () => {
 });
 
 test('the painted parts are decoration only', () => {
-    for (const html of [bayHtml(), candlesHtml(), flaskHtml(), lanternHtml()]) assert.match(html, /aria-hidden="true"/);
+    for (const html of [bayHtml(), candlesHtml(), lanternHtml()]) assert.match(html, /aria-hidden="true"/);
 });
 
 test('the other race headers keep their month and league places', () => {

@@ -21,11 +21,6 @@ export function bayHtml() {
     return '<span class="gh-bay" aria-hidden="true"></span>';
 }
 
-/** The crystal flask, drawn over the light inside it. */
-export function flaskHtml() {
-    return '<span class="gh-vial__glass" aria-hidden="true"></span>';
-}
-
 /** Candles floating under the ceiling: left %, top rem, size, seconds per bob. */
 const CANDLES = [[3.4, 0.4, 0.86, 7], [22.6, 0.9, 0.72, 8.5], [27, -0.2, 0.95, 7.8], [48.2, 0.2, 0.95, 8.2], [52, 1.1, 0.7, 7.2], [73, -0.2, 0.95, 9], [77.3, 0.8, 0.72, 7.6], [96.6, 0.4, 0.86, 8.8]];
 export function candlesHtml() {

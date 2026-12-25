@@ -173,6 +173,7 @@
 .gsp-flask__side { display: grid; justify-items: center; gap: 0.6rem; }
 .gsp-flask__num { display: grid; justify-items: center; line-height: 1; }
 .gsp-flask__num b { font-family: var(--gcq-font-title); font-weight: 400; font-size: 3.4rem; color: color-mix(in srgb, var(--g1) 85%, #2a1250); }
+.gsp-flask__num b i { font-size: 0.55em; font-style: normal; }
 .gsp-flask__num small { margin-top: 0.25rem; font-size: 0.94rem; font-weight: 700; color: var(--sp-ink-2); }
 .gsp-prize { display: grid; justify-items: center; padding: 0.4rem 1rem 0.45rem; border-radius: 1rem; background: linear-gradient(180deg, #5d4da0, #3b2f74); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 10px -4px rgba(40, 24, 96, 0.6); color: #fff8ea; text-align: center; }
 .gsp-prize b { font-family: var(--gcq-font-title); font-weight: 400; font-size: 1.35rem; line-height: 1.2; color: #ffeab5; }

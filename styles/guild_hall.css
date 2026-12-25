@@ -278,7 +278,7 @@
 .gh-banner__name { margin: 0.1rem 0 0.35rem; max-width: 100%; font-family: var(--gcq-font-title); font-weight: 400; font-size: 1.5rem; line-height: 1.15; text-align: center; color: #fffaf0; text-shadow: 0 1px 1px rgba(30, 8, 34, 0.6), 0 3px 10px rgba(30, 8, 34, 0.5); white-space: nowrap; }
 
 /* A crystal flask fills with this month's Glory per member. The light in it slides up (a transform). */
-.gh-banner__cloth > .gh-vial { grid-column: 1; grid-row: 2 / 4; align-self: center; width: 5.1rem; height: 8.5rem; }
+.gh-banner__cloth > .gh-vial { grid-column: 1; grid-row: 2 / 4; align-self: center; margin-left: 0.5rem; width: 5.1rem; height: 8.5rem; }
 .gh-vial { position: relative; }
 .gh-vial__body { position: absolute; inset: 27.5% 8.6% 8.8%; border-radius: 50% 50% 50% 50% / 48% 48% 52% 52%; overflow: hidden; isolation: isolate; background: radial-gradient(ellipse at 50% 60%, rgba(36, 20, 80, 0.62), rgba(24, 10, 58, 0.82)); }
 .gh-vial__glass { position: absolute; z-index: 2; inset: 0; background: url("../assets/guild-hall/flask.svg") center / 100% 100% no-repeat; pointer-events: none; }
@@ -290,6 +290,13 @@
 .gh-vial__bubbles i:nth-child(2) { left: 54%; width: 5px; height: 5px; animation-delay: 1.3s; }
 .gh-vial__bubbles i:nth-child(3) { left: 66%; width: 4px; height: 4px; animation-delay: 2.4s; }
 @keyframes gh-bubble { 0% { transform: translate3d(0, 0, 0); opacity: 0; } 15% { opacity: 0.9; } 100% { transform: translate3d(0, -4.4rem, 0); opacity: 0; } }
+/* Lines engraved at even steps (--lines of them, ui/tabs/guildFlask.mjs), and the thin tube with the hundredths. */
+.gh-vial__lines { position: absolute; z-index: 1; left: 39%; width: 22%; bottom: 3%; height: 90%; background: linear-gradient(180deg, rgba(255, 255, 255, 0.82) 1.5px, rgba(30, 12, 66, 0.3) 1.5px 2.5px, transparent 2.5px) 0 0 / 100% calc(100% / var(--lines, 10)); }
+.gh-tube { position: absolute; z-index: 3; left: -0.5rem; bottom: 6%; width: 0.72rem; height: 62%; padding: 0.3rem 0.12rem 0.26rem; border-radius: 999px; background: linear-gradient(90deg, #b8681a, #ffe79c 28%, #f2ae3e 55%, #8f4c10); box-shadow: 0 3px 6px rgba(28, 8, 40, 0.4); }
+.gh-tube__bore { position: relative; display: block; height: 100%; border-radius: 999px; overflow: hidden; background: #22123f; }
+.gh-tube__bore::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, rgba(255, 255, 255, 0.55), transparent 45%, rgba(255, 255, 255, 0.2)); }
+.gh-tube__liquid { position: absolute; inset: 0; background: linear-gradient(180deg, #fff, var(--gg) 5px, color-mix(in srgb, var(--gg) 70%, var(--g1))); transition: transform 1.3s var(--gh-ease); }
+.gh-banner__num small { font-size: 0.5em; }
 .gh-vial__frost { position: absolute; z-index: 1; inset: 0; display: none; background: radial-gradient(circle at 30% 25%, #fff 0 1.5px, transparent 3px), radial-gradient(circle at 65% 48%, #fff 0 1.5px, transparent 3px), radial-gradient(circle at 40% 72%, #fff 0 1.5px, transparent 3px), linear-gradient(180deg, rgba(226, 238, 255, 0.65), rgba(160, 184, 244, 0.3)); }
 
 .gh-banner__cloth > .gh-banner__score { grid-column: 2; grid-row: 2; align-self: end; display: grid; justify-items: center; line-height: 1; }

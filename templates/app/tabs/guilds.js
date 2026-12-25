@@ -36,8 +36,8 @@ export const guildsTabHTML = `
                                     <p id="fortunes-wheel-status" class="fl-status__text"></p>
                                 </div>
                                 <div id="fortune-ledger-tally" class="fl-tally"></div>
-                                <div id="fortune-ledger-filter" class="fl-filter" role="group" aria-label="Show one guild"></div>
                                 <div id="fortunes-log-section" class="fl-book">
+                                    <div id="fortune-ledger-filter" class="fl-filter" role="group" aria-label="Show one guild"></div>
                                     <ol id="fortunes-log-list" class="fl-list"></ol>
                                     <button type="button" id="fortune-ledger-more" class="fl-more" hidden>${guildIconHtml('down')}<span>Show older spins</span></button>
                                 </div>

@@ -14,6 +14,7 @@
 //
 // Markup: templates/modals/hero.js (#hero-chronicle-content-oracle) · styles: styles/hero_oracle.css
 
+import '../../styles/desk.css';
 import '../../styles/chronicle.css';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
@@ -33,23 +34,26 @@ import { cachedClassRole, classBriefFor, classRoleFor, classSectionHtml } from '
 import { requireEliteAI } from '../../utils/upgradePrompt.js';
 import { publishParentSummary as publishParentSummaryToRuntime } from '../../utils/adminRuntime.js';
 import { showToast } from '../effects.js';
+import { growIcon, growMark } from '../growIcons.mjs';
+import { classLogoHtml } from '../classLogoRender.js';
 import '../../styles/hero_oracle.css';
 
 const OUTPUT_ID = 'hero-chronicle-ai-output';
 const PROMPT_VERSION = 'oracle-v3';
 const VIRTUE_IDS = ['teamwork', 'creativity', 'respect', 'focus'];
 const OUTCOME = {
-    helping: { label: 'Seems to help', tone: 'good', icon: 'fa-seedling' },
-    'not-yet': { label: 'Not yet', tone: 'worry', icon: 'fa-hourglass-half' },
-    unclear: { label: 'Mixed so far', tone: 'mixed', icon: 'fa-scale-balanced' },
-    'no-word-yet': { label: 'No later note', tone: 'quiet', icon: 'fa-feather' }
+    helping: { label: 'Seems to help', tone: 'good' },
+    'not-yet': { label: 'Not yet', tone: 'worry' },
+    unclear: { label: 'Mixed so far', tone: 'mixed' },
+    'no-word-yet': { label: 'No later note', tone: 'quiet' }
 };
 const CROSS = {
-    agree: { icon: 'fa-link', label: 'Notes and numbers agree' },
-    disagree: { icon: 'fa-code-compare', label: 'Notes and numbers disagree' },
-    unseen: { icon: 'fa-eye-slash', label: 'In the numbers, not in the notes' },
-    quiet: { icon: 'fa-hourglass-end', label: 'The chronicle has gone quiet' }
+    agree: { icon: 'check', label: 'Notes and numbers agree' },
+    disagree: { icon: 'scale', label: 'Notes and numbers disagree' },
+    unseen: { icon: 'eye', label: 'In the numbers, not in the notes' },
+    quiet: { icon: 'clock', label: 'No note for a while' }
 };
+const COUNSEL_ICON = { teacher: 'board', analysis: 'glass', goal: 'target', parent: 'envelope' };
 
 const view = {
     studentId: null,
@@ -182,6 +186,32 @@ function buildModel(studentId, oaths = []) {
     };
 }
 
+// ------------------------------------------------------------------ the story line above the notes
+
+/** The child's story in up to three short sentences: what needs help, what goes well, what they love. */
+function storyLine(reading) {
+    const open = reading.openThreads.filter((t) => t.kind !== 'context');
+    const bright = reading.brightSpots[0];
+    const n = esc(reading.firstName);
+    return [
+        open[0] ? `To help ${n} with: <b>${esc(open[0].label.toLowerCase())}</b>${open[0].count > 1 ? ` (${open[0].count} notes)` : ''}.` : '',
+        bright ? (bright.trend === 'easing' ? `Getting better: <b>${esc(bright.label.toLowerCase())}</b>.` : `A strength: <b>${esc(bright.label.toLowerCase())}</b>.`) : '',
+        reading.passions[0] ? `Loves <b>${esc(reading.passions[0].label.toLowerCase())}</b>.` : ''
+    ].filter(Boolean).join(' ') || `${reading.noteCount === 1 ? 'One note' : `${reading.noteCount} notes`} so far. Name a skill or a habit and ${n}'s story gets clearer.`;
+}
+
+/** The top of the Notes page. No AI, no fetching. */
+export function storyHtml(studentId) {
+    const { reading } = buildModel(studentId) || {};
+    if (!reading?.noteCount) return '';
+    const open = reading.openThreads.filter((t) => t.kind !== 'context');
+    const action = open[0] && noteTheme(open[0].id)?.action;
+    const move = typeof action === 'function' ? action(reading.firstName) : '';
+    return `<p class="hc-story__say">${storyLine(reading)}</p>
+        ${move ? `<p class="hc-story__next">${growIcon('bulb')}<span>${esc(move)}</span></p>` : ''}
+        <button type="button" class="hc-story__more" data-story-more>Read the whole story${growMark('go')}</button>`;
+}
+
 // ------------------------------------------------------------------ the reading page
 
 const pill = (trend) => `<span class="hco-pill hco-pill--${trend}">${esc(TREND_LABEL[trend] || trend)}</span>`;
@@ -193,102 +223,83 @@ const cite = (reading, ref) => {
 };
 const quote = (reading, mention) => `<blockquote class="hco-quote">“${esc(mention.quote)}” ${cite(reading, mention.ref)}</blockquote>`;
 
+const dayOf = (time) => new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
 function threadHtml(reading, t, tone) {
     const latest = t.mentions[t.mentions.length - 1];
     const meta = noteTheme(t.id);
-    const move = tone !== 'good' && typeof meta?.action === 'function' ? meta.action(reading.firstName) : '';
+    const move = tone === 'worry' && typeof meta?.action === 'function' ? meta.action(reading.firstName) : '';
+    const older = t.count > 1 && t.mentions[0].ref !== latest.ref;
     return `
         <li class="hco-thread hco-thread--${tone}">
-            <span class="hco-thread__icon" aria-hidden="true"><i class="fas ${esc(t.icon)}"></i></span>
-            <div class="hco-thread__body">
-                <p class="hco-thread__head"><b>${esc(t.label)}</b>${pill(t.trend)}<span class="hco-thread__count">${t.count} note${t.count === 1 ? '' : 's'}</span></p>
+            ${growIcon(t.icon)}
+            <div>
+                <p class="hco-thread__head"><b>${esc(t.label)}</b>${pill(t.trend)}</p>
                 ${quote(reading, latest)}
-                ${t.count > 1 && t.mentions[0].ref !== latest.ref ? `<p class="hco-thread__first">First written ${esc(new Date(t.firstTime).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))}: “${esc(t.mentions[0].quote)}” ${cite(reading, t.mentions[0].ref)}</p>` : ''}
-                ${move ? `<p class="hco-thread__move"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> ${esc(move)}</p>` : ''}
+                ${older ? `<p class="hco-thread__first">First on ${esc(dayOf(t.firstTime))}: “${esc(t.mentions[0].quote)}” ${cite(reading, t.mentions[0].ref)}</p>` : ''}
+                ${move ? `<p class="hco-thread__move">${growIcon('bulb')}<span>${esc(move)}</span></p>` : ''}
             </div>
         </li>`;
 }
 
-function section(title, icon, body, extraClass = '') {
-    return `<section class="hco-sec ${extraClass}"><h4 class="hco-sec__title font-title"><i class="fas ${icon}" aria-hidden="true"></i> ${title}</h4>${body}</section>`;
-}
+const section = (id, title, icon, body) => `<section class="hco-sec hco-sec--${id}"><h4 class="hco-h">${growIcon(icon)}<span>${title}</span></h4>${body}</section>`;
+/** A part that waits folded, with how much is inside. */
+const fold = (id, title, icon, count, body) => `<details class="hco-fold" data-fold="${id}"><summary>${growIcon(icon)}<span>${title}</span>${count ? `<small>${count}</small>` : ''}${growMark('down')}</summary><div>${body}</div></details>`;
 
 function readingHtml(model) {
     const { reading } = model;
-    const n = reading.firstName;
-    const spanText = reading.span ? `${new Date(reading.span.from).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} to ${new Date(reading.span.to).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : '';
-    const lastText = reading.daysSinceNote == null ? '' : reading.daysSinceNote === 0 ? 'last note today' : reading.daysSinceNote === 1 ? 'last note yesterday' : `last note ${reading.daysSinceNote} days ago`;
-    const toneTotal = Math.max(1, reading.tone.good + reading.tone.worry + reading.tone.mixed + reading.tone.neutral);
-    const toneBar = reading.writtenCount ? `
-        <div class="hco-tone" role="img" aria-label="${reading.tone.good} encouraging notes, ${reading.tone.worry} worried, ${reading.tone.mixed} mixed, ${reading.tone.neutral} plain">
-            ${['good', 'mixed', 'worry', 'neutral'].map((k) => reading.tone[k] ? `<span class="hco-tone__part hco-tone__part--${k}" style="flex:${reading.tone[k] / toneTotal}"></span>` : '').join('')}
-        </div>
-        <p class="hco-tone__legend"><span class="is-good">${reading.tone.good} encouraging</span><span class="is-mixed">${reading.tone.mixed} mixed</span><span class="is-worry">${reading.tone.worry} worried</span></p>` : '';
-
-    const parts = [];
-    parts.push(`
-        <header class="hco-lede">
-            <p class="hco-kicker"><i class="fas fa-eye" aria-hidden="true"></i> The Oracle's reading of your notes</p>
-            <p class="hco-headline">${esc(reading.headline)}</p>
-            ${reading.noteCount ? `<p class="hco-meta">${reading.noteCount} note${reading.noteCount === 1 ? '' : 's'}${spanText ? ` · ${esc(spanText)}` : ''}${lastText ? ` · ${esc(lastText)}` : ''}</p>` : ''}
-            ${toneBar}
-        </header>`);
-    // Where the child stands in the class: filled from the Greenhouse records, now or a moment later.
-    parts.push(`<div class="hco-class-slot" data-class-slot>${classSectionHtml(cachedClassRole(model.student.id))}</div>`);
-
-    if (reading.balance === 'only-worries') parts.push(`<p class="hco-nudge"><i class="fas fa-scale-unbalanced" aria-hidden="true"></i> So far the notes hold only worries. Write down one thing ${esc(n)} did well this week: the counsels build their plans on strengths.</p>`);
-    if (reading.balance === 'only-praise') parts.push(`<p class="hco-nudge"><i class="fas fa-scale-unbalanced-flip" aria-hidden="true"></i> So far the notes hold only praise. If something is hard for ${esc(n)}, a line about it lets the counsels plan the next step.</p>`);
+    const n = esc(reading.firstName);
+    const tones = [['good', 'encouraging'], ['mixed', 'mixed'], ['worry', 'worried'], ['neutral', 'plain']].filter(([k]) => reading.tone[k]);
+    const last = reading.daysSinceNote == null ? '' : reading.daysSinceNote === 0 ? 'last one today' : reading.daysSinceNote === 1 ? 'last one yesterday' : `last one ${reading.daysSinceNote} days ago`;
+    const lede = `
+        <header class="hco-lede">${growIcon('orb')}<div>
+            <p class="hco-headline">${reading.noteCount ? storyLine(reading) : esc(reading.headline)}</p>
+            ${reading.writtenCount && tones.length ? `<div class="hco-tone"><span class="hco-tone__bar" role="img" aria-label="${tones.map(([k, l]) => `${reading.tone[k]} ${l}`).join(', ')}">${tones.map(([k]) => `<i class="is-${k}" style="flex-grow:${reading.tone[k]}"></i>`).join('')}</span><span>${tones.map(([k, l]) => `${reading.tone[k]} ${l}`).join(', ')} ${reading.writtenCount === 1 ? 'note' : 'notes'}${last ? ` · ${last}` : ''}</span></div>` : ''}
+        </div></header>`;
+    const nudge = reading.balance === 'only-worries' ? `So far the notes hold only worries. Write one thing ${n} did well this week: plans are built on strengths.`
+        : reading.balance === 'only-praise' ? `So far the notes hold only praise. If something is hard for ${n}, one line about it helps to plan the next step.` : '';
 
     const open = reading.openThreads.filter((t) => t.kind !== 'context');
-    if (open.length) parts.push(section('Threads to pick up', 'fa-thread', `<ul class="hco-threads">${open.slice(0, 4).map((t) => threadHtml(reading, t, 'worry')).join('')}</ul>`));
-    if (reading.brightSpots.length) parts.push(section('Bright spots', 'fa-sun', `<ul class="hco-threads">${reading.brightSpots.slice(0, 3).map((t) => threadHtml(reading, t, 'good')).join('')}</ul>`));
-    if (reading.background.length) {
-        parts.push(section('Handle with care', 'fa-hand-holding-heart', `
-            <p class="hco-sec__hint">Background you wrote for yourself. The Parent Summary never mentions it.</p>
-            <ul class="hco-threads">${reading.background.map((t) => threadHtml(reading, t, 'care')).join('')}</ul>`, 'hco-sec--care'));
-    }
-    if (reading.tried.length) {
-        parts.push(section('What you have tried', 'fa-flask', `<ul class="hco-tried">${reading.tried.slice(-5).reverse().map((t) => {
-            const o = OUTCOME[t.outcome];
-            return `<li class="hco-tried__item"><p>“${esc(t.text)}” ${cite(reading, t.ref)}</p><span class="hco-outcome hco-outcome--${o.tone}"><i class="fas ${o.icon}" aria-hidden="true"></i> ${o.label}${t.followedBy.length ? ` · ${t.followedBy.slice(-3).map((r) => cite(reading, r)).join(' ')}` : ''}</span></li>`;
-        }).join('')}</ul>`));
-    }
-    if (reading.cross.length) {
-        parts.push(section('Notes and numbers', 'fa-chart-line', `<ul class="hco-cross">${reading.cross.map((c) => `<li class="hco-cross__item hco-cross__item--${c.kind}"><i class="fas ${CROSS[c.kind]?.icon || 'fa-circle-info'}" aria-hidden="true" title="${esc(CROSS[c.kind]?.label || '')}"></i><span>${esc(c.text)}</span></li>`).join('')}</ul>`));
-    }
+    const main = [
+        open.length ? section('open', 'What needs you', 'water', `<ul class="hco-threads">${open.slice(0, 2).map((t) => threadHtml(reading, t, 'worry')).join('')}</ul>${open.length > 2 ? fold('open', 'More to follow up', 'clipboard', open.length - 2, `<ul class="hco-threads">${open.slice(2, 6).map((t) => threadHtml(reading, t, 'worry')).join('')}</ul>`) : ''}`) : '',
+        reading.brightSpots.length ? section('bright', 'What is going well', 'sun', `<ul class="hco-threads">${reading.brightSpots.slice(0, 3).map((t) => threadHtml(reading, t, 'good')).join('')}</ul>`) : '',
+        nudge ? `<p class="hco-nudge">${growIcon('scale')}<span>${nudge}</span></p>` : ''
+    ].join('');
+
+    const folds = [];
+    if (reading.background.length) folds.push(fold('care', 'Handle with care', 'heart', reading.background.length, `<p class="hco-hint">Background you wrote for yourself. The Parent Summary never mentions it.</p><ul class="hco-threads">${reading.background.map((t) => threadHtml(reading, t, 'care')).join('')}</ul>`));
+    if (reading.tried.length) folds.push(fold('tried', 'What you have tried', 'repeat', reading.tried.length, `<ul class="hco-tried">${reading.tried.slice(-5).reverse().map((t) => {
+        const o = OUTCOME[t.outcome];
+        return `<li><p>“${esc(t.text)}” ${cite(reading, t.ref)}</p><p><span class="hco-pill hco-pill--${o.tone}">${o.label}</span>${t.followedBy.slice(-3).map((r) => cite(reading, r)).join(' ')}</p></li>`;
+    }).join('')}</ul>`));
+    if (reading.cross.length) folds.push(fold('cross', 'Notes beside the numbers', 'up', reading.cross.length, `<ul class="hco-cross">${reading.cross.map((x) => `<li title="${esc(CROSS[x.kind]?.label || '')}">${x.kind === 'agree' ? growIcon('people') : growIcon(CROSS[x.kind]?.icon || 'eye')}<span>${esc(x.text)}</span></li>`).join('')}</ul>`));
     if (reading.people.length || reading.passions.length) {
         const people = reading.people.slice(0, 5).map((p) => {
-            const kind = p.friction > p.warm ? 'friction' : p.warm ? 'warm' : 'plain';
-            const label = kind === 'friction' ? 'friction' : kind === 'warm' ? 'works well together' : 'named together';
-            return `<span class="hco-chip hco-chip--${kind}"><i class="fas ${kind === 'friction' ? 'fa-people-arrows' : 'fa-user-group'}" aria-hidden="true"></i> ${esc(p.first)} <small>${label}</small></span>`;
+            const kind = p.friction > p.warm ? 'worry' : p.warm ? 'good' : 'plain';
+            return `<span class="hco-chip hco-chip--${kind}">${growIcon(kind === 'worry' ? 'apart' : 'people')}${esc(p.first)} <small>${kind === 'worry' ? 'friction' : kind === 'good' ? 'good together' : 'named together'}</small></span>`;
         }).join('');
-        const passions = reading.passions.map((p) => `<span class="hco-chip hco-chip--passion" title="${esc((p.words || []).slice(0, 6).join(', '))}"><span aria-hidden="true">${p.icon}</span> ${esc(p.label)}</span>`).join('');
-        parts.push(section('Classmates and passions', 'fa-heart', `<div class="hco-chips">${people}${passions}</div>${passions ? `<p class="hco-sec__hint">Passions make good lesson hooks: a sentence frame, a reading text or a speaking task about them.</p>` : ''}`));
+        const passions = reading.passions.map((p) => `<span class="hco-chip" title="${esc((p.words || []).slice(0, 6).join(', '))}">${classLogoHtml(p.icon || '')}${esc(p.label)}</span>`).join('');
+        folds.push(fold('loves', 'Classmates and passions', 'heart', reading.people.length + reading.passions.length, `<div class="hco-chips">${people}${passions}</div>${passions ? '<p class="hco-hint">Use a passion in an example sentence, a reading text or a speaking task.</p>' : ''}`));
     }
-    if (reading.keptOaths.length) {
-        parts.push(section('Promises kept', 'fa-fire-flame-curved', `<ul class="hco-oaths">${reading.keptOaths.slice(-3).reverse().map((o) => `<li>${esc(o.text.replace(/^Kept (?:a promise|[^:]+): /, ''))}</li>`).join('')}</ul>`));
-    }
-    if (reading.gaps.length) {
-        parts.push(section('Not in your notes yet', 'fa-circle-question', `
-            <p class="hco-sec__hint">A full picture of an English learner covers these too. Tap one to write about it.</p>
-            <div class="hco-gaps">${reading.gaps.map((g) => `<button type="button" class="hco-gap" data-gap-ask="${esc(g.ask)}"><b>${esc(g.label)}</b><span>${esc(g.ask)}</span></button>`).join('')}</div>`));
-    }
-    if (reading.themes.length > 2) {
-        parts.push(section('Every theme in the notes', 'fa-tags', `<div class="hco-chips">${reading.themes.map((t) => {
-            const tone = t.kind === 'context' ? 'care' : t.lastTone === 'worry' ? 'worry' : 'good';
-            return `<span class="hco-chip hco-chip--${tone}" title="${esc(TREND_LABEL[t.trend] || '')}"><i class="fas ${esc(t.icon)}" aria-hidden="true"></i> ${esc(t.label)} <small>${t.count}</small></span>`;
-        }).join('')}</div>`));
-    }
+    if (reading.keptOaths.length) folds.push(fold('oaths', 'Promises kept', 'fire', reading.keptOaths.length, `<ul class="hco-oaths">${reading.keptOaths.slice(-3).reverse().map((o) => `<li>${esc(o.text.replace(/^Kept (?:a promise|[^:]+): /, ''))}</li>`).join('')}</ul>`));
+    if (reading.gaps.length) folds.push(fold('gaps', 'Not in your notes yet', 'quill', reading.gaps.length, `<p class="hco-hint">Press one to write about it.</p><div class="hco-gaps">${reading.gaps.map((g) => `<button type="button" class="hco-gap" data-gap-ask="${esc(g.ask)}"><b>${esc(g.label)}</b><span>${esc(g.ask)}</span></button>`).join('')}</div>`));
+    if (reading.themes.length > 2) folds.push(fold('themes', 'Everything your notes mention', 'layers', reading.themes.length, `<div class="hco-chips">${reading.themes.map((t) => `<span class="hco-chip hco-chip--${t.kind === 'context' ? 'care' : t.lastTone === 'worry' ? 'worry' : 'good'}" title="${esc(TREND_LABEL[t.trend] || '')}">${growIcon(t.icon)}${esc(t.label)} <small>${t.count}</small></span>`).join('')}</div>`));
 
-    const elite = canUseFeature('eliteAI');
-    parts.push(`<p class="hco-foot"><i class="fas fa-laptop" aria-hidden="true"></i> Read on this computer from your notes, papers and stars; no AI was used for this page.${elite ? ' Choose a counsel for a full plan built on it.' : ''}</p>`);
     const answers = view.answers.get(model.student.id) || [];
-    if (answers.length) parts.push(section('Your questions', 'fa-comments', answers.map((a) => answerBlock(model, a.question, a.text)).join(''), 'hco-sec--asked'));
-    return `<div class="hco-reading">${parts.join('')}</div>`;
+    return `<div class="hco-reading">
+        ${lede}
+        ${answers.length ? `<div class="hco-asked-list">${answers.map((a) => answerBlock(model, a.question, a.text)).join('')}</div>` : ''}
+        <div class="hco-cols">
+            <div class="hco-col">${main || `<p class="hco-nudge">${growIcon('quill')}<span>Name a skill or a habit in your notes (spelling, speaking, homework) and it is followed here.</span></p>`}</div>
+            <div class="hco-col"><div class="hco-class-slot" data-class-slot>${classSectionHtml(cachedClassRole(model.student.id))}</div></div>
+        </div>
+        ${folds.length ? `<div class="hco-folds">${folds.join('')}</div>` : ''}
+        <p class="hco-hint hco-foot">Read on this computer from your notes, papers and stars. No AI was used for this page.</p>
+    </div>`;
 }
 
 function answerBlock(model, question, text) {
-    return `<article class="hco-asked"><p class="hco-asked__q"><i class="fas fa-circle-question" aria-hidden="true"></i> ${esc(question)}</p><div class="hco-answer__text">${answerMarkup(model, text)}</div></article>`;
+    return `<article class="hco-asked"><h4 class="hco-h">${growIcon('speech')}<span>${esc(question)}</span></h4><div class="hco-answer__text">${answerMarkup(model, text)}</div></article>`;
 }
 
 /** Markdown with every [N3] turned into a chip that opens the note it cites. */
@@ -328,7 +339,9 @@ export function refreshOracleReading(studentId) {
     const out = $(OUTPUT_ID);
     if (!out || view.studentId !== studentId || out.dataset.view !== 'reading' || view.busy) return;
     const scroll = out.scrollTop;
+    const unfolded = [...out.querySelectorAll('.hco-fold[open]')].map((d) => d.dataset.fold);
     renderOracleReading(studentId);
+    unfolded.forEach((id) => { const d = out.querySelector(`.hco-fold[data-fold="${id}"]`); if (d) d.open = true; });
     out.scrollTop = scroll;
 }
 
@@ -349,7 +362,7 @@ function thinking(text) {
     const out = $(OUTPUT_ID);
     if (!out) return;
     out.dataset.view = 'thinking';
-    out.innerHTML = `<div class="hc-oracle-empty is-thinking"><span class="hc-orb" aria-hidden="true"></span><p>${esc(text)}</p></div>`;
+    out.innerHTML = `<div class="hc-oracle-empty is-thinking">${growIcon('orb')}<p>${esc(text)}</p></div>`;
 }
 
 function failed(text) {
@@ -358,9 +371,9 @@ function failed(text) {
     out.dataset.view = 'error';
     out.innerHTML = `
         <div class="hc-oracle-empty is-error">
-            <i class="fas fa-cloud-bolt" aria-hidden="true"></i>
+            ${growIcon('rain')}
             <p>${esc(text)}</p>
-            <button type="button" class="hc-ghost-btn" data-oracle-back>Back to the reading</button>
+            <button type="button" class="dk-btn dk-btn--quiet dk-btn--sm" data-oracle-back>Back to the story</button>
         </div>`;
 }
 
@@ -414,19 +427,28 @@ function showCounselPage(page) {
     view.showing = counsel.id;
     out.innerHTML = `
         <article class="hco-answer">
-            <div class="hco-answer__bar">
-                <button type="button" class="hco-back" data-oracle-back><i class="fas fa-arrow-left" aria-hidden="true"></i> The reading</button>
-                <p class="hco-answer__dateline"><span aria-hidden="true">${counsel.glyph}</span> ${esc(counsel.label)}${when ? ` · written ${esc(when)}` : ''}${page.noteCount ? ` · from ${page.noteCount} note${page.noteCount === 1 ? '' : 's'}` : ''}</p>
-            </div>
+            <header class="hco-answer__bar">
+                <button type="button" class="dk-btn dk-btn--text dk-btn--sm" data-oracle-back>${growMark('back')}The story</button>
+                <p>${[when ? `Written ${esc(when)}` : '', page.noteCount ? `from ${page.noteCount} note${page.noteCount === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ')}</p>
+            </header>
+            <h3 class="hco-answer__title">${growIcon(COUNSEL_ICON[counsel.id])}<span>${esc(counsel.label)} for ${esc(model.first)}</span></h3>
             ${page.stale ? `
                 <div class="hco-stale">
-                    <p><i class="fas fa-feather-pointed" aria-hidden="true"></i> New notes or results have come in since this page was written.</p>
-                    <button type="button" class="hco-fresh" data-oracle-fresh="${counsel.id}"><i class="fas fa-rotate" aria-hidden="true"></i> Write a fresh ${esc(counsel.label.toLowerCase())}</button>
+                    <p>New notes or results have come in since this page was written.</p>
+                    <button type="button" class="dk-btn dk-btn--sm" data-oracle-fresh="${counsel.id}">Write it again</button>
                 </div>` : ''}
             <div class="hco-answer__text">${answerMarkup(model, page.content)}</div>
-            ${counsel.id === 'parent' ? '<p class="hco-answer__note">Not sent anywhere yet. "Publish to Parent Portal" sends this summary to the family.</p>' : ''}
+            ${counsel.id === 'parent' ? `<p class="hco-answer__note">${growIcon('house')}<span>Not sent yet. “Publish to Parent Portal” sends it to the family.</span></p>` : ''}
         </article>`;
     out.scrollTop = 0;
+}
+
+/** Preview pages only: a finished counsel without asking anything. */
+export function previewCounselPage(studentId, counselId, content, { stale = false } = {}) {
+    const model = buildModel(studentId);
+    view.studentId = studentId;
+    markChosen(counselId);
+    showCounselPage({ content, createdAt: Date.now(), noteCount: model.reading.noteCount, stale, counsel: getCounsel(counselId), model });
 }
 
 export async function askOracleCounsel(studentId, counselId, { fresh = false } = {}) {
@@ -475,7 +497,7 @@ export async function askOracleQuestion(studentId, question) {
         view.busy = false;
         if (view.studentId === studentId) {
             renderOracleReading(studentId);
-            document.querySelector(`#${OUTPUT_ID} .hco-sec--asked`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+            document.querySelector(`#${OUTPUT_ID} .hco-asked-list`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
         }
     } catch (error) {
         console.error('Oracle question error:', error);
@@ -507,7 +529,7 @@ export async function publishOracleParentSummary(studentId) {
     const publishBtnHtml = publishBtn?.innerHTML;
     if (publishBtn) {
         publishBtn.disabled = true;
-        publishBtn.innerHTML = '<span class="hc-publish__icon" aria-hidden="true"><i class="fas fa-spinner fa-spin"></i></span><span class="hc-publish__text"><span class="hc-publish__name">Publishing...</span></span>';
+        publishBtn.innerHTML = '<span class="hc-publish__icon is-sending" aria-hidden="true">' + growIcon('send') + '</span><span class="hc-counsel__text"><b class="hc-publish__name">Publishing…</b></span>';
     }
     view.busy = true;
     markChosen('parent');
@@ -522,7 +544,7 @@ export async function publishOracleParentSummary(studentId) {
             const note = document.querySelector(`#${OUTPUT_ID} .hco-answer__note`);
             if (note) {
                 note.classList.add('is-published');
-                note.innerHTML = '<i class="fas fa-circle-check" aria-hidden="true"></i> Published to the Parent Portal';
+                note.innerHTML = `${growMark('check')}<span>Published to the Parent Portal</span>`;
             }
         }
         showToast('Parent summary published to the portal.', 'success');
@@ -590,7 +612,7 @@ export function quillHears(text) {
         const label = themeMeta(t.id).label;
         const tone = t.tone === 'context' ? 'care' : t.tone === 'worry' ? 'worry' : 'good';
         const strong = t.tone === 'worry' && (t.intensity || 1) >= 2 ? `${(t.intensity || 1) >= 3 ? 'very strongly: ' : 'strongly: '}` : '';
-        return `<span class="hc-hears__chip hc-hears__chip--${tone}">${esc(strong)}${esc(label)}${t.tone === 'better' ? ' ↑' : ''}${t.pattern === 'incident' ? ' (once)' : t.pattern === 'trait' ? ' (a pattern)' : ''}</span>`;
+        return `<span class="hc-hears__chip hc-hears__chip--${tone}">${esc(strong)}${esc(label)}${t.tone === 'better' ? ', getting better' : ''}${t.pattern === 'incident' ? ' (once)' : t.pattern === 'trait' ? ' (a pattern)' : ''}</span>`;
     }).join('') + (note.lang === 'greeklish' ? '<span class="hc-hears__chip">Greeklish, read as Greek</span>' : '');
     const tip = !note.themes.length && value.length > 30
         ? 'Tip: name the skill or habit (spelling, speaking, homework…) so the Oracle can follow it.'
@@ -598,7 +620,7 @@ export function quillHears(text) {
             ? 'Tip: add what you tried or will try, so the Oracle can tell what works.'
             : '';
     if (!chips && !tip) return '';
-    return `${chips ? `<span class="hc-hears__label"><i class="fas fa-eye" aria-hidden="true"></i> The Oracle hears</span>${chips}` : ''}${tip ? `<span class="hc-hears__tip">${esc(tip)}</span>` : ''}`;
+    return `${chips ? `<span class="hc-hears__label">${growIcon('orb')}Reads as</span>${chips}` : ''}${tip ? `<span class="hc-hears__tip">${esc(tip)}</span>` : ''}`;
 }
 
 export { ORACLE_COUNSELS };

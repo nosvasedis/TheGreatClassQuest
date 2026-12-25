@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buntingHtml } from '../features/homeVillage.mjs';
 import { dayOnTheGreen } from '../features/homeSchoolFacts.mjs';
-import { storyParagraphs, storyCardHtml, toolEdgesHtml, dayTaleHtml } from '../features/homeVillageView.mjs';
+import { storyParagraphs, storyCardHtml, toolEdgesHtml } from '../features/homeVillageView.mjs';
+import { dayTaleHtml } from '../features/homeTale.mjs';
 
 test('the diary keeps its paragraphs in the story card', () => {
     assert.equal(storyParagraphs('<span>One.</span>\n\n<span>Two.</span>\nThree.'), '<p><span>One.</span></p><p><span>Two.</span></p><p>Three.</p>');

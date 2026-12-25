@@ -176,7 +176,7 @@ test('hero rows explain their road to 1st and mark where the podium starts', () 
 
 test('trait chips and role badges share one look', async () => {
     const { renderHeroTraitsHtml, renderHeroRoleBadgesHtml } = await import('../ui/tabs/heroStandings.js');
-    const traits = renderHeroTraitsHtml({ prodigy: true, weekStars: 3, streak: 1, skill: { key: 'focus', icon: 'fa-brain', name: 'Focus' }, egg: { kind: 'soon', remaining: 2 } });
+    const traits = renderHeroTraitsHtml({ prodigy: true, weekStars: 3, streak: 1, skill: { key: 'focus', name: 'Focus' }, egg: { kind: 'soon', remaining: 2 } });
     assert.match(traits, /hcs-trait--crown/);
     assert.match(traits, /\+3 this week/);
     assert.doesNotMatch(traits, /perfect/);
@@ -188,8 +188,8 @@ test('trait chips and role badges share one look', async () => {
 
 test('the hero class emblem explains rank, level, perk and next rank', async () => {
     const { heroEmblemHtml } = await import('../ui/tabs/heroStandings.js');
-    const html = heroEmblemHtml({ cls: 'Sage', icon: '🔮', aura: '#9333ea', title: 'Scholar', level: 2, maxLevel: 5, perk: '+10 Gold for Creativity', next: 'Mystic' });
-    assert.match(html, /Sage · Level 2 of 5/);
+    const html = heroEmblemHtml({ cls: 'Sage', aura: '#9333ea', title: 'Scholar', level: 2, maxLevel: 5, perk: '+10 Gold for Creativity', next: 'Mystic' });
+    assert.match(html, /Sage · Rank 2 of 5/);
     assert.match(html, /\+10 Gold for Creativity/);
     assert.match(html, /Next rank: <b>Mystic<\/b>/);
     assert.match(html, /tabindex="0"/);

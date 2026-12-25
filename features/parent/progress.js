@@ -75,7 +75,7 @@ function renderGrowthChart(snapshot) {
     return `
         <section class="fp-part fp-growth">
             <h3 class="fp-flourish"><span>${isGreek() ? 'Αστέρια, μήνα με τον μήνα' : 'Stars, month by month'}</span></h3>
-            <div class="fp-months${avgLine ? ' has-avg' : ''}"${avgLine} role="img" aria-label="${months.map((m) => `${monthName(m.month)}: ${countWord(m.stars, STAR_WORDS, formatStars)}`).join(', ')}">
+            <div class="fp-months${avgLine ? ' has-avg' : ''}${history.length ? '' : ' is-new'}"${avgLine} role="img" aria-label="${months.map((m) => `${monthName(m.month)}: ${countWord(m.stars, STAR_WORDS, formatStars)}`).join(', ')}">
                 ${months.map((item, index) => `
                     <div class="fp-month${item.current ? ' is-current' : ''}${best && item.month === best.month ? ' is-best' : ''}" style="--h:${Math.max(0.05, Number(item.stars || 0) / max).toFixed(3)};--i:${index}">
                         <span class="fp-month__room"><span class="fp-month__top">${charm('star')}<b>${formatStars(item.stars)}</b></span><span class="fp-month__bar"></span></span>
@@ -157,7 +157,7 @@ function renderAttendance(snapshot, name) {
                     ${absences === 0 ? `
                         <p class="fp-attendance__big">${bi('At every lesson so far', 'Σε όλα τα μαθήματα ως τώρα')}</p>
                         <p class="fp-part__foot">${isGreek() ? 'Δεν έχει χάσει κανένα μάθημα φέτος.' : `${escapeHtml(name)} has not missed a lesson this year.`}</p>` : `
-                        <p class="fp-attendance__big">${bi(`Missed ${countWord(absences, LESSON_WORDS)} this year`, `Έχασε ${countWord(absences, LESSON_WORDS)} φέτος`)}</p>
+                        <p class="fp-attendance__big">${bi(`Missed ${absences} ${absences === 1 ? 'lesson' : 'lessons'} this year`, `Έχασε ${countWord(absences, LESSON_WORDS)} φέτος`)}</p>
                         ${dates.length ? `<p class="fp-dates">${dates.map((date) => `<span>${escapeHtml(shortDate(date))}</span>`).join('')}</p>` : ''}
                         <p class="fp-part__foot">${isGreek()
                             ? 'Αν πρόκειται να χάσει κάποιο μάθημα, στείλτε ένα <button type="button" class="fp-inline-link" data-parent-compose="absence">σημείωμα απουσίας</button>.'

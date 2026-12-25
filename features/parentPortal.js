@@ -137,6 +137,9 @@ export function renderParentTab(tabKey, { entering = false } = {}) {
     drawnTabs.set(section, html);
     section.dataset.drawn = '1';
     section.classList.toggle('is-still', !entering);
+    clearTimeout(stillTimer);
+    // By then every entrance is past its end, so the clouds and Lumi may move again.
+    if (!entering) stillTimer = setTimeout(() => section.classList.remove('is-still'), 3000);
     section.innerHTML = html;
 
     drafts.forEach(({ id, value, focused }) => {
@@ -158,6 +161,7 @@ export function renderParentTab(tabKey, { entering = false } = {}) {
 }
 
 const drawnTabs = new WeakMap();
+let stillTimer = 0;
 
 const SHELL_WORDS = {
     portal: ['Family Portal', 'Πύλη γονέων'],
@@ -191,7 +195,7 @@ function applyShellLanguage() {
     document.getElementById('parent-bottom-nav')?.setAttribute('aria-label', tr(...SHELL_WORDS.portal));
     screen.querySelector('.fp-header')?.setAttribute('aria-label', tr(...SHELL_WORDS.portal));
     const code = screen.querySelector('[data-lang-code]');
-    if (code) code.textContent = { el: 'ΕΛ', en: 'EN', bi: 'ΕΛ+EN' }[lang] || 'ΕΛ';
+    if (code) code.textContent = { el: 'ΕΛ', en: 'EN', bi: 'ΕΛ\nEN' }[lang] || 'ΕΛ';
 }
 
 const LANG_CHOICES = [
@@ -336,10 +340,13 @@ export function wireParentPortalListeners({ onLogout, onRefresh, onSelectThread 
         const triedBtn = event.target.closest('[data-parent-tip-tried]');
         if (triedBtn) {
             const done = toggleTipTried(triedBtn.dataset.parentTipTried);
-            renderParentTab('tips');
-            if (done) {
-                const card = document.querySelector(`[data-parent-tip-tried="${triedBtn.dataset.parentTipTried}"]`)?.closest('details');
-                if (card) { card.open = true; card.classList.add('is-celebrating'); }
+            const card = triedBtn.closest('details');
+            if (done && card) {
+                // The tick lands on the pressed card first; then Lumi picks again.
+                card.classList.add('is-tried', 'is-celebrating');
+                setTimeout(() => { if (getActiveTabKey() === 'tips') renderParentTab('tips'); }, 900);
+            } else {
+                renderParentTab('tips');
             }
             return;
         }

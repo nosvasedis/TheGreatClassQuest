@@ -136,6 +136,8 @@ export function shaderFor(species, kind = 'skin') {
 precision highp float; layout(location=0) out vec4 oLit; layout(location=1) out vec4 oTint; layout(location=2) out vec4 oFix;
 uniform vec2 uRes, uJitter; uniform vec4 uTile; uniform int ZI, uShow, uCast, uHold, uWear, uMark, uVar; uniform float ZF, uCx, uCy, uUnit, uTurn, uPitch, uFur, uCrack, uEmblem;
 uniform float ${names.join(', ')};
+// BULK: a cape lies on the body itself; what stands on the back (gems) comes through it
+float BULK = 0.;
 float FUR = 0., LEGY = 1e3, NR, EYER, EYAW, BROW, UPR = 0.; vec3 H, NECK, CHEST, BACK, EYE, TOP, TAILR, WINGR;
 ${LIB}
 ${QUAD}

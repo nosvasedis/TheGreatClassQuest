@@ -587,7 +587,7 @@ export function refreshFamiliarSprites(studentId, { awardSlot = false } = {}) {
         return next;
     };
     document.querySelectorAll(`.familiar-container[data-student-id="${esc}"]`).forEach((el) => {
-        if (el.closest('.fam-hab, .fam-modal-card, .fam-moment, .herald')) return;
+        if (el.closest('.fdn, .fem, .fam-tip, .fam-parade, .herald')) return;
         if (!familiar || !FAMILIAR_TYPES[familiar.typeId]) {
             (el.closest('.aw-familiar') || el).remove();
             return;
@@ -655,18 +655,18 @@ export function describeFamiliarForTip(studentId) {
 
 // ─── FAMILIAR DEN (stats overlay) ─────────────────────────────────────────────
 
-// Element sigil per species; the matching habitat colours live in styles/familiar_modal.css.
+// Each species' element and the colours of its little burst; its home's colours live in styles/familiar_den.css.
 export const FAMILIAR_DEN_THEMES = {
-    emberfang: { sigil: '🔥', element: 'Fire', burst: ['#fb923c', '#fde047', '#ef4444'] },
-    frostpaw: { sigil: '❄️', element: 'Frost', burst: ['#e0f2fe', '#7dd3fc', '#ffffff'] },
-    thornback: { sigil: '🌿', element: 'Wildwood', burst: ['#84cc16', '#4ade80', '#fde047'] },
-    veilshade: { sigil: '🌙', element: 'Shadow', burst: ['#c084fc', '#818cf8', '#f0abfc'] },
-    sparkling: { sigil: '☀️', element: 'Sunlight', burst: ['#fde047', '#fbbf24', '#fff7ed'] },
-    tidefin: { sigil: '🌊', element: 'Tide', burst: ['#7dd3fc', '#e0f2fe', '#2dd4bf'] },
-    stormwing: { sigil: '⚡', element: 'Storm', burst: ['#fde047', '#e2e8f0', '#93c5fd'] },
-    gemshell: { sigil: '💎', element: 'Crystal', burst: ['#5eead4', '#f0abfc', '#fde68a'] },
-    starfoal: { sigil: '🌌', element: 'Cosmos', burst: ['#f9a8d4', '#c4b5fd', '#fde68a'] },
-    cloverhop: { sigil: '🍀', element: 'Luck', burst: ['#4ade80', '#fde047', '#ffffff'] }
+    emberfang: { element: 'Fire', burst: ['#fb923c', '#fde047', '#ef4444'] },
+    frostpaw: { element: 'Frost', burst: ['#e0f2fe', '#7dd3fc', '#ffffff'] },
+    thornback: { element: 'Wildwood', burst: ['#84cc16', '#4ade80', '#fde047'] },
+    veilshade: { element: 'Shadow', burst: ['#c084fc', '#818cf8', '#f0abfc'] },
+    sparkling: { element: 'Sunlight', burst: ['#fde047', '#fbbf24', '#fff7ed'] },
+    tidefin: { element: 'Tide', burst: ['#7dd3fc', '#e0f2fe', '#2dd4bf'] },
+    stormwing: { element: 'Storm', burst: ['#fde047', '#e2e8f0', '#93c5fd'] },
+    gemshell: { element: 'Crystal', burst: ['#5eead4', '#f0abfc', '#fde68a'] },
+    starfoal: { element: 'Cosmos', burst: ['#f9a8d4', '#c4b5fd', '#fde68a'] },
+    cloverhop: { element: 'Luck', burst: ['#4ade80', '#fde047', '#ffffff'] }
 };
 
 export function spawnFamiliarBurst(host, typeId, colours) {

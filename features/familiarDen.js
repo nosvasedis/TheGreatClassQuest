@@ -522,8 +522,8 @@ export function renderFamiliarDen(studentId) {
         snackBtn?.classList.toggle('is-empty', n === 0);
     }
     function doSnack() {
-        if (bitesLeft === 0) { walkTo(TREAT_SPOT[0] + 150, () => { react('shake'); say('hungry'); call('curious'); busy = false; }); return; }
-        walkTo(TREAT_SPOT[0] + 150, () => {
+        if (bitesLeft === 0) { walkTo(TREAT_SPOT[0] + 130, () => { react('shake'); say('hungry'); call('curious'); busy = false; }); return; }
+        walkTo(TREAT_SPOT[0] + 130, () => {
             turn(-1);
             mood('eat');
             say('eat');

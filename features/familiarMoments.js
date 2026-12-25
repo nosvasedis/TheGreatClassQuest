@@ -55,6 +55,9 @@ function reducedMotion() {
 
 const NOTICE_MS = 16000;
 
+/** "a Snow Fox", "an Ancient Treant" */
+const aOr = (name) => `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
+
 /**
  * Tell the class a familiar is ready for its moment.
  * @param {string} studentId
@@ -76,7 +79,7 @@ export function showFamiliarNotice(studentId, familiar) {
     const kicker = hatch ? 'An egg is cracking!' : level === FAMILIAR_MAX_LEVEL ? 'A Mythic evolution!' : 'Evolution time!';
     const line = hatch
         ? `${firstName}'s ${typeDef.name} egg is ready to hatch.`
-        : `${firstName}'s ${name} is ready to become a ${familiarStageName(familiar.typeId, level)}.`;
+        : `${firstName}'s ${name} is ready to become ${aOr(familiarStageName(familiar.typeId, level))}.`;
 
     const shown = notify({
         key: `familiar-${studentId}`,
@@ -88,7 +91,7 @@ export function showFamiliarNotice(studentId, familiar) {
         message: esc(line),
         duration: NOTICE_MS,
         actions: [
-            { label: 'Watch it', icon: 'fa-wand-magic-sparkles', onClick: () => { playFamiliarEvolution(studentId); } },
+            { label: 'Watch it', onClick: () => { playFamiliarEvolution(studentId); } },
             { label: 'Later', className: 'herald__action--ghost', onClick: () => {} }
         ]
     });
@@ -195,7 +198,7 @@ export function playFamiliarEvolution(studentId, { then = null } = {}) {
         </header>
         <header class="fem__title fem__title--after">
             <span>${to === FAMILIAR_MAX_LEVEL ? 'Mythic form' : `Form ${to} of ${FAMILIAR_MAX_LEVEL}`}</span>
-            <h2>${esc(hatch ? `Meet the ${newStage}!` : `${displayName} is a ${newStage}!`)}</h2>
+            <h2>${esc(hatch ? `Meet the ${newStage}!` : `${displayName} is ${aOr(newStage)}!`)}</h2>
         </header>
         <div class="fem__card">
             <p class="fem__home">${ICON.house}<span>${hatch ? 'Its first home:' : 'New at home:'} <b>${esc(places[to] || '')}</b></span></p>
@@ -308,7 +311,7 @@ function tipHtml(info) {
             ? `<div class="fam-tip__bar"><i style="width:${info.percent}%"></i></div><div class="fam-tip__note">${info.progress.remaining} more ${info.progress.remaining === 1 ? 'star' : 'stars'} to hatch</div>`
             : '<div class="fam-tip__note fam-tip__note--ready">Ready to hatch!</div>';
     } else if (pending) {
-        foot = `<div class="fam-tip__note fam-tip__note--ready">${pending.from === 0 ? 'Ready to hatch!' : `Ready to become a ${esc(familiarStageName(info.typeId, pending.to))}!`} Tap to watch.</div>`;
+        foot = `<div class="fam-tip__note fam-tip__note--ready">${pending.from === 0 ? 'Ready to hatch!' : `Ready to become ${esc(aOr(familiarStageName(info.typeId, pending.to)))}!`} Tap to watch.</div>`;
     } else if (info.level >= FAMILIAR_MAX_LEVEL) {
         foot = `<div class="fam-tip__bar fam-tip__bar--gold"><i style="width:${Math.round((info.starbond.intoNext / info.starbond.step) * 100)}%"></i></div><div class="fam-tip__note">Mythic · Starbond ${info.starbond.marks}</div>`;
     } else {

@@ -235,6 +235,7 @@
 }
 .mmp-ware__art > svg { width: 10.6rem; height: 10.6rem; overflow: visible; }
 .mmp-ware__art > div { scale: 1.42; }
+.mmp-card[data-kind='familiar'] .mmp-ware__art > :is(div, familiar-art) { translate: 0 2.1rem; }
 .mmp-ware__art > .mk-ico { font-size: 8rem; }
 /* a painted ware brings its own background: it sits in a gilt frame */
 .mmp-ware__art.is-framed > img { width: 9.6rem; height: 9.6rem; margin: 0; object-fit: cover; border-radius: 50%; }

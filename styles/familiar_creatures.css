@@ -45,19 +45,19 @@
 }
 
 /* ─── Familiar Parade (after the Ceremony of the Month) ───────────────────── */
-.fam-parade { position: fixed; inset: auto 0 0; height: clamp(170px, 34vh, 380px); z-index: 120; pointer-events: none; overflow: hidden; animation: fam-parade-in 0.9s cubic-bezier(.2, .9, .3, 1) both; }
+.fam-parade { position: fixed; inset: auto 0 0; height: clamp(210px, 44vh, 520px); z-index: 120; pointer-events: none; overflow: hidden; animation: fam-parade-in 0.9s cubic-bezier(.2, .9, .3, 1) both; }
 .fam-parade__meadow { position: absolute; inset: 18% 0 0; background-size: max(100%, 1200px) auto; background-position: 50% 100%; clip-path: ellipse(74% 100% at 50% 100%); }
 .fam-parade__banner { position: absolute; left: 50%; top: 2px; z-index: 40; transform: translateX(-50%); display: flex; align-items: center; gap: .6em; padding: .35em 1.3em .45em; border-radius: 1.2em; white-space: nowrap;
     font-family: var(--gcq-font-display, 'Fredoka'), sans-serif; font-weight: 700; font-size: clamp(1.05rem, 3vh, 1.9rem); color: #3d2f4a; background: linear-gradient(170deg, #fffaf0, #f6e8c9); box-shadow: inset 0 2px 0 #fff, inset 0 -4px 6px rgb(160 110 50 / .2), 0 8px 20px rgb(30 20 50 / .3); }
 .fam-parade__banner .fam-icon { color: #b8743a; }
 .fam-parade__walkers { position: absolute; inset: 0; }
-.fam-parade__walker { --pet: clamp(96px, 20vh, 224px); position: absolute; left: 0; bottom: calc(2% + var(--row) * 3.4%); z-index: calc(30 - var(--row)); width: var(--pet); display: grid; justify-items: center; transform: translateX(-60vw); }
-.fam-parade__walker.is-grown { --pet: clamp(112px, 24vh, 268px); }
+.fam-parade__walker { --pet: clamp(112px, 27vh, 300px); position: absolute; left: 0; bottom: calc(2% + var(--row) * 3.4%); z-index: calc(30 - var(--row)); width: var(--pet); display: grid; justify-items: center; transform: translateX(-60vw); }
+.fam-parade__walker.is-grown { --pet: clamp(128px, 31vh, 344px); }
 .fam-parade__walker.is-off { animation: fam-parade-walk var(--walk, 14s) linear both; }
 .fam-parade__pet { width: var(--pet); height: var(--pet); }
 .fam-parade--lite .fam-parade__pet { animation: fam-parade-hop .56s ease-in-out infinite; }
 .fam-parade__name { padding: 3px 14px 4px; border-radius: 99px; font: 600 clamp(.85rem, 2.1vh, 1.25rem)/1.2 var(--gcq-font-display, 'Fredoka'), sans-serif; white-space: nowrap; color: #3d2f4a; background: #fff8e8; box-shadow: 0 3px 8px rgb(30 40 20 / .35); }
-.fam-parade__skip { position: absolute; right: 18px; bottom: 14px; z-index: 50; pointer-events: auto; border: 0; border-radius: 99px; padding: 9px 20px; background: rgb(40 26 62 / .72); color: #fff; font: 600 1rem/1 var(--gcq-font-display, 'Fredoka'), sans-serif; cursor: pointer; }
+.fam-parade__skip { position: absolute; right: 18px; top: 6px; z-index: 50; pointer-events: auto; border: 0; border-radius: 99px; padding: 9px 20px; background: rgb(40 26 62 / .72); color: #fff; font: 600 1rem/1 var(--gcq-font-display, 'Fredoka'), sans-serif; cursor: pointer; }
 .fam-parade.is-leaving { opacity: 0; transition: opacity .6s ease; }
 @keyframes fam-parade-in { from { transform: translateY(100%); } }
 @keyframes fam-parade-walk { from { transform: translateX(-320px); } to { transform: translateX(calc(100vw + 60px)); } }

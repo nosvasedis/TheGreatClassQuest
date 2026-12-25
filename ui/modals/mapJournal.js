@@ -36,7 +36,7 @@ function pageHtml(classData, monthKeys) {
             </span>
         </li>`).join('');
     return `
-        <article class="mj-page">
+        <article class="mj-page" data-mj-class="${esc(classData.id)}">
             <header class="mj-page__head">
                 <span class="mj-page__logo" aria-hidden="true">${esc(classData.logo || '📚')}</span>
                 <span>

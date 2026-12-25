@@ -9,6 +9,7 @@ import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
 import { closedStallSvg, emptyShelfSvg, marketRoomHtml } from '../../features/marketScene.mjs';
 import { marketIcon, nestArt, satchelArt, soldSealArt } from '../../features/marketIcons.mjs';
 import { monthSprigSvg } from '../../features/questArt/mapTitle.mjs';
+import { cssPicture } from './pictureScene.mjs';
 
 /**
  * Hangs the drawn parts of the storefront: this month's sprig, the wall behind
@@ -79,9 +80,7 @@ export function escapeShopHtml(value) {
  * each row goes on in exactly its own colour, whatever background the picture came with.
  */
 export function wareSceneMarkup(src) {
-    // Percent-encoded, so nothing in an address can end the url() or the style attribute.
-    const pic = String(src).replace(/["'()\\\s<>]/g, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, '0')}`);
-    return `<span class="mm-ware__scene" style="--pic:url('${escapeShopHtml(pic)}')"><img src="${escapeShopHtml(src)}" alt="" loading="lazy" decoding="async" class="mm-ware__img"></span>`;
+    return `<span class="mm-ware__scene" style="--pic:${escapeShopHtml(cssPicture(src))}"><img src="${escapeShopHtml(src)}" alt="" loading="lazy" decoding="async" class="mm-ware__img"></span>`;
 }
 
 /** The price label on the shelf's edge, big enough for the back of the class. */

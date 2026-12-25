@@ -570,7 +570,6 @@ export function setupUIListeners() {
     if (openProdigyBtn) {
         openProdigyBtn.addEventListener('click', () => openHeroHall(modals.openProdigyModal));
     }
-    document.getElementById('prodigy-close-btn').addEventListener('click', () => modals.hideModal('prodigy-modal'));
 
 
 

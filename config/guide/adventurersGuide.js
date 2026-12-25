@@ -263,7 +263,7 @@ const TEACHER_CHAPTERS = [
                 where: "Hero's Challenge, the button at the top", go: 'tab:student-leaderboard-tab',
                 line: 'One crowned Prodigy for each finished month of this year.',
                 how: [
-                    'Look back at any month of this school year.',
+                    'Walk back through the finished months of this school year.',
                     'The Hall of Heroes is different: it keeps the Heroes of the Day.'
                 ],
                 see: ['ceremony', 'hall-of-heroes'],

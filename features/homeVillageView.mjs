@@ -130,12 +130,6 @@ export function allLessonsHtml(rows, mineIds) {
         <button type="button" class="hv-lesson schedule-class-peek-btn is-${status}${mineIds.has(c.id) ? ' is-mine' : ''}" data-id="${esc(c.id)}"><b>${esc(c.timeStart || 'Today')}</b><span><span aria-hidden="true">${classLogoHtml(c.logo || '📚')}</span> ${esc(c.name)}</span><small>${esc(label || c.createdBy?.name || '')}</small></button>`).join('')}</div></section>`;
 }
 
-/** The few words of a special day or a day without lessons; its name hangs over the village (homeVillage.mjs#buntingHtml). */
-export function dayTaleHtml(day) {
-    if (!day || !(day.words || day.next)) return '';
-    return `<div class="hv-tale" data-morph-key="tale"><span class="hv-tale__icon" aria-hidden="true">${dayCharmHtml(day.icon)}</span><p>${esc(day.words)}${day.next ? ` <span class="hv-tale__next">${esc(day.next.label)}: <b>${esc(day.next.when)}</b></span>` : ''}</p></div>`;
-}
-
 /** Award Stars among a class's tools. */
 export const awardStarsTool = (classId) => ({ id: 'award-stars', icon: 'fa-star', label: 'Award Stars', hint: 'Stars for today', tone: 'gold', action: 'open-stars', classId });
 

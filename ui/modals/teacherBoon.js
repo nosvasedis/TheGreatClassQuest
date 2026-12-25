@@ -1,376 +1,203 @@
+// Teacher Boon window: who shone, what for, and two stars that come down from the sky.
+// One screen, no steps. Markup: ui/modals/teacherBoonView.mjs, shell templates/modals/misc.js,
+// styles/boons.css (.tb-*). Saving: features/boons.js#awardTeacherBoon.
+
 import '../../styles/boons.css';
 import { quietly } from '../../utils/runtimeMetrics.js';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import { playSound } from '../../audio.js';
 import { showToast } from '../effects.js';
+import { flyFace } from '../flyFace.js';
 import { hideModal, showAnimatedModal } from './base.js';
-import { escapeHtml } from '../../features/roles/shared.js';
-import { TEACHER_BOON_PRESETS, awardTeacherBoon, formatTeacherBoonReason, getClassDataById, getTeacherBoonForMonth } from '../../features/boons.js';
-import { buildAwardCloudSvg } from '../../features/awardCloudCard.mjs';
+import { shortNames } from './heroBoonView.mjs';
+import { boonLine, boonStarSvg, heavensSvg, heroSlotHtml, heroesHtml, hillSvg, letterHtml, reasonsHtml, skyHtml } from './teacherBoonView.mjs';
+import { TEACHER_BOON_PRESETS, awardTeacherBoon, formatTeacherBoonReason, getClassDataById, getTeacherBoonForMonth, getTeacherBoonPreset } from '../../features/boons.js';
 import { isMonthFinaleLesson, monthFinaleContextFrom } from '../../features/monthFinale.js';
 import { getReigningProdigies, peekReigningProdigies, rankClassHeroesThisMonth } from '../../features/heroMonthStandings.js';
 import { formatStandingsStars } from '../tabs/heroStandings.js';
 import { getRisingStar, peekRisingStar } from '../../features/risingStars.js';
 
 const TEACHER_BOON_FIXED_STARS = 2;
-const TEACHER_BOON_STEPS = [
-    { step: 1, label: 'Hero', icon: 'fa-user' },
-    { step: 2, label: 'Reason', icon: 'fa-feather-pointed' },
-    { step: 3, label: 'Bestow', icon: 'fa-star' }
-];
-// Icon + accent per preset; the emoji in TEACHER_BOON_PRESETS stays for logs and the ceremony.
-const TEACHER_BOON_PRESET_STYLE = {
-    leadership: { icon: 'fa-crown', accent: '#f59e0b' },
-    perseverance: { icon: 'fa-fire', accent: '#f97316' },
-    kindness: { icon: 'fa-heart', accent: '#f43f5e' },
-    bravery: { icon: 'fa-shield-halved', accent: '#0ea5e9' },
-    helping_others: { icon: 'fa-hand-holding-heart', accent: '#10b981' },
-    remarkable_growth: { icon: 'fa-seedling', accent: '#8b5cf6' }
-};
+const $ = (id) => document.getElementById(id);
 
-const teacherBoonModalState = {
+const boon = {
     classId: null,
-    selectedStudentId: null,
-    selectedPresetKey: '',
-    customReason: '',
-    existingBoon: null,
+    studentId: '',
+    presetKey: '',
+    words: '',
+    existing: null,
     isSubmitting: false,
-    currentStep: 1
+    names: new Map()
 };
-
-function getPresetStyle(key) {
-    return TEACHER_BOON_PRESET_STYLE[key] || { icon: 'fa-star', accent: '#f43f5e' };
-}
 
 /** The class's last lesson of the month: month stars stay sealed until the Ceremony. */
 function isTeacherBoonMonthSealed() {
-    return isMonthFinaleLesson(teacherBoonModalState.classId, monthFinaleContextFrom((key) => state.get(key)));
+    return isMonthFinaleLesson(boon.classId, monthFinaleContextFrom((key) => state.get(key)));
 }
 
-/** The class in the Hero's Challenge order: same stars, tie-breaks and shared places. */
-function getTeacherBoonStudents(sealed = false) {
-    if (sealed) {
-        return state.get('allStudents')
-            .filter((student) => student.classId === teacherBoonModalState.classId)
-            .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+/** The class in the Hero's Challenge order; by name while the month is sealed. */
+function getHeroes(sealed) {
+    if (!sealed) return rankClassHeroesThisMonth(boon.classId);
+    return state.get('allStudents')
+        .filter((student) => student.classId === boon.classId)
+        .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+}
+
+function honourOf(studentId) {
+    const prodigies = peekReigningProdigies()[boon.classId];
+    if (prodigies?.has(studentId)) {
+        return prodigies.size > 1
+            ? { kind: 'prodigy', label: 'Co-Prodigy', title: 'Reigning Co-Prodigy' }
+            : { kind: 'prodigy', label: 'Prodigy', title: 'Reigning Prodigy of the Month' };
     }
-    return rankClassHeroesThisMonth(teacherBoonModalState.classId);
+    const rising = peekRisingStar(boon.classId);
+    return rising?.id === studentId
+        ? { kind: 'rising', label: 'Rising Star', title: rising.monthName ? `${rising.monthName}'s Rising Star` : 'Rising Star' }
+        : null;
 }
 
-const PLACE_WORDS = { 1: '1st', 2: '2nd', 3: '3rd' };
+const getStudent = () => state.get('allStudents').find((student) => student.id === boon.studentId) || null;
+const presetLabel = () => getTeacherBoonPreset(boon.presetKey)?.label || '';
+const monthName = (date) => date.toLocaleDateString('en-GB', { month: 'long' });
+const dayAndMonth = (date) => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
 
-/** Medal badge for everyone holding 1st-3rd with stars, so a tie shares the number (as on the podium). */
-function renderTeacherBoonRankBadge(student, students) {
-    if (!(student.stars > 0) || !(student.rank <= 3)) return '';
-    const tied = students.filter((other) => other.rank === student.rank).length > 1;
-    const label = `${tied ? 'Tied for' : ''} ${PLACE_WORDS[student.rank]} place`.trim();
-    return `<span class="tb-student__rank tb-student__rank--${student.rank}${tied ? ' is-tied' : ''}" title="${label}" aria-label="${label}">${student.rank}</span>`;
+/** First day of next month's last week (utils/teacherBoonWindow.mjs), or '' when school is over by then. */
+function nextOpening(now = new Date()) {
+    const opens = new Date(now.getFullYear(), now.getMonth() + 2, -6);
+    const year = state.get('allSchoolYears')?.find((item) => item.id === state.getActiveSchoolYearKey());
+    return year?.endsAt && opens > new Date(`${year.endsAt}T23:59:59`) ? '' : dayAndMonth(opens);
 }
 
-function getTeacherBoonSelectedStudent() {
-    return state.get('allStudents').find((student) => student.id === teacherBoonModalState.selectedStudentId) || null;
+/** One tab stop per group: the chosen tile, else the first. */
+function setTabStop(group) {
+    const tiles = [...group.querySelectorAll('[role="radio"]')];
+    const stop = tiles.find((tile) => tile.getAttribute('aria-checked') === 'true') || tiles[0];
+    tiles.forEach((tile) => { tile.tabIndex = tile === stop ? 0 : -1; });
 }
 
-function getTeacherBoonSelectedPreset() {
-    return TEACHER_BOON_PRESETS.find((item) => item.key === teacherBoonModalState.selectedPresetKey) || null;
+function markChosen(group, attr, value) {
+    group.querySelectorAll('[role="radio"]').forEach((tile) => {
+        const on = tile.getAttribute(attr) === value;
+        tile.classList.toggle('is-selected', on);
+        tile.setAttribute('aria-checked', String(on));
+    });
+    setTabStop(group);
 }
 
-function isTeacherBoonReadOnly() {
-    return Boolean(teacherBoonModalState.existingBoon);
-}
-
-function getTeacherBoonFinalReason() {
-    const customReason = teacherBoonModalState.customReason.trim();
-    if (customReason) return customReason;
-    return getTeacherBoonSelectedPreset()?.label || '';
-}
-
-function isTeacherBoonStepComplete(step) {
-    if (step === 1) return Boolean(getTeacherBoonSelectedStudent());
-    if (step === 2) return Boolean(getTeacherBoonFinalReason());
-    return Boolean(getTeacherBoonSelectedStudent() && getTeacherBoonFinalReason());
-}
-
-function getTeacherBoonMaxUnlockedStep() {
-    if (isTeacherBoonReadOnly()) return 3;
-    if (isTeacherBoonStepComplete(2) && isTeacherBoonStepComplete(1)) return 3;
-    if (isTeacherBoonStepComplete(1)) return 2;
-    return 1;
-}
-
-function goToTeacherBoonStep(step) {
-    const target = Math.min(Math.max(Number(step) || 1, 1), getTeacherBoonMaxUnlockedStep());
-    if (target === teacherBoonModalState.currentStep) return;
-    const shell = document.getElementById('teacher-boon-shell');
-    if (shell) shell.dataset.direction = target > teacherBoonModalState.currentStep ? 'forward' : 'back';
-    teacherBoonModalState.currentStep = target;
-    playSound('click');
-    renderTeacherBoonChrome();
-}
-
-function hideTeacherBoonSuccessOverlay() {
-    const overlay = document.getElementById('teacher-boon-success-overlay');
-    if (!overlay) return;
-    overlay.classList.add('hidden');
-    overlay.classList.remove('is-visible');
-}
-
-function renderAvatar(student, className) {
-    const name = escapeHtml(student.name);
-    return student.avatar
-        ? `<img src="${escapeHtml(student.avatar)}" alt="" class="${className}">`
-        : `<span class="${className} ${className}--initial" aria-hidden="true">${escapeHtml(student.name.charAt(0))}</span>`
-            + `<span class="sr-only">${name}</span>`;
-}
-
-function renderTeacherBoonStudentGrid() {
-    const grid = document.getElementById('teacher-boon-student-grid');
+function drawHeroes() {
+    const grid = $('teacher-boon-student-grid');
     if (!grid) return;
-
     const sealed = isTeacherBoonMonthSealed();
-    const students = getTeacherBoonStudents(sealed);
-    if (!students.length) {
-        grid.innerHTML = `
-            <div class="tb-empty">
-                <i class="fas fa-user-plus" aria-hidden="true"></i>
-                <p>Add students to this class to give a Teacher Boon.</p>
-            </div>
-        `;
+    const heroes = getHeroes(sealed).map((student) => ({ ...student, honour: honourOf(student.id) }));
+    const focusedId = grid.contains(document.activeElement) ? document.activeElement.dataset.teacherBoonStudent : '';
+    boon.names = shortNames(heroes);
+    grid.innerHTML = heroesHtml(heroes, { selectedId: boon.studentId, names: boon.names, sealed, format: formatStandingsStars });
+    setTabStop(grid);
+    if (focusedId) [...grid.children].find((tile) => tile.dataset.teacherBoonStudent === focusedId)?.focus({ preventScroll: true });
+}
+
+function drawReasons() {
+    const group = $('teacher-boon-presets');
+    group.innerHTML = reasonsHtml(TEACHER_BOON_PRESETS, boon.presetKey);
+    setTabStop(group);
+}
+
+function drawHeroSlot() {
+    const student = getStudent();
+    let stars = null;
+    if (student && !boon.existing && !isTeacherBoonMonthSealed()) {
+        stars = formatStandingsStars(rankClassHeroesThisMonth(boon.classId).find((hero) => hero.id === student.id)?.stars);
+    }
+    $('teacher-boon-hero').innerHTML = heroSlotHtml(student, { name: boon.names.get(boon.studentId), stars, given: Boolean(boon.existing) });
+}
+
+function drawSky() {
+    $('teacher-boon-sky').innerHTML = skyHtml({ presetKey: boon.presetKey, label: presetLabel(), words: boon.words.trim() });
+}
+
+/** The sentence, the button and which page is open. */
+function drawPage() {
+    const shell = $('teacher-boon-shell');
+    const words = boon.words.trim();
+    const hasReason = Boolean(boon.presetKey || words);
+    const given = Boolean(boon.existing);
+    const ready = Boolean(boon.studentId && hasReason);
+    shell.classList.toggle('is-ready', ready || given);
+    shell.classList.toggle('is-given', given);
+    shell.classList.toggle('is-sending', boon.isSubmitting);
+    $('teacher-boon-form').hidden = given;
+    $('teacher-boon-given').hidden = !given;
+
+    if (given) {
+        const at = boon.existing.awardedAt?.toDate?.() || (boon.existing.isFresh ? new Date() : null);
+        $('teacher-boon-letter').innerHTML = letterHtml({
+            heroName: getStudent()?.name, month: monthName(new Date()), label: presetLabel(), words,
+            teacher: boon.existing.awardedBy?.name, givenOn: at ? dayAndMonth(at) : '', opensOn: nextOpening()
+        });
         return;
     }
-
-    const prodigies = peekReigningProdigies()[teacherBoonModalState.classId];
-    const rising = peekRisingStar(teacherBoonModalState.classId) || null;
-    grid.innerHTML = students.map((student, index) => {
-        const isSelected = teacherBoonModalState.selectedStudentId === student.id;
-        const rankBadge = sealed ? '' : renderTeacherBoonRankBadge(student, students);
-        const prodigyChip = prodigies?.has(student.id)
-            ? `<span class="tb-student__prodigy" title="${prodigies.size > 1 ? 'Reigning Co-Prodigy' : 'Reigning Prodigy of the Month'}"><i class="fas fa-crown" aria-hidden="true"></i>${prodigies.size > 1 ? 'Co-Prodigy' : 'Prodigy'}</span>`
-            : '';
-        const risingChip = rising?.id === student.id
-            ? `<span class="tb-student__prodigy tb-student__rising" title="${escapeHtml(rising.monthName ? `${rising.monthName}'s Rising Star` : 'Rising Star')}"><i class="fas fa-meteor" aria-hidden="true"></i>Rising Star</span>`
-            : '';
-
-        return `
-            <button
-                type="button"
-                class="tb-student ${isSelected ? 'is-selected' : ''}"
-                data-teacher-boon-student="${escapeHtml(student.id)}"
-                aria-pressed="${isSelected}"
-                style="--i:${Math.min(index, 18)}"
-            >
-                ${rankBadge}
-                <span class="tb-student__avatar-wrap">${renderAvatar(student, 'tb-student__avatar')}</span>
-                <span class="tb-student__name">${escapeHtml(student.name)}</span>
-                ${prodigyChip}${risingChip}
-                ${sealed ? '' : `<span class="tb-student__stars"><i class="fas fa-star" aria-hidden="true"></i>${formatStandingsStars(student.stars)}<span class="sr-only"> stars this month</span></span>`}
-            </button>
-        `;
-    }).join('');
+    const { sentence, button } = boonLine({ name: boon.studentId ? boon.names.get(boon.studentId) : '', label: presetLabel(), words });
+    if ($('teacher-boon-sentence').textContent !== sentence) $('teacher-boon-sentence').textContent = sentence;
+    const confirm = $('teacher-boon-confirm-btn');
+    confirm.disabled = !ready || boon.isSubmitting;
+    confirm.innerHTML = boon.isSubmitting
+        ? '<i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i><span>Calling the stars…</span>'
+        : '<i class="fas fa-star" aria-hidden="true"></i><span></span>';
+    if (!boon.isSubmitting) confirm.lastElementChild.textContent = button;
+    $('teacher-boon-form').inert = boon.isSubmitting;
 }
 
-function renderTeacherBoonPresets() {
-    const container = document.getElementById('teacher-boon-presets');
-    if (!container) return;
-
-    container.innerHTML = TEACHER_BOON_PRESETS.map((preset, index) => {
-        const { icon, accent } = getPresetStyle(preset.key);
-        const isSelected = teacherBoonModalState.selectedPresetKey === preset.key;
-        return `
-            <button
-                type="button"
-                class="tb-reason ${isSelected ? 'is-selected' : ''}"
-                data-teacher-boon-preset="${preset.key}"
-                aria-pressed="${isSelected}"
-                style="--tb-accent:${accent};--i:${index}"
-            >
-                <span class="tb-reason__icon"><i class="fas ${icon}" aria-hidden="true"></i></span>
-                <span class="tb-reason__label">${escapeHtml(preset.label)}</span>
-            </button>
-        `;
-    }).join('');
+function chooseHero(tile) {
+    const id = tile.dataset.teacherBoonStudent;
+    if (id === boon.studentId) return;
+    boon.studentId = id;
+    playSound('click');
+    markChosen($('teacher-boon-student-grid'), 'data-teacher-boon-student', id);
+    drawHeroSlot();
+    drawPage();
+    flyFace(tile.querySelector('.tb-hero__face'), $('teacher-boon-hero').querySelector('.tb-medal'));
 }
 
-function syncSelection(containerId, attr, value) {
-    const container = document.getElementById(containerId);
-    if (!container) return;
-    container.querySelectorAll(`[${attr}]`).forEach((btn) => {
-        const isSelected = btn.getAttribute(attr) === value;
-        btn.classList.toggle('is-selected', isSelected);
-        btn.setAttribute('aria-pressed', String(isSelected));
-    });
-}
-
-function buildTeacherBoonCardMarkup() {
-    const student = getTeacherBoonSelectedStudent();
-    const readOnly = isTeacherBoonReadOnly();
-    if (!student) {
-        return `
-            <div class="tb-card">
-                <p class="tb-card__meta">This month’s boon has been given.</p>
-            </div>
-        `;
-    }
-
-    const preset = getTeacherBoonSelectedPreset();
-    const customReason = teacherBoonModalState.customReason.trim();
-    const stars = readOnly ? (Number(teacherBoonModalState.existingBoon.stars) || TEACHER_BOON_FIXED_STARS) : TEACHER_BOON_FIXED_STARS;
-    let reasonMarkup = '';
-    if (customReason) {
-        reasonMarkup = `<p class="tb-card__quote">“${escapeHtml(customReason)}”</p>`;
-    } else if (preset) {
-        const { icon, accent } = getPresetStyle(preset.key);
-        reasonMarkup = `<span class="tb-card__virtue" style="--tb-accent:${accent}"><i class="fas ${icon}" aria-hidden="true"></i>${escapeHtml(preset.label)}</span>`;
-    } else if (readOnly) {
-        reasonMarkup = `<p class="tb-card__quote">“${escapeHtml(formatTeacherBoonReason(teacherBoonModalState.existingBoon))}”</p>`;
-    }
-
-    const meta = readOnly
-        ? '<i class="fas fa-circle-check" aria-hidden="true"></i> Given this month'
-        : '<i class="fas fa-calendar-day" aria-hidden="true"></i> ' + escapeHtml(new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }));
-
-    return `
-        <div class="tb-card ${readOnly ? 'tb-card--given' : ''}">
-            <div class="tb-card__rays" aria-hidden="true"></div>
-            <div class="tb-card__cloud" aria-hidden="true">${buildAwardCloudSvg('a', 'tb-card')}</div>
-            <div class="tb-card__avatar-wrap">${renderAvatar(student, 'tb-card__avatar')}</div>
-            <p class="tb-card__name">${escapeHtml(student.name)}</p>
-            <div class="tb-card__stars" aria-label="${stars} stars">
-                ${'<i class="fas fa-star" aria-hidden="true"></i>'.repeat(Math.max(1, stars))}
-            </div>
-            ${reasonMarkup}
-            <p class="tb-card__meta">${meta}</p>
-        </div>
-    `;
-}
-
-function ensureTeacherBoonStepper() {
-    const stepper = document.getElementById('teacher-boon-stepper');
-    if (!stepper || stepper.childElementCount) return stepper;
-    stepper.innerHTML = TEACHER_BOON_STEPS.map(({ step, label, icon }) => `
-        ${step > 1 ? '<span class="tb-steps__line" aria-hidden="true"><span></span></span>' : ''}
-        <button type="button" class="tb-steps__item" data-teacher-boon-step="${step}">
-            <span class="tb-steps__dot">
-                <i class="fas ${icon} tb-steps__num" aria-hidden="true"></i>
-                <i class="fas fa-check tb-steps__check" aria-hidden="true"></i>
-            </span>
-            <span class="tb-steps__label">${label}</span>
-        </button>
-    `).join('');
-    return stepper;
-}
-
-function renderTeacherBoonChrome() {
-    const shell = document.getElementById('teacher-boon-shell');
-    const className = document.getElementById('teacher-boon-class-name');
-    const customReasonInput = document.getElementById('teacher-boon-custom-reason');
-    const summary = document.getElementById('teacher-boon-selected-summary');
-    const backBtn = document.getElementById('teacher-boon-back-btn');
-    const nextBtn = document.getElementById('teacher-boon-next-btn');
-    const confirmBtn = document.getElementById('teacher-boon-confirm-btn');
-    const cancelBtn = document.getElementById('teacher-boon-cancel-btn');
-    const stepper = ensureTeacherBoonStepper();
-    if (!shell || !className || !customReasonInput || !summary || !backBtn || !nextBtn || !confirmBtn || !cancelBtn || !stepper) return;
-
-    const classData = getClassDataById(teacherBoonModalState.classId);
-    const readOnly = isTeacherBoonReadOnly();
-    const step = teacherBoonModalState.currentStep;
-    const maxUnlockedStep = getTeacherBoonMaxUnlockedStep();
-
-    className.textContent = classData
-        ? `${classData.logo || '🏰'} ${classData.name} · ${readOnly ? 'given this month' : 'two stars, once a month'}`
-        : '';
-    shell.classList.toggle('tb-shell--given', readOnly);
-    shell.dataset.step = String(step);
-
-    if (customReasonInput.value !== teacherBoonModalState.customReason) {
-        customReasonInput.value = teacherBoonModalState.customReason;
-    }
-    customReasonInput.disabled = readOnly;
-
-    stepper.classList.toggle('hidden', readOnly);
-    stepper.querySelectorAll('[data-teacher-boon-step]').forEach((btn) => {
-        const itemStep = Number(btn.dataset.teacherBoonStep);
-        btn.classList.toggle('is-active', itemStep === step);
-        btn.classList.toggle('is-complete', itemStep < step || (itemStep < maxUnlockedStep && itemStep !== step));
-        btn.disabled = itemStep > maxUnlockedStep;
-        if (itemStep === step) btn.setAttribute('aria-current', 'step');
-        else btn.removeAttribute('aria-current');
-    });
-    stepper.querySelectorAll('.tb-steps__line').forEach((line, index) => {
-        line.classList.toggle('is-filled', index + 2 <= step);
-    });
-
-    shell.querySelectorAll('[data-teacher-boon-step-panel]').forEach((panel) => {
-        panel.classList.toggle('is-active', Number(panel.dataset.teacherBoonStepPanel) === step);
-    });
-    if (step === 3) summary.innerHTML = buildTeacherBoonCardMarkup();
-
-    cancelBtn.textContent = readOnly ? 'Close' : 'Cancel';
-    cancelBtn.classList.toggle('hidden', !readOnly && step > 1);
-    backBtn.classList.toggle('hidden', readOnly || step === 1);
-    nextBtn.classList.toggle('hidden', readOnly || step === 3);
-    confirmBtn.classList.toggle('hidden', readOnly || step !== 3);
-
-    nextBtn.disabled = !isTeacherBoonStepComplete(step);
-    nextBtn.innerHTML = '<span>Continue</span><i class="fas fa-arrow-right" aria-hidden="true"></i>';
-
-    confirmBtn.disabled = readOnly || !isTeacherBoonStepComplete(3) || teacherBoonModalState.isSubmitting;
-    confirmBtn.innerHTML = teacherBoonModalState.isSubmitting
-        ? '<i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i><span>Bestowing…</span>'
-        : '<i class="fas fa-star" aria-hidden="true"></i><span>Bestow boon</span>';
-}
-
-function renderTeacherBoonModal() {
-    renderTeacherBoonStudentGrid();
-    renderTeacherBoonPresets();
-    renderTeacherBoonChrome();
+function chooseReason(tile, { toggle = false } = {}) {
+    const key = tile.dataset.teacherBoonPreset;
+    if (key === boon.presetKey && !toggle) return;
+    // A second tap takes the reason back, so own words can stand alone.
+    boon.presetKey = key === boon.presetKey ? '' : key;
+    playSound('click');
+    markChosen($('teacher-boon-presets'), 'data-teacher-boon-preset', boon.presetKey);
+    drawSky();
+    drawPage();
 }
 
 async function submitTeacherBoon() {
-    if (isTeacherBoonReadOnly() || teacherBoonModalState.isSubmitting) return;
-
-    const selectedStudent = getTeacherBoonSelectedStudent();
-    if (!teacherBoonModalState.classId || !selectedStudent || !getTeacherBoonFinalReason()) {
-        showToast('Choose a student and a reason first.', 'info');
-        return;
-    }
-
-    teacherBoonModalState.isSubmitting = true;
-    renderTeacherBoonChrome();
-
+    if (boon.existing || boon.isSubmitting || !boon.studentId) return;
+    const { classId } = boon;
+    boon.isSubmitting = true;
+    drawPage();
     try {
         const result = await awardTeacherBoon({
-            classId: teacherBoonModalState.classId,
-            studentId: teacherBoonModalState.selectedStudentId,
+            classId,
+            studentId: boon.studentId,
             stars: TEACHER_BOON_FIXED_STARS,
-            presetKey: teacherBoonModalState.selectedPresetKey,
-            customReason: teacherBoonModalState.customReason
+            presetKey: boon.presetKey,
+            customReason: boon.words
         });
-
-        teacherBoonModalState.existingBoon = result;
-        teacherBoonModalState.isSubmitting = false;
-
-        const copy = document.getElementById('teacher-boon-success-copy');
-        if (copy) copy.textContent = `${selectedStudent.name} earns two stars.`;
-        const overlay = document.getElementById('teacher-boon-success-overlay');
-        if (overlay) {
-            overlay.classList.remove('hidden');
-            requestAnimationFrame(() => overlay.classList.add('is-visible'));
-        }
-
+        if (state.get('globalSelectedClassId') === classId) $('open-teacher-boon-btn')?.classList.add('hidden');
+        // The window may have been closed and opened again for another class meanwhile.
+        if (boon.classId !== classId) return;
+        boon.existing = { ...result, isFresh: true };
+        boon.isSubmitting = false;
+        $('teacher-boon-shell').classList.add('is-landing');
+        drawHeroSlot();
+        drawPage();
         playSound('ceremony');
-        document.getElementById('open-teacher-boon-btn')?.classList.add('hidden');
-
-        setTimeout(() => {
-            hideModal('teacher-boon-modal');
-            setTimeout(hideTeacherBoonSuccessOverlay, 400);
-        }, 2200);
+        if (!$('teacher-boon-modal').classList.contains('hidden')) $('teacher-boon-done-btn').focus({ preventScroll: true });
     } catch (error) {
-        teacherBoonModalState.isSubmitting = false;
-        renderTeacherBoonChrome();
         showToast(error?.message || 'The Teacher Boon could not be saved. Please try again.', 'error');
+        if (boon.classId !== classId) return;
+        boon.isSubmitting = false;
+        drawPage();
     }
 }
 
@@ -380,85 +207,83 @@ export function openTeacherBoonModal() {
         showToast('Select a class first.', 'info');
         return;
     }
-
-    const classData = getClassDataById(classId);
     if (!utils.isTeacherBoonWindow()) {
         showToast('Teacher Boon opens in the last week of the month.', 'info');
         return;
     }
+    const classData = getClassDataById(classId);
     if (!classData) {
         showToast('Selected class not found.', 'error');
         return;
     }
 
-    const existingBoon = getTeacherBoonForMonth(classData, utils.getLocalMonthKey());
-    teacherBoonModalState.classId = classId;
-    teacherBoonModalState.selectedStudentId = existingBoon?.studentId || null;
-    teacherBoonModalState.selectedPresetKey = existingBoon?.presetKey && existingBoon.presetKey !== 'custom'
-        ? existingBoon.presetKey
-        : '';
-    teacherBoonModalState.customReason = existingBoon
-        ? ((existingBoon.presetKey === 'custom' || existingBoon.reasonText !== existingBoon.presetLabel)
-            ? existingBoon.reasonText
-            : '')
-        : '';
-    teacherBoonModalState.existingBoon = existingBoon || null;
-    teacherBoonModalState.isSubmitting = false;
-    teacherBoonModalState.currentStep = existingBoon ? 3 : 1;
+    // Still saving: show the same window again instead of a fresh, empty one.
+    if (!(boon.isSubmitting && boon.classId === classId)) {
+        const existing = getTeacherBoonForMonth(classData, utils.getLocalMonthKey());
+        const reason = existing ? formatTeacherBoonReason(existing) : '';
+        const preset = getTeacherBoonPreset(existing?.presetKey);
+        Object.assign(boon, {
+            classId,
+            studentId: existing?.studentId || '',
+            presetKey: preset?.key || '',
+            words: reason && reason !== preset?.label ? reason : '',
+            existing: existing || null,
+            isSubmitting: false
+        });
+    }
 
-    const shell = document.getElementById('teacher-boon-shell');
-    if (shell) shell.dataset.direction = 'forward';
-
-    hideTeacherBoonSuccessOverlay();
-    renderTeacherBoonModal();
+    if (!$('teacher-boon-scene').firstChild) {
+        $('teacher-boon-scene').innerHTML = `${heavensSvg()}${hillSvg()}<span class="tb-beam"></span>`;
+        $('teacher-boon-stars').innerHTML = `<span class="tb-burst"></span>${[1, 2].map((n) => `<span class="tb-star tb-star--${n}"><span>${boonStarSvg()}</span></span>`).join('')}`;
+    }
+    $('teacher-boon-shell').classList.remove('is-landing');
+    $('teacher-boon-class-name').textContent = classData.name || '';
+    $('teacher-boon-custom-reason').value = boon.words;
+    drawHeroes();
+    drawReasons();
+    drawHeroSlot();
+    drawSky();
+    drawPage();
     showAnimatedModal('teacher-boon-modal');
-    // Last month's Prodigy crowns come from the same cache as the Hero's Challenge.
-    const prodigiesShown = peekReigningProdigies()[classId];
-    getReigningProdigies().then((prodigies) => {
-        const now = prodigies[classId];
-        const same = (now?.size || 0) === (prodigiesShown?.size || 0) && [...(now || [])].every((id) => prodigiesShown?.has(id));
-        if (!same && teacherBoonModalState.classId === classId) renderTeacherBoonStudentGrid();
-    }).catch(quietly('ui/modals/teacherBoon.js'));
-    const risingShown = peekRisingStar(classId);
-    getRisingStar(classId).then((star) => {
-        if ((star?.id || null) !== (risingShown?.id || null) && teacherBoonModalState.classId === classId) renderTeacherBoonStudentGrid();
-    }).catch(quietly('ui/modals/teacherBoon.js'));
+    $('teacher-boon-student-grid').scrollTop = 0;
+    $('teacher-boon-shell').focus({ preventScroll: true });
+
+    // Last month's Prodigy crowns and Rising Star come from the same cache as the Hero's Challenge.
+    const honours = () => `${[...(peekReigningProdigies()[classId] || [])].sort()}|${peekRisingStar(classId)?.id || ''}`;
+    const shown = honours();
+    const refresh = () => { if (boon.classId === classId && honours() !== shown) drawHeroes(); };
+    getReigningProdigies().then(refresh).catch(quietly('ui/modals/teacherBoon.js'));
+    getRisingStar(classId).then(refresh).catch(quietly('ui/modals/teacherBoon.js'));
 }
 
 export function wireTeacherBoonModal() {
-    const modal = document.getElementById('teacher-boon-modal');
+    const modal = $('teacher-boon-modal');
     if (!modal || modal.dataset.wired === 'true') return;
     modal.dataset.wired = 'true';
 
-    const close = () => {
-        hideModal('teacher-boon-modal');
-    };
-
-    document.getElementById('teacher-boon-close-btn')?.addEventListener('click', close);
-    document.getElementById('teacher-boon-cancel-btn')?.addEventListener('click', close);
-    document.getElementById('teacher-boon-back-btn')?.addEventListener('click', () => {
-        if (!isTeacherBoonReadOnly()) goToTeacherBoonStep(teacherBoonModalState.currentStep - 1);
-    });
-    document.getElementById('teacher-boon-next-btn')?.addEventListener('click', () => {
-        if (isTeacherBoonReadOnly()) return;
-        if (!isTeacherBoonStepComplete(teacherBoonModalState.currentStep)) {
-            showToast(teacherBoonModalState.currentStep === 1 ? 'Choose a student first.' : 'Pick a reason or write your own.', 'info');
-            return;
-        }
-        goToTeacherBoonStep(teacherBoonModalState.currentStep + 1);
-    });
-    document.getElementById('teacher-boon-confirm-btn')?.addEventListener('click', submitTeacherBoon);
-    document.getElementById('teacher-boon-custom-reason')?.addEventListener('input', (event) => {
-        teacherBoonModalState.customReason = event.target.value || '';
-        if (teacherBoonModalState.customReason.trim() && teacherBoonModalState.selectedPresetKey) {
-            teacherBoonModalState.selectedPresetKey = '';
-            syncSelection('teacher-boon-presets', 'data-teacher-boon-preset', '');
-        }
-        renderTeacherBoonChrome();
+    const close = () => hideModal('teacher-boon-modal');
+    ['teacher-boon-close-btn', 'teacher-boon-cancel-btn', 'teacher-boon-done-btn'].forEach((id) => $(id)?.addEventListener('click', close));
+    $('teacher-boon-confirm-btn')?.addEventListener('click', submitTeacherBoon);
+    $('teacher-boon-custom-reason')?.addEventListener('input', (event) => {
+        boon.words = event.target.value || '';
+        drawSky();
+        drawPage();
     });
 
     modal.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') close();
+        if (event.key === 'Escape') {
+            close();
+            return;
+        }
+        const tile = event.target.closest('[role="radio"]');
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+        if (!tile || !step) return;
+        event.preventDefault();
+        const tiles = [...tile.parentElement.querySelectorAll('[role="radio"]')];
+        const next = tiles[(tiles.indexOf(tile) + step + tiles.length) % tiles.length];
+        next.focus();
+        if (next.dataset.teacherBoonStudent) chooseHero(next);
+        else chooseReason(next);
     });
 
     modal.addEventListener('click', (event) => {
@@ -466,30 +291,10 @@ export function wireTeacherBoonModal() {
             close();
             return;
         }
-        if (isTeacherBoonReadOnly()) return;
-
-        const stepBtn = event.target.closest('[data-teacher-boon-step]');
-        if (stepBtn) {
-            goToTeacherBoonStep(stepBtn.dataset.teacherBoonStep);
-            return;
-        }
-
-        const studentBtn = event.target.closest('[data-teacher-boon-student]');
-        if (studentBtn) {
-            teacherBoonModalState.selectedStudentId = studentBtn.dataset.teacherBoonStudent;
-            playSound('click');
-            syncSelection('teacher-boon-student-grid', 'data-teacher-boon-student', teacherBoonModalState.selectedStudentId);
-            renderTeacherBoonChrome();
-            return;
-        }
-
-        const presetBtn = event.target.closest('[data-teacher-boon-preset]');
-        if (presetBtn) {
-            teacherBoonModalState.selectedPresetKey = presetBtn.dataset.teacherBoonPreset;
-            teacherBoonModalState.customReason = '';
-            playSound('click');
-            syncSelection('teacher-boon-presets', 'data-teacher-boon-preset', teacherBoonModalState.selectedPresetKey);
-            renderTeacherBoonChrome();
-        }
+        if (boon.existing || boon.isSubmitting) return;
+        const hero = event.target.closest('[data-teacher-boon-student]');
+        if (hero) chooseHero(hero);
+        const reason = event.target.closest('[data-teacher-boon-preset]');
+        if (reason) chooseReason(reason, { toggle: true });
     });
 }

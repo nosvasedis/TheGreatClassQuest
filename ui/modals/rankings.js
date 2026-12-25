@@ -520,7 +520,7 @@ export function openBestowBoonModal(receiverId) {
                 avatar: s.avatar || '',
                 gold,
                 status: isAway ? 'away' : (isDisabled ? 'locked' : (hasFreeBoon ? 'free' : 'ready')),
-                reason: isAway ? 'Away today' : (isConsecutiveLimit ? `Gave ${receiver.name.trim().split(/\s+/)[0]} the last one` : `Needs ${PEER_BOON_COST - gold} more Gold`),
+                why: isConsecutiveLimit ? 'last' : 'gold',
                 patronGoldBack: patronGift?.applies ? (hasFreeBoon ? patronGift.giverGoldBonus : Math.min(patronGift.giverGoldBonus, PEER_BOON_COST)) : 0,
                 extraStars: patronGift?.applies ? patronGift.extraStarsForReceiver : 0
             });

@@ -4,6 +4,8 @@ import '../../../../styles/quest_remote.css';
 import '../../../../styles/quest_remote_wand.css';
 import { wandShellHtml, nowStripHtml, starsHtml, awardSheetHtml, magicHtml, lessonHtml, showHtml, stageHtml, WAND_MODES } from '../../../../features/questRemote/remoteWandView.mjs';
 import { bindingHtml, showdownHtml, timerHtml, starRibbonHtml } from '../../../../features/questRemote/remoteStageView.mjs';
+import { landHtml } from '../../../../features/questRemote/remoteLandView.mjs';
+import { dressLand } from '../../../../features/questRemote/remoteLand.js';
 import { createShowdown, scoreShowdown, showdownPanel, buildStageSummary } from '../../../../features/questRemote/remoteCore.mjs';
 import { hideAppScreen, hideExtras } from './fill-extras.js';
 
@@ -92,6 +94,7 @@ function mount(html, cls) {
   root.id = ROOT_ID;
   root.className = cls;
   root.innerHTML = html;
+  root.querySelectorAll('.qw, .qr-bind, .qr-sd').forEach((el) => dressLand(el, { light: 'day', now: new Date(2026, 5, 10) }));
   document.body.appendChild(root);
   return root;
 }
@@ -147,7 +150,7 @@ export async function showProjectorRemote(view = 'bind') {
       const { renderQrSvg } = await import('../../../../features/familyAccessKit.js');
       qr = await renderQrSvg('https://great-class-quest-school.pages.dev/#wand=wguidebook0000', { color: '#1e1b4b', accent: '#d97706', title: 'Quest Remote', emblem: true });
     } catch { /* the circle still shows */ }
-    mount(`<div class="qr-bind is-open" style="position:relative;inset:auto;width:1100px;height:820px">${bindingHtml({ qrSvg: qr, code: 'KM4R' })}</div>`, 'capture-qr');
+    mount(`<div class="qr-bind is-open" style="position:relative;inset:auto;width:1100px;height:820px">${landHtml({ lite: true })}${bindingHtml({ qrSvg: qr, code: 'KM4R' })}</div>`, 'capture-qr');
     return;
   }
   if (view === 'ribbon') {
@@ -155,7 +158,7 @@ export async function showProjectorRemote(view = 'bind') {
     return;
   }
   if (view === 'showdown') {
-    mount(`<div class="qr-sd is-in" style="position:relative;inset:auto;width:1280px;height:760px">${showdownHtml(sampleShowdown(), { secondsLeft: 7 })}</div>`, 'capture-qr');
+    mount(`<div class="qr-sd is-in" style="position:relative;inset:auto;width:1280px;height:760px">${landHtml({ lite: true })}${showdownHtml(sampleShowdown(), { secondsLeft: 7 })}</div>`, 'capture-qr');
     return;
   }
   mount(`<div class="capture-qr-timer-stage"><div class="qr-timer is-in" style="position:absolute;top:40px;right:40px">${timerHtml({ label: 'Think', seconds: 30, remainingMs: 19000 })}</div></div>`, 'capture-qr');

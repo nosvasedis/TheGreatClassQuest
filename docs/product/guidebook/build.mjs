@@ -710,7 +710,7 @@ function headingWidgets(id, lang = 'en', print = false) {
       { match: ['The four reasons', 'Τέσσερις αρετές'], html: fourReasons },
       { match: ['Welcome Back'], html: welcomeBackHtml() },
       { match: ['Hero’s Boon', "Hero's Boon"], html: `<div class="live-strip">${liveHeroBoon()}</div>` },
-      { match: ['Teacher Boon'], html: `<div class="live-strip">${liveTeacherBoon()}</div>${uiShot('teacher-boon-modal.png', 'The Teacher Boon in three steps: Hero, Reason, Bestow. Two stars, once per class, in the last week of the month.')}` }
+      { match: ['Teacher Boon'], html: `<div class="live-strip">${liveTeacherBoon()}</div>${uiShot('teacher-boon-modal.png', 'The Teacher Boon: the chosen hero stands on the hill, the reason shines above as a constellation, and two stars wait to come down. Once per class, in the last week of the month.')}` }
     ];
   }
   if (id === 'team-quest') {

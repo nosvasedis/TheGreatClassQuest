@@ -5,6 +5,7 @@
 // Styles: styles/quest_remote_duels.css.
 
 import { esc } from './remoteWandView.mjs';
+import { charm } from './remoteCharms.mjs';
 import { CREST_SVG, CROWN_SVG } from '../../ui/modals/heroDuelsArt.mjs';
 import { teamIconHtml } from '../../ui/teamIcons.mjs';
 
@@ -178,7 +179,6 @@ function finaleHtml(panel) {
     const medal = ['', '🥇', '🥈', '🥉'];
     return `<section class="qw-show qwd">
         <div class="qw-showintro">
-            <div class="qw-showintro__lights" aria-hidden="true"><i></i><i></i><i></i></div>
             <span class="qw-showintro__badge qwd-trophy" aria-hidden="true">${CROWN_SVG}</span>
             <h2 class="qw-h2">${esc(panel.champ || 'The champions are crowned')}</h2>
             <p>${esc(panel.duels)} ${panel.duels === 1 ? 'duel' : 'duels'} fought</p>
@@ -186,7 +186,7 @@ function finaleHtml(panel) {
             ${panel.podium?.length ? `<ol class="qwd-podium">${panel.podium.map((x) => `<li><span>${medal[x.place] || x.place}</span><b>${esc(x.n)}</b><small>${esc(x.p)} ${Number(x.p) === 1 ? 'pt' : 'pts'}</small></li>`).join('')}</ol>` : ''}
         </div>
         <div class="qw-forge__card">
-            <h3 class="qw-forge__h"><i class="fas fa-star" aria-hidden="true"></i> Reward stars (optional)</h3>
+            <h3 class="qw-forge__h">${charm('star')} Reward stars (optional)</h3>
             ${seg('stars', String(panel.stars), [{ key: '1', label: '1 star' }, { key: '2', label: '2 stars' }, { key: '3', label: '3 stars' }])}
             <div class="qwd-pay">${(panel.groups || []).map((g) => `<button type="button" class="qw-chip${g.owed ? '' : ' is-done'}" ${cmd('duel-pay', `data-scope="${esc(g.key)}"`)}${g.owed && !panel.busy ? '' : ' disabled'}>${esc(g.label)} <small>${g.owed ? esc(g.owed) : '✓'}</small></button>`).join('')}</div>
             <p class="qw-hint">Once per hero per game. Bonus stars on the month and the year; today's stars are untouched.</p>
@@ -210,8 +210,8 @@ export function duelsWandHtml(panel, { avatarOf = null } = {}) {
 /** The two games of Show mode, side by side. */
 export function showGamesHtml(game = 'showdown') {
     return `<div class="qwd-games" role="tablist" aria-label="Which game">
-        <button type="button" class="qwd-games__tab${game === 'showdown' ? ' is-on' : ''}" role="tab" aria-selected="${game === 'showdown'}" data-qw-game="showdown"><i class="fas fa-people-group" aria-hidden="true"></i> Showdown <small>teams</small></button>
-        <button type="button" class="qwd-games__tab${game === 'duels' ? ' is-on' : ''}" role="tab" aria-selected="${game === 'duels'}" data-qw-game="duels"><span aria-hidden="true">⚔️</span> Hero Duels <small>everyone</small></button>
+        <button type="button" class="qwd-games__tab${game === 'showdown' ? ' is-on' : ''}" role="tab" aria-selected="${game === 'showdown'}" data-qw-game="showdown">${charm('balloon')} Showdown <small>teams</small></button>
+        <button type="button" class="qwd-games__tab${game === 'duels' ? ' is-on' : ''}" role="tab" aria-selected="${game === 'duels'}" data-qw-game="duels">${charm('swords')} Hero Duels <small>everyone</small></button>
     </div>`;
 }
 

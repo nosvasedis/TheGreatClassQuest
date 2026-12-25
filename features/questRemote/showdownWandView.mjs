@@ -4,35 +4,40 @@
 // the finale's rewards. remoteWand.js builds the plain data; styles: styles/quest_remote_wand.css.
 
 import { escapeHtml as esc } from '../../utils/html.mjs';
+import { teamIconHtml } from '../../ui/teamIcons.mjs';
+import { classLogoHtml } from '../../ui/classLogoRender.js';
+import { charm } from './remoteCharms.mjs';
 import { SHOWDOWN_CLOCK_CHOICES, SHOWDOWN_GOAL_MIN, SHOWDOWN_GOAL_MAX, SHOWDOWN_LIVES_MIN, SHOWDOWN_LIVES_MAX, SHOWDOWN_TUG_MIN, SHOWDOWN_TUG_MAX } from './remoteCore.mjs';
 
 /** The six ways to split the room, in the order the Forge offers them. */
 export const FORGE_SPLITS = Object.freeze([
-    { key: 'fair', label: 'Fair', hint: 'Even on stars', icon: 'fa-scale-balanced' },
-    { key: 'mixed', label: 'Mixed', hint: 'Guilds mixed', icon: 'fa-shuffle' },
-    { key: 'random', label: 'Luck', hint: 'Pure luck', icon: 'fa-dice' },
-    { key: 'guilds', label: 'Guilds', hint: 'As they are', icon: 'fa-shield-halved' },
-    { key: 'today', label: 'Today', hint: 'Team Maker', icon: 'fa-people-group' },
-    { key: 'dragon', label: 'Dragon', hint: 'Class vs Dragon', icon: 'fa-dragon' }
+    { key: 'fair', label: 'Fair', hint: 'Even on stars', icon: 'fa-scale-balanced', charm: 'scales' },
+    { key: 'mixed', label: 'Mixed', hint: 'Guilds mixed', icon: 'fa-shuffle', charm: 'faces' },
+    { key: 'random', label: 'Luck', hint: 'Pure luck', icon: 'fa-dice', charm: 'dice' },
+    { key: 'guilds', label: 'Guilds', hint: 'As they are', icon: 'fa-shield-halved', charm: 'shields' },
+    { key: 'today', label: 'Today', hint: 'Team Maker', icon: 'fa-people-group', charm: 'flags' },
+    { key: 'dragon', label: 'Dragon', hint: 'Class vs Dragon', icon: 'fa-dragon', logo: '🐉' }
 ]);
 
 const COUNTED = new Set(['fair', 'mixed', 'random']);
 
 /** Where the questions come from. */
 export const FORGE_DECKS = Object.freeze([
-    { key: 'voice', label: 'I ask', icon: 'fa-comment-dots', hint: 'You ask out loud, as always. The arena keeps the score.' },
-    { key: 'quiz', label: 'Past quizzes', icon: 'fa-scroll', hint: 'Questions from Quiz of the Week quizzes this class has already played, the ones it missed first. This week\'s quiz stays a secret until it is played.' },
-    { key: 'words', label: 'Topic words', icon: 'fa-book-open', hint: 'Quick questions from your league\'s word topics and the words this class met in the app: pick the topics and the kinds of question.' },
-    { key: 'mix', label: 'Both', icon: 'fa-layer-group', hint: 'Past quiz questions and topic words take turns.' }
+    { key: 'voice', label: 'I ask', icon: 'fa-comment-dots', charm: 'mic', hint: 'You ask out loud, as always. The arena keeps the score.' },
+    { key: 'quiz', label: 'Past quizzes', icon: 'fa-scroll', charm: 'question', hint: 'Questions from Quiz of the Week quizzes this class has already played, the ones it missed first. This week\'s quiz stays a secret until it is played.' },
+    { key: 'words', label: 'Topic words', icon: 'fa-book-open', charm: 'book', hint: 'Quick questions from your league\'s word topics and the words this class met in the app: pick the topics and the kinds of question.' },
+    { key: 'mix', label: 'Both', icon: 'fa-layer-group', charm: 'scroll', hint: 'Past quiz questions and topic words take turns.' }
 ]);
 
 /** The games. */
 export const FORGE_MODES = Object.freeze([
-    { key: 'race', label: 'Race', icon: 'fa-flag-checkered', hint: 'Bars climb; the most points wins.' },
-    { key: 'tug', label: 'Tug of War', icon: 'fa-arrows-left-right', hint: 'Two teams pull one rope: every point moves the knot their way. Pull far enough ahead to win.' },
-    { key: 'survivor', label: 'Survivor', icon: 'fa-heart', hint: 'Every team has hearts. A wrong answer costs one; no hearts left, the team is out. The last team standing wins.' },
-    { key: 'treasure', label: 'Treasure', icon: 'fa-gem', hint: 'Every point opens a chest: 1–3 coins, a double next point, or a steal from the leader. Teams behind find better chests.' }
+    { key: 'race', label: 'Race', icon: 'fa-flag-checkered', charm: 'balloon', hint: 'Balloons rise to the star; the most points wins.' },
+    { key: 'tug', label: 'Tug of War', icon: 'fa-arrows-left-right', charm: 'rope', hint: 'Two teams pull one rope: every point moves the knot their way. Pull far enough ahead to win.' },
+    { key: 'survivor', label: 'Survivor', icon: 'fa-heart', charm: 'heart', hint: 'Every team has hearts. A wrong answer costs one; no hearts left, the team is out. The last team standing wins.' },
+    { key: 'treasure', label: 'Treasure', icon: 'fa-gem', charm: 'chest', hint: 'Every point opens a chest: 1–3 coins, a double next point, or a steal from the leader. Teams behind find better chests.' }
 ]);
+
+const picture = (o) => (o.logo ? classLogoHtml(o.logo) : charm(o.charm));
 
 /** Why a game cannot be picked for these teams ('' when it can). */
 function modeBlock(key, m) {
@@ -76,16 +81,16 @@ export function forgeHtml(model) {
     const splits = FORGE_SPLITS.map((s) => {
         const off = (s.key === 'today' && !m.canToday) || (s.key === 'guilds' && !m.canGuilds);
         return `<button type="button" class="qw-split${s.key === m.split ? ' is-on' : ''}" data-qw-split="${s.key}" role="radio" aria-checked="${s.key === m.split}"${off ? ' disabled' : ''}>
-            <span class="qw-split__icon" aria-hidden="true"><i class="fas ${s.icon}"></i></span><b>${s.label}</b><small>${off ? (s.key === 'today' ? 'None today' : 'No guilds') : s.hint}</small></button>`;
+            <span class="qw-split__icon" aria-hidden="true">${picture(s)}</span><b>${s.label}</b><small>${off ? (s.key === 'today' ? 'None today' : 'No guilds') : s.hint}</small></button>`;
     }).join('');
     const movable = teams.filter((t) => !t.dragon).length > 1;
     const teamCards = teams.map((t, i) => `
         <div class="qw-fteam${t.dragon ? ' qw-fteam--dragon' : ''}" style="--team:${esc(t.color)};--i:${i}" data-qw-key="fteam-${i}">
             <div class="qw-fteam__head">${Number.isInteger(t.slot) && t.slot >= 0
-        ? `<button type="button" class="qw-fteam__badge qw-fteam__badge--edit" data-qw-teamlook="${t.slot}" aria-label="Rename ${esc(t.name)} or change the icon">${esc(t.emoji || '★')}<i class="fas fa-pen" aria-hidden="true"></i></button>`
-        : `<span class="qw-fteam__badge" aria-hidden="true">${esc(t.emoji || '★')}</span>`}<b>${esc(t.name)}</b>
+        ? `<button type="button" class="qw-fteam__badge qw-fteam__badge--edit" data-qw-teamlook="${t.slot}" aria-label="Rename ${esc(t.name)} or change the icon">${teamIconHtml(t.emoji || '⭐')}<i class="fas fa-pen" aria-hidden="true"></i></button>`
+        : `<span class="qw-fteam__badge" aria-hidden="true">${teamIconHtml(t.emoji || '⭐')}</span>`}<b>${esc(t.name)}</b>
                 <small>${t.dragon ? 'Scores when the class misses' : `${t.members.length}${m.split === 'fair' ? ` · <i class="fas fa-star" aria-hidden="true"></i> ${esc(t.stars)}` : ''}`}</small></div>
-            ${t.dragon ? '<p class="qw-fteam__dragon" aria-hidden="true">🐉</p>' : `<div class="qw-fteam__members">${t.members.map((h) => movable
+            ${t.dragon ? `<p class="qw-fteam__dragon" aria-hidden="true">${classLogoHtml('🐉')}</p>` : `<div class="qw-fteam__members">${t.members.map((h) => movable
         ? `<button type="button" class="qw-fhero" data-qw-move="${esc(h.id)}" aria-label="Move ${esc(h.first)} to the next team">${esc(h.first)}</button>`
         : `<span class="qw-fhero">${esc(h.first)}</span>`).join('') || '<span class="qw-fteam__empty">Nobody yet</span>'}</div>`}
         </div>`).join('');
@@ -96,7 +101,7 @@ export function forgeHtml(model) {
         : [{ key: 'open', label: 'Open' }, { key: 'points', label: 'First to' }, { key: 'questions', label: 'Questions' }];
     return `<section class="qw-show qw-forge">
         <header class="qw-forge__head">
-            <span class="qw-showintro__badge" aria-hidden="true"><i class="fas fa-bolt"></i></span>
+            <span class="qw-showintro__badge" aria-hidden="true">${charm('balloon')}</span>
             <div><h2 class="qw-h2">Showdown Arena</h2><p>${esc(m.className || 'Your class')} · ${esc(m.here || 0)} here${m.away ? ` · ${esc(m.away)} away` : ''}</p></div>
         </header>
 
@@ -118,7 +123,7 @@ export function forgeHtml(model) {
             <div class="qw-games" role="radiogroup" aria-label="Which game">${FORGE_MODES.map((g) => {
         const block = modeBlock(g.key, m);
         return `<button type="button" class="qw-split qw-game qw-game--${g.key}${g.key === mode.key ? ' is-on' : ''}" data-qw-rule="mode" data-value="${g.key}" role="radio" aria-checked="${g.key === mode.key}"${block ? ' disabled' : ''}>
-                    <span class="qw-split__icon" aria-hidden="true"><i class="fas ${g.icon}"></i></span><b>${esc(g.label)}</b>${block ? `<small>${esc(block)}</small>` : ''}</button>`;
+                    <span class="qw-split__icon" aria-hidden="true">${picture(g)}</span><b>${esc(g.label)}</b>${block ? `<small>${esc(block)}</small>` : ''}</button>`;
     }).join('')}</div>
             <p class="qw-hint">${esc(mode.hint)}</p>
             ${mode.key === 'tug' ? `<div class="qw-forge__row"><span class="qw-forge__label">Win by pulling ahead</span>${stepper('forge-tug', rules.tugN, 'Points ahead to win', { min: SHOWDOWN_TUG_MIN, max: SHOWDOWN_TUG_MAX })}</div>` : ''}
@@ -149,7 +154,7 @@ export function forgeHtml(model) {
             <h3 class="qw-forge__h"><span>4</span> Questions</h3>
             <div class="qw-decks" role="radiogroup" aria-label="Where the questions come from">${FORGE_DECKS.map((d) => `
                 <button type="button" class="qw-split${d.key === deck.key ? ' is-on' : ''}" data-qw-rule="deck" data-value="${d.key}" role="radio" aria-checked="${d.key === deck.key}">
-                    <span class="qw-split__icon" aria-hidden="true"><i class="fas ${d.icon}"></i></span><b>${esc(d.label)}</b></button>`).join('')}</div>
+                    <span class="qw-split__icon" aria-hidden="true">${picture(d)}</span><b>${esc(d.label)}</b></button>`).join('')}</div>
             <p class="qw-hint">${esc(deck.hint)}</p>
             ${m.words ? wordsPanelHtml(m.words) : ''}
             ${deck.key !== 'voice' ? '<p class="qw-hint">The question shows on the big screen; your Wand shows the answer, for your eyes only.</p>' : ''}
@@ -233,7 +238,7 @@ export function arenaHtml(panel, { clock = 0, points = 1, secret = null, multi =
         const [a, b] = panel.teams;
         const k = 0.5 + Math.max(-1, Math.min(1, (scored(a) - scored(b)) / Math.max(1, panel.tugN))) / 2;
         return `<div class="qw-tug" style="--pull:${k.toFixed(3)};--a:${esc(a.color)};--b:${esc(b.color)}" aria-label="The rope: ${esc(a.name)} ${esc(scored(a))}, ${esc(b.name)} ${esc(scored(b))}">
-            <span class="qw-tug__end">${esc(a.emoji || a.shape)}</span><span class="qw-tug__rope"><i class="qw-tug__knot"></i></span><span class="qw-tug__end">${esc(b.emoji || b.shape)}</span></div>`;
+            <span class="qw-tug__end">${teamIconHtml(a.emoji || a.shape)}</span><span class="qw-tug__rope"><i class="qw-tug__knot"></i></span><span class="qw-tug__end">${teamIconHtml(b.emoji || b.shape)}</span></div>`;
     })() : '';
     return `<section class="qw-show qw-show--${esc(mode)}${panel.golden ? ' is-golden' : ''}">
         <div class="qw-showhead">
@@ -259,7 +264,7 @@ export function arenaHtml(panel, { clock = 0, points = 1, secret = null, multi =
             <div class="qw-team${lead ? ' is-leading' : ''}${t.got ? ' is-got' : ''}${t.dragon ? ' qw-team--dragon' : ''}${t.out ? ' is-out' : ''}${t.done ? ' is-done' : ''}${on ? ' is-picked' : ''}" style="--team:${esc(t.color)};--lvl:${panel.growth ? 0 : level(t).toFixed(3)}" data-qw-key="team-${i}">
                 <button type="button" class="qw-team__hit" ${tap}${off ? ' disabled' : ''}>
                     ${t.place && !dragon && !panel.growth ? `<span class="qw-team__place qw-team__place--${Math.min(4, t.place)}">${t.done ? '<i class="fas fa-flag-checkered" aria-hidden="true"></i>' : ''}${esc(placeWord(t.place))}</span>` : ''}
-                    <span class="qw-team__badge" aria-hidden="true">${esc(t.emoji || t.shape)}</span>
+                    <span class="qw-team__badge" aria-hidden="true">${teamIconHtml(t.emoji || t.shape)}</span>
                     <span class="qw-team__name">${lead ? '<span class="qw-team__crown" aria-hidden="true"><i class="fas fa-crown"></i></span>' : ''}${esc(t.name)}</span>
                     ${panel.growth ? '<span class="qw-team__grow" aria-hidden="true"><i class="fas fa-seedling"></i> grow</span>' : `<span class="qw-team__score">${esc(t.score)}</span>`}
                     ${survivor ? heartsRow(t, panel.livesMax) : ''}
@@ -283,7 +288,7 @@ export function arenaHtml(panel, { clock = 0, points = 1, secret = null, multi =
             ${survivor ? `<button type="button" class="qw-btn qw-multi__miss" data-qw-cmd="showdown" data-action="miss" data-teams="${pickList.join(',')}"${picked.size ? '' : ' disabled'}><i class="fas fa-heart-crack" aria-hidden="true"></i> Miss</button>` : ''}
         </div>` : ''}
         <button type="button" class="qw-golden${panel.golden ? ' is-on' : ''}" data-qw-cmd="showdown" data-action="golden" aria-pressed="${Boolean(panel.golden)}">
-            <span class="qw-golden__coin" aria-hidden="true"><i class="fas fa-coins"></i></span>
+            <span class="qw-golden__coin" aria-hidden="true">${charm('star')}</span>
             <span><b>${panel.golden ? 'Golden question is on' : 'Golden question'}</b><small>${panel.golden ? `${everyone ? 'Points this question count double' : 'The next point counts double'} · tap to cancel` : (panel.growth ? 'The next good answer grows the flower twice' : 'The next point counts double')}</small></span>
         </button>
         <div class="qw-showctrl">
@@ -317,7 +322,7 @@ function standingsList(panel) {
     if (!list.length) return '';
     return `<ol class="qw-standings">${list.map((t) => `<li class="qw-standings__row qw-standings__row--${Math.min(4, t.place)}" style="--team:${esc(t.color)}">
         <span class="qw-standings__place">${esc(placeWord(t.place))}</span>
-        <span class="qw-standings__badge" aria-hidden="true">${esc(t.emoji || t.shape)}</span>
+        <span class="qw-standings__badge" aria-hidden="true">${teamIconHtml(t.emoji || t.shape)}</span>
         <b>${esc(t.name)}</b><span class="qw-standings__score">${esc(t.score)}</span></li>`).join('')}</ol>`;
 }
 
@@ -336,13 +341,13 @@ export function finaleHtml(panel, { scope = 'winners', stars = 1 } = {}) {
     })();
     return `<section class="qw-show">
         <div class="qw-showintro">
-            <span class="qw-showintro__badge" aria-hidden="true"><i class="fas ${panel.growth ? 'fa-seedling' : dragonWon ? 'fa-dragon' : 'fa-trophy'}"></i></span>
+            <span class="qw-showintro__badge" aria-hidden="true">${dragonWon && !panel.growth ? classLogoHtml('🐉') : charm(panel.growth ? 'bloom' : 'trophy')}</span>
             <h2 class="qw-h2">${panel.growth ? 'The garden is in bloom' : dragonWon ? 'The Dragon won this time' : 'The champions are crowned'}</h2>
             ${!panel.growth && !dragonShow ? standingsList(panel) : ''}
             ${hasStars ? `<ol class="qw-starplayers">${panel.stars.map((p) => `<li><i class="fas fa-microphone" aria-hidden="true"></i><b>${esc(p.name)}</b><span>${esc(p.pts)}</span></li>`).join('')}</ol>` : ''}
         </div>
         <div class="qw-forge__card qw-reward">
-            <h3 class="qw-forge__h"><i class="fas fa-star" aria-hidden="true"></i> Showdown stars</h3>
+            <h3 class="qw-forge__h">${charm('star')} Showdown stars</h3>
             <p class="qw-forge__label">For</p>
             ${seg('reward-scope', pick, scopes)}
             <p class="qw-forge__label">Stars each</p>

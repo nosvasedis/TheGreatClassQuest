@@ -27,14 +27,3 @@ test('page-wide :has() rules name the full path, so one new element never means 
 test('the phone dock does not wake its own watcher on every frame', () => {
   assert.match(read('mobile/dock.js'), /dock\.classList\.toggle\('m-dock--no-ind', true\)/);
 });
-
-test('a cloud drawn outside the tab (the Teacher Boon window) brings its own colours, or it would be black', () => {
-  const css = read('styles/boons.css');
-  const names = [...new Set(read('features/awardCloudCard.mjs').match(/--awc-[a-z]+/g))];
-  assert.ok(names.length >= 4);
-  for (const holder of ['.tb-card__cloud {']) {
-    const start = css.indexOf(holder);
-    const rule = css.slice(start, css.indexOf('}', start));
-    for (const name of names) assert.ok(rule.includes(`${name}:`), `${holder} ${name}`);
-  }
-});

@@ -14,7 +14,7 @@ import { PORTAL, lanternPositions, REALM_LANDMARKS } from './worldGeometry.mjs';
 
 export const WORLD_SEED = 20261013;
 /** Bump when the land or its light changes, so devices paint it afresh. */
-export const ART_VERSION = 19;
+export const ART_VERSION = 20;
 
 /** A piece drawn in code, to be dressed once its picture is ready. */
 export const propImg = (name, attrs = '') => `<img data-qw-prop="${name}" alt="" draggable="false" decoding="async"${attrs}>`;
@@ -53,12 +53,17 @@ const BANNER = (kind) => {
 // Where the lake is wide and calm enough for a fish to leap and rings to spread.
 const RIPPLES = Object.freeze([[881, 851], [985, 782], [1050, 826], [930, 870]]);
 const FISH = Object.freeze([[910, 812], [1040, 790]]);
+// The swans' water: clear of the moored boats and of every month's own (land/monthProps.mjs).
+const SWANS = Object.freeze([
+    { prop: 'swan', x: 846, y: 816, w: 210, h: 44, delay: -8 },
+    { prop: 'swan', x: 806, y: 830, w: 210, h: 44, delay: -10 },
+    { prop: 'cygnet', x: 784, y: 834, w: 210, h: 38, delay: -11 },
+    { prop: 'cygnet', x: 764, y: 840, w: 210, h: 38, delay: -12 }
+]);
 // Meadows and gardens where butterflies wander on a fair day.
 const MEADOWS = Object.freeze([[706, 756], [1120, 690], [520, 742]]);
 
-const FISH_SVG = '<svg viewBox="0 0 30 14" aria-hidden="true"><path d="M2 7 Q10 0 20 5 L28 1 L26 7 L28 13 L20 9 Q10 14 2 7 Z" fill="#f2a24a" stroke="#9a5320" stroke-width="0.8"/><circle cx="7" cy="6" r="1" fill="#2b1a0e"/></svg>';
 const BUTTERFLY = (a, b) => `<svg viewBox="0 0 20 16" aria-hidden="true"><path d="M10 8 C6 0 0 1 1 6 C2 9 7 9 10 8 Z M10 8 C7 10 3 14 5 15 C8 16 9 12 10 8 Z" fill="${a}" stroke="${b}" stroke-width="0.6"/><path d="M10 8 C14 0 20 1 19 6 C18 9 13 9 10 8 Z M10 8 C13 10 17 14 15 15 C12 16 11 12 10 8 Z" fill="${a}" stroke="${b}" stroke-width="0.6"/><path d="M10 4 V13" stroke="#3a2614" stroke-width="1.2" stroke-linecap="round"/></svg>`;
-const EAGLE = '<svg viewBox="0 0 40 14" aria-hidden="true"><path d="M1 6 Q10 1 18 6 L20 8 L22 6 Q30 1 39 6 Q30 4 23 9 L20 12 L17 9 Q10 4 1 6 Z" fill="#3b2d24"/></svg>';
 
 // A soft pool of each realm's colour over its land (shown once the realm is reached).
 const AURAS = Object.freeze([
@@ -88,7 +93,6 @@ export const STAIR_STEPS = Object.freeze([
 ].map((point) => Object.freeze(point)));
 
 const SPARKLE = (colour) => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0 L11.6 8.4 L20 10 L11.6 11.6 L10 20 L8.4 11.6 L0 10 L8.4 8.4 Z" fill="${colour}"/></svg>`;
-const BIRDS = '<svg viewBox="0 0 60 30" aria-hidden="true"><path d="M2 14 Q8 8 13 13 Q18 8 24 14" stroke="#2f3a52" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M26 6 Q31 1 35 5 Q39 1 44 6" stroke="#2f3a52" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M38 22 Q42 18 46 21 Q50 18 54 22" stroke="#2f3a52" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
 // Bats flitting round the citadel spires at night.
 const BAT = '<svg viewBox="0 0 30 12" aria-hidden="true"><path d="M15 5 Q12 1 8 3 Q5 0 1 4 Q5 4 6 8 Q9 5 12 8 Q13 6 15 7 Q17 6 18 8 Q21 5 24 8 Q25 4 29 4 Q25 0 22 3 Q18 1 15 5 Z" fill="#20172a"/></svg>';
 
@@ -147,8 +151,15 @@ export function buildWorldSprites() {
         push({ id: `crystal-${i + 3}`, kind: 'glint', tier: 'full', x: x - 8, y: y - 8, w: 16, h: 16, html: SPARKLE(i % 2 ? '#c8f6ff' : '#f2d2ff'), delay: -(i + 3) * 0.7 });
     });
     push({ id: 'sunbeams', kind: 'sunbeams', tier: 'full', slot: 'mid', x: 0, y: 0, w: 1600, h: 900, html: spans(4) });
-    push({ id: 'birds-0', kind: 'birds', x: 240, y: 170, w: 60, h: 30, html: `<span class="tq-sp__flap">${BIRDS}</span>` });
-    push({ id: 'birds-1', kind: 'birds', slot: 'back', x: 860, y: 120, w: 44, h: 22, html: `<span class="tq-sp__flap">${BIRDS}</span>`, delay: -11 });
+    // Wild geese cross in their arrow by day (one wing beat in two pictures, like the dragon).
+    push({ id: 'geese', kind: 'geese', x: 0, y: 96, w: 1600, h: 130,
+        html: `<span class="tq-sp__skein"><span class="tq-sp__frame">${propImg('geese-up')}</span><span class="tq-sp__frame">${propImg('geese-down')}</span></span>` });
+    // A pair of swans on the lake all year; in spring and summer their young swim behind.
+    SWANS.forEach(({ prop, ...swan }, i) => {
+        push({ id: `swan-${i}`, kind: prop, ...swan, html: `<span class="tq-sp__swim"><span class="tq-sp__wake"></span><span class="tq-sp__float">${propImg(prop)}</span></span>` });
+    });
+    // After dusk paper lanterns rise from the village green and drift away over the forest.
+    push({ id: 'lanterns', kind: 'lanterns', x: 210, y: 150, w: 300, h: 500, html: Array.from({ length: 7 }, (_, i) => `<span style="--i:${i}"><b>${propImg('lantern')}</b></span>`).join('') });
     push({ id: 'fireflies', kind: 'fireflies', x: 40, y: 480, w: 1000, h: 380, html: spans(10) });
 
     // Banners on the citadel spires and the mountain castle, streaming with the wind.
@@ -163,7 +174,7 @@ export function buildWorldSprites() {
     });
     FISH.forEach(([x, y], i) => {
         push({ id: `fish-${i}`, kind: 'fish', x: x - 20, y: y - 22, w: 40, h: 28, delay: -i * 6.5, flip: i % 2 === 1,
-            html: `<span class="tq-sp__leap">${FISH_SVG}</span><span class="tq-sp__splash"></span><span class="tq-sp__splash"></span>` });
+            html: `<span class="tq-sp__leap">${propImg('fish')}</span><span class="tq-sp__splash"></span><span class="tq-sp__splash"></span>` });
     });
     push({ id: 'fall-rainbow', kind: 'fall-rainbow', x: 912, y: 438, w: 78, h: 44, html: '<span></span>' });
     // Butterflies in the meadows by day, and an eagle circling the castle on Silver Peaks.
@@ -173,7 +184,7 @@ export function buildWorldSprites() {
             html: `<span class="tq-sp__wander"><span class="tq-sp__wings">${BUTTERFLY(a, b)}</span></span>` });
     });
     push({ id: 'eagle', kind: 'eagle', slot: 'back', x: 520, y: 14, w: 230, h: 70,
-        html: `<span class="tq-sp__orbit"><span class="tq-sp__soar">${EAGLE}</span></span>` });
+        html: `<span class="tq-sp__orbit"><span class="tq-sp__soar">${propImg('eagle')}</span></span>` });
 
     // The sky's visitors: a dragon crossing now and then, a balloon on calm fair
     // days, a kite when the wind is up; bats round the spires and the northern

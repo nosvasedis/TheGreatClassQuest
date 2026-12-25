@@ -153,7 +153,7 @@ export async function openRealmWindow(place) {
     shell.modal.setAttribute('aria-labelledby', 'ro-title');
     bindWindow(session);
     shell.reveal();
-    session.window = hangRealmWindow(session.root, stop, { league: view.league });
+    session.window = hangRealmWindow(session.root, stop);
     afterTurn(session);
 
     let queued = 0;

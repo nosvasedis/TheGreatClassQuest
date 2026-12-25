@@ -1,11 +1,12 @@
 /**
  * The pieces that move over the painted land, modelled in code: floating
  * islets, clouds, a hot-air balloon, a dragon (one wing beat in two poses), a
- * kite and the windmills' sails. landRenderer.js turns each into one picture. Pure.
+ * kite, the windmills' sails and the wildlife (wildlife.mjs). landRenderer.js turns each into one picture. Pure.
  */
 
 import { MAT, seeded, shade } from './meshKit.mjs';
 import { crystal, floatingRock } from './landModels.mjs';
+import { eagle, fish, geese, paperLantern, swan } from './wildlife.mjs';
 
 const TIMBER = '#6b4326';
 
@@ -131,5 +132,12 @@ export const SPRITES = Object.freeze({
     'dragon-up': { w: 360, h: 220, half: 6.6, centre: [-0.6, 1.3, 0], look: [-0.25, -0.38, -1], model: dragon(0.95), snow: false },
     'dragon-down': { w: 360, h: 220, half: 6.6, centre: [-0.6, 1.3, 0], look: [-0.25, -0.38, -1], model: dragon(-0.55), snow: false },
     kite: { w: 180, h: 400, half: 2.1, centre: [0, -2, 0], look: [0.12, 0, -1], model: kite, snow: false },
-    sails: { w: 300, h: 300, half: 6.2, centre: [0, 0, 0], look: [0, 0, -1], model: sails, snow: false }
+    sails: { w: 300, h: 300, half: 6.2, centre: [0, 0, 0], look: [0, 0, -1], model: sails, snow: false },
+    swan: { w: 192, h: 168, half: 2.3, centre: [0, 1.25, 0], look: [-0.12, -0.42, -1], model: swan(), snow: false },
+    cygnet: { w: 120, h: 105, half: 2.1, centre: [-0.1, 0.95, 0], look: [-0.12, -0.42, -1], model: swan({ young: true }), snow: false },
+    'geese-up': { w: 420, h: 210, half: 9.4, centre: [-0.4, 0, 0], look: [-0.1, -0.62, -1], model: geese(false), snow: false },
+    'geese-down': { w: 420, h: 210, half: 9.4, centre: [-0.4, 0, 0], look: [-0.1, -0.62, -1], model: geese(true), snow: false },
+    eagle: { w: 160, h: 110, half: 2.9, centre: [0, 0.3, 0], look: [-0.5, -0.6, -1], model: eagle, snow: false },
+    fish: { w: 96, h: 48, half: 1.9, centre: [-0.3, 0.05, 0], look: [-0.1, -0.2, -1], model: fish, snow: false },
+    lantern: { w: 96, h: 120, half: 1.15, centre: [0, 1.2, 0], look: [0, 0.12, -1], model: paperLantern, snow: false }
 });

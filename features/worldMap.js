@@ -778,7 +778,6 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
             scene = mountQuestWorld(root, { tier: sceneTier() });
             if (scene) {
                 if (skyTokens.length) scene.dress();
-                scene.setLeague(leagueKey);
                 scene.setExplored(lastExplored);
                 syncLeader();
                 updateMotionState();

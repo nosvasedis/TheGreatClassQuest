@@ -13,7 +13,7 @@ export const reducedMotion = () => Boolean(window.matchMedia?.('(prefers-reduced
  * Hangs the map in `host`'s window and points it at `place`.
  * Returns { look(place, {glide}), destroy() }.
  */
-export function hangRealmWindow(host, place, { league = null } = {}) {
+export function hangRealmWindow(host, place) {
     const frame = host.querySelector('[data-ro-window]');
     const camera = host.querySelector('[data-ro-camera]');
     let current = place;
@@ -39,7 +39,6 @@ export function hangRealmWindow(host, place, { league = null } = {}) {
             scene = mountQuestWorld(host.querySelector('[data-ro-map]'), { tier: reducedMotion() ? 'still' : 'lite' });
             // Every realm is awake here: the window shows the place itself.
             scene?.setExplored(99);
-            scene?.setLeague?.(league);
             return scene?.ready;
         }).catch(quietly('ui/modals/realmWindow.js')).then(() => { if (!gone) frame.classList.add('is-painted'); });
     }, reducedMotion() ? 0 : 260);

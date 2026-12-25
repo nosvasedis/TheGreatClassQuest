@@ -84,7 +84,7 @@ export function showRealmBanner(classData, realmId, opts = {}) {
         ms: REALM_BANNER_MS[stop.id],
         patience: MAP_PATIENCE_MS,
         prepare: (card) => {
-            map = hangRealmWindow(card, before, { league: classData?.questLevel || null });
+            map = hangRealmWindow(card, before);
             return painted(card.querySelector('[data-ro-window]'));
         },
         shown: (card) => {

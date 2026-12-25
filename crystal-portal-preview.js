@@ -97,7 +97,7 @@ if (['riddle', 'bowed', 'tomorrow', 'asking'].includes(scene)) {
 const pieces = portalPiecesHtml(buildPortalView({ parties, activeClassId, monthKey, monthKeys }), { league: params.has('growth') ? 'Pre-Junior' : 'B', monthKey, activeClassId, parties });
 content.innerHTML = realmOverviewHtml({ zoneId: 'portal', parties, activeClassId }, pieces);
 content.firstElementChild.classList.add('is-arriving');
-hangRealmWindow(content.firstElementChild, 'portal', { league: 'B' });
+hangRealmWindow(content.firstElementChild, 'portal');
 requestAnimationFrame(() => settleLadder(content));
 if (!params.has('loading')) {
     setTimeout(() => {

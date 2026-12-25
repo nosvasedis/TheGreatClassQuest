@@ -191,7 +191,7 @@ export function readyLand(options) {
 }
 
 /** The small pieces of the land and of the Crystal Sky (land/landSprites.mjs, land/skySprites.mjs). */
-export const LAND_PIECES = Object.freeze(['islet-0', 'islet-1', 'dragon-up', 'dragon-down', 'sails', 'balloon', 'kite', 'cloud-0', 'cloud-1', 'cloud-2', 'cloud-3']);
+export const LAND_PIECES = Object.freeze(['islet-0', 'islet-1', 'dragon-up', 'dragon-down', 'sails', 'balloon', 'kite', 'swan', 'cygnet', 'geese-up', 'geese-down', 'eagle', 'fish', 'lantern', 'cloud-0', 'cloud-1', 'cloud-2', 'cloud-3']);
 export const SKY_PIECES = Object.freeze(['sky-aurora', 'sky-whale', 'sky-far', 'sky-west', 'sky-north', 'sky-low', 'sky-east', 'sky-garden', 'sky-shrine', 'sky-shard-violet',
     'sky-shard-cyan', 'sky-shard-rose', 'sky-moon', 'sky-comet', 'sky-bridge', 'sky-stone-lit', 'sky-stone', 'sky-crown', 'sky-palace']);
 

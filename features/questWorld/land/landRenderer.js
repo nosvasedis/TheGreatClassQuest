@@ -132,6 +132,8 @@ export function createLandRenderer({ canvas = null, marks = null } = {}) {
 
     const texture = (w, h, internal, format, type, { filter = gl.LINEAR, data = null, compare = false } = {}) => {
         const t = gl.createTexture();
+        // On the noise's own unit (`use` puts it back): left on unit 0, a target would be read while it is drawn on, and the first picture came out empty.
+        gl.activeTexture(gl.TEXTURE7);
         gl.bindTexture(gl.TEXTURE_2D, t);
         gl.texImage2D(gl.TEXTURE_2D, 0, internal, w, h, 0, format, type, data);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);

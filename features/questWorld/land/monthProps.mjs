@@ -7,6 +7,7 @@
 
 import { MAT, Mesh, seeded, shade } from './meshKit.mjs';
 import { hayBale, rowboat } from './landModels.mjs';
+import { HERD } from './wildlife.mjs';
 
 const WOOD = '#8a5d35';
 const LIGHTS = ['#ff5a5a', '#ffd25a', '#5ad27f', '#5aa8ff', '#ff8ad0'];
@@ -207,7 +208,8 @@ export function buildMonthProps(month, { drop, level }) {
     const m = new Mesh(30000);
     const solid = [];
     const big = 1.32; // a little larger than life, so the back of the class can see them
-    (ON_LAND[month] || []).forEach(([sx, sy, room, draw, ry = 0, s = 1]) => {
+    // The deer of the lakeside meadow stay the whole year.
+    [...(ON_LAND[month] || []), ...HERD].forEach(([sx, sy, room, draw, ry = 0, s = 1]) => {
         const at = drop(sx, sy);
         if (room) solid.push({ x: at.x, z: at.z, r: room * big });
         m.at({ x: at.x, y: at.y - 0.05, z: at.z, ry, s: s * big }, () => draw(m));

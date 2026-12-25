@@ -5,25 +5,23 @@ import { buildFamiliarEggSvg, describeFamiliar, getFamiliarPresets } from '../..
 import { CHARM_SETS, charmSetRule, treasureTier, treasureTierLabel } from '../../features/treasureCharmsCore.mjs';
 import { legendaryArtSvg } from '../../features/legendaryArt.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
-import { closedStallSvg, emptyShelfSvg, marketBoardSvg, marketRoomHtml } from '../../features/marketScene.mjs';
+import { closedStallSvg, emptyShelfSvg, marketRoomHtml } from '../../features/marketScene.mjs';
 import { marketIcon, nestArt, satchelArt, soldSealArt } from '../../features/marketIcons.mjs';
 import { monthSprigSvg } from '../../features/questArt/mapTitle.mjs';
 
 /**
- * Hangs the drawn parts of the storefront: the carved board, this month's sprig, the wall behind
+ * Hangs the drawn parts of the storefront: this month's sprig, the wall behind
  * the counter and the pictures for quiet moments. Redraws only when the month changes.
  */
 export function dressMarketFront({ date = new Date(), monthLabel = '', collection } = {}) {
-    const sign = document.querySelector('#shop-tab .mm-facade');
     const scene = document.getElementById('shop-scene');
-    if (!sign || !scene) return;
+    if (!scene) return;
     // The template only marks where an icon goes (data-mk), so the drawings stay out of the first paint.
     document.querySelectorAll('#shop-tab [data-mk]').forEach((spot) => { spot.outerHTML = marketIcon(spot.dataset.mk); });
     const month = String(date.getMonth());
     if (scene.dataset.month !== month) {
         scene.dataset.month = month;
         scene.innerHTML = marketRoomHtml({ date });
-        if (!sign.querySelector('.qh__board')) sign.insertAdjacentHTML('afterbegin', marketBoardSvg());
         document.getElementById('shop-satchel-art').innerHTML = satchelArt();
         document.getElementById('shop-sign-emblem').innerHTML = monthSprigSvg(date);
         document.getElementById('shop-empty-icon').innerHTML = emptyShelfSvg();

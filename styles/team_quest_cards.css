@@ -11,7 +11,7 @@
 /* On a computer the map takes all the room under the board: as tall as the window allows, or as
    wide, rods included. The board above it stays slim. */
 @media (min-width: 1024px) {
-    #class-leaderboard-tab { --tq-around: 17rem; --tq-under-board: 1.15rem; margin-top: -0.35rem; }
+    #class-leaderboard-tab { --tq-around: 17rem; --tq-under-board: 1.15rem; }
     #class-leaderboard-tab > div:has(.tq-board--map) { max-width: none; }
     #class-leaderboard-tab > div:has(.tq-board--map) > .px-4 { padding-inline: 0; }
     /* A grid at every size: changing the display would make the browser rebuild the whole map. */
@@ -44,8 +44,8 @@
     body.is-map-full .tq-board--map .tq-living-map { width: min(92.4vw, calc((100dvh - 3.2rem) * 16 / 9)); margin: 0.5rem 0 0; }
 }
 @media (min-width: 1024px) and (max-height: 850px) {
-    #class-leaderboard-tab { --tq-around: 14.4rem; --tq-under-board: 0.6rem; }
-    #class-leaderboard-tab .qh { min-height: 4.3rem; margin-bottom: 0.6rem; }
+    #class-leaderboard-tab { --tq-around: 14.9rem; --tq-under-board: 0.6rem; }
+    #class-leaderboard-tab .qh { margin-bottom: 0.9rem; }
 }
 
 /* The map's flight to the full screen and back (features/questWorld/mapFlight.js) */

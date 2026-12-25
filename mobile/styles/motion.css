@@ -322,7 +322,6 @@ body.gcq-mobile.gcq-lite :is(
     .mm-ware__emoji, .mm-till__face,
     .tg-sign__pennant, .mc-slot__pulse, .floating-icon
 ),
-body.gcq-mobile.gcq-lite .tab-sign *,
 body.gcq-mobile.gcq-lite .m-class-pill__eyebrow::before,
 body.gcq-mobile.gcq-lite .tq-mobile-race-card__fill::after,
 body.gcq-mobile.gcq-lite :is(.award-immersive-stars, .award-immersive-sun)::before,

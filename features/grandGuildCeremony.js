@@ -368,11 +368,21 @@ function resumeAppBackdrop() {
     frozen.forEach((animation) => { if (animation.playState === 'paused') animation.play(); });
 }
 
+// Everything a press replays (heading, button, herald, flash) is restarted together after one
+// measurement: a measurement each made weak PCs lay the whole stage out four times over.
+let replays = [];
 function replay(el, className) {
     if (!el) return;
     el.classList.remove(className);
-    void el.offsetWidth;
-    el.classList.add(className);
+    if (!replays.length) {
+        queueMicrotask(() => {
+            const all = replays;
+            replays = [];
+            void document.body.offsetWidth;
+            all.forEach(([item, name]) => item.classList.add(name));
+        });
+    }
+    replays.push([el, className]);
 }
 
 /** Scene keys that belong to a chapter of the ribbon. */
@@ -479,6 +489,11 @@ function runTimeline(steps, onDone) {
     if (!tl.steps.length) settle();
 }
 
+/** A fast-forwarded scene stands finished at once: every running transition jumps to its end. */
+function settleTransitions(screen) {
+    screen?.getAnimations?.({ subtree: true }).forEach((a) => { if (a.transitionProperty) a.finish(); });
+}
+
 /** Jumps the running sequence to its end. True when there was one to finish. */
 function finishTimeline() {
     const tl = timeline;
@@ -493,7 +508,11 @@ function finishTimeline() {
         try { s.run(true); } catch (error) { console.warn('Grand ceremony step failed', error); }
     });
     tl.onDone?.();
-    requestAnimationFrame(() => requestAnimationFrame(() => screen?.classList.remove('is-skipping')));
+    settleTransitions(screen);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        settleTransitions(screen);
+        screen?.classList.remove('is-skipping');
+    }));
     return true;
 }
 

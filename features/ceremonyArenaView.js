@@ -4,6 +4,7 @@
 // their screens from these functions.
 
 import { heroFaceAttr } from '../ui/core/heroFace.mjs';
+import { tiedLayout } from '../utils/ceremonyArtCore.mjs';
 import { rankForLevel } from './questRanksCore.mjs';
 import { rankCrestSvg } from './questRankCrest.mjs';
 import { ceremonyMonthTheme, ceremonyDriftHtml, ceremonyHorizonHtml, ceremonyLightsHtml } from './ceremonyMonthTheme.js';
@@ -437,13 +438,14 @@ export function arenaTiedRevealHtml(entries, type, { myClassId = null } = {}) {
     const metal = arenaMetalForRank(rank);
     const n = entries.length;
     const compact = n >= 3;
+    const { cols, rows, dense } = tiedLayout(n);
     const why = isHero
         ? 'Same stars, same 3★ and 2★ lessons, same variety: a truly shared place'
         : 'Exactly the same share of their quest goals';
     const cards = entries.map((entry, i) => `<div class="cer-tied__slot" style="--i:${i}">
             ${arenaRevealHtml(entry, type, { isMyClass: type === 'class' && entry.id === myClassId, banner: false, compact })}
         </div>`).join('');
-    return `<div class="cer-tied cer-metal--${metal}${compact ? ' is-compact' : ''}" data-count="${n}" data-metal="${metal}" style="--n:${n}">
+    return `<div class="cer-tied cer-metal--${metal}${compact ? ' is-compact' : ''}${dense ? ' is-dense' : ''}" data-count="${n}" data-metal="${metal}" style="--n:${n};--per-row:${cols};--rows:${rows}">
         <div class="cer-herald-banner cer-tied__banner cer-metal--${metal}">
             <span class="cer-herald-banner__kicker">${isHero ? "Hero's Challenge" : 'Team Quest'}</span>
             <span class="cer-herald-banner__rank">#${rank || '?'}</span>

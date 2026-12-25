@@ -35,10 +35,6 @@ html.cer-open #app-screen { visibility: hidden; }
 }
 .grd-screen.hidden { display: none; }
 .grd-screen.is-open { opacity: 1; }
-.grd-screen.is-skipping,
-.grd-screen.is-skipping *,
-.grd-screen.is-skipping *::before,
-.grd-screen.is-skipping *::after { transition: none !important; }
 
 .grd-backdrop, .grd-fx-host { position: absolute; inset: 0; pointer-events: none; }
 .grd-backdrop { z-index: 0; overflow: hidden; }
@@ -1039,3 +1035,17 @@ html.cer-open #app-screen { visibility: hidden; }
 .grd-spot { left: var(--grd-spot-x, 50%); width: 34vw; }
 .grd-wonder__icon { font-size: 2.7rem; }
 @media (max-height: 820px) { .grd-wonder__icon { font-size: 2.3rem; } }
+.grd-hall__sky:not(.grd-hall__sky--dense, .grd-hall__sky--crowd) .grd-sky-hero { width: 96px; }
+.grd-hall__sky:not(.grd-hall__sky--dense, .grd-hall__sky--crowd) .grd-sky-hero__face { width: 70px; height: 70px; }
+.grd-hall__sky:not(.grd-hall__sky--dense, .grd-hall__sky--crowd) .grd-sky-hero span:not(.grd-sky-hero__face) { font-size: 0.95rem; }
+@media (min-width: 1600px) and (min-height: 880px) {
+    .grd-heading, .grd-stage > *, .grd-herald, .grd-controls, .grd-topbar > * { zoom: 1.24; }
+    .grd-stage > .grd-pillars { zoom: 1; }
+    .grd-stage > .grd-story { max-height: 48vh; }
+}
+.grd-quest__who b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.1; overflow-wrap: anywhere; }
+.grd-questyear:is(.grd-questyear--many, .grd-questyear--crowd) .grd-quest__who b { font-size: 1.05rem; }
+.grd-farewell__champ { padding: 6px 22px 7px 8px; border: 2px solid #e4b64d; border-radius: 999px; background: linear-gradient(180deg, #fffdf6, #fbeed4); }
+.grd-farewell .grd-farewell__champ { color: #2f2150; text-shadow: none; }
+.grd-farewell .grd-farewell__champ b { color: #a04e06; }
+.grd-farewell__icon .cer-logo { width: 1.5em; height: 1.5em; }

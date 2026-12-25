@@ -790,11 +790,21 @@ function soon(fn, ms) {
     momentTimers.add(id);
 }
 
+// Everything a press replays (heading, button, herald, flash) is restarted together after one
+// measurement: a measurement each made weak PCs lay the whole stage out four times over.
+let replays = [];
 function replay(el, className) {
     if (!el) return;
     el.classList.remove(className);
-    void el.offsetWidth;
-    el.classList.add(className);
+    if (!replays.length) {
+        queueMicrotask(() => {
+            const all = replays;
+            replays = [];
+            void document.body.offsetWidth;
+            all.forEach(([item, name]) => item.classList.add(name));
+        });
+    }
+    replays.push([el, className]);
 }
 
 function setHeading(kicker = '', title = '') {
@@ -866,6 +876,11 @@ function pressTooSoon() {
     return tooSoon;
 }
 
+/** A fast-forwarded scene stands finished at once: every running transition jumps to its end. */
+function settleTransitions(screen) {
+    screen?.getAnimations?.({ subtree: true }).forEach((a) => { if (a.transitionProperty) a.finish(); });
+}
+
 function finishTimeline() {
     const tl = timeline;
     if (!tl) return false;
@@ -878,7 +893,11 @@ function finishTimeline() {
         step.run(true);
     });
     tl.onDone?.();
-    requestAnimationFrame(() => requestAnimationFrame(() => screen?.classList.remove('is-skipping')));
+    settleTransitions(screen);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        settleTransitions(screen);
+        screen?.classList.remove('is-skipping');
+    }));
     return true;
 }
 
@@ -941,6 +960,8 @@ function flipLayout(elements, mutate, { fast = false, duration = 950 } = {}) {
 
 // ============================================================== START / CLOSE
 
+let closingUntil = 0;
+
 function handleCeremonyKeys(e) {
     if (!ceremonyData.active) return;
     if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
@@ -961,6 +982,9 @@ function handleCeremonyKeys(e) {
  * opens through a golden gate that grows out of it, and closes back into it.
  */
 export function startCeremony(params, { origin = null } = {}) {
+    // A Space or a second tap while the last one is still closing never opens it again.
+    if (performance.now() < closingUntil) return false;
+    origin?.blur?.();
     const modeResult = resolveCeremonyMode(params.league);
     if (!modeResult.ok) {
         if (typeof document !== 'undefined') showToast(modeResult.reason, 'warning');
@@ -1114,6 +1138,7 @@ function gateHomePoint() {
 
 function closeCeremony() {
     if (ceremonyData.closing) return;
+    closingUntil = performance.now() + 3000;
     ceremonyData.closing = true;
     // Closing once the class has seen its results (final standings / Golden Bloom) counts as watched.
     if (ceremonyData.reachedFinale && !ceremonyData.replay) saveCeremonyComplete();
@@ -1128,6 +1153,7 @@ function closeCeremony() {
     guildCrownView?.stopGuildAnthemExcerpt({ fade: 500 });
     const screen = screenEl();
     const putAway = () => {
+        closingUntil = 0;
         ceremonyFx?.clear();
         if (screen) {
             screen.classList.remove('is-open', 'is-gated');
@@ -1632,7 +1658,7 @@ async function renderAscent(nextLabel) {
     ladderOff();
     silenceAICommentary();
     // The torches turn violet only at the Hero's Challenge, so the two scenes before it keep the month's fire.
-    setScene('ascent', { realm: garden ? 'day' : 'ember' });
+    setScene('ascent', { realm: garden ? 'dusk' : 'ember' });
     stage.innerHTML = ascentView.questAscentHtml(ascent, { className: ceremonyData.className, classLogo: ceremonyData.classLogo, garden });
     setHeading('', '');
     setHerald('');
@@ -1729,7 +1755,7 @@ async function renderMoments(nextLabel) {
     if (!ceremonyData.active || !stage) return;
     ladderOff();
     silenceAICommentary();
-    setScene('moments', { realm: garden ? 'day' : 'ember' });
+    setScene('moments', { realm: garden ? 'dusk' : 'ember' });
     stage.innerHTML = view.monthMomentsHtml(tiles, { monthName: ceremonyData.monthName, className: ceremonyData.className, garden });
     setHeading('', '');
     setHerald('');
@@ -1926,7 +1952,7 @@ function renderGuildCrown(finishLabel) {
     ladderOff();
     silenceAICommentary();
     stopCeremonyOneShots({ fade: 0.8 });
-    setScene('guild', { realm: garden ? 'day' : 'violet' });
+    setScene('guild', { realm: garden ? 'dusk' : 'violet' });
     stage.innerHTML = guildCrownView.guildCrownHtml(crown, { className: ceremonyData.className, variant: garden ? 'day' : 'night' });
     stage.scrollTop = 0;
     setHeading('', '');
@@ -2355,7 +2381,7 @@ function setParadeAction(index) {
 
 function renderGardenFinale() {
     const stage = $('ceremony-stage-area');
-    setScene('finale', { realm: 'day' });
+    setScene('finale', { realm: 'dusk' });
     gardenLearners().forEach((person) => plantSprig(person, { fast: true }));
     const allStudents = state.get('allStudents') || [];
     const winners = (ceremonyData.growthWinners || []).map((w) => {
@@ -2415,11 +2441,13 @@ function renderGardenEnd() {
 function queueFamiliarParade() {
     if (ceremonyData.paradeQueued) return;
     ceremonyData.paradeQueued = true;
+    const own = ceremonyData;
     const classId = ceremonyData.classId;
     setTimeout(() => {
-        if (!ceremonyData.active || ceremonyData.classId !== classId) return;
+        if (ceremonyData !== own || !ceremonyData.active || ceremonyData.classId !== classId) return;
         import('./familiarParade.js')
             .then((m) => {
+                if (ceremonyData !== own || !own.active) return;
                 const screen = screenEl();
                 if (!m.startFamiliarParade(classId, { host: screen || document.body, muted: isCeremonyAudioMuted() }) || !screen) return;
                 // The companions walk along the bottom: the outro steps up and the herald rests.

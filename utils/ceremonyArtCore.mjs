@@ -50,3 +50,11 @@ export function arenaPaintWidth({ width = 1366, dpr = 1, lite = false } = {}) {
     const need = Math.ceil(Math.max(320, width) * (lite ? 1 : Math.min(1.5, dpr)));
     return Math.min(lite ? 1366 : 1920, need);
 }
+
+/** Cards in a row for a shared place: a big tie gets smaller cards in even rows, never more than three. */
+export function tiedLayout(count) {
+    const n = Math.max(1, Math.floor(Number(count) || 1));
+    if (n <= 4) return { cols: n, rows: 1, dense: false };
+    const rows = n <= 7 ? 1 : (n <= 16 ? 2 : 3);
+    return { cols: Math.ceil(n / rows), rows, dense: true };
+}

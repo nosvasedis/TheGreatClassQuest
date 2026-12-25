@@ -607,11 +607,27 @@
 .cer-screen[data-mode="garden"] .cer-keyhint kbd { color: #43327a; background: #fffaf0; border-color: transparent; }
 .gdn-rain__card { position: relative; margin-top: -18px; padding: 14px 34px 18px; border-radius: 24px; background: linear-gradient(180deg, #fffdf6, #fbeed4); box-shadow: 0 3px 0 #58b98c, 0 18px 26px -8px rgba(20, 60, 40, 0.5); }
 .gdn-rainbow { opacity: 0.9; }
-.gdn-bloom--golden { --size: clamp(170px, 34vh, 340px); }
-.gdn-finale--tie .gdn-bloom--golden { --size: clamp(150px, 30vh, 280px); }
+.gdn-bloom--golden { --size: clamp(150px, 29vh, 330px); }
+.gdn-finale--tie .gdn-bloom--golden { --size: clamp(140px, 26vh, 270px); }
 .gdn-golden__stem { height: clamp(14px, 3vh, 56px); }
 .gdn-butterfly__wing { background: radial-gradient(circle at 60% 30%, #ffe3f3, #f472b6 60%, #c2318a); }
 .gdn-butterfly--b .gdn-butterfly__wing { background: radial-gradient(circle at 60% 30%, #efe6ff, #a78bfa 60%, #6d3fd6); }
 .cer-asc--garden .cer-asc__kicker { color: #fffaf0; text-shadow: 0 2px 5px rgba(10, 50, 30, 0.95), 0 0 2px rgba(10, 50, 30, 0.9); }
 .cer-asc.cer-asc--garden .cer-asc__rank { font-family: var(--gdn-title); font-weight: 400; color: #fffaf0; text-shadow: 0 3px 0 #14532d, 0 7px 14px rgba(10, 50, 30, 0.7); }
 .cer-asc.cer-asc--garden .cer-asc__motto { color: #fffaf0; text-shadow: 0 2px 5px rgba(10, 50, 30, 0.95); }
+.gdn-planter__beam { background: url('../assets/ceremony/art/light-beam.webp') center / 100% 100% no-repeat; clip-path: none; }
+.gdn-golden__stem { height: clamp(40px, 7.4vh, 96px); margin-top: calc(-1 * clamp(28px, 5vh, 60px)); }
+.gdn-golden__plate { position: relative; z-index: 2; }
+.cer-screen[data-mode="garden"] .cer-asc--garden .cer-asc__kicker { color: #fffaf0; text-shadow: 0 2px 5px rgba(10, 50, 30, 0.95), 0 0 3px rgba(10, 50, 30, 0.95); }
+.cer-screen[data-mode="garden"]:is([data-scene="ascent"], [data-scene="moments"], [data-scene="guild"]) .cer-heading { visibility: hidden; min-height: 0; height: 0; margin: 0 0 -10px; padding: 0; }
+.cer-asc--garden :is(.cer-asc__goal b, .cer-asc__rule b) { font-family: var(--gdn-title); }
+@media (max-height: 820px) {
+    .cer-asc--garden .cer-asc__quest { padding-block: 10px 12px; gap: 6px; }
+    .cer-mom--garden .cer-mom__opening { display: none; }
+}
+.gdn-golden__plate { margin-top: 0; padding-block: 5px 8px; }
+.cer-screen[data-mode="garden"][data-realm] :is(.cer-keyhint, .cer-topbar__crumb) { color: #fff; background: linear-gradient(180deg, #5b4a94, #3f3273); border-color: transparent; }
+.cer-screen[data-mode="garden"] .cer-asc.cer-asc--garden .cer-asc__goal b, .cer-screen[data-mode="garden"] .cer-asc.cer-asc--garden .cer-asc__rule b { font-family: var(--gdn-title); font-weight: 400; }
+.cer-screen[data-mode="garden"] .cer-asc-ribbon, .cer-screen[data-mode="garden"] .cer-asc-ribbon > span { color: #2f2150; text-shadow: none; }
+.cer-screen[data-mode="garden"] .cer-asc-ribbon b { color: #a04e06; }
+.gdn-sky--dusk { background: radial-gradient(1.5px 1.5px at 12% 14%, #fff, transparent), radial-gradient(1.5px 1.5px at 31% 24%, #ffeec4, transparent), radial-gradient(2px 2px at 47% 9%, #fff, transparent), radial-gradient(1.5px 1.5px at 64% 20%, #fff, transparent), radial-gradient(2px 2px at 81% 12%, #ffeec4, transparent), radial-gradient(1.5px 1.5px at 93% 27%, #fff, transparent), linear-gradient(180deg, #2c2670 0%, #6a35c4 34%, #d8518f 58%, #ffb36b 72%); }

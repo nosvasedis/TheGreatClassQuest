@@ -946,3 +946,13 @@ body.gcq-lite .gcr.is-crowned .gcr__rays { animation: none; }
 .gcr-overlay__herald { border: 2px solid #e4b64d; background: linear-gradient(180deg, #fffdf7, #fbeed4); color: #4a3324; font-weight: 600; }
 .gcr-overlay__action { border: 0; border-radius: 18px; background: linear-gradient(180deg, #ffe48c, #fcc63d 52%, #f2a91f); color: #4a2503; font-family: var(--gcq-font-title); font-weight: 400; font-size: clamp(1.1rem, 1.7vw, 1.4rem); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.75), 0 5px 0 #a8650c, 0 12px 22px rgba(20, 8, 10, 0.4); }
 @media (max-width: 640px) { .gcr-ban__name, .gcr-ban--duel .gcr-ban__name { font-size: 0.86rem; } }
+.gcr.is-crowned .gcr__rays { opacity: 0; animation: none; }
+.gcr-champ__halo { inset: -62%; border-radius: 0; background: url('../assets/ceremony/art/light-rays-gold.webp') center / contain no-repeat; animation: gcr-spin 60s linear infinite; }
+.cer-screen[data-tier="lite"] .gcr-champ__halo, body.gcq-lite .gcr-champ__halo { animation: none; }
+@media (prefers-reduced-motion: reduce) { .gcr-champ__halo { animation: none; } }
+/* The festival's evening: light lettering on the dusk sky. */
+.cer-screen[data-realm="dusk"] .gcr--day { --gcr-soft: #fff3dc; }
+.cer-screen[data-realm="dusk"] .gcr--day :is(.gcr-champ__name, .gcr__duel-kicker) { color: #fff1c4; text-shadow: 0 3px 0 rgba(74, 20, 90, 0.85), 0 8px 16px rgba(20, 4, 30, 0.6); }
+.cer-screen[data-realm="dusk"] .gcr--day :is(.gcr-champ__kicker, .gcr-heroes__label i, .gcr__cochamps) { color: #ffe08a; }
+.cer-screen[data-realm="dusk"] .gcr--day :is(.gcr-champ__motto, .gcr-heroes__label) { text-shadow: 0 2px 5px rgba(20, 4, 30, 0.9); }
+.gcr--day .gcr__spot { background: url('../assets/ceremony/art/light-beam.webp') center / 100% 100% no-repeat; clip-path: none; }

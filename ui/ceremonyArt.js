@@ -89,7 +89,12 @@ async function flameStrip(colors) {
             }
             g.putImageData(px, 0, 0);
             const blob = await new Promise((resolve) => { c.toBlob(resolve, 'image/webp', 0.9); });
-            return blob ? `url("${URL.createObjectURL(blob)}")` : '';
+            const link = blob ? URL.createObjectURL(blob) : '';
+            // Decoded before a torch needs it; a PC short of memory gets the same strip as plain text instead.
+            const check = new Image();
+            check.src = link;
+            const ok = link && await check.decode().then(() => true, () => false);
+            return `url("${ok ? link : c.toDataURL('image/webp', 0.9)}")`;
         })());
     }
     return flames.get(key);

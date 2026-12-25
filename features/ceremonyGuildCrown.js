@@ -115,7 +115,7 @@ function duelHtml(finalists, maxPerMember) {
     return `<section class="gcr__duel" data-count="${finalists.length}">
         <span class="gcr__spot gcr__spot--l" aria-hidden="true"></span>
         <span class="gcr__spot gcr__spot--r" aria-hidden="true"></span>
-        <p class="gcr__duel-kicker"><i class="fas fa-khanda" aria-hidden="true"></i> ${finalists.length > 2 ? 'The Final Banners' : 'The Final Two'}</p>
+        <p class="gcr__duel-kicker">${finalists.length > 2 ? 'The Final Banners' : 'The Final Two'}</p>
         <div class="gcr__duel-row">${parts.join('')}</div>
     </section>`;
 }

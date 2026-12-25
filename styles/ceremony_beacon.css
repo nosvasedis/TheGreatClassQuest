@@ -164,7 +164,7 @@ body.night-mode:not(.projector-mode) #bottom-nav-bar .nav-button.ceremony-star-r
         inset 0 1px 0 rgba(255, 255, 255, 0.9),
         0 2px 0 var(--cb-gold-deep),
         0 5px 12px rgba(146, 64, 14, 0.35);
-    font-family: 'Fredoka', 'Fredoka One', 'Trebuchet MS', system-ui, sans-serif;
+    font-family: var(--gcq-font-display);
     font-size: 0.82rem;
     font-weight: 500;
     line-height: 1.1;
@@ -389,3 +389,8 @@ body.gcq-lite .cer-beacon__seal::after { display: none; }
 
     body.gcq-mobile .m-dock .m-dock-btn.ceremony-star-ring .cer-beacon__ring { display: block; opacity: 1; }
 }
+
+/* The seal wears the ceremony's own crown (a rose petal for the Growth Festival), in soft light. */
+#bottom-nav-bar .cer-beacon__rays { background: url('../assets/ceremony/art/light-rays-gold.webp') center / 118% no-repeat; }
+.cer-beacon__seal i { width: 1.1rem; height: 1.1rem; background: url('../assets/ceremony/art/crown.webp') center / contain no-repeat; }
+.ceremony-star-ring--growth .cer-beacon__seal i { background-image: url('../assets/ceremony/art/garden-petal-rose.webp'); }

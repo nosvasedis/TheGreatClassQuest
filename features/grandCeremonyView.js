@@ -333,7 +333,7 @@ export function grandHallHtml(students = [], { stats = [] } = {}) {
 
 export function grandFarewellHtml({ yearLabel = '', champion = null } = {}) {
     return `<div class="grd-farewell">
-        <span class="grd-farewell__icon" aria-hidden="true"><i class="fas fa-graduation-cap"></i></span>
+        <span class="grd-farewell__icon" aria-hidden="true">${signHtml('🎓')}</span>
         <h2>Thank you for an amazing year!</h2>
         <p>${esc(yearLabel)} is written in the stars. Rest well, heroes, and come back ready for a new quest.</p>
         ${champion ? `<p class="grd-farewell__champ" style="${guildVars(champion)}">${crestHtml(champion, 'grd-crest grd-crest--mini')}<span>Champions of the Year: <b>${esc(champion.name)}</b></span></p>` : ''}

@@ -10,7 +10,7 @@ import { monthSprigSvg } from '../../../../features/questArt/mapTitle.mjs';
 import { trophyRoomModalsHTML } from '../../../../templates/modals/trophyRoom.js';
 import '../../../../styles/satchel.css';
 import { renderTrophyRosterHtml, renderTrophySatchelHtml } from '../../../../ui/modals/trophyRoomView.js';
-import { buildProdigyNavHtml, buildProdigyShrinesHtml, buildProdigyYearHtml } from '../../../../ui/modals/prodigyHallView.js';
+import { prodigyBayHtml, prodigyYearHtml } from '../../../../ui/modals/prodigyHallView.js';
 import { buildTrophySatchel, buildActiveEffects } from '../../../../features/trophyRoomCore.mjs';
 import { getGuildBadgeHtml, getGuildById, getGuildEmblemUrl } from '../../../../features/guilds.js';
 import { buildAwardCloudCardHtml, buildAwardSkySummaryHtml } from '../../../../features/awardCloudCard.mjs';
@@ -420,34 +420,27 @@ export function showHallOfProdigies() {
   const maria = { id: 'maria', name: 'Maria', avatar: captureFace('🐼', '#bfdbfe') };
   const alex = { id: 'alex', name: 'Alex', avatar: captureFace('🦊', '#fde68a') };
   const eleni = { id: 'eleni', name: 'Eleni', avatar: captureFace('🐯', '#fed7aa') };
-  const nav = document.getElementById('prodigy-nav-container');
-  if (nav) nav.innerHTML = buildProdigyNavHtml({ monthName: 'July 2026', canGoBack: true, canGoForward: false });
-  const content = document.getElementById('prodigy-content');
-  if (content) {
-    content.innerHTML = buildProdigyShrinesHtml({
-      monthName: 'July 2026',
-      winners: [{ ...maria, monthlyStars: 48, stats: { count3: 6, uniqueReasons: 5, academicAvg: 92 } }],
-      crownsById: { maria: 3 },
-      inventoryById: { maria: [{ name: 'Kindness Locket', icon: '💗' }, { name: 'Map of Stars', icon: '🗺️' }, { name: 'Owl Quill', icon: '🪶' }, { name: 'Crystal Orb', icon: '🔮' }] },
-    });
-  }
-  const year = document.getElementById('prodigy-year-strip');
-  if (year) {
-    const winnersByMonth = [alex, maria, eleni, maria, null, alex, eleni, [alex, eleni], maria, eleni, maria];
-    const months = ['Sep 2025', 'Oct 2025', 'Nov 2025', 'Dec 2025', 'Jan 2026', 'Feb 2026', 'Mar 2026', 'Apr 2026', 'May 2026', 'Jun 2026', 'Jul 2026', 'Aug 2026'];
-    year.innerHTML = buildProdigyYearHtml(months.map((label, i) => {
-      const won = winnersByMonth[i];
-      const winners = !won ? [] : (Array.isArray(won) ? won : [won]);
-      return {
-        key: `m${i}`,
-        short: label.slice(0, 3),
-        label,
-        state: i === 11 ? 'live' : (winners.length ? 'crowned' : 'empty'),
-        isCurrent: i === 10,
-        winners,
-      };
-    }));
-  }
+  modal.classList.add('is-ready');
+  document.getElementById('prodigy-class').textContent = 'Junior B Owls';
+  const winnersByMonth = [[alex], [maria], [eleni], [maria], [], [alex], [eleni], [alex, eleni], [maria]];
+  const names = ['September', 'October', 'November', 'December', 'January', 'February', 'March', 'April', 'May', 'June'];
+  const months = names.map((name, i) => ({
+    key: `m${i}`, month: (8 + i) % 12, name, short: name.slice(0, 3), label: `${name} ${i < 4 ? 2025 : 2026}`,
+    state: i === 9 ? 'live' : (winnersByMonth[i].length ? 'crowned' : 'empty'), winners: winnersByMonth[i] || [],
+  }));
+  const winner = { ...maria, stars: 48, stats: { count3: 6, uniqueReasons: 5, academicAvg: 92 } };
+  const logs = [['teamwork', 14], ['creativity', 12], ['respect', 10], ['focus', 8], ['quiz_of_the_week', 4]]
+    .map(([reason, stars]) => ({ studentId: 'maria', reason, stars }));
+  const crowns = months.filter((m) => m.winners.includes(maria)).map((m) => ({ name: m.name, isHere: m.key === 'm8' }));
+  document.getElementById('prodigy-content').innerHTML = prodigyBayHtml({
+    month: months[8], variant: 'crowned', light: 'day', winners: [winner], ranked: [winner], logs, trialsKnown: true, growth: false,
+    crownsById: new Map([['maria', crowns]]),
+    inventoryById: new Map([['maria', [{ id: 'leg_quill', name: "Archivist's Quill" }, { name: 'Map of Stars', icon: '🗺️' }, { name: 'Crystal Orb', icon: '🔮' }]]]),
+  });
+  document.getElementById('prodigy-year-strip').innerHTML = prodigyYearHtml(months, { currentKey: 'm8' });
+  const back = document.getElementById('prodigy-prev-btn');
+  back.setAttribute('aria-disabled', 'false');
+  back.querySelector('span').textContent = 'Apr';
 }
 
 export function hideHallOfProdigies() {

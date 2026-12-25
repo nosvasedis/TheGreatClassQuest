@@ -1,4 +1,6 @@
+import '../styles/desk.css';
 import '../styles/teacher_settings.css';
+import { classLogoHtml } from '../ui/classLogoRender.js';
 import {
     db,
     doc,
@@ -90,7 +92,7 @@ export function renderParentAccessCard(data = accessData) {
 
     const status = link ? String(link.status || 'active') : '';
     const statusTone = !link ? 'none' : status === 'active' ? 'active' : 'off';
-    const statusLabel = !link ? 'No login yet' : status === 'active' ? 'Active' : 'Switched off';
+    const statusLabel = !link ? 'No login yet' : status === 'active' ? 'This login works' : 'Switched off';
     const suggested = !link && selectedStudent
         ? suggestFamilyUsername(selectedStudent.name, Object.values(data.parentLinksByStudent || {}).map((item) => item.username))
         : '';
@@ -105,20 +107,20 @@ export function renderParentAccessCard(data = accessData) {
                     ${renderStudentPickerButton(selectedStudent, students.length, link)}
                     <div class="ts-keytag ts-keytag--${statusTone}">
                         <span class="ts-keytag__hole" aria-hidden="true"></span>
-                        <span class="ts-keytag__icon" aria-hidden="true"><i class="fas ${link ? 'fa-key' : 'fa-lock-open'}"></i></span>
+                        <span class="ts-keytag__icon" aria-hidden="true"><i class="fas ${link ? 'fa-key' : 'fa-hourglass-start'}"></i></span>
                         <span class="ts-keytag__text">
                             <span class="ts-keytag__status">${escapeHtml(statusLabel)}</span>
                             ${link
                                 ? `<span class="ts-keytag__user">${escapeHtml(link.username)}</span>`
-                                : '<span class="ts-keytag__user">No parent account has been created for this student yet.</span>'}
+                                : '<span class="ts-keytag__user">This family cannot sign in yet.</span>'}
                         </span>
                     </div>
                 </div>
                 <div class="ts-access__form">
-                    <p class="ts-access__lede">One login per student. Share the username and password with the family.</p>
+                    <p class="ts-access__lede">${!link ? 'Choose a username and a password, save, then print the slip for the family.' : status === 'active' ? 'To give a new password, type it below and press Set new password.' : 'The family cannot sign in now. Type a password and press Switch back on.'}</p>
                     <div class="ts-row ts-row--2">
                         <label class="ts-field" for="options-parent-username">
-                            <span class="ts-label">Parent username</span>
+                            <span class="ts-label">Username</span>
                             <input id="options-parent-username" type="text" class="ts-input" value="${escapeHtml(link?.username || suggested)}" placeholder="e.g. maria.p" autocomplete="off">
                         </label>
                         <label class="ts-field" for="options-parent-password">
@@ -137,14 +139,16 @@ export function renderParentAccessCard(data = accessData) {
                         </div>` : '')}
                     <div class="ts-actions">
                         <button type="button" id="options-parent-suggest-btn" class="ts-btn ts-btn--quiet bubbly-button" title="Make an easy password"><i class="fas fa-dice"></i> Easy password</button>
-                        <button type="button" id="options-parent-create-btn" class="ts-btn bubbly-button"><i class="fas fa-save"></i> Save Parent Account</button>
-                        <button type="button" id="options-parent-reset-btn" class="ts-btn ts-btn--quiet bubbly-button ${link ? '' : 'hidden'}"><i class="fas fa-rotate"></i> ${status === 'active' ? 'Reset Password' : 'Switch back on'}</button>
-                        <button type="button" id="options-parent-disable-btn" class="ts-btn ts-btn--quiet bubbly-button ${link && status === 'active' ? '' : 'hidden'}"><i class="fas fa-ban"></i> Disable</button>
-                        <button type="button" id="options-parent-delete-btn" class="ts-btn ts-btn--danger bubbly-button ${link ? '' : 'hidden'}"><i class="fas fa-trash"></i> Delete</button>
+                        <button type="button" id="options-parent-create-btn" class="ts-btn ts-btn--save bubbly-button"><i class="fas fa-check"></i> ${link ? 'Save this login' : 'Create the login'}</button>
+                        <button type="button" id="options-parent-reset-btn" class="ts-btn ts-btn--quiet bubbly-button ${link ? '' : 'hidden'}"><i class="fas fa-rotate"></i> ${status === 'active' ? 'Set new password' : 'Switch back on'}</button>
+                    </div>
+                    <div class="ts-actions ts-actions--rare ${link ? '' : 'hidden'}">
+                        <button type="button" id="options-parent-disable-btn" class="ts-btn ts-btn--text bubbly-button ${link && status === 'active' ? '' : 'hidden'}"><i class="fas fa-ban"></i> Switch off for now</button>
+                        <button type="button" id="options-parent-delete-btn" class="ts-btn ts-btn--text ts-btn--danger bubbly-button ${link ? '' : 'hidden'}"><i class="fas fa-trash"></i> Delete this login</button>
                     </div>
                 </div>
                 ${renderQrSheetRow(students)}
-            ` : '<div class="parent-empty ts-empty"><div class="ts-empty__icon" aria-hidden="true">👪</div><p class="ts-empty__text">Create students first, then parent accounts can be linked here.</p></div>'}
+            ` : '<div class="parent-empty ts-empty"><div class="ts-empty__icon" aria-hidden="true">👪</div><p class="ts-empty__text">Add students to a class first. Then you can give their families a login here.</p></div>'}
         </article>
     `;
 }
@@ -168,7 +172,7 @@ function renderStudentPickerButton(student, total, link) {
                 ${face}
                 <span class="fsp-trigger__text">
                     <span class="fsp-trigger__name" id="fsp-trigger-name">${escapeHtml(student?.name || 'Choose a student')}</span>
-                    ${classData ? `<span class="fsp-trigger__class">${escapeHtml(classData.logo || '')} ${escapeHtml(classData.name || '')}</span>` : ''}
+                    ${classData ? `<span class="fsp-trigger__class">${classLogoHtml(classData.logo || '📚')} ${escapeHtml(classData.name || '')}</span>` : ''}
                 </span>
                 <span class="fsp-dot fsp-dot--${tone}" aria-hidden="true"></span>
                 <span class="fsp-trigger__open" aria-hidden="true"><i class="fas fa-chevron-down"></i></span>
@@ -190,19 +194,24 @@ function renderQrSheetRow(students) {
     if (!ids.length) return '';
     return `
         <div class="ts-access__qr-sheets">
-            <p class="ts-access__lede"><i class="fas fa-qrcode" aria-hidden="true"></i> Notebook QR cards: every student of a class on one A4 sheet, with cut lines and names. Each card opens the family's sign-in with their username filled in.</p>
+            <h3 class="ts-print__title">Print for a whole class</h3>
+            <div class="ts-print">
+            <p class="ts-access__lede"><strong><i class="fas fa-qrcode" aria-hidden="true"></i> QR cards for notebooks</strong>Every student on one A4 page, ready to cut. Each card opens the sign-in page with the username filled in.</p>
             <div class="ts-actions">
                 ${ids.map((id) => {
                     const classData = classes.get(id);
-                    return `<button type="button" class="ts-btn ts-btn--quiet bubbly-button" data-access-qr-sheet="${escapeHtml(id)}"><i class="fas fa-print"></i> ${escapeHtml(classData.logo || '')} ${escapeHtml(classData.name || 'Class')}</button>`;
+                    return `<button type="button" class="ts-btn ts-btn--quiet bubbly-button" data-access-qr-sheet="${escapeHtml(id)}"><i class="fas fa-print"></i> ${classLogoHtml(classData.logo || '📚')} ${escapeHtml(classData.name || 'Class')}</button>`;
                 }).join('')}
             </div>
-            <p class="ts-access__lede"><i class="fas fa-receipt" aria-hidden="true"></i> Family slips: every family login of a class, two slips per A4, with username, password and the QR that signs them straight in.</p>
+            </div>
+            <div class="ts-print">
+            <p class="ts-access__lede"><strong><i class="fas fa-receipt" aria-hidden="true"></i> Family slips</strong>Username, password and a QR that signs the family straight in. Two slips on each A4 page.</p>
             <div class="ts-actions">
                 ${ids.map((id) => {
                     const classData = classes.get(id);
-                    return `<button type="button" class="ts-btn ts-btn--quiet bubbly-button" data-access-class-slips="${escapeHtml(id)}"><i class="fas fa-print"></i> ${escapeHtml(classData.logo || '')} ${escapeHtml(classData.name || 'Class')}</button>`;
+                    return `<button type="button" class="ts-btn ts-btn--quiet bubbly-button" data-access-class-slips="${escapeHtml(id)}"><i class="fas fa-print"></i> ${classLogoHtml(classData.logo || '📚')} ${escapeHtml(classData.name || 'Class')}</button>`;
                 }).join('')}
+            </div>
             </div>
         </div>`;
 }

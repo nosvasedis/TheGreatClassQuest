@@ -310,14 +310,14 @@ function renderOptionsSubtabList() {
     list.innerHTML = buttons
         .filter((btn) => !btn.classList.contains('hidden'))
         .map((btn) => {
-            const icon = btn.querySelector('i')?.className || 'fas fa-circle';
+            const icon = btn.querySelector('.dk-ico')?.outerHTML || '';
             const label = escapeHtml(btn.textContent.trim());
             const key = btn.dataset.optionsTab;
             const active = btn.classList.contains('options-subtab-active');
             const hint = btn.dataset.hint ? `<small class="m-options-subtab-option__hint">${escapeHtml(btn.dataset.hint)}</small>` : '';
             return `
                 <button type="button" class="m-options-subtab-option m-pressable ${active ? 'm-options-subtab-option--active' : ''}" data-m-subtab-key="${key}" ${active ? 'aria-current="true"' : ''}>
-                    <span class="m-options-subtab-option__icon" aria-hidden="true"><i class="${icon}"></i></span>
+                    <span class="m-options-subtab-option__icon" aria-hidden="true">${icon}</span>
                     <span class="m-options-subtab-option__label">${label}${hint}</span>
                     ${active ? '<i class="fas fa-check m-options-subtab-option__check" aria-hidden="true"></i>' : ''}
                 </button>`;
@@ -329,8 +329,8 @@ function syncOptionsSubtabTrigger() {
     const iconEl = document.getElementById('m-options-subtab-trigger-icon');
     const labelEl = document.getElementById('m-options-subtab-trigger-label');
     if (!activeBtn || !iconEl || !labelEl) return;
-    const icon = activeBtn.querySelector('i')?.className || 'fas fa-circle';
-    iconEl.innerHTML = `<i class="${icon}"></i>`;
+    const icon = activeBtn.querySelector('.dk-ico')?.outerHTML;
+    if (icon) iconEl.innerHTML = icon;
     labelEl.textContent = activeBtn.textContent.trim();
 }
 

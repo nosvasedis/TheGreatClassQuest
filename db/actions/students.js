@@ -116,20 +116,21 @@ export async function handleAddStudent() {
     try {
         input.disabled = true;
         btn.disabled = true;
-        btn.innerHTML = 'Adding...';
-        await createStudent({
+        btn.textContent = 'Adding…';
+        const studentId = await createStudent({
             name,
             classId,
             createdBy: { uid: state.get('currentUserId'), name: state.get('currentTeacherName') }
         }, { silent: true });
         input.value = '';
+        document.dispatchEvent(new CustomEvent('gcq:student-added', { detail: { studentId } }));
     } catch (error) {
         console.error("Error adding student: ", error);
         showToast(`Error: ${error.message}`, 'error');
     } finally {
         input.disabled = false;
         btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-user-plus"></i> Add Student';
+        btn.textContent = 'Add student';
     }
 }
 

@@ -127,7 +127,12 @@ export function showModal(title, message, onConfirm, confirmText = 'Confirm', ca
     // button) never carries over into the next.
     const { tone, icon } = confirmLook(title);
     const card = confirmBtn.closest('.gcq-confirm');
-    if (card) card.dataset.tone = tone;
+    if (card) {
+        card.dataset.tone = tone;
+        // Settings and the student album have their own wood and paper (styles/desk.css).
+        const onDesk = /^(default|danger)$/.test(tone) && document.querySelector('#options-tab:not(.hidden), #manage-students-tab:not(.hidden)');
+        if (onDesk) card.dataset.look = 'desk'; else delete card.dataset.look;
+    }
     if (iconContainer) {
         iconContainer.innerHTML = `<i class="fas ${icon}"></i>`;
         iconContainer.classList.toggle('hidden', !icon);

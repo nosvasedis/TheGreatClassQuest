@@ -1,0 +1,222 @@
+/*
+ * desk.css: the look shared by Settings, the student album and every student and class window.
+ * A honey-wood shelf of leather books, warm white paper, a village sky. Shapes come from light
+ * (gradients, lit upper edges, soft shadows), never from dark outlines.
+ * Loaded by the module that draws the screen, always before that screen's own sheet.
+ *
+ *   .dk-btn    main button (blue). --gold for add and save, --quiet, --text, --danger, --sm
+ *   .dk-field  text box, date, time, dropdown
+ *   .dk-win    a window: honey frame, .dk-win__head, .dk-win__body (scrolls), .dk-win__foot
+ *   .dk-pick   a choice that stays pressed in (.is-on or aria-pressed/aria-checked="true")
+ *   .dk-sky    the clouds behind a full page
+ */
+:root {
+    --dk-ink: #2d2a55;
+    --dk-soft: #625f82;
+    --dk-title: #333c9b;
+    --dk-line: #e3d0a4;
+    --dk-line-deep: #d3b77f;
+    --dk-gold: #e3a227;
+    --dk-wood-ink: #5a3209;
+    --dk-danger: #b3233f;
+    --dk-parchment: url(../assets/desk/parchment.webp);
+    --dk-honey: url(../assets/desk/honey.webp);
+    --dk-leather: url(../assets/desk/leather.webp);
+    --dk-paper: radial-gradient(110% 80% at 40% 0, #fff, rgba(255, 255, 255, 0) 72%), linear-gradient(rgba(255, 255, 255, .5), rgba(255, 255, 255, .5)), var(--dk-parchment);
+    --dk-card: linear-gradient(180deg, #fff, #fdf7e8);
+    --dk-card-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #e6d2a4, 0 14px 20px -16px rgba(50, 60, 120, .7), 0 3px 6px -2px rgba(50, 60, 120, .14);
+    --dk-frame: linear-gradient(180deg, rgba(255, 252, 236, .8), transparent 22%, rgba(140, 76, 18, .28)), var(--dk-honey);
+    --dk-blue: linear-gradient(180deg, #8ea4ff, #5a6cec 50%, #3f47c2);
+    --dk-blue-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .75), inset 0 -9px 12px -7px rgba(20, 16, 110, .65), 0 10px 14px -8px rgba(50, 50, 170, .8);
+    --dk-goldface: linear-gradient(180deg, #fff2bf, #fbd05c 46%, #e3a227);
+    --dk-gold-shadow: inset 0 1.5px 0 #fffbe6, inset 0 -8px 12px -6px rgba(170, 90, 0, .42), inset 0 0 0 1px #c98d25, 0 9px 13px -7px rgba(130, 80, 0, .7);
+    --dk-quietface: linear-gradient(180deg, #fff, #f3eddd);
+    --dk-quiet-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #d9c69c, 0 6px 9px -6px rgba(60, 60, 110, .55);
+    --dk-focus: 0 0 0 3px #fff, 0 0 0 6px var(--gcq-ring);
+}
+
+/* ---------- Icons (ui/deskIcons.mjs) ---------- */
+.dk-ico { width: var(--i, 1.9rem); height: var(--i, 1.9rem); flex: none; display: block; overflow: visible; }
+
+/* ---------- Buttons ---------- */
+.dk-btn {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    min-height: 2.9rem;
+    padding: .45rem 1.2rem;
+    border: 0;
+    border-radius: 1.2rem;
+    overflow: hidden;
+    color: #fff;
+    background: var(--dk-blue);
+    box-shadow: var(--dk-blue-shadow);
+    text-shadow: 0 1px 1px rgba(20, 20, 100, .55);
+    font-family: var(--gcq-font-display);
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+    cursor: pointer;
+    --i: 1.7rem;
+    transition: translate .18s var(--gcq-ease-out), scale .18s var(--gcq-ease-out), opacity .18s ease-out;
+}
+/* a glint crosses the button when the pointer arrives */
+.dk-btn::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 auto 0 0;
+    width: 45%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .5), transparent);
+    translate: -130% 0;
+    opacity: 0;
+}
+.dk-btn--gold { color: #5a2f04; text-shadow: 0 1px 0 rgba(255, 255, 255, .5); background: var(--dk-goldface); box-shadow: var(--dk-gold-shadow); }
+.dk-btn--quiet { color: var(--dk-ink); text-shadow: none; background: var(--dk-quietface); box-shadow: var(--dk-quiet-shadow); }
+.dk-btn--danger { color: #fff; text-shadow: 0 1px 1px rgba(90, 0, 20, .6); background: linear-gradient(180deg, #f58a98, #d43f59 50%, #a81f3b); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .6), inset 0 -9px 12px -7px rgba(90, 0, 20, .6), 0 10px 14px -8px rgba(150, 20, 50, .75); }
+.dk-btn--text { color: #3f4bc0; text-shadow: none; background: none; box-shadow: none; padding-inline: .8rem; }
+.dk-btn--text.is-danger { color: var(--dk-danger); }
+.dk-btn--sm { min-height: 2.5rem; padding: .3rem .95rem; border-radius: 1rem; font-size: .98rem; --i: 1.4rem; }
+@media (hover: hover) {
+    .dk-btn:hover:not(:disabled) { translate: 0 -2px; }
+    .dk-btn:hover:not(:disabled)::after { opacity: 1; translate: 260% 0; transition: translate .7s var(--gcq-ease-out); }
+    .dk-btn--text:hover:not(:disabled) { translate: none; background: rgba(90, 110, 240, .11); }
+    .dk-btn--text.is-danger:hover:not(:disabled) { background: rgba(200, 40, 70, .1); }
+}
+.dk-btn:active:not(:disabled) { translate: 0 1px; scale: .98; }
+.dk-btn:disabled { opacity: .5; cursor: not-allowed; }
+.dk-btn[aria-busy="true"], .dk-btn.is-saving { opacity: .85; cursor: progress; }
+:is(.dk-btn, .dk-pick, .dk-field):focus-visible { outline: 3px solid var(--gcq-ring); outline-offset: 2px; }
+
+/* ---------- Boxes to fill in ---------- */
+.dk-label { display: block; margin: 0 0 .3rem; color: var(--dk-soft); font-family: var(--gcq-font-display); font-size: 1rem; font-weight: 600; line-height: 1.25; }
+.dk-field {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.9rem;
+    padding: .5rem 1rem;
+    border: 0;
+    border-radius: 1.1rem;
+    color: var(--dk-ink);
+    background-color: #fff;
+    box-shadow: inset 0 2px 5px rgba(60, 60, 120, .15), inset 0 0 0 1px #d8c79c;
+    font-family: var(--gcq-font-display);
+    font-size: 1.1rem;
+    font-weight: 500;
+}
+.dk-field::placeholder { color: #75728f; opacity: 1; }
+.dk-field:disabled { color: #6b6885; background-color: #f4f0e6; cursor: not-allowed; }
+.dk-help { margin: .35rem 0 0; color: var(--dk-soft); font-family: var(--gcq-font-display); font-size: .97rem; font-weight: 500; line-height: 1.4; }
+
+/* ---------- A choice that stays pressed in ---------- */
+.dk-pick {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+    min-height: 2.75rem;
+    padding: .35rem .95rem;
+    border: 0;
+    border-radius: 1.05rem;
+    color: var(--dk-ink);
+    background: linear-gradient(180deg, #fff, #f8efda);
+    box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #dfcb9d, 0 6px 8px -6px rgba(50, 60, 120, .65);
+    font-family: var(--gcq-font-display);
+    font-size: 1.03rem;
+    font-weight: 600;
+    line-height: 1.15;
+    cursor: pointer;
+    transition: translate .18s var(--gcq-ease-out), scale .18s var(--gcq-ease-spring);
+}
+.dk-pick:is(.is-on, .is-active, [aria-pressed="true"], [aria-checked="true"]) { color: #fff; background: var(--dk-blue); box-shadow: var(--dk-blue-shadow); text-shadow: 0 1px 1px rgba(20, 20, 100, .5); }
+@media (hover: hover) { .dk-pick:hover:not(:disabled) { translate: 0 -1px; } }
+.dk-pick:active:not(:disabled) { scale: .96; }
+.dk-pick:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ---------- Windows ---------- */
+.dk-veil { background: radial-gradient(circle at 50% 40%, rgba(52, 58, 130, .5), rgba(24, 26, 78, .74)) !important; }
+.dk-win {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-height: min(46rem, calc(100dvh - 1.5rem));
+    margin: auto;
+    padding: .7rem;
+    border-radius: 1.9rem;
+    color: var(--dk-ink);
+    background: var(--dk-frame);
+    box-shadow: inset 0 1.5px 0 #fffbe8, inset 0 0 0 1px #bd8640, 0 44px 70px -24px rgba(8, 14, 60, .9);
+    font-family: var(--gcq-font-display);
+}
+.dk-win__head { flex: none; display: flex; align-items: center; gap: .9rem; padding: .35rem .5rem .8rem .7rem; }
+.dk-win__copy { flex: 1; min-width: 0; }
+.dk-win__title { margin: 0; color: #4a280a; font-family: var(--gcq-font-title); font-size: 1.7rem; font-weight: 400; line-height: 1.12; text-shadow: 0 1px 0 rgba(255, 250, 232, .8); overflow-wrap: anywhere; }
+.dk-win__sub { margin: .1rem 0 0; color: #70430f; font-size: 1rem; font-weight: 500; line-height: 1.3; }
+.dk-win__close {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.8rem;
+    height: 2.8rem;
+    border: 0;
+    border-radius: 50%;
+    color: #6b3d10;
+    background: linear-gradient(180deg, #fff, #fbeccb);
+    box-shadow: inset 0 0 0 1px #cf9d55, 0 5px 8px -4px rgba(90, 46, 8, .6);
+    font-size: 1.15rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: scale .18s var(--gcq-ease-out);
+}
+.dk-win__close:active { scale: .92; }
+.dk-win__close:focus-visible { outline: 3px solid var(--gcq-ring); outline-offset: 2px; }
+.dk-win__body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 1.2rem 1.35rem; border-radius: 1.35rem 1.35rem 0 0; background: var(--dk-paper); box-shadow: inset 0 5px 9px -5px rgba(120, 70, 20, .5); scrollbar-width: thin; scrollbar-color: #d3b77f transparent; }
+.dk-win__foot { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: .7rem; padding: .75rem 1.2rem .85rem; border-radius: 0 0 1.35rem 1.35rem; background: linear-gradient(180deg, rgba(200, 160, 90, .22), transparent), linear-gradient(rgba(255, 255, 255, .45), rgba(255, 255, 255, .45)), var(--dk-parchment); }
+/* the emblem or portrait seat, a gilt ring */
+.dk-seat { flex: none; display: grid; place-items: center; width: var(--seat, 3.6rem); height: var(--seat, 3.6rem); border-radius: 50%; overflow: hidden; font-size: calc(var(--seat, 3.6rem) * .5); line-height: 1; color: var(--dk-title); font-family: var(--gcq-font-title); background: radial-gradient(circle at 36% 26%, #fff 0, #f2f6ff 45%, #bcd0f3); box-shadow: inset 0 0 0 1px #fff, 0 0 0 3px #f4d58a, 0 0 0 4px #c2903a, 0 9px 12px -5px rgba(50, 60, 120, .6); }
+.dk-seat img { width: 100%; height: 100%; object-fit: cover; }
+
+/* What is inside a window arrives one piece after the other */
+.pop-in:not(.modal-origin-start) .dk-rise > * { animation: dk-rise .42s var(--gcq-ease-out) backwards; }
+.dk-rise > :nth-child(2) { animation-delay: .04s !important; }
+.dk-rise > :nth-child(3) { animation-delay: .08s !important; }
+.dk-rise > :nth-child(4) { animation-delay: .12s !important; }
+.dk-rise > :nth-child(n + 5) { animation-delay: .16s !important; }
+@keyframes dk-rise { from { opacity: 0; transform: translateY(12px); } }
+
+/* ---------- The confirm step of these screens (ui/modals/base.js showModal, look 'desk') ---------- */
+.gcq-confirm[data-look="desk"] { max-width: 31rem; padding: 2rem 1.9rem 1.5rem; border: 0; border-radius: 1.9rem; color: var(--dk-ink); background: var(--dk-paper); box-shadow: inset 0 0 0 1px #e2bd74, 0 0 0 .6rem #dfac68, 0 0 0 calc(.6rem + 1px) #b27c38, 0 44px 70px -14px rgba(8, 14, 60, .9); font-family: var(--gcq-font-display); }
+.gcq-confirm[data-look="desk"] .gcq-confirm__glow { display: none; }
+.gcq-confirm[data-look="desk"] .gcq-confirm__title { color: var(--dk-title); font-family: var(--gcq-font-title); font-size: 1.6rem; font-weight: 400; line-height: 1.15; overflow-wrap: anywhere; }
+.gcq-confirm[data-look="desk"] .gcq-confirm__message { color: var(--dk-ink); font-size: 1.12rem; font-weight: 500; line-height: 1.45; }
+.gcq-confirm[data-look="desk"] .gcq-confirm__btn { min-height: 2.9rem; border: 0; border-radius: 1.2rem; font-family: var(--gcq-font-display); font-size: 1.05rem; font-weight: 600; }
+.gcq-confirm[data-look="desk"] .gcq-confirm__btn--cancel { color: var(--dk-ink); background: var(--dk-quietface); box-shadow: var(--dk-quiet-shadow); }
+.gcq-confirm[data-look="desk"] .gcq-confirm__btn--ok { color: #fff; background: var(--dk-blue); box-shadow: var(--dk-blue-shadow); }
+.gcq-confirm[data-look="desk"][data-tone="danger"] .gcq-confirm__title { color: #a01a37; }
+.gcq-confirm[data-look="desk"][data-tone="danger"] .gcq-confirm__btn--ok { background: linear-gradient(180deg, #f58a98, #d43f59 50%, #a81f3b); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .6), inset 0 -9px 12px -7px rgba(90, 0, 20, .6), 0 10px 14px -8px rgba(150, 20, 50, .75); }
+
+/* ---------- The sky behind a full page ---------- */
+.dk-sky { position: absolute; z-index: -1; inset: -1rem -1rem 0; overflow: clip; pointer-events: none; }
+.dk-sky i { position: absolute; width: 32rem; aspect-ratio: 2; background: center / contain no-repeat; opacity: .9; animation: dk-drift 46s ease-in-out infinite alternate; }
+.dk-sky i:nth-child(1) { left: -8rem; top: 5rem; background-image: url(../assets/home-village/cloud-0.avif); }
+.dk-sky i:nth-child(2) { right: -9rem; top: 17rem; background-image: url(../assets/home-village/cloud-1.avif); animation-duration: 58s; animation-direction: alternate-reverse; }
+.dk-sky i:nth-child(3) { left: 4rem; top: 34rem; background-image: url(../assets/home-village/cloud-2.avif); animation-duration: 64s; }
+@keyframes dk-drift { from { transform: translateX(-1.5rem); } to { transform: translateX(3rem); } }
+
+@media (max-width: 640px) {
+    .dk-win { max-height: calc(100dvh - .8rem); padding: .5rem; border-radius: 1.5rem; }
+    .dk-win__head { gap: .65rem; padding: .3rem .3rem .6rem .45rem; }
+    .dk-win__title { font-size: 1.35rem; }
+    .dk-win__body { padding: .95rem .85rem; border-radius: 1.1rem 1.1rem 0 0; }
+    .dk-win__foot { padding: .65rem .75rem .75rem; border-radius: 0 0 1.1rem 1.1rem; }
+    .dk-sky { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .dk-sky i, .dk-rise > * { animation: none !important; }
+    .dk-btn, .dk-pick, .dk-btn::after { transition: none; }
+}

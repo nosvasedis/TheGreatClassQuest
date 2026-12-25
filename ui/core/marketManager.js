@@ -1,3 +1,4 @@
+import '../../styles/desk.css';
 import '../../styles/teacher_settings.css';
 import * as state from '../../state.js';
 import { askConfirm } from '../modals/base.js';
@@ -118,6 +119,8 @@ function sortItems(items) {
 // a save on another card) re-renders the list, and without this the half-typed name
 // or description on the other cards was wiped.
 const drafts = new Map();
+// Treasures whose boxes are open for changing.
+const openCards = new Set();
 
 function draftValue(item, field, saved) {
     const draft = drafts.get(item.id);
@@ -144,8 +147,13 @@ function renderCard(item) {
         : '';
 
     return `
-        <article class="market-manager-card${dirty ? ' is-dirty' : ''}" data-item-id="${escapeHtml(item.id)}">
+        <article class="market-manager-card${dirty ? ' is-dirty' : ''}${dirty || openCards.has(item.id) ? ' is-open' : ''}" data-item-id="${escapeHtml(item.id)}">
             <div class="market-manager-card__media">${imageHtml}${incoming}${soldOut}</div>
+            <div class="market-manager-card__sum">
+                <strong class="market-manager-card__name">${escapeHtml(item.name || 'Treasure')}</strong>
+                <span class="market-manager-card__facts"><span><i class="gq-gold" aria-hidden="true"></i> ${escapeHtml(String(item.price || 10))}</span><span>${stock} ${stock === 1 ? 'copy' : 'copies'} left</span></span>
+                <button type="button" class="market-manager-btn" data-market-action="open" aria-label="Change ${escapeHtml(item.name || 'this treasure')}"><i class="fas fa-pen"></i> Change</button>
+            </div>
             <div class="market-manager-card__fields">
                 <label class="market-manager-label">Name
                     <input type="text" class="market-manager-input" data-field="name" maxlength="48" value="${escapeHtml(draftValue(item, 'name', item.name || ''))}">
@@ -167,8 +175,9 @@ function renderCard(item) {
                 <button type="button" class="market-manager-btn market-manager-btn--save" data-market-action="save"><i class="fas fa-save"></i> ${dirty ? 'Save changes' : 'Save'}</button>
                 <span class="market-manager-unsaved">Unsaved changes</span>
                 <button type="button" class="market-manager-btn market-manager-btn--picture" data-market-action="picture"><i class="fas fa-image"></i> New picture</button>
-                <button type="button" class="market-manager-btn market-manager-btn--replace" data-market-action="replace"><i class="fas fa-shuffle"></i> Replace this treasure</button>
+                <button type="button" class="market-manager-btn market-manager-btn--replace" data-market-action="replace"><i class="fas fa-shuffle"></i> Swap for another</button>
                 <button type="button" class="market-manager-btn market-manager-btn--remove" data-market-action="remove"><i class="fas fa-trash"></i> Remove</button>
+                <button type="button" class="market-manager-btn" data-market-action="close">Close</button>
             </div>
         </article>`;
 }
@@ -236,6 +245,8 @@ function showPicture(card, url) {
     else media.prepend(img);
 }
 
+const itemName = (card) => escapeHtml(card.querySelector('.market-manager-card__name')?.textContent || 'This treasure');
+
 async function handleAction(action, itemId, card, button) {
     try {
         await runAction(action, itemId, card, button);
@@ -245,6 +256,21 @@ async function handleAction(action, itemId, card, button) {
 }
 
 async function runAction(action, itemId, card, button) {
+    if (action === 'open') {
+        openCards.add(itemId);
+        card.classList.add('is-open');
+        card.querySelector('[data-field="name"]')?.focus({ preventScroll: true });
+        card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        return;
+    }
+    if (action === 'close') {
+        if (drafts.has(itemId) && !await askConfirm({ title: 'Close without saving?', message: 'What you typed for this treasure will be lost.', confirmText: 'Close it', cancelText: 'Keep typing' })) return;
+        drafts.delete(itemId);
+        openCards.delete(itemId);
+        renderMarketManagerUi();
+        document.querySelector(`#market-manager-list [data-item-id="${CSS.escape(itemId)}"] [data-market-action="open"]`)?.focus({ preventScroll: true });
+        return;
+    }
     if (action === 'save') {
         setBusy(card, true, button, 'Saving…');
         try {
@@ -270,7 +296,7 @@ async function runAction(action, itemId, card, button) {
         return;
     }
     if (action === 'replace') {
-        if (!await askConfirm({ title: 'Replace this treasure?', message: 'A new one of the same rarity takes its place. The old piece leaves the stall.', confirmText: 'Replace', cancelText: 'Keep it' })) return;
+        if (!await askConfirm({ title: 'Swap this treasure?', message: `<strong>${itemName(card)}</strong> leaves the stall and a new treasure of the same rarity takes its place.`, confirmText: 'Swap it', cancelText: 'Keep it' })) return;
         setBusy(card, true, button, 'Replacing…');
         try {
             const result = await replaceManagedShopItem(itemId);
@@ -281,7 +307,7 @@ async function runAction(action, itemId, card, button) {
         return;
     }
     if (action === 'remove') {
-        if (!await askConfirm({ title: 'Remove this treasure?', message: 'It leaves the stall and heroes will not be able to buy it.', confirmText: 'Remove', cancelText: 'Keep it' })) return;
+        if (!await askConfirm({ title: 'Remove this treasure?', message: `<strong>${itemName(card)}</strong> leaves the stall and nobody can buy it any more.`, confirmText: 'Remove', cancelText: 'Keep it' })) return;
         setBusy(card, true, button, 'Removing…');
         try {
             const removed = await removeManagedShopItem(itemId);
@@ -408,14 +434,14 @@ export function renderMarketManagerUi() {
     if (classEl) {
         classEl.textContent = className && league
             ? `${className} · ${league} · ${theme.label}${festival ? ` · ${festival.name}` : ''}`
-            : 'Choose a class from the header to open this stall.';
+            : 'Press a class above to open its stall.';
     }
     if (!isGameplaySeasonLiveFromAppState(state)) {
         list.innerHTML = renderNotice('The market stays sealed until the school year opens.');
         return;
     }
     if (!league) {
-        list.innerHTML = renderNotice('Pick a class from the header, then the merchant will show this month’s stall here.');
+        list.innerHTML = renderNotice('Press a class above, then the merchant will show this month’s stall here.');
         return;
     }
     if (!shopItemsReady()) {

@@ -569,7 +569,7 @@ function rollBeadHtml(hero, index, { pitch, linked, last }) {
  * heroes: [{ id, name, avatar, status: 'shining'|'waiting'|'returning'|'away', stars }]
  * Away heroes never count as waiting, and the class total is the heroes in the room.
  */
-export function buildAwardSkySummaryHtml({ heroes = [], starsToday = 0, modifier = null, lessonHtml = '' } = {}) {
+export function buildAwardSkySummaryHtml({ heroes = [], starsToday = 0, modifier = null } = {}) {
     const sorted = [...heroes].sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')) || String(a.id).localeCompare(String(b.id)));
     const away = sorted.filter((h) => h.status === 'away').length;
     const shining = sorted.filter((h) => h.status === 'shining').length;
@@ -601,7 +601,7 @@ export function buildAwardSkySummaryHtml({ heroes = [], starsToday = 0, modifier
     return `<div class="aw-roll${allShining ? ' is-complete' : ''}${nobodyHere ? ' is-empty' : ''}" style="--pitch:${pitch}px">`
         + `<div class="aw-roll__facts">${count}`
         + `<span class="aw-roll__stars"><b>${esc(formatAwardStars(starsToday))}</b><i class="aw-charm aw-charm--star" aria-hidden="true"></i>today</span>`
-        + `<span class="aw-roll__notes">${notes}</span>${mod}${lessonHtml}</div>`
+        + `<span class="aw-roll__notes">${notes}</span>${mod}</div>`
         + `<div class="aw-roll__beads" role="group" aria-label="One star for each hero">${beads}</div>`
         + `</div>`;
 }

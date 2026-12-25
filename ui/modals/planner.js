@@ -625,7 +625,7 @@ function cancelledLessonsHtml(dateString) {
                 </div>
                 ${noLessonStampHtml('No lesson')}
                 <button type="button" class="lcx-ticket__btn${change.makeupDate || school ? '' : ' lcx-ticket__btn--go'}" data-lesson-change="edit" data-class-id="${escapeHtml(c.id)}" title="Change the reason, book or move the make-up, or restore the lesson">
-                    <i class="fas ${change.makeupDate || school ? 'fa-pen' : 'fa-rotate'}" aria-hidden="true"></i><span>${change.makeupDate || school ? 'Edit' : 'Make it up'}</span>
+                    <i class="${change.makeupDate || school ? 'fas fa-pen' : 'aw-charm aw-charm--makeup'}" aria-hidden="true"></i><span>${change.makeupDate || school ? 'Edit' : 'Make it up'}</span>
                 </button>
             </article>`;
         }).join('')}`;

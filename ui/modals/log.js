@@ -112,7 +112,7 @@ function logbookLessonsStripHtml(dateString) {
                     ${lessonRouteHtml({ from: dateString, to: change.makeupDate, time, school })}
                 </div>
                 ${noLessonStampHtml('No lesson')}
-                <button type="button" class="lcx-ticket__btn${change.makeupDate || school ? '' : ' lcx-ticket__btn--go'}" data-log-lesson="${escapeLogText(c.id)}"><i class="fas ${change.makeupDate || school ? 'fa-pen' : 'fa-rotate'}" aria-hidden="true"></i><span>${change.makeupDate || school ? 'Edit' : 'Make it up'}</span></button>
+                <button type="button" class="lcx-ticket__btn${change.makeupDate || school ? '' : ' lcx-ticket__btn--go'}" data-log-lesson="${escapeLogText(c.id)}"><i class="${change.makeupDate || school ? 'fas fa-pen' : 'aw-charm aw-charm--makeup'}" aria-hidden="true"></i><span>${change.makeupDate || school ? 'Edit' : 'Make it up'}</span></button>
             </article>` };
         }
         const resolvedTest = classUsesTests(c)

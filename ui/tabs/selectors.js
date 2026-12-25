@@ -298,7 +298,7 @@ function renderLessonChip(c) {
         : '';
     // A make-up carries a teal turn-arrow (ui/lessonChangeMarks.js has the same teal).
     const change = c.makeupFor
-        ? `<span class="qc-lesson__ribbon" aria-label="Make-up for ${escapeHtml(lessonDayLabel(c.makeupFor))}"><i class="fas fa-rotate" aria-hidden="true"></i></span>`
+        ? `<span class="qc-lesson__ribbon" aria-label="Make-up for ${escapeHtml(lessonDayLabel(c.makeupFor))}"><i class="aw-charm aw-charm--makeup" aria-hidden="true"></i></span>`
         : '';
     const lessonTestClass = c.testAssignment
         ? ` qc-lesson--test${testState === 'pending' ? ' qc-lesson--test-pending' : (testState === 'logged' ? ' qc-lesson--test-logged' : '')}`
@@ -327,7 +327,7 @@ function renderCancelledLessonChip(c) {
             </div>
             ${c.makeupDate
                 ? `<span class="qc-lesson-off__tab"><i class="fas fa-share" aria-hidden="true"></i>${escapeHtml(lessonShortLabel(c.makeupDate, c.missedDate))}</span>`
-                : (c.reason === 'school' ? '' : '<span class="qc-lesson-off__tab qc-lesson-off__tab--open"><i class="fas fa-hourglass-half" aria-hidden="true"></i>make-up?</span>')}
+                : (c.reason === 'school' ? '' : '<span class="qc-lesson-off__tab qc-lesson-off__tab--open"><i class="aw-charm aw-charm--hourglass" aria-hidden="true"></i>make-up?</span>')}
         </div>`;
 }
 

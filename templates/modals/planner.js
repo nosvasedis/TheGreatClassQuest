@@ -65,7 +65,7 @@ export const plannerModalHTML = `
                                 <span>Extra lesson</span>
                             </button>
                             <button type="button" id="add-makeup-lesson-btn" class="schedule-add-btn qd-btn qd-btn--teal" title="This lesson replaces one that didn't happen">
-                                <i class="fas fa-rotate" aria-hidden="true"></i>
+                                <i class="aw-charm aw-charm--makeup" aria-hidden="true"></i>
                                 <span>It's a make-up</span>
                             </button>
                         </div>

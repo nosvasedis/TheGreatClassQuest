@@ -77,7 +77,7 @@ This is **not** the Hall of Heroes. Hall of Heroes (Adventure Log) counts **Hero
 
 ### Certificates
 
-Open a **Hero Certificate** from **Certificate** in a student's row on **Manage Students** (the **Records** group), or from the certificate button in the student's profile. The window shows a live preview of the page, and the period is chosen at the top:
+Open a **Hero Certificate** from **Certificate** on a student's page in the **student album** (Teacher Settings → My Classes → **Students**), or from the certificate button in the student's profile. The window shows a live preview of the page, and the period is chosen at the top:
 
 - **This month** (Monthly Quest): this calendar month's deeds only.
 - **Last month** (Monthly Quest): the month that has just ended, so a certificate can still be made in the first days of the next one. It is not offered when that month was July or August.

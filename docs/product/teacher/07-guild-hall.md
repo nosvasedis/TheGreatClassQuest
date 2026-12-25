@@ -34,7 +34,7 @@ Under the progress bar, **Watch the music video** turns the anthem into a full-s
 
 ## Guild Placement Quiz
 
-From **Teacher Settings → My Classes → Manage Students**, any student without a guild can take a **7-question**, story-style quiz. The hat on the roster opens it.
+From **Teacher Settings → My Classes → Students**, any student without a guild can take a **7-question**, story-style quiz. The **Guild** button on the student’s page opens it.
 
 It runs as a full-screen **Sorting Ceremony** built for the projector. It opens as a golden portal from the hat you tapped and, when closed, folds back into the orb (or the crest, after the reveal).
 

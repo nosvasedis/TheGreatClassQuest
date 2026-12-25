@@ -32,7 +32,7 @@ For a past day the book opens on its **log**: your lessons, the day in stars (ho
 
 **The Greek school calendar is built in.** The Quest knows the days off for frontistiria by itself: 28 October, 17 November, Christmas (24 December to 7 January), Epiphany, Clean Monday, 25 March, two weeks of Easter (Holy Monday to Thomas Sunday), 1 May, Holy Spirit Monday and your town's patron saint (found from the school's location). A few school celebrations and fun days are marked on the calendar while lessons go on. Every class-day count follows it: the Home schedule, next lesson, Team Quest goals and the Realm Raid. On a holiday no lessons run, except a one-time lesson you add.
 
-The **School Office** (Secretary) can change any built-in day (no lessons, lessons on, or hidden), open the school on a holiday, and add the school's own breaks (Christmas, Easter, generic). Teachers do not edit the whole-school calendar in Settings; that is the School Office’s job. **My Planning** is only each class’s **final lesson day**.
+The **School Office** (Secretary) can change any built-in day (no lessons, lessons on, or hidden), open the school on a holiday, and add the school's own breaks (Christmas, Easter, generic). Teachers do not edit the whole-school calendar in Settings; that is the School Office’s job. **Planning** in Settings is only each class’s **last lesson day**.
 
 **Mark as School Holiday** is for a **single date**: it cancels **all classes** that day and reshapes goals. Use it for an unexpected one-day closure; longer breaks belong to the School Office.
 

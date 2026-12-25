@@ -294,3 +294,6 @@
     #options-tab .sm *,
     #options-tab .sm *::before { transition: none !important; }
 }
+
+/* On a computer the page keeps 6rem free at its foot for the tab bar, which is away here: sit at the real edge. */
+body:not(.gcq-mobile) #options-tab .sm-foot { bottom: -5.2rem; }

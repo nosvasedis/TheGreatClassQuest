@@ -337,7 +337,7 @@ export function renderManageClassesTab() {
         list.innerHTML = emptyStateHtml({
             icon: 'fa-chess-rook',
             title: 'No classes here yet',
-            line: 'Create your first class and its quest begins.'
+            line: 'Press Add a class to make your first one.'
         });
         return;
     }

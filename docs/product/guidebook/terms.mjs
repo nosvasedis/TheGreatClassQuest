@@ -333,8 +333,8 @@ export const TERMS = [
     names: { en: "Adventurer's Guide", el: "Adventurer's Guide" },
     aliases: ["adventurer's guide", 'adventurers guide', 'game guide', 'in-app guide'],
     def: {
-      en: 'The field guide in the app (the i in the header; Game Guide on the phone): a green cloth cover with a brass compass and your plan tag, colour-coded chapter tabs, search, Take me there jumps, and a For the class view in big type for the projector. This Quest Master’s Guidebook is the full teacher handbook.',
-      el: 'Ο οδηγός πεδίου μέσα στην εφαρμογή (το i στην κεφαλίδα· Game Guide στο κινητό): πράσινο υφασμάτινο εξώφυλλο με μπρούντζινη πυξίδα και το ταμπελάκι του πλάνου σου, χρωματιστές καρτέλες κεφαλαίων, αναζήτηση, άλματα Take me there και όψη For the class με μεγάλα γράμματα για τον projector. Αυτό το βιβλίο είναι ο πλήρης οδηγός δασκάλου.'
+      en: 'The field guide in the app (the i in the header; Game Guide on the phone): an open storybook in Home’s painted village, with picture pages, suggestions for the moment, search, Take me there jumps, and a For the class view in big type for the projector. This Quest Master’s Guidebook is the full teacher handbook.',
+      el: 'Ο οδηγός πεδίου μέσα στην εφαρμογή (το i στην κεφαλίδα· Game Guide στο κινητό): ένα ανοιχτό βιβλίο παραμυθιού στο ζωγραφιστό χωριό του Home, με σελίδες από εικόνες, προτάσεις για τη στιγμή, αναζήτηση, άλματα Take me there και όψη For the class με μεγάλα γράμματα για τον projector. Αυτό το βιβλίο είναι ο πλήρης οδηγός δασκάλου.'
     },
     confuse: { en: 'This guidebook', el: 'Αυτόν τον οδηγό' }
   },

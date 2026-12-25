@@ -1,0 +1,35 @@
+/* The Award Stars' own icons (ui/awardCharms.mjs, pictures in assets/award-charms). */
+:where(.aw-charm) {
+    display: inline-block;
+    flex: none;
+    width: 1.3em;
+    height: 1.3em;
+    vertical-align: -0.28em;
+    background: center / contain no-repeat;
+}
+
+.aw-charm--today { background-image: url("../assets/award-charms/today.svg"); }
+.aw-charm--month { background-image: url("../assets/award-charms/month.svg"); }
+.aw-charm--total { background-image: url("../assets/award-charms/total.svg"); }
+.aw-charm--sun { background-image: url("../assets/award-charms/sun.svg"); }
+.aw-charm--moon { background-image: url("../assets/award-charms/moon.svg"); }
+.aw-charm--cloud { background-image: url("../assets/award-charms/cloud.svg"); }
+.aw-charm--star { background-image: url("../assets/award-charms/star.svg"); }
+.aw-charm--heart { background-image: url("../assets/award-charms/heart.svg"); }
+.aw-charm--heart-rest { background-image: url("../assets/award-charms/heart-rest.svg"); }
+.aw-charm--undo { background-image: url("../assets/award-charms/undo.svg"); }
+.aw-charm--crown { background-image: url("../assets/award-charms/crown.svg"); }
+.aw-charm--laurel { background-image: url("../assets/award-charms/laurel.svg"); }
+.aw-charm--comet { background-image: url("../assets/award-charms/comet.svg"); }
+.aw-charm--cake { background-image: url("../assets/award-charms/cake.svg"); }
+.aw-charm--gift { background-image: url("../assets/award-charms/gift.svg"); }
+.aw-charm--up { background-image: url("../assets/award-charms/up.svg"); }
+.aw-charm--raincloud { background-image: url("../assets/award-charms/raincloud.svg"); }
+.aw-charm--suncloud { background-image: url("../assets/award-charms/suncloud.svg"); }
+.aw-charm--bolt { background-image: url("../assets/award-charms/bolt.svg"); }
+.aw-charm--hourglass { background-image: url("../assets/award-charms/hourglass.svg"); }
+.aw-charm--podium { background-image: url("../assets/award-charms/podium.svg"); }
+.aw-charm--feather { background-image: url("../assets/award-charms/feather.svg"); }
+.aw-charm--shield { background-image: url("../assets/award-charms/shield.svg"); }
+.aw-charm--makeup { background-image: url("../assets/award-charms/makeup.svg"); }
+.aw-charm--no-lesson { background-image: url("../assets/award-charms/no-lesson.svg"); }

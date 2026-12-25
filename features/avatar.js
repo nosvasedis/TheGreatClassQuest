@@ -4,6 +4,7 @@
 import '../styles/desk.css';
 import '../styles/avatar_forge.css';
 import { db, auth, doc, updateDoc } from '../firebase.js';
+import { closeOnEscape } from '../ui/deskKeys.mjs';
 
 import * as state from '../state.js';
 import * as modals from '../ui/modals/index.js';
@@ -263,6 +264,8 @@ export function openAvatarMaker(studentId) {
     refreshForgeHeat();
 
     createForgeParticles();
+    // A portrait being painted, or painted and not kept yet, stays on screen.
+    closeOnEscape('avatar-maker-modal', { close: modals.hideModal, hasWork: (modal) => Boolean(modal.querySelector('.af-card.is-forging, .af-card.has-result')) });
     modals.showAnimatedModal('avatar-maker-modal');
 }
 

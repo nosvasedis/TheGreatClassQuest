@@ -20,6 +20,7 @@ import { getGuildById } from '../guilds.js';
 import { keptStarMarkup } from './keptStarArt.js';
 import { powerOfMoment } from '../campfireDay.mjs';
 import { powerIconHtml } from '../../ui/powerIcons.mjs';
+import { heroFaceAttr } from '../../ui/core/heroFace.mjs';
 
 const MOODS = [['flame', '🔥', 'We shone', 1.2], ['candle', '🕯️', 'Still growing', 0.8], ['moon', '🌙', 'A quiet day', 0.5]];
 // The circle asks each child one question: "Did you keep your promise today?" Only 🔥 lights an ember.
@@ -226,7 +227,7 @@ export function openCampfireScene({ session, students = [], oaths = [], oathFact
     }
     const heading = (text, body = '') => '<h2>' + esc(text) + '</h2>' + (body ? '<p class="cf-subtitle">' + esc(body) + '</p>' : '');
     const goldButton = (label, icon = 'fa-arrow-right') => '<span>' + label + '</span><i class="fas ' + icon + '" aria-hidden="true"></i>';
-    const avatar = student => student?.avatar ? '<img src="' + esc(student.avatar) + '" alt="" loading="lazy">' : '<span>' + esc((student?.name || '✦').charAt(0).toUpperCase()) + '</span>';
+    const avatar = student => student?.avatar ? '<img src="' + esc(student.avatar) + '" alt="" loading="lazy">' : '<span' + heroFaceAttr(student?.id) + '>' + esc((student?.name || '✦').charAt(0).toUpperCase()) + '</span>';
     function coalPoint() {
         const r = hearth.getBoundingClientRect();
         return { x: r.left + r.width / 2, y: r.top + r.height * (FIRE_BASE / FIRE_H) - 10 };

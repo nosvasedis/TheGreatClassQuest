@@ -8,7 +8,8 @@ import '../../styles/desk.css';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import * as constants from '../../constants.js';
-import { showAnimatedModal } from './base.js';
+import { showAnimatedModal, hideModal } from './base.js';
+import { closeOnEscape } from '../deskKeys.mjs';
 import { paintClassLogo } from '../classLogoRender.js';
 import {
     WEEKDAYS,
@@ -248,5 +249,6 @@ export function openEditClassModal(classId) {
     const title = $('edit-class-title');
     if (title) title.textContent = original.name ? `Edit ${original.name}` : 'Edit class';
     refresh();
+    closeOnEscape('edit-class-modal', { close: hideModal, hasWork: () => $('edit-class-form')?.classList.contains('is-dirty') });
     showAnimatedModal('edit-class-modal');
 }

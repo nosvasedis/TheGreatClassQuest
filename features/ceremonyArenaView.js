@@ -3,6 +3,7 @@
 // ceremony (features/ceremony.js) and the guidebook capture stage both build
 // their screens from these functions.
 
+import { heroFaceAttr } from '../ui/core/heroFace.mjs';
 import { rankForLevel } from './questRanksCore.mjs';
 import { rankCrestSvg } from './questRankCrest.mjs';
 import { ceremonyMonthTheme, ceremonyDriftHtml, ceremonyHorizonHtml, ceremonyLightsHtml } from './ceremonyMonthTheme.js';
@@ -413,7 +414,7 @@ export function arenaBoonRibbonHtml(teacherBoon) {
 function avatarHtml(entry, className) {
     return entry.avatar
         ? `<img src="${esc(entry.avatar)}" class="${className}" alt="" loading="eager" decoding="async">`
-        : `<span class="${className} ${className}--initial">${esc(String(entry.name || '?').charAt(0))}</span>`;
+        : `<span${heroFaceAttr(entry.id)} class="${className} ${className}--initial">${esc(String(entry.name || '?').charAt(0))}</span>`;
 }
 
 /**

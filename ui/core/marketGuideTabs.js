@@ -1,4 +1,4 @@
-// ui/core/marketGuideTabs.js — the three bookmarks of "How treasures work" (Charms, Hoard,
+// ui/core/marketGuideTabs.js — the bookmarks of "How treasures work" (Charm sets,
 // Fair stall). DOM only, so the guidebook capture and the Market share it.
 
 export function selectMarketGuideTab(root, id, { focus = false } = {}) {

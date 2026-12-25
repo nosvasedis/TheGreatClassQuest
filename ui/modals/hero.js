@@ -5,6 +5,7 @@ import * as state from '../../state.js';
 import { showAnimatedModal, hideModal } from './base.js';
 
 import { canUseFeature } from '../../utils/subscription.js';
+import { heroFaceAttr } from '../core/heroFace.mjs';
 
 // --- NEW: HERO'S CHRONICLE MODAL ---
 
@@ -44,7 +45,7 @@ function openHeroChronicleModalContent(studentId, student) {
     if (student.avatar) {
         avatarContainer.innerHTML = `<img src="${student.avatar}" alt="${student.name}">`;
     } else {
-        avatarContainer.innerHTML = `<span class="hc-medallion__initial font-title">${student.name.charAt(0)}</span>`;
+        avatarContainer.innerHTML = `<span${heroFaceAttr(student.id)} class="hc-medallion__initial font-title">${student.name.charAt(0)}</span>`;
     }
 
     bindChronicleCategoryChips();

@@ -56,15 +56,16 @@ On a phone the tools sit as two-column tiles.
 
 ### Weekly report (Elite)
 
-**Weekly report** on a class card (or **Report** on Home) opens **The Week's Scroll** for one Monday–Sunday week. Early in the week, when nothing is logged yet, it opens on last week. The arrows (or ← / →) step back up to three weeks.
+**Weekly report** on a class card (or **Report** on Home) opens the report for one Monday–Sunday week. Early in the week, when nothing is logged yet, it opens on last week. The arrows (or ← / →) step back up to three weeks.
 
-- **The week in numbers** — stars earned (with the change against the week before), lessons, heroes recognised (for example 11/13), attendance, and the trial average.
-- **Quick observations** — growth, the virtue that led, a quiet virtue, heroes not yet recognised, and heroes who missed two or more lessons.
-- **Stars through the week** (bars per day, lesson days dotted, the best day in gold) and the **Virtue compass** (Teamwork, Creativity, Respect, Focus, each against the week before). Boons, quests and bonuses are counted in the total but not as a virtue.
+- **The week in numbers** — stars earned, lessons, heroes who got a star (for example 11/13), attendance, and the trial average.
+- **Quick observations** — growth, the virtue that led, a quiet virtue, heroes with no star yet (or none for two weeks), a lesson in the timetable with nothing logged, and heroes who missed two or more lessons.
+- **Stars through the week** (a balloon for each day, higher for more stars, the best day in gold) and **The four virtues** (Teamwork, Creativity, Respect, Focus, each against the week before). Boons, quests and bonuses are counted in the total but not as a virtue.
 - **Shining this week** — the three heroes with the most stars, plus that week's Heroes of the Day.
 - **Waiting to be noticed** — heroes who came but earned no star yet: a prompt for specific praise next lesson.
 - **Scholar's desk** — each trial that week with the class average and the best score.
-- **The Oracle's reading** — a short story of the week, wins, things to watch, a **Mini-Quest** for next week (goal, how to win, reward) and a **note for families** with its own Copy button. **Write a new reading** asks again. If the Oracle is resting, the numbers are still complete.
+- **The Oracle's reading** — a short story of the week, wins, things to watch, a **Mini-Quest** for next week (goal, how to win, reward) and a **note for families** with its own Copy button. **Write a new reading** asks again. If the note names a child, the report warns you before you copy it. If the Oracle is resting, the numbers are still complete.
+- **Fair comparisons** — while a week is still running it is compared with the same days of the week before, not with the whole of it. When the week before is too old to be loaded, no comparison is shown.
 - **Copy text** puts the whole report on the clipboard; **Save PDF** saves an A4 copy.
 
 For Pre-Junior classes the report leaves out per-hero star counts and trial averages.

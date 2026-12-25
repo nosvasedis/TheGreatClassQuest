@@ -1,4 +1,7 @@
 // ui/modals/heroDuels.js — Hero Duels (Home › Class Actions): every hero on the projector on their own.
+// The game flies in the sky: every duellist stands on an isle of their own, and every point lifts it
+// towards the golden line. The class waits on its cloud and cheers. Where things stand:
+// features/heroDuelsSky.mjs; the pictures: heroDuelsArt.mjs; the look: styles/hero_duels.css.
 // The teacher picks 2 to 6 heroes (or lets the arena pick the ones who have waited longest), they
 // duel while the teacher gives points, one is crowned, and the next duellists are picked at once.
 // Optional big teams (today's Team Maker teams, or new ones made here): every finished duel banks its
@@ -9,7 +12,6 @@
 import '../../styles/class_tools.css';
 import '../../styles/hero_duels.css';
 import * as utils from '../../utils.js';
-import { playSound } from '../../audio.js';
 import { playDuelSfx, setDuelMusic, stopDuelMusic, warmDuelAudio } from '../../features/heroDuelsAudio.js';
 import { makeTeams, teamsForDay, teamBanner, TEAM_MODES, MAX_TEAMS } from '../../features/teamMakerCore.mjs';
 import {
@@ -22,13 +24,13 @@ import { esc, classById, classRoster, selectedToolClassId, followSelectedClass, 
 import { morphInto } from '../../features/questRemote/wandMorph.mjs';
 import { openTeamLookEditor, TEAM_LOOKS_EVENT } from './teamLookEditor.js';
 import { teamIconHtml } from '../teamIcons.mjs';
-import { arenaWorldHtml, CREST_SVG, VS_SVG, CROWN_SVG, LAUREL_SVG, TROPHY_SVG, SLOT_SVG, shieldSvg, fireworkHtml } from './heroDuelsArt.mjs';
+import { skyHtml, nearCloudsHtml, cloudImg, isleImg, artImg, sign, skyPictures, CROWN_HTML } from './heroDuelsArt.mjs';
+import { isleSpots, riseOf, starSpot, classCloud, packHeroes, fleetSpots, crowdSpots } from '../../features/heroDuelsSky.mjs';
 
 const ROOT_ID = 'hero-duels';
 const STORE_KEY = 'gcq.heroDuels.v1';
 const PREF_KEY = 'gcq.heroDuels.prefs';
 const UNDO_KEEP = 40;
-const SOURCE_ICONS = { today: 'fa-calendar-check', guild: 'fa-shield-halved', stars: 'fa-scale-balanced', random: 'fa-dice' };
 
 let ui = null;
 let session = null;
@@ -121,6 +123,7 @@ function loadClass(classId) {
         view: game ? 'arena' : 'setup',
         picked: [],
         finale: false,
+        sheet: '',
         reward: { stars: 1, paid: new Set(), busy: false },
         lite: veryWeakMachine() || reducedMotion(),
         // The arena tune: on unless the teacher turned it off (weak laptops start quiet).
@@ -156,407 +159,367 @@ function commit(next, { undoable = true } = {}) {
 
 // ─── Markup ─────────────────────────────────────────────────────────────────────
 
-const coin = (value, attr = '', cls = '') => `<b class="hd-coin${cls ? ` ${cls}` : ''}" ${attr}>${value}</b>`;
-/** A banner ribbon with two notched tails (titles, the winner's name). `text` is already escaped. */
-const ribbon = (text, { cls = '', color = null } = {}) => `<h2 class="hd-ribbon${cls ? ` ${cls}` : ''}"${color ? ` style="--rb:${color.primary};--rbd:${color.deep}"` : ''}>
-    <span class="hd-ribbon__tail hd-ribbon__tail--l" aria-hidden="true"><i></i></span><span class="hd-ribbon__tail hd-ribbon__tail--r" aria-hidden="true"><i></i></span>
-    <span class="hd-ribbon__text">${text}</span></h2>`;
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const colours = (b) => `--c:${b.primary};--cd:${b.deep};--cs:${b.soft}`;
+const className = () => { const cls = classById(ui.classId); return `${cls?.name || ''}`.trim(); };
+/** Heroes in name order, so the teacher finds a child at a glance. */
+const byName = (ids) => [...ids].sort((a, b) => hero(a).name.localeCompare(hero(b).name));
+/** The colour a duellist flies: the team's, or (on their own) one of their own for the duel. */
+const lookOf = (id, i) => teamLook(teamOf(id)) || banner(i);
 
-function headHtml() {
-    const cls = classById(ui.classId);
+function button({ attr, label, icon = '', tone = 'cloud', size = '', cls = '', off = false, title = '', aria = '' }) {
+    return `<button type="button" class="hd-btn hd-btn--${tone}${size ? ` hd-btn--${size}` : ''}${label ? '' : ' hd-btn--orb'}${cls ? ` ${cls}` : ''}" ${attr}${off ? ' disabled' : ''}${title ? ` title="${esc(title)}"` : ''}${aria ? ` aria-label="${esc(aria)}"` : ''}>${icon ? sign(icon) : ''}${label ? `<span>${label}</span>` : ''}</button>`;
+}
+
+function headHtml(view) {
     const g = ui.game;
-    const arena = ui.view === 'arena' && g;
-    const duelNo = g ? (g.current ? g.current.n : g.duels.length + 1) : 1;
+    const f = view === 'finale' ? duelsFinale(g, firstOf) : null;
+    const champs = f ? f.winningTeams.map((i) => banner(i)) : [];
+    const [over, title, note] = {
+        setup: () => ['Hero Duels', ui.game ? 'Change the rules' : 'Who flies today?', ''],
+        pick: () => [`Hero Duels · ${esc(className())}`, 'Who duels next?', lastDuelHtml()],
+        duel: () => [`Hero Duels · ${esc(className())}`, `Duel ${g.current.n}`, ruleTagsHtml()],
+        finale: () => [`${plural(f.duels, 'duel')} fought`, !champs.length ? 'Our champions!' : champs.length > 2 || (champs.length === 2 && champs[0].short.length + champs[1].short.length > 24) ? `${champs.length === 2 ? 'Two' : champs.length} teams share the win!` : champs.length > 1 ? `${champs.map((c) => esc(c.short)).join(' & ')} share the win!` : `The ${esc(champs[0].name)} win!`, crownsNoteHtml(f)]
+    }[view]();
     return `
-        <header class="hd-head">
-            <span class="hd-head__crest" aria-hidden="true">${CREST_SVG}</span>
-            <span class="hd-head__text">
-                <strong class="hd-title">Hero Duels</strong>
-                <span class="hd-head__class">${esc(cls?.logo || '📚')} ${esc(cls?.name || '')}</span>
-            </span>
-            ${arena ? `<span class="hd-medal" aria-live="polite" data-qw-key="medal-${duelNo}"><small>Duel</small><b>${duelNo}</b></span>` : ''}
+        <header class="hd-head" data-qw-key="head">
             <span class="hd-head__tools">
-                <button type="button" class="hd-btn hd-btn--paper hd-btn--sm hd-btn--icon${ui.music ? ' is-on' : ''}" data-hd-music aria-pressed="${ui.music}" title="${ui.music ? 'Turn the arena music off' : 'Turn the arena music on'}" aria-label="Arena music"><i class="fas ${ui.music ? 'fa-music' : 'fa-volume-xmark'}"></i></button>
-                ${arena ? `
-                <button type="button" class="hd-btn hd-btn--paper hd-btn--sm" data-hd-undo ${ui.undo.length ? '' : 'disabled'} title="Undo the last change"><i class="fas fa-rotate-left"></i><span>Undo</span></button>
-                <button type="button" class="hd-btn hd-btn--paper hd-btn--sm" data-hd-setup title="Players, teams and rules"><i class="fas fa-sliders"></i><span>Rules</span></button>
-                <button type="button" class="hd-btn hd-btn--gold hd-btn--sm" data-hd-finish ${g.duels.length ? '' : 'disabled'} title="End the game and crown the champions"><i class="fas fa-flag-checkered"></i><span>Finish</span></button>` : ''}
-                <button type="button" class="hd-btn hd-btn--close hd-btn--sm hd-btn--icon" data-hd-close aria-label="Close Hero Duels" title="Close (the game waits for you today)"><i class="fas fa-times"></i></button>
+                ${button({ attr: 'data-hd-close', icon: 'close', aria: 'Close Hero Duels', title: 'Close (the game waits for you today)', cls: 'hd-close' })}
+                ${button({ attr: `data-hd-music aria-pressed="${ui.music}"`, icon: ui.music ? 'music' : 'mute', aria: 'Music', title: ui.music ? 'Turn the music off' : 'Turn the music on' })}
+                ${view === 'duel' ? button({ attr: 'data-hd-cancel', icon: 'stop', label: 'Call it off', title: 'Stop this duel. Nobody keeps its points' }) : ''}
+            </span>
+            <div class="hd-title${view === 'finale' ? ' hd-title--grand' : ''}${title.length > 30 ? ' hd-title--long' : ''}" data-qw-key="title-${view}-${g?.current?.n || g?.duels.length || 0}"><small>${over}</small><h2>${title}</h2>${note}</div>
+            <span class="hd-head__tools">
+                ${view === 'pick' || view === 'duel' ? `
+                ${button({ attr: 'data-hd-undo', icon: 'undo', label: 'Undo', off: !ui.undo.length, title: 'Undo the last change' })}
+                ${button({ attr: 'data-hd-setup', icon: 'rules', label: 'Rules', title: 'Players, teams and rules' })}
+                ${button({ attr: 'data-hd-finish', icon: 'finish', label: 'Finish', tone: 'gold', off: !g.duels.length, title: 'End the game and meet the champions' })}` : ''}
             </span>
         </header>`;
 }
 
-function segHtml(attr, options, current, label) {
-    return `<div class="hd-seg" role="radiogroup" aria-label="${esc(label)}">${options.map((o) => {
-        const on = String(o.value) === String(current);
-        return `<button type="button" role="radio" aria-checked="${on}" class="hd-seg__opt${on ? ' is-on' : ''}" ${attr}="${esc(o.value)}" ${o.disabled ? 'disabled' : ''} ${o.hint ? `title="${esc(o.hint)}"` : ''}>${o.icon ? `<i class="fas ${o.icon}" aria-hidden="true"></i>` : ''}<span>${esc(o.label)}</span></button>`;
-    }).join('')}</div>`;
-}
-
-const stepHtml = (n) => `<span class="hd-step" style="--c:#fbbf24;--cd:#d97706">${shieldSvg()}<b>${n}</b></span>`;
-
-function setupHtml() {
-    const s = ui.setup;
-    const heroes = setupHeroes();
-    const away = ui.roster.filter((h) => h.away).length;
-    const resuming = Boolean(ui.game);
-    const teamOpts = [{ value: 0, label: 'On their own' }].concat([2, 3, 4, 5, 6].map((n) => ({ value: n, label: `${n} teams`, disabled: heroes.length < n * 1 })));
-    const sourceOpts = [
-        ...(ui.today ? [{ value: 'today', label: "Today's teams", icon: SOURCE_ICONS.today, hint: 'The teams Team Maker saved today' }] : []),
-        ...TEAM_MODES.map((m) => ({ value: m.key, label: m.label, icon: SOURCE_ICONS[m.key], hint: m.hint }))
-    ];
-    const r = s.rules;
-    return `
-    <div class="hd-setup">
-        <div class="hd-setup__title">${ribbon(resuming ? 'Change the rules' : 'Prepare the tournament!')}</div>
-        <section class="hd-card">
-            <h3>${stepHtml(1)} Who plays <small>${heroes.length} ${heroes.length === 1 ? 'hero' : 'heroes'}${away ? ` · ${away} away today` : ''}</small></h3>
-            <p class="hd-hint">Tap a hero to leave them out or bring them back.${resuming ? ' Heroes added now join with 0 points.' : ''}</p>
-            <div class="hd-chips">${ui.roster.map((h) => {
-                const on = s.here.has(h.id);
-                return `<button type="button" class="hd-chip${on ? ' is-on' : ''}" data-hd-here="${esc(h.id)}" aria-pressed="${on}">${faceHtml(h, 'ct-face ct-face--sm')}<span>${esc(h.first)}</span>${h.away ? '<i class="fas fa-moon" title="Away today" aria-hidden="true"></i>' : ''}</button>`;
-            }).join('')}</div>
-        </section>
-        <section class="hd-card">
-            <h3>${stepHtml(2)} Big teams <small>${s.teamCount ? 'duels bank team points' : 'each hero for themselves'}</small></h3>
-            ${segHtml('data-hd-teams', teamOpts, s.teamCount, 'Big teams')}
-            ${s.teamCount ? `
-            <div class="hd-row">${segHtml('data-hd-source', sourceOpts, s.source, 'How to make the teams')}
-                ${s.source === 'today' ? '' : '<button type="button" class="hd-btn hd-btn--sky hd-btn--sm" data-hd-shuffle><i class="fas fa-shuffle"></i> Shuffle</button>'}</div>
-            <p class="hd-hint">Tap a hero to move them to the next team.${resuming ? ' A hero who moves takes their points along.' : ''}</p>
-            <div class="hd-teamprev">${(s.teams || []).map((ids, i) => {
-                const b = banner(i);
-                return `<div class="hd-teamprev__team" style="--c:${b.primary};--cd:${b.deep};--cs:${b.soft}">
-                    <header><span class="hd-teamprev__crest">${shieldSvg()}<span>${teamIconHtml(b.emoji)}</span></span><span class="hd-teamprev__name">${esc(b.name)}</span> <button type="button" class="hd-rename" data-hd-rename="${i}" title="Rename the ${esc(b.short)} or change the icon" aria-label="Rename this team"><i class="fas fa-pen"></i></button><b>${ids.length}</b></header>
-                    <div>${ids.map((id) => `<button type="button" class="hd-chip is-on" data-hd-move="${esc(id)}">${faceHtml(hero(id), 'ct-face ct-face--sm')}<span>${esc(firstOf(id))}</span></button>`).join('')}</div>
-                </div>`;
-            }).join('')}</div>` : ''}
-        </section>
-        <section class="hd-card">
-            <h3>${stepHtml(3)} Duel rules</h3>
-            <div class="hd-rules">
-                <div class="hd-rule"><span class="hd-rule__label"><i class="fas fa-user-group"></i> Heroes per duel <small>for “Pick for me”</small></span>
-                    ${segHtml('data-hd-size', [2, 3, 4, 5, 6].map((n) => ({ value: n, label: String(n) })), r.size, 'Heroes per duel')}</div>
-                <div class="hd-rule"><span class="hd-rule__label"><i class="fas fa-crown"></i> Winner's bonus</span>
-                    ${segHtml('data-hd-bonus', WIN_BONUSES.map((n) => ({ value: n, label: n ? `+${n}` : 'None' })), r.winBonus, "Winner's bonus")}</div>
-                <div class="hd-rule"><span class="hd-rule__label"><i class="fas fa-flag-checkered"></i> A duel ends</span>
-                    ${segHtml('data-hd-target', DUEL_TARGETS.map((n) => ({ value: n, label: n ? `First to ${n}` : 'When I crown' })), r.target, 'When a duel ends')}</div>
-                <div class="hd-rule"><span class="hd-rule__label"><i class="fas fa-coins"></i> Points banked</span>
-                    ${segHtml('data-hd-bank', BANK_MODES.map((m) => ({ value: m.key, label: m.label, hint: m.hint })), r.bank, 'Points banked')}</div>
-            </div>
-        </section>
-    </div>
-    <footer class="hd-setup__foot">
-        ${resuming ? '<button type="button" class="hd-btn hd-btn--paper" data-hd-fresh><i class="fas fa-rotate"></i> Start a new game</button>' : ''}
-        <button type="button" class="hd-btn hd-btn--green hd-btn--lg hd-go" data-hd-open ${heroes.length >= MIN_DUEL ? '' : 'disabled'}><i class="fas fa-bolt"></i> ${resuming ? 'Back to the arena' : 'Open the arena!'}</button>
-    </footer>`;
-}
-
-function teamBarHtml() {
-    const rows = teamTotals(ui.game);
-    if (!rows.length) return '';
-    const top = Math.max(1, ...rows.map((r) => r.points));
-    return `<div class="hd-teams" style="--n:${rows.length}">${rows.map((r) => {
-        const b = banner(r.index);
-        const lead = r.place === 1 && r.points > 0;
-        return `<div class="hd-team${lead ? ' is-lead' : ''}" data-hd-team="${r.index}" data-qw-key="t-${r.index}" style="--c:${b.primary};--cd:${b.deep};--cs:${b.soft};--fill:${(r.points / top).toFixed(3)}">
-            <span class="hd-team__crest" aria-hidden="true">${shieldSvg()}<span class="hd-team__emoji">${teamIconHtml(b.emoji)}</span><span class="hd-team__crown">${CROWN_SVG}</span></span>
-            <span class="hd-team__body">
-                <span class="hd-team__top"><span class="hd-team__name">${esc(b.name)}</span>${lead ? '<span class="hd-sr">is in front</span>' : ''}
-                <button type="button" class="hd-rename" data-hd-rename="${r.index}" title="Rename the ${esc(b.short)} or change the icon" aria-label="Rename this team"><i class="fas fa-pen"></i></button></span>
-                <span class="hd-team__track" aria-hidden="true"><span class="hd-team__fill"></span><span class="hd-team__shine"></span></span>
-            </span>
-            ${coin(r.points, 'data-hd-team-pts', 'hd-team__pts')}
-        </div>`;
-    }).join('')}</div>`;
-}
-
-function heroCardHtml(id, { compact = false } = {}) {
-    const g = ui.game;
-    const h = hero(id);
-    const ti = teamOf(id);
-    const b = teamLook(ti);
-    const picked = ui.picked.includes(id);
-    const inDuel = g.current?.ids.includes(id);
-    const lastDuel = g.duels.at(-1);
-    const crowned = lastDuel?.winners.includes(id);
-    const wins = g.wins[id] || 0;
-    const played = g.played[id] || 0;
-    const cls = ['hd-hero', picked && 'is-picked', inDuel && 'is-in', !played && 'is-new', crowned && 'is-crowned'].filter(Boolean).join(' ');
-    const style = b ? `--c:${b.primary};--cd:${b.deep};--cs:${b.soft}` : '';
-    if (compact) {
-        return `<button type="button" class="${cls} hd-hero--mini" data-hd-hero="${esc(id)}" data-qw-key="h-${esc(id)}" style="${style}" title="${esc(h.name)}: ${g.points[id] || 0} points">
-            ${faceHtml(h, 'ct-face')}<b>${g.points[id] || 0}</b></button>`;
-    }
-    const pickNo = picked ? ui.picked.indexOf(id) + 1 : 0;
-    return `<button type="button" class="${cls}" data-hd-hero="${esc(id)}" data-qw-key="h-${esc(id)}" style="${style}" aria-pressed="${picked}" title="${esc(h.name)}">
-        <span class="hd-hero__band" aria-hidden="true"></span>
-        ${pickNo ? `<span class="hd-hero__pick" aria-hidden="true">${pickNo}</span>` : ''}
-        ${wins ? `<span class="hd-hero__crowns" title="${wins} ${wins === 1 ? 'crown' : 'crowns'}">${CROWN_SVG}${wins > 1 ? `<b>${wins}</b>` : ''}</span>` : ''}
-        <span class="hd-hero__face">${faceHtml(h, 'ct-face ct-face--lg')}</span>
-        <span class="hd-hero__name">${esc(h.first)}</span>
-        <span class="hd-hero__foot">
-            <b class="hd-hero__pts" data-hd-pts>${g.points[id] || 0}</b>
-            ${played ? `<span class="hd-hero__duels" aria-hidden="true">${'<i></i>'.repeat(Math.min(played, 5))}${played > 5 ? '<small>+</small>' : ''}</span>` : '<em class="hd-hero__new">New!</em>'}
-        </span>
-    </button>`;
-}
-
-/** Heroes in name order, so the teacher finds a child at a glance. */
-const byName = (ids) => [...ids].sort((a, b) => hero(a).name.localeCompare(hero(b).name));
-
-function rosterHtml({ compact = false } = {}) {
-    const g = ui.game;
-    if (g.teams) {
-        return `<div class="hd-roster hd-roster--teams${compact ? ' is-compact' : ''}" style="--n:${g.teams.length}">${g.teams.map((ids, i) => {
-            const b = banner(i);
-            return `<div class="hd-rostercol" data-qw-key="col-${i}" style="--c:${b.primary};--cd:${b.deep};--cs:${b.soft}">
-                ${compact ? '' : `<header class="hd-rostercol__head"><span aria-hidden="true">${teamIconHtml(b.emoji)}</span> ${esc(b.short)}</header>`}
-                <div class="hd-rostergrid">${byName(ids).map((id) => heroCardHtml(id, { compact })).join('')}</div>
-            </div>`;
-        }).join('')}</div>`;
-    }
-    return `<div class="hd-roster${compact ? ' is-compact' : ''}"><div class="hd-rostergrid">${byName(g.heroes).map((id) => heroCardHtml(id, { compact })).join('')}</div></div>`;
+/** Under "Duel 3": the rules, or, while two or more lead together, the button that shares the crown. */
+function ruleTagsHtml() {
+    if (duelLeaders(ui.game.current).length > 1) return `<div class="hd-tie">${button({ attr: 'data-hd-crown-tie', icon: 'crown', label: 'A tie! Share the crown', tone: 'gold' })}</div>`;
+    const r = ui.game.rules;
+    const tags = [r.target ? `First to ${r.target}` : 'You crown the winner', r.winBonus ? `Winner +${r.winBonus}` : '', r.bank === 'winner' ? 'Winner takes all' : ''].filter(Boolean);
+    return `<p class="hd-note">${tags.join('<i></i>')}</p>`;
 }
 
 function lastDuelHtml() {
     const d = ui.game.duels.at(-1);
-    if (!d) return '';
-    const names = d.winners.map(firstOf).join(' & ');
-    const bank = {};
-    if (ui.game.teams) d.ids.forEach((id) => { const ti = teamOf(id); if (ti >= 0 && d.gains[id]) bank[ti] = (bank[ti] || 0) + d.gains[id]; });
-    const chips = Object.entries(bank).map(([ti, pts]) => { const b = banner(Number(ti)); return `<span class="hd-bank" style="--c:${b.primary}">${teamIconHtml(b.emoji)} +${pts}</span>`; }).join('');
-    const said = `Duel ${d.n}: ${names} ${d.winners.length > 1 ? 'share the crown' : 'took the crown'}`;
-    return `<p class="hd-lastduel" data-qw-key="last-${d.n}" title="${esc(said)}" aria-label="${esc(said)}"><span class="hd-lastduel__crown" aria-hidden="true">${CROWN_SVG}</span><span>Duel ${d.n}:</span><b>${esc(names)}</b>${chips}</p>`;
+    if (!d) {
+        const waiting = waitingHeroes(ui.game).length;
+        return `<p class="hd-note">${waiting ? `${plural(waiting, 'hero', 'heroes')} waiting to fly` : 'Tap the heroes on the cloud'}</p>`;
+    }
+    const waiting = waitingHeroes(ui.game).length;
+    return `<p class="hd-note">${CROWN_HTML}<b>${esc(d.winners.map(firstOf).join(' & '))}</b> won duel ${d.n}${waiting ? `<i></i>${waiting} still to fly` : ''}</p>`;
 }
 
-function trayHtml() {
+const crownsNoteHtml = (f) => (f.crowns.length && f.crowns.length <= 3 ? `<p class="hd-note">${CROWN_HTML}Most crowns: <b>${esc(f.crowns.map(firstOf).join(', '))}</b> (${f.mostCrowns})</p>` : '');
+
+/** The team boards at the sides of the sky: left, right, left… */
+function teamsHtml(view) {
+    const rows = teamTotals(ui.game);
+    if (!rows.length) return '';
+    const top = Math.max(1, ...rows.map((r) => r.points));
+    const board = (r) => {
+        const b = banner(r.index);
+        const lead = r.place === 1 && r.points > 0;
+        return `<div class="hd-team${lead ? ' is-lead' : ''}" data-hd-team="${r.index}" data-qw-key="t-${r.index}" style="${colours(b)};--fill:${(r.points / top).toFixed(3)}">
+            <span class="hd-team__crown" aria-hidden="true">${CROWN_HTML}</span>
+            <span class="hd-team__icon" aria-hidden="true">${teamIconHtml(b.emoji)}</span>
+            <b class="hd-team__pts" data-hd-team-pts>${r.points}</b>
+            <span class="hd-team__name${b.short.length > 10 ? ' is-long' : ''}">${esc(b.short)}</span>
+            ${view === 'finale' ? `<span class="hd-team__place">${r.place}</span>` : `<button type="button" class="hd-rename" data-hd-rename="${r.index}" title="Rename the ${esc(b.short)} or change the icon" aria-label="Rename the ${esc(b.short)}">${sign('pen')}</button>`}
+            <span class="hd-team__track" aria-hidden="true"><i></i></span>
+        </div>`;
+    };
+    return `<div class="hd-teams" data-qw-key="teams">${[0, 1].map((side) => `<div class="hd-teams__side">${rows.filter((r) => r.index % 2 === side).map(board).join('')}</div>`).join('')}</div>`;
+}
+
+// ── Setup ──
+
+function segHtml(attr, options, current, label) {
+    return `<span class="hd-seg" role="radiogroup" aria-label="${esc(label)}">${options.map((o) => {
+        const on = String(o.value) === String(current);
+        return `<button type="button" role="radio" aria-checked="${on}" class="hd-seg__opt${on ? ' is-on' : ''}" ${attr}="${esc(String(o.value))}"${o.disabled ? ' disabled' : ''}${o.hint ? ` title="${esc(o.hint)}"` : ''}>${esc(o.label)}</button>`;
+    }).join('')}</span>`;
+}
+
+const miniHtml = (h, attr, { off = false, title = '' } = {}) => `<button type="button" class="hd-mini${off ? ' is-off' : ''}" ${attr} data-qw-key="m-${esc(h.id)}" title="${esc(title || h.name)}">${faceHtml(h)}<span>${esc(h.first)}</span></button>`;
+
+/** The clouds the heroes stand on, row by row (the middle of the last row stands on the isle itself). */
+function raftCloudsHtml(rows, cols, seed) {
+    const n = Math.max(1, Math.round(cols / 3.4));
+    return Array.from({ length: rows * n }, (_, k) => cloudImg(k + seed, 'hd-raft__cloud', `--row:${Math.floor(k / n)};--at:${((k % n) + 0.5) / n - 0.5};--span:${(cols / n).toFixed(2)}`)).join('');
+}
+
+/** The class on its isles before the game: one isle for each big team, or one for everybody. */
+function fleetHtml() {
+    const s = ui.setup;
+    const groups = s.teamCount && s.teams ? s.teams : null;
+    const spots = fleetSpots(groups ? groups.length : 1);
+    return `<div class="hd-fleet" data-qw-key="fleet-${groups ? groups.length : 0}">${(groups || [null]).map((ids, i) => {
+        const b = groups ? banner(i) : null;
+        const list = ids ? byName(ids).map(hero) : ui.roster;
+        const { rows, cell } = packHeroes(list.length, spots[i].crew);
+        const minis = list.map((h) => (ids
+            ? miniHtml(h, `data-hd-move="${esc(h.id)}"`, { title: `Move ${h.first} to the next team` })
+            : miniHtml(h, `data-hd-here="${esc(h.id)}" aria-pressed="${s.here.has(h.id)}"`, { off: !s.here.has(h.id), title: s.here.has(h.id) ? `Leave ${h.first} out` : `Bring ${h.first} back` })));
+        return `<section class="hd-raft" data-qw-key="raft-${i}" style="--x:${spots[i].x};--w:${spots[i].wide};--cell:${cell};--cols:${Math.ceil(list.length / rows)};--i:${i};${b ? colours(b) : ''}">
+            <div class="hd-raft__bob">
+                ${raftCloudsHtml(rows, Math.ceil(list.length / rows), i)}
+                ${isleImg(b?.key || 'pearl', 'hd-raft__isle')}
+                <div class="hd-raft__crew">${minis.join('')}</div>
+                ${b ? `<div class="hd-raft__name"><span aria-hidden="true">${teamIconHtml(b.emoji)}</span><b>${esc(groups.length > 4 ? b.short : b.name)}</b><small>${ids.length}</small><button type="button" class="hd-rename" data-hd-rename="${i}" title="Rename the ${esc(b.short)} or change the icon" aria-label="Rename the ${esc(b.short)}">${sign('pen')}</button></div>` : ''}
+            </div>
+        </section>`;
+    }).join('')}</div>`;
+}
+
+function sheetHtml(name, title, body) {
+    const open = ui.sheet === name;
+    return `<div class="hd-sheet${open ? ' is-open' : ''}" data-hd-sheetof="${name}" data-qw-key="sheet-${name}" ${open ? 'role="dialog" aria-modal="true"' : 'aria-hidden="true"'} aria-label="${esc(title)}">
+        <div class="hd-sheet__veil" data-hd-sheet=""></div>
+        <div class="hd-sheet__card"><header><h3>${title}</h3>${button({ attr: 'data-hd-sheet=""', icon: 'close', aria: 'Close' })}</header>${body}</div>
+    </div>`;
+}
+
+function setupHtml() {
+    const s = ui.setup;
+    const r = s.rules;
+    const heroes = setupHeroes();
+    const resuming = Boolean(ui.game);
+    const teamOpts = [{ value: 0, label: 'None' }].concat([2, 3, 4, 5, 6].map((n) => ({ value: n, label: String(n), disabled: heroes.length < n })));
+    const sourceOpts = [
+        ...(ui.today ? [{ value: 'today', label: "Today's teams", hint: 'The teams Team Maker saved today' }] : []),
+        ...TEAM_MODES.map((m) => ({ value: m.key, label: m.label, hint: m.hint }))
+    ];
+    const dial = (label, seg) => `<div class="hd-dial"><span>${label}</span>${seg}</div>`;
+    const row = (label, hint, seg) => `<div class="hd-rule"><span><b>${label}</b><small>${hint}</small></span>${seg}</div>`;
+    return `
+        ${fleetHtml()}
+        <div class="hd-dock" data-qw-key="dock">
+            <p class="hd-hint">${s.teamCount ? 'Tap a hero to move them to the next team' : 'Tap a hero to leave them out'}</p>
+            <div class="hd-dials">
+                ${dial('Heroes in a duel', segHtml('data-hd-size', [2, 3, 4, 5, 6].map((n) => ({ value: n, label: String(n) })), r.size, 'Heroes in a duel'))}
+                ${dial('Big teams', segHtml('data-hd-teams', teamOpts, s.teamCount, 'Big teams'))}
+                ${dial('First to', segHtml('data-hd-target', DUEL_TARGETS.filter(Boolean).map((n) => ({ value: n, label: String(n) })).concat({ value: 0, label: 'I decide', hint: 'You crown the winner when you like' }), r.target, 'When a duel ends'))}
+            </div>
+            <div class="hd-dock__foot">
+                <span>
+                    ${button({ attr: 'data-hd-sheet="who"', icon: 'heroes', label: `${heroes.length} of ${ui.roster.length} here` })}
+                    ${resuming ? button({ attr: 'data-hd-fresh', icon: 'again', label: 'New game', title: 'Forget this game and start again' }) : ''}
+                </span>
+                ${button({ attr: 'data-hd-open', icon: 'bolt', label: resuming ? 'Back to the duels' : 'Take off!', tone: 'sun', size: 'lg', cls: 'hd-go is-ready', off: heroes.length < MIN_DUEL })}
+                <span>
+                    ${s.teamCount && s.source !== 'today' ? button({ attr: 'data-hd-shuffle', icon: 'shuffle', label: 'Shuffle' }) : ''}
+                    ${button({ attr: 'data-hd-sheet="rules"', icon: 'rules', label: 'More rules' })}
+                </span>
+            </div>
+        </div>
+        ${sheetHtml('who', 'Who is here?', `<p class="hd-sheet__hint">Tap a hero to leave them out or bring them back.${resuming ? ' New heroes join with 0 points.' : ''}</p>
+            <div class="hd-sheet__who">${ui.roster.map((h) => miniHtml(h, `data-hd-here="${esc(h.id)}" aria-pressed="${s.here.has(h.id)}"`, { off: !s.here.has(h.id), title: h.away ? `${h.name}: away today` : h.name })).join('')}</div>`)}
+        ${sheetHtml('rules', 'More rules', `
+            ${row("Winner's bonus", 'Extra points for the crown', segHtml('data-hd-bonus', WIN_BONUSES.map((n) => ({ value: n, label: n ? `+${n}` : 'None' })), r.winBonus, "Winner's bonus"))}
+            ${row('Points to keep', 'What heroes take home from a duel', segHtml('data-hd-bank', BANK_MODES.map((m) => ({ value: m.key, label: m.label, hint: m.hint })), r.bank, 'Points to keep'))}
+            ${s.teamCount ? row('Make the teams', 'How the class is shared out', segHtml('data-hd-source', sourceOpts, s.source, 'How to make the teams')) : ''}`)}`;
+}
+
+// ── The isles (choosing and duelling use the same ones, so they fly from one to the other) ──
+
+function islesHtml(view) {
     const g = ui.game;
-    const slots = Math.max(MIN_DUEL, g.rules.size, ui.picked.length);
-    const out = [];
-    for (let i = 0; i < slots; i++) {
-        if (i) out.push(`<span class="hd-tray__vs" aria-hidden="true">VS</span>`);
-        const id = ui.picked[i];
-        if (id) {
-            const look = teamLook(teamOf(id)) || banner(i);
-            out.push(`<button type="button" class="hd-slot is-filled" data-hd-hero="${esc(id)}" data-qw-key="tr-${esc(id)}" style="--c:${look.primary};--cd:${look.deep}" title="Take ${esc(firstOf(id))} out">
-                ${faceHtml(hero(id), 'ct-face')}<span>${esc(firstOf(id))}</span></button>`);
-        } else {
-            out.push(`<span class="hd-slot" data-qw-key="slot-${i}">${SLOT_SVG}</span>`);
-        }
-    }
-    return out.join('');
+    const cur = g.current;
+    const ids = cur ? cur.ids : Array.from({ length: Math.max(MIN_DUEL, g.rules.size, ui.picked.length) }, (_, i) => ui.picked[i] || null);
+    const spots = isleSpots(ids.length, { boards: Boolean(g.teams) });
+    const leaders = cur ? duelLeaders(cur) : [];
+    const top = cur ? Math.max(0, ...ids.map((id) => cur.scores[id] || 0)) : 0;
+    const { target } = g.rules;
+    const near = cur && target && ids.some((id) => cur.scores[id] === target - 1);
+    return `
+        ${cur && target ? `<div class="hd-goal${near ? ' is-near' : ''}" data-qw-key="goal" style="--k:${spots[0].k}" aria-hidden="true"><i></i><span style="left:${starSpot(spots)}%">${artImg('star')}<b>${target}</b></span></div>` : ''}
+        <div class="hd-isles hd-isles--${view}" data-qw-key="isles" style="--n:${ids.length};--high:${cur ? 0 : classCloud(g.heroes.length).high}"${cur ? '' : ` aria-live="polite" aria-label="${ui.picked.length ? `${ui.picked.length} chosen` : `Tap ${MIN_DUEL} to ${MAX_DUEL} heroes`}"`}>${ids.map((id, i) => isleHtml(id, i, { spot: spots[i], cur, leaders, top, n: ids.length })).join('')}</div>`;
+}
+
+function isleHtml(id, i, { spot, cur, leaders, top, n }) {
+    const g = ui.game;
+    const look = id ? lookOf(id, i) : null;
+    const score = cur ? cur.scores[id] || 0 : 0;
+    const lead = leaders.includes(id);
+    const name = id ? esc(firstOf(id)) : '';
+    const cls = ['hd-isle', cur && 'hd-duellist', !id && 'is-empty', lead && 'is-lead', lead && leaders.length > 1 && 'is-tied'].filter(Boolean).join(' ');
+    const side = n === 1 ? 0 : i < n / 2 ? 1 : -1;
+    return `<article class="${cls}" data-qw-key="isle-${i}"${cur ? ` data-hd-duellist="${esc(id)}"` : ''} style="--i:${i};--x:${spot.x};--k:${spot.k};--f:${cur ? riseOf(score, { target: g.rules.target, top }) : 0};--side:${side};${look ? colours(look) : ''}">
+        <div class="hd-isle__move"><div class="hd-isle__lunge"><div class="hd-isle__bob">
+            <span class="hd-isle__beam" aria-hidden="true"></span>
+            <span class="hd-isle__puffs" aria-hidden="true">${cloudImg(0)}${cloudImg(1)}${cloudImg(3)}</span>
+            ${isleImg('pearl', 'hd-isle__pic')}
+            ${look ? isleImg(look.key, 'hd-isle__pic hd-isle__pic--silk').replace('<img ', `<img data-qw-key="silk-${look.key}" `) : ''}
+            ${id ? `<div class="hd-isle__hero" data-qw-key="on-${esc(id)}">
+                <span class="hd-isle__halo" aria-hidden="true"></span>
+                <button type="button" class="hd-isle__face" ${cur ? 'tabindex="-1" aria-hidden="true"' : `data-hd-hero="${esc(id)}" title="Take ${name} out"`}>${faceHtml(hero(id))}</button>
+                <strong class="hd-isle__name">${name}</strong>
+            </div>` : '<span class="hd-isle__seat" aria-hidden="true">?</span>'}
+            ${cur ? `<span class="hd-isle__crown" aria-hidden="true">${CROWN_HTML}</span><b class="hd-isle__score" data-hd-score aria-live="polite">${score}</b>` : ''}
+        </div></div></div>
+        ${cur ? padHtml(id, name, { lead, tied: lead && leaders.length > 1, two: n > 3 }) : ''}
+    </article>`;
+}
+
+function padHtml(id, name, { lead, tied, two }) {
+    const pt = (d) => `<button type="button" class="hd-pt${d < 0 ? ' hd-pt--less' : ''}" data-hd-pt="${d}" data-hd-who="${esc(id)}" aria-label="${d < 0 ? `Take a point from ${name}` : `Give ${name} ${plural(d, 'point')}`}">${d < 0 ? '−1' : `+${d}`}</button>`;
+    const crown = `<button type="button" class="hd-pt hd-pt--crown${lead && !tied ? ' is-ready' : ''}" data-hd-crown="${esc(id)}" title="Crown ${name} the winner" aria-label="Crown ${name} the winner">${CROWN_HTML}</button>`;
+    return `<div class="hd-pad${two ? ' hd-pad--two' : ''}">${two ? `<span>${pt(1)}${pt(2)}${pt(3)}</span><span>${pt(-1)}${crown}</span>` : `${pt(-1)}${pt(1)}${pt(2)}${pt(3)}${crown}`}</div>`;
+}
+
+/** Everyone who is not duelling, on the clouds behind the isles: they jump for their team. */
+function crowdHtml() {
+    const g = ui.game;
+    const out = (g.teams ? g.teams.flatMap((ids) => byName(ids)) : byName(g.heroes)).filter((id) => !g.current.ids.includes(id));
+    const { size, places } = crowdSpots(out.length, isleSpots(g.current.ids.length, { boards: Boolean(g.teams) }));
+    return `<div class="hd-crowd" data-qw-key="crowd" style="--face:calc(${size} * var(--u) * .92)" aria-hidden="true">${out.slice(0, places.length).map((id, i) => {
+        const b = teamLook(teamOf(id));
+        return `<span data-qw-key="c-${esc(id)}" data-team="${teamOf(id)}" style="--i:${(i * 7) % 11};--x:${places[i].x};--row:${places[i].row};${b ? colours(b) : ''}">${faceHtml(hero(id))}</span>`;
+    }).join('')}</div>`;
+}
+
+function duelHtml() {
+    return `
+        ${crowdHtml()}
+        ${islesHtml('duel')}`;
+}
+
+// ── Choosing ──
+
+function heroCardHtml(id) {
+    const g = ui.game;
+    const h = hero(id);
+    const b = teamLook(teamOf(id));
+    const picked = ui.picked.indexOf(id) + 1;
+    const wins = g.wins[id] || 0;
+    const played = g.played[id] || 0;
+    const points = g.points[id] || 0;
+    const cls = ['hd-hero', picked && 'is-picked', !played && 'is-new', g.duels.at(-1)?.winners.includes(id) && 'is-crowned'].filter(Boolean).join(' ');
+    const said = `${h.name}: ${played ? `${plural(points, 'point')}, ${plural(played, 'duel')}${wins ? `, ${plural(wins, 'crown')}` : ''}` : 'has not duelled yet'}`;
+    return `<button type="button" class="${cls}" data-hd-hero="${esc(id)}" data-qw-key="h-${esc(id)}" style="${b ? colours(b) : ''}" aria-pressed="${picked > 0}" title="${esc(said)}">
+        <span class="hd-hero__face">${faceHtml(h)}</span>
+        ${wins ? `<span class="hd-hero__crowns">${CROWN_HTML}${wins > 1 ? `<b>${wins}</b>` : ''}</span>` : ''}
+        ${picked ? `<b class="hd-hero__pick">${picked}</b>` : played ? `<b class="hd-hero__pts" data-hd-pts>${points}</b>` : '<em class="hd-hero__new">New</em>'}
+        <span class="hd-hero__name">${esc(h.first)}</span>
+    </button>`;
 }
 
 function pickHtml() {
     const g = ui.game;
-    const waiting = waitingHeroes(g).length;
-    const size = g.rules.size;
+    const size = classCloud(g.heroes.length);
     const ready = ui.picked.length >= MIN_DUEL;
+    const missing = Math.max(MIN_DUEL, g.rules.size) - ui.picked.length;
     return `
-    <section class="hd-pick">
-        <div class="hd-board">
-            <div class="hd-board__title">
-                <h2 class="hd-title hd-title--md">Who duels next?</h2>
-                ${lastDuelHtml() || `<p>${waiting ? `${waiting} ${waiting === 1 ? 'hero has' : 'heroes have'} not duelled yet` : 'Every hero has duelled. Keep going or finish!'}</p>`}
+        ${islesHtml('pick')}
+        <div class="hd-class" data-qw-key="class" style="--cols:${size.cols};--cell:${size.cell};--high:${size.high}">
+            <div class="hd-class__cloud" aria-hidden="true">${[[0, -9, 42], [1, 14, 42], [2, 42, 42], [3, 68, 42]].map(([c, left, width]) => cloudImg(c, '', `left:${left}%;width:${width}%`)).join('')}<i></i></div>
+            <div class="hd-class__bar">
+                ${button({ attr: 'data-hd-suggest', icon: 'dice', label: `Pick ${g.rules.size} for me`, title: `The heroes who have waited longest${g.teams ? ', one from each team' : ''}` })}
+                ${button({ attr: 'data-hd-start', icon: 'bolt', label: ready ? 'Start the duel!' : `Tap ${missing} ${ui.picked.length ? 'more' : plural(missing, 'hero', 'heroes').split(' ')[1]}`, tone: 'sun', size: 'lg', cls: `hd-go${ready ? ' is-ready' : ''}`, off: !ready })}
+                ${button({ attr: 'data-hd-clear', icon: 'clear', label: 'Clear', off: !ui.picked.length })}
             </div>
-            <div class="hd-tray" aria-live="polite" aria-label="${ui.picked.length ? `${ui.picked.length} picked` : `Tap ${MIN_DUEL} to ${MAX_DUEL} heroes`}">${trayHtml()}</div>
-            <div class="hd-board__actions">
-                <button type="button" class="hd-btn hd-btn--sky" data-hd-suggest title="The heroes who have waited longest${g.teams ? ', one from each team' : ''}"><i class="fas fa-dice"></i> Pick ${size} for me</button>
-                <button type="button" class="hd-btn hd-btn--paper hd-btn--sm" data-hd-clear ${ui.picked.length ? '' : 'disabled'}><i class="fas fa-eraser"></i> Clear</button>
-                <button type="button" class="hd-btn hd-btn--green hd-btn--lg hd-go${ready ? ' is-ready' : ''}" data-hd-start ${ready ? '' : 'disabled'}><i class="fas fa-bolt"></i> Start the duel!</button>
-            </div>
-        </div>
-    </section>
-    ${rosterHtml()}`;
+            <div class="hd-roster">${byName(g.heroes).map(heroCardHtml).join('')}</div>
+        </div>`;
 }
 
-function duellistHtml(id, i) {
-    const g = ui.game;
-    const cur = g.current;
-    const score = cur.scores[id] || 0;
-    const leaders = duelLeaders(cur);
-    const lead = leaders.includes(id);
-    const ti = teamOf(id);
-    const b = teamLook(ti);
-    // On their own, each duellist still gets a colour of their own for the duel.
-    const look = b || banner(i);
-    const target = g.rules.target;
-    return `
-        ${i ? `<span class="hd-vs" data-qw-key="vs-${i}" aria-hidden="true">${VS_SVG}</span>` : ''}
-        <article class="hd-duellist${lead ? ' is-lead' : ''}${lead && leaders.length > 1 ? ' is-tied' : ''}${b ? ' has-team' : ''}" data-hd-duellist="${esc(id)}" data-qw-key="f-${esc(id)}" style="--i:${i};--c:${look.primary};--cd:${look.deep};--cs:${look.soft}">
-            <span class="hd-duellist__crown" aria-hidden="true">${CROWN_SVG}</span>
-            <button type="button" class="hd-crownbtn" data-hd-crown="${esc(id)}" title="Crown ${esc(firstOf(id))} the winner" aria-label="Crown ${esc(firstOf(id))} the winner"><i class="fas fa-crown"></i></button>
-            ${b ? `<span class="hd-duellist__team"><span aria-hidden="true">${teamIconHtml(b.emoji)}</span> ${esc(b.short)}</span>` : ''}
-            <span class="hd-duellist__face"><span class="hd-duellist__aura" aria-hidden="true"></span>${faceHtml(hero(id), 'ct-face ct-face--xl')}</span>
-            <strong class="hd-duellist__name">${esc(firstOf(id))}</strong>
-            <span class="hd-duellist__coin"><b data-hd-score aria-live="polite">${score}</b></span>
-            ${target ? `<span class="hd-pips" aria-label="${score} of ${target}">${Array.from({ length: target }, (_, k) => `<i class="${k < score ? 'is-on' : ''}"></i>`).join('')}</span>` : ''}
-            <div class="hd-duellist__pad">
-                <button type="button" class="hd-pt hd-pt--minus" data-hd-pt="-1" data-hd-who="${esc(id)}" aria-label="Take a point from ${esc(firstOf(id))}">−1</button>
-                <button type="button" class="hd-pt" data-hd-pt="1" data-hd-who="${esc(id)}" aria-label="Give ${esc(firstOf(id))} 1 point">+1</button>
-                <button type="button" class="hd-pt" data-hd-pt="2" data-hd-who="${esc(id)}" aria-label="Give ${esc(firstOf(id))} 2 points">+2</button>
-                <button type="button" class="hd-pt" data-hd-pt="3" data-hd-who="${esc(id)}" aria-label="Give ${esc(firstOf(id))} 3 points">+3</button>
-            </div>
-        </article>`;
-}
-
-/** The power bar: each duellist's share of the duel's points, in their colour. */
-function powerHtml(cur) {
-    const scores = cur.ids.map((id) => Math.max(0, cur.scores[id] || 0));
-    const total = scores.reduce((a, b) => a + b, 0);
-    let start = 0;
-    return `<div class="hd-power" aria-hidden="true">${cur.ids.map((id, i) => {
-        const share = total ? scores[i] / total : 1 / cur.ids.length;
-        const look = teamLook(teamOf(id)) || banner(i);
-        const seg = `<i data-qw-key="pw-${esc(id)}" style="--c:${look.primary};--cd:${look.deep};--start:${start.toFixed(4)};--share:${share.toFixed(4)}"></i>${i ? `<b data-qw-key="pwb-${i}" style="--at:${start.toFixed(4)}"></b>` : ''}`;
-        start += share;
-        return seg;
-    }).join('')}<span class="hd-power__shine"></span></div>`;
-}
-
-function ringFootHtml() {
-    const cur = ui.game.current;
-    const leaders = duelLeaders(cur);
-    const g = ui.game;
-    let main;
-    if (leaders.length === 1) main = `<button type="button" class="hd-btn hd-btn--gold hd-btn--lg hd-crownall" data-hd-crown="${esc(leaders[0])}"><i class="fas fa-crown"></i> Crown ${esc(firstOf(leaders[0]))}</button>`;
-    else if (leaders.length > 1) main = `<span class="hd-ringfoot__tie"><i class="fas fa-scale-balanced"></i> A tie! Tap the <i class="fas fa-crown"></i> on the winner's card, or <button type="button" class="hd-btn hd-btn--gold hd-btn--sm" data-hd-crown-tie><i class="fas fa-crown"></i> share the crown</button></span>`;
-    else main = '<span class="hd-ringfoot__tie"><i class="fas fa-hourglass-half"></i> Give the first point…</span>';
-    const rules = [g.rules.target ? `First to ${g.rules.target}` : '', g.rules.winBonus ? `Winner +${g.rules.winBonus}` : '', g.rules.bank === 'winner' ? 'Winner takes all' : 'Every point counts'].filter(Boolean);
-    return `<footer class="hd-ringfoot">
-        <button type="button" class="hd-btn hd-btn--paper hd-btn--sm" data-hd-cancel title="Nobody banks anything"><i class="fas fa-ban"></i> Call it off</button>
-        ${main}
-        <span class="hd-ringfoot__rules">${rules.map((x) => `<span>${esc(x)}</span>`).join('')}</span>
-    </footer>`;
-}
-
-function ringHtml() {
-    const cur = ui.game.current;
-    return `
-    <section class="hd-ring" style="--n:${cur.ids.length}">
-        <div class="hd-ring__fighters">${cur.ids.map((id, i) => duellistHtml(id, i)).join('')}</div>
-        ${powerHtml(cur)}
-        ${ringFootHtml()}
-    </section>
-    ${rosterHtml({ compact: true })}`;
-}
-
-const MEDALS = ['', '#fcd34d', '#e2e8f0', '#f0a35e'];
+// ── The champions ──
 
 function finaleHtml() {
     const g = ui.game;
     const f = duelsFinale(g, firstOf);
-    const champs = f.winningTeams.map((i) => banner(i));
-    const top = Math.max(1, ...f.teams.map((t) => t.points));
     const r = ui.reward;
+    const champs = f.winningTeams.map((i) => banner(i));
     const groups = [
-        g.teams && f.winningTeams.length && { key: 'team', label: champs.length > 1 ? 'Winning teams' : `The ${champs[0]?.short || 'winners'}`, icon: 'fa-flag' },
-        f.podium.length && { key: 'podium', label: 'The podium', icon: 'fa-medal' },
-        { key: 'winners', label: 'Every crowned hero', icon: 'fa-crown' },
-        { key: 'all', label: 'Everyone', icon: 'fa-users' }
+        g.teams && f.winningTeams.length && { key: 'team', label: champs.length > 1 ? 'Winning teams' : (champs[0]?.short.length || 0) > 12 ? 'Winning team' : `The ${champs[0]?.short || 'winners'}`, icon: 'flag' },
+        f.podium.length && { key: 'podium', label: 'The podium', icon: 'podium' },
+        { key: 'winners', label: 'Every crowned hero', icon: 'crown' },
+        { key: 'all', label: 'Everyone', icon: 'heroes' }
     ].filter(Boolean);
-    const podiumOrder = [2, 1, 3].map((p) => f.podium.filter((x) => x.place === p)).filter((x) => x.length);
-    const title = champs.length
-        ? (champs.length > 1 ? `${champs.map((c) => esc(c.name)).join(' & ')} share the win!` : `The ${esc(champs[0].name)} win!`)
-        : 'The champions!';
-    const teamsHtml = champs.length ? `<div class="hd-finale__teams">${f.teams.map((t) => {
-        const b = banner(t.index);
-        return `<div class="hd-finale__team${t.place === 1 ? ' is-first' : ''}" style="--c:${b.primary};--cd:${b.deep};--fill:${(t.points / top).toFixed(3)};--i:${t.index}">
-            <span class="hd-medal-sm" style="--m:${MEDALS[t.place] || '#c4b5fd'}">${t.place}</span>
-            <span class="hd-finale__crest">${shieldSvg()}<span>${teamIconHtml(b.emoji)}</span></span>
-            <span class="hd-finale__tname">${esc(b.name)}</span>
-            <span class="hd-finale__bar"><i></i></span>${coin(t.points)}</div>`;
-    }).join('')}</div>` : '';
-    const podiumHtml = podiumOrder.length ? `<div class="hd-podium">${podiumOrder.map((list) => `
-        <div class="hd-podium__step hd-podium__step--${list[0].place}" style="--i:${list[0].place}">
-            <div class="hd-podium__heroes">${list.map((x) => `<span class="hd-podium__hero">${x.place === 1 ? `<span class="hd-podium__crown" aria-hidden="true">${CROWN_SVG}</span>` : ''}${faceHtml(hero(x.id), 'ct-face ct-face--lg')}<b>${esc(firstOf(x.id))}</b><small>${x.points} ${x.points === 1 ? 'pt' : 'pts'}</small></span>`).join('')}</div>
-            <span class="hd-podium__block">${list[0].place}</span>
-        </div>`).join('')}</div>` : '';
+    const steps = [2, 1, 3].map((p) => f.podium.filter((x) => x.place === p));
+    const step = (list, slot) => {
+        if (!list.length) return '';
+        const place = list[0].place;
+        const shown = list.slice(0, list.length > 4 ? 3 : 4);
+        const more = list.length - shown.length;
+        const look = g.teams ? teamLook(teamOf(list[0].id)) : null;
+        const all = list.map((x) => firstOf(x.id)).join(', ');
+        return `<section class="hd-stand hd-stand--${place}" style="--slot:${slot};--m:${shown.length + (more ? 1 : 0)};${look ? colours(look) : ''}" data-qw-key="stand-${place}" title="${esc(all)}">
+            <div class="hd-stand__bob">
+                ${isleImg(list.length === 1 && look ? look.key : 'pearl', 'hd-stand__isle')}
+                ${place === 1 ? `<span class="hd-stand__laurel" aria-hidden="true">${artImg('laurel')}</span>` : ''}
+                <div class="hd-stand__heroes">${shown.map((x) => `<span>${place === 1 ? CROWN_HTML : ''}${faceHtml(hero(x.id))}</span>`).join('')}${more ? `<em>+${more}</em>` : ''}</div>
+                <p><b>${esc(all)}</b></p>
+                <span class="hd-stand__medal"><b>${place}</b></span>
+                <small>${plural(list[0].points, 'point')}</small>
+            </div>
+        </section>`;
+    };
     return `
-    <div class="hd-finale" role="dialog" aria-modal="true" aria-label="The champions">
-        <div class="hd-finale__rays" aria-hidden="true"></div>
-        ${lite() ? '' : `<div class="hd-finale__fireworks" aria-hidden="true">${['#fcd34d', '#f472b6', '#38bdf8', '#4ade80', '#fb923c'].map((c, i) => fireworkHtml(i, c)).join('')}</div>`}
-        <div class="hd-finale__card">
-            <div class="hd-finale__top">
-                <span class="hd-finale__trophy" aria-hidden="true">${TROPHY_SVG}</span>
-                <div class="hd-finale__heading">
-                    <p class="hd-finale__kicker">Champions' Hall · ${f.duels} ${f.duels === 1 ? 'duel' : 'duels'} fought</p>
-                    ${champs.length ? `<span class="hd-finale__emoji" aria-hidden="true">${champs.map((c) => teamIconHtml(c.emoji)).join(' ')}</span>` : ''}
-                    ${ribbon(title, { cls: 'hd-ribbon--big', color: champs[0] || null })}
-                </div>
+        <div class="hd-podium" data-qw-key="podium">${f.podium.length ? steps.map(step).join('') : `<p class="hd-podium__none">${artImg('star')}Well flown, everyone!</p>`}</div>
+        <div class="hd-prize" data-qw-key="prize">
+            <div class="hd-prize__stars">
+                <span class="hd-prize__label"><b>Reward stars</b><small>If you like. Once for each hero</small></span>
+                <span class="hd-prize__pick" role="radiogroup" aria-label="Stars">${[1, 2, 3].map((n) => `<button type="button" role="radio" aria-checked="${r.stars === n}" class="${r.stars === n ? 'is-on' : ''}" data-hd-stars="${n}" aria-label="${plural(n, 'star')}">${artImg('star').repeat(n)}</button>`).join('')}</span>
+                <span class="hd-prize__who">${groups.map((x) => {
+                    const owed = rewardIds(g, x.key).filter((id) => !r.paid.has(id)).length;
+                    return button({ attr: `data-hd-pay="${x.key}"`, icon: x.icon, label: `${esc(x.label)} <small>${owed || '✓'}</small>`, off: !owed || r.busy });
+                }).join('')}</span>
             </div>
-            <div class="hd-finale__body${champs.length && podiumHtml ? ' is-split' : ''}">
-                ${teamsHtml}
-                ${podiumHtml}
+            <div class="hd-prize__foot">
+                ${button({ attr: 'data-hd-back', icon: 'back', label: 'Back to the duels' })}
+                ${button({ attr: 'data-hd-close', icon: 'done', label: 'Done', tone: 'sun', size: 'lg' })}
+                ${button({ attr: 'data-hd-fresh', icon: 'again', label: 'New game' })}
             </div>
-            ${f.crowns.length && f.crowns.length <= 3 ? `<p class="hd-finale__crowns"><span aria-hidden="true">${CROWN_SVG}</span> Most crowns: <b>${f.crowns.map((id) => esc(firstOf(id))).join(', ')}</b> (${f.mostCrowns})</p>` : ''}
-            <div class="hd-reward">
-                <span class="hd-reward__label"><i class="fas fa-star"></i> Reward stars <small>optional · once per hero</small></span>
-                ${segHtml('data-hd-stars', [1, 2, 3].map((n) => ({ value: n, label: '★'.repeat(n) })), r.stars, 'Stars')}
-                <div class="hd-reward__groups">${groups.map((x) => {
-                    const ids = rewardIds(g, x.key);
-                    const owed = ids.filter((id) => !r.paid.has(id));
-                    return `<button type="button" class="hd-btn hd-btn--paper hd-btn--sm" data-hd-pay="${x.key}" ${owed.length && !r.busy ? '' : 'disabled'}><i class="fas ${x.icon}"></i> ${esc(x.label)} <small class="hd-count">${owed.length ? owed.length : '✓'}</small></button>`;
-                }).join('')}</div>
-            </div>
-            <div class="hd-finale__foot">
-                <button type="button" class="hd-btn hd-btn--paper" data-hd-back><i class="fas fa-arrow-left"></i> Back to the arena</button>
-                <button type="button" class="hd-btn hd-btn--sky" data-hd-fresh><i class="fas fa-rotate"></i> New game</button>
-                <button type="button" class="hd-btn hd-btn--green" data-hd-close><i class="fas fa-check"></i> Done</button>
-            </div>
-        </div>
-    </div>`;
+        </div>`;
 }
 
-/** The banners the arena flies: the game's teams, the teams being set up, or four festive colours. */
-function arenaBanners() {
-    const count = ui.game?.teams?.length || (ui.view === 'setup' && ui.setup.teamCount) || 0;
-    if (!count) return [0, 1, 2, 3].map((i) => banner(i));
-    return Array.from({ length: count }, (_, i) => banner(i));
-}
-
-/** The storybook arena, painted once and repainted only when the team banners change. */
-function paintWorld(root) {
-    const banners = arenaBanners();
-    const key = banners.map((b) => `${b.primary}${b.emoji}`).join('|');
-    const old = root.querySelector(':scope > .hd-backdrop');
-    if (old && old.dataset.key === key) return;
-    const html = `<div class="hd-backdrop" data-key="${esc(key)}" aria-hidden="true">
-        ${arenaWorldHtml(banners)}
-        <div class="hd-embers">${Array.from({ length: 10 }, (_, i) => `<i style="--x:${(i * 61) % 100}%;--d:${(i * 0.73) % 6}s;--t:${6 + (i * 7) % 5}s;--s:${0.5 + ((i * 13) % 10) / 10}"></i>`).join('')}</div>
-        <div class="hd-torch hd-torch--l"><i></i><i></i><i></i></div>
-        <div class="hd-torch hd-torch--r"><i></i><i></i><i></i></div>
-    </div>`;
-    if (old) old.outerHTML = html;
-    else root.insertAdjacentHTML('afterbegin', html);
-}
+const viewNow = () => {
+    const g = ui.game;
+    if (ui.view !== 'arena' || !g) return 'setup';
+    return ui.finale ? 'finale' : g.current ? 'duel' : 'pick';
+};
 
 function render() {
     const root = document.getElementById(ROOT_ID);
     const stage = root?.querySelector(':scope > .hd-stage');
     if (!root || !stage || !ui) return;
-    const g = ui.game;
-    const arena = ui.view === 'arena' && g;
-    root.classList.toggle('is-setup', !arena);
-    root.classList.toggle('is-duel', Boolean(arena && g.current));
-    root.classList.toggle('is-finale', Boolean(arena && ui.finale));
-    paintWorld(root);
-    const viewKey = !arena ? 'setup' : g.current ? `duel-${g.current.n}` : 'pick';
+    const view = viewNow();
+    if (root.dataset.view && root.dataset.view !== view) leaveBehind(root, stage);
+    root.dataset.view = view;
     morphInto(stage, `
-        ${headHtml()}
-        ${arena ? teamBarHtml() : ''}
-        <main class="hd-main" data-qw-key="main-${viewKey}">${arena ? (g.current ? ringHtml() : pickHtml()) : setupHtml()}</main>
-        ${arena && ui.finale ? finaleHtml() : ''}`);
+        ${{ setup: setupHtml, pick: pickHtml, duel: duelHtml, finale: finaleHtml }[view]()}
+        ${view === 'setup' ? '' : teamsHtml(view)}
+        ${headHtml(view)}`);
     syncMusic();
 }
 
-/** The arena tune follows the game: calm while picking, drums in a duel, quiet at the finale. */
+/** What the next view has no place for flies off on its own: a lifeless copy that is gone in half a second. */
+function leaveBehind(root, stage) {
+    if (lite()) return;
+    root.querySelectorAll(':scope > .is-ghost').forEach((el) => el.remove());
+    for (const el of stage.querySelectorAll('.hd-class, .hd-fleet, .hd-dock, .hd-crowd, .hd-podium, .hd-prize, .hd-pad')) {
+        const copy = el.cloneNode(true);
+        for (const x of [copy, ...copy.querySelectorAll('*')]) for (const { name } of [...x.attributes]) if (/^(data-|id$|aria-live)/.test(name)) x.removeAttribute(name);
+        if (el.classList.contains('hd-pad')) { copy.style.setProperty('--x', el.parentElement.style.getPropertyValue('--x')); copy.style.cssText += `;--c:${el.parentElement.style.getPropertyValue('--c')};--cd:${el.parentElement.style.getPropertyValue('--cd')}`; }
+        copy.classList.add('is-ghost');
+        copy.setAttribute('aria-hidden', 'true');
+        copy.inert = true;
+        root.append(copy);
+        setTimeout(() => copy.remove(), 520);
+    }
+}
+
+/** The tune follows the game: light while choosing, driving in a duel, light again for the champions. */
 function syncMusic() {
     if (!ui || !session) return;
-    const g = ui.game;
-    const arena = ui.view === 'arena' && g;
-    setDuelMusic(!ui.music || (arena && ui.finale) ? 'off' : arena && g.current ? 'duel' : 'calm');
+    setDuelMusic(!ui.music ? 'off' : viewNow() === 'duel' ? 'duel' : 'calm');
 }
 
 // ─── Effects ────────────────────────────────────────────────────────────────────
@@ -574,69 +537,76 @@ function restart(el, cls) {
     el.classList.add(cls);
 }
 
-/** The crowd in the stands jumps: a little for a point, a big roar for a crown. */
-function cheer(big = false) {
-    const crowd = document.querySelector(`#${ROOT_ID} .hd-world__crowdwrap`);
+/** Runs later, unless Hero Duels has closed by then. */
+function later(ms, fn) {
+    const mine = session;
+    setTimeout(() => { if (session && session === mine && ui) fn(); }, ms);
+}
+
+/** The class on the clouds jumps: a hero's own team for a point, everyone for a crown. */
+function cheer(big = false, team = -1) {
+    const crowd = document.querySelector(`#${ROOT_ID} .hd-stage > .hd-crowd`);
     if (!crowd || lite()) return;
     crowd.classList.remove('is-cheer', 'is-roar');
+    crowd.querySelectorAll('.is-calm').forEach((el) => el.classList.remove('is-calm'));
+    if (team >= 0 && !big) crowd.querySelectorAll(`[data-team]:not([data-team="${team}"])`).forEach((el) => el.classList.add('is-calm'));
     void crowd.offsetWidth;
     crowd.classList.add(big ? 'is-roar' : 'is-cheer');
 }
 
-function floatText(target, text, tone = '') {
-    if (!target || lite()) return;
-    const tag = document.createElement('span');
-    tag.className = `hd-float${tone ? ` hd-float--${tone}` : ''}`;
-    tag.dataset.qwTransient = '';
-    tag.textContent = text;
-    target.append(tag);
-    setTimeout(() => tag.remove(), 950);
+const boxOf = (el) => { const r = el?.getBoundingClientRect(); return r?.width ? r : null; };
+
+/** Fireworks over the sky: `count` bursts, one after the other. */
+function fireworks(count, { colors = ['#fcd34d', '#f472b6', '#38bdf8', '#a3e635', '#c4b5fd'], gap = 330, still = () => true } = {}) {
+    if (lite()) return;
+    effects().then((f) => {
+        for (let i = 0; i < count; i += 1) later(i * gap, () => {
+            if (!still()) return;
+            const side = i % 2 ? 0.62 : 0.1;
+            f.burstAt?.(innerWidth * (side + Math.random() * 0.28), innerHeight * (0.14 + Math.random() * 0.28), { color: colors[i % colors.length], count: 30, speed: 0.42, gravity: 0.00026 });
+            if (i % 2 === 0) playDuelSfx('spark', { k: i });
+        });
+    });
 }
 
-/** Points fly from where the duellists stood to their team's banner, as gold coins. */
+/** Points fly as golden stars from the duellists to their team's board, which then counts them. */
 function flyToTeams(from, before = []) {
     if (lite() || !ui.game?.teams) return;
-    // The team numbers wait for their points to land, then count up.
-    const waiting = new Map();
-    for (const { id, gain } of from) { const ti = teamOf(id); if (gain && ti >= 0) waiting.set(ti, (waiting.get(ti) || 0) + gain); }
-    waiting.forEach((gain, ti) => {
+    const gains = new Map();
+    for (const { id, gain } of from) { const ti = teamOf(id); if (gain && ti >= 0) gains.set(ti, (gains.get(ti) || 0) + gain); }
+    if (!gains.size) return;
+    const wait = 1250;
+    gains.forEach((gain, ti) => {
         const pts = document.querySelector(`#${ROOT_ID} [data-hd-team="${ti}"] [data-hd-team-pts]`);
         const was = before.find((r) => r.index === ti)?.points;
-        if (pts && Number.isFinite(was)) {
-            pts.textContent = String(was);
-            setTimeout(() => countUp(pts, was, was + gain), 940);
-        }
+        if (!pts || !Number.isFinite(was)) return;
+        pts.textContent = String(was);
+        later(wait + 880, () => countUp(pts, was, was + gain));
     });
-    if (waiting.size) setTimeout(() => playDuelSfx('bank'), 900);
-    for (const { id, rect, gain } of from) {
+    later(wait + 800, () => playDuelSfx('bank'));
+    later(wait, () => from.forEach(({ id, rect, gain }, n) => {
         const ti = teamOf(id);
-        const pill = document.querySelector(`#${ROOT_ID} [data-hd-team="${ti}"]`);
-        if (!pill || !gain) continue;
-        const to = pill.querySelector('.hd-team__pts')?.getBoundingClientRect() || pill.getBoundingClientRect();
-        const b = banner(ti);
+        const board = document.querySelector(`#${ROOT_ID} [data-hd-team="${ti}"]`);
+        const to = boxOf(board?.querySelector('[data-hd-team-pts]'));
+        if (!to || !gain) return;
+        const at = boxOf(document.querySelector(`#${ROOT_ID} .hd-crowning [data-who="${CSS.escape(id)}"]`)) || rect;
         const chip = document.createElement('span');
         chip.className = 'hd-flychip';
-        chip.dataset.qwTransient = '';
-        chip.style.cssText = `left:${rect.left + rect.width / 2}px;top:${rect.top + rect.height / 3}px;--c:${b.primary};--dx:${to.left + to.width / 2 - (rect.left + rect.width / 2)}px;--dy:${to.top + to.height / 2 - (rect.top + rect.height / 3)}px`;
-        chip.innerHTML = `<i class="hd-coin" aria-hidden="true">★</i>+${gain}`;
+        chip.style.cssText = `left:${at.left + at.width / 2}px;top:${at.top + at.height / 2}px;--i:${n};--dx:${to.left + to.width / 2 - (at.left + at.width / 2)}px;--dy:${to.top + to.height / 2 - (at.top + at.height / 2)}px`;
+        chip.innerHTML = `${artImg('star')}<b>+${gain}</b>`;
         document.getElementById(ROOT_ID).append(chip);
-        setTimeout(() => {
-            chip.remove();
-            restart(pill, 'is-bump');
-        }, 980);
-    }
+        setTimeout(() => { chip.remove(); restart(board, 'is-bump'); }, 860 + n * 60);
+    }));
 }
 
-/** A number ticking up to its new value (the team bar after a duel). */
+/** A number ticking up to its new value. */
 function countUp(el, from, to) {
-    if (!el?.isConnected) return;
     const steps = Math.min(12, Math.max(1, to - from));
     let k = 0;
     const tick = () => {
-        if (!el.isConnected) return;
+        if (!el.isConnected || !ui?.game) return;
         k += 1;
         el.textContent = String(Math.round(from + ((to - from) * k) / steps));
-        restart(el, 'is-tick');
         if (k < steps) setTimeout(tick, 55);
     };
     tick();
@@ -644,31 +614,38 @@ function countUp(el, from, to) {
 
 function crowningHtml(duel) {
     const names = duel.winners.map(firstOf);
-    const gains = duel.winners.map((id) => duel.gains[id] || 0);
-    const look = teamLook(teamOf(duel.winners[0])) || banner(ui.game.duels.at(-1)?.ids.indexOf(duel.winners[0]) ?? 0);
+    const look = teamLook(teamOf(duel.winners[0])) || banner(duel.ids.indexOf(duel.winners[0]));
     const teamWord = ui.game.teams && teamLook(teamOf(duel.winners[0]));
-    return `<div class="hd-crowning" data-qw-transient aria-live="assertive" style="--c:${look.primary};--cd:${look.deep}">
+    const gain = Math.max(0, ...duel.winners.map((id) => duel.gains[id] || 0));
+    const oneTeam = new Set(duel.winners.map(teamOf)).size === 1;
+    return `<div class="hd-crowning" aria-live="assertive" style="${colours(look)};--n:${duel.winners.length}">
         <div class="hd-crowning__veil" aria-hidden="true"></div>
-        <div class="hd-crowning__burst" aria-hidden="true"></div>
-        <div class="hd-crowning__fireworks" aria-hidden="true">${['#fcd34d', look.primary, '#f472b6', '#38bdf8'].map((c, i) => fireworkHtml(i, c)).join('')}</div>
-        <div class="hd-crowning__faces">${duel.winners.map((id) => `<span class="hd-crowning__face"><span class="hd-crowning__laurel" aria-hidden="true">${LAUREL_SVG}</span><span class="hd-crowning__crown" aria-hidden="true">${CROWN_SVG}</span>${faceHtml(hero(id), 'ct-face ct-face--xl')}</span>`).join('')}</div>
-        ${ribbon(esc(names.join(' & ')), { cls: 'hd-ribbon--big hd-crowning__ribbon', color: look })}
-        <p class="hd-crowning__line">${names.length > 1 ? 'share the crown of' : 'wins'} Duel ${duel.n}!</p>
-        ${gains.some(Boolean) ? `<p class="hd-crowning__gain"><i class="hd-coin" aria-hidden="true">★</i> +${Math.max(...gains)} points${teamWord ? ` for the ${esc(teamWord.name)}` : ''}</p>` : ''}
+        <div class="hd-crowning__rays" aria-hidden="true"></div>
+        <div class="hd-crowning__row">${duel.winners.map((id, i) => {
+            const b = teamLook(teamOf(id)) || banner(duel.ids.indexOf(id));
+            return `<div class="hd-victor" style="--i:${i};${colours(b)}">${isleImg(b.key, 'hd-victor__isle')}<span class="hd-victor__laurel" aria-hidden="true">${artImg('laurel')}</span><span class="hd-victor__face" data-who="${esc(id)}">${faceHtml(hero(id))}</span><span class="hd-victor__crown" aria-hidden="true">${CROWN_HTML}</span></div>`;
+        }).join('')}</div>
+        <div class="hd-crowning__words"><h2>${esc(names.join(' & '))}</h2><p>${names.length > 1 ? 'share the crown!' : 'wins the duel!'}</p>
+        ${gain ? `<span class="hd-crowning__gain">${artImg('star')}+${gain}${teamWord && oneTeam ? ` for the ${esc(teamWord.short)}` : names.length > 1 ? ' each' : ''}</span>` : ''}</div>
     </div>`;
 }
 
-async function showCrowning(duel) {
+const endCrowning = () => document.querySelector(`#${ROOT_ID} > .hd-crowning`)?.remove();
+
+function showCrowning(duel) {
     const root = document.getElementById(ROOT_ID);
     if (!root) return;
-    root.querySelector('.hd-crowning')?.remove();
+    endCrowning();
     root.insertAdjacentHTML('beforeend', crowningHtml(duel));
-    const el = root.querySelector('.hd-crowning');
-    setTimeout(() => el?.remove(), lite() ? 1800 : 3000);
-    const f = await effects();
+    const el = root.querySelector(':scope > .hd-crowning');
+    setTimeout(() => el?.remove(), lite() ? 1800 : 3500);
+    if (lite()) return;
     const colors = duel.winners.map((id) => teamLook(teamOf(id))?.primary).filter(Boolean);
-    f.confettiRain?.({ colors: colors.length ? [...colors, '#fcd34d', '#ffffff'] : undefined, count: 80 });
-    setTimeout(() => f.burstOn?.(el?.querySelector('.hd-crowning__face'), { color: '#fcd34d', count: 24 }), 520);
+    effects().then((f) => {
+        later(400, () => { if (el.isConnected) f.burstOn?.(el.querySelector('.hd-victor__crown'), { color: '#fcd34d', count: 34, speed: 0.4 }); });
+        later(700, () => { if (el.isConnected) f.confettiRain?.({ colors: colors.length ? [...colors, '#fcd34d', '#ffffff'] : undefined, count: 90 }); });
+    });
+    later(650, () => fireworks(5, { gap: 360, colors: [...colors, '#fcd34d', '#f9a8d4', '#7dd3fc'], still: () => el.isConnected }));
 }
 
 // ─── Actions ────────────────────────────────────────────────────────────────────
@@ -679,6 +656,7 @@ function openArena() {
     if (heroes.length < MIN_DUEL) return;
     const teams = s.teamCount && s.teams ? s.teams.map((t) => t.filter((id) => s.here.has(id))) : null;
     savePrefs();
+    ui.sheet = '';
     if (ui.game) {
         // Carry on: new rules, teams and players; every hero keeps the points they banked.
         const old = ui.game;
@@ -704,10 +682,6 @@ function openArena() {
     persist();
     render();
     playDuelSfx('open');
-    cheer(true);
-    if (!lite()) {
-        document.querySelectorAll(`#${ROOT_ID} .hd-hero`).forEach((el, i) => { el.style.setProperty('--d', `${Math.min(i, 30) * 28}ms`); el.classList.add('is-arriving'); });
-    }
 }
 
 function freshGame() {
@@ -715,6 +689,7 @@ function freshGame() {
     ui.undo = [];
     ui.picked = [];
     ui.finale = false;
+    ui.sheet = '';
     ui.reward = { stars: ui.reward.stars, paid: new Set(), busy: false };
     ui.view = 'setup';
     ui.setup.here = new Set(ui.roster.filter((h) => !h.away).map((h) => h.id));
@@ -734,14 +709,16 @@ function togglePick(id) {
     else if (ui.picked.length < MAX_DUEL) ui.picked = [...ui.picked, id];
     else return;
     playDuelSfx(out ? 'unpick' : 'pick', { step: ui.picked.length });
+    endCrowning();
     render();
-    if (!out) restart(document.querySelector(`#${ROOT_ID} .hd-tray [data-hd-hero="${CSS.escape(id)}"]`), 'is-chosen');
+    if (!out && !lite()) effects().then((f) => f.burstOn?.(document.querySelector(`#${ROOT_ID} .hd-isle [data-hd-hero="${CSS.escape(id)}"]`), { color: lookOf(id, ui?.picked.indexOf(id) ?? 0).primary, count: 12 }));
 }
 
-/** "Pick for me": a spotlight dances over the heroes, then lands on the ones who have waited longest. */
+/** "Pick for me": a light dances over the class, then lands on the heroes who have waited longest. */
 async function suggest() {
     const g = ui.game;
     if (!g || g.current || ui.rolling) return;
+    endCrowning();
     const chosen = suggestDuel(g, g.rules.size);
     if (!lite()) {
         ui.rolling = true;
@@ -750,106 +727,118 @@ async function suggest() {
         const root = document.getElementById(ROOT_ID);
         root?.classList.add('is-rolling');
         const cards = [...(root?.querySelectorAll('.hd-roster .hd-hero') || [])];
-        let lastLit = [];
+        let lit = [];
         const steps = 13;
         for (let k = 0; k < steps && cards.length; k += 1) {
-            lastLit.forEach((el) => el.classList.remove('is-scan'));
-            lastLit = Array.from({ length: Math.min(chosen.length, cards.length) }, () => cards[Math.floor(Math.random() * cards.length)]);
-            lastLit.forEach((el) => el.classList.add('is-scan'));
+            lit.forEach((el) => el.classList.remove('is-scan'));
+            lit = Array.from({ length: Math.min(chosen.length, cards.length) }, () => cards[Math.floor(Math.random() * cards.length)]);
+            lit.forEach((el) => el.classList.add('is-scan'));
             playDuelSfx('roll', { k: k / steps });
             await new Promise((r) => setTimeout(r, 55 + k * k * 1.6));
             if (!ui || ui.game !== g) return;
         }
-        lastLit.forEach((el) => el.classList.remove('is-scan'));
+        lit.forEach((el) => el.classList.remove('is-scan'));
         root?.classList.remove('is-rolling');
         ui.rolling = false;
     }
     ui.picked = chosen;
     playDuelSfx('chosen');
     render();
-    cheer();
-    if (!lite()) {
-        document.querySelectorAll(`#${ROOT_ID} .hd-hero.is-picked, #${ROOT_ID} .hd-tray .hd-slot.is-filled`).forEach((el) => restart(el, 'is-chosen'));
-        effects().then((f) => document.querySelectorAll(`#${ROOT_ID} .hd-hero.is-picked`).forEach((el) => f.burstOn?.(el, { color: '#fcd34d', count: 10 })));
-    }
+    if (!lite()) effects().then((f) => document.querySelectorAll(`#${ROOT_ID} .hd-isle__hero`).forEach((el) => f.burstOn?.(el, { color: '#fcd34d', count: 14 })));
 }
 
-/** The clash: "Duel N" drops in, the duellists slam together, the swords clang, then "Ready… GO!".
- * Timed with the 'clash' sound (clang at 0.45 s, GO at 1.25 s). */
+/** The clash: "Duel N" drops in, the isles lunge, two swords cross with a flash, then "Ready… GO!".
+ * Timed with the 'clash' sound (the swords ring at 0.45 s, GO at 1.25 s). */
 function showClash(cur) {
     const root = document.getElementById(ROOT_ID);
     if (!root || lite()) return;
-    root.querySelector('.hd-clash')?.remove();
-    const n = cur.ids.length;
-    root.insertAdjacentHTML('beforeend', `<div class="hd-clash" data-qw-transient aria-hidden="true" style="--n:${n}">
+    root.querySelector(':scope > .hd-clash')?.remove();
+    root.insertAdjacentHTML('beforeend', `<div class="hd-clash" aria-hidden="true">
         <div class="hd-clash__veil"></div>
-        <div class="hd-clash__rays"></div>
-        ${ribbon(`Duel ${cur.n}`, { cls: 'hd-ribbon--big hd-clash__title' })}
-        <div class="hd-clash__row">${cur.ids.map((id, i) => {
-            const look = teamLook(teamOf(id)) || banner(i);
-            const side = n === 1 ? 0 : (i < n / 2 ? -1 : 1);
-            return `${i ? `<span class="hd-clash__vs">${VS_SVG}</span>` : ''}<span class="hd-clash__hero" style="--side:${side};--i:${i};--c:${look.primary}">${faceHtml(hero(id), 'ct-face ct-face--xl')}<b>${esc(firstOf(id))}</b></span>`;
-        }).join('')}</div>
+        <h2>Duel ${cur.n}</h2>
         <div class="hd-clash__flash"></div>
         <div class="hd-clash__ring"></div>
+        ${artImg('swordA', 'hd-clash__sword hd-clash__sword--a')}${artImg('swordB', 'hd-clash__sword hd-clash__sword--b')}
         <p class="hd-clash__ready">Ready…</p>
         <p class="hd-clash__go">GO!</p>
     </div>`);
-    const el = root.querySelector('.hd-clash');
-    setTimeout(() => cheer(), 450);
-    setTimeout(() => cheer(true), 1250);
-    setTimeout(() => el?.remove(), 2050);
+    const el = root.querySelector(':scope > .hd-clash');
+    restart(root, 'is-clashing');
+    effects().then((f) => later(440, () => {
+        if (!el.isConnected) return;
+        const at = { x: innerWidth * 0.5, y: innerHeight * 0.44 };
+        const box = boxOf(root);
+        if (box) { at.x = box.left + box.width / 2; at.y = box.top + box.height * 0.44; }
+        f.burstAt?.(at.x, at.y, { color: '#fff3b0', count: 40, speed: 0.62, gravity: 0.0007 });
+        f.burstAt?.(at.x, at.y, { color: '#fcd34d', count: 22, speed: 0.34 });
+    }));
+    later(450, () => cheer());
+    later(1250, () => cheer(true));
+    setTimeout(() => { el?.remove(); root.classList.remove('is-clashing'); }, 2050);
 }
 
 function begin() {
     if (ui.picked.length < MIN_DUEL || ui.rolling) return;
     if (!commit(startDuel(ui.game, ui.picked))) return;
+    endCrowning();
     ui.picked = [];
     playDuelSfx('clash');
     render();
     showClash(ui.game.current);
 }
 
-function givePoint(id, delta) {
+function givePoint(id, delta, from = null) {
     const before = duelLeaders(ui.game.current);
+    const had = ui.game.current.scores[id] || 0;
     const { game, reached } = scoreDuel(ui.game, id, delta);
+    if (delta < 0 && !had) { restart(isleOf(id), 'is-shy'); return; }
     if (!commit(game)) return;
+    const { target } = game.rules;
     const after = duelLeaders(game.current);
     const ti = teamOf(id);
-    const color = (teamLook(ti) || banner(game.current.ids.indexOf(id))).primary;
-    if (delta > 0) playDuelSfx('point', { key: ti >= 0 ? ti : game.current.ids.indexOf(id), delta });
+    const slot = game.current.ids.indexOf(id);
+    const color = lookOf(id, slot).primary;
+    if (delta > 0) playDuelSfx('point', { key: ti >= 0 ? ti : slot, delta });
     else playDuelSfx('minus');
-    if (delta > 0 && after.length === 1 && after[0] === id && before[0] !== id && before.length) setTimeout(() => playDuelSfx('lead'), 420);
-    else if (delta > 0 && after.length > 1 && after.includes(id) && before.length === 1) setTimeout(() => playDuelSfx('tie'), 420);
+    if (delta > 0 && !reached) {
+        if (target && game.current.scores[id] === target - 1) later(480, () => playDuelSfx('near'));
+        else if (after.length === 1 && after[0] === id && before.length && before[0] !== id) later(420, () => playDuelSfx('lead'));
+        else if (after.length > 1 && after.includes(id) && before.length === 1) later(420, () => playDuelSfx('tie'));
+    }
     render();
-    if (delta > 0) cheer(delta > 2);
-    const card = document.querySelector(`#${ROOT_ID} [data-hd-duellist="${CSS.escape(id)}"]`);
-    restart(card?.querySelector('[data-hd-score]'), delta > 0 ? 'is-up' : 'is-down');
-    floatText(card, delta > 0 ? `+${delta}` : `${delta}`, delta > 0 ? '' : 'minus');
-    if (delta > 0) effects().then((f) => f.burstOn?.(card?.querySelector('[data-hd-score]'), { color, count: 8 + delta * 4 }));
-    if (reached) setTimeout(() => { if (ui?.game?.current?.ids.includes(reached)) crown([reached]); }, lite() ? 300 : 650);
+    const isle = isleOf(id);
+    restart(isle, delta > 0 ? 'is-boost' : 'is-sink');
+    if (delta > 0) {
+        cheer(delta > 2, ti);
+        const origin = boxOf(from);
+        const score = isle?.querySelector('[data-hd-score]');
+        if (!lite()) effects().then((f) => {
+            const start = origin ? { x: origin.left + origin.width / 2, y: origin.top } : null;
+            for (let i = 0; i < delta; i += 1) later(i * 80, () => f.sparkTo?.(score, { color: i % 2 ? '#fcd34d' : color, size: 24, duration: 380, burst: 7 + delta * 3, from: start }));
+        });
+    }
+    if (reached) later(lite() ? 300 : 900, () => { if (ui.game?.current?.ids.includes(reached) && ui.game.current.scores[reached] >= target) crown([reached]); });
 }
+
+const isleOf = (id) => document.querySelector(`#${ROOT_ID} [data-hd-duellist="${CSS.escape(id)}"]`);
 
 function crown(winners) {
     const g = ui.game;
     if (!g?.current) return;
-    const from = g.current.ids.map((id) => {
-        const el = document.querySelector(`#${ROOT_ID} [data-hd-duellist="${CSS.escape(id)}"]`);
-        return { id, rect: el?.getBoundingClientRect() || { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 }, gain: duelGains(g, winners)[id] || 0 };
-    });
+    const from = g.current.ids.map((id) => ({ id, rect: boxOf(isleOf(id)?.querySelector('.hd-isle__face')) || { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 }, gain: duelGains(g, winners)[id] || 0 }));
     const before = teamTotals(g);
     const { game, duel } = crownDuel(g, winners);
     if (!duel || !commit(game)) return;
     playDuelSfx('crown');
     render();
-    cheer(true);
-    flyToTeams(from, before);
     showCrowning(duel);
+    flyToTeams(from, before);
 }
 
 function undo() {
     const prev = ui.undo.pop();
     if (!prev) return;
+    endCrowning();
     ui.game = prev;
     ui.picked = [];
     persist();
@@ -905,11 +894,13 @@ function close() {
     stopDuelMusic();
     if (!root) return;
     root.classList.add('is-leaving');
-    setTimeout(() => root.remove(), quick ? 0 : 220);
+    setTimeout(() => root.remove(), quick ? 0 : 620);
 }
 
 function onSetupClick(t) {
     const s = ui.setup;
+    const sheet = t.closest('[data-hd-sheet]');
+    if (sheet) { ui.sheet = sheet.dataset.hdSheet; playDuelSfx('tap', { on: Boolean(ui.sheet) }); return render(); }
     const here = t.closest('[data-hd-here]');
     if (here) {
         const id = here.dataset.hdHere;
@@ -970,7 +961,7 @@ function onArenaClick(t) {
     const g = ui.game;
     if (ui.rolling) return undefined;
     const pt = t.closest('[data-hd-pt]');
-    if (pt) return givePoint(pt.dataset.hdWho, Number(pt.dataset.hdPt));
+    if (pt) return givePoint(pt.dataset.hdWho, Number(pt.dataset.hdPt), pt);
     const crownBtn = t.closest('[data-hd-crown]');
     if (crownBtn) return crown([crownBtn.dataset.hdCrown]);
     if (t.closest('[data-hd-crown-tie]')) return crown(duelLeaders(g.current));
@@ -995,13 +986,14 @@ function onArenaClick(t) {
         if (g.current) { commit(cancelDuel(g)); }
         ui.finale = true;
         ui.picked = [];
+        endCrowning();
         playDuelSfx('finale');
         render();
-        cheer(true);
-        effects().then((f) => {
-            f.confettiRain?.({ count: 110 });
-            setTimeout(() => { if (ui?.finale) f.confettiRain?.({ count: 90 }); }, 1700);
+        if (!lite()) effects().then((f) => {
+            later(1300, () => { if (ui.finale) f.confettiRain?.({ count: 110 }); });
+            later(3200, () => { if (ui.finale) f.confettiRain?.({ count: 90 }); });
         });
+        later(1350, () => fireworks(14, { gap: 420, still: () => ui?.finale }));
         return undefined;
     }
     if (t.closest('[data-hd-back]')) { ui.finale = false; playDuelSfx('undo'); return render(); }
@@ -1034,13 +1026,15 @@ export async function openHeroDuels(classId = null) {
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-label', 'Hero Duels');
-    root.innerHTML = '<div class="hd-stage"></div>';
+    root.innerHTML = `<div class="hd-sky" aria-hidden="true">${skyHtml()}</div><div class="hd-stage"></div>${nearCloudsHtml()}${ui.lite ? '' : `<div class="hd-curtain" aria-hidden="true">${[0, 1, 2, 3, 0, 1].map((c, i) => cloudImg(c, '', `--i:${i}`)).join('')}<i></i></div>`}`;
     document.body.append(root);
     warmDuelAudio();
 
     const onClick = (e) => {
         if (!ui) return;
         const t = e.target;
+        const showing = root.querySelector(':scope > .hd-crowning');
+        if (showing?.contains(t)) { showing.remove(); return undefined; }
         if (t.closest('[data-hd-close]')) return close();
         if (t.closest('[data-hd-fresh]')) return freshGame();
         if (t.closest('[data-hd-music]')) return toggleMusic();
@@ -1052,6 +1046,8 @@ export async function openHeroDuels(classId = null) {
     const onKey = (e) => {
         if (e.key !== 'Escape' || !document.getElementById(ROOT_ID)) return;
         e.stopPropagation();
+        if (root.querySelector(':scope > .hd-crowning')) { endCrowning(); return; }
+        if (ui.sheet) { ui.sheet = ''; render(); return; }
         if (ui.finale) { ui.finale = false; render(); return; }
         if (ui.rolling) return;
         if (ui.picked.length) { ui.picked = []; render(); return; }
@@ -1079,10 +1075,18 @@ export async function openHeroDuels(classId = null) {
         }
     };
     render();
+    // The clouds part once every picture is ready (or after a moment, on a slow line).
+    const keys = [0, 1, 2, 3, 4, 5].map((i) => banner(i).key);
+    const ready = Promise.all(skyPictures(keys).map((src) => { const img = new Image(); img.src = src; return img.decode?.().catch(() => {}); }));
+    Promise.race([ready, new Promise((r) => setTimeout(r, 1500))]).then(() => {
+        if (!root.isConnected) return;
+        root.classList.add('is-in');
+        playDuelSfx('gust');
+        setTimeout(() => root.querySelector(':scope > .hd-curtain')?.remove(), 1500);
+    });
     // The whole page goes full screen (not just this window), so notifications still show on top.
     enterFullscreen(document.documentElement);
-    playSound('quiz_tier_reveal');
-    requestAnimationFrame(() => root.querySelector('.hd-go:not(:disabled), .hd-close')?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => root.querySelector('.hd-stage .hd-go:not(:disabled), .hd-close')?.focus({ preventScroll: true }));
 }
 
 // ─── The Wand (Quest Remote) ────────────────────────────────────────────────────
@@ -1194,17 +1198,20 @@ export async function runHeroDuelsCommand(p, { sparkTo = null } = {}) {
     }
     const root = document.getElementById(ROOT_ID);
     if (!root || !ui) return { ok: false, message: 'Hero Duels is not on the projector' };
-    if (ui.rolling) return { ok: false, message: 'The spotlight is still choosing' };
+    if (ui.rolling) return { ok: false, message: 'The light is still choosing' };
     const sel = duelSelector(p);
     const btn = sel ? root.querySelector(sel) : null;
+    // A rule that rests in a closed sheet: the spark lands on the button that opens the sheet.
+    const shut = btn?.closest('.hd-sheet:not(.is-open)');
+    const seen = shut ? root.querySelector(`.hd-dock [data-hd-sheet="${shut.dataset.hdSheetof}"]`) || btn : btn;
     if (!btn || btn.disabled) return { ok: false, message: 'That is not on the projector right now' };
     // Points and picks fly fast so a quick game keeps its pace; the rest take the full spark.
     const quick = p.action === 'duel-point' || p.action === 'duel-pick';
-    if (sparkTo) await sparkTo(btn, quick ? { size: 18, duration: 360, burst: 8 } : { size: 22, duration: 520, burst: 12 });
+    if (sparkTo) await sparkTo(seen, quick ? { size: 18, duration: 360, burst: 8 } : { size: 22, duration: 520, burst: 12 });
     if (!btn.isConnected || btn.disabled) return { ok: false, message: 'That is not on the projector right now' };
     btn.click();
     if (p.action === 'duel-point') return { ok: true, message: `${Number(p.delta) > 0 ? '+' : ''}${Number(p.delta)} for ${firstOf(String(p.studentId))}` };
     if (p.action === 'duel-crown') return { ok: true, message: `${firstOf(String(p.studentId))} is crowned` };
-    if (p.action === 'duel-music') return { ok: true, message: ui?.music ? 'The arena music plays' : 'The arena music is off' };
+    if (p.action === 'duel-music') return { ok: true, message: ui?.music ? 'The music plays' : 'The music is off' };
     return { ok: true, message: '' };
 }

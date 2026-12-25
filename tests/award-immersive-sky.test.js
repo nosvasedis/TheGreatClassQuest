@@ -103,3 +103,15 @@ test('award and wallpaper moons share the cartoon Quest moon', () => {
     /#wall-sun,\s*#wall-moon[\s\S]{0,80}255,\s*215,\s*0/,
   );
 });
+
+test('back on Home the bar is whole at once and only the gold thread wraps back', () => {
+  const nav = read('ui/tabs/navigation.js').replace(/\r\n/g, '\n');
+  const css = read('styles/header_flourish.css').replace(/\r\n/g, '\n');
+  // The painted village hides a sky folding behind it, so Home never waits for the fold.
+  assert.match(nav, /tabId === 'about-tab' && isOpen\) \{\s*closeAwardSkyBehindHome\(appScreen\);\s*return;/);
+  assert.match(nav, /function closeAwardSkyBehindHome[\s\S]*?finalizeAwardSkyOff\(appScreen\);[\s\S]*?gcq-trim-return[\s\S]*?whenCloudOpens\(\)/);
+  // Opening Award Stars again takes the returning thread away.
+  assert.match(nav, /remove\('award-sky-leaving', 'gcq-trim-rejoin', 'gcq-trim-return'\)/);
+  assert.match(css, /:is\(\.award-sky-leaving, \.gcq-trim-return\) :is\(\.gcq-header-trim__thread/);
+  assert.match(css, /\.gcq-trim-return\[data-tab-cloud="closing"\][^{]*\{ animation-play-state: paused/);
+});

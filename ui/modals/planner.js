@@ -1,4 +1,6 @@
 // /ui/modals/planner.js
+import { charmPicture, dayCharmHtml } from '../dayCharms.mjs';
+import { classLogoHtml } from '../classLogoRender.js';
 import { paintDayScene, turnDayPages, dayCardHtml, specialDayFor, dayLook } from '../daySceneHeader.js';
 import { raidDayBannerHtml, wireRaidClicks } from '../tabs/raidCalendar.js';
 import * as constants from '../../constants.js';
@@ -126,22 +128,24 @@ function renderPlannerGlance(dateString) {
     // The day's own card (ui/daySceneHeader.js): holidays, breaks and celebrations alike.
     const holidayStory = agenda.isNoSchool && agenda.holiday
         ? dayCardHtml({ ...(special || { name: agenda.holidayLabel || 'Holiday', icon: agenda.holidayIcon || '📅', theme: agenda.theme || 'break' }), closed: true }, {
+            date: agenda.day,
+            grand: !agenda.classes.length,
             tip: agenda.holiday.official
                 ? 'The school calendar closes this day. Teaching anyway? Add a one-time lesson, or the School Office can open the school for the day.'
                 : 'A School Office break. Teaching anyway? Add a one-time lesson.',
         })
         : (!agenda.isNoSchool && special?.key
-            ? dayCardHtml({ ...special, closed: false }, special.kind === 'closure' || special.kind === 'local'
+            ? dayCardHtml({ ...special, closed: false }, { date: agenda.day, ...(special.kind === 'closure' || special.kind === 'local'
                 ? { eyebrow: 'Holiday, but your school is open', tip: 'Lessons as normal today.' }
-                : (agenda.classes.length ? {} : { eyebrow: 'No lessons on this day' }))
+                : (agenda.classes.length ? {} : { grand: true, eyebrow: 'No lessons on this day' })) })
             : '');
     const statsHtml = agenda.isNoSchool
-        ? (holidayStory ? '' : `<span class="qc-glance__holiday"><span aria-hidden="true">${escapeHtml(agenda.holidayIcon || '📅')}</span> ${escapeHtml(agenda.holidayLabel || 'No School')}: no regular lessons</span>`)
+        ? (holidayStory ? '' : `<span class="qc-glance__holiday">${dayCharmHtml(agenda.holidayIcon || '📅')} ${escapeHtml(agenda.holidayLabel || 'No School')}: no regular lessons</span>`)
         : [
-            stat('lessons', '<i class="fas fa-school"></i>', agenda.classes.length, agenda.classes.length === 1 ? 'lesson' : 'lessons'),
+            stat('lessons', charmPicture('school'), agenda.classes.length, agenda.classes.length === 1 ? 'lesson' : 'lessons'),
             agenda.classes.length && mine !== agenda.classes.length ? stat('mine', '<i class="fas fa-user"></i>', mine, 'yours') : '',
-            tests.length ? stat('tests', '📝', tests.length, tests.length === 1 ? 'test' : 'tests') : '',
-            agenda.starTotal > 0 ? stat('stars', '<i class="fas fa-star"></i>', Math.round(agenda.starTotal * 4) / 4, agenda.isToday ? 'stars so far' : 'stars earned') : '',
+            tests.length ? stat('tests', charmPicture('scroll'), tests.length, tests.length === 1 ? 'test' : 'tests') : '',
+            agenda.starTotal > 0 ? stat('stars', charmPicture('star'), Math.round(agenda.starTotal * 4) / 4, agenda.isToday ? 'stars so far' : 'stars earned') : '',
         ].join('');
 
     const eventsHtml = events.length
@@ -150,9 +154,9 @@ function renderPlannerGlance(dateString) {
                     const cls = e.classId ? classById.get(e.classId) : null;
                     const glyph = String(e.icon || '📅').split(' ')[0];
                     return `<span class="qc-glance__event">
-                        <span aria-hidden="true">${escapeHtml(glyph)}</span>
+                        <span class="qc-glance__event-icon" aria-hidden="true">${dayCharmHtml(glyph)}</span>
                         <span class="qc-glance__event-name">${escapeHtml(e.title)}</span>
-                        <span class="qc-glance__event-scope">${cls ? `${escapeHtml(cls.logo || '🏫')} ${escapeHtml(cls.name)}` : (e.type === 'day_treasure' ? escapeHtml(treasureScopeLabel(e)) : 'All classes')}</span>
+                        <span class="qc-glance__event-scope">${cls ? `${classLogoHtml(cls.logo || '🏫')} ${escapeHtml(cls.name)}` : (e.type === 'day_treasure' ? escapeHtml(treasureScopeLabel(e)) : 'All classes')}</span>
                         <button type="button" class="qc-glance__event-del delete-event-btn" data-id="${escapeHtml(e.id)}" data-name="${escapeHtml(e.title)}" aria-label="Remove ${escapeHtml(e.title)}"><i class="fas fa-times" aria-hidden="true"></i></button>
                     </span>`;
                 }).join('')}
@@ -336,9 +340,9 @@ function renderTreasureOffer(dateString) {
     host.classList.remove('hidden');
     host.setAttribute('style', `--day-a:${look.a};--day-b:${look.b};--day-ink:${look.ink}`);
     host.innerHTML = `
-        <span class="qe-treasure__bits" aria-hidden="true">${look.particles.slice(0, 4).map((p, i) => `<span style="--x:${66 + i * 8}%;--y:${4 + (i % 2) * 6}%;--d:${i * 0.9}s">${escapeHtml(p)}</span>`).join('')}</span>
+        <span class="qe-treasure__bits" aria-hidden="true">${look.particles.slice(0, 4).map((p, i) => `<span style="--x:${66 + i * 8}%;--y:${4 + (i % 2) * 6}%;--d:${i * 0.9}s">${dayCharmHtml(p)}</span>`).join('')}</span>
         <header class="quest-event-section__head">
-            <span class="quest-event-section__badge" aria-hidden="true">${escapeHtml(special.icon)}</span>
+            <span class="quest-event-section__badge" aria-hidden="true">${dayCharmHtml(special.icon, { key: special.key })}</span>
             <p class="quest-event-kicker">${escapeHtml(special.name)}${isSpecialDay ? ", this day's own event" : `, ${escapeHtml(shortDay(specialIso))}, ${escapeHtml(relativeDays(viewIso, specialIso))}`}</p>
             <h3>${escapeHtml(name)}</h3>
             <p>A chest of Gold for each class, opened together on the projector. Every hero finds something, and one may find the Hoard. ${escapeHtml(whyDays)}</p>
@@ -348,7 +352,7 @@ function renderTreasureOffer(dateString) {
                 <button type="button" class="qe-treasure__remove delete-event-btn" data-id="${escapeHtml(planned.id)}" data-name="${escapeHtml(name)}">Remove</button></p>`
         : `
             <button type="button" class="quest-event-type-card quest-event-type-card--treasure" data-quest-type="Day Treasure" aria-pressed="false"${days.length ? '' : ' disabled'}>
-                <span class="quest-event-type-card__glyph" aria-hidden="true">🧰</span>
+                <span class="quest-event-type-card__glyph" aria-hidden="true">${charmPicture('chest')}</span>
                 <span class="quest-event-type-card__name">Plan the ${escapeHtml(special.name)} treasure for the school</span>
                 <span class="quest-event-type-card__hint">10–45 Gold for each hero · the Hoard: 60–80 · no stars</span>
             </button>`}
@@ -372,7 +376,7 @@ function renderQuestEventClassChips() {
     if (!scope || !host) return;
     const chips = [...scope.options].map((option) => `
         <button type="button" class="quest-event-class-chip${option.selected ? ' quest-event-class-chip--selected' : ''}" data-quest-class="${escapeHtml(option.value)}" aria-pressed="${option.selected ? 'true' : 'false'}">
-            <span class="quest-event-class-chip__logo" aria-hidden="true">${escapeHtml(option.dataset.logo || '🏫')}</span>
+            <span class="quest-event-class-chip__logo" aria-hidden="true">${classLogoHtml(option.dataset.logo || '🏫')}</span>
             <span>${escapeHtml(option.textContent.trim())}</span>
         </button>`).join('');
     host.innerHTML = chips || '<p class="quest-event-footnote">No classes available.</p>';
@@ -423,7 +427,7 @@ function renderOnetimeLessonChips() {
     if (!select || !host) return;
     const chips = [...select.options].map((option) => `
         <button type="button" class="quest-event-class-chip${option.selected ? ' quest-event-class-chip--selected' : ''}" data-onetime-class="${escapeHtml(option.value)}" aria-pressed="${option.selected ? 'true' : 'false'}">
-            <span class="quest-event-class-chip__logo" aria-hidden="true">${escapeHtml(option.dataset.logo || '🏫')}</span>
+            <span class="quest-event-class-chip__logo" aria-hidden="true">${classLogoHtml(option.dataset.logo || '🏫')}</span>
             <span>${escapeHtml(option.textContent.trim())}</span>
         </button>`).join('');
     host.innerHTML = chips;
@@ -481,7 +485,7 @@ function renderScheduleManagerList(dateString) {
         const special = specialDayFor(dateString);
         listEl.innerHTML = `
             <div class="schedule-empty">
-                <div class="schedule-empty__icon">${special ? escapeHtml(special.icon) : '<i class="fas fa-feather-pointed"></i>'}</div>
+                <div class="schedule-empty__icon">${special ? dayCharmHtml(special.icon, { key: special.key }) : '<i class="fas fa-feather-pointed"></i>'}</div>
                 <p>${special?.closed ? `${escapeHtml(special.name)}: the hall is resting.` : 'The hall is quiet.'}</p>
                 <span>No lessons on this day.</span>
             </div>`;
@@ -532,9 +536,9 @@ function renderScheduleManagerList(dateString) {
             const extras = [
                 c.questLevel ? `<span class="schedule-tag"><i class="fas fa-shield-halved" aria-hidden="true"></i> ${escapeHtml(c.questLevel)}</span>` : '',
                 heroes ? `<span class="schedule-tag"><i class="fas fa-user-group" aria-hidden="true"></i> ${heroes} heroes</span>` : '',
-                resolvedTest ? `<span class="schedule-tag schedule-tag--test">📝 ${escapeHtml(resolvedTest.testTitle || 'Test')}${resolvedTest.testState === 'pending' ? ' · Pending' : (resolvedTest.testState === 'logged' ? ' · Logged' : '')}</span>` : '',
+                resolvedTest ? `<span class="schedule-tag schedule-tag--test">${charmPicture('scroll')} ${escapeHtml(resolvedTest.testTitle || 'Test')}${resolvedTest.testState === 'pending' ? ' · Pending' : (resolvedTest.testState === 'logged' ? ' · Logged' : '')}</span>` : '',
                 lessonChangeTag(c.id, dateString),
-                ...events.map(e => `<span class="schedule-tag schedule-tag--event">${escapeHtml(e.type === 'day_treasure' ? (e.details?.icon || '🎁') : '✨')} ${escapeHtml(e.details?.title || 'Quest Event')}</span>`),
+                ...events.map(e => `<span class="schedule-tag schedule-tag--event">${dayCharmHtml(e.type === 'day_treasure' ? (e.details?.icon || '🎁') : '✨')} ${escapeHtml(e.details?.title || 'Quest Event')}</span>`),
             ].filter(Boolean).join('');
             const action = isMine
                 ? `<button type="button" class="cancel-lesson-btn schedule-lesson-cancel" data-class-id="${escapeHtml(c.id)}" title="This lesson didn't (or won't) happen: mark it and book a make-up">
@@ -625,7 +629,7 @@ function cancelledLessonsHtml(dateString) {
                 </div>
                 ${noLessonStampHtml('No lesson')}
                 <button type="button" class="lcx-ticket__btn${change.makeupDate || school ? '' : ' lcx-ticket__btn--go'}" data-lesson-change="edit" data-class-id="${escapeHtml(c.id)}" title="Change the reason, book or move the make-up, or restore the lesson">
-                    <i class="fas ${change.makeupDate || school ? 'fa-pen' : 'fa-rotate'}" aria-hidden="true"></i><span>${change.makeupDate || school ? 'Edit' : 'Make it up'}</span>
+                    <i class="${change.makeupDate || school ? 'fas fa-pen' : 'aw-charm aw-charm--makeup'}" aria-hidden="true"></i><span>${change.makeupDate || school ? 'Edit' : 'Make it up'}</span>
                 </button>
             </article>`;
         }).join('')}`;

@@ -1,4 +1,5 @@
 // /ui/tabs/award.js
+import '../../styles/award_charms.css';
 import '../../styles/award_stars.css';
 import '../../styles/award_board.css';
 import { quietly } from '../../utils/runtimeMetrics.js';
@@ -18,9 +19,6 @@ import {
     buildAwardCloudCardHtml,
     buildAwardFinaleHtml,
     buildAwardHonoursHtml,
-    buildAwardMonthTipHtml,
-    buildAwardTodayTipHtml,
-    buildAwardTotalTipHtml,
     buildAwardSkySummaryHtml,
     buildAwardVirtuesHtml,
     formatAwardStars,
@@ -49,11 +47,15 @@ import { isMonthFinaleLesson, monthFinaleContextFrom } from '../../features/mont
 import { justBecameWhole } from '../../features/awardFxPlan.mjs';
 import { escapeHtml } from '../../utils/html.mjs';
 import { morphChildNodes } from '../../utils/domMorph.mjs';
-import { playAttendanceTurn, playClassShines, prepareAwardFx, readCloudPalette } from '../awardFx.js';
+import { playClassShines, prepareAwardFx } from '../awardFx.js';
+import { playAttendanceTurn, readCloudPalette } from '../awardAttendanceFx.js';
+import { bindAwardPresses } from '../awardPress.js';
+import { charmHtml } from '../awardCharms.mjs';
 import { bindAwardCloudPass } from '../awardCloudPass.js';
 import { blowAwardCloudsAway, blowAwardCloudsIn } from '../awardWind.js';
 import { whenCloudOpens } from '../tabCloud.js';
 import { renderAwardPhoneStage, syncAwardPhoneStage } from '../awardPhoneStage.js';
+import { buildAwardMonthTipHtml, buildAwardTodayTipHtml, buildAwardTotalTipHtml } from '../../features/awardStarTips.mjs';
 import { bindAwardRollTips, hideAwardRollTip, refreshAwardRollTip, registerAwardTipBuilder } from '../awardRollTip.js';
 import { classHeroBoonEligibility } from '../../features/heroMonthStandings.js';
 import { ceremonyCrownedClass, getRisingStar, peekRisingStar } from '../../features/risingStars.js';
@@ -419,8 +421,8 @@ function getClassStudents(classId) {
 }
 
 /**
- * When today isn't an ordinary lesson for the class, a chip rides in the star roll itself
- * (and the phone dock): a shining teal "Make-up · Mon 23", a rose "No lesson", or, on a day
+ * When today isn't an ordinary lesson for the class, a small window stands beside the Teacher Boon
+ * (and in the phone dock): a teal "Make-up · for Mon 23", a rose "No lesson", or, on a day
  * with nothing on the timetable, "Make-up?" to say "I'm teaching a make-up today".
  */
 function awardLessonChipHtml(classId) {
@@ -435,10 +437,20 @@ function awardLessonChipHtml(classId) {
     return meets ? '' : lessonChipHtml('ask');
 }
 
-/** The old separate row stays empty; its taps live on the roll and the dock now. */
-function renderAwardLessonNote() {
-    const el = document.getElementById('award-lesson-note');
-    if (el) { el.innerHTML = ''; el.classList.add('hidden'); }
+/** Puts today's lesson window on the board, redrawn only when it changes. */
+function renderAwardLessonSlot(html) {
+    const slot = document.getElementById('award-lesson-slot');
+    if (!slot || slot.dataset.html === html) return;
+    slot.dataset.html = html;
+    slot.innerHTML = html;
+    slot.classList.toggle('hidden', !html);
+    if (slot.dataset.tipsBound) return;
+    slot.dataset.tipsBound = '1';
+    bindAwardRollTips(slot);
+}
+
+/** The lesson window's taps, on the board and in the dock. */
+function bindAwardLessonTaps() {
     if (awardLessonChipBound) return;
     awardLessonChipBound = true;
     document.addEventListener('click', (e) => {
@@ -509,6 +521,7 @@ function renderAwardSkySummary(classId) {
         el.closest('.aw-board')?.classList.remove('is-whole');
         awardSkySummaryHtml = null;
         awardWhole = null;
+        renderAwardLessonSlot('');
         renderAwardPhoneStage({ classId: null });
         return;
     }
@@ -516,6 +529,7 @@ function renderAwardSkySummary(classId) {
     // The same attendance reading the clouds use, so the board and the clouds always agree.
     const ctx = buildAwardClassContext(classId, students);
     const lessonHtml = awardLessonChipHtml(classId);
+    renderAwardLessonSlot(lessonHtml);
     let starsToday = 0;
     const heroes = students.map((s) => {
         const day = getStudentDayState(s, ctx);
@@ -537,7 +551,7 @@ function renderAwardSkySummary(classId) {
         modifier: ctx.modifier,
         lessonHtml
     });
-    const html = buildAwardSkySummaryHtml({ heroes, starsToday, modifier: ctx.modifier, lessonHtml });
+    const html = buildAwardSkySummaryHtml({ heroes, starsToday, modifier: ctx.modifier });
     if (html !== awardSkySummaryHtml || !el.firstChild) {
         // A new class (or the first visit) strings the stars up one by one.
         const entering = awardSkySummaryClassId !== classId || !el.querySelector('.aw-roll');
@@ -800,7 +814,7 @@ function renderAwardClassPicker(listContainer, classes) {
 function renderAwardEmptyState(listContainer, { icon, title, line }) {
     awardCardSignatures.clear();
     listContainer.innerHTML = `<div class="aw-choose aw-empty" role="status"><span class="aw-class-cloud aw-empty__cloud" aria-hidden="true">`
-        + `<span class="aw-card aw-class-cloud__art" data-hue="aqua">${buildAwardCloudSvg('a', 'empty')}</span><i class="fas ${icon}"></i></span>`
+        + `<span class="aw-card aw-class-cloud__art" data-hue="aqua">${buildAwardCloudSvg('a', 'empty')}</span>${charmHtml(icon, 'aw-empty__charm')}</span>`
         + `<p class="aw-choose__title font-title">${title}</p><p class="aw-choose__line">${line}</p></div>`;
 }
 
@@ -938,6 +952,7 @@ export function renderAwardStarsTab(options = {}) {
     // While the old clouds leave, the coming draw reads whatever is true by then.
     if (!listContainer || awardSkyChanging) return;
     bindAwardCloudTips(listContainer);
+    bindAwardPresses(document.getElementById('award-stars-tab'));
 
     const drawn = listContainer.childElementCount > 0;
     const visit = !preserveStudentOrder && !classChange;
@@ -975,9 +990,9 @@ function drawAwardSky(listContainer, fullRender) {
             return;
         }
         if (awardSkyShows === 'choose') renderAwardClassPicker(listContainer, state.get('allTeachersClasses'));
-        else renderAwardEmptyState(listContainer, { icon: 'fa-chalkboard-teacher', title: 'Your sky is ready', line: 'Create your first class in Settings, under My Classes, and its heroes will float here.' });
+        else renderAwardEmptyState(listContainer, { icon: 'total', title: 'Your sky is ready', line: 'Create your first class in Settings, under My Classes, and its heroes will float here.' });
         renderTeacherBoonLaunchState(null);
-        renderAwardLessonNote(null);
+        bindAwardLessonTaps(null);
         renderAwardSkySummary(null);
     } catch (e) {
         console.warn('Award tab: failed to draw the sky', e);
@@ -1005,10 +1020,10 @@ function drawAwardClass(listContainer, selectedClassId, fullRender) {
     }
 
     renderAwardSkySummary(selectedClassId);
-    renderAwardLessonNote(selectedClassId);
+    bindAwardLessonTaps(selectedClassId);
 
     if (studentsInClass.length === 0) {
-        renderAwardEmptyState(listContainer, { icon: 'fa-user-plus', title: 'No heroes here yet', line: 'Add your students in Settings, under My Classes.' });
+        renderAwardEmptyState(listContainer, { icon: 'star', title: 'No heroes here yet', line: 'Add your students in Settings, under My Classes.' });
         return;
     }
 

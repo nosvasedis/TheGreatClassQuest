@@ -1,6 +1,7 @@
 // ui/modals/starfall.js
 // Starfall: bonus stars fall into a jar for each scholar on a moonlit windowsill.
 // No Firebase here; the caller passes what happens on "bestow" and how to close.
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import { escapeHtml as esc } from '../../utils/html.mjs';
 import { playStarfallSfx } from '../../audio.js';
 import '../../styles/starfall.css';
@@ -43,7 +44,7 @@ function faceHtml(student) {
     if (student.avatar) return `<span class="sfl-jar__face"><img src="${esc(student.avatar)}" alt="" loading="lazy" decoding="async"></span>`;
     const name = String(student.name || '?').trim();
     const tone = FACE_TONES[[...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % FACE_TONES.length];
-    return `<span class="sfl-jar__face sfl-jar__face--letter" style="--tone:${tone}">${esc(name.charAt(0).toUpperCase())}</span>`;
+    return `<span${heroFaceAttr(student.studentId || student.id)} class="sfl-jar__face sfl-jar__face--letter" style="--tone:${tone}">${esc(name.charAt(0).toUpperCase())}</span>`;
 }
 
 /** Why this star fell, in a few words (the chip's tooltip and the single-scholar message). */

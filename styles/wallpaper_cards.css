@@ -99,6 +99,7 @@
     box-shadow: inset 0 0 0 4px var(--gold), inset 0 0 0 6px rgba(35, 18, 63, 0.5);
 }
 .sky-card__sigil { font-size: 41px; line-height: 1; }
+.sky-card__sigil .dc { display: block; }
 .sky-card__sigil :is(img, svg) { display: block; width: 52px; height: 52px; object-fit: contain; }
 
 .sky-card__family { position: relative; z-index: 1; margin: 0 0 1px; font-family: var(--gcq-font-display); font-weight: 600; font-size: 15px; line-height: 1.2; letter-spacing: 0.02em; color: #ffe9a8; }

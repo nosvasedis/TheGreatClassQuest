@@ -1,7 +1,13 @@
 # Moving the database (and the files) to Europe: the plan
 
-Status: **tool built and checked against production, the move not run yet** (2026-11-20).
-Location decided: `europe-west1`. Files stay in the US for now.
+Status: **done. The database has moved to `europe-west1`** (confirmed by Nasos, 2026-12-25).
+Files stay in the US for now; section 7 is the plan if they ever follow.
+
+Sections 1 to 6 are kept as the record of the plan and the tool. They were written on 2026-11-20,
+before the move, so "today" in them means that day.
+
+**Do not run `npm run data:move -- --rollback` as an undo now.** After a finished move it restores
+the copy made on the night of the move, so everything saved since then would be lost.
 
 Every number below was measured on production that afternoon. They are a snapshot for sizing:
 lessons keep adding stars, diary pages and pictures, so the move tool counts, copies and
@@ -178,8 +184,8 @@ The real move. Type `MOVE` and it runs these steps:
 | 15 | Delete protection on | normal |
 | 16 | Resume the nightly jobs | normal |
 
-Then set `FIRESTORE_DATA_EPOCH = 'europe-west1'` in `constants.js`, commit and push, so each
-device drops its offline copy once and downloads it fresh.
+The last step sets `FIRESTORE_DATA_EPOCH = 'europe-west1'` in `constants.js`, so each device drops
+its offline copy once and downloads it fresh. That value is already in the code: leave it as it is.
 
 ```powershell
 npm run data:move -- --rollback
@@ -229,7 +235,5 @@ under the read-only rules while every allowed write is refused.
 
 - **Location:** `europe-west1` (decided 2026-11-20).
 - **Files:** stay in the US for now.
-- **Before the move:** push the device cache reset (`firebase.js` + `utils/firestoreCacheEpoch.mjs`)
-  and let it go live. Run `--check`, then `--rehearse` once (any time, no downtime).
-- **The night:** about an hour, at night after lessons. `--go`, then the `FIRESTORE_DATA_EPOCH`
-  push.
+- **Database:** moved to `europe-west1`, and `FIRESTORE_DATA_EPOCH` is set to match.
+- **Left:** nothing for the database. Moving the files (section 7) is optional.

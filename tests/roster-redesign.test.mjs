@@ -83,3 +83,15 @@ test('album motion stays on transform and opacity, with a reduced-motion guard',
     }
     assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\n\s+\.roster-row \{ animation: none; \}/);
 });
+
+test('tooltips work by mouse, keyboard and touch, and a hold never opens the tool', () => {
+    const tips = read('ui/questTips.js');
+    const card = read('ui/questTipsCard.js');
+    assert.match(tips, /addEventListener\('focusin'/);
+    assert.match(card, /aria-describedby/);
+    assert.match(card, /role', 'tooltip'/);
+    assert.match(tips, /HOLD_DELAY/);
+    assert.match(tips, /function onClick\(e\) \{[\s\S]*?stopImmediatePropagation\(\);/);
+    assert.match(tips, /addEventListener\('click', onClick, true\)/);
+    assert.match(tips, /key === 'Escape'/);
+});

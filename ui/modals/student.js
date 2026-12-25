@@ -7,6 +7,7 @@ import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import { db, query, collection, where, orderBy, limit, getDocs } from '../../firebase.js';
 import { showAnimatedModal, hideModal, populateDateDropdowns } from './base.js';
+import { closeOnEscape } from '../deskKeys.mjs';
 import { showToast } from '../effects.js';
 import { handleAwardBonusStar, handleBatchAwardBonus } from '../../db/actions/index.js';
 import { canUseFeature } from '../../utils/subscription.js';
@@ -637,6 +638,7 @@ export function openEditStudentModal(studentId, options = {}) {
         };
     }
 
+    closeOnEscape('edit-student-modal', { close: hideModal, hasWork: (modal) => modal.classList.contains('is-dirty') });
     showAnimatedModal('edit-student-modal');
     switchEditStudentTab(options.tab || 'profile');
 }
@@ -843,7 +845,7 @@ export { openMoveStudentModal };
 export function showStarfallModal(studentId, studentName, bonusAmount, trialType) {
     prepareStarfall({
         mode: 'single',
-        students: [{ studentId, name: studentName, bonusAmount, trialType }],
+        students: [{ studentId, name: studentName, bonusAmount, trialType, avatar: state.get('allStudents').find((s) => s.id === studentId)?.avatar || '' }],
         onBestow: () => handleAwardBonusStar(studentId, bonusAmount, trialType),
         close: () => hideModal('starfall-modal')
     });

@@ -1282,22 +1282,27 @@ header.header-night .gcq-swash { filter: drop-shadow(0 0 3px rgba(253, 230, 138,
 }
 
 /* Leaving: wrap back from the edges inwards, and glimmer when whole */
-#app-screen.award-sky-leaving :is(.gcq-header-trim__thread, .m-header__thread) {
+#app-screen:is(.award-sky-leaving, .gcq-trim-return) :is(.gcq-header-trim__thread, .m-header__thread) {
     animation: gcq-thread-wrap calc(var(--award-sky-reveal-duration) * 0.8) cubic-bezier(0.5, 0, 0.4, 1) calc(var(--award-sky-reveal-duration) * 0.15) both;
 }
-#app-screen.award-sky-leaving .gcq-trim-spark--l {
+#app-screen:is(.award-sky-leaving, .gcq-trim-return) .gcq-trim-spark--l {
     animation: gcq-spark-in-l calc(var(--award-sky-reveal-duration) * 0.8) cubic-bezier(0.5, 0, 0.4, 1) calc(var(--award-sky-reveal-duration) * 0.15) both;
 }
-#app-screen.award-sky-leaving .gcq-trim-spark--r {
+#app-screen:is(.award-sky-leaving, .gcq-trim-return) .gcq-trim-spark--r {
     animation: gcq-spark-in-r calc(var(--award-sky-reveal-duration) * 0.8) cubic-bezier(0.5, 0, 0.4, 1) calc(var(--award-sky-reveal-duration) * 0.15) both;
 }
-#app-screen.award-sky-leaving :is(.gcq-header-trim__bead, .m-header__bead) {
+#app-screen:is(.award-sky-leaving, .gcq-trim-return) :is(.gcq-header-trim__bead, .m-header__bead) {
     animation: gcq-bead-in calc(var(--award-sky-reveal-duration) * 0.2) cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--award-sky-reveal-duration) * var(--pass-in, 0.6)) both;
 }
 /* The gem stays gone until the two ends meet in it again. */
-#app-screen.award-sky-leaving :is(.gcq-header-trim__gem, .m-header__gem) {
+#app-screen:is(.award-sky-leaving, .gcq-trim-return) :is(.gcq-header-trim__gem, .m-header__gem) {
     opacity: 0;
 }
+/* Back on Home the bar is whole at once (ui/tabs/navigation.js#closeAwardSkyBehindHome): only the
+   thread wraps back over the village, and it waits for the tab cloud to open. */
+#app-screen.gcq-trim-return { --award-sky-reveal-duration: 1100ms; }
+#app-screen.gcq-trim-return[data-tab-cloud="closing"] :is(.gcq-header-trim, .m-header__trim) > * { animation-play-state: paused !important; }
+#app-screen.gcq-trim-return :is(.header-sky-clouds, .m-header__clouds) { transition: none !important; }
 /* The two ends have met: the gem glimmers (ui/tabs/navigation.js adds this for a moment). */
 #app-screen.gcq-trim-rejoin :is(.gcq-header-trim__gem, .m-header__gem) {
     animation: gcq-gem-glimmer 750ms ease-out both;

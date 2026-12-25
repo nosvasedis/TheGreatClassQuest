@@ -6,6 +6,7 @@
 // A student who is already waiting can be seated in one of the teacher's own classes.
 // Markup shell: templates/modals/student.js (#move-student-modal). Styles: styles/move_student.css.
 import '../../styles/desk.css';
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import '../../styles/move_student.css';
 import * as state from '../../state.js';
 import { showAnimatedModal, hideModal } from './base.js';
@@ -94,7 +95,7 @@ function avatar(student) {
         return `<span class="dk-seat ms-seat" aria-hidden="true"><img src="${escapeHtml(student.avatar)}" alt="" loading="lazy" decoding="async"></span>`;
     }
     const initial = String(student.name || '?').trim().charAt(0).toUpperCase() || '?';
-    return `<span class="dk-seat ms-seat" aria-hidden="true">${escapeHtml(initial)}</span>`;
+    return `<span${heroFaceAttr(student.id)} class="dk-seat ms-seat" aria-hidden="true">${escapeHtml(initial)}</span>`;
 }
 
 function classChip(classData) {

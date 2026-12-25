@@ -5,10 +5,11 @@
 // reached when the app opens are stamped quietly (`late`), so the diary never claims them.
 // Rules live in realmMomentsCore.mjs; the banner (realmBanner.js) loads only when it plays.
 import { quietly } from '../utils/runtimeMetrics.js';
+import { escapeHtml as esc } from '../utils/html.mjs';
 import * as state from '../state.js';
 import * as utils from '../utils.js';
 import { db, doc, updateDoc } from '../firebase.js';
-import { buildRealmStamp, realmMonthKey, unstampedRealms } from './realmMomentsCore.mjs';
+import { buildRealmStamp, getRealmStop, realmMonthKey, unstampedRealms } from './realmMomentsCore.mjs';
 import { dataPath } from '../utils/tenant.mjs';
 
 const SETTLE_MS = 6000;
@@ -32,11 +33,11 @@ function ownClasses() {
 
 function classProgress(classData, studentsByClass, scores) {
     const students = studentsByClass.get(classData.id) || [];
-    if (!students.length) return { pct: 0, stars: 0 };
+    if (!students.length) return { pct: 0, stars: 0, goal: 0, roster: [] };
     const goal = utils.calculateMonthlyClassGoal(classData, students.length, state.get('schoolHolidayRanges'), state.get('allScheduleOverrides'));
     const { totalStars } = utils.getClassMonthlyQuestStars(classData, students, scores);
     const pct = goal > 0 ? Math.min(100, (totalStars / goal) * 100) : 0;
-    return { pct, stars: totalStars };
+    return { pct, stars: totalStars, goal, roster: students };
 }
 
 function evaluate() {
@@ -60,7 +61,8 @@ function evaluate() {
     });
 
     for (const classData of classes) {
-        const { pct, stars } = classProgress(classData, studentsByClass, scores);
+        const news = classProgress(classData, studentsByClass, scores);
+        const { pct, stars } = news;
         const seenKey = `${classData.id}|${monthKey}`;
         const before = seen.get(seenKey);
         const missing = unstampedRealms(classData, pct, monthKey).filter((id) => !written.has(`${seenKey}|${id}`));
@@ -81,7 +83,7 @@ function evaluate() {
         // The banner plays only once the stamp is saved (a closed school year cannot be stamped).
         updateDoc(doc(db, dataPath('classes'), classData.id), patch).then(() => {
             if (!live.length) return;
-            showRealmBanner(classData, live[live.length - 1], { pct });
+            announceRealm(classData, live[live.length - 1], news);
         }, (error) => {
             // A refused write (closed school year) is not retried; anything else tries again later.
             if (error?.code !== 'permission-denied') missing.forEach((id) => written.delete(`${seenKey}|${id}`));
@@ -110,9 +112,27 @@ export function startRealmMoments() {
 // ─── The banner ──────────────────────────────────────────────────────────────
 // The banner and its CSS live in realmBanner.js, fetched only when a class arrives somewhere.
 
-/** Shows one banner when its turn comes (momentCard.js). Resolves when it leaves. */
+/** Shows one banner when its turn comes (momentCard.js). Resolves with what became of it. */
 export function showRealmBanner(classData, realmId, opts = {}) {
     return import('./realmBanner.js')
         .then(({ showRealmBanner: show }) => show(classData, realmId, opts))
         .catch(quietly('features/realmMoments.js'));
+}
+
+/** The banner, and a ribbon that keeps its two ways a little longer when nobody was looking. */
+async function announceRealm(classData, realmId, news) {
+    if (await showRealmBanner(classData, realmId, news) !== 'timeout') return;
+    const stop = getRealmStop(realmId);
+    const { notify } = await import('../ui/effects.js');
+    notify({
+        type: 'praise',
+        title: stop.label,
+        key: `realm-${classData.id}`,
+        duration: 9000,
+        message: `${esc(`${classData.logo || ''} ${classData.name || 'The class'}`.trim())} reached ${esc(stop.named)}. ${esc(stop.cheer)}`,
+        actions: [
+            { label: 'Watch our road', icon: 'fa-play', onClick: () => import('./realmBanner.js').then(({ tellRealmStory }) => tellRealmStory(classData, realmId, news)) },
+            { label: 'The map', icon: 'fa-map', onClick: () => import('./questWays.js').then(({ leadTo }) => leadTo('map', classData)) }
+        ]
+    });
 }

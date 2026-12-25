@@ -277,3 +277,14 @@
     .tq-popover[data-mode='book'] :is(.tq-book, .tq-book *) { animation: none !important; transition: none !important; }
     .tq-popover[data-mode='book'][data-state='open'] .tq-book { animation: tq-book-fade 200ms ease both !important; }
 }
+
+/* This month's Hero Seals: on the road where they were pressed, and the way to the class's own page of them. */
+.tq-book__wax { position: absolute; top: 2.72rem; width: 1.6rem; height: 1.6rem; margin-left: -0.8rem; }
+.tq-book__wax .hs-seal { --hs-size: 1.6rem !important; }
+.tq-book__seals { display: flex; align-items: center; gap: 0.35rem; margin: 0.5rem 0 0 -0.35rem; padding: 0.1rem 0.8rem 0.1rem 0.3rem; border: 0; border-radius: 99px; background: none; color: #6b5036; font: 500 0.98rem/1.2 var(--gcq-font-display); cursor: pointer; transition: background-color 0.16s ease, transform 0.16s ease; }
+.tq-book__seals > span { display: flex; margin-right: 0.2rem; }
+.tq-book__seals .hs-seal { --hs-size: 2.1rem !important; }
+.tq-book__seals .hs-seal + .hs-seal { margin-left: -0.55rem; }
+.tq-book__seals b { font-family: var(--gcq-font-title); font-size: 1.15rem; font-weight: 400; color: #3b2614; }
+.tq-book__seals:hover { background-color: rgba(255, 220, 140, 0.6); transform: translateX(2px); }
+.tq-book__seals:active { transform: scale(0.97); }

@@ -3,7 +3,8 @@
 // Peaks, the Golden Citadel or the Crystal Realm for the first time this month. The picture is
 // the living map itself (this month, hour and weather): the camera leaves the last realm and
 // follows the road to the new one, where the class's medallion stands. Beside it the realm's
-// crest and name, the road so far, and the stamp in the Map Journal.
+// crest and name, the road so far, and two ways on: play tells the whole road (its window grows
+// into the Road story, ui/modals/realmStory.js) and the other one leads to the Team Quest map.
 // The card's life (its turn, hover, Esc, leaving): momentCard.js. Loaded lazily by realmMoments.js
 // (and the preview page); its CSS loads with it. Reduced motion: the same card, standing still.
 import { quietly } from '../utils/runtimeMetrics.js';
@@ -12,20 +13,24 @@ import '../styles/milestone_window.css';
 import '../styles/realm_banner.css';
 import { REALM_STOPS, getRealmStop } from './realmMomentsCore.mjs';
 import { isGrowthClass } from './portalStoryCore.mjs';
-import { showMomentCard } from './momentCard.js';
+import { momentButtonsHtml, momentEdgeHtml, showMomentCard } from './momentCard.js';
+import { MOMENT_ICONS } from './questArt/momentIcons.mjs';
 import { REALM_CRESTS } from './questArt/questCrests.mjs';
 import { windowHtml } from '../ui/modals/realmWindowView.mjs';
 import { hangRealmWindow } from '../ui/modals/realmWindow.js';
+import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
+import { ARRIVAL_VERB, STANDS_AT, buildRealmStory } from './realmStoryCore.mjs';
+import { realmDateKey, realmMonthKey } from './realmMomentsCore.mjs';
+import { leadTo } from './questWays.js';
 
 /** How long each banner stays (hovering holds it). */
-export const REALM_BANNER_MS = { silver: 11000, gold: 11000, crystal: 12000 };
+export const REALM_BANNER_MS = { silver: 13000, gold: 13000, crystal: 14000 };
 
-const KICKER = { silver: 'climbed up to', gold: 'marched into', crystal: 'rose to' };
+const KICKER = ARRIVAL_VERB;
 const ROAD = ['bronze', ...REALM_STOPS.map((stop) => stop.id)];
-/** The least of the road each arrival stands at, so the medallion is inside its realm's window (on the Crystal Realm's stair). */
-const STANDS_AT = { silver: 33, gold: 60, crystal: 95 };
 /** Long enough to see where the class comes from before the camera sets off. */
 const SET_OFF_MS = 900;
+const STORY_AHEAD_MS = 3400;
 
 function roadHtml(realmId) {
     const at = ROAD.indexOf(realmId);
@@ -49,11 +54,10 @@ export function realmBannerHtml(classData, realmId, { lite = false, pct = null }
                 <p class="mo-over">${esc(name)} ${KICKER[stop.id]} the</p>
                 <h2 class="mo-title">${esc(stop.label)}</h2>
                 <p class="mo-text">${esc(stop.cheer)}</p>
-                ${roadHtml(stop.id)}
-                <div class="rb-foot">${known && !isGrowthClass(classData) ? `<span class="mo-chip"><i class="fas fa-star" aria-hidden="true"></i>${Math.floor(Number(pct))}% of the month's goal</span>` : ''}<span class="rb-stamp"><i class="fas fa-book-open" aria-hidden="true"></i>In the Map Journal</span></div>
+                <div class="rb-line">${roadHtml(stop.id)}${known && !isGrowthClass(classData) ? `<span class="mo-chip" title="Of this month's goal">${MOMENT_ICONS.star}${Math.floor(Number(pct))}%</span>` : ''}</div>
+                ${momentButtonsHtml('Watch our road')}
             </div>
-            <button type="button" class="mo-close" data-mo-close aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
-            <span class="mo-timer" aria-hidden="true"></span>
+            ${momentEdgeHtml()}
         </div>`;
 }
 
@@ -69,18 +73,45 @@ function painted(frame) {
     });
 }
 
+/** The picture of the land as the story's big screen wants it, painted while the card is still being read. */
+async function finerLand(lite) {
+    if (lite || Math.max(window.innerWidth, window.innerHeight * 1.6) * (window.devicePixelRatio || 1) < 1200) return false;
+    const { warmQuestWorld } = await import('./questWorld/worldScene.js');
+    await warmQuestWorld(2560, { tier: 'full' });
+    return true;
+}
+
+/** Tells a class's road to a realm. `news`: { pct, stars, goal, roster }. `card`: the arrival card that opened it. */
+export async function tellRealmStory(classData, realmId, news = {}, { card = null, fine = false } = {}) {
+    const now = new Date();
+    const story = buildRealmStory({
+        classData, realmId, roster: news.roster || [], pct: news.pct ?? null, stars: news.stars, goal: news.goal,
+        monthKey: realmMonthKey(now), today: realmDateKey(now), lite: news.lite ?? detectLowPowerTier()
+    });
+    if (!story) return;
+    const { openRealmStory } = await import('../ui/modals/realmStory.js');
+    await openRealmStory(story, {
+        card,
+        fine,
+        ways: { map: (leave) => leadTo('map', classData, { leave }), journal: (leave) => leadTo('journal', classData, { leave }) }
+    });
+}
+
 /**
- * Shows one banner when its turn comes. Resolves when it leaves. Hovering holds it; a tap or Esc closes it.
- * `opts.pct` adds the month's progress; `opts.lite` rests the little extras (the preview's switch).
+ * Shows one banner when its turn comes. Resolves with what became of it (momentCard.js). Hovering
+ * holds it; Esc closes it. `opts`: { pct, stars, goal, roster } for the story, and `lite`, which
+ * rests the little extras (the preview's switch).
  */
 export function showRealmBanner(classData, realmId, opts = {}) {
     const stop = getRealmStop(realmId);
-    if (!stop) return Promise.resolve();
+    if (!stop) return Promise.resolve('closed');
     const before = ROAD[ROAD.indexOf(stop.id) - 1];
+    const lite = opts.lite ?? detectLowPowerTier();
+    const timers = [];
     let map = null;
-    let setOff = 0;
+    let fine = false;
     return showMomentCard({
-        html: realmBannerHtml(classData, stop.id, { lite: Boolean(opts.lite), pct: opts.pct ?? null }),
+        html: realmBannerHtml(classData, stop.id, { lite, pct: opts.pct ?? null }),
         ms: REALM_BANNER_MS[stop.id],
         patience: MAP_PATIENCE_MS,
         prepare: (card) => {
@@ -89,12 +120,24 @@ export function showRealmBanner(classData, realmId, opts = {}) {
         },
         shown: (card) => {
             card.classList.add('is-live');
-            if (!card.querySelector('.ro-window.is-painted')) card.classList.add('rb-card--plain');
-            setOff = setTimeout(() => map?.look(stop.id, { glide: true }), SET_OFF_MS);
+            const drawn = Boolean(card.querySelector('.ro-window.is-painted'));
+            if (!drawn) card.classList.add('rb-card--plain');
+            timers.push(setTimeout(() => map?.look(stop.id, { glide: true }), SET_OFF_MS));
+            // Once the camera has arrived there is time to get the story ready.
+            timers.push(setTimeout(() => {
+                import('../ui/modals/realmStory.js').catch(quietly('features/realmBanner.js'));
+                if (drawn) finerLand(lite).then((ready) => { fine = ready; }).catch(quietly('features/realmBanner.js'));
+            }, STORY_AHEAD_MS));
             import('../audio.js')
                 .then((audio) => audio.playRealmSfx(stop.id, { arriveAt: 2.6 }))
                 .catch(quietly('features/realmBanner.js'));
         },
-        gone: () => { clearTimeout(setOff); map?.destroy(); }
-    }).then(() => undefined);
+        open: (card) => {
+            timers.forEach(clearTimeout);
+            map?.look(stop.id);
+            return tellRealmStory(classData, stop.id, { ...opts, lite }, { card, fine });
+        },
+        toMap: (leave) => leadTo('map', classData, { leave }),
+        gone: () => { timers.forEach(clearTimeout); map?.destroy(); }
+    });
 }

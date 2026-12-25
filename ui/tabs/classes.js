@@ -6,6 +6,7 @@ import { deskIcon, fillDeskIcons, ensureDeskIcons } from '../deskIcons.mjs';
 import { filterAlbum, nextRowIndex, openStudentOf, waitingFor } from './studentAlbum.mjs';
 import { liveMonthlyStars } from '../../features/monthlyStarsCore.mjs';
 import { getLiveYearGoldFromAppState } from '../../utils/yearGold.js';
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import { emptyStateHtml } from '../emptyStateView.mjs';
 import { morphInto } from '../../utils/domMorph.mjs';
 import * as modals from '../modals/index.js';
@@ -619,7 +620,7 @@ export function renderManageStudentsTab() {
         const isOpen = s.id === album.openId;
         const face = s.avatar
             ? `<img src="${escapeHtml(s.avatar)}" alt="" loading="lazy" decoding="async">`
-            : escapeHtml(s.name.charAt(0).toUpperCase());
+            : `<span${heroFaceAttr(s.id)}>${escapeHtml(s.name.charAt(0).toUpperCase())}</span>`;
         const line = [guild?.name, heroProgressionEnabled ? s.heroClass : ''].filter(Boolean).join(', ')
             || (guildsEnabled ? 'Not in a guild yet' : '');
         const waits1 = waits.get(s.id);
@@ -693,7 +694,7 @@ function renderStudentPage(s, scoreData, waits) {
 
     const portrait = s.avatar
         ? `<img src="${escapeHtml(s.avatar)}" alt="${escapeHtml(s.name)}" data-student-id="${s.id}" decoding="async" class="sa-child__img enlargeable-avatar">`
-        : `<span class="sa-child__img sa-child__img--letter" aria-hidden="true">${escapeHtml(s.name.charAt(0).toUpperCase())}</span>`;
+        : `<span${heroFaceAttr(s.id)} class="sa-child__img sa-child__img--letter" aria-hidden="true">${escapeHtml(s.name.charAt(0).toUpperCase())}</span>`;
     const about = [guild ? `${guild.name} guild` : '', heroProgressionEnabled ? s.heroClass : ''].filter(Boolean).join(', ') || 'Not in a guild yet';
     const stars = liveMonthlyStars(scoreData || {});
     const gold = getLiveYearGoldFromAppState(scoreData || {}, state);

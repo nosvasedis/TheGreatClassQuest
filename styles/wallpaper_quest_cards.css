@@ -123,7 +123,11 @@
 .qc-duel-hero { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.15rem; }
 .qc-duel-hero.is-first { order: -1; }
 .qc-duel-top .qc-duel-hero:nth-child(2) { order: -2; }
-.qc-duel-hero__medal { font-size: 1.6rem; line-height: 1; }
+.qc-duel-hero__medal { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; font: 700 1.1rem/1 var(--gcq-font-display); color: #5c6684; background: radial-gradient(circle at 35% 25%, #fff, #dfe6f5 45%, #a9b5cf); box-shadow: 0 2px 5px rgba(47, 42, 106, 0.35); }
+.qc-duel-hero__medal--1 { color: #7a4204; background: radial-gradient(circle at 35% 25%, #fffbe0, #ffd65c 45%, #e79a1e); }
+.qc-duel-hero__medal--3 { color: #6d3413; background: radial-gradient(circle at 35% 25%, #ffe9d6, #e9a877 45%, #b96a38); }
+.qc-duel-hero__crown img { display: inline-block; width: 1.4em; vertical-align: -0.2em; }
+.sc-chip .gcq-tico { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.25em; }
 .qc-duel-hero b { font-family: var(--gcq-font-display); font-size: 1.05rem; color: var(--sc-ink); }
 .qc-duel-hero.is-first b { font-size: 1.3rem; }
 .qc-duel-hero small { font-size: 0.75rem; font-weight: 700; color: var(--sc-soft); white-space: nowrap; }

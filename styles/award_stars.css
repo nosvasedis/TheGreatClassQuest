@@ -19,277 +19,12 @@
 }
 
 
-@media (prefers-reduced-motion: reduce) {
-    .aw-ledger-tip__bar span,
-    .aw-ledger-tip__share span { animation: none !important; }
-}
+/* ───────────────────────── The Today / Month / Total badges open their skies (award_star_tips.css) ───────────────────────── */
 
-/* The roll's own tooltip (ui/awardRollTip.js): a small sky card with an arrow. */
-.aw-roll-tip {
-    position: fixed;
-    z-index: 9000;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    max-width: 16rem;
-    padding: 0.4rem 0.7rem 0.4rem 0.45rem;
-    border-radius: 0.9rem;
-    background: linear-gradient(180deg, #ffffff, #f0f9ff);
-    border: 1.5px solid #bae6fd;
-    box-shadow: 0 10px 24px rgba(30, 64, 175, 0.2);
-    color: #1e3a8a;
-    font-family: var(--gcq-font-display);
-    font-size: 0.8rem;
-    line-height: 1.2;
-    pointer-events: none;
-    opacity: 0;
-    transform: translateY(4px) scale(0.96);
-    transform-origin: var(--arrow-x, 50%) 100%;
-    transition: opacity 0.14s ease, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.aw-roll-tip.is-shown { opacity: 1; transform: none; }
-.aw-roll-tip.is-below { transform-origin: var(--arrow-x, 50%) 0; }
-
-.aw-roll-tip::after {
-    content: '';
-    position: absolute;
-    left: calc(var(--arrow-x, 50%) - 6px);
-    bottom: -7px;
-    width: 12px;
-    height: 12px;
-    background: #f0f9ff;
-    border-right: 1.5px solid #bae6fd;
-    border-bottom: 1.5px solid #bae6fd;
-    transform: rotate(45deg);
-    border-bottom-right-radius: 3px;
-}
-
-.aw-roll-tip.is-below::after {
-    top: -7px;
-    bottom: auto;
-    background: #fff;
-    transform: rotate(225deg);
-}
-
-.aw-roll-tip__face {
-    flex: none;
-    width: 1.9rem;
-    height: 1.9rem;
-    border-radius: 50%;
-    object-fit: cover;
-    background: #eef2ff;
-    border: 2px solid #fff;
-    box-shadow: 0 0 0 2px #7dd3fc;
-}
-
-.aw-roll-tip__face--initial {
-    display: grid;
-    place-items: center;
-    font-family: var(--gcq-font-title);
-    font-size: 0.9rem;
-    color: #4338ca;
-}
-
-.aw-roll-tip__text { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
-.aw-roll-tip__text b { font-weight: 700; font-size: 0.86rem; }
-.aw-roll-tip__note { font-weight: 600; color: #0369a1; }
-.aw-roll-tip__hint { font-size: 0.75rem; font-weight: 600; color: #64748b; }
-
-.aw-roll-tip[data-tone="shining"] { border-color: #fcd34d; background: linear-gradient(180deg, #fffdf5, #fef3c7); }
-.aw-roll-tip[data-tone="shining"]::after { background: #fef3c7; border-color: #fcd34d; }
-.aw-roll-tip[data-tone="shining"] .aw-roll-tip__face { box-shadow: 0 0 0 2px #fbbf24; }
-.aw-roll-tip[data-tone="shining"] .aw-roll-tip__note { color: #b45309; }
-.aw-roll-tip[data-tone="returning"] .aw-roll-tip__face { box-shadow: 0 0 0 2px #f59e0b; }
-.aw-roll-tip[data-tone="returning"] .aw-roll-tip__note { color: #b45309; }
-.aw-roll-tip[data-tone="away"] { border-color: #cbd5e1; background: linear-gradient(180deg, #f8fafc, #e2e8f0); }
-.aw-roll-tip[data-tone="away"]::after { background: #e2e8f0; border-color: #cbd5e1; }
-.aw-roll-tip[data-tone="away"] .aw-roll-tip__face { box-shadow: 0 0 0 2px #94a3b8; opacity: 0.7; }
-.aw-roll-tip[data-tone="away"] .aw-roll-tip__note { color: #475569; }
-
-/* ───────────────────────── Star cards on the Today / Month / Total chips ───────────────────────── */
-
-.aw-tally__item[data-tip-build] { cursor: help; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .aw-tally__item[data-tip-build]:hover { transform: translateY(-2px); }
+.aw-tally__item .aw-tally__sigil { transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.aw-tally__item:is(:hover, :focus-visible) .aw-tally__sigil { transform: translateY(-0.12rem) rotate(-7deg) scale(1.16); }
 .aw-tally__item[data-tip-build]:focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0ea5e9; }
-
-/* The ledger card inside the tooltip */
-.aw-roll-tip.is-rich { max-width: 17.5rem; padding: 0.6rem 0.75rem 0.65rem; }
-.aw-ledger-tip { display: flex; flex-direction: column; gap: 0.3rem; min-width: 14.5rem; }
-.aw-ledger-tip__head { display: flex; align-items: center; gap: 0.5rem; padding-bottom: 0.15rem; }
-.aw-ledger-tip__kicker { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #64748b; }
-
-.aw-ledger-tip__section {
-    margin-top: 0.15rem;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: #94a3b8;
-}
-
-.aw-ledger-tip__virtues { display: grid; gap: 0.2rem; }
-
-.aw-ledger-tip__virtue {
-    display: grid;
-    grid-template-columns: 0.9rem 4.6rem 1fr 1.6rem;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: #334155;
-}
-
-.aw-ledger-tip__virtue > i { color: var(--v); font-size: 0.7rem; text-align: center; }
-.aw-ledger-tip__virtue b { text-align: right; font-family: var(--gcq-font-title); color: var(--v); }
-.aw-ledger-tip__virtue.is-empty { opacity: 0.5; }
-
-.aw-ledger-tip__bar {
-    height: 6px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--v) 14%, #f1f5f9);
-    overflow: hidden;
-}
-
-.aw-ledger-tip__bar span {
-    display: block;
-    width: var(--w, 0%);
-    height: 100%;
-    border-radius: inherit;
-    background: linear-gradient(90deg, color-mix(in srgb, var(--v) 60%, #fff), var(--v));
-    transform-origin: left;
-}
-
-.aw-roll-tip.is-shown .aw-ledger-tip__bar span { animation: aw-ledger-bar 0.6s cubic-bezier(0.34, 1.2, 0.64, 1) both; }
-
-@keyframes aw-ledger-bar {
-    from { transform: scaleX(0); }
-    to { transform: scaleX(1); }
-}
-
-.aw-ledger-tip__extra {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.15rem 0.6rem;
-    padding: 0.3rem 0.45rem;
-    border-radius: 0.6rem;
-    font-size: 0.7rem;
-    font-weight: 600;
-    color: #475569;
-    background: rgba(241, 245, 249, 0.85);
-}
-
-.aw-ledger-tip__extra b { color: #1e3a8a; }
-.aw-ledger-tip__extra-title { flex-basis: 100%; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #94a3b8; }
-.aw-ledger-tip__extra.is-games { background: rgba(255, 241, 242, 0.9); }
-.aw-ledger-tip__extra.is-games b { color: #be123c; }
-
-.aw-ledger-tip__foot {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.68rem;
-    font-weight: 600;
-    color: #64748b;
-}
-
-.aw-ledger-tip__foot .fa-heart { color: #f472b6; }
-.aw-ledger-tip__foot b { color: #1e3a8a; }
-
-
-.aw-ledger-tip__row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem 0.5rem; }
-
-.aw-ledger-tip__big {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.2rem;
-    padding: 0.1rem 0.55rem 0.1rem 0.6rem;
-    border-radius: 0.8rem;
-    color: #b45309;
-    background: linear-gradient(180deg, #fffbeb, #fef3c7);
-    box-shadow: inset 0 0 0 1.5px #fcd34d;
-}
-.aw-ledger-tip__big b { font-family: var(--gcq-font-title); font-size: 1.3rem; line-height: 1.1; }
-.aw-ledger-tip__big .fa-star { font-size: 0.8rem; color: #f59e0b; }
-.aw-ledger-tip__big.is-gold { color: #fff; background: linear-gradient(135deg, #fbbf24, #f59e0b); box-shadow: 0 2px 8px rgba(217, 119, 6, 0.35); }
-.aw-ledger-tip__big.is-gold .fa-star { color: #fff7d6; }
-.aw-ledger-tip__big.is-moon { color: #5b21b6; background: linear-gradient(180deg, #f5f3ff, #ede9fe); box-shadow: inset 0 0 0 1.5px #c4b5fd; }
-.aw-ledger-tip__big.is-moon .fa-star { color: #8b5cf6; }
-.aw-ledger-tip__big.is-night { color: #fde68a; background: linear-gradient(135deg, #312e81, #1e1b4b); box-shadow: 0 2px 8px rgba(30, 27, 75, 0.35); }
-.aw-ledger-tip__big.is-night .fa-star { color: #fbbf24; }
-
-.aw-ledger-tip__chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-.aw-ledger-tip__chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.1rem 0.45rem;
-    border-radius: 999px;
-    font-size: 0.7rem;
-    font-weight: 600;
-    color: var(--v);
-    background: color-mix(in srgb, var(--v) 12%, #fff);
-    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--v) 35%, transparent);
-}
-.aw-ledger-tip__chip b { font-family: var(--gcq-font-title); }
-
-.aw-ledger-tip__status {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    align-self: flex-start;
-    padding: 0.18rem 0.6rem 0.18rem 0.45rem;
-    border-radius: 999px;
-    font-size: 0.76rem;
-    font-weight: 600;
-    color: #0369a1;
-    background: #e0f2fe;
-}
-.aw-ledger-tip__status.is-away { color: #475569; background: #f1f5f9; }
-.aw-ledger-tip__status.is-away .fa-cloud-rain { color: #60a5fa; }
-.aw-ledger-tip__status.is-soft { color: #64748b; background: #f8fafc; }
-.aw-ledger-tip__status.is-sealed { color: #7f1d1d; background: #fef2f2; }
-.aw-ledger-tip__status.is-sealed .fa-crown { color: #dc2626; }
-
-.aw-ledger-tip__rank {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    font-size: 0.74rem;
-    font-weight: 700;
-    color: #6d28d9;
-}
-.aw-ledger-tip__rank.is-night { color: #312e81; }
-
-.aw-ledger-tip__share {
-    height: 6px;
-    border-radius: 999px;
-    background: #e0e7ff;
-    overflow: hidden;
-}
-.aw-ledger-tip__share span {
-    display: block;
-    width: var(--w, 0%);
-    height: 100%;
-    border-radius: inherit;
-    background: linear-gradient(90deg, #a78bfa, #6d28d9);
-    transform-origin: left;
-}
-.aw-roll-tip.is-shown .aw-ledger-tip__share span { animation: aw-ledger-bar 0.6s cubic-bezier(0.34, 1.2, 0.64, 1) both; }
-
-.aw-ledger-tip__facts { display: grid; gap: 0.2rem; }
-.aw-ledger-tip__fact { display: flex; align-items: center; gap: 0.4rem; font-size: 0.74rem; font-weight: 600; color: #475569; }
-.aw-ledger-tip__fact i { width: 0.9rem; text-align: center; color: #6366f1; }
-.aw-ledger-tip__fact .fa-coins { color: #d97706; }
-.aw-ledger-tip__fact .fa-moon { color: #8b5cf6; }
-.aw-ledger-tip__fact b { font-family: var(--gcq-font-title); color: #1e3a8a; }
-
-.aw-roll-tip[data-tone="month"] { border-color: #c4b5fd; background: linear-gradient(180deg, #ffffff, #f5f3ff); }
-.aw-roll-tip[data-tone="month"]::after { background: #f5f3ff; border-color: #c4b5fd; }
-.aw-roll-tip[data-tone="month"] .aw-roll-tip__face { box-shadow: 0 0 0 2px #a78bfa; }
-.aw-roll-tip[data-tone="total"] { border-color: #a5b4fc; background: linear-gradient(180deg, #ffffff, #eef2ff); }
-.aw-roll-tip[data-tone="total"]::after { background: #eef2ff; border-color: #a5b4fc; }
-.aw-roll-tip[data-tone="total"] .aw-roll-tip__face { box-shadow: 0 0 0 2px #6366f1; }
 
 /* A tap on the roll: the hero's cloud glows sky blue (halo opacity only). */
 .aw-card.aw-beckon .aw-cloud__halo {
@@ -342,7 +77,7 @@ body:not(.gcq-mobile) .aw-sky-grid { position: relative; z-index: 2; }
 }
 
 .aw-empty__cloud { margin: 0 auto 0.9rem; cursor: default; pointer-events: none; }
-.aw-empty__cloud > i { position: relative; font-size: 2.3rem; color: #60a5fa; }
+.aw-empty__cloud > .aw-charm { position: relative; width: 4rem; height: 4rem; }
 
 /* One or two heroes float in the middle of the sky, not in its corner. */
 @media (min-width: 720px) {
@@ -467,7 +202,7 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
     stroke-linecap: round;
     opacity: 0.9;
 }
-.aw-cloud__rain { display: none; stroke: #93c5fd; stroke-width: 4; stroke-linecap: round; }
+.aw-cloud__rain { display: none; fill: #8fc3f7; opacity: 0.8; }
 .aw-cloud__glints path { fill: var(--awc-glint); opacity: 0.9; }
 
 /* The picked virtue lights the cloud from inside: a ready-made glow that only fades. */
@@ -603,21 +338,23 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
 .aw-att:active,
 .aw-undo:active { transform: scale(0.9); }
 
-/* Hero's Boon: a rose heart gem when a classmate can gift, a faint charm when not. */
+/* Hero's Boon: a lit rose heart when a classmate can gift, a pearl one asleep when not. */
 .aw-boon__heart {
-    width: 100%;
-    height: 100%;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    font-size: 1.02rem;
+    position: relative;
+    width: 2.6rem;
+    height: 2.45rem;
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.aw-boon--ready .aw-boon__heart {
-    color: #fff;
-    background: radial-gradient(circle at 35% 28%, #ffe4e6, #fb7185 42%, #e11d48 78%, #be123c);
-    box-shadow: 0 3px 0 #9f1239, 0 6px 14px rgba(225, 29, 72, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+.aw-boon::before {
+    content: '';
+    position: absolute;
+    inset: -0.35rem;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95) 30%, rgba(255, 214, 224, 0.75) 62%, rgba(255, 190, 206, 0));
 }
+
+.aw-boon--resting::before { background: radial-gradient(closest-side, rgba(255, 255, 255, 0.75) 40%, rgba(255, 255, 255, 0)); }
 
 @keyframes aw-heartbeat {
     0%, 60%, 100% { transform: scale(1); }
@@ -634,65 +371,70 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
 
 .aw-boon__tag {
     position: absolute;
-    bottom: -0.55rem;
+    bottom: -0.5rem;
     left: 50%;
     transform: translateX(-50%);
-    padding: 0.02rem 0.35rem;
+    padding: 0.02rem 0.42rem;
     border-radius: 999px;
-    background: #fff;
-    color: #be123c;
-    border: 1.5px solid #fecdd3;
-    font: 700 0.78rem/1.2 var(--gcq-font-display);
+    background: linear-gradient(180deg, #fff, #ffe9ee);
+    color: #b01746;
+    box-shadow: 0 0 0 1px rgba(232, 120, 148, 0.55), 0 2px 5px rgba(136, 19, 55, 0.2);
+    font: 700 0.8rem/1.25 var(--gcq-font-display);
     white-space: nowrap;
     pointer-events: none;
 }
 
 .aw-boon--resting { cursor: not-allowed; }
+.aw-boon--resting .aw-boon__heart { opacity: 0.85; }
 
-.aw-boon--resting .aw-boon__heart {
-    color: #a3afc2;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(232, 238, 248, 0.9));
-    box-shadow: 0 2px 0 rgba(100, 116, 139, 0.16);
-}
-
-/* Attendance and undo: quiet white pebbles with a tip on hover. */
-.aw-att,
-.aw-undo {
-    color: #64748b;
-    background: linear-gradient(180deg, #ffffff, #eef2f7);
-    box-shadow: 0 2px 0 rgba(100, 116, 139, 0.28), 0 5px 12px rgba(30, 41, 59, 0.1);
-    font-size: 0.95rem;
-}
-
-.aw-att:hover { color: #475569; transform: translateY(-2px); }
-.aw-undo { color: #e11d48; }
-.aw-undo:hover { transform: translateY(-2px) rotate(-25deg); }
-.aw-undo.hidden { display: none; }
-
-.aw-att__tip,
-.aw-undo__tip {
+/* Away: a little window on the evening sky. The moon peeks over its cloud, and rises when pointed at. */
+.aw-att__night {
     position: absolute;
-    top: calc(100% + 0.35rem);
-    left: 50%;
-    transform: translate(-50%, -4px);
-    padding: 0.12rem 0.5rem;
-    border-radius: 999px;
-    background: #1e293b;
-    color: #fff;
-    font: 600 0.78rem/1.4 var(--gcq-font-display);
-    white-space: nowrap;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.18s ease, transform 0.18s ease;
+    inset: 0.1rem;
+    overflow: hidden;
+    border-radius: 50%;
+    background:
+        radial-gradient(1.2px 1.2px at 24% 34%, #fff, transparent 90%),
+        radial-gradient(1px 1px at 76% 56%, #fff, transparent 90%),
+        radial-gradient(1.2px 1.2px at 70% 20%, #fff8d8, transparent 90%),
+        linear-gradient(180deg, #6d74cf 0%, #a3a2ea 52%, #f3c4d3 100%);
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.75), inset 0 2px 5px rgba(48, 46, 120, 0.35);
 }
 
-.aw-att:hover .aw-att__tip,
-.aw-att:focus-visible .aw-att__tip,
-.aw-undo:hover .aw-undo__tip,
-.aw-undo:focus-visible .aw-undo__tip {
-    opacity: 1;
-    transform: translate(-50%, 0);
+.aw-att { box-shadow: 0 4px 9px -1px rgba(66, 62, 140, 0.4); }
+
+.aw-att__moon {
+    position: absolute;
+    top: 0.42rem;
+    left: 0.66rem;
+    width: 1.3rem;
+    height: 1.3rem;
+    transition: transform 0.45s cubic-bezier(0.34, 1.5, 0.64, 1);
 }
+
+.aw-att__cloud {
+    position: absolute;
+    bottom: -0.1rem;
+    left: 0.32rem;
+    width: 2.1rem;
+    height: 1.22rem;
+    transition: transform 0.45s cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+
+.aw-att:hover, .aw-att:focus-visible { transform: translateY(-2px) scale(1.08); }
+.aw-att:is(:hover, :focus-visible) .aw-att__moon { transform: translateY(-0.12rem) rotate(-12deg) scale(1.14); }
+.aw-att:is(:hover, :focus-visible) .aw-att__cloud { transform: translate(0.16rem, 0.3rem); }
+
+/* Undo: a rose arrow winds back round today's star. */
+.aw-undo {
+    background: radial-gradient(circle at 36% 26%, #ffffff, #fff1ee 62%, #ffdcdb);
+    box-shadow: inset 0 0 0 1px rgba(233, 130, 145, 0.4), 0 4px 9px -1px rgba(150, 40, 80, 0.3);
+}
+
+.aw-undo .aw-charm { width: 1.95rem; height: 1.95rem; transition: transform 0.4s cubic-bezier(0.34, 1.5, 0.64, 1); }
+.aw-undo:hover { transform: translateY(-2px) scale(1.06); }
+.aw-undo:hover .aw-charm { transform: rotate(-42deg); }
+.aw-undo.hidden { display: none; }
 
 /* ───────────────────────── Portrait ───────────────────────── */
 
@@ -765,6 +507,8 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
     color: var(--guild, #6366f1);
     font: 700 0.8rem var(--gcq-font-display);
 }
+
+.aw-portrait__levelup .aw-charm { width: 1.05rem; height: 1.05rem; }
 
 .aw-portrait__levelup {
     position: absolute;
@@ -948,7 +692,7 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
     font: 700 1rem/1 var(--gcq-font-display);
     box-shadow: 0 2px 0 #d97706, 0 5px 10px rgba(180, 83, 9, 0.18);
     white-space: nowrap;
-    pointer-events: none;
+    cursor: pointer;
 }
 
 .aw-purse__coin {
@@ -1058,7 +802,6 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
     border-color: #f59e0b;
 }
 
-.aw-honour--hero .fa-crown { color: #b45309; }
 
 .aw-honour__bonus {
     margin-left: 0.1rem;
@@ -1075,7 +818,6 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
     border-color: #10b981;
 }
 
-.aw-honour--prodigy .fa-medal { color: #047857; }
 
 .aw-honour--rising {
     color: #4c1d95;
@@ -1083,7 +825,6 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
     border-color: #8b5cf6;
 }
 
-.aw-honour--rising .fa-meteor { color: #d97706; }
 .aw-honour--party { color: #9d174d; background: #fce7f3; border-color: #f9a8d4; }
 .aw-honour--welcome { color: #075985; background: #e0f2fe; border-color: #7dd3fc; }
 
@@ -1110,13 +851,9 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
 
 .aw-tally__sigil {
     grid-row: 1 / span 2;
-    width: 1.95rem;
-    height: 1.95rem;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    font-size: 0.85rem;
-    color: #fff;
+    width: 2.35rem;
+    height: 2.35rem;
+    margin: 0 -0.12rem 0 -0.14rem;
 }
 
 .aw-tally__value {
@@ -1138,10 +875,6 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
     background: linear-gradient(165deg, #fffaf3, #ffedd5);
 }
 
-.aw-tally__item--today .aw-tally__sigil {
-    background: radial-gradient(circle at 35% 30%, #fef9c3, #fbbf24 45%, #f97316);
-    box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.22);
-}
 
 .aw-tally__item--month {
     --tally-edge: #c4b5fd;
@@ -1149,11 +882,6 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
     background: linear-gradient(165deg, #faf8ff, #ede9fe);
 }
 
-.aw-tally__item--month .aw-tally__sigil {
-    color: #fef9c3;
-    background: radial-gradient(circle at 35% 30%, #a5b4fc, #6366f1 55%, #4338ca);
-    box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.2);
-}
 
 /* The class's last lesson of the month: a wax seal stands in for the count. */
 .aw-tally__seal {
@@ -1180,11 +908,9 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
     box-shadow: inset 0 1px 0 rgba(165, 180, 252, 0.35), 0 2px 0 var(--tally-edge), 0 5px 12px rgba(30, 27, 75, 0.25);
 }
 
-.aw-tally__item--total .aw-tally__sigil {
-    color: #fbbf24;
-    background: radial-gradient(circle at 35% 30%, #4f46e5, #312e81);
-    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35);
-}
+
+.aw-tally__item { cursor: pointer; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.aw-tally__item:active { transform: translateY(2px) scale(0.96); transition-duration: 0.05s; }
 
 .aw-tally__pips {
     position: absolute;
@@ -1539,106 +1265,136 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
 .aw-card__desk:empty { display: none; }
 .aw-card__desk { width: 100%; }
 
+/*
+ * The attendance desk. Each state is a small piece of sky: dawn when a hero is back after missing a
+ * lesson, a clear night while they are away. Everything that moves by itself does so only while the
+ * cloud is pointed at (transform and opacity).
+ */
 .aw-desk {
+    position: relative;
+    isolation: isolate;
     width: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.7rem 0.75rem 0.75rem;
-    border-radius: 1.2rem;
-    background: rgba(255, 255, 255, 0.85);
-    border: 1.5px dashed rgba(100, 116, 139, 0.35);
+    gap: 0.55rem;
+    padding: 0.7rem 0.75rem 0.8rem;
+    border-radius: 1.4rem;
     text-align: center;
+}
+
+.aw-desk__sky {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    border-radius: inherit;
 }
 
 .aw-desk__title {
     margin: 0;
-    color: #475569;
-    font: 700 0.98rem/1.2 var(--gcq-font-display);
+    font: 700 1.05rem/1.2 var(--gcq-font-display);
 }
 
 .aw-desk__note {
     margin: 0;
-    color: #64748b;
-    font: 500 0.92rem/1.3 var(--gcq-font-display);
+    font: 500 0.95rem/1.25 var(--gcq-font-display);
 }
 
+/* ── Back after a missed lesson: dawn ── */
 .aw-desk--returning {
-    background: linear-gradient(170deg, #fffdf5, #fef3c7);
-    border: 1.5px solid #fcd34d;
+    background:
+        radial-gradient(70% 95% at 18% 62%, rgba(255, 246, 196, 0.95), rgba(255, 226, 150, 0.4) 48%, transparent 75%),
+        linear-gradient(180deg, #a9c8f5 0%, #dccdf0 26%, #ffd9cf 52%, #ffe9b8 100%);
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.8), inset 0 -12px 18px -12px rgba(231, 134, 74, 0.45), 0 7px 16px -5px rgba(172, 104, 78, 0.42);
 }
 
-.aw-desk--returning .aw-desk__title { color: #b45309; }
+.aw-desk--returning .aw-desk__title { color: #54417f; }
+
+/* Two small clouds that drift over the dawn. */
+.aw-desk__drift {
+    position: absolute;
+    top: 0.3rem;
+    right: 0.7rem;
+    width: 3.1rem;
+    height: 1.8rem;
+    background: url("../assets/award-charms/cloud.svg") center / contain no-repeat;
+    opacity: 0.85;
+}
+
+.aw-desk__drift--b { top: 1.15rem; right: auto; left: 0.4rem; width: 2.1rem; height: 1.25rem; opacity: 0.7; }
 
 .aw-desk__welcome {
     position: relative;
     width: 100%;
+    min-height: 3.3rem;
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    padding: 0.5rem 0.8rem 0.5rem 0.5rem;
-    overflow: hidden;
+    gap: 0.4rem;
+    padding: 0.3rem 0.7rem 0.4rem 3.7rem;
     border: none;
     border-radius: 999px;
     color: #fff;
-    background: linear-gradient(100deg, #fb923c, #f59e0b 50%, #facc15);
-    box-shadow: 0 4px 0 #c2410c, 0 10px 20px rgba(249, 115, 22, 0.3), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+    background:
+        radial-gradient(60% 60% at 50% 0%, rgba(255, 255, 255, 0.55), transparent 80%),
+        linear-gradient(100deg, #f98a3c 0%, #f06a55 50%, #d94c7e 100%);
+    box-shadow: inset 0 0 0 1.5px rgba(255, 239, 196, 0.75), inset 0 -4px 7px -1px rgba(170, 40, 62, 0.45), 0 6px 13px -3px rgba(214, 84, 54, 0.6);
     cursor: pointer;
-    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .aw-desk__welcome:hover { transform: translateY(-3px) scale(1.02); }
-.aw-desk__welcome:active { transform: translateY(2px) scale(0.98); }
+.aw-desk__welcome:active { transform: translateY(2px) scale(0.97); transition-duration: 0.05s; }
 
-.aw-desk__welcome::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 30%;
-    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
-    transform: translateX(-120%) skewX(-18deg);
-}
-
-.aw-card.is-afloat:is(:hover, :focus-within) .aw-desk__welcome::after { animation: aw-sheen 3.6s ease-in-out infinite; }
-
+/* The sun leans out of the button: it is the thing that rises when pressed. */
 .aw-desk__sun {
-    flex: none;
-    width: 2rem;
-    height: 2rem;
-    border-radius: 50%;
-    background:
-        radial-gradient(circle at 50% 50%, #fffbeb 0 38%, transparent 40%),
-        repeating-conic-gradient(from 0deg, #fff7cc 0 12deg, transparent 12deg 30deg);
-    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35);
+    position: absolute;
+    top: 50%;
+    left: -0.15rem;
+    width: 3.9rem;
+    height: 3.9rem;
+    margin-top: -2rem;
+    transition: transform 0.45s cubic-bezier(0.34, 1.5, 0.64, 1);
 }
 
-.aw-card.is-afloat:is(:hover, :focus-within) .aw-desk__sun { animation: aw-spin 9s linear infinite; }
+.aw-desk__glow {
+    position: absolute;
+    top: 50%;
+    left: -1.1rem;
+    width: 5.8rem;
+    height: 5.8rem;
+    margin-top: -2.95rem;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 244, 190, 0.8), rgba(255, 214, 120, 0.3) 55%, transparent);
+}
 
-@keyframes aw-spin { to { transform: rotate(360deg); } }
+.aw-desk__welcome:is(:hover, :focus-visible) .aw-desk__sun { transform: scale(1.12) rotate(20deg); }
 
 .aw-desk__welcome-text {
+    position: relative;
     flex: 1;
     text-align: left;
-    font: 400 1.2rem/1.1 var(--gcq-font-title);
-    text-shadow: 0 1px 0 #c2410c;
+    font: 400 1.32rem/1.1 var(--gcq-font-title);
+    text-shadow: 0 1px 2px rgba(150, 40, 30, 0.75);
 }
 
 .aw-desk__welcome-gift {
-    padding: 0.15rem 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.1rem;
+    padding: 0.14rem 0.45rem 0.14rem 0.55rem;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.9);
-    color: #c2410c;
-    font: 700 0.8rem/1.2 var(--gcq-font-display);
+    background: linear-gradient(180deg, #fffdf4, #ffedc2);
+    box-shadow: 0 2px 5px rgba(150, 50, 30, 0.35);
+    color: #a8421b;
+    font: 700 1rem/1.2 var(--gcq-font-display);
 }
 
 .aw-desk__row {
     width: 100%;
     display: flex;
     justify-content: center;
-    gap: 0.4rem;
+    gap: 0.5rem;
 }
 
 .aw-desk__btn {
@@ -1647,40 +1403,56 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
     align-items: center;
     justify-content: center;
     gap: 0.35rem;
-    padding: 0.42rem 0.6rem;
+    min-height: 2.4rem;
+    padding: 0.3rem 0.6rem;
+    border: none;
     border-radius: 999px;
-    border: 1.5px solid;
-    background: #fff;
-    font: 700 0.92rem/1.2 var(--gcq-font-display);
+    font: 700 1rem/1.2 var(--gcq-font-display);
+    white-space: nowrap;
     cursor: pointer;
-    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+.aw-desk__btn .aw-charm { width: 1.7rem; height: 1.7rem; transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .aw-desk__btn:hover { transform: translateY(-2px); }
-.aw-desk__btn:active { transform: translateY(1px); }
-.aw-desk__btn--present { color: #047857; border-color: #6ee7b7; }
-.aw-desk__btn--present:hover { background: #ecfdf5; }
-.aw-desk__btn--away { color: #4338ca; border-color: #c7d2fe; }
-.aw-desk__btn--away:hover { background: #eef2ff; }
+.aw-desk__btn:hover .aw-charm { transform: rotate(-14deg) scale(1.16); }
+.aw-desk__btn:active { transform: translateY(2px) scale(0.96); transition-duration: 0.05s; }
 
-/* Away today: a dusk desk with a sleepy moon, and a dawn button for "here after all". */
+.aw-desk__btn--present {
+    color: #8a4308;
+    background: linear-gradient(180deg, #fffef6, #ffe9ac);
+    box-shadow: inset 0 0 0 1.5px rgba(240, 170, 60, 0.6), 0 4px 9px -2px rgba(178, 106, 30, 0.4);
+}
+
+.aw-desk__btn--away {
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(30, 28, 84, 0.7);
+    background: linear-gradient(180deg, #7b7fd2, #4c4a9d);
+    box-shadow: inset 0 0 0 1.5px rgba(216, 214, 255, 0.55), 0 4px 9px -2px rgba(52, 48, 122, 0.5);
+}
+
+/* ── Away today: a clear night, and the hero's moon asleep on a cloud ── */
 .aw-desk--away {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    column-gap: 0.7rem;
-    row-gap: 0.55rem;
-    padding: 0.65rem 0.75rem 0.7rem;
+    column-gap: 0.8rem;
+    row-gap: 0.6rem;
+    padding: 0.7rem 0.8rem 0.65rem;
     text-align: left;
     background:
-        radial-gradient(120% 90% at 0% 0%, rgba(199, 210, 254, 0.55), transparent 60%),
-        linear-gradient(170deg, #fbfaff, #eef0ff 60%, #e4e7fb);
-    border: 1.5px solid #c7d2fe;
-    box-shadow: 0 6px 16px rgba(67, 56, 202, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        radial-gradient(1.6px 1.6px at 46% 16%, #fff, transparent 90%),
+        radial-gradient(1.2px 1.2px at 63% 34%, #fff, transparent 90%),
+        radial-gradient(1.8px 1.8px at 81% 13%, #fff6cf, transparent 90%),
+        radial-gradient(1.2px 1.2px at 93% 38%, #fff, transparent 90%),
+        radial-gradient(1.2px 1.2px at 35% 44%, #fff, transparent 90%),
+        radial-gradient(1.4px 1.4px at 4% 12%, #fff, transparent 90%),
+        linear-gradient(180deg, #34367f 0%, #5a55a6 46%, #9c80bd 82%, #e0a7b4 100%);
+    box-shadow: inset 0 0 0 1.5px rgba(203, 200, 255, 0.55), inset 0 2px 10px rgba(18, 18, 62, 0.35), 0 7px 16px -5px rgba(44, 40, 108, 0.6);
 }
 
-.aw-desk--away .aw-desk__title { color: #4338ca; }
-.aw-desk--away .aw-desk__note { color: #565a99; font-size: 0.9rem; }
+.aw-desk--away .aw-desk__title { color: #fff6d6; font: 400 1.3rem/1.15 var(--gcq-font-title); text-shadow: 0 1px 3px rgba(20, 18, 66, 0.8); }
+.aw-desk--away .aw-desk__note { color: #eeebff; text-shadow: 0 1px 2px rgba(20, 18, 66, 0.7); }
 
 .aw-desk__head {
     min-width: 0;
@@ -1691,192 +1463,194 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
 
 .aw-desk__dream {
     position: relative;
-    width: 2.7rem;
-    height: 2.7rem;
+    width: 3.7rem;
+    height: 3.3rem;
+}
+
+.aw-desk__dream::before {
+    content: '';
+    position: absolute;
+    inset: -0.6rem;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 240, 184, 0.55), rgba(255, 232, 160, 0.18) 60%, transparent);
 }
 
 .aw-desk__moon {
     position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    color: #fde68a;
-    font-size: 1.15rem;
-    background: radial-gradient(circle at 35% 30%, #818cf8, #4f46e5 60%, #3730a3);
-    box-shadow: 0 3px 0 #312e81, 0 6px 14px rgba(67, 56, 202, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+    top: 0;
+    left: 0.42rem;
+    width: 2.9rem;
+    height: 2.9rem;
+    transform-origin: 50% 90%;
 }
 
-.aw-desk__moon i { transform: rotate(-18deg); }
+.aw-desk__pillow {
+    position: absolute;
+    bottom: -0.12rem;
+    left: 0;
+    width: 3.7rem;
+    height: 2.15rem;
+    margin-bottom: -0.35rem;
+}
 
 .aw-desk__z {
     position: absolute;
-    top: -0.1rem;
-    right: -0.25rem;
-    color: #6366f1;
-    font: 700 0.62rem/1 var(--gcq-font-title);
+    top: 0.1rem;
+    right: -0.1rem;
+    color: #fff3c6;
+    font: 400 0.8rem/1 var(--gcq-font-title);
     opacity: 0;
 }
 
-.aw-desk__drop {
+.aw-desk__twinkle {
     position: absolute;
-    bottom: -0.1rem;
-    left: 0.55rem;
-    width: 2px;
-    height: 0.45rem;
-    border-radius: 2px;
-    background: linear-gradient(#a5b4fc, rgba(165, 180, 252, 0));
-    opacity: 0;
+    top: 0.7rem;
+    right: 1.5rem;
+    width: 0.95rem;
+    height: 0.95rem;
+    background: url("../assets/award-charms/star.svg") center / contain no-repeat;
 }
 
-.aw-desk__drop--b { left: 1.75rem; }
+.aw-desk__shoot {
+    position: absolute;
+    top: 0.5rem;
+    left: 30%;
+    width: 4.2rem;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, #fff);
+    opacity: 0;
+}
 
 .aw-card.is-afloat:is(:hover, :focus-within) .aw-desk__moon { animation: aw-moon-rock 5.2s ease-in-out infinite; }
 .aw-card.is-afloat:is(:hover, :focus-within) .aw-desk__z { animation: aw-zzz 3.6s ease-out infinite; }
-.aw-card.is-afloat .aw-desk__z--b { animation-delay: 1.2s; font-size: 0.72rem; }
-.aw-card.is-afloat .aw-desk__z--c { animation-delay: 2.4s; font-size: 0.84rem; }
-.aw-card.is-afloat:is(:hover, :focus-within) .aw-desk__drop { animation: aw-desk-drop 2.4s ease-in infinite; }
-.aw-card.is-afloat .aw-desk__drop--b { animation-delay: 1.3s; }
+.aw-card.is-afloat .aw-desk__z--b { animation-delay: 1.2s; font-size: 0.95rem; }
+.aw-card.is-afloat .aw-desk__z--c { animation-delay: 2.4s; font-size: 1.1rem; }
+.aw-card.is-afloat:is(:hover, :focus-within) .aw-desk__twinkle { animation: aw-desk-twinkle 2.8s ease-in-out infinite; }
+.aw-card.is-afloat:is(:hover, :focus-within) .aw-desk__shoot { animation: aw-desk-shoot 5.6s linear 0.9s infinite; }
+.aw-card.is-afloat:is(:hover, :focus-within) .aw-desk__drift { animation: aw-desk-drift 7s ease-in-out infinite; }
+.aw-card.is-afloat:is(:hover, :focus-within) .aw-desk__drift--b { animation-direction: reverse; animation-duration: 9s; }
+.aw-card.is-afloat:is(:hover, :focus-within) .aw-desk__glow { animation: aw-desk-glow 2.6s ease-in-out infinite; }
 
 @keyframes aw-moon-rock {
-    0%, 100% { transform: rotate(-5deg) translateY(0); }
-    50% { transform: rotate(5deg) translateY(-2px); }
+    0%, 100% { transform: rotate(-7deg); }
+    50% { transform: rotate(6deg) translateY(-1px); }
 }
 
 @keyframes aw-zzz {
     0% { opacity: 0; transform: translate(0, 0) scale(0.6) rotate(-10deg); }
     20% { opacity: 1; }
-    100% { opacity: 0; transform: translate(0.7rem, -1.1rem) scale(1.1) rotate(8deg); }
+    100% { opacity: 0; transform: translate(0.9rem, -1.1rem) scale(1.1) rotate(8deg); }
 }
 
-@keyframes aw-desk-drop {
-    0%, 30% { opacity: 0; transform: translateY(-0.2rem); }
-    45% { opacity: 1; }
-    100% { opacity: 0; transform: translateY(0.75rem); }
+@keyframes aw-desk-twinkle {
+    0%, 100% { opacity: 1; transform: none; }
+    50% { opacity: 0.55; transform: scale(0.72) rotate(24deg); }
+}
+
+@keyframes aw-desk-shoot {
+    0% { opacity: 0; transform: rotate(16deg) translateX(-1rem) scaleX(0.4); }
+    4% { opacity: 1; }
+    13%, 100% { opacity: 0; transform: rotate(16deg) translateX(8.5rem) scaleX(1); }
+}
+
+@keyframes aw-desk-drift {
+    0%, 100% { transform: none; }
+    50% { transform: translateX(-1.1rem); }
+}
+
+@keyframes aw-desk-glow {
+    0%, 100% { opacity: 0.75; transform: scale(0.94); }
+    50% { opacity: 1; transform: scale(1.08); }
 }
 
 .aw-desk__arrive {
     grid-column: 1 / -1;
     position: relative;
     width: 100%;
+    min-height: 3rem;
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    padding: 0.45rem 0.55rem 0.45rem 0.45rem;
-    overflow: hidden;
+    padding: 0.3rem 0.65rem 0.35rem 3.6rem;
     border: none;
     border-radius: 999px;
-    color: #fff;
-    background: linear-gradient(100deg, #38bdf8, #22d3ee 45%, #34d399);
-    box-shadow: 0 4px 0 #0e7490, 0 10px 20px rgba(14, 165, 233, 0.26), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+    color: #7a3710;
+    background:
+        radial-gradient(60% 60% at 50% 0%, rgba(255, 255, 255, 0.75), transparent 80%),
+        linear-gradient(100deg, #fff0b4 0%, #ffd27f 50%, #ffb394 100%);
+    box-shadow: inset 0 0 0 1.5px rgba(255, 252, 232, 0.85), inset 0 -4px 7px -2px rgba(206, 98, 60, 0.4), 0 6px 13px -4px rgba(28, 22, 80, 0.7);
     cursor: pointer;
-    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .aw-desk__arrive:hover { transform: translateY(-3px) scale(1.02); }
-.aw-desk__arrive:active { transform: translateY(2px) scale(0.98); box-shadow: 0 1px 0 #0e7490, 0 4px 10px rgba(14, 165, 233, 0.2); }
-.aw-desk__arrive:focus-visible { outline: 3px solid #a5f3fc; outline-offset: 2px; }
+.aw-desk__arrive:active { transform: translateY(2px) scale(0.97); transition-duration: 0.05s; }
+.aw-desk__arrive:focus-visible { outline: 3px solid #fff3c4; outline-offset: 2px; }
 
-.aw-desk__arrive::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 30%;
-    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.5), transparent);
-    transform: translateX(-120%) skewX(-18deg);
-}
-
-.aw-card.is-afloat:is(:hover, :focus-within) .aw-desk__arrive::after { animation: aw-sheen 4.4s ease-in-out 1.2s infinite; }
-
-/* A sun hiding behind a cloud: it peeks out on hover, the way the cloud clears when they arrive. */
+/* A sun hiding behind a cloud: it peeks out when pointed at, and rises when pressed. */
 .aw-desk__dawn {
-    position: relative;
-    flex: none;
-    width: 2rem;
-    height: 2rem;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.28);
-    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25);
-    overflow: hidden;
+    position: absolute;
+    left: 0.3rem;
+    top: 50%;
+    width: 3.1rem;
+    height: 3rem;
+    margin-top: -1.55rem;
 }
 
 .aw-desk__dawn-sun {
     position: absolute;
-    top: 0.3rem;
-    left: 0.32rem;
-    width: 1rem;
-    height: 1rem;
-    border-radius: 50%;
-    background: radial-gradient(circle, #fffbeb 0 40%, #fde047 41% 100%);
-    box-shadow: 0 0 8px rgba(253, 224, 71, 0.9);
-    transform: translate(0.12rem, 0.22rem);
+    top: 0;
+    left: 0.35rem;
+    width: 2.7rem;
+    height: 2.7rem;
+    transform: translateY(0.18rem) scale(0.9);
     transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .aw-desk__dawn-cloud {
     position: absolute;
-    right: 0.2rem;
-    bottom: 0.32rem;
-    color: #fff;
-    font-size: 0.95rem;
-    transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    left: 0;
+    bottom: 0.1rem;
+    width: 2.5rem;
+    height: 1.45rem;
+    transition: transform 0.45s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
-.aw-card.is-afloat:is(:hover, :focus-within) .aw-desk__dawn-sun { animation: aw-dawn-peek 4.4s ease-in-out infinite; }
-.aw-desk__arrive:hover .aw-desk__dawn-sun { animation: none; transform: translate(-0.05rem, -0.08rem) scale(1.12); }
-.aw-desk__arrive:hover .aw-desk__dawn-cloud { transform: translateX(0.3rem); }
-
-@keyframes aw-dawn-peek {
-    0%, 100% { transform: translate(0.12rem, 0.22rem); }
-    50% { transform: translate(0.02rem, 0.02rem); }
-}
+.aw-desk__arrive:is(:hover, :focus-visible) .aw-desk__dawn-sun { transform: translateY(-0.12rem) scale(1.08) rotate(14deg); }
+.aw-desk__arrive:is(:hover, :focus-visible) .aw-desk__dawn-cloud { transform: translate(-0.35rem, 0.18rem); }
 
 .aw-desk__arrive-text {
     flex: 1;
     text-align: left;
-    font: 400 1.12rem/1.1 var(--gcq-font-title);
-    text-shadow: 0 1px 0 #0e7490;
+    font: 400 1.2rem/1.1 var(--gcq-font-title);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
 .aw-desk__arrive-tag {
     flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.15rem 0.5rem;
+    padding: 0.18rem 0.65rem;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.92);
-    color: #0e7490;
-    font: 700 0.84rem/1.2 var(--gcq-font-display);
+    background: rgba(255, 255, 255, 0.85);
+    color: #8a3f12;
+    font: 700 0.9rem/1.2 var(--gcq-font-display);
 }
 
-/* Ties the desk to the next lesson's welcome desk: the same amber sun. */
 .aw-desk__next {
     grid-column: 1 / -1;
     justify-self: center;
     margin: 0;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.18rem 0.65rem;
-    border-radius: 999px;
-    background: #fef3c7;
-    border: 1px solid #fde68a;
-    color: #b45309;
-    font: 600 0.84rem/1.2 var(--gcq-font-display);
+    color: #fff4d2;
+    font: 600 0.92rem/1.2 var(--gcq-font-display);
+    text-shadow: 0 1px 2px rgba(48, 30, 84, 0.85);
 }
 
+/* Away last lesson, and no lesson today: the same night, further off. */
 .aw-desk--quiet.aw-desk--away {
-    background: linear-gradient(170deg, #fbfbfe, #f1f2fb);
-    border-color: #dfe3f7;
-    box-shadow: none;
-}
-
-.aw-desk--quiet .aw-desk__moon {
-    background: radial-gradient(circle at 35% 30%, #a5b4fc, #6366f1 70%);
-    box-shadow: 0 2px 0 #4338ca;
+    background:
+        radial-gradient(1.4px 1.4px at 60% 20%, #fff, transparent 90%),
+        radial-gradient(1.2px 1.2px at 88% 40%, #fff, transparent 90%),
+        linear-gradient(180deg, #6468b1 0%, #8f86c6 60%, #c5a6cd 100%);
 }
 
 /* ───────────────────────── Award moments (ui/awardFx.js) ───────────────────────── */
@@ -2001,27 +1775,10 @@ html[data-wx-lite="1"] .aw-card.is-afloat,
 .aw-card .aw-turn-was .aw-cloud__rain { display: none; }
 .aw-card .aw-turn-was--rain .aw-cloud__rain { display: inline; }
 
-.aw-fx-drop {
-    width: 4px;
-    height: 18px;
-    border-radius: 4px;
-    background: linear-gradient(180deg, rgba(191, 219, 254, 0), #93c5fd 60%, #60a5fa);
-}
-
 .aw-fx-zzz {
-    font: 700 1.8rem/1 var(--gcq-font-title);
-    color: #475569;
-    text-shadow: 0 1px 0 #fff, 0 0 8px rgba(255, 255, 255, 0.9);
-}
-
-.aw-fx-puff {
-    width: 120px;
-    height: 70px;
-    border-radius: 50%;
-    background:
-        radial-gradient(circle at 30% 60%, #e2e8f0 0 26%, transparent 27%),
-        radial-gradient(circle at 55% 40%, #f1f5f9 0 30%, transparent 31%),
-        radial-gradient(circle at 75% 62%, #cbd5e1 0 24%, transparent 25%);
+    font: 400 2rem/1 var(--gcq-font-title);
+    color: #6f6cc9;
+    text-shadow: 0 0 6px rgba(255, 255, 255, 0.95), 0 0 14px rgba(255, 255, 255, 0.8);
 }
 
 .aw-fx-label--here { --fx-edge: #047857; --fx-glow: rgba(253, 224, 71, 0.9); font-size: 2rem; }
@@ -2035,7 +1792,7 @@ html[data-wx-lite="1"] .aw-card.is-afloat:is(:hover, :focus-within) .aw-portrait
 
 @media (max-width: 380px) {
     .aw-tally__item { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: 0.4rem 0.3rem; }
-    .aw-tally__sigil { grid-row: auto; width: 1.6rem; height: 1.6rem; }
+    .aw-tally__sigil { grid-row: auto; margin: 0; width: 1.9rem; height: 1.9rem; }
     .aw-tally__pips { top: 0.3rem; right: 0.3rem; }
 }
 
@@ -2057,13 +1814,9 @@ body.projector-mode .aw-desk__arrive {
     .aw-card .aw-rise__bead,
     .aw-card .aw-rise__spin,
     .aw-card .aw-rise__glint,
-    .aw-card .aw-desk__sun,
-    .aw-card .aw-desk__welcome::after,
     .aw-card .aw-desk__moon,
     .aw-card .aw-desk__z,
-    .aw-card .aw-desk__drop,
-    .aw-card .aw-desk__dawn-sun,
-    .aw-card .aw-desk__arrive::after,
+    .aw-card .aw-desk *,
     .aw-card.is-afloat,
     .aw-card .aw-seal,
     .aw-card .aw-seal__row i,
@@ -2075,84 +1828,3 @@ body.projector-mode .aw-desk__arrive {
     .aw-stars.visible .aw-star { transition: opacity 0.15s ease; transform: none; }
     .aw-virtue, .aw-virtue__gem, .aw-star__face { transition-duration: 0.01s; }
 }
-
-/* One small row when today isn't an ordinary lesson for the class (Lesson Change slip). */
-.aw-lesson-note.hidden { display: none; }
-
-/* Today's lesson change, riding in the star roll and the phone dock like the 2× chip:
- * a teal make-up chip with a slow glint, a rose "No lesson", a dashed "Make-up?". */
-.aw-lesson-chip {
-    position: relative;
-    overflow: hidden;
-    isolation: isolate;
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0.08rem 0.22rem 0.08rem 0.5rem;
-    border-radius: 999px;
-    font: 700 0.82rem/1.35 var(--gcq-font-display);
-    white-space: nowrap;
-    cursor: pointer;
-    transition: transform 0.18s ease, box-shadow 0.18s ease;
-}
-.aw-lesson-chip:hover { transform: translateY(-1px); }
-.aw-lesson-chip:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.aw-lesson-chip > * { position: relative; z-index: 1; }
-.aw-lesson-chip--makeup {
-    color: #0f6b61;
-    background: linear-gradient(135deg, #f0fdfa 0%, #ccfbf1 55%, #99f6e4 100%);
-    border: 1.5px solid rgba(15, 156, 140, 0.5);
-    box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.14), 0 2px 8px rgba(15, 156, 140, 0.22);
-}
-.aw-lesson-chip--makeup::after {
-    content: '';
-    position: absolute;
-    inset: -40% auto -40% 0;
-    width: 40%;
-    z-index: 0;
-    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.95), transparent);
-    transform: translateX(-160%) skewX(-18deg);
-    animation: aw-lesson-glint 5.5s ease-in-out 1.2s infinite;
-    pointer-events: none;
-}
-.aw-lesson-chip--makeup .fa-rotate { animation: aw-lesson-turn 5.5s ease-in-out 1.2s infinite; }
-.aw-lesson-chip__for {
-    padding: 0 0.42rem;
-    border-radius: 999px;
-    color: #fff;
-    background: linear-gradient(180deg, #14b8a6, #0f9c8c);
-    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.12);
-    font-size: 0.78rem;
-}
-.aw-lesson-chip--off {
-    padding-right: 0.5rem;
-    color: #b3264f;
-    background: linear-gradient(135deg, #fff1f4, #ffe0e8);
-    border: 1.5px solid rgba(217, 70, 111, 0.42);
-}
-.aw-lesson-chip--ask {
-    padding-right: 0.5rem;
-    color: #0f7c70;
-    background: rgba(255, 255, 255, 0.9);
-    border: 1.5px dashed rgba(15, 156, 140, 0.6);
-}
-.aw-lesson-chip--ask:hover { background: #f0fdfa; }
-@keyframes aw-lesson-glint {
-    0%, 62% { transform: translateX(-160%) skewX(-18deg); }
-    86%, 100% { transform: translateX(320%) skewX(-18deg); }
-}
-@keyframes aw-lesson-turn {
-    0%, 60% { transform: rotate(0); }
-    84%, 100% { transform: rotate(360deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-    .aw-lesson-chip--makeup::after, .aw-lesson-chip--makeup .fa-rotate { animation: none; }
-}
-/* Phone dock: a touch bigger, like the dock's other chips. */
-/* Phone dock: the count keeps its room; the make-up chip folds to icon + day. */
-.aw-dock__head .aw-lesson-chip { font-size: 0.72rem; padding: 0.14rem 0.2rem 0.14rem 0.42rem; gap: 0.25rem; box-shadow: 0 1px 4px rgba(15, 156, 140, 0.2); }
-.aw-dock__head .aw-lesson-chip--makeup > span:not(.aw-lesson-chip__for) { display: none; }
-.aw-dock__head .aw-lesson-chip--off,
-.aw-dock__head .aw-lesson-chip--ask { padding-right: 0.42rem; }
-.aw-dock__head .aw-lesson-chip__for { font-size: 0.7rem; }

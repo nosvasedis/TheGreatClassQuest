@@ -10,6 +10,7 @@
 // transaction uses, so the chest opens at once while the Gold is saved in the background. The
 // closing ribbon waits for the save (and offers a retry if it fails).
 
+import { heroFaceAttr } from '../ui/core/heroFace.mjs';
 import { quietly } from '../utils/runtimeMetrics.js';
 import { escapeHtml as esc } from '../utils/html.mjs';
 import '../styles/day_treasure.css';
@@ -121,7 +122,7 @@ export async function openDayTreasure(eventId, classId = '') {
 
 function heroFace(student) {
     if (student?.avatar) return `<img src="${esc(student.avatar)}" alt="" decoding="async">`;
-    return `<span>${esc(String(student?.name || '?').trim().charAt(0).toUpperCase())}</span>`;
+    return `<span${heroFaceAttr(student?.id)}>${esc(String(student?.name || '?').trim().charAt(0).toUpperCase())}</span>`;
 }
 
 /** Short-lived bits (coins, sparks, confetti) added to a layer and cleared after they fall. */

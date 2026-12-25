@@ -2,6 +2,7 @@
 // Opens from the Hero Stage (Hero stats button) and from a hero in the Home class roster.
 // Look: an illuminated hero's ledger on warm vellum, inked in the hero's Path colour.
 // Maths lives in features/heroStatsCore.mjs; styles in styles/hero_stats.css (loaded here).
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import { getQuestLeagueDefinition } from '../../constants.js';
@@ -43,6 +44,7 @@ import {
     withCarriedMonth,
 } from '../../features/heroStatsCore.mjs';
 import { powerIconHtml } from '../powerIcons.mjs';
+import { charmPicture } from '../dayCharms.mjs';
 import { starTierHtml } from '../starTiers.mjs';
 
 const MODAL_ID = 'hero-stats-modal';
@@ -284,7 +286,7 @@ function portraitHtml(ctx) {
     const ring = path?.progress?.mastered ? 1 : Math.max(0, Math.min(1, Number(path?.progress?.pct) || 0));
     const face = hero.avatar
         ? `<img src="${esc(hero.avatar)}" alt="" decoding="async">`
-        : `<span class="hx-portrait__initials" style="--hx-face:${AVATAR_TONES[utils.simpleHashCode(hero.id) % AVATAR_TONES.length]}">${esc(hero.initials || '?')}</span>`;
+        : `<span${heroFaceAttr(hero.id)} class="hx-portrait__initials" style="--hx-face:${AVATAR_TONES[utils.simpleHashCode(hero.id) % AVATAR_TONES.length]}">${esc(hero.initials || '?')}</span>`;
     const level = path && path.level > 0 ? `<span class="hx-portrait__level" title="Hero level">Lv ${path.level}</span>` : '';
     return `<div class="hx-portrait${path ? ' hx-portrait--path' : ''}" style="--hx-ring:${Math.round(ring * 360)}deg">${face}${level}</div>`;
 }
@@ -313,8 +315,8 @@ function renderHead(ctx) {
         guild ? tag('guild', emblem ? `<img src="${esc(emblem)}" alt="">` : esc(guild.emoji || '🛡️'), 'Guild', esc(guild.name), `--hx-guild:${esc(guild.primary)}`) : '',
         hero.isHero ? tag('gold', '👑', 'Honour', 'Latest Hero of the Day') : '',
         rising?.id === hero.id ? risingStarTagHtml(rising) : '',
-        hero.isBirthday ? tag('rose', '🎂', 'Today', 'Birthday') : '',
-        hero.isNameday ? tag('rose', '🫒', 'Today', 'Name day') : '',
+        hero.isBirthday ? tag('rose', charmPicture('cake'), 'Today', 'Birthday') : '',
+        hero.isNameday ? tag('rose', charmPicture('branch'), 'Today', 'Name day') : '',
     ].join('');
     const pathLine = path
         ? `<p class="hx-pathline"><span aria-hidden="true">${esc(path.icon || '')}</span>${path.level > 0 ? `<b>${esc(path.title)}</b> · ` : ''}${esc(path.name)} path${path.level > 0 ? '' : ' · first level ahead'}</p>`
@@ -350,7 +352,7 @@ function vital(kind, icon, value, label, note = '') {
 function renderVitals(ctx) {
     const { monthStars, todayStars, hero, legend, satchel, today } = ctx;
     const monthName = today.toLocaleDateString('en-GB', { month: 'long' });
-    const ready = satchel.relicCount + satchel.charms.length;
+    const ready = satchel.relicCount;
     return `
         <section class="hx-vitals" aria-label="At a glance">
             ${vital('month', 'fa-star', num(monthStars), `Stars in ${esc(monthName)}`, todayStars > 0 ? `<b>+${num(todayStars)}</b> today` : 'none yet today')}

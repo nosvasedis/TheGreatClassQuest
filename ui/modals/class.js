@@ -1,6 +1,7 @@
 // /ui/modals/class.js
 import '../../styles/desk.css';
-import { showAnimatedModal } from './base.js';
+import { showAnimatedModal, hideModal } from './base.js';
+import { closeOnEscape } from '../deskKeys.mjs';
 import { paintClassLogo } from '../classLogoRender.js';
 
 export function openCreateClassModal(options = {}) {
@@ -23,6 +24,7 @@ export function openCreateClassModal(options = {}) {
     }
     if (generateButton) generateButton.disabled = !levelSelect?.value;
 
+    closeOnEscape('create-class-modal', { close: hideModal, hasWork: () => Boolean(document.getElementById('class-name')?.value.trim()) });
     showAnimatedModal('create-class-modal');
     requestAnimationFrame(() => document.getElementById(levelSelect?.value ? 'class-name' : 'class-level')?.focus());
 }

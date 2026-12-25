@@ -4,6 +4,8 @@
 // the week before, and builds / parses the compact Oracle prompt. No DOM, no Firebase.
 
 import { TRIAL_TYPE_GUIDE, getTrialTypeMeta } from './trialTypesCore.mjs';
+import { gameForReason } from './trainingGroundsCore.mjs';
+import { isBonusOnlyAwardLog, isStarManagerAwardLog } from './awardLogReasonMeta.js';
 
 export const VIRTUES = [
     { id: 'teamwork', label: 'Teamwork', icon: 'fa-users', color: '#7c3aed' },
@@ -98,8 +100,10 @@ function sumBy(list, fn) {
     return list.reduce((sum, item) => sum + (Number(fn(item)) || 0), 0);
 }
 
+/** The power a star was given for. A Training Grounds star counts for the skill that game trains. */
 function virtueOf(reason) {
-    const r = String(reason || '').toLowerCase();
+    const key = String(reason || '').toLowerCase();
+    const r = gameForReason(key)?.skill || key;
     return VIRTUE_IDS.has(r) ? r : null;
 }
 
@@ -120,6 +124,9 @@ function pctChange(now, before) {
  * @param {(log:object)=>number} [input.starCredit]  award credit (defaults to log.stars)
  * @param {(score:object)=>number|null} [input.scorePercent]
  * @param {(score:object)=>string} [input.scoreLabel]
+ * @param {(day:Date)=>boolean} [input.meetsOn]  does the timetable hold a lesson that day?
+ * @param {Date|null} [input.historyStart]  the first day whose award logs are surely loaded; a week
+ *   that starts before it is never used for a comparison, because it would look falsely quiet
  * @param {boolean} [input.youngLearners] Pre-Junior: no rankings or averages
  */
 export function buildWeeklyReportModel(input = {}) {
@@ -135,6 +142,8 @@ export function buildWeeklyReportModel(input = {}) {
         scorePercent = (score) => (score?.unmarkable !== true && score?.normalizedPercent != null && score.normalizedPercent !== ''
             && Number.isFinite(Number(score.normalizedPercent)) ? Number(score.normalizedPercent) : null),
         scoreLabel = (score) => String(score?.scoreValue ?? score?.value ?? ''),
+        meetsOn = null,
+        historyStart = null,
         youngLearners = false,
     } = input;
     const classId = classData.id;
@@ -144,7 +153,11 @@ export function buildWeeklyReportModel(input = {}) {
 
     const inWeek = (w) => (item) => dayIndexInWeek(w, item.date) >= 0;
     const logs = awardLogs.filter(byClass).filter(inWeek(week));
-    const prevLogs = awardLogs.filter(byClass).filter(inWeek(prevWeek));
+    const prevKnown = !historyStart || prevWeek.start.getTime() >= historyStart.getTime();
+    const prevWeekLogs = prevKnown ? awardLogs.filter(byClass).filter(inWeek(prevWeek)) : [];
+    // A week that is still running is measured against the same days of the week before.
+    const running = week.offset === 0 && week.elapsedDays < 7;
+    const prevLogs = running ? prevWeekLogs.filter((log) => dayIndexInWeek(prevWeek, log.date) < week.elapsedDays) : prevWeekLogs;
 
     // Stars by day and by virtue
     const dayStars = Array(7).fill(0);
@@ -175,16 +188,26 @@ export function buildWeeklyReportModel(input = {}) {
         if (virtue) prevVirtueStars[virtue] += Number(starCredit(log)) || 0;
     }
 
-    // Lesson days = days with any awards, an Adventure Log entry, trials or attendance marks
+    // A lesson day is a day the class left a trace in: awards, an Adventure Log page, trials or an
+    // absence. Outside the timetable, stars that arrive on their own (a kept oath, a quiz prize, a
+    // repair in the Star Manager) are not a lesson.
+    const scheduled = week.days.map((d) => (typeof meetsOn === 'function' ? !!meetsOn(d) : false));
     const lessonDaySet = new Set();
     const markDay = (item) => { const i = dayIndexInWeek(week, item.date); if (i >= 0) lessonDaySet.add(i); };
-    logs.forEach(markDay);
+    logs.filter((log) => scheduled[dayIndexInWeek(week, log.date)] || !(isBonusOnlyAwardLog(log) || isStarManagerAwardLog(log))).forEach(markDay);
     const weekAdventure = adventureLogs.filter(byClass).filter(inWeek(week));
     weekAdventure.forEach(markDay);
     const weekScores = writtenScores.filter(byClass).filter(inWeek(week)).filter((s) => !s.studentId || studentIds.has(s.studentId));
     weekScores.forEach(markDay);
-    const weekAbsences = attendance.filter((a) => a && (a.classId === classId || (a.studentId && studentIds.has(a.studentId))))
-        .filter(inWeek(week)).filter((a) => studentIds.has(a.studentId));
+    // One absence per hero per day, and never one from another class the hero used to be in.
+    const seenAbsences = new Set();
+    const weekAbsences = attendance.filter((a) => a && studentIds.has(a.studentId) && (!a.classId || a.classId === classId))
+        .filter(inWeek(week)).filter((a) => {
+            const key = `${a.studentId}|${dayIndexInWeek(week, a.date)}`;
+            if (seenAbsences.has(key)) return false;
+            seenAbsences.add(key);
+            return true;
+        });
     weekAbsences.forEach(markDay);
     const lessonDays = [...lessonDaySet].sort((a, b) => a - b);
 
@@ -202,6 +225,8 @@ export function buildWeeklyReportModel(input = {}) {
     // Heroes
     const absencesByStudent = new Map();
     for (const a of weekAbsences) absencesByStudent.set(a.studentId, (absencesByStudent.get(a.studentId) || 0) + 1);
+    const awayBefore = new Set(attendance.filter((x) => x && inWeek(prevWeek)(x)).map((x) => x.studentId));
+    const starredBefore = new Set(prevWeekLogs.filter((log) => (Number(starCredit(log)) || 0) > 0).map((log) => log.studentId));
     const heroes = students.map((s) => {
         const entry = perStudent.get(s.id) || { stars: 0, virtues: {} };
         const topVirtue = Object.entries(entry.virtues).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
@@ -213,6 +238,8 @@ export function buildWeeklyReportModel(input = {}) {
             stars: round2(entry.stars),
             topVirtue,
             absences: absencesByStudent.get(s.id) || 0,
+            // No star in the week before either (only said when that week is known and had stars).
+            quietBefore: prevWeekLogs.length > 0 && !starredBefore.has(s.id) && !awayBefore.has(s.id),
         };
     });
     const shining = heroes.filter((h) => h.stars > 0)
@@ -221,7 +248,7 @@ export function buildWeeklyReportModel(input = {}) {
     // Present at least once but not yet recognised: the heroes to notice next week.
     const lessonCount = lessonDays.length;
     const unseen = lessonCount > 0
-        ? heroes.filter((h) => h.stars <= 0 && h.absences < lessonCount).sort((a, b) => a.name.localeCompare(b.name))
+        ? heroes.filter((h) => h.stars <= 0 && h.absences < lessonCount).sort((a, b) => Number(b.quietBefore) - Number(a.quietBefore) || a.name.localeCompare(b.name))
         : [];
     const noticed = heroes.filter((h) => h.stars > 0).length;
 
@@ -270,6 +297,9 @@ export function buildWeeklyReportModel(input = {}) {
         stars: round2(dayStars[i]),
         lesson: lessonDaySet.has(i),
         future: i >= week.elapsedDays,
+        scheduled: scheduled[i],
+        // A past lesson in the timetable with nothing written down (today still has time).
+        unlogged: scheduled[i] && !lessonDaySet.has(i) && (week.offset < 0 || i < week.elapsedDays - 1),
     }));
 
     return {
@@ -281,7 +311,9 @@ export function buildWeeklyReportModel(input = {}) {
         week: { key: week.key, label: week.label, name: week.name, offset: week.offset, current: week.offset === 0 },
         totalStars,
         prevStars,
-        starChange: pctChange(totalStars, prevStars),
+        prevKnown,
+        prevSameDays: running,
+        starChange: prevKnown ? pctChange(totalStars, prevStars) : null,
         starsPerLesson: lessonCount ? round1(totalStars / lessonCount) : 0,
         otherStars: round2(otherStars),
         lessonCount,
@@ -292,6 +324,7 @@ export function buildWeeklyReportModel(input = {}) {
         quietVirtue,
         heroCount: students.length,
         noticed,
+        presentCount: lessonCount ? heroes.filter((h) => h.absences < lessonCount).length : 0,
         shining: youngLearners ? shining.map((h) => ({ ...h, stars: null })) : shining,
         unseen,
         absences: weekAbsences.length,
@@ -309,15 +342,48 @@ export function buildWeeklyReportModel(input = {}) {
 export function buildWeeklyHighlights(model) {
     const out = [];
     if (!model || model.isEmpty) return out;
-    if (model.starChange === null && model.totalStars > 0) out.push({ tone: 'up', icon: 'fa-seedling', text: `A fresh start: ${formatStars(model.totalStars)} stars after a quiet week.` });
-    else if (model.starChange >= 10) out.push({ tone: 'up', icon: 'fa-arrow-trend-up', text: `Stars are up ${model.starChange}% on the week before.` });
-    else if (model.starChange <= -10 && !model.week.current) out.push({ tone: 'down', icon: 'fa-arrow-trend-down', text: `Stars fell ${Math.abs(model.starChange)}% on the week before.` });
+    const before = model.prevSameDays ? 'the same days last week' : 'the week before';
+    if (model.prevKnown && model.starChange === null && model.totalStars > 0) out.push({ tone: 'up', icon: '🌱', text: `A fresh start: ${formatStars(model.totalStars)} stars after a quiet week.` });
+    else if (model.starChange >= 10) out.push({ tone: 'up', icon: '🌟', text: `Stars are up ${model.starChange}% on ${before}.` });
+    else if (model.starChange !== null && model.starChange <= -10) out.push({ tone: 'down', icon: '🌙', text: `Stars are down ${Math.abs(model.starChange)}% on ${before}.` });
     if (model.leadVirtue) out.push({ tone: 'up', icon: model.leadVirtue.icon, power: model.leadVirtue.id, text: `${model.leadVirtue.label} led the way with ${model.leadVirtue.share}% of virtue stars.` });
-    if (model.quietVirtue && model.quietVirtue.share < 15) out.push({ tone: 'watch', icon: model.quietVirtue.icon, power: model.quietVirtue.id, text: `${model.quietVirtue.label} was quiet (${model.quietVirtue.share}%). Worth a spotlight next lesson.` });
-    if (model.heroCount && model.noticed === model.heroCount) out.push({ tone: 'up', icon: 'fa-hands-clapping', text: 'Every hero earned at least one star.' });
-    else if (model.unseen.length) out.push({ tone: 'watch', icon: 'fa-eye', text: `${model.unseen.length} ${model.unseen.length === 1 ? 'hero was' : 'heroes were'} present but not yet recognised.` });
-    if (model.frequentAbsent.length) out.push({ tone: 'watch', icon: 'fa-door-open', text: `${model.frequentAbsent.map((h) => h.firstName).join(', ')} missed two or more lessons.` });
-    return out.slice(0, 4);
+    if (model.quietVirtue && model.quietVirtue.share < 15) {
+        // Virtues that are equally quiet are named together.
+        const quiet = model.virtues.filter((v) => v.stars === model.quietVirtue.stars).map((v) => v.label);
+        out.push({ tone: 'watch', icon: model.quietVirtue.icon, power: model.quietVirtue.id, text: `${joinWords(quiet)} ${quiet.length > 1 ? 'were' : 'was'} quiet (${model.quietVirtue.share}%). Worth a spotlight next lesson.` });
+    }
+    const twoWeeks = model.unseen.filter((h) => h.quietBefore);
+    const unlogged = model.days.filter((d) => d.unlogged);
+    if (twoWeeks.length) out.push({ tone: 'watch', icon: '🏮', text: `${listNames(twoWeeks)} ${twoWeeks.length === 1 ? 'has' : 'have'} had no star for two weeks.` });
+    if (unlogged.length) out.push({ tone: 'watch', icon: '📅', text: `Nothing is logged for ${joinWords(unlogged.map((d) => `${d.label} ${d.date}`))}.` });
+    if (model.heroCount && model.noticed === model.heroCount) out.push({ tone: 'up', icon: '🏅', text: 'Every hero earned at least one star.' });
+    else if (model.unseen.length > twoWeeks.length) out.push({ tone: 'watch', icon: '🏮', text: `${listNames(model.unseen)} ${model.unseen.length === 1 ? 'is' : 'are'} waiting for a first star.` });
+    if (model.frequentAbsent.length) out.push({ tone: 'watch', icon: '🔔', text: `${listNames(model.frequentAbsent)} missed two or more lessons.` });
+    return out.slice(0, 5);
+}
+
+/** "Mon", "Mon and Wed", "Mon, Wed and Fri". */
+export function joinWords(words) {
+    return words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : words[0] || '';
+}
+
+/** "Alex", "Alex and Iris", "Alex, Iris and 3 more". */
+function listNames(heroes, max = 3) {
+    const names = heroes.map((h) => h.firstName);
+    if (names.length > max) return `${names.slice(0, max - 1).join(', ')} and ${names.length - max + 1} more`;
+    return joinWords(names);
+}
+
+/** What a reading was written from: once the week's records change, the old words no longer fit. */
+export function weeklyReadingKey(model) {
+    return [model.classId, model.week.key, model.totalStars, model.lessonCount, model.noticed, model.absences,
+        model.trials.map((t) => `${t.title}:${t.count}:${t.average ?? ''}`).join(','), model.crowns.length].join('|');
+}
+
+/** Heroes the family note names although it must not (it goes to every family). */
+export function namesInFamilyNote(note, students = []) {
+    const words = new Set(String(note || '').toLocaleLowerCase().split(/[^\p{L}]+/u).filter(Boolean));
+    return [...new Set(students.map((s) => firstName(s.name)).filter((n) => n.length > 1 && words.has(n.toLocaleLowerCase())))];
 }
 
 /** Compact prompt: the proxy caps output around 1200 tokens, so ask for short JSON. */
@@ -337,11 +403,12 @@ export function buildWeeklyReportPrompt(model, { audience = 'young learners' } =
         weekIsStillRunning: model.week.current,
         lessons: model.lessonCount,
         stars: model.totalStars,
-        starsWeekBefore: model.prevStars,
+        ...(model.prevKnown ? { [model.prevSameDays ? 'starsSameDaysWeekBefore' : 'starsWeekBefore']: model.prevStars } : {}),
         virtues: Object.fromEntries(model.virtues.map((v) => [v.label, v.stars])),
         otherStars: model.otherStars,
         shining: model.shining.map((h) => h.firstName),
         notYetRecognised: model.unseen.slice(0, 6).map((h) => h.firstName),
+        noStarForTwoWeeks: model.unseen.filter((h) => h.quietBefore).slice(0, 6).map((h) => h.firstName),
         attendancePercent: model.attendanceRate,
         heroesOfTheDay: model.crowns.map((c) => firstName(c.name)),
         trials: model.trials.map((t) => ({ title: t.title, type: t.type, averagePercent: t.average })),
@@ -395,11 +462,11 @@ export function parseWeeklyReading(text) {
 /** Plain-text version for the clipboard. */
 export function buildWeeklyReportText(model, reading = null) {
     const lines = [];
-    lines.push(`${model.classLogo} ${model.className}: Weekly Report`);
+    lines.push(`${model.className}: Weekly Report`);
     lines.push(`${model.week.label}${model.league ? ` · ${model.league}` : ''}`);
     lines.push('');
     if (reading?.headline) lines.push(reading.headline, '');
-    lines.push(`Stars: ${formatStars(model.totalStars)} (week before: ${formatStars(model.prevStars)})`);
+    lines.push(`Stars: ${formatStars(model.totalStars)}${model.prevKnown ? ` (${model.prevSameDays ? 'same days last week' : 'week before'}: ${formatStars(model.prevStars)})` : ''}`);
     lines.push(`Lessons: ${model.lessonCount}`);
     if (model.attendanceRate !== null) lines.push(`Attendance: ${model.attendanceRate}%`);
     lines.push(`Heroes recognised: ${model.noticed}/${model.heroCount}`);

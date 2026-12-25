@@ -1,0 +1,97 @@
+/* --- THE VALLEY BEHIND THE LOADING SCREENS --------------------------------
+   Home's painted valley in Home's own frame (styles/story_scene.css), the
+   paper it sleeps in until Lumi wakes, and the garland of lanterns that shows
+   how far the app has got. Shared by the film (loading2.css) and the phone
+   scene (loading-phone.css); markup and camera: templates/loadingLand.js.
+   Only transform and opacity ever move. */
+
+.loading-land, .loading-paper { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.loading-land {
+    /* Where the castle stands: the view draws back from it. */
+    --land-x: 65.5vw;
+    --land-y: calc(var(--story-top) + var(--story-pic) * 0.24);
+}
+.loading-land__view { position: absolute; inset: 0; transform-origin: var(--land-x) var(--land-y); will-change: transform; }
+.loading-land__view > img { opacity: 0; transition: opacity 0.45s ease; }
+.loading-land__view > img.is-in { opacity: 1; }
+.loading-land .story-cloud { animation: land-cloud 46s ease-in-out infinite alternate; }
+.loading-land .story-cloud--1 { animation-duration: 58s; animation-direction: alternate-reverse; }
+@keyframes land-cloud { from { transform: translateX(0); } to { transform: translateX(4vw); } }
+
+/* Warm paper over the whole picture; it clears from Lumi outwards as she wakes. */
+.loading-paper {
+    background:
+        radial-gradient(ellipse 90% 80% at 45% 45%, rgba(255, 246, 222, 0.42), rgba(236, 208, 158, 0.72) 100%);
+    opacity: 0;
+    animation: land-paper var(--paper-dur, 0.9s) ease-in-out var(--t-colour, 0.5s) backwards;
+}
+@keyframes land-paper { from { opacity: 1; } to { opacity: 0; } }
+
+/* ── The garland ─────────────────────────────────────────────── */
+
+.loading-path { position: relative; flex: none; width: var(--garland, 25rem); aspect-ratio: 420 / 98; }
+.loading-path__cord { position: absolute; left: 0; top: 0; width: 100%; height: auto; overflow: visible; }
+.loading-path__line g { opacity: 0; transition: opacity 0.35s ease calc(var(--n) * 90ms); }
+.loading-path__line.is-on g { opacity: 1; }
+.loading-path__star { position: absolute; width: 10.5%; aspect-ratio: 44 / 62; transform: translateX(-50%); }
+.loading-path__star:nth-of-type(1) { left: 10.5%; top: 14%; }
+.loading-path__star:nth-of-type(2) { left: 50%; top: 11%; width: 12%; }
+.loading-path__star:nth-of-type(3) { left: 89.5%; top: 14%; }
+.loading-path__star svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.loading-path__lit { opacity: 0; transform: scale(0.8); transform-origin: 50% 10%; transition: opacity 0.35s ease, transform 0.6s var(--gcq-ease-spring); }
+.loading-path__star.is-on .loading-path__lit { opacity: 1; transform: none; }
+.loading-path__labels {
+    position: absolute;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: 21% 1fr 21%;
+    text-align: center;
+    font: 600 0.8rem/1 var(--gcq-font-display);
+    color: #fff;
+}
+/* Small words over snow or grass: a slip of night-blue behind them. */
+.loading-path__labels span, .loading-slip {
+    justify-self: center;
+    padding: 0.24rem 0.7rem 0.28rem;
+    border-radius: 99px;
+    color: #fffaf0;
+    background: linear-gradient(#4a3a80e6, #33265fe6);
+    box-shadow: inset 0 1px 0 #ffffff40, 0 3px 7px -3px #1c0a36b3;
+}
+.loading-path__labels span.is-on { color: #ffe89a; }
+
+/* ── The Welcome's velvet ribbon and parchment ───────────────── */
+
+.loading-velvet {
+    position: relative;
+    isolation: isolate;
+    color: #fffaf0;
+    text-shadow: 0 1px 2px #2f0d4ecc;
+    background: radial-gradient(80% 120% at 50% -10%, #b77be8 0%, transparent 70%), linear-gradient(#8747c4, #64309c 55%, #4c207c);
+    border-block: 2px solid #f0c768;
+    box-shadow: inset 0 1px 0 #ffffff40, inset 0 -6px 10px -6px #2a0c4a99, 0 10px 18px -10px #1c0a36cc;
+}
+.loading-velvet::before, .loading-velvet::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 0.45rem;
+    bottom: -0.45rem;
+    width: 1.35rem;
+    background: linear-gradient(#5a2a90, #38155f);
+}
+.loading-velvet::before { left: -1.35rem; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 34% 50%); }
+.loading-velvet::after { right: -1.35rem; clip-path: polygon(0 0, 100% 0, 66% 50%, 100% 100%, 0 100%); }
+.loading-parchment {
+    color: #4a3018;
+    background: radial-gradient(120% 130% at 22% 0%, #fffdf5 0%, #fdf5e0 46%, #f4e4c0 100%);
+    box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #dfc590, 0 0 0 2px #f7dd98, 0 0 0 3px #c9952f, 0 10px 18px -10px #2a1806b3;
+}
+
+@media (max-width: 1023px) {
+    .loading-land { --land-x: 69.5vw; --land-y: calc(var(--story-top) + var(--story-pic) * 0.3); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .loading-land .story-cloud, .loading-paper { animation: none !important; }
+    .loading-path__lit { transform: none; }
+}

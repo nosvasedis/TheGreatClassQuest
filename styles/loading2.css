@@ -1,22 +1,17 @@
-/* ── The loading stage: Lumi, the words, the constellation ──────────
-   The twilight around it lives in styles/loading.css. The markup and the
+/* ── The loading stage: Lumi, the words, the garland ────────────────
+   The valley behind it lives in styles/loading-land.css. The markup and the
    clock are in templates/loading.js. Times are from the moment the screen
    appears; the words subtract --since (how late the font arrived), so a slow
    font never pushes the film back.
 
-   Two cuts of the same film (templates/loading.js#loadingFilmCut):
-                         full (first of the day)   short (.loading-short)
-     the logo drifts down  0.3s → 1.3s               0.05s → 0.6s
-     the spark writes      1.45s → ~2.75s            0.65s → ~1.35s
-       under the logo, and the crest sparkle pops    2.75s / 1.35s
-     Lumi wakes from it    2.95s → 4.2s              1.45s → 2.2s
-     THE REVEAL            4.3s                      2.25s
-       The Welcome and, in the same moment, the Welcome
-       (greeting, school ribbon, name) takes the place of the line under
-       the title and all three stars light together (.loading-final-moment).
-     if still loading      the line under the title, the constellation (lit
-                           star by star as start-up really progresses),
-                           the tip and Lumi's tricks keep the wait alive
+   Three cuts of the same film (templates/loading.js#loadingFilmCut):
+                         full (first of the day)   short          gate (after a sign-in)
+     the logo drifts down  0.3s → 1.3s             0.05s → 0.6s   none: she is awake
+     the spark writes      1.45s → ~2.75s          0.65s → ~1.35s 0.15s → 0.85s
+     Lumi wakes from it    2.95s → 4.2s            1.45s → 2.2s   none
+       and the valley takes colour
+     the garland rises     3.3s                    1.2s           0.2s
+     THE WELCOME           4.2s                    2.15s          0.9s
      woosh                 .loading-screen-exit: the words step back and she
                            flies (a Web Animation, templates/loading.js)
 
@@ -31,13 +26,12 @@
     --wake-dur: 1.25s;
     --t-burst: 3.7s;
     --t-landed: 4.2s;
-    --t-pool: 1.2s;
+    --t-colour: 3.55s;
     --t-pen: 1450ms;
     --pen-dur: 1.3s;
     --t-step: 56ms;
-    --t-medal: 2750ms;
-    --t-tagline: 4500ms;
-    --t-path: 4800ms;
+    --t-tagline: 2800ms;
+    --t-path: 3300ms;
     /* The tip comes early, as the title is being written, so it can be read */
     --t-tip: 2600ms;
 }
@@ -49,51 +43,47 @@
     --wake-dur: 0.75s;
     --t-burst: 1.9s;
     --t-landed: 2.2s;
-    --t-pool: 0.5s;
+    --t-colour: 1.8s;
+    --paper-dur: 0.7s;
     --t-pen: 650ms;
     --pen-dur: 0.7s;
     --t-step: 28ms;
-    --t-medal: 1350ms;
-    --t-tagline: 2450ms;
-    --t-path: 2650ms;
+    --t-tagline: 1350ms;
+    --t-path: 1200ms;
+    --t-tip: 3400ms;
 }
+
+#loading-screen.loading-gate {
+    --t-wake: 0s;
+    --wake-dur: 0.01s;
+    --t-landed: 0s;
+    --t-pen: 150ms;
+    --pen-dur: 0.7s;
+    --t-step: 28ms;
+    --t-tagline: 850ms;
+    --t-path: 200ms;
+    --t-tip: 2200ms;
+}
+#loading-screen.loading-gate :is(.loading-paper, .loading-lumi__logo, .loading-lumi__wake) { display: none; }
+#loading-screen.loading-gate :is(.loading-lumi__pose, .loading-lumi__burst, .lumi__eyes) { animation: none; }
 
 .loading-stage {
     --lumi-size: clamp(104px, 15vh, 150px);
-    position: relative;
-    z-index: 4;
-    width: min(94vw, 880px);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    transform: translateY(-4vh);
-}
-
-/* A soft pool of starlight behind the stage, so the words sit in light */
-.loading-stage::before {
-    content: '';
     position: absolute;
-    left: 50%;
-    top: 50%;
-    width: min(96vw, 900px);
-    height: min(70vh, 560px);
-    transform: translate(-50%, -50%);
-    border-radius: 50%;
-    background: radial-gradient(closest-side, var(--ls-pool-a) 0%, var(--ls-pool-b) 50%, rgba(76, 58, 150, 0) 100%);
-    pointer-events: none;
-    z-index: -1;
-    animation: ls-fade-in 1.6s ease var(--t-pool) backwards;
+    inset: 0;
+    z-index: 4;
 }
 
 /* ── Lumi ─────────────────────────────────────────────────────── */
 
 .loading-lumi {
-    position: relative;
+    /* ui/storyScene.js LUMI_SPOT: the gate's Lumi lands exactly here. */
+    position: absolute;
+    left: calc(42vw - var(--lumi-size) / 2);
+    top: calc(37vh - var(--lumi-size) / 2);
     z-index: 6;
     width: var(--lumi-size);
     height: var(--lumi-size);
-    margin-bottom: 0.2rem;
 }
 
 .loading-lumi__fly,
@@ -467,23 +457,13 @@
     60% { opacity: 0.8; transform: scale(0.85) rotate(60deg); }
 }
 
-/* ── The words: title and Welcome share one grid cell ───────────── */
+/* ── The words ──────────────────────────────────────────────── */
 
-.loading-words {
-    position: relative;
-    z-index: 4;
-    display: grid;
-    place-items: center;
-    width: 100%;
-}
-
-.loading-heading,
-.loading-welcome {
-    grid-area: 1 / 1;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+.loading-heading {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: clamp(1.4rem, 6vh, 4.6rem);
     text-align: center;
 }
 
@@ -494,10 +474,9 @@
 
 .lg-l { display: inline-block; }
 
-/* Starlit letters: each carries its own gradient so every letter reads the same. */
-.loading-title__ink .lg-l__ink,
-.loading-greeting-ink .lg-l__ink {
-    background: linear-gradient(180deg, #ffffff 0%, #fff8dc 34%, #ffd870 68%, #eaa126 100%);
+/* Bright letters: each carries its own gradient so every letter reads the same. */
+.loading-title__ink .lg-l__ink {
+    background: linear-gradient(180deg, #ffffff 0%, #fffdf4 52%, #ffeebc 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -526,9 +505,9 @@
     inset: 0;
     color: transparent;
     text-shadow:
-        0 2px 10px rgba(14, 10, 44, 0.45),
-        0 0 18px rgba(255, 214, 107, 0.56),
-        0 0 38px rgba(196, 160, 255, 0.42);
+        0 2px 1px rgba(34, 76, 138, 0.62),
+        0 4px 14px rgba(18, 48, 104, 0.6),
+        0 0 34px rgba(18, 48, 104, 0.42);
     pointer-events: none;
 }
 
@@ -601,159 +580,53 @@
     100% { opacity: 0; transform: scale(2) rotate(360deg); }
 }
 
-/* The crest: a gold sparkle between two lines of gold (the logo itself is
-   what Lumi wakes out of, so it does not appear twice) */
-.loading-crest {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.7rem;
-    width: min(74%, 380px);
-    margin: 0.58rem auto 0.52rem;
-}
-
-.loading-crest__line {
-    position: relative;
-    flex: 1 1 auto;
-    height: 1.5px;
-    border-radius: var(--gcq-radius-pill);
-    background: linear-gradient(90deg, rgba(251, 191, 36, 0) 0%, rgba(253, 224, 130, 0.75) 55%, rgba(254, 240, 178, 0.96) 100%);
-    transform-origin: 100% 50%;
-}
-
-.loading-crest__line::after {
-    content: '';
-    position: absolute;
-    right: -1px;
-    top: 50%;
-    width: 5px;
-    height: 5px;
-    margin-top: -2.5px;
-    background: #fef3c7;
-    transform: rotate(45deg);
-    opacity: 0.85;
-}
-
-.loading-crest__line:last-child {
-    background: linear-gradient(90deg, rgba(254, 240, 178, 0.96) 0%, rgba(253, 224, 130, 0.75) 45%, rgba(251, 191, 36, 0) 100%);
-    transform-origin: 0 50%;
-}
-
-.loading-crest__line:last-child::after {
-    right: auto;
-    left: -1px;
-}
-
-.loading-crest__medal {
-    position: relative;
-    flex: 0 0 auto;
-    width: 30px;
-    height: 30px;
-}
-
-.loading-crest__medal::before {
-    content: '';
-    position: absolute;
-    inset: -70%;
-    border-radius: 50%;
-    background: radial-gradient(closest-side, rgba(255, 228, 152, 0.45) 0%, rgba(255, 224, 140, 0) 100%);
-    z-index: -1;
-}
-
-.loading-crest__medal svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-}
-
 .loading-tagline {
-    margin: 0;
+    margin: 0.35rem 0 0;
     font-family: var(--gcq-font-display);
     font-weight: 600;
-    font-size: clamp(1.05rem, 1.9vw, 1.38rem);
-    letter-spacing: 0.06em;
-    color: #f6f2ff;
-    text-shadow:
-        0 1px 4px rgba(10, 8, 34, 0.72),
-        0 0 18px rgba(16, 12, 54, 0.48);
+    font-size: clamp(1.05rem, 1.7vw, 1.38rem);
+    color: #fff;
+    text-shadow: 0 1px 1px #1d4683, 0 0 8px #1d4683d9, 0 0 18px #1d468399;
     text-wrap: balance;
 }
 
-/* ── The Welcome ─────────────────────────────────────────────── */
+/* ── Low over the meadow: the Welcome, the garland, the tip ───── */
 
-.loading-welcome {
-    opacity: 0;
-    pointer-events: none;
+.loading-lower {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: clamp(1rem, 4.2vh, 3rem);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(0.4rem, 1.6vh, 1rem);
+    text-align: center;
 }
 
-.loading-welcome.loading-greeting-visible { opacity: 1; }
-
+.loading-welcome {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    max-width: 92vw;
+    pointer-events: none;
+}
+.loading-welcome.loading-greeting-visible { display: flex; }
 /* Tailwind's [hidden] rule loses to the display values below. */
 .loading-welcome [hidden] { display: none; }
 
-/* The line under the title and the Welcome share one cell; at the reveal
-   the line steps aside and the Welcome rises in its place. */
-.loading-sub {
-    display: grid;
-    place-items: start center;
-    width: 100%;
-}
-
-.loading-sub > * {
-    grid-area: 1 / 1;
-}
-
-/* At the Welcome the line and the tip step aside. Their arrival animations
-   stay on the outer boxes, untouched (removing one mid-rise made it blink
-   out); the fade runs on the inner text instead, from wherever it got to. */
-.loading-tagline__text {
-    display: inline-block;
-    transition: opacity 0.45s ease, transform 0.5s var(--gcq-ease-out);
-}
-
-#loading-screen.loading-final-moment .loading-tagline__text {
-    opacity: 0;
-    transform: translateY(-8px);
-}
-
-#loading-screen.loading-final-moment .loading-tagline {
-    pointer-events: none;
-}
-
-/* The tip stays through the Welcome, so it can be read to the end; it leaves
-   with the words as Lumi sweeps off. */
-
-/* A Welcome that arrives before the constellation has risen brings it in
-   with it (a new animation name, so it starts now). */
-#loading-screen.loading-text-ready.loading-early-welcome .loading-path {
-    animation: loading-path-in 0.6s var(--gcq-ease-out) 0.25s backwards;
-}
-
-@keyframes loading-path-in {
-    from { opacity: 0; translate: 0 10px; }
-}
-
-/* The big line: three stacked copies of the same letters
-     .loading-greeting-glow  soft gold halo behind the words
-     .loading-greeting-ink   the starlit letters, rising one by one
-     .gcq-sheen              a band of light that sweeps across once */
+/* The line on its velvet ribbon: the letters rise one by one (__ink), a soft
+   glow behind (__glow), and a band of light sweeps across once (.gcq-sheen). */
 .loading-welcome__line {
-    position: relative;
-    display: inline-block;
-    max-width: min(92vw, 860px);
-    margin-top: 0.1rem;
+    padding: 0.42rem 2.4rem 0.5rem;
     font-family: var(--gcq-font-title);
-    font-size: clamp(1.6rem, 3.4vw, 2.5rem);
-    line-height: 1.1;
-    letter-spacing: 0.025em;
+    font-size: clamp(1.5rem, 2.7vw, 2.3rem);
+    line-height: 1.12;
+    letter-spacing: 0.02em;
     text-wrap: balance;
 }
 
-.loading-greeting-ink {
-    position: relative;
-    display: block;
-}
+.loading-greeting-ink { position: relative; display: block; }
 
 .loading-greeting-ink .lg-l {
     opacity: 0;
@@ -766,11 +639,9 @@
 
 .loading-greeting-glow {
     position: absolute;
-    inset: 0;
+    inset: 0.42rem 2.4rem 0.5rem;
     color: transparent;
-    text-shadow:
-        0 0 16px rgba(255, 214, 107, 0.65),
-        0 0 40px rgba(196, 160, 255, 0.5);
+    text-shadow: 0 0 14px rgba(255, 214, 107, 0.55);
     opacity: 0;
     pointer-events: none;
 }
@@ -784,106 +655,37 @@
     animation: lg-glow-in 0.9s ease 0.3s both;
 }
 
-/* Under the big line: the school on a gold ribbon (the same ribbon that
-   welcomes you on the sign-in card), then the person signing in. */
-.loading-welcome__school {
-    margin-top: 0.7rem;
-}
-
-.loading-ribbon {
-    position: relative;
-    isolation: isolate;
-    display: inline-flex;
-    flex-direction: column;
+/* Under the ribbon, one slip of parchment: who is signing in, and the school. */
+.loading-welcome__plate {
+    display: flex;
     align-items: center;
-    max-width: min(84vw, 560px);
-    padding: 0.34rem 2.1rem 0.44rem;
-    border-radius: 0.55rem;
-    border: 1px solid rgba(255, 246, 200, 0.72);
-    background: linear-gradient(180deg, #fff3c6 0%, #fbd062 50%, #e49f30 100%);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.85),
-        inset 0 -2px 0 rgba(164, 96, 16, 0.38),
-        0 8px 22px rgba(10, 6, 38, 0.42);
-    color: #4e2a08;
-}
-
-/* The forked tails, tucked behind the band */
-.loading-ribbon::before,
-.loading-ribbon::after {
-    content: '';
-    position: absolute;
-    top: 0.45rem;
-    width: 1.7rem;
-    height: 100%;
-    background: linear-gradient(180deg, #dfa038 0%, #bd7419 100%);
-    z-index: -1;
-}
-
-.loading-ribbon::before {
-    left: -1.15rem;
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 38% 50%);
-}
-
-.loading-ribbon::after {
-    right: -1.15rem;
-    clip-path: polygon(0 0, 100% 0, 62% 50%, 100% 100%, 0 100%);
-}
-
-.loading-ribbon__eyebrow {
-    font-family: var(--gcq-font-display);
-    font-weight: 700;
-    font-size: 0.62rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: #7c4912;
-}
-
-.loading-ribbon__name {
-    font-family: var(--gcq-font-title);
-    font-size: clamp(1.1rem, 2.2vw, 1.45rem);
-    line-height: 1.15;
-    text-wrap: balance;
-    max-width: 100%;
-}
-
-.loading-welcome__person {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.55rem;
-    max-width: 92%;
-    margin-top: 0.62rem;
-    padding: 0.32rem 1.05rem 0.32rem 0.34rem;
+    gap: 1.1rem;
+    max-width: 88vw;
+    margin-top: 0.85rem;
+    padding: 0.36rem 1.3rem 0.4rem 0.45rem;
     border-radius: var(--gcq-radius-pill);
-    background: linear-gradient(180deg, rgba(24, 19, 62, 0.62) 0%, rgba(14, 11, 42, 0.7) 100%);
-    border: 1px solid rgba(253, 224, 140, 0.38);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 250, 232, 0.24),
-        0 6px 18px rgba(10, 6, 38, 0.34);
-    font-family: var(--gcq-font-display);
-    font-weight: 600;
-    font-size: clamp(0.95rem, 1.5vw, 1.08rem);
-    color: #f8f4ff;
+    font: 600 clamp(0.95rem, 1.4vw, 1.12rem)/1.2 var(--gcq-font-display);
 }
-
-.loading-welcome__name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
+.loading-welcome__plate:not(:has(> :not([hidden]))) { display: none; }
+.loading-welcome__person { display: inline-flex; align-items: center; gap: 0.55rem; min-width: 0; }
+.loading-welcome__person + .loading-welcome__school { padding-left: 1.1rem; border-left: 1px solid #d9b877; }
+.loading-welcome__person[hidden] + .loading-welcome__school { padding-left: 0.85rem; border: 0; }
+.loading-school { display: flex; flex-direction: column; text-align: left; }
+.loading-school__eyebrow { font-size: 0.76rem; color: #7a5d40; }
+.loading-school__name { font-size: clamp(1rem, 1.5vw, 1.18rem); text-wrap: balance; }
+.loading-welcome__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .loading-welcome__crest {
     display: grid;
     place-items: center;
     flex: 0 0 auto;
-    width: 1.8rem;
-    height: 1.8rem;
+    width: 2.1rem;
+    height: 2.1rem;
     border-radius: 50%;
-    background: radial-gradient(circle at 38% 32%, #fffbe0 0%, #ffe066 45%, #f59e0b 100%);
-    box-shadow: inset 0 0 0 1.5px rgba(242, 165, 22, 0.9);
+    background: radial-gradient(circle at 38% 30%, #fffbe0 0%, #ffe066 45%, #f0a126 100%);
+    box-shadow: inset 0 0 0 1.5px #c98a1f, 0 2px 4px #7a4d1a55;
     font-family: var(--gcq-font-title);
-    font-size: 0.92rem;
-    color: #7c2d12;
+    font-weight: 400;
+    color: #6b3410;
 }
 
 @keyframes loading-ribbon-unfurl {
@@ -896,12 +698,12 @@
     from { opacity: 0; translate: 0 10px; }
 }
 
-.loading-greeting-visible .loading-ribbon {
-    animation: loading-ribbon-unfurl 0.7s var(--gcq-ease-out) var(--lg-landed, 900ms) both;
+.loading-greeting-visible .loading-welcome__line {
+    animation: loading-ribbon-unfurl 0.6s var(--gcq-ease-out) both;
 }
 
-.loading-greeting-visible .loading-welcome__person {
-    animation: loading-word-rise 0.6s var(--gcq-ease-out) calc(var(--lg-landed, 900ms) + 300ms) backwards;
+.loading-greeting-visible .loading-welcome__plate {
+    animation: loading-word-rise 0.55s var(--gcq-ease-out) 0.45s backwards;
 }
 
 /* ── Sheen: a band of light sweeping across the Welcome ─────────
@@ -961,269 +763,24 @@
     animation: gcq-sheen-text 1.1s cubic-bezier(0.45, 0, 0.25, 1) var(--lg-landed, 900ms) both;
 }
 
-/* Welcome bloom: a pool of light opens behind the words and one ring rolls out. */
-.loading-words::before,
-.loading-words::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: min(90vw, 760px);
-    height: 320px;
-    margin: -160px 0 0 calc(min(90vw, 760px) / -2);
-    border-radius: 50%;
-    opacity: 0;
-    pointer-events: none;
-}
-
-.loading-words::before {
-    z-index: -1;
-    background: radial-gradient(closest-side,
-        rgba(196, 170, 255, 0.42) 0%,
-        rgba(160, 130, 240, 0.2) 45%,
-        rgba(160, 130, 240, 0) 100%);
-}
-
-.loading-words::after {
-    background: radial-gradient(closest-side,
-        rgba(255, 236, 170, 0) 62%,
-        rgba(255, 236, 170, 0.5) 80%,
-        rgba(196, 181, 253, 0.25) 90%,
-        rgba(196, 181, 253, 0) 100%);
-}
-
-@keyframes lg-bloom-open {
-    0% { opacity: 0; transform: scale(0.3); }
-    35% { opacity: 1; }
-    100% { opacity: 0.85; transform: none; }
-}
-
-@keyframes lg-bloom-ring {
-    0% { opacity: 0; transform: scale(0.25); }
-    18% { opacity: 0.9; }
-    100% { opacity: 0; transform: scale(1.9); }
-}
-
-#loading-screen.loading-final-moment .loading-words::before {
-    animation: lg-bloom-open 1.4s var(--gcq-ease-out) both;
-}
-
-#loading-screen.loading-final-moment .loading-words::after {
-    animation: lg-bloom-ring 1.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
-}
-
-/* ── The constellation ───────────────────────────────────────── */
-
-.loading-path {
-    position: relative;
-    z-index: 4;
-    width: 288px;
-    height: 66px;
-    margin: 1.05rem 0 0.2rem;
-}
-
-.loading-path__lines {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 46px;
-    overflow: visible;
-}
-
-.loading-path__spurs {
-    fill: none;
-    stroke: rgba(226, 222, 255, 0.2);
-    stroke-width: 1;
-    stroke-dasharray: 1.5 4;
-    stroke-linecap: round;
-}
-
-.loading-path__dots {
-    fill: rgba(255, 248, 220, 0.45);
-}
-
-.loading-path__base {
-    fill: none;
-    stroke: rgba(235, 228, 255, 0.38);
-    stroke-width: 1.5;
-    stroke-dasharray: 2.5 5;
-    stroke-linecap: round;
-}
-
-.loading-path__line-glow {
-    fill: none;
-    stroke: rgba(253, 224, 71, 0.28);
-    stroke-width: 5.5;
-    stroke-linecap: round;
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    transition: stroke-dashoffset 0.55s ease;
-}
-
-.loading-path__line {
-    fill: none;
-    stroke: #fde047;
-    stroke-width: 2.1;
-    stroke-linecap: round;
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    transition: stroke-dashoffset 0.5s ease;
-}
-
-.loading-path__line.is-on,
-.loading-path__line-glow.is-on { stroke-dashoffset: 0; }
-
-.loading-path__star {
-    position: absolute;
-    width: 28px;
-    height: 28px;
-    translate: -50% -50%;
-}
-
-.loading-path__star:nth-of-type(1) { left: 10%; top: 31px; }
-.loading-path__star:nth-of-type(2) { left: 50%; top: 15px; width: 36px; height: 36px; }
-.loading-path__star:nth-of-type(3) { left: 90%; top: 31px; }
-
-.loading-path__star svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-}
-
-.loading-path__dim {
-    fill: rgba(255, 255, 255, 0.1);
-    stroke: rgba(232, 224, 255, 0.68);
-    stroke-width: 4;
-    stroke-linejoin: round;
-}
-
-.loading-path__lit {
-    opacity: 0;
-    transform: scale(0.3) rotate(-90deg);
-    transition: opacity 0.3s ease, transform 0.55s var(--gcq-ease-spring);
-}
-
-.loading-path__star.is-on .loading-path__lit {
-    opacity: 1;
-    transform: none;
-}
-
-.loading-path__labels {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    align-items: center;
-    text-align: center;
-    font-family: var(--gcq-font-display);
-    font-weight: 600;
-    font-size: 0.64rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: rgba(237, 233, 254, 0.72);
-    text-shadow: 0 1px 4px rgba(10, 6, 36, 0.72);
-    pointer-events: none;
-}
-
-.loading-path__labels span {
-    transition: color 0.4s ease, opacity 0.4s ease;
-    opacity: 0.78;
-}
-
-.loading-path__labels span:nth-child(1) { justify-self: start; padding-left: 0.25rem; }
-.loading-path__labels span:nth-child(2) { justify-self: center; }
-.loading-path__labels span:nth-child(3) { justify-self: end; padding-right: 0.25rem; }
-
-.loading-path__labels span.is-on {
-    color: #fef08a;
-    opacity: 1;
-}
-
-/* Glow behind a lit star, and a ring that pops as it lights */
-.loading-path__star::before,
-.loading-path__star::after {
-    content: '';
-    position: absolute;
-    border-radius: 50%;
-    opacity: 0;
-    pointer-events: none;
-}
-
-.loading-path__star::before {
-    inset: -88%;
-    background: radial-gradient(closest-side, rgba(255, 224, 120, 0.62) 0%, rgba(255, 224, 120, 0) 100%);
-    transition: opacity 0.5s ease;
-}
-
-.loading-path__star::after {
-    inset: -75%;
-    background: radial-gradient(closest-side, rgba(255, 251, 235, 0) 55%, rgba(253, 224, 71, 0.85) 75%, rgba(253, 224, 71, 0) 100%);
-}
-
-.loading-path__star.is-on::before { opacity: 1; }
-.loading-path__star.is-on::after { animation: lumi-burst 0.75s ease-out both; }
-
 /* ── The tip ─────────────────────────────────────────────────── */
 
-/* Refined celestial storybook card (NO backdrop-filter): thin warm gold rim,
-   top specular highlight, gentle bevel, high contrast across every sky. */
 .loading-tip-card {
-    position: relative;
-    z-index: 4;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.2rem;
-    width: min(35rem, 92%);
-    min-height: 4.55rem;
-    margin-top: 0.62rem;
-    padding: 0.58rem 1.4rem 0.64rem;
-    border-radius: 1rem;
-    border: 1px solid var(--ls-tip-border, rgba(253, 224, 140, 0.32));
-    background: var(--ls-tip-bg, linear-gradient(180deg, rgba(24, 19, 64, 0.78) 0%, rgba(15, 11, 44, 0.86) 100%));
-    box-shadow:
-        inset 0 1px 0 rgba(255, 250, 232, 0.24),
-        inset 0 -2px 0 rgba(6, 4, 22, 0.32),
-        var(--ls-tip-shadow, 0 12px 28px rgba(8, 6, 30, 0.36));
+    gap: 0.15rem;
+    width: min(35rem, 92vw);
+    min-height: 4.4rem;
+    padding: 0.5rem 1.4rem 0.6rem;
+    border-radius: 1.1rem;
 }
+#loading-screen.loading-no-tip .loading-tip-card { display: none; }
 
-.loading-tip__eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    font-family: var(--gcq-font-display);
-    font-weight: 700;
-    font-size: 0.6rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--ls-tip-eyebrow, #fcd34d);
-    opacity: 0.96;
-}
-
-.loading-tip__eyebrow::before,
-.loading-tip__eyebrow::after {
-    content: '';
-    width: 18px;
-    height: 1px;
-    background: linear-gradient(90deg, rgba(252, 211, 77, 0) 0%, rgba(252, 211, 77, 0.75) 100%);
-}
-
-.loading-tip__eyebrow::after {
-    background: linear-gradient(90deg, rgba(252, 211, 77, 0.75) 0%, rgba(252, 211, 77, 0) 100%);
-}
-
+.loading-tip__eyebrow { font: 600 0.82rem/1.2 var(--gcq-font-display); color: #8a5a16; }
 .loading-tip {
-    font-family: var(--gcq-font-display);
-    font-weight: 500;
-    font-size: clamp(0.92rem, 2.05vw, 1.06rem);
-    line-height: 1.4;
-    color: var(--ls-tip-ink, #f3efff);
+    font: 500 clamp(0.95rem, 1.5vw, 1.06rem)/1.35 var(--gcq-font-display);
     text-align: center;
     text-wrap: balance;
     transition: opacity 0.42s ease, translate 0.42s ease;
@@ -1274,26 +831,10 @@
    (.loading-text-ready). Only `opacity` and the standalone `translate`
    animate, with `backwards` fill, so later transforms still apply. */
 
-@keyframes loading-crest-draw {
-    from { transform: scaleX(0); }
-}
-
-@keyframes loading-crest-pop {
-    from { opacity: 0; transform: scale(0.2) rotate(-160deg); }
-}
-
 #loading-screen.loading-fonts-pending .loading-heading,
 #loading-screen.loading-fonts-pending .loading-path,
 #loading-screen.loading-fonts-pending .loading-tip-card {
     opacity: 0;
-}
-
-#loading-screen.loading-text-ready .loading-crest__medal {
-    animation: loading-crest-pop 0.9s var(--gcq-ease-spring) max(0ms, calc(var(--t-medal) - var(--since))) backwards;
-}
-
-#loading-screen.loading-text-ready .loading-crest__line {
-    animation: loading-crest-draw 0.9s var(--gcq-ease-out) max(0ms, calc(var(--t-medal) + 200ms - var(--since))) backwards;
 }
 
 #loading-screen.loading-text-ready .loading-tagline {
@@ -1308,28 +849,14 @@
     animation: loading-word-rise 0.7s var(--gcq-ease-out) max(0ms, calc(var(--t-tip) - var(--since))) backwards;
 }
 
-/* The quick load is only Lumi, the title, the crest and the Welcome:
-   no constellation and no tip, which it would never have time to show. */
-#loading-screen.loading-short .loading-path,
-#loading-screen.loading-short .loading-tip-card {
-    display: none;
-}
-
 /* ── The woosh ───────────────────────────────────────────────────
    The flight is a Web Animation on .loading-lumi__fly / __pose / __trail
    (templates/loading.js#animateWoosh). Here the words step back as she
    winds up, so she is the whole show. */
-#loading-screen.loading-screen-exit .loading-words,
-#loading-screen.loading-screen-exit .loading-path,
-#loading-screen.loading-screen-exit .loading-tip-card {
+#loading-screen.loading-screen-exit :is(.loading-heading, .loading-lower) {
     opacity: 0;
     transform: translateY(10px) scale(0.98);
     transition: opacity 0.6s cubic-bezier(0.4, 0, 0.6, 1) 0.1s, transform 0.7s ease 0.1s;
-}
-
-#loading-screen.loading-screen-exit .loading-stage::before {
-    opacity: 0;
-    transition: opacity 0.9s ease 0.3s;
 }
 
 #loading-screen.loading-screen-exit .loading-lumi__orbit {
@@ -1407,14 +934,11 @@
     #loading-screen.loading-text-ready .lumi__look,
     #loading-screen.loading-text-ready .loading-title__ink .lg-l,
     #loading-screen.loading-text-ready .loading-title__glow .lg-l,
-    #loading-screen.loading-text-ready .loading-crest__line,
-    #loading-screen.loading-text-ready .loading-crest__medal,
     #loading-screen.loading-text-ready .loading-tagline,
     #loading-screen.loading-text-ready .loading-path,
     #loading-screen.loading-text-ready .loading-tip-card,
-    .loading-greeting-visible .loading-ribbon,
-    .loading-greeting-visible .loading-welcome__person,
-    #loading-screen.loading-final-moment .loading-words::after {
+    .loading-greeting-visible .loading-welcome__line,
+    .loading-greeting-visible .loading-welcome__plate {
         animation: none !important;
     }
 
@@ -1428,11 +952,6 @@
 
     .loading-title__glow .lg-l { opacity: 0.75; }
 
-    .loading-stage::before {
-        animation: none !important;
-        opacity: 1;
-    }
-
     .loading-lumi__logo,
     .loading-lumi__wake,
     .loading-lumi__orbit,
@@ -1444,25 +963,7 @@
         display: none;
     }
 
-    #loading-screen.loading-final-moment .loading-words::before {
-        animation: none;
-        opacity: 0.85;
-    }
+    .loading-tip.loading-tip-fade { translate: none; }
 
-    #loading-screen.loading-final-moment .loading-heading {
-        transform: none;
-    }
-
-    .loading-path__lit,
-    .loading-tip.loading-tip-fade {
-        transform: none;
-        translate: none;
-    }
-
-    #loading-screen.loading-screen-exit .loading-words,
-    #loading-screen.loading-screen-exit .loading-path,
-    #loading-screen.loading-screen-exit .loading-tip-card {
-        opacity: 1;
-        transform: none;
-    }
+    #loading-screen.loading-screen-exit :is(.loading-heading, .loading-lower) { opacity: 1; transform: none; }
 }

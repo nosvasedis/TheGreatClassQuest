@@ -329,9 +329,14 @@ export function playAuthGateArrival({ delayMs = 0 } = {}) {
     stopGoingBack();
     dressStoryScene(authScreen);
     if (delayMs <= 0) return;
-    const dive = buildDive();
-    dive.classList.add('story-dive--under');
-    drawBackIntoPage(dive, delayMs + 260);
+    // Built just before it is needed, so the loading film has the machine to itself.
+    const lead = Math.min(delayMs, 450);
+    backTimers.push(setTimeout(() => {
+        if (authScreen.classList.contains('hidden')) return;
+        const dive = buildDive();
+        dive.classList.add('story-dive--under');
+        drawBackIntoPage(dive, lead + 260);
+    }, delayMs - lead));
 }
 
 let veil = null;

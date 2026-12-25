@@ -136,3 +136,18 @@ export function pane(group, key, active, html) {
 }
 
 export const cardTitle = (object, title, line = '') => `<header class="so-card__head">${officeObject(object)}<div><h3>${title}</h3>${line ? `<p>${line}</p>` : ''}</div></header>`;
+
+/** Who the window is about. `avatar` and `line` are trusted markup. */
+export const whoLine = ({ avatar, name, line, aside = '' }) => `
+    <div class="so-who">${avatar}<div><strong>${escapeHtml(name || 'Student')}</strong><span>${line}</span></div>${aside}</div>`;
+
+/** One class to pick, in every window where a student gets a seat. */
+export const classChoice = ({ classData, attrs, line, selected = false, disabled = false, best = false }) => `
+    <button type="button" class="so-seat${selected ? ' is-selected' : ''}${best ? ' is-best' : ''}" ${attrs} aria-pressed="${selected}"${disabled ? ' disabled' : ''}>
+        ${classEmblem(classData)}
+        <span class="so-seat__copy"><strong>${escapeHtml(classData.name)}</strong><small>${escapeHtml(line)}</small></span>
+        ${best ? '<span class="so-mark">Best fit</span>' : ''}
+    </button>`;
+
+/** What will happen, one short line each: [glyph name, trusted text]. */
+export const factList = (facts) => `<ul class="so-facts">${facts.map(([sign, text]) => `<li>${glyph(sign)}<span>${text}</span></li>`).join('')}</ul>`;

@@ -1,5 +1,5 @@
 // features/secretary/familyLogins.js — Admin → Family Logins.
-// The office's key cabinet: every enrolled student has a key tag on a hook, grouped by class.
+// The office's key cabinet: one drawer per class, one line per student.
 // From here the Secretary sees who can sign in, creates logins (one, or a whole class at once),
 // gives new passwords, changes usernames, switches access off and on, deletes logins,
 // and prints family slips and the school's Parent sign-in QR poster.
@@ -20,17 +20,20 @@ import {
     suggestFamilyUsername
 } from '../familyAccessKit.js';
 import { escapeHtml, setBusyState } from '../roles/shared.js';
-import { liveSchoolClasses, liveStudents, renderOfficeAvatar } from './helpers.js';
+import { byName, liveSchoolClasses, liveStudents, plainText, renderOfficeAvatar } from './helpers.js';
 import { closeOfficeModal, openOfficeModal, releaseOfficeScrollLock } from './officeModal.js';
+import { cabinet, classEmblem, emptyNote, factList, glyph, officeObject, pageHead, searchBox, whoLine, windowShell } from './parts.js';
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
 
 const DIALOG_ID = 'secretary-family-key-dialog';
+const UNPLACED = '__unplaced';
+const SEARCH_LIMIT = 40;
 
 export const FAMILY_FILTERS = Object.freeze([
-    { key: 'all', label: 'Everyone', icon: 'fa-users' },
-    { key: 'none', label: 'No login yet', icon: 'fa-circle-plus' },
-    { key: 'active', label: 'Can sign in', icon: 'fa-key' },
-    { key: 'off', label: 'Switched off', icon: 'fa-power-off' }
+    { key: 'all', label: 'Everyone', object: 'family' },
+    { key: 'none', label: 'No login yet', object: 'tray' },
+    { key: 'active', label: 'Can sign in', object: 'key' },
+    { key: 'off', label: 'Switched off', object: 'lock' }
 ]);
 
 let linksByStudent = new Map();
@@ -138,31 +141,19 @@ function currentFilter() {
     return FAMILY_FILTERS.some((item) => item.key === key) ? key : 'all';
 }
 
-function matchesSearch(student, link, classData) {
-    const needle = String(view().familySearch || '').trim().toLowerCase();
-    if (!needle) return true;
-    return [student.name, link?.username, classData?.name, classData?.createdBy?.name]
-        .some((field) => String(field || '').toLowerCase().includes(needle));
-}
+const linkOf = (student) => linksByStudent.get(student.id);
+const plural = (count, one, many) => (count === 1 ? one : many);
 
 function groupedStudents() {
     const filter = currentFilter();
-    const classes = liveSchoolClasses().slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
-    const classIds = new Set(classes.map((item) => item.id));
-    const students = liveStudents();
-    const groups = classes.map((classData) => ({ classData, students: students.filter((student) => student.classId === classData.id) }));
-    const unplaced = students.filter((student) => !classIds.has(student.classId));
-    if (unplaced.length) groups.push({ classData: null, students: unplaced });
+    const classes = liveSchoolClasses().slice().sort(byName);
+    const byClass = new Map(classes.map((item) => [item.id, []]));
+    const unplaced = [];
+    liveStudents().slice().sort(byName).forEach((student) => (byClass.get(student.classId) || unplaced).push(student));
+    const groups = classes.map((classData) => ({ key: classData.id, classData, all: byClass.get(classData.id) }));
+    if (unplaced.length) groups.push({ key: UNPLACED, classData: null, all: unplaced });
     return groups
-        .map((group) => {
-            const all = group.students.slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
-            const visible = all.filter((student) => {
-                const link = linksByStudent.get(student.id);
-                if (filter !== 'all' && linkStatus(link) !== filter) return false;
-                return matchesSearch(student, link, group.classData);
-            });
-            return { ...group, all, visible };
-        })
+        .map((group) => ({ ...group, visible: group.all.filter((student) => filter === 'all' || linkStatus(linkOf(student)) === filter) }))
         .filter((group) => group.visible.length);
 }
 
@@ -170,151 +161,158 @@ function counts() {
     const tally = { all: 0, none: 0, active: 0, off: 0 };
     liveStudents().forEach((student) => {
         tally.all += 1;
-        tally[linkStatus(linksByStudent.get(student.id))] += 1;
+        tally[linkStatus(linkOf(student))] += 1;
     });
     return tally;
 }
 
 function renderSummary(tally) {
-    const percent = tally.all ? Math.round((tally.active / tally.all) * 100) : 0;
+    if (loadState !== 'ready' || !tally.all) return '';
+    const percent = Math.round((tally.active / tally.all) * 100);
     return `
-        <div class="family-keys__summary">
-            <div class="family-keys__count">
-                <span class="family-keys__count-big">${tally.active}<small>/${tally.all}</small></span>
-                <span class="family-keys__count-copy">
-                    <strong>${tally.active === 1 ? 'family can' : 'families can'} sign in</strong>
-                    <span>${tally.none ? `${tally.none} still ${tally.none === 1 ? 'needs' : 'need'} a login` : 'Every student has a login'}${tally.off ? ` · ${tally.off} switched off` : ''}</span>
-                </span>
+        <div class="so-keys__sum">
+            <strong>${tally.active}<small> of ${tally.all}</small></strong>
+            <div>
+                <p>${plural(tally.active, 'family can', 'families can')} sign in</p>
+                <div class="so-meter" role="img" aria-label="${percent}% of families can sign in"><i style="transform:scaleX(${percent / 100})"></i></div>
+                <small>${tally.none ? `${tally.none} still ${plural(tally.none, 'needs', 'need')} a login` : 'Every student has a login'}${tally.off ? ` · ${tally.off} switched off` : ''}</small>
             </div>
-            <div class="family-keys__meter" role="img" aria-label="${percent}% of families can sign in"><span style="width:${percent}%"></span></div>
-        </div>
-    `;
+        </div>`;
 }
 
 function renderPosterCard() {
     const url = getParentLoginUrl();
     return `
-        <aside class="family-keys__poster" aria-label="Family sign-in QR code">
-            <div class="family-keys__poster-qr" data-family-poster-qr>${posterQrUrl === url && posterQrSvg ? posterQrSvg : '<span class="family-keys__qr-wait"><i class="fas fa-qrcode" aria-hidden="true"></i></span>'}</div>
-            <div class="family-keys__poster-copy">
-                <p class="office-kicker">For every family</p>
-                <strong>Parent sign-in QR</strong>
-                <span>Scanning it opens the sign-in screen straight on the Parent door.</span>
-                <div class="family-keys__poster-actions">
-                    <button type="button" class="office-btn office-btn--gold office-btn--small" data-family-print-poster><i class="fas fa-print" aria-hidden="true"></i> Print poster</button>
-                    <button type="button" class="office-btn office-btn--gold office-btn--small" data-family-print-poster="el" lang="el" title="Print the poster in Greek"><i class="fas fa-print" aria-hidden="true"></i> Αφίσα στα ελληνικά</button>
-                    <button type="button" class="office-btn office-btn--quiet office-btn--small" data-family-copy-link><i class="fas fa-link" aria-hidden="true"></i> Copy link</button>
+        <aside class="so-poster" aria-label="Family sign-in QR code">
+            <div class="so-poster__qr" data-family-poster-qr>${posterQrUrl === url && posterQrSvg ? posterQrSvg : '<i></i>'}</div>
+            <div class="so-poster__copy">
+                <strong>One QR code for every family</strong>
+                <span>It opens the parents’ sign-in. Hang it at the door.</span>
+                <div class="so-poster__do">
+                    <button type="button" class="so-btn so-btn--sm so-btn--gold" data-family-print-poster>${officeObject('printer')}Print poster</button>
+                    <button type="button" class="so-btn so-btn--sm so-btn--gold" data-family-print-poster="el" lang="el" title="Print the poster in Greek">${officeObject('printer')}Στα ελληνικά</button>
+                    <button type="button" class="so-btn so-btn--sm so-btn--quiet" data-family-copy-link>${glyph('link')}Copy link</button>
                 </div>
             </div>
-        </aside>
-    `;
+        </aside>`;
 }
 
 function renderFilters(tally) {
     const active = currentFilter();
     return `
-        <div class="family-keys__filters" role="group" aria-label="Show">
+        <div class="so-chips" role="group" aria-label="Show">
             ${FAMILY_FILTERS.map((item) => `
-                <button type="button" class="family-chip family-chip--${item.key}${active === item.key ? ' is-active' : ''}" data-family-filter="${item.key}" aria-pressed="${active === item.key ? 'true' : 'false'}">
-                    <i class="fas ${item.icon}" aria-hidden="true"></i>${item.label}<span class="family-chip__count">${tally[item.key]}</span>
-                </button>
-            `).join('')}
-        </div>
-    `;
+                <button type="button" class="so-chip${active === item.key ? ' is-active' : ''}" data-family-filter="${item.key}" aria-pressed="${active === item.key}">${officeObject(item.object)}${item.label}<b>${tally[item.key]}</b></button>`).join('')}
+        </div>`;
 }
 
-function renderTag(student) {
-    const link = linksByStudent.get(student.id);
+const STATUS = {
+    active: { label: 'Can sign in', tone: 'mint' },
+    off: { label: 'Switched off', tone: 'slate' },
+    none: { label: 'No login yet', tone: 'rose' }
+};
+
+function statusStamp(link) {
     const status = linkStatus(link);
-    const statusLabel = status === 'active' ? 'Can sign in' : status === 'off' ? (link?.disabledReason === 'left-school' ? 'Paused, left school' : 'Switched off') : 'No login yet';
-    return `
-        <button type="button" class="family-tag family-tag--${status}" data-family-open="${escapeHtml(student.id)}"
-            aria-label="${escapeHtml(`${student.name}: ${statusLabel}${link?.username ? `, username ${link.username}` : ''}`)}">
-            <span class="family-tag__hole" aria-hidden="true"></span>
-            ${renderOfficeAvatar(student)}
-            <span class="family-tag__copy">
-                <strong>${escapeHtml(student.name)}</strong>
-                ${link?.username
-                    ? `<code>${escapeHtml(link.username)}</code>`
-                    : '<em>Tap to create a login</em>'}
-            </span>
-            <span class="family-tag__status"><i class="fas ${status === 'active' ? 'fa-key' : status === 'off' ? 'fa-power-off' : 'fa-plus'}" aria-hidden="true"></i><span>${statusLabel}</span></span>
-        </button>
-    `;
+    const label = status === 'off' && link?.disabledReason === 'left-school' ? 'Paused, left school' : STATUS[status].label;
+    return { status, label, html: `<span class="so-stamp so-stamp--${STATUS[status].tone}">${label}</span>` };
 }
 
-function renderDrawer(group) {
-    const { classData, all, visible } = group;
-    const missing = all.filter((student) => !linksByStudent.get(student.id)).length;
-    const ready = all.filter((student) => linkStatus(linksByStudent.get(student.id)) === 'active').length;
+function renderKeyRow(student, classData = null) {
+    const link = linkOf(student);
+    const stamp = statusStamp(link);
+    const id = escapeHtml(student.id);
     return `
-        <section class="family-drawer">
-            <header class="family-drawer__head">
-                <span class="family-drawer__logo" aria-hidden="true">${escapeHtml(classData?.logo || '🗂️')}</span>
-                <span class="family-drawer__title">
-                    <strong>${escapeHtml(classData?.name || 'Waiting for a class')}</strong>
-                    <small>${classData ? `${escapeHtml(classData.createdBy?.name || 'Teacher')} · ` : ''}${ready}/${all.length} can sign in</small>
-                </span>
-                ${missing ? `
-                    <button type="button" class="office-btn office-btn--enrol office-btn--small" data-family-batch="${escapeHtml(classData?.id || '__unplaced')}">
-                        <i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Create ${missing} missing
-                    </button>` : '<span class="family-drawer__done"><i class="fas fa-circle-check" aria-hidden="true"></i> All set</span>'}
-                <button type="button" class="office-btn office-btn--quiet office-btn--small family-drawer__qr" data-family-qr-sheet="${escapeHtml(classData?.id || '__unplaced')}"
-                    title="Every student's QR card on A4, with cut lines, to stick in notebooks">
-                    <i class="fas fa-qrcode" aria-hidden="true"></i> Print QR cards
-                </button>
-                <button type="button" class="office-btn office-btn--quiet office-btn--small family-drawer__qr" data-family-class-slips="${escapeHtml(classData?.id || '__unplaced')}"
-                    title="Every family's slip with username, password and sign-in QR, two per A4">
-                    <i class="fas fa-receipt" aria-hidden="true"></i> Print slips
-                </button>
-            </header>
-            <div class="family-drawer__hooks">
-                ${visible.map(renderTag).join('')}
+        <li class="so-row">
+            <button type="button" class="so-row__open" data-family-open="${id}" aria-label="${escapeHtml(`${student.name}: ${stamp.label}${link?.username ? `, username ${link.username}` : ''}`)}">
+                ${renderOfficeAvatar(student)}
+                <span class="so-row__copy"><strong>${escapeHtml(student.name)}</strong><small>${[classData && escapeHtml(classData.name), link?.username && `<code class="so-code">${escapeHtml(link.username)}</code>`].filter(Boolean).join(' · ') || 'Nothing to sign in with yet'}</small></span>
+                ${stamp.html}
+                <span class="so-mini" aria-hidden="true">${officeObject(link ? 'key' : 'pencil')}${link ? 'Open' : 'Create'}</span>
+            </button>
+        </li>`;
+}
+
+function renderFile({ key, classData, all, visible }) {
+    const id = escapeHtml(key);
+    const missing = all.filter((student) => !linkOf(student)).length;
+    return `
+        <header class="so-file__head">
+            ${classEmblem(classData)}
+            <div class="so-file__copy">
+                <h3>${escapeHtml(classData?.name || 'Waiting for a class')}</h3>
+                <p>${classData ? `${escapeHtml(classData.createdBy?.name || 'Teacher')} · ` : ''}${missing ? `${missing} without a login` : 'Everyone has a login'}</p>
             </div>
-        </section>
-    `;
+            ${missing ? `<button type="button" class="so-btn so-btn--sm so-btn--blue" data-family-batch="${id}">${officeObject('key')}Create ${missing} ${plural(missing, 'login', 'logins')}</button>` : ''}
+            <button type="button" class="so-btn so-btn--sm so-btn--quiet" data-family-class-slips="${id}" title="Every family's slip with username, password and sign-in QR, two per A4">${officeObject('scroll')}Print slips</button>
+            <button type="button" class="so-btn so-btn--sm so-btn--quiet" data-family-qr-sheet="${id}" title="Every student's QR card on A4, with cut lines, to stick in notebooks">${officeObject('printer')}QR cards</button>
+        </header>
+        <ul class="so-rows">${visible.map((student) => renderKeyRow(student)).join('')}</ul>`;
+}
+
+function renderFound(needle) {
+    const filter = currentFilter();
+    const classes = new Map(liveSchoolClasses().map((item) => [item.id, item]));
+    const found = liveStudents().filter((student) => {
+        const link = linkOf(student);
+        const classData = classes.get(student.classId);
+        return (filter === 'all' || linkStatus(link) === filter)
+            && [student.name, link?.username, classData?.name, classData?.createdBy?.name].some((field) => plainText(field).includes(needle));
+    }).sort(byName);
+    if (!found.length) return sheet(emptyNote({ object: 'question', title: 'No students match', line: 'Try another name, or show everyone.' }));
+    const shown = found.slice(0, SEARCH_LIMIT);
+    return sheet(`
+        <h3 class="so-h3">Found<b class="so-h3__calm">${found.length}</b></h3>
+        <ul class="so-rows">${shown.map((student) => renderKeyRow(student, classes.get(student.classId) || { name: 'Waiting for a class' })).join('')}</ul>
+        ${found.length > shown.length ? `<p class="so-hint">Showing the first ${shown.length}. Type a little more to find the right one.</p>` : ''}`);
+}
+
+const sheet = (html) => `<div class="so-sheet">${html}</div>`;
+
+function renderCabinet() {
+    if (loadState === 'error') {
+        return sheet(emptyNote({ object: 'lock', title: 'We couldn’t open the key cabinet', line: 'Check the connection and try again.', action: `<button type="button" class="so-btn so-btn--blue" data-family-reload>${glyph('renew')}Try again</button>` }));
+    }
+    if (loadState !== 'ready') {
+        return sheet(`<p class="sr-only" role="status">Opening the key cabinet…</p><ul class="so-rows" aria-hidden="true">${'<li class="so-row so-row--wait"><i></i><span></span></li>'.repeat(5)}</ul>`);
+    }
+    if (!liveStudents().length) return sheet(emptyNote({ object: 'key', title: 'No students yet', line: 'Enrol students first. Each one gets a login here for their family.' }));
+    const needle = plainText(view().familySearch).trim();
+    if (needle) return renderFound(needle);
+    const groups = groupedStudents();
+    if (!groups.length) return sheet(emptyNote({ object: 'key', title: 'Nobody here', line: 'No student matches this choice right now.' }));
+    const picked = groups.find((group) => group.key === view().familiesDrawer);
+    const open = picked || groups[0];
+    return cabinet({
+        name: 'families',
+        open: open.key,
+        picked: Boolean(picked),
+        file: renderFile(open),
+        drawers: groups.map((group) => ({
+            key: group.key,
+            name: group.classData?.name || 'Waiting',
+            line: group.classData?.createdBy?.name || 'No class yet',
+            count: currentFilter() === 'all' ? `${group.all.filter((student) => linkStatus(linkOf(student)) === 'active').length}/${group.all.length}` : group.visible.length,
+            emblem: classEmblem(group.classData)
+        }))
+    });
 }
 
 export function renderFamilyLogins() {
     if (loadState === 'idle') void loadFamilyLinks();
     if (!posterQrSvg || posterQrUrl !== getParentLoginUrl()) void paintPosterQr();
-
     const tally = counts();
-    const body = loadState === 'error'
-        ? `<div class="role-empty-state family-keys__empty">
-                <p>We couldn’t open the key cabinet. Check the connection and try again.</p>
-                <button type="button" class="office-btn office-btn--quiet office-btn--small" data-family-reload><i class="fas fa-rotate" aria-hidden="true"></i> Try again</button>
-           </div>`
-        : loadState !== 'ready'
-            ? '<div class="family-keys__loading"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Opening the key cabinet…</div>'
-            : (() => {
-                const groups = groupedStudents();
-                if (!liveStudents().length) return '<div class="role-empty-state family-keys__empty"><p>Enrol students first. Each one gets a key tag here for their family.</p></div>';
-                if (!groups.length) return '<div class="role-empty-state family-keys__empty"><p>No students match. Try another name or filter.</p></div>';
-                return groups.map(renderDrawer).join('');
-            })();
-
     return `
-        <div class="family-keys">
-            <div class="family-keys__top">
-                <div class="family-keys__intro">
-                    <p class="office-kicker">Key cabinet</p>
-                    <h2 class="family-keys__title">Family Logins</h2>
-                    <p class="family-keys__lede">One login per student. Create it, print the slip with the QR code, and the family is in.</p>
-                    <div data-secretary-live="family-summary">${renderSummary(tally)}</div>
-                </div>
-                ${renderPosterCard()}
-            </div>
-            <div class="family-keys__toolbar">
-                <label class="office-search">
-                    <i class="fas fa-search" aria-hidden="true"></i>
-                    <input type="search" id="secretary-family-search" value="${escapeHtml(view().familySearch || '')}" placeholder="Search a student, username or class" autocomplete="off" aria-label="Search a student, username or class">
-                </label>
-                <div data-secretary-live="family-filters">${renderFilters(tally)}</div>
-            </div>
-            <div class="family-keys__cabinet" data-secretary-live="family-cabinet">${body}</div>
+        ${pageHead({ object: 'key', title: 'Family Logins', line: 'One login for each student. Create it, print the slip, and the family is in.' })}
+        <div class="so-keys">
+            <div data-secretary-live="family-summary">${renderSummary(tally)}</div>
+            ${renderPosterCard()}
         </div>
-    `;
+        <div class="so-bar">
+            ${searchBox('secretary-family-search', view().familySearch, 'Student, username or class')}
+            <div data-secretary-live="family-filters">${renderFilters(tally)}</div>
+        </div>
+        <div data-secretary-live="family-cabinet">${renderCabinet()}</div>`;
 }
 
 async function paintPosterQr() {
@@ -335,23 +333,11 @@ function ensureDialog() {
     if (modal) return modal;
     modal = document.createElement('div');
     modal.id = DIALOG_ID;
-    modal.className = 'office-dialog family-key-dialog hidden';
+    modal.className = 'office-dialog so-veil hidden';
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-labelledby', 'family-key-title');
-    modal.innerHTML = `
-        <div class="office-dialog__panel office-folder" data-office-panel>
-            <span class="office-folder__tab" id="family-key-tab">Family login</span>
-            <button type="button" class="office-close" data-family-close aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
-            <header class="office-dialog__header">
-                <p class="office-kicker" id="family-key-kicker"></p>
-                <h3 class="office-dialog__title" id="family-key-title"></h3>
-                <p class="office-dialog__subtitle" id="family-key-subtitle"></p>
-            </header>
-            <div class="office-dialog__body custom-scrollbar" id="family-key-body"></div>
-            <footer class="office-dialog__footer" id="family-key-footer"></footer>
-        </div>
-    `;
+    modal.innerHTML = windowShell({ id: 'family-key', closeAttr: 'data-family-close', object: 'key' });
     document.body.appendChild(modal);
     modal.addEventListener('click', handleDialogClick);
     modal.addEventListener('input', (event) => {
@@ -384,98 +370,84 @@ function closeDialog() {
 
 function keyCard(student, link) {
     const classData = classById(student.classId);
-    const status = linkStatus(link);
-    return `
-        <div class="family-keycard family-keycard--${status}">
-            ${renderOfficeAvatar(student, { size: 'lg' })}
-            <div class="family-keycard__copy">
-                <strong>${escapeHtml(student.name)}</strong>
-                <span>${classData ? `${escapeHtml(classData.logo || '📚')} ${escapeHtml(classLabel(classData))}` : 'Waiting for a class'}</span>
-            </div>
-            <span class="family-keycard__status">${status === 'active' ? '<i class="fas fa-key" aria-hidden="true"></i> Can sign in' : status === 'off' ? '<i class="fas fa-power-off" aria-hidden="true"></i> Switched off' : '<i class="fas fa-plus" aria-hidden="true"></i> No login yet'}</span>
-        </div>
-    `;
+    return whoLine({
+        avatar: renderOfficeAvatar(student, { size: 'lg' }),
+        name: student.name,
+        line: classData ? escapeHtml(classLabel(classData)) : 'Waiting for a class',
+        aside: statusStamp(link).html
+    });
 }
 
-function credentialFields({ usernameLabel = 'Username', passwordLabel = 'Password', passwordHint = '' } = {}) {
+function usernameHint() {
     const normalized = normalizeFamilyUsername(dialog.username);
-    const showHint = dialog.username && normalized !== dialog.username.trim();
+    return dialog.username && normalized !== dialog.username.trim()
+        ? `Will be saved as <code class="so-code">${escapeHtml(normalized || '…')}</code>`
+        : 'Letters, numbers, dots or dashes. No spaces.';
+}
+
+function credentialFields({ passwordLabel = 'Password', passwordHint = 'At least 6 characters. Easy words are easier to type from the slip.' } = {}) {
+    const input = (id, value, max) => `<input id="${id}" class="so-input so-input--code" type="text" value="${escapeHtml(value)}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="${max}">`;
     return `
-        <div class="family-fields">
-            <label class="office-field family-field">
-                <span>${usernameLabel}</span>
-                <span class="family-field__row">
-                    <i class="fas fa-user" aria-hidden="true"></i>
-                    <input id="family-key-username" type="text" value="${escapeHtml(dialog.username)}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40">
-                </span>
-                <small class="family-field__hint" data-family-username-hint>${showHint ? `Will be saved as <code>${escapeHtml(normalized || '…')}</code>` : 'Letters, numbers, dots or dashes. No spaces.'}</small>
+        <div class="so-pair">
+            <label class="so-field"><span>Username</span>
+                ${input('family-key-username', dialog.username, 40)}
+                <small data-family-username-hint>${usernameHint()}</small>
             </label>
-            <label class="office-field family-field">
-                <span>${passwordLabel}</span>
-                <span class="family-field__row">
-                    <i class="fas fa-lock" aria-hidden="true"></i>
-                    <input id="family-key-password" type="text" value="${escapeHtml(dialog.password)}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60">
-                    <button type="button" class="family-field__dice" data-family-new-password title="Make a new one" aria-label="Make a new password"><i class="fas fa-dice" aria-hidden="true"></i></button>
-                </span>
-                <small class="family-field__hint">${passwordHint || 'At least 6 characters. Easy words are easier to type from the slip.'}</small>
-            </label>
-        </div>
-    `;
+            <div class="so-field"><span><label for="family-key-password">${passwordLabel}</label></span>
+                <span class="so-inline">${input('family-key-password', dialog.password, 60)}<button type="button" class="so-btn so-btn--quiet so-btn--icon" data-family-new-password title="Make a new one" aria-label="Make a new password">${glyph('renew')}</button></span>
+                <small>${passwordHint}</small>
+            </div>
+        </div>`;
 }
 
 function renderCreate(student) {
     return {
-        tab: 'New family login',
-        kicker: 'Family login',
+        object: 'key',
         title: `A login for ${student.name}’s family`,
         subtitle: 'We suggested a username and an easy password. Change them if you like.',
         body: `
             ${keyCard(student, null)}
             ${credentialFields()}
-            <ul class="office-facts">
-                <li><i class="fas fa-print" aria-hidden="true"></i>Next you can print a slip with these details and the sign-in QR code.</li>
-                <li><i class="fas fa-user-group" aria-hidden="true"></i>Brothers and sisters each get their own login.</li>
-            </ul>
-        `,
+            ${factList([
+                ['arrow', 'Next you can print a slip with these details and the sign-in QR code.'],
+                ['check', 'Brothers and sisters each get their own login.']
+            ])}`,
         footer: `
-            <button type="button" class="office-btn office-btn--quiet" data-family-close>Cancel</button>
-            <button type="button" class="office-btn office-btn--primary" data-family-save="create"><i class="fas fa-key" aria-hidden="true"></i> Create login</button>
-        `
+            <button type="button" class="so-btn so-btn--quiet" data-family-close>Cancel</button>
+            <button type="button" class="so-btn so-btn--blue" data-family-save="create">Create login</button>`
     };
 }
 
 function renderManage(student, link) {
-    const status = linkStatus(link);
-    const off = status === 'off';
+    const off = linkStatus(link) === 'off';
     return {
-        tab: 'Family login',
-        kicker: 'Family login',
+        object: off ? 'lock' : 'key',
         title: `${student.name}’s family login`,
         subtitle: off
             ? 'This login is switched off. Give it a new password to switch it back on.'
-            : 'Give a new password, or change the username. The family uses the new details from their next sign-in.',
+            : 'Print the slip again, or give a new username or password.',
         body: `
             ${keyCard(student, link)}
             ${!off && link?.slipPassword ? `
-                <div class="family-slip-again">
-                    <span><i class="fas fa-receipt" aria-hidden="true"></i> Their slip: <code>${escapeHtml(link.username)}</code> / <code>${escapeHtml(link.slipPassword)}</code></span>
-                    <button type="button" class="office-btn office-btn--gold office-btn--small" data-family-print-kept><i class="fas fa-print" aria-hidden="true"></i> Print their slip</button>
+                <div class="so-keyslip">
+                    ${officeObject('scroll')}
+                    <dl><div><dt>Username</dt><dd>${escapeHtml(link.username)}</dd></div><div><dt>Password</dt><dd>${escapeHtml(link.slipPassword)}</dd></div></dl>
+                    <button type="button" class="so-btn so-btn--gold" data-family-print-kept>${officeObject('printer')}Print their slip</button>
                 </div>` : ''}
+            <h4 class="so-h3">${off ? 'Switch it back on' : 'Change the login'}</h4>
             ${credentialFields({
                 passwordLabel: 'New password',
                 passwordHint: link?.slipPassword
                     ? 'Only for a new password. The family’s old slip stops working.'
                     : 'Older login: type the password the family already has and save, and their slip can be printed from now on. Or save this easy password for a fresh slip.'
-            })}
-            <div class="family-danger-row">
-                ${off ? '' : '<button type="button" class="office-btn office-btn--quiet office-btn--small" data-family-ask-off><i class="fas fa-power-off" aria-hidden="true"></i> Switch off</button>'}
-                <button type="button" class="office-btn office-btn--danger-quiet office-btn--small" data-family-ask-delete><i class="fas fa-trash" aria-hidden="true"></i> Delete login</button>
-            </div>
-        `,
+            })}`,
         footer: `
-            <button type="button" class="office-btn office-btn--quiet" data-family-close>Cancel</button>
-            <button type="button" class="office-btn office-btn--primary" data-family-save="manage"><i class="fas fa-key" aria-hidden="true"></i> <span data-family-save-label>${manageSaveLabel(link)}</span></button>
-        `
+            <div class="so-win__rare">
+                ${off ? '' : `<button type="button" class="so-btn so-btn--sm so-btn--quiet" data-family-ask-off>${glyph('power')}Switch off</button>`}
+                <button type="button" class="so-btn so-btn--sm so-btn--red-quiet" data-family-ask-delete>${glyph('trash')}Delete login</button>
+            </div>
+            <button type="button" class="so-btn so-btn--quiet" data-family-close>Cancel</button>
+            <button type="button" class="so-btn so-btn--blue" data-family-save="manage"><span data-family-save-label>${manageSaveLabel(link)}</span></button>`
     };
 }
 
@@ -490,10 +462,7 @@ function syncManageButtons() {
     if (!modal) return;
     const hint = modal.querySelector('[data-family-username-hint]');
     if (hint) {
-        const normalized = normalizeFamilyUsername(dialog.username);
-        hint.innerHTML = dialog.username && normalized !== dialog.username.trim()
-            ? `Will be saved as <code>${escapeHtml(normalized || '…')}</code>`
-            : 'Letters, numbers, dots or dashes. No spaces.';
+        hint.innerHTML = usernameHint();
     }
     if (dialog.mode === 'manage') {
         const label = modal.querySelector('[data-family-save-label]');
@@ -503,64 +472,52 @@ function syncManageButtons() {
 
 function renderConfirm(student, link, kind) {
     const isDelete = kind === 'delete';
+    const name = escapeHtml(student.name);
     return {
-        tab: isDelete ? 'Delete login' : 'Switch off',
-        kicker: 'Family login',
+        object: 'lock',
         title: isDelete ? `Delete ${student.name}’s family login?` : `Switch off ${student.name}’s family login?`,
         subtitle: isDelete
             ? `The username ${link?.username || ''} stops working at once. You can create a new login any time.`
             : 'The family can’t sign in until you switch it back on with a new password.',
         body: `
             ${keyCard(student, link)}
-            <ul class="office-facts">
-                ${isDelete
-                    ? `<li><i class="fas fa-trash" aria-hidden="true"></i>Removes the login and its link to ${escapeHtml(student.name)}.</li>
-                       <li><i class="fas fa-box-archive" aria-hidden="true"></i>Keeps every star, grade and message on file.</li>`
-                    : `<li><i class="fas fa-lock" aria-hidden="true"></i>Signs the family out and blocks new sign-ins.</li>
-                       <li><i class="fas fa-rotate-left" aria-hidden="true"></i>Switch it back on here whenever you’re ready.</li>`}
-            </ul>
-        `,
+            ${factList(isDelete
+                ? [['trash', `Removes the login and its link to ${name}.`], ['check', 'Keeps every star, grade and message on file.']]
+                : [['power', 'Signs the family out and blocks new sign-ins.'], ['renew', 'Switch it back on here whenever you’re ready.']])}`,
         footer: `
-            <button type="button" class="office-btn office-btn--quiet" data-family-back>Back</button>
-            <button type="button" class="office-btn ${isDelete ? 'office-btn--danger' : 'office-btn--stamp'}" data-family-confirm="${kind}">
-                <i class="fas ${isDelete ? 'fa-trash' : 'fa-power-off'}" aria-hidden="true"></i> ${isDelete ? 'Delete login' : 'Switch off'}
-            </button>
-        `
+            <button type="button" class="so-btn so-btn--quiet" data-family-back>Back</button>
+            <button type="button" class="so-btn ${isDelete ? 'so-btn--red' : 'so-btn--blue'}" data-family-confirm="${kind}">${isDelete ? 'Delete login' : 'Switch off'}</button>`
     };
+}
+
+function batchState(item) {
+    const result = dialog.results.find((entry) => entry.studentId === item.studentId);
+    if (result) return result.ok ? `<span class="so-stamp so-stamp--mint">Ready</span>` : `<span class="so-stamp so-stamp--rose">${escapeHtml(result.error)}</span>`;
+    return dialog.running && dialog.results.length === dialog.batch.indexOf(item) ? '<span class="so-stamp so-stamp--sky">Creating…</span>' : '';
 }
 
 function renderBatch() {
     const classData = classById(dialog.classId);
-    const running = dialog.running;
-    const doneCount = dialog.results.filter((item) => item.ok).length;
+    const total = dialog.batch.length;
+    const logins = plural(total, 'login', 'logins');
     return {
-        tab: 'Class logins',
-        kicker: classData ? classLabel(classData) : 'Students waiting for a class',
-        title: `Create ${dialog.batch.length} family login${dialog.batch.length === 1 ? '' : 's'}`,
-        subtitle: 'Each family gets its own username and an easy password. You can print all the slips in one go.',
+        object: 'key',
+        title: `${total} new family ${logins}`,
+        subtitle: `${classData ? classLabel(classData) : 'Students waiting for a class'}. Each family gets its own username and an easy password.`,
         body: `
-            <ol class="family-batch">
-                ${dialog.batch.map((item) => {
-                    const result = dialog.results.find((entry) => entry.studentId === item.studentId);
-                    const stateClass = result ? (result.ok ? ' is-done' : ' is-failed') : '';
-                    return `
-                        <li class="family-batch__row${stateClass}">
-                            ${renderOfficeAvatar(studentById(item.studentId) || { name: item.studentName })}
-                            <strong>${escapeHtml(item.studentName)}</strong>
-                            <code>${escapeHtml(item.username)}</code>
-                            <span class="family-batch__state">${result
-                                ? (result.ok ? '<i class="fas fa-circle-check" aria-hidden="true"></i> Ready' : `<i class="fas fa-triangle-exclamation" aria-hidden="true"></i> ${escapeHtml(result.error)}`)
-                                : (running ? '<i class="fas fa-hourglass-half" aria-hidden="true"></i>' : '')}</span>
-                        </li>`;
-                }).join('')}
-            </ol>
-        `,
-        footer: running
-            ? `<span class="family-batch__progress"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Creating ${doneCount + 1} of ${dialog.batch.length}…</span>`
+            <ol class="so-rows so-batch">
+                ${dialog.batch.map((item) => `
+                    <li class="so-row">
+                        ${renderOfficeAvatar(studentById(item.studentId) || { name: item.studentName })}
+                        <span class="so-row__copy"><strong>${escapeHtml(item.studentName)}</strong><small><code class="so-code">${escapeHtml(item.username)}</code></small></span>
+                        ${batchState(item)}
+                    </li>`).join('')}
+            </ol>`,
+        footer: dialog.running
+            ? `<div class="so-batch__go" role="status"><span>Creating ${Math.min(dialog.results.length + 1, total)} of ${total}…</span><div class="so-meter"><i style="transform:scaleX(${dialog.results.length / total})"></i></div></div>`
             : `
-                <button type="button" class="office-btn office-btn--quiet" data-family-close>Cancel</button>
-                <button type="button" class="office-btn office-btn--primary" data-family-run-batch><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Create ${dialog.batch.length} login${dialog.batch.length === 1 ? '' : 's'}</button>
-            `
+                <button type="button" class="so-btn so-btn--quiet" data-family-close>Cancel</button>
+                <button type="button" class="so-btn so-btn--blue" data-family-run-batch>Create ${total} ${logins}</button>`
     };
 }
 
@@ -569,32 +526,27 @@ function renderDone() {
     const failed = dialog.results.filter((item) => !item.ok);
     const single = ok.length === 1 && !failed.length ? ok[0] : null;
     return {
-        tab: 'Ready',
-        kicker: 'Family login',
-        title: single ? `${single.studentName}’s family can sign in` : `${ok.length} family login${ok.length === 1 ? '' : 's'} ready`,
-        subtitle: 'Print the slip now or copy the details. You can print the same slip again any time from the family login or the class drawer.',
+        object: ok.length ? 'tick' : 'question',
+        title: single ? `${single.studentName}’s family can sign in` : `${ok.length} family ${plural(ok.length, 'login', 'logins')} ready`,
+        subtitle: ok.length ? 'Print now, or any time later from the same place.' : 'Nothing was created this time.',
         body: `
-            <div class="family-done">
+            ${failed.length ? `
+                <div class="so-stop">${glyph('alert')}<div>
+                    <strong>${failed.length} couldn’t be created</strong>
+                    <ul>${failed.map((item) => `<li>${escapeHtml(item.studentName)}: ${escapeHtml(item.error)}</li>`).join('')}</ul>
+                    Open the student here to try again with another username.
+                </div></div>` : ''}
+            <div class="so-stack">
                 ${ok.map((item) => `
-                    <div class="family-slip-preview">
-                        <span class="family-slip-preview__name">${escapeHtml(item.studentName)}</span>
-                        <span class="family-slip-preview__key"><small>Username</small><code>${escapeHtml(item.username)}</code></span>
-                        <span class="family-slip-preview__key"><small>Password</small><code>${escapeHtml(item.password)}</code></span>
-                        <button type="button" class="office-btn office-btn--quiet office-btn--small office-btn--icon" data-family-copy="${escapeHtml(item.studentId)}" aria-label="Copy ${escapeHtml(item.studentName)}’s login details"><i class="fas fa-copy" aria-hidden="true"></i></button>
-                    </div>
-                `).join('')}
-                ${failed.length ? `
-                    <div class="family-done__failed">
-                        <strong><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> ${failed.length} couldn’t be created</strong>
-                        <ul>${failed.map((item) => `<li>${escapeHtml(item.studentName)}: ${escapeHtml(item.error)}</li>`).join('')}</ul>
-                        <span>Open their key tag to try again with another username.</span>
-                    </div>` : ''}
-            </div>
-        `,
+                    <div class="so-keyslip">
+                        ${ok.length > 1 ? `<strong class="so-keyslip__name">${escapeHtml(item.studentName)}</strong>` : officeObject('scroll')}
+                        <dl><div><dt>Username</dt><dd>${escapeHtml(item.username)}</dd></div><div><dt>Password</dt><dd>${escapeHtml(item.password)}</dd></div></dl>
+                        <button type="button" class="so-btn so-btn--sm so-btn--quiet" data-family-copy="${escapeHtml(item.studentId)}" aria-label="Copy ${escapeHtml(item.studentName)}’s login details">${glyph('copy')}Copy</button>
+                    </div>`).join('')}
+            </div>`,
         footer: `
-            <button type="button" class="office-btn office-btn--quiet" data-family-close>Done</button>
-            ${ok.length ? `<button type="button" class="office-btn office-btn--gold" data-family-print-slips><i class="fas fa-print" aria-hidden="true"></i> Print ${ok.length === 1 ? 'slip' : `${ok.length} slips`}</button>` : ''}
-        `
+            <button type="button" class="so-btn so-btn--quiet" data-family-close>Done</button>
+            ${ok.length ? `<button type="button" class="so-btn so-btn--gold" data-family-print-slips>${officeObject('printer')}Print ${ok.length === 1 ? 'slip' : `${ok.length} slips`}</button>` : ''}`
     };
 }
 
@@ -614,13 +566,18 @@ function paintDialog() {
         return false;
     }
     modal.dataset.mode = dialog.mode;
-    modal.querySelector('#family-key-tab').textContent = viewModel.tab;
-    modal.querySelector('#family-key-kicker').textContent = viewModel.kicker;
+    modal.querySelector('#family-key-object').innerHTML = officeObject(viewModel.object);
     modal.querySelector('#family-key-title').textContent = viewModel.title;
     modal.querySelector('#family-key-subtitle').textContent = viewModel.subtitle;
-    modal.querySelector('#family-key-body').innerHTML = viewModel.body;
+    const body = modal.querySelector('#family-key-body');
+    const { scrollTop } = body;
+    body.innerHTML = viewModel.body;
+    if (dialog.running) {
+        body.scrollTop = scrollTop;
+        body.querySelector('.so-stamp--sky')?.scrollIntoView({ block: 'nearest' });
+    }
     modal.querySelector('#family-key-footer').innerHTML = viewModel.footer;
-    modal.querySelector('.office-close')?.classList.toggle('hidden', dialog.running);
+    modal.querySelector('.so-win__close')?.classList.toggle('hidden', dialog.running);
     return true;
 }
 
@@ -635,7 +592,7 @@ function showDialog({ focus = 'input' } = {}) {
     requestAnimationFrame(() => {
         const target = focus === 'input'
             ? modal.querySelector('#family-key-password') || modal.querySelector('[data-family-close]')
-            : modal.querySelector('[data-family-print-slips], [data-family-confirm], [data-family-run-batch], [data-family-close]');
+            : modal.querySelector('#family-key-footer :is([data-family-print-slips], [data-family-back], [data-family-run-batch])') || modal.querySelector('#family-key-footer [data-family-close]');
         target?.focus({ preventScroll: true });
         if (target?.id === 'family-key-password') target.select?.();
     });
@@ -664,7 +621,7 @@ export function openFamilyLogin(studentId) {
 
 function openBatch(classKey) {
     const students = liveStudents()
-        .filter((student) => (classKey === '__unplaced'
+        .filter((student) => (classKey === UNPLACED
             ? !liveSchoolClasses().some((item) => item.id === student.classId)
             : student.classId === classKey))
         .filter((student) => !linksByStudent.get(student.id))
@@ -682,7 +639,7 @@ function openBatch(classKey) {
             password: generateFamilyPassword()
         };
     });
-    Object.assign(dialog, { mode: 'batch', studentId: '', classId: classKey === '__unplaced' ? '' : classKey, batch, results: [], running: false });
+    Object.assign(dialog, { mode: 'batch', studentId: '', classId: classKey === UNPLACED ? '' : classKey, batch, results: [], running: false });
     showDialog({ focus: 'action' });
 }
 
@@ -855,14 +812,13 @@ async function handleDialogClick(event) {
     }
 }
 
-/** Every student of the class (never only the filtered ones) on cut-out notebook QR cards. */
 /** Every active family login of a class whose password is kept, as printed slips. */
 async function printClassSlips(button) {
     const classId = button.dataset.familyClassSlips;
     const classIds = new Set(liveSchoolClasses().map((item) => item.id));
-    const classData = classId === '__unplaced' ? null : classById(classId);
+    const classData = classId === UNPLACED ? null : classById(classId);
     const active = liveStudents()
-        .filter((student) => (classId === '__unplaced' ? !classIds.has(student.classId) : student.classId === classId))
+        .filter((student) => (classId === UNPLACED ? !classIds.has(student.classId) : student.classId === classId))
         .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
         .map((student) => ({ student, link: linksByStudent.get(student.id) }))
         .filter(({ link }) => linkStatus(link) === 'active');
@@ -888,12 +844,13 @@ async function printClassSlips(button) {
     }
 }
 
+/** Every student of the class (never only the filtered ones) on cut-out notebook QR cards. */
 async function printClassQrCards(button) {
     const classId = button.dataset.familyQrSheet;
     const classIds = new Set(liveSchoolClasses().map((item) => item.id));
-    const classData = classId === '__unplaced' ? null : classById(classId);
+    const classData = classId === UNPLACED ? null : classById(classId);
     const students = liveStudents()
-        .filter((student) => (classId === '__unplaced' ? !classIds.has(student.classId) : student.classId === classId))
+        .filter((student) => (classId === UNPLACED ? !classIds.has(student.classId) : student.classId === classId))
         .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
     if (!students.length) return;
     setBusyState(button, true, 'Preparing…');

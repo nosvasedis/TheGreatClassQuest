@@ -13,7 +13,6 @@ import { classEmblem, glyph, leagueTag, officeObject } from './parts.js';
 
 const DIALOG_ID = 'secretary-student-card';
 let onChoose = null;
-let returnTo = null;
 
 function choices(student, { waiting, thread }) {
     const elite = canUseFeature('secretaryAccess');
@@ -68,9 +67,8 @@ function render(student) {
         </div>`;
 }
 
-function close({ restoreFocus = true } = {}) {
+function close() {
     closeOfficeModal(document.getElementById(DIALOG_ID), { onClosed: releaseOfficeScrollLock });
-    if (restoreFocus) returnTo?.focus?.({ preventScroll: true });
 }
 
 function ensureDialog() {
@@ -86,7 +84,7 @@ function ensureDialog() {
     modal.addEventListener('click', (event) => {
         const choice = event.target.closest('[data-card-choice]');
         if (choice) {
-            close({ restoreFocus: false });
+            close();
             onChoose?.(choice);
         } else if (event.target === modal || event.target.closest('[data-card-close]')) close();
     });
@@ -99,7 +97,6 @@ export function openStudentCard(studentId, choose) {
     const student = liveStudents().find((item) => item.id === studentId);
     if (!student) return;
     onChoose = choose;
-    returnTo = document.activeElement;
     const modal = ensureDialog();
     modal.innerHTML = render(student);
     document.body.classList.add('placement-wizard-open');

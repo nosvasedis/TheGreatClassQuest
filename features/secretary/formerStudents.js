@@ -4,11 +4,11 @@
 import * as state from '../../state.js';
 import { db, collection, query, where, getDocs } from '../../firebase.js';
 import { showToast, showUndoToast } from '../../ui/effects.js';
-import { showTypedConfirmationModal } from '../../ui/modals/base.js';
 import { markStudentLeftSchool, restoreFormerStudent, purgeStudent } from '../../utils/adminRuntime.js';
 import { escapeHtml, setBusyState } from '../roles/shared.js';
-import { liveSchoolClasses, renderOfficeAvatar } from './helpers.js';
+import { byName, liveSchoolClasses, renderOfficeAvatar } from './helpers.js';
 import { openOfficeModal, closeOfficeModal, releaseOfficeScrollLock } from './officeModal.js';
+import { classChoice, factList, glyph, officeObject, whoLine, windowShell } from './parts.js';
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
 
 const DIALOG_ID = 'secretary-office-dialog';
@@ -28,7 +28,7 @@ export function reasonMeta(key) {
 let cache = { status: 'idle', items: [], error: '' };
 let inflight = null;
 let onChange = null;
-const dialog = { mode: null, studentId: null, reason: 'moved', note: '', target: 'former', classId: '' };
+const dialog = { mode: null, studentId: null, reason: 'moved', note: '', target: 'former', classId: '', typed: '' };
 
 export function setFormerStudentsListener(fn) {
     onChange = typeof fn === 'function' ? fn : null;
@@ -171,27 +171,19 @@ function ensureDialog() {
     if (modal) return modal;
     modal = document.createElement('div');
     modal.id = DIALOG_ID;
-    modal.className = 'office-dialog hidden';
+    modal.className = 'office-dialog so-veil hidden';
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-labelledby', 'office-dialog-title');
-    modal.innerHTML = `
-        <div class="office-dialog__panel office-folder" data-office-panel>
-            <span class="office-folder__tab" id="office-dialog-tab">Student record</span>
-            <button type="button" class="office-close" data-office-dialog-close aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
-            <header class="office-dialog__header">
-                <p class="office-kicker" id="office-dialog-kicker"></p>
-                <h3 class="office-dialog__title" id="office-dialog-title"></h3>
-                <p class="office-dialog__subtitle" id="office-dialog-subtitle"></p>
-            </header>
-            <div class="office-dialog__body custom-scrollbar" id="office-dialog-body"></div>
-            <footer class="office-dialog__footer" id="office-dialog-footer"></footer>
-        </div>
-    `;
+    modal.innerHTML = windowShell({ id: 'office-dialog', closeAttr: 'data-office-dialog-close', object: 'suitcase' });
     document.body.appendChild(modal);
     modal.addEventListener('click', handleDialogClick);
     modal.addEventListener('input', (event) => {
         if (event.target.id === 'office-leave-note') dialog.note = event.target.value;
+        if (event.target.id === 'office-delete-typed') {
+            dialog.typed = event.target.value;
+            modal.querySelector('[data-office-confirm-delete]').disabled = !typedNameMatches();
+        }
     });
     modal.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') closeDialog();
@@ -204,18 +196,11 @@ function closeDialog() {
     closeOfficeModal(modal, { onClosed: releaseOfficeScrollLock });
 }
 
-function studentSummary(record, { classData, teacherName } = {}) {
-    return `
-        <div class="office-summary">
-            ${renderOfficeAvatar(record, { size: 'lg' })}
-            <div class="office-summary__copy">
-                <strong>${escapeHtml(record.name || 'Student')}</strong>
-                <span>${classData
-                    ? `${escapeHtml(classData.logo || '📚')} ${escapeHtml(classData.name)} · ${escapeHtml(teacherName || classData.createdBy?.name || 'Teacher')}`
-                    : escapeHtml(record.enrollmentStatus === 'pendingPlacement' ? 'Waiting for a class this year' : record.enrollmentStatus === 'inactive' ? 'Former student, record kept' : 'No class')}</span>
-            </div>
-        </div>
-    `;
+function studentSummary(record, { classData } = {}) {
+    const line = classData
+        ? `${classData.name} · ${classData.createdBy?.name || 'Teacher'}`
+        : record.enrollmentStatus === 'pendingPlacement' ? 'Waiting for a class this year' : record.enrollmentStatus === 'inactive' ? 'Former student, record kept' : 'No class';
+    return whoLine({ avatar: renderOfficeAvatar(record, { size: 'lg' }), name: record.name, line: escapeHtml(line) });
 }
 
 function renderLeaveDialog() {
@@ -223,39 +208,29 @@ function renderLeaveDialog() {
     if (!student) return null;
     const classData = classById(student.classId);
     return {
-        tab: 'Leaving the school',
-        kicker: 'Student record',
+        object: reasonMeta(dialog.reason).object,
         title: `${student.name} is leaving`,
         subtitle: 'Choose why. Nothing is deleted, and you can bring them back at any time.',
         body: `
             ${studentSummary(student, { classData })}
-            <fieldset class="office-choice-grid" aria-label="Reason for leaving">
+            <div class="so-picks so-picks--3" role="group" aria-label="Reason for leaving">
                 ${LEAVE_REASONS.map((reason) => `
-                    <button type="button" class="office-choice office-choice--${reason.tone}${dialog.reason === reason.key ? ' is-selected' : ''}"
-                        data-office-reason="${reason.key}" aria-pressed="${dialog.reason === reason.key ? 'true' : 'false'}">
-                        <span class="office-choice__icon" aria-hidden="true"><i class="fas ${reason.icon}"></i></span>
-                        <strong>${escapeHtml(reason.label)}</strong>
-                        <small>${escapeHtml(reason.hint)}</small>
-                    </button>
-                `).join('')}
-            </fieldset>
-            <label class="office-field">
-                <span>Note for the record <em>optional</em></span>
-                <textarea id="office-leave-note" maxlength="240" rows="2" placeholder="e.g. Moved to Thessaloniki in October">${escapeHtml(dialog.note)}</textarea>
+                    <button type="button" class="so-pick${dialog.reason === reason.key ? ' is-selected' : ''}" data-office-reason="${reason.key}" aria-pressed="${dialog.reason === reason.key}">
+                        ${officeObject(reason.object)}<strong>${escapeHtml(reason.label)}</strong><small>${escapeHtml(reason.hint)}</small>
+                    </button>`).join('')}
+            </div>
+            <label class="so-field"><span>Note for the record <em>optional</em></span>
+                <textarea id="office-leave-note" class="so-input" maxlength="240" rows="2" placeholder="e.g. Moved to Thessaloniki in October">${escapeHtml(dialog.note)}</textarea>
             </label>
-            <ul class="office-facts">
-                <li><i class="fas fa-user-minus" aria-hidden="true"></i>Leaves ${classData ? escapeHtml(classData.name) : 'every'} roster, and every classroom list.</li>
-                <li><i class="fas fa-box-archive" aria-hidden="true"></i>Keeps stars, grades, notes and history on file.</li>
-                <li><i class="fas fa-lock" aria-hidden="true"></i>Family app access pauses until they return.</li>
-                <li><i class="fas fa-rotate-left" aria-hidden="true"></i>Find them later under Former students to bring them back.</li>
-            </ul>
-        `,
+            ${factList([
+                ['arrow', `Leaves ${classData ? `the ${escapeHtml(classData.name)}` : 'every'} roster, and every classroom list.`],
+                ['check', 'Keeps stars, grades, notes and history on file.'],
+                ['power', 'Family app access pauses until they return.'],
+                ['renew', 'Find them later under Former students to bring them back.']
+            ])}`,
         footer: `
-            <button type="button" class="office-btn office-btn--quiet" data-office-dialog-close>Cancel</button>
-            <button type="button" class="office-btn office-btn--stamp" data-office-confirm-leave>
-                <i class="fas fa-stamp" aria-hidden="true"></i> Mark as left
-            </button>
-        `
+            <button type="button" class="so-btn so-btn--quiet" data-office-dialog-close>Cancel</button>
+            <button type="button" class="so-btn so-btn--blue" data-office-confirm-leave>Mark as left</button>`
     };
 }
 
@@ -263,72 +238,91 @@ function renderReturnDialog() {
     const former = formerById(dialog.studentId);
     if (!former) return null;
     const formerClass = liveClassById(former.formerClassId);
-    const classes = liveSchoolClasses().filter((item) => item.createdBy?.uid)
-        .slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+    const classes = liveSchoolClasses().filter((item) => item.createdBy?.uid).slice().sort(byName);
     const meta = reasonMeta(former.leftReason);
-    const option = (key, icon, title, detail) => `
-        <button type="button" class="office-route${dialog.target === key ? ' is-selected' : ''}" data-office-return-target="${key}" aria-pressed="${dialog.target === key ? 'true' : 'false'}">
-            <span class="office-route__icon" aria-hidden="true"><i class="fas ${icon}"></i></span>
-            <span class="office-route__copy"><strong>${title}</strong><small>${detail}</small></span>
-            <span class="office-route__check" aria-hidden="true"><i class="fas fa-check"></i></span>
-        </button>
-    `;
+    const option = (key, object, title, detail) => `
+        <button type="button" class="so-pick${dialog.target === key ? ' is-selected' : ''}" data-office-return-target="${key}" aria-pressed="${dialog.target === key}">
+            ${officeObject(object)}<strong>${title}</strong><small>${detail}</small>
+        </button>`;
     return {
-        tab: 'Welcome back',
-        kicker: 'Former student',
+        object: 'door',
         title: `Bring ${former.name} back`,
         subtitle: `${meta.label} on ${formatLeftDate(former.leftSchoolAt)}${former.formerClassName ? ` from ${former.formerClassName}` : ''}. Their record is exactly as they left it.`,
         body: `
             ${studentSummary(former)}
-            <div class="office-routes" role="group" aria-label="Where they go">
-                ${formerClass ? option('former', 'fa-chalkboard-user', `Back to ${escapeHtml(formerClass.name)}`, `${escapeHtml(formerClass.createdBy?.name || 'Teacher')}'s class, the one they left`) : ''}
-                ${classes.length ? option('class', 'fa-shuffle', 'Choose a class', 'Seat them straight into another class this year') : ''}
-                ${option('placement', 'fa-hourglass-half', 'Wait in Student placement', 'Seat them later with the other returning students')}
+            ${former.leftNote ? `<p class="so-quote">“${escapeHtml(former.leftNote)}”</p>` : ''}
+            <div class="so-picks so-picks--3" role="group" aria-label="Where they go">
+                ${formerClass ? option('former', 'desk', `Back to ${escapeHtml(formerClass.name)}`, `${escapeHtml(formerClass.createdBy?.name || 'Teacher')}'s class, the one they left`) : ''}
+                ${classes.length ? option('class', 'chair', 'Choose a class', 'Straight into another class this year') : ''}
+                ${option('placement', 'hourglass', 'Wait in Student placement', 'Seat them later with the other returning students')}
             </div>
             ${dialog.target === 'class' ? `
-                <div class="office-class-pick" role="group" aria-label="Choose a class">
-                    ${classes.map((item) => `
-                        <button type="button" class="office-class-chip${dialog.classId === item.id ? ' is-selected' : ''}" data-office-return-class="${escapeHtml(item.id)}" aria-pressed="${dialog.classId === item.id ? 'true' : 'false'}">
-                            <span aria-hidden="true">${escapeHtml(item.logo || '📚')}</span>
-                            <span><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.createdBy?.name || 'Teacher')}</small></span>
-                        </button>
-                    `).join('')}
-                </div>
-            ` : ''}
-            ${former.leftNote ? `<p class="office-note"><i class="fas fa-quote-left" aria-hidden="true"></i>${escapeHtml(former.leftNote)}</p>` : ''}
-        `,
+                <div class="so-seats" role="group" aria-label="Choose a class">
+                    ${classes.map((item) => classChoice({ classData: item, attrs: `data-office-return-class="${escapeHtml(item.id)}"`, line: item.createdBy?.name || 'Teacher', selected: dialog.classId === item.id })).join('')}
+                </div>` : ''}`,
         footer: `
-            <button type="button" class="office-btn office-btn--quiet" data-office-dialog-close>Cancel</button>
-            <button type="button" class="office-btn office-btn--primary" data-office-confirm-return ${dialog.target === 'class' && !dialog.classId ? 'disabled' : ''}>
-                <i class="fas fa-door-open" aria-hidden="true"></i> Bring back
-            </button>
-        `
+            <button type="button" class="so-btn so-btn--quiet" data-office-dialog-close>Cancel</button>
+            <button type="button" class="so-btn so-btn--blue" data-office-confirm-return ${dialog.target === 'class' && !dialog.classId ? 'disabled' : ''}>Bring back</button>`
     };
 }
 
+const typedNameMatches = () => dialog.typed.trim() === String(formerById(dialog.studentId)?.name || '').trim();
+
+// The only thing in the Office that cannot be undone, so it looks like nothing else here.
+function renderDeleteDialog() {
+    const former = formerById(dialog.studentId);
+    if (!former) return null;
+    return {
+        object: 'lock',
+        title: `Delete ${former.name} forever?`,
+        subtitle: 'This cannot be undone. Nobody can bring the record back, not even us.',
+        body: `
+            ${studentSummary(former)}
+            <p class="so-stop">${glyph('alert')}<span>This erases the whole record: <strong>stars, grades, notes, messages, avatar and family access.</strong></span></p>
+            <p class="so-hint">If they might come back one day, keep them as a former student instead.</p>
+            <label class="so-field"><span>Type <b>${escapeHtml(former.name)}</b> to continue</span>
+                <input type="text" id="office-delete-typed" class="so-input" autocomplete="off" spellcheck="false" value="${escapeHtml(dialog.typed)}">
+            </label>`,
+        footer: `
+            <button type="button" class="so-btn so-btn--quiet" data-office-dialog-close>Keep the record</button>
+            <button type="button" class="so-btn so-btn--red" data-office-confirm-delete ${typedNameMatches() ? '' : 'disabled'}>Delete forever</button>`
+    };
+}
+
+const VIEWS = { leave: renderLeaveDialog, return: renderReturnDialog, delete: renderDeleteDialog };
+
 function paintDialog() {
     const modal = ensureDialog();
-    const view = dialog.mode === 'leave' ? renderLeaveDialog() : renderReturnDialog();
+    const view = VIEWS[dialog.mode]?.();
     if (!view) {
         closeDialog();
         return false;
     }
     modal.dataset.mode = dialog.mode;
-    modal.querySelector('#office-dialog-tab').textContent = view.tab;
-    modal.querySelector('#office-dialog-kicker').textContent = view.kicker;
+    modal.querySelector('#office-dialog-object').innerHTML = officeObject(view.object);
     modal.querySelector('#office-dialog-title').textContent = view.title;
     modal.querySelector('#office-dialog-subtitle').textContent = view.subtitle;
-    modal.querySelector('#office-dialog-body').innerHTML = view.body;
+    const body = modal.querySelector('#office-dialog-body');
+    const { scrollTop } = body;
+    body.innerHTML = view.body;
+    body.scrollTop = scrollTop;
     modal.querySelector('#office-dialog-footer').innerHTML = view.footer;
     return true;
+}
+
+// A choice repaints the window; the keyboard stays on what was chosen.
+function repaintOn(selector) {
+    paintDialog();
+    document.querySelector(`#${DIALOG_ID} ${selector}`)?.focus({ preventScroll: true });
 }
 
 function showDialog() {
     if (!paintDialog()) return;
     const modal = document.getElementById(DIALOG_ID);
+    modal.querySelector('#office-dialog-body').scrollTop = 0;
     document.body.classList.add('placement-wizard-open');
     openOfficeModal(modal);
-    requestAnimationFrame(() => (modal.querySelector('.office-choice.is-selected, .office-route.is-selected') || modal.querySelector('[data-office-dialog-close]'))?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => (modal.querySelector('.so-pick.is-selected, #office-delete-typed') || modal.querySelector('[data-office-dialog-close]'))?.focus({ preventScroll: true }));
 }
 
 export function openLeaveDialog(studentId) {
@@ -350,26 +344,27 @@ export function openReturnDialog(studentId) {
 }
 
 export function confirmDeleteFormer(studentId) {
-    const former = formerById(studentId);
-    if (!former) return;
-    showTypedConfirmationModal({
-        title: `Delete ${former.name} forever?`,
-        message: `<p>This erases ${escapeHtml(former.name)}'s whole record from the app: stars, grades, notes, messages, avatar and family access. <strong>It cannot be undone.</strong></p>
-            <p class="mt-2">If they might come back one day, keep them as a former student instead.</p>`,
-        expectedText: former.name,
-        confirmText: 'Delete forever',
-        onConfirm: async () => {
-            try {
-                await purgeStudent({ studentId });
-                dropFormer(studentId);
-                notify();
-                showToast(`${former.name}'s record was deleted.`, 'success');
-            } catch (error) {
-                console.error('Could not delete former student:', error);
-                showToast(error?.message || 'Could not delete that record.', 'error');
-            }
-        }
-    });
+    if (!formerById(studentId)) return;
+    Object.assign(dialog, { mode: 'delete', studentId, typed: '' });
+    showDialog();
+}
+
+async function runDelete(button) {
+    const former = formerById(dialog.studentId);
+    if (!former || !typedNameMatches()) return;
+    try {
+        setBusyState(button, true, 'Deleting...');
+        await purgeStudent({ studentId: former.id });
+        closeDialog();
+        dropFormer(former.id);
+        notify();
+        showToast(`${former.name}'s record was deleted.`, 'success');
+    } catch (error) {
+        console.error('Could not delete former student:', error);
+        showToast(error?.message || 'Could not delete that record.', 'error');
+        setBusyState(button, false);
+        button.disabled = false;
+    }
 }
 
 async function runLeave(button) {
@@ -431,25 +426,30 @@ function handleDialogClick(event) {
     const reasonBtn = event.target.closest('[data-office-reason]');
     if (reasonBtn) {
         dialog.reason = reasonBtn.dataset.officeReason;
-        paintDialog();
+        repaintOn('.so-pick.is-selected');
         return;
     }
     const targetBtn = event.target.closest('[data-office-return-target]');
     if (targetBtn) {
         dialog.target = targetBtn.dataset.officeReturnTarget;
         if (dialog.target !== 'class') dialog.classId = '';
-        paintDialog();
+        repaintOn('.so-pick.is-selected');
         return;
     }
     const classBtn = event.target.closest('[data-office-return-class]');
     if (classBtn) {
         dialog.classId = classBtn.dataset.officeReturnClass;
-        paintDialog();
+        repaintOn('.so-seat.is-selected');
         return;
     }
     const leaveBtn = event.target.closest('[data-office-confirm-leave]');
     if (leaveBtn) {
         runLeave(leaveBtn);
+        return;
+    }
+    const deleteBtn = event.target.closest('[data-office-confirm-delete]');
+    if (deleteBtn && !deleteBtn.disabled) {
+        runDelete(deleteBtn);
         return;
     }
     const returnBtn = event.target.closest('[data-office-confirm-return]');

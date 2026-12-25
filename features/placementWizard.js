@@ -1,11 +1,13 @@
-import { heroFaceAttr } from '../ui/core/heroFace.mjs';
+// features/placementWizard.js — Student placement: returning students get this year's class.
+// One window. Left: who is waiting, grouped by last year's class (or league, or A–Z). Right: this
+// year's classes with the best fit first. Tick a whole group, check the class, press Seat.
 import * as state from '../state.js';
 import { openOfficeModal, closeOfficeModal, releaseOfficeScrollLock } from './secretary/officeModal.js';
-import { getQuestLeagueDefinition } from '../constants.js';
 import { showToast } from '../ui/effects.js';
 import { getGuildBadgeHtml, getGuildHouseDisplay } from './guilds.js';
-import { escapeHtml, initials, setBusyState } from './roles/shared.js';
-import { avatarVariant } from './secretary/helpers.js';
+import { escapeHtml, setBusyState } from './roles/shared.js';
+import { byName, renderOfficeAvatar } from './secretary/helpers.js';
+import { classChoice, emptyNote, glyph, leagueTag, officeObject, searchBox, windowShell } from './secretary/parts.js';
 import { allocateReturningStudents, finalizeRollover } from '../utils/adminRuntime.js';
 import { openLeaveDialog } from './secretary/formerStudents.js';
 import {
@@ -19,751 +21,310 @@ import {
 } from '../utils/returningStudents.js';
 
 const WIZARD_ID = 'september-placement-wizard';
-const STEPS = Object.freeze({
-    GATHER: 1,
-    CLASS: 2,
-    REVIEW: 3,
-    DONE: 4
-});
-
-const STEP_META = [
-    { id: STEPS.GATHER, label: 'Gather' },
-    { id: STEPS.CLASS, label: 'New class' },
-    { id: STEPS.REVIEW, label: 'Review' }
+const MODES = [
+    { key: PLACEMENT_GROUP_MODES.CLASS, label: 'Last year’s class' },
+    { key: PLACEMENT_GROUP_MODES.LEAGUE, label: 'League' },
+    { key: PLACEMENT_GROUP_MODES.ALPHA, label: 'A–Z' }
 ];
 
-const wizardState = {
-    step: STEPS.GATHER,
+const fresh = () => ({
     groupMode: PLACEMENT_GROUP_MODES.CLASS,
     search: '',
-    selectedStudentIds: [],
-    reviewStudentIds: [],
-    selectedClassId: null,
-    selectedGroupKey: null,
-    listenersBound: false
-};
-
+    selected: new Set(),
+    classId: null,
+    classChosen: false, // the secretary picked it; until then the best fit follows the ticked students
+    open: new Set(), // groups that show their names
+    side: 'students', // a phone shows one side at a time
+    seating: false
+});
+let wizard = fresh();
 let onPlacementRerender = null;
 
-function pendingStudents() {
-    return getUnplacedStudents(state.get('allStudents') || []);
+// ── Data ───────────────────────────────────────────────────────────────────
+
+const pendingStudents = () => getUnplacedStudents(state.get('allStudents') || []);
+const activeClasses = () => getActivePlacementClasses(state.get('allSchoolClasses') || []).slice().sort(byName);
+const visibleGroups = () => groupPendingStudents(state.get('allStudents') || [], wizard.groupMode, wizard.search);
+const suggestionOptions = () => ({ rosterCounts: buildRosterCounts(state.get('allStudents') || []), perspective: 'secretary' });
+const classById = (classId) => (state.get('allSchoolClasses') || []).find((item) => item.id === classId) || null;
+const plural = (count, one, many) => (count === 1 ? one : many);
+
+function most(students, field) {
+    const counts = new Map();
+    students.forEach((student) => {
+        const value = String(student[field] || '').trim();
+        if (value) counts.set(value, (counts.get(value) || 0) + 1);
+    });
+    return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
 }
 
-function activeClasses() {
-    return getActivePlacementClasses(state.get('allSchoolClasses') || [])
-        .slice()
-        .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
-}
-
-function rosterCounts() {
-    return buildRosterCounts(state.get('allStudents') || []);
-}
-
-function classById(classId) {
-    return (state.get('allSchoolClasses') || []).find((classData) => classData.id === classId) || null;
-}
-
-function selectedStudents() {
-    const selected = new Set(wizardState.selectedStudentIds);
-    return pendingStudents()
-        .filter((student) => selected.has(student.id))
-        .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
-}
-
-function reviewStudents() {
-    const order = wizardState.reviewStudentIds.length
-        ? wizardState.reviewStudentIds
-        : wizardState.selectedStudentIds;
-    const lookup = new Map(pendingStudents().map((student) => [student.id, student]));
-    return order.map((id) => lookup.get(id)).filter(Boolean);
+/** This year's classes, the best fit for the ticked students first; by name while nobody is ticked. */
+function rankedClasses() {
+    const options = suggestionOptions();
+    if (!wizard.selected.size) return activeClasses().map((classData) => ({ classData, rosterCount: Number(options.rosterCounts[classData.id] || 0) }));
+    const students = pendingStudents().filter((student) => wizard.selected.has(student.id));
+    return suggestDestinationClasses({
+        students,
+        previousLeague: most(students, 'previousQuestLevel'),
+        previousClassName: most(students, 'previousClassName')
+    }, activeClasses(), options);
 }
 
 function pruneSelection() {
-    const stillWaiting = new Set(pendingStudents().map((student) => student.id));
-    wizardState.selectedStudentIds = wizardState.selectedStudentIds.filter((id) => stillWaiting.has(id));
-    wizardState.reviewStudentIds = wizardState.reviewStudentIds.filter((id) => stillWaiting.has(id));
-    if (wizardState.selectedClassId) {
-        const destination = classById(wizardState.selectedClassId);
-        if (!destination || destination.status === 'archived') {
-            wizardState.selectedClassId = null;
-        }
-    }
+    const waiting = new Set(pendingStudents().map((student) => student.id));
+    wizard.selected = new Set([...wizard.selected].filter((id) => waiting.has(id)));
+    const destination = wizard.classId && classById(wizard.classId);
+    if (!destination || destination.status === 'archived') Object.assign(wizard, { classId: null, classChosen: false });
 }
 
-function suggestionOptions() {
-    return { rosterCounts: rosterCounts(), perspective: 'secretary' };
-}
+// ── Students ───────────────────────────────────────────────────────────────
 
-export function renderLeagueChip(leagueName) {
-    const definition = getQuestLeagueDefinition(leagueName);
-    if (!definition) {
-        return `<span class="placement-league-chip placement-league-chip--unknown">League not recorded</span>`;
-    }
-    const ageLabel = definition.ageGroup.includes('-')
-        ? definition.ageGroup.replace('-', '–')
-        : definition.ageGroup;
+function renderStudent(student, classes, options) {
+    const picked = wizard.selected.has(student.id);
+    const id = escapeHtml(student.id);
+    const name = escapeHtml(student.name);
+    const house = getGuildHouseDisplay(student.guildId);
+    const fit = classes ? suggestClassesForStudent(student, classes, options).find((entry) => entry.score > 0) : null;
+    const line = [
+        wizard.groupMode === PLACEMENT_GROUP_MODES.CLASS ? '' : (student.previousClassName || 'Previous class unknown'),
+        wizard.groupMode === PLACEMENT_GROUP_MODES.LEAGUE ? '' : (student.previousQuestLevel || 'League not recorded'),
+        fit ? `fits ${fit.classData.name}` : ''
+    ].filter(Boolean).join(' · ');
     return `
-        <span class="placement-league-chip league-picker-option--${escapeHtml(definition.pickerTheme)}" title="Ages ${escapeHtml(ageLabel)}">
-            <i class="fas ${escapeHtml(definition.pickerIcon)}" aria-hidden="true"></i>
-            <span class="placement-league-chip__name">${escapeHtml(definition.name)}</span>
-            <span class="placement-league-chip__age">Ages ${escapeHtml(ageLabel)}</span>
-        </span>
-    `;
+        <li class="so-row${picked ? ' is-picked' : ''}">
+            <button type="button" class="so-row__open" data-placement-toggle-student="${id}" role="checkbox" aria-checked="${picked}" aria-label="${name}">
+                <span class="so-tickbox">${glyph('check')}</span>
+                ${renderOfficeAvatar(student)}
+                <span class="so-row__copy"><strong>${name}</strong><small>${escapeHtml(line)}</small></span>
+                ${house.assigned ? `<span class="so-seating__guild" title="${escapeHtml(house.name)}">${getGuildBadgeHtml(student.guildId, 'w-7 h-7')}</span>` : ''}
+            </button>
+            <button type="button" class="so-mini so-mini--leave" data-placement-left="${id}" aria-label="${name} is leaving the school">${officeObject('door')}<span>Leaves</span></button>
+        </li>`;
 }
 
-function renderGuildChip(guildId) {
-    const house = getGuildHouseDisplay(guildId);
-    if (!house.assigned) {
-        return `<span class="placement-guild-chip placement-guild-chip--empty">Unassigned</span>`;
-    }
+function renderGroup(group, classes, options) {
+    const alpha = wizard.groupMode === PLACEMENT_GROUP_MODES.ALPHA;
+    const picked = group.students.filter((student) => wizard.selected.has(student.id)).length;
+    const open = alpha || Boolean(wizard.search.trim()) || wizard.open.has(group.key);
+    const key = escapeHtml(group.key);
+    const names = open ? `<ul class="so-rows">${group.students.map((student) => renderStudent(student, classes, options)).join('')}</ul>` : '';
+    if (alpha) return `<section class="so-seating__letter"><h4 class="so-h3">${escapeHtml(group.title)}</h4>${names}</section>`;
+    const all = picked === group.students.length;
+    const count = group.students.length;
+    const line = [group.previousTeacher?.name, group.naturalNextLeague && `next league: ${group.naturalNextLeague}`].filter(Boolean).join(' · ');
     return `
-        <span class="placement-guild-chip">
-            ${getGuildBadgeHtml(guildId, 'w-6 h-6')}
-            <span>${escapeHtml(house.name)}</span>
-        </span>
-    `;
+        <section class="so-seating__group${picked ? ' is-picked' : ''}${open ? ' is-open' : ''}">
+            <header>
+                <button type="button" class="so-seating__all" data-placement-group="${key}" role="checkbox" aria-checked="${all ? 'true' : picked ? 'mixed' : 'false'}">
+                    <span class="so-tickbox">${glyph('check')}</span>
+                    <span class="so-row__copy"><strong>${escapeHtml(group.title)}</strong>${line ? `<small>${escapeHtml(line)}</small>` : ''}</span>
+                    ${wizard.groupMode === PLACEMENT_GROUP_MODES.CLASS ? leagueTag(group.previousLeague) : ''}
+                </button>
+                <button type="button" class="so-mini so-mini--text so-seating__names" data-placement-unfold="${key}" aria-expanded="${open}" aria-label="${open ? 'Hide' : 'Show'} the ${count} ${plural(count, 'name', 'names')} of ${escapeHtml(group.title)}">${picked && !all ? `${picked} of ${count}` : `${count} ${plural(count, 'student', 'students')}`}${glyph('down')}</button>
+            </header>
+            ${names}
+        </section>`;
 }
 
-function renderStudentAvatar(student) {
-    const variant = avatarVariant(student?.name);
-    if (student?.avatar) {
-        return `<div class="placement-avatar"><img src="${escapeHtml(student.avatar)}" alt="" loading="lazy" decoding="async"></div>`;
-    }
-    return `<div${heroFaceAttr(student?.id)} class="placement-avatar placement-avatar--${escapeHtml(variant)}">${escapeHtml(initials(student?.name))}</div>`;
-}
-
-function renderSuggestedClassChip(student) {
-    const ranked = suggestClassesForStudent(student, activeClasses(), suggestionOptions());
-    const best = ranked.find((entry) => entry.score > 0) || null;
-    if (!best) return '';
-    const logo = best.classData.logo || '📚';
+function renderStudents() {
+    const groups = visibleGroups();
+    if (!groups.length) return emptyNote({ object: 'question', title: 'No matches for that search', line: 'Try another name, class, teacher or league.' });
+    const alpha = wizard.groupMode === PLACEMENT_GROUP_MODES.ALPHA;
+    const visible = groups.flatMap((group) => group.students);
+    const picked = visible.filter((student) => wizard.selected.has(student.id)).length;
+    const classes = alpha ? activeClasses() : null;
+    const options = alpha ? suggestionOptions() : null;
     return `
-        <span class="placement-suggest-chip">
-            <span class="placement-suggest-chip__mark">Suggested</span>
-            <span class="placement-suggest-chip__logo" aria-hidden="true">${escapeHtml(logo)}</span>
-            <span>${escapeHtml(best.classData.name)}</span>
-        </span>
-    `;
+        <div class="so-seating__pick">
+            <span>${picked ? `${picked} of ${visible.length} chosen` : alpha ? 'Tick the students.' : 'Tick a group, or open it for the names.'}</span>
+            <button type="button" class="so-mini so-mini--text" data-placement-select-all ${picked === visible.length ? 'disabled' : ''}>Select all</button>
+            <button type="button" class="so-mini so-mini--text" data-placement-select-none ${picked ? '' : 'disabled'}>Unselect all</button>
+        </div>
+        ${groups.map((group) => renderGroup(group, classes, options)).join('')}`;
 }
+
+// ── Classes ────────────────────────────────────────────────────────────────
+
+function renderClasses() {
+    const ranked = rankedClasses();
+    if (!ranked.length) {
+        return emptyNote({
+            object: 'desk',
+            title: 'No classes yet this year',
+            line: 'Open this year’s first class. You come straight back here afterwards.',
+            action: `<button type="button" class="so-btn so-btn--blue" data-placement-open-class-desk>${officeObject('desk')}Open a new class</button>`
+        });
+    }
+    const chosen = wizard.selected.size > 0;
+    return `
+        <div class="so-seats so-seats--list">
+            ${ranked.map((entry) => {
+                const { classData, rosterCount } = entry;
+                return classChoice({
+                    classData,
+                    attrs: `data-placement-class="${escapeHtml(classData.id)}"`,
+                    line: [classData.createdBy?.name || 'Teacher', classData.questLevel, rosterCount ? `${rosterCount} already seated` : 'empty and ready'].filter(Boolean).join(' · '),
+                    selected: wizard.classId === classData.id,
+                    best: Boolean(chosen && entry.isBest && entry.score > 0)
+                });
+            }).join('')}
+        </div>`;
+}
+
+// ── Window ─────────────────────────────────────────────────────────────────
 
 function ensureWizard() {
     let modal = document.getElementById(WIZARD_ID);
     if (modal) return modal;
     modal = document.createElement('div');
     modal.id = WIZARD_ID;
-    modal.className = 'placement-wizard hidden';
+    modal.className = 'office-dialog so-veil so-veil--wide hidden';
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-labelledby', 'placement-wizard-title');
-    modal.innerHTML = `
-        <div class="placement-wizard__panel placement-wizard--sheet pop-in">
-            <header class="placement-wizard__header">
-                <div class="placement-wizard__heading">
-                    <p class="placement-wizard__eyebrow">Student placement</p>
-                    <h3 id="placement-wizard-title" class="placement-wizard__title">Gather the heroes</h3>
-                    <p id="placement-wizard-subtitle" class="placement-wizard__subtitle"></p>
-                </div>
-                <ol class="placement-wizard__steps" id="placement-wizard-steps"></ol>
-                <button type="button" class="placement-wizard__close" data-placement-close aria-label="Close placement">
-                    <i class="fas fa-times" aria-hidden="true"></i>
-                </button>
-            </header>
-            <div class="placement-wizard__body custom-scrollbar" id="placement-wizard-body"></div>
-            <footer class="placement-wizard__footer" id="placement-wizard-footer"></footer>
-        </div>
-    `;
+    modal.innerHTML = windowShell({ id: 'placement-wizard', closeAttr: 'data-placement-close', object: 'chair' });
+    modal.querySelector('#placement-wizard-title').textContent = 'Student placement';
     document.body.appendChild(modal);
-    if (!wizardState.listenersBound) {
-        modal.addEventListener('click', handleWizardClick);
-        modal.addEventListener('change', handleWizardChange);
-        modal.addEventListener('input', handleWizardInput);
-        modal.addEventListener('keydown', handleWizardKeydown);
-        wizardState.listenersBound = true;
-    }
+    modal.addEventListener('click', handleClick);
+    modal.addEventListener('input', (event) => {
+        if (event.target.id !== 'placement-wizard-search') return;
+        wizard.search = event.target.value;
+        paintWizard();
+        modal.querySelector('[data-placement-students]')?.scrollTo(0, 0);
+    });
+    modal.addEventListener('keydown', (event) => { if (event.key === 'Escape') closePlacementWizard(); });
     return modal;
 }
 
-function stepTitle() {
-    if (wizardState.step === STEPS.DONE) return 'Every hero is seated';
-    if (wizardState.step === STEPS.CLASS) return 'Choose their new class';
-    if (wizardState.step === STEPS.REVIEW) return 'Review the party';
-    return 'Gather the heroes';
-}
-
-function stepSubtitle() {
-    const waiting = pendingStudents().length;
-    if (wizardState.step === STEPS.DONE) {
-        return 'Student placement is complete. You can close this guide.';
-    }
-    if (wizardState.step === STEPS.CLASS) {
-        const count = selectedStudents().length;
-        return count === 1
-            ? 'One hero is ready. Pick the class that fits them best.'
-            : `${count} heroes are ready. Pick the class that fits them best.`;
-    }
-    if (wizardState.step === STEPS.REVIEW) {
-        const destination = classById(wizardState.selectedClassId);
-        return destination
-            ? `Uncheck anyone who should wait. Then seat them in ${destination.name}.`
-            : 'Uncheck anyone who should wait, then seat the rest.';
-    }
-    return waiting === 1
-        ? 'One returning hero still needs a class.'
-        : `${waiting} returning heroes still need a class.`;
-}
-
-function renderSteps() {
-    if (wizardState.step === STEPS.DONE) return '';
-    return STEP_META.map((step) => {
-        const isActive = wizardState.step === step.id;
-        const isDone = wizardState.step > step.id;
-        return `
-            <li class="placement-step${isActive ? ' is-active' : ''}${isDone ? ' is-done' : ''}">
-                <span class="placement-step__num">${isDone ? '<i class="fas fa-check" aria-hidden="true"></i>' : step.id}</span>
-                <span class="placement-step__label">${escapeHtml(step.label)}</span>
-            </li>
-        `;
-    }).join('');
-}
-
-function renderModeToggle() {
-    const modes = [
-        { key: PLACEMENT_GROUP_MODES.CLASS, label: 'Previous class', icon: 'fa-chalkboard' },
-        { key: PLACEMENT_GROUP_MODES.LEAGUE, label: 'League', icon: 'fa-crown' },
-        { key: PLACEMENT_GROUP_MODES.ALPHA, label: 'A–Z', icon: 'fa-font' }
-    ];
+function renderFrame() {
     return `
-        <div class="placement-group-modes" role="tablist" aria-label="Group returning students">
-            ${modes.map((mode) => `
-                <button type="button"
-                    class="placement-mode-btn${wizardState.groupMode === mode.key ? ' is-active' : ''}"
-                    role="tab"
-                    aria-selected="${wizardState.groupMode === mode.key ? 'true' : 'false'}"
-                    data-placement-group-mode="${escapeHtml(mode.key)}">
-                    <i class="fas ${mode.icon}" aria-hidden="true"></i>
-                    ${escapeHtml(mode.label)}
-                </button>
-            `).join('')}
-        </div>
-    `;
-}
-
-function renderSearch(placeholder) {
-    return `
-        <label class="placement-search">
-            <i class="fas fa-search" aria-hidden="true"></i>
-            <input type="search" id="placement-wizard-search" value="${escapeHtml(wizardState.search)}" placeholder="${escapeHtml(placeholder)}" autocomplete="off">
-        </label>
-    `;
-}
-
-function visibleAlphaStudents() {
-    return groupPendingStudents(state.get('allStudents') || [], PLACEMENT_GROUP_MODES.ALPHA, wizardState.search)
-        .flatMap((group) => group.students);
-}
-
-function idsForSelectScope(scope) {
-    if (scope === 'review') return [...wizardState.reviewStudentIds];
-    return visibleAlphaStudents().map((student) => student.id);
-}
-
-function renderSelectToggleBar(scope) {
-    const visibleIds = idsForSelectScope(scope);
-    if (!visibleIds.length) return '';
-    const selectedVisible = visibleIds.filter((id) => wizardState.selectedStudentIds.includes(id)).length;
-    const allSelected = selectedVisible === visibleIds.length;
-    const noneSelected = selectedVisible === 0;
-    return `
-        <div class="placement-select-bar">
-            <span class="placement-select-bar__count">${selectedVisible} of ${visibleIds.length} selected</span>
-            <div class="placement-select-bar__actions">
-                <button type="button" class="secretary-chip-btn" data-placement-select-all="${escapeHtml(scope)}" ${allSelected ? 'disabled' : ''}>
-                    Select all
-                </button>
-                <button type="button" class="secretary-chip-btn" data-placement-select-none="${escapeHtml(scope)}" ${noneSelected ? 'disabled' : ''}>
-                    Unselect all
-                </button>
-            </div>
-        </div>
-    `;
-}
-
-function applySelectToggle(scope, select) {
-    const visibleIds = idsForSelectScope(scope);
-    const visible = new Set(visibleIds);
-    if (select) {
-        wizardState.selectedStudentIds = [...new Set([...wizardState.selectedStudentIds, ...visibleIds])];
-    } else {
-        wizardState.selectedStudentIds = wizardState.selectedStudentIds.filter((id) => !visible.has(id));
-    }
-    paintWizard();
-}
-
-function renderCohortCard(group) {
-    const teacherName = group.previousTeacher?.name || '';
-    const nextLabel = group.naturalNextLeague
-        ? `<span class="placement-cohort-card__next">Natural next: ${escapeHtml(group.naturalNextLeague)}</span>`
-        : '';
-    return `
-        <button type="button" class="placement-cohort-card" data-placement-group="${escapeHtml(group.key)}">
-            <div class="placement-cohort-card__top">
-                <strong>${escapeHtml(group.title)}</strong>
-                <span class="placement-cohort-card__count">${group.students.length}</span>
-            </div>
-            <div class="placement-cohort-card__meta">
-                ${renderLeagueChip(group.previousLeague)}
-                ${teacherName ? `<span class="placement-teacher-chip"><i class="fas fa-user" aria-hidden="true"></i>${escapeHtml(teacherName)}</span>` : ''}
-            </div>
-            ${nextLabel}
-        </button>
-    `;
-}
-
-function renderAlphaStudentCard(student) {
-    const selected = wizardState.selectedStudentIds.includes(student.id);
-    return `
-        <button type="button" class="placement-student-card${selected ? ' is-selected' : ''}" data-placement-toggle-student="${escapeHtml(student.id)}">
-            ${renderStudentAvatar(student)}
-            <div class="placement-student-card__body">
-                <div class="placement-student-card__title">
-                    <strong>${escapeHtml(student.name)}</strong>
-                    ${selected ? '<span class="placement-student-card__check" aria-hidden="true"><i class="fas fa-check"></i></span>' : ''}
-                </div>
-                <div class="placement-student-card__meta">
-                    ${student.previousClassName ? `<span>${escapeHtml(student.previousClassName)}</span>` : '<span>Previous class unknown</span>'}
-                    ${renderLeagueChip(student.previousQuestLevel)}
-                    ${renderGuildChip(student.guildId)}
-                </div>
-                ${renderSuggestedClassChip(student)}
-            </div>
-        </button>
-    `;
-}
-
-function renderGatherBody() {
-    const groups = groupPendingStudents(state.get('allStudents') || [], wizardState.groupMode, wizardState.search);
-    const isAlpha = wizardState.groupMode === PLACEMENT_GROUP_MODES.ALPHA;
-    if (!groups.length) {
-        const hasAny = pendingStudents().length > 0;
-        return `
-            ${renderModeToggle()}
-            ${renderSearch(isAlpha ? 'Search by name, old class, league, or teacher...' : 'Search groups by name, class, league, or teacher...')}
-            <div class="placement-empty">
-                <i class="fas fa-binoculars" aria-hidden="true"></i>
-                <h4>${hasAny ? 'No matches for that search' : 'Nobody is waiting'}</h4>
-                <p>${hasAny ? 'Try another name, class, or league.' : 'Every returning hero already has a class this year.'}</p>
-            </div>
-        `;
-    }
-
-    if (isAlpha) {
-        return `
-            ${renderModeToggle()}
-            ${renderSearch('Search by name, old class, league, or teacher...')}
-            <p class="placement-hint">Select the heroes you want to seat, then continue. Use Select all for everyone on this list.</p>
-            ${renderSelectToggleBar('gather')}
-            ${groups.map((group) => `
-                <section class="placement-alpha-section">
-                    <h4 class="placement-alpha-section__title">${escapeHtml(group.title)}</h4>
-                    <div class="placement-student-grid">
-                        ${group.students.map((student) => renderAlphaStudentCard(student)).join('')}
-                    </div>
-                </section>
-            `).join('')}
-        `;
-    }
-
-    return `
-        ${renderModeToggle()}
-        ${renderSearch('Search groups by name, class, league, or teacher...')}
-        <p class="placement-hint">Tap a group to choose their new class.</p>
-        <div class="placement-cohort-grid">
-            ${groups.map((group) => renderCohortCard(group)).join('')}
-        </div>
-    `;
-}
-
-function renderClassTile(entry) {
-    const classData = entry.classData;
-    const selected = wizardState.selectedClassId === classData.id;
-    const teacherName = classData.createdBy?.name || 'Teacher';
-    const rosterLabel = entry.rosterCount === 1
-        ? '1 already seated'
-        : (entry.rosterCount ? `${entry.rosterCount} already seated` : 'Empty and ready');
-    return `
-        <button type="button"
-            class="placement-class-tile${selected ? ' is-selected' : ''}${entry.isBest ? ' is-suggested' : ''}"
-            data-placement-class="${escapeHtml(classData.id)}">
-            <span class="placement-class-tile__logo" aria-hidden="true">${escapeHtml(classData.logo || '📚')}</span>
-            <span class="placement-class-tile__copy">
-                <strong>${escapeHtml(classData.name)}</strong>
-                <span class="placement-teacher-chip"><i class="fas fa-user" aria-hidden="true"></i>${escapeHtml(teacherName)}</span>
-                ${renderLeagueChip(classData.questLevel)}
-                <span class="placement-class-tile__roster">${escapeHtml(rosterLabel)}</span>
-                ${entry.reason ? `<span class="placement-class-tile__reason">${escapeHtml(entry.reason)}</span>` : ''}
-            </span>
-            ${entry.isBest ? '<span class="placement-suggest-chip__mark">Suggested</span>' : ''}
-        </button>
-    `;
-}
-
-function selectedGroupForSuggestions() {
-    return {
-        students: selectedStudents(),
-        previousLeague: majorityFromSelected('previousQuestLevel'),
-        previousClassName: majorityFromSelected('previousClassName')
-    };
-}
-
-function renderClassBody() {
-    const ranked = suggestDestinationClasses(selectedGroupForSuggestions(), activeClasses(), suggestionOptions());
-
-    if (!ranked.length) {
-        return `
-            <div class="placement-empty">
-                <i class="fas fa-chalkboard" aria-hidden="true"></i>
-                <h4>No classes yet this year</h4>
-                <p>Open this year’s first class. Once it is made, you come straight back here to seat returning heroes.</p>
-                <button type="button" class="secretary-shell__primary-btn mt-4" data-placement-open-class-desk>
-                    <i class="fas fa-chalkboard-user mr-2" aria-hidden="true"></i>Open a new class
-                </button>
-            </div>
-        `;
-    }
-
-    return `
-        <p class="placement-hint">The suggested class is already highlighted. Tap another tile if this group is going somewhere else.</p>
-        <div class="placement-class-grid">
-            ${ranked.map((entry) => renderClassTile(entry)).join('')}
-        </div>
-    `;
-}
-
-function majorityFromSelected(field) {
-    const students = selectedStudents();
-    const counts = new Map();
-    for (const student of students) {
-        const value = String(student[field] || '').trim();
-        if (!value) continue;
-        counts.set(value, (counts.get(value) || 0) + 1);
-    }
-    let best = '';
-    let bestCount = 0;
-    for (const [value, count] of counts) {
-        if (count > bestCount) {
-            best = value;
-            bestCount = count;
-        }
-    }
-    return best;
-}
-
-function renderReviewStudentCard(student) {
-    const checked = wizardState.selectedStudentIds.includes(student.id);
-    return `
-        <article class="placement-review-card${checked ? ' is-selected' : ''}">
-            <label class="placement-review-card__main">
-                <input type="checkbox" data-placement-review-student="${escapeHtml(student.id)}" ${checked ? 'checked' : ''}>
-                ${renderStudentAvatar(student)}
-                <div class="placement-student-card__body">
-                    <strong>${escapeHtml(student.name)}</strong>
-                    <div class="placement-student-card__meta">
-                        ${student.previousClassName ? `<span>${escapeHtml(student.previousClassName)}</span>` : '<span>Previous class unknown</span>'}
-                        ${renderLeagueChip(student.previousQuestLevel)}
-                        ${renderGuildChip(student.guildId)}
+        <div class="so-seating">
+            <section class="so-seating__side" aria-label="Who is waiting">
+                <h4 class="so-h3">1. Who is coming back?</h4>
+                <div class="so-bar">
+                    ${searchBox('placement-wizard-search', wizard.search, 'Name, class, teacher or league')}
+                    <div class="so-chips" role="group" aria-label="Group the students by">
+                        ${MODES.map((mode) => `<button type="button" class="so-chip so-chip--plain" data-placement-group-mode="${mode.key}">${mode.label}</button>`).join('')}
                     </div>
                 </div>
-            </label>
-            <button type="button" class="secretary-chip-btn secretary-chip-btn--rose" data-placement-left="${escapeHtml(student.id)}">Leaves school</button>
-        </article>
-    `;
-}
-
-function renderReviewBody() {
-    const students = reviewStudents();
-    const destination = classById(wizardState.selectedClassId);
-    if (!students.length) {
-        return `
-            <div class="placement-empty">
-                <i class="fas fa-user-group" aria-hidden="true"></i>
-                <h4>Nobody is selected</h4>
-                <p>Go back and gather at least one returning hero.</p>
-            </div>
-        `;
-    }
-    return `
-        ${destination ? `
-            <div class="placement-destination-banner">
-                <span class="placement-class-tile__logo" aria-hidden="true">${escapeHtml(destination.logo || '📚')}</span>
-                <div>
-                    <p>Seating into</p>
-                    <strong>${escapeHtml(destination.name)}</strong>
-                </div>
-                ${renderLeagueChip(destination.questLevel)}
-            </div>
-        ` : ''}
-        <p class="placement-hint">Uncheck anyone who should wait. Select all or Unselect all if you need a faster pass.</p>
-        ${renderSelectToggleBar('review')}
-        <div class="placement-review-grid">
-            ${students.map((student) => renderReviewStudentCard(student)).join('')}
-        </div>
-    `;
-}
-
-function renderDoneBody() {
-    return `
-        <div class="placement-success">
-            <div class="placement-success__burst" aria-hidden="true">🎉</div>
-            <h4>All returning heroes are seated</h4>
-            <p>Student placement is finished for now. You can still reopen this guide if someone is waiting later.</p>
-        </div>
-    `;
-}
-
-function renderBody() {
-    if (wizardState.step === STEPS.DONE) return renderDoneBody();
-    if (wizardState.step === STEPS.CLASS) return renderClassBody();
-    if (wizardState.step === STEPS.REVIEW) return renderReviewBody();
-    return renderGatherBody();
+                <div class="so-seating__list custom-scrollbar" data-placement-students></div>
+            </section>
+            <section class="so-seating__side so-seating__side--classes" aria-label="This year’s classes">
+                <h4 class="so-h3">2. Which class this year?</h4>
+                <div class="so-seating__list custom-scrollbar" data-placement-classes></div>
+            </section>
+        </div>`;
 }
 
 function renderFooter() {
-    if (wizardState.step === STEPS.DONE) {
-        return `
-            <button type="button" class="secretary-shell__primary-btn" data-placement-close>
-                <i class="fas fa-flag-checkered mr-2" aria-hidden="true"></i>Done
-            </button>
-        `;
-    }
-
-    const back = wizardState.step > STEPS.GATHER
-        ? `<button type="button" class="secretary-shell__secondary-btn" data-placement-back><i class="fas fa-arrow-left mr-2" aria-hidden="true"></i>Back</button>`
-        : '';
-
-    if (wizardState.step === STEPS.REVIEW) {
-        const count = wizardState.selectedStudentIds.length;
-        const label = count === 1 ? 'Seat 1 adventurer' : `Seat ${count} adventurers`;
-        return `
-            ${back}
-            <button type="button" class="secretary-shell__primary-btn" data-placement-seat ${count ? '' : 'disabled'}>
-                <i class="fas fa-chair mr-2" aria-hidden="true"></i>${escapeHtml(label)}
-            </button>
-        `;
-    }
-
-    if (wizardState.step === STEPS.CLASS) {
-        const hasClass = Boolean(wizardState.selectedClassId) && activeClasses().length > 0;
-        return `
-            ${back}
-            <button type="button" class="secretary-shell__primary-btn" data-placement-continue ${hasClass ? '' : 'disabled'}>
-                Review the party<i class="fas fa-arrow-right ml-2" aria-hidden="true"></i>
-            </button>
-        `;
-    }
-
-    if (wizardState.groupMode === PLACEMENT_GROUP_MODES.ALPHA) {
-        const count = wizardState.selectedStudentIds.length;
-        const label = count ? `Continue with ${count}` : 'Select heroes to continue';
-        return `
-            <button type="button" class="secretary-shell__primary-btn" data-placement-continue ${count ? '' : 'disabled'}>
-                ${escapeHtml(label)}<i class="fas fa-arrow-right ml-2" aria-hidden="true"></i>
-            </button>
-        `;
-    }
-
-    return `<p class="placement-footer-hint">Tap a group to continue.</p>`;
+    const count = wizard.selected.size;
+    const destination = classById(wizard.classId);
+    const label = !count ? 'Tick who is coming back' : !destination ? 'Pick a class' : `Seat ${count} ${plural(count, 'student', 'students')} in ${escapeHtml(destination.name)}`;
+    return `
+        <button type="button" class="so-btn so-btn--quiet so-seating__turn" data-placement-side="${wizard.side === 'students' ? 'classes' : 'students'}" ${wizard.side === 'students' && !count ? 'disabled' : ''}>${wizard.side === 'students' ? 'Choose the class' : `${glyph('back')}Students`}</button>
+        <button type="button" class="so-btn so-btn--blue" data-placement-seat ${count && destination ? '' : 'disabled'}>${officeObject('chair')}${label}</button>`;
 }
 
-function restoreSearchCaret(caret) {
-    const input = document.getElementById('placement-wizard-search');
-    if (!input || caret == null) return;
-    input.focus();
-    const pos = Math.min(caret, input.value.length);
-    input.setSelectionRange(pos, pos);
+const HOOKS = ['toggleStudent', 'group', 'unfold', 'class', 'side', 'selectAll', 'selectNone'];
+
+/** A way back to the pressed button after its list was drawn again. */
+function focusKey(modal) {
+    const el = document.activeElement;
+    if (!modal.contains(el)) return null;
+    const hook = HOOKS.find((name) => el.dataset?.[`placement${name[0].toUpperCase()}${name.slice(1)}`] !== undefined);
+    if (!hook) return null;
+    const attr = `data-placement-${hook.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
+    const value = el.getAttribute(attr);
+    return () => [...modal.querySelectorAll(`[${attr}]`)].find((item) => item.getAttribute(attr) === value)?.focus({ preventScroll: true });
 }
 
-function paintWizard({ searchCaret } = {}) {
-    ensureWizard();
-    const title = document.getElementById('placement-wizard-title');
-    const subtitle = document.getElementById('placement-wizard-subtitle');
-    const steps = document.getElementById('placement-wizard-steps');
-    const body = document.getElementById('placement-wizard-body');
-    const footer = document.getElementById('placement-wizard-footer');
-    if (title) title.textContent = stepTitle();
-    if (subtitle) subtitle.textContent = stepSubtitle();
-    if (steps) {
-        steps.innerHTML = renderSteps();
-        steps.classList.toggle('hidden', wizardState.step === STEPS.DONE);
-    }
-    if (body) body.innerHTML = renderBody();
-    if (footer) footer.innerHTML = renderFooter();
-    restoreSearchCaret(searchCaret);
-}
-
-function resetWizardState() {
-    wizardState.step = STEPS.GATHER;
-    wizardState.groupMode = PLACEMENT_GROUP_MODES.CLASS;
-    wizardState.search = '';
-    wizardState.selectedStudentIds = [];
-    wizardState.reviewStudentIds = [];
-    wizardState.selectedClassId = null;
-    wizardState.selectedGroupKey = null;
-}
-
-function preselectBestClass() {
-    const ranked = suggestDestinationClasses(selectedGroupForSuggestions(), activeClasses(), suggestionOptions());
-    wizardState.selectedClassId = ranked[0]?.classData?.id || null;
-}
-
-function goToClassStep(studentIds, groupKey = null) {
-    wizardState.selectedStudentIds = [...new Set(studentIds)];
-    wizardState.selectedGroupKey = groupKey;
-    if (!wizardState.selectedStudentIds.length) {
-        showToast('Select at least one returning student.', 'info');
+function paintWizard() {
+    const modal = ensureWizard();
+    const waiting = pendingStudents().length;
+    const body = modal.querySelector('#placement-wizard-body');
+    const footer = modal.querySelector('#placement-wizard-footer');
+    const subtitle = modal.querySelector('#placement-wizard-subtitle');
+    modal.dataset.side = wizard.side;
+    if (!waiting) {
+        subtitle.textContent = 'Everyone has a class.';
+        body.innerHTML = emptyNote({ object: 'tick', title: 'All returning students are seated', line: 'If someone is waiting later, you can open this again.' });
+        footer.innerHTML = '<button type="button" class="so-btn so-btn--blue" data-placement-close>Done</button>';
         return;
     }
-    wizardState.step = STEPS.CLASS;
-    preselectBestClass();
+    subtitle.textContent = `${waiting} returning ${plural(waiting, 'student still needs', 'students still need')} a class.`;
+    if (!wizard.classChosen) {
+        const best = wizard.selected.size ? rankedClasses()[0] : null;
+        wizard.classId = best?.score > 0 ? best.classData.id : null;
+    }
+    const refocus = focusKey(modal);
+    if (!body.querySelector('.so-seating')) body.innerHTML = renderFrame();
+    const lists = [['[data-placement-students]', renderStudents], ['[data-placement-classes]', renderClasses]];
+    for (const [selector, render] of lists) {
+        const list = body.querySelector(selector);
+        const { scrollTop } = list;
+        list.innerHTML = render();
+        list.scrollTop = scrollTop;
+    }
+    body.querySelectorAll('[data-placement-group-mode]').forEach((button) => {
+        const active = button.dataset.placementGroupMode === wizard.groupMode;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-pressed', String(active));
+    });
+    if (!wizard.seating) footer.innerHTML = renderFooter();
+    refocus?.();
+}
+
+// ── Actions ────────────────────────────────────────────────────────────────
+
+function select(ids, on) {
+    ids.forEach((id) => (on ? wizard.selected.add(id) : wizard.selected.delete(id)));
+    if (!wizard.selected.size) wizard.classChosen = false;
     paintWizard();
 }
 
-async function handleWizardClick(event) {
-    const closeBtn = event.target.closest('[data-placement-close]');
-    if (closeBtn) {
-        closePlacementWizard();
-        return;
-    }
-
-    const classDeskBtn = event.target.closest('[data-placement-open-class-desk]');
-    if (classDeskBtn) {
-        closePlacementWizard();
-        const { openClassWizard } = await import('./classWizard.js');
-        const rerender = onPlacementRerender;
-        const backToPlacement = () => openPlacementWizard({ onRerender: rerender });
-        openClassWizard({ create: true, onRerender: rerender, onCreated: backToPlacement, onCancelled: backToPlacement });
-        return;
-    }
-
-    const leftBtn = event.target.closest('[data-placement-left]');
-    if (leftBtn) {
-        // The same leaving dialog as Admin → Students & Classes, opened on top of placement.
-        openLeaveDialog(leftBtn.dataset.placementLeft);
-        return;
-    }
-
-    const modeBtn = event.target.closest('[data-placement-group-mode]');
-    if (modeBtn) {
-        wizardState.groupMode = modeBtn.dataset.placementGroupMode || PLACEMENT_GROUP_MODES.CLASS;
-        wizardState.selectedStudentIds = [];
-        wizardState.selectedGroupKey = null;
-        paintWizard();
-        return;
-    }
-
-    const groupBtn = event.target.closest('[data-placement-group]');
-    if (groupBtn) {
-        const groups = groupPendingStudents(state.get('allStudents') || [], wizardState.groupMode, wizardState.search);
-        const group = groups.find((entry) => entry.key === groupBtn.dataset.placementGroup);
-        goToClassStep((group?.students || []).map((student) => student.id), group?.key || null);
-        return;
-    }
-
-    const selectAllBtn = event.target.closest('[data-placement-select-all]');
-    if (selectAllBtn) {
-        applySelectToggle(selectAllBtn.dataset.placementSelectAll, true);
-        return;
-    }
-
-    const selectNoneBtn = event.target.closest('[data-placement-select-none]');
-    if (selectNoneBtn) {
-        applySelectToggle(selectNoneBtn.dataset.placementSelectNone, false);
-        return;
-    }
-
-    const toggleStudent = event.target.closest('[data-placement-toggle-student]');
-    if (toggleStudent) {
-        const studentId = toggleStudent.dataset.placementToggleStudent;
-        if (wizardState.selectedStudentIds.includes(studentId)) {
-            wizardState.selectedStudentIds = wizardState.selectedStudentIds.filter((id) => id !== studentId);
-        } else {
-            wizardState.selectedStudentIds = [...wizardState.selectedStudentIds, studentId];
-        }
-        paintWizard();
-        return;
-    }
-
-    const classBtn = event.target.closest('[data-placement-class]');
-    if (classBtn) {
-        wizardState.selectedClassId = classBtn.dataset.placementClass;
-        paintWizard();
-        return;
-    }
-
-    const backBtn = event.target.closest('[data-placement-back]');
-    if (backBtn) {
-        if (wizardState.step === STEPS.REVIEW) wizardState.step = STEPS.CLASS;
-        else if (wizardState.step === STEPS.CLASS) {
-            wizardState.step = STEPS.GATHER;
-            if (wizardState.groupMode !== PLACEMENT_GROUP_MODES.ALPHA) {
-                wizardState.selectedStudentIds = [];
-                wizardState.reviewStudentIds = [];
-                wizardState.selectedClassId = null;
-            }
-        }
-        paintWizard();
-        return;
-    }
-
-    const continueBtn = event.target.closest('[data-placement-continue]');
-    if (continueBtn) {
-        if (wizardState.step === STEPS.GATHER) {
-            goToClassStep(wizardState.selectedStudentIds);
-            return;
-        }
-        if (wizardState.step === STEPS.CLASS) {
-            if (!wizardState.selectedClassId) {
-                showToast('Choose a class.', 'info');
-                return;
-            }
-            wizardState.step = STEPS.REVIEW;
-            wizardState.reviewStudentIds = [...wizardState.selectedStudentIds];
-            paintWizard();
-        }
-        return;
-    }
-
-    const seatBtn = event.target.closest('[data-placement-seat]');
-    if (seatBtn) {
-        await runSeat(seatBtn);
-    }
+async function openClassDesk() {
+    closePlacementWizard();
+    const { openClassWizard } = await import('./classWizard.js');
+    const rerender = onPlacementRerender;
+    const backToPlacement = () => openPlacementWizard({ onRerender: rerender });
+    openClassWizard({ create: true, onRerender: rerender, onCreated: backToPlacement, onCancelled: backToPlacement });
 }
 
-function handleWizardChange(event) {
-    const reviewCheck = event.target.closest('[data-placement-review-student]');
-    if (!reviewCheck) return;
-    const studentId = reviewCheck.dataset.placementReviewStudent;
-    if (reviewCheck.checked) {
-        if (!wizardState.selectedStudentIds.includes(studentId)) {
-            wizardState.selectedStudentIds = [...wizardState.selectedStudentIds, studentId];
-        }
-    } else {
-        wizardState.selectedStudentIds = wizardState.selectedStudentIds.filter((id) => id !== studentId);
+function handleClick(event) {
+    if (wizard.seating) return;
+    const button = event.target.closest('button');
+    if (!button) {
+        if (event.target.id === WIZARD_ID && !wizard.selected.size) closePlacementWizard();
+        return;
     }
-    paintWizard();
-}
-
-function handleWizardInput(event) {
-    const search = event.target.closest('#placement-wizard-search');
-    if (!search) return;
-    wizardState.search = search.value;
-    paintWizard({ searchCaret: search.selectionStart });
-}
-
-function handleWizardKeydown(event) {
-    if (event.key !== 'Escape') return;
-    if (wizardState.step === STEPS.GATHER || wizardState.step === STEPS.DONE) {
-        closePlacementWizard();
-    }
+    const data = button.dataset;
+    if ('placementClose' in data) closePlacementWizard();
+    else if ('placementOpenClassDesk' in data) void openClassDesk();
+    // The same leaving window as Admin → Students & Classes, opened on top of placement.
+    else if (data.placementLeft) openLeaveDialog(data.placementLeft);
+    else if (data.placementGroupMode) {
+        Object.assign(wizard, { groupMode: data.placementGroupMode, selected: new Set(), open: new Set(), classChosen: false });
+        paintWizard();
+        document.querySelector(`#${WIZARD_ID} [data-placement-students]`)?.scrollTo(0, 0);
+    } else if (data.placementGroup) {
+        const group = visibleGroups().find((entry) => entry.key === data.placementGroup);
+        const ids = (group?.students || []).map((student) => student.id);
+        const on = !ids.every((id) => wizard.selected.has(id));
+        if (on) wizard.open.add(data.placementGroup);
+        select(ids, on);
+    } else if (data.placementUnfold) {
+        if (!wizard.open.delete(data.placementUnfold)) wizard.open.add(data.placementUnfold);
+        paintWizard();
+    } else if ('placementSelectAll' in data || 'placementSelectNone' in data) {
+        select(visibleGroups().flatMap((group) => group.students.map((student) => student.id)), 'placementSelectAll' in data);
+    } else if (data.placementToggleStudent) select([data.placementToggleStudent], !wizard.selected.has(data.placementToggleStudent));
+    else if (data.placementClass) {
+        Object.assign(wizard, { classId: data.placementClass, classChosen: true });
+        paintWizard();
+    } else if (data.placementSide) {
+        wizard.side = data.placementSide;
+        paintWizard();
+    } else if ('placementSeat' in data) void runSeat(button);
 }
 
 async function quietlyFinalizePlacement() {
@@ -776,42 +337,28 @@ async function quietlyFinalizePlacement() {
 }
 
 async function runSeat(button) {
-    const classId = wizardState.selectedClassId;
-    const studentIds = [...wizardState.selectedStudentIds];
-    if (!classId || !studentIds.length) {
-        showToast('Choose a class and at least one student.', 'info');
-        return;
-    }
+    const { classId } = wizard;
+    const studentIds = [...wizard.selected];
+    if (!classId || !studentIds.length || wizard.seating) return;
+    wizard.seating = true;
+    setBusyState(button, true, 'Seating...');
     try {
-        setBusyState(button, true, 'Seating...');
         const result = await allocateReturningStudents({ classId, studentIds });
         const placed = result?.placedCount || studentIds.length;
-        const placedSet = new Set(studentIds);
+        const seated = new Set(studentIds);
         state.setAllStudents((state.get('allStudents') || []).map((student) => (
-            placedSet.has(student.id)
-                ? { ...student, enrollmentStatus: 'active', classId }
-                : student
+            seated.has(student.id) ? { ...student, enrollmentStatus: 'active', classId } : student
         )));
-        showToast(placed === 1 ? '1 hero seated.' : `${placed} heroes seated.`, 'success');
+        showToast(`${placed} ${plural(placed, 'student', 'students')} seated in ${classById(classId)?.name || 'their class'}.`, 'success');
+        Object.assign(wizard, { selected: new Set(), open: new Set(), classId: null, classChosen: false, side: 'students', seating: false });
         onPlacementRerender?.();
-        pruneSelection();
-        if (!pendingStudents().length) {
-            wizardState.step = STEPS.DONE;
-            await quietlyFinalizePlacement();
-        } else {
-            wizardState.step = STEPS.GATHER;
-            wizardState.selectedStudentIds = [];
-            wizardState.reviewStudentIds = [];
-            wizardState.selectedClassId = null;
-            wizardState.selectedGroupKey = null;
-            wizardState.search = '';
-        }
         paintWizard();
+        if (!pendingStudents().length) await quietlyFinalizePlacement();
     } catch (error) {
         console.error('Allocation failed:', error);
         showToast(error?.message || 'Could not place those students.', 'error');
-    } finally {
-        setBusyState(button, false);
+        wizard.seating = false;
+        paintWizard();
     }
 }
 
@@ -821,31 +368,27 @@ export function openPlacementWizard({ onRerender } = {}) {
         showToast('Nobody is waiting for student placement.', 'info');
         return;
     }
-    resetWizardState();
+    wizard = fresh();
     const modal = ensureWizard();
+    modal.querySelector('#placement-wizard-body').innerHTML = '';
     paintWizard();
     document.body.classList.add('placement-wizard-open');
     openOfficeModal(modal);
+    requestAnimationFrame(() => modal.querySelector('#placement-wizard-search')?.focus({ preventScroll: true }));
 }
 
 export function closePlacementWizard() {
-    const modal = document.getElementById(WIZARD_ID);
-    closeOfficeModal(modal, { onClosed: releaseOfficeScrollLock });
-}
-
-export function refreshPlacementWizardIfOpen() {
-    const modal = document.getElementById(WIZARD_ID);
-    if (!modal || modal.classList.contains('hidden')) return;
-    pruneSelection();
-    if (!pendingStudents().length) {
-        wizardState.step = STEPS.DONE;
-    } else if (wizardState.step === STEPS.DONE) {
-        wizardState.step = STEPS.GATHER;
-    }
-    paintWizard();
+    if (wizard.seating) return;
+    closeOfficeModal(document.getElementById(WIZARD_ID), { onClosed: releaseOfficeScrollLock });
 }
 
 export function isPlacementWizardOpen() {
     const modal = document.getElementById(WIZARD_ID);
     return Boolean(modal && !modal.classList.contains('hidden'));
+}
+
+export function refreshPlacementWizardIfOpen() {
+    if (!isPlacementWizardOpen()) return;
+    pruneSelection();
+    paintWizard();
 }

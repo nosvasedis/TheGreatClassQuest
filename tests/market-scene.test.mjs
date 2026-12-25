@@ -47,7 +47,8 @@ test("a treasure's picture spreads its own edges over the niche, and its address
     const view = read('../ui/core/marketView.mjs');
     const body = view.match(/export function wareSceneMarkup\(src\) \{[\s\S]*?\n\}/)[0].replace('export ', '');
     const escape = view.match(/export function escapeShopHtml\(value\) \{[\s\S]*?\n\}/)[0].replace('export ', '');
-    const wareSceneMarkup = new Function(`${escape}\n${body}\nreturn wareSceneMarkup;`)();
+    const { cssPicture } = await import('../ui/core/pictureScene.mjs');
+    const wareSceneMarkup = new Function('cssPicture', `${escape}\n${body}\nreturn wareSceneMarkup;`)(cssPicture);
     const url = 'https://x.test/o/shop_items%2Fa.png?alt=media&token=1';
     const html = wareSceneMarkup(url);
     assert.ok(html.includes(`--pic:url('${url.replace('&', '&amp;')}')`));

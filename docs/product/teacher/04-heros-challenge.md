@@ -41,6 +41,7 @@ Every hero’s satchel for the chosen class. The hero list on the left shows eac
 - **Hero Seals:** the seals this hero has pressed, newest first, with **Seal Book** to open the full book in their Scholar's Folio.
 - **Relics:** unused Legendary Artifacts, with copies stacked (×2). **Use** asks to confirm, then uses up one copy and applies the effect (see Mystic Market).
 - **Treasures:** kept for good, newest first: seasonal and Festival pieces, quiz prizes and Star-Embers from kept Ember Oaths. Each tile shows where it came from and when; tap one to look closer.
+- **A closer look:** tap any item, here or on the Hero Stage, and it flies up onto its own stage: the background of its picture spreads out and becomes the room it stands in. The paper beside it says what it is, whose it is, where it came from and how far its charm set is. For a relic it also says whether it can be used now, and if not, what it is waiting for (a running Bounty timer, a guild, next month). The gold **Use it** button appears only when it can work. The arrows, ← → or a swipe go through the rest of the satchel; Esc closes.
 
 On a phone the hero list becomes a strip across the top.
 

@@ -12,6 +12,7 @@ import { openPlacementWizard, refreshPlacementWizardIfOpen } from './placementWi
 import { openClassWizard, refreshClassWizardIfOpen } from './classWizard.js';
 import { openStudentWizard, refreshStudentWizardIfOpen } from './studentWizard.js';
 import { renderRegistryRollCall } from './secretary/registry.js';
+import { glyph, officeObject, pageHead, windowShell } from './secretary/parts.js';
 import { openOfficeModal, closeOfficeModal } from './secretary/officeModal.js';
 import {
     buildRolloverConfirmationText,
@@ -29,7 +30,7 @@ import {
 } from '../utils/schoolYear.js';
 
 function escapeHtml(value) {
-    return String(value || '')
+    return String(value ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -51,16 +52,6 @@ function renderYearSetupLaunchers() {
     return renderRegistryRollCall();
 }
 
-function friendlyYearStatus(value) {
-    const status = String(value || '').trim().toLowerCase();
-    if (['completed', 'complete', 'closed'].includes(status)) return 'Finished';
-    if (['running', 'processing', 'in_progress'].includes(status)) return 'In progress';
-    if (status === 'september_setup') return 'Between years';
-    if (status === 'preparing') return 'Getting ready';
-    if (status === 'active') return 'Open';
-    return 'Ready';
-}
-
 function friendlyCountLabel(value) {
     return String(value || '')
         .replace(/([a-z])([A-Z])/g, '$1 $2')
@@ -74,10 +65,8 @@ function setBusyState(button, isBusy, busyLabel) {
         button.dataset.idleHtml = button.innerHTML;
     }
     button.disabled = isBusy;
-    button.classList.toggle('opacity-70', isBusy);
-    button.classList.toggle('cursor-wait', isBusy);
     button.innerHTML = isBusy
-        ? `<i class="fas fa-spinner fa-spin mr-2"></i>${escapeHtml(busyLabel)}`
+        ? `<i class="fas fa-spinner fa-spin" aria-hidden="true"></i>${escapeHtml(busyLabel)}`
         : button.dataset.idleHtml;
 }
 
@@ -97,35 +86,24 @@ function renderPreviewResult(result) {
     const warnings = result.warnings || [];
     const blockers = result.blockers || [];
     const checklist = result.checklist || [];
+    const notes = (items, tone) => items.map((item) => `
+        <li class="so-ready__note so-ready__note--${tone}">${glyph('alert')}<span><strong>${escapeHtml(item.label)}</strong>${escapeHtml(item.message || '')}</span></li>`).join('');
     return `
-        <div class="school-year-preview-result">
-            <div class="school-year-preview-header ${result.safeToClose ? 'school-year-preview-header--ready' : 'school-year-preview-header--warning'}">
-                <strong>${result.safeToClose ? 'Ready to finish' : 'A few things need attention'}</strong>
-                <span>${escapeHtml(result.closingYearKey || '')} → ${escapeHtml(result.nextYearKey || '')}</span>
-            </div>
-            ${result.counts ? `
-                <div class="school-year-job-counts mt-3">
-                    ${Object.entries(result.counts).map(([key, value]) => `<span>${escapeHtml(friendlyCountLabel(key))}: ${Number(value || 0)}</span>`).join('')}
-                </div>
-            ` : ''}
-            ${checklist.length ? `
-                <div class="school-year-checklist mt-3">
-                    ${checklist.map((item) => `
-                        <div class="school-year-check-item">${escapeHtml(item.label)} — ${escapeHtml(item.status || '')}</div>
-                    `).join('')}
-                </div>
-            ` : ''}
-            ${blockers.length ? `
-                <div class="school-year-alert school-year-alert--danger mt-3">
-                    ${blockers.map((item) => `<p><strong>${escapeHtml(item.label)}</strong><br>${escapeHtml(item.message || '')}</p>`).join('')}
-                </div>
-            ` : ''}
-            ${warnings.length ? `
-                <div class="school-year-alert school-year-alert--warning mt-3">
-                    ${warnings.map((item) => `<p><strong>${escapeHtml(item.label)}</strong><br>${escapeHtml(item.message || '')}</p>`).join('')}
-                </div>
-            ` : ''}
+        <div class="so-ready__verdict${result.safeToClose ? ' is-ready' : ''}">
+            ${officeObject(result.safeToClose ? 'tick' : 'hourglass')}
+            <span><strong>${result.safeToClose ? 'Ready to finish' : 'A few things need attention'}</strong>
+            <small>${escapeHtml(formatSchoolYearLabel(result.closingYearKey))} ${glyph('arrow')} ${escapeHtml(formatSchoolYearLabel(result.nextYearKey))}</small></span>
         </div>
+        ${blockers.length || warnings.length ? `<ul class="so-ready__notes">${notes(blockers, 'stop')}${notes(warnings, 'look')}</ul>` : ''}
+        ${checklist.length ? `
+            <ul class="so-ready__list">
+                ${checklist.map((item) => `<li>${glyph('check')}<span>${escapeHtml(item.label)}</span><small>${escapeHtml(friendlyCountLabel(item.status))}</small></li>`).join('')}
+            </ul>` : ''}
+        ${result.counts ? `
+            <h4 class="so-h3">What will be put away</h4>
+            <div class="so-ready__counts">
+                ${Object.entries(result.counts).map(([key, value]) => `<span><strong>${Number(value || 0)}</strong>${escapeHtml(friendlyCountLabel(key))}</span>`).join('')}
+            </div>` : ''}
     `;
 }
 
@@ -134,23 +112,13 @@ function ensurePreviewModal() {
     if (modal) return modal;
     modal = document.createElement('div');
     modal.id = 'school-year-preview-modal';
-    modal.className = 'office-dialog hidden';
+    modal.className = 'office-dialog so-veil hidden';
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-labelledby', 'school-year-preview-title');
-    modal.innerHTML = `
-        <div class="school-year-preview-modal-panel office-dialog__panel office-folder" data-office-panel>
-            <span class="office-folder__tab">School year</span>
-            <button type="button" id="school-year-preview-modal-close" class="office-close" aria-label="Close preview">
-                <i class="fas fa-times" aria-hidden="true"></i>
-            </button>
-            <header class="office-dialog__header">
-                <p class="office-kicker">Before you finish the year</p>
-                <h3 class="office-dialog__title" id="school-year-preview-title">Readiness check</h3>
-            </header>
-            <div id="school-year-preview-modal-content" class="office-dialog__body custom-scrollbar"></div>
-        </div>
-    `;
+    modal.innerHTML = windowShell({ id: 'school-year-preview', closeAttr: 'id="school-year-preview-modal-close"', object: 'tick' });
+    modal.querySelector('#school-year-preview-title').textContent = 'Readiness check';
+    modal.querySelector('#school-year-preview-subtitle').textContent = 'What finishing the year will do. Nothing changes yet.';
     document.body.appendChild(modal);
     modal.addEventListener('click', (event) => {
         if (event.target === modal || event.target.closest('#school-year-preview-modal-close')) {
@@ -165,286 +133,172 @@ function ensurePreviewModal() {
 
 function showPreviewModal(contentHtml) {
     const modal = ensurePreviewModal();
-    const content = document.getElementById('school-year-preview-modal-content');
+    const content = document.getElementById('school-year-preview-body');
     if (content) content.innerHTML = contentHtml;
     if (modal.classList.contains('hidden')) openOfficeModal(modal);
 }
 
+// ── The year as one road: opening day, today, last day ─────────────────────
+
 // A tear-off calendar leaf: the saved day and month, or a blank page when nothing is set.
-function renderCalendarLeaf(pickerValue, isSaved, tone) {
+function renderCalendarLeaf(pickerValue, isSaved) {
     const match = isSaved ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(pickerValue || '')) : null;
     const date = match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : null;
-    const month = date ? date.toLocaleDateString('en-GB', { month: 'short' }) : 'Date';
-    const day = date ? String(date.getDate()) : '?';
     return `
-        <span class="office-leaf office-leaf--${tone}${date ? '' : ' is-blank'}" aria-hidden="true">
-            <span class="office-leaf__rings"><i></i><i></i></span>
-            <span class="office-leaf__month">${escapeHtml(month)}</span>
-            <span class="office-leaf__day font-title">${escapeHtml(day)}</span>
-        </span>
-    `;
+        <span class="so-leaf${date ? '' : ' is-blank'}" aria-hidden="true">
+            <b>${escapeHtml(date ? date.toLocaleDateString('en-GB', { month: 'short' }) : 'Date')}</b>
+            <strong>${date ? date.getDate() : '?'}</strong>
+        </span>`;
 }
 
-function renderDateCard({ tone, kicker, title, lead, savedLabel, pickerValue, fieldLabel, controls }) {
-    const isSaved = savedLabel && savedLabel !== 'Not set yet';
+function renderDateCard({ title, lead, savedLabel, pickerValue, fieldLabel, inputId, buttonId }) {
+    const isSaved = Boolean(savedLabel && savedLabel !== 'Not set yet');
     return `
-        <section class="secretary-card office-date-card office-date-card--${tone}">
-            <div class="office-date-card__top">
-                ${renderCalendarLeaf(pickerValue, isSaved, tone)}
-                <div class="office-date-card__copy">
-                    <p class="secretary-card__eyebrow">${escapeHtml(kicker)}</p>
-                    <h3 class="secretary-card__title">${escapeHtml(title)}</h3>
-                    <p class="office-date-card__saved${isSaved ? ' is-set' : ''}">
-                        <i class="fas ${isSaved ? 'fa-circle-check' : 'fa-circle-question'}" aria-hidden="true"></i>
-                        ${isSaved ? `Saved: ${escapeHtml(savedLabel)}` : 'Not set yet'}
-                    </p>
-                </div>
+        <section class="so-yearday">
+            ${renderCalendarLeaf(pickerValue, isSaved)}
+            <div class="so-yearday__copy">
+                <h3>${escapeHtml(title)}</h3>
+                <p class="so-yearday__saved${isSaved ? ' is-set' : ''}">${isSaved ? `${glyph('check')}Saved: ${escapeHtml(savedLabel)}` : 'Not set yet'}</p>
             </div>
-            <p class="office-date-card__lead">${lead}</p>
-            <label class="secretary-field office-date-card__field">
-                <span>${escapeHtml(fieldLabel)}</span>
-                <span class="office-inline-field">${controls}</span>
+            <label class="so-field"><span>${escapeHtml(fieldLabel)}</span>
+                <span class="so-inline">
+                    <input type="date" id="${inputId}" class="so-input" value="${escapeHtml(pickerValue)}">
+                    <button type="button" id="${buttonId}" class="so-btn so-btn--blue">Save</button>
+                </span>
             </label>
-        </section>
-    `;
+            <p class="so-hint">${lead}</p>
+        </section>`;
 }
 
-function renderOpeningDayCard({ openingDayPickerValue, openingDaySavedLabel, openingDayExample }) {
-    return renderDateCard({
-        tone: 'sky',
-        kicker: 'School calendar',
-        title: 'Opening day',
-        lead: `The first day of lessons. Days before it never count as class days on the attendance register or the Quest Calendar (for example ${escapeHtml(openingDayExample)}).`,
-        savedLabel: openingDaySavedLabel,
-        pickerValue: openingDayPickerValue,
-        fieldLabel: 'First day of lessons',
-        controls: `
-            <input type="date" id="school-year-opening-day-input" value="${escapeHtml(openingDayPickerValue)}">
-            <button type="button" id="school-year-save-opening-day-btn" class="secretary-shell__primary-btn">
-                <i class="fas fa-calendar-plus mr-2"></i>Save
-            </button>`
+const renderOpeningDayCard = ({ openingDayPickerValue, openingDaySavedLabel, openingDayExample }) => renderDateCard({
+    title: 'Opening day',
+    lead: `Days before it never count as class days (for example ${escapeHtml(openingDayExample)}).`,
+    savedLabel: openingDaySavedLabel,
+    pickerValue: openingDayPickerValue,
+    fieldLabel: 'First day of lessons',
+    inputId: 'school-year-opening-day-input',
+    buttonId: 'school-year-save-opening-day-btn'
+});
+
+const renderCloseDateCard = ({ closeDatePickerValue, closeDateSavedLabel, closeDateExample }) => renderDateCard({
+    title: 'Last day of the school year',
+    lead: `From this day on you can finish the year (for example ${escapeHtml(closeDateExample)}).`,
+    savedLabel: closeDateSavedLabel,
+    pickerValue: closeDatePickerValue,
+    fieldLabel: 'Last school day',
+    inputId: 'school-year-close-date-input',
+    buttonId: 'school-year-save-close-date-btn'
+});
+
+/** How far the year has come, 0 to 100, or null while one of its two ends is missing. */
+function yearProgress({ openingDaySavedLabel, openingDayPickerValue, closeDateSavedLabel, closeDatePickerValue }) {
+    if (openingDaySavedLabel === 'Not set yet' || !closeDateSavedLabel || closeDateSavedLabel === 'Not set yet') return null;
+    const start = Date.parse(openingDayPickerValue);
+    const end = Date.parse(closeDatePickerValue);
+    if (!(end > start)) return null;
+    return Math.round(Math.min(1, Math.max(0, (Date.now() - start) / (end - start))) * 100);
+}
+
+function renderYearRoad(dates, { withLastDay = true } = {}) {
+    const done = withLastDay ? yearProgress(dates) : null;
+    return `
+        <section class="so-sheet so-year">
+            ${done == null ? '' : `
+                <div class="so-road" role="img" aria-label="${done}% of the school year has passed">
+                    <span class="so-road__done" style="transform:scaleX(${done / 100})"></span>
+                    <span class="so-road__now" style="left:${Math.min(97, Math.max(3, done))}%">${officeObject('lantern')}<b>${done >= 100 ? 'Finished' : done <= 0 ? 'Not yet' : 'Today'}</b></span>
+                </div>`}
+            <div class="so-year__days">
+                ${renderOpeningDayCard(dates)}
+                ${withLastDay ? renderCloseDateCard(dates) : ''}
+            </div>
+        </section>`;
+}
+
+function renderYearHead({ object, activeYearKey, statusLabel, tone, lead }) {
+    return pageHead({
+        object,
+        title: `School Year ${escapeHtml(formatSchoolYearLabel(activeYearKey))} <span class="so-stamp so-stamp--${tone}" role="status">${escapeHtml(statusLabel)}</span>`,
+        line: lead
     });
 }
 
-function renderCloseDateCard({ closeDatePickerValue, closeDateSavedLabel, closeDateExample }) {
-    return renderDateCard({
-        tone: 'amber',
-        kicker: 'School calendar',
-        title: 'Last day of the school year',
-        lead: `Optional for now. When you are ready, this date unlocks finishing the year (for example ${escapeHtml(closeDateExample)}).`,
-        savedLabel: closeDateSavedLabel,
-        pickerValue: closeDatePickerValue,
-        fieldLabel: 'Last school day',
-        controls: `
-            <input type="date" id="school-year-close-date-input" value="${escapeHtml(closeDatePickerValue)}">
-            <button type="button" id="school-year-save-close-date-btn" class="secretary-shell__primary-btn">
-                <i class="fas fa-calendar-check mr-2"></i>Save
-            </button>`
-    });
-}
-
-function renderDateCards(cards) {
-    return `<div class="office-year-dates">${cards.join('')}</div>`;
-}
-
-// The year's cover: its name on a wall calendar, a status stamp and a few facts.
-function renderYearHero({ mood, statusLabel, activeYearKey, lead, facts }) {
+function renderPreparingMode(dates) {
     return `
-        <section class="school-year-hero secretary-card office-year-hero office-year-hero--${mood}">
-            <div class="office-year-hero__calendar" aria-hidden="true">
-                <span class="office-year-hero__rings"><i></i><i></i><i></i></span>
-                <span class="office-year-hero__label">School year</span>
-                <span class="office-year-hero__years font-title">${escapeHtml(formatSchoolYearLabel(activeYearKey)).replace(' / ', '<small>/</small>')}</span>
+        ${renderYearHead({
+            object: 'calendar',
+            activeYearKey: dates.activeYearKey,
+            statusLabel: 'Not started yet',
+            tone: 'sky',
+            lead: `Open this year’s classes for each teacher. Finishing the year appears here once a class has lesson days, or on ${escapeHtml(dates.startsAtLabel)}.`
+        })}
+        ${renderYearSetupLaunchers()}
+        ${renderYearRoad(dates)}
+    `;
+}
+
+function renderBetweenYearsMode(dates) {
+    const { activeYearKey, lastClosedYearKey, startsAtLabel } = dates;
+    const yearLabel = escapeHtml(formatSchoolYearLabel(activeYearKey));
+    const previousLabel = lastClosedYearKey ? formatSchoolYearLabel(lastClosedYearKey) : 'The previous year';
+    return `
+        ${renderYearHead({
+            object: 'weather',
+            activeYearKey,
+            statusLabel: 'Between years',
+            tone: 'amber',
+            lead: `${escapeHtml(previousLabel)} is finished. Teachers see the summer break until ${yearLabel} opens.`
+        })}
+        <section class="so-sheet so-open">
+            ${officeObject('door')}
+            <div>
+                <h3>Open the school year</h3>
+                <p>Opens on ${escapeHtml(startsAtLabel)}, or now with this button. Summer messages end; returning students can still be seated afterwards.</p>
             </div>
-            <div class="office-year-hero__copy">
-                <p class="secretary-card__eyebrow">Your school year</p>
-                <h2 class="secretary-card__title">${escapeHtml(formatSchoolYearLabel(activeYearKey))}</h2>
-                <p class="school-year-status-pill office-year-hero__stamp office-year-hero__stamp--${mood}" role="status">${escapeHtml(statusLabel)}</p>
-                <p class="office-year-hero__lead">${lead}</p>
-                <ul class="office-year-hero__facts">
-                    ${facts.map((fact) => `
-                        <li class="office-year-fact office-year-fact--${fact.tone}">
-                            <span class="office-year-fact__icon" aria-hidden="true"><i class="fas ${fact.icon}"></i></span>
-                            <span class="office-year-fact__copy">
-                                <small>${escapeHtml(fact.label)}</small>
-                                <strong>${escapeHtml(fact.value)}</strong>
-                                ${fact.note ? `<em>${escapeHtml(fact.note)}</em>` : ''}
-                            </span>
-                        </li>
-                    `).join('')}
-                </ul>
-            </div>
+            <button type="button" id="school-year-open-btn" class="so-btn so-btn--gold">Open school year</button>
         </section>
+        ${renderYearSetupLaunchers()}
+        ${renderYearRoad(dates, { withLastDay: false })}
     `;
 }
 
-function renderPreparingMode({
-    schoolYearState,
-    activeYearKey,
-    startsAtLabel,
-    openingDayPickerValue,
-    openingDaySavedLabel,
-    openingDayExample,
-    closeDatePickerValue,
-    closeDateSavedLabel,
-    closeDateExample,
-    pendingStudents
-}) {
+function renderFinish({ schoolYearState, closeReady, closeDateSavedLabel, confirmationText }) {
+    const step = (number, done, body) => `<li class="so-finish__step${done ? ' is-done' : ''}"><span class="so-finish__num" aria-hidden="true">${done ? glyph('check') : number}</span>${body}</li>`;
     return `
-        <div class="school-year-command school-year-command--preparing">
-            ${renderYearHero({
-                mood: 'calm',
-                statusLabel: 'Not started yet',
-                activeYearKey,
-                lead: `Create this year’s classes for each teacher. End-of-year tools stay hidden until a class has lesson days, or until ${escapeHtml(startsAtLabel)}.`,
-                facts: [
-                    { tone: 'sky', icon: 'fa-calendar', label: 'Year', value: activeYearKey || '—', note: friendlyYearStatus(schoolYearState.rolloverStatus) },
-                    { tone: 'amber', icon: 'fa-flag', label: 'Starts', value: startsAtLabel, note: 'Or when schedules appear' }
-                ]
-            })}
-
-            ${renderYearSetupLaunchers()}
-
-            ${renderDateCards([
-                renderOpeningDayCard({ openingDayPickerValue, openingDaySavedLabel, openingDayExample }),
-                renderCloseDateCard({ closeDatePickerValue, closeDateSavedLabel, closeDateExample })
-            ])}
-        </div>
-    `;
-}
-
-function renderBetweenYearsMode({
-    schoolYearState,
-    activeYearKey,
-    startsAtLabel,
-    openingDayPickerValue,
-    openingDaySavedLabel,
-    openingDayExample,
-    lastClosedYearKey,
-    pendingStudents
-}) {
-    const previousLabel = lastClosedYearKey
-        ? formatSchoolYearLabel(lastClosedYearKey)
-        : 'the previous year';
-    return `
-        <div class="school-year-command school-year-command--between">
-            ${renderYearHero({
-                mood: 'summer',
-                statusLabel: 'Between years',
-                activeYearKey,
-                lead: `${escapeHtml(previousLabel)} is sealed. Teachers see the summer break until you open ${escapeHtml(formatSchoolYearLabel(activeYearKey))}. You can still seat returning students anytime.`,
-                facts: [
-                    { tone: 'sky', icon: 'fa-calendar', label: 'Next year', value: activeYearKey || '—', note: friendlyYearStatus(schoolYearState.rolloverStatus) },
-                    { tone: 'amber', icon: 'fa-sun', label: 'Opens', value: startsAtLabel, note: 'Or open it now below' },
-                    { tone: 'emerald', icon: 'fa-chair', label: 'Waiting for a class', value: String(pendingStudents.length), note: 'Returning students' }
-                ]
-            })}
-
-            ${renderYearSetupLaunchers()}
-
-            ${renderDateCards([renderOpeningDayCard({ openingDayPickerValue, openingDaySavedLabel, openingDayExample })])}
-
-            <section class="secretary-card school-year-open-section">
-                <div class="secretary-card__header">
-                    <div>
-                        <p class="secretary-card__eyebrow">New year</p>
-                        <h3 class="secretary-card__title">Open the school year</h3>
-                    </div>
-                    <div class="secretary-card__badge">Ready</div>
+        <section class="so-finish${closeReady ? ' is-ready' : ''}" aria-label="Finish the school year">
+            <header class="so-finish__head">
+                ${officeObject(closeReady ? 'seal' : 'lock')}
+                <div>
+                    <h3>Finish the school year <span class="so-stamp so-stamp--${closeReady ? 'mint' : 'slate'}">${closeReady ? 'Available' : 'Locked'}</span></h3>
+                    <p>Once a year, and it cannot be undone. It stores the finished year with its Gold and Fortune Ledger, keeps the guild houses, sets stars, Gold, Golden Legend and Prodigy counts back to the start, and sends returning students to wait for their next class.</p>
                 </div>
-                <p class="text-sm text-slate-600 leading-relaxed mb-4">
-                    Opens ${escapeHtml(formatSchoolYearLabel(activeYearKey))} for teachers. Summer messaging ends;
-                    student placement stays available until everyone is seated.
-                </p>
-                <button type="button" id="school-year-open-btn" class="secretary-shell__primary-btn">
-                    <i class="fas fa-sun mr-2"></i>Open school year
-                </button>
-            </section>
-
-        </div>
-    `;
+            </header>
+            <ol class="so-finish__steps">
+                ${step(1, Boolean(schoolYearState.closeDate), `<div><strong>Set the last school day</strong><small>${schoolYearState.closeDate ? `Saved: ${escapeHtml(closeDateSavedLabel)}` : 'Use the date card above.'}</small></div>`)}
+                ${step(2, false, `<div><strong>Check that everything is ready</strong><small>See what will happen before you start.</small>
+                    <button type="button" id="school-year-preview-btn" class="so-btn so-btn--quiet">Check readiness</button></div>`)}
+                ${step(3, false, `<div><strong>Type the words and finish</strong>
+                    <label class="so-field"><span>Type exactly: <b>${escapeHtml(confirmationText)}</b></span>
+                        <input type="text" id="school-year-close-confirmation" class="so-input" autocomplete="off" placeholder="${escapeHtml(confirmationText)}" ${closeReady ? '' : 'disabled'}>
+                    </label>
+                    <button type="button" id="school-year-close-btn" class="so-btn so-btn--red" ${closeReady ? '' : 'disabled'}>${closeReady ? 'Finish school year' : (schoolYearState.closeDate ? `Available on ${escapeHtml(closeDateSavedLabel)}` : 'Set the last school day first')}</button></div>`)}
+            </ol>
+        </section>`;
 }
 
-function renderUnderwayMode({
-    schoolYearState,
-    activeYearKey,
-    scheduledCount,
-    closeReady,
-    openingDayPickerValue,
-    openingDaySavedLabel,
-    openingDayExample,
-    closeDatePickerValue,
-    closeDateSavedLabel,
-    closeDateExample,
-    confirmationText,
-    pendingStudents
-}) {
+function renderUnderwayMode(dates) {
+    const { activeYearKey, scheduledCount } = dates;
     return `
-        <div class="school-year-command school-year-command--underway">
-            ${renderYearHero({
-                mood: 'live',
-                statusLabel: 'In progress',
-                activeYearKey,
-                lead: 'Classes are under way. Set the last school day, check readiness when you need to, then finish the year when that day arrives.',
-                facts: [
-                    { tone: 'sky', icon: 'fa-calendar', label: 'Year', value: activeYearKey || '—', note: friendlyYearStatus(schoolYearState.rolloverStatus) },
-                    { tone: 'emerald', icon: 'fa-chalkboard', label: 'Classes with lesson days', value: String(scheduledCount) },
-                    { tone: closeReady ? 'emerald' : 'amber', icon: closeReady ? 'fa-lock-open' : 'fa-lock', label: 'Finish year', value: closeReady ? 'Available' : 'Not yet', note: closeDateSavedLabel === 'Not set yet' ? 'Last day not set' : `From ${closeDateSavedLabel}` }
-                ]
-            })}
-
-            ${renderYearSetupLaunchers()}
-
-            ${renderDateCards([
-                renderOpeningDayCard({ openingDayPickerValue, openingDaySavedLabel, openingDayExample }),
-                renderCloseDateCard({ closeDatePickerValue, closeDateSavedLabel, closeDateExample })
-            ])}
-
-            <section class="secretary-card school-year-end-section office-finish${closeReady ? ' is-ready' : ''}">
-                <div class="secretary-card__header">
-                    <div>
-                        <p class="secretary-card__eyebrow">End of year</p>
-                        <h3 class="secretary-card__title">Finish the school year</h3>
-                    </div>
-                    <div class="secretary-card__badge office-finish__badge"><i class="fas ${closeReady ? 'fa-lock-open' : 'fa-lock'}" aria-hidden="true"></i> ${closeReady ? 'Available' : 'Locked'}</div>
-                </div>
-                <p class="office-finish__lead">
-                    This stores the finished year, archives last year's Gold, keeps guild houses, keeps that year's Fortune Ledger with the closed year, resets live progress (stars, Gold, Golden Legend, and this year's Prodigy counts), and moves returning students into placement.
-                </p>
-                <ol class="office-finish__steps">
-                    <li class="office-finish__step${schoolYearState.closeDate ? ' is-done' : ''}">
-                        <span class="office-finish__num" aria-hidden="true">${schoolYearState.closeDate ? '<i class="fas fa-check"></i>' : '1'}</span>
-                        <div>
-                            <strong>Set the last school day</strong>
-                            <small>${schoolYearState.closeDate ? `Saved: ${escapeHtml(closeDateSavedLabel)}` : 'Use the calendar card above.'}</small>
-                        </div>
-                    </li>
-                    <li class="office-finish__step">
-                        <span class="office-finish__num" aria-hidden="true">2</span>
-                        <div>
-                            <strong>Check that everything is ready</strong>
-                            <small>See what finishing the year will do before you start.</small>
-                            <button type="button" id="school-year-preview-btn" class="secretary-shell__secondary-btn">
-                                <i class="fas fa-list-check mr-2"></i>Check readiness
-                            </button>
-                        </div>
-                    </li>
-                    <li class="office-finish__step">
-                        <span class="office-finish__num" aria-hidden="true">3</span>
-                        <div>
-                            <strong>Type the confirmation and finish</strong>
-                            <label class="secretary-field">
-                                <span>Type exactly: ${escapeHtml(confirmationText)}</span>
-                                <input type="text" id="school-year-close-confirmation" placeholder="${escapeHtml(confirmationText)}" ${closeReady ? '' : 'disabled'}>
-                            </label>
-                            <button type="button" id="school-year-close-btn" class="secretary-shell__primary-btn school-year-danger-btn" ${closeReady ? '' : 'disabled'}>
-                                <i class="fas fa-lock mr-2"></i>${closeReady ? 'Finish school year' : (schoolYearState.closeDate ? `Available on ${escapeHtml(closeDateSavedLabel)}` : 'Set the last school day first')}
-                            </button>
-                        </div>
-                    </li>
-                </ol>
-            </section>
-        </div>
+        ${renderYearHead({
+            object: 'calendar',
+            activeYearKey,
+            statusLabel: 'In progress',
+            tone: 'mint',
+            lead: `Lessons are under way in ${scheduledCount} ${scheduledCount === 1 ? 'class' : 'classes'}.`
+        })}
+        ${renderYearRoad(dates)}
+        ${renderYearSetupLaunchers()}
+        ${renderFinish(dates)}
     `;
 }
 
@@ -453,10 +307,6 @@ export function renderSchoolYearSection() {
     const activeYearKey = schoolYearState.activeYearKey;
     const closeReady = isCloseDateReached(schoolYearState.closeDate);
     const classes = state.get('allSchoolClasses') || [];
-    const students = state.get('allStudents') || [];
-    const pendingStudents = students
-        .filter((student) => student.enrollmentStatus === 'pendingPlacement')
-        .sort((a, b) => a.name.localeCompare(b.name));
     const activeClasses = classes
         .filter((classData) => classData.status !== 'archived')
         .sort((a, b) => a.name.localeCompare(b.name));
@@ -489,8 +339,7 @@ export function renderSchoolYearSection() {
             openingDayPickerValue,
             openingDaySavedLabel,
             openingDayExample,
-            lastClosedYearKey: schoolYearState.lastClosedYearKey || null,
-            pendingStudents
+            lastClosedYearKey: schoolYearState.lastClosedYearKey || null
         });
     }
 
@@ -504,8 +353,7 @@ export function renderSchoolYearSection() {
             openingDayExample,
             closeDatePickerValue,
             closeDateSavedLabel,
-            closeDateExample,
-            pendingStudents
+            closeDateExample
         });
     }
 
@@ -520,8 +368,7 @@ export function renderSchoolYearSection() {
         closeDatePickerValue,
         closeDateSavedLabel,
         closeDateExample,
-        confirmationText,
-        pendingStudents
+        confirmationText
     });
 }
 
@@ -591,12 +438,7 @@ async function runSchoolYearPreview(button) {
     const { schoolYearState } = getSchoolYearSummary();
     try {
         setBusyState(button, true, 'Checking...');
-        const loadingHtml = `
-            <div class="school-year-alert school-year-alert--warning">
-                <i class="fas fa-spinner fa-spin mr-2"></i> Checking ${escapeHtml(formatSchoolYearLabel(schoolYearState.activeYearKey))}...
-            </div>
-        `;
-        showPreviewModal(loadingHtml);
+        showPreviewModal(`<div class="so-ready__busy" role="status">${officeObject('hourglass')}<strong>Checking ${escapeHtml(formatSchoolYearLabel(schoolYearState.activeYearKey))}…</strong></div>`);
         const result = await previewYearRollover({
             closingYearKey: schoolYearState.activeYearKey,
             nextYearKey: schoolYearState.nextYearKey
@@ -606,8 +448,7 @@ async function runSchoolYearPreview(button) {
         showToast(result?.safeToClose ? 'Everything is ready to finish the year.' : 'The check found a few things to review.', result?.safeToClose ? 'success' : 'info');
     } catch (error) {
         console.error('Year close preview failed:', error);
-        const errorHtml = `<div class="school-year-alert school-year-alert--danger">${escapeHtml(error?.message || 'Could not run preview.')}</div>`;
-        showPreviewModal(errorHtml);
+        showPreviewModal(`<div class="so-ready__busy so-ready__busy--bad" role="alert">${officeObject('question')}<strong>The check did not work</strong><p>${escapeHtml(error?.message || 'Could not run preview.')}</p></div>`);
         showToast(error?.message || 'Could not run year-close preview.', 'error');
     } finally {
         setBusyState(button, false);

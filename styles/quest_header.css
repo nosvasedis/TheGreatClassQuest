@@ -169,7 +169,11 @@
 .qh__tassel--r { animation-delay: 480ms, 1.98s; animation-duration: 1.5s, 8.4s; }
 .qh__fresh, .qh__league img, .qh .league-bar__pick-name { animation: qh-arrive 420ms var(--gcq-ease-out) both; }
 /* The tab opens behind its coloured cloud: nothing is let down until the cloud parts. */
-#app-screen[data-tab-cloud="closing"] .qh > * { animation-play-state: paused; }
+/* Award Stars starts folding only after the cloud has gone. Keep the header's
+   space, but wait for the fold and the gold cord, even on a quick hop via Home. */
+#app-screen:is(.award-sky-active, .gcq-trim-return) .qh { visibility: hidden; }
+#app-screen[data-tab-cloud="closing"] .qh > *,
+#app-screen:is(.award-sky-active, .gcq-trim-return) .qh > * { animation-play-state: paused; }
 
 @keyframes qh-fall { from { transform: translateY(-104%); } }
 @keyframes qh-rise { from { opacity: 0; transform: translateY(-0.7rem); } }

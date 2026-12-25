@@ -57,7 +57,7 @@ export const GUIDE_CHAPTERS = {
                 {
                     id: 'teacher-boon', icon: 'fa-gift', name: 'Teacher Boon', tier: 'starter',
                     where: 'Rose-gold seal above the clouds, last 7 days of the month', go: 'tab:award-stars-tab',
-                    text: `In the last week of the month a gift seal appears on Award Stars. Pick one hero, pick a reason (Leadership, Perseverance, Kindness, Bravery, Helping Others, Remarkable Growth, or your own words) and bestow 2 stars. Once per class per month. It shows as a ribbon in the Ceremony of the Month.`,
+                    text: `In the last week of the month a gift seal appears on Award Stars. Pick one hero, pick a reason (Leadership, Perseverance, Kindness, Bravery, Helping Others, Remarkable Growth, your own words, or both), and 2 stars come down to them. Once per class per month. It shows as a ribbon in the Ceremony of the Month.`,
                     why: 'Names the character the four gems cannot quite capture.',
                     keys: 'month end gift seal ribbon 2 stars'
                 },

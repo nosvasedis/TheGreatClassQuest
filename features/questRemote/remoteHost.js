@@ -31,6 +31,8 @@ import {
     CLASS_GENERAL, CLASS_FOLLOW
 } from './remoteCore.mjs';
 import { bindingHtml, timerHtml, curtainHtml, starRibbonHtml, charmBurstHtml, beaconHtml, spotlightHtml } from './remoteStageView.mjs';
+import { dressLand } from './remoteLand.js';
+import { landHtml } from './remoteLandView.mjs';
 import { sparkTo, starComet, burstOn, bindBeam, isStillFx, touchRing } from './remoteFx.js';
 
 const STORE_KEY = 'gcq.questRemote.host';
@@ -305,7 +307,10 @@ async function openBindingCircle() {
 function renderBinding(bound) {
     const modal = document.getElementById('quest-remote-bind');
     if (!modal || !host) return;
-    modal.innerHTML = bindingHtml({ qrSvg: host.qrSvg || '', code: host.code, lite: LITE, bound });
+    dressLand(modal);
+    if (!modal.firstElementChild) modal.innerHTML = landHtml({ lite: LITE });
+    modal.querySelector('.qr-bind__card')?.remove(); // the village stays: only the card is redrawn
+    modal.insertAdjacentHTML('beforeend', bindingHtml({ qrSvg: host.qrSvg || '', code: host.code, bound }));
     modal.dataset.state = bound ? 'bound' : 'waiting';
     // the redraw replaced the focused button: keep the keyboard inside the circle
     (modal.querySelector('.qr-btn--gold') || modal.querySelector('[data-qr-close]'))?.focus({ preventScroll: true });
@@ -339,6 +344,7 @@ function syncLaunchButtons() {
         btn.classList.toggle('is-wand-awake', on);
         btn.classList.toggle('is-wand-bound', bound);
         btn.setAttribute('aria-pressed', String(on));
+        if (btn.dataset.wallAction) return; // the projector button has its own styled tip
         btn.title = bound ? 'Quest Remote: your phone is the Wand (click for the circle or to sleep)'
             : on ? 'Quest Remote: waiting for your phone' : 'Quest Remote: your phone runs the projector';
     });

@@ -35,6 +35,7 @@ import {
     spellsSheetHtml, WAND_MODES
 } from './remoteWandView.mjs';
 import { morphInto } from './wandMorph.mjs';
+import { dressLand } from './remoteLand.js';
 import '../../styles/quest_remote_duels.css';
 import { duelsWandHtml, duelsLauncherHtml, showGamesHtml, teamLookSheetHtml } from './duelsWandView.mjs';
 import { teamIconHtml } from '../../ui/teamIcons.mjs';
@@ -70,6 +71,7 @@ export async function openWand({ sessionId = '' } = {}) {
     root.setAttribute('aria-label', 'Quest Remote');
     root.dataset.phase = 'choose';
     root.innerHTML = wandShellHtml({ lite: LITE });
+    dressLand(root);
     document.body.appendChild(root);
     document.body.classList.add('qw-open');
 
@@ -809,6 +811,7 @@ function render({ fresh = false } = {}) {
                 : showHtml(stage, { secret: wand.secret, clock: showClockLeft(), forge: forgeModel(), points: wand.sdPoints, reward: wand.sdReward, multi: wand.sdMulti, picks: [...wand.sdPick] }));
         }
     }
+    dressLand(wand.root); // the village follows the hour and the weather
     // Only touch the page when something changed: no flicker, no lost taps, less work.
     const view = wand.main.firstElementChild;
     if (fresh || !view) {

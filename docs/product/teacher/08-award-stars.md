@@ -84,7 +84,7 @@ This is **student → student generosity**, paid in Gold.
 
 The heart sits in the cloud's top-left corner. When the student may receive a boon, it glows pink with a **+½** tag. When they may not (or the class has used its 4 boons today), it rests faded. Explain the rules once; children will police fairness better than a lecture.
 
-The window is a small stage at sunset: the giver's isle on the left, the receiver's on the right, a bridge between them. Below stand the classmates who can give, each with their Gold (free boons first). Tap one: their face flies to the isle, hearts light up along the bridge, and the name plates show exactly what will change, for example Gold 58 → 43 and stars 5 → 5½. Nothing is sent until you press **Send … boon**. Under **Can't give this time** you see everyone else with the reason: needs more Gold, gave this hero the last one, or away today. The hearts at the top right are the boons the class has left today.
+In the window, the hero who needs a lift waits in a hot-air balloon. Beside it the class stands in two groups. The green **Can give** side has big tiles, each with that hero's Gold (free boons first). The grey **Can't give now** side lists everyone else by reason: need more Gold (for example 12 of 15), gave this hero the last one, or away today. Tap someone who can give: their face flies to the meadow, hearts go up and the balloon rises, and the name plates show exactly what will change, for example Gold 58 → 43 and stars 5 → 5½. Nothing is sent until you press **Send … boon**. The hearts at the top are the boons the class has left today.
 
 On **Pro**, giving boons levels up the **Patron** Hero Path (see the Hero Path chapter): the first gift each calendar week earns a path point, and the giver gets **+10 Gold** back, so a paid gift costs 5 Gold in the end (nothing, if a Kindness Locket or Compassion Token made it free). The giver never gains rank stars.
 
@@ -97,13 +97,12 @@ Do not confuse this with:
 
 In the **last 7 days of the month** (from six days before month-end through the last day), a rose-gold **gift seal** appears on the star board: **Month’s end gift · Teacher Boon**, with a **+2 ★** tag. The rest of the month it is not there, and once you have bestowed this month’s boon for the selected class it disappears until next month.
 
-Tap it and the Teacher Boon window walks you through three steps:
+Tap it and the Teacher Boon window opens on the last night of the month: a hill under the sky, with two stars still waiting. Everything is on one page, in any order:
 
-1. **Hero** — “Who shone brightest this month?” Every student in the class, sorted by this month’s stars (the top three wear a small rank badge).
-2. **Reason** — “What are you celebrating?” Tap Leadership, Perseverance, Kindness, Bravery, Helping Others, or Remarkable Growth, or write your own words under **or in your own words**.
-3. **Bestow** — a card with the student, two stars, and your reason. Press **Bestow boon**; **Boon bestowed!** appears and the window closes by itself.
+- **You watched all month. Who shone?** — every student in the class, sorted by this month’s stars (the top three wear a small rank badge). The one you tap stands on the hill.
+- **What for?** — tap Leadership, Perseverance, Kindness, Bravery, Helping Others, or Remarkable Growth, and the sky draws it as a constellation. You can add your own words below, or use only your own words (tap a chosen reason again to take it back).
 
-Use **Continue** and **Back** to move between steps, or tap a step you have already completed.
+Press **Give (name) the stars**. The two stars come down to the hero, and the page becomes a letter you can read aloud to the class. It stays open until you press **Close**. If you open the Teacher Boon again that month (from Home), you find the same letter.
 
 - **2 stars**, always
 - **Once per class per month**

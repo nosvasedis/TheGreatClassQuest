@@ -32,3 +32,18 @@ test('a scene that never leaves cannot hold the others for ever', async () => {
     await new Promise((resolve) => setTimeout(resolve, 40));
     assert.ok(shown);
 });
+
+test('the Teacher Boon window hands over to its scene and holds the stage while it saves', async () => {
+    const { readFileSync } = await import('node:fs');
+    const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    const submit = read('ui/modals/teacherBoon.js').match(/async function submitTeacherBoon\(\) \{[\s\S]*?\n\}/)[0];
+    assert.ok(submit.indexOf('takeStage(') < submit.indexOf('await awardTeacherBoon('));
+    assert.ok(submit.indexOf('await awardTeacherBoon(') < submit.indexOf('await playGift()'));
+    assert.match(submit, /finally \{\s*leaveStage\(\);/);
+    // The meadow and the window's own drawing can be on the page together: no shared ids.
+    const { boonMeadowSvg } = await import('../ui/boonMeadow.mjs');
+    const { meadowSceneSvg, balloonSvg } = await import('../ui/modals/heroBoonView.mjs');
+    const ids = (svg) => [...svg.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
+    const window = new Set([...ids(meadowSceneSvg()), ...ids(balloonSvg())]);
+    assert.ok(ids(boonMeadowSvg()).every((id) => !window.has(id)));
+});

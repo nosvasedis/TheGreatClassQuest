@@ -1,6 +1,6 @@
 // Award Stars: the two big moments after an award.
-// - The Hero's Boon: over a sea of clouds at dusk, a classmate's heart flies to the receiver and
-//   opens into a wreath of hearts. It starts on the tap and waits over the receiver until the save
+// - The Hero's Boon: over the meadow of its window (ui/modals/heroBoonView.mjs), a classmate's heart flies
+//   to the receiver's balloon, opens into a wreath of hearts and lifts it. It starts on the tap and waits over the receiver until the save
 //   answers, so a refused boon fades instead of celebrating.
 // - The Hero of the Day bonus: under a night sky the crown falls onto the hero, a gold laurel grows
 //   around them, and the bonus star flies home into today's tally.
@@ -19,6 +19,8 @@ import { MOMENT_BEATS } from '../utils/awardSound/cues.mjs';
 import { notify } from './effects.js';
 import { takeStage, whenStageClears } from './awardStage.mjs';
 import { formatBoonStars } from './boonSponsorPicker.js';
+import { balloonSvg } from './modals/heroBoonView.mjs';
+import { boonMeadowSvg } from './boonMeadow.mjs';
 import { PEER_BOON_BASE_STARS } from '../features/heroClasses.js';
 import { getLayer, prefersReducedMotion, isLitePower, centerOf, spawn, run, popElement, isOnScreen } from './awardFx.js';
 
@@ -118,6 +120,9 @@ function arcPoint(a, b, lift, t) {
 
 // ───────────── The Hero's Boon ─────────────
 
+/** The window's balloon under ids of its own: the window may still be fading out with the same drawing. */
+const BALLOON = balloonSvg().replace(/(id="|#)pb-/g, '$1amxb-');
+
 function cardFor(studentId) {
     if (!studentId) return null;
     return document.querySelector(`.student-cloud-card[data-studentid="${CSS.escape(studentId)}"]`);
@@ -145,14 +150,12 @@ export function startBoonMoment({ giver, receiver, origin } = {}) {
     const receiverName = esc(firstName(receiver?.name));
 
     const figure = (person, name, role) => `<span class="amx-figure amx-figure--${role}">
-            <span class="amx-puff"></span>
-            ${role === 'receiver' ? '<span class="amx-halo"></span>' : ''}
+            ${role === 'receiver' ? `<span class="amx-halo"></span><span class="amx-balloon">${BALLOON}</span>` : ''}
             <span class="amx-medal amx-medal--${role}">${faceHtml(person)}</span>
             <span class="amx-plate">${name}</span>
         </span>`;
     scene.innerHTML = `
-        <span class="amx-dusk"></span><span class="amx-stars"></span><span class="amx-sun"></span>
-        <span class="amx-cloudsea amx-cloudsea--far"></span><span class="amx-cloudsea"></span>
+        <span class="amx-meadow">${boonMeadowSvg()}</span>
         <span class="amx-boonstage">
             <span class="amx-title amx-title--boon"><small>A gift between classmates</small><strong>Hero’s Boon</strong></span>
             <span class="amx-pair">${figure(giver, giverName, 'giver')}${figure(receiver, receiverName, 'receiver')}</span>
@@ -261,7 +264,12 @@ export function startBoonMoment({ giver, receiver, origin } = {}) {
                     ring(scene, at, 'amx-ring--gold', 3.2, 1050, 140);
                     heartBurst(scene, at, lite ? 12 : 26, { spread: [110, narrow ? 170 : 260], rise: 130, kinds: ['rose', 'pink', 'white', 'gold'] });
                     if (!lite) twinkles(scene, at, 12, 190, 100);
-                    receiverEl.closest('.amx-figure').classList.add('is-loved');
+                    const loved = receiverEl.closest('.amx-figure');
+                    loved.classList.add('is-loved');
+                    // Kindness is what makes it rise.
+                    hold(loved, [
+                        { transform: 'none' }, { transform: 'translateY(1.4vh)', offset: 0.12 }, { transform: 'translateY(-7.5vh)' }
+                    ], { duration: 2300, delay: 120, easing: 'cubic-bezier(0.35, 0, 0.3, 1)' });
                     receiverEl.insertAdjacentHTML('beforebegin', wreathHtml('hearts', lite ? 6 : 8, 0.12, 0.05));
                     hold(receiverEl.querySelector('.amx-medal__face'), [
                         { transform: 'scale(1)' }, { transform: 'scale(1.16)', offset: 0.3 },
@@ -489,11 +497,12 @@ export function announceHeroBonus(name, avatar = '') {
 
 /**
  * The month's gift from the teacher, just saved: two stars come down to the chosen hero.
- * @param {{ name: string, avatar?: string, reason?: string, stars?: number }} gift
+ * @param {{ name: string, avatar?: string, reason?: string, stars?: number, withNotice?: boolean }} gift
+ * @returns {boolean} whether a scene was drawn (never with reduced motion)
  */
-export function playTeacherBoonMoment({ name, avatar, reason = '', stars = 2 } = {}) {
+export function playTeacherBoonMoment({ name, avatar, reason = '', stars = 2, withNotice = true } = {}) {
     playSound('teacher_boon');
-    const said = () => whenStageClears(() => notify({
+    const said = () => withNotice && whenStageClears(() => notify({
         type: 'praise',
         className: 'herald--hero',
         title: 'Teacher Boon',
@@ -501,7 +510,7 @@ export function playTeacherBoonMoment({ name, avatar, reason = '', stars = 2 } =
         message: `<b>${esc(firstName(name))}</b> receives <b class="amx-herald-gift">+${esc(stars)} ★</b>`,
         duration: 6500
     }));
-    if (prefersReducedMotion()) { said(); return; }
+    if (prefersReducedMotion()) { said(); return false; }
 
     const beat = MOMENT_BEATS.teacher;
     const lite = isLitePower();
@@ -551,4 +560,5 @@ export function playTeacherBoonMoment({ name, avatar, reason = '', stars = 2 } =
         }, landsAt * 1000);
     }
     setTimeout(() => closeScene(scene, 480), 4600);
+    return true;
 }

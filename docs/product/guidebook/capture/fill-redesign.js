@@ -301,9 +301,7 @@ export async function showTeacherBoon() {
   openTeacherBoonModal();
   const modal = frame('teacher-boon-modal', 'capture-tb');
   modal?.querySelector('[data-teacher-boon-student="guide-maria"]')?.click();
-  document.getElementById('teacher-boon-next-btn')?.click();
   modal?.querySelector('[data-teacher-boon-preset="perseverance"]')?.click();
-  document.getElementById('teacher-boon-next-btn')?.click();
 }
 
 // ── Hero's Boon ──────────────────────────────────────────────────────────────
@@ -325,7 +323,7 @@ export async function showHeroBoon() {
   const { openBestowBoonModal } = await import('../../../../ui/modals/rankings.js');
   openBestowBoonModal('guide-yannis');
   const modal = frame('bestow-boon-modal', 'capture-hb');
-  modal?.querySelector('.hb-tile[data-id="guide-maria"]')?.click();
+  modal?.querySelector('.tb-hero[data-id="guide-maria"]')?.click();
   await settleFocus();
 }
 

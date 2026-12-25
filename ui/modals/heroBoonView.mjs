@@ -1,7 +1,7 @@
-// Hero's Boon, the window's markup: two floating isles joined by a bridge of hearts. The giver stands
-// on the left, the hero who gets the gift on the right, and their name plates say exactly what the
-// boon changes before it is sent. Pure strings, no app state (tests/hero-boon-view.test.mjs).
-// Controller: ui/boonSponsorPicker.js. Styles: styles/hero_boon.css (.hb-*).
+// Hero's Boon, the window's markup: the hero who needs a lift waits in a hot-air balloon, and a
+// classmate's kindness makes it rise. The page keeps the class in two plain groups: who can give, and
+// who can't give now, sorted by the reason. Pure strings, no app state (tests/hero-boon-view.test.mjs).
+// Controller: ui/boonSponsorPicker.js. Styles: styles/hero_boon.css (.pb-*) on the frame of styles/boons.css (.tb-*).
 
 import { escapeHtml as esc } from '../../utils/html.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
@@ -60,74 +60,87 @@ const faceHtml = (person, cls) => (person.avatar
 
 // ---------------------------------------------------------------- the stage
 
-/** Sunset above the clouds, with small isles far away. */
-export function sunsetSceneSvg() {
-    const cloud = (x, y, s, fill) => `<path transform="translate(${x} ${y}) scale(${s})" d="M-70 24q-22-2-20-20t24-18q4-26 32-26 20 0 28 16 8-10 22-8 20 3 20 22 24-2 26 16t-20 18z" fill="${fill}"/>`;
-    const islet = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-34 0q6 26 22 30 6 16 14 18 8-4 12-20 16-4 20-28z" fill="#8a5a86"/><path d="M-40 0q0-12 40-12t40 12q0 8-40 8T-40 0z" fill="#5fae7c"/><path d="M-10-10l12-26 12 26z" fill="#3f8f73"/></g>`;
-    const star = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
-    return `<svg class="hb-scene" viewBox="0 0 1000 290" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-        <defs><linearGradient id="hb-dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#45307f"/><stop offset=".45" stop-color="#b4528f"/><stop offset=".8" stop-color="#ff9a7d"/><stop offset="1" stop-color="#ffd09a"/></linearGradient></defs>
-        <path d="M0 0h1000v290H0z" fill="url(#hb-dusk)"/>
-        <g fill="#fff2cf">${star(60, 36, 2.2)}${star(150, 74, 1.6)}${star(330, 30, 2)}${star(655, 44, 1.6)}${star(730, 22, 2.2)}${star(900, 60, 1.8)}${star(955, 26, 1.6)}</g>
-        <g stroke="#2b0f14" stroke-width="3" stroke-linejoin="round">
-            <circle cx="500" cy="214" r="62" fill="#ffe08a"/>
-            <g stroke-width="2.4">${islet(402, 112, 0.5)}${islet(612, 92, 0.42)}${islet(42, 150, 0.6)}${islet(966, 138, 0.66)}</g>
-            ${cloud(330, 214, 0.8, '#ffc4bd')}${cloud(676, 220, 0.86, '#ffc4bd')}
-            <path d="M-10 262q40-34 90-14 30-30 80-10 40-26 88-2 46-22 90 2 50-24 100 0 46-26 96-2 44-24 92 0 48-24 96 0 40-26 92 0 44-20 92 4 40-14 114 22v60H-10z" fill="#fff0e6"/>
-        </g></svg>`;
+/** A golden afternoon: clouds, far hills, a river and the meadow the balloon leaves from. */
+export function meadowSceneSvg() {
+    const cloud = (x, y, k, o) => `<g transform="translate(${x} ${y}) scale(${k})" opacity="${o}"><path d="M-66 20q-22-2-20-19t23-16q5-26 32-26 19 0 27 15 9-9 22-7 19 3 19 21 23-1 25 15t-20 17z" fill="url(#pb-cloud)"/></g>`;
+    const tree = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-3 0h6v18h-6z" fill="#7a4e33"/><circle cy="-12" r="18" fill="#3f8f5f"/><circle cx="-5" cy="-17" r="12" fill="#6cb872"/><circle cx="-7" cy="-21" r="6" fill="#a5d98a"/></g>`;
+    const bloom = (x, y, fill) => `<circle cx="${x}" cy="${y}" r="3" fill="${fill}"/><circle cx="${x - 0.8}" cy="${y - 0.9}" r="1.100" fill="#fff" opacity=".8"/>`;
+    return `<svg class="pb-clouds" viewBox="0 0 440 420" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">
+            <defs><linearGradient id="pb-cloud" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#ffe2dc"/></linearGradient></defs>
+            ${cloud(70, 120, 0.8, 0.9)}${cloud(392, 178, 0.95, 0.9)}${cloud(44, 300, 0.62, 0.75)}${cloud(410, 350, 0.55, 0.7)}</svg>
+        <svg class="tb-hill" viewBox="0 0 440 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+        <defs>
+            <linearGradient id="pb-far" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8fb4dc"/><stop offset="1" stop-color="#ffd8bf"/></linearGradient>
+            <linearGradient id="pb-mid" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8ec58f"/><stop offset="1" stop-color="#cfe0a0"/></linearGradient>
+            <linearGradient id="pb-near" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a9d873"/><stop offset=".4" stop-color="#69b266"/><stop offset="1" stop-color="#38845a"/></linearGradient>
+            <linearGradient id="pb-river" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff0d2"/><stop offset="1" stop-color="#7cc4e8"/></linearGradient>
+            <linearGradient id="pb-wall" x1="0" x2="1"><stop stop-color="#fff6e2"/><stop offset="1" stop-color="#e0b98c"/></linearGradient>
+        </defs>
+        <path d="M0 130L54 92 96 118 150 70 204 112 252 84 300 116 350 62 402 108 440 88V240H0Z" fill="url(#pb-far)"/>
+        <path d="M150 70L204 112 184 116 164 96ZM350 62L402 108 380 112 364 90Z" fill="#fff5ea" opacity=".65"/>
+        <path d="M0 176Q70 128 150 160T300 156 440 160V280H0Z" fill="url(#pb-mid)"/>
+        <path d="M196 158Q250 176 214 200T250 262H306Q246 216 252 196T214 158Z" fill="url(#pb-river)"/>
+        <g transform="translate(346 134)"><path d="M-9 30L-6-4H6L9 30Z" fill="url(#pb-wall)"/><path d="M-8-3Q0-15 8-3Z" fill="#c8506a"/><path d="M-3 30v-9h6v9z" fill="#8a5638"/><g stroke="#8a5638" stroke-width="1.500"><path d="M0-2L17-15M0-2L13 15M0-2L-17 11M0-2L-13-19"/></g><path d="M4-6l12-12 3 4L7-3zM3 2l9 15-4 2L0 3zM-4 0l-15 9-2-4 15-8zM-2-5L-12-21l4-2L2-7z" fill="#fffaf0"/></g>
+        ${tree(34, 172, 0.8)}${tree(62, 166, 0.56)}${tree(412, 178, 0.74)}
+        <path d="M0 252Q110 196 220 200T440 236V330H0Z" fill="url(#pb-near)"/><path d="M8 250Q112 200 220 204T432 238" fill="none" stroke="#e6f7b0" stroke-width="3" opacity=".7"/>
+        ${bloom(52, 258, '#ff8fab')}${bloom(66, 268, '#ffd75e')}${bloom(90, 252, '#fff')}${bloom(352, 250, '#ffd75e')}${bloom(372, 264, '#ff8fab')}${bloom(396, 252, '#c4a7ff')}${bloom(410, 278, '#fff')}${bloom(28, 284, '#c4a7ff')}</svg>`;
 }
 
-const ISLE = {
-    giver: '<g transform="translate(182 34)"><path d="M-15-2h30v17h-30z" fill="#a5612d"/><path d="M-15-2q0-13 15-13T15-2z" fill="#c67a3a"/><circle cx="-7" cy="-14" r="5" fill="#ffd34d"/><circle cx="4" cy="-16" r="5" fill="#ffd34d"/><path d="M-4 1h8v7h-8z" fill="#ffd34d"/></g><g transform="translate(34 36)"><path d="M-3 0h6v10h-6z" fill="#7a4425"/><circle cy="-10" r="14" fill="#3fa36f"/></g>',
-    receiver: '<g transform="translate(184 40)"><path d="M0 4v-46" fill="none"/><path d="M0-42h30l-8 11 8 11H0z" fill="#8a35c9"/><path d="M11-38l2 5 5 .4-4 3.400 1.400 5-4.400-2.800-4.400 2.800 1.400-5-4-3.400 5-.4z" fill="#ffd34d" stroke="none"/></g><g transform="translate(34 38)"><path d="M0 6V-8M14 8V-2" fill="none"/><circle cy="-11" r="6.500" fill="#ff6f91"/><circle cx="14" cy="-5" r="5.500" fill="#ffd34d"/></g>',
-};
-const isleSvg = (kind) => `<svg class="hb-isle__land" viewBox="0 0 220 120" aria-hidden="true" focusable="false"><g stroke="#2b0f14" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M14 48q14 34 44 38 10 22 34 26 14 10 30-2 26-2 32-26 38-4 52-36z" fill="#9c6a52"/><path d="M52 66l10 14M104 70l-4 26M150 66l-8 16" fill="none" stroke="#6d4335"/>
-    <path d="M6 44q0-20 104-20t104 20-104 20T6 44z" fill="#6cc27f"/><path d="M26 42q8-10 60-12" fill="none" stroke="#b5e8a8" stroke-width="4"/>${ISLE[kind]}</g></svg>`;
-
-/** Sag of the rope at t (0–1), in percent of the bridge's own height. */
-const sag = (t) => 14 + 200 * t * (1 - t);
-
-export function bridgeHtml() {
-    const planks = Array.from({ length: 13 }, (_, i) => {
-        const t = (i + 0.5) / 13;
-        return `<path d="M${(t * 400 - 11).toFixed(1)} ${(sag(t) - 4).toFixed(1)}h22v13h-22z"/>`;
-    }).join('');
-    const hearts = [0.1, 0.28, 0.5, 0.72, 0.9].map((t, i) => `<i class="fas fa-heart hb-span__heart" style="left:${t * 100}%;top:${sag(t).toFixed(1)}%;--n:${i}"></i>`).join('');
-    return `<svg viewBox="0 0 400 100" preserveAspectRatio="none" focusable="false"><g stroke="#2b0f14" stroke-width="2.5"><g fill="#d18f55">${planks}</g><path d="M0 14Q200 114 400 14" fill="none" stroke-width="5"/><path d="M0 14Q200 114 400 14" fill="none" stroke="#f3cf9a" stroke-width="2"/></g></svg>${hearts}`;
+/** The balloon: silk panels lit from the upper left. The hero's medal sits on its front. */
+export function balloonSvg() {
+    const rope = (x1, x2) => `<path d="M${x1} 240L${x2} 283"/>`;
+    return `<svg class="pb-balloon__silk" viewBox="0 0 240 324" aria-hidden="true" focusable="false">
+        <defs>
+            <linearGradient id="pb-rose" x1="0" x2="1"><stop stop-color="#ff9db0"/><stop offset=".4" stop-color="#ee5677"/><stop offset="1" stop-color="#a92350"/></linearGradient>
+            <linearGradient id="pb-cream" x1="0" x2="1"><stop stop-color="#fffdf3"/><stop offset=".55" stop-color="#ffeec6"/><stop offset="1" stop-color="#e3ae78"/></linearGradient>
+            <linearGradient id="pb-gold" x1="0" x2="1"><stop stop-color="#ffe894"/><stop offset=".55" stop-color="#ffc845"/><stop offset="1" stop-color="#d98b22"/></linearGradient>
+            <radialGradient id="pb-shine" cx=".3" cy=".22" r=".85"><stop stop-color="#fff" stop-opacity=".62"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".72" stop-color="#7a1846" stop-opacity="0"/><stop offset="1" stop-color="#5e1040" stop-opacity=".42"/></radialGradient>
+            <linearGradient id="pb-wicker" x1="0" x2="1"><stop stop-color="#e9b678"/><stop offset=".5" stop-color="#c48748"/><stop offset="1" stop-color="#7f4d26"/></linearGradient>
+        </defs>
+        <g fill="none" stroke="#8a5c36" stroke-width="2.200">${rope(94, 98)}${rope(112, 113)}${rope(128, 127)}${rope(146, 142)}</g>
+        <path d="M120 6C192 6 234 56 234 112 234 170 178 212 152 242H88C62 212 6 170 6 112 6 56 48 6 120 6Z" fill="url(#pb-rose)"/>
+        <path d="M120 6C172 14 204 62 204 112 204 170 164 212 144 242H96C76 212 36 170 36 112 36 62 68 14 120 6Z" fill="url(#pb-cream)"/>
+        <path d="M120 6C152 18 172 62 172 112 172 170 146 212 134 242H106C94 212 68 170 68 112 68 62 88 18 120 6Z" fill="url(#pb-rose)"/>
+        <path d="M120 6C134 20 142 62 142 112 142 170 130 212 126 242H114C110 212 98 170 98 112 98 62 106 20 120 6Z" fill="url(#pb-gold)"/>
+        <path d="M120 6C192 6 234 56 234 112 234 170 178 212 152 242H88C62 212 6 170 6 112 6 56 48 6 120 6Z" fill="url(#pb-shine)"/>
+        <path d="M85 236h70l-5 14H90Z" fill="url(#pb-gold)"/>
+        <path class="pb-flame" d="M120 280C106 270 105 258 112 256 117 255 120 260 120 262 120 260 123 255 128 256 135 258 134 270 120 280Z" fill="#ff5f80"/>
+        <path d="M94 284h52l-5 32q-1 6-7 6h-28q-6 0-7-6Z" fill="url(#pb-wicker)"/><path d="M97 296h46M99 307h42" stroke="#6f4120" stroke-width="1.500" opacity=".5"/><rect x="90" y="280" width="60" height="8" rx="4" fill="#f3cd96"/><rect x="90" y="284" width="60" height="4" rx="2" fill="#a8703a" opacity=".6"/></svg>`;
 }
 
-const GIFT = '<svg class="hb-gift__box" viewBox="0 0 80 84" aria-hidden="true" focusable="false"><g stroke="#2b0f14" stroke-width="3.500" stroke-linejoin="round"><path d="M40 24q-26 2-24-12 4-12 24 12 20-24 24-12 2 14-24 12z" fill="#ffd34d"/><path d="M12 38h56v42H12z" fill="#ee4767"/><path d="M6 24h68v16H6z" fill="#ff6b86"/><path d="M33 24h14v56H33z" fill="#ffd34d"/></g></svg>';
+const GIFT_HEART = '<svg viewBox="0 0 100 92" aria-hidden="true" focusable="false"><defs><linearGradient id="pb-heart" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffb0c0"/><stop offset=".4" stop-color="#f7527a"/><stop offset="1" stop-color="#b41c4c"/></linearGradient></defs><path d="M50 90C16 64 4 46 4 28 4 13 15 3 28 3 38 3 46 9 50 18 54 9 62 3 72 3 85 3 96 13 96 28 96 46 84 64 50 90Z" fill="url(#pb-heart)"/><path d="M16 30C16 20 22 14 30 13" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".75"/></svg>';
 
+/** The heart that goes up to the balloon, with the stars it brings, and small ones behind it. */
 export function giftHtml(option, context) {
-    return `${GIFT}<span class="hb-gift__tag">+${halfStars(boonOutcome(option, context).stars)}${STAR}</span>`;
+    const trail = [0, 1, 2, 3, 4].map((n) => `<i class="fas fa-heart" style="--n:${n}"></i>`).join('');
+    return `<span class="pb-trail">${trail}</span><span class="pb-gift__heart">${GIFT_HEART}</span><span class="pb-gift__tag">+${halfStars(boonOutcome(option, context).stars)}${STAR}</span>`;
 }
 
-const change = (icon, before, after, tail = '') => `<span class="hb-plate__change">${icon}<span>${before}</span><i class="fas fa-arrow-right" aria-hidden="true"></i><b>${after}</b>${tail}</span>`;
+const change = (icon, before, after, tail = '') => `<span class="tb-plate__line">${icon}${before}<i class="fas fa-arrow-right" aria-hidden="true"></i><b>${after}</b>${tail}</span>`;
 
 export function giverSlotHtml(option, context, name = '') {
     if (!option) {
-        return `<span class="hb-medal hb-medal--empty" aria-hidden="true"><i class="fas fa-question"></i></span>${isleSvg('giver')}
-            <span class="hb-plate"><span class="hb-plate__name">Who will give?</span><span class="hb-plate__change">Pick a hero below</span></span>`;
+        return `<span class="tb-medal tb-medal--empty" aria-hidden="true"><i class="fas fa-question"></i></span>
+            <span class="tb-plate"><span class="tb-plate__name">Who will give?</span></span>`;
     }
     const o = boonOutcome(option, context);
     const line = o.pays || o.back
         ? change(GOLD_COIN_HTML, o.goldBefore, o.goldAfter, o.back ? `<em>${o.back} back</em>` : '')
-        : '<span class="hb-plate__change"><b>Free boon</b> keeps all Gold</span>';
-    return `<span class="hb-medal hb-medal--giver">${faceHtml(option, 'hb-medal__face')}</span>${isleSvg('giver')}
-        <span class="hb-plate"><span class="hb-plate__name">${esc(name || option.name)}</span>${line}</span>`;
+        : '<span class="tb-plate__line"><b>Free boon</b> keeps all Gold</span>';
+    return `<span class="tb-medal">${faceHtml(option, 'tb-medal__face')}</span>
+        <span class="tb-plate"><span class="tb-plate__name">${esc(name || option.name)}</span>${line}</span>`;
 }
 
 export function receiverSlotHtml(receiver, option, context, name = '') {
     const o = boonOutcome(option, { ...context, receiver });
     // On the month's last lesson the month's stars stay secret until the Ceremony.
     const line = receiver.monthSealed
-        ? '<span class="hb-plate__change"><i class="fas fa-lock" aria-hidden="true"></i>Month sealed</span>'
+        ? '<span class="tb-plate__line"><i class="fas fa-lock" aria-hidden="true"></i>Month sealed</span>'
         : option
-            ? change(STAR, halfStars(o.starsBefore), halfStars(o.starsAfter), '<span class="hb-plate__when">this month</span>')
-            : `<span class="hb-plate__change">${STAR}<b>${halfStars(o.starsBefore)}</b> this month</span>`;
-    return `<span class="hb-medal hb-medal--receiver">${faceHtml(receiver, 'hb-medal__face')}</span>${isleSvg('receiver')}
-        <span class="hb-plate"><span class="hb-plate__name">${esc(name || receiver.name)}</span>${line}</span>`;
+            ? change(STAR, halfStars(o.starsBefore), halfStars(o.starsAfter))
+            : `<span class="tb-plate__line">${STAR}<b>${halfStars(o.starsBefore)}</b> this month</span>`;
+    return `<span class="tb-medal pb-balloon__medal">${faceHtml(receiver, 'tb-medal__face')}</span>
+        <span class="tb-plate"><span class="tb-plate__name">${esc(name || receiver.name)}</span>${line}</span>`;
 }
 
 // ---------------------------------------------------------------- the page
@@ -135,32 +148,41 @@ export function receiverSlotHtml(receiver, option, context, name = '') {
 export function heartsLeftHtml(used, cap) {
     const left = Math.max(0, cap - used);
     const hearts = Array.from({ length: cap }, (_, i) => `<i class="fas fa-heart${i < left ? '' : ' is-used'}" aria-hidden="true"></i>`).join('');
-    return `<span class="hb-today__hearts">${hearts}</span><span>${left} of ${cap} left today</span>`;
+    return `<span class="pb-today__hearts">${hearts}</span><span>${left} of ${cap} left today</span>`;
 }
 
 function tileHtml(option, name, selected) {
-    const purse = option.status === 'free' ? '<span class="hb-tile__free">Free boon</span>' : `<span class="hb-tile__purse">${GOLD_COIN_HTML}${option.gold}</span>`;
+    const purse = option.status === 'free' ? '<span class="pb-free">Free boon</span>' : `<span class="tb-hero__stars">${GOLD_COIN_HTML}${option.gold}</span>`;
     const says = `${option.name}, ${option.status === 'free' ? 'free boon' : `${option.gold} Gold`}${option.patronGoldBack ? `, Patron: gets ${option.patronGoldBack} Gold back` : ''}`;
-    return `<button type="button" role="radio" class="hb-tile${selected ? ' is-selected' : ''}" data-id="${esc(option.id)}" aria-checked="${selected}" aria-label="${esc(says)}" tabindex="-1">
-        ${option.patronGoldBack ? `<span class="hb-tile__patron" title="Patron: gets ${option.patronGoldBack} Gold back">+${option.patronGoldBack} back</span>` : ''}
-        ${faceHtml(option, 'hb-tile__face')}<span class="hb-tile__name${name.length > 9 ? ' is-long' : ''}">${esc(name)}</span>${purse}</button>`;
+    return `<button type="button" role="radio" class="tb-hero${selected ? ' is-selected' : ''}" data-id="${esc(option.id)}" aria-checked="${selected}" aria-label="${esc(says)}" title="${esc(option.name)}" tabindex="-1">
+        ${faceHtml(option, 'tb-hero__face')}<span class="tb-hero__name${name.length > 9 ? ' is-long' : ''}">${esc(name)}</span>${purse}
+        ${option.patronGoldBack ? `<span class="pb-patron" title="Patron: gets ${option.patronGoldBack} Gold back">+${option.patronGoldBack} back</span>` : ''}</button>`;
 }
 
-const restHtml = (option, name) => `<li class="hb-rest hb-rest--${option.status}">${faceHtml(option, 'hb-rest__face')}<span><b>${esc(name)}</b>${esc(option.status === 'away' ? 'Away today' : option.reason)}</span></li>`;
-
-/** Everyone who can give as big tiles; the rest below, each with the reason in plain words. */
+/** The heroes who can give, as big bright tiles. */
 export function giversHtml(sorted, { selectedId = '', query = '', names = shortNames(sorted), cost = 15 } = {}) {
+    const able = sorted.filter(canGive);
     const q = query.trim().toLowerCase();
-    const shown = sorted.filter((o) => !q || o.name.toLowerCase().includes(q));
-    const able = shown.filter(canGive);
-    const rest = shown.filter((o) => !canGive(o));
-    let empty = '';
-    if (!sorted.length) empty = 'There are no other heroes in this class yet.';
-    else if (!shown.length) empty = 'No classmate by that name.';
-    else if (!sorted.some(canGive)) empty = `Nobody can give a boon right now. It takes ${cost} Gold or a free boon.`;
-    return `${empty ? `<p class="hb-empty">${empty}</p>` : ''}
-        ${able.length ? `<div class="hb-tiles" role="radiogroup" aria-labelledby="boon-sender-label">${able.map((o) => tileHtml(o, names.get(o.id), o.id === selectedId)).join('')}</div>` : ''}
-        ${rest.length ? `<h4 class="hb-rest-title">Can’t give this time</h4><ul class="hb-rests">${rest.map((o) => restHtml(o, names.get(o.id))).join('')}</ul>` : ''}`;
+    const shown = able.filter((o) => !q || o.name.toLowerCase().includes(q));
+    if (!sorted.length) return '<p class="tb-empty">There are no other heroes in this class yet.</p>';
+    if (!able.length) return `<p class="tb-empty">Nobody can give a boon right now. It takes ${cost} Gold or a free boon.</p>`;
+    if (!shown.length) return '<p class="tb-empty">Nobody by that name can give now.</p>';
+    return `<div class="pb-tiles${able.length <= 9 ? ' pb-tiles--roomy' : ''}" role="radiogroup" aria-labelledby="boon-can-title">${shown.map((o) => tileHtml(o, names.get(o.id), o.id === selectedId)).join('')}</div>`;
+}
+
+/** The heroes who can't give now, one group per reason. `why`: 'gold' | 'last'; status 'away' is its own. */
+export function restHtml(sorted, { names = shortNames(sorted), receiverName = '', cost = 15 } = {}) {
+    const rest = sorted.filter((o) => !canGive(o));
+    const groups = [
+        ['gold', GOLD_COIN_HTML, 'Need more Gold'],
+        ['last', '<i class="fas fa-heart" aria-hidden="true"></i>', `Gave ${receiverName || 'this hero'} the last one`],
+        ['away', '<i class="fas fa-moon" aria-hidden="true"></i>', 'Away today']
+    ];
+    return groups.map(([why, icon, title]) => {
+        const inGroup = rest.filter((o) => (o.status === 'away' ? 'away' : o.why || 'gold') === why);
+        if (!inGroup.length) return '';
+        return `<section class="pb-why pb-why--${why}"><h5>${icon}${esc(title)}</h5><ul>${inGroup.map((o) => `<li>${faceHtml(o, 'pb-why__face')}<span>${esc(names.get(o.id))}</span>${why === 'gold' ? `<b>${o.gold} of ${cost}</b>` : ''}</li>`).join('')}</ul></section>`;
+    }).join('');
 }
 
 /** The whole gift in one sentence, beside the button that sends it. */

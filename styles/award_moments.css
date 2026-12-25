@@ -80,7 +80,7 @@
 /* ── The two stages ─────────────────────────────────────── */
 .amx-scene { color: #fff; }
 .amx-night,
-.amx-dusk,
+.amx-meadow,
 .amx-stars,
 .amx-herostage,
 .amx-boonstage { inset: 0; }
@@ -226,7 +226,7 @@
     --piece: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 74'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23fff0ad'/%3E%3Cstop offset='.5' stop-color='%23ffcc42'/%3E%3Cstop offset='.51' stop-color='%23e79c17'/%3E%3Cstop offset='1' stop-color='%23b96c0b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M20 73Q-6 40 20 1 46 40 20 73z' fill='url(%23a)'/%3E%3Cpath d='M20 70V12' stroke='%23fff7cf' stroke-opacity='.8' stroke-width='1.500' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 .amx-wreath--hearts {
-    --reach: clamp(4.2rem, 15vh, 6.9rem);
+    --reach: calc(var(--medal) * 1.24);
     --lean: 0deg;
     --w-piece: clamp(1.4rem, 5vh, 2.2rem);
     --h-piece: clamp(1.3rem, 4.6vh, 2rem);
@@ -290,8 +290,8 @@
 /* ── Teacher Boon: the same stage under a deep blue sky, with two stars for a crown ── */
 .amx-night--teacher {
     background:
-        radial-gradient(ellipse 62vmax 46vmax at 50% 52%, rgba(255, 214, 130, 0.6), rgba(64, 140, 190, 0.45) 36%, transparent 70%),
-        linear-gradient(180deg, rgba(9, 24, 72, 0.97), rgba(18, 62, 122, 0.96) 52%, rgba(24, 104, 132, 0.96));
+        radial-gradient(ellipse 62vmax 46vmax at 50% 52%, rgba(255, 214, 130, 0.6), rgba(150, 110, 200, 0.42) 36%, transparent 70%),
+        linear-gradient(180deg, rgba(22, 17, 72, 0.985), rgba(62, 45, 132, 0.98) 50%, rgba(139, 88, 156, 0.98));
 }
 .amx-throne--teacher { margin-top: clamp(2.6rem, 9vh, 4.6rem); }
 .amx-giftstar {
@@ -308,47 +308,19 @@
 .amx-gift__why { max-width: 60vw; overflow: hidden; text-overflow: ellipsis; }
 
 /* ── Hero's Boon ────────────────────────────────────────── */
-.amx-dusk { background: linear-gradient(180deg, #2f2169 0%, #6d3489 30%, #d1587f 58%, #ff9d7c 78%, #ffd3a1 100%); }
-.amx-sun {
-    left: 50% !important;
-    top: 62% !important;
-    width: 70vmax;
-    height: 70vmax;
-    margin: -35vmax 0 0 -35vmax;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(255, 244, 214, 0.95) 0 7%, rgba(255, 205, 150, 0.6) 16%, rgba(255, 150, 140, 0.25) 36%, transparent 62%);
-}
-.amx-cloudsea {
-    left: -8vw !important;
-    right: -8vw;
-    top: auto !important;
-    bottom: -3vh;
-    height: 30vh;
-    background:
-        radial-gradient(ellipse 15% 54% at 6% 74%, #fff5f2 0 62%, transparent 64%),
-        radial-gradient(ellipse 13% 46% at 22% 82%, #fff0ee 0 62%, transparent 64%),
-        radial-gradient(ellipse 17% 52% at 38% 90%, #fff7f4 0 62%, transparent 64%),
-        radial-gradient(ellipse 15% 44% at 55% 88%, #fff0ee 0 62%, transparent 64%),
-        radial-gradient(ellipse 16% 54% at 72% 84%, #fff6f3 0 62%, transparent 64%),
-        radial-gradient(ellipse 15% 60% at 92% 76%, #fff1ef 0 62%, transparent 64%),
-        linear-gradient(180deg, transparent 78%, #fff3f0 79%);
-    animation: amx-drift 9s ease-out both;
-}
-.amx-cloudsea--far {
-    bottom: 5vh;
-    opacity: 0.5;
-    transform: scaleX(-1.1);
-    animation: none;
-}
+/* The afternoon of its window (styles/hero_boon.css), over the whole screen. */
+.amx-meadow { background: linear-gradient(180deg, #4b93dc 0%, #86c4f2 34%, #cfe8fa 56%, #ffeed6 72%, #ffe2c4 100%); }
+.amx-meadow svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .amx-boonstage { justify-content: flex-start; padding-top: clamp(1.2rem, 6.5vh, 4rem); }
-.amx-title--boon small { color: #ffe0ea; }
-.amx-title--boon strong { background-image: linear-gradient(180deg, #fff 22%, #ffe0e8 56%, #ffb3c8 92%); }
+.amx-title--boon small { color: #fff; text-shadow: 0 0.1em 0.35em rgba(20, 70, 130, 0.65); }
+.amx-title--boon strong { background-image: linear-gradient(180deg, #fff 30%, #fff3f6 60%, #ffd3df 94%); }
 .amx-title--boon { animation: amx-arrive 0.6s cubic-bezier(0.2, 1.2, 0.35, 1) 0.1s both; }
 .amx-pair {
     display: flex;
     justify-content: space-between;
-    width: min(46rem, 78vw);
-    margin-top: clamp(4.6rem, 17vh, 9rem);
+    align-items: flex-end;
+    width: min(56rem, 80vw);
+    margin-top: clamp(3.4rem, 11vh, 7rem);
 }
 .amx-figure {
     position: relative;
@@ -358,20 +330,18 @@
     animation: amx-arrive 0.6s cubic-bezier(0.2, 1.2, 0.35, 1) 0.16s both;
 }
 .amx-figure--receiver { animation-delay: 0.3s; }
-/* The cloud each friend stands on */
-.amx-puff {
+/* The balloon of the window: the portrait is the badge on its silk, the name hangs under the basket. */
+.amx-scene--boon .amx-figure,
+.amx-scene--boon .amx-medal { --medal: clamp(5.2rem, 17vh, 8rem); }
+.amx-balloon {
     position: absolute;
     left: 50%;
-    bottom: -14%;
-    width: 210%;
-    height: 62%;
-    margin-left: -105%;
-    background:
-        radial-gradient(ellipse 27% 44% at 24% 62%, #ffeef0 0 60%, transparent 63%),
-        radial-gradient(ellipse 30% 56% at 47% 48%, #fff9f7 0 60%, transparent 63%),
-        radial-gradient(ellipse 27% 46% at 72% 58%, #fff1f2 0 60%, transparent 63%),
-        radial-gradient(ellipse 48% 34% at 50% 74%, #ffe6ea 0 60%, transparent 63%);
+    top: calc(var(--medal) * -0.46);
+    width: calc(var(--medal) * 2.05);
+    margin-left: calc(var(--medal) * -1.025);
 }
+.amx-balloon svg { display: block; width: 100%; }
+.amx-figure--receiver .amx-plate { margin-top: calc(var(--medal) * 1.24); }
 .amx-plate {
     position: relative;
     z-index: 2;
@@ -392,7 +362,7 @@
     height: 21rem;
     margin: -10.5rem 0 0 -10.5rem;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(255, 252, 244, 0.98), rgba(255, 190, 170, 0.6) 40%, transparent 69%);
+    background: radial-gradient(circle, rgba(255, 252, 244, 0.95), rgba(255, 236, 190, 0.6) 42%, transparent 69%);
     opacity: 0;
     transform: scale(0.5);
     transition: opacity 0.4s ease-out, transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -403,7 +373,7 @@
 .amx-words__line {
     padding: 0.4em 1.2em 0.46em;
     border-radius: 999px;
-    background: rgba(74, 20, 72, 0.72);
+    background: rgba(122, 24, 70, 0.82);
     font: 500 clamp(1.05rem, 3vh, 1.4rem)/1.3 var(--gcq-font-display);
     animation: amx-arrive 0.5s ease-out 0.5s both;
 }
@@ -420,7 +390,6 @@
 @keyframes amx-arrive { from { opacity: 0; transform: translateY(22px) scale(0.86); } to { opacity: 1; transform: none; } }
 @keyframes amx-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
 @keyframes amx-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
-@keyframes amx-drift { from { transform: translateX(-2.5vw); } to { transform: translateX(2.5vw); } }
 
 /* ── The bonus star and the confetti ────────────────────── */
 .amx-bonus-star {
@@ -551,13 +520,12 @@
 /* Phones: narrower pieces, so names and title fit */
 @media (max-width: 640px) {
     .amx-title strong { font-size: min(12.4vw, 9vh); }
-    .amx-pair { width: 76vw; margin-top: 24vh; }
+    .amx-pair { width: 62vw; margin-top: 24vh; }
     .amx-plate { font-size: 1.25rem; }
-    .amx-cloudsea { height: 17vh; left: -40vw !important; right: -40vw; }
     .amx-gift--hero { font-size: 1.15rem; }
     .amx-pair .amx-figure,
-    .amx-pair .amx-medal { --medal: 6.2rem; }
-    .amx-wreath--hearts { --reach: 4.05rem; --w-piece: 1.35rem; --h-piece: 1.25rem; }
+    .amx-pair .amx-medal { --medal: 4.6rem; }
+    .amx-wreath--hearts { --w-piece: 1.35rem; --h-piece: 1.25rem; }
     .amx-halo { width: 15rem; height: 15rem; margin: -7.5rem 0 0 -7.5rem; }
     .amx-words__line, .amx-gift--boon { font-size: 1.05rem; max-width: 92vw; }
 }

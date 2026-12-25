@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { boonOutcome, boonSentence, giversHtml, halfStars, receiverSlotHtml, shortNames, sortGivers } from '../ui/modals/heroBoonView.mjs';
+import { boonOutcome, boonSentence, giversHtml, halfStars, receiverSlotHtml, restHtml, shortNames, sortGivers } from '../ui/modals/heroBoonView.mjs';
 
 const context = { cost: 15, baseStars: 0.5, receiver: { id: 'r', name: 'Orion Lake', monthlyStars: 5 } };
 const giver = (id, status, gold, more = {}) => ({ id, name: `${id} Pine`, status, gold, ...more });
@@ -23,12 +23,18 @@ test('free boons stand first, then the fullest purse; those who cannot give come
     assert.deepEqual(sorted.map((o) => o.id), ['E', 'D', 'C', 'B', 'A']);
 });
 
-test('only heroes who can give are buttons; the others keep their reason', () => {
-    const html = giversHtml(sortGivers([giver('A', 'ready', 20), giver('B', 'locked', 9, { reason: 'Needs 6 more Gold' }), giver('C', 'away', 50)]));
-    assert.equal(html.match(/<button/g).length, 1);
-    assert.match(html, /Needs 6 more Gold/);
-    assert.match(html, /Away today/);
-    assert.match(giversHtml([giver('B', 'locked', 9, { reason: 'x' })]), /Nobody can give a boon right now/);
+test('those who can give and those who cannot never share a list', () => {
+    const all = sortGivers([giver('Ann', 'ready', 20), giver('Bob', 'locked', 9, { why: 'gold' }), giver('Cat', 'away', 50), giver('Dan', 'locked', 80, { why: 'last' })]);
+    const can = giversHtml(all);
+    const cannot = restHtml(all, { receiverName: 'Orion' });
+    assert.equal(can.match(/<button/g).length, 1);
+    assert.doesNotMatch(can, /Bob|Cat|Dan/);
+    assert.doesNotMatch(cannot, /<button|Ann/);
+    // One group per reason, each hero under their own.
+    assert.match(cannot, /Need more Gold[\s\S]*Bob[\s\S]*9 of 15[\s\S]*Gave Orion the last one[\s\S]*Dan[\s\S]*Away today[\s\S]*Cat/);
+    assert.equal(cannot.match(/<section/g).length, 3);
+    assert.equal(restHtml([giver('Ann', 'ready', 20)]), '');
+    assert.match(giversHtml([giver('Bob', 'locked', 9)]), /Nobody can give a boon right now/);
 });
 
 test('two heroes with one first name stay apart', () => {
@@ -49,7 +55,7 @@ test('the sentence beside the button says the whole gift', () => {
 
 test('the window keeps every id its listeners hold on to', () => {
     const shell = readFileSync(new URL('../templates/modals/misc.js', import.meta.url), 'utf8');
-    for (const id of ['boon-close-btn', 'boon-cancel-btn', 'boon-confirm-btn', 'boon-confirm-label', 'boon-sender-select', 'boon-sponsor-picker', 'boon-giver-slot', 'boon-receiver-slot', 'boon-receiver-name', 'boon-deal', 'boon-today', 'boon-sentence', 'boon-scene', 'boon-span']) {
+    for (const id of ['boon-close-btn', 'boon-cancel-btn', 'boon-confirm-btn', 'boon-confirm-label', 'boon-sender-select', 'boon-sponsor-picker', 'boon-giver-slot', 'boon-receiver-slot', 'boon-receiver-name', 'boon-deal', 'boon-today', 'boon-sentence', 'boon-scene', 'boon-balloon', 'boon-can-title', 'boon-can-count', 'boon-cannot', 'boon-cannot-count', 'boon-rest']) {
         assert.ok(shell.includes(`id="${id}"`), id);
     }
 });

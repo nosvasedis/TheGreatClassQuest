@@ -2,7 +2,7 @@
 // whatever the Wand touches, the star comet, bursts and the binding beam.
 //
 // Built for weak classroom laptops: ONE canvas, ONE requestAnimationFrame loop that runs only while
-// something is alive, pre-rendered glow sprites drawn with drawImage (no per-frame gradients), a
+// something is alive, pre-rendered sprites (a four-point star in its own soft light) drawn with drawImage (no per-frame gradients), a
 // particle budget per device tier (utils/devicePerformance.mjs), DPR capped, nothing while the tab
 // is hidden. prefers-reduced-motion: no canvas at all, only a soft fading ring on the target.
 
@@ -45,7 +45,7 @@ function resize() {
     canvas.height = Math.round(window.innerHeight * DPR);
 }
 
-/** A soft round glow, drawn once per colour and reused for every particle. */
+/** A four-point star in a soft light of its colour, drawn once per colour and reused for every spark. */
 function sprite(color) {
     if (sprites.has(color)) return sprites.get(color);
     const size = 64;
@@ -53,12 +53,25 @@ function sprite(color) {
     c.width = c.height = size;
     const g = c.getContext('2d');
     const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    grad.addColorStop(0, 'rgba(255,255,255,1)');
-    grad.addColorStop(0.18, color);
-    grad.addColorStop(0.5, `${color}55`);
+    grad.addColorStop(0, '#fff8dc');
+    grad.addColorStop(0.2, `${color}cc`);
+    grad.addColorStop(0.55, `${color}40`);
     grad.addColorStop(1, `${color}00`);
     g.fillStyle = grad;
     g.fillRect(0, 0, size, size);
+    // the star: its colour outside, warm white at the heart (it reads on a bright sky and on velvet)
+    const point = (r, waist, fill) => {
+        g.fillStyle = fill;
+        g.beginPath();
+        for (let i = 0; i < 8; i += 1) {
+            const a = (Math.PI / 4) * i - Math.PI / 2;
+            const d = i % 2 ? waist : r;
+            g[i ? 'lineTo' : 'moveTo'](size / 2 + Math.cos(a) * d, size / 2 + Math.sin(a) * d);
+        }
+        g.fill();
+    };
+    point(29, 7.5, color);
+    point(20, 5, '#fffbe9');
     sprites.set(color, c);
     return c;
 }
@@ -80,7 +93,7 @@ function frame(now) {
     lastT = now;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalCompositeOperation = 'source-over';
 
     for (let i = comets.length - 1; i >= 0; i -= 1) {
         const c = comets[i];
@@ -114,8 +127,20 @@ function frame(now) {
         p.vy += (p.gravity || 0) * dt;
         const s = p.size * (0.5 + p.life * 0.5);
         ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+        if (p.spin) {
+            // a slip of paper: it turns, and its width folds as it tumbles
+            p.a += p.spin * dt;
+            const c = Math.cos(p.a) * DPR;
+            const n = Math.sin(p.a) * DPR;
+            const fold = Math.cos(p.a * 2.3);
+            ctx.setTransform(c, n, -n, c, p.x * DPR, p.y * DPR);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size * 0.3 * fold, -p.size / 2, p.size * 0.6 * fold, p.size);
+            continue;
+        }
         ctx.drawImage(sprite(p.color), p.x - s / 2, p.y - s / 2, s, s);
     }
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
     for (let i = rings.length - 1; i >= 0; i -= 1) {
         const r = rings[i];
@@ -209,7 +234,7 @@ export function burstAt(x, y, { color = '#fcd34d', count = 16, speed = 0.32, gra
         const a = (Math.PI * 2 * i) / n + Math.random() * 0.4;
         const v = speed * (0.5 + Math.random() * 0.8);
         spawn({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, gravity, life: 1, decay: 0.0011 + Math.random() * 0.0009,
-            size: 10 + Math.random() * 14, color });
+            size: 14 + Math.random() * 20, color });
     }
     rings.push({ x, y, r0: 6, r1: LITE ? 46 : 70, t: 0, duration: 520, width: 5, color });
     start();
@@ -230,14 +255,15 @@ export async function bindBeam(target) {
     start();
 }
 
-/** Confetti rain from the top (Showdown finale). */
+/** Paper confetti from the top (Showdown finale), with a little gold leaf among the teams' colours. */
 export function confettiRain({ colors = ['#ef4444', '#3b82f6', '#f59e0b', '#22c55e', '#a855f7'], count = 90 } = {}) {
     if (STILL || document.hidden || !ensureCanvas()) return;
     const n = LITE ? Math.ceil(count / 3) : count;
     for (let i = 0; i < n; i += 1) {
         spawn({ x: Math.random() * window.innerWidth, y: -20 - Math.random() * 200, vx: (Math.random() - 0.5) * 0.08,
             vy: 0.12 + Math.random() * 0.18, gravity: 0.00012, life: 1.6, decay: 0.00045 + Math.random() * 0.0003,
-            size: 12 + Math.random() * 12, color: colors[i % colors.length] });
+            size: 13 + Math.random() * 11, a: Math.random() * 6.3, spin: (Math.random() < 0.5 ? -1 : 1) * (0.002 + Math.random() * 0.004),
+            color: i % 4 === 3 ? '#f7cf62' : colors[i % colors.length] });
     }
     start();
 }

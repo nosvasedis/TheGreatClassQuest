@@ -230,15 +230,21 @@
 /* The old roster jiggle rule (misc_wallpaper.css) would fight the lift */
 .vibrant-card .home-party__avatar:hover { animation: none; }
 
-.home-party__hero .avatar-with-level-up-wrap .level-up-badge {
-    width: calc(var(--s) * 0.42);
-    height: calc(var(--s) * 0.42);
-    min-width: 16px;
-    min-height: 16px;
-    font-size: calc(var(--s) * 0.2);
-    left: -3px;
-    bottom: -3px;
+/* Level up waiting: the arrow of the hero's own card (.hs-levelup in hero_stage.css), at portrait scale */
+.home-party__levelup {
+    position: absolute;
+    left: -9%;
+    bottom: -6%;
+    z-index: 5;
+    width: 42%;
+    aspect-ratio: 1;
+    pointer-events: none;
+    filter: drop-shadow(0 0 4px #d8b4fe) drop-shadow(0 2px 2px #2a180766);
+    animation: home-party-levelup 1.8s ease-in-out infinite;
 }
+.home-party__levelup .hv-charm { display: block; width: 100%; height: 100%; }
+@keyframes home-party-levelup { 50% { transform: translateY(-9%); } }
+html[data-wx-lite="1"] .home-party__levelup { animation: none; }
 
 /* Most stars this month: a small gold star pinned to the portrait */
 .home-party__lead {

@@ -1,11 +1,11 @@
 // ui/homeArrival.js
 // The moment the loading screen becomes Home (templates/loading.js). The painted valley behind both is the
 // same, so the loading view comes to rest on exactly the place where Home draws it (`homeLandFrame`). Lumi
-// flies low over the empty valley to the header. Only when she has settled there does Home open, whatever the
-// day brings: a wave of light runs out from her and each piece opens as it arrives (`wakeHome`). The bottom
-// clouds rise last.
+// flies low over the empty valley to the header, which is still only sky. As she settles there and sets off round
+// a title nobody can see yet, a light spreads from her, and whatever it reaches glows into being (`wakeHome`):
+// the title, the header's cord, pills, date and clock, and all of Home, whatever the day brings.
 // Only translate, scale and opacity move, so nothing here fights the pieces' own transforms.
-import { waveMoment } from './homeArrivalPlan.mjs';
+import { WAVE_MS, waveMoment } from './homeArrivalPlan.mjs';
 import '../styles/home_arrival.css';
 
 // What opens on its own; anything else on Home's first screen opens as one piece (`piecesOf`), so nothing new
@@ -20,7 +20,9 @@ const SPRING = 'cubic-bezier(.3, 1.45, .5, 1)';
 const WAKING = 'is-lumi-waking';
 /** On <html> while Home still waits for Lumi to settle. */
 const HOLDS = 'is-lumi-on-her-way';
-const HEADER_WAITS = 'is-header-waiting';
+// The header: what the edge of the light itself uncovers, and what opens as it passes.
+const HEADER_DRAWN = '.gcq-title-wrap > h1, .gcq-swash, .gcq-header-trim';
+const HEADER_PIECES = '.gcq-quote, .gcq-header-date .gcq-glyph-cell, .gcq-twinkle, .gcq-header-controls, .gcq-header-controls > *, .gcq-time-halo, .gcq-header-time .gcq-glyph-cell, .gcq-sunarc';
 
 /** Home's own drawing of the village, when Home is the page waiting behind the loading screen. */
 export function homeLand() {
@@ -37,9 +39,6 @@ export function homeLandFrame(view, land) {
     return `matrix(${k}, 0, 0, ${k}, ${home.left - ox - k * (land.offsetLeft - ox)}, ${home.top - oy - k * (land.offsetTop - oy)})`;
 }
 
-/** The header's own opening may begin (ui/headerClock.js, called by the loading screen at its cue). */
-export const releaseHeader = () => document.documentElement.classList.remove(HEADER_WAITS);
-
 /** Every piece below `root` that Lumi has to wake. */
 function piecesOf(root, out = []) {
     if (root.matches(NOT_WOKEN)) return out;
@@ -53,7 +52,7 @@ const nameOf = (el, box) => `${el.className?.baseVal ?? el.className}|${Math.rou
 
 /**
  * Wakes Home from Lumi. `star` is where she settles ({ x, y }), `lands` the ms until she does: nothing of Home shows
- * before that. `lite`: weaker machines. `header`: the header is hers to open too (`releaseHeader`).
+ * before that. `lite`: weaker machines. `header`: the computer's header is hers to open too.
  */
 export function wakeHome({ star, lands, lite = false, header = true }) {
     const land = homeLand();
@@ -66,10 +65,23 @@ export function wakeHome({ star, lands, lite = false, header = true }) {
     const known = new Set();
 
     html.classList.add(WAKING, HOLDS);
-    if (header) html.classList.add(HEADER_WAITS);
     const light = document.createElement('div');
     light.className = 'gcq-waking';
     light.setAttribute('aria-hidden', 'true');
+    // The light itself: it leaves her as she settles, and its edge is what `waveMoment` counts by.
+    const reach = Math.hypot(wide, high);
+    const glow = document.createElement('i');
+    glow.className = 'gcq-waking__light';
+    glow.style.cssText = `left:${star.x}px;top:${star.y}px`;
+    const flare = document.createElement('i');
+    flare.className = 'gcq-waking__flare';
+    flare.style.cssText = glow.style.cssText;
+    light.append(glow, flare);
+    const full = reach * 2 / 480 / 0.86; // 480 px wide, its edge at 86%
+    glow.animate([{ transform: 'scale(0.05)' }, { transform: `scale(${full})` }], { duration: WAVE_MS, delay: lands, fill: 'backwards', easing: 'linear' });
+    glow.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 0.75, offset: 0.55 }, { opacity: 0 }], { duration: WAVE_MS, delay: lands, fill: 'both' });
+    flare.animate([{ opacity: 0, transform: 'scale(0.2)' }, { opacity: 1, transform: 'scale(1)', offset: 0.3 }, { opacity: 0, transform: 'scale(1.7)' }],
+        { duration: 1100, delay: lands - 160, fill: 'both', easing: 'cubic-bezier(.3, .6, .4, 1)' });
 
     const wake = (els) => {
         const now = performance.now() - began;
@@ -112,6 +124,28 @@ export function wakeHome({ star, lands, lite = false, header = true }) {
         });
     };
     wake(piecesOf(page));
+    const bar = document.querySelector(header ? '#app-screen header.gcq-sky-header' : '#m-teacher-header');
+    if (bar) {
+        const drawn = [...bar.querySelectorAll(header ? HEADER_DRAWN : '.m-header__title-wrap, .m-header__trim')].map((el) => ({ el, box: el.getBoundingClientRect() })).filter(({ box }) => box.width);
+        const parts = [...bar.querySelectorAll(header ? HEADER_PIECES : '.m-header__logo, .m-class-pill, .m-header__clock, .m-header__actions')].map((el) => ({ el, box: el.getBoundingClientRect(), placed: getComputedStyle(el).translate !== 'none' })).filter(({ box }) => box.width);
+        drawn.forEach(({ el, box }) => {
+            const at = `at ${(star.x - box.left).toFixed(0)}px ${(star.y - box.top).toFixed(0)}px`;
+            el.animate([{ clipPath: `circle(0px ${at})` }, { clipPath: `circle(${reach.toFixed(0)}px ${at})` }], { duration: WAVE_MS, delay: lands, fill: 'backwards', easing: 'linear' });
+        });
+        parts.forEach(({ el, box, placed }) => {
+            const pill = el.matches('.gcq-quote, .gcq-header-controls');
+            // A pill opens where the light first touches it.
+            const x = pill ? Math.max(box.left, Math.min(box.right, star.x)) : box.left + box.width / 2;
+            const inside = !pill && el.closest('.gcq-header-controls');
+            const at = waveMoment(star, { x, y: box.top + box.height / 2 }, { from: lands, wide, high }) + (inside ? 90 : 0);
+            const start = { opacity: 0, scale: pill ? '0.86 1' : 0.7 };
+            const end = { opacity: 1, scale: 1 };
+            if (!placed) { start.translate = pill ? '-14px 0' : '0 5px'; end.translate = '0 0'; }
+            // Only `opacity: 0` is ours: what it glows up to stays the part's own.
+            delete end.opacity;
+            el.animate([start, end], { id: 'gcq-lit', duration: pill ? 720 : 560, delay: at, easing: pill ? 'cubic-bezier(.2, .8, .25, 1)' : SPRING, fill: 'backwards' });
+        });
+    }
     document.body.append(light);
 
     // Home is drawn again as the school's data comes in: what is new waits for her too.
@@ -127,14 +161,34 @@ export function wakeHome({ star, lands, lite = false, header = true }) {
     });
     watch.observe(root, { childList: true, subtree: true });
 
-    // The clouds of the bottom bar come up last, one after another from the left.
+    // The phone island includes its own background and selection marker. Raise it as one piece.
+    const dock = !header && document.getElementById('m-teacher-dock');
+    if (dock?.offsetWidth) {
+        const box = dock.getBoundingClientRect();
+        const delay = waveMoment(star, { x: box.left + box.width / 2, y: box.top }, { from: lands, wide, high });
+        dock.animate([{ opacity: 0, translate: '0 24px' }, { opacity: 1, translate: '0 0' }],
+            { id: 'gcq-lit', duration: 540, delay, easing: 'cubic-bezier(.2, .85, .3, 1.08)', fill: 'backwards' });
+    }
+
+    // The clouds of the bottom bar come up as the light reaches them.
     const clouds = [...document.querySelectorAll('#bottom-nav-bar .nav-button')].filter((el) => el.offsetWidth);
-    clouds.forEach((el, i) => el.animate([{ opacity: 0, translate: '0 5.5rem' }, { opacity: 1, offset: 0.5 }, { opacity: 1, translate: '0 0' }],
-        { duration: 820, delay: lands + 620 + i * 48, easing: 'cubic-bezier(.25, 1.25, .45, 1)', fill: 'backwards' }));
-    if (clouds.length) document.getElementById('bottom-nav-bar').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: lands + 620, fill: 'backwards', easing: 'ease-out', pseudoElement: '::before' });
+    clouds.forEach((el) => el.animate([{ opacity: 0, translate: '0 5.5rem' }, { opacity: 1, offset: 0.5 }, { opacity: 1, translate: '0 0' }],
+        { duration: 820, delay: waveMoment(star, { x: el.offsetLeft + el.offsetWidth / 2, y: high }, { from: lands, wide, high }), easing: 'cubic-bezier(.25, 1.25, .45, 1)', fill: 'backwards' }));
+    if (clouds.length) document.getElementById('bottom-nav-bar').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: lands + WAVE_MS * 0.4, fill: 'backwards', easing: 'ease-out', pseudoElement: '::before' });
 
     // The greeting writes itself from the same moment (features/homeGreeting.js).
-    setTimeout(() => { html.classList.remove(HOLDS); window.dispatchEvent(new Event('gcq:lumi-home')); }, lands);
-    setTimeout(() => watch.disconnect(), lands + 1600);
-    setTimeout(() => { html.classList.remove(WAKING, HEADER_WAITS); light.remove(); }, lands + 2800);
+    // Counted on the animations' own clock, so a busy start of the app cannot pull the two apart.
+    let settled = false;
+    const settle = () => {
+        if (settled) return;
+        settled = true;
+        html.classList.remove(HOLDS);
+        window.dispatchEvent(new Event('gcq:lumi-home'));
+    };
+    const greeting = !header && page.querySelector('.hv-words')?.getBoundingClientRect();
+    const greetingAt = greeting ? waveMoment(star, { x: greeting.left + greeting.width / 2, y: greeting.top }, { from: lands, wide, high }) : lands;
+    glow.animate([{ offset: 0 }, { offset: 1 }], { duration: greetingAt }).finished.then(settle, settle);
+    setTimeout(settle, lands + 2500);
+    setTimeout(() => watch.disconnect(), lands + 1800);
+    setTimeout(() => { html.classList.remove(WAKING); light.remove(); }, lands + 2800);
 }

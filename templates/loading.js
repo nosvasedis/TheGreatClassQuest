@@ -4,7 +4,7 @@ import { loadingLandHTML, settleLoadingLand, startLoadingLand } from './loadingL
 import { lumiSvg } from '../ui/lumiArt.mjs';
 import { getFamilyLang } from '../utils/familyLang.js';
 import { LUMI_CYCLE_MS, hermiteAt } from '../ui/lumiFlight.mjs';
-import { homeLand, releaseHeader, wakeHome } from '../ui/homeArrival.js';
+import { homeLand, wakeHome } from '../ui/homeArrival.js';
 import { createTipDeck, FAMILY_LOADING_TIPS } from './loadingTips.mjs';
 import {
     wantsPhoneLoading, isPhoneLoading, phoneLoadingHTML, initPhoneLoading, phoneMarkStage,
@@ -122,8 +122,8 @@ const WOOSH_REVEAL_AT_MS = 1150;
 const WOOSH_GONE_AT_MS = 1950;
 const REDUCED_FADE_MS = 600;
 // When Home waits behind the screen, its valley is this very valley: the scene melts early (styles/loading.css,
-// from HOME_MELT_AT_MS), the header opens at the cue, so it is ready as Lumi lands, and only then does Home
-// itself open, in a wave of light from her (ui/homeArrival.js).
+// from HOME_MELT_AT_MS) and is gone at the cue, and header and Home stay empty until Lumi has settled: then
+// they open in the light that spreads from her (ui/homeArrival.js).
 const HOME_MELT_AT_MS = 420;
 const HOME_CUE_AT_MS = 1350;
 const HOME_GONE_AT_MS = 1450;
@@ -1194,7 +1194,7 @@ export function playLoadingExit(loadingScreen, { schoolName = '', dayPart = '', 
         }
         loadingScreen.classList.add('loading-screen-exit');
     });
-    later(revealIn, () => { releaseHeader(); loadingScreen.classList.add('loading-revealing'); });
+    later(revealIn, () => loadingScreen.classList.add('loading-revealing'));
     later(goneIn, () => {
         loadingScreen.classList.add('opacity-0', 'pointer-events-none', 'hidden');
         _revealAt = 0;

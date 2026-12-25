@@ -1,8 +1,8 @@
 // ui/homeArrivalPlan.mjs
 // Pure timing for ui/homeArrival.js: when does a piece of Home open, once Lumi has settled on the header?
 
-/** The ms the wave of light needs to cross the whole screen. */
-export const WAVE_MS = 900;
+/** The ms Lumi's light needs to cross the whole screen, corner to corner, at one steady speed. */
+export const WAVE_MS = 1150;
 
 /**
  * The ms at which the piece at `{ x, y }` opens: never before `from` (she has settled at `star`), and later the

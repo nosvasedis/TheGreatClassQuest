@@ -1,14 +1,29 @@
 /*
- * Home opens in a wave of light once Lumi has settled on the header (ui/homeArrival.js). The pieces themselves are moved
- * from there; here is the touch of light on each, and Home's own entrance stepping aside for these seconds.
+ * The header and Home glow into being in the light that spreads from Lumi once she has settled on the header
+ * (ui/homeArrival.js). The pieces themselves are moved from there; here is the light, its touch on each piece, and Home's own entrance stepping aside for these seconds.
  */
 .gcq-waking { position: fixed; inset: 0; z-index: 1190; overflow: hidden; pointer-events: none; }
+.gcq-waking :is(.gcq-waking__light, .gcq-waking__flare) { position: absolute; border-radius: 50%; }
+/* The light: warm inside, brightest at the edge where things appear (86%, counted on in the script). */
+.gcq-waking__light {
+    width: 480px;
+    height: 480px;
+    margin: -240px 0 0 -240px;
+    will-change: transform, opacity;
+    background: radial-gradient(closest-side, rgba(255, 228, 140, 0.05) 0%, rgba(255, 224, 132, 0.12) 45%, rgba(255, 222, 128, 0.26) 66%, rgba(255, 230, 146, 0.42) 80%, rgba(255, 238, 176, 0.46) 86%, rgba(255, 224, 134, 0.2) 93%, rgba(255, 214, 120, 0) 100%);
+}
+.gcq-waking__flare {
+    width: 300px;
+    height: 300px;
+    margin: -150px 0 0 -150px;
+    background: radial-gradient(closest-side, rgba(255, 255, 244, 0.95), rgba(255, 236, 160, 0.6) 26%, rgba(255, 214, 110, 0.2) 60%, rgba(255, 205, 96, 0));
+}
 .gcq-waking__touch {
     position: absolute;
     aspect-ratio: 1;
     translate: -50% -50%;
     border-radius: 50%;
-    background: radial-gradient(closest-side, rgba(255, 251, 226, 0.92), rgba(255, 222, 122, 0.5) 38%, rgba(255, 205, 96, 0) 100%);
+    background: radial-gradient(closest-side, rgba(255, 251, 226, 0.7), rgba(255, 226, 140, 0.36) 38%, rgba(255, 205, 96, 0) 100%);
     opacity: 0;
     animation: gcq-waking-touch 0.72s cubic-bezier(0.2, 0.7, 0.4, 1) both;
 }
@@ -21,6 +36,3 @@ html.is-lumi-waking .hv.is-greeting-await :is(.hv-sign, .hv-heroes .home-party__
 html.is-lumi-waking .hv.hv.is-greeting-intro :is(.hv-sign, .hv-heroes .home-party__avatar, .hv-road, .hv-weather) { animation: none; }
 /* The valley is already standing where the loading screen left it: it must not step closer once more. */
 .hv.hv.is-from-story.is-greeting-intro .hv-land { animation: none; }
-/* Until its own opening begins, the header is only sky and cloud: nothing on it may show and then start again. */
-html.is-header-waiting .gcq-sky-header :is(.gcq-title-wrap, .gcq-header-pill, .gcq-header-date, .gcq-time-wrap, .gcq-header-time),
-html.is-header-waiting :is(.gcq-header-trim__thread, .gcq-header-trim__gem, .gcq-header-trim__bead, .gcq-swash) { opacity: 0 !important; }

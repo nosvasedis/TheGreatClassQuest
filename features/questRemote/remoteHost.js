@@ -339,6 +339,7 @@ function syncLaunchButtons() {
         btn.classList.toggle('is-wand-awake', on);
         btn.classList.toggle('is-wand-bound', bound);
         btn.setAttribute('aria-pressed', String(on));
+        if (btn.dataset.wallAction) return; // the projector button has its own styled tip
         btn.title = bound ? 'Quest Remote: your phone is the Wand (click for the circle or to sleep)'
             : on ? 'Quest Remote: waiting for your phone' : 'Quest Remote: your phone runs the projector';
     });

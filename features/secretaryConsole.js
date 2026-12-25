@@ -141,6 +141,7 @@ export function activateSecretaryTab(tabKey, options) {
         state.setSecretaryView({ adminSubTab: tabKey === 'settings' ? 'settings' : 'year' });
     }
     state.setSecretaryView({ activeTab: resolved });
+    pageSettledAt = performance.now() + PAGE_TURN_MS;
     activateRoleSecretaryTab(resolved, options);
     renderSecretaryTab(resolved);
     markShelf(resolved);
@@ -303,6 +304,11 @@ function openRegistry(lane = 'students') {
     else activateSecretaryTab('admin');
 }
 
+// New data never lands in the middle of a page turn, and several answers at once make one redraw.
+const PAGE_TURN_MS = 500; // so-page-out and so-page-in together, with the stagger
+let pageSettledAt = 0;
+let liveRender = 0;
+
 export function renderSecretaryConsole(tabKey) {
     const titleEl = document.querySelector('[data-secretary-title]');
     if (titleEl) {
@@ -311,7 +317,15 @@ export function renderSecretaryConsole(tabKey) {
     }
 
     if (tabKey) {
-        renderSecretaryTab(resolveTabKey(tabKey));
+        const resolved = resolveTabKey(tabKey);
+        // A page out of sight is drawn when it is opened (activateSecretaryTab), not each time data lands.
+        // The state knows the new page from the first moment of the turn, before its section shows.
+        const openTab = () => state.get('secretaryView')?.activeTab || getActiveTabKey();
+        if (resolved !== openTab()) return;
+        clearTimeout(liveRender);
+        liveRender = setTimeout(() => {
+            if (resolved === openTab()) renderSecretaryTab(resolved);
+        }, Math.max(30, pageSettledAt - performance.now()));
         return;
     }
 

@@ -143,7 +143,10 @@ export function wireOfficeFinder() {
     document.addEventListener('click', (event) => {
         if (event.target.closest('.so-find__row')) {
             input.value = '';
-            input.blur();
+            // A student's window gives the keyboard back to the search when it closes (not on a phone: its keys would pop up).
+            const opensWindow = event.target.closest('[data-secretary-card]') && !document.body.classList.contains('gcq-mobile');
+            if (opensWindow) input.focus();
+            else input.blur();
             close();
         } else if (!event.target.closest('.so-find')) close();
     });
@@ -152,7 +155,8 @@ export function wireOfficeFinder() {
         const quick = (event.key === '/' && !typing) || (event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey));
         const screen = document.getElementById('secretary-screen');
         if (!quick || !screen || screen.classList.contains('hidden')) return;
-        if (document.querySelector('[role="dialog"][aria-modal="true"]:not(.hidden)')) return;
+        // Every closed window of the app stays in the page, so only one that is really on screen counts.
+        if ([...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].some((el) => el.getClientRects().length)) return;
         event.preventDefault();
         focusOfficeFinder();
     });

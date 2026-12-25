@@ -130,8 +130,9 @@ img.pgy-item__art[src^='http'], img.pgy-item__art[src^='blob'] { width: 100%; he
 /* ── the name of the hall, the way on, the way out ────────────────────────── */
 .pgy-title { position: absolute; z-index: 4; left: calc(50cqw + var(--h) * 0.36); right: max(4.4rem, 5cqw); top: calc(100cqh - var(--h) * 0.985); max-width: 40rem; pointer-events: none; }
 .pgy-title h2 { font-family: var(--gcq-font-title); font-size: clamp(1.4rem, calc(var(--h) * 0.055), 3.6rem); font-weight: 400; line-height: 1.05; white-space: nowrap; color: #6a3a7e; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 14px rgba(255, 250, 238, 0.95); }
-.pgy-title p { display: flex; flex-wrap: wrap; gap: 0 0.7em; font-size: clamp(0.82rem, calc(var(--h) * 0.0235), 1.5rem); font-weight: 500; color: #57405f; text-shadow: 0 0 8px rgba(255, 250, 238, 0.95); }
-.pgy-title b { font-weight: 700; }
+/* One line: beside a long class name the second half steps out of sight. */
+.pgy-title p { display: flex; flex-wrap: wrap; gap: 0 0.7em; height: 1.45em; line-height: 1.45; overflow: hidden; font-size: clamp(0.82rem, calc(var(--h) * 0.0235), 1.5rem); font-weight: 500; color: #57405f; text-shadow: 0 0 8px rgba(255, 250, 238, 0.95); }
+.pgy-title b { font-weight: 700; white-space: nowrap; }
 .pgy:has(.pgy-bay[data-light='night']) .pgy-title h2 { color: #ffe9b4; text-shadow: 0 2px 6px rgba(20, 8, 40, 0.75); }
 .pgy:has(.pgy-bay[data-light='night']) .pgy-title p { color: #f3e6fb; text-shadow: 0 1px 4px rgba(20, 8, 40, 0.85); }
 .pgy-close { position: absolute; z-index: 5; right: max(0.7rem, 1.1cqw); top: max(0.7rem, 1.4cqh); }
@@ -206,8 +207,8 @@ button.pgy-mini { cursor: pointer; }
     .pgy-mini { width: 3.5rem; }
     .pgy-mini__view { height: 3.7rem; }
 }
-/* The phone app keeps its bar of tabs in sight below the hall. */
-.gcq-mobile .pgy { bottom: 0; }
+/* The phone app makes a sheet of every window; the hall is a room and fills the screen. */
+body.gcq-mobile #prodigy-modal > .pgy { max-height: none; border-radius: 0 !important; overflow: hidden !important; }
 
 /* Classroom computers that need it, and anyone who asked for calm. */
 html[data-wx-lite='1'] .pgy :is(.pgy-drift, .pgy-cloud--2) { display: none; }

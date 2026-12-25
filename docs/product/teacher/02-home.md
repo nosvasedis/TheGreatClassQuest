@@ -32,6 +32,24 @@ The tools stand at the left and right edges of the village, so you reach them wi
 
 **This week's story** shows the start of the newest diary page. Press **Read the whole page** to open it and **Fold the page** to close it.
 
+**The race to the Portal** puts the classes in order on one shared road. Your own classes carry the word **YOURS**. The row tells you exactly where a class stands:
+
+- **On the way:** the class rides along its golden road. For your own classes, a line says how many stars are left to the next place.
+- **Locked out:** the class has enough stars, but its Portal is still closed. It waits in front of a gate with a golden padlock.
+- **Open:** the gate shines. It is time to step through.
+- **Past the Portal:** the road goes on into the night sky. The next landmark floats above it (Moonstep, Comet’s Rest, the Star Crown, the Aurora Bridge, then the Celestial Palace) and grows brighter as the class comes near. A line says how many stars are left to reach it.
+
+A class that has gone through the Portal is always ahead of a class that still waits at a locked one, even if the waiting class has more stars.
+
+**The lower half of Home** changes with your day. The race and **Coming soon** are always there, and this week's story when a diary page has been written. Around them Home picks from these cards, and leaves out any card that has nothing to say:
+
+- **Homework to check** — the homework your classes should bring to their next lesson, pinned on a board. Press a note to open that class's Adventure Log.
+- **A minute of wonder** — a riddle, a joke, a word, a strange fact or what happened on this day, at the level of the class you teach now or next. **Show the answer** when the children have guessed, or press **Another one**. It is a quick way to open or end a lesson.
+- **Your week ahead** — your own lessons for seven days. In the holidays it shows the first days when lessons start again.
+- **Good news** — what went well in your classes in the last seven days: a Hero of the Day, a three-star moment, a new seal, a bounty won, a class through the Portal. Each child is named once, and marks are never shown.
+
+In a lesson the wonder comes first, before a lesson the homework, after lessons the good news, and on a free day the week ahead. In the view of one class, the wonder and that class's good news stand under the Chronicle.
+
 ### General view (no class selected)
 
 You are looking at the **whole school**:

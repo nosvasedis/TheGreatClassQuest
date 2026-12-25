@@ -1,4 +1,5 @@
 // tools/ceremony-music/render.cjs — renders the Grand Guild Ceremony music offline.
+// Older synth version, kept for reference: the app now plays the recordings of orchestra.py and scores.py.
 // Usage: node tools/ceremony-music/render.cjs [festival story suspense crowning hall]
 // Needs Playwright's Chromium (or CHROMIUM_PATH=/path/to/chrome) and ffmpeg. Writes assets/ceremony/music/grand-*.mp3.
 

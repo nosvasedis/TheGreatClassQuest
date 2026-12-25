@@ -18,7 +18,8 @@ import { classLogoHtml } from '../ui/classLogoRender.js';
 import { HEADER_ICON_GENERAL } from '../ui/headerIcons.mjs';
 import { turnStoryPage } from './homeStoryPage.js';
 import { villageLessonsHtml, buntingHtml, VILLAGE_ROOM } from './homeVillage.mjs';
-import { nextStepHtml, schoolMedalsHtml, toolEdgesHtml, raceCardHtml, storyCardHtml, isLongStory, soonCardHtml, homeworkPageHtml, awardStarsTool, allLessonsHtml, dayTaleHtml } from './homeVillageView.mjs';
+import { nextStepHtml, schoolMedalsHtml, toolEdgesHtml, soonCardHtml, homeworkPageHtml, awardStarsTool, allLessonsHtml, dayTaleHtml } from './homeVillageView.mjs';
+import { schoolCardsHtml, classCardsHtml, wakeCards } from './homeCards.js';
 import { noteHtml } from './homeNotes.mjs';
 import { charmHtml } from './homeCharms.mjs';
 import { canTurnHome, glide, turnHome } from './homeTurn.js';
@@ -500,7 +501,6 @@ function getGeneralDashboard(theme) {
     const plan = planHome({ view: 'school', stepKind: home.step?.kind, facts: { noWeather: Boolean(theme.offline), tale: Boolean(home.day?.words || home.day?.next) } });
     const edges = toolEdgesHtml(home.tools, { ...plan.tools, league: resolveActiveHomeLeague() || '', open: moreToolsOpen });
     const village = villageLessonsHtml(lessons, mineIds);
-    const longStory = isLongStory(home.storyHtml); // what is coming fills the shorter column
 
     return getLayout(theme, {
         kind: lessons.length ? 'school' : 'rest', lessons, mineIds, realm: home.realm,
@@ -514,8 +514,7 @@ function getGeneralDashboard(theme) {
                 <button type="button" class="hv-crown" onclick="startGrandGuildCeremony()"><i class="fas fa-crown" aria-hidden="true"></i><span><b>Grand Guild Ceremony</b><small>The whole school is ready. Press to begin!</small></span></button>
             </div>
             ${lessons.length > VILLAGE_ROOM ? allLessonsHtml(lessons, mineIds) : ''}
-            <div class="hv-aside hv-aside--book">${storyCardHtml(home.story, home.storyHtml, { landHtml: currentCardLandHtml(), open: storyOpen })}${longStory ? '' : soonCardHtml(home.soon)}</div>
-            <div class="hv-aside">${raceCardHtml(home.race, { landHtml: currentCardLandHtml() })}${longStory ? soonCardHtml(home.soon) : ''}</div>`
+            ${schoolCardsHtml(home, { now, landHtml: currentCardLandHtml(), storyOpen, whenReady: renderHomeTab })}`
     });
 }
 
@@ -556,12 +555,12 @@ function getActiveDashboard(classData, theme) {
             <div id="grand-guild-ceremony-btn-class" class="hidden hv-wide">
                 <button type="button" class="hv-crown" onclick="startGrandGuildCeremony(['${escapeHtml(classId)}'])"><i class="fas fa-crown" aria-hidden="true"></i><span><b>Your Class Ceremony</b><small>Everything is ready. Press to begin!</small></span></button>
             </div>
-            <section class="hv-chronicle" aria-label="The Chronicle"><div class="ch-deck" data-chronicle-deck>
+            <div class="hv-main"><section class="hv-chronicle" aria-label="The Chronicle"><div class="ch-deck" data-chronicle-deck>
                 ${pageOf({ kind: 'homework', index: 0, icon: 'fa-book', kicker: 'Homework', body: homeworkPageHtml(homework, test), openTarget: 'adventure-log-tab', openLabel: 'Adventure Log', empty: !homework && !test })}
                 ${pageOf({ kind: 'log', index: 1, icon: 'fa-compass', kicker: log ? `Last time · ${home.logDay}` : 'Last time', body: home.logHtml || 'No adventures chronicled yet.', bodyAttr: log ? `data-dt="home:${escapeHtml(log.id)}"` : '', openTarget: 'adventure-log-tab', openLabel: 'Adventure Log', empty: !log })}
                 ${chronicle.training ? getChronicleExtraPageHtml(chronicle.training, 2) : ''}
                 ${chronicle.lower.map((page, i) => getChronicleExtraPageHtml(page, 3 + i)).join('')}
-            </div></section>
+            </div></section>${classCardsHtml(classData, home.step?.kind, { now, whenReady: renderHomeTab })}</div>
             <div class="hv-aside">${soonCardHtml(home.soon)}${buildClassVirtueHtml(home.virtueStars)}</div>`
     });
 }
@@ -754,6 +753,7 @@ function attachListeners(container) {
     });
     container.querySelectorAll('[data-chronicle-deck]').forEach(wireChronicleDeck);
     wakeFolds(container);
+    wakeCards(container);
 
     container.querySelectorAll('.schedule-class-peek-btn').forEach(btn => {
         if (!firstWiring(btn)) return;

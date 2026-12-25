@@ -55,24 +55,7 @@ export async function loadGuildCrown({ monthKey, classId = null } = {}) {
 
 // ─── Markup ──────────────────────────────────────────────────────────────────
 
-let crownIds = 0;
-function crownSvg(cls = 'gcr-crown') {
-    const id = `gcr-gold-${++crownIds}`;
-    return `<svg class="${cls}" viewBox="0 0 120 84" aria-hidden="true">
-        <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#fff7c2"/><stop offset=".45" stop-color="#fbbf24"/><stop offset="1" stop-color="#b45309"/>
-        </linearGradient></defs>
-        <path d="M12 66 L7 22 L35 43 L60 9 L85 43 L113 22 L108 66 Z" fill="url(#${id})" stroke="#7c3a03" stroke-width="3.5" stroke-linejoin="round"/>
-        <rect x="11" y="62" width="98" height="15" rx="5" fill="url(#${id})" stroke="#7c3a03" stroke-width="3.5"/>
-        <circle cx="60" cy="9" r="6.5" fill="#fef3c7" stroke="#7c3a03" stroke-width="2.5"/>
-        <circle cx="7" cy="22" r="5.5" fill="#fef3c7" stroke="#7c3a03" stroke-width="2.5"/>
-        <circle cx="113" cy="22" r="5.5" fill="#fef3c7" stroke="#7c3a03" stroke-width="2.5"/>
-        <circle cx="60" cy="69.5" r="5" fill="#dc2626" stroke="#7c3a03" stroke-width="2"/>
-        <circle cx="35" cy="69.5" r="3.8" fill="#2563eb" stroke="#7c3a03" stroke-width="1.8"/>
-        <circle cx="85" cy="69.5" r="3.8" fill="#059669" stroke="#7c3a03" stroke-width="1.8"/>
-        <path d="M22 60 L20 34 M98 60 L100 34" stroke="#fff7c2" stroke-width="3" stroke-linecap="round" opacity=".55"/>
-    </svg>`;
-}
+const crownHtml = (cls = 'gcr-crown') => `<span class="${cls}" aria-hidden="true"></span>`;
 
 function guildVars(gid) {
     const g = GUILDS[gid] || {};
@@ -95,7 +78,7 @@ function bannerHtml(row, i, maxPerMember, { tag = 'li', extra = '' } = {}) {
         <span class="gcr-ban__rod" aria-hidden="true"><i></i><i></i></span>
         <div class="gcr-ban__cloth">
             <span class="gcr-ban__shine" aria-hidden="true"></span>
-            ${crownSvg('gcr-crown gcr-ban__crown')}
+            ${crownHtml('gcr-crown gcr-ban__crown')}
             <span class="gcr-ban__seal">${emblemHtml(row.guildId, 'gcr-ban__emblem')}</span>
             <b class="gcr-ban__name">${esc(row.name)}</b>
             <span class="gcr-ban__medal"><span class="gcr-ban__q" aria-hidden="true">?</span><span class="gcr-ban__place" aria-label="Place">${esc(place)}</span></span>
@@ -122,28 +105,17 @@ export function guildCrownFinalists(crown) {
     return runner ? inGuildOrder(crown.rows.filter((r) => r.guildId === crown.winners[0] || r.guildId === runner.guildId)) : [];
 }
 
-function swordsSvg() {
-    const blade = `<g><path d="M60 6 L66 13 L66 76 L60 84 L54 76 L54 13 Z" fill="#e2e8f0" stroke="#334155" stroke-width="2.5"/>
-        <path d="M60 10 L60 80" stroke="#fff" stroke-width="2" opacity=".7"/>
-        <rect x="40" y="82" width="40" height="8" rx="3.5" fill="#f59e0b" stroke="#78350f" stroke-width="2.5"/>
-        <rect x="56" y="90" width="8" height="20" rx="3" fill="#7c2d12"/>
-        <circle cx="60" cy="114" r="6.5" fill="#fbbf24" stroke="#78350f" stroke-width="2.5"/></g>`;
-    return `<svg class="gcr-vs__swords" viewBox="0 0 120 124" aria-hidden="true">
-        <g transform="rotate(-40 60 62)">${blade}</g><g transform="rotate(40 60 62)">${blade}</g>
-    </svg>`;
-}
-
 function duelHtml(finalists, maxPerMember) {
     if (!finalists.length) return '';
     const parts = [];
     finalists.forEach((row, i) => {
-        if (i) parts.push(`<div class="gcr-vs" aria-hidden="true">${swordsSvg()}<b>VS</b></div>`);
+        if (i) parts.push(`<div class="gcr-vs" aria-hidden="true"><span class="gcr-vs__swords"></span><b>VS</b></div>`);
         parts.push(bannerHtml(row, i, maxPerMember, { tag: 'div', extra: ` gcr-ban--duel gcr-ban--${i === 0 ? 'left' : 'right'}` }));
     });
     return `<section class="gcr__duel" data-count="${finalists.length}">
         <span class="gcr__spot gcr__spot--l" aria-hidden="true"></span>
         <span class="gcr__spot gcr__spot--r" aria-hidden="true"></span>
-        <p class="gcr__duel-kicker"><i class="fas fa-khanda" aria-hidden="true"></i> ${finalists.length > 2 ? 'The Final Banners' : 'The Final Two'}</p>
+        <p class="gcr__duel-kicker">${finalists.length > 2 ? 'The Final Banners' : 'The Final Two'}</p>
         <div class="gcr__duel-row">${parts.join('')}</div>
     </section>`;
 }
@@ -167,7 +139,7 @@ function championHtml(row, heroes, className) {
             <span class="gcr-champ__halo" aria-hidden="true"></span>
             <span class="gcr-champ__ring" aria-hidden="true"></span>
             ${emblemHtml(row.guildId, 'gcr-champ__emblem')}
-            ${crownSvg('gcr-crown gcr-champ__crown')}
+            ${crownHtml('gcr-crown gcr-champ__crown')}
         </div>
         <div class="gcr-champ__text">
             <p class="gcr-champ__kicker">Guild of the Month</p>
@@ -368,7 +340,7 @@ export function guildCrownStages(box, crown, hooks = {}) {
     ] }));
 
     if (finalists.length) {
-        stages.push({ label: finalists.length > 2 ? 'The Final Banners ⚔️' : 'The Final Two ⚔️', steps: [
+        stages.push({ label: finalists.length > 2 ? 'The Final Banners' : 'The Final Two', steps: [
             { at: 60, run: (fast) => {
                 box.classList.add('is-duel');
                 hooks.herald?.(finalists.length > 2 ? 'The last banners are level. Who will wear the crown?' : 'Only two banners remain…');
@@ -385,7 +357,7 @@ export function guildCrownStages(box, crown, hooks = {}) {
     }
 
     const where = finalists.length ? 'duel' : 'row';
-    stages.push({ label: '🥁 Drumroll…', steps: [
+    stages.push({ label: 'Drumroll…', steps: [
         { at: 60, run: (fast) => {
             box.classList.add('is-drumroll');
             hooks.herald?.('');
@@ -418,7 +390,7 @@ export function guildCrownStages(box, crown, hooks = {}) {
         } },
     ] });
 
-    stages.push({ label: 'Hail the Guild of the Month 👑', steps: [
+    stages.push({ label: 'Hail the Guild of the Month', steps: [
         { at: 60, run: (fast) => {
             box.classList.add('is-crowned');
             if (fast) return;

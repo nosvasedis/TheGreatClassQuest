@@ -7,6 +7,7 @@ import * as utils from '../utils.js';
 import { escapeHtml } from '../utils/html.mjs';
 import { wakeDiaryText } from '../ui/diaryPageLive.js';
 import { getChronicleExtraPages } from '../features/homeChronicleContext.js';
+import { phoneCardsHtml, wakeCards } from '../features/homeCards.js';
 import { gatherSchoolHome, gatherClassHome, todaysLessons } from '../features/homeFacts.js';
 import { playSound } from '../audio.js';
 import { getGreetingSkyHtml } from '../features/homeGreetingScene.js';
@@ -159,6 +160,7 @@ function renderClassView(classData) {
             ${toolGridHtml(tools, { front: ['roll-call', 'award-stars', 'team-maker'], open: toolsOpen })}
             ${buildVillageHeroesHtml({ students: home.heroes, absentIds: home.absentIds })}
             ${chronicleHtml(classData.id, home)}
+            ${phoneCardsHtml({ classData, stepKind: home.step?.kind, whenReady: renderMobileHome })}
             ${soonCardHtml(home.soon)}
             ${buildClassVirtueHtml(home.virtueStars)}
             ${phoneLessonsHtml(todaysLessons(), mineIds(), classData.id)}
@@ -178,7 +180,8 @@ function renderGeneralView() {
             ${toolGridHtml(home.tools, { front: ['plan-today', 'new-class', 'quiz'], open: toolsOpen })}
             ${schoolMedalsHtml(home.numbers)}
             ${raceCardHtml(home.race, { landHtml: currentCardLandHtml() })}
-            ${storyCardHtml(home.story, home.storyHtml, { landHtml: currentCardLandHtml(), open: storyOpen })}
+            ${home.story ? storyCardHtml(home.story, home.storyHtml, { landHtml: currentCardLandHtml(), open: storyOpen }) : ''}
+            ${phoneCardsHtml({ home, stepKind: home.step?.kind, whenReady: renderMobileHome })}
             ${soonCardHtml(home.soon)}
             ${dailyQuoteHtml()}
         </div>`;
@@ -235,6 +238,7 @@ function attachHomeListeners() {
     const root = document.getElementById('home-dashboard-mobile');
     if (!root) return;
 
+    wakeCards(root);
     root.addEventListener('click', (event) => {
         const on = (selector) => event.target.closest(selector);
         const button = on('button');

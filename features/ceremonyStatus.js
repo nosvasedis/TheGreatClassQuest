@@ -38,7 +38,6 @@ const loadBeaconCss = () => (beaconCss ||= import('../styles/ceremony_beacon.css
 }));
 
 function beaconHtml(growth) {
-    const icon = growth ? 'fa-seedling' : 'fa-trophy';
     const what = growth ? 'Festival' : 'Ceremony';
     const motes = '<i></i>'.repeat(6);
     return `<span class="cer-beacon" aria-hidden="true">
@@ -46,7 +45,7 @@ function beaconHtml(growth) {
         <span class="cer-beacon__ring"></span>
         <span class="cer-beacon__gild"></span>
         <span class="cer-beacon__motes">${motes}</span>
-        <span class="cer-beacon__ribbon"><span class="cer-beacon__seal"><i class="fas ${icon}"></i></span><span class="cer-beacon__words"><b>${what}</b> awaits</span></span>
+        <span class="cer-beacon__ribbon"><span class="cer-beacon__seal"><i></i></span><span class="cer-beacon__words"><b>${what}</b> awaits</span></span>
     </span>`;
 }
 

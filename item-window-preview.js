@@ -2,6 +2,7 @@
 // Nothing is read or saved: pressing Use here plays a pretend answer.
 // /item-window-preview.html?[item=<number>][&one=1][&hero=long][&rite=ask|blocked|keepsake|fail][&lite=1][&mobile=1]
 import './styles/legendary_relics.css';
+import './ui/core/relicAurora.js';
 import * as state from './state.js';
 import { buildOathKeepsake } from './features/emberOathCore.mjs';
 import { keepsakeFor } from './features/oathStarPath.mjs';
@@ -105,7 +106,7 @@ box.innerHTML = inventory.map((it, i) => `<button type="button" class="pv-tile" 
 box.querySelectorAll('.pv-tile').forEach((el, i) => {
     el.querySelector('span').textContent = inventory[i].name;
     const img = el.querySelector('img');
-    if (img) img.src = inventory[i].image;
+    if (img && !legendaryArtSvg(inventory[i].id)) img.src = inventory[i].image;
     el.addEventListener('click', () => openItemCloseUp({ item: inventory[i], studentId: 'helen', index: i, from: el.firstElementChild, useItem: pretendUse }));
 });
 if (q.has('rite')) pretendUse('helen', Number(q.get('item') || 13), q.get('rite'));

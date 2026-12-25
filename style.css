@@ -255,7 +255,7 @@
 /* Crown first, then the page: Today's Page chooser, blank crowned page, Manual writer helpers */
 @import url('./styles/diary_chooser.css');
 /* styles/hall_of_heroes.css loads with ui/modals/hallOfHeroes.js (lazy, not first paint) */
-/* Hall of Prodigies: sunlit marble hall (templates/modals/hero.js, ui/modals/prodigyHallView.js) */
+/* Hall of Prodigies: marble gallery, one arch a month (templates/modals/hero.js, ui/modals/prodigyHallView.js) */
 /* styles/prodigy_hall.css loads with the module that draws it (lazy, not first paint) */
 /* styles/attendance_register.css loads with ui/modals/attendance.js (lazy, not first paint) */
 /* styles/quest_board.css loads with ui/modals/student.js and ui/modals/questBoardImport.js (lazy, not first paint) */

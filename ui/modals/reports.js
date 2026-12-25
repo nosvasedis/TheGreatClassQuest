@@ -456,7 +456,7 @@ async function loadCertificateOaths() {
 
 async function loadCertificateProdigyWins(student) {
     try {
-        const { getProdigyCountsForClass } = await import('./rankings.js');
+        const { getProdigyCountsForClass } = await import('../../features/prodigyYear.js');
         const result = await withTimeout(getProdigyCountsForClass(student.classId), 6000, null);
         return Number(result?.winCounts?.get(student.id)) || 0;
     } catch (_) {

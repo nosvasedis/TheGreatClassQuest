@@ -113,6 +113,8 @@
 }
 .itw-float { display: grid; place-items: center; width: 100%; height: 100%; padding-bottom: 9%; }
 .itw-drawing { width: 64%; height: auto; aspect-ratio: 1; }
+.itw-relic { width: 80%; }
+.itw-relic .lg-live__aurora { inset: -34% -46% -30%; }
 .itw-chest { position: relative; display: block; width: 60%; aspect-ratio: 1; }
 .itw-chest > img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .itw-chest > .itw-chest__gem { inset: 9% auto auto 29%; width: 42%; height: 42%; }

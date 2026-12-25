@@ -9,12 +9,16 @@ import '../../styles/item_window.css';
 import '../../styles/item_closeup.css';
 import * as state from '../../state.js';
 import { getMonthKey } from '../../utils.js';
+import { legendaryArtUrl } from '../../features/legendaryArt.mjs';
 import { LEGENDARY_ARTIFACTS } from '../../features/legendaryCatalog.mjs';
 import { currentArtifactFor, isItemUsable, handleUseItem, pathfinderUsedThisMonth } from '../../features/powerUps.js';
 import { buildTrophySatchel } from '../../features/trophyRoomCore.mjs';
 import { closeButton, closeUpWordsHtml, firstName, pagerHtml, relicMoment, riteLook, sceneHtml, splitKeptPromise } from './itemWindowView.mjs';
 import { flyOntoStage, pictureReady, standInForLostPicture } from './itemWindowMotion.js';
 import { handWindowOver } from './itemUseRite.js';
+
+/** The picture that must be ready before a thing is shown: a relic's own, or the item's. */
+const pictureOf = (item) => legendaryArtUrl(currentArtifactFor(item)?.id || item?.id) || item?.image || '';
 
 const SOURCE_SIGNS = {
     'Oath kept': 'flame',
@@ -216,7 +220,7 @@ export function openItemCloseUp({ item, studentId = '', index = -1, from = null,
     function warmNeighbours(pos) {
         if (order.length < 2) return;
         [1, -1].forEach((step) => {
-            const image = inventory[order[(pos + step + order.length) % order.length]]?.image;
+            const image = pictureOf(inventory[order[(pos + step + order.length) % order.length]]);
             if (image) pictureReady(image);
         });
     }
@@ -226,7 +230,7 @@ export function openItemCloseUp({ item, studentId = '', index = -1, from = null,
         const pos = order.indexOf(at);
         const next = order[(pos + step + order.length) % order.length];
         busy = true;
-        await pictureReady(inventory[next]?.image, 250);
+        await pictureReady(pictureOf(inventory[next]), 250);
         busy = false;
         if (active !== me || !order.includes(next)) return;
         at = next;
@@ -328,7 +332,7 @@ export function openItemCloseUp({ item, studentId = '', index = -1, from = null,
     paint();
     if (active !== me) return { close: closeCloseUp };
     (document.fullscreenElement || document.body).appendChild(overlay);
-    pictureReady(inventory[at]?.image, 300).then(() => {
+    pictureReady(pictureOf(inventory[at]), 300).then(() => {
         if (active !== me) return;
         paper.style.setProperty('--wait', '0.46s');
         paper.classList.add('is-fresh');

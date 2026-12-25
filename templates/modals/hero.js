@@ -1,6 +1,5 @@
 // templates/modals/hero.js
 // Hero celebration, hero stats, hero chronicle, prodigy
-import { PRODIGY_HALL_DEFS_SVG, PRODIGY_ROSE_WINDOW_SVG } from '../../ui/modals/prodigyHallView.js';
 
 export const heroModalsHTML = `
     <div id="hero-celebration-modal" class="hdd fixed inset-0 z-[95] hidden" role="dialog" aria-modal="true" aria-label="Hero of the Day" tabindex="-1" data-own-sound>
@@ -197,46 +196,26 @@ export const heroModalsHTML = `
         </div>
     </div>
 
-    <div id="prodigy-modal" class="ph-backdrop fixed inset-0 z-[95] flex items-center justify-center p-2 sm:p-4 hidden">
-        <div class="prodigy-hall-shell ph-hall pop-in" role="dialog" aria-modal="true" aria-labelledby="prodigy-hall-title">
-            ${PRODIGY_HALL_DEFS_SVG}
-            <!-- The hall itself: marble wall, arches, columns, banners and the rose window's light -->
-            <div class="ph-architecture" aria-hidden="true">
-                <span class="ph-arch ph-arch--l"></span>
-                <span class="ph-arch ph-arch--c"></span>
-                <span class="ph-arch ph-arch--r"></span>
-                <div class="ph-rose">${PRODIGY_ROSE_WINDOW_SVG}</div>
-                <span class="ph-ray ph-ray--1"></span>
-                <span class="ph-ray ph-ray--2"></span>
-                <span class="ph-ray ph-ray--3"></span>
-                <span class="ph-banner ph-banner--l"><span class="ph-banner__emblem"><i class="fas fa-crown"></i></span></span>
-                <span class="ph-banner ph-banner--r"><span class="ph-banner__emblem"><i class="fas fa-crown"></i></span></span>
-                <span class="ph-column ph-column--l"></span>
-                <span class="ph-column ph-column--r"></span>
-                <div class="ph-motes">
-                    <span></span><span></span><span></span><span></span><span></span><span></span>
-                    <span></span><span></span><span></span><span></span><span></span><span></span>
-                </div>
-                <span class="ph-floor"></span>
-            </div>
-
-            <header class="ph-frieze">
-                <span class="ph-frieze__crest" aria-hidden="true"><i class="fas fa-landmark"></i></span>
-                <div class="ph-frieze__titles">
-                    <h2 id="prodigy-hall-title" class="ph-frieze__title">Hall of Prodigies</h2>
-                    <p class="ph-frieze__sub">One crown for every month this school year</p>
-                </div>
-                <div id="prodigy-nav-container" class="ph-nav"></div>
-                <button type="button" id="prodigy-close-btn" class="gcq-close ph-close" aria-label="Close Hall of Prodigies">
-                    <i class="fas fa-xmark" aria-hidden="true"></i>
-                </button>
+    <div id="prodigy-modal" class="pgy-modal fixed inset-0 z-[95] hidden">
+        <div class="pgy pop-in" role="dialog" aria-modal="true" aria-labelledby="prodigy-hall-title">
+            <div class="pgy-veil" aria-hidden="true"><span></span></div>
+            <!-- One month at a time: the arch, its Prodigy and the story (ui/modals/prodigyHallView.js) -->
+            <div id="prodigy-content" class="pgy-walk"></div>
+            <header class="pgy-title">
+                <h2 id="prodigy-hall-title">Hall of Prodigies</h2>
+                <p><b id="prodigy-class"></b><span>One crown for every month</span></p>
             </header>
-
-            <div id="prodigy-content" class="ph-content custom-scrollbar">
-                <!-- Content injected here -->
-            </div>
-
-            <nav id="prodigy-year-strip" class="ph-year" aria-label="This year's Prodigies by month"></nav>
+            <button type="button" id="prodigy-prev-btn" class="pgy-step pgy-step--back" aria-disabled="true" aria-label="Earlier month">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.500 5 8 12l6.500 7"/></svg><span></span>
+            </button>
+            <button type="button" id="prodigy-next-btn" class="pgy-step pgy-step--on" aria-disabled="true" aria-label="Later month">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.500 5 16 12l-6.500 7"/></svg><span></span>
+            </button>
+            <nav id="prodigy-year-strip" class="pgy-year" aria-label="This year's Prodigies, month by month"></nav>
+            <p id="prodigy-say" class="sr-only" aria-live="polite"></p>
+            <button type="button" id="prodigy-close-btn" class="gcq-close pgy-close" aria-label="Close the Hall of Prodigies">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg>
+            </button>
         </div>
     </div>
 `;

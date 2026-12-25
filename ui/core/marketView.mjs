@@ -4,7 +4,7 @@ import { shopItemStock } from '../../utils/shopRestock.js';
 import { describeFamiliar, getFamiliarPresets } from '../../features/familiarForge.mjs';
 import { familiarMarkup } from '../../features/familiarArt/markup.mjs';
 import { CHARM_SETS, charmSetRule, treasureTier, treasureTierLabel } from '../../features/treasureCharmsCore.mjs';
-import { legendaryArtSvg } from '../../features/legendaryArt.mjs';
+import { legendaryArtLive, legendaryArtSvg } from '../../features/legendaryArt.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
 import { closedStallSvg, emptyShelfSvg, marketRoomHtml } from '../../features/marketScene.mjs';
 import { marketIcon, nestArt, satchelArt, soldSealArt } from '../../features/marketIcons.mjs';
@@ -182,13 +182,13 @@ export function renderShopItemCard(item, kind = 'seasonal') {
 export function renderLegendaryRelicCard(family, variants, activeId = '') {
     const active = variants.find((v) => v.id === activeId) || variants[0];
     if (!active) return '';
-    const art = legendaryArtSvg(active.id) || `<span class="mm-ware__emoji" aria-hidden="true">${active.icon || '📦'}</span>`;
+    const art = legendaryArtLive(active.id) || `<span class="mm-ware__emoji" aria-hidden="true">${active.icon || '📦'}</span>`;
     const forms = variants.length > 1 ? `
                 <div class="mm-relic-forms" style="--forms:${variants.length}" role="radiogroup" aria-label="${escapeShopHtml(family.name)}: choose a form">
                     ${variants.map((v) => `
                     <button type="button" class="mm-relic-form${v.id === active.id ? ' is-active' : ''}" role="radio" aria-checked="${v.id === active.id}"
                         data-relic-form="${escapeShopHtml(v.id)}" title="${escapeShopHtml(`${v.name}: ${v.description}`)}">
-                        <span class="mm-relic-form__art" aria-hidden="true">${legendaryArtSvg(v.id, { className: 'lg-art lg-art--chip' }) || escapeShopHtml(v.icon || '')}</span>
+                        <span class="mm-relic-form__art" aria-hidden="true">${legendaryArtSvg(v.id, { className: 'lg-art lg-art--chip', small: true }) || escapeShopHtml(v.icon || '')}</span>
                         <span class="mm-relic-form__label">${escapeShopHtml(v.form || v.name)}</span>
                         <span class="mm-relic-form__price">${Number(v.price) || 0}${GOLD_COIN_HTML}</span>
                     </button>`).join('')}

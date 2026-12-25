@@ -7,9 +7,12 @@
 // Used by features/powerUps.js (relics). Styles: item_window.css + item_use.css (lazy).
 import '../../styles/item_window.css';
 import '../../styles/item_use.css';
+import '../../styles/legendary_relics.css';
+import './relicAurora.js';
 import { closeButton, escItem as esc, faceHtml, firstName, kickerHtml, momentHtml, riteLook, sceneHtml, titleHtml } from './itemWindowView.mjs';
 import { flyOntoStage, pictureReady, standInForLostPicture } from './itemWindowMotion.js';
 import { itemSign } from './itemArt.mjs';
+import { legendaryArtUrl } from '../../features/legendaryArt.mjs';
 
 const OVERLAY_ID = 'item-use-rite';
 const AUTO_CLOSE_MS = 9000;
@@ -205,7 +208,7 @@ export function openItemUseRite(opts) {
         before.overlay.remove();
         focusMain();
     } else {
-        pictureReady(item.image, 300).then(() => {
+        pictureReady(legendaryArtUrl(item.artId) || item.image, 300).then(() => {
             if (active !== state) return;
             overlay.querySelector('.itw-paper').style.setProperty('--wait', '0.3s');
             flyOntoStage({ overlay, stage, reduced }).then(() => { if (active === state) focusMain(); });

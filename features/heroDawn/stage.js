@@ -14,8 +14,6 @@ const CROWN_FRAMES = 12;
 const SKIP_LEAD = 0.5;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, k) => a + (b - a) * k;
-/** Goes a little past its goal and settles. */
-const landing = (x) => { const t = clamp(x) - 1; return 1 + 2.2 * t ** 3 + 1.2 * t ** 2; };
 
 const pictures = (season) => [`hill-${season}-night`, `hill-${season}-dawn`, 'lantern', 'medal', 'crown'].map((name) => `${ART}/${name}.webp`)
     .concat('assets/ceremony/art/laurel-gold.webp', 'assets/ceremony/art/light-rays-gold.webp', 'assets/home-village/cloud-1.avif', 'assets/home-village/cloud-2.avif');

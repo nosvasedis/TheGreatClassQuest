@@ -53,46 +53,79 @@ export function loopFrameAt(state, elapsed) {
 }
 
 // ---------------------------------------------------------------- one form becoming another
-/** Forms with their own full road between them; walked backwards for the way home. */
-export const ROADS = ['default>pointer', 'default>text', 'default>quill', 'default>wait', 'pointer>grab', 'grab>grabbing', 'pointer>blocked'];
-export const ROAD_STEPS = [.3, .55, .8];
-/** Rarer forms open from a small star of light at the aiming point. */
-export const SEEDED = ['crosshair', 'move', 'zoom-in', 'zoom-out'];
-export const SEED_STEPS = [.45, .8];
+/** Arrow and hands are close relatives: the glass itself flows from one to the other. */
+export const ROADS = ['default>pointer', 'pointer>grab', 'grab>grabbing'];
+export const ROAD_STEPS = [.14, .32, .5, .68, .86];
+/** Every other change folds up into its little star, right at the aiming point, and opens again. */
+export const FOLDS = Object.keys(FORMS).filter(name => !['star', 'coin', 'help', 'progress'].includes(name));
+export const FOLD_SIZES = [.8, .52];
+export const SEED = 'seed';
 /** The arrow or the hand with something extra, which grows out of the form named here. */
 export const CARRIED = { star: 'pointer', coin: 'pointer', help: 'default', progress: 'default' };
 export const CARRY_SIZES = [.5, 1.14];
 /** Forms that answer a press, by giving way and springing back. */
 export const PRESSED = ['default', 'pointer', 'star', 'coin', 'grab', 'help', 'zoom-in', 'zoom-out'];
-export const PRESS = { press: { size: .87, glow: 1.9 }, spring: { size: 1.045, glow: 1.3 } };
+export const PRESS = { soft: { size: .935, glow: 1.4 }, press: { size: .87, glow: 1.9 }, spring: { size: 1.045, glow: 1.3 } };
 /** "Not now" does not scold: pressed, it only shakes its head a little. */
 export const NUDGES = { nudge1: { tilt: -13 }, nudge2: { tilt: 10 } };
 /** A gleam that crosses the glass now and then while the mouse rests. */
 export const GLINTS = { default: [4, 9, 14, 20], pointer: [4, 10, 16, 22] };
 
-const STEP_MS = 36;
+/** How long each in-between picture stays. */
+export const STEP_MS = 42;
 const roadFrames = road => ROAD_STEPS.map((_, i) => `${road}.${i}`);
-const arrive = state => {
-    if (SEEDED.includes(state)) return SEED_STEPS.map((_, i) => `seed>${state}.${i}`);
-    const road = ROADS.find(name => name.endsWith(`>${state}`));
-    return road ? roadFrames(road).slice(1) : roadFrames('default>pointer').slice(0, 2).reverse();
-};
+const foldFrames = name => FOLD_SIZES.map((_, i) => `${name}~${i}`);
+const carryFrames = name => CARRY_SIZES.map((_, i) => `${name}+${i}`);
 
-/** The pictures between two forms, in order; `brief` keeps only the last one. */
-export function cursorPath(from, to, brief = false) {
-    if (from === to || from === 'native' || !Object.hasOwn(FORMS, from) || !Object.hasOwn(FORMS, to)) return [];
-    const start = CARRIED[from] || from, end = CARRIED[to] || to;
-    let frames = [];
-    if (start !== end) {
-        if (ROADS.includes(`${start}>${end}`)) frames = roadFrames(`${start}>${end}`);
-        else if (ROADS.includes(`${end}>${start}`)) frames = roadFrames(`${end}>${start}`).reverse();
-        else frames = arrive(end);
+// The map of all ways: which picture may follow which, both ways, and what the step costs.
+const ways = new Map();
+function lay(chain, cost = 1) {
+    for (let i = 1; i < chain.length; i++) for (const [a, b] of [[chain[i - 1], chain[i]], [chain[i], chain[i - 1]]]) {
+        if (!ways.has(a)) ways.set(a, []);
+        ways.get(a).push([b, cost]);
     }
-    if (to !== end) frames = [...frames.slice(-2), ...CARRY_SIZES.map((_, i) => `${to}+${i}`)];
-    return brief ? frames.slice(-1) : frames;
+}
+for (const road of ROADS) lay([road.split('>')[0], ...roadFrames(road), road.split('>')[1]]);
+for (const name of FOLDS) lay([name, ...foldFrames(name), SEED], 1.1); // a road of its own always wins
+for (const [name, base] of Object.entries(CARRIED)) lay([base, ...carryFrames(name), name]);
+
+/** The place on the map of any picture: a press, a gleam or running sand is its form at rest. */
+export const placeOf = picture => ways.has(picture) ? picture : picture.replace(/[.!*].*$/, '');
+const known = new Map();
+/** The pictures that lead from any picture to a form, without the two ends. So a change that is called
+    off halfway turns round where it is, and never jumps. */
+export function cursorPath(from, to, brief = false) {
+    const start = placeOf(from), key = `${start} ${to}`;
+    if (!ways.has(start) || !Object.hasOwn(FORMS, to)) return [];
+    if (!known.has(key)) {
+        const best = new Map([[start, 0]]), before = new Map(), open = new Set([start]);
+        while (open.size) {
+            const here = [...open].reduce((a, b) => best.get(b) < best.get(a) ? b : a);
+            open.delete(here);
+            if (here === to) break;
+            for (const [next, cost] of ways.get(here)) {
+                if (best.has(next) && best.get(next) <= best.get(here) + cost) continue;
+                best.set(next, best.get(here) + cost);
+                before.set(next, here);
+                open.add(next);
+            }
+        }
+        const path = [];
+        for (let at = before.get(to); at && at !== start; at = before.get(at)) path.unshift(at);
+        known.set(key, path);
+    }
+    const path = known.get(key);
+    return brief ? path.filter((_, i) => i % 2) : [...path];
 }
 export const pathLength = frames => frames.length * STEP_MS;
-export { STEP_MS };
+
+/** How long the mouse must stay with something before the cursor starts to change for it. Crossing a
+    row of buttons, the gaps between them or a line of text then changes nothing at all. */
+export function patience(from, to) {
+    if (from === 'native' || to === 'native' || ANIMATED_STATES.has(from)) return 0;
+    if (to === 'text') return 120;
+    return to === 'default' ? 90 : 55;
+}
 
 // ---------------------------------------------------------------- the pictures
 /** Needed at once: the everyday forms and the loading screen's hourglass. */
@@ -103,8 +136,9 @@ export const ALL_FRAMES = [...new Set([
     ...Object.keys(FORMS).filter(name => !ANIMATED_STATES.has(name)),
     ...LOOPS.progress.map((_, i) => `progress.${i}`),
     ...ROADS.flatMap(roadFrames),
-    ...SEEDED.flatMap(arrive),
-    ...Object.keys(CARRIED).flatMap(name => CARRY_SIZES.map((_, i) => `${name}+${i}`)),
+    SEED,
+    ...FOLDS.flatMap(foldFrames),
+    ...Object.keys(CARRIED).flatMap(carryFrames),
     ...PRESSED.flatMap(name => Object.keys(PRESS).map(kind => `${name}!${kind}`)),
     ...Object.keys(NUDGES).map(kind => `blocked!${kind}`),
     ...Object.entries(GLINTS).flatMap(([name, steps]) => steps.map((_, i) => `${name}*${i}`)),
@@ -116,10 +150,37 @@ export const restFrame = state => ANIMATED_STATES.has(state) ? `${state}.0` : st
 export const SIZES = [32, 40, 48, 64];
 export const sizeFor = pixelRatio => SIZES.find(size => size >= 32 * (Number(pixelRatio) || 1) - .5) || SIZES.at(-1);
 
+const MARK = '#gcq-quest-cursor';
+const pictureCss = (url, size, imageSet) => {
+    const css = `url("${url}${MARK}")`;
+    return size === 32 || !imageSet ? css : `image-set(${css} ${size / 32}x)`;
+};
 /** One cursor value: [hotspot x, y, base64 WebP] becomes CSS. */
 export function cursorCss([x, y, data], size, keyword, imageSet = true) {
-    const url = `url("data:image/webp;base64,${data}#gcq-quest-cursor")`;
-    return `${size === 32 || !imageSet ? url : `image-set(${url} ${size / 32}x)`} ${x} ${y}, ${keyword}`;
+    return `${pictureCss(`data:image/webp;base64,${data}`, size, imageSet)} ${x} ${y}, ${keyword}`;
+}
+
+// ---------------------------------------------------------------- the edges of the window
+// Chrome and Edge refuse a picture that would stick out of the page and show the system cursor
+// instead. So near an edge the browser is offered the same picture with less and less of its far
+// side, and takes the first that fits: the cursor slides behind the edge, its aiming point unmoved.
+/** Near which edges is the mouse? Letters of l, r, t, b. Zoomed-out pages need the wider margin. */
+export const EDGE = 64;
+export const edgesAt = ({ x, y }, width, height) =>
+    `${x < EDGE ? 'l' : width - x < EDGE ? 'r' : ''}${y < EDGE ? 't' : height - y < EDGE ? 'b' : ''}`;
+const slices = (most, step) => [...Array.from({ length: Math.ceil(most / step) }, (_, i) => i * step), most];
+/** What to cut from a 32 x 32 picture, largest remainder first: [left, top, right, bottom]. */
+export function edgeCuts([x, y], sides) {
+    const step = sides.length > 1 ? 5 : 2;
+    const across = sides[0] === 'l' ? slices(x, step).map(n => [n, 0]) : sides[0] === 'r' ? slices(31 - x, step).map(n => [0, n]) : [[0, 0]];
+    const down = sides.endsWith('t') ? slices(y, step).map(n => [n, 0]) : sides.endsWith('b') ? slices(31 - y, step).map(n => [0, n]) : [[0, 0]];
+    const left = ([l, t, r, b]) => (32 - l - r) * (32 - t - b);
+    return across.flatMap(([l, r]) => down.map(([t, b]) => [l, t, r, b])).filter(cut => cut.some(Boolean)).sort((a, b) => left(b) - left(a));
+}
+/** The whole picture first, then its cuts ([hotspot x, y, url]), then the plain keyword. */
+export function edgeCss([x, y, data], cuts, size, keyword, imageSet = true) {
+    const whole = data.startsWith('blob:') ? data : `data:image/webp;base64,${data}`;
+    return [...[[x, y, whole], ...cuts].map(([hx, hy, url]) => `${pictureCss(url, size, imageSet)} ${hx} ${hy}`), keyword].join(', ');
 }
 
 // ---------------------------------------------------------------- which form belongs here

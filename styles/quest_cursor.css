@@ -1,6 +1,11 @@
 /* The Quest cursor's pictures are put in the page by ui/questCursor.js as real cursor rules
    (#gcq-quest-cursor-frames, -more). This file only styles the light a press leaves behind. */
 :where(.gcq-quest-cursor [data-gcq-native-cursor]) { cursor: auto; }
+/* What the browser itself gives a plain control, in our pictures (see scripts/postcss-quest-cursor.cjs). */
+@layer base {
+    :where(.gcq-quest-cursor) :where(button, select, summary, label[for], [role="button"], input[type="checkbox"], input[type="radio"], input[type="range"]):where(:not(:disabled)) { cursor: pointer; }
+    :where(.gcq-quest-cursor) :where(textarea, input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="email"], input[type="password"]):where(:not(:disabled)) { cursor: text; }
+}
 
 .gcq-cursor-effects {
     position: fixed;

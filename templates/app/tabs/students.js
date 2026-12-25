@@ -5,7 +5,6 @@
 export const studentsTabHTML = `
     <div id="manage-students-tab" class="app-tab hidden">
         <div class="sa-room">
-            <div class="dk-sky" aria-hidden="true"><i></i><i></i><i></i></div>
 
             <!-- Students from last year who still need a class (only when there are some) -->
             <div id="returning-students-panel" class="hidden"></div>

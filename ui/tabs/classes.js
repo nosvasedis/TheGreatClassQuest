@@ -11,7 +11,7 @@ import { emptyStateHtml } from '../emptyStateView.mjs';
 import { morphInto } from '../../utils/domMorph.mjs';
 import * as modals from '../modals/index.js';
 import { deleteClass, deleteStudent } from '../../db/actions/index.js';
-import { showTab } from './navigation.js';
+import { showTab, showOptionsSubtab } from './navigation.js';
 import * as avatar from '../../features/avatar.js';
 import { getGuildBadgeHtml, getGuildById } from '../../features/guilds.js';
 import { openSkillTreeModal } from '../modals/skillTree.js';
@@ -432,9 +432,12 @@ const ROSTER_ACTIONS = {
     },
     'hero-chronicle-btn': (id) => modals.openHeroChronicleModal(id),
     'parent-access-student-btn': async (id) => {
+        if (!canUseFeature('parentAccess')) {
+            showUpgradePrompt({ feature: 'Family Access', tier: 'Pro', message: getUpgradeMessage('Pro', 'parentAccess') });
+            return;
+        }
         openAccessCenterForStudent(id);
-        await showTab('options-tab');
-        document.querySelector('#options-tab .options-subtab-btn[data-options-tab="access"]')?.click();
+        await showOptionsSubtab('access');
     },
     'guild-quiz-btn': (id) => {
         if (!canUseFeature('guilds')) {
@@ -715,7 +718,7 @@ function renderStudentPage(s, scoreData, waits) {
                 <div class="roster-group__tools">
                     ${tool({ cls: 'hero-chronicle-btn', wide: true, tone: 'chronicle', icon: deskIcon('chronicle'), label: 'Chronicle', hint: 'Your private notes' })}
                     ${tool({ cls: 'certificate-student-btn', wide: true, tone: 'certificate', icon: deskIcon('certificate'), label: 'Certificate', hint: 'Print or save praise' })}
-                    ${tool({ cls: 'parent-access-student-btn', wide: true, tone: 'parents', icon: deskIcon('parents'), label: 'Family login', hint: 'So parents can follow' })}
+                    ${tool({ cls: 'parent-access-student-btn', wide: true, tone: 'parents', icon: deskIcon('parents'), label: 'Family login', locked: !canUseFeature('parentAccess'), hint: canUseFeature('parentAccess') ? 'So parents can follow' : 'Pro plan' })}
                 </div>
             </section>
             <section class="roster-group roster-group--hero" aria-label="Hero">

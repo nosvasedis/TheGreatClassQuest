@@ -29,6 +29,7 @@
 .hc-pick__tone.is-on { color: #8a3a12; background: linear-gradient(180deg, #fff, #ffe9d6); box-shadow: 0 4px 6px -3px rgba(110, 50, 30, .6); }
 .hc-pick__tone:is(.hc-pick__tone--better, .hc-pick__tone--strength).is-on { color: #1c5c37; background: linear-gradient(180deg, #fff, #e2f5da); }
 .hc-pick__list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: .4rem 1.4rem 1.4rem; scrollbar-width: thin; }
+.hc-pick__group { content-visibility: auto; contain-intrinsic-size: auto 9rem; }
 .hc-pick__group[hidden], .hc-pick__theme[hidden], .hc-pick__none[hidden] { display: none; }
 .hc-pick__group h4 { display: flex; align-items: center; gap: .45rem; padding: .9rem 0 .4rem; color: var(--hc-title); font-size: 1.1rem; font-weight: 600; --i: 1.5rem; }
 .hc-pick__group h4 small { color: var(--hc-soft); font-size: .98rem; font-weight: 500; }

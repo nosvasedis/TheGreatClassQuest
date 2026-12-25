@@ -60,6 +60,11 @@ const NOTES = [
 ];
 
 export function seedSample() {
+    // Served without the stand-ins, a press here could reach the live school: stop.
+    if (!document.querySelector('meta[http-equiv="Content-Security-Policy"][content*="connect-src"]')) {
+        document.body.textContent = 'Open this page with: npx vite --config greenhouse-chronicle-preview.vite.mjs';
+        throw new Error('preview needs greenhouse-chronicle-preview.vite.mjs');
+    }
     const tier = params.get('plan') || 'elite';
     applySubscriptionPreview({ tier });
     const people = kind === 'empty' ? [] : kind === 'sparse' ? PEOPLE.slice(0, 5) : big ? [...PEOPLE, ...PEOPLE.map((p, i) => [`${p[0]}2`, ['Orestis', 'Χρυσάνθη', 'Fenia', 'Stathis', 'Μυρτώ', 'Aris', 'Κωνσταντίνος', 'Lydia', 'Marios', 'Nefeli', 'Odysseas', 'Phaedra'][i] + ' Test', p[2], (p[3] + 0.8) % 3, 100 - p[4] / 3, []]), ...PEOPLE.slice(4, 8).map((p, i) => [`${p[0]}3`, `${['Rea', 'Sotiris', 'Thalia', 'Vangelis'][i]} Test`, '', p[3], p[4], []])] : PEOPLE;

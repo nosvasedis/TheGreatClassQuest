@@ -1,5 +1,7 @@
 /** Extra live chrome: Scroll bulk, Starfall, Training Grounds, Settings, Guild Quiz, Guild Hall, Calendar, Quiz play. */
 
+import { ensureDeskIcons } from '../../../../ui/deskIcons.mjs';
+import { fillGrowIcons, growIcon } from '../../../../ui/growIcons.mjs';
 import * as state from '../../../../state.js';
 import { ideasTabHTML } from '../../../../templates/app/tabs/ideas.js';
 import { optionsTabHTML } from '../../../../templates/app/tabs/options.js';
@@ -531,20 +533,21 @@ export function showChronicle() {
   if (!modal) return;
   modal.classList.remove('hidden');
   modal.classList.add('capture-chronicle');
+  ensureDeskIcons();
+  fillGrowIcons(modal);
   const name = document.getElementById('hero-chronicle-student-name');
-  if (name) name.textContent = 'The deeds of Alex';
+  if (name) name.textContent = 'Alex';
   const avatar = document.getElementById('hero-chronicle-avatar');
-  if (avatar) avatar.innerHTML = '<span class="hc-medallion__initial font-title">A</span>';
+  if (avatar) avatar.innerHTML = '<span class="hc-portrait__initial">A</span>';
   const count = document.getElementById('chronicle-note-count');
   if (count) count.textContent = '1 Note';
   const feed = document.getElementById('hero-chronicle-notes-feed');
   if (feed) {
     feed.innerHTML = `
-            <article class="hc-entry hc-entry--academic">
-                <time class="hc-entry__date"><span class="hc-entry__day">30</span><span class="hc-entry__month">Aug</span><span class="hc-entry__year">2026</span></time>
-                <span class="hc-entry__seal"><i class="fas fa-graduation-cap"></i></span>
+            <article class="hc-entry">
+                <span class="hc-entry__seal">${growIcon('cap')}</span>
                 <div class="hc-entry__body">
-                    <div class="hc-entry__head"><span class="hc-entry__cat">Academic</span></div>
+                    <div class="hc-entry__head"><p><b class="hc-entry__cat">Academic</b><time>Sun 30 Aug</time></p></div>
                     <p class="hc-entry__text">Asked for a harder dictation and stayed to check the spelling list.</p>
                 </div>
             </article>`;

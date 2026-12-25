@@ -1,8 +1,8 @@
 // ui/modals/greenhouseArt.mjs
 // The painted parts of the Class Greenhouse: seven potted plants (one for each way a child can be
 // growing, see PROFILES in features/classGreenhouseCore.mjs) and the glass house behind them.
-// Every shape is light and shade. The plants are drawn once in a hidden sheet and only pointed at
-// (<use>), so a class of thirty costs thirty small references, not thirty drawings.
+// Every shape is light and shade. Each plant is one shared picture, so a class of
+// thirty stays light on a slow computer.
 
 const G = {
     leaf: ['#d3f58f', '#6cc04a', '#2c7f3d'],
@@ -40,15 +40,19 @@ const POT = `<ellipse cx="50" cy="122" rx="29" ry="4.5" fill="#4a2a10" opacity="
 
 const num = (html) => html.replace(/(\.\d)00\b/g, '$1');
 
-/** The hidden sheet with every plant, put into the page once. */
-export function ensurePlants(doc = document) {
-    if (!doc.body || doc.getElementById('cg-plant-sheet')) return;
-    const grads = Object.entries(G).map(([id, [a, b, c]]) => `<linearGradient id="cgp-${id}" x1=".1" y1="0" x2=".85" y2="1"><stop stop-color="${a}"/><stop offset=".48" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join('');
-    const plants = Object.entries(PLANT).map(([id, art]) => `<symbol id="cg-plant-${id}" viewBox="0 0 100 128">${art}${POT}</symbol>`).join('');
-    doc.body.insertAdjacentHTML('beforeend', num(`<svg id="cg-plant-sheet" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>${grads}</defs>${plants}</svg>`));
+const pictures = new Map();
+
+/** Each plant is one small picture, built once and shared by every pot, so a class of thirty costs no more to lay out than thirty photos. */
+function plantPicture(id) {
+    if (!pictures.has(id)) {
+        const grads = Object.entries(G).map(([name, [a, b, c]]) => `<linearGradient id="cgp-${name}" x1=".1" y1="0" x2=".85" y2="1"><stop stop-color="${a}"/><stop offset=".48" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join('');
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="384" viewBox="0 0 100 128"><defs>${grads}</defs>${PLANT[id]}${POT}</svg>`;
+        pictures.set(id, `data:image/svg+xml,${encodeURIComponent(num(svg))}`);
+    }
+    return pictures.get(id);
 }
 
-export const plantArt = (profile = 'steady', extra = '') => `<svg class="cg-plant-art${extra ? ` ${extra}` : ''}" viewBox="0 0 100 128" aria-hidden="true" focusable="false"><use href="#cg-plant-${PLANT[profile] ? profile : 'steady'}"/></svg>`;
+export const plantArt = (profile = 'steady', extra = '') => `<img class="cg-plant-art${extra ? ` ${extra}` : ''}" src="${plantPicture(PLANT[profile] ? profile : 'steady')}" alt="" draggable="false">`;
 
 /** Behind the shelves: morning sky, soft hills and the white ribs of the glass house. */
 export const glassHouse = () => `<svg class="cg-glass" viewBox="0 0 900 460" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">

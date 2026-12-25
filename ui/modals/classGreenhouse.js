@@ -38,7 +38,6 @@ import '../../styles/desk.css';
 import '../../styles/class_greenhouse.css';
 import { ensureDeskIcons } from '../deskIcons.mjs';
 import { growIcon, growMark } from '../growIcons.mjs';
-import { ensurePlants } from './greenhouseArt.mjs';
 import {
     almanacPageHtml, almanacWaitHtml, classHtml, counselHtml, healthWord, ideasHtml, lessonHtml, loadingHtml, LOOKS,
     lookHtml, packetWindow, planTicks, progressText, sideHtml
@@ -204,7 +203,6 @@ function watchChronicle() {
 
 function ensureShell() {
     ensureDeskIcons();
-    ensurePlants();
     if (document.getElementById(MODAL_ID)) return;
     const el = document.createElement('div');
     el.id = MODAL_ID;
@@ -299,6 +297,7 @@ function switchLook(look) {
     view.look = look;
     const space = body().querySelector('.cg-look');
     if (!space) return;
+    body().querySelector('.cg-panel')?.classList.remove('is-entering'); // the plants sprout once, when the house opens
     space.className = `cg-look cg-look--${look} is-entering`;
     space.setAttribute('aria-label', LOOKS.find((l) => l.id === look).label);
     space.innerHTML = lookHtml(view.green, view);

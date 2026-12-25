@@ -1,4 +1,4 @@
-// Dev-only preview: the real Hero's Chronicle with a made-up child. Notes written here stay in this page, no AI is called.
+// Served by greenhouse-chronicle-preview.vite.mjs. Dev-only preview: the real Hero's Chronicle with a made-up child. Notes written here stay in this page, no AI is called.
 // /hero-chronicle-preview.html?child=nikos&tab=notes|oracle|oaths&data=full|sparse&plan=elite|pro|starter&page=1&old=1
 import * as state from './state.js';
 import { params, seedSample, ORACLE_PAGE } from './greenhouse-chronicle-sample.js';
@@ -11,6 +11,7 @@ import * as hero from './ui/modals/hero.js';
 const { stamp } = seedSample();
 document.body.insertAdjacentHTML('beforeend', heroModalsHTML + baseModalsHTML);
 primeRecords('c1');
+window.__pvHerald = () => ORACLE_PAGE;
 const $ = (id) => document.getElementById(id);
 const childId = params.get('child') || 'nikos';
 const save = (notes) => { state.setAllHeroChronicleNotes(notes); hero.renderHeroChronicleContent($('hero-chronicle-modal').dataset.studentId); };
@@ -19,6 +20,8 @@ const save = (notes) => { state.setAllHeroChronicleNotes(notes); hero.renderHero
 $('hero-chronicle-close-btn').onclick = () => $('hero-chronicle-modal').classList.add('hidden');
 $('chronicle-tab-notes').onclick = () => hero.switchHeroChronicleTab('notes');
 $('chronicle-tab-oracle').onclick = () => hero.switchHeroChronicleTab('oracle');
+document.querySelectorAll('.ai-insight-btn').forEach((b) => { b.onclick = () => hero.generateAIInsight($('hero-chronicle-modal').dataset.studentId, b.dataset.type); });
+$('hero-chronicle-publish-parent-btn').onclick = () => hero.publishParentSummary($('hero-chronicle-modal').dataset.studentId);
 $('hero-chronicle-cancel-edit-btn').onclick = () => hero.resetHeroChronicleForm();
 $('hero-chronicle-note-form').onsubmit = (e) => {
     e.preventDefault();

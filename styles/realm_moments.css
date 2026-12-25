@@ -3,129 +3,40 @@
 
 /* ─── Map Journal (Team History) ─────────────────────────────────────────── */
 
-.mj-intro {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 0 0 14px;
-    padding: 12px 16px;
-    border-radius: 16px;
-    background: linear-gradient(135deg, #fffbeb, #fef3c7);
-    border: 1px solid #fcd34d;
-    color: #78350f;
-    font-weight: 600;
-}
+.mj-intro { display: flex; align-items: center; gap: 0.7rem; margin: 0 0 1rem; font-size: 1.05rem; font-weight: 500; color: #6b3a0f; }
+.mj-intro .lai { font-size: 1.7rem; }
 
-.mj-intro i { font-size: 1.4rem; color: #b45309; }
+.mj-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 1.1rem; }
 
-.mj-pages {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-    gap: 14px;
-}
+/* A page: cream paper bound in violet, like the book on the button */
+.mj-page { position: relative; padding: 0.95rem 1rem 0.9rem 1.5rem; border-radius: 0.8rem 1.3rem 1.3rem 0.8rem; background: linear-gradient(90deg, #6a42c2, #a57df2 0.35rem, #5b34ad 0.6rem, rgba(80, 40, 10, 0.28) 0.62rem, transparent 1.5rem), linear-gradient(180deg, #fffefa, #fdf2d9); box-shadow: 0 1px 0 #fff inset, 0 0 0 1px rgba(196, 148, 66, 0.4), 0 14px 24px -14px rgba(84, 48, 12, 0.65); }
 
-.mj-page {
-    position: relative;
-    padding: 16px 16px 14px;
-    border-radius: 18px;
-    background:
-        repeating-linear-gradient(0deg, transparent 0 27px, rgba(180, 83, 9, 0.08) 27px 28px),
-        linear-gradient(160deg, #fffdf5, #fdf2d6);
-    border: 1px solid #e7c98a;
-    box-shadow: 0 6px 18px rgba(120, 53, 15, 0.12);
-    color: #451a03;
-}
+.mj-page__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.7rem; }
+.mj-page__logo { display: grid; place-items: center; width: 2.7rem; height: 2.7rem; border-radius: 50%; background: radial-gradient(circle at 34% 26%, #fff, #fdf0cf 60%, #edcb84); box-shadow: 0 0 0 2px #fff6dc, 0 0 0 3px #d9a441, 0 5px 9px -3px rgba(84, 48, 12, 0.5); font-size: 1.45rem; line-height: 1; }
+.mj-page__name { display: block; font-size: 1.25rem; font-weight: 400; line-height: 1.15; color: #6b3a0f; }
+.mj-page__league { display: block; font-size: 0.88rem; font-weight: 500; color: #7d5c3c; }
 
-.mj-page__head {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 10px;
-}
+.mj-page__totals { display: flex; gap: 0.6rem; margin-left: auto; }
+.mj-total { display: inline-flex; align-items: center; gap: 0.25rem; font: 400 1.05rem/1 var(--gcq-font-title); color: #6b3a0f; }
+.mj-total img { width: 1.7rem; height: 1.7rem; }
 
-.mj-page__logo { font-size: 1.8rem; line-height: 1; }
-.mj-page__name { font-size: 1.25rem; line-height: 1.1; }
-.mj-page__league { display: block; font-size: 0.75rem; font-weight: 700; opacity: 0.7; }
+.mj-rows { margin: 0; padding: 0; list-style: none; }
+.mj-row { display: grid; grid-template-columns: 3rem minmax(0, 1fr); align-items: center; gap: 0.5rem; padding: 0.3rem 0; }
+.mj-row + .mj-row { border-top: 1px dashed rgba(150, 104, 48, 0.25); }
+.mj-row__month { font-size: 1rem; font-weight: 600; color: #7d5c3c; }
+.mj-row.is-current .mj-row__month { color: #6a42c2; }
+.mj-row__stamps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
 
-.mj-page__totals {
-    margin-left: auto;
-    display: flex;
-    gap: 6px;
-}
+/* A stamp: an empty hollow in the paper until the realm is reached */
+.mj-stamp { display: flex; align-items: center; gap: 0.35rem; min-height: 2.2rem; font-size: 0.92rem; font-weight: 500; white-space: nowrap; }
+.mj-stamp img { width: 1.9rem; height: 1.9rem; max-width: none; border-radius: 50%; opacity: 0.16; }
+.mj-stamp.is-stamped { rotate: -2deg; }
+.mj-stamp:nth-child(2).is-stamped { rotate: 1.5deg; }
+.mj-stamp.is-stamped img { opacity: 1; filter: drop-shadow(0 3px 2px rgba(70, 40, 6, 0.4)); }
 
-.mj-total {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.8);
-    border: 1px solid #e7c98a;
-    font-size: 0.8rem;
-    font-weight: 800;
-}
-
-.mj-total img { width: 18px; height: 18px; }
-
-.mj-rows { list-style: none; margin: 0; padding: 0; }
-
-.mj-row {
-    display: grid;
-    grid-template-columns: 52px 1fr;
-    align-items: center;
-    gap: 8px;
-    padding: 4px 0;
-    border-top: 1px dashed rgba(180, 83, 9, 0.2);
-}
-
-.mj-row:first-child { border-top: 0; }
-
-.mj-row__month { font-weight: 800; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; }
-.mj-row.is-current .mj-row__month { color: #b45309; }
-
-.mj-row__stamps { display: flex; gap: 8px; flex-wrap: wrap; }
-
-.mj-stamp {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 3px 9px 3px 3px;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 700;
-    border: 1.5px dashed rgba(120, 53, 15, 0.25);
-    color: rgba(69, 26, 3, 0.4);
-    background: transparent;
-}
-
-.mj-stamp img { width: 24px; height: 24px; opacity: 0.25; filter: grayscale(1); }
-
-.mj-stamp.is-stamped {
-    border-style: solid;
-    color: #451a03;
-    background: rgba(255, 255, 255, 0.85);
-    transform: rotate(-2deg);
-}
-
-.mj-stamp.is-stamped img { opacity: 1; filter: none; }
-.mj-stamp--silver.is-stamped { border-color: #38bdf8; }
-.mj-stamp--gold.is-stamped { border-color: #f59e0b; }
-.mj-stamp--crystal.is-stamped { border-color: #c084fc; }
-
-.mj-empty {
-    padding: 24px;
-    text-align: center;
-    color: #78350f;
-    font-weight: 600;
-}
-
-.la-journal-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
+.mj-empty { padding: 2.4rem 1rem; text-align: center; font-size: 1.05rem; color: #7d5c3c; }
 
 /* The page a class's arrival led to: a warm light passes over it once. */
-.mj-page.is-found::after { content: ''; position: absolute; inset: -4px; border-radius: 22px; box-shadow: 0 0 0 3px #f7c548, 0 0 26px rgba(247, 181, 44, 0.75); pointer-events: none; animation: mj-found 2.6s 0.5s ease-out both; }
+.mj-page.is-found::after { content: ''; position: absolute; inset: -4px; border-radius: 1.5rem; box-shadow: 0 0 0 3px #f7c548, 0 0 26px rgba(247, 181, 44, 0.75); pointer-events: none; animation: mj-found 2.6s 0.5s ease-out both; }
 @keyframes mj-found { 0% { opacity: 0; } 20%, 55% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .mj-page.is-found::after { animation: none; opacity: 1; } }

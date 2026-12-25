@@ -6,6 +6,7 @@ import '../../styles/realm_moments.css';
 import * as state from '../../state.js';
 import { getSchoolYearStartMonthDate } from '../../utils/schoolYear.js';
 import { buildJournalYear, journalTotals, monthKeysSince, realmMonthKey } from '../../features/realmMomentsCore.mjs';
+import { archiveIcon } from '../../features/questArt/archiveIcons.mjs';
 import { REALM_CRESTS } from '../../features/questArt/questCrests.mjs';
 
 const BADGES = REALM_CRESTS;
@@ -31,7 +32,7 @@ function pageHtml(classData, monthKeys) {
             <span class="mj-row__stamps">${row.stamps.map((s) => `
                 <span class="mj-stamp mj-stamp--${s.id}${s.stamp ? ' is-stamped' : ''}" title="${s.stamp ? `${esc(s.label)}: reached ${esc(dayLabel(s.stamp.date))}` : `${esc(s.label)}: not reached`}">
                     <img src="${BADGES[s.id]}" alt="" aria-hidden="true" loading="lazy" decoding="async">
-                    ${s.stamp ? esc(dayLabel(s.stamp.date)) : '—'}
+                    ${s.stamp ? `<span>${esc(dayLabel(s.stamp.date))}</span>` : '<span class="sr-only">not reached</span>'}
                 </span>`).join('')}
             </span>
         </li>`).join('');
@@ -60,7 +61,7 @@ export function renderMapJournalHtml({ league = 'all', query = '' } = {}) {
         .filter((c) => league === 'all' || c.questLevel === league)
         .filter((c) => !q || String(c.name || '').toLowerCase().includes(q))
         .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
-    const intro = `<p class="mj-intro"><i class="fas fa-book-open" aria-hidden="true"></i><span>Each month a party reaches a new realm, the Map Journal stamps the day it arrived.</span></p>`;
-    if (!classes.length) return `${intro}<p class="mj-empty">No classes of yours ${league === 'all' ? '' : `in the ${esc(league)} League `}to show yet.</p>`;
+    const intro = `<p class="mj-intro">${archiveIcon('journal')}<span>Each month a party reaches a new realm, the Map Journal stamps the day it arrived.</span></p>`;
+    if (!classes.length) return `${intro}<p class="mj-empty">No classes of yours ${league === 'all' ? '' : `in the ${esc(league)} League `}${q ? `called “${esc(query.trim())}”` : 'to show yet'}.</p>`;
     return `${intro}<div class="mj-pages">${classes.map((c) => pageHtml(c, monthKeys)).join('')}</div>`;
 }

@@ -22,6 +22,8 @@ Each class opens on a **podium**: a wide theatre stage in front of a night arena
 
 Each hero can show: avatar, name, stars, Gold, **Familiar** (Elite), guild emblem, Hero Path title, a coloured **aura** from Hero Path level 3, **Reigning Prodigy** crown from last month, and **Guild Champion** / top-hero marks when those titles apply.
 
+The **class badge** at the top left of a portrait shows how far the hero has walked the Hero Path: bronze, silver, gold with laurel, then a silk ribbon and a jewel, and wings with a crown when the path is finished. A Legend has the sun behind the badge. Shorter paths climb the same steps faster. Point at the badge to read the rank in words.
+
 **Rank changes come alive.** The board remembers what this device last showed. When you come back after awarding stars (or stars arrive while the tab is open), the board first opens the way you last saw it. A banner says what happened since your last look, stars count up where each hero stands, and then everyone travels to their new place in full view. Climbers flash gold, a new leader gets the crown, and small **▲ / ▼** and **+N** marks stay on each hero for the rest of the visit. With reduced motion switched on in the device, the marks appear without the motion.
 
 **Hall of Prodigies** (monthly archive) and **Satchels** (the Trophy Room, every hero's items) open from the board at the top. Both belong to the class picked in the header: with no class picked, or while you look at another league, they are dimmed and tell you what to choose.

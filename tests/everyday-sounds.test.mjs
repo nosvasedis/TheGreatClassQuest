@@ -41,7 +41,7 @@ test('every everyday sound has a score of known instruments and renders cleanly'
         }
         const sound = rendered(name);
         const top = peakOf(sound);
-        assert.ok(Number.isFinite(top) && top > 0.05 && top < 0.5, `${name}: ${top}`);
+        assert.ok(Number.isFinite(top) && top > 0.03 && top < 0.5, `${name}: ${top}`);
         assert.ok(Math.abs(sound.left.at(-1)) < 0.001, `${name} does not click at the end`);
     }
     assert.equal(everydayScore('nothing'), null);
@@ -58,11 +58,15 @@ test('a press answers at once: its sound is there within three thousandths of a 
     }
 });
 
-test('presses sit at one level, and under a single Award star', () => {
-    const levels = PRESS_SOUNDS.map((name) => loudness(rendered(name)));
-    assert.ok(Math.max(...levels) - Math.min(...levels) < 5, levels.map((l) => l.toFixed(1)).join(' '));
+test('presses are discreet: far under a single Award star, and the ordinary button least of all', () => {
     const star = loudness(renderScore(awardScore('award_1'), RATE));
-    assert.ok(Math.max(...levels) < star);
+    const level = (name) => loudness(rendered(name));
+    for (const name of PRESS_SOUNDS) assert.ok(level(name) < star - 6, `${name}: ${level(name).toFixed(1)} under ${star.toFixed(1)}`);
+    const taps = PRESS_SOUNDS.filter((name) => name.startsWith('tap_')).map(level);
+    assert.ok(Math.max(...taps) < star - 10, taps.map((l) => l.toFixed(1)).join(' '));
+    assert.ok(Math.max(...taps) - Math.min(...taps) < 3, 'the notes of the tapping tune are equally soft');
+    for (const name of ['send', 'cloud_0', 'cloud_9']) assert.ok(level(name) > Math.max(...taps), name);
+    assert.ok(level('magic_chime') > level('send') + 4, 'moments still stand out');
 });
 
 test('every sound the app asks for by name exists', () => {

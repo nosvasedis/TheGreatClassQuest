@@ -4,10 +4,16 @@
 // room. One scale: C pentatonic, where any two notes agree, so presses made in a hurry sound like a tune
 // and never like a mistake. Things that open rise, things that close fall, and nothing scolds.
 // Everything here stays under one Award star: these are the room, the stars are the show.
+//
+// How loud a press may be follows how often it happens. An ordinary button is pressed hundreds of times a
+// lesson: a low, short, soft touch, felt more than heard. Going somewhere (tabs, clouds, windows) is a
+// little clearer, and keeping something (send) clearer still. Only the moments below are meant to be noticed.
 
 import { isEverydaySound } from './cues.mjs';
 
 const ROOM = { size: 0.22, damp: 0.42, mix: 0.24 };
+/** Close and dry, so a press is over as soon as it is felt. */
+const NEAR = { size: 0.12, damp: 0.6, mix: 0.12 };
 const HALL = { size: 0.55, damp: 0.32, mix: 0.3 };
 
 /** C pentatonic, counted in steps from middle C. */
@@ -28,14 +34,14 @@ const run = (i, notes, t, gap, v, more = {}) => notes.map((m, j) => ({ i, m, t: 
 const chord = (i, notes, t, d, v, more = {}) => notes.map((m, j) => ({ i, m, t, d, v, p: notes.length > 1 ? (j / (notes.length - 1)) * 1.4 - 0.7 : 0, ...more }));
 
 // The tune that quick presses walk through: it wanders up, and comes home.
-const TAP_TUNE = [7, 8, 9, 8, 10, 9, 8, 6];
+const TAP_TUNE = [5, 6, 7, 6, 8, 7, 6, 4];
 
 const PRESS = {
-    tap: (n) => small(0.95, 0.105, [touch(step(TAP_TUNE[n]))]),
+    tap: (n) => small(0.6, 0.042, [touch(step(TAP_TUNE[n]), 0, 0.7, { ring: 0.6, wood: 0.25 })], NEAR),
     // A row of tabs is a row of tines: each keeps its own pitch, left to right.
-    tab: (n) => small(1, 0.1, [touch(step(5 + n), 0, 0.8, { p: -0.5 }), touch(step(7 + n), 0.055, 1, { p: 0.5, wood: 0.2 })]),
+    tab: (n) => small(0.8, 0.05, [touch(step(3 + n), 0, 0.7, { p: -0.5, ring: 0.8, wood: 0.25 }), touch(step(5 + n), 0.055, 0.85, { p: 0.5, ring: 0.8, wood: 0 })]),
     // The clouds of the bottom bar: softer, a puff of air and two bells far up in it.
-    cloud: (n) => small(1.3, 0.105, [
+    cloud: (n) => small(1.3, 0.062, [
         { i: 'breath', t: 0, d: 0.32, v: 0.13 },
         { i: 'kalimba', m: step(3 + n), v: 0.8, p: -0.5, ring: 1.3 }, { i: 'kalimba', m: step(5 + n), t: 0.07, v: 0.75, p: 0.5, ring: 1.3 },
         { i: 'celesta', m: step(8 + n), t: 0.14, v: 0.28, ring: 1.2 },
@@ -44,25 +50,25 @@ const PRESS = {
 };
 
 const FIXED = {
-    cloud_nope: () => small(0.7, 0.08, [
+    cloud_nope: () => small(0.7, 0.05, [
         { i: 'kalimba', m: 55, v: 0.7, ring: 0.7 }, { i: 'kalimba', m: 52, t: 0.1, v: 0.7, ring: 0.8 }, { i: 'wood', m: 72, v: 0.3 }
     ]),
     // A window opens: a page lifts, the notes go up. It closes: the same way down, softer.
-    open: () => small(0.95, 0.11, [{ i: 'whoosh', t: 0, d: 0.24, v: 0.07 }, touch(step(5), 0, 0.75, { p: -0.5 }), touch(step(7), 0.05, 0.85, { wood: 0 }), touch(step(9), 0.1, 1, { p: 0.5, wood: 0 })]),
-    close: () => small(0.75, 0.09, [touch(step(8), 0, 0.85, { p: 0.4 }), touch(step(5), 0.06, 0.9, { p: -0.4, wood: 0.15 })]),
+    open: () => small(0.95, 0.052, [{ i: 'whoosh', t: 0, d: 0.24, v: 0.07 }, touch(step(5), 0, 0.75, { p: -0.5 }), touch(step(7), 0.05, 0.85, { wood: 0 }), touch(step(9), 0.1, 1, { p: 0.5, wood: 0 })]),
+    close: () => small(0.75, 0.044, [touch(step(8), 0, 0.85, { p: 0.4 }), touch(step(5), 0.06, 0.9, { p: -0.4, wood: 0.15 })]),
     // A switch: a click of wood, then up for on, down for off.
-    on: () => small(0.7, 0.1, [{ i: 'wood', m: 94, v: 0.8 }, touch(step(7), 0.01, 0.7, { wood: 0 }), touch(step(10), 0.065, 1, { wood: 0.3 })]),
-    off: () => small(0.6, 0.085, [{ i: 'wood', m: 86, v: 0.8 }, touch(step(8), 0.01, 0.7, { wood: 0 }), touch(step(6), 0.065, 0.8, { wood: 0.3 })]),
+    on: () => small(0.7, 0.048, [{ i: 'wood', m: 94, v: 0.8 }, touch(step(7), 0.01, 0.7, { wood: 0 }), touch(step(10), 0.065, 1, { wood: 0.3 })]),
+    off: () => small(0.6, 0.042, [{ i: 'wood', m: 86, v: 0.8 }, touch(step(8), 0.01, 0.7, { wood: 0 }), touch(step(6), 0.065, 0.8, { wood: 0.3 })]),
     // One of several: a drop of water that lands on its note.
-    pick: () => small(0.65, 0.1, [{ i: 'drop', m: step(8), d: 0.07, v: 0.7 }, touch(step(10), 0.045, 0.7, { wood: 0.2 })]),
-    next: () => small(0.65, 0.09, [{ i: 'whoosh', t: 0, d: 0.18, v: 0.06, p: 0.5 }, touch(step(7), 0, 0.8, { p: -0.4 }), touch(step(8), 0.05, 0.9, { p: 0.6, wood: 0 })]),
-    prev: () => small(0.65, 0.09, [{ i: 'whoosh', t: 0, d: 0.18, v: 0.06, p: -0.5 }, touch(step(8), 0, 0.8, { p: 0.4 }), touch(step(7), 0.05, 0.9, { p: -0.6, wood: 0 })]),
+    pick: () => small(0.65, 0.046, [{ i: 'drop', m: step(8), d: 0.07, v: 0.7 }, touch(step(10), 0.045, 0.7, { wood: 0.2 })]),
+    next: () => small(0.65, 0.044, [{ i: 'whoosh', t: 0, d: 0.18, v: 0.06, p: 0.5 }, touch(step(7), 0, 0.8, { p: -0.4 }), touch(step(8), 0.05, 0.9, { p: 0.6, wood: 0 })]),
+    prev: () => small(0.65, 0.044, [{ i: 'whoosh', t: 0, d: 0.18, v: 0.06, p: -0.5 }, touch(step(8), 0, 0.8, { p: 0.4 }), touch(step(7), 0.05, 0.9, { p: -0.6, wood: 0 })]),
     // Done and kept: a full little chord.
-    send: () => small(1.2, 0.125, [
+    send: () => small(1.2, 0.075, [
         touch(step(5), 0, 0.8, { p: -0.5 }), touch(step(7), 0.045, 0.8, { wood: 0 }), touch(step(8), 0.09, 0.9, { p: 0.5, wood: 0 }),
         { i: 'celesta', m: step(15), t: 0.15, v: 0.5, ring: 1.3 }, { i: 'dust', notes: [96, 100, 103], t: 0.15, d: 0.3, v: 0.22, dense: 16 }
     ]),
-    trash: () => small(0.75, 0.09, [touch(step(5), 0, 0.8), touch(step(3), 0.07, 0.8, { wood: 0.2 }), { i: 'breath', t: 0.05, d: 0.32, v: 0.16 }]),
+    trash: () => small(0.75, 0.048, [touch(step(5), 0, 0.8), touch(step(3), 0.07, 0.8, { wood: 0.2 }), { i: 'breath', t: 0.05, d: 0.32, v: 0.16 }]),
 
     // ───────────── Moments ─────────────
     confirm: () => FIXED.send(),

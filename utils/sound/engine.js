@@ -191,10 +191,22 @@ function watchClock() {
 
 // ───────────── Playing ─────────────
 
-const playing = []; // { source, gain, press }
+const playing = []; // { source, gain, press, level }
 const PRESSES = new Set(PRESS_SOUNDS);
+/** Presses close together step back, each a little softer than the last, down to half. */
+const FLURRY_MS = 1200;
+const SOFTEST = 0.5;
+let pressLevel = 1;
+let pressedAt = -Infinity;
 let lastName = '';
 let lastAt = 0;
+
+function nextPressLevel() {
+    const now = performance.now();
+    pressLevel = now - pressedAt < FLURRY_MS ? Math.max(SOFTEST, pressLevel * 0.86) : 1;
+    pressedAt = now;
+    return pressLevel;
+}
 
 /** Let the oldest ringing sound go gently, so a flurry of presses stays clear instead of piling up. */
 function makeRoom(press) {
@@ -204,7 +216,7 @@ function makeRoom(press) {
     playing.splice(playing.indexOf(oldest), 1);
     const now = context.currentTime;
     try {
-        oldest.gain.gain.setValueAtTime(1, now);
+        oldest.gain.gain.setValueAtTime(oldest.level, now);
         oldest.gain.gain.linearRampToValueAtTime(0, now + 0.12);
         oldest.source.stop(now + 0.14);
     } catch (_) { /* already over */ }
@@ -215,9 +227,11 @@ function start(name) {
     makeRoom(press);
     const source = context.createBufferSource();
     const gain = context.createGain();
+    const level = press ? nextPressLevel() : 1;
     source.buffer = ready.get(name);
+    gain.gain.value = level;
     source.connect(gain).connect(output);
-    const voice = { source, gain, press };
+    const voice = { source, gain, press, level };
     playing.push(voice);
     source.onended = () => {
         source.disconnect();

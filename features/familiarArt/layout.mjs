@@ -3,6 +3,8 @@
 
 /** The square the creature fills inside its picture; the rest is air for crowns, capes and wings. */
 export const FILL = 0.78;
+/** Long ears and wide wings may reach this far (picture pixels) outside the picture's own square. */
+export const AIR = 70;
 export const SMALL_SCALE = 0.32;
 /** Flat pictures up to this many pixels come from the small sheets. */
 export const SMALL_PX = 200;
@@ -27,7 +29,7 @@ export function layoutOf(shape, pins, floor) {
         legFF: leg('hipF'), legNF: leg('hipF'), legFB: leg('hipB'), legNB: leg('hipB'),
         body, cloth: body,
         head: { sx: s.head ?? 1, sy: (s.head ?? 1) * (s.ears ?? 1), turn: s.nod ?? 0, dx: 0, dy: lift, at: pins.neck },
-        eyes: { sx: s.eyes ?? 1, sy: s.eyes ?? 1, turn: 0, dx: 0, dy: 0, at: pins.eyes }
+        eyes: { sx: s.eyes ?? 1, sy: (s.eyes ?? 1) * (s.eyesTall ?? 1), turn: 0, dx: 0, dy: 0, at: pins.eyes }
     };
 }
 

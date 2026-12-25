@@ -2,6 +2,8 @@
 // head, body and tail, which marks and clothes, in which colours and proportions. Pure (no DOM), and the
 // same saved look always gives the same recipe. The pictures come from tools/familiar-art; paint.mjs paints.
 
+import { WINGED } from './shapes.mjs';
+
 export const SPECIES = ['emberfang', 'frostpaw', 'thornback', 'veilshade', 'sparkling', 'tidefin', 'stormwing', 'gemshell', 'starfoal', 'cloverhop'];
 /** Coat and face marks by the numbers the pictures use. */
 export const MARKS = {
@@ -13,11 +15,10 @@ export const EGG_PATTERNS = { dots: 1, zigzag: 2, stripes: 3, stars: 4, hearts: 
 const cap = (word) => word[0].toUpperCase() + word.slice(1);
 const clampForm = (level) => Math.max(1, Math.min(5, Math.round(Number(level)) || 1));
 
-/** Who shows which sculpture: the head belongs to the named form, the tail and body to the seed. */
-function sculpts(genome) {
-    const head = Math.max(0, genome.formIndex || 0);
-    const own = genome.growth?.sculpt || { tail: 0, body: 0 };
-    return { head, tail: own.tail, body: own.body };
+/** Who shows which sculpture: all of it is the child's own, from its seed. */
+function sculpts(genome, form) {
+    const own = genome.growth.sculpt;
+    return { head: own.head, tail: own.tail, body: own.body, wings: form >= (WINGED[genome.typeId] || 9) ? own.wings : 0 };
 }
 
 /**
@@ -30,7 +31,7 @@ export function creatureRecipe(genome, level) {
     const g = genome.growth;
     const cross = genome.crossbreed;
     const none = (value) => !value || value === 'none';
-    const { head, tail, body } = sculpts(genome);
+    const { head, tail, body, wings } = sculpts(genome, form);
     const { main, second, belly, accent, eye } = genome.palette;
     const coat = [];
     if (!none(genome.marking)) coat.push([MARKS[genome.marking], 'second']);
@@ -57,7 +58,7 @@ export function creatureRecipe(genome, level) {
     if (form >= 2 && ['glasses', 'monocle', 'earring'].includes(g.gear)) wear('head', g.gear, 'key');
 
     return {
-        species: genome.typeId, form, head, tail, body, eyes: genome.eyes, shiny: Boolean(genome.shiny),
+        species: genome.typeId, form, head, tail, body, wings, eyes: genome.eyes, shiny: Boolean(genome.shiny),
         kinTail: cross?.slot === 'tail' ? cross.donor : null, kinWings: cross?.slot === 'wings' ? cross.donor : null,
         coat, face, on,
         paint: { main, second, belly, accent, eye, key: genome.keepsakeColour, cloth: g.cloth, dusk: g.dusk },

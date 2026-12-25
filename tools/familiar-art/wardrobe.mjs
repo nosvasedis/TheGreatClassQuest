@@ -3,6 +3,8 @@
 
 /** Eyes (drawn over the head), the closed lids of a blink, then what it wears. The numbers are the shader's. */
 export const EYES = { round: 40, big: 41, gem: 42, star: 43, happy: 44, moon: 45 };
+/** More ways to look at the world; they lie in a file of their own. */
+export { MORE_EYES } from '../../features/familiarArt/shapes.mjs';
 export const LIDS = 46;
 export const NECKWEAR = { scarf: 1, bell: 2, bandana: 3, gem: 4, bow: 5, sash: 10, satchel: 11, leafCape: 12, cape: 13, mantle: 14, scarfCape: 15, emblem: 30, bands: 16 };
 export const HEADWEAR = { flower: 6, glasses: 7, monocle: 8, earring: 9, circlet: 17, laurel: 18, tiara: 19, starDiadem: 20, flowerCrown: 21, horned: 22, cowlick: 23, curl: 24, spikes: 25, floof: 26, antenna: 27, twinCurl: 28, leafy: 29 };
@@ -17,7 +19,17 @@ vec3 eyeSpace(vec3 p) { vec3 q = (p - H) / hs; q = pose(q); float sx = q.x < 0. 
 M eyes(int id, vec3 p) {
   vec3 g = eyeSpace(p); float sx = (p.x - H.x) < 0. ? -1. : 1.; float k = EYER * hs;
   if (id == 44) { float d = abs(length(g.xy * vec2(1., .92) - vec2(0, -.08)) - .19); d = max(length(vec2(d, g.z - .1 + .5 * g.x * g.x)) - .036, -.02 - g.y); return fx(d * k * .8, INK * 1.5, 0., .3); }
-  if (id == 46) { float d = ell(g + vec3(0, 0, .004), vec3(.216, .266, .142)); M m = M(d * k, MAIN * .82, vec3(0), 0., .12, 0.); float c = abs(length((g.xy - vec2(0, .1)) * vec2(1., 1.15)) - .24); ink(m, INK * 1.5, smoothstep(.034, .012, c) * smoothstep(.0, -.04, g.y)); return m; }
+  if (id == 46) { float d = ell(g + vec3(0, 0, .004), vec3(.234, .27, .145)); M m = M(d * k, MAIN * .82, vec3(0), 0., .12, 0.); float c = abs(length((g.xy - vec2(0, .1)) * vec2(1., 1.15)) - .24); ink(m, INK * 1.5, smoothstep(.034, .012, c) * smoothstep(.0, -.04, g.y)); return m; }
+  if (id >= 100) { float ox = g.x * sx; vec2 r2 = id == 101 ? vec2(.235, .19) : id == 102 ? vec2(.145, .262) : id == 103 ? vec2(.125, .145) : id == 105 ? vec2(.225, .2) : id == 107 ? vec2(.225, .25) : vec2(.205, .255);
+    vec2 v = vec2(ox, g.y); if (id == 101 || id == 105) { float tl = id == 101 ? .16 : .26; v = vec2(ox * cos(tl) + g.y * sin(tl), -ox * sin(tl) + g.y * cos(tl)); } vec2 u = v / r2; float r = length(u); if (id == 101 || id == 105) r = max(length(u - vec2(0, .32)) / 1.18, length(u + vec2(0, .32)) / 1.18) * (id == 101 ? 1.04 : 1.);
+    float d = ell(vec3(v, g.z), vec3(r2, .13)) * k; if (id == 101 || id == 105) d = max(d, (r - 1.) * min(r2.x, r2.y) * k); if (id == 108) for (int i = ZI; i < 3; i++) { float f = float(i); vec2 s = vec2(.15 + .035 * f, .2 - .075 * f); d = min(d, max(cone(vec3(ox, g.y, g.z * .4), vec3(s, .02), vec3(s + vec2(.05 + .014 * f, .055 - .02 * f), .02), .019, .008), abs(g.z) - .1) * k); }
+    vec2 gu = vec2(u.x * sx, u.y); float pu = id == 105 ? .62 : id == 107 ? .3 : id == 104 ? .42 : .6; vec2 pw = id == 105 ? vec2(3.4, .72) : id == 102 ? vec2(1.0, .85) : vec2(1.12, .95); vec4 w = MAIN * mix(1.5, .35, smoothstep(-.75, .5, u.y)); if (id == 104) { float sp = abs(fract(atan(u.y, u.x) / TAU * 12.) - .5); w = mix(w, ACC * 1.2, smoothstep(.46, .56, r)); w *= .8 + .7 * sp; } if (id == 107) w *= step(r, .6);
+    M m = M(d, w, vec3(.05), .25, 1., 0.); if (id == 107) m.k = mix(m.k, WHITE, smoothstep(.58, .63, r)); if (id == 103) { m.w *= 0.; m.k = INK; }
+    float pr = length(u * pw); if (id == 106) pr = 1. + heart(u * vec2(1, 1) + vec2(0, .02), .62) * 2.4 - .4; ink(m, INK, max(smoothstep(id == 107 ? .9 : .82, .95, r), smoothstep(pu, pu - .1, pr)));
+    float gl = max(smoothstep(.29, .25, length(gu - vec2(-.28, .36))), smoothstep(.15, .11, length(gu - vec2(.32, -.4)))); if (id == 107) gl = smoothstep(.17, .13, length(gu - vec2(-.14, .16))); if (id == 103) gl = smoothstep(.36, .3, length(gu - vec2(-.3, .36))); if (id == 101) gl = max(smoothstep(.27, .22, length(gu - vec2(-.2, .3))), smoothstep(.13, .09, length(gu - vec2(.26, -.32)))); if (id == 106) gl = smoothstep(.03, -.03, heart(gu - vec2(-.26, .3), .3));
+    if (id == 104) gl = max(gl, max(smoothstep(.02, -.02, star(gu - vec2(.34, .3), .17, .4)), smoothstep(.1, .06, length(gu - vec2(-.38, -.22))))); m.w *= 1. - gl; m.k = mix(m.k, vec3(1), gl); m.e = .25 + .75 * gl;
+    if (id == 100) { float y = u.y + .12 * u.x; float l = smoothstep(.08, .12, y), e = smoothstep(.1, .05, abs(y - .1)); m.w = mix(m.w, SEC * .85, l); m.k = mix(m.k, vec3(0), l); m.e *= 1. - l; m.w *= 1. - e; m.k = mix(m.k, INK * 1.6, e); } else if (id != 103) { float lid = smoothstep(.62, .74, u.y - .1 * u.x) * (id == 107 ? 0. : 1.); m.w *= 1. - lid; m.k = mix(m.k, INK * 1.6, lid); m.e *= 1. - lid; }
+    if (id == 108 && r > 1.) { m.w *= 0.; m.k = INK * 1.6; m.e = 0.; } return m; }
   vec2 r2 = vec2(.205, .255); float d = ell(g, vec3(r2, .13)) * k; vec2 u = g.xy / r2; float r = length(u);
   float pu = id == 41 ? .6 : id == 42 ? .3 : id == 45 ? .5 : .62; vec2 pw = id == 42 ? vec2(1.9, .75) : vec2(1.12, .95);
   vec4 w = MAIN * mix(1.5, .3, smoothstep(-.75, .5, u.y)); vec3 kk = vec3(.05); if (id == 42) { float f = abs(fract(atan(u.y, u.x) / TAU * 8.) - .5); w *= .75 + 1.1 * f; }
@@ -35,7 +47,7 @@ float band(vec3 p, float y, float h, float t) { return length(vec2(max(abs(torso
 vec4 KEY = vec4(1, 0, 0, 0);
 M symbol(vec2 u, float z, int id, float r) { float d; if (id == 0) d = (abs(u.x) * 1.2 + abs(u.y) - r) * .65; else if (id == 1) d = star(u, r * 1.1, .45); else if (id == 2) d = moon(u, r); else if (id == 3) { float a = atan(u.y, u.x); d = min(length(u) - r * .55, max(abs(length(u) - r * .85) - r * .2, abs(mod(a + .3927, .7854) - .3927) * length(u) - r * .12)); } else if (id == 4) d = heart(u, r); else if (id == 5) d = min(max(abs(u.x) - r * .13, abs(u.y) - r), abs(max(abs(u.x) * .9 + abs(u.y - r * .35), 0.) - r * .5) - r * .12); else { vec2 v = u * R(-.6); d = max(length(v - vec2(r * .7, 0)), length(v + vec2(r * .7, 0))) - r * 1.2; } return glow(slab(d, z, .022, .012), ACC, .35); }
 M wear(int id, vec3 p) {
-  if (id >= 40 && id < 50) return eyes(id, p); vec3 c = collar(p); vec3 h = pose((p - H) / hs); vec3 a = vec3(abs(h.x), h.yz); vec3 up = h - TOP; M m = M(1e3, KEY, vec3(0), 0., .1, 0.); float an = atan(c.x, c.z);
+  if ((id >= 40 && id < 50) || id >= 100) return eyes(id, p); vec3 c = collar(p); vec3 h = pose((p - H) / hs); vec3 a = vec3(abs(h.x), h.yz); vec3 up = h - TOP; M m = M(1e3, KEY, vec3(0), 0., .1, 0.); float an = atan(c.x, c.z);
   if (id == 1) { float rib = .5 + .5 * sin(c.y * 90. + an * 3.); m = sm(band(p, c.y, .035, .05) * .8, KEY, .05); m.d += .006 * rib; vec3 q = p - FRONT - vec3(-.11, -.01, -.02); q.xy *= R(-.18); float L = clamp((FRONT.y - .12) * .5, .06, .15); M s = sm(length(max(abs(q - vec3(0, -L - .02, .02)) - vec3(.055, L, .008), 0.)) - .022, KEY, .05); s.w *= .82 + .18 * rib; ink(s, WHITE, smoothstep(.004, -.004, abs(q.y + 2. * L - .04) - .02)); return SU(m, s, .03); }
   if (id == 2) { m = sm(band(p, c.y, .02, .018) * .8, KEY, .5); vec3 q = p - FRONT - vec3(0, -.06, .05); M b = fx(max(length(q) - .062, -(abs(q.y + .015) - .006)), GOLD, .08, 1.); ink(b, INK, smoothstep(.012, .008, abs(q.y + .015))); return U(m, b); }
   if (id == 3) { m = sm(band(p, c.y, .025, .03) * .8, KEY, .08); vec3 q = p - FRONT - vec3(0, .02, .03); float d = slab(max(abs(q.x) * .82 - (q.y + .24) * .57 - .02, q.y - .03), q.z + .6 * q.x * q.x, .016, .01); M t = sm(d * .8, KEY, .08); ink(t, WHITE, smoothstep(.022, .016, length(fract(q.xy * 11. + .5) - .5) / 11.)); return SU(m, t, .02); }
@@ -58,7 +70,7 @@ M wear(int id, vec3 p) {
     else if (id == 21) { float kk = mod(ia + 90., 3.); m = U(m, bloom(f, vec3(0, .02, .03), vec3(0, .25, 1), .13, kk < .5 ? KEY * 0. + ACC : kk < 1.5 ? SEC : BEL)); m = U(m, fx(leaf(f, vec3(.05, 0, .01), vec3(.17, .1, .03), .04, vec3(0, 0, 1)), vec3(.14, .4, .1), 0., .2)); }
     else { vec3 z = vec3(abs(q.x), q.yz); vec2 b = bend(z, vec3(R0 * .8, .02, R0 * .4), vec3(R0 * 1.35, .28, R0 * .5), vec3(R0 * 1.05, .62, R0 * .35), .075, .012); m = U(m, fx(b.x + .008 * sin(b.y * 60.), GOLD, .05, .9)); m = U(m, glow(length(q - vec3(0, .06, R0)) - .06, ACC, .45)); }
     m.d *= hs; return m; }
-  if (id >= 23 && id <= 29) { vec4 w = mix(MAIN, SEC, .55); float d = 1e3; vec3 q = up; 
+  if (id >= 23 && id <= 29) { vec4 w = mix(MAIN, SEC, .55); float d = 1e3; vec3 q = up;
     if (id == 23) { d = min(bend(q, vec3(0, -.06, .1), vec3(.02, .22, .16), vec3(.24, .3, .2), .085, .02).x, bend(q, vec3(0, -.06, .02), vec3(-.05, .2, .02), vec3(.1, .36, .04), .08, .02).x); }
     else if (id == 24 || id == 28) { if (id == 28) q.x = abs(q.x) - .1; vec2 b = q.xy - vec2(.02, .16); float r = length(b), th1 = atan(b.y, b.x); float sp = abs(mod(r - .022 * th1, .138) - .069); d = max(length(vec2(sp, q.z - .1)) - .045, r - .2); d = smin(d, cone(q, vec3(.03, -.1, .08), vec3(.17, .1, .1), .07, .05), .04); }
     else if (id == 25) { for (int i = ZI; i < 5; i++) { float f = float(i) - 2.; d = smin(d, cone(q, vec3(.09 * f, -.08, .08), vec3(.17 * f, .28 - .05 * f * f, .06), .085, .008), .03); } }

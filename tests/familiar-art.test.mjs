@@ -7,7 +7,8 @@ import { colourGap, describeFamiliar, eggTints, familiarGrowthTraits, getFamilia
 import { creatureRecipe, eggRecipe, recipeKey } from '../features/familiarArt/recipe.mjs';
 import { filesFor, partsOf } from '../features/familiarArt/paint.mjs';
 import { KIN_ORDER } from '../features/familiarArt/names.mjs';
-import { eggLayout, layoutOf } from '../features/familiarArt/layout.mjs';
+import { AIR, eggLayout, layoutOf } from '../features/familiarArt/layout.mjs';
+import { WINGED } from '../features/familiarArt/shapes.mjs';
 import { familiarMarkup } from '../features/familiarArt/markup.mjs';
 
 const FORMS = [1, 2, 3, 4, 5];
@@ -28,10 +29,16 @@ for (const species of KIN_ORDER) {
     });
 
     test(`${species}: heads, bodies, tails and egg designs all really vary`, () => {
-        // The head belongs to the named kind (its preset); the rest is the child's own.
-        const presets = getFamiliarPresets(species);
-        const recipes = Array.from({ length: KIDS }, (_, i) => creatureRecipe(genomeOf(species, i, presets[i % presets.length].id), 3));
-        for (const part of ['head', 'body', 'tail']) assert.equal(new Set(recipes.map((r) => r[part])).size, 3, part);
+        const presets = getFamiliarPresets(species); const kinds = (list, part) => new Set(list.map((r) => r[part])).size;
+        const recipes = Array.from({ length: KIDS }, (_, i) => creatureRecipe(genomeOf(species, i, presets[i % presets.length].id), 5));
+        for (const [part, many] of [['head', 12], ['body', 3], ['tail', 8], ['wings', WINGED[species] ? 5 : 1]]) assert.equal(kinds(recipes, part), many, part);
+        assert.ok(kinds(recipes, 'eyes') >= 13, 'eyes');
+        // Even a class where everybody drew the same kind and colours sees different animals.
+        const same = Array.from({ length: KIDS }, (_, i) => creatureRecipe(genomeOf(species, i), 5));
+        assert.equal(kinds(same, 'head'), 12); assert.equal(kinds(same, 'tail'), 8);
+        const outline = (r) => [r.head, r.tail, r.wings, r.eyes].join(); let alike = 0; let pairs = 0;
+        for (let i = 0; i < KIDS; i++) for (let j = 0; j < i; j++) { pairs += 1; if (outline(same[i]) === outline(same[j])) alike += 1; }
+        assert.ok(alike / pairs < 0.01, `${alike} of ${pairs} pairs share ears, tail, wings and eyes`);
         assert.equal(new Set(Array.from({ length: KIDS }, (_, i) => eggOf(genomeOf(species, i), 0).design)).size, 3);
     });
 
@@ -90,6 +97,16 @@ test('a saved look gives the same familiar every time', () => {
     for (const species of KIN_ORDER) {
         for (const form of FORMS) assert.equal(recipeKey(creatureRecipe(genomeOf(species, 5), form)), recipeKey(creatureRecipe(genomeOf(species, 5), form)));
         assert.equal(recipeKey(eggOf(genomeOf(species, 5), 60)), recipeKey(eggOf(genomeOf(species, 5), 60)));
+    }
+});
+
+test('no ear, tail or wing is cut off at the edge of its picture', () => {
+    for (const species of KIN_ORDER) for (const form of FORMS) {
+        const { size, files } = books[species][form];
+        for (const [file, { at }] of Object.entries(files)) {
+            if (file.endsWith('-s') || !/^(head|tail|body|wings|base|kin)/.test(file)) continue;
+            for (const [layer, [, , w, h, x, y]] of Object.entries(at)) if (x !== undefined) assert.ok(x > -AIR && y > -AIR && x + w < size + AIR && y + h < size + AIR, `${species} form ${form}: ${file} ${layer} at ${x},${y} ${w}x${h}`);
+        }
     }
 });
 

@@ -14,6 +14,7 @@
 // (styles/familiar_creatures.css); this file only names the moving groups.
 
 import { callSound } from '../utils/familiarSound/cues.mjs';
+import { EARS, MORE_EYES, shapeTraits, TAILS, WINGS } from './familiarArt/shapes.mjs';
 
 export const FAMILIAR_LOOK_VERSION = 1;
 
@@ -308,7 +309,7 @@ const EYE_STYLES = {
     starfoal: [['big', 3], ['star', 3], ['round', 2], ['happy', 2]],
     cloverhop: [['round', 3], ['big', 3], ['happy', 3], ['star', 1]]
 };
-const EYE_LABELS = { round: 'Bright eyes', big: 'Wide eyes', gem: 'Gem eyes', star: 'Starry eyes', happy: 'Smiling eyes', moon: 'Moonglow eyes' };
+const EYE_LABELS = { sleepy: 'Sleepy eyes', almond: 'Almond eyes', tall: 'Tall eyes', button: 'Button eyes', sparkle: 'Sparkling eyes', slit: 'Cat eyes', heart: 'Heart eyes', wide: 'Surprised eyes', lashes: 'Long lashes', round: 'Bright eyes', big: 'Wide eyes', gem: 'Gem eyes', star: 'Starry eyes', happy: 'Smiling eyes', moon: 'Moonglow eyes' };
 
 const MARKINGS = [['none', 3], ['spots', 3], ['stripes', 2], ['scales', 2], ['stars', 2], ['swirl', 1], ['freckles', 2], ['runes', 1]];
 const MARKING_LABELS = { none: 'Plain coat', spots: 'Spotted', stripes: 'Striped', scales: 'Scaled', stars: 'Star-flecked', swirl: 'Swirl mark', freckles: 'Freckled', runes: 'Rune-marked' };
@@ -430,6 +431,17 @@ function rollSculpture(typeId, seed) {
     };
 }
 
+// A fifth stream: the shapes. Which ears (or horns, or crest), tail, wings and eyes it was born with, and how much of
+// each. Heads 0-2 are the species' own three; 3-11 are the same three faces with other ears (familiarArt/shapes.mjs).
+function rollShapes(typeId, seed, own) {
+    const rand = seededRandom(hashString(`${typeId}:${seed}:shapes`));
+    const head = Math.floor(rand() * (3 + EARS[typeId].length)); const tail = rand() < 0.3 ? own.tail : 3 + Math.floor(rand() * TAILS[typeId].length);
+    return {
+        head, tail, wings: pick(rand, WINGS), eyes: rand() < 0.62 ? pick(rand, Object.keys(MORE_EYES)) : null,
+        shape: { head: between(rand, 0.9, 1.12), ears: between(rand, 0.94, 1.08), wide: between(rand, 0.92, 1.12), legs: between(rand, 0.86, 1.16), tail: between(rand, 0.76, 1.22), tailTurn: between(rand, -13, 13), wings: between(rand, 0.82, 1.2), eyes: between(rand, 0.86, 1.13), eyesTall: between(rand, 0.9, 1.08), nod: between(rand, -5, 5) }
+    };
+}
+
 // A fourth stream: the colours. The palette says which family of colours a familiar comes from (a Midnight Barn owl
 // is a dark blue one); its own coat shade, second colour, tips, tummy and eyes are its alone, so children who drew
 // the same palette can still tell their familiars apart from across the room.
@@ -468,7 +480,7 @@ export function familiarGrowthTraits(genome, level) {
     const gr = genome?.growth;
     const lvl = Math.max(1, Math.min(FAMILIAR_FORM_COUNT, Math.floor(Number(level)) || 1));
     if (!gr) return [];
-    const out = [GROWTH_LABELS.build[gr.build], GROWTH_LABELS.tuft[gr.tuft], GROWTH_LABELS.faceMark[gr.faceMark], GROWTH_LABELS.cheek[gr.cheek], GROWTH_LABELS.coat[gr.coat]];
+    const out = [...shapeTraits(genome.typeId, gr.sculpt, lvl, genome.crossbreed?.slot === 'wings', genome.crossbreed?.slot === 'tail'), GROWTH_LABELS.build[gr.build], GROWTH_LABELS.tuft[gr.tuft], GROWTH_LABELS.faceMark[gr.faceMark], GROWTH_LABELS.cheek[gr.cheek], GROWTH_LABELS.coat[gr.coat]];
     if (lvl >= 2) out.push(GROWTH_LABELS.pattern[gr.pattern], GROWTH_LABELS.gear[gr.gear]);
     if (lvl >= 3) out.push(GROWTH_LABELS.sigil[gr.sigil]);
     if (lvl >= 4) {
@@ -504,7 +516,7 @@ export function describeFamiliar(typeId, look) {
         second: shiftHue(own.second, hueJitter * 0.6)
     };
 
-    const eyes = weighted(rand, EYE_STYLES[typeId] || EYE_STYLES.emberfang);
+    let eyes = weighted(rand, EYE_STYLES[typeId] || EYE_STYLES.emberfang);
     const marking = weighted(rand, MARKINGS);
     const keepsake = weighted(rand, KEEPSAKES);
     const keepsakeColour = pick(rand, KEEPSAKE_COLOURS);
@@ -520,11 +532,17 @@ export function describeFamiliar(typeId, look) {
         crossbreed = { donor, slot, part: CROSS_PARTS[donor][slot], label: `${TYPE_LABELS[donor]} ${CROSS_PARTS[donor].noun[slot]}` };
     }
 
+    const born = look?.seed || hashString(`${typeId}:${look?.preset}`);
+    const growth = rollGrowthGenes(typeId, born);
+    const shapes = rollShapes(typeId, born, growth.sculpt);
+    growth.sculpt = { head: shapes.head, tail: shapes.tail, body: growth.sculpt.body, wings: shapes.wings };
+    growth.shape = shapes.shape;
+    eyes = shapes.eyes || eyes;
+
     const traits = [preset.label, EYE_LABELS[eyes], MARKING_LABELS[marking], KEEPSAKE_LABELS[keepsake]].filter(Boolean);
     if (crossbreed) traits.push(`Cross-breed: ${crossbreed.label}`);
     if (shiny) traits.unshift('Shiny');
 
-    const growth = rollGrowthGenes(typeId, look?.seed || hashString(`${typeId}:${look?.preset}`));
     // Its own shade of the family's colours.
     const [secondHue, mainLight, bellyHue, bellyLight, accentHue] = growth.shades;
     palette.main = shade(palette.main, mainLight);
@@ -532,8 +550,7 @@ export function describeFamiliar(typeId, look) {
     palette.belly = shade(shiftHue(palette.belly, bellyHue), bellyLight);
     palette.accent = shiftHue(palette.accent, accentHue);
     growth.dusk = shade(palette.main, -0.22);
-    const formIndex = (FAMILIAR_FORMS[typeId] || []).indexOf(preset.form);
-    return { typeId, preset, seed: Number(look?.seed) || 0, palette, form: preset.form, formIndex, eyes, marking, keepsake, keepsakeColour, blush, shiny, voice, crossbreed, traits, growth };
+    return { typeId, preset, seed: Number(look?.seed) || 0, palette, form: preset.form, eyes, marking, keepsake, keepsakeColour, blush, shiny, voice, crossbreed, traits, growth };
 }
 
 /** The egg's shell and mark colours (the hatchling keeps sitting in the same shell). */

@@ -2,7 +2,7 @@
 // needs, paints them in the child's colours and hands back finished parts (or one flat little picture).
 
 import { linear, paintLayer, partsOf, sheetsFor } from './paint.mjs';
-import { eggLayout, isHeadPart, layoutOf, SMALL_PX, SMALL_SCALE } from './layout.mjs';
+import { AIR, eggLayout, isHeadPart, layoutOf, SMALL_PX, SMALL_SCALE } from './layout.mjs';
 import { WEAR_FILES } from './names.mjs';
 import { paintBehind, paintSigil } from './glow.mjs';
 
@@ -67,22 +67,22 @@ export function createComposer() {
 
     /** @returns one flat picture, for the little places */
     async function flat(recipe, px, where) {
-        Object.assign(known, where); const small = px <= SMALL_PX; const { page, parts } = await (recipe.egg ? egg(recipe, small) : creature(recipe, small)); const S = page.size; const cv = canvas(px, px); const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
-        const zoom = px / (S * 0.88); const L = recipe.egg ? null : layoutOf(recipe.shape, page.pins, page.floor); const one = recipe.egg ? eggLayout(recipe.shape, S, page.floor) : null;
+        Object.assign(known, where); const small = px <= SMALL_PX; const { page, parts } = await (recipe.egg ? egg(recipe, small) : creature(recipe, small)); const S = page.size; const wide = recipe.egg ? px : Math.round((px / 0.88) * (1 + (2 * AIR) / S)); const cv = canvas(wide, wide); const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
+        const zoom = px / (S * 0.88); const off = (recipe.egg ? -S * 0.06 : AIR) * zoom; const L = recipe.egg ? null : layoutOf(recipe.shape, page.pins, page.floor); const one = recipe.egg ? eggLayout(recipe.shape, S, page.floor) : null;
         const move = (t) => { g.translate(t.at[0] + t.dx, t.at[1] + t.dy); g.rotate((t.turn * Math.PI) / 180); g.scale(t.sx, t.sy); g.translate(-t.at[0], -t.at[1]); };
-        for (const p of parts) { if (['lids', 'cup', 'lid'].includes(p.name)) continue; g.setTransform(zoom, 0, 0, zoom, -S * 0.06 * zoom, -S * 0.06 * zoom); move(one || (isHeadPart(p.name) ? L.head : L[p.name])); if (p.name === 'eyes') move(L.eyes); g.drawImage(p.cv, p.x, p.y, p.w, p.h); }
-        return { blob: await blobOf(recipe.egg ? cv : fitted(cv, px)) };
+        for (const p of parts) { if (['lids', 'cup', 'lid'].includes(p.name)) continue; g.setTransform(zoom, 0, 0, zoom, off, off); move(one || (isHeadPart(p.name) ? L.head : L[p.name])); if (p.name === 'eyes') move(L.eyes); g.drawImage(p.cv, p.x, p.y, p.w, p.h); }
+        return { blob: await blobOf(recipe.egg ? cv : fitted(cv, wide, px)) };
     }
     return { full, flat };
 }
 
-/** Little places are little: a small creature is brought closer, so a baby in a 40-pixel nest can still be seen. */
-function fitted(cv, px) {
-    const { data } = cv.getContext('2d').getImageData(0, 0, px, px); let x0 = px; let y0 = px; let x1 = 0; let y1 = 0;
-    for (let y = 0; y < px; y += 1) for (let x = 0; x < px; x += 1) if (data[(y * px + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    const near = Math.min(1.5, (px * 0.95) / Math.max(1, x1 - x0, y1 - y0)); if (near <= 1.03) return cv;
-    const out = canvas(px, px); const g = out.getContext('2d'); g.imageSmoothingQuality = 'high'; const foot = Math.min(px * 0.97, y1 + (px * 0.5 - (y0 + y1) / 2) * 0.6 + ((y1 - y0) / 2) * (near - 1));
-    g.drawImage(cv, px / 2 - ((x0 + x1) / 2) * near, foot - y1 * near, px * near, px * near); return out;
+/** Little places are little: a small creature is brought closer, so a baby in a 40-pixel nest can still be seen, and long ears or wide wings are never cut. */
+function fitted(cv, wide, px) {
+    const { data } = cv.getContext('2d').getImageData(0, 0, wide, wide); let x0 = wide; let y0 = wide; let x1 = 0; let y1 = 0;
+    for (let y = 0; y < wide; y += 1) for (let x = 0; x < wide; x += 1) if (data[(y * wide + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const near = Math.min(1.5, (px * 0.95) / Math.max(1, x1 - x0, y1 - y0));
+    const out = canvas(px, px); const g = out.getContext('2d'); g.imageSmoothingQuality = 'high'; const foot = Math.min(px * 0.97, y1 - (wide - px) / 2 + (wide * 0.5 - (y0 + y1) / 2) * 0.6 + ((y1 - y0) / 2) * (near - 1));
+    g.drawImage(cv, px / 2 - ((x0 + x1) / 2) * near, foot - y1 * near, wide * near, wide * near); return out;
 }
 const mix = (a, b, t) => { const n = (h, i) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16); return `#${[0, 1, 2].map((i) => Math.round(n(a, i) * (1 - t) + n(b, i) * t).toString(16).padStart(2, '0')).join('')}`; };
 const apart = (a, b) => [0, 1, 2].reduce((sum, i) => sum + Math.abs(parseInt(a.slice(1 + i * 2, 3 + i * 2), 16) - parseInt(b.slice(1 + i * 2, 3 + i * 2), 16)), 0);

@@ -4,6 +4,7 @@
 // Space: x to its left, y up, z where it looks. Feet at y = 0. The near side (towards us) is x < 0.
 import { KIN_GLSL } from './kin.mjs';
 import { WARDROBE } from './wardrobe.mjs';
+import { SHAPES } from './shapes.mjs';
 
 export const PART = { tail: 1, wingF: 2, legFF: 4, legFB: 8, body: 16, legNB: 32, legNF: 64, wingN: 128, head: 256 };
 
@@ -40,7 +41,7 @@ float dots(vec3 p) { vec3 i = floor(p); float d = 9.; for (int x = -1; x < 2; x+
 float gem(vec3 p, vec3 a, vec3 b, float r) { vec3 d = normalize(b - a); vec3 u = normalize(cross(d, vec3(.3, .1, 1))), v = cross(d, u); vec3 q = vec3(dot(p - a, u), dot(p - a, d), dot(p - a, v)); float L = length(b - a); float t = clamp(q.y / L, 0., 1.); float w = r * (t < .62 ? mix(.75, 1., t / .62) : mix(1., .02, (t - .62) / .38)); float x = 0.; for (int i = 0; i < 3; i++) { float an = 1.0472 * float(i); x = max(x, abs(dot(q.xz, vec2(cos(an), sin(an))))); } return max(x - w, max(-q.y, q.y - L)) * .7; }
 M ice(vec3 p, vec3 a, vec3 b, float r) { M m = glow(gem(p, a, b, r), ACC * .62, .25); m.k = vec3(.34, .37, .38); return m; }
 /** a leaf from a to b, w wide, facing n */
-float leaf(vec3 p, vec3 a, vec3 b, float w, vec3 n) { vec3 d = b - a; float L = length(d); d /= L; vec3 s = normalize(cross(d, n)); n = cross(s, d); vec3 q = vec3(dot(p - a, s), dot(p - a, d) / L, dot(p - a, n)); float t = clamp(q.y, 0., 1.); float hw = w * sqrt(max(sin(3.1416 * pow(t, .75)), 0.)) + .004; float cup = q.z - .35 * q.x * q.x / w; return max(length(vec2(max(abs(q.x) - hw, 0.), max(abs(q.y - .5) - .5, 0.) * L)), abs(cup) - .012 - .1 * w) * .7 - .006; }
+float leaf(vec3 p, vec3 a, vec3 b, float w, vec3 n) { vec3 d = b - a; float L = length(d); d /= L; vec3 s = normalize(cross(d, n)); n = cross(s, d); vec3 q = vec3(dot(p - a, s), dot(p - a, d) / L, dot(p - a, n)); float t = clamp(q.y, 0., 1.); float hw = w * sqrt(max(sin(3.1416 * pow(t, .75)), 0.)) + .004; float qx = clamp(q.x, -w, w); float cup = q.z - .35 * qx * qx / w; return max(length(vec2(max(abs(q.x) - hw, 0.), max(abs(q.y - .5) - .5, 0.) * L)), abs(cup) - .012 - .1 * w) * .7 - .006; }
 vec3 bez(vec3 a, vec3 b, vec3 c, float t) { return mix(mix(a, b, t), mix(b, c, t), t); }
 /** a bent horn or limb: radius r1 to r2; .y is how far along */
 vec2 bend(vec3 p, vec3 a, vec3 b, vec3 c, float r1, float r2) { vec2 o = vec2(1e3, 0); vec3 q = a; for (int i = 0; i < 7; i++) { float t0 = float(i) / 7., t = float(i + 1) / 7.; vec3 n = bez(a, b, c, t); float d = cone(p, q, n, mix(r1, r2, t0), mix(r1, r2, t)); if (d < o.x) o = vec2(d, t0 + clamp(dot(p - q, n - q) / dot(n - q, n - q), 0., 1.) / 7.); q = n; } return o; }
@@ -55,9 +56,9 @@ M plumes(vec3 q, float L, vec4 a, vec4 b, vec4 c, float n) { q /= L; float k = 1
 
 const PARTS = `
 M one(int b, vec3 p) {
-  if (b == 1) return tail(p); if (b == 2) return wing(p, 1.); if (b == 128) return wing(vec3(-p.x, p.yz), -1.);
+  if (b == 1) { if (uVar > 2) return tailOf(TAILS[uVar - 3], p); return tail(p); } if (b == 2) return wing(p, 1.); if (b == 128) return wing(vec3(-p.x, p.yz), -1.);
   if (b == 4) return leg(p, 1., 1.); if (b == 8) return leg(p, 1., 0.); if (b == 64) return leg(p, -1., 1.); if (b == 32) return leg(p, -1., 0.);
-  if (b == 16) return torso(p); float far = length(p - H) - 2.4 * hs; if (far > .25) return M(far, MAIN, vec3(0), 0., .2, 0.); M h = head((p - H) / hs, 0.); h.d *= hs; return h; }
+  if (b == 16) return torso(p); float far = length(p - H) - 2.4 * hs; if (far > .25) return M(far, MAIN, vec3(0), 0., .2, 0.); HV = uVar % 3; EARK = uVar > 2 ? EARS[uVar - 3] : 0; M h = head((p - H) / hs, 0.); h.d *= hs; return h; }
 M some(vec3 p, int set) { M m = M(1e3, MAIN, vec3(0), 0., .2, 0.); int b = 1; for (int i = ZI; i < 9; i++) { if ((set & b) != 0) m = U(m, one(b, p)); b = b << 1; } return m; }`;
 
 export const PAINT = `mat3 V;
@@ -92,7 +93,7 @@ void main() { oLit = oTint = oFix = vec4(0);
   for (int i = 0; i < 260; i++) { m = shown(ro - vec3(0, 0, t)); float lim = FL * m.f; if (m.d < lim + .0008) { hit = true; break; } t += (m.d - lim) * .58 + .0002; if (t > 8.) break; }
 #ifdef WEAR
   { float s = 0.; bool b = false; for (int i = 0; i < 200; i++) { float d = bare(ro - vec3(0, 0, s)); if (d < .001) { b = true; break; } s += d * .7; if (s > 8.) break; }
-    if (b && (!hit || s < t + .004)) { if (uWear == 7 || uWear == 8 || (uWear >= 40 && uWear < 50)) return; vec3 p = ro - vec3(0, 0, s); float d = wear(uWear, V * p).d, r = 1., q = .02; for (int i = ZI; i < 16; i++) { float h = wear(uWear, V * (p + L * q)).d; r = min(r, 7. * h / q); q += clamp(h, .02, .08); } float a = .3 * (1. - clamp(r, 0., 1.)) + .32 * smoothstep(.1, 0., d); oLit = vec4(0, 0, 0, a); oFix = vec4(vec3(.05, .025, .05) * a, 0); return; } }
+    if (b && (!hit || s < t + .004)) { if (uWear == 7 || uWear == 8 || (uWear >= 40 && uWear < 50) || uWear >= 100) return; vec3 p = ro - vec3(0, 0, s); float d = wear(uWear, V * p).d, r = 1., q = .02; for (int i = ZI; i < 16; i++) { float h = wear(uWear, V * (p + L * q)).d; r = min(r, 7. * h / q); q += clamp(h, .02, .08); } float a = .3 * (1. - clamp(r, 0., 1.)) + .32 * smoothstep(.1, 0., d); oLit = vec4(0, 0, 0, a); oFix = vec4(vec3(.05, .025, .05) * a, 0); return; } }
 #endif
   if (!hit) return; vec3 p = ro - vec3(0, 0, t);
 #ifdef MARK
@@ -142,6 +143,8 @@ float FUR = 0., LEGY = 1e3, NR, EYER, EYAW, BROW, UPR = 0.; vec3 H, NECK, CHEST,
 ${LIB}
 ${QUAD}
 ${BIRD}
+const int EARS[9] = int[9](${species.ears.join(', ')}); const int TAILS[5] = int[5](${species.tails.join(', ')}); const float TAILK = ${(species.tailSize || 1).toFixed(2)};
+${SHAPES}
 ${species.glsl}
 ${kind === 'skin' ? '' : KIN_GLSL + WARDROBE}
 ${species.fade || 'float fade(vec3 p) { if ((uShow & 108) == 0) return 1.; one(uShow, p); return mix(1., smoothstep(LEGY + .03, LEGY - .09, p.y), smoothstep(.13, .03, torso(p).d)); }'.replace('one(uShow, p);', 'leg(p, 1., 1.);')}

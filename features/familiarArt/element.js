@@ -11,7 +11,7 @@ import { addressesFor } from './files.js';
 import css from './element.css?inline';
 
 /** Goes up when the pictures or the painting change, so kept little pictures are made again. */
-const ART = 1;
+const ART = 2;
 const FLAT_PX = SMALL_PX;
 const FLOATS = new Set(['veilshade-1']);
 

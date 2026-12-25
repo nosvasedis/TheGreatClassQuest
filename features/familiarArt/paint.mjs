@@ -2,7 +2,7 @@
 // for every spot: the light on it, how much of each of the child's colours it takes, and what never changes
 // (nose, gold, sparkle). Runs in a worker (worker.js); only canvases and numbers here, no page.
 
-import { fileOf, NECK, HEAD, EYE_LAYERS, KIN_ORDER, TAILLESS } from './names.mjs';
+import { fileOf, NECK, HEAD, eyesAt, KIN_ORDER, TAILLESS } from './names.mjs';
 
 const LIN = new Float32Array(256); const SQ = new Float32Array(256); const FIX = new Float32Array(256);
 for (let i = 0; i < 256; i++) { LIN[i] = (i / 255) ** 2.2; SQ[i] = (i / 255) ** 2 * 1.8; FIX[i] = (i / 255) ** 2; }
@@ -69,15 +69,15 @@ export function partsOf(recipe) {
     const kin = KIN_ORDER.indexOf(recipe.kinWings) >= 0; const leg = (name) => [name, [['base', name, own, coat], ...bands(name)]];
     const worn = (list, order) => [...list].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([name, kind]) => [name.startsWith('kin_') ? `crown_${name.split('_')[1]}` : name, kind]).map(([name, kind]) => [fileOf(name), name, clothes(kind, p), []]);
     return [
-        ['tail', recipe.kinTail ? [['kinTail', `tail_${recipe.kinTail}`, own, []]] : TAILLESS.has(`${recipe.species}-${recipe.form}`) ? [] : [[`tail${recipe.tail}`, 'tail', own, coat]]],
-        ['wingF', kin ? [['kinWings', `wingF_${recipe.kinWings}`, own, []]] : [['base', 'wingF', own, []]]],
+        ['tail', recipe.kinTail ? [['kinTail', `tail_${recipe.kinTail}`, own, []]] : recipe.tail < 3 && TAILLESS.has(`${recipe.species}-${recipe.form}`) ? [] : [[`tail${recipe.tail}`, 'tail', own, coat]]],
+        ['wingF', kin ? [['kinWings', `wingF_${recipe.kinWings}`, own, []]] : [[recipe.wings ? `wings${recipe.wings}` : 'base', 'wingF', own, []]]],
         leg('legFF'), leg('legFB'),
         ['body', [[B, 'body', own, coat]]],
         leg('legNB'), leg('legNF'),
         ['cloth', worn(recipe.on.body, NECK)],
-        ['wingN', kin ? [['kinWings', `wingN_${recipe.kinWings}`, own, []]] : [['base', 'wingN', own, []]]],
+        ['wingN', kin ? [['kinWings', `wingN_${recipe.kinWings}`, own, []]] : [[recipe.wings ? `wings${recipe.wings}` : 'base', 'wingN', own, []]]],
         ['head', [[H, 'head', own, face]]],
-        ['eyes', [['base', EYE_LAYERS[recipe.eyes] || 'eyes_round', eye, []]]],
+        ['eyes', [[...eyesAt(recipe.eyes), eye, []]]],
         ['lids', [['base', 'eyes_lids', own, []]]],
         ['hat', worn(recipe.on.head, HEAD)]
     ];

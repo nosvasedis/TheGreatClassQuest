@@ -1,5 +1,7 @@
 // Gemshell, the crystal tortoise: slow, smiling, with a mountain of gems on its back.
+import { EARS, TAILS } from '../../../features/familiarArt/shapes.mjs';
 export default {
+    ears: EARS.gemshell, tails: TAILS.gemshell, tailSize: 0.72,
     // the legs go straight up under the edge of the shell
     fade: 'float fade(vec3 p) { if ((uShow & 108) == 0) return 1.; float y = lg + .3 * th - .02; return smoothstep(y - .03 * bw, y - .06 * bw, p.y); }',
     fur: 0, eye: 0, frame: [1.5, 1.95, 2.4, 2.8, 3.25], cx: [-0.04, -0.08, -0.1, -0.12, -0.14],
@@ -10,8 +12,9 @@ vec3 pose(vec3 q) { q.xy *= R(.06); q.yz *= R(-.04); return q; }
 float by0() { return lg + .3 * th; }
 void rig() { quadRig(); H = vec3(0, lg + .3 * th + .12 + neck + .35 * hs, .34 + .28 * bw * .5 + .5 * hs); NECK = mix(vec3(0, lg + .3 * th, .3), H, .35); NR = .2 * bw; EARRING = vec3(-.92, -.1, .0); TAILR = vec3(0, by0() + .02, -bl - .34 * bw); WINGR = vec3(.24 * bw, by0() + .42 * sh, -bl * .5); }
 M head(vec3 q, float t) { q = pose(q); vec3 a = vec3(abs(q.x), q.yz); M m = sm(ell(q, vec3(.96, .88, .92)), MAIN, .45); m = SU(m, sm(ell(a - vec3(.42, -.3, .36), vec3(.46, .38, .48)), MAIN, .45), .25); m = SU(m, sm(ell(q - vec3(0, -.24, .8), vec3(.42, .28, .26)), MAIN, .45), .16); dye(m, BEL, smoothstep(-.32, -.46, q.y) * step(0., q.z)); float w = a.x; ink(m, INK * 2., smoothstep(.024, .008, abs(q.y + .38 - .42 * w * w)) * step(.5, q.z) * smoothstep(.56, .5, w) * .9); ink(m, INK, smoothstep(.035, .02, length(a - vec3(.1, -.12, 1.04)))); ink(m, PINK, .42 * smoothstep(.24, .04, length(a - vec3(.68, -.22, .56)))); dye(m, SEC, .7 * smoothstep(.3, .24, dots(q * 3.2 + 4.)) * smoothstep(.3, .5, q.y));
-  if (uVar == 1) { m = U(m, ice(q, vec3(0, .74, .2), vec3(0, 1.16 + .12 * form, .1), .13)); m = U(m, ice(a, vec3(.18, .7, .12), vec3(.32, .98 + .06 * form, .02), .09)); }
-  if (uVar == 2) { vec3 b = vec3(0, .8, .1); m = U(m, fx(min(leaf(q, b, b + vec3(.4, .3, .05), .13, vec3(0, .5, 1)), leaf(q, b, b + vec3(-.38, .34, .08), .13, vec3(0, .5, 1))), vec3(.2, .48, .12), 0., .3)); } 
+  if (HV == 1) { m = U(m, ice(q, vec3(0, .74, .2), vec3(0, 1.16 + .12 * form, .1), .13)); m = U(m, ice(a, vec3(.18, .7, .12), vec3(.32, .98 + .06 * form, .02), .09)); }
+  if (HV == 2) { vec3 b = vec3(0, .8, .1); m = U(m, fx(min(leaf(q, b, b + vec3(.4, .3, .05), .13, vec3(0, .5, 1)), leaf(q, b, b + vec3(-.38, .34, .08), .13, vec3(0, .5, 1))), vec3(.2, .48, .12), 0., .3)); }
+  if (EARK > 0) m = SU(m, earOf(EARK, q, a, vec3(.5, .6, -.08), .55, .46 + .06 * form), .05);
   if (form > 3.5) for (int i = ZI; i < 2; i++) { float f = float(i); m = U(m, ice(a, vec3(.62 + .16 * f, .42 - .34 * f, -.15), vec3(.98 + .24 * f, .82 - .38 * f, -.42), .1)); }
   return m; }
 M tail(vec3 p) { float by = lg + .2 * th; vec2 b = bend(p, vec3(0, by, -bl - .25 * bw), vec3(0, by - .06, -bl - .4 * bw), vec3(-.05, by + .12, -bl - .5 * bw), .1 * bw, .015); M m = sm(b.x, MAIN, .45); vec3 e = vec3(-.05, by + .12, -bl - .5 * bw); if (uVar == 1) m = U(m, ice(p, e - vec3(0, .05, 0), e + vec3(-.03, .1 + .05 * form, -.06), .05 + .008 * form)); if (uVar == 2) for (int i = ZI; i < 3; i++) { vec3 c = bez(vec3(0, by, -bl - .25 * bw), vec3(0, by - .06, -bl - .4 * bw), e, .3 + .3 * float(i)); m = SU(m, sm(cone(p, c, c + vec3(0, .12, -.04), .045, .008), SEC, .6), .02); } return m; }

@@ -1,0 +1,231 @@
+/* What the class wizard and the student wizard still borrow from the Office's earlier look
+   (features/classWizard.js, features/studentWizard.js): their panel, rows and buttons, the pictures
+   of students, and the one open / close motion of every Office window (features/secretary/officeModal.js;
+   its times must match OPEN_MS and CLOSE_MS there). The Office itself is in secretary_office*.css. */
+
+.role-shell--secretary,
+.office-dialog,
+.placement-wizard {
+    --office-ink: #1e3a5f;
+    --office-ink-soft: #334e70;
+    --office-muted: #5b6b82;
+    --office-paper: #fffdf8;
+    --office-paper-2: #fbf7ec;
+    --office-line: rgba(30, 58, 95, 0.075);
+    --office-manila: #f7e8c4;
+    --office-manila-2: #efd9a4;
+    --office-manila-edge: #d9bd7e;
+    --office-sky: #0ea5e9;
+    --office-blue: #2563eb;
+    --office-emerald: #059669;
+    --office-amber: #d97706;
+    --office-rose: #e11d48;
+    --office-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 10px 26px rgba(30, 58, 95, 0.09), 0 2px 6px rgba(30, 58, 95, 0.06);
+}
+
+/* ── Buttons, stamps, avatars ────────────────────────────────────────────── */
+
+.office-avatar {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.85rem;
+    color: #fff;
+    font-family: var(--gcq-font-display);
+    font-size: 0.9rem;
+    font-weight: 700;
+    background: linear-gradient(145deg, #38bdf8, #2563eb);
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.12);
+}
+
+.office-avatar--1 { background: linear-gradient(145deg, #34d399, #059669); }
+.office-avatar--2 { background: linear-gradient(145deg, #f472b6, #db2777); }
+.office-avatar--3 { background: linear-gradient(145deg, #fbbf24, #d97706); }
+.office-avatar--4 { background: linear-gradient(145deg, #a78bfa, #7c3aed); }
+.office-avatar--5 { background: linear-gradient(145deg, #2dd4bf, #0f766e); }
+.office-avatar--muted { background: linear-gradient(145deg, #cbd5e1, #94a3b8); }
+.office-avatar--photo {
+    overflow: hidden;
+    padding: 0;
+    background: linear-gradient(145deg, #e0f2fe, #ede9fe);
+    box-shadow: 0 0 0 2px #fff, 0 3px 8px rgba(30, 58, 95, 0.14);
+}
+.office-avatar--photo img { width: 100%; height: 100%; object-fit: cover; }
+.office-avatar--faded img { filter: grayscale(0.7); opacity: 0.8; }
+.office-avatar--lg { width: 3.2rem; height: 3.2rem; border-radius: 1rem; font-size: 1.1rem; }
+
+/* ── Registry: student drawers and ledger rows ──────────────────────────── */
+
+.office-rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(23rem, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.office-row {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-width: 0;
+    padding: 0.6rem 0.9rem;
+    border-bottom: 1px solid var(--office-line);
+    transition: background 0.15s ease;
+}
+
+.office-row:hover { background: #f8fbff; }
+.office-row__copy { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
+.office-row__copy strong { overflow: hidden; color: var(--office-ink); font-size: 0.95rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.office-row__copy small { overflow: hidden; color: var(--office-muted); font-size: 0.76rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.office-row__actions { display: flex; flex: 0 0 auto; gap: 0.3rem; }
+
+.office-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    height: 2.2rem;
+    padding: 0 0.65rem;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 0.75rem;
+    background: #fff;
+    color: var(--office-ink-soft);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.office-icon-btn:hover { border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; }
+.office-icon-btn--leave:hover { border-color: #fcd34d; background: #fffbeb; color: #b45309; }
+.office-icon-btn:focus-visible { outline: 3px solid rgba(14, 165, 233, 0.45); outline-offset: 1px; }
+
+@media (max-width: 640px) {
+    .office-rows { grid-template-columns: 1fr; }
+    .office-row { padding: 0.55rem 0.7rem; }
+    .office-icon-btn { width: 2.3rem; padding: 0; justify-content: center; }
+    .office-icon-btn span { display: none; }
+}
+
+/* ── Dialogs ────────────────────────────────────────────────────────────── */
+
+.office-dialog {
+    position: fixed;
+    inset: 0;
+    z-index: 2250;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(15, 30, 55, 0.55);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.office-dialog.hidden { display: none; }
+
+@media (max-width: 640px) {
+    .office-dialog { align-items: flex-end; padding: 0; }
+}
+
+/* ── Desks (student, class, placement) as office folders ─────────────────── */
+
+.placement-wizard {
+    background: rgba(15, 30, 55, 0.55);
+}
+
+.placement-wizard .placement-wizard__panel {
+    border: 1px solid #eadfc6;
+    border-radius: 1.6rem;
+    background:
+        radial-gradient(circle at 100% 0%, rgba(186, 230, 253, 0.35), transparent 30%),
+        linear-gradient(180deg, var(--office-paper), var(--office-paper-2));
+}
+
+.placement-wizard .placement-wizard__header {
+    border-bottom: 1px dashed #e3d4ae;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.5), transparent),
+        linear-gradient(90deg, #fbefd0, #fdf6e3 55%, #eef7fd);
+}
+
+.placement-wizard .placement-wizard__eyebrow { color: #b45309; }
+.placement-wizard .placement-wizard__title { color: var(--office-ink); }
+
+.placement-wizard .placement-wizard__footer {
+    border-top: 1px solid #efe6d2;
+    background: linear-gradient(180deg, #fdf9ef, #faf3e2);
+}
+
+/* ── One motion for every modal in the office ───────────────────────────── */
+
+.office-modal.office-modal-opening {
+    animation: office-room-dim 0.26s ease-out both;
+}
+
+.office-modal.office-modal-opening .office-modal__panel {
+    animation: office-file-out 0.42s cubic-bezier(0.2, 0.9, 0.28, 1.12) both !important;
+}
+
+.office-modal.office-modal-closing {
+    animation: office-room-brighten 0.24s ease-in both;
+    pointer-events: none;
+}
+
+.office-modal.office-modal-closing .office-modal__panel {
+    animation: office-file-in 0.22s cubic-bezier(0.5, 0, 0.75, 0) both !important;
+}
+
+@keyframes office-room-dim {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes office-room-brighten {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+@keyframes office-file-out {
+    0% { opacity: 0; transform: translateY(28px) scale(0.965) rotate(-0.6deg); }
+    55% { opacity: 1; }
+    100% { opacity: 1; transform: none; }
+}
+
+@keyframes office-file-in {
+    0% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: translateY(18px) scale(0.975) rotate(0.4deg); }
+}
+
+@media (max-width: 640px) {
+    @keyframes office-file-out {
+        0% { opacity: 0.4; transform: translateY(60px); }
+        100% { opacity: 1; transform: none; }
+    }
+    @keyframes office-file-in {
+        0% { opacity: 1; transform: none; }
+        100% { opacity: 0; transform: translateY(48px); }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .office-modal.office-modal-opening,
+.office-modal.office-modal-closing,
+.office-modal.office-modal-opening .office-modal__panel,
+.office-modal.office-modal-closing .office-modal__panel {
+        animation: none !important;
+    }
+}
+
+/* Office buttons keep the app's chunky feel in the office's own blue ink. */
+.role-shell--secretary .secretary-shell__primary-btn,
+.placement-wizard .secretary-shell__primary-btn {
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    border-bottom-color: #1d4ed8;
+    box-shadow: 0 8px 18px rgba(37, 99, 235, 0.2);
+}
+
+.role-shell--secretary .school-year-danger-btn { border-bottom-color: #be123c; box-shadow: 0 8px 18px rgba(225, 29, 72, 0.2); }
+.role-shell--secretary .school-year-danger-btn:disabled { box-shadow: none; }

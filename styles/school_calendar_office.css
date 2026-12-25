@@ -1,191 +1,91 @@
-/* School calendar: the built-in Greek holidays (features/secretary/schoolCalendarPanel.js) */
-.office-cal { display: flex; flex-direction: column; gap: 0.85rem; margin: 0.4rem 0 1.25rem; }
-.office-cal-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
-.office-cal-switch { display: flex; align-items: center; gap: 0.75rem; cursor: pointer; }
-.office-cal-switch input { position: absolute; opacity: 0; pointer-events: none; }
-.office-cal-switch__track {
-    position: relative;
-    flex-shrink: 0;
-    width: 2.75rem;
-    height: 1.55rem;
-    border-radius: 999px;
-    background: #cbd5e1;
-    transition: background-color 0.2s ease;
-}
-.office-cal-switch__track::after {
-    content: '';
-    position: absolute;
-    top: 0.18rem;
-    left: 0.18rem;
-    width: 1.2rem;
-    height: 1.2rem;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.25);
-    transition: transform 0.2s ease;
-}
-.office-cal-switch input:checked + .office-cal-switch__track { background: var(--office-blue); }
-.office-cal-switch input:checked + .office-cal-switch__track::after { transform: translateX(1.2rem); }
-.office-cal-switch input:focus-visible + .office-cal-switch__track { outline: 3px solid #93c5fd; outline-offset: 2px; }
-.office-cal-switch strong { display: block; font-family: var(--gcq-font-display); font-size: 1rem; color: var(--office-ink); }
-.office-cal-switch small { display: block; font-size: 0.78rem; font-weight: 600; color: var(--office-muted); }
-.office-cal-city {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.35rem 0.8rem;
-    border-radius: 999px;
-    font-size: 0.8rem;
-    font-weight: 800;
-    color: #92400e;
-    background: #fef3c7;
-    border: 1px solid #fde68a;
-}
-.office-cal-city--none { color: var(--office-muted); background: #f1f5f9; border-color: #e2e8f0; }
-.office-cal-list { display: flex; flex-direction: column; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
-.office-cal-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.6rem 0.85rem;
-    padding: 0.55rem 0.65rem 0.55rem 0.75rem;
-    border: 1px solid var(--office-line);
-    border-left: 5px solid #2563eb;
-    border-radius: 0.9rem;
-    background: #fff;
-}
-.office-cal-row--marked { border-left-color: #8b5cf6; }
-.office-cal-row--off { border-left-color: #cbd5e1; opacity: 0.7; }
-.office-cal-row__icon { font-size: 1.35rem; width: 1.8rem; text-align: center; }
-.office-cal-row__copy { display: flex; flex-direction: column; flex: 1 1 14rem; min-width: 0; }
-.office-cal-row__copy strong { font-family: var(--gcq-font-display); font-size: 0.98rem; color: var(--office-ink); }
-.office-cal-row__copy small { font-size: 0.75rem; font-weight: 600; color: var(--office-muted); }
-.office-cal-row__copy em { color: #b45309; font-style: normal; font-weight: 800; }
-.office-cal-modes { display: inline-flex; padding: 0.2rem; border-radius: 0.8rem; background: #f1f5f9; gap: 0.15rem; }
-.office-cal-mode {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.35rem 0.6rem;
-    border: 0;
-    border-radius: 0.6rem;
-    font-size: 0.75rem;
-    font-weight: 800;
-    color: var(--office-muted);
-    background: transparent;
-    cursor: pointer;
-}
-.office-cal-mode:hover { color: var(--office-ink); background: rgba(255, 255, 255, 0.7); }
-.office-cal-mode.is-on { color: #fff; background: var(--office-blue); box-shadow: 0 3px 8px rgba(37, 99, 235, 0.3); }
-.office-cal-mode.is-on[data-cal-mode='marked'] { background: #7c3aed; box-shadow: 0 3px 8px rgba(124, 58, 237, 0.3); }
-.office-cal-mode.is-on[data-cal-mode='off'] { background: #64748b; box-shadow: none; }
-.office-cal-off { margin: 0; padding: 0.8rem 1rem; border: 1.5px dashed #e5dcc6; border-radius: 1rem; font-size: 0.85rem; font-weight: 600; color: var(--office-muted); }
-.office-cal-openday {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    align-items: center;
-    gap: 0.6rem 0.75rem;
-    padding: 0.8rem 0.9rem;
-    border-radius: 1rem;
-    background: #f0fdf4;
-    border: 1px solid #bbf7d0;
-}
-.office-cal-openday strong { display: block; font-family: var(--gcq-font-display); color: #166534; }
-.office-cal-openday small { display: block; font-size: 0.75rem; font-weight: 600; color: #3f6b4c; }
-.office-cal-openday input { padding: 0.45rem 0.6rem; border: 1px solid #bbf7d0; border-radius: 0.65rem; background: #fff; }
-.office-cal-open-list { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
-.office-cal-open {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.25rem 0.3rem 0.25rem 0.7rem;
-    border-radius: 999px;
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: #166534;
-    background: #fff;
-    border: 1px solid #86efac;
-}
-.office-cal-open__remove { width: 1.6rem; height: 1.6rem; border: 0; border-radius: 50%; color: #e11d48; background: #fff1f2; cursor: pointer; }
-.office-cal-subtitle { margin: 0 0 0.6rem; font-family: var(--gcq-font-display); font-size: 1rem; color: var(--office-ink); }
-@media (max-width: 640px) {
-    .office-cal-openday { grid-template-columns: 1fr; }
-    .office-cal-mode span { display: none; }
-}
+/* School calendar and own breaks in School Details (features/secretary/schoolCalendarPanel.js).
+   Shared pieces and tokens: styles/secretary_office.css. The break colours are the Quest Calendar's own. */
+.so-cal { display: flex; flex-direction: column; gap: 0.9rem; }
+.so-cal__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; }
+.so-cal__top .so-hint { max-width: 22rem; margin: 0; }
+.so-switch { display: flex; align-items: center; gap: 0.8rem; cursor: pointer; }
+.so-switch input { position: absolute; opacity: 0; pointer-events: none; }
+.so-switch__track { position: relative; flex: none; width: 3.5rem; height: 2rem; border-radius: 1rem; background: linear-gradient(180deg, #c9bfa4, #e6dcc2); box-shadow: inset 0 2px 4px rgba(80, 54, 14, 0.45), 0 1px 0 #fff; }
+.so-switch__track::after { content: ''; position: absolute; top: 0.2rem; left: 0.2rem; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: radial-gradient(circle at 35% 25%, #fff, #f8ecd0 60%, #dcc287); box-shadow: 0 0 0 1px #a98a4a, 0 3px 5px -1px rgba(50, 30, 4, 0.55); transition: transform 0.22s var(--so-out); }
+.so-switch input:checked + .so-switch__track { background: linear-gradient(180deg, #3f47c2, #7d92ff); }
+.so-switch input:checked + .so-switch__track::after { transform: translateX(1.5rem); }
+.so-switch input:focus-visible + .so-switch__track { box-shadow: var(--so-focus); }
+.so-switch strong { display: block; color: var(--so-title); font: 500 1.12rem/1.2 var(--so-title-font); }
+.so-switch small { color: var(--so-soft); font-size: 0.9rem; font-weight: 600; }
 
-/* Your own breaks: the same theme colours as the calendar tiles (qc-day--theme-* sets --hol-*). */
-.office-cal-subtitle small { display: block; margin-top: 0.15rem; font-family: inherit; font-size: 0.78rem; font-weight: 600; color: var(--office-muted); }
-.office-break-looks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; border: 0; }
-.office-break-looks legend { width: 100%; margin-bottom: 0.35rem; font-size: 0.78rem; font-weight: 800; color: var(--office-muted); }
+.so-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(27rem, 100%), 1fr)); gap: 0.5rem 0.8rem; margin: 0; padding: 0; list-style: none; }
+.so-days > li { margin: 0; }
+.so-day { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.7rem; padding: 0.45rem 0.55rem; border-radius: 1.1rem; background: linear-gradient(180deg, #fff, #fdf6e6); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #ead9b1; }
+.so-day--closed { background: linear-gradient(180deg, #f7f9ff, #e4ebff); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #c3cef7; }
+.so-day__pic { flex: none; font-size: 2.4rem; }
+.so-day--off .so-day__pic { filter: grayscale(1); opacity: 0.55; }
+.so-day__copy { flex: 1 1 10rem; min-width: 0; }
+.so-day__copy strong { display: block; font: 500 1.02rem/1.2 var(--so-title-font); }
+.so-day__copy small { display: block; overflow: hidden; color: var(--so-soft); font-size: 0.84rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.so-day__copy em { color: #94520a; font: 700 0.8rem/1 var(--gcq-font-body, inherit); }
+.so-day__modes { display: inline-flex; gap: 0.12rem; padding: 0.18rem; border-radius: 1rem; background: linear-gradient(180deg, #e9d9b2, #f7ecd2); box-shadow: inset 0 1px 3px rgba(110, 74, 20, 0.28); }
+.so-day__modes button { min-height: 2.1rem; padding: 0 0.6rem; border-radius: 0.85rem; color: #6b4310; font-size: 0.84rem; font-weight: 800; white-space: nowrap; }
+.so-day__modes button:hover:not(.is-on) { background: rgba(255, 255, 255, 0.6); }
+.so-day__modes .is-on { background: linear-gradient(180deg, #8ea4ff, #5a6cec 55%, #3f47c2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 2px 4px -1px rgba(40, 44, 140, 0.7); color: #fff; }
+.so-day__modes .is-on[data-cal-mode='marked'] { background: linear-gradient(180deg, #7fd09a, #2f9258 60%, #1d6f40); }
+.so-day__modes .is-on[data-cal-mode='off'] { background: linear-gradient(180deg, #a9a4bc, #6d6885); }
+.so-fundays .so-days { margin-top: 0.7rem; }
+.so-cal__off { margin: 0; padding: 0.9rem 1.1rem; border-radius: 1.1rem; background: linear-gradient(180deg, #fff7d8, #fdeebb); box-shadow: 0 0 0 1px #e6c46c; color: #5a3209; font-weight: 700; }
+.so-openday { display: grid; grid-template-columns: auto minmax(0, 1fr) 11rem auto; align-items: center; gap: 0.6rem 0.8rem; padding: 0.7rem 0.9rem; border-radius: 1.2rem; background: linear-gradient(180deg, #f5fdf3, #def3dd); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #acd8b0; }
+.so-openday > .so-obj { font-size: 2.8rem; }
+.so-openday strong { display: block; color: #1c6238; font: 500 1.08rem/1.2 var(--so-title-font); }
+.so-openday small { color: #37593f; font-size: 0.9rem; font-weight: 600; }
+.so-openday__list { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
+.so-openday__list li { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.25rem 0.2rem 0.9rem; border-radius: 1.2rem; background: #fff; box-shadow: 0 0 0 1px #9acb9f; color: #1c6238; font-weight: 700; }
+.so-openday__list button { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; color: var(--so-danger); }
+.so-openday__list button:hover { background: #fdeef0; }
+
+/* The school's own breaks. */
+.so-breakform { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 0.8rem; }
+.so-breaklooks { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: 0.45rem; margin: 0; padding: 0; border: 0; }
+.so-breaklooks legend { margin-bottom: 0.35rem; font-weight: 700; }
+.so-breakform__add { grid-column: 1 / -1; justify-self: start; }
 .office-break-look input { position: absolute; opacity: 0; pointer-events: none; }
-.office-break-look span {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.4rem 0.8rem 0.4rem 0.55rem;
-    border: 1.5px solid var(--hol-line, #e2e8f0);
-    border-radius: 999px;
-    font-size: 0.82rem;
-    font-weight: 800;
-    color: var(--hol-ink, #334155);
-    background: #fff;
-    cursor: pointer;
-    transition: background-color 0.15s ease, box-shadow 0.15s ease;
-}
-.office-break-look b { font-size: 1.05rem; font-weight: 400; }
-.office-break-look input:checked + span { background: linear-gradient(135deg, var(--hol-a), var(--hol-b)); box-shadow: 0 0 0 2px var(--hol-line) inset, 0 3px 8px rgba(15, 23, 42, 0.08); }
-.office-break-look input:focus-visible + span { outline: 3px solid #93c5fd; outline-offset: 2px; }
-.office-break-look--winter { --hol-a: #f0f9ff; --hol-b: #fee2e2; --hol-ink: #991b1b; --hol-line: rgba(185, 28, 28, 0.35); }
-.office-break-look--spring { --hol-a: #f0fdf4; --hol-b: #fdf2f8; --hol-ink: #166534; --hol-line: rgba(21, 128, 61, 0.35); }
-.office-break-look--kites { --hol-a: #e0f2fe; --hol-b: #f0fdfa; --hol-ink: #0e7490; --hol-line: rgba(14, 116, 144, 0.4); }
-.office-break-look--summer { --hol-a: #fffbeb; --hol-b: #cffafe; --hol-ink: #92400e; --hol-line: rgba(217, 119, 6, 0.4); }
-.office-break-look--break { --hol-a: #f0fdfa; --hol-b: #ccfbf1; --hol-ink: #115e59; --hol-line: rgba(13, 148, 136, 0.4); }
-
-:where(.office-break-preview, .office-break) { --hol-a: #f0fdfa; --hol-b: #ccfbf1; --hol-ink: #115e59; --hol-line: rgba(13, 148, 136, 0.4); }
-.office-break-preview,
-.office-break {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-    padding: 0.7rem 0.8rem;
-    border: 1px solid var(--hol-line);
-    border-left: 5px solid var(--hol-ink);
-    border-radius: 1rem;
-    background: linear-gradient(120deg, var(--hol-a), var(--hol-b));
-}
+.office-break-look > span { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.6rem; padding: 0 0.95rem 0 0.5rem; border-radius: 1.3rem; background: linear-gradient(180deg, #fff, #f8f0de); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #dfcb9c; color: var(--so-ink); font: 500 0.98rem/1 var(--so-title-font); cursor: pointer; transition: transform 0.16s var(--so-out); }
+.office-break-look > span:hover { transform: translateY(-1px); }
+.office-break-look .dc { font-size: 1.7rem; }
+.office-break-look input:checked + span { background: linear-gradient(160deg, #fff, var(--hol-a) 30%, var(--hol-b)); box-shadow: inset 0 1px 0 #fff, 0 0 0 2px var(--hol-ink), 0 5px 10px -6px var(--hol-ink); color: var(--hol-ink); }
+.office-break-look input:focus-visible + span { box-shadow: var(--so-focus); }
+.office-break-look--winter { --hol-a: #f0f9ff; --hol-b: #fee2e2; --hol-ink: #991b1b; }
+.office-break-look--spring { --hol-a: #f0fdf4; --hol-b: #fdf2f8; --hol-ink: #166534; }
+.office-break-look--kites { --hol-a: #e0f2fe; --hol-b: #f0fdfa; --hol-ink: #0e6a83; }
+.office-break-look--summer { --hol-a: #fffbeb; --hol-b: #cffafe; --hol-ink: #92400e; }
+.office-break-look--break { --hol-a: #f0fdfa; --hol-b: #ccfbf1; --hol-ink: #115e59; }
+:where(.office-break-preview, .office-break) { --hol-a: #f0fdfa; --hol-b: #ccfbf1; --hol-ink: #115e59; }
+.office-break-preview, .office-break { display: flex; align-items: center; gap: 0.8rem; padding: 0.6rem 0.8rem; border-radius: 1.2rem; background: linear-gradient(120deg, #fff, var(--hol-a) 25%, var(--hol-b)); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px color-mix(in srgb, var(--hol-ink) 38%, transparent); }
 .office-break-preview { grid-column: 1 / -1; margin: 0; }
 .office-break-preview[hidden] { display: none; }
-.office-break-preview--bad { border-color: #fecdd3; border-left-color: #e11d48; background: #fff1f2; color: #9f1239; font-size: 0.85rem; font-weight: 700; align-items: center; }
-.office-break-preview__icon,
-.office-break__icon { font-size: 1.6rem; line-height: 1; width: 2rem; text-align: center; }
-.office-break-preview__copy,
-.office-break__copy { display: flex; flex-direction: column; gap: 0.25rem; flex: 1; min-width: 0; }
-.office-break-preview__copy strong,
-.office-break__copy strong { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; font-family: var(--gcq-font-display); font-size: 1rem; color: var(--hol-ink); }
-.office-break-preview__copy small,
-.office-break__copy small { font-size: 0.78rem; font-weight: 700; color: var(--office-ink); opacity: 0.75; }
-.office-break-note { display: flex; align-items: baseline; gap: 0.4rem; font-size: 0.76rem; font-weight: 700; color: #475569; }
-.office-break-note i { flex-shrink: 0; }
-.office-break-note--swap i { color: #2563eb; }
-.office-break-note--info i { color: #16a34a; }
-.office-break-note--warn { color: #b45309; }
-.office-holiday-list.office-holiday-list { display: flex; flex-direction: column; gap: 0.9rem; }
-.office-break-empty { margin: 0; padding: 0.9rem 1rem; border: 1.5px dashed #e5dcc6; border-radius: 1rem; font-size: 0.85rem; font-weight: 600; color: var(--office-muted); }
-.office-break-year h5 { margin: 0 0 0.45rem; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--office-muted); }
-.office-break-year ul { display: flex; flex-direction: column; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
-.office-break--past { opacity: 0.6; filter: saturate(0.6); }
-.office-break-tag { padding: 0.1rem 0.5rem; border-radius: 999px; font-family: inherit; font-size: 0.68rem; font-weight: 800; color: #475569; background: rgba(255, 255, 255, 0.8); }
-.office-break-tag--now { color: #fff; background: var(--hol-ink); }
-.office-break__remove {
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 2.2rem;
-    height: 2.2rem;
-    border: 1px solid #fecdd3;
-    border-radius: 0.75rem;
-    color: #e11d48;
-    background: #fff;
-    cursor: pointer;
+.office-break-preview--bad { background: linear-gradient(180deg, #fff2f3, #fbd8dd); box-shadow: 0 0 0 1px #d8707f; color: #8c1730; font-weight: 700; }
+.office-break-preview__icon, .office-break__icon { flex: none; font-size: 2.6rem; }
+.office-break-preview__copy, .office-break__copy { display: flex; flex: 1; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.office-break-preview__copy strong, .office-break__copy strong { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: var(--hol-ink); font: 500 1.1rem/1.2 var(--so-title-font); }
+.office-break-preview__copy small, .office-break__copy small { color: #45436f; font-size: 0.9rem; font-weight: 600; }
+.office-break-note { display: flex; align-items: center; gap: 0.4rem; color: #45436f; font-size: 0.88rem; font-weight: 600; }
+.office-break-note .so-glyph { color: #23814a; }
+.office-break-note--swap .so-glyph { color: #3f47c2; }
+.office-break-note--warn, .office-break-note--warn .so-glyph { color: #94520a; }
+.so-ownbreaks { display: flex; flex-direction: column; gap: 0.9rem; margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid #ecdcb6; }
+.office-break-year h5 { margin: 0 0 0.45rem; color: var(--so-title); font: 500 1.05rem/1.2 var(--so-title-font); }
+.office-break-year ul { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.office-break--past { filter: saturate(0.45); opacity: 0.72; }
+.office-break-tag { padding: 0.16rem 0.6rem; border-radius: 0.8rem; background: rgba(255, 255, 255, 0.85); color: #45436f; font: 800 0.8rem/1.3 var(--gcq-font-body, inherit); }
+.office-break-tag--now { background: var(--hol-ink); color: #fff; }
+.office-break__remove { display: grid; flex: none; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: linear-gradient(180deg, #fff, #fdeef0); box-shadow: 0 0 0 1px #e2a9b1; color: var(--so-danger); }
+.office-break__remove:hover { background: #fbd8dd; }
+
+@media (max-width: 1023px) {
+    .so-breakform { grid-template-columns: 1fr 1fr; }
+    .so-breakform__name { grid-column: 1 / -1; }
 }
-.office-break__remove:hover { background: #fff1f2; }
+@media (max-width: 640px) {
+    .so-day__modes { width: 100%; }
+    .so-day__modes button { flex: 1; min-height: 2.6rem; }
+    .so-openday { grid-template-columns: auto minmax(0, 1fr); }
+    .so-openday > input, .so-openday > button { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { .so-switch__track::after, .office-break-look > span { transition: none; } }

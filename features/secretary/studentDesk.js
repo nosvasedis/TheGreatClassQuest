@@ -6,17 +6,18 @@ import { showToast } from '../../ui/effects.js';
 import { allocateReturningStudents, transferStudentToClass } from '../../utils/adminRuntime.js';
 import { saveOfficeNote, deleteOfficeNote } from '../../db/actions/officeNotes.js';
 import { escapeHtml, setBusyState } from '../roles/shared.js';
-import { liveSchoolClasses, renderOfficeAvatar } from './helpers.js';
+import { byName, liveSchoolClasses, renderOfficeAvatar } from './helpers.js';
+import { classChoice, factList, glyph, officeObject, whoLine, windowShell } from './parts.js';
 import { openOfficeModal, closeOfficeModal, releaseOfficeScrollLock } from './officeModal.js';
 import { notifyRecordsChanged, showUndoBar } from './formerStudents.js';
 
 const DIALOG_ID = 'secretary-student-desk';
 
 export const OFFICE_NOTE_KINDS = Object.freeze([
-    { key: 'Family', label: 'Family', icon: 'fa-house-user', tone: 'sky' },
-    { key: 'Health', label: 'Health', icon: 'fa-heart-pulse', tone: 'rose' },
-    { key: 'Admin', label: 'Fees & forms', icon: 'fa-file-signature', tone: 'amber' },
-    { key: 'General', label: 'General', icon: 'fa-thumbtack', tone: 'slate' }
+    { key: 'Family', label: 'Family', object: 'phone', tone: 'sky' },
+    { key: 'Health', label: 'Health', object: 'medkit', tone: 'rose' },
+    { key: 'Admin', label: 'Fees & forms', object: 'coin', tone: 'amber' },
+    { key: 'General', label: 'General', object: 'pin', tone: 'slate' }
 ]);
 
 const desk = { mode: null, studentId: null, classId: '', kind: 'Family', text: '', editingId: '', confirmDeleteId: '' };
@@ -73,21 +74,11 @@ function teacherNameFor(teacherId) {
 
 function studentLine(student) {
     const classData = classById(student.classId);
-    if (classData) return `${escapeHtml(classData.logo || '📚')} ${escapeHtml(classData.name)} · ${escapeHtml(classData.createdBy?.name || 'Teacher')}`;
+    if (classData) return escapeHtml(`${classData.name} · ${classData.createdBy?.name || 'Teacher'}`);
     return student.enrollmentStatus === 'pendingPlacement' ? 'Waiting for a class this year' : 'No class yet';
 }
 
-function summary(student) {
-    return `
-        <div class="office-summary">
-            ${renderOfficeAvatar(student, { size: 'lg' })}
-            <div class="office-summary__copy">
-                <strong>${escapeHtml(student.name || 'Student')}</strong>
-                <span>${studentLine(student)}</span>
-            </div>
-        </div>
-    `;
-}
+const summary = (student) => whoLine({ avatar: renderOfficeAvatar(student, { size: 'lg' }), name: student.name, line: studentLine(student) });
 
 function formatDay(date) {
     return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -97,43 +88,28 @@ function formatDay(date) {
 
 function renderOfficeNoteCard(note) {
     const meta = kindMeta(note.category);
-    const confirming = desk.confirmDeleteId === note.id;
+    const id = escapeHtml(note.id);
     return `
-        <article class="desk-note desk-note--${meta.tone}${desk.editingId === note.id ? ' is-editing' : ''}">
-            <header class="desk-note__head">
-                <span class="desk-note__kind"><i class="fas ${meta.icon}" aria-hidden="true"></i>${escapeHtml(meta.label)}</span>
-                <time class="desk-note__date">${escapeHtml(formatDay(noteDate(note)))}</time>
-            </header>
-            <p class="desk-note__text">${escapeHtml(note.noteText || '')}</p>
-            <footer class="desk-note__foot">
-                <span class="desk-note__by">${escapeHtml(note.authorName || 'School office')}</span>
-                ${confirming ? `
-                    <span class="desk-note__confirm">
-                        Delete this note?
-                        <button type="button" class="office-btn office-btn--small office-btn--quiet" data-desk-note-keep>Keep</button>
-                        <button type="button" class="office-btn office-btn--small office-btn--danger" data-desk-note-delete-yes="${escapeHtml(note.id)}">Delete</button>
-                    </span>
+        <article class="so-pinned so-pinned--${meta.tone}${desk.editingId === note.id ? ' is-editing' : ''}">
+            <header>${officeObject(meta.object)}<strong>${escapeHtml(meta.label)}</strong><time>${escapeHtml(formatDay(noteDate(note)))}</time></header>
+            <p>${escapeHtml(note.noteText || '')}</p>
+            <footer>
+                ${desk.confirmDeleteId === note.id ? `
+                    <span>Delete this note?</span>
+                    <button type="button" class="so-mini so-mini--text" data-desk-note-keep>Keep</button>
+                    <button type="button" class="so-mini so-mini--text so-mini--red" data-desk-note-delete-yes="${id}">Delete</button>
                 ` : `
-                    <span class="desk-note__actions">
-                        <button type="button" class="desk-note__btn" data-desk-note-edit="${escapeHtml(note.id)}" aria-label="Edit note" title="Edit note"><i class="fas fa-pen" aria-hidden="true"></i></button>
-                        <button type="button" class="desk-note__btn desk-note__btn--danger" data-desk-note-delete="${escapeHtml(note.id)}" aria-label="Delete note" title="Delete note"><i class="fas fa-trash-can" aria-hidden="true"></i></button>
-                    </span>
+                    <span>${escapeHtml(note.authorName || 'School office')}</span>
+                    <button type="button" class="so-mini" data-desk-note-edit="${id}" aria-label="Edit note">${officeObject('pencil')}Edit</button>
+                    <button type="button" class="so-erase" data-desk-note-delete="${id}" aria-label="Delete note">${glyph('trash')}</button>
                 `}
             </footer>
-        </article>
-    `;
+        </article>`;
 }
 
 function renderClassroomNote(note) {
     return `
-        <li class="desk-class-note">
-            <span class="desk-class-note__meta">
-                <strong>${escapeHtml(teacherNameFor(note.teacherId))}</strong>
-                <span>${escapeHtml(note.category || 'General')} · ${escapeHtml(formatDay(noteDate(note)))}</span>
-            </span>
-            <p>${escapeHtml(note.noteText || '')}</p>
-        </li>
-    `;
+        <li><strong>${escapeHtml(teacherNameFor(note.teacherId))}</strong><small>${escapeHtml(note.category || 'General')} · ${escapeHtml(formatDay(noteDate(note)))}</small><p>${escapeHtml(note.noteText || '')}</p></li>`;
 }
 
 function renderNotesView() {
@@ -142,48 +118,37 @@ function renderNotesView() {
     const { office, classroom } = getStudentNotes(student.id);
     const editing = Boolean(desk.editingId);
     return {
-        tab: 'Student file',
-        kicker: 'Office notes',
-        title: `${student.name}'s file`,
-        subtitle: 'What the front desk should remember: family calls, health, fees and forms. Only the office sees these notes.',
+        object: 'pin',
+        title: `${student.name}'s notes`,
+        subtitle: 'What the front desk should remember. Only the office sees the office notes.',
         body: `
-            ${summary(student)}
-            <section class="desk-compose${editing ? ' is-editing' : ''}" aria-label="${editing ? 'Edit note' : 'New note'}">
-                <div class="desk-kinds" role="radiogroup" aria-label="What the note is about">
-                    ${OFFICE_NOTE_KINDS.map((kind) => `
-                        <button type="button" class="desk-kind desk-kind--${kind.tone}${desk.kind === kind.key ? ' is-selected' : ''}"
-                            role="radio" aria-checked="${desk.kind === kind.key ? 'true' : 'false'}" data-desk-kind="${kind.key}">
-                            <i class="fas ${kind.icon}" aria-hidden="true"></i>${escapeHtml(kind.label)}
-                        </button>
-                    `).join('')}
+            <div class="so-notes">
+                <section class="so-notes__write${editing ? ' is-editing' : ''}" aria-label="${editing ? 'Edit note' : 'New note'}">
+                    ${summary(student)}
+                    <div class="so-chips" role="radiogroup" aria-label="What the note is about">
+                        ${OFFICE_NOTE_KINDS.map((kind) => `
+                            <button type="button" class="so-chip${desk.kind === kind.key ? ' is-active' : ''}" role="radio" aria-checked="${desk.kind === kind.key}" data-desk-kind="${kind.key}">${officeObject(kind.object)}${escapeHtml(kind.label)}</button>`).join('')}
+                    </div>
+                    <label class="so-field"><span>${editing ? 'Edit the note' : 'New note'}</span>
+                        <textarea id="secretary-desk-note-text" class="so-input" rows="5" maxlength="600" placeholder="e.g. Mum called: Anna has a dentist appointment on Thursday">${escapeHtml(desk.text)}</textarea>
+                    </label>
+                    <div class="so-notes__save">
+                        ${editing ? '<button type="button" class="so-btn so-btn--quiet" data-desk-note-cancel>Cancel edit</button>' : ''}
+                        <button type="button" class="so-btn so-btn--blue" data-desk-note-save ${desk.text.trim() ? '' : 'disabled'}>${editing ? 'Update note' : 'Save note'}</button>
+                    </div>
+                </section>
+                <div class="so-notes__read">
+                    <section aria-label="Office notes on file">
+                        <h4 class="so-h3">Office notes<b class="so-h3__calm">${office.length}</b></h4>
+                        ${office.length ? `<div class="so-pins">${office.map(renderOfficeNoteCard).join('')}</div>` : '<p class="so-hint">No office notes yet. The first one you save appears here.</p>'}
+                    </section>
+                    <section aria-label="Notes from the classroom">
+                        <h4 class="so-h3">From the teachers<b class="so-h3__calm">${classroom.length}</b></h4>
+                        ${classroom.length ? `<ul class="so-classnotes">${classroom.map(renderClassroomNote).join('')}</ul>` : '<p class="so-hint">Teachers have not written notes about this student yet.</p>'}
+                    </section>
                 </div>
-                <label class="office-field">
-                    <span>${editing ? 'Edit the note' : 'New note'}</span>
-                    <textarea id="secretary-desk-note-text" rows="3" maxlength="600" placeholder="e.g. Mum called: Anna has a dentist appointment on Thursday">${escapeHtml(desk.text)}</textarea>
-                </label>
-                <div class="desk-compose__actions">
-                    ${editing ? '<button type="button" class="office-btn office-btn--small office-btn--quiet" data-desk-note-cancel>Cancel edit</button>' : ''}
-                    <button type="button" class="office-btn office-btn--small office-btn--primary" data-desk-note-save ${desk.text.trim() ? '' : 'disabled'}>
-                        <i class="fas fa-thumbtack" aria-hidden="true"></i> ${editing ? 'Update note' : 'Pin to file'}
-                    </button>
-                </div>
-            </section>
-            <section class="desk-notes" aria-label="Office notes on file">
-                <h4 class="desk-heading"><i class="fas fa-folder-open" aria-hidden="true"></i>On file <span>${office.length}</span></h4>
-                ${office.length
-                    ? `<div class="desk-notes__list">${office.map(renderOfficeNoteCard).join('')}</div>`
-                    : '<p class="desk-empty">No office notes yet. The first one you pin appears here.</p>'}
-            </section>
-            <section class="desk-classroom" aria-label="Notes from the classroom">
-                <h4 class="desk-heading"><i class="fas fa-chalkboard-user" aria-hidden="true"></i>From the classroom <span>${classroom.length}</span></h4>
-                ${classroom.length
-                    ? `<ul class="desk-classroom__list">${classroom.map(renderClassroomNote).join('')}</ul>`
-                    : '<p class="desk-empty">Teachers have not written notes about this student yet. Their notes appear here to read.</p>'}
-            </section>
-        `,
-        footer: `
-            <button type="button" class="office-btn office-btn--quiet" data-desk-close>Close</button>
-        `
+            </div>`,
+        footer: ''
     };
 }
 
@@ -205,24 +170,16 @@ function renderMoveView() {
     const target = classById(desk.classId);
     const chip = (item) => {
         const isCurrent = current?.id === item.id;
-        const selected = desk.classId === item.id;
-        return `
-            <button type="button" class="office-class-chip desk-class-chip${selected ? ' is-selected' : ''}${isCurrent ? ' is-current' : ''}"
-                data-desk-class="${escapeHtml(item.id)}" aria-pressed="${selected ? 'true' : 'false'}" ${isCurrent ? 'disabled' : ''}>
-                <span aria-hidden="true">${escapeHtml(item.logo || '📚')}</span>
-                <span>
-                    <strong>${escapeHtml(item.name)}</strong>
-                    <small>${isCurrent ? 'Their class now' : `${escapeHtml(item.createdBy?.name || 'Teacher')} · ${classSize(item.id)} heroes`}</small>
-                </span>
-            </button>
-        `;
+        return classChoice({
+            classData: item,
+            attrs: `data-desk-class="${escapeHtml(item.id)}"`,
+            line: isCurrent ? 'Their class now' : `${item.createdBy?.name || 'Teacher'} · ${classSize(item.id)} students`,
+            selected: desk.classId === item.id,
+            disabled: isCurrent
+        });
     };
-    const confirmLabel = target
-        ? `${waiting ? 'Seat in' : 'Move to'} ${escapeHtml(target.name)}`
-        : 'Pick a class';
     return {
-        tab: waiting ? 'Seat in a class' : 'Class change',
-        kicker: 'Student record',
+        object: 'chair',
         title: waiting ? `Seat ${student.name} in a class` : `Move ${student.name}`,
         subtitle: waiting
             ? 'Pick the class they join this school year. Their teacher sees them straight away.'
@@ -230,29 +187,18 @@ function renderMoveView() {
         body: `
             ${summary(student)}
             ${classes.length ? leagues.map((league) => `
-                <section class="desk-league" aria-label="${escapeHtml(league)}">
-                    <p class="desk-league__name">${escapeHtml(league)}${league === homeLeague ? `<small>${waiting ? 'their league last year' : 'their league'}</small>` : ''}</p>
-                    <div class="office-class-pick">
-                        ${classes.filter((item) => (item.questLevel || 'Other') === league)
-                            .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
-                            .map(chip).join('')}
-                    </div>
-                </section>
-            `).join('') : '<p class="desk-empty">There are no classes with a teacher this school year yet. Create one in Admin first.</p>'}
-            <ul class="office-facts">
-                ${waiting
-                    ? `<li><i class="fas fa-user-plus" aria-hidden="true"></i>Joins the class roster for this school year.</li>`
-                    : `<li><i class="fas fa-arrow-right-arrow-left" aria-hidden="true"></i>Leaves ${escapeHtml(current?.name || 'their class')} and joins the new roster at once.</li>`}
-                <li><i class="fas fa-shield-halved" aria-hidden="true"></i>Their guild stays the same. Guilds are for life.</li>
-                <li><i class="fas fa-people-roof" aria-hidden="true"></i>The family app and messages follow them to the new teacher.</li>
-            </ul>
-        `,
+                <section class="so-seats__league" aria-label="${escapeHtml(league)}">
+                    <h4 class="so-h3">${escapeHtml(league)}${league === homeLeague ? `<small>${waiting ? 'their league last year' : 'their league'}</small>` : ''}</h4>
+                    <div class="so-seats">${classes.filter((item) => (item.questLevel || 'Other') === league).sort(byName).map(chip).join('')}</div>
+                </section>`).join('') : '<p class="so-hint">There are no classes with a teacher this school year yet. Open one in Students &amp; Classes first.</p>'}
+            ${factList([
+                waiting ? ['arrow', 'Joins the class roster for this school year.'] : ['arrow', `Leaves ${escapeHtml(current?.name || 'their class')} and joins the new roster at once.`],
+                ['check', 'Their guild stays the same. Guilds are for life.'],
+                ['link', 'The family app and messages follow them to the new teacher.']
+            ])}`,
         footer: `
-            <button type="button" class="office-btn office-btn--quiet" data-desk-close>Cancel</button>
-            <button type="button" class="office-btn office-btn--primary" data-desk-confirm-move ${target ? '' : 'disabled'}>
-                <i class="fas fa-${waiting ? 'chair' : 'people-arrows'}" aria-hidden="true"></i> ${confirmLabel}
-            </button>
-        `
+            <button type="button" class="so-btn so-btn--quiet" data-desk-close>Cancel</button>
+            <button type="button" class="so-btn so-btn--blue" data-desk-confirm-move ${target ? '' : 'disabled'}>${target ? `${waiting ? 'Seat in' : 'Move to'} ${escapeHtml(target.name)}` : 'Pick a class'}</button>`
     };
 }
 
@@ -263,23 +209,11 @@ function ensureDialog() {
     if (modal) return modal;
     modal = document.createElement('div');
     modal.id = DIALOG_ID;
-    modal.className = 'office-dialog desk-dialog hidden';
+    modal.className = 'office-dialog so-veil so-veil--wide hidden';
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-labelledby', 'secretary-desk-title');
-    modal.innerHTML = `
-        <div class="office-dialog__panel office-folder" data-office-panel>
-            <span class="office-folder__tab" id="secretary-desk-tab">Student record</span>
-            <button type="button" class="office-close" data-desk-close aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
-            <header class="office-dialog__header">
-                <p class="office-kicker" id="secretary-desk-kicker"></p>
-                <h3 class="office-dialog__title" id="secretary-desk-title"></h3>
-                <p class="office-dialog__subtitle" id="secretary-desk-subtitle"></p>
-            </header>
-            <div class="office-dialog__body custom-scrollbar" id="secretary-desk-body"></div>
-            <footer class="office-dialog__footer" id="secretary-desk-footer"></footer>
-        </div>
-    `;
+    modal.innerHTML = windowShell({ id: 'secretary-desk', closeAttr: 'data-desk-close', object: 'pin' });
     document.body.appendChild(modal);
     modal.addEventListener('click', handleClick);
     modal.addEventListener('input', (event) => {
@@ -304,8 +238,7 @@ function paint({ keepScroll = false } = {}) {
     const body = modal.querySelector('#secretary-desk-body');
     const scrollTop = keepScroll ? body.scrollTop : 0;
     modal.dataset.mode = desk.mode;
-    modal.querySelector('#secretary-desk-tab').textContent = view.tab;
-    modal.querySelector('#secretary-desk-kicker').textContent = view.kicker;
+    modal.querySelector('#secretary-desk-object').innerHTML = officeObject(view.object);
     modal.querySelector('#secretary-desk-title').textContent = view.title;
     modal.querySelector('#secretary-desk-subtitle').textContent = view.subtitle;
     body.innerHTML = view.body;
@@ -322,7 +255,7 @@ function showDesk() {
     requestAnimationFrame(() => {
         const focusTarget = desk.mode === 'notes'
             ? modal.querySelector('#secretary-desk-note-text')
-            : modal.querySelector('.desk-class-chip:not([disabled])');
+            : modal.querySelector('.so-seat:not([disabled])');
         (focusTarget || modal.querySelector('[data-desk-close]'))?.focus({ preventScroll: true });
     });
 }
@@ -402,7 +335,7 @@ async function runSaveNote(button) {
     try {
         setBusyState(button, true, 'Saving...');
         await saveOfficeNote({ studentId: desk.studentId, text, category: desk.kind, noteId: desk.editingId || null });
-        showToast(desk.editingId ? 'Note updated.' : 'Note pinned to the file.', 'success');
+        showToast(desk.editingId ? 'Note updated.' : 'Note saved.', 'success');
         Object.assign(desk, { text: '', editingId: '', confirmDeleteId: '' });
         paint({ keepScroll: true });
     } catch (error) {
@@ -437,6 +370,7 @@ function handleClick(event) {
     if (classBtn) {
         desk.classId = classBtn.dataset.deskClass;
         paint({ keepScroll: true });
+        modal.querySelector('.so-seat.is-selected')?.focus({ preventScroll: true });
         return;
     }
     const confirmMove = event.target.closest('[data-desk-confirm-move]');
@@ -449,7 +383,7 @@ function handleClick(event) {
         desk.kind = kindBtn.dataset.deskKind;
         modal.querySelectorAll('[data-desk-kind]').forEach((btn) => {
             const on = btn === kindBtn;
-            btn.classList.toggle('is-selected', on);
+            btn.classList.toggle('is-active', on);
             btn.setAttribute('aria-checked', on ? 'true' : 'false');
         });
         return;

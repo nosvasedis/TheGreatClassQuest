@@ -17,7 +17,10 @@ const ROLE_CONFIG = {
         tabAttr: 'secretaryTab',
         sectionAttr: 'secretarySection',
         storageKey: 'gcq_secretary_last_tab',
-        defaultTab: 'home'
+        defaultTab: 'home',
+        // In step with so-page-out / so-page-in in styles/secretary_office.css.
+        exitMs: 90,
+        enterMs: 380
     }
 };
 
@@ -74,8 +77,8 @@ function applyRoleTab(role, tabKey, { animate = true, persist = true } = {}) {
         currentPanel.classList.remove('tab-animate-out');
         nextPanel.classList.remove('hidden');
         nextPanel.classList.add('tab-animate-in');
-        setTimeout(() => nextPanel.classList.remove('tab-animate-in'), ENTER_MS);
-    }, EXIT_MS);
+        setTimeout(() => nextPanel.classList.remove('tab-animate-in'), config.enterMs || ENTER_MS);
+    }, config.exitMs || EXIT_MS);
 }
 
 export function getStoredRoleTab(role) {

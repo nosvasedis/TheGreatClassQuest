@@ -57,26 +57,6 @@ export function renderTabHero({ icon, iconColor = 'text-indigo-500', title, subt
     `;
 }
 
-export function renderEmptyState(message, { large = false } = {}) {
-    return `<div class="role-empty-state${large ? ' role-empty-state--large' : ''}">${message}</div>`;
-}
-
-export function renderSubTabBar(tabs, activeKey, dataAttr = 'data-role-subtab') {
-    return `
-        <div class="options-subtab-bar role-subtab-bar mb-6" role="tablist">
-            ${tabs.map(({ key, label, icon, tone = 'sky' }) => `
-                <button type="button"
-                    class="options-subtab-btn role-subtab-btn role-subtab-btn--${escapeHtml(tone)}${activeKey === key ? ' options-subtab-active' : ''}"
-                    ${dataAttr}="${escapeHtml(key)}"
-                    role="tab"
-                    aria-selected="${activeKey === key ? 'true' : 'false'}">
-                    ${icon ? `<i class="fas ${icon} mr-1.5"></i>` : ''}${label}
-                </button>
-            `).join('')}
-        </div>
-    `;
-}
-
 export function greetingTime() {
     const hour = new Date().getHours();
     if (hour < 12) return 'Morning';

@@ -2,6 +2,7 @@ import * as state from '../../state.js';
 import { escapeHtml, formatFlexibleDate, initials } from '../roles/shared.js';
 import { getAssessmentValueLabel, getNormalizedPercentForScore } from '../assessmentConfig.js';
 import { avatarVariant, getClassMap, getStudentMap, renderOfficeAvatar } from './helpers.js';
+import { classEmblem, emptyNote, glyph, officeObject, searchBox, tabRow } from './parts.js';
 
 export const GRADES_PAGE_SIZE = 20;
 
@@ -35,22 +36,8 @@ function scoreBand(percent) {
     return 'low';
 }
 
-function renderBoardStat(label, value, tone, icon) {
-    return `
-        <div class="pulse-stat pulse-stat--${tone}">
-            <span class="pulse-stat__icon" aria-hidden="true"><i class="fas ${icon}"></i></span>
-            <span class="pulse-stat__copy"><small>${escapeHtml(label)}</small><strong class="font-title">${escapeHtml(String(value))}</strong></span>
-        </div>
-    `;
-}
-
-function renderEmptyBoard(icon, text) {
-    return `
-        <div class="pulse-empty">
-            <span aria-hidden="true"><i class="fas ${icon}"></i></span>
-            <p>${escapeHtml(text)}</p>
-        </div>
-    `;
+function renderBoardStat(label, value, object) {
+    return `<div class="so-stat">${officeObject(object)}<span><small>${escapeHtml(label)}</small><strong>${escapeHtml(String(value))}</strong></span></div>`;
 }
 
 export function renderGradesBoard({ classId = '' } = {}) {
@@ -58,25 +45,17 @@ export function renderGradesBoard({ classId = '' } = {}) {
     const subTab = view.gradesBoardSubTab === 'homework' ? 'homework' : 'scroll';
     const scrollCount = (state.get('allWrittenScores') || []).filter((item) => !classId || item.classId === classId).length;
     const homeworkCount = (state.get('allQuestAssignments') || []).filter((item) => !classId || item.classId === classId).length;
-    const modes = [
-        { key: 'scroll', label: "Scholar's Scroll", note: 'Tests and dictations', icon: 'fa-scroll', tone: 'amber', count: scrollCount },
-        { key: 'homework', label: 'Quest Assignment', note: 'Homework set by teachers', icon: 'fa-feather', tone: 'sky', count: homeworkCount }
-    ];
-
+    const isHomework = subTab === 'homework';
+    const options = { classId, search: view.gradesSearch || '', page: view.gradesPage || 0 };
     return `
-        <div class="grades-modes" role="tablist" aria-label="Grades views">
-            ${modes.map((mode) => `
-                <button type="button" class="grades-mode grades-mode--${mode.tone}${subTab === mode.key ? ' is-active' : ''}"
-                    data-secretary-grades-board="${mode.key}" role="tab" aria-selected="${subTab === mode.key ? 'true' : 'false'}">
-                    <span class="grades-mode__icon" aria-hidden="true"><i class="fas ${mode.icon}"></i></span>
-                    <span class="grades-mode__copy"><strong>${escapeHtml(mode.label)}</strong><small>${escapeHtml(mode.note)}</small></span>
-                    <span class="grades-mode__count">${mode.count}</span>
-                </button>
-            `).join('')}
+        <div class="so-bar">
+            ${tabRow([
+                { key: 'scroll', label: "Scholar's Scroll", object: 'scroll', count: scrollCount },
+                { key: 'homework', label: 'Quest Assignment', object: 'pencil', count: homeworkCount }
+            ], subTab, 'data-secretary-grades-board', 'Grades views')}
+            ${searchBox('secretary-grades-search', view.gradesSearch, isHomework ? 'Class or words of the homework' : 'Student, class or test')}
         </div>
-        ${subTab === 'homework'
-            ? renderHomeworkBoard({ classId, search: view.gradesSearch || '', page: view.gradesPage || 0 })
-            : renderScrollBoard({ classId, search: view.gradesSearch || '', page: view.gradesPage || 0 })}
+        ${isHomework ? renderHomeworkBoard(options) : renderScrollBoard(options)}
     `;
 }
 
@@ -85,23 +64,14 @@ function matchesSearch(haystack, search) {
     return haystack.toLowerCase().includes(String(search).trim().toLowerCase());
 }
 
-function renderSearchBar(value, placeholder) {
-    return `
-        <label class="office-search grades-search">
-            <i class="fas fa-search" aria-hidden="true"></i>
-            <input type="search" id="secretary-grades-search" value="${escapeHtml(value || '')}" placeholder="${escapeHtml(placeholder)}" autocomplete="off" aria-label="${escapeHtml(placeholder)}">
-        </label>
-    `;
-}
-
 function renderPagination(page, totalPages) {
     if (totalPages <= 1) return '';
     const safePage = Math.min(Math.max(0, page), totalPages - 1);
     return `
-        <nav class="grades-pages" aria-label="Pages">
-            <button type="button" class="office-btn office-btn--quiet" data-secretary-grades-page="${safePage - 1}" ${safePage <= 0 ? 'disabled' : ''}><i class="fas fa-arrow-left" aria-hidden="true"></i> Newer</button>
+        <nav class="so-pager" aria-label="Pages">
+            <button type="button" class="so-btn so-btn--quiet so-btn--sm" data-secretary-grades-page="${safePage - 1}" ${safePage <= 0 ? 'disabled' : ''}>${glyph('back')} Newer</button>
             <span>Page ${safePage + 1} of ${totalPages}</span>
-            <button type="button" class="office-btn office-btn--quiet" data-secretary-grades-page="${safePage + 1}" ${safePage >= totalPages - 1 ? 'disabled' : ''}>Older <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+            <button type="button" class="so-btn so-btn--quiet so-btn--sm" data-secretary-grades-page="${safePage + 1}" ${safePage >= totalPages - 1 ? 'disabled' : ''}>Older ${glyph('arrow')}</button>
         </nav>
     `;
 }
@@ -149,44 +119,39 @@ function renderScrollBoard({ classId, search, page }) {
     }
 
     return `
-        <div class="pulse-stats" data-secretary-live="grades-stats">
-            ${renderBoardStat('Recorded', scores.length, 'sky', 'fa-file-circle-check')}
-            ${renderBoardStat('Average', averagePercent, 'emerald', 'fa-chart-line')}
-            ${renderBoardStat('With marks', numericScores.length, 'amber', 'fa-hashtag')}
-            ${renderBoardStat('With words', scores.length - numericScores.length - unmarkableCount, 'violet', 'fa-comment-dots')}
+        <div class="so-stats" data-secretary-live="grades-stats">
+            ${renderBoardStat('Recorded', scores.length, 'scroll')}
+            ${renderBoardStat('Average', averagePercent, 'star')}
+            ${renderBoardStat('With marks', numericScores.length, 'pencil')}
+            ${renderBoardStat('With words', scores.length - numericScores.length - unmarkableCount, 'letter')}
         </div>
-        ${renderSearchBar(search, 'Search by student, class, or assessment…')}
-        <div data-secretary-live="grades-results">
+        <div class="so-sheet" data-secretary-live="grades-results">
         ${pageScores.length ? grouped.map((group) => `
-            <section class="grades-day">
-                <h4 class="grades-day__date"><i class="fas fa-calendar-day" aria-hidden="true"></i>${escapeHtml(formatFlexibleDate(group.date))}<span>${group.items.length}</span></h4>
-                <div class="grades-slips">
+            <section class="so-dated">
+                <h3 class="so-dated__date">${escapeHtml(formatFlexibleDate(group.date))}<small>${group.items.length}</small></h3>
+                <div class="so-slips">
                     ${group.items.map((item) => {
                         const student = studentMap.get(item.studentId);
                         const classData = classMap.get(item.classId);
                         const label = getAssessmentValueLabel(item, classData) || item.scoreQualitative || 'Recorded';
                         const normalizedPercent = getNormalizedPercentForScore(item, classData);
-                        const isTest = String(item.type || '').toLowerCase() === 'test';
+                        const hasPercent = normalizedPercent !== null && Number.isFinite(normalizedPercent);
                         return `
-                            <article class="grades-slip grades-slip--${scoreBand(normalizedPercent)}">
+                            <article class="so-slip">
                                 ${renderOfficeAvatar(student || { name: 'Student' })}
-                                <div class="grades-slip__copy">
+                                <div class="so-slip__copy">
                                     <strong>${escapeHtml(student?.name || 'Student')}</strong>
-                                    <span class="grades-slip__meta">
-                                        <span class="grades-slip__kind"><i class="fas ${isTest ? 'fa-file-pen' : 'fa-spell-check'}" aria-hidden="true"></i>${escapeHtml(item.title || item.type || 'Assessment')}</span>
-                                        <span class="grades-slip__class">${escapeHtml(classData?.logo || '📚')} ${escapeHtml(classData?.name || 'Class')}</span>
-                                    </span>
+                                    <small>${escapeHtml(item.title || item.type || 'Assessment')} · ${escapeHtml(classData?.name || 'Class')}</small>
                                 </div>
-                                <div class="grades-slip__mark">
-                                    <strong class="font-title">${normalizedPercent !== null && Number.isFinite(normalizedPercent) ? `${normalizedPercent}%` : escapeHtml(label)}</strong>
-                                    ${normalizedPercent !== null && Number.isFinite(normalizedPercent) ? `<small>${escapeHtml(label)}</small>` : ''}
+                                <div class="so-slip__mark so-slip__mark--${scoreBand(normalizedPercent)}">
+                                    <strong>${hasPercent ? `${normalizedPercent}%` : escapeHtml(label)}</strong>
+                                    ${hasPercent && label !== `${normalizedPercent}%` ? `<small>${escapeHtml(label)}</small>` : ''}
                                 </div>
-                            </article>
-                        `;
+                            </article>`;
                     }).join('')}
                 </div>
             </section>
-        `).join('') : renderEmptyBoard('fa-scroll', search ? 'No grades match that search.' : 'No grades recorded yet.')}
+        `).join('') : emptyNote({ object: 'scroll', title: search ? 'No grades match that search' : 'No grades recorded yet', line: search ? 'Try a student, a class or the name of a test.' : 'They appear here as soon as teachers add them.' })}
         ${renderPagination(safePage, totalPages)}
         </div>
     `;
@@ -214,26 +179,20 @@ function renderHomeworkBoard({ classId, search, page }) {
     const pageItems = assignments.slice(safePage * GRADES_PAGE_SIZE, (safePage + 1) * GRADES_PAGE_SIZE);
 
     return `
-        <div class="pulse-stats" data-secretary-live="grades-stats">
-            ${renderBoardStat('Assignments', assignments.length, 'sky', 'fa-feather')}
-            ${renderBoardStat('With a test', assignments.filter((item) => item.testData).length, 'amber', 'fa-file-pen')}
+        <div class="so-stats" data-secretary-live="grades-stats">
+            ${renderBoardStat('Assignments', assignments.length, 'book')}
+            ${renderBoardStat('With a test', assignments.filter((item) => item.testData).length, 'scroll')}
         </div>
-        ${renderSearchBar(search, 'Search Quest Assignment by class or words…')}
-        <div data-secretary-live="grades-results">
-        ${pageItems.length ? `<div class="grades-quests">${pageItems.map((item) => {
+        <div class="so-sheet" data-secretary-live="grades-results">
+        ${pageItems.length ? `<div class="so-quests">${pageItems.map((item) => {
             const classData = classMap.get(item.classId);
-            const dateLabel = formatFlexibleDate(assignmentDate(item));
             return `
-                <article class="grades-quest">
-                    <header class="grades-quest__head">
-                        <span class="grades-quest__logo" aria-hidden="true">${escapeHtml(classData?.logo || '📚')}</span>
-                        <span><strong>${escapeHtml(classData?.name || 'Class')}</strong><small>${escapeHtml(dateLabel)}</small></span>
-                    </header>
-                    <p class="grades-quest__text">${escapeHtml(item.text || item.testData?.title || 'Quest Assignment')}</p>
-                    ${item.testData?.title ? `<span class="grades-quest__test"><i class="fas fa-file-pen" aria-hidden="true"></i>${escapeHtml(item.testData.title)}${item.testData.date ? ` · ${escapeHtml(formatFlexibleDate(item.testData.date))}` : ''}</span>` : ''}
-                </article>
-            `;
-        }).join('')}</div>` : renderEmptyBoard('fa-feather', search ? 'No Quest Assignment matches that search.' : 'No Quest Assignment yet.')}
+                <article class="so-quest">
+                    <header>${classEmblem(classData, 'book')}<span><strong>${escapeHtml(classData?.name || 'Class')}</strong><small>${escapeHtml(formatFlexibleDate(assignmentDate(item)))}</small></span></header>
+                    <p>${escapeHtml(item.text || item.testData?.title || 'Quest Assignment')}</p>
+                    ${item.testData?.title ? `<span class="so-quest__test">${officeObject('scroll')}${escapeHtml(item.testData.title)}${item.testData.date ? ` · ${escapeHtml(formatFlexibleDate(item.testData.date))}` : ''}</span>` : ''}
+                </article>`;
+        }).join('')}</div>` : emptyNote({ object: 'book', title: search ? 'No Quest Assignment matches that search' : 'No Quest Assignment yet' })}
         ${renderPagination(safePage, totalPages)}
         </div>
     `;

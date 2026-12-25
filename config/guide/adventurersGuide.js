@@ -663,9 +663,9 @@ const TEACHER_CHAPTERS = [
                 where: 'Greenhouse on a class card in My Classes', go: 'options:classes',
                 line: 'How the whole class is growing, for your eyes only.',
                 how: [
-                    'The class: a growth map, and who needs you first.',
-                    'Next lesson: who to notice, small groups, and who to keep apart.',
-                    'Counsel: classroom techniques picked for this class, and the Gardener\'s Almanac on Elite.',
+                    'The class: every child is a plant, and who needs you first stands on the top shelf.',
+                    'Next lesson: one thing for everyone, then who to notice, small groups, and who to keep apart.',
+                    'Advice: classroom techniques picked for this class, and the Gardener\'s Almanac on Elite.',
                     'It shows no ranks and never changes a guild.'
                 ],
                 see: ['chronicle', 'weekly-report'],

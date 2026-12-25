@@ -1,3 +1,4 @@
+import { officeObject } from '../features/secretary/glyphs.mjs';
 import { DEFAULT_SKY_SCENE, trimSparksHTML } from '../templates/app/header.js';
 import { buildCloudsHtml } from '../features/skyWeatherArt.js';
 import { PHONE_PINS, drapeHtml } from '../ui/headerDrape.mjs';
@@ -235,12 +236,18 @@ const secretaryHeaderHTML = roleHeaderHTML(
     + HEADER_ACTION_BTN('m-secretary-logout-btn', HEADER_ICON_EXIT, 'Log out', 'm-header-btn--danger')
 );
 
+// The Office's own objects (features/secretary/glyphs.mjs), as on its shelf on a computer.
+const officeDockBtn = (tab, color, object, label) => `
+        <button type="button" class="nav-button m-dock-btn m-pressable nav-color-${color}${tab === 'home' ? ' active' : ''}" data-secretary-tab="${tab}" aria-label="${label}"${tab === 'home' ? ' aria-current="page"' : ''}>
+            <span class="m-dock-icon" aria-hidden="true">${officeObject(object)}</span><span class="text">${label}</span>
+        </button>`;
+
 const secretaryDockHTML = `
     <nav id="m-secretary-dock" class="m-dock m-dock--secretary" aria-label="School office navigation">
-        <span class="m-dock-ind" aria-hidden="true"></span>
-        <button type="button" class="nav-button m-dock-btn m-pressable nav-color-cyan active" data-secretary-tab="home" aria-label="Home" aria-current="page">
-            <span class="m-dock-icon" aria-hidden="true"><i class="fas fa-home icon"></i></span><span class="text">Home</span>
-        </button>${dockBtn('data-secretary-tab="school"', 'green', 'fa-school', 'School', 'School')}${dockBtn('data-secretary-tab="grades"', 'amber', 'fa-chart-bar', 'Grades', 'Grades')}${dockBtn('data-secretary-tab="messages"', 'purple', 'fa-comments', 'Messages', 'Messages')}${dockBtn('data-secretary-tab="admin"', 'indigo', 'fa-cog', 'Admin', 'Admin')}
+        <span class="m-dock-ind" aria-hidden="true"></span>${[
+        ['home', 'cyan', 'bell', 'Home'], ['school', 'green', 'school', 'School'], ['grades', 'amber', 'scroll', 'Grades'],
+        ['messages', 'purple', 'letter', 'Messages'], ['admin', 'indigo', 'cabinet', 'Admin']
+    ].map((item) => officeDockBtn(...item)).join('')}
     </nav>`;
 
 export const mobileHomeShellHTML = `

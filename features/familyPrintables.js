@@ -3,18 +3,34 @@
 // notebook QR cards with cut lines. Loaded only when something is printed (see familyAccessKit.js).
 
 import { escapeHtml } from '../utils/html.mjs';
+import { officeObject } from './secretary/glyphs.mjs';
 import { getFamilyLoginUrl, getParentLoginUrl, renderQrSvg } from './familyAccessKit.js';
 
 const LOGO_URL = new URL('../assets/great-class-quest-logo.svg', import.meta.url).href;
+const OBJECTS_URL = new URL('../assets/office/objects.webp', import.meta.url).href;
+const WOOD_URL = new URL('../assets/office/honey.webp', import.meta.url).href;
 
-const PRINT_FONT = '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Fredoka+One&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">';
+const PRINT_FONT = '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">';
 
+// Every page is dark ink on white or very pale paper, with real borders, so a black and white printer
+// (or one that leaves out backgrounds) loses nothing a family needs.
 const PRINT_BASE_CSS = `
     *, *::before, *::after { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; background: #ffffff; color: #1f2a44; font-family: 'Open Sans', system-ui, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    h1, h2, .display { font-family: 'Fredoka One', 'Fredoka', system-ui, sans-serif; font-weight: 400; }
+    html, body { margin: 0; padding: 0; background: #ffffff; color: #1f2450; font-family: 'Open Sans', system-ui, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    h1, h2, p, ol { margin: 0; }
+    h1, h2, .display { font-family: 'Fredoka', 'Comfortaa', system-ui, sans-serif; font-weight: 600; }
+    :lang(el) > h1, h1:lang(el), .display:lang(el) { font-family: 'Comfortaa', 'Open Sans', system-ui, sans-serif; font-weight: 700; -webkit-text-stroke: 0.14mm currentColor; }
     .qr svg { display: block; width: 100%; height: auto; }
+    .so-obj { display: inline-block; flex: none; width: 1em; height: 1em; background: url('${OBJECTS_URL}') var(--ox, 0) var(--oy, 0) / 700% 500% no-repeat; }
+    .frame { padding: 3mm; border: 0.4mm solid #8a5a17; border-radius: 6mm; background: #e9bd72 url('${WOOD_URL}') center / 70mm auto; box-shadow: inset 0 0.5mm 0 rgba(255, 246, 216, 0.9), inset 0 -0.7mm 1mm rgba(100, 54, 10, 0.45); }
+    .frame .qr { padding: 1mm; border: 0.3mm solid #b98a3c; border-radius: 3.5mm; background: #ffffff; overflow: hidden; }
+    @media screen { body { padding: 8mm 0; background: #dbe6fb; } }
 `;
+
+/** A bank of soft clouds; the paper begins where they end. */
+const CLOUDS = `<svg class="clouds" viewBox="0 0 600 90" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 52c30-26 66-22 84-4 22-34 78-36 98-2 20-18 52-16 66 4 26-38 90-34 106 2 20-22 60-20 74 2 22-30 70-26 86 2 18-18 52-20 86 2v32H0z" fill="#ffffff" opacity=".55"/>
+    <path d="M0 70c26-20 58-16 74 0 24-26 70-24 88 0 18-14 46-12 58 4 28-28 80-24 94 0 20-16 54-14 66 2 24-24 74-20 88 2 24-20 82-24 132-4v16H0z" fill="#ffffff"/></svg>`;
 
 const POSTER_COPY = {
     en: {
@@ -55,46 +71,45 @@ export function buildFamilyPosterHtml({ schoolName = '', qrSvg = '', url = '', l
 <style>
     ${PRINT_BASE_CSS}
     @page { size: A4 portrait; margin: 0; }
-    .poster { position: relative; width: 210mm; height: 297mm; overflow: hidden; padding: 16mm 16mm 12mm; display: flex; flex-direction: column; align-items: center; text-align: center;
-        background: radial-gradient(120% 55% at 50% 0%, #fff7e6 0%, #fffdf8 55%, #ffffff 100%); }
-    .poster::before { content: ''; position: absolute; left: -10%; right: -10%; bottom: -12mm; height: 70mm; border-radius: 50% 50% 0 0 / 60% 60% 0 0; background: linear-gradient(180deg, #bfe9cf 0%, #8fd3a8 100%); z-index: 0; }
-    .poster::after { content: ''; position: absolute; left: 30%; right: -20%; bottom: -20mm; height: 55mm; border-radius: 50% 50% 0 0 / 70% 70% 0 0; background: linear-gradient(180deg, #7cc896 0%, #5bb57c 100%); z-index: 0; }
-    .poster > * { position: relative; z-index: 1; }
-    .crest { width: 22mm; height: 22mm; }
-    .school { margin: 3mm 0 0; font-size: 11pt; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #b45309; }
-    h1 { margin: 3mm 0 0; font-size: 34pt; line-height: 1.05; color: #1f2a44; }
-    h1 span { color: #d97706; }
-    .lede { margin: 4mm auto 0; max-width: 150mm; font-size: 13pt; line-height: 1.45; color: #475569; }
-    .gate { margin: 8mm auto 0; width: 104mm; padding: 16mm 10mm 8mm; border-radius: 60mm 60mm 8mm 8mm / 26mm 26mm 8mm 8mm; background: #ffffff;
-        box-shadow: 0 0 0 3mm #fde7c2, 0 0 0 3.6mm #f5b94a, 0 12mm 24mm -12mm rgba(31, 42, 68, 0.35); position: relative; }
-    .keystone { position: absolute; top: -6mm; left: 50%; transform: translateX(-50%); width: 18mm; height: 13mm; background: linear-gradient(160deg, #fbbf24, #d97706); clip-path: polygon(0 0, 100% 0, 84% 100%, 16% 100%);
-        color: #ffffff; font-family: 'Fredoka One', system-ui; font-size: 12pt; display: grid; place-items: center; padding-bottom: 1mm; }
-    .qr { width: 78mm; margin: 0 auto; }
-    .scan { margin: 5mm 0 0; font-size: 17pt; color: #92400e; }
-    .url { margin: 2mm 0 0; font-size: 9pt; color: #64748b; overflow-wrap: anywhere; }
-    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; width: 100%; max-width: 178mm; margin: 10mm auto 0; padding: 0; list-style: none; }
-    .steps li { background: rgba(255, 255, 255, 0.92); border-radius: 5mm; padding: 5mm 4mm; font-size: 10.5pt; line-height: 1.4; color: #334155; box-shadow: 0 2mm 5mm -3mm rgba(31, 42, 68, 0.3); }
-    .steps b { display: grid; place-items: center; width: 9mm; height: 9mm; margin: 0 auto 2mm; border-radius: 3mm; background: #d97706; color: #ffffff; font-family: 'Fredoka One', system-ui; font-weight: 400; font-size: 13pt; }
-    .foot { margin-top: auto; font-size: 9pt; color: #1f5132; font-weight: 600; }
-    .poster:lang(el) h1, .poster:lang(el) .display, .poster:lang(el) .steps b { font-family: 'Comfortaa', 'Open Sans', system-ui, sans-serif; font-weight: 700; }
-    .poster:lang(el) h1 { font-size: 28pt; line-height: 1.12; }
-    .poster:lang(el) .scan { font-size: 15pt; }
+    .poster { position: relative; display: flex; flex-direction: column; align-items: center; width: 210mm; height: 296.5mm; overflow: hidden; padding: 13mm 16mm 9mm; text-align: center; }
+    .sky { position: absolute; inset: 0 0 auto; height: 128mm; background: radial-gradient(60mm 34mm at 78% 8%, rgba(255, 246, 200, 0.95), transparent), linear-gradient(180deg, #9ed5fb 0%, #cfeaff 62%, #eaf6ff 100%); }
+    .clouds { position: absolute; left: -2%; bottom: -0.3mm; width: 104%; height: 34mm; }
+    .meadow { position: absolute; inset: auto 0 0; width: 100%; height: 50mm; }
+    .poster > :not(.sky, .meadow) { position: relative; }
+    .crest { width: 21mm; height: 21mm; }
+    .school { margin-top: 2mm; font-size: 13pt; font-weight: 700; color: #1f2f7a; }
+    h1 { margin-top: 3mm; font-size: 35pt; line-height: 1.06; color: #232c86; }
+    h1 span { text-decoration: underline; text-decoration-color: #f0ae32; text-decoration-thickness: 1.4mm; text-underline-offset: 1.6mm; text-decoration-skip-ink: none; }
+    .lede { margin-top: 5mm; max-width: 158mm; font-size: 13pt; font-weight: 600; line-height: 1.45; color: #2d335f; }
+    .frame { width: 104mm; margin-top: 7mm; padding: 5mm; border-radius: 9mm; }
+    .frame .qr { padding: 2mm; border-radius: 5mm; }
+    .plate { margin-top: -5mm; padding: 2.2mm 9mm 2.6mm; border: 0.4mm solid #8a5a17; border-radius: 8mm; background: linear-gradient(180deg, #fff8dc, #fbd873 55%, #eab23e); font-size: 17pt; color: #4a280a; }
+    .url { margin-top: 2.5mm; font-size: 10pt; font-weight: 600; color: #2d335f; overflow-wrap: anywhere; }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; width: 100%; margin-top: 6mm; padding: 0; list-style: none; }
+    .steps li { position: relative; padding: 2.5mm 4mm 3.5mm; border: 0.35mm solid #d8b768; border-radius: 5mm; background: #fffdf7; font-size: 10.5pt; font-weight: 600; line-height: 1.38; color: #262b55; }
+    .steps .so-obj { display: block; margin: 0 auto 0.5mm; font-size: 15mm; }
+    .steps b { position: absolute; top: 2.5mm; left: 3mm; font: 600 17pt/1 'Fredoka', system-ui, sans-serif; color: #3f47c2; }
+    .foot { margin-top: auto; padding: 1.2mm 6mm; border-radius: 5mm; background: #ffffff; font-size: 10.5pt; font-weight: 700; color: #1d4a2e; }
+    .poster:lang(el) h1 { font-size: 27pt; line-height: 1.2; }
+    .poster:lang(el) .plate { font-size: 14.5pt; }
     .poster:lang(el) .steps li { font-size: 10pt; }
-    @media screen { body { background: #e2e8f0; padding: 8mm 0; } .poster { margin: 0 auto; box-shadow: 0 10px 40px rgba(0,0,0,.15); } }
+    @media screen { .poster { margin: 0 auto; background: #ffffff; box-shadow: 0 10px 40px rgba(30, 40, 100, 0.25); } }
 </style></head><body>
-<main class="poster">
+<main class="poster" lang="${greek ? 'el' : 'en'}">
+    <div class="sky">${CLOUDS}</div>
+    <svg class="meadow" viewBox="0 0 600 140" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="far" x2="0" y2="1"><stop stop-color="#e2f5d8"/><stop offset="1" stop-color="#bfe6b4"/></linearGradient><linearGradient id="near" x2="0" y2="1"><stop stop-color="#c3eab0"/><stop offset="1" stop-color="#8fcf8a"/></linearGradient></defs>
+        <path d="M0 58C120 10 250 22 360 48s180 22 240-12v104H0z" fill="url(#far)"/><path d="M0 104c140-34 280-26 400-6s150 10 200-8v50H0z" fill="url(#near)"/>
+    </svg>
     <img class="crest" src="${escapeHtml(logoUrl)}" alt="">
     <p class="school">${school}</p>
     <h1>${copy.heading}</h1>
     <p class="lede">${copy.lede}</p>
-    <div class="gate">
-        <div class="keystone">★</div>
-        <div class="qr">${qrSvg}</div>
-        <p class="scan display">${copy.scan}</p>
-        ${url ? `<p class="url">${escapeHtml(url)}</p>` : ''}
-    </div>
+    <div class="frame"><div class="qr">${qrSvg}</div></div>
+    <p class="plate display">${copy.scan}</p>
+    ${url ? `<p class="url">${escapeHtml(url)}</p>` : ''}
     <ol class="steps">
-        ${copy.steps.map((step, i) => `<li><b>${i + 1}</b>${step}</li>`).join('\n        ')}
+        ${copy.steps.map((step, i) => `<li><b>${i + 1}</b>${officeObject(['phone', 'door', 'key'][i])}${step}</li>`).join('\n        ')}
     </ol>
     <p class="foot">${copy.foot}</p>
 </main>
@@ -103,9 +118,8 @@ export function buildFamilyPosterHtml({ schoolName = '', qrSvg = '', url = '', l
 
 // Greek is what most families read first, so every slip line is Greek with the English beneath it, smaller.
 const SLIP_COPY = {
-    title: (name) => ({ el: `Σύνδεση οικογένειας για ${name}`, en: `Family login for ${name}` }),
-    child: { el: 'το παιδί σας', en: 'your child' },
-    badge: { el: 'Ιδιωτικό', en: 'Private' },
+    title: { el: 'Σύνδεση οικογένειας', en: 'Family login' },
+    child: { el: 'Για το παιδί σας', en: 'For your child' },
     username: { el: 'Όνομα χρήστη', en: 'Username' },
     password: { el: 'Κωδικός', en: 'Password' },
     steps: [
@@ -126,39 +140,32 @@ const bi = (pair, tag = 'span') => `<${tag} class="bi"><span class="el" lang="el
  * door with its username already typed, so the family only types the password.
  */
 export function buildFamilySlipsHtml({ schoolName = '', slips = [], qrSvg = '', url = '', logoUrl = LOGO_URL } = {}) {
-    const slip = (item) => {
-        const name = escapeHtml(item.studentName || '');
-        const title = item.studentName ? SLIP_COPY.title(name) : SLIP_COPY.title(SLIP_COPY.child.el);
-        if (!item.studentName) title.en = `Family login for ${SLIP_COPY.child.en}`;
-        return `
+    const slip = (item) => `
     <section class="slip">
-        <header>
-            <img class="crest" src="${escapeHtml(logoUrl)}" alt="">
-            <div class="head-copy">
-                <p class="school">${escapeHtml(schoolName || 'The Great Class Quest')}</p>
-                <h1 lang="el">${title.el}</h1>
-                <p class="h1-en" lang="en">${title.en}</p>
-                ${item.className ? `<p class="class">${escapeHtml(item.className)}</p>` : ''}
-            </div>
-            <span class="copy">${SLIP_COPY.badge.el} · <span lang="en">${SLIP_COPY.badge.en}</span></span>
-        </header>
-        <div class="body">
-            <div class="keys">
-                <div class="key">${bi(SLIP_COPY.username)}<strong>${escapeHtml(item.username)}</strong></div>
-                <div class="key">${bi(SLIP_COPY.password)}<strong>${escapeHtml(item.password)}</strong></div>
-                <ol>
-                    ${SLIP_COPY.steps.map((step) => `<li>${bi(step)}</li>`).join('\n                    ')}
-                </ol>
-            </div>
-            <div class="qr-wrap">
-                <div class="qr">${item.qrSvg || qrSvg}</div>
-                <p class="scan" lang="el">${SLIP_COPY.scan.el}</p>
-                <p class="scan-en" lang="en">${SLIP_COPY.scan.en}</p>
-            </div>
+        <div class="scan-side">
+            ${CLOUDS}
+            <p class="scan display" lang="el">${SLIP_COPY.scan.el}</p>
+            <p class="scan-en" lang="en">${SLIP_COPY.scan.en}</p>
+            <div class="frame"><div class="qr">${item.qrSvg || qrSvg}</div></div>
+            <p class="private">${officeObject('lock')}<span><strong lang="el">${SLIP_COPY.keep.el}</strong><span lang="en">${SLIP_COPY.keep.en}</span></span></p>
         </div>
-        <p class="private"><strong lang="el">${SLIP_COPY.keep.el}</strong> <strong class="en" lang="en">${SLIP_COPY.keep.en}</strong>${url ? ` <span class="url">${SLIP_COPY.orType.el} / <span lang="en">${SLIP_COPY.orType.en}</span> ${escapeHtml(url)}</span>` : ''}</p>
+        <div class="paper">
+            <header>
+                <img class="crest" src="${escapeHtml(logoUrl)}" alt="">
+                <div>
+                    <p class="school">${escapeHtml(schoolName || 'The Great Class Quest')}${item.className ? ` · ${escapeHtml(item.className)}` : ''}</p>
+                    <h1 lang="el" class="name${nameSizeClass(item.studentName)}">${item.studentName ? escapeHtml(item.studentName) : `${SLIP_COPY.child.el} <small lang="en">${SLIP_COPY.child.en}</small>`}</h1>
+                    <p class="kind"><b lang="el">${SLIP_COPY.title.el}</b> <span lang="en">${SLIP_COPY.title.en}</span></p>
+                </div>
+            </header>
+            <div class="key">${officeObject('person')}<div>${bi(SLIP_COPY.username)}<strong>${escapeHtml(item.username)}</strong></div></div>
+            <div class="key">${officeObject('key')}<div>${bi(SLIP_COPY.password)}<strong>${escapeHtml(item.password)}</strong></div></div>
+            <ol>
+                ${SLIP_COPY.steps.map((step) => `<li>${bi(step)}</li>`).join('\n                ')}
+            </ol>
+            ${url ? `<p class="url"><b lang="el">${SLIP_COPY.orType.el}</b> <span lang="en">${SLIP_COPY.orType.en}</span> ${escapeHtml(url)}</p>` : ''}
+        </div>
     </section>`;
-    };
     const pages = [];
     for (let i = 0; i < slips.length; i += 2) {
         const pair = slips.slice(i, i + 2);
@@ -171,41 +178,44 @@ export function buildFamilySlipsHtml({ schoolName = '', slips = [], qrSvg = '', 
     @page { size: A4 portrait; margin: 10mm; }
     .page { width: 190mm; margin: 0 auto; break-after: page; }
     .page:last-child { break-after: auto; }
-    .slip { position: relative; height: 132mm; padding: 8mm 9mm 6mm; border: 0.6mm solid #f5b94a; border-radius: 6mm; background: linear-gradient(180deg, #fffaf0 0%, #ffffff 40%); display: flex; flex-direction: column; break-inside: avoid; overflow: hidden; }
-    .cut { height: 12mm; display: flex; align-items: center; gap: 3mm; color: #94a3b8; font-size: 8pt; }
-    .cut::before, .cut::after { content: ''; flex: 1; border-top: 0.4mm dashed #cbd5e1; }
-    header { display: flex; align-items: center; gap: 5mm; }
-    .crest { width: 15mm; height: 15mm; flex: 0 0 auto; }
-    .head-copy { min-width: 0; }
-    .school { margin: 0; font-size: 8pt; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: #b45309; }
-    h1 { margin: 1mm 0 0; font-family: 'Comfortaa', 'Open Sans', system-ui, sans-serif; font-weight: 700; font-size: 16pt; line-height: 1.15; }
-    .h1-en { margin: 0.6mm 0 0; font-size: 9pt; font-weight: 600; color: #64748b; }
-    .class { margin: 0.8mm 0 0; font-size: 9pt; color: #64748b; }
-    .copy { margin-left: auto; align-self: flex-start; flex: 0 0 auto; padding: 1mm 3mm; border-radius: 99px; background: #ffe4e6; color: #9f1239; font-size: 7.5pt; font-weight: 700; }
-    .copy span { font-weight: 600; opacity: 0.8; }
-    .body { display: flex; gap: 7mm; align-items: center; margin-top: 4mm; flex: 1; min-height: 0; }
-    .keys { flex: 1; min-width: 0; }
+    .slip { display: grid; grid-template-columns: 66mm minmax(0, 1fr); height: 131mm; border: 0.5mm solid #a9742f; border-radius: 7mm; break-inside: avoid; overflow: hidden; }
+    .cut { height: 12mm; display: flex; align-items: center; gap: 3mm; color: #4b5278; font-size: 8.5pt; }
+    .cut::before, .cut::after { content: ''; flex: 1; border-top: 0.4mm dashed #7c83a8; }
+    .scan-side { position: relative; display: flex; flex-direction: column; align-items: center; padding: 6mm 6mm 5mm; border-right: 0.4mm dashed #b98a3c; background: linear-gradient(180deg, #bfe3fd, #e6f5ff 58%, #ffffff 76%); text-align: center; }
+    .clouds { position: absolute; left: 0; top: 60mm; width: 100%; height: 16mm; }
+    .scan-side > :not(.clouds) { position: relative; }
+    .scan { font-size: 13pt; color: #232c86; }
+    .scan-en { margin-bottom: 3mm; font-size: 9pt; font-weight: 600; color: #2d335f; }
+    .frame { width: 54mm; }
+    .private { display: flex; align-items: center; gap: 2mm; margin-top: auto; font-size: 8pt; line-height: 1.3; text-align: left; color: #2d335f; }
+    .private .so-obj { font-size: 11mm; }
+    .private strong { display: block; color: #7d142c; }
+    .private span span { font-size: 7.5pt; }
+    .paper { display: flex; flex-direction: column; min-width: 0; padding: 6mm 7mm 5mm; background: linear-gradient(180deg, #ffffff, #fffaf0); }
+    header { display: flex; align-items: center; gap: 4mm; margin-bottom: 4mm; }
+    .crest { width: 15mm; height: 15mm; flex: none; }
+    header > div { min-width: 0; }
+    .school { font-size: 8.5pt; font-weight: 700; color: #6a4310; }
+    h1.name { margin: 0.4mm 0; font-size: 18pt; line-height: 1.12; color: #232c86; overflow-wrap: anywhere; }
+    h1.name--sm { font-size: 15pt; }
+    h1.name--xs { font-size: 12.5pt; }
+    h1 small { font-size: 0.6em; }
+    .kind { font-size: 9pt; color: #3c4268; }
     .bi { display: flex; flex-direction: column; }
-    .bi .en { font-size: 0.8em; color: #94a3b8; font-weight: 400; }
-    .key { display: flex; flex-direction: column; margin-bottom: 2mm; padding: 1.8mm 4mm; border-radius: 3.5mm; background: #ffffff; border: 0.4mm solid #e2e8f0; }
-    .key .bi { flex-direction: row; align-items: baseline; gap: 2mm; }
-    .key .bi .el { font-size: 9pt; font-weight: 700; color: #475569; }
-    .key .bi .en { font-size: 7pt; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
-    .key strong { margin-top: 0.5mm; font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 16pt; color: #1f2a44; letter-spacing: 0.02em; overflow-wrap: anywhere; }
-    ol { margin: 3mm 0 0; padding-left: 5mm; }
-    ol li { margin-bottom: 1.4mm; }
-    ol li::marker { font-weight: 700; color: #d97706; }
-    ol .el { font-size: 9.5pt; line-height: 1.3; color: #334155; }
-    ol .en { font-size: 7.5pt; line-height: 1.25; }
-    .qr-wrap { width: 50mm; flex: 0 0 auto; text-align: center; }
-    .qr { padding: 2.5mm; border-radius: 4mm; background: #ffffff; box-shadow: 0 0 0 0.6mm #f5b94a; }
-    .scan { margin: 2.5mm 0 0; font-family: 'Comfortaa', 'Open Sans', system-ui, sans-serif; font-weight: 700; font-size: 11pt; color: #92400e; }
-    .scan-en { margin: 0.6mm 0 0; font-size: 8pt; font-weight: 600; color: #b45309; opacity: 0.85; }
-    .private { margin: 2mm 0 0; flex: 0 0 auto; font-size: 8.5pt; color: #64748b; overflow-wrap: anywhere; }
-    .private strong { color: #9f1239; }
-    .private strong.en { font-size: 7.5pt; font-weight: 600; opacity: 0.8; }
-    .private .url { display: block; margin-top: 0.6mm; font-size: 7.5pt; }
-    @media screen { body { background: #e2e8f0; padding: 8mm 0; } .page { background: #ffffff; padding: 10mm; width: 210mm; margin-bottom: 8mm; } }
+    .bi .en { color: #4b5278; }
+    .key { display: flex; align-items: center; gap: 3mm; margin-bottom: 2.4mm; padding: 1.6mm 4mm 1.8mm 2.5mm; border: 0.4mm solid #cfa95a; border-radius: 4mm; background: linear-gradient(180deg, #fffdf4, #fff3d0); }
+    .key .so-obj { font-size: 11mm; }
+    .key > div { min-width: 0; }
+    .key .bi { flex-direction: row; align-items: baseline; gap: 2mm; font-size: 9pt; }
+    .key .bi .el { font-weight: 700; }
+    .key strong { display: block; font: 700 16pt/1.2 Consolas, ui-monospace, Menlo, monospace; color: #14183c; overflow-wrap: anywhere; }
+    ol { margin-top: 1.5mm; padding-left: 6mm; }
+    ol li { margin-bottom: 1.3mm; }
+    ol li::marker { font: 600 12pt 'Fredoka', system-ui, sans-serif; color: #3f47c2; }
+    ol .el { font-size: 9pt; font-weight: 600; line-height: 1.28; }
+    ol .en { font-size: 7.8pt; line-height: 1.25; }
+    .url { margin-top: auto; font-size: 8pt; color: #3c4268; overflow-wrap: anywhere; }
+    @media screen { .page { width: 210mm; margin-bottom: 8mm; padding: 10mm; background: #ffffff; } }
 </style></head><body>
 ${pages.join('\n')}
 </body></html>`;
@@ -230,7 +240,7 @@ function nameSizeClass(name) {
 export function buildClassQrSheetHtml({ schoolName = '', className = '', cards = [], logoUrl = LOGO_URL } = {}) {
     const card = (item) => `
         <div class="card">
-            <p class="name${nameSizeClass(item.studentName)}">${escapeHtml(item.studentName)}</p>
+            <p class="name${nameSizeClass(item.studentName)}"><span>${escapeHtml(item.studentName)}</span></p>
             <div class="qr">${item.qrSvg}</div>
             <p class="scan" lang="el">Σκανάρετε με την κάμερα του κινητού</p>
             <p class="scan-en" lang="en">Scan with your phone camera</p>
@@ -261,29 +271,27 @@ export function buildClassQrSheetHtml({ schoolName = '', className = '', cards =
 <style>
     ${PRINT_BASE_CSS}
     @page { size: A4 portrait; margin: 8mm; }
-    .page { width: 194mm; height: 280mm; margin: 0 auto; break-after: page; display: flex; flex-direction: column; overflow: hidden; }
+    .page { display: flex; flex-direction: column; width: 194mm; height: 280mm; margin: 0 auto; break-after: page; overflow: hidden; }
     .page:last-child { break-after: auto; }
     .sheet-head { display: flex; align-items: center; gap: 3mm; height: 13mm; padding: 0 1mm 2mm; }
-    .sheet-head .crest { width: 10mm; height: 10mm; }
-    .sheet-head strong { display: block; font-family: 'Fredoka One', 'Comfortaa', system-ui, sans-serif; font-weight: 400; font-size: 13pt; color: #1f2a44; }
-    .sheet-head div span { font-size: 7.5pt; color: #64748b; }
-    .sheet-head .tip { margin-left: auto; text-align: right; font-size: 7.5pt; line-height: 1.3; color: #64748b; }
-    .grid { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); border-top: 0.35mm dashed #94a3b8; border-left: 0.35mm dashed #94a3b8; }
-    .card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2.5mm 3mm; text-align: center; overflow: hidden;
-        border-right: 0.35mm dashed #94a3b8; border-bottom: 0.35mm dashed #94a3b8; }
-    .card::before { content: ''; position: absolute; inset: 2mm; border: 0.5mm solid #f5b94a; border-radius: 4mm; background: linear-gradient(180deg, #fffaf0 0%, #ffffff 45%); z-index: -1; }
-    .name { margin: 0; max-width: 100%; font-family: 'Comfortaa', 'Open Sans', system-ui, sans-serif; font-weight: 700; font-size: 12pt; line-height: 1.12; color: #1f2a44; overflow-wrap: anywhere; }
+    .sheet-head .crest { width: 11mm; height: 11mm; }
+    .sheet-head strong { display: block; font: 600 14pt/1.2 'Fredoka', 'Comfortaa', system-ui, sans-serif; color: #232c86; }
+    .sheet-head div span { font-size: 8pt; color: #3c4268; }
+    .sheet-head .tip { margin-left: auto; text-align: right; font-size: 8pt; line-height: 1.3; color: #3c4268; }
+    .grid { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 66.4mm; border-top: 0.35mm dashed #7c83a8; border-left: 0.35mm dashed #7c83a8; }
+    .card { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; padding: 2mm; text-align: center; overflow: hidden; border-right: 0.35mm dashed #7c83a8; border-bottom: 0.35mm dashed #7c83a8; }
+    .card::before { content: ''; position: absolute; z-index: -1; inset: 2mm; border: 0.45mm solid #b98a3c; border-radius: 4.5mm; background: linear-gradient(180deg, #c9e7fd 0, #e9f6ff 10mm, #ffffff 10.1mm); }
+    .name { display: grid; place-items: center; flex: none; width: 100%; height: 10.2mm; padding: 0.6mm 3mm 0; font: 700 12pt/1.1 'Comfortaa', 'Open Sans', system-ui, sans-serif; -webkit-text-stroke: 0.1mm currentColor; color: #1f2873; overflow-wrap: anywhere; }
     .name--sm { font-size: 10pt; }
-    .name--xs { font-size: 8.5pt; }
-    .qr { width: 33mm; margin: 1.6mm auto 0; }
-    .scan { margin: 1.2mm 0 0; font-size: 7.5pt; font-weight: 700; line-height: 1.2; color: #92400e; }
-    .scan-en { margin: 0.3mm 0 0; font-size: 6.3pt; line-height: 1.2; color: #b45309; opacity: 0.85; }
-    .user { margin: 1.2mm 0 0; font-size: 6.5pt; line-height: 1.25; color: #64748b; }
-    .user .en { font-size: 5.8pt; opacity: 0.85; }
-    .user code { display: block; font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 9.5pt; font-weight: 700; color: #1f2a44; }
+    .name--xs { font-size: 8pt; }
+    .qr { flex: none; width: 33mm; }
+    .scan { margin-top: 0.4mm; font-size: 7.6pt; font-weight: 700; line-height: 1.2; }
+    .scan-en { font-size: 6.8pt; line-height: 1.2; color: #3c4268; }
+    .user { margin-top: 0.8mm; font-size: 6.8pt; line-height: 1.2; color: #3c4268; }
+    .user code { display: block; max-width: 56mm; font: 700 10pt/1.15 Consolas, ui-monospace, Menlo, monospace; color: #14183c; overflow-wrap: anywhere; }
     .user--none span { display: block; }
-    .foot { margin: 0.8mm 0 0; font-size: 5.8pt; letter-spacing: 0.12em; text-transform: uppercase; color: #b45309; font-weight: 700; max-width: 100%; overflow-wrap: anywhere; }
-    @media screen { body { background: #e2e8f0; padding: 8mm 0; } .page { background: #ffffff; padding: 8mm; width: 210mm; height: 297mm; margin-bottom: 8mm; box-shadow: 0 10px 40px rgba(0,0,0,.15); } }
+    .foot { margin-top: 0.4mm; padding: 0 3mm; font-size: 6.6pt; line-height: 1.2; font-weight: 700; color: #6a4310; overflow-wrap: anywhere; }
+    @media screen { .page { width: 210mm; height: 297mm; margin-bottom: 8mm; padding: 8mm; background: #ffffff; box-shadow: 0 10px 40px rgba(30, 40, 100, 0.2); } }
 </style></head><body>
 ${pages.join('\n')}
 </body></html>`;

@@ -83,7 +83,7 @@ const oneClass = on('cls') ? SCHOOL[2] : null;
 const parties = (oneClass ? [oneClass] : SCHOOL).map(realmParty);
 const realm = { parties, shining: num('shining', 9), feast: on('feast') };
 const greeting = composeHomeGreeting({ mode: oneClass ? 'class' : 'general', className: oneClass?.name || '', part: resolveDayPart(sun.now, sun.sunrise, sun.sunset), scene, reading, now });
-const heroes = [['Alex', 6], ['Maria', 9], ['Nikos', 4], ['Eleni', 7], ['Robin', 3], ['Sofia', 5], ['Yannis', 2], ['Zoe', 8]].map(([name, monthlyStars], i) => ({ id: `pv-h${i}`, name, avatar: '', monthlyStars }));
+const heroes = [['Alex', 6], ['Maria', 9], ['Nikos', 4], ['Eleni', 7], ['Robin', 3], ['Sofia', 5], ['Yannis', 2], ['Zoe', 8]].map(([name, monthlyStars], i) => ({ id: `pv-h${i}`, name, avatar: '', monthlyStars, pendingSkillChoice: i === 1 || i === 4 }));
 if (on('intro')) requestDayRingIntro();
 const dial = getDayRingEmblemHtml(oneClass ? oneClass.logo : '🏫', { ...sun, intro: on('intro'), lessons: oneClass ? lessons.filter((l) => l.cls.id === oneClass.id) : lessons, mineIds });
 const weather = getWeatherCardHtml(theme, scene, { reading, sun, now });

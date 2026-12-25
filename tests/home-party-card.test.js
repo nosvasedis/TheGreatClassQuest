@@ -16,7 +16,8 @@ test('heroes keep the Hero Stage hooks, the level-up arrow and a gold star for t
   const { buildVillageHeroesHtml } = await load();
   const html = buildVillageHeroesHtml({ students: [hero('b', 'Zoe', { monthlyStars: 3 }), hero('a', 'Anna <x>', { pendingSkillChoice: true, avatar: 'a.png' })] });
   assert.match(html, /class="home-party__avatar enlargeable-avatar" data-student-id="a"/);
-  assert.match(html, /level-up-badge/);
+  const { charmSrc } = await import('../features/homeCharms.mjs');
+  assert.equal(html.split(`home-party__levelup" aria-hidden="true"><img class="hv-charm" src="${charmSrc('up')}"`).length, 2, 'one arrow, the one of the expanded portrait');
   assert.ok(html.indexOf('Anna') < html.indexOf('Zoe'), 'sorted by name');
   assert.ok(!html.includes('<x>'), 'names are escaped');
   assert.match(html, /home-party__hero is-lead[^>]*>.*?data-student-id="b"/s);

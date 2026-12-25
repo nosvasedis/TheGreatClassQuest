@@ -29,7 +29,6 @@ export const STAGE_TILE_LIMIT = 7;
 const OWN = {
     tree: `${shade(32, 59, 16)}<path d="M29 58C30 48 29 42 24 36L28 34L32 39L37 32L41 35C36 41 35 48 37 58Z" fill="{wood}"/><circle cx="19" cy="28" r="13" fill="{emerald*}"/><circle cx="45" cy="28" r="13" fill="{emerald*}"/><circle cx="32" cy="18" r="15" fill="{emerald*}"/>${star(32, 17, 6, '{gold}')}<circle cx="18" cy="29" r="4" fill="{ruby*}"/><circle cx="46" cy="29" r="4" fill="{sapphire*}"/>${glint(25, 9, 5, 2.4)}`,
     bag: `${shade(32, 59, 22)}<path d="M20 22C20 5 44 5 44 22H39C39 12 25 12 25 22Z" fill="{wood}"/><rect x="8" y="20" width="48" height="37" rx="10" fill="{wood}"/><path d="M8 30C8 23 12 20 18 20H46C52 20 56 23 56 30V36C40 46 24 46 8 36Z" fill="{honey}"/><rect x="26" y="34" width="12" height="12" rx="3.500" fill="{gold}"/><circle cx="32" cy="39.500" r="2.200" fill="#8a4b10"/>${glint(20, 25, 7, 2.2, -8)}`,
-    up: `<circle cx="32" cy="32" r="27" fill="{amethyst*}"/><path d="M32 13L49 32H39V49H25V32H15Z" fill="{gold}"/>${glint(23, 16, 7, 3)}`,
     bolt: `<circle cx="32" cy="32" r="27" fill="{ember*}"/><path d="M36 11L18 36H30L27 53L46 27H34Z" fill="{paper}"/>`,
     cross: `<path d="M18 13L32 27L46 13L51 18L37 32L51 46L46 51L32 37L18 51L13 46L27 32L13 18Z" fill="{wood}"/>`
 };

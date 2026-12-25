@@ -3,6 +3,7 @@
 import { heroFaceAttr } from '../core/heroFace.mjs';
 import '../../styles/quest_header.css';
 import '../../styles/guild_icons.css';
+import '../../styles/guild_prizes.css';
 import '../../styles/guild_hall.css';
 import '../../styles/fortune_ledger.css';
 import { quietly } from '../../utils/runtimeMetrics.js';
@@ -23,6 +24,7 @@ import { showToast } from '../effects.js';
 import { isGameplaySeasonLiveFromAppState } from '../../utils/schoolYear.js';
 import { bayHtml, candlesHtml, flaskHtml, guildHeaderHtml, lanternHtml } from './guildHeader.mjs';
 import { GLORY_ICON_HTML, guildIconHtml } from '../guildIcons.mjs';
+import { prizeIconHtml, splitPrizeLabel } from '../guildPrizes.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
 
 /** Guild scores stay frozen while the school year is sealed. */
@@ -1434,12 +1436,6 @@ function _ledgerDate(entry) {
     return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/** "⚜️ Glory Storm" → ['⚜️', 'Glory Storm'] */
-function _ledgerSplitLabel(label) {
-    const m = String(label || '').match(/^(\p{Extended_Pictographic}\uFE0F?)\s*(.*)$/u);
-    return m ? [m[1], m[2]] : ['✨', String(label || 'A spin')];
-}
-
 /** +3 / −1 with a real minus sign. */
 function _signed(n) {
     const v = Number(n) || 0;
@@ -1512,14 +1508,14 @@ function _renderLedgerChrome(logs, tallies) {
                                 <ul class="fl-tally__list">${GUILD_IDS.map((id, i) => {
         const g = getGuildById(id) || {};
         const t = tallies[id];
-        const [bestIcon, bestName] = t.best ? _ledgerSplitLabel(t.best.segmentLabel) : ['', ''];
+        const [bestIcon, bestName] = t.best ? splitPrizeLabel(t.best.segmentLabel) : ['', ''];
         return `
                                     <li class="fl-chest${isLucky(id) ? ' is-lucky' : ''}" style="--g1:${g.primary || '#666'};--g2:${g.secondary || '#999'};--i:${i};">
                                         ${isLucky(id) ? '<span class="fl-chest__ribbon">Luckiest guild</span>' : ''}
                                         <span class="fl-chest__head">${_emblemBadge(id, g.name, 'fl-chest__emblem')}<span class="fl-chest__name">${_escapeHtml(g.name || id)}</span></span>
                                         <span class="fl-chest__glory"><b>${_signed(t.glory)}</b> ${GLORY_ICON_HTML} Glory</span>
                                         <span class="fl-chest__more">${t.finds} spin${t.finds === 1 ? '' : 's'} · ${_signed(t.stars)} ${guildIconHtml('star')} · ${_signed(t.gold)} ${GOLD_COIN_HTML}${t.braved ? ` · ${guildIconHtml('shield')} ${t.braved}` : ''}</span>
-                                        ${t.best ? `<span class="fl-chest__best fl-r--${_escapeHtml(t.best.rarity || 'common')}" title="Best find"><span aria-hidden="true">${bestIcon}</span>${_escapeHtml(bestName)}</span>` : ''}
+                                        ${t.best ? `<span class="fl-chest__best fl-r--${_escapeHtml(t.best.rarity || 'common')}" title="Best find">${prizeIconHtml(bestIcon)}${_escapeHtml(bestName)}</span>` : ''}
                                     </li>`;
     }).join('')}</ul>` : '');
 
@@ -1552,12 +1548,12 @@ function _ledgerEntryHtml(entry, i, classNames) {
                         </header>
                         <ul class="fl-cards${results.length === 1 ? ' fl-cards--one' : ''}">${results.map((r, k) => {
         const g = getGuildById(r.guildId) || {};
-        const [icon, name] = _ledgerSplitLabel(r.segmentLabel || r.segmentId);
+        const [icon, name] = splitPrizeLabel(r.segmentLabel || r.segmentId);
         return `
                             <li class="fl-card fl-r--${_escapeHtml(r.rarity || 'common')}" style="--g1:${g.primary || '#666'};--g2:${g.secondary || '#999'};--k:${k};" title="${_escapeHtml(r.description || r.segmentDescription || '')}">
                                 <span class="fl-card__guild">${_emblemBadge(r.guildId, g.name, 'fl-card__emblem')}<span>${_escapeHtml(g.name || r.guildId)}</span></span>
-                                <span class="fl-card__icon" aria-hidden="true">${icon}</span>
-                                <b class="fl-card__name">${_escapeHtml(name)}${r.favored ? ' <span title="Gilded by Fortune’s Favor">✨</span>' : ''}</b>
+                                <span class="fl-card__icon">${prizeIconHtml(icon)}</span>
+                                <b class="fl-card__name">${_escapeHtml(name)}${r.favored ? ' <span title="Gilded by Fortune’s Favor">' + guildIconHtml('sparkle') + '</span>' : ''}</b>
                                 <span class="fl-card__rarity">${LEDGER_RARITY[r.rarity] || 'Find'}</span>
                                 <span class="fl-card__gifts">${_ledgerGifts(r)}</span>
                             </li>`;

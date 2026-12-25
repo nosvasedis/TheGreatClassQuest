@@ -313,7 +313,8 @@
 }
 .fl-card__guild > span { overflow: hidden; text-overflow: ellipsis; }
 .fl-card__emblem { width: 1.2rem; height: 1.2rem; border-width: 1.5px; border-color: rgba(255, 255, 255, 0.8); }
-.fl-card__icon { font-size: 1.9rem; line-height: 1.2; }
+.fl-card__icon { font-size: 2.3rem; line-height: 1.1; }
+.fl-card__icon .gq-gold { width: 1.2em; height: 1.2em; }
 .fl-card__name { font-family: var(--gcq-font-display); font-weight: 600; font-size: 0.86rem; line-height: 1.15; }
 .fl-card__rarity { font-size: 0.82rem; font-weight: 700; color: color-mix(in srgb, var(--r) 45%, #fff); }
 .fl-card__gifts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem; margin-top: 0.2rem; }

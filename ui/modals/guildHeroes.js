@@ -2,6 +2,8 @@
 
 import { heroFaceAttr } from '../core/heroFace.mjs';
 import '../../styles/guild_icons.css';
+import '../../styles/guild_prizes.css';
+import '../../styles/guild_hall.css';
 import '../../styles/guild_spotlight.css';
 import { getGuildHeroAnalytics } from '../../features/guildHeroAnalytics.js';
 import { getCrownRoadKeys } from '../../features/guildScoring.js';
@@ -10,6 +12,8 @@ import { CHAPTER_CROWNS, UNITY_SEAL, chapterDaysLeft, chapterName, chapterShortN
 import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { morphInto } from '../../utils/domMorph.mjs';
 import { createLivePacer } from '../../features/guildLiveCore.mjs';
+import { prizeIconHtml, splitPrizeLabel } from '../guildPrizes.mjs';
+import { flaskHtml } from '../tabs/guildHeader.mjs';
 import { hideModal, showAnimatedModal } from './base.js';
 import * as state from '../../state.js';
 import { GLORY_ICON_HTML, guildIconHtml } from '../guildIcons.mjs';
@@ -163,9 +167,11 @@ function _guildsHtml(payload) {
         return `
             <button type="button" class="gsp-pick${active ? ' is-active' : ''}" data-guild-switch="${g.guildId}"
                     aria-pressed="${active}" style="${_guildVars(g)}">
-                ${_emblem(g.guildId, g.guildName, 'gsp-pick__emblem')}
-                <span class="gsp-pick__name">${_esc(g.guildName)}</span>
-                <span class="gsp-pick__crowns" title="Crowns this year">${guildIconHtml('crown')}${_num(g.totals.crowns)}</span>
+                <span class="gsp-pick__ring">${_emblem(g.guildId, g.guildName, 'gsp-pick__emblem')}</span>
+                <span class="gsp-pick__text">
+                    <span class="gsp-pick__name">${_esc(g.guildName)}</span>
+                    <span class="gsp-pick__crowns" title="Crowns this year">${guildIconHtml('crown')}${_num(g.totals.crowns)}</span>
+                </span>
             </button>`;
     }).join('');
 }
@@ -188,27 +194,29 @@ function _heroHtml(payload, guild) {
     }
     const medal = anyCrowns ? PLACE[rank - 1] || 'iron' : 'none';
     return `
-            <div class="gsp-crest" aria-hidden="true">
-                <span class="gsp-crest__rays"></span>
-                <span class="gsp-crest__ring"></span>
-                ${_emblem(guild.guildId, guild.guildName, 'gsp-crest__emblem')}
-            </div>
-            <div class="gsp-id">
-                <span class="gsp-kicker">Guild Spotlight</span>
-                <h3 id="gsp-title" class="gsp-name font-title">${_esc(guild.guildName)}</h3>
-                ${def.motto ? `<p class="gsp-motto">“${_esc(def.motto)}”</p>` : ''}
-                <div class="gsp-chips">
-                    <span class="gsp-chip">${guildIconHtml('heroes')}${_plural(t.memberCount, 'member')}</span>
-                    ${(def.traits || []).slice(0, 3).map((tr) => `<span class="gsp-chip gsp-chip--trait">${_esc(tr)}</span>`).join('')}
+            <span class="gsp-wall" data-arch="${guild.guildId}" aria-hidden="true"></span>
+            <div class="gsp-banner" data-silk="${guild.guildId}">
+                <span class="gsp-banner__silk" aria-hidden="true"></span>
+                <span class="gsp-banner__rod" aria-hidden="true"></span>
+                <div class="gsp-crest" aria-hidden="true">
+                    <span class="gsp-crest__rays"></span>
+                    <span class="gsp-crest__ring">${_emblem(guild.guildId, guild.guildName, 'gsp-crest__emblem')}</span>
+                    ${anyCrowns && rank === 1 ? guildIconHtml('crown', 'gsp-crest__crown') : ''}
                 </div>
-            </div>
-            <div class="gsp-medal gsp-medal--${medal}">
-                <span class="gsp-medal__disc">
-                    <small>Crown Race</small>
-                    <b>${anyCrowns ? _ordinal(rank) : '—'}</b>
-                </span>
-                <span class="gsp-medal__crowns">${guildIconHtml('crown')}${_num(t.crowns)}</span>
-                <span class="gsp-medal__line">${raceLine}</span>
+                <div class="gsp-id">
+                    <h3 id="gsp-title" class="gsp-name font-title"><span class="gsp-kicker">Guild Spotlight</span> ${_esc(guild.guildName)}</h3>
+                    ${def.motto ? `<p class="gsp-motto">“${_esc(def.motto)}”</p>` : ''}
+                    <p class="gsp-traits">${(def.traits || []).slice(0, 3).map((tr) => `<span>${_esc(tr)}</span>`).join('')}</p>
+                </div>
+                <div class="gsp-medal">
+                    <span class="gsp-medal__disc gsp-metal--${medal}"><b>${anyCrowns ? _ordinal(rank) : '—'}</b></span>
+                    <span class="gsp-medal__text">
+                        <small>Crown Race</small>
+                        <span class="gsp-medal__crowns">${guildIconHtml('crown')}<b>${_num(t.crowns)}</b></span>
+                    </span>
+                    <span class="gsp-medal__line">${raceLine}</span>
+                </div>
+                <span class="gsp-members">${guildIconHtml('heroes')}${_plural(t.memberCount, 'member')}</span>
             </div>`;
 }
 
@@ -259,12 +267,11 @@ function _raceBarsHtml(payload, guild) {
                 </li>`).join('')}</ol>`;
 }
 
-function _gaugeHtml(payload, guild) {
+function _flaskHtml(payload, guild) {
     const live = guild.race?.live || {};
     const per = Number(live.perMember) || 0;
     const top = Math.max(0.001, ...payload.guilds.map((g) => Number(g.race?.live?.perMember) || 0));
     const frac = per > 0 ? Math.max(0.04, Math.min(1, per / top)) : 0;
-    const C = 2 * Math.PI * 52;
     const counts = live.counts !== false;
     const place = counts && live.place ? live.place : null;
     let prize;
@@ -272,18 +279,17 @@ function _gaugeHtml(payload, guild) {
     else if (!place) prize = '<b>—</b><small>no Glory yet this month</small>';
     else prize = `<b>+${_num(live.crowns)} ${guildIconHtml('crown')}</b><small>if the month ended now</small>`;
     return `
-                <div class="gsp-gauge" style="--dash:${(C * frac).toFixed(1)};--gap:${C.toFixed(1)};">
-                    <svg viewBox="0 0 120 120" aria-hidden="true">
-                        <circle class="gsp-gauge__bg" cx="60" cy="60" r="52"></circle>
-                        <circle class="gsp-gauge__arc" cx="60" cy="60" r="52"></circle>
-                    </svg>
-                    <span class="gsp-gauge__mid">
-                        <b>${_one(per)}</b>
-                        <small>${GLORY_ICON_HTML} per member</small>
-                    </span>
-                    ${place ? `<span class="gsp-gauge__place gsp-gauge__place--${PLACE[place - 1]}">${_ordinal(place)}</span>` : ''}
+                <div class="gsp-flask">
+                    <div class="gh-vial" aria-hidden="true">
+                        <div class="gh-vial__body"><div class="gh-vial__liquid" style="transform:translate3d(0, ${((1 - frac) * 100).toFixed(1)}%, 0)"><span class="gh-vial__surface"></span><span class="gh-vial__bubbles"><i></i><i></i><i></i></span></div></div>
+                        ${flaskHtml()}
+                    </div>
+                    ${place ? `<span class="gsp-flask__place gsp-metal--${PLACE[place - 1]}">${_ordinal(place)}</span>` : ''}
                 </div>
-                <div class="gsp-prize">${prize}</div>`;
+                <div class="gsp-flask__side">
+                    <span class="gsp-flask__num"><b>${_one(per)}</b><small>${GLORY_ICON_HTML} per member</small></span>
+                    <span class="gsp-prize">${prize}</span>
+                </div>`;
 }
 
 function _unityHtml(guild) {
@@ -360,7 +366,7 @@ function _monthView(payload, guild) {
                     <span class="gsp-pill">${_plural(days, 'day')} left</span>
                 </header>
                 <div class="gsp-race__top">
-                    <div class="gsp-race__gauge">${_gaugeHtml(payload, guild)}</div>
+                    <div class="gsp-race__flask">${_flaskHtml(payload, guild)}</div>
                     ${_raceBarsHtml(payload, guild)}
                 </div>
                 <p class="gsp-coach">${guildIconHtml('climb')}<span>${_coachLine(payload, guild)}</span></p>
@@ -472,8 +478,8 @@ function _roadView(payload, guild) {
         if (c) {
             const p = Number(c.place) || 0;
             return `
-                <li class="gsp-stone is-sealed is-${p ? PLACE[p - 1] : 'empty'}${c.unity ? ' has-unity' : ''}" style="--i:${i};">
-                    <span class="gsp-stone__gem">${p === 1 ? '' + guildIconHtml('crown', 'gsp-stone__crown') + '' : ''}<b>${c.crowns ? `+${c.crowns}` : '·'}</b></span>
+                <li class="gsp-stone is-sealed ${c.unity ? ' has-unity' : ''}" style="--i:${i};">
+                    <span class="gsp-stone__gem gsp-metal--${p ? PLACE[p - 1] : 'none'}">${p === 1 ? '' + guildIconHtml('crown', 'gsp-stone__crown') + '' : ''}<b>${c.crowns ? `+${c.crowns}` : '·'}</b></span>
                     <span class="gsp-stone__month">${chapterShortName(k)}</span>
                     <span class="gsp-stone__note">${p ? _ordinal(p) : 'no Glory'}</span>
                 </li>`;
@@ -509,10 +515,10 @@ function _roadView(payload, guild) {
 
     return `
         <div class="gsp-road-wrap">
-            <section class="gsp-panel gsp-road" style="--i:0;">
+            <section class="gsp-panel gsp-panel--night gsp-road" style="--i:0;">
                 <header class="gsp-panel__head">
                     <h4 class="gsp-panel__title">The Crown Road</h4>
-                    <span class="gsp-pill gsp-pill--pays">${CHAPTER_CROWNS.map((c, i) => `<span><i class="gsp-coin gsp-coin--${PLACE[i]}">${i + 1}</i>${c}</span>`).join('')}<span>${guildIconHtml('unity')}+${UNITY_SEAL.crowns}</span></span>
+                    <span class="gsp-pill gsp-pill--pays">${CHAPTER_CROWNS.map((c, i) => `<span><i class="gsp-coin gsp-metal--${PLACE[i]}">${i + 1}</i>${c}</span>`).join('')}<span>${guildIconHtml('unity')}+${UNITY_SEAL.crowns}</span></span>
                 </header>
                 <ol class="gsp-stones" style="--n:${Math.max(1, keys.length)};">${stones}</ol>
             </section>
@@ -555,10 +561,6 @@ function _wheelView(guild) {
     }
     const sum = (k) => finds.reduce((s, r) => s + (Number(r[k]) || 0), 0);
     const best = [...finds].sort((a, b) => (RARITY_RANK[b.rarity] ?? 1) - (RARITY_RANK[a.rarity] ?? 1) || (Number(b.gloryDelta) || 0) - (Number(a.gloryDelta) || 0))[0];
-    const split = (label) => {
-        const m = String(label || '').match(/^(\p{Extended_Pictographic}️?)\s*(.*)$/u);
-        return m ? [m[1], m[2]] : ['✨', String(label || 'A spin')];
-    };
     const signed = (n) => `${Number(n) < 0 ? '−' : '+'}${_num(Math.abs(Number(n) || 0))}`;
     const chips = (r) => {
         const out = [];
@@ -575,7 +577,7 @@ function _wheelView(guild) {
         if (!out.length) out.push(`<span class="gsp-gift gsp-gift--quiet">${r.rarity === 'cursed' || r.segmentId === 'trickster' ? 'A harmless trick' : r.rarity === 'storm' ? 'The storm found nothing' : 'A little magic'}</span>`);
         return out.join('');
     };
-    const [bestIcon, bestName] = split(best.segmentLabel);
+    const [bestIcon, bestName] = splitPrizeLabel(best.segmentLabel);
     return `
         <div class="gsp-wheel">
             <div class="gsp-tiles">
@@ -585,7 +587,7 @@ function _wheelView(guild) {
                 <div class="gsp-tile" style="--i:3;"><span class="gsp-tile__icon">${GOLD_COIN_HTML}</span><b>${signed(sum('goldDelta'))}</b><small>gold</small></div>
             </div>
             <section class="gsp-best gsp-rarity--${_esc(best.rarity || 'common')}" style="--i:4;">
-                <span class="gsp-best__icon" aria-hidden="true">${bestIcon}</span>
+                <span class="gsp-best__icon" aria-hidden="true">${prizeIconHtml(bestIcon)}</span>
                 <span class="gsp-best__text">
                     <small>Best find</small>
                     <b>${_esc(bestName)}</b>
@@ -594,11 +596,11 @@ function _wheelView(guild) {
                 <span class="gsp-rarity">${RARITY[best.rarity] || 'Find'}</span>
             </section>
             <ol class="gsp-finds">${finds.slice(0, 12).map((r, i) => {
-                const [icon, name] = split(r.segmentLabel);
+                const [icon, name] = splitPrizeLabel(r.segmentLabel);
                 const when = r.at ? r.at.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
                 return `
                 <li class="gsp-find gsp-rarity--${_esc(r.rarity || 'common')}" style="--i:${Math.min(i + 5, 14)};">
-                    <span class="gsp-find__icon" aria-hidden="true">${icon}</span>
+                    <span class="gsp-find__icon" aria-hidden="true">${prizeIconHtml(icon)}</span>
                     <span class="gsp-find__text">
                         <b>${_esc(name)}${r.favored ? ` <span class="gsp-favor" title="Gilded by Fortune’s Favor">${guildIconHtml('sparkle')}</span>` : ''}</b>
                         <small>${[when, r.className].filter(Boolean).map(_esc).join(' · ')}</small>

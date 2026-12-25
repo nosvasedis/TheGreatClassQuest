@@ -250,28 +250,28 @@ export function getNextLesson(snapshot = getSnapshot(), now = new Date()) {
     return null;
 }
 
-/** Award reasons in words a family understands. */
+/** Award reasons in words a family understands; `icon` names a drawing (icons.mjs). */
 const REASONS = {
-    teamwork: { label: 'Teamwork', el: 'Ομαδικότητα', icon: 'fa-users', tone: 'violet' },
-    creativity: { label: 'Creativity', el: 'Δημιουργικότητα', icon: 'fa-lightbulb', tone: 'rose' },
-    respect: { label: 'Respect', el: 'Σεβασμός', icon: 'fa-handshake', tone: 'sage' },
-    focus: { label: 'Focus', el: 'Συγκέντρωση', icon: 'fa-bullseye', tone: 'amber' },
-    excellence: { label: 'Great work', el: 'Εξαιρετική δουλειά', icon: 'fa-star', tone: 'amber' },
-    welcome_back: { label: 'Welcome back', el: 'Επιστροφή στην τάξη', icon: 'fa-door-open', tone: 'sky' },
-    story_weaver: { label: 'Creativity game', el: 'Παιχνίδι δημιουργικότητας', icon: 'fa-feather-pointed', tone: 'rose' },
-    vanishing_hoard: { label: 'Focus game', el: 'Παιχνίδι συγκέντρωσης', icon: 'fa-eye', tone: 'amber' },
-    torn_map: { label: 'Teamwork game', el: 'Παιχνίδι ομαδικότητας', icon: 'fa-compass', tone: 'violet' },
-    round_table: { label: 'Respect game', el: 'Παιχνίδι σεβασμού', icon: 'fa-shield-heart', tone: 'sage' },
-    scholar_s_bonus: { label: 'Test result bonus', el: 'Μπόνους διαγωνίσματος', icon: 'fa-graduation-cap', tone: 'amber' },
-    teacher_boon: { label: "A gift from the teacher", el: 'Δώρο του εκπαιδευτικού', icon: 'fa-gift', tone: 'rose' },
-    peer_boon: { label: 'A gift from a classmate', el: 'Δώρο από συμμαθητή', icon: 'fa-heart', tone: 'rose' },
-    pathfinder_map: { label: 'Class adventure', el: 'Περιπέτεια της τάξης', icon: 'fa-map-marked-alt', tone: 'sky' },
-    quiz_of_the_week: { label: 'Quiz of the Week', el: 'Κουίζ της εβδομάδας', icon: 'fa-scroll', tone: 'sky' },
-    wheel_fortune: { label: "Fortune's Wheel", el: 'Τροχός της Τύχης', icon: 'fa-wand-magic-sparkles', tone: 'amber' },
-    special_quest: { label: 'Special Quest', el: 'Ειδική αποστολή', icon: 'fa-wand-magic-sparkles', tone: 'violet' },
-    quiet_dragon: { label: 'A calm class (The Quiet Dragon)', el: 'Ήρεμη τάξη (Ο Ήσυχος Δράκος)', icon: 'fa-dragon', tone: 'sky' },
-    showdown: { label: 'Class team game (Showdown)', el: 'Ομαδικό παιχνίδι της τάξης (Showdown)', icon: 'fa-bolt', tone: 'violet' },
-    ember_oath: { label: 'A promise kept (Ember Oath)', el: 'Μια υπόσχεση που τηρήθηκε', icon: 'fa-fire', tone: 'amber' }
+    teamwork: { label: 'Teamwork', el: 'Ομαδικότητα', icon: 'shields' },
+    creativity: { label: 'Creativity', el: 'Δημιουργικότητα', icon: 'bulb' },
+    respect: { label: 'Respect', el: 'Σεβασμός', icon: 'heart' },
+    focus: { label: 'Focus', el: 'Συγκέντρωση', icon: 'target' },
+    excellence: { label: 'Great work', el: 'Εξαιρετική δουλειά', icon: 'star' },
+    welcome_back: { label: 'Welcome back', el: 'Επιστροφή στην τάξη', icon: 'cottage' },
+    story_weaver: { label: 'Creativity game', el: 'Παιχνίδι δημιουργικότητας', icon: 'quill' },
+    vanishing_hoard: { label: 'Focus game', el: 'Παιχνίδι συγκέντρωσης', icon: 'chest' },
+    torn_map: { label: 'Teamwork game', el: 'Παιχνίδι ομαδικότητας', icon: 'compass' },
+    round_table: { label: 'Respect game', el: 'Παιχνίδι σεβασμού', icon: 'shields' },
+    scholar_s_bonus: { label: 'Test result bonus', el: 'Μπόνους διαγωνίσματος', icon: 'medal' },
+    teacher_boon: { label: "A gift from the teacher", el: 'Δώρο του εκπαιδευτικού', icon: 'gift' },
+    peer_boon: { label: 'A gift from a classmate', el: 'Δώρο από συμμαθητή', icon: 'heart' },
+    pathfinder_map: { label: 'Class adventure', el: 'Περιπέτεια της τάξης', icon: 'compass' },
+    quiz_of_the_week: { label: 'Quiz of the Week', el: 'Κουίζ της εβδομάδας', icon: 'question' },
+    wheel_fortune: { label: "Fortune's Wheel", el: 'Τροχός της Τύχης', icon: 'dice' },
+    special_quest: { label: 'Special Quest', el: 'Ειδική αποστολή', icon: 'banner' },
+    quiet_dragon: { label: 'A calm class (The Quiet Dragon)', el: 'Ήρεμη τάξη (Ο Ήσυχος Δράκος)', icon: 'egg' },
+    showdown: { label: 'Class team game (Showdown)', el: 'Ομαδικό παιχνίδι της τάξης (Showdown)', icon: 'swords' },
+    ember_oath: { label: 'A promise kept (Ember Oath)', el: 'Μια υπόσχεση που τηρήθηκε', icon: 'flame' }
 };
 
 function localize(meta) {
@@ -279,19 +279,19 @@ function localize(meta) {
 }
 
 export function reasonMeta(reason) {
-    return localize(REASONS[String(reason || '').trim()] || { label: 'Star moment', el: 'Στιγμή με αστέρι', icon: 'fa-star', tone: 'amber' });
+    return localize(REASONS[String(reason || '').trim()] || { label: 'Star moment', el: 'Στιγμή με αστέρι', icon: 'star' });
 }
 
 /** Hero classes as a family would describe them. */
 const HERO_CLASSES = {
-    Guardian: { icon: '🛡️', gift: 'shines at respect', giftEl: 'λάμπει στον σεβασμό' },
-    Sage: { icon: '🔮', gift: 'shines at creativity', giftEl: 'λάμπει στη δημιουργικότητα' },
-    Paladin: { icon: '⚔️', gift: 'shines at teamwork', giftEl: 'λάμπει στην ομαδικότητα' },
-    Artificer: { icon: '⚙️', gift: 'shines at focus', giftEl: 'λάμπει στη συγκέντρωση' },
-    Scholar: { icon: '📜', gift: 'shines in tests', giftEl: 'λάμπει στα διαγωνίσματα' },
-    [TRAINING_HERO]: { icon: '⚜️', gift: 'shines in the class training games', giftEl: 'λάμπει στα ομαδικά παιχνίδια της τάξης' },
-    Nomad: { icon: '👟', gift: 'always comes back stronger', giftEl: 'επιστρέφει πάντα πιο δυνατό' },
-    Patron: { icon: '💝', gift: 'shines at kindness to classmates', giftEl: 'λάμπει στην καλοσύνη προς τους συμμαθητές' }
+    Guardian: { icon: 'shields', gift: 'shines at respect', giftEl: 'λάμπει στον σεβασμό' },
+    Sage: { icon: 'bulb', gift: 'shines at creativity', giftEl: 'λάμπει στη δημιουργικότητα' },
+    Paladin: { icon: 'swords', gift: 'shines at teamwork', giftEl: 'λάμπει στην ομαδικότητα' },
+    Artificer: { icon: 'hammer', gift: 'shines at focus', giftEl: 'λάμπει στη συγκέντρωση' },
+    Scholar: { icon: 'scroll', gift: 'shines in tests', giftEl: 'λάμπει στα διαγωνίσματα' },
+    [TRAINING_HERO]: { icon: 'helm', gift: 'shines in the class training games', giftEl: 'λάμπει στα ομαδικά παιχνίδια της τάξης' },
+    Nomad: { icon: 'compass', gift: 'always comes back stronger', giftEl: 'επιστρέφει πάντα πιο δυνατό' },
+    Patron: { icon: 'heart', gift: 'shines at kindness to classmates', giftEl: 'λάμπει στην καλοσύνη προς τους συμμαθητές' }
 };
 
 export function heroClassMeta(heroClass) {
@@ -302,10 +302,10 @@ export function heroClassMeta(heroClass) {
 
 // Topics a family can write about. Keys match the server's sendFamilyMessage topics.
 const TOPICS = [
-    { key: 'question', threadType: 'family-question', label: ['A question', 'Μια ερώτηση'], icon: 'fa-circle-question', tone: 'sky', placeholder: ['What would you like to ask?', 'Τι θα θέλατε να ρωτήσετε;'] },
-    { key: 'meeting', threadType: 'meeting-request', label: ['Ask to meet', 'Αίτημα συνάντησης'], icon: 'fa-handshake', tone: 'violet', placeholder: ['When would suit you to talk? Mention a few days and times.', 'Πότε θα σας βόλευε να μιλήσουμε; Γράψτε μερικές μέρες και ώρες.'] },
-    { key: 'absence', threadType: 'absence-note', label: ['Absence note', 'Σημείωμα απουσίας'], icon: 'fa-bed', tone: 'rose', placeholder: ['Which lesson will be missed, and why?', 'Ποιο μάθημα θα χαθεί και γιατί;'] },
-    { key: 'message', threadType: 'family-message', label: ['Just a note', 'Ένα σημείωμα'], icon: 'fa-feather-pointed', tone: 'sage', placeholder: ['Write your note to the school.', 'Γράψτε το σημείωμά σας προς το σχολείο.'] }
+    { key: 'question', threadType: 'family-question', label: ['A question', 'Μια ερώτηση'], icon: 'question', placeholder: ['What would you like to ask?', 'Τι θα θέλατε να ρωτήσετε;'] },
+    { key: 'meeting', threadType: 'meeting-request', label: ['Ask to meet', 'Αίτημα συνάντησης'], icon: 'talk', placeholder: ['When would suit you to talk? Mention a few days and times.', 'Πότε θα σας βόλευε να μιλήσουμε; Γράψτε μερικές μέρες και ώρες.'] },
+    { key: 'absence', threadType: 'absence-note', label: ['Absence note', 'Σημείωμα απουσίας'], icon: 'bed', placeholder: ['Which lesson will be missed, and why?', 'Ποιο μάθημα θα χαθεί και γιατί;'] },
+    { key: 'message', threadType: 'family-message', label: ['Just a note', 'Ένα σημείωμα'], icon: 'quill', placeholder: ['Write your note to the school.', 'Γράψτε το σημείωμά σας προς το σχολείο.'] }
 ];
 
 /** Topics a family can write about, in the chosen language. */
@@ -314,20 +314,20 @@ export function familyTopics() {
 }
 
 const THREAD_TYPES = {
-    'progress-share': { label: 'Progress update', el: 'Ενημέρωση προόδου', icon: 'fa-seedling', tone: 'sage' },
-    homework: { label: 'Homework', el: 'Εργασίες', icon: 'fa-book', tone: 'amber' },
-    celebration: { label: 'Celebration', el: 'Συγχαρητήρια', icon: 'fa-star', tone: 'amber' },
-    'attendance-alert': { label: 'Attendance', el: 'Παρουσίες', icon: 'fa-calendar-xmark', tone: 'rose' },
-    'admin-announcement': { label: 'School announcement', el: 'Ανακοίνωση σχολείου', icon: 'fa-bullhorn', tone: 'sky' },
-    'school-message': { label: 'Message from school', el: 'Μήνυμα από το σχολείο', icon: 'fa-envelope-open-text', tone: 'sky' },
-    'family-question': { label: 'Your question', el: 'Η ερώτησή σας', icon: 'fa-circle-question', tone: 'sky' },
-    'meeting-request': { label: 'Meeting', el: 'Συνάντηση', icon: 'fa-handshake', tone: 'violet' },
-    'absence-note': { label: 'Absence note', el: 'Σημείωμα απουσίας', icon: 'fa-bed', tone: 'rose' },
-    'family-message': { label: 'Your note', el: 'Το σημείωμά σας', icon: 'fa-feather-pointed', tone: 'sage' }
+    'progress-share': { label: 'Progress update', el: 'Ενημέρωση προόδου', icon: 'sprout' },
+    homework: { label: 'Homework', el: 'Εργασίες', icon: 'book' },
+    celebration: { label: 'Celebration', el: 'Συγχαρητήρια', icon: 'star' },
+    'attendance-alert': { label: 'Attendance', el: 'Παρουσίες', icon: 'calendar' },
+    'admin-announcement': { label: 'School announcement', el: 'Ανακοίνωση σχολείου', icon: 'horn' },
+    'school-message': { label: 'Message from school', el: 'Μήνυμα από το σχολείο', icon: 'envelope' },
+    'family-question': { label: 'Your question', el: 'Η ερώτησή σας', icon: 'question' },
+    'meeting-request': { label: 'Meeting', el: 'Συνάντηση', icon: 'talk' },
+    'absence-note': { label: 'Absence note', el: 'Σημείωμα απουσίας', icon: 'bed' },
+    'family-message': { label: 'Your note', el: 'Το σημείωμά σας', icon: 'quill' }
 };
 
 export function threadMeta(threadType) {
-    return localize(THREAD_TYPES[String(threadType || '').trim().toLowerCase()] || { label: 'Message', el: 'Μήνυμα', icon: 'fa-envelope', tone: 'sky' });
+    return localize(THREAD_TYPES[String(threadType || '').trim().toLowerCase()] || { label: 'Message', el: 'Μήνυμα', icon: 'envelope' });
 }
 
 export function authorLabel(role) {

@@ -75,19 +75,7 @@
 .al-side--today::after,
 #adventure-log-tab .diary-side--right::after { left: 0; background: linear-gradient(270deg, transparent, rgba(96, 66, 22, 0.07) 55%, rgba(96, 66, 22, 0.24)); }
 
-/* left page: the title and the month */
-.al-title__name {
-    margin: 0;
-    font-size: 2.5rem;
-    line-height: 1.05;
-    color: var(--dl-cloth);
-    text-shadow: 0 1px 0 #fff, 0 2px 0 rgba(226, 169, 59, 0.75);
-}
-
-.al-title__tagline { margin: 0.3rem 0 0; font-size: 0.92rem; line-height: 1.4; color: var(--dl-ink-soft); }
-
-.al-desk-month { margin-top: 0.8rem; padding-top: 0.75rem; border-top: 2px dashed rgba(120, 90, 40, 0.22); }
-
+/* left page: the month */
 .al-desk-month-name {
     margin: 0 0 0.35rem;
     font-family: var(--dl-hand);
@@ -1225,7 +1213,6 @@
     .al-hall__sign { font-size: 1.2rem; }
     .al-tool__title { font-size: 1.2rem; }
     .al-tool__status { font-size: 0.98rem; }
-    .al-title__name { font-size: 3.1rem; }
     .al-today-title { font-size: 1.6rem; }
     #adventure-log-tab .diary-text { --row: 2.8rem; font-size: 1.42rem; }
     #adventure-log-tab .diary-side--left .diary-image-container { width: min(100%, 25rem); }
@@ -1250,7 +1237,6 @@
     .al-side { padding: 1.1rem 1.1rem 1.2rem; }
     .al-side--month { padding-bottom: 0; }
     .al-side::after, .al-ribbon { display: none; }
-    .al-title__name { font-size: 2rem; }
     .al-land { min-height: 9rem; margin: 0.3rem -1.1rem 0; }
     .al-hall { width: 38%; padding: 0 0.5rem 0.5rem 0; }
     .al-hall__sign { padding: 0.45rem 0.6rem; font-size: 0.9rem; }
@@ -1262,8 +1248,6 @@
     .al-trail.is-long .al-stop { --size: 1.9rem; }
     .al-trail.is-long .al-stop__day { font-size: 0.83rem; min-width: 1.4rem; padding: 0.05rem 0.2rem; }
     .al-month-tabs-wrap { padding: 0 1.6rem; }
-    .al-title__tagline { display: none; }
-    .al-desk-month { margin-top: 0.5rem; padding-top: 0.55rem; }
     .al-desk-month-name { font-size: 1.5rem; }
     .al-desk-stats { gap: 0.15rem 0.9rem; }
     .al-today-head { gap: 0.8rem; margin-bottom: 0.9rem; padding-right: 2.6rem; }

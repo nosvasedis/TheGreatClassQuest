@@ -265,13 +265,19 @@
     inset: -1.5rem 0 0 0;
     z-index: 0;
     pointer-events: none;
-    background: linear-gradient(to top, rgba(214, 236, 254, 0.96), rgba(222, 241, 254, 0.72) 42%, rgba(224, 242, 254, 0));
+    background: linear-gradient(to top, var(--haze-1), var(--haze-2) 42%, var(--haze-3));
+    --haze-1: rgba(214, 236, 254, 0.96);
+    --haze-2: rgba(222, 241, 254, 0.72);
+    --haze-3: rgba(224, 242, 254, 0);
     transition: opacity 600ms ease;
 }
 
 body.night-mode:not(.projector-mode) #bottom-nav-bar::before {
-    background: linear-gradient(to top, rgba(30, 27, 75, 0.94), rgba(40, 37, 104, 0.66) 42%, rgba(49, 46, 129, 0));
+    --haze-1: rgba(30, 27, 75, 0.94);
+    --haze-2: rgba(40, 37, 104, 0.66);
+    --haze-3: rgba(49, 46, 129, 0);
 }
+
 
 #bottom-nav-bar .nav-button {
     --cloud-rise-delay: 0ms;

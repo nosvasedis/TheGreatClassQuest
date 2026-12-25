@@ -55,37 +55,18 @@
 }
 
 /* ─── Header: the training yard's green board, four gates on its drape ───── */
-.qh--grounds {
-    --qh-ink: #fffbe6;
-    --qh-soft: #e3efab;
-    --qh-face-a: #3f8a55;
-    --qh-face-b: #1d5238;
-    --qh-rim: #f1cc6a;
-    --qh-edge: #12301f;
-    --qh-shadow: rgba(14, 48, 30, 0.32);
-    --qh-plate: #fffbea;
-    --qh-plate-ink: #1c4a31;
-    --qh-plate-soft: #4c7558;
-    --qh-plate-edge: #c99a35;
-    --qh-accent: #2c7a4b;
-    margin-top: 1.3rem;
-}
-.qh--grounds .qh__crest { translate: -50% -62%; width: 3.4rem; }
-.qh--grounds .qh__grain { display: none; }
-.qh--grounds .qh__deck { display: block; margin-inline: 1.3rem; padding: 1.35rem 0.8rem 0.8rem; background: repeating-linear-gradient(90deg, transparent 0 5.8rem, rgba(8, 32, 20, 0.35) 5.8rem 6rem), linear-gradient(180deg, #17402b, #245c3f); }
-.tg-plate { display: flex; align-items: center; gap: 0.65rem; min-width: 0; }
-.tg-plate--class .qh__copy { justify-items: end; text-align: right; }
-.tg-plate .qh__value { overflow: hidden; max-width: 15rem; text-overflow: ellipsis; }
-.tg-plate__art { flex: none; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border: 0; border-radius: 50%; background: radial-gradient(circle at 36% 26%, #ffffff, var(--qh-plate) 55%, #ecd9a6); color: #e59a10; font-size: 1.35rem; box-shadow: 0 0 0 2px var(--qh-rim), 0 3px 8px var(--qh-shadow); }
 
-.tg-gates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.65rem; }
-.qh .tg-gate { --a: #ec4899; --b: #a81b5b; --e: #5e0f35; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; min-height: 4.2rem; padding: 0.4rem 0.75rem 0.5rem 0.5rem; border: 0; border-radius: 1rem; background: linear-gradient(180deg, color-mix(in srgb, var(--a) 72%, #fff), var(--a) 30%, var(--b)); color: #fff; text-align: left; box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.55), inset 0 -8px 12px -6px var(--e), 0 2px 3px rgba(4, 24, 14, 0.35), 0 12px 16px -8px rgba(4, 24, 14, 0.75); animation: tg-gate-in 460ms var(--gcq-ease-out) calc(240ms + var(--i) * 70ms) backwards; transition: transform var(--gcq-dur-med) var(--gcq-ease-out), box-shadow var(--gcq-dur-med) var(--gcq-ease-out); }
+.qh--grounds .qh__deck { width: min(100vw - 3rem, 70rem); }
+.tg-gates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.65rem; width: 100%; }
+/* the header's brooch hangs into the middle: two gates on either side of it */
+@media (min-width: 1024px) { .tg-gates { grid-template-columns: repeat(2, minmax(0, 1fr)) 1.7rem repeat(2, minmax(0, 1fr)); } .tg-gate:nth-child(3) { grid-column: 4; } }
+.qh .tg-gate { --a: #ec4899; --b: #a81b5b; --e: #5e0f35; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; min-height: 4.2rem; padding: 0.4rem 0.75rem 0.5rem 0.5rem; border: 0; border-radius: 1rem; background: linear-gradient(180deg, color-mix(in srgb, var(--a) 72%, #fff), var(--a) 30%, var(--b)); color: #fff; text-align: left; box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.55), inset 0 -7px 12px -7px var(--e), 0 0 0 1.5px #f1cf82, 0 7px 15px -6px rgb(var(--qh-deep) / 0.6); animation: tg-gate-in 460ms var(--gcq-ease-out) calc(240ms + var(--i) * 70ms) backwards; transition: transform var(--gcq-dur-med) var(--gcq-ease-out), box-shadow var(--gcq-dur-med) var(--gcq-ease-out); }
 .qh .tg-gate--hoard { --a: #d9701a; --b: #a3420a; --e: #5f2204; }
 .qh .tg-gate--map { --a: #5b69dc; --b: #353f9f; --e: #1c2264; }
 .qh .tg-gate--council { --a: #11896d; --b: #0a5f4d; --e: #053a2f; }
 .qh .tg-gate--story { --a: #d93c7d; --b: #a01f58; }
 .tg-gate::after { content: ''; position: absolute; inset: 0; border: 2px solid #ffe9a6; border-radius: inherit; opacity: 0; transition: opacity var(--gcq-dur-med) ease; pointer-events: none; }
-.tg-gate.is-active { transform: translateY(3px); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.4), inset 0 -8px 12px -6px var(--e), 0 0 0 4px rgba(255, 233, 166, 0.22), 0 3px 6px rgba(4, 24, 14, 0.5); }
+.tg-gate.is-active { transform: translateY(3px); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.4), inset 0 -7px 12px -7px var(--e), 0 0 0 4px rgba(255, 224, 130, 0.45), 0 4px 9px -3px rgb(var(--qh-deep) / 0.5); }
 .tg-gate.is-active::after { opacity: 1; }
 .tg-gate__emblem { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: radial-gradient(circle at 36% 26%, #ffffff, #fff6e0 52%, #ecd2a2); box-shadow: 0 0 0 1.5px rgba(255, 236, 180, 0.9), 0 3px 6px -1px rgba(20, 8, 20, 0.5), inset 0 -4px 6px -3px rgba(120, 70, 20, 0.4); transition: transform var(--gcq-dur-slow) var(--gcq-ease-spring); }
 .tg-gate__emblem .tg-emblem { width: 2.3rem; height: 2.3rem; }
@@ -94,7 +75,7 @@
 .tg-gate__name { font-family: var(--gcq-font-title); font-size: 1.12rem; line-height: 1.12; }
 .tg-gate__skill { font-size: 0.86rem; font-weight: 600; line-height: 1.3; color: #fff3d6; }
 .tg-gate__knots { display: grid; gap: 0.28rem; }
-@media (hover: hover) { .tg-gate:not(.is-active):hover { transform: translateY(-3px); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.6), inset 0 -8px 12px -6px var(--e), 0 3px 4px rgba(4, 24, 14, 0.3), 0 18px 20px -9px rgba(4, 24, 14, 0.8); } .tg-gate:hover .tg-gate__emblem { transform: scale(1.12) rotate(6deg); } }
+@media (hover: hover) { .tg-gate:not(.is-active):hover { transform: translateY(-3px); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.6), inset 0 -7px 12px -7px var(--e), 0 0 0 1.5px #f1cf82, 0 13px 20px -9px rgb(var(--qh-deep) / 0.65); } .tg-gate:hover .tg-gate__emblem { transform: scale(1.12) rotate(6deg); } }
 .tg-gate:active { transform: translateY(4px); }
 
 /* The knots on the thread to the next star */
@@ -321,14 +302,6 @@ html.tg-board-open *:has(.is-board) { animation: none !important; transform: non
     .tg-gate__emblem .tg-emblem { width: 2rem; height: 2rem; }
 }
 @media (max-width: 1023px) {
-    .qh--grounds .qh__deck { margin: 0; padding: 0; background: none; }
-    .qh--grounds .qh__title { grid-area: 1 / 1 / auto / -1; }
-    .qh--grounds .qh__who, .qh--grounds .qh__when { display: flex; grid-area: 2 / 1 / auto / -1; padding: 0; }
-    .qh--grounds .qh__when { justify-self: start; }
-    .qh--grounds .qh__who { justify-self: end; }
-    .qh--grounds .qh__crest { display: none; }
-    .qh--grounds .tg-plate__art { width: 2.2rem; height: 2.2rem; font-size: 1.05rem; }
-    .qh--grounds .tg-plate .qh__value { max-width: 9rem; }
     .tg-gates { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 0.5rem; }
     .tg-below { grid-template-columns: minmax(0, 1fr); }
 }

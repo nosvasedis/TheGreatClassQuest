@@ -1,9 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HOURGLASS_FRAMES, POSE_SCALES, getQuestCursorAssets, getQuestCursorFrameSet, questCursorFrames,
-    resolveQuestCursor } from '../ui/questCursorCore.mjs';
+import { gzipSync } from 'node:zlib';
+import { ALL_FRAMES, ANIMATED_STATES, CARRIED, FIRST_FRAMES, FORMS, LOOPS, ROADS, SIZES, cursorCss, cursorPath,
+    loopFrameAt, pathLength, resolveQuestCursor, restFrame, sizeFor } from '../ui/questCursorCore.mjs';
 
-const svgOf = url => decodeURIComponent(url.slice(url.indexOf(',') + 1));
+const art = Object.fromEntries(await Promise.all(SIZES.map(async size => [size, {
+    first: (await import(`../ui/questCursorArt/first${size}.js`)).default,
+    more: (await import(`../ui/questCursorArt/more${size}.js`)).default,
+}])));
 
 test('cursor policy follows semantic controls and editable or selectable text', () => {
     assert.equal(resolveQuestCursor(), 'default');
@@ -30,58 +34,89 @@ test('OS resize, precision, invisible and application-supplied cursors survive',
     assert.equal(resolveQuestCursor({ native: true, interactive: true }), 'native');
 });
 
-test('every native frame can be read again without changing its meaning', () => {
-    for (const [mode, { rest, frames }] of Object.entries(getQuestCursorFrameSet())) {
-        for (const asset of [rest, ...Object.values(frames)]) {
-            assert.equal(resolveQuestCursor({ cursor: asset.css }), mode);
-            assert.match(asset.css, /url\("data:image\/svg\+xml,/);
-            assert.doesNotMatch(asset.url, /["#<>]/, 'data URI stays valid inside url("…")');
-            const svg = svgOf(asset.url);
-            assert.match(svg, /width='32' height='32'/);
-            assert.match(svg, /id='gcq-quest-cursor'/);
-            assert.match(asset.css, /\) \d+ \d+, [a-z-]+$/);
-        }
-    }
-    assert.deepEqual(Object.keys(getQuestCursorAssets()), Object.keys(getQuestCursorFrameSet()));
+test('special forms appear only where the plain one would, and only in fields and beloved places', () => {
+    assert.equal(resolveQuestCursor({ cursor: 'text', field: true }), 'quill');
+    assert.equal(resolveQuestCursor({ text: true, field: true }), 'quill');
+    assert.equal(resolveQuestCursor({ cursor: 'text' }), 'text');
+    assert.equal(resolveQuestCursor({ cursor: 'pointer', interactive: true, gift: 'star' }), 'star');
+    assert.equal(resolveQuestCursor({ cursor: 'pointer', interactive: true, gift: 'coin' }), 'coin');
+    assert.equal(resolveQuestCursor({ interactive: true, gift: 'star', disabled: true }), 'blocked');
+    assert.equal(resolveQuestCursor({ interactive: true, gift: 'coin', busy: true }), 'progress');
+    assert.equal(resolveQuestCursor({ interactive: true, gift: 'anything' }), 'pointer');
 });
 
-test('poses scale around the hotspot so the aiming point never moves', () => {
-    for (const [mode, { rest, frames }] of Object.entries(getQuestCursorFrameSet())) {
-        for (const [pose, asset] of Object.entries(frames)) {
-            assert.equal(asset.x, rest.x);
-            assert.equal(asset.y, rest.y);
-            if (!POSE_SCALES[pose]) continue;
-            assert.match(svgOf(asset.url), new RegExp(`translate\\(${rest.x} ${rest.y}\\) scale\\(${POSE_SCALES[pose]}\\) translate\\(${-rest.x} ${-rest.y}\\)`), mode);
+test('every picture is on file in every size, as a real WebP cursor with an aiming point inside it', () => {
+    for (const size of SIZES) {
+        const { first, more } = art[size];
+        assert.deepEqual(Object.keys(first), FIRST_FRAMES);
+        assert.deepEqual(new Set([...Object.keys(first), ...Object.keys(more)]), new Set(ALL_FRAMES));
+        for (const [name, [x, y, data]] of Object.entries({ ...first, ...more })) {
+            const bytes = Buffer.from(data, 'base64');
+            assert.equal(bytes.toString('latin1', 0, 4) + bytes.toString('latin1', 8, 12), 'RIFFWEBP', name);
+            // Lossless WebP: 14 bits of width - 1, then 14 bits of height - 1.
+            const at = bytes.indexOf('VP8L') + 9, bits = bytes.readUInt32LE(at);
+            assert.deepEqual([(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1], [size, size], name);
+            assert.ok(Number.isInteger(x) && Number.isInteger(y) && x >= 0 && x < 32 && y >= 0 && y < 32, name);
         }
     }
 });
 
-test('the hourglass loops seamlessly: sand drains, then the glass turns over', () => {
-    const frames = questCursorFrames('wait');
-    assert.equal(frames.length, HOURGLASS_FRAMES.length);
-    assert.deepEqual(questCursorFrames('progress'), frames);
-    const sand = HOURGLASS_FRAMES.map(frame => frame.sand);
-    assert.equal(sand[0], 0);
-    assert.ok(sand.every((value, i) => i === 0 || value >= sand[i - 1]), 'sand only ever drains');
-    const angles = HOURGLASS_FRAMES.map(frame => frame.angle);
-    assert.ok(angles.every((value, i) => i === 0 || value >= angles[i - 1]), 'the glass turns one way');
-    assert.ok(angles.at(-1) < 180 && angles.at(-1) > 135, 'the last turn frame leads straight back to the start');
-    // No abrupt jumps: the turn is spread across several frames.
-    assert.ok(angles.every((value, i) => i === 0 || value - angles[i - 1] <= 50));
-    const cycle = HOURGLASS_FRAMES.reduce((sum, frame) => sum + frame.duration, 0);
-    assert.ok(cycle >= 1500 && cycle <= 2600, `calm cycle (${cycle}ms)`);
-});
-
-test('high-DPI native artwork increases resolution while preserving logical size and hotspots', () => {
-    for (const ratio of [1.25, 2, 3]) {
-        for (const [mode, { rest, frames }] of Object.entries(getQuestCursorFrameSet(ratio))) {
-            for (const asset of [rest, ...Object.values(frames)]) {
-                const nativeSvg = svgOf(asset.nativeUrl);
-                assert.match(nativeSvg, new RegExp(`width='${32 * ratio}' height='${32 * ratio}'`));
-                assert.match(nativeSvg, /viewBox='0 0 32 32'/);
-                assert.match(asset.css, new RegExp(`\\) ${ratio}x\\) ${asset.x} ${asset.y},`));
-                assert.equal(resolveQuestCursor({ cursor: asset.css }), mode);
-            }
+test('the aiming point is the same in a form, its press, its gleam and its busy loop', () => {
+    const all = { ...art[32].first, ...art[32].more };
+    for (const [state, [x, y]] of Object.entries(FORMS)) {
+        for (const name of ALL_FRAMES.filter(frame => frame === state || new RegExp(`^${state}[.+!*]`).test(frame))) {
+            assert.deepEqual(all[name].slice(0, 2), [x, y], name);
         }
     }
+});
+
+test('any form can become any other, quickly, and only through pictures that exist', () => {
+    const names = Object.keys(FORMS);
+    for (const from of names) for (const to of names) {
+        const path = cursorPath(from, to);
+        assert.ok(path.every(frame => ALL_FRAMES.includes(frame)), `${from} to ${to}: ${path}`);
+        assert.equal(new Set(path).size, path.length);
+        if (from === to) { assert.deepEqual(path, []); continue; }
+        if (CARRIED[from] !== to) assert.ok(path.length, `${from} to ${to}`);
+        assert.ok(pathLength(path) <= 180, `${from} to ${to} takes ${pathLength(path)}ms`);
+        assert.ok(cursorPath(from, to, true).length <= 1, 'the brief way for slow machines');
+    }
+    for (const road of ROADS) {
+        const [from, to] = road.split('>');
+        assert.deepEqual(cursorPath(from, to), cursorPath(to, from).reverse(), 'the way home is the same road');
+    }
+    assert.deepEqual(cursorPath('native', 'pointer'), []);
+});
+
+test('the hourglass loops: sand only runs down, then the glass turns over', () => {
+    assert.deepEqual(new Set(Object.keys(LOOPS)), ANIMATED_STATES);
+    for (const [state, steps] of Object.entries(LOOPS)) {
+        const sand = steps.map(step => step.sand), angles = steps.map(step => step.angle);
+        assert.equal(sand[0], 0);
+        assert.ok(sand.every((value, i) => i === 0 || value >= sand[i - 1]));
+        assert.ok(angles.every((value, i) => i === 0 || (value >= angles[i - 1] && value - angles[i - 1] <= 60)));
+        assert.ok(angles.at(-1) < 180 && angles.at(-1) > 135, 'the last turn leads straight back to the start');
+        const cycle = steps.reduce((sum, step) => sum + step.duration, 0);
+        assert.ok(cycle >= 1500 && cycle <= 2600, `calm cycle (${cycle}ms)`);
+        assert.equal(loopFrameAt(state, 0).frame, restFrame(state));
+        assert.equal(loopFrameAt(state, cycle).frame, restFrame(state));
+        assert.equal(loopFrameAt(state, cycle - 1).frame, `${state}.${steps.length - 1}`);
+    }
+});
+
+test('each screen gets one sharp size, always 32 CSS pixels wide', () => {
+    assert.deepEqual([undefined, 1, 1.1, 1.25, 1.5, 1.75, 2, 3].map(sizeFor), [32, 32, 40, 40, 48, 64, 64, 64]);
+    assert.match(cursorCss([4, 3, 'AAAA'], 32, 'default'), /^url\("data:image\/webp;base64,AAAA#gcq-quest-cursor"\) 4 3, default$/);
+    assert.match(cursorCss([4, 3, 'AAAA'], 48, 'default'), /^image-set\(url\([^)]+\) 1\.5x\) 4 3, default$/);
+    for (const [state, [x, y, keyword]] of Object.entries(FORMS)) {
+        if (['star', 'coin', 'quill'].includes(state)) continue;
+        assert.equal(resolveQuestCursor({ cursor: cursorCss([x, y, 'AAAA'], 40, keyword) }), state, 'our own picture never changes its meaning');
+    }
+});
+
+test('the first pictures stay a small part of the first load', () => {
+    const size = part => gzipSync(JSON.stringify(part)).length / 1024;
+    assert.ok(size(art[32].first) < 25, `${size(art[32].first)} KiB`);
+    assert.ok(size(art[64].first) < 60, `${size(art[64].first)} KiB`);
+    assert.ok(size(art[32].more) < 115, `${size(art[32].more)} KiB`);
 });

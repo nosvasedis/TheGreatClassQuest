@@ -18,6 +18,12 @@
     unicode-range: U+5F;
 }
 
+/* Fredoka has no Greek. These letters were drawn to match it (tools/greek-font/build.py). */
+@font-face { font-family: 'GCQ Round Greek'; font-weight: 400; font-display: swap; src: url('../assets/fonts/gcq-round-greek-400.woff2') format('woff2'); unicode-range: U+370-3FF; }
+@font-face { font-family: 'GCQ Round Greek'; font-weight: 500; font-display: swap; src: url('../assets/fonts/gcq-round-greek-500.woff2') format('woff2'); unicode-range: U+370-3FF; }
+@font-face { font-family: 'GCQ Round Greek'; font-weight: 600; font-display: swap; src: url('../assets/fonts/gcq-round-greek-600.woff2') format('woff2'); unicode-range: U+370-3FF; }
+@font-face { font-family: 'GCQ Round Greek'; font-weight: 700; font-display: swap; src: url('../assets/fonts/gcq-round-greek-700.woff2') format('woff2'); unicode-range: U+370-3FF; }
+
 :root {
     /* Fonts (loaded in index.html from Google Fonts) */
     --gcq-font-title: 'GCQ Line', 'Fredoka One', 'Fredoka', sans-serif;
@@ -27,6 +33,8 @@
     --gcq-font-rune: 'GCQ Line', 'Cinzel', serif;
     --gcq-font-hand: 'GCQ Line', 'Caveat', cursive;
     --gcq-font-book: 'GCQ Line', Georgia, 'Times New Roman', serif;
+    /* Fredoka with Greek letters of its own shape: for screens that families read in Greek. */
+    --gcq-font-round: 'GCQ Line', 'Fredoka', 'GCQ Round Greek', 'Open Sans', sans-serif;
 
     /* Motion */
     --gcq-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -65,29 +73,60 @@
        dark/night skies override these to moonlit navy in styles/header_flourish.css & chrome.css. */
     --gcq-hdr-ink: #273244;
     --gcq-hdr-ink-soft: #526071;
-    --gcq-hdr-pill-bg: linear-gradient(180deg, rgba(255, 253, 247, 0.93) 0%, rgba(246, 238, 220, 0.87) 100%);
+    /* Single colours only: they are registered in styles/nightfall.css, which melts them into the
+       night set; the pill's gradient and shadows are built from them below. */
+    --gcq-hdr-pill-1: rgba(255, 253, 247, 0.93);
+    --gcq-hdr-pill-2: rgba(246, 238, 220, 0.87);
     --gcq-hdr-pill-border: rgba(196, 152, 68, 0.56);
-    --gcq-hdr-pill-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.95),
-        inset 0 -2px 6px rgba(168, 124, 48, 0.14),
-        0 6px 18px -6px rgba(24, 36, 52, 0.28);
-    --gcq-hdr-chip-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(249, 243, 228, 0.72) 100%);
+    --gcq-hdr-pill-glint: rgba(255, 255, 255, 0.95);
+    --gcq-hdr-pill-foot: rgba(168, 124, 48, 0.14);
+    --gcq-hdr-pill-fall: rgba(24, 36, 52, 0.28);
+    --gcq-hdr-pill-sheen: rgba(255, 255, 255, 0.34);
+    --gcq-hdr-chip-1: rgba(255, 255, 255, 0.88);
+    --gcq-hdr-chip-2: rgba(249, 243, 228, 0.72);
     --gcq-hdr-chip-border: rgba(188, 146, 68, 0.34);
     --gcq-hdr-chip-hover: rgba(255, 253, 245, 0.98);
+    --gcq-hdr-chip-glint: rgba(255, 255, 255, 0.78);
+    --gcq-hdr-chip-fall: rgba(24, 34, 48, 0.1);
+    --gcq-hdr-eyebrow: #9c6415;
+    --gcq-hdr-wet-ink: #b97515;
+    /* The buttons' icons at rest: engraved bronze by day, silver by night. */
+    --gcq-ico-grey: 0;
+    --gcq-ico-sepia: 0.4;
+    --gcq-ico-sat: 0.4;
+    --gcq-ico-light: 0.9;
+    --gcq-ico-contrast: 1.2;
+    --gcq-ico-alpha: 0.95;
     --gcq-hdr-shadow-tone: color-mix(in srgb, var(--wx-sky-3, #5b8fd9) 38%, #1d2c3f);
     /* Letters that float on the sky (app name, date, clock): a warm ivory face lifted by
-       soft sky-harmonized light and shadow (no harsh purple ink outline). */
+       soft sky-harmonized light and shadow (no harsh purple ink outline). The edge itself,
+       --gcq-sky-edge, is built below. */
     --gcq-sky-face: linear-gradient(180deg, #ffffff 34%, #fff2cc 92%);
-    --gcq-sky-edge:
-        0 1px 0 color-mix(in srgb, var(--gcq-hdr-shadow-tone) 46%, transparent),
-        0 2px 6px color-mix(in srgb, var(--gcq-hdr-shadow-tone) 38%, transparent),
-        0 6px 16px color-mix(in srgb, var(--gcq-hdr-shadow-tone) 24%, transparent);
 
     /* Feedback tones (toasts, empty states, inline notices) */
     --gcq-tone-success: #16a34a;
     --gcq-tone-info: #0284c7;
     --gcq-tone-warn: #d97706;
     --gcq-tone-error: #dc2626;
+}
+
+/* Built from the colours above, and built again on each header, because only there do those colours
+   hold the in-between of day and night while the sky melts. */
+:root,
+.gcq-sky-header,
+.m-header,
+.hv {
+    --gcq-hdr-pill-bg: linear-gradient(180deg, var(--gcq-hdr-pill-1) 0%, var(--gcq-hdr-pill-2) 100%);
+    --gcq-hdr-pill-shadow:
+        inset 0 1px 0 var(--gcq-hdr-pill-glint),
+        inset 0 -2px 7px var(--gcq-hdr-pill-foot),
+        0 6px 18px -6px var(--gcq-hdr-pill-fall);
+    --gcq-hdr-chip-bg: linear-gradient(180deg, var(--gcq-hdr-chip-1) 0%, var(--gcq-hdr-chip-2) 100%);
+    --gcq-hdr-chip-shadow: inset 0 1px 0 var(--gcq-hdr-chip-glint), 0 1px 4px var(--gcq-hdr-chip-fall);
+    --gcq-sky-edge:
+        0 1px 0 color-mix(in srgb, var(--gcq-hdr-shadow-tone) 46%, transparent),
+        0 2px 6px color-mix(in srgb, var(--gcq-hdr-shadow-tone) 38%, transparent),
+        0 6px 16px color-mix(in srgb, var(--gcq-hdr-shadow-tone) 24%, transparent);
 }
 
 /*
@@ -128,8 +167,6 @@
         --ss-kicker: 'Fredoka', 'Fredoka One', 'Open Sans', sans-serif !important;
         --th-kicker: 'Fredoka', 'Fredoka One', 'Open Sans', sans-serif !important;
     }
-    /* Family Portal sets its body face on its own shell */
-    #parent-screen.fp-shell { font-family: var(--gcq-font-body); }
 }
 
 /* Custom storybook class logo SVGs (ui/classLogoRender.js + ui/classIcons/) */

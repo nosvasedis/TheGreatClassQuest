@@ -456,7 +456,7 @@ async function loadCertificateOaths() {
 
 async function loadCertificateProdigyWins(student) {
     try {
-        const { getProdigyCountsForClass } = await import('./rankings.js');
+        const { getProdigyCountsForClass } = await import('../../features/prodigyYear.js');
         const result = await withTimeout(getProdigyCountsForClass(student.classId), 6000, null);
         return Number(result?.winCounts?.get(student.id)) || 0;
     } catch (_) {
@@ -521,13 +521,13 @@ async function buildCurrentCertificateModel(student, studentClass, period) {
     });
 }
 
-/** The hero's own hatched companion as a still drawing. */
+/** The hero's own hatched companion as a finished picture, so it prints and saves with the page. */
 async function drawFamiliar(student) {
     const familiar = (state.get('allStudentScores') || []).find((sc) => sc.id === student.id)?.familiar;
     if (!familiar?.typeId || familiar.state === 'egg') return '';
     try {
-        const { familiarArtSvg } = await import('../../features/familiars.js');
-        return familiarArtSvg(familiar, student.id);
+        const [{ getFamiliarGenome }, { familiarPictureData }] = await Promise.all([import('../../features/familiars.js'), import('../../features/familiarArt/element.js')]);
+        return `<img alt="" src="${await familiarPictureData(getFamiliarGenome(familiar, student.id), familiar.level || 1)}">`;
     } catch (_) {
         return '';
     }

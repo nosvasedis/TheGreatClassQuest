@@ -224,7 +224,7 @@ Weather is not a toy. It ties the classroom to the real morning outside.
 
 ## Sounds and small treats
 
-With a mouse, a storybook sky-blue and gold **Quest cursor** replaces your normal pointer. It changes shape over buttons, links, text and draggable things, shows a small turning hourglass while something is busy, and gives a brief sparkle when you click an action. It switches itself off on touch screens and in high-contrast mode, and its animations stop if the device asks for reduced motion. To turn it off, go to **Teacher Settings → My profile → Quest cursor**; it takes effect at once, for this browser only, with no Save needed.
+With a mouse, the **Quest cursor** replaces your normal pointer: a piece of violet glass with a gold edge that carries a small gold star. It melts from an arrow into a hand over buttons, a feather pen where you can write, a slim beam over other text, an open hand over things you can drag, and a turning hourglass while something is busy. Over the star buttons in Award Stars the hand holds up a star, and over a price in the Mystic Market a coin. A click leaves a brief ring of light. It switches itself off on touch screens and in high-contrast mode, and its animations stop if the device asks for reduced motion. To turn it off, go to **Teacher Settings → My profile → Quest cursor**; it takes effect at once, for this browser only, with no Save needed.
 
 **Before anything that cannot be undone**, the Quest asks first in a small card with a wax seal: rose-red with a ⚠️ for **Delete**, **Purge** or **Reset**, gold with a ⭐ for a story **Milestone**, and blue for everything else. **Cancel** always leaves things as they were.
 

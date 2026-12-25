@@ -22,28 +22,9 @@
 }
 #calendar-tab .qa-wall { font-family: var(--gcq-font-display); }
 #calendar-tab { overflow-x: clip; } /* a sheet turning towards you is wider than the wall */
-@media (min-width: 768px) { #calendar-tab { margin-inline: -1.4rem; padding-inline: 1.4rem; } }
+@media (min-width: 768px) { #calendar-tab { margin-inline: -1.5rem; padding-inline: 1.5rem; } }
 .qa-room { width: min(100%, 84rem); margin: 0 auto; }
 
-.qh--almanac {
-    --qh-ink: #fffbe8;
-    --qh-soft: #c9d4ff;
-    --qh-face-a: #3b51c4;
-    --qh-face-b: #1b2668;
-    --qh-rim: #f0b94a;
-    --qh-edge: rgba(16, 18, 58, 0.6);
-    --qh-shadow: rgba(27, 38, 104, 0.32);
-    --qh-plate: #ffe27a;
-    --qh-plate-ink: #4a2205;
-    --qh-plate-soft: #8a5526;
-    --qh-plate-edge: #c78a2c;
-    --qh-accent: #c8283e;
-    z-index: 3;
-    margin-top: 1.5rem;
-}
-.qh--almanac .qh__grain { display: none; }
-.qh--almanac.qh .qh__crest { width: 3.7rem; translate: -50% -58%; }
-.app-tab .qh--almanac h2.qh__name { padding-top: 0.3rem; font-size: clamp(1.8rem, 3.6cqw, 2.5rem); }
 .qa-turn { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
 .qa-turn__name { min-width: 10.4rem; text-align: center; }
 .qa-turn__btn { flex: none; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border: 1.5px solid #b9781a; border-radius: 50%; background: radial-gradient(90% 60% at 50% 0, rgba(255, 255, 255, 0.75), transparent 70%), linear-gradient(180deg, #ffeb9e 0%, #fbcb52 48%, #e59a26 100%); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.8), inset 0 -3px 5px rgba(150, 82, 8, 0.35), 0 3px 6px -1px rgba(10, 12, 48, 0.5); color: #4a2205; font-size: 1rem; transition: transform 0.15s ease; }
@@ -296,7 +277,6 @@
     .qc-day { max-height: 11.4rem; }
     .qc-page { padding-top: 1.15rem; }
     .qc-specials { margin-bottom: 0.45rem; }
-    .qh--almanac .qh__crest { width: 3.3rem; }
 }
 /* a narrow tile gives the class name the room of its clock time (it is in the tooltip and the planner) */
 @media (max-width: 1500px) { .qc-lesson--test .qc-lesson__time { display: none; } .qc-lesson__time { font-size: 0.78rem; } }

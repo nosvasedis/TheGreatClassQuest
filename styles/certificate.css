@@ -79,7 +79,7 @@
 .gcq-cert__banner-in span { display: block; margin-top: 3px; font-size: 12.5px; font-weight: 500; line-height: 1.2; }
 
 .gcq-cert__familiar { position: absolute; top: 104px; left: 655px; width: 118px; height: 118px; }
-.gcq-cert__familiar svg { display: block; width: 100%; height: 100%; }
+.gcq-cert__familiar img { display: block; width: 100%; height: 100%; }
 
 .gcq-cert__period { position: absolute; top: 243px; left: 382px; width: 301px; height: 32px; border: 2px solid #e9b949; border-radius: 16px; color: #fff; background: linear-gradient(180deg, var(--cert-primary), var(--cert-ink)); font-size: 17px; font-weight: 600; line-height: 27px; white-space: nowrap; }
 

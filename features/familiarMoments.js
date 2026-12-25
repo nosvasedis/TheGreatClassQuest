@@ -2,9 +2,10 @@
 //
 //   showFamiliarNotice()     one of Lumi's ribbons (ui/herald.js) in the familiar's own colours when it is
 //                            ready to hatch or evolve, with its art and a "Watch it" button.
-//   playFamiliarEvolution()  the Evolution Moment: the old form glows and shakes, its light flickers
-//                            between the old and the new shape faster and faster, a flash, and the new
-//                            form bursts out with a ribbon naming it. Hatches crack the egg open instead.
+//   playFamiliarEvolution()  the Evolution Moment, at home: evening falls over the familiar's own place, the
+//                            old form trembles in a gathering light, its shape flickers between the old
+//                            and the new faster and faster, a flash, and the new form stands there while
+//                            the home gets its new landmark. An egg loses its lid and somebody looks out.
 //   bindFamiliarTips()       the familiar's own hover card (name, form, how far to the next one)
 //                            instead of the browser's title box.
 // Everything that moves is a transform or opacity; low-power machines get fewer particles and
@@ -13,7 +14,8 @@
 import { quietly } from '../utils/runtimeMetrics.js';
 import { escapeHtml as esc } from '../utils/html.mjs';
 import * as state from '../state.js';
-import { ensureAudioReady, playFamiliarEvolutionSfx } from '../audio.js';
+import { ensureAudioReady, playFamiliarSound, prepareFamiliarSounds } from '../audio.js';
+import { MOMENT, callSound, momentSounds } from '../utils/familiarSound/cues.mjs';
 import { notify } from '../ui/herald.js';
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
 import {
@@ -27,6 +29,8 @@ import {
     openFamiliarStatsOverlay,
     playFamiliarCall
 } from './familiars.js';
+import { habitatPlaces } from './familiarHabitat.mjs';
+import { FAMILIAR_ICONS as ICON } from './familiarArt/icons.mjs';
 import { FAMILIAR_TRICKS, FAMILIAR_TRICK_LEVEL } from './familiarForge.mjs';
 
 let stylesRequested = false;
@@ -51,6 +55,9 @@ function reducedMotion() {
 
 const NOTICE_MS = 16000;
 
+/** "a Snow Fox", "an Ancient Treant" */
+const aOr = (name) => `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
+
 /**
  * Tell the class a familiar is ready for its moment.
  * @param {string} studentId
@@ -72,7 +79,7 @@ export function showFamiliarNotice(studentId, familiar) {
     const kicker = hatch ? 'An egg is cracking!' : level === FAMILIAR_MAX_LEVEL ? 'A Mythic evolution!' : 'Evolution time!';
     const line = hatch
         ? `${firstName}'s ${typeDef.name} egg is ready to hatch.`
-        : `${firstName}'s ${name} is ready to become a ${familiarStageName(familiar.typeId, level)}.`;
+        : `${firstName}'s ${name} is ready to become ${aOr(familiarStageName(familiar.typeId, level))}.`;
 
     const shown = notify({
         key: `familiar-${studentId}`,
@@ -84,7 +91,7 @@ export function showFamiliarNotice(studentId, familiar) {
         message: esc(line),
         duration: NOTICE_MS,
         actions: [
-            { label: 'Watch it', icon: 'fa-wand-magic-sparkles', onClick: () => { playFamiliarEvolution(studentId); } },
+            { label: 'Watch it', onClick: () => { playFamiliarEvolution(studentId); } },
             { label: 'Later', className: 'herald__action--ghost', onClick: () => {} }
         ]
     });
@@ -93,8 +100,13 @@ export function showFamiliarNotice(studentId, familiar) {
     shown.element.style.setProperty('--fam-accent', typeDef.eggAccent);
 
     ensureAudioReady().then(() => {
-        playFamiliarEvolutionSfx('notice');
-        setTimeout(() => playFamiliarCall({ ...familiar, level: Math.max(1, seen) }, studentId), 380);
+        playFamiliarSound(`notice_${familiar.typeId}`, { late: 1200 });
+        setTimeout(() => {
+            if (hatch) playFamiliarSound('egg_peep', { late: 900 });
+            else playFamiliarCall({ ...familiar, level: seen }, studentId, 'curious');
+        }, 620);
+        // Somebody may press "Watch it" any moment now.
+        prepareFamiliarSounds([...momentSounds(familiar.typeId, seen, level), callSound(familiar.typeId, level, 'grand')]);
     }).catch(quietly('features/familiarMoments.js'));
 }
 
@@ -115,7 +127,7 @@ function unlockLine(familiar, level, displayName) {
     if (level === FAMILIAR_TRICK_LEVEL && trick) return `New trick: <b>${esc(trick.name)}</b>. Once a month in the Quiz of the Week, ${esc(displayName)} ${esc(trick.verb)}.`;
     if (level === FAMILIAR_MAX_LEVEL) return `Mythic form! ${trick ? `${esc(trick.name)} now works <b>twice a month</b>, and ` : ''}every 150 stars together adds a Starbond mark.`;
     if (level === 1) return 'Give your new friend a true name in its Den.';
-    if (level === 4) return 'It now wears its regalia. One more form to go!';
+    if (level === 4) return 'One more form to go!';
     return 'Keep earning stars together to grow even stronger.';
 }
 
@@ -138,6 +150,8 @@ export function playFamiliarEvolution(studentId, { then = null } = {}) {
     const pending = getPendingFamiliarMoment(familiar) || { from: Math.max(0, (Number(familiar.level) || 1) - 1), to: Number(familiar.level) || 1 };
     const { from, to } = pending;
     const hatch = from === 0;
+    const [buildUp, fanfare] = momentSounds(familiar.typeId, from, to);
+    prepareFamiliarSounds([buildUp, fanfare, callSound(familiar.typeId, to, 'grand')]);
     const info = describeFamiliarForTip(studentId);
     const displayName = info?.name || typeDef.name;
     const firstName = info?.firstName || '';
@@ -149,8 +163,11 @@ export function playFamiliarEvolution(studentId, { then = null } = {}) {
         ? familiarArtSvg(familiar, studentId, { egg: true, progress: 100, mode: 'full' })
         : familiarArtSvg(familiar, studentId, { level: from, mode: 'full', starbond: 0 });
     const newArt = familiarArtSvg(familiar, studentId, { level: to, mode: 'full' });
-    const pips = Array.from({ length: FAMILIAR_MAX_LEVEL }, (_, i) =>
-        `<span class="fem__pip${i < to ? ' is-lit' : ''}${i === to - 1 ? ' is-new' : ''}" aria-hidden="true"></span>`).join('');
+    const places = habitatPlaces(familiar.typeId);
+    // White shapes of the two forms for the flicker (flat pictures: they cost nothing to fade).
+    const shape = (level) => (level
+        ? familiarArtSvg(familiar, studentId, { level, mode: 'chip', starbond: 0 })
+        : familiarArtSvg(familiar, studentId, { egg: true, progress: 100, mode: 'chip' }));
 
     const layer = document.createElement('div');
     layer.className = `fem${hatch ? ' fem--hatch' : ''}${to === FAMILIAR_MAX_LEVEL ? ' fem--mythic' : ''}${lite ? ' fem--lite' : ''}${reduced ? ' fem--reduced' : ''}`;
@@ -162,47 +179,66 @@ export function playFamiliarEvolution(studentId, { then = null } = {}) {
     layer.setAttribute('aria-modal', 'true');
     layer.setAttribute('aria-label', hatch ? `${firstName}'s familiar is hatching` : `${displayName} is evolving`);
     layer.innerHTML = `
-        <div class="fem__sky" aria-hidden="true"></div>
+        <div class="fem__place" aria-hidden="true"><img class="fem__view" alt=""><img class="fem__view fem__view--new" alt=""></div>
+        <div class="fem__dusk" aria-hidden="true"></div>
         <div class="fem__rays" aria-hidden="true"></div>
-        <div class="fem__gather" aria-hidden="true">${particles(lite ? 10 : 22, 'fem__mote')}</div>
-        <header class="fem__title">
-            <span class="fem__kicker">${hatch ? 'Crack... crack...' : 'What is happening?'}</span>
-            <h2 class="fem__headline">${esc(hatch ? `${firstName}'s egg is hatching!` : `${displayName} is evolving!`)}</h2>
-        </header>
         <div class="fem__stage" aria-hidden="true">
-            <div class="fem__ring"></div>
-            <div class="fem__ring fem__ring--outer"></div>
-            <div class="fem__form fem__form--old">${oldArt}</div>
+            <div class="fem__glow"></div>
+            <div class="fem__gather">${particles(lite ? 10 : 22, 'fem__mote')}</div>
             <div class="fem__form fem__form--new">${newArt}</div>
+            <div class="fem__form fem__form--old">${oldArt}</div>
+            <div class="fem__form fem__shape fem__shape--old">${shape(from)}</div>
+            <div class="fem__form fem__shape fem__shape--new">${shape(to)}</div>
             <div class="fem__flash"></div>
-            <div class="fem__burst">${particles(lite ? 10 : 24, 'fem__spark', 1.2)}</div>
-            ${hatch ? `<div class="fem__shards">${Array.from({ length: 8 }, (_, i) => `<i class="fem__shard" style="--i:${i};--dx:${Math.round(Math.cos(i * 0.785) * 160)}px;--dy:${Math.round(Math.sin(i * 0.785) * 120 - 60)}px;--rot:${i * 61}deg"></i>`).join('')}</div>` : ''}
+            <div class="fem__burst">${particles(lite ? 10 : 26, 'fem__spark', 1.7)}</div>
         </div>
-        <div class="fem__reveal">
-            <div class="fem__ribbon"><span>${esc(hatch ? `Meet the ${newStage}!` : `${displayName} became a ${newStage}!`)}</span></div>
-            <div class="fem__pips" aria-label="Form ${to} of ${FAMILIAR_MAX_LEVEL}">${pips}</div>
-            <p class="fem__unlock">${unlockLine(familiar, to, displayName)}</p>
+        <header class="fem__title fem__title--before">
+            <span>${hatch ? 'Crack... crack...' : 'What is happening?'}</span>
+            <h2>${esc(hatch ? `${firstName}'s egg is hatching!` : `${displayName} is growing!`)}</h2>
+        </header>
+        <header class="fem__title fem__title--after">
+            <span>${to === FAMILIAR_MAX_LEVEL ? 'Mythic form' : `Form ${to} of ${FAMILIAR_MAX_LEVEL}`}</span>
+            <h2>${esc(hatch ? `Meet the ${newStage}!` : `${displayName} is ${aOr(newStage)}!`)}</h2>
+        </header>
+        <div class="fem__card">
+            <p class="fem__home">${ICON.house}<span>${hatch ? 'Its first home:' : 'New at home:'} <b>${esc(places[to] || '')}</b></span></p>
+            <p class="fem__news">${unlockLine(familiar, to, displayName)}</p>
             <div class="fem__actions">
-                <button type="button" class="fem__btn fem__btn--primary" data-act="done">${hatch ? 'Welcome!' : 'Hooray!'}</button>
-                <button type="button" class="fem__btn" data-act="den"><i class="fas fa-paw" aria-hidden="true"></i> Open the Den</button>
+                <button type="button" class="fem__btn fem__btn--main" data-act="done">${hatch ? 'Welcome!' : 'Hooray!'}</button>
+                <button type="button" class="fem__btn" data-act="den">${ICON.paw} Open the Den</button>
             </div>
         </div>
         <button type="button" class="fem__skip">Skip</button>`;
+    // Its home, as it was and as it will be.
+    import('./familiarArt/places.js').then(({ homePicture }) => {
+        [from, to].forEach((stage, i) => {
+            const view = layer.querySelectorAll('.fem__view')[i];
+            view.src = homePicture(`${familiar.typeId}-${stage}-day`);
+            view.decode().then(() => view.classList.add('is-here')).catch(quietly('features/familiarMoments.js'));
+        });
+    }).catch(quietly('features/familiarMoments.js'));
     document.body.appendChild(layer);
 
     const timers = [];
     const at = (ms, fn) => timers.push(setTimeout(fn, ms));
     activeMoment = { layer, timers, studentId, then };
     let revealed = false;
+    let hushBuildUp = () => {};
+    const oldPet = layer.querySelector('.fem__form--old familiar-art');
+    const newPet = layer.querySelector('.fem__form--new familiar-art');
+    const cheer = () => { if (newPet) { newPet.mood = 'happy'; timers.push(setTimeout(() => { newPet.mood = 'idle'; }, 1300)); } };
 
     const reveal = () => {
         if (revealed) return;
         revealed = true;
         timers.forEach(clearTimeout);
         layer.dataset.phase = 'reveal';
+        if (hatch && oldPet) oldPet.mood = 'open';
+        if (!reduced) timers.push(setTimeout(cheer, hatch ? 1500 : MOMENT.call * 1000));
         markFamiliarSeen(studentId, to);
-        playFamiliarEvolutionSfx('fanfare');
-        setTimeout(() => playFamiliarCall({ ...familiar, level: to }, studentId), 520);
+        hushBuildUp(0.4);
+        playFamiliarSound(fanfare, { late: 900, sync: true });
+        setTimeout(() => { if (activeMoment?.layer === layer) playFamiliarCall({ ...familiar, level: to }, studentId, 'grand'); }, MOMENT.call * 1000);
         setTimeout(() => layer.querySelector('[data-act="done"]')?.focus({ preventScroll: true }), 60);
     };
 
@@ -229,12 +265,15 @@ export function playFamiliarEvolution(studentId, { then = null } = {}) {
         reveal();
         return;
     }
-    ensureAudioReady().catch(() => false).finally(() => {
+    // It begins when there is something to see and to hear; a slow picture never holds it up for long.
+    const painted = Promise.race([Promise.all([oldPet?.ready, newPet?.ready]), new Promise((go) => { setTimeout(go, 3500); })]);
+    Promise.all([ensureAudioReady().catch(() => false), painted]).catch(quietly('features/familiarMoments.js')).finally(() => {
         if (activeMoment?.layer !== layer || revealed) return;
-        playFamiliarEvolutionSfx(hatch ? 'crack' : 'charge');
-        at(1700, () => { layer.dataset.phase = 'morph'; playFamiliarEvolutionSfx('morph'); });
-        at(4300, () => { layer.dataset.phase = 'flash'; playFamiliarEvolutionSfx('burst'); });
-        at(4750, reveal);
+        // One piece of music from the first tremble to the flash; the pictures follow its beats.
+        hushBuildUp = playFamiliarSound(buildUp, { late: 2500, sync: true });
+        at(MOMENT.morph * 1000, () => { layer.dataset.phase = 'morph'; });
+        at(MOMENT.flash * 1000, () => { layer.dataset.phase = 'flash'; });
+        at(MOMENT.reveal * 1000, reveal);
     });
 }
 
@@ -272,18 +311,24 @@ function tipHtml(info) {
             ? `<div class="fam-tip__bar"><i style="width:${info.percent}%"></i></div><div class="fam-tip__note">${info.progress.remaining} more ${info.progress.remaining === 1 ? 'star' : 'stars'} to hatch</div>`
             : '<div class="fam-tip__note fam-tip__note--ready">Ready to hatch!</div>';
     } else if (pending) {
-        foot = `<div class="fam-tip__note fam-tip__note--ready">${pending.from === 0 ? 'Ready to hatch!' : `Ready to become a ${esc(familiarStageName(info.typeId, pending.to))}!`} Tap to watch.</div>`;
+        foot = `<div class="fam-tip__note fam-tip__note--ready">${pending.from === 0 ? 'Ready to hatch!' : `Ready to become ${esc(aOr(familiarStageName(info.typeId, pending.to)))}!`} Tap to watch.</div>`;
     } else if (info.level >= FAMILIAR_MAX_LEVEL) {
         foot = `<div class="fam-tip__bar fam-tip__bar--gold"><i style="width:${Math.round((info.starbond.intoNext / info.starbond.step) * 100)}%"></i></div><div class="fam-tip__note">Mythic · Starbond ${info.starbond.marks}</div>`;
     } else {
         foot = `<div class="fam-tip__bar"><i style="width:${info.percent}%"></i></div><div class="fam-tip__note">${info.progress.remaining} more ${info.progress.remaining === 1 ? 'star' : 'stars'} to ${esc(info.nextName)}</div>`;
     }
     const form = info.familiar.state === 'egg' ? 'Egg' : `Form ${info.level} of ${FAMILIAR_MAX_LEVEL} · ${esc(info.stageName)}`;
+    const art = pending
+        ? familiarArtSvg(info.familiar, info.studentId, pending.from === 0 ? { egg: true, progress: 100, mode: 'chip' } : { level: pending.from, mode: 'chip' })
+        : familiarArtSvg(info.familiar, info.studentId, { mode: 'chip' });
     return `
-        <div class="fam-tip__head"><span class="fam-tip__name">${esc(info.name)}</span>${info.shiny ? '<span class="fam-tip__shiny">Shiny</span>' : ''}</div>
-        <div class="fam-tip__kind">${esc(info.kind)}${info.firstName ? ` · ${esc(info.firstName)}'s companion` : ''}</div>
-        <div class="fam-tip__form">${form}</div>
-        ${foot}`;
+        <div class="fam-tip__art">${art}</div>
+        <div>
+            <div class="fam-tip__head"><span class="fam-tip__name">${esc(info.name)}</span>${info.shiny ? '<span class="fam-tip__shiny">Shiny</span>' : ''}</div>
+            <div class="fam-tip__kind">${esc(info.kind)}${info.firstName ? ` · ${esc(info.firstName)}'s companion` : ''}</div>
+            <div class="fam-tip__form">${form}</div>
+            ${foot}
+        </div>`;
 }
 
 function showTip(target) {
@@ -294,7 +339,7 @@ function showTip(target) {
     tip.style.setProperty('--fam-color', info.color);
     tip.style.setProperty('--fam-accent', info.accent);
     tip.dataset.famType = info.typeId;
-    tip.innerHTML = tipHtml(info);
+    tip.innerHTML = tipHtml({ ...info, studentId });
     tipFor = target;
     const r = target.getBoundingClientRect();
     tip.classList.add('is-measuring');

@@ -82,7 +82,8 @@ export function buildFolio({
     usage = { tests: true, dictations: true, any: true },
     since = null,
     joinedAt = null,
-    absenceDates = []
+    absenceDates = [],
+    gentle = false
 } = {}) {
     const sinceTime = since instanceof Date ? since.getTime() : (Number.isFinite(since) ? since : null);
     const inWindow = entries
@@ -222,74 +223,88 @@ export function buildFolio({
         latest,
         tier: tierForPercent(avg.overall),
         absences: [...new Set(absenceDates.filter(Boolean))],
-        usage
+        usage,
+        gentle
     };
     folio.insights = buildInsights(folio, firstName);
     return folio;
 }
 
-/** Plain-English observations, the encouraging ones first. */
+/**
+ * Plain-English observations, the encouraging ones first. `folio.gentle` (Pre-Junior) says the same
+ * things with no marks, no places and nobody else's results.
+ */
 export function buildInsights(folio, firstName = 'This scholar') {
-    const { trials, missed, avg, classAvg, momentum, latest, absences, usage } = folio;
+    const { trials, missed, avg, classAvg, momentum, latest, absences, usage, gentle } = folio;
     const good = [];
     const watch = [];
     const calm = [];
     const name = firstName;
 
     if (momentum?.basis === 'three' && momentum.delta >= 5) {
-        good.push({ icon: 'fa-arrow-trend-up', text: `${name}'s last three trials average ${pctText(momentum.recent)}, ${round(momentum.delta)} points up on the ones before.` });
+        good.push({ icon: 'up', text: gentle
+            ? `${name}'s last three results are stronger than the ones before.`
+            : `${name}'s last three trials average ${pctText(momentum.recent)}, ${round(momentum.delta)} points up on the ones before.` });
     } else if (momentum?.basis === 'three' && momentum.delta <= -5) {
-        watch.push({ icon: 'fa-arrow-trend-down', text: `${name}'s last three trials average ${pctText(momentum.recent)}, ${round(-momentum.delta)} points down on the ones before.` });
+        watch.push({ icon: 'down', text: gentle
+            ? `${name}'s last three results came harder than the ones before.`
+            : `${name}'s last three trials average ${pctText(momentum.recent)}, ${round(-momentum.delta)} points down on the ones before.` });
     }
 
     if (latest?.isBest) {
-        good.push({ icon: 'fa-medal', text: `The latest ${TYPE_LABEL[latest.type]}, ${latest.name}, was a personal best at ${pctText(latest.pct)}.` });
+        good.push({ icon: 'medal', text: `The latest ${TYPE_LABEL[latest.type]}, ${latest.name}, was a personal best${gentle ? '' : ` at ${pctText(latest.pct)}`}.` });
     } else if (latest && trials.length >= 3 && !(momentum?.dir === 'down' && momentum.basis === 'three')) {
         const usual = mean(trials.slice(0, -1).map((t) => t.pct));
         if (usual !== null && latest.pct <= usual - 12) {
-            watch.push({ icon: 'fa-feather-alt', text: `The latest ${TYPE_LABEL[latest.type]}, ${latest.name}, came in at ${pctText(latest.pct)}, well below ${name}'s usual ${pctText(usual)}.` });
+            watch.push({ icon: 'scroll', text: gentle
+                ? `The latest ${TYPE_LABEL[latest.type]}, ${latest.name}, was harder than usual for ${name}.`
+                : `The latest ${TYPE_LABEL[latest.type]}, ${latest.name}, came in at ${pctText(latest.pct)}, well below ${name}'s usual ${pctText(usual)}.` });
         }
     }
 
-    if (Number.isFinite(avg.overall) && Number.isFinite(classAvg.overall) && folio.rankOf >= 3) {
+    let belowClass = false;
+    if (!gentle && Number.isFinite(avg.overall) && Number.isFinite(classAvg.overall) && folio.rankOf >= 3) {
         const gap = avg.overall - classAvg.overall;
-        if (gap >= 5) good.push({ icon: 'fa-chart-line', text: `Working ${round(gap)} points above the class average (${pctText(classAvg.overall)}).` });
-        else if (gap <= -8) watch.push({ icon: 'fa-chart-line', text: `Working ${round(-gap)} points below the class average (${pctText(classAvg.overall)}).` });
+        if (gap >= 5) good.push({ icon: 'class', text: `Working ${round(gap)} points above the class average (${pctText(classAvg.overall)}).` });
+        else if (gap <= -8) {
+            belowClass = true;
+            watch.push({ icon: 'class', text: `Working ${round(-gap)} points below the class average (${pctText(classAvg.overall)}).` });
+        }
     }
 
-    const tops = trials.filter((t) => t.isTop);
+    const tops = gentle ? [] : trials.filter((t) => t.isTop);
     if (tops.length) {
         const names = tops.slice(-2).reverse().map((t) => t.name).join(' and ');
-        good.push({ icon: 'fa-crown', text: tops.length === 1
+        good.push({ icon: 'crown', text: tops.length === 1
             ? `Top of the class in ${names}.`
             : `Top of the class in ${plural(tops.length, 'trial')}, most recently ${names}.` });
     }
 
     if (usage?.tests && usage?.dictations && folio.counts.test >= 2 && folio.counts.dictation >= 2
         && Number.isFinite(avg.test) && Number.isFinite(avg.dictation) && Math.abs(avg.test - avg.dictation) >= 10) {
-        const strongDict = avg.dictation > avg.test;
-        calm.push({ icon: 'fa-scale-balanced', text: strongDict
-            ? `Stronger in dictations (${pctText(avg.dictation)}) than in tests (${pctText(avg.test)}).`
-            : `Stronger in tests (${pctText(avg.test)}) than in dictations (${pctText(avg.dictation)}).` });
+        const better = avg.dictation > avg.test ? 'dictation' : 'test';
+        const other = better === 'test' ? 'dictation' : 'test';
+        const shown = (kind) => (gentle ? '' : ` (${pctText(avg[kind])})`);
+        calm.push({ icon: 'balance', text: `Stronger in ${better}s${shown(better)} than in ${other}s${shown(other)}.` });
     }
 
     if (missed.length) {
         const names = missed.slice(0, 2).map((m) => m.name).join(' and ');
-        watch.push({ icon: 'fa-hourglass-half', text: missed.length === 1
+        watch.push({ icon: 'hourglass', about: 'missed', text: missed.length === 1
             ? `No mark yet for ${names}, which the class sat.`
             : `No mark yet for ${plural(missed.length, 'trial')} the class sat, including ${names}.` });
     }
 
     if (absences.length >= 2) {
-        watch.push({ icon: 'fa-user-clock', text: `Absent on ${plural(absences.length, 'lesson day')} in the last 30 days.` });
+        watch.push({ icon: 'calendar', about: 'absences', text: `Absent on ${plural(absences.length, 'lesson day')} in the last 30 days.` });
     }
 
-    if (Number.isFinite(avg.overall) && avg.overall < 50 && !watch.some((w) => w.icon === 'fa-chart-line')) {
-        watch.push({ icon: 'fa-hands-holding-child', text: `The average sits in the Needs support band (under 50%).` });
+    if (Number.isFinite(avg.overall) && avg.overall < 50 && !belowClass) {
+        watch.push({ icon: 'support', text: gentle ? `${name} could use a little extra help with these.` : 'The average sits in the Needs support band (under 50%).' });
     }
 
     if (!good.length && !watch.length && trials.length >= 2) {
-        calm.push({ icon: 'fa-water', text: `A steady record across ${plural(trials.length, 'trial')}, with no big swings.` });
+        calm.push({ icon: 'level', text: `A steady record across ${plural(trials.length, 'trial')}, with no big swings.` });
     }
 
     return [
@@ -299,86 +314,37 @@ export function buildInsights(folio, firstName = 'This scholar') {
     ];
 }
 
-/**
- * The journey chart: every trial in order, the class average of the same paper
- * behind it, and the three bands. Built at the container's real pixel width so
- * text and dots stay crisp; returns the point positions for the hover card.
- */
-export function journeyChartSvg(trials, { width = 640, height = 220 } = {}) {
-    const W = Math.max(240, Math.round(width));
-    const H = Math.max(150, Math.round(height));
-    const padL = 38;
-    const padR = 16;
-    const padT = 14;
-    const padB = 28;
-    const innerW = W - padL - padR;
-    const innerH = H - padT - padB;
-    const y = (v) => padT + innerH - (Math.max(0, Math.min(100, v)) / 100) * innerH;
-    const n = trials.length;
-    const x = (i) => (n > 1 ? padL + (i * innerW) / (n - 1) : padL + innerW / 2);
-    const f = (v) => Number(v.toFixed(1));
+/** The one sentence a teacher reads first: how is this child doing, and on what grounds. */
+export function folioHeadline(folio, firstName = 'This scholar') {
+    const { momentum, trials, tier, gentle } = folio;
+    if (!trials.length) return { mood: 'start', title: `${firstName}’s road starts here`, line: 'The first test or dictation sets the first stone.' };
+    if (!momentum) return { mood: 'start', title: `${firstName}’s first step`, line: 'One result so far. The story grows with the next ones.' };
+    const now = momentum.basis === 'three' ? 'The last three average' : 'The latest is';
+    const points = Math.abs(round(momentum.delta));
+    if (momentum.dir === 'up') {
+        return { mood: 'up', title: `${firstName} is climbing`, line: gentle ? 'The newest results are stronger than the ones before.' : `${now} ${pctText(momentum.recent)}, up ${points} points from ${pctText(momentum.earlier)}.` };
+    }
+    if (momentum.dir === 'down' && momentum.recent < 80) {
+        return { mood: 'down', title: `${firstName} could use a hand`, line: gentle ? 'The newest results came harder than the ones before.' : `${now} ${pctText(momentum.recent)}, down ${points} points from ${pctText(momentum.earlier)}.` };
+    }
+    const title = tier === 'high' || momentum.dir === 'down' ? `${firstName} is staying high` : (tier === 'mid' ? `${firstName} is keeping a steady pace` : `${firstName} could use a hand`);
+    return { mood: tier === 'low' ? 'down' : 'level', title, line: gentle
+        ? 'The newest results are much like the ones before.'
+        : `${now} ${pctText(momentum.recent)}, ${momentum.dir === 'down' ? `down ${points} points from ${pctText(momentum.earlier)}` : `much like the ${pctText(momentum.earlier)} before`}.` };
+}
 
-    const points = trials.map((t, i) => ({ x: f(x(i)), y: f(y(t.pct)), index: i }));
-
-    const bands = [
-        ['high', 100, 80], ['mid', 80, 50], ['low', 50, 0]
-    ].map(([tier, top, bottom]) => `<rect class="sf-chart__band" data-tier="${tier}" x="${padL}" y="${f(y(top))}" width="${innerW}" height="${f(y(bottom) - y(top))}" />`).join('');
-    const grid = [100, 80, 50, 0].map((v) => `
-        <line class="sf-chart__grid${v === 0 || v === 100 ? ' is-edge' : ''}" x1="${padL}" x2="${W - padR}" y1="${f(y(v))}" y2="${f(y(v))}" />
-        <text class="sf-chart__ylabel" x="${padL - 8}" y="${f(y(v) + 4)}" text-anchor="end">${v}%</text>`).join('');
-
-    // Month labels under the first trial of each month, skipping any that would collide.
-    let lastLabelX = -Infinity;
-    let lastMonth = '';
-    const months = trials.map((t, i) => {
-        const d = new Date(t.time);
-        const key = `${d.getFullYear()}-${d.getMonth()}`;
-        if (key === lastMonth) return '';
-        lastMonth = key;
-        const px = x(i);
-        if (px - lastLabelX < 34) return '';
-        lastLabelX = px;
-        return `<text class="sf-chart__xlabel" x="${f(px)}" y="${H - 8}" text-anchor="${n > 1 && i === 0 ? 'start' : 'middle'}">${d.toLocaleDateString('en-GB', { month: 'short' })}</text>`;
-    }).join('');
-
-    // Class average of each paper, broken where nobody else sat it.
-    const classRuns = [];
-    let run = [];
-    trials.forEach((t, i) => {
-        if (Number.isFinite(t.classAvg)) run.push(`${f(x(i))},${f(y(t.classAvg))}`);
-        else if (run.length) { classRuns.push(run); run = []; }
+/** Trials in the order asked for, under their months ('best' is one list, highest first). */
+export function trialGroups(trials, { filter = 'all', sort = 'newest' } = {}) {
+    const list = trials.filter((t) => filter === 'all' || t.type === filter);
+    if (sort === 'best') return list.length ? [{ label: 'Best first', trials: list.slice().sort((a, b) => b.pct - a.pct || b.time - a.time) }] : [];
+    const ordered = sort === 'newest' ? list.slice().reverse() : list;
+    const groups = [];
+    ordered.forEach((t) => {
+        const label = new Date(t.time).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+        if (groups[groups.length - 1]?.label !== label) groups.push({ label, trials: [] });
+        groups[groups.length - 1].trials.push(t);
     });
-    if (run.length) classRuns.push(run);
-    const classLine = classRuns.map((r) => (r.length > 1
-        ? `<polyline class="sf-chart__class" points="${r.join(' ')}" />`
-        : `<circle class="sf-chart__class-dot" cx="${r[0].split(',')[0]}" cy="${r[0].split(',')[1]}" r="2.5" />`)).join('')
-        + trials.map((t, i) => (Number.isFinite(t.classAvg) && classRuns.some((r) => r.length > 1)
-            ? `<circle class="sf-chart__class-dot" cx="${f(x(i))}" cy="${f(y(t.classAvg))}" r="2" />` : '')).join('');
-
-    const linePts = points.map((p) => `${p.x},${p.y}`).join(' ');
-    const area = n > 1
-        ? `<path class="sf-chart__area" d="M${points[0].x},${f(y(0))} L${points.map((p) => `${p.x},${p.y}`).join(' L')} L${points[n - 1].x},${f(y(0))} Z" />`
-        : '';
-    const line = n > 1 ? `<polyline class="sf-chart__line" pathLength="1" points="${linePts}" />` : '';
-
-    const dots = trials.map((t, i) => {
-        const p = points[i];
-        const delay = `style="--i:${Math.min(i, 30)}"`;
-        const best = t.isBest ? `<circle class="sf-chart__halo" cx="${p.x}" cy="${p.y}" r="9" />` : '';
-        const shape = t.type === 'dictation'
-            ? `<rect class="sf-chart__pt" data-tier="${t.tier}" x="${f(p.x - 4.6)}" y="${f(p.y - 4.6)}" width="9.2" height="9.2" rx="1.6" transform="rotate(45 ${p.x} ${p.y})" />`
-            : `<circle class="sf-chart__pt" data-tier="${t.tier}" cx="${p.x}" cy="${p.y}" r="5.2" />`;
-        return `<g class="sf-chart__mark" data-index="${i}"><g class="sf-chart__pop" ${delay}>${best}${shape}</g></g>`;
-    }).join('');
-
-    const label = `Results of ${plural(n, 'trial')} in order, with the class average of each paper`;
-    const svg = `<svg class="sf-chart__svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(label)}" focusable="false">
-        <defs><linearGradient id="sf-area-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity="0.13"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
-        ${bands}${grid}${months}
-        <g class="sf-chart__plot">${area}${classLine}${line}${dots}</g>
-        <line class="sf-chart__guide" x1="0" x2="0" y1="${padT}" y2="${padT + innerH}" />
-    </svg>`;
-    return { svg, points, width: W, height: H };
+    return groups;
 }
 
 const csvCell = (value) => {

@@ -199,14 +199,12 @@ body.gcq-mobile [id$="-modal"] button.absolute.top-4 {
     flex-shrink: 0;
 }
 
-body.gcq-mobile #fortunes-wheel-modal,
-body.gcq-mobile #hero-celebration-modal {
+body.gcq-mobile #fortunes-wheel-modal {
     align-items: center;
     padding: 1rem;
 }
 
-body.gcq-mobile #fortunes-wheel-modal > *,
-body.gcq-mobile #hero-celebration-modal > * {
+body.gcq-mobile #fortunes-wheel-modal > * {
     width: auto;
     max-width: 100%;
     max-height: none;

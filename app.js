@@ -3,7 +3,9 @@
 import { injectHTML } from './templates/index.js';
 import { stageLoadingPersonalization, reopenLoadingScreen, markLoadingStage, playLoadingExit, loadingRevealEta } from './templates/loading.js';
 import { morphAuthGate } from './ui/authRoleMorph.js';
-import { playAuthGateEntrance, cancelAuthGate, playAuthGateArrival, playAuthGateExit, consumeGateExit, walkOutThroughGate } from './ui/authGate.js';
+import { authSpinner } from './ui/authIcons.mjs';
+import { charmHtml } from './features/homeCharms.mjs';
+import { playAuthGateEntrance, cancelAuthGate, playAuthGateArrival, playAuthGateExit, consumeGateExit, walkOutThroughGate, watchAuthPictures } from './ui/authGate.js';
 import { DEFAULT_SCHOOL_ID, FOUNDING_SCHOOL_NAME, FOUNDING_SCHOOL_SHORT_NAME, PUBLIC_DATA_PATH, getSchoolId, normalizeSchoolId, resolveProfileSchoolId, setSchoolId } from './utils/tenant.mjs';
 import { readDeviceSchoolId, rememberDeviceSchoolId } from './utils/deviceSchool.mjs';
 injectHTML();
@@ -51,7 +53,6 @@ import {
     wireAuthFieldHelpers
 } from './ui/authScreen.js';
 import { clearLocalAppData, getDeviceCacheChoice, offerDeviceCacheChoice } from './utils/deviceCache.js';
-import { familySpeaksGreek } from './utils/familyLang.js';
 import { recordModuleLoaded, quietly } from './utils/runtimeMetrics.js';
 import { onSecond } from './utils/clock.mjs';
 import { installTapSounds } from './utils/sound/taps.js';
@@ -99,25 +100,25 @@ let deviceSchoolName = '';
 const AUTH_AVAILABILITY_COPY = {
     checking: {
         eyebrow: 'School activation',
-        iconHtml: '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i>',
+        iconHtml: charmHtml('hourglass'),
         title: 'Checking school activation…',
         text: 'One moment while we confirm this school is ready.'
     },
     locked: {
         eyebrow: 'School activation',
-        iconHtml: '<i class="fas fa-scroll" aria-hidden="true"></i>',
+        iconHtml: charmHtml('castle'),
         title: 'Awaiting school activation',
         text: 'Login and signup open after the school Secretary/admin activates this school.'
     },
     unknown: {
         eyebrow: 'School code',
-        iconHtml: '<i class="fas fa-school" aria-hidden="true"></i>',
+        iconHtml: charmHtml('compass'),
         title: 'We don’t know that school code',
         text: 'Check the code your school gave you, or choose another school below.'
     },
     error: {
         eyebrow: 'School activation',
-        iconHtml: '<i class="fas fa-cloud-sun" aria-hidden="true"></i>',
+        iconHtml: charmHtml('lantern'),
         title: "Couldn't confirm school activation",
         text: 'We could not reach the activation check. Try again in a moment.'
     }
@@ -160,7 +161,7 @@ function maybeOpenOperatorConsole() {
 }
 window.addEventListener('hashchange', maybeOpenOperatorConsole);
 
-// The school's name hangs over the gate as a banner, so everyone sees whose gate this is.
+// The school's name is sewn on a ribbon across the page, so everyone sees whose book this is.
 // Founding-school devices show Prodigies; a device that opened another school's link (or signed
 // in there before) only ever shows that school, never the founding one.
 function syncAuthSchoolUi() {
@@ -253,13 +254,15 @@ function showSignupProfileRecovery(user, displayName, originalError) {
     document.getElementById('gcq-signup-profile-recovery')?.remove();
     const panel = document.createElement('section');
     panel.id = 'gcq-signup-profile-recovery';
-    panel.className = 'mx-auto mt-5 max-w-md rounded-3xl border border-amber-200 bg-amber-50 p-5 text-center shadow-lg';
+    panel.className = 'auth-recovery';
+    panel.setAttribute('role', 'alert');
     panel.innerHTML = `
-        <h2 class="font-title text-xl text-amber-800">Finish teacher account setup</h2>
-        <p class="mt-2 text-sm text-amber-900">Your login was created, but the required teacher profile could not be saved. No school data is available until this step succeeds.</p>
-        <div class="mt-4 flex flex-wrap justify-center gap-3">
-            <button type="button" data-retry-profile class="rounded-xl bg-amber-700 px-4 py-2.5 font-bold text-white hover:bg-amber-800 focus:outline-none focus:ring-4 focus:ring-amber-200">Retry safely</button>
-            <button type="button" data-cancel-profile class="rounded-xl border border-amber-300 bg-white px-4 py-2.5 font-bold text-amber-800 hover:bg-amber-100">Sign out</button>
+        <span class="auth-recovery__icon" aria-hidden="true">${charmHtml('scroll')}</span>
+        <h2 class="font-title auth-recovery__title">Finish teacher account setup</h2>
+        <p class="auth-recovery__text">Your login was created, but the required teacher profile could not be saved. No school data is available until this step succeeds.</p>
+        <div class="auth-recovery__actions">
+            <button type="button" data-retry-profile class="auth-recovery__go">Retry safely</button>
+            <button type="button" data-cancel-profile class="auth-recovery__out">Sign out</button>
         </div>`;
     authScreen?.appendChild(panel);
 
@@ -391,11 +394,12 @@ function showInitializationRecovery(error) {
     if (!loadingScreen || document.getElementById('gcq-initialization-recovery')) return;
     const recovery = document.createElement('div');
     recovery.id = 'gcq-initialization-recovery';
-    recovery.className = 'absolute inset-x-4 bottom-6 z-[30] mx-auto max-w-xl rounded-3xl border border-rose-200 bg-white/95 p-5 text-center shadow-2xl backdrop-blur';
+    recovery.className = 'loading-recovery loading-parchment';
+    recovery.setAttribute('role', 'alert');
     recovery.innerHTML = `
-        <h2 class="font-title text-xl text-rose-700">GCQ could not finish loading</h2>
-        <p class="mt-2 text-sm text-slate-600">Your data was not changed. Check the connection and try again; year-scoped writes remain blocked until configuration is available.</p>
-        <button type="button" class="mt-4 rounded-xl bg-rose-600 px-5 py-2.5 font-bold text-white hover:bg-rose-700 focus:outline-none focus:ring-4 focus:ring-rose-200">Retry safely</button>`;
+        <h2>GCQ could not finish loading</h2>
+        <p>Your data was not changed. Check the connection and try again; year-scoped writes remain blocked until configuration is available.</p>
+        <button type="button" class="loading-recovery__btn">Retry safely</button>`;
     recovery.querySelector('button')?.addEventListener('click', () => window.location.reload());
     loadingScreen.appendChild(recovery);
     console.error('GCQ initialization failed:', error);
@@ -501,7 +505,7 @@ function setAuthSubmitLoading(mode, isLoading) {
             : 'Opening the gate…';
     const idleLabel = mode === 'activation' ? 'Activate Secretary / Admin' : mode === 'signup' ? 'Create my account' : 'Sign in';
     submitBtn.innerHTML = isLoading
-        ? `<i class="fas fa-spinner fa-spin"></i><span>${loadingLabel}</span>`
+        ? `${authSpinner()}<span>${loadingLabel}</span>`
         : `<span class="auth-submit-label">${idleLabel}</span>`;
 }
 
@@ -607,133 +611,23 @@ async function openSecretaryConsole({ loadingScreen, authScreen }) {
     animateLoadingScreenOut(loadingScreen);
 }
 
-// What the plan screen says for each situation. Families never see prices.
-const PLAN_SCREEN_COPY = {
-    pending: {
-        eyebrow: 'Your adventure starts here',
-        headline: 'Make every lesson an adventure',
-        lead: 'Your school is ready. Choose the plan that fits and start your Quest today.'
-    },
-    expired: {
-        eyebrow: 'Welcome back',
-        headline: 'Your Quest is waiting for you',
-        lead: 'Renew your plan and pick up exactly where you left off. Every star, story and diary page is safe and waiting.'
-    },
-    suspended: {
-        eyebrow: 'A short pause',
-        paused: 'Your school’s access is paused for now, and everything you have created is safe. Get in touch with us and we will have you back on your Quest in no time.'
-    },
-    family: {
-        eyebrow: 'A short pause',
-        paused: 'Your child’s school has paused The Great Class Quest for a little while. Every star and story is safe. Please contact the school office for more.'
-    },
-    familyGreek: {
-        eyebrow: 'Μια μικρή παύση',
-        paused: 'Το σχολείο του παιδιού σας έχει σταματήσει για λίγο το The Great Class Quest. Όλα τα αστέρια και οι ιστορίες είναι ασφαλή. Για περισσότερα, επικοινωνήστε με τη γραμματεία.'
-    }
-};
-
-function showSubscribeScreen(loadingScreen, authScreen, { audience = 'staff' } = {}) {
+async function showSubscribeScreen(loadingScreen, authScreen, { audience = 'staff' } = {}) {
+    const sessionId = authSessionId;
+    const { showPlanScreen } = await import('./ui/planScreen.js');
+    if (sessionId !== authSessionId) return;
     resetAuthSubmitState();
     authScreen.classList.add('hidden');
     document.getElementById('app-screen')?.classList.add('hidden');
     document.getElementById('setup-screen')?.classList.add('hidden');
-    const subscribeScreen = document.getElementById('subscribe-screen');
-    if (!subscribeScreen) return;
-    const byId = (id) => document.getElementById(id);
-    const status = byId('subscribe-status');
-
-    const accessState = getSchoolAccessState();
-    const situation = audience === 'family' ? 'family' : (accessState === 'suspended' ? 'suspended' : accessState === 'expired' ? 'expired' : 'pending');
-    const canBuy = situation === 'pending' || situation === 'expired';
-    const familyGreek = situation === 'family' && familySpeaksGreek();
-    const copy = PLAN_SCREEN_COPY[familyGreek ? 'familyGreek' : situation];
-    byId('subscribe-eyebrow').textContent = copy.eyebrow;
-    const signOutBtn = byId('subscribe-signout-btn');
-    if (signOutBtn) signOutBtn.innerHTML = `<i class="fas fa-arrow-right-from-bracket mr-1.5" aria-hidden="true"></i>${familyGreek ? 'Αποσύνδεση' : 'Sign out'}`;
-    byId('subscribe-headline').classList.toggle('hidden', !canBuy);
-    byId('subscribe-lead').classList.toggle('hidden', !canBuy);
-    if (canBuy) {
-        byId('subscribe-headline').textContent = copy.headline;
-        byId('subscribe-lead').textContent = copy.lead;
-    }
-    byId('subscribe-school-name').textContent = state.get('schoolName') || '';
-    byId('subscribe-plans').classList.toggle('hidden', !canBuy);
-    byId('subscribe-paused').classList.toggle('hidden', canBuy);
-    byId('subscribe-paused-text').textContent = copy.paused || '';
-    if (status) {
-        status.classList.add('hidden');
-        status.textContent = '';
-    }
-    byId('subscribe-refresh-hint')?.classList.toggle('hidden', !canBuy);
-    byId('subscribe-signout-btn').onclick = () => signOut(auth).catch(quietly('app.js'));
-    const backToPlans = byId('subscribe-back-to-plans');
-    if (backToPlans) backToPlans.onclick = () => byId('subscribe-plan-cards')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-    // Yearly / Monthly switch: shows that price on every plan and is what checkout uses.
-    let billingInterval = 'year';
-    const intervalButtons = subscribeScreen.querySelectorAll('#subscribe-interval-switch [data-billing-interval]');
-    const showInterval = (interval) => {
-        billingInterval = interval === 'month' ? 'month' : 'year';
-        intervalButtons.forEach((button) => {
-            const on = button.dataset.billingInterval === billingInterval;
-            button.setAttribute('aria-pressed', on ? 'true' : 'false');
-            button.classList.toggle('bg-indigo-600', on);
-            button.classList.toggle('text-white', on);
-            button.classList.toggle('shadow', on);
-            button.classList.toggle('text-slate-600', !on);
-        });
-        subscribeScreen.querySelectorAll('[data-price-interval]').forEach((block) => {
-            block.classList.toggle('hidden', block.dataset.priceInterval !== billingInterval);
-        });
-    };
-    intervalButtons.forEach((button) => {
-        button.onclick = () => showInterval(button.dataset.billingInterval);
+    await showPlanScreen({
+        audience,
+        accessState: getSchoolAccessState(),
+        schoolName: state.get('schoolName') || '',
+        onlineBilling: isOnlineBillingAvailable(),
+        requestCheckout: requestCheckoutSession,
+        onSignOut: () => signOut(auth).catch(quietly('app.js'))
     });
-    showInterval('year');
-
-    const planButtons = ['starter', 'pro', 'elite'].map((tier) => byId(`subscribe-${tier}-btn`)).filter(Boolean);
-    if (canBuy && isOnlineBillingAvailable()) {
-        planButtons.forEach((button) => {
-            const tier = button.id.replace('subscribe-', '').replace('-btn', '');
-            button.classList.remove('hidden');
-            button.onclick = async () => {
-                if (status) {
-                    status.classList.add('hidden');
-                    status.textContent = '';
-                }
-                planButtons.forEach((other) => { other.disabled = true; });
-                button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Opening secure payment…';
-                try {
-                    const data = await requestCheckoutSession({
-                        tier,
-                        interval: billingInterval,
-                        successUrl: window.location.href,
-                        cancelUrl: window.location.href
-                    });
-                    window.location.assign(data.url);
-                } catch (e) {
-                    console.error(e);
-                    if (status) {
-                        status.textContent = e.message || 'Could not open checkout right now.';
-                        status.classList.remove('hidden');
-                    }
-                    planButtons.forEach((other) => { other.disabled = false; });
-                    button.textContent = button.dataset.planLabel || 'Choose';
-                }
-            };
-        });
-    } else if (canBuy) {
-        // Only the founding school cannot pay online, and it never reaches this screen.
-        planButtons.forEach((button) => button.classList.add('hidden'));
-        if (status) {
-            status.textContent = 'Online payment is not available for this school. Please contact us to choose a plan.';
-            status.classList.remove('hidden');
-        }
-    }
-
-    subscribeScreen.scrollTop = 0;
-    subscribeScreen.classList.remove('hidden');
+    if (sessionId !== authSessionId) return;
     if (loadingScreen) animateLoadingScreenOut(loadingScreen);
 }
 
@@ -748,7 +642,7 @@ async function routeAuthenticatedTeacher({ user, loadingScreen, authScreen, appS
     }
 
     if (!hasActiveSubscription()) {
-        showSubscribeScreen(loadingScreen, authScreen);
+        await showSubscribeScreen(loadingScreen, authScreen);
         return;
     }
 
@@ -770,7 +664,7 @@ async function routeAuthenticatedTeacher({ user, loadingScreen, authScreen, appS
 
 async function routeAuthenticatedSecretary({ user, loadingScreen, authScreen }) {
     if (!hasActiveSubscription()) {
-        showSubscribeScreen(loadingScreen, authScreen);
+        await showSubscribeScreen(loadingScreen, authScreen);
         return;
     }
     await openSecretaryConsole({ loadingScreen, authScreen });
@@ -778,7 +672,7 @@ async function routeAuthenticatedSecretary({ user, loadingScreen, authScreen }) 
 
 async function routeAuthenticatedParent({ loadingScreen, authScreen }) {
     if (!hasActiveSubscription() || !canUseFeature('parentAccess')) {
-        showSubscribeScreen(loadingScreen, authScreen, { audience: 'family' });
+        await showSubscribeScreen(loadingScreen, authScreen, { audience: 'family' });
         return;
     }
     await openParentPortal({ loadingScreen, authScreen });
@@ -1415,7 +1309,6 @@ function setupAuthListeners() {
                 audioModulePromise.then((audio) => {
                     audio.stopAllCeremonyAudio?.();
                     audio.stopDrumRoll?.();
-                    audio.stopWritingLoop?.();
                 }).catch(quietly('app.js'));
             }
             appScreen.classList.add('hidden');
@@ -1446,6 +1339,7 @@ function setupAuthListeners() {
 }
 
 async function initApp() {
+    watchAuthPictures();
     try {
         document.querySelectorAll('input').forEach(input => input.setAttribute('autocomplete', 'off'));
 

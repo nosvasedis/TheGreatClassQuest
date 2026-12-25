@@ -5,6 +5,7 @@
 // teacher's Quest Board. Every button says what it does in words, Greek first for Greek families.
 import '../../styles/photocopies_viewer.css';
 import { pageCountLabel, documentKind } from './photocopyCore.mjs';
+import { glyph } from '../parent/icons.mjs';
 
 const WORDS = {
     close: ['Close', 'Κλείσιμο'],
@@ -66,8 +67,9 @@ export function openPhotocopyViewer({ pages = [], files = [], start = 0, lang = 
     root.setAttribute('aria-label', title || say('page', lang));
     root.dataset.lang = lang;
     root.innerHTML = `
+        <div class="pcv__sky" aria-hidden="true"><i></i><i></i><i></i></div>
         <header class="pcv__top">
-            <button type="button" class="pcv__close" data-pcv-close><i class="fas fa-xmark" aria-hidden="true"></i><span>${sayBi('close', lang)}</span></button>
+            <button type="button" class="pcv__close" data-pcv-close>${glyph('close')}<span>${sayBi('close', lang)}</span></button>
             <div class="pcv__heading">
                 <p class="pcv__title">${esc(title)}</p>
                 ${many ? `<p class="pcv__count" aria-live="polite"></p>` : ''}
@@ -85,21 +87,21 @@ export function openPhotocopyViewer({ pages = [], files = [], start = 0, lang = 
         </div>
         <footer class="pcv__bar">
             <div class="pcv__zoom" role="group" aria-label="${esc(say('zoomIn', lang))}">
-                <button type="button" class="pcv__round" data-pcv-zoom="out" aria-label="${esc(say('zoomOut', lang))}"><i class="fas fa-minus" aria-hidden="true"></i></button>
+                <button type="button" class="pcv__round" data-pcv-zoom="out" aria-label="${esc(say('zoomOut', lang))}">${glyph('minus')}</button>
                 <button type="button" class="pcv__level" data-pcv-zoom="fit" aria-label="${esc(say('fit', lang))}">100%</button>
-                <button type="button" class="pcv__round" data-pcv-zoom="in" aria-label="${esc(say('zoomIn', lang))}"><i class="fas fa-plus" aria-hidden="true"></i></button>
+                <button type="button" class="pcv__round" data-pcv-zoom="in" aria-label="${esc(say('zoomIn', lang))}">${glyph('plus')}</button>
             </div>
             ${many ? `
             <div class="pcv__steps">
-                <button type="button" class="pcv__round" data-pcv-step="-1" aria-label="${esc(say('prevPage', lang))}"><i class="fas fa-chevron-up" aria-hidden="true"></i></button>
-                <button type="button" class="pcv__round" data-pcv-step="1" aria-label="${esc(say('nextPage', lang))}"><i class="fas fa-chevron-down" aria-hidden="true"></i></button>
+                <button type="button" class="pcv__round" data-pcv-step="-1" aria-label="${esc(say('prevPage', lang))}">${glyph('up')}</button>
+                <button type="button" class="pcv__round" data-pcv-step="1" aria-label="${esc(say('nextPage', lang))}">${glyph('down')}</button>
             </div>` : ''}
             <div class="pcv__actions">
-                <button type="button" class="pcv__btn" data-pcv-save><i class="fas fa-download" aria-hidden="true"></i><span>${sayBi('save', lang)}</span></button>
-                <button type="button" class="pcv__btn" data-pcv-print><i class="fas fa-print" aria-hidden="true"></i><span>${sayBi('print', lang)}</span></button>
+                <button type="button" class="pcv__btn" data-pcv-save>${glyph('save')}<span>${sayBi('save', lang)}</span></button>
+                <button type="button" class="pcv__btn" data-pcv-print>${glyph('print')}<span>${sayBi('print', lang)}</span></button>
                 ${files.slice(0, 2).map((file) => {
                     const word = documentKind({ name: file.path || file.name }) === 'docx';
-                    return `<a class="pcv__btn" href="${esc(file.url)}" target="_blank" rel="noopener" ${word ? `download="${esc(file.name || 'photocopy.docx')}"` : ''}><i class="fas ${word ? 'fa-file-word' : 'fa-file-pdf'}" aria-hidden="true"></i><span>${sayBi(word ? 'word' : 'pdf', lang)}</span></a>`;
+                    return `<a class="pcv__btn" href="${esc(file.url)}" target="_blank" rel="noopener" ${word ? `download="${esc(file.name || 'photocopy.docx')}"` : ''}>${glyph('file')}<span>${sayBi(word ? 'word' : 'pdf', lang)}</span></a>`;
                 }).join('')}
             </div>
         </footer>`;
@@ -273,6 +275,16 @@ export function openPhotocopyViewer({ pages = [], files = [], start = 0, lang = 
     });
     const onKey = (e) => {
         if (e.key === 'Escape') { e.stopPropagation(); close(); return; }
+        if (e.key === 'Tab') {
+            // Tab goes round the reader's own buttons, never to the page behind it.
+            const stops = [...root.querySelectorAll('button:not(:disabled), a[href]')].filter((el) => el.offsetParent);
+            const at = stops.indexOf(document.activeElement);
+            if (e.shiftKey ? at <= 0 : at === stops.length - 1) {
+                e.preventDefault();
+                stops[e.shiftKey ? stops.length - 1 : 0]?.focus();
+            }
+            return;
+        }
         if (e.target.closest?.('input, textarea, select')) return;
         if (e.key === '+' || e.key === '=') { e.preventDefault(); applyZoom(zoom * 1.5); }
         else if (e.key === '-' || e.key === '_') { e.preventDefault(); applyZoom(zoom / 1.5); }

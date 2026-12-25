@@ -5,28 +5,7 @@ import { escapeHtml as esc } from '../utils/html.mjs';
 import { VILLAGE_MAP } from './homeVillageMap.mjs';
 import { classLogoHtml } from '../ui/classLogoRender.js';
 
-const LOOKS = ['january', 'february', 'march', 'april', 'may', 'june', 'summer', 'summer', 'september', 'october', 'november', 'december'];
-const LIGHTS = { dawn: 'golden', day: 'day', golden: 'golden', twilight: 'night', night: 'night' };
-
-const SNOWY = new Set(['december', 'january', 'february']);
-
-/**
- * The picture for a moment: 'december-golden'. `light` and `tone` are the live sky's words for
- * the hour and the weather; real snow whitens the village whatever the month.
- */
-export function villagePicture(month, light = 'day', tone = 'fair') {
-    let look = LOOKS[((month % 12) + 12) % 12];
-    if (tone === 'snow' && !SNOWY.has(look)) look = 'january';
-    // Under a covered sky there is no golden sun on the roofs.
-    const lit = LIGHTS[light] || 'day';
-    return `${look}-${lit === 'golden' && tone !== 'fair' ? 'day' : lit}`;
-}
-
-/** The projector's clock tower beside that village: 'snow-golden' or 'green-day'. */
-export function towerPicture(village) {
-    const [look, light] = village.split('-');
-    return `${SNOWY.has(look) ? 'snow' : 'green'}-${light}`;
-}
+export { villagePicture, towerPicture } from './homeVillagePicture.mjs';
 
 // The best places first: the open front row, then the houses between them, then the back.
 const WIDE_ORDER = [1, 2, 0, 3, 5, 6, 10, 4, 7];

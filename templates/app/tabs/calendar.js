@@ -1,19 +1,18 @@
 // templates/app/tabs/calendar.js
 // Quest Calendar: a living almanac. The month's picture on top, its ring-bound page below.
-import { questHeaderHtml } from '../../../ui/tabs/questHeader.mjs';
+import { chevron, headerCharm, questHeaderHtml } from '../../../ui/tabs/questHeader.mjs';
 import { charmPicture } from '../../../ui/dayCharms.mjs';
-import { ALMANAC_CREST } from '../../../features/calendarScene.mjs';
 
 const header = questHeaderHtml({
     theme: 'almanac',
+    tab: 'calendar-tab',
     title: 'Quest Calendar',
-    crest: ALMANAC_CREST,
     when: `<div class="qa-turn m-calendar-nav">
-                <button id="prev-month-btn" type="button" aria-label="Previous month" class="qa-turn__btn"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+                <button id="prev-month-btn" type="button" aria-label="Previous month" class="qa-turn__btn">${chevron('left')}</button>
                 <div class="qa-turn__name"><span id="calendar-month-year" class="qh__value" aria-live="polite"></span><span id="m-calendar-today-chip" class="m-calendar-today-chip hidden">Today</span></div>
-                <button id="next-month-btn" type="button" aria-label="Next month" class="qa-turn__btn"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+                <button id="next-month-btn" type="button" aria-label="Next month" class="qa-turn__btn">${chevron('right')}</button>
             </div>`,
-    who: `<button id="calendar-today-btn" type="button" class="qh__pick qa-today hidden"><span class="qh__league" aria-hidden="true"><i class="fas fa-rotate-left"></i></span><span>Back to today</span></button>`
+    who: `<button id="calendar-today-btn" type="button" class="qh__pick qa-today hidden"><span class="qh__league" aria-hidden="true">${headerCharm('sun')}</span><span class="qh__word">Back to today</span></button>`
 });
 
 const key = (mark, label) => `<li><span class="qa-key qa-key--${mark}" aria-hidden="true">${{ stars: charmPicture('star'), event: charmPicture('wand'), test: charmPicture('scroll'), raid: charmPicture('swords'), off: charmPicture('parasol'), special: charmPicture('pumpkin') }[mark] || ''}</span>${label}</li>`;

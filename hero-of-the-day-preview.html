@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hero of the Day preview</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Fredoka+One&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    html, body { margin: 0; min-height: 100%; }
+    body { background: linear-gradient(180deg, #cfe3ff, #fff3dc); color: #3b2a55; font-family: var(--gcq-font-round); }
+    .pv { max-width: 62rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+    .pv h1 { margin: 0 0 .2rem; font: 400 2rem/1.1 var(--gcq-font-title); }
+    .pv h2 { margin: 1.4rem 0 .5rem; font: 600 1.15rem/1.2 var(--gcq-font-round); }
+    .pv p { margin: 0 0 .6rem; }
+    .pv section > div { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .pv button[aria-pressed="true"] { outline: 3px solid #7c3aed; outline-offset: 2px; }
+    .pv label { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; margin-right: .8rem; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <main class="pv" id="app-screen"></main>
+  <script type="module" src="/hero-of-the-day-preview.js"></script>
+</body>
+</html>

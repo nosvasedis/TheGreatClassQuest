@@ -3,7 +3,6 @@ import { quietly } from '../../utils/runtimeMetrics.js';
 import {
   db,
   doc,
-  updateDoc,
   collection,
   getDoc,
   runTransaction,
@@ -17,7 +16,7 @@ import * as utils from '../../utils.js';
 import { getTodayDateString, getAgeTierForLeague } from '../../utils.js';
 import { callGeminiApiDetailed } from '../../api.js';
 import { withActiveScoreYear, withSchoolYear } from '../../utils/schoolYear.js';
-import { nextHeroOfDayWinWrite, getYearLegendContextFromState } from '../../utils/yearLegend.js';
+import { getYearLegendContextFromState } from '../../utils/yearLegend.js';
 import { classUsesTests, getScheduledAssessmentStatus } from '../../features/assessmentConfig.js';
 import { decidePreservedTestData, mergeTestHistory } from '../../features/scheduledTestsCore.mjs';
 import { PAGE_AWAITING, PAGE_WRITTEN, buildAwaitingPagePayload, isAwaitingAdventurePage } from '../../features/adventurePageCore.mjs';
@@ -259,53 +258,99 @@ async function crownHeroOfTheDay(classId, classData) {
     if (crowningClassIds.has(classId)) return;
     crowningClassIds.add(classId);
     setCrownButtonBusy(true);
+    let show = null;
     try {
         const lessonDate = getTodayDateString();
         const presentStudents = getPresentStudentsForClass(classId);
-        const classRef = doc(db, `${PUBLIC_DATA_PATH}/classes`, classId);
+        // The stage opens at once and covers the whole app: the lanterns rise while the hero is drawn
+        // and saved, so nothing behind it can give the name away.
+        const opening = openHeroShow(classId, classData, presentStudents);
         const [learnedModule, reasonMeta] = await Promise.all([
             import('../../features/learnedToday.js'),
             import('../../features/awardLogReasonMeta.js')
         ]);
-        const [heroSelection, learnedToday] = await Promise.all([
-            _selectHeroOfTheDay(classId, presentStudents, classRef, getDoc(classRef)),
-            learnedModule.gatherLearnedToday(classId)
-        ]);
+        const learnedToday = await learnedModule.gatherLearnedToday(classId);
         const todaysAwards = (state.get('allAwardLogs') || []).filter(a => a.classId === classId && utils.datesMatch(a.date, lessonDate));
         const totalStars = todaysAwards.reduce((sum, a) => sum + reasonMeta.getAwardLogMonthlyStarCredit(a) + reasonMeta.getClassQuestBonusStarsFromAwardLog(a), 0);
         const reasonLabels = [...new Set(todaysAwards.filter(a => a.reason !== 'marked_present').map(a => a.reason?.replaceAll('_', ' ')).filter(Boolean))];
 
-        const logId = await saveAdventureLogWithHeroWin({
+        const crowned = await placeTodaysCrown({
             classId,
-            date: lessonDate,
-            ...buildAwaitingPagePayload({ heroName: heroSelection.heroName }),
-            hero: heroSelection.heroName,
-            heroStudentId: heroSelection.heroStudentId || null,
-            pageStatus: PAGE_AWAITING,
-            entryMode: '',
-            ageTier: _getAgeTierFromLeague(classData.questLevel),
-            imageUrl: null,
-            topReason: reasonLabels[0] || 'excellence',
-            totalStars,
-            learnedToday,
-            createdBy: { uid: state.get('currentUserId'), name: state.get('currentTeacherName') },
-            createdAt: serverTimestamp()
-        }, heroSelection.heroStudentId);
-        recentlyCrowned.set(classId, { date: lessonDate, logId, at: Date.now() });
+            lessonDate,
+            presentStudents,
+            buildPage: (heroName, heroStudentId) => ({
+                classId,
+                date: lessonDate,
+                ...buildAwaitingPagePayload({ heroName }),
+                hero: heroName,
+                heroStudentId,
+                pageStatus: PAGE_AWAITING,
+                entryMode: '',
+                ageTier: _getAgeTierFromLeague(classData.questLevel),
+                imageUrl: null,
+                topReason: reasonLabels[0] || 'excellence',
+                totalStars,
+                learnedToday,
+                createdBy: { uid: state.get('currentUserId'), name: state.get('currentTeacherName') },
+                createdAt: serverTimestamp()
+            })
+        });
+        recentlyCrowned.set(classId, { date: lessonDate, logId: crowned.logId, at: Date.now() });
+        show = await opening;
 
-        await showHeroOfTheDayReveal(
-            heroSelection.heroStudentId,
-            'The Class Hero!',
-            { classId, logId, studentId: heroSelection.heroStudentId, learnedToday },
-            { diaryLogId: logId }
-        );
+        if (crowned.already) {
+            // Another computer was faster: one crown per class and day.
+            show?.cancel();
+            showToast("Today's Hero has already been crowned.", 'info');
+            if (crowned.awaiting) import('../../ui/modals/diaryChooser.js').then(m => m.openDiaryChooser(crowned.logId)).catch(quietly('db/actions/quests.js'));
+            return;
+        }
+
+        const { heroStudentId, logId } = crowned;
+        const campfireDetail = { classId, logId, studentId: heroStudentId, learnedToday };
+        const hero = heroStudentId ? presentStudents.find(s => s.id === heroStudentId) : null;
+        if (!hero || !show) {
+            // Nobody to crown on stage (the class itself is honoured), or the stage could not open.
+            show?.cancel();
+            if (hero) showToast(`${hero.name} is today's Hero of the Day!`, 'success');
+            settleReigningHero(hero);
+            window.dispatchEvent(new CustomEvent('gcq:hero-crowned', { detail: campfireDetail }));
+            offerTodaysPageNow(logId);
+            return;
+        }
+        const modal = document.getElementById('hero-celebration-modal');
+        modal._campfireDetail = campfireDetail;
+        // Huzzah! (ui/core/listeners.js) opens the Today's Page chooser for this page.
+        modal._diaryLogId = logId;
+        show.crown({ heroId: hero.id, awards: todaysAwards.filter(a => a.studentId === hero.id), onClosed: () => settleReigningHero(hero) });
     } catch (error) {
         console.error('Crowning Hero of the Day failed:', error);
+        show?.cancel();
+        import('../../ui/modals/heroOfDayReveal.js').then(m => m.cancelHeroOfDayShow()).catch(quietly('db/actions/quests.js'));
         showToast('The crown could not be placed. Please try again.', 'error');
     } finally {
         crowningClassIds.delete(classId);
         setCrownButtonBusy(false);
     }
+}
+
+/** The stage of ui/modals/heroOfDayReveal.js, or null when it cannot open: the crowning goes on without it. */
+async function openHeroShow(classId, classData, presentStudents) {
+    if (!presentStudents.length) return null;
+    try {
+        const { openHeroOfDayShow } = await import('../../ui/modals/heroOfDayReveal.js');
+        return openHeroOfDayShow({ classId, league: classData.questLevel, heroes: presentStudents });
+    } catch (error) {
+        console.warn('The Hero of the Day show could not open:', error);
+        return null;
+    }
+}
+
+/** Home and the header learn the name only once the show is over. */
+function settleReigningHero(hero) {
+    if (!hero) return;
+    state.setReigningHero(hero);
+    import('../../features/home.js').then(m => m.renderHomeTab()).catch(quietly('db/actions/quests.js'));
 }
 
 /**
@@ -707,46 +752,27 @@ function scheduleAdventureLogRetry(payload, delayMs, retryIndex) {
     }, delayMs);
 }
 
-async function saveAdventureLogWithHeroWin(logPayload, heroStudentId = null) {
-    const publicDataPath = PUBLIC_DATA_PATH;
-    const logRef = doc(collection(db, `${publicDataPath}/adventure_logs`));
-
-    await runTransaction(db, async (transaction) => {
-        let scoreRef = null;
-        let scoreDoc = null;
-
-        if (heroStudentId) {
-            scoreRef = doc(db, `${publicDataPath}/student_scores`, heroStudentId);
-            scoreDoc = await transaction.get(scoreRef);
-        }
-
-        transaction.set(logRef, withSchoolYear(logPayload, state.getActiveSchoolYearKey()));
-
-        if (heroStudentId && scoreRef) {
-            const yearContext = getYearLegendContextFromState(state);
-            if (scoreDoc?.exists()) {
-                const winWrite = nextHeroOfDayWinWrite(scoreDoc.data() || {}, yearContext);
-                if (winWrite.increment) {
-                    transaction.update(scoreRef, {
-                        heroOfDayWins: increment(1),
-                        ...(winWrite.heroOfDayWinsYearKey ? { heroOfDayWinsYearKey: winWrite.heroOfDayWinsYearKey } : {})
-                    });
-                } else {
-                    transaction.update(scoreRef, {
-                        heroOfDayWins: winWrite.heroOfDayWins,
-                        ...(winWrite.heroOfDayWinsYearKey ? { heroOfDayWinsYearKey: winWrite.heroOfDayWinsYearKey } : {})
-                    });
-                }
-            } else {
-                transaction.set(scoreRef, withActiveScoreYear({
-                    heroOfDayWins: 1,
-                    ...(yearContext.activeYearKey ? { heroOfDayWinsYearKey: yearContext.activeYearKey } : {})
-                }, state.getActiveSchoolYearKey()), { merge: true });
-            }
-        }
-    });
-
-    return logRef.id;
+/** Draws today's hero and saves the crown, the page, the turns and the Mask together (db/heroCrown.mjs). */
+async function placeTodaysCrown({ classId, lessonDate, presentStudents, buildPage }) {
+    const { crownInTransaction } = await import('../heroCrown.mjs');
+    const yearKey = state.getActiveSchoolYearKey();
+    const yearContext = getYearLegendContextFromState(state);
+    const scores = new Map((state.get('allStudentScores') || []).map(s => [s.id, s]));
+    return runTransaction(db, (transaction) => crownInTransaction(transaction, {
+        lessonDate,
+        yearKey,
+        yearContext,
+        classRef: doc(db, `${PUBLIC_DATA_PATH}/classes`, classId),
+        newPageRef: doc(collection(db, `${PUBLIC_DATA_PATH}/adventure_logs`)),
+        pageRefOf: (id) => doc(db, `${PUBLIC_DATA_PATH}/adventure_logs`, id),
+        scoreRefOf: (id) => doc(db, `${PUBLIC_DATA_PATH}/student_scores`, id),
+        present: presentStudents.map(s => ({ id: s.id, name: s.name, score: scores.get(s.id) || null })),
+        rosterIds: state.get('allStudents').filter(s => s.classId === classId && s.enrollmentStatus !== 'inactive').map(s => s.id),
+        buildPage: (heroName, heroStudentId) => withSchoolYear(buildPage(heroName, heroStudentId), yearKey),
+        newScore: (data) => withActiveScoreYear(data, yearKey),
+        serverTimestamp,
+        increment
+    }));
 }
 
 function getPresentStudentsForClass(classId) {
@@ -761,93 +787,6 @@ function offerTodaysPageNow(diaryLogId) {
     import('../../ui/core/todaysPageNotice.js').then(m => m.showTodaysPageNotice(diaryLogId)).catch(quietly('db/actions/quests.js'));
 }
 
-async function showHeroOfTheDayReveal(heroStudentId, reasonText = 'The Class Hero!', campfireDetail = null, { diaryLogId = null } = {}) {
-    const heroStudent = heroStudentId ? state.get('allStudents').find(s => s.id === heroStudentId) : null;
-    if (!heroStudent) {
-        if (campfireDetail) window.dispatchEvent(new CustomEvent('gcq:hero-crowned', { detail: campfireDetail }));
-        offerTodaysPageNow(diaryLogId);
-        return;
-    }
-
-    state.setReigningHero(heroStudent);
-    import('../../features/home.js').then(m => m.renderHomeTab()).catch(quietly('db/actions/quests.js'));
-
-    const classId = campfireDetail?.classId || heroStudent.classId;
-    const contenders = classId ? getPresentStudentsForClass(classId) : [];
-
-    const [{ showAnimatedModal }, audio, { startHeroOfDayReveal }] = await Promise.all([
-        import('../../ui/modals/index.js'),
-        import('../../audio.js'),
-        import('../../ui/modals/heroOfDayReveal.js')
-    ]);
-    audio.ensureAudioReady?.().then(() => audio.primeHeroRevealSound?.()).catch(quietly('db/actions/quests.js'));
-    startHeroOfDayReveal({ hero: heroStudent, contenders, reasonText, audio });
-    showAnimatedModal('hero-celebration-modal');
-    const modal = document.getElementById('hero-celebration-modal');
-    modal._campfireDetail = campfireDetail;
-    // Huzzah! (ui/core/listeners.js) opens the Today's Page chooser for this page.
-    modal._diaryLogId = diaryLogId;
-}
-
 function _getAgeTierFromLeague(league) {
     return getAgeTierForLeague(league);
-}
-
-// classRef and classDocPromise are pre-created by the caller so the DB read
-// runs in parallel with synchronous data collection, not sequentially before the AI call.
-async function _selectHeroOfTheDay(classId, presentStudents, classRef, classDocPromise) {
-    if (!presentStudents.length) return { heroName: 'The Class Team', heroStudentId: null };
-
-    const presentIds = presentStudents.map(s => s.id);
-    const presentSet = new Set(presentIds);
-    const allScores = state.get('allStudentScores');
-
-    const protagonist = presentStudents.find(s => (allScores.find(sc => sc.id === s.id)?.pendingHeroStatus === true));
-
-    // Await the already-in-flight DB read (likely already resolved by now)
-    const classDoc = await classDocPromise;
-    const freshRotation = classDoc.exists() ? (classDoc.data().heroRotation || {}) : {};
-
-    let cycleHeroIds = Array.isArray(freshRotation.cycleHeroIds)
-        ? freshRotation.cycleHeroIds.filter(id => presentSet.has(id))
-        : [];
-    const lastHeroId = freshRotation.lastHeroId || null;
-
-    const { pickFairRotation } = await import('../../utils/fairRotation.mjs');
-    const selection = pickFairRotation({ presentIds, cycleIds: cycleHeroIds, lastIds: lastHeroId ? [lastHeroId] : [], priorityIds: protagonist ? [protagonist.id] : [], count: 1 });
-    const chosenId = selection.selectedIds[0];
-    cycleHeroIds = selection.cycleIds;
-    if (protagonist) {
-        // Fire-and-forget: clear the flag — does not need to block the AI call
-        const protagonistScoreRef = doc(db, `${PUBLIC_DATA_PATH}/student_scores`, protagonist.id);
-        updateDoc(protagonistScoreRef, { pendingHeroStatus: false }).catch(e =>
-            console.error('Failed to clear pendingHeroStatus:', e));
-    }
-
-    if (!cycleHeroIds.includes(chosenId)) cycleHeroIds.push(chosenId);
-
-    const newRotation = {
-        cycleHeroIds,
-        lastHeroId: chosenId,
-        cycleSize: presentIds.length,
-        updatedAt: serverTimestamp()
-    };
-
-    // Update local state immediately (optimistic)
-    const allTeachersClasses = state.get('allTeachersClasses');
-    const classIndex = allTeachersClasses.findIndex(c => c.id === classId);
-    if (classIndex !== -1) {
-        allTeachersClasses[classIndex] = {
-            ...allTeachersClasses[classIndex],
-            heroRotation: { cycleHeroIds, lastHeroId: chosenId, cycleSize: presentIds.length }
-        };
-        state.setAllTeachersClasses(allTeachersClasses);
-    }
-
-    // Fire-and-forget: persist rotation — runs in parallel with the AI call
-    updateDoc(classRef, { heroRotation: newRotation }).catch(e =>
-        console.error('Failed to persist hero rotation:', e));
-
-    const student = presentStudents.find(s => s.id === chosenId) || state.get('allStudents').find(s => s.id === chosenId);
-    return { heroName: student?.name || 'The Class Team', heroStudentId: student?.id || null };
 }

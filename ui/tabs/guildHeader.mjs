@@ -2,16 +2,13 @@
  * The Guild Hall's header and the painted parts of the hall. Pure markup, no app state
  * (tests/guild-header.test.mjs, and the guidebook draws the same thing).
  *
- * The board is the shared race header (ui/tabs/questHeader.mjs) in its `.qh--guild` look;
- * colours, sizes and motion live in styles/guild_hall.css. The pictures come from tools/hall-art/render.py.
+ * The header is the shared silk valance (ui/tabs/questHeader.mjs) in its `.qh--guild` colours, with
+ * two lanterns for tassels; the hall's own pieces on it live in styles/guild_hall.css. The pictures come from tools/hall-art/render.py.
  */
 import { guildIconHtml } from '../guildIcons.mjs';
 import { questHeaderHtml } from './questHeader.mjs';
 
-/** The hall's own coat of arms: a shield quartered in the four guilds' colours. */
-const CREST = guildIconHtml('crest', 'gh-arms');
-
-/** A hanging lantern with a star for a flame. `side` picks its place on the header board. */
+/** A hanging lantern with a star for a flame. `side` hangs it from one of the header's gathers. */
 export function lanternHtml(side = '') {
     return `<span class="gh-lantern${side ? ` gh-lantern--${side}` : ''}" aria-hidden="true"></span>`;
 }
@@ -28,7 +25,7 @@ export function candlesHtml() {
 }
 
 /**
- * The header board. `chapter` = { name, days, frozen }, `wheel`, `stats`, `herald`, `payout`
+ * The header. `chapter` = { name, days, frozen }, `wheel`, `stats`, `herald`, `payout`
  * and `info` are ready markup from ui/tabs/guilds.js (their ids and hooks are used elsewhere).
  */
 export function guildHeaderHtml({ chapterName = '', frozen = false, wheel = '', stats = '', herald = '', payout = '', info = '' }) {
@@ -38,14 +35,14 @@ export function guildHeaderHtml({ chapterName = '', frozen = false, wheel = '', 
             <span class="gh-chapter__dial" data-gh="dial" aria-hidden="true"><span class="gh-chapter__days" data-gh="days"></span></span>
             <span class="gh-chapter__text"><span class="gh-chapter__name"><span data-gh="chapterName">${chapterName}</span> Chapter</span><span class="gh-chapter__kicker" data-gh="daysText">days left</span></span>`}
         </div>`;
-    const board = questHeaderHtml({
+    return questHeaderHtml({
         theme: 'guild',
+        tab: 'guilds-tab',
         title: 'Guild Hall',
         kicker: 'Win the month, take the Crowns',
-        crest: CREST,
         when,
         who: wheel,
         deck: frozen ? stats : `${payout}${info}${herald}${stats}`,
+        hang: lanternHtml('l') + lanternHtml('r'),
     });
-    return board.replace('</header>', `${lanternHtml('l')}${lanternHtml('r')}</header>`);
 }

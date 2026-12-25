@@ -441,7 +441,6 @@ async function offerFamiliarTrick(turn) {
         gone.disabled = true;
         gone.setAttribute('aria-disabled', 'true');
         gone.classList.add('is-tried', 'is-trick-gone');
-        playQuizShowSfx('trick');
         btn.querySelector('span:last-child').textContent = `${ready.name} ${ready.trick.verb}!`;
         later(() => btn.remove(), 2600);
     });

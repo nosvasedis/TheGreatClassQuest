@@ -11,16 +11,6 @@ const shade = (d, opacity = 0.2, color = '#2a1408') => `<path d="${d}" fill="${c
 const light = (d, opacity = 0.45) => shade(d, opacity, '#fff');
 const ground = (cx, cy, rx, ry = 4) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#1c0d08" opacity=".26"/>`;
 
-/** An open book with a quill standing in it: the study's own coat of arms. */
-export const STUDY_CREST = `<svg viewBox="0 0 74 62" focusable="false">
-    <path d="M37 30C28 21 14 21 4 25V58C14 54 28 53 37 61C46 53 60 54 70 58V25C60 21 46 21 37 30Z" fill="#b9832e" ${edge('#7d4f10')}/>
-    <path d="M37 26C28 17 14 17 5 21V54C14 50 28 50 37 58C46 50 60 50 69 54V21C60 17 46 17 37 26Z" fill="#fffaec" ${edge('#c9a86c')}/>
-    ${shade('M37 26C33 22 29 20 25 19V51C30 52 34 54 37 58Z', 0.16, '#8a5a1c')}${shade('M37 26C40 23 43 21.500 46 20.500V51.500C42 53 39 55 37 58Z', 0.26, '#8a5a1c')}
-    <path d="M11 28C17 26 23 27 28 30M11 36C17 34 23 35 28 38M47 30C51 27 56 26 62 28M47 38C51 35 56 34 62 36" fill="none" stroke="#c9a36a" stroke-width="2" stroke-linecap="round"/>
-    <path d="M41 45C39 28 44 10 62 2C65 17 58 32 44 38" fill="#ef4c68" ${edge('#a01c3a')}/>${shade('M44 38C50 28 56 16 62 2C65 17 58 32 44 38Z', 0.24, '#7a0f2c')}${shade('M42 34C42 21 48 10 60 4C51 13 46 23 42 34Z', 0.5, '#ffb0bd')}
-    <path d="M41 47C45 31 50 19 58 9" fill="none" stroke="#fff3f0" stroke-width="1.700" stroke-linecap="round"/>
-</svg>`;
-
 /**
  * The owl of the study. `mood`: 'calm' | 'letter' (a sealed paper in the beak) | 'sleep'.
  * Eyes sit in their own group (.owl__eyes) so the sheet can make them blink.

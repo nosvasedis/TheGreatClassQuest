@@ -1,359 +1,90 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   Using a relic: the rite card (ui/core/itemUseRite.js).
-   A night-violet card with a rune circle. The relic floats in the circle while
-   the teacher decides; the runes spin up while the use is saved; then the relic
-   bursts into light and its result rises in a glowing medal.
-   --iur-tone / --iur-deep come from the relic's family.
+   Using a relic (ui/core/itemUseRite.js): the light it adds to the item window
+   (item_window.css). Three beats: ask, wake (light circles the relic while the
+   use is saved), reveal (the relic becomes light and returns as a gold medal).
+   Only transform and opacity move.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-.iur-overlay {
-    --iur-tone: #a78bfa;
-    --iur-deep: #43207e;
-    position: fixed;
-    inset: 0;
-    z-index: 130;
-    display: grid;
-    place-items: center;
-    padding: 1rem;
-    background:
-        radial-gradient(60% 50% at 50% 45%, color-mix(in srgb, var(--iur-tone) 22%, transparent), transparent 70%),
-        rgba(9, 6, 24, 0.72);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    opacity: 0;
-    transition: opacity 0.25s ease;
-    font-family: 'Fredoka', 'Open Sans', sans-serif;
-}
-.iur-overlay.is-open { opacity: 1; }
-.iur-overlay.is-leaving { opacity: 0; }
+.iur-overlay { z-index: 130; }
 
-.iur-card {
-    position: relative;
-    width: min(26.5rem, 100%);
-    max-height: calc(100dvh - 2rem);
-    overflow: hidden auto;
-    padding: 1.15rem 1.4rem 1.35rem;
-    border-radius: 1.9rem;
-    text-align: center;
-    color: #f4efff;
-    background:
-        radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--iur-tone) 30%, transparent), transparent 62%),
-        radial-gradient(90% 60% at 50% 100%, color-mix(in srgb, var(--iur-deep) 70%, transparent), transparent 70%),
-        linear-gradient(180deg, #221a4a 0%, #15102f 100%);
-    box-shadow:
-        0 0 0 1.5px color-mix(in srgb, var(--iur-tone) 55%, transparent),
-        inset 0 1px 0 rgba(255, 255, 255, 0.12),
-        0 30px 80px rgba(0, 0, 0, 0.6),
-        0 0 60px color-mix(in srgb, var(--iur-tone) 25%, transparent);
-    transform: translateY(18px) scale(0.94);
-    transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-    isolation: isolate;
-}
-.iur-overlay.is-open .iur-card { transform: none; }
-.iur-overlay.is-leaving .iur-card { transform: translateY(10px) scale(0.97); transition-duration: 0.22s; }
+/* handed over by the close-up: the same window, so nothing but the words comes in */
+.iur-overlay.is-handed.is-open .itw-card,
+.iur-overlay.is-handed.is-open .itw-paper { animation: none; }
+.iur-overlay.is-handed .itw-veil { transition: none; }
 
-/* starry dust behind everything */
-.iur-card::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background:
-        radial-gradient(1.5px 1.5px at 12% 18%, rgba(255, 255, 255, 0.7), transparent),
-        radial-gradient(1px 1px at 82% 12%, rgba(255, 255, 255, 0.6), transparent),
-        radial-gradient(1.5px 1.5px at 90% 62%, rgba(255, 255, 255, 0.5), transparent),
-        radial-gradient(1px 1px at 8% 70%, rgba(255, 255, 255, 0.55), transparent),
-        radial-gradient(1px 1px at 30% 92%, rgba(255, 255, 255, 0.45), transparent),
-        radial-gradient(1.5px 1.5px at 70% 88%, rgba(255, 255, 255, 0.4), transparent);
-    animation: iur-twinkle 4s ease-in-out infinite;
-    pointer-events: none;
-}
+.iur-error { padding: 0.75em 1em; border-radius: 1em; font-size: 1.1em; font-weight: 500; color: #8a1b38; background: linear-gradient(180deg, #ffeeec, #ffdcd9); box-shadow: inset 0 1px 0 #fff, 0 0.4em 0.8em -0.6em rgba(138, 27, 56, 0.6); }
+.iur-error[hidden] { display: none; }
 
-.iur-kicker {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.28rem 0.8rem;
-    border-radius: 999px;
-    font-size: 0.79rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--iur-tone);
-    background: color-mix(in srgb, var(--iur-tone) 14%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--iur-tone) 40%, transparent);
-}
+/* ── The light over the stage ──────────────────────────────────────────── */
 
-/* ── The rune circle ──────────────────────────────────────────────────── */
+.iur-fx { position: absolute; left: var(--pl); top: calc(var(--pt) - var(--pw) * 0.07); width: var(--pw); height: var(--pw); pointer-events: none; }
+.iur-fx > * { position: absolute; opacity: 0; }
 
-.iur-stage {
-    position: relative;
-    width: 12.5rem;
-    height: 12.5rem;
-    margin: 0.6rem auto 0.4rem;
-    display: grid;
-    place-items: center;
-}
-.iur-runes {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    animation: iur-spin 26s linear infinite;
-}
-.iur-ring { fill: none; stroke: color-mix(in srgb, var(--iur-tone) 70%, white); }
-.iur-ring--outer { stroke-width: 1.2; opacity: 0.45; }
-.iur-ring--dash { stroke-width: 2; stroke-dasharray: 3 9; opacity: 0.85; stroke-linecap: round; }
-.iur-ring--inner { stroke-width: 1; opacity: 0.35; stroke-dasharray: 18 6; }
-.iur-rune-marks path { fill: var(--iur-tone); opacity: 0.9; filter: drop-shadow(0 0 3px var(--iur-tone)); }
+.iur-orbit { inset: 14%; transition: opacity 0.25s ease-out; }
+.iur-orbit i { position: absolute; inset: 0; transform: rotate(var(--a)); }
+.iur-orbit i::before { content: ''; position: absolute; left: 50%; top: 0; width: 1.5em; height: 1.5em; margin-left: -0.75em; border-radius: 50%; background: radial-gradient(circle, #fff 0 14%, rgba(255, 238, 176, 0.9) 30%, rgba(255, 214, 110, 0) 70%); }
+.iur-orbit i:nth-child(even)::before { width: 0.9em; height: 0.9em; margin-left: -0.45em; }
 
-.iur-rays {
-    position: absolute;
-    inset: -22%;
-    border-radius: 50%;
-    background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--iur-tone) 26%, transparent) 0 8deg, transparent 8deg 24deg);
-    -webkit-mask: radial-gradient(circle, #000 18%, transparent 68%);
-    mask: radial-gradient(circle, #000 18%, transparent 68%);
-    opacity: 0.35;
-    animation: iur-spin 40s linear infinite reverse;
-}
+.iur-shock { inset: 12%; border-radius: 50%; background: radial-gradient(circle, transparent 52%, rgba(255, 244, 200, 0.85) 62%, rgba(255, 220, 130, 0.35) 67%, transparent 71%); }
+.iur-flash { position: absolute; inset: 0; background: radial-gradient(34em 30em at calc(var(--pl) + var(--pw) / 2) calc(var(--pt) + var(--pw) * 0.42), #fffdf2, rgba(255, 246, 208, 0.85) 34%, rgba(255, 236, 170, 0) 72%); opacity: 0; pointer-events: none; }
 
-.iur-item {
-    position: relative;
-    z-index: 2;
-    width: 7.2rem;
-    height: 7.2rem;
+.iur-medal {
+    inset: 24%;
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--iur-tone) 35%, #fff) 0%, color-mix(in srgb, var(--iur-tone) 20%, transparent) 45%, transparent 70%);
-    animation: iur-float 3.6s ease-in-out infinite;
-    transition: transform 0.4s ease, opacity 0.4s ease, filter 0.4s ease;
+    background: linear-gradient(145deg, #fffbe0, #f8cc58 38%, #c27d18 78%, #f0bd55);
+    box-shadow: 0 0.3em 0.4em rgba(80, 40, 5, 0.3), 0 1.4em 2em -0.7em rgba(50, 20, 10, 0.65), inset 0 0.12em 0.15em rgba(255, 255, 255, 0.9);
 }
-.iur-item .iur-art-svg { width: 84%; height: 84%; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45)); }
-.iur-item img { width: 78%; height: 78%; object-fit: cover; border-radius: 1.2rem; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45); }
-.iur-emoji { font-size: 3.8rem; line-height: 1; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.45)); }
+.iur-medal::before { content: ''; position: absolute; inset: 7.5%; border-radius: 50%; background: radial-gradient(circle at 38% 26%, #fffef4 0%, #fff2c4 45%, #f8d981 100%); box-shadow: inset 0 0.25em 0.45em rgba(140, 82, 10, 0.5), 0 1px 0 rgba(255, 255, 255, 0.85); }
+.iur-medal > * { position: relative; width: 66%; height: auto; aspect-ratio: 1; border-radius: 0; }
+.iur-medal > .itw-picture { width: 70%; border-radius: 50%; }
 
-.iur-shock {
-    position: absolute;
-    z-index: 1;
-    inset: 22%;
-    border-radius: 50%;
-    border: 3px solid var(--iur-tone);
-    opacity: 0;
-    pointer-events: none;
-}
+.iur-sparks { inset: 50% auto auto 50%; opacity: 1 !important; }
+.iur-sparks i { position: absolute; width: 1.1em; height: 1.1em; margin: -0.55em; border-radius: 50%; background: radial-gradient(circle, #fff 0 16%, rgba(255, 226, 130, 0.95) 34%, rgba(255, 200, 80, 0) 70%); opacity: 0; transform: rotate(var(--a)); }
 
-.iur-result-medal {
-    position: absolute;
-    z-index: 4;
-    width: 6.6rem;
-    height: 6.6rem;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    font-size: 3.2rem;
-    line-height: 1;
-    background: radial-gradient(circle at 40% 32%, #fff 0%, color-mix(in srgb, var(--iur-tone) 45%, #fff) 45%, var(--iur-tone) 100%);
-    box-shadow:
-        0 0 0 4px color-mix(in srgb, var(--iur-tone) 50%, #fff),
-        0 0 0 7px color-mix(in srgb, var(--iur-deep) 80%, transparent),
-        0 0 40px var(--iur-tone);
-    opacity: 0;
-    transform: scale(0.3);
-    pointer-events: none;
-}
-
-.iur-sparks { position: absolute; inset: 50%; z-index: 5; pointer-events: none; }
-.iur-sparks i {
-    position: absolute;
-    left: -4px;
-    top: -4px;
-    width: 8px;
-    height: 8px;
-    border-radius: 2px;
-    background: color-mix(in srgb, var(--iur-tone) 50%, #fff);
-    box-shadow: 0 0 8px var(--iur-tone);
-    opacity: 0;
-    transform: rotate(var(--a)) translateY(0) rotate(45deg);
-}
-
-/* ── Words and buttons ────────────────────────────────────────────────── */
-
-.iur-title {
-    margin: 0.35rem 0 0.4rem;
-    font-family: var(--gcq-font-title);
-    font-weight: 400;
-    font-size: 1.55rem;
-    line-height: 1.15;
-    color: #fff;
-    text-shadow: 0 2px 12px color-mix(in srgb, var(--iur-tone) 45%, transparent);
-}
-
-.iur-who {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.22rem 0.75rem 0.22rem 0.25rem;
-    border-radius: 999px;
-    font-size: 0.82rem;
-    color: rgba(244, 239, 255, 0.85);
-    background: rgba(255, 255, 255, 0.07);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-}
-.iur-who b { color: #fff; font-weight: 600; }
-.iur-who__face {
-    width: 1.6rem;
-    height: 1.6rem;
-    display: grid;
-    place-items: center;
-    overflow: hidden;
-    border-radius: 50%;
-    font-family: var(--gcq-font-title);
-    font-size: 0.8rem;
-    color: var(--iur-deep);
-    background: color-mix(in srgb, var(--iur-tone) 55%, #fff);
-}
-.iur-who__face img { width: 100%; height: 100%; object-fit: cover; }
-
-.iur-effect {
-    margin: 0.85rem auto 0;
-    max-width: 22rem;
-    padding: 0.7rem 0.95rem;
-    border-radius: 1rem;
-    font-size: 0.95rem;
-    line-height: 1.45;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.06);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--iur-tone) 30%, transparent);
-}
-.iur-note { margin: 0.6rem auto 0; max-width: 21rem; font-size: 0.82rem; color: rgba(244, 239, 255, 0.62); }
-.iur-error {
-    margin: 0.7rem auto 0;
-    max-width: 22rem;
-    padding: 0.6rem 0.85rem;
-    border-radius: 0.9rem;
-    font-size: 0.88rem;
-    color: #ffe4e6;
-    background: rgba(244, 63, 94, 0.16);
-    box-shadow: inset 0 0 0 1px rgba(251, 113, 133, 0.45);
-}
-
-.iur-actions { display: flex; justify-content: center; gap: 0.6rem; margin-top: 1.1rem; }
-.iur-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.45rem;
-    min-height: 2.85rem;
-    padding: 0.6rem 1.3rem;
-    border-radius: 1rem;
-    font-family: var(--gcq-font-title);
-    font-size: 1rem;
-    cursor: pointer;
-    transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.2s ease;
-}
-.iur-btn--soft { color: rgba(244, 239, 255, 0.9); background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
-.iur-btn--soft:hover { background: rgba(255, 255, 255, 0.14); }
-.iur-btn--main {
-    flex: 0 1 auto;
-    min-width: 9.5rem;
-    color: var(--iur-deep);
-    background: linear-gradient(180deg, color-mix(in srgb, var(--iur-tone) 30%, #fff) 0%, var(--iur-tone) 100%);
-    box-shadow: 0 3px 0 color-mix(in srgb, var(--iur-deep) 85%, black), 0 8px 20px color-mix(in srgb, var(--iur-tone) 40%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.6);
-}
-.iur-btn--main:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
-.iur-btn--main:active:not(:disabled) { transform: translateY(2px); }
-.iur-btn:disabled { cursor: progress; opacity: 0.85; }
-.iur-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-
-/* the auto-close wick under the card after the reveal */
-.iur-wick {
-    position: absolute;
-    left: 1.5rem;
-    right: 1.5rem;
-    bottom: 0.55rem;
-    height: 3px;
-    border-radius: 3px;
-    background: color-mix(in srgb, var(--iur-tone) 70%, white);
-    transform-origin: left center;
-    transform: scaleX(0);
-    opacity: 0;
-}
-.iur-card.has-wick .iur-wick { opacity: 0.6; animation: iur-wick var(--iur-wick, 9s) linear forwards; }
-.iur-card.is-paused .iur-wick { animation-play-state: paused; opacity: 0.3; }
+.iur-wick { position: absolute; left: 1.7em; right: 1.7em; bottom: 0.7em; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #f2a930, #ffdc74); transform-origin: left center; transform: scaleX(0); opacity: 0; }
+.itw-card.has-wick .iur-wick { opacity: 0.8; animation: iur-wick var(--iur-wick, 9s) linear forwards; }
+.itw-card.is-paused .iur-wick { animation-play-state: paused; opacity: 0.35; }
 
 /* ── Beats ────────────────────────────────────────────────────────────── */
 
-/* channelling: the runes race, the relic hums */
-.iur-overlay.is-working .iur-runes { animation-duration: 1.6s; }
-.iur-overlay.is-working .iur-rays { animation-duration: 5s; opacity: 0.65; }
-.iur-overlay.is-working .iur-item { animation: iur-hum 0.5s ease-in-out infinite; filter: drop-shadow(0 0 18px var(--iur-tone)); }
+.iur-overlay .itw-btn:disabled { opacity: 0.8; }
+.iur-overlay.is-working .itw-btn--gold { opacity: 1; }
+.iur-overlay.is-working .itw-close { opacity: 0; }
+.iur-turning { animation: iur-turn 1.4s linear infinite; }
 
-/* the reveal */
-.iur-overlay.is-done .iur-item { animation: iur-burst 0.6s ease-in forwards; }
-.iur-overlay.is-done .iur-shock { animation: iur-shock 0.8s 0.25s ease-out both; }
-.iur-overlay.is-done .iur-result-medal { animation: iur-medal 0.7s 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
-.iur-overlay.is-done .iur-sparks i { animation: iur-spark 0.95s calc(0.3s + var(--d)) ease-out both; }
-.iur-overlay.is-done .iur-rays { opacity: 0.8; animation-duration: 16s; }
-.iur-overlay.is-done .iur-title,
-.iur-overlay.is-done .iur-effect { animation: iur-rise 0.45s 0.5s ease both; }
+.iur-overlay.is-working .iur-orbit { opacity: 1; animation: iur-turn 1.7s linear infinite; }
+.iur-overlay.is-working.is-settled .itw-float { animation: iur-hum 0.7s ease-in-out infinite; }
 
-/* blocked or fizzled: dim circle, a soft shake */
-.iur-overlay.is-blocked .iur-runes,
-.iur-overlay.is-error .iur-runes { animation-play-state: paused; opacity: 0.45; }
-.iur-overlay.is-blocked .iur-item,
-.iur-overlay.is-error .iur-item { animation: none; filter: grayscale(0.35) brightness(0.9); }
-.iur-overlay.is-error .iur-card { animation: iur-shake 0.45s ease; }
+.iur-overlay.is-done .itw-float { animation: iur-rise-away 0.55s ease-in forwards !important; }
+.iur-overlay.is-done .iur-flash { animation: iur-flash 0.95s 0.18s ease-out both; }
+.iur-overlay.is-done .iur-shock { animation: iur-shock 0.9s 0.42s ease-out both; }
+.iur-overlay.is-done .iur-medal { animation: iur-medal 0.75s 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.iur-overlay.is-done .iur-sparks i { animation: iur-spark 1s calc(0.5s + var(--d)) ease-out both; }
+.iur-overlay.is-done .itw-words > * { animation: itw-word-in 0.45s 0.45s ease-out both; }
 
-@keyframes iur-spin { to { transform: rotate(360deg); } }
-@keyframes iur-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+/* it cannot be used: the room dims a little, and the thing rests */
+.iur-overlay:is(.is-blocked, .is-error) .iur-flash { background: rgba(38, 22, 62, 0.42); opacity: 1; }
+.iur-overlay:is(.is-blocked, .is-error) .itw-float { animation: none !important; }
+.iur-overlay:is(.is-blocked, .is-error) .itw-motes { display: none; }
+.iur-overlay.is-error .itw-stage { animation: iur-shake 0.45s ease; }
+
+@keyframes iur-turn { to { transform: rotate(360deg); } }
 @keyframes iur-hum { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-@keyframes iur-burst {
-    0% { transform: scale(1); opacity: 1; filter: brightness(1); }
-    60% { transform: scale(1.25); opacity: 1; filter: brightness(2.4) drop-shadow(0 0 24px var(--iur-tone)); }
-    100% { transform: scale(0.2); opacity: 0; filter: brightness(3); }
-}
-@keyframes iur-shock {
-    0% { opacity: 0.9; transform: scale(0.6); }
-    100% { opacity: 0; transform: scale(2.1); }
-}
-@keyframes iur-medal {
-    0% { opacity: 0; transform: scale(0.3) rotate(-20deg); }
-    100% { opacity: 1; transform: none; }
-}
+@keyframes iur-rise-away { 40% { opacity: 1; transform: translateY(-0.6em) scale(1.12); } 100% { opacity: 0; transform: translateY(-1em) scale(0.5); } }
+@keyframes iur-flash { 0%, 100% { opacity: 0; } 32% { opacity: 1; } }
+@keyframes iur-shock { 0% { opacity: 1; transform: scale(0.4); } 100% { opacity: 0; transform: scale(1.7); } }
+@keyframes iur-medal { 0% { opacity: 0; transform: scale(0.3) rotate(-20deg); } 45% { opacity: 1; } 100% { opacity: 1; transform: none; } }
 @keyframes iur-spark {
-    0% { opacity: 0; transform: rotate(var(--a)) translateY(0) rotate(45deg) scale(0.6); }
+    0% { opacity: 0; transform: rotate(var(--a)) translateY(-3em) scale(0.6); }
     20% { opacity: 1; }
-    100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) rotate(45deg) scale(1); }
+    100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) scale(1); }
 }
-@keyframes iur-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes iur-shake {
-    0%, 100% { transform: none; }
-    20% { transform: translateX(-7px); }
-    40% { transform: translateX(6px); }
-    60% { transform: translateX(-4px); }
-    80% { transform: translateX(2px); }
-}
+@keyframes iur-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-0.5em); } 55% { transform: translateX(0.4em); } 80% { transform: translateX(-0.2em); } }
 @keyframes iur-wick { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-@keyframes iur-twinkle { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
-
-@media (max-width: 480px) {
-    .iur-card { padding: 1rem 1rem 1.2rem; border-radius: 1.6rem; }
-    .iur-stage { width: 10.5rem; height: 10.5rem; }
-    .iur-item { width: 6.2rem; height: 6.2rem; }
-    .iur-result-medal { width: 5.8rem; height: 5.8rem; font-size: 2.8rem; }
-    .iur-title { font-size: 1.35rem; }
-    .iur-actions { flex-direction: column-reverse; }
-    .iur-btn { width: 100%; }
-}
 
 @media (prefers-reduced-motion: reduce) {
-    .iur-overlay *,
-    .iur-overlay *::before,
-    .iur-overlay *::after,
-    .iur-card { animation: none !important; transition-duration: 0.01s !important; }
-    .iur-overlay.is-done .iur-item { opacity: 0; }
-    .iur-overlay.is-done .iur-result-medal { opacity: 1; transform: none; }
+    .iur-overlay.is-done .itw-float { opacity: 0; }
+    .iur-overlay.is-done .iur-medal { opacity: 1; }
 }

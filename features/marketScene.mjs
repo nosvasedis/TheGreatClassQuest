@@ -6,7 +6,6 @@
 //
 //   marketRoomHtml({ date })      the wall behind the counter: painting, window, lamplight, cat
 //   marketSceneSvg({ date })      only the month's window, on the painting's own 1920 x 560 grid
-//   marketBoardSvg()              the carved board behind the Market's name
 //   emptyShelfSvg(), closedStallSvg({ summer })   small pictures for quiet moments
 
 import { lookOf, monthLookFor } from './questWorld/monthLook.mjs';
@@ -125,22 +124,6 @@ export function marketRoomHtml({ date = new Date() } = {}) {
         ${MOTES.map(([x, y, d, t]) => `<i class="mms-mote" style="left:${x}%;top:${y}%;--d:${d}s;--t:${t}s"></i>`).join('')}
     </div>
     ${CAT}`;
-}
-
-// The board shares its outline with the race header (ui/tabs/questHeader.mjs): one family of signs.
-const BOARD = 'M16 20H318C344 20 340 3 366 3H634C660 3 656 20 682 20H984Q985 29 997 31V75Q985 77 984 86H682C656 86 660 97 634 97H366C340 97 344 86 318 86H16Q15 77 3 75V31Q15 29 16 20Z';
-
-export function marketBoardSvg() {
-    return `<svg class="qh__board mm-board" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <defs>
-            <linearGradient id="mmb-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5170"/><stop offset=".22" stop-color="#6d3d63"/><stop offset=".72" stop-color="#4b2852"/><stop offset="1" stop-color="#3a1e45"/></linearGradient>
-            <linearGradient id="mmb-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0be"/><stop offset=".35" stop-color="#f0c165"/><stop offset=".75" stop-color="#bf7f34"/><stop offset="1" stop-color="#e9b45c"/></linearGradient>
-            <radialGradient id="mmb-glow" cx=".5" cy="0" r=".75"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".42"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient>
-        </defs>
-        <path class="mm-board__under" d="${BOARD}"/><path class="mm-board__face" d="${BOARD}"/>
-        <path class="mm-board__grain" d="M22 36Q150 30 330 38T662 30T978 38M24 62Q220 70 380 58T700 66T976 58M364 86Q490 78 640 88M30 75Q170 78 320 74M690 78Q830 72 972 77"/>
-        <path class="mm-board__glow" d="${BOARD}"/><path class="mm-board__gold" d="${BOARD}"/><path class="mm-board__shine" d="${BOARD}"/>
-    </svg>`;
 }
 
 /** Bare shelves with a cobweb and one lonely moth: nothing to sell yet, nothing wrong. */

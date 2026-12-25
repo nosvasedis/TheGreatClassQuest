@@ -1,24 +1,25 @@
 // templates/app/tabs/shop.js
 
+import { questHeaderHtml } from '../../../ui/tabs/questHeader.mjs';
+
+const HEADER = questHeaderHtml({
+    theme: 'market',
+    tab: 'shop-tab',
+    title: 'Mystic Market',
+    titleId: 'shop-title',
+    kicker: 'Gold well spent, treasures well earned',
+    when: `<div class="qh__month" id="shop-sign-month">
+                <span class="qh__emblem" id="shop-sign-emblem" aria-hidden="true"></span>
+                <span class="qh__copy"><span class="qh__label" id="shop-sign-label">This month</span><span class="qh__value" id="shop-sign-collection"></span></span>
+            </div>`,
+    who: '<span class="mm-open" id="shop-open-sign"><i data-mk="doorOpen" aria-hidden="true"></i> Open for trade</span>'
+});
+
 export const shopTabHTML = `
             <div id="shop-tab" class="app-tab hidden">
                 <div class="max-w-7xl mx-auto px-3 sm:px-4">
-                    <!-- Storefront: the carved board (same family as the race header). Its board, the
-                         month's sprig and the wall behind the counter are drawn by dressMarketFront(). -->
-                    <header class="shop-tab-intro mm-facade qh qh--market">
-                        <div class="qh__title">
-                            <h2 id="shop-title" class="font-title qh__name mm-sign__title">Mystic Market</h2>
-                        </div>
-                        <div class="qh__when">
-                            <div class="qh__month" id="shop-sign-month">
-                                <span class="qh__emblem" id="shop-sign-emblem" aria-hidden="true"></span>
-                                <span class="qh__copy"><span class="qh__label" id="shop-sign-label">This month</span><span class="qh__value" id="shop-sign-collection"></span></span>
-                            </div>
-                        </div>
-                        <div class="qh__who">
-                            <span class="mm-open" id="shop-open-sign"><i data-mk="doorOpen" aria-hidden="true"></i> Open for trade</span>
-                        </div>
-                    </header>
+                    <!-- The month's sprig and the wall behind the counter are drawn by dressMarketFront(). -->
+                    ${HEADER}
 
                     <!-- Unified shop shell: the shop itself -->
                     <div id="shop-window"

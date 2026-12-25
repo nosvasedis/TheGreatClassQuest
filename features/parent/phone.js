@@ -1,6 +1,7 @@
 // features/parent/phone.js — the Family Portal on a phone: keep it on the home screen, pull down
 // for news, and give the keyboard room while a family is writing.
 import { tr, bi } from './i18n.js';
+import { charm, glyph } from './icons.mjs';
 
 const INSTALL_KEY = 'gcq_family_install_v1';
 let deferredPrompt = null;
@@ -46,19 +47,19 @@ function dismissed() {
 export function renderInstallCard({ force = false } = {}) {
     if (!force && (isStandalone() || !isPhone() || dismissed())) return '';
     const steps = isIos()
-        ? tr('Tap <i class="fas fa-arrow-up-from-bracket" aria-label="Share"></i> Share, then <strong>Add to Home Screen</strong>.',
-            'Πατήστε <i class="fas fa-arrow-up-from-bracket" aria-label="Κοινοποίηση"></i> Κοινοποίηση και μετά <strong>Προσθήκη στην οθόνη Αφετηρίας</strong>.')
-        : tr('Open the browser menu <i class="fas fa-ellipsis-vertical" aria-label="menu"></i> and choose <strong>Add to Home screen</strong>.',
-            'Ανοίξτε το μενού <i class="fas fa-ellipsis-vertical" aria-label="μενού"></i> και επιλέξτε <strong>Προσθήκη στην αρχική οθόνη</strong>.');
+        ? tr(`Tap ${glyph('share')} Share, then <strong>Add to Home Screen</strong>.`,
+            `Πατήστε ${glyph('share')} Κοινοποίηση και μετά <strong>Προσθήκη στην οθόνη Αφετηρίας</strong>.`)
+        : tr(`Open the browser menu ${glyph('menu')} and choose <strong>Add to Home screen</strong>.`,
+            `Ανοίξτε το μενού ${glyph('menu')} και επιλέξτε <strong>Προσθήκη στην αρχική οθόνη</strong>.`);
     return `
-        <aside class="fp-install fp-rise" style="--fp-delay:6" data-parent-install>
-            <span class="fp-install__icon" aria-hidden="true"><i class="fas fa-mobile-screen-button"></i></span>
+        <aside class="fp-part fp-install" data-parent-install>
+            ${charm('phone', 'fp-install__icon')}
             <div class="fp-install__copy">
                 <p class="fp-install__title">${bi('Keep the portal on your phone', 'Κρατήστε την πύλη στο κινητό σας')}</p>
                 <p class="fp-install__steps">${steps}</p>
                 <div class="fp-install__actions">
-                    <button type="button" class="fp-btn fp-btn--primary fp-btn--sm${deferredPrompt ? '' : ' hidden'}" data-parent-install-go><i class="fas fa-download" aria-hidden="true"></i> ${tr('Add it now', 'Προσθήκη τώρα')}</button>
-                    <button type="button" class="fp-link" data-parent-install-dismiss>${tr('Not now', 'Όχι τώρα')}</button>
+                    <button type="button" class="fp-btn fp-btn--gold${deferredPrompt ? '' : ' hidden'}" data-parent-install-go>${glyph('save')} ${tr('Add it now', 'Προσθήκη τώρα')}</button>
+                    <button type="button" class="fp-btn fp-btn--plain" data-parent-install-dismiss>${tr('Not now', 'Όχι τώρα')}</button>
                 </div>
             </div>
         </aside>`;
@@ -101,7 +102,7 @@ export function wirePullToRefresh(main, onRefresh) {
     const puller = document.createElement('div');
     puller.className = 'fp-pull';
     puller.setAttribute('aria-hidden', 'true');
-    puller.innerHTML = '<span class="fp-pull__sun"><i class="fas fa-rotate"></i></span>';
+    puller.innerHTML = charm('sun');
     main.prepend(puller);
 
     const THRESHOLD = 70;
@@ -166,10 +167,22 @@ export function wireKeyboardRoom(screen) {
     });
 }
 
+/** Tab stays inside an open sheet. */
+export function keepFocusIn(sheet, event) {
+    if (event.key !== 'Tab') return;
+    const stops = [...sheet.querySelectorAll('button:not([disabled])')];
+    const at = stops.indexOf(document.activeElement);
+    if (event.shiftKey ? at <= 0 : at === stops.length - 1) {
+        event.preventDefault();
+        stops[event.shiftKey ? stops.length - 1 : 0]?.focus();
+    }
+}
+
 /** A friendly "are you sure?" sheet before logging out. Resolves true to log out. */
 export function confirmLogout() {
     const screen = document.getElementById('parent-screen') || document.body;
     screen.querySelector('.fp-sheet')?.remove();
+    const lastFocus = document.activeElement;
     return new Promise((resolve) => {
         const sheet = document.createElement('div');
         sheet.className = 'fp-sheet';
@@ -178,21 +191,25 @@ export function confirmLogout() {
         sheet.setAttribute('aria-labelledby', 'fp-sheet-title');
         sheet.innerHTML = `
             <div class="fp-sheet__card">
-                <span class="fp-sheet__icon" aria-hidden="true"><i class="fas fa-door-open"></i></span>
+                ${charm('door', 'fp-sheet__icon')}
                 <h2 class="fp-sheet__title" id="fp-sheet-title">${bi('Log out?', 'Αποσύνδεση;')}</h2>
                 <p class="fp-sheet__text">${tr('You will need your username and password to come back in.', 'Για να ξαναμπείτε θα χρειαστείτε το όνομα χρήστη και τον κωδικό σας.')}</p>
                 <div class="fp-sheet__actions">
-                    <button type="button" class="fp-btn fp-btn--primary" data-sheet-stay>${tr('Stay here', 'Μένω εδώ')}</button>
-                    <button type="button" class="fp-btn fp-btn--soft" data-sheet-leave><i class="fas fa-arrow-right-from-bracket" aria-hidden="true"></i> ${tr('Log out', 'Αποσύνδεση')}</button>
+                    <button type="button" class="fp-btn fp-btn--gold" data-sheet-stay>${tr('Stay here', 'Μένω εδώ')}</button>
+                    <button type="button" class="fp-btn" data-sheet-leave>${tr('Log out', 'Αποσύνδεση')}</button>
                 </div>
             </div>`;
         const close = (answer) => {
             document.removeEventListener('keydown', onKey);
             sheet.classList.add('is-closing');
-            setTimeout(() => sheet.remove(), 180);
+            setTimeout(() => sheet.remove(), 240);
+            lastFocus?.focus?.({ preventScroll: true });
             resolve(answer);
         };
-        const onKey = (event) => { if (event.key === 'Escape') close(false); };
+        const onKey = (event) => {
+            if (event.key === 'Escape') close(false);
+            keepFocusIn(sheet, event);
+        };
         sheet.addEventListener('click', (event) => {
             if (event.target.closest('[data-sheet-leave]')) close(true);
             else if (event.target.closest('[data-sheet-stay]') || event.target === sheet) close(false);

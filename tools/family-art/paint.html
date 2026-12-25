@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Family doorstep painter</title><body style="margin:0;background:linear-gradient(#6fb6ff,#e6f4ff)"><script type="module">
+import { createLandRenderer } from '/features/questWorld/land/landRenderer.js';
+import { NIGHT, projectTo } from '../home-art/valley.mjs';
+import { doorstepPlan, VIEWS } from './doorstep.mjs';
+const renderer = createLandRenderer({});
+window.paint = async ({ month = 'december', light = 'day', view = 'phone', width, detail = 2, type = 'image/png', quality = 0.9, over = {} }) => {
+    const v = { ...VIEWS[view], ...over }; if (width) { v.height = Math.round((v.height * width) / v.width); v.width = width; }
+    const plan = doorstepPlan(month);
+    const bitmap = renderer.renderPlan(plan, { ...v, light, detail, lights: light === 'night' ? NIGHT : {}, sun: { centre: [2, 6, 36], w: 80, h: 56 } });
+    const c = document.createElement('canvas'); c.width = v.width; c.height = v.height; c.getContext('2d').drawImage(bitmap, 0, 0);
+    return { data: c.toDataURL(type, quality).split(',')[1], anchors: plan.anchors.filter((a) => a.name !== 'lamp').map((a) => ({ name: a.name, ...projectTo(v, a.at) })) };
+};
+window.ready = true;
+</script>

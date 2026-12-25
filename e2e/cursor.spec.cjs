@@ -132,24 +132,25 @@ test('one form melts into the next and presses respond instantly', async ({ page
     surface.style.cursor = 'text';
     const frames = [];
     const start = performance.now();
-    while (performance.now() - start < 260) {
+    while (performance.now() - start < 700) {
       await new Promise(requestAnimationFrame);
       frames.push({ mode: surface.dataset.gcqCursor, frame: surface.dataset.gcqFrame ?? null, cursor: getComputedStyle(surface).cursor });
     }
     return frames;
   });
-  // The new state is read on the next animation frame; sample from there on.
+  // The hand stays a breath longer, then folds into its star and opens as the beam.
   const changed = samples.slice(samples.findIndex(sample => sample.mode === 'text'));
   const poses = [...new Set(changed.map(sample => sample.frame))];
-  expect(poses[0]).toMatch(/^default>text\./);
-  expect(poses.length).toBeGreaterThan(1);
+  expect(poses[0]).toBe('pointer~0');
+  expect(poses.length).toBeGreaterThan(3);
   expect(poses.at(-1)).toBe(null);
   for (const sample of changed) {
     expect(sample.mode).toBe('text');
     expect(sample.cursor).toMatch(QUEST_URL);
-    expect(sample.cursor).toMatch(/, text$/);
+    expect(sample.cursor).toMatch(/, (pointer|default|text)$/);
   }
   await surface.evaluate(element => { element.style.cursor = ''; });
+  await expect(surface).toHaveAttribute('data-gcq-cursor', 'pointer');
   await expect(surface).not.toHaveAttribute('data-gcq-frame');
   await page.mouse.down();
   await expect(surface).toHaveAttribute('data-gcq-frame', 'pointer!press');
@@ -157,6 +158,24 @@ test('one form melts into the next and presses respond instantly', async ({ page
   await expect(page.locator('.gcq-cursor-spark')).toHaveCount(1);
   await page.mouse.up();
   await expect(surface).not.toHaveAttribute('data-gcq-frame');
+});
+
+test('at the edge of the window the browser is offered pictures that fit there', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile', 'Window edges matter to a mouse');
+  const surface = page.locator('#cursor-test-surface');
+  const pictures = () => surface.evaluate(element => getComputedStyle(element).cursor.match(/gcq-quest-cursor/g)?.length || 0);
+  await page.mouse.move(420, 320);
+  await expect(surface).toHaveAttribute('data-gcq-cursor', 'pointer');
+  expect(await pictures()).toBe(1);
+  const { width, height } = page.viewportSize();
+  for (const [x, y] of [[420, height - 2], [width - 2, 320], [2, 320], [420, 1], [width - 2, height - 2]]) {
+    await page.mouse.move(x, y);
+    await expect(surface).toHaveAttribute('data-gcq-edge', '');
+    expect(await pictures()).toBeGreaterThan(2);
+    await expect(surface).toHaveCSS('cursor', /, pointer$/);
+  }
+  await page.mouse.move(420, 320);
+  await expect(surface).not.toHaveAttribute('data-gcq-edge');
 });
 
 test('busy controls, reduced motion, contrast and preference keep usable cursors', async ({ page }, testInfo) => {
@@ -239,7 +258,7 @@ test('sweeping over many buttons stays calm: no in-betweens, no lasting timers',
   await page.waitForTimeout(300);
   await page.evaluate(() => { cursorFrames.length = 0; });
   await page.mouse.move(900, 300, { steps: 60 });
-  // At most the first change of form is played; the rest of the sweep shows finished forms only.
+  // At most one change of form is played; the rest of the sweep keeps what it has.
   expect(await page.evaluate(() => cursorFrames.length)).toBeLessThanOrEqual(12);
 });
 

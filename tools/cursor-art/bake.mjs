@@ -4,7 +4,7 @@
 import { availableParallelism } from 'node:os';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { ALL_FRAMES, CARRY_SIZES, FIRST_FRAMES, GLINTS, LOOPS, NUDGES, PRESS, ROAD_STEPS, SEED_STEPS, SIZES } from '../../ui/questCursorCore.mjs';
+import { ALL_FRAMES, CARRY_SIZES, FIRST_FRAMES, FOLD_SIZES, GLINTS, LOOPS, NUDGES, PRESS, ROAD_STEPS, SIZES } from '../../ui/questCursorCore.mjs';
 import { form, melt, pose } from './shapes.mjs';
 import { paint } from './render.mjs';
 
@@ -14,8 +14,9 @@ export function drawFrame(name) {
     if ((match = name.match(/^(wait|progress)\.(\d+)$/))) return form(match[1], LOOPS[match[1]][match[2]]);
     if ((match = name.match(/^(.+)>(.+)\.(\d+)$/))) {
         const [, from, to, i] = match;
-        return melt(form(from), form(to), (from === 'seed' ? SEED_STEPS : ROAD_STEPS)[i]);
+        return melt(form(from), form(to), ROAD_STEPS[i]);
     }
+    if ((match = name.match(/^(.+)~(\d+)$/))) return pose(form(match[1], LOOPS[match[1]]?.[0]), { size: FOLD_SIZES[match[2]], glow: [1.4, 1.9][match[2]] });
     if ((match = name.match(/^(.+)\+(\d+)$/))) return pose(form(match[1]), { charm: CARRY_SIZES[match[2]] });
     if ((match = name.match(/^(.+)!(.+)$/))) return pose(form(match[1]), PRESS[match[2]] || NUDGES[match[2]]);
     if ((match = name.match(/^(.+)\*(\d+)$/))) return pose(form(match[1]), { sheen: GLINTS[match[1]][match[2]] });

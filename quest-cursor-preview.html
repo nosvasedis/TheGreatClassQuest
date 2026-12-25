@@ -8,7 +8,7 @@
 <style>
 @font-face { font-family: Fredoka; src: local('Fredoka'); }
 * { box-sizing: border-box; }
-body { margin: 0; padding: 28px clamp(16px, 3vw, 48px) 60px; font: 16px/1.45 Fredoka, 'Baloo 2', 'Segoe UI', sans-serif; color: #33246e; background: linear-gradient(#d9f3ff, #f3efff 45%, #fff8e6); }
+body { margin: 0; padding: 28px clamp(16px, 3vw, 48px) 130px; font: 16px/1.45 Fredoka, 'Baloo 2', 'Segoe UI', sans-serif; color: #33246e; background: linear-gradient(#d9f3ff, #f3efff 45%, #fff8e6); }
 h1 { margin: 0; font-size: 32px; font-weight: 600; } h2 { margin: 34px 0 10px; font-size: 21px; font-weight: 600; } p { margin: 4px 0 0; max-width: 70ch; }
 .qcp-grounds { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
 .qcp-ground { padding: 12px; border-radius: 18px; box-shadow: 0 6px 18px rgba(60, 40, 140, .14); }
@@ -27,6 +27,7 @@ button:disabled { opacity: .55; cursor: not-allowed; } button[aria-busy=true] { 
 .qcp-roads { display: flex; flex-wrap: wrap; gap: 6px; } .qcp-roads button { padding: 4px 12px; font-size: 14px; }
 .qcp-field { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; } .qcp-field button { padding: 6px 0; border-radius: 10px; font-size: 13px; }
 .qcp-grab { cursor: grab; touch-action: none; padding: 18px 26px; border-radius: 16px; background: linear-gradient(#ffe9a8, #ffc84a); user-select: none; } .qcp-grab:active { cursor: grabbing; }
+.qcp-tabs { position: fixed; inset: auto 0 0; display: flex; height: 70px; background: #fff; box-shadow: 0 -6px 18px rgba(60, 40, 140, .16); } .qcp-tabs button { flex: 1; border-radius: 0; background: none; color: #5a37d8; box-shadow: inset 1px 0 #e6defc; }
 </style>
 </head>
 <body>
@@ -43,10 +44,11 @@ button:disabled { opacity: .55; cursor: not-allowed; } button[aria-busy=true] { 
 <div class="qcp-grounds" id="qcp-grounds"></div>
 <h2>3. One form becoming another, slowly</h2>
 <div class="qcp-stage"><div><div class="qcp-big"><img id="qcp-big" alt=""></div><p>The green ring is the exact point you aim with. It never moves.</p>
-<label>Slower <input type="range" id="qcp-speed" min="36" max="700" value="260" dir="rtl"> Real speed</label></div>
+<label>Slower <input type="range" id="qcp-speed" min="42" max="700" value="260" dir="rtl"> Real speed</label></div>
 <div><div class="qcp-roads" id="qcp-roads"></div><div class="qcp-film" id="qcp-film"></div></div></div>
 <h2>4. Sweep across these quickly</h2>
 <div class="qcp-field" id="qcp-field"></div>
+<nav class="qcp-tabs" aria-label="The bottom edge"><button>Down</button><button>to</button><button>the</button><button>very</button><button>edge</button></nav>
 <script type="module" src="./quest-cursor-preview.js"></script>
 </body>
 </html>

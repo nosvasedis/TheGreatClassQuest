@@ -458,6 +458,8 @@
     .mm-ware__stamp { font-size: 1.7rem; }
 }
 
+@media (max-width: 400px) { .mm-shelves .mm-ware .shop-buy-btn { padding-inline: 0.3rem; font-size: 0.88rem; } }
+
 @media (prefers-reduced-motion: reduce) {
     .mm-ware.is-just-bought .mm-ware__item,
     .mm-ware.is-just-bought .mm-ware__item:has(> .mm-ware__scene),

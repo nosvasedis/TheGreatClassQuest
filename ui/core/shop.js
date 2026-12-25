@@ -281,7 +281,7 @@ function syncShopRestockButton() {
     restockBtn.classList.toggle('is-restocking', shopRestockBusy);
     const label = shopRestockBusy ? 'Restocking…' : 'Restock the shelves';
     restockBtn.setAttribute('aria-label', label);
-    restockBtn.dataset.tooltip = label;
+    restockBtn.dataset.gtip = label;
     restockBtn.innerHTML = shopRestockBusy
         ? '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i>'
         : '<i class="fas fa-sync-alt" aria-hidden="true"></i>';

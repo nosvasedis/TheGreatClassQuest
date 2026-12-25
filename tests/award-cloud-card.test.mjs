@@ -9,11 +9,9 @@ import {
     resolveAwardAttendanceMode,
     buildAwardBoonButtonHtml,
     buildAwardSkySummaryHtml,
-    resolveAwardRollStatus,
-    buildAwardTodayTipHtml,
-    buildAwardMonthTipHtml,
-    buildAwardTotalTipHtml
+    resolveAwardRollStatus
 } from '../features/awardCloudCard.mjs';
+import { buildAwardTodayTipHtml, buildAwardMonthTipHtml, buildAwardTotalTipHtml } from '../features/awardStarTips.mjs';
 
 const baseView = {
     id: 'stu-1', name: 'Maria K', firstName: 'Maria', gold: 55,
@@ -138,11 +136,11 @@ test('Month card: virtues, other stars, game bonuses apart; Total card: rank and
         name: 'Alex', month: 11, rank: { place: 2, of: 12 }, virtues: { teamwork: 5, focus: 2 },
         other: [{ reason: 'peer_boon', stars: 0.5 }], games: [{ reason: 'showdown', stars: 3 }]
     });
-    assert.match(month, /#2 of 12 in class/);
+    assert.match(month, /<b>2nd<\/b><small>of 12 in class/);
     assert.match(month, /Game bonuses[\s\S]*Showdown Arena <b>\+3<\/b>/);
     assert.match(month, /Strongest virtue: <b>Teamwork<\/b>/);
     const total = buildAwardTotalTipHtml({ name: 'Alex', total: 86, month: 11, rank: { place: 1, of: 12 }, gold: 42, heroTitle: 'Sentinel' });
-    assert.match(total, /<b>86<\/b>[\s\S]*#1 of 12/);
-    assert.match(total, /42<\/b> Gold/);
+    assert.match(total, /<b>86<\/b>[\s\S]*<b>1st<\/b><small>of 12/);
+    assert.match(total, /42<\/b><small>Gold/);
     assert.match(total, /Sentinel/);
 });

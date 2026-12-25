@@ -49,7 +49,7 @@ export const shopTabHTML = `
                                 <div class="mm-counter__controls" role="group" aria-label="Shopper, purse, satchel and restock">
                                     <button id="generate-shop-btn" type="button"
                                         class="hidden shop-restock-btn mm-restock-btn inline-flex items-center justify-center shrink-0"
-                                        aria-label="Restock the shelves" data-tooltip="Restock the shelves">
+                                        aria-label="Restock the shelves" data-gtip="Restock the shelves">
                                         <i class="fas fa-sync-alt" aria-hidden="true"></i>
                                     </button>
                                     <!-- The till: who is shopping and what their purse holds, in one plaque.
@@ -83,7 +83,7 @@ export const shopTabHTML = `
                                     <!-- The shopper's Satchel, hung beside the till: opens their relics and treasures.
                                          Without a shopper it unfolds the Shoppers' Ledger instead (ui/core/marketShopperLedger.js). -->
                                     <button type="button" id="shop-satchel-btn" class="mm-satchel"
-                                        aria-label="Choose a shopper to open their Satchel" data-tooltip="Choose a shopper first">
+                                        aria-label="Choose a shopper to open their Satchel" data-gtip="Choose a shopper first">
                                         <span class="mm-satchel__art" aria-hidden="true">
                                             <svg viewBox="0 0 40 40" focusable="false">
                                                 <path class="mm-satchel__strap" d="M11.5 16 C11.5 4.5 28.5 4.5 28.5 16" />

@@ -134,7 +134,8 @@
 .gh-shiner { align-items: center; }
 .gh-shiner > i.gcq-pi { width: 1.5rem; height: 1.5rem; }
 .cp-rune__part i.gcq-pi { width: 1.45em; height: 1.45em; }
-.aw-ledger-tip__virtue > i.gcq-pi { width: 1rem; height: 1rem; }
+.asky-beam > i.gcq-pi { width: 1.7rem; height: 1.7rem; }
+.asky-chip > i.gcq-pi { width: 1.25rem; height: 1.25rem; }
 .qw-virtue .qw-virtue__icon:has(> .gcq-pi) { background: #fff; }
 .qw-virtue__icon > .gcq-pi { width: 30px; height: 30px; }
 #options-tab .sm-reason i.gcq-pi { display: block; padding: 0.14rem; }

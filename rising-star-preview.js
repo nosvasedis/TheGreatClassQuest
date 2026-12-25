@@ -26,8 +26,8 @@ document.getElementById('pv-grid').innerHTML = heroes.map((h, i) => `<div class=
 document.querySelectorAll('.aw-card').forEach((c) => c.classList.add('is-afloat'));
 
 document.getElementById('pv-chips').innerHTML = `<div class="hcs-list">${renderHeroTraitsHtml({ prodigy: true, weekStars: 4 })} ${renderHeroTraitsHtml({ risingStar: 'November', weekStars: 3, streak: 2 })}</div>
-  <span class="tb-student__prodigy"><i class="fas fa-crown"></i>Prodigy</span>
-  <span class="tb-student__prodigy tb-student__rising"><i class="fas fa-meteor"></i>Rising Star</span>`;
+  <span class="tb-honour"><i class="fas fa-crown"></i>Prodigy</span>
+  <span class="tb-honour tb-honour--rising"><i class="fas fa-meteor"></i>Rising Star</span>`;
 document.getElementById('pv-tags').innerHTML = `<div class="hx-tags">
   <span class="hx-tag hx-tag--gold"><span class="hx-tag__coin">👑</span><span class="hx-tag__text"><small>Honour</small>Latest Hero of the Day</span></span>
   <span class="hx-tag hx-tag--rising"><span class="hx-tag__coin"><i class="fas fa-meteor"></i></span><span class="hx-tag__text"><small>November's</small>Rising Star</span></span>

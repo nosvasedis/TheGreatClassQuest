@@ -381,32 +381,43 @@ export const miscModalsHTML = `
     </div>
 
     <div id="bestow-boon-modal"
-        class="hb-overlay fixed inset-0 z-[90] flex items-center justify-center p-4 hidden">
-        <div id="bestow-boon-shell" class="hb-house pop-in" role="dialog" aria-modal="true" aria-labelledby="bestow-boon-title">
-            <button id="boon-close-btn" class="hb-close" type="button" aria-label="Close">
+        class="tb-overlay pb-overlay fixed inset-0 z-[90] flex items-center justify-center p-4 hidden">
+        <div id="bestow-boon-shell" class="tb-house pop-in" role="dialog" aria-modal="true" aria-labelledby="bestow-boon-title">
+            <button id="boon-close-btn" class="tb-close" type="button" aria-label="Close">
                 <i class="fas fa-xmark" aria-hidden="true"></i>
             </button>
-            <section class="hb-stage" aria-live="polite">
-                <div id="boon-scene" class="hb-sky" aria-hidden="true"></div>
-                <h2 id="bestow-boon-title" class="hb-plaque">Hero’s Boon</h2>
-                <div id="boon-span" class="hb-span" aria-hidden="true"></div>
-                <div id="boon-giver-slot" class="hb-isle hb-isle--giver"></div>
-                <div id="boon-receiver-slot" class="hb-isle hb-isle--receiver"></div>
-                <div id="boon-deal" class="hb-gift"></div>
+            <section class="tb-stage" aria-live="polite">
+                <div id="boon-scene" class="tb-scene" aria-hidden="true"></div>
+                <h2 id="bestow-boon-title" class="tb-plaque">Hero’s Boon</h2>
+                <div class="pb-balloon">
+                    <div id="boon-balloon" aria-hidden="true"></div>
+                    <div id="boon-receiver-slot" class="pb-balloon__hero"></div>
+                </div>
+                <div id="boon-giver-slot" class="tb-spot"></div>
+                <div id="boon-deal" class="pb-gift" aria-hidden="true"></div>
             </section>
 
-            <div class="hb-page">
-                <header class="hb-ask">
-                    <h3 id="boon-sender-label" class="hb-ask__title">Who gives <b id="boon-receiver-name"></b> a gift?</h3>
-                    <p id="boon-today" class="hb-today"></p>
+            <div class="tb-page">
+                <header class="tb-ask">
+                    <h3 class="tb-ask__title">Who will lift <b id="boon-receiver-name"></b> up?</h3>
+                    <p id="boon-today" class="pb-today"></p>
                 </header>
-                <select id="boon-sender-select" class="hb-native" tabindex="-1" aria-hidden="true"></select>
-                <div id="boon-sponsor-picker" class="hb-picker scrollbar-custom"></div>
-                <footer class="hb-footer">
-                    <p id="boon-sentence" class="hb-sentence"></p>
-                    <button id="boon-cancel-btn" class="hb-btn hb-btn--quiet" type="button">Not now</button>
-                    <button id="boon-confirm-btn" class="hb-btn hb-btn--send" type="button" disabled>
-                        <i class="fas fa-gift" aria-hidden="true"></i>
+                <select id="boon-sender-select" class="pb-native" tabindex="-1" aria-hidden="true"></select>
+                <div class="pb-class">
+                    <section class="pb-can">
+                        <h4 id="boon-can-title" class="pb-head"><i class="fas fa-check" aria-hidden="true"></i>Can give<span id="boon-can-count"></span></h4>
+                        <div id="boon-sponsor-picker" class="pb-picker"></div>
+                    </section>
+                    <section id="boon-cannot" class="pb-cannot">
+                        <h4 class="pb-head"><i class="fas fa-lock" aria-hidden="true"></i>Can’t give now<span id="boon-cannot-count"></span></h4>
+                        <div id="boon-rest" class="pb-rest"></div>
+                    </section>
+                </div>
+                <footer class="tb-footer">
+                    <p id="boon-sentence" class="tb-sentence"></p>
+                    <button id="boon-cancel-btn" class="tb-btn tb-btn--quiet" type="button">Not now</button>
+                    <button id="boon-confirm-btn" class="tb-btn tb-btn--give" type="button" disabled>
+                        <i class="fas fa-heart" aria-hidden="true"></i>
                         <span id="boon-confirm-label">Choose who gives</span>
                     </button>
                 </footer>
@@ -416,70 +427,38 @@ export const miscModalsHTML = `
 
     <div id="teacher-boon-modal"
         class="tb-overlay fixed inset-0 z-[95] flex items-center justify-center p-4 hidden">
-        <div id="teacher-boon-shell" class="tb-shell pop-in" role="dialog" aria-modal="true" aria-labelledby="teacher-boon-title">
-            <div class="tb-sky" aria-hidden="true">
-                <span class="tb-sky__sun"></span>
-                <span class="tb-sky__puff tb-sky__puff--1"></span>
-                <span class="tb-sky__puff tb-sky__puff--2"></span>
-                <span class="tb-sky__puff tb-sky__puff--3"></span>
+        <div id="teacher-boon-shell" class="tb-house pop-in" role="dialog" aria-modal="true" aria-labelledby="teacher-boon-title" tabindex="-1">
+            <button id="teacher-boon-close-btn" class="tb-close" type="button" aria-label="Close">
+                <i class="fas fa-xmark" aria-hidden="true"></i>
+            </button>
+            <div class="tb-stage">
+                <div id="teacher-boon-scene" class="tb-scene" aria-hidden="true"></div>
+                <h2 id="teacher-boon-title" class="tb-plaque">Teacher Boon</h2>
+                <div id="teacher-boon-sky" class="tb-sky"></div>
+                <div id="teacher-boon-hero" class="tb-spot"></div>
+                <div id="teacher-boon-stars" class="tb-stars" aria-hidden="true"></div>
             </div>
-
-            <header class="tb-header">
-                <div class="tb-crest" aria-hidden="true">
-                    <span class="tb-crest__rays"></span>
-                    <span class="tb-crest__gem"><i class="fas fa-wand-magic-sparkles"></i></span>
+            <div id="teacher-boon-form" class="tb-page">
+                <div class="tb-ask">
+                    <h3 id="teacher-boon-who" class="tb-ask__title">You watched all month. Who shone?</h3>
+                    <p id="teacher-boon-class-name" class="tb-ask__class"></p>
                 </div>
-                <div class="tb-header__text">
-                    <p class="tb-eyebrow">Once a month, from you</p>
-                    <h2 id="teacher-boon-title" class="tb-title">Teacher Boon</h2>
-                    <p id="teacher-boon-class-name" class="tb-subtitle"></p>
-                </div>
-                <button id="teacher-boon-close-btn" class="gcq-close tb-close" type="button" aria-label="Close">
-                    <i class="fas fa-xmark" aria-hidden="true"></i>
-                </button>
-            </header>
-
-            <nav id="teacher-boon-stepper" class="tb-steps" aria-label="Teacher Boon steps"></nav>
-
-            <div class="tb-body">
-                <section class="tb-panel" data-teacher-boon-step-panel="1">
-                    <p class="tb-prompt">Who shone brightest this month?</p>
-                    <div id="teacher-boon-student-grid" class="tb-students"></div>
-                </section>
-
-                <section class="tb-panel" data-teacher-boon-step-panel="2">
-                    <p class="tb-prompt">What are you celebrating?</p>
-                    <div id="teacher-boon-presets" class="tb-reasons"></div>
-                    <div class="tb-divider"><span>or in your own words</span></div>
-                    <textarea id="teacher-boon-custom-reason" class="tb-note" rows="2" maxlength="160"
-                        aria-label="Your own reason" placeholder="For always lending a hand…"></textarea>
-                </section>
-
-                <section class="tb-panel" data-teacher-boon-step-panel="3">
-                    <div id="teacher-boon-selected-summary"></div>
-                </section>
+                <div id="teacher-boon-student-grid" class="tb-heroes" role="radiogroup" aria-labelledby="teacher-boon-who"></div>
+                <h3 id="teacher-boon-why" class="tb-ask__title">What for?</h3>
+                <div id="teacher-boon-presets" class="tb-reasons" role="radiogroup" aria-labelledby="teacher-boon-why"></div>
+                <textarea id="teacher-boon-custom-reason" class="tb-words" rows="1" maxlength="160"
+                    aria-label="Your own words" placeholder="Say it in your own words, if you like"></textarea>
+                <footer class="tb-footer">
+                    <p id="teacher-boon-sentence" class="tb-sentence" aria-live="polite"></p>
+                    <button id="teacher-boon-cancel-btn" class="tb-btn tb-btn--quiet" type="button">Not now</button>
+                    <button id="teacher-boon-confirm-btn" class="tb-btn tb-btn--give" type="button"></button>
+                </footer>
             </div>
-
-            <footer class="tb-footer">
-                <button id="teacher-boon-back-btn" class="tb-btn tb-btn--ghost hidden" type="button">
-                    <i class="fas fa-arrow-left" aria-hidden="true"></i><span>Back</span>
-                </button>
-                <button id="teacher-boon-cancel-btn" class="tb-btn tb-btn--ghost" type="button">Cancel</button>
-                <button id="teacher-boon-next-btn" class="tb-btn tb-btn--primary" type="button"></button>
-                <button id="teacher-boon-confirm-btn" class="tb-btn tb-btn--bestow hidden" type="button"></button>
-            </footer>
-
-            <div id="teacher-boon-success-overlay" class="tb-success hidden" aria-live="polite">
-                <span class="tb-success__rays" aria-hidden="true"></span>
-                <div class="tb-success__burst" aria-hidden="true">
-                    <span></span><span></span><span></span><span></span>
-                    <span></span><span></span><span></span><span></span>
-                </div>
-                <div class="tb-success__stars" aria-hidden="true">
-                    <i class="fas fa-star"></i><i class="fas fa-star"></i>
-                </div>
-                <p class="tb-success__title">Boon bestowed!</p>
-                <p id="teacher-boon-success-copy" class="tb-success__copy"></p>
+            <div id="teacher-boon-given" class="tb-page tb-page--given" hidden>
+                <div id="teacher-boon-letter" class="tb-given" aria-live="polite"></div>
+                <footer class="tb-footer tb-footer--end">
+                    <button id="teacher-boon-done-btn" class="tb-btn tb-btn--quiet" type="button">Close</button>
+                </footer>
             </div>
         </div>
     </div>

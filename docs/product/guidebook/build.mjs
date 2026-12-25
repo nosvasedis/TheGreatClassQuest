@@ -722,7 +722,7 @@ function headingWidgets(id, lang = 'en', print = false) {
     return [
       { match: ['What you see', 'Τι βλέπεις'], html: uiShot('heros-challenge.png', "Hero's Challenge: the Quest League bar with By Class / Monthly Stars, a gold, silver and bronze podium for each class, ranked rows below with each hero's gap to the one above, Hall of Prodigies and Trophy Room.") },
       { match: ['Trophy Room'], html: uiShot('trophy-room.png', 'The Satchel: use a relic such as the Kindness Locket, watch the charm sets fill, or look closer at a treasure.') },
-      { match: ['Hall of Prodigies'], html: uiShot('hall-of-prodigies.png', 'Hall of Prodigies: a marble hall under the rose window. Maria is Prodigy of the Month for July, crowned 3× this year. The coins along the bottom show every month’s Prodigy; August is still being earned, so it is not in the hall yet.') },
+      { match: ['Hall of Prodigies'], html: uiShot('hall-of-prodigies.png', 'Hall of Prodigies: every month has its own arch, open on the land in that season. Maria is Prodigy of May, under the poppies of the month, with her story beside her. The little windows along the floor show the whole year; June is still being earned, so it does not open yet.') },
       { match: ['Certificates'], html: `${uiShot('certificate-forge.png', 'Hero Certificate: Monthly Quest or Legend’s Journey ribbons, a live preview, Honours on the page, and the Oracle’s citation (Elite). Open it from Certificate on Manage Students.')}${uiShot('certificate.png', 'The printed certificate: an illuminated A4 landscape page in guild colours, wax seal, hero portrait, guild shield, honours and the Oracle’s citation.')}` }
     ];
   }

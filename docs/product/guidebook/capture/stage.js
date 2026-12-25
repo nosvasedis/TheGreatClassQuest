@@ -4,6 +4,7 @@ import '../../../../styles/ceremony_garden.css';
 import '../../../../styles/fortunes_wheel.css';
 import '../../../../styles/plan_screen.css';
 import '../../../../styles/hero_board.css';
+import '../../../../styles/hero_ranks.css';
 import '../../../../styles/league_archive.css';
 import '../../../../styles/trial_history.css';
 import '../../../../styles/move_student.css';

@@ -1,0 +1,12 @@
+/* styles/hero_ranks.css: the badge of a Hero Class at its rank (markup: ui/heroRankBadge.mjs).
+ * One strip of seven settings per class; --tier picks one, --hrb is the badge's width. Nothing moves. */
+.hrb { --hrb: 3rem; position: relative; display: inline-block; flex: none; width: var(--hrb); height: var(--hrb); background: center left / 700% 100% no-repeat; background-position-x: calc(var(--tier, 0) * 100% / 6); }
+.hrb__sign { position: absolute; inset: 29.5%; background: center / contain no-repeat; }
+.hrb--guardian { background-image: url('../assets/hero-ranks/guardian.avif'); }
+.hrb--sage { background-image: url('../assets/hero-ranks/sage.avif'); }
+.hrb--paladin { background-image: url('../assets/hero-ranks/paladin.avif'); }
+.hrb--artificer { background-image: url('../assets/hero-ranks/artificer.avif'); }
+.hrb--scholar { background-image: url('../assets/hero-ranks/scholar.avif'); }
+.hrb--vanguard { background-image: url('../assets/hero-ranks/vanguard.avif'); }
+.hrb--nomad { background-image: url('../assets/hero-ranks/nomad.avif'); }
+.hrb--patron { background-image: url('../assets/hero-ranks/patron.avif'); }

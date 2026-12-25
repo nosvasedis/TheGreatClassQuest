@@ -202,7 +202,7 @@ async function gatherQuestYear(classIds, monthsWithLogs) {
 }
 
 async function gatherProdigyRoad(classIds, monthsWithLogs) {
-    const { buildProdigyMonthOutcome } = await import('../ui/modals/rankings.js');
+    const { buildProdigyMonthOutcome } = await import('./prodigyYear.js');
     const students = state.get('allStudents') || [];
     const written = state.get('allWrittenScores') || [];
     const now = grandCeremonyIo.now();

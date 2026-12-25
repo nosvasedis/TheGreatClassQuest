@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hero's Challenge preview</title>
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    body { background: linear-gradient(to bottom, #F0F9FF 0%, #E0F2FE 50%, #D6F9E3 100%); }
+    body.night-mode { background: linear-gradient(#141036, #2b2360); }
+    #app-root { height: 100%; }
+    #sheet { height: 100%; overflow: auto; padding: 1.5rem; }
+  </style>
+</head>
+<body>
+  <div id="app-root"></div>
+  <script>
+    // Invented children only: this page may talk to its own dev server and the fonts, never to the school's database.
+    (() => {
+      const own = (url) => { const u = new URL(url, location.href); return u.host === location.host || /^fonts\.(googleapis|gstatic)\.com$/.test(u.host) || !/^(http|ws)/.test(u.protocol); };
+      const { fetch } = window;
+      window.fetch = (input, init) => (own(input?.url || input) ? fetch(input, init) : Promise.reject(new TypeError('Blocked in the preview')));
+      const { open } = XMLHttpRequest.prototype;
+      XMLHttpRequest.prototype.open = function (method, url, ...rest) { return open.call(this, method, own(url) ? url : 'data:,', ...rest); };
+    })();
+  </script>
+  <script type="module" src="/heros-challenge-preview.js"></script>
+</body>
+</html>

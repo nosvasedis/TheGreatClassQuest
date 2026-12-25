@@ -7,6 +7,7 @@
 // .star-award-btn[data-stars], .star-selector-container, .post-award-undo-btn, .boon-btn[data-receiver-id],
 // .absence-controls [data-action], #today-stars-<id>, #monthly-stars-<id>, #total-stars-<id> (each absent while sealed),
 // #student-gold-display-<id>, .enlargeable-avatar.
+import { charmHtml } from '../ui/awardCharms.mjs';
 import { escapeHtml as esc } from '../utils/html.mjs';
 import { GOLD_COIN_HTML } from '../utils/goldCoin.js';
 import { powerIconHtml } from '../ui/powerIcons.mjs';
@@ -157,7 +158,7 @@ export function buildAwardCloudSvg(cloudKey, uid) {
         + `<g fill="url(#${id}-p)">${puffs}</g>`
         + `<ellipse cx="200" cy="262" rx="196" ry="158" fill="url(#${id}-h)"/>`
         + `<g class="aw-cloud__sheen">${sheen}</g>`
-        + `<g class="aw-cloud__rain"><path d="M118 424l-6 14M168 430l-6 14M222 428l-6 14M276 424l-6 14"/></g>`
+        + `<g class="aw-cloud__rain"><path d="M124 420c6 8 6 15 0 15s-6-7 0-15ZM176 428c6 8 6 15 0 15s-6-7 0-15ZM229 425c6 8 6 15 0 15s-6-7 0-15ZM280 420c6 8 6 15 0 15s-6-7 0-15Z"/></g>`
         + `<g class="aw-cloud__glints">${glints}</g>`
         + `</svg>`;
 }
@@ -262,7 +263,7 @@ function portraitHtml(view) {
             : `<span class="aw-portrait__guild aw-portrait__guild--initial" title="${esc(view.guild.name)}" style="--guild:${esc(view.guild.color || '#6366f1')}">${esc(view.guild.name.charAt(0))}</span>`)
         : '';
     const levelUp = view.levelUp
-        ? `<span class="aw-portrait__levelup" title="Level up! Choose a skill in the Skill Tree" aria-label="Level up ready"><i class="fas fa-arrow-up" aria-hidden="true"></i></span>`
+        ? `<span class="aw-portrait__levelup" title="Level up! Choose a skill in the Skill Tree" aria-label="Level up ready"><i class="aw-charm aw-charm--up" aria-hidden="true"></i></span>`
         : '';
     const crown = view.honours?.heroOfDay
         ? HERO_CROWN_SVG
@@ -294,22 +295,22 @@ function heroRibbonHtml(view) {
 export function buildAwardHonoursHtml(honours = {}) {
     const chips = [];
     if (honours.heroOfDay) {
-        chips.push(`<span class="aw-honour aw-honour--hero" title="Hero of the Day: the first award today carries +1 bonus star"><i class="fas fa-crown" aria-hidden="true"></i>Hero of the Day${honours.heroBonusReady ? '<b class="aw-honour__bonus">+1</b>' : ''}</span>`);
+        chips.push(`<span class="aw-honour aw-honour--hero" title="Hero of the Day: the first award today carries +1 bonus star"><i class="aw-charm aw-charm--crown" aria-hidden="true"></i>Hero of the Day${honours.heroBonusReady ? '<b class="aw-honour__bonus">+1</b>' : ''}</span>`);
     }
     if (honours.prodigy) {
         const epithet = honours.coProdigy ? 'Co-Prodigy' : 'Prodigy of the Month';
-        chips.push(`<span class="aw-honour aw-honour--prodigy" title="${esc(honours.prodigyMonth ? `${honours.prodigyMonth}'s ${epithet}` : epithet)}"><i class="fas fa-medal" aria-hidden="true"></i>${epithet}</span>`);
+        chips.push(`<span class="aw-honour aw-honour--prodigy" title="${esc(honours.prodigyMonth ? `${honours.prodigyMonth}'s ${epithet}` : epithet)}"><i class="aw-charm aw-charm--laurel" aria-hidden="true"></i>${epithet}</span>`);
     }
     if (honours.risingStar) {
-        chips.push(`<span class="aw-honour aw-honour--rising" title="${esc(honours.risingStarMonth ? `${honours.risingStarMonth}'s Rising Star: the biggest climb of the month` : 'Rising Star: the biggest climb of the month')}"><i class="fas fa-meteor" aria-hidden="true"></i>Rising Star</span>`);
+        chips.push(`<span class="aw-honour aw-honour--rising" title="${esc(honours.risingStarMonth ? `${honours.risingStarMonth}'s Rising Star: the biggest climb of the month` : 'Rising Star: the biggest climb of the month')}"><i class="aw-charm aw-charm--comet" aria-hidden="true"></i>Rising Star</span>`);
     }
     if (honours.occasion === 'birthday') {
-        chips.push('<span class="aw-honour aw-honour--party" title="Birthday today: the first star opens a +2.5 bonus"><i class="fas fa-cake-candles" aria-hidden="true"></i>Birthday!</span>');
+        chips.push('<span class="aw-honour aw-honour--party" title="Birthday today: the first star opens a +2.5 bonus"><i class="aw-charm aw-charm--cake" aria-hidden="true"></i>Birthday!</span>');
     } else if (honours.occasion === 'nameday') {
-        chips.push('<span class="aw-honour aw-honour--party" title="Name day today: the first star opens a +1.5 bonus"><i class="fas fa-gift" aria-hidden="true"></i>Name Day!</span>');
+        chips.push('<span class="aw-honour aw-honour--party" title="Name day today: the first star opens a +1.5 bonus"><i class="aw-charm aw-charm--gift" aria-hidden="true"></i>Name Day!</span>');
     }
     if (honours.welcomedBack) {
-        chips.push('<span class="aw-honour aw-honour--welcome" title="Welcomed back today"><i class="fas fa-sun" aria-hidden="true"></i>Welcomed back</span>');
+        chips.push('<span class="aw-honour aw-honour--welcome" title="Welcomed back today"><i class="aw-charm aw-charm--sun" aria-hidden="true"></i>Welcomed back</span>');
     }
     return chips.join('');
 }
@@ -328,12 +329,12 @@ function tallyTipAttrs(view, kind) {
  */
 function sealableTallyHtml(view, kind) {
     const { sealed, icon, label, value } = kind === 'month'
-        ? { sealed: view.monthSealed, icon: 'fa-moon', label: 'Month', value: view.month }
-        : { sealed: view.totalSealed, icon: 'fa-star', label: 'Total', value: view.total };
-    const sigil = `<span class="aw-tally__sigil" aria-hidden="true"><i class="fas ${icon}"></i></span>`;
+        ? { sealed: view.monthSealed, icon: 'month', label: 'Month', value: view.month }
+        : { sealed: view.totalSealed, icon: 'total', label: 'Total', value: view.total };
+    const sigil = charmHtml(icon, 'aw-tally__sigil');
     if (sealed) {
         return `<div class="aw-tally__item aw-tally__item--${kind} is-sealed" ${tallyTipAttrs(view, kind)}>${sigil}`
-            + `<span class="aw-tally__value aw-tally__seal" aria-hidden="true"><i class="fas fa-crown"></i></span>`
+            + `<span class="aw-tally__value aw-tally__seal" aria-hidden="true"><i class="aw-charm aw-charm--crown" aria-hidden="true"></i></span>`
             + `<span class="aw-tally__label">Sealed</span></div>`;
     }
     const elId = kind === 'month' ? 'monthly-stars' : 'total-stars';
@@ -348,7 +349,7 @@ function tallyHtml(view) {
     const pips = [1, 2, 3].map((n) => `<i class="aw-tally__pip${today >= n ? ' is-lit' : ''}" aria-hidden="true"></i>`).join('');
     return `<div class="award-counters-row aw-tally" role="group" aria-label="Stars">`
         + `<div class="aw-tally__item aw-tally__item--today" ${tallyTipAttrs(view, 'today')}>`
-        + `<span class="aw-tally__sigil" aria-hidden="true"><i class="fas fa-sun"></i></span>`
+        + charmHtml('today', 'aw-tally__sigil')
         + `<span class="aw-tally__value font-title" id="today-stars-${id}">${esc(formatAwardStars(today))}</span>`
         + `<span class="aw-tally__label">Today</span><span class="aw-tally__pips">${pips}</span></div>`
         + sealableTallyHtml(view, 'month')
@@ -405,9 +406,9 @@ function sealHtml(view) {
 
 /** The sleepy moon on an away desk: a crescent, drifting z's and a few drops. */
 function awayDreamHtml() {
-    return '<span class="aw-desk__dream" aria-hidden="true"><span class="aw-desk__moon"><i class="fas fa-moon"></i></span>'
-        + '<span class="aw-desk__z">z</span><span class="aw-desk__z aw-desk__z--b">z</span><span class="aw-desk__z aw-desk__z--c">Z</span>'
-        + '<span class="aw-desk__drop"></span><span class="aw-desk__drop aw-desk__drop--b"></span></span>';
+    return '<span class="aw-desk__sky" aria-hidden="true"><i class="aw-desk__twinkle"></i><i class="aw-desk__shoot"></i></span>'
+        + `<span class="aw-desk__dream" aria-hidden="true">${charmHtml('moon', 'aw-desk__moon')}${charmHtml('cloud', 'aw-desk__pillow')}`
+        + '<span class="aw-desk__z">z</span><span class="aw-desk__z aw-desk__z--b">z</span><span class="aw-desk__z aw-desk__z--c">Z</span></span>';
 }
 
 /**
@@ -419,23 +420,24 @@ export function buildAwardAttendanceHtml(mode, firstName = '') {
     const who = esc(firstName || 'this hero');
     if (mode === 'absent-offer') {
         return `<button type="button" class="aw-att aw-att--away" data-action="mark-absent" title="Mark ${who} absent today" aria-label="Mark ${who} absent today">`
-            + `<i class="fas fa-user-slash" aria-hidden="true"></i><span class="aw-att__tip">Absent</span></button>`;
+            + `<span class="aw-att__night" aria-hidden="true">${charmHtml('moon', 'aw-att__moon')}${charmHtml('cloud', 'aw-att__cloud')}</span><span class="aw-att__tip">Absent</span></button>`;
     }
     if (mode === 'returning') {
-        return `<div class="aw-desk aw-desk--returning"><p class="aw-desk__title"><i class="fas fa-cloud-sun" aria-hidden="true"></i> Away last lesson</p>`
+        return '<div class="aw-desk aw-desk--returning"><span class="aw-desk__sky" aria-hidden="true"><i class="aw-desk__drift"></i><i class="aw-desk__drift aw-desk__drift--b"></i></span>'
+            + `<p class="aw-desk__title">${charmHtml('moon')} Away last lesson</p>`
             + `<button type="button" class="aw-desk__welcome" data-action="welcome-back" title="Welcome Back Bonus: stars for coming back">`
-            + `<span class="aw-desk__sun" aria-hidden="true"></span><span class="aw-desk__welcome-text">Welcome back!</span><span class="aw-desk__welcome-gift">+<i class="fas fa-star"></i></span></button>`
-            + `<div class="aw-desk__row"><button type="button" class="aw-desk__btn aw-desk__btn--present" data-action="mark-present" title="Mark present without a bonus"><i class="fas fa-user-check" aria-hidden="true"></i> Present</button>`
-            + `<button type="button" class="aw-desk__btn aw-desk__btn--away" data-action="mark-absent" title="Still away today"><i class="fas fa-moon" aria-hidden="true"></i> Away today</button></div></div>`;
+            + `<span class="aw-desk__glow" aria-hidden="true"></span>${charmHtml('sun', 'aw-desk__sun')}<span class="aw-desk__welcome-text">Welcome back!</span><span class="aw-desk__welcome-gift">+${charmHtml('star')}</span></button>`
+            + `<div class="aw-desk__row"><button type="button" class="aw-desk__btn aw-desk__btn--present" data-action="mark-present" title="Mark present without a bonus">${charmHtml('sun')} Present</button>`
+            + `<button type="button" class="aw-desk__btn aw-desk__btn--away" data-action="mark-absent" title="Still away today">${charmHtml('moon')} Away today</button></div></div>`;
     }
     if (mode === 'away-today') {
         return `<div class="aw-desk aw-desk--away">${awayDreamHtml()}`
             + `<div class="aw-desk__head"><p class="aw-desk__title">Away today</p>`
             + `<p class="aw-desk__note">${who}'s seat stays warm.</p></div>`
             + `<button type="button" class="aw-desk__arrive" data-action="mark-present" title="Undo: mark ${who} present" aria-label="${who} is here after all: mark present">`
-            + `<span class="aw-desk__dawn" aria-hidden="true"><span class="aw-desk__dawn-sun"></span><i class="fas fa-cloud aw-desk__dawn-cloud"></i></span>`
-            + `<span class="aw-desk__arrive-text">Here after all!</span><span class="aw-desk__arrive-tag"><i class="fas fa-rotate-left" aria-hidden="true"></i> Undo</span></button>`
-            + `<p class="aw-desk__next"><i class="fas fa-cloud-sun" aria-hidden="true"></i> Welcome back waits next lesson</p></div>`;
+            + `<span class="aw-desk__dawn" aria-hidden="true">${charmHtml('sun', 'aw-desk__dawn-sun')}${charmHtml('cloud', 'aw-desk__dawn-cloud')}</span>`
+            + `<span class="aw-desk__arrive-text">Here after all!</span><span class="aw-desk__arrive-tag">Undo</span></button>`
+            + `<p class="aw-desk__next">${charmHtml('suncloud')} Welcome back waits next lesson</p></div>`;
     }
     if (mode === 'away-no-lesson') {
         return `<div class="aw-desk aw-desk--away aw-desk--quiet">${awayDreamHtml()}`
@@ -459,7 +461,7 @@ export function buildAwardBoonButtonHtml(receiverId, { eligible, dailyLimitReach
         ? "Hero's Boon: a classmate gifts +½ star"
         : (dailyLimitReached ? 'Daily boon limit reached (4 today)' : "Not eligible for a Hero's Boon right now");
     return `<button type="button" class="boon-btn aw-boon ${eligible ? 'aw-boon--ready' : 'aw-boon--resting'}" data-receiver-id="${esc(receiverId)}" title="${esc(title)}" aria-label="${esc(title)}"${eligible ? '' : ' aria-disabled="true"'}>`
-        + `<span class="aw-boon__heart" aria-hidden="true"><i class="fas fa-heart"></i></span>`
+        + charmHtml(eligible ? 'heart' : 'heart-rest', 'aw-boon__heart')
         + `${eligible ? '<span class="aw-boon__tag" aria-hidden="true">+½</span>' : ''}</button>`;
 }
 
@@ -498,7 +500,7 @@ export function buildAwardCloudCardHtml(view) {
         + `<div class="aw-cloud" aria-hidden="true"><span class="aw-cloud__halo"></span>${buildAwardCloudSvg(view.cloud, id)}<span class="aw-cloud__aura"></span></div>`
         + `<div class="aw-card__corner aw-card__corner--left">${buildAwardBoonButtonHtml(id, view.boon || {})}</div>`
         + `<div class="aw-card__corner aw-card__corner--right"><div class="absence-controls">${cornerAttendance}</div>`
-        + `<button type="button" id="post-award-undo-${esc(id)}" class="post-award-undo-btn aw-undo${locked ? '' : ' hidden'}" title="Undo today's award" aria-label="Undo today's award"><i class="fas fa-rotate-left" aria-hidden="true"></i><span class="aw-undo__tip">Undo</span></button></div>`
+        + `<button type="button" id="post-award-undo-${esc(id)}" class="post-award-undo-btn aw-undo${locked ? '' : ' hidden'}" title="Undo today's award" aria-label="Undo today's award"><i class="aw-charm aw-charm--undo" aria-hidden="true"></i><span class="aw-undo__tip">Undo</span></button></div>`
         + `<header class="aw-card__head">${familiarHtml(view)}${portraitHtml(view)}${purseHtml(view)}</header>`
         + `<div class="card-content-wrapper aw-card__body">`
         + `<div class="aw-card__nameplate">${heroRibbonHtml(view)}<h3 class="aw-card__name font-title${nameSizeClass(view.name)}">${esc(view.name)}</h3>`
@@ -555,7 +557,7 @@ function rollBeadHtml(hero, index, { pitch, linked, last }) {
         return `<button type="button" ${attrs} data-roll-student="${esc(hero.id)}">${link}${star}</button>`;
     }
     if (status === 'away') {
-        return `<span ${attrs} role="img">${link}<i class="fas fa-cloud-rain aw-roll__cloud" aria-hidden="true"></i></span>`;
+        return `<span ${attrs} role="img">${link}<i class="aw-charm aw-charm--raincloud aw-roll__cloud" aria-hidden="true"></i></span>`;
     }
     return `<span ${attrs} role="img">${link}${star}</span>`;
 }
@@ -580,7 +582,7 @@ export function buildAwardSkySummaryHtml({ heroes = [], starsToday = 0, modifier
     const glows = (h) => Boolean(h) && (h.status === 'shining' || (h.status === 'away' && shining > 0));
 
     const mod = modifier?.type === 'double'
-        ? '<span class="aw-roll__mod aw-roll__mod--double" data-tip-name="2× Star Day" data-tip-note="Every award counts twice today"><i class="fas fa-bolt" aria-hidden="true"></i>2× Star Day</span>'
+        ? '<span class="aw-roll__mod aw-roll__mod--double" data-tip-name="2× Star Day" data-tip-note="Every award counts twice today"><i class="aw-charm aw-charm--bolt" aria-hidden="true"></i>2× Star Day</span>'
         : modifier?.type === 'reason' && VIRTUE_NAMES[modifier.reason]
             ? `<span class="aw-roll__mod" data-tip-name="${esc(VIRTUE_NAMES[modifier.reason])} Bonus Day" data-tip-note="${esc(VIRTUE_NAMES[modifier.reason])} awards get +1 star today">${powerIconHtml(modifier.reason)}${esc(VIRTUE_NAMES[modifier.reason])} +1</span>`
             : '';
@@ -588,9 +590,9 @@ export function buildAwardSkySummaryHtml({ heroes = [], starsToday = 0, modifier
         ? '<span class="aw-roll__count" role="status">Everyone is away today</span>'
         : `<span class="aw-roll__count" role="status"><b>${shining}</b> of ${here} shining</span>`;
     const notes = [
-        allShining ? '<span class="aw-roll__note aw-roll__note--full"><i class="fas fa-sun" aria-hidden="true"></i>Everyone shines!</span>' : '',
+        allShining ? '<span class="aw-roll__note aw-roll__note--full"><i class="aw-charm aw-charm--sun" aria-hidden="true"></i>Everyone shines!</span>' : '',
         !allShining && waiting > 0 ? `<span class="aw-roll__note aw-roll__note--waiting">${waiting} waiting</span>` : '',
-        away > 0 ? `<span class="aw-roll__note aw-roll__note--away"><i class="fas fa-cloud-rain" aria-hidden="true"></i>${away} away</span>` : ''
+        away > 0 ? `<span class="aw-roll__note aw-roll__note--away"><i class="aw-charm aw-charm--raincloud" aria-hidden="true"></i>${away} away</span>` : ''
     ].filter(Boolean).join('');
     const beads = sorted.map((hero, i) => rollBeadHtml(hero, i, {
         pitch, last: i === sorted.length - 1, linked: glows(hero) && glows(sorted[i + 1])
@@ -598,7 +600,7 @@ export function buildAwardSkySummaryHtml({ heroes = [], starsToday = 0, modifier
 
     return `<div class="aw-roll${allShining ? ' is-complete' : ''}${nobodyHere ? ' is-empty' : ''}" style="--pitch:${pitch}px">`
         + `<div class="aw-roll__facts">${count}`
-        + `<span class="aw-roll__stars"><b>${esc(formatAwardStars(starsToday))}</b><i class="fas fa-star" aria-hidden="true"></i>today</span>`
+        + `<span class="aw-roll__stars"><b>${esc(formatAwardStars(starsToday))}</b><i class="aw-charm aw-charm--star" aria-hidden="true"></i>today</span>`
         + `<span class="aw-roll__notes">${notes}</span>${mod}${lessonHtml}</div>`
         + `<div class="aw-roll__beads" role="group" aria-label="One star for each hero">${beads}</div>`
         + `</div>`;
@@ -637,7 +639,7 @@ function reasonChips(reasons = []) {
 }
 
 function bigStars(n, cls = '') {
-    return `<span class="aw-ledger-tip__big ${cls}"><b>${esc(formatAwardStars(n))}</b><i class="fas fa-star" aria-hidden="true"></i></span>`;
+    return `<span class="aw-ledger-tip__big ${cls}"><b>${esc(formatAwardStars(n))}</b><i class="aw-charm aw-charm--star" aria-hidden="true"></i></span>`;
 }
 
 /**
@@ -649,22 +651,22 @@ export function buildAwardTodayTipHtml(data = {}) {
     const todayStars = Number(data.today?.stars) || 0;
     let todayHtml;
     if (data.status === 'away') {
-        todayHtml = '<span class="aw-ledger-tip__status is-away"><i class="fas fa-cloud-rain" aria-hidden="true"></i>Away today</span>';
+        todayHtml = '<span class="aw-ledger-tip__status is-away"><i class="aw-charm aw-charm--raincloud" aria-hidden="true"></i>Away today</span>';
     } else if (todayStars > 0) {
         todayHtml = `<span class="aw-ledger-tip__row">${bigStars(todayStars, 'is-gold')}<span class="aw-ledger-tip__chips">${reasonChips(data.today.reasons)}</span></span>`;
     } else if (data.status === 'returning') {
-        todayHtml = '<span class="aw-ledger-tip__status"><i class="fas fa-cloud-sun" aria-hidden="true"></i>Back from an absence: welcome them!</span>';
+        todayHtml = '<span class="aw-ledger-tip__status"><i class="aw-charm aw-charm--suncloud" aria-hidden="true"></i>Back from an absence: welcome them!</span>';
     } else {
-        todayHtml = '<span class="aw-ledger-tip__status"><i class="fas fa-hourglass-half" aria-hidden="true"></i>No star yet today</span>';
+        todayHtml = '<span class="aw-ledger-tip__status"><i class="aw-charm aw-charm--hourglass" aria-hidden="true"></i>No star yet today</span>';
     }
     const last = data.lastLesson;
     let lastHtml = '';
     if (last) {
         const when = `<span class="aw-ledger-tip__section">Last lesson · ${esc(last.date)}</span>`;
-        if (last.loading) lastHtml = `${when}<span class="aw-ledger-tip__status is-soft"><i class="fas fa-feather" aria-hidden="true"></i>Opening the log…</span>`;
-        else if (last.away) lastHtml = `${when}<span class="aw-ledger-tip__status is-away"><i class="fas fa-cloud-rain" aria-hidden="true"></i>Away that day</span>`;
+        if (last.loading) lastHtml = `${when}<span class="aw-ledger-tip__status is-soft"><i class="aw-charm aw-charm--feather" aria-hidden="true"></i>Opening the log…</span>`;
+        else if (last.away) lastHtml = `${when}<span class="aw-ledger-tip__status is-away"><i class="aw-charm aw-charm--raincloud" aria-hidden="true"></i>Away that day</span>`;
         else if (Number(last.stars) > 0) lastHtml = `${when}<span class="aw-ledger-tip__row">${bigStars(last.stars)}<span class="aw-ledger-tip__chips">${reasonChips(last.reasons)}</span></span>`;
-        else lastHtml = `${when}<span class="aw-ledger-tip__status is-soft"><i class="fas fa-cloud" aria-hidden="true"></i>No stars that lesson</span>`;
+        else lastHtml = `${when}<span class="aw-ledger-tip__status is-soft"><i class="aw-charm aw-charm--cloud" aria-hidden="true"></i>No stars that lesson</span>`;
     }
     return `<span class="aw-ledger-tip">${ledgerHead(data, "Today's stars")}`
         + `<span class="aw-ledger-tip__section">Today</span>${todayHtml}${lastHtml}</span>`;
@@ -679,7 +681,7 @@ export function buildAwardMonthTipHtml(data = {}) {
     if (data.sealed) {
         const month = data.monthName ? esc(data.monthName) : 'this month';
         return `<span class="aw-ledger-tip">${ledgerHead(data, 'This month')}`
-            + `<span class="aw-ledger-tip__status is-sealed"><i class="fas fa-crown" aria-hidden="true"></i>Sealed until the Ceremony</span>`
+            + `<span class="aw-ledger-tip__status is-sealed"><i class="aw-charm aw-charm--crown" aria-hidden="true"></i>Sealed until the Ceremony</span>`
             + `<span class="aw-ledger-tip__foot">Every star of ${month} is counted. Who wears the crown is revealed next lesson!</span>`
             + `</span>`;
     }
@@ -697,13 +699,13 @@ export function buildAwardMonthTipHtml(data = {}) {
             + list.map((x) => `<span>${esc(AWARD_REASON_NAMES[x.reason] || x.reason)} <b>${Number(x.stars) > 0 ? '+' : ''}${esc(formatAwardStars(x.stars))}</b></span>`).join('')
             + '</span>'
         : '');
-    const rank = data.rank?.place ? `<span class="aw-ledger-tip__rank"><i class="fas fa-ranking-star" aria-hidden="true"></i>#${data.rank.place} of ${data.rank.of} in class</span>` : '';
+    const rank = data.rank?.place ? `<span class="aw-ledger-tip__rank"><i class="aw-charm aw-charm--podium" aria-hidden="true"></i>#${data.rank.place} of ${data.rank.of} in class</span>` : '';
     return `<span class="aw-ledger-tip">${ledgerHead(data, 'This month')}`
         + `<span class="aw-ledger-tip__row">${bigStars(data.month, 'is-moon')}${rank}</span>`
         + `<span class="aw-ledger-tip__section">By virtue</span><span class="aw-ledger-tip__virtues">${bars}</span>`
         + line(data.other, 'is-other', 'Other stars')
         + line(data.games, 'is-games', 'Game bonuses (month and total only)')
-        + (favourite ? `<span class="aw-ledger-tip__foot"><i class="fas fa-heart" aria-hidden="true"></i>Strongest virtue: <b>${esc(favourite.name)}</b></span>` : '')
+        + (favourite ? `<span class="aw-ledger-tip__foot"><i class="aw-charm aw-charm--heart" aria-hidden="true"></i>Strongest virtue: <b>${esc(favourite.name)}</b></span>` : '')
         + `</span>`;
 }
 
@@ -719,17 +721,17 @@ export function buildAwardTotalTipHtml(data = {}) {
     const sealed = data.month == null;
     const month = Number(data.month) || 0;
     const share = total > 0 && !sealed ? Math.min(100, Math.round((month / total) * 100)) : 0;
-    const rank = data.rank?.place ? `<span class="aw-ledger-tip__rank is-night"><i class="fas fa-ranking-star" aria-hidden="true"></i>#${data.rank.place} of ${data.rank.of} in class</span>` : '';
+    const rank = data.rank?.place ? `<span class="aw-ledger-tip__rank is-night"><i class="aw-charm aw-charm--podium" aria-hidden="true"></i>#${data.rank.place} of ${data.rank.of} in class</span>` : '';
     const facts = [
         totalSealed ? '' : sealed
-            ? '<span class="aw-ledger-tip__fact"><i class="fas fa-crown" aria-hidden="true"></i>This month sealed until the Ceremony</span>'
-            : `<span class="aw-ledger-tip__fact"><i class="fas fa-moon" aria-hidden="true"></i><b>${esc(formatAwardStars(month))}</b> earned this month</span>`,
-        data.gold != null ? `<span class="aw-ledger-tip__fact"><i class="fas fa-coins" aria-hidden="true"></i><b>${esc(formatAwardStars(data.gold))}</b> Gold in the purse</span>` : '',
-        data.heroTitle ? `<span class="aw-ledger-tip__fact"><i class="fas fa-shield-halved" aria-hidden="true"></i>${esc(data.heroTitle)}</span>` : ''
+            ? '<span class="aw-ledger-tip__fact"><i class="aw-charm aw-charm--crown" aria-hidden="true"></i>This month sealed until the Ceremony</span>'
+            : `<span class="aw-ledger-tip__fact"><i class="aw-charm aw-charm--moon" aria-hidden="true"></i><b>${esc(formatAwardStars(month))}</b> earned this month</span>`,
+        data.gold != null ? `<span class="aw-ledger-tip__fact">${GOLD_COIN_HTML}<b>${esc(formatAwardStars(data.gold))}</b> Gold in the purse</span>` : '',
+        data.heroTitle ? `<span class="aw-ledger-tip__fact"><i class="aw-charm aw-charm--shield" aria-hidden="true"></i>${esc(data.heroTitle)}</span>` : ''
     ].filter(Boolean).join('');
     return `<span class="aw-ledger-tip">${ledgerHead(data, 'All year')}`
         + (totalSealed
-            ? '<span class="aw-ledger-tip__status is-sealed"><i class="fas fa-crown" aria-hidden="true"></i>Sealed until the Ceremony</span>'
+            ? '<span class="aw-ledger-tip__status is-sealed"><i class="aw-charm aw-charm--crown" aria-hidden="true"></i>Sealed until the Ceremony</span>'
             : `<span class="aw-ledger-tip__row">${bigStars(total, 'is-night')}${rank}</span>`)
         + (sealed ? '' : `<span class="aw-ledger-tip__share" style="--w:${share}%"><span></span></span>`)
         + `<span class="aw-ledger-tip__facts">${facts}</span></span>`;

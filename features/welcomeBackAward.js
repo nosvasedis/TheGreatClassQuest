@@ -40,7 +40,8 @@ export function missedLessonsBeforeToday(student) {
     });
 }
 
-export async function giveWelcomeBack(student) {
+/** `onScene` runs once the stars are saved, just as the welcome scene opens. */
+export async function giveWelcomeBack(student, { onScene = null } = {}) {
     if (!student?.id) return;
     const studentId = student.id;
     if (inFlight.has(studentId)) return;
@@ -95,6 +96,7 @@ export async function giveWelcomeBack(student) {
             return;
         }
         applyAwardOutwardSkillEffects(studentId, student.classId, 'welcome_back', stars).catch((e) => console.warn('Welcome back outward skill effect failed:', e));
+        onScene?.();
         await showWelcomeBackMessage(firstName, stars, student.avatar || '');
         reconcileFamiliarLifecycle(studentId, { announce: true, source: 'welcome-back' }).catch((e) => console.warn('Welcome back familiar reconciliation failed:', e));
         showHeroLevelUpCelebration(levelUpInfo);

@@ -20,6 +20,7 @@ import { BOON_SOUNDS, WELCOME_SOUNDS } from '../../utils/awardSound/cues.mjs';
 import { clearLocalAppData, getDeviceCacheChoice } from '../../utils/deviceCache.js';
 import { getLiveYearGoldFromAppState } from '../../utils/yearGold.js';
 import { showToast, triggerDynamicPraise } from '../effects.js';
+import { leadToHeroBoon, leadToTeacherBoon, leadToWelcome } from '../awardPress.js';
 import { triggerAwardEffects, sayAwardPraise, playVirtuePick } from '../awardFx.js';
 import { confirmAwardPending, markAwardPending, runAwardWriteInOrder, settleAwardPending } from '../../features/awardPending.mjs';
 import { confirmAttendancePending, markAttendancePending, settleAttendancePending, withPendingAttendance } from '../../features/attendancePending.mjs';
@@ -510,7 +511,10 @@ export function setupUIListeners() {
 
     const openTeacherBoonBtn = document.getElementById('open-teacher-boon-btn');
     if (openTeacherBoonBtn) {
-        openTeacherBoonBtn.addEventListener('click', modals.openTeacherBoonModal);
+        openTeacherBoonBtn.addEventListener('click', (event) => {
+            playSound('award_tap');
+            leadToTeacherBoon(event, modals.openTeacherBoonModal).catch(quietly('ui/core/listeners.js'));
+        });
     }
     // Boon Modal Listeners
     document.getElementById('boon-cancel-btn').addEventListener('click', () => modals.hideModal('bestow-boon-modal'));
@@ -728,7 +732,7 @@ export function setupUIListeners() {
             playSound('award_tap');
             // The boon's own music gets ready while the giver is being chosen.
             prepareAwardSounds(BOON_SOUNDS).catch(quietly('ui/core/listeners.js'));
-            modals.openBestowBoonModal(receiverId);
+            leadToHeroBoon(e, boonBtn, () => modals.openBestowBoonModal(receiverId)).catch(quietly('ui/core/listeners.js'));
             return;
         }
 
@@ -770,12 +774,16 @@ export function setupUIListeners() {
             if (actionBtn.dataset.action === 'welcome-back') {
                 playSound('award_here'); // the card brings its own music (features/welcomeBack.js)
                 prepareAwardSounds(WELCOME_SOUNDS).catch(quietly('ui/core/listeners.js'));
+                // The button's sun waits over the hero while the gift is saved, then rises into the scene.
+                const sun = leadToWelcome(actionBtn);
                 try {
                     const { giveWelcomeBack } = await import('../../features/welcomeBackAward.js');
-                    await giveWelcomeBack(student);
+                    await giveWelcomeBack(student, { onScene: sun.go });
                 } catch (error) {
                     console.error('Welcome back failed to load:', error);
                     showToast('Could not apply welcome back bonus.', 'error');
+                } finally {
+                    sun.fizzle();
                 }
                 return;
             }

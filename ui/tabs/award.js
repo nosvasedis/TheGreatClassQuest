@@ -1,4 +1,5 @@
 // /ui/tabs/award.js
+import '../../styles/award_charms.css';
 import '../../styles/award_stars.css';
 import '../../styles/award_board.css';
 import { quietly } from '../../utils/runtimeMetrics.js';
@@ -49,7 +50,10 @@ import { isMonthFinaleLesson, monthFinaleContextFrom } from '../../features/mont
 import { justBecameWhole } from '../../features/awardFxPlan.mjs';
 import { escapeHtml } from '../../utils/html.mjs';
 import { morphChildNodes } from '../../utils/domMorph.mjs';
-import { playAttendanceTurn, playClassShines, prepareAwardFx, readCloudPalette } from '../awardFx.js';
+import { playClassShines, prepareAwardFx } from '../awardFx.js';
+import { playAttendanceTurn, readCloudPalette } from '../awardAttendanceFx.js';
+import { bindAwardPresses } from '../awardPress.js';
+import { charmHtml } from '../awardCharms.mjs';
 import { bindAwardCloudPass } from '../awardCloudPass.js';
 import { blowAwardCloudsAway, blowAwardCloudsIn } from '../awardWind.js';
 import { whenCloudOpens } from '../tabCloud.js';
@@ -800,7 +804,7 @@ function renderAwardClassPicker(listContainer, classes) {
 function renderAwardEmptyState(listContainer, { icon, title, line }) {
     awardCardSignatures.clear();
     listContainer.innerHTML = `<div class="aw-choose aw-empty" role="status"><span class="aw-class-cloud aw-empty__cloud" aria-hidden="true">`
-        + `<span class="aw-card aw-class-cloud__art" data-hue="aqua">${buildAwardCloudSvg('a', 'empty')}</span><i class="fas ${icon}"></i></span>`
+        + `<span class="aw-card aw-class-cloud__art" data-hue="aqua">${buildAwardCloudSvg('a', 'empty')}</span>${charmHtml(icon, 'aw-empty__charm')}</span>`
         + `<p class="aw-choose__title font-title">${title}</p><p class="aw-choose__line">${line}</p></div>`;
 }
 
@@ -938,6 +942,7 @@ export function renderAwardStarsTab(options = {}) {
     // While the old clouds leave, the coming draw reads whatever is true by then.
     if (!listContainer || awardSkyChanging) return;
     bindAwardCloudTips(listContainer);
+    bindAwardPresses(document.getElementById('award-stars-tab'));
 
     const drawn = listContainer.childElementCount > 0;
     const visit = !preserveStudentOrder && !classChange;
@@ -975,7 +980,7 @@ function drawAwardSky(listContainer, fullRender) {
             return;
         }
         if (awardSkyShows === 'choose') renderAwardClassPicker(listContainer, state.get('allTeachersClasses'));
-        else renderAwardEmptyState(listContainer, { icon: 'fa-chalkboard-teacher', title: 'Your sky is ready', line: 'Create your first class in Settings, under My Classes, and its heroes will float here.' });
+        else renderAwardEmptyState(listContainer, { icon: 'total', title: 'Your sky is ready', line: 'Create your first class in Settings, under My Classes, and its heroes will float here.' });
         renderTeacherBoonLaunchState(null);
         renderAwardLessonNote(null);
         renderAwardSkySummary(null);
@@ -1008,7 +1013,7 @@ function drawAwardClass(listContainer, selectedClassId, fullRender) {
     renderAwardLessonNote(selectedClassId);
 
     if (studentsInClass.length === 0) {
-        renderAwardEmptyState(listContainer, { icon: 'fa-user-plus', title: 'No heroes here yet', line: 'Add your students in Settings, under My Classes.' });
+        renderAwardEmptyState(listContainer, { icon: 'star', title: 'No heroes here yet', line: 'Add your students in Settings, under My Classes.' });
         return;
     }
 

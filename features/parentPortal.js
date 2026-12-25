@@ -9,12 +9,13 @@ import { renderParentProgress } from './parent/progress.js';
 import { renderParentMessages, getActiveThread, absenceStarter } from './parent/messages.js';
 import { renderParentTips, toggleTipTried, showNextQuestion, handleTipsControl } from './parent/tips.js';
 import { getLang, setLang, tr } from './parent/i18n.js';
-import '../styles/family_portal_lang.css';
-import '../styles/family_portal_more.css';
-import '../styles/family_portal_tips.css';
+import '../styles/family_portal_pages.css';
 import '../styles/family_portal_progress.css';
+import '../styles/family_portal_windows.css';
+import { charm, glyph } from './parent/icons.mjs';
+import { greetPet, wireSceneDepth } from './parent/scene.js';
 import { showTreasureDetail, hydrateTreasures } from './parent/treasures.js';
-import { handleInstallClick, wirePullToRefresh, wireKeyboardRoom, confirmLogout } from './parent/phone.js';
+import { handleInstallClick, wirePullToRefresh, wireKeyboardRoom, confirmLogout, keepFocusIn } from './parent/phone.js';
 import {
     familyTopics,
     markThreadSeen,
@@ -25,6 +26,28 @@ import {
 } from './parent/helpers.js';
 
 let listenersWired = false;
+
+// Greek faces for the letter (Alegreya), its labels (M PLUS Rounded 1c) and handwriting (Playpen Sans).
+// Added as a link so a slow phone shows the page first; Google sends only the letters a page uses.
+const FACES = 'https://fonts.googleapis.com/css2?family=Alegreya:wght@500..800&family=M+PLUS+Rounded+1c:wght@500;700;800&family=Playpen+Sans:wght@500;600&display=swap';
+function loadFaces() {
+    if (document.querySelector('link[data-fp-faces]')) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = FACES;
+    link.dataset.fpFaces = '1';
+    document.head.append(link);
+}
+
+/** The shell is plain HTML in the first download; its drawings are put in here, once. */
+function dressShell(screen) {
+    if (!screen || screen.dataset.dressed) return;
+    screen.dataset.dressed = '1';
+    loadFaces();
+    screen.querySelectorAll('[data-fp-charm]').forEach((el) => { el.innerHTML = charm(el.dataset.fpCharm); });
+    screen.querySelectorAll('[data-fp-glyph]').forEach((el) => { el.innerHTML = glyph(el.dataset.fpGlyph); });
+    wireSceneDepth(screen);
+}
 
 const TAB_RENDERERS = {
     home: renderParentHome,
@@ -74,16 +97,30 @@ function markTabSeen(tabKey) {
 
 export function activateParentTab(tabKey, options) {
     const resolved = resolveTabKey(tabKey);
+    const screen = document.getElementById('parent-screen');
+    const order = Object.keys(TAB_RENDERERS);
+    const from = order.indexOf(screen?.dataset.tab || 'home');
+    const to = order.indexOf(resolved);
+    if (screen) {
+        dressShell(screen);
+        // The next page comes in from the side its ribbon is on.
+        if (from !== to) screen.dataset.turn = to > from ? 'on' : 'back';
+        screen.dataset.tab = resolved;
+    }
     state.setParentView({ activeTab: resolved });
     activateRoleParentTab(resolved, options);
-    renderParentTab(resolved);
+    renderParentTab(resolved, { entering: true });
     // The panel may still be fading in, so the tab counts as read as soon as it is chosen.
     markTabSeen(resolved);
     updateBadges();
     document.querySelector('#parent-screen .fp-main')?.scrollTo({ top: 0 });
 }
 
-export function renderParentTab(tabKey) {
+/**
+ * Draws a tab. News that arrives while a family reads must not restart the page: the same words are
+ * left alone, and changed words appear without the entrance (`entering` plays it).
+ */
+export function renderParentTab(tabKey, { entering = false } = {}) {
     const resolved = resolveTabKey(tabKey);
     const renderer = TAB_RENDERERS[resolved];
     const section = document.querySelector(`[data-parent-section="${resolved}"]`);
@@ -95,7 +132,12 @@ export function renderParentTab(tabKey) {
         return el ? { id, value: el.value, focused: document.activeElement === el } : null;
     }).filter(Boolean);
 
-    section.innerHTML = renderer();
+    const html = renderer();
+    if (!entering && section.dataset.drawn && drawnTabs.get(section) === html) return updateBadges();
+    drawnTabs.set(section, html);
+    section.dataset.drawn = '1';
+    section.classList.toggle('is-still', !entering);
+    section.innerHTML = html;
 
     drafts.forEach(({ id, value, focused }) => {
         const el = document.getElementById(id);
@@ -106,13 +148,16 @@ export function renderParentTab(tabKey) {
     });
 
     if (resolved === 'progress') hydrateTreasures(section);
+    if (resolved === 'home') greetPet(section, state.get('currentParentSnapshot'));
     if (resolved === 'messages') {
         const log = document.getElementById('fp-chat-log');
-        if (log) log.lastElementChild?.scrollIntoView({ block: 'end' });
+        if (log) log.scrollTop = log.scrollHeight;
     }
     if (!section.classList.contains('hidden')) markTabSeen(resolved);
     updateBadges();
 }
+
+const drawnTabs = new WeakMap();
 
 const SHELL_WORDS = {
     portal: ['Family Portal', 'Πύλη γονέων'],
@@ -161,31 +206,34 @@ function openLanguageSheet() {
     const current = getLang();
     const sheet = document.createElement('div');
     sheet.id = 'fp-lang-sheet';
-    sheet.className = 'fp-lang-sheet';
+    sheet.className = 'fp-sheet fp-lang-sheet';
     sheet.setAttribute('role', 'dialog');
     sheet.setAttribute('aria-modal', 'true');
     sheet.setAttribute('aria-labelledby', 'fp-lang-sheet-title');
     sheet.innerHTML = `
-        <div class="fp-lang-sheet__card">
-            <span class="fp-lang-sheet__grip" aria-hidden="true"></span>
-            <h2 class="fp-lang-sheet__title" id="fp-lang-sheet-title"><i class="fas fa-globe" aria-hidden="true"></i> Γλώσσα <span lang="en">· Language</span></h2>
+        <div class="fp-sheet__card fp-lang-sheet__card">
+            ${charm('globe', 'fp-sheet__icon')}
+            <h2 class="fp-sheet__title" id="fp-lang-sheet-title">Γλώσσα <span lang="en">· Language</span></h2>
             <div class="fp-lang-sheet__list" role="radiogroup" aria-labelledby="fp-lang-sheet-title">
                 ${LANG_CHOICES.map((choice) => `
                     <button type="button" class="fp-lang-sheet__opt${choice.key === current ? ' is-on' : ''}" role="radio" aria-checked="${choice.key === current}" data-lang-choice="${choice.key}" lang="${choice.key === 'en' ? 'en' : 'el'}">
                         <span class="fp-lang-sheet__flag" aria-hidden="true">${choice.flag}</span>
                         <span class="fp-lang-sheet__words"><strong>${choice.title}</strong><span>${choice.note}</span></span>
-                        <i class="fas ${choice.key === current ? 'fa-circle-check' : 'fa-circle'} fp-lang-sheet__check" aria-hidden="true"></i>
+                        <span class="fp-lang-sheet__check" aria-hidden="true">${glyph('check')}</span>
                     </button>`).join('')}
             </div>
             <p class="fp-lang-sheet__foot">Η επιλογή σας αποθηκεύεται σε αυτή τη συσκευή. <span lang="en">Saved on this device.</span></p>
         </div>`;
     const close = () => {
-        sheet.classList.remove('is-open');
-        setTimeout(() => sheet.remove(), 220);
+        sheet.classList.add('is-closing');
+        setTimeout(() => sheet.remove(), 240);
         document.removeEventListener('keydown', onKey);
         document.getElementById('parent-lang-btn')?.focus({ preventScroll: true });
     };
-    const onKey = (event) => { if (event.key === 'Escape') close(); };
+    const onKey = (event) => {
+        if (event.key === 'Escape') close();
+        keepFocusIn(sheet, event);
+    };
     sheet.addEventListener('click', (event) => {
         const opt = event.target.closest('[data-lang-choice]');
         if (opt) {
@@ -197,7 +245,6 @@ function openLanguageSheet() {
     });
     document.addEventListener('keydown', onKey);
     document.getElementById('parent-screen')?.appendChild(sheet);
-    requestAnimationFrame(() => sheet.classList.add('is-open'));
     sheet.querySelector('.fp-lang-sheet__opt.is-on')?.focus({ preventScroll: true });
 }
 
@@ -208,15 +255,16 @@ function switchLanguage(lang) {
     // Mid tab-change the old panel can still be the visible one; redraw the chosen tab too.
     const chosen = state.get('parentView')?.activeTab;
     if (chosen && chosen !== getActiveTabKey()) renderParentTab(chosen);
-    const main = document.querySelector('#parent-screen .fp-main');
-    main?.classList.remove('fp-lang-flip');
-    void main?.offsetWidth;
-    main?.classList.add('fp-lang-flip');
+    const book = document.querySelector('#parent-screen .fp-book');
+    book?.classList.remove('fp-lang-flip');
+    void book?.offsetWidth;
+    book?.classList.add('fp-lang-flip');
 }
 
 // Live updates (snapshot, homework, letters) redraw the header, badges and the tab on screen;
 // hidden tabs are drawn fresh when opened.
 export function renderParentPortal() {
+    dressShell(document.getElementById('parent-screen'));
     applyShellLanguage();
     updateParentHeader(state.get('currentParentSnapshot') || {});
     renderParentTab(getActiveTabKey());
@@ -233,7 +281,7 @@ function openMessagesView(view, extra = {}) {
     if (getActiveTabKey() !== 'messages') {
         activateParentTab('messages');
     } else {
-        renderParentTab('messages');
+        renderParentTab('messages', { entering: true });
         document.querySelector('#parent-screen .fp-main')?.scrollTo({ top: 0 });
     }
 }
@@ -324,6 +372,9 @@ export function wireParentPortalListeners({ onLogout, onRefresh, onSelectThread 
         const tabLink = event.target.closest('[data-parent-tab-link]');
         if (tabLink) {
             activateParentTab(tabLink.dataset.parentTabLink);
+            const goal = tabLink.dataset.parentScrollTo;
+            // The old page leaves first (ui/roles/navigation.js), then the place can be found.
+            if (goal) setTimeout(() => document.getElementById(goal)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 480);
             return;
         }
 

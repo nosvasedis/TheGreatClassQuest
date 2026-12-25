@@ -9,50 +9,41 @@ const createClassLeagueOptions = questLeagues
 
 export const classModalsHTML = `
     <div id="create-class-modal"
-        class="cc-backdrop fixed inset-0 z-[71] flex items-center justify-center p-4 hidden overflow-y-auto">
-        <form id="add-class-form" class="cc-charter pop-in w-full relative">
-            <button type="button" id="create-class-close-btn" class="cc-close" aria-label="Close">&times;</button>
-
-            <div class="relative">
-                <header class="cc-head">
-                    <div class="cc-ribbon" aria-hidden="true"></div>
-                    <p class="cc-kicker">A new class charter</p>
-                    <h2 class="cc-title">Add New Class</h2>
-                    <p class="cc-subtitle">Name your class, pin its emblem and set the days it meets. Its adventure begins today.</p>
-                </header>
-
-                <div class="cc-emblem-row">
-                    <div class="cc-emblem-seat">
-                        <button type="button" id="logo-picker-btn" class="cc-emblem" aria-label="Choose the class logo" aria-describedby="cc-emblem-hint">📚</button>
-                        <input type="hidden" id="class-logo" value="📚">
-                    </div>
-                    <div class="cc-emblem-copy">
-                        <span class="cc-label">Class Logo</span>
-                        <p id="cc-emblem-hint">Tap the emblem to choose from hundreds.</p>
-                    </div>
+        class="cc-backdrop dk-veil fixed inset-0 z-[71] flex items-center justify-center p-4 hidden overflow-y-auto"
+        role="dialog" aria-modal="true" aria-labelledby="create-class-title">
+        <form id="add-class-form" class="cc-charter dk-win pop-in">
+            <header class="dk-win__head">
+                <span class="cc-emblem-seat">
+                    <button type="button" id="logo-picker-btn" class="cc-emblem dk-seat" aria-label="Choose the class logo">📚</button>
+                    <span class="cc-emblem__tag" aria-hidden="true">Logo</span>
+                    <input type="hidden" id="class-logo" value="📚">
+                </span>
+                <div class="dk-win__copy">
+                    <h2 id="create-class-title" class="dk-win__title">Add a class</h2>
+                    <p class="dk-win__sub">Press the picture to choose a logo.</p>
                 </div>
-
-                <div class="cc-fields">
+                <button type="button" id="create-class-close-btn" class="dk-win__close" aria-label="Close">&times;</button>
+            </header>
+            <div class="dk-win__body">
+                <div class="cc-fields dk-rise">
                     <div class="cc-field">
-                        <label for="class-name" class="cc-label">Class Name</label>
-                        <div class="cc-name-row">
-                            <input type="text" id="class-name" class="cc-input" placeholder="e.g. The Star Seekers" autocomplete="off" required>
-                            <button type="button" id="generate-class-name-btn" class="cc-spark"
-                                title="Suggest names with AI" aria-label="Suggest names with AI">
-                                <i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i>
-                            </button>
-                        </div>
-                        <div id="class-name-suggestions" class="mt-2 flex flex-wrap gap-2"></div>
-                    </div>
-                    <div class="cc-field">
-                        <label for="class-level" class="cc-label">Quest Level (League)</label>
-                        <select id="class-level" class="cc-input" required>
-                            <option value="" disabled selected>Select a league...</option>
+                        <label for="class-level" class="dk-label">League</label>
+                        <select id="class-level" class="dk-field" required>
+                            <option value="" disabled selected>Choose the league</option>
                             ${createClassLeagueOptions}
                         </select>
                     </div>
-                    <fieldset class="cc-field cc-field--wide cc-panel">
-                        <legend class="cc-label"><i class="far fa-calendar-alt" aria-hidden="true"></i>Meets on</legend>
+                    <div class="cc-field">
+                        <label for="class-name" class="dk-label">Class name</label>
+                        <div class="cc-name-row">
+                            <input type="text" id="class-name" class="dk-field" placeholder="For example Star Seekers" autocomplete="off" required>
+                            <button type="button" id="generate-class-name-btn" class="dk-btn dk-btn--quiet cc-ideas"
+                                title="Three name ideas for this league (choose the league first)">Ideas</button>
+                        </div>
+                    </div>
+                    <div id="class-name-suggestions" class="cc-field cc-field--wide cc-suggestions" aria-live="polite"></div>
+                    <fieldset class="cc-field cc-field--wide">
+                        <legend class="dk-label">Lesson days</legend>
                         <div class="cc-days">
                             <label class="cc-day"><input type="checkbox" name="schedule-day" value="1"><span>Mon</span></label>
                             <label class="cc-day"><input type="checkbox" name="schedule-day" value="2"><span>Tue</span></label>
@@ -63,111 +54,81 @@ export const classModalsHTML = `
                             <label class="cc-day"><input type="checkbox" name="schedule-day" value="0"><span>Sun</span></label>
                         </div>
                     </fieldset>
-                    <div class="cc-field cc-field--wide cc-panel cc-times">
-                        <div>
-                            <label for="class-time-start" class="cc-label"><i class="far fa-clock" aria-hidden="true"></i>From</label>
-                            <input type="time" id="class-time-start" class="cc-input">
-                        </div>
-                        <span class="cc-times__dash" aria-hidden="true"></span>
-                        <div>
-                            <label for="class-time-end" class="cc-label"><i class="far fa-clock" aria-hidden="true"></i>To</label>
-                            <input type="time" id="class-time-end" class="cc-input">
-                        </div>
+                    <div class="cc-field">
+                        <label for="class-time-start" class="dk-label">From</label>
+                        <input type="time" id="class-time-start" class="dk-field">
+                    </div>
+                    <div class="cc-field">
+                        <label for="class-time-end" class="dk-label">To</label>
+                        <input type="time" id="class-time-end" class="dk-field">
                     </div>
                 </div>
-
-                <div class="cc-actions">
-                    <button type="button" id="create-class-cancel-btn" class="cc-btn cc-btn--ghost">Cancel</button>
-                    <button type="submit" class="cc-btn cc-btn--primary">
-                        <i class="fas fa-flag" aria-hidden="true"></i> Create Class
-                    </button>
-                </div>
             </div>
+            <footer class="dk-win__foot">
+                <button type="button" id="create-class-cancel-btn" class="dk-btn dk-btn--text">Cancel</button>
+                <button type="submit" class="dk-btn dk-btn--gold cc-save">Add the class</button>
+            </footer>
         </form>
     </div>
 
     <div id="edit-class-modal"
-        class="cc-backdrop fixed inset-0 z-[70] flex items-center justify-center p-4 hidden overflow-y-auto">
-        <form id="edit-class-form" class="cc-charter cc-charter--edit pop-in w-full relative" novalidate
-            aria-labelledby="edit-class-title">
-            <button type="button" id="edit-class-close-btn" class="cc-close" aria-label="Close">&times;</button>
-
-            <div class="relative">
-                <header class="cc-head">
-                    <div class="cc-ribbon" aria-hidden="true"></div>
-                    <p class="cc-kicker">Amend the class charter</p>
-                    <h2 id="edit-class-title" class="cc-title">Edit Class</h2>
-                    <p id="edit-class-facts" class="cc-facts"></p>
-                </header>
-
-                <div class="cc-emblem-row">
-                    <div class="cc-emblem-seat">
-                        <button type="button" id="edit-logo-picker-btn" class="cc-emblem" aria-label="Change the class logo">📚</button>
-                        <input type="hidden" id="edit-class-logo">
-                    </div>
-                    <div class="cc-emblem-copy">
-                        <span class="cc-label">Class Logo</span>
-                        <p>Tap the emblem to change it.</p>
-                    </div>
+        class="cc-backdrop dk-veil fixed inset-0 z-[70] flex items-center justify-center p-4 hidden overflow-y-auto"
+        role="dialog" aria-modal="true" aria-labelledby="edit-class-title">
+        <form id="edit-class-form" class="cc-charter cc-charter--edit dk-win pop-in" novalidate>
+            <header class="dk-win__head">
+                <span class="cc-emblem-seat">
+                    <button type="button" id="edit-logo-picker-btn" class="cc-emblem dk-seat" aria-label="Change the class logo">📚</button>
+                    <span class="cc-emblem__tag" aria-hidden="true">Logo</span>
+                    <input type="hidden" id="edit-class-logo">
+                </span>
+                <div class="dk-win__copy">
+                    <h2 id="edit-class-title" class="dk-win__title">Edit class</h2>
+                    <p id="edit-class-facts" class="dk-win__sub"></p>
                 </div>
-
+                <button type="button" id="edit-class-close-btn" class="dk-win__close" aria-label="Close">&times;</button>
+            </header>
+            <div class="dk-win__body">
                 <input type="hidden" id="edit-class-id">
-
-                <div class="cc-fields">
+                <div class="cc-fields dk-rise">
                     <div class="cc-field" data-cc-field="name">
-                        <label for="edit-class-name" class="cc-label">Class Name <span id="edit-class-name-count"></span></label>
-                        <input type="text" id="edit-class-name" class="cc-input" maxlength="60" autocomplete="off" required
+                        <label for="edit-class-name" class="dk-label">Class name <span id="edit-class-name-count"></span></label>
+                        <input type="text" id="edit-class-name" class="dk-field" maxlength="60" autocomplete="off" required
                             aria-describedby="edit-class-name-error">
                         <p id="edit-class-name-error" class="cc-error" role="alert"></p>
                     </div>
                     <div class="cc-field" data-cc-field="level">
-                        <label for="edit-class-level" class="cc-label">Quest League <span id="edit-class-level-age"></span></label>
-                        <select id="edit-class-level" class="cc-input" required aria-describedby="edit-class-league-note"></select>
+                        <label for="edit-class-level" class="dk-label">League <span id="edit-class-level-age"></span></label>
+                        <select id="edit-class-level" class="dk-field" required aria-describedby="edit-class-league-note"></select>
                         <p id="edit-class-level-error" class="cc-error" role="alert"></p>
                     </div>
-                    <div id="edit-class-league-note" class="cc-field cc-field--wide cc-note hidden" role="status">
-                        <i class="fas fa-map-signs" aria-hidden="true"></i>
-                        <p></p>
-                    </div>
-
-                    <fieldset class="cc-field cc-field--wide cc-panel">
-                        <legend class="cc-label"><i class="far fa-calendar-alt" aria-hidden="true"></i>Meets on</legend>
+                    <div id="edit-class-league-note" class="cc-field cc-field--wide cc-note hidden" role="status"><p></p></div>
+                    <fieldset class="cc-field cc-field--wide">
+                        <legend class="dk-label">Lesson days</legend>
                         <div id="edit-schedule-days" class="cc-days"></div>
-                        <div class="cc-presets" id="edit-class-day-presets" aria-label="Quick day patterns"></div>
+                        <div class="cc-presets" id="edit-class-day-presets" role="group" aria-label="Quick day patterns"></div>
                     </fieldset>
-
-                    <div class="cc-field cc-field--wide cc-panel" data-cc-field="time">
-                        <div class="cc-times">
-                            <div>
-                                <label for="edit-class-time-start" class="cc-label"><i class="far fa-clock" aria-hidden="true"></i>From</label>
-                                <input type="time" id="edit-class-time-start" class="cc-input">
-                            </div>
-                            <span class="cc-times__dash" aria-hidden="true"></span>
-                            <div>
-                                <label for="edit-class-time-end" class="cc-label"><i class="far fa-clock" aria-hidden="true"></i>To</label>
-                                <input type="time" id="edit-class-time-end" class="cc-input">
-                            </div>
+                    <div class="cc-field cc-field--wide cc-times" data-cc-field="time">
+                        <div>
+                            <label for="edit-class-time-start" class="dk-label">From</label>
+                            <input type="time" id="edit-class-time-start" class="dk-field">
                         </div>
-                        <div class="cc-presets" id="edit-class-length-presets" aria-label="Lesson length"></div>
+                        <div>
+                            <label for="edit-class-time-end" class="dk-label">To</label>
+                            <input type="time" id="edit-class-time-end" class="dk-field">
+                        </div>
+                        <div class="cc-times__length">
+                            <span class="dk-label" id="edit-class-length-label">Length</span>
+                            <div class="cc-lengths" id="edit-class-length-presets" role="group" aria-labelledby="edit-class-length-label"></div>
+                        </div>
                         <p id="edit-class-time-error" class="cc-error" role="alert"></p>
                     </div>
-
-                    <div class="cc-field cc-field--wide cc-summary" aria-live="polite">
-                        <span class="cc-summary__icon" aria-hidden="true"><i class="fas fa-scroll"></i></span>
-                        <div>
-                            <span class="cc-summary__kicker">On the charter</span>
-                            <p id="edit-class-summary" class="cc-summary__text"></p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="cc-actions">
-                    <button type="button" id="edit-class-cancel-btn" class="cc-btn cc-btn--ghost">Cancel</button>
-                    <button type="submit" id="edit-class-save-btn" class="cc-btn cc-btn--primary">
-                        <i class="fas fa-feather-pointed" aria-hidden="true"></i> <span>Save Changes</span>
-                    </button>
+                    <p id="edit-class-summary" class="cc-field cc-field--wide cc-summary" aria-live="polite"></p>
                 </div>
             </div>
+            <footer class="dk-win__foot">
+                <button type="button" id="edit-class-cancel-btn" class="dk-btn dk-btn--text">Cancel</button>
+                <button type="submit" id="edit-class-save-btn" class="dk-btn dk-btn--gold cc-save"><span>Save class</span></button>
+            </footer>
         </form>
     </div>
 

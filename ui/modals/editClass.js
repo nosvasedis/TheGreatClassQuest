@@ -4,6 +4,7 @@
 // a league-move note, inline validation and change tracking. Pure rules: features/classCharterCore.mjs.
 // Saving stays in db/actions/classes.js#handleEditClass (the form ids are unchanged).
 
+import '../../styles/desk.css';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import * as constants from '../../constants.js';
@@ -61,11 +62,11 @@ function renderFacts(classData) {
         .filter((s) => s.classId === classData.id && s.enrollmentStatus !== 'inactive').length;
     const since = formatSince(classData.createdAt);
     const parts = [
-        `<span><i class="fas fa-users" aria-hidden="true"></i> ${heroes} ${heroes === 1 ? 'hero' : 'heroes'}</span>`,
-        classData.questLevel ? `<span><i class="fas fa-flag" aria-hidden="true"></i> ${escapeText(classData.questLevel)}</span>` : '',
-        since ? `<span><i class="fas fa-hourglass-start" aria-hidden="true"></i> since ${escapeText(since)}</span>` : '',
+        `${heroes} ${heroes === 1 ? 'student' : 'students'}`,
+        classData.questLevel ? `League ${classData.questLevel}` : '',
+        since ? `since ${since}` : '',
     ].filter(Boolean);
-    el.innerHTML = parts.join('');
+    el.textContent = parts.join(', ');
 }
 
 function renderDays(selected) {
@@ -89,8 +90,8 @@ function renderDays(selected) {
 function renderLengthPresets() {
     const box = $('edit-class-length-presets');
     if (!box) return;
-    box.innerHTML = `<span class="cc-presets__label">Length</span>${LENGTH_PRESETS.map((m) => `
-        <button type="button" class="cc-preset" data-cc-length="${m}">${m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`}</button>`).join('')}`;
+    box.innerHTML = LENGTH_PRESETS.map((m) => `
+        <button type="button" class="dk-pick cc-length" data-cc-length="${m}">${m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`}</button>`).join('');
 }
 
 function setError(field, message) {
@@ -145,7 +146,7 @@ function refresh() {
     if (save && !save.classList.contains('is-saving')) {
         save.disabled = changed.length === 0;
         const label = save.querySelector('span');
-        if (label) label.textContent = changed.length === 0 ? 'No changes yet' : changed.length === 1 ? 'Save 1 change' : `Save ${changed.length} changes`;
+        if (label) label.textContent = changed.length === 0 ? 'No changes yet' : 'Save class';
     }
     $('edit-class-form')?.classList.toggle('is-dirty', changed.length > 0);
 }
@@ -199,7 +200,7 @@ export async function runEditClassSave(save) {
     if (btn) {
         btn.classList.add('is-saving');
         btn.disabled = true;
-        if (label) label.textContent = 'Sealing…';
+        if (label) label.textContent = 'Saving…';
     }
     try {
         await save();
@@ -245,7 +246,7 @@ export function openEditClassModal(classId) {
     renderLengthPresets();
     renderFacts(classData);
     const title = $('edit-class-title');
-    if (title) title.textContent = original.name ? `Edit ${original.name}` : 'Edit Class';
+    if (title) title.textContent = original.name ? `Edit ${original.name}` : 'Edit class';
     refresh();
     showAnimatedModal('edit-class-modal');
 }

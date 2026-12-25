@@ -650,7 +650,7 @@ function ensureLogoPickerCatalog() {
             icon: category.icon
         }))
     ].map((chip) => (
-        `<button type="button" class="logo-picker-chip" data-logo-category="${chip.id}" aria-pressed="false"><span data-logo-icon="${escapeLogoPickerText(chip.icon)}" aria-hidden="true">${renderClassIcon(chip.icon)}</span><span>${escapeLogoPickerText(chip.label)}</span></button>`
+        `<button type="button" class="logo-picker-chip dk-pick" data-logo-category="${chip.id}" aria-pressed="false"><span data-logo-icon="${escapeLogoPickerText(chip.icon)}" aria-hidden="true">${renderClassIcon(chip.icon)}</span><span>${escapeLogoPickerText(chip.label)}</span></button>`
     )).join('');
 
     list.innerHTML = constants.classLogoCategories.map((category) => {

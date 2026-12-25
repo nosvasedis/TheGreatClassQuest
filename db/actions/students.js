@@ -222,7 +222,7 @@ export async function handleSaveStudentDetails() {
 
     const btn = document.getElementById('edit-student-confirm-btn');
     btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Saving...';
+    btn.textContent = 'Saving…';
 
     try {
         const studentRef = doc(db, `${PUBLIC_DATA_PATH}/students`, studentId);
@@ -239,7 +239,7 @@ export async function handleSaveStudentDetails() {
         showToast(`Failed to update: ${error.message}`, 'error');
     } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-check mr-1.5"></i> Save Changes';
+        btn.textContent = 'Save changes';
     }
 }
 
@@ -280,7 +280,7 @@ export async function handleLookupNameday() {
     const btn = document.getElementById('lookup-nameday-btn');
     const idleHtml = btn.innerHTML;
     btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    btn.textContent = 'Looking…';
 
     const systemPrompt = "You are an expert on Greek Orthodox namedays (Εορτολόγιο). You will be given a Greek name. Your task is to find the corresponding nameday. If there are multiple dates, provide the most common one. Your response MUST be ONLY the date in YYYY-MM-DD format. Do not include the current year, just use a placeholder year like 2024. For example, for 'Giorgos', you should return '2024-04-23'. For 'Maria' on August 15th, return '2024-08-15'. If the name is not in the Greek Orthodox calendar, return 'Not found'.";
     const userPrompt = `What is the nameday for the name: "${studentName}"?`;

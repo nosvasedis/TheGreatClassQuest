@@ -1,29 +1,29 @@
 // ui/core/marketView.mjs — pure markup for the Mystic Market storefront shelves.
 // Shared by ui/core/shop.js and the guidebook capture (no Firebase / state imports).
 import { shopItemStock } from '../../utils/shopRestock.js';
-import { buildFamiliarEggSvg, describeFamiliar, getFamiliarPresets } from '../../features/familiarForge.mjs';
+import { describeFamiliar, getFamiliarPresets } from '../../features/familiarForge.mjs';
+import { familiarMarkup } from '../../features/familiarArt/markup.mjs';
 import { CHARM_SETS, charmSetRule, treasureTier, treasureTierLabel } from '../../features/treasureCharmsCore.mjs';
-import { legendaryArtSvg } from '../../features/legendaryArt.mjs';
+import { legendaryArtLive, legendaryArtSvg } from '../../features/legendaryArt.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
-import { closedStallSvg, emptyShelfSvg, marketBoardSvg, marketRoomHtml } from '../../features/marketScene.mjs';
+import { closedStallSvg, emptyShelfSvg, marketRoomHtml } from '../../features/marketScene.mjs';
 import { marketIcon, nestArt, satchelArt, soldSealArt } from '../../features/marketIcons.mjs';
 import { monthSprigSvg } from '../../features/questArt/mapTitle.mjs';
+import { cssPicture } from './pictureScene.mjs';
 
 /**
- * Hangs the drawn parts of the storefront: the carved board, this month's sprig, the wall behind
+ * Hangs the drawn parts of the storefront: this month's sprig, the wall behind
  * the counter and the pictures for quiet moments. Redraws only when the month changes.
  */
 export function dressMarketFront({ date = new Date(), monthLabel = '', collection } = {}) {
-    const sign = document.querySelector('#shop-tab .mm-facade');
     const scene = document.getElementById('shop-scene');
-    if (!sign || !scene) return;
+    if (!scene) return;
     // The template only marks where an icon goes (data-mk), so the drawings stay out of the first paint.
     document.querySelectorAll('#shop-tab [data-mk]').forEach((spot) => { spot.outerHTML = marketIcon(spot.dataset.mk); });
     const month = String(date.getMonth());
     if (scene.dataset.month !== month) {
         scene.dataset.month = month;
         scene.innerHTML = marketRoomHtml({ date });
-        if (!sign.querySelector('.qh__board')) sign.insertAdjacentHTML('afterbegin', marketBoardSvg());
         document.getElementById('shop-satchel-art').innerHTML = satchelArt();
         document.getElementById('shop-sign-emblem').innerHTML = monthSprigSvg(date);
         document.getElementById('shop-empty-icon').innerHTML = emptyShelfSvg();
@@ -58,11 +58,12 @@ export function shopCharmMarkup(item) {
                 </div>`;
 }
 
-/** The class's egg, drawn by the Familiar Forge in its signature colours. */
+/** The class's egg, in its signature colours (features/familiarArt paints it). */
 function familiarEggArt(typeId) {
     const preset = getFamiliarPresets(typeId)[0];
     if (!preset) return '🥚';
-    return buildFamiliarEggSvg(describeFamiliar(typeId, { v: 1, preset: preset.id, seed: 7 }), { progress: 0 }).replace('class="fc ', 'class="fc fc--chip ');
+    if (typeof document !== 'undefined') import('../../features/familiarArt/element.js').catch(() => {});
+    return familiarMarkup(describeFamiliar(typeId, { v: 1, preset: preset.id, seed: 7 }), { egg: 0, chip: true });
 }
 
 export function escapeShopHtml(value) {
@@ -79,9 +80,7 @@ export function escapeShopHtml(value) {
  * each row goes on in exactly its own colour, whatever background the picture came with.
  */
 export function wareSceneMarkup(src) {
-    // Percent-encoded, so nothing in an address can end the url() or the style attribute.
-    const pic = String(src).replace(/["'()\\\s<>]/g, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, '0')}`);
-    return `<span class="mm-ware__scene" style="--pic:url('${escapeShopHtml(pic)}')"><img src="${escapeShopHtml(src)}" alt="" loading="lazy" decoding="async" class="mm-ware__img"></span>`;
+    return `<span class="mm-ware__scene" style="--pic:${escapeShopHtml(cssPicture(src))}"><img src="${escapeShopHtml(src)}" alt="" loading="lazy" decoding="async" class="mm-ware__img"></span>`;
 }
 
 /** The price label on the shelf's edge, big enough for the back of the class. */
@@ -183,13 +182,13 @@ export function renderShopItemCard(item, kind = 'seasonal') {
 export function renderLegendaryRelicCard(family, variants, activeId = '') {
     const active = variants.find((v) => v.id === activeId) || variants[0];
     if (!active) return '';
-    const art = legendaryArtSvg(active.id) || `<span class="mm-ware__emoji" aria-hidden="true">${active.icon || '📦'}</span>`;
+    const art = legendaryArtLive(active.id) || `<span class="mm-ware__emoji" aria-hidden="true">${active.icon || '📦'}</span>`;
     const forms = variants.length > 1 ? `
                 <div class="mm-relic-forms" style="--forms:${variants.length}" role="radiogroup" aria-label="${escapeShopHtml(family.name)}: choose a form">
                     ${variants.map((v) => `
                     <button type="button" class="mm-relic-form${v.id === active.id ? ' is-active' : ''}" role="radio" aria-checked="${v.id === active.id}"
                         data-relic-form="${escapeShopHtml(v.id)}" title="${escapeShopHtml(`${v.name}: ${v.description}`)}">
-                        <span class="mm-relic-form__art" aria-hidden="true">${legendaryArtSvg(v.id, { className: 'lg-art lg-art--chip' }) || escapeShopHtml(v.icon || '')}</span>
+                        <span class="mm-relic-form__art" aria-hidden="true">${legendaryArtSvg(v.id, { className: 'lg-art lg-art--chip', small: true }) || escapeShopHtml(v.icon || '')}</span>
                         <span class="mm-relic-form__label">${escapeShopHtml(v.form || v.name)}</span>
                         <span class="mm-relic-form__price">${Number(v.price) || 0}${GOLD_COIN_HTML}</span>
                     </button>`).join('')}

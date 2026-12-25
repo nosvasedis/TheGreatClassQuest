@@ -52,8 +52,10 @@
 }
 
 /* Subtle night mode (twilight): duller than day, but not black. */
-body.night-mode {
-    background: linear-gradient(to bottom, #c7d2fe 0%, #cbd5e1 100%) !important;
+/* is-nightfall keeps it on while day breaks, so the paper clears instead of vanishing (nightfall.css). */
+body.night-mode,
+html.is-nightfall body {
+    background: linear-gradient(to bottom, var(--gcq-dusk-1) 0%, var(--gcq-dusk-2) 100%) !important;
 }
 
 #dynamic-wallpaper-screen.is-night #wall-bg-day {

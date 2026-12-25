@@ -179,7 +179,7 @@ svg > .hs-road-bed { stroke: #cfae78; stroke-width: 19; }
 @media (hover: hover) { .hs-thing:hover { transform: translateY(-4px) scale(1.06); } }
 .hs-thing:active { transform: scale(0.95); }
 .hs-thing > img { width: 84%; height: 84%; object-fit: contain; border-radius: 0.6rem; }
-.hs-thing .lg-art--stage { width: 80%; height: 80%; }
+.hs-thing .lg-live--stage { width: 84%; height: 84%; }
 .hs-emoji { font-size: 2rem; line-height: 1; }
 .hs-thing.is-relic, .hs-thing.is-legendary { --hs-tone: #ffc94d; }
 .hs-thing.is-keepsake { --hs-tone: #ff9fae; }

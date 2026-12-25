@@ -45,9 +45,6 @@
 /* 3. Modal shells, league picker, award toolbar */
 @import url('./styles/modals.css');
 
-/* 3-hod. Hero of the Day: the herald's banner (hod-*) */
-@import url('./styles/hero_of_the_day.css');
-
 /* 3a. Lumi's ribbons — the single notification style (ui/herald.js notify) */
 @import url('./styles/notifications.css');
 
@@ -103,6 +100,7 @@
 /* 14. Loading screen star pulse, spinning rings */
 @import url('./styles/loading.css');
 @import url('./styles/loading-sky.css');
+@import url('./styles/loading-land.css');
 
 /* 15. Scholar's Scroll: chart bars, trial history, bulk-log (Starfall loads styles/starfall.css with its module) */
 @import url('./styles/scholar.css');
@@ -146,9 +144,6 @@
 /* 26. Bounty cards, shop item cards, inventory grid, coin-pill */
 @import url('./styles/shop.css');
 /* styles/mystic_market.css loads with ui/core/shop.js (and the modules sharing its classes) (lazy, not first paint) */
-
-/* 26b. Tab signs: a crafted title piece for every tab, in the Mystic Market's family */
-@import url('./styles/tab_headers.css');
 
 /* 27. Wallpaper enter/exit, celestial day/night, float-card color themes */
 @import url('./styles/wallpaper.css');
@@ -201,6 +196,7 @@
 @import url('./styles/roles.css');
 
 /* 38b. Auth screen revamp: sky backdrop, glass card, icon role tabs & inputs */
+@import url('./styles/story_scene.css');
 @import url('./styles/auth.css');
 
 /* 39. Quiz of the Week: weather button + game-show modal styles */
@@ -259,7 +255,7 @@
 /* Crown first, then the page: Today's Page chooser, blank crowned page, Manual writer helpers */
 @import url('./styles/diary_chooser.css');
 /* styles/hall_of_heroes.css loads with ui/modals/hallOfHeroes.js (lazy, not first paint) */
-/* Hall of Prodigies: sunlit marble hall (templates/modals/hero.js, ui/modals/prodigyHallView.js) */
+/* Hall of Prodigies: marble gallery, one arch a month (templates/modals/hero.js, ui/modals/prodigyHallView.js) */
 /* styles/prodigy_hall.css loads with the module that draws it (lazy, not first paint) */
 /* styles/attendance_register.css loads with ui/modals/attendance.js (lazy, not first paint) */
 /* styles/quest_board.css loads with ui/modals/student.js and ui/modals/questBoardImport.js (lazy, not first paint) */
@@ -298,3 +294,6 @@
 /* 52. Sky weather: one palette, storybook clouds and weather layers for every sky (features/skyWeather*.js) */
 @import url('./styles/sky_weather.css');
 @import url('./styles/home_greeting.css');
+
+/* 53. Nightfall: every piece with a night look turns with the sky, on the same second (after all of them) */
+@import url('./styles/nightfall.css');

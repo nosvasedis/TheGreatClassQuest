@@ -35,19 +35,6 @@
     animation: hcs-herald-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.hcs-herald__horn {
-    flex: 0 0 auto;
-    width: 2.2rem;
-    height: 2.2rem;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    color: #78350f;
-    background: radial-gradient(circle at 35% 30%, #fef3c7, #f59e0b);
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5);
-    animation: hcs-horn 2.6s ease-in-out infinite;
-}
-
 .hcs-herald__text {
     margin: 0;
     font-size: 0.88rem;
@@ -161,11 +148,6 @@
     font-size: 0.82rem;
     font-weight: 700;
     color: #6b21a8;
-}
-
-.hcs-section__fact i {
-    margin-right: 0.3rem;
-    color: #a78bfa;
 }
 
 .hcs-section__mine {
@@ -353,11 +335,6 @@
     text-align: center;
 }
 
-.hcs-podium__banner > i {
-    font-size: 1.05rem;
-    color: #b45309;
-}
-
 .hcs-podium__banner-main {
     font-family: var(--gcq-font-title);
     font-size: 1.1rem;
@@ -378,11 +355,6 @@
     --metal-2: #f59e0b;
     --metal-3: #fffbeb;
     --metal-glow: rgba(251, 191, 36, 0.65);
-    --ped-1: #fde68a;
-    --ped-2: #f59e0b;
-    --ped-3: #b45309;
-    --ped-ink: #78350f;
-    --ped-h: 8.25rem;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -423,11 +395,6 @@
     --metal-2: #94a3b8;
     --metal-3: #ffffff;
     --metal-glow: rgba(226, 232, 240, 0.5);
-    --ped-1: #f8fafc;
-    --ped-2: #cbd5e1;
-    --ped-3: #64748b;
-    --ped-ink: #334155;
-    --ped-h: 6rem;
 }
 
 .hcs-spot--bronze {
@@ -435,11 +402,6 @@
     --metal-2: #c2410c;
     --metal-3: #fff7ed;
     --metal-glow: rgba(251, 146, 60, 0.5);
-    --ped-1: #fdba74;
-    --ped-2: #ea580c;
-    --ped-3: #9a3412;
-    --ped-ink: #7c2d12;
-    --ped-h: 4.6rem;
 }
 
 /* The hero standing on a pedestal */
@@ -462,14 +424,6 @@
     font-size: 2.1rem;
     line-height: 1;
     animation: hcs-crown-bob 3.2s ease-in-out infinite;
-}
-
-.hcs-figure__crown i {
-    background: linear-gradient(180deg, #fffbeb 0%, #fde047 35%, #f59e0b 70%, #b45309 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 2px 0 rgba(120, 53, 15, 0.55)) drop-shadow(0 0 12px rgba(251, 191, 36, 0.75));
 }
 
 .hcs-figure__portrait {
@@ -557,134 +511,6 @@
 
 /* ─── Hero class emblem: a round badge left of the name, with a tooltip ───── */
 
-.hcs-emblem {
-    --aura: #7c3aed;
-    position: relative;
-    display: inline-grid;
-    place-items: center;
-    flex: 0 0 auto;
-    width: 1.9rem;
-    height: 1.9rem;
-    margin-right: 0.3rem;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 28%, #fff 0, color-mix(in srgb, var(--aura) 18%, #fff) 42%, color-mix(in srgb, var(--aura) 45%, #fff) 100%);
-    box-shadow: 0 0 0 2px var(--aura), 0 0 0 3.5px #fff, 0 3px 6px -2px rgba(46, 16, 101, 0.45);
-    cursor: help;
-    outline: none;
-    text-shadow: none;
-}
-
-.hcs-emblem:focus-visible {
-    box-shadow: 0 0 0 2px var(--aura), 0 0 0 3.5px #fff, 0 0 0 6px #facc15;
-}
-
-.hcs-emblem__icon {
-    font-size: 1rem;
-    line-height: 1;
-}
-
-.hcs-emblem__lvl {
-    position: absolute;
-    top: -0.35rem;
-    right: -0.45rem;
-    display: grid;
-    place-items: center;
-    min-width: 1rem;
-    height: 1rem;
-    padding: 0 0.2rem;
-    border-radius: 999px;
-    font-family: var(--gcq-font-title);
-    font-size: 0.77rem;
-    line-height: 1;
-    color: #fff;
-    background: var(--aura);
-    box-shadow: 0 0 0 1.5px #fff;
-}
-
-.hcs-emblem__tip {
-    position: absolute;
-    bottom: calc(100% + 0.7rem);
-    left: 50%;
-    z-index: 30;
-    display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-    width: max-content;
-    max-width: 15rem;
-    padding: 0.6rem 0.8rem 0.65rem;
-    border-radius: 0.9rem;
-    border-top: 3px solid var(--aura);
-    font-family: var(--gcq-font-display);
-    font-size: 0.82rem;
-    font-weight: 500;
-    line-height: 1.3;
-    text-align: left;
-    white-space: normal;
-    color: #ede9fe;
-    background: #2e1065;
-    box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.55);
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    translate: -50% 4px;
-    transition: opacity 0.15s ease, translate 0.15s ease, visibility 0.15s;
-}
-
-.hcs-emblem__tip::after {
-    content: '';
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    margin-left: -6px;
-    border: 6px solid transparent;
-    border-top-color: #2e1065;
-}
-
-.hcs-emblem:hover .hcs-emblem__tip,
-.hcs-emblem:focus-visible .hcs-emblem__tip {
-    opacity: 1;
-    visibility: visible;
-    translate: -50% 0;
-}
-
-.hcs-emblem__head {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.98rem;
-    color: #fff;
-}
-
-.hcs-emblem__head b {
-    font-family: var(--gcq-font-title);
-    font-weight: 400;
-}
-
-.hcs-emblem__lvlline {
-    font-weight: 600;
-    color: color-mix(in srgb, var(--aura) 35%, #fff);
-}
-
-.hcs-emblem__perk {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    color: #fde68a;
-}
-
-.hcs-emblem__perk i {
-    font-size: 0.7rem;
-}
-
-.hcs-emblem__next {
-    color: #c4b5fd;
-}
-
-.hcs-emblem__next b {
-    color: #fff;
-    font-weight: 600;
-}
-
 .hcs-figure {
     z-index: 1;
 }
@@ -695,13 +521,6 @@
 }
 
 /* On the podium the emblem rides the portrait's rim, leaving the name room */
-.hcs-figure__portrait > .hcs-emblem {
-    position: absolute;
-    top: 0;
-    left: -0.35rem;
-    z-index: 7;
-    margin: 0;
-}
 
 
 .hcs-figure__chips:empty,
@@ -773,82 +592,6 @@
     max-width: 100%;
 }
 
-/* Pedestals */
-.hcs-pedestal {
-    position: relative;
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    width: 100%;
-    height: var(--ped-h);
-    padding-top: 0.5rem;
-    border-radius: 0.9rem 0.9rem 0 0;
-    background: linear-gradient(180deg, var(--ped-1), var(--ped-2) 55%, var(--ped-3));
-    box-shadow:
-        inset 0 2px 0 rgba(255, 255, 255, 0.55),
-        inset 0 -22px 30px -14px rgba(0, 0, 0, 0.38),
-        0 -4px 22px -6px var(--metal-glow);
-    overflow: hidden;
-    transform-origin: bottom center;
-}
-
-.hcs-pedestal::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%) no-repeat;
-    background-size: 250% 100%;
-    background-position: 160% 0;
-    animation: hcs-sheen 7s ease-in-out infinite;
-}
-
-.hcs-spot--silver .hcs-pedestal::after { animation-delay: 1.4s; }
-.hcs-spot--bronze .hcs-pedestal::after { animation-delay: 2.8s; }
-
-.hcs-pedestal__cap {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 9px;
-    background: linear-gradient(180deg, var(--metal-3), var(--metal-1));
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-.hcs-pedestal__num {
-    position: relative;
-    margin-top: 0.45rem;
-    font-size: clamp(2rem, 5vw, 3.1rem);
-    line-height: 1;
-    color: var(--ped-ink);
-    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6), 0 -1px 0 rgba(0, 0, 0, 0.2);
-    opacity: 0.85;
-}
-
-.hcs-pedestal {
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-}
-
-.hcs-pedestal__tag {
-    position: relative;
-    margin-top: 0.2rem;
-    padding: 0 0.5rem;
-    font-size: 0.77rem;
-    font-weight: 900;
-    letter-spacing: 0.05em;
-    line-height: 1.25;
-    text-align: center;
-    text-transform: uppercase;
-    color: var(--ped-ink);
-}
-
-/* The number already says it on a classic pedestal. */
-.hcs-pedestal__tag--solo {
-    display: none;
-}
-
 /* A hero sharing a pedestal: smaller portrait, name and stars, no pills */
 .hcs-figure--packed {
     gap: 0.25rem;
@@ -894,15 +637,6 @@
     animation: none;
 }
 
-.hcs-figure--packed .hcs-emblem {
-    width: 1.55rem;
-    height: 1.55rem;
-}
-
-.hcs-figure--packed .hcs-emblem__icon {
-    font-size: 0.82rem;
-}
-
 .hcs-figure--packed .hcs-crest .guild-badge {
     width: 1.2rem;
     height: 1.2rem;
@@ -941,35 +675,6 @@
     width: min-content;
     min-width: 8.25rem;
     max-width: 15rem;
-}
-
-.hcs-podium--tiers .hcs-pedestal {
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    gap: 0.55rem;
-    height: auto;
-    padding: 0.55rem 1rem 0.5rem;
-    border-radius: 0.9rem;
-}
-
-.hcs-podium--tiers .hcs-spot:last-child .hcs-pedestal,
-.hcs-podium--tiers .hcs-spot--bronze .hcs-pedestal {
-    border-radius: 0.9rem 0.9rem 0 0;
-}
-
-.hcs-podium--tiers .hcs-pedestal__num {
-    margin: 0;
-    font-size: 1.8rem;
-}
-
-.hcs-podium--tiers .hcs-pedestal__tag {
-    margin: 0;
-    font-size: 0.80rem;
-}
-
-.hcs-podium--tiers .hcs-pedestal__tag--solo {
-    display: inline;
 }
 
 
@@ -1154,10 +859,6 @@
     box-shadow: inset 0 0 0 1px #fbbf24;
 }
 
-.hcs-badge--top i {
-    color: #d97706;
-}
-
 /* Trait chips: one shape, a colour per meaning */
 .hcs-trait {
     --t: #7c3aed;
@@ -1177,11 +878,6 @@
     color: color-mix(in srgb, var(--t) 80%, #1e1b4b);
     background: var(--t-bg);
     box-shadow: inset 0 0 0 1px var(--t-line);
-}
-
-.hcs-trait i {
-    font-size: 0.72rem;
-    color: var(--t);
 }
 
 .hcs-trait--crown  { --t: #d97706; --t-bg: #fffbeb; --t-line: #fcd34d; }
@@ -1264,12 +960,6 @@
     color: #4c1d95;
 }
 
-.hcs-row__stars i {
-    font-size: 0.8em;
-    color: #f59e0b;
-    text-shadow: 0 1px 0 #b45309;
-}
-
 .hcs-row__gap {
     display: inline-flex;
     align-items: center;
@@ -1282,11 +972,6 @@
     color: #6d28d9;
     background: #f5f3ff;
     white-space: nowrap;
-}
-
-.hcs-row__gap i {
-    font-size: 0.6rem;
-    opacity: 0.8;
 }
 
 .hcs-row__gap--podium {
@@ -1391,11 +1076,6 @@
     50% { opacity: 0.8; transform: scale(0.88) rotate(18deg); }
 }
 
-@keyframes hcs-sheen {
-    0%, 55% { background-position: 160% 0; }
-    85%, 100% { background-position: -60% 0; }
-}
-
 @keyframes hcs-gain-float {
     0%, 100% { translate: 0 0; }
     50% { translate: 0 -3px; }
@@ -1450,28 +1130,6 @@
     scale: 1.06;
 }
 
-.hcs-row__portrait > .hcs-emblem,
-.hcs-figure__portrait > .hcs-emblem {
-    position: absolute;
-    top: -0.2rem;
-    left: -0.5rem;
-    z-index: 7;
-    margin: 0;
-}
-
-.hcs-row__portrait > .hcs-emblem {
-    width: 1.6rem;
-    height: 1.6rem;
-}
-
-.hcs-row__portrait > .hcs-emblem .hcs-emblem__icon {
-    font-size: 0.85rem;
-}
-
-.hcs-emblem--plain {
-    cursor: default;
-}
-
 /* Guild crest: a little shield on the lower left of the portrait */
 .hcs-crest {
     position: absolute;
@@ -1503,69 +1161,7 @@
     height: 1.6rem;
 }
 
-/* The familiar rides in a little nest on the lower right, bobbing gently */
-.hcs-pet {
-    position: absolute;
-    right: -0.75rem;
-    bottom: -0.45rem;
-    z-index: 5;
-    display: grid;
-    place-items: center;
-    width: 2.1rem;
-    height: 2.1rem;
-    border-radius: 999px;
-    background: radial-gradient(circle at 50% 35%, #fff 0, #fff 45%, color-mix(in srgb, var(--hcs-accent, #8b5cf6) 22%, #fff) 100%);
-    box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px color-mix(in srgb, var(--hcs-accent, #8b5cf6) 45%, #fff), 0 3px 8px -2px rgba(46, 16, 101, 0.4);
-    pointer-events: none;
-    animation: hcs-pet-bob 3.4s ease-in-out infinite;
-    animation-delay: calc(var(--hcs-i, var(--k, 0)) * -0.45s);
-}
-
-/* The chip fills the nest exactly and the creature is drawn at the nest's
-   size, centred. Only width/height/inset are used here, never transform or
-   scale: the base chip rule (familiars.css) shrinks the chip towards its
-   bottom-left corner, and the build merges transform with scale/translate. */
-.hcs-pet .hero-challenge-familiar-chip {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    transform: none;
-    transform-origin: 50% 50%;
-}
-
-.hcs-pet .familiar-container {
-    position: relative;
-    /* The art stands on the bottom of its square: lift it so the creature,
-       not its square, sits in the middle of the nest. */
-    top: -9%;
-    width: var(--pet-art, 128%) !important;
-    height: var(--pet-art, 128%) !important;
-    filter: drop-shadow(0 1px 1px rgba(46, 16, 101, 0.25));
-}
-
 /* The nest keeps the creature inside its circle */
-.hcs-pet .hero-challenge-familiar-chip {
-    border-radius: 999px;
-    overflow: hidden;
-}
-
-.hcs-figure__portrait > .hcs-pet {
-    right: -0.55rem;
-    bottom: -0.1rem;
-    width: 2.75rem;
-    height: 2.75rem;
-}
-
-.hcs-figure--packed .hcs-figure__portrait > .hcs-pet {
-    width: 2.15rem;
-    height: 2.15rem;
-}
-
-@keyframes hcs-pet-bob {
-    0%, 100% { translate: 0 0; rotate: -4deg; }
-    50% { translate: 0 -3px; rotate: 4deg; }
-}
 
 /* ─── The hero line: rank title · class · Gold ───────────────────────────── */
 
@@ -1613,11 +1209,6 @@
     font-weight: 700;
 }
 
-.hcs-line__title--legend i {
-    font-size: 0.72rem;
-    color: #f59e0b;
-}
-
 .hcs-line__class {
     color: #6d28d9;
 }
@@ -1633,11 +1224,6 @@
 
 .hcs-line__gold {
     color: #92400e;
-}
-
-.hcs-line__gold i {
-    font-size: 0.72rem;
-    color: #d97706;
 }
 
 /* On the velvet stage the line glows on a glass pill */
@@ -1702,7 +1288,7 @@
     to { rotate: 144deg; scale: 1; }
 }
 
-/* A glint that runs along the road now and then */
+/* A glint that runs along the road of the hero you point at */
 .hcs-road__fill {
     overflow: hidden;
 }
@@ -1714,16 +1300,14 @@
     width: 30%;
     background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
     translate: -120% 0;
-    animation: hcs-road-glint 6.5s ease-in-out infinite;
-    animation-delay: calc(2.2s + var(--hcs-i, 0) * 0.35s);
 }
+.hcs-row:is(:hover, :focus-within) .hcs-road__fill::after { animation: hcs-road-glint 3.4s ease-in-out infinite; }
 
 @keyframes hcs-road-glint {
     0% { translate: -120% 0; }
     22%, 100% { translate: 420% 0; }
 }
 
-.hcs-list--lite .hcs-pet,
 .hcs-list--lite .hcs-road__fill::after {
     animation: none;
 }
@@ -1733,7 +1317,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .hcs-pet,
     .hcs-road__fill::after,
     .hcs-row:hover .hcs-row__stars > i {
         animation: none !important;
@@ -1794,10 +1377,6 @@
         gap: 0.35rem;
     }
 
-    .hcs-spot { --ped-h: 5.25rem; }
-    .hcs-spot--silver { --ped-h: 3.9rem; }
-    .hcs-spot--bronze { --ped-h: 2.9rem; }
-
     .hcs-figure {
         gap: 0.25rem;
         padding-bottom: 0.7rem;
@@ -1838,21 +1417,6 @@
     /* A shared place still needs saying on a phone. */
     .hcs-figure__lead.hcs-figure__lead--tie {
         display: inline;
-    }
-
-    .hcs-pedestal__num {
-        margin-top: 0.3rem;
-        font-size: 1.6rem;
-    }
-
-    .hcs-pedestal__tag {
-        font-size: 0.73rem;
-        letter-spacing: 0.04em;
-        padding: 0 0.2rem;
-    }
-
-    .hcs-pedestal__tag b {
-        display: none;
     }
 
     .hcs-podium__banner {
@@ -1921,35 +1485,6 @@
         min-width: 8.25rem;
         max-width: 15rem;
     }
-
-    .hcs-podium--wide .hcs-pedestal {
-        flex-direction: row;
-        align-items: center;
-        justify-content: center;
-        gap: 0.55rem;
-        height: auto;
-        padding: 0.55rem 1rem 0.5rem;
-        border-radius: 0.9rem;
-    }
-
-    .hcs-podium--wide .hcs-spot:last-child .hcs-pedestal,
-    .hcs-podium--wide .hcs-spot--bronze .hcs-pedestal {
-        border-radius: 0.9rem 0.9rem 0 0;
-    }
-
-    .hcs-podium--wide .hcs-pedestal__num {
-        margin: 0;
-        font-size: 1.8rem;
-    }
-
-    .hcs-podium--wide .hcs-pedestal__tag {
-        margin: 0;
-        font-size: 0.80rem;
-    }
-
-    .hcs-podium--wide .hcs-pedestal__tag--solo {
-        display: inline;
-    }
     .hcs-podium--tiers .hcs-spot__heroes > .hcs-figure,
     .hcs-podium--wide .hcs-spot__heroes > .hcs-figure {
         min-width: 6.4rem;
@@ -1958,16 +1493,6 @@
 
     .hcs-podium--wide .hcs-figure__name .hcs-name__text {
         font-size: min(1em, calc(100cqi / var(--lw, 8) / 0.7));
-    }
-
-    .hcs-podium--tiers .hcs-pedestal__tag b,
-    .hcs-podium--wide .hcs-pedestal__tag b {
-        display: inline;
-    }
-
-    .hcs-podium--tiers .hcs-pedestal__tag,
-    .hcs-podium--wide .hcs-pedestal__tag {
-        font-size: 0.77rem;
     }
 
     .hcs-row {
@@ -1991,7 +1516,7 @@
     .hcs-row {
         grid-template-columns: auto auto minmax(0, 1fr) auto;
         grid-template-areas:
-            "rank portrait head score"
+            "rank portrait head head"
             "rank portrait line score"
             "meta meta meta meta"
             "road road road road";
@@ -2020,37 +1545,9 @@
         border-width: 3px !important;
     }
 
-    .hcs-row__portrait > .hcs-emblem {
-        width: 1.35rem;
-        height: 1.35rem;
-        left: -0.4rem;
-    }
-
-    .hcs-row__portrait > .hcs-emblem .hcs-emblem__icon {
-        font-size: 0.72rem;
-    }
-
-    .hcs-row__portrait > .hcs-emblem .hcs-emblem__lvl {
-        min-width: 0.85rem;
-        height: 0.85rem;
-        font-size: 0.73rem;
-    }
-
     .hcs-crest .hcs-guild .guild-badge {
         width: 1.1rem;
         height: 1.1rem;
-    }
-
-    .hcs-row__portrait > .hcs-pet {
-        width: 1.75rem;
-        height: 1.75rem;
-        right: -0.6rem;
-    }
-
-    .hcs-figure__portrait > .hcs-pet {
-        width: 2rem;
-        height: 2rem;
-        right: -0.5rem;
     }
 
     .hcs-figure__portrait > .hcs-crest .guild-badge {
@@ -2073,22 +1570,6 @@
         height: 1.2rem;
         padding: 0 0.42rem;
         font-size: 0.77rem;
-    }
-
-
-    .hcs-emblem {
-        width: 1.55rem;
-        height: 1.55rem;
-        margin-right: 0.2rem;
-    }
-
-    .hcs-emblem__icon {
-        font-size: 0.82rem;
-    }
-
-    .hcs-emblem__tip {
-        max-width: 12.5rem;
-        font-size: 0.80rem;
     }
 
     .hcs-road {
@@ -2128,10 +1609,6 @@
         text-align: right;
         white-space: normal;
     }
-
-    .hcs-row__gap i {
-        display: none;
-    }
 }
 
 @media (max-width: 379px) {
@@ -2150,7 +1627,6 @@ body.projector-mode .hcs-row {
    show still play (ui/tabs/leaderboard.js adds .hcs-list--lite) ──────────── */
 
 .hcs-list--lite .hcs-podium__rays,
-.hcs-list--lite .hcs-pedestal::after,
 .hcs-list--lite .hcs-figure__ring,
 .hcs-list--lite .hcs-figure__crown,
 .hcs-list--lite .hcs-figure__star,
@@ -2175,8 +1651,7 @@ body.projector-mode .hcs-row {
 
 @media (prefers-reduced-motion: reduce) {
     .hcs-podium__rays,
-    .hcs-podium__motes,
-    .hcs-pedestal::after {
+    .hcs-podium__motes {
         animation: none !important;
     }
     .hcs-podium__motes {
@@ -2187,8 +1662,6 @@ body.projector-mode .hcs-row {
     .hcs-figure__star,
     .hcs-gain,
     .hcs-herald,
-    .hcs-herald__horn,
-    .hcs-open-race__crown,
     .hcs-section--enter * {
         animation: none !important;
     }
@@ -2345,41 +1818,6 @@ body.projector-mode .hcs-row {
 }
 
 /* The wax seal sits on the card's top edge */
-.hcs-seal__wax {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    display: grid;
-    place-items: center;
-    width: 4.4rem;
-    height: 4.4rem;
-    margin: -2.4rem 0 0 -2.2rem;
-    border-radius: 47% 53% 49% 51% / 52% 46% 54% 48%;
-    font-size: 1.45rem;
-    color: #fde68a;
-    background: radial-gradient(circle at 35% 30%, #f87171, #dc2626 38%, #991b1b 70%, #7f1d1d);
-    box-shadow:
-        inset 0 0 0 4px rgba(127, 29, 29, 0.55),
-        inset 0 0 0 6px rgba(248, 113, 113, 0.35),
-        0 0 0 3px rgba(185, 28, 28, 0.35),
-        0 10px 18px -6px rgba(0, 0, 0, 0.55),
-        0 0 26px rgba(251, 191, 36, 0.28);
-    animation: hcs-seal-wax-glow 3.2s ease-in-out infinite;
-}
-
-.hcs-seal__wax i {
-    filter: drop-shadow(0 1px 0 rgba(127, 29, 29, 0.9)) drop-shadow(0 0 6px rgba(253, 224, 71, 0.45));
-}
-
-.hcs-seal__wax-drip {
-    position: absolute;
-    bottom: -0.45rem;
-    left: 58%;
-    width: 0.7rem;
-    height: 0.9rem;
-    border-radius: 0 0 50% 50% / 0 0 70% 70%;
-    background: linear-gradient(180deg, #b91c1c, #7f1d1d);
-}
 
 /* The flash when the seal breaks */
 .hcs-seal__wax::after {
@@ -2602,8 +2040,7 @@ body.projector-mode .hcs-row {
     animation: hcs-rise-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.5s both;
 }
 
-.hcs-section--enter .hcs-seal__wax,
-.hcs-seal--closing .hcs-seal__wax {
+.hcs-section--enter .hcs-seal__wax {
     animation: hcs-seal-stamp 0.6s cubic-bezier(0.34, 1.5, 0.64, 1) 0.8s both, hcs-seal-wax-glow 3.2s ease-in-out 1.4s infinite;
 }
 
@@ -2723,12 +2160,6 @@ body.projector-mode .hcs-row {
 
 /* ─── Legend Quest fulfilled: gold ring on the emblem, the class title in gold ── */
 
-.hcs-emblem.is-legend {
-    box-shadow: 0 0 0 2px #f59e0b, 0 0 0 3.5px #fde68a, 0 0 12px 2px rgba(250, 204, 21, 0.65);
-}
-
-.hcs-emblem__legend { color: #b45309; }
-
 .hcs-legend-title {
     display: inline-flex;
     align-items: center;
@@ -2744,8 +2175,6 @@ body.projector-mode .hcs-row {
     background: linear-gradient(180deg, #fff7cc, #fcd34d 55%, #f59e0b);
     box-shadow: 0 0 0 1px #d97706, 0 2px 8px -2px rgba(217, 119, 6, 0.65);
 }
-
-.hcs-legend-title i { font-size: 0.65rem; color: #92400e; }
 
 /* ==========================================================================
    The Starlit Arena (2026-11 redesign)
@@ -2892,23 +2321,6 @@ body.projector-mode .hcs-row {
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55), 0 0 18px 1px var(--metal-glow);
 }
 
-.hcs-figure__crown i {
-    filter: drop-shadow(0 2px 0 rgba(120, 53, 15, 0.55));
-}
-
-.hcs-figure__crown::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 55%;
-    width: 2.6rem;
-    height: 1.4rem;
-    translate: -50% -50%;
-    z-index: -1;
-    border-radius: 50%;
-    background: radial-gradient(ellipse, rgba(253, 224, 71, 0.55), transparent 70%);
-}
-
 .hcs-figure__crown {
     position: relative;
 }
@@ -2950,81 +2362,7 @@ body.projector-mode .hcs-row {
     box-shadow: inset 0 0 0 1px rgba(253, 230, 138, 0.35);
 }
 
-/* ─── Pedestals: carved blocks with a medallion numeral ─────────────────── */
-
-.hcs-pedestal {
-    padding-top: 0.7rem;
-    border-radius: 0.55rem 0.55rem 0 0;
-    background:
-        linear-gradient(90deg, rgba(0, 0, 0, 0.16), transparent 14%, transparent 86%, rgba(0, 0, 0, 0.2)),
-        repeating-linear-gradient(180deg, transparent 0 1.45rem, rgba(255, 255, 255, 0.08) 1.45rem 1.55rem, rgba(0, 0, 0, 0.06) 1.55rem 1.65rem),
-        linear-gradient(180deg, var(--ped-1), var(--ped-2) 48%, var(--ped-3));
-    box-shadow:
-        inset 0 -26px 30px -18px rgba(0, 0, 0, 0.42),
-        0 -2px 26px -8px var(--metal-glow);
-}
-
 /* The top face in perspective, so the block reads as solid */
-.hcs-pedestal__cap {
-    height: 12px;
-    background: linear-gradient(180deg, #fff, var(--metal-3) 30%, var(--metal-1));
-    clip-path: polygon(0 100%, 3% 0, 97% 0, 100% 100%);
-    box-shadow: none;
-}
-
-.hcs-pedestal__cap::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -3px;
-    height: 3px;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0.22), transparent);
-}
-
-.hcs-pedestal__num {
-    display: grid;
-    place-items: center;
-    width: clamp(2.6rem, 6vw, 3.5rem);
-    aspect-ratio: 1;
-    margin-top: 0.25rem;
-    border-radius: 50%;
-    font-size: clamp(1.5rem, 3.6vw, 2.2rem);
-    opacity: 1;
-    color: var(--ped-ink);
-    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
-    background:
-        radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.85), transparent 45%),
-        radial-gradient(circle, var(--metal-3) 0, var(--metal-1) 58%, var(--metal-2) 100%);
-    box-shadow:
-        0 0 0 2px color-mix(in srgb, var(--ped-3) 55%, transparent),
-        0 0 0 4px color-mix(in srgb, var(--metal-3) 60%, transparent),
-        inset 0 -3px 6px rgba(0, 0, 0, 0.2),
-        0 4px 10px -4px rgba(0, 0, 0, 0.5);
-}
-
-.hcs-spot--gold .hcs-pedestal__num {
-    width: clamp(2.9rem, 6.6vw, 3.9rem);
-    font-size: clamp(1.7rem, 4vw, 2.5rem);
-}
-
-.hcs-spot--bronze .hcs-pedestal__num {
-    width: clamp(2.3rem, 5vw, 2.8rem);
-    margin-top: 0;
-    font-size: clamp(1.3rem, 3vw, 1.8rem);
-}
-
-.hcs-pedestal__tag {
-    margin-top: 0.35rem;
-    color: color-mix(in srgb, var(--ped-ink) 85%, #fff);
-    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
-}
-
-.hcs-podium--tiers .hcs-pedestal__num {
-    width: 2.4rem;
-    font-size: 1.35rem;
-    margin: 0;
-}
 
 /* ─── Rows: clean cards ─────────────────────────────────────────────────── */
 
@@ -3083,11 +2421,6 @@ body.projector-mode .hcs-row {
     box-shadow: inset 0 0 0 1px #fde68a, 0 4px 10px -8px rgba(180, 83, 9, 0.6);
 }
 
-.hcs-row__stars i {
-    color: #f59e0b;
-    text-shadow: 0 1px 0 #c2410c;
-}
-
 .hcs-row--next .hcs-row__stars {
     background: linear-gradient(180deg, #fff7ed, #ffedd5);
     box-shadow: inset 0 0 0 1px #fdba74, 0 4px 10px -8px rgba(194, 65, 12, 0.6);
@@ -3129,43 +2462,14 @@ body.projector-mode .hcs-row {
     box-shadow: inset 0 0 0 1px var(--t-line), 0 2px 5px -3px color-mix(in srgb, var(--t) 60%, transparent);
 }
 
-.hcs-trait i,
-.hcs-badge i,
-.hcs-row__gap i {
-    display: inline-grid;
-    place-items: center;
-    flex: 0 0 auto;
-    width: 1.13rem;
-    height: 1.13rem;
-    border-radius: 50%;
-    font-size: 0.58rem;
-    opacity: 1;
-}
-
-.hcs-trait i {
-    color: #fff;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--t) 70%, #fff), var(--t));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
-}
-
 .hcs-badge {
     height: 1.45rem;
     padding: 0 0.6rem 0 0.16rem;
 }
 
-.hcs-badge--champion i {
-    color: var(--badge);
-    background: #fff;
-}
-
 .hcs-badge--top {
     background: linear-gradient(180deg, #fffdf3, #fef3c7);
     box-shadow: inset 0 0 0 1px #fcd34d, 0 2px 5px -3px rgba(217, 119, 6, 0.6);
-}
-
-.hcs-badge--top i {
-    color: #fff;
-    background: linear-gradient(180deg, #fbbf24, #d97706);
 }
 
 .hcs-row__gap {
@@ -3176,32 +2480,16 @@ body.projector-mode .hcs-row {
     box-shadow: inset 0 0 0 1px #e4dcfd;
 }
 
-.hcs-row__gap i {
-    width: 1rem;
-    height: 1rem;
-    font-size: 0.52rem;
-    color: #fff;
-    background: #8b5cf6;
-}
-
 .hcs-row__gap--podium {
     color: #9a3412;
     background: linear-gradient(180deg, #fff, #fff1e6);
     box-shadow: inset 0 0 0 1px #fed7aa;
 }
 
-.hcs-row__gap--podium i {
-    background: #ea580c;
-}
-
 .hcs-row__gap--tie {
     color: #475569;
     background: linear-gradient(180deg, #fff, #f8fafc);
     box-shadow: inset 0 0 0 1px #e2e8f0;
-}
-
-.hcs-row__gap--tie i {
-    background: #94a3b8;
 }
 
 /* Podium chips sit on the night stage */
@@ -3211,26 +2499,6 @@ body.projector-mode .hcs-row {
 }
 
 /* ─── The familiar's nest is a button with its own card ─────────────────── */
-
-.hcs-pet,
-.hcs-pet .hero-challenge-familiar-chip {
-    pointer-events: auto;
-}
-
-.hcs-pet {
-    cursor: pointer;
-    transition: box-shadow 0.2s ease;
-}
-
-.hcs-pet:hover,
-.hcs-pet:focus-within {
-    z-index: 8;
-    box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--hcs-accent, #8b5cf6), 0 6px 14px -4px rgba(46, 16, 101, 0.55);
-}
-
-.hcs-pet .familiar-container:focus-visible {
-    outline: none;
-}
 
 @keyframes hcs-rise-in {
     from { opacity: 0; translate: -12px 10px; }
@@ -3289,27 +2557,6 @@ body.projector-mode .hcs-row {
         right: -8%;
     }
 
-    .hcs-pedestal {
-        padding-top: 0.5rem;
-    }
-
-    .hcs-pedestal__num,
-    .hcs-spot--gold .hcs-pedestal__num {
-        width: 2.1rem;
-        font-size: 1.2rem;
-        margin-top: 0.1rem;
-    }
-
-    .hcs-spot--gold .hcs-pedestal__num {
-        width: 2.5rem;
-        font-size: 1.45rem;
-    }
-
-    .hcs-spot--bronze .hcs-pedestal__num {
-        width: 1.8rem;
-        font-size: 1rem;
-    }
-
     .hcs-row__stars {
         font-size: 1.25rem;
         padding: 0.15rem 0.55rem 0.15rem 0.45rem;
@@ -3324,21 +2571,10 @@ body.projector-mode .hcs-row {
         font-size: 0.76rem;
     }
 
-    .hcs-row__gap i {
-        display: none;
-    }
-
     .hcs-trait,
     .hcs-badge {
         height: 1.3rem;
         padding-right: 0.5rem;
-    }
-
-    .hcs-trait i,
-    .hcs-badge i {
-        width: 1rem;
-        height: 1rem;
-        font-size: 0.5rem;
     }
 }
 
@@ -3365,23 +2601,6 @@ body.projector-mode .hcs-row {
 }
 
 /* Aurora ribbons drifting high over the stage (still on weak machines) */
-.hcs-podium__aurora {
-    position: absolute;
-    left: -10%;
-    right: -10%;
-    top: 8%;
-    height: 46%;
-    background:
-        radial-gradient(ellipse 34% 40% at 24% 60%, rgba(45, 212, 191, 0.22), transparent 70%),
-        radial-gradient(ellipse 30% 46% at 52% 40%, rgba(167, 139, 250, 0.3), transparent 70%),
-        radial-gradient(ellipse 34% 40% at 78% 58%, rgba(244, 114, 182, 0.2), transparent 70%);
-    animation: hcs-aurora 18s ease-in-out infinite alternate;
-}
-
-@keyframes hcs-aurora {
-    from { translate: -3% 0; opacity: 0.75; }
-    to { translate: 3% -4%; opacity: 1; }
-}
 
 /* A celestial seal behind the winner: rings of light and a crown of rays */
 .hcs-podium__rays {
@@ -3451,126 +2670,13 @@ body.projector-mode .hcs-row {
 
 /* ─── Pedestals as monuments ────────────────────────────────────────────── */
 
-.hcs-spot { --ped-h: 9rem; --gem: #e11d48; --gem-hi: #fecdd3; }
-.hcs-spot--silver { --ped-h: 6.9rem; --gem: #2563eb; --gem-hi: #bfdbfe; }
-.hcs-spot--bronze { --ped-h: 5.5rem; --gem: #059669; --gem-hi: #a7f3d0; }
-
-.hcs-pedestal {
-    overflow: visible;
-    padding-top: 1.05rem;
-    margin-top: 6px;
-    border-radius: 0;
-    background:
-        linear-gradient(90deg, rgba(0, 0, 0, 0.2), transparent 10%, transparent 90%, rgba(0, 0, 0, 0.26)),
-        repeating-linear-gradient(90deg, transparent 0 9px, rgba(255, 255, 255, 0.1) 9px 11px, rgba(0, 0, 0, 0.07) 11px 13px, transparent 13px 22px),
-        linear-gradient(180deg, var(--ped-1), var(--ped-2) 46%, var(--ped-3));
-    box-shadow:
-        inset 0 -20px 26px -16px rgba(0, 0, 0, 0.45),
-        0 0 40px -10px var(--metal-glow);
-}
-
 /* The sheen stays inside the block */
-.hcs-pedestal::after {
-    clip-path: inset(0);
-}
 
 /* Cornice: a wider slab with a gem set in its face */
-.hcs-pedestal__cap {
-    top: -7px;
-    left: -8px;
-    right: -8px;
-    z-index: 2;
-    height: 17px;
-    border-radius: 5px 5px 2px 2px;
-    clip-path: none;
-    background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0 2px, transparent 2px),
-        linear-gradient(180deg, var(--metal-3) 0%, var(--metal-1) 45%, var(--metal-2) 100%);
-    box-shadow: 0 4px 6px -2px rgba(0, 0, 0, 0.45), inset 0 -2px 0 rgba(0, 0, 0, 0.18);
-}
-
-.hcs-pedestal__cap::after {
-    display: none;
-}
-
-.hcs-pedestal__gem {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 9px;
-    height: 9px;
-    translate: -50% -50%;
-    rotate: 45deg;
-    border-radius: 2px;
-    background: radial-gradient(circle at 35% 30%, var(--gem-hi), var(--gem) 55%, color-mix(in srgb, var(--gem) 60%, #000));
-    box-shadow: 0 0 0 1.5px var(--metal-3), 0 0 8px 1px color-mix(in srgb, var(--gem) 60%, transparent);
-}
-
-.hcs-pedestal__base {
-    position: absolute;
-    left: -10px;
-    right: -10px;
-    bottom: 0;
-    height: 13px;
-    border-radius: 4px 4px 0 0;
-    background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0 1.5px, transparent 1.5px),
-        linear-gradient(180deg, var(--metal-1), var(--ped-3));
-    box-shadow: 0 -2px 4px rgba(0, 0, 0, 0.25), 0 10px 18px -6px var(--metal-glow);
-}
 
 /* Medallion inside a laurel wreath */
-.hcs-pedestal__seal {
-    position: relative;
-    display: grid;
-    place-items: center;
-    padding: 0.5rem;
-}
-
-.hcs-pedestal__wreath {
-    position: absolute;
-    inset: -2px;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--ped-ink) 60%, transparent), color-mix(in srgb, var(--ped-ink) 85%, transparent));
-    -webkit-mask: url('../assets/hero-challenge/laurel.svg') center / contain no-repeat;
-    mask: url('../assets/hero-challenge/laurel.svg') center / contain no-repeat;
-}
-
-.hcs-spot--gold .hcs-pedestal__wreath {
-    background: linear-gradient(180deg, #fffbeb, #fde68a 40%, #b45309);
-    inset: -6px;
-}
-
-.hcs-pedestal__num {
-    margin: 0;
-}
-
-.hcs-pedestal__tag {
-    margin-top: 0.1rem;
-}
 
 /* Tiers: the slab reads as a long step */
-.hcs-podium--tiers .hcs-pedestal {
-    margin-top: 8px;
-    padding: 0.8rem 1rem 1rem;
-}
-
-.hcs-podium--tiers .hcs-pedestal__seal {
-    padding: 0.25rem;
-}
-
-.hcs-podium--tiers .hcs-pedestal__wreath {
-    display: none;
-}
-
-.hcs-list--lite .hcs-podium__aurora {
-    animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .hcs-podium__aurora {
-        animation: none !important;
-    }
-}
 
 /* ─── The class banner: a royal pennant ─────────────────────────────────── */
 
@@ -3681,18 +2787,10 @@ body.projector-mode .hcs-row {
     box-shadow: inset 0 0 0 1px #e4dcfd;
 }
 
-.hcs-section__fact i {
-    margin-right: 0.3rem;
-}
-
 .hcs-section__fact--shine {
     color: #92400e;
     background: #fffbeb;
     box-shadow: inset 0 0 0 1px #fde68a;
-}
-
-.hcs-section__fact--shine i {
-    color: #f59e0b;
 }
 
 /* Who wears the crown right now */
@@ -3706,19 +2804,6 @@ body.projector-mode .hcs-row {
     background: linear-gradient(135deg, #3b0764, #6d28d9);
     box-shadow: inset 0 0 0 1px rgba(253, 230, 138, 0.55), 0 6px 14px -8px rgba(46, 16, 101, 0.8);
     color: #fff;
-}
-
-.hcs-section__leader-icon {
-    display: grid;
-    place-items: center;
-    flex: 0 0 auto;
-    width: 2.3rem;
-    height: 2.3rem;
-    border-radius: 50%;
-    font-size: 1rem;
-    color: #78350f;
-    background: radial-gradient(circle at 35% 30%, #fffbeb, #fbbf24 60%, #d97706);
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35), 0 0 14px rgba(251, 191, 36, 0.5);
 }
 
 .hcs-section__leader-copy {
@@ -3754,11 +2839,6 @@ body.projector-mode .hcs-row {
     background: linear-gradient(135deg, #312e81, #4c1d95);
 }
 
-.hcs-section__leader--sealed .hcs-section__leader-icon {
-    color: #fde68a;
-    background: radial-gradient(circle at 35% 30%, #a21caf, #701a75);
-}
-
 @media (max-width: 639px) {
     .hcs-podium {
         --floor-h: 1.6rem;
@@ -3771,31 +2851,6 @@ body.projector-mode .hcs-row {
 
     .hcs-podium__valance {
         height: 1.4rem;
-    }
-
-    .hcs-spot { --ped-h: 6rem; }
-    .hcs-spot--silver { --ped-h: 4.7rem; }
-    .hcs-spot--bronze { --ped-h: 3.9rem; }
-
-    .hcs-pedestal {
-        padding-top: 0.75rem;
-    }
-
-    .hcs-pedestal__cap {
-        left: -4px;
-        right: -4px;
-        height: 13px;
-        top: -6px;
-    }
-
-    .hcs-pedestal__base {
-        left: -5px;
-        right: -5px;
-        height: 9px;
-    }
-
-    .hcs-pedestal__seal {
-        padding: 0.3rem;
     }
 
     .hcs-section__head {
@@ -3864,10 +2919,6 @@ body.projector-mode .hcs-row {
     opacity: 0.6;
 }
 
-.hcs-section__kicker .hcs-section__mine i {
-    color: #f59e0b;
-}
-
 .hcs-section__kicker .hcs-section__mine--live {
     color: #047857;
 }
@@ -3916,12 +2967,6 @@ body.projector-mode .hcs-row {
     white-space: nowrap;
 }
 
-.hcs-stat__value i {
-    align-self: center;
-    font-size: 0.72em;
-    color: var(--st);
-}
-
 .hcs-stat__value small {
     margin-left: -0.25rem;
     font-size: 0.68em;
@@ -3965,77 +3010,9 @@ body.projector-mode .hcs-row {
 
 /* ─── The tie ribbon draped over the medallion ──────────────────────────── */
 
-.hcs-pedestal__tag--tie {
-    position: absolute;
-    left: 50%;
-    bottom: -0.15rem;
-    z-index: 3;
-    display: block;
-    margin: 0;
-    padding: 0;
-    translate: -50% 0;
-    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35));
-}
-
-.hcs-pedestal__tag--tie .hcs-pedestal__tag-text {
-    position: relative;
-    display: block;
-    padding: 0.22rem 1.05rem 0.26rem;
-    font-family: var(--gcq-font-title);
-    font-size: 0.82rem;
-    font-weight: 400;
-    letter-spacing: 0.02em;
-    line-height: 1.1;
-    text-transform: none;
-    white-space: nowrap;
-    color: #fff;
-    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
-    background: linear-gradient(180deg, color-mix(in srgb, var(--ped-3) 75%, #fff) 0%, var(--ped-3) 55%, color-mix(in srgb, var(--ped-3) 70%, #000) 100%);
-    clip-path: polygon(0 0, 100% 0, calc(100% - 0.5rem) 50%, 100% 100%, 0 100%, 0.5rem 50%);
-}
-
-.hcs-spot--gold .hcs-pedestal__tag--tie .hcs-pedestal__tag-text {
-    background: linear-gradient(180deg, #a855f7, #6d28d9 55%, #4c1d95);
-}
-
-.hcs-pedestal__tag--tie b {
-    display: none;
-}
-
 /* Tiers and stacked phones: the tag sits beside the number, whole */
-.hcs-podium--tiers .hcs-pedestal__seal {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-}
-
-.hcs-podium--tiers .hcs-pedestal__tag--tie {
-    position: static;
-    translate: none;
-}
-
-.hcs-podium--tiers .hcs-pedestal__tag--tie b {
-    display: inline;
-    font-weight: 400;
-    opacity: 0.85;
-}
 
 @media (max-width: 639px) {
-    .hcs-podium--wide .hcs-pedestal__seal {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    .hcs-podium--wide .hcs-pedestal__tag--tie {
-        position: static;
-        translate: none;
-    }
-
-    .hcs-pedestal__tag--tie .hcs-pedestal__tag-text {
-        padding: 0.18rem 0.8rem 0.2rem;
-        font-size: 0.77rem;
-    }
 
     .hcs-stat {
         padding: 0 0.6rem;
@@ -4164,11 +3141,6 @@ body.projector-mode .hcs-row {
     box-shadow: inset 0 0 0 1px var(--t-line), inset 0 -1.5px 0 rgba(251, 191, 36, 0.6), 0 2px 6px -3px rgba(124, 58, 237, 0.6);
 }
 
-.hcs-trait.hcs-trait--rising i {
-    color: #fffbeb;
-    background: radial-gradient(circle at 35% 30%, #fde68a, #f59e0b 45%, #7c3aed 100%);
-}
-
 /* ==========================================================================
    Round 4 (2026-12-23): one theatre. The class plate hangs on the stage's
    valance instead of floating above it, words are large enough for the back
@@ -4207,9 +3179,6 @@ body.projector-mode .hcs-row {
     .hcs-section__name { font-size: 1.55rem; line-height: 1.05; }
     .hcs-podium { --floor-h: 1.7rem; }
     .hcs-podium--classic, .hcs-podium--wide {
-        .hcs-spot { --ped-h: 6.2rem; }
-        .hcs-spot--silver { --ped-h: 4.8rem; }
-        .hcs-spot--bronze { --ped-h: 4.1rem; }
         .hcs-figure { gap: 0.25rem; padding-bottom: 0.7rem; }
     }
 }
@@ -4242,9 +3211,6 @@ body.projector-mode .hcs-row {
 /* Switching boards: the old board melts off a stage that is already there */
 .hcs-list--over .hcs-section--enter:not(.hcs-section--reveal) > .hcs-section__head,
 .hcs-list--over .hcs-section--enter:not(.hcs-section--reveal) .hcs-podium { animation: none; }
-.hcs-section--enter .hcs-open-race {
-    animation: hcs-enter-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
-}
 
 /* The curtains start drawn and sweep to the sides */
 .hcs-list:not(.hcs-list--quick, .hcs-list--lite) .hcs-section--enter:not(.hcs-section--reveal) :is(.hcs-podium__curtain--l, .hcs-podium__curtain--r) {
@@ -4301,131 +3267,46 @@ body.projector-mode .hcs-row {
    once: nothing new moves on its own.
    ========================================================================== */
 
-.hcs-board { max-width: 70rem; }
+.hcs-board {
+    max-width: 70rem;
+    /* A thin rail of real gold: lit from above, darker below, a hair of light inside */
+    --gilt: inset 0 1px 0 1px rgba(255, 248, 220, 0.5), 0 0 0 1px #b9781d, 0 -1px 0 2px #ffe9a8, 0 1px 0 2px #d99a34, 0 0 0 3.5px rgba(120, 72, 16, 0.35);
+}
 
 /* ─── The arena behind the stage ────────────────────────────────────────── */
 
 .hcs-podium {
-    --ink: #2a1259;
     padding-inline: clamp(1rem, 7%, 5.5rem);
     background:
         radial-gradient(ellipse 60% 30% at 50% 100%, rgba(255, 214, 130, 0.35), transparent 72%),
         linear-gradient(180deg, #1d1650 0%, #35277f 38%, #5a37a6 74%, #7c4bb8 100%);
-    box-shadow:
-        0 0 0 3px #ffd76a,
-        0 0 0 6px var(--ink),
-        0 26px 44px -22px rgba(42, 18, 89, 0.75);
+    box-shadow: var(--gilt), 0 28px 46px -22px rgba(42, 18, 89, 0.7);
 }
 
 .hcs-podium__arena {
     position: absolute;
     inset: 0 0 calc(var(--floor-h) - 2px);
-    background: url('../assets/hero-challenge/arena.svg') center bottom / cover no-repeat;
-    opacity: 0.62;
-    -webkit-mask-image: radial-gradient(ellipse 34% 62% at 50% 46%, rgba(0, 0, 0, 0.35) 30%, #000 100%);
-    mask-image: radial-gradient(ellipse 34% 62% at 50% 46%, rgba(0, 0, 0, 0.35) 30%, #000 100%);
+    background: url('../assets/hero-challenge/arena.avif') center 62% / cover no-repeat;
+    opacity: 0.8;
+    -webkit-mask-image: linear-gradient(180deg, #000 45%, rgba(0, 0, 0, 0.45) 100%);
+    mask-image: linear-gradient(180deg, #000 45%, rgba(0, 0, 0, 0.45) 100%);
 }
-
-.hcs-podium__aurora { display: none; }
-.hcs-podium__rays { top: 40%; }
+.hcs-podium__rays { top: 40%; opacity: 0.5; }
 
 /* The floor: polished boards with a row of footlights along the edge */
 .hcs-podium::after {
     background:
         linear-gradient(180deg, #ffd76a, #d9962a) top / 100% 3px no-repeat,
-        radial-gradient(circle at 50% 100%, #fff3c4 0 0.22rem, #ffd76a 0.24rem 0.36rem, rgba(255, 215, 106, 0.28) 0.4rem, transparent 0.95rem) center bottom / 3.4rem 100% repeat-x,
-        linear-gradient(180deg, #6a42b4, #3c2180);
+        radial-gradient(ellipse 0.55rem 0.42rem at 50% 100%, #fffdf0 0 35%, rgba(255, 226, 140, 0.75) 60%, transparent) center bottom / 3.4rem 100% repeat-x,
+        radial-gradient(ellipse 1.7rem 1.5rem at 50% 100%, rgba(255, 206, 110, 0.5), transparent) center bottom / 3.4rem 100% repeat-x,
+        linear-gradient(180deg, #7a52c4, #4a2a96 40%, #351b74);
 }
 
 /* ─── The steps ─────────────────────────────────────────────────────────── */
 
-.hcs-spot { --sign: url('../assets/hero-challenge/sign-sun.svg'); --metal-1: #ffe69a; --metal-2: #f0a92e; --metal-3: #fff8dc; --ped-1: #ffd766; --ped-2: #f7b733; --ped-3: #b8700f; --ped-ink: #6b3a06; }
-.hcs-spot--silver { --sign: url('../assets/hero-challenge/sign-moon.svg'); --metal-1: #e4e9fb; --metal-2: #93a0cd; --metal-3: #fff; --ped-1: #dde4fa; --ped-2: #b7c2e8; --ped-3: #6a77a8; --ped-ink: #35406f; }
-.hcs-spot--bronze { --sign: url('../assets/hero-challenge/sign-star.svg'); --metal-1: #f8d0ae; --metal-2: #c07a48; --metal-3: #fff0e2; --metal-glow: rgba(214, 140, 90, 0.5); --ped-1: #e7a679; --ped-2: #cf8455; --ped-3: #84452a; --ped-ink: #5b2914; }
-
-.hcs-pedestal {
-    background: linear-gradient(90deg, rgba(42, 18, 89, 0.2), transparent 7% 93%, rgba(42, 18, 89, 0.26)), linear-gradient(180deg, var(--ped-1), var(--ped-2) 70%);
-    box-shadow: 0 0 0 3px var(--ink), 0 0 34px -6px var(--metal-glow);
-}
-
-/* The carved panel in the step's face */
-.hcs-pedestal::before {
-    content: '';
-    position: absolute;
-    inset: 1rem 0.8rem 1.35rem;
-    border: 2px solid color-mix(in srgb, var(--ped-3) 55%, transparent);
-    border-radius: 0.6rem;
-    background: color-mix(in srgb, var(--ped-3) 13%, transparent);
-    box-shadow: 0 1.5px 0 color-mix(in srgb, var(--metal-3) 75%, transparent);
-}
-
-/* The slab on top: its upper face catches the light, its lip carries the sign */
-.hcs-pedestal__cap {
-    top: -12px;
-    left: -10px;
-    right: -10px;
-    height: 24px;
-    border-radius: 6px 6px 5px 5px;
-    background: linear-gradient(180deg, var(--metal-3) 0 8px, color-mix(in srgb, var(--ped-3) 45%, transparent) 8px 9px, transparent 9px), linear-gradient(180deg, var(--metal-1) 40%, var(--ped-2));
-    box-shadow: 0 0 0 3px var(--ink), 0 8px 0 3px rgba(42, 18, 89, 0.22);
-}
-
-.hcs-pedestal__gem {
-    top: 50%;
-    width: 2.3rem;
-    height: 2.3rem;
-    rotate: none;
-    border-radius: 50%;
-    background: radial-gradient(circle at 36% 28%, var(--metal-3), var(--metal-1) 45%, var(--metal-2));
-    box-shadow: 0 0 0 3px var(--ink);
-}
-
-.hcs-pedestal__gem::after {
-    content: '';
-    position: absolute;
-    inset: 0.42rem;
-    background: var(--ped-ink);
-    -webkit-mask: var(--sign) center / contain no-repeat;
-    mask: var(--sign) center / contain no-repeat;
-}
-
-.hcs-pedestal__base {
-    left: -10px;
-    right: -10px;
-    height: 12px;
-    border-radius: 4px 4px 0 0;
-    background: linear-gradient(180deg, var(--metal-1) 0 4px, var(--ped-2) 4px);
-    box-shadow: 0 0 0 3px var(--ink);
-}
-
-/* The medallion, with filigree on both sides */
-.hcs-pedestal__seal { z-index: 1; }
-.hcs-podium--classic .hcs-pedestal,
-.hcs-podium--wide .hcs-pedestal { justify-content: center; padding: 1.1rem 0 0.75rem; }
-.hcs-podium--classic .hcs-pedestal__seal::before,
-.hcs-podium--classic .hcs-pedestal__seal::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: calc(100% + 0.3rem);
-    width: min(4.6rem, 22cqi);
-    aspect-ratio: 2;
-    translate: 0 -50%;
-    background: color-mix(in srgb, var(--ped-3) 75%, transparent);
-    -webkit-mask: url('../assets/hero-challenge/filigree.svg') center / contain no-repeat;
-    mask: url('../assets/hero-challenge/filigree.svg') center / contain no-repeat;
-}
-.hcs-podium--classic .hcs-pedestal__seal::before { right: calc(100% + 0.3rem); left: auto; scale: -1 1; }
-
-.hcs-pedestal__num,
-.hcs-spot--gold .hcs-pedestal__num,
-.hcs-spot--bronze .hcs-pedestal__num {
-    margin: 0;
-    background: radial-gradient(circle at 36% 28%, #fff, var(--metal-3) 45%, var(--metal-1));
-    box-shadow: 0 0 0 2.5px var(--ped-3), inset 0 -3px 0 color-mix(in srgb, var(--metal-2) 55%, transparent);
-}
-.hcs-pedestal__wreath,
-.hcs-spot--gold .hcs-pedestal__wreath { background: color-mix(in srgb, var(--ped-3) 85%, var(--ink)); }
+.hcs-spot { --metal-1: #ffe69a; --metal-2: #f0a92e; --metal-3: #fff8dc; }
+.hcs-spot--silver { --metal-1: #e4e9fb; --metal-2: #93a0cd; --metal-3: #fff; }
+.hcs-spot--bronze { --metal-1: #f8d0ae; --metal-2: #c07a48; --metal-3: #fff0e2; --metal-glow: rgba(214, 140, 90, 0.5); }
 
 /* ─── The heroes ────────────────────────────────────────────────────────── */
 
@@ -4450,9 +3331,9 @@ body.projector-mode .hcs-row {
     --edge: color-mix(in srgb, var(--hcs-accent) 38%, #cfc3ea);
     padding-left: 1.1rem;
     background: linear-gradient(90deg, color-mix(in srgb, var(--hcs-accent) 13%, #fff), #fff 26%);
-    box-shadow: 0 0 0 2px var(--edge), 0 4px 0 1px color-mix(in srgb, var(--edge) 70%, transparent);
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 1px color-mix(in srgb, var(--edge) 62%, transparent), 0 10px 18px -12px color-mix(in srgb, var(--edge) 55%, #4a2f86);
 }
-.hcs-row:hover { box-shadow: 0 0 0 2px var(--hcs-accent), 0 6px 0 1px color-mix(in srgb, var(--hcs-accent) 45%, transparent); }
+.hcs-row:hover { box-shadow: inset 0 1px 0 #fff, 0 0 0 1.5px color-mix(in srgb, var(--hcs-accent) 70%, #fff), 0 14px 22px -12px color-mix(in srgb, var(--hcs-accent) 55%, #4a2f86); }
 .hcs-row--next { --edge: #eeb07f; background: linear-gradient(90deg, color-mix(in srgb, var(--hcs-accent) 13%, #fff), #fffaf3 26%); }
 .hcs-row::before { display: none; }
 
@@ -4500,44 +3381,21 @@ body.projector-mode .hcs-row {
     border-radius: 0.9rem;
     color: #4a2a08;
     background: linear-gradient(180deg, #fffaf0, #fff0cf);
-    box-shadow: 0 0 0 2px #e9b949, 0 4px 0 1px #d39a2c;
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #e9b949, 0 12px 20px -12px rgba(150, 96, 20, 0.6);
 }
 .hcs-herald__text b { color: #6d28d9; }
 .hcs-herald__lead { font-size: 0.95rem; letter-spacing: 0; text-transform: none; color: #8a4b08; opacity: 1; }
 
 /* The shared crown's ribbon and the sealed curtain wear the same ink and gold */
-.hcs-podium__banner { border-radius: 0.9rem; background: linear-gradient(180deg, #fffaf0, #ffe7a8); box-shadow: 0 0 0 3px #2a1259; }
+.hcs-podium__banner { border-radius: 0.9rem; background: linear-gradient(180deg, #fffaf0, #ffe7a8); box-shadow: var(--gilt), 0 10px 20px -10px rgba(20, 8, 60, 0.7); }
 .hcs-podium__banner-sub { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: none; opacity: 1; }
-.hcs-seal { border-radius: 1.75rem; box-shadow: 0 0 0 3px #ffd76a, 0 0 0 6px #2a1259, 0 26px 44px -22px rgba(42, 18, 89, 0.75); }
+.hcs-seal { border-radius: 1.75rem; box-shadow: var(--gilt), 0 28px 46px -22px rgba(42, 18, 89, 0.7); }
 .hcs-seal__curtain--l { border-radius: 1.75rem 0 0 1.75rem; }
 .hcs-seal__curtain--r { border-radius: 0 1.75rem 1.75rem 0; }
 .hcs-seal__valance { height: 2.6rem; background: url('../assets/hero-challenge/valance.svg') top left / 100% 100% no-repeat; }
-.hcs-seal__card { border-radius: 1.2rem; background: #35206f; box-shadow: 0 0 0 3px #ffd76a, 0 0 0 6px #2a1259; backdrop-filter: none; }
+.hcs-seal__card { border-radius: 1.2rem; background: linear-gradient(180deg, #45298c, #2f1a68); box-shadow: var(--gilt), 0 18px 34px -14px rgba(16, 5, 50, 0.8); backdrop-filter: none; }
 .hcs-seal__kicker { letter-spacing: 0; text-transform: none; font-size: 0.95rem; }
-
-/* ─── Nobody has a star yet: three steps wait under the crown ───────────── */
-
-.hcs-open-race {
-    display: grid;
-    justify-items: center;
-    gap: 1rem;
-    margin: 0 auto;
-    padding: 1.8rem 1.4rem 1.5rem;
-    border-radius: 1.75rem;
-    color: #fff;
-    text-align: center;
-    background: linear-gradient(180deg, rgba(29, 22, 80, 0.55), rgba(90, 55, 166, 0.75)), url('../assets/hero-challenge/arena.svg') center 40% / cover no-repeat, #35277f;
-    box-shadow: 0 0 0 3px #ffd76a, 0 0 0 6px #2a1259;
-}
-.hcs-open-race p { margin: 0; font-family: var(--gcq-font-title); font-size: 1.2rem; line-height: 1.3; text-wrap: balance; }
-.hcs-open-race__stage { position: relative; display: flex; align-items: flex-end; gap: 0.5rem; height: 6.6rem; }
-.hcs-open-race__stage b { width: 6.5rem; height: 2.4rem; border-radius: 0.4rem 0.4rem 0 0; background: linear-gradient(180deg, #fff 0 6px, #dde4fa 6px, #b7c2e8); box-shadow: 0 0 0 3px #2a1259; }
-.hcs-open-race__stage b:nth-of-type(2) { height: 3.5rem; background: linear-gradient(180deg, #fff8dc 0 6px, #ffd766 6px, #f0a92e); }
-.hcs-open-race__stage b:nth-of-type(3) { height: 1.8rem; background: linear-gradient(180deg, #fff0e2 0 6px, #e7a679 6px, #cf8455); }
-.hcs-open-race__crown { position: absolute; top: 0; left: 50%; font-size: 2rem; margin-left: -1.25rem; color: #ffd766; animation: hcs-crown-bob 3.2s ease-in-out infinite; }
-.hcs-list--lite .hcs-open-race__crown { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-    .hcs-open-race__crown { animation: none; }
     .hcs-road__me { transition: none; }
 }
 
@@ -4558,7 +3416,7 @@ body.projector-mode .hcs-row {
     .hcs-section__copy > .hcs-section__facts { grid-column: 2; grid-row: 1 / span 2; flex-wrap: nowrap; margin-top: 0; }
 
     /* Name and title on the left, honours over the road on the right */
-    .hcs-row__body { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); column-gap: 1.2rem; align-items: center; }
+    .hcs-row__body { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); column-gap: 1.2rem; align-items: center; }
     .hcs-row__body > :is(.hcs-row__head, .hcs-line) { grid-column: 1; }
     .hcs-row__body > .hcs-row__meta { grid-column: 2; grid-row: 1; margin-top: 0; }
     .hcs-row__body > .hcs-road { grid-column: 2; grid-row: 2; max-width: none; margin-top: 0.4rem; }
@@ -4568,56 +3426,268 @@ body.projector-mode .hcs-row {
     /* One width for every row, so the roads are the same length and compare at a glance */
     .hcs-row__score { width: 13rem; }
     .hcs-row__gap { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-    .hcs-row__gap i { margin-right: 0.3rem; vertical-align: 0.05em; }
     .hcs-figure__pills { max-width: 15.5rem; }
 }
 
 @media (min-width: 900px) and (min-height: 851px) {
-    .hcs-spot { --ped-h: 9.5rem; }
-    .hcs-spot--silver { --ped-h: 7.8rem; }
-    .hcs-spot--bronze { --ped-h: 6.6rem; }
     .hcs-figure:not(.hcs-figure--packed) .enlargeable-avatar { width: 6.5rem !important; height: 6.5rem !important; }
     .hcs-spot--gold .hcs-figure:not(.hcs-figure--packed) .enlargeable-avatar { width: 8.25rem !important; height: 8.25rem !important; }
     .hcs-figure__name { font-size: 1.3rem; }
     .hcs-spot--gold .hcs-figure__name { font-size: 1.6rem; }
 }
 
-/* A shared step is wide enough to say so beside its number, not across it */
-@media (min-width: 640px) {
-    .hcs-spot--shared .hcs-pedestal__seal { display: flex; align-items: center; gap: 0.6rem; }
-    .hcs-spot--shared .hcs-pedestal__wreath { display: none; }
-    .hcs-spot--shared .hcs-pedestal__tag--tie { position: static; translate: none; }
-    .hcs-spot--shared .hcs-pedestal__tag--tie .hcs-pedestal__tag-text { font-size: 0.95rem; }
-}
-
 /* Short laptop screens: smaller medallions, so none is cut by its step */
 @media (min-width: 900px) and (max-height: 850px) {
     .hcs-podium--classic, .hcs-podium--wide {
-        .hcs-spot { --ped-h: 6.4rem; }
-        .hcs-spot--silver { --ped-h: 5.4rem; }
-        .hcs-spot--bronze { --ped-h: 4.8rem; }
         .hcs-figure { padding-bottom: 1.25rem; }
-        .hcs-pedestal__seal { padding: 0.3rem; }
-        .hcs-pedestal__num { width: 2.4rem; font-size: 1.4rem; }
-        .hcs-spot--gold .hcs-pedestal__num { width: 2.9rem; font-size: 1.75rem; }
-        .hcs-spot--bronze .hcs-pedestal__num { width: 2.1rem; font-size: 1.25rem; }
-        .hcs-pedestal__wreath { display: none; }
     }
 }
 
 @media (max-width: 639px) {
     .hcs-podium { padding-inline: 1.5rem; }
     .hcs-figure, .hcs-figure--packed { padding-bottom: 1rem; }
-    .hcs-pedestal__wreath { display: none; }
-    .hcs-pedestal::before { inset: 0.8rem 0.35rem 1rem; }
-    .hcs-pedestal__cap { left: -4px; right: -4px; top: -8px; height: 17px; }
-    .hcs-pedestal__gem { width: 1.6rem; height: 1.6rem; }
-    .hcs-pedestal__gem::after { inset: 0.3rem; }
-    .hcs-pedestal__base { left: -4px; right: -4px; height: 9px; }
-    .hcs-podium--classic .hcs-pedestal__seal::before,
-    .hcs-podium--classic .hcs-pedestal__seal::after { display: none; }
     .hcs-row__rank { margin-top: calc(-0.6rem - 3px); }
     .hcs-shield, .hcs-row--next .hcs-shield { width: 2.1rem; height: 2.9rem; }
     .hcs-shield__num { font-size: 1.05rem; }
-    .hcs-open-race__stage b { width: 4.6rem; }
+}
+
+/* ==========================================================================
+   Round 6 (2026-12-25): real things. The steps are carved marble with silk and a medal, sculpted ahead of
+   time (tools/hero-challenge-art); a rank is seen in its badge's setting (styles/hero_ranks.css); a familiar
+   sits on its own cushion, whole; every icon is our own (ui/challengeIcons.mjs).
+   ========================================================================== */
+
+/* ─── Icons ─────────────────────────────────────────────────────────────── */
+
+.hci { display: inline-block; flex: none; width: 1.15em; height: 1.15em; vertical-align: -0.2em; background: center / contain no-repeat; }
+.hcs-list :is(.hcs-trait, .hcs-badge, .hcs-row__gap) > i { width: 1.2rem; height: 1.2rem; margin: 0; font-size: 1rem; }
+.hcs-trait, .hcs-badge { gap: 0.3rem; padding-left: 0.35rem; }
+.hcs-row__gap { gap: 0; padding-left: 0.35rem; }
+.hcs-list .hcs-row__gap > i { margin-right: 0.3rem; vertical-align: -0.25rem; }
+.hcs-line .gq-gold { width: 1.05rem; height: 1.05rem; margin-right: 0.22rem; }
+.hcs-line__title--legend .hci { width: 1.1rem; height: 1.1rem; margin-right: 0.25rem; }
+.hcs-stat__value .hci { width: 1.25rem; height: 1.25rem; }
+.hcs-section__mine .hci { width: 1.15rem; height: 1.15rem; }
+.hcs-podium__banner > .hci { width: 1.7rem; height: 1.7rem; }
+.hcs-legend-title .hci { margin-right: 0.2rem; }
+.hcs-road__goal { width: 1.35rem; height: 1.35rem; filter: none; }
+.hcs-figure__star, .hcs-row__stars .hci { width: 1.1em; height: 1.1em; font-size: 1em; }
+.hcs-move .hci { width: 0.95rem; height: 0.95rem; }
+.hcs-seal__hint .hci { width: 1.4rem; height: 1.4rem; }
+.hcs-seal__peek .hci { width: 1.25rem; height: 1.25rem; opacity: 0.75; }
+.hcs-seal__peek:is(:hover, :focus-visible) .hci { opacity: 1; }
+.hcs-herald__horn { display: grid; place-items: center; flex: none; animation: hcs-horn 2.6s ease-in-out infinite; }
+.hcs-herald__horn .hci { width: 2.2rem; height: 2.2rem; }
+
+/* The crown is the Ceremony's own */
+.hcs-figure__crown { position: relative; z-index: 3; width: 2.9rem; aspect-ratio: 4 / 3; margin-bottom: -0.55rem; background: url('../assets/ceremony/art/crown.webp') center / contain no-repeat; }
+.hcs-figure--packed .hcs-figure__crown { width: 2.2rem; margin-bottom: -0.4rem; }
+.hcs-section__leader-icon { flex: none; width: 2.9rem; aspect-ratio: 4 / 3; background: url('../assets/ceremony/art/crown.webp') center / contain no-repeat; }
+.hcs-section__leader-icon--seal { aspect-ratio: 1; width: 2.6rem; background-image: url('../assets/ceremony/art/seal.webp'); }
+.hcs-seal__wax { position: absolute; top: 0; left: 50%; width: 5.4rem; height: 5.4rem; margin: -3rem 0 0 -2.7rem; background: url('../assets/ceremony/art/seal.webp') center / contain no-repeat; }
+
+/* ─── The steps ─────────────────────────────────────────────────────────── */
+
+.hcs-spot { --ped-h: 9rem; --cut: 0.4; --step: url('../assets/hero-challenge/step-1.avif'); --drape: url('../assets/hero-challenge/drape-1.avif'); --medal: url('../assets/hero-challenge/medal-1.avif'); }
+.hcs-spot--silver { --ped-h: 7.3rem; --step: url('../assets/hero-challenge/step-2.avif'); --drape: url('../assets/hero-challenge/drape-2.avif'); --medal: url('../assets/hero-challenge/medal-2.avif'); }
+.hcs-spot--bronze { --ped-h: 6.2rem; --step: url('../assets/hero-challenge/step-3.avif'); --drape: url('../assets/hero-challenge/drape-3.avif'); --medal: url('../assets/hero-challenge/medal-3.avif'); }
+
+/* The marble is one picture cut in nine: the mouldings keep their shape at any width */
+.hcs-pedestal {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: var(--ped-h);
+    border-style: solid;
+    border-color: transparent;
+    border-width: calc(156px * var(--cut)) calc(87px * var(--cut)) calc(86px * var(--cut));
+    border-image: var(--step) 156 87 86 fill / calc(156px * var(--cut)) calc(87px * var(--cut)) calc(86px * var(--cut)) stretch;
+}
+/* The step's shadow on the floor */
+.hcs-pedestal::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: calc(-87px * var(--cut) - 0.4rem);
+    right: calc(-87px * var(--cut) - 0.4rem);
+    bottom: calc(-86px * var(--cut) - 0.55rem);
+    height: 1.3rem;
+    background: radial-gradient(ellipse at 50% 50%, rgba(18, 6, 56, 0.75), transparent 70%);
+}
+.hcs-pedestal__drape,
+.hcs-pedestal__medal { position: absolute; left: 50%; background: center / contain no-repeat; pointer-events: none; }
+.hcs-pedestal__drape { --drape-w: min(6.4rem, var(--ped-h) * 0.74); top: calc(-150px * var(--cut)); width: var(--drape-w); height: calc(var(--ped-h) * 0.93); margin-left: calc(var(--drape-w) / -2); background-image: var(--drape); background-size: 100% 100%; }
+.hcs-pedestal__medal { --medal-w: calc(var(--ped-h) * 0.7); top: calc(var(--ped-h) * 0.47 - 156px * var(--cut)); width: var(--medal-w); height: var(--medal-w); translate: -50% -50%; background-image: var(--medal); }
+
+/* A shared place says so on a silk ribbon beside the medal */
+.hcs-pedestal__tag { display: none; }
+.hcs-pedestal__tag--tie,
+.hcs-podium--tiers .hcs-pedestal__tag--solo {
+    position: absolute;
+    left: 50%;
+    bottom: calc(-86px * var(--cut) + 0.3rem);
+    translate: -50% 0;
+    display: block;
+    padding: 0.16rem 0.95rem 0.2rem;
+    border-radius: 0.35rem;
+    font-family: var(--gcq-font-display);
+    font-size: 0.86rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: #5a3207;
+    background: linear-gradient(180deg, #fffdf4, #ffe9b4);
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(196, 138, 44, 0.75), 0 5px 9px -4px rgba(40, 18, 80, 0.65);
+}
+.hcs-pedestal__tag b { font-weight: 500; }
+
+/* Tiers: long low steps, gold on top. No room for the silk, so the medal stands with the ribbon beside it. */
+.hcs-podium--tiers .hcs-spot { --ped-h: 4.6rem; --cut: 0.22; }
+.hcs-podium--tiers .hcs-pedestal__drape { display: none; }
+.hcs-podium--tiers .hcs-pedestal__medal { --medal-w: 3.9rem; left: calc(50% - 5rem); top: calc(50% + 0.1rem); }
+.hcs-podium--tiers .hcs-pedestal__tag { left: calc(50% + 1.3rem); bottom: auto; top: 50%; translate: -50% -50%; }
+.hcs-podium--tiers .hcs-pedestal__tag--solo { left: calc(50% + 0.6rem); }
+
+/* ─── The class badge ───────────────────────────────────────────────────── */
+
+.hcs-emblem { --hrb: 3.5rem; position: absolute; z-index: 7; left: -1.75rem; top: -1.15rem; display: block; width: var(--hrb); height: var(--hrb); border-radius: 50%; outline: none; }
+.hcs-emblem > .hrb { --hrb: inherit; display: block; width: 100%; height: 100%; transition: scale 0.25s cubic-bezier(0.34, 1.5, 0.64, 1); }
+.hcs-emblem:is(:hover, :focus-visible) > .hrb { scale: 1.12; }
+.hcs-emblem:focus-visible { box-shadow: 0 0 0 3px #a78bfa; }
+.hcs-figure__portrait > .hcs-emblem { --hrb: 4.9rem; left: -2.35rem; top: -1.5rem; }
+.hcs-figure--packed .hcs-figure__portrait > .hcs-emblem { --hrb: 3.6rem; left: -1.45rem; top: -1.05rem; }
+
+.hcs-emblem__tip {
+    position: absolute;
+    z-index: 40;
+    left: 1rem;
+    bottom: calc(100% + 0.2rem);
+    display: grid;
+    grid-template-columns: auto auto;
+    width: max-content;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.55rem 1rem 0.65rem 0.6rem;
+    border-radius: 1.1rem;
+    color: #3b2468;
+    background: linear-gradient(180deg, #fffefa, #fff3d8);
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(206, 152, 62, 0.8), 0 18px 32px -12px rgba(36, 14, 90, 0.65);
+    font-family: var(--gcq-font-display);
+    text-align: left;
+    text-shadow: none;
+    pointer-events: none;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(0.35rem);
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s 0.18s;
+}
+.hcs-emblem:is(:hover, :focus-visible) > .hcs-emblem__tip { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+.hcs-emblem__tip > .hrb { --hrb: 6rem; }
+/* On the podium the class plate hangs right above, so the card opens downwards */
+.hcs-figure__portrait .hcs-emblem__tip { bottom: auto; top: calc(100% - 0.3rem); }
+.hcs-emblem__words { display: grid; gap: 0.12rem; font-size: 0.86rem; line-height: 1.3; white-space: nowrap; }
+.hcs-emblem__title { font-family: var(--gcq-font-title); font-size: 1.15rem; font-weight: 400; color: #45227d; }
+.hcs-emblem__lvlline { font-weight: 600; color: #7a5aa8; }
+.hcs-emblem__perk { font-weight: 600; color: #8a4b08; }
+.hcs-emblem__perk .gq-gold { width: 1.1rem; height: 1.1rem; margin-right: 0.25rem; }
+.hcs-emblem__next { color: #6b5a8a; }
+.hcs-emblem__next b { font-weight: 600; color: #45227d; }
+.hcs-emblem__legend .hci { margin-right: 0.25rem; }
+.hcs-emblem__legend b { color: #a15c07; }
+/* The hero who shows a card stands above the heroes around them */
+.hcs-row:has(.hcs-emblem:is(:hover, :focus-visible)),
+.hcs-figure__portrait:has(> .hcs-emblem:is(:hover, :focus-visible)),
+.hcs-emblem:is(:hover, :focus-visible) { z-index: 30; }
+
+/* A hero with a new rank to spend */
+.hcs-levelup { position: absolute; z-index: 6; right: -0.35rem; top: -0.5rem; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #fff, #e6fbef 55%, #a9ecc9); box-shadow: 0 0 0 1px rgba(16, 120, 84, 0.35), 0 4px 8px -3px rgba(10, 70, 50, 0.6); }
+.hcs-levelup .hci { width: 1.35rem; height: 1.35rem; }
+
+/* ─── The familiar on its cushion ───────────────────────────────────────── */
+
+/* The new familiars are drawn whole, with air for ears, wings and tails, so nothing clips them: they sit
+   beside the portrait on a velvet cushion, feet on the velvet. */
+.hcs-pet { --pet: 3.5rem; position: absolute; z-index: 8; right: -2.2rem; bottom: -0.55rem; width: var(--pet); height: var(--pet); }
+.hcs-pet::before { content: ''; position: absolute; left: 3%; right: 3%; bottom: -13%; aspect-ratio: 2; background: url('../assets/hero-challenge/cushion.avif') center / contain no-repeat; }
+.hcs-pet .hero-challenge-familiar-chip { position: absolute; inset: 0; transform: none; pointer-events: auto; }
+.hcs-pet .familiar-container { width: 100% !important; height: 100% !important; transition: transform 0.25s cubic-bezier(0.34, 1.5, 0.64, 1); transform-origin: 50% 90%; }
+.hcs-pet .familiar-container.fam-live { animation: none; }
+.hcs-pet .familiar-container:hover { filter: none; transform: scale(1.12); }
+.hcs-pet .familiar-container:focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; border-radius: 1rem; }
+.hcs-row__portrait { margin: 0 2.1rem 0 0.75rem; }
+.hcs-figure__portrait > .hcs-pet { --pet: 4.9rem; right: -3.3rem; bottom: -0.5rem; }
+.hcs-spot--gold .hcs-figure__portrait > .hcs-pet { --pet: 5.4rem; }
+.hcs-figure--packed .hcs-figure__portrait > .hcs-pet { --pet: 3.4rem; right: -1.7rem; bottom: -0.45rem; }
+
+/* ─── The bare stage ────────────────────────────────────────────────────── */
+
+.hcs-open-race { max-width: 44rem; margin: 1.25rem auto 0; padding: 1.6rem 1.25rem 1.5rem; border-radius: 1.75rem; text-align: center; color: #fff; background: radial-gradient(ellipse 60% 46% at 50% 48%, rgba(255, 214, 130, 0.34), transparent 72%), linear-gradient(180deg, #241a62, #4a2c96 70%, #6a42b4); box-shadow: var(--gilt), 0 28px 46px -22px rgba(42, 18, 89, 0.7); }
+.hcs-open-race p { margin: 0.9rem 0 0; font-size: 1.6rem; line-height: 1.2; color: #ffe9b0; }
+.hcs-open-race .hcs-open-race__line { margin-top: 0.3rem; font-size: 1.05rem; color: #ece2ff; }
+.hcs-open-race__stage { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 0.5rem; padding-top: 5.2rem; }
+.hcs-open-race__step { width: min(30%, 10.5rem); height: 4.4rem; border: 0 solid transparent; border-image: url('../assets/hero-challenge/step-2.avif') 156 87 86 fill / 34px 19px 19px stretch; }
+.hcs-open-race__step--1 { height: 6rem; border-image-source: url('../assets/hero-challenge/step-1.avif'); }
+.hcs-open-race__step--3 { height: 3.6rem; border-image-source: url('../assets/hero-challenge/step-3.avif'); }
+.hcs-open-race__crown { position: absolute; top: 0; left: 50%; width: 5.6rem; aspect-ratio: 4 / 3; margin-left: -2.8rem; background: url('../assets/ceremony/art/crown.webp') center / contain no-repeat; animation: hcs-crown-bob 3.2s ease-in-out infinite; }
+.hcs-list--lite .hcs-open-race__crown,
+html[data-wx-lite='1'] .hcs-podium :is(.hcs-podium__rays, .hcs-podium__motes i, .hcs-figure__ring, .hcs-figure__crown, .hcs-figure__star, .hcs-figure__portrait)::after,
+html[data-wx-lite='1'] .hcs-podium :is(.hcs-podium__rays, .hcs-podium__motes i, .hcs-figure__ring, .hcs-figure__crown, .hcs-figure__star),
+html[data-wx-lite='1'] .hcs-open-race__crown { animation: none; }
+html[data-wx-lite='1'] .hcs-podium__motes { display: none; }
+
+/* ─── Sizes ─────────────────────────────────────────────────────────────── */
+
+@media (min-width: 640px) {
+    .hcs-spot--shared .hcs-pedestal__medal { top: calc(var(--ped-h) * 0.4 - 156px * var(--cut)); }
+}
+@media (min-width: 900px) and (min-height: 851px) {
+    .hcs-spot { --ped-h: 11rem; --cut: 0.44; }
+    .hcs-spot--silver { --ped-h: 9rem; }
+    .hcs-spot--bronze { --ped-h: 7.8rem; }
+}
+@media (min-width: 900px) and (max-height: 850px) {
+    .hcs-spot { --ped-h: 7.4rem; --cut: 0.32; }
+    .hcs-spot--silver { --ped-h: 6.3rem; }
+    .hcs-spot--bronze { --ped-h: 5.5rem; }
+    .hcs-open-race { padding: 1rem 1.25rem 1.2rem; }
+    .hcs-open-race__stage { padding-top: 3.5rem; }
+    .hcs-open-race__crown { width: 4.2rem; margin-left: -2.1rem; }
+    .hcs-open-race__step { height: 3.3rem; border-image-width: 25px 14px 14px; }
+    .hcs-open-race__step--1 { height: 4.3rem; }
+    .hcs-open-race__step--3 { height: 2.7rem; }
+    .hcs-open-race p { margin-top: 0.6rem; font-size: 1.4rem; }
+    .hcs-open-race .hcs-open-race__line { font-size: 1rem; }
+}
+@media (max-width: 639px) {
+    .hcs-spot { --ped-h: 6rem; --cut: 0.2; }
+    .hcs-spot--silver { --ped-h: 4.9rem; }
+    .hcs-spot--bronze { --ped-h: 4.2rem; }
+    /* A title is wider than its step on a phone: the plate shrinks to fit, so no neighbour is covered */
+    .hcs-podium--classic .hcs-figure .hcs-line { max-width: 100cqi; font-size: 0.72rem; padding-inline: 0.35rem; text-align: center; }
+    .hcs-line > .hcs-line__title { white-space: normal; min-width: 0; line-height: 1.15; }
+    .hcs-figure .hcs-line__title--legend .hci { display: none; }
+    .hcs-row .hcs-line, .hcs-row__head { min-width: 0; }
+    .hcs-figure__crown { width: 2.2rem; margin-bottom: -0.4rem; }
+    .hcs-podium--wide .hcs-spot { --ped-h: 4rem; }
+    .hcs-podium--wide .hcs-pedestal__drape { display: none; }
+    .hcs-podium--wide .hcs-pedestal__medal { --medal-w: 3.3rem; left: calc(50% - 4.4rem); top: 50%; }
+    .hcs-podium--wide .hcs-pedestal__tag { display: block; position: absolute; left: calc(50% + 1rem); bottom: auto; top: 50%; translate: -50% -50%; }
+    .hcs-pedestal__tag { font-size: 0.78rem; padding-inline: 0.6rem; }
+    .hcs-emblem { --hrb: 2.9rem; left: -0.95rem; top: -0.95rem; }
+    .hcs-figure__portrait > .hcs-emblem, .hcs-figure--packed .hcs-figure__portrait > .hcs-emblem { --hrb: 2.8rem; left: -1.05rem; top: -0.9rem; }
+    .hcs-emblem__tip > .hrb { --hrb: 4.6rem; }
+    .hcs-spot--silver .hcs-emblem__tip { left: -0.5rem; }
+    .hcs-spot--gold .hcs-emblem__tip { left: -5rem; }
+    .hcs-spot--bronze .hcs-emblem__tip { left: auto; right: -5rem; }
+    .hcs-pet { --pet: 2.7rem; right: -1.15rem; }
+    .hcs-row__portrait { margin: 0 1rem 0 0.3rem; }
+    .hcs-row__gap > i { display: none; }
+    .hcs-row__gap { padding-left: 0.5rem; max-width: 7.6rem; overflow-wrap: anywhere; font-size: 0.7rem; }
+    .hcs-figure__portrait > .hcs-pet, .hcs-spot--gold .hcs-figure__portrait > .hcs-pet, .hcs-figure--packed .hcs-figure__portrait > .hcs-pet { --pet: 2.8rem; right: -1.15rem; bottom: -0.5rem; }
+    .hcs-open-race p { font-size: 1.3rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .hcs-open-race__crown, .hcs-herald__horn { animation: none; }
+    .hcs-emblem > .hrb, .hcs-emblem__tip, .hcs-pet .familiar-container { transition: none; }
 }

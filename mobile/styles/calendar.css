@@ -5,7 +5,6 @@ body.gcq-mobile :is(#calendar-grid, #qc-month-stats, .qa-legend, .qc-specials, .
 body.gcq-mobile #m-calendar-day { display: block; }
 body.gcq-mobile #m-calendar-day[hidden] { display: none !important; }
 
-body.gcq-mobile .qh--almanac .qh__title { grid-area: 1 / 1 / auto / -1; justify-items: center; padding-top: 0.7rem; }
 body.gcq-mobile .qa-picture { height: 8rem; --land: -8%; }
 body.gcq-mobile .qa-picture .qa-land { left: -112%; width: 215%; }
 body.gcq-mobile .qa-top { margin: 0 0.6rem; }

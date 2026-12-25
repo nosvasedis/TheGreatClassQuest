@@ -29,13 +29,14 @@
         radial-gradient(1.6px 1.6px at 93% 30%, rgba(191, 219, 254, 0.75), transparent 80%),
         radial-gradient(46% 150% at 4% 0%, rgba(129, 140, 248, 0.55), transparent 70%),
         radial-gradient(50% 170% at 96% 110%, rgba(192, 38, 211, 0.3), transparent 70%),
-        linear-gradient(180deg, #312e81, #1e1b4b 62%, #17153b);
-    border: 2px solid #f8c84a;
+        linear-gradient(180deg, #46409f, #322c83 58%, #272168);
+    border: 0;
     box-shadow:
-        0 3px 0 #b45309,
-        0 12px 24px -8px rgba(30, 27, 75, 0.5),
-        inset 0 0 0 3px rgba(23, 21, 59, 0.9),
-        inset 0 0 0 4px rgba(252, 211, 77, 0.3);
+        0 0 0 2px #f5c642,
+        0 0 0 3px rgba(255, 244, 200, 0.55),
+        0 14px 26px -10px rgba(30, 27, 95, 0.6),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.28),
+        inset 0 -10px 18px -10px rgba(255, 214, 140, 0.28);
 }
 
 /* ───────── Crest and title ───────── */
@@ -75,7 +76,7 @@
     font-size: 1.85rem;
     line-height: 1.05;
     color: #fff3c4;
-    text-shadow: 0 2px 0 #92400e, 0 0 16px rgba(252, 211, 77, 0.35);
+    text-shadow: 0 1px 1px rgba(24, 12, 72, 0.6), 0 3px 10px rgba(24, 12, 72, 0.5), 0 0 16px rgba(252, 211, 77, 0.3);
     white-space: nowrap;
 }
 
@@ -278,7 +279,7 @@ button.aw-roll__bead:focus-visible { outline: 2.5px solid #7dd3fc; outline-offse
     content: '';
     position: absolute;
     inset: 0;
-    border-radius: 1.55rem;
+    border-radius: inherit;
     background:
         radial-gradient(60% 160% at 55% 110%, rgba(251, 191, 36, 0.6), transparent 72%),
         radial-gradient(40% 140% at 8% 0%, rgba(253, 224, 71, 0.4), transparent 72%);
@@ -319,7 +320,7 @@ button.aw-roll__bead:focus-visible { outline: 2.5px solid #7dd3fc; outline-offse
     color: #fff;
     text-align: left;
     cursor: pointer;
-    box-shadow: 0 0 0 1.5px #f3d486, 0 0 0 3px rgba(150, 98, 24, 0.85), 0 7px 16px -3px rgba(8, 6, 34, 0.75);
+    box-shadow: 0 0 0 1.5px #f6d98c, 0 7px 16px -5px rgba(8, 6, 34, 0.65);
     transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
     -webkit-tap-highlight-color: transparent;
 }
@@ -421,7 +422,6 @@ html[data-wx-lite="1"] .aw-tboon__shoot { animation: none; }
 
 .aw-lesson {
     --lesson-rim: #f3d486;
-    --lesson-rim-deep: rgba(150, 98, 24, 0.85);
     --lesson-shade: rgba(4, 48, 66, 0.9);
     position: relative;
     isolation: isolate;
@@ -438,7 +438,7 @@ html[data-wx-lite="1"] .aw-tboon__shoot { animation: none; }
     text-align: left;
     white-space: nowrap;
     cursor: pointer;
-    box-shadow: 0 0 0 1.5px var(--lesson-rim), 0 0 0 3px var(--lesson-rim-deep), 0 7px 16px -3px rgba(8, 6, 34, 0.75);
+    box-shadow: 0 0 0 1.5px var(--lesson-rim), 0 7px 16px -5px rgba(8, 6, 34, 0.65);
     transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
     -webkit-tap-highlight-color: transparent;
 }
@@ -468,7 +468,6 @@ html[data-wx-lite="1"] .aw-tboon__shoot { animation: none; }
 
 .aw-lesson--ask {
     --lesson-rim: #b9c6f5;
-    --lesson-rim-deep: rgba(70, 80, 160, 0.85);
     --lesson-shade: rgba(28, 30, 92, 0.9);
     --lesson-sky: linear-gradient(180deg, #2c3180 0%, #4557a8 46%, #6d8fd0 78%, #b9d4f3 100%);
 }
@@ -500,7 +499,7 @@ html[data-wx-lite="1"] .aw-tboon__shoot { animation: none; }
     min-height: 1.75rem;
     padding: 0.1rem 0.6rem 0.1rem 0.3rem;
     border-radius: 0.8rem;
-    box-shadow: 0 0 0 1.5px var(--lesson-rim), 0 0 0 2.5px var(--lesson-rim-deep);
+    box-shadow: 0 0 0 1.5px var(--lesson-rim);
 }
 .aw-dock__head .aw-lesson__pic { width: 1.45rem; height: 1.45rem; }
 .aw-dock__head .aw-lesson:not(.aw-lesson--makeup) { gap: 0.15rem; padding-inline: 0.2rem 0.4rem; }

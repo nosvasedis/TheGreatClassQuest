@@ -1,5 +1,7 @@
 // features/parent/calendar.js — the next two weeks at a glance: lesson days, test days and school holidays
 import { describeSchoolDay, upcomingSchoolDays, isoOf } from '../../utils/schoolCalendar.mjs';
+import { classLogoHtml } from '../../ui/classLogoRender.js';
+import { charm } from './icons.mjs';
 import { escapeHtml, getSnapshot, familyHomework, toDate, splitHomework, shortDate, monthShort, tr, isGreek } from './helpers.js';
 
 const DAYS_SHOWN = 14;
@@ -51,7 +53,7 @@ export function buildFortnight(snapshot = getSnapshot(), now = new Date()) {
             makeup,
             closed,
             holiday: closed ? holidayName(info.headline, info.closure) : '',
-            holidayIcon: closed ? (info.headline?.icon || '🏖️') : '',
+            holidayIcon: closed ? (info.headline?.icon || '☀️') : '',
             test: tests.get(iso) || ''
         });
     }
@@ -91,7 +93,7 @@ function renderHolidayNotice() {
     const soon = holiday.phase === 'today' ? tr('Holiday', 'Αργία') : (holiday.inDays === 1 ? tr('Tomorrow', 'Αύριο') : tr(`In ${holiday.inDays} days`, `Σε ${holiday.inDays} ημέρες`));
     return `
         <p class="fp-holiday" role="note">
-            <span class="fp-holiday__icon" aria-hidden="true">${escapeHtml(holiday.special?.icon || '🏖️')}</span>
+            <span class="fp-holiday__icon" aria-hidden="true">${holiday.special?.icon ? classLogoHtml(holiday.special.icon) : charm('sun')}</span>
             <span class="fp-holiday__copy">
                 <span class="fp-holiday__name">${escapeHtml(name)} <em>${escapeHtml(soon)}</em></span>
                 <span class="fp-holiday__line">${escapeHtml(line)}</span>
@@ -123,7 +125,7 @@ function renderLessonChangeNotice(cells, snapshot) {
     }
     return `
         <p class="fp-holiday fp-holiday--lesson-change" role="note">
-            <span class="fp-holiday__icon" aria-hidden="true">${pick.kind === 'makeup' ? '🔁' : '📅'}</span>
+            <span class="fp-holiday__icon" aria-hidden="true">${charm(pick.kind === 'makeup' ? 'calendar' : 'cloud')}</span>
             <span class="fp-holiday__copy">
                 <span class="fp-holiday__name">${escapeHtml(title)}</span>
                 <span class="fp-holiday__line">${escapeHtml(line)}</span>
@@ -131,7 +133,7 @@ function renderLessonChangeNotice(cells, snapshot) {
         </p>`;
 }
 
-/** Home: a ribbon of fourteen days the family can swipe through. */
+/** Home: fourteen days as two rows of a calendar page. */
 export function renderFortnight() {
     const snapshot = getSnapshot();
     if (!snapshot.studentName) return '';
@@ -141,16 +143,11 @@ export function renderFortnight() {
     const firstMonth = monthShort(cells[0].date);
     const lastMonth = monthShort(cells[cells.length - 1].date);
     return `
-        <article class="fp-card fp-fortnight fp-rise" style="--fp-delay:2" aria-labelledby="fp-fortnight-title">
-            <div class="fp-card__row">
-                <div>
-                    <p class="fp-kicker">${tr('The next two weeks', 'Οι επόμενες δύο εβδομάδες')}</p>
-                    <h3 class="fp-card__title" id="fp-fortnight-title">${lessons
-                        ? tr(`${lessons} lesson${lessons === 1 ? '' : 's'} coming up`, `${lessons} ${lessons === 1 ? 'μάθημα' : 'μαθήματα'} μπροστά`)
-                        : tr('No lessons in the next two weeks', 'Χωρίς μαθήματα τις επόμενες δύο εβδομάδες')}</h3>
-                </div>
-                <span class="fp-pill fp-pill--quiet">${escapeHtml(firstMonth === lastMonth ? firstMonth : `${firstMonth}–${lastMonth}`)}</span>
-            </div>
+        <section class="fp-part fp-fortnight" aria-labelledby="fp-fortnight-title">
+            <h3 class="fp-flourish" id="fp-fortnight-title"><span>${tr('The next two weeks', 'Οι επόμενες δύο εβδομάδες')}</span></h3>
+            <p class="fp-part__lead">${lessons
+                ? tr(`${lessons} lesson${lessons === 1 ? '' : 's'} coming up`, `${lessons} ${lessons === 1 ? 'μάθημα' : 'μαθήματα'} μπροστά`)
+                : tr('No lessons in the next two weeks', 'Χωρίς μαθήματα τις επόμενες δύο εβδομάδες')} · ${escapeHtml(firstMonth === lastMonth ? firstMonth : `${firstMonth} – ${lastMonth}`)}</p>
             ${renderLessonChangeNotice(cells, snapshot)}
             ${renderHolidayNotice()}
             <ol class="fp-days" aria-label="${tr('Day by day', 'Μέρα με τη μέρα')}">
@@ -163,25 +160,24 @@ export function renderFortnight() {
                     if (cell.makeup) classes.push('is-makeup');
                     if (cell.test) classes.push('is-test');
                     if ([0, 6].includes(cell.date.getDay())) classes.push('is-weekend');
+                    const mark = cell.makeup ? charm('calendar')
+                        : cell.closed ? (cell.holidayIcon ? classLogoHtml(cell.holidayIcon) : '')
+                        : cell.cancelled ? charm('cloud')
+                        : cell.test ? charm('scroll')
+                        : cell.lesson ? charm('bell') : '';
                     return `
-                        <li class="${classes.join(' ')}" aria-label="${escapeHtml(cellLabel(cell, snapshot))}">
+                        <li class="${classes.join(' ')}" style="--i:${cell.offset}" aria-label="${escapeHtml(cellLabel(cell, snapshot))}" title="${escapeHtml(cellLabel(cell, snapshot))}">
                             <span class="fp-day__name" aria-hidden="true">${WEEKDAY_LETTERS[lang][cell.date.getDay()]}</span>
                             <span class="fp-day__num" aria-hidden="true">${cell.date.getDate()}</span>
-                            <span class="fp-day__mark" aria-hidden="true">${cell.makeup
-                                ? '<i class="fas fa-rotate"></i>'
-                                : cell.closed
-                                ? `<span class="fp-day__emoji">${escapeHtml(cell.holidayIcon)}</span>`
-                                : cell.cancelled ? '<i class="fas fa-ban"></i>'
-                                : cell.test ? '<i class="fas fa-pen-clip"></i>'
-                                    : cell.lesson ? '<i class="fas fa-bell"></i>' : ''}</span>
+                            <span class="fp-day__mark" aria-hidden="true">${mark}</span>
                         </li>`;
                 }).join('')}
             </ol>
             <p class="fp-days__key" aria-hidden="true">
-                <span><span class="fp-days__key-today"></span> ${tr('Today', 'Σήμερα')}</span>
-                <span><i class="fas fa-bell"></i> ${tr('Lesson', 'Μάθημα')}${snapshot.timeStart ? ` ${escapeHtml(snapshot.timeStart)}` : ''}</span>
-                <span><i class="fas fa-pen-clip"></i> ${tr('Test', 'Διαγώνισμα')}</span>
-                <span><span class="fp-days__key-dot"></span> ${tr('Holiday', 'Αργία')}</span>
+                <span class="is-today"><i></i>${tr('Today', 'Σήμερα')}</span>
+                <span class="is-lesson"><i></i>${tr('Lesson', 'Μάθημα')}${snapshot.timeStart ? ` ${escapeHtml(snapshot.timeStart)}` : ''}</span>
+                ${cells.some((cell) => cell.test) ? `<span class="is-test"><i></i>${tr('Test', 'Διαγώνισμα')}</span>` : ''}
+                ${cells.some((cell) => cell.closed) ? `<span class="is-closed"><i></i>${tr('Holiday', 'Αργία')}</span>` : ''}
             </p>
-        </article>`;
+        </section>`;
 }

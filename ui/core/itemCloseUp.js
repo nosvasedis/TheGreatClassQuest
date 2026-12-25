@@ -1,42 +1,50 @@
 // ui/core/itemCloseUp.js — the close-up of one thing in a hero's Satchel.
-// Opened from a tile on the Hero Stage or in the Satchel modal. The item floats on a slowly
-// turning rune lens (same tones as the use rite in itemUseRite.js), with where it came from,
-// when it was found, the charm set it counts toward, and — for relics — a button that hands over
-// to the use rite. Arrows (and ← →) flip through the rest of the Satchel.
-// Styles: styles/item_closeup.css (lazy, loaded with this module).
+// Opened from a tile on the Hero Stage or in the Satchel modal. The thing flies from its tile onto
+// a stage painted by its own picture; a sheet of paper beside it says what it is, whose it is,
+// where it came from, the charm set it counts toward and, for relics, whether it can be used now.
+// Arrows, ← → and swiping flip through the rest of the Satchel. Use hands this same window over to
+// the Use moment (itemUseRite.js).
+// Markup: itemWindowView.mjs. Styles: item_window.css + item_closeup.css (lazy, with this module).
+import '../../styles/item_window.css';
 import '../../styles/item_closeup.css';
 import * as state from '../../state.js';
-import { legendaryArtSvg } from '../../features/legendaryArt.mjs';
+import { getMonthKey } from '../../utils.js';
+import { legendaryArtUrl } from '../../features/legendaryArt.mjs';
 import { LEGENDARY_ARTIFACTS } from '../../features/legendaryCatalog.mjs';
-import { currentArtifactFor, isItemUsable, handleUseItem } from '../../features/powerUps.js';
+import { currentArtifactFor, isItemUsable, handleUseItem, pathfinderUsedThisMonth } from '../../features/powerUps.js';
 import { buildTrophySatchel } from '../../features/trophyRoomCore.mjs';
-import { charmSetRule } from '../../features/treasureCharmsCore.mjs';
-import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
-import { riteLook } from './itemUseRite.js';
+import { closeButton, closeUpWordsHtml, firstName, pagerHtml, relicMoment, riteLook, sceneHtml, splitKeptPromise } from './itemWindowView.mjs';
+import { flyOntoStage, pictureReady, standInForLostPicture } from './itemWindowMotion.js';
+import { handWindowOver } from './itemUseRite.js';
 
-const esc = (value) => String(value ?? '')
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const firstName = (name) => String(name || 'Hero').trim().split(/\s+/)[0] || 'Hero';
+/** The picture that must be ready before a thing is shown: a relic's own, or the item's. */
+const pictureOf = (item) => legendaryArtUrl(currentArtifactFor(item)?.id || item?.id) || item?.image || '';
 
-const SOURCE_ICONS = {
-    'Oath kept': 'fa-fire',
-    'Star Path': 'fa-route',
-    'Quiz prize': 'fa-trophy',
-    Legendary: 'fa-crown',
-    'Mystic Market': 'fa-store',
+const SOURCE_SIGNS = {
+    'Oath kept': 'flame',
+    'Star Path': 'star',
+    'Quiz prize': 'medal',
+    Legendary: 'crown',
+    'Mystic Market': 'stall',
 };
 
-/** "Kept The Artist's Promise: I draw a comic." → { oath, promise } (Star-Ember keepsakes). */
-export function splitKeptPromise(text) {
-    const match = /^Kept\s+(.+?):\s+(.+)$/s.exec(String(text || '').trim());
-    return match ? { oath: match[1].trim(), promise: match[2].trim() } : null;
+/** What the class and the hero have going on, for the words about when a relic can be used. */
+function momentFor(artId, count, student, score) {
+    const now = new Date();
+    const classId = student?.classId;
+    const classData = classId ? (state.get('allTeachersClasses') || []).find((c) => c.id === classId) : null;
+    const timers = (state.get('allQuestBounties') || []).filter((b) => b.classId === classId && b.type === 'timer' && b.status === 'active').length;
+    const monthKey = getMonthKey(now);
+    return relicMoment(artId, {
+        score: score || {}, guildId: student?.guildId || '', timers, monthKey, count,
+        mapUsed: pathfinderUsedThisMonth(classData, monthKey), name: student ? firstName(student.name) : '',
+    });
 }
 
 /**
- * Everything the close-up shows for one inventory slot. Pure apart from the inputs.
- * Returns null when the slot is empty.
+ * Everything the close-up shows for one inventory slot. Returns null when the slot is empty.
  */
-export function describeSatchelItem(inventory, index, { satchel, student = null } = {}) {
+export function describeSatchelItem(inventory, index, { satchel, student = null, score = null } = {}) {
     const raw = Array.isArray(inventory) ? inventory[index] : null;
     if (!raw || !raw.name) return null;
     const current = currentArtifactFor(raw);
@@ -44,36 +52,37 @@ export function describeSatchelItem(inventory, index, { satchel, student = null 
     const treasure = satchel?.treasures.find((t) => t.index === index) || null;
     const base = {
         index,
+        id: raw.id || '',
         name: current?.name || raw.name,
         description: current?.description || raw.description || raw.desc || '',
-        icon: current?.icon || raw.icon || '',
         image: raw.image || '',
         artId: current ? current.id : '',
-        acquiredLabel: '',
         tags: [],
         owner: student ? firstName(student.name) : '',
     };
     if (relic) {
         const def = LEGENDARY_ARTIFACTS.find((a) => a.id === relic.artId);
         const look = riteLook({ kind: 'relic', itemId: relic.artId });
-        // The kicker names the family and the status counts the uses, so tags only add the form.
-        const tags = def?.form ? [{ icon: 'fa-shapes', text: `${def.form} form` }] : [];
+        const status = student
+            ? momentFor(relic.artId, relic.count, student, score)
+            : { tone: 'ready', title: 'A relic to use', text: 'It works once.' };
         return {
-            ...base, kind: 'relic', look, kicker: look.kicker, ownerWord: 'relic', tags,
-            status: { tone: 'ready', icon: 'fa-bolt', text: relic.count > 1 ? `Ready to use · ${relic.count} uses left` : 'Ready to use · one use' },
-            action: { label: 'Use it', icon: 'fa-wand-magic-sparkles' },
+            ...base, kind: 'relic', look, kicker: look.kicker, ownerWord: 'relic',
+            // The kicker names the family and the status counts the uses, so tags only add the form.
+            tags: def?.form ? [{ icon: 'star', text: `${def.form} form` }] : [],
+            status,
+            action: student && status.tone !== 'wait' ? { label: 'Use it', quiet: status.tone === 'spare' } : null,
         };
     }
     const t = treasure || {};
-    const sourceTag = t.sourceLabel ? { icon: SOURCE_ICONS[t.sourceLabel] || 'fa-gem', text: t.sourceLabel } : null;
-    const dateTag = t.acquiredLabel ? { icon: 'fa-calendar-day', text: `${t.kind === 'keepsake' ? 'Kept' : 'Found'} ${t.acquiredLabel}` } : null;
+    const sourceTag = t.sourceLabel ? { icon: SOURCE_SIGNS[t.sourceLabel] || 'gift', text: t.sourceLabel } : null;
+    const dateTag = t.acquiredLabel ? { icon: 'calendar', text: `${t.kind === 'keepsake' ? 'Kept' : 'Found'} ${t.acquiredLabel}` } : null;
     const tags = [sourceTag, dateTag].filter(Boolean);
     if (t.kind === 'keepsake') {
-        const look = riteLook({ kind: 'keepsake' });
         return {
-            ...base, kind: 'keepsake', look, kicker: `Keepsake · ${t.sourceLabel || 'kept for good'}`, ownerWord: 'keepsake', tags,
+            ...base, kind: 'keepsake', look: riteLook({ kind: 'keepsake' }), kicker: `Keepsake · ${t.sourceLabel || 'kept for good'}`, ownerWord: 'keepsake', tags,
             kept: splitKeptPromise(base.description),
-            status: { tone: 'kept', icon: 'fa-heart', text: 'Kept for good. A memory of the quest, not a power.' },
+            status: { tone: 'kept', title: 'Kept for good', text: 'A memory of the quest, not a power.' },
             action: null,
         };
     }
@@ -81,124 +90,34 @@ export function describeSatchelItem(inventory, index, { satchel, student = null 
         const look = riteLook({ kind: 'treasure', tier: t.tier });
         return {
             ...base, kind: 'treasure', tier: t.tier, look, kicker: look.kicker, ownerWord: 'treasure', tags,
-            set: satchel?.charmSets?.tiers?.[t.tier] || null,
-            status: null, action: null,
+            set: satchel?.charmSets?.tiers?.[t.tier] || null, status: null, action: null,
         };
     }
-    const look = { tone: '#fbbf24', deep: '#5b3d0e' };
     return {
-        ...base, kind: 'treasure', look, kicker: `Treasure · ${t.sourceLabel || 'kept for good'}`, ownerWord: 'treasure', tags,
+        ...base, kind: 'treasure', look: { tone: '#fbbf24', deep: '#5b3d0e' }, kicker: `Treasure · ${t.sourceLabel || 'kept for good'}`, ownerWord: 'treasure', tags,
         status: null, action: null,
     };
 }
 
-function artHtml(info) {
-    const svg = info.artId ? legendaryArtSvg(info.artId, { className: 'lg-art icu-art-svg' }) : '';
-    if (svg) return svg;
-    if (info.image) return `<img src="${esc(info.image)}" alt="" decoding="async" draggable="false">`;
-    return `<span class="icu-emoji" aria-hidden="true">${esc(info.icon || '📦')}</span>`;
-}
-
-function lensSvg() {
-    const ticks = Array.from({ length: 24 }, (_, i) => {
-        const a = (i / 24) * Math.PI * 2;
-        const r1 = i % 3 === 0 ? 80 : 84;
-        return `<line x1="${(100 + Math.cos(a) * r1).toFixed(1)}" y1="${(100 + Math.sin(a) * r1).toFixed(1)}" x2="${(100 + Math.cos(a) * 89).toFixed(1)}" y2="${(100 + Math.sin(a) * 89).toFixed(1)}" />`;
-    }).join('');
-    const runes = Array.from({ length: 6 }, (_, i) => {
-        const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
-        const x = 100 + Math.cos(a) * 96;
-        const y = 100 + Math.sin(a) * 96;
-        return `<path d="M${x.toFixed(1)} ${(y - 4).toFixed(1)} l3.5 4 -3.5 4 -3.5 -4z" />`;
-    }).join('');
-    return `<svg class="icu-lens" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
-        <circle class="icu-lens-outer" cx="100" cy="100" r="96" />
-        <g class="icu-lens-runes">${runes}</g>
-        <g class="icu-lens-ticks">${ticks}</g>
-        <circle class="icu-lens-inner" cx="100" cy="100" r="74" />
-    </svg>`;
-}
-
-function sparklesHtml() {
-    return `<span class="icu-sparkles" aria-hidden="true">${Array.from({ length: 10 }, (_, i) =>
-        `<i style="--a:${i * 36}deg;--d:${(i * 0.37).toFixed(2)}s;--r:${98 + (i % 3) * 14}px"></i>`).join('')}</span>`;
-}
-
-function ownerHtml(student, info) {
-    if (!student) return '';
-    const face = student.avatar
-        ? `<img src="${esc(student.avatar)}" alt="" decoding="async">`
-        : esc(String(student.name || '?').trim().charAt(0).toUpperCase() || '?');
-    return `<span class="icu-owner"><span class="icu-owner-face">${face}</span><span><b>${esc(info.owner)}</b>'s ${esc(info.ownerWord)}</span></span>`;
-}
-
-function storyHtml(info) {
-    if (info.kept) {
-        return `
-            <figure class="icu-scroll">
-                <figcaption><i class="fas fa-fire" aria-hidden="true"></i> Kept ${esc(info.kept.oath)}</figcaption>
-                <blockquote>${esc(info.kept.promise)}</blockquote>
-            </figure>`;
-    }
-    if (info.kind === 'keepsake' && info.description) {
-        return `<figure class="icu-scroll"><blockquote>${esc(info.description)}</blockquote></figure>`;
-    }
-    return info.description ? `<p class="icu-desc">${esc(info.description)}</p>` : '';
-}
-
-function bodyHtml(info, student, position) {
-    const tags = info.tags.length
-        ? `<ul class="icu-tags">${info.tags.map((t) => `<li><i class="fas ${t.icon}" aria-hidden="true"></i>${esc(t.text)}</li>`).join('')}</ul>`
-        : '';
-    const set = info.set ? `
-        <div class="icu-set">
-            <span class="icu-set__pips" aria-hidden="true">${Array.from({ length: info.set.need }, (_, i) => `<i class="${i < info.set.inSet ? 'is-filled' : ''}"></i>`).join('')}</span>
-            <span class="icu-set__text"><b>${esc(charmSetRule(info.set.tier).replace(' Gold', ''))} ${GOLD_COIN_HTML}</b><span>${info.set.filled ? `${info.set.filled} set${info.set.filled === 1 ? '' : 's'} filled. ` : ''}${info.set.toNext} more for the next.</span></span>
-        </div>` : '';
-    const status = info.status
-        ? `<p class="icu-status is-${info.status.tone}"><i class="fas ${info.status.icon}" aria-hidden="true"></i><span>${esc(info.status.text)}</span></p>`
-        : '';
-    const pager = position.count > 1
-        ? `<p class="icu-pager" aria-live="polite">${position.at + 1} of ${position.count} in the Satchel</p>`
-        : '';
-    return `
-        <span class="icu-kicker"><i aria-hidden="true"></i>${esc(info.kicker)}<i aria-hidden="true"></i></span>
-        <div class="icu-stage" data-icu-stage>
-            <span class="icu-pool" aria-hidden="true"></span>
-            <span class="icu-rays" aria-hidden="true"></span>
-            ${lensSvg()}
-            <span class="icu-shock" aria-hidden="true"></span>
-            <span class="icu-orb"><span class="icu-art">${artHtml(info)}</span><span class="icu-shine" aria-hidden="true"></span></span>
-            <span class="icu-plinth" aria-hidden="true"></span>
-            ${sparklesHtml()}
-        </div>
-        ${pager}
-        <h2 id="icu-title" class="icu-name font-title">${esc(info.name)}</h2>
-        ${ownerHtml(student, info)}
-        ${storyHtml(info)}
-        ${set}
-        ${tags}
-        ${status}
-        <p class="icu-error" role="alert" hidden></p>
-        <div class="icu-actions">
-            <button type="button" class="icu-btn icu-btn--soft" data-icu="close">${info.action ? 'Keep it' : 'Back'}</button>
-            ${info.action ? `<button type="button" class="icu-btn icu-btn--main" data-icu="use"><i class="fas ${info.action.icon}" aria-hidden="true"></i><span>${esc(info.action.label)}</span></button>` : ''}
-        </div>`;
-}
-
 let active = null;
 
-function closeCloseUp({ instant = false } = {}) {
-    if (!active) return;
-    const { overlay, onKey, previousFocus, unsubscribe } = active;
+/** Stop listening. The window itself is removed by whoever asked for this. */
+function letGo() {
+    const was = active;
     active = null;
-    unsubscribe?.();
-    document.removeEventListener('keydown', onKey, true);
-    overlay.classList.remove('is-open');
+    was?.unsubscribe?.();
+    if (was) document.removeEventListener('keydown', was.onKey, true);
+    return was;
+}
+
+function closeCloseUp({ instant = false } = {}) {
+    const was = letGo();
+    if (!was) return;
+    const { overlay, previousFocus } = was;
+    overlay.classList.remove('is-open', 'is-settled');
     overlay.classList.add('is-leaving');
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (instant || reduced) overlay.remove();
-    else setTimeout(() => overlay.remove(), 280);
+    if (instant || window.matchMedia('(prefers-reduced-motion: reduce)').matches) overlay.remove();
+    else setTimeout(() => overlay.remove(), 260);
     if (!instant) {
         try { previousFocus?.focus?.({ preventScroll: true }); } catch (_) { /* ignore */ }
     }
@@ -211,9 +130,10 @@ function flipOrder(satchel) {
 
 /**
  * Open the close-up.
- * @param {{ item: object, studentId?: string, index?: number, from?: Element, onUsed?: () => void }} opts
+ * @param {{ item: object, studentId?: string, index?: number, from?: Element, onUsed?: () => void,
+ *   useItem?: (studentId: string, index: number) => Promise<any> }} opts  `useItem` is for previews only.
  */
-export function openItemCloseUp({ item, studentId = '', index = -1, from = null, onUsed = null } = {}) {
+export function openItemCloseUp({ item, studentId = '', index = -1, from = null, onUsed = null, useItem = handleUseItem } = {}) {
     if (active) closeCloseUp({ instant: true });
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const student = studentId ? (state.get('allStudents') || []).find((s) => s.id === studentId) || null : null;
@@ -221,19 +141,15 @@ export function openItemCloseUp({ item, studentId = '', index = -1, from = null,
 
     // Without a student (or an index) the card still shows the item, just without flipping or using.
     const fallbackInventory = [item];
-    const snapshot = () => {
-        const inventory = readScore()?.inventory || fallbackInventory;
-        const satchel = buildTrophySatchel(inventory, {
-            isUsable: isItemUsable, present: currentArtifactFor,
-        });
-        return { inventory, satchel, order: flipOrder(satchel) };
+    const snapshot = (list = readScore()?.inventory || fallbackInventory) => {
+        const bag = buildTrophySatchel(list, { isUsable: isItemUsable, present: currentArtifactFor });
+        return { inventory: list, satchel: bag, order: flipOrder(bag) };
     };
 
     let { inventory, satchel, order } = snapshot();
     let at = index >= 0 && inventory[index] === item ? index : inventory.indexOf(item);
     if (at < 0) {
-        inventory = fallbackInventory;
-        ({ satchel, order } = { satchel: buildTrophySatchel(inventory, { isUsable: isItemUsable, present: currentArtifactFor }), order: [0] });
+        ({ inventory, satchel, order } = snapshot(fallbackInventory));
         at = 0;
     }
     // A stacked relic flips as one entry: point at its first copy.
@@ -241,56 +157,106 @@ export function openItemCloseUp({ item, studentId = '', index = -1, from = null,
     if (relicOf(at)) at = relicOf(at).indices[0];
 
     const overlay = document.createElement('div');
-    overlay.className = 'icu-overlay';
+    overlay.className = 'itw-overlay icu-overlay';
     overlay.innerHTML = `
-        <div class="icu-card" role="dialog" aria-modal="true" aria-labelledby="icu-title">
-            <span class="icu-glow" aria-hidden="true"></span>
-            <button type="button" class="gcq-close gcq-close--dark icu-x" data-icu="close" aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
-            <button type="button" class="icu-nav icu-nav--prev" data-icu="prev" aria-label="Previous item"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
-            <button type="button" class="icu-nav icu-nav--next" data-icu="next" aria-label="Next item"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
-            <div class="icu-body" data-icu-body></div>
+        <span class="itw-veil" data-icu="close"></span>
+        <div class="itw-card" role="dialog" aria-modal="true" aria-labelledby="icu-title">
+            <div class="itw-stage" data-itw-stage></div>
+            <div class="itw-pager" data-icu-pager></div>
+            <div class="itw-paper" data-itw-paper><div class="itw-page" data-icu-page></div>${closeButton('data-icu="close"')}</div>
         </div>`;
-    const card = overlay.querySelector('.icu-card');
-    const body = overlay.querySelector('[data-icu-body]');
+    const card = overlay.querySelector('.itw-card');
+    const stage = overlay.querySelector('[data-itw-stage]');
+    const paper = overlay.querySelector('[data-itw-paper]');
+    const page = overlay.querySelector('[data-icu-page]');
+    const pager = overlay.querySelector('[data-icu-pager]');
     let busy = false;
+    let shown = {};
+
+    const describe = (i) => describeSatchelItem(inventory, i, { satchel, student, score: readScore() });
 
     function paint(direction = '') {
-        const info = describeSatchelItem(inventory, at, { satchel, student });
+        const info = describe(at);
         if (!info) { closeCloseUp(); return; }
-        const pos = order.indexOf(at);
-        overlay.style.setProperty('--icu-tone', info.look.tone);
-        overlay.style.setProperty('--icu-deep', info.look.deep);
-        overlay.dataset.kind = info.kind;
-        body.innerHTML = bodyHtml(info, student, { at: Math.max(0, pos), count: order.length });
-        overlay.classList.toggle('has-pager', order.length > 1);
-        if (direction && !reduced) {
-            body.classList.remove('is-from-next', 'is-from-prev');
-            void body.offsetWidth;
-            body.classList.add(direction === 'next' ? 'is-from-next' : 'is-from-prev');
+        const scene = sceneHtml(info, info.look);
+        const words = closeUpWordsHtml(info, student);
+        // Only what changed is drawn again: a star given meanwhile must not make the window blink.
+        const key = `${info.id}|${info.artId}|${info.image}|${info.tier || ''}`;
+        if (key !== shown.key) {
+            const old = [...stage.children];
+            stage.insertAdjacentHTML('beforeend', scene);
+            const fresh = stage.lastElementChild;
+            standInForLostPicture(fresh, info, info.look);
+            if (direction && !reduced) {
+                fresh.dataset.way = direction;
+                fresh.classList.add('is-coming');
+                setTimeout(() => old.forEach((el) => el.remove()), 420);
+            } else old.forEach((el) => el.remove());
         }
+        if (words !== shown.words) {
+            const hadFocus = page.contains(document.activeElement);
+            overlay.style.setProperty('--deep', info.look.deep);
+            page.innerHTML = words;
+            if (hadFocus) focusMain();
+            if (direction) {
+                paper.style.setProperty('--wait', '0s');
+                paper.classList.remove('is-fresh');
+                void paper.offsetWidth;
+                paper.classList.add('is-fresh');
+            }
+        }
+        const pos = Math.max(0, order.indexOf(at));
+        const pages = `${pos}/${order.length}`;
+        if (pages !== shown.pages) {
+            const way = pager.contains(document.activeElement) ? document.activeElement.dataset.icu : '';
+            pager.innerHTML = pagerHtml(pos, order.length);
+            if (way) pager.querySelector(`[data-icu="${way}"]`)?.focus({ preventScroll: true, focusVisible: false });
+        }
+        shown = { key, words, pages };
+        warmNeighbours(pos);
     }
 
-    function flip(step) {
+    /** The pictures on either side are ready before anyone flips to them. */
+    function warmNeighbours(pos) {
+        if (order.length < 2) return;
+        [1, -1].forEach((step) => {
+            const image = pictureOf(inventory[order[(pos + step + order.length) % order.length]]);
+            if (image) pictureReady(image);
+        });
+    }
+
+    async function flip(step) {
         if (busy || order.length < 2) return;
         const pos = order.indexOf(at);
-        at = order[(pos + step + order.length) % order.length];
+        const next = order[(pos + step + order.length) % order.length];
+        busy = true;
+        await pictureReady(pictureOf(inventory[next]), 250);
+        busy = false;
+        if (active !== me || !order.includes(next)) return;
+        at = next;
         paint(step > 0 ? 'next' : 'prev');
+    }
+
+    function focusMain() {
+        (page.querySelector('[data-icu="use"]') || page.querySelector('[data-icu="close"]'))?.focus({ preventScroll: true, focusVisible: false });
     }
 
     async function use() {
         if (busy || !studentId) return;
         busy = true;
         const usedIndex = at;
-        // The rite takes over from here (it asks, channels and reveals).
-        closeCloseUp({ instant: true });
+        letGo();
+        // The window stays where it is; the Use moment asks, wakes the magic and reveals in it.
+        handWindowOver({ overlay, previousFocus: me.previousFocus });
         try {
-            await handleUseItem(studentId, usedIndex);
+            await useItem(studentId, usedIndex);
         } finally {
+            if (overlay.isConnected) overlay.remove();
             onUsed?.();
         }
     }
 
-    const state_ = {
+    const me = {
         overlay,
         previousFocus: document.activeElement,
         onKey: (e) => {
@@ -308,77 +274,69 @@ export function openItemCloseUp({ item, studentId = '', index = -1, from = null,
             }
         },
     };
-    active = state_;
-    document.addEventListener('keydown', state_.onKey, true);
+    active = me;
+    document.addEventListener('keydown', me.onKey, true);
 
     overlay.addEventListener('click', (e) => {
         // Keep the tap from reaching the app's avatar handler (it would close the Hero Stage).
         e.stopPropagation();
+        if (active !== me) return;
         const action = e.target.closest('[data-icu]')?.dataset.icu;
-        if (action === 'close') closeCloseUp();
+        if (action === 'close' || e.target === overlay) closeCloseUp();
         else if (action === 'prev') flip(-1);
         else if (action === 'next') flip(1);
         else if (action === 'use') use();
-        else if (e.target === overlay) closeCloseUp();
     });
 
     // Swipe left/right on phones flips through the Satchel.
-    let touchX = null;
-    card.addEventListener('touchstart', (e) => { touchX = e.touches[0]?.clientX ?? null; }, { passive: true });
+    let touch = null;
+    card.addEventListener('touchstart', (e) => { const t = e.touches[0]; touch = t ? [t.clientX, t.clientY] : null; }, { passive: true });
     card.addEventListener('touchend', (e) => {
-        if (touchX === null) return;
-        const dx = (e.changedTouches[0]?.clientX ?? touchX) - touchX;
-        touchX = null;
-        if (Math.abs(dx) > 50) flip(dx < 0 ? 1 : -1);
+        const t = e.changedTouches[0];
+        if (!touch || !t) return;
+        const dx = t.clientX - touch[0];
+        const dy = t.clientY - touch[1];
+        touch = null;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) flip(dx < 0 ? 1 : -1);
     }, { passive: true });
 
-    // The item tilts toward the pointer, like turning it in your hand.
-    if (!reduced) {
+    // The item leans a little toward the pointer, like turning it in your hand.
+    if (!reduced && document.documentElement.dataset.wxLite !== '1') {
+        let box = null;
+        const lean = (x, y) => { stage.style.setProperty('--tx', x.toFixed(2)); stage.style.setProperty('--ty', y.toFixed(2)); };
+        card.addEventListener('pointerenter', () => { box = null; });
         card.addEventListener('pointermove', (e) => {
-            if (e.pointerType !== 'mouse') return;
-            const stage = body.querySelector('[data-icu-stage]');
-            if (!stage) return;
-            const r = stage.getBoundingClientRect();
-            const x = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width / 2)));
-            const y = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height / 2)));
-            stage.style.setProperty('--tx', x.toFixed(3));
-            stage.style.setProperty('--ty', y.toFixed(3));
+            if (e.pointerType !== 'mouse' || !overlay.classList.contains('is-settled')) return;
+            box ||= card.getBoundingClientRect();
+            lean((e.clientX - box.left) / box.width * 2 - 1, (e.clientY - box.top) / box.height * 2 - 1);
         });
-        card.addEventListener('pointerleave', () => {
-            const stage = body.querySelector('[data-icu-stage]');
-            stage?.style.setProperty('--tx', '0');
-            stage?.style.setProperty('--ty', '0');
-        });
+        card.addEventListener('pointerleave', () => lean(0, 0));
     }
 
     // Keep the card honest if the Satchel changes underneath it (a use elsewhere, a purchase).
-    const unsubscribe = studentId && typeof state.subscribe === 'function'
+    me.unsubscribe = studentId && typeof state.subscribe === 'function'
         ? state.subscribe(['allStudentScores'], () => {
-            if (active !== state_) return;
+            if (active !== me) return;
             const fresh = snapshot();
-            const item = inventory[at];
-            const nextAt = fresh.inventory.indexOf(item);
+            const kept = inventory[at];
+            const wasAt = Math.max(0, order.indexOf(at));
             ({ inventory, satchel, order } = fresh);
+            const nextAt = inventory.indexOf(kept);
             if (nextAt >= 0) at = relicOf(nextAt)?.indices[0] ?? nextAt;
             else if (!order.length) { closeCloseUp(); return; }
-            else at = order[Math.min(order.length - 1, Math.max(0, order.indexOf(at)))] ?? order[0];
+            else at = order[Math.min(order.length - 1, wasAt)];
             paint();
         })
         : null;
-    state_.unsubscribe = unsubscribe;
-
-    // Grow out of the tile that was tapped.
-    if (from?.getBoundingClientRect) {
-        const r = from.getBoundingClientRect();
-        overlay.style.setProperty('--icu-from-x', `${Math.round(r.left + r.width / 2 - window.innerWidth / 2)}px`);
-        overlay.style.setProperty('--icu-from-y', `${Math.round(r.top + r.height / 2 - window.innerHeight / 2)}px`);
-    }
 
     paint();
+    if (active !== me) return { close: closeCloseUp };
     (document.fullscreenElement || document.body).appendChild(overlay);
-    requestAnimationFrame(() => {
-        overlay.classList.add('is-open');
-        (overlay.querySelector('[data-icu="use"]') || overlay.querySelector('.icu-actions [data-icu="close"]'))?.focus({ preventScroll: true, focusVisible: false });
+    pictureReady(pictureOf(inventory[at]), 300).then(() => {
+        if (active !== me) return;
+        paper.style.setProperty('--wait', '0.46s');
+        paper.classList.add('is-fresh');
+        flyOntoStage({ overlay, stage, from, reduced }).then(() => { if (active === me) focusMain(); });
     });
     return { close: closeCloseUp };
 }

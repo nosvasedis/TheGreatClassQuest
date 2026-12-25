@@ -4,7 +4,7 @@
 // Styles: styles/satchel.css. Kept pure so the guidebook capture can render the real markup.
 import { heroFaceAttr } from '../core/heroFace.mjs';
 import { sealArtHtml } from '../../features/heroSealsCore.mjs';
-import { legendaryArtSvg } from '../../features/legendaryArt.mjs';
+import { legendaryArtLive, legendaryArtSvg } from '../../features/legendaryArt.mjs';
 import { charmSetRule, treasureTierLabel, TREASURE_TIERS } from '../../features/treasureCharmsCore.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
 import { satchelBagHtml, satchelIcon } from './satchelArt.mjs';
@@ -26,7 +26,7 @@ function portraitHtml(student, className) {
 }
 
 function itemArtHtml(item) {
-    const art = item.artId ? legendaryArtSvg(item.artId, { className: 'lg-art lg-art--trophy' }) : '';
+    const art = item.artId ? legendaryArtLive(item.artId, { className: 'lg-live lg-live--trophy', still: true }) : '';
     if (art) return art;
     if (item.image) return `<img src="${escTrophy(item.image)}" alt="" loading="lazy">`;
     return `<span class="tr-emoji" aria-hidden="true">${escTrophy(item.icon || '📦')}</span>`;
@@ -174,7 +174,7 @@ export function renderTrophySatchelHtml({ student, gold = 0, satchel, effects = 
         <section class="tr-effects" aria-label="Working now">
             ${effects.map((e, i) => `
                 <div class="tr-effect" style="--i:${i}">
-                    <span class="tr-effect-icon" aria-hidden="true">${(e.artId && legendaryArtSvg(e.artId)) || escTrophy(e.icon)}</span>
+                    <span class="tr-effect-icon" aria-hidden="true">${(e.artId && legendaryArtSvg(e.artId, { small: true })) || escTrophy(e.icon)}</span>
                     <span class="tr-effect-text"><b>${escTrophy(e.title)}</b><span>${escTrophy(e.body)}</span></span>
                     <em>Working now</em>
                 </div>`).join('')}

@@ -1,0 +1,48 @@
+// tools/familiar-art/egg.mjs — the ten eggs. uVar is the species, uCrack how far it has cracked (0-3), uShow the
+// piece: 1 the whole egg, 2 the lid that flies off, 4 the cup the hatchling climbs out of.
+import { BASE_LIB, PAINT } from './clay.mjs';
+
+export const eggShader = () => `#version 300 es
+#define EGG
+${BASE_LIB}
+const float hs = .62, form = 1.;
+float body(vec3 p) { float y = p.y - .62; float r = .52 - .1 * smoothstep(-.1, .75, y); return (length(p - vec3(0, .62, 0) - vec3(0, .1 * smoothstep(0., .6, y), 0)) > 9. ? 9. : length(vec3(p.x, (y) * (y > 0. ? .76 : .9), p.z)) - .5) * .85; }
+float jag(vec3 p) { float a = atan(p.x, p.z); float t = abs(fract(a * 1.75) - .5); return .72 + .22 * (t - .25) + .03 * sin(a * 5.); }
+vec2 wrap(vec3 p) { return vec2(atan(p.x, p.z) * .5, p.y - .62); }
+void deco(inout M m, vec3 p) { vec2 u = wrap(p); float up = p.y - .62; float calm = smoothstep(.62, .2, up) * smoothstep(-.56, -.2, up); if (uEmblem > .5) { vec2 c = vec2(-.26, .03); u = (u - c) * R(uEmblem < 1.5 ? .5 : -.35) * (uEmblem < 1.5 ? 1.35 : .78) + c * (uEmblem < 1.5 ? vec2(1.4, -2.) : vec2(.7, 1.)); }
+  if (uVar == 0) { vec2 g = vec2(u.x * 6.366, up * 5.5); g.x += .5 * mod(floor(g.y), 2.); vec2 f = fract(g) - vec2(.5, 0.); float e = length(f * vec2(1., .8)); m.d -= .017 * calm * smoothstep(.58, .1, e); float hot = smoothstep(.09, .0, abs(e - .55)); dye(m, SEC, hot * smoothstep(.45, -.3, up)); m.e = .55 * hot * smoothstep(.45, -.3, up); m.s = .5; }
+  else if (uVar == 1) { float fl = 1e3; for (int i = 0; i < 6; i++) { float f = float(i); vec2 c = vec2(-.85 + .32 * f, .2 * sin(f * 2.4) + .02); vec2 q = u - c; float r = .1 + .04 * mod(f, 2.); float a = mod(atan(q.y, q.x) + .5236, 1.0472) - .5236; vec2 z = length(q) * vec2(cos(a), sin(a)); fl = min(fl, min(max(abs(z.y) - .009, z.x - r), max(abs(abs(z.y) - (r * .72 - z.x)) - .009, abs(z.x - r * .62) - r * .14))); } dye(m, SEC, smoothstep(.006, -.004, fl)); m.d -= .008 * smoothstep(.006, -.006, fl); }
+  else if (uVar == 2) { float g = smoothstep(.42, .55, vn(p * 6.) + .55 * (-up - .15)); dye(m, SEC, g); m.d -= .03 * g + .012 * g * vn(p * 30.); m.f = .5 * g; float s = dots(p * 4.4 + 3.); ink(m, vec3(1., .82, .3), smoothstep(.17, .13, s) * step(.5, g)); }
+  else if (uVar == 3) { float s = 1e3; for (int i = 0; i < 9; i++) { float f = float(i); vec2 c = vec2(-.95 + .23 * f, .42 * sin(f * 2.9 + 1.)); s = min(s, star(u - c, .03 + .025 * mod(f, 3.) * .7, .4)); } float mo = moon((u - vec2(-.26, .1)) * R(.4), .17); float a = max(smoothstep(.006, -.004, s), smoothstep(.006, -.004, mo)); dye(m, SEC, a); m.e = .75 * a; m.d -= .012 * a; m.w = mix(m.w, ACC, .35 * smoothstep(-.1, -.5, up) * (1. - a)); m.s = .5; }
+  else if (uVar == 4) { vec2 q = u - vec2(-.26, .05); float r = length(q), an = atan(q.y, q.x); float d = min(r - .11, max(abs(r - .22) - .055, abs(mod(an + .2618, .5236) - .2618) * r - .055 * (1. - (r - .165) * 6.))); float a = smoothstep(.006, -.004, d); dye(m, SEC, a); m.e = .25 * a; m.d -= .02 * a; float b = smoothstep(.02, .0, abs(abs(up + .02) - .4) - .012); dye(m, SEC, b); }
+  else if (uVar == 5) { float w = up + .05 * sin(u.x * 18.); float a = max(max(smoothstep(.01, .0, abs(w - .12) - .022), smoothstep(.01, .0, abs(w + .06) - .022)), smoothstep(.01, .0, w + .24)); dye(m, SEC, a); m.d -= .016 * a; m.s = .7; }
+  else if (uVar == 6) { vec2 z = (u - vec2(-.26, .02)) / 1.5; float bolt = min(max(abs(z.x + .45 * (z.y - .08) - .01) - .045, abs(z.y - .09) - .125), max(abs(z.x + .45 * (z.y + .08) - .035) - .045, abs(z.y + .09) - .125)); float a = smoothstep(.006, -.004, bolt); dye(m, SEC, a); m.e = .6 * a; m.d -= .02 * a; }
+  else if (uVar == 7) { vec2 g = vec2(u.x * 7.64, up * 4.6); vec2 i = floor(g + vec2(.5 * mod(floor(g.y), 2.), 0)); vec2 f = fract(g + vec2(.5 * mod(floor(g.y), 2.), 0)) - .5; float e = max(abs(f.x) * 1.15 + abs(f.y) * .7, abs(f.y) * 1.02); m.d -= .024 * calm * (1. - 2. * e) * step(e, .5); m.w *= .8 + .45 * h31(vec3(i, 3.)); dye(m, SEC, smoothstep(.43, .48, e)); m.s = 1.; }
+  else if (uVar == 8) { float sw = up - .75 * u.x - .06; float b = smoothstep(.13, .0, abs(sw)) * (.7 + .3 * vn(p * 9.)); m.w = mix(m.w, SEC, .75 * b); float s = 1e3; for (int i = 0; i < 9; i++) { float f = float(i); float x = -.95 + .24 * f; vec2 c = vec2(x, .75 * x + .06 + .16 * sin(f * 2.7)); s = min(s, star((u - c) * R(f), .045 + .04 * mod(f * 2., 3.) * .5, .42)); } float a = smoothstep(.006, -.004, s); ink(m, vec3(1., .93, .65), a); m.e = .8 * a; m.d -= .014 * a; }
+  else { float s = 1e3; for (int i = 0; i < 7; i++) { float f = float(i); vec2 c = vec2(-.98 + .3 * f, .3 * sin(f * 2.3 + .6)); vec2 q = abs((u - c) * R(f * .9)); float r = .1 + .03 * mod(f, 2.); s = min(s, min(length(q - r * vec2(.68, .34)), length(q - r * vec2(.34, .68))) - .37 * r); } float a = smoothstep(.006, -.004, s); dye(m, SEC, a); m.d -= .014 * a; float g = smoothstep(.02, .0, abs(up + .4) - .02); ink(m, GOLD, g); m.d -= .012 * g; } }
+M extras(vec3 p) { M m = M(1e3, ACC, vec3(0), 0., .3, 0.); if (uEmblem > .5 && p.y < 1.) { p.xz *= R(uEmblem * .9); p.y *= uEmblem < 1.5 ? 1.35 : .8; }
+  if (uVar == 0) { for (int i = ZI; i < 5; i++) { float t = float(i) * 1.257 + .5; vec3 c = vec3(sin(t) * .5, .12, cos(t) * .5); m = U(m, fx(length(p - c * vec3(1.05, .6, 1.05)) - .13 + .03 * vn(p * 14.), vec3(.1, .07, .08), 0., .3)); } }
+  if (uVar == 1 || uVar == 7) for (int i = ZI; i < 6; i++) { float t = float(i) * 1.047 + .35; vec3 d = vec3(sin(t), 0, cos(t)); m = U(m, ice(p, d * .42 + vec3(0, .02, 0), d * (.6 + .05 * mod(float(i), 2.)) + vec3(0, .3 + .16 * mod(float(i), 2.), 0), .085)); }
+  if (uVar == 2) { vec3 b = vec3(0, 1.24, 0); m = sm(min(leaf(p, b, b + vec3(.3, .16, .05), .1, vec3(0, .6, 1)), leaf(p, b, b + vec3(-.28, .2, .08), .1, vec3(0, .6, 1))), SEC, .3); for (int i = ZI; i < 2; i++) { vec3 c = vec3(-.42 + .24 * float(i), .1, .42 + .1 * float(i)); m = U(m, fx(cone(p, c * vec3(1, 0, 1), c + vec3(0, .1, 0), .04, .035), vec3(.9, .84, .7), 0., .2)); M cap = sm(max(ell(p - c - vec3(0, .12, 0), vec3(.13, .1, .13)), -(p.y - c.y - .1)), ACC, .6); ink(cap, WHITE, smoothstep(.3, .22, dots(p * 13.))); m = U(m, cap); } }
+  if (uVar == 3) for (int i = ZI; i < 4; i++) { float t = float(i) * 1.57 + .3; vec3 a = vec3(sin(t) * .4, .06, cos(t) * .4); vec2 z = bend(p, a, a + vec3(sin(t) * .3, -.02, cos(t) * .3), a + vec3(sin(t + .5) * .36, .3, cos(t + .5) * .36), .11, .015); m = SU(m, sm(z.x, SEC, .3), .06); }
+  if (uVar == 5) { for (int i = ZI; i < 6; i++) { float t = float(i) * 1.047; vec3 c = vec3(sin(t) * .5, .07, cos(t) * .5); if (mod(float(i), 2.) < .5) m = U(m, fx(length(p - c) - .075, vec3(.95, .9, .92), .05, 1.)); else m = U(m, sm(ell(p - c, vec3(.13, .11, .07)) + .012 * abs(sin(atan(p.x - c.x, p.y - c.y + .1) * 8.)), ACC, .6)); } }
+  if (uVar == 6) { float d = 1e3; for (int i = ZI; i < 10; i++) { float t = float(i) * .628; d = smin(d, length(p - vec3(sin(t) * .5, .1 + .03 * sin(t * 3.), cos(t) * .5)) - .15 - .03 * sin(t * 5.), .06); } m = fx(d, vec3(.9, .94, 1.), .1, .1); }
+  if (uVar == 9) { for (int i = ZI; i < 12; i++) { float t = float(i) * .5236; vec3 a = vec3(sin(t) * .44, .02, cos(t) * .44); m = U(m, sm(leaf(p, a, a + vec3(sin(t) * .2, .16 + .06 * mod(float(i), 2.), cos(t) * .2), .055, vec3(sin(t), .3, cos(t))), SEC, .3)); } }
+  if (uVar == 4) { for (int i = ZI; i < 8; i++) { float t = float(i) * .7854; vec3 a = vec3(sin(t) * .42, .05, cos(t) * .42); m = U(m, sm(leaf(p, a, a + vec3(sin(t) * .26, .12, cos(t) * .26), .1, vec3(sin(t) * -.4, 1, cos(t) * -.4)), mod(float(i), 2.) < .5 ? SEC : ACC, .4)); } }
+  if (uVar == 8) { for (int i = ZI; i < 7; i++) { float t = float(i) * .8976; vec3 c = vec3(sin(t) * .52, .08, cos(t) * .52); vec3 q = p - c; q.xz *= R(t); m = U(m, glow(slab(star(q.xy, .1 + .03 * mod(float(i), 2.), .45), q.z, .035, .02), ACC, .5)); } }
+  return m; }
+M thing(vec3 p) { float b = body(p); if (b > .3) { M e = extras(p); if (uShow != 2 || (uVar == 2 && p.y > .8)) { if (uVar == 2 && uShow == 4 && p.y > .8) e.d = 1e3; if (e.d < b - .06) return e; } return M(b - .05, MAIN, vec3(0), 0., .3, 0.); }
+  M m = M(b, MAIN, vec3(0), 0., .35, 0.); deco(m, p); float j = jag(p); float line = abs(p.y - j);
+  if (uShow != 1) { float cut = uShow == 2 ? (j - p.y) : (p.y - j); float inner = -(b + .045); M s = m; s.d = max(max(m.d, inner), cut * .6); float edge = smoothstep(-.025, -.045, b); dye(s, BEL, edge); m = s; }
+  else if (uCrack > .5) { float a = atan(p.x, p.z); float w = uCrack > 2.5 ? 1. : smoothstep(.0, -.05, abs(a + .5) - (uCrack > 1.5 ? 1.5 : .6)); float k = smoothstep(.016, .004, line) * w; float br = abs(p.x + .28 + .12 * sin(p.y * 26.)) ; if (uCrack > 1.5) k = max(k, smoothstep(.012, .003, br) * step(j, p.y) * step(p.y, j + .22) * step(0., p.z)); if (uCrack > 2.5) { ink(m, vec3(1., .93, .62), k); m.e = max(m.e, k); m.k += vec3(1., .8, .35) * .35 * smoothstep(.09, .0, line); } else ink(m, INK * 3., k * .85); m.d += .012 * k; }
+  if (uVar == 2) { M e = extras(p); if (uShow == 1 || (uShow == 2) == (p.y > .8)) m = U(m, e); } else if (uShow != 2) m = U(m, extras(p)); return m; }
+M some(vec3 p, int set) { return thing(p); }
+#ifdef MARK
+float mark(int id, vec3 p) { vec2 u = wrap(p); float d = 1.; u.y += .02;
+  if (id == 1) d = dots(p * 5.) * .2 - .035; else if (id == 2) d = abs(abs(fract(u.x * 5.1) - .5) * .16 + abs(u.y) - .3) - .02; else if (id == 3) d = abs(fract(u.y * 5.) - .5) / 5. - .035;
+  else { for (int i = 0; i < 12; i++) { float f = float(i); vec2 c = vec2(-1.1 + .2 * f, .36 * sin(f * 2.4)); d = min(d, id == 4 ? star(u - c, .065, .42) : heart(u - c, .07)); } }
+  return smoothstep(.006, -.004, d); }
+#endif
+#define fade(w) 1.
+void rig() {}
+${PAINT}`;

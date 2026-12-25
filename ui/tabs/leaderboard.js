@@ -12,13 +12,12 @@ import { getHeroTitle, HERO_SKILL_TREE } from '../../features/heroSkillTree.js';
 import { isLegendHero, getLegendQuest } from '../../features/legendQuestCore.mjs';
 import { renderFamiliarSprite } from '../../features/familiars.js';
 import { getEggAlertState } from '../../features/familiarProgression.mjs';
-import { wrapAvatarWithLevelUpIndicator } from '../core/avatar.js';
 import { canUseFeature } from '../../utils/subscription.js';
 import { getNormalizedPercentForScore } from '../../features/assessmentConfig.js';
 import { monthSprigSvg } from '../../features/questArt/mapTitle.mjs';
 import { IDLE_MAP_NOTE } from '../../features/questArt/mapIcons.mjs';
 import { setQuestHeaderMonth } from './questHeader.mjs';
-import { emptyStateHtml } from '../emptyStateView.mjs';
+import { challengeIcon } from '../challengeIcons.mjs';
 import { playPlaceSound } from '../../features/questWorld/placeSounds.js';
 import { getQuestRaceShowing, initializeLivingQuestMap, renderLeagueMapInto, renderSealedLeagueMapInto, rollUpLivingQuestMap } from '../../features/worldMap.js';
 import { getLiveYearGoldFromAppState } from '../../utils/yearGold.js';
@@ -37,6 +36,7 @@ import {
     annotateStandingsChanges,
     buildStandingsSnapshot,
     earlierStandings,
+    emptyStageHtml,
     preloadPortraits,
     reducedMotion,
     playReseal,
@@ -609,7 +609,7 @@ function ensureHeroBoardStyles() {
         const motion = import('./heroStandingsMotion.js')
             .then((m) => { _heroMotion = m; })
             .catch((err) => console.warn('Hero board motion failed to load:', err));
-        _heroBoardStyles = Promise.all([import('../../styles/hero_board.css'), motion])
+        _heroBoardStyles = Promise.all([import('../../styles/hero_board.css'), import('../../styles/hero_ranks.css'), motion])
             .then(() => { _heroBoardStylesReady = true; })
             .catch((err) => {
                 _heroBoardStyles = null;
@@ -809,17 +809,22 @@ export async function renderStudentLeaderboardTab({ freshVisit = false } = {}) {
 
     const league = getLeaderboardEffectiveLeague();
     if (!league) {
-        clearHeroStandingsList(list, emptyStateHtml({ icon: 'fa-shield-halved', title: 'Choose a Quest League', line: 'Pick a league above to see its heroes.', size: 'lg' }));
+        clearHeroStandingsList(list, emptyStageHtml('Choose a Quest League', 'Pick a league above to see its heroes.'));
         return;
     }
 
     const classesInLeague = state.get('allSchoolClasses').filter(c => c.questLevel === league);
     if (classesInLeague.length === 0) {
-        clearHeroStandingsList(list, emptyStateHtml({ icon: 'fa-flag', title: 'No classes here yet', line: 'Nobody plays in this Quest League. Pick another one above.', size: 'lg' }));
+        clearHeroStandingsList(list, emptyStageHtml('No classes here yet', 'Nobody plays in this Quest League. Pick another one above.'));
         return;
     }
 
     const boardKey = heroBoardKey(league);
+    const leagueClassIds = new Set(classesInLeague.map((c) => c.id));
+    if (!(state.get('allStudents') || []).some((s) => leagueClassIds.has(s.classId))) {
+        clearHeroStandingsList(list, emptyStageHtml('No heroes here yet', 'Add students to a class in this league and they appear here.'));
+        return;
+    }
 
     // --- DATA PREPARATION ---
     const allLogs = state.get('allAwardLogs');
@@ -940,19 +945,19 @@ export async function renderStudentLeaderboardTab({ freshVisit = false } = {}) {
     if (seq !== _heroRenderSeq) return;
 
     // --- RENDER HELPERS ---
-    const reasonInfo = {
-        teamwork: { icon: 'fa-users', name: 'Teamwork' },
-        creativity: { icon: 'fa-lightbulb', name: 'Creativity' },
-        respect: { icon: 'fa-hands-helping', name: 'Respect' },
-        focus: { icon: 'fa-brain', name: 'Focus' },
-        welcome_back: { icon: 'fa-hand-sparkles', name: 'Back!' },
-        story_weaver: { icon: 'fa-feather-pointed', name: 'Story' },
-        vanishing_hoard: { icon: 'fa-eye', name: 'Hoard' },
-        torn_map: { icon: 'fa-compass', name: 'Map' },
-        round_table: { icon: 'fa-shield-heart', name: 'Council' },
-        scholar_s_bonus: { icon: 'fa-graduation-cap', name: 'Scholar' },
-        teacher_boon: { icon: 'fa-wand-magic-sparkles', name: 'Teacher Boon' },
-        pathfinder_map: { icon: 'fa-map', name: 'Pathfinder' }
+    const skillNames = {
+        teamwork: 'Teamwork',
+        creativity: 'Creativity',
+        respect: 'Respect',
+        focus: 'Focus',
+        welcome_back: 'Back!',
+        story_weaver: 'Story',
+        vanishing_hoard: 'Hoard',
+        torn_map: 'Map',
+        round_table: 'Council',
+        scholar_s_bonus: 'Scholar',
+        teacher_boon: 'Teacher Boon',
+        pathfinder_map: 'Pathfinder'
     };
 
     const getAvatarHtml = (s, sizeClass = "w-12 h-12") => {
@@ -966,7 +971,8 @@ export async function renderStudentLeaderboardTab({ freshVisit = false } = {}) {
         } else {
             inner = `<div data-student-id="${s.id}" class="${sizeClass} rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-lg border-4 border-white shadow-md ${hoverEffects}" ${auraStyle}>${escapeLeaderboardHtml((s.name || '').charAt(0))}</div>`;
         }
-        return wrapAvatarWithLevelUpIndicator(inner, s.pendingSkillChoice);
+        if (!s.pendingSkillChoice) return inner;
+        return `<div class="avatar-with-level-up-wrap"><span class="hcs-levelup" title="New rank! Choose a skill in the Skill Tree">${challengeIcon('climb')}</span>${inner}</div>`;
     };
 
     const getGuildRoleBadgesHtml = (s) => {
@@ -986,7 +992,6 @@ export async function renderStudentLeaderboardTab({ freshVisit = false } = {}) {
         const titles = tree?.titles || [];
         return {
             cls: s.heroClass,
-            icon: HERO_CLASSES[s.heroClass].icon,
             aura: tree?.auraColor || '#7c3aed',
             title: level > 0 ? getHeroTitle(s.heroClass, level) : s.heroClass,
             level,
@@ -1002,19 +1007,19 @@ export async function renderStudentLeaderboardTab({ freshVisit = false } = {}) {
         if (!s.isLegend) return '';
         const title = getHeroTitle(s.heroClass, s.heroLevel || 0) || s.heroClass;
         const legendName = getLegendQuest(s.heroClass)?.legend || 'Legend';
-        return `<span class="hcs-legend-title" data-hcs-badge="legend-title" title="${escapeLeaderboardHtml(legendName)}"><i class="fas fa-crown" aria-hidden="true"></i>${escapeLeaderboardHtml(title)}</span>`;
+        return `<span class="hcs-legend-title" data-hcs-badge="legend-title" title="${escapeLeaderboardHtml(legendName)}">${challengeIcon('crown')}${escapeLeaderboardHtml(title)}</span>`;
     };
 
     const getPillsHtml = (s) => {
         const eggAlert = s.familiar ? getEggAlertState(s.familiar, s.totalStars) : null;
-        const skill = s.stats.topSkill ? (reasonInfo[s.stats.topSkill] || { icon: 'fa-star', name: 'Star' }) : null;
+        const key = s.stats.topSkill;
         return renderHeroTraitsHtml({
             prodigy: Boolean(prodigyByClass[s.classId]?.has(s.id)),
             coProdigy: Boolean(prodigyByClass[s.classId]?.has(s.id)) && prodigyByClass[s.classId].size > 1,
             risingStar: risingByClass[s.classId]?.id === s.id ? risingByClass[s.classId].monthName || true : false,
             weekStars: s.stats.weeklyStars || 0,
             streak: s.stats.streak || 0,
-            skill: skill ? { key: s.stats.topSkill, icon: skill.icon, name: skill.name } : null,
+            skill: key ? { key: skillNames[key] ? key : 'star', name: skillNames[key] || 'Star' } : null,
             egg: eggAlert
         });
     };
@@ -1031,7 +1036,6 @@ export async function renderStudentLeaderboardTab({ freshVisit = false } = {}) {
         rank,
         score: s.score,
         gold: s.gold,
-        heroIcon: heroProgressionEnabled && s.heroClass && HERO_CLASSES[s.heroClass] ? HERO_CLASSES[s.heroClass].icon : '',
         heroClass: getHeroClassInfo(s),
         avatarHtml: getAvatarHtml(s, 'w-14 h-14 sm:w-16 sm:h-16'),
         avatarLargeHtml: getAvatarHtml(s, 'w-16 h-16 sm:w-20 sm:h-20'),
@@ -1060,12 +1064,12 @@ export async function renderStudentLeaderboardTab({ freshVisit = false } = {}) {
 
     const sumStars = (students) => students.reduce((sum, s) => sum + (Number(s.score) || 0), 0);
     const starFact = (n) => ({
-        icon: 'fa-star',
+        icon: 'star',
         tone: 'gold',
         value: formatStandingsStars(n),
         label: starMetric === 'monthly' ? `star${n === 1 ? '' : 's'} in ${monthName}` : `star${n === 1 ? '' : 's'} all-time`
     });
-    const heroFact = (n) => ({ icon: 'fa-users', tone: 'violet', value: String(n), label: `hero${n === 1 ? '' : 'es'}` });
+    const heroFact = (n) => ({ icon: 'heroes', tone: 'violet', value: String(n), label: `hero${n === 1 ? '' : 'es'}` });
 
     // A class's last lesson of the month: its standings stay sealed so the
     // Ceremony at the next lesson keeps its surprise (the teacher can peek).
@@ -1091,7 +1095,7 @@ export async function renderStudentLeaderboardTab({ freshVisit = false } = {}) {
             seal: sealFor(leagueSectionId, myFinale || (ownsNoneHere && finaleClassIds.size > 0)),
             title: `${league} League`,
             logo: '',
-            facts: [heroFact(studentsInLeague.length), { icon: 'fa-flag', tone: 'sky', value: String(classesInLeague.length), label: `class${classesInLeague.length === 1 ? '' : 'es'}` }, starFact(sumStars(studentsInLeague))],
+            facts: [heroFact(studentsInLeague.length), { icon: 'classes', tone: 'sky', value: String(classesInLeague.length), label: `class${classesInLeague.length === 1 ? '' : 'es'}` }, starFact(sumStars(studentsInLeague))],
             mine: false,
             entries
         });

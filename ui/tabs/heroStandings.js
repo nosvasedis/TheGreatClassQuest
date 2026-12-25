@@ -6,7 +6,10 @@
 // Everything here is pure markup + DOM motion: no app state, so the guidebook
 // capture stage renders the same markup the app does.
 
-import { powerIconHtml } from '../powerIcons.mjs';
+import { isPower, powerIconHtml } from '../powerIcons.mjs';
+import { challengeIcon } from '../challengeIcons.mjs';
+import { heroRankBadgeHtml, rankWords } from '../heroRankBadge.mjs';
+import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
 
 const SNAPSHOT_KEY = 'gcq.heroStandings.v1';
 const SNAPSHOT_LIMIT = 16;
@@ -186,10 +189,10 @@ export function earlierStandings(sections) {
 
 function moveChipHtml(e) {
     if (e.climb > 0) {
-        return `<span class="hcs-move hcs-move--up" data-hcs-badge="move-up" title="Up ${e.climb} place${e.climb === 1 ? '' : 's'} since your last look"><i class="fas fa-caret-up" aria-hidden="true"></i>${e.climb}</span>`;
+        return `<span class="hcs-move hcs-move--up" data-hcs-badge="move-up" title="Up ${e.climb} place${e.climb === 1 ? '' : 's'} since your last look">${challengeIcon('climb')}${e.climb}</span>`;
     }
     if (e.climb < 0) {
-        return `<span class="hcs-move hcs-move--down" data-hcs-badge="move-down" title="Down ${-e.climb} place${e.climb === -1 ? '' : 's'} since your last look"><i class="fas fa-caret-down" aria-hidden="true"></i>${-e.climb}</span>`;
+        return `<span class="hcs-move hcs-move--down" data-hcs-badge="move-down" title="Down ${-e.climb} place${e.climb === -1 ? '' : 's'} since your last look">${challengeIcon('fall')}${-e.climb}</span>`;
     }
     return '';
 }
@@ -204,28 +207,31 @@ function countHtml(e) {
 }
 
 /**
- * The hero class emblem left of a name: a round badge in the class's aura
- * colour, with a card on hover or focus naming the rank, level and perk.
- * heroClass: { cls, icon, aura, title, level, maxLevel, perk, next }
+ * The badge of the hero's class at its rank (ui/heroRankBadge.mjs), with a card on hover or focus that says
+ * it in words: rank title, class, which rank it is, the perk and what comes next.
+ * heroClass: { cls, title, level, maxLevel, perk, next, legend }
  */
 export function heroEmblemHtml(hc) {
-    if (!hc?.icon) return '';
+    const badge = hc ? heroRankBadgeHtml(hc) : '';
+    if (!badge) return '';
     const level = Number(hc.level) || 0;
-    const levelLine = level > 0
-        ? `${escapeStandingsHtml(hc.cls)} · Level ${level}${hc.maxLevel >= level ? ` of ${hc.maxLevel}` : ''}`
-        : `${escapeStandingsHtml(hc.cls)} · Not ranked up yet`;
+    const rankLine = level > 0
+        ? `${escapeStandingsHtml(hc.cls)} · Rank ${level}${hc.maxLevel >= level ? ` of ${hc.maxLevel}` : ''}`
+        : `${escapeStandingsHtml(hc.cls)} · No rank yet`;
     const next = hc.legend
-        ? `<span class="hcs-emblem__next hcs-emblem__legend"><i class="fas fa-crown" aria-hidden="true"></i> <b>${escapeStandingsHtml(hc.legend)}</b></span>`
-        : hc.next ? `<span class="hcs-emblem__next">Next rank: <b>${escapeStandingsHtml(hc.next)}</b></span>` : '';
-    const perk = hc.perk ? `<span class="hcs-emblem__perk"><i class="fas fa-coins" aria-hidden="true"></i>${escapeStandingsHtml(hc.perk)}</span>` : '';
-    const label = `${hc.title || hc.cls}, ${hc.cls}${level > 0 ? ` level ${level}` : ''}`;
-    return `<span class="hcs-emblem${hc.legend ? ' is-legend' : ''}" style="--aura:${escapeStandingsHtml(hc.aura || '#7c3aed')}" tabindex="0" role="img" aria-label="${escapeStandingsHtml(label)}">
-            <span class="hcs-emblem__icon" aria-hidden="true">${hc.icon}</span>
-            ${level > 0 ? `<span class="hcs-emblem__lvl" aria-hidden="true">${level}</span>` : ''}
+        ? `<span class="hcs-emblem__next hcs-emblem__legend">${challengeIcon('crown')}<b>${escapeStandingsHtml(hc.legend)}</b></span>`
+        : hc.next ? `<span class="hcs-emblem__next">Next rank: <b>${escapeStandingsHtml(hc.next)}</b></span>`
+            : level > 0 ? '<span class="hcs-emblem__next">The highest rank</span>' : '';
+    const perk = hc.perk ? `<span class="hcs-emblem__perk">${GOLD_COIN_HTML}${escapeStandingsHtml(hc.perk)}</span>` : '';
+    return `<span class="hcs-emblem" style="--aura:${escapeStandingsHtml(hc.aura || '#7c3aed')}" tabindex="0" role="img" aria-label="${escapeStandingsHtml(rankWords(hc))}">
+            ${badge}
             <span class="hcs-emblem__tip" aria-hidden="true">
-                <span class="hcs-emblem__head"><span class="hcs-emblem__tip-icon">${hc.icon}</span><b>${escapeStandingsHtml(hc.title || hc.cls)}</b></span>
-                <span class="hcs-emblem__lvlline">${levelLine}</span>
-                ${perk}${next}
+                ${badge}
+                <span class="hcs-emblem__words">
+                    <b class="hcs-emblem__title">${escapeStandingsHtml(hc.title || hc.cls)}</b>
+                    <span class="hcs-emblem__lvlline">${rankLine}</span>
+                    ${perk}${next}
+                </span>
             </span>
         </span>`;
 }
@@ -236,20 +242,18 @@ function nameHtml(e) {
 
 /**
  * The hero's portrait with everything that belongs to the hero pinned to its
- * rim: the hero class emblem (top left, with its level), the guild crest
- * (bottom left) and the familiar (bottom right). Rows and the podium share it,
- * so a hero looks the same wherever they stand.
+ * rim: the hero class badge (top left; its setting shows the rank), the guild
+ * crest (bottom left) and the familiar on its cushion (bottom right). Rows and
+ * the podium share it, so a hero looks the same wherever they stand.
  */
 function portraitHtml(e, { large = false } = {}) {
-    const emblem = e.heroClass
-        ? heroEmblemHtml(e.heroClass)
-        : (e.heroIcon ? `<span class="hcs-emblem hcs-emblem--plain" aria-hidden="true"><span class="hcs-emblem__icon">${e.heroIcon}</span></span>` : '');
+    const emblem = heroEmblemHtml(e.heroClass);
     // One guild tooltip: the crest's. The badge inside keeps its picture but
     // drops its own title, so hovering never shows two different cards.
     const crest = e.guildBadgeHtml
         ? `<span class="hcs-crest" title="${escapeStandingsHtml(e.guildName ? `Guild: ${e.guildName}` : 'Guild')}">${String(e.guildBadgeHtml).replace(/\stitle="[^"]*"/g, '')}</span>`
         : '';
-    // The familiar's nest is its own button: a tap opens the Den, a hover shows
+    // The familiar is its own button: a tap opens the Den, a hover shows
     // the familiar's card (features/familiars.js).
     const familiar = e.familiarHtml ? `<span class="hcs-pet">${e.familiarHtml}</span>` : '';
     const ring = large
@@ -266,7 +270,7 @@ function heroLineHtml(e, { gold = true, title = true } = {}) {
     const bits = [];
     const hc = title ? e.heroClass : null;
     if (hc?.legend) {
-        bits.push(`<span class="hcs-line__title hcs-line__title--legend" data-hcs-badge="legend" title="${escapeStandingsHtml(hc.legend)}"><i class="fas fa-crown" aria-hidden="true"></i>${escapeStandingsHtml(hc.title || hc.cls)}</span>`);
+        bits.push(`<span class="hcs-line__title hcs-line__title--legend" data-hcs-badge="legend" title="${escapeStandingsHtml(hc.legend)}">${challengeIcon('crown')}${escapeStandingsHtml(hc.title || hc.cls)}</span>`);
     } else if (hc && (hc.title || hc.cls)) {
         const tip = hc.title && hc.title !== hc.cls ? `${hc.title}, a ${hc.cls}` : hc.cls;
         bits.push(`<span class="hcs-line__title" style="--aura:${escapeStandingsHtml(hc.aura || '#7c3aed')}" title="${escapeStandingsHtml(tip)}">${escapeStandingsHtml(hc.title || hc.cls)}</span>`);
@@ -275,7 +279,7 @@ function heroLineHtml(e, { gold = true, title = true } = {}) {
         bits.push(`<span class="hcs-line__class" title="Class: ${escapeStandingsHtml(e.className)}"><span class="hcs-line__class-logo" aria-hidden="true">${e.classLogo ? classLogoHtml(e.classLogo) : ''}</span><span class="hcs-line__class-name">${escapeStandingsHtml(e.className)}</span></span>`);
     }
     if (gold && e.gold !== undefined && e.gold !== null && e.gold !== '') {
-        bits.push(`<span class="hcs-line__gold" title="${escapeStandingsHtml(e.gold)} Gold"><i class="fas fa-coins" aria-hidden="true"></i>${escapeStandingsHtml(e.gold)}</span>`);
+        bits.push(`<span class="hcs-line__gold" title="${escapeStandingsHtml(e.gold)} Gold">${GOLD_COIN_HTML}${escapeStandingsHtml(e.gold)}</span>`);
     }
     return bits.length ? `<div class="hcs-line">${bits.join('')}</div>` : '';
 }
@@ -356,7 +360,7 @@ function longestWord(name) {
 
 function podiumFigureHtml(e, group, entries, k, packed) {
     const crown = e.rank === 1
-        ? '<span class="hcs-figure__crown" data-hcs-badge="crown" aria-hidden="true"><i class="fas fa-crown"></i></span>'
+        ? '<span class="hcs-figure__crown" data-hcs-badge="crown" aria-hidden="true"></span>'
         : '';
     const chips = `${moveChipHtml(e)}${podiumNoteHtml(e, group, entries)}`;
     const accent = e.accent ? `;--hcs-accent:${escapeStandingsHtml(e.accent)}` : '';
@@ -368,7 +372,7 @@ function podiumFigureHtml(e, group, entries, k, packed) {
             <div class="hcs-figure__tally">
                 ${heroLineHtml(e, { gold: false, title: !packed })}
                 <div class="hcs-figure__stars">
-                    <i class="fas fa-star hcs-figure__star" aria-hidden="true"></i>
+                    ${challengeIcon('star', 'hcs-figure__star')}
                     ${countHtml(e)}
                     ${gainChipHtml(e)}
                 </div>
@@ -395,7 +399,7 @@ function crownBannerHtml(gold, metric) {
         : '<span class="hcs-podium__banner-sub">Level on every star</span>';
     return `
         <div class="hcs-podium__banner" data-hcs-badge="shared-crown" role="note">
-            <i class="fas fa-crown" aria-hidden="true"></i>
+            ${challengeIcon('crown')}
             <span class="hcs-podium__banner-main">${n === 2 ? 'Two heroes share' : `${n} heroes share`} the crown</span>
             ${sub}
         </div>`;
@@ -423,13 +427,9 @@ function podiumHtml(spots, metric) {
             <div class="hcs-spot hcs-spot--${metal}${n > 1 ? ' hcs-spot--shared' : ''}" data-hcs-key="spot-${metal}" style="--n:${n}">
                 <div class="hcs-spot__heroes">${figures}</div>
                 <div class="hcs-pedestal" aria-hidden="true">
-                    <span class="hcs-pedestal__cap"><span class="hcs-pedestal__gem"></span></span>
-                    <span class="hcs-pedestal__seal">
-                        <span class="hcs-pedestal__wreath"></span>
-                        <span class="hcs-pedestal__num font-title">${group.rank}</span>
-                        ${pedestalTagHtml(group)}
-                    </span>
-                    <span class="hcs-pedestal__base"></span>
+                    <span class="hcs-pedestal__drape"></span>
+                    <span class="hcs-pedestal__medal"></span>
+                    ${pedestalTagHtml(group)}
                 </div>
             </div>`;
     }).join('');
@@ -438,7 +438,6 @@ function podiumHtml(spots, metric) {
         <div class="hcs-podium hcs-podium--${layout}" data-spots="${spots.length}" style="--total:${spots.length}">
             <div class="hcs-podium__backdrop" aria-hidden="true">
                 <div class="hcs-podium__arena"></div>
-                <div class="hcs-podium__aurora"></div>
                 <div class="hcs-podium__rays"></div>
                 <div class="hcs-podium__curtain hcs-podium__curtain--l"></div>
                 <div class="hcs-podium__curtain hcs-podium__curtain--r"></div>
@@ -462,28 +461,28 @@ const SKILL_TONES = {
     pathfinder_map: 'indigo'
 };
 
-function traitHtml(tone, icon, text, title, kind = tone, power = '') {
-    return `<span class="hcs-trait hcs-trait--${tone}" data-hcs-badge="${kind}" title="${escapeStandingsHtml(title)}">${powerIconHtml(power, icon)}<span>${escapeStandingsHtml(text)}</span></span>`;
+function traitHtml(tone, icon, text, title, kind = tone) {
+    return `<span class="hcs-trait hcs-trait--${tone}" data-hcs-badge="${kind}" title="${escapeStandingsHtml(title)}">${isPower(icon) ? powerIconHtml(icon) : challengeIcon(icon)}<span>${escapeStandingsHtml(text)}</span></span>`;
 }
 
 /**
  * The little trait chips a hero carries (rows and podium): reigning Prodigy, Rising Star,
  * stars this week, perfect-lesson streak, top skill this month, egg news.
- * skill: { key, icon, name } · egg: { kind: 'ready' | 'soon', remaining }
+ * skill: { key, name } (its picture follows the key) · egg: { kind: 'ready' | 'soon', remaining }
  */
 export function renderHeroTraitsHtml({ prodigy = false, coProdigy = false, risingStar = false, weekStars = 0, streak = 0, skill = null, egg = null } = {}) {
     const out = [];
     if (prodigy) {
         out.push(coProdigy
-            ? traitHtml('crown', 'fa-crown', 'Co-Prodigy', 'Reigning Co-Prodigy: shared Prodigy of the Month', 'prodigy')
-            : traitHtml('crown', 'fa-crown', 'Prodigy', 'Reigning Prodigy of the Month', 'prodigy'));
+            ? traitHtml('crown', 'crown', 'Co-Prodigy', 'Reigning Co-Prodigy: shared Prodigy of the Month', 'prodigy')
+            : traitHtml('crown', 'crown', 'Prodigy', 'Reigning Prodigy of the Month', 'prodigy'));
     }
-    if (risingStar) out.push(traitHtml('rising', 'fa-meteor', 'Rising Star', typeof risingStar === 'string' ? `${risingStar}'s Rising Star: the biggest climb of the month` : 'Rising Star: the biggest climb of the month', 'rising-star'));
-    if (weekStars > 0) out.push(traitHtml('fire', 'fa-fire', `+${weekStars} this week`, `${weekStars} star${weekStars === 1 ? '' : 's'} this week`));
-    if (streak > 1) out.push(traitHtml('bolt', 'fa-bolt', `${streak} perfect`, `${streak} perfect 3-star lessons in a row`));
-    if (skill?.name) out.push(traitHtml(SKILL_TONES[skill.key] || 'sky', skill.icon || 'fa-star', skill.name, 'Top skill this month', 'skill', skill.key));
-    if (egg?.kind === 'ready') out.push(traitHtml('egg', 'fa-egg', 'Ready to hatch', 'This egg is ready to hatch now'));
-    else if (egg?.kind === 'soon') out.push(traitHtml('egg', 'fa-egg', `${egg.remaining} to hatch`, `${egg.remaining} more star${egg.remaining === 1 ? '' : 's'} until the egg hatches`));
+    if (risingStar) out.push(traitHtml('rising', 'rising', 'Rising Star', typeof risingStar === 'string' ? `${risingStar}'s Rising Star: the biggest climb of the month` : 'Rising Star: the biggest climb of the month', 'rising-star'));
+    if (weekStars > 0) out.push(traitHtml('fire', 'flame', `+${weekStars} this week`, `${weekStars} star${weekStars === 1 ? '' : 's'} this week`));
+    if (streak > 1) out.push(traitHtml('bolt', 'spark', `${streak} perfect`, `${streak} perfect 3-star lessons in a row`));
+    if (skill?.name) out.push(traitHtml(SKILL_TONES[skill.key] || 'sky', skill.key || 'star', skill.name, 'Top skill this month', 'skill'));
+    if (egg?.kind === 'ready') out.push(traitHtml('egg', 'egg', 'Ready to hatch', 'This egg is ready to hatch now'));
+    else if (egg?.kind === 'soon') out.push(traitHtml('egg', 'egg', `${egg.remaining} to hatch`, `${egg.remaining} more star${egg.remaining === 1 ? '' : 's'} until the egg hatches`));
     return out.join('');
 }
 
@@ -491,8 +490,8 @@ export function renderHeroTraitsHtml({ prodigy = false, coProdigy = false, risin
 export function renderHeroRoleBadgesHtml({ champion = false, topHero = false, color = '' } = {}) {
     const style = color ? ` style="--badge:${escapeStandingsHtml(color)}"` : '';
     let html = '';
-    if (champion) html += `<span class="hcs-badge hcs-badge--champion" data-hcs-badge="champion"${style} title="Guild Champion this month"><i class="fas fa-shield-alt" aria-hidden="true"></i>Champion</span>`;
-    if (topHero) html += '<span class="hcs-badge hcs-badge--top" data-hcs-badge="top-hero" title="Top Hero for this guild"><i class="fas fa-medal" aria-hidden="true"></i>Top Hero</span>';
+    if (champion) html += `<span class="hcs-badge hcs-badge--champion" data-hcs-badge="champion"${style} title="Guild Champion this month">${challengeIcon('champion')}Champion</span>`;
+    if (topHero) html += `<span class="hcs-badge hcs-badge--top" data-hcs-badge="top-hero" title="Top Hero for this guild">${challengeIcon('top')}Top Hero</span>`;
     return html;
 }
 
@@ -515,7 +514,7 @@ function roadHtml(e, { leaderScore, podiumFloor }) {
                 <span class="hcs-road__me"></span>
                 ${flag}
             </span>
-            <i class="fas fa-crown hcs-road__goal" aria-hidden="true"></i>
+            ${challengeIcon('crown', 'hcs-road__goal')}
         </div>`;
 }
 
@@ -524,13 +523,13 @@ function rowHtml(e, above, { firstBelowPodium = false, leaderScore = 0, podiumFl
     if (above) {
         const gap = above.score - e.score;
         if (gap > 0 && firstBelowPodium) {
-            gapHtml = `<span class="hcs-row__gap hcs-row__gap--podium" title="Stars to draw level with ${escapeStandingsHtml(above.name)} on the podium"><i class="fas fa-flag" aria-hidden="true"></i>${formatStandingsStars(gap)} from the podium</span>`;
+            gapHtml = `<span class="hcs-row__gap hcs-row__gap--podium" title="Stars to draw level with ${escapeStandingsHtml(above.name)} on the podium">${challengeIcon('pennant')}${formatStandingsStars(gap)} from the podium</span>`;
         } else if (gap > 0) {
-            gapHtml = `<span class="hcs-row__gap" title="Stars to draw level with ${escapeStandingsHtml(above.name)}"><i class="fas fa-arrow-up" aria-hidden="true"></i>${formatStandingsStars(gap)} to catch ${escapeStandingsHtml(above.name)}</span>`;
+            gapHtml = `<span class="hcs-row__gap" title="Stars to draw level with ${escapeStandingsHtml(above.name)}">${challengeIcon('chase')}${formatStandingsStars(gap)} to catch ${escapeStandingsHtml(above.name)}</span>`;
         } else if (above.rank === e.rank) {
-            gapHtml = `<span class="hcs-row__gap hcs-row__gap--tie" title="Same stars and the same tie-breakers"><i class="fas fa-equals" aria-hidden="true"></i>Tied for ${ordinal(e.rank)}</span>`;
+            gapHtml = `<span class="hcs-row__gap hcs-row__gap--tie" title="Same stars and the same tie-breakers">${challengeIcon('rings')}Tied for ${ordinal(e.rank)}</span>`;
         } else {
-            gapHtml = `<span class="hcs-row__gap hcs-row__gap--tie" title="${escapeStandingsHtml(above.name)} has more 3-star or 2-star awards, more kinds of awards, or a better test average"><i class="fas fa-balance-scale" aria-hidden="true"></i>Behind on tie-break</span>`;
+            gapHtml = `<span class="hcs-row__gap hcs-row__gap--tie" title="${escapeStandingsHtml(above.name)} has more 3-star or 2-star awards, more kinds of awards, or a better test average">${challengeIcon('scales')}Behind on tie-break</span>`;
         }
     }
     const accent = e.accent ? `--hcs-accent:${escapeStandingsHtml(e.accent)};` : '';
@@ -551,7 +550,7 @@ function rowHtml(e, above, { firstBelowPodium = false, leaderScore = 0, podiumFl
             </div>
             <div class="hcs-row__score">
                 <div class="hcs-row__stars">
-                    <i class="fas fa-star" aria-hidden="true"></i>
+                    ${challengeIcon('star')}
                     ${countHtml(e)}
                     ${gainChipHtml(e)}
                 </div>
@@ -572,7 +571,7 @@ function sectionStatHtml(fact) {
         : '';
     const title = fact.title ? ` title="${escapeStandingsHtml(fact.title)}"` : '';
     return `<span class="hcs-stat hcs-stat--${escapeStandingsHtml(fact.tone || 'violet')}"${title}>
-            <span class="hcs-stat__value"><i class="fas ${escapeStandingsHtml(fact.icon || 'fa-star')}" aria-hidden="true"></i>${fact.value}</span>
+            <span class="hcs-stat__value">${challengeIcon(fact.icon || 'star')}${fact.value}</span>
             <span class="hcs-stat__label">${escapeStandingsHtml(fact.label || '')}</span>
             ${share}
         </span>`;
@@ -585,7 +584,7 @@ function sectionStatHtml(fact) {
 function sectionLeaderHtml(spots, entries, metric, monthName) {
     const golds = spots.filter((e) => e.rank === 1);
     if (!golds.length) {
-        return `<div class="hcs-section__leader hcs-section__leader--open"><span class="hcs-section__leader-icon" aria-hidden="true"><i class="fas fa-crown"></i></span><span class="hcs-section__leader-copy"><span class="hcs-section__leader-kicker">The crown</span><span class="hcs-section__leader-name">Still up for grabs</span></span></div>`;
+        return `<div class="hcs-section__leader hcs-section__leader--open"><span class="hcs-section__leader-icon" aria-hidden="true"></span><span class="hcs-section__leader-copy"><span class="hcs-section__leader-kicker">The crown</span><span class="hcs-section__leader-name">Still up for grabs</span></span></div>`;
     }
     const names = golds.map((e) => escapeStandingsHtml(String(e.name).split(' ')[0]));
     const who = names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} &amp; ${names[1]}` : `${names.length} heroes`;
@@ -597,18 +596,22 @@ function sectionLeaderHtml(spots, entries, metric, monthName) {
     else if (next) sub = `${formatStandingsStars(golds[0].score)} ${starWord(golds[0].score)} · wins the tie-break`;
     else sub = `${formatStandingsStars(golds[0].score)} ${starWord(golds[0].score)}`;
     const kicker = metric === 'monthly' ? `Leading ${escapeStandingsHtml(monthName)}` : 'Leading all-time';
-    return `<div class="hcs-section__leader"><span class="hcs-section__leader-icon" aria-hidden="true"><i class="fas fa-crown"></i></span><span class="hcs-section__leader-copy"><span class="hcs-section__leader-kicker">${kicker}</span><span class="hcs-section__leader-name">${who}</span><span class="hcs-section__leader-sub">${sub}</span></span></div>`;
+    return `<div class="hcs-section__leader"><span class="hcs-section__leader-icon" aria-hidden="true"></span><span class="hcs-section__leader-copy"><span class="hcs-section__leader-kicker">${kicker}</span><span class="hcs-section__leader-name">${who}</span><span class="hcs-section__leader-sub">${sub}</span></span></div>`;
+}
+
+/** The bare stage: three steps wait under the crown. Whatever is missing, the board never leaves a blank page. */
+export function emptyStageHtml(title, line = '') {
+    const step = (n) => `<b class="hcs-open-race__step hcs-open-race__step--${n}"></b>`;
+    return `
+        <div class="hcs-open-race" role="status">
+            <span class="hcs-open-race__stage" aria-hidden="true"><span class="hcs-open-race__crown"></span>${step(2)}${step(1)}${step(3)}</span>
+            <p class="font-title">${escapeStandingsHtml(title)}</p>
+            ${line ? `<p class="hcs-open-race__line">${escapeStandingsHtml(line)}</p>` : ''}
+        </div>`;
 }
 
 function openRaceHtml(monthName, metric) {
-    const line = metric === 'monthly'
-        ? `No stars yet in ${escapeStandingsHtml(monthName)}. The first hero to shine takes the crown!`
-        : 'No stars yet. The first hero to shine takes the crown!';
-    return `
-        <div class="hcs-open-race">
-            <span class="hcs-open-race__stage" aria-hidden="true"><i class="hcs-open-race__crown fas fa-crown"></i><b></b><b></b><b></b></span>
-            <p>${line}</p>
-        </div>`;
+    return emptyStageHtml(metric === 'monthly' ? `No stars yet in ${monthName}` : 'No stars yet', 'The first hero to shine takes the crown!');
 }
 
 /**
@@ -629,33 +632,30 @@ function sealHtml(monthName) {
             <span class="hcs-seal__curtain hcs-seal__curtain--r" aria-hidden="true"></span>
             <span class="hcs-seal__valance" aria-hidden="true"></span>
             <div class="hcs-seal__card" role="status">
-                <span class="hcs-seal__wax" aria-hidden="true">
-                    <span class="hcs-seal__wax-drip"></span>
-                    <i class="fas fa-crown"></i>
-                </span>
+                <span class="hcs-seal__wax" aria-hidden="true"></span>
                 <span class="hcs-seal__kicker">Final lesson of ${month}</span>
                 <h4 class="hcs-seal__title font-title">The standings are sealed</h4>
                 <p class="hcs-seal__text">Who will wear the crown of ${month}? Every star is counted&hellip; all will be revealed at the <b>Ceremony</b> next lesson!</p>
                 <span class="hcs-seal__hint" aria-hidden="true">
-                    <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
+                    ${challengeIcon('star').repeat(3)}
                 </span>
             </div>
             <button type="button" class="hcs-seal__peek" data-hcs-unseal title="Teacher peek: reveal the standings" aria-label="Reveal the sealed standings">
-                <i class="fas fa-eye" aria-hidden="true"></i>
+                ${challengeIcon('eye')}
             </button>
         </div>`;
 }
 
 function resealButtonHtml() {
     return `<button type="button" class="hcs-reseal" data-hcs-reseal title="Seal the standings again until the Ceremony" aria-label="Seal the standings again">
-        <i class="fas fa-eye-slash" aria-hidden="true"></i><span>Seal again</span>
+        ${challengeIcon('eyeShut')}<span>Seal again</span>
     </button>`;
 }
 
 /**
  * section: { id, title, logo, facts: [html], mine, live, entries, seal }
  * seal: null, or 'sealed' (curtain drawn) / 'open' (finale day, peeked at)
- * entry: { id, name, rank, score, gold, heroIcon, heroClass, accent, avatarHtml, avatarLargeHtml,
+ * entry: { id, name, rank, score, gold, heroClass, accent, avatarHtml, avatarLargeHtml,
  *          familiarHtml, guildBadgeHtml, titleBadgeHtml, roleBadgesHtml, pillsHtml,
  *          className, classLogo, showClass, slot, fromSlot, fromScore, gain, climb }
  */
@@ -679,16 +679,16 @@ export function renderStandingsSectionHtml(section, { monthName = '', metric = '
         .join('');
     const mine = section.live
         ? '<span class="hcs-section__mine hcs-section__mine--live"><span class="hcs-section__live-dot" aria-hidden="true"></span>In session now</span>'
-        : (section.mine ? '<span class="hcs-section__mine"><i class="fas fa-chalkboard-teacher" aria-hidden="true"></i>Your class</span>' : '');
+        : (section.mine ? `<span class="hcs-section__mine">${challengeIcon('home')}Your class</span>` : '');
     const facts = (section.facts || []).map(sectionStatHtml).join('');
     const logo = section.logo
         ? `<span class="hcs-section__crest" aria-hidden="true"><span class="hcs-section__wreath"></span><span class="hcs-section__logo">${classLogoHtml(section.logo)}</span></span>`
-        : '<span class="hcs-section__crest hcs-section__crest--league" aria-hidden="true"><span class="hcs-section__wreath"></span><i class="fas fa-globe"></i></span>';
+        : `<span class="hcs-section__crest hcs-section__crest--league" aria-hidden="true"><span class="hcs-section__wreath"></span>${challengeIcon('league')}</span>`;
     const sealed = section.seal === 'sealed';
     const shiningCount = entries.filter((e) => e.score > 0).length;
     const shining = metric === 'monthly' && entries.length
         ? sectionStatHtml({
-            icon: 'fa-sun',
+            icon: 'lit',
             tone: 'sun',
             value: `${shiningCount}<small>/${entries.length}</small>`,
             label: 'shining',
@@ -698,7 +698,7 @@ export function renderStandingsSectionHtml(section, { monthName = '', metric = '
         : '';
     const leader = section.seal ? '' : sectionLeaderHtml(spots, entries, metric, monthName);
     const sealNote = section.seal
-        ? `<div class="hcs-section__leader hcs-section__leader--sealed"><span class="hcs-section__leader-icon" aria-hidden="true"><i class="fas fa-lock"></i></span><span class="hcs-section__leader-copy"><span class="hcs-section__leader-kicker">The crown</span><span class="hcs-section__leader-name">Sealed until the Ceremony</span></span></div>`
+        ? `<div class="hcs-section__leader hcs-section__leader--sealed"><span class="hcs-section__leader-icon hcs-section__leader-icon--seal" aria-hidden="true"></span><span class="hcs-section__leader-copy"><span class="hcs-section__leader-kicker">The crown</span><span class="hcs-section__leader-name">Sealed until the Ceremony</span></span></div>`
         : '';
     const sealClass = sealed ? ' hcs-section--sealed' : (section.seal === 'open' ? ' hcs-section--peeked' : '');
     const board = `${podium}${rows ? `<ol class="hcs-ranks">${rows}</ol>` : ''}`;
@@ -754,7 +754,7 @@ export function renderStandingsHeraldHtml(sections, { byClass = true } = {}) {
     }
     return `
         <div class="hcs-herald" role="status">
-            <span class="hcs-herald__horn" aria-hidden="true"><i class="fas fa-bullhorn"></i></span>
+            <span class="hcs-herald__horn" aria-hidden="true">${challengeIcon('horn')}</span>
             <p class="hcs-herald__text"><span class="hcs-herald__lead">Since your last look</span> ${bits.join(' · ')}</p>
         </div>`;
 }

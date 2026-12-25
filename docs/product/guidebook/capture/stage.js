@@ -2,7 +2,9 @@ import '../../../../styles/ceremony_arena.css';
 import '../../../../styles/ceremony_garden.css';
 // Feature sheets that load with their modules in the app (no longer in style.css).
 import '../../../../styles/fortunes_wheel.css';
+import '../../../../styles/plan_screen.css';
 import '../../../../styles/hero_board.css';
+import '../../../../styles/hero_ranks.css';
 import '../../../../styles/league_archive.css';
 import '../../../../styles/trial_history.css';
 import '../../../../styles/move_student.css';
@@ -15,6 +17,9 @@ import '../../../../styles/sorting_ceremony.css';
 import '../../../../styles/secretary_office.css';
 import '../../../../styles/bounty_poster.css';
 import '../../../../styles/family_portal.css';
+import '../../../../styles/family_portal_pages.css';
+import '../../../../styles/family_portal_progress.css';
+import '../../../../styles/family_portal_windows.css';
 import '../../../../styles/adventurers_guide.css';
 import '../../../../styles/student_roster.css';
 import '../../../../styles/legendary_relics.css';
@@ -225,23 +230,17 @@ document.body.insertAdjacentHTML('beforeend', extrasShellHtml());
 document.body.insertAdjacentHTML('beforeend', deeperShellHtml());
 document.body.insertAdjacentHTML('beforeend', redesignShellHtml());
 document.getElementById('about-tab')?.classList.add('hidden');
-{
-  const modal = document.getElementById('hero-celebration-modal');
-  const name = document.getElementById('hero-celebration-name');
-  const reason = document.getElementById('hero-celebration-reason');
-  const avatar = document.getElementById('hero-celebration-avatar');
-  modal?.classList.remove('hidden');
-  modal?.classList.add('capture-hcd');
-  if (name) name.textContent = 'Alex';
-  if (reason) reason.textContent = 'For outstanding Teamwork today';
-  if (avatar) avatar.textContent = 'A';
-  // The reveal plays in phases (drawing lots, hush, reveal); the guidebook shows the crowned moment.
-  if (modal) modal.dataset.phase = 'reveal';
-  const kicker = document.getElementById('hero-celebration-kicker');
-  if (kicker) kicker.textContent = 'Hear ye, hear ye!';
+/** The real show, brought straight to its last picture: the sun is up, the hero has a name and a story. */
+async function showHeroOfTheDay() {
+  const { openHeroOfDayShow } = await import('../../../../ui/modals/heroOfDayReveal.js');
+  const heroes = ['Alex', 'Sofia', 'Nikos', 'Eleni', 'Yannis', 'Maria', 'Petros', 'Zoe'].map((name) => ({ id: name, name, avatar: null }));
+  const show = openHeroOfDayShow({ classId: 'guidebook', heroes, muted: true, calm: true, act: 'flight' });
+  show.crown({ heroId: 'Alex', awards: [{ reason: 'teamwork', stars: 2 }] });
 }
+
 document.documentElement.dataset.captureMode = 'day';
 window.__gcqCapture = {
+  showHeroOfTheDay,
   fillHeader,
   showCeremony,
   hideCeremony,

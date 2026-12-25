@@ -1,5 +1,5 @@
-/* Quest cursor artwork and frames are injected by ui/questCursor.js as native cursor rules
-   (#gcq-quest-cursor-frames). This file only styles the decorative click twinkle. */
+/* The Quest cursor's pictures are put in the page by ui/questCursor.js as real cursor rules
+   (#gcq-quest-cursor-frames, -more). This file only styles the light a press leaves behind. */
 :where(.gcq-quest-cursor [data-gcq-native-cursor]) { cursor: auto; }
 
 .gcq-cursor-effects {
@@ -10,40 +10,47 @@
     overflow: hidden;
     contain: strict;
 }
-.gcq-cursor-twinkle { position: absolute; width: 0; height: 0; }
-.gcq-cursor-twinkle b {
+/* A press: light in water. One soft ring opens and four motes of gold drift off; the hourglass's
+   burst (.is-sand) sends them up and lets them fall. Transform and opacity only, three at most. */
+.gcq-cursor-spark { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.gcq-cursor-spark b {
     position: absolute;
-    left: -9px;
-    top: -9px;
-    width: 18px;
-    height: 18px;
+    left: -20px;
+    top: -20px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
-    border: 2px solid #fbbf24;
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, .85);
-    animation: gcq-cursor-ring 460ms cubic-bezier(.22, 1, .36, 1) both;
+    background: radial-gradient(closest-side, rgba(255, 244, 200, .5) 0%, rgba(255, 214, 102, .1) 52%, rgba(255, 201, 71, .85) 78%, rgba(124, 92, 246, .45) 88%, rgba(124, 92, 246, 0) 100%);
+    animation: gcq-cursor-ripple 480ms cubic-bezier(.16, .84, .36, 1) both;
 }
-.gcq-cursor-twinkle i {
+.gcq-cursor-spark i {
     position: absolute;
-    left: -4px;
-    top: -4px;
-    width: 8px;
-    height: 8px;
-    background: #fbbf24;
-    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-    animation: gcq-cursor-spark 520ms cubic-bezier(.22, 1, .36, 1) both;
+    left: -5px;
+    top: -5px;
+    width: 10px;
+    height: 10px;
+    background: linear-gradient(135deg, #fff6cf 20%, #ffc937 55%, #d98a0b);
+    clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+    animation: gcq-cursor-mote 560ms cubic-bezier(.16, .84, .36, 1) both;
 }
-.gcq-cursor-twinkle i:nth-child(2) { --spark-x: -13px; --spark-y: -15px; }
-.gcq-cursor-twinkle i:nth-child(3) { --spark-x: 17px; --spark-y: -10px; background: #7dd3fc; }
-.gcq-cursor-twinkle i:nth-child(4) { --spark-x: 10px; --spark-y: 17px; background: #fde68a; }
-.gcq-cursor-twinkle i:nth-child(5) { --spark-x: -15px; --spark-y: 9px; background: #bae6fd; }
-@keyframes gcq-cursor-ring {
-    from { transform: scale(.3); opacity: .95; }
-    to { transform: scale(1.6); opacity: 0; }
+.gcq-cursor-spark i:nth-child(2) { --mote-x: -17px; --mote-y: -13px; --mote-size: .8; }
+.gcq-cursor-spark i:nth-child(3) { --mote-x: 13px; --mote-y: -20px; --mote-size: 1.1; }
+.gcq-cursor-spark i:nth-child(4) { --mote-x: 22px; --mote-y: 6px; --mote-size: .65; background: linear-gradient(135deg, #f1edff 20%, #a892ff 55%, #6d4cf5); }
+.gcq-cursor-spark i:nth-child(5) { --mote-x: -11px; --mote-y: 18px; --mote-size: .7; }
+.gcq-cursor-spark.is-sand i { animation-name: gcq-cursor-sand; animation-timing-function: ease-out; }
+@keyframes gcq-cursor-ripple {
+    from { transform: scale(.25); opacity: .95; }
+    to { transform: scale(1.15); opacity: 0; }
 }
-@keyframes gcq-cursor-spark {
-    0% { transform: translate(0, 0) scale(.3) rotate(0deg); opacity: 1; }
-    65% { opacity: 1; }
-    100% { transform: translate(var(--spark-x), var(--spark-y)) scale(.85) rotate(90deg); opacity: 0; }
+@keyframes gcq-cursor-mote {
+    0% { transform: translate(0, 0) scale(.2); opacity: 1; }
+    55% { opacity: 1; }
+    100% { transform: translate(var(--mote-x), var(--mote-y)) scale(var(--mote-size)) rotate(70deg); opacity: 0; }
+}
+@keyframes gcq-cursor-sand {
+    0% { transform: translate(0, 0) scale(.3); opacity: 1; }
+    45% { transform: translate(var(--mote-x), calc(var(--mote-y) - 14px)) scale(var(--mote-size)) rotate(50deg); opacity: 1; }
+    100% { transform: translate(calc(var(--mote-x) * 1.3), calc(var(--mote-y) + 12px)) scale(.3) rotate(120deg); opacity: 0; }
 }
 
 .quest-cursor-preference { display: flex; align-items: center; gap: 10px; margin-top: 20px; color: #164e63; font-weight: 600; }

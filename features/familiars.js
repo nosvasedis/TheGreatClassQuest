@@ -1,14 +1,14 @@
 // /features/familiars.js — Familiars: companion eggs that hatch and evolve as their hero earns stars.
-// The creatures are hand-built SVG rigs from the Familiar Forge (features/familiarForge.mjs):
-// 8 classes with 30 presets each, personal traits on top, idle motion, a voice, a hop when their
-// hero earns a star, 5 forms (the trick in the Quiz of the Week arrives at the third, twice a
+// Who a familiar is comes from the Familiar Forge (features/familiarForge.mjs): 10 classes with 30 presets
+// each and personal traits on top. How it looks and moves is features/familiarArt (sculpted pictures, painted
+// in its own colours). It has a voice, a hop when its hero earns a star, 5 forms (the trick in the Quiz of the Week arrives at the third, twice a
 // month at the fifth) and Starbond marks after the Mythic form. A new form is announced with a
 // notice and revealed in the Evolution Moment (features/familiarMoments.js); until it has been
 // watched the familiar keeps its old form and glows, waiting.
 
 import { db, doc, getDoc, updateDoc } from '../firebase.js';
 import * as state from '../state.js';
-import { playSound, playFamiliarVoice } from '../audio.js';
+import { playFamiliarSound } from '../audio.js';
 import { showToast } from '../ui/effects.js';
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
 import {
@@ -30,8 +30,6 @@ import { getFamiliarVariant, normalizeFamiliarName } from './familiarIdentity.mj
 import {
     FAMILIAR_LOOK_VERSION,
     FAMILIAR_TRICKS,
-    buildFamiliarEggSvg,
-    buildFamiliarSvg,
     createFamiliarLook,
     describeFamiliar,
     familiarTricksPerMonth,
@@ -41,6 +39,7 @@ import {
     resolveFamiliarLook,
     trickMonthKey
 } from './familiarForge.mjs';
+import { familiarMarkup } from './familiarArt/markup.mjs';
 import { PUBLIC_DATA_PATH as publicDataPath } from '../utils/tenant.mjs';
 
 const familiarOps = new Map();
@@ -188,6 +187,7 @@ function ensureFamiliarStyles() {
     if (stylesRequested || typeof document === 'undefined') return;
     stylesRequested = true;
     import('../styles/familiar_creatures.css').catch((e) => console.warn('Familiar styles failed to load:', e));
+    import('./familiarArt/element.js').catch((e) => console.warn('Familiar pictures failed to load:', e));
 }
 
 let liteTier = null;
@@ -220,11 +220,19 @@ export function getFamiliarGenome(familiar, studentId = '') {
     return genomeCache.get(key);
 }
 
-/** Play this familiar's voice (no-op until the audio context is running). */
-export function playFamiliarCall(familiar, studentId = '') {
+/**
+ * Play this familiar's voice (no-op until the audio context is running).
+ * @param {'hello'|'happy'|'curious'|'sleepy'|'wake'|'tiny'|'grand'} [mood]
+ * @param {{ level?: number, pan?: number, late?: number }} [options]
+ */
+export function playFamiliarCall(familiar, studentId = '', mood = 'hello', options = {}) {
     const genome = getFamiliarGenome(familiar, studentId);
     if (!genome) return;
-    try { playFamiliarVoice(familiarVoice(genome, familiar.level || 1)); } catch (_) { /* audio is optional */ }
+    const voice = familiarVoice(genome, familiar.level || 1, mood);
+    try {
+        playFamiliarSound(voice.sound, { late: 900, ...options, rate: voice.rate });
+        if (voice.shiny && (mood === 'hello' || mood === 'happy' || mood === 'grand')) setTimeout(() => playFamiliarSound('shiny', options), 260);
+    } catch (_) { /* audio is optional */ }
 }
 
 // ─── LIFECYCLE ────────────────────────────────────────────────────────────────
@@ -461,12 +469,6 @@ function _announceStageChange(studentId, familiar, newLevel) {
         .catch((e) => console.warn('Familiar notice failed:', e));
 }
 
-export function playFamiliarSoundEffect(type) {
-    try {
-        playSound(type === 'hatch' ? 'familiar_hatch' : 'familiar_levelup');
-    } catch (_) {}
-}
-
 // ─── RENDER HELPERS ───────────────────────────────────────────────────────────
 
 const SIZE_PX = { small: 40, medium: 64, large: 128, xl: 168 };
@@ -492,7 +494,8 @@ function shouldHop(studentId) {
         seen.hopUntil = now + 1600;
         if (score?.familiar?.state === 'alive' && now - lastHopCall > 2500) {
             lastHopCall = now;
-            setTimeout(() => playFamiliarCall(score.familiar, studentId), 160);
+            // One small peep of joy, after the star itself has been heard.
+            setTimeout(() => playFamiliarCall(score.familiar, studentId, 'tiny', { level: 0.8 }), 420);
         }
     }
     seen.stars = stars;
@@ -521,21 +524,15 @@ export function getFamiliarStarbondMarks(familiar, studentId) {
     return getFamiliarStarbond(familiar, Number(scoreFor(studentId)?.totalStars) || 0).marks;
 }
 
-/** Just the SVG for a familiar at a given stage (used by the Den, the Evolution Moment, the Parade and the Quiz). */
+/** Just the picture (HTML) of a familiar at a given stage (used by the Den, the Evolution Moment, the Parade and the Quiz). */
 export function familiarArtSvg(familiar, studentId = '', { level = null, mode = 'full', egg = null, progress = null, starbond = null } = {}) {
     ensureFamiliarStyles();
     const genome = getFamiliarGenome(familiar, studentId);
     if (!genome) return '';
     const showEgg = egg ?? familiar.state === 'egg';
-    const lite = isLite();
     const drawLevel = level || familiar.level || 1;
     const marks = starbond ?? (drawLevel >= FAMILIAR_MAX_LEVEL ? getFamiliarStarbondMarks(familiar, studentId) : 0);
-    let svg = showEgg
-        ? buildFamiliarEggSvg(genome, { progress: progress ?? eggProgressFor(familiar, studentId) })
-        : buildFamiliarSvg(genome, { level: drawLevel, mode, starbond: marks });
-    if (lite) svg = svg.replace('class="fc ', 'class="fc fc--lite ');
-    if (mode === 'chip') svg = svg.replace('class="fc ', 'class="fc fc--chip ');
-    return svg;
+    return familiarMarkup(genome, { level: drawLevel, egg: showEgg ? (progress ?? eggProgressFor(familiar, studentId)) : null, chip: mode === 'chip', lite: isLite(), marks });
 }
 
 export function renderFamiliarSprite(familiar, size = 'small', studentId = '') {
@@ -590,7 +587,7 @@ export function refreshFamiliarSprites(studentId, { awardSlot = false } = {}) {
         return next;
     };
     document.querySelectorAll(`.familiar-container[data-student-id="${esc}"]`).forEach((el) => {
-        if (el.closest('.fam-hab, .fam-modal-card, .fam-moment, .herald')) return;
+        if (el.closest('.fdn, .fem, .fam-tip, .fam-parade, .herald')) return;
         if (!familiar || !FAMILIAR_TYPES[familiar.typeId]) {
             (el.closest('.aw-familiar') || el).remove();
             return;
@@ -658,18 +655,18 @@ export function describeFamiliarForTip(studentId) {
 
 // ─── FAMILIAR DEN (stats overlay) ─────────────────────────────────────────────
 
-// Element sigil per species; the matching habitat colours live in styles/familiar_modal.css.
+// Each species' element and the colours of its little burst; its home's colours live in styles/familiar_den.css.
 export const FAMILIAR_DEN_THEMES = {
-    emberfang: { sigil: '🔥', element: 'Fire', burst: ['#fb923c', '#fde047', '#ef4444'] },
-    frostpaw: { sigil: '❄️', element: 'Frost', burst: ['#e0f2fe', '#7dd3fc', '#ffffff'] },
-    thornback: { sigil: '🌿', element: 'Wildwood', burst: ['#84cc16', '#4ade80', '#fde047'] },
-    veilshade: { sigil: '🌙', element: 'Shadow', burst: ['#c084fc', '#818cf8', '#f0abfc'] },
-    sparkling: { sigil: '☀️', element: 'Sunlight', burst: ['#fde047', '#fbbf24', '#fff7ed'] },
-    tidefin: { sigil: '🌊', element: 'Tide', burst: ['#7dd3fc', '#e0f2fe', '#2dd4bf'] },
-    stormwing: { sigil: '⚡', element: 'Storm', burst: ['#fde047', '#e2e8f0', '#93c5fd'] },
-    gemshell: { sigil: '💎', element: 'Crystal', burst: ['#5eead4', '#f0abfc', '#fde68a'] },
-    starfoal: { sigil: '🌌', element: 'Cosmos', burst: ['#f9a8d4', '#c4b5fd', '#fde68a'] },
-    cloverhop: { sigil: '🍀', element: 'Luck', burst: ['#4ade80', '#fde047', '#ffffff'] }
+    emberfang: { element: 'Fire', burst: ['#fb923c', '#fde047', '#ef4444'] },
+    frostpaw: { element: 'Frost', burst: ['#e0f2fe', '#7dd3fc', '#ffffff'] },
+    thornback: { element: 'Wildwood', burst: ['#84cc16', '#4ade80', '#fde047'] },
+    veilshade: { element: 'Shadow', burst: ['#c084fc', '#818cf8', '#f0abfc'] },
+    sparkling: { element: 'Sunlight', burst: ['#fde047', '#fbbf24', '#fff7ed'] },
+    tidefin: { element: 'Tide', burst: ['#7dd3fc', '#e0f2fe', '#2dd4bf'] },
+    stormwing: { element: 'Storm', burst: ['#fde047', '#e2e8f0', '#93c5fd'] },
+    gemshell: { element: 'Crystal', burst: ['#5eead4', '#f0abfc', '#fde68a'] },
+    starfoal: { element: 'Cosmos', burst: ['#f9a8d4', '#c4b5fd', '#fde68a'] },
+    cloverhop: { element: 'Luck', burst: ['#4ade80', '#fde047', '#ffffff'] }
 };
 
 export function spawnFamiliarBurst(host, typeId, colours) {
@@ -778,7 +775,8 @@ export async function useFamiliarTrick(studentId) {
         const scoreRef = doc(db, `${publicDataPath}/student_scores`, studentId);
         await updateDoc(scoreRef, { 'familiar.trickMonth': month, 'familiar.trickUses': uses });
         _patchLocalFamiliarState(studentId, (current) => ({ ...current, trickMonth: month, trickUses: uses }));
-        playFamiliarCall(ready.familiar, studentId);
+        playFamiliarSound(`trick_${ready.familiar.typeId}`, { late: 900 });
+        setTimeout(() => playFamiliarCall(ready.familiar, studentId, 'happy'), 620);
         return true;
     } catch (error) {
         console.warn('Familiar trick could not be saved:', error);

@@ -27,7 +27,7 @@ const analytics = () => import('./studentAnalytics.js');
 export const openStudentRankingsModal = lazy(rankings, (m) => m.openStudentRankingsModal);
 export const openHallOfHeroes = lazy(() => import('./hallOfHeroes.js'), (m) => m.openHallOfHeroes);
 export const openBestowBoonModal = lazy(rankings, (m) => m.openBestowBoonModal);
-export const openProdigyModal = lazy(rankings, (m) => m.openProdigyModal);
+export const openProdigyModal = lazy(() => import('./prodigyHall.js'), (m) => m.openProdigyModal);
 export const handleGenerateReport = lazy(reports, (m) => m.handleGenerateReport);
 export const handleGenerateCertificate = lazy(reports, (m) => m.handleGenerateCertificate);
 export const downloadCertificateAsPdf = lazy(reports, (m) => m.downloadCertificateAsPdf);

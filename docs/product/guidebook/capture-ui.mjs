@@ -106,18 +106,16 @@ try {
   await page.evaluate(() => document.getElementById('bottom-nav-bar')?.classList.remove('cloud-dock--asleep'));
   await shot(page.locator('#bottom-nav-bar'), 'nav-dock.png');
   await waitForCloudArt(page);
-  // The Hero of the Day stage is already up for its own shot; keep it off the cloud.
-  await page.evaluate(() => document.getElementById('hero-celebration-modal')?.style.setProperty('display', 'none', 'important'));
   await shot(page.locator('#capture-cloud-frame'), 'award-cloud.png');
-  await page.evaluate(() => document.getElementById('hero-celebration-modal')?.style.removeProperty('display'));
 
   await page.evaluate(() => {
     document.getElementById('app-screen')?.classList.add('hidden');
   });
-  const hcd = page.locator('#hero-celebration-modal .hod-stage');
   try {
-    await hcd.waitFor({ state: 'visible', timeout: 8000 });
-    await shot(hcd, 'hero-of-the-day.png');
+    await page.evaluate(() => window.__gcqCapture.showHeroOfTheDay());
+    await page.waitForSelector('#hero-celebration-modal.is-ready', { timeout: 20000 });
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: path.join(OUT, 'hero-of-the-day.png') });
   } catch (err) {
     console.warn('Hero of the Day capture skipped:', err.message);
   }
@@ -125,7 +123,6 @@ try {
   await page.evaluate(() => {
     const hcdModal = document.getElementById('hero-celebration-modal');
     hcdModal?.classList.add('hidden');
-    hcdModal?.classList.remove('capture-hcd');
     window.__gcqCapture.hideAttendanceChronicle();
     window.__gcqCapture.showCeremony('intro');
   });
@@ -254,7 +251,7 @@ try {
   await captureExtra('Team Quest', () => window.__gcqCapture.showTeamQuest(), '#class-leaderboard-tab.capture-tq', 'team-quest.png');
   await captureExtra('Fortune Ledger', () => window.__gcqCapture.showFortuneLedger(), '#fortunes-wheel-section', 'fortune-ledger.png');
   await captureExtra('Trophy Room', () => window.__gcqCapture.showTrophyRoom(), '#trophy-room-modal.capture-trophy > div', 'trophy-room.png');
-  await captureExtra('Hall of Prodigies', () => window.__gcqCapture.showHallOfProdigies(), '#prodigy-modal.capture-prodigy .prodigy-hall-shell', 'hall-of-prodigies.png');
+  await captureExtra('Hall of Prodigies', () => window.__gcqCapture.showHallOfProdigies(), '#prodigy-modal.capture-prodigy .pgy', 'hall-of-prodigies.png');
   await captureExtra('Crown Race explainer', () => window.__gcqCapture.showGuildPowerExplainer(), '#guild-power-explainer-overlay.capture-gpex .guild-power-explainer-card', 'guild-power.png');
   await captureExtra('Home tab', () => window.__gcqCapture.showHomeTab(), '#about-tab.capture-home', 'home-tab.png');
   await captureExtra('Projector wallpaper', () => window.__gcqCapture.showProjector(), '#dynamic-wallpaper-screen.capture-wall', 'projector.png');

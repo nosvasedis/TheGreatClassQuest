@@ -620,22 +620,6 @@
     gap: 0.35rem;
 }
 
-/* Night / twilight phone headers melt smoothly into moonlit navy & champagne gold */
-html[data-wx-night="1"] .m-header,
-html[data-wx-light="twilight"] .m-header,
-body.night-mode .m-header {
-    --gcq-hdr-ink: #f9f5ea;
-    --gcq-hdr-ink-soft: rgba(249, 245, 234, 0.78);
-    --gcq-hdr-pill-bg: linear-gradient(180deg, rgba(24, 39, 68, 0.78) 0%, rgba(14, 24, 46, 0.86) 100%);
-    --gcq-hdr-pill-border: rgba(245, 214, 138, 0.44);
-    --gcq-hdr-pill-shadow:
-        inset 0 1px 0 rgba(255, 244, 214, 0.22),
-        0 6px 16px -6px rgba(4, 8, 22, 0.56);
-    --gcq-hdr-chip-bg: rgba(255, 255, 255, 0.14);
-    --gcq-hdr-chip-border: rgba(255, 240, 200, 0.2);
-    --gcq-hdr-shadow-tone: #071022;
-}
-
 .m-header-btn.m-header-btn--mini.m-header-btn--danger {
     color: #fff;
     background: linear-gradient(180deg, #f0717a 0%, #d93b4d 100%);
@@ -730,7 +714,13 @@ body.night-mode .m-header__clouds {
     margin: 0;
     padding: 1.3rem 0.95rem var(--dock-gap);
     /* A whisper of sky under the island so content fades as it scrolls beneath. */
-    background: linear-gradient(to bottom, rgba(240, 249, 255, 0) 0%, rgba(240, 249, 255, 0.5) 55%, rgba(240, 249, 255, 0.82) 100%);
+    --dock-1: rgba(240, 249, 255, 0);
+    --dock-2: rgba(240, 249, 255, 0.5);
+    --dock-3: rgba(240, 249, 255, 0.82);
+    --isle-glow: rgba(186, 230, 253, 0.55);
+    --isle-1: rgba(255, 255, 255, 0.94);
+    --isle-2: rgba(241, 247, 255, 0.9);
+    background: linear-gradient(to bottom, var(--dock-1) 0%, var(--dock-2) 55%, var(--dock-3) 100%);
     border: 0;
     box-shadow: none;
 }
@@ -747,8 +737,8 @@ body.night-mode .m-header__clouds {
     pointer-events: none;
     border-radius: 1.6rem;
     background:
-        radial-gradient(120% 140% at 50% -40%, rgba(186, 230, 253, 0.55), rgba(186, 230, 253, 0) 60%),
-        linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(241, 247, 255, 0.9));
+        radial-gradient(120% 140% at 50% -40%, var(--isle-glow), transparent 60%),
+        linear-gradient(180deg, var(--isle-1), var(--isle-2));
     -webkit-backdrop-filter: blur(16px) saturate(1.4);
     backdrop-filter: blur(16px) saturate(1.4);
     border: 1px solid rgba(255, 255, 255, 0.95);
@@ -773,15 +763,18 @@ body.night-mode .m-header__clouds {
 }
 
 body.night-mode .m-dock {
-    background: linear-gradient(to bottom, rgba(30, 27, 75, 0) 0%, rgba(30, 27, 75, 0.4) 55%, rgba(17, 15, 50, 0.7) 100%);
+    --dock-1: rgba(30, 27, 75, 0);
+    --dock-2: rgba(30, 27, 75, 0.4);
+    --dock-3: rgba(17, 15, 50, 0.7);
+    --isle-glow: rgba(129, 140, 248, 0.35);
+    --isle-1: rgba(42, 38, 102, 0.9);
+    --isle-2: rgba(26, 23, 70, 0.9);
 }
 
 body.night-mode .m-dock::before {
-    background:
-        radial-gradient(120% 140% at 50% -40%, rgba(129, 140, 248, 0.35), rgba(129, 140, 248, 0) 60%),
-        linear-gradient(180deg, rgba(42, 38, 102, 0.9), rgba(26, 23, 70, 0.9));
     border-color: rgba(165, 180, 252, 0.28);
-    box-shadow: 0 16px 30px -14px rgba(2, 6, 23, 0.8), inset 0 1px 0 rgba(199, 210, 254, 0.18);
+    /* The same three as by day, so one melts into the other. */
+    box-shadow: 0 16px 30px -14px rgba(2, 6, 23, 0.8), 0 2px 6px rgba(15, 40, 90, 0), inset 0 1px 0 rgba(199, 210, 254, 0.18);
 }
 
 /* The dock floats over the page so content scrolls softly beneath it. */

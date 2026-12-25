@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { monthSceneHtml, SCENE_DRIFT, ALMANAC_CREST } from '../features/calendarScene.mjs';
+import { monthSceneHtml, SCENE_DRIFT } from '../features/calendarScene.mjs';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { almanacSrc } from '../features/calendarScene.mjs';
@@ -28,5 +28,4 @@ test('the sun crosses the sky as the month goes by', () => {
 test('snow falls in the snowy months only', () => {
     assert.equal(SCENE_DRIFT.december, 'snow');
     assert.equal(SCENE_DRIFT.june, '');
-    assert.match(ALMANAC_CREST, /^<svg/);
 });

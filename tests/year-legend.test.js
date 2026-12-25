@@ -82,7 +82,8 @@ test('shop, diary, and halls wire year-scoped legend and prodigy stats', () => {
 
     assert.match(shop, /getYearScopedHeroOfDayWinsFromAppState/);
     assert.match(economy, /getYearScopedHeroOfDayWinsFromAppState/);
-    assert.match(quests, /nextHeroOfDayWinWrite/);
+    assert.match(quests, /crownInTransaction/);
+    assert.match(read('db/heroCrown.mjs'), /nextHeroOfDayWinWrite/);
     assert.match(rankings, /getViewableCompletedMonthStart/);
     assert.match(standings, /prevMonth < yearStart/);
     assert.match(functions, /isCarriedPriorYearLegendWins/);

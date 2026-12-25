@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hall of Prodigies preview</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Fredoka+One&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    body { margin: 0; min-height: 100vh; background: linear-gradient(180deg, #bfe3fb, #ede9fe); }
+    .pv-bar { position: fixed; z-index: 1; inset: auto 12px 12px; display: flex; flex-wrap: wrap; gap: 8px; font: 600 14px var(--gcq-font-display); }
+    .pv-bar :is(a, button) { padding: 8px 14px; border: 0; border-radius: 99px; color: #4b2c63; background: #fff; text-decoration: none; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="pv-bar" id="pv-bar"></div>
+  <div id="pv-root"></div>
+  <script type="module" src="/prodigy-hall-preview.js"></script>
+</body>
+</html>

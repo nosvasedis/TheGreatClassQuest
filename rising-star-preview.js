@@ -2,6 +2,7 @@
 // Open /rising-star-preview.html under `npm run dev`; ?night=1 for moonlit clouds.
 import './styles/award_stars.css';
 import './styles/hero_board.css';
+import './styles/hero_ranks.css';
 import './styles/hero_stats.css';
 import './styles/boons.css';
 import { buildAwardCloudCardHtml } from './features/awardCloudCard.mjs';
@@ -18,7 +19,7 @@ const heroes = [
 ];
 document.getElementById('pv-grid').innerHTML = heroes.map((h, i) => `<div class="award-card-mount">${buildAwardCloudCardHtml({
     id: h.id, name: h.name, firstName: h.name.split(' ')[0], avatar: null, guild: null,
-    heroClass: { title: 'Scout', icon: '🛡️', aura: '#16a34a' }, levelUp: Boolean(h.levelUp || i === 0),
+    heroClass: { cls: 'Guardian', title: 'Scout', level: 1, maxLevel: 5, aura: '#16a34a' }, levelUp: Boolean(h.levelUp || i === 0),
     gold: 20 + i * 7, today: 0, month: 10 + i * 4, total: 60 + i * 9, todayReason: null,
     locked: false, isAbsent: false, attendanceMode: 'none', boon: { eligible: true },
     honours: h.honours, cloud: ['a', 'b', 'c', 'd'][i], floatDelay: i * 900, riseDelay: 0

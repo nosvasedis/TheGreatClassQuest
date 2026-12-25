@@ -43,11 +43,18 @@ Object.keys(sizes).forEach((gid, gi) => {
         sealedChapters: { m2026_09: { place: [2, 1, 3, 4][gi], crowns: [3, 6, 2, 1][gi], unity: gi === 1 } },
     };
 });
-state.set('schoolYearState', { activeYearKey: year, rolloverStatus: 'active', openedAt: '2026-09-07' });
+state.set('schoolYearState', { activeYearKey: year, rolloverStatus: params.has('frozen') ? 'september_setup' : 'active', openedAt: '2026-09-07' });
 state.set('allSchoolYears', [{ id: year, startsAt: '2026-09-07' }]);
 state.set('allStudents', students);
 state.set('allStudentScores', scores);
 state.setAllGuildScores(structuredClone(docs));
+// Two made-up spins, so the Fortune Ledger has pages to show.
+state.set('allTeachersClasses', [{ id: 'c1', name: 'Junior B', questLevel: 'Junior B' }]);
+const spin = (day, list) => ({ id: `spin${day}`, classId: 'c1', spunAt: new Date(2026, 11, day), spunBy: { name: 'Teacher' }, results: list.map(([guildId, segmentLabel, rarity, gloryDelta, starsDelta = 0, goldDelta = 0, extra = {}]) => ({ guildId, segmentLabel, rarity, gloryDelta, starsDelta, goldDelta, ...extra })) });
+state.set('fortuneWheelLog', [
+    spin(18, [['dragon_flame', '⚜️ Glory Storm', 'epic', 12], ['grizzly_might', '🌟 Star Shower', 'rare', 4, 6], ['owl_wisdom', '🎁 Hidden Chest', 'legendary', 8, 2, 15, { artifactsGranted: 1 }], ['phoenix_rising', '🎭 Trickster', 'cursed', 0]]),
+    spin(11, [['dragon_flame', '🪙 Gold Rush', 'uncommon', 2, 0, 20], ['grizzly_might', '⚜️ Glory Storm', 'epic', 10, 0, 0, { braved: true }], ['owl_wisdom', '🌩️ Thundercloud', 'storm', -3], ['phoenix_rising', '✨ Little Magic', 'common', 1]]),
+]);
 renderGuildsTab();
 if (params.has('lite')) document.querySelector('.gh')?.classList.add('gh--lite');
 

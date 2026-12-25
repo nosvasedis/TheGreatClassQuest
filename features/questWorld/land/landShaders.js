@@ -145,7 +145,7 @@ void main(){
     c=mix(c,vec3(.655,.725,.835),lay);
     if(lay>.5&&mat==8) glow=0.;
   }
-  oColour=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),(float(mat)+.5)/255.); oNormal=vec4(n*.5+.5,glow);
+  oColour=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),float(mat)/255.); oNormal=vec4(n*.5+.5,glow);
 }`;
 
 export const SCREEN_VS = /* glsl */`#version 300 es
@@ -200,7 +200,7 @@ void main(){
       float a=inside*mix(.42,.72,k*.5)*mix(1.,.28,smoothstep(20.,170.,depth)); 
       acc=mix(acc,vec4(tone(hue),1.),a); if(k==0.) acc=vec4(tone(hue)*a,a); else acc=vec4(acc.rgb,max(acc.a,a)); }
     float a=clamp(acc.a,0.,1.); o=vec4(a>0.?min(acc.rgb,vec3(a)):vec3(0),a); return; }
-  vec4 g=textureLod(uColour,vUv,0.); vec4 h=textureLod(uNormal,vUv,0.); int mat=int(g.a*255.); vec3 base=lin(g.rgb); vec3 n=normalize(h.xyz*2.-1.); vec3 p=at(vUv,d);
+  vec4 g=textureLod(uColour,vUv,0.); vec4 h=textureLod(uNormal,vUv,0.); int mat=int(g.a*255.+.5); vec3 base=lin(g.rgb); vec3 n=normalize(h.xyz*2.-1.); vec3 p=at(vUv,d);
   vec3 v=normalize(uEye-p); if(mat==10&&dot(n,v)<0.) n=-n; float ao=texture(uAo,vUv).r; float ndl=dot(n,uSunDir); float sh=1.;
   bool leaf=(mat==5||mat==12); float lam=leaf?smoothstep(-.45,1.,ndl):max(ndl,0.);
   if(lam>0.) sh=sunlight(p,n);
@@ -246,9 +246,9 @@ precision highp float; precision highp int; in vec2 vUv; out vec4 o; uniform sam
 ${NOISE}
 float z(vec2 uv){ float d=textureLod(uDepth,uv,0.).r; vec4 q=uUnview*vec4(vec3(uv,d)*2.-1.,1.); return d>=1.?400.:-q.z/q.w+q.y/q.w*-.5; }
 void main(){ vec2 j=(vec2(vnoise(vUv*vec2(420.,240.)),vnoise(vUv*vec2(420.,240.)+40.))-.5)*uPx*2.4; vec2 uv=vUv+j; float w=1.15*uScale;
-  float d=textureLod(uDepth,uv,0.).r; vec3 n=textureLod(uNormal,uv,0.).xyz; int mat=int(textureLod(uColour,uv,0.).a*255.);
+  float d=textureLod(uDepth,uv,0.).r; vec3 n=textureLod(uNormal,uv,0.).xyz; int mat=int(textureLod(uColour,uv,0.).a*255.+.5);
   float e=0.; float zc=z(uv); vec2 off[4]=vec2[4](vec2(1,0),vec2(0,1),vec2(-1,0),vec2(0,-1));
-  for(int i=0;i<4;i++){ vec2 q=uv+off[i]*uPx*w; float dz=abs(z(q)-zc); vec3 nn=textureLod(uNormal,q,0.).xyz; int mm=int(textureLod(uColour,q,0.).a*255.); bool soft=(mat==5||mat==12||mat==1);
+  for(int i=0;i<4;i++){ vec2 q=uv+off[i]*uPx*w; float dz=abs(z(q)-zc); vec3 nn=textureLod(uNormal,q,0.).xyz; int mm=int(textureLod(uColour,q,0.).a*255.+.5); bool soft=(mat==5||mat==12||mat==1);
     e+=smoothstep(soft?1.7:.55,soft?4.5:1.5,dz)*.6; if(!soft) e+=smoothstep(.16,.42,distance(n,nn))*.45; if(mm!=mat&&(mat==6||mm==6||mat==1)) e+=.18; }
   if(d>=1.&&e<.05){ o=vec4(0); return; }
   vec3 N=normalize(n*2.-1.); float shade=1.-clamp(dot(N,uSunDir)*.75+.32,0.,1.); float ao=1.-texture(uAo,vUv).r; vec2 px=vUv/uPx/uScale; float tone=d>=1.?0.:shade*.75+ao*.75; vec4 base=textureLod(uColour,uv,0.); float lum=dot(base.rgb,vec3(.3,.59,.11));

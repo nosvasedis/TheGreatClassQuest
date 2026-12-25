@@ -7,6 +7,7 @@ import '../../styles/team_look_editor.css';
 import { playSound } from '../../audio.js';
 import { TEAM_ICONS, TEAM_BANNERS, TEAM_NAME_MAX, teamBanner, setTeamLook, cleanTeamName } from '../../features/teamMakerCore.mjs';
 import { teamIconHtml } from '../teamIcons.mjs';
+import { sign } from './heroDuelsArt.mjs';
 import { esc, readClassField, saveClassField } from './classTools.js';
 
 const ROOT_ID = 'team-look-editor';
@@ -69,10 +70,10 @@ export function openTeamLookEditor({ classId, index, onSaved = null } = {}) {
                 ${TEAM_ICONS.map((ic) => `<button type="button" class="tle__icon${ic === emoji ? ' is-on' : ''}" role="radio" aria-checked="${ic === emoji}" data-tle-icon="${ic}">${teamIconHtml(ic)}</button>`).join('')}
             </div>
             <footer class="tle__foot">
-                <button type="button" class="ct-btn ct-btn--ghost" data-tle-reset title="Back to ${esc(base.emoji)} ${esc(base.name)}"><i class="fas fa-rotate-left"></i> Default</button>
+                <button type="button" class="ct-btn ct-btn--ghost" data-tle-reset title="Back to ${esc(base.name)}">${sign('undo')} Default</button>
                 <span class="tle__gap"></span>
                 <button type="button" class="ct-btn ct-btn--ghost" data-tle-cancel>Cancel</button>
-                <button type="button" class="ct-btn ct-btn--hero" data-tle-save><i class="fas fa-check"></i> Save</button>
+                <button type="button" class="ct-btn ct-btn--hero" data-tle-save>${sign('done')} Save</button>
             </footer>
         </div>`;
     document.body.append(root);

@@ -3,7 +3,7 @@
 // (the projector included):
 //  - stepping through: the Portal banner, a little story of its own (the class emblem goes up the
 //    path into the Portal, a flash, and the new rank crest rises); tapping it opens
-//    the full story (ui/modals/portalStory.js). Afterwards the app's notification keeps a
+//    the full story (ui/modals/portalStory.js): its picture grows into the scene. Afterwards the app's notification keeps a
 //    "Watch the story" button;
 //  - stars full but a rune still sleeps, or the Guardian waits: the same banner at the sealed
 //    gate (once per class, per state, per session), opening the gate's story.
@@ -23,7 +23,8 @@ import { rankCrestSvg } from './questRankCrest.mjs';
 import { buildPortalStory, normalizeCrossing, portalMomentKey } from './portalStoryCore.mjs';
 import { displayLevelOf } from './questRanksCore.mjs';
 import { TOKEN_RIMS } from './questArt/questCrests.mjs';
-import { showMomentCard } from './momentCard.js';
+import { momentButtonsHtml, momentEdgeHtml, showMomentCard } from './momentCard.js';
+import { leadTo, meetGuardian } from './questWays.js';
 import { dressStage, lightNow, stageHtml, stillStage } from './portalStage/portalStage.js';
 
 const BANNER_MS = { open: 14000, sealed: 12000, guardian: 12000 };
@@ -39,22 +40,16 @@ function playPortal(name, opts) {
     import('../audio.js').then(({ playPortalSfx }) => playPortalSfx(name, opts)).catch(quietly('features/portalMoments.js'));
 }
 
-/** Shows the Portal of the class's own league (the modal follows the selected league). */
-function openPortal(classData) {
-    if (classData?.questLevel && !state.get('globalSelectedLeague')) state.set('globalSelectedLeague', classData.questLevel);
-    import('../ui/modals/crystalPortal.js').then(({ openCrystalPortalModal }) => openCrystalPortalModal()).catch(quietly('features/portalMoments.js'));
-}
+/** The ways on from a class's story: each one arrives at this class's own place. */
+const waysOf = (classData) => ({
+    map: (leave) => leadTo('map', classData, { leave }),
+    portal: (leave) => leadTo('portal', classData, { leave }),
+    guardian: (leave) => meetGuardian(classData.id, leave)
+});
 
-function openGuardian(classId) {
-    import('./portalGuardian.js').then(({ openPortalGuardian }) => openPortalGuardian(classId)).catch(quietly('features/portalMoments.js'));
-}
-
-function openStory(story, classData) {
-    import('../ui/modals/portalStory.js')
-        .then(({ openPortalStory }) => openPortalStory(story, {
-            onPortal: () => openPortal(classData),
-            onGuardian: () => openGuardian(classData.id)
-        }))
+function openStory(story, classData, card = null) {
+    return import('../ui/modals/portalStory.js')
+        .then(({ openPortalStory }) => openPortalStory(story, { ways: waysOf(classData), card }))
         .catch((error) => console.warn('Portal story failed to open', error));
 }
 
@@ -104,16 +99,15 @@ export function portalBannerHtml(story, light = lightNow()) {
                 <p class="mo-over">${esc(story.headline)}</p>
                 <h2 class="mo-title">${esc(story.title)}</h2>
                 <p class="mo-text">${esc(story.subtitle)}</p>
-                <button type="button" class="mo-btn" data-mo-open><i class="fas fa-play" aria-hidden="true"></i>${esc(cta)}</button>
+                ${momentButtonsHtml(esc(cta))}
             </div>
-            <button type="button" class="mo-close" data-mo-close aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
-            <span class="mo-timer" aria-hidden="true"></span>
+            ${momentEdgeHtml()}
         </div>`;
 }
 
 /**
- * Shows one banner when its turn comes. Resolves with 'opened' (the story was opened), 'closed'
- * or 'timeout'. Hovering holds it on screen.
+ * Shows one banner when its turn comes. Resolves with what became of it (momentCard.js).
+ * Hovering holds it on screen.
  */
 export function showPortalBanner(story, classData) {
     const light = lightNow();
@@ -121,22 +115,20 @@ export function showPortalBanner(story, classData) {
     return showMomentCard({
         html: portalBannerHtml(story, light),
         ms: BANNER_MS[story.variant] || 12000,
-        opens: true,
+        open: (card) => openStory(story, classData, card),
+        toMap: (leave) => leadTo('map', classData, { leave }),
         prepare: (card) => dressStage(card, { light }),
         shown: (card) => {
             card.classList.add('is-live');
             card.querySelector('.pt-stage').classList.add('is-lit', ...(open ? ['is-open'] : story.variant === 'guardian' ? ['is-guarded'] : []));
             playPortal('banner', { gate: !open, arriveAt: open ? 2.9 : 2.3 });
         }
-    }).then((how) => {
-        if (how === 'opened') openStory(story, classData);
-        return how;
     });
 }
 
-/** The banner, and what follows it if nobody opened the story. */
+/** The banner, and what follows it if nobody took it further. */
 function enqueue({ story, classData, after }) {
-    showPortalBanner(story, classData).then((how) => { if (how !== 'opened') after?.(); }, () => after?.());
+    showPortalBanner(story, classData).then((how) => { if (how !== 'opened' && how !== 'map') after?.(); }, () => after?.());
 }
 
 // ─── At the gate ─────────────────────────────────────────────────────────────
@@ -175,8 +167,8 @@ export function announcePortalWaiting(classData, status) {
                 : `${esc(who)} filled the goal, but a Portal rune still sleeps. ${esc(line)}`,
             actions: [
                 guardian
-                    ? { label: 'Face the Guardian', icon: 'fa-dungeon', onClick: () => openGuardian(classData.id) }
-                    : { label: 'See the runes', icon: 'fa-gem', onClick: () => openPortal(classData) },
+                    ? { label: 'Face the Guardian', icon: 'fa-dungeon', onClick: () => meetGuardian(classData.id) }
+                    : { label: 'See the runes', icon: 'fa-gem', onClick: () => leadTo('portal', classData) },
                 { label: 'The story', icon: 'fa-play', onClick: () => openStory(story, classData) }
             ]
         })
@@ -212,7 +204,7 @@ function announceCrossingStory(classData, normalized) {
             message: story.growth ? `${esc(who)} stepped through the Portal, every hero side by side!` : `${esc(who)} are now ${esc(story.toRank.title)} (Level ${story.toRank.displayLevel}).${gold}${ahead}`,
             actions: [
                 { label: 'Watch the story', icon: 'fa-play', onClick: () => openStory(story, classData) },
-                { label: 'Open the Portal', icon: 'fa-door-open', onClick: () => openPortal(classData) }
+                { label: 'Open the Portal', icon: 'fa-door-open', onClick: () => leadTo('portal', classData) }
             ]
         })
     });

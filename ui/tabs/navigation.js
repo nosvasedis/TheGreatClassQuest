@@ -10,7 +10,7 @@ import { playSound } from '../../audio.js';
 import { renderClassEndDatesList } from '../core/misc.js';
 import { updateCeremonyStatus } from '../../features/ceremonyStatus.js';
 import { renderHomeTab } from '../../features/home.js';
-import { requestDayRingIntro } from '../../features/homeGreetingScene.js';
+import { requestDayRingIntro } from '../../features/homeSundial.js';
 import { refreshFortunesWheelModalFromGlobalClass } from '../../features/fortunesWheel.js';
 import { renderClassLeaderboardTab, renderStudentLeaderboardTab } from './leaderboard.js';
 import { renderGuildsTab } from './guilds.js';
@@ -33,7 +33,7 @@ import { NAV_TABS, navTipText } from '../../templates/app/nav.js';
 import { loadLeagueControlStyles, prefetchLeagueControlStyles } from '../leagueControlsStyles.js';
 import { tabDirection } from '../motionCore.mjs';
 import { cloudSide, tabChangeLook } from '../tabCloudCore.mjs';
-import { playTabCloud, prepareTabCloud, whenCloudsGone } from '../tabCloud.js';
+import { playTabCloud, prepareTabCloud, whenCloudOpens, whenCloudsGone } from '../tabCloud.js';
 
 // Quiz setup (Settings › Quiz) loads the first time Settings asks for it.
 export const renderQuizOptionsUi = () => import('./quizSetup.js').then((m) => m.renderQuizOptionsUi());
@@ -140,6 +140,39 @@ function finalizeAwardSkyOff(appScreen) {
     appScreen?.classList.remove('award-sky-active', 'award-sky-leaving');
 }
 
+/** The two ends of the header's thread have met: let the gem glimmer. */
+function rejoinTrim(appScreen) {
+    appScreen.classList.remove('gcq-trim-return');
+    appScreen.classList.add('gcq-trim-rejoin');
+    clearTimeout(trimRejoinTimer);
+    trimRejoinTimer = window.setTimeout(() => appScreen.classList.remove('gcq-trim-rejoin'), 900);
+}
+
+/** How long the thread takes to wrap back (`.gcq-trim-return` in styles/header_flourish.css). */
+const TRIM_RETURN_MS = 1050;
+
+/**
+ * Home is a painted land from edge to edge: a sky folding away behind it cannot be seen, only the
+ * bare seam under the header. So the bar is made whole at once, while the tab cloud still covers the
+ * page, and the gold thread wraps itself back over the village as the cloud opens.
+ */
+function closeAwardSkyBehindHome(appScreen) {
+    clearAwardSkyDelayTimer();
+    clearAwardSkyExitAnimation();
+    finalizeAwardSkyOff(appScreen);
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    clearTimeout(trimRejoinTimer);
+    appScreen.classList.remove('gcq-trim-rejoin');
+    appScreen.classList.add('gcq-trim-return');
+    whenCloudOpens().then(() => {
+        clearTimeout(trimRejoinTimer);
+        trimRejoinTimer = window.setTimeout(() => {
+            // Gone already when Award Stars was opened again meanwhile.
+            if (appScreen.classList.contains('gcq-trim-return')) rejoinTrim(appScreen);
+        }, TRIM_RETURN_MS);
+    });
+}
+
 const AWARD_SKY_FOLD_ANIMATION_NAMES = new Set(['awardImmersiveSkyFoldUp', 'awardImmersiveSkyFoldRm']);
 
 /**
@@ -172,9 +205,7 @@ export function syncAwardImmersiveSky(tabId, opts = {}) {
                 clearAwardSkyExitAnimation();
                 finalizeAwardSkyOff(appScreen);
                 // The header thread has just wrapped back into its gem: let the gem glimmer.
-                appScreen.classList.add('gcq-trim-rejoin');
-                clearTimeout(trimRejoinTimer);
-                trimRejoinTimer = window.setTimeout(() => appScreen.classList.remove('gcq-trim-rejoin'), 900);
+                rejoinTrim(appScreen);
             };
 
             const handler = (e) => {
@@ -198,7 +229,7 @@ export function syncAwardImmersiveSky(tabId, opts = {}) {
     }
 
     clearAwardSkyExitAnimation();
-    appScreen.classList.remove('award-sky-leaving', 'gcq-trim-rejoin');
+    appScreen.classList.remove('award-sky-leaving', 'gcq-trim-rejoin', 'gcq-trim-return');
 
     if (
         continueSession &&
@@ -236,7 +267,12 @@ export function syncAwardImmersiveSky(tabId, opts = {}) {
  * have left the page, so the two shows never play over each other.
  */
 function moveAwardSky(tabId) {
-    const isOpen = document.getElementById('app-screen')?.classList.contains('award-sky-active');
+    const appScreen = document.getElementById('app-screen');
+    const isOpen = appScreen?.classList.contains('award-sky-active');
+    if (tabId === 'about-tab' && isOpen) {
+        closeAwardSkyBehindHome(appScreen);
+        return;
+    }
     if (tabId === 'award-stars-tab' || !isOpen) {
         // Back before it had begun to fold: it simply stays open.
         syncAwardImmersiveSky(tabId, { continueSession: true });

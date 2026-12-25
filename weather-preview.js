@@ -10,7 +10,9 @@ import { syncAwardSkyWeather } from './utils.js';
 import { applySkyReading, paintSkySurface } from './features/skyWeatherStage.js';
 import { getWeatherCardHtml } from './features/weatherCard.js';
 import { wallpaperHTML } from './templates/app/screens/wallpaper.js';
-import { getGreetingSkyHtml, getDayRingEmblemHtml } from './features/homeGreetingScene.js';
+import './styles/home_sundial.css';
+import { getGreetingSkyHtml } from './features/homeGreetingScene.js';
+import { getDayRingEmblemHtml } from './features/homeSundial.js';
 import { resolveDayPart } from './utils/dayPart.mjs';
 import { composeHomeGreeting, questNudge } from './features/homeGreetingWords.mjs';
 import { greetingTitleInnerHtml, greetingLineInnerHtml, greetingGlintHtml, playGreetingIntro } from './features/homeGreeting.js';
@@ -100,13 +102,15 @@ if (list && params.get('heroes') && params.get('mobile') === '1') {
     renderAwardPhoneStage({ classId: 'pv', heroes, starsToday: heroes.filter((h) => h.status === 'shining').length * 2, lessonHtml });
     syncAwardPhoneStage({ reset: true });
 }
-// ?lesson=makeup|off|ask puts today's lesson-change chip in the star roll (desktop).
+// ?lesson=makeup|off|ask puts today's lesson-change window on the star board (desktop).
 if (list && params.get('lesson') && params.get('mobile') !== '1') {
     const { lessonChipHtml } = await import('./ui/lessonChangeMarks.js');
     const { buildAwardSkySummaryHtml } = await import('./features/awardCloudCard.mjs');
     const sum = document.getElementById('award-sky-summary');
     const heroes = [...list.querySelectorAll('.aw-card')].map((c, i) => ({ id: c.dataset.studentid, name: c.getAttribute('aria-label'), stars: i % 2 ? 2 : 0, status: i % 2 ? 'shining' : (i % 5 === 4 ? 'away' : 'waiting') }));
-    sum.innerHTML = buildAwardSkySummaryHtml({ heroes, starsToday: 8, modifier: params.get('mod') ? { type: 'double' } : null, lessonHtml: lessonChipHtml(params.get('lesson'), '23-11-2026') });
+    sum.innerHTML = buildAwardSkySummaryHtml({ heroes, starsToday: 8, modifier: params.get('mod') ? { type: 'double' } : null });
+    const slot = document.getElementById('award-lesson-slot');
+    if (slot) { slot.innerHTML = lessonChipHtml(params.get('lesson'), '23-11-2026'); slot.classList.remove('hidden'); }
     sum.classList.remove('hidden');
     document.getElementById('open-teacher-boon-btn')?.classList.remove('hidden');
 }

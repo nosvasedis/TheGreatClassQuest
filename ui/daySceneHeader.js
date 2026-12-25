@@ -1,12 +1,15 @@
 // /ui/daySceneHeader.js
 // The head of the day-book (Day Planner and Quest Log): the month's land under the date, by day
 // in the Planner and after dusk in the Log. A special day (utils/schoolCalendar.mjs) adds a few
-// drifting shapes and its name, and the left page opens with its own card.
+// of its own pictures and its name, and the left page opens with its card: a window onto the month's
+// land with the day standing in it.
 
 import { escapeHtml as esc } from '../utils/html.mjs';
 import { describeSchoolDay } from '../utils/schoolCalendar.mjs';
 import { parseDDMMYYYY } from '../utils.js';
-import { monthSceneSvg } from '../features/calendarScene.mjs';
+import { monthSceneHtml } from '../features/calendarScene.mjs';
+import { dayCharmHtml } from './dayCharms.mjs';
+import '../styles/month_scene.css';
 import '../styles/day_book.css';
 
 // [light, lighter, ink] for days that don't carry their own colours.
@@ -25,28 +28,28 @@ const THEME_COLORS = {
     observance: ['#faf5ff', '#ede9fe', '#5b21b6'],
 };
 
-// The little shapes that drift across the header, by the day's art or theme.
+// The few pictures that float over the header, by the day's art or theme (ui/dayCharms.mjs draws them).
 const PARTICLES = {
-    bats: ['🦇', '🎃', '🦇', '✨', '🦇'],
-    hearts: ['💗', '💌', '💕', '✨', '💗'],
-    clovers: ['☘️', '🍀', '✨', '☘️'],
-    leaves: ['🍂', '🍁', '🍃', '🍂'],
-    sparks: ['✨', '⭐', '✨', '💫'],
-    confetti: ['🎉', '✨', '🎊', '⭐'],
-    winter: ['❄️', '✨', '❄️', '⭐', '❄️'],
-    spring: ['🌸', '🌷', '🦋', '🌸', '🥚'],
-    national: ['⭐', '🕊️', '✨', '⭐'],
-    remembrance: ['🕯️', '🕊️', '✨'],
-    kites: ['🪁', '☁️', '🪁', '✨'],
-    flowers: ['🌸', '🌼', '🌺', '🌸'],
-    dove: ['🕊️', '🌊', '✨'],
-    summer: ['☀️', '🌊', '🐚', '✨'],
+    bats: ['🦇', '🎃', '🦇', '✨'],
+    hearts: ['💗', '💌', '💗', '✨'],
+    clovers: ['☘️', '✨', '☘️'],
+    leaves: ['🍂', '✨', '🍂'],
+    sparks: ['✨', '⭐', '✨'],
+    confetti: ['🎈', '✨', '🎉', '⭐'],
+    winter: ['❄️', '✨', '❄️', '⭐'],
+    spring: ['🌼', '🌷', '🌼', '🥚'],
+    national: ['⭐', '🕊️', '✨'],
+    remembrance: ['🕊️', '✨'],
+    kites: ['🪁', '☁️', '🪁'],
+    flowers: ['🌼', '🌷', '🌼'],
+    dove: ['🕊️', '☁️', '✨'],
+    summer: ['☁️', '✨', '⭐'],
     local: ['🔔', '✨', '🔔'],
-    break: ['✨', '☁️', '✨'],
+    break: ['✨', '☁️', '⭐'],
 };
 
 // Fixed spots so the scene is calm and the same every time: [left %, top %, delay s, size rem].
-const SPOTS = [[46, 62, 0, 1.1], [58, 18, 1.3, 0.9], [66, 70, 2.4, 1.25], [74, 30, 0.7, 1], [84, 64, 1.9, 0.85], [92, 20, 3.1, 1.05], [52, 38, 3.8, 0.8]];
+const SPOTS = [[58, 20, 1.3, 0.9], [65, 46, 2.4, 1.15], [72, 14, 0.7, 1]];
 
 /** The special day on a DD-MM-YYYY date, or null. */
 export function specialDayFor(dateString) {
@@ -68,7 +71,7 @@ function styleVars(look) {
 }
 
 function particlesHtml(look, spots = SPOTS) {
-    return spots.map(([x, y, d, size], i) => `<span class="qc-scene__bit" style="--x:${x}%;--y:${y}%;--d:${d}s;--s:${size}rem">${esc(look.particles[i % look.particles.length])}</span>`).join('');
+    return spots.map(([x, y, d, size], i) => `<span class="qc-scene__bit" style="--x:${x}%;--y:${y}%;--d:${d}s;--s:${size}rem">${dayCharmHtml(look.particles[i % look.particles.length])}</span>`).join('');
 }
 
 /**
@@ -79,7 +82,7 @@ export function paintDayScene(header, dateString, { night = false } = {}) {
     const sky = header.querySelector('[data-day-sky]');
     const day = parseDDMMYYYY(dateString);
     if (sky && day && sky.dataset.date !== dateString) {
-        sky.innerHTML = monthSceneSvg(day.getMonth(), { progress: day.getDate() / 31, night });
+        sky.innerHTML = monthSceneHtml(day.getMonth(), { progress: day.getDate() / 31, night });
         sky.dataset.date = dateString;
     }
     const special = specialDayFor(dateString);
@@ -97,7 +100,7 @@ export function paintDayScene(header, dateString, { night = false } = {}) {
     const label = special.also ? `${special.name} & ${special.also.name}` : special.name;
     when?.insertAdjacentHTML('afterend', `
         <span class="qc-dayname" title="${esc(special.blurb || label)}">
-            <span class="qc-dayname__icon" aria-hidden="true">${esc(special.icon)}${special.also ? esc(special.also.icon) : ''}</span>
+            <span class="qc-dayname__icon" aria-hidden="true">${dayCharmHtml(special.icon, { key: special.key })}</span>
             <span>${esc(label)}</span>
             ${special.closed ? '<span class="qc-dayname__tag">No lessons</span>' : ''}
         </span>`);
@@ -105,30 +108,32 @@ export function paintDayScene(header, dateString, { night = false } = {}) {
 }
 
 /**
- * The themed card that opens the Planner glance and the Quest Log for a special day.
- * `tip` is an extra line (what the teacher can do), `compact` drops the drifting shapes.
+ * A special day's card: a gilt window onto the month's painted land with the day standing in it, and
+ * its story on the paper beside it. Opens the Planner's glance, the Quest Log and the phone's day.
+ * `tip` is an extra line (what the teacher can do), `date` picks the month, `night` lights the lamps,
+ * `grand` puts the window over the words, for a page with little else on it.
  */
-export function dayCardHtml(special, { eyebrow = '', tip = '', compact = false } = {}) {
+export function dayCardHtml(special, { eyebrow = '', tip = '', date = new Date(), night = false, grand = false } = {}) {
     if (!special) return '';
     const look = dayLook(special);
     const greek = [special.nameEl !== special.name && special.nameEl, special.also?.nameEl].filter(Boolean).join(' · ');
     const title = special.also ? `${special.name} & ${special.also.name}` : special.name;
-    const eyebrowText = eyebrow || (special.closed
-        ? (special.closureName && special.closureName !== special.name ? special.closureName : 'No lessons today')
-        : 'Lessons as normal');
+    const inBreak = special.closed && special.closureName && special.closureName !== special.name ? special.closureName : '';
     return `
-        <div class="qc-daycard${compact ? ' qc-daycard--compact' : ''}${special.closed ? ' qc-daycard--closed' : ''}" style="${styleVars(look)}">
-            ${compact ? '' : `<span class="qc-daycard__bits" aria-hidden="true">${particlesHtml(look, [[78, 8, 0, 0.85], [88, 18, 1.4, 1], [95, 6, 2.6, 0.8], [70, 16, 3.4, 0.75]])}</span>`}
-            <span class="qc-daycard__medal" aria-hidden="true"><span>${esc(special.icon)}</span>${special.also ? `<i>${esc(special.also.icon)}</i>` : ''}</span>
+        <article class="qc-daycard${grand ? ' qc-daycard--grand' : ''}${night ? ' qc-daycard--night' : ''}${special.closed ? ' qc-daycard--closed' : ''}" style="${styleVars(look)}">
+            <span class="qc-daycard__window" aria-hidden="true">
+                ${monthSceneHtml(date.getMonth(), { progress: date.getDate() / 31, night })}
+                <span class="qc-daycard__figure">${dayCharmHtml(special.icon, { key: special.key })}${special.also ? dayCharmHtml(special.also.icon, { key: special.also.key, className: 'qc-daycard__second' }) : ''}</span>
+            </span>
             <span class="qc-daycard__text">
-                <small class="qc-daycard__eyebrow">${esc(eyebrowText)}</small>
+                <small class="qc-daycard__eyebrow">${esc(eyebrow || inBreak || (special.closed ? 'No lessons today' : 'Lessons as normal'))}</small>
                 <strong class="font-title">${esc(title)}</strong>
                 ${greek ? `<span class="qc-daycard__greek" lang="el">${esc(greek)}</span>` : ''}
                 ${special.blurb ? `<span class="qc-daycard__blurb">${esc(special.blurb)}</span>` : ''}
-                ${special.also?.blurb ? `<span class="qc-daycard__blurb">${esc(special.also.icon)} ${esc(special.also.blurb)}</span>` : ''}
+                ${special.also?.blurb ? `<span class="qc-daycard__blurb">${esc(special.also.blurb)}</span>` : ''}
                 ${tip ? `<span class="qc-daycard__tip">${esc(tip)}</span>` : ''}
             </span>
-        </div>`;
+        </article>`;
 }
 
 /** The pages slide in from the side the day came from (transform and opacity only). */

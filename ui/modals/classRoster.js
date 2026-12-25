@@ -1,6 +1,7 @@
 // ui/modals/classRoster.js — Home › School Schedule class peek (lazy).
 // Shows any class on today's schedule: the teacher's own classes (with shortcuts)
 // and colleagues' classes (read-only). View-model math lives in classRosterCore.mjs.
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import { getQuestLeagueDefinition } from '../../constants.js';
@@ -21,6 +22,7 @@ import {
     filterRosterHeroes,
     sortRosterHeroes
 } from '../../features/classRosterCore.mjs';
+import { charmPicture } from '../dayCharms.mjs';
 
 const MODAL_ID = 'class-roster-modal';
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -117,7 +119,7 @@ const starIcon = '<i class="fas fa-star" aria-hidden="true"></i>';
 function faceHtml(hero) {
     return hero.avatar
         ? `<span class="cw-face"><img src="${escapeHtml(hero.avatar)}" alt="" loading="lazy" decoding="async" class="enlargeable-avatar" data-student-id="${escapeHtml(hero.id)}"></span>`
-        : `<span class="cw-face cw-face--letter" data-shade="${utils.simpleHashCode(hero.id) % 4}">${escapeHtml(hero.initials)}</span>`;
+        : `<span${heroFaceAttr(hero.id)} class="cw-face cw-face--letter enlargeable-avatar" data-shade="${utils.simpleHashCode(hero.id) % 4}">${escapeHtml(hero.initials)}</span>`;
 }
 
 /** The top of the window: the village outside, and the class's own sign over the door. */
@@ -162,7 +164,7 @@ function renderFacts(ctx) {
     }).join('')}</ul>` : '';
     return `
         <aside class="cw-facts" aria-label="About the class">
-            <div class="cw-road"><h3>Road to the castle</h3><b>${progress}%</b><span class="hv-bar" aria-hidden="true"><i style="--share:${progress / 100}"></i></span><p>${num(classStars)} of ${num(goal)} ${starIcon} this month</p></div>
+            <div class="cw-road"><h3>Road to the Portal</h3><b>${progress}%</b><span class="hv-bar" aria-hidden="true"><i style="--share:${progress / 100}"></i></span><p>${num(classStars)} of ${num(goal)} ${starIcon} this month</p></div>
             <dl class="cw-list">${facts.map(([icon, name, words]) => `<div><dt><i class="fas ${icon}" aria-hidden="true"></i>${name}</dt><dd>${escapeHtml(words)}</dd></div>`).join('')}</dl>
             <p class="cw-year">This year: <b>${num(view.totals.total)}</b> stars and <b>${num(view.totals.gold)}</b> gold</p>
             ${guilds}
@@ -176,8 +178,8 @@ function renderHeroCard(hero, ctx) {
     const rising = ctx.risingStar?.id === hero.id ? (ctx.risingStar.monthName ? `${ctx.risingStar.monthName}'s Rising Star` : 'Rising Star') : '';
     const honours = [
         hero.isHero && ['fa-crown', 'Latest Hero of the Day'], rising && ['fa-meteor', rising],
-        hero.isBirthday && ['fa-cake-candles', 'Birthday today'], hero.isNameday && ['fa-gift', 'Name day today']
-    ].filter(Boolean).slice(0, 2).map(([icon, words]) => `<i class="fas ${icon}" title="${escapeHtml(words)}"></i>`).join('');
+        hero.isBirthday && ['cake', 'Birthday today'], hero.isNameday && ['balloon', 'Name day today']
+    ].filter(Boolean).slice(0, 2).map(([icon, words]) => (icon.startsWith('fa-') ? `<i class="fas ${icon}" title="${escapeHtml(words)}"></i>` : `<i title="${escapeHtml(words)}">${charmPicture(icon)}</i>`)).join('');
     // Little ones are never ranked; for the others the month's first three wear a medal.
     const medal = !ctx.gentle && hero.rank && hero.rank <= 3 ? `<span class="cw-medal" data-place="${hero.rank}" title="Place ${hero.rank} this month">${hero.rank}</span>` : '';
     return `

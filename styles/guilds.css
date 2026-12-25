@@ -38,7 +38,7 @@
     align-items: center;
     justify-content: center;
     padding: 1.25rem;
-    background: var(--gcq-night-glass, rgba(15, 10, 40, 0.78));
+    background: radial-gradient(90% 80% at 50% 40%, rgba(74, 52, 142, 0.8), rgba(32, 20, 78, 0.9));
 }
 .guild-power-explainer-overlay.hidden { display: none; }
 .guild-power-explainer-card {
@@ -47,27 +47,26 @@
     max-height: min(92vh, 92dvh);
     overflow-y: auto;
     padding: 1.5rem 1.6rem 1.4rem;
-    border: 4px solid #140d24;
-    border-radius: 1.6rem;
-    color: #3b2508;
-    background: radial-gradient(90% 60% at 50% 0, #fffaf0, rgba(255, 250, 240, 0) 75%), linear-gradient(90deg, #ecd3a0, #fbefd2 8% 92%, #ecd3a0);
-    box-shadow: inset 0 0 0 4px #f0b94a, 0 1.5rem 3rem rgba(8, 4, 24, 0.5);
+    border-radius: 1.8rem;
+    color: #4a2f12;
+    background: radial-gradient(120% 130% at 22% 0%, #fffdf5 0%, #fdf5e0 46%, #f4e4c0 100%);
+    box-shadow: 0 0 0 2px #f7dd98, 0 0 0 3.5px #c9952f, inset 0 1px 0 #fff, 0 1.8rem 3rem -0.4rem rgba(20, 8, 58, 0.55);
 }
 .guild-power-explainer-card > .gcq-close { position: absolute; top: 1rem; right: 1rem; }
 .guild-power-explainer-head { display: grid; justify-items: center; padding: 0 3rem; text-align: center; }
-.guild-power-explainer-bolt { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border: 3px solid #140d24; border-radius: 50%; font-size: 1.4rem; color: #5a2a04; background: radial-gradient(circle at 35% 28%, #fff6cf 0 16%, #ffc93c 38%, #e08d13); }
-.guild-power-explainer-title { margin: 0.4rem 0 0.2rem; font-size: 2rem; line-height: 1.1; color: #7a2a12; }
+.guild-power-explainer-bolt { display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 50%; font-size: 2.3rem; line-height: 1; background: radial-gradient(circle, rgba(255, 214, 120, 0.7), transparent 70%); }
+.guild-power-explainer-title { margin: 0.4rem 0 0.2rem; font-size: 2rem; line-height: 1.1; color: #8a3417; }
 .guild-power-explainer-copy { margin: 0; max-width: 40rem; font-size: 1.05rem; font-weight: 500; line-height: 1.45; text-wrap: balance; }
 .guild-power-explainer-copy strong { color: #9a3412; }
 
 .guild-power-explainer-list { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.8rem; margin: 1.1rem 0 0; padding: 0; list-style: none; }
-.guild-power-explainer-item { --gpex: #b45309; grid-column: span 2; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.3rem 0.6rem; align-content: start; padding: 0.8rem 0.9rem 0.9rem; border-radius: 1.1rem; background: #fffaf0; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--gpex) 45%, #fff), 0 3px 0 color-mix(in srgb, var(--gpex) 40%, #e9d3a6); }
+.guild-power-explainer-item { --gpex: #b45309; grid-column: span 2; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.3rem 0.6rem; align-content: start; padding: 0.8rem 0.9rem 0.9rem; border-radius: 1.1rem; background: linear-gradient(180deg, #fffefa, color-mix(in srgb, var(--gpex) 9%, #fff8ea)); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px color-mix(in srgb, var(--gpex) 24%, #ecd9b0), 0 8px 16px -9px color-mix(in srgb, var(--gpex) 55%, #6b4310); }
 .guild-power-explainer-item:nth-child(n + 4) { grid-column: span 3; }
 .guild-power-explainer-item--week { --gpex: #ca8a04; }
 .guild-power-explainer-item--active { --gpex: #be123c; }
 .guild-power-explainer-item--momentum { --gpex: #15803d; }
 .guild-power-explainer-item--wind { --gpex: #0e7490; }
-.guild-power-explainer-item__icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; font-size: 1.35rem; background: color-mix(in srgb, var(--gpex) 20%, #fff); }
+.guild-power-explainer-item__icon { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; font-size: 1.95rem; line-height: 1; }
 .guild-power-explainer-item__body { display: contents; }
 .guild-power-explainer-item__name { font-family: var(--gcq-font-title); font-size: 1.12rem; line-height: 1.15; color: color-mix(in srgb, var(--gpex) 78%, #1c0d02); }
 .guild-power-explainer-item__copy { grid-column: 1 / -1; font-size: 0.95rem; font-weight: 500; line-height: 1.42; }
@@ -106,119 +105,72 @@
     position: fixed;
     inset: 0;
     background:
-        radial-gradient(55% 45% at 50% 30%, rgba(245, 158, 11, 0.14), transparent 70%),
-        radial-gradient(120% 80% at 50% 40%, rgba(45, 25, 90, 0.45), rgba(5, 2, 18, 0.86));
-    backdrop-filter: blur(12px) saturate(1.15);
-    -webkit-backdrop-filter: blur(12px) saturate(1.15);
+        radial-gradient(48% 52% at 50% 34%, rgba(255, 214, 140, 0.34), transparent 72%),
+        radial-gradient(120% 90% at 50% 40%, rgba(76, 58, 142, 0.86), rgba(24, 14, 62, 0.95));
 }
 
 .guild-lore-card {
-    --lore-gold: #f2c46d;
-    --lore-tail: 2.4rem;
+    --lore-w: min(26rem, 100vw - 2.8rem);
     position: relative;
     z-index: 1;
     margin: auto;
-    padding: 2.3rem 1.6rem calc(var(--lore-tail) + 1.6rem);
-    max-width: 400px;
+    padding: 2.5rem calc(var(--lore-w) * 0.1) calc(var(--lore-w) * 0.2 + 1.1rem);
+    max-width: 26rem;
     width: 100%;
-    color: #fff;
+    color: #fffaf0;
     text-align: center;
     background: none;
     border: 0;
     overflow: visible;
-    filter:
-        drop-shadow(0 26px 34px rgba(0, 0, 0, 0.55))
-        drop-shadow(0 0 40px color-mix(in srgb, var(--lore-glow, #7c3aed) 42%, transparent));
 }
 .guild-lore-card > * { position: relative; z-index: 1; }
 
-/* Cloth: gold edge (this layer) with the dyed cloth inset on top of it */
+/* The guild's own silk, the same painting as its banner in the Hall (tools/hall-art/render.py) */
 .guild-lore-card > .guild-lore-cloth {
     position: absolute;
     inset: 0;
     z-index: 0;
-    background: linear-gradient(180deg, #fbe7b0, #c8923e 45%, #e9bf6c 80%, #a8722f);
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--lore-tail)), 50% 100%, 0 calc(100% - var(--lore-tail)));
+    border: 1px solid transparent;
+    border-image-slice: 90 64 200 64 fill;
+    border-image-width: calc(var(--lore-w) * 0.1607) calc(var(--lore-w) * 0.1143) calc(var(--lore-w) * 0.3571);
+    filter: drop-shadow(0 22px 24px rgba(12, 4, 40, 0.55));
 }
-.guild-lore-cloth::before {
-    content: '';
-    position: absolute;
-    inset: 0 5px 6px;
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--lore-tail) + 3px), 50% 100%, 0 calc(100% - var(--lore-tail) + 3px));
-    background:
-        linear-gradient(180deg, rgba(0, 0, 0, 0.45), transparent 2.2rem),
-        radial-gradient(70% 34% at 50% 20%, color-mix(in srgb, var(--lore-glow, #7c3aed) 55%, transparent), transparent 75%),
-        linear-gradient(100deg, transparent 28%, rgba(255, 255, 255, 0.09) 44%, transparent 60%),
-        repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.12) 0, rgba(255, 255, 255, 0.035) 12.5%, rgba(0, 0, 0, 0.12) 25%),
-        repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 15px),
-        repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 15px),
-        linear-gradient(180deg,
-            color-mix(in srgb, var(--lore-primary, #7c3aed) 72%, #140d1f) 0%,
-            var(--lore-primary, #7c3aed) 36%,
-            color-mix(in srgb, var(--lore-primary, #7c3aed) 62%, var(--lore-secondary, #a78bfa)) 78%,
-            color-mix(in srgb, var(--lore-primary, #7c3aed) 70%, #140d1f) 100%);
-}
-.guild-lore-cloth::after { /* gold stitching down the sides */
-    content: '';
-    position: absolute;
-    top: 1.3rem;
-    left: 13px;
-    right: 13px;
-    bottom: calc(var(--lore-tail) + 0.6rem);
-    border: 1.5px dashed rgba(251, 231, 176, 0.5);
-    border-bottom: 0;
-    border-radius: 3px 3px 0 0;
-}
+.guild-lore-card[data-guild="dragon_flame"] > .guild-lore-cloth { border-image-source: url("../assets/guild-hall/banner-dragon_flame.avif"); }
+.guild-lore-card[data-guild="grizzly_might"] > .guild-lore-cloth { border-image-source: url("../assets/guild-hall/banner-grizzly_might.avif"); }
+.guild-lore-card[data-guild="owl_wisdom"] > .guild-lore-cloth { border-image-source: url("../assets/guild-hall/banner-owl_wisdom.avif"); }
+.guild-lore-card[data-guild="phoenix_rising"] > .guild-lore-cloth { border-image-source: url("../assets/guild-hall/banner-phoenix_rising.avif"); }
 
-/* Rod with finials, and tassels that sway */
+/* Rod, and tassels that sway */
 .guild-lore-card > .guild-lore-rod {
     position: absolute;
     z-index: 2;
-    top: -0.55rem;
-    left: -1.1rem;
-    right: -1.1rem;
-    height: 0.95rem;
-    border-radius: 999px;
-    background: linear-gradient(180deg, #fff1c7 0%, #e5b25c 40%, #9a6724 80%, #6b4416 100%);
-    box-shadow: 0 0 0 1.5px #140d1f, 0 4px 8px rgba(0, 0, 0, 0.45);
+    top: calc(var(--lore-w) * -0.075);
+    left: calc(var(--lore-w) * -0.055);
+    right: calc(var(--lore-w) * -0.055);
+    height: calc(var(--lore-w) * 0.148);
+    background: url("../assets/guild-hall/rod.avif") center / 100% 100% no-repeat;
 }
-.guild-lore-rod::before,
-.guild-lore-rod::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    width: 1.4rem;
-    height: 1.4rem;
-    margin-top: -0.7rem;
-    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-    background: radial-gradient(circle at 35% 30%, #fff7d6, #e0ad55 45%, #7a5220 90%);
-    box-shadow: 0 0 0 1.5px #140d1f, 0 3px 6px rgba(0, 0, 0, 0.4);
-}
-.guild-lore-rod::before { left: -1rem; }
-.guild-lore-rod::after  { right: -1rem; }
-
 .guild-lore-tassel {
     position: absolute;
-    top: 0.7rem;
+    top: 58%;
     width: 2px;
     height: 3.3rem;
-    background: linear-gradient(180deg, #e0ad55, #b07d3a);
+    background: linear-gradient(180deg, #f3c56a, #b9782a);
     transform-origin: 50% 0;
     animation: lore-tassel-sway 3.4s ease-in-out infinite;
 }
-.guild-lore-tassel--l { left: 0.55rem; }
-.guild-lore-tassel--r { right: 0.55rem; animation-delay: -1.7s; }
+.guild-lore-tassel--l { left: 7%; }
+.guild-lore-tassel--r { right: 7%; animation-delay: -1.7s; }
 .guild-lore-tassel::before { /* knot */
     content: '';
     position: absolute;
     left: 50%;
     bottom: 1.2rem;
-    width: 0.6rem;
-    height: 0.6rem;
-    margin-left: -0.3rem;
+    width: 0.65rem;
+    height: 0.65rem;
+    margin-left: -0.325rem;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #fff1c7, #c8923e 70%);
-    box-shadow: 0 0 0 1px #140d1f;
+    background: radial-gradient(circle at 35% 28%, #fffbe0, #ffd774 38%, #b9702a);
 }
 .guild-lore-tassel::after { /* fringe */
     content: '';
@@ -229,327 +181,168 @@
     height: 1.55rem;
     margin-left: -0.425rem;
     border-radius: 45% 45% 18% 18% / 35% 35% 12% 12%;
-    background:
-        repeating-linear-gradient(90deg, rgba(20, 13, 31, 0.35) 0 1px, transparent 1px 3px),
-        linear-gradient(180deg, #f7dc9a, #c8923e 60%, #8a5a1c);
-    box-shadow: 0 0 0 1px rgba(20, 13, 31, 0.8);
+    background: repeating-linear-gradient(90deg, rgba(120, 62, 12, 0.3) 0 1px, transparent 1px 3px), linear-gradient(180deg, #ffe7a6, #e0a040 60%, #a8651d);
+    box-shadow: 0 3px 5px rgba(12, 4, 40, 0.4);
 }
 @keyframes lore-tassel-sway {
     0%, 100% { transform: rotate(-5deg); }
     50%      { transform: rotate(5deg); }
 }
 
-/* Close: a dark gilt-ringed stud on the cloth */
 .guild-lore-card > .guild-lore-close {
     position: absolute;
-    top: 1.15rem;
-    right: 1.2rem;
+    top: 1.5rem;
+    right: calc(var(--lore-w) * 0.1);
     z-index: 3;
-    width: 34px;
-    height: 34px;
+    width: 2.3rem;
+    height: 2.3rem;
+    border: 0;
     border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    place-items: center;
     cursor: pointer;
-    font-size: 0.9rem;
-    color: #fde68a;
-    border: 1.5px solid rgba(242, 196, 109, 0.75);
-    background: radial-gradient(circle at 35% 30%, rgba(59, 45, 82, 0.9), rgba(20, 13, 31, 0.9));
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-    transition: transform 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    font-size: 0.95rem;
+    color: #6b3506;
+    background: radial-gradient(circle at 34% 24%, #fff, #fff3d2 45%, #ecca8a);
+    box-shadow: inset 0 1px 1px #fff, 0 3px 8px rgba(24, 6, 40, 0.5);
+    transition: transform 0.2s ease;
 }
-.guild-lore-card > .guild-lore-close:hover { transform: scale(1.08) rotate(90deg); color: #fff7d6; border-color: #fde68a; }
+.guild-lore-card > .guild-lore-close:hover { transform: scale(1.08) rotate(90deg); }
 
 /* Twinkles scattered round the crest */
 .guild-lore-card > .guild-lore-sparkles {
     position: absolute;
     z-index: 2;
-    top: 1.4rem;
+    top: 2rem;
     left: 50%;
-    width: 13rem;
+    width: 14rem;
     height: 10rem;
-    margin-left: -6.5rem;
+    margin-left: -7rem;
     pointer-events: none;
 }
 .guild-lore-sparkles span {
     position: absolute;
-    font-size: 0.9rem;
-    color: #fde68a;
-    text-shadow: 0 0 8px rgba(253, 230, 138, 0.9);
+    width: 1.2rem;
+    height: 1.2rem;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10z' fill='%23fff0bd'/%3E%3C/svg%3E") center / contain no-repeat;
     animation: lore-twinkle 2.6s ease-in-out infinite;
 }
-.guild-lore-sparkles span:nth-child(1) { left: 4%;  top: 18%; }
-.guild-lore-sparkles span:nth-child(2) { left: 16%; top: 72%; font-size: 0.7rem; animation-delay: -0.9s; }
-.guild-lore-sparkles span:nth-child(3) { right: 6%; top: 10%; animation-delay: -1.6s; }
-.guild-lore-sparkles span:nth-child(4) { right: 12%; top: 66%; font-size: 0.75rem; animation-delay: -0.4s; }
-.guild-lore-sparkles span:nth-child(5) { left: 48%; top: -6%; font-size: 0.7rem; animation-delay: -2s; }
+.guild-lore-sparkles span:nth-child(1) { left: 2%;  top: 18%; }
+.guild-lore-sparkles span:nth-child(2) { left: 12%; top: 74%; width: 0.8rem; animation-delay: -0.9s; }
+.guild-lore-sparkles span:nth-child(3) { right: 6%; top: 34%; animation-delay: -1.6s; }
+.guild-lore-sparkles span:nth-child(4) { right: 10%; top: 76%; width: 0.85rem; animation-delay: -0.4s; }
+.guild-lore-sparkles span:nth-child(5) { left: 20%; top: 0; width: 0.8rem; animation-delay: -2s; }
 @keyframes lore-twinkle {
     0%, 100% { opacity: 0.15; transform: scale(0.6) rotate(0deg); }
     50%      { opacity: 1;    transform: scale(1.15) rotate(20deg); }
 }
 
 /* Crest: the emblem in a gilt ring, a slow sunburst behind it */
-.guild-lore-emblem-wrap {
-    display: grid;
-    place-items: center;
-    width: 150px;
-    height: 150px;
-    margin: 0.2rem auto 0.35rem;
-}
+.guild-lore-emblem-wrap { display: grid; place-items: center; width: 9.5rem; height: 9.5rem; margin: 0.2rem auto 0.35rem; }
 .guild-lore-emblem-wrap::before {
     content: '';
     position: absolute;
-    inset: -22px;
-    border-radius: 50%;
-    background: repeating-conic-gradient(from 0deg, rgba(255, 236, 170, 0.38) 0 5deg, transparent 5deg 15deg);
-    -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%);
-    mask: radial-gradient(circle, #000 30%, transparent 70%);
+    inset: -2.6rem;
+    background: url("../assets/guild-hall/rays.svg") center / contain no-repeat;
+    opacity: 0.85;
     animation: lore-rays-turn 48s linear infinite;
 }
 .guild-lore-emblem-wrap::after {
     content: '';
     position: absolute;
-    inset: 9px;
+    inset: 0.55rem;
     border-radius: 50%;
-    border: 3px solid var(--lore-gold);
-    box-shadow:
-        0 0 0 4px rgba(20, 13, 31, 0.55),
-        0 0 0 6px rgba(242, 196, 109, 0.55),
-        0 0 34px color-mix(in srgb, var(--lore-glow, #7c3aed) 85%, transparent);
+    background: conic-gradient(from 215deg, #fff6cf, #f4b94c 14%, #a9681c 30%, #f7cf74 46%, #fff6cf 56%, #e5a236 72%, #b87423 86%, #fff6cf);
+    box-shadow: inset 0 0 0 1px rgba(255, 250, 225, 0.65), 0 8px 16px rgba(24, 6, 40, 0.5);
 }
 @keyframes lore-rays-turn { to { transform: rotate(360deg); } }
 
 .guild-lore-emblem {
     position: relative;
     z-index: 1;
-    width: 118px;
-    height: 118px;
+    width: 7.6rem;
+    height: 7.6rem;
     border-radius: 9999px;
     object-fit: cover;
-    border: 3px solid rgba(20, 13, 31, 0.6);
+    box-shadow: 0 0 0 1.5px rgba(74, 34, 8, 0.55);
     animation: lore-emblem-pulse 2.6s ease-in-out infinite;
 }
 .guild-lore-emblem-fallback {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, var(--lore-primary, #7c3aed), var(--lore-secondary, #a78bfa));
+    background: linear-gradient(135deg, var(--lore-secondary, #a78bfa), var(--lore-primary, #7c3aed));
 }
-.guild-lore-emblem-initial {
-    font-family: var(--gcq-font-title);
-    font-size: 2.8rem;
-    color: #fff7d6;
-    text-shadow: 0 2px 0 rgba(20, 13, 31, 0.6);
-}
+.guild-lore-emblem-initial { font-family: var(--gcq-font-title); font-size: 2.8rem; color: #fffaf0; }
 @keyframes lore-emblem-pulse {
     0%, 100% { transform: scale(1); }
     50%      { transform: scale(1.035); }
 }
 
-.guild-lore-emoji {
-    display: none;
-}
+.guild-lore-emoji { display: none; }
 
-.guild-lore-kicker {
-    display: block;
-    margin-top: 0.4rem;
-    font-family: 'Cinzel Decorative', 'Lora', serif;
-    font-size: 0.66rem;
-    font-weight: 700;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: rgba(255, 241, 199, 0.85);
-    text-shadow: 0 1px 0 rgba(20, 13, 31, 0.6);
-}
-.guild-lore-kicker::before,
-.guild-lore-kicker::after {
-    content: '';
-    display: inline-block;
-    width: 1.6rem;
-    height: 1px;
-    margin: 0 0.5rem;
-    vertical-align: middle;
-    background: linear-gradient(90deg, transparent, rgba(251, 231, 176, 0.8));
-}
-.guild-lore-kicker::after { background: linear-gradient(90deg, rgba(251, 231, 176, 0.8), transparent); }
-
-.guild-lore-name {
-    font-family: var(--gcq-font-title);
-    font-size: 2.2rem;
-    line-height: 1.1;
-    margin: 0.15rem 0 0.6rem;
-    color: #fde68a;
-    background: linear-gradient(180deg, #fffaf0 0%, #fde68a 45%, #f5b43a 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 2px 0 #140d1f) drop-shadow(0 0 12px rgba(20, 13, 31, 0.45));
-}
+.guild-lore-kicker { display: block; margin-top: 0.4rem; font-family: var(--gcq-font-display); font-size: 0.92rem; font-weight: 600; color: #ffe9bd; text-shadow: 0 1px 3px rgba(24, 6, 40, 0.6); }
+.guild-lore-name { margin: 0 0 0.6rem; font-family: var(--gcq-font-title); font-size: 2.3rem; line-height: 1.1; color: #fffaf0; text-shadow: 0 1px 1px rgba(24, 6, 40, 0.6), 0 4px 14px rgba(24, 6, 40, 0.55); }
 
 /* Motto on a parchment ribbon with notched ends */
 .guild-lore-motto {
     display: inline-block;
     max-width: 100%;
-    margin: 0 0 1rem;
+    margin: 0 0 0.9rem;
     padding: 0.42rem 1.7rem;
     font-family: var(--gcq-font-serif);
-    font-size: 0.92rem;
+    font-size: 0.98rem;
     font-style: italic;
     font-weight: 700;
     line-height: 1.35;
-    color: #3b2412;
-    background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.45), transparent 45%, rgba(122, 82, 32, 0.18)),
-        linear-gradient(180deg, #fbf0d4, #ead3a0);
+    color: #4a2f12;
+    background: linear-gradient(90deg, rgba(150, 96, 34, 0.35), transparent 14% 86%, rgba(150, 96, 34, 0.35)), linear-gradient(180deg, #fffaf0, #f4e1b6);
     clip-path: polygon(0 0, 100% 0, calc(100% - 0.75rem) 50%, 100% 100%, 0 100%, 0.75rem 50%);
 }
 
-/* Traits: gold-edged heraldic tabs */
-.guild-lore-traits {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.45rem;
-    margin-bottom: 1.1rem;
-}
-.guild-lore-trait {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.28rem 0.8rem;
-    border-radius: 0.35rem;
-    border: 1.5px solid rgba(242, 196, 109, 0.8);
-    background: rgba(20, 13, 31, 0.38);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 6px rgba(0, 0, 0, 0.2);
-    color: #fff4d6;
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-}
-.guild-lore-trait::before {
-    content: '';
-    width: 0.4rem;
-    height: 0.4rem;
-    transform: rotate(45deg);
-    background: #fcd34d;
-    box-shadow: 0 0 6px rgba(252, 211, 77, 0.8);
-}
+.guild-lore-traits { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-bottom: 0.9rem; }
+.guild-lore-trait { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.28rem 0.8rem; border-radius: 999px; background: rgba(28, 8, 40, 0.34); box-shadow: inset 0 1px 3px rgba(20, 4, 30, 0.4), 0 1px 0 rgba(255, 255, 255, 0.18); color: #fff4dc; font-size: 0.86rem; font-weight: 700; }
 
-/* Metrics: embroidered patches sewn onto the cloth */
-.guild-lore-stats {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.8rem;
-    margin-top: 0.15rem;
-}
-.guild-lore-metrics-primary {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.6rem;
-    text-align: left;
-}
-.guild-lore-metric-tile {
-    position: relative;
-    border-radius: 0.75rem;
-    padding: 0.75rem 0.75rem 0.7rem;
-    background: rgba(20, 13, 31, 0.42);
-    border: 1px solid rgba(242, 196, 109, 0.5);
-    box-shadow: inset 0 0 0 3px rgba(20, 13, 31, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-.guild-lore-metric-tile::after {
-    content: '';
-    position: absolute;
-    inset: 4px;
-    border-radius: 0.5rem;
-    border: 1px dashed rgba(251, 231, 176, 0.28);
-    pointer-events: none;
-}
-.guild-lore-metric-tile--power {
-    background: linear-gradient(180deg, rgba(250, 204, 21, 0.1), rgba(20, 13, 31, 0.45));
-}
-.guild-lore-metric-tile--glory {
-    background: linear-gradient(180deg, rgba(196, 181, 253, 0.1), rgba(20, 13, 31, 0.45));
-}
-.guild-lore-metric-tile__label {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    font-size: 0.62rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: #fbe7b0;
-}
-.guild-lore-metric-tile__value {
-    font-family: var(--gcq-font-title);
-    font-size: 1.8rem;
-    line-height: 1.15;
-    color: #fff;
-    text-shadow: 0 2px 0 rgba(20, 13, 31, 0.5), 0 0 16px rgba(255, 244, 214, 0.25);
-    margin: 0.2rem 0 0;
-}
-.guild-lore-metric-tile__hint {
-    font-size: 0.68rem;
-    line-height: 1.35;
-    color: rgba(255, 244, 214, 0.66);
-    margin-top: 0.3rem;
-}
+/* Metrics: soft pools of shade in the silk */
+.guild-lore-stats { display: flex; flex-direction: column; align-items: stretch; gap: 0.7rem; margin-top: 0.15rem; }
+.guild-lore-metrics-primary { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; text-align: left; }
+.guild-lore-metrics-primary--frozen { grid-template-columns: 1fr; }
+.guild-lore-metric-tile { position: relative; padding: 0.7rem 0.75rem 0.7rem; border-radius: 1.1rem; background: rgba(28, 8, 40, 0.36); box-shadow: inset 0 1px 5px rgba(20, 4, 30, 0.5), 0 1px 0 rgba(255, 255, 255, 0.2); }
+.guild-lore-metric-tile__label { display: flex; align-items: center; gap: 0.3rem; font-size: 0.88rem; font-weight: 700; color: #ffe9bd; }
+.guild-lore-metric-tile__value { margin: 0.2rem 0 0; font-family: var(--gcq-font-title); font-size: 2rem; line-height: 1.1; color: #fffaf0; text-shadow: 0 3px 10px rgba(24, 6, 40, 0.5); }
+.guild-lore-metric-tile__hint { margin-top: 0.25rem; font-size: 0.82rem; line-height: 1.3; color: rgba(255, 246, 226, 0.86); }
 .guild-lore-power-hint {
     position: relative;
     z-index: 1;
-    margin-left: 0.1rem;
-    width: 1.05rem;
-    height: 1.05rem;
-    flex-shrink: 0;
-    border: 1px solid rgba(242, 196, 109, 0.8);
-    border-radius: 9999px;
-    background: rgba(20, 13, 31, 0.5);
-    color: #fde68a;
-    font-size: 0.65rem;
-    font-weight: 800;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.35rem;
+    height: 1.35rem;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 24%, #fffbe0, #ffe08a 32%, #f4b23c 72%, #cf8826);
+    box-shadow: 0 2px 4px rgba(24, 6, 40, 0.45);
+    color: #6b3506;
+    font-family: var(--gcq-font-title);
+    font-size: 0.86rem;
     line-height: 1;
     cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    transition: background 0.15s, transform 0.12s;
+    transition: transform 0.12s;
 }
-.guild-lore-power-hint:hover {
-    background: rgba(242, 196, 109, 0.3);
-    transform: scale(1.08);
-}
+.guild-lore-power-hint:hover { transform: scale(1.1); }
 
-.guild-lore-metrics-secondary {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.4rem 0.45rem;
-}
-.guild-lore-stat {
-    font-size: 0.78rem;
-    color: rgba(255, 244, 214, 0.75);
-}
-.guild-lore-stat strong {
-    color: #fff;
-    font-size: 0.88rem;
-    font-weight: 800;
-}
-.guild-lore-stat--pill {
-    padding: 0.34rem 0.72rem;
-    border-radius: 9999px;
-    background: rgba(20, 13, 31, 0.4);
-    border: 1px solid rgba(242, 196, 109, 0.35);
-}
+.guild-lore-metrics-secondary { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 0.45rem; }
+.guild-lore-stat { font-size: 0.86rem; color: rgba(255, 246, 226, 0.92); }
+.guild-lore-stat strong { color: #fffaf0; font-weight: 800; }
+.guild-lore-stat--pill { padding: 0.34rem 0.75rem; border-radius: 999px; background: rgba(28, 8, 40, 0.34); }
 
 @media (max-width: 480px) {
     .guild-lore-overlay { padding: 2.2rem 1.4rem 1.6rem; }
-    .guild-lore-card { padding: 2.1rem 1.2rem calc(var(--lore-tail) + 1.3rem); }
-    .guild-lore-emblem-wrap { width: 128px; height: 128px; }
-    .guild-lore-emblem { width: 100px; height: 100px; }
+    .guild-lore-emblem-wrap { width: 8.2rem; height: 8.2rem; }
+    .guild-lore-emblem { width: 6.3rem; height: 6.3rem; }
     .guild-lore-name { font-size: 1.9rem; }
 }
 

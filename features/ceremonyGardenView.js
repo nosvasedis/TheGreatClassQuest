@@ -3,6 +3,7 @@
 // every child's flower is planted in the class bed. No ranks, no Stars, no
 // numbers about children are ever drawn here.
 
+import { heroFaceAttr } from '../ui/core/heroFace.mjs';
 import { escapeCeremonyHtml as esc } from './ceremonyArenaView.js';
 import { powerIconHtml } from '../ui/powerIcons.mjs';
 import { classIconHtml } from '../ui/classIcons/index.mjs';
@@ -47,7 +48,7 @@ export function gardenPaletteFor(seed = '') {
 function faceHtml(person, className) {
     if (person?.avatar) return `<img src="${esc(person.avatar)}" class="${className}" alt="" decoding="async">`;
     const initial = String(person?.name || '').trim().charAt(0) || '🌸';
-    return `<span class="${className} ${className}--initial">${esc(initial)}</span>`;
+    return `<span${heroFaceAttr(person?.id)} class="${className} ${className}--initial">${esc(initial)}</span>`;
 }
 
 /**

@@ -8,12 +8,11 @@ import * as utils from '../../utils.js';
 import { showToast } from '../effects.js';
 import { showAnimatedModal } from './base.js';
 import { currentArtifactFor, handleUseItem, isItemUsable } from '../../features/powerUps.js';
-import { showInventoryItemDetail } from '../core/avatar.js';
+import { loadLandNow, showInventoryItemDetail } from '../core/avatar.js';
 import { getLiveYearGoldFromAppState } from '../../utils/yearGold.js';
 import { buildTrophySatchel, summarizeSatchel, buildActiveEffects } from '../../features/trophyRoomCore.mjs';
-import { buildHoard } from '../../features/treasureCharmsCore.mjs';
-import { isYoungClass } from '../../features/treasureCharms.js';
-import { renderTrophyRosterHtml, renderTrophyIdleHtml, renderTrophySatchelHtml, SATCHEL_TABS } from './trophyRoomView.js';
+import { escTrophy, renderTrophyRosterHtml, renderTrophyIdleHtml, renderTrophySatchelHtml, SATCHEL_TABS } from './trophyRoomView.js';
+import { satchelIcon } from './satchelArt.mjs';
 import '../../styles/hero_seals.css';
 import { buildSealBookView } from '../../features/heroSealsCore.mjs';
 import { ensureHeroSealsForClass } from '../../features/heroSeals.js';
@@ -32,11 +31,23 @@ let stylesReady = null;
 
 /** The satchel's own look loads with it, not with the first paint. */
 function loadSatchelStyles() {
-    stylesReady ||= Promise.all([
-        import('../../styles/satchel.css'),
-        import('../../styles/charm_sets.css'),
-    ]).catch(quietly('ui/modals/trophyRoom.js'));
+    stylesReady ||= import('../../styles/satchel.css').catch(quietly('ui/modals/trophyRoom.js'));
     return stylesReady;
+}
+
+/** The village of this month and hour behind the bag, the same picture the Hero Stage shows. */
+async function paintLand() {
+    const landEl = document.querySelector(`#${MODAL_ID} .sat-land`);
+    if (!landEl) return;
+    try {
+        const land = await loadLandNow();
+        landEl.dataset.light = land.light || 'day';
+        if (landEl.dataset.src === land.src) return;
+        landEl.dataset.src = land.src || '';
+        landEl.innerHTML = land.src ? `<img src="${escTrophy(land.src)}" alt="" draggable="false" decoding="async">` : '';
+    } catch (error) {
+        quietly('ui/modals/trophyRoom.js')(error); // the painted sky behind it stays
+    }
 }
 
 const usable = { isUsable: isItemUsable, present: currentArtifactFor };
@@ -87,14 +98,6 @@ function renderRoster() {
     rosterEl.innerHTML = renderTrophyRosterHtml(entries, currentStudentId);
     rosterEl.scrollTop = keepScroll;
 
-    // "Maria's Satchel" once a hero is chosen, "Satchels" while the class list waits
-    const title = document.getElementById('trophy-room-title');
-    if (title) {
-        const chosen = currentStudentId ? findStudent(currentStudentId) : null;
-        const first = String(chosen?.name || '').trim().split(/\s+/)[0];
-        title.textContent = first ? `${first}'s Satchel` : 'Satchels';
-    }
-
     const cls = findClass(currentClassId);
     const subtitle = document.getElementById('trophy-room-subtitle');
     if (subtitle) {
@@ -107,7 +110,8 @@ function renderRoster() {
 function renderSatchel({ animate = false, keepScroll = false } = {}) {
     const contentEl = document.getElementById(CONTENT_ID);
     if (!contentEl) return;
-    const scrollTop = contentEl.scrollTop;
+    const pocketTop = contentEl.querySelector('.sat-pockets')?.scrollTop || 0;
+    const pageTop = contentEl.scrollTop;
 
     const student = currentStudentId ? findStudent(currentStudentId) : null;
     if (!student) {
@@ -128,16 +132,16 @@ function renderSatchel({ animate = false, keepScroll = false } = {}) {
             name: student.name,
             avatar: student.avatar || '',
         },
-        classLabel: classLabel(findClass(student.classId)),
         gold: getLiveYearGoldFromAppState(scoreData, state),
-        satchel: buildTrophySatchel(scoreData?.inventory, { ...usable, young: isYoungClass(student.classId) }),
+        satchel: buildTrophySatchel(scoreData?.inventory, usable),
         effects: buildActiveEffects(scoreData, utils.getLocalMonthKey()),
-        hoard: buildHoard(scoreData?.inventory),
         seals: buildSealBookView({ student, heroSeals: scoreData?.heroSeals || null }),
         tab: tabPicked ? currentTab : '',
     });
     currentTab = contentEl.querySelector('.tr-satchel')?.dataset.tab || currentTab;
-    contentEl.scrollTop = keepScroll ? scrollTop : 0;
+    // The pockets scroll on wide screens, the whole page on phones.
+    contentEl.scrollTop = keepScroll ? pageTop : 0;
+    if (keepScroll) contentEl.querySelector('.sat-pockets').scrollTop = pocketTop;
 
     if (animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         const satchel = contentEl.querySelector('.tr-satchel');
@@ -173,9 +177,7 @@ function selectTab(tabId, { focus = false } = {}) {
             pocket.classList.add(after > before ? 'is-from-right' : 'is-from-left');
         }
     });
-    const contentEl = document.getElementById(CONTENT_ID);
-    const tabs = satchel.querySelector('.sat-tabs');
-    if (contentEl && tabs && contentEl.scrollTop > tabs.offsetTop) contentEl.scrollTop = tabs.offsetTop - 8;
+    satchel.querySelector('.sat-pockets').scrollTop = 0;
 }
 
 function selectStudent(studentId, { focus = false } = {}) {
@@ -193,15 +195,15 @@ async function useRelic(btn) {
     const studentId = btn.dataset.studentId;
     const index = Number.parseInt(btn.dataset.itemIndex, 10);
     if (!studentId || Number.isNaN(index)) return;
-    const original = btn.innerHTML;
+    const original = btn.textContent;
     btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i><span>Using</span>';
+    btn.textContent = 'Using…';
     try {
         await handleUseItem(studentId, index);
     } finally {
         if (btn.isConnected) {
             btn.disabled = false;
-            btn.innerHTML = original;
+            btn.textContent = original;
         }
         if (isOpen() && studentId === currentStudentId) {
             renderRoster();
@@ -299,10 +301,13 @@ export function openTrophyRoomModal(preselectedStudentId = null) {
     currentTab = '';
     tabPicked = false;
     bindListeners();
+    const closeBtn = document.getElementById('trophy-room-close-btn');
+    if (closeBtn && !closeBtn.firstElementChild) closeBtn.innerHTML = satchelIcon('cross');
+    paintLand();
     ensureHeroSealsForClass(classId).catch(quietly('ui/modals/trophyRoom.js'));
     renderRoster();
     renderSatchel();
-    // Show once the satchel's styles are in (instant after the first open), then swing the flap open.
+    // Show once the satchel's styles are in (instant after the first open), then the bag rises and opens.
     loadSatchelStyles().then(() => {
         const shell = document.querySelector(`#${MODAL_ID} .sat-shell`);
         showAnimatedModal(MODAL_ID);

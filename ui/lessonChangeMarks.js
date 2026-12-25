@@ -3,6 +3,8 @@
 // timetable ticket with a rose "NO LESSON" rubber stamp; its make-up is a teal ticket, and a
 // small route of two calendar leaves (Mon 23 → Wed 25) tells where the lesson went.
 import '../styles/lesson_marks.css';
+import '../styles/award_charms.css';
+import { charmHtml } from './awardCharms.mjs';
 import { dmyToDate, reasonInfo, lessonDayLabel, lessonShortLabel, crossesMonth, dateToDmy } from '../features/lessonChangesCore.mjs';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -56,7 +58,7 @@ export function noLessonStampHtml(text = 'No lesson') {
 export function makeupTagHtml(makeupFor, { compact = false, on = null } = {}) {
     const month = Boolean(on && crossesMonth(makeupFor, on));
     return `<span class="lcx-makeup${compact ? ' lcx-makeup--compact' : ''}" title="Make-up for ${esc(lessonDayLabel(makeupFor))}">
-        <i class="fas fa-rotate" aria-hidden="true"></i><span>Make-up</span>${compact ? '' : `<em>for</em>${lessonLeafHtml(makeupFor, 'off', { month })}`}
+        ${charmHtml('makeup')}<span>Make-up</span>${compact ? '' : `<em>for</em>${lessonLeafHtml(makeupFor, 'off', { month })}`}
     </span>`;
 }
 
@@ -66,22 +68,20 @@ export function extraTagHtml() {
 }
 
 /**
- * The chip that rides in the Award Stars roll and the phone dock: 'makeup' (teal, glinting,
- * "Make-up · Mon 23"), 'off' (rose "No lesson") or 'ask' (dashed "Make-up?").
+ * The Award Stars' lesson window, beside the Teacher Boon and in the phone dock: 'makeup' (a teal dawn,
+ * "Make-up · for Mon 23"), 'off' (a rose dusk, "No lesson") or 'ask' (a quiet evening, "Make-up?").
+ * Styles: .aw-lesson in styles/award_board.css.
  */
 export function lessonChipHtml(kind, makeupFor = null) {
-    const chip = (action, tipName, tipNote, inner) => `<button type="button" class="aw-lesson-chip aw-lesson-chip--${kind}" data-award-lesson="${action}"`
-        + ` data-tip-name="${esc(tipName)}" data-tip-note="${esc(tipNote)}" aria-label="${esc(`${tipName}. ${tipNote}`)}">${inner}</button>`;
+    const chip = (action, tipName, tipNote, charm, name, line) => `<button type="button" class="aw-lesson aw-lesson--${kind}" data-award-lesson="${action}"`
+        + ` data-tip-name="${esc(tipName)}" data-tip-note="${esc(tipNote)}" aria-label="${esc(`${tipName}. ${tipNote}`)}">`
+        + `<span class="aw-lesson__sky" aria-hidden="true"></span>${charmHtml(charm, 'aw-lesson__pic')}`
+        + `<span class="aw-lesson__words" aria-hidden="true"><span class="aw-lesson__name">${name}</span><span class="aw-lesson__line">${line}</span></span></button>`;
     if (kind === 'makeup') {
         const day = lessonDayLabel(makeupFor);
         const short = lessonShortLabel(makeupFor, dateToDmy(new Date()));
-        return chip('edit', 'Make-up lesson', `Today makes up ${day}. Tap to change`,
-            `<i class="fas fa-rotate" aria-hidden="true"></i><span>Make-up</span><span class="aw-lesson-chip__for">${esc(short)}</span>`);
+        return chip('edit', 'Make-up lesson', `Today makes up ${day}. Tap to change`, 'makeup', 'Make-up', `<span class="aw-lesson__for">for </span>${esc(short)}`);
     }
-    if (kind === 'off') {
-        return chip('cancelled', 'No lesson today', "Marked as didn't happen. Tap to change",
-            '<i class="fas fa-calendar-xmark" aria-hidden="true"></i><span>No lesson</span>');
-    }
-    return chip('makeup', 'Not on the timetable today', 'Teaching a make-up? Tap to make today a lesson day',
-        '<i class="fas fa-calendar-plus" aria-hidden="true"></i><span>Make-up?</span>');
+    if (kind === 'off') return chip('cancelled', 'No lesson today', "Marked as didn't happen. Tap to change", 'no-lesson', 'No lesson', 'Called off today');
+    return chip('makeup', 'Not on the timetable today', 'Teaching a make-up? Tap to make today a lesson day', 'makeup', 'Make-up?', 'Not a lesson day');
 }

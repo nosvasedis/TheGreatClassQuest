@@ -34,17 +34,17 @@ test('formatStageNumber rounds to one decimal and survives junk', () => {
     assert.equal(formatStageNumber('abc'), '0');
 });
 
-test('stageSatchelTiles puts relic stacks first, flags awake charms and trims with +N', () => {
+test('stageSatchelTiles puts relic stacks first, marks only relics ready and trims with +N', () => {
     const satchel = buildTrophySatchel(inventory, { isUsable });
-    const { tiles, more } = stageSatchelTiles(satchel, { limit: 2, readyCharms: [1] });
+    const { tiles, more } = stageSatchelTiles(satchel, { limit: 2 });
     assert.equal(tiles[0].kind, 'relic');
     assert.equal(tiles[0].count, 2);
     assert.equal(tiles[0].ready, true);
     assert.equal(tiles[1].kind, 'keepsake');
     assert.equal(more, 2);
-    const all = stageSatchelTiles(satchel, { limit: 3, readyCharms: [1] });
+    const all = stageSatchelTiles(satchel, { limit: 3 });
     assert.equal(all.more, 0, 'a lone extra tile is shown, not hidden behind +1');
-    assert.equal(all.tiles.find((t) => t.index === 1).ready, true);
+    assert.equal(all.tiles.find((t) => t.index === 1).ready, false);
     assert.deepEqual(stageSatchelTiles(null), { tiles: [], more: 0 });
 });
 
@@ -103,7 +103,7 @@ test('stage card escapes names, shows guild once and folds level-up into the Ski
     const plain = renderHeroStageHtml(base);
     assert.ok(plain.includes(escStage(base.student.name)));
     assert.doesNotMatch(plain, /<Brave>/);
-    assert.doesNotMatch(plain, /hs-chip--guild|is-levelup|hs-familiar|hs-pennant|hs-path/);
+    assert.doesNotMatch(plain, /hs-chip--guild|is-levelup|hs-familiar|hs-levelup|hs-drape|hs-path/);
     assert.match(plain, />Skill Tree</);
     assert.doesNotMatch(plain, /Open Satchel/, 'the Satchel peek itself opens the Satchel');
 
@@ -121,7 +121,8 @@ test('stage card escapes names, shows guild once and folds level-up into the Ski
     assert.match(rich, /is-levelup/);
     assert.match(rich, /Level up! Pick a skill/);
     assert.match(rich, /hs-familiar/);
-    assert.match(rich, /hs-pennant/);
+    assert.match(rich, /hs-drape/);
+    assert.match(rich, /class="hs-levelup" data-hs-action="skills"/);
     assert.match(rich, /🦊 Foxes/);
     assert.equal((rich.match(/Dragon Flame/g) || []).length, 1);
 });

@@ -106,7 +106,7 @@ test('Hero Stage opens Hero stats, and the roster no longer carries the old hero
     const roster = readFileSync(new URL('../ui/modals/classRoster.js', import.meta.url), 'utf8');
     assert.doesNotMatch(roster, /renderHeroDetail|loadChart/);
     const view = readFileSync(new URL('../ui/core/heroStageView.mjs', import.meta.url), 'utf8');
-    assert.match(view, /stageActionHtml\('folio'/, 'Scholar\'s Folio sits beside Hero Stats and Skill Tree');
+    assert.match(view, /doorHtml\('folio'/, 'Scholar\'s Folio sits beside Hero Stats and Skill Tree');
     assert.match(roster, /openHeroStatsModal\(heroId/);
     const modal = readFileSync(new URL('../ui/modals/heroStats.js', import.meta.url), 'utf8');
     assert.match(modal, /import\('\.\.\/\.\.\/styles\/hero_stats\.css'\)/, 'styles load with the modal');

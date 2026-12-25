@@ -6,6 +6,7 @@
  * `partyCardModel` turns a map item into the words both use. Placing and motion: partyBookStage.js.
  * Styles: styles/party_book.css. Tests: tests/party-book.test.mjs.
  */
+import { heroFaceAttr } from '../../ui/core/heroFace.mjs';
 import { escapeHtml as esc } from '../../utils/html.mjs';
 import { PORTAL_SWIRL, REALM_CRESTS, TOKEN_RIMS } from '../questArt/questCrests.mjs';
 import { getQuestMapZoneForProgressPercent } from '../questMapZones.mjs';
@@ -16,6 +17,7 @@ import { REALM_STOPS, journalMonth, realmMonthKey } from '../realmMomentsCore.mj
 import { classLogoHtml } from '../../ui/classLogoRender.js';
 import { BEYOND_MAX, beyondMarkFor, nextBeyondMark } from './starwardWay.mjs';
 import { powerIconHtml } from '../../ui/powerIcons.mjs';
+import { sealArtHtml } from '../heroSealsCore.mjs';
 
 const STRENGTHS = {
     teamwork: { icon: 'fa-users', name: 'Teamwork' },
@@ -132,6 +134,7 @@ export function partyCardModel(item, { crossing = null, steppedOn = '', canFaceG
         rows: classPhoto(c.heroes || item.topHeroes),
         notes: monthNotes(c),
         arrived: arrivalDays(c),
+        seals: c.seals || [],
         canFaceGuardian
     };
 }
@@ -188,11 +191,18 @@ function classPhotoHtml(rows) {
             <li class="tq-book__hero${hero.leads ? ' is-leading' : ''}" style="--d:${delay}ms">
                 <span class="tq-book__figure">${hero.avatar
                     ? `<img src="${esc(hero.avatar)}" alt="" decoding="async" draggable="false">`
-                    : `<span class="tq-book__initial">${esc(name.charAt(0) || '?')}</span>`}</span>
+                    : `<span${heroFaceAttr(hero.id)} class="tq-book__initial">${esc(name.charAt(0) || '?')}</span>`}</span>
                 <span class="tq-book__stand"><b>${esc(name)}</b>${hero.leads ? `<small>${formatQuestStars(hero.stars)}★</small>` : ''}</span>
             </li>`;
     };
     return `<div class="tq-book__class" data-rows="${rows.length}">${rows.map((row) => `<ul class="tq-book__row">${row.map(heroHtml).join('')}</ul>`).join('')}</div>`;
+}
+
+/** This month's Hero Seals of the party: the newest in wax, and the way to the class's own page of seals. */
+export function partySealsHtml(stones = [], classId = '', cls = 'tq-book__seals') {
+    const all = stones.flatMap((stone) => stone.seals).sort((a, b) => (a.date === b.date ? b.found - a.found : a.date < b.date ? 1 : -1));
+    if (!all.length) return '';
+    return `<button type="button" class="${cls}" data-class-seals="${esc(classId)}"><span aria-hidden="true">${all.slice(0, 5).map((seal) => sealArtHtml(seal.sealId, { size: 34 })).join('')}</span><b>${all.length}</b> ${all.length === 1 ? 'Hero Seal' : 'Hero Seals'} this month</button>`;
 }
 
 function roadHtml(model) {
@@ -202,6 +212,7 @@ function roadHtml(model) {
         <div class="tq-book__road" style="--p:${p.toFixed(2)}" role="img" aria-label="${model.percent}% of the monthly quest">
             <span class="tq-book__road-line"></span><span class="tq-book__road-done"></span>
             ${stops}
+            ${model.seals.map((stone) => `<span class="tq-book__wax" style="left:${stone.at.toFixed(1)}%">${sealArtHtml(stone.top.sealId, { size: 24 })}</span>`).join('')}
             <span class="tq-book__walk"><span class="tq-book__walker">${classLogoHtml(model.logo)}</span></span>
         </div>`;
 }
@@ -249,6 +260,7 @@ export function partyBookHtml(model, { many = false } = {}) {
                 ${runes ? `<p class="tq-book__line tq-book__runes"><span>Portal runes</span>${renderRuneMarks(runes)}<b>${inside ? 'All passed' : `${portal.runesLit} of ${portal.runes.length} lit`}</b></p>` : ''}
                 ${[model.promoted, model.note, model.raceLine].filter(Boolean).slice(0, 2).map((line) => `<p class="tq-book__line">${esc(line)}</p>`).join('')}
                 ${model.notes.length ? `<ul class="tq-book__notes" aria-label="This month">${model.notes.map((note) => `<li class="tq-book__note--${note.id}">${powerIconHtml(note.power, note.icon)}<span>${note.big ? `<b>${esc(note.big)}</b> ` : ''}${esc(note.text)}</span></li>`).join('')}</ul>` : ''}
+                ${partySealsHtml(model.seals, model.id)}
                 ${actionsHtml(model)}
             </div>
             <span class="tq-book__spine" aria-hidden="true"></span>

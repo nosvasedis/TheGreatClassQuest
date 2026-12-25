@@ -124,16 +124,13 @@
 }
 
 .aw-roll__stars { display: inline-flex; align-items: baseline; gap: 0.28rem; color: #c7d2fe; }
-.aw-roll__stars .fa-star { color: #fbbf24; font-size: 0.85rem; }
 .aw-roll__notes { display: inline-flex; gap: 0.8rem; }
 .aw-roll__notes:empty { display: none; }
 
 .aw-roll__note { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.86rem; }
 .aw-roll__note--waiting { color: #bae6fd; }
 .aw-roll__note--away { color: #cbd5e1; }
-.aw-roll__note--away .fa-cloud-rain { color: #93c5fd; }
 .aw-roll__note--full { color: #fde68a; font-size: 1rem; }
-.aw-roll__note--full .fa-sun { color: #fbbf24; }
 
 .aw-roll__mod {
     display: inline-flex;
@@ -302,39 +299,258 @@ button.aw-roll__bead:focus-visible { outline: 2.5px solid #7dd3fc; outline-offse
 
 /* ───────── Teacher Boon on the board ───────── */
 
-.aw-board .award-stars-toolbar { flex: none; gap: 0; }
-.aw-board .teacher-boon-launch-btn__body { padding: 0.35rem 0.7rem 0.35rem 0.4rem; gap: 0.6rem; }
-.aw-board .teacher-boon-launch-btn__seal { width: 2.6rem; height: 2.6rem; }
-.aw-board .teacher-boon-launch-btn__seal-core { width: 1.85rem; height: 1.85rem; }
-.aw-board .teacher-boon-launch-btn__label { font-size: 1.1rem; }
-.aw-board .teacher-boon-launch-btn__kicker { font-size: 0.7rem; letter-spacing: 0.04em; text-transform: none; }
+.aw-board .award-stars-toolbar { flex: none; flex-wrap: nowrap; gap: 0.95rem; }
+
+/*
+ * The Teacher Boon button: a small window on the same evening sky as the Teacher Boon itself. Its two
+ * gold stars wait there, and fly into the big sky when it is pressed (ui/awardPress.js).
+ */
+.aw-tboon {
+    --tboon-star: 2.15rem;
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 3.5rem;
+    padding: 0.35rem 1.15rem 0.4rem 0.6rem;
+    border: none;
+    border-radius: 1.35rem;
+    color: #fff;
+    text-align: left;
+    cursor: pointer;
+    box-shadow: 0 0 0 1.5px #f3d486, 0 0 0 3px rgba(150, 98, 24, 0.85), 0 7px 16px -3px rgba(8, 6, 34, 0.75);
+    transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.aw-tboon.hidden { display: none; }
+.aw-tboon:hover { transform: translateY(-3px) scale(1.03); }
+.aw-tboon:active { transform: translateY(2px) scale(0.965); transition-duration: 0.05s; }
+.aw-tboon:focus-visible { outline: 3px solid #fff3c4; outline-offset: 5px; }
+
+.aw-tboon__sky {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    border-radius: inherit;
+    background:
+        url("../assets/award-charms/dusk-hill.svg") bottom / 100% 42% no-repeat,
+        radial-gradient(1.5px 1.5px at 38% 18%, #fff, transparent 90%),
+        radial-gradient(1.2px 1.2px at 57% 30%, #fff, transparent 90%),
+        radial-gradient(1.6px 1.6px at 78% 14%, #fff6cf, transparent 90%),
+        radial-gradient(1.2px 1.2px at 92% 36%, #fff, transparent 90%),
+        linear-gradient(180deg, #26286b 0%, #55479a 36%, #b06a9f 66%, #f6a893 88%, #ffd0a4 100%);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.22), inset 0 -6px 10px -5px rgba(20, 30, 60, 0.6);
+}
+
+.aw-tboon__shoot {
+    position: absolute;
+    top: 0.45rem;
+    left: 35%;
+    width: 3.4rem;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, #fff8dc);
+    opacity: 0;
+    animation: aw-tboon-shoot 8s linear 2s infinite;
+}
+
+.aw-tboon__stars {
+    position: relative;
+    flex: none;
+    width: calc(var(--tboon-star) * 1.62);
+    height: calc(var(--tboon-star) * 1.16);
+}
+
+.aw-tboon__stars::before {
+    content: '';
+    position: absolute;
+    inset: -45% -22%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 228, 140, 0.7), rgba(255, 205, 100, 0.22) 55%, transparent);
+}
+
+.aw-tboon__star {
+    position: absolute;
+    width: var(--tboon-star);
+    height: var(--tboon-star);
+    transition: transform 0.4s cubic-bezier(0.34, 1.6, 0.64, 1), opacity 0.3s ease;
+}
+
+.aw-tboon__star--1 { left: 0; bottom: 0; transform: rotate(-12deg); }
+.aw-tboon__star--2 { right: 0; top: 0; transform: scale(0.84) rotate(12deg); }
+.aw-tboon:is(:hover, :focus-visible) .aw-tboon__star--1 { transform: translateY(-0.2rem) rotate(8deg) scale(1.08); }
+.aw-tboon:is(:hover, :focus-visible) .aw-tboon__star--2 { transform: translate(0.12rem, -0.28rem) rotate(-10deg) scale(0.96); transition-delay: 0.05s; }
+
+.aw-tboon__words { display: grid; gap: 0.08rem; }
+
+.aw-tboon__name {
+    color: #fff6d2;
+    font: 400 1.35rem/1.1 var(--gcq-font-title);
+    text-shadow: 0 1px 0 rgba(66, 30, 90, 0.9), 0 0 8px rgba(38, 24, 84, 0.8);
+    white-space: nowrap;
+}
+
+.aw-tboon__line {
+    font: 600 0.88rem/1.2 var(--gcq-font-display);
+    text-shadow: 0 1px 2px rgba(40, 24, 74, 0.95), 0 0 6px rgba(40, 24, 74, 0.85);
+    white-space: nowrap;
+}
+
+@keyframes aw-tboon-shoot {
+    0% { opacity: 0; transform: rotate(14deg) translateX(-1.5rem) scaleX(0.4); }
+    2% { opacity: 1; }
+    9%, 100% { opacity: 0; transform: rotate(14deg) translateX(8rem); }
+}
+
+html[data-wx-lite="1"] .aw-tboon__shoot { animation: none; }
+@media (prefers-reduced-motion: reduce) { .aw-tboon__shoot { animation: none; } .aw-tboon__star { transition: opacity 0.2s ease; } }
+
+
+/* ───────── Today's lesson change ───────── */
+
+/*
+ * A smaller window beside the Teacher Boon, only on a day that is not an ordinary lesson (markup:
+ * lessonChipHtml in ui/lessonChangeMarks.js). Same gold frame and hills, its own hour: a teal dawn for a
+ * make-up, a rose dusk for a lesson called off, a quiet evening with a silver frame when it only asks.
+ */
+.aw-lesson-slot { display: contents; }
+.aw-lesson-slot.hidden { display: none; }
+
+.aw-lesson {
+    --lesson-rim: #f3d486;
+    --lesson-rim-deep: rgba(150, 98, 24, 0.85);
+    --lesson-shade: rgba(4, 48, 66, 0.9);
+    position: relative;
+    isolation: isolate;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 3.5rem;
+    padding: 0.35rem 1.05rem 0.4rem 0.6rem;
+    border: none;
+    border-radius: 1.35rem;
+    background: none;
+    color: #fff;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 0 0 1.5px var(--lesson-rim), 0 0 0 3px var(--lesson-rim-deep), 0 7px 16px -3px rgba(8, 6, 34, 0.75);
+    transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.aw-lesson:hover { transform: translateY(-3px) scale(1.03); }
+.aw-lesson:active { transform: translateY(2px) scale(0.965); transition-duration: 0.05s; }
+.aw-lesson:focus-visible { outline: 3px solid #fff3c4; outline-offset: 5px; }
+
+.aw-lesson__sky {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background:
+        url("../assets/award-charms/dusk-hill.svg") bottom / 100% 36% no-repeat,
+        radial-gradient(1.4px 1.4px at 46% 16%, #fff, transparent 90%),
+        radial-gradient(1.2px 1.2px at 72% 24%, #fff, transparent 90%),
+        radial-gradient(1.5px 1.5px at 91% 15%, #fff6cf, transparent 90%),
+        var(--lesson-sky, linear-gradient(180deg, #0c4a68 0%, #12777f 42%, #3fb3a0 74%, #ffe0a0 100%));
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.22), inset 0 -6px 10px -5px rgba(20, 30, 60, 0.6);
+}
+
+.aw-lesson--off {
+    --lesson-shade: rgba(78, 14, 50, 0.9);
+    --lesson-sky: linear-gradient(180deg, #57204f 0%, #9c3363 44%, #d8607c 74%, #ffc0a0 100%);
+}
+
+.aw-lesson--ask {
+    --lesson-rim: #b9c6f5;
+    --lesson-rim-deep: rgba(70, 80, 160, 0.85);
+    --lesson-shade: rgba(28, 30, 92, 0.9);
+    --lesson-sky: linear-gradient(180deg, #2c3180 0%, #4557a8 46%, #6d8fd0 78%, #b9d4f3 100%);
+}
+
+.aw-lesson__pic {
+    width: 2.5rem;
+    height: 2.5rem;
+    transition: transform 0.4s cubic-bezier(0.34, 1.6, 0.64, 1);
+}
+
+.aw-lesson:is(:hover, :focus-visible) .aw-lesson__pic { transform: translateY(-0.15rem) rotate(-9deg) scale(1.1); }
+
+.aw-lesson__words { display: grid; gap: 0.08rem; }
+
+.aw-lesson__name {
+    color: #fff6d2;
+    font: 400 1.2rem/1.1 var(--gcq-font-title);
+    text-shadow: 0 1px 0 var(--lesson-shade), 0 0 8px var(--lesson-shade);
+}
+
+.aw-lesson__line {
+    font: 600 0.88rem/1.2 var(--gcq-font-display);
+    text-shadow: 0 1px 2px var(--lesson-shade), 0 0 6px var(--lesson-shade);
+}
+
+/* In the phone dock: one line, and a make-up says just its day, so the count keeps its room. */
+.aw-dock__head .aw-lesson {
+    gap: 0.25rem;
+    min-height: 1.75rem;
+    padding: 0.1rem 0.6rem 0.1rem 0.3rem;
+    border-radius: 0.8rem;
+    box-shadow: 0 0 0 1.5px var(--lesson-rim), 0 0 0 2.5px var(--lesson-rim-deep);
+}
+.aw-dock__head .aw-lesson__pic { width: 1.45rem; height: 1.45rem; }
+.aw-dock__head .aw-lesson:not(.aw-lesson--makeup) { gap: 0.15rem; padding-inline: 0.2rem 0.4rem; }
+.aw-dock__head .aw-lesson:not(.aw-lesson--makeup) .aw-lesson__pic { width: 1.25rem; height: 1.25rem; }
+.aw-dock__head .aw-lesson__name { font: 700 0.78rem/1.2 var(--gcq-font-display); color: #fff; }
+.aw-dock__head .aw-lesson__line { font-size: 0.82rem; }
+.aw-dock__head :is(.aw-lesson--makeup .aw-lesson__name, .aw-lesson__for, .aw-lesson:not(.aw-lesson--makeup) .aw-lesson__line) { display: none; }
+
+@media (prefers-reduced-motion: reduce) { .aw-lesson, .aw-lesson__pic { transition: none; } }
 
 /* ───────── Wide and narrow windows ───────── */
 
 /* A big board on the wall: the whole constellation grows with it. */
 @media (min-width: 1600px) {
     .aw-board { min-height: 6.2rem; }
-    .aw-roll { zoom: 1.3; }
+    .aw-roll { zoom: 1.24; }
     .aw-board__name { font-size: 2.3rem; }
     .aw-board__motto { font-size: 0.95rem; }
     .aw-board__crest { width: 4.9rem; height: 4.9rem; }
 }
 
 
+/* Less room: the lesson window and the Teacher Boon stand one above the other, so the constellation keeps its row. */
+@media (max-width: 1280px) {
+    .aw-board .award-stars-toolbar { flex-direction: column; gap: 0.6rem; }
+    .aw-board .aw-lesson { min-height: 2.3rem; padding-block: 0.1rem; border-radius: 1rem; }
+    .aw-board .aw-lesson__pic { width: 1.9rem; height: 1.9rem; }
+    .aw-board .aw-lesson__name { font-size: 1.05rem; }
+    .aw-board .aw-lesson__words { display: flex; align-items: baseline; gap: 0.4rem; }
+    .aw-board .aw-lesson:not(.aw-lesson--makeup) .aw-lesson__line { display: none; }
+    .aw-lesson-slot:not(.hidden) + .aw-tboon { --tboon-star: 1.5rem; min-height: 2.3rem; padding-block: 0.1rem; border-radius: 1rem; }
+    .aw-lesson-slot:not(.hidden) + .aw-tboon .aw-tboon__name { font-size: 1.05rem; }
+    .aw-lesson-slot:not(.hidden) + .aw-tboon .aw-tboon__line { display: none; }
+}
+
 @media (max-width: 1180px) {
     .aw-board { gap: 0.4rem 0.9rem; padding-right: 0.9rem; }
-    .aw-board__motto, .aw-board .teacher-boon-launch-btn__kicker { display: none; }
+    .aw-board__motto, .aw-tboon__line { display: none; }
     .aw-board__name { font-size: 1.55rem; }
     .aw-board__crest { width: 3.2rem; height: 3.2rem; }
     .aw-roll__facts { gap: 0.1rem 0.75rem; font-size: 0.9rem; }
 }
 
 @media (max-width: 900px) {
+    .aw-board .award-stars-toolbar { flex-direction: row; }
     .aw-board { flex-wrap: wrap; justify-content: center; }
     .aw-sky-summary { flex-basis: 100%; order: 3; }
 }
 
-body.projector-mode .aw-board .award-stars-toolbar { display: none; }
+body.projector-mode .aw-board .aw-tboon { display: none; }
 
 /* Weak machines and calm motion: the sky is whole, the wandering glint rests. */
 html[data-wx-lite="1"] .aw-roll .aw-roll__beads::after,

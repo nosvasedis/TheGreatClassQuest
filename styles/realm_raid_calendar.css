@@ -13,20 +13,6 @@
         radial-gradient(120% 60% at 100% 100%, var(--raid-wash), transparent 70%);
     box-shadow: inset 0 4px 0 var(--raid-b), 0 1px 0 rgba(30, 58, 138, .06);
 }
-/* A faint shield behind the week, so the band reads at a glance. */
-.calendar-day-cell.qc-day--raid::before {
-    content: '\f3ed';
-    font-family: 'Font Awesome 7 Free', 'Font Awesome 5 Free';
-    font-weight: 900;
-    position: absolute;
-    right: .35rem;
-    bottom: .2rem;
-    font-size: 2.6rem;
-    line-height: 1;
-    color: var(--raid-b);
-    opacity: .07;
-    pointer-events: none;
-}
 .calendar-day-cell.qc-day--raid-first { box-shadow: inset 0 4px 0 var(--raid-b), inset 3px 0 0 var(--raid-b), 0 1px 0 rgba(30, 58, 138, .06); }
 .calendar-day-cell.qc-day--raid-last { box-shadow: inset 0 4px 0 var(--raid-b), inset -3px 0 0 var(--raid-b), 0 1px 0 rgba(30, 58, 138, .06); }
 

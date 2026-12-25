@@ -3,6 +3,7 @@
 // and no DOM access: features/grandGuildCeremony.js and the guidebook capture
 // stage both build their screens from these functions.
 
+import { heroFaceAttr } from '../ui/core/heroFace.mjs';
 import { escapeCeremonyHtml as esc } from './ceremonyArenaView.js';
 import { classIconHtml } from '../ui/classIcons/index.mjs';
 
@@ -29,7 +30,7 @@ const PLACE_LABEL = ['1st', '2nd', '3rd', '4th'];
 
 function faceHtml(person, className) {
     if (person?.avatar) return `<img src="${esc(person.avatar)}" class="${className}" alt="" loading="lazy" decoding="async">`;
-    return `<span class="${className} ${className}--initial">${esc(String(person?.name || '?').trim().charAt(0) || '?')}</span>`;
+    return `<span${heroFaceAttr(person?.id)} class="${className} ${className}--initial">${esc(String(person?.name || '?').trim().charAt(0) || '?')}</span>`;
 }
 
 function guildVars(guild) {

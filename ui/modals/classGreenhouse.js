@@ -21,6 +21,7 @@
 // ui/modals/classGreenhouseData.js; techniques from features/classGreenhousePlaybook.mjs.
 // Styles: styles/class_greenhouse.css.
 
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import { quietly } from '../../utils/runtimeMetrics.js';
 import * as state from '../../state.js';
 import { db, doc, getDoc, setDoc } from '../../firebase.js';
@@ -332,7 +333,7 @@ function renderPanel({ keepScroll = false, animate = false } = {}) {
 
 // ------------------------------------------------------------------ the class
 
-const avatarHtml = (r) => (r.avatar ? `<img src="${esc(r.avatar)}" alt="" loading="lazy">` : `<span class="font-title">${esc(r.first.charAt(0))}</span>`);
+const avatarHtml = (r) => (r.avatar ? `<img src="${esc(r.avatar)}" alt="" loading="lazy">` : `<span${heroFaceAttr(r.id)} class="font-title">${esc(r.first.charAt(0))}</span>`);
 
 function classHtml(g) {
     const c = g.classReading;

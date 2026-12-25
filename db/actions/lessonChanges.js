@@ -159,7 +159,8 @@ export async function saveLessonChange({ classId, missedDate = null, reason = 't
     // A test set for the lesson that didn't happen moves to the make-up.
     const test = missedDate && moveTest && makeup?.date ? testOn(classId, missedDate) : null;
     if (test) {
-        const { id, ...rest } = test;
+        // The 'already sent' mark belongs to the old doc: the moved test must reach the families too.
+        const { id, familySync: _sentBefore, ...rest } = test;
         const newIsoDate = dmyToIso(makeup.date);
         const testData = { ...test.testData, date: newIsoDate };
         const testHistory = moveTestInHistory(rest.testHistory, test.testData?.date, test.testData?.title, newIsoDate);

@@ -1,6 +1,6 @@
 // features/trophyRoomCore.mjs — pure view model for the Trophy Room (a student's satchel).
 // No DOM, no state: the modal passes in the inventory, score doc and an `isUsable(name)` check.
-import { buildCharmSets, charmFor, charmText, isStallTreasure, treasureTierLabel } from './treasureCharmsCore.mjs';
+import { buildCharmSets, isStallTreasure, treasureTier, treasureTierLabel } from './treasureCharmsCore.mjs';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -26,7 +26,7 @@ export function trophySourceLabel(item) {
  * Split an inventory into Relics (usable power-ups, stacked by name) and Treasures (kept for good).
  * Relic `indices` point into the original inventory so "Use" spends the right copy.
  */
-export function buildTrophySatchel(inventory, { isUsable = () => false, present = null, young = false } = {}) {
+export function buildTrophySatchel(inventory, { isUsable = () => false, present = null } = {}) {
     // `present` maps an owned item to how it shows today (a renamed relic shows its new name).
     const list = (Array.isArray(inventory) ? inventory : []).map((item) => {
         const shown = item && typeof present === 'function' ? present(item) : null;
@@ -56,13 +56,11 @@ export function buildTrophySatchel(inventory, { isUsable = () => false, present 
             return;
         }
         const stall = isStallTreasure(item);
-        const charm = stall ? charmFor(item) : null;
+        const tier = stall ? treasureTier(item) : '';
         treasures.push({
             index,
-            tier: charm ? charm.tier : '',
-            tierLabel: charm ? treasureTierLabel(charm.tier) : '',
-            charm: charm ? { id: charm.id, icon: charm.icon, title: charm.title, text: charmText(charm, { young }) } : null,
-            charmUsed: Boolean(stall && item.charmUsedAt),
+            tier,
+            tierLabel: tier ? treasureTierLabel(tier) : '',
             name: item.name,
             icon: item.icon || '',
             image: item.image || '',
@@ -80,16 +78,10 @@ export function buildTrophySatchel(inventory, { isUsable = () => false, present 
     const relics = [...relicsByName.values()];
     const sorted = [...dated, ...undated];
 
-    // Charms wake in sets: only treasures of a rarity with a woken charm can be called on.
-    const charmSets = buildCharmSets(list.filter(Boolean));
-    const unspent = sorted.filter((t) => t.charm && !t.charmUsed);
-
     return {
         relics,
         treasures: sorted,
-        charmSets,
-        charms: unspent.filter((t) => charmSets.tiers[t.tier]?.ready > 0),
-        lockedCharms: unspent.filter((t) => !(charmSets.tiers[t.tier]?.ready > 0)).length,
+        charmSets: buildCharmSets(list.filter(Boolean)),
         relicCount: relics.reduce((sum, r) => sum + r.count, 0),
         treasureCount: treasures.length,
         total: relics.reduce((sum, r) => sum + r.count, 0) + treasures.length,
@@ -116,7 +108,7 @@ export function summarizeSatchel(inventory, { isUsable = () => false } = {}) {
     const list = Array.isArray(inventory) ? inventory.filter((item) => item && item.name) : [];
     return {
         total: list.length,
-        ready: list.filter((item) => isUsable(item.name)).length + buildCharmSets(list).ready,
+        ready: list.filter((item) => isUsable(item.name)).length,
     };
 }
 

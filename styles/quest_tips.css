@@ -1,755 +1,315 @@
-/* App-wide tooltips (ui/questTips.js + ui/questTipsCard.js). One card, many looks: the look comes
-   from where the hovered thing lives, so a tip feels like part of that place. */
+/* App-wide tooltips (ui/questTips.js + ui/questTipsCard.js): a small piece of the Home screen.
+   Cream paper in a gold rim, a velvet ribbon with the name, a jewel seal with a drawn charm, and a
+   soft tail to what it speaks of. A look only changes the velvet and the light of the paper: --rib-a/b/c
+   are the ribbon's and seal's light, body and shade. Dark places (.qtip--ember … --projector) and the
+   night dock get night paper. Everything that moves is transform or opacity, once per opening. */
 
 .qtip {
-    --qtip-bg: #1b1d4a;
-    --qtip-fg: #eef0ff;
-    --qtip-sub: #c7cbf3;
-    --qtip-edge: rgba(250, 204, 21, 0.55);
-    --qtip-arrow: var(--qtip-bg);
-    --qtip-x: 50%;
+    --rib-a: #c79be0; --rib-b: #7d4599; --rib-c: #4c2463;
+    --tip-paper: radial-gradient(130% 160% at 18% 0%, #fffefa 0%, #fdf4df 56%, #f4e3bd 100%);
+    --tip-top: #fffbf0;
+    --tip-foot: #f8eace;
+    --tip-ink: #46311f;
+    --tip-ink-2: #6e5338;
+    --tip-gilt: #f7dd98;
+    --tip-rim: #c9952f;
+    --tip-shade: rgba(58, 36, 10, 0.5);
     position: fixed;
     left: 0;
     top: 0;
     z-index: 2147483000;
-    display: flex;
-    align-items: flex-start;
-    gap: 0.45rem;
     width: max-content;
-    max-width: min(19.14rem, calc(100vw - 16px));
-    padding: 0.42rem 0.7rem 0.46rem;
-    border-radius: 0.7rem;
-    background: var(--qtip-bg);
-    border: 1px solid var(--qtip-edge);
-    color: var(--qtip-fg);
-    box-shadow: 0 10px 26px -10px rgba(10, 12, 40, 0.55), 0 2px 6px rgba(10, 12, 40, 0.18);
+    max-width: min(21rem, calc(100vw - 12px));
     font-family: var(--gcq-font-body, 'Open Sans', sans-serif);
-    font-size: 0.9rem;
+    font-size: 0.93rem;
     font-weight: 600;
-    line-height: 1.38;
-    text-align: left;
+    line-height: 1.4;
     letter-spacing: 0;
+    text-align: left;
+    text-transform: none;
     white-space: normal;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     pointer-events: none;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.12s ease-out, visibility 0s linear 0.12s;
+    /* The app's reduced-motion rule gives every element a tiny transition; one on left/top would spoil the measuring. */
+    transition: none !important;
     -webkit-font-smoothing: antialiased;
 }
-.qtip.is-long { max-width: min(22.04rem, calc(100vw - 16px)); }
-.qtip.is-on {
-    opacity: 1;
-    visibility: visible;
-    transition: none;
-    animation: qtip-in 0.17s cubic-bezier(0.2, 0.9, 0.3, 1.2);
-}
-.qtip.is-on.is-below { animation-name: qtip-in-below; }
-@keyframes qtip-in { from { opacity: 0; transform: translateY(5px) scale(0.96); } }
-@keyframes qtip-in-below { from { opacity: 0; transform: translateY(-5px) scale(0.96); } }
+.qtip.is-long { max-width: min(24rem, calc(100vw - 12px)); }
 
-/* Pointer */
-.qtip::after {
+/* A colour of its own: a guild, a hero class, a roster tool, a dock cloud. */
+.qtip.has-ink {
+    --rib-a: color-mix(in srgb, var(--qtip-ink) 55%, #ffffff);
+    --rib-b: color-mix(in srgb, var(--qtip-ink) 74%, #24123a);
+    --rib-c: color-mix(in srgb, var(--qtip-ink) 42%, #1c0d2e);
+}
+
+.qtip__pop {
+    position: relative;
+    display: block;
+    padding: 0.55rem 0.5rem 1.05rem 1.05rem;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(3px) scale(0.97);
+    transform-origin: var(--qtip-x, 50%) 100%;
+    transition: opacity 0.13s ease-out, transform 0.13s ease-out, visibility 0s linear 0.13s;
+}
+.qtip.has-head .qtip__pop { padding: 1.4rem 0.95rem 1.05rem 0.8rem; }
+.qtip.is-below .qtip__pop { padding-top: 1.05rem; padding-bottom: 0.4rem; transform-origin: var(--qtip-x, 50%) 0; }
+
+/* ---------- The paper ---------- */
+.qtip__card {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.6rem;
+    min-height: 2.15rem;
+    padding: 0.36rem 0.95rem 0.42rem 2rem;
+    border-radius: 1.15rem;
+    color: var(--tip-ink);
+    background: var(--tip-paper);
+    box-shadow: inset 0 2px 0 var(--tip-lit, #fff), inset 0 -6px 9px -8px var(--tip-shade), 0 0 0 2px var(--tip-gilt), 0 0 0 3px var(--tip-rim), 0 3px 5px rgba(42, 24, 7, 0.24), 0 18px 26px -14px rgba(30, 16, 4, 0.72);
+}
+.qtip.has-head .qtip__card { padding: 0 1rem 0.62rem 1.05rem; }
+.qtip.has-head:not(.has-body) .qtip__card { padding-bottom: 0.5rem; }
+.qtip__copy { display: grid; min-width: 0; }
+.qtip.has-head:not(.has-body) .qtip__copy { display: none; }
+.qtip.has-head .qtip__copy { padding-left: 1rem; }
+.qtip:not(.has-head) .qtip__body { font-family: var(--gcq-font-display, 'Fredoka', sans-serif); font-size: 1rem; font-weight: 500; line-height: 1.3; }
+.qtip__hint { display: none; }
+.qtip.has-hint .qtip__hint { display: block; font-size: 0.85rem; color: var(--tip-ink-2); }
+
+/* ---------- The velvet ribbon ---------- */
+.qtip__ribbon { display: none; }
+.qtip.has-head .qtip__ribbon {
+    position: relative;
+    grid-column: 1 / -1;
+    justify-self: start;
+    display: block;
+    max-width: 100%;
+    margin: -0.95rem 0.1rem 0.42rem 0.3rem;
+    padding: 0.24rem 0.95rem 0.32rem 1.75rem;
+    border-radius: 2px;
+    color: #fffaf0;
+    background: linear-gradient(to bottom, var(--rib-a) -45%, var(--rib-b) 34%, color-mix(in srgb, var(--rib-b) 62%, var(--rib-c)) 80%, var(--rib-b) 100%);
+    box-shadow: inset 0 2.5px 0 -1px #f8d98c, inset 0 -2.5px 0 -1px #f8d98c, 0 5px 8px -4px rgba(42, 24, 7, 0.65);
+    transform-origin: 0 50%;
+}
+.qtip__ribbon::after {
     content: '';
     position: absolute;
-    left: var(--qtip-x);
-    bottom: -6px;
-    width: 11px;
-    height: 11px;
-    margin-left: -5.5px;
-    background: var(--qtip-arrow);
-    border-right: 1px solid var(--qtip-edge);
-    border-bottom: 1px solid var(--qtip-edge);
-    border-radius: 0 0 2px 0;
-    transform: rotate(45deg);
+    z-index: -1;
+    top: 0.3rem;
+    right: -0.8rem;
+    bottom: -0.3rem;
+    width: 1.5rem;
+    background: linear-gradient(90deg, var(--rib-c) 40%, color-mix(in srgb, var(--rib-b) 60%, var(--rib-c)));
+    clip-path: polygon(0 0, 100% 0, 66% 50%, 100% 100%, 0 100%);
 }
-.qtip.is-below::after {
-    top: -6px;
-    bottom: auto;
-    border: 0;
-    border-left: 1px solid var(--qtip-edge);
-    border-top: 1px solid var(--qtip-edge);
-    border-radius: 2px 0 0 0;
-}
-
-.qtip__mark { display: none; flex: none; line-height: 1; }
-.qtip__copy { display: flex; flex-direction: column; min-width: 0; }
-.qtip__head { display: none; }
-.qtip.has-head .qtip__head {
+.qtip__head {
     display: block;
-    font-family: var(--gcq-font-display, 'Fredoka', sans-serif);
-    font-size: 1rem;
-    font-weight: 600;
+    font-family: var(--gcq-font-title, 'Fredoka One', 'Fredoka', sans-serif);
+    font-size: 1.06rem;
+    font-weight: 400;
     line-height: 1.22;
-    color: var(--qtip-fg);
+    text-shadow: 0 1px 2px var(--rib-c);
 }
-.qtip.has-head .qtip__body { color: var(--qtip-sub); font-size: 0.87rem; margin-top: 0.08rem; }
+/* Hanging below, the ribbon lies on the paper, so the tail has the edge to itself. */
+.qtip.is-below.has-head .qtip__ribbon { margin-top: 0.5rem; }
+
+/* ---------- The jewel seal ---------- */
+.qtip__seal {
+    position: absolute;
+    z-index: 2;
+    left: 0.15rem;
+    top: calc(50% - 0.25rem);
+    display: grid;
+    place-items: center;
+    width: 2.35rem;
+    height: 2.35rem;
+    margin-top: -1.175rem;
+    border-radius: 50%;
+    color: #fffaf0;
+    font-size: 1.1rem;
+    line-height: 1;
+    background: radial-gradient(circle at 34% 24%, #ffffffd9 0%, var(--rib-a) 26%, color-mix(in srgb, var(--rib-a) 42%, var(--rib-b)) 62%, var(--rib-b) 100%);
+    box-shadow: inset 0 1px 1px #ffffffb3, inset 0 -3px 5px rgba(20, 8, 30, 0.28), 0 0 0 2px var(--tip-gilt), 0 0 0 3px var(--tip-rim), 0 4px 7px 1px rgba(42, 24, 7, 0.45);
+}
+.qtip.is-below .qtip__seal { top: calc(50% + 0.33rem); }
+.qtip.has-head .qtip__seal { top: 0.22rem; left: 0.2rem; width: 2.75rem; height: 2.75rem; margin-top: 0; }
+.qtip.has-head.is-below .qtip__seal { top: 1.18rem; }
+.qtip__charm { display: grid; place-items: center; width: 100%; height: 100%; }
+.qtip__charm > * { width: 78%; height: 78%; margin: 0; }
+.qtip__charm > img { object-fit: contain; }
+.qtip__charm > .fas { display: grid; place-items: center; }
+.qtip__charm > svg, .qtip__charm > .gcq-pi { width: 74%; height: 74%; }
+/* Three sparks leap from the seal as it lands. */
+.qtip__spark, .qtip__spark::before, .qtip__spark::after {
+    position: absolute;
+    width: 0.6rem;
+    height: 0.6rem;
+    background: linear-gradient(135deg, #fffbe0, #f5b62e);
+    clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+}
+.qtip__spark { left: 50%; top: 50%; margin: -0.3rem; background: none; clip-path: none; opacity: 0; }
+.qtip__spark::before, .qtip__spark::after { content: ''; left: 0; top: 0; }
+
+/* ---------- The tail ---------- */
+.qtip__tail {
+    position: absolute;
+    z-index: 1;
+    left: var(--qtip-x, 50%);
+    bottom: 0;
+    width: 2.25rem;
+    height: 1.2rem;
+    margin-left: -1.125rem;
+    overflow: visible;
+}
+.qtip__tail-rim { fill: var(--tip-rim); }
+.qtip__tail-gilt { fill: var(--tip-gilt); }
+.qtip__tail-paper { fill: var(--tip-foot); }
+.qtip.is-below .qtip__tail { top: 0; bottom: auto; transform: scaleY(-1); }
+.qtip.is-below .qtip__tail-paper { fill: var(--tip-top); }
+
+/* ---------- Small parts ---------- */
 .qtip__key { display: none; }
 .qtip.has-key .qtip__key {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    flex: none;
-    align-self: center;
-    min-width: 1.45rem;
-    height: 1.35rem;
-    padding: 0 0.32rem;
-    border-radius: 0.35rem;
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    border-bottom-width: 2px;
-    color: inherit;
-    font: 700 0.79rem/1 var(--gcq-font-body, 'Open Sans', sans-serif);
-    letter-spacing: 0.02em;
+    min-width: 1.6rem;
+    height: 1.5rem;
+    padding: 0 0.36rem 0.08rem;
+    border-radius: 0.45rem;
+    color: #5b3d14;
+    background: linear-gradient(#fffefa, #f4e2b8);
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #d9b265, 0 2.5px 0 #bd8f3c, 0 4px 5px -1px rgba(42, 24, 7, 0.4);
+    font: 600 0.88rem/1 var(--gcq-font-display, 'Fredoka', sans-serif);
 }
-
-/* Optional note pill (data-gtip-note), e.g. the plan a locked tab opens with. */
+/* data-gtip-note: e.g. the plan a locked tab opens with. */
 .qtip__note { display: none; }
 .qtip.has-note .qtip__note {
     display: inline-flex;
-    align-self: flex-start;
+    justify-self: start;
     align-items: center;
-    gap: 0.3rem;
-    margin-top: 0.32rem;
-    padding: 0.1rem 0.5rem 0.12rem;
-    border-radius: 999px;
-    background: rgba(250, 204, 21, 0.18);
-    border: 1px solid rgba(250, 204, 21, 0.5);
-    color: inherit;
-    font-size: 0.79rem;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-}
-.qtip.has-note .qtip__note::before { content: '\1F512'; font-size: 0.72rem; }
-
-/* ---------- Quest (default): night sky with a gold star ---------- */
-.qtip--quest .qtip__mark,
-.qtip--header .qtip__mark { display: block; color: #fcd34d; font-size: 0.84rem; margin-top: 0.18rem; }
-.qtip--quest .qtip__mark::before,
-.qtip--header .qtip__mark::before { content: '✦'; text-shadow: 0 0 6px rgba(252, 211, 77, 0.8); }
-.qtip--quest {
-    --qtip-bg: #1e1b4b;
-    background: radial-gradient(120% 140% at 0% 0%, #312e81 0%, #1e1b4b 55%, #17153b 100%);
-}
-
-/* ---------- Header: a lantern of the sky header, glassy, hanging below ---------- */
-.qtip--header {
-    --qtip-bg: rgba(18, 32, 74, 0.92);
-    --qtip-edge: rgba(191, 219, 254, 0.45);
-    background: linear-gradient(180deg, #2b4796, #14234f);
-    --qtip-arrow: #2b4796;
+    gap: 0.35rem;
+    margin-top: 0.36rem;
+    padding: 0.12rem 0.7rem 0.16rem 0.5rem;
+    border-radius: 99px;
+    color: #6b4207;
+    background: linear-gradient(#fff3c9, #f6d27a);
+    box-shadow: inset 0 1px 0 #fffbe6, 0 0 0 1px #d9a53d;
     font-family: var(--gcq-font-display, 'Fredoka', sans-serif);
-    font-weight: 500;
-    border-radius: 999px;
-    padding: 0.36rem 0.85rem 0.4rem 0.7rem;
-    box-shadow: 0 8px 22px -8px rgba(8, 20, 60, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 3px rgba(147, 197, 253, 0.12);
-}
-.qtip--header.has-head,
-.qtip--header.is-long { border-radius: 0.9rem; }
-.qtip--header .qtip__mark { color: #bfdbfe; }
-.qtip--header .qtip__mark::before { text-shadow: 0 0 8px rgba(191, 219, 254, 0.9); }
-
-/* ---------- Projector: frosted night glass, keys first ---------- */
-.qtip--projector {
-    --qtip-bg: rgba(8, 15, 35, 0.86);
-    --qtip-edge: rgba(103, 232, 249, 0.45);
-    background:
-        radial-gradient(1px 1px at 18% 30%, rgba(255, 255, 255, 0.8), transparent 60%),
-        radial-gradient(1px 1px at 72% 70%, rgba(255, 255, 255, 0.6), transparent 60%),
-        radial-gradient(1.4px 1.4px at 88% 22%, rgba(165, 243, 252, 0.9), transparent 60%),
-        rgba(8, 15, 35, 0.86);
-    -webkit-backdrop-filter: blur(10px) saturate(1.2);
-    backdrop-filter: blur(10px) saturate(1.2);
-    border-radius: 0.85rem;
-    font-size: 0.95rem;
-    box-shadow: 0 0 0 1px rgba(103, 232, 249, 0.12), 0 0 22px -4px rgba(34, 211, 238, 0.45), 0 14px 30px -12px rgba(0, 0, 0, 0.8);
-    flex-direction: row-reverse;
-}
-.qtip--projector .qtip__key {
-    background: rgba(34, 211, 238, 0.16);
-    border-color: rgba(103, 232, 249, 0.55);
-    color: #cffafe;
-}
-
-/* ---------- Ceremony: black velvet, double gold rule, carved capitals ---------- */
-.qtip--ceremony {
-    --qtip-bg: #120d08;
-    --qtip-fg: #fde68a;
-    --qtip-sub: #f5e6c4;
-    --qtip-edge: #b8892b;
-    background: radial-gradient(130% 120% at 50% 0%, #2a1d0c 0%, #120d08 70%);
-    border-radius: 0.25rem;
-    padding: 0.5rem 0.85rem 0.55rem;
-    box-shadow: inset 0 0 0 3px #120d08, inset 0 0 0 4px rgba(250, 204, 21, 0.45), 0 12px 28px -10px rgba(0, 0, 0, 0.85), 0 0 18px -6px rgba(250, 204, 21, 0.45);
-    font-family: var(--gcq-font-serif, 'Lora', serif);
-    font-weight: 500;
-    text-align: center;
-    justify-content: center;
-}
-.qtip--ceremony .qtip__copy { align-items: center; }
-.qtip--ceremony .qtip__head,
-.qtip--ceremony:not(.has-head) .qtip__body {
-    font-family: var(--gcq-font-rune, 'Cinzel', serif) !important;
-    letter-spacing: 0.06em;
-    background: linear-gradient(180deg, #fff3c4, #f5c451 60%, #c78a1c);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent !important;
-}
-.qtip--ceremony:not(.has-head) .qtip__body { font-weight: 700; font-size: 0.93rem; }
-.qtip--ceremony .qtip__key { background: rgba(250, 204, 21, 0.12); border-color: rgba(250, 204, 21, 0.5); color: #fde68a; }
-
-/* ---------- Ember (Campfire, Ember Oaths): charcoal with a glowing ember edge ---------- */
-.qtip--ember {
-    --qtip-bg: #26140c;
-    --qtip-fg: #ffedd5;
-    --qtip-sub: #fdba74;
-    --qtip-edge: rgba(251, 146, 60, 0.55);
-    background: linear-gradient(180deg, #2f1a0f 0%, #1f0f08 100%);
-    border-radius: 0.6rem 0.6rem 0.75rem 0.75rem;
-    box-shadow: 0 3px 0 -1px #ea580c, 0 0 18px -2px rgba(249, 115, 22, 0.55), 0 12px 26px -10px rgba(0, 0, 0, 0.8);
-    animation-duration: 0.22s;
-}
-.qtip--ember.is-on { animation: qtip-in 0.22s ease-out, qtip-ember 2.4s ease-in-out 0.22s infinite; }
-.qtip--ember.is-on.is-below { animation: qtip-in-below 0.22s ease-out, qtip-ember 2.4s ease-in-out 0.22s infinite; }
-@keyframes qtip-ember {
-    50% { box-shadow: 0 3px 0 -1px #f97316, 0 0 24px 0 rgba(251, 146, 60, 0.6), 0 12px 26px -10px rgba(0, 0, 0, 0.8); }
-}
-.qtip--ember .qtip__mark { display: block; font-size: 0.93rem; margin-top: 0.05rem; }
-.qtip--ember .qtip__mark::before { content: '🔥'; filter: drop-shadow(0 0 4px rgba(251, 146, 60, 0.8)); }
-.qtip--ember .qtip__key { background: rgba(251, 146, 60, 0.16); border-color: rgba(251, 146, 60, 0.5); }
-
-/* ---------- Quiet Dragon: misty jade, sleepy and soft ---------- */
-.qtip--dragon {
-    --qtip-bg: #0f3b3a;
-    --qtip-fg: #e6fffb;
-    --qtip-sub: #99f6e4;
-    --qtip-edge: rgba(94, 234, 212, 0.4);
-    background: linear-gradient(160deg, rgba(19, 78, 74, 0.95), rgba(15, 59, 58, 0.95));
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-    border-radius: 1.1rem;
-    padding: 0.45rem 0.85rem 0.5rem 0.75rem;
-    box-shadow: 0 0 0 4px rgba(94, 234, 212, 0.1), 0 12px 28px -12px rgba(4, 30, 30, 0.8);
-}
-.qtip--dragon .qtip__mark { display: block; color: #5eead4; font: 700 0.81rem/1 var(--gcq-font-display, 'Fredoka', sans-serif); margin-top: 0.12rem; }
-.qtip--dragon .qtip__mark::before { content: 'z'; }
-.qtip--dragon .qtip__mark::after { content: 'z'; font-size: 0.64rem; vertical-align: 0.35em; opacity: 0.7; }
-
-/* ---------- Quiz of the Week: game-show marquee ---------- */
-.qtip--quiz {
-    --qtip-bg: #4c1d95;
-    --qtip-edge: #f0abfc;
-    background:
-        radial-gradient(circle, #fde68a 0 1.3px, transparent 1.8px) 0 0 / 9px 9px repeat-x,
-        radial-gradient(circle, #fde68a 0 1.3px, transparent 1.8px) 4px 100% / 9px 9px repeat-x,
-        linear-gradient(135deg, #7c3aed 0%, #a21caf 100%);
-    border: 1.5px solid #f0abfc;
-    border-radius: 0.65rem;
-    padding: 0.6rem 0.8rem 0.62rem;
-    font-family: var(--gcq-font-display, 'Fredoka', sans-serif);
-    font-size: 0.95rem;
-    font-weight: 500;
-    box-shadow: 0 0 0 3px rgba(240, 171, 252, 0.18), 0 0 20px -4px rgba(217, 70, 239, 0.6), 0 12px 24px -10px rgba(46, 16, 101, 0.7);
-}
-.qtip--quiz { --qtip-arrow: #a21caf; }
-.qtip--quiz .qtip__key { background: #fde68a; border-color: #f59e0b; color: #4c1d95; }
-
-/* ---------- Arena (Hero Duels, Showdown, Fortune's Wheel, Team Maker): bold comic card ---------- */
-.qtip--arena {
-    --qtip-ink: #f59e0b;
-    --qtip-bg: #fff7d6;
-    --qtip-fg: #1c1917;
-    --qtip-sub: #44403c;
-    --qtip-edge: #1c1917;
-    background: #fff7d6;
-    border: 2px solid #1c1917;
-    border-radius: 0.5rem;
-    box-shadow: 4px 4px 0 #1c1917;
-    transform: rotate(-1.2deg);
-    font-family: var(--gcq-font-display, 'Fredoka', sans-serif);
-    font-weight: 500;
-    font-size: 0.95rem;
-    padding: 0.4rem 0.7rem 0.45rem 0.6rem;
-}
-.qtip--arena.is-on { animation-name: qtip-pop; }
-.qtip--arena.is-on.is-below { animation-name: qtip-pop; }
-@keyframes qtip-pop { from { opacity: 0; transform: rotate(-4deg) scale(0.8); } 70% { transform: rotate(0.5deg) scale(1.04); } }
-.qtip--arena::after { border-width: 2px; border-color: #1c1917; }
-.qtip--arena .qtip__mark { display: block; width: 0.55rem; height: 0.55rem; margin-top: 0.36rem; border: 2px solid #1c1917; border-radius: 50%; background: var(--qtip-ink); }
-.qtip--arena .qtip__head { font-family: var(--gcq-font-title, 'Fredoka One', sans-serif); font-weight: 400; }
-.qtip--arena .qtip__key { background: #fff; border-color: #1c1917; color: #1c1917; }
-
-/* ---------- Award Stars: a little cloud of daylight sky ---------- */
-.qtip--sky {
-    --qtip-bg: #ffffff;
-    --qtip-fg: #1e3a8a;
-    --qtip-sub: #1d4ed8;
-    --qtip-edge: #bae6fd;
-    --qtip-arrow: #f0f9ff;
-    background: linear-gradient(180deg, #ffffff, #f0f9ff);
-    border: 1.5px solid #bae6fd;
-    border-radius: 0.95rem;
-    padding: 0.4rem 0.8rem 0.42rem 0.55rem;
-    box-shadow: 0 10px 24px -8px rgba(30, 64, 175, 0.3);
-    font-family: var(--gcq-font-display, 'Fredoka', sans-serif);
-    font-weight: 500;
-}
-.qtip--sky .qtip__mark { display: block; color: #f59e0b; font-size: 0.9rem; margin-top: 0.08rem; }
-.qtip--sky .qtip__mark::before { content: '★'; text-shadow: 0 0 5px rgba(251, 191, 36, 0.7); }
-.qtip--sky .qtip__key { background: #fff; border-color: #bae6fd; color: #1e3a8a; }
-
-/* ---------- Crystal Portal and Portal story: prism glass ---------- */
-.qtip--portal {
-    --qtip-bg: rgba(30, 27, 75, 0.9);
-    --qtip-fg: #f5f3ff;
-    --qtip-sub: #c4b5fd;
-    --qtip-edge: rgba(196, 181, 253, 0.7);
-    --qtip-arrow: #2b2a6b;
-    background:
-        linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.14) 45%, transparent 60%),
-        linear-gradient(160deg, rgba(76, 29, 149, 0.92), rgba(30, 58, 138, 0.92) 60%, rgba(14, 116, 144, 0.92));
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-    clip-path: polygon(0.55rem 0, calc(100% - 0.55rem) 0, 100% 0.55rem, 100% calc(100% - 0.55rem), calc(100% - 0.55rem) 100%, 0.55rem 100%, 0 calc(100% - 0.55rem), 0 0.55rem);
-    border-radius: 0;
-    padding: 0.48rem 0.95rem 0.52rem;
-    margin: 0;
-    filter: drop-shadow(0 8px 14px rgba(30, 20, 80, 0.55));
-}
-.qtip--portal::after { display: none; }
-.qtip--portal .qtip__mark { display: block; color: #a5f3fc; font-size: 0.87rem; margin-top: 0.12rem; }
-.qtip--portal .qtip__mark::before { content: '◆'; text-shadow: 0 0 6px #67e8f9; }
-
-/* ---------- Realm Raid: a pane of Eldhorn's glass, night blue with a gold rim ---------- */
-.qtip--raid {
-    --qtip-bg: #11284f;
-    --qtip-fg: #ffffff;
-    --qtip-sub: #dbe9ff;
-    --qtip-edge: #ffd166;
-    --qtip-arrow: #11284f;
-    background: #11284f;
-    border: 2px solid #ffd166;
-    border-radius: 0.9rem;
-    padding: 0.5rem 0.85rem 0.55rem 0.7rem;
-    box-shadow: 0 12px 24px -10px rgba(5, 10, 40, 0.8);
-    font-family: var(--gcq-font-display, 'Fredoka', sans-serif);
-    font-weight: 500;
-}
-.qtip--raid::after { border-width: 2px; }
-.qtip--raid .qtip__mark { display: block; color: #ffd166; font-size: 0.87rem; margin-top: 0.2rem; }
-.qtip--raid .qtip__head { color: #ffd166 !important; }
-.qtip--raid .qtip__key { background: #0a1a3c; border-color: #ffd166; }
-
-/* ---------- Guild Hall: a banner hanging from a gold rod, in the guild's colour ---------- */
-.qtip--guild {
-    --qtip-ink: #7f1d1d;
-    --qtip-bg: color-mix(in srgb, var(--qtip-ink) 62%, #1a0b0b);
-    --qtip-fg: #fff7e6;
-    --qtip-sub: #fde7c2;
-    --qtip-edge: #d4a24a;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--qtip-ink) 78%, #1a0b0b), color-mix(in srgb, var(--qtip-ink) 52%, #120707));
-    border: 1.5px solid #d4a24a;
-    border-top: 0;
-    border-radius: 0 0 0.55rem 0.55rem;
-    padding: 0.5rem 0.8rem 0.5rem;
-    margin-top: 4px;
-    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--qtip-ink) 70%, #000), inset 0 0 0 3px rgba(253, 230, 138, 0.35), 0 12px 24px -10px rgba(30, 10, 10, 0.75);
-    font-family: var(--gcq-font-serif, 'Lora', serif);
-}
-.qtip--guild::before {
-    content: '';
-    position: absolute;
-    left: -7px;
-    right: -7px;
-    top: -5px;
-    height: 6px;
-    border-radius: 999px;
-    background: linear-gradient(180deg, #fde68a, #c9902d 60%, #8a5a12);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-}
-.qtip--guild.is-below::before { top: -5px; }
-.qtip--guild.is-below::after { top: -12px; background: #c9902d; border: 0; }
-.qtip--guild .qtip__head { font-family: var(--gcq-font-rune, 'Cinzel', serif) !important; letter-spacing: 0.04em; color: #fde68a !important; }
-
-/* ---------- Standings (leaderboards, Hall of Prodigies, Teacher Boon): laurel and gold leaf ---------- */
-.qtip--standings {
-    --qtip-bg: #fff8e1;
-    --qtip-fg: #5b3a05;
-    --qtip-sub: #7c5a1c;
-    --qtip-edge: #d6a737;
-    background: linear-gradient(180deg, #fffbeb 0%, #fdeec0 100%);
-    border: 1.5px solid #d6a737;
-    border-radius: 0.6rem;
-    padding: 0.45rem 0.85rem 0.5rem 0.6rem;
-    box-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 rgba(214, 167, 55, 0.3), 0 10px 24px -10px rgba(120, 80, 10, 0.55);
-}
-.qtip--standings .qtip__mark { display: block; color: #b7791f; font-size: 0.99rem; margin-top: 0.05rem; }
-.qtip--standings .qtip__mark::before { content: '❦'; }
-.qtip--standings .qtip__head { font-family: var(--gcq-font-rune, 'Cinzel', serif) !important; letter-spacing: 0.03em; color: #7a4a00 !important; }
-.qtip--standings .qtip__key { background: #fff; border-color: #d6a737; color: #7a4a00; }
-
-/* ---------- Map (Team Quest, League Archive, Map Journal, Realm): old map parchment ---------- */
-.qtip--map {
-    --qtip-bg: #f1dfb6;
-    --qtip-fg: #4a2f12;
-    --qtip-sub: #6b4a22;
-    --qtip-edge: #a77b3f;
-    background:
-        radial-gradient(120% 140% at 50% 50%, transparent 55%, rgba(120, 72, 20, 0.28) 100%),
-        linear-gradient(170deg, #f6e7c4 0%, #ecd6a4 100%);
-    border: 1px solid #a77b3f;
-    outline: 1.5px dashed rgba(122, 78, 28, 0.55);
-    outline-offset: -5px;
-    border-radius: 0.35rem;
-    padding: 0.55rem 0.85rem 0.6rem 0.7rem;
-    box-shadow: 0 10px 22px -10px rgba(80, 50, 10, 0.6);
-    font-family: var(--gcq-font-serif, 'Lora', serif);
-}
-.qtip--map .qtip__mark { display: block; color: #9a3412; font-size: 1.04rem; margin-top: 0.02rem; }
-.qtip--map .qtip__mark::before { content: '✥'; }
-.qtip--map .qtip__head { font-family: 'Uncial Antiqua', var(--gcq-font-serif, serif) !important; font-weight: 400 !important; color: #7c2d12 !important; }
-.qtip--map .qtip__key { background: #fff8e7; border-color: #a77b3f; color: #4a2f12; }
-
-/* ---------- Scholar (Scholar's Scroll, Folio, trial history, Guide): a ledger slip ---------- */
-.qtip--scholar {
-    --qtip-bg: #fffdf6;
-    --qtip-fg: #2b2118;
-    --qtip-sub: #54463a;
-    --qtip-edge: #d6cbb5;
-    background:
-        linear-gradient(90deg, transparent 1.25rem, rgba(220, 38, 38, 0.45) 1.25rem, rgba(220, 38, 38, 0.45) calc(1.25rem + 1px), transparent calc(1.25rem + 1px)),
-        repeating-linear-gradient(180deg, #fffdf6 0 1.22rem, rgba(59, 130, 246, 0.14) 1.22rem calc(1.22rem + 1px)),
-        #fffdf6;
-    border-radius: 0.2rem;
-    padding: 0.38rem 0.75rem 0.42rem 0.4rem;
-    box-shadow: 0 1px 0 #e7dcc6, 0 10px 22px -12px rgba(43, 33, 24, 0.55);
-    font-family: var(--gcq-font-serif, 'Lora', serif);
-    font-weight: 500;
-    font-size: 0.93rem;
-}
-.qtip--scholar .qtip__mark { display: block; width: 0.75rem; color: #1e3a8a; font-size: 0.84rem; margin-top: 0.15rem; text-align: center; }
-.qtip--scholar .qtip__mark::before { content: '✒'; }
-.qtip--scholar .qtip__copy { padding-left: 0.3rem; }
-.qtip--scholar .qtip__head { font-family: var(--gcq-font-serif, 'Lora', serif) !important; font-weight: 700 !important; font-style: italic; color: #1e3a8a !important; }
-.qtip--scholar .qtip__key { background: #f5f0e4; border-color: #c9bca2; color: #2b2118; }
-
-/* ---------- Diary (Adventure Log, Logbook, Hero's Chronicle): a taped note ---------- */
-.qtip--diary {
-    --qtip-bg: #fffaf0;
-    --qtip-fg: #3b2a1a;
-    --qtip-sub: #5c4630;
-    --qtip-edge: #e9dcc3;
-    background: #fffaf0;
-    border-radius: 0.15rem 0.15rem 0.5rem 0.2rem;
-    padding: 0.62rem 0.8rem 0.45rem;
-    margin-top: 6px;
-    transform: rotate(-0.8deg);
-    box-shadow: 0 1px 0 #efe2c8, 2px 10px 18px -10px rgba(60, 40, 20, 0.55);
-    font-family: var(--gcq-font-hand, 'Caveat', cursive);
-    font-size: 1.3rem;
-    font-weight: 600;
-    line-height: 1.12;
-}
-.qtip--diary::before {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: -7px;
-    width: 3.2rem;
-    height: 0.95rem;
-    margin-left: -1.6rem;
-    background: rgba(251, 191, 36, 0.55);
-    border-left: 1px dashed rgba(255, 255, 255, 0.6);
-    border-right: 1px dashed rgba(255, 255, 255, 0.6);
-    transform: rotate(-3deg);
-}
-.qtip--diary.has-head .qtip__head { font-family: var(--gcq-font-hand, 'Caveat', cursive); font-size: 1.42rem; font-weight: 700; color: #9a3412; }
-.qtip--diary.has-head .qtip__body { font-size: 1.22rem; }
-.qtip--diary .qtip__key { font-family: var(--gcq-font-body, sans-serif); background: #fef3c7; border-color: #e9c46a; color: #3b2a1a; }
-
-/* ---------- Calendar (Calendar, Planner, attendance): a tear-off date tag ---------- */
-.qtip--calendar {
-    --qtip-bg: #ffffff;
-    --qtip-fg: #1f2937;
-    --qtip-sub: #4b5563;
-    --qtip-edge: #e5e7eb;
-    --qtip-arrow: #fff;
-    background: linear-gradient(180deg, #ef4444 0 0.42rem, #fff 0.42rem);
-    border-radius: 0.45rem;
-    padding: 0.7rem 0.8rem 0.45rem;
-    box-shadow: 0 10px 22px -10px rgba(15, 23, 42, 0.45), 0 1px 2px rgba(15, 23, 42, 0.1);
-}
-.qtip--calendar.is-below { --qtip-arrow: #ef4444; }
-.qtip--calendar::before {
-    content: '';
-    position: absolute;
-    top: 0.09rem;
-    left: 50%;
-    width: 2.2rem;
-    height: 0.26rem;
-    margin-left: -1.1rem;
-    background: radial-gradient(circle, #7f1d1d 0 0.12rem, transparent 0.14rem) 0 50% / 0.55rem 0.26rem repeat-x;
-}
-.qtip--calendar .qtip__head { font-family: var(--gcq-font-display, 'Fredoka', sans-serif); color: #b91c1c !important; }
-.qtip--calendar .qtip__key { background: #f3f4f6; border-color: #d1d5db; color: #111827; }
-
-/* ---------- Training Grounds and its windows: twilight violet with a shimmering edge ---------- */
-.qtip--story {
-    --qtip-bg: #2e1065;
-    --qtip-fg: #f5f3ff;
-    --qtip-sub: #ddd6fe;
-    --qtip-edge: transparent;
-    border: 1.5px solid transparent;
-    background:
-        linear-gradient(160deg, #3b0764, #2e1065) padding-box,
-        linear-gradient(90deg, #f0abfc, #a78bfa, #67e8f9, #f0abfc) border-box;
-    background-size: 100% 100%, 300% 100%;
-    border-radius: 0.8rem;
-    box-shadow: 0 0 18px -6px rgba(167, 139, 250, 0.75), 0 12px 26px -12px rgba(30, 6, 70, 0.8);
-}
-.qtip--story.is-on { animation: qtip-in 0.17s ease-out, qtip-shimmer 3s linear infinite; }
-.qtip--story.is-on.is-below { animation: qtip-in-below 0.17s ease-out, qtip-shimmer 3s linear infinite; }
-@keyframes qtip-shimmer { to { background-position: 0 0, 300% 0; } }
-.qtip--story::after { background: #2e1065; border-color: #a78bfa; }
-.qtip--story .qtip__mark { display: block; color: #f0abfc; font-size: 0.93rem; margin-top: 0.08rem; }
-.qtip--story .qtip__mark::before { content: '✧'; text-shadow: 0 0 6px #f0abfc; }
-
-/* ---------- Passport (student profile): a visa stamp ---------- */
-.qtip--passport {
-    --qtip-bg: #fbf7ee;
-    --qtip-fg: #3f1d2b;
-    --qtip-sub: #5b3444;
-    --qtip-edge: #b4536f;
-    background:
-        repeating-linear-gradient(45deg, rgba(180, 83, 111, 0.05) 0 2px, transparent 2px 6px),
-        #fbf7ee;
-    border: 1.5px solid #b4536f;
-    outline: 1px solid rgba(180, 83, 111, 0.5);
-    outline-offset: 2px;
-    border-radius: 0.3rem;
-    padding: 0.42rem 0.75rem 0.46rem;
-    box-shadow: 0 12px 24px -12px rgba(63, 29, 43, 0.6);
-}
-.qtip--passport .qtip__head { font: 700 0.77rem/1.2 var(--gcq-font-body, sans-serif) !important; text-transform: uppercase; letter-spacing: 0.14em; color: #9f1239 !important; }
-.qtip--passport .qtip__key { background: #fff; border-color: #b4536f; color: #3f1d2b; }
-
-/* ---------- Satchel: a stitched leather tag with a brass eyelet ---------- */
-.qtip--satchel {
-    --qtip-bg: #6b3f1f;
-    --qtip-fg: #fff3dc;
-    --qtip-sub: #f3d6a8;
-    --qtip-edge: #3d220e;
-    background: linear-gradient(175deg, #82502a 0%, #6b3f1f 55%, #5a3418 100%);
-    border-radius: 0.5rem 0.5rem 0.5rem 0.5rem;
-    padding: 0.45rem 0.8rem 0.5rem 0.6rem;
-    outline: 1.5px dashed rgba(255, 231, 186, 0.55);
-    outline-offset: -4px;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 10px 22px -10px rgba(40, 20, 5, 0.7);
-}
-.qtip--satchel .qtip__mark { display: block; width: 0.6rem; height: 0.6rem; margin-top: 0.28rem; border-radius: 50%; background: radial-gradient(circle, #3d220e 0 28%, #f6c453 32% 62%, #a8741d 66%); box-shadow: 0 1px 1px rgba(0, 0, 0, 0.4); }
-.qtip--satchel .qtip__head { font-family: var(--gcq-font-title, 'Fredoka One', sans-serif) !important; font-weight: 400 !important; color: #ffe8b8 !important; }
-
-/* ---------- Mystic Market (market only): a little wooden sign ---------- */
-.qtip--market {
-    --qtip-bg: #7a4a22;
-    --qtip-fg: #fff4dc;
-    --qtip-sub: #f5dcae;
-    --qtip-edge: #4a2a10;
-    background:
-        repeating-linear-gradient(178deg, rgba(255, 255, 255, 0.05) 0 3px, rgba(0, 0, 0, 0.05) 3px 7px),
-        linear-gradient(180deg, #96602f 0%, #7a4a22 60%, #663c1a 100%);
-    border: 1.5px solid #4a2a10;
-    border-radius: 0.35rem;
-    padding: 0.45rem 1.05rem 0.5rem;
-    box-shadow: inset 0 1px 0 rgba(255, 220, 160, 0.3), 0 10px 22px -10px rgba(40, 20, 5, 0.75);
-    font-family: var(--gcq-font-display, 'Fredoka', sans-serif);
-    font-weight: 500;
-}
-.qtip--market::before {
-    content: '';
-    position: absolute;
-    inset: 0.32rem 0.35rem auto;
-    height: 0.26rem;
-    background:
-        radial-gradient(circle, #e2c18b 0 0.1rem, #5a3a18 0.12rem, transparent 0.15rem) 0 0 / 0.3rem 0.3rem no-repeat,
-        radial-gradient(circle, #e2c18b 0 0.1rem, #5a3a18 0.12rem, transparent 0.15rem) 100% 0 / 0.3rem 0.3rem no-repeat;
-}
-.qtip--market .qtip__head { font-family: var(--gcq-font-title, 'Fredoka One', sans-serif) !important; font-weight: 400 !important; color: #ffe1a8 !important; }
-
-/* ---------- Greenhouse: a fresh leaf card ---------- */
-.qtip--greenhouse {
-    --qtip-bg: #f0fdf4;
-    --qtip-fg: #14532d;
-    --qtip-sub: #166534;
-    --qtip-edge: #86efac;
-    background: linear-gradient(160deg, #f7fee7 0%, #dcfce7 100%);
-    border-radius: 1.05rem 0.25rem 1.05rem 0.25rem;
-    padding: 0.45rem 0.85rem 0.5rem 0.6rem;
-    box-shadow: 0 10px 22px -12px rgba(20, 83, 45, 0.55);
-}
-.qtip--greenhouse .qtip__mark { display: block; font-size: 0.93rem; margin-top: 0.05rem; }
-.qtip--greenhouse .qtip__mark::before { content: '🌱'; }
-.qtip--greenhouse .qtip__head { color: #15803d !important; }
-
-/* ---------- Office (Secretary): a tidy filing label ---------- */
-.qtip--office {
-    --qtip-bg: #ffffff;
-    --qtip-fg: #0f172a;
-    --qtip-sub: #475569;
-    --qtip-edge: #cbd5e1;
-    background: #fff;
-    border-left: 4px solid #2563eb;
-    border-radius: 0.3rem 0.5rem 0.5rem 0.3rem;
-    padding: 0.4rem 0.75rem 0.45rem 0.6rem;
-    box-shadow: 0 8px 20px -10px rgba(15, 23, 42, 0.4), 0 1px 2px rgba(15, 23, 42, 0.08);
-    font-weight: 600;
-}
-.qtip--office .qtip__head { font: 700 0.74rem/1.3 var(--gcq-font-body, sans-serif) !important; text-transform: uppercase; letter-spacing: 0.1em; color: #2563eb !important; }
-.qtip--office .qtip__key { background: #f1f5f9; border-color: #cbd5e1; color: #0f172a; }
-
-/* ---------- Family portal: a soft, friendly speech bubble ---------- */
-.qtip--family {
-    --qtip-bg: #fff7ed;
-    --qtip-fg: #431407;
-    --qtip-sub: #7c2d12;
-    --qtip-edge: #fed7aa;
-    background: #fff7ed;
-    border: 1.5px solid #fed7aa;
-    border-radius: 1.1rem;
-    padding: 0.42rem 0.9rem 0.46rem;
-    box-shadow: 0 10px 22px -12px rgba(124, 45, 18, 0.45);
-    font-family: var(--gcq-font-display, 'Fredoka', sans-serif);
-    font-weight: 500;
-    font-size: 0.99rem;
-}
-
-/* ---------- My Classes cards and class roster: chalk on slate in a wooden frame ---------- */
-.qtip--classes {
-    --qtip-bg: #26352f;
-    --qtip-fg: #f1f5f0;
-    --qtip-sub: #cbd8cf;
-    --qtip-edge: #8b5e34;
-    background:
-        radial-gradient(80% 120% at 30% 20%, rgba(255, 255, 255, 0.06), transparent 70%),
-        #26352f;
-    border: 3px solid #8b5e34;
-    border-radius: 0.35rem;
-    padding: 0.4rem 0.75rem 0.45rem;
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4), 0 10px 22px -10px rgba(15, 25, 20, 0.7);
-    font-family: var(--gcq-font-display, 'Fredoka', sans-serif);
-    font-weight: 500;
-}
-.qtip--classes::after { border-width: 3px; }
-.qtip--classes .qtip__head { color: #fef9c3 !important; }
-
-/* ---------- Home: a sunny morning card ---------- */
-.qtip--home {
-    --qtip-bg: #fffbeb;
-    --qtip-fg: #1e3a5f;
-    --qtip-sub: #355a83;
-    --qtip-edge: #fcd9a0;
-    --qtip-arrow: #ffe9c9;
-    background: linear-gradient(170deg, #e0f2fe 0%, #fff7ed 70%, #ffe9c9 100%);
-    border-radius: 0.85rem;
-    padding: 0.42rem 0.85rem 0.46rem 0.62rem;
-    box-shadow: 0 10px 22px -12px rgba(30, 58, 95, 0.5);
-}
-.qtip--home.is-below { --qtip-arrow: #e0f2fe; }
-.qtip--home .qtip__mark { display: block; width: 0.62rem; height: 0.62rem; margin-top: 0.3rem; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff7c2, #fbbf24 60%, #f59e0b); box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.22), 0 0 8px rgba(251, 191, 36, 0.7); }
-.qtip--home .qtip__head { color: #0c4a6e !important; }
-.qtip--home .qtip__key { background: #fff; border-color: #fcd9a0; color: #1e3a5f; }
-
-/* ---------- Cloud: the bottom nav dock. A little white cloud floats above each cloud tab, tinted
-   with that tab's colour, with a thought-bubble trail of puffs down to it. ---------- */
-.qtip--cloud {
-    --qtip-ink: #0284c7;
-    --qtip-bg: #ffffff;
-    --qtip-fg: color-mix(in srgb, var(--qtip-ink) 62%, #0f172a);
-    --qtip-sub: #475569;
-    --qtip-edge: color-mix(in srgb, var(--qtip-ink) 30%, #ffffff);
-    align-items: flex-start;
-    gap: 0.62rem;
-    max-width: min(19.72rem, calc(100vw - 16px));
-    padding: 0.55rem 0.9rem 0.6rem 0.6rem;
-    border: 1.5px solid var(--qtip-edge);
-    border-radius: 1.35rem;
-    background:
-        radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--qtip-ink) 12%, #ffffff) 0%, rgba(255, 255, 255, 0) 55%),
-        linear-gradient(180deg, #ffffff 0%, #ffffff 55%, color-mix(in srgb, var(--qtip-ink) 7%, #ffffff) 100%);
-    box-shadow:
-        0 14px 28px -14px color-mix(in srgb, var(--qtip-ink) 65%, rgba(15, 23, 42, 0.6)),
-        0 3px 8px -2px rgba(15, 23, 42, 0.12),
-        inset 0 -3px 0 color-mix(in srgb, var(--qtip-ink) 9%, transparent);
-    font-family: var(--gcq-font-display, 'Fredoka', sans-serif);
-}
-.qtip--cloud.is-long { max-width: min(21.46rem, calc(100vw - 16px)); }
-.qtip--cloud.is-on { animation: qtip-cloud-in 0.34s cubic-bezier(0.34, 1.56, 0.64, 1); }
-@keyframes qtip-cloud-in { from { opacity: 0; transform: translateY(10px) scale(0.86); } 60% { opacity: 1; } }
-.qtip--cloud.has-icon .qtip__mark {
-    display: grid;
-    place-items: center;
-    width: 2.15rem;
-    height: 2.15rem;
-    margin: 0.1rem 0 0;
-    border-radius: 50% 50% 46% 54% / 56% 52% 48% 44%;
-    background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--qtip-ink) 45%, #ffffff), var(--qtip-ink) 72%);
-    box-shadow: inset 0 -2px 0 rgba(15, 23, 42, 0.18), inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 3px 8px -3px var(--qtip-ink);
-    color: #fff;
-    font-size: 1.07rem;
-}
-.qtip--cloud.has-drawn-icon .qtip__mark {
-    width: 2.5rem;
-    height: 2.5rem;
-    padding: 0.32rem;
-    box-sizing: border-box;
-    background: radial-gradient(circle at 35% 28%, #ffffff, color-mix(in srgb, var(--qtip-ink) 24%, #ffffff) 78%);
-}
-.qtip--cloud .qtip__mark i { filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--qtip-ink) 60%, #0f172a)); }
-.qtip--cloud .qtip__head { font-size: 1.1rem; font-weight: 600; letter-spacing: 0.01em; color: var(--qtip-fg) !important; }
-.qtip--cloud.has-head .qtip__body {
-    font-family: var(--gcq-font-body, 'Open Sans', sans-serif);
     font-size: 0.86rem;
     font-weight: 600;
-    line-height: 1.4;
-    margin-top: 0.12rem;
 }
-.qtip--cloud .qtip__note { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
-/* The trail: two puffs instead of an arrow. */
-.qtip--cloud::after,
-.qtip--cloud::before {
+.qtip.has-note .qtip__note::before {
+    content: '';
+    width: 0.85rem;
+    height: 1rem;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 20'%3E%3Cpath d='M4.500 10V6.500a4 4 0 0 1 8 0V10' fill='none' stroke='%238f9bb0' stroke-width='2.600'/%3E%3Crect x='1' y='8.500' width='15' height='11' rx='3' fill='%23d58a16'/%3E%3Cpath d='M1 11.500a3 3 0 0 1 3-3h9a3 3 0 0 1 3 3v1H1z' fill='%23ffd766'/%3E%3Ccircle cx='8.500' cy='13.500' r='1.700' fill='%236b3a06'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.qtip__rich { display: none; }
+.qtip.is-rich .qtip__rich { display: block; }
+.qtip.is-rich :is(.qtip__copy, .qtip__seal, .qtip__ribbon) { display: none; }
+
+/* ---------- The velvet of each place ---------- */
+.qtip:is(.qtip--home, .qtip--calendar) { --rib-a: #f59a96; --rib-b: #b73a4c; --rib-c: #761b32; }
+.qtip:is(.qtip--sky, .qtip--header, .qtip--scholar, .qtip--office) { --rib-a: #a5cffb; --rib-b: #2f68b5; --rib-c: #1a3f78; }
+.qtip:is(.qtip--market, .qtip--map, .qtip--story) { --rib-a: #8fe0d8; --rib-b: #1a7b76; --rib-c: #0c4a48; }
+.qtip:is(.qtip--classes, .qtip--greenhouse) { --rib-a: #a8e0b4; --rib-b: #2e7a4c; --rib-c: #174a31; }
+.qtip:is(.qtip--standings, .qtip--ceremony, .qtip--raid) { --rib-a: #ffe08a; --rib-b: #9a6108; --rib-c: #5f3803; }
+.qtip:is(.qtip--satchel, .qtip--arena, .qtip--ember) { --rib-a: #ffbf87; --rib-b: #b04f1b; --rib-c: #6e2a0c; }
+.qtip:is(.qtip--passport, .qtip--family) { --rib-a: #f8b6cd; --rib-b: #b5416d; --rib-c: #742449; }
+.qtip--projector { --rib-a: #9fb4ff; --rib-b: #3f4bb0; --rib-c: #232a70; }
+.qtip--dragon { --rib-a: #8fe0d8; --rib-b: #1a7b76; --rib-c: #0c4a48; }
+.qtip--guild:not(.has-ink) { --rib-a: #f59a96; --rib-b: #a32f42; --rib-c: #6b172c; }
+.qtip.qtip--hero.is-shining { --rib-a: #ffe08a; --rib-b: #9a6108; --rib-c: #5f3803; }
+.qtip.qtip--hero.is-returning { --rib-a: #ffbf87; --rib-b: #b04f1b; --rib-c: #6e2a0c; }
+.qtip.qtip--hero.is-away { --rib-a: #c6d0de; --rib-b: #56657b; --rib-c: #333f52; }
+
+/* ---------- Night paper: a starry evening inside the same gold rim ---------- */
+.qtip:is(.qtip--ember, .qtip--dragon, .qtip--quiz, .qtip--raid, .qtip--portal, .qtip--ceremony, .qtip--projector) {
+    --tip-paper:
+        radial-gradient(1.3px 1.3px at 91% 24%, #fff, transparent 80%),
+        radial-gradient(1px 1px at 78% 78%, #ffffffb3, transparent 80%),
+        radial-gradient(1.2px 1.2px at 58% 18%, #ffeec2d9, transparent 80%),
+        radial-gradient(1px 1px at 40% 88%, #ffffff99, transparent 80%),
+        radial-gradient(130% 170% at 18% 0%, var(--night-a, #464a9c) 0%, var(--night-b, #2a2c6b) 56%, var(--night-c, #181a46) 100%);
+    --tip-top: var(--night-b, #2a2c6b);
+    --tip-foot: var(--night-c, #181a46);
+    --tip-lit: rgba(255, 255, 255, 0.24);
+    --tip-ink: #fdf6e3;
+    --tip-ink-2: #d9d5f0;
+    --tip-gilt: #e9c66f;
+    --tip-rim: #8f6418;
+}
+.qtip--ember { --night-a: #7a3f28; --night-b: #47201a; --night-c: #2a1114; }
+.qtip--dragon { --night-a: #2d7470; --night-b: #174a4e; --night-c: #0c2d35; }
+.qtip--quiz, .qtip--portal { --night-a: #6a4bb0; --night-b: #3d2a7c; --night-c: #231650; }
+.qtip--ceremony { --night-a: #5a4327; --night-b: #33241a; --night-c: #1b120f; }
+
+/* ---------- The cloud dock: pearl paper, and puffs of cloud for a tail ---------- */
+.qtip--cloud {
+    --tip-paper: radial-gradient(130% 160% at 18% 0%, #ffffff 0%, #fffdf8 52%, color-mix(in srgb, var(--qtip-ink, #0284c7) 12%, #fff8ea) 100%);
+    --tip-puff: radial-gradient(circle at 36% 28%, #ffffff, color-mix(in srgb, var(--qtip-ink, #0284c7) 16%, #fff8ea));
+}
+.qtip.qtip--cloud .qtip__pop { padding-bottom: 1.8rem; }
+.qtip--cloud .qtip__tail { display: none; }
+.qtip--cloud .qtip__pop::before,
+.qtip--cloud .qtip__pop::after {
     content: '';
     position: absolute;
-    left: var(--qtip-x);
+    left: var(--qtip-x, 50%);
     border-radius: 50%;
-    background: color-mix(in srgb, var(--qtip-ink) 6%, #ffffff);
-    border: 1.5px solid color-mix(in srgb, var(--qtip-ink) 45%, #ffffff);
-    box-shadow: 0 3px 6px -2px color-mix(in srgb, var(--qtip-ink) 45%, rgba(15, 23, 42, 0.4));
-    transform: none;
+    background: var(--tip-puff);
+    box-shadow: 0 0 0 1.5px var(--tip-gilt), 0 0 0 2.25px var(--tip-rim), 0 4px 6px rgba(42, 24, 7, 0.3);
 }
-.qtip--cloud::after { width: 12px; height: 12px; margin-left: -9px; bottom: -14px; }
-.qtip--cloud::before { width: 7px; height: 7px; margin-left: -1px; bottom: -22px; }
-.qtip--cloud.is-below::after { top: -14px; bottom: auto; border: 1.5px solid color-mix(in srgb, var(--qtip-ink) 45%, #ffffff); border-radius: 50%; }
-.qtip--cloud.is-below::before { top: -22px; bottom: auto; }
+.qtip--cloud .qtip__pop::before { bottom: 0.68rem; width: 0.8rem; height: 0.8rem; margin-left: -0.5rem; }
+.qtip--cloud .qtip__pop::after { bottom: 0.12rem; width: 0.42rem; height: 0.42rem; margin-left: 0.1rem; }
+.qtip--cloud .qtip__seal { background: radial-gradient(circle at 34% 24%, #ffffff 0%, #fffdf6 34%, color-mix(in srgb, var(--qtip-ink, #0284c7) 34%, #ffffff) 100%); }
+.qtip--cloud .qtip__charm > .fas { color: var(--rib-b); }
 body.night-mode:not(.projector-mode) .qtip--cloud {
-    --qtip-bg: #1e1b4b;
-    --qtip-fg: color-mix(in srgb, var(--qtip-ink) 35%, #ffffff);
-    --qtip-sub: #c7d2fe;
-    --qtip-edge: color-mix(in srgb, var(--qtip-ink) 45%, #6366f1);
-    background:
-        radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--qtip-ink) 30%, #1e1b4b) 0%, rgba(30, 27, 75, 0) 60%),
-        linear-gradient(180deg, #27245e 0%, #1e1b4b 100%);
-    box-shadow: 0 14px 28px -12px rgba(2, 6, 23, 0.8), 0 0 0 3px rgba(165, 180, 252, 0.08);
+    --tip-paper: radial-gradient(130% 170% at 18% 0%, color-mix(in srgb, var(--qtip-ink, #6366f1) 34%, #464a9c) 0%, #2a2c6b 56%, #181a46 100%);
+    --tip-puff: radial-gradient(circle at 36% 28%, #5a5fb4, #242660);
+    --tip-lit: rgba(255, 255, 255, 0.24);
+    --tip-ink: #fdf6e3;
+    --tip-ink-2: #d9d5f0;
+    --tip-gilt: #e9c66f;
+    --tip-rim: #8f6418;
 }
-body.night-mode:not(.projector-mode) .qtip--cloud::after,
-body.night-mode:not(.projector-mode) .qtip--cloud::before { background: #27245e; }
-body.night-mode:not(.projector-mode) .qtip--cloud .qtip__note { background: rgba(250, 204, 21, 0.14); border-color: rgba(250, 204, 21, 0.5); color: #fde68a; }
+
+/* ---------- Opening ---------- */
+.qtip.is-on .qtip__pop { opacity: 1; visibility: visible; transform: none; transition: none; animation: qtip-rise 0.34s cubic-bezier(0.3, 1.5, 0.55, 1); }
+.qtip.is-on.is-below .qtip__pop { animation-name: qtip-drop; }
+.qtip.is-on .qtip__seal { animation: qtip-stamp 0.44s cubic-bezier(0.3, 1.45, 0.5, 1) backwards; }
+.qtip.is-on .qtip__ribbon { animation: qtip-unroll 0.36s 0.05s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.qtip.is-on .qtip__head { animation: qtip-ink-in 0.24s 0.16s ease-out backwards; }
+.qtip.is-on .qtip__spark { animation: qtip-spark-show 0.62s 0.12s linear; }
+.qtip.is-on .qtip__spark::before { animation: qtip-spark-a 0.62s 0.12s cubic-bezier(0.15, 0.8, 0.4, 1) both; }
+.qtip.is-on .qtip__spark::after { animation: qtip-spark-b 0.62s 0.12s cubic-bezier(0.15, 0.8, 0.4, 1) both; }
+@keyframes qtip-rise { from { opacity: 0; transform: translateY(8px) scale(0.86); } 45% { opacity: 1; } }
+@keyframes qtip-drop { from { opacity: 0; transform: translateY(-8px) scale(0.86); } 45% { opacity: 1; } }
+@keyframes qtip-stamp { from { transform: scale(1.55) rotate(-24deg); } 55% { transform: scale(0.93) rotate(4deg); } }
+@keyframes qtip-unroll { from { transform: scaleX(0.35); } }
+@keyframes qtip-ink-in { from { opacity: 0; } }
+@keyframes qtip-spark-show { 0% { opacity: 0; } 15%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes qtip-spark-a { from { transform: scale(0.3); } to { transform: translate(-1.45rem, -1.25rem) rotate(90deg); } }
+@keyframes qtip-spark-b { from { transform: scale(0.3); } to { transform: translate(0.95rem, -1.75rem) rotate(-70deg) scale(0.75); } }
+
+/* Gliding to a neighbour (or redrawn in place): the paper stays, only the seal is stamped anew. */
+.qtip.is-on.is-moved :is(.qtip__pop, .qtip__ribbon, .qtip__spark, .qtip__spark::before, .qtip__spark::after) { animation: none; }
+
+/* Weak computers: a plain, quick rise. */
+:is(body.gcq-lite, .gcq-perf-low) .qtip.is-on :is(.qtip__ribbon, .qtip__head, .qtip__seal, .qtip__spark) { animation: none; }
+:is(body.gcq-lite, .gcq-perf-low) .qtip.is-on .qtip__pop { animation-duration: 0.18s; }
 
 @media (prefers-reduced-motion: reduce) {
-    .qtip.is-on,
-    .qtip.is-on.is-below,
-    .qtip .qtip__mark { animation: none !important; }
+    .qtip.is-on :is(.qtip__pop, .qtip__ribbon, .qtip__head, .qtip__seal, .qtip__spark) { animation: none !important; }
+    .qtip .qtip__pop { transform: none; transition: none; }
 }
 @media (forced-colors: active) {
-    .qtip { border: 1px solid CanvasText; background: Canvas; color: CanvasText; }
+    .qtip__card { border: 1px solid CanvasText; background: Canvas; color: CanvasText; }
+    .qtip.has-head .qtip__ribbon { background: Canvas; color: CanvasText; }
 }

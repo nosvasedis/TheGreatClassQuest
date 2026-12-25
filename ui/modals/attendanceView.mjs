@@ -2,6 +2,7 @@
 // guidebook capture draws the same window. Model: features/attendanceRegisterCore.mjs#buildRegister.
 // Controller: ui/modals/attendance.js. Styles: styles/attendance_register.css (.ar-*).
 
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import { escapeHtml as esc } from '../../utils/html.mjs';
 import { dayLabel, markKey } from '../../features/attendanceRegisterCore.mjs';
 
@@ -11,7 +12,7 @@ const DAY_ICONS = { break: 'fa-umbrella-beach', cancelled: 'fa-calendar-xmark', 
 
 const face = (person, cls = 'ar-face') => (person.avatar
     ? `<img src="${esc(person.avatar)}" alt="" class="${cls}" loading="lazy" decoding="async">`
-    : `<span class="${cls} ${cls}--initial" aria-hidden="true">${esc(person.name.trim().charAt(0).toUpperCase() || '?')}</span>`);
+    : `<span${heroFaceAttr(person.id)} class="${cls} ${cls}--initial" aria-hidden="true">${esc(person.name.trim().charAt(0).toUpperCase() || '?')}</span>`);
 
 /** The village at lamp-lighting time: hills, pines and the schoolhouse with its bell. */
 export function duskSceneSvg() {
@@ -103,7 +104,7 @@ function wallHtml(model, { editable, monthName }) {
     }
     const sortBtn = (key, label) => `<button type="button" data-ar-sort="${key}" aria-pressed="${sort === key}">${label}</button>`;
     const head = columns.map((c) => `<th scope="col" class="${c.selected ? 'is-picked' : ''}" data-morph-key="c${c.key}"><button type="button" class="ar-tag${c.isToday ? ' is-today' : ''}" data-ar-day="${c.key}" aria-pressed="${c.selected}"
-            aria-label="${esc(dayLabel(c.key, LONG_DAY))}, ${c.away} away"${c.makeupFor ? ` title="Make-up for ${esc(dayLabel(c.makeupFor))}"` : ''}><small>${c.isToday ? 'Today' : esc(c.weekday)}</small><b>${c.day}</b>${c.makeupFor ? '<i class="fas fa-rotate" aria-hidden="true"></i>' : ''}</button></th>`).join('');
+            aria-label="${esc(dayLabel(c.key, LONG_DAY))}, ${c.away} away"${c.makeupFor ? ` title="Make-up for ${esc(dayLabel(c.makeupFor))}"` : ''}><small>${c.isToday ? 'Today' : esc(c.weekday)}</small><b>${c.day}</b>${c.makeupFor ? '<i class="aw-charm aw-charm--makeup" aria-hidden="true"></i>' : ''}</button></th>`).join('');
     const body = rows.map((r, i) => `<tr data-morph-key="r${esc(r.id)}" style="--i:${Math.min(i, 14)}">
             <th scope="row" class="ar-hero"><span class="ar-hero__in">${face(r)}<span class="ar-hero__name">${esc(r.name)}</span></span></th>
             ${r.marks.map((m, k) => lampHtml(r, m, columns[k], editable)).join('')}

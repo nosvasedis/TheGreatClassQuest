@@ -13,7 +13,7 @@ const EASE_OUT = 'cubic-bezier(.2, .8, .25, 1)';
 const EASE_SPRING = 'cubic-bezier(.25, 1.35, .45, 1)';
 
 /** What a view brings along, in the order it arrives. Pieces inside another piece move with it. */
-const PIECES = '.hv-words > .hv-fold, .hv-do > *, .hv-sign, .hv-bunting__cord, .hv-heroes--empty, .hv-heroes .home-party__hero, .hv-edge > .hv-orbs, .hv-tray, .hv-cards > :not(.hv-chronicle, .hv-aside), .ch-page, .hv-aside > *, .hv-flow > *';
+const PIECES = '.hv-words > .hv-fold, .hv-do > *, .hv-sign, .hr-balloon, .hv-bunting__cord, .hv-heroes--empty, .hv-heroes .home-party__hero, .hv-edge > .hv-orbs, .hv-tray, .hv-cards > :not(.hv-chronicle, .hv-aside), .ch-page, .hv-aside > *, .hv-flow > *';
 const NOTES = '#home-reminders-container > *, .hv-notes > *';
 
 const calm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

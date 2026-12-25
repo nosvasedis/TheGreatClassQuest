@@ -1,125 +1,151 @@
 /*
- * styles/guild_hall.css — the Guild Hall: a torch-lit great hall. Four alcoves, one banner in
- * each (this month's race); under them the carved Crown Race board (the year) and its scroll.
+ * styles/guild_hall.css: the Guild Hall, a marble hall at dusk. Four arches with glowing windows, one
+ * silk banner in each (this month's race); on the polished floor below them stand the Crown Race
+ * (the year, on a piece of night sky) and its chronicle.
  *
- * Built for weak classroom laptops: the hall is drawn once (inline pictures and gradients) and
- * everything that moves is a transform or opacity change on a small layer. Nothing animates a
- * blur, a shadow or a filter. .gh--lite keeps every shape, colour, entrance and key moment and
- * only rests the idle drift; prefers-reduced-motion stops all of it.
+ * The arches, silk, rod, lantern and floor are pictures painted ahead in real light
+ * (tools/hall-art/render.py), so all their depth costs a classroom laptop one drawing. Everything that
+ * moves is a transform or opacity change on a small layer. Nothing animates a blur, a shadow or a
+ * filter. .gh--lite keeps every shape, colour, entrance and key moment and only rests the idle drift;
+ * prefers-reduced-motion stops all of it. Edges are light and shade, never drawn lines.
  */
 
 #guilds-tab {
-    --gh-ink: #fff6e0;
-    --gh-ink-2: rgba(255, 246, 224, 0.86);
-    --gh-ink-3: rgba(255, 246, 224, 0.72);
-    --gh-gold: #f5c95a;
+    --gh-ink: #fff8ea;
+    --gh-ink-2: rgba(255, 248, 234, 0.9);
+    --gh-ink-3: rgba(255, 248, 234, 0.76);
+    --gh-gold: #f7cd6e;
     --gh-gold-2: #d99a2b;
     --gh-gold-deep: #7a4b0c;
-    --gh-line-ink: #140d24;
-    --gh-line: rgba(245, 201, 90, 0.28);
+    --gh-line: rgba(247, 205, 110, 0.32);
+    --gh-gilt: 0 0 0 1.5px #f7dd98, 0 0 0 2.5px #b98432;
+    --gh-night: radial-gradient(120% 90% at 50% 0%, #57489a 0%, #3b2f74 48%, #2a2058 100%);
+    --gh-stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='200'%3E%3Cg fill='%23fff3cf'%3E%3Ccircle cx='22' cy='34' r='1.1' opacity='.8'/%3E%3Ccircle cx='71' cy='120' r='.8' opacity='.6'/%3E%3Ccircle cx='104' cy='22' r='.7' opacity='.5'/%3E%3Ccircle cx='139' cy='84' r='1.2' opacity='.7'/%3E%3Ccircle cx='187' cy='152' r='.8' opacity='.55'/%3E%3Ccircle cx='214' cy='46' r='1' opacity='.75'/%3E%3Ccircle cx='262' cy='108' r='.8' opacity='.5'/%3E%3Ccircle cx='297' cy='26' r='1.2' opacity='.7'/%3E%3Ccircle cx='288' cy='176' r='.9' opacity='.6'/%3E%3Ccircle cx='40' cy='178' r='1' opacity='.55'/%3E%3Cpath d='M160 30q.6 5.400 6 6-5.400.6-6 6-.6-5.400-6-6 5.400-.6 6-6zM244 160q.5 4.500 5 5-4.500.5-5 5-.5-4.500-5-5 4.500-.5 5-5z'/%3E%3C/g%3E%3C/svg%3E");
     --gh-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .guild-hall-scene { max-width: min(1180px, calc(100% - 1rem)); margin: 0 auto; }
 @media (min-width: 1600px) { .guild-hall-scene { max-width: 1440px; } #guilds-tab .fl { max-width: 1440px; } .gh .qh--guild { width: min(100%, 78rem); } }
 
+/* the lanterns' light may reach past the board, never past the screen */
+#guilds-tab { overflow-x: clip; }
 .gh { display: grid; color: var(--gh-ink); }
-/* A window lies over the hall: flames, motes and sheens wait (utils/restWhenCovered.mjs) */
-#guilds-tab.is-resting :is(.gh, .gh *, .gh *::before, .gh *::after) { animation-play-state: paused !important; }
+/* A window lies over the hall: lanterns, motes and sheens wait (utils/restWhenCovered.mjs) */
+#guilds-tab.is-resting *, #guilds-tab.is-resting *::before, #guilds-tab.is-resting *::after { animation-play-state: paused !important; }
 
-/* ═══ The header: stone, torchlight and the four guild colours ═══════════════ */
+/* Minted coins: a place, a month won. Metal by light alone. */
+.gh-coin { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; font-family: var(--gcq-font-title); font-weight: 400; font-size: 0.86rem; line-height: 1; }
+:is(.gh-coin--gold, .gh-stone.is-gold, .gh-banner.is-gold .gh-banner__place) { --c-hi: #fffbe0; --c-a: #ffe08a; --c-b: #f4b23c; --c-c: #c57a1b; --c-ink: #6b3506; }
+:is(.gh-coin--silver, .gh-stone.is-silver, .gh-banner.is-silver .gh-banner__place) { --c-hi: #ffffff; --c-a: #eef2fa; --c-b: #bcc6da; --c-c: #808cab; --c-ink: #35405e; }
+:is(.gh-coin--bronze, .gh-stone.is-bronze, .gh-banner.is-bronze .gh-banner__place) { --c-hi: #fff3e6; --c-a: #fcd0a4; --c-b: #dd945a; --c-c: #97552a; --c-ink: #572706; }
+:is(.gh-coin--iron, .gh-stone.is-iron, .gh-banner.is-iron .gh-banner__place) { --c-hi: #f8f5ff; --c-a: #d6cff0; --c-b: #a297cd; --c-c: #665a96; --c-ink: #2c2255; }
+:is(.gh-coin, .gh-stone:is(.is-gold, .is-silver, .is-bronze, .is-iron), .gh-banner:is(.is-gold, .is-silver, .is-bronze, .is-iron) .gh-banner__place) {
+    color: var(--c-ink);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+    background:
+        radial-gradient(circle at 50% 50%, transparent 0 58%, color-mix(in srgb, var(--c-c) 45%, transparent) 60%, transparent 66%),
+        radial-gradient(circle at 34% 24%, var(--c-hi) 0, var(--c-a) 30%, var(--c-b) 66%, var(--c-c) 100%);
+    box-shadow: inset 0 1px 1px var(--c-hi), inset 0 -1px 2px var(--c-c), 0 2px 5px rgba(28, 14, 66, 0.4);
+}
+
+/* ═══ The header: dusk velvet in a gilt frame, two lanterns ══════════════════ */
 
 .qh--guild {
-    --qh-ink: #fff6e0;
-    --qh-soft: #ffd98a;
-    --qh-face-a: #5b4f86;
-    --qh-face-b: #2f2650;
-    --qh-rim: #f0b94a;
-    --qh-edge: #140d24;
-    --qh-shadow: rgba(24, 14, 52, 0.32);
-    --qh-plate: #fff8e6;
-    --qh-plate-ink: #3a1d63;
-    --qh-plate-soft: #6b5a85;
-    --qh-plate-edge: #c78a2c;
+    --qh-ink: #fff8ea;
+    --qh-soft: #ffdf9c;
+    --qh-face-a: #7d69bd;
+    --qh-face-b: #43367f;
+    --qh-rim: #f8dc97;
+    --qh-edge: #b07b2c;
+    --qh-shadow: rgba(60, 38, 110, 0.34);
+    --qh-plate: linear-gradient(180deg, #fffdf6, #f8e8c6);
+    --qh-plate-ink: #4a2a78;
+    --qh-plate-soft: #6f5d8c;
+    --qh-plate-edge: #cfa35c;
     --qh-accent: #b45309;
     z-index: 2;
     grid-template-columns: minmax(0, 34fr) minmax(0, 32fr) minmax(0, 34fr);
-    margin-top: 1.2rem;
+    margin-top: 1.5rem;
     margin-bottom: 0.9rem;
 }
-.qh--guild.qh .qh__crest { width: 3.1rem; translate: -50% -60%; }
-.app-tab .qh--guild h2.qh__name { font-size: clamp(1.9rem, 3.8cqw, 2.6rem); }
+.qh--guild .qh__board .qh__edge { stroke-width: 5px; translate: 0 2px; }
+.qh--guild .qh__board .qh__face { stroke: #c89443; stroke-width: 4.5px; }
+.qh--guild .qh__board .qh__rim { stroke-width: 1.75px; }
+.qh--guild .qh__grain { display: none; }
+/* starlight on the velvet */
+.qh--guild::before { content: ''; position: absolute; z-index: 0; inset: 1.4rem 0.7rem auto; height: 4.2rem; background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent 70%), var(--gh-stars); opacity: 0.7; pointer-events: none; }
+.qh--guild.qh .qh__crest { width: 3.5rem; translate: -50% -58%; filter: drop-shadow(0 3px 4px rgba(38, 20, 84, 0.45)); }
+.gh-arms { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.app-tab .qh.qh--guild h2.qh__name { font-size: clamp(1.9rem, 3.8cqw, 2.6rem); text-shadow: 0 1px 0 rgba(58, 30, 110, 0.7), 0 3px 10px rgba(30, 14, 72, 0.55); }
 .qh--guild .qh__deck {
     align-items: center;
     gap: 0.8rem;
-    background:
-        repeating-linear-gradient(90deg, transparent 0 4.6rem, rgba(10, 5, 26, 0.34) 4.6rem 4.75rem),
-        linear-gradient(180deg, #1c1436, #372b5c);
+    border: 0;
+    background: linear-gradient(180deg, rgba(20, 10, 56, 0.55), transparent 45%), linear-gradient(180deg, #43367f, #554798);
+    box-shadow: inset 0 0 0 1.5px rgba(248, 220, 151, 0.75), inset 0 -10px 18px -10px rgba(255, 214, 140, 0.35), 0 8px 18px -8px rgba(30, 14, 72, 0.6);
 }
-.gh-flame { position: absolute; z-index: 1; width: 1.7rem; height: 3.1rem; pointer-events: none; }
-.qh--guild > .gh-flame { top: -0.55rem; }
-.qh--guild > .gh-flame--l { left: -0.75rem; }
-.qh--guild > .gh-flame--r { right: -0.75rem; }
-.gh-flame svg { position: relative; display: block; width: 100%; height: 100%; overflow: visible; }
-#guilds-tab .gh-flame__fire { position: absolute; inset: 0; transform-origin: 50% 53%; animation: gh-flicker 1.7s ease-in-out infinite; }
-#guilds-tab :is(.gh-flame--r, .gh-banner:nth-child(3)) .gh-flame__fire { animation-delay: -0.8s; animation-duration: 2.1s; }
-.gh-flame::before { content: ''; position: absolute; left: 50%; top: 18%; width: 9rem; height: 9rem; margin: -4.5rem 0 0 -4.5rem; border-radius: 50%; background: radial-gradient(circle, rgba(255, 190, 92, 0.42), rgba(255, 150, 60, 0.13) 45%, transparent 68%); animation: gh-torchlight 3.4s ease-in-out infinite; }
-.qh--guild > .gh-flame::before { width: 5rem; height: 5rem; margin: -2.5rem 0 0 -2.5rem; }
-@keyframes gh-flicker { 0%, 100% { transform: none; } 30% { transform: scale(0.9, 1.1) rotate(-3deg); } 62% { transform: scale(1.07, 0.92) rotate(3deg); } }
-@keyframes gh-torchlight { 0%, 100% { opacity: 0.8; } 45% { opacity: 1; } 70% { opacity: 0.68; } }
+
+/* A lantern is a picture; its light is one soft round layer that breathes */
+.gh-lantern { position: absolute; z-index: 1; width: 1.9rem; aspect-ratio: 300 / 480; pointer-events: none; background: url("../assets/guild-hall/lantern.avif") center / 100% 100% no-repeat; }
+.gh-lantern::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 56%; width: 8.5rem; height: 8.5rem; margin: -4.25rem 0 0 -4.25rem; border-radius: 50%; background: radial-gradient(circle, rgba(255, 206, 120, 0.62), rgba(255, 176, 88, 0.2) 42%, transparent 68%); animation: gh-lantern-breathe 4.6s ease-in-out infinite; }
+.qh--guild > .gh-lantern { top: 0.9rem; width: 2.1rem; transform-origin: 50% 0; animation: gh-lantern-sway 6.5s ease-in-out infinite; }
+.qh--guild > .gh-lantern--l { left: -1.55rem; }
+.qh--guild > .gh-lantern--r { right: -1.55rem; animation-delay: -3s; }
+@keyframes gh-lantern-breathe { 0%, 100% { opacity: 0.72; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.05); } }
+@keyframes gh-lantern-sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
 
 /* The Chapter: a dial of the days left and the month's name */
-.gh-chapter { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
-.gh-chapter__dial { --p: 0; position: relative; flex: none; display: grid; place-items: center; align-content: center; width: 3.7rem; height: 3.7rem; border-radius: 50%; background: conic-gradient(var(--gh-gold) calc(var(--p) * 360deg), rgba(255, 255, 255, 0.2) 0); box-shadow: 0 0 0 2.5px var(--gh-line-ink); }
-.gh-chapter__dial::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: #241a45; }
+.gh-chapter { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.gh-chapter__dial { --p: 0; position: relative; flex: none; display: grid; place-items: center; align-content: center; width: 3.7rem; height: 3.7rem; border-radius: 50%; background: conic-gradient(#ffeaa9, #f4b23c calc(var(--p) * 360deg), rgba(255, 255, 255, 0.2) 0); box-shadow: 0 3px 8px rgba(26, 12, 66, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.5); }
+.gh-chapter__dial::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: radial-gradient(circle at 40% 25%, #5d4da0, #2c2160 80%); box-shadow: inset 0 2px 5px rgba(14, 5, 44, 0.65); }
 .gh-chapter__dial > * { position: relative; }
-.gh-chapter__days { font-family: var(--gcq-font-title); font-size: 1.6rem; line-height: 1; color: #ffe29a; }
-.gh-chapter__dial.is-last-day { background: #fb7185; }
-.gh-chapter__dial.is-last-day .gh-chapter__days { color: #fecdd3; }
-.gh-chapter__dial--frozen { background: #8ea2dd; color: #dbe5ff; font-size: 1.4rem; }
+.gh-chapter__days { font-family: var(--gcq-font-title); font-size: 1.6rem; line-height: 1; color: #ffeab5; }
+.gh-chapter__dial.is-last-day { background: radial-gradient(circle at 35% 25%, #ffc2cb, #f0506e); }
+.gh-chapter__dial.is-last-day .gh-chapter__days { color: #ffd9df; }
+.gh-chapter__dial--frozen { background: linear-gradient(160deg, #e8f3ff, #8ea9e6); font-size: 1.5rem; }
 .gh-chapter__text { display: grid; min-width: 0; text-align: left; line-height: 1.15; }
 .gh-chapter__name { font-family: var(--gcq-font-title); font-size: 1.35rem; color: var(--qh-ink); white-space: nowrap; }
 .gh-chapter__kicker { color: var(--qh-soft); font-size: 0.86rem; font-weight: 600; }
 
 /* What the month pays, on the drape under the board */
 .gh-payout { display: flex; align-items: center; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
-.gh-payout__item { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 1.9rem; padding: 0 0.55rem 0 0.4rem; border-radius: 999px; background: rgba(10, 5, 26, 0.5); font-size: 0.95rem; }
-.gh-payout__item b { font-family: var(--gcq-font-title); font-weight: 400; color: #ffe29a; }
-.gh-payout__item i { font-size: 0.72rem; color: var(--gh-gold); }
-.gh-payout__item--iron .gh-payout__place { font-size: 0.85rem; font-weight: 600; }
-.gh-payout__item--unity { background: rgba(22, 101, 72, 0.75); }
+.gh-payout__item { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2rem; padding: 0 0.5rem 0 0.25rem; border-radius: 999px; background: rgba(24, 12, 62, 0.4); box-shadow: inset 0 1px 3px rgba(14, 5, 44, 0.45), 0 1px 0 rgba(255, 255, 255, 0.12); font-size: 0.98rem; }
+.gh-payout__item b { font-family: var(--gcq-font-title); font-weight: 400; color: #ffeab5; }
+.gh-payout__item > .ghi--crown { width: 1.15em; height: 1.15em; }
+.gh-payout__item > .ghi--unity { width: 1.5rem; height: 1.5rem; }
+.gh-payout__item--unity { background: rgba(30, 120, 92, 0.6); }
 
-#guilds-tab .gh-info { flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--gh-gold); box-shadow: 0 2.5px 0 #a8680f; color: #3b2306; font-family: var(--gcq-font-title); font-size: 1.1rem; cursor: pointer; transition: transform 0.2s var(--gh-ease); }
+#guilds-tab .gh-info { flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 34% 24%, #fffbe0, #ffe08a 32%, #f4b23c 72%, #cf8826); box-shadow: inset 0 1px 1px #fffbe0, 0 2px 6px rgba(26, 12, 66, 0.45); color: #6b3506; font-family: var(--gcq-font-title); font-size: 1.1rem; cursor: pointer; transition: transform 0.2s var(--gh-ease); }
 .gh-info:hover { transform: translateY(-2px) rotate(-8deg); }
-.gh-info:active { transform: translateY(2px); }
+.gh-info:active { transform: translateY(1px) scale(0.95); }
 
 /* The two doors: Fortune's Wheel (a plate on the board) and Guild Stats (on the drape) */
-.gh-action { position: relative; display: inline-flex; align-items: center; gap: 0.65rem; max-width: 100%; border: 0; color: inherit; text-align: left; cursor: pointer; transition: transform var(--gcq-dur-fast) ease, box-shadow var(--gcq-dur-fast) ease; }
+.gh-action { position: relative; display: inline-flex; align-items: center; gap: 0.65rem; max-width: 100%; border: 0; color: inherit; text-align: left; cursor: pointer; transition: transform var(--gcq-dur-fast) ease, background-color var(--gcq-dur-fast) ease; }
 .gh-action:disabled { cursor: default; opacity: 0.75; }
 .gh-action__text { display: grid; min-width: 0; line-height: 1.15; }
 .gh-action__title { font-weight: 600; white-space: nowrap; }
-.gh-action--wheel { isolation: isolate; overflow: hidden; min-height: 3.5rem; padding: 0.3rem 1rem 0.3rem 0.5rem; border-radius: 1.1rem; background: var(--qh-plate); color: var(--qh-plate-ink); box-shadow: 0 4px 0 var(--qh-plate-edge); }
+.gh-action--wheel { isolation: isolate; overflow: hidden; min-height: 3.5rem; padding: 0.3rem 1.05rem 0.3rem 0.5rem; border-radius: 1.2rem; background: var(--qh-plate); color: var(--qh-plate-ink); box-shadow: inset 0 1px 0 #fff, inset 0 -2px 3px rgba(190, 134, 60, 0.35), 0 0 0 1px rgba(207, 163, 92, 0.8), 0 5px 12px -3px rgba(26, 12, 66, 0.5); }
 .gh-action--wheel .gh-action__title { font-family: var(--gcq-font-title); font-size: 1.2rem; font-weight: 400; }
 .gh-action__sub { display: flex; align-items: center; gap: 0.35rem; color: var(--qh-plate-soft); font-size: 0.86rem; font-weight: 600; line-height: 1.15; }
-.gh-action--stats { min-height: 2.6rem; padding: 0 0.95rem; border-radius: 1rem; background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 1.5px rgba(255, 217, 138, 0.5); color: var(--gh-ink); font-size: 1rem; }
+.gh-action--stats { min-height: 2.6rem; padding: 0 0.95rem 0 0.7rem; border-radius: 1.1rem; background: rgba(255, 255, 255, 0.13); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 226, 164, 0.45); color: var(--gh-ink); font-size: 1rem; gap: 0.5rem; }
 .gh--frozen .gh-action--stats { margin-inline: auto; }
-.gh-action--stats .gh-action__icon { color: #ffd98a; }
+.gh-action--stats .gh-action__icon { font-size: 1.3rem; line-height: 1; }
 .gh-action--stats .gh-action__sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.gh-action__chev { color: #ffd98a; font-size: 0.8rem; transition: transform 0.3s var(--gh-ease); }
+.gh-action__chev { font-size: 0.72rem; line-height: 1; transition: transform 0.3s var(--gh-ease); }
 .gh-action[aria-expanded="true"] .gh-action__chev { transform: rotate(180deg); }
 @media (hover: hover) {
-    .gh-action--wheel:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 0 var(--qh-plate-edge); }
+    .gh-action:hover:not(:disabled) { transform: translateY(-2px); }
     .gh-action--stats:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
 }
-.gh-action--wheel:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--qh-plate-edge); }
-.gh-action--wheel .gh-action__icon { position: relative; flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; color: #7690d8; font-size: 1.4rem; }
+.gh-action:active:not(:disabled) { transform: translateY(1px) scale(0.985); }
+.gh-action--wheel .gh-action__icon { position: relative; flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; font-size: 1.6rem; }
 .gh-action__sub[data-state="ready"] { color: #15803d; }
-.gh-action--wheel[data-fw-state="ready"] { background: linear-gradient(180deg, #fff3c4, #ffd65c); --qh-plate-soft: #6b4310; }
+.gh-action--wheel[data-fw-state="ready"] { background: linear-gradient(180deg, #fff6d2, #ffdb78); --qh-plate-soft: #6b4310; }
 
 /* The little wheel turns only when it has a reason to: ready to spin, under the pointer, or pressed */
-.gh-wheelmini__face { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, transparent 57%, #f5c95a 60% 69%, #3b2306 72% 77%, transparent 79%), conic-gradient(#ef4444 0 45deg, #f59e0b 0 90deg, #22c55e 0 135deg, #06b6d4 0 180deg, #6366f1 0 225deg, #a855f7 0 270deg, #ec4899 0 315deg, #eab308 0); transition: transform 1.4s var(--gh-ease); }
-.gh-wheelmini__hub { position: absolute; inset: 36%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff7d6, #f5c95a 50%, #a8680f); box-shadow: 0 0 0 1.5px #3b2306; }
-.gh-wheelmini__pin { position: absolute; z-index: 1; top: -3px; left: 50%; width: 11px; height: 13px; margin-left: -5.5px; background: #b4232a; clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: 50% 0; }
+.gh-wheelmini__face { position: absolute; inset: 0; border-radius: 50%; background: url("../assets/guild-hall/icons/wheel.svg") center / contain no-repeat; transition: transform 1.4s var(--gh-ease); }
+.gh-wheelmini__hub { display: none; }
+.gh-wheelmini__pin { position: absolute; z-index: 1; top: -4px; left: 50%; width: 10px; height: 13px; margin-left: -5px; border-radius: 50% 50% 50% 50% / 38% 38% 62% 62%; background: radial-gradient(circle at 35% 25%, #ffd0d8, #ee4468 45%, #8d1138); clip-path: polygon(0 0, 100% 0, 100% 40%, 50% 100%, 0 40%); transform-origin: 50% 0; }
 .gh-action--wheel:hover:not(:disabled) .gh-wheelmini__face { transform: rotate(225deg); }
 .gh-action--wheel[data-fw-state="ready"] .gh-wheelmini__face { animation: gh-wheelmini-turn 5s linear infinite; }
 .gh-action--wheel[data-fw-state="ready"] .gh-wheelmini__pin { animation: gh-wheelmini-tick 0.62s ease-in-out infinite; }
@@ -130,168 +156,173 @@
 .gh-wheelbtn__sheen { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.85) 50%, transparent 65%); transform: translateX(-120%); }
 .gh-action--wheel[data-fw-state="ready"] .gh-wheelbtn__sheen { animation: gh-wheelbtn-sheen 4.5s ease-in-out infinite; }
 @keyframes gh-wheelbtn-sheen { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
-.gh-wheelbtn__sparks { display: none; }
 
-/* ═══ The hall itself ════════════════════════════════════════════════════════ */
+/* ═══ The hall itself: dusk under the ceiling, marble below ══════════════════ */
 
 .gh-scene {
+    --gh-pad: 1.35rem;
     position: relative;
     isolation: isolate;
     overflow: hidden;
     margin-top: -1.9rem;
-    padding: 2.4rem 1.6rem 1.5rem;
-    border: 4px solid var(--gh-line-ink);
+    padding: 1.9rem var(--gh-pad) 1.5rem;
     border-radius: 1.75rem;
-    background:
-        radial-gradient(70% 26rem at 50% 0, rgba(255, 183, 92, 0.2), transparent 75%),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='112'%3E%3Cg fill='none' stroke='%23140d24' stroke-opacity='.42' stroke-width='2.5'%3E%3Cpath d='M0 1H180M0 29H180M0 57H180M0 85H180M34 1V29M118 1V29M78 29V57M160 29V57M22 57V85M104 57V85M66 85V112M146 85V112'/%3E%3C/g%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.07' stroke-width='2'%3E%3Cpath d='M38 5H114M82 33H156M26 61H100M70 89H142M3 33H74'/%3E%3C/g%3E%3Cg fill='%23140d24' fill-opacity='.13'%3E%3Cpath d='M120 3h58v24h-58zM80 31h78v24H80zM24 59h78v24H24z'/%3E%3C/g%3E%3C/svg%3E"),
-        linear-gradient(180deg, #51457c 0, #3d3264 26rem, #2b2149 100%);
-    box-shadow: 0 0 0 2px var(--gh-gold), 0 1.1rem 1.8rem -0.6rem rgba(24, 14, 52, 0.45);
-}
-/* flagstones, and the red runner the Crown Race board stands on */
-.gh-scene::after {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: auto 0 0;
-    height: 15rem;
-    background:
-        linear-gradient(90deg, transparent 13%, rgba(255, 205, 110, 0.6) 13% 13.5%, rgba(146, 28, 44, 0.75) 13.5% 86.5%, rgba(255, 205, 110, 0.6) 86.5% 87%, transparent 87%),
-        repeating-linear-gradient(90deg, transparent 0 11%, rgba(20, 13, 36, 0.4) 11% 11.2%),
-        repeating-linear-gradient(180deg, transparent 0 3.6rem, rgba(20, 13, 36, 0.4) 3.6rem 3.75rem),
-        linear-gradient(180deg, #4b3f70, #221940);
-    border-top: 4px solid var(--gh-line-ink);
+    background: var(--gh-stars) 0 0 / 20rem auto, linear-gradient(180deg, #2f2566 0, #6a5aa6 9rem, #7c6ba8 30rem);
+    box-shadow: 0 0 0 2px #f7dd98, 0 0 0 3.5px #b98432, 0 1.4rem 2.4rem -0.9rem rgba(48, 28, 98, 0.5);
 }
 
-/* Slow golden motes in the torchlight */
+/* Candles floating under the ceiling, and slow golden motes in the lantern light */
+.gh-candles { position: absolute; z-index: 1; inset: 1.1rem 0 auto; height: 0; pointer-events: none; }
+.gh-candles i { position: absolute; width: calc(2.5rem * var(--s, 1)); height: calc(5rem * var(--s, 1)); margin-left: calc(-1.25rem * var(--s, 1)); background: url("../assets/guild-hall/candle.svg") center / contain no-repeat; animation: gh-candle-float var(--d, 8s) var(--dl, 0s) ease-in-out infinite; }
+@keyframes gh-candle-float { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, 0.55rem, 0); } }
 .guild-hall-motes { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-.guild-hall-motes span { position: absolute; top: 26rem; left: var(--x); width: 5px; height: 5px; border-radius: 50%; background: #ffe29a; opacity: 0; animation: gh-mote var(--d, 12s) var(--dl, 0s) linear infinite; }
+.guild-hall-motes span { position: absolute; top: 28rem; left: var(--x); width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle, #fff9dc 0 14%, rgba(255, 220, 130, 0.65) 30%, transparent 70%); opacity: 0; animation: gh-mote var(--d, 12s) var(--dl, 0s) linear infinite; }
 @keyframes gh-mote {
     0% { transform: translate3d(0, 0, 0); opacity: 0; }
-    12% { opacity: 0.85; }
-    80% { opacity: 0.4; }
+    12% { opacity: 1; }
+    80% { opacity: 0.55; }
     100% { transform: translate3d(16px, -24rem, 0); opacity: 0; }
 }
 
-/* ═══ The month race: four banners, each in its own alcove ══════════════════ */
+/* ═══ The month race: four banners, each in its own arch ════════════════════ */
 
-.gh-banners { --gh-gap: 2.7rem; position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gh-gap); align-items: stretch; padding-top: 3.7rem; }
-.gh-banner { position: relative; min-width: 0; display: flex; flex-direction: column; }
-.gh-alcove { position: absolute; z-index: -1; top: -3.7rem; left: calc(var(--gh-gap) / -2 - 2px); width: calc(100% + var(--gh-gap) + 4px); height: 26rem; overflow: visible; }
-/* the pillars go on down to the floor, however long the banner and its stats are */
-.gh-banner::before, .gh-banner::after { content: ''; position: absolute; z-index: -2; top: 12rem; bottom: -1.1rem; left: calc(var(--gh-gap) / -2 - 2px - (100% + var(--gh-gap) + 4px) * 0.0467); width: calc((100% + var(--gh-gap) + 4px) * 0.1); border: solid var(--gh-line-ink); border-width: 0 4px; background: repeating-linear-gradient(180deg, transparent 0 4.4rem, rgba(20, 13, 36, 0.55) 4.4rem calc(4.4rem + 2.5px)), #877bb0; }
-.gh-banner::after { left: auto; right: calc(var(--gh-gap) / -2 - 2px - (100% + var(--gh-gap) + 4px) * 0.0467); }
-.gh-alcove__dark { fill: #181030; }
-.gh-alcove__glow { fill: color-mix(in srgb, var(--g1) 45%, transparent); }
-.gh-alcove__stone { fill: #877bb0; stroke: var(--gh-line-ink); stroke-width: 4; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.gh-alcove__joints { fill: none; stroke: var(--gh-line-ink); stroke-opacity: 0.55; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
-.gh-alcove__lit { fill: none; stroke: #c9bfe8; stroke-opacity: 0.65; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
-.gh-banner > .gh-flame { top: 2.3rem; left: calc(var(--gh-gap) / -2 - 0.95rem); width: 1.9rem; height: 3.6rem; }
-.gh-banner:first-child > .gh-flame { display: none; }
+/* --bay is one arch, pillar to pillar; --rod is how far down it the banner hangs. */
+.gh-banners {
+    --cols: 4;
+    --gh-gap: calc(var(--gh-pad) * 2);
+    --bay: calc((100cqw + var(--gh-gap)) / var(--cols));
+    --rod: calc(var(--bay) * 0.475);
+    --cloth: calc(var(--bay) - var(--gh-gap));
+    --crest: clamp(4.2rem, calc(var(--bay) * 0.345), 7rem);
+    container-type: inline-size;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    column-gap: var(--gh-gap);
+    align-items: stretch;
+}
+.gh-banner { position: relative; min-width: 0; display: flex; flex-direction: column; padding: var(--rod) 0 1.1rem; }
+.gh-bay { position: absolute; z-index: -2; inset: 0 calc(var(--gh-gap) / -2); overflow: hidden; }
+.gh-bay::before { content: ''; position: absolute; inset: calc(var(--bay) * 1.45) 0 0; background: url("../assets/guild-hall/run.avif") center top / 100% auto repeat-y; }
+.gh-bay::after { content: ''; position: absolute; inset: 0; background: center top / 100% auto no-repeat; }
+.gh-banner[data-guild="dragon_flame"] .gh-bay::after { background-image: url("../assets/guild-hall/bay-dragon_flame.avif"); }
+.gh-banner[data-guild="grizzly_might"] .gh-bay::after { background-image: url("../assets/guild-hall/bay-grizzly_might.avif"); }
+.gh-banner[data-guild="owl_wisdom"] .gh-bay::after { background-image: url("../assets/guild-hall/bay-owl_wisdom.avif"); }
+.gh-banner[data-guild="phoenix_rising"] .gh-bay::after { background-image: url("../assets/guild-hall/bay-phoenix_rising.avif"); }
+.gh-banner > .gh-lantern { top: calc(var(--bay) * 0.66); left: calc(var(--gh-gap) / -2); width: calc(var(--bay) * 0.092); margin-left: calc(var(--bay) * -0.046); }
+.gh-banner:first-child > .gh-lantern { display: none; }
 
-.gh-banner__rod { position: absolute; z-index: 2; top: -0.5rem; left: -0.55rem; right: -0.55rem; height: 0.8rem; border: 2.5px solid var(--gh-line-ink); border-radius: 999px; background: linear-gradient(180deg, #ffe9a8 0 35%, var(--gh-gold) 35% 65%, #b8761c 65%); }
-.gh-banner__rod::before, .gh-banner__rod::after { content: ''; position: absolute; top: 50%; width: 1.15rem; height: 1.15rem; margin-top: -0.575rem; border: 2.5px solid var(--gh-line-ink); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6d6 0 22%, var(--gh-gold) 24% 62%, #b8761c 64%); }
-.gh-banner__rod::before { left: -0.6rem; }
-.gh-banner__rod::after { right: -0.6rem; }
+.gh-banner__rod { position: absolute; z-index: 1; top: calc(var(--rod) - var(--cloth) * 0.055); left: calc(var(--cloth) * -0.055); right: calc(var(--cloth) * -0.055); height: calc(var(--cloth) * 0.148); background: url("../assets/guild-hall/rod.avif") center / 100% 100% no-repeat; pointer-events: none; }
 
-/* The cloth: a gold hem (the element) with the woven cloth inside it (::before), cut into a swallowtail. */
+/* The light of the window gathers behind the crest; the leader's turns slowly like a sun. */
+.gh-banner__halo { position: absolute; z-index: -1; left: 50%; top: var(--rod); width: calc(var(--crest) * 2.1); height: calc(var(--crest) * 2.1); margin: calc(var(--crest) * -1.33) 0 0 calc(var(--crest) * -1.05); border-radius: 50%; background: radial-gradient(circle, rgba(255, 250, 226, 0.95) 28%, color-mix(in srgb, var(--gg) 45%, rgba(255, 236, 180, 0.6)) 48%, transparent 70%); opacity: 0.55; pointer-events: none; }
+.gh-banner.is-leading .gh-banner__halo { opacity: 1; background: url("../assets/guild-hall/rays.svg") center / contain no-repeat; animation: gh-halo-turn 60s linear infinite; }
+@keyframes gh-halo-turn { to { transform: rotate(360deg); } }
+
+/* The cloth holds the words; the silk under them unrolls from the rod. Its folds run straight down,
+   so the middle of the picture stretches to any length and the gold tail keeps its shape. */
 .gh-banner__cloth {
-    --cut: 1.5rem;
     flex: 1 0 auto;
     align-content: start;
     position: relative;
     display: grid;
-    grid-template-columns: 5.4rem minmax(0, 1fr);
+    grid-template-columns: 5rem minmax(0, 1fr);
     justify-items: center;
-    column-gap: 0.5rem;
-    padding: 1.15rem 0.85rem calc(var(--cut) + 1.15rem);
-    background: linear-gradient(180deg, #ffe7a3, #d99a2b);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - var(--cut)), 0 100%);
-    transform-origin: 50% 0;
+    column-gap: 0.45rem;
+    padding: calc(var(--crest) * 0.37 + 0.5rem) calc(var(--cloth) * 0.1) calc(var(--cloth) * 0.19 + 0.55rem);
     transition: transform 0.35s var(--gh-ease);
-    animation: gh-unfurl 0.8s var(--gh-ease) both;
-    animation-delay: calc(var(--i, 0) * 90ms + 120ms);
-}
-@keyframes gh-unfurl { from { transform: translate3d(0, -100%, 0); } }
-.gh-banner__cloth::before {
-    content: '';
-    position: absolute;
-    inset: 0 5px 5px;
-    background:
-        radial-gradient(100% 11rem at 50% 0, color-mix(in srgb, var(--gg) 62%, transparent), transparent 75%),
-        repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.055) 0 7px, transparent 7px 14px),
-        linear-gradient(180deg, var(--g1), color-mix(in srgb, var(--g1) 68%, #140d24));
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1px), 50% calc(100% - var(--cut) - 1px), 0 calc(100% - 1px));
 }
 .gh-banner__cloth > * { position: relative; z-index: 1; grid-column: 1 / -1; }
+.gh-banner__cloth > :is(.gh-banner__silk, .gh-banner__burst, .gh-banner__move, .gh-banner__crest, .gh-banner__place) { grid-column: auto; }
+.gh-banner__cloth > .gh-banner__silk {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    border: 1px solid transparent;
+    border-image-slice: 90 64 200 64 fill;
+    border-image-width: calc(var(--cloth) * 0.1607) calc(var(--cloth) * 0.1143) calc(var(--cloth) * 0.3571);
+    transform-origin: 50% 0;
+    filter: drop-shadow(0 9px 8px rgba(46, 22, 74, 0.38));
+    animation: gh-unfurl 0.85s var(--gh-ease) calc(var(--i, 0) * 90ms + 100ms) both;
+}
+.gh-banner[data-guild="dragon_flame"] .gh-banner__silk { border-image-source: url("../assets/guild-hall/banner-dragon_flame.avif"); }
+.gh-banner[data-guild="grizzly_might"] .gh-banner__silk { border-image-source: url("../assets/guild-hall/banner-grizzly_might.avif"); }
+.gh-banner[data-guild="owl_wisdom"] .gh-banner__silk { border-image-source: url("../assets/guild-hall/banner-owl_wisdom.avif"); }
+.gh-banner[data-guild="phoenix_rising"] .gh-banner__silk { border-image-source: url("../assets/guild-hall/banner-phoenix_rising.avif"); }
+@keyframes gh-unfurl { from { transform: scaleY(0.04); } }
+.gh-banner__cloth > :not(.gh-banner__silk, .gh-banner__burst, .gh-banner__move, .gh-banner__crest, .gh-banner__place) { animation: gh-words-in 0.5s ease-out calc(var(--i, 0) * 90ms + 420ms) backwards; }
+@keyframes gh-words-in { from { opacity: 0; } }
+.gh-banner:hover .gh-banner__cloth, .gh-banner.is-active .gh-banner__cloth { transform: translate3d(0, 3px, 0); }
 
-/* The month's leader: a sheen crosses the cloth now and then. */
-.gh-banner.is-leading .gh-banner__cloth::after { content: ''; position: absolute; z-index: 1; top: 0; bottom: 0; left: -60%; width: 45%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.26), transparent); animation: gh-sheen 6s ease-in-out infinite; pointer-events: none; }
-@keyframes gh-sheen { 0%, 55% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(360%, 0, 0); } }
-.gh-banner:hover .gh-banner__cloth, .gh-banner.is-active .gh-banner__cloth { transform: translate3d(0, 4px, 0); }
+/* The month's leader: a sheen crosses the silk now and then. */
+.gh-banner.is-leading .gh-banner__cloth::after { content: ''; position: absolute; z-index: 0; inset: 0 5% 12%; background: linear-gradient(100deg, transparent 38%, rgba(255, 246, 214, 0.3) 50%, transparent 62%) 0 0 / 100% 100% no-repeat; opacity: 0; animation: gh-sheen 6s ease-in-out infinite; pointer-events: none; }
+@keyframes gh-sheen { 0%, 55% { transform: translate3d(-30%, 0, 0); opacity: 0; } 75% { opacity: 1; } 95%, 100% { transform: translate3d(30%, 0, 0); opacity: 0; } }
 
-/* Place this month: a medal in the corner. */
-.gh-banner__cloth > .gh-banner__place { position: absolute; top: 0.8rem; right: 0.65rem; display: grid; place-items: center; align-content: center; width: 3.2rem; height: 3.2rem; border: 2.5px solid var(--gh-line-ink); border-radius: 50%; background: rgba(20, 13, 36, 0.4); color: var(--gh-ink-2); line-height: 1; }
-.gh-place__n { font-family: var(--gcq-font-title); font-size: 1.2rem; }
+/* Crest: the emblem in a gilt ring, over the rod and in the window's light. Tap for the banner, the note for the anthem. */
+.gh-banner__cloth > .gh-banner__crest { position: absolute; z-index: 3; left: 50%; top: calc(var(--crest) * -0.65); width: var(--crest); height: var(--crest); margin-left: calc(var(--crest) / -2); padding: 5px; border-radius: 50%; background: conic-gradient(from 215deg, #fff6cf, #f4b94c 14%, #a9681c 30%, #f7cf74 46%, #fff6cf 56%, #e5a236 72%, #b87423 86%, #fff6cf); box-shadow: inset 0 0 0 1px rgba(255, 250, 225, 0.65), 0 6px 12px -2px rgba(38, 16, 66, 0.55); cursor: pointer; transition: transform 0.25s var(--gh-ease); }
+.gh-banner__crest:hover { transform: scale(1.05); }
+.gh-banner__crest:active { transform: scale(0.97); }
+.gh-banner__crest:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.gh-banner__emblem { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: var(--g1); box-shadow: 0 0 0 1.5px rgba(74, 34, 8, 0.55); }
+.gh-banner__emblem--initial { font-family: var(--gcq-font-title); font-size: 2rem; color: #fff; }
+#guilds-tab .gh-banner__anthem { position: absolute; left: -0.75rem; bottom: -0.15rem; display: grid; place-items: center; width: 2.35rem; height: 2.35rem; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 34% 24%, #fff, #fff6dd 45%, #ecd3a0); box-shadow: inset 0 1px 1px #fff, 0 0 0 1px #d9ab5a, 0 3px 7px rgba(38, 16, 66, 0.5); font-size: 1.05rem; cursor: pointer; transition: transform 0.2s var(--gh-ease); }
+.gh-banner__anthem:hover { transform: scale(1.12) rotate(-8deg); }
+.gh-banner__anthem.is-launching { transform: scale(1.3); }
+
+/* Place this month: a coin on the other side of the crest. */
+.gh-banner__cloth > .gh-banner__place { position: absolute; z-index: 4; top: calc(var(--crest) * 0.35 - 2.35rem); left: calc(50% + var(--crest) * 0.3); display: grid; place-items: center; align-content: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: radial-gradient(circle at 40% 25%, #6a5aa6, #2f2463); box-shadow: 0 2px 6px rgba(28, 14, 66, 0.4); color: var(--gh-ink-2); line-height: 1; }
+.gh-place__n { font-family: var(--gcq-font-title); font-size: 1.1rem; }
 .gh-place__sub { font-size: 0.7rem; font-weight: 700; }
 .gh-place__sub--month { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.gh-banner.is-gold .gh-banner__place { background: radial-gradient(circle at 35% 30%, #fff6cf 0 18%, #ffc93c 40%, #e08d13); color: #4a2004; }
-.gh-banner.is-silver .gh-banner__place { background: radial-gradient(circle at 35% 30%, #fff 0 18%, #d7deea 42%, #8e9bb3); color: #1f2937; }
-.gh-banner.is-bronze .gh-banner__place { background: radial-gradient(circle at 35% 30%, #ffe7cf 0 18%, #e8a266 42%, #a85c25); color: #3b1a06; }
-.gh-banner.is-iron .gh-banner__place { background: radial-gradient(circle at 35% 30%, #e6e4f3 0 18%, #a8a3c4 42%, #6a6490); color: #17112c; }
-.gh-banner__place.is-pop { animation: gh-pop 0.6s var(--gh-ease); }
-@keyframes gh-pop { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.3) rotate(-8deg); } }
 
-/* Crest: the emblem in a gold ring. Tap for the banner, the note for the anthem. */
-.gh-banner__crest { width: 6rem; height: 6rem; padding: 5px; border-radius: 50%; background: conic-gradient(from 210deg, #fff1bf, var(--gh-gold), #b8761c, var(--gh-gold), #fff1bf); box-shadow: 0 0 0 2.5px var(--gh-line-ink); cursor: pointer; transition: transform 0.25s var(--gh-ease); }
-.gh-banner__crest:hover { transform: scale(1.05); }
-.gh-banner__emblem { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: var(--g1); }
-.gh-banner__emblem--initial { font-family: var(--gcq-font-title); font-size: 2rem; color: #fff; }
-#guilds-tab .gh-banner__anthem { position: absolute; left: -1rem; bottom: -0.1rem; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; min-height: 0; padding: 0; border: 2.5px solid var(--gh-line-ink); border-radius: 50%; background: #fff3cf; color: #7a2a86; font-size: 1.05rem; cursor: pointer; transition: transform 0.2s var(--gh-ease), background-color 0.2s ease; }
-.gh-banner__anthem:hover { transform: scale(1.12) rotate(-8deg); background: #ffd65c; }
-.gh-banner__anthem.is-launching { transform: scale(1.3); background: #ffd65c; }
+.gh-banner__name { margin: 0.1rem 0 0.35rem; max-width: 100%; font-family: var(--gcq-font-title); font-weight: 400; font-size: 1.5rem; line-height: 1.15; text-align: center; color: #fffaf0; text-shadow: 0 1px 1px rgba(30, 8, 34, 0.6), 0 3px 10px rgba(30, 8, 34, 0.5); white-space: nowrap; }
 
-.gh-banner__name { margin: 0.35rem 0 0.4rem; max-width: 100%; font-family: var(--gcq-font-title); font-weight: 400; font-size: 1.42rem; line-height: 1.15; text-align: center; color: #fff; text-shadow: 0 2.5px 0 rgba(20, 13, 36, 0.55); white-space: nowrap; }
-
-/* A potion bottle fills with this month's Glory per member. The liquid slides up (a transform). */
-.gh-banner__cloth > .gh-vial { grid-column: 1; grid-row: 4 / 6; align-self: center; width: 5.25rem; height: 8.75rem; }
+/* A crystal flask fills with this month's Glory per member. The light in it slides up (a transform). */
+.gh-banner__cloth > .gh-vial { grid-column: 1; grid-row: 2 / 4; align-self: center; margin-left: 0.5rem; width: 5.1rem; height: 8.5rem; }
 .gh-vial { position: relative; }
-.gh-vial__body { position: absolute; inset: 1.9rem 0.3rem 0.3rem; border-radius: 1.3rem 1.3rem 1.55rem 1.55rem; overflow: hidden; isolation: isolate; background: linear-gradient(90deg, #170f2e, #33285a 45%, #170f2e); }
-.gh-vial__glass { position: absolute; z-index: 2; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.gh-vial__liquid { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.2), transparent 32%, transparent 68%, rgba(0, 0, 0, 0.24)), linear-gradient(180deg, color-mix(in srgb, var(--gg) 80%, #fff) 0%, var(--gg) 22%, color-mix(in srgb, var(--gg) 45%, var(--g1)) 100%); transition: transform 1.3s var(--gh-ease); will-change: transform; }
-.gh-vial__surface { position: absolute; top: -5px; left: -50%; width: 200%; height: 11px; background: radial-gradient(ellipse 50% 100% at 50% 50%, rgba(255, 255, 255, 0.85) 0 55%, transparent 60%) 0 0 / 25% 100% repeat-x; animation: gh-wave 4s linear infinite; }
-@keyframes gh-wave { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(25%, 0, 0); } }
-.gh-vial__bubbles i { position: absolute; bottom: 0.4rem; width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.7); opacity: 0; animation: gh-bubble 3.6s ease-in infinite; }
-.gh-vial__bubbles i:nth-child(1) { left: 26%; }
-.gh-vial__bubbles i:nth-child(2) { left: 52%; width: 5px; height: 5px; animation-delay: 1.3s; }
-.gh-vial__bubbles i:nth-child(3) { left: 70%; width: 4px; height: 4px; animation-delay: 2.4s; }
-@keyframes gh-bubble { 0% { transform: translate3d(0, 0, 0); opacity: 0; } 15% { opacity: 0.9; } 100% { transform: translate3d(0, -5.5rem, 0); opacity: 0; } }
-.gh-vial__frost { position: absolute; z-index: 1; inset: 0; display: none; background: radial-gradient(circle at 30% 25%, #fff 0 2px, transparent 3px), radial-gradient(circle at 65% 48%, #fff 0 2px, transparent 3px), radial-gradient(circle at 40% 72%, #fff 0 2px, transparent 3px), linear-gradient(180deg, rgba(219, 229, 255, 0.55), rgba(160, 180, 240, 0.2)); }
+.gh-vial__body { position: absolute; inset: 27.5% 8.6% 8.8%; border-radius: 50% 50% 50% 50% / 48% 48% 52% 52%; overflow: hidden; isolation: isolate; background: radial-gradient(ellipse at 50% 60%, rgba(36, 20, 80, 0.62), rgba(24, 10, 58, 0.82)); }
+.gh-vial__glass { position: absolute; z-index: 2; inset: 0; background: url("../assets/guild-hall/flask.svg") center / 100% 100% no-repeat; pointer-events: none; }
+.gh-vial__liquid { position: absolute; inset: 0; background: radial-gradient(ellipse 62% 46% at 50% 62%, rgba(255, 255, 255, 0.5), transparent 75%), linear-gradient(180deg, color-mix(in srgb, var(--gg) 62%, #fff), var(--gg) 34%, color-mix(in srgb, var(--gg) 55%, var(--g1))); transition: transform 1.3s var(--gh-ease); will-change: transform; }
+.gh-vial__surface { position: absolute; bottom: calc(100% - 1.5px); left: 0; width: 200%; height: 6px; background: color-mix(in srgb, var(--gg) 45%, #fff); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 6' preserveAspectRatio='none'%3E%3Cpath d='M0 3C8 3 8 0 15 0S22 3 30 3 38 0 45 0 52 3 60 3V6H0Z'/%3E%3C/svg%3E") 0 0 / 50% 100% repeat-x; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 6' preserveAspectRatio='none'%3E%3Cpath d='M0 3C8 3 8 0 15 0S22 3 30 3 38 0 45 0 52 3 60 3V6H0Z'/%3E%3C/svg%3E") 0 0 / 50% 100% repeat-x; animation: gh-wave 4.5s linear infinite; }
+@keyframes gh-wave { to { transform: translate3d(-50%, 0, 0); } }
+.gh-vial__bubbles i { position: absolute; bottom: 0.4rem; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, rgba(255, 255, 255, 0.35) 60%, rgba(255, 255, 255, 0.7)); opacity: 0; animation: gh-bubble 3.6s ease-in infinite; }
+.gh-vial__bubbles i:nth-child(1) { left: 30%; }
+.gh-vial__bubbles i:nth-child(2) { left: 54%; width: 5px; height: 5px; animation-delay: 1.3s; }
+.gh-vial__bubbles i:nth-child(3) { left: 66%; width: 4px; height: 4px; animation-delay: 2.4s; }
+@keyframes gh-bubble { 0% { transform: translate3d(0, 0, 0); opacity: 0; } 15% { opacity: 0.9; } 100% { transform: translate3d(0, -4.4rem, 0); opacity: 0; } }
+/* Lines engraved at even steps (--lines of them, ui/tabs/guildFlask.mjs), and the thin tube with the hundredths. */
+.gh-vial__lines { position: absolute; z-index: 1; left: 39%; width: 22%; bottom: 3%; height: 90%; background: linear-gradient(180deg, rgba(255, 255, 255, 0.82) 1.5px, rgba(30, 12, 66, 0.3) 1.5px 2.5px, transparent 2.5px) 0 0 / 100% calc(100% / var(--lines, 10)); }
+.gh-tube { position: absolute; z-index: 3; left: -0.5rem; bottom: 6%; width: 0.72rem; height: 62%; padding: 0.3rem 0.12rem 0.26rem; border-radius: 999px; background: linear-gradient(90deg, #b8681a, #ffe79c 28%, #f2ae3e 55%, #8f4c10); box-shadow: 0 3px 6px rgba(28, 8, 40, 0.4); }
+.gh-tube__bore { position: relative; display: block; height: 100%; border-radius: 999px; overflow: hidden; background: #22123f; }
+.gh-tube__bore::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, rgba(255, 255, 255, 0.55), transparent 45%, rgba(255, 255, 255, 0.2)); }
+.gh-tube__liquid { position: absolute; inset: 0; background: linear-gradient(180deg, #fff, var(--gg) 5px, color-mix(in srgb, var(--gg) 70%, var(--g1))); transition: transform 1.3s var(--gh-ease); }
+.gh-banner__num small { font-size: 0.5em; }
+.gh-vial__frost { position: absolute; z-index: 1; inset: 0; display: none; background: radial-gradient(circle at 30% 25%, #fff 0 1.5px, transparent 3px), radial-gradient(circle at 65% 48%, #fff 0 1.5px, transparent 3px), radial-gradient(circle at 40% 72%, #fff 0 1.5px, transparent 3px), linear-gradient(180deg, rgba(226, 238, 255, 0.65), rgba(160, 184, 244, 0.3)); }
 
-.gh-banner__cloth > .gh-banner__score { grid-column: 2; grid-row: 4; align-self: end; display: grid; justify-items: center; line-height: 1; }
+.gh-banner__cloth > .gh-banner__score { grid-column: 2; grid-row: 2; align-self: end; display: grid; justify-items: center; line-height: 1; }
 .gh-banner__num-wrap { position: relative; }
-.gh-banner__num { font-family: var(--gcq-font-title); font-weight: 400; font-size: 2.9rem; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 3px 0 rgba(20, 13, 36, 0.55); }
-.gh-banner__unit { margin-top: 0.2rem; font-size: 0.86rem; font-weight: 700; line-height: 1.15; text-align: center; text-wrap: balance; color: var(--gh-ink); }
-.gh-banner__gain { position: absolute; left: 50%; bottom: 100%; font-family: var(--gcq-font-title); font-size: 1.05rem; color: #dcfce7; white-space: nowrap; opacity: 0; pointer-events: none; }
+.gh-banner__num { font-family: var(--gcq-font-title); font-weight: 400; font-size: 2.9rem; font-variant-numeric: tabular-nums; color: #fffaf0; text-shadow: 0 1px 1px rgba(30, 8, 34, 0.6), 0 4px 12px rgba(30, 8, 34, 0.5); }
+.gh-banner__unit { margin-top: 0.2rem; font-size: 0.86rem; font-weight: 700; line-height: 1.2; text-align: center; text-wrap: balance; color: var(--gh-ink); text-shadow: 0 1px 3px rgba(30, 8, 34, 0.55); }
+.gh-banner__unit .ghi { margin-right: 0.2rem; }
+.gh-banner__gain { position: absolute; left: 100%; bottom: 40%; margin-left: 0.2rem; font-family: var(--gcq-font-title); font-size: 1.05rem; color: #dcfce7; text-shadow: 0 1px 3px rgba(30, 8, 34, 0.7); white-space: nowrap; opacity: 0; pointer-events: none; }
 .gh-banner__gain.is-up { animation: gh-gain 1.8s var(--gh-ease); }
-@keyframes gh-gain { 0% { transform: translate3d(-50%, 10px, 0); opacity: 0; } 20%, 70% { opacity: 1; } 100% { transform: translate3d(-50%, -14px, 0); opacity: 0; } }
+@keyframes gh-gain { 0% { transform: translate3d(0, 10px, 0); opacity: 0; } 20%, 70% { opacity: 1; } 100% { transform: translate3d(0, -14px, 0); opacity: 0; } }
 
 /* What the month would pay if it ended now. */
-.gh-banner__cloth > .gh-banner__prize { grid-column: 2; grid-row: 5; align-self: start; display: grid; justify-items: center; width: 100%; margin-top: 0.45rem; padding: 0.35rem 0.3rem 0.4rem; border-radius: 0.9rem; background: rgba(20, 13, 36, 0.42); text-align: center; line-height: 1.15; }
-.gh-prize__big { font-family: var(--gcq-font-title); font-size: 1.35rem; line-height: 1.1; color: #ffe29a; }
-.gh-prize__big i { font-size: 1rem; }
-.gh-prize__small { font-size: 0.78rem; font-weight: 600; color: var(--gh-ink-2); }
+.gh-banner__cloth > .gh-banner__prize { grid-column: 2; grid-row: 3; align-self: start; display: grid; justify-items: center; width: 100%; margin-top: 0.45rem; padding: 0.35rem 0.3rem 0.42rem; border-radius: 1rem; background: rgba(28, 8, 40, 0.34); box-shadow: inset 0 1px 4px rgba(20, 4, 30, 0.45), 0 1px 0 rgba(255, 255, 255, 0.16); text-align: center; line-height: 1.15; }
+.gh-prize__big { display: inline-flex; align-items: center; gap: 0.25rem; font-family: var(--gcq-font-title); font-size: 1.35rem; line-height: 1.1; color: #ffeab5; }
+.gh-prize__small { font-size: 0.78rem; font-weight: 600; color: var(--gh-ink-2); text-wrap: balance; }
 
-/* The Unity Seal: a ring that fills as members reach 3 stars; wax-sealed once won. */
-.gh-banner__cloth > .gh-unity { display: flex; align-items: center; justify-content: center; gap: 0.55rem; width: 100%; margin-top: 0.7rem; }
-.gh-unity__seal { --p: 0; position: relative; flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: conic-gradient(#86efac calc(var(--p) * 360deg), rgba(255, 255, 255, 0.28) 0); }
-.gh-unity__seal > span { display: grid; place-items: center; width: calc(100% - 9px); height: calc(100% - 9px); border-radius: 50%; background: #241a45; font-size: 1rem; }
-.gh-unity__text { display: grid; line-height: 1.2; }
-.gh-unity__text b { font-size: 0.92rem; font-weight: 700; color: #fff; }
-.gh-unity__text small { font-size: 0.8rem; font-weight: 600; color: var(--gh-ink-2); }
-.gh-unity.is-sealed .gh-unity__seal { background: radial-gradient(circle at 35% 30%, #ff9aa8 0 10%, #d5253f 45%, #8c1027); clip-path: polygon(50% 0, 61% 6%, 74% 5%, 80% 16%, 93% 22%, 92% 36%, 100% 48%, 93% 60%, 95% 74%, 83% 81%, 77% 93%, 63% 92%, 51% 100%, 39% 93%, 25% 95%, 18% 83%, 6% 77%, 7% 63%, 0 51%, 7% 39%, 5% 25%, 17% 18%, 23% 6%, 37% 7%); }
-.gh-unity.is-sealed .gh-unity__seal > span { background: rgba(110, 8, 30, 0.55); }
-.gh-unity.is-sealed .gh-unity__text small { color: #ffe29a; }
+/* The Unity Seal: a ring that fills as members reach 3 stars; pressed in wax once won. */
+.gh-banner__cloth > .gh-unity { display: flex; align-items: center; justify-content: center; gap: 0.55rem; width: 100%; margin-top: 0.6rem; }
+.gh-unity__seal { --p: 0; position: relative; flex: none; display: grid; place-items: center; width: 2.7rem; height: 2.7rem; border-radius: 50%; background: conic-gradient(#c9ffdf, #5fdc9c calc(var(--p) * 360deg), rgba(255, 255, 255, 0.24) 0); box-shadow: 0 2px 6px rgba(28, 8, 40, 0.4); }
+.gh-unity__seal > span { display: grid; place-items: center; width: calc(100% - 8px); height: calc(100% - 8px); border-radius: 50%; background: radial-gradient(circle at 40% 25%, #5d4da0, #2c2160 85%); font-size: 1.2rem; }
+.gh-unity__text { display: grid; line-height: 1.2; text-shadow: 0 1px 3px rgba(30, 8, 34, 0.55); }
+.gh-unity__text b { font-size: 0.94rem; font-weight: 700; color: #fffaf0; }
+.gh-unity__text small { font-size: 0.8rem; font-weight: 600; color: var(--gh-ink-2); text-wrap: balance; }
+.gh-unity.is-sealed .gh-unity__seal { background: radial-gradient(circle at 34% 24%, #ffc4cd 0, #ea4a63 34%, #b81b3b 70%, #86102a); border-radius: 47% 53% 51% 49% / 52% 47% 53% 48%; box-shadow: inset 0 2px 3px rgba(255, 220, 225, 0.6), inset 0 -3px 5px rgba(90, 4, 26, 0.6), 0 3px 7px rgba(40, 6, 24, 0.5); }
+.gh-unity.is-sealed .gh-unity__seal > span { background: radial-gradient(circle at 50% 70%, #d8344f, #9a1530); box-shadow: inset 0 2px 4px rgba(80, 2, 22, 0.65), 0 1px 0 rgba(255, 200, 208, 0.45); }
+.gh-unity.is-sealed .gh-unity__text small { color: #ffeab5; }
 .gh-unity.is-stamped .gh-unity__seal { animation: gh-stamp 0.7s var(--gh-ease); }
 @keyframes gh-stamp { 0% { transform: scale(1.8) rotate(-25deg); opacity: 0.2; } 60% { transform: scale(0.92) rotate(4deg); opacity: 1; } 100% { transform: none; } }
 
@@ -317,7 +348,7 @@
         linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 55%),
         linear-gradient(100deg, color-mix(in srgb, var(--tw-a) 55%, #0b1020), color-mix(in srgb, var(--tw-b) 45%, #0b1020));
     border: 1px solid color-mix(in srgb, var(--tw-a) 70%, white);
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 4px 14px -4px var(--tw-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    box-shadow: 0 4px 14px -4px var(--tw-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 .gh-wind--wind { --tw-a: #7dd3fc; --tw-b: #2563eb; --tw-ink: #f0f9ff; --tw-glow: rgba(56, 189, 248, 0.55); }
 .gh-wind--gale { --tw-a: #c4b5fd; --tw-b: #4f46e5; --tw-ink: #f5f3ff; --tw-glow: rgba(139, 92, 246, 0.7); }
@@ -358,7 +389,7 @@
     font-weight: 800;
     letter-spacing: 0.01em;
     color: #fff;
-    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), 0 0 8px var(--tw-glow);
+    text-shadow: 0 1px 2px rgba(8, 20, 50, 0.5);
 }
 .gh-wind__text small {
     font-size: 0.82rem;
@@ -400,7 +431,7 @@
     max-width: 100%;
     padding: 0.15rem 0.55rem;
     border-radius: 999px;
-    background: rgba(0, 0, 0, 0.3);
+    background: rgba(28, 8, 40, 0.34);
     font-size: 0.82rem;
     font-weight: 600;
     color: var(--gh-ink);
@@ -408,158 +439,47 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.gh-standard i { color: var(--gh-gold); font-size: 0.6rem; }
+.gh-standard i { font-size: 0.8rem; }
 
 /* Guild Stats: a stats card that slides open under each banner. */
-.gh-banner__details {
-    margin-inline: -0.75rem;
-    display: grid;
-    grid-template-rows: 0fr;
-    transition: grid-template-rows 0.45s var(--gh-ease), margin-top 0.45s var(--gh-ease);
-}
-.gh-banner__details.is-open { grid-template-rows: 1fr; margin-top: 0.75rem; }
+.gh-banner__details { display: grid; grid-template-rows: 0fr; margin-inline: calc(var(--gh-pad) * -0.45); transition: grid-template-rows 0.45s var(--gh-ease), margin-top 0.45s var(--gh-ease); }
+.gh-banner__details.is-open { grid-template-rows: 1fr; margin-top: 0.5rem; }
 .gh-banner__details-clip { min-height: 0; overflow: hidden; }
-.gh-ds {
-    position: relative;
-    padding: 0.8rem 0.75rem 0.75rem;
-    border-radius: 1.1rem;
-    background:
-        radial-gradient(120% 50% at 50% 0%, color-mix(in srgb, var(--g1) 34%, transparent), transparent 70%),
-        linear-gradient(180deg, #2b2149, #1c1436);
-    border: 3px solid var(--gh-line-ink);
-    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--gg) 60%, transparent);
-}
-.gh-ds__facts {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.35rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-.gh-ds__facts li {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: 'icon num' 'icon label';
-    align-items: center;
-    column-gap: 0.4rem;
-    padding: 0.4rem 0.45rem;
-    border-radius: 0.75rem;
-    background: rgba(255, 255, 255, 0.05);
-    min-width: 0;
-}
-.gh-ds__facts li > span { grid-area: icon; font-size: 1.05rem; }
-.gh-ds__facts b {
-    grid-area: num;
-    font-family: var(--gcq-font-title);
-    font-weight: 400;
-    font-size: 1.2rem;
-    line-height: 1.05;
-    color: #fff;
-}
-.gh-ds__facts b i { font-style: normal; font-size: 0.72rem; color: var(--gh-ink-3); }
+.gh-ds { position: relative; margin: 3px; padding: 0.85rem 0.75rem 0.8rem; border-radius: 1.25rem; background: radial-gradient(120% 40% at 50% 0%, color-mix(in srgb, var(--g1) 62%, transparent), transparent 100%), linear-gradient(180deg, #46398a, #2b2159); box-shadow: 0 0 0 1px #f7dd98, 0 0 0 2px color-mix(in srgb, var(--g1) 40%, #b98432), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+.gh-ds__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.gh-ds__facts li { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'icon num' 'icon label'; align-items: center; column-gap: 0.4rem; min-width: 0; padding: 0.42rem 0.45rem; border-radius: 0.85rem; background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18); }
+.gh-ds__facts li > .ghi { grid-area: icon; width: 1.6rem; height: 1.6rem; }
+.gh-ds__facts b { grid-area: num; font-family: var(--gcq-font-title); font-weight: 400; font-size: 1.2rem; line-height: 1.05; color: #fffaf0; }
+.gh-ds__facts b i { font-style: normal; font-size: 0.78rem; color: var(--gh-ink-3); }
 .gh-ds__facts small { grid-area: label; font-size: 0.78rem; font-weight: 600; line-height: 1.15; color: var(--gh-ink-3); }
-.gh-ds__earning { height: 0.3rem; margin: 0.45rem 0.1rem 0; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
-.gh-ds__earning > span {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: linear-gradient(90deg, #4ade80, #bbf7d0);
-    transform-origin: left center;
-    transition: transform 0.8s var(--gh-ease);
-}
-.gh-ds__title {
-    margin: 0.8rem 0 0.4rem;
-    font-family: var(--gcq-font-title);
-    font-size: 1.05rem;
-    font-weight: 400;
-    text-align: center;
-    color: var(--gh-gold);
-}
+.gh-ds__earning { height: 0.4rem; margin: 0.55rem 0.1rem 0; border-radius: 999px; background: rgba(20, 8, 54, 0.5); box-shadow: inset 0 1px 2px rgba(10, 2, 34, 0.6); overflow: hidden; }
+.gh-ds__earning > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), transparent 60%), linear-gradient(90deg, #42c98a, #a8f5cb); transform-origin: left center; transition: transform 0.8s var(--gh-ease); }
+.gh-ds__title { margin: 0.85rem 0 0.4rem; font-family: var(--gcq-font-title); font-size: 1.08rem; font-weight: 400; text-align: center; color: #ffe3a0; }
 .gh-ds__empty { margin: 0; font-size: 0.86rem; text-align: center; color: var(--gh-ink-3); }
-.gh-ds__face {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 2.3rem;
-    height: 2.3rem;
-    border-radius: 50%;
-    overflow: hidden;
-    background: linear-gradient(135deg, color-mix(in srgb, var(--g1) 80%, #000), color-mix(in srgb, var(--g2) 60%, #000));
-    border: 2px solid color-mix(in srgb, var(--g2) 70%, #fff);
-    font-weight: 800;
-    font-size: 0.85rem;
-    color: #fff;
-}
+.gh-ds__face { flex: none; display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--gg) 75%, #fff), var(--g1) 75%); box-shadow: 0 0 0 1.5px #f7dd98, 0 3px 6px rgba(14, 4, 44, 0.45); font-family: var(--gcq-font-display); font-weight: 700; font-size: 0.92rem; color: #fff; text-shadow: 0 1px 2px rgba(20, 4, 30, 0.6); }
 .gh-ds__face img { width: 100%; height: 100%; object-fit: cover; }
-.gh-ds__face--sm { width: 1.9rem; height: 1.9rem; font-size: 0.78rem; border-width: 1.5px; }
+.gh-ds__face--sm { width: 1.9rem; height: 1.9rem; font-size: 0.8rem; }
 .gh-ds__who { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.86rem; font-weight: 700; }
-.gh-ds__pts { font-family: var(--gcq-font-display); font-weight: 600; font-size: 0.86rem; color: #fde68a; white-space: nowrap; }
+.gh-ds__pts { display: inline-flex; align-items: center; gap: 0.15rem; font-family: var(--gcq-font-display); font-weight: 600; font-size: 0.88rem; color: #ffe3a0; white-space: nowrap; }
 
 /* Stars of the month: a small podium */
-.gh-ds__podium {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: end;
-    gap: 0.25rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-.gh-ds__step { display: grid; justify-items: center; gap: 0.1rem; min-width: 0; text-align: center; }
-.gh-ds__crown { font-size: 0.85rem; line-height: 1; }
-.gh-ds__block {
-    display: grid;
-    place-items: start center;
-    width: 100%;
-    margin-top: 0.15rem;
-    padding-top: 0.15rem;
-    border-radius: 0.45rem 0.45rem 0.2rem 0.2rem;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--g2) 55%, #1a1238), color-mix(in srgb, var(--g1) 35%, #0d0a20));
-    font-family: var(--gcq-font-title);
-    font-size: 0.75rem;
-    color: rgba(255, 255, 255, 0.85);
-    transform-origin: bottom center;
-}
-.gh-ds__step--1 .gh-ds__block { height: 2.2rem; background: linear-gradient(180deg, #fde68a, #b7791f); color: #2a1a05; }
-.gh-ds__step--1 .gh-ds__face { width: 2.7rem; height: 2.7rem; border-color: var(--gh-gold); }
-.gh-ds__step--2 .gh-ds__block { height: 1.55rem; }
-.gh-ds__step--3 .gh-ds__block { height: 1.1rem; }
+.gh-ds__podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.gh-ds__step { display: grid; justify-items: center; gap: 0.12rem; min-width: 0; text-align: center; }
+.gh-ds__crown { width: 1.5rem; height: 1.5rem; margin-bottom: -0.35rem; position: relative; z-index: 1; }
+.gh-ds__block { --c-a: #eef2fa; --c-b: #a9b5cf; --c-ink: #35405e; display: grid; place-items: start center; width: 100%; margin-top: 0.15rem; padding-top: 0.2rem; border-radius: 0.6rem 0.6rem 0.25rem 0.25rem; background: linear-gradient(90deg, rgba(255, 255, 255, 0.28), transparent 25% 80%, rgba(60, 20, 20, 0.2)), linear-gradient(180deg, var(--c-a), var(--c-b)); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.75); font-family: var(--gcq-font-title); font-size: 0.8rem; line-height: 1; color: var(--c-ink); transform-origin: bottom center; }
+.gh-ds__step--1 .gh-ds__block { --c-a: #ffe59a; --c-b: #d99430; --c-ink: #6b3506; height: 2.2rem; }
+.gh-ds__step--1 .gh-ds__face { width: 2.8rem; height: 2.8rem; }
+.gh-ds__step--2 .gh-ds__block { height: 1.6rem; }
+.gh-ds__step--3 .gh-ds__block { --c-a: #fcd0a4; --c-b: #b56f3c; --c-ink: #572706; height: 1.2rem; }
 
 /* Legends of the year */
-.gh-ds__legends { display: grid; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
-.gh-ds__legend {
-    display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.22rem 0.45rem 0.22rem 0.3rem;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.05);
-}
-.gh-ds__medal { font-size: 0.85rem; }
+.gh-ds__legends { display: grid; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+.gh-ds__legend { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 0.4rem; padding: 0.25rem 0.5rem 0.25rem 0.3rem; border-radius: 999px; background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15); }
+.gh-ds__medal { width: 1.3rem; height: 1.3rem; font-size: 0.78rem; }
 
-.gh-ds__spotlight {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    width: 100%;
-    margin-top: 0.8rem;
-    padding: 0.5rem 0.4rem;
-    border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--g2) 70%, #fff);
-    background: linear-gradient(135deg, color-mix(in srgb, var(--g1) 80%, #000), color-mix(in srgb, var(--g2) 60%, #000));
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--g1) 35%, transparent);
-    color: #fff;
-    font-family: var(--gcq-font-title);
-    font-size: 0.95rem;
-    font-weight: 400;
-    cursor: pointer;
-    transition: transform 0.2s var(--gh-ease);
-}
-.gh-ds__spotlight i { color: #fde68a; }
+.gh-ds__spotlight { display: flex; align-items: center; justify-content: center; gap: 0.35rem; width: 100%; margin-top: 0.85rem; padding: 0.55rem 0.5rem; border: 0; border-radius: 1.1rem; background: linear-gradient(180deg, color-mix(in srgb, var(--gg) 60%, var(--g1)), var(--g1)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 0 1px rgba(247, 221, 152, 0.75), 0 4px 10px -2px rgba(14, 4, 44, 0.55); color: #fffaf0; font-family: var(--gcq-font-title); font-size: 0.98rem; font-weight: 400; line-height: 1.2; text-shadow: 0 1px 2px rgba(20, 4, 30, 0.55); text-wrap: balance; cursor: pointer; transition: transform 0.2s var(--gh-ease); }
 .gh-ds__spotlight:hover { transform: translateY(-2px); }
+.gh-ds__spotlight:active { transform: translateY(1px) scale(0.985); }
 
 /* Opened by hand: the parts step in one after another, the podium rises */
 .gh-banner__details.is-revealing .gh-ds > * { animation: gh-ds-in 0.5s var(--gh-ease) both; animation-delay: calc(var(--k, 0) * 60ms + 120ms); }
@@ -567,72 +487,55 @@
 @keyframes gh-ds-in { from { transform: translate3d(0, 8px, 0); opacity: 0; } }
 @keyframes gh-ds-rise { from { transform: scaleY(0); } }
 
-/* ═══ The year: the carved Crown Race board, and the Chapter's scroll beside it ═══ */
+/* ═══ The year: the Crown Race on its piece of night sky, and the Chapter's scroll beside it ═══ */
 
-.gh-lower { display: grid; gap: 1.1rem; margin-top: 1.7rem; }
-.gh-race {
-    min-width: 0;
-    padding: 0.95rem 1.1rem 1.1rem;
-    border: 4px solid var(--gh-line-ink);
-    border-radius: 1.3rem;
-    background:
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='74'%3E%3Cg fill='none' stroke='%231f0c02' stroke-opacity='.4' stroke-width='2'%3E%3Cpath d='M0 1H420M20 20Q110 10 220 22T410 18M60 48Q170 60 270 46T400 52M8 34H70'/%3E%3C/g%3E%3Cpath d='M0 4H420' stroke='%23ffe2a8' stroke-opacity='.13' stroke-width='2'/%3E%3C/svg%3E"),
-        linear-gradient(180deg, #7a441d, #4d2609);
-    box-shadow: inset 0 0 0 3px #f0b94a, inset 0 0 0 5px rgba(20, 13, 36, 0.55), 0 0.55rem 0 -0.05rem #221003;
-}
-.gh-race__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.9rem; margin-bottom: 0.35rem; }
-.gh-race__title { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; font-family: var(--gcq-font-title); font-weight: 400; font-size: 1.55rem; color: #ffe29a; text-shadow: 0 2.5px 0 #2a1003; }
-.gh-race__summary { flex: 1 1 12rem; margin: 0; font-size: 1rem; font-weight: 600; color: #ffeed0; }
-.gh-race__summary strong { color: #ffd65c; }
-
-.gh-race { display: flex; flex-direction: column; }
+.gh-lower { position: relative; display: grid; gap: 1.2rem; padding-top: 2.6rem; }
+/* the wall's foot and the polished marble, with the four windows shining in it */
+.gh-lower::before { content: ''; position: absolute; z-index: -1; inset: -1.6rem calc(var(--gh-pad) * -1) -1.5rem; background: url("../assets/guild-hall/floor.avif") center top / 100% auto no-repeat, linear-gradient(180deg, transparent 8rem, #7a68ab 16rem, #5f4f95); }
+.gh-race { display: flex; flex-direction: column; min-width: 0; padding: 1rem 1.15rem 1.15rem; border-radius: 1.5rem; background: var(--gh-stars) right 0.6rem top -3rem / 22rem auto no-repeat, var(--gh-night); box-shadow: var(--gh-gilt), inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1.3rem 1.8rem -0.8rem rgba(34, 16, 80, 0.7); }
+.gh-race__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.9rem; margin-bottom: 0.4rem; }
+.gh-race__title { display: inline-flex; align-items: center; gap: 0.45rem; margin: 0; font-family: var(--gcq-font-title); font-weight: 400; font-size: 1.6rem; color: #ffeab5; text-shadow: 0 2px 8px rgba(16, 4, 50, 0.6); }
+.gh-race__summary { flex: 1 1 12rem; margin: 0; font-size: 1rem; font-weight: 600; color: var(--gh-ink-2); }
+.gh-race__summary strong { color: #ffdc85; }
 .gh-race__board { flex: 1; display: flex; flex-direction: column; }
-.gh-race__rows { flex: 1; grid-auto-rows: 1fr; display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
-.gh-race__row { position: relative; display: grid; grid-template-columns: 2.4rem minmax(8.4rem, 1.2fr) minmax(0, 4fr) 3.6rem; align-items: center; gap: 0.6rem; min-height: 3.3rem; padding: 0.3rem 0.8rem 0.3rem 0.4rem; border: 2.5px solid var(--gh-line-ink); border-radius: 1rem; background: linear-gradient(90deg, var(--g1), color-mix(in srgb, var(--g1) 58%, #140d24) 38%, color-mix(in srgb, var(--g1) 32%, #140d24)); transition: transform 0.7s var(--gh-ease); }
-.gh-race__row--head { min-height: 0; padding-block: 0; border-color: transparent; background: none; font-size: 0.86rem; font-weight: 700; color: #ffdfae; }
+.gh-race__rows { flex: 1; grid-auto-rows: 1fr; display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+/* Each guild runs on its own ribbon of silk */
+.gh-race__row { position: relative; display: grid; grid-template-columns: 2.4rem minmax(8.4rem, 1.2fr) minmax(0, 4fr) 3.8rem; align-items: center; gap: 0.6rem; min-height: 3.4rem; padding: 0.3rem 0.8rem 0.3rem 0.5rem; border-radius: 1.15rem; background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), transparent 42%, rgba(20, 4, 40, 0.18)), linear-gradient(90deg, color-mix(in srgb, var(--gg) 28%, var(--g1)), var(--g1) 30%, color-mix(in srgb, var(--g1) 58%, #3b2f74)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 4px 9px -3px rgba(14, 4, 44, 0.6); transition: transform 0.7s var(--gh-ease); }
+.gh-race__row--head { min-height: 0; padding-block: 0 0.2rem; background: none; box-shadow: none; font-size: 0.88rem; font-weight: 700; color: #ffe3b4; }
 .gh-race__row--head .gh-race__total { justify-content: center; font-size: 1rem; }
-.gh-race__row.is-leader { box-shadow: inset 0 0 0 2.5px #ffd65c; }
-
-.gh-medal { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border: 2.5px solid var(--gh-line-ink); border-radius: 50%; font-family: var(--gcq-font-title); font-size: 1.1rem; }
-.gh-medal--gold { background: radial-gradient(circle at 35% 30%, #fff6cf 0 18%, #ffc93c 40%, #e08d13); color: #4a2004; }
-.gh-medal--silver { background: radial-gradient(circle at 35% 30%, #fff 0 18%, #d7deea 42%, #8e9bb3); color: #1f2937; }
-.gh-medal--bronze { background: radial-gradient(circle at 35% 30%, #ffe7cf 0 18%, #e8a266 42%, #a85c25); color: #3b1a06; }
-.gh-medal--iron { background: radial-gradient(circle at 35% 30%, #e6e4f3 0 18%, #a8a3c4 42%, #6a6490); color: #17112c; }
-.gh-medal--none { background: rgba(20, 13, 36, 0.4); color: var(--gh-ink-2); }
+.gh-race__row.is-leader { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 0 2px #ffdf8c, 0 0 16px rgba(255, 210, 110, 0.5), 0 4px 9px -3px rgba(14, 4, 44, 0.6); }
+.gh-race__place .gh-coin { width: 2.25rem; height: 2.25rem; font-size: 1.12rem; }
+.gh-coin--none { background: rgba(28, 12, 66, 0.4); box-shadow: inset 0 1px 3px rgba(14, 4, 44, 0.6); color: var(--gh-ink-2); }
 
 .gh-race__guild { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
-.gh-race__emblem { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: 2px solid var(--gh-gold); border-radius: 50%; object-fit: cover; background: var(--g1); }
+.gh-race__emblem { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; object-fit: cover; background: var(--g1); box-shadow: 0 0 0 1.5px #f9dc94, 0 0 0 2.5px #b87423, 0 3px 6px rgba(14, 4, 44, 0.5); }
 .gh-race__emblem--initial { font-family: var(--gcq-font-title); color: #fff; }
-.gh-race__name { font-family: var(--gcq-font-title); font-size: 1.08rem; line-height: 1.1; color: #fff; text-shadow: 0 2px 0 rgba(20, 13, 36, 0.5); }
+.gh-race__name { font-family: var(--gcq-font-title); font-size: 1.08rem; line-height: 1.1; color: #fffaf0; text-shadow: 0 1px 2px rgba(20, 4, 30, 0.6); }
 
-/* The road: a studded line through the months; coins for what a guild won, pegs for what is to come */
+/* The road: a golden thread through the months; coins for what a guild won, small stars for what is to come */
 .gh-race__track { position: relative; display: grid; grid-template-columns: repeat(var(--months, 10), minmax(0, 1fr)); justify-items: center; align-items: center; }
-.gh-race__rows .gh-race__track::before { content: ''; position: absolute; left: 3%; right: 3%; top: 50%; height: 4px; margin-top: -2px; background: repeating-linear-gradient(90deg, rgba(255, 233, 180, 0.42) 0 9px, transparent 9px 16px); }
+.gh-race__rows .gh-race__track::before { content: ''; position: absolute; left: 4%; right: 4%; top: 50%; height: 2px; margin-top: -1px; border-radius: 2px; background: linear-gradient(90deg, rgba(255, 233, 180, 0.75), rgba(255, 233, 180, 0.32)); }
 .gh-race__month { text-align: center; white-space: nowrap; }
-.gh-race__month.is-live { padding: 0 0.5rem; border-radius: 999px; background: #ffd65c; color: #3b1a06; }
+.gh-race__month.is-live { padding: 0.05rem 0.55rem; border-radius: 999px; background: linear-gradient(180deg, #ffeeb4, #f6bd4a); box-shadow: inset 0 1px 0 #fffbe0, 0 2px 6px rgba(14, 4, 44, 0.45); color: #5e3006; }
 
-.gh-stone { position: relative; display: grid; place-items: center; width: 2.35rem; height: 2.35rem; border: 2.5px solid var(--gh-line-ink); border-radius: 50%; font-family: var(--gcq-font-title); font-size: 1.15rem; color: var(--gh-ink); }
+.gh-stone { position: relative; display: grid; place-items: center; width: 2.35rem; height: 2.35rem; border-radius: 50%; font-family: var(--gcq-font-title); font-size: 1.15rem; line-height: 1; color: var(--gh-ink); }
 .gh-stone b { font-weight: 400; }
-.gh-stone.is-future { width: 0.85rem; height: 0.85rem; background: #2c2044; box-shadow: inset 0 0 0 1.5px rgba(255, 233, 180, 0.42); }
-.gh-stone.is-empty { background: #3a2f55; }
-.gh-stone.is-gold { background: radial-gradient(circle at 35% 28%, #fff6cf 0 16%, #ffc93c 38%, #e08d13); color: #4a2004; }
-.gh-stone.is-silver { background: radial-gradient(circle at 35% 28%, #fff 0 16%, #d7deea 40%, #8e9bb3); color: #1f2937; }
-.gh-stone.is-bronze { background: radial-gradient(circle at 35% 28%, #ffe7cf 0 16%, #e8a266 40%, #a85c25); color: #3b1a06; }
-.gh-stone.is-iron { background: radial-gradient(circle at 35% 28%, #e6e4f3 0 16%, #a8a3c4 40%, #6a6490); color: #17112c; }
-/* Unity Seal won that month: a small wax seal on the coin */
-.gh-stone.has-unity::after { content: ''; position: absolute; right: -0.3rem; bottom: -0.25rem; width: 0.95rem; height: 0.95rem; border: 2px solid var(--gh-line-ink); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffb3bf 0 14%, #e0304b 45%, #9c1430); }
-.gh-stone__crown { position: absolute; top: -0.85rem; font-size: 0.85rem; color: #ffd65c; filter: drop-shadow(0 1.5px 0 #140d24); }
-.gh-stone.is-live { background: #241a45; border-color: color-mix(in srgb, var(--gg) 55%, #fff); color: #ffe29a; font-size: 1rem; }
-.gh-stone.is-live::before { content: ''; position: absolute; inset: -2.5px; border: 2.5px solid #ffe29a; border-radius: 50%; animation: gh-ring 2.6s ease-out infinite; }
+.gh-stone.is-future { width: 1.05rem; height: 1.05rem; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='9' fill='%23fff3cf' opacity='.14'/%3E%3Cpath d='M10 1.500q1 7.500 8.500 8.500-7.500 1-8.500 8.500-1-7.500-8.500-8.500 7.500-1 8.500-8.500z' fill='%23ffeec2'/%3E%3C/svg%3E") center / contain no-repeat; opacity: 0.85; }
+.gh-stone.is-empty { background: radial-gradient(circle at 38% 26%, #7565ad, #3c3071); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 2px 5px rgba(14, 4, 44, 0.45); }
+/* Unity Seal won that month: a drop of wax on the coin */
+.gh-stone.has-unity::after { content: ''; position: absolute; right: -0.3rem; bottom: -0.2rem; width: 1rem; height: 1rem; border-radius: 47% 53% 51% 49% / 52% 47% 53% 48%; background: radial-gradient(circle at 34% 26%, #ffc4cd 0, #ea4a63 38%, #97142f); box-shadow: 0 1px 3px rgba(40, 6, 24, 0.6); }
+.gh-stone__crown { position: absolute; top: -0.95rem; width: 1.35rem; height: 1.35rem; }
+.gh-stone.is-live { background: radial-gradient(circle at 40% 25%, #6a59ae, #2f2466 85%); box-shadow: 0 0 0 1.5px #ffe7ac, 0 0 12px color-mix(in srgb, var(--gg) 70%, transparent); color: #ffeab5; font-size: 1rem; }
+.gh-stone.is-live::before { content: ''; position: absolute; inset: -1.5px; border: 1.5px solid #ffe7ac; border-radius: 50%; animation: gh-ring 2.6s ease-out infinite; }
 @keyframes gh-ring { from { transform: scale(1); opacity: 0.9; } 70%, to { transform: scale(1.5); opacity: 0; } }
 
-.gh-race__total { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.35rem; font-family: var(--gcq-font-title); font-size: 1.85rem; line-height: 1; color: #ffe29a; text-shadow: 0 2.5px 0 rgba(20, 13, 36, 0.6); }
-.gh-race__total i { font-size: 1rem; color: var(--gh-gold); }
+.gh-race__total { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.3rem; font-family: var(--gcq-font-title); font-size: 1.85rem; line-height: 1; color: #ffeab5; text-shadow: 0 1px 1px rgba(20, 4, 30, 0.6), 0 3px 8px rgba(20, 4, 40, 0.5); }
+.gh-race__total .ghi { width: 1.6rem; height: 1.6rem; }
 .gh-race__total b { font-weight: 400; font-variant-numeric: tabular-nums; }
 
 /* ═══ Loading: soft placeholders until the guild scores arrive (never a row of zeros) ═══ */
 
-.gh.is-loading :is(.gh-banner__num, .gh-banner__prize, .gh-unity__text small, .gh-race__track, .gh-race__total b, .gh-race__summary) { color: transparent !important; text-shadow: none !important; border-radius: 0.6rem; background: rgba(255, 255, 255, 0.18); animation: gh-shimmer 1.4s ease-in-out infinite; }
+.gh.is-loading :is(.gh-banner__num, .gh-banner__prize, .gh-unity__text small, .gh-race__track, .gh-race__total b, .gh-race__summary) { color: transparent !important; text-shadow: none !important; border-radius: 0.6rem; background: rgba(255, 255, 255, 0.24); animation: gh-shimmer 1.4s ease-in-out infinite; }
 .gh.is-loading .gh-banner__prize > *,
 .gh.is-loading .gh-race__track > * { visibility: hidden; }
 .gh.is-loading .gh-race__track { min-height: 2rem; }
@@ -642,67 +545,71 @@
 
 /* ═══ Frozen season ════════════════════════════════════════════════════════ */
 
-.gh-banner.is-frozen .gh-banner__cloth { background: linear-gradient(180deg, #f4f7ff, #9fb2e6); }
-.gh-banner.is-frozen .gh-banner__cloth::before { background: radial-gradient(100% 11rem at 50% 0, rgba(255, 255, 255, 0.5), transparent 75%), repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.1) 0 7px, transparent 7px 14px), linear-gradient(180deg, color-mix(in srgb, var(--g1) 45%, #6d85c4), color-mix(in srgb, var(--g1) 34%, #38477e)); }
+.gh-banner.is-frozen .gh-banner__silk { filter: saturate(0.42) brightness(1.18); }
+/* with no race below, the wall sinks into the dusk */
+.gh-banner.is-frozen .gh-bay { -webkit-mask: linear-gradient(#000 calc(100% - 5rem), transparent); mask: linear-gradient(#000 calc(100% - 5rem), transparent); }
 .gh-banner.is-frozen .gh-vial__frost { display: block; }
 .gh-banner.is-frozen :is(.gh-unity, .gh-banner__place, .gh-banner__gain) { display: none !important; }
-.gh--frozen .gh-scene::after { height: 6rem; }
 
 /* ═══ Smaller screens ══════════════════════════════════════════════════════ */
 
 /* The board and the scroll stand side by side once both have room */
 @media (min-width: 1160px) {
     .gh-lower:has(> .gh-chron:not([hidden])) { grid-template-columns: minmax(0, 1fr) 21.5rem; align-items: stretch; }
-    .gh-lower:has(> .gh-chron:not([hidden])) .gh-race { padding-inline: 0.95rem; }
-    .gh-lower:has(> .gh-chron:not([hidden])) .gh-race__row { grid-template-columns: 2.3rem 7.6rem minmax(0, 1fr) 3.1rem; gap: 0.45rem; }
+    .gh-lower:has(> .gh-chron:not([hidden])) .gh-race__row { grid-template-columns: 2.3rem 7.8rem minmax(0, 1fr) 3.5rem; gap: 0.45rem; }
     .gh-lower:has(> .gh-chron:not([hidden])) .gh-race__name { font-size: 1rem; }
     .gh-lower:has(> .gh-chron:not([hidden])) .gh-stone:not(.is-future) { width: 2.2rem; height: 2.2rem; }
 }
 
 @media (max-width: 1200px) {
-    .gh-banners { --gh-gap: 2rem; }
-    .gh-scene { padding-inline: 1.2rem; }
-    .gh-banner__cloth { grid-template-columns: 4.7rem minmax(0, 1fr); column-gap: 0.3rem; padding-inline: 0.65rem; }
-    .gh-banner__cloth > .gh-vial { width: 4.6rem; }
-    .gh-banner__name { font-size: 1.22rem; }
+    .gh-scene { --gh-pad: 1rem; }
+    .gh-banner__cloth { grid-template-columns: 4.3rem minmax(0, 1fr); column-gap: 0.3rem; }
+    .gh-banner__cloth > .gh-vial { width: 4.3rem; height: 7.2rem; }
+    .gh-banner__name { font-size: 1.24rem; }
     .gh-banner__num { font-size: 2.4rem; }
     .gh-banner__unit { font-size: 0.8rem; }
-    .gh-banner__cloth > .gh-banner__place { width: 2.8rem; height: 2.8rem; right: 0.5rem; }
-    .gh-place__n { font-size: 1.05rem; }
-    .gh-payout__item { padding: 0 0.4rem 0 0.3rem; font-size: 0.88rem; }
+    .gh-banner__cloth > .gh-banner__place { width: 2.45rem; height: 2.45rem; top: calc(var(--crest) * 0.35 - 2.1rem); }
+    .gh-place__n { font-size: 0.98rem; }
+    .gh-payout__item { padding: 0 0.4rem 0 0.2rem; font-size: 0.9rem; }
 }
 /* short laptop screens: the whole month race fits the first look */
 @media (min-width: 1024px) and (max-height: 850px) {
-    .qh--guild { margin-top: 0.9rem; }
+    .qh--guild { margin-top: 1.1rem; }
     .qh--guild .qh__deck { padding-block: 1.05rem 0.5rem; }
-    .gh-banner__crest { width: 5.2rem; height: 5.2rem; }
-    .gh-banner__cloth { padding-top: 0.95rem; }
-    .gh-banner__cloth > .gh-vial { height: 7.6rem; }
-    .gh-banners { padding-top: 3.2rem; }
-    .gh-alcove { top: -3.2rem; }
+    .qh--guild.qh .qh__crest { width: 3rem; }
+    .gh-scene { padding-top: 1.5rem; }
+    .gh-banners { --rod: calc(var(--bay) * 0.43); --crest: clamp(4.2rem, calc(var(--bay) * 0.31), 6rem); }
+    .gh-banner { padding-bottom: 0.6rem; }
+    .gh-banner__cloth > .gh-vial { height: 7.6rem; width: 4.56rem; }
+    .gh-candles { top: 0.6rem; }
 }
 
 @media (max-width: 1023px) {
-    .qh--guild { width: 100%; margin-top: 1.2rem; }
-    .qh--guild .qh__title { grid-area: 1 / 1 / auto / -1; justify-self: center; padding-top: 0.5rem; }
+    .qh--guild { width: 100%; margin-top: 1.4rem; border-width: 2px; box-shadow: 0 0 0 1.5px #b98432, 0 0.7rem 1.2rem -0.5rem rgba(48, 28, 98, 0.5); }
+    .qh--guild .qh__title { grid-area: 1 / 1 / auto / -1; justify-self: center; padding-top: 0.7rem; }
     .qh--guild .gh-chapter { grid-area: 2 / 1 / auto / -1; justify-self: center; }
-    .qh--guild > .gh-flame { display: none; }
+    .qh--guild > .gh-lantern { display: none; }
     .gh-chapter__dial { width: 3.1rem; height: 3.1rem; }
     .gh-chapter__days { font-size: 1.3rem; }
     .gh-chapter__name { font-size: 1.1rem; }
     .gh-chapter__kicker { font-size: 0.8rem; }
     .gh-action--wheel { grid-area: 3 / 1 / auto / -1; justify-content: flex-start; }
     .gh-action--stats { grid-column: 1 / -1; justify-content: center; }
-    .qh--guild .qh__deck { grid-template-columns: minmax(0, 1fr) auto; background: none; }
+    .qh--guild .qh__deck { grid-template-columns: minmax(0, 1fr) auto; background: none; box-shadow: none; }
     .qh--guild .gh-herald { grid-column: 1 / -1; }
     .gh-payout { justify-content: space-between; }
-    .gh-scene { margin-top: 0; padding: 1.3rem 0.9rem 1.2rem; }
-    .gh-lower { margin-top: 1.4rem; }
+    .gh-scene { margin-top: 0; padding-top: 1.2rem; }
 }
 @media (max-width: 860px) {
-    .gh-banners { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 5rem; }
-    .gh-banner:nth-child(3) > .gh-flame { display: none; }
-    .gh-race__row { grid-template-columns: 2.4rem minmax(0, 1fr) auto; grid-template-areas: 'place guild total' 'track track track'; row-gap: 0.45rem; padding: 0.45rem 0.6rem 0.6rem; }
+    .gh-banners { --cols: 2; }
+        /* two storeys: the upper wall sinks into dusk, the lower one rises out of it */
+    .gh-banner { padding-bottom: 3.4rem; }
+    .gh-banner:last-child, .gh-banner:nth-last-child(2) { padding-bottom: 1.6rem; }
+    .gh-banner:nth-child(-n + 2) .gh-bay { -webkit-mask: linear-gradient(#000 calc(100% - 5.5rem), transparent calc(100% - 0.6rem)); mask: linear-gradient(#000 calc(100% - 5.5rem), transparent calc(100% - 0.6rem)); }
+    .gh-candles i:is(:nth-child(2), :nth-child(3), :nth-child(6), :nth-child(7)) { display: none; }
+    .gh-banner:nth-child(3) > .gh-lantern { display: none; }
+    .gh-lower::before { background-size: 200% auto, auto; background-position: 33.3% 0, 0 0; }
+    .gh-race__row { grid-template-columns: 2.4rem minmax(0, 1fr) auto; grid-template-areas: 'place guild total' 'track track track'; row-gap: 0.5rem; padding: 0.5rem 0.65rem 0.65rem; }
     .gh-race__place { grid-area: place; }
     .gh-race__guild { grid-area: guild; }
     .gh-race__track { grid-area: track; }
@@ -710,33 +617,32 @@
     .gh-race__row--head { display: none; }
 }
 @media (max-width: 560px) {
-    .gh-banners { --gh-gap: 1.1rem; row-gap: 4.3rem; }
-    .gh-scene { padding-inline: 0.65rem; border-radius: 1.3rem; }
-    .gh-banner > .gh-flame { display: none; }
-    .gh-banner__cloth { grid-template-columns: 3.7rem minmax(0, 1fr); padding: 1rem 0.5rem calc(var(--cut) + 0.9rem); }
-    .gh-banner__crest { width: 4.4rem; height: 4.4rem; }
-    .gh-banner__cloth > .gh-banner__place { top: 0.6rem; right: 0.3rem; width: 2.4rem; height: 2.4rem; }
-    .gh-place__n { font-size: 0.92rem; }
+    .gh-scene { --gh-pad: 0.55rem; border-radius: 1.3rem; }
+    .gh-banner__cloth { grid-template-columns: 3.3rem minmax(0, 1fr); column-gap: 0.2rem; }
+    .gh-banner__cloth > .gh-banner__place { width: 2rem; height: 2rem; top: calc(var(--crest) * 0.35 - 1.7rem); }
+    #guilds-tab .gh-banner__anthem { width: 2rem; height: 2rem; font-size: 0.9rem; left: -0.65rem; }
+    .gh-place__n { font-size: 0.8rem; }
     .gh-place__sub { display: none; }
     .gh-banner__name { font-size: 1.12rem; }
-    .gh-banner__cloth > .gh-vial { width: 3.6rem; height: 6.6rem; }
-    .gh-vial__body { inset: 1.45rem 0.2rem 0.2rem; }
-    .gh-banner__num { font-size: 1.95rem; }
-    .gh-banner__unit { white-space: normal; text-align: center; font-size: 0.78rem; line-height: 1.1; }
+    .gh-banner__cloth > .gh-vial { width: 3.3rem; height: 5.5rem; }
+    .gh-banner__num { font-size: 1.9rem; }
+    .gh-banner__unit { white-space: normal; font-size: 0.78rem; line-height: 1.1; }
     .gh-prize__big { font-size: 1.15rem; }
     .gh-prize__small { font-size: 0.75rem; }
+    .gh-banner__cloth > .gh-unity { gap: 0.35rem; }
     .gh-unity__text b { font-size: 0.84rem; }
     .gh-unity__text small { font-size: 0.75rem; }
     .gh-unity__seal { width: 2.1rem; height: 2.1rem; }
-    .gh-race { padding: 0.8rem 0.65rem 0.9rem; }
+    .gh-unity__seal > span { font-size: 0.95rem; }
+    .gh-race { padding: 0.85rem 0.65rem 0.8rem; }
     .gh-race__title { font-size: 1.35rem; }
     .gh-stone:not(.is-future) { width: 1.85rem; height: 1.85rem; font-size: 0.95rem; }
-    .gh-stone.is-future { width: 0.6rem; height: 0.6rem; }
+    .gh-stone.is-future { width: 0.75rem; height: 0.75rem; }
+    .gh-stone__crown { top: -0.8rem; width: 1.1rem; height: 1.1rem; }
     .gh-payout { gap: 0.2rem; }
-    .gh-payout__item { gap: 0.12rem; padding: 0 0.32rem 0 0.22rem; font-size: 0.84rem; }
-    .gh-payout__item i { font-size: 0.6rem; }
+    .gh-payout__item { gap: 0.12rem; padding: 0 0.3rem 0 0.15rem; font-size: 0.86rem; }
+    .gh-payout__item .gh-coin, .gh-payout__item > .ghi--unity { width: 1.25rem; height: 1.25rem; font-size: 0.75rem; }
     .gh-wind__pips { display: none; }
-    .gh-banner__details { margin-inline: -0.3rem; }
     .gh-ds { padding: 0.55rem 0.45rem; }
     .gh-ds__facts { grid-template-columns: minmax(0, 1fr); }
 }
@@ -748,18 +654,18 @@
 
 /* The herald: one line of news on a parchment ribbon in the header's drape. A line about a
  * guild brings that guild's colour with it. */
-.gh-herald { --g1: #6b7280; --g2: #9ca3af; --gg: #e5e7eb; position: relative; flex: 1 1 auto; display: flex; align-items: center; gap: 0.35rem; min-width: 0; height: 2.7rem; padding: 0 1.3rem 0 0.8rem; background: linear-gradient(180deg, #fff3cf, #f0d99d); clip-path: polygon(0 0, 100% 0, calc(100% - 0.8rem) 50%, 100% 100%, 0 100%); border-radius: 0.5rem 0 0 0.5rem; color: #3b2306; overflow: hidden; isolation: isolate; }
+.gh-herald { --g1: #6b7280; --g2: #9ca3af; --gg: #e5e7eb; position: relative; flex: 1 1 auto; display: flex; align-items: center; gap: 0.35rem; min-width: 0; height: 2.7rem; padding: 0 1.3rem 0 0.8rem; background: linear-gradient(90deg, rgba(160, 104, 40, 0.28), transparent 9% 86%, rgba(160, 104, 40, 0.25)), linear-gradient(180deg, #fffaf0, #f6e4bb 70%, #e8cd94); clip-path: polygon(0 0, 100% 0, calc(100% - 0.8rem) 50%, 100% 100%, 0 100%); border-radius: 0.5rem 0 0 0.5rem; color: #3b2306; overflow: hidden; isolation: isolate; }
 .gh-herald::before { content: ''; position: absolute; inset: 0 auto 0 0; z-index: -1; width: 0.45rem; background: var(--g1); opacity: 0; transform: scaleY(0.2); transition: opacity 0.4s ease, transform 0.5s var(--gh-ease); }
 .gh-herald:not(.is-quiet)::before { opacity: 1; transform: none; }
 .gh-herald__live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.gh-herald__horn { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; font-size: 1.2rem; line-height: 1; transform-origin: 30% 70%; }
+.gh-herald__horn { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; font-size: 1.35rem; line-height: 1; transform-origin: 30% 70%; }
 .gh-herald:not(.is-quiet) .gh-herald__horn { animation: gh-horn 0.9s var(--gh-ease); }
 @keyframes gh-horn { 0% { transform: rotate(0); } 30% { transform: rotate(-18deg) scale(1.15); } 60% { transform: rotate(6deg); } 100% { transform: none; } }
 .gh-herald__stage { position: relative; flex: 1; min-width: 0; height: 100%; }
 .gh-herald__line { position: absolute; inset: 0; display: flex; align-items: center; gap: 0.5rem; min-width: 0; font-size: 0.98rem; font-weight: 600; line-height: 1.15; }
 .gh-herald__text, .gh-herald__line.is-idle { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .gh-herald__line.is-idle { inset: 50% 0 auto; translate: 0 -50%; font-size: 0.92rem; color: #6b4310; }
-.gh-herald__icon { flex: none; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--g1); font-size: 0.95rem; }
+.gh-herald__icon { flex: none; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; font-size: 1.25rem; }
 .gh-herald__since { flex: none; padding: 0.1rem 0.5rem; border-radius: 999px; background: #6b4310; color: #fff3cf; font-size: 0.78rem; font-weight: 600; }
 .gh-herald__line.is-lead .gh-herald__text { color: #8a3b06; }
 .gh-herald__line.is-up .gh-herald__text { color: #14532d; }
@@ -789,13 +695,11 @@
 .gh-banner__gain {
     padding: 0.05rem 0.4rem;
     border-radius: 999px;
-    background: rgba(22, 101, 52, 0.55);
-    border: 1px solid rgba(134, 239, 172, 0.5);
+    background: rgba(22, 101, 52, 0.85);
 }
 .gh-banner__gain.is-loss {
     color: #e9d5ff;
-    background: rgba(76, 29, 149, 0.55);
-    border-color: rgba(196, 181, 253, 0.5);
+    background: rgba(76, 29, 149, 0.85);
 }
 .gh-banner__gain.is-loss.is-up { animation-name: gh-loss; }
 @keyframes gh-loss {
@@ -820,7 +724,7 @@
     height: 0.85rem;
     margin-left: -0.3rem;
     border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
-    background: radial-gradient(circle at 40% 35%, #fff, var(--gg) 60%, var(--g2));
+    background: radial-gradient(circle at 40% 35%, #fff, var(--gg) 70%);
 }
 .gh-vial__ripple {
     top: -0.35rem;
@@ -839,17 +743,17 @@
     content: '';
     position: absolute;
     z-index: 3;
-    inset: 0;
-    border-radius: inherit;
-    border: 2px solid #86efac;
+    inset: 25% 0 4%;
+    border-radius: 50%;
+    background: radial-gradient(circle, transparent 52%, var(--gh-flare, rgba(180, 255, 210, 0.85)) 64%, transparent 72%);
     opacity: 0;
     animation: gh-vial-glow 1.2s ease-out 0.45s;
     pointer-events: none;
 }
-.gh-vial.is-draining::after { border-color: #c4b5fd; animation-delay: 0s; }
+.gh-vial.is-draining::after { --gh-flare: rgba(212, 196, 255, 0.85); animation-delay: 0s; }
 .gh-vial.is-draining .gh-vial__shade { animation: gh-shade 1.3s ease-out both; }
 @keyframes gh-drop-in {
-    from { transform: translate3d(0, -9rem, 0) scale(0.8); opacity: 1; }
+    from { transform: translate3d(0, -6rem, 0) scale(0.8); opacity: 1; }
     90% { opacity: 1; }
     to { transform: translate3d(0, 0, 0) scale(1); opacity: 0; }
 }
@@ -877,8 +781,10 @@
 }
 .gh-banner__cloth > .gh-banner__move {
     position: absolute;
-    top: 4.2rem;
-    right: 0.45rem;
+    z-index: 4;
+    top: calc(var(--crest) * -0.42);
+    left: calc(50% + var(--crest) * 0.46);
+    box-shadow: 0 2px 6px rgba(28, 14, 66, 0.45);
     padding: 0.08rem 0.45rem;
     border-radius: 999px;
     font-family: var(--gcq-font-title);
@@ -907,11 +813,11 @@
 .gh-banner__crown {
     position: absolute;
     z-index: 3;
-    top: -1.05rem;
+    top: calc(var(--crest) * -0.27);
     left: 50%;
-    width: 2.6rem;
-    margin-left: -1.3rem;
-    font-size: 1.7rem;
+    width: calc(var(--crest) * 0.46);
+    margin-left: calc(var(--crest) * -0.23);
+    font-size: calc(var(--crest) * 0.46 / 1.3);
     line-height: 1;
     text-align: center;
     opacity: 0;
@@ -919,13 +825,13 @@
     transition: opacity 0.4s ease, transform 0.5s var(--gh-ease);
     pointer-events: none;
 }
-.gh-banner.is-leading .gh-banner__crown { opacity: 1; transform: rotate(-8deg); }
+.gh-banner.is-leading .gh-banner__crown { opacity: 1; transform: none; }
 .gh-banner.is-crowning .gh-banner__crown { animation: gh-crown-drop 1.1s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
 @keyframes gh-crown-drop {
     0% { transform: translate3d(0, -3.5rem, 0) rotate(-30deg) scale(1.4); opacity: 0; }
     40% { opacity: 1; }
-    70% { transform: translate3d(0, 0.15rem, 0) rotate(-4deg) scale(1); }
-    100% { transform: rotate(-8deg); opacity: 1; }
+    70% { transform: translate3d(0, 0.15rem, 0) rotate(4deg) scale(1); }
+    100% { transform: none; opacity: 1; }
 }
 .gh-banner__cloth > .gh-banner__burst {
     position: absolute;
@@ -954,7 +860,7 @@
 .gh-race__row::after {
     content: '';
     position: absolute;
-    inset: -1px;
+    inset: 0;
     border-radius: inherit;
     border: 1.5px solid #fde68a;
     opacity: 0;
@@ -964,11 +870,13 @@
 .gh-race__row.is-rising { z-index: 1; }
 
 /* ═══ Weak laptops: the same hall, resting between moments ══════════════════
- * The flames keep their glow, the bottles their shine; the drops, ripples, flares and entrances
+ * The lanterns keep their glow, the flasks their shine; the drops, ripples, flares and entrances
  * still play, because each is one short transform on one small layer. */
 
 .gh--lite :is(.guild-hall-motes, .gh-vial__bubbles) { display: none; }
-.gh--lite :is(.gh-vial__surface, .gh-flame__fire, .gh-flame::before, .gh-stone.is-live::before, .gh-wheelmini__pin, .gh-wheelbtn__sheen, .gh-banner__cloth::after) { animation: none !important; }
+.gh--lite :is(.gh-vial__surface, .gh-lantern, .gh-candles i, .gh-banner__halo, .gh-wheelmini__pin, .gh-wheelbtn__sheen),
+.gh--lite :is(.gh-lantern, .gh-stone.is-live)::before,
+.gh--lite .gh-banner__cloth::after { animation: none !important; }
 .gh--lite .gh-banner__details { transition: none; }
 
 @media (prefers-reduced-motion: reduce) {

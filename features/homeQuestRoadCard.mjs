@@ -48,7 +48,7 @@ export function buildRoadPlaqueHtml({ stars = 0, goal = 18, bonus = 0, logo = '�
         : QUEST_MAP_ZONES.map((z) => `<span class="hv-road__stop${road.percent >= z.minPercent ? ' is-reached' : ''}" data-zone="${esc(z.id)}" style="left:${z.minPercent}%" title="${esc(z.label)} (from ${z.minPercent}%)"><img src="${REALM_CRESTS[z.id]}" alt="" draggable="false" decoding="async"></span>`).join('')
             + `<span class="hv-road__stop hv-road__stop--portal${road.done ? ' is-reached' : ''}" style="left:100%" title="The Crystal Portal: this month’s goal"><img src="${road.done && st.place !== 'sealed' ? PORTAL_SWIRL.open : PORTAL_SWIRL.veiled}" alt="" draggable="false" decoding="async"></span>`;
     return `<section class="hv-road${road.done ? ' is-done' : ''}${sky ? ' hv-road--sky' : ''}" data-place="${esc(st.place)}" aria-label="${label}% of this month's goal">
-        <div class="hv-road__head"><h2 class="hv-road__title">${sky ? 'The Starward Way' : 'Road to the castle'}</h2><span class="hv-road__pct font-title">${label}<small>%</small></span></div>
+        <div class="hv-road__head"><h2 class="hv-road__title">${sky ? 'The Starward Way' : 'Road to the Portal'}</h2><span class="hv-road__pct font-title">${label}<small>%</small></span></div>
         <div class="hv-road__track"><span class="hv-bar" aria-hidden="true"><i style="--share:${share.toFixed(4)}"></i></span>${stops}<span class="hv-road__here" style="left:${(share * 100).toFixed(2)}%" aria-hidden="true">${classLogoHtml(logo || '📚')}</span></div>
         <p class="hv-road__next">${plaqueLine(st, road)}</p>
         <p class="hv-road__stars">${formatStars(stars)} of ${formatStars(road.goal)} ★ this month${Number(bonus) > 0 ? ` · incl. +${formatStars(bonus)} Pathfinder` : ''}</p>

@@ -1,8 +1,9 @@
 // ui/core/marketParcel.js — "The Keeper's Parcel": the Mystic Market's purchase-complete reveal.
-// A wrapped parcel lands on the velvet counter cloth, the wax seal pops, the lid lifts and the ware
-// rises into the lantern light. The keeper's receipt tears off the till and gets stamped PAID while
-// the purse ticks down. Everything that moves is a transform or opacity; .is-lite (low-power
-// machines) keeps the unwrap but drops the endless loops, and reduced motion shows the final state.
+// Inside the lamplit stall a gift box (a chest for relics, a basket for eggs) lands on the counter,
+// the lid lifts off and the ware rises in a beam of light, while the keeper's receipt unrolls, gets
+// its wax seal and the purse ticks down. Drawings: features/parcelArt.mjs. Everything that moves is
+// a transform or opacity; .is-lite (low-power machines) keeps the unwrap but drops the endless
+// loops, and reduced motion shows the final state.
 
 import { escapeHtml } from '../../utils/html.mjs';
 import { handleUseItem, isItemUsable } from '../../features/powerUps.js';
@@ -11,10 +12,12 @@ import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { playSound } from '../../audio.js';
 import '../../styles/market_parcel.css';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
+import { marketIcon } from '../../features/marketIcons.mjs';
+import { glintSvg, paidSealSvg, parcelVessel, wareFrameSvg } from '../../features/parcelArt.mjs';
 
 const AUTO_CLOSE_MS = 12000; // time for the class to see it and read the receipt
 const REVEAL_MS = 1500; // when the ware has risen and the receipt is out
-const USE_IDLE_HTML = '<i class="fas fa-bolt" aria-hidden="true"></i><span>Use it now</span>';
+const USE_IDLE_HTML = `${marketIcon('bolt')}<span>Use it now</span>`;
 
 let active = null; // { close } of the parcel on screen
 
@@ -32,57 +35,65 @@ const KIND_RIBBON = {
     ware: 'Wrapped by the keeper'
 };
 
-function parcelMarkup({ kind, itemName, itemDescription, itemVisualHtml, finalPrice, basePrice, newGoldBalance, purseShown, studentName, cta, keeperLine, soldOut, discountNote }) {
+/** What the burst throws: x, y (rem from the ware's middle), size, delay. */
+const GLINTS = [[-9, -5, 1.5, 0], [9, -6, 1.9, 40], [-11, 1, 1, 90], [11, 0, 1.2, 60], [-6, -8.5, 1.1, 110], [5.5, -9, 1.4, 20], [-8, 5, 0.9, 130], [8.5, 5, 1, 80], [0, -10, 1, 150], [-12.5, -3, 0.8, 170]];
+
+function parcelMarkup({ kind, itemName, itemDescription, itemVisualHtml, finalPrice, basePrice, purseShown, studentName, cta, keeperLine, soldOut, discountNote }) {
     const discounted = Number(basePrice) > Number(finalPrice);
     const ribbon = soldOut ? 'The very last one!' : KIND_RIBBON[kind] || KIND_RIBBON.ware;
-    const motes = Array.from({ length: 9 }, (_, i) => `<i class="mmp-mote mmp-mote--${i + 1}"></i>`).join('');
+    const box = parcelVessel(kind);
+    const glint = glintSvg();
+    const glints = GLINTS.map(([x, y, size, delay]) => `<i class="mmp-glint" style="--x:${x}rem;--y:${y}rem;--size:${size}rem;--wait:${delay}ms">${glint}</i>`).join('');
+    const motes = Array.from({ length: 7 }, (_, i) => `<i class="mmp-mote mmp-mote--${i + 1}">${glint}</i>`).join('');
+    const framed = /^\s*<img\b/i.test(itemVisualHtml);
     return `
     <div class="mmp-card" role="dialog" aria-modal="true" aria-labelledby="mmp-title" aria-describedby="mmp-desc" data-kind="${kind}" tabindex="-1">
-        <div class="mmp-awning" aria-hidden="true"></div>
         <button type="button" class="gcq-close" data-mmp-close aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
 
         <div class="mmp-stage" aria-hidden="true">
+            <div class="mmp-room"></div>
+            <div class="mmp-dim"></div>
             <div class="mmp-rays"></div>
             <div class="mmp-glow"></div>
-            <div class="mmp-motes">${motes}</div>
-            <div class="mmp-ware">
-                <div class="mmp-ware__art">${itemVisualHtml}</div>
-            </div>
-            <div class="mmp-parcel">
-                <div class="mmp-parcel__lid"><span class="mmp-twine mmp-twine--lid"></span></div>
-                <div class="mmp-parcel__box">
-                    <span class="mmp-twine mmp-twine--v"></span>
-                    <span class="mmp-twine mmp-twine--h"></span>
-                    <span class="mmp-parcel__tag">For ${escapeHtml(studentName.split(' ')[0] || studentName)}</span>
+            <span class="mmp-keeper__art"></span>
+            <div class="mmp-counter"></div>
+            <div class="mmp-box">
+                <span class="mmp-box__shadow"></span>
+                ${box.back}
+                <span class="mmp-beam"></span>
+                <div class="mmp-ware">
+                    <div class="mmp-ware__art${framed ? ' is-framed' : ''}">${itemVisualHtml}${framed ? wareFrameSvg() : ''}</div>
                 </div>
-                <span class="mmp-seal"><span>✦</span></span>
+                ${box.front}
+                ${box.lid}
             </div>
-            <div class="mmp-cloth"></div>
+            <div class="mmp-motes">${motes}</div>
+            <div class="mmp-burst">${glints}</div>
+            <div class="mmp-awning"></div>
         </div>
 
-        <p class="mmp-ribbon"><span>${escapeHtml(ribbon)}</span></p>
-        <h2 id="mmp-title" class="mmp-title">${escapeHtml(itemName)}</h2>
-        <p id="mmp-desc" class="mmp-desc">${escapeHtml(itemDescription)}</p>
+        <p class="mmp-keeper__line">${escapeHtml(keeperLine)}</p>
 
         <div class="mmp-receipt">
-            <p class="mmp-receipt__head">Mystic Market · Receipt</p>
+            <p class="mmp-receipt__head">${marketIcon('stall')}Mystic Market</p>
             <dl class="mmp-receipt__rows">
-                <div><dt>Sold to</dt><dd class="mmp-receipt__who">${escapeHtml(studentName)}</dd></div>
+                <div class="mmp-receipt__who"><dt>Sold to</dt><dd>${escapeHtml(studentName)}</dd></div>
                 <div><dt>Price</dt><dd>${discounted ? `<s>${Number(basePrice)}</s> ` : ''}<b>${Number(finalPrice)}</b> ${GOLD_COIN_HTML}</dd></div>
-                ${discountNote ? `<div class="mmp-receipt__note"><dt>Discount</dt><dd>${escapeHtml(discountNote)}</dd></div>` : ''}
-                <div class="mmp-receipt__purse"><dt>Purse now</dt><dd><b data-mmp-purse>${Number(purseShown)}</b> ${GOLD_COIN_HTML}</dd></div>
+                ${discountNote ? `<div class="mmp-receipt__note"><dt>${marketIcon('tag')}</dt><dd>${escapeHtml(discountNote)}</dd></div>` : ''}
+                <div class="mmp-receipt__purse"><dt>${marketIcon('pouch')}Purse</dt><dd><b data-mmp-purse>${Number(purseShown)}</b> ${GOLD_COIN_HTML}</dd></div>
             </dl>
-            <span class="mmp-stamp" aria-hidden="true">Paid</span>
+            ${paidSealSvg()}
         </div>
 
-        <div class="mmp-keeper">
-            <span class="mmp-keeper__face" aria-hidden="true"></span>
-            <p class="mmp-keeper__line">${escapeHtml(keeperLine)}</p>
+        <div class="mmp-words">
+            <p class="mmp-ribbon">${escapeHtml(ribbon)}</p>
+            <h2 id="mmp-title" class="mmp-title">${escapeHtml(itemName)}</h2>
+            <p id="mmp-desc" class="mmp-desc">${escapeHtml(itemDescription)}</p>
         </div>
 
         <div class="mmp-actions">
             <button type="button" class="gcq-btn mmp-btn--use hidden" data-mmp-use>${USE_IDLE_HTML}</button>
-            <button type="button" class="gcq-btn gcq-btn--gold mmp-btn--done" data-mmp-close><i class="fas fa-check" aria-hidden="true"></i><span>${escapeHtml(cta)}</span></button>
+            <button type="button" class="gcq-btn gcq-btn--gold mmp-btn--done" data-mmp-close>${marketIcon('check')}<span>${escapeHtml(cta)}</span></button>
         </div>
         <div class="mmp-wick" aria-hidden="true"><span class="mmp-wick__burn"></span></div>
     </div>`;
@@ -135,10 +146,9 @@ export function showShopPurchasePopup({
         kind,
         itemName,
         itemDescription: itemDescription || 'A rare artifact for your collection!',
-        itemVisualHtml: itemVisualHtml || '🎁',
+        itemVisualHtml: itemVisualHtml || marketIcon('gift'),
         finalPrice,
         basePrice,
-        newGoldBalance,
         purseShown: reduced ? newGoldBalance : Number(newGoldBalance) + Number(finalPrice),
         studentName: String(studentName || 'Your hero'),
         cta,
@@ -278,7 +288,7 @@ export function showShopPurchasePopup({
             clearTimeout(autoCloseTimer);
             overlay.classList.add('is-paused');
             useBtn.disabled = true;
-            useBtn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i><span>Using…</span>';
+            useBtn.innerHTML = `${marketIcon('spinner', { cls: 'is-turning' })}<span>Using…</span>`;
             let used = false;
             try {
                 const result = await handleUseItem(useContext.studentId, useContext.itemIndex);

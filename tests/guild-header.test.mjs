@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alcoveSvg, bottleSvg, guildHeaderHtml, torchHtml } from '../ui/tabs/guildHeader.mjs';
+import { bayHtml, candlesHtml, guildHeaderHtml, lanternHtml } from '../ui/tabs/guildHeader.mjs';
 import { questHeaderHtml } from '../ui/tabs/questHeader.mjs';
 import { isCovered, lookPoints } from '../utils/restWhenCovered.mjs';
 
 const parts = { chapterName: 'December', wheel: '<button id="fortunes-wheel-btn"></button>', stats: '<button id="guild-stats-expand-toggle"></button>', herald: '<div data-gh="herald"></div>', payout: '<ol class="gh-payout"></ol>', info: '<button data-guild-power-info="true"></button>' };
 
-test('the Guild Hall board carries its doors, the days dial and two torches', () => {
+test('the Guild Hall board carries its doors, the days dial and two lanterns', () => {
     const html = guildHeaderHtml(parts);
     for (const hook of ['qh--guild', 'id="fortunes-wheel-btn"', 'id="guild-stats-expand-toggle"', 'data-gh="herald"', 'data-gh="dial"', 'data-gh="days"', 'data-guild-power-info']) assert.ok(html.includes(hook), hook);
     assert.match(html, /December<\/span> Chapter/);
-    assert.equal(html.split('gh-flame--').length - 1, 2);
+    assert.equal(html.split('gh-lantern--').length - 1, 2);
     assert.ok(!html.includes('aria-label="Quest League"'), 'no league words on a board without a league');
 });
 
@@ -21,8 +21,8 @@ test('a frozen season shows the snowflake and only the resting doors', () => {
     assert.ok(html.includes('id="guild-stats-expand-toggle"'));
 });
 
-test('the drawn parts are decoration only', () => {
-    for (const html of [alcoveSvg(), bottleSvg(), torchHtml()]) assert.match(html, /aria-hidden="true"/);
+test('the painted parts are decoration only', () => {
+    for (const html of [bayHtml(), candlesHtml(), lanternHtml()]) assert.match(html, /aria-hidden="true"/);
 });
 
 test('the other race headers keep their month and league places', () => {

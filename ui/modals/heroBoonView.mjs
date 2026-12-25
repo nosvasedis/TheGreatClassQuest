@@ -3,6 +3,7 @@
 // who can't give now, sorted by the reason. Pure strings, no app state (tests/hero-boon-view.test.mjs).
 // Controller: ui/boonSponsorPicker.js. Styles: styles/hero_boon.css (.pb-*) on the frame of styles/boons.css (.tb-*).
 
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import { escapeHtml as esc } from '../../utils/html.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
 
@@ -56,7 +57,7 @@ export function boonOutcome(option, { cost = 15, baseStars = 0.5, receiver = nul
 
 const faceHtml = (person, cls) => (person.avatar
     ? `<img src="${esc(person.avatar)}" alt="" class="${cls}" decoding="async">`
-    : `<span class="${cls} ${cls}--initial" aria-hidden="true">${esc(String(person.name || '?').trim().charAt(0).toUpperCase())}</span>`);
+    : `<span${heroFaceAttr(person.id)} class="${cls} ${cls}--initial" aria-hidden="true">${esc(String(person.name || '?').trim().charAt(0).toUpperCase())}</span>`);
 
 // ---------------------------------------------------------------- the stage
 

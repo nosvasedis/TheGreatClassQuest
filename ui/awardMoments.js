@@ -23,6 +23,7 @@ import { balloonSvg } from './modals/heroBoonView.mjs';
 import { boonMeadowSvg } from './boonMeadow.mjs';
 import { PEER_BOON_BASE_STARS } from '../features/heroClasses.js';
 import { getLayer, prefersReducedMotion, isLitePower, centerOf, spawn, run, popElement, isOnScreen } from './awardFx.js';
+import { heroFaceAttr } from './core/heroFace.mjs';
 
 const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || 'Hero';
 
@@ -64,7 +65,7 @@ function wreathHtml(kind, count, from, step) {
 function faceHtml(person) {
     const face = person?.avatar
         ? `<img src="${esc(person.avatar)}" alt="" decoding="async">`
-        : `<b>${esc(String(person?.name || '?').charAt(0).toUpperCase())}</b>`;
+        : `<b${heroFaceAttr(person?.id || person?.studentId)}>${esc(String(person?.name || '?').charAt(0).toUpperCase())}</b>`;
     return `<span class="amx-medal__face">${face}</span>`;
 }
 

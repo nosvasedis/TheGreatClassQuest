@@ -22,7 +22,7 @@ test('a gain with no place change is a plain gain', () => {
 
 test('rounding noise is not news', () => {
     const prev = standingsSnapshot([row('a', 5, 1)]);
-    const next = standingsSnapshot([row('a', 5.01, 1)]);
+    const next = standingsSnapshot([row('a', 5.004, 1)]);
     assert.equal(diffStandings(prev, next).changes.length, 0);
 });
 

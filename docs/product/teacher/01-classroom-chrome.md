@@ -34,13 +34,14 @@ Short **notices** (saved, something went wrong, a word of praise) appear at the 
 
 ### The Adventurer’s Guide (i)
 
-A field guide bound in green cloth, with a brass compass on the cover and a tag naming your plan. It gives the short answer to “what is this, and where is it?”. This guidebook is the long answer.
+An open storybook standing in Home’s painted village. It gives the short answer to “what is this, and where is it?”. This guidebook is the long answer.
 
-- **Chapter tabs** down the side, each in its own colour: **Start here** (a lesson from start to finish, the three races, and names to keep apart), Stars in the lesson, The three races, Gold and the Market, Heroes and identity, End of the lesson, Learning and records, Screens and settings, Families and the Office, and Your plan.
-- Every entry is a **field note**: where the feature lives, what it does, and why it matters.
-- **Search the guide** looks through every entry. Press **/** to jump to the search box.
-- **Take me there** closes the guide and opens that tab or Settings section. Anything your plan does not include carries a lock and names the plan that unlocks it.
-- **For the class** switches to a children’s version in big type, made for the projector: Welcome, hero, Earning stars, Our races, Gold and treasures, Your hero, and Class adventures. **Quest Master** switches back.
+- **Chapters** are on the left: **Start here** (a lesson from start to finish, names that sound alike, the three races and the buttons at the top of the app), Stars in the lesson, The three races, Gold and the Market, Heroes and identity, End of the lesson, Learning and records, Screens and settings, Families and the Office, and Your plan. The village behind the book moves to another corner for each one.
+- A chapter is a page of **pictures**, each with one plain line. Press one and the page turns to its own two pages: what it is and where it lives on the left, how it works in a few numbered steps on the right, and **See also** for what belongs with it. The arrows at the bottom (or **←** and **→**) go to the next page of the chapter.
+- **Right now**, on Start here, suggests up to three pages for this moment: a Realm Raid, a ceremony that is waiting, the last lesson of the week, your Teacher Boon, or the screen you came from.
+- **Search the guide** looks through everything. It does not mind capitals, accents or a small spelling slip, and it knows many Greek words too (*εργασία*, *απουσίες*). Press **/** to jump to it.
+- **Take me there** closes the guide and opens that tab or Settings section. Anything your plan does not include carries a lock and names the plan that opens it; press it to see all three plans.
+- **For the class** switches to a children’s version in big type, made for the projector: Welcome, hero, Earning stars, Our races, Gold and treasures, Your hero, and Class adventures. It only shows what your school has. **Quest Master** switches back.
 - It remembers the chapter you were reading. **Esc**, ✕ or a click outside closes it.
 - On the phone, **Game Guide** opens it as a sheet with the chapters on a scrolling strip.
 

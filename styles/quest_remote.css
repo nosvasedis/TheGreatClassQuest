@@ -356,8 +356,6 @@
 .qr-face > img { background: #fdf5e0; }
 .qr-face__name { display: none; max-width: calc(var(--size) + 34px); margin-top: 6px; padding: 2px 8px; border-radius: 99px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 clamp(0.75rem, 1.7vmin, 1.05rem)/1.2 var(--qk-ui); color: var(--qk-ink); background: #fffaecf0; }
 .qr-sd.is-rollcall .qr-face__name { display: block; }
-/* hover (the teacher's mouse): the name in a little tag */
-.qr-face[data-name]:hover::after { content: attr(data-name); position: absolute; bottom: calc(100% + 8px); left: 50%; z-index: 3; max-width: 280px; padding: 5px 13px 6px; border-radius: 99px; font: 600 0.95rem/1.2 var(--qk-ui); white-space: nowrap; color: var(--qk-ink); background: var(--qk-ivory); box-shadow: var(--qk-gilt), 0 8px 14px -6px #1a0f2e99; transform: translateX(-50%); pointer-events: none; }
 .qr-face--more > span { font-size: calc(var(--size) * 0.34); color: var(--qk-ink); text-shadow: none; background: var(--qk-ivory); }
 .qr-face--dragon > span { --size: clamp(48px, 8.5vmin, 84px); font-size: calc(var(--size) * 0.7); background: radial-gradient(circle, #ffb39a, #c93f20cc 60%, #8e222c); }
 .qr-face.is-seat > img, .qr-face.is-seat > span { box-shadow: 0 0 0 2px #fffaf0, 0 0 0 5px #f3b63c, 0 0 0 6px #a56f1a, 0 0 18px 7px #ffe07acc; }

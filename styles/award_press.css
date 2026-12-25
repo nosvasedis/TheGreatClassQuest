@@ -1,0 +1,44 @@
+/* Award Stars: what a press sets in motion (ui/awardPress.js, ui/awardAttendanceFx.js).
+   Travelling pictures live in the shared .aw-fx-layer; only transform and opacity move. */
+
+:where(.aw-lead) { background: center / contain no-repeat; }
+
+/* A charm that has left its button on an errand. */
+.is-charm-away { opacity: 0 !important; animation: none !important; }
+
+/* The window a charm is flying into keeps the place free until it lands. */
+.is-awaiting-stars .tb-star { opacity: 0; }
+
+/* Dusk over one cloud: a soft shade that only fades. */
+.aw-fx-dusk {
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(66, 62, 146, 0.5), rgba(96, 88, 170, 0.32) 55%, rgba(120, 110, 190, 0));
+}
+
+/* The rainbow: a ring behind a straight edge, swung up into sight. */
+.aw-fx-bow {
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(180deg, #000 58%, transparent);
+    mask-image: linear-gradient(180deg, #000 58%, transparent);
+}
+
+.aw-fx-bow > i {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side,
+        transparent 76%, rgba(169, 139, 255, 0.5) 78.5%, rgba(91, 184, 255, 0.85) 82%, rgba(111, 220, 140, 0.88) 86%,
+        rgba(255, 220, 85, 0.92) 90%, rgba(255, 162, 79, 0.9) 94%, rgba(255, 111, 125, 0.8) 98%, transparent);
+    background-repeat: no-repeat;
+    -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent 50%);
+    mask-image: linear-gradient(180deg, #000 50%, transparent 50%);
+}
+
+.aw-fx-shine {
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 236, 170, 0.6) 45%, rgba(255, 220, 130, 0));
+}
+
+.aw-honour, .aw-board__crest { cursor: pointer; }
+.aw-honour:active, .aw-purse:active { transform: scale(0.94); }

@@ -6,7 +6,7 @@ import { glide } from './homeTurn.js';
 import { toIsoDay } from '../utils/schoolCalendar.mjs';
 
 const KEY = 'gcq-home-folds';
-const NAMES = { road: 'the road to the castle', weather: 'the weather', medals: "the school's numbers", tale: 'the words about today' };
+const NAMES = { road: 'the road to the Portal', weather: 'the weather', medals: "the school's numbers", tale: 'the words about today' };
 
 let asked = null; // the last question, asked again when a fold or the window changes
 let plan = null;

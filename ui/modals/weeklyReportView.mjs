@@ -1,155 +1,175 @@
 // ui/modals/weeklyReportView.mjs
-// Pure markup for the Weekly Report ("The Week's Scroll"). The model comes from
-// features/weeklyReportCore.mjs; ui/modals/reports.js mounts it and wires the buttons.
+// Pure markup for the Weekly Report ("The Week's Scroll"): the window's body and the printed A4
+// blocks. The model comes from features/weeklyReportCore.mjs; ui/modals/reports.js mounts it, wires
+// the buttons and lays the printed blocks out on pages.
 
-import { buildWeeklyHighlights, formatStars } from '../../features/weeklyReportCore.mjs';
+import { heroFaceAttr } from '../core/heroFace.mjs';
+import { buildWeeklyHighlights, formatStars, joinWords, namesInFamilyNote } from '../../features/weeklyReportCore.mjs';
 import { powerIconHtml } from '../powerIcons.mjs';
+import { honourIconHtml as icon } from '../honourIcons.mjs';
+import { escapeHtml } from '../../utils/html.mjs';
 
-export function esc(value) {
-    return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
+export const esc = escapeHtml;
 
 function initials(name) {
     const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-    return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || '?';
+    return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toLocaleUpperCase() || '?';
 }
 
 function avatar(hero, size = 'md') {
+    const letters = `<span${heroFaceAttr(hero.id)}>${esc(initials(hero.name))}</span>`;
     const img = hero.avatar && /^(https?:|data:image\/)/.test(hero.avatar)
-        ? `<img src="${esc(hero.avatar)}" alt="" loading="lazy" decoding="async">`
-        : `<span>${esc(initials(hero.name))}</span>`;
+        ? `<img src="${esc(hero.avatar)}" data-initials="${esc(initials(hero.name))}" alt="" loading="lazy" decoding="async">`
+        : letters;
     return `<span class="wr-avatar wr-avatar--${size}" aria-hidden="true">${img}</span>`;
 }
 
 function changeChip(model) {
-    if (model.isEmpty) return '';
-    if (model.starChange === null) return '<span class="wr-chip wr-chip--up"><i class="fas fa-seedling"></i> new</span>';
+    if (!model.prevKnown || model.isEmpty) return '';
+    if (model.starChange === null) return '<span class="wr-chip">a fresh start</span>';
     if (model.starChange === 0) return '<span class="wr-chip">same as before</span>';
     const up = model.starChange > 0;
-    const running = model.week.current && !up ? ' title="This week is still running"' : '';
-    return `<span class="wr-chip wr-chip--${up ? 'up' : 'down'}"${running}><i class="fas fa-arrow-${up ? 'up' : 'down'}"></i> ${Math.abs(model.starChange)}%</span>`;
+    return `<span class="wr-chip"><b aria-hidden="true">${up ? '▲' : '▼'}</b> ${Math.abs(model.starChange)}% ${up ? 'up' : 'down'}</span>`;
 }
 
-function statTiles(model) {
-    const ring = model.heroCount ? Math.round((model.noticed / model.heroCount) * 100) : 0;
-    const tiles = [
-        `<div class="wr-stat wr-stat--stars">
-            <span class="wr-stat__icon"><i class="fas fa-star"></i></span>
-            <span class="wr-stat__value">${formatStars(model.totalStars)}</span>
-            <span class="wr-stat__label">Stars earned</span>
-            <span class="wr-stat__foot">${changeChip(model)}<span>week before: ${formatStars(model.prevStars)}</span></span>
-        </div>`,
-        `<div class="wr-stat">
-            <span class="wr-stat__icon"><i class="fas fa-chalkboard-user"></i></span>
-            <span class="wr-stat__value">${model.lessonCount}</span>
-            <span class="wr-stat__label">${model.lessonCount === 1 ? 'Lesson' : 'Lessons'}</span>
-            <span class="wr-stat__foot"><span>${model.lessonCount ? `${formatStars(model.starsPerLesson)} ★ per lesson` : 'no lessons logged'}</span></span>
-        </div>`,
-        `<div class="wr-stat">
-            <span class="wr-ring" style="--p:${ring}" aria-hidden="true"><span>${ring}%</span></span>
-            <span class="wr-stat__value">${model.noticed}<small>/${model.heroCount}</small></span>
-            <span class="wr-stat__label">Heroes recognised</span>
-            <span class="wr-stat__foot"><span>${model.unseen.length ? `${model.unseen.length} waiting` : 'everyone seen'}</span></span>
-        </div>`,
-        `<div class="wr-stat">
-            <span class="wr-stat__icon"><i class="fas fa-user-check"></i></span>
-            <span class="wr-stat__value">${model.attendanceRate === null ? '–' : `${model.attendanceRate}<small>%</small>`}</span>
-            <span class="wr-stat__label">Attendance</span>
-            <span class="wr-stat__foot"><span>${model.absences === 1 ? '1 absence' : `${model.absences} absences`}</span></span>
-        </div>`,
+function medal({ tone, sign, value, label, foot }) {
+    return `<div class="wr-medal wr-medal--${tone}">
+        <span class="wr-medal__icon">${sign}</span>
+        <span class="wr-medal__text"><b class="wr-medal__value">${value}</b><span class="wr-medal__label">${label}</span></span>
+        <span class="wr-medal__foot">${foot}</span>
+    </div>`;
+}
+
+function medals(model) {
+    const waiting = model.unseen.length;
+    const list = [
+        medal({
+            tone: 'stars', sign: icon('⭐'), value: formatStars(model.totalStars), label: model.totalStars === 1 ? 'star earned' : 'stars earned',
+            foot: `${changeChip(model)}${model.prevKnown ? `<span>${formatStars(model.prevStars)} ${model.prevSameDays ? 'by this day last week' : 'the week before'}</span>` : ''}`,
+        }),
+        medal({
+            tone: 'lessons', sign: icon('📖'), value: model.lessonCount, label: model.lessonCount === 1 ? 'lesson' : 'lessons',
+            foot: model.lessonCount ? `${formatStars(model.starsPerLesson)} stars a lesson` : 'none logged yet',
+        }),
+        medal({
+            tone: 'heroes', sign: icon('🛡️'), value: `${model.noticed}<small>/${model.heroCount}</small>`, label: 'got a star',
+            foot: !model.lessonCount ? 'no lessons yet' : waiting ? `${waiting} waiting` : 'everyone who came',
+        }),
+        medal({
+            tone: 'here', sign: icon('🔔'), value: model.attendanceRate === null ? '–' : `${model.attendanceRate}<small>%</small>`, label: 'attendance',
+            foot: model.absences === 0 ? 'no absences' : model.absences === 1 ? '1 absence' : `${model.absences} absences`,
+        }),
     ];
     if (!model.youngLearners) {
-        tiles.push(`<div class="wr-stat">
-            <span class="wr-stat__icon"><i class="fas fa-scroll"></i></span>
-            <span class="wr-stat__value">${model.trialAverage === null ? '–' : `${model.trialAverage}<small>%</small>`}</span>
-            <span class="wr-stat__label">Trial average</span>
-            <span class="wr-stat__foot"><span>${model.trials.length === 1 ? '1 trial' : `${model.trials.length} trials`}</span></span>
-        </div>`);
+        list.push(medal({
+            tone: 'trials', sign: icon('📜'), value: model.trialAverage === null ? '–' : `${model.trialAverage}<small>%</small>`, label: 'trial average',
+            foot: model.trials.length === 0 ? 'no trials' : model.trials.length === 1 ? '1 trial' : `${model.trials.length} trials`,
+        }));
     }
-    return `<section class="wr-stats" aria-label="The week in numbers">${tiles.join('')}</section>`;
+    return `<section class="wr-medals" aria-label="The week in numbers">${list.join('')}</section>`;
 }
 
 function highlights(model) {
     const list = buildWeeklyHighlights(model);
     if (!list.length) return '';
-    return `<ul class="wr-highlights" aria-label="Quick observations">${list.map((h) => `
-        <li class="wr-highlight wr-highlight--${h.tone}">${powerIconHtml(h.power, esc(h.icon))}<span>${esc(h.text)}</span></li>`).join('')}
+    return `<ul class="wr-notes" aria-label="Worth knowing">${list.map((h) => `
+        <li class="wr-note wr-note--${h.tone}">${powerIconHtml(h.power) || icon(h.icon)}<span>${esc(h.text)}</span></li>`).join('')}
     </ul>`;
 }
 
-function weekChart(model) {
+const title = (sign, text, extra = '') => `<h3 class="wr-card__title">${icon(sign)}<span>${text}</span>${extra}</h3>`;
+
+/** A hot-air balloon as over the Home village; its colours say which day it is, the day's stars ride on it. */
+const BALLOONS = {
+    peak: ['#fde68a', '#f59e0b', '#fff7d6', '#b45309'],
+    day: ['#93c5fd', '#2563eb', '#eff6ff', '#1e3a8a'],
+};
+function balloon(kind) {
+    const [light, main, stripe, deep] = BALLOONS[kind];
+    return `<svg viewBox="0 0 48 64" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+        <path d="M17 43l2.500 9M31 43l-2.500 9" stroke="#8a5a24" stroke-width="1.200"/>
+        <path d="M24 1.500c12.500 0 21 8.800 21 20.300C45 32 36 38.500 31.500 44h-15C12 38.500 3 32 3 21.800 3 10.300 11.500 1.500 24 1.500Z" fill="${main}"/>
+        <path d="M24 1.500C13 5 11.500 28 18.500 44h-2C12 38.500 3 32 3 21.800 3 10.300 11.500 1.500 24 1.500Z" fill="${light}"/>
+        <path d="M24 1.500c-7 6-7.500 29-3 42.500h6c4.500-13.500 4-36.500-3-42.500Z" fill="${stripe}"/>
+        <path d="M24 1.500c11 3.500 12.500 26.500 5.500 42.500h2C36 38.500 45 32 45 21.800 45 10.300 36.500 1.500 24 1.500Z" fill="${deep}" opacity=".32"/>
+        <path d="M8.500 18c1-6 4.500-10 9-11.800" stroke="#fff" stroke-opacity=".75" stroke-width="2.600" stroke-linecap="round"/>
+        <rect x="16" y="42.500" width="16" height="2.800" rx="1.400" fill="${deep}"/>
+        <path d="M18 52h12l-1.200 8a2.200 2.200 0 0 1-2.200 2h-5.200a2.200 2.200 0 0 1-2.200-2Z" fill="#b7793a"/><path d="M25 52h5l-1.200 8a2.200 2.200 0 0 1-2.200 2H25Z" fill="#85501f"/><rect x="17" y="51" width="14" height="2.600" rx="1.300" fill="#e2b06c"/>
+    </svg>`;
+}
+
+function weekSky(model) {
     const max = Math.max(1, ...model.days.map((d) => d.stars));
-    const bars = model.days.map((d) => {
-        const h = d.stars > 0 ? Math.max(8, Math.round((d.stars / max) * 100)) : 0;
-        const peak = model.peakDay && model.peakDay.label === d.label && d.stars > 0;
+    const days = model.days.map((d) => {
+        const peak = d.stars > 0 && model.peakDay?.label === d.label;
         const cls = ['wr-day', d.lesson ? 'is-lesson' : '', d.future ? 'is-future' : '', peak ? 'is-peak' : ''].filter(Boolean).join(' ');
-        return `<div class="${cls}">
-            <span class="wr-day__value">${d.stars > 0 ? formatStars(d.stars) : ''}</span>
-            <span class="wr-day__track"><span class="wr-day__bar" style="--h:${h}%"></span></span>
-            <span class="wr-day__label">${d.label}<small>${d.date}</small></span>
-        </div>`;
+        let flight = '';
+        if (d.stars > 0) {
+            // The basket's height above the meadow is the day's stars: twice the stars, twice the rope.
+            flight = `<span class="wr-day__rope" style="--h:${(d.stars / max).toFixed(3)}"></span>
+                <span class="wr-day__balloon" style="--h:${(d.stars / max).toFixed(3)}">${balloon(peak ? 'peak' : 'day')}<b>${formatStars(d.stars)}</b></span>`;
+        } else if (d.unlogged) flight = '<span class="wr-day__tag">not logged</span>';
+        else if (d.lesson) flight = '<span class="wr-day__tag">no stars</span>';
+        else if (d.scheduled) flight = '<span class="wr-day__tag wr-day__tag--soon">lesson</span>';
+        return `<div class="${cls}">${flight}<span class="wr-day__label"><b>${d.label}</b> ${d.date}</span></div>`;
     }).join('');
-    return `<section class="wr-card">
-        <h3 class="wr-card__title"><i class="fas fa-chart-column"></i> Stars through the week</h3>
-        <div class="wr-days" role="img" aria-label="${esc(model.days.map((d) => `${d.label} ${formatStars(d.stars)} stars`).join(', '))}">${bars}</div>
-        <p class="wr-card__note"><span class="wr-dot"></span> lesson day${model.otherStars > 0 ? ` · ${formatStars(model.otherStars)} ★ came from boons, quests and bonuses` : ''}</p>
+    const spoken = model.days.map((d) => `${d.label} ${formatStars(d.stars)} stars${d.unlogged ? ', lesson not logged' : ''}`).join(', ');
+    return `<section class="wr-card wr-card--sky">
+        ${title('🎈', 'Stars through the week')}
+        <div class="wr-days" role="img" aria-label="${esc(spoken)}">${days}</div>
+        ${model.otherStars > 0 ? `<p class="wr-card__note">${formatStars(model.otherStars)} of them came from boons, quests and bonuses.</p>` : ''}
     </section>`;
 }
 
-function virtueCompass(model) {
+function powers(model) {
     const max = Math.max(1, ...model.virtues.map((v) => v.stars));
     const rows = model.virtues.map((v) => {
         const diff = Math.round((v.stars - v.prevStars) * 4) / 4;
-        const trend = diff === 0 ? '' : `<span class="wr-trend wr-trend--${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '+' : ''}${formatStars(diff)}</span>`;
-        return `<li class="wr-virtue" style="--vc:${v.color}">
-            <span class="wr-virtue__icon">${powerIconHtml(v.id)}</span>
-            <span class="wr-virtue__name">${v.label}${model.leadVirtue?.id === v.id ? ' <i class="fas fa-crown wr-virtue__crown" title="Led the week"></i>' : ''}</span>
-            <span class="wr-virtue__track"><span style="--w:${Math.round((v.stars / max) * 100)}%"></span></span>
-            <span class="wr-virtue__value">${formatStars(v.stars)} ${trend}</span>
+        const trend = !model.prevKnown || diff === 0 ? '' : `<small>${diff > 0 ? '+' : '−'}${formatStars(Math.abs(diff))}</small>`;
+        return `<li class="wr-power wr-power--${v.id}">
+            <span class="wr-power__icon">${powerIconHtml(v.id)}</span>
+            <span class="wr-power__name">${v.label}${model.leadVirtue?.id === v.id ? icon('👑', 'wr-power__crown') : ''}</span>
+            <span class="wr-power__value">${formatStars(v.stars)}${trend}</span>
+            <span class="wr-track"><span style="--w:${Math.max(0, Math.round((v.stars / max) * 100))}%"></span></span>
         </li>`;
     }).join('');
     return `<section class="wr-card">
-        <h3 class="wr-card__title"><i class="fas fa-compass"></i> Virtue compass</h3>
-        <ul class="wr-virtues">${rows}</ul>
-        <p class="wr-card__note">Change is against the week before.</p>
+        ${title('🧭', 'The four virtues')}
+        <ul class="wr-powers">${rows}</ul>
+        ${model.prevKnown ? `<p class="wr-card__note">Small numbers: change from ${model.prevSameDays ? 'the same days last week' : 'the week before'}.</p>` : ''}
     </section>`;
 }
 
-function heroesCard(model) {
+function shiningCard(model) {
     const shining = model.shining.length
         ? `<ol class="wr-shining">${model.shining.map((h, i) => `
             <li class="wr-shine wr-shine--${i + 1}">
                 ${avatar(h, i === 0 ? 'lg' : 'md')}
-                <span class="wr-shine__name">${esc(h.firstName)}</span>
-                <span class="wr-shine__meta">${h.stars === null ? '' : `${formatStars(h.stars)} ★`}${h.topVirtue ? ` · ${esc(h.topVirtue)}` : ''}</span>
+                <b class="wr-shine__name">${esc(h.firstName)}</b>
+                <span class="wr-shine__meta">${h.stars === null ? '' : `${formatStars(h.stars)} ${icon('⭐')}`}${h.topVirtue ? powerIconHtml(h.topVirtue) : ''}</span>
             </li>`).join('')}</ol>`
-        : '<p class="wr-empty-line">No stars awarded yet this week.</p>';
+        : '<p class="wr-card__lead">No stars awarded yet this week.</p>';
     const crowns = model.crowns.length
-        ? `<div class="wr-crowns"><span class="wr-sub-label"><i class="fas fa-crown"></i> Heroes of the Day</span>
-            <div class="wr-crowns__list">${model.crowns.map((c) => `<span class="wr-crown"><b>${esc(c.day)}</b> ${esc(c.name)}</span>`).join('')}</div></div>`
+        ? `<div class="wr-crowns">${icon('👑')}<span class="wr-crowns__label">Heroes of the Day</span>
+            ${model.crowns.map((c) => `<span class="wr-crown"><b>${esc(c.day)}</b> ${esc(c.name)}</span>`).join('')}</div>`
         : '';
-    return `<section class="wr-card wr-card--heroes">
-        <h3 class="wr-card__title"><i class="fas fa-sun"></i> Shining this week</h3>
+    return `<section class="wr-card">
+        ${title('☀️', 'Shining this week')}
         ${shining}
         ${crowns}
     </section>`;
 }
 
-function unseenCard(model) {
+function waitingCard(model) {
     const body = model.unseen.length
-        ? `<p class="wr-card__lead">Present, but no star yet. A small, specific word of praise next lesson goes a long way.</p>
-           <div class="wr-unseen">${model.unseen.map((h) => `<span class="wr-unseen__hero">${avatar(h, 'sm')}${esc(h.firstName)}</span>`).join('')}</div>`
-        : `<p class="wr-all-seen"><i class="fas fa-hands-clapping"></i> ${model.lessonCount ? 'Every hero who came was recognised.' : 'No lessons logged yet.'}</p>`;
+        ? `<p class="wr-card__lead">They came, but have no star yet. One small, specific word of praise next lesson goes a long way.</p>
+           <div class="wr-waiting">${model.unseen.map((h) => `<span class="wr-waiting__hero">${avatar(h, 'sm')}<span>${esc(h.firstName)}${h.quietBefore ? '<small>two weeks</small>' : ''}</span></span>`).join('')}</div>`
+        : `<p class="wr-all-seen">${icon(model.lessonCount ? '🏅' : '⏳')}<span>${model.lessonCount ? 'Every hero who came earned a star.' : 'No lessons logged yet.'}</span></p>`;
     const absent = model.frequentAbsent.length
-        ? `<p class="wr-absent"><i class="fas fa-door-open"></i> Missed 2+ lessons: ${model.frequentAbsent.map((h) => `${esc(h.firstName)} (${h.absences})`).join(', ')}</p>`
+        ? `<p class="wr-absent">${icon('🔔')}<span>Missed two lessons or more: <b>${model.frequentAbsent.map((h) => `${esc(h.firstName)} (${h.absences})`).join(', ')}</b></span></p>`
         : '';
-    return `<section class="wr-card wr-card--unseen">
-        <h3 class="wr-card__title"><i class="fas fa-eye"></i> Waiting to be noticed</h3>
+    return `<section class="wr-card">
+        ${title('🏮', 'Waiting to be noticed')}
         ${body}
         ${absent}
     </section>`;
@@ -159,91 +179,136 @@ function trialsCard(model) {
     if (!model.trials.length) return '';
     const rows = model.trials.map((t) => `
         <li class="wr-trial">
-            <span class="wr-trial__icon"><i class="fas ${/dict/i.test(t.type) ? 'fa-feather-pointed' : 'fa-file-signature'}"></i></span>
-            <span class="wr-trial__name">${esc(t.title)}<small>${t.count} ${t.count === 1 ? 'hero' : 'heroes'}${t.typeLabel && t.typeLabel !== t.title ? ` · ${esc(t.typeLabel)}` : ''}</small></span>
+            ${icon(/dict/i.test(t.type) ? '✒️' : '📝', 'wr-trial__icon')}
+            <span class="wr-trial__name">${esc(t.title)}<small>${t.typeLabel && t.typeLabel !== t.title ? `${esc(t.typeLabel)} · ` : ''}${t.count} ${t.count === 1 ? 'hero' : 'heroes'}</small></span>
             ${t.average === null
                 ? `<span class="wr-trial__value">${esc(t.sampleLabel || 'logged')}</span>`
-                : `<span class="wr-trial__track"><span style="--w:${t.average}%"></span></span><span class="wr-trial__value">${t.average}%<small>best ${t.best}%</small></span>`}
+                : `<span class="wr-track wr-track--gold"><span style="--w:${t.average}%"></span></span><span class="wr-trial__value">${t.average}%<small>best ${t.best}%</small></span>`}
         </li>`).join('');
     return `<section class="wr-card wr-card--wide">
-        <h3 class="wr-card__title"><i class="fas fa-scroll"></i> Scholar's desk</h3>
+        ${title('📚', "Scholar's desk")}
         <ul class="wr-trials">${rows}</ul>
     </section>`;
 }
 
+function readingParts(reading, { students = [], print = false } = {}) {
+    const paragraphs = reading.story ? reading.story.split(/\n{2,}/).map((p) => `<p>${esc(p)}</p>`).join('') : '';
+    const list = (items, sign, text) => items.length
+        ? `<div class="wr-list"><h5>${icon(sign)}${text}</h5><ul>${items.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></div>`
+        : '';
+    const q = reading.miniQuest;
+    const line = (label, text) => (text ? `<p><b>${label}</b><span>${esc(text)}</span></p>` : '');
+    const named = namesInFamilyNote(reading.familyNote, students);
+    return {
+        story: `${reading.headline ? `<h4 class="wr-reading__headline">${esc(reading.headline)}</h4>` : ''}<div class="wr-reading__story">${paragraphs}</div>`,
+        lists: reading.wins.length || reading.watch.length ? `<div class="wr-lists">${list(reading.wins, '🏆', 'Wins')}${list(reading.watch, '🔭', 'To watch')}</div>` : '',
+        quest: q ? `<div class="wr-quest">
+            <span class="wr-quest__seal">${icon('🗺️')}</span>
+            <div><p class="wr-quest__kicker">Mini-Quest for next week</p>
+            <h4 class="wr-quest__name">${esc(q.name)}</h4>
+            ${line('Goal', q.goal)}${line('How to win', q.howToWin)}${line('Reward', q.reward)}</div>
+        </div>` : '',
+        family: reading.familyNote ? `<div class="wr-family">
+            <div class="wr-family__head"><h5>${icon('house')}Note for families</h5>
+            ${print ? '' : `<button type="button" class="hw-btn hw-btn--ivory hw-btn--sm" data-wr-action="copy-family">${icon('copy')}Copy</button>`}</div>
+            <p>${esc(reading.familyNote)}</p>
+            ${named.length && !print ? `<p class="wr-family__warn">${icon('🔔')}<span>It names ${joinWords(named.map(esc))}. Take the name out before you send it to every family.</span></p>` : ''}
+        </div>` : '',
+    };
+}
+
 /** The Oracle's reading. state: { status: 'idle'|'loading'|'ready'|'error'|'locked', reading } */
-export function renderReadingMarkup(readingState = {}) {
+export function renderReadingMarkup(readingState = {}, { students = [] } = {}) {
     const { status, reading } = readingState;
     if (status === 'locked') {
-        return `<div class="wr-reading__locked"><i class="fas fa-lock"></i><p>The Oracle's reading is part of the Elite plan.</p></div>`;
+        return `<div class="wr-reading__line">${icon('🗝️')}<p>The Oracle's reading is part of the Elite plan.</p></div>`;
     }
     if (status === 'loading') {
         return `<div class="wr-reading__loading" aria-live="polite">
-            <p><i class="fas fa-feather-pointed fa-beat-fade"></i> The Oracle is reading the week…</p>
-            <span class="wr-shimmer" style="--w:62%"></span><span class="wr-shimmer" style="--w:94%"></span><span class="wr-shimmer" style="--w:88%"></span><span class="wr-shimmer" style="--w:71%"></span>
+            <p>The Oracle is reading the week…</p>
+            <span class="wr-shimmer" style="--w:62%"></span><span class="wr-shimmer" style="--w:94%"></span><span class="wr-shimmer" style="--w:71%"></span>
         </div>`;
     }
     if (status === 'error' || (status === 'ready' && !reading)) {
-        return `<div class="wr-reading__error" role="alert">
-            <i class="fas fa-moon"></i>
-            <div><p class="wr-reading__error-title">The Oracle is resting</p><p>The numbers above are complete. Try the reading again in a moment.</p></div>
-            <button type="button" class="wr-btn wr-btn--ghost" data-wr-action="reading"><i class="fas fa-rotate"></i> Try again</button>
+        return `<div class="wr-reading__line" role="alert">
+            ${icon('🌙')}
+            <p><b>The Oracle is resting.</b> The numbers above are complete. Try the reading again in a moment.</p>
+            <button type="button" class="hw-btn hw-btn--ivory" data-wr-action="reading">${icon('redo')}Try again</button>
         </div>`;
     }
     if (status !== 'ready') {
-        return `<div class="wr-reading__idle"><button type="button" class="wr-btn wr-btn--oracle" data-wr-action="reading"><i class="fas fa-wand-sparkles"></i> Ask the Oracle</button></div>`;
+        return `<div class="wr-reading__line">${icon('✨')}<p>What does the week say about your class?</p><button type="button" class="hw-btn hw-btn--violet" data-wr-action="reading">${icon('🔮')}Ask the Oracle</button></div>`;
     }
-    const paragraphs = reading.story ? reading.story.split(/\n{2,}/).map((p) => `<p>${esc(p)}</p>`).join('') : '';
-    const list = (items, cls, icon, title) => items.length
-        ? `<div class="wr-list wr-list--${cls}"><span class="wr-sub-label"><i class="fas ${icon}"></i> ${title}</span><ul>${items.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></div>`
-        : '';
-    const q = reading.miniQuest;
-    const quest = q ? `<div class="wr-quest">
-            <span class="wr-quest__seal" aria-hidden="true"><i class="fas fa-flag"></i></span>
-            <p class="wr-quest__kicker">Mini-Quest for next week</p>
-            <h4 class="wr-quest__name">${esc(q.name)}</h4>
-            ${q.goal ? `<p><b>Goal</b> ${esc(q.goal)}</p>` : ''}
-            ${q.howToWin ? `<p><b>How to win</b> ${esc(q.howToWin)}</p>` : ''}
-            ${q.reward ? `<p><b>Reward</b> ${esc(q.reward)}</p>` : ''}
-        </div>` : '';
-    const family = reading.familyNote ? `<div class="wr-family">
-            <div class="wr-family__head"><span class="wr-sub-label"><i class="fas fa-people-roof"></i> Note for families</span>
-            <button type="button" class="wr-mini-btn" data-wr-action="copy-family"><i class="far fa-copy"></i> Copy</button></div>
-            <p>${esc(reading.familyNote)}</p>
-        </div>` : '';
-    return `
-        ${reading.headline ? `<h4 class="wr-reading__headline">${esc(reading.headline)}</h4>` : ''}
-        <div class="wr-reading__story">${paragraphs}</div>
-        <div class="wr-lists">${list(reading.wins, 'wins', 'fa-trophy', 'Wins')}${list(reading.watch, 'watch', 'fa-binoculars', 'To watch')}</div>
-        ${quest}
-        ${family}
-        <div class="wr-reading__again"><button type="button" class="wr-mini-btn" data-wr-action="reading"><i class="fas fa-rotate"></i> Write a new reading</button></div>`;
+    const parts = readingParts(reading, { students });
+    return `${parts.story}${parts.lists}${parts.quest}${parts.family}
+        <div class="wr-reading__again"><button type="button" class="hw-btn hw-btn--ivory hw-btn--sm" data-wr-action="reading">${icon('redo')}Write a new reading</button></div>`;
 }
 
-export function renderWeeklyReportMarkup(model, readingState = {}, { canGoBack = false } = {}) {
+const readingHead = `<div class="wr-reading__head"><span class="wr-reading__orb">${icon('🔮')}</span><h3 id="wr-reading-title" class="wr-reading__title">The Oracle's reading</h3></div>`;
+
+export function renderWeeklyReportMarkup(model, readingState = {}, { canGoBack = false, students = [] } = {}) {
     if (model.isEmpty) {
-        return `<div class="wr-emptyweek">
-            <span class="wr-emptyweek__icon" aria-hidden="true">🕯️</span>
+        const missed = model.days.filter((d) => d.unlogged);
+        return `<div class="wr-quiet">
+            ${icon('🕯️', 'wr-quiet__icon')}
             <h3>A quiet page</h3>
-            <p>No stars, logs, trials or attendance were recorded for ${esc(model.className)} in ${esc(model.week.label)}.</p>
-            ${canGoBack ? '<button type="button" class="wr-btn wr-btn--ghost" data-wr-action="prev"><i class="fas fa-chevron-left"></i> See the week before</button>' : ''}
+            <p>No stars, diary pages, trials or absences are logged for ${esc(model.className)} on ${esc(model.week.label)}.${missed.length ? ` The timetable has a lesson on ${joinWords(missed.map((d) => `${d.label} ${d.date}`))}.` : ''}</p>
+            ${canGoBack ? `<button type="button" class="hw-btn hw-btn--ivory" data-wr-action="prev">${icon('left')}See the week before</button>` : ''}
         </div>`;
     }
     return `
-        ${statTiles(model)}
+        ${medals(model)}
         ${highlights(model)}
         <div class="wr-grid">
-            ${weekChart(model)}
-            ${virtueCompass(model)}
-            ${heroesCard(model)}
-            ${unseenCard(model)}
+            ${weekSky(model)}
+            ${powers(model)}
+            ${shiningCard(model)}
+            ${waitingCard(model)}
             ${trialsCard(model)}
         </div>
         <section class="wr-reading" aria-labelledby="wr-reading-title">
-            <div class="wr-reading__head">
-                <span class="wr-reading__orb" aria-hidden="true"><i class="fas fa-eye"></i></span>
-                <div><p class="wr-kicker wr-kicker--dark">Oracle AI</p><h3 id="wr-reading-title" class="wr-reading__title">The Oracle's reading</h3></div>
-            </div>
-            <div id="wr-reading-body" class="wr-reading__body">${renderReadingMarkup(readingState)}</div>
+            ${readingHead}
+            <div id="wr-reading-body" class="wr-reading__body">${renderReadingMarkup(readingState, { students })}</div>
         </section>`;
+}
+
+/** Something that could not be loaded: never shown as an empty week. */
+export function renderReportProblem() {
+    return `<div class="wr-quiet" role="alert">
+        ${icon('🌙', 'wr-quiet__icon')}
+        <h3>The Quest Log did not answer</h3>
+        <p>The week's records could not be read, so no numbers are shown. Check the connection and try again.</p>
+        <button type="button" class="hw-btn hw-btn--ivory" data-wr-action="reload">${icon('redo')}Try again</button>
+    </div>`;
+}
+
+/** The printed report, cut into blocks that never break across two pages. */
+export function renderReportPrintBlocks(model, reading = null) {
+    const row = (...cards) => `<div class="wr-grid">${cards.join('')}</div>`;
+    const blocks = [
+        medals(model),
+        highlights(model),
+        row(weekSky(model), powers(model)),
+        row(shiningCard(model), waitingCard(model)),
+        model.trials.length ? row(trialsCard(model)) : '',
+    ];
+    if (reading) {
+        const parts = readingParts(reading, { print: true });
+        blocks.push(`<section class="wr-reading">${readingHead}${parts.story}</section>`, parts.lists, parts.quest, parts.family);
+    }
+    return blocks.filter(Boolean);
+}
+
+/** One A4 page: the painted head on the first, a slim one after it. `{ pageHtml, body }` slots are filled by reports.js. */
+export function renderReportPrintPage(model, { first = false, scene = '', logo = '' } = {}) {
+    return `<div class="wr-page${first ? ' wr-page--first' : ''}">
+        <header class="wr-page__head">
+            ${first && scene ? `<div class="wr-page__scene"><img src="${esc(scene)}" alt=""></div>` : ''}
+            <span class="wr-page__logo">${logo}</span>
+            <div class="wr-page__titles"><h1>${esc(model.className)}</h1><p>${first ? 'Weekly Report' : 'Weekly Report, continued'}${model.league ? ` · ${esc(model.league)}` : ''}</p></div>
+            <span class="wr-page__week">${esc(model.week.label)}</span>
+        </header>
+        <div class="wr-page__body"></div>
+        <footer class="wr-page__foot"><span>The Great Class Quest</span><span class="wr-page__no"></span></footer>
+    </div>`;
 }

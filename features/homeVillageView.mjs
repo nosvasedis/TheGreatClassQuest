@@ -2,10 +2,13 @@
 // school's numbers, the round tool buttons with the rest in a tray, and the storybook cards.
 // The drawings are features/homeCharms.mjs.
 // Pure markup from plain facts (features/homeSchoolFacts.mjs), styled by styles/home_village.css.
+import { QUEST_MAP_ZONES } from './questMapZones.mjs';
+import { PORTAL_SWIRL } from './questArt/questCrests.mjs';
 import { escapeHtml as esc } from '../utils/html.mjs';
 import { formatCount } from './homeSchoolFacts.mjs';
 import { charmHtml } from './homeCharms.mjs';
 import { classLogoHtml } from '../ui/classLogoRender.js';
+import { dayCharmHtml } from '../ui/dayCharms.mjs';
 
 const STEP_CHARM = { now: 'lantern', next: 'hourglass', tell: 'quill', done: 'crown', rest: 'cottage', before: 'hourglass', roll: 'lantern', stars: 'star' };
 
@@ -70,13 +73,15 @@ const ribbonTitle = (charm, words) => `<h3 class="hv-card__title">${charmHtml(ch
 /** The window at the top of a card: a piece of the painted village (`landHtml`), under the same sky. */
 const cardScene = (landHtml) => (landHtml ? `<div class="hv-card__scene" aria-hidden="true">${landHtml}</div>` : '');
 
-/** The race to the castle: each class against its own goal, so small and big classes race fairly. */
+const RACE_STOPS = QUEST_MAP_ZONES.filter((z) => z.minPercent > 0).map((z) => `<span class="hv-track__stop" data-zone="${z.id}" style="--at:${z.minPercent / 100}"></span>`).join('');
+
+/** The race to the Crystal Portal, past the map's own milestones: each class against its own goal, so small and big classes race fairly. */
 export function raceCardHtml(rows, { landHtml = '' } = {}) {
     const body = rows.length ? `<ol class="hv-race">${rows.map((r) => `
         <li class="${r.mine ? 'is-mine' : ''}${r.percent >= 100 ? ' is-home' : ''}"><span class="hv-race__place" data-place="${r.place}">${r.place}</span><span class="hv-race__name">${esc(r.name)}${r.mine ? '<small>yours</small>' : ''}</span><b>${r.percent}%</b>
-            <span class="hv-track" style="--share:${Math.min(1, r.percent / 100).toFixed(3)}" aria-hidden="true"><span class="hv-bar"><i></i></span><span class="hv-track__run"><span class="hv-track__rider">${classLogoHtml(r.logo || '📚')}</span></span>${charmHtml('castle', { cls: 'hv-track__end' })}</span></li>`).join('')}</ol>`
+            <span class="hv-track" style="--share:${Math.min(1, r.percent / 100).toFixed(3)}" aria-hidden="true"><span class="hv-bar"><i></i></span><span class="hv-track__run"><span class="hv-track__rider">${classLogoHtml(r.logo || '📚')}</span></span>${RACE_STOPS}<img class="hv-track__end" src="${r.percent >= 100 ? PORTAL_SWIRL.open : PORTAL_SWIRL.veiled}" alt="" draggable="false" decoding="async"></span></li>`).join('')}</ol>`
         : '<p class="hv-card__quiet">The race starts with the first stars of the month.</p>';
-    return `<section class="hv-card hv-card--race">${cardScene(landHtml)}${ribbonTitle('castle', 'The race to the castle')}<div class="hv-card__body">${body}</div></section>`;
+    return `<section class="hv-card hv-card--race">${cardScene(landHtml)}${ribbonTitle('flags', 'The race to the Portal')}<div class="hv-card__body">${body}</div></section>`;
 }
 
 /** A diary page's own picture, when it has one that is finished. */
@@ -111,7 +116,7 @@ function garlandHtml(items, now) {
     return `<div class="hv-garland" aria-hidden="true"><svg viewBox="0 0 200 40" preserveAspectRatio="none"><path d="M0 4Q50 40 100 4Q150 40 200 4" pathLength="1"/></svg>${Array.from({ length: LANTERNS }, (_, d) => {
         const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 12);
         const what = lit.get(d);
-        return `<span class="hv-lamp${what ? ' is-lit' : ''}${d === 0 ? ' is-today' : ''}" style="--x:${((d + 0.5) / LANTERNS * 100).toFixed(2)}%;--sag:${sag(d).toFixed(3)};--i:${d}"><i>${what ? esc(what.icon || '✨') : ''}</i><small>${day.toLocaleDateString('en-GB', { weekday: 'narrow' })}<b>${day.getDate()}</b></small></span>`;
+        return `<span class="hv-lamp${what ? ' is-lit' : ''}${d === 0 ? ' is-today' : ''}" style="--x:${((d + 0.5) / LANTERNS * 100).toFixed(2)}%;--sag:${sag(d).toFixed(3)};--i:${d}"><i>${what ? dayCharmHtml(what.icon || '✨') : ''}</i><small>${day.toLocaleDateString('en-GB', { weekday: 'narrow' })}<b>${day.getDate()}</b></small></span>`;
     }).join('')}</div>`;
 }
 
@@ -120,7 +125,7 @@ export function soonCardHtml(items, now = new Date()) {
     return `<section class="hv-card hv-card--soon"><div class="hv-card__scene hv-card__scene--dusk">${garlandHtml(items, now)}</div>${ribbonTitle('lantern', 'Coming soon')}<div class="hv-card__body">${items.length
         ? `<ul class="hv-soon">${items.map((x) => {
             const day = new Date(now.getTime() + Math.max(0, x.inDays) * DAY_MS);
-            return `<li${x.inDays <= 0 ? ' class="is-today"' : ''}><span class="hv-soon__leaf" aria-hidden="true"><small>${day.toLocaleDateString('en-GB', { month: 'short' })}</small><b>${day.getDate()}</b></span><span class="hv-soon__name">${esc(x.title)}${x.detail ? `<small>${esc(x.detail)}</small>` : ''}</span><span class="hv-soon__when">${esc(x.when)}</span><span class="hv-soon__icon" aria-hidden="true">${esc(x.icon || '✨')}</span></li>`;
+            return `<li${x.inDays <= 0 ? ' class="is-today"' : ''}><span class="hv-soon__leaf" aria-hidden="true"><small>${day.toLocaleDateString('en-GB', { month: 'short' })}</small><b>${day.getDate()}</b></span><span class="hv-soon__name">${esc(x.title)}${x.detail ? `<small>${esc(x.detail)}</small>` : ''}</span><span class="hv-soon__when">${esc(x.when)}</span><span class="hv-soon__icon" aria-hidden="true">${dayCharmHtml(x.icon || '✨')}</span></li>`;
         }).join('')}</ul>`
         : '<p class="hv-card__quiet">Two calm weeks ahead. Nothing on the calendar yet.</p>'}</div></section>`;
 }
@@ -134,7 +139,7 @@ export function allLessonsHtml(rows, mineIds) {
 /** The few words of a special day or a day without lessons; its name hangs over the village (homeVillage.mjs#buntingHtml). */
 export function dayTaleHtml(day) {
     if (!day || !(day.words || day.next)) return '';
-    return `<div class="hv-tale" data-morph-key="tale"><span class="hv-tale__icon" aria-hidden="true">${esc(day.icon)}</span><p>${esc(day.words)}${day.next ? ` <span class="hv-tale__next">${esc(day.next.label)}: <b>${esc(day.next.when)}</b></span>` : ''}</p></div>`;
+    return `<div class="hv-tale" data-morph-key="tale"><span class="hv-tale__icon" aria-hidden="true">${dayCharmHtml(day.icon)}</span><p>${esc(day.words)}${day.next ? ` <span class="hv-tale__next">${esc(day.next.label)}: <b>${esc(day.next.when)}</b></span>` : ''}</p></div>`;
 }
 
 /** Award Stars among a class's tools. */

@@ -43,9 +43,9 @@ export function buildAwardPhoneDockHtml({ heroes = [], starsToday = 0, modifierH
         + '<div class="aw-dock__head">'
         + `<span class="aw-dock__sigil" aria-hidden="true"><i class="fas ${allShining ? 'fa-sun' : 'fa-star'}"></i></span>`
         + count
-        + `<span class="aw-dock__today"><b>${esc(formatStars(starsToday))}</b><i class="fas fa-star" aria-hidden="true"></i> today</span>`
+        + `<span class="aw-dock__today"><b>${esc(formatStars(starsToday))}</b><i class="aw-charm aw-charm--star" aria-hidden="true"></i> today</span>`
         + modifierHtml
-        + (away ? `<span class="aw-dock__away"><i class="fas fa-cloud-rain" aria-hidden="true"></i>${away}</span>` : '')
+        + (away ? `<span class="aw-dock__away"><i class="aw-charm aw-charm--raincloud" aria-hidden="true"></i>${away}</span>` : '')
         + '</div>'
         + '<div class="aw-dock__bar">'
         + '<button type="button" class="aw-dock__arrow" data-dock-step="-1" aria-label="Previous hero"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>'
@@ -247,10 +247,10 @@ function bindDock(dock) {
  * `heroes` are in stage order: { id, name, stars, status }.
  */
 function modifierChip(modifier) {
-    if (modifier?.type === 'double') return '<span class="aw-dock__mod"><i class="fas fa-bolt" aria-hidden="true"></i>2×</span>';
+    if (modifier?.type === 'double') return '<span class="aw-dock__mod"><i class="aw-charm aw-charm--bolt" aria-hidden="true"></i>2×</span>';
     if (modifier?.type === 'reason' && modifier.reason) {
         const name = String(modifier.reason).charAt(0).toUpperCase() + String(modifier.reason).slice(1);
-        return `<span class="aw-dock__mod"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i>${esc(name)} +1</span>`;
+        return `<span class="aw-dock__mod"><i class="aw-charm aw-charm--star" aria-hidden="true"></i>${esc(name)} +1</span>`;
     }
     return '';
 }

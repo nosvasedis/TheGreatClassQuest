@@ -126,24 +126,27 @@ const LEADS = ['story', 'race'];
  * `heights` gives each card that has something to say its height in rem, as { main, side } (the two
  * columns differ in width); a card that is missing has nothing to say and is not shown. The story,
  * the race and what is coming always stand there when they exist. Of the others the first two for the
- * moment are always taken; a third or fourth only where it makes the columns end more evenly.
+ * moment are always taken; one more (two where there is no story) only where it helps the columns end evenly.
  * Returns { main: keys, side: keys }.
  */
 export function directCards({ view = 'school', stepKind = '', heights = {} } = {}) {
     const wanted = WANTED_CARDS[homeMoment(stepKind)].filter((key) => HOME_CARDS[view].includes(key) && heights[key]);
     if (view === 'class') return { main: [], side: [], under: wanted };
     const always = ['story', 'race', 'soon'].filter((key) => heights[key]);
-    // Without a story the wide column begins with what the moment wants most.
-    const order = [...always.filter((k) => LEADS.includes(k)), ...wanted, ...always.filter((k) => !LEADS.includes(k))];
+    // What is coming follows the leads; without a story, what the moment wants most leads the wide column.
+    const [first, ...rest] = wanted;
+    const order = [...always.filter((k) => LEADS.includes(k)), ...(heights.story || !first ? [] : [first]), ...always.filter((k) => !LEADS.includes(k)), ...(heights.story && first ? [first] : []), ...rest];
+    const most = heights.story ? 3 : 4;
     const sure = new Set([...always, ...wanted.slice(0, 2)]);
     const fixed = (key) => (key === 'story' || WIDE_ONLY.has(key) ? 'main' : key === 'race' ? 'side' : '');
     let best = null;
     const total = (keys, col) => keys.reduce((sum, key) => sum + heights[key][col] + 2, 0);
     const weigh = (i, main, side) => {
         if (i === order.length) {
+            if (main.length + side.length > always.length + most) return;
             const gap = Math.abs(total(main, 'main') - total(side, 'side'));
             // An even end is worth more than one more card, but a fuller page wins between two even ones.
-            const cost = gap - (main.length + side.length) * 5 + (main.length ? 0 : 100);
+            const cost = gap - (main.length + side.length) * 3 + (main.length ? 0 : 100);
             if (!best || cost < best.cost) best = { cost, main, side };
             return;
         }

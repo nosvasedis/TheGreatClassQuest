@@ -772,6 +772,7 @@ html[data-wx-lite="1"] .hv-flag { animation: none; filter: none; }
 .hv-race, .hv-soon, .hv-virtue__mix { display: grid; gap: 0.55rem; margin: 0; padding: 0; list-style: none; }
 .hv-race { --gate: 2.7rem; --rider: 1.95rem; --road: calc(100% - var(--gate)); --edge: 0.7rem; }
 .hv-race.has-sky { --road: calc(64% - var(--gate)); }
+.hv-race.has-sky li { grid-template-columns: 2.4rem minmax(0, max-content) minmax(3.4rem, 1fr); }
 .hv-race li { position: relative; display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; align-items: center; gap: 0.1rem 0.75rem; padding: 0.42rem var(--edge) 0.5rem; border-radius: 1.1rem; }
 .hv-race li.is-mine { background: linear-gradient(100deg, #ffedb0, #ffe59d 60%, #fff0c8); box-shadow: inset 0 1px 0 #fffbe6, 0 0 0 1.5px #f0c65f, 0 6px 12px -8px #7a4d10b3; }
 .hv-race__place { --a: #fffdf5; --b: #ecd7a8; --c: #b58d4a; grid-row: 1 / span 2; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; font-family: var(--gcq-font-title); font-size: 1.15rem; color: #6a4513; background: radial-gradient(circle at 34% 22%, var(--a), var(--b) 48%, var(--c)); box-shadow: inset 0 1px 1px #fff, inset 0 -2px 4px #00000024, 0 3px 6px -2px #3a240a80; text-shadow: 0 1px 0 #ffffff80; }
@@ -805,7 +806,7 @@ html[data-wx-lite="1"] .hv-flag { animation: none; filter: none; }
 /* The next landmark of the sky floats over its place on the way: pale and small from afar, full of light when it is near. */
 .is-through .hv-track { height: 4.25rem; }
 .is-through .hv-track :is(.hv-bar, .hv-track__run, .hv-track__gate, .hv-track__stop, .hv-track__sky) { top: 2.95rem; }
-.hv-track__mark { --mark: 2.5rem; position: absolute; z-index: 1; left: calc(var(--road) + var(--gate) * 0.72 + var(--at) * (100% - var(--road) - var(--gate) * 0.72 - var(--rider)) + var(--rider) / 2 - var(--mark) / 2); top: calc(2.95rem - var(--rider) / 2 - var(--mark) + 0.1rem); width: var(--mark); height: var(--mark); opacity: calc(0.62 + var(--near) * 0.38); transform: scale(calc(0.8 + var(--near) * 0.28)); transform-origin: 50% 100%; }
+.hv-track__mark { --mark: 2.5rem; position: absolute; z-index: 1; left: calc(var(--road) + var(--gate) * 0.72 + var(--at) * (100% - var(--road) - var(--gate) * 0.72 - var(--rider)) + var(--rider) / 2 - var(--mark) / 2); top: calc(2.95rem - var(--rider) / 2 - var(--mark) + 0.1rem); width: var(--mark); height: var(--mark); opacity: calc(0.82 + var(--near) * 0.18); transform: scale(calc(0.8 + var(--near) * 0.28)); transform-origin: 50% 100%; }
 .hv-track__mark::before { content: ''; position: absolute; inset: -0.7rem; border-radius: 50%; background: radial-gradient(circle, #fff6c8, #ffe08a99 38%, transparent 68%); opacity: calc(var(--near) * 0.95); }
 .hv-track__mark .hv-charm { position: relative; width: 100%; height: 100%; animation: hv-mark-float 4.5s ease-in-out infinite; }
 @keyframes hv-mark-float { 50% { transform: translateY(-3px); } }
@@ -960,9 +961,11 @@ html[data-wx-lite="1"] .hv-flag { animation: none; filter: none; }
     .hv-sign__time { font-size: 0.7rem; }
     .hv-road { width: 22rem; padding: 0.6rem 1rem 0.65rem; margin-top: 0.6rem; }
     .hv-road__pct { font-size: 1.6rem; }
-    .hv-cards > *, .hv-page:not(.hv-page--class) .hv-cards > .hv-aside { grid-column: 1 / -1; }
+    .hv-cards > * { grid-column: 1 / -1; }
+    .hv-page--school .hv-cards > :is(.hv-aside--book, .hv-aside) { grid-column: span 6; }
+    .hv-page--school .hv-cards { gap: 2rem 1.2rem; }
     .hv-page--class .hv-cards > *, .hv-page--class .hv-cards > .hv-main { grid-column: 1 / -1; }
-    .hv-aside { grid-template-columns: 1fr 1fr; align-items: start; }
+    .hv-page--class .hv-aside { grid-template-columns: 1fr 1fr; align-items: start; }
 }
 
 /* ---------- Low screens (a laptop with the browser's bars) ---------- */

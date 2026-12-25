@@ -14,12 +14,12 @@ export function heightsOf({ week, news, board, wonder }, home = null) {
     if (home) {
         if (home.story) {
             const letters = home.storyHtml.replace(/<[^>]*>/g, '').length;
-            out.story = both((home.story.log?.imageUrl ? 14 : 10.5) + 6 + (isLongStory(home.storyHtml) ? 23 : Math.ceil(letters / 62) * 2.2));
+            out.story = both((home.story.log?.imageUrl ? 14 : 10.5) + 8 + (isLongStory(home.storyHtml) ? 23 : Math.ceil(letters / 62) * 2.2));
         }
-        out.race = both(home.race.length ? 13.5 + home.race.reduce((sum, r) => sum + (raceWords(r) ? 7.1 : 5.4) + (skyLandmark(r) ? 1.5 : 0), 0) : 15);
+        out.race = both(home.race.length ? 16 + home.race.reduce((sum, r) => sum + (raceWords(r) ? 7.1 : 5.4) + (skyLandmark(r) ? 1.5 : 0), 0) : 15);
         out.soon = both(home.soon.length ? 13.5 + rows(home.soon.length, 4.6) : 15);
     }
-    if (week) out.week = both(9.4 + Math.max(1, week.most) * 5.4);
+    if (week) out.week = both(10.5 + Math.max(...week.days.map((d) => d.lessons.length + (d.special ? 0.7 : 0))) * 5.2);
     if (news?.length) out.news = both(4 + rows(news.length, 4.3));
     if (board?.length) out.board = { main: 5 + rows(board.length, 8.4, 2), side: 5 + rows(board.length, 8.4, 2) };
     if (wonder) out.wonder = both(18);

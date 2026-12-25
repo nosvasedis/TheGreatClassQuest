@@ -44,7 +44,7 @@ export function raceBoard(entries = [], { limit = 5 } = {}) {
 }
 
 /** A place's name inside a sentence. */
-const inWords = (label) => (label === 'Aurora Bridge' ? 'the Aurora Bridge' : label.replace(/^The /, 'the '));
+const inWords = (label) => (/^(Moonstep|Comet)/.test(label) ? label : `the ${label.replace(/^the /i, '')}`);
 const starsTo = (next) => (next?.starsNeeded ? `${next.starsNeeded} more ${next.starsNeeded === 1 ? 'star' : 'stars'} to ${inWords(next.label)}` : '');
 
 /**

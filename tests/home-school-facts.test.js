@@ -26,7 +26,7 @@ test('the school counts only children in a running class, and today by today\'s 
 });
 
 test('classes race against their own goal, so a small class can lead', async () => {
-  const { raceBoard } = await load();
+  const { raceBoard } = await import('../features/homeRace.mjs');
   const rows = raceBoard([
     { id: 'big', name: 'Big', heroes: 20, stars: 100, goal: 400 }, { id: 'small', name: 'Small', heroes: 5, stars: 60, goal: 100 }
   ]);

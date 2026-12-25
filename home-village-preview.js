@@ -116,7 +116,7 @@ const wonderCls = oneClass || myClasses[1];
 const makeWonder = () => ({ wonder: wonderOf(library, { league: wonderCls.questLevel, classId: wonderCls.id, date: now, turn: wonderTurn.turn }), cls: wonderCls, shown: wonderTurn.shown });
 const facts = { week: bare ? null : week, news, board, wonder: makeWonder() };
 const tale = 'The heroes opened their books and the whole room fell quiet. Maria found the lost word first, and everyone cheered. ';
-const story = params.get('story') === '0' || bare ? null : { cls: SCHOOL[3], log: { id: 'pv-log', date: dmy(now), hero: 'Maria', title: 'The day of the lost word' }, when: 'Today' };
+const story = params.get('story') === '0' || bare ? null : { cls: SCHOOL[3], log: { id: 'pv-log', date: dmy(now), hero: 'Maria', title: 'The day of the lost word' }, date: now };
 const home = { step: { kind: stepKind }, story, storyHtml: story ? Array.from({ length: params.get('story') === 'long' ? 6 : 2 }, () => `<p>${tale}</p>`).join('') : '', race: raceBoard(SCHOOL), soon: bare ? [] : [{ icon: '🎂', title: "Maria's birthday", when: 'Today', inDays: 0 }, { icon: '📝', title: 'Unit test, Star Lions', when: 'Friday', inDays: 3 }] };
 const container = document.querySelector('#preview-main > div');
 
@@ -132,7 +132,7 @@ if (phone) {
     const village = villageLessonsHtml(lessons, mineIds);
     container.innerHTML = homePageHtml({
         kind: oneClass ? 'class' : 'school', part: 'morning', greeting, ringHtml: dial, weatherHtml: weather,
-        landHtml: currentFarRealmHtml(realm) + land('wide') + land('glade'), earthHtml: villageEarthHtml(villageSrc('foot', picture), picture, villageSrc('glade', picture), 2),
+        landHtml: currentFarRealmHtml(realm) + land('wide') + land('glade'), earthHtml: villageEarthHtml(villageSrc('foot', picture), picture, villageSrc('glade', picture), 4),
         life: oneClass ? '' : village.life,
         stage: currentRealmHtml(realm) + (oneClass ? buildVillageHeroesHtml({ students: heroes, absentIds: new Set() }) : `<div class="hv-box hv-signs">${village.signs}</div>${buntingHtml(day)}`),
         words: `${oneClass ? buildRoadPlaqueHtml(oneClass) : schoolMedalsHtml(numbers)}<div class="hv-do">${step}</div>`, ...edges,

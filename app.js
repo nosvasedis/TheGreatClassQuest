@@ -3,7 +3,9 @@
 import { injectHTML } from './templates/index.js';
 import { stageLoadingPersonalization, reopenLoadingScreen, markLoadingStage, playLoadingExit, loadingRevealEta } from './templates/loading.js';
 import { morphAuthGate } from './ui/authRoleMorph.js';
-import { playAuthGateEntrance, cancelAuthGate, playAuthGateArrival, playAuthGateExit, consumeGateExit, walkOutThroughGate } from './ui/authGate.js';
+import { authSpinner } from './ui/authIcons.mjs';
+import { charmHtml } from './features/homeCharms.mjs';
+import { playAuthGateEntrance, cancelAuthGate, playAuthGateArrival, playAuthGateExit, consumeGateExit, walkOutThroughGate, watchAuthPictures } from './ui/authGate.js';
 import { DEFAULT_SCHOOL_ID, FOUNDING_SCHOOL_NAME, FOUNDING_SCHOOL_SHORT_NAME, PUBLIC_DATA_PATH, getSchoolId, normalizeSchoolId, resolveProfileSchoolId, setSchoolId } from './utils/tenant.mjs';
 import { readDeviceSchoolId, rememberDeviceSchoolId } from './utils/deviceSchool.mjs';
 injectHTML();
@@ -96,25 +98,25 @@ let deviceSchoolName = '';
 const AUTH_AVAILABILITY_COPY = {
     checking: {
         eyebrow: 'School activation',
-        iconHtml: '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i>',
+        iconHtml: charmHtml('hourglass'),
         title: 'Checking school activation…',
         text: 'One moment while we confirm this school is ready.'
     },
     locked: {
         eyebrow: 'School activation',
-        iconHtml: '<i class="fas fa-scroll" aria-hidden="true"></i>',
+        iconHtml: charmHtml('castle'),
         title: 'Awaiting school activation',
         text: 'Login and signup open after the school Secretary/admin activates this school.'
     },
     unknown: {
         eyebrow: 'School code',
-        iconHtml: '<i class="fas fa-school" aria-hidden="true"></i>',
+        iconHtml: charmHtml('compass'),
         title: 'We don’t know that school code',
         text: 'Check the code your school gave you, or choose another school below.'
     },
     error: {
         eyebrow: 'School activation',
-        iconHtml: '<i class="fas fa-cloud-sun" aria-hidden="true"></i>',
+        iconHtml: charmHtml('lantern'),
         title: "Couldn't confirm school activation",
         text: 'We could not reach the activation check. Try again in a moment.'
     }
@@ -157,7 +159,7 @@ function maybeOpenOperatorConsole() {
 }
 window.addEventListener('hashchange', maybeOpenOperatorConsole);
 
-// The school's name hangs over the gate as a banner, so everyone sees whose gate this is.
+// The school's name is sewn on a ribbon across the page, so everyone sees whose book this is.
 // Founding-school devices show Prodigies; a device that opened another school's link (or signed
 // in there before) only ever shows that school, never the founding one.
 function syncAuthSchoolUi() {
@@ -250,13 +252,15 @@ function showSignupProfileRecovery(user, displayName, originalError) {
     document.getElementById('gcq-signup-profile-recovery')?.remove();
     const panel = document.createElement('section');
     panel.id = 'gcq-signup-profile-recovery';
-    panel.className = 'mx-auto mt-5 max-w-md rounded-3xl border border-amber-200 bg-amber-50 p-5 text-center shadow-lg';
+    panel.className = 'auth-recovery';
+    panel.setAttribute('role', 'alert');
     panel.innerHTML = `
-        <h2 class="font-title text-xl text-amber-800">Finish teacher account setup</h2>
-        <p class="mt-2 text-sm text-amber-900">Your login was created, but the required teacher profile could not be saved. No school data is available until this step succeeds.</p>
-        <div class="mt-4 flex flex-wrap justify-center gap-3">
-            <button type="button" data-retry-profile class="rounded-xl bg-amber-700 px-4 py-2.5 font-bold text-white hover:bg-amber-800 focus:outline-none focus:ring-4 focus:ring-amber-200">Retry safely</button>
-            <button type="button" data-cancel-profile class="rounded-xl border border-amber-300 bg-white px-4 py-2.5 font-bold text-amber-800 hover:bg-amber-100">Sign out</button>
+        <span class="auth-recovery__icon" aria-hidden="true">${charmHtml('scroll')}</span>
+        <h2 class="font-title auth-recovery__title">Finish teacher account setup</h2>
+        <p class="auth-recovery__text">Your login was created, but the required teacher profile could not be saved. No school data is available until this step succeeds.</p>
+        <div class="auth-recovery__actions">
+            <button type="button" data-retry-profile class="auth-recovery__go">Retry safely</button>
+            <button type="button" data-cancel-profile class="auth-recovery__out">Sign out</button>
         </div>`;
     authScreen?.appendChild(panel);
 
@@ -512,7 +516,7 @@ function setAuthSubmitLoading(mode, isLoading) {
             : 'Opening the gate…';
     const idleLabel = mode === 'activation' ? 'Activate Secretary / Admin' : mode === 'signup' ? 'Create my account' : 'Sign in';
     submitBtn.innerHTML = isLoading
-        ? `<i class="fas fa-spinner fa-spin"></i><span>${loadingLabel}</span>`
+        ? `${authSpinner()}<span>${loadingLabel}</span>`
         : `<span class="auth-submit-label">${idleLabel}</span>`;
 }
 
@@ -1457,6 +1461,7 @@ function setupAuthListeners() {
 }
 
 async function initApp() {
+    watchAuthPictures();
     try {
         document.querySelectorAll('input').forEach(input => input.setAttribute('autocomplete', 'off'));
 

@@ -90,7 +90,7 @@ function renderOfficeNoteCard(note) {
     const meta = kindMeta(note.category);
     const id = escapeHtml(note.id);
     return `
-        <article class="so-slip so-slip--${meta.tone}${desk.editingId === note.id ? ' is-editing' : ''}">
+        <article class="so-pinned so-pinned--${meta.tone}${desk.editingId === note.id ? ' is-editing' : ''}">
             <header>${officeObject(meta.object)}<strong>${escapeHtml(meta.label)}</strong><time>${escapeHtml(formatDay(noteDate(note)))}</time></header>
             <p>${escapeHtml(note.noteText || '')}</p>
             <footer>
@@ -140,7 +140,7 @@ function renderNotesView() {
                 <div class="so-notes__read">
                     <section aria-label="Office notes on file">
                         <h4 class="so-h3">Office notes<b class="so-h3__calm">${office.length}</b></h4>
-                        ${office.length ? `<div class="so-slips">${office.map(renderOfficeNoteCard).join('')}</div>` : '<p class="so-hint">No office notes yet. The first one you save appears here.</p>'}
+                        ${office.length ? `<div class="so-pins">${office.map(renderOfficeNoteCard).join('')}</div>` : '<p class="so-hint">No office notes yet. The first one you save appears here.</p>'}
                     </section>
                     <section aria-label="Notes from the classroom">
                         <h4 class="so-h3">From the teachers<b class="so-h3__calm">${classroom.length}</b></h4>

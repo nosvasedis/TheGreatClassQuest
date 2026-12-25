@@ -214,7 +214,7 @@ function renderTeamQuest(classData, students) {
             ${renderPulseStat('League place', rank ? `${rank}<small> of ${peers.length}</small>` : '—', 'scroll')}
             ${renderPulseStat('Quest Events', events.length, 'gem')}
         </div>
-        ${renderSection(`${classData.questLevel || 'League'} race this month`, peers.length ? `
+        ${renderSection(`${classData.questLevel ? `${classData.questLevel} league` : 'League'} race this month`, peers.length ? `
             <ol class="so-race">
                 ${peers.map((item, index) => `
                     <li class="so-race__lane${item.id === classData.id ? ' is-self' : ''}">

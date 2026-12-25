@@ -87,7 +87,7 @@ function renderPreviewResult(result) {
     const blockers = result.blockers || [];
     const checklist = result.checklist || [];
     const notes = (items, tone) => items.map((item) => `
-        <li class="so-ready__note so-ready__note--${tone}">${glyph('alert')}<span><strong>${escapeHtml(item.label)}</strong>${escapeHtml(item.message || '')}</span></li>`).join('');
+        <li class="so-ready__note so-ready__note--${tone}">${glyph('alert')}<span><strong>${escapeHtml(item.label)}</strong>${escapeHtml(item.message || item.fix || '')}</span></li>`).join('');
     return `
         <div class="so-ready__verdict${result.safeToClose ? ' is-ready' : ''}">
             ${officeObject(result.safeToClose ? 'tick' : 'hourglass')}
@@ -97,7 +97,7 @@ function renderPreviewResult(result) {
         ${blockers.length || warnings.length ? `<ul class="so-ready__notes">${notes(blockers, 'stop')}${notes(warnings, 'look')}</ul>` : ''}
         ${checklist.length ? `
             <ul class="so-ready__list">
-                ${checklist.map((item) => `<li>${glyph('check')}<span>${escapeHtml(item.label)}</span><small>${escapeHtml(friendlyCountLabel(item.status))}</small></li>`).join('')}
+                ${checklist.map((item) => `<li${item.status === 'needs_attention' ? ' class="is-open"' : ''}>${glyph(item.status === 'needs_attention' ? 'alert' : 'check')}<span>${escapeHtml(item.label)}</span><small>${escapeHtml(friendlyCountLabel(item.status))}</small></li>`).join('')}
             </ul>` : ''}
         ${result.counts ? `
             <h4 class="so-h3">What will be put away</h4>
@@ -145,7 +145,7 @@ function renderCalendarLeaf(pickerValue, isSaved) {
     const match = isSaved ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(pickerValue || '')) : null;
     const date = match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : null;
     return `
-        <span class="so-leaf${date ? '' : ' is-blank'}" aria-hidden="true">
+        <span class="so-yearleaf${date ? '' : ' is-blank'}" aria-hidden="true">
             <b>${escapeHtml(date ? date.toLocaleDateString('en-GB', { month: 'short' }) : 'Date')}</b>
             <strong>${date ? date.getDate() : '?'}</strong>
         </span>`;
@@ -294,7 +294,9 @@ function renderUnderwayMode(dates) {
             activeYearKey,
             statusLabel: 'In progress',
             tone: 'mint',
-            lead: `Lessons are under way in ${scheduledCount} ${scheduledCount === 1 ? 'class' : 'classes'}.`
+            lead: Date.parse(dates.openingDayPickerValue) > Date.now()
+                ? `Lessons start on ${escapeHtml(dates.startsAtLabel)}.`
+                : `Lessons are under way in ${scheduledCount} ${scheduledCount === 1 ? 'class' : 'classes'}.`
         })}
         ${renderYearRoad(dates)}
         ${renderYearSetupLaunchers()}

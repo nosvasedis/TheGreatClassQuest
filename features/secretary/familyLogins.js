@@ -174,7 +174,7 @@ function renderSummary(tally) {
             <strong>${tally.active}<small> of ${tally.all}</small></strong>
             <div>
                 <p>${plural(tally.active, 'family can', 'families can')} sign in</p>
-                <div class="so-meter" role="img" aria-label="${percent}% of families can sign in"><i style="transform:scaleX(${percent / 100})"></i></div>
+                <div class="so-meter so-meter--green" role="img" aria-label="${percent}% of families can sign in"><span style="width:${percent}%"></span></div>
                 <small>${tally.none ? `${tally.none} still ${plural(tally.none, 'needs', 'need')} a login` : 'Every student has a login'}${tally.off ? ` · ${tally.off} switched off` : ''}</small>
             </div>
         </div>`;
@@ -514,7 +514,7 @@ function renderBatch() {
                     </li>`).join('')}
             </ol>`,
         footer: dialog.running
-            ? `<div class="so-batch__go" role="status"><span>Creating ${Math.min(dialog.results.length + 1, total)} of ${total}…</span><div class="so-meter"><i style="transform:scaleX(${dialog.results.length / total})"></i></div></div>`
+            ? `<div class="so-batch__go" role="status"><span>Creating ${Math.min(dialog.results.length + 1, total)} of ${total}…</span><div class="so-meter so-meter--green"><span style="width:${(dialog.results.length / total) * 100}%"></span></div></div>`
             : `
                 <button type="button" class="so-btn so-btn--quiet" data-family-close>Cancel</button>
                 <button type="button" class="so-btn so-btn--blue" data-family-run-batch>Create ${total} ${logins}</button>`

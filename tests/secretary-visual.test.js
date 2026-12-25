@@ -7,17 +7,16 @@ import { fileURLToPath } from 'node:url';
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (relativePath) => fs.readFileSync(path.join(rootDir, relativePath), 'utf8');
 
-test('Secretary school tabs have explicit, accessible selected colors', () => {
-    const shared = read('features/roles/shared.js');
+test('Office tabs say which one is open, in colour and to a screen reader', () => {
+    const parts = read('features/secretary/parts.js');
     const school = read('features/secretary/school.js');
-    const css = read('styles/roles.css');
+    const css = read('styles/secretary_office.css');
 
-    assert.match(shared, /role-subtab-btn--\$\{escapeHtml\(tone\)\}/);
-    assert.match(shared, /aria-selected=/);
-    assert.match(school, /tone: 'sky'/);
-    assert.match(school, /tone: 'emerald'/);
-    assert.match(css, /\.role-subtab-btn--sky\.options-subtab-active\s*\{[\s\S]*?background:/);
-    assert.match(css, /\.role-subtab-btn--emerald\.options-subtab-active\s*\{[\s\S]*?background:/);
+    assert.match(parts, /role="tablist"/);
+    assert.match(parts, /aria-selected=/);
+    assert.match(school, /tabRow\(/);
+    assert.match(css, /\.so-tab\.is-active\s*\{[\s\S]*?background:/);
+    assert.match(css, /\.so-tab\.is-active\s*\{[\s\S]*?color:\s*#fff/);
 });
 
 test('Secretary heading uses the teacher title face treatment', () => {
@@ -26,7 +25,7 @@ test('Secretary heading uses the teacher title face treatment', () => {
     const ceremony = read('styles/ceremony2.css');
 
     assert.match(roles, /data-text="Loading\.\.\."/);
-    assert.match(roles, /font-title text-2xl text-white sm:text-4xl/);
+    assert.match(roles, /font-title text-2xl text-white[^"]*" data-secretary-title/);
     assert.doesNotMatch(roles, /truncate" \$\{titleAttr\}/);
     assert.match(consoleJs, /titleEl\.dataset\.text\s*=\s*'Secretary Office'/);
     assert.match(ceremony, /header h1\.font-title::before\s*\{/);
@@ -36,30 +35,42 @@ test('Secretary heading uses the teacher title face treatment', () => {
 test('Secretary Home is the office front desk', () => {
     const home = read('features/secretary/home.js');
     const roles = read('templates/roles.js');
-    const office = read('styles/secretary_office.css');
+    const office = read('styles/secretary_office_pages.css');
 
-    assert.match(home, /office-home-desk/);
-    assert.match(home, /On your desk today/);
-    assert.match(home, /office-home-stat/);
-    assert.match(home, /office-home-drawer/);
+    assert.match(home, /Needs you today/);
+    assert.match(home, /Everyday jobs/);
+    assert.match(home, /Letters from families/);
+    assert.match(home, /numberPlate\(/);
     assert.match(home, /data-secretary-registry-seat/);
     assert.match(home, /Good Morning/);
-    assert.match(office, /\.office-home-desk\s*\{/);
-    assert.match(roles, /class="role-tab max-w-7xl mx-auto" data-secretary-section="home"/);
+    assert.match(office, /\.so-desk\s*\{/);
+    assert.match(office, /\.so-task\s*\{/);
+    assert.match(roles, /class="role-tab[^"]*" data-secretary-section="home"/);
     assert.doesNotMatch(home, /horizons-grid|weather-card|tools-grid-v2/);
     assert.doesNotMatch(home, /renderTabHero/);
 });
 
+test('One search finds any student, class or page from everywhere in the Office', () => {
+    const roles = read('templates/roles.js');
+    const finder = read('features/secretary/finder.js');
+    assert.match(roles, /id="secretary-find"/);
+    assert.match(roles, /role="combobox"/);
+    assert.match(roles, /id="secretary-find-results" role="listbox"/);
+    // It only opens what exists already, through the Office's own hooks.
+    assert.match(finder, /data-secretary-card=/);
+    assert.match(finder, /data-secretary-view-drawer=/);
+    assert.match(finder, /data-secretary-registry-link/);
+    assert.doesNotMatch(finder, /db\/actions|setDoc|updateDoc/);
+});
+
 test('Secretary Home plan badge has a colored Elite treatment and a visible icon', () => {
     const home = read('features/secretary/home.js');
-    const css = read('styles/roles.css');
+    const css = read('styles/secretary_office_pages.css');
 
-    assert.match(home, /secretary-plan-pill/);
-    assert.match(home, /secretary-plan-pill__icon/);
-    assert.match(home, /fa-gem/);
-    assert.doesNotMatch(home, /date-pill bg-linear-to-r from-sky-500/);
-    assert.match(css, /\.secretary-plan-pill--elite\s*\{[\s\S]*?background:/);
-    assert.match(css, /\.secretary-plan-pill__icon\s*\{/);
+    assert.match(home, /so-plan so-plan--\$\{key\}/);
+    assert.match(home, /officeObject\(key === 'expired'/);
+    assert.match(css, /\.so-plan--elite\s*\{[\s\S]*?background:/);
+    assert.match(css, /\.so-plan \.so-obj\s*\{/);
 });
 
 test('Secretary Admin uses friendly labels and filled active navigation', () => {
@@ -72,12 +83,13 @@ test('Secretary Admin uses friendly labels and filled active navigation', () => 
     assert.match(admin, /One class can be different/);
     assert.doesNotMatch(admin, /Admin control center|Secretary permissions|Manage plan in Stripe/);
     assert.doesNotMatch(year, /Index readiness|Manifest included|Preview Year Close|Finalize September Sync/);
-    assert.match(office, /\.office-tab\.is-active\s*\{[\s\S]*?background:/);
+    assert.match(office, /\.so-book\.is-open\s*\{[\s\S]*?box-shadow:/);
+    assert.match(read('features/secretaryConsole.js'), /aria-current/);
 });
 
 test('Every Secretary Office modal shares one open/close motion', () => {
     const base = read('ui/modals/base.js');
-    const office = read('styles/secretary_office.css');
+    const office = read('styles/office_wizards.css');
     for (const file of ['features/studentWizard.js', 'features/classWizard.js', 'features/placementWizard.js', 'features/schoolYearConsole.js', 'features/secretary/formerStudents.js']) {
         const src = read(file);
         assert.match(src, /openOfficeModal\(/, `${file} opens with the office motion`);

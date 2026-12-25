@@ -11,6 +11,7 @@ import {
     getLatestScoresByStudent,
     getStudentScoreMap,
     isStudentWaiting,
+    liveSchoolClasses,
     renderOfficeAvatar
 } from './helpers.js';
 import { getAssessmentValueLabel } from '../assessmentConfig.js';
@@ -38,6 +39,7 @@ function renderClassesList() {
     for (const student of state.get('allStudents') || []) {
         if (student.enrollmentStatus !== 'inactive') sizes.set(student.classId, (sizes.get(student.classId) || 0) + 1);
     }
+    if (!liveSchoolClasses().length) return emptyNote({ object: 'desk', title: 'No classes yet', line: 'Open the first class under Students & Classes, and it will be here.' });
     if (!classes.length) return emptyNote({ object: 'desk', title: 'No class matches', line: 'Try a class name, a league or a teacher.' });
     return `<div class="so-classes">${classes.map((item) => {
         const count = sizes.get(item.id) || 0;

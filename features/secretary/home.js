@@ -35,8 +35,17 @@ function planPill(tier) {
 }
 
 // What waits for the Office right now, most urgent first. Each one opens where it gets done.
-function deskTasks({ waitingCount, waitingLetters, hasFullConsole, yearState }) {
+function deskTasks({ classCount, waitingCount, waitingLetters, hasFullConsole, yearState }) {
     const tasks = [];
+    if (!classCount) {
+        tasks.push({
+            object: 'desk',
+            title: 'Open the first class',
+            detail: 'Then enrol the students into it.',
+            action: 'Start here',
+            attrs: 'data-secretary-registry-link="classes"'
+        });
+    }
     if (waitingCount > 0) {
         tasks.push({
             object: 'chair',
@@ -110,7 +119,10 @@ function renderLetters(hasFullConsole) {
 
 function renderLatestGrade(hasFullConsole) {
     const latest = getLatestScoreSummary();
-    if (!latest) return '<p class="so-quiet-line">New grades will be here when teachers add them.</p>';
+    // Grades are only fetched once the Grades page has been open, so "none here" is not "none at all".
+    if (!latest) return hasFullConsole
+        ? `<button type="button" class="so-news" data-secretary-tab-link="grades">${officeObject('scroll')}<span class="so-news__copy"><strong>Open Grades</strong><small>See the newest results of every class.</small></span></button>`
+        : '<p class="so-quiet-line">New grades will be here when teachers add them.</p>';
     const tag = hasFullConsole ? 'button' : 'div';
     return `
         <${tag} class="so-news"${hasFullConsole ? ' type="button" data-secretary-tab-link="grades"' : ''}>
@@ -131,7 +143,7 @@ export function renderSecretaryHome() {
     const waitingLetters = (state.get('currentCommunicationThreads') || []).filter(isThreadWaiting).length;
     const yearState = normalizeSchoolYearState(state.get('schoolYearState') || {});
     const formerCount = getFormerStudents()?.items?.length;
-    const tasks = deskTasks({ waitingCount, waitingLetters, hasFullConsole, yearState });
+    const tasks = deskTasks({ classCount: classes.length, waitingCount, waitingLetters, hasFullConsole, yearState });
     const time = partOfDay();
     const name = state.get('currentUserProfile')?.displayName || 'Secretary';
 
@@ -147,7 +159,7 @@ export function renderSecretaryHome() {
         </section>
 
         <section class="so-plates" aria-label="School at a glance">
-            ${numberPlate({ object: 'family', label: 'Students', value: students.length.toLocaleString(), note: waitingCount ? `${students.length - waitingCount} seated, ${waitingCount} waiting` : 'All seated in a class', attrs: 'data-secretary-tab-link="school" data-secretary-school-subtab="students"' })}
+            ${numberPlate({ object: 'family', label: 'Students', value: students.length.toLocaleString(), note: waitingCount ? `${students.length - waitingCount} seated, ${waitingCount} waiting` : students.length ? 'All seated in a class' : 'Nobody enrolled yet', attrs: 'data-secretary-tab-link="school" data-secretary-school-subtab="students"' })}
             ${numberPlate({ object: 'desk', label: 'Classes', value: classes.length.toLocaleString(), note: 'This school year', attrs: 'data-secretary-tab-link="school" data-secretary-school-subtab="classes"' })}
             ${numberPlate({ object: 'star', label: 'School stars', value: totalStars.toLocaleString(), note: 'Earned so far' })}
             ${numberPlate({ object: 'coin', label: 'Gold', value: totalGold.toLocaleString(), note: 'In the purses this year' })}

@@ -127,8 +127,8 @@ function renderScrollBoard({ classId, search, page }) {
         </div>
         <div class="so-sheet" data-secretary-live="grades-results">
         ${pageScores.length ? grouped.map((group) => `
-            <section class="so-day">
-                <h3 class="so-day__date">${escapeHtml(formatFlexibleDate(group.date))}<small>${group.items.length}</small></h3>
+            <section class="so-dated">
+                <h3 class="so-dated__date">${escapeHtml(formatFlexibleDate(group.date))}<small>${group.items.length}</small></h3>
                 <div class="so-slips">
                     ${group.items.map((item) => {
                         const student = studentMap.get(item.studentId);

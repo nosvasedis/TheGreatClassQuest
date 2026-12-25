@@ -8,9 +8,9 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
 test('the School Year console exposes an Opening day control', () => {
     const console = read('features/schoolYearConsole.js');
-    assert.match(console, /id="school-year-opening-day-input"/);
-    assert.match(console, /id="school-year-save-opening-day-btn"/);
-    assert.match(console, /function renderOpeningDayCard/);
+    assert.match(console, /inputId: 'school-year-opening-day-input'/);
+    assert.match(console, /buttonId: 'school-year-save-opening-day-btn'/);
+    assert.match(console, /renderOpeningDayCard\(dates\)/);
     // The save path writes the year's startsAt and refreshes the active year in state.
     assert.match(console, /school_years\/\$\{activeYearKey\}/);
     assert.match(console, /startsAt/);

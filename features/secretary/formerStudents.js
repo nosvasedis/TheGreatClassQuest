@@ -16,9 +16,9 @@ const UNDO_ID = 'secretary-undo-bar';
 const UNDO_MS = 9000;
 
 export const LEAVE_REASONS = Object.freeze([
-    { key: 'moved', label: 'Moved away', stamp: 'Moved away', hint: 'Changed school or left the area.', icon: 'fa-truck-moving', tone: 'sky' },
-    { key: 'graduated', label: 'Graduated', stamp: 'Graduated', hint: 'Finished their studies with us.', icon: 'fa-graduation-cap', tone: 'amber' },
-    { key: 'other', label: 'Other reason', stamp: 'Left', hint: 'Paused, stopped lessons, or anything else.', icon: 'fa-door-open', tone: 'slate' }
+    { key: 'moved', label: 'Moved away', stamp: 'Moved away', hint: 'Changed school or left the area.', object: 'suitcase', tone: 'sky' },
+    { key: 'graduated', label: 'Graduated', stamp: 'Graduated', hint: 'Finished their studies with us.', object: 'cap', tone: 'amber' },
+    { key: 'other', label: 'Other reason', stamp: 'Left', hint: 'Paused, stopped lessons, or anything else.', object: 'door', tone: 'slate' }
 ]);
 
 export function reasonMeta(key) {

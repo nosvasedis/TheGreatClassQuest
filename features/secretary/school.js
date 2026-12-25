@@ -55,18 +55,19 @@ function renderClassesList() {
     }).join('')}</div>`;
 }
 
-function renderHero(student, { classData, scoreMap, latestScores, threads }) {
+function renderHero(student, { classMap, scoreMap, showClass, latestScores, threads }) {
     const score = scoreMap.get(student.id) || {};
     const latest = latestScores.get(student.id);
     const thread = threads.get(student.id);
     const house = getGuildHouseDisplay(student.guildId);
     const id = escapeHtml(student.id);
+    const classData = classMap.get(student.classId);
     const grade = latest ? (getAssessmentValueLabel(latest, classData) || latest.scoreQualitative || 'Recorded') : 'No grade yet';
     return `
         <article class="so-hero">
             <button type="button" class="so-hero__open" data-secretary-card="${id}">
                 ${renderOfficeAvatar(student, { size: 'lg' })}
-                <span class="so-hero__copy"><strong>${escapeHtml(student.name)}</strong><small>${escapeHtml([student.heroClass, house.assigned ? house.label : ''].filter(Boolean).join(' · ') || 'Hero path not chosen yet')}</small></span>
+                <span class="so-hero__copy"><strong>${escapeHtml(student.name)}</strong><small>${escapeHtml(showClass ? `${classData?.name || 'Waiting for a class'}${classData?.createdBy?.name ? ` · ${classData.createdBy.name}` : ''}` : [student.heroClass, house.assigned ? house.label : ''].filter(Boolean).join(' · ') || 'Hero path not chosen yet')}</small></span>
             </button>
             <p class="so-hero__facts"><span>${officeObject('star')}${Number(score.monthlyStars || 0)}<small>this month</small></span><span>${GOLD_COIN_HTML}${Math.round(getLiveYearGoldFromAppState(score, state) || 0)}</span><span>${officeObject('scroll')}${escapeHtml(grade)}</span></p>
             <div class="so-hero__jobs">
@@ -91,14 +92,18 @@ function renderStudentsList() {
     const keys = [...groups.keys()].sort((a, b) => (b === '__waiting') - (a === '__waiting') || byName(classMap.get(a), classMap.get(b)));
     const searching = Boolean(String(view.studentFilter || '').trim());
     const picked = groups.has(view.schoolDrawer);
-    const open = picked ? view.schoolDrawer : (searching ? keys[0] : keys.find((key) => key !== '__waiting') || keys[0]);
+    const open = picked ? view.schoolDrawer : keys.find((key) => key !== '__waiting') || keys[0];
     const classData = classMap.get(open) || null;
     const context = {
-        classData,
+        classMap,
         scoreMap: getStudentScoreMap(),
         latestScores: getLatestScoresByStudent(),
         threads: new Map((state.get('currentCommunicationThreads') || []).map((item) => [item.studentId, item]))
     };
+    if (searching) {
+        const shown = students.slice(0, 30);
+        return `<div class="so-sheet"><div class="so-heroes">${shown.map((student) => renderHero(student, { ...context, showClass: true })).join('')}</div>${students.length > shown.length ? `<p class="so-hint">Showing the first ${shown.length}. Type a little more to find the right one.</p>` : ''}</div>`;
+    }
     const file = `
         <header class="so-file__head">
             ${classEmblem(classData)}
@@ -109,7 +114,7 @@ function renderStudentsList() {
     return cabinet({
         name: 'school',
         open,
-        picked: picked || searching,
+        picked,
         file,
         drawers: keys.map((key) => {
             const item = classMap.get(key);

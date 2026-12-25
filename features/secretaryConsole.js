@@ -203,6 +203,15 @@ function restorePlace(section, { keys, lists, drafts }) {
     } else if (file && keys[0] && file !== keys[0]) section.querySelector('[data-secretary-file]')?.classList.add('is-turning');
 }
 
+function showPane(group, key) {
+    document.querySelectorAll(`[data-pane^="${group}:"]`).forEach((panel) => { panel.hidden = panel.dataset.pane !== `${group}:${key}`; });
+    document.querySelectorAll(`.so-tab[data-secretary-pane^="${group}:"]`).forEach((tab) => {
+        const on = tab.dataset.secretaryPane === `${group}:${key}`;
+        tab.classList.toggle('is-active', on);
+        tab.setAttribute('aria-selected', String(on));
+    });
+}
+
 /** The shelf shows one open book: a page, or the Admin area that is open. */
 function markShelf(tabKey) {
     const open = tabKey === 'admin' ? document.querySelector('[data-secretary-section="admin"] [data-secretary-area]')?.dataset.secretaryArea : tabKey;
@@ -439,6 +448,17 @@ export function wireSecretaryConsoleListeners({ onLogout, onSelectThread }) {
             state.setSecretaryView({ messageView: 'inbox' });
             activateSecretaryTab(navBtn.dataset.secretaryTab || 'home');
             return;
+        }
+
+        // Views of one page that are all drawn: only what shows changes, so half-typed fields stay.
+        const paneBtn = event.target.closest('[data-secretary-pane]');
+        if (paneBtn) {
+            const [group, key] = paneBtn.dataset.secretaryPane.split(':');
+            state.setSecretaryView({ [`${group}Pane`]: key });
+            if (!paneBtn.dataset.secretaryTabLink) {
+                showPane(group, key);
+                return;
+            }
         }
 
         const drawerBtn = event.target.closest('[data-secretary-drawer]');

@@ -119,3 +119,20 @@ export function windowShell({ id, closeAttr, object = 'folder' }) {
             <footer class="so-win__foot" id="${id}-footer"></footer>
         </div>`;
 }
+
+/** Two or three views of one page that are all drawn at once, so nothing half-typed is lost on the way. */
+export function paneTabs(group, tabs, active, label) {
+    return `
+        <div class="so-tabs so-tabs--panes" role="tablist" aria-label="${escapeHtml(label)}">
+            ${tabs.map((tab) => `
+                <button type="button" class="so-tab${tab.key === active ? ' is-active' : ''}" data-secretary-pane="${group}:${tab.key}" role="tab" aria-selected="${tab.key === active}">
+                    ${officeObject(tab.object)}<span>${escapeHtml(tab.label)}</span>
+                </button>`).join('')}
+        </div>`;
+}
+
+export function pane(group, key, active, html) {
+    return `<div class="so-pane" data-pane="${group}:${key}" role="tabpanel"${key === active ? '' : ' hidden'}>${html}</div>`;
+}
+
+export const cardTitle = (object, title, line = '') => `<header class="so-card__head">${officeObject(object)}<div><h3>${title}</h3>${line ? `<p>${line}</p>` : ''}</div></header>`;

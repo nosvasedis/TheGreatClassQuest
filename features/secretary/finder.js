@@ -15,8 +15,9 @@ const PAGES = [
     { name: 'Former students', words: 'left return bring back graduated', object: 'suitcase', attrs: 'data-secretary-registry-link="former"' },
     { name: 'Family Logins', words: 'parents password username qr poster slips keys', object: 'key', area: 'families', feature: 'parentAccess' },
     { name: 'School Year', words: 'open close finish last day september', object: 'calendar', area: 'year' },
-    { name: 'Holidays and breaks', words: 'calendar days off lessons', object: 'weather', area: 'settings' },
-    { name: 'School Details', words: 'name weather password plan billing subscription account', object: 'home', area: 'settings' },
+    { name: 'Holidays and breaks', words: 'calendar days off lessons', object: 'weather', area: 'settings', pane: 'details:holidays' },
+    { name: 'School Details', words: 'name weather city', object: 'home', area: 'settings', pane: 'details:school' },
+    { name: 'Account and plan', words: 'password username billing subscription credentials', object: 'lock', area: 'settings', pane: 'details:account' },
     { name: 'Grading', words: 'marks tests dictations rules', object: 'pencil', area: 'grading', elite: true },
     { name: 'Grades', words: 'tests scores homework quest assignment', object: 'scroll', tab: 'grades', elite: true },
     { name: 'Messages', words: 'letters families parents inbox', object: 'letter', tab: 'messages', elite: true }
@@ -87,7 +88,7 @@ function paint() {
     }))
         + (found.more > 0 ? `<p class="so-find__more">and ${found.more} more. Type a little more of the name.</p>` : '')
         + group('Classes', found.classes.map((item) => row(`data-secretary-view-drawer="${escapeHtml(item.id)}"`, classEmblem(item), item.name, `${item.questLevel || ''} · ${item.createdBy?.name || 'Teacher'}`)))
-        + group('Pages', found.pages.map((page) => row(page.attrs || (page.area ? `data-secretary-tab-link="admin" data-secretary-admin-subtab="${page.area}"` : `data-secretary-tab-link="${page.tab}"`), officeObject(page.object), page.name, 'Open this page')));
+        + group('Pages', found.pages.map((page) => row(page.attrs || (page.area ? `data-secretary-tab-link="admin" data-secretary-admin-subtab="${page.area}"${page.pane ? ` data-secretary-pane="${page.pane}"` : ''}` : `data-secretary-tab-link="${page.tab}"`), officeObject(page.object), page.name, 'Open this page')));
     panel.innerHTML = html || `<div class="so-find__none">${officeObject('question')}<span><strong>Nothing by that name</strong><small>Try a first name, a class or a teacher.</small></span></div>`;
     panel.querySelectorAll('.so-find__row').forEach((item, index) => { item.id = `secretary-find-${index}`; });
     panel.classList.remove('hidden');

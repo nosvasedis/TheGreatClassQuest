@@ -82,7 +82,8 @@ export function buntingHtml(day, { slots = 20 } = {}) {
 /** The sails turn on the realm's windmill (their place in the picture: styles/home_village.css). */
 const SAILS = `<span class="hv-sails"></span>`;
 
-const picHtml = (src) => (src ? `<img class="hv-pic" src="${esc(src)}" alt="" decoding="async" loading="lazy" draggable="false">` : '');
+// Unpacked before they are drawn (`sync`): a browser that redraws the land for any reason never shows it empty first.
+const picHtml = (src) => (src ? `<img class="hv-pic" src="${esc(src)}" alt="" decoding="sync" loading="lazy" draggable="false">` : '');
 
 /** What lies under Home's cards: the meadow, laid on `times` more times for a long page, and the nearest treetops where the page ends. */
 export function villageEarthHtml(footSrc, name, meadowSrc = '', times = 0) {
@@ -92,5 +93,5 @@ export function villageEarthHtml(footSrc, name, meadowSrc = '', times = 0) {
 
 /** The painted land, behind everything that can be pressed. `src` may be '' until the sky is known. */
 export function villageLandHtml(src, name, view = 'wide') {
-    return `<div class="hv-box hv-land" data-hv-land="${view}" data-hv-picture="${esc(name)}">${src ? `<img class="hv-pic" src="${esc(src)}" alt="" decoding="async" fetchpriority="high" draggable="false">` : ''}${view === 'realm' ? SAILS : ''}</div>`;
+    return `<div class="hv-box hv-land" data-hv-land="${view}" data-hv-picture="${esc(name)}">${src ? `<img class="hv-pic" src="${esc(src)}" alt="" decoding="sync" fetchpriority="high" draggable="false">` : ''}${view === 'realm' ? SAILS : ''}</div>`;
 }

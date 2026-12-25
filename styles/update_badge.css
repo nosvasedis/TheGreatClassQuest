@@ -167,7 +167,7 @@ html:is([data-wx-night="1"], [data-wx-light="twilight"]) .gcq-ur-glass {
 .gcq-update-ready-button:active { scale: 0.94; }
 
 /* A star falls (0.4 s), lands as the gift (0.9 s), the pill unrolls, the lid says hello */
-.is-arriving { animation: gcqUpdateArrive 2.2s ease-out both; }
+:where(.gcq-update-ready-button).is-arriving { animation: gcqUpdateArrive 2.2s ease-out both; }
 .is-arriving .gcq-ur-comet { animation: gcqUpdateFall 0.5s cubic-bezier(0.5, 0, 0.9, 0.7) 0.4s both; }
 .is-arriving .gcq-ur-gem { animation: gcqUpdateLand 0.62s ease-out 0.88s both; transform-origin: 50% 100%; }
 .is-arriving .gcq-ur-glass { animation: gcqUpdateUnroll 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.98s both; }
@@ -182,13 +182,13 @@ html:is([data-wx-night="1"], [data-wx-light="twilight"]) .gcq-ur-glass {
 .is-peeking .gcq-ug-star { animation: gcqUpdateStarPeek 1.3s ease-in-out; }
 
 /* Stars still being saved: the seal turns, the gift stays shut */
-.is-saving { cursor: wait; }
+:where(.gcq-update-ready-button).is-saving { cursor: wait; }
 .is-saving .gcq-ug-lid, .is-saving:hover .gcq-ug-lid { transform: none; }
 .is-saving .gcq-ug-star, .is-saving:hover .gcq-ug-star { transform: scale(0.8); }
 .is-saving .gcq-ug-seal { animation: gcqUpdateSpin 1.5s linear infinite; }
 
 /* Pressed: open! */
-.is-pressed { cursor: wait; color: #5c3206; animation: gcqUpdatePress 0.7s ease-out; }
+:where(.gcq-update-ready-button).is-pressed { cursor: wait; color: #5c3206; animation: gcqUpdatePress 0.7s ease-out; }
 .is-pressed .gcq-ur-glow { opacity: 1; }
 .is-pressed .gcq-ur-gem { animation: gcqUpdateJump 0.7s ease-out; transform-origin: 50% 100%; }
 .gcq-update-ready-button.is-pressed .gcq-ug-lid { animation: gcqUpdateLidFly 0.8s cubic-bezier(0.2, 0.7, 0.4, 1) 0.12s both; }

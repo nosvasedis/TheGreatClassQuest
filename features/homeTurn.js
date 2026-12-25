@@ -6,9 +6,15 @@
 // Used by features/home.js and mobile/home.js. Only transform, translate, scale and opacity move,
 // off the main thread; only what is on screen moves at all; reduced motion gets a short cross-fade.
 
+import { skyIsCovered } from './skyWeatherStage.js';
+
 const LEAVE_MS = 230;
 const ARRIVE_MS = 620;
 const PICTURES_WAIT_MS = 320;
+/** On the scene while its camera glides (styles/home_village.css). A page update must leave it there, or the land jumps to its end. */
+export const TURN_SCRIPT_CLASSES = ['is-home-turning'];
+const [TURNING] = TURN_SCRIPT_CLASSES;
+const TURNED_MS = 1800;
 const EASE_OUT = 'cubic-bezier(.2, .8, .25, 1)';
 const EASE_SPRING = 'cubic-bezier(.25, 1.35, .45, 1)';
 
@@ -56,6 +62,26 @@ const unpacked = (root) => Promise.race([
 export const canTurnHome = (page) => !!page?.querySelector('.greeting-panel [data-hv-land] .hv-pic') && page.offsetHeight > 0 && !document.hidden;
 
 /**
+ * While the loading screen becomes Home (ui/homeArrival.js): 'dark' = nothing but the empty valley shows, so new
+ * data goes in unseen and in place; 'light' = Lumi's light is opening the pieces, so a redraw waits for
+ * `gcq:home-open`; '' = Home is simply open.
+ */
+export function homeOpening() {
+    const html = document.documentElement.classList;
+    if (html.contains('is-lumi-on-her-way') || skyIsCovered()) return 'dark';
+    return html.contains('is-lumi-crossing') ? 'light' : '';
+}
+
+const cameraRests = new WeakMap();
+/** From now on the land moves to its new place instead of jumping there. */
+export function glideCamera(panel) {
+    if (!panel) return;
+    panel.classList.add(TURNING);
+    clearTimeout(cameraRests.get(panel));
+    cameraRests.set(panel, setTimeout(() => panel.classList.remove(TURNING), TURNED_MS));
+}
+
+/**
  * Changes `page` (.hv-page on screen) into `next` (the new .hv-page, not in the document).
  * `apply` patches the document from one to the other; it is called once the old view has left.
  * Resolves right after it, so buttons are wired while the new view is still arriving.
@@ -71,7 +97,7 @@ export async function turnHome({ page, next, apply }) {
     const nextNotes = new Set([...next.querySelectorAll(NOTES)].map((n) => n.textContent.trim()));
 
     // 1. The camera sets off, and what belongs to the old view steps aside.
-    panel.classList.add('is-turning');
+    glideCamera(panel);
     panel.toggleAttribute('data-hv-near', nextPanel.hasAttribute('data-hv-near'));
     scrollerOf(page)?.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
 
@@ -101,6 +127,7 @@ export async function turnHome({ page, next, apply }) {
     page.querySelectorAll('[data-home-sig]').forEach((el) => el.removeAttribute('data-home-sig'));
     const kept = new Set([...page.querySelectorAll('*')]);
     glide(notes, apply);
+    glideCamera(panel); // On a slow computer the change itself takes a while: the camera still gets its whole way.
     goodbyes.forEach((a) => a.cancel());
 
     // 3. The new view arrives.
@@ -116,5 +143,4 @@ export async function turnHome({ page, next, apply }) {
     const step = Math.min(45, 420 / Math.max(1, people.length));
     people.forEach((el, i) => move(el, { show: true, from: [0, el.matches('.hv-sign') ? -16 : 26, 0.7], ms: ARRIVE_MS, delay: wait + i * step, easing: EASE_SPRING }));
     arriving.filter((el) => !isPerson(el)).forEach((el, i) => move(el, { show: true, from: [0, 26, 0.98], ms: ARRIVE_MS, delay: wait + i * 70, easing: EASE_OUT }));
-    setTimeout(() => panel.classList.remove('is-turning'), 1800);
 }

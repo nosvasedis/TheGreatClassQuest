@@ -149,7 +149,9 @@ function paintMoonPhase(now = Date.now()) {
 export function skyIsCovered() {
     const screen = document.getElementById('loading-screen');
     return !!screen && !screen.classList.contains('hidden') && !screen.classList.contains('loading-revealing')
-        && !screen.classList.contains('opacity-0');
+        && !screen.classList.contains('opacity-0')
+        // Melting into Home (templates/loading.js): Home's own valley already shows through.
+        && !(screen.classList.contains('loading-into-home') && screen.classList.contains('loading-screen-exit'));
 }
 
 let instantRelease = 0;

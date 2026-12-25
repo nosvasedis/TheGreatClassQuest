@@ -67,7 +67,7 @@ export function greetingRibbonHtml() {
 }
 
 /** Classes the greeting adds for a while: a Home morph never strips them. */
-export const GREETING_SCRIPT_CLASSES = ['is-greeting-await', 'is-greeting-intro', 'is-from-story', 'is-sky-shift', 'is-shifting', 'is-pill-arrive'];
+export const GREETING_SCRIPT_CLASSES = ['is-greeting-await', 'is-greeting-intro', 'is-from-story', 'is-lumi-lit', 'is-sky-shift', 'is-shifting', 'is-pill-arrive'];
 
 /** For a Home morph: a greeting title or line already showing the same words is left alone. */
 export function keepGreetingPart(from, to) {
@@ -94,13 +94,13 @@ export function playGreetingIntro(panel) {
         if (!panel.isConnected) return;
         // Lumi is still flying to the header: Home opens when she has settled (ui/homeArrival.js).
         if (document.documentElement.classList.contains('is-lumi-on-her-way')) {
-            panel.classList.add('is-from-story');
+            panel.classList.add('is-from-story', 'is-lumi-lit');
             window.addEventListener('gcq:lumi-home', start, { once: true });
             return;
         }
         panel.classList.remove('is-greeting-await');
         panel.classList.add('is-greeting-intro');
-        setTimeout(() => panel.classList.remove('is-greeting-intro', 'is-from-story'), INTRO_MS);
+        setTimeout(() => panel.classList.remove('is-greeting-intro', 'is-from-story', 'is-lumi-lit'), INTRO_MS);
     };
     if (!loadingScreenShowing()) {
         requestAnimationFrame(start);

@@ -16,12 +16,12 @@
     position: relative;
     margin-bottom: 2.8rem;
     padding-bottom: 0.3rem;
-    border-radius: 1.2rem;
-    background: linear-gradient(180deg, var(--fest-deep) 0%, color-mix(in srgb, var(--fest-deep) 78%, #000) 100%);
-    box-shadow: 0 0 0 2.5px var(--mm-wood-900), 0 6px 0 2px rgba(30, 13, 4, 0.6);
+    border-radius: 1.5rem;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--fest-deep) 82%, var(--fest-accent)) 0%, var(--fest-deep) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 0 1px rgba(255, 226, 184, 0.24), 0 3px 6px rgba(18, 5, 26, 0.4), 0 26px 40px -18px rgba(18, 5, 26, 0.85);
 }
 
-.mm-fest .mm-shelf-grid { grid-template-columns: repeat(auto-fit, minmax(15.5rem, 18.5rem)); justify-content: center; padding: 0 1.1rem; }
+.mm-fest .mm-shelf-grid { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); justify-content: center; padding: 0 1.1rem; }
 
 /* ── Marquee ─────────────────────────────────────────────────────────── */
 
@@ -30,11 +30,11 @@
     overflow: hidden;
     margin-bottom: 0.4rem;
     padding: 2.9rem 1.4rem 1rem;
-    border-radius: 1.2rem 1.2rem 0 0;
+    border-radius: 1.5rem 1.5rem 0 0;
     background:
         radial-gradient(circle at 12% 120%, color-mix(in srgb, var(--fest-accent-2) 30%, transparent), transparent 45%),
         radial-gradient(circle at 88% -10%, var(--fest-glow), transparent 50%),
-        linear-gradient(160deg, var(--fest-deep) 0%, color-mix(in srgb, var(--fest-deep) 70%, #000) 100%);
+        linear-gradient(170deg, color-mix(in srgb, var(--fest-deep) 74%, var(--fest-accent-2)) 0%, var(--fest-deep) 78%);
     isolation: isolate;
 }
 
@@ -67,7 +67,8 @@
     height: 1.35rem;
     margin-left: -0.575rem;
     background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent 55%),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.38), transparent 45%, rgba(20, 5, 30, 0.35)),
+        linear-gradient(180deg, rgba(20, 5, 30, 0.35), transparent 26%),
         var(--c);
     clip-path: polygon(0 0, 100% 0, 50% 100%);
     transform-origin: 50% 0;
@@ -133,11 +134,11 @@
     animation-delay: var(--d);
 }
 
-.mm-fest__bit--emoji {
-    font-size: calc(1.15rem * var(--s));
-    line-height: 1;
-    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+.mm-fest__bit--art {
+    width: calc(1.6rem * var(--s));
+    height: calc(1.6rem * var(--s));
 }
+.mk-fest { display: block; width: 100%; height: 100%; overflow: visible; }
 
 .mm-fest__bit--confetti {
     width: calc(0.45rem * var(--s));
@@ -220,7 +221,7 @@
     100% { opacity: 0; transform: translate3d(calc(100cqw + 3rem), 0.2rem, 0); }
 }
 
-.mm-fest--flutter .mm-fest__bit--emoji { font-size: calc(1rem * var(--s)); }
+.mm-fest--flutter .mm-fest__bit--art { width: calc(1.7rem * var(--s)); }
 .mm-fest--flutter .mm-fest__bit--spark { animation-name: mm-fest-twinkle; top: calc(var(--x) * 0.9); left: var(--x); }
 
 @keyframes mm-fest-twinkle {
@@ -273,9 +274,10 @@
     width: 5rem;
     height: 5rem;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.95), var(--fest-accent) 62%, color-mix(in srgb, var(--fest-accent) 60%, #000) 100%);
-    border: 3px solid rgba(255, 255, 255, 0.7);
-    box-shadow: 0 0 26px var(--fest-glow), 0 6px 14px rgba(0, 0, 0, 0.45);
+    background:
+        radial-gradient(circle at 50% 34%, #fffdf6 0, color-mix(in srgb, var(--fest-accent) 32%, #fff6e2) 58%, transparent 61%),
+        linear-gradient(180deg, #fff0c2, #e6b45e 38%, #a86c2c 74%, #e9b963);
+    box-shadow: 0 0 34px var(--fest-glow), 0 8px 16px -4px rgba(0, 0, 0, 0.55);
 }
 
 .mm-fest__emblem::before { /* soft halo that breathes */
@@ -289,9 +291,9 @@
 }
 
 .mm-fest__emblem span {
-    font-size: 2.7rem;
-    line-height: 1;
-    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+    width: 3.3rem;
+    height: 3.3rem;
+    filter: drop-shadow(0 3px 4px rgba(60, 20, 40, 0.35));
     animation: mm-fest-bob 3.4s ease-in-out infinite;
 }
 
@@ -315,15 +317,13 @@
     color: color-mix(in srgb, var(--fest-accent) 55%, #fff);
 }
 
-.mm-fest__eyebrow i { margin-right: 0.25rem; }
-
 .mm-fest__title {
     margin: 0;
     font-size: 2.3rem;
     font-weight: 400;
     line-height: 1.05;
     color: var(--fest-ink);
-    text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+    text-shadow: 0 3px 8px rgba(0, 0, 0, 0.5), 0 0 24px var(--fest-glow);
 }
 
 .mm-fest__tagline {
@@ -347,8 +347,7 @@
     background:
         linear-gradient(180deg, rgba(255, 255, 255, 0.55), transparent 50%),
         var(--fest-accent);
-    border: 2px solid rgba(255, 255, 255, 0.65);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4), 0 0 18px var(--fest-glow);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -5px 9px -4px rgba(60, 20, 20, 0.45), 0 10px 18px -6px rgba(0, 0, 0, 0.6), 0 0 22px var(--fest-glow);
     transform: rotate(3deg);
 }
 
@@ -390,20 +389,23 @@
     color: #fff;
 }
 
-.mm-fest__note.is-preparing i { color: var(--fest-accent); animation: mm-fest-twinkle 2s ease-in-out infinite; }
+.mm-fest__note.is-preparing .mk-ico { animation: mm-fest-twinkle 2s ease-in-out infinite; }
 
 /* ── Festival wares ──────────────────────────────────────────────────── */
 
 .mm-shelves .mm-fest .mm-ware { --niche: color-mix(in srgb, var(--fest-accent) 34%, #f9ecd0); }
 
 /* the stall's star: the priciest, one-of-a-kind piece gets a gilded frame and twinkles */
-.mm-shelves .mm-fest .shop-item-card.mm-ware--fest-star { box-shadow: 0 0 0 2.5px var(--mm-wood-900), 0 0 0 6px #ffcf5c, 0 0 0 8px var(--mm-wood-900); }
+.mm-shelves .mm-fest .shop-item-card.mm-ware--fest-star { box-shadow: 0 0 0 3px #f3c669, 0 0 0 4px #a86c2c, 0 0 30px 4px rgba(255, 206, 110, 0.55), 0 18px 28px -12px rgba(0, 0, 0, 0.8); }
 
 .mm-shelves .mm-ware--fest-star .mm-ware__display::before,
 .mm-shelves .mm-ware--fest-star .mm-ware__display::after {
     content: '' !important;
     display: block !important;
     position: absolute;
+    inset: auto;
+    border-radius: 0;
+    box-shadow: none;
     z-index: 3;
     width: 0.9rem;
     height: 0.9rem;
@@ -442,27 +444,11 @@
 #shop-tab[data-festival='mayday'] { --mm-awning-a: #16a34a; --mm-awning-b: #fefce8; }
 #shop-tab[data-festival='endofyear'] { --mm-awning-a: #0284c7; --mm-awning-b: #fefce8; }
 
-#shop-tab[data-festival='halloween'] .mm-lantern__glass {
-    background: radial-gradient(circle at 50% 55%, #fff7ed 0%, #fdba74 30%, #ea580c 70%, #7c2d12 100%);
-}
-
-#shop-tab[data-festival='christmas'] .mm-lantern--l .mm-lantern__glass {
-    background: radial-gradient(circle at 50% 55%, #fef2f2 0%, #fca5a5 30%, #dc2626 70%, #7f1d1d 100%);
-    box-shadow: 0 0 14px 4px rgba(239, 68, 68, 0.5), 0 0 42px 12px rgba(239, 68, 68, 0.2);
-}
-
-#shop-tab[data-festival='christmas'] .mm-lantern--r .mm-lantern__glass {
-    background: radial-gradient(circle at 50% 55%, #f0fdf4 0%, #86efac 30%, #16a34a 70%, #14532d 100%);
-    box-shadow: 0 0 14px 4px rgba(34, 197, 94, 0.5), 0 0 42px 12px rgba(34, 197, 94, 0.2);
-}
-
-#shop-tab[data-festival='carnival'] .mm-lantern--l .mm-lantern__glass {
-    background: radial-gradient(circle at 50% 55%, #fdf2f8 0%, #f9a8d4 30%, #db2777 70%, #831843 100%);
-}
-
-#shop-tab[data-festival='carnival'] .mm-lantern--r .mm-lantern__glass {
-    background: radial-gradient(circle at 50% 55%, #f0fdfa 0%, #5eead4 30%, #0d9488 70%, #134e4a 100%);
-}
+/* the room's lamps take the celebration's light */
+#shop-tab[data-festival='halloween'] { --mm-lamp: 255, 138, 60; }
+#shop-tab[data-festival='christmas'] { --mm-lamp: 255, 168, 120; }
+#shop-tab[data-festival='carnival'] { --mm-lamp: 250, 150, 200; }
+#shop-tab[data-festival='mayday'] { --mm-lamp: 226, 232, 130; }
 
 /* ── Phones ──────────────────────────────────────────────────────────── */
 
@@ -472,7 +458,7 @@
     .mm-fest__marquee { padding: 2.8rem 0.95rem 0.95rem; border-radius: 1.1rem 1.1rem 0 0; }
     .mm-fest__hero { flex-wrap: wrap; gap: 0.8rem; }
     .mm-fest__emblem { width: 3.6rem; height: 3.6rem; }
-    .mm-fest__emblem span { font-size: 1.95rem; }
+    .mm-fest__emblem span { width: 2.4rem; height: 2.4rem; }
     .mm-fest__words { flex-basis: calc(100% - 4.5rem); }
     body.gcq-mobile .app-tab .mm-fest__title { font-size: 1.6rem !important; }
     .mm-fest__tagline { font-size: 1rem; }
@@ -523,7 +509,7 @@
     .mm-fest__emblem::before,
     .mm-fest__emblem span,
     .mm-fest__clock.is-last,
-    .mm-fest__note.is-preparing i,
+    .mm-fest__note.is-preparing .mk-ico,
     .mm-ware--fest-star .mm-ware__display::before,
     .mm-ware--fest-star .mm-ware__display::after,
     .mm-fest.is-arriving .mm-ware {

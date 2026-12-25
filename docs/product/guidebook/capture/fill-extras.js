@@ -69,7 +69,7 @@ const CAPTURE_SHOPPER_GOLD = 64;
 function catalogHtml(kind) {
   if (kind === 'legendaries') {
     return renderMarketAisle({
-      id: 'legendary', label: 'Artifacts', icon: 'fa-scroll', tone: 'indigo',
+      id: 'legendary', label: 'Artifacts', icon: 'scroll', tone: 'indigo',
       title: 'Legendary Artifacts',
       desc: 'Each relic comes in a few forms. Tap one to choose it.',
       badge: '2 each month',
@@ -78,7 +78,7 @@ function catalogHtml(kind) {
   }
   if (kind === 'seasonal') {
     return renderMarketAisle({
-      id: 'seasonal', label: 'Seasonal', icon: 'fa-leaf', tone: 'amber',
+      id: 'seasonal', label: 'Seasonal', icon: 'leaf', tone: 'amber',
       title: 'Seasonal Treasures',
       month: 'October',
       desc: 'Fill a set of one rarity for extra Gold.',
@@ -86,7 +86,7 @@ function catalogHtml(kind) {
     });
   }
   return renderMarketAisle({
-    id: 'eggs', label: 'Familiar Eggs', icon: 'fa-egg', tone: 'violet',
+    id: 'eggs', label: 'Familiar Eggs', icon: 'egg', tone: 'violet',
     title: 'Familiar Eggs',
     desc: `It hatches after ${FAMILIAR_LEVEL_THRESHOLDS.hatch} stars together and keeps growing.`,
     badge: '1 for each hero',

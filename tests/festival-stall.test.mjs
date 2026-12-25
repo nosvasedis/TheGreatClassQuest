@@ -11,6 +11,7 @@ import {
     festivalDaysLeft,
     renderFestivalStall
 } from '../ui/core/festivalStall.mjs';
+import { FESTIVAL_ART_NAMES } from '../features/marketIcons.mjs';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (relativePath) => fs.readFileSync(path.join(rootDir, relativePath), 'utf8');
@@ -20,7 +21,11 @@ test('every celebration in the calendar has its own stall look', () => {
     for (const id of SHOP_FESTIVAL_IDS) {
         const look = FESTIVAL_STALL_LOOKS[id];
         assert.ok(look, id);
-        assert.ok(look.emblem && look.icon && look.greeting && look.sky.length >= 6, id);
+        assert.ok(look.greeting && look.sky.length >= 6, id);
+        // every charm is drawn, never an emoji or a missing name
+        for (const piece of [look.emblem, ...look.sky.filter((p) => !['confetti', 'snow', 'spark', 'petal'].includes(p))]) {
+            assert.ok(FESTIVAL_ART_NAMES.includes(piece), `${id}: ${piece}`);
+        }
         assert.match(look.colors.accent, /^#/, id);
         assert.match(read('styles/festival_stall.css'), new RegExp(`data-festival='${id}'`), `${id} dresses the awning`);
     }

@@ -2,6 +2,7 @@
 // The controller (marketGuide.js) passes in the live numbers for this league and shopper.
 // Looks like the Market itself: a wooden sign over a parchment ledger with two bookmarks.
 import { escapeShopHtml, charmGemsMarkup } from './marketView.mjs';
+import { marketIcon } from '../../features/marketIcons.mjs';
 import { CHARM_SETS, CHILD_TIER_LIMITS } from '../../features/treasureCharmsCore.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
 
@@ -12,16 +13,16 @@ const TIERS = [
 ];
 
 export const MARKET_GUIDE_TABS = [
-    { id: 'sets', label: 'Charm sets', icon: 'fa-gem' },
-    { id: 'fair', label: 'Fair stall', icon: 'fa-scale-balanced' }
+    { id: 'sets', label: 'Charm sets', icon: 'pouch' },
+    { id: 'fair', label: 'Fair stall', icon: 'stall' }
 ];
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 function journeyHtml() {
     const stops = [
-        { art: '🛍️', title: 'Buy a treasure', text: 'It stays in the Satchel.' },
-        { art: '🧩', title: 'Fill a set', text: 'Collect treasures of one rarity.' },
+        { art: marketIcon('bag'), title: 'Buy a treasure', text: 'It stays in the Satchel.' },
+        { art: marketIcon('box'), title: 'Fill a set', text: 'Collect treasures of one rarity.' },
         { art: GOLD_COIN_HTML, title: 'Get the Gold', text: 'Every full set pays at once.' }
     ];
     return `
@@ -109,7 +110,7 @@ export function renderMarketGuideHtml({
     const tabs = MARKET_GUIDE_TABS.map((t) => `
         <button type="button" role="tab" class="mg-tab" id="mg-tab-${t.id}" data-mg-tab="${t.id}"
             aria-controls="mg-panel-${t.id}" aria-selected="${t.id === active}" tabindex="${t.id === active ? 0 : -1}">
-            <i class="fas ${t.icon}" aria-hidden="true"></i><span>${t.label}</span>
+            ${marketIcon(t.icon)}<span>${t.label}</span>
         </button>`).join('');
     const panel = (id, body) => `
         <section class="mg-panel" role="tabpanel" id="mg-panel-${id}" aria-labelledby="mg-tab-${id}"${id === active ? '' : ' hidden'}>${body}</section>`;
@@ -125,15 +126,15 @@ export function renderMarketGuideHtml({
         <p class="mg-lead">Fill a <b>set</b> of one rarity and get its Gold. Then the next set begins, and the treasures stay yours.</p>
         ${shopperLine}
         <div class="mg-sets">${TIERS.map((tier) => setCardHtml(tier, sets ? sets[tier.id] : null)).join('')}</div>
-        <p class="mg-small"><i class="fas fa-feather" aria-hidden="true"></i>Quiz and raid prizes count too. Sets never change stars, Glory or rankings.</p>`;
+        <p class="mg-small">${marketIcon('quill')}Quiz and raid prizes count too. Sets never change stars, Glory or rankings.</p>`;
 
     const fairPanel = `
         <p class="mg-lead">The stall is shared, so the keeper stocks it for the heroes who shop here.</p>
         ${fairBoardHtml({ league, children, classCount, leagueChildren, leagueClassCount, copies })}
         <ul class="mg-rules">
-            <li><span aria-hidden="true">🎒</span><span><b>One of each treasure</b> per hero, and at most ${limits.rare} rare and ${limits.legendary} legendary from each month's stall.</span></li>
-            <li><span aria-hidden="true">🤝</span><span><b>Every class gets its share</b> of each rarity, by size. In the month's last week, whatever is left is open to all.</span></li>
-            <li><span aria-hidden="true">🕯️</span><span><b>Sold out means sold out.</b> When the last copy goes, the keeper does not refill it until next month.</span></li>
+            <li><span aria-hidden="true">${marketIcon('bag')}</span><span><b>One of each treasure</b> per hero, and at most ${limits.rare} rare and ${limits.legendary} legendary from each month's stall.</span></li>
+            <li><span aria-hidden="true">${marketIcon('heart')}</span><span><b>Every class gets its share</b> of each rarity, by size. In the month's last week, whatever is left is open to all.</span></li>
+            <li><span aria-hidden="true">${marketIcon('hourglass')}</span><span><b>Sold out means sold out.</b> When the last copy goes, the keeper does not refill it until next month.</span></li>
         </ul>`;
 
     return `
@@ -155,7 +156,7 @@ export function renderMarketGuideHtml({
                     ${panel('fair', fairPanel)}
                 </div>
                 <footer class="mg-foot">
-                    <button type="button" class="gcq-btn gcq-btn--gold mg-done" data-mg-close><i class="fas fa-store" aria-hidden="true"></i>Back to the stall</button>
+                    <button type="button" class="gcq-btn gcq-btn--gold mg-done" data-mg-close>${marketIcon('stall')}Back to the stall</button>
                 </footer>
             </div>
         </div>`;

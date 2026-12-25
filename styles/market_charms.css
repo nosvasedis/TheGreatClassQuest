@@ -11,11 +11,12 @@
     margin: 0 0 0.85rem;
     padding: 0.45rem 0.7rem;
     border-radius: 0.85rem;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--charm-rim) 9%, #fff), var(--charm-wash));
+    box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px color-mix(in srgb, var(--charm-rim) 20%, transparent);
     font-family: var(--gcq-font-display);
     font-size: 1rem;
     font-weight: 600;
     color: color-mix(in srgb, var(--charm-rim) 62%, #1c1005);
-    background: var(--charm-wash);
 }
 
 .mm-charm--rare { --charm-rim: #3b74d6; --charm-wash: rgba(59, 116, 214, 0.13); }
@@ -23,11 +24,10 @@
 
 .mm-charm__gems { display: inline-flex; gap: 0.28rem; padding-left: 0.15rem; }
 .mm-charm__gem { width: 0.55rem; height: 0.55rem; transform: rotate(45deg); border-radius: 1.5px; background: rgba(90, 50, 8, 0.2); }
-.mm-charm__gem.is-lit { background: var(--charm-rim); }
+.mm-charm__gem.is-lit { background: linear-gradient(135deg, color-mix(in srgb, var(--charm-rim) 40%, #fff), var(--charm-rim) 55%, color-mix(in srgb, var(--charm-rim) 70%, #2b1830)); }
 .mm-charm__set { white-space: nowrap; }
 .mm-charm__gold { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: auto; font-size: 1.1rem; font-weight: 600; color: #7a3d06; }
 
-/* Two wares sit side by side on a phone: let the Gold drop under the set. */
 @media (max-width: 640px) { .mm-charm { flex-wrap: wrap; gap: 0.3rem 0.4rem; padding: 0.4rem 0.5rem; font-size: 0.92rem; } }
 
 .mm-guide-btn {
@@ -38,17 +38,17 @@
     min-height: 2.6rem;
     padding: 0 1rem 0.1rem;
     border: 0;
-    border-radius: 0.85rem;
+    border-radius: 999px;
     font-family: var(--gcq-font-display);
     font-size: 1rem;
     font-weight: 600;
     color: var(--mm-ink);
-    background: linear-gradient(180deg, #fffaf0, #f3dfb4);
-    box-shadow: 0 0 0 2px var(--mm-wood-900), 0 4px 0 1px var(--mm-wood-900);
+    background: linear-gradient(180deg, #fffdf6, #fcf0d8 60%, #ecd7ae);
+    box-shadow: inset 0 1px 0 #fff, var(--mm-rest);
     cursor: pointer;
     transition: transform 0.12s ease, filter 0.15s ease;
 }
-.mm-guide-btn i { color: #8a4b0a; }
+.mm-guide-btn .mk-ico { font-size: 1.15rem; }
 @media (hover: hover) { .mm-guide-btn:hover { filter: brightness(1.05); } }
-.mm-guide-btn:active { transform: translateY(3px); }
+.mm-guide-btn:active { transform: translateY(1px) scale(0.98); }
 .mm-guide-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }

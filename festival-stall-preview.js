@@ -48,7 +48,7 @@ const container = document.getElementById('shop-items-container');
 container.classList.remove('hidden');
 container.innerHTML = renderFestivalStall(festival, items, { now, preparing: params.has('preparing') })
     + renderMarketAisle({
-        id: 'seasonal', label: 'Seasonal', icon: 'fa-leaf', tone: 'amber', title: 'Seasonal Treasures', month: 'October · Chestnut Fire',
+        id: 'seasonal', label: 'Seasonal', icon: 'leaf', tone: 'amber', title: 'Seasonal Treasures', month: 'October · Chestnut Fire',
         desc: "This month's classroom treasures.",
         body: renderShelf([['Chestnut Lantern', '🌰', 14], ['Mossy Compass', '🧭', 42], ['Owl Reading Lamp', '🦉', 90]].map(([name, emoji, price], index) => renderShopItemCard({ id: `s${index}`, name, price, stock: 3, description: 'A cosy autumn treasure.', image: plate(emoji, '#1c1640', '#fbbf24') }, 'seasonal')).join(''))
     });
@@ -59,5 +59,5 @@ document.getElementById('shop-aisles')?.classList.add('hidden');
 if (params.has('shot')) document.body.classList.add('pv-shot');
 
 document.getElementById('pv-toolbar').innerHTML = SHOP_FESTIVAL_IDS
-    .map((fest) => `<a href="?fest=${fest}">${festivalStallLook(fest).emblem} ${fest}</a>`).join('')
+    .map((fest) => `<a href="?fest=${fest}">${fest}</a>`).join('')
     + `<a href="?fest=${id}&preparing=1">preparing</a><a href="?fest=${id}&last=1">last day</a><a href="?fest=${id}&feast=1">feast</a><a href="?fest=${id}&lite=1">lite</a>`;

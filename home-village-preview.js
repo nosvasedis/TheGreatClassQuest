@@ -21,7 +21,7 @@ import { getHomeGlobalTools, getHomeClassActions } from './features/homeGlobalTo
 import { buildRoadPlaqueHtml } from './features/homeQuestRoadCard.mjs';
 import { buildVillageHeroesHtml } from './features/homePartyCard.mjs';
 import { realmParty } from './features/homeRealm.mjs';
-import { currentRealmHtml, wakeRealm } from './features/homeRealmLife.js';
+import { currentRealmHtml, currentFarRealmHtml, wakeRealm } from './features/homeRealmLife.js';
 import { keepSeen } from './features/homeRealmMemory.mjs';
 import './features/homeScene.js';
 
@@ -82,7 +82,7 @@ if (params.has('from')) keepSeen(Object.fromEntries(parties.map((p) => [p.id, nu
 
 if (phone) {
     container.innerHTML = `<div class="hv-page hv-page--phone hv-page--school">${villageEarthHtml(villageSrc('foot', picture), picture)}
-        <section class="greeting-panel hv hv--${oneClass ? 'class' : 'school'}">${getGreetingSkyHtml({ landHtml: land('tall') + land('glade') })}
+        <section class="greeting-panel hv hv--${oneClass ? 'class' : 'school'}">${getGreetingSkyHtml({ landHtml: currentFarRealmHtml(realm, 'tall') + land('tall') + land('glade') })}
             <div class="hv-words"><div class="hv-hello">${dial}<h1 class="greeting-title font-title">${greetingTitleInnerHtml(greeting)}</h1></div><p class="greeting-line">${greetingLineInnerHtml(greeting)}</p>${weather}</div>
             ${currentRealmHtml(realm, 'tall')}${buntingHtml(day, { slots: 0 })}</section>
         <div class="hv-flow">${step}${oneClass ? buildRoadPlaqueHtml(oneClass) : schoolMedalsHtml(numbers)}${raceCardHtml(raceBoard(SCHOOL))}</div></div>`;
@@ -92,7 +92,7 @@ if (phone) {
     const village = villageLessonsHtml(lessons, mineIds);
     container.innerHTML = homePageHtml({
         kind: oneClass ? 'class' : 'school', part: 'morning', greeting, ringHtml: dial, weatherHtml: weather,
-        landHtml: land('wide') + land('glade'), earthHtml: villageEarthHtml(villageSrc('foot', picture), picture, villageSrc('glade', picture), 2),
+        landHtml: currentFarRealmHtml(realm) + land('wide') + land('glade'), earthHtml: villageEarthHtml(villageSrc('foot', picture), picture, villageSrc('glade', picture), 2),
         life: oneClass ? '' : village.life,
         stage: currentRealmHtml(realm) + (oneClass ? buildVillageHeroesHtml({ students: heroes, absentIds: new Set() }) : `<div class="hv-box hv-signs">${village.signs}</div>${buntingHtml(day)}`),
         words: `${oneClass ? buildRoadPlaqueHtml(oneClass) : schoolMedalsHtml(numbers)}<div class="hv-do">${step}</div>`, ...edges,

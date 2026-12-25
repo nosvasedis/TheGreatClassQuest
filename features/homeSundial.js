@@ -183,15 +183,15 @@ function gemsHtml(lessons, mineIds) {
     lessons.forEach((row) => {
         if (row.start == null) return;
         const gem = at.get(row.start) || { mine: false, status: row.status };
-        gem.mine ||= mineIds.has(row.cls.id);
+        gem.mine ||= !mineIds || mineIds.has(row.cls.id);
         if (row.status === 'now') gem.status = 'now';
         at.set(row.start, gem);
     });
     return [...at].map(([start, gem]) => `<i class="is-${gem.status}${gem.mine ? ' is-mine' : ''}" style="rotate:${f((start / 4 + 180) % 360)}deg"></i>`).join('');
 }
 
-/** The whole sundial around the class's logo. `lessons` and `mineIds` set the gems. */
-export function getDayRingEmblemHtml(logo, { now = Date.now(), sunrise, sunset, intro, lessons = [], mineIds = new Set() } = {}) {
+/** The whole sundial around the class's logo. `lessons` set the gems; without `mineIds` they are all the teacher's own. */
+export function getDayRingEmblemHtml(logo, { now = Date.now(), sunrise, sunset, intro, lessons = [], mineIds = null } = {}) {
     if (sunrise == null || sunset == null) ({ sunrise, sunset } = getSolarTimes());
     const st = dialState(now, sunrise, sunset);
     const label = esc(dialLabel(now, sunrise, sunset, st));

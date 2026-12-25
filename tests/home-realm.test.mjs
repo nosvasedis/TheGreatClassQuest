@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { balloonsAloft, placeBalloons, realmParty, routeAt, stopsCrossed, villageRealmHtml } from '../features/homeRealm.mjs';
+import { balloonsAloft, farRealmHtml, placeBalloons, realmParty, routeAt, stopsCrossed, villageRealmHtml } from '../features/homeRealm.mjs';
 import { keepSeen, readSeen } from '../features/homeRealmMemory.mjs';
 import { untilWords } from '../features/homeSundialWords.mjs';
 import { isFeastDay } from '../features/homeSchoolFacts.mjs';
@@ -13,7 +13,7 @@ const sealed = { open: false, state: 'sealed', runes: [{ id: 'a', met: false }] 
 const party = (id, percent, more = {}) => realmParty({ id, name: `Class ${id}`, logo: '🦊', league: 'A', stars: percent, goal: 100, portal: percent >= 100 ? through : null, ...more });
 
 test('a balloon stands where the class stands: always on the picture, never jumping on the way', () => {
-    for (const view of ['wide', 'tall']) {
+    for (const view of ['wide', 'tall', 'near']) {
         let last = routeAt(0, view);
         for (let reach = 1; reach <= 200; reach += 1) {
             const [x, y] = routeAt(reach, view);
@@ -30,6 +30,13 @@ test('only a class that stepped through the Portal flies past 100%', () => {
     assert.equal(party('a', 140).reach, 140);
     assert.equal(party('a', 260).reach, 200);
     assert.equal(realmParty({ id: 'x', name: 'x', stars: 5, goal: 0 }).reach, 0);
+});
+
+test('what flies further away is smaller', () => {
+    for (const view of ['wide', 'tall', 'near']) {
+        const sizes = [0, 40, 80, 100, 150, 200].map((reach) => routeAt(reach, view)[2]);
+        assert.deepEqual(sizes, [...sizes].sort((a, b) => b - a));
+    }
 });
 
 test('the leaders fly, and the teacher\'s own class always does', () => {
@@ -55,13 +62,14 @@ test('banners fly over the realms somebody has reached, and the sky realm shows 
     assert.match(early, /hr-banner[^"]*is-reached"[^>]*data-realm="silver"/);
     assert.doesNotMatch(early, /is-reached"[^>]*data-realm="gold"/);
     assert.match(early, /Silver Peaks, 1 class here/);
-    assert.match(early, /data-isle="asleep"/);
-    assert.doesNotMatch(early, /hr-palace/);
-    assert.match(villageRealmHtml({ parties: [party('a', 90)] }, { art }), /data-isle="awake"[\s\S]*hr-palace"/);
-    assert.match(villageRealmHtml({ parties: [party('a', 104, { portal: sealed })] }, { art }), /data-isle="gate"/);
-    const sky = villageRealmHtml({ parties: [party('a', 130)] }, { art });
-    assert.match(sky, /data-isle="open"[\s\S]*hr-palace is-awake/);
-    assert.equal(sky.match(/stone-lit/g).length, 2); // 110 and 125
+    const far = (percent, more) => farRealmHtml({ parties: [party('a', percent, more)], shining: 3 }, { art });
+    assert.match(far(35), /data-isle="asleep"/);
+    assert.match(far(90), /data-isle="awake"/);
+    assert.match(far(104, { portal: sealed }), /data-isle="gate"/);
+    assert.match(far(130), /data-isle="open"/);
+    assert.equal(far(130).match(/is-lit/g).length, 2); // 110 and 125
+    assert.equal(far(104, { portal: sealed }).match(/is-lit/g), null);
+    assert.doesNotMatch(far(35), /<button/); // it lies behind the land, where nothing can be pressed
 });
 
 test('an empty school still has its road, and names are escaped', () => {

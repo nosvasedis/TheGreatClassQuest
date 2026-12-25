@@ -21,7 +21,7 @@ import { turnStoryPage } from '../features/homeStoryPage.js';
 import { charmHtml } from '../features/homeCharms.mjs';
 import { canTurnHome, turnHome } from '../features/homeTurn.js';
 import { currentLandHtml, currentCardLandHtml, syncVillage, wakeVillage } from '../features/homeScene.js';
-import { currentRealmHtml, wakeRealm, REALM_SCRIPT_CLASSES } from '../features/homeRealmLife.js';
+import { currentRealmHtml, currentFarRealmHtml, syncFarRealm, wakeRealm, REALM_SCRIPT_CLASSES } from '../features/homeRealmLife.js';
 import { getSkyScene, getLastSkyReading } from '../features/skyWeatherStage.js';
 import { weatherThemeForReading } from '../features/weatherTheme.js';
 import { getWeatherCardHtml } from '../features/weatherCard.js';
@@ -49,7 +49,7 @@ let storyOpen = false;
  */
 const MOBILE_HOME_MORPH = {
     keep(from, to) {
-        if (from.classList.contains('greeting-sky') && to.classList.contains('greeting-sky')) return true;
+        if (from.classList.contains('greeting-sky') && to.classList.contains('greeting-sky')) { syncFarRealm(from, to); return true; }
         if (from.hasAttribute('data-home-weather') && to.hasAttribute('data-home-weather')) return true;
         if (from.hasAttribute('data-hv-land') && to.hasAttribute('data-hv-land')) return true;
         if (keepGreetingPart(from, to)) return true;
@@ -96,17 +96,17 @@ function ensureDailyQuoteFetched() {
 }
 
 /** The village under the header's sky, with the greeting, the weather and what hangs on the green. */
-function sceneHtml(kind, logo, stage = '', dial = {}) {
+function sceneHtml(kind, logo, stage, home) {
     const words = currentHomeGreeting();
     const reading = getLastSkyReading();
     const { part, isNight } = utils.getCurrentDayPart();
     return `
         <section class="greeting-panel greeting-panel--${part || 'afternoon'} hv hv--${kind}" data-greeting-key="${escapeHtml(words.key)}">
-            ${getGreetingSkyHtml({ landHtml: currentLandHtml('tall').land })}
+            ${getGreetingSkyHtml({ landHtml: currentFarRealmHtml(home.realm, 'tall') + currentLandHtml('tall').land })}
             ${greetingGlintHtml()}
             <div class="hv-words">
                 <div class="hv-hello">
-                    ${getDayRingEmblemHtml(escapeHtml(logo), { ...dial, intro: false })}
+                    ${getDayRingEmblemHtml(escapeHtml(logo), { lessons: home.lessons, mineIds: kind === 'class' ? null : home.mineIds, intro: false })}
                     <h1 class="greeting-title font-title" data-greeting-title data-text="${escapeHtml(`${words.hello}|${words.name}`)}">${greetingTitleInnerHtml(words)}</h1>
                 </div>
                 <p class="greeting-line" data-greeting-line data-text="${escapeHtml(words.line)}">${greetingLineInnerHtml(words)}</p>
@@ -151,7 +151,7 @@ function renderClassView(classData) {
     const boon = tools.find((t) => t.id === 'teacher-boon');
     if (boon) boon.shine = !home.boonGiven;
     return `
-        ${sceneHtml('class', classData.logo || '✨', currentRealmHtml(home.realm, 'tall'), { lessons: home.lessons, mineIds: new Set([classData.id]) })}
+        ${sceneHtml('class', classData.logo || '✨', currentRealmHtml(home.realm, 'tall'), home)}
         <div class="hv-flow">
             ${nextStepHtml(home.step, classData.id)}
             ${buildRoadPlaqueHtml(home.road)}

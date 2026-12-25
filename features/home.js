@@ -49,7 +49,7 @@ import { upcomingSchoolDays, toIsoDay, describeSchoolDay } from '../utils/school
 import { activeClassTreasure, treasureForSpecial, eventWindow } from './dayTreasureDays.js';
 import { getDayRingEmblemHtml, startDayRingClock, syncDayRing } from './homeSundial.js';
 import { homePageHtml } from './homePage.js';
-import { currentRealmHtml, wakeRealm, REALM_SCRIPT_CLASSES } from './homeRealmLife.js';
+import { currentRealmHtml, currentFarRealmHtml, syncFarRealm, wakeRealm, REALM_SCRIPT_CLASSES } from './homeRealmLife.js';
 import {
     currentHomeGreeting, greetingRibbonHtml,
     playGreetingIntro, followSkyWithGreeting, keepGreetingPart, GREETING_SCRIPT_CLASSES
@@ -439,7 +439,7 @@ function patchHomeDashboard(wrapper, fragment, theme) {
             }
             // The quiz ticket hangs itself up after each draw (setQuizFooter).
             if (from.id === 'weather-card-footer' && to.id === from.id && from.dataset.quizClass === to.dataset.quizClass) return true;
-            if (from.classList.contains('greeting-sky') && to.classList.contains('greeting-sky')) return true;
+            if (from.classList.contains('greeting-sky') && to.classList.contains('greeting-sky')) { syncFarRealm(from, to); return true; }
             if (from.id === 'home-notes-more' && to.id === from.id) return true;
             // The land melts from one picture to the next by itself (features/homeScene.js).
             if (from.hasAttribute('data-hv-land') && to.hasAttribute('data-hv-land')) return true;
@@ -503,7 +503,7 @@ function getGeneralDashboard(theme) {
     const longStory = isLongStory(home.storyHtml); // what is coming fills the shorter column
 
     return getLayout(theme, {
-        kind: lessons.length ? 'school' : 'rest', lessons, mineIds,
+        kind: lessons.length ? 'school' : 'rest', lessons, mineIds, realm: home.realm,
         life: village.life,
         stage: `${currentRealmHtml({ ...home.realm, league: resolveActiveHomeLeague() || '' })}<div class="hv-box hv-signs" role="group" aria-label="Today's lessons">${village.signs}</div>${buntingHtml(home.day)}`,
         dayName: home.day?.name || '',
@@ -548,7 +548,7 @@ function getActiveDashboard(classData, theme) {
     const pageOf = getChroniclePageHtml;
 
     return getLayout(theme, {
-        kind: 'class', lessons: home.lessons, mineIds: new Set([classId]),
+        kind: 'class', lessons: home.lessons, mineIds: new Set([classId]), realm: home.realm,
         words: `${foldHtml('road', buildRoadPlaqueHtml(home.road))}<div class="hv-do">${nextStepHtml(home.step, classId)}<div id="weather-card-footer" class="hv-quiz" data-quiz-class="${escapeHtml(classId)}"></div></div>`,
         ...edges,
         stage: currentRealmHtml(home.realm) + buildVillageHeroesHtml({ students: home.heroes, absentIds: home.absentIds }),
@@ -572,7 +572,7 @@ function getLayout(theme, parts) {
     const { land, earth } = currentLandHtml();
     return homePageHtml({
         ...parts,
-        part: theme.dayPart, greeting: currentHomeGreeting(), landHtml: land, earthHtml: earth,
+        part: theme.dayPart, greeting: currentHomeGreeting(), landHtml: currentFarRealmHtml(parts.realm) + land, earthHtml: earth,
         ringHtml: getDayRingEmblemHtml(logo, { lessons: parts.lessons, mineIds: parts.mineIds }), ribbonHtml: greetingRibbonHtml(),
         sceneAttrs: sceneAttrs(), sideExtra: moreNotesHtml,
         weatherHtml: `<div class="hv-side__top" data-morph-key="side-top">${clearViewHtml()}${foldHtml('weather', getWeatherCardHtml(theme, theme.sky, { reading: theme.reading, sun: theme.sun }))}</div>`,

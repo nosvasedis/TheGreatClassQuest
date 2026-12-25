@@ -1,6 +1,6 @@
 /*
  * home_realm.css: the Team Quest world over the Home village (features/homeRealm.mjs, features/homeRealmLife.js):
- * the realms' banners, the Portal's isle, the Celestial Palace, the classes' balloons, and the small life of the place.
+ * the realms' banners, the Portal's isle and the Celestial Palace in the far distance, the classes' balloons, and the small life of the place.
  * Places are % of the painted picture; sizes follow the page (cqw). Only transform, translate and opacity move.
  */
 .hr { z-index: 1; --hr-light: saturate(1); --hr-u: 1cqw; }
@@ -15,32 +15,62 @@ html[data-wx-night="0"]:is([data-wx-tone="grey"], [data-wx-tone="rain"], [data-w
 .hr button { position: absolute; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; pointer-events: auto; }
 .hr button:focus-visible { border-radius: 1rem; }
 
-/* ---------- The Portal's isle ---------- */
-.hr-isle { width: calc(8 * var(--hr-u)); margin: calc(-4.57 * var(--hr-u)) 0 0 calc(-4 * var(--hr-u)); transition: transform 0.4s var(--gcq-ease-spring); }
-.hr-isle::before { content: ''; position: absolute; left: 50%; top: 26%; width: 105%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, #bfe9ffb3, #a88bff66 42%, transparent); opacity: 0.35; }
-.hr-isle__float { display: block; position: relative; animation: hr-float 9s ease-in-out infinite alternate; }
-.hr-isle__swirl { position: absolute; left: 34.3%; top: 11.9%; width: 31.4%; height: auto; border-radius: 50%; opacity: 0.55; }
-.hr[data-isle="awake"] .hr-isle__swirl { opacity: 0.8; }
-.hr:is([data-isle="gate"], [data-isle="open"]) .hr-isle__swirl { opacity: 1; animation: hr-swirl 16s linear infinite; }
-.hr:is([data-isle="gate"], [data-isle="open"]) .hr-isle::before { opacity: 1; animation: hr-glow 5s ease-in-out infinite alternate; }
-.hr[data-isle="asleep"] .hr-isle .hr-art { opacity: 0.86; }
-@media (hover: hover) { .hr-isle:hover { transform: scale(1.07); } }
-.hr-isle:active { transform: scale(0.96); }
-@keyframes hr-float { from { transform: translateY(-2.2%); } to { transform: translateY(2.2%); } }
+/* ---------- The far distance: behind the painted land, in Home's own sky ---------- */
+/* The air between is the sky itself, seen through what is far: the further, the paler. */
+.hr-heavens { --hr-u: 1cqw; --hr-light: saturate(0.72) brightness(1.06); --glint: #fffdf2; --air: 0; transform-origin: 65.6% 5.7%; transition: translate 0.9s cubic-bezier(.2, .7, .3, 1); }
+.hr-heavens[data-view="tall"] { --hr-u: 2.5cqw; }
+html[data-wx-light="dawn"] .hr-heavens { --hr-light: saturate(0.85) sepia(0.2); --glint: #fff3d8; }
+html[data-wx-light="golden"] .hr-heavens { --hr-light: saturate(0.85) sepia(0.4) brightness(1.02); --glint: #fff0c4; }
+html:is([data-wx-light="twilight"], [data-wx-light="night"]) .hr-heavens { --hr-light: brightness(0.82) saturate(0.95) hue-rotate(8deg); --glint: #fff4cf; --air: 0.1; }
+/* Seen from nearer, the land comes closer and the distance stays: features/homeRealm.mjs#NEAR says the same. */
+.hv[data-hv-near] .hr-heavens { transform: scale(1.05); }
+.hv-page--phone .hv .hr-heavens { transform: none; }
+
+/* The isle hangs low over the valley's end; the last mountains stand before its foot. */
+.hr-far-isle { position: absolute; width: calc(3.5 * var(--hr-u)); margin: calc(-2 * var(--hr-u)) 0 0 calc(-1.75 * var(--hr-u)); }
+.hr-far-isle::before { content: ''; position: absolute; left: 50%; top: 26%; width: 330%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, #ffffffd9, #d9ccff8c 16%, #c0adff3d 38%, #b9a5ff12 66%, transparent); opacity: 0.35; }
+.hr-isle__float { display: block; position: relative; opacity: calc(0.62 + var(--air)); animation: hr-float 11s ease-in-out infinite alternate; -webkit-mask-image: linear-gradient(#000 55%, #0005); mask-image: linear-gradient(#000 55%, #0005); }
+.hr-isle__swirl { position: absolute; left: 34.3%; top: 11.9%; width: 31.4%; height: auto; border-radius: 50%; opacity: 0.6; }
+.hr-heavens[data-isle="awake"] .hr-isle__float { opacity: calc(0.72 + var(--air)); }
+.hr-heavens[data-isle="awake"] .hr-far-isle::before { opacity: 0.6; }
+.hr-heavens:is([data-isle="gate"], [data-isle="open"]) .hr-isle__float { opacity: calc(0.76 + var(--air)); }
+.hr-heavens:is([data-isle="gate"], [data-isle="open"]) .hr-isle__swirl { opacity: 1; animation: hr-swirl 16s linear infinite; }
+.hr-heavens:is([data-isle="gate"], [data-isle="open"]) .hr-far-isle::before { opacity: 1; animation: hr-glow 5s ease-in-out infinite alternate; }
+@keyframes hr-float { from { transform: translateY(-2%); } to { transform: translateY(2%); } }
 @keyframes hr-swirl { to { transform: rotate(360deg); } }
-@keyframes hr-glow { from { opacity: 0.55; } to { opacity: 1; } }
+@keyframes hr-glow { from { opacity: 0.6; } to { opacity: 1; } }
 
-/* On a low screen the school's numbers reach further into the picture: the isle floats a little deeper. */
-@media (max-height: 820px) { .hr[data-view="wide"]:not([data-single]) .hr-isle { margin: -1.5cqw 0 0 -3.6cqw; } }
+/* The Palace: a pale shape in the high air until a class nears the Portal, its foot always in cloud. */
+.hr-palace { position: absolute; width: calc(4.8 * var(--hr-u)); margin: calc(-2.2 * var(--hr-u)) 0 0 calc(-2.4 * var(--hr-u)); }
+.hr-palace .hr-art { opacity: calc(0.3 + var(--air)); -webkit-mask-image: linear-gradient(#000 46%, transparent 84%); mask-image: linear-gradient(#000 46%, transparent 84%); }
+.hr-heavens[data-isle="awake"] .hr-palace .hr-art { opacity: calc(0.4 + var(--air)); }
+.hr-heavens[data-isle="gate"] .hr-palace .hr-art { opacity: calc(0.5 + var(--air)); }
+.hr-heavens[data-isle="open"] .hr-palace .hr-art { opacity: calc(0.74 + var(--air)); }
+.hr-wisp { position: absolute; left: -22%; top: 46%; width: 144%; max-width: none; height: auto; opacity: 0.5; filter: var(--hv-cloud-light, none); }
 
-/* ---------- The Crystal Sky: the stair of light, the star stones, the Palace ---------- */
-.hr-palace { position: absolute; width: calc(7.4 * var(--hr-u)); margin: calc(-3.35 * var(--hr-u)) 0 0 calc(-3.7 * var(--hr-u)); opacity: 0.5; -webkit-mask-image: linear-gradient(#000 52%, #0006 78%, transparent 96%); mask-image: linear-gradient(#000 52%, #0006 78%, transparent 96%); }
-.hr-palace.is-awake { opacity: 1; -webkit-mask-image: none; mask-image: none; }
-.hr-way, .hr-stair { position: absolute; inset: 0; }
-.hr-way { opacity: 0.55; }
-.hr-way.is-awake { opacity: 1; }
-.hr-stone { position: absolute; width: calc(1.25 * var(--hr-u)); margin: calc(-0.55 * var(--hr-u)) 0 0 calc(-0.62 * var(--hr-u)); }
-.hr-stair i { position: absolute; width: calc(1.1 * var(--hr-u)); height: calc(0.42 * var(--hr-u)); margin: calc(-0.21 * var(--hr-u)) 0 0 calc(-0.55 * var(--hr-u)); border-radius: 50%; background: radial-gradient(closest-side, #fff, #d9cbff 55%, #a88bff00); box-shadow: 0 0 calc(0.5 * var(--hr-u)) #c9b6ffcc; }
+/* The Starward Way: a breath of light between the two. */
+.hr-way { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.16; }
+.hr-way path { fill: none; stroke: var(--glint); stroke-width: 5px; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: 0.3; }
+.hr-way path + path { stroke-width: 1.2px; opacity: 0.55; }
+.hr-heavens[data-isle="awake"] .hr-way { opacity: 0.32; }
+.hr-heavens[data-isle="gate"] .hr-way { opacity: 0.5; }
+.hr-heavens[data-isle="open"] .hr-way { opacity: 0.8; }
+.hr-stone, .hr-stars i { position: absolute; background: radial-gradient(closest-side, var(--glint) 12%, transparent 60%), radial-gradient(50% 9% at 50% 50%, var(--glint), transparent), radial-gradient(9% 50% at 50% 50%, var(--glint), transparent); }
+.hr-stone { width: calc(0.62 * var(--s) * var(--hr-u)); height: calc(0.62 * var(--s) * var(--hr-u)); translate: -50% -50%; opacity: 0.4; }
+.hr-stone.is-lit { width: calc(1.25 * var(--s) * var(--hr-u)); height: calc(1.25 * var(--s) * var(--hr-u)); opacity: 1; }
+
+/* A star for every hero who earned stars today. */
+.hr-stars { position: absolute; inset: 0; animation: hr-twinkle 4.4s ease-in-out infinite alternate; }
+.hr-stars i { width: 1.35cqw; height: 1.35cqw; translate: -50% -50%; }
+.hr-stars i:nth-child(3n) { scale: 0.6; }
+.hr-stars i:nth-child(3n + 1) { scale: 0.78; }
+@keyframes hr-twinkle { from { opacity: 0.6; } to { opacity: 1; } }
+
+/* The Portal is pressed where it is seen; the button itself is only light. */
+.hr-isle { width: calc(4.8 * var(--hr-u)); height: calc(4.8 * var(--hr-u)); margin: calc(-2.6 * var(--hr-u)) 0 0 calc(-2.4 * var(--hr-u)); }
+.hr-isle::before { content: ''; position: absolute; inset: -20%; border-radius: 50%; background: radial-gradient(closest-side, #ffffffb3, #cdbcff80 40%, transparent); opacity: 0; transition: opacity 0.35s; }
+@media (hover: hover) { .hr-isle:hover::before { opacity: 0.8; } }
+.hr-isle:is(:active, :focus-visible)::before { opacity: 1; }
 
 /* ---------- The realms' banners ---------- */
 .hr-banner { --cloth-a: #e2ab74; --cloth-b: #a9642f; --cloth-c: #7c431b; width: calc(2.5 * var(--hr-u)); height: calc(5.4 * var(--hr-u)); margin: calc(-5.4 * var(--hr-u)) 0 0 calc(-1.25 * var(--hr-u)); transform-origin: 50% 100%; transition: transform 0.35s var(--gcq-ease-spring); }
@@ -62,7 +92,8 @@ html[data-wx-night="0"]:is([data-wx-tone="grey"], [data-wx-tone="rain"], [data-w
 @keyframes hr-unfurl { from { transform: scaleY(0.24); } 45% { transform: scaleY(1.12); } to { transform: scaleY(1); } }
 
 /* ---------- The classes' balloons ---------- */
-.hr-balloon { z-index: 2; width: calc(3.5 * var(--hr-u)); height: calc(5.25 * var(--hr-u)); margin: calc(-1.9 * var(--hr-u)) 0 0 calc(-1.75 * var(--hr-u)); }
+.hr-balloon { --hr-u: calc(1cqw * var(--s, 1)); z-index: 2; transform-origin: 50% 36%; width: calc(3.5 * var(--hr-u)); height: calc(5.25 * var(--hr-u)); margin: calc(-1.9 * var(--hr-u)) 0 0 calc(-1.75 * var(--hr-u)); }
+.hr[data-view="tall"] .hr-balloon { --hr-u: calc(2.5cqw * var(--s, 1)); }
 .hr[data-single] .hr-balloon { width: calc(4.4 * var(--hr-u)); height: calc(6.6 * var(--hr-u)); margin: calc(-2.4 * var(--hr-u)) 0 0 calc(-2.2 * var(--hr-u)); }
 .hr-balloon.is-mine { z-index: 3; }
 .hr-balloon__body { display: block; position: relative; transform-origin: 50% 20%; animation: hr-bob 6.5s ease-in-out calc(var(--i) * -1.9s) infinite alternate; }
@@ -90,12 +121,6 @@ html[data-wx-night="0"]:is([data-wx-tone="grey"], [data-wx-tone="rain"], [data-w
 html:is([data-wx-tone="rain"], [data-wx-tone="storm"], [data-wx-tone="snow"], [data-wx-tone="ice"], [data-wx-tone="fog"]) .hr-geese { display: none; }
 .hr-swan { position: absolute; left: 69.2%; top: 74.5%; width: 1.7cqw; opacity: 0; animation: hr-swim 46s linear infinite; }
 @keyframes hr-swim { 0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.72); } 5% { opacity: 1; } 34% { transform: translate3d(1.2cqw, 4.2cqw, 0) scale(0.95); } 88% { opacity: 1; } 95%, 100% { opacity: 0; transform: translate3d(15cqw, 9.4cqw, 0) scale(1.25); } }
-/* A star about the castle for every hero who earned stars today. */
-.hr-stars { position: absolute; inset: 0; animation: hr-twinkle 4.4s ease-in-out infinite alternate; }
-.hr-stars i { position: absolute; width: 1.05cqw; height: 1.05cqw; margin: -0.52cqw 0 0 -0.52cqw; background: radial-gradient(circle at 50% 42%, #fffbe2, #ffd95c 55%, #f2a922); clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 61%, 81% 98%, 50% 76%, 19% 98%, 30% 61%, 0 38%, 38% 36%); }
-.hr-stars i:nth-child(3n) { scale: 0.7; }
-@keyframes hr-twinkle { from { opacity: 0.68; } to { opacity: 1; } }
-
 /* ---------- Celebrations ---------- */
 /* A day worth a feast: balloons go up from the green, and after sunset paper lanterns. */
 .hr-feast { position: absolute; inset: 0; }
@@ -111,14 +136,16 @@ html[data-wx-night="1"] .hr-feast i::after { left: 50%; top: 50%; width: 330%; h
 @keyframes hr-burst-open { 0% { opacity: 0; transform: scale(0.08) rotate(-12deg); } 12% { opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; transform: translateY(9%) scale(1) rotate(6deg); } }
 
 /* ---------- First entrance ---------- */
-.hv.is-greeting-await .hr { opacity: 0; }
-.hv.is-greeting-intro .hr { animation: hr-arrive 1.1s var(--gcq-ease-out) 0.35s both; }
+.hv.is-greeting-await :is(.hr, .hr-heavens) { opacity: 0; }
+.hv.is-greeting-intro :is(.hr, .hr-heavens) { animation: hr-arrive 1.1s var(--gcq-ease-out) 0.35s both; }
 @keyframes hr-arrive { from { opacity: 0; } }
 
 /* ---------- Rest, light machines, calm ---------- */
-.hv.is-resting :is(.hr *, .hv-smoke i, .hv-lit, .hv-flag, .hr *::before) { animation-play-state: paused !important; }
+.hv.is-resting :is(.hr *, .hr-heavens *, .hv-smoke i, .hv-lit, .hv-flag) { animation-play-state: paused !important; }
+.hv.is-resting .hr-far-isle::before { animation-play-state: paused !important; }
 /* A weak machine keeps every place and every flight; only the small idle movements stay still. */
-html[data-wx-lite="1"] .hr :is(.hr-isle__float, .hr-isle::before, .hr-balloon__body, .hr-banner:not(.is-cheering) .hr-banner__cloth, .hr-stars) { animation: none; }
+html[data-wx-lite="1"] :is(.hr-isle__float, .hr-balloon__body, .hr-banner:not(.is-cheering) .hr-banner__cloth, .hr-stars) { animation: none; }
+html[data-wx-lite="1"] .hr-heavens .hr-far-isle::before { animation: none; }
 html[data-wx-lite="1"] .hr :is(.hr-geese, .hr-swan) { display: none; }
 html[data-wx-lite="1"] .hr-feast i:nth-child(even) { display: none; }
 @media (prefers-reduced-motion: reduce) {

@@ -13,10 +13,10 @@ const MID = SIZE / 2;
 const CREST = 300;
 
 const PALETTES = {
-    teamwork: { top: '#fbf8ff', mid: '#e4d8ff', bot: '#b294f8', belly: '#8660ea', heart: '#f3edff', pearl: '#ffd3f4', glint: '#ffffff', halo: 'rgba(167, 139, 250, 0.75)' },
-    creativity: { top: '#fff7fb', mid: '#ffd9ec', bot: '#fa94c8', belly: '#ea58a5', heart: '#ffeef7', pearl: '#ffe0b8', glint: '#fde047', halo: 'rgba(249, 168, 212, 0.8)' },
-    respect: { top: '#f5fffa', mid: '#cff7e4', bot: '#78d9ae', belly: '#36b681', heart: '#ebfdf5', pearl: '#e6ffb8', glint: '#ffffff', halo: 'rgba(110, 231, 183, 0.8)' },
-    focus: { top: '#fffdf4', mid: '#ffeabb', bot: '#ffb84d', belly: '#f08a24', heart: '#fff8e6', pearl: '#ffc4a0', glint: '#ffffff', halo: 'rgba(252, 211, 77, 0.8)' }
+    teamwork: { top: '#fbf8ff', mid: '#e4d8ff', bot: '#b294f8', belly: '#8660ea', heart: '#f3edff', pearl: '#ffd3f4', ink: '#7446dc', glint: '#ffffff', halo: 'rgba(167, 139, 250, 0.75)' },
+    creativity: { top: '#fff7fb', mid: '#ffd9ec', bot: '#fa94c8', belly: '#ea58a5', heart: '#ffeef7', pearl: '#ffe0b8', ink: '#d63f8f', glint: '#fde047', halo: 'rgba(249, 168, 212, 0.8)' },
+    respect: { top: '#f5fffa', mid: '#cff7e4', bot: '#78d9ae', belly: '#36b681', heart: '#ebfdf5', pearl: '#e6ffb8', ink: '#1f9a69', glint: '#ffffff', halo: 'rgba(110, 231, 183, 0.8)' },
+    focus: { top: '#fffdf4', mid: '#ffeabb', bot: '#ffb84d', belly: '#f08a24', heart: '#fff8e6', pearl: '#ffc4a0', ink: '#d3731a', glint: '#ffffff', halo: 'rgba(252, 211, 77, 0.8)' }
 };
 
 // ───────────── The four rings ─────────────

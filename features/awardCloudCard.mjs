@@ -70,10 +70,10 @@ export const AWARD_CLOUD_SHAPES = {
         puffs: [[200, 80, 98], [96, 152, 58], [308, 142, 62], [362, 212, 40], [38, 252, 52], [362, 280, 50], [96, 380, 54], [200, 398, 60], [304, 382, 54]],
         glints: [[110, 80], [344, 158], [40, 340]]
     },
-    // Flat-bottomed: bumps on top, a long smooth base.
+    // Low and broad: bumps on top, a long gentle base.
     g: {
         body: [30, 124, 340, 282, 120],
-        puffs: [[178, 94, 90], [292, 128, 66], [86, 152, 58], [40, 248, 56], [360, 242, 56], [74, 344, 62], [326, 344, 62]],
+        puffs: [[178, 94, 90], [292, 128, 66], [86, 152, 58], [40, 248, 56], [360, 242, 56], [74, 344, 62], [326, 344, 62], [150, 374, 46], [246, 372, 52]],
         glints: [[76, 110], [354, 166], [330, 410]]
     },
     // Billow: a few huge, soft puffs.
@@ -130,7 +130,7 @@ function outlineBox({ body: [x, y, w, h], puffs }) {
 /**
  * The cloud art: one sculpted cloud (assets/award-clouds) as still layers. Each layer is a mask with
  * one of the card's own colours (--awc-*) poured through it: the body, the shade in its folds, the
- * sun on its shoulders and a pearl glow from below, then a calm heart for the words to rest on and a
+ * sun on its shoulders, a pearl glow from below and the brush line round its puffs, then a calm heart for the words to rest on and a
  * few glints. So a state, the night or a passing three-star wave only changes colours, and a copy of
  * this markup in another palette is the same cloud in that light. Nothing inside it ever moves.
  */
@@ -141,7 +141,7 @@ export function buildAwardCloudArt(cloudKey) {
     const glints = shape.glints.map(([cx, cy], i) => `<path d="${sparkPath(cx, cy, i === 1 ? 9 : 7)}"/>`).join('');
     return `<div class="aw-cloud__art" aria-hidden="true">`
         + `<span class="aw-cloud__rim" style="${outlineBox(shape)}"></span>`
-        + ['shadow', 'body', 'shade', 'pearl', 'light'].map(layer).join('')
+        + ['shadow', 'body', 'shade', 'pearl', 'light', 'ink'].map(layer).join('')
         + `<span class="aw-cloud__heart"></span>`
         + `<svg class="aw-cloud__sparks" viewBox="0 0 400 440" preserveAspectRatio="none" focusable="false">`
         + `<g class="aw-cloud__rain"><path d="M124 420c6 8 6 15 0 15s-6-7 0-15ZM176 428c6 8 6 15 0 15s-6-7 0-15ZM229 425c6 8 6 15 0 15s-6-7 0-15ZM280 420c6 8 6 15 0 15s-6-7 0-15Z"/></g>`

@@ -30,7 +30,7 @@ export function noteAttendancePress(button) {
     pressed = id ? { id, ...at, at: performance.now() } : null;
 }
 
-const CLOUD_PALETTE_VARS = ['--awc-top', '--awc-mid', '--awc-bot', '--awc-belly', '--awc-heart', '--awc-pearl', '--awc-shadow', '--awc-glint'];
+const CLOUD_PALETTE_VARS = ['--awc-top', '--awc-mid', '--awc-bot', '--awc-belly', '--awc-heart', '--awc-pearl', '--awc-ink', '--awc-shadow', '--awc-glint'];
 
 /** The colours a cloud wears right now, read before it is replaced. */
 export function readCloudPalette(card) {

@@ -44,7 +44,7 @@ test('a sealed cloud shows today\'s award in place of the star buttons', () => {
 test('every cloud shape is sculpted, coloured only by the card, and safe to copy', () => {
     for (const key of AWARD_CLOUD_KEYS) {
         const art = buildAwardCloudArt(key);
-        for (const layer of ['shadow', 'body', 'shade', 'pearl', 'light']) {
+        for (const layer of ['shadow', 'body', 'shade', 'pearl', 'light', 'ink']) {
             assert.ok(art.includes(`aw-sculpt--${layer}`), layer);
             assert.ok(existsSync(fileURLToPath(AWARD_CLOUD_FILES[key][layer])), `${key} ${layer}`);
         }

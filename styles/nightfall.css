@@ -271,6 +271,7 @@ html.is-nightfall .m-header__clouds { transition: opacity var(--gcq-dusk) ease-i
 @property --awc-belly { syntax: '<color>'; inherits: true; initial-value: transparent; }
 @property --awc-heart { syntax: '<color>'; inherits: true; initial-value: transparent; }
 @property --awc-pearl { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --awc-ink { syntax: '<color>'; inherits: true; initial-value: transparent; }
 @property --awc-shadow { syntax: '<color>'; inherits: true; initial-value: transparent; }
 @property --awc-glint { syntax: '<color>'; inherits: true; initial-value: transparent; }
 html.is-nightfall .aw-card {
@@ -282,6 +283,7 @@ html.is-nightfall .aw-card {
         --awc-belly 6.8s steps(8) var(--turn, 0s),
         --awc-heart 6.8s steps(8) var(--turn, 0s),
         --awc-pearl 6.8s steps(8) var(--turn, 0s),
+        --awc-ink 6.8s steps(8) var(--turn, 0s),
         --awc-shadow 6.8s steps(8) var(--turn, 0s),
         --awc-glint 6.8s steps(8) var(--turn, 0s);
 }

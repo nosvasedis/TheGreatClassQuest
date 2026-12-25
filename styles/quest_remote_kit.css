@@ -1,0 +1,156 @@
+/* styles/quest_remote_kit.css — what the Quest Remote's phone (quest_remote_wand.css) and projector
+   (quest_remote.css) share: Home's materials (parchment, gilt, gold leaf, wood, velvet, enamel) and the
+   painted village under its live sky. Loaded by features/questRemote/remoteLand.js.
+   Forms are shaped by light, never by outlines: a lit upper edge, a shaded lower one, a soft shadow.
+   Motion is transform/opacity only. */
+
+:where(.qw, .qr-bind, .qr-ribbon, .qr-timer, .qr-curtain, .qr-charm, .qr-beacon, .qr-spot, .qr-sd) {
+    --qk-ink: #46311f;
+    --qk-ink-2: #75583b;
+    --qk-honey: #a35d08;
+    --qk-paper: radial-gradient(120% 130% at 22% 0%, #fffdf5 0%, #fdf5e0 46%, #f4e4c0 100%);
+    --qk-ivory: linear-gradient(#fffef7, #f8e9c6);
+    --qk-gold: linear-gradient(168deg, #fff6cf 0%, #fbd977 34%, #eeb046 72%, #f8d47c 100%);
+    --qk-gold-ink: #5b3706;
+    --qk-wood: linear-gradient(178deg, #fff3 0 2px, transparent 3px), repeating-linear-gradient(177deg, #4a260c14 0 2px, transparent 2px 9px), radial-gradient(120% 150% at 25% 0%, #c38a50 0%, #95602f 48%, #704423 100%);
+    --qk-velvet: linear-gradient(to bottom, #a06bc0 0%, #83479f 34%, #6b3789 72%, #7d4599 100%);
+    --qk-emerald: radial-gradient(90% 120% at 50% 118%, #6fe0a8 0%, transparent 60%), linear-gradient(180deg, #4fc48d 0%, #238457 50%, #17694a 100%);
+    --qk-gilt: 0 0 0 2px #f7dd98, 0 0 0 3px #c9952f;
+    --qk-rim: 0 0 0 1px #d9b063;
+    --qk-lift: 0 2px 3px #3a240a29, 0 14px 22px -13px #2a180799;
+    --qk-spring: var(--gcq-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+    --qk-out: var(--gcq-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+    --qk-title: var(--gcq-font-title);
+    --qk-ui: var(--gcq-font-display);
+}
+
+.qk-charm { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; pointer-events: none; }
+
+/* A gem: a round of coloured enamel in a gold ring, with its drawing standing in it. */
+.qk-gem {
+    --a: #d6eaff; --b: #5a9fe8; --c: #2558a3; --gem: 3rem;
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--gem);
+    height: var(--gem);
+    border-radius: 50%;
+    color: #fff;
+    font-size: calc(var(--gem) * 0.38);
+    text-shadow: 0 1px 2px #0000004d;
+    background: radial-gradient(circle at 50% 108%, var(--a) 0%, transparent 46%), radial-gradient(circle at 34% 18%, var(--a) 0%, var(--b) 40%, var(--c) 100%);
+    box-shadow: inset 0 2px 2px #ffffffb3, inset 0 -4px 8px #00000030, 0 0 0 2px #f9e2a4, 0 0 0 3.5px #d9a53d, 0 0 0 4px #a56f1a, 0 7px 11px -3px #2a180780;
+}
+.qk-gem > .qk-charm { width: 76%; height: 76%; filter: drop-shadow(0 2px 2px #1a0d2e59); }
+[data-tone="gold"] { --a: #fff1bd; --b: #f3b63c; --c: #b56d10; }
+[data-tone="amber"] { --a: #ffe6b0; --b: #f3953a; --c: #b4500f; }
+[data-tone="ruby"] { --a: #ffd2ca; --b: #e8695b; --c: #a02c33; }
+[data-tone="rose"] { --a: #ffe0ec; --b: #ee7ba0; --c: #a93a68; }
+[data-tone="emerald"] { --a: #c8f7d8; --b: #45b87a; --c: #1a6d45; }
+[data-tone="teal"] { --a: #c2f5ef; --b: #30aca5; --c: #126462; }
+[data-tone="sapphire"] { --a: #d6eaff; --b: #5a9fe8; --c: #2558a3; }
+[data-tone="violet"] { --a: #e6dbff; --b: #9472e2; --c: #51349e; }
+[data-tone="slate"] { --a: #e6edf6; --b: #8a9cb6; --c: #4f607a; }
+
+/* The velvet ribbon that carries a title. */
+.qk-ribbon {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    padding: 0.28em 1.1em 0.36em;
+    border-radius: 3px;
+    color: #fffaf0;
+    background: var(--qk-ribbon, var(--qk-velvet));
+    box-shadow: inset 0 3px 0 -1px #f8d98c, inset 0 -3px 0 -1px #f8d98c, 0 7px 12px -5px #2a1807a6;
+    font-family: var(--qk-title);
+    font-weight: 400;
+    text-shadow: 0 1px 2px #2a0f3a8c;
+}
+.qk-ribbon::before, .qk-ribbon::after { content: ''; position: absolute; z-index: -1; top: 0.28em; bottom: -0.28em; width: 1.2em; background: var(--qk-ribbon-tail, linear-gradient(#6d3a8a, #532a6c)); }
+.qk-ribbon::before { left: -0.75em; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 42% 50%); }
+.qk-ribbon::after { right: -0.75em; clip-path: polygon(0 0, 100% 0, 58% 50%, 100% 100%, 0 100%); }
+
+/* ── The painted land ─────────────────────────────────────── */
+.qk-land {
+    --pw: 100vw;
+    --ph: calc(var(--pw) * 0.475);
+    --top: 0px;
+    --sky-a: var(--wx-sky-3, #66a6ff); --sky-b: var(--wx-sky-2, #79cffd); --sky-c: var(--wx-sky-1, #89f7fe);
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 60% 40% at 84% 4%, var(--wx-glow, #fffad699) 0%, transparent 70%),
+        linear-gradient(to bottom, transparent 10%, var(--wx-horizon, #e0f2fe9e) 46%),
+        linear-gradient(to bottom, var(--sky-a), var(--sky-b) 26%, var(--sky-c) 50%);
+}
+/* a held hour (Survivor's night) or the live one: the sky darkens with the picture */
+[data-land-light="night"] > .qk-land { --sky-a: #172a72; --sky-b: #2b3a94; --sky-c: #5b57b4; --wx-horizon: #6f6fd04d; --wx-glow: #bac6ff42; }
+[data-land-light="twilight"] > .qk-land { --sky-a: #3b3486; --sky-b: #6a4c9c; --sky-c: #c46b98; --wx-horizon: #f48fb180; }
+.qk-land__pan { position: absolute; left: 0; top: var(--top); width: var(--pw); height: var(--ph); }
+.qk-land__village { position: absolute; inset: 0; background: var(--qk-land) center / 100% 100% no-repeat; }
+.qk-land__meadow {
+    position: absolute;
+    left: 0;
+    top: calc(100% - var(--pw) * 0.04);
+    width: 100%;
+    height: calc(var(--pw) * 0.6);
+    background: var(--qk-meadow) center / 100% 100% no-repeat, linear-gradient(transparent 50%, var(--qk-ground, #a9c62d) 60%);
+    -webkit-mask-image: linear-gradient(transparent, #000 7%);
+    mask-image: linear-gradient(transparent, #000 7%);
+}
+.qk-land__stars { display: none; }
+:is([data-land-light="night"], [data-land-light="twilight"]) > .qk-land > .qk-land__stars {
+    display: block;
+    position: absolute;
+    inset: 0 0 50%;
+    background-image:
+        radial-gradient(circle, #fff 0 1px, transparent 1.6px), radial-gradient(circle, #fff6d8 0 1.4px, transparent 2px),
+        radial-gradient(circle, #ffffffb3 0 0.8px, transparent 1.4px), radial-gradient(circle, #dfe6ff 0 1px, transparent 1.6px);
+    background-size: 97px 83px, 171px 137px, 61px 71px, 139px 113px;
+    background-position: 12px 20px, 60px 44px, 33px 9px, 90px 71px;
+    animation: qk-stars 5s ease-in-out infinite alternate;
+}
+@keyframes qk-stars { from { opacity: 0.55; } to { opacity: 0.95; } }
+/* the clouds are sculpted pictures: they drift, and take the light of the hour */
+.qk-cloud { position: absolute; left: 0; width: clamp(150px, 20vw, 380px); aspect-ratio: 2; background: url('../assets/home-village/cloud-0.avif') center / contain no-repeat; filter: var(--qk-cloud-light, none); opacity: 0.92; animation: qk-drift 95s linear infinite; }
+.qk-cloud--1 { top: 2%; animation-delay: -18s; }
+.qk-cloud--2 { top: 11%; width: clamp(110px, 14vw, 270px); background-image: url('../assets/home-village/cloud-1.avif'); animation-duration: 130s; animation-delay: -84s; opacity: 0.8; }
+.qk-cloud--3 { top: -3%; width: clamp(130px, 17vw, 330px); background-image: url('../assets/home-village/cloud-2.avif'); animation-duration: 115s; animation-delay: -62s; }
+@keyframes qk-drift { from { transform: translateX(-110%); } to { transform: translateX(105vw); } }
+[data-land-light="dawn"] > .qk-land { --qk-cloud-light: sepia(0.35) saturate(1.5) hue-rotate(-22deg); }
+[data-land-light="golden"] > .qk-land { --qk-cloud-light: sepia(0.5) saturate(1.7) hue-rotate(-14deg); }
+[data-land-light="twilight"] > .qk-land { --qk-cloud-light: brightness(0.62) sepia(0.4) hue-rotate(205deg) saturate(1.9); }
+[data-land-light="night"] > .qk-land { --qk-cloud-light: brightness(0.42) sepia(0.4) hue-rotate(192deg) saturate(2.2); }
+.qk-smoke { position: absolute; width: calc(var(--pw) * 0.016); aspect-ratio: 1; margin: calc(var(--pw) * -0.015) 0 0 calc(var(--pw) * -0.008); }
+.qk-smoke i { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(closest-side, #ffffffd9, #f3f5fa8c 45%, #eef1f700); opacity: 0; animation: qk-smoke 7.5s linear calc(var(--i) * -1.3s) infinite; }
+.qk-smoke i + i { animation-delay: calc(var(--i) * -1.3s - 3.7s); }
+@keyframes qk-smoke { 0% { opacity: 0; transform: scale(0.5); } 12% { opacity: 0.9; } 100% { opacity: 0; transform: translate(90%, -330%) scale(2.6); } }
+/* what drifts in the air: snowflakes in winter, seeds by day, fireflies after sunset */
+.qk-air i { position: absolute; left: var(--x); top: -3%; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle, #fff 30%, #ffffff00 72%); animation: qk-snow var(--t) linear var(--d) infinite; }
+.qk-air i:nth-child(1) { --x: 6%; --t: 15s; --d: -2s; } .qk-air i:nth-child(2) { --x: 17%; --t: 19s; --d: -11s; } .qk-air i:nth-child(3) { --x: 28%; --t: 13s; --d: -7s; }
+.qk-air i:nth-child(4) { --x: 39%; --t: 21s; --d: -15s; } .qk-air i:nth-child(5) { --x: 49%; --t: 16s; --d: -4s; } .qk-air i:nth-child(6) { --x: 58%; --t: 18s; --d: -9s; }
+.qk-air i:nth-child(7) { --x: 68%; --t: 14s; --d: -12s; } .qk-air i:nth-child(8) { --x: 78%; --t: 20s; --d: -6s; } .qk-air i:nth-child(9) { --x: 87%; --t: 17s; --d: -14s; }
+.qk-air i:nth-child(10) { --x: 95%; --t: 15s; --d: -8s; }
+.qk-air i:nth-child(3n) { width: 11px; height: 11px; }
+@keyframes qk-snow { from { transform: translate(0, 0); } 50% { transform: translate(26px, 52vh); } to { transform: translate(-10px, 106vh); } }
+[data-land-season="green"] > .qk-land .qk-air i { top: 40%; background: radial-gradient(circle, #fffbe0 24%, #fff3a800 70%); animation-name: qk-float; }
+[data-land-season="green"]:is([data-land-light="night"], [data-land-light="twilight"]) > .qk-land .qk-air i { width: 13px; height: 13px; background: radial-gradient(circle, #fffbd0 14%, #ffe06a99 34%, #ffd84a00 70%); }
+@keyframes qk-float { 0% { transform: translate(0, 18vh); opacity: 0; } 20% { opacity: 1; } 50% { transform: translate(34px, 2vh); opacity: 0.55; } 80% { opacity: 1; } 100% { transform: translate(-16px, -14vh); opacity: 0; } }
+/* the weather dulls the paint, as it does on Home */
+html[data-wx-tone="grey"] .qk-land__pan { filter: saturate(0.82) brightness(0.95); }
+html:is([data-wx-tone="rain"], [data-wx-tone="ice"]) .qk-land__pan { filter: saturate(0.72) brightness(0.86); }
+html[data-wx-tone="storm"] .qk-land__pan { filter: saturate(0.6) brightness(0.72); }
+html[data-wx-tone="fog"] .qk-land__pan { filter: saturate(0.55) brightness(1.06) contrast(0.82); }
+
+:is(.qr-lite, .qw-lite, .qw-still) :is(.qk-cloud, .qk-land__stars) { animation-play-state: paused; }
+:is(.qr-lite, .qw-lite, .qw-still) .qk-smoke { display: none; }
+@media (prefers-reduced-motion: reduce) {
+    .qk-cloud, .qk-land__stars { animation-play-state: paused; }
+    .qk-smoke, .qk-air { display: none; }
+}

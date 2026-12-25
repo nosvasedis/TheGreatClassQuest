@@ -1,11 +1,14 @@
 // features/questRemote/remoteStageView.mjs — Quest Remote projector markup (pure strings, no DOM, no
 // state): the binding rune circle, the star ribbon, the stage timer, the Blackout curtain and the
-// Showdown Arena. Styles: styles/quest_remote.css. Driven by remoteHost.js and showdown.js.
+// Showdown Arena, in Home's painted village (remoteLandView.mjs; the hosts keep that layer between redraws).
+// Styles: styles/quest_remote.css. Driven by remoteHost.js and showdown.js.
 
 import { runeForCodeChar, formatTimerClock, showdownBarLevels, showdownStandings, showdownWinners, showdownAnswerer, showdownGoalText, showdownStarPlayers, showdownPlaces, showdownTieBreaks, ordinalPlace } from './remoteCore.mjs';
 import { teamIconHtml } from '../../ui/teamIcons.mjs';
 import { powerIconHtml } from '../../ui/powerIcons.mjs';
 import { starTierHtml } from '../../ui/starTiers.mjs';
+import { classLogoHtml } from '../../ui/classLogoRender.js';
+import { charm } from './remoteCharms.mjs';
 
 export function esc(value) {
     return String(value ?? '')
@@ -15,35 +18,30 @@ export function esc(value) {
 
 const RING_RUNES = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';
 
-function skyStars(count) {
-    let html = '';
-    for (let i = 0; i < count; i += 1) {
-        // deterministic scatter (no Math.random, so the markup is testable and stable)
-        const x = (i * 37.17) % 100;
-        const y = (i * 61.31) % 100;
-        const s = 1 + (i % 3);
-        html += `<i style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;--s:${s}px;--d:${(i % 7) * 0.6}s"></i>`;
-    }
-    return html;
+/** Golden rays that turn slowly behind something that shines. */
+function raysHtml(cls = '') {
+    return `<span class="qr-rays${cls ? ` ${cls}` : ''}" aria-hidden="true"></span>`;
 }
 
-/** The binding circle: QR in the middle, a slowly turning ring of runes, the 4-letter code. */
-export function bindingHtml({ qrSvg = '', code = '', lite = false, bound = false } = {}) {
+/** The binding circle: an enamel astrolabe with the QR in its heart, a turning ring of runes, the 4-letter code. */
+export function bindingHtml({ qrSvg = '', code = '', bound = false } = {}) {
     const runes = Array.from({ length: 24 }, (_, i) => `<span class="qr-ring__rune" style="--i:${i}">${RING_RUNES[i % RING_RUNES.length]}</span>`).join('');
     const codeHtml = String(code).split('').map((ch, i) => `<span class="qr-code__cell" style="--i:${i}"><b>${esc(ch)}</b><small aria-hidden="true">${runeForCodeChar(ch)}</small></span>`).join('');
     return `
-    <div class="qr-bind__sky" aria-hidden="true">${skyStars(lite ? 18 : 46)}</div>
     <div class="qr-bind__card">
-        <button type="button" class="qr-bind__x" data-qr-close aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
         <div class="qr-circle${bound ? ' is-bound' : ''}">
+            ${raysHtml('qr-circle__rays')}
+            <div class="qr-circle__rim" aria-hidden="true"></div>
             <div class="qr-ring" aria-hidden="true">${runes}</div>
             <div class="qr-circle__halo" aria-hidden="true"></div>
             <div class="qr-circle__qr" data-qr-target>${qrSvg || '<span class="qr-circle__loading" role="img" aria-label="Drawing the circle"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i></span>'}</div>
-            <div class="qr-circle__seal" aria-hidden="true"><i class="fas fa-wand-magic-sparkles"></i></div>
+            <div class="qr-circle__seal" aria-hidden="true">${charm('wand')}</div>
+            <span class="qr-circle__wand" aria-hidden="true">${charm('wand')}</span>
         </div>
         <div class="qr-bind__side">
-        <p class="qr-bind__eyebrow"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Quest Remote</p>
-        <h2 id="qr-bind-title" class="qr-bind__title">${bound ? 'The Wand is awake' : 'Wake the Wand'}</h2>
+        <button type="button" class="qr-bind__x" data-qr-close aria-label="Close"><i class="fas fa-times" aria-hidden="true"></i></button>
+        <p class="qr-bind__eyebrow">Quest Remote</p>
+        <h2 id="qr-bind-title" class="qr-bind__title qk-ribbon">${bound ? 'The Wand is awake' : 'Wake the Wand'}</h2>
         <p class="qr-bind__lead" data-qr-lead>${bound
         ? 'Your phone now commands this screen. Award stars, crown heroes, spin the wheel, run the show.'
         : 'Point your phone’s camera at the circle. Your phone becomes the Wand for this screen.'}</p>
@@ -91,11 +89,12 @@ export function starRibbonHtml({ name = 'Hero', avatar = '', stars = 0, reason =
 const RING_R = 54;
 export const TIMER_CIRCUMFERENCE = Math.round(2 * Math.PI * RING_R * 100) / 100;
 
-/** The stage timer: a large ember ring (CSS-animated, so no JavaScript runs per frame). */
+/** The stage timer: a gilt pocket watch with an ember ring (CSS-animated, so no JavaScript runs per frame). */
 export function timerHtml({ label = 'Timer', seconds = 30, remainingMs = seconds * 1000, paused = false } = {}) {
     const total = Math.max(1, seconds) * 1000;
     const done = Math.max(0, Math.min(1, 1 - remainingMs / total));
     return `
+    <span class="qr-timer__crown" aria-hidden="true"></span>
     <div class="qr-timer__ring${paused ? ' is-paused' : ''}" style="--qr-dur:${(remainingMs / 1000).toFixed(2)}s;--qr-c:${TIMER_CIRCUMFERENCE};--qr-from:${(done * TIMER_CIRCUMFERENCE).toFixed(2)}">
         <svg viewBox="0 0 120 120" aria-hidden="true">
             <circle class="qr-timer__track" cx="60" cy="60" r="${RING_R}"/>
@@ -118,9 +117,10 @@ export function curtainHtml({ lite = false } = {}) {
     return `
     <div class="qr-curtain__half qr-curtain__half--l" aria-hidden="true"></div>
     <div class="qr-curtain__half qr-curtain__half--r" aria-hidden="true"></div>
+    <div class="qr-curtain__pelmet" aria-hidden="true"></div>
     <div class="qr-curtain__seal">
-        ${lite ? '' : '<span class="qr-curtain__glow" aria-hidden="true"></span>'}
-        <i class="fas fa-eye" aria-hidden="true"></i>
+        ${lite ? '' : raysHtml('qr-curtain__glow')}
+        <span class="qr-curtain__gem qk-gem" data-tone="violet" aria-hidden="true">${charm('eye')}</span>
         <strong>Eyes on me</strong>
         <small>Click anywhere to lift the curtain</small>
     </div>`;
@@ -168,19 +168,19 @@ export function crewHtml(sd, team, index, faceOf = () => null) {
     return `<ul class="qr-lane__crew" aria-label="${esc(team.name)}: ${esc(order.map((id) => faceOf(id)?.name || 'Hero').join(', '))}" style="--n:${shown.length + (rest.length ? 1 : 0)}">${faces}${more}</ul>`;
 }
 
-/** How each game introduces itself on the projector: the eyebrow, its icon, and the one-line rule. */
+/** How each game introduces itself on the projector: the eyebrow, its drawing on its enamel, and the one-line rule. */
 export const SHOWDOWN_MODE_LOOKS = Object.freeze({
-    race: { eyebrow: 'Showdown Arena', icon: 'fa-flag-checkered', rule: '' },
-    tug: { eyebrow: 'Tug of War', icon: 'fa-arrows-left-right', rule: 'Every point pulls the rope your way' },
-    survivor: { eyebrow: 'Survivor', icon: 'fa-heart', rule: 'A wrong answer costs a heart · the last team standing wins' },
-    treasure: { eyebrow: 'Treasure Showdown', icon: 'fa-gem', rule: 'Every point opens a chest: coins, a steal, or a double' }
+    race: { eyebrow: 'Showdown Arena', charm: 'balloon', tone: 'sapphire', rule: '' },
+    tug: { eyebrow: 'Tug of War', charm: 'rope', tone: 'emerald', rule: 'Every point pulls the rope your way' },
+    survivor: { eyebrow: 'Survivor', charm: 'heart', tone: 'violet', rule: 'A wrong answer costs a heart · the last team standing wins' },
+    treasure: { eyebrow: 'Treasure Showdown', charm: 'chest', tone: 'teal', rule: 'Every point opens a chest: coins, a steal, or a double' }
 });
 
 const MODE_SPLASH = {
-    race: { title: 'The Race', icon: 'fa-flag-checkered' },
-    tug: { title: 'Tug of War', icon: 'fa-arrows-left-right' },
-    survivor: { title: 'Survivor', icon: 'fa-heart' },
-    treasure: { title: 'Treasure Hunt', icon: 'fa-gem' }
+    race: { title: 'The Race' },
+    tug: { title: 'Tug of War' },
+    survivor: { title: 'Survivor' },
+    treasure: { title: 'Treasure Hunt' }
 };
 
 /** The game's title card as the arena opens: what this game is and how to win, in one line. */
@@ -194,8 +194,9 @@ export function modeSplashHtml(sd) {
             : mode === 'treasure' ? 'Every point opens a treasure chest: coins, a double, or a steal'
                 : r.goal === 'points' ? `Climb to ${r.goalN} first` : r.goal === 'questions' ? `${r.goalN} questions · the most points wins` : 'Answer right, climb higher · the most points wins';
     return `<div class="qr-splash qr-splash--${mode}" data-qr-splash aria-hidden="true">
-        <span class="qr-splash__icon"><i class="fas ${look.icon}"></i></span>
-        <b class="qr-splash__title">${esc(look.title)}</b>
+        ${raysHtml('qr-splash__rays')}
+        <span class="qr-splash__icon qk-gem" data-tone="${SHOWDOWN_MODE_LOOKS[mode].tone}">${charm(SHOWDOWN_MODE_LOOKS[mode].charm)}</span>
+        <b class="qr-splash__title qk-ribbon">${esc(look.title)}</b>
         <span class="qr-splash__rule">${esc(rule)}</span>
     </div>`;
 }
@@ -229,7 +230,7 @@ export function chestHtml(chest, { from = '' } = {}) {
     return `<div class="qr-chest qr-chest--${look.tone}" aria-hidden="true">
         <span class="qr-chest__glow"></span>
         <span class="qr-chest__coins">${coins}</span>
-        <span class="qr-chest__box"><span class="qr-chest__lid"></span><span class="qr-chest__lock"></span></span>
+        <span class="qr-chest__box"><span class="qr-chest__lid"></span><span class="qr-chest__gold"></span><span class="qr-chest__lock"></span></span>
         <span class="qr-chest__prize"><i class="fas ${look.icon}"></i> ${esc(prize)}</span>
     </div>`;
 }
@@ -242,6 +243,28 @@ export function placeChipHtml(place, { done = false } = {}) {
     const p = Number(place) || 0;
     const tone = p >= 1 && p <= 3 ? ` is-p${p}` : '';
     return `<span class="qr-lane__place${tone}${done ? ' is-done' : ''}" data-qr-place data-place="${p}"${p ? '' : ' hidden'} aria-label="${p ? `${ordinalPlace(p)} place` : ''}">${done ? '<i class="fas fa-flag-checkered" aria-hidden="true"></i>' : ''}<b>${p ? ordinalPlace(p) : ''}</b></span>`;
+}
+
+/** The Race's hot-air balloon, in the team's colour, with its badge on the envelope and a burner that flares on a point. */
+function balloonHtml(badge) {
+    return `<svg class="qr-balloon" viewBox="0 0 120 164" aria-hidden="true">
+            <defs>
+                <radialGradient id="qrBalloonLight" cx=".34" cy=".2" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".72"/><stop offset=".34" stop-color="#fff" stop-opacity=".12"/><stop offset=".62" stop-color="#1a0d2e" stop-opacity="0"/><stop offset="1" stop-color="#1a0d2e" stop-opacity=".5"/></radialGradient>
+                <linearGradient id="qrBalloonGold" x2="0" y2="1"><stop stop-color="#fff0b8"/><stop offset=".5" stop-color="#f0b441"/><stop offset="1" stop-color="#a9681a"/></linearGradient>
+                <linearGradient id="qrBalloonWicker" x2="1"><stop stop-color="#d99b55"/><stop offset=".45" stop-color="#b87436"/><stop offset="1" stop-color="#6d3f19"/></linearGradient>
+            </defs>
+            <path d="M43 118L50 143M77 118L70 143M56 120V143M64 120V143" stroke="#7a5128" stroke-width="1.700" fill="none"/>
+            <path class="qr-balloon__flame" d="M60 140C52 134 55 128 60 119C65 128 68 134 60 140Z" fill="#ffd34d"/>
+            <path d="M60 3C95 3 117 30 117 60C117 86 91 103 78 120H42C29 103 3 86 3 60C3 30 25 3 60 3Z" fill="var(--qr-team)"/>
+            <path d="M60 3C74 3 83 30 83 60C83 86 74 103 69 120H51C46 103 37 86 37 60C37 30 46 3 60 3Z" fill="#fff6df" opacity=".88"/>
+            <path d="M60 3C66 3 70 30 70 60C70 86 66 103 63.500 120H56.500C54 103 50 86 50 60C50 30 54 3 60 3Z" fill="var(--qr-team)"/>
+            <path d="M14 88C40 99 80 99 106 88C101 95 95 101 90 106C72 112 48 112 30 106C25 101 19 95 14 88Z" fill="url(#qrBalloonGold)"/>
+            <path d="M60 3C95 3 117 30 117 60C117 86 91 103 78 120H42C29 103 3 86 3 60C3 30 25 3 60 3Z" fill="url(#qrBalloonLight)"/>
+            <rect x="41" y="117" width="38" height="5.600" rx="2.800" fill="url(#qrBalloonGold)"/>
+            <path d="M46 142H74L71.500 160C71.300 162 48.700 162 48.500 160Z" fill="url(#qrBalloonWicker)"/>
+            <path d="M47 148H73M47.700 154H72.300" stroke="#5b3413" stroke-opacity=".35" stroke-width="1.600"/>
+            <rect x="44" y="140" width="32" height="4.600" rx="2.300" fill="url(#qrBalloonGold)"/>
+        </svg><span class="qr-lane__runner" aria-hidden="true">${badge}</span>`;
 }
 
 function laneHtml(sd, team, index, level, nameOf, faceOf, place = 0) {
@@ -260,20 +283,20 @@ function laneHtml(sd, team, index, level, nameOf, faceOf, place = 0) {
         </li>`;
     }
     const mode = sd.rules?.mode || 'race';
-    const finish = sd.rules?.goal === 'points' && mode !== 'survivor' ? '<span class="qr-lane__finish" aria-hidden="true"></span>' : '';
+    const finish = sd.rules?.goal === 'points' && mode !== 'survivor' ? `<span class="qr-lane__finish" aria-hidden="true">${charm('star')}</span>` : '';
     const out = team.out ? ' is-out' : '';
     const done = team.done ? ' is-done' : '';
     return `<li class="qr-lane${got}${dragon}${out}${done}" data-team="${index}" style="${style}">
         ${placeChipHtml(place, { done: team.done })}
-        <div class="qr-lane__score" data-qr-score>${team.score}</div>
-        <div class="qr-lane__track">${finish}<div class="qr-lane__bar"><span class="qr-lane__shine" aria-hidden="true"></span></div>
+        <div class="qr-lane__track">${finish}<div class="qr-lane__bar">${mode === 'race' ? balloonHtml(badge) : ''}</div>
             ${team.streak >= 2 ? `<span class="qr-lane__streak" aria-label="${team.streak} in a row"><i class="fas fa-fire"></i>${team.streak}</span>` : ''}
             <span class="qr-lane__tick" aria-hidden="true"><i class="fas fa-check"></i></span>
-            ${mode === 'race' ? `<span class="qr-lane__runner" aria-hidden="true">${badge}</span>` : ''}
+            ${mode === 'survivor' ? `<span class="qr-lane__crest" aria-hidden="true">${badge}</span>` : ''}
             ${mode === 'survivor' ? heartsHtml(team.lives, sd.rules.lives) : ''}
             ${mode === 'treasure' ? `<span class="qr-lane__dbl" data-qr-dbl${team.dbl ? '' : ' hidden'}><i class="fas fa-gem" aria-hidden="true"></i>×2</span>` : ''}
             ${mode === 'survivor' ? `<span class="qr-lane__stamp" data-qr-stamp${team.out ? '' : ' hidden'}>Out</span>` : ''}
         </div>
+        <div class="qr-lane__score" data-qr-score>${team.score}</div>
         <div class="qr-lane__name"><span class="qr-lane__badge">${badge}</span>${esc(team.name)}</div>
         ${crew}${seat}
     </li>`;
@@ -333,7 +356,7 @@ export function tugHtml(sd, { nameOf = () => '', faceOf = () => null } = {}) {
             <span class="qr-tug__zone qr-tug__zone--a"></span><span class="qr-tug__zone qr-tug__zone--b"></span>
             <span class="qr-tug__ticks">${ticks}</span>
             <span class="qr-tug__line qr-tug__line--a"></span><span class="qr-tug__line qr-tug__line--b"></span>
-            <span class="qr-tug__mark"><span class="qr-tug__rope"></span><span class="qr-tug__knot"><i class="fas fa-flag"></i></span></span>
+            <span class="qr-tug__mark"><span class="qr-tug__rope"></span><span class="qr-tug__knot qk-gem" data-tone="ruby"><i class="fas fa-flag"></i></span></span>
             <span class="qr-tug__end qr-tug__end--a">${a.emoji ? teamIconHtml(a.emoji) : esc(a.shape)}</span>
             <span class="qr-tug__end qr-tug__end--b">${b.emoji ? teamIconHtml(b.emoji) : esc(b.shape)}</span>
         </div>
@@ -349,6 +372,12 @@ export function livePlaces(sd) {
     return showdownPlaces(sd).map((p, i) => (survivor || sd.teams[i].score > 0 || sd.teams[i].done ? p : 0));
 }
 
+/** A class's title with its own logo drawn, not typed ("📚 Junior B · Tuesday"). */
+function titleHtml(title) {
+    const [, logo, rest] = /^(\p{Extended_Pictographic}\S*)\s+(.+)$/u.exec(String(title ?? '')) || [];
+    return logo ? `${classLogoHtml(logo)} ${esc(rest)}` : esc(title);
+}
+
 /** The arena. `nameOf(id)` gives a hero's first name (hot seat), `faceOf(id)` { name, avatar } for the crews, `card` the deck's question. */
 export function showdownHtml(sd, { secondsLeft = null, secondsTotal = 0, nameOf = () => '', faceOf = () => null, card = null } = {}) {
     if (!sd) return '';
@@ -357,18 +386,17 @@ export function showdownHtml(sd, { secondsLeft = null, secondsTotal = 0, nameOf 
     const look = SHOWDOWN_MODE_LOOKS[mode] || SHOWDOWN_MODE_LOOKS.race;
     const tug = mode === 'tug' && sd.teams.length === 2;
     const lanes = tug ? tugHtml(sd, { nameOf, faceOf })
-        : `<ol class="qr-sd__lanes" style="--n:${sd.teams.length}">${sd.teams.map((t, i) => laneHtml(sd, t, i, levels[i], nameOf, faceOf, livePlaces(sd)[i])).join('')}</ol>`;
+        : `<ol class="qr-sd__lanes${sd.teams.length > 4 ? ' is-many' : ''}" style="--n:${sd.teams.length}">${sd.teams.map((t, i) => laneHtml(sd, t, i, levels[i], nameOf, faceOf, livePlaces(sd)[i])).join('')}</ol>`;
     const everyone = sd.rules?.style === 'all';
     const how = sd.rules?.hotseat ? 'The hero at the microphone answers for the team'
         : everyone ? 'Every team writes its answer: the Wand gives the points' : 'Answer out loud: the Wand gives the point';
     const foot = look.rule ? `${look.rule} · ${how.charAt(0).toLowerCase()}${how.slice(1)}` : how;
     return `
-    <div class="qr-sd__lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <header class="qr-sd__head">
-        <p class="qr-sd__eyebrow"><i class="fas ${sd.growth ? 'fa-seedling' : look.icon}" aria-hidden="true"></i> ${sd.growth ? 'Garden Showdown' : look.eyebrow}</p>
-        <h2 class="qr-sd__title">${esc(sd.title)}</h2>
+        <h2 class="qr-sd__title qk-ribbon"><span class="qr-sd__gem qk-gem" data-tone="${sd.growth ? 'rose' : look.tone}" aria-hidden="true">${charm(sd.growth ? 'bloom' : look.charm)}</span>${titleHtml(sd.title)}</h2>
+        <div class="qr-sd__slip"><p class="qr-sd__eyebrow">${sd.growth ? 'Garden Showdown' : look.eyebrow}</p>
         ${sd.growth ? `<p class="qr-sd__round">${sd.rules?.goal === 'questions' ? `<span data-qr-goal>${esc(showdownGoalText(sd))}</span> · ` : ''}Every good answer helps your flower grow</p>`
-        : `<p class="qr-sd__round"><span data-qr-goal>${esc(showdownGoalText(sd))}</span>${sd.rules?.goal === 'points' ? ` · Question <b data-qr-round>${sd.round}</b>` : ''}</p>`}
+        : `<p class="qr-sd__round"><span data-qr-goal>${esc(showdownGoalText(sd))}</span>${sd.rules?.goal === 'points' ? ` · Question <b data-qr-round>${sd.round}</b>` : ''}</p>`}</div>
         <p class="qr-sd__golden" data-qr-golden${sd.golden ? '' : ' hidden'}><i class="fas fa-coins" aria-hidden="true"></i> ${sd.growth ? 'Golden question · flowers grow twice' : 'Golden question · double points'}</p>
         <p class="qr-sd__blind" data-qr-blind${sd.blind && !sd.growth ? '' : ' hidden'}><i class="fas fa-eye-slash" aria-hidden="true"></i> Scores hidden · the big reveal comes at the end</p>
         ${secondsLeft != null ? clockHtml(secondsLeft, secondsTotal || secondsLeft) : ''}
@@ -384,7 +412,7 @@ export function showdownFinaleHtml(sd, { nameOf = () => '', faceOf = () => null 
     if (sd.growth) {
         return `
         <div class="qr-sd__finale qr-sd__finale--growth">
-            <h2 class="qr-sd__title">What a garden!</h2>
+            <h2 class="qr-sd__title qk-ribbon">What a garden!</h2>
             <ul class="qr-garden">${sd.teams.map((t, i) => `<li style="--qr-team:${esc(t.color)};--i:${i}"><span class="qr-garden__flower">${growthFlower(t.score + 4)}</span><b>${esc(t.name)}</b>${finaleFaces(t, faceOf)}</li>`).join('')}</ul>
             <p class="qr-sd__foot">Every team helped the garden grow.</p>
         </div>`;
@@ -395,12 +423,12 @@ export function showdownFinaleHtml(sd, { nameOf = () => '', faceOf = () => null 
     // podium order: 2nd, 1st, 3rd
     const order = [top[1], top[0], top[2]].filter(Boolean);
     const step = (t) => `<li class="qr-podium__step qr-podium__step--${t.place}" style="--qr-team:${esc(t.color)}">
-        <span class="qr-podium__badge">${t.emoji ? esc(t.emoji) : esc(t.shape)}</span>
+        <span class="qr-podium__badge">${t.place === 1 ? `${raysHtml('qr-podium__rays')}<span class="qr-podium__crown">${charm('crown')}</span>` : ''}<span>${t.emoji ? teamIconHtml(t.emoji) : esc(t.shape)}</span></span>
         <b class="qr-podium__name">${esc(t.name)}</b>
         ${sd.rules?.mode === 'survivor' ? heartsHtml(t.lives, sd.rules.lives) : ''}
         ${t.place === 1 ? finaleFaces(t, faceOf) : ''}
         <span class="qr-podium__score">${t.score}</span>
-        <span class="qr-podium__block">${t.place === 1 ? '<i class="fas fa-crown"></i>' : ''}<small>${ordinalPlace(t.place)}</small>${podiumLine(sd, t)}</span>
+        <span class="qr-podium__block"><small>${ordinalPlace(t.place)}</small>${podiumLine(sd, t)}</span>
     </li>`;
     const champion = standings.filter((t) => winners.has(t.index)).map((t) => esc(t.name)).join(' & ');
     const ties = showdownTieBreaks(sd).map((b) => `<li><i class="fas fa-stopwatch" aria-hidden="true"></i> ${esc(sd.teams[b.first].name)} and ${esc(sd.teams[b.second].name)} both have ${b.score}: <b>${esc(sd.teams[b.first].name)} got there first</b></li>`).join('');
@@ -409,12 +437,12 @@ export function showdownFinaleHtml(sd, { nameOf = () => '', faceOf = () => null 
     const stars = showdownStarPlayers(sd).slice(0, 3);
     return `
     <div class="qr-sd__finale">
-        <p class="qr-sd__eyebrow"><i class="fas fa-trophy" aria-hidden="true"></i> ${dragonWon ? 'The Dragon wins this time' : FINALE_EYEBROW[sd.rules?.mode] || 'Showdown champions'}</p>
-        <h2 class="qr-sd__title">${champion || 'A draw!'}</h2>
+        <p class="qr-sd__eyebrow">${dragonWon ? 'The Dragon wins this time' : FINALE_EYEBROW[sd.rules?.mode] || 'Showdown champions'}</p>
+        <h2 class="qr-sd__title qk-ribbon"><span class="qr-sd__gem qk-gem" data-tone="gold" aria-hidden="true">${charm('trophy')}</span>${champion || 'A draw!'}</h2>
         <ol class="qr-podium">${order.map(step).join('')}</ol>
-        ${rest.length ? `<ol class="qr-field" aria-label="The rest of the field">${rest.map((t, i) => `<li style="--qr-team:${esc(t.color)};--i:${i}"><span class="qr-field__place">${ordinalPlace(t.place)}</span><span class="qr-field__badge">${t.emoji ? esc(t.emoji) : esc(t.shape)}</span><b>${esc(t.name)}</b><span class="qr-field__score">${t.score}</span></li>`).join('')}</ol>` : ''}
+        ${rest.length ? `<ol class="qr-field" aria-label="The rest of the field">${rest.map((t, i) => `<li style="--qr-team:${esc(t.color)};--i:${i}"><span class="qr-field__place">${ordinalPlace(t.place)}</span><span class="qr-field__badge">${t.emoji ? teamIconHtml(t.emoji) : esc(t.shape)}</span><b>${esc(t.name)}</b><span class="qr-field__score">${t.score}</span></li>`).join('')}</ol>` : ''}
         ${ties ? `<ul class="qr-tiebreak">${ties}</ul>` : ''}
-        ${stars.length ? `<div class="qr-stars"><p class="qr-stars__title"><i class="fas fa-microphone" aria-hidden="true"></i> Star players</p>
+        ${stars.length ? `<div class="qr-stars"><p class="qr-stars__title">Star players</p>
             <ul>${stars.map((p, i) => `<li style="--i:${i}">${starFace(p.id, faceOf)}<b>${esc(nameOf(p.id) || 'Hero')}</b><span>${p.pts}</span></li>`).join('')}</ul></div>` : ''}
     </div>`;
 }
@@ -455,9 +483,8 @@ function starFace(id, faceOf) {
 
 /** The comic word a Sound Charm bursts onto the projector ("TA-DAA!"), with a ring of rays. */
 export function charmBurstHtml({ word = '', icon = 'fa-wand-magic-sparkles', from = '#f59e0b', to = '#fde047' } = {}) {
-    const rays = Array.from({ length: 12 }, (_, i) => `<i style="--r:${i * 30}deg"></i>`).join('');
     return `<div class="qr-charm__burst" style="--qr-from:${esc(from)};--qr-to:${esc(to)}">
-        <span class="qr-charm__rays" aria-hidden="true">${rays}</span>
+        ${raysHtml('qr-charm__rays')}
         <span class="qr-charm__word"><i class="fas ${esc(icon)}" aria-hidden="true"></i> ${esc(word)}</span>
     </div>`;
 }
@@ -466,7 +493,7 @@ export function charmBurstHtml({ word = '', icon = 'fa-wand-magic-sparkles', fro
 export function beaconHtml() {
     return `<span class="qr-beacon__ring" aria-hidden="true"></span>
         <span class="qr-beacon__ring qr-beacon__ring--2" aria-hidden="true"></span>
-        <span class="qr-beacon__core" aria-hidden="true"><i class="fas fa-wand-magic-sparkles"></i></span>
+        <span class="qr-beacon__core" aria-hidden="true">${charm('star')}</span>
         <span class="qr-beacon__label">Look here!</span>`;
 }
 
@@ -476,8 +503,9 @@ export function spotlightHtml({ name = 'Hero', avatar = '', line = 'Your turn!' 
         ? `<img src="${esc(avatar)}" alt="" decoding="async">`
         : `<span>${esc(String(name).charAt(0).toUpperCase())}</span>`;
     return `<div class="qr-spot__beam" aria-hidden="true"></div>
+    <div class="qr-spot__motes" aria-hidden="true">${'<i></i>'.repeat(8)}</div>
     <div class="qr-spot__stage">
-        <span class="qr-spot__face">${face}</span>
+        <span class="qr-spot__portrait">${raysHtml('qr-spot__rays')}<span class="qr-spot__face">${face}</span></span>
         <strong class="qr-spot__name">${esc(name)}</strong>
         <span class="qr-spot__line"><i class="fas fa-star" aria-hidden="true"></i> ${esc(line)} <i class="fas fa-star" aria-hidden="true"></i></span>
     </div>

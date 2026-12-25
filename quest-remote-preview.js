@@ -1,9 +1,12 @@
 // Quest Remote preview: every Wand screen and every projector overlay with sample data. The markup and
 // styles are the real ones; there is no sign-in, no Firebase and nothing is ever sent.
-// /quest-remote-preview.html?scene=stars   (add &shot=1 to hide the links, &lite=1 for a weak device)
+// /quest-remote-preview.html?scene=stars   (add &shot=1 to hide the links, &lite=1 for a weak
+// device, &light=night &tone=rain &month=5 for another sky)
 import './styles/quest_remote.css';
 import './styles/quest_remote_wand.css';
 import './styles/quest_remote_duels.css';
+import { dressLand } from './features/questRemote/remoteLand.js';
+import { landHtml } from './features/questRemote/remoteLandView.mjs';
 import * as view from './features/questRemote/remoteWandView.mjs';
 import { duelsWandHtml, duelsLauncherHtml, showGamesHtml, teamLookSheetHtml } from './features/questRemote/duelsWandView.mjs';
 import * as stageView from './features/questRemote/remoteStageView.mjs';
@@ -13,6 +16,9 @@ import { TEAM_BANNERS, TEAM_ICONS } from './features/teamMakerCore.mjs';
 const params = new URLSearchParams(location.search);
 const scene = params.get('scene') || 'stars';
 const lite = params.has('lite');
+for (const [key, name] of [['light', 'wxLight'], ['tone', 'wxTone']]) if (params.has(key)) document.documentElement.dataset[name] = params.get(key);
+if (['night', 'twilight'].includes(params.get('light'))) document.documentElement.dataset.wxNight = '1';
+const WHEN = params.has('month') ? new Date(2026, Number(params.get('month')) - 1, 15) : new Date();
 if (params.has('shot')) document.body.classList.add('pv-shot');
 
 const pic = (emoji, bg) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${bg}"/><text x="32" y="45" font-size="36" text-anchor="middle">${emoji}</text></svg>`)}`;
@@ -33,10 +39,10 @@ const FORGE = {
     ],
     rules: { style: 'buzz', goal: 'points', goalN: 10, clock: 20, autoClock: true, streak: true, underdog: false, hotseat: true, deck: 'words', mode: 'race', lives: 3, tugN: 5 },
     words: {
-        books: [{ id: 'yeti-2', label: 'Yeti 2', on: true }, { id: 'pp2', label: 'Primary Path 2', on: false }], reached: 5,
-        units: Array.from({ length: 12 }, (_, i) => ({ n: i + 1, title: `Unit ${i + 1}`, on: i >= 2 && i <= 4 })),
+        leagues: [{ id: 'junior-b', label: 'Junior B', on: true }, { id: 'a', label: 'A', on: false }, { id: 'b', label: 'B', on: false }],
+        topics: [['🏠', 'Home'], ['🐾', 'Animals'], ['🍎', 'Food'], ['⚽', 'Sports'], ['🌦️', 'Weather'], ['🎒', 'School'], ['👕', 'Clothes'], ['🚌', 'Travel']].map(([icon, label], i) => ({ n: i + 1, icon, label, on: i >= 2 && i <= 4 })),
         kinds: [{ key: 'meaning', label: 'Meanings', hint: 'Greek both ways', on: true }, { key: 'gap', label: 'Gap-fill', hint: 'From the book’s sentences', on: true }, { key: 'spell', label: 'Spelling', hint: 'Which is spelled right', on: false }],
-        summary: ['Unit 3', 'Unit 4', 'Unit 5']
+        summary: ['Food', 'Sports', 'Weather']
     }
 };
 const FACES = Object.fromEntries(HEROES.map((h) => [h.id, { name: h.first, avatar: h.avatar }]));
@@ -132,6 +138,7 @@ function drawWand([mode, stage, main, sheet = '', phase = 'bound']) {
     el.dataset.mode = mode;
     el.style.setProperty('--mode-i', String(Math.max(0, view.WAND_MODES.findIndex((m) => m.key === mode))));
     el.innerHTML = view.wandShellHtml({ lite });
+    dressLand(el, { now: WHEN });
     el.querySelector('[data-qw-link]').dataset.state = phase === 'choose' ? 'connecting' : 'bound';
     el.querySelector('[data-qw-link-text]').textContent = phase === 'choose' ? 'Choose a projector' : 'Bound · K M 4 R';
     el.querySelector('[data-qw-class]').textContent = '📚 Junior B';
@@ -153,7 +160,9 @@ function drawWand([mode, stage, main, sheet = '', phase = 'bound']) {
 function layer(cls, html) {
     const el = document.createElement('div');
     el.className = `${cls}${lite ? ' qr-lite' : ''}`;
-    el.innerHTML = html;
+    const scenic = /qr-(sd|bind)\b/.test(cls);
+    el.innerHTML = (scenic ? landHtml({ lite }) : '') + html;
+    if (scenic) { dressLand(el, { now: WHEN, light: scene === 'sdsurvivor' || scene === 'sdsplash' ? 'night' : '' }); el.dataset.mode = scene === 'sdsplash' ? 'survivor' : 'race'; }
     document.body.appendChild(el);
     return el;
 }
@@ -170,7 +179,7 @@ const BIG = {
     charm: () => layer('qr-charm', stageView.charmBurstHtml(CHARM_SOUNDS[Number(params.get('n') || 0)])),
     sd: () => layer('qr-sd is-in', stageView.showdownHtml(showdown({ hotseat: true }), { secondsLeft: 7, ...opts })),
     sdcard: () => layer('qr-sd is-in', stageView.showdownHtml(showdown({ hotseat: true }), { secondsLeft: 4, secondsTotal: 20, ...opts, card: { q: 'Which word means «φανάρι»?', opts: ['lantern', 'ladder', 'letter', 'lizard'], src: 'Yeti 2 · Unit 4', n: 4, total: 12, revealed: params.has('n'), correct: 0, why: 'A lantern gives light.' } })),
-    sdfinale: () => { const el = layer('qr-sd is-in', stageView.showdownFinaleHtml(finishShowdown(showdown()), opts)); el.insertAdjacentHTML('beforeend', stageView.paidBannerHtml(3, 1)); },
+    sdfinale: () => { const el = layer('qr-sd is-in', stageView.showdownFinaleHtml(finishShowdown(showdown({ hotseat: true })), opts)); el.insertAdjacentHTML('beforeend', stageView.paidBannerHtml(3, 1)); },
     sdtreasure: () => layer('qr-sd is-in', stageView.showdownHtml(showdown({ mode: 'treasure' }), opts)).dataset.mode = 'treasure',
     sdsplash: () => layer('qr-sd is-in', stageView.showdownHtml(showdown({ mode: 'survivor', goal: 'open' }), opts) + stageView.modeSplashHtml(showdown({ mode: 'survivor', goal: 'open' }))),
     sdtug: () => layer('qr-sd is-in', stageView.showdownHtml(duo({ mode: 'tug' }), opts)).dataset.mode = 'tug',

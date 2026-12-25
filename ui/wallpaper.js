@@ -587,7 +587,7 @@ function syncRemoteState() {
     if (pin) {
         pin.classList.toggle('is-on', isPaused);
         pin.setAttribute('aria-pressed', String(isPaused));
-        pin.title = isPaused ? 'Let the cards flow again (Space)' : 'Pin this card (Space)';
+        pin.querySelector('.wall-remote__tip').textContent = isPaused ? 'Unpin (Space)' : 'Pin (Space)';
     }
     const prev = document.querySelector('[data-wall-action="prev"]');
     if (prev) prev.disabled = backStack.length === 0;
@@ -598,7 +598,7 @@ function syncRemoteState() {
         closer.classList.toggle('is-on', closerOn);
         closer.setAttribute('aria-pressed', String(closerOn));
         closer.disabled = !getCurrentWallCardEl();
-        closer.title = closerOn ? 'Send the card back (E)' : 'Bring the card closer (E)';
+        closer.querySelector('.wall-remote__tip').textContent = closerOn ? 'Send back (E)' : 'Closer (E)';
     }
     document.querySelector('[data-wall-action="timer"]')?.classList.toggle('is-on', !!wallHourglass);
     const deckBtn = document.querySelector('[data-wall-action="deck"]');

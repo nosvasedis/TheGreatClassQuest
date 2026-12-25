@@ -16,7 +16,8 @@ const dialNumbers = Array.from({ length: 12 }, (_, i) => {
     return `<text x="${(100 + 62 * Math.sin(angle)).toFixed(1)}" y="${(100 - 62 * Math.cos(angle)).toFixed(1)}" class="clock-number${main ? ' clock-number--main' : ''}" text-anchor="middle" dominant-baseline="central">${i + 1}</text>`;
 }).join('');
 
-const remoteButton = (action, icon, label, title, attrs = '') => `<button type="button" data-wall-action="${action}" title="${title}" aria-label="${title.replace(/ \([^)]*\)$/, '')}"${attrs}><i class="fas ${icon}"></i><span class="wall-remote__tip" aria-hidden="true">${label}</span></button>`;
+// The styled tip is the only tooltip: a native `title` would pop up a second one beside it.
+const remoteButton = (action, icon, label, name, attrs = '', key = '') => `<button type="button" data-wall-action="${action}" aria-label="${name}"${attrs}><i class="fas ${icon}"></i><span class="wall-remote__tip" aria-hidden="true">${label}${key && ` (${key})`}</span></button>`;
 
 export const wallpaperHTML = `
     <div id="dynamic-wallpaper-screen"
@@ -109,19 +110,19 @@ export const wallpaperHTML = `
 
         <!-- Projector remote: fades away when the mouse rests, wakes on movement or a key -->
         <div id="wall-remote" class="wall-remote" role="toolbar" aria-label="Projector controls">
-            ${remoteButton('prev', 'fa-backward-step', 'Back', 'Previous card (←)')}
-            ${remoteButton('pause', 'fa-thumbtack', 'Pin', 'Pin this card (Space)', ' aria-pressed="false"')}
-            ${remoteButton('next', 'fa-forward-step', 'Next', 'Next card (→)')}
-            ${remoteButton('closer', 'fa-magnifying-glass-plus', 'Closer', 'Bring the card closer (E)', ' aria-pressed="false"')}
+            ${remoteButton('prev', 'fa-backward-step', 'Back', 'Previous card', '', '←')}
+            ${remoteButton('pause', 'fa-thumbtack', 'Pin', 'Pin this card', ' aria-pressed="false"', 'Space')}
+            ${remoteButton('next', 'fa-forward-step', 'Next', 'Next card', '', '→')}
+            ${remoteButton('closer', 'fa-magnifying-glass-plus', 'Closer', 'Bring the card closer', ' aria-pressed="false"', 'E')}
             <span class="wall-remote__sep" aria-hidden="true"></span>
-            ${remoteButton('timer', 'fa-hourglass-half', 'Hourglass', 'Class hourglass (T)', ' aria-expanded="false" aria-controls="wall-timer-tray"')}
-            ${remoteButton('dragon', 'fa-dragon', 'Quiet Dragon', 'The Quiet Dragon (Q)')}
-            ${remoteButton('wand', 'fa-wand-magic-sparkles', 'Quest Remote', 'Quest Remote: your phone runs this screen (W)', ' class="hidden" aria-pressed="false"')}
+            ${remoteButton('timer', 'fa-hourglass-half', 'Hourglass', 'Class hourglass', ' aria-expanded="false" aria-controls="wall-timer-tray"', 'T')}
+            ${remoteButton('dragon', 'fa-dragon', 'Quiet Dragon', 'The Quiet Dragon', '', 'Q')}
+            ${remoteButton('wand', 'fa-wand-magic-sparkles', 'Quest Remote', 'Quest Remote: your phone runs this screen', ' class="hidden" aria-pressed="false"', 'W')}
             ${remoteButton('raid', 'fa-shield-halved', 'Realm Raid', 'Realm Raid', ' class="hidden"')}
             <span class="wall-remote__sep" aria-hidden="true"></span>
-            ${remoteButton('deck', 'fa-layer-group', 'Cards', 'Choose the cards (D)')}
-            ${remoteButton('fullscreen', 'fa-expand', 'Full screen', 'Full screen (F)')}
-            <button type="button" id="exit-wallpaper-btn" class="wall-remote__exit" title="Leave (Esc)" aria-label="Leave Projector Mode"><i class="fas fa-power-off"></i><span class="wall-remote__tip" aria-hidden="true">Leave</span></button>
+            ${remoteButton('deck', 'fa-layer-group', 'Cards', 'Choose the cards', '', 'D')}
+            ${remoteButton('fullscreen', 'fa-expand', 'Full screen', 'Full screen', '', 'F')}
+            <button type="button" id="exit-wallpaper-btn" class="wall-remote__exit" aria-label="Leave Projector Mode"><i class="fas fa-power-off"></i><span class="wall-remote__tip" aria-hidden="true">Leave (Esc)</span></button>
         </div>
 
         <div id="wall-timer-tray" class="wall-tray" role="group" aria-label="Start the class hourglass" hidden></div>

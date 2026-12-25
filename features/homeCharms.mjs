@@ -22,7 +22,7 @@ const GRADIENTS = {
 };
 
 /** Fills are written as {gold} or {gold*}: a slanting light, or (with the star) a round one. */
-function draw(body) {
+export function draw(body) {
     const defs = [];
     const seen = new Set();
     const filled = body.replace(/\{(\w+)(\*?)\}/g, (_, name, round) => {
@@ -41,12 +41,12 @@ function draw(body) {
     return `data:image/svg+xml,${encodeURIComponent(svg).replace(/%20/g, ' ').replace(/%3D/g, '=').replace(/%3A/g, ':').replace(/%2F/g, '/').replace(/%22/g, "'")}`;
 }
 
-const star = (x, y, r, fill, extra = '') => {
+export const star = (x, y, r, fill, extra = '') => {
     const pts = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5; const d = i % 2 ? r * 0.5 : r; return `${(x + Math.cos(a) * d).toFixed(1)} ${(y + Math.sin(a) * d).toFixed(1)}`; });
     return `<path d="M${pts.join('L')}Z" fill="${fill}" stroke="${fill}" stroke-width="${(r * 0.22).toFixed(1)}" stroke-linejoin="round" ${extra}/>`;
 };
-const glint = (x, y, rx, ry, turn = -28, o = 0.7) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${turn} ${x} ${y})" fill="#fff" opacity="${o}"/>`;
-const shade = (cx, cy, rx, ry = 3) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#2a1540" opacity=".2"/>`;
+export const glint = (x, y, rx, ry, turn = -28, o = 0.7) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${turn} ${x} ${y})" fill="#fff" opacity="${o}"/>`;
+export const shade = (cx, cy, rx, ry = 3) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#2a1540" opacity=".2"/>`;
 const shield = (x, y, s, fill) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -14C5 -10 10 -9 14 -9C15 4 11 13 0 18C-11 13 -15 4 -14 -9C-10 -9 -5 -10 0 -14Z" fill="${fill}"/>`;
 const sword = (turn) => `<g transform="rotate(${turn} 32 32)"><path d="M32 5L36 11V41H28V11Z" fill="{silver}"/><path d="M32 5L36 11V41H32Z" fill="#6d7d96" opacity=".35"/><rect x="21" y="40" width="22" height="5" rx="2.5" fill="{gold}"/><rect x="29.4" y="45" width="5.2" height="10" rx="2" fill="{wood}"/><circle cx="32" cy="57" r="3.4" fill="{ruby*}"/></g>`;
 

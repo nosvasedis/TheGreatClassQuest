@@ -4,7 +4,7 @@
 //   sealed  the goal is reached but the Portal is locked: the class waits in front of a closed gate
 //   gate    the Portal is open and the class has not stepped through yet
 //   inside / sky / palace   through the Portal, and how far past it. The next landmark of the sky (Moonstep,
-//           the Star Crown, the Aurora Bridge…) stands over its road and brightens as the class comes near
+//           the Star Crown, the Aurora Bridge…) stands on its road, in front of the class, and brightens as the class comes near
 //   goal    the goal is reached and the Portal's state is not known (never guessed)
 // The places and words of the road come from features/teamQuestStanding.mjs, the same as the map's.
 // Pure: no app state, no DOM. Styles: "The race" in styles/home_village.css. Tests: tests/home-race.test.mjs.
@@ -80,7 +80,7 @@ function trackHtml(row, withSky) {
     const past = through ? Math.min(1, Math.max(0, (row.reach - 100) / 100)) : 0;
     const mark = skyLandmark(row);
     const landmark = mark ? `<span class="hv-track__mark" data-mark="${mark.id}" style="--at:${(mark.at - 100) / 100};--near:${mark.near.toFixed(2)}">${charmHtml(LANDMARK_CHARM[mark.id])}</span>` : '';
-    const lights = withSky ? `<span class="hv-track__sky" style="--share:${past.toFixed(3)}"><i></i>${BEYOND_MARKS.map((m) => `<span class="hv-track__light${through && row.reach >= m.at ? ' is-lit' : ''}" style="--at:${(m.at - 100) / 100}"></span>`).join('')}</span>${landmark}` : '';
+    const lights = withSky ? `<span class="hv-track__sky" style="--share:${past.toFixed(3)}"><i></i>${BEYOND_MARKS.filter((m) => m.id !== mark?.id).map((m) => `<span class="hv-track__light${through && row.reach >= m.at ? ' is-lit' : ''}" style="--at:${(m.at - 100) / 100}"></span>`).join('')}</span>${landmark}` : '';
     const where = row.place === 'inside' ? 'gate' : through ? 'sky' : 'land';
     return `<span class="hv-track" style="--share:${land.toFixed(3)}" aria-hidden="true"><span class="hv-bar"><i></i></span>${LAND_STOPS}${lights}<span class="hv-track__gate">${charmHtml(GATE[row.place] || 'portalOpen')}</span><span class="hv-track__run" data-on="${where}" style="--share:${(where === 'sky' ? past : land).toFixed(3)}"><span class="hv-track__rider">${classLogoHtml(row.logo || '📚')}</span></span></span>`;
 }

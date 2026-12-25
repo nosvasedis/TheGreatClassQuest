@@ -34,7 +34,7 @@ test('the words are plain: locked, open, past it, and no word about runes', () =
     assert.doesNotMatch(html, /rune|the the/i);
 });
 
-test('the next landmark of the sky stands over its place and grows brighter', () => {
+test('the next landmark of the sky stands on the road ahead and grows brighter', () => {
     const at = (percent) => skyLandmark(raceBoard([cls('x', percent * 2, THROUGH)])[0]);
     assert.deepEqual(BEYOND_MARKS.map((m) => at(m.at - 1).id), BEYOND_MARKS.map((m) => m.id));
     assert.ok(at(148).near > at(130).near && at(130).near > at(126).near);

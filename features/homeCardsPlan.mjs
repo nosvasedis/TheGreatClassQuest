@@ -4,7 +4,7 @@
 import { directCards, directPhoneCards } from './homeDirector.mjs';
 import { boardCardHtml, newsCardHtml, weekCardHtml, wonderCardHtml } from './homeCardsView.mjs';
 import { raceCardHtml, soonCardHtml, storyCardHtml, isLongStory } from './homeVillageView.mjs';
-import { raceWords, skyLandmark } from './homeRace.mjs';
+import { raceWords } from './homeRace.mjs';
 
 // ── How tall each card stands, in rem, in the wide column and in the narrow one ──
 const rows = (n, each, per = 1) => Math.ceil(n / per) * each;
@@ -16,7 +16,7 @@ export function heightsOf({ week, news, board, wonder }, home = null) {
             const letters = home.storyHtml.replace(/<[^>]*>/g, '').length;
             out.story = both((home.story.log?.imageUrl ? 14 : 10.5) + 8 + (isLongStory(home.storyHtml) ? 23 : Math.ceil(letters / 62) * 2.2));
         }
-        out.race = both(home.race.length ? 16 + home.race.reduce((sum, r) => sum + (raceWords(r) ? 7.1 : 5.4) + (skyLandmark(r) ? 1.5 : 0), 0) : 15);
+        out.race = both(home.race.length ? 16 + home.race.reduce((sum, r) => sum + (raceWords(r) ? 7.1 : 5.4), 0) : 15);
         out.soon = both(home.soon.length ? 13.5 + rows(home.soon.length, 4.6) : 15);
     }
     if (week) out.week = both(10.5 + Math.max(...week.days.map((d) => d.lessons.length + (d.special ? 0.7 : 0))) * 5.2);

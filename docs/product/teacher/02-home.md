@@ -37,7 +37,7 @@ The tools stand at the left and right edges of the village, so you reach them wi
 - **On the way:** the class rides along its golden road. For your own classes, a line says how many stars are left to the next place.
 - **Locked out:** the class has enough stars, but its Portal is still closed. It waits in front of a gate with a golden padlock.
 - **Open:** the gate shines. It is time to step through.
-- **Past the Portal:** the road goes on into the night sky. The next landmark floats above it (Moonstep, Comet’s Rest, the Star Crown, the Aurora Bridge, then the Celestial Palace) and grows brighter as the class comes near. A line says how many stars are left to reach it.
+- **Past the Portal:** the road goes on into the night sky. The next landmark stands on it, in front of the class (Moonstep, Comet’s Rest, the Star Crown, the Aurora Bridge, then the Celestial Palace) and grows brighter as the class comes near. A line says how many stars are left to reach it.
 
 A class that has gone through the Portal is always ahead of a class that still waits at a locked one, even if the waiting class has more stars.
 

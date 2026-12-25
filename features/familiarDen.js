@@ -1,17 +1,17 @@
-// features/familiarDen.js — the Familiar's Habitat (the Den), loaded the first time a Den opens.
+// features/familiarDen.js — the Familiar's home (the Den), loaded the first time a Den opens.
 //
-// A wide, living place instead of a tall card: the familiar's home realm fills the left side
-// (features/familiarHabitat.mjs paints it for the species, the form, the time of day, the season
-// and today's weather) and the familiar wanders about in it. Tap the ground and it walks there;
-// tap the snack, its toy or its home and it goes to play, eat or nap. The journal on the right
-// keeps everything the old Den showed: growth to the next form (or Starbond marks), the
-// Evolution Path, its trick, stars together, its kind and its true name.
+// The home fills the whole window: a sculpted place for the species and the form, by day or by night
+// (features/familiarHabitat.mjs says which), dressed with three treasures of this child's own. The
+// familiar lives in it: it walks, looks around, listens, plays, eats and naps, and answers a tap. Tap
+// the ground and it comes; tap its food, its ball or its home and it goes to eat, play or nap.
 //
-// Phones get the place on top and the journal below; projectors get the same layout, larger.
-// Everything that moves is a transform or opacity; weak machines get fewer particles and no
-// drifting clouds.
+// Its paper journal lies on the right: how it grows and its way from egg to last form, its trick, and
+// its home. A press on the open bookmark folds the journal away, so the whole class sees the place.
+// Phones get the place on top and the journal below.
+//
+// Everything that moves is a transform or opacity; weak machines get fewer drifting things.
 
-import '../styles/familiar_habitat.css';
+import '../styles/familiar_den.css';
 import { quietly } from '../utils/runtimeMetrics.js';
 import * as state from '../state.js';
 import { ensureAudioReady, playFamiliarSound, prepareFamiliarSounds } from '../audio.js';
@@ -41,32 +41,36 @@ import {
 import {
     GROUND_Y,
     HABITAT_H,
-    HABITAT_W,
     HOME_SPOT,
+    MIDDLE_X,
+    NEST_SPOT,
     TOY_SPOT,
     TREAT_SPOT,
-    buildHabitat,
-    habitatPlaces,
-    hashString
+    VIEW_W,
+    VIEW_X,
+    describeHabitat,
+    habitatPlaces
 } from './familiarHabitat.mjs';
-import { STATION_BITES, familiarWords, snackStationSvg, toySvg } from './familiarStations.mjs';
+import { STATION_BITES, familiarWords } from './familiarStations.mjs';
+import { homePicture } from './familiarArt/places.js';
+import { FAMILIAR_ICONS as ICON } from './familiarArt/icons.mjs';
 
 // What the familiar says, and how each kind of line looks: a friendly speech bubble, a pink
 // love bubble, a cream "yum" bubble with crumbs, a starburst shout, a dreamy thought cloud or a
-// shy whisper (the egg). {hero} = the student's first name, {sound} = the species' own voice
+// shy whisper (the egg). `icon` is one of our own signs, or the food itself. {hero} = the student's first name, {sound} = the species' own voice
 // word, {food} = its favourite food.
 const MOODS = {
-    hello: { shape: 'talk', icon: '👋', lines: ['Hi, {hero}!', 'You came back, {hero}!', '{sound} Hello!', 'Yay, it is {hero}!'] },
-    pet: { shape: 'love', icon: '💖', lines: ['Hehe, that tickles!', '{sound}', 'I love you, {hero}!', 'Again, again!', 'Best friends!'] },
-    come: { shape: 'talk', icon: '✨', lines: ['Coming!', 'On my way!', 'Here I am!', 'Wait for me!'] },
-    eat: { shape: 'yum', icon: '{foodIcon}', lines: ['Yum yum!', 'Munch munch!', 'Mmm, {food}!', 'So tasty!'] },
-    full: { shape: 'love', icon: '😋', lines: ['I am full! Thank you!', 'Best {food} ever!', 'Thank you, {hero}!'] },
-    hungry: { shape: 'talk', icon: '{foodIcon}', lines: ['More {food} soon!', 'All gone! They grow back soon.'] },
-    play: { shape: 'burst', icon: '⚡', lines: ['Wheee!', 'Catch it!', 'Kick!', '{sound}', 'Fetch!'] },
-    caught: { shape: 'burst', icon: '🏆', lines: ['Got it!', 'Again!', 'I win!', 'One more time!'] },
-    sleep: { shape: 'think', icon: '🌙', lines: ['Zzz...', 'Sweet dreams...', 'Zzz... {food}... Zzz'] },
-    wake: { shape: 'talk', icon: '☀️', lines: ['Good nap!', 'Yaaawn! Hi, {hero}!', 'I feel great!'] },
-    egg: { shape: 'whisper', icon: '🥚', lines: ['tap... tap...', '*wobble wobble*', 'Is it time yet?', 'crack...?'] }
+    hello: { shape: 'talk', icon: 'spark', lines: ['Hi, {hero}!', 'You came back, {hero}!', '{sound} Hello!', 'Yay, it is {hero}!'] },
+    pet: { shape: 'love', icon: 'heart', lines: ['Hehe, that tickles!', '{sound}', 'I love you, {hero}!', 'Again, again!', 'Best friends!'] },
+    come: { shape: 'talk', icon: 'paw', lines: ['Coming!', 'On my way!', 'Here I am!', 'Wait for me!'] },
+    eat: { shape: 'yum', icon: 'food', lines: ['Yum yum!', 'Munch munch!', 'Mmm, {food}!', 'So tasty!'] },
+    full: { shape: 'love', icon: 'heart', lines: ['I am full! Thank you!', 'Best {food} ever!', 'Thank you, {hero}!'] },
+    hungry: { shape: 'talk', icon: 'food', lines: ['More {food} soon!', 'All gone! They grow back soon.'] },
+    play: { shape: 'burst', icon: 'spark', lines: ['Wheee!', 'Catch it!', 'Kick!', '{sound}', 'Fetch!'] },
+    caught: { shape: 'burst', icon: 'cup', lines: ['Got it!', 'Again!', 'I win!', 'One more time!'] },
+    sleep: { shape: 'think', icon: 'moon', lines: ['Zzz...', 'Sweet dreams...', 'Zzz... {food}... Zzz'] },
+    wake: { shape: 'talk', icon: 'sun', lines: ['Good nap!', 'Yaaawn! Hi, {hero}!', 'I feel great!'] },
+    egg: { shape: 'whisper', icon: 'egg', lines: ['tap... tap...', '*wobble wobble*', 'Is it time yet?', 'crack...?'] }
 };
 
 function esc(value) {
@@ -95,25 +99,20 @@ function particlesHtml(list) {
     return list.map((p) => `<i class="hbp hbp--${p.kind}" style="left:${p.left}%;top:${p.top}%;--d:${p.dur}s;--dl:${p.delay}s;--s:${p.size};--dx:${p.drift}px"></i>`).join('');
 }
 
-/** The still scene plus its drifting cloud and mist layers (each its own composited layer). */
-function sceneHtml(h) {
-    return `${h.svg}${h.airSvg ? `<div class="fam-hab__air">${h.airSvg}</div>` : ''}${h.mistSvg ? `<div class="fam-hab__mist">${h.mistSvg}</div>` : ''}`;
-}
+const picture = (name, cls, style = '') => `<img class="${cls}" src="${esc(homePicture(name))}" alt="" draggable="false"${style ? ` style="${style}"` : ''}>`;
 
-function evolutionTrackHtml(familiar, studentId, typeDef, level, isEgg, progressPercent) {
-    const stages = [{ name: 'Egg' }, ...typeDef.levelNames.map((name) => ({ name }))];
-    return stages.map((stage, i) => {
+/** Its way from egg to last form: six little hills, each with its own picture. */
+function wayHtml(familiar, studentId, typeDef, level, eggPercent) {
+    return ['Egg', ...typeDef.levelNames].map((name, i) => {
         const status = i < level ? 'done' : i === level ? 'current' : i === level + 1 ? 'next' : 'locked';
-        let art;
-        if (status === 'locked') art = '<span class="fam-evo-mystery" aria-hidden="true">?</span>';
-        else if (i === 0) art = `<span class="fam-evo-art">${familiarArtSvg(familiar, studentId, { egg: true, progress: isEgg ? progressPercent : 100, mode: 'chip' })}</span>`;
-        else art = `<span class="fam-evo-art${status === 'next' ? ' fam-evo-art--shadow' : ''}">${familiarArtSvg(familiar, studentId, { egg: false, level: i, mode: 'chip', starbond: 0 })}</span>`;
-        const label = status === 'locked' ? '???' : stage.name;
+        const art = i === 0
+            ? familiarArtSvg(familiar, studentId, { egg: true, progress: level === 0 ? eggPercent : 0, mode: 'chip' })
+            : familiarArtSvg(familiar, studentId, { egg: false, level: i, mode: 'chip', starbond: 0 });
         return `
-            <li class="fam-evo-node fam-evo-node--${status}" style="--evo-i:${i};">
-                <span class="fam-evo-gem">${art}</span>
-                <span class="fam-evo-name">${esc(label)}</span>
-                ${i > 0 ? `<span class="fam-evo-need">${FAMILIAR_STAGE_BOND[i]}★</span>` : ''}
+            <li class="fdn-way__step is-${status}" style="--i:${i}">
+                <span class="fdn-way__art">${art}</span>
+                <span class="fdn-way__name">${esc(status === 'locked' ? '???' : name)}</span>
+                <span class="fdn-way__need">${i ? `${FAMILIAR_STAGE_BOND[i]}${ICON.star}` : ''}</span>
             </li>`;
     }).join('');
 }
@@ -149,185 +148,166 @@ export function renderFamiliarDen(studentId) {
     const heroFirst = info.firstName || 'friend';
     const kindLabel = genome?.preset?.label || typeDef.name;
     const speciesLabel = familiar.name ? `${typeDef.name} · ${kindLabel}` : kindLabel;
-    const theme = FAMILIAR_DEN_THEMES[familiar.typeId] || { sigil: '✨', element: 'Arcane', burst: ['#fde68a'] };
+    const theme = FAMILIAR_DEN_THEMES[familiar.typeId] || { element: 'Arcane', burst: ['#fde68a'] };
     const trick = FAMILIAR_TRICKS[familiar.typeId];
     const trickReady = isFamiliarTrickReady(familiar);
     const tricksAllowed = familiarTricksPerMonth(familiar);
     const tricksLeft = Math.max(0, tricksAllowed - familiarTricksUsed(familiar));
     const seed = `${studentId}|${familiar.look?.seed || ''}`;
-    const uid = `hb${hashString(seed).toString(36)}`;
     const forced = previewOverride();
-    const view = { time: forced.time || null, season: forced.season || null, weather: forced.weather || null };
-    const habitat = buildHabitat({ typeId: familiar.typeId, stage: level, seed, lite, uid: `${uid}a`, ...view });
+    const pinned = { time: forced.time || null, season: forced.season || null, weather: forced.weather || null };
+    const habitat = describeHabitat({ typeId: familiar.typeId, stage: level, seed, lite, ...pinned });
     const places = habitatPlaces(familiar.typeId);
     const words = familiarWords(familiar.typeId);
 
-    const spriteHtml = `<div class="familiar-container">${familiarArtSvg(familiar, studentId, { mode: 'full' })}</div>`;
     const progressSpan = Math.max(1, progress.max - progress.min);
     const progressDone = Math.max(0, Math.min(progressSpan, progress.current - progress.min));
-    const progressVerb = progress.phase === 'egg' ? 'Hatches into' : 'Evolves into';
     const nextStageName = isEgg ? familiarStageName(familiar.typeId, 1) : info.nextName;
+    const nextArt = isMaxLevel ? '' : familiarArtSvg(familiar, studentId, { egg: false, level: level + 1, mode: 'chip', starbond: 0 });
     const traits = [...(genome?.traits || []).slice(1), ...(isEgg ? [] : familiarGrowthTraits(genome, level))]
-        .map((t) => `<span class="fam-den-trait${t === 'Shiny' ? ' fam-den-trait--shiny' : ''}">${esc(t)}</span>`).join('');
+        .map((t) => `<li class="fdn-trait${t === 'Shiny' ? ' fdn-trait--shiny' : ''}">${esc(t)}</li>`).join('');
     const starbond = info.starbond;
-    const starbondPips = Array.from({ length: Math.max(5, Math.min(10, starbond.marks + 1)) }, (_, i) =>
-        `<span class="fam-starbond-pip${i < starbond.marks ? ' is-lit' : ''}" aria-hidden="true">★</span>`).join('');
-    const trackFill = Math.round((level / FAMILIAR_MAX_LEVEL) * 100);
+    const starbondMarks = Array.from({ length: Math.max(5, Math.min(10, starbond.marks + 1)) }, (_, i) =>
+        `<span class="${i < starbond.marks ? 'is-lit' : ''}">${ICON.star}</span>`).join('');
+    const bar = (percent, gold = false) => `<div class="fdn-bar${gold ? ' fdn-bar--gold' : ''}"><i style="--done:${Math.max(0, Math.min(100, percent)) / 100}"></i></div>`;
 
-    const growthPanel = !isMaxLevel ? `
-        <section class="fam-hab-card fam-hab-grow">
-            <div class="fam-hab-grow__head">
-                <div>
-                    <div class="fam-hab-label">${progressVerb}</div>
-                    <div class="fam-hab-next">${esc(nextStageName)}</div>
-                </div>
-                <div class="fam-hab-count"><strong>${progressDone}</strong> / ${progressSpan} ⭐</div>
+    const growPage = `
+        ${isMaxLevel ? `
+        <section class="fdn-next fdn-next--gold">
+            <div class="fdn-next__art">${familiarArtSvg(familiar, studentId, { egg: false, level, mode: 'chip' })}</div>
+            <div class="fdn-next__words">
+                <div class="fdn-small">Mythic form</div>
+                <div class="fdn-big">Starbond ${starbond.marks}</div>
+                <div class="fdn-marks" aria-hidden="true">${starbondMarks}</div>
             </div>
-            <div class="fam-hab-bar"><div class="fam-modal-progress-bar" style="--fam-progress:${progressPercent}%;"></div></div>
-            <div class="fam-hab-hint">${progress.remaining} more ${progress.remaining === 1 ? 'star' : 'stars'} to go · ${progressPercent}%</div>
-            ${habitat.nextPlace ? `<div class="fam-hab-nexthome"><span aria-hidden="true">🏡</span> Then its home grows: <strong>${esc(habitat.nextPlace)}</strong></div>` : ''}
+            ${bar(Math.round((starbond.intoNext / starbond.step) * 100), true)}
+            <p class="fdn-line">${starbond.step - starbond.intoNext} more stars together for the next Starbond mark</p>
         </section>` : `
-        <section class="fam-hab-card fam-hab-max">
-            <span class="fam-hab-max__crown" aria-hidden="true">👑</span>
-            <div class="fam-hab-max__body">
-                <div class="fam-hab-max__title">Mythic Form · Starbond ${starbond.marks}</div>
-                <div class="fam-starbond-row">${starbondPips}</div>
-                <div class="fam-hab-bar fam-hab-bar--starbond"><div class="fam-modal-progress-bar" style="--fam-progress:${Math.round((starbond.intoNext / starbond.step) * 100)}%;"></div></div>
-                <div class="fam-hab-hint">${starbond.step - starbond.intoNext} more stars together for the next Starbond mark</div>
+        <section class="fdn-next">
+            <div class="fdn-next__art is-secret">${nextArt}</div>
+            <div class="fdn-next__words">
+                <div class="fdn-small">${isEgg ? 'Hatches into' : 'Grows into'}</div>
+                <div class="fdn-big">${esc(nextStageName)}</div>
+                <div class="fdn-count"><b>${progressDone}</b> of ${progressSpan} ${ICON.star}</div>
             </div>
-        </section>`;
+            ${bar(progressPercent)}
+            <p class="fdn-line">${progress.remaining} more ${progress.remaining === 1 ? 'star' : 'stars'} to go${habitat.nextPlace ? `. Then its home gets the <b>${esc(habitat.nextPlace)}</b>` : ''}</p>
+        </section>`}
+        <section class="fdn-way" aria-label="From egg to last form">
+            <h4 class="fdn-head">Growing up</h4>
+            <ol class="fdn-way__list">${wayHtml(familiar, studentId, typeDef, level, progressPercent)}</ol>
+        </section>
+        <p class="fdn-together">${ICON.heart}<span><b>${info.bond}</b> stars together with ${esc(heroFirst)}</span></p>`;
 
-    const trickPanel = trick ? (level >= FAMILIAR_TRICK_LEVEL ? `
-        <section class="fam-hab-card fam-hab-trick">
-            <span class="fam-hab-trick__icon" aria-hidden="true">🪄</span>
-            <div>
-                <div class="fam-hab-label">Trick</div>
-                <div class="fam-hab-next">${esc(trick.name)}</div>
-                <p class="fam-hab-hint">${tricksAllowed > 1 ? 'Twice' : 'Once'} a month in the Quiz of the Week, ${esc(displayName)} ${esc(trick.verb)}.</p>
-                <div class="fam-hab-trick__state${trickReady ? ' is-ready' : ''}">${trickReady ? (tricksLeft > 1 ? `${tricksLeft} ready this month` : 'Ready this month') : 'Used this month. Back next month!'}</div>
-            </div>
-        </section>` : `
-        <section class="fam-hab-card fam-hab-trick is-locked">
-            <span class="fam-hab-trick__icon" aria-hidden="true">🔒</span>
-            <div>
-                <div class="fam-hab-label">Trick at ${esc(typeDef.levelNames[FAMILIAR_TRICK_LEVEL - 1])}</div>
-                <div class="fam-hab-next">${esc(trick.name)}</div>
-                <p class="fam-hab-hint">Once a month in the Quiz of the Week it ${esc(trick.verb)}. At ${esc(typeDef.levelNames[FAMILIAR_MAX_LEVEL - 1])}, twice a month.</p>
-            </div>
-        </section>`) : '<p class="fam-hab-hint">This familiar has no trick yet.</p>';
+    const trickOpen = level >= FAMILIAR_TRICK_LEVEL;
+    const trickPage = trick ? `
+        <section class="fdn-trick${trickOpen ? '' : ' is-locked'}">
+            <div class="fdn-trick__art">${familiarArtSvg(familiar, studentId, { egg: false, level: Math.max(level, FAMILIAR_TRICK_LEVEL), mode: 'chip', starbond: 0 })}<span class="fdn-trick__sign">${trickOpen ? ICON.wand : ICON.lock}</span></div>
+            <div class="fdn-small">${trickOpen ? 'Its trick' : `A trick to learn as ${esc(typeDef.levelNames[FAMILIAR_TRICK_LEVEL - 1])}`}</div>
+            <div class="fdn-big">${esc(trick.name)}</div>
+            <p class="fdn-text">${trickOpen
+                ? `${tricksAllowed > 1 ? 'Twice' : 'Once'} a month in the Quiz of the Week, ${esc(displayName)} ${esc(trick.verb)}.`
+                : `Once a month in the Quiz of the Week it ${esc(trick.verb)}. As ${esc(typeDef.levelNames[FAMILIAR_MAX_LEVEL - 1])}, twice a month.`}</p>
+            ${trickOpen ? `<div class="fdn-stamp${trickReady ? ' is-ready' : ''}">${trickReady ? (tricksLeft > 1 ? `${tricksLeft} ready this month` : 'Ready this month') : 'Used this month. Back next month!'}</div>` : ''}
+        </section>` : '<p class="fdn-text">This familiar has no trick yet.</p>';
 
-    const placesList = places.map((name, i) => {
+    const cards = places.map((name, i) => {
         const status = i < level ? 'done' : i === level ? 'current' : i === level + 1 ? 'next' : 'locked';
-        const label = status === 'locked' ? '???' : name;
-        const note = i === 0 ? 'Egg' : typeDef.levelNames[i - 1];
-        return `<li class="fam-hab-place fam-hab-place--${status}"><span class="fam-hab-place__dot" aria-hidden="true">${status === 'done' ? '✓' : status === 'current' ? '★' : ''}</span><span class="fam-hab-place__name">${esc(label)}</span><span class="fam-hab-place__note">${esc(status === 'locked' ? '' : note)}</span></li>`;
+        return `<li class="fdn-card is-${status}">${status === 'locked' ? `<span class="fdn-card__none">${ICON.lock}</span>` : picture(`${familiar.typeId}-${i}-card`, 'fdn-card__view')}<span class="fdn-card__name">${esc(status === 'locked' ? '???' : name)}</span></li>`;
     }).join('');
+    const homePage = `
+        <p class="fdn-quote">${esc(typeDef.personality)}</p>
+        ${traits ? `<ul class="fdn-traits" aria-label="Its own look">${traits}</ul>` : ''}
+        <section>
+            <h4 class="fdn-head">${esc(habitat.home)}</h4>
+            <p class="fdn-text">${esc(habitat.blurb)} Every new form makes its home grow.</p>
+            <ol class="fdn-cards">${cards}</ol>
+        </section>
+        ${isEgg ? '<p class="fdn-line">This egg can be named after it hatches.</p>' : ''}`;
 
     const overlay = document.createElement('div');
     overlay.dataset.studentId = studentId;
-    overlay.className = 'familiar-stats-overlay fam-hab-overlay';
+    overlay.className = 'familiar-stats-overlay fdn-overlay';
     overlay.innerHTML = `
-        <div class="fam-overlay-backdrop"></div>
-        <div class="fam-modal-card fam-hab${level >= FAMILIAR_MAX_LEVEL ? ' is-mythic' : ''}${isEgg ? ' is-egg' : ''}${lite ? ' fam-hab--lite' : ''}${still ? ' fam-hab--still' : ''}"
-             data-fam-type="${esc(familiar.typeId)}" role="dialog" aria-modal="true" aria-label="${esc(`${displayName}'s home`)}"
-             style="--fam-color:${typeDef.eggColor};--fam-accent:${typeDef.eggAccent || typeDef.eggColor};">
-            <button type="button" class="fam-overlay-close fam-hab-close" aria-label="Close">&times;</button>
-            <section class="fam-hab__world" data-time="${habitat.time}">
-                <div class="fam-hab__scene">${sceneHtml(habitat)}</div>
-                <div class="fam-hab__fx" aria-hidden="true">${still ? '' : particlesHtml(habitat.particles)}</div>
-                <button type="button" class="fam-hab__ground" aria-label="${isEgg ? 'Tap near the egg' : `Call ${esc(displayName)} here`}"></button>
-                ${isEgg ? '' : `<div class="fam-hab__stations">
-                    <button type="button" class="fam-hab-station fam-hab-station--home" data-station="home" aria-label="${esc(`Send ${displayName} home for a nap`)}"><span class="fam-hab-station__tag">Nap</span></button>
-                    <div class="fam-hab-homeglow" aria-hidden="true"></div>
-                    <button type="button" class="fam-hab-station fam-hab-station--snack" data-station="snack" aria-label="${esc(`Give ${displayName} a snack: ${words.food}`)}">${snackStationSvg(familiar.typeId)}<span class="fam-hab-station__tag">Snack</span></button>
-                    <button type="button" class="fam-hab-toy" data-station="toy" aria-label="${esc(`Play ball with ${displayName}`)}"><span class="fam-hab-toy__hop">${toySvg(familiar.typeId)}</span><span class="fam-hab-station__tag">Play</span></button>
-                </div>`}
-                <div class="fam-hab__walker">
-                    <div class="fam-hab__bubble" aria-live="polite"></div>
-                    <div class="fam-hab__body">
-                        <button type="button" class="fam-overlay-tap fam-den-creature" aria-label="${esc(isEgg ? 'Listen to the egg' : `Pet ${displayName}`)}">
-                            <span class="fc-tilt">${spriteHtml}</span>
-                        </button>
-                    </div>
+        <div class="fdn-shade"></div>
+        <div class="fdn${isEgg ? ' is-egg' : ''}${lite ? ' fdn--lite' : ''}${still ? ' fdn--still' : ''}"
+             data-fam-type="${esc(familiar.typeId)}" role="dialog" aria-modal="true" aria-label="${esc(`${displayName}'s home`)}">
+            <section class="fdn-world" data-time="${habitat.time}" data-weather="${habitat.weather}">
+                <div class="fdn-land">
+                    ${picture(habitat.picture, 'fdn-view')}
+                    ${habitat.treasures.map((t) => picture(`own_${t.name}`, 'fdn-own', `left:${(((t.x - t.size / 2 - VIEW_X) / VIEW_W) * 100).toFixed(2)}%;top:${(((t.y - t.size * 0.92) / HABITAT_H) * 100).toFixed(2)}%;width:${((t.size / VIEW_W) * 100).toFixed(2)}%;--hue:${t.hue}deg${t.flip ? ';transform:scaleX(-1)' : ''}`)).join('')}
+                    <i class="fdn-light"></i>
                 </div>
-                <header class="fam-hab__top">
-                    <div class="fam-hab__place">
-                        <span class="fam-hab__home"><span aria-hidden="true">${theme.sigil}</span> ${esc(habitat.home)}</span>
-                        <strong class="fam-hab__placename">${esc(habitat.place)}</strong>
-                    </div>
-                </header>
-                <div class="fam-hab__hint" aria-hidden="true">${isEgg ? 'Tap the egg to listen' : `Tap ${esc(displayName)}, its ${esc(words.food)}, its ball or its home`}</div>
+                <div class="fdn-drift" aria-hidden="true">${still ? '' : particlesHtml(habitat.particles)}</div>
+                <button type="button" class="fdn-ground" aria-label="${isEgg ? 'Tap near the egg' : `Call ${esc(displayName)} here`}"></button>
+                ${isEgg ? '' : `<div class="fdn-things">
+                    <button type="button" class="fdn-home" data-station="home" aria-label="${esc(`Send ${displayName} home for a nap`)}"><span class="fdn-tag">Nap</span></button>
+                    <i class="fdn-homeglow"></i>
+                    <button type="button" class="fdn-snack" data-station="snack" aria-label="${esc(`Give ${displayName} a snack: ${words.food}`)}"><i class="fdn-dark"></i>${Array.from({ length: STATION_BITES }, (_, i) => picture(`bite_${familiar.typeId}`, 'fdn-bite', `--i:${i}`)).join('')}${picture(`bowl_${familiar.typeId}`, 'fdn-bowl')}<span class="fdn-tag">Snack</span></button>
+                    <button type="button" class="fdn-toy" data-station="toy" aria-label="${esc(`Play ball with ${displayName}`)}"><i class="fdn-dark"></i><span class="fdn-toy__hop">${picture(`ball_${familiar.typeId}`, 'fdn-ball')}</span><span class="fdn-tag">Play</span></button>
+                </div>`}
+                <div class="fdn-walker">
+                    <div class="fdn-say" aria-live="polite"></div>
+                    <button type="button" class="fam-overlay-tap fdn-pet" aria-label="${esc(isEgg ? 'Listen to the egg' : `Pet ${displayName}`)}"><span class="fdn-body">${familiarArtSvg(familiar, studentId, { mode: 'full' })}</span></button>
+                </div>
+                ${isEgg ? `<div class="fdn-land fdn-rim" aria-hidden="true">${picture(habitat.picture, 'fdn-view')}</div>` : ''}
+                <header class="fdn-place"><span>${esc(habitat.home)}</span><strong>${esc(habitat.place)}</strong></header>
+                <div class="fdn-hint" aria-hidden="true">${isEgg ? 'Tap the egg to listen' : `Tap ${esc(displayName)}, its ${esc(words.food)}, its ball or its home`}</div>
             </section>
 
-            <aside class="fam-hab__journal">
-                <div class="fam-hab-id">
-                    <div class="fam-hab-id__row">
-                        <span class="fam-hab-element"><span aria-hidden="true">${theme.sigil}</span> ${esc(theme.element)}</span>
-                        ${level ? `<span class="fam-hab-form">Form ${level} of ${FAMILIAR_MAX_LEVEL}</span>` : '<span class="fam-hab-form">Egg</span>'}
-                    </div>
-                    <div class="fam-modal-species">${esc(speciesLabel)}</div>
-                    <div class="fam-hab-name">
-                        <h3 class="fam-modal-name">${esc(displayName)}</h3>
-                        ${familiar.state === 'alive' ? `<button type="button" class="fam-hab-rename" aria-label="Give a true name" title="Give a true name"><i class="fas fa-pen" aria-hidden="true"></i></button>` : ''}
-                    </div>
-                    ${familiar.state === 'alive' ? `
-                    <div class="fam-den-name-row" hidden>
-                        <input type="text" class="fam-name-input" maxlength="24" value="${esc(familiar.name || '')}" placeholder="Give this familiar a name" aria-label="True name">
-                        <button type="button" class="fam-name-save" data-student-id="${esc(studentId)}">Save</button>
-                    </div>` : ''}
-                    <div class="fam-modal-badge">${isEgg ? '🥚' : level >= FAMILIAR_MAX_LEVEL ? '👑' : '✨'} ${esc(info.stageName)}</div>
+            <aside class="fdn-book">
+                <div class="fdn-tabs" role="tablist" aria-label="Journal">
+                    <button type="button" role="tab" class="fdn-tab is-on" data-tab="grow" aria-selected="true">${ICON.sprout}<span>Growth</span></button>
+                    <button type="button" role="tab" class="fdn-tab" data-tab="trick" aria-selected="false">${ICON.wand}<span>Trick</span>${trickOpen && trickReady ? '<i class="fdn-tab__dot"></i>' : ''}</button>
+                    <button type="button" role="tab" class="fdn-tab" data-tab="about" aria-selected="false">${ICON.house}<span>Home</span></button>
                 </div>
-
-                <div class="fam-hab-tabs" role="tablist">
-                    <button type="button" role="tab" class="fam-hab-tab is-on" data-tab="grow" aria-selected="true">Growth</button>
-                    <button type="button" role="tab" class="fam-hab-tab" data-tab="trick" aria-selected="false">Trick${level >= FAMILIAR_TRICK_LEVEL && trickReady ? ' <span class="fam-hab-tab__dot" aria-hidden="true"></span>' : ''}</button>
-                    <button type="button" role="tab" class="fam-hab-tab" data-tab="about" aria-selected="false">${isEgg ? 'About' : 'Home'}</button>
-                </div>
-
-                <div class="fam-hab-panes">
-                    <div class="fam-hab-pane is-on" data-pane="grow" role="tabpanel">
-                        ${growthPanel}
-                        <section class="fam-hab-card" aria-label="Evolution path">
-                            <div class="fam-hab-label">Evolution Path</div>
-                            <ol class="fam-evo-track" style="--evo-fill:${trackFill}%;">${evolutionTrackHtml(familiar, studentId, typeDef, level, isEgg, progressPercent)}</ol>
-                        </section>
-                        <div class="fam-hab-stats">
-                            <div class="fam-hab-stat"><span aria-hidden="true">⭐</span><div><strong>${info.bond}</strong><small>Stars together</small></div></div>
-                            <div class="fam-hab-stat"><span aria-hidden="true">${theme.sigil}</span><div><strong class="is-sm">${esc(kindLabel)}</strong><small>${isEgg ? 'Hatching as' : 'Kind'}</small></div></div>
+                <div class="fdn-paper">
+                    <div class="fdn-id">
+                        <div class="fdn-kind">${esc(theme.element)} · <span class="fdn-species">${esc(speciesLabel)}</span></div>
+                        <div class="fdn-name">
+                            <h3 class="fdn-name__text">${esc(displayName)}</h3>
+                            ${isEgg ? '' : `<button type="button" class="fdn-rename" aria-label="Give a true name" title="Give a true name">${ICON.pen}</button>`}
                         </div>
+                        ${isEgg ? '' : `
+                        <div class="fdn-naming" hidden>
+                            <input type="text" class="fam-name-input" maxlength="24" value="${esc(familiar.name || '')}" placeholder="Give this familiar a name" aria-label="True name">
+                            <button type="button" class="fam-name-save" data-student-id="${esc(studentId)}">Save</button>
+                        </div>`}
+                        <div class="fdn-form">${isEgg ? ICON.egg : level >= FAMILIAR_MAX_LEVEL ? ICON.crown : ICON.paw}${esc(info.stageName)}${level ? `<small>Form ${level} of ${FAMILIAR_MAX_LEVEL}</small>` : ''}</div>
                     </div>
-                    <div class="fam-hab-pane" data-pane="trick" role="tabpanel" hidden>${trickPanel}</div>
-                    <div class="fam-hab-pane" data-pane="about" role="tabpanel" hidden>
-                        <blockquote class="fam-modal-quote">${esc(typeDef.personality)}</blockquote>
-                        ${traits ? `<div class="fam-den-traits">${traits}</div>` : ''}
-                        <section class="fam-hab-card">
-                            <div class="fam-hab-label">${esc(habitat.home)}</div>
-                            <p class="fam-hab-hint">${esc(habitat.blurb)} Every new form makes its home grow.</p>
-                            <ol class="fam-hab-places">${placesList}</ol>
-                        </section>
-                        ${isEgg ? '<p class="fam-hab-hint fam-hab-eggnote"><span aria-hidden="true">🥚</span> This egg can be named after it hatches.</p>' : ''}
+                    <div class="fdn-pages">
+                        <div class="fdn-page" data-pane="grow" role="tabpanel">${growPage}</div>
+                        <div class="fdn-page" data-pane="trick" role="tabpanel" hidden>${trickPage}</div>
+                        <div class="fdn-page" data-pane="about" role="tabpanel" hidden>${homePage}</div>
                     </div>
                 </div>
             </aside>
+            <button type="button" class="fam-overlay-close fdn-close" aria-label="Close">${ICON.close}</button>
         </div>`;
 
     document.body.appendChild(overlay);
 
-    const card = overlay.querySelector('.fam-hab');
-    const world = overlay.querySelector('.fam-hab__world');
-    const walker = overlay.querySelector('.fam-hab__walker');
-    const body = overlay.querySelector('.fam-hab__body');
-    const bubble = overlay.querySelector('.fam-hab__bubble');
+    const card = overlay.querySelector('.fdn');
+    const world = overlay.querySelector('.fdn-world');
+    const lands = [...overlay.querySelectorAll('.fdn-land')];
+    const book = overlay.querySelector('.fdn-book');
+    const walker = overlay.querySelector('.fdn-walker');
+    const body = overlay.querySelector('.fdn-body');
+    const pet = body.querySelector('familiar-art');
+    const bubble = overlay.querySelector('.fdn-say');
     const tapBtn = overlay.querySelector('.fam-overlay-tap');
-    const stationsHost = overlay.querySelector('.fam-hab__stations');
-    const groundBtn = overlay.querySelector('.fam-hab__ground');
+    const things = overlay.querySelector('.fdn-things');
+    const groundBtn = overlay.querySelector('.fdn-ground');
+    // The place fades in once its picture is ready to show, never piece by piece.
+    const view = overlay.querySelector('.fdn-view');
+    view.decode().catch(() => {}).then(() => card.classList.add('is-here'));
     const timers = new Set();
     const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
     let closed = false;
 
     // ─── Sound: everything comes from where it happens in the place ──────────
     const pitch = genome?.voice || 1;
-    const panAt = (x) => Math.max(-0.6, Math.min(0.6, (x - HABITAT_W / 2) / (HABITAT_W / 2)));
+    const panAt = (x) => Math.max(-0.6, Math.min(0.6, (x - MIDDLE_X) / 800));
     const sound = (name, x = null, options = {}) => (closed ? () => {} : playFamiliarSound(name, { ...options, pan: x === null ? 0 : panAt(x) }));
     const call = (mood, level = 1) => { if (!closed) playFamiliarCall(familiar, studentId, mood, { level, pan: panAt(walkerState.x) }); };
     let hushHome = () => {};
@@ -349,24 +329,20 @@ export function renderFamiliarDen(studentId) {
         document.removeEventListener('keydown', onKey);
         resizeObs?.disconnect();
         window.removeEventListener('resize', layout);
-        const backdrop = overlay.querySelector('.fam-overlay-backdrop');
-        card.classList.add('fam-modal-card--exit');
-        backdrop?.classList.add('fam-overlay-backdrop--exit');
-        card.addEventListener('animationend', (e) => { if (e.target === card) overlay.remove(); });
-        setTimeout(() => overlay.remove(), 600);
+        overlay.classList.add('is-leaving');
+        setTimeout(() => overlay.remove(), 340);
     }
-    overlay.querySelector('.fam-hab-close').addEventListener('click', closeOverlay);
-    overlay.querySelector('.fam-overlay-backdrop').addEventListener('click', closeOverlay);
+    overlay.querySelector('.fdn-close').addEventListener('click', closeOverlay);
+    overlay.querySelector('.fdn-shade').addEventListener('click', closeOverlay);
     document.addEventListener('keydown', onKey);
 
-    // ─── Scene geometry: view-box units to pixels (xMidYMax slice) ─────────
-    const geo = { s: 1, w: 1, h: 1 };
-    const walkerState = { x: 800, size: 200 };
-    function toPx(x) { return (x - HABITAT_W / 2) * geo.s + geo.w / 2; }
-    function toUnits(px) { return (px - geo.w / 2) / geo.s + HABITAT_W / 2; }
+    // ─── Geometry: units to pixels. The middle of the home sits in the middle of the open part ──
+    const geo = { s: 1, x0: 0, h: 1, open: 1 };
+    const walkerState = { x: MIDDLE_X, size: 200 };
+    function toPx(x) { return (x - geo.x0) * geo.s; }
+    function toUnits(px) { return px / geo.s + geo.x0; }
     function visibleRange(margin = 120) {
-        const half = geo.w / geo.s / 2;
-        return [Math.max(80, HABITAT_W / 2 - half + margin), Math.min(HABITAT_W - 80, HABITAT_W / 2 + half - margin)];
+        return [Math.max(150, geo.x0 + margin), Math.min(1500, geo.x0 + geo.open / geo.s - margin)];
     }
     function placeWalker(instant = false) {
         if (instant) walker.style.transition = 'none';
@@ -374,77 +350,88 @@ export function renderFamiliarDen(studentId) {
         if (instant) { void walker.offsetWidth; walker.style.transition = ''; }
     }
     function layout() {
-        const r = world.getBoundingClientRect();
-        if (!r.width || !r.height) return;
-        geo.w = r.width;
-        geo.h = r.height;
-        geo.s = Math.max(r.width / HABITAT_W, r.height / HABITAT_H);
-        const base = isEgg ? 150 : 170 + level * 14;
+        const w = world.clientWidth;
+        const h = world.clientHeight;
+        if (!w || !h) return;
+        const below = getComputedStyle(card).flexDirection === 'column';
+        geo.h = h;
+        geo.open = below || card.classList.contains('is-folded') ? w : w - book.offsetWidth;
+        geo.s = Math.max(h / HABITAT_H, w / VIEW_W);
+        const middle = (below ? 850 : MIDDLE_X) - geo.open / geo.s / 2;
+        geo.x0 = Math.max(VIEW_X, Math.min(VIEW_X + VIEW_W - w / geo.s, middle));
+        lands.forEach((land) => {
+            land.style.width = `${(VIEW_W * geo.s).toFixed(1)}px`;
+            land.style.height = `${(HABITAT_H * geo.s).toFixed(1)}px`;
+            land.style.transform = `translate3d(${toPx(VIEW_X).toFixed(1)}px,${(h - HABITAT_H * geo.s).toFixed(1)}px,0)`;
+        });
         // Phones see the place by its height, so the familiar is drawn a little larger there.
-        const k = r.width < 620 ? 1.75 : 1.35;
-        walkerState.size = Math.round(Math.max(110, Math.min(base * geo.s * k, r.height * 0.5)));
-        world.classList.toggle('is-narrow', r.width < 620);
-        world.style.setProperty('--hab-size', `${walkerState.size}px`);
-        world.style.setProperty('--hab-ground', `${((HABITAT_H - GROUND_Y) * geo.s - walkerState.size * 0.06).toFixed(1)}px`);
+        const units = (isEgg ? 250 : 262 + level * 26) * (below ? 1.3 : 1);
+        walkerState.size = Math.round(Math.max(120, Math.min(units * geo.s, h * 0.56)));
+        world.style.setProperty('--size', `${walkerState.size}px`);
+        world.style.setProperty('--ground', `${((HABITAT_H - (isEgg ? 798 : GROUND_Y)) * geo.s - walkerState.size * 0.03).toFixed(1)}px`);
         const [lo, hi] = visibleRange(walkerState.size / geo.s / 2);
-        walkerState.x = Math.max(lo, Math.min(hi, walkerState.x));
+        walkerState.x = isEgg ? MIDDLE_X : Math.max(lo, Math.min(hi, walkerState.x));
         placeWalker(true);
-        placeStations(true);
+        placeThings(true);
     }
+    const mood = (name) => { if (pet) pet.mood = name; };
 
     // ─── Speech bubbles ─────────────────────────────────────────────────────
     let bubbleTimer = null;
-    const fill = (text) => text.replace(/\{hero\}/g, heroFirst).replace(/\{sound\}/g, words.sound)
-        .replace(/\{food\}/g, words.food).replace(/\{foodIcon\}/g, words.foodIcon);
-    const SHAPES = {
-        burst: '<svg class="fam-say__bg" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true"><path d="M100 2l14 16l22 -12l2 22l26 -6l-10 22l30 6l-24 16l22 18l-30 2l8 24l-26 -12l-12 22l-16 -20l-16 20l-12 -22l-26 12l8 -24l-30 -2l22 -18l-24 -16l30 -6l-10 -22l26 6l2 -22l22 12z"/></svg>',
-        think: '<svg class="fam-say__bg" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true"><path d="M40 86q-34 0 -34 -26q0 -22 26 -26q2 -26 34 -28q18 -14 40 -2q20 -10 40 4q30 -2 34 24q22 6 18 30q-4 24 -34 22q-14 14 -38 8q-20 12 -44 2q-26 8 -42 -8z"/></svg>'
-    };
-    function say(mood, lineOverride) {
-        const m = MOODS[mood] || MOODS.pet;
-        const text = fill(lineOverride || pick(m.lines));
-        const wordsHtml = text.split(' ').map((w, i) => `<span class="fam-say__w" style="--i:${i}">${esc(w)}</span>`).join(' ');
-        const zzz = m.shape === 'think' ? '<span class="fam-say__zzz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>' : '';
-        const crumbs = m.shape === 'yum' ? '<span class="fam-say__crumbs" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' : '';
-        bubble.className = `fam-hab__bubble fam-say fam-say--${m.shape}`;
-        bubble.innerHTML = `${SHAPES[m.shape] || ''}<span class="fam-say__icon" aria-hidden="true">${fill(m.icon)}</span><span class="fam-say__text">${wordsHtml}</span>${zzz}${crumbs}`;
+    const fill = (text) => text.replace(/\{hero\}/g, heroFirst).replace(/\{sound\}/g, words.sound).replace(/\{food\}/g, words.food);
+    function say(kind) {
+        const m = MOODS[kind] || MOODS.pet;
+        const wordsHtml = fill(pick(m.lines)).split(' ').map((w, i) => `<span style="--i:${i}">${esc(w)}</span>`).join(' ');
+        const zzz = m.shape === 'think' ? '<span class="fdn-say__zzz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>' : '';
+        bubble.className = `fdn-say fdn-say--${m.shape}`;
+        bubble.innerHTML = `<span class="fdn-say__icon">${m.icon === 'food' ? picture(`bite_${familiar.typeId}`, '') : ICON[m.icon]}</span><span class="fdn-say__text">${wordsHtml}</span>${zzz}`;
         void bubble.offsetWidth;
         bubble.classList.add('is-on');
         if (bubbleTimer) clearTimeout(bubbleTimer);
-        bubbleTimer = later(() => bubble.classList.remove('is-on'), mood === 'sleep' ? 4200 : 2600);
+        bubbleTimer = later(() => bubble.classList.remove('is-on'), kind === 'sleep' ? 4200 : 2600);
     }
+    let settle = null;
+    /** One small act, then back to standing about. */
+    function act(name, ms) {
+        mood(name);
+        if (settle) clearTimeout(settle);
+        settle = later(() => { if (pet?.mood === name) mood('idle'); }, ms);
+    }
+    /** Answer a tap: a jump for joy, a shake or a twirl. */
     function react(kind) {
-        const box = tapBtn.querySelector('.familiar-container');
-        if (!box) return;
-        const cls = kind || ['fam-react-spin', 'fam-react-hop', 'fam-react-wiggle'][Math.floor(Math.random() * 3)];
-        box.classList.remove('fam-react-spin', 'fam-react-hop', 'fam-react-wiggle', 'fam-live');
-        void box.offsetWidth;
-        box.classList.add(cls);
+        const cls = kind || pick(['hop', 'twirl', 'shake']);
+        if (!isEgg) act('happy', 1250);
+        body.classList.remove('is-hop', 'is-twirl', 'is-shake');
+        void body.offsetWidth;
+        if (cls !== 'hop') body.classList.add(`is-${cls}`);
     }
-    function hearts(icon = '♥') {
+    function hearts() {
         if (still) return;
         const pop = document.createElement('div');
-        pop.className = 'fam-hab__pop';
-        pop.innerHTML = Array.from({ length: lite ? 3 : 5 }, (_, i) => `<i style="--n:${i};--x:${Math.round((Math.random() - 0.5) * 70)}px">${icon}</i>`).join('');
+        pop.className = 'fdn-hearts';
+        pop.innerHTML = Array.from({ length: lite ? 3 : 5 }, (_, i) => `<i style="--n:${i};--x:${Math.round((Math.random() - 0.5) * 90)}px">${ICON.heart}</i>`).join('');
         walker.appendChild(pop);
-        later(() => pop.remove(), 1500);
+        later(() => pop.remove(), 1700);
     }
 
     // ─── Walking ────────────────────────────────────────────────────────────
     let lastTouch = 0;
+    /** The pictures look to the right; turned round they look to the left. */
+    function turn(dir) { body.style.setProperty('--dir', dir); }
     let walkDone = null;
     function walkTo(x, then, loud = 1) {
         if (isEgg) return;
+        getUp();
         const [lo, hi] = visibleRange(walkerState.size / geo.s / 2);
         const target = Math.max(lo, Math.min(hi, x));
         const distPx = Math.abs(toPx(target) - toPx(walkerState.x));
         if (distPx < 6) { then?.(); return; }
         const dur = still ? 0 : Math.max(0.5, Math.min(2.6, distPx / 230));
         walker.style.setProperty('--walk-dur', `${dur.toFixed(2)}s`);
-        body.style.setProperty('--dir', target < walkerState.x ? '-1' : '1');
+        turn(target < walkerState.x ? -1 : 1);
         const from = walkerState.x;
         walkerState.x = target;
-        walker.classList.add('is-walking');
+        mood('walk');
         placeWalker(false);
         // Little feet: one footfall each step of its own gait, left and right a touch different.
         stopSteps();
@@ -463,9 +450,29 @@ export function renderFamiliarDen(studentId) {
         if (walkDone) clearTimeout(walkDone);
         walkDone = later(() => {
             stopSteps();
-            walker.classList.remove('is-walking');
+            mood('idle');
             then?.();
         }, dur * 1000 + 40);
+    }
+    /** A little nap in its own bed, all by itself. */
+    function bedNap() {
+        const [lo, hi] = visibleRange(walkerState.size / geo.s / 2);
+        if (NEST_SPOT[0] < lo || NEST_SPOT[0] > hi) { act('sleep', 6000); say('sleep'); return; }
+        walkTo(NEST_SPOT[0], () => {
+            if (busy) return;
+            walker.style.setProperty('--lift', `${((NEST_SPOT[1] - GROUND_Y) * geo.s).toFixed(1)}px`);
+            act('sleep', 8000);
+            say('sleep');
+            call('sleepy', 0.6);
+            settleBed = later(getUp, 8000);
+        }, 0.5);
+    }
+    let settleBed = null;
+    function getUp() {
+        if (settleBed) clearTimeout(settleBed);
+        settleBed = null;
+        walker.style.removeProperty('--lift');
+        if (pet?.mood === 'sleep') mood('idle');
     }
     function wander() {
         if (closed || isEgg || still) return;
@@ -474,49 +481,51 @@ export function renderFamiliarDen(studentId) {
             if (Date.now() - lastTouch > 5000 && !busy) {
                 const [lo, hi] = visibleRange(walkerState.size / geo.s / 2 + 40);
                 const roll = Math.random();
-                if (roll < 0.25) { react('fam-react-hop'); }
+                if (roll < 0.1) react('hop');
+                else if (roll < 0.25) act('listen', 2200);
+                else if (roll < (habitat.time === 'night' ? 0.6 : 0.38)) bedNap();
                 else walkTo(lo + Math.random() * (hi - lo), null, 0.5);
             }
             wander();
         }, 6000 + Math.random() * 5000);
     }
 
-    // ─── Stations: the snack, the ball and the home ──────────────────────────
-    // Each one is a real thing in the place, and the familiar really does it: it eats the
-    // bites one by one (they grow back), kicks the ball and chases it, or goes into its home
-    // for a nap while the window glows.
+    // ─── Its things: the food, the ball and the home ─────────────────────────
+    // Each one is a real thing in the place, and the familiar really does it: it eats the bites one
+    // by one (they grow back), kicks the ball and chases it, or goes into its home for a nap while
+    // the window glows.
     let busy = false;
     const toy = { x: TOY_SPOT[0] };
     let bitesLeft = STATION_BITES;
-    const snackBtn = stationsHost?.querySelector('[data-station="snack"]');
-    const toyBtn = stationsHost?.querySelector('[data-station="toy"]');
-    const homeBtn = stationsHost?.querySelector('[data-station="home"]');
-    const homeGlow = stationsHost?.querySelector('.fam-hab-homeglow');
+    const snackBtn = things?.querySelector('[data-station="snack"]');
+    const toyBtn = things?.querySelector('[data-station="toy"]');
+    const homeBtn = things?.querySelector('[data-station="home"]');
+    const homeGlow = things?.querySelector('.fdn-homeglow');
     function placeAt(el, x, y, w, h, extra = '') {
         if (!el) return;
         el.style.width = `${(w * geo.s).toFixed(1)}px`;
         el.style.height = `${(h * geo.s).toFixed(1)}px`;
         el.style.transform = `translate3d(${(toPx(x) - (w * geo.s) / 2).toFixed(1)}px, ${(geo.h - (HABITAT_H - y) * geo.s - h * geo.s).toFixed(1)}px, 0)${extra}`;
     }
-    function placeStations(instant = false) {
-        if (!stationsHost) return;
-        placeAt(snackBtn, TREAT_SPOT[0], TREAT_SPOT[1], 150, 108);
-        placeAt(homeBtn, HOME_SPOT[0], HOME_SPOT[1] + 6, 230, 200);
-        placeAt(homeGlow, HOME_SPOT[0], HOME_SPOT[1] - 20, 160, 140);
+    function placeThings(instant = false) {
+        if (!things) return;
+        placeAt(snackBtn, TREAT_SPOT[0], TREAT_SPOT[1] + 8, 150, 120);
+        placeAt(homeBtn, HOME_SPOT[0], HOME_SPOT[1] + 50, 230, 200);
+        placeAt(homeGlow, HOME_SPOT[0], HOME_SPOT[1] + 40, 170, 170);
         if (instant) toyBtn.style.transition = 'none';
-        placeAt(toyBtn, toy.x, TOY_SPOT[1], 74, 74);
+        placeAt(toyBtn, toy.x, TOY_SPOT[1], 100, 100);
         if (instant) { void toyBtn.offsetWidth; toyBtn.style.transition = ''; }
     }
     function setBites(n) {
         bitesLeft = n;
-        snackBtn?.querySelectorAll('.fst-bite').forEach((g, i) => g.classList.toggle('is-eaten', i >= n));
+        snackBtn?.querySelectorAll('.fdn-bite').forEach((g, i) => g.classList.toggle('is-eaten', i >= n));
         snackBtn?.classList.toggle('is-empty', n === 0);
     }
     function doSnack() {
-        if (bitesLeft === 0) { walkTo(TREAT_SPOT[0] + 95, () => { react('fam-react-wiggle'); say('hungry'); call('curious'); busy = false; }); return; }
-        walkTo(TREAT_SPOT[0] + 95, () => {
-            body.style.setProperty('--dir', '-1');
-            walker.classList.add('is-eating');
+        if (bitesLeft === 0) { walkTo(TREAT_SPOT[0] + 150, () => { react('shake'); say('hungry'); call('curious'); busy = false; }); return; }
+        walkTo(TREAT_SPOT[0] + 150, () => {
+            turn(-1);
+            mood('eat');
             say('eat');
             let n = bitesLeft;
             const chomp = () => {
@@ -527,9 +536,8 @@ export function renderFamiliarDen(studentId) {
                 sound(`munch_${familiar.typeId}`, TREAT_SPOT[0], { rate: 0.94 + Math.random() * 0.12 });
                 if (n > 0) { later(chomp, 750); return; }
                 later(() => {
-                    walker.classList.remove('is-eating');
-                    react('fam-react-hop');
-                    hearts('♥');
+                    react('hop');
+                    hearts();
                     say(n === 0 ? 'full' : 'eat');
                     sound('snack_done', TREAT_SPOT[0]);
                     later(() => call('happy'), 420);
@@ -543,15 +551,15 @@ export function renderFamiliarDen(studentId) {
     function crumbs() {
         if (still || !snackBtn) return;
         const pop = document.createElement('span');
-        pop.className = 'fam-hab-crumbs';
+        pop.className = 'fdn-crumbs';
         pop.innerHTML = '<i></i><i></i><i></i><i></i><i></i>';
         snackBtn.appendChild(pop);
         later(() => pop.remove(), 900);
     }
     function doPlay() {
         const side = walkerState.x < toy.x ? -1 : 1;
-        walkTo(toy.x + side * 70, () => {
-            react('fam-react-hop');
+        walkTo(toy.x + side * 120, () => {
+            react('hop');
             // Kick the ball the other way, as far as the place allows.
             const [lo, hi] = visibleRange(80);
             const dir = -side;
@@ -565,15 +573,15 @@ export function renderFamiliarDen(studentId) {
             toyBtn.classList.remove('is-kicked');
             void toyBtn.offsetWidth;
             toyBtn.classList.add('is-kicked');
-            placeStations();
+            placeThings();
             sound('ball_kick', walkerState.x);
             if (dur) [0.42, 0.72, 0.94].forEach((k, i) => later(() => sound('ball_bounce', target, { level: 1 - i * 0.25, rate: 1 + i * 0.08 }), k * dur * 1000));
             say('play');
             later(() => {
                 toyBtn.classList.remove('is-kicked');
                 const back = walkerState.x < toy.x ? -1 : 1;
-                walkTo(toy.x + back * 70, () => {
-                    react(Math.random() < 0.5 ? 'fam-react-spin' : 'fam-react-hop');
+                walkTo(toy.x + back * 120, () => {
+                    react(Math.random() < 0.5 ? 'twirl' : 'hop');
                     spawnFamiliarBurst(walker, familiar.typeId, theme.burst);
                     say('caught');
                     sound('ball_catch', toy.x);
@@ -600,11 +608,11 @@ export function renderFamiliarDen(studentId) {
                 say('wake');
                 sound('nest_out', HOME_SPOT[0]);
                 later(() => call('wake'), 200);
-                later(() => { walker.classList.remove('is-coming-out'); react('fam-react-hop'); busy = false; }, 700);
+                later(() => { walker.classList.remove('is-coming-out'); react('hop'); busy = false; }, 700);
             }, 5200);
         });
     }
-    stationsHost?.addEventListener('click', (e) => {
+    things?.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-station]');
         if (!btn) return;
         e.stopPropagation();
@@ -637,7 +645,7 @@ export function renderFamiliarDen(studentId) {
         lastTouch = Date.now();
         await ensureAudioReady().catch(() => false);
         if (isEgg) {
-            react('fam-react-wiggle');
+            react('shake');
             say('egg');
             sound('egg_knock', null, { rate: 0.95 + Math.random() * 0.1 });
             if (Math.random() < 0.6) later(() => sound('egg_peep', null, { rate: pitch }), 380);
@@ -651,36 +659,35 @@ export function renderFamiliarDen(studentId) {
         call(Math.random() < 0.7 ? 'happy' : 'hello');
     });
 
-    // A gentle tilt toward the pointer; the head and eyes follow a little.
-    if (!lite && !still) {
+    // It looks at the pointer when it has nothing else to do.
+    if (!lite && !still && !isEgg) {
         world.addEventListener('pointermove', (e) => {
-            const r = walker.getBoundingClientRect();
-            const px = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width * 1.4)));
-            const py = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height * 1.4)));
-            walker.style.setProperty('--fc-px', px.toFixed(3));
-            walker.style.setProperty('--fc-py', py.toFixed(3));
-        });
-        world.addEventListener('pointerleave', () => {
-            walker.style.setProperty('--fc-px', '0');
-            walker.style.setProperty('--fc-py', '0');
+            if (busy || (pet?.mood !== 'idle' && pet?.mood !== 'look')) return;
+            const box = walker.getBoundingClientRect();
+            const near = (v, a, size) => Math.max(-1, Math.min(1, (v - (a + size / 2)) / (size * 1.4)));
+            const facing = Number(body.style.getPropertyValue('--dir')) || 1;
+            pet.style.setProperty('--fc-px', (near(e.clientX, box.left, box.width) * facing).toFixed(2));
+            pet.style.setProperty('--fc-py', near(e.clientY, box.top, box.height).toFixed(2));
+            act('look', 1600);
         });
     }
 
-    // ─── Journal tabs ───────────────────────────────────────────────────────
-    const tabs = [...overlay.querySelectorAll('.fam-hab-tab')];
+    // ─── The journal: bookmarks turn the page; the open one folds it away ─────
+    const tabs = [...overlay.querySelectorAll('.fdn-tab')];
     tabs.forEach((tab) => tab.addEventListener('click', () => {
-        if (!tab.classList.contains('is-on')) sound('den_page');
+        sound('den_page');
+        const folded = card.classList.contains('is-folded');
+        const fold = !folded && tab.classList.contains('is-on') && getComputedStyle(card).flexDirection !== 'column';
+        card.classList.toggle('is-folded', fold);
+        overlay.querySelector('.fdn-paper').inert = fold;
+        if (folded || fold) layout();
         tabs.forEach((t) => { const on = t === tab; t.classList.toggle('is-on', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
-        overlay.querySelectorAll('.fam-hab-pane').forEach((pane) => {
-            const on = pane.dataset.pane === tab.dataset.tab;
-            pane.hidden = !on;
-            pane.classList.toggle('is-on', on);
-        });
+        overlay.querySelectorAll('.fdn-page').forEach((page) => { page.hidden = page.dataset.pane !== tab.dataset.tab; });
     }));
 
     // ─── True name ──────────────────────────────────────────────────────────
-    const renameBtn = overlay.querySelector('.fam-hab-rename');
-    const nameRow = overlay.querySelector('.fam-den-name-row');
+    const renameBtn = overlay.querySelector('.fdn-rename');
+    const nameRow = overlay.querySelector('.fdn-naming');
     const nameInput = overlay.querySelector('.fam-name-input');
     const saveBtn = overlay.querySelector('.fam-name-save');
     if (renameBtn && nameRow) {
@@ -697,13 +704,13 @@ export function renderFamiliarDen(studentId) {
                 await saveFamiliarName(studentId, nameInput.value);
                 const now = scoreFor(studentId)?.familiar;
                 const shown = now?.name || typeDef.name;
-                overlay.querySelector('.fam-modal-name').textContent = shown;
-                overlay.querySelector('.fam-modal-species').textContent = now?.name ? `${typeDef.name} · ${kindLabel}` : kindLabel;
+                overlay.querySelector('.fdn-name__text').textContent = shown;
+                overlay.querySelector('.fdn-species').textContent = now?.name ? `${typeDef.name} · ${kindLabel}` : kindLabel;
                 nameRow.hidden = true;
                 sound('name_saved');
                 later(() => call('happy'), 900);
-                hearts('♥');
-                react('fam-react-hop');
+                hearts();
+                react('hop');
             } catch (error) {
                 console.warn('Familiar name could not be saved:', error);
             } finally {

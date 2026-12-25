@@ -1,7 +1,7 @@
 // /features/familiars.js — Familiars: companion eggs that hatch and evolve as their hero earns stars.
-// The creatures are hand-built SVG rigs from the Familiar Forge (features/familiarForge.mjs):
-// 8 classes with 30 presets each, personal traits on top, idle motion, a voice, a hop when their
-// hero earns a star, 5 forms (the trick in the Quiz of the Week arrives at the third, twice a
+// Who a familiar is comes from the Familiar Forge (features/familiarForge.mjs): 10 classes with 30 presets
+// each and personal traits on top. How it looks and moves is features/familiarArt (sculpted pictures, painted
+// in its own colours). It has a voice, a hop when its hero earns a star, 5 forms (the trick in the Quiz of the Week arrives at the third, twice a
 // month at the fifth) and Starbond marks after the Mythic form. A new form is announced with a
 // notice and revealed in the Evolution Moment (features/familiarMoments.js); until it has been
 // watched the familiar keeps its old form and glows, waiting.
@@ -30,8 +30,6 @@ import { getFamiliarVariant, normalizeFamiliarName } from './familiarIdentity.mj
 import {
     FAMILIAR_LOOK_VERSION,
     FAMILIAR_TRICKS,
-    buildFamiliarEggSvg,
-    buildFamiliarSvg,
     createFamiliarLook,
     describeFamiliar,
     familiarTricksPerMonth,
@@ -41,6 +39,7 @@ import {
     resolveFamiliarLook,
     trickMonthKey
 } from './familiarForge.mjs';
+import { familiarMarkup } from './familiarArt/markup.mjs';
 import { PUBLIC_DATA_PATH as publicDataPath } from '../utils/tenant.mjs';
 
 const familiarOps = new Map();
@@ -188,6 +187,7 @@ function ensureFamiliarStyles() {
     if (stylesRequested || typeof document === 'undefined') return;
     stylesRequested = true;
     import('../styles/familiar_creatures.css').catch((e) => console.warn('Familiar styles failed to load:', e));
+    import('./familiarArt/element.js').catch((e) => console.warn('Familiar pictures failed to load:', e));
 }
 
 let liteTier = null;
@@ -524,21 +524,15 @@ export function getFamiliarStarbondMarks(familiar, studentId) {
     return getFamiliarStarbond(familiar, Number(scoreFor(studentId)?.totalStars) || 0).marks;
 }
 
-/** Just the SVG for a familiar at a given stage (used by the Den, the Evolution Moment, the Parade and the Quiz). */
+/** Just the picture (HTML) of a familiar at a given stage (used by the Den, the Evolution Moment, the Parade and the Quiz). */
 export function familiarArtSvg(familiar, studentId = '', { level = null, mode = 'full', egg = null, progress = null, starbond = null } = {}) {
     ensureFamiliarStyles();
     const genome = getFamiliarGenome(familiar, studentId);
     if (!genome) return '';
     const showEgg = egg ?? familiar.state === 'egg';
-    const lite = isLite();
     const drawLevel = level || familiar.level || 1;
     const marks = starbond ?? (drawLevel >= FAMILIAR_MAX_LEVEL ? getFamiliarStarbondMarks(familiar, studentId) : 0);
-    let svg = showEgg
-        ? buildFamiliarEggSvg(genome, { progress: progress ?? eggProgressFor(familiar, studentId) })
-        : buildFamiliarSvg(genome, { level: drawLevel, mode, starbond: marks });
-    if (lite) svg = svg.replace('class="fc ', 'class="fc fc--lite ');
-    if (mode === 'chip') svg = svg.replace('class="fc ', 'class="fc fc--chip ');
-    return svg;
+    return familiarMarkup(genome, { level: drawLevel, egg: showEgg ? (progress ?? eggProgressFor(familiar, studentId)) : null, chip: mode === 'chip', lite: isLite(), marks });
 }
 
 export function renderFamiliarSprite(familiar, size = 'small', studentId = '') {

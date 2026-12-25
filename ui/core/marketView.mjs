@@ -1,7 +1,8 @@
 // ui/core/marketView.mjs — pure markup for the Mystic Market storefront shelves.
 // Shared by ui/core/shop.js and the guidebook capture (no Firebase / state imports).
 import { shopItemStock } from '../../utils/shopRestock.js';
-import { buildFamiliarEggSvg, describeFamiliar, getFamiliarPresets } from '../../features/familiarForge.mjs';
+import { describeFamiliar, getFamiliarPresets } from '../../features/familiarForge.mjs';
+import { familiarMarkup } from '../../features/familiarArt/markup.mjs';
 import { CHARM_SETS, charmSetRule, treasureTier, treasureTierLabel } from '../../features/treasureCharmsCore.mjs';
 import { legendaryArtSvg } from '../../features/legendaryArt.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
@@ -58,11 +59,12 @@ export function shopCharmMarkup(item) {
                 </div>`;
 }
 
-/** The class's egg, drawn by the Familiar Forge in its signature colours. */
+/** The class's egg, in its signature colours (features/familiarArt paints it). */
 function familiarEggArt(typeId) {
     const preset = getFamiliarPresets(typeId)[0];
     if (!preset) return '🥚';
-    return buildFamiliarEggSvg(describeFamiliar(typeId, { v: 1, preset: preset.id, seed: 7 }), { progress: 0 }).replace('class="fc ', 'class="fc fc--chip ');
+    if (typeof document !== 'undefined') import('../../features/familiarArt/element.js').catch(() => {});
+    return familiarMarkup(describeFamiliar(typeId, { v: 1, preset: preset.id, seed: 7 }), { egg: 0, chip: true });
 }
 
 export function escapeShopHtml(value) {

@@ -1,18 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import {
     HABITAT_SEASONS,
     HABITAT_SPECIES,
     HABITAT_TIMES,
-    buildHabitat,
+    TREASURES,
+    describeHabitat,
     habitatPlaces,
     habitatSeason,
     habitatTimeOfDay,
     habitatWeather,
-    habitatWeathers
+    habitatWeathers,
+    homeTreasures
 } from '../features/familiarHabitat.mjs';
-import { STATION_BITES, familiarWords, snackStationSvg, toySvg } from '../features/familiarStations.mjs';
+import { familiarWords } from '../features/familiarStations.mjs';
 
+const made = (name) => existsSync(new URL(`../assets/familiars/home/${name}.webp`, import.meta.url));
 const SPECIES = ['emberfang', 'frostpaw', 'thornback', 'veilshade', 'sparkling', 'tidefin', 'stormwing', 'gemshell', 'starfoal', 'cloverhop'];
 
 test('every species has its own home with six places (egg nest + five forms)', () => {
@@ -22,20 +26,20 @@ test('every species has its own home with six places (egg nest + five forms)', (
         const places = habitatPlaces(typeId);
         assert.equal(places.length, 6, typeId);
         assert.equal(new Set(places).size, 6, `${typeId} places are all different`);
-        homes.add(buildHabitat({ typeId, stage: 1, seed: 's', time: 'day', season: 'spring' }).home);
+        homes.add(describeHabitat({ typeId, stage: 1, seed: 's', time: 'day', season: 'spring' }).home);
     }
     assert.equal(homes.size, SPECIES.length);
 });
 
-test('every species, form, time, season and weather paints a clean scene', () => {
+test('every species, form, time, season and weather has its own picture and light', () => {
     for (const typeId of SPECIES) {
         for (let stage = 0; stage <= 5; stage++) {
             for (const time of HABITAT_TIMES) {
                 for (const season of HABITAT_SEASONS) {
                     for (const weather of habitatWeathers(season)) {
-                        const h = buildHabitat({ typeId, stage, time, season, weather, seed: `${typeId}-${stage}` });
-                        assert.ok(h.svg.startsWith('<svg') && h.svg.endsWith('</svg>'));
-                        assert.doesNotMatch(h.svg + h.airSvg + h.mistSvg, /NaN|undefined|Infinity/, `${typeId} ${stage} ${time} ${season} ${weather}`);
+                        const h = describeHabitat({ typeId, stage, time, season, weather, seed: `${typeId}-${stage}` });
+                        assert.ok(made(h.picture), h.picture);
+                        assert.doesNotMatch(JSON.stringify(h), /NaN|undefined|null/);
                         assert.equal(h.time, time);
                         assert.equal(h.season, season);
                         assert.equal(h.weather, weather);
@@ -47,24 +51,24 @@ test('every species, form, time, season and weather paints a clean scene', () =>
     }
 });
 
-test('the home grows: each form adds its landmark', () => {
+test('the home grows: every form has a picture of its own, by day, by night and as a postcard', () => {
     for (const typeId of SPECIES) {
-        let last = -1;
+        const pictures = new Set();
         for (let stage = 0; stage <= 5; stage++) {
-            const h = buildHabitat({ typeId, stage, seed: 'grow', time: 'day', season: 'summer', weather: 'clear' });
-            const landmarks = (h.svg.match(/class="hb-landmark"/g) || []).length;
-            assert.ok(landmarks > last, `${typeId} stage ${stage}`);
-            last = landmarks;
+            pictures.add(describeHabitat({ typeId, stage, time: 'day' }).picture);
+            pictures.add(describeHabitat({ typeId, stage, time: 'night' }).picture);
+            assert.ok(made(`${typeId}-${stage}-card`));
         }
+        assert.equal(pictures.size, 12, typeId);
     }
 });
 
-test('the same student gets the same home; another student gets another layout', () => {
-    const a = buildHabitat({ typeId: 'thornback', stage: 3, seed: 'stu-a', time: 'day', season: 'summer', weather: 'clear' });
-    const a2 = buildHabitat({ typeId: 'thornback', stage: 3, seed: 'stu-a', time: 'day', season: 'summer', weather: 'clear' });
-    const b = buildHabitat({ typeId: 'thornback', stage: 3, seed: 'stu-b', time: 'day', season: 'summer', weather: 'clear' });
-    assert.equal(a.svg, a2.svg);
-    assert.notEqual(a.svg, b.svg);
+test('the same student always has the same three treasures at home; other students have others', () => {
+    assert.deepEqual(homeTreasures('stu-a'), homeTreasures('stu-a'));
+    const homes = Array.from({ length: 300 }, (_, i) => homeTreasures(`stu-${i}`));
+    assert.equal(new Set(homes.map((h) => JSON.stringify(h))).size, 300);
+    for (const home of homes) assert.equal(new Set(home.map((t) => t.name)).size, 3);
+    for (const name of TREASURES) assert.ok(made(`own_${name}`), name);
 });
 
 test('clock and calendar pick the time of day and the season', () => {
@@ -85,14 +89,12 @@ test("today's weather stays the same all day and fits the season", () => {
     assert.ok(habitatWeathers('winter').includes(morning));
 });
 
-test('every species has its own snack with three bites, a toy and its own words', () => {
+test('every species has its own bowl, food, ball and words', () => {
     const sounds = new Set();
     for (const typeId of SPECIES) {
-        const snack = snackStationSvg(typeId);
-        assert.equal((snack.match(/class="fst-bite"/g) || []).length, STATION_BITES, typeId);
-        assert.doesNotMatch(snack + toySvg(typeId), /NaN|undefined/);
+        for (const thing of ['bowl', 'bite', 'ball']) assert.ok(made(`${thing}_${typeId}`), `${thing} ${typeId}`);
         const w = familiarWords(typeId);
-        assert.ok(w.sound && w.food && w.foodIcon, typeId);
+        assert.ok(w.sound && w.food, typeId);
         sounds.add(w.sound);
     }
     assert.equal(sounds.size, SPECIES.length);

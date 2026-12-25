@@ -2,6 +2,7 @@
 // child's colours they take, one soft storybook light, and short soft fur. A species (species/*.mjs) writes its
 // own rig(), head(), torso(), leg(), tail() and wing(); everything it can wear lives in wardrobe.mjs.
 // Space: x to its left, y up, z where it looks. Feet at y = 0. The near side (towards us) is x < 0.
+import { KIN_GLSL } from './kin.mjs';
 import { WARDROBE } from './wardrobe.mjs';
 
 export const PART = { tail: 1, wingF: 2, legFF: 4, legFB: 8, body: 16, legNB: 32, legNF: 64, wingN: 128, head: 256 };
@@ -52,14 +53,14 @@ M plumes(vec3 q, float L, vec4 a, vec4 b, vec4 c, float n) { q /= L; float k = 1
   m.d *= L / k; return m; }
 `;
 
-const MAIN = `
-int bits = 0; bool dressed = false;
+const PARTS = `
 M one(int b, vec3 p) {
   if (b == 1) return tail(p); if (b == 2) return wing(p, 1.); if (b == 128) return wing(vec3(-p.x, p.yz), -1.);
   if (b == 4) return leg(p, 1., 1.); if (b == 8) return leg(p, 1., 0.); if (b == 64) return leg(p, -1., 1.); if (b == 32) return leg(p, -1., 0.);
   if (b == 16) return torso(p); float far = length(p - H) - 2.4 * hs; if (far > .25) return M(far, MAIN, vec3(0), 0., .2, 0.); M h = head((p - H) / hs, 0.); h.d *= hs; return h; }
-M some(vec3 p, int set) { M m = M(1e3, MAIN, vec3(0), 0., .2, 0.); int b = 1; for (int i = ZI; i < 9; i++) { if ((set & b) != 0) m = U(m, one(b, p)); b = b << 1; } return m; }
-mat3 V;
+M some(vec3 p, int set) { M m = M(1e3, MAIN, vec3(0), 0., .2, 0.); int b = 1; for (int i = ZI; i < 9; i++) { if ((set & b) != 0) m = U(m, one(b, p)); b = b << 1; } return m; }`;
+
+export const PAINT = `mat3 V;
 #ifdef WEAR
 M shown(vec3 v) { return wear(uWear, V * v); }
 float whole(vec3 v) { vec3 p = V * v; return min(some(p, uCast).d, wear(uWear, p).d); }
@@ -85,6 +86,7 @@ void main() { oLit = oTint = oFix = vec4(0);
   FUR = uFur; rig();
 #ifdef WEAR
   fitCollar();
+  if (uWear < 0) { int i = int(gl_FragCoord.x); vec3 e = pose(vec3(0)); vec3 q = i == 0 ? NECK : i == 1 ? H + TOP * hs : i == 2 ? TAILR : i == 3 ? vec3(-WINGR.x, WINGR.yz) : i == 4 ? WINGR : i == 5 ? H + vec3(0, EYE.yz) * hs : i == 6 ? vec3(0, lg + .3 * th, .2) : vec3(0, lg + .3 * th, -bl - .03); oLit = vec4((transpose(V) * q).xy, 0, 1); return; }
 #endif
   vec2 uv = (uTile.xy + gl_FragCoord.xy + uJitter - .5 * uRes) / uUnit + vec2(uCx, uCy); vec3 ro = vec3(uv, 4.); M m; float t = 0.; bool hit = false; float FL = .045 * hs;
   for (int i = 0; i < 260; i++) { m = shown(ro - vec3(0, 0, t)); float lim = FL * m.f; if (m.d < lim + .0008) { hit = true; break; } t += (m.d - lim) * .58 + .0002; if (t > 8.) break; }
@@ -94,7 +96,7 @@ void main() { oLit = oTint = oFix = vec4(0);
 #endif
   if (!hit) return; vec3 p = ro - vec3(0, 0, t);
 #ifdef MARK
-  { for (int j = 0; j < 30; j++) { m = shown(p); p.z -= m.d * .7; } if (m.d > .02) return; vec3 w = V * p; float a = mark(uMark, w) * (uMark >= 20 ? dot(m.w, vec4(1)) : m.w.x); oLit = vec4(vec3(1.8 * a * a), 1); oTint = vec4(1, 0, 0, 1); }
+  { for (int j = 0; j < 30; j++) { m = shown(p); p.z -= m.d * .7; } if (m.d > .02) return; vec3 w = V * p; float a = mark(uMark, w) * (uMark >= 17 ? dot(m.w, vec4(1)) : m.w.x); oLit = vec4(vec3(1.8 * a * a), 1); oTint = vec4(1, 0, 0, 1); }
 #else
   float A = 0.; vec3 lit = vec3(0), fix = vec3(0); vec4 tint = vec4(0); float feather = 1.; float SH = -1., AO = 1.; 
 #ifndef WEAR
@@ -114,7 +116,7 @@ export const BASE = { hs: [0.5, 0.49, 0.46, 0.435, 0.415], neck: [-0.05, 0.03, 0
 
 /** The four-legged body most species share, from the numbers above. */
 export const QUAD = `
-void quadRig() { float by = lg + .3 * th; H = vec3(0, by + .05 + neck + .62 * hs, .34 + .1 * hs); NECK = vec3(0, by + .2 + .5 * neck, .22 + .04 * hs); NR = .24 * bw + .02; CHEST = vec3(0, by + .02, .17 + .27 * bw); BACK = vec3(0, by + .3 * bw, -bl * .45); EYE = vec3(.42, -.02, .72); EYER = ey * 1.32; EYAW = .36; TOP = vec3(0, .84, .05); BROW = 1.; }
+void quadRig() { float by = lg + .3 * th; H = vec3(0, by + .05 + neck + .62 * hs, .34 + .1 * hs); NECK = vec3(0, by + .2 + .5 * neck, .22 + .04 * hs); NR = .24 * bw + .02; CHEST = vec3(0, by + .02, .17 + .27 * bw); BACK = vec3(0, by + .3 * bw, -bl * .45); EYE = vec3(.42, -.02, .72); EYER = ey * 1.32; EYAW = .36; TOP = vec3(0, .84, .05); BROW = 1.; TAILR = vec3(0, by + .06, -bl - .16); WINGR = vec3(.15 * bw, by + .24, -.13); }
 M quadTorso(vec3 p) { vec3 a = vec3(abs(p.x), p.yz); float by = lg + .3 * th; M m = mk(cone(p, vec3(0, by + .04, .1), vec3(0, by, -bl), .3 * bw, .27 * bw), MAIN); m = SU(m, mk(ell(p - vec3(0, by + .05, .17), vec3(.3, .34, .27) * bw), MAIN), .1);
   m = SU(m, mk(cone(p, vec3(0, by + .12, .16), H - vec3(0, .25 * hs, .14), .25 * bw, .22 * hs + .08), MAIN), .12); m = SU(m, mk(ell(a - vec3(.15 * bw, by - .06, -bl), vec3(.16 * bw, .2 * bw, .2 * bw)), MAIN), .06);
   dye(m, BEL, smoothstep(.02, .14, p.z - .13 - .42 * a.x) * step(p.y, by + .6)); dye(m, BEL, smoothstep(by - .14 * bw, by - .25 * bw, p.y)); return m; }
@@ -123,7 +125,7 @@ M quadLeg(vec3 p, float side, float front, float rad, vec4 foot, float toes) { p
 
 /** The upright body of the birds: an egg on two feet, the head sunk softly into it. */
 export const BIRD = `
-void birdRig() { UPR = 1.; float by = lg + .44 * th; H = vec3(0, by + .3 * th + neck + .5 * hs, .08 + .12 * neck); NECK = vec3(0, by + .27 * th + neck * .5, .06); NR = .27 * bw; CHEST = vec3(0, by, .36 * bw); BACK = vec3(0, by + .15, -.3 * bw); EYE = vec3(.4, .02, .74); EYER = ey * 1.32; EYAW = .36; TOP = vec3(0, .86, .02); BROW = .95; }
+void birdRig() { UPR = 1.; float by = lg + .44 * th; H = vec3(0, by + .3 * th + neck + .5 * hs, .08 + .12 * neck); NECK = vec3(0, by + .27 * th + neck * .5, .06); NR = .27 * bw; CHEST = vec3(0, by, .36 * bw); BACK = vec3(0, by + .15, -.3 * bw); EYE = vec3(.4, .02, .74); EYER = ey * 1.32; EYAW = .36; TOP = vec3(0, .86, .02); BROW = .95; TAILR = vec3(0, by - .22 * th, -.26 * bw); WINGR = vec3(.3 * bw, by + .2 * th, -.06); }
 M birdTorso(vec3 p) { vec3 a = vec3(abs(p.x), p.yz); float by = lg + .44 * th; M m = mk(ell(p - vec3(0, by, 0), vec3(.4 * bw, .47 * th, .4 * bw)), MAIN); m = SU(m, mk(cone(p, vec3(0, by + .1, 0), H - vec3(0, .2 * hs, 0), .33 * bw, .3 * hs + .06), MAIN), .12); dye(m, BEL, smoothstep(.02, .1, p.z - .1 - .6 * a.x * a.x / bw - .1 * a.x) * smoothstep(by + .42 * th, by + .3 * th, p.y)); return m; }
 M birdLeg(vec3 p, float s, float f, vec4 w) { p.x *= s; LEGY = lg + .14; if (f < .5) return mk(1e3, w); vec3 hip = vec3(.16 * bw, lg + .14, .02), ft = vec3(.17 * bw, .06, .05); M m = sm(cone(p, hip, ft, .05, .04), w, .4); for (int i = ZI; i < 3; i++) { float t = float(i) - 1.; m = SU(m, sm(cone(p, ft, ft + vec3(.085 * t, -.03, .17 - .03 * abs(t)), .045, .028), w, .4), .02); m = U(m, fx(cone(p, ft + vec3(.085 * t, -.03, .17 - .03 * abs(t)), ft + vec3(.1 * t, -.045, .225 - .03 * abs(t)), .022, .006), INK * 4., 0., .7)); } m = SU(m, sm(cone(p, ft, ft + vec3(0, -.03, -.09), .035, .02), w, .4), .02); return m; }`;
 
@@ -134,17 +136,23 @@ export function shaderFor(species, kind = 'skin') {
 precision highp float; layout(location=0) out vec4 oLit; layout(location=1) out vec4 oTint; layout(location=2) out vec4 oFix;
 uniform vec2 uRes, uJitter; uniform vec4 uTile; uniform int ZI, uShow, uCast, uHold, uWear, uMark, uVar; uniform float ZF, uCx, uCy, uUnit, uTurn, uPitch, uFur, uCrack, uEmblem;
 uniform float ${names.join(', ')};
-float FUR = 0., LEGY = 1e3, NR, EYER, EYAW, BROW, UPR = 0.; vec3 H, NECK, CHEST, BACK, EYE, TOP;
+float FUR = 0., LEGY = 1e3, NR, EYER, EYAW, BROW, UPR = 0.; vec3 H, NECK, CHEST, BACK, EYE, TOP, TAILR, WINGR;
 ${LIB}
 ${QUAD}
 ${BIRD}
 ${species.glsl}
-${kind === 'skin' ? '' : WARDROBE}
+${kind === 'skin' ? '' : KIN_GLSL + WARDROBE}
 ${species.fade || 'float fade(vec3 p) { if ((uShow & 108) == 0) return 1.; one(uShow, p); return mix(1., smoothstep(LEGY + .03, LEGY - .09, p.y), smoothstep(.13, .03, torso(p).d)); }'.replace('one(uShow, p);', 'leg(p, 1., 1.);')}
-${MAIN}`;
+${PARTS}
+${PAINT}`;
 }
 /** The numbers of one form as uniforms. */
 export const numbers = (species, form) => Object.fromEntries(Object.entries({ ...BASE, ...species.look }).map(([k, v]) => [k, Array.isArray(v) ? v[form - 1] : v]));
+
+/** The clay and its uniforms alone, for things that are not animals (the eggs). */
+export const BASE_LIB = `precision highp float; layout(location=0) out vec4 oLit; layout(location=1) out vec4 oTint; layout(location=2) out vec4 oFix;
+uniform vec2 uRes, uJitter; uniform vec4 uTile; uniform int ZI, uShow, uCast, uHold, uWear, uMark, uVar; uniform float ZF, uCx, uCy, uUnit, uTurn, uPitch, uFur, uCrack, uEmblem; float FUR = 0.;
+${LIB}`;
 
 const TURN = { uTurn: -0.52, uPitch: 0.1 };
 /** Readies the three programs of a species. */
@@ -156,4 +164,5 @@ export async function frameOf(studio, program, species, form) {
     const size = Math.max(box[2] - box[0], box[3] - box[1]) * 1.02; return [(box[0] + box[2]) / 2, box[1] + size / 2, size];
 }
 /** Everything one layer's picture needs, in a w-pixel square whose frame may be shrunk (fill < 1) to leave air for crowns and capes. */
-export const layerUniforms = (species, form, [cx, cy, size], w, i, fill = 1) => ({ i: { ZI: 0, uShow: 0, uCast: i.uShow === 16 ? 415 : i.uShow === 128 ? 128 : i.uShow === 2 ? 2 : 511, uHold: 0, uWear: 0, uMark: 0, uVar: 0, ...i }, f: { ...numbers(species, form), ...TURN, ZF: 0, uUnit: (w * fill) / size, uCx: cx, uCy: cy, uFur: species.fur * (form < 4 ? 1 : 0.85), uEmblem: i.emblem || 0 } });
+export const layerUniforms = (species, form, [cx, cy, size], w, i, fill = 1) => ({ i: { ZI: 0, uShow: 0, uCast: i.uShow === 16 ? 415 : i.uShow === 96 || i.uShow === 32 || i.uShow === 64 ? i.uShow : i.uShow === 128 ? 128 : i.uShow === 2 ? 2 : 511, uHold: 0, uWear: 0, uMark: 0, uVar: 0, ...i }, f: { ...numbers(species, form), ...TURN, ZF: 0, uUnit: (w * fill) / size, uCx: cx, uCy: cy, uFur: species.fur * (form < 4 ? 1 : 0.85), uEmblem: i.emblem || 0 } });
+export const eggUniforms = (kind, w, i) => ({ i: { ZI: 0, uShow: i.uShow, uCast: 1, uHold: 0, uWear: 0, uMark: 0, uVar: kind }, f: { ...TURN, ZF: 0, uUnit: w / 1.62, uCx: 0, uCy: 0.66, uFur: 0.4, uCrack: i.crack || 0, uEmblem: 0 } });

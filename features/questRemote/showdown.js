@@ -33,6 +33,8 @@ import {
     showdownTeamLooks, normalizeShowdownRules, removeShowdownMembers, showdownStandings, showdownPodium, ordinalPlace, showdownPodiumSize
 } from './remoteCore.mjs';
 import { showdownHtml, showdownFinaleHtml, growthFlower, seatHtml, deckCardHtml, clockHtml, heartsHtml, chestHtml, paidBannerHtml, modeSplashHtml, placeChipHtml, livePlaces } from './remoteStageView.mjs';
+import { dressLand } from './remoteLand.js';
+import { landHtml } from './remoteLandView.mjs';
 import { burstOn, confettiRain, isLiteFx, isStillFx, sparkTo, centreOf } from './remoteFx.js';
 
 const ROOT_ID = 'qr-showdown';
@@ -220,9 +222,13 @@ function render({ finale = false } = {}) {
     el.dataset.mode = sd.rules?.mode || 'race';
     el.classList.toggle('is-blind', Boolean(sd.blind && !sd.growth && !finale));
     if (!finale) shownRound = sd.round;
-    el.innerHTML = `${finale ? showdownFinaleHtml(sd, { nameOf, faceOf })
+    // Survivor is played by lantern light; the village itself stays between redraws
+    dressLand(el, { light: sd.rules?.mode === 'survivor' && !sd.growth ? 'night' : '' });
+    [...el.children].forEach((c) => { if (!c.classList.contains('qk-land')) c.remove(); });
+    if (!el.firstElementChild) el.innerHTML = landHtml({ lite: isLiteFx() });
+    el.insertAdjacentHTML('beforeend', `${finale ? showdownFinaleHtml(sd, { nameOf, faceOf })
         : showdownHtml(sd, { secondsLeft: count?.left ?? null, secondsTotal: count?.total || 0, nameOf, faceOf, card: cardFor(sd.round) })}
-        <button type="button" class="qr-sd__close" data-qr-sd-close aria-label="Close the arena" title="Close the arena (Esc)"><i class="fas fa-xmark" aria-hidden="true"></i></button>`;
+        <button type="button" class="qr-sd__close" data-qr-sd-close aria-label="Close the arena" title="Close the arena (Esc)"><i class="fas fa-xmark" aria-hidden="true"></i></button>`);
 }
 
 /** A team's lane (or its side of the rope in Tug of War). */

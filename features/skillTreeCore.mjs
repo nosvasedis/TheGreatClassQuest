@@ -1,4 +1,4 @@
-// features/skillTreeCore.mjs — pure view model for the Ascension Path (Skill Tree) modal.
+// features/skillTreeCore.mjs — pure view model for the Skill Tree window.
 // No DOM, no state: `ui/modals/skillTree.js` gathers the data, `ui/modals/skillTreeView.mjs` draws it.
 
 function clamp01(n) {
@@ -22,7 +22,6 @@ function hexToRgb(hex) {
 export function buildSkillTreeModel({
     heroClass = null,
     tree = null,
-    classIcon = '⭐',
     studentName = '',
     heroSkills = [],
     starsInReason = 0,
@@ -39,7 +38,6 @@ export function buildSkillTreeModel({
             hasPath: false,
             heroClass: heroClass || null,
             studentName,
-            icon: '🧭',
             aura: '#6366f1',
             auraRgb: hexToRgb('#6366f1'),
             tiers: []
@@ -78,8 +76,8 @@ export function buildSkillTreeModel({
             return {
                 id: branch.id,
                 name: branch.name,
-                icon: branch.icon,
                 desc: branch.desc,
+                gains: skillGains(branch, heroClass),
                 side: bIdx % 2 === 0 ? 'left' : 'right',
                 state: bState
             };
@@ -109,15 +107,13 @@ export function buildSkillTreeModel({
         hasPath: true,
         heroClass,
         studentName,
-        icon: classIcon || '⭐',
         aura: tree.auraColor || '#6366f1',
         auraRgb: hexToRgb(tree.auraColor),
         reasonLabel,
         // What one step of the path is called: stars of the reason, or (Patron) boons given.
         unitOne: unit?.one || `${reasonLabel ? `${reasonLabel} ` : ''}star`,
         unitMany: unit?.many || `${reasonLabel ? `${reasonLabel} ` : ''}stars`,
-        unitIcon: unit?.icon || 'fa-star',
-        originNote: unit?.origin || `Every ${reasonLabel ? `${reasonLabel} ` : ''}star climbs the path`,
+        countsBoons: unit?.countsStars === false,
         stars,
         level,
         maxLevel,
@@ -127,11 +123,32 @@ export function buildSkillTreeModel({
         nextThreshold,
         toNext: isMax ? 0 : Math.max(0, nextThreshold - stars),
         overallPct: Math.round(clamp01(stars / lastThreshold) * 1000) / 10,
+        // Levels in bloom from the foot of the tree up to the first one without a skill.
+        bloomLevels: tiers.findIndex((t) => t.state !== 'awakened') < 0 ? maxLevel : tiers.findIndex((t) => t.state !== 'awakened'),
         awakenedCount: tiers.filter((t) => t.state === 'awakened').length,
         hasChoice: !!choosingTier,
         focusTier,
         tiers
     };
+}
+
+/**
+ * What a skill gives, in a few words for its label on the tree: [{ what: 'gold' | 'star', amount, who }].
+ * The whole sentence is the skill's own description.
+ */
+export function skillGains(branch, heroClass = '') {
+    const patron = heroClass === 'Patron';
+    const WHO = {
+        self_gold_on_reason: ['gold', 'you'],
+        classmate_gold_on_reason: ['gold', patron ? 'your friend' : 'classmates'],
+        guildmate_gold_on_reason: ['gold', 'your guild'],
+        random_classmate_gold: ['gold', 'one classmate'],
+        first_of_month_guild_bonus: ['gold', 'guild, monthly'],
+        star_bonus_on_reason: ['star', patron ? 'your friend' : 'you']
+    };
+    return [branch?.effect, branch?.secondaryEffect]
+        .filter((e) => e && WHO[e.type])
+        .map((e) => ({ what: WHO[e.type][0], amount: Number(e.amount) || 0, who: WHO[e.type][1] }));
 }
 
 /** Rounds star counts for display: 12 → "12", 12.5 → "12.5". */

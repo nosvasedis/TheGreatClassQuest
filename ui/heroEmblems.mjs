@@ -1,0 +1,48 @@
+// ui/heroEmblems.mjs: the sign of each Hero Class, drawn by light like Home's charms (no outlines, no emoji).
+// One picture per class, worn wherever a hero's path is shown: the Hero Path windows, Hero's Challenge,
+// Award Stars, the Scroll, the projector, reports. Pure: no app state, no DOM.
+// The skills' own drawings are in ui/skillIcons.mjs (loaded only with the windows that show skills).
+import { draw, shade, glint, star } from '../features/homeCharms.mjs';
+import { normalizeHeroClass } from '../features/heroClassNames.mjs';
+
+/** Pieces shared by the emblems and the skill icons. Each stands on a 64 x 64 board. */
+export const shieldPart = (x, y, s, fill, rim = '{gold}') => {
+    const d = 'M0 -20C7 -14 14 -12.500 20 -12.500C21 6 16 18 0 25C-16 18 -21 6 -20 -12.500C-14 -12.500 -7 -14 0 -20Z';
+    return `<g transform="translate(${x} ${y}) scale(${s})"><path d="${d}" fill="${rim}"/><path d="${d}" transform="translate(0 .6) scale(.8)" fill="${fill}"/><path d="M0 -15.400C5.600 -11 11 -9.500 16 -9.400C16.800 5 12.800 15 0 20.600Z" fill="#150b33" opacity=".2"/><path d="M-13.500 -7.500C-14 2 -12 9 -7 14" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" opacity=".6"/></g>`;
+};
+export const heartPart = (x, y, s, fill) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 12C-10 5 -13 -1 -10.500 -6.500C-8 -11 -2 -10.500 0 -5C2 -10.500 8 -11 10.500 -6.500C13 -1 10 5 0 12Z" fill="${fill}"/><ellipse cx="-5.600" cy="-4.600" rx="2.600" ry="1.500" transform="rotate(-38 -5.600 -4.600)" fill="#fff" opacity=".7"/></g>`;
+export const swordPart = (x, y, s, turn = 0, gem = '{ruby*}') => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${s})"><path d="M0 -28L4.200 -21V11H-4.200V-21Z" fill="{silver}"/><path d="M0 -28L4.200 -21V11H0Z" fill="#52617c" opacity=".36"/><path d="M-1.600 -20V8" stroke="#fff" stroke-width="1.200" stroke-linecap="round" opacity=".8"/><rect x="-11.500" y="10" width="23" height="5.200" rx="2.600" fill="{gold}"/><rect x="-2.600" y="15" width="5.200" height="9.500" rx="2" fill="{wood}"/><circle cy="26" r="3.600" fill="${gem}"/></g>`;
+/** A wing that opens to the right of (x, y); flip = -1 opens it to the left. */
+export const wingPart = (x, y, s, flip = 1, fill = '{paper}') => `<g transform="translate(${x} ${y}) scale(${s * flip} ${s})"><path d="M0 8C3 -4 12 -15 27 -18C26 -13 24 -10 21 -8C23.500 -8 25 -8.300 26.500 -9C25 -4 21.500 -1 17.500 0C19.500 .600 21 .700 22.500 .400C19.500 6 11 11 0 8Z" fill="${fill}"/><path d="M3 5C8 -4 14 -10 24 -15M6 6.500C11 .500 16 -3 22 -6M8 8C12 5 15 3.500 19 2.500" fill="none" stroke="#a9834a" stroke-width="1.100" stroke-linecap="round" opacity=".42"/><path d="M2 3C6 -6 13 -13 23 -16.200" fill="none" stroke="#fff" stroke-width="1.300" stroke-linecap="round" opacity=".9"/></g>`;
+export const cogPart = (x, y, r, fill = '{gold*}', teeth = 8, hub = '#6b3f1f') => `<g transform="translate(${x} ${y})">${Array.from({ length: teeth }, (_, i) => `<rect transform="rotate(${i * 360 / teeth})" x="${(-r * 0.2).toFixed(1)}" y="${(-r * 1.27).toFixed(1)}" width="${(r * 0.4).toFixed(1)}" height="${(r * 0.55).toFixed(1)}" rx="${(r * 0.11).toFixed(1)}" fill="{honey}"/>`).join('')}<circle r="${r}" fill="${fill}"/><circle r="${(r * 0.68).toFixed(1)}" fill="none" stroke="#8a5206" stroke-opacity=".3" stroke-width="${(r * 0.1).toFixed(1)}"/><circle r="${(r * 0.38).toFixed(1)}" fill="${hub}"/><path d="M${(-r * 0.78).toFixed(1)} ${(-r * 0.2).toFixed(1)}A${(r * 0.82).toFixed(1)} ${(r * 0.82).toFixed(1)} 0 0 1 ${(r * 0.05).toFixed(1)} ${(-r * 0.82).toFixed(1)}" fill="none" stroke="#fff" stroke-width="${(r * 0.12).toFixed(1)}" stroke-linecap="round" opacity=".7"/></g>`;
+export const crownPart = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-17 -8L-8.500 1L0 -14L8.500 1L17 -8L14 11H-14Z" fill="{gold}" stroke="#f3c045" stroke-width="2.200" stroke-linejoin="round"/><path d="M0 -14L8.500 1L17 -8L14 11H0Z" fill="#a85f0a" opacity=".2"/><rect x="-15" y="8" width="30" height="6.500" rx="3" fill="{honey}"/><circle cx="-17" cy="-9.500" r="2.800" fill="{gold*}"/><circle cx="17" cy="-9.500" r="2.800" fill="{gold*}"/><circle cy="-15.500" r="3.200" fill="{gold*}"/><circle cy="11.200" r="2.500" fill="{ruby*}"/><circle cx="-8.500" cy="11.200" r="1.800" fill="{sapphire*}"/><circle cx="8.500" cy="11.200" r="1.800" fill="{sapphire*}"/></g>`;
+/** An open palm, fingers to the right, held out flat. */
+export const palmPart = (x, y, s, sleeve = '{rose}') => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-27 -4L-15 -7V13L-27 14Z" fill="${sleeve}"/><rect x="-17.500" y="-8.500" width="6" height="22.500" rx="2.800" fill="{gold}"/><path d="M-12 -5C-6 -7 -1 -6.500 3 -3.500L11 -3.500C15 -3.500 15.500 1.500 11.500 2L3 2.500L10 3.500L22 -3.500C25.500 -5 28 -1.500 25.500 1L12 11C9 13 6 13.500 2 13L-12 11Z" fill="#f6c39a"/><path d="M-12 11L2 13C6 13.500 9 13 12 11L25.500 1C26.500 0 26.700 -1.300 26.300 -2.300L11.500 7.500C8 9.500 4 9.500 0 9L-12 7Z" fill="#c9804f" opacity=".55"/></g>`;
+
+const BODIES = {
+    Guardian: `${shade(32, 59, 17)}${shieldPart(32, 30.500, 1.28, '{emerald}')}${heartPart(32, 30.500, 0.98, '{gold}')}`,
+    Sage: `<circle cx="32" cy="27" r="28" fill="{aura*}" opacity=".7"/>${shade(32, 60, 17)}<path d="M18 49C18 45 46 45 46 49L50 57C50.500 59 49 60 47.500 60H16.500C15 60 13.500 59 14 57Z" fill="{gold}"/><path d="M16.500 53H47.500" stroke="#fff" stroke-width="1.600" stroke-linecap="round" opacity=".6"/><circle cx="32" cy="27" r="21" fill="{amethyst*}"/><path d="M14 33C22 23 29 34 37 27C43 22 48 24 52 28C51.500 39 43 48 32 48C23 48 16 42 14 33Z" fill="#ec9bff" opacity=".45"/>${star(33, 27, 10, '{gold}')}${star(20.500, 19, 2.600, '#ffffff')}${star(44, 38, 2.300, '#ffffff')}<path d="M16.500 20C19 14 23.500 10.500 29 9.500" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/>`,
+    Paladin: `${shade(32, 60.500, 12)}${wingPart(33, 28, 1.04, 1, '{sapphire}')}${wingPart(31, 28, 1.04, -1, '{sapphire}')}${swordPart(32, 31.500, 1.02, 0, '{sapphire*}')}<circle cx="32" cy="44.500" r="5.200" fill="{gold*}"/><circle cx="32" cy="44.500" r="3.100" fill="{sapphire*}"/>`,
+    Artificer: `${shade(32, 60, 18)}${cogPart(32, 31, 20.500, '{gold*}', 8, '#5d3313')}<g transform="rotate(40 32 31)"><rect x="29" y="25" width="6" height="34" rx="2.800" fill="{wood}"/><path d="M18 13H40C44.500 13 47 16.500 47.500 22H41C39.500 22 38.500 25 36 25H18C16.500 25 15.500 24 15.500 22.500V15.500C15.500 14 16.500 13 18 13Z" fill="{silver}"/><path d="M18 14.500H40C42 14.500 43.500 15.300 44.500 17H17V15.500C17 15 17.400 14.500 18 14.500Z" fill="#fff" opacity=".75"/><rect x="28" y="23" width="8" height="5.500" rx="2" fill="{ember}"/></g>`,
+    Scholar: `${shade(32, 58, 26)}<path d="M4 20C14 15 25 16 32 22C39 16 50 15 60 20V54C50 50 39 51 32 57C25 51 14 50 4 54Z" fill="{teal}"/><path d="M8 17C17 13 26 15 32 21V52C26 47 17 46 8 49Z" fill="{paper}"/><path d="M56 17C47 13 38 15 32 21V52C38 47 47 46 56 49Z" fill="{paper}"/><path d="M32 21V52C29 49.500 27 48.500 25 47.500C28 39 29 30 32 21Z" fill="#a9854a" opacity=".28"/><path d="M13 25C18 23.500 22 24 26 26M13 32C18 30.500 22 31 26 33M13 39C18 37.500 22 38 26 40" stroke="#b9965b" stroke-width="2.200" stroke-linecap="round" fill="none" opacity=".7"/><path d="M59 3C46 5 38 14 37 33L40 35C53 31 60 21 59 3Z" fill="{sapphire}"/><path d="M59 3C55 16 48 26 40 35C53 31 60 21 59 3Z" fill="#17396f" opacity=".3"/><path d="M57 7C48 16 41 25 35 43" fill="none" stroke="#fff6dd" stroke-width="2" stroke-linecap="round"/>`,
+    Vanguard: `${shade(20, 61, 9, 2.400)}<rect x="12.500" y="7" width="5" height="54" rx="2.500" fill="{wood}"/><path d="M15 -1L20.500 8L15 13L9.500 8Z" fill="{gold}"/><path d="M17 13C28 8 37 18 58 12L50.500 27L58 43C38 48 28 38 17 43Z" fill="{teal}"/><path d="M17 36C28 31 38 41 55.500 37L58 43C38 48 28 38 17 43Z" fill="#0a4a4c" opacity=".28"/><path d="M17 14.500C28 10 37 19.500 55 14.500" fill="none" stroke="#fff" stroke-width="1.700" stroke-linecap="round" opacity=".6"/>${star(35, 28, 10, '{gold}')}<circle cx="15" cy="43" r="3.400" fill="{gold*}"/>`,
+    Nomad: `${shade(34, 59.500, 22)}${wingPart(24, 25, 0.98, -1, '{gold}')}<path d="M21 8H41V31C41 37 45 38.500 51 40.500C57.500 42.500 60 46 60 52H21Z" fill="{amethyst}"/><path d="M41 31C41 37 45 38.500 51 40.500C57.500 42.500 60 46 60 52H46C44 44 36 42 34 30V8H41Z" fill="#2c1766" opacity=".24"/><path d="M19 51H61V54.500C61 57 59.500 58.500 57 58.500H23C20.500 58.500 19 57 19 54.500Z" fill="{wood}"/><rect x="18" y="5" width="26" height="8.500" rx="4" fill="{gold}"/><path d="M41 21H33M41 28H33.500M44 35.500L37 38" stroke="#ffe59a" stroke-width="2.600" stroke-linecap="round"/><path d="M25 17V46" stroke="#fff" stroke-width="2.400" stroke-linecap="round" opacity=".45"/>`,
+    Patron: `<circle cx="34" cy="23" r="24" fill="{glow*}" opacity=".85"/>${shade(32, 60, 20)}${heartPart(34, 23, 1.62, '{rose}')}${palmPart(31, 46, 1.02, '{ruby}')}`
+};
+
+const drawn = new Map();
+/** The emblem's address, or '' for a hero without a path. */
+export function heroEmblemSrc(heroClass) {
+    const key = normalizeHeroClass(heroClass);
+    if (!key || !Object.hasOwn(BODIES, key)) return '';
+    if (!drawn.has(key)) drawn.set(key, draw(BODIES[key]));
+    return drawn.get(key);
+}
+
+/** The emblem as a picture, as tall as the text around it unless a class sizes it (styles: tokens.css .gcq-emblem). */
+export function heroEmblemHtml(heroClass, cls = '') {
+    const src = heroEmblemSrc(heroClass);
+    return src ? `<img class="gcq-emblem${cls ? ` ${cls}` : ''}" src="${src}" alt="" draggable="false" decoding="async">` : '';
+}
+
+export const HERO_EMBLEM_NAMES = Object.keys(BODIES);

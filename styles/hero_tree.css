@@ -1,0 +1,9 @@
+/* The Hero Tree's two pictures (ui/heroTree.mjs), used by the Skill Tree window and the level-up moment.
+ * --htr-bloom is the height of the bloom from the foot of the picture; changing it lets the colour climb. */
+@property --htr-bloom { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+.htr-art { position: absolute; inset: 0; pointer-events: none; }
+.htr-art img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; user-select: none; }
+.htr-awake {
+    -webkit-mask: linear-gradient(to top, #000 calc(var(--htr-bloom) - 6%), transparent calc(var(--htr-bloom) + 2%));
+    mask: linear-gradient(to top, #000 calc(var(--htr-bloom) - 6%), transparent calc(var(--htr-bloom) + 2%));
+}

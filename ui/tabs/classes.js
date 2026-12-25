@@ -14,7 +14,9 @@ import { deleteClass, deleteStudent } from '../../db/actions/index.js';
 import { showTab, showOptionsSubtab } from './navigation.js';
 import * as avatar from '../../features/avatar.js';
 import { getGuildBadgeHtml, getGuildById } from '../../features/guilds.js';
-import { openSkillTreeModal } from '../modals/skillTree.js';
+import { quietly } from '../../utils/runtimeMetrics.js';
+// The Skill Tree (its pictures, icons and sheet) loads with the first press.
+const openSkillTreeModal = (studentId) => import('../modals/skillTree.js').then((m) => m.openSkillTreeModal(studentId)).catch(quietly('open skill tree'));
 import { getHeroTitle, HERO_SKILL_TREE } from '../../features/heroSkillTree.js';
 import { classLogoHtml } from '../classLogoRender.js';
 import { heroClassChangesRemaining, heroClassLockApplies } from '../../features/heroClasses.js';

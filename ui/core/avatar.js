@@ -12,7 +12,9 @@ import { HERO_CLASSES } from '../../features/heroClasses.js';
 import { HERO_SKILL_TREE, getHeroReason, getReasonDisplayName, getHeroTitle, getHeroPathLabel, getHeroPathUnit } from '../../features/heroSkillTree.js';
 import { buildTrophySatchel, buildActiveEffects } from '../../features/trophyRoomCore.mjs';
 import { canUseFeature } from '../../utils/subscription.js';
-import { openSkillTreeModal } from '../modals/skillTree.js';
+import { quietly } from '../../utils/runtimeMetrics.js';
+// The Skill Tree (its pictures, icons and sheet) loads with the first press.
+const openSkillTreeModal = (studentId) => import('../modals/skillTree.js').then((m) => m.openSkillTreeModal(studentId)).catch(quietly('open skill tree'));
 import { getLiveYearGoldFromAppState } from '../../utils/yearGold.js';
 import { classLogoHtml } from '../classLogoRender.js';
 import { escapeHtml } from '../../utils/html.mjs';

@@ -351,7 +351,7 @@ function vital(kind, icon, value, label, note = '') {
 function renderVitals(ctx) {
     const { monthStars, todayStars, hero, legend, satchel, today } = ctx;
     const monthName = today.toLocaleDateString('en-GB', { month: 'long' });
-    const ready = satchel.relicCount + satchel.charms.length;
+    const ready = satchel.relicCount;
     return `
         <section class="hx-vitals" aria-label="At a glance">
             ${vital('month', 'fa-star', num(monthStars), `Stars in ${esc(monthName)}`, todayStars > 0 ? `<b>+${num(todayStars)}</b> today` : 'none yet today')}

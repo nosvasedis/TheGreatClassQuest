@@ -81,7 +81,7 @@ function catalogHtml(kind) {
       id: 'seasonal', label: 'Seasonal', icon: 'fa-leaf', tone: 'amber',
       title: 'Seasonal Treasures',
       month: 'October',
-      desc: 'Every treasure hides a Charm. Collect a set to wake it.',
+      desc: 'Fill a set of one rarity for extra Gold.',
       body: renderShelf(SAMPLE_SEASONAL.map((item) => renderShopItemCard(item, 'seasonal')).join(''))
     });
   }

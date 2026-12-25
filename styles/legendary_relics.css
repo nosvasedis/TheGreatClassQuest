@@ -95,7 +95,7 @@ li > span > .lg-art:not(.lg-art--stage) { display: inline-block; width: 1.5rem; 
 }
 
 /* A relic's full rule is short enough to read whole in the Trophy Room and on the Hero Stage. */
-#trophy-room-modal .tr-relic:not(.tr-charm) .tr-relic-text p,
+#trophy-room-modal .tr-relic-text p,
 .hs-relic-text small {
     display: block;
     -webkit-line-clamp: unset;

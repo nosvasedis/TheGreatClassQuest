@@ -37,6 +37,7 @@ Each hero can show: avatar, name, stars, Gold, **Familiar** (Elite), guild emble
 Every hero’s satchel for the chosen class. The hero list on the left shows each student’s item count, with a ⚡ when a relic is ready; tap a name (or use the arrow keys) to open their satchel.
 
 - **Working now:** effects already switched on (the Gilded Star, Pennant of Glory charges, a Satchel discount, free Hero’s Boons from a Kindness Locket, and so on).
+- **Charm sets:** three gems on the bag's rim, one for each rarity. A socket lights for every treasure; a full set pays its Gold (3 Common +3, 2 Rare +6, 2 Legendary +12).
 - **Hero Seals:** the seals this hero has pressed, newest first, with **Seal Book** to open the full book in their Scholar's Folio.
 - **Relics:** unused Legendary Artifacts, with copies stacked (×2). **Use** asks to confirm, then uses up one copy and applies the effect (see Mystic Market).
 - **Treasures:** kept for good, newest first: seasonal and Festival pieces, quiz prizes and Star-Embers from kept Ember Oaths. Each tile shows where it came from and when; tap one to look closer.
@@ -87,7 +88,7 @@ On **Elite**, **Ask the Oracle** writes a short citation from the child's month 
 
 - Project this tab so the class sees fair ranks.
 - Switch monthly vs total depending on the conversation (“this month” vs “your whole quest”).
-- Open Trophy Room when a child wants to use a relic (a Kindness Locket, the Pathfinder’s Map) or spend a treasure’s charm.
+- Open Trophy Room when a child wants to use a relic (a Kindness Locket, the Pathfinder’s Map).
 - Print certificates as a celebration, not instead of the ceremony. **Monthly Quest** always counts the current calendar month, so print a month's certificate before that month ends.
 
 ## How this feeds the rest of the Quest

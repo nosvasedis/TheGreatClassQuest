@@ -34,17 +34,17 @@ test('formatStageNumber rounds to one decimal and survives junk', () => {
     assert.equal(formatStageNumber('abc'), '0');
 });
 
-test('stageSatchelTiles puts relic stacks first, flags awake charms and trims with +N', () => {
+test('stageSatchelTiles puts relic stacks first, marks only relics ready and trims with +N', () => {
     const satchel = buildTrophySatchel(inventory, { isUsable });
-    const { tiles, more } = stageSatchelTiles(satchel, { limit: 2, readyCharms: [1] });
+    const { tiles, more } = stageSatchelTiles(satchel, { limit: 2 });
     assert.equal(tiles[0].kind, 'relic');
     assert.equal(tiles[0].count, 2);
     assert.equal(tiles[0].ready, true);
     assert.equal(tiles[1].kind, 'keepsake');
     assert.equal(more, 2);
-    const all = stageSatchelTiles(satchel, { limit: 3, readyCharms: [1] });
+    const all = stageSatchelTiles(satchel, { limit: 3 });
     assert.equal(all.more, 0, 'a lone extra tile is shown, not hidden behind +1');
-    assert.equal(all.tiles.find((t) => t.index === 1).ready, true);
+    assert.equal(all.tiles.find((t) => t.index === 1).ready, false);
     assert.deepEqual(stageSatchelTiles(null), { tiles: [], more: 0 });
 });
 

@@ -546,7 +546,7 @@ export function quizResultsHtml(results = {}, { replay = false } = {}) {
                     <span class="qs-relic__copy">
                         <strong>${championName(prize.studentId)} wins ${prize.kind === 'treasure' ? esc(prize.item?.name || 'a treasure') : `${fmt(prize.gold)} Gold`}</strong>
                         <span>${prize.kind === 'treasure'
-                            ? `A gift from the Mystic Market stall${prize.item?.description ? ` · ${esc(prize.item.description)}` : ''}`
+                            ? `A gift from the Mystic Market stall${prize.item?.description ? ` · ${esc(prize.item.description)}` : ''}${prize.setGold > 0 ? ` · It pays charm set Gold: +${fmt(prize.setGold)}` : ''}`
                             : 'The Mystic Market stall was empty, so the prize is paid in Gold.'}</span>
                     </span>
                 </li>

@@ -42,6 +42,9 @@ function landNow({ villagePicture }, { villageSrc }, { getSkyScene }) {
     return { src: villageSrc('realm', name), light: name.split('-')[1], snow: /^(dec|jan|feb)/.test(name), clouds: ['0', '2'].map((n) => villageSrc('cloud', n)) };
 }
 
+/** The same land for windows opened from the stage (the Satchel stands in it). */
+export const loadLandNow = () => loadStageView().then((view) => view.landNow());
+
 const landPictures = new Map();
 export function prewarmHeroStage() {
     loadStageView().then((view) => {
@@ -142,9 +145,9 @@ function buildStageBody(studentId) {
         },
         path: buildPath(student, scoreData),
         effects: buildActiveEffects(scoreData, getLocalMonthKey()),
-        satchel: stageSatchelTiles(satchel, { readyCharms: satchel.charms.map((c) => c.index) }),
+        satchel: stageSatchelTiles(satchel),
         total: satchel.total,
-        ready: satchel.relicCount + satchel.charms.length,
+        ready: satchel.relicCount,
     };
 }
 
@@ -176,7 +179,7 @@ function buildStageView(studentId) {
 
 /**
  * The item close-up (also used from the Satchel modal). Pass the student and the item's
- * inventory index so the card can flip through the Satchel and use relics and charms.
+ * inventory index so the card can flip through the Satchel and use relics.
  */
 export function showInventoryItemDetail(itemData, options = {}) {
     return import('./itemCloseUp.js')
@@ -488,7 +491,7 @@ function openHeroStage(el, studentId) {
             studentId,
             index,
             from: zoomEl,
-            // After a relic or charm is used, the card's stars, spells and satchel catch up.
+            // After a relic is used, the card's stars, spells and satchel catch up.
             onUsed: () => {
                 const body = container.querySelector('[data-hs-body]');
                 if (!body || stage.closing) return;

@@ -91,10 +91,9 @@ function haloHtml(stats) {
 
 /**
  * Tiles for the Satchel peek: every relic stack first (ready to use), then the newest treasures.
- * `readyCharms` holds inventory indices whose treasure charm is awake. Returns { tiles, more }.
+ * Returns { tiles, more }.
  */
-export function stageSatchelTiles(satchel, { limit = STAGE_TILE_LIMIT, readyCharms = [] } = {}) {
-    const awake = new Set(readyCharms);
+export function stageSatchelTiles(satchel, { limit = STAGE_TILE_LIMIT } = {}) {
     const relics = (Array.isArray(satchel?.relics) ? satchel.relics : []).map((r) => ({
         index: r.indices?.[0] ?? 0, name: r.name, artId: r.artId, icon: r.icon, image: r.image,
         count: r.count || 1, kind: 'relic', ready: true,
@@ -102,7 +101,7 @@ export function stageSatchelTiles(satchel, { limit = STAGE_TILE_LIMIT, readyChar
     const treasures = (Array.isArray(satchel?.treasures) ? satchel.treasures : []).map((t) => ({
         index: t.index, name: t.name, icon: t.icon, image: t.image, artId: '', count: 1,
         kind: t.kind === 'keepsake' ? 'keepsake' : 'treasure', tier: t.tier || '',
-        ready: awake.has(t.index),
+        ready: false,
     }));
     const all = [...relics, ...treasures];
     const cap = Math.max(0, Math.floor(Number(limit) || 0));
@@ -121,7 +120,7 @@ function artHtml(item) {
 function tileHtml(tile, i) {
     const kindClass = tile.kind === 'relic' ? ' is-relic' : tile.kind === 'keepsake' ? ' is-keepsake' : '';
     const tierClass = tile.tier ? ` is-${escStage(tile.tier)}` : '';
-    const readyWord = tile.ready ? (tile.kind === 'relic' ? ', ready to use' : ', charm awake') : '';
+    const readyWord = tile.ready ? ', ready to use' : '';
     return `
         <li style="--i:${i}">
             <button type="button" class="hs-thing${kindClass}${tierClass}${tile.ready ? ' is-ready' : ''}" data-hs-zoom="${tile.index}"

@@ -1,59 +1,22 @@
-// features/treasureCharmsCore.mjs — what Mystic Market treasures do and count for, and the
+// features/treasureCharmsCore.mjs — charm sets (extra Gold for collecting treasures), and the
 // fair-share rules that keep one class from emptying a league's stall. Pure: no DOM, no state.
 //
-// - Every seasonal or festival treasure carries one Charm: a small classroom privilege. Charms
-//   are earned by collecting: a hero wakes one charm of a rarity for every full set of that
-//   rarity they own (CHARM_SET_SIZE), then calls on any one of those treasures' charms.
-//   The treasure stays in the collection; only that treasure's charm is spent.
-//   Charms are small lesson moments only: never stars, Glory, Gold, marks, homework or tests.
-// - Treasures fill the child's Collector's Hoard (points by rarity). Each new Hoard rank pays
-//   a little Gold once. Nothing here touches stars, Glory, goals or rankings.
+// - The whole charm rule: fill a set of one rarity, get its Gold (CHARM_SETS). Treasures bought
+//   and won both count, every full set pays once, and the treasures stay in the Satchel.
 // - Stalls share copies fairly: one copy of a treasure per child, a rarity limit per child,
 //   and a share of each rarity per class (by class size) until the stall's last days.
+//
+// Older data: treasures may still carry `charm`, `charmUsedAt` and `charmSet` (class perks, gone),
+// and scores `hoardRankPaid` (Collector's Hoard, gone). Only hoardRankPaid is still read, once,
+// so nobody is paid twice for the same treasures.
 
 const text = (value) => String(value ?? '').trim();
-
-// ─── Charms ──────────────────────────────────────────────────────────────────
-
-export const TREASURE_CHARMS = {
-    common: [
-        { id: 'seat', icon: '🪑', title: 'Seat of Choice', young: 'Choose where you sit today.', older: 'Choose where you sit for this lesson.' },
-        { id: 'helper', icon: '🧺', title: "Teacher's Helper", young: 'Hand out the books and papers today.', older: "Be the teacher's helper for this lesson: papers, board and books." },
-        { id: 'warmup', icon: '🎲', title: 'Game Chooser', young: 'Pick the warm-up game.', older: "Pick today's warm-up game." },
-        { id: 'pen', icon: '🖍️', title: 'Golden Pen', young: "Write with the teacher's special pens today.", older: "Use the teacher's coloured markers for this lesson." },
-        { id: 'first', icon: '🥇', title: 'First Turn', young: 'Go first in the next game.', older: 'Take the first turn in the next class game.' },
-        { id: 'picker', icon: '🎯', title: 'Name Picker', young: 'Choose who answers the next question.', older: 'Choose who answers the next three questions.' }
-    ],
-    rare: [
-        { id: 'partner', icon: '🤝', title: 'Partner Pick', young: 'Choose your partner for the next pair game.', older: 'Choose your partner for the next pair activity.' },
-        { id: 'hint', icon: '🦉', title: "Wise Owl's Hint", young: 'Ask the teacher for one extra hint in a class exercise.', older: 'Ask for one extra hint in a class exercise (not in tests or quizzes).' },
-        { id: 'music', icon: '🎵', title: 'Music Keeper', young: 'Choose the song for tidy-up or quiet work.', older: 'Choose the background music for quiet work time.' },
-        { id: 'captain', icon: '🛡️', title: 'Team Captain', young: 'Be captain in the next team game.', older: 'Be captain and name your team in the next team game.' },
-        { id: 'spotlight', icon: '🎤', title: 'Spotlight Share', young: 'Show the class something you love.', older: 'Two minutes to share something you love, in English.' }
-    ],
-    legendary: [
-        { id: 'teacher', icon: '🎓', title: 'Teacher for Five', young: 'Lead the class in a game for five minutes.', older: 'Lead the class for five minutes: a word game, a quiz or a story.' },
-        { id: 'decree', icon: '📯', title: 'Royal Decree', young: 'Choose the game for the end of the lesson.', older: 'Choose the class game for the last ten minutes, from the ones the teacher offers.' },
-        { id: 'desk', icon: '👑', title: "Teacher's Desk", young: "Sit at the teacher's desk for one lesson.", older: "Sit at the teacher's desk for one lesson." },
-        { id: 'fame', icon: '🖼️', title: 'Wall of Fame', young: 'Your drawing goes up on the class wall for a week.', older: 'Your best work or drawing goes up on the class wall for a week.' }
-    ]
-};
 
 export const TREASURE_TIERS = ['common', 'rare', 'legendary'];
 const TIER_LABELS = { common: 'Common', rare: 'Rare', legendary: 'Legendary' };
 
 export function treasureTierLabel(tier) {
     return TIER_LABELS[tier] || TIER_LABELS.common;
-}
-
-function hashString(value) {
-    let hash = 2166136261;
-    const source = String(value || '');
-    for (let i = 0; i < source.length; i += 1) {
-        hash ^= source.charCodeAt(i);
-        hash = Math.imul(hash, 16777619);
-    }
-    return hash >>> 0;
 }
 
 /** Tier of a price, the same bands as the stall (80+ legendary, 35+ rare). */
@@ -68,55 +31,9 @@ export function normalizeTier(tier) {
     return TREASURE_TIERS.includes(tier) ? tier : 'common';
 }
 
-/** The charm a treasure carries. Same treasure, same charm, for every child who owns one. */
-export function charmFor(item = {}) {
-    const tier = normalizeTier(item.tier || (item.price !== undefined ? tierForPrice(item.price) : 'common'));
-    const list = TREASURE_CHARMS[tier];
-    const wanted = text(item.charm);
-    // A retired charm (an id no longer in the lists) falls back to one of today's charms.
-    const named = wanted ? list.find((charm) => charm.id === wanted) : null;
-    const charm = named || list[hashString(text(item.id) || text(item.name)) % list.length];
-    return { ...charm, tier };
-}
-
-/**
- * Gives every treasure on a stall its own charm where it can: treasures of one rarity on one
- * stall do not repeat a charm until that rarity's list runs out. Charms already set are kept.
- * Returns Map(itemId -> charmId) for the items that still need one.
- */
-export function assignStallCharms(items = []) {
-    const groups = new Map();
-    (items || []).forEach((item) => {
-        if (!item?.id) return;
-        const tier = normalizeTier(item.tier || tierForPrice(item.price));
-        const key = `${stallKeyOf(item)}#${tier}`;
-        if (!groups.has(key)) groups.set(key, { tier, rows: [] });
-        groups.get(key).rows.push(item);
-    });
-    const out = new Map();
-    groups.forEach(({ tier, rows }, key) => {
-        const list = TREASURE_CHARMS[tier];
-        const valid = (row) => list.some((charm) => charm.id === text(row.charm));
-        const used = new Set(rows.filter(valid).map((row) => text(row.charm)));
-        const start = hashString(key) % list.length;
-        [...rows].sort((a, b) => text(a.id).localeCompare(text(b.id))).forEach((row) => {
-            if (valid(row)) return;
-            let pick = null;
-            for (let i = 0; i < list.length && !pick; i += 1) {
-                const candidate = list[(start + i) % list.length];
-                if (!used.has(candidate.id)) pick = candidate;
-            }
-            pick = pick || list[hashString(row.id) % list.length];
-            used.add(pick.id);
-            out.set(row.id, pick.id);
-        });
-    });
-    return out;
-}
-
-export function charmText(charm, { young = false } = {}) {
-    if (!charm) return '';
-    return young ? charm.young : charm.older;
+/** Rarity of a treasure, also for old Satchel entries without a tier. */
+export function treasureTier(item) {
+    return normalizeTier(item?.tier || (item?.price !== undefined ? tierForPrice(item.price) : 'common'));
 }
 
 /** True for Mystic Market treasures (seasonal, festival, or a stall prize). Relics and keepsakes are not. */
@@ -129,153 +46,77 @@ export function isStallTreasure(item) {
     return Boolean(id);
 }
 
-function isoDay(iso) {
-    return /^\d{4}-\d{2}-\d{2}/.test(text(iso)) ? text(iso).slice(0, 10) : '';
-}
+// ─── Charm sets: fill a set of one rarity, get its Gold ───────────────────────
 
-// ─── Charm sets: collect several treasures to wake one charm ─────────────────
-
-/** Treasures of one rarity a hero collects to wake one charm of that rarity. */
-export const CHARM_SET_SIZE = { common: 3, rare: 2, legendary: 2 };
-
-function treasureTier(item) {
-    return normalizeTier(item?.tier || (item?.price !== undefined ? tierForPrice(item.price) : 'common'));
-}
+/** Treasures in one set of each rarity, and the Gold a full set pays. */
+export const CHARM_SETS = {
+    common: { need: 3, gold: 3 },
+    rare: { need: 2, gold: 6 },
+    legendary: { need: 2, gold: 12 }
+};
 
 /**
- * A charm used before charm sets existed (one treasure, one charm). Its treasure already gave
- * its charm, so it neither counts toward a set nor spends one.
- */
-export function isLegacyCharmUse(item) {
-    return Boolean(item?.charmUsedAt) && !item?.charmSet;
-}
-
-/**
- * The hero's charm sets, rarity by rarity: treasures collected toward sets, charms woken,
- * charms used, charms ready now, and how many more treasures wake the next one.
+ * The hero's sets, rarity by rarity: treasures owned, sets filled so far, how far the next
+ * set is, and the Gold all the filled sets are worth.
  */
 export function buildCharmSets(inventory = []) {
     const list = (Array.isArray(inventory) ? inventory : []).filter(isStallTreasure);
     const tiers = {};
     TREASURE_TIERS.forEach((tier) => {
-        const need = CHARM_SET_SIZE[tier];
-        const mine = list.filter((item) => treasureTier(item) === tier);
-        const counted = mine.filter((item) => !isLegacyCharmUse(item)).length;
-        const woken = Math.floor(counted / need);
-        const used = mine.filter((item) => item.charmUsedAt && item.charmSet).length;
-        const unspent = mine.filter((item) => !item.charmUsedAt).length;
-        const ready = Math.max(0, Math.min(woken - used, unspent));
-        const inSet = counted % need;
-        tiers[tier] = {
-            tier,
-            need,
-            owned: mine.length,
-            counted,
-            woken,
-            used,
-            ready,
-            inSet,
-            toNext: need - inSet
-        };
+        const { need, gold } = CHARM_SETS[tier];
+        const owned = list.filter((item) => treasureTier(item) === tier).length;
+        const inSet = owned % need;
+        tiers[tier] = { tier, need, gold, owned, filled: Math.floor(owned / need), inSet, toNext: need - inSet };
     });
     return {
         tiers,
-        ready: TREASURE_TIERS.reduce((sum, tier) => sum + tiers[tier].ready, 0)
+        filled: TREASURE_TIERS.reduce((sum, tier) => sum + tiers[tier].filled, 0),
+        gold: TREASURE_TIERS.reduce((sum, tier) => sum + tiers[tier].filled * tiers[tier].gold, 0)
     };
 }
 
-/** One line on a rarity's set, e.g. "2 of 3 common treasures: 1 more wakes a charm". */
+/** The rule of one rarity in a few words: "3 Common treasures = +3 Gold". */
+export function charmSetRule(tier) {
+    const key = normalizeTier(tier);
+    return `${CHARM_SETS[key].need} ${treasureTierLabel(key)} treasures = +${CHARM_SETS[key].gold} Gold`;
+}
+
+/** One line on how far a set is: "2 of 3 Common treasures, 1 more for +3 Gold". */
 export function charmSetLine(set) {
     if (!set) return '';
-    const word = treasureTierLabel(set.tier).toLowerCase();
-    if (set.ready > 0) return `${set.ready} ${word} charm${set.ready === 1 ? '' : 's'} awake and ready`;
-    return `${set.inSet} of ${set.need} ${word} treasures: ${set.toNext} more wake${set.toNext === 1 ? 's' : ''} a charm`;
+    return `${set.inSet} of ${set.need} ${treasureTierLabel(set.tier)} treasures, ${set.toNext} more for +${set.gold} Gold`;
 }
 
-/** Can this treasure's charm be called on today? Returns { ok, reason, locked }. */
-export function charmUseCheck(inventory = [], index, { today = '', classCharmsToday = 0, classDailyLimit = 3 } = {}) {
-    const list = Array.isArray(inventory) ? inventory : [];
-    const item = list[index];
-    if (!isStallTreasure(item)) return { ok: false, reason: 'This keepsake has no charm.' };
-    if (item.charmUsedAt) return { ok: false, reason: 'This charm was already used. The treasure stays in the collection.' };
-    const set = buildCharmSets(list).tiers[treasureTier(item)];
-    if (set.ready <= 0) {
-        const word = treasureTierLabel(set.tier).toLowerCase();
-        return {
-            ok: false,
-            locked: true,
-            reason: `Charms wake in sets: ${set.need} ${word} treasures wake one ${word} charm. ${set.inSet} of ${set.need} so far, ${set.toNext} more to go.`
-        };
+/** Gold the retired Collector's Hoard had paid by each rank (index = hoardRankPaid). */
+const HOARD_GOLD_PAID = [0, 3, 8, 16, 28, 43, 63];
+
+/**
+ * Gold owed for sets filled since the last payout. `before` is the Satchel as it was, `after`
+ * with the new treasure in it. `score.charmSetsPaid` holds the sets already paid per rarity.
+ * The first payout after the Hoard settles the older sets: their Gold, less what the Hoard
+ * already paid (never below zero). From then on every full set pays its Gold once.
+ * Returns { gold, paid, tiers }: the Gold to add, the new charmSetsPaid, the rarities just filled.
+ */
+export function charmSetPayout(before = [], after = [], score = {}) {
+    const now = buildCharmSets(after);
+    const then = buildCharmSets(before);
+    const known = score?.charmSetsPaid && typeof score.charmSetsPaid === 'object' ? score.charmSetsPaid : null;
+    const count = (value) => Math.max(0, Math.floor(Number(value) || 0));
+    let gold = 0;
+    if (!known) {
+        const rank = Math.min(HOARD_GOLD_PAID.length - 1, count(score?.hoardRankPaid));
+        gold += Math.max(0, then.gold - HOARD_GOLD_PAID[rank]);
     }
-    if (today && list.some((entry) => entry && isoDay(entry.charmUsedAt) === today)) {
-        return { ok: false, reason: 'One charm a day. This one can wait for the next lesson.' };
-    }
-    if (classCharmsToday >= classDailyLimit) {
-        return { ok: false, reason: `The class has used ${classDailyLimit} charms today. More can wait for the next lesson.` };
-    }
-    return { ok: true, reason: '' };
-}
-
-/** Charms a class already used today, from its children's inventories. */
-export function countCharmsUsedOn(inventories = [], today = '') {
-    if (!today) return 0;
-    return (inventories || []).reduce((sum, inventory) => sum + (Array.isArray(inventory)
-        ? inventory.filter((entry) => entry && isoDay(entry.charmUsedAt) === today).length
-        : 0), 0);
-}
-
-// ─── Collector's Hoard ───────────────────────────────────────────────────────
-
-export const HOARD_POINTS = { common: 1, rare: 3, legendary: 6 };
-export const HOARD_FESTIVAL_BONUS = 1;
-
-export const HOARD_RANKS = [
-    { rank: 1, points: 3, title: 'Trinket Finder', icon: '🔎', gold: 3 },
-    { rank: 2, points: 8, title: 'Treasure Seeker', icon: '🧭', gold: 5 },
-    { rank: 3, points: 15, title: 'Curator', icon: '🏺', gold: 8 },
-    { rank: 4, points: 25, title: 'Hoard Keeper', icon: '🗝️', gold: 12 },
-    { rank: 5, points: 40, title: 'Legendary Collector', icon: '💎', gold: 15 },
-    { rank: 6, points: 60, title: 'Keeper of Wonders', icon: '🌟', gold: 20 }
-];
-
-export function hoardPointsFor(item) {
-    if (!isStallTreasure(item)) return 0;
-    const tier = normalizeTier(item.tier || (item.price !== undefined ? tierForPrice(item.price) : 'common'));
-    return HOARD_POINTS[tier] + (item.shelf === 'festival' ? HOARD_FESTIVAL_BONUS : 0);
-}
-
-/** The child's Hoard: points, rank reached, the next rank and how far away it is. */
-export function buildHoard(inventory = []) {
-    const list = (Array.isArray(inventory) ? inventory : []).filter(isStallTreasure);
-    const points = list.reduce((sum, item) => sum + hoardPointsFor(item), 0);
-    const reached = HOARD_RANKS.filter((rank) => points >= rank.points);
-    const current = reached[reached.length - 1] || null;
-    const next = HOARD_RANKS.find((rank) => points < rank.points) || null;
-    const floor = current ? current.points : 0;
-    return {
-        points,
-        treasures: list.length,
-        charmsReady: buildCharmSets(list).ready,
-        rank: current ? current.rank : 0,
-        title: current ? current.title : '',
-        icon: current ? current.icon : '',
-        next,
-        toNext: next ? next.points - points : 0,
-        progress: next ? Math.max(0, Math.min(1, (points - floor) / (next.points - floor))) : 1
-    };
-}
-
-/** Gold owed for Hoard ranks reached since the last payout. Paid once per rank, ever. */
-export function hoardRankPayout(inventory = [], paidRank = 0) {
-    const hoard = buildHoard(inventory);
-    const already = Math.max(0, Math.floor(Number(paidRank) || 0));
-    const fresh = HOARD_RANKS.filter((rank) => rank.rank > already && rank.rank <= hoard.rank);
-    return {
-        rank: Math.max(already, hoard.rank),
-        gold: fresh.reduce((sum, rank) => sum + rank.gold, 0),
-        ranks: fresh,
-        hoard
-    };
+    const paid = {};
+    const tiers = [];
+    TREASURE_TIERS.forEach((tier) => {
+        const settled = known ? count(known[tier]) : then.tiers[tier].filled;
+        const fresh = Math.max(0, now.tiers[tier].filled - settled);
+        gold += fresh * CHARM_SETS[tier].gold;
+        paid[tier] = settled + fresh;
+        if (now.tiers[tier].filled > then.tiers[tier].filled) tiers.push(tier);
+    });
+    return { gold, paid, tiers };
 }
 
 // ─── Smart stock and fair shares ─────────────────────────────────────────────
@@ -473,8 +314,7 @@ export function stallInventoryEntry(item = {}, { classId = '', source = '', acqu
         tier,
         shelf,
         league: text(item.league),
-        monthKey: text(item.monthKey),
-        charm: charmFor({ ...item, tier }).id
+        monthKey: text(item.monthKey)
     };
     if (shelf === 'festival' && item.festivalId) entry.festivalId = text(item.festivalId);
     if (item.collection) entry.collection = text(item.collection);

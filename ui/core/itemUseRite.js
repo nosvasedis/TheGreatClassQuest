@@ -2,7 +2,7 @@
 // One card, three beats: ask ("Use the Time Warp Hourglass?"), channel (the rune circle spins up
 // while the use is saved), reveal (the relic bursts into light and says what it did). It also
 // explains, kindly, when something cannot be used right now. Used by features/powerUps.js
-// (relics) and features/treasureCharms.js (treasure charms). Styles: styles/item_use.css (lazy).
+// (relics). Styles: styles/item_use.css (lazy).
 import '../../styles/item_use.css';
 import { legendaryArtSvg } from '../../features/legendaryArt.mjs';
 import { LEGENDARY_ARTIFACTS, LEGENDARY_FAMILIES } from '../../features/legendaryCatalog.mjs';
@@ -30,11 +30,11 @@ const esc = (value) => String(value ?? '')
 
 const firstName = (name) => String(name || 'Hero').trim().split(/\s+/)[0] || 'Hero';
 
-/** Colour and kicker for a relic (by its relic family) or a charm (by treasure rarity). */
+/** Colour and kicker for a relic (by its relic family) or a treasure (by rarity). */
 export function riteLook({ kind = 'relic', itemId = '', tier = 'common' } = {}) {
-    if (kind === 'charm') {
+    if (kind === 'treasure') {
         const t = TIER_TONES[tier] || TIER_TONES.common;
-        return { ...t, kicker: `Treasure charm · ${t.label}` };
+        return { ...t, kicker: `Treasure · ${t.label}` };
     }
     if (kind === 'keepsake') return { tone: '#fcd34d', deep: '#5b3d0e', kicker: 'Keepsake' };
     const family = LEGENDARY_ARTIFACTS.find((a) => a.id === itemId)?.family || 'retired';
@@ -43,8 +43,8 @@ export function riteLook({ kind = 'relic', itemId = '', tier = 'common' } = {}) 
     return { ...t, kicker: `Legendary relic · ${familyName}` };
 }
 
-function itemArt(item, kind) {
-    const svg = kind !== 'charm' && item.artId ? legendaryArtSvg(item.artId, { className: 'lg-art iur-art-svg' }) : '';
+function itemArt(item) {
+    const svg = item.artId ? legendaryArtSvg(item.artId, { className: 'lg-art iur-art-svg' }) : '';
     if (svg) return svg;
     if (item.image) return `<img src="${esc(item.image)}" alt="" decoding="async">`;
     return `<span class="iur-emoji" aria-hidden="true">${esc(item.icon || '✨')}</span>`;
@@ -94,10 +94,10 @@ function closeRite() {
 
 /**
  * Open the rite.
- * @param {{ kind?: 'relic'|'charm'|'keepsake', student: {name:string,avatar?:string},
+ * @param {{ kind?: 'relic'|'keepsake', student: {name:string,avatar?:string},
  *   item: {name:string, icon?:string, image?:string, artId?:string, tier?:string},
  *   question?: string, effect?: string, note?: string, confirmLabel?: string, cancelLabel?: string,
- *   blocked?: string, blockedTitle?: string, charmIcon?: string,
+ *   blocked?: string, blockedTitle?: string,
  *   onConfirm?: () => Promise<{ ok: boolean, message?: string, feedback?: {icon?:string,title?:string,body?:string} }>,
  *   onCancel?: () => void }} opts
  */
@@ -106,7 +106,7 @@ export function openItemUseRite(opts) {
     const {
         kind = 'relic', student = {}, item = {}, question = '', effect = '', note = '',
         confirmLabel = 'Use it', cancelLabel = 'Keep it', blocked = '', blockedTitle = '',
-        charmIcon = '', onConfirm = null, onCancel = null,
+        onConfirm = null, onCancel = null,
     } = opts || {};
     const look = riteLook({ kind, itemId: item.artId || item.id, tier: item.tier });
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -124,8 +124,7 @@ export function openItemUseRite(opts) {
                 <span class="iur-rays" aria-hidden="true"></span>
                 ${runesSvg()}
                 <span class="iur-shock" aria-hidden="true"></span>
-                <span class="iur-item">${itemArt(item, kind)}</span>
-                ${charmIcon ? `<span class="iur-charm-orb" aria-hidden="true">${esc(charmIcon)}</span>` : ''}
+                <span class="iur-item">${itemArt(item)}</span>
                 <span class="iur-result-medal" aria-hidden="true"></span>
                 ${sparksHtml()}
             </div>
@@ -224,7 +223,7 @@ export function openItemUseRite(opts) {
 
         phase = 'done';
         const fb = outcome.feedback || {};
-        overlay.querySelector('.iur-result-medal').textContent = fb.icon || charmIcon || item.icon || '✨';
+        overlay.querySelector('.iur-result-medal').textContent = fb.icon || item.icon || '✨';
         title.textContent = fb.title || 'The magic worked!';
         effectEl.textContent = fb.body || effect;
         if (noteEl) noteEl.remove();

@@ -17,17 +17,17 @@ function rules(source) {
 
 test('weekly report print copy overrides every modern colour function', () => {
     const all = rules(css);
-    const printSelectors = all.filter((r) => r.selector.includes('.wr-body--print')).map((r) => r.selector);
+    const printSelectors = all.filter((r) => r.selector.includes('.wr-page')).map((r) => r.selector);
     for (const rule of all) {
-        if (!MODERN_COLOUR.test(rule.body) || rule.selector.includes('.wr-body--print')) continue;
+        if (!MODERN_COLOUR.test(rule.body) || rule.selector.includes('.wr-page')) continue;
         for (const declaration of rule.body.split(';')) {
             if (!MODERN_COLOUR.test(declaration)) continue;
             const property = declaration.split(':')[0].trim();
-            const overridden = all.some((r) => r.selector.includes('.wr-body--print')
+            const overridden = all.some((r) => r.selector.includes('.wr-page')
                 && rule.selector.split(',').some((s) => r.selector.includes(s.trim()))
                 && new RegExp(`(^|;|\\s)${property}\\s*:`).test(r.body)
                 && !MODERN_COLOUR.test(r.body));
-            assert.ok(overridden, `${rule.selector} { ${property} } needs a plain .wr-body--print override (print rules: ${printSelectors.join(' | ')})`);
+            assert.ok(overridden, `${rule.selector} { ${property} } needs a plain .wr-page override (print rules: ${printSelectors.join(' | ')})`);
         }
     }
 });

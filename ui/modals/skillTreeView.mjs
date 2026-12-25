@@ -6,6 +6,7 @@
 import { formatPathStars } from '../../features/skillTreeCore.mjs';
 import { draw, charmHtml } from '../../features/homeCharms.mjs';
 import { heroEmblemHtml, crownPart, HERO_EMBLEM_NAMES } from '../heroEmblems.mjs';
+import { heroRankBadgeHtml } from '../heroRankBadge.mjs';
 import { skillIconHtml } from '../skillIcons.mjs';
 import { goldCoinHtml } from '../../utils/goldCoin.js';
 import { treeArtHtml, treeBloom, treeRows, TREE_TOP } from '../heroTree.mjs';
@@ -55,7 +56,7 @@ function headHtml(model, legend, { avatar = '' } = {}) {
     const isLegend = legend?.status === 'legend';
     return `
         <header class="skt-head">
-            <span class="skt-face" data-no-hero-face>${face}${model.hasPath ? `<span class="skt-face__emblem">${heroEmblemHtml(model.heroClass)}</span>` : ''}</span>
+            <span class="skt-face" data-no-hero-face>${face}${model.hasPath ? `${heroRankBadgeHtml({ cls: model.heroClass, level: model.level, maxLevel: model.maxLevel, legend: isLegend }, 'skt-face__badge')}` : ''}</span>
             <div class="skt-head__words">
                 <h2 id="skill-tree-modal-title" class="skt-name"><span class="skt-sr">Skill Tree of </span><span id="skill-tree-student-name">${escTree(model.studentName)}</span></h2>
                 <p class="skt-rank">${model.hasPath

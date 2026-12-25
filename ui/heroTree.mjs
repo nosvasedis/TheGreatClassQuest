@@ -35,7 +35,7 @@ export function treeBloom(levels, awake, climb = 0) {
     const rows = treeRows(levels);
     const top = (i) => (i < 0 ? 12 : 100 - Math.min(rows[i][0][1], rows[i][1][1]) + 7.5);
     const n = Math.max(0, Math.min(rows.length, Math.floor(Number(awake) || 0)));
-    if (n === rows.length) return 100;
+    if (n === rows.length) return 108; // the soft edge ends above the picture
     const from = top(n - 1);
     const next = 100 - Math.max(rows[n][0][1], rows[n][1][1]) - 8;
     const way = Math.max(0, Math.min(1, Number(climb) || 0));

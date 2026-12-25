@@ -6,12 +6,8 @@
 import { normalizeHeroClass } from '../features/heroClassNames.mjs';
 import { escapeHtml } from '../utils/html.mjs';
 import { pictureRule } from './challengeIcons.mjs';
-import { honourIconBody } from './honourIcons.mjs';
+import { heroEmblemSrc, HERO_EMBLEM_NAMES } from './heroEmblems.mjs';
 
-const SIGNS = { Guardian: '🛡️', Sage: '🔮', Paladin: '⚔️', Artificer: '⚙️', Scholar: '📜', Vanguard: '⚜️', Nomad: '👟', Patron: '💝' };
-
-/** The class's sign. When ui/heroEmblems.mjs is in the app, this one line becomes heroEmblemSrc(cls). */
-const signSrc = (cls) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${honourIconBody(SIGNS[cls])}</svg>`)}`;
 
 export const FINISHED_TIER = 5;
 export const LEGEND_TIER = 6;
@@ -38,10 +34,10 @@ export function rankWords({ cls, title = '', level = 0, maxLevel = 0, legend = '
 /** The badge, sized by --hrb (its whole width, wings included). '' for a hero without a path. */
 export function heroRankBadgeHtml({ cls, level = 0, maxLevel = 5, legend = false }, extra = '') {
     const key = normalizeHeroClass(cls);
-    if (!Object.hasOwn(SIGNS, key || '')) return '';
+    if (!HERO_EMBLEM_NAMES.includes(key)) return '';
     const slug = key.toLowerCase();
-    pictureRule(`hrb__sign--${slug}`, signSrc(key));
+    pictureRule(`hrb__sign--${slug}`, heroEmblemSrc(key));
     return `<span class="hrb hrb--${slug}${extra ? ` ${escapeHtml(extra)}` : ''}" style="--tier:${rankTier(level, maxLevel, legend)}" aria-hidden="true"><i class="hrb__sign hrb__sign--${slug}"></i></span>`;
 }
 
-export const RANK_BADGE_CLASSES = Object.keys(SIGNS);
+export const RANK_BADGE_CLASSES = HERO_EMBLEM_NAMES;

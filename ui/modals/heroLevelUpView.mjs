@@ -3,7 +3,7 @@
 // styles in styles/hero_level_up.css (.hlu-*).
 import { escapeHtml as esc } from '../../utils/html.mjs';
 import { heroFaceAttr } from '../core/heroFace.mjs';
-import { heroEmblemHtml } from '../heroEmblems.mjs';
+import { heroRankBadgeHtml } from '../heroRankBadge.mjs';
 import { skillIconHtml } from '../skillIcons.mjs';
 import { treeArtHtml, treeBloom, treeRows } from '../heroTree.mjs';
 
@@ -52,7 +52,7 @@ export function buildHeroLevelUpModel({ studentId = '', studentName, newHeroLeve
         paths: branches.slice(0, 2).map((b) => ({ id: b.id || '', name: b.name || '' })),
         // The tree in bloom up to the old level, then up to the boughs of the new one.
         bloomFrom: treeBloom(levels, level - 1, 0),
-        bloomTo: level >= levels ? 100 : treeBloom(levels, level - 1, 1),
+        bloomTo: level >= levels ? treeBloom(levels, levels) : treeBloom(levels, level - 1, 1),
         waiting: Math.max(0, Math.floor(Number(waiting) || 0))
     };
 }
@@ -92,7 +92,7 @@ export function buildHeroLevelUpHtml(model, t = HLU_TIMELINE) {
     }).join('');
     const orbs = m.paths.map((p, i) => (p.id ? `<span class="hlu-orb" style="${at(seat[i % 2])};--d:${t.ribbon + i * 160}ms">${skillIconHtml(p.id)}</span>` : '')).join('');
     const sub = m.isMax
-        ? `The highest rank a ${esc(m.heroClass)} can reach!`
+        ? `The highest rank ${/^[AEIOU]/i.test(m.heroClass) ? 'an' : 'a'} ${esc(m.heroClass)} can reach!`
         : `${esc(m.heroClass)}, level ${m.level} of ${m.levels}`;
     const paths = m.paths.length
         ? `<div class="hlu-paths" style="--d:${t.details}ms">
@@ -127,7 +127,7 @@ export function buildHeroLevelUpHtml(model, t = HLU_TIMELINE) {
                 <p class="hlu-kicker" aria-hidden="true">${kicker}</p>
                 <h2 id="hlu-title" class="hlu-name" style="--d:${t.ladder}ms"><span class="hlu-sr">Level up! </span>${esc(m.name)}</h2>
                 <div class="hlu-ribbon${m.isMax ? ' hlu-ribbon--max' : ''}" style="--d:${t.ribbon}ms">
-                    <span class="hlu-ribbon__body">${heroEmblemHtml(m.heroClass, 'hlu-ribbon__icon')}<span class="hlu-ribbon__title">${esc(m.title)}</span></span>
+                    <span class="hlu-ribbon__body">${heroRankBadgeHtml({ cls: m.heroClass, level: m.level, maxLevel: m.levels }, 'hlu-ribbon__badge')}<span class="hlu-ribbon__title">${esc(m.title)}</span></span>
                 </div>
                 <p class="hlu-sub" style="--d:${t.ribbon + 160}ms">${sub}</p>
                 ${paths}

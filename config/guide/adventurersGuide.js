@@ -271,16 +271,18 @@ const TEACHER_CHAPTERS = [
             },
             {
                 id: 'hero-seals', art: 'seal', name: 'Hero Seals', tier: 'starter',
-                where: "Tap a hero's portrait, then Seals", go: 'tab:student-leaderboard-tab',
+                where: "Scholar's Folio, Seals, or the hero's Satchel", go: 'tab:student-leaderboard-tab',
                 line: 'Quiet milestones that mark each child\'s own story.',
                 how: [
                     'Every Seal Book has 16: ten that everyone can earn, and six chosen for that child.',
-                    'The child presses a new seal, and it stays for good.',
-                    'Seals give no Gold and no stars.'
+                    'Every waiting seal shows how far it has come, such as 7 of 10, and the book names the three closest.',
+                    'New seals bring a notice. See them pressed plays the moment, hero by hero.',
+                    'This month\'s seals stand beside the Team Quest road. Press one to see who is one step away.',
+                    'Seals give no Gold and no stars, and they stay for good.'
                 ],
                 why: 'Every child has a story worth marking, not only the ones at the top.',
-                see: ['heros-challenge', 'satchel'],
-                keys: 'hero seals seal book milestones personal badges wax seal σφραγίδες'
+                see: ['team-quest', 'satchel'],
+                keys: 'hero seals within reach markers stamp seal book milestones personal badges wax seal σφραγίδες'
             },
             {
                 id: 'grand-ceremony', art: 'banner', name: 'Grand Guild Ceremony', tier: 'pro', feature: 'guilds',
@@ -924,7 +926,7 @@ const CLASS_CHAPTERS = [
             {
                 id: 'my-seals', art: 'seal', name: 'Your Hero Seals', tier: 'starter',
                 line: 'Wax seals that tell your own story.',
-                how: ['Your Seal Book has 16 seals.', 'Six of them are chosen just for you.', 'They give no Gold and no stars.', 'Once you press a seal, it stays.'],
+                how: ['Your Seal Book has 16 seals.', 'Six of them are chosen just for you.', 'The book shows how close you are to the next one.', 'They give no Gold and no stars.', 'Once a seal is pressed, it stays.'],
                 see: ['trophy-room'], keys: 'seals seal book milestones σφραγίδες'
             },
             {

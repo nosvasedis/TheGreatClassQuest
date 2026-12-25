@@ -21,7 +21,7 @@ Extra Gold can arrive from:
 | **Fortune’s Wheel** | Gold showers, rushes, and similar segments |
 | **Birthday / nameday** | Stars (and Gold) on the special occasion |
 | **Quiz of the Week** | 2 Gold per first-try answer, 1 per rescue (at most 6), +1 Gold for a brave try; the Quiz Champion takes one treasure from the stall (it leaves the stock) |
-| **Coin Purse** (Teacher Settings) | Fixing a balance by hand |
+| **Star and gold fixes → Gold** (Teacher Settings) | Fixing a balance by hand |
 
 Do not hand out Gold instead of stars. The star is the act of recognition; Gold simply follows it.
 

@@ -1,4 +1,5 @@
 // /ui/modals/ai.js
+import { escapeHtml } from '../../utils/html.mjs';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import { showAnimatedModal } from './base.js';
@@ -44,7 +45,8 @@ export async function handleGenerateClassName() {
     }
 
     btn.disabled = true;
-    btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i>`;
+    btn.setAttribute('aria-busy', 'true');
+    btn.textContent = 'Thinking…';
 
     // Get age context using utils
     const ageGroup = utils.getAgeGroupForLeague(level);
@@ -54,10 +56,10 @@ export async function handleGenerateClassName() {
 
     try {
         const result = await callGeminiApi(systemPrompt, userPrompt);
-        const names = result.split(',').map(n => n.trim());
+        const names = result.split(',').map(n => n.trim()).filter(Boolean);
 
-        output.innerHTML = names.map(name =>
-            `<button type="button" class="suggestion-btn bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full text-xs font-bold hover:bg-indigo-200 transition-colors border border-indigo-200 shadow-sm">${name}</button>`
+        output.innerHTML = names.map((name, i) =>
+            `<button type="button" class="suggestion-btn dk-pick" style="--i:${i}">${escapeHtml(name)}</button>`
         ).join('');
 
     } catch (error) {
@@ -65,6 +67,7 @@ export async function handleGenerateClassName() {
         showToast('The naming spell failed. Try again!', 'error');
     } finally {
         btn.disabled = false;
-        btn.innerHTML = `<i class="fas fa-magic"></i>`;
+        btn.removeAttribute('aria-busy');
+        btn.textContent = 'Ideas';
     }
 }

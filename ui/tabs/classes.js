@@ -1,19 +1,23 @@
 // /ui/tabs/classes.js
+import '../../styles/desk.css';
 import '../../styles/student_roster.css';
 import * as state from '../../state.js';
+import { deskIcon, fillDeskIcons, ensureDeskIcons } from '../deskIcons.mjs';
+import { filterAlbum, nextRowIndex, openStudentOf, waitingFor } from './studentAlbum.mjs';
+import { liveMonthlyStars } from '../../features/monthlyStarsCore.mjs';
+import { getLiveYearGoldFromAppState } from '../../utils/yearGold.js';
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import { emptyStateHtml } from '../emptyStateView.mjs';
 import { morphInto } from '../../utils/domMorph.mjs';
-import { TRAINING_HERO, withLegacyHeroAliases } from '../../features/heroClassNames.mjs';
 import * as modals from '../modals/index.js';
 import { deleteClass, deleteStudent } from '../../db/actions/index.js';
 import { showTab } from './navigation.js';
 import * as avatar from '../../features/avatar.js';
-import { wrapAvatarWithLevelUpIndicator } from '../core/avatar.js';
 import { getGuildBadgeHtml, getGuildById } from '../../features/guilds.js';
 import { openSkillTreeModal } from '../modals/skillTree.js';
 import { getHeroTitle, HERO_SKILL_TREE } from '../../features/heroSkillTree.js';
 import { classLogoHtml } from '../classLogoRender.js';
-import { HERO_CLASSES, heroClassChangesRemaining, heroClassLockApplies } from '../../features/heroClasses.js';
+import { heroClassChangesRemaining, heroClassLockApplies } from '../../features/heroClasses.js';
 import { canUseFeature } from '../../utils/subscription.js';
 import { showUpgradePrompt } from '../../utils/upgradePrompt.js';
 import { getUpgradeMessage } from '../../config/tiers/features.js';
@@ -31,9 +35,6 @@ let returningStudentSearchQuery = '';
 let returningStudentsPanelExpanded = false;
 const returningStudentCheckedIds = new Set();
 
-/** The drawn charm in each roster tool's tooltip seal (features/homeCharms.mjs). */
-const TOOL_CHARMS = { guild: 'shields', class: 'helm', skills: 'jewels', chronicle: 'book', parents: 'cottage', avatar: 'star', certificate: 'medal', edit: 'quill' };
-
 function escapeHtml(value) {
     return String(value || '')
         .replace(/&/g, '&amp;')
@@ -44,9 +45,9 @@ function escapeHtml(value) {
 }
 
 function renderReturningStudentCard(entry, options = {}) {
-    const { student, reason, prevLeague, previousClassName, score } = entry;
+    const { student, reason, prevLeague, previousClassName } = entry;
     const badge = options.suggested
-        ? '<span class="returning-student-badge returning-student-badge--suggested"><i class="fas fa-star" aria-hidden="true"></i>Suggested</span>'
+        ? '<span class="returning-student-badge returning-student-badge--suggested">Good match</span>'
         : '';
     const oldClass = previousClassName || student.previousClassName || 'Previous class unknown';
     return `
@@ -60,11 +61,10 @@ function renderReturningStudentCard(entry, options = {}) {
                     ${badge}
                 </div>
                 <p class="returning-student-card__meta">
-                    <span class="returning-student-chip"><i class="fas fa-door-open" aria-hidden="true"></i>${student.releasedYearKey ? 'Left ' : ''}${escapeHtml(oldClass)}${student.releasedYearKey ? ' this year' : ''}</span>
-                    ${prevLeague ? `<span class="returning-student-chip returning-student-chip--league"><i class="fas fa-flag" aria-hidden="true"></i>${escapeHtml(prevLeague)}</span>` : ''}
+                    <span class="returning-student-chip">${student.releasedYearKey ? 'Left ' : ''}${escapeHtml(oldClass)}${student.releasedYearKey ? ' this year' : ''}</span>
+                    ${prevLeague ? `<span class="returning-student-chip returning-student-chip--league">League ${escapeHtml(prevLeague)}</span>` : ''}
                 </p>
                 ${reason ? `<p class="returning-student-card__reason">${escapeHtml(reason)}</p>` : ''}
-                ${options.suggested && score >= 100 ? '<p class="returning-student-card__hint"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i>Likely match for this class league</p>' : ''}
             </div>
         </label>
     `;
@@ -118,7 +118,8 @@ function bindReturningStudentsPanel(panel, currentClassId) {
             return;
         }
         btn.disabled = true;
-        btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Placing...';
+        btn.setAttribute('aria-busy', 'true');
+        btn.textContent = 'Adding them…';
         try {
             await handlePlaceReturningStudents(currentClassId, studentIds);
             returningStudentSearchQuery = '';
@@ -129,7 +130,8 @@ function bindReturningStudentsPanel(panel, currentClassId) {
         } finally {
             if (btn.isConnected) {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-user-check mr-2"></i>Place Selected';
+                btn.removeAttribute('aria-busy');
+                btn.textContent = 'Add to the class';
             }
         }
     });
@@ -187,26 +189,25 @@ function renderReturningStudentsPanel(currentClassId, options = {}) {
                     data-returning-students-toggle
                     aria-expanded="${returningStudentsPanelExpanded ? 'true' : 'false'}"
                     aria-controls="returning-students-body">
-                    <span class="returning-students-shell__crest" aria-hidden="true"><i class="fas fa-dungeon"></i></span>
+                    <span class="returning-students-shell__crest" aria-hidden="true">${deskIcon('waiting')}</span>
                     <span class="returning-students-shell__copy">
-                        <p class="returning-students-shell__eyebrow">Student setup</p>
-                        <h3 class="returning-students-shell__title">Returning adventurers for ${escapeHtml(currentClass.name)}</h3>
+                        <h3 class="returning-students-shell__title">${escapeHtml(waitingLabel)}</h3>
                         <p class="returning-students-shell__meta">
-                            ${escapeHtml(waitingLabel)}. Suggestions are based on last year’s league (${escapeHtml(leagueLabel)}).
-                            ${returningStudentsPanelExpanded ? '' : ' Open to seat them.'}
+                            ${returningStudentsPanelExpanded
+                                ? `Tick the ones who belong in ${escapeHtml(currentClass.name)}. The best matches for league ${escapeHtml(leagueLabel)} come first.`
+                                : `Student setup: open this to seat them in ${escapeHtml(currentClass.name)}.`}
                         </p>
                     </span>
-                    <span class="returning-students-shell__count" aria-hidden="true">${unplacedCount}<small>waiting</small></span>
                     <span class="returning-students-shell__chevron" aria-hidden="true">
-                        <i class="fas fa-chevron-${returningStudentsPanelExpanded ? 'up' : 'down'}"></i>
+                        
                     </span>
                 </button>
                 ${returningStudentsPanelExpanded ? `
                     <div class="returning-students-shell__actions">
                         <span class="returning-students-selected is-empty" data-returning-selected>0 ticked</span>
                         <button type="button" id="returning-students-place-btn"
-                            class="returning-students-place-btn bubbly-button">
-                            <i class="fas fa-user-check mr-2"></i>Place Selected
+                            class="returning-students-place-btn dk-btn dk-btn--gold">
+                            Add to ${escapeHtml(currentClass.name)}
                         </button>
                     </div>
                 ` : ''}
@@ -214,26 +215,25 @@ function renderReturningStudentsPanel(currentClassId, options = {}) {
             ${returningStudentsPanelExpanded ? `
                 <div class="returning-students-body" id="returning-students-body">
                     <div class="returning-students-search">
-                        <i class="fas fa-search text-amber-600"></i>
-                        <input type="search" id="returning-students-search-input"
-                            placeholder="Search by name, old class, or league..."
+                        <input type="search" class="dk-field" aria-label="Find a waiting student" id="returning-students-search-input"
+                            placeholder="Find by name, old class or league"
                             value="${escapeHtml(returningStudentSearchQuery)}"
                             autocomplete="off">
                     </div>
                     ${filteredSuggested.length ? `
                         <div class="returning-students-group">
-                            <h4 class="returning-students-group__title"><i class="fas fa-wand-magic-sparkles mr-2"></i>Suggested for this class</h4>
+                            <h4 class="returning-students-group__title">Good match for this class</h4>
                             <div class="returning-students-grid">
                                 ${filteredSuggested.map((entry) => renderReturningStudentCard(entry, { suggested: true, score: entry.score })).join('')}
                             </div>
                         </div>
                     ` : (returningStudentSearchQuery && suggested.length
                         ? '<p class="returning-students-empty">No suggested matches for that search.</p>'
-                        : '<p class="returning-students-empty">No strong league matches — check all unplaced students below.</p>'
+                        : '<p class="returning-students-empty">Nobody from this league last year. Everyone who is waiting is below.</p>'
                     )}
                     ${filteredOthers.length ? `
                         <div class="returning-students-group">
-                            <h4 class="returning-students-group__title"><i class="fas fa-users mr-2"></i>${suggested.length ? 'Everyone else waiting' : 'All unplaced students'}</h4>
+                            <h4 class="returning-students-group__title">${suggested.length ? 'Everyone else waiting' : 'Everyone who is waiting'}</h4>
                             <div class="returning-students-grid">
                                 ${filteredOthers.map((entry) =>
                                     renderReturningStudentCard(entry, { suggested: false, score: entry.score })
@@ -311,33 +311,33 @@ function sortClassesByTimeOfDay(classes, now = new Date()) {
 }
 
 const CLASS_SLOT_CHIPS = {
-    now: '<span class="mc-slot mc-slot--now"><span class="mc-slot__pulse" aria-hidden="true"></span>In session</span>',
-    today: '<span class="mc-slot mc-slot--today"><i class="fas fa-hourglass-half" aria-hidden="true"></i>Later today</span>',
-    done: '<span class="mc-slot mc-slot--done"><i class="fas fa-check" aria-hidden="true"></i>Done today</span>'
+    now: '<span class="mc-slot mc-slot--now"><span class="mc-slot__pulse" aria-hidden="true"></span>In lesson now</span>',
+    today: '<span class="mc-slot mc-slot--today">Later today</span>',
+    done: '<span class="mc-slot mc-slot--done">Done today</span>'
 };
 
 const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /**
- * One tool on a class card: an icon plus a name and a live hint, so it says what it does
- * without a tooltip. `cls` keeps the old handler class names (report-class-btn, …).
+ * One tool on a class card: a drawn icon with its name under it. `cls` keeps the old handler class
+ * names (report-class-btn, …). `hint` is only for what the teacher must know (a plan, a count).
  */
-function classTool({ cls, tone, icon, name, hint, title, id, attrs = '', locked = false, nudge = false }) {
-    const lock = locked ? '<i class="fas fa-lock mc-tool__lock" aria-hidden="true"></i>' : '';
-    return `<button type="button" data-id="${id}" ${attrs}class="mc-tool mc-tool--${tone}${nudge ? ' is-nudge' : ''}${locked ? ' is-locked' : ''} ${cls}" title="${escapeHtml(title)}">
-                <span class="mc-tool__icon" aria-hidden="true"><i class="fas ${icon}"></i>${lock}</span>
-                <span class="mc-tool__text"><span class="mc-tool__name">${name}</span><span class="mc-tool__hint">${hint}</span></span>
+function classTool({ cls, tone, icon, name, hint = '', title, id, attrs = '', locked = false }) {
+    return `<button type="button" data-id="${id}" ${attrs}class="mc-tool mc-tool--${tone}${locked ? ' is-locked' : ''} ${cls}" title="${escapeHtml(title)}">
+                <span class="mc-tool__icon" aria-hidden="true">${deskIcon(icon)}${locked ? deskIcon('lock', 'mc-tool__lock') : ''}</span>
+                <span class="mc-tool__text"><span class="mc-tool__name">${name}</span>${hint ? `<span class="mc-tool__hint">${hint}</span>` : ''}</span>
             </button>`;
 }
 
 export function renderManageClassesTab() {
     const list = document.getElementById('class-list');
     if (!list) return;
+    ensureDeskIcons();
     if (state.get('allTeachersClasses').length === 0) {
         list.innerHTML = emptyStateHtml({
             icon: 'fa-chess-rook',
             title: 'No classes here yet',
-            line: 'Create your first class and its quest begins.'
+            line: 'Press Add a class to make your first one.'
         });
         return;
     }
@@ -346,66 +346,55 @@ export function renderManageClassesTab() {
     const eliteAI = canUseFeature('eliteAI');
     const oaths = canUseFeature('heroCampfire');
 
-    list.innerHTML = sortClassesByTimeOfDay(state.get('allTeachersClasses')).map(({ cls: c, slot }) => {
+    list.innerHTML = sortClassesByTimeOfDay(state.get('allTeachersClasses')).map(({ cls: c, slot }, index) => {
         const days = (c.scheduleDays || []).map(d => WEEKDAY_SHORT[d]).filter(Boolean);
         const hasTime = Boolean(c.timeStart && c.timeEnd);
         const unscheduled = days.length === 0 || !hasTime;
         const count = studentCounts.get(c.id) || 0;
         const name = escapeHtml(c.name);
         return `
-            <article class="mc-card${slot === 'now' ? ' is-live' : ''}" data-class-id="${c.id}">
+            <article class="mc-card${slot === 'now' ? ' is-live' : ''}" data-class-id="${c.id}" style="--card-i:${Math.min(index, 8)}">
                 <header class="mc-card__head">
-                    <span class="mc-card__logo" aria-hidden="true">${classLogoHtml(c.logo || '📚')}</span>
+                    <span class="mc-card__logo dk-seat" aria-hidden="true">${classLogoHtml(c.logo || '📚')}</span>
                     <div class="mc-card__id">
                         <h3 class="font-title mc-card__name">${name}</h3>
-                        <p class="mc-card__league">${escapeHtml(c.questLevel || 'Uncategorized')}</p>
-                        ${slot ? CLASS_SLOT_CHIPS[slot] : ''}
-                    </div>
-                    <div class="mc-card__side">
-                        <div class="mc-card__when">
-                            <span class="mc-fact${days.length ? '' : ' is-missing'}"><i class="fas fa-calendar-day" aria-hidden="true"></i>${days.length ? days.join(', ') : 'No days set'}</span>
-                            <span class="mc-fact${hasTime ? '' : ' is-missing'}"><i class="fas fa-clock" aria-hidden="true"></i>${hasTime ? `${c.timeStart} – ${c.timeEnd}` : 'No time set'}</span>
-                        </div>
-                        <div class="mc-setup" role="group" aria-label="Set up this class">
-                            <button type="button" data-id="${c.id}" class="mc-setup__btn mc-setup__btn--edit edit-class-btn${unscheduled ? ' is-nudge' : ''}" title="Change the class name, league, logo, days and times">
-                                <span class="mc-setup__icon" aria-hidden="true"><i class="fas fa-pen-to-square"></i></span><span>${unscheduled ? 'Set schedule' : 'Edit class'}</span>
-                            </button>
-                            <button type="button" data-id="${c.id}" class="mc-setup__btn mc-setup__btn--delete delete-class-btn" title="Delete ${name} and all its students" aria-label="Delete ${name}">
-                                <span class="mc-setup__icon" aria-hidden="true"><i class="fas fa-trash-can"></i></span><span>Delete class</span>
-                            </button>
-                        </div>
+                        <p class="mc-card__league">${c.questLevel ? `League ${escapeHtml(c.questLevel)}` : 'No league yet'}</p>
                     </div>
                 </header>
-                <div class="mc-tray">
-                    <div class="mc-group mc-group--class" role="group" aria-label="In class">
-                        <span class="mc-group__label">In class</span>
-                        <div class="mc-group__tools mc-oaths-host">
-                            ${classTool({ id: c.id, cls: 'manage-students-btn', attrs: `data-name="${name}" `, tone: 'roster', icon: 'fa-users', name: 'Roster',
-                                hint: count ? `${count} student${count === 1 ? '' : 's'}` : 'Add your students', nudge: count === 0,
-                                title: `Open the ${c.name} roster: add, edit and move students` })}
-                        </div>
-                    </div>
-                    <div class="mc-group mc-group--insight" role="group" aria-label="Insight">
-                        <span class="mc-group__label">Insight</span>
-                        <div class="mc-group__tools">
-                            ${classTool({ id: c.id, cls: 'greenhouse-class-btn', tone: 'greenhouse', icon: 'fa-seedling', name: 'Greenhouse', hint: 'How they\'re growing',
-                                title: 'Class Greenhouse: understand and help the whole class' })}
-                            ${classTool({ id: c.id, cls: 'report-class-btn', tone: 'report', icon: 'fa-feather-pointed', name: 'Weekly report',
-                                hint: eliteAI ? 'This week\'s story' : 'Elite plan', locked: !eliteAI,
-                                title: 'Weekly report: what the class did this week, to read or save as a PDF' })}
-                        </div>
-                    </div>
+                <p class="mc-card__when">
+                    <span class="mc-fact${unscheduled ? ' is-missing' : ''}">${days.length ? `<strong>${days.join(', ')}</strong>` : 'No days set'}${hasTime ? ` ${escapeHtml(c.timeStart)} to ${escapeHtml(c.timeEnd)}` : ', no time set'}</span>
+                    ${slot ? CLASS_SLOT_CHIPS[slot] : ''}
+                </p>
+                <button type="button" data-id="${c.id}" data-name="${name}" class="dk-btn mc-open manage-students-btn" title="Open the students of ${name}: add, edit and move them">
+                    ${deskIcon('students')}
+                    <span class="mc-open__text"><span class="mc-open__name">Students</span><span class="mc-open__hint">${count ? `${count} in this class` : 'Add your first student'}</span></span>
+                </button>
+                <div class="mc-tray mc-oaths-host" role="group" aria-label="More for ${name}">
+                    ${classTool({ id: c.id, cls: 'greenhouse-class-btn', tone: 'greenhouse', icon: 'greenhouse', name: 'Greenhouse',
+                        title: 'Class Greenhouse: understand and help the whole class' })}
+                    ${classTool({ id: c.id, cls: 'report-class-btn', tone: 'report', icon: 'report', name: 'Weekly report',
+                        hint: eliteAI ? '' : 'Elite plan', locked: !eliteAI,
+                        title: 'Weekly report: what the class did this week, to read or save as a PDF' })}
                 </div>
+                <footer class="mc-setup" role="group" aria-label="Set up this class">
+                    <button type="button" data-id="${c.id}" class="dk-btn dk-btn--sm ${unscheduled ? 'dk-btn--gold is-nudge' : 'dk-btn--text'} edit-class-btn" title="Change the class name, league, logo, days and times">${unscheduled ? 'Set days and times' : 'Edit class'}</button>
+                    <button type="button" data-id="${c.id}" class="dk-btn dk-btn--text dk-btn--sm is-danger delete-class-btn" title="Delete ${name} and all its students" aria-label="Delete ${name}">Delete</button>
+                </footer>
             </article>`;
     }).join('');
 
     list.querySelectorAll('.manage-students-btn').forEach(btn => btn.addEventListener('click', () => {
-        state.set('currentManagingClassId', btn.dataset.id);
-        document.getElementById('manage-class-name').innerText = btn.dataset.name;
-        document.getElementById('manage-class-id').value = btn.dataset.id;
+        openAlbum(btn.dataset.id);
         showTab('manage-students-tab');
     }));
-    list.querySelectorAll('.delete-class-btn').forEach(btn => btn.addEventListener('click', () => modals.showModal('Delete Class?', 'Are you sure you want to delete this class and all its students? This cannot be undone.', () => deleteClass(btn.dataset.id))));
+    list.querySelectorAll('.delete-class-btn').forEach(btn => btn.addEventListener('click', () => {
+        const c = state.get('allTeachersClasses').find(item => item.id === btn.dataset.id);
+        const count = studentCounts.get(btn.dataset.id) || 0;
+        const who = count ? `${count === 1 ? 'its 1 student' : `all its ${count} students`}` : 'it';
+        modals.showModal(`Delete ${c?.name || 'this class'}?`,
+            `This deletes <strong>${escapeHtml(c?.name || 'the class')}</strong> and ${count ? who : 'everything in it'} for good. It cannot be undone.`,
+            () => deleteClass(btn.dataset.id), 'Delete the class', 'Keep it');
+    }));
     list.querySelectorAll('.edit-class-btn').forEach(btn => btn.addEventListener('click', () => modals.openEditClassModal(btn.dataset.id)));
     // Ember Oaths joins Roster under "In class".
     if (oaths) import('../../features/campfireEntry.js').then(({ mountCampfireEntry }) => {
@@ -422,7 +411,16 @@ function openGreenhouse(classId, options) {
 // --- Roster tools: one delegated click listener per list, bound once. The list is morphed on
 // every data refresh (rows stay put), so per-button listeners would pile up.
 const ROSTER_ACTIONS = {
-    'delete-student-btn': (id) => modals.showModal('Delete Student?', 'Are you sure you want to delete this student?', () => deleteStudent(id)),
+    'delete-student-btn': (id) => {
+        const name = (state.get('allStudents') || []).find((s) => s.id === id)?.name || 'this student';
+        modals.showModal(`Delete ${name}?`,
+            `This deletes <strong>${escapeHtml(name)}</strong> with their stars, gold and notes for good. It cannot be undone.`,
+            () => deleteStudent(id), 'Delete the student', 'Keep them');
+    },
+    'album-move-btn': (id) => {
+        const student = (state.get('allStudents') || []).find((s) => s.id === id);
+        if (student) modals.openMoveStudentModal(id);
+    },
     'certificate-student-btn': (id) => modals.handleGenerateCertificate(id),
     'edit-student-btn': (id) => modals.openEditStudentModal(id),
     'avatar-maker-btn': (id) => {
@@ -474,12 +472,99 @@ function bindRosterActions(list) {
     });
 }
 
+// --- The student album: the class's names on the left page, one child on the right page. ---
+const album = { classId: null, openId: null, query: '', only: '' };
+let albumWired = false;
+
+/** Shows a class's album from the start: no search, no filter, the first child open. */
+function openAlbum(classId) {
+    state.set('currentManagingClassId', classId);
+    if (album.classId === classId) { setAlbumView('list'); return; }
+    Object.assign(album, { classId, openId: null, query: '', only: '' });
+    const search = document.getElementById('student-search');
+    if (search) search.value = '';
+    setAlbumView('list');
+}
+
+// Phones show one page at a time; from 768px both pages are always in sight (styles/student_roster.css).
+function setAlbumView(view) {
+    const book = document.getElementById('student-album');
+    if (book && book.dataset.view !== view) book.dataset.view = view;
+}
+const onePageAtATime = () => window.matchMedia('(max-width: 767px)').matches;
+
+function openChild(id, { focus = false } = {}) {
+    album.openId = id;
+    renderManageStudentsTab();
+    setAlbumView('page');
+    if (onePageAtATime()) document.getElementById('student-album')?.scrollIntoView({ block: 'start' });
+    if (focus || onePageAtATime()) document.querySelector('#student-page .sa-child__name')?.focus({ preventScroll: true });
+}
+
+function closeChild() {
+    setAlbumView('list');
+    document.querySelector('#student-list .roster-name[aria-current="true"]')?.focus();
+}
+
+function wireAlbum() {
+    if (albumWired) return;
+    albumWired = true;
+    const list = document.getElementById('student-list');
+    document.getElementById('student-search')?.addEventListener('input', (event) => {
+        album.query = event.target.value;
+        renderManageStudentsTab();
+    });
+    document.getElementById('roster-todo')?.addEventListener('click', (event) => {
+        const chip = event.target.closest('[data-roster-only]');
+        if (!chip) return;
+        album.only = album.only === chip.dataset.rosterOnly ? '' : chip.dataset.rosterOnly;
+        renderManageStudentsTab();
+    });
+    document.getElementById('student-list-back')?.addEventListener('click', closeChild);
+    list.addEventListener('click', (event) => {
+        const row = event.target.closest('.roster-name');
+        if (row) openChild(row.dataset.id);
+    });
+    // The arrow keys walk down the names; Enter opens the page.
+    list.addEventListener('keydown', (event) => {
+        const rows = [...list.querySelectorAll('.roster-name')];
+        const next = nextRowIndex(event.key, rows.indexOf(document.activeElement), rows.length);
+        if (next < 0) return;
+        event.preventDefault();
+        rows[next].focus();
+    });
+    // A child who was just added opens on the right page.
+    document.addEventListener('gcq:student-added', (event) => {
+        album.openId = event.detail?.studentId || album.openId;
+        album.query = '';
+        album.only = '';
+        const search = document.getElementById('student-search');
+        if (search) search.value = '';
+    });
+}
+
 export function renderManageStudentsTab() {
     const list = document.getElementById('student-list');
+    if (!list) return;
+    fillDeskIcons(document.getElementById('manage-students-tab'));
+    wireAlbum();
+    if (!state.get('currentManagingClassId')) {
+        const first = state.get('globalSelectedClassId') || (state.get('allTeachersClasses') || [])[0]?.id;
+        if (!first) return;
+        openAlbum(first);
+    }
     const currentManagingClassId = state.get('currentManagingClassId');
-    if (!list || !currentManagingClassId) return;
+    if (album.classId !== currentManagingClassId) openAlbum(currentManagingClassId);
+
     const greenhouseBtn = document.getElementById('class-greenhouse-roster-btn');
     if (greenhouseBtn) greenhouseBtn.onclick = () => openGreenhouse(currentManagingClassId);
+    const managed = [...(state.get('allTeachersClasses') || []), ...(state.get('allSchoolClasses') || [])]
+        .find(c => c.id === currentManagingClassId);
+    if (managed) {
+        document.getElementById('manage-class-name').textContent = managed.name || '';
+        document.getElementById('manage-class-logo').innerHTML = classLogoHtml(managed.logo || '📚');
+    }
+    document.getElementById('manage-class-id').value = currentManagingClassId;
 
     renderReturningStudentsPanel(currentManagingClassId);
 
@@ -488,185 +573,174 @@ export function renderManageStudentsTab() {
         .sort((a, b) => a.name.localeCompare(b.name));
     const heroProgressionEnabled = canUseFeature('heroProgression');
     const guildsEnabled = canUseFeature('guilds');
-    const eliteAiEnabled = canUseFeature('eliteAI');
+    const scores = new Map((state.get('allStudentScores') || []).map(sc => [sc.id, sc]));
+    const waits = new Map(studentsInClass.map(s => [s.id, waitingFor(s, scores.get(s.id), { guilds: guildsEnabled, heroes: heroProgressionEnabled })]));
+    const waiting = [...waits.values()];
+    const countOf = (kind) => waiting.filter(w => w[kind]).length;
 
-    // Update header count badge
     const countBadge = document.getElementById('student-count-badge');
     const countNumber = document.getElementById('student-count-number');
     if (countBadge && countNumber) {
         countNumber.textContent = studentsInClass.length;
-        countBadge.classList.toggle('hidden', studentsInClass.length === 0);
+        countBadge.classList.toggle('is-one', studentsInClass.length === 1);
     }
+    const book = document.getElementById('student-album');
+    book?.classList.toggle('is-empty', studentsInClass.length === 0);
 
     if (studentsInClass.length === 0) {
         renderRosterTodo([]);
         const unplacedCount = getUnplacedStudents(state.get('allStudents') || []).length;
-        morphInto(list, emptyStateHtml({
+        morphInto(list, '');
+        morphInto(document.getElementById('student-page'), emptyStateHtml({
             icon: 'fa-users',
-            title: 'No adventurers yet',
+            title: 'No students here yet',
             line: unplacedCount
-                ? 'Place returning students from the panel above, or add a brand-new student with New Student.'
-                : 'Press New Student at the top to add your first student and start the quest.',
+                ? 'Seat the students who are waiting, above, or press New student.'
+                : 'Press New student and type a name. That is all it takes.',
             size: 'lg'
         }));
         return;
     }
 
-    const heroClassConfig = withLegacyHeroAliases({
-        'Guardian':  { icon: '🛡️', bg: '#f3e8ff', text: '#7e22ce', ring: '#a855f7' },
-        'Sage':      { icon: '🔮', bg: '#ede9fe', text: '#6d28d9', ring: '#8b5cf6' },
-        'Paladin':   { icon: '⚔️', bg: '#fee2e2', text: '#991b1b', ring: '#ef4444' },
-        'Artificer': { icon: '⚙️', bg: '#ffedd5', text: '#9a3412', ring: '#f97316' },
-        'Scholar':   { icon: '📜', bg: '#fef3c7', text: '#92400e', ring: '#f59e0b' },
-        [TRAINING_HERO]: { icon: '⚜️', bg: '#d1fae5', text: '#065f46', ring: '#10b981' },
-        'Nomad':     { icon: '👟', bg: '#e0f2fe', text: '#075985', ring: '#0ea5e9' },
-        'Patron':    { icon: '💝', bg: '#ffe4e6', text: '#9f1239', ring: '#e11d48' },
-    });
+    const todo = [
+        { tone: 'skill', text: 'New skill', count: countOf('skill') },
+        { tone: 'guild', text: 'No guild yet', count: countOf('guild') },
+        { tone: 'heroClass', text: 'No hero class', count: countOf('heroClass') },
+    ].filter((item) => item.count);
+    if (album.only && !todo.some((item) => item.tone === album.only)) album.only = '';
+    renderRosterTodo(todo);
 
-    const todo = { guild: 0, heroClass: 0, skill: 0 };
+    const shown = filterAlbum(studentsInClass, { query: album.query, only: album.only, waits });
+    const open = openStudentOf(studentsInClass, shown, album.openId);
+    if (album.openId && open?.id !== album.openId && onePageAtATime()) setAlbumView('list');
+    album.openId = open?.id || null;
 
-    morphInto(list, studentsInClass.map((s, index) => {
-        const scoreData = state.get('allStudentScores').find(sc => sc.id === s.id);
-        const pendingSkill = heroProgressionEnabled && (scoreData?.pendingSkillChoice || false);
-        const hc = heroProgressionEnabled && s.heroClass ? (heroClassConfig[s.heroClass] || null) : null;
-        if (guildsEnabled && !s.guildId) todo.guild += 1;
-        if (heroProgressionEnabled && !s.heroClass) todo.heroClass += 1;
-        if (pendingSkill) todo.skill += 1;
-
-        const ringStyle = hc
-            ? `box-shadow: 0 0 0 2px white, 0 0 0 4px ${hc.ring};`
-            : 'box-shadow: 0 0 0 2px white, 0 0 0 4px #d1d5db;';
-
-        const avatarInner = s.avatar
-            ? `<img src="${s.avatar}" alt="${escapeHtml(s.name)}" data-student-id="${s.id}"
-                loading="lazy" decoding="async"
-                class="student-avatar large-avatar enlargeable-avatar cursor-pointer"
-                style="${ringStyle}">`
-            : `<div data-student-id="${s.id}"
-                class="student-avatar large-avatar enlargeable-avatar cursor-pointer flex items-center justify-center font-title text-white"
-                style="font-size:1.25rem; background: linear-gradient(135deg, #2dd4bf, #06b6d4); ${ringStyle}">${escapeHtml(s.name.charAt(0).toUpperCase())}</div>`;
-        const avatarHtml = wrapAvatarWithLevelUpIndicator(avatarInner, pendingSkill);
-
-        const heroLevel = heroProgressionEnabled ? (scoreData?.heroLevel || 0) : 0;
-        const heroTitle = heroProgressionEnabled && s.heroClass && heroLevel > 0 ? getHeroTitle(s.heroClass, heroLevel) : null;
-        const tree = heroProgressionEnabled && s.heroClass ? HERO_SKILL_TREE[s.heroClass] : null;
-        const auraColor = tree?.auraColor || '#7c3aed';
+    morphInto(list, shown.length ? shown.map((s, index) => {
         const guild = s.guildId ? getGuildById(s.guildId) : null;
-
-        // Every row carries the same tools in the same slots, so the columns line up down the roster.
-        // tipTitle + tip feed the app's tooltip (ui/questTips.js); the accessible name keeps the visible label.
-        const tool = ({ cls, tone, icon, label, tipTitle, tip, locked = false, tag = 'button', rank = '', style = '' }) => {
-            const lock = locked ? '<i class="fas fa-lock roster-tool__lock" aria-hidden="true"></i>' : '';
-            const attrs = tag === 'button' ? `type="button" data-id="${s.id}"` : 'tabindex="0" role="img"';
-            const name = tipTitle.toLowerCase().includes(label.toLowerCase()) ? tipTitle : `${label}: ${tipTitle}`;
-            const ribbon = rank ? `<span class="roster-tool__rank${rank.length > 10 ? ' is-long' : ''}" aria-hidden="true">${escapeHtml(rank)}</span>` : '';
-            return `<${tag} ${attrs} class="roster-tool roster-tool--${tone}${locked ? ' is-locked' : ''}${rank ? ' is-ranked' : ''}${cls ? ' ' + cls : ''}" aria-label="${escapeHtml(name)}" data-tip-title="${escapeHtml(tipTitle)}" data-tip="${escapeHtml(tip)}"${TOOL_CHARMS[tone] ? ` data-gtip-charm="${TOOL_CHARMS[tone]}"` : ''}${style ? ` style="${style}"` : ''}>
-                <span class="roster-tool__icon" aria-hidden="true">${icon}${lock}</span>
-                <span class="roster-tool__label" aria-hidden="true">${escapeHtml(label)}</span>${ribbon}
-            </${tag}>`;
-        };
-        const fa = (name) => `<i class="fas ${name}" aria-hidden="true"></i>`;
-        const proTip = 'Part of the Pro plan. Tap to see what it adds.';
-
-        const guildTool = s.guildId
-            ? tool({ tag: 'span', tone: 'guild', cls: 'is-set', icon: `<span class="guild-badge-wrap">${getGuildBadgeHtml(s.guildId, 'w-7 h-7')}</span>`, label: 'Guild',
-                tipTitle: guild ? `Guild: ${guild.name}` : 'Guild', tip: 'Guilds are for life, so there is nothing to change here.' })
-            : tool({ cls: `guild-quiz-btn${guildsEnabled ? ' is-todo' : ''}`, tone: 'guild', icon: fa('fa-hat-wizard'), label: 'Sort', locked: !guildsEnabled,
-                tipTitle: guildsEnabled ? 'Sort into a guild' : 'Guild Quiz (Pro plan)',
-                tip: guildsEnabled ? 'Opens the Guild Quiz. A few questions, and the student joins a guild for good.' : proTip });
-
-        const heroClassSetTip = () => {
-            if (!heroProgressionEnabled) return 'Hero Classes are part of the Pro plan.';
-            const yearKey = state.getActiveSchoolYearKey();
-            if (heroClassLockApplies(s, yearKey)) return 'Locked until next school year. Tap to see the path.';
-            const left = heroClassChangesRemaining(s, yearKey);
-            return `Tap to change it in the Deck of Paths. ${left} change${left === 1 ? '' : 's'} left this school year.`;
-        };
-        const heroClassTool = s.heroClass
-            ? tool({ tag: heroProgressionEnabled ? 'button' : 'span', tone: 'class', cls: `is-set${heroProgressionEnabled ? ' hero-class-select-btn' : ''}${tree && heroLevel >= tree.titles.length ? ' is-top-rank' : ''}`, icon: `<span class="roster-tool__emoji">${hc?.icon || HERO_CLASSES[s.heroClass]?.icon || '🛡️'}</span>`, label: s.heroClass,
-                // The earned rank rides under the class name as a ribbon in the class's aura colour (gold-rimmed at the top ranks).
-                rank: heroTitle && heroTitle !== s.heroClass ? heroTitle : '',
-                style: heroTitle ? `--rank-color:${auraColor};` : '',
-                tipTitle: heroTitle && heroTitle !== s.heroClass ? `${s.heroClass} · ${heroTitle}` : `Hero Class: ${s.heroClass}`, tip: heroClassSetTip() })
-            : tool({ cls: `hero-class-select-btn${heroProgressionEnabled ? ' is-todo' : ''}`, tone: 'class', icon: fa('fa-shield-halved'), label: 'Class', locked: !heroProgressionEnabled,
-                tipTitle: heroProgressionEnabled ? 'Choose a Hero Class' : 'Hero Classes (Pro plan)',
-                tip: heroProgressionEnabled ? 'Opens the Deck of Paths, where the student picks the hero they want to be.' : proTip });
-
-        const skillTool = tool({
-            cls: `skill-tree-btn${!heroProgressionEnabled ? ' skill-tree-btn-locked' : ''}${pendingSkill ? ' is-ready' : ''}`,
-            tone: 'skills',
-            icon: fa('fa-sitemap') + (pendingSkill ? '<span class="roster-tool__ping" aria-hidden="true"></span>' : ''),
-            label: 'Skills',
-            locked: !heroProgressionEnabled,
-            tipTitle: !heroProgressionEnabled ? 'Skill Tree (Pro plan)' : (pendingSkill ? 'A new skill is waiting!' : 'Skill Tree'),
-            tip: !heroProgressionEnabled ? proTip
-                : (pendingSkill ? 'Open the Skill Tree so the student can choose their new skill.' : 'The skills this hero has learned, and the ones still ahead.')
-        });
-
-        const avatarTool = tool({
-            cls: `avatar-maker-btn${eliteAiEnabled ? '' : ' avatar-maker-btn-locked'}`,
-            tone: 'avatar', icon: fa('fa-user-astronaut'), label: 'Avatar',
-            locked: !eliteAiEnabled,
-            tipTitle: eliteAiEnabled ? 'Avatar Forge' : 'Avatar Forge (Elite plan)',
-            tip: eliteAiEnabled ? 'Make or change this hero\'s portrait.' : 'Part of the Elite plan. Tap to see what it adds.'
-        });
-
-        const accent = guild?.primary || (hc ? hc.ring : '');
-        const rowStyle = `--row-i:${Math.min(index, 12)};${accent ? `--roster-accent:${accent};` : ''}`;
-
+        const isOpen = s.id === album.openId;
+        const face = s.avatar
+            ? `<img src="${escapeHtml(s.avatar)}" alt="" loading="lazy" decoding="async">`
+            : `<span${heroFaceAttr(s.id)}>${escapeHtml(s.name.charAt(0).toUpperCase())}</span>`;
+        const line = [guild?.name, heroProgressionEnabled ? s.heroClass : ''].filter(Boolean).join(', ')
+            || (guildsEnabled ? 'Not in a guild yet' : '');
+        const waits1 = waits.get(s.id);
         return `
-        <article class="roster-row" data-morph-key="${s.id}" style="${rowStyle}">
-            <div class="roster-hero">
-                <div class="roster-hero__avatar">${avatarHtml}</div>
-                <div class="roster-hero__text">
-                    <p class="roster-hero__name">${escapeHtml(s.name)}</p>
-                </div>
-            </div>
-            <div class="roster-tools">
-                <div class="roster-group roster-group--hero" role="group" aria-label="Hero path">
-                    <span class="roster-group__caption" aria-hidden="true"><i class="fas fa-shield-halved"></i> Hero path</span>
-                    <div class="roster-group__tools">
-                        ${guildTool}
-                        ${heroClassTool}
-                        ${skillTool}
-                    </div>
-                </div>
-                <div class="roster-group roster-group--records" role="group" aria-label="Records">
-                    <span class="roster-group__caption" aria-hidden="true"><i class="fas fa-book-open"></i> Records</span>
-                    <div class="roster-group__tools">
-                        ${tool({ cls: 'hero-chronicle-btn', tone: 'chronicle', icon: fa('fa-book-reader'), label: 'Chronicle', tipTitle: 'Hero\'s Chronicle', tip: 'Your private notebook about this student. Families never see it.' })}
-                        ${tool({ cls: 'parent-access-student-btn', tone: 'parents', icon: fa('fa-user-shield'), label: 'Parents', tipTitle: 'Family login', tip: 'Make or share the login that lets this student\'s family follow along.' })}
-                        ${avatarTool}
-                        ${tool({ cls: 'certificate-student-btn', tone: 'certificate', icon: fa('fa-award'), label: 'Certificate', tipTitle: 'Certificate', tip: 'Make a certificate of praise to print or save.' })}
-                    </div>
-                </div>
-                <div class="roster-group roster-group--admin" role="group" aria-label="Manage">
-                    <span class="roster-group__caption" aria-hidden="true"><i class="fas fa-sliders-h"></i> Manage</span>
-                    <div class="roster-group__tools">
-                        ${tool({ cls: 'edit-student-btn', tone: 'edit', icon: fa('fa-pencil-alt'), label: 'Edit', tipTitle: 'Edit details', tip: 'Opens the Adventurer\'s Passport: name, birthday, name day, and Move to another class.' })}
-                        ${tool({ cls: 'delete-student-btn', tone: 'delete', icon: fa('fa-trash-alt'), label: 'Delete', tipTitle: 'Delete student', tip: 'Removes the student for good. You will be asked first.' })}
-                    </div>
-                </div>
-            </div>
+        <article class="roster-row" data-morph-key="${s.id}" style="--row-i:${Math.min(index, 12)}">
+            <button type="button" class="roster-name" data-id="${s.id}" aria-current="${isOpen}">
+                <span class="roster-name__face dk-seat" aria-hidden="true">${face}</span>
+                <span class="roster-name__text">
+                    <span class="roster-name__name">${escapeHtml(s.name)}</span>
+                    ${line ? `<span class="roster-name__sub">${guild ? `<span class="roster-dot" style="--dot:${guild.primary}" aria-hidden="true"></span>` : ''}${escapeHtml(line)}</span>` : ''}
+                </span>
+                ${waits1.skill ? '<span class="roster-name__chip">New skill</span>' : ''}
+            </button>
         </article>`;
-    }).join(''));
+    }).join('') : `<p class="roster-none">${album.query ? `No student called “${escapeHtml(album.query)}”.` : 'Nobody here is waiting.'}</p>`);
 
-    renderRosterTodo([
-        todo.skill && { tone: 'skills', icon: 'fa-wand-sparkles', text: `${todo.skill} new skill${todo.skill === 1 ? '' : 's'} to choose` },
-        todo.guild && { tone: 'guild', icon: 'fa-hat-wizard', text: `${todo.guild} not in a guild yet` },
-        todo.heroClass && { tone: 'class', icon: 'fa-shield-halved', text: `${todo.heroClass} without a Hero Class` },
-    ].filter(Boolean));
-
-    bindRosterActions(list);
+    renderStudentPage(open, scores.get(open?.id), waits.get(open?.id));
+    bindRosterActions(document.getElementById('student-page'));
 }
 
-// "Waiting for you" line above the roster: what still needs the teacher, as plain counts.
+/** The right page: who the child is, then everything the teacher can do for them, by name. */
+function renderStudentPage(s, scoreData, waits) {
+    const page = document.getElementById('student-page');
+    if (!page || !s) return;
+    const heroProgressionEnabled = canUseFeature('heroProgression');
+    const guildsEnabled = canUseFeature('guilds');
+    const eliteAiEnabled = canUseFeature('eliteAI');
+    const guild = s.guildId ? getGuildById(s.guildId) : null;
+    const heroLevel = heroProgressionEnabled ? (scoreData?.heroLevel || 0) : 0;
+    const heroTitle = heroProgressionEnabled && s.heroClass && heroLevel > 0 ? getHeroTitle(s.heroClass, heroLevel) : null;
+    const rank = heroTitle && heroTitle !== s.heroClass ? heroTitle : '';
+    const auraColor = HERO_SKILL_TREE[s.heroClass]?.auraColor || '#7c3aed';
+
+    // Every tool says its name and, under it, what it is for: nothing hides behind a tooltip.
+    const tool = ({ cls = '', tone, icon, label, hint, locked = false, tag = 'button', wide = false }) => {
+        const attrs = tag === 'button' ? `type="button" data-id="${s.id}"` : '';
+        return `<${tag} ${attrs} class="roster-tool roster-tool--${tone}${wide ? ' is-wide' : ''}${locked ? ' is-locked' : ''}${cls ? ' ' + cls : ''}">
+                <span class="roster-tool__icon" aria-hidden="true">${icon}${locked ? deskIcon('lock', 'roster-tool__lock') : ''}</span>
+                <span class="roster-tool__text"><span class="roster-tool__label">${escapeHtml(label)}</span><span class="roster-tool__hint">${escapeHtml(hint)}</span></span>
+            </${tag}>`;
+    };
+
+    const guildTool = s.guildId
+        ? tool({ tag: 'div', tone: 'guild', cls: 'is-set', icon: `<span class="guild-badge-wrap">${getGuildBadgeHtml(s.guildId, 'w-10 h-10')}</span>`, label: guild?.name || 'Guild', hint: 'Their guild for life' })
+        : tool({ cls: `guild-quiz-btn${guildsEnabled ? ' is-todo' : ''}`, tone: 'guild', icon: deskIcon('guild'), label: 'Guild', locked: !guildsEnabled,
+            hint: guildsEnabled ? 'Take the Guild Quiz' : 'Pro plan' });
+
+    const heroClassHint = () => {
+        if (!heroProgressionEnabled) return 'Pro plan';
+        const yearKey = state.getActiveSchoolYearKey();
+        if (heroClassLockApplies(s, yearKey)) return 'Locked until next year';
+        const left = heroClassChangesRemaining(s, yearKey);
+        return `${left} change${left === 1 ? '' : 's'} left this year`;
+    };
+    const heroClassTool = s.heroClass
+        ? tool({ tag: heroProgressionEnabled ? 'button' : 'div', tone: 'class', cls: `is-set${heroProgressionEnabled ? ' hero-class-select-btn' : ''}`,
+            icon: deskIcon('hero'), label: s.heroClass, hint: heroClassHint() })
+        : tool({ cls: `hero-class-select-btn${heroProgressionEnabled ? ' is-todo' : ''}`, tone: 'class', icon: deskIcon('hero'), label: 'Hero class', locked: !heroProgressionEnabled,
+            hint: heroProgressionEnabled ? 'Choose their hero' : 'Pro plan' });
+
+    const skillTool = tool({
+        cls: `skill-tree-btn${heroProgressionEnabled ? '' : ' skill-tree-btn-locked'}${waits?.skill ? ' is-ready' : ''}`,
+        tone: 'skills', icon: deskIcon('skills'), label: 'Skill tree', locked: !heroProgressionEnabled,
+        hint: !heroProgressionEnabled ? 'Pro plan' : (waits?.skill ? 'A new skill to choose' : 'Skills they learned')
+    });
+    const avatarTool = tool({
+        cls: `avatar-maker-btn${eliteAiEnabled ? '' : ' avatar-maker-btn-locked'}`,
+        tone: 'avatar', icon: deskIcon('portrait'), label: s.avatar ? 'New portrait' : 'Portrait', locked: !eliteAiEnabled,
+        hint: eliteAiEnabled ? 'Avatar Forge' : 'Elite plan'
+    });
+
+    const portrait = s.avatar
+        ? `<img src="${escapeHtml(s.avatar)}" alt="${escapeHtml(s.name)}" data-student-id="${s.id}" decoding="async" class="sa-child__img enlargeable-avatar">`
+        : `<span${heroFaceAttr(s.id)} class="sa-child__img sa-child__img--letter" aria-hidden="true">${escapeHtml(s.name.charAt(0).toUpperCase())}</span>`;
+    const about = [guild ? `${guild.name} guild` : '', heroProgressionEnabled ? s.heroClass : ''].filter(Boolean).join(', ') || 'Not in a guild yet';
+    const stars = liveMonthlyStars(scoreData || {});
+    const gold = getLiveYearGoldFromAppState(scoreData || {}, state);
+
+    morphInto(page, `
+        <article class="sa-child" data-morph-key="${s.id}">
+            <header class="sa-child__head">
+                <span class="sa-child__frame">${portrait}</span>
+                <div class="sa-child__who">
+                    <h3 class="sa-child__name" tabindex="-1">${escapeHtml(s.name)}</h3>
+                    <p class="sa-child__about">${guild ? `<span class="roster-dot" style="--dot:${guild.primary}" aria-hidden="true"></span>` : ''}${escapeHtml(about)}${rank ? ` <span class="sa-child__rank" style="--rank-color:${auraColor}">${escapeHtml(rank)}</span>` : ''}</p>
+                    <p class="sa-child__facts"><span>${stars} star${stars === 1 ? '' : 's'} this month</span><span>${gold} gold</span></p>
+                </div>
+                <button type="button" data-id="${s.id}" class="dk-btn sa-child__edit edit-student-btn">${deskIcon('edit')}Edit details</button>
+            </header>
+            <section class="roster-group roster-group--records" aria-label="Notes and home">
+                <h4 class="roster-group__caption">Notes and home</h4>
+                <div class="roster-group__tools">
+                    ${tool({ cls: 'hero-chronicle-btn', wide: true, tone: 'chronicle', icon: deskIcon('chronicle'), label: 'Chronicle', hint: 'Your private notes' })}
+                    ${tool({ cls: 'certificate-student-btn', wide: true, tone: 'certificate', icon: deskIcon('certificate'), label: 'Certificate', hint: 'Print or save praise' })}
+                    ${tool({ cls: 'parent-access-student-btn', wide: true, tone: 'parents', icon: deskIcon('parents'), label: 'Family login', hint: 'So parents can follow' })}
+                </div>
+            </section>
+            <section class="roster-group roster-group--hero" aria-label="Hero">
+                <h4 class="roster-group__caption">Hero</h4>
+                <div class="roster-group__tools">
+                    ${guildTool}
+                    ${heroClassTool}
+                    ${skillTool}
+                    ${avatarTool}
+                </div>
+            </section>
+            <footer class="sa-child__foot">
+                <button type="button" data-id="${s.id}" class="dk-btn dk-btn--text album-move-btn">${deskIcon('move')}Move to another class</button>
+                <button type="button" data-id="${s.id}" class="dk-btn dk-btn--text is-danger delete-student-btn">Delete student</button>
+            </footer>
+        </article>`);
+}
+
+// "Waiting for you": what still needs the teacher. A tap shows only those children.
 function renderRosterTodo(items) {
     const line = document.getElementById('roster-todo');
     if (!line) return;
     line.classList.toggle('hidden', items.length === 0);
-    line.innerHTML = items.length
-        ? `<span class="roster-todo__label">Waiting for you:</span>${items.map((item) =>
-            `<span class="roster-todo__chip roster-todo__chip--${item.tone}"><i class="fas ${item.icon}" aria-hidden="true"></i>${item.text}</span>`).join('')}`
-        : '';
+    morphInto(line, items.length
+        ? `<span class="roster-todo__label">Waiting for you</span>${items.map((item) =>
+            `<button type="button" class="dk-pick roster-todo__chip" data-roster-only="${item.tone}" data-morph-key="${item.tone}" aria-pressed="${album.only === item.tone}">${item.text}<b>${item.count}</b></button>`).join('')}`
+        : '');
 }

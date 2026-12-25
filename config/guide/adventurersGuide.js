@@ -310,7 +310,7 @@ const TEACHER_CHAPTERS = [
                     'More comes from Hero Paths, the Wheel, the Quiz, Day Treasures and charm sets.',
                     'Shopping never changes a rank.',
                     'Purses start again at 0 each school year.',
-                    'To repair a purse, open Teacher Settings, Student Tools.'
+                    'To repair a purse, open Teacher Settings, Star and gold fixes.'
                 ],
                 see: ['market', 'hero-classes', 'day-treasures'],
                 keys: 'purse coins currency treasury coin money χρυσός νομίσματα πορτοφόλι'
@@ -389,8 +389,8 @@ const TEACHER_CHAPTERS = [
         entries: [
             {
                 id: 'passport', art: 'passport', name: "Adventurer's Passport", tier: 'starter',
-                where: 'My Classes: open the roster, then Edit', go: 'options:classes',
-                line: 'Each student\'s profile, as an open passport.',
+                where: 'My Classes: Students, then Edit details', go: 'options:classes',
+                line: 'Each student\'s profile, on one page.',
                 how: [
                     'Portrait, name, class, guild and quest record, all on one page.',
                     'Set the Birthday and Name day here.',
@@ -401,7 +401,7 @@ const TEACHER_CHAPTERS = [
             },
             {
                 id: 'hero-classes', art: 'crest', name: 'Hero Classes', tier: 'pro', feature: 'heroProgression',
-                where: 'The Class shield on the roster', go: 'options:classes',
+                where: 'My Classes: Students, under Hero', go: 'options:classes',
                 line: 'Eight paths, each tied to one way of earning stars.',
                 how: [
                     'Guardian grows with Respect, Sage with Creativity, Paladin with Teamwork, Artificer with Focus.',
@@ -415,11 +415,11 @@ const TEACHER_CHAPTERS = [
             },
             {
                 id: 'skill-tree', art: 'tree', name: 'Skill Tree', tier: 'pro', feature: 'heroProgression',
-                where: 'The Skills button on the roster', go: 'options:classes',
+                where: 'My Classes: Students, Skill tree', go: 'options:classes',
                 line: 'At each level, the child keeps one of two skills.',
                 how: [
                     'Choices are extra Gold, bonus stars, or gifts for classmates.',
-                    'The Skills button glows when a choice is waiting.',
+                    'The Skill tree button says when a choice is waiting.',
                     'From level 3, a coloured aura shows on the boards.',
                     'A finished path opens a Legend Quest: one personal challenge, done in three lessons.'
                 ],
@@ -428,7 +428,7 @@ const TEACHER_CHAPTERS = [
             },
             {
                 id: 'sorting', art: 'hat', name: 'Guild Sorting', tier: 'pro', feature: 'guilds',
-                where: 'The hat on the roster (students with no guild)', go: 'options:classes',
+                where: 'My Classes: Students, Guild (students with no guild)', go: 'options:classes',
                 line: 'Seven questions, a drum roll, and a house for life.',
                 how: [
                     'Run it on the projector so the class can watch.',
@@ -440,11 +440,11 @@ const TEACHER_CHAPTERS = [
             },
             {
                 id: 'avatar-forge', art: 'portrait', name: 'Avatar Forge', tier: 'elite', feature: 'eliteAI',
-                where: 'The Avatar button on the roster', go: 'options:classes',
+                where: 'My Classes: Students, Portrait', go: 'options:classes',
                 line: 'A painted portrait that belongs to one child.',
                 how: [
                     'Choose a creature, a colour and a relic.',
-                    'Strike the Anvil. Keep the portrait, or strike again.',
+                    'Press Make the portrait. Keep it, or try again.',
                     'It appears on clouds, boards, certificates and the Family Portal.'
                 ],
                 see: ['passport'],
@@ -452,7 +452,7 @@ const TEACHER_CHAPTERS = [
             },
             {
                 id: 'certificate', art: 'award', name: 'Hero Certificate', tier: 'starter',
-                where: 'The Certificate button on the roster', go: 'options:classes',
+                where: 'My Classes: Students, Certificate', go: 'options:classes',
                 line: 'A page to be proud of, for the month or the year.',
                 how: [
                     'Choose this month, last month or the whole year.',
@@ -594,7 +594,7 @@ const TEACHER_CHAPTERS = [
             },
             {
                 id: 'quiz', art: 'question', name: 'Quiz of the Week', tier: 'elite', feature: 'quizOfTheWeek',
-                where: 'Set it up in Teacher Settings, Quiz. Play it from Home', go: 'options:quiz',
+                where: 'Set it up in Teacher Settings, Quiz of the Week. Play it from Home', go: 'options:quiz',
                 line: 'A quiz show made from this week\'s lessons.',
                 how: [
                     'Generate the questions, and check them first if you like.',
@@ -628,7 +628,7 @@ const TEACHER_CHAPTERS = [
                     'Tap a day to cancel a lesson, add one, or mark a one-day closure.',
                     'Quest Event adds a bonus day, a Special Quest or a Day Treasure.',
                     'Long holidays belong to the School Office.',
-                    'Each class\'s last lesson day is set in My Planning.'
+                    'Each class\'s last lesson day is set in Teacher Settings, Planning.'
                 ],
                 see: ['bonus-days', 'day-treasures', 'special-quests'],
                 keys: 'calendar day planner holidays cancel lesson my planning schedule ημερολόγιο αργίες πρόγραμμα'
@@ -647,7 +647,7 @@ const TEACHER_CHAPTERS = [
             },
             {
                 id: 'chronicle', art: 'book', name: "Hero's Chronicle", tier: 'starter',
-                where: 'The Chronicle button on the roster', go: 'options:classes',
+                where: 'My Classes: Students, Chronicle', go: 'options:classes',
                 line: 'Your private notebook for each child.',
                 how: [
                     'Write dated notes in English, Greek or Greeklish.',
@@ -762,10 +762,10 @@ const TEACHER_CHAPTERS = [
                 where: 'The cog in the header', go: 'options:classes',
                 line: 'Your classes, your students, your profile.',
                 how: [
-                    'My Classes: create a class, open its roster, add students.',
-                    'Student Tools: repair stars or Gold.',
-                    'Profile: your Quest Master name and this computer\'s switches.',
-                    'Pro and Elite add My Planning, Class Grading, Family Access, Quiz and Market.'
+                    'Classes: add a class, open its students, add a new student.',
+                    'Star and gold fixes: put right stars or Gold.',
+                    'My profile: your Quest Master name and the mouse pointer.',
+                    'Pro and Elite add Planning, Grading, Family logins, Quiz of the Week and Market stall.'
                 ],
                 see: ['passport', 'family-portal'],
                 keys: 'settings my classes student tools profile roster class grading planning new student ρυθμίσεις'
@@ -791,7 +791,7 @@ const TEACHER_CHAPTERS = [
         entries: [
             {
                 id: 'family-portal', art: 'family', name: 'Family Portal', tier: 'pro', feature: 'parentAccess',
-                where: 'Teacher Settings, Family Access', go: 'options:access',
+                where: 'Teacher Settings, Family logins', go: 'options:access',
                 line: 'One login per child, for the people at home.',
                 how: [
                     'Families see homework, the star jar, attendance and messages from the school.',

@@ -1,7 +1,11 @@
 // /ui/tabs/navigation.js
 
 // --- IMPORTS ---
+import '../../styles/desk.css';
 import '../../styles/teacher_settings.css';
+import { fillDeskIcons } from '../deskIcons.mjs';
+import { classLogoHtml } from '../classLogoRender.js';
+import { escapeHtml } from '../../utils/html.mjs';
 import { quietly } from '../../utils/runtimeMetrics.js';
 import * as state from '../../state.js';
 import { ensureHistoryLoaded } from '../../db/actions/index.js';
@@ -417,88 +421,56 @@ function getOptionsSubtabButtons() {
     return Array.from(document.querySelectorAll('#options-tab .options-subtab-btn'));
 }
 
-function optionsSubtabLabel(btn) {
-    return (btn?.textContent || '').replace(/\s+/g, ' ').trim();
+// The books on the shelf are the real buttons: the open one stands out, an empty shelf is left out.
+function syncOptionsShelf() {
+    const rail = document.querySelector('#options-tab .ts-rail');
+    if (!rail) return;
+    getOptionsSubtabButtons().forEach((btn) => {
+        if (btn.classList.contains('options-subtab-active')) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
+    });
+    rail.querySelectorAll('.ts-shelf').forEach((shelf) => {
+        shelf.classList.toggle('hidden', !shelf.querySelector('.options-subtab-btn:not(.hidden)'));
+    });
 }
 
-function setOptionsSubtabSelectOpen(open) {
-    const trigger = document.getElementById('options-subtab-trigger');
-    const menu = document.getElementById('options-subtab-menu');
-    const wrap = document.getElementById('options-subtab-select');
-    if (!trigger || !menu) return;
-    trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
-    menu.classList.toggle('hidden', !open);
-    wrap?.classList.toggle('is-open', open);
+// Star and gold fixes: one repair on the desk at a time.
+function wireMendSwitch() {
+    const row = document.querySelector('#options-tab .ts-mend');
+    const desk = document.querySelector('#options-tab .ts-tools');
+    if (!row || !desk) return;
+    row.addEventListener('click', (event) => {
+        const pick = event.target.closest('[data-ts-mend]');
+        if (!pick) return;
+        desk.dataset.tsMend = pick.dataset.tsMend;
+        row.querySelectorAll('[data-ts-mend]').forEach((btn) => {
+            btn.classList.toggle('is-active', btn === pick);
+            btn.setAttribute('aria-selected', String(btn === pick));
+        });
+        playSound('click');
+    });
 }
 
-function syncOptionsSubtabSelect() {
-    const trigger = document.getElementById('options-subtab-trigger');
-    const iconEl = document.getElementById('options-subtab-trigger-icon');
-    const labelEl = document.getElementById('options-subtab-trigger-label');
-    const menu = document.getElementById('options-subtab-menu');
-    const wrap = document.getElementById('options-subtab-select');
-    if (!trigger || !menu) return;
-
-    const visible = getOptionsSubtabButtons().filter((btn) => !btn.classList.contains('hidden'));
-    const active = visible.find((btn) => btn.classList.contains('options-subtab-active')) || visible[0];
-    const activeKey = active?.dataset.optionsTab || 'classes';
-
-    if (wrap) wrap.dataset.activeTab = activeKey;
-    if (iconEl) {
-        const icon = active?.querySelector('i')?.className || 'fas fa-tools';
-        iconEl.innerHTML = `<i class="${icon}"></i>`;
-    }
-    if (labelEl) labelEl.textContent = optionsSubtabLabel(active) || 'My Classes';
-    const hintEl = document.getElementById('options-subtab-trigger-hint');
-    if (hintEl) hintEl.textContent = active?.dataset.hint || '';
-
-    menu.innerHTML = visible.map((btn) => {
-        const key = btn.dataset.optionsTab;
-        const icon = btn.querySelector('i')?.className || 'fas fa-circle';
-        const label = optionsSubtabLabel(btn);
-        const hint = btn.dataset.hint || '';
-        const isActive = key === activeKey;
-        return `<button type="button" class="options-subtab-select__option${isActive ? ' is-active' : ''}" data-options-tab="${key}" role="option" aria-selected="${isActive}">
-            <span class="options-subtab-select__option-icon" aria-hidden="true"><i class="${icon}"></i></span>
-            <span class="options-subtab-select__option-text">
-                <span class="options-subtab-select__option-label">${label}</span>
-                ${hint ? `<span class="options-subtab-select__option-hint">${hint}</span>` : ''}
-            </span>
-            ${isActive ? '<i class="fas fa-check options-subtab-select__check" aria-hidden="true"></i>' : ''}
-        </button>`;
-    }).join('');
+// Pages about one class (last day, quiz, market) carry their own class buttons.
+// They choose the class for the whole app, exactly like the picker in the header.
+function renderSettingsClassBars() {
+    const classes = state.get('allTeachersClasses') || [];
+    const chosen = state.get('globalSelectedClassId');
+    document.querySelectorAll('#options-tab [data-ts-classbar]').forEach((bar) => {
+        bar.innerHTML = classes.length ? classes.map((c) => `
+            <button type="button" class="dk-pick" data-ts-class="${escapeHtml(c.id)}" aria-pressed="${c.id === chosen}">
+                <span class="ts-classbar__logo" aria-hidden="true">${classLogoHtml(c.logo || '📚')}</span>${escapeHtml(c.name)}
+            </button>`).join('') : '';
+    });
 }
 
-function wireOptionsSubtabSelect() {
-    const trigger = document.getElementById('options-subtab-trigger');
-    const menu = document.getElementById('options-subtab-menu');
-    const wrap = document.getElementById('options-subtab-select');
-    if (!trigger || !menu || trigger.dataset.wired) return;
-    trigger.dataset.wired = '1';
-
-    trigger.addEventListener('click', (event) => {
-        event.stopPropagation();
-        const open = trigger.getAttribute('aria-expanded') === 'true';
-        setOptionsSubtabSelectOpen(!open);
-        if (!open) syncOptionsSubtabSelect();
-    });
-
-    menu.addEventListener('click', (event) => {
-        const option = event.target.closest('[data-options-tab]');
-        if (!option) return;
-        const btn = document.querySelector(`#options-tab .options-subtab-btn[data-options-tab="${option.dataset.optionsTab}"]`);
-        btn?.click();
-        setOptionsSubtabSelectOpen(false);
-    });
-
-    document.addEventListener('click', (event) => {
-        if (wrap && !wrap.contains(event.target)) {
-            setOptionsSubtabSelectOpen(false);
-        }
-    });
-
-    document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') setOptionsSubtabSelectOpen(false);
+function wireSettingsClassBars() {
+    document.getElementById('options-tab')?.addEventListener('click', (event) => {
+        const pick = event.target.closest('[data-ts-class]');
+        if (!pick || pick.dataset.tsClass === state.get('globalSelectedClassId')) return;
+        playSound('click');
+        state.setGlobalSelectedClass(pick.dataset.tsClass, true);
+        renderSettingsClassBars();
     });
 }
 
@@ -635,6 +607,8 @@ async function drawTab(tabId) {
     }
 
     if (tabId === 'options-tab') {
+        fillDeskIcons(document.getElementById('options-tab'));
+        renderSettingsClassBars();
         const hasAssessmentAccess = canUseFeature('scholarScroll');
         const hasAccessCenter = canUseFeature('parentAccess');
         const hasQuizFeature = canUseFeature('quizOfTheWeek');
@@ -695,7 +669,8 @@ async function drawTab(tabId) {
             window.__optionsSubtabsWired = true;
             wireAccessCenterEvents();
             wireMarketManagerEvents();
-            wireOptionsSubtabSelect();
+            wireMendSwitch();
+            wireSettingsClassBars();
             const buttons = getOptionsSubtabButtons();
             const sections = document.querySelectorAll('#options-tab [data-options-section]');
             const planningLocked = document.getElementById('options-planning-locked');
@@ -710,7 +685,7 @@ async function drawTab(tabId) {
                     sec.classList.toggle('hidden', !isVisible);
                     sec.classList.toggle('options-section-visible', isVisible);
                 });
-                syncOptionsSubtabSelect();
+                syncOptionsShelf();
                 if (key === 'classes') {
                     renderManageClassesTab();
                 }
@@ -760,7 +735,7 @@ async function drawTab(tabId) {
             }
             activate('classes');
         }
-        syncOptionsSubtabSelect();
+        syncOptionsShelf();
 
         const summaryEl = document.getElementById('options-tier-summary');
 
@@ -779,7 +754,7 @@ async function drawTab(tabId) {
                         <span class="ts-plan__tier font-title">${pretty}</span>
                     </div>
                     <div class="ts-plan__body">
-                        <p class="ts-plan__eyebrow">${summary.badge} · Current plan: ${pretty}</p>
+                        <p class="sr-only">Your school’s plan: ${pretty}</p>
                         <h3 class="font-title ts-plan__title">${summary.title}</h3>
                         <p class="ts-plan__text">${summary.body}</p>
                         <p class="ts-plan__foot"><i class="fas fa-circle-info" aria-hidden="true"></i> Subscription and billing changes are managed by the Secretary/admin.</p>

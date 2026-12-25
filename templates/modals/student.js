@@ -3,264 +3,169 @@
 
 export const studentModalsHTML = `
     <div id="edit-student-modal"
-        class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[75] flex items-center justify-center p-3 sm:p-4 hidden overflow-y-auto"
+        class="dk-veil fixed inset-0 z-[75] flex items-center justify-center p-3 sm:p-4 hidden overflow-y-auto"
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-student-title">
 
-        <!-- The student's Adventurer's Passport: a teal cover opened on two pages -->
-        <div class="sp-passport pop-in my-auto">
-
-            <!-- Cover strip: who this passport belongs to -->
-            <header class="sp-cover">
-                <div class="sp-cover__crest" aria-hidden="true"><i class="fas fa-compass"></i></div>
-                <div class="sp-cover__text">
-                    <p class="sp-cover__eyebrow">Adventurer's Passport</p>
-                    <h2 id="edit-student-title" class="sp-cover__title">Edit Student Details</h2>
-                    <div class="sp-cover__chips">
-                        <span id="edit-student-header-class-badge" class="sp-chip">Class</span>
-                        <span id="edit-student-header-guild-badge" class="sp-chip sp-chip--guild hidden">Guild</span>
-                    </div>
-                    <p id="edit-student-header-subtitle" class="sr-only">Customize profile, celebrations & hero path</p>
+        <!-- One child on one page: portrait and name, special days, hero, and doors to everything else -->
+        <div class="sp-passport dk-win pop-in">
+            <header class="dk-win__head">
+                <div class="dk-win__copy">
+                    <h2 id="edit-student-title" class="dk-win__title">Student details</h2>
+                    <p id="edit-student-header-subtitle" class="dk-win__sub">Name, special days and hero</p>
                 </div>
-                <button type="button" id="edit-student-top-close-btn" class="sp-cover__close bubbly-button" title="Close" aria-label="Close">
-                    <i class="fas fa-times"></i>
-                </button>
+                <button type="button" id="edit-student-top-close-btn" class="dk-win__close" aria-label="Close">&times;</button>
             </header>
 
-            <!-- The open passport: identity page + stamps page -->
-            <div class="sp-spread">
+            <div class="sp-spread dk-win__body">
                 <input type="hidden" id="edit-student-id-input-full">
-
-                <!-- LEFT PAGE: identity, record and shortcuts -->
-                <div class="sp-page sp-page--left">
-                    <section id="edit-student-panel-profile" class="edit-student-tab-panel sp-section sp-section--id" aria-labelledby="sp-id-heading">
-                        <h3 id="sp-id-heading" class="sp-page__heading"><i class="fas fa-id-card"></i><span>Identity</span></h3>
-
+                <div class="sp-pages dk-rise">
+                    <section id="edit-student-panel-profile" class="edit-student-tab-panel sp-section sp-section--id" aria-label="Who they are">
+                        <div class="sp-photo">
+                            <div id="edit-student-header-avatar" class="enlargeable-avatar sp-photo__img"
+                                title="View portrait" role="button" tabindex="0" aria-label="View portrait"></div>
+                            <button type="button" id="edit-student-open-avatar-btn" data-teacher-only
+                                class="edit-student-forge-btn dk-btn dk-btn--quiet dk-btn--sm" aria-label="Open Avatar Forge">
+                                <span id="edit-student-avatar-preview-box" class="edit-student-forge-btn__portrait" aria-hidden="true"></span>
+                                <span>New portrait</span>
+                            </button>
+                            <p id="edit-student-avatar-status" class="sr-only">Using initials</p>
+                        </div>
                         <div class="sp-id">
-                            <div class="sp-id__photo-col">
-                                <div class="sp-photo" id="edit-student-header-avatar-wrap">
-                                    <div id="edit-student-header-avatar"
-                                        class="enlargeable-avatar sp-photo__img"
-                                        title="View portrait"
-                                        role="button"
-                                        tabindex="0"
-                                        aria-label="View portrait">
-                                    </div>
-                                    <span class="sp-photo__holo" aria-hidden="true"></span>
-                                    <div id="edit-student-hero-icon-badge" class="sp-photo__badge" title="Hero Class">🌟</div>
-                                </div>
-                                <button type="button" id="edit-student-open-avatar-btn" data-teacher-only
-                                    class="edit-student-forge-btn sp-forge bubbly-button"
-                                    title="Open Avatar Forge"
-                                    aria-label="Open Avatar Forge">
-                                    <span id="edit-student-avatar-preview-box" class="edit-student-forge-btn__portrait" aria-hidden="true"></span>
-                                    <i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i>
-                                    <span>New portrait</span>
-                                </button>
-                                <p id="edit-student-avatar-status" class="sr-only">Using initials</p>
+                            <div>
+                                <label for="edit-student-name-input-full" class="dk-label">Name</label>
+                                <input type="text" id="edit-student-name-input-full" class="dk-field" placeholder="Student's full name" autocomplete="off" required>
                             </div>
-
-                            <div class="sp-id__fields">
-                                <label for="edit-student-name-input-full" class="sp-field">
-                                    <span class="sp-field__label">Name</span>
-                                    <span class="sp-field__input-wrap">
-                                        <input type="text" id="edit-student-name-input-full"
-                                            class="sp-field__input"
-                                            placeholder="Student's full name"
-                                            autocomplete="off" required>
-                                        <i class="fas fa-pen sp-field__pen" aria-hidden="true"></i>
-                                    </span>
-                                    <span class="sp-field__hint">Shown on rosters, logs and the parent portal.</span>
-                                </label>
-
-                                <div class="sp-field sp-field--row">
-                                    <div class="min-w-0">
-                                        <span class="sp-field__label">Class</span>
-                                        <p id="edit-student-current-class-display" class="sp-field__value">--</p>
-                                        <p id="edit-student-current-league-display" class="sp-field__sub">--</p>
-                                    </div>
-                                </div>
-
-                                <div class="sp-field sp-field--row">
-                                    <div class="min-w-0">
-                                        <span class="sp-field__label">Guild</span>
-                                        <p id="edit-student-current-guild-display" class="sp-field__value">Unassigned</p>
-                                        <p id="edit-student-current-guild-desc" class="sp-field__sub">No guild assigned</p>
-                                    </div>
-                                    <button type="button" id="edit-student-quick-guild-btn" data-teacher-only class="sp-mini-btn sp-mini-btn--gold bubbly-button" title="Guild Sorting Quiz">
-                                        <i class="fas fa-hat-wizard" aria-hidden="true"></i><span>Sort</span>
-                                    </button>
-                                </div>
+                            <div class="sp-line">
+                                <span class="sp-line__what">Class</span>
+                                <span class="sp-line__copy"><span id="edit-student-current-class-display" class="sp-line__value">--</span>
+                                <span id="edit-student-current-league-display" class="sp-line__sub">--</span></span>
+                            </div>
+                            <div class="sp-line">
+                                <span class="sp-line__what">Guild</span>
+                                <span class="sp-line__copy"><span id="edit-student-current-guild-display" class="sp-line__value">Unassigned</span>
+                                <span id="edit-student-current-guild-desc" class="sp-line__sub">No guild yet</span></span>
+                                <button type="button" id="edit-student-quick-guild-btn" data-teacher-only class="dk-btn dk-btn--gold dk-btn--sm">Guild Quiz</button>
                             </div>
                         </div>
-
-                        <!-- Record strip -->
-                        <dl class="sp-record" aria-label="Quest record">
-                            <div class="sp-record__cell">
-                                <dt>Total stars</dt>
-                                <dd id="edit-student-stat-total-stars">0 ⭐</dd>
-                            </div>
-                            <div class="sp-record__cell">
-                                <dt>This month</dt>
-                                <dd id="edit-student-stat-monthly-stars">0 🌟</dd>
-                            </div>
-                            <div class="sp-record__cell">
-                                <dt>Gold</dt>
-                                <dd id="edit-student-stat-gold">0 <i class="gq-gold" aria-hidden="true"></i></dd>
-                            </div>
-                            <div class="sp-record__cell">
-                                <dt>Hero rank</dt>
-                                <dd id="edit-student-stat-hero-level">Lvl 1</dd>
-                            </div>
+                        <dl class="sp-record" aria-label="Stars and gold">
+                            <div><dt>Stars, all time</dt><dd id="edit-student-stat-total-stars">0</dd></div>
+                            <div><dt>This month</dt><dd id="edit-student-stat-monthly-stars">0</dd></div>
+                            <div><dt>Gold</dt><dd id="edit-student-stat-gold">0</dd></div>
+                            <div><dt>Hero level</dt><dd id="edit-student-stat-hero-level">1</dd></div>
                         </dl>
                     </section>
 
-                    <!-- Tools -->
-                    <section id="edit-student-panel-actions" class="edit-student-tab-panel sp-section" aria-labelledby="sp-tools-heading">
-                        <h3 id="sp-tools-heading" class="sp-page__heading"><i class="fas fa-bolt"></i><span data-teacher-only>Open for this student</span><span data-office-only>Office desk</span></h3>
-                        <div class="sp-tools sp-tools--office" data-office-only>
-                            <button type="button" id="edit-student-office-notes-btn" class="sp-tool sp-tool--notes bubbly-button" title="Office notes on this student's file">
-                                <span class="sp-tool__icon"><i class="fas fa-folder-open"></i></span>
-                                <span class="sp-tool__label">Notes</span>
+                    <section id="edit-student-panel-dates" class="edit-student-tab-panel sp-section" aria-labelledby="sp-dates-heading">
+                        <h3 id="sp-dates-heading" class="sp-heading"><span data-dk-icon="birthday"></span>Special days</h3>
+                        <div class="sp-day" data-stamp="birthday">
+                            <div class="sp-day__top">
+                                <span class="dk-label">Birthday</span>
+                                <span class="sp-day__date" data-stamp-date="birthday">Not set yet</span>
+                                <button type="button" id="edit-student-clear-birthday-btn" class="sp-day__clear" aria-label="Clear the birthday">Clear</button>
+                            </div>
+                            <div class="sp-day__row">
+                                <label class="sr-only" for="edit-student-birthday-day">Birthday, day</label>
+                                <select id="edit-student-birthday-day" class="dk-field sp-day__day"></select>
+                                <label class="sr-only" for="edit-student-birthday-month">Birthday, month</label>
+                                <select id="edit-student-birthday-month" class="dk-field"></select>
+                            </div>
+                        </div>
+                        <div class="sp-day" data-stamp="nameday">
+                            <div class="sp-day__top">
+                                <span class="dk-label">Name day</span>
+                                <span class="sp-day__date" data-stamp-date="nameday">Not set yet</span>
+                                <button type="button" id="edit-student-clear-nameday-btn" class="sp-day__clear" aria-label="Clear the name day">Clear</button>
+                            </div>
+                            <div class="sp-day__row">
+                                <label class="sr-only" for="edit-student-nameday-day">Name day, day</label>
+                                <select id="edit-student-nameday-day" class="dk-field sp-day__day"></select>
+                                <label class="sr-only" for="edit-student-nameday-month">Name day, month</label>
+                                <select id="edit-student-nameday-month" class="dk-field"></select>
+                                <button type="button" id="lookup-nameday-btn" class="dk-btn dk-btn--quiet sp-lookup">Find it</button>
+                            </div>
+                        </div>
+                        <p class="dk-help">On the day, the class sees a celebration and they get bonus stars.</p>
+                    </section>
+
+                    <section id="edit-student-panel-hero" class="edit-student-tab-panel sp-section" aria-labelledby="sp-hero-heading">
+                        <h3 id="sp-hero-heading" class="sr-only">Hero</h3>
+                        <div id="edit-student-hero-summary" class="sp-visa">
+                            <span class="sp-visa__emblem" data-dk-icon="hero"></span>
+                            <div class="sp-visa__body">
+                                <p id="edit-student-hero-summary-name" class="sp-visa__name">No hero class yet</p>
+                                <p id="edit-student-hero-summary-virtue" class="sp-visa__virtue"></p>
+                                <p id="edit-student-hero-summary-perk" class="sp-visa__perk"></p>
+                            </div>
+                            <div class="sp-visa__actions" data-teacher-only>
+                                <button type="button" id="edit-student-choose-hero-class-btn" class="dk-btn dk-btn--sm"><span id="edit-student-choose-hero-class-label">Choose Hero Class</span></button>
+                                <button type="button" id="edit-student-open-skilltree-btn" class="dk-btn dk-btn--quiet dk-btn--sm">Skill tree</button>
+                            </div>
+                        </div>
+                        <p id="hero-class-tier-note" class="sp-note"></p>
+                    </section>
+
+                    <section id="edit-student-panel-actions" class="edit-student-tab-panel sp-section sp-section--tools" aria-labelledby="sp-tools-heading">
+                        <h3 id="sp-tools-heading" class="sp-heading"><span data-teacher-only>Open for this student</span><span data-office-only>Office desk</span></h3>
+                        <div class="sp-tools" data-office-only>
+                            <button type="button" id="edit-student-office-notes-btn" class="sp-tool">
+                                <span class="sp-tool__icon" data-dk-icon="chronicle"></span>
+                                <span class="sp-tool__copy"><span class="sp-tool__label">Notes</span><span class="sp-tool__hint">Office notes</span></span>
                                 <span id="edit-student-office-notes-count" class="sp-tool__count hidden">0</span>
                             </button>
-                            <button type="button" id="edit-student-office-move-btn" class="sp-tool sp-tool--move bubbly-button" title="Move to another class">
-                                <span class="sp-tool__icon"><i class="fas fa-people-arrows"></i></span>
-                                <span id="edit-student-office-move-label" class="sp-tool__label">Move class</span>
+                            <button type="button" id="edit-student-office-move-btn" class="sp-tool">
+                                <span class="sp-tool__icon" data-dk-icon="move"></span>
+                                <span class="sp-tool__copy"><span id="edit-student-office-move-label" class="sp-tool__label">Move class</span><span class="sp-tool__hint">To another class</span></span>
                             </button>
-                            <button type="button" id="edit-student-office-family-btn" class="sp-tool sp-tool--family bubbly-button" title="See or create this student's family login">
-                                <span class="sp-tool__icon"><i class="fas fa-key"></i></span>
-                                <span class="sp-tool__label">Family login</span>
+                            <button type="button" id="edit-student-office-family-btn" class="sp-tool">
+                                <span class="sp-tool__icon" data-dk-icon="access"></span>
+                                <span class="sp-tool__copy"><span class="sp-tool__label">Family login</span><span class="sp-tool__hint">See or create it</span></span>
                             </button>
-                            <button type="button" id="edit-student-office-grades-btn" class="sp-tool sp-tool--analytics bubbly-button" title="See this student's grades">
-                                <span class="sp-tool__icon"><i class="fas fa-scroll"></i></span>
-                                <span class="sp-tool__label">Grades</span>
+                            <button type="button" id="edit-student-office-grades-btn" class="sp-tool">
+                                <span class="sp-tool__icon" data-dk-icon="grading"></span>
+                                <span class="sp-tool__copy"><span class="sp-tool__label">Grades</span><span class="sp-tool__hint">Tests and marks</span></span>
                             </button>
-                            <button type="button" id="edit-student-office-leave-btn" class="sp-tool sp-tool--leave bubbly-button" title="Record that this student is leaving the school">
-                                <span class="sp-tool__icon"><i class="fas fa-door-open"></i></span>
-                                <span class="sp-tool__label">Leaves school</span>
+                            <button type="button" id="edit-student-office-leave-btn" class="sp-tool">
+                                <span class="sp-tool__icon" data-dk-icon="waiting"></span>
+                                <span class="sp-tool__copy"><span class="sp-tool__label">Leaves school</span><span class="sp-tool__hint">Record that they go</span></span>
                             </button>
                         </div>
                         <div class="sp-tools" data-teacher-only>
-                            <button type="button" id="edit-student-hub-chronicle-btn" class="sp-tool sp-tool--chronicle bubbly-button" title="Adventure notes & Oracle AI">
-                                <span class="sp-tool__icon"><i class="fas fa-book-reader"></i></span>
-                                <span class="sp-tool__label">Chronicle</span>
+                            <button type="button" id="edit-student-hub-chronicle-btn" class="sp-tool">
+                                <span class="sp-tool__icon" data-dk-icon="chronicle"></span>
+                                <span class="sp-tool__copy"><span class="sp-tool__label">Chronicle</span><span class="sp-tool__hint">Your private notes</span></span>
                             </button>
-                            <button type="button" id="edit-student-hub-analytics-btn" class="sp-tool sp-tool--analytics bubbly-button" title="Scholar’s Folio: trials, scores and history">
-                                <span class="sp-tool__icon"><i class="fas fa-scroll"></i></span>
-                                <span class="sp-tool__label">Folio</span>
+                            <button type="button" id="edit-student-hub-analytics-btn" class="sp-tool">
+                                <span class="sp-tool__icon" data-dk-icon="folio"></span>
+                                <span class="sp-tool__copy"><span class="sp-tool__label">Folio</span><span class="sp-tool__hint">Scores and history</span></span>
                             </button>
-                            <button type="button" id="edit-student-hub-certificate-btn" class="sp-tool sp-tool--certificate bubbly-button" title="Generate award certificate">
-                                <span class="sp-tool__icon"><i class="fas fa-award"></i></span>
-                                <span class="sp-tool__label">Certificate</span>
+                            <button type="button" id="edit-student-hub-certificate-btn" class="sp-tool">
+                                <span class="sp-tool__icon" data-dk-icon="certificate"></span>
+                                <span class="sp-tool__copy"><span class="sp-tool__label">Certificate</span><span class="sp-tool__hint">Print or save praise</span></span>
                             </button>
-                            <button type="button" id="edit-student-hub-avatar-btn" class="sp-tool sp-tool--forge bubbly-button" title="Create or update a hero portrait">
-                                <span class="sp-tool__icon"><i class="fas fa-wand-magic-sparkles"></i></span>
-                                <span class="sp-tool__label">Avatar Forge</span>
+                            <button type="button" id="edit-student-hub-avatar-btn" class="sp-tool">
+                                <span class="sp-tool__icon" data-dk-icon="portrait"></span>
+                                <span class="sp-tool__copy"><span class="sp-tool__label">Portrait</span><span class="sp-tool__hint">Avatar Forge</span></span>
                             </button>
-                            <button type="button" id="edit-student-hub-skilltree-btn" class="sp-tool sp-tool--tree bubbly-button" title="Talents & active abilities">
-                                <span class="sp-tool__icon"><i class="fas fa-sitemap"></i></span>
-                                <span class="sp-tool__label">Skill Tree</span>
+                            <button type="button" id="edit-student-hub-skilltree-btn" class="sp-tool">
+                                <span class="sp-tool__icon" data-dk-icon="skills"></span>
+                                <span class="sp-tool__copy"><span class="sp-tool__label">Skill tree</span><span class="sp-tool__hint">Skills they learned</span></span>
                             </button>
-                            <button type="button" id="edit-student-hub-move-btn" class="sp-tool sp-tool--move bubbly-button" title="Move to another class">
-                                <span class="sp-tool__icon"><i class="fas fa-people-arrows"></i></span>
-                                <span id="edit-student-hub-move-label" class="sp-tool__label">Move class</span>
+                            <button type="button" id="edit-student-hub-move-btn" class="sp-tool">
+                                <span class="sp-tool__icon" data-dk-icon="move"></span>
+                                <span class="sp-tool__copy"><span id="edit-student-hub-move-label" class="sp-tool__label">Move class</span><span class="sp-tool__hint">Or the waiting list</span></span>
                             </button>
                         </div>
                     </section>
-                </div>
-
-                <!-- RIGHT PAGE: special-day stamps and the hero path -->
-                <div class="sp-page sp-page--right">
-
-                    <!-- Special days -->
-                    <section id="edit-student-panel-dates" class="edit-student-tab-panel sp-section" aria-labelledby="sp-dates-heading">
-                        <h3 id="sp-dates-heading" class="sp-page__heading"><i class="fas fa-cake-candles"></i><span>Special days</span></h3>
-                        <div class="sp-stamps">
-                            <div class="sp-stamp sp-stamp--birthday" data-stamp="birthday">
-                                <div class="sp-stamp__inner">
-                                    <div class="sp-stamp__head">
-                                        <span class="sp-stamp__icon" aria-hidden="true">🎂</span>
-                                        <span class="sp-stamp__title">Birthday</span>
-                                        <button type="button" id="edit-student-clear-birthday-btn" class="sp-stamp__clear" title="Clear Birthday">Clear</button>
-                                    </div>
-                                    <div class="sp-stamp__selects">
-                                        <label class="sr-only" for="edit-student-birthday-day">Birthday day</label>
-                                        <select id="edit-student-birthday-day" class="sp-select sp-select--day"></select>
-                                        <label class="sr-only" for="edit-student-birthday-month">Birthday month</label>
-                                        <select id="edit-student-birthday-month" class="sp-select"></select>
-                                    </div>
-                                    <div class="sp-stamp__foot">
-                                        <span class="sp-stamp__date" data-stamp-date="birthday">Not set yet</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="sp-stamp sp-stamp--nameday" data-stamp="nameday">
-                                <div class="sp-stamp__inner">
-                                    <div class="sp-stamp__head">
-                                        <span class="sp-stamp__icon" aria-hidden="true">📅</span>
-                                        <span class="sp-stamp__title">Nameday</span>
-                                        <button type="button" id="edit-student-clear-nameday-btn" class="sp-stamp__clear" title="Clear Nameday">Clear</button>
-                                    </div>
-                                    <div class="sp-stamp__selects">
-                                        <label class="sr-only" for="edit-student-nameday-day">Nameday day</label>
-                                        <select id="edit-student-nameday-day" class="sp-select sp-select--day"></select>
-                                        <label class="sr-only" for="edit-student-nameday-month">Nameday month</label>
-                                        <select id="edit-student-nameday-month" class="sp-select"></select>
-                                    </div>
-                                    <div class="sp-stamp__foot">
-                                        <span class="sp-stamp__date" data-stamp-date="nameday">Not set yet</span>
-                                        <button type="button" id="lookup-nameday-btn" class="sp-lookup bubbly-button" title="Find the name day from the Greek calendar">
-                                            <i class="fas fa-calendar-day" aria-hidden="true"></i>
-                                            <span>Find from name</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <p class="sp-note">On their day the class sees a celebration banner and they get bonus stars.</p>
-                    </section>
-
-                    <!-- Hero path -->
-                    <section id="edit-student-panel-hero" class="edit-student-tab-panel sp-section" aria-labelledby="sp-hero-heading">
-                        <h3 id="sp-hero-heading" class="sp-page__heading"><i class="fas fa-shield-halved"></i><span>Hero path</span></h3>
-                        <div id="edit-student-hero-summary" class="sp-visa">
-                            <div id="edit-student-hero-summary-icon" class="sp-visa__emblem">🌟</div>
-                            <div class="sp-visa__body">
-                                <p id="edit-student-hero-summary-name" class="sp-visa__name">No Class</p>
-                                <p id="edit-student-hero-summary-virtue" class="sp-visa__virtue">Unassigned</p>
-                                <p id="edit-student-hero-summary-perk" class="sp-visa__perk">Leave unassigned, or open the ceremony so they can choose.</p>
-                            </div>
-                            <div class="sp-visa__actions" data-teacher-only>
-                                <button type="button" id="edit-student-choose-hero-class-btn" class="sp-visa__choose bubbly-button">
-                                    <i class="fas fa-hat-wizard" aria-hidden="true"></i>
-                                    <span id="edit-student-choose-hero-class-label">Choose Hero Class</span>
-                                </button>
-                                <button type="button" id="edit-student-open-skilltree-btn" class="sp-visa__tree bubbly-button" title="Open Hero Skill Tree">
-                                    <i class="fas fa-sitemap" aria-hidden="true"></i>
-                                    <span>Skill tree</span>
-                                </button>
-                            </div>
-                        </div>
-                        <p id="hero-class-tier-note" class="sp-note sp-note--hero">
-                            Classes grant +10 extra Gold when earning stars for their specific trait.
-                        </p>
-                    </section>
-
                 </div>
             </div>
 
             <!-- Sticky Modal Footer -->
-            <footer class="sp-footer">
-                <p id="edit-student-dirty-note" class="sp-footer__status" aria-live="polite">No changes yet</p>
-                <div class="sp-footer__actions">
-                    <button type="button" id="edit-student-cancel-btn" class="sp-btn sp-btn--ghost bubbly-button">Cancel</button>
-                    <button type="button" id="edit-student-confirm-btn" class="sp-btn sp-btn--save bubbly-button">
-                        <i class="fas fa-check mr-1.5"></i> Save Changes
-                    </button>
-                </div>
+            <footer class="dk-win__foot">
+                <p id="edit-student-dirty-note" class="sp-status" aria-live="polite">No changes yet</p>
+                <button type="button" id="edit-student-cancel-btn" class="dk-btn dk-btn--text">Cancel</button>
+                <button type="button" id="edit-student-confirm-btn" class="dk-btn dk-btn--gold sp-save">Save changes</button>
             </footer>
         </div>
     </div>

@@ -1,14 +1,18 @@
-// ui/modals/moveStudent.js — the teacher's Move Student modal ("transfer orders").
+// ui/modals/moveStudent.js — the teacher's Move Student modal (two routes, one window).
 // Two routes for a student who leaves their class:
 //   • another class  → transferStudentToClass (stars, gold, guild and notes travel with them)
 //   • the waiting list → releaseStudentToPlacement (they wait in Student placement, the same
 //     lot the Secretary and the September rollover use, until someone seats them)
 // A student who is already waiting can be seated in one of the teacher's own classes.
 // Markup shell: templates/modals/student.js (#move-student-modal). Styles: styles/move_student.css.
+import '../../styles/desk.css';
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import '../../styles/move_student.css';
 import * as state from '../../state.js';
 import { showAnimatedModal, hideModal } from './base.js';
 import { showToast } from '../effects.js';
+import { deskIcon, ensureDeskIcons } from '../deskIcons.mjs';
+import { classLogoHtml } from '../classLogoRender.js';
 import { escapeHtml } from '../../features/roles/shared.js';
 import {
     allocateReturningStudents,
@@ -88,28 +92,23 @@ function firstName(student) {
 
 function avatar(student) {
     if (student.avatar) {
-        return `<span class="ms-avatar ms-avatar--photo" aria-hidden="true"><img src="${escapeHtml(student.avatar)}" alt="" loading="lazy" decoding="async"></span>`;
+        return `<span class="dk-seat ms-seat" aria-hidden="true"><img src="${escapeHtml(student.avatar)}" alt="" loading="lazy" decoding="async"></span>`;
     }
     const initial = String(student.name || '?').trim().charAt(0).toUpperCase() || '?';
-    return `<span class="ms-avatar" aria-hidden="true">${escapeHtml(initial)}</span>`;
+    return `<span${heroFaceAttr(student.id)} class="dk-seat ms-seat" aria-hidden="true">${escapeHtml(initial)}</span>`;
 }
 
-function classChip(classData, { current }) {
+function classChip(classData) {
     const selected = view.classId === classData.id;
-    const mine = isMine(classData);
     const size = rosterSize(classData.id);
+    const who = isMine(classData) ? 'Your class' : (classData.createdBy?.name || 'Teacher');
     return `
-        <button type="button" class="ms-class${selected ? ' is-selected' : ''}${mine ? ' is-mine' : ''}"
-            data-ms-class="${escapeHtml(classData.id)}" aria-pressed="${selected ? 'true' : 'false'}">
-            <span class="ms-class__logo" aria-hidden="true">${escapeHtml(classData.logo || '📚')}</span>
+        <button type="button" class="ms-class dk-pick" data-ms-class="${escapeHtml(classData.id)}" aria-pressed="${selected ? 'true' : 'false'}">
+            <span class="ms-class__logo" aria-hidden="true">${classLogoHtml(classData.logo)}</span>
             <span class="ms-class__copy">
                 <strong>${escapeHtml(classData.name || 'Class')}</strong>
-                <small>
-                    ${mine ? '<span class="ms-class__you">Your class</span>' : `<i class="fas fa-chalkboard-user" aria-hidden="true"></i>${escapeHtml(classData.createdBy?.name || 'Teacher')}`}
-                    <span class="ms-class__dot" aria-hidden="true">·</span>${size} ${size === 1 ? 'hero' : 'heroes'}
-                </small>
+                <small>${escapeHtml(who)}, ${size} ${size === 1 ? 'student' : 'students'}</small>
             </span>
-            <span class="ms-class__tick" aria-hidden="true"><i class="fas fa-check"></i></span>
         </button>
     `;
 }
@@ -130,44 +129,36 @@ function renderClassPicker(student, current, { seatOnly }) {
     if (!classes.length) {
         return `
             <div class="ms-empty">
-                <i class="fas fa-school-circle-xmark" aria-hidden="true"></i>
                 <p>${seatOnly
                     ? 'You have no class this school year to seat them in yet.'
                     : 'There is no other class this school year yet.'}</p>
-                ${seatOnly ? '' : `<button type="button" class="ms-link" data-ms-route="${ROUTE_WAITING}">Send them to the waiting list instead</button>`}
+                ${seatOnly ? '' : `<button type="button" class="dk-btn dk-btn--quiet" data-ms-route="${ROUTE_WAITING}">Use the waiting list instead</button>`}
             </div>
         `;
     }
 
     return `
         <label class="ms-search">
-            <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
             <span class="sr-only">Find a class</span>
-            <input type="search" id="move-student-search" value="${escapeHtml(view.query)}"
+            <input type="search" id="move-student-search" class="dk-field" value="${escapeHtml(view.query)}"
                 placeholder="Find a class, league or teacher" autocomplete="off" spellcheck="false">
         </label>
         ${sameLeague.length ? `
             <section class="ms-league" aria-label="${escapeHtml(homeLeague || 'Same league')}">
-                <p class="ms-league__name">
-                    <i class="fas fa-flag" aria-hidden="true"></i>${escapeHtml(homeLeague || 'Same league')}
-                    <small>${current ? 'Same league' : 'Their league'}</small>
-                </p>
-                <div class="ms-class-grid">${sameLeague.map((item) => classChip(item, { current })).join('')}</div>
+                <p class="ms-league__name">${homeLeague ? `League ${escapeHtml(homeLeague)}, ` : ''}${current ? 'the same as now' : 'their league'}</p>
+                <div class="ms-class-grid">${sameLeague.map((item) => classChip(item)).join('')}</div>
             </section>
         ` : ''}
         ${otherLeagues.length ? (showOthers ? leagues.map((league) => `
             <section class="ms-league ms-league--other" aria-label="${escapeHtml(league)}">
-                <p class="ms-league__name"><i class="fas fa-flag" aria-hidden="true"></i>${escapeHtml(league)}</p>
+                <p class="ms-league__name">League ${escapeHtml(league)}</p>
                 <div class="ms-class-grid">
                     ${otherLeagues.filter((item) => (item.questLevel || 'Other') === league).sort(byName)
-                        .map((item) => classChip(item, { current })).join('')}
+                        .map((item) => classChip(item)).join('')}
                 </div>
             </section>
         `).join('') : `
-            <button type="button" class="ms-more" data-ms-other-leagues>
-                <i class="fas fa-layer-group" aria-hidden="true"></i>
-                Show classes in other leagues <span>${otherLeagues.length}</span>
-            </button>
+            <button type="button" class="dk-btn dk-btn--text ms-more" data-ms-other-leagues>Show ${otherLeagues.length} in other leagues</button>
         `) : ''}
         ${!visible.length ? `<p class="ms-none">No class matches “${escapeHtml(view.query.trim())}”.</p>` : ''}
     `;
@@ -177,25 +168,19 @@ function renderWaitingPanel(student, current) {
     const others = waitingCount(student.id);
     const name = escapeHtml(firstName(student));
     return `
-        <div class="ms-lot">
-            <div class="ms-lot__scene" aria-hidden="true">
-                <span class="ms-lot__bench"><i class="fas fa-couch"></i></span>
-                <span class="ms-lot__sign">Student placement</span>
-            </div>
-            <div class="ms-lot__copy">
-                <h3>${name} leaves ${escapeHtml(current?.name || 'your class')} but stays in the school</h3>
-                <p>They wait in <b>Student placement</b> with ${others
-                    ? `${others} other student${others === 1 ? '' : 's'}`
-                    : 'nobody else right now'} until a teacher or the School Office seats them in a class.</p>
-            </div>
+        <div class="ms-wait">
+            <h3>${name} leaves ${escapeHtml(current?.name || 'your class')} but stays in the school</h3>
+            <p>They wait until a teacher or the School Office gives them a class. ${others
+                ? `${others} other student${others === 1 ? ' is' : 's are'} waiting too.`
+                : 'Nobody else is waiting right now.'}</p>
         </div>
         <ul class="ms-facts">
-            <li><i class="fas fa-user-minus" aria-hidden="true"></i>Leaves your roster, lessons and class leaderboards straight away.</li>
-            <li><i class="fas fa-box-archive" aria-hidden="true"></i>Stars, gold, hero path, guild and notes stay on file.</li>
-            <li><i class="fas fa-chair" aria-hidden="true"></i>Seated again this school year, they keep this year’s progress.</li>
-            <li><i class="fas fa-people-roof" aria-hidden="true"></i>The family app shows them as waiting for a class.</li>
+            <li>They leave your student list and your lessons at once.</li>
+            <li>Stars, gold, hero, guild and notes are kept.</li>
+            <li>With a new class this school year, they go on from where they were.</li>
+            <li>The family app says they are waiting for a class.</li>
         </ul>
-        <p class="ms-hint"><i class="fas fa-circle-info" aria-hidden="true"></i>Leaving the school for good? The School Office records that from their file.</p>
+        <p class="dk-help">Leaving the school for good? The School Office does that.</p>
     `;
 }
 
@@ -204,24 +189,20 @@ function renderClassFacts(current, target) {
     const mine = isMine(target);
     const leagueChange = current && (target.questLevel || '') !== (current.questLevel || '');
     return `
-        <ul class="ms-facts ms-facts--compact">
-            <li><i class="fas fa-star" aria-hidden="true"></i>Stars, gold, hero path, guild and notes go with them.</li>
+        <ul class="ms-facts">
+            <li>Stars, gold, hero, guild and notes go with them. So does the family app.</li>
             ${mine
-                ? '<li><i class="fas fa-house-user" aria-hidden="true"></i>They stay yours, in another of your classes.</li>'
-                : `<li class="is-warn"><i class="fas fa-hand-holding-hand" aria-hidden="true"></i>${escapeHtml(target.createdBy?.name || 'Their new teacher')} takes them over. You can no longer manage them after the move.</li>`}
-            ${leagueChange ? `<li class="is-warn"><i class="fas fa-flag" aria-hidden="true"></i>A different league: ${escapeHtml(current.questLevel || '—')} → ${escapeHtml(target.questLevel || '—')}.</li>` : ''}
-            <li><i class="fas fa-people-roof" aria-hidden="true"></i>The family app and messages follow them.</li>
+                ? '<li>They stay your student, in another of your classes.</li>'
+                : `<li class="is-warn">${escapeHtml(target.createdBy?.name || 'Their new teacher')} becomes their teacher. After the move you can no longer change anything for them.</li>`}
+            ${leagueChange ? `<li class="is-warn">The league changes from ${escapeHtml(current.questLevel || 'none')} to ${escapeHtml(target.questLevel || 'none')}.</li>` : ''}
         </ul>
     `;
 }
 
-function stamp({ icon, logo, label, sub, tone }) {
-    return `
-        <span class="ms-stamp ms-stamp--${tone}">
-            <span class="ms-stamp__mark" aria-hidden="true">${logo ? escapeHtml(logo) : `<i class="fas ${icon}"></i>`}</span>
-            <span class="ms-stamp__copy"><strong>${escapeHtml(label)}</strong>${sub ? `<small>${escapeHtml(sub)}</small>` : ''}</span>
-        </span>
-    `;
+/** One end of the journey in the foot: a class with its logo, the waiting list, or an empty seat. */
+function stop({ logo, label, tone }) {
+    const mark = logo ? classLogoHtml(logo) : (tone === 'empty' ? '?' : deskIcon('waiting'));
+    return `<span class="ms-stop ms-stop--${tone}" data-stop="${escapeHtml(label)}"><span class="ms-stop__mark" aria-hidden="true">${mark}</span><strong>${escapeHtml(label)}</strong></span>`;
 }
 
 // ── Render ─────────────────────────────────────────────────────────────────
@@ -242,86 +223,55 @@ function render({ keepFocus = false } = {}) {
     const body = modal.querySelector('.ms-body');
     const scrollTop = body ? body.scrollTop : 0;
 
-    const fromStamp = current
-        ? stamp({ logo: current.logo || '📚', label: current.name, sub: current.questLevel || '', tone: 'from' })
-        : stamp({ icon: 'fa-couch', label: 'Student placement', sub: 'Waiting for a class', tone: 'from' });
-    let toStamp;
-    if (route === ROUTE_WAITING) {
-        toStamp = stamp({ icon: 'fa-couch', label: 'Student placement', sub: 'Waiting list', tone: 'lot' });
-    } else if (target) {
-        toStamp = stamp({ logo: target.logo || '📚', label: target.name, sub: isMine(target) ? 'Your class' : (target.createdBy?.name || ''), tone: 'to' });
-    } else {
-        toStamp = stamp({ icon: 'fa-question', label: 'Pick a destination', sub: '', tone: 'empty' });
-    }
+    const from = current ? stop({ logo: current.logo || '📚', label: current.name, tone: 'from' }) : stop({ label: 'Waiting list', tone: 'wait' });
+    let to = stop({ label: 'Choose a class', tone: 'empty' });
+    if (route === ROUTE_WAITING) to = stop({ label: 'Waiting list', tone: 'wait' });
+    else if (target) to = stop({ logo: target.logo || '📚', label: target.name, tone: 'to' });
+    const arrived = to !== modal._msTo;
+    modal._msTo = to;
 
-    let confirmLabel;
-    let confirmIcon;
-    if (route === ROUTE_WAITING) {
-        confirmLabel = 'Send to waiting list';
-        confirmIcon = 'fa-couch';
-    } else if (target) {
-        confirmLabel = `${seatOnly ? 'Seat in' : 'Move to'} ${target.name}`;
-        confirmIcon = seatOnly ? 'fa-chair' : 'fa-people-arrows';
-    } else {
-        confirmLabel = 'Pick a class';
-        confirmIcon = 'fa-hand-pointer';
-    }
+    let confirmLabel = 'Choose a class';
+    if (route === ROUTE_WAITING) confirmLabel = 'Send to the waiting list';
+    else if (target) confirmLabel = `${seatOnly ? 'Put in' : 'Move to'} ${target.name}`;
+    if (view.busy) confirmLabel = seatOnly || route === ROUTE_CLASS ? 'Moving…' : 'Sending…';
     const canConfirm = !view.busy && (route === ROUTE_WAITING || Boolean(target));
 
     const currentLine = current
-        ? `Now in <b>${escapeHtml(current.logo || '📚')} ${escapeHtml(current.name)}</b>${current.questLevel ? ` · ${escapeHtml(current.questLevel)}` : ''}`
-        : `Waiting for a class${student.previousClassName ? ` · last in <b>${escapeHtml(student.previousClassName)}</b>` : ''}`;
+        ? `Now in ${escapeHtml(current.name)}${current.questLevel ? `, League ${escapeHtml(current.questLevel)}` : ''}`
+        : `Waiting for a class${student.previousClassName ? `, last in ${escapeHtml(student.previousClassName)}` : ''}`;
+    const routeButton = (attrs, id, icon, title, hint) => `
+                <button type="button" class="ms-route dk-pick" role="radio" aria-checked="${route === id}" tabindex="${route === id ? 0 : -1}" ${attrs}>
+                    ${deskIcon(icon)}
+                    <span><strong>${title}</strong><small>${hint}</small></span>
+                </button>`;
 
+    ensureDeskIcons();
     modal.querySelector('.ms-card').innerHTML = `
-        <header class="ms-head">
+        <header class="dk-win__head">
             ${avatar(student)}
-            <div class="ms-head__copy">
-                <p class="ms-kicker"><i class="fas fa-scroll" aria-hidden="true"></i>${seatOnly ? 'Seat a student' : 'Transfer orders'}</p>
-                <h2 id="move-student-title" class="ms-title">${seatOnly
-                    ? `Seat ${escapeHtml(firstName(student))} in a class`
-                    : `Where is ${escapeHtml(firstName(student))} heading?`}</h2>
-                <p class="ms-current">${currentLine}</p>
+            <div class="dk-win__copy">
+                <h2 id="move-student-title" class="dk-win__title">${seatOnly
+                    ? `Choose a class for ${escapeHtml(firstName(student))}`
+                    : `Where is ${escapeHtml(firstName(student))} going?`}</h2>
+                <p class="dk-win__sub">${currentLine}</p>
             </div>
-            <button type="button" class="ms-close" data-ms-cancel aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+            <button type="button" class="dk-win__close" data-ms-cancel aria-label="Close">&times;</button>
         </header>
-        ${seatOnly ? '' : `
-            <div class="ms-routes" role="radiogroup" aria-label="Where they go">
-                <button type="button" class="ms-route ms-route--class${route === ROUTE_CLASS ? ' is-active' : ''}"
-                    role="radio" aria-checked="${route === ROUTE_CLASS}" data-ms-route="${ROUTE_CLASS}">
-                    <span class="ms-route__icon" aria-hidden="true"><i class="fas fa-people-arrows"></i></span>
-                    <span class="ms-route__copy">
-                        <strong>Another class</strong>
-                        <small>Switches class and keeps every star.</small>
-                    </span>
-                </button>
-                <button type="button" class="ms-route ms-route--lot${route === ROUTE_WAITING ? ' is-active' : ''}"
-                    role="radio" aria-checked="${route === ROUTE_WAITING}" data-ms-route="${ROUTE_WAITING}">
-                    <span class="ms-route__icon" aria-hidden="true"><i class="fas fa-couch"></i></span>
-                    <span class="ms-route__copy">
-                        <strong>Waiting list</strong>
-                        <small>Leaves your class, waits to be seated.</small>
-                    </span>
-                </button>
-            </div>
-        `}
-        <div class="ms-body" data-route="${route}">
+        <div class="ms-body dk-win__body" data-route="${route}">
+            ${seatOnly ? '' : `<div class="ms-routes" role="radiogroup" aria-label="Where they go">${
+                routeButton(`data-ms-route="${ROUTE_CLASS}"`, ROUTE_CLASS, 'move', 'Another class', 'Every star goes with them')}${
+                routeButton(`data-ms-route="${ROUTE_WAITING}"`, ROUTE_WAITING, 'waiting', 'Waiting list', 'Leaves your class for now')}</div>`}
             ${route === ROUTE_WAITING ? renderWaitingPanel(student, current) : renderClassPicker(student, current, { seatOnly })}
-            ${route === ROUTE_CLASS ? renderClassFacts(current, target) : ''}
         </div>
-        <footer class="ms-foot">
-            <div class="ms-ticket" aria-label="Summary">
-                ${fromStamp}
-                <span class="ms-ticket__arrow" aria-hidden="true"><i class="fas fa-arrow-right-long"></i></span>
-                ${toStamp}
+        <footer class="ms-foot dk-win__foot">
+            ${route === ROUTE_CLASS ? renderClassFacts(current, target) : ''}
+            <div class="ms-journey${arrived ? ' is-new' : ''}">
+                ${from}
+                <svg class="ms-journey__path" viewBox="0 0 64 16" aria-hidden="true"><path d="M2 8h50M46 2l8 6-8 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                ${to}
             </div>
-            <div class="ms-actions">
-                <button type="button" class="ms-btn ms-btn--ghost" data-ms-cancel>Cancel</button>
-                <button type="button" id="move-student-confirm-btn" class="ms-btn ms-btn--${route === ROUTE_WAITING ? 'lot' : 'go'}" data-ms-confirm ${canConfirm ? '' : 'disabled'}>
-                    ${view.busy
-                        ? `<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> ${route === ROUTE_WAITING ? 'Sending...' : (seatOnly ? 'Seating...' : 'Moving...')}`
-                        : `<i class="fas ${confirmIcon}" aria-hidden="true"></i> <span>${escapeHtml(confirmLabel)}</span>`}
-                </button>
-            </div>
+            <button type="button" class="dk-btn dk-btn--text" data-ms-cancel>Cancel</button>
+            <button type="button" id="move-student-confirm-btn" class="dk-btn dk-btn--gold" data-ms-confirm ${view.busy ? 'aria-busy="true"' : ''} ${canConfirm ? '' : 'disabled'}><span>${escapeHtml(confirmLabel)}</span></button>
         </footer>
     `;
 
@@ -371,18 +321,18 @@ async function confirm() {
             view.busy = false;
             hideModal(MODAL_ID);
             if (current && isMine(current)) {
-                offerUndo(`${student.name} is waiting in Student placement.`, async () => {
+                offerUndo(`${student.name} is on the waiting list.`, async () => {
                     await allocateReturningStudents({ classId: current.id, studentIds: [student.id] });
                     showToast(`${student.name} is back in ${current.name}.`, 'success');
                 });
             } else {
-                showToast(`${student.name} is waiting in Student placement.`, 'success');
+                showToast(`${student.name} is on the waiting list.`, 'success');
             }
         } else if (waiting) {
             await allocateReturningStudents({ classId: target.id, studentIds: [student.id] });
             view.busy = false;
             hideModal(MODAL_ID);
-            showToast(`${student.name} now sits in ${target.name}.`, 'success');
+            showToast(`${student.name} is now in ${target.name}.`, 'success');
         } else {
             await transferStudentToClass({ studentId: student.id, classId: target.id });
             view.busy = false;
@@ -410,6 +360,8 @@ async function confirm() {
 function bind(modal) {
     if (modal.dataset.msBound === '1') return;
     modal.dataset.msBound = '1';
+    modal.classList.add('dk-veil');
+    modal.querySelector('.ms-card').classList.add('dk-win');
 
     modal.addEventListener('click', (event) => {
         if (event.target === modal) {
@@ -488,7 +440,7 @@ export function openMoveStudentModal(studentId, options = {}) {
     render();
     showAnimatedModal(MODAL_ID);
     requestAnimationFrame(() => {
-        const focusTarget = modal.querySelector('.ms-route.is-active')
+        const focusTarget = modal.querySelector('.ms-route[aria-checked="true"]')
             || modal.querySelector('#move-student-search')
             || modal.querySelector('[data-ms-cancel]');
         focusTarget?.focus({ preventScroll: true });

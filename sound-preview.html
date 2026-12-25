@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Everyday sounds preview</title>
+  <style>
+    body { margin: 0; padding: 1.5rem; font: 500 16px system-ui; background: linear-gradient(#F0F9FF, #D6F9E3); color: #1e293b; }
+    main { max-width: 60rem; margin: 0 auto; }
+    section { margin-block: 1.25rem; padding: 1rem; border-radius: 18px; background: rgba(255, 255, 255, 0.8); }
+    h1 { font-size: 1.5rem; } h2 { margin: 0 0 0.6rem; font-size: 1.05rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    button, select { border: 0; border-radius: 12px; padding: 0.6rem 0.9rem; font: inherit; background: #dbeafe; color: inherit; cursor: pointer; }
+    button[aria-pressed="true"], [aria-selected="true"] { background: #fde68a; }
+    output { display: block; font: 13px ui-monospace, monospace; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Everyday sounds</h1>
+    <section><h2>Ordinary buttons (press several quickly: they play a tune)</h2><div class="row" id="taps"></div></section>
+    <section><h2>Tabs</h2><div class="row" role="tablist" id="tabs"></div></section>
+    <section><h2>Buttons that say what they do</h2>
+      <div class="row">
+        <button id="open-window">Open</button><button class="x-close">Close</button><button class="save-btn">Save</button>
+        <button class="prev-btn">Back a page</button><button class="next-btn">Next page</button><button class="delete-btn">Delete</button>
+        <button id="switch" aria-pressed="false">Switch</button><label><input type="checkbox"> Tick box</label>
+        <button role="radio">One of several</button><select><option>A list</option><option>Second</option></select>
+        <button id="busy">Tap with heavy work behind it</button>
+      </div></section>
+    <section data-own-sound><h2>By name</h2><div class="row" id="names"></div></section>
+    <output id="state"></output>
+  </main>
+  <script type="module" src="/sound-preview.js"></script>
+</body>
+</html>

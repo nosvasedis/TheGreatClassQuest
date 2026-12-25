@@ -302,7 +302,9 @@ export function createCeremonyFx(host, { tier = detectCeremonyFxTier(), classNam
         for (let i = 0; i < n; i += 1) {
             later(() => {
                 const fromCannon = origin && Math.random() < 0.7;
-                const x = fromCannon ? origin.x : Math.random() * width;
+                // Rain falls mostly down the sides, so the name in the middle stays easy to read.
+                const side = Math.random() < 0.82 ? Math.random() * 0.3 : 0.3 + Math.random() * 0.2;
+                const x = fromCannon ? origin.x : width * (Math.random() < 0.5 ? side : 1 - side);
                 const y = fromCannon ? origin.y : -20 - Math.random() * 60;
                 const a = fromCannon ? -Math.PI / 2 + (Math.random() - 0.5) * 1.4 : 0;
                 const v = fromCannon ? 420 + Math.random() * 380 : 0;
@@ -373,6 +375,16 @@ export function createCeremonyFx(host, { tier = detectCeremonyFxTier(), classNam
         particles.length = 0;
     }
 
+    /** Everything still flying fades away in a moment (a new scene is starting). */
+    function settle(seconds = 0.45) {
+        timers.forEach((id) => clearTimeout(id));
+        timers.clear();
+        particles.forEach((p) => {
+            p.rocket = null;
+            if (p.life > seconds) { p.life = seconds; p.maxLife = Math.min(p.maxLife, seconds * 1.8); }
+        });
+    }
+
     function destroy() {
         clear();
         if (raf) cancelAnimationFrame(raf);
@@ -389,5 +401,5 @@ export function createCeremonyFx(host, { tier = detectCeremonyFxTier(), classNam
         return { x: r.left - hostRect.left + r.width / 2, y: r.top - hostRect.top + r.height / 2 };
     }
 
-    return { tier, burst, fireworks, confetti, petals, stars, embers, stream, clear, destroy, resize, pointOf, get size() { return { width, height }; }, get count() { return particles.length; } };
+    return { tier, burst, fireworks, confetti, petals, stars, embers, stream, clear, settle, destroy, resize, pointOf, get size() { return { width, height }; }, get count() { return particles.length; } };
 }

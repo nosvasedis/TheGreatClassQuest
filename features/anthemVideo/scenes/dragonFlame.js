@@ -7,6 +7,8 @@ import torso from '../dragon-body.webp';
 import membrane from '../dragon-wing.webp';
 import { joint, poses, lightning, paintedSky, lightTrail, starDial, seeded, times, f, cloudPath, layer, wash } from '../sceneKit.js';
 import { wing, wingMotion } from '../flight.js';
+import front from '../dragon-front.webp';
+import rear from '../dragon-rear.webp';
 import head from '../dragon-head.webp';
 import landscape from '../dragon-range.webp';
 import skyArt from '../volcanic.webp';
@@ -66,26 +68,13 @@ function bankView() {
         <ellipse cy="-19" rx="49" ry="62" fill="url(#dr-scale)"/>
         ${times(9,i=>`<path d="M-31 ${-55+i*10}q31 23 62 0l-6 10q-24 17 -49 0Z" fill="url(#dr-tail)" stroke="#da7939"/>`)}
         <g clip-path="url(#dr-keel-clip)" opacity=".55"><use href="#dr-trunk" transform="translate(0 -29) scale(.8 1.65)"/></g>
-        <g class="dr-crown">
-            ${[-1,1].map(side=>`<g transform="scale(${side} 1)">
-                <path d="M12 -70C68 -93 38 -113 83 -140Q64 -107 65 -94L30 -52Z" fill="url(#dr-fire)" stroke="#ffd398"/>
-                ${times(4,i=>`<path d="M24 ${-68+i*10}l${42-i*4} -24 -34 39Z" fill="url(#dr-tail)" stroke="#f59142"/>`)}
-            </g>`).join('')}
-            <path d="M0 -102L41 -77L32 -40L17 -13H-17L-32 -40L-41 -77Z" fill="url(#dr-scale)"/>
-            <clipPath id="dr-poll"><path d="M0 -102L41 -77L32 -40L17 -13H-17L-32 -40L-41 -77Z"/></clipPath>
-            <g clip-path="url(#dr-poll)"><use href="#dr-trunk" transform="translate(0 -62) scale(.9 1.45)"/></g>
-            ${times(6,i=>`<path d="M-19 ${i*10-80}l19 -26 19 26 -19 -9Z" fill="url(#dr-tail)" stroke="#da7939"/>`)}
-            <g class="dr-front">
-                ${[-1,1].map(side=>`<g transform="scale(${side} 1)">
-                    <path d="M5 -59L35 -74L29 -57L13 -47Z" fill="#260610"/>
-                    <path d="M11 -57L29 -66Q25 -48 11 -57" fill="#ffef80"/>
-                    <circle cx="21" cy="-58" r="13" fill="url(#dr-glow)"/>
-                    <path d="M4 -62L44 -87L31 -68Z" fill="#d3531a" stroke="#ffbb65"/>
-                </g>`).join('')}
-                <path d="M0 -70L24 -29L17 -15Q0 -7 -17 -15L-24 -29Z" fill="url(#dr-scale)" stroke="#fa923b"/>
-                <path d="M-17 -33l10 5 -4 5ZM17 -33l-10 5 4 5Z" fill="#23070e"/>
-            </g>
-        </g>
+    </g>`;
+}
+
+function turningHead() {
+    return `<g class="dr-crown" opacity="0" mask="url(#dr-throat)">
+        <image class="dr-front" href="${front}" x="-75" y="-150" width="150" height="150"/>
+        <image class="dr-rear" href="${rear}" x="-75" y="-150" width="150" height="150"/>
     </g>`;
 }
 
@@ -95,29 +84,41 @@ function turnRig(root) {
     const skull = joint(root, '.dr-head-pose'), crown = joint(root, '.dr-crown');
     const ribs = root.querySelector('.dr-trunk-pose');
     const profile = root.querySelector('.dr-head-pose'), keel = root.querySelector('.dr-keel');
-    const face = root.querySelector('.dr-front');
+    const turning = root.querySelector('.dr-crown');
+    const face = root.querySelector('.dr-front'), nape = root.querySelector('.dr-rear');
     const ramp = v => Math.min(1, Math.max(0, v));
     const yaw = p => {
         const arc = x => { const u = ramp(x); return u*u*(3-2*u); };
         return Math.PI * (arc((p-.27)/.38) + arc((p-.75)/.25));
     };
-    let last;
-    return lap => {
-        if (last === lap) return;
+    let last, lastApproach, lastFacing;
+    return (lap, approaching) => {
+        if (last === lap && lastApproach === approaching) return;
         last = lap;
+        lastApproach = approaching;
         const angle = yaw(lap), side = Math.cos(angle), depth = Math.sin(angle);
         const look = Math.cos(yaw(lap+.021)), rudder = Math.cos(yaw(lap-.038));
-        const forward = ramp((.74-Math.abs(look))/.33);
+        // The chest turns through a wider arc than the face. Keep the two
+        // skull silhouettes from lingering over one another in three-quarter view.
+        const forward = ramp((.64-Math.abs(look))/.09);
+        const chest = ramp((.64-Math.abs(side))/.31);
+        const facing = approaching || depth > 0;
         // Keep the rib cage round even when viewed head on.
         const width = Math.sign(side)*Math.hypot(.46, .888*side);
         trunk(`scale(${f(width,3)} 1)`);
         tail(`translate(${f(-69*side)} 0) scale(${f(rudder,3)} 1) translate(69 0)`);
         skull(`translate(${f(59*side)} 0) scale(${f(look,3)} 1) translate(-59 0)`);
-        crown(`translate(${f(96*look)} ${f(-17*depth)}) rotate(${f(look*21)})`);
-        ribs.setAttribute('opacity', f(ramp((Math.abs(side)-.06)/.32),3));
-        profile.setAttribute('opacity', f(1-forward,3));
-        keel.setAttribute('opacity', f(forward,3));
-        face.setAttribute('opacity', depth>0?'1':'0');
+        // Pivot at the throat, keeping the base over the projected shoulders.
+        crown(`translate(${f(50*side)} ${f(facing ? 6 : -8)}) rotate(${f(40*look)}) scale(${f(1-.42*look*look,3)} 1)`);
+        ribs.setAttribute('opacity', f(ramp((1-chest)*1.6),3));
+        profile.setAttribute('opacity', f(ramp((1-forward)*1.5),3));
+        keel.setAttribute('opacity', f(chest,3));
+        turning.setAttribute('opacity', f(ramp(forward*1.5),3));
+        if (lastFacing !== facing) {
+            face.setAttribute('visibility', facing ? 'visible' : 'hidden');
+            nape.setAttribute('visibility', facing ? 'hidden' : 'visible');
+            lastFacing = facing;
+        }
         const span = Math.abs(depth);
         near(`translate(${f(27*side-27*span)} -15) scale(${f(side+.94*span,3)} 1)`);
         far(`translate(${f(40*side+27*span)} -27) scale(${f(.86*side-.94*span,3)} .94)`);
@@ -131,6 +132,9 @@ function dragon() {
             <linearGradient id="dr-blend" x2="0" y2="1">
                 <stop offset=".76" stop-color="white"/><stop offset=".98" stop-color="black"/>
             </linearGradient>
+            <mask id="dr-throat" maskUnits="userSpaceOnUse" x="-76" y="-151" width="152" height="152">
+                <rect x="-76" y="-151" width="152" height="152" fill="url(#dr-blend)"/>
+            </mask>
             <mask id="dr-collar" maskUnits="userSpaceOnUse" x="20" y="-165" width="212" height="170">
                 <path d="M20 -165H232V-56H111Q126 -16 78 2H20Z" fill="url(#dr-blend)"/>
             </mask>
@@ -172,6 +176,7 @@ function dragon() {
         </g>
         ${bankView()}
         <g class="dr-port" transform="translate(27 -15)">${wing('dr-near', membrane, 294, 188, -152)}</g>
+        ${turningHead()}
     </g></g></g>`;
 }
 
@@ -197,7 +202,7 @@ function rig(root, at, lite) {
         const lap = Math.max(0, Math.min(1, (t - at('rise')) / (at('bright') - at('rise') - .6)));
         // Fly towards the ledge, then pitch the nose towards the audience to land.
         const landing = Math.min(1, Math.max(0, (t-at('stand')+1.25)/1.35));
-        turn(landing < 1 ? .65+.35*landing : lap);
+        turn(landing < 1 ? .65+.35*landing : lap, landing < 1);
         const theta = lap * 2 * Math.PI;
         const depth = 1 - Math.cos(theta);
         const bank = Math.sin(theta);

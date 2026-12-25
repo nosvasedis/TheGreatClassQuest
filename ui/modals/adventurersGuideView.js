@@ -1,298 +1,223 @@
-// ui/modals/adventurersGuideView.js
-// Pure markup for the Adventurer's Guide field guide. No state, DOM or Firebase imports:
-// the controller (adventurersGuide.js) passes the plan and the teacher's name in.
-
+// ui/modals/adventurersGuideView.js: markup of the Adventurer's Guide. Pure functions of the
+// content (config/guide/adventurersGuide.js) and what the school's plan opens; no app state, no DOM.
 import {
-    GUIDE_CHAPTERS,
-    LESSON_ROUTE,
-    THREE_RACES,
-    NAMES_APART,
-    HEADER_KEYS,
-    CLASS_DAY,
-    PLAN_TIERS
+    CLASS_DAY, GUIDE_CHAPTERS, HEADER_KEYS, LESSON_ROUTE, NAMES_APART, PLAN_TIERS, THREE_RACES
 } from '../../config/guide/adventurersGuide.js';
+import { escapeHtml as esc } from '../../utils/html.mjs';
+import { guideArt } from './guideArt.mjs';
+import { indexGuide, markWords, searchGuide } from './guideSearch.mjs';
 
-const TIER_ORDER = { starter: 0, pro: 1, elite: 2 };
-const TIER_NAMES = { starter: 'Starter', pro: 'Pro', elite: 'Elite' };
+const PLAN_NAME = { starter: 'Starter', pro: 'Pro', elite: 'Elite' };
 
-export function escapeGuideHtml(value) {
-    return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+/** Extra pages the search can find that are not entries. */
+const PAGE_KEYS = {
+    start: { line: 'A lesson from start to finish, names that sound alike, and the header buttons', keys: 'begin beginning first lesson help new teacher difference names header buttons αρχή βοήθεια' },
+    plans: { line: 'What each plan opens', keys: 'subscription price upgrade tier starter pro elite locked unlock συνδρομή πλάνο' },
+    welcome: { line: 'How our quest works', keys: 'start begin help' }
+};
+
+/** Opens everything on a school's plan: the real feature flag when the entry names one. */
+export function guideAccess(canUse, planTier = 'starter') {
+    const rank = ['starter', 'pro', 'elite'];
+    return (entry) => (entry.feature ? canUse(entry.feature) : rank.indexOf(entry.tier) <= rank.indexOf(planTier));
 }
 
-const esc = escapeGuideHtml;
-
-export function guideTierIncludes(planTier, requiredTier) {
-    return (TIER_ORDER[planTier] ?? 0) >= (TIER_ORDER[requiredTier] ?? 0);
+/** The chapters a reader sees. Children never read about something their school does not have. */
+export function guideChapters(audience, isOpen = () => true) {
+    const chapters = GUIDE_CHAPTERS[audience] || GUIDE_CHAPTERS.teacher;
+    if (audience !== 'class') return chapters;
+    return chapters
+        .map((chapter) => (chapter.entries ? { ...chapter, entries: chapter.entries.filter(isOpen) } : chapter))
+        .filter((chapter) => !chapter.entries || chapter.entries.length);
 }
 
-export function getGuideChapters(audience) {
-    return GUIDE_CHAPTERS[audience] || GUIDE_CHAPTERS.teacher;
+export function findGuideChapter(chapters, chapterId) {
+    return chapters.find((chapter) => chapter.id === chapterId) || chapters[0];
 }
 
-export function findGuideChapter(audience, chapterId) {
-    const chapters = getGuideChapters(audience);
-    return chapters.find((c) => c.id === chapterId) || chapters[0];
+/** { entry, chapter, at } for an entry id, wherever it lives; null when it is not in this reader's guide. */
+export function findGuideEntry(chapters, entryId) {
+    for (const chapter of chapters) {
+        const at = (chapter.entries || []).findIndex((entry) => entry.id === entryId);
+        if (at >= 0) return { entry: chapter.entries[at], chapter, at };
+    }
+    return null;
 }
 
-/** Plain-text search over every entry of one audience. Returns [{ chapter, entry }]. */
-export function searchGuide(audience, query) {
-    const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length) return [];
-    const hits = [];
-    getGuideChapters(audience).forEach((chapter) => {
-        (chapter.entries || []).forEach((entry) => {
-            const hay = `${entry.name} ${entry.where || ''} ${entry.text} ${entry.why || ''} ${entry.keys || ''} ${chapter.title}`.toLowerCase();
-            if (words.every((w) => hay.includes(w))) {
-                const inName = words.every((w) => entry.name.toLowerCase().includes(w));
-                hits.push({ chapter, entry, score: inName ? 0 : 1 });
-            }
-        });
-    });
-    return hits.sort((a, b) => a.score - b.score);
+export function indexGuideChapters(chapters) {
+    return indexGuide(chapters.flatMap((chapter) => (chapter.entries
+        ? chapter.entries.map((entry) => ({
+            id: entry.id, chapter, entry, name: entry.name, line: entry.line, where: entry.where || '',
+            keys: `${entry.keys || ''} ${chapter.title}`, body: [...entry.how, entry.why || ''].join(' ')
+        }))
+        : [{ id: chapter.id, chapter, name: chapter.title, line: PAGE_KEYS[chapter.id]?.line || chapter.intro, keys: PAGE_KEYS[chapter.id]?.keys || '' }])));
 }
 
-function highlight(text, query) {
-    const safe = esc(text);
-    const words = String(query || '').toLowerCase().split(/\s+/).filter((w) => w.length > 1);
-    if (!words.length) return safe;
-    const pattern = new RegExp(`(${words.map((w) => esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
-    return safe.replace(pattern, '<mark>$1</mark>');
+export { searchGuide };
+
+// ── Around the book ──────────────────────────────────────────────────────────
+
+export function buildGuideIndexHtml(chapters) {
+    return chapters.map((chapter) => `
+        <button type="button" class="ag-tab" data-ag-chapter="${esc(chapter.id)}">
+            ${guideArt(chapter.art)}<span>${esc(chapter.title)}</span>
+        </button>`).join('');
 }
 
-function chapterStyle(chapter) {
-    return `--ag-c:${chapter.color};`;
+export function buildGuidePlanHtml(planTier) {
+    return `<button type="button" class="ag-plan" data-ag-chapter="plans" aria-label="${PLAN_NAME[planTier]} plan. See what each plan opens">
+        ${guideArt('key')}<span>${PLAN_NAME[planTier]} plan</span></button>`;
 }
 
-// ── Index (thumb tabs) ────────────────────────────────────────────────────
-
-export function buildGuideIndexHtml({ audience, activeChapterId, searching = false }) {
-    const chapters = getGuideChapters(audience);
-    return chapters.map((chapter, i) => {
-        const active = !searching && chapter.id === activeChapterId;
-        const count = chapter.entries ? chapter.entries.length : 0;
-        return `
-        <button type="button" class="ag-tab${active ? ' is-active' : ''}" data-ag-chapter="${esc(chapter.id)}"
-            style="${chapterStyle(chapter)}" ${active ? 'aria-current="page"' : ''}>
-            <span class="ag-tab__thumb" aria-hidden="true"><i class="fas ${esc(chapter.icon)}"></i></span>
-            <span class="ag-tab__label">${esc(chapter.title)}</span>
-            <span class="ag-tab__no" aria-hidden="true">${count ? count : (i === 0 ? '★' : '')}</span>
-        </button>`;
-    }).join('');
+export function buildGuideHeadHtml({ art, title, intro }) {
+    return `${guideArt(art, 'ag-head__art')}
+        <div class="ag-head__words"><h3 class="ag-head__title">${esc(title)}</h3><p class="ag-head__intro" role="status">${esc(intro)}</p></div>`;
 }
 
-// ── Entries ─────────────────────────────────────────────────────────────────
+// ── Pages of the book ────────────────────────────────────────────────────────
 
-function tierChipHtml(entry, planTier) {
-    if (entry.tier === 'starter') return '';
-    const has = guideTierIncludes(planTier, entry.tier);
-    const name = TIER_NAMES[entry.tier];
-    return has
-        ? `<span class="ag-tier ag-tier--${entry.tier}" title="Included in your ${name} plan"><i class="fas fa-check" aria-hidden="true"></i> ${name}</span>`
-        : `<span class="ag-tier ag-tier--locked" title="Unlocks with ${name}"><i class="fas fa-lock" aria-hidden="true"></i> ${name}</span>`;
+const lockChip = (entry) => `<span class="ag-lock">${guideArt('lock')}${PLAN_NAME[entry.tier]}</span>`;
+
+function tileHtml(entry, { open, name = esc(entry.name), line = esc(entry.line), index = 0 }) {
+    return `<button type="button" class="ag-tile${open ? '' : ' is-locked'}" data-ag-entry="${esc(entry.id)}" style="--i:${index}">
+        ${guideArt(entry.art)}
+        <span class="ag-tile__words"><strong>${name}</strong><span>${line}</span></span>
+        ${open ? '' : lockChip(entry)}
+    </button>`;
 }
 
-function entryHtml(entry, { planTier, audience, query = '', chapter = null, index = 0 }) {
-    const has = guideTierIncludes(planTier, entry.tier);
-    const showGo = audience === 'teacher' && entry.go && has;
-    const chapterTag = chapter
-        ? `<span class="ag-entry__chapter" style="${chapterStyle(chapter)}"><i class="fas ${esc(chapter.icon)}" aria-hidden="true"></i> ${esc(chapter.title)}</span>`
-        : '';
-    return `
-    <article class="ag-entry${has ? '' : ' is-locked'}" id="ag-entry-${esc(entry.id)}" data-ag-entry="${esc(entry.id)}"
-        style="--ag-i:${Math.min(index, 8)};${chapter ? chapterStyle(chapter) : ''}">
-        <div class="ag-entry__icon" aria-hidden="true"><i class="fas ${esc(entry.icon)}"></i></div>
-        <div class="ag-entry__main">
-            ${chapterTag}
-            <div class="ag-entry__top">
-                <h4 class="ag-entry__name">${highlight(entry.name, query)}</h4>
-                ${tierChipHtml(entry, planTier)}
-            </div>
-            ${entry.where && audience === 'teacher' ? `<p class="ag-entry__where"><i class="fas fa-location-dot" aria-hidden="true"></i> ${highlight(entry.where, query)}</p>` : ''}
-            <p class="ag-entry__text">${highlight(entry.text, query)}</p>
-            ${entry.why && audience === 'teacher' ? `<p class="ag-entry__why">${highlight(entry.why, query)}</p>` : ''}
-            ${!has ? `<p class="ag-entry__lock">Unlocks with the ${TIER_NAMES[entry.tier]} plan.</p>` : ''}
-            ${showGo ? `<button type="button" class="ag-go" data-ag-go="${esc(entry.go)}">Take me there <i class="fas fa-arrow-right" aria-hidden="true"></i></button>` : ''}
+function tilesHtml(entries, isOpen) {
+    return `<div class="ag-tiles">${entries.map((entry, index) => tileHtml(entry, { open: isOpen(entry), index })).join('')}</div>`;
+}
+
+/** A small link to another entry; plain words when this reader's guide does not hold it. */
+function chipHtml(chapters, isOpen, id, label = '') {
+    const found = findGuideEntry(chapters, id);
+    if (!found) return '';
+    const open = isOpen(found.entry);
+    return `<button type="button" class="ag-chip${open ? '' : ' is-locked'}" data-ag-entry="${esc(id)}">
+        ${guideArt(found.entry.art)}<span>${esc(label || found.entry.name)}</span>${open ? '' : guideArt('lock', 'ag-chip__lock')}</button>`;
+}
+
+function momentsHtml({ chapters, moments }) {
+    if (!moments.length) return '';
+    return `<section class="ag-now"><h4 class="ag-h">Right now</h4>${moments.map((moment) => {
+        const { entry } = findGuideEntry(chapters, moment.entry) || {};
+        return entry ? `<button type="button" class="ag-now__row" data-ag-entry="${esc(entry.id)}">
+            ${guideArt(entry.art)}<span><strong>${esc(entry.name)}</strong><small>${esc(moment.text)}</small></span>${guideArt('turn', 'ag-go')}</button>` : '';
+    }).join('')}</section>`;
+}
+
+function stopsHtml(stops, { chapters, isOpen }) {
+    return `<ol class="ag-road">${stops.map((stop) => {
+        const found = findGuideEntry(chapters, stop.entry);
+        const words = `${guideArt(stop.art)}<span><strong>${esc(stop.title)}</strong><small>${esc(stop.text)}</small></span>`;
+        return `<li>${found
+            ? `<button type="button" class="ag-stop" data-ag-entry="${esc(stop.entry)}">${words}${isOpen(found.entry) ? '' : lockChip(found.entry)}</button>`
+            : `<div class="ag-stop">${words}</div>`}</li>`;
+    }).join('')}</ol>`;
+}
+
+function teacherStartHtml(context) {
+    const { chapters, isOpen } = context;
+    return `<div class="ag-spread">
+        <div class="ag-leaf">
+            <h4 class="ag-h">A lesson, from start to finish</h4>
+            ${stopsHtml(LESSON_ROUTE, context)}
         </div>
+        <div class="ag-leaf">
+            ${momentsHtml(context)}
+            <h4 class="ag-h">Names that sound alike</h4>
+            <div class="ag-pairs">${NAMES_APART.map((pair) => `<div class="ag-pair">
+                <button type="button" data-ag-entry="${esc(pair.aEntry)}"><strong>${esc(pair.a)}</strong><small>${esc(pair.aNote)}</small></button>
+                ${guideArt('apart')}
+                <button type="button" data-ag-entry="${esc(pair.bEntry)}"><strong>${esc(pair.b)}</strong><small>${esc(pair.bNote)}</small></button>
+            </div>`).join('')}</div>
+        </div>
+        <section class="ag-wide"><h4 class="ag-h">The three races</h4>
+            <div class="ag-races">${THREE_RACES.map((race) => {
+                const found = findGuideEntry(chapters, race.entry);
+                return `<button type="button" class="ag-race" data-ag-entry="${esc(race.entry)}">${guideArt(race.art)}
+                    <strong>${esc(race.name)}</strong><span>${esc(race.who)}</span><small>${esc(race.when)}</small>
+                    <em>${esc(race.crown)}</em>${found && !isOpen(found.entry) ? lockChip(found.entry) : ''}</button>`;
+            }).join('')}</div>
+        </section>
+        <section class="ag-wide"><h4 class="ag-h">The buttons at the top of the app</h4>
+            <div class="ag-keys">${HEADER_KEYS.map((key) => {
+                const words = `${guideArt(key.art)}<strong>${esc(key.name)}</strong>${key.note ? `<small>${esc(key.note)}</small>` : ''}`;
+                return key.entry ? `<button type="button" class="ag-key" data-ag-entry="${esc(key.entry)}">${words}</button>` : `<div class="ag-key">${words}</div>`;
+            }).join('')}</div>
+        </section>
+    </div>`;
+}
+
+function classWelcomeHtml(context) {
+    return `<div class="ag-spread">
+        <div class="ag-leaf"><h4 class="ag-h">A day in the Quest</h4>${stopsHtml(CLASS_DAY, context)}</div>
+        <div class="ag-leaf"><h4 class="ag-h">What do you want to know?</h4>
+            <div class="ag-doors">${context.chapters.filter((chapter) => chapter.entries).map((chapter) => `
+                <button type="button" class="ag-door" data-ag-chapter="${esc(chapter.id)}">${guideArt(chapter.art)}<strong>${esc(chapter.title)}</strong></button>`).join('')}</div>
+        </div>
+    </div>`;
+}
+
+function plansHtml({ chapters, isOpen, planTier }) {
+    return `<div class="ag-plans">${PLAN_TIERS.map((plan) => `
+        <section class="ag-tier ag-tier--${plan.tier}${plan.tier === planTier ? ' is-yours' : ''}">
+            <header>${guideArt(plan.art)}<div><h4>${esc(plan.name)}</h4><p>${esc(plan.line)}</p></div>${plan.tier === planTier ? '<span class="ag-yours">Your plan</span>' : ''}</header>
+            <div class="ag-chips">${plan.entries.map((id) => chipHtml(chapters, isOpen, id)).join('')}</div>
+        </section>`).join('')}</div>`;
+}
+
+const SPECIAL = { 'teacher-start': teacherStartHtml, 'class-welcome': classWelcomeHtml, plans: plansHtml };
+
+/** context: { chapters, isOpen, planTier, moments } */
+export function buildGuideChapterHtml(chapter, context) {
+    return chapter.special ? SPECIAL[chapter.special](context) : tilesHtml(chapter.entries, context.isOpen);
+}
+
+/** One entry across two pages: what it is and where, then how it works. */
+export function buildGuideEntryHtml(entryId, { chapters, isOpen, tabId = '', backLabel = '' }) {
+    const { entry, chapter, at } = findGuideEntry(chapters, entryId);
+    const open = isOpen(entry);
+    const total = chapter.entries.length;
+    const here = entry.go && entry.go === `tab:${tabId}`;
+    const action = !open
+        ? `<button type="button" class="ag-cta is-locked" data-ag-chapter="plans">${guideArt('lock')}<span>Opens with ${PLAN_NAME[entry.tier]}</span></button>`
+        : (entry.go ? `<button type="button" class="ag-cta" data-ag-go="${esc(entry.go)}"><span>${here ? 'Back to this screen' : 'Take me there'}</span>${guideArt('next')}</button>` : '');
+    const see = (entry.see || []).map((id) => chipHtml(chapters, isOpen, id)).join('');
+    const turn = (step, word) => {
+        const next = chapter.entries[at + step];
+        return next ? `<button type="button" class="ag-turn ag-turn--${word}" data-ag-turn="${step}" data-ag-entry="${esc(next.id)}">${guideArt('turn')}<span>${esc(next.name)}</span></button>` : '<span></span>';
+    };
+    return `<article class="ag-spread ag-entry">
+        <div class="ag-leaf ag-entry__face">
+            <button type="button" class="ag-back" data-ag-back>${guideArt('turn')}<span>${esc(backLabel || chapter.title)}</span></button>
+            <div class="ag-entry__art">${guideArt(entry.art)}</div>
+            <h4 class="ag-entry__name">${esc(entry.name)}</h4>
+            <p class="ag-entry__line">${esc(entry.line)}</p>
+            ${entry.where ? `<p class="ag-entry__where">${guideArt('pin')}<span>${esc(entry.where)}</span></p>` : ''}
+            ${action}
+        </div>
+        <div class="ag-leaf">
+            <h5 class="ag-h">How it works</h5>
+            <ol class="ag-how">${entry.how.map((step) => `<li><span>${esc(step)}</span></li>`).join('')}</ol>
+            ${entry.why ? `<p class="ag-why">${guideArt('bulb')}<span>${esc(entry.why)}</span></p>` : ''}
+            ${see ? `<h5 class="ag-h">See also</h5><div class="ag-chips">${see}</div>` : ''}
+        </div>
+        <nav class="ag-turns" aria-label="Pages of this chapter">${turn(-1, 'back')}<span class="ag-turns__at">${at + 1} of ${total}</span>${turn(1, 'on')}</nav>
     </article>`;
 }
 
-function chapterHeadHtml(chapter, number) {
-    return `
-    <header class="ag-chapter__head">
-        <span class="ag-chapter__medal" aria-hidden="true"><i class="fas ${esc(chapter.icon)}"></i></span>
-        <div>
-            <p class="ag-chapter__no">Chapter ${number}</p>
-            <h3 class="ag-chapter__title" id="ag-chapter-title">${esc(chapter.title)}</h3>
-            <p class="ag-chapter__intro">${esc(chapter.intro)}</p>
-        </div>
-    </header>`;
-}
-
-function chapterFootHtml(audience, chapterId) {
-    const chapters = getGuideChapters(audience);
-    const i = chapters.findIndex((c) => c.id === chapterId);
-    const prev = chapters[i - 1];
-    const next = chapters[i + 1];
-    return `
-    <footer class="ag-chapter__foot">
-        ${prev ? `<button type="button" class="ag-turn ag-turn--prev" data-ag-chapter="${esc(prev.id)}"><i class="fas fa-arrow-left" aria-hidden="true"></i><span><small>Back</small>${esc(prev.title)}</span></button>` : '<span></span>'}
-        ${next ? `<button type="button" class="ag-turn ag-turn--next" data-ag-chapter="${esc(next.id)}"><span><small>Next chapter</small>${esc(next.title)}</span><i class="fas fa-arrow-right" aria-hidden="true"></i></button>` : ''}
-    </footer>`;
-}
-
-// ── Special pages ───────────────────────────────────────────────────────────
-
-function teacherStartHtml({ planTier, teacherName }) {
-    const greeting = teacherName ? `Welcome, ${esc(teacherName)}.` : 'Welcome, Quest Master.';
-    const route = LESSON_ROUTE.map((step, i) => `
-        <li class="ag-route__stop" style="--ag-i:${i};">
-            <span class="ag-route__pin" aria-hidden="true">${i + 1}</span>
-            <div>
-                <h5><i class="fas ${esc(step.icon)}" aria-hidden="true"></i> ${esc(step.title)}</h5>
-                <p>${esc(step.text)}</p>
-            </div>
-        </li>`).join('');
-
-    const races = THREE_RACES.map((race) => {
-        const has = guideTierIncludes(planTier, race.tier);
-        return `
-        <div class="ag-race${has ? '' : ' is-locked'}">
-            <span class="ag-race__icon" aria-hidden="true"><i class="fas ${esc(race.icon)}"></i></span>
-            <h5>${esc(race.name)}${has ? '' : ` <span class="ag-tier ag-tier--locked"><i class="fas fa-lock" aria-hidden="true"></i> ${TIER_NAMES[race.tier]}</span>`}</h5>
-            <dl>
-                <div><dt>Who</dt><dd>${esc(race.who)}</dd></div>
-                <div><dt>How long</dt><dd>${esc(race.when)}</dd></div>
-                <div><dt>Crowned at</dt><dd>${esc(race.crown)}</dd></div>
-            </dl>
-        </div>`;
-    }).join('');
-
-    const pairs = NAMES_APART.map((pair) => `
-        <div class="ag-pair">
-            <div><strong>${esc(pair.a)}</strong><span>${esc(pair.aNote)}</span></div>
-            <span class="ag-pair__not" aria-label="is not">≠</span>
-            <div><strong>${esc(pair.b)}</strong><span>${esc(pair.bNote)}</span></div>
-        </div>`).join('');
-
-    const keys = HEADER_KEYS.map((k) => `<li><span class="ag-key" aria-hidden="true"><i class="fas ${esc(k.icon)}"></i></span>${esc(k.name)}</li>`).join('');
-
-    return `
-    <div class="ag-welcome">
-        <p class="ag-welcome__hello">${greeting}</p>
-        <p>This guide is a short tour of The Great Class Quest as it is today. Pick a chapter, search for anything, and use <strong>Take me there</strong> to jump straight to a feature. Anything your plan does not include is marked with a lock.</p>
-    </div>
-
-    <section class="ag-block">
-        <h4 class="ag-block__title"><i class="fas fa-route" aria-hidden="true"></i> A lesson, start to finish</h4>
-        <ol class="ag-route">${route}</ol>
-        <p class="ag-margin-note">Anytime: tap the TV for Projector Mode. It is a wallpaper for the classroom screen, not a step you must take.</p>
-    </section>
-
-    <section class="ag-block">
-        <h4 class="ag-block__title"><i class="fas fa-flag-checkered" aria-hidden="true"></i> Three races, never mixed</h4>
-        <div class="ag-races">${races}</div>
-    </section>
-
-    <section class="ag-block">
-        <h4 class="ag-block__title"><i class="fas fa-code-compare" aria-hidden="true"></i> Names to keep apart</h4>
-        <div class="ag-pairs">${pairs}</div>
-    </section>
-
-    <section class="ag-block">
-        <h4 class="ag-block__title"><i class="fas fa-map-signs" aria-hidden="true"></i> Where things live</h4>
-        <p class="ag-block__text">Ten clouds along the bottom are the classroom tabs, with Home first. The header holds the class picker and these buttons:</p>
-        <ul class="ag-keys">${keys}</ul>
-    </section>`;
-}
-
-function classWelcomeHtml() {
-    const steps = CLASS_DAY.map((step, i) => `
-        <li class="ag-day" style="--ag-i:${i};">
-            <span class="ag-day__icon" aria-hidden="true"><i class="fas ${esc(step.icon)}"></i></span>
-            <h5>${esc(step.title)}</h5>
-            <p>${esc(step.text)}</p>
-        </li>`).join('');
-    return `
-    <div class="ag-welcome ag-welcome--class">
-        <p class="ag-welcome__hello">Hello, heroes!</p>
-        <p>Every lesson is a chapter of your class's adventure. You earn stars for being a great teammate and a brave English speaker, and those stars move your class, your guild and your own hero forward.</p>
-    </div>
-    <ol class="ag-days">${steps}</ol>
-    <p class="ag-margin-note">Tap a chapter to learn how stars, races, Gold and your hero work.</p>`;
-}
-
-function plansHtml({ planTier }) {
-    const cards = PLAN_TIERS.map((plan) => {
-        const current = plan.tier === planTier;
-        const included = guideTierIncludes(planTier, plan.tier);
-        return `
-        <div class="ag-plan ag-plan--${plan.tier}${current ? ' is-current' : ''}${included ? '' : ' is-locked'}">
-            ${current ? '<span class="ag-plan__ribbon">Your school</span>' : ''}
-            <h5 class="ag-plan__name">${esc(plan.name)}</h5>
-            <p class="ag-plan__line">${esc(plan.line)}</p>
-            <ul>${plan.items.map((item) => `<li><i class="fas ${included ? 'fa-check' : 'fa-lock'}" aria-hidden="true"></i> ${esc(item)}</li>`).join('')}</ul>
-        </div>`;
-    }).join('');
-    const note = planTier === 'elite'
-        ? 'Every tool in the Quest is open for your school. Thank you for being a founding legend.'
-        : 'Interested in more? Contact us to upgrade. Nothing to set up, your classes and stars stay as they are.';
-    return `
-    <div class="ag-plans">${cards}</div>
-    <p class="ag-margin-note">${esc(note)}</p>`;
-}
-
-// ── Page ────────────────────────────────────────────────────────────────────
-
-export function buildGuideChapterHtml({ audience, chapterId, planTier, teacherName = '' }) {
-    const chapters = getGuideChapters(audience);
-    const chapter = findGuideChapter(audience, chapterId);
-    const number = chapters.indexOf(chapter) + 1;
-    let body;
-    if (chapter.special === 'teacher-start') body = teacherStartHtml({ planTier, teacherName });
-    else if (chapter.special === 'class-welcome') body = classWelcomeHtml();
-    else if (chapter.special === 'plans') body = plansHtml({ planTier });
-    else body = `<div class="ag-entries">${chapter.entries.map((entry, i) => entryHtml(entry, { planTier, audience, index: i })).join('')}</div>`;
-
-    return `
-    <section class="ag-chapter ag-chapter--${esc(chapter.id)}" style="${chapterStyle(chapter)}" aria-labelledby="ag-chapter-title">
-        ${chapterHeadHtml(chapter, number)}
-        ${body}
-        ${chapterFootHtml(audience, chapter.id)}
-    </section>`;
-}
-
-export function buildGuideSearchHtml({ audience, query, planTier }) {
-    const hits = searchGuide(audience, query);
-    if (!hits.length) {
-        return `
-        <section class="ag-chapter ag-search-page">
-            <div class="ag-empty">
-                <i class="fas fa-binoculars" aria-hidden="true"></i>
-                <p>Nothing in the guide matches “${esc(query)}”.</p>
-                <span>Try a shorter word, such as <em>gold</em>, <em>quiz</em> or <em>guild</em>.</span>
-            </div>
-        </section>`;
+export function buildGuideSearchHtml(pages, query, isOpen) {
+    if (!pages.length) {
+        return `<div class="ag-none">${guideArt('search')}<h4>Nothing by that name</h4><p>Try one word, like "gold", "homework" or "teams".</p></div>`;
     }
-    return `
-    <section class="ag-chapter ag-search-page">
-        <p class="ag-search-count">${hits.length} ${hits.length === 1 ? 'find' : 'finds'} for “${esc(query)}”</p>
-        <div class="ag-entries ag-entries--search">
-            ${hits.map((hit, i) => entryHtml(hit.entry, { planTier, audience, query, chapter: hit.chapter, index: i })).join('')}
-        </div>
-    </section>`;
-}
-
-export function buildGuidePlanStampHtml(planTier) {
-    const labels = {
-        elite: ['Elite plan', 'Every tool unlocked'],
-        pro: ['Pro plan', 'Guilds, diary and calendar'],
-        starter: ['Starter plan', 'The core Quest']
-    };
-    const [name, line] = labels[planTier] || labels.starter;
-    return `<span class="ag-stamp__name">${esc(name)}</span><span class="ag-stamp__line">${esc(line)}</span>`;
+    return `<div class="ag-tiles">${pages.map((page, index) => {
+        const name = markWords(page.name, query, esc);
+        const line = markWords(page.line, query, esc);
+        if (page.entry) return tileHtml(page.entry, { open: isOpen(page.entry), name, line, index });
+        return `<button type="button" class="ag-tile" data-ag-chapter="${esc(page.chapter.id)}" style="--i:${index}">${guideArt(page.chapter.art)}
+            <span class="ag-tile__words"><strong>${name}</strong><span>${line}</span></span></button>`;
+    }).join('')}</div>`;
 }

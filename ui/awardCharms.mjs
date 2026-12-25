@@ -5,7 +5,8 @@
 
 export const AWARD_CHARMS = [
     'today', 'month', 'total', 'sun', 'moon', 'cloud', 'star', 'heart', 'heart-rest', 'undo', 'crown', 'laurel', 'comet',
-    'cake', 'gift', 'up', 'raincloud', 'suncloud', 'bolt', 'hourglass', 'podium', 'feather', 'shield'
+    'cake', 'gift', 'up', 'raincloud', 'suncloud', 'bolt', 'hourglass', 'podium', 'feather', 'shield',
+    'makeup', 'no-lesson'
 ];
 
 /** One icon, as tall as the words beside it unless a class says otherwise. */

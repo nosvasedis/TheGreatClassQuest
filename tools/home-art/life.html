@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Home life painter</title><body style="margin:0;background:#7fb6e6"><script type="module">
+// The living pieces of the Home village: the same models as the Team Quest map's own (geese, swan, the
+// Portal's isle, the Celestial Palace, the star stones), each painted once. life.mjs packs them.
+import { createLandRenderer, LIGHTS } from '/features/questWorld/land/landRenderer.js';
+import { portalIsle } from '/features/questWorld/land/landModels.mjs';
+import { Mesh } from '/features/questWorld/land/meshKit.mjs';
+import { lookOf } from '/features/questWorld/monthLook.mjs';
+const renderer = createLandRenderer({});
+const RING = { x: 0, y: 4.9, z: 0.6, r: 2.9 };
+const isle = () => {
+    const mesh = new Mesh(40000);
+    portalIsle(mesh, { grass: '#79b552', ring: RING });
+    const look = lookOf('october');
+    return renderer.renderPlan({ look: { ...look, snow: 0 }, meshes: [mesh] }, { eye: [0, 12, 100], forward: [0, -0.13, -1], fov: 13.6, width: 560, height: 640, sprite: true, detail: 2, shadow: 2048, light: 'day', lights: { sky: LIGHTS.day.sky.map((v) => v * 1.7), bounce: LIGHTS.day.bounce.map((v) => v * 5) }, glow: 0.2, sun: { centre: [0, 0, 0], w: 16, h: 16 } });
+};
+window.paint = (name) => {
+    const picture = name === 'isle' ? isle() : renderer.renderSprite(name, { season: 'october' });
+    const c = document.createElement('canvas'); c.width = picture.width; c.height = picture.height; c.getContext('2d').drawImage(picture, 0, 0); document.body.append(c);
+    return c.toDataURL('image/png').split(',')[1];
+};
+window.ready = true;
+</script></body>

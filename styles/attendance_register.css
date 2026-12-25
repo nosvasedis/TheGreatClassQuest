@@ -158,7 +158,7 @@ button.ar-away { cursor: pointer; transition: transform 0.15s ease; }
 .ar-tag { position: relative; display: inline-grid; justify-items: center; min-width: 3rem; padding: 0.25rem 0.35rem 0.3rem; border: 1.5px solid rgba(112, 86, 52, 0.38); border-radius: 0.75rem; background: linear-gradient(180deg, #fffef9, #f7eed6); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 5px -2px rgba(6, 20, 28, 0.42); color: var(--ar-ink); line-height: 1; cursor: pointer; transition: transform 0.15s ease; }
 .ar-tag small { color: var(--ar-soft); font: 600 0.88rem/1.1 var(--gcq-font-display); }
 .ar-tag b { font-family: var(--gcq-font-title); font-size: 1.4rem; font-weight: 400; }
-.ar-tag i { position: absolute; top: -0.5rem; right: -0.5rem; padding: 0.2rem; border: 1.5px solid rgba(12, 68, 62, 0.45); border-radius: 50%; background: #57d3c4; font-size: 0.65rem; }
+.ar-tag .aw-charm { position: absolute; top: -0.8rem; right: -0.75rem; width: 1.35rem; height: 1.35rem; filter: drop-shadow(0 1px 1.5px rgba(6, 40, 44, 0.45)); }
 .ar-tag.is-today { border-color: rgba(164, 108, 16, 0.55); background: linear-gradient(180deg, #ffe985, #ffc93b); }
 .ar-tag.is-today small { color: #7a3d04; }
 .ar-tag[aria-pressed="true"] { transform: translateY(0.2rem) scale(1.08); }

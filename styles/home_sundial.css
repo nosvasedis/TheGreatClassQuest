@@ -1,0 +1,67 @@
+/*
+ * home_sundial.css: the sundial round the class's logo on Home (features/homeSundial.js), computer and phone.
+ * Its size is given where it stands (styles/home_village.css); everything here is a share of it.
+ * --sd-to is where the sun (or moon) stands now, --sd-from where it rose; --sd-t0 carries an intro on after a redraw.
+ */
+.sundial { padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; pointer-events: auto; container-type: inline-size; transition: scale 0.35s var(--gcq-ease-spring); -webkit-tap-highlight-color: transparent; }
+.sundial > *, .sundial__carrier > * { position: absolute; pointer-events: none; }
+@media (hover: hover) { .sundial:hover { scale: 1.045; } }
+.sundial:active { scale: 0.96; }
+.sundial.is-telling { z-index: 9; }
+
+/* The gilt frame: metal that catches the light twice as it goes round. */
+.sundial__rim { inset: 0; border-radius: 50%; background: conic-gradient(from -45deg, #fff2bd, #f3c752 22deg, #c98a26 78deg, #eec05a 118deg, #b87a1e 165deg, #8f5713 195deg, #cf942f 232deg, #f8d877 290deg, #fff2bd); box-shadow: 0 0.35rem 0.7rem -0.2rem #3a1f0880, 0 0.9rem 1.6rem -0.7rem #3a1f0880; }
+/* The enamel, sunk into it. */
+.sundial__sky { inset: 7.9%; border-radius: 50%; background: radial-gradient(closest-side, #ffffff40 58%, transparent 80%), var(--sd-sky); }
+.sundial__plate { inset: 0; width: 100%; height: 100%; }
+
+/* A gem for every lesson: past ones dull, the one now alight. */
+.sundial__gems { inset: 0; }
+.sundial__gems i { position: absolute; inset: 0; }
+.sundial__gems i::before { content: ''; position: absolute; left: 50%; top: 1.15%; width: 6.2%; height: 6.2%; margin-left: -3.1%; rotate: 45deg; border-radius: 26%; background: linear-gradient(135deg, #e6f7ff 8%, #59b6ee 42%, #1f6fc0 78%, #7fd0ff); box-shadow: 0 0 0 0.9cqw #fff0b4, 0 0 0 1.5cqw #8f5a12b3; }
+.sundial__gems .is-mine::before { background: linear-gradient(135deg, #ffe1e6 8%, #f0476a 42%, #b0123f 78%, #ff8da3); }
+.sundial__gems .is-past::before { filter: saturate(0.45) brightness(0.92); }
+.sundial__gems .is-now::before { box-shadow: 0 0 0 0.9cqw #fff8dc, 0 0 0 1.5cqw #8f5a12b3, 0 0 4cqw 2.4cqw #ffe27a; }
+
+/* The hands of the dial, one under the medallion with its shadow and the sun's glow, one over it with the sun. */
+.sundial__carrier { inset: 0; transform: rotate(var(--sd-to)); transition: transform 1.2s ease-in-out; }
+.sundial__shadow { left: 22%; top: 34%; width: 56%; height: 56%; border-radius: 50%; background: radial-gradient(closest-side, #0a1034b8 72%, #0a103400); }
+.sundial__light { left: 50%; top: 16.4%; width: 62%; height: 62%; margin: -31% 0 0 -31%; border-radius: 50%; background: radial-gradient(closest-side, #fff3b8f2 18%, #ffd65a80 42%, #ffc93c00); }
+.sundial--night .sundial__light { background: radial-gradient(closest-side, #dfe6ffb3 26%, #a9b4ff5c 48%, #a9b4ff00); }
+.sundial.is-low .sundial__light { background: radial-gradient(closest-side, #ffe2a8f2 18%, #ff9a4a85 42%, #ff8a3c00); }
+.sundial__body { left: 50%; top: 16.4%; width: 0; height: 0; transform: rotate(calc(-1 * var(--sd-to))); transition: transform 1.2s ease-in-out; }
+.sundial__rays, .sundial__disc { position: absolute; max-width: none; }
+.sundial__rays { left: -18cqw; top: -18cqw; width: 36cqw; height: 36cqw; animation: sundial-turn 48s linear infinite; }
+.sundial__disc { left: -9.4cqw; top: -9.4cqw; width: 18.8cqw; height: 18.8cqw; }
+.sundial--night .sundial__disc { left: -10cqw; top: -10cqw; width: 20cqw; height: 20cqw; }
+@keyframes sundial-turn { to { transform: rotate(360deg); } }
+
+/* The medallion: a raised cushion of parchment in a gold bead. */
+.sundial__face { inset: 25%; display: grid; place-items: center; border-radius: 50%; font-size: 26cqw; line-height: 1; background: radial-gradient(circle at 34% 24%, #fffffa, #fff6df 48%, #f0dcae 88%, #dfc48a); box-shadow: 0 0 0 1.4cqw #fbe08d, 0 0 0 2.6cqw #c08424, 0 0 0 3.1cqw #7a4a0c80, 0 1.6cqw 3cqw 2cqw #0a103459, inset 0 -2cqw 3cqw #b98b3b59, inset 0 1.4cqw 1.6cqw #fff; }
+.sundial__face > * { width: 76%; height: 76%; }
+.sundial__face > span:not([class]) { width: auto; height: auto; }
+.sundial__face svg { width: 100%; height: 100%; }
+.sundial__face > svg { width: 74%; height: 74%; }
+
+/* What the sky does next, on a ribbon, after a press. */
+.sundial__words { left: 50%; bottom: -9%; min-width: max-content; padding: 0.22rem 0.8rem 0.3rem; border-radius: 0.8rem; opacity: 0; transform: translate(-50%, -35%) scale(0.5); transition: transform 0.3s ease-in, opacity 0.2s 0.08s; background: linear-gradient(#fffdf5, #f8e8c2); box-shadow: 0 0 0 1.5px #f7dd98, 0 0 0 2.5px #c9952f, 0 0.5rem 0.9rem -0.4rem #2a1807b3; color: #5a3b17; font-family: var(--gcq-font-title); line-height: 1.12; text-align: center; }
+.sundial__words b { display: block; font-weight: 400; font-size: 1.02rem; }
+.sundial__words small { display: block; font-family: var(--gcq-font-body); font-weight: 700; font-size: 0.76rem; color: #8a6433; }
+.sundial.is-telling .sundial__words { opacity: 1; transform: translate(-50%, 0); transition: transform 0.45s var(--gcq-ease-spring) 0.25s, opacity 0.2s 0.25s; }
+
+/* ---------- The opening: the frame turns in, the sun travels from the horizon to now ---------- */
+.sundial.is-intro :is(.sundial__rim, .sundial__sky, .sundial__plate) { animation: sundial-open 0.9s var(--gcq-ease-out) var(--sd-t0, 0ms) both; }
+.sundial.is-intro .sundial__face { animation: sundial-set 0.7s var(--gcq-ease-spring) calc(350ms + var(--sd-t0, 0ms)) both; }
+.sundial.is-intro .sundial__carrier { animation: sundial-travel 1.9s cubic-bezier(.45, 0, .15, 1) calc(700ms + var(--sd-t0, 0ms)) both, sundial-show 0.4s ease-out calc(600ms + var(--sd-t0, 0ms)) both; }
+.sundial.is-intro .sundial__body { animation: sundial-upright 1.9s cubic-bezier(.45, 0, .15, 1) calc(700ms + var(--sd-t0, 0ms)) both; }
+.sundial.is-intro .sundial__gems { animation: sundial-show 0.6s ease-out calc(2400ms + var(--sd-t0, 0ms)) both; }
+@keyframes sundial-open { from { opacity: 0; transform: rotate(-70deg) scale(0.6); } }
+@keyframes sundial-set { from { opacity: 0; transform: scale(0.3); } }
+@keyframes sundial-show { from { opacity: 0; } }
+@keyframes sundial-travel { from { transform: rotate(var(--sd-from)); } }
+@keyframes sundial-upright { from { transform: rotate(calc(-1 * var(--sd-from))); } }
+
+html[data-wx-lite="1"] .sundial__rays, .hv.is-resting .sundial__rays { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+    .sundial *, .sundial.is-intro :is(*, .sundial__carrier) { animation: none !important; transition: none !important; }
+}

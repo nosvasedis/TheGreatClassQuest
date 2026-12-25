@@ -17,17 +17,18 @@ test('mobile Teacher Settings dropdown is hidden on desktop', () => {
   assert.match(tabsCss, /body\.gcq-mobile \.m-subtab-dropdown\s*\{[\s\S]*?display:\s*block/);
 });
 
-test('Teacher Settings uses a dropdown instead of a horizontal subtab scroller', () => {
+test('Teacher Settings keeps every page in sight on one grouped shelf', () => {
   const html = read('templates/app/tabs/options.js');
-  const css = read('styles/options.css');
+  const css = read('styles/teacher_settings.css');
   const nav = read('ui/tabs/navigation.js');
-  assert.match(html, /id="options-subtab-trigger"/);
-  assert.match(html, /id="options-subtab-menu"/);
-  assert.match(html, /id="options-subtab-select"/);
-  assert.match(css, /#options-tab \.options-subtab-buttons/);
+  const tabs = [...html.matchAll(/data-options-tab="([a-z]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(tabs, ['classes', 'planning', 'assessments', 'manage', 'access', 'quiz', 'market', 'profile']);
+  for (const tab of tabs) assert.match(html, new RegExp(`data-options-section="${tab}"`), tab);
+  for (const group of ['My classes', 'Students', 'Extras', 'Me']) assert.match(html, new RegExp(`>${group}<`), group);
+  assert.doesNotMatch(html, /id="options-subtab-(trigger|menu|select)"/);
   assert.match(css, /#options-tab \.options-subtab-bar[\s\S]*?overflow:\s*visible/);
-  assert.match(nav, /function syncOptionsSubtabSelect/);
-  assert.match(nav, /function wireOptionsSubtabSelect/);
+  assert.match(nav, /function syncOptionsShelf/);
+  assert.match(nav, /aria-current/);
 });
 
 test('Teacher Settings contains only teacher-owned controls and no school-wide editors', () => {
@@ -44,7 +45,7 @@ test('Teacher Settings contains only teacher-owned controls and no school-wide e
     teacherSettings.indexOf('data-options-tab="classes"') < teacherSettings.indexOf('data-options-tab="manage"'),
     'My Classes is the first Teacher Settings section'
   );
-  assert.match(teacherSettings, /My Planning/);
+  assert.match(teacherSettings, /Last lesson day/);
   assert.match(teacherSettings, /Class Grading/);
   assert.match(teacherSettings, /Family Access/);
   assert.match(teacherSettings, /Parent logins/);

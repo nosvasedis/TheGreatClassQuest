@@ -1,0 +1,42 @@
+/* The waymarkers of the Team Quest map (features/questWorld/sealStones.mjs): Hero Seals set in small wooden
+   markers beside the road where they were pressed. Under every party, small, and gone while a race is on. */
+
+.tq-wax-layer { position: absolute; inset: 0; z-index: 8; pointer-events: none; transition: opacity 0.5s ease; }
+.tq-wax-layer:has(.tq-wax:is(:hover, :focus-visible)) { z-index: 200; }
+.tq-wax { position: absolute; display: grid; place-items: center; width: 3.1%; min-width: 1.9rem; aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; transform: translate(-50%, -100%); }
+.tq-wax::after { content: ''; position: absolute; inset: -0.35rem; border-radius: 50%; }
+.tq-wax__post { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 38% 28%, #f0c483, #c98d48 52%, #96602b 82%, #7d4d20); box-shadow: inset 0 1px 1px rgba(255, 236, 196, 0.9), 0 0.16rem 0.22rem rgba(34, 18, 6, 0.4); }
+.tq-wax__post::before { content: ''; position: absolute; z-index: -1; left: 41%; width: 18%; top: 88%; height: 52%; border-radius: 0 0 0.12rem 0.12rem; background: linear-gradient(90deg, #dda566, #a86f35 55%, #774a1f); }
+.tq-wax__post::after { content: ''; position: absolute; z-index: -2; left: 12%; width: 96%; top: 126%; height: 24%; border-radius: 50%; background: radial-gradient(closest-side, rgba(22, 26, 18, 0.5), transparent); }
+.tq-wax__seal { position: relative; display: block; width: 86%; aspect-ratio: 1; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.tq-wax__seal .hs-seal { --hs-size: 100% !important; }
+.tq-wax__count { position: absolute; right: -14%; top: -10%; min-width: 1.05rem; padding: 0 0.2rem; border-radius: 99px; background: linear-gradient(#fffdf4, #f7dfa9); box-shadow: 0 0 0 1px rgba(150, 98, 26, 0.6), 0 1px 3px rgba(40, 22, 6, 0.5); color: #6b3a10; font: 400 0.75rem/1.4 var(--gcq-font-title); text-align: center; }
+
+.tq-wax__tip { position: absolute; left: 50%; bottom: calc(100% + 0.5rem); display: grid; gap: 0.25rem; width: max-content; max-width: 17rem; padding: 0.55rem 0.9rem 0.6rem 0.6rem; border-radius: 1.1rem; background: linear-gradient(180deg, #fffefa, #fdeecb); box-shadow: 0 0 0 1px rgba(186, 132, 54, 0.45), 0 0.7rem 1.3rem -0.3rem rgba(30, 16, 4, 0.55); color: #3b2412; font: 500 1rem/1.15 var(--gcq-font-display); text-align: left; opacity: 0; visibility: hidden; transform: translate(-50%, 6px) scale(0.95); transform-origin: 50% 100%; transition: opacity 0.15s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.2s; pointer-events: none; }
+.tq-wax__tip > span:not(.tq-wax__more) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.5rem; }
+.tq-wax__tip b { font-weight: 600; }
+.tq-wax__tip small { display: block; color: #7a5232; font-size: 0.88rem; }
+.tq-wax__more { padding-left: 2.6rem; color: #7a5232; font-size: 0.92rem; }
+.tq-wax__tip.is-left { left: auto; right: -0.4rem; transform: translate(0, 6px) scale(0.95); }
+.tq-wax__tip.is-right { left: -0.4rem; transform: translate(0, 6px) scale(0.95); }
+.tq-wax__tip.is-below { bottom: auto; top: calc(100% + 0.7rem); }
+.tq-wax:is(:hover, :focus-visible) { z-index: 5; }
+.tq-wax:is(:hover, :focus-visible) .tq-wax__seal { transform: translateY(-3px) scale(1.18); }
+.tq-wax:active .tq-wax__seal { transform: scale(0.92); }
+.tq-wax:is(:hover, :focus-visible) .tq-wax__tip { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
+.tq-wax:is(:hover, :focus-visible) .tq-wax__tip:is(.is-left, .is-right) { transform: none; }
+.tq-wax:focus-visible { outline: 3px solid #fff; outline-offset: 3px; border-radius: 50%; }
+
+/* The race has the road to itself; the markers come back once the parties stand. */
+.tq-living-map:is(.is-race-ahead, .is-journey-show, .is-unsealing) .tq-wax-layer { opacity: 0; }
+.tq-living-map:is(.is-race-ahead, .is-journey-show, .is-unsealing, [data-peek='true']) .tq-wax { pointer-events: none; }
+
+/* Pressed while the class is looking: the seal drops onto its marker, and light runs out from under it. */
+.tq-wax.is-new .tq-wax__seal { animation: tqwax-press 0.7s cubic-bezier(0.3, 1.2, 0.4, 1) 0.5s both; }
+.tq-wax.is-new::before { content: ''; position: absolute; inset: -60%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 246, 196, 0.95) 18%, rgba(255, 205, 92, 0.6) 38%, transparent 66%); opacity: 0; animation: tqwax-light 1.3s ease-out 0.85s 2 both; }
+@keyframes tqwax-press { 0% { opacity: 0; transform: translateY(-260%) scale(2.3) rotate(-14deg); } 55% { opacity: 1; transform: scale(0.9) rotate(2deg); } 100% { opacity: 1; transform: none; } }
+@keyframes tqwax-light { 0% { opacity: 0; transform: scale(0.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.25); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .tq-wax *, .tq-wax::before, .tq-wax-layer { animation: none !important; transition: none !important; }
+}

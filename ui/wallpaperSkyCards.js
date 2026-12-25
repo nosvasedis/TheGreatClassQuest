@@ -2,6 +2,7 @@
 // Sky Watch (live weather, moon, daylight), class heroes (stars today, star of the week,
 // next birthday), the school-year journey, and quick classroom games. Every builder
 // returns null when it has nothing real to show, so the Director simply picks another card.
+import { heroFaceAttr } from './core/heroFace.mjs';
 import * as state from '../state.js';
 import * as utils from '../utils.js';
 import { resolveWeatherTheme } from '../features/weatherTheme.js';
@@ -165,7 +166,7 @@ export function getDaylightCard(now = Date.now()) {
 
 function avatarHtml(student, size = 'md') {
     if (student?.avatar) return `<img src="${esc(student.avatar)}" alt="" class="sc-avatar sc-avatar--${size}">`;
-    return `<span class="sc-avatar sc-avatar--${size} sc-avatar--letter">${esc((student?.name || '?').charAt(0))}</span>`;
+    return `<span${heroFaceAttr(student?.id)} class="sc-avatar sc-avatar--${size} sc-avatar--letter">${esc((student?.name || '?').charAt(0))}</span>`;
 }
 
 function firstName(student) {

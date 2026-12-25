@@ -2,6 +2,7 @@
 // Moved out of fortunesWheel.js unchanged. Anything that needs the roster, the guild list or the
 // rarity palette gets it from the caller, so this file reads no state and touches no DOM.
 
+import { heroFaceAttr } from '../ui/core/heroFace.mjs';
 import { tailwindGlyphSvg, tailwindPipsHtml } from './tailwindArt.js';
 import { GOLD_COIN_HTML } from '../utils/goldCoin.js';
 import { round2, fmtDelta, pctText, artifactDeltaText, uniqueArtifacts } from './fortuneWheelCore.mjs';
@@ -18,7 +19,7 @@ export function signHtml(emoji) {
 export function avatarHtml(student, cls) {
     return student?.avatar
         ? `<img src="${esc(student.avatar)}" class="${cls}" alt="">`
-        : `<span class="${cls} ${cls}--initial">${esc((student?.name || '?').charAt(0).toUpperCase())}</span>`;
+        : `<span${heroFaceAttr(student?.id)} class="${cls} ${cls}--initial">${esc((student?.name || '?').charAt(0).toUpperCase())}</span>`;
 }
 
 /** A guild's crest as a tiny inline image (for stat tiles), or its emoji. */
@@ -72,7 +73,7 @@ export function partyHeroHtml(student, i, ringColor, away = false) {
         : '';
     return `
         <li class="fw-party__hero${away ? ' is-away' : ''}" style="--i:${i};${ringColor ? `--ring:${ringColor};` : ''}" title="${esc(name)}${away ? ' · away today' : ''}">
-            <span class="fw-party__medal"><span class="fw-party__initial">${initial}</span>${portrait}</span>${away ? '<span class="fw-party__cloud" aria-hidden="true"><i></i></span>' : ''}
+            <span class="fw-party__medal"><span${heroFaceAttr(student.id)} class="fw-party__initial">${initial}</span>${portrait}</span>${away ? '<span class="fw-party__cloud" aria-hidden="true"><i></i></span>' : ''}
             <span class="fw-party__name">${esc(first)}</span>
         </li>`;
 }

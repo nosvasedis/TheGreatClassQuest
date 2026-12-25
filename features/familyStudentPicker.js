@@ -6,6 +6,8 @@
 // families already have a login. Lazy-loaded with its CSS so the startup bundle
 // stays small; the closed button lives in features/accessManagement.js.
 
+import { classLogoHtml } from '../ui/classLogoRender.js';
+
 const PHONE_QUERY = '(max-width: 640px)';
 const PREFS_KEY = 'gcq.familyPicker.v1';
 
@@ -105,7 +107,7 @@ export async function openFamilyStudentPicker({ trigger, students = [], classes 
                 <button type="button" role="tab" class="fsp-tab" data-fsp-class="">All classes</button>
                 ${classIds.map((id) => {
                     const c = classes.get(id);
-                    return `<button type="button" role="tab" class="fsp-tab" data-fsp-class="${esc(id)}"><span aria-hidden="true">${esc(c.logo || '')}</span> ${esc(c.name || 'Class')}</button>`;
+                    return `<button type="button" role="tab" class="fsp-tab" data-fsp-class="${esc(id)}"><span aria-hidden="true">${classLogoHtml(c.logo || '📚')}</span> ${esc(c.name || 'Class')}</button>`;
                 }).join('')}
             </div>
             <div class="fsp-list" role="listbox" aria-label="Students" tabindex="-1"></div>
@@ -131,7 +133,7 @@ export async function openFamilyStudentPicker({ trigger, students = [], classes 
                 ${faceHtml(student)}
                 <span class="fsp-row__text">
                     <span class="fsp-row__name">${esc(student.name)}</span>
-                    ${showClass && c ? `<span class="fsp-row__class">${esc(c.logo || '')} ${esc(c.name || '')}</span>` : ''}
+                    ${showClass && c ? `<span class="fsp-row__class">${classLogoHtml(c.logo || '📚')} ${esc(c.name || '')}</span>` : ''}
                 </span>
                 <span class="fsp-key fsp-key--${key.tone}" title="${esc(key.label)}"><i class="fas ${key.icon}" aria-hidden="true"></i><span class="fsp-key__label">${esc(key.label)}</span></span>
                 ${isPicked ? '<i class="fas fa-check fsp-row__tick" aria-hidden="true"></i>' : ''}
@@ -174,7 +176,7 @@ export async function openFamilyStudentPicker({ trigger, students = [], classes 
                 const c = classes.get(id);
                 const active = members.filter((s) => keyState(links[s.id]).tone === 'active').length;
                 groups.push({
-                    head: `<span class="fsp-group__logo" aria-hidden="true">${esc(c?.logo || '📘')}</span><span class="fsp-group__name">${esc(c?.name || 'No class')}</span><span class="fsp-group__tally">${active}/${members.length} logins</span>`,
+                    head: `<span class="fsp-group__logo" aria-hidden="true">${classLogoHtml(c?.logo || '📘')}</span><span class="fsp-group__name">${esc(c?.name || 'No class')}</span><span class="fsp-group__tally">${active}/${members.length} logins</span>`,
                     kind: 'class',
                     rows: members.map((s) => rowHtml(s, false)).join('')
                 });

@@ -5,88 +5,82 @@
 // reduced motion keep the decorations still; .is-offscreen pauses them while scrolled away.
 // Styles: styles/festival_stall.css (imported by ui/core/shop.js, so it loads with the Market)
 import { escapeShopHtml, renderShelf, renderShopItemCard } from './marketView.mjs';
+import { festivalArt, marketIcon } from '../../features/marketIcons.mjs';
 import { shopZonedParts } from '../../utils/shopCalendar.js';
 
 // One look per celebration in utils/shopCalendar.js. `sky` lists the decorations that drift
-// across the marquee: an emoji, or a CSS shape (confetti, snow, spark, petal).
+// across the marquee: a drawn charm (features/marketIcons.mjs#festivalArt) or a CSS shape
+// (confetti, snow, spark, petal). `emblem` is the big charm beside the title.
 export const FESTIVAL_STALL_LOOKS = {
     halloween: {
-        icon: 'fa-ghost',
-        emblem: '🎃',
+        emblem: 'pumpkin',
         eyebrow: 'Spooky Season',
         greeting: 'Happy Halloween!',
         colors: { accent: '#fb923c', accent2: '#a855f7', deep: '#1d0b33', glow: 'rgba(251, 146, 60, 0.55)', ink: '#fff4e6' },
         bunting: ['#f97316', '#1f1033', '#a855f7', '#84cc16'],
         motion: 'flutter',
-        sky: ['🦇', '🍂', 'spark', '🦇', '👻', 'spark', '🍂', '🦇', 'spark', '🍬']
+        sky: ['bat', 'fallleaf', 'spark', 'bat', 'ghost', 'spark', 'fallleaf', 'bat', 'spark', 'candy']
     },
     christmas: {
-        icon: 'fa-tree',
-        emblem: '🎄',
+        emblem: 'tree',
         eyebrow: 'Festive Season',
         greeting: 'Merry Christmas!',
         colors: { accent: '#f87171', accent2: '#4ade80', deep: '#0b2a1f', glow: 'rgba(250, 204, 21, 0.5)', ink: '#fffbeb' },
         bunting: ['#ef4444', '#facc15', '#22c55e', '#60a5fa'],
         string: 'lights',
         motion: 'fall',
-        sky: ['snow', 'snow', '⭐', 'snow', 'snow', '❄️', 'snow', 'snow', 'snow', '❄️', 'snow', 'snow']
+        sky: ['snow', 'snow', 'star', 'snow', 'snow', 'flake', 'snow', 'snow', 'snow', 'flake', 'snow', 'snow']
     },
     newyear: {
-        icon: 'fa-clover',
-        emblem: '🍀',
+        emblem: 'clover',
         eyebrow: 'Lucky New Year',
         greeting: 'Happy New Year!',
         colors: { accent: '#fbbf24', accent2: '#f43f5e', deep: '#14123a', glow: 'rgba(251, 191, 36, 0.55)', ink: '#fffbeb' },
         bunting: ['#fbbf24', '#fb7185', '#fde68a', '#f59e0b'],
         string: 'lights',
         motion: 'rise',
-        sky: ['spark', '🪙', 'spark', 'spark', '✨', 'spark', '🪙', 'spark', 'spark', '✨']
+        sky: ['spark', 'coin', 'spark', 'spark', 'twinkle', 'spark', 'coin', 'spark', 'spark', 'twinkle']
     },
     carnival: {
-        icon: 'fa-masks-theater',
-        emblem: '🎭',
+        emblem: 'mask',
         eyebrow: 'Apokries',
         greeting: 'Happy Carnival!',
         colors: { accent: '#f472b6', accent2: '#2dd4bf', deep: '#2a0b3a', glow: 'rgba(244, 114, 182, 0.55)', ink: '#fdf4ff' },
         bunting: ['#ec4899', '#facc15', '#14b8a6', '#8b5cf6', '#f97316'],
         motion: 'fall',
-        sky: ['confetti', 'confetti', 'confetti', '🎉', 'confetti', 'confetti', 'confetti', 'confetti', '🪁', 'confetti', 'confetti', 'confetti']
+        sky: ['confetti', 'confetti', 'confetti', 'popper', 'confetti', 'confetti', 'confetti', 'confetti', 'kite', 'confetti', 'confetti', 'confetti']
     },
     easter: {
-        icon: 'fa-egg',
-        emblem: '🥚',
+        emblem: 'redegg',
         eyebrow: 'Easter in Spring',
         greeting: 'Happy Easter!',
         colors: { accent: '#f87171', accent2: '#a3e635', deep: '#2b1414', glow: 'rgba(253, 224, 71, 0.45)', ink: '#fff7ed' },
         bunting: ['#dc2626', '#fef3c7', '#65a30d', '#fde047'],
         motion: 'drift',
-        sky: ['petal', '🦋', 'petal', '🌸', 'petal', 'petal', '🐣', 'petal', '🌸', 'petal']
+        sky: ['petal', 'butterfly', 'petal', 'blossom', 'petal', 'petal', 'chick', 'petal', 'blossom', 'petal']
     },
     mayday: {
-        icon: 'fa-seedling',
-        emblem: '🌼',
+        emblem: 'daisy',
         eyebrow: 'Protomagia',
         greeting: 'Happy May Day!',
         colors: { accent: '#facc15', accent2: '#f87171', deep: '#0f2a1a', glow: 'rgba(250, 204, 21, 0.45)', ink: '#fefce8' },
         bunting: ['#ef4444', '#fefce8', '#facc15', '#22c55e', '#c084fc'],
         motion: 'drift',
-        sky: ['petal', '🦋', 'petal', '🌼', 'petal', '🌺', 'petal', '🦋', 'petal', '🌼']
+        sky: ['petal', 'butterfly', 'petal', 'daisy', 'petal', 'poppy', 'petal', 'butterfly', 'petal', 'daisy']
     },
     endofyear: {
-        icon: 'fa-medal',
-        emblem: '🏅',
+        emblem: 'medal',
         eyebrow: 'Year of Quests',
         greeting: 'What a year!',
         colors: { accent: '#fbbf24', accent2: '#38bdf8', deep: '#0c1d3a', glow: 'rgba(251, 191, 36, 0.5)', ink: '#f0f9ff' },
         bunting: ['#fbbf24', '#38bdf8', '#ef4444', '#f8fafc'],
         motion: 'fall',
-        sky: ['confetti', '⭐', 'confetti', 'confetti', '🎉', 'confetti', 'confetti', '⭐', 'confetti', 'confetti']
+        sky: ['confetti', 'star', 'confetti', 'confetti', 'popper', 'confetti', 'confetti', 'star', 'confetti', 'confetti']
     }
 };
 
 const FALLBACK_LOOK = {
-    icon: 'fa-wand-sparkles',
-    emblem: '✨',
+    emblem: 'twinkle',
     eyebrow: 'Celebration',
     greeting: 'Let\'s celebrate!',
     colors: { accent: '#fb7185', accent2: '#c4b5fd', deep: '#1c1640', glow: 'rgba(251, 113, 133, 0.5)', ink: '#fff1f2' },
@@ -143,7 +137,7 @@ function skyHtml(look) {
         if (SHAPES.has(piece)) {
             return `<span class="mm-fest__bit mm-fest__bit--${piece}" style="${style}"></span>`;
         }
-        return `<span class="mm-fest__bit mm-fest__bit--emoji" style="${style}">${piece}</span>`;
+        return `<span class="mm-fest__bit mm-fest__bit--art" style="${style}">${festivalArt(piece)}</span>`;
     }).join('');
 }
 
@@ -174,7 +168,7 @@ export function renderFestivalMarquee(festival, { now = new Date(), count = 0, p
     const clock = festivalCountdown(festival, now);
     const clockHtml = clock.value
         ? `<div class="mm-fest__clock${clock.last ? ' is-last' : ''}" aria-label="${clock.value === '!' ? 'Last day' : `${clock.value} ${clock.label}`}">
-                <span class="mm-fest__clock-num">${clock.value === '!' ? '<i class="fas fa-hourglass-end" aria-hidden="true"></i>' : clock.value}</span>
+                <span class="mm-fest__clock-num">${clock.value === '!' ? marketIcon('hourglass') : clock.value}</span>
                 <span class="mm-fest__clock-label">${clock.label}</span>
             </div>`
         : '';
@@ -186,15 +180,15 @@ export function renderFestivalMarquee(festival, { now = new Date(), count = 0, p
             <div class="mm-fest__sky" aria-hidden="true">${skyHtml(look)}</div>
             <div class="mm-fest__bunting" aria-hidden="true">${buntingHtml(look)}</div>
             <div class="mm-fest__hero">
-                <div class="mm-fest__emblem" aria-hidden="true"><span>${look.emblem}</span></div>
+                <div class="mm-fest__emblem" aria-hidden="true"><span>${festivalArt(look.emblem)}</span></div>
                 <div class="mm-fest__words">
-                    <p class="mm-fest__eyebrow"><i class="fas ${look.icon}" aria-hidden="true"></i> Festival Stall<span class="mm-fest__eyebrow-more"> · ${escapeShopHtml(look.eyebrow)}</span></p>
+                    <p class="mm-fest__eyebrow">Festival Stall<span class="mm-fest__eyebrow-more"> · ${escapeShopHtml(look.eyebrow)}</span></p>
                     <h3 class="mm-fest__title font-title">${clock.feast ? escapeShopHtml(look.greeting) : escapeShopHtml(name)}</h3>
                     <p class="mm-fest__tagline">${escapeShopHtml(tagline)}</p>
                 </div>
                 ${clockHtml}
             </div>
-            <p class="mm-fest__note${preparing ? ' is-preparing' : ''}" role="status">${preparing ? '<i class="fas fa-wand-sparkles" aria-hidden="true"></i> ' : ''}${note}</p>
+            <p class="mm-fest__note${preparing ? ' is-preparing' : ''}" role="status">${preparing ? `${marketIcon('spinner')} ` : ''}${note}</p>
         </div>`;
 }
 
@@ -216,7 +210,7 @@ export function renderFestivalStall(festival, items = [], { now = new Date(), pr
     }).join('');
     return `
         <section class="mm-aisle mm-aisle--festival mm-fest mm-fest--${escapeShopHtml(id)} mm-fest--${look.motion}${preparing ? ' is-preparing' : ''}" data-aisle="festival"
-            data-label="Festival Stall" data-icon="${look.icon}" id="shop-aisle-festival"
+            data-label="Festival Stall" data-icon="gift" id="shop-aisle-festival"
             style="${festivalStyle(festival)}">
             ${renderFestivalMarquee(festival, { now, count: list.length, preparing })}
             ${list.length ? renderShelf(cards) : ''}

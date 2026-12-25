@@ -86,6 +86,7 @@ async function playInnerClassSwap(inner, runRender) {
 }
 
 // --- IMPORTS ---
+import { heroFaceAttr } from '../ui/core/heroFace.mjs';
 import '../styles/bulk_trial.css';
 import '../styles/performance_chart.css';
 import '../styles/trial_history.css';
@@ -550,7 +551,7 @@ function avatarMarkup(student, cls = 'ss-av', { enlargeable = false } = {}) {
     if (student?.avatar) {
         return `<img src="${esc(student.avatar)}" alt="${name}" loading="lazy" decoding="async" class="${cls}${extra}"${data}>`;
     }
-    return `<span class="${cls} ${cls.split(' ')[0]}--initial${extra}"${data} aria-hidden="${enlargeable ? 'false' : 'true'}">${esc((student?.name || '?').charAt(0))}</span>`;
+    return `<span${heroFaceAttr(student?.id)} class="${cls} ${cls.split(' ')[0]}--initial${extra}"${data} aria-hidden="${enlargeable ? 'false' : 'true'}">${esc((student?.name || '?').charAt(0))}</span>`;
 }
 
 export async function renderScholarsScrollTab(selectedClassId = null, opts = {}) {

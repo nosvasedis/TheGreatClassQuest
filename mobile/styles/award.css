@@ -35,6 +35,7 @@ body.gcq-mobile #award-stars-tab .aw-board::before,
 body.gcq-mobile #award-stars-tab .aw-board__crest,
 body.gcq-mobile #award-stars-tab .aw-board__title { display: none; }
 body.gcq-mobile #award-stars-tab .award-stars-toolbar { margin: 0 0 0.45rem; }
+body.gcq-mobile #award-stars-tab .aw-lesson-slot { display: none; } /* the dock carries it */
 body.gcq-mobile #award-stars-tab .award-stars-toolbar:not(:has(.aw-tboon:not(.hidden))) { display: none; }
 /* Teacher Boon on phones: one slim row, so the cloud keeps its room. */
 body.gcq-mobile #award-stars-tab .aw-tboon { min-height: 2.75rem; --tboon-star: 1.7rem; }

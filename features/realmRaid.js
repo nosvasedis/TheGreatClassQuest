@@ -432,7 +432,7 @@ export async function revealRaidHero(classId, v = view) {
     } catch (error) {
         console.warn('Realm Raid: the hero prize could not be given.', error);
     }
-    const saved = { ...entry, prize: prize ? (prize.kind === 'treasure' ? { kind: 'treasure', name: prize.item.name, image: prize.item.image || null, icon: prize.item.icon || null } : { kind: 'gold', gold: prize.gold }) : null };
+    const saved = { ...entry, prize: prize ? (prize.kind === 'treasure' ? { kind: 'treasure', name: prize.item.name, image: prize.item.image || null, icon: prize.item.icon || null, setGold: prize.setGold || 0 } : { kind: 'gold', gold: prize.gold }) : null };
     await runTransaction(db, async (transaction) => {
         transaction.update(classRef, { [`realmRaids.${raidId}.hero`]: saved });
     }).catch((error) => console.warn('Realm Raid: hero receipt not saved.', error));

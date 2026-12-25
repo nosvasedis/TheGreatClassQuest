@@ -2,6 +2,7 @@
 // The Attendance Chronicle, "the lantern wall": gathers one class's month from state, draws it with
 // ui/modals/attendanceView.mjs and saves the teacher's taps. Rules: features/attendanceRegisterCore.mjs.
 import '../../styles/attendance_register.css';
+import '../../styles/award_charms.css';
 import { emptyStateHtml } from '../emptyStateView.mjs';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';

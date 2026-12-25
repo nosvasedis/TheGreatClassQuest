@@ -8,6 +8,7 @@ import '../../../../styles/trial_history.css';
 import '../../../../styles/move_student.css';
 import '../../../../styles/hero_class_ceremony.css';
 import '../../../../styles/prodigy_hall.css';
+import '../../../../styles/honour_window.css';
 import '../../../../styles/certificate.css';
 import '../../../../styles/weekly_report.css';
 import '../../../../styles/sorting_ceremony.css';

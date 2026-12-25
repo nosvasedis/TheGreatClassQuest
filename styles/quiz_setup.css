@@ -284,7 +284,6 @@
     #options-tab .qwk-week__icon { width: 3.2rem; height: 3.2rem; font-size: 1.7rem; }
     #options-tab .qwk-history__list { grid-template-columns: minmax(0, 1fr); }
 }
-@media (min-width: 1200px) { #options-tab [data-options-section="quiz"] { width: 68rem; max-width: calc(100vw - 3rem); margin-left: 50%; translate: -50% 0; } }
 
 @media (prefers-reduced-motion: reduce) {
     #options-tab .qwk *, #options-tab .qwk-week::before, #options-tab .qwk-week::after { animation: none; transition: none; }

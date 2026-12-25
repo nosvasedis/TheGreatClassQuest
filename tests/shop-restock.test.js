@@ -292,7 +292,7 @@ test('shop restock does not wipe a live stall and runs in the background', async
   assert.doesNotMatch(shop, /Festival Stall weaves itself/);
   const manager = fs.readFileSync(path.join(root, 'ui/core/marketManager.js'), 'utf8');
   assert.match(manager, /New picture/);
-  assert.match(manager, /Replace this treasure/);
+  assert.match(manager, /data-market-action="replace"[^\n]*Swap for another/);
   // A listener render skipped while a card is busy must run once the card is free,
   // or New picture keeps showing the old picture.
   assert.match(manager, /renderSkippedWhileBusy = true/);

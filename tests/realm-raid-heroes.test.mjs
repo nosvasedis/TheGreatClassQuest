@@ -66,7 +66,7 @@ test('words stay gentle and fit the league', () => {
 
 test('a hero is shown by their own avatar, or their initial, escaped', () => {
     assert.match(heroPicHtml({ id: 's1', name: 'Anna', avatar: 'x.png?a=1&b="2"' }), /<img src="x\.png\?a=1&amp;b=&quot;2&quot;"/);
-    assert.match(heroPicHtml({ id: 's9', name: '<ïris>' }), /^<b style="--tone:#[0-9a-f]{6}">&lt;<\/b>/);
+    assert.match(heroPicHtml({ id: 's9', name: '<ïris>' }), /^<b data-hero-face="s9" style="--tone:#[0-9a-f]{6}">&lt;<\/b>/);
     assert.notEqual(toolSvg('guardian'), toolSvg('sage'));
     assert.equal(toolSvg('nope'), toolSvg('adventurer'));
 });

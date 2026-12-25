@@ -3,8 +3,12 @@
 // every child's flower is planted in the class bed. No ranks, no Stars, no
 // numbers about children are ever drawn here.
 
+import { heroFaceAttr } from '../ui/core/heroFace.mjs';
 import { escapeCeremonyHtml as esc } from './ceremonyArenaView.js';
 import { powerIconHtml } from '../ui/powerIcons.mjs';
+import { classIconHtml } from '../ui/classIcons/index.mjs';
+
+const signHtml = (sign) => classIconHtml(sign, { className: 'cer-logo' });
 
 export const GARDEN_BADGES = {
     respect: { label: 'Kind Heart Bloom', icon: '💖', tone: 'rose' },
@@ -44,7 +48,7 @@ export function gardenPaletteFor(seed = '') {
 function faceHtml(person, className) {
     if (person?.avatar) return `<img src="${esc(person.avatar)}" class="${className}" alt="" decoding="async">`;
     const initial = String(person?.name || '').trim().charAt(0) || '🌸';
-    return `<span class="${className} ${className}--initial">${esc(initial)}</span>`;
+    return `<span${heroFaceAttr(person?.id)} class="${className} ${className}--initial">${esc(initial)}</span>`;
 }
 
 /**
@@ -59,16 +63,16 @@ export function gardenBloomHtml({ person = null, emblem = '', palette = GARDEN_P
         items.push(`<span class="gdn-petal" style="--a:${a.toFixed(1)}deg;--bud:${bud}deg;--i:${i}"></span>`);
     }
     const centre = emblem
-        ? `<span class="gdn-bloom__emblem">${esc(emblem)}</span>`
+        ? `<span class="gdn-bloom__emblem">${signHtml(emblem)}</span>`
         : faceHtml(person, 'gdn-bloom__face');
-    return `<div class="gdn-bloom gdn-bloom--${size}${open ? ' is-open' : ''}" style="--petal:${palette.petal};--deep:${palette.deep}">
+    return `<div class="gdn-bloom gdn-bloom--${size} gdn-petals--${palette.name || 'rose'}${open ? ' is-open' : ''}" style="--petal:${palette.petal};--deep:${palette.deep}">
         <div class="gdn-bloom__petals">${items.join('')}</div>
         <div class="gdn-bloom__disc">${centre}</div>
     </div>`;
 }
 
 function cloudSvg(cls) {
-    return `<svg class="gdn-cloud ${cls}" viewBox="0 0 220 90" aria-hidden="true"><path d="M30 78 C8 78 4 52 26 48 C22 24 52 14 68 32 C76 8 118 4 128 30 C144 14 176 22 172 46 C200 44 212 76 186 78 Z"/></svg>`;
+    return `<svg class="gdn-cloud ${cls}" viewBox="0 0 220 90" aria-hidden="true"><defs><linearGradient id="${cls}-g" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#ffffff"/><stop offset="1" stop-color="#c3def4"/></linearGradient></defs><path d="M30 78 C8 78 4 52 26 48 C22 24 52 14 68 32 C76 8 118 4 128 30 C144 14 176 22 172 46 C200 44 212 76 186 78 Z" fill="url(#${cls}-g)"/></svg>`;
 }
 
 function butterflyHtml(cls) {
@@ -79,20 +83,9 @@ function butterflyHtml(cls) {
     </div>`;
 }
 
-function hillsSvg() {
-    const trees = [[180, 520], [300, 548], [1280, 530], [1420, 556], [880, 486]].map(([x, y]) => `
-        <g class="gdn-tree" transform="translate(${x} ${y})"><rect x="-5" y="0" width="10" height="44" rx="4" fill="#a16207"/><circle cx="0" cy="-8" r="30" fill="#4ade80"/><circle cx="-14" cy="4" r="20" fill="#22c55e"/><circle cx="16" cy="2" r="22" fill="#34d399"/></g>`).join('');
-    return `<svg class="gdn-hills" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-        <defs>
-            <linearGradient id="gdn-hill-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bbf7d0"/><stop offset="1" stop-color="#86efac"/></linearGradient>
-            <linearGradient id="gdn-hill-mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86efac"/><stop offset="1" stop-color="#4ade80"/></linearGradient>
-            <linearGradient id="gdn-hill-near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6ee7b7"/><stop offset="1" stop-color="#34d399"/></linearGradient>
-        </defs>
-        <path d="M0 560 C220 470 420 500 620 540 C820 580 1000 460 1220 480 C1400 496 1500 540 1600 520 V900 H0 Z" fill="url(#gdn-hill-far)"/>
-        ${trees}
-        <path d="M0 640 C260 580 520 600 760 650 C980 696 1240 590 1600 620 V900 H0 Z" fill="url(#gdn-hill-mid)"/>
-        <path d="M0 730 C300 690 620 700 900 740 C1180 780 1400 700 1600 720 V900 H0 Z" fill="url(#gdn-hill-near)"/>
-    </svg>`;
+/** The meadow by day and at dusk (tools/ceremony-art); the evening one fades in for the finale. */
+function hillsHtml() {
+    return '<div class="gdn-hills" aria-hidden="true"><span class="gdn-hills__day"></span><span class="gdn-hills__dusk"></span></div>';
 }
 
 function buntingHtml() {
@@ -111,13 +104,12 @@ export function gardenBackdropHtml() {
         <div class="gdn-sun" aria-hidden="true"><span class="gdn-sun__rays"></span><span class="gdn-sun__disc"></span></div>
         ${cloudSvg('gdn-cloud--a')}${cloudSvg('gdn-cloud--b')}${cloudSvg('gdn-cloud--c')}
         ${buntingHtml()}
-        ${hillsSvg()}
+        ${hillsHtml()}
         ${butterflyHtml('gdn-butterfly--a')}${butterflyHtml('gdn-butterfly--b')}
         <div class="gdn-dusk-veil" aria-hidden="true"></div>
         <div class="gdn-bed" aria-hidden="false">
-            <div class="gdn-bed__grass" aria-hidden="true"></div>
+            <div class="gdn-bed__ground" aria-hidden="true"></div>
             <ol id="gdn-bed-row" class="gdn-bed__row" aria-label="Our class garden"></ol>
-            <div class="gdn-bed__soil" aria-hidden="true"></div>
         </div>`;
 }
 
@@ -134,19 +126,12 @@ export function gardenSprigHtml(person, index = 0) {
 
 export function gardenIntroHtml({ monthName = '', className = '', classLogo = '🌱' } = {}) {
     return `<div class="gdn-gate">
-        <div class="gdn-gate__arch" aria-hidden="true">
-            <span class="gdn-gate__rose" style="--x:8%;--y:30%"></span><span class="gdn-gate__rose" style="--x:18%;--y:12%"></span>
-            <span class="gdn-gate__rose" style="--x:36%;--y:3%"></span><span class="gdn-gate__rose" style="--x:62%;--y:3%"></span>
-            <span class="gdn-gate__rose" style="--x:80%;--y:12%"></span><span class="gdn-gate__rose" style="--x:91%;--y:30%"></span>
-            <span class="gdn-gate__rose gdn-gate__rose--sun" style="--x:27%;--y:6%"></span><span class="gdn-gate__rose gdn-gate__rose--sun" style="--x:72%;--y:6%"></span>
-        </div>
-        <div class="gdn-gate__garden" aria-hidden="true"><span></span><span></span><span></span></div>
         <div class="gdn-gate__doors" aria-hidden="true">
-            <span class="gdn-gate__door gdn-gate__door--l"><i></i><i></i><i></i><i></i></span>
-            <span class="gdn-gate__door gdn-gate__door--r"><i></i><i></i><i></i><i></i></span>
+            <span class="gdn-gate__door gdn-gate__door--l"></span><span class="gdn-gate__door gdn-gate__door--r"></span>
         </div>
+        <div class="gdn-gate__arch" aria-hidden="true"></div>
         <div class="gdn-gate__sign">
-            <span class="gdn-gate__emblem">${esc(classLogo)}</span>
+            <span class="gdn-gate__emblem">${signHtml(classLogo)}</span>
             <span class="gdn-gate__kicker">Growth Festival</span>
             <strong class="gdn-gate__month">${esc(monthName)}</strong>
             <span class="gdn-gate__class">${esc(className)}</span>
@@ -162,14 +147,14 @@ export function gardenLeagueHtml(classes = [], { pathfinderId = null, myClassId 
         const palette = gardenPaletteFor(item.id || index);
         const virtue = item.topSkill ? VIRTUE_WORDS[item.topSkill] || item.topSkill : '';
         return `<li class="gdn-planter${isPathfinder ? ' gdn-planter--pathfinder' : ''}${item.id === myClassId ? ' gdn-planter--mine' : ''}" style="--i:${index}">
-            ${isPathfinder ? `<span class="gdn-planter__beam" aria-hidden="true"></span><span class="gdn-planter__ribbon">✨ ${list.length === 1 ? 'Our League Pathfinder' : 'League Pathfinder'}</span>` : ''}
+            ${isPathfinder ? `<span class="gdn-planter__beam" aria-hidden="true"></span><span class="gdn-planter__ribbon">${list.length === 1 ? 'Our League Pathfinder' : 'League Pathfinder'}</span>` : ''}
             <div class="gdn-planter__plant" aria-hidden="true">
-                ${gardenBloomHtml({ emblem: item.logo || '🌱', palette: isPathfinder ? { petal: '#fde68a', deep: '#f59e0b' } : palette, petals: 9, size: 'pot', open: true })}
+                ${gardenBloomHtml({ emblem: item.logo || '🌱', palette: isPathfinder ? { petal: '#fde68a', deep: '#f59e0b', name: 'gold' } : palette, petals: 9, size: 'pot', open: true })}
                 <span class="gdn-planter__stem"></span>
                 <span class="gdn-planter__leaf gdn-planter__leaf--l"></span>
                 <span class="gdn-planter__leaf gdn-planter__leaf--r"></span>
             </div>
-            <div class="gdn-planter__pot" aria-hidden="true"><span></span></div>
+            <div class="gdn-planter__pot" aria-hidden="true"></div>
             <div class="gdn-tag">
                 <b>${esc(item.className || item.name || 'Our class')}</b>
                 <span>${esc(item.progressLabel || 'Growing together')}</span>
@@ -185,15 +170,12 @@ export function gardenTransitionHtml() {
     return `<div class="gdn-rain">
         <div class="gdn-rainbow" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
         <div class="gdn-can" aria-hidden="true">
-            <svg viewBox="0 0 200 140"><path d="M40 40 H130 V116 C130 126 122 132 112 132 H58 C48 132 40 126 40 116 Z" fill="#7dd3fc" stroke="#0369a1" stroke-width="5"/>
-            <path d="M130 58 L186 30 L192 42 L136 80 Z" fill="#7dd3fc" stroke="#0369a1" stroke-width="5" stroke-linejoin="round"/>
-            <ellipse cx="190" cy="36" rx="9" ry="13" fill="#bae6fd" stroke="#0369a1" stroke-width="4"/>
-            <path d="M52 40 C52 10 118 10 118 40" fill="none" stroke="#0369a1" stroke-width="7" stroke-linecap="round"/>
-            <circle cx="70" cy="82" r="9" fill="#fef3c7"/><circle cx="96" cy="96" r="7" fill="#fbcfe8"/></svg>
             <div class="gdn-can__drops">${drops}</div>
         </div>
+        <div class="gdn-rain__card">
         <h2 class="gdn-rain__title">Every Garden Grows Together</h2>
         <p class="gdn-rain__text">A little sunshine, a little rain and lots of kindness help every flower grow.</p>
+        </div>
     </div>`;
 }
 
@@ -216,7 +198,7 @@ export function gardenParadeHtml(card, { index = 0, total = 1, person = null } =
         <article class="gdn-packet gdn-tone--${badge.tone}">
             <span class="gdn-packet__count">Bloom ${index + 1} of ${total}</span>
             <h3 class="gdn-packet__name">${esc(name)}</h3>
-            <span class="gdn-packet__badge"><span class="is-power-live" aria-hidden="true">${powerIconHtml(card.key) || badge.icon}</span>${esc(badge.label)}</span>
+            <span class="gdn-packet__badge"><span class="is-power-live" aria-hidden="true">${powerIconHtml(card.key) || signHtml(badge.icon)}</span>${esc(badge.label)}</span>
             <p class="gdn-packet__text">${esc(card.publicText || 'Brought joy, curiosity and kindness to our garden.')}</p>
             <div class="gdn-packet__nav">
                 <button type="button" class="gdn-navbtn" data-growth-nav="prev" ${index === 0 ? 'disabled' : ''} aria-label="Previous bloom"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
@@ -229,7 +211,7 @@ export function gardenParadeHtml(card, { index = 0, total = 1, person = null } =
 
 /** Golden Bloom finale (Prodigy of the Month, Co-Prodigies, or the Whole Class Garden). */
 export function gardenFinaleHtml(winners = [], { classLogo = '🌿', className = '' } = {}) {
-    const gold = { petal: '#fde047', deep: '#eab308' };
+    const gold = { petal: '#fde047', deep: '#eab308', name: 'gold' };
     const tie = winners.length > 1;
     const blooms = winners.length
         ? winners.map((w) => `<div class="gdn-golden">
@@ -240,7 +222,7 @@ export function gardenFinaleHtml(winners = [], { classLogo = '🌿', className =
             </div>`).join('')
         : `<div class="gdn-golden gdn-golden--class">
                 <div class="gdn-golden__glow" aria-hidden="true"></div>
-                ${gardenBloomHtml({ emblem: classLogo, palette: { petal: '#bbf7d0', deep: '#22c55e' }, petals: 16, size: 'golden' })}
+                ${gardenBloomHtml({ emblem: classLogo, palette: { petal: '#bbf7d0', deep: '#22c55e', name: 'mint' }, petals: 16, size: 'golden' })}
                 <span class="gdn-golden__stem" aria-hidden="true"></span>
                 <div class="gdn-golden__plate"><span>Whole Class Garden</span><b>${esc(className || 'Our class')}</b></div>
             </div>`;

@@ -178,14 +178,12 @@ body.gcq-mobile [id$="-modal"] > *:not(.hidden) {
    lives in a modal's own header row (planner, Log Trial "Cancel", Hall of Prodigies…)
    stays where its design puts it, or it lands on top of that header's other buttons. */
 body.gcq-mobile [id$="-modal"] :is(
-    #league-picker-close-btn, #logo-picker-close-btn, #report-modal-close-btn,
-    #edit-student-top-close-btn, #app-info-close-btn, #attendance-chronicle-close-btn,
+    #report-modal-close-btn,
+    #app-info-close-btn, #attendance-chronicle-close-btn,
     #pricing-modal-close-btn, #skill-tree-close-btn, #guild-heroes-close-btn,
     #fw-close-btn, #hcs-close-btn
 ),
-body.gcq-mobile [id$="-modal"] button.absolute.top-4,
-body.gcq-mobile #create-class-close-btn,
-body.gcq-mobile #edit-class-close-btn {
+body.gcq-mobile [id$="-modal"] button.absolute.top-4 {
     position: absolute !important;
     top: 0.85rem !important;
     right: 0.85rem !important;
@@ -199,16 +197,6 @@ body.gcq-mobile #edit-class-close-btn {
     min-width: 2.75rem !important;
     min-height: 2.75rem !important;
     flex-shrink: 0;
-}
-
-body.gcq-mobile #add-class-form,
-body.gcq-mobile #edit-class-form {
-    padding-top: 1.35rem !important;
-}
-
-body.gcq-mobile #add-class-form > .relative,
-body.gcq-mobile #edit-class-form > .relative {
-    z-index: 1;
 }
 
 body.gcq-mobile #fortunes-wheel-modal,
@@ -293,10 +281,10 @@ body.gcq-mobile .m-subtab-dropdown {
     align-items: center;
     gap: 0.7rem;
     background: linear-gradient(to bottom, #fffdf6, #fbf4e4);
-    border: 1.5px solid #e8d8b4;
+    border: 0;
     border-radius: 1.15rem;
     padding: 0.55rem 0.8rem 0.55rem 0.55rem;
-    box-shadow: 0 10px 20px -14px rgba(92, 64, 20, 0.45), inset 0 1px 0 #fff;
+    box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #e2cf9f, 0 12px 18px -14px rgba(50, 60, 120, 0.7);
     min-height: 3.2rem;
     transition: transform 0.2s var(--m-spring, cubic-bezier(0.34, 1.56, 0.64, 1)), box-shadow 0.2s ease;
 }
@@ -308,17 +296,18 @@ body.gcq-mobile .m-subtab-dropdown {
 .m-subtab-dropdown__icon {
     width: 2.3rem;
     height: 2.3rem;
-    border-radius: 0.8rem;
+    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(160deg, #3f6b52, #2c4a3a);
-    border: 2px solid #b98a4e;
+    background: radial-gradient(circle at 36% 26%, #fff, #f2f6ff 45%, #cddcf6);
+    border: 0;
     color: #f4f1e6;
     font-size: 0.95rem;
     flex-shrink: 0;
-    box-shadow: 0 4px 10px -5px rgba(44, 74, 58, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    box-shadow: 0 0 0 2px #fff, 0 0 0 3px #d9b76c, 0 5px 7px -2px rgba(60, 60, 110, 0.5);
     transition: transform 0.3s var(--m-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+    --i: 1.7rem;
 }
 
 .m-subtab-dropdown__trigger:active .m-subtab-dropdown__icon {
@@ -335,20 +324,22 @@ body.gcq-mobile .m-subtab-dropdown {
 }
 
 .m-subtab-dropdown__eyebrow {
-    font-size: 0.56rem;
-    font-weight: 800;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: #a47a3c;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: #625f82;
+    font-family: var(--gcq-font-display);
 }
 
 .m-subtab-dropdown__label {
-    font-weight: 800;
-    font-size: 0.95rem;
-    color: #3b2f1e;
+    font-weight: 600;
+    font-size: 1.12rem;
+    color: #333c9b;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    font-family: var(--gcq-font-display);
 }
 
 .m-subtab-dropdown__chev {
@@ -378,11 +369,11 @@ body.gcq-mobile .m-subtab-dropdown {
     min-height: 3.2rem;
     padding: 0.55rem 0.8rem 0.55rem 0.6rem;
     border-radius: 1.15rem;
-    background: #ffffff;
-    border: 1.5px solid #e2ecf7;
-    box-shadow: 0 6px 14px -12px rgba(15, 40, 90, 0.5), inset 0 1px 0 #fff;
+    background: linear-gradient(180deg, #fff, #f8efda);
+    border: 0;
+    box-shadow: inset 0 0 0 1px #dfcb9d, 0 8px 10px -8px rgba(50, 60, 120, 0.6);
     text-align: left;
-    transition: border-color 0.15s ease, background 0.15s ease, transform 0.2s var(--m-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+    transition: transform 0.2s var(--m-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
 }
 
 .m-options-subtab-option + .m-options-subtab-option {
@@ -394,9 +385,8 @@ body.gcq-mobile .m-subtab-dropdown {
 }
 
 .m-options-subtab-option--active {
-    border-color: #7cc0f5;
-    background: linear-gradient(to right, #eef8ff, #f3f7ff);
-    box-shadow: 0 0 0 3px rgba(125, 192, 245, 0.22), 0 6px 14px -12px rgba(15, 40, 90, 0.5);
+    background: linear-gradient(180deg, #fffdf4, #ffeec0);
+    box-shadow: inset 0 0 0 2px #e2b64f, 0 8px 10px -7px rgba(120, 84, 10, 0.6);
 }
 
 .m-options-subtab-option__icon {
@@ -406,17 +396,16 @@ body.gcq-mobile .m-subtab-dropdown {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: radial-gradient(circle at 35% 30%, #ffffff, #e0f2fe 85%);
-    border: 1.5px solid #fde68a;
+    background: none;
+    border: 0;
     color: #2563eb;
     font-size: 0.9rem;
     flex-shrink: 0;
+    --i: 2.1rem;
 }
 
 .m-options-subtab-option--active .m-options-subtab-option__icon {
-    background: linear-gradient(135deg, #38bdf8, #2563eb);
-    border-color: #fde68a;
-    color: #fff;
+    background: none;
 }
 
 .m-options-subtab-option__label {
@@ -425,15 +414,16 @@ body.gcq-mobile .m-subtab-dropdown {
     display: flex;
     flex-direction: column;
     gap: 0.1rem;
-    font-weight: 800;
-    font-size: 0.88rem;
-    color: #1e3a5f;
+    font-weight: 600;
+    font-size: 1.12rem;
+    color: #2d2a55;
+    font-family: var(--gcq-font-display);
 }
 
 .m-options-subtab-option__hint {
-    font-size: 0.66rem;
-    font-weight: 700;
-    color: #7b8ba3;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: #625f82;
 }
 
 .m-options-subtab-option__check {
@@ -444,7 +434,7 @@ body.gcq-mobile .m-subtab-dropdown {
     align-items: center;
     justify-content: center;
     color: #fff;
-    background: linear-gradient(135deg, #38bdf8, #2563eb);
+    background: linear-gradient(180deg, #8ea4ff, #5a6cec 50%, #3f47c2);
     font-size: 0.68rem;
     flex-shrink: 0;
 }
@@ -533,20 +523,7 @@ body.gcq-mobile #options-tab .bg-white {
     border-radius: 1.35rem !important;
 }
 
-/* Student Roster: keep original card framing — no forced padding that creates an ugly nested box */
-body.gcq-mobile #manage-students-tab > .max-w-5xl {
-    padding-left: 0.25rem !important;
-    padding-right: 0.25rem !important;
-}
-
-body.gcq-mobile #manage-students-tab .roster-banner {
-    padding: 0 !important;
-    overflow: hidden !important;
-}
-
-body.gcq-mobile #manage-students-tab #student-list {
-    background: #fff;
-}
+/* The student album styles itself for phones (styles/student_roster.css). */
 
 /* 2. The month banners style themselves for phones (styles/league_controls.css). */
 

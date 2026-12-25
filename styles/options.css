@@ -29,28 +29,7 @@
     scrollbar-width: thin;
 }
 
-/* Teacher Settings: a dropdown instead of a sideways pill scroller.
-   Secretary/parent still use the shared pill bar above. */
-#options-tab .options-subtab-bar {
-    display: block;
-    overflow: visible;
-    padding: 0;
-    background: none;
-    border: none;
-    box-shadow: none;
-}
-
-#options-tab .options-subtab-buttons {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-}
+/* Teacher Settings has its own shelf of books: styles/teacher_settings.css */
 
 .options-subtab-btn {
     font-family: var(--gcq-font-title);
@@ -88,47 +67,6 @@
     background: linear-gradient(to bottom, #e2e8f0, #cbd5e1);
     color: #475569;
     border-bottom-color: #94a3b8;
-}
-
-/* Active state colors (match main nav vibe) */
-.options-subtab-btn[data-options-tab="manage"].options-subtab-active {
-    background: linear-gradient(to top, #f59e0b, #fbbf24);
-    border-bottom-color: #b45309;
-}
-
-.options-subtab-btn[data-options-tab="classes"].options-subtab-active {
-    background: linear-gradient(to top, #059669, #34d399);
-    border-bottom-color: #047857;
-}
-
-.options-subtab-btn[data-options-tab="planning"].options-subtab-active {
-    background: linear-gradient(to top, #a855f7, #c084fc);
-    border-bottom-color: #6b21a8;
-}
-
-.options-subtab-btn[data-options-tab="profile"].options-subtab-active {
-    background: linear-gradient(to top, #3b82f6, #60a5fa);
-    border-bottom-color: #1d4ed8;
-}
-
-.options-subtab-btn[data-options-tab="assessments"].options-subtab-active {
-    background: linear-gradient(to top, #0f766e, #2dd4bf);
-    border-bottom-color: #115e59;
-}
-
-.options-subtab-btn[data-options-tab="quiz"].options-subtab-active {
-    background: linear-gradient(to top, #b45309, #fbbf24);
-    border-bottom-color: #92400e;
-}
-
-.options-subtab-btn[data-options-tab="access"].options-subtab-active {
-    background: linear-gradient(to top, #4f46e5, #818cf8);
-    border-bottom-color: #3730a3;
-}
-
-.options-subtab-btn[data-options-tab="market"].options-subtab-active {
-    background: linear-gradient(to top, #c026d3, #e879f9);
-    border-bottom-color: #86198f;
 }
 
 /* Section content: smooth appear when switching */

@@ -1,3 +1,4 @@
+import { heroFaceAttr } from '../ui/core/heroFace.mjs';
 import * as state from '../state.js';
 import { openOfficeModal, closeOfficeModal, releaseOfficeScrollLock } from './secretary/officeModal.js';
 import { getQuestLeagueDefinition } from '../constants.js';
@@ -128,7 +129,7 @@ function renderStudentAvatar(student) {
     if (student?.avatar) {
         return `<div class="placement-avatar"><img src="${escapeHtml(student.avatar)}" alt="" loading="lazy" decoding="async"></div>`;
     }
-    return `<div class="placement-avatar placement-avatar--${escapeHtml(variant)}">${escapeHtml(initials(student?.name))}</div>`;
+    return `<div${heroFaceAttr(student?.id)} class="placement-avatar placement-avatar--${escapeHtml(variant)}">${escapeHtml(initials(student?.name))}</div>`;
 }
 
 function renderSuggestedClassChip(student) {

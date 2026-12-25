@@ -1,8 +1,7 @@
 // ui/core/marketGuide.js — opens "How treasures work" over the Mystic Market with this
-// league's live numbers and the chosen shopper's Hoard. Markup: marketGuideView.mjs.
+// league's live numbers and the chosen shopper's charm sets. Markup: marketGuideView.mjs.
 import * as state from '../../state.js';
-import { JUNIOR_LEAGUES } from '../../constants.js';
-import { buildCharmSets, buildHoard, smartStockMax } from '../../features/treasureCharmsCore.mjs';
+import { buildCharmSets, smartStockMax } from '../../features/treasureCharmsCore.mjs';
 import { stallRosterFor, schoolLeagueRosterFor } from '../../db/actions/smartStock.js';
 import { bindMarketGuideTabs } from './marketGuideTabs.js';
 import { renderMarketGuideHtml } from './marketGuideView.mjs';
@@ -28,13 +27,12 @@ export function openMarketGuide({ studentId = '', opener = null } = {}) {
     overlay.className = 'mg-overlay';
     overlay.innerHTML = renderMarketGuideHtml({
         league,
-        young: JUNIOR_LEAGUES.includes(league),
         children: roster.children,
         classCount: roster.classCount,
         leagueChildren: wholeLeague.children,
         leagueClassCount: wholeLeague.classCount,
         copies,
-        shopper: student ? { name: student.name, hoard: buildHoard(score?.inventory), sets: buildCharmSets(score?.inventory) } : null
+        shopper: student ? { name: student.name, sets: buildCharmSets(score?.inventory) } : null
     });
     document.body.appendChild(overlay);
     bindMarketGuideTabs(overlay);

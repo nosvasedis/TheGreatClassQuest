@@ -10,6 +10,8 @@ import { updateCeremonyStatus, getCeremonyMonthBounds, normalizeCreatedAt, exist
 import '../styles/ceremony_arena.css';
 import '../styles/ceremony_garden.css';
 import '../styles/ceremony_months.css';
+import '../styles/ceremony_art.css';
+import '../styles/ceremony_cards.css';
 import { db, updateDoc, setDoc, getDoc, doc, collection, getDocs, query, where } from '../firebase.js';
 import * as state from '../state.js';
 import {
@@ -31,6 +33,7 @@ import { callGeminiApi } from '../api.js';
 import { canUseFeature } from '../utils/subscription.js';
 import * as utils from '../utils.js';
 import { showToast } from '../ui/effects.js';
+import { lightArena, preloadCeremonyArt } from '../ui/ceremonyArt.js';
 import { createCeremonyFx, detectCeremonyFxTier } from '../ui/ceremonyFx.js';
 import { portalAvailable, pointOf as gatePoint, openGate, closeGate } from '../ui/ceremonyPortal.js';
 import { getNormalizedPercentForScore } from './assessmentConfig.js';
@@ -746,7 +749,7 @@ function mountShell(mode) {
     screen.setAttribute('style', ceremonyMonthThemeStyle(theme));
     const backdropKey = `${mode}:${theme.id}`;
     if (backdrop && backdrop.dataset.mode !== backdropKey) {
-        backdrop.innerHTML = mode === 'garden' ? `${gardenBackdropHtml()}${ceremonyDriftHtml(theme)}` : arenaBackdropHtml({ monthKey });
+        backdrop.innerHTML = mode === 'garden' ? `${gardenBackdropHtml()}${ceremonyDriftHtml({ ...theme, drift: 'blossom', driftColors: ['#ffffff', '#fce7f3', '#fbcfe8'] })}` : arenaBackdropHtml({ monthKey });
         backdrop.dataset.mode = backdropKey;
     }
     const bedRow = document.getElementById('gdn-bed-row');
@@ -759,6 +762,9 @@ function mountShell(mode) {
     else ceremonyFx?.resize();
     // Lite machines keep the scenery still; only the reveals move.
     screen.dataset.tier = ceremonyFx?.tier || 'lite';
+    if (mode !== 'garden' && !backdrop?.querySelector('.cer-stands')?.childElementCount) {
+        lightArena(backdrop, theme, { lite: screen.dataset.tier === 'lite' }).catch(quietly('features/ceremony.js'));
+    }
 }
 
 function setScene(scene, { realm } = {}) {
@@ -766,8 +772,22 @@ function setScene(scene, { realm } = {}) {
     if (!screen) return;
     screen.dataset.scene = scene;
     if (realm) screen.dataset.realm = realm;
-    screen.classList.remove('is-drumroll', 'is-revealed');
+    screen.classList.remove('is-drumroll', 'is-revealed', 'is-cheering', 'is-flashing');
     delete screen.dataset.spot;
+    // Confetti and sounds of the scene before belong to it: they never spill into this one.
+    momentTimers.forEach(clearTimeout);
+    momentTimers.clear();
+    ceremonyFx?.settle();
+}
+
+const momentTimers = new Set();
+/** A beat that follows a reveal; dropped when the scene changes, the teacher skips on or the ceremony closes. */
+function soon(fn, ms) {
+    const id = setTimeout(() => {
+        momentTimers.delete(id);
+        if (ceremonyData.active) fn();
+    }, ms);
+    momentTimers.add(id);
 }
 
 function replay(el, className) {
@@ -972,6 +992,7 @@ export function startCeremony(params, { origin = null } = {}) {
     const screen = screenEl();
     if (!screen) return false;
     const isGarden = modeResult.mode === 'growth_festival';
+    preloadCeremonyArt(isGarden ? 'garden' : 'arena').catch(quietly('features/ceremony.js'));
     const gateFrom = origin && portalAvailable() ? gatePoint(origin) : null;
     ceremonyData.gateHome = origin || null;
     // Everything heavy (the stage, the scenery, the sound engine, the guild read) is built only
@@ -1053,7 +1074,7 @@ function buildCeremonyStart(params, isGarden) {
         stage.innerHTML = gardenIntroHtml({ monthName: ceremonyData.monthName, className: ceremonyData.className, classLogo: ceremonyData.classLogo });
         setHeading('', '');
         setHerald('Welcome to the garden! Every bloom has a story…');
-        setAction('Enter the Garden 🌸', openGardenGate);
+        setAction('Enter the Garden', openGardenGate);
     } else {
         setScene('intro', { realm: 'ember' });
         stage.innerHTML = arenaIntroHtml({ monthName: ceremonyData.monthName, league: ceremonyData.league, className: ceremonyData.className, classLogo: ceremonyData.classLogo, monthKey: ceremonyData.monthKey });
@@ -1097,11 +1118,13 @@ function closeCeremony() {
     // Closing once the class has seen its results (final standings / Golden Bloom) counts as watched.
     if (ceremonyData.reachedFinale && !ceremonyData.replay) saveCeremonyComplete();
     ceremonyData.active = false;
+    momentTimers.forEach(clearTimeout);
+    momentTimers.clear();
     import('./familiarParade.js').then((m) => m.stopFamiliarParade()).catch(quietly('features/ceremony.js'));
     if (screenEl()) delete screenEl().dataset.parade;
     cancelTimeline();
     window.removeEventListener('keydown', handleCeremonyKeys);
-    stopCeremonyAudio({ fade: 0.6 });
+    stopCeremonyAudio({ fade: 0.6, closing: true });
     guildCrownView?.stopGuildAnthemExcerpt({ fade: 500 });
     const screen = screenEl();
     const putAway = () => {
@@ -1261,7 +1284,8 @@ function revealRanks(entries, type) {
             wrap?.classList.add('is-open');
             if (!fast) {
                 playCeremonySfx(top.rank <= 3 ? 'reveal' : 'chime');
-                if (['gold', 'silver', 'bronze'].includes(metal)) setTimeout(() => playCeremonySfx(`medal_${metal}`), 380);
+                if (top.rank <= 3) playCeremonySfx('cheer');
+                if (['gold', 'silver', 'bronze'].includes(metal)) soon(() => playCeremonySfx(`medal_${metal}`), 380);
                 const share = tied ? Math.max(0.45, 1 / entries.length) : 1;
                 cards.forEach((card) => {
                     const p = fxPoint(card);
@@ -1272,7 +1296,7 @@ function revealRanks(entries, type) {
                 // champion's moment still gets its fanfare and fireworks.
                 if (Number(top.rank) === 1) {
                     playCeremonyTrack('victory');
-                    setTimeout(() => playCeremonySfx('gold'), 200);
+                    soon(() => playCeremonySfx('gold'), 200);
                     ceremonyFx?.fireworks({ count: 5, spread: 2200 });
                     ceremonyFx?.confetti({ count: 120, duration: 1300 });
                 }
@@ -1337,6 +1361,7 @@ function unveilDuelist(duelist, fast) {
     const card = duelist.querySelector('.cer-card');
     card?.classList.remove('cer-metal--mystery');
     card?.classList.add(`cer-metal--${metal}`);
+    card?.querySelector('.cer-shield')?.classList.replace('cer-shield--mystery', `cer-shield--${metal}`);
     const plate = card?.querySelector('.cer-card__plate');
     if (plate) plate.innerHTML = `<span>${rank === 1 ? 'Gold' : 'Silver'}</span><b>#${rank}</b>`;
     card?.querySelector('.cer-card__score')?.classList.remove('is-veiled');
@@ -1411,12 +1436,13 @@ function handleDuelReveal() {
         if (!fast) {
             playCeremonyTrack('victory');
             playCeremonySfx('gold');
+            playCeremonySfx('cheer');
             if (runnerUp) {
-                setTimeout(() => playCeremonySfx('medal_silver'), 160);
+                soon(() => playCeremonySfx('medal_silver'), 160);
                 const p = fxPoint(runnerUp.querySelector('.cer-card'));
                 ceremonyFx?.burst(p.x, p.y, { colors: METAL_SPARKS.silver, count: 70, speed: 260, ring: true });
             }
-            setTimeout(() => playCeremonySfx('medal_gold'), 560);
+            soon(() => playCeremonySfx('medal_gold'), 560);
             winners.forEach((d) => {
                 const p = fxPoint(d.querySelector('.cer-card'));
                 ceremonyFx?.burst(p.x, p.y, { colors: METAL_SPARKS.gold, count: 150, speed: 400, ring: true });
@@ -1433,7 +1459,7 @@ function handleDuelReveal() {
     } });
     // The podium: marble steps rise from the arena floor (bronze, silver, then gold),
     // the finalists step onto them, bronze takes its place, a fanfare and a pillar of light.
-    const PODIUM_AT = REVEAL_AT + 2500;
+    const PODIUM_AT = REVEAL_AT + 3000;
     steps.push({ at: PODIUM_AT, run: (fast) => {
         const bronzes = isTie ? [] : (ceremonyData.duel?.bronzes || (ceremonyData.duel?.bronze ? [ceremonyData.duel.bronze] : []));
         const bronze = bronzes[0] || null;
@@ -1454,7 +1480,7 @@ function handleDuelReveal() {
             </div>`);
             const bronzeCards = [...duel.querySelectorAll('.cer-duelist--bronze .cer-card')];
             if (!fast) {
-                setTimeout(() => {
+                soon(() => {
                     playCeremonySfx('medal_bronze');
                     bronzeCards.forEach((card) => {
                         if (!card.isConnected) return;
@@ -1574,8 +1600,8 @@ function afterTeamQuestPhase() {
 }
 
 function afterTeamQuestLabel() {
-    if (ceremonyData.ascent) return ceremonyData.ascent.crossed ? 'Our New Quest Rank ✦' : 'Our Next Quest';
-    if (hasMoments()) return `The Chronicle of ${ceremonyData.monthName} 📜`;
+    if (ceremonyData.ascent) return ceremonyData.ascent.crossed ? 'Our New Quest Rank' : 'Our Next Quest';
+    if (hasMoments()) return `The Chronicle of ${ceremonyData.monthName}`;
     return "On to the Hero's Challenge";
 }
 
@@ -1587,7 +1613,7 @@ function afterHeroesPhase() {
 
 function afterHeroesLabel() {
     if (ceremonyData.risingStar) return 'One more star rises…';
-    return hasHonours() ? 'Honours of the Month ✦' : 'Show Final Standings';
+    return hasHonours() ? 'Honours of the Month' : 'Show Final Standings';
 }
 
 /**
@@ -1605,7 +1631,8 @@ async function renderAscent(nextLabel) {
     if (!ceremonyData.active) return;
     ladderOff();
     silenceAICommentary();
-    setScene('ascent', { realm: garden ? 'day' : 'violet' });
+    // The torches turn violet only at the Hero's Challenge, so the two scenes before it keep the month's fire.
+    setScene('ascent', { realm: garden ? 'day' : 'ember' });
     stage.innerHTML = ascentView.questAscentHtml(ascent, { className: ceremonyData.className, classLogo: ceremonyData.classLogo, garden });
     setHeading('', '');
     setHerald('');
@@ -1730,7 +1757,7 @@ async function renderMoments(nextLabel) {
     } }));
     steps.push({ at: 900 + items.length * gap + 200, run: (fast) => {
         const cheer = garden
-            ? `What a wonderful ${ceremonyData.monthName} we had together! 🌸`
+            ? `What a wonderful ${ceremonyData.monthName} we had together!`
             : `${ceremonyData.monthName}, written in deeds. Well done, ${ceremonyData.className}!`;
         setHerald(cheer);
         // The Quest Master signs the letter and presses its seal.
@@ -1853,7 +1880,7 @@ function glideStandings(list) {
 // ---------------------------------------------------------------- THE GUILD OF THE MONTH
 
 let guildCrownView = null;
-const GUILD_CROWN_LABEL = 'The Guild of the Month 👑';
+const GUILD_CROWN_LABEL = 'The Guild of the Month';
 
 /**
  * Read which guild won the month's Crown Race Chapter while the ceremony plays. Never blocks
@@ -1882,7 +1909,7 @@ function hasGuildCrown() {
 }
 
 function gardenFinishLabel() {
-    return hasGuildCrown() && !ceremonyData.guildCrownShown ? GUILD_CROWN_LABEL : 'Finish Ceremony 🌿';
+    return hasGuildCrown() && !ceremonyData.guildCrownShown ? GUILD_CROWN_LABEL : 'Finish Ceremony';
 }
 
 /**
@@ -1986,7 +2013,7 @@ function advanceCeremony() {
             ceremonyData.phase = 'class_showdown';
             ladderOff();
             setupDuel(queue[queue.length - 2], queue[queue.length - 1], 'class');
-            setAction('🥁 Drumroll…', handleDuelReveal);
+            setAction('Drumroll…', handleDuelReveal);
             return;
         }
         // Classes sharing a place step out together.
@@ -2019,7 +2046,7 @@ function advanceCeremony() {
 
     if (ceremonyData.phase === 'class_ascent') {
         ceremonyData.phase = hasMoments() ? 'class_moments' : 'transition';
-        renderAscent(hasMoments() ? `The Chronicle of ${ceremonyData.monthName} 📜` : "On to the Hero's Challenge");
+        renderAscent(hasMoments() ? `The Chronicle of ${ceremonyData.monthName}` : "On to the Hero's Challenge");
         return;
     }
 
@@ -2117,7 +2144,7 @@ function advanceCeremony() {
         if (!ceremonyData.risingStar) { advanceCeremony(); return; }
         setAction('Showing the Rising Star…', null, { disabled: true });
         renderRisingStar().finally(() => {
-            if (ceremonyData.active && ceremonyData.phase === next) setAction(next === 'honours' ? 'Honours of the Month ✦' : 'Show Final Standings', advanceCeremony);
+            if (ceremonyData.active && ceremonyData.phase === next) setAction(next === 'honours' ? 'Honours of the Month' : 'Show Final Standings', advanceCeremony);
         });
         return;
     }
@@ -2198,7 +2225,7 @@ function plantSprig(person, { fast = false, from = null } = {}) {
     const flyer = from.cloneNode(true);
     flyer.classList.add('gdn-flyer');
     Object.assign(flyer.style, { position: 'fixed', left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px`, margin: '0', transformOrigin: '0 0', zIndex: '40', pointerEvents: 'none' });
-    document.body.appendChild(flyer);
+    (screenEl() || document.body).appendChild(flyer);
     const s = b.width / a.width;
     const anim = flyer.animate([
         { transform: 'translate(0,0) scale(1)', opacity: 1 },
@@ -2246,7 +2273,7 @@ function renderGardenLeague() {
     const ordered = [...garden.filter((item) => item.id !== ceremonyData.growthPathfinderId), ...(pathfinder ? [pathfinder] : [])];
     stage.innerHTML = gardenLeagueHtml(ordered, { pathfinderId: ceremonyData.growthPathfinderId, myClassId: ceremonyData.classId, soloClassName: ceremonyData.className });
     setHeading('Our League Garden', 'Every class grows in its own way');
-    setHerald('Look how our league garden is blossoming together! 🌸');
+    setHerald('Look how our league garden is blossoming together!');
     const planters = [...stage.querySelectorAll('.gdn-planter')];
     const steps = planters.map((planter, i) => ({
         at: 250 + i * 520 + (planter.classList.contains('gdn-planter--pathfinder') ? 500 : 0),
@@ -2266,7 +2293,7 @@ function renderGardenRain() {
     setScene('rain', { realm: 'day' });
     stage.innerHTML = gardenTransitionHtml();
     setHeading('', '');
-    setHerald('Every little step, warm smile and kind helping hand made our classroom blossom! 🌷');
+    setHerald('Every little step, warm smile and kind helping hand made our classroom blossom!');
     playCeremonySfx('chime');
     ceremonyFx?.petals({ count: 50, duration: 3000 });
 }
@@ -2281,7 +2308,7 @@ function renderGardenParade(index) {
     const person = gardenPerson(card.studentId, card.studentName);
     stage.innerHTML = gardenParadeHtml(card, { index, total: queue.length, person });
     setHeading('Parade of Blooms', 'A special part of our garden');
-    setHerald(`Let's celebrate ${person.name}! 🌸`);
+    setHerald(`Let's celebrate ${person.name}!`);
     const parade = stage.querySelector('.gdn-parade');
     const head = parade.querySelector('.gdn-grow__head .gdn-bloom');
     const already = ceremonyData.gardenPlanted.has(person.id);
@@ -2323,7 +2350,7 @@ function renderGardenParade(index) {
 
 function setParadeAction(index) {
     const total = (ceremonyData.growthSpotlights || []).length;
-    setAction(index + 1 >= total ? 'Reveal Our Golden Bloom ✨' : 'Next Bloom 🌸', advanceCeremony);
+    setAction(index + 1 >= total ? 'Reveal Our Golden Bloom' : 'Next Bloom', advanceCeremony);
 }
 
 function renderGardenFinale() {
@@ -2352,10 +2379,10 @@ function renderGardenFinale() {
             finale.querySelectorAll('.gdn-bloom').forEach((b) => b.classList.add('is-open'));
             if (winners.length) {
                 setHeading(winners.length > 1 ? 'Co-Prodigies' : 'Prodigy of the Month', winners.length > 1 ? 'Our Golden Blooms' : 'Our Golden Bloom');
-                setHerald(winners.length > 1 ? 'Two golden blooms are shining in our garden! 👑✨' : `${winners[0].name} is our Golden Bloom! 👑✨`);
+                setHerald(winners.length > 1 ? 'Two golden blooms are shining in our garden!' : `${winners[0].name} is our Golden Bloom!`);
             } else {
                 setHeading('Whole Class Garden', 'Everyone helped our garden grow');
-                setHerald('Everyone helped our class garden grow and blossom together! 🌸💖');
+                setHerald('Everyone helped our class garden grow and blossom together!');
             }
             if (!fast) {
                 playCeremonySfx('pop');
@@ -2378,7 +2405,7 @@ function renderGardenEnd() {
     stage.innerHTML = gardenEndHtml({ className: ceremonyData.className });
     addAscentRibbon(stage.querySelector('.gdn-end'));
     setHeading('Ceremony Complete', 'Sleep well, little garden');
-    setHerald('Our classroom garden will keep blooming bright all year long! 🌿💖');
+    setHerald('Our classroom garden will keep blooming bright all year long!');
     ceremonyFx?.stars({ count: 36, colors: ['#fef9c3', '#fde68a', '#fbcfe8'], duration: 4000 });
     playCeremonySfx('chime');
     queueFamiliarParade();
@@ -2411,13 +2438,13 @@ function queueFamiliarParade() {
 function advanceGrowthCeremony() {
     if (ceremonyData.phase === 'growth_garden') {
         renderGardenLeague();
-        setAction('Explore Our Blooms 🌸', advanceCeremony);
+        setAction('Explore Our Blooms', advanceCeremony);
         ceremonyData.phase = 'growth_transition';
         return;
     }
     if (ceremonyData.phase === 'growth_transition') {
         renderGardenRain();
-        setAction('Begin the Bloom Parade 🌺', advanceCeremony);
+        setAction('Begin the Bloom Parade', advanceCeremony);
         ceremonyData.phase = 'growth_parade';
         return;
     }
@@ -2438,10 +2465,10 @@ function advanceGrowthCeremony() {
         renderGardenFinale();
         ceremonyData.reachedFinale = true;
         if (ceremonyData.ascent) {
-            setAction(ceremonyData.ascent.crossed ? 'Our Garden Grows 🌱' : 'Our Next Adventure 🌱', advanceCeremony);
+            setAction(ceremonyData.ascent.crossed ? 'Our Garden Grows' : 'Our Next Adventure', advanceCeremony);
             ceremonyData.phase = 'growth_ascent';
         } else if (hasMoments()) {
-            setAction(`Our ${ceremonyData.monthName} Story 📖`, advanceCeremony);
+            setAction(`Our ${ceremonyData.monthName} Story`, advanceCeremony);
             ceremonyData.phase = 'growth_moments';
         } else {
             setAction(gardenFinishLabel(), advanceCeremony);
@@ -2451,7 +2478,7 @@ function advanceGrowthCeremony() {
     }
     if (ceremonyData.phase === 'growth_ascent') {
         ceremonyData.phase = hasMoments() ? 'growth_moments' : 'growth_end';
-        renderAscent(hasMoments() ? `Our ${ceremonyData.monthName} Story 📖` : gardenFinishLabel());
+        renderAscent(hasMoments() ? `Our ${ceremonyData.monthName} Story` : gardenFinishLabel());
         return;
     }
     if (ceremonyData.phase === 'growth_moments') {
@@ -2462,7 +2489,7 @@ function advanceGrowthCeremony() {
     }
     if (ceremonyData.phase === 'growth_end') {
         if (hasGuildCrown() && !ceremonyData.guildCrownShown) {
-            renderGuildCrown('Finish Ceremony 🌿');
+            renderGuildCrown('Finish Ceremony');
             return;
         }
         if (!ceremonyData.replay) saveCeremonyComplete();

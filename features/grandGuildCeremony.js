@@ -6,6 +6,7 @@
 // celebrations run on the shared canvas engine (ui/ceremonyFx.js); music and
 // effects come from ceremonyAudio.js and only load when the ceremony opens.
 
+import { preloadCeremonyArt } from '../ui/ceremonyArt.js';
 import { db, doc, writeBatch } from '../firebase.js';
 import * as state from '../state.js';
 import { fetchLogsForMonth } from '../db/queries.js';
@@ -596,6 +597,7 @@ export async function startGrandGuildCeremony(classIds = null) {
     if (starting) return;
     starting = true;
     try {
+        await import('../styles/ceremony_art.css');
         await import('../styles/ceremony_grand.css');
     } catch (error) {
         console.warn('Grand ceremony styles failed to load', error);
@@ -604,6 +606,7 @@ export async function startGrandGuildCeremony(classIds = null) {
     }
     if (ceremony.active) return;
 
+    preloadCeremonyArt('grand').catch(() => {});
     ceremony = freshCeremony();
     ceremony.active = true;
     ceremony.participatingClasses = participatingClasses;
@@ -843,7 +846,7 @@ function wonderTiles() {
         }
     }
     if (familiars.totalHatched > 0 || familiars.totalEggs > 0) {
-        tiles.push({ tone: 'hatch', icon: '🥚', value: familiars.totalHatched, label: 'Familiars hatched', note: familiars.totalEggs ? `${familiars.totalEggs} still in their eggs` : '' });
+        tiles.push({ tone: 'hatch', icon: '🐣', value: familiars.totalHatched, label: 'Familiars hatched', note: familiars.totalEggs ? `${familiars.totalEggs} still in their eggs` : '' });
         if (familiars.finalForm > 0) tiles.push({ tone: 'legend', icon: '🐉', value: familiars.finalForm, label: 'Familiars at their final form' });
         else if (familiars.highestForm > 1) tiles.push({ tone: 'legend', icon: '🐉', value: `Form ${familiars.highestForm}`, label: 'Highest familiar form' });
     }
@@ -1004,6 +1007,8 @@ function crownChampion() {
         stopCeremonyDrumroll({ crash: !fast });
         others.forEach((el) => el.classList.remove('is-spot'));
         screen.classList.remove('is-drumroll');
+        const light = pillar?.getBoundingClientRect();
+        if (light) screen.style.setProperty('--grd-spot-x', `${Math.round(light.left + light.width / 2)}px`);
         screen.classList.add('is-revealed');
         revealPillar(pillar, { fast, champion: true });
         stage.querySelector('.grd-pillars')?.classList.add('is-crowned');

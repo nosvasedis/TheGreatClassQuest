@@ -16,8 +16,8 @@
     --cer-gold-deep: #a86b12;
     --cer-panel: #150c26;
     --cer-panel-2: #1f1336;
-    --cer-title-font: 'Cinzel Decorative', 'Cinzel', Georgia, serif;
-    --cer-caps-font: 'Cinzel', Georgia, serif;
+    --cer-title-font: var(--gcq-font-title);
+    --cer-caps-font: var(--gcq-font-display);
     /* Every plain line of the ceremony reads in rounded Fredoka (Greek falls back to Open Sans),
        so no sentence looks like a bare web page next to the painted titles. Fredoka has no
        italic, so italics stay upright instead of a smeared fake slant. */
@@ -52,7 +52,7 @@
 .cer-backdrop,
 .cer-fx-host { position: absolute; inset: 0; pointer-events: none; }
 .cer-backdrop { z-index: 0; overflow: hidden; }
-.cer-fx-host { z-index: 30; }
+.cer-fx-host { z-index: 10; }
 .cer-fx { position: absolute; inset: 0; display: block; }
 .cer-defs { position: absolute; width: 0; height: 0; }
 
@@ -77,8 +77,6 @@
     border: 1px solid rgba(255, 255, 255, 0.12);
     font-family: var(--cer-caps-font);
     font-size: 0.8rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
     color: var(--cer-muted);
     white-space: nowrap;
     overflow: hidden;
@@ -88,7 +86,7 @@
 .cer-keyhint { font-size: 0.75rem; color: var(--cer-muted); }
 .cer-keyhint kbd {
     font-family: inherit;
-    font-size: 0.7rem;
+    font-size: 0.82rem;
     padding: 2px 7px;
     border-radius: 6px;
     border: 1px solid rgba(255, 255, 255, 0.28);
@@ -135,8 +133,6 @@
     font-family: var(--cer-caps-font);
     font-weight: 700;
     font-size: clamp(0.72rem, 1.4vw, 0.95rem);
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
     color: #fcd88a;
 }
 .cer-heading__title {
@@ -216,7 +212,6 @@
     font-family: var(--cer-caps-font);
     font-weight: 700;
     font-size: clamp(0.95rem, 1.6vw, 1.15rem);
-    letter-spacing: 0.06em;
     cursor: pointer;
     transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease;
 }
@@ -308,55 +303,6 @@
 .cer-beam--r { right: 4%; animation: cer-beam-r 9s ease-in-out infinite; }
 .cer-screen[data-realm="violet"] .cer-beam { background: linear-gradient(0deg, rgba(196, 181, 253, 0.3), rgba(196, 181, 253, 0) 85%); }
 
-.cer-stands { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; }
-.cer-stands__tier--back { fill: #1a0c1c; }
-.cer-stands__tier--front { fill: #120815; }
-.cer-stands__arches { fill: #07030a; }
-.cer-stands__rail { stroke: rgba(245, 197, 66, 0.45); stroke-width: 3; }
-.cer-crowd { fill: #2b1426; }
-.cer-crowd--1 { fill: #331730; }
-.cer-crowd--2 { fill: #24101f; }
-.cer-screen[data-realm="violet"] .cer-stands__tier--back { fill: #150d2e; }
-.cer-screen[data-realm="violet"] .cer-crowd { fill: #22163f; }
-.cer-screen[data-realm="violet"] .cer-crowd--1 { fill: #2a1b4d; }
-.cer-screen.is-cheering .cer-crowd--0 { animation: cer-cheer 0.5s ease-in-out 3; }
-.cer-screen.is-cheering .cer-crowd--1 { animation: cer-cheer 0.5s ease-in-out 0.12s 3; }
-.cer-screen.is-cheering .cer-crowd--2 { animation: cer-cheer 0.5s ease-in-out 0.24s 3; }
-
-.cer-torch {
-    position: absolute;
-    bottom: 14%;
-    width: clamp(54px, 7vw, 96px);
-    aspect-ratio: 80 / 220;
-}
-.cer-torch--l { left: 3%; }
-.cer-torch--r { right: 3%; }
-.cer-torch__bowl { position: absolute; left: -25%; width: 150%; bottom: 0; height: 60%; }
-.cer-torch__flame {
-    position: absolute;
-    left: 0; bottom: 56%;
-    width: 100%; height: 60%;
-    overflow: visible;
-}
-.cer-flame { transform-box: fill-box; transform-origin: 50% 100%; transition: fill 1.2s ease; }
-.cer-flame--outer { fill: #ea580c; animation: cer-flicker 0.9s ease-in-out infinite; }
-.cer-flame--mid { fill: #f59e0b; animation: cer-flicker 0.7s ease-in-out -0.3s infinite; }
-.cer-flame--core { fill: #fef3c7; animation: cer-flicker 0.55s ease-in-out -0.1s infinite; }
-.cer-screen[data-realm="violet"] .cer-flame--outer { fill: #7c3aed; }
-.cer-screen[data-realm="violet"] .cer-flame--mid { fill: #c084fc; }
-.cer-screen[data-realm="violet"] .cer-flame--core { fill: #f5f3ff; }
-.cer-torch__glow {
-    position: absolute;
-    left: 50%; bottom: 60%;
-    width: 420%; aspect-ratio: 1;
-    transform: translate(-50%, 50%);
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(251, 146, 60, 0.42), rgba(251, 146, 60, 0) 65%);
-    animation: cer-glow 2.2s ease-in-out infinite;
-    transition: background 1.2s ease;
-}
-.cer-screen[data-realm="violet"] .cer-torch__glow { background: radial-gradient(circle, rgba(167, 139, 250, 0.42), rgba(167, 139, 250, 0) 65%); }
-
 .cer-dim {
     position: absolute; inset: 0;
     background: #05020a;
@@ -397,14 +343,6 @@
 .cer-screen[data-tier="lite"] .cer-flame--core { animation: none; }
 
 /* ---------------------------------------------------------------- shared bits */
-
-.cer-laurel { fill: #d4a017; overflow: visible; }
-.cer-laurel__side ellipse:nth-child(4n+2) { fill: #b7791f; }
-.cer-shield { width: 100%; height: 100%; overflow: visible; }
-.cer-shield__rim { stroke: rgba(0, 0, 0, 0.35); stroke-width: 1.5; }
-.cer-shield__field { fill: #1d1235; }
-.cer-shield__shine { fill: rgba(255, 255, 255, 0.1); }
-.cer-crown { width: 100%; height: 100%; overflow: visible; }
 
 .cer-metal--gold { --m1: #fff7cc; --m2: #f5c542; --m3: #a86b12; --mglow: rgba(245, 197, 66, 0.5); --mink: #fde68a; }
 .cer-metal--silver { --m1: #ffffff; --m2: #cbd5e1; --m3: #64748b; --mglow: rgba(203, 213, 225, 0.45); --mink: #e2e8f0; }
@@ -458,8 +396,6 @@
     margin: 4px 0 0;
     font-family: var(--cer-caps-font);
     font-weight: 700;
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
     font-size: clamp(0.75rem, 1.4vw, 1rem);
     color: #fcd88a;
 }
@@ -484,7 +420,7 @@
 }
 .cer-route-stop i { grid-row: span 2; font-size: 1.1rem; }
 .cer-route-stop b { font-family: var(--cer-caps-font); font-size: 0.9rem; }
-.cer-route-stop small { color: var(--cer-muted); font-size: 0.72rem; }
+.cer-route-stop small { color: var(--cer-muted); font-size: 0.82rem; }
 .cer-route-stop--ember i { color: #fb923c; }
 .cer-route-stop--violet i { color: #c4b5fd; }
 .cer-route-path { display: flex; gap: 6px; }
@@ -508,7 +444,7 @@
 .cer-summon__sigil { position: relative; width: 140px; aspect-ratio: 1; display: grid; place-items: center; }
 .cer-summon__laurel { position: absolute; inset: 0; width: 100%; height: 100%; animation: cer-spin 6s linear infinite; }
 .cer-summon__sigil i { font-size: 2.6rem; color: #fde68a; animation: cer-bob 1.4s ease-in-out infinite; }
-.cer-summon p { margin: 0; font-family: var(--cer-caps-font); letter-spacing: 0.1em; color: var(--cer-muted); animation: cer-breathe 1.6s ease-in-out infinite; }
+.cer-summon p { margin: 0; font-family: var(--cer-caps-font); color: var(--cer-muted); animation: cer-breathe 1.6s ease-in-out infinite; }
 
 /* ---------------------------------------------------------------- card */
 
@@ -545,22 +481,19 @@
     font-family: var(--cer-caps-font);
     font-weight: 700;
     font-size: 0.78rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
     white-space: nowrap;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
-.cer-card__plate b { font-size: 0.95rem; letter-spacing: 0.02em; }
+.cer-card__plate b { font-size: 0.95rem; }
 .cer-card__you {
     position: absolute; top: 12px; right: 12px;
     padding: 2px 8px; border-radius: 999px;
-    font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    font-size: 0.78rem; font-weight: 700;
     background: rgba(56, 189, 248, 0.2); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.5);
 }
 .cer-card__class {
     display: inline-flex; gap: 6px; align-items: center;
     font-size: 0.75rem; font-weight: 700; color: var(--cer-muted);
-    letter-spacing: 0.04em;
 }
 
 .cer-medallion, .cer-crest {
@@ -625,7 +558,7 @@
     color: var(--mink);
 }
 .cer-card__stars i { font-size: 0.7em; color: #fbbf24; }
-.cer-card__score small { margin-top: 3px; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cer-muted); }
+.cer-card__score small { margin-top: 3px; font-size: 0.82rem; color: var(--cer-muted); }
 .cer-card__score.is-veiled .cer-count { display: inline-block; animation: cer-breathe 1.2s ease-in-out infinite; }
 .cer-card__meta { font-size: 0.8rem; color: var(--cer-muted); display: inline-flex; gap: 6px; align-items: center; }
 .cer-card__details { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
@@ -657,7 +590,7 @@
     border-radius: 50%;
     display: grid;
     place-items: center;
-    font-size: 0.68rem;
+    font-size: 0.82rem;
     color: #fff;
     background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--t1) 85%, #fff), var(--t2) 55%, var(--t3));
     box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.55), 0 0 8px color-mix(in srgb, var(--t2) 55%, transparent);
@@ -668,14 +601,11 @@
     font-family: var(--cer-body-font);
     font-weight: 600;
     font-size: 0.8rem;
-    letter-spacing: 0.02em;
     color: var(--t1);
 }
 .cer-chip__lbl {
-    font-size: 0.62rem;
+    font-size: 0.78rem;
     font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: color-mix(in srgb, var(--t1) 70%, #94a3b8);
 }
 .cer-chip:has(.cer-chip__gem:only-child) { padding-right: 2px; }
@@ -718,7 +648,7 @@
     transition: transform 1.1s cubic-bezier(.2, .8, .2, 1) 0.2s;
 }
 .cer-trail__track i { position: absolute; top: 1px; bottom: 1px; width: 2px; background: rgba(0, 0, 0, 0.35); }
-.cer-trail__goal { font-size: 0.68rem; color: var(--cer-muted); text-align: right; }
+.cer-trail__goal { font-size: 0.82rem; color: var(--cer-muted); text-align: right; }
 .cer-reveal.is-open .cer-trail__fill,
 .cer-duelist.is-winner .cer-trail__fill,
 .cer-duelist.is-runnerup .cer-trail__fill { transform: scaleX(var(--p)); }
@@ -761,7 +691,7 @@
     background: #1e1b4b;
     border: 1.5px solid rgba(165, 180, 252, 0.6);
     color: rgba(199, 210, 254, 0.75);
-    font-size: 0.5rem;
+    font-size: 0.72rem;
     transition: background 0.4s ease 2s, color 0.4s ease 2s, border-color 0.4s ease 2s;
 }
 .cer-trail__sky i:last-child { transform: translate(-90%, -50%); }
@@ -779,9 +709,8 @@
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
     border: 1px solid color-mix(in srgb, var(--k2) 55%, transparent);
     font-family: var(--cer-caps-font);
-    font-size: 0.66rem;
+    font-size: 0.78rem;
     font-weight: 700;
-    letter-spacing: 0.04em;
     color: var(--k1);
     animation: cer-mark-in 0.5s cubic-bezier(.2, .9, .3, 1.4) both;
     animation-delay: calc(1.5s + var(--n, 0) * 0.12s);
@@ -794,7 +723,7 @@
     width: 20px; height: 20px;
     display: grid; place-items: center;
     border-radius: 50%;
-    font-size: 0.6rem;
+    font-size: 0.78rem;
     color: var(--k3);
     background: radial-gradient(circle at 34% 28%, #fff, var(--k1) 30%, var(--k2) 75%, var(--k3));
     box-shadow: 0 0 10px color-mix(in srgb, var(--k2) 50%, transparent);
@@ -806,7 +735,7 @@
 .cer-mark--sky { --k1: #e0f2fe; --k2: #38bdf8; --k3: #0c4a6e; }
 .cer-duel .cer-mark, .cer-screen.is-skipping .cer-mark { animation-delay: 0s; }
 .cer-roll__marks { display: inline-flex; gap: 3px; }
-.cer-roll__marks .cer-mark__gem { width: 18px; height: 18px; font-size: 0.55rem; }
+.cer-roll__marks .cer-mark__gem { width: 18px; height: 18px; font-size: 0.72rem; }
 @keyframes cer-mark-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
 
 .cer-boon {
@@ -817,7 +746,7 @@
     border: 1px solid rgba(245, 197, 66, 0.45);
     text-align: left;
 }
-.cer-boon__kicker { font-size: 0.72rem; font-weight: 800; color: #fde68a; display: inline-flex; gap: 6px; align-items: center; }
+.cer-boon__kicker { font-size: 0.82rem; font-weight: 800; color: #fde68a; display: inline-flex; gap: 6px; align-items: center; }
 .cer-boon__reason { font-size: 0.78rem; color: var(--cer-ink); font-style: italic; }
 
 /* ---------------------------------------------------------------- reveal (sealed card) */
@@ -835,9 +764,9 @@
     transition: transform 0.55s cubic-bezier(.2, .9, .3, 1.15), opacity 0.3s ease;
 }
 .cer-screen[data-realm="violet"] .cer-herald-banner { background: linear-gradient(180deg, #4c1d95, #1e1b4b); }
-.cer-herald-banner__kicker { font-family: var(--cer-caps-font); font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--cer-muted); }
+.cer-herald-banner__kicker { font-family: var(--cer-caps-font); font-size: 0.82rem; color: var(--cer-muted); }
 .cer-herald-banner__rank { font-family: var(--cer-title-font); font-size: 1.6rem; color: var(--mink); line-height: 1; }
-.cer-herald-banner__label { font-family: var(--cer-caps-font); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--cer-ink); }
+.cer-herald-banner__label { font-family: var(--cer-caps-font); font-weight: 700; font-size: 0.85rem; color: var(--cer-ink); }
 .cer-reveal.is-dropping .cer-herald-banner { transform: none; opacity: 1; }
 
 .cer-flip {
@@ -877,15 +806,11 @@
         repeating-linear-gradient(45deg, rgba(253, 230, 138, 0.07) 0 2px, transparent 2px 22px),
         repeating-linear-gradient(-45deg, rgba(253, 230, 138, 0.07) 0 2px, transparent 2px 22px);
 }
-.cer-seal { position: relative; width: 44%; max-width: 150px; overflow: visible; }
-.cer-seal__wax { fill: #b91c1c; }
-.cer-seal__ring { fill: #991b1b; }
-.cer-seal__mark { font-family: var(--cer-title-font); font-size: 38px; fill: #fde68a; transition: opacity 0.2s ease; }
-.cer-seal__half { transform-box: view-box; transform-origin: 50% 50%; transition: transform 0.45s cubic-bezier(.3, .6, .4, 1), opacity 0.45s ease; }
+.cer-seal { position: relative; width: 44%; max-width: 150px; overflow: visible; }.cer-seal__half { transform-box: view-box; transform-origin: 50% 50%; transition: transform 0.45s cubic-bezier(.3, .6, .4, 1), opacity 0.45s ease; }
 .cer-reveal.is-breaking .cer-seal__half--l { transform: translate(-12px, 6px) rotate(-16deg); }
 .cer-reveal.is-breaking .cer-seal__half--r { transform: translate(12px, 6px) rotate(16deg); }
 .cer-reveal.is-breaking .cer-seal__mark { opacity: 0; }
-.cer-flip__whisper { position: relative; margin: 0; font-family: var(--cer-caps-font); letter-spacing: 0.14em; text-transform: uppercase; color: var(--cer-muted); }
+.cer-flip__whisper { position: relative; margin: 0; font-family: var(--cer-caps-font); color: var(--cer-muted); }
 .cer-reveal.is-open .cer-card__frame { animation: cer-card-glow 1.6s ease-out 0.5s both; }
 
 /* ---------------------------------------------------------------- duel */
@@ -936,9 +861,7 @@
     background: radial-gradient(circle, #3b0a0a 0 55%, transparent 56%), conic-gradient(from 0deg, #f5c542, #dc2626, #7c3aed, #f5c542);
     box-shadow: 0 0 40px rgba(220, 38, 38, 0.45);
 }
-.cer-duel.is-tense .cer-vs__ring { animation: cer-spin 2.4s linear infinite; }
-.cer-swords { position: absolute; inset: -18%; width: 136%; height: 136%; opacity: 0.9; }
-.cer-vs__count {
+.cer-duel.is-tense .cer-vs__ring { animation: cer-spin 2.4s linear infinite; }.cer-vs__count {
     position: relative;
     font-family: var(--cer-title-font);
     font-size: clamp(2rem, 4.5vw, 3.2rem);
@@ -954,8 +877,6 @@
     font-family: var(--cer-caps-font);
     font-weight: 700;
     font-size: 0.75rem;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
     color: #fcd88a;
 }
 .cer-duel.is-revealed .cer-vs { opacity: 0; transform: scale(0.5); }
@@ -1000,16 +921,7 @@
     z-index: 1;
     animation: cer-step-up 0.8s cubic-bezier(.2, .9, .3, 1.08) both;
     transform-origin: 50% 100%;
-}
-.cer-step__top {
-    position: absolute;
-    left: 0; right: 0;
-    bottom: 100%;
-    height: var(--tilt);
-    clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%);
-    background: linear-gradient(180deg, var(--m1), var(--m2) 60%, var(--m3));
-}
-.cer-step__face {
+}.cer-step__face {
     position: relative;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     height: 100%;
@@ -1020,28 +932,12 @@
         linear-gradient(60deg, transparent 0 22%, rgba(120, 104, 86, 0.12) 23% 23.6%, transparent 24%),
         linear-gradient(180deg, #fffdf8 0%, #efe9de 46%, #d4cbbb 100%);
     box-shadow: inset 0 -10px 18px rgba(60, 44, 24, 0.22), inset 10px 0 16px rgba(255, 255, 255, 0.5), inset -12px 0 18px rgba(60, 44, 24, 0.18), 0 18px 40px rgba(0, 0, 0, 0.55);
-}
-.cer-step__band {
-    position: absolute; left: 0; right: 0; top: 0;
-    height: clamp(6px, 1.2vh, 10px);
-    background: linear-gradient(90deg, var(--m3), var(--m1) 30%, var(--m2) 55%, var(--m1) 75%, var(--m3));
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
-}
-.cer-step__face::after {
+}.cer-step__face::after {
     content: '';
     position: absolute; left: 0; right: 0; bottom: 0;
     height: 4px;
     background: linear-gradient(90deg, var(--m3), var(--m2), var(--m3));
-}
-.cer-step__laurel {
-    position: absolute;
-    top: 50%; left: 50%;
-    width: min(76%, 120px); height: auto; aspect-ratio: 1;
-    transform: translate(-50%, -46%);
-    fill: var(--m2);
-    opacity: 0.55;
-}
-.cer-step__num {
+}.cer-step__num {
     position: relative;
     font-family: var(--cer-title-font);
     font-size: clamp(1.5rem, 5vh, 3rem);
@@ -1058,8 +954,6 @@
     font-family: var(--cer-caps-font);
     font-weight: 700;
     font-size: clamp(0.5rem, 1.3vh, 0.7rem);
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
     color: var(--m3);
 }
 .cer-step__sheen {
@@ -1150,7 +1044,7 @@
 .cer-gate__ring--b { inset: 14%; border-style: dotted; border-color: rgba(253, 230, 138, 0.6); animation: cer-spin 12s linear infinite reverse; }
 .cer-gate__laurel { position: absolute; inset: 18%; width: 64%; height: 64%; fill: #c4b5fd; }
 .cer-gate__sigil i { position: relative; font-size: clamp(1.8rem, 5vh, 2.6rem); color: #fde68a; }
-.cer-gate__kicker { margin: 8px 0 0; font-family: var(--cer-caps-font); letter-spacing: 0.24em; text-transform: uppercase; font-size: 0.85rem; color: #c4b5fd; animation: cer-rise 0.8s ease 0.2s both; }
+.cer-gate__kicker { margin: 8px 0 0; font-family: var(--cer-caps-font); font-size: 0.85rem; color: #c4b5fd; animation: cer-rise 0.8s ease 0.2s both; }
 .cer-gate__title {
     margin: 0;
     font-family: var(--cer-title-font);
@@ -1196,7 +1090,7 @@
 .cer-token__face--emoji { background: transparent; font-size: 1.05rem; }
 /* The place still to come: a dashed token with a pulsing question mark. */
 .cer-token--next { border-style: dashed; background: rgba(12, 6, 24, 0.45); color: var(--cer-muted); }
-.cer-token--next .cer-token__name { font-style: italic; letter-spacing: 0.02em; }
+.cer-token--next .cer-token__name { font-style: italic; }
 .cer-token__face--ask {
     border: 1.5px dashed var(--m2);
     background: rgba(255, 255, 255, 0.05);
@@ -1226,7 +1120,7 @@
     animation: cer-rise 0.7s cubic-bezier(.2, .9, .3, 1.1) both;
 }
 .cer-roll__head { padding: 16px 20px 10px; text-align: center; border-bottom: 1px solid rgba(245, 197, 66, 0.25); }
-.cer-roll__kicker { font-family: var(--cer-caps-font); font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; color: #fcd88a; }
+.cer-roll__kicker { font-family: var(--cer-caps-font); font-size: 0.75rem; color: #fcd88a; }
 .cer-roll__head h2 { margin: 2px 0 0; font-family: var(--cer-title-font); font-size: clamp(1.4rem, 3vw, 2rem); color: #fde68a; }
 .cer-roll__list {
     list-style: none; margin: 0; padding: 10px 12px 14px;
@@ -1254,7 +1148,7 @@
 .cer-roll__face { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: #2a1b4d; font-weight: 700; box-shadow: 0 0 0 2px var(--m2); }
 .cer-roll__who { display: flex; flex-direction: column; min-width: 0; }
 .cer-roll__who b { overflow-wrap: break-word; line-height: 1.2; }
-.cer-roll__who small { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: #fde68a; font-weight: 700; }
+.cer-roll__who small { font-size: 0.82rem; color: #fde68a; font-weight: 700; }
 .cer-roll__chips .cer-chips { justify-content: flex-end; flex-wrap: nowrap; }
 .cer-roll__stars { font-family: var(--cer-caps-font); font-weight: 700; font-size: 1.1rem; color: var(--mink); display: inline-flex; gap: 6px; align-items: center; }
 .cer-roll__stars i { color: #fbbf24; font-size: 0.8em; }
@@ -1353,10 +1247,10 @@
     .cer-duel { grid-template-columns: 1fr 1fr; grid-template-areas: "left right"; gap: 8px; }
     .cer-duel .cer-card { --card-w: 44vw; --emblem: 68px; }
     .cer-duel .cer-card__frame { padding: 24px 8px 12px; }
-    .cer-duel .cer-card__name { font-size: clamp(0.7rem, 3.4vw, 0.95rem); letter-spacing: 0.01em; }
-    .cer-duel.is-podium .cer-card__name { font-size: clamp(0.58rem, 2.7vw, 0.85rem); letter-spacing: 0; }
+    .cer-duel .cer-card__name { font-size: clamp(0.7rem, 3.4vw, 0.95rem); }
+    .cer-duel.is-podium .cer-card__name { font-size: clamp(0.58rem, 2.7vw, 0.85rem); }
     .cer-duel .cer-card__score small { display: none; }
-    .cer-duel .cer-card__plate { font-size: 0.62rem; padding: 4px 10px; }
+    .cer-duel .cer-card__plate { font-size: 0.78rem; padding: 4px 10px; }
     .cer-duel .cer-card__you, .cer-duel .cer-card__class, .cer-duel .cer-card__meta { display: none; }
     .cer-duel.is-revealed:not(.is-podium) .cer-card__details { display: none; }
     .cer-vs { position: absolute; left: 50%; top: 0; width: 64px; transform: translate(-50%, -50%); z-index: 3; animation: none; }
@@ -1369,7 +1263,7 @@
     .cer-duel.is-podium .cer-card { --card-w: 30vw; --emblem: 54px; }
     .cer-duel.is-podium.is-duo .cer-card, .cer-duel.is-podium.is-tie .cer-card { --card-w: 44vw; }
     .cer-duel.is-podium .cer-card__stars { font-size: 1.3rem; }
-    .cer-duel.is-podium .cer-card__plate { font-size: 0.55rem; padding: 3px 8px; gap: 4px; }
+    .cer-duel.is-podium .cer-card__plate { font-size: 0.72rem; padding: 3px 8px; gap: 4px; }
     .cer-roll__row { grid-template-columns: 44px 34px minmax(0, 1fr) auto; gap: 8px; padding: 6px 10px; }
     .cer-roll__face { width: 34px; height: 34px; }
     .cer-roll__chips, .cer-roll__boon { display: none; }
@@ -1397,7 +1291,7 @@
 
 .cer-ladder[data-dense="on"] { gap: 4px; }
 .cer-ladder[data-dense="on"] .cer-token { padding: 3px 9px 3px 4px; gap: 6px; font-size: 0.74rem; }
-.cer-ladder[data-dense="on"] .cer-token__face { width: 22px; height: 22px; font-size: 0.7rem; }
+.cer-ladder[data-dense="on"] .cer-token__face { width: 22px; height: 22px; font-size: 0.82rem; }
 .cer-ladder[data-dense="on"] .cer-token b { min-width: 24px; }
 .cer-ladder[data-overflow="on"] {
     -webkit-mask-image: linear-gradient(180deg, transparent, #000 44px);
@@ -1452,9 +1346,7 @@
     box-shadow: inset 0 0 0 3px var(--c3), inset 0 0 0 5px var(--c1), 0 6px 14px rgba(0, 0, 0, 0.5), 0 0 22px var(--cglow);
     animation: cer-medal-spin 1.1s cubic-bezier(.25, .8, .3, 1) both;
 }
-.cer-medal__face { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }
-.cer-medal__wreath { position: absolute; inset: 10%; width: 80%; height: 80%; fill: none; stroke: var(--c3); stroke-width: 2.4; stroke-dasharray: 2 3; opacity: 0.65; }
-.cer-medal__face b {
+.cer-medal__face { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }.cer-medal__face b {
     position: relative;
     font-family: var(--cer-title-font);
     font-size: calc(var(--coin) * 0.46);
@@ -1640,7 +1532,7 @@
 .cer-quest-score__sum span { display: inline-flex; align-items: center; gap: 4px; }
 .cer-quest-score__sum i { font-size: 0.8em; color: #fbbf24; }
 .cer-quest-score__sum .fa-flag-checkered { color: var(--mink); }
-.cer-quest-score__of { font-weight: 500; color: var(--cer-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.cer-quest-score__of { font-weight: 500; color: var(--cer-muted); font-size: 0.82rem; }
 .cer-quest-score.is-veiled .cer-quest-score__sum,
 .cer-card.cer-metal--mystery .cer-trail { visibility: hidden; }
 .cer-duel .cer-quest-score__dial { width: clamp(64px, 9vh, 88px); }
@@ -1665,8 +1557,8 @@
 .cer-token__tally--quest i { color: var(--mink); }
 .cer-token.is-new .cer-token__tally { animation: cer-tally-pop 0.5s cubic-bezier(.34, 1.56, .64, 1) 0.35s both; }
 @keyframes cer-tally-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
-.cer-ladder[data-dense="on"] .cer-token__tally { padding: 1px 6px; font-size: 0.7rem; }
-.cer-quest-score__why { margin-top: 3px; font-size: 0.68rem; font-style: italic; color: var(--cer-muted); }
+.cer-ladder[data-dense="on"] .cer-token__tally { padding: 1px 6px; font-size: 0.82rem; }
+.cer-quest-score__why { margin-top: 3px; font-size: 0.82rem; font-style: italic; color: var(--cer-muted); }
 .cer-quest-score.is-veiled .cer-quest-score__why,
 .cer-duel .cer-quest-score__why { display: none; }
 /* The class card's dial already gives the share: the trail keeps its road and zone. */
@@ -1737,7 +1629,7 @@
     box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.3), 0 0 12px var(--mglow);
 }
 .cer-tied__knot-text { display: flex; flex-direction: column; text-align: left; line-height: 1.2; min-width: 0; }
-.cer-tied__knot-text b { font-family: var(--cer-caps-font); font-size: 0.92rem; letter-spacing: 0.08em; color: var(--mink); }
+.cer-tied__knot-text b { font-family: var(--cer-caps-font); font-size: 0.92rem; color: var(--mink); }
 .cer-tied__knot-text small { font-size: 0.76rem; color: var(--cer-muted); }
 /* Compact tied cards: name, face and stars only, so a whole row fits. */
 .cer-tied.is-compact .cer-quest-score__why,
@@ -1750,11 +1642,11 @@
     .cer-tied__banner { display: none; }
     .cer-tied .cer-card__details, .cer-tied .cer-card__class, .cer-tied .cer-card__you { display: none; }
     .cer-tied .cer-card__frame { padding: 24px 8px 12px; }
-    .cer-tied .cer-card__name { font-size: clamp(0.7rem, 3.4vw, 0.95rem); letter-spacing: 0.01em; }
+    .cer-tied .cer-card__name { font-size: clamp(0.7rem, 3.4vw, 0.95rem); }
     .cer-tied .cer-card__score small { display: none; }
     .cer-tied .cer-card { --emblem: 64px; }
     .cer-tied[data-count="3"] .cer-tied__slot:last-of-type { flex-basis: 100%; display: flex; justify-content: center; }
-    .cer-tied__knot-text small { font-size: 0.68rem; }
+    .cer-tied__knot-text small { font-size: 0.82rem; }
 }
 @media (prefers-reduced-motion: reduce) {
     .cer-tied__ribbon, .cer-tied__knot { transition: none; }
@@ -1763,11 +1655,11 @@
 /* Two or more heroes sharing bronze stand together on the one step. */
 .cer-duelist--bronze.is-shared .cer-bronze-row { display: flex; justify-content: center; gap: 6px; }
 .cer-duel.is-podium .cer-duelist--bronze.is-shared .cer-card { --card-w: calc(clamp(170px, 22vw, 280px) / min(var(--n), 3) - 4px); --emblem: clamp(40px, 7vh, 64px); }
-.cer-duelist--bronze.is-shared .cer-card__name { font-size: 0.78rem; letter-spacing: 0; }
+.cer-duelist--bronze.is-shared .cer-card__name { font-size: 0.78rem; }
 .cer-duelist--bronze.is-shared .cer-card__score small,
 .cer-duelist--bronze.is-shared .cer-quest-score__sum,
 .cer-duelist--bronze.is-shared .cer-quest-score__why { display: none; }
 @media (max-width: 640px) {
     .cer-duel.is-podium .cer-duelist--bronze.is-shared .cer-card { --card-w: calc(30vw / min(var(--n), 3)); --emblem: 34px; }
-    .cer-duelist--bronze.is-shared .cer-card__name { font-size: 0.55rem; }
+    .cer-duelist--bronze.is-shared .cer-card__name { font-size: 0.72rem; }
 }

@@ -165,10 +165,9 @@ body.night-mode:not(.projector-mode) #bottom-nav-bar .nav-button.ceremony-star-r
         0 2px 0 var(--cb-gold-deep),
         0 5px 12px rgba(146, 64, 14, 0.35);
     font-family: 'Fredoka', 'Fredoka One', 'Trebuchet MS', system-ui, sans-serif;
-    font-size: 0.72rem;
+    font-size: 0.82rem;
     font-weight: 500;
     line-height: 1.1;
-    letter-spacing: 0.01em;
     color: var(--cb-ink);
     transform: translateX(-50%);
     transform-origin: 50% 100%;
@@ -227,7 +226,7 @@ body.night-mode:not(.projector-mode) #bottom-nav-bar .nav-button.ceremony-star-r
     background: radial-gradient(circle at 35% 30%, #fffbeb 0%, #fcd34d 40%, #f59e0b 72%, #b45309 100%);
     box-shadow: 0 0 0 1.5px #fff7ed, 0 0 0 2.5px #d97706, 0 0 8px rgba(251, 191, 36, 0.8);
     color: #92400e;
-    font-size: 0.66rem;
+    font-size: 0.78rem;
     animation: cb-seal-rock 3.4s ease-in-out 720ms infinite;
 }
 
@@ -336,7 +335,7 @@ body.gcq-mobile .m-dock .m-dock-btn.ceremony-star-ring .cer-beacon__ribbon {
 body.gcq-mobile .m-dock .m-dock-btn.ceremony-star-ring .cer-beacon__seal {
     width: 1.15rem;
     height: 1.15rem;
-    font-size: 0.54rem;
+    font-size: 0.72rem;
 }
 
 body.gcq-mobile .m-dock .m-dock-btn.ceremony-star-ring .cer-beacon__motes {

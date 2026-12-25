@@ -102,10 +102,8 @@
 .cer-mom__kicker {
     margin: 0;
     font-family: var(--cer-caps-font);
-    font-size: clamp(0.64rem, 1.4vh, 0.78rem);
+    font-size: clamp(0.80rem, 1.75vh, 0.80rem);
     font-weight: 700;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
     color: #8a4b14;
 }
 .cer-mom__title {
@@ -134,8 +132,8 @@
 .cer-mom__opening {
     margin: 0;
     text-align: center;
-    font-size: clamp(0.82rem, 1.9vh, 1.02rem);
-    font-style: italic;
+    font-size: clamp(0.86rem, 1.99vh, 1.02rem);
+    font-style: normal;
     line-height: 1.4;
     color: #5a3410;
 }
@@ -201,10 +199,8 @@
 .cer-mom__body { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; flex: 1; }
 .cer-mom__label {
     font-family: var(--cer-caps-font);
-    font-size: clamp(0.6rem, 1.3vh, 0.72rem);
+    font-size: clamp(0.75rem, 1.63vh, 0.75rem);
     font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
     color: #8a4b14;
     line-height: 1.25;
 }
@@ -217,14 +213,14 @@
 .cer-mom__value em {
     font-family: var(--gcq-font-body);
     font-style: normal;
-    font-size: clamp(0.72rem, 1.6vh, 0.88rem);
+    font-size: clamp(0.86rem, 1.91vh, 0.88rem);
     font-weight: 700;
     color: #5a3410;
     margin-left: 2px;
 }
 .cer-mom__line {
-    font-size: clamp(0.7rem, 1.5vh, 0.84rem);
-    font-style: italic;
+    font-size: clamp(0.86rem, 1.84vh, 0.86rem);
+    font-style: normal;
     color: #6b4a2a;
     line-height: 1.3;
     overflow-wrap: break-word;
@@ -236,7 +232,7 @@
     gap: 4px;
     padding: 1px 8px;
     border-radius: 999px;
-    font-size: clamp(0.62rem, 1.3vh, 0.72rem);
+    font-size: clamp(0.78rem, 1.63vh, 0.78rem);
     font-weight: 700;
     background: rgba(163, 38, 26, 0.08);
     border: 1px solid rgba(163, 38, 26, 0.3);
@@ -258,7 +254,7 @@
 }
 .cer-mom.is-signed .cer-mom__sign { opacity: 1; transform: none; }
 .cer-mom__quill { color: #8a4b14; font-size: 1.05rem; transform: rotate(-12deg); }
-.cer-mom__signed { font-family: var(--cer-title-font); font-style: italic; font-size: clamp(0.9rem, 2vh, 1.1rem); }
+.cer-mom__signed { font-family: var(--cer-title-font); font-style: normal; font-size: clamp(0.9rem, 2vh, 1.1rem); }
 .cer-mom__stamp {
     display: grid;
     place-items: center;
@@ -284,7 +280,7 @@
     box-shadow: 0 16px 34px rgba(20, 83, 45, 0.22), inset 0 0 0 3px #f9a8d4, inset 0 0 0 7px #fffdf5, inset 0 0 0 8px #bbf7d0;
 }
 .cer-mom--garden .cer-mom__page { color: #3f2a14; }
-.cer-mom--garden .cer-mom__kicker { font-family: var(--gdn-font); letter-spacing: 0.1em; color: #be185d; }
+.cer-mom--garden .cer-mom__kicker { font-family: var(--gdn-font); color: #be185d; }
 .cer-mom--garden .cer-mom__title { font-family: var(--gdn-font); font-weight: 700; color: #14532d; }
 .cer-mom--garden .cer-mom__flourish { color: #be185d; }
 .cer-mom--garden .cer-mom__flourish i { background: linear-gradient(90deg, transparent, #f9a8d4); }
@@ -294,7 +290,7 @@
 .cer-mom--garden .cer-mom__tile { border: 2.5px solid #f9a8d4; background: #ffffff; box-shadow: 0 4px 0 rgba(236, 72, 153, 0.18); }
 .cer-mom--garden .cer-mom__ring { background: radial-gradient(circle at 36% 30%, #fff7d6, #fde68a 55%, #f59e0b); }
 .cer-mom--garden .cer-mom__ring::after { border-color: rgba(255, 255, 255, 0.6); }
-.cer-mom--garden .cer-mom__label { font-family: var(--gdn-font); letter-spacing: 0.06em; color: #be185d; }
+.cer-mom--garden .cer-mom__label { font-family: var(--gdn-font); color: #be185d; }
 .cer-mom--garden .cer-mom__value { font-family: var(--gdn-font); font-weight: 700; color: #b45309; }
 .cer-mom--garden .cer-mom__value em { font-family: var(--gdn-font); color: #3f2a14; }
 .cer-mom--garden .cer-mom__line { color: #6b4a2a; }
@@ -425,12 +421,10 @@
     font-family: var(--cer-caps-font);
     font-size: clamp(0.86rem, 2vh, 1.08rem);
     font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
     color: #fff7d6;
     text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
 }
-.cer-hon__motto { font-size: clamp(0.66rem, 1.4vh, 0.76rem); font-style: italic; color: rgba(255, 247, 214, 0.72); }
+.cer-hon__motto { font-size: clamp(0.83rem, 1.75vh, 0.83rem); font-style: normal; color: rgba(255, 247, 214, 0.72); }
 
 .cer-hon__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .cer-hon__hero {
@@ -458,12 +452,12 @@
 .cer-hon__face { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: #2a1b4d; color: #fde68a; font-weight: 800; }
 .cer-hon__who { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .cer-hon__who b {
-    font-size: clamp(0.82rem, 1.9vh, 0.98rem);
+    font-size: clamp(0.86rem, 1.99vh, 0.98rem);
     color: #fffaf0;
     overflow-wrap: break-word;
     line-height: 1.2;
 }
-.cer-hon__who small { font-size: clamp(0.66rem, 1.45vh, 0.76rem); color: rgba(255, 247, 214, 0.75); line-height: 1.25; overflow-wrap: break-word; }
+.cer-hon__who small { font-size: clamp(0.83rem, 1.81vh, 0.83rem); color: rgba(255, 247, 214, 0.75); line-height: 1.25; overflow-wrap: break-word; }
 .cer-hon__seals { display: flex; flex-wrap: wrap; justify-content: flex-end; flex: none; max-width: 46%; margin-left: auto; row-gap: 2px; }
 .cer-hon__seals .hs-seal + .hs-seal { margin-left: -10px; }
 .cer-hon__cols.is-dense .cer-hon__hero { padding: 3px 8px 3px 4px; }
@@ -529,3 +523,22 @@
     .cer-mom__paper, .cer-hon__cloth { transform: none !important; }
     .cer-mom__tile.is-in .cer-mom__seal, .cer-mom.is-signed .cer-mom__stamp { animation: none; }
 }
+
+/* ---------------------------------------------------------------- storybook dress */
+.cer-mom__title, .cer-hon .cer-mom__title { font-weight: 400; }
+.cer-mom:not(.cer-mom--garden) :is(.cer-mom__kicker, .cer-mom__label) { font-weight: 600; color: #9a4a06; }
+.cer-mom__opening, .cer-mom__line { font-weight: 500; }
+.cer-mom__value { font-weight: 400; }
+.cer-mom__value em, .cer-mom__item { font-weight: 600; }
+.cer-mom:not(.cer-mom--garden) .cer-mom__tile { border: 0; background: linear-gradient(180deg, #fffdf6, #fdf3dc); box-shadow: inset 0 0 0 1.5px #e6cf9f, 0 3px 6px rgba(90, 50, 10, 0.18); }
+.cer-hon .cer-mom__kicker { font-weight: 600; color: #ffe3a3; }
+.cer-hon .cer-mom__title { background-image: linear-gradient(180deg, #fffdf2 18%, #ffdc78 62%, #f3ab2c 92%); filter: drop-shadow(0 3px 0 rgba(38, 12, 90, 0.8)); }
+.cer-hon__col { --tone-1: #d9921c; --tone-2: #9c5a08; }
+.cer-hon__col[data-honour="seals"] { --tone-1: #c22f3f; --tone-2: #7c1428; }
+.cer-hon__col[data-honour="legends"] { --tone-1: #7a3fe0; --tone-2: #45199a; }
+.cer-hon__title { font-family: var(--cer-title-font); font-weight: 400; font-size: clamp(1.1rem, 2.7vh, 1.5rem); color: #fff; }
+.cer-hon__motto { font-weight: 500; color: #ffeec4; }
+.cer-hon__hero { background: linear-gradient(180deg, #fffdf6, #fbeed4); border: 0; box-shadow: 0 2px 5px rgba(30, 6, 10, 0.35); }
+.cer-hon__who b { font-weight: 600; color: #2f2150; }
+.cer-hon__who small { font-weight: 500; color: #6f5f86; }
+.cer-hon__face { background: #ede2fa; color: #5b3aa6; }

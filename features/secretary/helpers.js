@@ -74,6 +74,25 @@ export function getActiveThread() {
     return threads.find((thread) => thread.id === selectedThreadId) || threads[0] || null;
 }
 
+/** A family wrote last, so somebody at school still has to answer. */
+export function isThreadWaiting(thread) {
+    if (thread?.lastAuthorRole) return thread.lastAuthorRole === 'parent';
+    return !thread?.lastReadAt || thread.lastReadAt < thread.lastMessageAt;
+}
+
+export function isStudentWaiting(student) {
+    return student?.enrollmentStatus === 'pendingPlacement' || !student?.classId;
+}
+
+/** Lower case, no accents: "Ελένη" is found by typing "ελενη". */
+export function plainText(value) {
+    return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+export function byName(a, b) {
+    return String(a?.name || '').localeCompare(String(b?.name || ''));
+}
+
 export function getThreadTypeMeta(threadType) {
     const type = String(threadType || 'message').trim().toLowerCase();
     const metaMap = {

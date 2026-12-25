@@ -1,102 +1,81 @@
+// features/secretary/messages.js — letters from families: the tray at the left, the open letter at the right.
+// On a phone it is one or the other (secretaryView.messageView).
 import * as state from '../../state.js';
-import { escapeHtml, formatFlexibleDate, renderEmptyState } from '../roles/shared.js';
-import { renderOfficeSign } from './signs.js';
+import { escapeHtml, formatFlexibleDate } from '../roles/shared.js';
 import {
     getActiveThread,
-    getThreadTypeMeta,
-    getThreadStudentLabel,
+    getClassMap,
     getStudentMap,
-    getClassMap
+    getThreadStudentLabel,
+    getThreadTypeMeta,
+    isThreadWaiting,
+    renderOfficeAvatar
 } from './helpers.js';
+import { emptyNote, glyph, officeObject, pageHead } from './parts.js';
 
-function renderInbox() {
-    const threads = state.get('currentCommunicationThreads') || [];
-    const activeThread = getActiveThread();
-    const studentMap = getStudentMap();
-    const classMap = getClassMap();
+const TYPE_OBJECTS = {
+    homework: 'book',
+    'progress-share': 'scroll',
+    celebration: 'star',
+    'attendance-alert': 'calendar',
+    'meeting-request': 'mug',
+    'admin-announcement': 'megaphone',
+    'school-message': 'letter',
+    'family-question': 'question',
+    'absence-note': 'medkit',
+    'family-message': 'letter'
+};
+const typeObject = (type) => officeObject(TYPE_OBJECTS[String(type || '').trim().toLowerCase()] || 'letter');
 
+const AUTHORS = { secretary: 'You', parent: 'Parent', teacher: 'Teacher' };
+
+function renderTray(threads, activeThread, studentMap, classMap) {
     return `
-        <article class="role-card">
-            <div class="role-card__header">
-                <div>
-                    <p class="role-card__eyebrow">Inbox</p>
-                    <h3 class="role-card__title">Family messages</h3>
-                </div>
-                <div class="role-card__badge">${threads.length} threads</div>
-            </div>
-            ${threads.length
-                ? threads.map((thread) => {
-                    const meta = getThreadTypeMeta(thread.threadType);
-                    const labels = getThreadStudentLabel(thread, studentMap, classMap);
-                    return `
-                        <button type="button" class="role-inbox-item ${thread.id === activeThread?.id ? 'role-inbox-item--active' : ''}" data-secretary-thread="${thread.id}" data-secretary-message-view="thread">
-                            <div class="role-inbox-item__icon role-inbox-item__icon--${meta.tone}"><i class="fas ${meta.icon}"></i></div>
-                            <div>
-                                <div class="role-inbox-item__title">${escapeHtml(meta.label)}</div>
-                                <div class="role-inbox-item__meta">${escapeHtml(labels.studentName)} • ${escapeHtml(labels.className)}</div>
-                                <div class="role-inbox-item__preview">${escapeHtml(thread.previewText || 'Open to read the full conversation.')}</div>
-                            </div>
-                        </button>`;
-                }).join('')
-                : renderEmptyState('Messages from families will appear once teachers share updates.', { large: true })
-            }
-        </article>
-    `;
+        <nav class="so-tray" aria-label="Conversations" data-keep-scroll="messages">
+            ${threads.map((thread) => {
+                const { studentName, className } = getThreadStudentLabel(thread, studentMap, classMap);
+                const isOpen = thread.id === activeThread?.id;
+                return `
+                    <button type="button" class="so-envelope${isOpen ? ' is-open' : ''}" data-secretary-thread="${escapeHtml(thread.id)}" data-secretary-message-view="thread" aria-pressed="${isOpen}">
+                        ${typeObject(thread.threadType)}
+                        <span class="so-envelope__copy">
+                            <strong>${escapeHtml(studentName)}</strong>
+                            <small>${escapeHtml(getThreadTypeMeta(thread.threadType).label)} · ${escapeHtml(className)}</small>
+                            <em>${escapeHtml(thread.previewText || 'Open to read the full conversation.')}</em>
+                        </span>
+                        ${isThreadWaiting(thread) ? '<b class="so-flag">Waiting</b>' : ''}
+                    </button>`;
+            }).join('')}
+        </nav>`;
 }
 
-function renderConversation() {
-    const activeThread = getActiveThread();
+function renderLetter(thread, studentMap, classMap) {
     const messages = state.get('currentCommunicationMessages') || [];
-    const studentMap = getStudentMap();
-    const classMap = getClassMap();
-
-    if (!activeThread) {
-        return renderEmptyState('Choose a conversation from your inbox.', { large: true });
-    }
-
-    const labels = getThreadStudentLabel(activeThread, studentMap, classMap);
-    const meta = getThreadTypeMeta(activeThread.threadType);
-
+    const { studentName, className } = getThreadStudentLabel(thread, studentMap, classMap);
+    const student = studentMap.get(thread.studentId);
+    const who = `${renderOfficeAvatar(student || { name: studentName }, { size: 'lg' })}<span><strong>${escapeHtml(studentName)}</strong><small>${escapeHtml(className)} · ${escapeHtml(getThreadTypeMeta(thread.threadType).label)}</small></span>`;
     return `
-        <button type="button" class="role-back-btn" data-secretary-message-view="inbox"><i class="fas fa-arrow-left"></i> Back to inbox</button>
-        <article class="role-card">
-            <div class="role-conversation-header">
-                <div class="role-inbox-item__icon role-inbox-item__icon--${meta.tone}"><i class="fas ${meta.icon}"></i></div>
-                <div>
-                    <h3 class="role-card__title">${escapeHtml(meta.label)}</h3>
-                    <p class="text-sm text-slate-500">${escapeHtml(labels.studentName)} • ${escapeHtml(labels.className)}</p>
-                </div>
-                <div class="role-card__badge ml-auto">${escapeHtml(formatFlexibleDate(activeThread.lastMessageAt, true))}</div>
+        <section class="so-letter" data-secretary-file="${escapeHtml(thread.id)}" aria-label="Conversation about ${escapeHtml(studentName)}">
+            <header class="so-letter__head">
+                <button type="button" class="so-back so-letter__back" data-secretary-message-view="inbox">${glyph('back')} All letters</button>
+                ${student ? `<button type="button" class="so-letter__who" data-secretary-card="${escapeHtml(student.id)}">${who}</button>` : `<div class="so-letter__who">${who}</div>`}
+                <time>${escapeHtml(formatFlexibleDate(thread.lastMessageAt, true))}</time>
+            </header>
+            <div class="so-talk custom-scrollbar" data-scroll-end tabindex="0" role="log" aria-label="Messages">
+                ${messages.length ? messages.map((message) => `
+                    <div class="so-bubble${message.authorRole === 'secretary' ? ' so-bubble--own' : ''}">
+                        <p class="so-bubble__meta"><b>${AUTHORS[message.authorRole] || 'School'}</b> ${escapeHtml(formatFlexibleDate(message.createdAt, true))}</p>
+                        <p class="so-bubble__body">${escapeHtml(message.body || '')}</p>
+                    </div>`).join('') : emptyNote({ object: 'letter', title: 'No messages here yet', line: 'Write the first one below.' })}
             </div>
-
-            <div class="role-message-stack custom-scrollbar">
-                ${messages.length
-                    ? messages.map((message) => {
-                        const isSecretary = message.authorRole === 'secretary';
-                        const authorLabel = isSecretary
-                            ? 'You'
-                            : message.authorRole === 'parent'
-                                ? 'Parent'
-                                : message.authorRole === 'teacher'
-                                    ? 'Teacher'
-                                    : 'School';
-                        return `
-                            <div class="role-message-bubble ${isSecretary ? 'role-message-bubble--own' : ''}">
-                                <div class="role-message-bubble__meta">
-                                    <span>${escapeHtml(authorLabel)}</span>
-                                    <span>${escapeHtml(formatFlexibleDate(message.createdAt, true))}</span>
-                                </div>
-                                <div class="role-message-bubble__body">${escapeHtml(message.body || '')}</div>
-                            </div>`;
-                    }).join('')
-                    : renderEmptyState('No messages in this thread yet.')
-                }
-            </div>
-
-            <form id="secretary-message-form" class="role-composer">
-                <label class="role-field">
-                    <span>Message type</span>
-                    <select id="secretary-message-type">
+            <form id="secretary-message-form" class="so-reply">
+                <label class="so-field so-reply__text">
+                    <span>Your reply</span>
+                    <textarea id="secretary-message-text" class="so-input" rows="2" data-draft="${escapeHtml(thread.id)}" placeholder="Write to the family of ${escapeHtml(studentName)}"></textarea>
+                </label>
+                <label class="so-field so-reply__type">
+                    <span>Kind of message</span>
+                    <select id="secretary-message-type" class="so-input">
                         <option value="admin-announcement">Announcement</option>
                         <option value="meeting-request">Meeting request</option>
                         <option value="attendance-alert">Attendance note</option>
@@ -106,28 +85,32 @@ function renderConversation() {
                         <option value="school-message">General message</option>
                     </select>
                 </label>
-                <label class="role-field">
-                    <span>Your reply</span>
-                    <textarea id="secretary-message-text" placeholder="Type your message here..."></textarea>
-                </label>
-                <button type="submit" id="secretary-message-send-btn" class="role-btn-primary btn-shimmer w-full sm:w-auto">
-                    <i class="fas fa-paper-plane"></i> Send message
-                </button>
+                <button type="submit" id="secretary-message-send-btn" class="so-btn so-btn--blue">Send message${glyph('arrow')}</button>
             </form>
-        </article>
-    `;
+        </section>`;
 }
 
 export function renderSecretaryMessages() {
-    const messageView = state.get('secretaryView')?.messageView || 'inbox';
-
+    const threads = state.get('currentCommunicationThreads') || [];
+    const activeThread = getActiveThread();
+    const studentMap = getStudentMap();
+    const classMap = getClassMap();
+    const waiting = threads.filter(isThreadWaiting).length;
+    const reading = state.get('secretaryView')?.messageView === 'thread';
     return `
-        ${messageView === 'thread' ? '' : renderOfficeSign({
-            variant: 'messages',
-            kicker: 'Letters from home',
-            title: 'Messages',
-            tagline: 'Read and reply to messages from parents and teachers.'
-        })}
-        ${messageView === 'thread' ? renderConversation() : renderInbox()}
+        <div class="so-page so-page--messages${reading ? ' is-reading' : ''}">
+            ${pageHead({
+                object: 'letter',
+                title: 'Messages',
+                line: !threads.length ? 'Letters from families, and your answers.'
+                    : waiting ? `${waiting} ${waiting === 1 ? 'family waits' : 'families wait'} for an answer.` : 'Every family has an answer.'
+            })}
+            ${threads.length ? `
+                <div class="so-post">
+                    ${renderTray(threads, activeThread, studentMap, classMap)}
+                    ${activeThread ? renderLetter(activeThread, studentMap, classMap) : emptyNote({ object: 'letter', title: 'Choose a letter to read' })}
+                </div>`
+                : `<div class="so-sheet">${emptyNote({ object: 'letter', title: 'No letters yet', line: 'Messages from families will appear here once teachers share updates.' })}</div>`}
+        </div>
     `;
 }

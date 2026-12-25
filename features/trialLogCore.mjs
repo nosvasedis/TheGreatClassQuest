@@ -2,6 +2,7 @@
 // Pure markup + helpers for the Log New Trial marking board (no state, no DOM globals),
 // so the app and the guidebook capture render the exact same rows.
 
+import { heroFaceAttr } from '../ui/core/heroFace.mjs';
 import { owlSvg } from './scholarStudyArt.mjs';
 
 const esc = (value) => String(value ?? '')
@@ -111,7 +112,7 @@ export function trialRowHtml({ student, scheme, isAbsent = false, wasAbsent = is
     const initial = esc((student?.name || '?').charAt(0).toUpperCase());
     const avatar = student?.avatar
         ? `<img src="${esc(student.avatar)}" alt="" loading="lazy" decoding="async" class="tl-row__avatar student-avatar">`
-        : `<span class="tl-row__avatar tl-row__avatar--initial student-avatar" aria-hidden="true">${initial}</span>`;
+        : `<span${heroFaceAttr(student?.id)} class="tl-row__avatar tl-row__avatar--initial student-avatar" aria-hidden="true">${initial}</span>`;
 
     let gradeHtml;
     if (scheme?.mode === 'qualitative') {

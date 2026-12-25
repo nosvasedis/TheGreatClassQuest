@@ -854,7 +854,7 @@ export { openMoveStudentModal };
 export function showStarfallModal(studentId, studentName, bonusAmount, trialType) {
     prepareStarfall({
         mode: 'single',
-        students: [{ studentId, name: studentName, bonusAmount, trialType }],
+        students: [{ studentId, name: studentName, bonusAmount, trialType, avatar: state.get('allStudents').find((s) => s.id === studentId)?.avatar || '' }],
         onBestow: () => handleAwardBonusStar(studentId, bonusAmount, trialType),
         close: () => hideModal('starfall-modal')
     });

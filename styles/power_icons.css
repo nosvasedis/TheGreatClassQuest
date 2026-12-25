@@ -106,7 +106,7 @@
 .gcq-pi[data-power="creativity"] { --pw: #ec4899; }
 .gcq-pi[data-power="respect"] { --pw: #10b981; }
 .gcq-pi[data-power="focus"] { --pw: #f59e0b; }
-:is(.aw-virtue__gem, .aw-seal__gem, .qc-log-entry__gem, .hx-entry__icon, .wr-virtue__icon, .cer-chip__gem, .pulse-stat__icon, .hv-gem):has(> .gcq-pi) {
+:is(.aw-virtue__gem, .aw-seal__gem, .qc-log-entry__gem, .hx-entry__icon, .cer-chip__gem, .pulse-stat__icon, .hv-gem):has(> .gcq-pi) {
     background: radial-gradient(circle at 36% 26%, #fff 34%, #fff6e2 72%, #f3e3c4 112%);
     text-shadow: none;
 }
@@ -125,9 +125,6 @@
 .hx-entry .hx-entry__icon:has(> .gcq-pi) { box-shadow: inset 0 0 0 2px var(--hx-v), 0 0 0 3px var(--hx-page); }
 .hx-entry__icon > .gcq-pi { width: 1.55rem; height: 1.55rem; }
 .hx-rose__legend li i.gcq-pi { display: block; padding: 0.16rem; }
-.wr-virtue .wr-virtue__icon:has(> .gcq-pi) { box-shadow: inset 0 0 0 2px var(--vc); }
-.wr-virtue__icon > .gcq-pi { width: 1.5rem; height: 1.5rem; }
-.wr-highlight i.gcq-pi { font-size: 1rem; }
 .cer-chip .cer-chip__gem:has(> .gcq-pi) { box-shadow: inset 0 0 0 1.5px var(--t2), 0 0 6px color-mix(in srgb, var(--t1) 45%, transparent); }
 .cer-chip__gem > .gcq-pi { width: 18px; height: 18px; }
 .pulse-stat .pulse-stat__icon:has(> .gcq-pi) { box-shadow: inset 0 0 0 2px var(--stat-ink); }
@@ -137,7 +134,8 @@
 .gh-shiner { align-items: center; }
 .gh-shiner > i.gcq-pi { width: 1.5rem; height: 1.5rem; }
 .cp-rune__part i.gcq-pi { width: 1.45em; height: 1.45em; }
-.aw-ledger-tip__virtue > i.gcq-pi { width: 1rem; height: 1rem; }
+.asky-beam > i.gcq-pi { width: 1.7rem; height: 1.7rem; }
+.asky-chip > i.gcq-pi { width: 1.25rem; height: 1.25rem; }
 .qw-virtue .qw-virtue__icon:has(> .gcq-pi) { background: #fff; }
 .qw-virtue__icon > .gcq-pi { width: 30px; height: 30px; }
 #options-tab .sm-reason i.gcq-pi { display: block; padding: 0.14rem; }
@@ -145,7 +143,5 @@
 .quest-event-virtue-pick:has(> .gcq-pi) { display: inline-flex; align-items: center; gap: 0.45rem; padding-left: 0.7rem; }
 .quest-event-virtue-pick > .gcq-pi { width: 1.8rem; height: 1.8rem; }
 .fp-bubble:has(> .gcq-pi) { font-size: 1.15rem; }
-.gcq-cert__honour-icon:has(> .gcq-pi) { background: #fffaf0; }
-.gcq-cert__honour-icon > .gcq-pi { width: 27px; height: 27px; }
 .cf-lamps li span > .gcq-pi { width: 1.35em; height: 1.35em; }
 .sc-legend p > i.gcq-pi { width: 1.5em; height: 1.5em; background: none; border-radius: 0; }

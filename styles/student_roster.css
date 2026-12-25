@@ -3,7 +3,7 @@
    Loaded with ui/tabs/classes.js (lazy, not first paint).
    Every row holds the same tools in the same slots, grouped as
    Hero path · Records · Manage, so the columns line up down the roster.
-   Each tool is a coloured gem; its meaning is in a tooltip (ui/tabs/rosterTips.js).
+   Each tool is a coloured gem; its meaning is in a tooltip (ui/questTips.js).
    States a teacher learns once, shown in the key under the head:
      glowing = waiting for you · dotted = not chosen yet · lock = bigger plan.
    Motion: transform and opacity only, with a reduced-motion guard at the end.
@@ -473,72 +473,6 @@ button.roster-tool.is-set { cursor: pointer; }
     color: #64748b;
     font-size: 0.52rem;
     box-shadow: 0 0 0 1px #e2e8f0;
-}
-
-/* ---------- Tooltip (ui/tabs/rosterTips.js) ---------- */
-.roster-tip {
-    --tip-accent: #14b8a6;
-    position: fixed;
-    left: 0;
-    top: 0;
-    z-index: 3000;
-    max-width: min(19.5rem, calc(100vw - 16px));
-    padding: 0.55rem 0.75rem 0.6rem;
-    border-radius: var(--gcq-radius-md);
-    background: #12303c;
-    border-top: 3px solid var(--tip-accent);
-    color: #e3f1f4;
-    box-shadow: var(--gcq-shadow-4);
-    pointer-events: none;
-    opacity: 0;
-    transform: translateY(4px);
-    transition: opacity var(--gcq-dur-fast) ease, transform var(--gcq-dur-fast) var(--gcq-ease-out);
-}
-.roster-tip.is-below { transform: translateY(-4px); }
-.roster-tip.is-on { opacity: 1; transform: none; }
-.roster-tip::after {
-    content: '';
-    position: absolute;
-    left: var(--tip-arrow-x, 50%);
-    bottom: -6px;
-    width: 12px;
-    height: 12px;
-    margin-left: -6px;
-    background: #12303c;
-    transform: rotate(45deg);
-    border-radius: 2px;
-}
-.roster-tip.is-below::after {
-    top: -7px;
-    bottom: auto;
-    background: var(--tip-accent);
-}
-.roster-tip__title {
-    display: block;
-    font-family: var(--gcq-font-display);
-    font-size: 1.05rem;
-    font-weight: 600;
-    line-height: 1.25;
-    color: #fff;
-}
-.roster-tip__title::before {
-    content: '';
-    display: inline-block;
-    width: 0.55rem;
-    height: 0.55rem;
-    margin-right: 0.4rem;
-    border-radius: 50%;
-    background: var(--tip-accent);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--tip-accent) 35%, transparent);
-    vertical-align: 0.05em;
-}
-.roster-tip__text {
-    display: block;
-    margin-top: 0.2rem;
-    font-size: 0.93rem;
-    font-weight: 600;
-    line-height: 1.4;
-    color: #cfe3e8;
 }
 
 /* ---------- Narrower screens: tools drop under the name ---------- */
@@ -1179,15 +1113,12 @@ button.roster-tool.is-set { cursor: pointer; }
     .roster-tool--delete .roster-tool__icon::before,
     .roster-banner__back,
     .roster-banner__btn,
-    .roster-tip { transition: none; }
     .roster-tool__ping,
     .roster-tool.is-ready::before { animation: none; }
     .roster-tool.is-ready::before { opacity: 0.8; }
     button.roster-tool:hover,
     button.roster-tool:active,
     .roster-banner__back:hover,
-    .roster-banner__btn:hover,
-    .roster-tip,
-    .roster-tip.is-below { transform: none; }
+    .roster-banner__btn:hover { transform: none; }
     button.roster-tool:hover .roster-tool__icon { transform: none; }
 }

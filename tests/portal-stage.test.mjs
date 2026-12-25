@@ -120,7 +120,7 @@ test('the riddle and the class name are escaped', () => {
 });
 
 test('the scenes move with transform and opacity only', () => {
-    for (const sheet of ['portal_stage', 'portal_story', 'portal_moments', 'moment_card', 'realm_banner', 'portal_guardian']) {
+    for (const sheet of ['portal_stage', 'portal_story', 'portal_moments', 'moment_card', 'realm_banner', 'portal_guardian', 'realm_story', 'quest_passage']) {
         const css = readFileSync(new URL(`../styles/${sheet}.css`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
         for (const [, name, body] of css.matchAll(/@keyframes ([\w-]+) \{((?:[^{}]*\{[^{}]*\})*)/g)) {
             for (const [, prop] of body.matchAll(/[{;]\s*([\w-]+)\s*:/g)) assert.ok(['transform', 'opacity', 'translate', 'scale', 'rotate'].includes(prop), `${sheet} ${name} moves ${prop}`);

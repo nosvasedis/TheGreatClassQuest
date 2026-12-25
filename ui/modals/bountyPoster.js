@@ -1,6 +1,7 @@
 // ui/modals/bountyPoster.js — the Post a Bounty poster (templates/modals/misc.js#create-bounty-modal)
 // Fills the poster for the chosen class and keeps its smart picks and live summary in step.
 // Saving stays in db/actions/bounties.js, which reads the same field ids.
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import { escapeHtml } from '../../utils/html.mjs';
 import '../../styles/bounty_poster.css';
 import * as state from '../../state.js';
@@ -110,7 +111,7 @@ function audienceWho() {
 
 function heroFaceHtml(student) {
     if (student.avatar) return `<span class="bp-hero__face"><img src="${escapeHtml(student.avatar)}" alt="" loading="lazy"></span>`;
-    return `<span class="bp-hero__face">${escapeHtml(String(student.name || '?').charAt(0))}</span>`;
+    return `<span${heroFaceAttr(student.id)} class="bp-hero__face">${escapeHtml(String(student.name || '?').charAt(0))}</span>`;
 }
 
 function renderAudience() {

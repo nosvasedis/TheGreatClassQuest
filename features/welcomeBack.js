@@ -13,6 +13,7 @@ import { MOMENT_BEATS } from '../utils/awardSound/cues.mjs';
 import { takeStage } from '../ui/awardStage.mjs';
 import { escapeHtml as esc } from '../utils/html.mjs';
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
+import { heroFaceAttr } from '../ui/core/heroFace.mjs';
 
 const MODAL_ID = 'welcome-back-modal';
 const SHOW_MS = 6800;
@@ -68,7 +69,7 @@ const RAINBOW = [['#ff6f7d', 0], ['#ffa24f', 1], ['#ffdc55', 2], ['#6fdc8c', 3],
 
 const flower = (x, y, color) => `<g transform="translate(${x} ${y})"><circle cx="-3" cy="0" r="2.6" fill="${color}"/><circle cx="3" cy="0" r="2.6" fill="${color}"/><circle cx="0" cy="-3" r="2.6" fill="${color}"/><circle cx="0" cy="3" r="2.6" fill="${color}"/><circle r="2" fill="#ffe27a"/></g>`;
 
-function markup(firstName, stars, avatar, low) {
+function markup(firstName, stars, avatar, low, studentId = '') {
     const tokens = starTokens(stars);
     const name = esc(firstName);
     return `
@@ -99,7 +100,7 @@ function markup(firstName, stars, avatar, low) {
     </div>
     <div class="wb-stage" role="dialog" aria-modal="true" aria-labelledby="wb-name">
         <h2 id="wb-name" class="amx-title wb-title"><small>Welcome back</small><strong>${name}!</strong></h2>
-        <span class="amx-medal wb-medal"><span class="amx-medal__face">${avatar ? `<img src="${esc(avatar)}" alt="" decoding="async">` : `<b aria-hidden="true">${esc(firstName.charAt(0).toUpperCase())}</b>`}</span></span>
+        <span class="amx-medal wb-medal"><span class="amx-medal__face">${avatar ? `<img src="${esc(avatar)}" alt="" decoding="async">` : `<b${heroFaceAttr(studentId)} aria-hidden="true">${esc(firstName.charAt(0).toUpperCase())}</b>`}</span></span>
         <div class="wb-tokens" aria-hidden="true">${tokens.html}</div>
         <p class="wb-card"><b>+${amountText(stars)} bonus ${stars > 1 ? 'stars' : 'star'}</b><span>${messageFor(stars)}</span></p>
         <p class="wb-hint">Tap anywhere to continue</p>
@@ -120,7 +121,7 @@ function close(modal) {
  * Show the Welcome Back scene for a returning student.
  * `hold: true` keeps it open (used by the preview harness for screenshots).
  */
-export function showWelcomeBack(firstName, stars, { avatar = '', hold = false } = {}) {
+export function showWelcomeBack(firstName, stars, { avatar = '', studentId = '', hold = false } = {}) {
     const amount = Math.max(0.5, Number(stars) || 0.5);
     clearTimeout(closeTimer);
     if (activeClose) document.removeEventListener('keydown', activeClose);
@@ -133,7 +134,7 @@ export function showWelcomeBack(firstName, stars, { avatar = '', hold = false } 
     const modal = document.createElement('div');
     modal.id = MODAL_ID;
     modal.className = `wb-modal${low ? ' wb-modal--low' : ''}`;
-    modal.innerHTML = markup(String(firstName || 'Hero'), amount, avatar, low);
+    modal.innerHTML = markup(String(firstName || 'Hero'), amount, avatar, low, studentId);
     for (const [name, seconds] of Object.entries(beat)) modal.style.setProperty(`--${name}`, `${seconds}s`);
     modal.style.setProperty('--tokens', String(Math.ceil(amount)));
     modal.wbLeave = takeStage();

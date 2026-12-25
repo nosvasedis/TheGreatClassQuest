@@ -1,0 +1,98 @@
+/* The Road story (ui/modals/realmStory.js) on the frame it shares with the Portal story
+   (portal_story.css): the living map fills the screen, the class walks its road, the new realm's
+   crest rises and flies up beside its name, and the heroes gather on a sea of clouds.
+   The camera and the medallion move from script; everything here is transform and opacity only. */
+
+.rdt { --rdt-glow: 186, 230, 253; --rdt-deep: #0c3a66; }
+.rdt--gold { --rdt-glow: 255, 226, 150; --rdt-deep: #6b2f0a; }
+.rdt--crystal { --rdt-glow: 233, 213, 255; --rdt-deep: #43167c; }
+
+/* ── The world ── */
+.rdt-world, .rdt-world .ro-window { position: absolute; inset: 0; height: auto; border: 0; border-radius: 0; box-shadow: none; pointer-events: none; }
+.rdt-world .tq-living-map__frame::before, .rdt-world .tq-living-map__frame::after { display: none; }
+.rdt-world .ro-window__cloud { display: none; }
+.rdt-world .ro-camera { will-change: transform; }
+/* A finer picture of the land: the map is laid out larger, and drawn at the same size. */
+.rdt.is-fine .ro-map.tq-living-map { inset: 0 auto auto 0; width: calc(100% * var(--fine)); height: calc(100% * var(--fine)); transform: scale(calc(1 / var(--fine))); transform-origin: 0 0; }
+.rdt.is-fine .ro-map .ro-vortex { scale: var(--fine); }
+
+.rdt-tokens { position: absolute; left: 0; top: 0; z-index: 3; width: 1600px; height: 900px; transform: scale(var(--fine)); transform-origin: 0 0; visibility: visible; }
+.rdt-token.ro-token { left: 0; top: 0; z-index: 2; visibility: visible; will-change: transform; }
+.rdt-token .ro-seal { width: 5.6rem; height: 5.6rem; margin-top: -3.9rem; }
+.rdt-token.is-mine .ro-seal__logo { font-size: 2.2rem; }
+.rdt-token.is-mine b { font-size: clamp(0.95rem, 2.1cqh, 1.35rem); padding: 0.16rem 0.85rem 0.2rem; border: 0; background: linear-gradient(180deg, #fffdf6, #ffe7ad); color: #54300c; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7), 0 1px 0 #d9a441, 0 5px 12px rgba(20, 12, 4, 0.35); }
+.rdt-token__shade { position: absolute; left: -2.4rem; top: 0.4rem; width: 4.8rem; height: 1.5rem; border-radius: 50%; background: radial-gradient(closest-side, rgba(20, 14, 8, 0.45), transparent); }
+
+/* Boot prints stay on the road behind them. */
+.rdt-step { position: absolute; width: 5px; height: 8px; margin: -4px 0 0 -2.5px; border-radius: 50% 50% 45% 45%; background: #5b3c22; opacity: 0; rotate: var(--turn); visibility: visible; }
+.rdt.is-live .rdt-step { animation: rdt-step 0.4s var(--at) ease-out both; }
+@keyframes rdt-step { from { opacity: 0; transform: scale(1.7); } to { opacity: 0.62; transform: none; } }
+
+/* The realm greets them: its own light over the picture, once. */
+.rdt-glow { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(circle at 50% 44%, rgba(var(--rdt-glow), 0.95), rgba(var(--rdt-glow), 0.42) 38%, transparent 72%); }
+.rdt.is-there .rdt-glow { animation: rdt-glow 3.4s ease-out both; }
+@keyframes rdt-glow { 0% { opacity: 0; transform: scale(0.5); } 22% { opacity: 1; transform: none; } 100% { opacity: 0.14; transform: none; } }
+
+/* ── The road of five crests ── */
+.rdt-road { position: absolute; left: 50%; top: calc(var(--top) * 1.02); display: flex; gap: clamp(1.2rem, 3.2cqh, 2.2rem); margin: 0; padding: 0.35rem 0.9rem; list-style: none; translate: -50% 0; opacity: 0; border-radius: 999px; background: linear-gradient(180deg, rgba(20, 24, 66, 0.5), rgba(20, 24, 66, 0.3)); }
+.rdt-road li { position: relative; width: clamp(30px, 6.2cqh, 58px); aspect-ratio: 1; }
+.rdt-road li:not(:last-child)::after { content: ''; position: absolute; left: calc(100% + 0.16rem); top: calc(50% - 1.5px); width: calc(clamp(1.2rem, 3.2cqh, 2.2rem) - 0.32rem); border-top: 3px dotted #ffe3a1; opacity: 0.85; }
+.rdt-road img { position: relative; width: 100%; height: 100%; max-width: none; border-radius: 50%; opacity: 0.38; transform: scale(0.8); transition: opacity 0.5s ease, transform 0.75s var(--gcq-ease-spring); }
+.rdt-road .is-lit img { opacity: 1; transform: none; }
+.rdt-road li::before { content: ''; position: absolute; inset: -45%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 240, 190, 0.95), transparent); opacity: 0; }
+.rdt.is-live .rdt-road .is-lit:not(:first-child)::before { animation: rdt-wake 1.2s ease-out both; }
+@keyframes rdt-wake { 0% { opacity: 0; transform: scale(0.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.25); } }
+.rdt.is-set .rdt-road { animation: ps-rise 0.7s 0.7s ease-out both; }
+.rdt.is-there .rdt-road { animation: ps-sink 0.6s 0.9s ease-in both; }
+
+/* ── The titles ── */
+.rdt.is-set .ps-top__set--from { animation: ps-rise 0.8s 0.35s ease-out both; }
+.rdt.is-there .ps-top__set--from { animation: ps-sink 0.45s 0.3s ease-in both; }
+.rdt.is-there .ps-top__set--to { animation: ps-title 0.9s 1.1s cubic-bezier(0.3, 1.35, 0.5, 1) both; }
+.rdt .ps-top::before { background: linear-gradient(180deg, color-mix(in srgb, var(--rdt-deep) 72%, transparent), transparent); }
+.rdt .ps-top h2 { text-shadow: 0 0.06em 0 color-mix(in srgb, var(--rdt-deep) 86%, #000), 0 0.12em 0.32em rgba(12, 14, 40, 0.55); }
+.rdt-seat { display: inline-block; width: 1.42em; height: 1.42em; margin: -0.25em 0; }
+
+/* ── The crest: it rises before the realm, then takes its seat beside the name ── */
+.rdt .rdt-crest { pointer-events: none; }
+.rdt-crest .ps-crest__mark img { width: 100%; height: 100%; max-width: none; }
+.rdt.is-there .ps-crest__mark { animation: ps-crest 1.1s 0.75s cubic-bezier(0.3, 1.4, 0.45, 1) both; }
+.rdt.is-there .ps-crest__glow { animation: rdt-shine 3.1s 0.7s ease-in-out both; }
+.rdt.is-there .ps-crest__rays { animation: rdt-shine 3.1s 0.8s ease-in-out both; }
+@keyframes rdt-shine { 0% { opacity: 0; transform: scale(0.4) rotate(0deg); } 28% { opacity: 1; transform: scale(1) rotate(8deg); } 76% { opacity: 1; transform: scale(1.02) rotate(20deg); } 100% { opacity: 0; transform: scale(0.9) rotate(26deg); } }
+.rdt .rdt-crest { z-index: 2; transform: none; }
+.rdt.is-there .rdt-crest { animation: rdt-home 0.95s 3.05s cubic-bezier(0.6, 0, 0.2, 1) both; }
+@keyframes rdt-home { from { transform: none; } to { transform: translate(var(--home-x), var(--home-y)) scale(var(--home-s)); } }
+
+/* ── The class, on the clouds before the realm ── */
+.rdt-sea { position: absolute; inset: 0; transform: translateY(42%); opacity: 0; --pt-cloud: none; pointer-events: none; }
+.rdt-sea .pt-sea { position: absolute; height: 44%; }
+.rdt-sea [data-qw-prop] { opacity: 0; transition: opacity 0.5s ease; }
+.rdt-sea [data-qw-prop][src] { opacity: 1; }
+.rdt.is-there .rdt-sea { animation: rdt-sea 2.2s 2.7s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+@keyframes rdt-sea { from { opacity: 0; transform: translateY(42%); } 30% { opacity: 1; } to { opacity: 1; transform: none; } }
+.rdt.is-together .ps-emblem__pop { animation: ps-emblem 0.9s 0.1s cubic-bezier(0.3, 1.45, 0.5, 1) both; }
+.rdt-token > * { transition: opacity 0.5s ease; }
+.rdt[data-cards='sides'].is-together .rdt-token > * { opacity: 0; }
+.rdt.is-together .ps-hero__pop { animation: ps-arrive 0.75s calc(var(--i) * var(--arrive)) cubic-bezier(0.25, 1.25, 0.45, 1) both; }
+
+/* ── The closing cards ── */
+.rdt .ps-card small { color: color-mix(in srgb, var(--rdt-deep) 88%, #4338ca); }
+.rdt .ps-card__crest img { width: 100%; height: 100%; max-width: none; }
+.rdt-stamp { flex: 0 0 auto; display: grid; place-items: center; width: 2.9em; height: 2.9em; border-radius: 0.7em; background: linear-gradient(135deg, #fffef8, #f3e2ba); box-shadow: inset 0 0 0 1px rgba(181, 126, 40, 0.5); }
+.rdt-stamp img { width: 78%; height: 78%; max-width: none; rotate: -9deg; }
+.rdt.is-end .rdt-stamp img { animation: rdt-stamp 0.55s 0.75s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+@keyframes rdt-stamp { from { opacity: 0; transform: scale(2.6); } 55% { opacity: 1; } to { opacity: 1; transform: none; } }
+
+@media (max-width: 640px) {
+    .rdt-road { gap: 1rem; padding: 0.3rem 0.8rem; }
+    .rdt-road li { width: 34px; }
+    .rdt-road li:not(:last-child)::after { width: 0.7rem; }
+    .rdt-token .ro-seal { width: 4.2rem; height: 4.2rem; margin-top: -2.9rem; }
+    .rdt-token.is-mine .ro-seal__logo { font-size: 1.7rem; }
+}
+
+/* ── Skipped, and reduced motion: every entrance is already over ── */
+.rdt.is-skipped :is(.rdt-step, .rdt-glow, .rdt-road, .rdt-crest, .rdt-crest *, .rdt-sea, .ps-hero__pop, .ps-emblem__pop, .ps-top__set) { animation-delay: -60s !important; transition: none !important; }
+.rdt[data-tier='still'] :is(.rdt-step, .rdt-glow, .rdt-road, .rdt-crest, .rdt-sea, .rdt-stamp img, .ps-crest__mark, .ps-crest__glow, .ps-crest__rays) { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+.rdt[data-tier='lite'] .rdt-road li::before { display: none; }

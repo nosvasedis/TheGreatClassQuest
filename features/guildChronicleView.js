@@ -3,13 +3,15 @@
 // Loaded on demand with its stylesheet, once a Chapter has been sealed.
 
 import { escapeHtml as esc } from '../utils/html.mjs';
+import { guildIconHtml } from '../ui/guildIcons.mjs';
+import '../styles/guild_icons.css';
 import '../styles/guild_hall.css';
 import '../styles/guild_chronicle.css';
 
 function byline(chronicle) {
     return chronicle.by === 'chronicler'
-        ? '<span class="gh-chron__by"><i class="fas fa-feather-pointed" aria-hidden="true"></i>Written by the Chronicler</span>'
-        : '<span class="gh-chron__by"><i class="fas fa-scroll" aria-hidden="true"></i>The herald’s record</span>';
+        ? `<span class="gh-chron__by">${guildIconHtml('quill')}Written by the Chronicler</span>`
+        : `<span class="gh-chron__by">${guildIconHtml('scroll')}The herald’s record</span>`;
 }
 
 /** The Guild Hall scroll for one Chapter, with arrows to the Chapters before and after it. */
@@ -20,14 +22,14 @@ export function chroniclePanelHtml(chronicle, { index = 0, total = 1, canSpeak =
             <span class="gh-chron__rod gh-chron__rod--top" aria-hidden="true"></span>
             <div class="gh-chron__paper">
                 <header class="gh-chron__head">
-                    <button type="button" class="gh-chron__nav" data-chronicle-nav="-1" ${index > 0 ? '' : 'disabled'} aria-label="Earlier Chapter"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+                    <button type="button" class="gh-chron__nav" data-chronicle-nav="-1" ${index > 0 ? '' : 'disabled'} aria-label="Earlier Chapter">${guildIconHtml('left')}</button>
                     <span class="gh-chron__title"><small>The Chronicle of</small>${esc(chronicle.month)}</span>
-                    <button type="button" class="gh-chron__nav" data-chronicle-nav="1" ${index < total - 1 ? '' : 'disabled'} aria-label="Later Chapter"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+                    <button type="button" class="gh-chron__nav" data-chronicle-nav="1" ${index < total - 1 ? '' : 'disabled'} aria-label="Later Chapter">${guildIconHtml('right')}</button>
                 </header>
                 <ol class="gh-chron__lines">${lines}</ol>
                 <footer class="gh-chron__foot">
                     ${byline(chronicle)}
-                    ${canSpeak ? '<button type="button" class="gh-chron__read" data-chronicle-read="true"><i class="fas fa-volume-high" aria-hidden="true"></i>Read aloud</button>' : ''}
+                    ${canSpeak ? `<button type="button" class="gh-chron__read" data-chronicle-read="true">${guildIconHtml('speaker')}Read aloud</button>` : ''}
                 </footer>
             </div>
             <span class="gh-chron__rod gh-chron__rod--bottom" aria-hidden="true"></span>

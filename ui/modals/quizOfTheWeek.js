@@ -1,3 +1,4 @@
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import '../../styles/quiz_of_the_week.css';
 import { quietly } from '../../utils/runtimeMetrics.js';
 import { showAnimatedModal, hideModal } from './base.js';
@@ -484,7 +485,7 @@ function landSpotlight(podium, turn) {
     if (ring) {
         const avatar = turn.student?.avatar
             ? `<span class="qs-podium__avatar"><img src="${escapeAttr(turn.student.avatar)}" alt=""></span>`
-            : `<span class="qs-podium__avatar qs-podium__avatar--initial" aria-hidden="true">${escapeAttr((turn.student?.name || '?').trim().charAt(0).toUpperCase())}</span>`;
+            : `<span${heroFaceAttr(turn.student?.id)} class="qs-podium__avatar qs-podium__avatar--initial" aria-hidden="true">${escapeAttr((turn.student?.name || '?').trim().charAt(0).toUpperCase())}</span>`;
         ring.innerHTML = avatar;
     }
     podium.classList.remove('is-rolling');

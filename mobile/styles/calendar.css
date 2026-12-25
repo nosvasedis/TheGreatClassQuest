@@ -6,7 +6,8 @@ body.gcq-mobile #m-calendar-day { display: block; }
 body.gcq-mobile #m-calendar-day[hidden] { display: none !important; }
 
 body.gcq-mobile .qh--almanac .qh__title { grid-area: 1 / 1 / auto / -1; justify-items: center; padding-top: 0.7rem; }
-body.gcq-mobile .qa-picture { height: 6.2rem; }
+body.gcq-mobile .qa-picture { height: 8rem; --land: -8%; }
+body.gcq-mobile .qa-picture .qa-land { left: -112%; width: 215%; }
 body.gcq-mobile .qa-top { margin: 0 0.6rem; }
 body.gcq-mobile .qc-page { min-height: 1.9rem; padding: 0; border-bottom: 0; border-radius: 1.2rem 1.2rem 0 0; background: linear-gradient(180deg, rgba(96, 66, 28, 0.3), rgba(96, 66, 28, 0.07) 0.7rem, transparent 1.5rem), #fffdf5; box-shadow: none; }
 body.gcq-mobile #calendar-tab { overflow-x: visible; }
@@ -23,10 +24,6 @@ body.gcq-mobile .m-cal-day-card { display: flex; flex-direction: column; gap: 0.
 body.gcq-mobile .m-cal-section__title { margin: 0 0 0.45rem; color: #2b3f9e !important; font-family: var(--gcq-font-title); font-size: 1.15rem !important; font-weight: 400; letter-spacing: 0; text-transform: none; }
 body.gcq-mobile .m-cal-section__body { display: grid; gap: 0.55rem; }
 
-body.gcq-mobile .m-cal-banner { display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 0.9rem; border: 1px solid color-mix(in srgb, var(--hol-ink, #97304a) 45%, transparent); border-radius: 1.1rem; background: linear-gradient(180deg, var(--hol-a, #fff), var(--hol-b, #fdeaee)); box-shadow: var(--qa-lit), var(--qa-lift); color: var(--hol-ink, #97304a); }
-body.gcq-mobile .m-cal-banner__icon { font-size: 2.3rem; line-height: 1; }
-body.gcq-mobile .m-cal-banner__label { margin: 0; color: inherit; font-family: 'Fredoka One', 'Fredoka', 'Open Sans', sans-serif; font-size: 1.2rem; line-height: 1.2; }
-body.gcq-mobile :is(.m-cal-banner__hint, .m-cal-banner__sub) { margin: 0.1rem 0 0; color: inherit; font-size: 0.98rem; }
 body.gcq-mobile .m-cal-edge { margin: 0; padding: 0.5rem 0.8rem; border-radius: 0.9rem; background: #ffd9a8; color: #6d3205; font-size: 1rem; font-weight: 600; }
 
 body.gcq-mobile .m-cal-lesson { position: relative; padding: 0.65rem 0.85rem; border-width: 0 0 0 6px; border-style: solid; border-radius: 0.9rem; box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.8), 0 1px 1px rgba(40, 44, 90, 0.14), 0 4px 7px -3px rgba(40, 44, 90, 0.32); }
@@ -46,7 +43,7 @@ body.gcq-mobile .m-cal-event__type { margin: 0.05rem 0 0; font-size: 0.95rem; }
 body.gcq-mobile .m-cal-event__delete.delete-event-btn { position: static; flex: none; width: 2.6rem; height: 2.6rem; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.25); color: inherit; opacity: 1; }
 
 body.gcq-mobile .m-cal-stars { display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.55rem 0.85rem; border: 1.5px dashed #e0a62e; border-radius: 1rem; background: #fff3c9; color: #6a3d00; font-size: 1.05rem; }
-body.gcq-mobile .m-cal-stars i { color: #f2a20c; font-size: 1.3rem; }
+body.gcq-mobile .m-cal-stars .dc { font-size: 1.3rem; }
 body.gcq-mobile :is(.m-cal-empty, .m-cal-empty-state) { margin: 0; color: var(--qa-soft); font-size: 1rem; text-align: center; }
 body.gcq-mobile .m-cal-empty-state { display: grid; justify-items: center; gap: 0.3rem; padding: 1.2rem 0.75rem; }
 body.gcq-mobile .m-cal-empty-state span { font-size: 2.6rem; }

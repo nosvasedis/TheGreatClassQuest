@@ -4,7 +4,8 @@ import fs from 'node:fs';
 
 const read = (path) => fs.readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const classes = read('ui/tabs/classes.js');
-const tips = read('ui/tabs/rosterTips.js');
+const tips = read('ui/questTips.js');
+const card = read('ui/questTipsCard.js');
 const css = read('styles/student_roster.css');
 const template = read('templates/app/tabs/students.js');
 const styleCss = read('style.css');
@@ -20,15 +21,16 @@ test('every roster tool carries a tooltip and keeps its visible word in its name
     assert.match(block, /data-tip="\$\{escapeHtml\(tip\)\}"/);
     assert.match(block, /aria-label="\$\{escapeHtml\(name\)\}"/);
     assert.doesNotMatch(block, / title="/); // no native title box under the custom tip
-    assert.match(classes, /bindRosterTips\(document\.getElementById\('manage-students-tab'\)\)/);
+    assert.match(tips, /dataset\?\.tipTitle \|\| dataset\?\.tip/);
 });
 
 test('tooltips work by mouse, keyboard and touch, and a hold never opens the tool', () => {
     assert.match(tips, /addEventListener\('focusin'/);
-    assert.match(tips, /aria-describedby/);
-    assert.match(tips, /role', 'tooltip'/);
+    assert.match(card, /aria-describedby/);
+    assert.match(card, /role', 'tooltip'/);
     assert.match(tips, /HOLD_DELAY/);
-    assert.match(tips, /addEventListener\('click', \(event\) => \{[\s\S]*?stopPropagation\(\);[\s\S]*?\}, true\)/);
+    assert.match(tips, /function onClick\(e\) \{[\s\S]*?stopImmediatePropagation\(\);/);
+    assert.match(tips, /addEventListener\('click', onClick, true\)/);
     assert.match(tips, /key === 'Escape'/);
 });
 

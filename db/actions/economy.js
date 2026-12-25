@@ -29,9 +29,9 @@ import { monthlyStarsChange } from './monthlyStars.js';
 import { planMonthlyRollover } from '../../features/monthlyStarsCore.mjs';
 import { parseTrialScore, trialRowValue, UNMARKABLE_VALUE } from '../../features/trialLogCore.mjs';
 import { showShopPurchasePopup } from '../../ui/core/marketParcel.js';
-import { hoardRankPayout, stallInventoryEntry, charmFor, buildCharmSets, charmSetLine } from '../../features/treasureCharmsCore.mjs';
+import { charmSetPayout, stallInventoryEntry, treasureTier, treasureTierLabel, buildCharmSets, charmSetLine } from '../../features/treasureCharmsCore.mjs';
 import { stallBuyCheckFor, childStallCheck } from './smartStock.js';
-import { goldAmountHtml } from '../../utils/goldCoin.js';
+import { GOLD_COIN_HTML, goldAmountHtml } from '../../utils/goldCoin.js';
 // GUILD_IDS not needed at module level but kept for reference
 
 // --- THE ECONOMY (SHOP & INVENTORY) ---
@@ -502,11 +502,11 @@ export async function handleBuyItem(studentId, itemId) {
         let purchasedItemIndex = -1;
         let remainingAfterBuy = 0;
         let boughtEntry = null;
-        let hoardPaid = null;
+        let setsPaid = null;
         let boughtSetLine = '';
 
         await runTransaction(db, async (transaction) => {
-            hoardPaid = null;
+            setsPaid = null;
             const scoreDoc = await transaction.get(scoreRef);
             if (!scoreDoc.exists()) throw "Student data missing";
 
@@ -586,7 +586,7 @@ export async function handleBuyItem(studentId, itemId) {
                 }
                 : stallInventoryEntry(stallItem, { classId: student.classId || '' });
             const nextInventory = [...currentInventory, boughtEntry];
-            boughtSetLine = isLegendary ? '' : charmSetLine(buildCharmSets(nextInventory).tiers[charmFor(boughtEntry).tier]);
+            boughtSetLine = isLegendary ? '' : charmSetLine(buildCharmSets(nextInventory).tiers[treasureTier(boughtEntry)]);
 
             const nextUpdate = {
                 // Exact balance from the doc read in this transaction: a score without a gold field
@@ -595,14 +595,15 @@ export async function handleBuyItem(studentId, itemId) {
                 inventory: nextInventory
             };
 
-            // Collector's Hoard: a new rank pays its Gold once.
+            // Charm sets: a full set of one rarity pays its Gold once.
             if (!isLegendary) {
-                const payout = hoardRankPayout(nextInventory, data.hoardRankPaid);
-                if (payout.gold > 0) {
-                    newGoldBalance += payout.gold;
-                    nextUpdate.gold = newGoldBalance;
-                    nextUpdate.hoardRankPaid = payout.rank;
-                    hoardPaid = payout;
+                setsPaid = charmSetPayout(currentInventory, nextInventory, data);
+                newGoldBalance += setsPaid.gold;
+                nextUpdate.gold = newGoldBalance;
+                nextUpdate.charmSetsPaid = setsPaid.paid;
+                if (setsPaid.gold > 0) {
+                    const filled = setsPaid.tiers.map(treasureTierLabel).join(' and ');
+                    boughtSetLine = `${filled ? `${filled} charm set full` : 'Charm sets'}: +${setsPaid.gold} Gold!`;
                 }
             }
 
@@ -657,7 +658,7 @@ export async function handleBuyItem(studentId, itemId) {
             itemName: item.name,
             itemDescription: isLegendary
                 ? (item.description || 'A rare artifact for your collection!')
-                : `${item.description || ''} ${charmFor(boughtEntry).icon} Charm: ${charmFor(boughtEntry).title}.${boughtSetLine ? ` Charm set: ${boughtSetLine}.` : ''}`.trim(),
+                : `${item.description || ''} ${boughtSetLine}`.trim(),
             itemVisualHtml: (isLegendary && legendaryArtSvg(item.id, { className: 'lg-art lg-art--parcel' })) || (item.icon ? item.icon : (item.image ? `<img src="${item.image}" class="w-16 h-16 object-contain mx-auto">` : '🎁')),
             finalPrice: appliedFinalPrice,
             basePrice: item.price,
@@ -687,7 +688,7 @@ export async function handleBuyItem(studentId, itemId) {
             if (!allScores[studentIndex].inventory) allScores[studentIndex].inventory = [];
 
             allScores[studentIndex].inventory.push(boughtEntry);
-            if (hoardPaid) allScores[studentIndex].hoardRankPaid = hoardPaid.rank;
+            if (setsPaid) allScores[studentIndex].charmSetsPaid = setsPaid.paid;
             if (itemId === 'leg_protagonist') {
                 allScores[studentIndex].lastProtagonistPurchaseMonth = currentMonthKey;
             }
@@ -698,10 +699,9 @@ export async function handleBuyItem(studentId, itemId) {
             state.setAllStudentScores(allScores);
         }
 
-        if (hoardPaid) {
-            const top = hoardPaid.ranks[hoardPaid.ranks.length - 1];
+        if (setsPaid?.gold > 0) {
             setTimeout(() => {
-                showPraiseToast(`${student.name} is now a ${top.title} in the Collector's Hoard! +${hoardPaid.gold} Gold`, top.icon);
+                showPraiseToast(`${student.name} filled a charm set! +${setsPaid.gold} Gold`, GOLD_COIN_HTML);
             }, 1600);
         }
 

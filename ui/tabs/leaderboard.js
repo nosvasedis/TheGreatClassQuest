@@ -59,6 +59,7 @@ import { getMonthFinaleClassIds, monthFinaleContextFrom } from '../../features/m
 import { playSound } from '../../audio.js';
 import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { classPortalStatus } from '../../features/questPortal.js';
+import { sealStones, sealsOnRoad, starsByDay } from '../../features/sealRoadCore.mjs';
 
 const TEACHER_QUEST_COMPACT_MEDIA = '(max-width: 1023px)';
 let teacherQuestCompactMediaListenerBound = false;
@@ -364,6 +365,14 @@ export async function renderClassLeaderboardTab({ freshVisit = false } = {}) {
             topSkill,
             progress,
             difficulty: dbDifficulty,
+            // This month's Hero Seals, on the stretch of road where each was pressed.
+            seals: sealStones(sealsOnRoad({
+                students: studentsInClass,
+                scoreOf: (id) => scoresByStudentId.get(id),
+                days: starsByDay(classLogs),
+                reach: progress,
+                monthKey: utils.getLocalIsoDateString(now).slice(0, 7)
+            })),
             portal: classPortalStatus(c, { students: studentsInClass, scores: scoresByStudentId, now })
         };
     }));
@@ -381,6 +390,7 @@ export async function renderClassLeaderboardTab({ freshVisit = false } = {}) {
             c.currentMonthlyStars, c.goals?.diamond, c.goalDifference, c.classQuestBonus,
             c.weeklyStars, c.totalGold, c.adventureCount, c.topSkill, c.studentCount, c.difficulty,
             c.portal?.state, c.portal?.level, c.portal?.runes.map((r) => `${r.id}${r.met ? 1 : 0}${r.have}`).join(','), c.portal?.guardian?.triedToday,
+            c.seals.map((stone) => stone.seals.map((s) => `${s.studentId}.${s.sealId}`)),
             c.topHeroes.map((h) => [h.name, h.stars]),
             c.heroes.map((h) => `${h.name}${String(h.avatar || '').slice(-24)}`).sort()
         ])
@@ -502,6 +512,11 @@ function bindTeamQuestBoard(board) {
         const guardian = target.closest('[data-face-guardian]');
         if (guardian) {
             import('../../features/portalGuardian.js').then(({ openPortalGuardian }) => openPortalGuardian(guardian.dataset.faceGuardian)).catch(quietly('ui/tabs/leaderboard.js'));
+            return;
+        }
+        const seals = target.closest('[data-class-seals]');
+        if (seals) {
+            import('../../features/sealScene.js').then((m) => m.openClassSeals(seals.dataset.classSeals)).catch(quietly('ui/tabs/leaderboard.js'));
             return;
         }
         const story = target.closest('[data-portal-story]');

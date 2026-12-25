@@ -1,0 +1,74 @@
+/* The special days' own pictures (ui/dayCharms.mjs, drawn in assets/day-charms). */
+:where(.dc) {
+    display: inline-block;
+    flex: none;
+    width: 1.35em;
+    height: 1.35em;
+    vertical-align: -0.3em;
+    background: center / contain no-repeat;
+}
+:where(.dc-glyph) { font-style: normal; }
+
+.dc--apple { background-image: url("../assets/day-charms/apple.svg"); }
+.dc--balloon { background-image: url("../assets/day-charms/balloon.svg"); }
+.dc--bat { background-image: url("../assets/day-charms/bat.svg"); }
+.dc--bell { background-image: url("../assets/day-charms/bell.svg"); }
+.dc--book { background-image: url("../assets/day-charms/book.svg"); }
+.dc--books { background-image: url("../assets/day-charms/books.svg"); }
+.dc--bouquet { background-image: url("../assets/day-charms/bouquet.svg"); }
+.dc--branch { background-image: url("../assets/day-charms/branch.svg"); }
+.dc--cake { background-image: url("../assets/day-charms/cake.svg"); }
+.dc--calendar { background-image: url("../assets/day-charms/calendar.svg"); }
+.dc--candle { background-image: url("../assets/day-charms/candle.svg"); }
+.dc--chain { background-image: url("../assets/day-charms/chain.svg"); }
+.dc--chest { background-image: url("../assets/day-charms/chest.svg"); }
+.dc--chick { background-image: url("../assets/day-charms/chick.svg"); }
+.dc--church { background-image: url("../assets/day-charms/church.svg"); }
+.dc--cloud { background-image: url("../assets/day-charms/cloud.svg"); }
+.dc--dove { background-image: url("../assets/day-charms/dove.svg"); }
+.dc--egg { background-image: url("../assets/day-charms/egg.svg"); }
+.dc--fir { background-image: url("../assets/day-charms/fir.svg"); }
+.dc--firework { background-image: url("../assets/day-charms/firework.svg"); }
+.dc--flag { background-image: url("../assets/day-charms/flag.svg"); }
+.dc--fountain { background-image: url("../assets/day-charms/fountain.svg"); }
+.dc--globe { background-image: url("../assets/day-charms/globe.svg"); }
+.dc--graduate { background-image: url("../assets/day-charms/graduate.svg"); }
+.dc--heart { background-image: url("../assets/day-charms/heart.svg"); }
+.dc--jester { background-image: url("../assets/day-charms/jester.svg"); }
+.dc--key { background-image: url("../assets/day-charms/key.svg"); }
+.dc--kindness { background-image: url("../assets/day-charms/kindness.svg"); }
+.dc--kite { background-image: url("../assets/day-charms/kite.svg"); }
+.dc--leaf { background-image: url("../assets/day-charms/leaf.svg"); }
+.dc--letter { background-image: url("../assets/day-charms/letter.svg"); }
+.dc--mask { background-image: url("../assets/day-charms/mask.svg"); }
+.dc--pancakes { background-image: url("../assets/day-charms/pancakes.svg"); }
+.dc--parasol { background-image: url("../assets/day-charms/parasol.svg"); }
+.dc--paw { background-image: url("../assets/day-charms/paw.svg"); }
+.dc--pencil { background-image: url("../assets/day-charms/pencil.svg"); }
+.dc--petal { background-image: url("../assets/day-charms/petal.svg"); }
+.dc--popper { background-image: url("../assets/day-charms/popper.svg"); }
+.dc--present { background-image: url("../assets/day-charms/present.svg"); }
+.dc--pumpkin { background-image: url("../assets/day-charms/pumpkin.svg"); }
+.dc--quill { background-image: url("../assets/day-charms/quill.svg"); }
+.dc--satchel { background-image: url("../assets/day-charms/satchel.svg"); }
+.dc--school { background-image: url("../assets/day-charms/school.svg"); }
+.dc--scroll { background-image: url("../assets/day-charms/scroll.svg"); }
+.dc--shamrock { background-image: url("../assets/day-charms/shamrock.svg"); }
+.dc--shield { background-image: url("../assets/day-charms/shield.svg"); }
+.dc--skewer { background-image: url("../assets/day-charms/skewer.svg"); }
+.dc--smile { background-image: url("../assets/day-charms/smile.svg"); }
+.dc--snowflake { background-image: url("../assets/day-charms/snowflake.svg"); }
+.dc--spark { background-image: url("../assets/day-charms/spark.svg"); }
+.dc--speech { background-image: url("../assets/day-charms/speech.svg"); }
+.dc--sprout { background-image: url("../assets/day-charms/sprout.svg"); }
+.dc--star { background-image: url("../assets/day-charms/star.svg"); }
+.dc--sun { background-image: url("../assets/day-charms/sun.svg"); }
+.dc--swords { background-image: url("../assets/day-charms/swords.svg"); }
+.dc--target { background-image: url("../assets/day-charms/target.svg"); }
+.dc--tent { background-image: url("../assets/day-charms/tent.svg"); }
+.dc--tree { background-image: url("../assets/day-charms/tree.svg"); }
+.dc--tulip { background-image: url("../assets/day-charms/tulip.svg"); }
+.dc--turkey { background-image: url("../assets/day-charms/turkey.svg"); }
+.dc--wand { background-image: url("../assets/day-charms/wand.svg"); }
+.dc--water { background-image: url("../assets/day-charms/water.svg"); }
+.dc--wreath { background-image: url("../assets/day-charms/wreath.svg"); }

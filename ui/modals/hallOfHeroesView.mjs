@@ -5,6 +5,7 @@
  * styles/hall_of_heroes.css; the handbook capture draws the same markup.
  */
 
+import { heroFaceAttr } from '../core/heroFace.mjs';
 export const PANES = 10;
 
 /** The order the panes light in: from the foot of the window up both sides to the crown at the top. */
@@ -145,7 +146,7 @@ export function windowHtml(row, { ranks = true, paneByPane = false, newest = fal
     const panes = Array.from({ length: lit }, (_, i) => litPane(glass, i, ranks));
     const face = row.student.avatar
         ? `<img src="${esc(row.student.avatar)}" alt="" loading="lazy" decoding="async">`
-        : `<span class="hoh-face__initial">${esc(String(row.student.name || '?').trim().charAt(0).toUpperCase())}</span>`;
+        : `<span${heroFaceAttr(row.student.id)} class="hoh-face__initial">${esc(String(row.student.name || '?').trim().charAt(0).toUpperCase())}</span>`;
     return `<span class="hoh-window" style="--c1:${GLASS[glass][0]};--c2:${GLASS[glass][2]}">
         ${lit ? '<span class="hoh-spill" aria-hidden="true"></span>' : ''}
         <span class="hoh-clear${ranks ? '' : ' hoh-clear--early'}"></span>

@@ -4,8 +4,12 @@ import { VoicePool, guardMonoVoice, createVoiceBank, lazyVoices } from './utils/
 import { isAwardSound, playAwardSound, prepareSounds } from './utils/awardSound/player.js';
 import { TAB_SOUNDS } from './utils/awardSound/cues.mjs';
 import { isFamiliarSound, playFamiliarSound as playFamiliar, prepareFamiliarSounds as prepareFamiliars } from './utils/familiarSound/player.js';
+import { playEverydaySound } from './utils/sound/engine.js';
+import { playClick } from './utils/sound/taps.js';
 
-// How the sound effects stay smooth during heavy animations (see utils/voiceBank.js):
+// Two engines. Presses and small moments are recordings played by utils/sound/ (no Tone.js, no waiting).
+// The shows below are played live by Tone.js, which stays smooth during heavy animations like this
+// (see utils/voiceBank.js):
 // - chords and bells are VoicePools, which put every note straight on the audio clock
 //   (Tone.PolySynth waited for the busy main thread and played notes late or not at all);
 // - each family of voices is a VoiceBank: built on first use, disposed when it has been quiet,
@@ -20,7 +24,6 @@ export let heroFanfare = {};
 let soundsReady = false;
 let soundSetupPromise = null;
 let audioStartPromise = null;
-let lastSoundTime = 0; // Track the time of the last scheduled sound
 let baseReverb = null;
 
 function audioRunning() {
@@ -37,14 +40,12 @@ function mono(keep, node) {
     return keep(guardMonoVoice(node));
 }
 
-// The everyday sounds (stars, clicks, quiz chimes). Built when first needed, put to sleep when quiet.
+// The bells, pads and drums of the smaller scenes (level-up, Starfall, special days, the Portal, the
+// realms). Built when first needed, put to sleep when quiet. Presses and small moments are not here:
+// they have their own engine (utils/sound/).
 const baseBank = createVoiceBank((keep) => {
     const reverb = baseReverb;
     const v = lazyVoices({
-        click: () => mono(keep, new Tone.Synth({ oscillator: { type: 'sine' }, envelope: { attack: 0.001, decay: 0.05, sustain: 0.0, release: 0.05 }, volume: -25 }).toDestination()),
-        confirm: () => mono(keep, new Tone.Synth({ oscillator: { type: 'sawtooth' }, envelope: { attack: 0.01, decay: 0.1, sustain: 0.0, release: 0.2 }, volume: -15 }).toDestination()),
-        star_remove: () => mono(keep, new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.02, decay: 0.1, sustain: 0.01, release: 0.3 }, volume: -10 }).toDestination()),
-        writing: () => mono(keep, new Tone.NoiseSynth({ noise: { type: "white", playbackRate: 0.5 }, envelope: { attack: 0.01, decay: 0.1, sustain: 0, release: 0.1 }, volume: -20 }).toDestination()),
         cash: () => pool(keep, Tone.Synth, {
             oscillator: { type: "sine" },
             envelope: { attack: 0.001, decay: 0.1, sustain: 0, release: 0.1 },
@@ -55,46 +56,11 @@ const baseBank = createVoiceBank((keep) => {
             envelope: { attack: 0.005, decay: 0.1, sustain: 0 },
             volume: -10
         }).toDestination()),
-        // Plucked notes: one light triangle pluck shared by the star, chime and quiz plucks
-        // (Tone.PluckSynth ran an audio-thread script all the time, even in silence).
         pluck: () => pool(keep, Tone.Synth, {
             oscillator: { type: 'triangle' },
             envelope: { attack: 0.002, decay: 0.38, sustain: 0, release: 0.35 },
             volume: -9
         }, 8).connect(reverb),
-        magic_chime: () => plucked(v, 0.55),
-        star1: () => plucked(v, 0.75),
-        star2: () => plucked(v, 0.9),
-        // Quiz of the Week SFX
-        quiz_open: () => pool(keep, Tone.Synth, {
-            oscillator: { type: 'triangle' },
-            envelope: { attack: 0.01, decay: 0.15, sustain: 0.1, release: 0.3 },
-            volume: -8
-        }, 6).connect(reverb),
-        quiz_question_in: () => plucked(v, 0.45),
-        quiz_student_reveal: () => plucked(v, 0.75),
-        quiz_correct: () => mono(keep, new Tone.FMSynth({
-            harmonicity: 2.5,
-            modulationIndex: 8,
-            detune: 0,
-            oscillator: { type: 'sine' },
-            envelope: { attack: 0.01, decay: 0.3, sustain: 0.15, release: 0.5 },
-            modulation: { type: 'triangle' },
-            modulationEnvelope: { attack: 0.01, decay: 0.1, sustain: 0.1, release: 0.3 },
-            volume: -6
-        }).connect(reverb)),
-        quiz_wrong: () => mono(keep, new Tone.Synth({
-            oscillator: { type: 'sine' },
-            envelope: { attack: 0.01, decay: 0.2, sustain: 0.0, release: 0.2 },
-            volume: -12
-        }).toDestination()),
-        quiz_tier_reveal: () => pool(keep, Tone.Synth, {
-            oscillator: { type: 'triangle' },
-            envelope: { attack: 0.02, decay: 0.3, sustain: 0.2, release: 0.6 },
-            volume: -6
-        }, 8).connect(reverb),
-        quiz_confetti_pop: () => plucked(v, 0.75),
-        ceremony_gling: () => plucked(v, 0.12),
         star3: () => mono(keep, new Tone.FMSynth({
             harmonicity: 3,
             modulationIndex: 10,
@@ -105,8 +71,6 @@ const baseBank = createVoiceBank((keep) => {
             modulationEnvelope: { attack: 0.01, decay: 0.1, sustain: 0.2, release: 0.4 },
             volume: -5
         }).connect(reverb)),
-        // The level-up moment's voices: a bell choir, a sparkle wash, a soft low swell and a pad.
-        // (The stars and award moments have their own orchestra: utils/awardSound/.)
         award_bell: () => pool(keep, Tone.FMSynth, {
             harmonicity: 3.01,
             modulationIndex: 7,
@@ -120,7 +84,6 @@ const baseBank = createVoiceBank((keep) => {
         award_sparkle: () => mono(keep, new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.02, decay: 0.45, sustain: 0, release: 0.2 }, volume: -24 }).connect(v.awardSparkleFilter)),
         award_swell: () => mono(keep, new Tone.MembraneSynth({ pitchDecay: 0.08, octaves: 4, envelope: { attack: 0.002, decay: 0.6, sustain: 0, release: 0.5 }, volume: -13 }).toDestination()),
         award_pad: () => pool(keep, Tone.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: 0.04, decay: 0.5, sustain: 0.25, release: 1.1 }, volume: -20 }, 6).connect(reverb),
-        // A soft brass for the level-up call (FM at harmonicity 1).
         royal_brass: () => pool(keep, Tone.FMSynth, {
             harmonicity: 1,
             modulationIndex: 3.2,
@@ -134,12 +97,7 @@ const baseBank = createVoiceBank((keep) => {
     return v;
 }, { idle: 6, span: 3 });
 
-/** One of the plucked notes: the shared pluck at its own loudness. */
-function plucked(v, velocity) {
-    return { triggerAttackRelease: (note, duration, time) => v.pluck.triggerAttackRelease(note, duration, time, velocity) };
-}
-
-/** The everyday voices, kept awake for `seconds`. */
+/** The scene voices, kept awake for `seconds`. */
 function getSounds(seconds = 3) {
     return baseBank.get(seconds);
 }
@@ -181,105 +139,20 @@ export async function setupSounds() {
     return soundSetupPromise;
 }
 
-/** When the next sound starts: just ahead of now, and 0.1 s after the one before it. */
-function nextPlayTime(maxLead) {
-    const now = Tone.now();
-    lastSoundTime = Math.min(Math.max(now + 0.05, lastSoundTime + 0.1), now + maxLead);
-    return lastSoundTime;
-}
-
 /** Have the award sounds rendered in the background, so a tap only has to press "play". */
 export async function prepareAwardSounds(names = TAB_SOUNDS) {
     if (await prepareAudio()) prepareSounds(Tone, names);
 }
 
+/** Any sound by its name: a press, a small moment, or one of the Award Stars. */
 export function playSound(sound) {
-    if (!soundsReady || !audioRunning()) return;
     // Stars, virtues, boons and the other award moments (utils/awardSound/).
-    if (isAwardSound(sound)) { playAwardSound(Tone, sound); return; }
-    const sounds = getSounds(2);
-    const cloudPick = typeof sound === 'string' && sound.startsWith('cloud_') && sounds.pluck;
-    if (!sounds[sound] && !cloudPick) return;
-    
-    const playTime = nextPlayTime(sound === 'click' ? 0.12 : 0.35);
-
-    try {
-        if (sound === 'click') sounds.click.triggerAttackRelease('C5', '8n', playTime);
-        else if (sound === 'star1') sounds.star1.triggerAttackRelease('C6', '16n', playTime);
-        else if (sound === 'star2') {
-            sounds.star2.triggerAttackRelease('E6', '16n', playTime);
-            sounds.star2.triggerAttackRelease('G6', '16n', playTime + 0.05);
-        } else if (sound === 'star3') {
-            sounds.star3.triggerAttackRelease('C6', '16n', playTime);
-            sounds.star3.triggerAttackRelease('E5', '16n', playTime + 0.05);
-            sounds.star3.triggerAttackRelease('G5', '16n', playTime + 0.1);
-            sounds.star3.triggerAttackRelease('C7', '16n', playTime + 0.15);
-        } else if (sound === 'star_remove') sounds.star_remove.triggerAttackRelease('8n', playTime);
-        else if (sound === 'confirm') sounds.confirm.triggerAttackRelease('E4', '8n', playTime);
-        else if (sound === 'writing') sounds.writing.triggerAttackRelease('4n', playTime);
-        else if (sound === 'magic_chime') sounds.magic_chime.triggerAttackRelease('C7', '8n', playTime);
-        else if (cloudPick) {
-            // Bottom nav clouds: each cloud rings its own soft two-note chime on one pentatonic scale
-            // (cloud_0 … cloud_9, left to right); cloud_nope is a low, gentle "not yet".
-            // Kept quiet and an octave low on purpose: a whisper of a tune, not a doorbell.
-            const scale = ['C4', 'D4', 'E4', 'G4', 'A4', 'C5', 'D5', 'E5', 'G5', 'A5', 'C6', 'D6'];
-            if (sound === 'cloud_nope') {
-                sounds.pluck.triggerAttackRelease('E3', '32n', playTime, 0.12);
-                sounds.pluck.triggerAttackRelease('C3', '16n', playTime + 0.09, 0.1);
-            } else {
-                const i = Math.max(0, Math.min(9, parseInt(sound.slice(6), 10) || 0));
-                sounds.pluck.triggerAttackRelease(scale[i], '32n', playTime, 0.11);
-                sounds.pluck.triggerAttackRelease(scale[i + 2], '16n', playTime + 0.07, 0.07);
-            }
-        }
-        else if (sound === 'cash') {
-            sounds.cash.triggerAttackRelease(["B5", "E6"], "16n", playTime);
-            sounds.cash.triggerAttackRelease(["C6", "G6"], "16n", playTime + 0.05);
-        }
-        else if (sound === 'quiz_open') {
-            sounds.quiz_open.triggerAttackRelease(['C5', 'E5'], '16n', playTime);
-            sounds.quiz_open.triggerAttackRelease(['G5', 'C6'], '16n', playTime + 0.08);
-            sounds.quiz_open.triggerAttackRelease(['E6', 'G6'], '8n', playTime + 0.18);
-        }
-        else if (sound === 'quiz_question_in') {
-            sounds.quiz_question_in.triggerAttackRelease('G5', '16n', playTime);
-        }
-        else if (sound === 'quiz_student_reveal') {
-            sounds.quiz_student_reveal.triggerAttackRelease('E6', '16n', playTime);
-        }
-        else if (sound === 'quiz_correct') {
-            sounds.quiz_correct.triggerAttackRelease('C5', '16n', playTime);
-            sounds.quiz_correct.triggerAttackRelease('E5', '16n', playTime + 0.05);
-            sounds.quiz_correct.triggerAttackRelease('G5', '16n', playTime + 0.1);
-            sounds.quiz_correct.triggerAttackRelease('C6', '8n', playTime + 0.18);
-        }
-        else if (sound === 'quiz_wrong') {
-            sounds.quiz_wrong.triggerAttackRelease('G3', '16n', playTime);
-        }
-        else if (sound === 'quiz_tier_reveal') {
-            sounds.quiz_tier_reveal.triggerAttackRelease(['C4', 'E4'], '16n', playTime);
-            sounds.quiz_tier_reveal.triggerAttackRelease(['G4', 'C5'], '16n', playTime + 0.12);
-            sounds.quiz_tier_reveal.triggerAttackRelease(['E5', 'G5', 'C6'], '4n', playTime + 0.28);
-        }
-        else if (sound === 'quiz_confetti_pop') {
-            sounds.quiz_confetti_pop.triggerAttackRelease('C6', '32n', playTime);
-            sounds.quiz_confetti_pop.triggerAttackRelease('E6', '32n', playTime + 0.04);
-            sounds.quiz_confetti_pop.triggerAttackRelease('G6', '32n', playTime + 0.08);
-        }
-        else if (sound === 'ceremony_gling') {
-            sounds.ceremony_gling.triggerAttackRelease('G6', '64n', playTime);
-        }
-
-        // Custom Fanfare Logic (if you added it previously)
-        else if (sound === 'hero_fanfare' && sounds.star3) {
-             // ... existing synth logic ...
-             // Ensure you pass `playTime` instead of `Tone.now()` to the triggers here too
-        }
-        
-    } catch (e) { 
-        // Suppress overlapping errors silently now that we have a queue
-        // console.error('Audio ignored:', e); 
+    if (isAwardSound(sound)) {
+        if (soundsReady && audioRunning()) playAwardSound(Tone, sound);
+        return;
     }
+    if (sound === 'click') playClick();
+    else playEverydaySound(sound);
 }
 
 /**

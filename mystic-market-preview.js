@@ -1,6 +1,6 @@
 // Mystic Market preview: the whole storefront with made-up wares and shoppers, no Firebase.
 // /mystic-market-preview.html?[shopper=1][&month=0-11][&fest=halloween][&closed=night|summer][&empty=1]
-//   [&ledger=1][&keeper=1][&guide=1][&parcel=ware|legendary|familiar][&notes=1][&curtain=1][&lite=1][&shot=1]
+//   [&ledger=1][&keeper=1][&guide=1][&parcel=ware|legendary|familiar][&notes=1][&curtain=1][&lite=1][&shot=1][&long=1]
 import './styles/quest_header.css';
 import './styles/mystic_market.css';
 import './styles/market_till.css';
@@ -31,6 +31,13 @@ function picture(emoji, from, to) {
 }
 const SEASONAL = [['Chestnut Lantern', '🌰', 12, 'A warm glow for dark reading corners.', 5, '#7c3f16', '#ffd38a'], ['Acorn Whistle', '🌳', 16, 'One note, and every squirrel listens.', 4, '#49683a', '#dff0b8'], ['Mossy Compass', '🧭', 38, 'It always points to the next good idea.', 2, '#2f5964', '#c9f0ec'], ['Owl Reading Lamp', '🦉', 46, 'Hoots softly when a chapter ends.', 2, '#4b3a78', '#ded0ff'], ['Harvest Music Box', '🎶', 92, 'Plays the tune of falling leaves.', 1, '#8a3b2a', '#ffd9b8']]
     .map(([name, emoji, price, description, stock, a, b], i) => ({ id: `s${i}`, name, price, description, stock, image: picture(emoji, a, b) }));
+
+// long=1: the longest names, prices and button words a real shelf can bring
+if (q.has('long')) {
+    const LONG = [['Everwinter Cocoa Cauldron', 110, 1, 'An enchanted mug that refills with warm cocoa after every school day.'], ["Cocoa Keeper's Flask", 115, 1, 'Legend says it refills with warm cocoa after every good deed.'],
+        ["Grandmother Frost's Marshmallow Snowglobe", 120, 12, 'A thoroughly extraordinary snowglobe whose marshmallow snowflakes never, ever stop falling.'], ['Thunderstormwatcher Spyglass', 105, 10, 'Counterclockwise lightning-spotting for everyone.']];
+    SEASONAL.forEach((s, i) => { const [name, price, stock, description] = LONG[i % LONG.length]; Object.assign(s, { name, price, stock, description, rarity: 'legendary' }); });
+}
 
 $('pv-root').innerHTML = shopTabHTML;
 if (window.innerWidth < 1024) document.body.classList.add('gcq-mobile');
@@ -97,8 +104,13 @@ if (q.has('shopper')) {
         btn.className = shopBuyBtnClass(card.dataset.kind === 'familiar', kind);
         btn.disabled = kind !== 'cta';
         btn.innerHTML = shopBuyBtnInner(kind, { success: 'Owned', danger: '1 of 1 this month', cta: `Buy for ${i ? price : Math.round(price * 0.8)}`, muted: `Need ${price - gold} more` }[kind]);
+        if (q.has('long')) {
+            const words = [['muted', 'Need 101.5 more'], ['cta', 'Buy for 1200'], ['danger', '1 of 1 this month'], ['success', 'Already owned'], ['danger', 'Taken this month'], ['waiting', 'Pick a shopper']][i % 6];
+            btn.className = shopBuyBtnClass(card.dataset.kind === 'familiar', words[0]);
+            btn.innerHTML = shopBuyBtnInner(...words);
+        }
         if (i === 4 && q.has('sold')) card.classList.add('is-sold-out');
-        if (i === 0) {
+        if (i === 0 || (q.has('long') && i % 3 === 2)) {
             card.classList.add('is-on-sale');
             card.dataset.saleTheme = 'hero';
             card.querySelector('.mm-ware__sale').textContent = '20% off';

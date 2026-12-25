@@ -1,298 +1,222 @@
 // templates/app/tabs/options.js
+// Teacher Settings: a shelf of books (the pages, always in sight) and the open page beside it.
+// The books are the real buttons; on a phone the same buttons are driven from a sheet (mobile/teacher.js).
+// Icons with data-dk-icon are drawn by ui/deskIcons.mjs#fillDeskIcons when the tab first opens.
 
 export const optionsTabHTML = `
             <div id="options-tab" class="app-tab hidden">
-                <div class="max-w-4xl mx-auto">
-                    <!-- Tab title: Teacher Settings (the teacher's chalkboard) -->
-                    <header class="tab-sign tab-sign--settings">
-                        <div class="tab-sign__piece">
-                            <div class="tab-sign__board">
-                                <span class="tab-sign__doodle tab-sign__doodle--l" aria-hidden="true"><i class="fas fa-cog"></i></span>
-                                <span class="tab-sign__doodle tab-sign__doodle--r" aria-hidden="true"><i class="fas fa-star"></i></span>
-                                <span class="tab-sign__kicker">Classes · Tools · Profile</span>
-                                <h2 class="font-title tab-sign__title">Teacher Settings</h2>
-                            </div>
-                            <span class="tab-sign__tray" aria-hidden="true"></span>
-                            <span class="tab-sign__chalk" aria-hidden="true"></span>
-                            <span class="tab-sign__apple" aria-hidden="true"><i class="fas fa-apple-whole"></i></span>
-                            <span class="tab-sign__eraser" aria-hidden="true"></span>
-                        </div>
-                        <p class="tab-sign__tagline">Manage your profile, your classes, and the students you teach.</p>
-                    </header>
+                <div class="ts-room">
 
-                    <div class="options-subtab-bar">
-                        <div class="options-subtab-select" id="options-subtab-select" data-active-tab="classes">
-                            <button type="button" class="options-subtab-select__trigger" id="options-subtab-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="options-subtab-menu" aria-label="Choose settings section">
-                                <span class="options-subtab-select__icon" id="options-subtab-trigger-icon" aria-hidden="true"><i class="fas fa-chalkboard-teacher"></i></span>
-                                <span class="options-subtab-select__text">
-                                    <span class="options-subtab-select__label" id="options-subtab-trigger-label">My Classes</span>
-                                    <span class="options-subtab-select__hint" id="options-subtab-trigger-hint">Your classes and rosters</span>
-                                </span>
-                                <span class="options-subtab-select__switch" aria-hidden="true">Switch <i class="fas fa-chevron-down options-subtab-select__chev"></i></span>
-                            </button>
-                            <div class="options-subtab-select__menu hidden" id="options-subtab-menu" role="listbox" aria-label="Teacher Settings sections"></div>
+                    <nav class="options-subtab-bar" aria-label="Settings pages">
+                        <div class="ts-rail">
+                            <div class="ts-shelf" role="group" aria-label="My classes">
+                                <p class="ts-shelf__name">My classes</p>
+                                <button type="button" class="options-subtab-btn options-subtab-active" data-options-tab="classes" data-hint="Your classes and their students"><span class="ts-book__icon" data-dk-icon="classes" aria-hidden="true"></span><span class="ts-book__name">Classes</span></button>
+                                <button type="button" class="options-subtab-btn" data-options-tab="planning" data-hint="The last lesson day of a class"><span class="ts-book__icon" data-dk-icon="planning" aria-hidden="true"></span><span class="ts-book__name">Planning</span></button>
+                                <button type="button" class="options-subtab-btn" data-options-tab="assessments" data-hint="How tests and dictations are marked"><span class="ts-book__icon" data-dk-icon="grading" aria-hidden="true"></span><span class="ts-book__name">Grading</span></button>
+                            </div>
+                            <div class="ts-shelf" role="group" aria-label="Students">
+                                <p class="ts-shelf__name">Students</p>
+                                <button type="button" class="options-subtab-btn" data-options-tab="manage" data-hint="Put right stars, gold or a Familiar"><span class="ts-book__icon" data-dk-icon="manage" aria-hidden="true"></span><span class="ts-book__name">Star and gold fixes</span></button>
+                                <button type="button" class="options-subtab-btn" data-options-tab="access" data-hint="Parent logins for each student"><span class="ts-book__icon" data-dk-icon="access" aria-hidden="true"></span><span class="ts-book__name">Family logins</span></button>
+                            </div>
+                            <div class="ts-shelf" role="group" aria-label="Extras">
+                                <p class="ts-shelf__name">Extras</p>
+                                <button type="button" class="options-subtab-btn" data-options-tab="quiz" data-hint="A quiz from this week’s lessons"><span class="ts-book__icon" data-dk-icon="quiz" aria-hidden="true"></span><span class="ts-book__name">Quiz of the Week</span></button>
+                                <button type="button" class="options-subtab-btn" data-options-tab="market" data-hint="Put this month’s stall right"><span class="ts-book__icon" data-dk-icon="market" aria-hidden="true"></span><span class="ts-book__name">Market stall</span></button>
+                            </div>
+                            <div class="ts-shelf" role="group" aria-label="Me">
+                                <p class="ts-shelf__name">Me</p>
+                                <button type="button" class="options-subtab-btn" data-options-tab="profile" data-hint="Your name, cursor and plan"><span class="ts-book__icon" data-dk-icon="profile" aria-hidden="true"></span><span class="ts-book__name">My profile</span></button>
+                            </div>
                         </div>
-                        <div class="options-subtab-buttons" aria-hidden="true">
-                            <button type="button" class="options-subtab-btn options-subtab-active" data-options-tab="classes" data-hint="Your classes and rosters">
-                                <i class="fas fa-chalkboard-teacher mr-1.5"></i> My Classes
-                            </button>
-                            <button type="button" class="options-subtab-btn" data-options-tab="manage" data-hint="Fix stars, gold or a Familiar">
-                                <i class="fas fa-tools mr-1.5"></i> Student Tools
-                            </button>
-                            <button type="button" class="options-subtab-btn" data-options-tab="planning" data-hint="Set a class's last lesson day">
-                                <i class="fas fa-calendar-alt mr-1.5"></i> My Planning
-                            </button>
-                            <button type="button" class="options-subtab-btn" data-options-tab="profile" data-hint="Your display name">
-                                <i class="fas fa-user mr-1.5"></i> Profile
-                            </button>
-                            <button type="button" class="options-subtab-btn" data-options-tab="assessments" data-hint="How tests and dictations are marked">
-                                <i class="fas fa-clipboard-check mr-1.5"></i> Class Grading
-                            </button>
-                            <button type="button" class="options-subtab-btn" data-options-tab="access" data-hint="Parent logins for each student">
-                                <i class="fas fa-user-shield mr-1.5"></i> Family Access
-                            </button>
-                            <button type="button" class="options-subtab-btn" data-options-tab="quiz" data-hint="An AI quiz from this week's lessons">
-                                <i class="fas fa-circle-question mr-1.5"></i> Quiz
-                            </button>
-                            <button type="button" class="options-subtab-btn" data-options-tab="market" data-hint="Repair this month's stall">
-                                <i class="fas fa-store mr-1.5"></i> Market
-                            </button>
-                        </div>
-                    </div>
+                    </nav>
 
                     <div class="ts-desk">
 
-                            <!-- ── STUDENT TOOLS ── -->
-                            <section class="ts-page hidden" data-options-section="manage" data-ts-accent="manage">
-                                <span class="ts-page__tape" aria-hidden="true"></span>
+                            <!-- ── CLASSES ── -->
+                            <section class="ts-page" data-options-section="classes" data-ts-accent="classes">
                                 <header class="ts-page__head">
-                                    <span class="ts-sticker" aria-hidden="true"><i class="fas fa-tools"></i></span>
+                                    <span class="ts-page__icon" data-dk-icon="classes" aria-hidden="true"></span>
                                     <div class="ts-page__heading">
-                                        <h2 class="font-title ts-page__title">Student Tools</h2>
-                                        <p class="ts-page__lede">Quick fixes for one student at a time: their stars, their gold, or their Familiar.</p>
+                                        <h2 class="font-title ts-page__title">My Classes</h2>
+                                        <p class="ts-page__lede">Open a class to see its students, or change its name, days and times.</p>
+                                    </div>
+                                    <button id="open-create-class-modal-btn" type="button" class="dk-btn dk-btn--gold ts-page__action bubbly-button">
+                                        <i class="fas fa-plus" aria-hidden="true"></i>
+                                        <span>Add a class</span>
+                                    </button>
+                                </header>
+                                <div id="class-list" class="mc-grid"></div>
+                            </section>
+
+                            <!-- ── PLANNING ── -->
+                            <section class="ts-page-wrap hidden" data-options-section="planning">
+                                <button type="button" id="options-planning-locked" class="options-tier-locked hidden">
+                                    <span class="options-tier-locked-icon" data-dk-icon="planning" aria-hidden="true"></span>
+                                    <span class="options-tier-locked-title">Planning tools</span>
+                                    <span class="options-tier-locked-text">Set the last lesson day of each class. School-wide dates are kept by the School Office.</span>
+                                    <span class="options-tier-locked-badge">See the Pro plan</span>
+                                </button>
+                                <div id="options-planning-content" class="ts-page" data-ts-accent="planning">
+                                <header class="ts-page__head">
+                                    <span class="ts-page__icon" data-dk-icon="planning" aria-hidden="true"></span>
+                                    <div class="ts-page__heading">
+                                        <h2 class="font-title ts-page__title">Last lesson day</h2>
+                                        <p class="ts-page__lede">When does this class finish for the year? After that day it leaves your day-by-day schedule.</p>
                                     </div>
                                 </header>
+                                    <div class="ts-classbar" data-ts-classbar></div>
+                                    <div id="class-end-dates-list" class="ts-planning__list">
+                                        <!-- Filled by renderClassEndDatesList() -->
+                                    </div>
+                                    <div class="ts-savebar">
+                                        <p class="ts-savebar__note">Holidays for the whole school are set by the School Office. They already show in your calendar.</p>
+                                        <button type="button" id="save-class-end-dates-btn" disabled class="dk-btn dk-btn--gold bubbly-button">
+                                            <i class="fas fa-check" aria-hidden="true"></i> Save this day
+                                        </button>
+                                    </div>
+                                </div>
+                            </section>
 
-                                <div class="ts-tools">
-                                    <article class="ts-card ts-tools__wide sm" id="star-manager-root" data-ts-card="stars" aria-label="Student Star Manager">
-                                        <p class="sm-loading"><i class="fas fa-star fa-spin" aria-hidden="true"></i> Opening the star chart…</p>
+                            <!-- ── GRADING ── -->
+                            <section class="ts-page hidden" data-options-section="assessments" data-ts-accent="assessments" data-grading-tab="classes" data-grading-kind="tests">
+                                <header class="ts-page__head">
+                                    <span class="ts-page__icon" data-dk-icon="grading" aria-hidden="true"></span>
+                                    <div class="ts-page__heading">
+                                        <h2 class="font-title ts-page__title">Class Grading</h2>
+                                        <p class="ts-page__lede">Choose how tests and dictations are marked in each class you teach.</p>
+                                    </div>
+                                    <div class="class-grading-switch ts-switch" role="tablist" aria-label="Class Grading sections">
+                                        <button type="button" class="class-grading-switch__btn is-active" data-grading-tab="classes" role="tab" aria-selected="true">My classes</button>
+                                        <button type="button" class="class-grading-switch__btn" data-grading-tab="school" role="tab" aria-selected="false">School rules</button>
+                                    </div>
+                                </header>
+                                <div class="class-grading-panel hidden" data-grading-panel="school">
+                                    <p class="class-grading-panel__lead">These are the school’s rules for each league. Only the School Office can change them.</p>
+                                    <div id="options-assessment-defaults-editor"></div>
+                                </div>
+                                <div class="class-grading-panel" data-grading-panel="classes">
+                                    <div class="class-grading-toolbar">
+                                        <label class="class-grading-class-picker">
+                                            <span class="dk-label">Class</span>
+                                            <select id="class-grading-class-select" class="dk-field"></select>
+                                        </label>
+                                        <div class="class-grading-kind ts-switch" role="tablist" aria-label="Tests or dictations">
+                                            <button type="button" class="class-grading-kind__btn is-active" data-grading-kind="tests" role="tab" aria-selected="true">Tests</button>
+                                            <button type="button" class="class-grading-kind__btn" data-grading-kind="dictations" role="tab" aria-selected="false">Dictations</button>
+                                        </div>
+                                    </div>
+                                    <div id="options-class-assessment-editor"></div>
+                                    <div class="ts-savebar">
+                                        <p class="ts-savebar__note">Saves the grading of all your classes together.</p>
+                                        <button type="button" id="save-assessment-settings-btn" class="dk-btn dk-btn--gold bubbly-button">
+                                            <i class="fas fa-check" aria-hidden="true"></i> Save grading
+                                        </button>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <!-- ── STAR AND GOLD FIXES (Student Tools) ── -->
+                            <section class="ts-page hidden" data-options-section="manage" data-ts-accent="manage">
+                                <header class="ts-page__head">
+                                    <span class="ts-page__icon" data-dk-icon="manage" aria-hidden="true"></span>
+                                    <div class="ts-page__heading">
+                                        <h2 class="font-title ts-page__title">Star and gold fixes</h2>
+                                        <p class="ts-page__lede">Something went wrong in a lesson? Put it right here. What would you like to mend?</p>
+                                    </div>
+                                    <div class="ts-switch ts-mend" role="tablist" aria-label="What to mend">
+                                        <button type="button" class="ts-mend__btn is-active" data-ts-mend="stars" role="tab" aria-selected="true" aria-controls="star-manager-root">Stars</button>
+                                        <button type="button" class="ts-mend__btn" data-ts-mend="gold" role="tab" aria-selected="false" aria-controls="ts-mend-gold">Gold</button>
+                                        <button type="button" class="ts-mend__btn" data-ts-mend="forge" role="tab" aria-selected="false" aria-controls="ts-mend-forge">Familiar</button>
+                                    </div>
+                                </header>
+                                <div class="ts-tools" data-ts-mend="stars">
+                                    <article class="sm" id="star-manager-root" data-ts-card="stars" role="tabpanel" aria-label="Student Star Manager">
+                                        <p class="gcq-wait"><i class="fas fa-star fa-spin" aria-hidden="true"></i> Opening the star chart…</p>
                                     </article>
 
-                                    <article class="ts-card" data-ts-card="gold">
+                                    <article class="ts-card" id="ts-mend-gold" data-ts-card="gold" role="tabpanel" aria-labelledby="ts-gold-title">
                                         <header class="ts-card__head">
-                                            <span class="ts-card__icon" aria-hidden="true"><i class="fas fa-coins"></i></span>
+                                            <span class="ts-card__icon" data-dk-icon="gold" aria-hidden="true"></span>
                                             <div>
-                                                <h3 class="font-title ts-card__title">Coin Purse Manager</h3>
-                                                <p class="ts-card__hint">Fix balances or reward custom gold amounts.</p>
+                                                <h3 id="ts-gold-title" class="font-title ts-card__title">Set a student’s gold</h3>
+                                                <p class="ts-card__hint">Choose the student, type how much gold they should have, and save.</p>
                                             </div>
                                         </header>
                                         <div class="ts-card__body">
                                             <label class="ts-field" for="economy-student-select">
-                                                <span class="ts-label">Student</span>
-                                                <select id="economy-student-select" class="ts-input">
+                                                <span class="dk-label">Student</span>
+                                                <select id="economy-student-select" class="dk-field">
                                                     <option value="">Loading...</option>
                                                 </select>
                                             </label>
                                             <label class="ts-field" for="economy-gold-input">
-                                                <span class="ts-label">Current gold</span>
+                                                <span class="dk-label">Gold in the purse</span>
                                                 <span class="ts-coin-input">
-                                                    <input type="number" id="economy-gold-input" class="ts-input ts-input--gold" placeholder="0">
+                                                    <input type="number" id="economy-gold-input" class="dk-field ts-input--gold" placeholder="0">
                                                     <span class="ts-coin-input__coin" aria-hidden="true"><i class="gq-gold" aria-hidden="true"></i></span>
                                                 </span>
                                             </label>
-                                            <button id="save-gold-btn" class="ts-btn bubbly-button" disabled>
-                                                <i class="fas fa-save"></i> Update Balance
+                                            <button type="button" id="save-gold-btn" class="dk-btn dk-btn--gold bubbly-button" disabled>
+                                                <i class="fas fa-check" aria-hidden="true"></i> Save the gold
                                             </button>
                                         </div>
                                     </article>
 
-                                    <article class="ts-card" data-ts-card="forge">
+                                    <article class="ts-card" id="ts-mend-forge" data-ts-card="forge" role="tabpanel" aria-labelledby="ts-forge-title">
                                         <header class="ts-card__head">
-                                            <span class="ts-card__icon" aria-hidden="true"><i class="fas fa-dragon"></i></span>
+                                            <span class="ts-card__icon" data-dk-icon="familiar" aria-hidden="true"></span>
                                             <div>
-                                                <h3 class="font-title ts-card__title">Familiar Look</h3>
-                                                <p class="ts-card__hint">Give a Familiar a new random look. Its stage, stars and name stay the same.</p>
+                                                <h3 id="ts-forge-title" class="font-title ts-card__title">Give a Familiar a new look</h3>
+                                                <p class="ts-card__hint">The look is a surprise. Its stage, stars and name stay the same.</p>
                                             </div>
                                         </header>
                                         <div class="ts-card__body">
                                             <label class="ts-field" for="familiar-maintenance-student-select">
-                                                <span class="ts-label">Student</span>
-                                                <select id="familiar-maintenance-student-select" class="ts-input">
+                                                <span class="dk-label">Student</span>
+                                                <select id="familiar-maintenance-student-select" class="dk-field">
                                                     <option value="">Loading familiars...</option>
                                                 </select>
                                             </label>
                                             <div id="familiar-maintenance-status" class="ts-note" aria-live="polite">
                                                 Choose a student to see their Familiar and give it a new look.
                                             </div>
-                                            <button id="familiar-regenerate-btn" class="ts-btn bubbly-button" disabled>
-                                                <i class="fas fa-wand-sparkles"></i> Give a New Look
+                                            <button type="button" id="familiar-regenerate-btn" class="dk-btn bubbly-button" disabled>
+                                                <i class="fas fa-wand-sparkles" aria-hidden="true"></i> Give it a new look
                                             </button>
                                         </div>
                                     </article>
                                 </div>
                             </section>
 
-                            <!-- ── MY CLASSES ── -->
-                            <section class="ts-page" data-options-section="classes" data-ts-accent="classes">
-                                <span class="ts-page__tape" aria-hidden="true"></span>
-                                <header class="ts-page__head">
-                                    <span class="ts-sticker" aria-hidden="true"><i class="fas fa-chalkboard-teacher"></i></span>
-                                    <div class="ts-page__heading">
-                                        <h2 class="font-title ts-page__title">My Classes</h2>
-                                        <p class="ts-page__lede">Manage your classes and student rosters from one place.</p>
-                                    </div>
-                                    <button id="open-create-class-modal-btn" type="button" class="ts-btn ts-page__action bubbly-button">
-                                        <i class="fas fa-plus-circle"></i>
-                                        <span>Add New Class</span>
-                                    </button>
-                                </header>
-                                <div id="class-list" class="space-y-4"></div>
-                            </section>
-
-                            <!-- ── MY PLANNING ── -->
-                            <section class="ts-page-wrap hidden" data-options-section="planning">
-                                <div id="options-planning-locked" class="options-tier-locked hidden">
-                                    <div class="options-tier-locked-icon">📅</div>
-                                    <div class="options-tier-locked-title">Planning tools</div>
-                                    <p class="options-tier-locked-text">Per-class planning preferences are available on the Pro plan. School-wide dates are managed by the Secretary/admin.</p>
-                                    <span class="options-tier-locked-badge">Pro</span>
-                                </div>
-                                <div id="options-planning-content" class="ts-page" data-ts-accent="planning">
-                                    <span class="ts-page__tape" aria-hidden="true"></span>
-                                    <header class="ts-page__head">
-                                        <span class="ts-sticker" aria-hidden="true"><i class="fas fa-calendar-alt"></i></span>
-                                        <div class="ts-page__heading">
-                                            <h2 class="font-title ts-page__title">My Class Planning</h2>
-                                            <p class="ts-page__lede">Set the <strong>final lesson day</strong> for a class you own. After that date it drops out of day-by-day schedules.</p>
-                                        </div>
-                                    </header>
-
-                                    <div class="ts-planning">
-                                        <div id="class-end-dates-list" class="ts-planning__list">
-                                            <!-- Filled by renderClassEndDatesList() -->
-                                        </div>
-                                        <aside class="ts-sticky-note">
-                                            <p class="ts-sticky-note__title font-title">Class finale</p>
-                                            <ol class="ts-sticky-note__steps">
-                                                <li>Choose a class in the <strong>header</strong>.</li>
-                                                <li>Pick its last lesson day.</li>
-                                                <li>Save. Leave it empty if the class runs all year.</li>
-                                            </ol>
-                                            <p class="ts-sticky-note__foot">School-wide breaks still shade your calendars, but only the Secretary/admin edits them.</p>
-                                        </aside>
-                                    </div>
-
-                                    <button type="button" id="save-class-end-dates-btn" disabled class="ts-btn ts-btn--block bubbly-button">
-                                        <i class="fas fa-save"></i> Save for this class
-                                    </button>
-                                </div>
-                            </section>
-
-                            <!-- ── FAMILY ACCESS ── -->
+                            <!-- ── FAMILY LOGINS (Family Access) ── -->
                             <section class="ts-page hidden" data-options-section="access" data-ts-accent="access">
-                                <span class="ts-page__tape" aria-hidden="true"></span>
                                 <header class="ts-page__head">
-                                    <span class="ts-sticker" aria-hidden="true"><i class="fas fa-user-shield"></i></span>
+                                    <span class="ts-page__icon" data-dk-icon="access" aria-hidden="true"></span>
                                     <div class="ts-page__heading">
-                                        <span class="ts-page__eyebrow"><i class="fas fa-lock" aria-hidden="true"></i> Parent logins</span>
                                         <h2 class="font-title ts-page__title">Family Access</h2>
-                                        <p class="ts-page__lede">Create a parent username and password for each student you teach. Families can follow progress, homework, and school messages.</p>
+                                        <p class="ts-page__lede">Give each family a login. They can follow progress, homework and school messages at home.</p>
                                     </div>
                                 </header>
-                                <div id="options-access-content"></div>
-                            </section>
-
-                            <!-- ── PROFILE ── -->
-                            <section class="ts-page hidden" data-options-section="profile" data-ts-accent="profile">
-                                <span class="ts-page__tape" aria-hidden="true"></span>
-                                <header class="ts-page__head">
-                                    <span class="ts-sticker" aria-hidden="true"><i class="fas fa-user-circle"></i></span>
-                                    <div class="ts-page__heading">
-                                        <h2 class="font-title ts-page__title">Profile Settings</h2>
-                                        <p class="ts-page__lede">This is the name the app uses for you. Your badge updates as you type.</p>
-                                    </div>
-                                </header>
-                                <div class="ts-profile">
-                                    <div class="ts-badge" aria-hidden="true">
-                                        <span class="ts-badge__clip"></span>
-                                        <div class="ts-badge__band">
-                                            <span>Staff</span>
-                                            <i class="fas fa-star"></i>
-                                        </div>
-                                        <div class="ts-badge__photo" id="ts-badge-initials">?</div>
-                                        <div class="ts-badge__name font-title" id="ts-badge-name">Your name</div>
-                                        <div class="ts-badge__role">Teacher</div>
-                                        <div class="ts-badge__school">The Great Class Quest</div>
-                                        <div class="ts-badge__barcode"></div>
-                                    </div>
-                                    <div class="ts-profile__form">
-                                        <label class="ts-field" for="teacher-name-input">
-                                            <span class="ts-label">Your display name</span>
-                                            <input type="text" id="teacher-name-input" class="ts-input ts-input--lg" autocomplete="off" placeholder="e.g. Ms. Papadaki">
-                                        </label>
-                                        <button id="save-teacher-name-btn" class="ts-btn ts-btn--block bubbly-button">
-                                            <i class="fas fa-save"></i> Save Name
-                                        </button>
-                                        <label class="quest-cursor-preference" for="quest-cursor-toggle">
-                                            <input type="checkbox" id="quest-cursor-toggle" checked>
-                                            <span>Quest cursor</span>
-                                        </label>
-                                    </div>
-                                </div>
-                            </section>
-
-                            <!-- ── CLASS GRADING ── -->
-                            <section class="ts-page hidden" data-options-section="assessments" data-ts-accent="assessments" data-grading-tab="classes" data-grading-kind="tests">
-                                <span class="ts-page__tape" aria-hidden="true"></span>
-                                <header class="ts-page__head">
-                                    <span class="ts-sticker" aria-hidden="true"><i class="fas fa-clipboard-check"></i></span>
-                                    <div class="ts-page__heading">
-                                        <h2 class="font-title ts-page__title">Class Grading</h2>
-                                        <p class="ts-page__lede">School picture is read-only. Override Tests or Dictations only for a class you teach.</p>
-                                    </div>
-                                </header>
-                                <div class="class-grading-switch" role="tablist" aria-label="Class Grading sections">
-                                    <button type="button" class="class-grading-switch__btn is-active" data-grading-tab="classes" role="tab" aria-selected="true"><i class="fas fa-chalkboard-teacher" aria-hidden="true"></i> My classes</button>
-                                    <button type="button" class="class-grading-switch__btn" data-grading-tab="school" role="tab" aria-selected="false"><i class="fas fa-school" aria-hidden="true"></i> School picture</button>
-                                </div>
-                                <div class="class-grading-panel hidden" data-grading-panel="school">
-                                    <p class="class-grading-panel__lead">What the Secretary set for each Quest League. Ask them to change it.</p>
-                                    <div id="options-assessment-defaults-editor"></div>
-                                </div>
-                                <div class="class-grading-panel" data-grading-panel="classes">
-                                    <div class="class-grading-toolbar">
-                                        <label class="class-grading-class-picker">
-                                            <span>Class</span>
-                                            <select id="class-grading-class-select"></select>
-                                        </label>
-                                        <div class="class-grading-kind" role="tablist" aria-label="Tests or dictations">
-                                            <button type="button" class="class-grading-kind__btn is-active" data-grading-kind="tests" role="tab" aria-selected="true">Tests</button>
-                                            <button type="button" class="class-grading-kind__btn" data-grading-kind="dictations" role="tab" aria-selected="false">Dictations</button>
-                                        </div>
-                                    </div>
-                                    <div id="options-class-assessment-editor"></div>
-                                    <button id="save-assessment-settings-btn" class="ts-btn ts-btn--block bubbly-button">
-                                        <i class="fas fa-save"></i> Save My Class Grading
-                                    </button>
-                                </div>
+                                <div id="options-access-content"><p class="gcq-wait"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Looking up the family logins…</p></div>
                             </section>
 
                             <!-- Quiz of the Week section -->
                             <section class="ts-page-wrap hidden" data-options-section="quiz">
-                                <div id="options-quiz-locked" class="options-tier-locked hidden">
-                                    <div class="options-tier-locked-icon">❓</div>
-                                    <div class="options-tier-locked-title">Quiz of the Week</div>
-                                    <p class="options-tier-locked-text">AI-powered weekly quizzes are available on the Elite plan.</p>
-                                    <span class="options-tier-locked-badge">Elite</span>
-                                </div>
+                                <button type="button" id="options-quiz-locked" class="options-tier-locked hidden">
+                                    <span class="options-tier-locked-icon" data-dk-icon="quiz" aria-hidden="true"></span>
+                                    <span class="options-tier-locked-title">Quiz of the Week</span>
+                                    <span class="options-tier-locked-text">A weekly quiz written from your own lessons.</span>
+                                    <span class="options-tier-locked-badge">See the Elite plan</span>
+                                </button>
                                 <div id="options-quiz-content" class="qwk ts-page hidden" data-ts-accent="quiz">
-                                    <span class="ts-page__tape" aria-hidden="true"></span>
-                                    <header class="ts-page__head qwk-head">
-                                        <span class="ts-sticker" aria-hidden="true"><i class="fas fa-trophy"></i></span>
-                                        <div class="ts-page__heading">
-                                            <h2 class="font-title ts-page__title">Quiz of the Week</h2>
-                                            <p class="ts-page__lede">A quiz show about what your class is learning. Plan it here; the class plays it from Home during a lesson.</p>
-                                        </div>
+                                <header class="ts-page__head qwk-head">
+                                    <span class="ts-page__icon" data-dk-icon="quiz" aria-hidden="true"></span>
+                                    <div class="ts-page__heading">
+                                        <h2 class="font-title ts-page__title">Quiz of the Week</h2>
+                                        <p class="ts-page__lede">A quiz show about what your class is learning. Plan it here; the class plays it from Home during a lesson.</p>
+                                    </div>
                                         <div id="qwk-class-chip" class="qwk-class hidden">
                                             <span id="qwk-class-logo" class="qwk-class__logo" aria-hidden="true"></span>
                                             <span class="qwk-class__copy">
@@ -300,7 +224,8 @@ export const optionsTabHTML = `
                                                 <span id="qwk-class-meta" class="qwk-class__meta"></span>
                                             </span>
                                         </div>
-                                    </header>
+                                </header>
+                                    <div class="ts-classbar" data-ts-classbar></div>
 
                                     <div id="qwk-no-class" class="qwk-empty">
                                         <span class="qwk-empty__icon" aria-hidden="true">🎟️</span>
@@ -422,30 +347,61 @@ export const optionsTabHTML = `
                                 </div>
                             </section>
 
+                            <!-- ── MARKET STALL (Market Manager) ── -->
                             <section class="ts-page-wrap hidden" data-options-section="market">
-                                <div id="options-market-locked" class="options-tier-locked hidden">
-                                    <div class="options-tier-locked-icon">🛒</div>
-                                    <div class="options-tier-locked-title">Market Manager</div>
-                                    <p class="options-tier-locked-text">Repair Seasonal Treasures and the Festival Stall — new pictures, copies, and text — on the Elite plan.</p>
-                                    <span class="options-tier-locked-badge">Elite</span>
-                                </div>
+                                <button type="button" id="options-market-locked" class="options-tier-locked hidden">
+                                    <span class="options-tier-locked-icon" data-dk-icon="market" aria-hidden="true"></span>
+                                    <span class="options-tier-locked-title">Market Manager</span>
+                                    <span class="options-tier-locked-text">Put right the pictures, words, prices and copies of this month’s treasures.</span>
+                                    <span class="options-tier-locked-badge">See the Elite plan</span>
+                                </button>
                                 <div id="options-market-content" class="ts-page hidden" data-ts-accent="market">
-                                    <span class="ts-page__tape" aria-hidden="true"></span>
-                                    <header class="ts-page__head">
-                                        <span class="ts-sticker" aria-hidden="true"><i class="fas fa-store"></i></span>
-                                        <div class="ts-page__heading">
-                                            <h2 class="font-title ts-page__title">Market Manager</h2>
-                                            <p class="ts-page__lede">Fix a black picture, rewrite a description, or change how many copies remain. This class’s stall follows the header.</p>
-                                        </div>
-                                    </header>
-                                    <div id="market-manager-class" class="ts-class-strip">
-                                        Choose a class from the header…
+                                <header class="ts-page__head">
+                                    <span class="ts-page__icon" data-dk-icon="market" aria-hidden="true"></span>
+                                    <div class="ts-page__heading">
+                                        <h2 class="font-title ts-page__title">Market Manager</h2>
+                                        <p class="ts-page__lede">This month’s treasures for one class’s stall. Press Change on a treasure to fix it.</p>
                                     </div>
+                                </header>
+                                    <div class="ts-classbar" data-ts-classbar></div>
+                                    <div id="market-manager-class" class="ts-class-strip">Choose a class to open its stall.</div>
                                     <div id="market-manager-list" class="market-manager-list"></div>
                                 </div>
                             </section>
+
+                            <!-- ── PROFILE ── -->
+                            <section class="ts-page hidden" data-options-section="profile" data-ts-accent="profile">
+                                <header class="ts-page__head">
+                                    <span class="ts-page__icon" data-dk-icon="profile" aria-hidden="true"></span>
+                                    <div class="ts-page__heading">
+                                        <h2 class="font-title ts-page__title">My profile</h2>
+                                        <p class="ts-page__lede">The name your classes, families and colleagues see.</p>
+                                    </div>
+                                </header>
+                                <div class="ts-profile">
+                                    <div class="ts-badge" aria-hidden="true">
+                                        <span class="ts-badge__clip"></span>
+                                        <div class="ts-badge__photo" id="ts-badge-initials">?</div>
+                                        <div class="ts-badge__name font-title" id="ts-badge-name">Your name</div>
+                                        <div class="ts-badge__role">Teacher</div>
+                                    </div>
+                                    <div class="ts-profile__form">
+                                        <label class="ts-field" for="teacher-name-input">
+                                            <span class="dk-label">Your display name</span>
+                                            <input type="text" id="teacher-name-input" class="dk-field" autocomplete="off" placeholder="e.g. Ms. Papadaki">
+                                        </label>
+                                        <button type="button" id="save-teacher-name-btn" class="dk-btn dk-btn--gold bubbly-button">
+                                            <i class="fas fa-check" aria-hidden="true"></i> Save my name
+                                        </button>
+                                        <label class="ts-option quest-cursor-preference" for="quest-cursor-toggle">
+                                            <input type="checkbox" id="quest-cursor-toggle" class="ts-option__box" checked>
+                                            <span class="ts-option__copy"><strong>Quest cursor</strong><small>Use the app’s own mouse pointer on this computer.</small></span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div id="options-tier-summary"></div>
+                            </section>
                     </div>
-                    <div id="options-tier-summary" class="mt-8"></div>
                 </div>
             </div>
 

@@ -1,0 +1,85 @@
+/*
+ * story_scene.css: the painted valley and its gate, as the sign-in book (styles/auth.css), the
+ * opening of the gate (ui/authGate.js) and the loading screens show them. Pictures: ui/storyScene.js.
+ * The sky wears Home's own colours (styles/sky_weather.css), and the resting place of the land is
+ * exactly where Home (styles/home_village.css) draws it, so one becomes the other without a cut.
+ */
+.story-sky {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(to bottom, transparent 0%, var(--wx-horizon) 62%),
+        radial-gradient(ellipse 42% 30% at 88% 0%, var(--wx-glow) 0%, transparent 70%),
+        linear-gradient(to right, var(--wx-sky-1) 0%, var(--wx-sky-2) 55%, var(--wx-sky-3) 100%);
+}
+.story-clouds { position: absolute; inset: 0; pointer-events: none; }
+.story-cloud { position: absolute; width: 22%; height: auto; max-width: none; }
+.story-cloud--0 { left: 5%; top: 7%; }
+.story-cloud--1 { left: 41%; top: 2%; width: 17%; }
+.story-cloud--2 { left: 76%; top: 9%; width: 24%; }
+.story-cloud:not([src]) { visibility: hidden; }
+html[data-wx-light="dawn"] .story-cloud { filter: sepia(0.35) saturate(1.5) hue-rotate(-22deg); }
+html[data-wx-light="golden"] .story-cloud { filter: sepia(0.5) saturate(1.7) hue-rotate(-14deg); }
+html[data-wx-light="twilight"] .story-cloud { filter: brightness(0.62) sepia(0.4) hue-rotate(205deg) saturate(1.9); }
+html[data-wx-light="night"] .story-cloud { filter: brightness(0.42) sepia(0.4) hue-rotate(192deg) saturate(2.2); }
+html[data-wx-night="0"]:is([data-wx-tone="grey"], [data-wx-tone="rain"], [data-wx-tone="ice"], [data-wx-tone="storm"]) .story-cloud { filter: brightness(0.82) saturate(0.6); }
+
+/* The land at rest: Home's own frame, for a computer and for a phone. */
+.story-land, .story-glade { position: absolute; max-width: none; user-select: none; }
+.story-full {
+    --story-head: var(--hv-head, 7.6rem);
+    --story-pic: 47.5vw;
+    --story-box: max(29rem, 100vh - var(--story-head) - 1.9rem);
+    --story-box: max(29rem, 100dvh - var(--story-head) - 1.9rem);
+    --story-top: calc(var(--story-head) + max(var(--story-box) - var(--story-pic), 2.1rem - 2.7vw));
+}
+.story-full .story-land { left: 0; top: var(--story-top); width: 100vw; height: var(--story-pic); }
+.story-full .story-glade {
+    left: 0;
+    top: calc(var(--story-top) + var(--story-pic) - 4vw);
+    width: 100vw;
+    height: 60vw;
+    -webkit-mask-image: linear-gradient(transparent, #000 6.6%);
+    mask-image: linear-gradient(transparent, #000 6.6%);
+}
+@media (max-width: 1023px) {
+    .story-full {
+        --story-head: var(--hv-head, 7.2rem);
+        --story-pic: 100vw;
+        --story-top: calc(var(--story-head) + max(min(116vw, 66vh) - 92vw, 20vw));
+        --story-top: calc(var(--story-head) + max(min(116vw, 66dvh) - 92vw, 20vw));
+    }
+    .story-full .story-glade {
+        left: -62vw;
+        top: calc(var(--story-top) + var(--story-pic) - 16vw);
+        width: 240vw;
+        height: 144vw;
+        -webkit-mask-image: linear-gradient(transparent, #000 11%);
+        mask-image: linear-gradient(transparent, #000 11%);
+    }
+    .story-cloud { width: 48%; }
+    .story-cloud--1 { left: 52%; top: 4%; width: 40%; }
+    .story-cloud--2 { left: 68%; top: 15%; width: 52%; }
+}
+/* Weather softens the land here as it does on Home. */
+html[data-wx-tone="grey"] .story-land { filter: saturate(0.82) brightness(0.95); }
+html:is([data-wx-tone="rain"], [data-wx-tone="ice"]) .story-land { filter: saturate(0.72) brightness(0.86); }
+html[data-wx-tone="storm"] .story-land { filter: saturate(0.6) brightness(0.72); }
+html[data-wx-tone="fog"] .story-land { filter: saturate(0.55) brightness(1.06) contrast(0.82); }
+
+/* The castle gate. The two leaves are the halves of one picture; each turns on its own hinge. */
+.story-gate { position: absolute; aspect-ratio: 1200 / 917; perspective: 900px; perspective-origin: 50% 62%; }
+.story-gate__pic { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; user-select: none; }
+.story-gate__leaf { position: absolute; inset: 0; }
+.story-gate__leaf--left { clip-path: inset(0 50% 0 0); transform-origin: 28.2% 50%; }
+.story-gate__leaf--right { clip-path: inset(0 0 0 50%); transform-origin: 71.8% 50%; }
+.story-gate__light {
+    position: absolute;
+    left: 20%;
+    right: 20%;
+    top: 22%;
+    bottom: -14%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255, 248, 214, 0.95), rgba(255, 224, 140, 0.55) 45%, rgba(255, 214, 120, 0));
+    opacity: 0;
+}

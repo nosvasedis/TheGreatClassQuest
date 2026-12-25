@@ -5,6 +5,7 @@ import {
     QUALITATIVE_SCALE_FALLBACK
 } from '../features/assessmentConfig.js';
 import { questLeagues } from '../constants.js';
+import { escapeHtml } from '../utils/html.mjs';
 
 function describeSchemeSummary(scheme) {
     if (scheme.mode === 'none') return 'Not used';
@@ -20,7 +21,7 @@ function getScaleRowsHtml(prefix, scale = []) {
         <div class="assessment-scale-row" data-scale-row>
             <label class="assessment-scale-field">
                 <span>Word or label</span>
-                <input type="text" class="assessment-scale-label" value="${entry.label || ''}" placeholder="e.g. Great">
+                <input type="text" class="assessment-scale-label" value="${escapeHtml(entry.label || '')}" placeholder="e.g. Great">
             </label>
             <label class="assessment-scale-field assessment-scale-field--percent">
                 <span>Normalized result</span>
@@ -83,8 +84,8 @@ export function getAssessmentConfigCardHtml(config, key, options = {}) {
     const normalized = options.allowInherit
         ? normalizeClassAssessmentConfig(config, options.questLevel || '')
         : normalizeAssessmentConfig(config, options.questLevel || '');
-    const title = options.title || 'Assessment rules';
-    const description = options.description || '';
+    const title = escapeHtml(options.title || 'Assessment rules');
+    const description = escapeHtml(options.description || '');
     const isCollapsible = options.collapsible === true;
     const containerTag = isCollapsible ? 'details' : 'div';
     const summary = isCollapsible ? `

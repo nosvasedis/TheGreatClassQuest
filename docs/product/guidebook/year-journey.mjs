@@ -27,7 +27,7 @@ export const YEAR_STAGES = [
         plan: 'starter', icon: 'fa-users',
         name: { en: 'Your classes and heroes', el: 'Τα τμήματα και οι ήρωές σου' },
         what: { en: 'Check each class, its league and its days, and that every child is on the roster.', el: 'Έλεγξε κάθε τμήμα, τη league και τις μέρες του, και ότι κάθε παιδί είναι στη λίστα.' },
-        go: { chapter: 'settings', en: 'Manage Students (the roster)', el: 'Manage Students (το μαθητολόγιο)' }
+        go: { chapter: 'settings', en: 'Manage Students (the student album)', el: 'Manage Students (το άλμπουμ των μαθητών)' }
       },
       {
         plan: 'pro', icon: 'fa-house-user',

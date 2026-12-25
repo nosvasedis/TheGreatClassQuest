@@ -4,12 +4,14 @@ import { valleyPlan, NIGHT, VIEWS, projectTo } from './valley.mjs';
 import { realmPlan, grovePlan } from './realm.mjs';
 import { gladePlan, footPlan } from './glade.mjs';
 import { towerPlan, TOWER_VIEW } from './tower.mjs';
+import { gatePlan, doorPlan, housePlan, GATE_VIEW, houseView } from './gate.mjs';
+import { tablePlan, TABLE_VIEW } from './table.mjs';
 const q = new URLSearchParams(location.search);
 const renderer = createLandRenderer({});
 window.paint = async ({ month = 'december', light = 'day', soft = false, view = 'wide', width, detail = 1.7, type = 'image/webp', quality = 0.86 }) => {
-    const v = { ...(view === 'tower' ? TOWER_VIEW : VIEWS[view]) }; if (width) { v.height = Math.round((v.height * width) / v.width); v.width = width; }
-    const plan = ({ realm: realmPlan, grove: grovePlan, glade: gladePlan, foot: footPlan, tower: (m) => towerPlan({ snow: m === 'snow' }) }[view] || valleyPlan)(month);
-    const bitmap = renderer.renderPlan(plan, { ...v, light, soft, detail, lights: light === 'night' ? NIGHT : {} });
+    const home = view.startsWith('house-') && view.slice(6); const v = { ...(home ? houseView(home) : { tower: TOWER_VIEW, gate: GATE_VIEW, doors: GATE_VIEW, table: TABLE_VIEW }[view] || VIEWS[view]) }; if (width) { v.height = Math.round((v.height * width) / v.width); v.width = width; }
+    const plan = (home ? (m) => housePlan(home, m === 'snow') : { gate: (m) => gatePlan(m === 'snow'), doors: doorPlan, table: tablePlan, realm: realmPlan, grove: grovePlan, glade: gladePlan, foot: footPlan, tower: (m) => towerPlan({ snow: m === 'snow' }) }[view] || valleyPlan)(month);
+    const bitmap = renderer.renderPlan(plan, { ...v, light, soft, detail, lights: plan[light] || (light === 'night' ? NIGHT : {}) });
     const c = document.createElement('canvas'); c.width = v.width; c.height = v.height; c.getContext('2d').drawImage(bitmap, 0, 0); document.body.append(c); c.style.cssText = 'width:100%;display:block';
     const blob = await new Promise((r) => c.toBlob(r, type, quality));
     const bytes = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768));

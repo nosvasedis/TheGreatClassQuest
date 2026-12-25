@@ -1,4 +1,5 @@
 // /ui/modals/student.js
+import '../../styles/desk.css';
 import '../../styles/student_profile.css';
 import { liveMonthlyStars } from '../../features/monthlyStarsCore.mjs';
 import '../../styles/quest_board.css';
@@ -6,6 +7,7 @@ import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import { db, query, collection, where, orderBy, limit, getDocs } from '../../firebase.js';
 import { showAnimatedModal, hideModal, populateDateDropdowns } from './base.js';
+import { closeOnEscape } from '../deskKeys.mjs';
 import { showToast } from '../effects.js';
 import { handleAwardBonusStar, handleBatchAwardBonus } from '../../db/actions/index.js';
 import { canUseFeature } from '../../utils/subscription.js';
@@ -20,6 +22,7 @@ import { getLiveYearGoldFromAppState } from '../../utils/yearGold.js';
 import { escapeHtml } from '../../features/roles/shared.js';
 import { isSecretaryOfficeActive } from '../../features/secretary/officeModal.js';
 import { openMoveStudentModal } from './moveStudent.js';
+import { fillDeskIcons } from '../deskIcons.mjs';
 
 // The passport closes before a lazily loaded window opens, so a failed load would
 // otherwise look like a dead button. Say so; the rethrow lets the app's stale-build
@@ -249,7 +252,7 @@ function refreshPassportState(modal) {
     const dirty = baseline !== '' && JSON.stringify(readPassportFields()) !== baseline;
     modal.classList.toggle('is-dirty', dirty);
     const note = document.getElementById('edit-student-dirty-note');
-    if (note) note.textContent = dirty ? 'Unsaved changes' : 'No changes yet';
+    if (note) note.textContent = dirty ? 'Not saved yet' : 'No changes yet';
 }
 
 function bindPassportTracking(modal) {
@@ -272,7 +275,7 @@ export function openEditStudentModal(studentId, options = {}) {
 
     if (idInput) idInput.value = studentId;
     if (nameInput) nameInput.value = student.name || '';
-    if (titleEl) titleEl.textContent = student.name || 'Edit Student Details';
+    if (titleEl) titleEl.textContent = student.name || 'Student details';
 
     // The Secretary Office holds the same passport, but with the office's own desk:
     // no classroom tools (portraits, skill trees, hero ceremonies) and never guild sorting.
@@ -281,8 +284,8 @@ export function openEditStudentModal(studentId, options = {}) {
     if (passportEl) passportEl.dataset.passportMode = officeMode ? 'office' : 'teacher';
     if (subtitleEl) {
         subtitleEl.textContent = officeMode
-            ? 'Student record: identity, special days, class and office notes'
-            : 'Customize profile, celebrations & hero path';
+            ? 'Name, special days, class and office notes'
+            : 'Name, special days and hero';
     }
 
     // 2. Fetch Class, Guild & Score Data
@@ -294,10 +297,6 @@ export function openEditStudentModal(studentId, options = {}) {
     const headerAvatar = document.getElementById('edit-student-header-avatar');
     const avatarPreviewBox = document.getElementById('edit-student-avatar-preview-box');
     const avatarStatusEl = document.getElementById('edit-student-avatar-status');
-    const heroIconBadge = document.getElementById('edit-student-hero-icon-badge');
-
-    const heroIcon = HERO_CLASSES[student.heroClass]?.icon || '🌟';
-    if (heroIconBadge) heroIconBadge.textContent = heroIcon;
 
     fillStudentPortrait(headerAvatar, {
         studentId,
@@ -327,32 +326,16 @@ export function openEditStudentModal(studentId, options = {}) {
         avatarStatusEl.textContent = student.avatar ? 'Custom hero portrait active' : 'Using initials';
     }
 
-    // 4. Header Badges
-    const headerClassBadge = document.getElementById('edit-student-header-class-badge');
-    const headerGuildBadge = document.getElementById('edit-student-header-guild-badge');
-    if (headerClassBadge) {
-        headerClassBadge.textContent = classData ? `${classData.logo || '📚'} ${classData.name}` : 'No Class';
-    }
-    if (headerGuildBadge) {
-        if (guildHouse.assigned) {
-            headerGuildBadge.textContent = guildHouse.label;
-            headerGuildBadge.style.setProperty('--sp-guild', getGuildColors(student.guildId).primary);
-            headerGuildBadge.classList.remove('hidden');
-        } else {
-            headerGuildBadge.classList.add('hidden');
-        }
-    }
-
     // 5. Stats Summary Row
     const statTotal = document.getElementById('edit-student-stat-total-stars');
     const statMonthly = document.getElementById('edit-student-stat-monthly-stars');
     const statGold = document.getElementById('edit-student-stat-gold');
     const statHeroLevel = document.getElementById('edit-student-stat-hero-level');
 
-    if (statTotal) statTotal.textContent = `${scoreData.totalStars ?? 0} ⭐`;
-    if (statMonthly) statMonthly.textContent = `${liveMonthlyStars(scoreData)} 🌟`;
+    if (statTotal) statTotal.textContent = String(scoreData.totalStars ?? 0);
+    if (statMonthly) statMonthly.textContent = String(liveMonthlyStars(scoreData));
     if (statGold) statGold.innerHTML = goldAmountHtml(getLiveYearGoldFromAppState(scoreData, state));
-    if (statHeroLevel) statHeroLevel.textContent = `Lvl ${scoreData.heroLevel ?? 1}`;
+    if (statHeroLevel) statHeroLevel.textContent = String(scoreData.heroLevel ?? 1);
 
     // 6. Profile Tab Placement Information
     const currentClassDisplay = document.getElementById('edit-student-current-class-display');
@@ -362,23 +345,25 @@ export function openEditStudentModal(studentId, options = {}) {
 
     if (currentClassDisplay) {
         currentClassDisplay.textContent = classData
-            ? `${classData.logo || '📚'} ${classData.name}`
+            ? classData.name
             : (officeMode ? 'Waiting for a class' : 'No class assigned');
     }
     if (currentLeagueDisplay) {
-        currentLeagueDisplay.textContent = classData?.questLevel
+        currentLeagueDisplay.textContent = (classData?.questLevel && `League ${classData.questLevel}`)
             || (officeMode
                 ? (student.previousQuestLevel ? `${student.previousQuestLevel} league last year` : 'Seat them in a class')
-                : 'Standard League');
+                : 'Seat them with Move class');
     }
-    if (currentGuildDisplay) currentGuildDisplay.textContent = guildHouse.label;
+    if (currentGuildDisplay) {
+        currentGuildDisplay.textContent = guildHouse.assigned ? guildHouse.name : 'No guild yet';
+        currentGuildDisplay.classList.toggle('has-guild', guildHouse.assigned);
+        if (guildHouse.assigned) currentGuildDisplay.style.setProperty('--sp-guild', getGuildColors(student.guildId).primary);
+    }
     if (currentGuildDesc) {
         // Guilds are for life: once sorted, a student is never sorted again.
         currentGuildDesc.textContent = guildHouse.assigned
-            ? 'Member for life. Guilds never change.'
-            : (officeMode ? 'Sorted in class by their teacher.' : guildHouse.description);
-        currentGuildDesc.classList.toggle('sp-field__sub--warn', !guildHouse.assigned);
-        currentGuildDesc.classList.toggle('sp-field__sub--ok', guildHouse.assigned);
+            ? 'Their guild for life'
+            : (officeMode ? 'Sorted in class by their teacher.' : 'The quiz finds it');
     }
 
     // 7. Special Dates Dropdowns
@@ -412,7 +397,7 @@ export function openEditStudentModal(studentId, options = {}) {
             if (nM) nM.value = '';
             if (nD) nD.value = '';
             nM?.dispatchEvent(new Event('change', { bubbles: true }));
-            showToast('Nameday cleared.', 'info');
+            showToast('Name day cleared.', 'info');
         };
     }
 
@@ -430,32 +415,30 @@ export function openEditStudentModal(studentId, options = {}) {
     const isLocked = heroClassLockApplies(student, state.getActiveSchoolYearKey());
     const classInfo = student.heroClass ? HERO_CLASSES[student.heroClass] : null;
 
-    const summaryIcon = document.getElementById('edit-student-hero-summary-icon');
     const summaryName = document.getElementById('edit-student-hero-summary-name');
     const summaryVirtue = document.getElementById('edit-student-hero-summary-virtue');
     const summaryPerk = document.getElementById('edit-student-hero-summary-perk');
     const chooseBtn = document.getElementById('edit-student-choose-hero-class-btn');
     const chooseLabel = document.getElementById('edit-student-choose-hero-class-label');
 
-    if (summaryIcon) summaryIcon.textContent = classInfo?.icon || '🌟';
-    if (summaryName) summaryName.textContent = classInfo ? student.heroClass : 'No Class';
+    if (summaryName) summaryName.textContent = classInfo ? student.heroClass : 'No hero class yet';
     if (summaryVirtue) {
         summaryVirtue.textContent = classInfo
             ? getReasonDisplayName(classInfo.reason)
-            : (heroProgressionEnabled ? 'Unassigned' : 'Pro feature');
+            : '';
     }
     if (summaryPerk) {
         summaryPerk.textContent = classInfo
             ? classInfo.desc
             : (officeMode
                 ? 'Not chosen yet. Their teacher runs the ceremony in class.'
-                : 'Leave unassigned, or open the ceremony so they can choose.');
+                : 'Open the ceremony and let them choose.');
     }
     if (chooseLabel) {
         chooseLabel.textContent = !heroProgressionEnabled
             ? 'Choose Hero Class'
             : isLocked
-                ? 'Your Path'
+                ? 'See the heroes'
                 : (student.heroClass ? 'Change Hero Class' : 'Choose Hero Class');
     }
     if (chooseBtn) {
@@ -479,25 +462,32 @@ export function openEditStudentModal(studentId, options = {}) {
     }
     if (officeMode) {
         if (tierNote) {
-            tierNote.className = 'sp-note sp-note--office';
+            tierNote.className = 'sp-note';
             tierNote.textContent = 'Hero classes and skills are chosen in class with their teacher.';
         }
     } else if (!heroProgressionEnabled) {
         if (tierNote) {
-            tierNote.className = 'sp-note sp-note--hero sp-note--pro';
-            tierNote.textContent = '🔒 Pro feature: Hero Archetypes and Skill Trees are unlocked on Pro and above.';
+            tierNote.className = 'sp-note';
+            tierNote.textContent = 'Hero classes and skill trees come with the Pro plan.';
         }
     } else if (isLocked) {
         if (tierNote) {
-            tierNote.className = 'sp-note sp-note--hero sp-note--locked';
-            tierNote.textContent = '🔒 Hero Class locked for this school year. They keep this class. Next year they can change it twice again.';
+            tierNote.className = 'sp-note';
+            tierNote.textContent = 'Locked for this school year. Next year they can change it twice again.';
         }
     } else {
         if (tierNote) {
-            tierNote.className = 'sp-note sp-note--hero';
-            tierNote.textContent = '⚡ Active Perk: Classes grant +10 extra Gold when earning stars for their specific trait.';
+            tierNote.className = 'sp-note';
+            tierNote.textContent = 'Each hero class gives 10 extra gold for stars in its own virtue.';
         }
     }
+
+    if (passportEl) fillDeskIcons(passportEl);
+    // A tool the school's plan does not have says so before it is pressed.
+    [['edit-student-hub-avatar-btn', 'eliteAI', 'Avatar Forge', 'Elite plan'], ['edit-student-hub-skilltree-btn', 'heroProgression', 'Skills they learned', 'Pro plan']].forEach(([id, feature, hint, plan]) => {
+        const hintEl = document.querySelector(`#${id} .sp-tool__hint`);
+        if (hintEl) hintEl.textContent = canUseFeature(feature) ? hint : plan;
+    });
 
     // 9. Unsaved-changes tracking, then bring the requested section into view
     const modalEl = document.getElementById('edit-student-modal');
@@ -648,6 +638,7 @@ export function openEditStudentModal(studentId, options = {}) {
         };
     }
 
+    closeOnEscape('edit-student-modal', { close: hideModal, hasWork: (modal) => modal.classList.contains('is-dirty') });
     showAnimatedModal('edit-student-modal');
     switchEditStudentTab(options.tab || 'profile');
 }

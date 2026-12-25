@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { marketSceneSvg, marketBoardSvg, emptyShelfSvg, closedStallSvg } from '../features/marketScene.mjs';
+import { marketSceneSvg, emptyShelfSvg, closedStallSvg } from '../features/marketScene.mjs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
@@ -17,7 +17,7 @@ test('every month draws a complete wall without broken numbers, the same each ti
 });
 
 test('the board, the empty shelf and both closed stalls are decorative drawings', () => {
-    for (const svg of [marketBoardSvg(), emptyShelfSvg(), closedStallSvg(), closedStallSvg({ summer: true })]) {
+    for (const svg of [emptyShelfSvg(), closedStallSvg(), closedStallSvg({ summer: true })]) {
         assert.match(svg, /aria-hidden="true"/);
         assert.doesNotMatch(svg, /NaN|undefined/);
     }
@@ -57,4 +57,13 @@ test("a treasure's picture spreads its own edges over the niche, and its address
     const css = read('../styles/market_wares.css');
     assert.match(css, /border-image: var\(--pic\)/);
     assert.doesNotMatch(css, /mix-blend-mode: multiply/);
+});
+
+test('a market card is never wider inside than outside, so long words cannot be cut', () => {
+    const css = read('../styles/market_wares.css');
+    const rule = (selector) => css.slice(css.indexOf(`${selector} {`)).split('}')[0];
+    for (const selector of ['.mm-shelves .shop-item-card.mm-ware', '.mm-shelves .mm-ware .mm-ware__body']) {
+        assert.match(rule(selector), /grid-template-columns: minmax\(0, 1fr\)/, selector);
+    }
+    assert.doesNotMatch(rule('.mm-shelves .mm-ware .shop-buy-btn'), /nowrap/);
 });

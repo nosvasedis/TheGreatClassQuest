@@ -48,7 +48,14 @@ const STRUCK = {
     marimba: { level: 0.46, partials: [[1, 1, 0.2], [3.93, 0.24, 0.05], [9.2, 0.08, 0.015]] },
     xylo: { level: 0.36, partials: [[1, 1, 0.13], [3.0, 0.45, 0.05], [6.1, 0.2, 0.02]] },
     harp: { level: 0.34, partials: [[1, 1, 0.42], [2.001, 0.5, 0.27], [3.003, 0.27, 0.18], [4.007, 0.14, 0.11], [5.01, 0.08, 0.07], [6.02, 0.04, 0.05]] },
-    timpani: { level: 0.46, partials: [[1, 1, 0.42], [1.5, 0.5, 0.26], [1.99, 0.3, 0.2], [2.44, 0.17, 0.13], [2.9, 0.1, 0.08]] }
+    timpani: { level: 0.46, partials: [[1, 1, 0.42], [1.5, 0.5, 0.26], [1.99, 0.3, 0.2], [2.44, 0.17, 0.13], [2.9, 0.1, 0.08]] },
+    // The everyday sounds (utils/sound/scores.mjs) are made of these four.
+    // A thumb piano: a round tine with a quick metal ping on top.
+    kalimba: { level: 0.42, partials: [[1, 1, 0.26], [2.0, 0.14, 0.12], [5.42, 0.16, 0.03], [8.1, 0.05, 0.012]] },
+    celesta: { level: 0.3, partials: [[1, 1, 0.42], [2.0, 0.12, 0.2], [4.0, 0.2, 0.09], [10.2, 0.04, 0.012]] },
+    // A fingertip on wood.
+    wood: { level: 0.3, partials: [[1, 1, 0.02], [0.52, 0.7, 0.026], [2.6, 0.35, 0.009]] },
+    coin: { level: 0.24, partials: [[1, 1, 0.2], [1.51, 0.6, 0.15], [2.74, 0.42, 0.09], [3.76, 0.25, 0.05]] }
 };
 
 /** A band-limited saw step correction (polyBLEP). */
@@ -145,6 +152,17 @@ function boom(out, rate, at, hz, amp, length) {
     }
 }
 
+/** A drop of water: a tiny note that springs up into its pitch. */
+function drip(out, rate, at, hz, amp, length) {
+    const n = Math.min(out.length - at, Math.ceil(length * 6 * rate));
+    let phase = 0;
+    for (let i = 0; i < n; i += 1) {
+        const t = i / rate;
+        phase += TAU * hz * (1 - 0.55 * Math.exp(-t / (length * 0.35))) / rate;
+        out[at + i] += Math.sin(phase) * Math.min(1, t / 0.003) * Math.exp(-t / (length * 0.8)) * amp * 0.4;
+    }
+}
+
 /** Noise shaped by a moving filter: from -> to Hz, high-pass or band-pass. */
 export function air(out, rate, at, amp, length, random, { from, to, q = 0.7, high = false, shape }) {
     const n = Math.min(out.length - at, Math.ceil(length * rate));
@@ -171,6 +189,8 @@ const AIR = {
     riser: (out, rate, at, amp, d, random) => air(out, rate, at, amp * 1.1, d, random, { from: 500, to: 7000, q: 0.55, shape: (k) => k * k * (k > 0.96 ? (1 - k) * 25 : 1) }),
     whoosh: (out, rate, at, amp, d, random) => air(out, rate, at, amp * 1.3, d, random, { from: 700, to: 3600, q: 0.7, shape: (k) => Math.sin(Math.PI * k) ** 2 }),
     breath: (out, rate, at, amp, d, random) => air(out, rate, at, amp * 0.7, d, random, { from: 2400, to: 500, q: 0.8, shape: (k) => Math.min(1, k * 9) * (1 - k) ** 2 }),
+    // A pen stroke on paper: a dry rustle that catches on the grain.
+    quill: (out, rate, at, amp, d, random) => air(out, rate, at, amp * 0.8, d, random, { from: 3200, to: 4600, q: 0.9, shape: (k, t) => Math.sin(Math.PI * k) ** 0.7 * (0.55 + 0.45 * Math.sin(TAU * 38 * t)) }),
     clap: (out, rate, at, amp, d, random) => [0, 0.011, 0.023].forEach((gap, j) => {
         const start = at + Math.round(gap * rate);
         if (start < out.length) air(out, rate, start, amp * (j === 2 ? 2.4 : 1.4), 0.2, random, { from: 1500, to: 1200, q: 0.7, shape: (k, t) => Math.exp(-t / (j === 2 ? 0.038 : 0.006)) });
@@ -285,6 +305,7 @@ export function renderScore(score, rate = 44100, more = {}) {
         } else if (SECTIONS[i]) bow(out, rate, at, midiHz(m), v, d, SECTIONS[i]);
         else if (i === 'choir') sing(out, rate, at, midiHz(m), v, d);
         else if (i === 'boom') boom(out, rate, at, midiHz(m), v, d);
+        else if (i === 'drop') drip(out, rate, at, midiHz(m), v, d);
         else if (AIR[i]) AIR[i](out, rate, at, v, d, random);
         else if (more[i]) more[i](out, rate, at, note, random);
         else throw new Error(`Unknown instrument: ${i}`);
@@ -302,4 +323,4 @@ export function renderScore(score, rate = 44100, more = {}) {
     return { left, right, rate };
 }
 
-export const INSTRUMENTS = new Set([...Object.keys(STRUCK), ...Object.keys(SECTIONS), ...Object.keys(AIR), 'choir', 'boom', 'dust']);
+export const INSTRUMENTS = new Set([...Object.keys(STRUCK), ...Object.keys(SECTIONS), ...Object.keys(AIR), 'choir', 'boom', 'drop', 'dust']);

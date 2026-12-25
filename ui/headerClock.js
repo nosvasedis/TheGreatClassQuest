@@ -142,6 +142,8 @@ export function playHeaderIntro(header) {
 
 /** True while the loading screen still hides the header. */
 export function isHeaderCovered() {
+    // Empty sky until Lumi has settled on it and her light opens it (ui/homeArrival.js).
+    if (document.documentElement.classList.contains('is-lumi-on-her-way')) return true;
     const loading = document.getElementById('loading-screen');
     return Boolean(loading)
         && !loading.classList.contains('hidden')
@@ -161,6 +163,8 @@ export function playHeaderIntroWhenRevealed(header) {
         return;
     }
     const observer = new MutationObserver(() => {
+        // On the way into Home, Lumi's own light opens the header when she settles (ui/homeArrival.js).
+        if (document.documentElement.classList.contains('is-lumi-on-her-way')) { observer.disconnect(); return; }
         if (isHeaderCovered()) return;
         observer.disconnect();
         // Lumi's woosh is over and the scene is melting away (templates/loading.js#playLoadingExit).

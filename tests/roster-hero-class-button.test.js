@@ -7,7 +7,7 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'ui', 'tabs', 'classes
 
 test('a chosen hero class in the roster is a button that opens the Deck of Paths', () => {
     const block = source.slice(source.indexOf('const heroClassTool = s.heroClass'), source.indexOf('const skillTool'));
-    assert.match(block, /tag: heroProgressionEnabled \? 'button' : 'span'/);
+    assert.match(block, /tag: heroProgressionEnabled \? 'button' : 'div'/);
     assert.match(block, /is-set\$\{heroProgressionEnabled \? ' hero-class-select-btn' : ''\}/);
 });
 

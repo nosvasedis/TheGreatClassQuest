@@ -12,18 +12,18 @@ Base perk for every class: **+10 Gold** when the award reason matches their voca
 
 A coloured **aura ring** appears on leaderboards from **level 3**.
 
-When a new level opens, the **LEVEL UP!** moment plays on the projector in the class colour: the medallion rises, the rank ladder climbs, the new title unfurls on a ribbon, then the two skill paths of the new level. Tap to skip to the end. Several level-ups at once play one after another (**Next hero**). The Skill Tree button then **pulses** on the roster until they pick **one of two** permanent branches.
+When a new level opens, the **LEVEL UP!** moment plays on the projector in the class colour: the medallion rises, the rank ladder climbs, the new title unfurls on a ribbon, then the two skill paths of the new level. Tap to skip to the end. Several level-ups at once play one after another (**Next hero**). The Skill Tree button then waits on the student’s page until they pick **one of two** permanent branches.
 
 ## How you assign a class
 
-Hero Path is **not** a tenth tab. You assign it on the roster, as a **ceremony** the child can tap — like Guild Sorting.
+Hero Path is **not** a tenth tab. You assign it on the student’s page, as a **ceremony** the child can tap — like Guild Sorting.
 
-1. Open **Teacher Settings → My Classes → Manage Students** (or the roster shortcut).
-2. Each row groups its buttons as **Hero path** (Guild, Class, Skills), **Records** and **Manage**. If they have **no Hero Class** yet, tap the **Class** shield in the **Hero path** group (**Choose Hero Class**). Once they have one, that slot shows their class emblem instead, and tapping it opens the **Deck of Paths** to change the class (a path that is locked opens as a read-only shrine). To choose or change it from the profile, tap **Edit** (the pencil in the **Manage** group) → the **Hero path** section → **Choose Hero Class** (or **Change Hero Class** if they already have one).
+1. Open **Teacher Settings → My Classes → Students** and press the student’s name.
+2. Under **Hero** on the right page, press the hero class button (**Choose Hero Class** if they have none yet). Once they have one, it shows their class instead, and tapping it opens the **Deck of Paths** to change the class (a path that is locked opens as a read-only shrine). To choose or change it from the profile, press **Edit details**, then **Choose Hero Class** (or **Change Hero Class** if they already have one).
 3. The ceremony opens on the board. They tap a class to **preview** it (the hall morphs to that vocation’s colour). **Swear this Path** saves the class at once. **Not yet** / close does not save.
 4. A short result beat follows: **You are a Guardian!** (or Sage, Paladin, Artificer, Scholar, Vanguard, Nomad, Patron). **Let's Go!** closes it.
 5. **No Class** is still a real choice: simply do **not** run the ceremony. A child may stay unassigned all year; the ceremony itself does not offer No Class.
-6. **Skills** (the sitemap button in the row's **Hero path** group, or **Skill tree** in the profile's Hero path section) opens their vocation tree. The roster button pulses when a new branch is waiting.
+6. **Skill tree** (beside the hero class, or inside **Edit details**) opens their vocation tree. It says *A new skill to choose* when a new branch is waiting.
 
 **Lock rule:** the class they already have stays. Each school year they may swear a **different** class **twice**. The first change leaves the path open. The second change **locks** it for the rest of that school year. After lock, **Your Path** opens a read-only shrine of the current class. A new school year does not remove the class; it restores two changes. Saving other profile details (name, dates) never changes the Hero Class. The first assignment, when they have no class yet, does not use up a change.
 
@@ -48,9 +48,9 @@ Thresholds assume a long September–June year, not a sprint.
 
 ## How skills work — the Skill Tree on screen
 
-Open it from **Manage Students** (the **Skills** sitemap button), from the enlarged avatar, or from the **LEVEL UP!** celebration. The window is the child’s **Ascension Path**, a night sky in their class colour: the class crest and current title at the top, then a meter of stars in *that* virtue with one diamond **seal** per level and a line saying how many more stars reach the next title. Below, the path climbs from **The journey begins** at the bottom to the capstone at the top, and opens scrolled to the seal that matters now. Each seal sits on a glowing spine that fills as stars come in, with its two skills branching left and right. Locked seals show the stars they need.
+Open it from the student’s page (**Skill tree**), from the enlarged avatar, or from the **LEVEL UP!** celebration. The window is the child’s **Ascension Path**, a night sky in their class colour: the class crest and current title at the top, then a meter of stars in *that* virtue with one diamond **seal** per level and a line saying how many more stars reach the next title. Below, the path climbs from **The journey begins** at the bottom to the capstone at the top, and opens scrolled to the seal that matters now. Each seal sits on a glowing spine that fills as stars come in, with its two skills branching left and right. Locked seals show the stars they need.
 
-At each new level the Skill Tree button **pulses** on the roster until they pick **one of two** permanent branches (A or B). On the path, that seal glows with **Level up! Choose one** and both skills float and shimmer. Tapping one opens a short rite (**Awaken this skill** / **Reconsider**). When they awaken it, the skill bursts into light and stays lit. The other branch dims to **Path not taken**. If an earlier seal still needs a choice, later unlocked seals wait for it. Help them read both cards aloud: extra Gold for themselves, bonus stars (these *do* move ranks), Gold to classmates who earned the same reason today, Gold to guildmates, a gift to a random classmate, or a **first time this calendar month** gift to the whole guild.
+At each new level the Skill tree button says *A new skill to choose* until they pick **one of two** permanent branches (A or B). On the path, that seal glows with **Level up! Choose one** and both skills float and shimmer. Tapping one opens a short rite (**Awaken this skill** / **Reconsider**). When they awaken it, the skill bursts into light and stays lit. The other branch dims to **Path not taken**. If an earlier seal still needs a choice, later unlocked seals wait for it. Help them read both cards aloud: extra Gold for themselves, bonus stars (these *do* move ranks), Gold to classmates who earned the same reason today, Gold to guildmates, a gift to a random classmate, or a **first time this calendar month** gift to the whole guild.
 
 Effects only fire when the **matching reason** is awarded (Respect for a Guardian, a star from any Training Grounds game for a Vanguard, Welcome Back for a Nomad, a Hero's Boon **gift** for a Patron, and so on). Unused branches stay dark. From **level 3** a coloured **aura ring** appears on leaderboards.
 

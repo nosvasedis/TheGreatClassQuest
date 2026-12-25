@@ -2,7 +2,7 @@
 // Every game gets the same gate and the same panel (board, knots, Game Master desk, keepsake shelf,
 // last rounds) from one table. Story Weavers' board and desk are fixed markup because its book,
 // word and pages keep their place; the other boards are drawn round by round into their slots.
-import { questHeaderHtml } from '../../../ui/tabs/questHeader.mjs';
+import { headerCharm, headerPlateHtml, questHeaderHtml } from '../../../ui/tabs/questHeader.mjs';
 import { TRAINING_GAMES, TRAINING_GAME_KEYS } from '../../../features/trainingGroundsCore.mjs';
 
 /** Colours the phone Wand borrows for each gate. */
@@ -10,22 +10,28 @@ const GATE_COLOURS = { map: ['#6f7ff0', '#33439c'], story: ['#ec4899', '#be185d'
 
 /** Four gates, one per game, hanging from the header board. They are the tab list. */
 const GATES = `<nav id="tg-tabs" class="tg-gates" role="tablist" aria-label="Training Grounds games">${TRAINING_GAME_KEYS.map((key, i) => `
-                        <button type="button" id="tg-tab-${key}" class="tg-gate tg-gate--${key}" role="tab" data-tg-game="${key}" aria-selected="false" aria-controls="tg-panel-${key}" style="--i:${i}" data-remote-label="${TRAINING_GAMES[key].name}" data-remote-bg="${GATE_COLOURS[key][0]}" data-remote-bg2="${GATE_COLOURS[key][1]}" data-remote-fg="#ffffff">
+                        <button type="button" id="tg-tab-${key}" class="tg-gate qh-hung tg-gate--${key}" role="tab" data-tg-game="${key}" aria-selected="false" aria-controls="tg-panel-${key}" style="--i:${i}" data-remote-label="${TRAINING_GAMES[key].name}" data-remote-bg="${GATE_COLOURS[key][0]}" data-remote-bg2="${GATE_COLOURS[key][1]}" data-remote-fg="#ffffff">
                             <span class="tg-gate__emblem" data-tg-emblem="${key}" aria-hidden="true"></span>
                             <span class="tg-gate__text"><span class="tg-gate__name">${TRAINING_GAMES[key].name}</span><span class="tg-gate__skill">${TRAINING_GAMES[key].skillLabel}</span></span>
                             <span class="tg-gate__knots" data-tg-knots="${key}" aria-hidden="true"><span class="sw-knot"></span><span class="sw-knot"></span></span>
                         </button>`).join('')}
                     </nav>`;
 
-const CREST = '<svg viewBox="0 0 72 60" focusable="false"><g stroke="#23301a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M10 8L46 44M62 8L26 44" stroke-width="11"/><path d="M10 8L46 44M62 8L26 44" stroke="#f1d9a4" stroke-width="5"/><path d="M34 52L52 34M38 52L20 34" stroke-width="10"/><path d="M34 52L52 34M38 52L20 34" stroke="#e0a13a" stroke-width="4"/><circle cx="36" cy="27" r="15" fill="#fff4d8"/><circle cx="36" cy="27" r="9" fill="#e2566c" stroke-width="3"/><circle cx="36" cy="27" r="3.500" fill="#fff4d8" stroke="none"/></g></svg>';
-
 const HEADER = questHeaderHtml({
     theme: 'grounds',
+    tab: 'reward-ideas-tab',
     title: 'Training Grounds',
     kicker: 'Four class games, one for each hero skill',
-    crest: CREST,
-    when: `<div class="tg-plate"><span class="tg-plate__art" aria-hidden="true"><i class="fas fa-star"></i></span><span class="qh__copy"><span class="qh__label" id="tg-head-wins-label">Trained so far</span><span class="qh__value" id="tg-head-wins"></span></span></div>`,
-    who: `<div class="tg-plate tg-plate--class"><span class="qh__copy"><span class="qh__label">Training now</span><span class="qh__value" id="tg-head-class"></span></span><span class="tg-plate__art" id="tg-head-logo" aria-hidden="true"></span></div>`,
+    when: headerPlateHtml({
+        art: `<span class="qh__seat" aria-hidden="true">${headerCharm('star')}</span>`,
+        label: '<span class="qh__label" id="tg-head-wins-label">Trained so far</span>',
+        value: '<span class="qh__value" id="tg-head-wins"></span>'
+    }),
+    who: headerPlateHtml({
+        art: '<span class="qh__seat" id="tg-head-logo" aria-hidden="true"></span>',
+        label: '<span class="qh__label">Training now</span>',
+        value: '<span class="qh__value" id="tg-head-class"></span>'
+    }),
     deck: GATES
 });
 

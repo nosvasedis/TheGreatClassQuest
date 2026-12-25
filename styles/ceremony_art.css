@@ -1,0 +1,189 @@
+/* ==========================================================================
+   The ceremonies' sculpted pieces: pictures rendered by tools/ceremony-art, set
+   in place here. Loaded with the ceremony that needs it (arena, garden, grand).
+   Only transform and opacity ever move, so a picture is drawn once.
+   ========================================================================== */
+
+.cer-shield, .cer-laurel, .cer-crown, .cer-swords, .cer-torch__bowl, .cer-seal__half {
+    display: block;
+    background: center / contain no-repeat;
+}
+.cer-shield { width: 100%; height: 100%; background-image: url('../assets/ceremony/art/shield-gold.webp'); }
+.cer-shield--silver { background-image: url('../assets/ceremony/art/shield-silver.webp'); }
+.cer-shield--bronze { background-image: url('../assets/ceremony/art/shield-bronze.webp'); }
+.cer-shield--steel { background-image: url('../assets/ceremony/art/shield-steel.webp'); }
+.cer-shield--mystery { background-image: url('../assets/ceremony/art/shield-mystery.webp'); }
+.cer-laurel { background-image: url('../assets/ceremony/art/laurel-gold.webp'); }
+.cer-laurel--silver { background-image: url('../assets/ceremony/art/laurel-silver.webp'); }
+.cer-crown { width: 100%; aspect-ratio: 4 / 3; background-image: url('../assets/ceremony/art/crown.webp'); }
+.cer-swords { background-image: url('../assets/ceremony/art/swords.webp'); }
+.cer-logo { width: 1.12em; height: 1.12em; display: block; }
+
+/* ---------------------------------------------------------------- the arena, lit for its month */
+
+.cer-world { position: absolute; inset: 0; transform-origin: 50% 88%; transition: transform 2.6s cubic-bezier(.3, .05, .2, 1); will-change: transform; }
+.cer-screen:is([data-scene="classes"], [data-scene="heroes"]) .cer-world { transform: scale(1.015); }
+.cer-screen[data-scene="duel"] .cer-world { transform: scale(1.03); }
+.cer-screen.is-drumroll .cer-world { transform: scale(1.07); transition-duration: 3.2s; }
+.cer-screen.is-revealed .cer-world { transform: scale(1.02); transition: transform 0.7s cubic-bezier(.16, 1, .3, 1); }
+.cer-screen:is([data-scene="outro"], [data-scene="standings"]) .cer-world { transform: scale(1.02) translateY(1%); }
+
+.cer-stands { position: absolute; left: 0; right: 0; bottom: 0; height: max(70.4vh, 39.6vw); }
+.cer-stands__layer {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover; object-position: 50% 100%;
+    opacity: 0;
+    transition: opacity 1.4s ease;
+}
+.cer-stands.is-painted .cer-stands__layer--ember { opacity: 1; }
+.cer-screen[data-realm="violet"] .cer-stands .cer-stands__layer--ember { opacity: 0; }
+.cer-screen[data-realm="violet"] .cer-stands .cer-stands__layer--violet { opacity: 1; }
+.cer-screen.is-cheering .cer-stands__layer--crowd-a { animation: cer-crowd-hop 0.46s cubic-bezier(.3, 0, .5, 1) 5; }
+.cer-screen.is-cheering .cer-stands__layer--crowd-b { animation: cer-crowd-hop 0.46s cubic-bezier(.3, 0, .5, 1) 0.2s 5; }
+@keyframes cer-crowd-hop { 0%, 100% { transform: none; } 45% { transform: translateY(-1.1vh); } }
+
+/* The floor in front of the stage sinks into shade, so cards and words stand clear of it. */
+.cer-stands::after {
+    content: '';
+    position: absolute; inset: 0;
+    z-index: 1;
+    background: radial-gradient(ellipse 46% 52% at 50% 52%, rgba(8, 3, 18, 0.8), rgba(8, 3, 18, 0) 100%), linear-gradient(0deg, rgba(8, 3, 18, 0.72), rgba(8, 3, 18, 0) 34%);
+}
+
+.cer-torch { position: absolute; bottom: 7%; width: clamp(84px, 10.4vw, 190px); aspect-ratio: 300 / 420; }
+.cer-torch--l { left: 1.5%; }
+.cer-torch--r { right: 1.5%; }
+.cer-torch__bowl { position: absolute; inset: 0; background-image: url('../assets/ceremony/art/bowl.webp'); }
+.cer-torch__fire { position: absolute; left: 0; bottom: 81%; width: 100%; aspect-ratio: 1 / 1.18; overflow: hidden; transition: opacity 1.4s ease; }
+.cer-torch--r .cer-torch__fire { transform: scaleX(-1); }
+.cer-torch__fire i { position: absolute; left: 0; top: 0; width: 2000%; height: 100%; background: var(--flame-ember) 0 0 / 100% 100% no-repeat; animation: cer-fire-play 1.25s steps(20) infinite; will-change: transform; }
+.cer-torch--r .cer-torch__fire i { animation-delay: -0.55s; }
+.cer-torch__fire--violet i { background-image: var(--flame-violet); }
+@keyframes cer-fire-play { to { transform: translateX(-100%); } }
+.cer-torch__glow {
+    position: absolute;
+    left: 50%; top: -14%;
+    width: 430%; aspect-ratio: 1;
+    margin: -215% 0 0 -215%;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--mt-torch-glow, rgba(251, 146, 60, 0.42)), transparent 64%);
+    transition: opacity 1.4s ease;
+}
+.cer-torch__glow--violet { background: radial-gradient(circle, rgba(167, 139, 250, 0.46), rgba(167, 139, 250, 0) 64%); }
+.cer-torch__fire--violet, .cer-torch__glow--violet,
+.cer-screen[data-realm="violet"] :is(.cer-torch__fire--ember, .cer-torch__glow--ember) { opacity: 0; }
+.cer-screen[data-realm="violet"] :is(.cer-torch__fire--violet, .cer-torch__glow--violet) { opacity: 1; }
+.cer-screen:not([data-realm="violet"]) .cer-torch__fire--violet i,
+.cer-screen[data-realm="violet"] .cer-torch__fire--ember i { animation-play-state: paused; }
+
+/* ---------------------------------------------------------------- light */
+
+.cer-beam { background: url('../assets/ceremony/art/light-beam.webp') center / 100% 100% no-repeat; clip-path: none; rotate: 180deg; transform-origin: 50% 0; bottom: 12%; opacity: 0.4; }
+.cer-screen[data-realm="violet"] .cer-beam { background: url('../assets/ceremony/art/light-beam-violet.webp') center / 100% 100% no-repeat; }
+.cer-spot { top: -6%; width: 44vw; height: 118%; background: url('../assets/ceremony/art/light-beam.webp') center / 100% 100% no-repeat; clip-path: none; }
+.cer-pillar { width: 190%; height: 130vh; bottom: 0; background: url('../assets/ceremony/art/light-beam.webp') center / 100% 100% no-repeat; clip-path: none; }
+.cer-flash { background: radial-gradient(circle at 50% 46%, rgba(255, 244, 205, 0.95), rgba(255, 214, 120, 0.45) 34%, rgba(255, 190, 90, 0) 74%); }
+.cer-rays { background: center / contain no-repeat; -webkit-mask-image: none; mask-image: none; border-radius: 0; }
+.cer-rays--gold { background-image: url('../assets/ceremony/art/light-rays-gold.webp'); }
+.cer-rays--silver { background-image: url('../assets/ceremony/art/light-rays-silver.webp'); }
+.cer-rays--bronze { background-image: url('../assets/ceremony/art/light-rays-bronze.webp'); }
+.cer-intro__halo { inset: -62%; border-radius: 0; background: url('../assets/ceremony/art/light-rays-gold.webp') center / contain no-repeat; -webkit-mask: none; mask: none; animation-duration: 90s; }
+
+/* ---------------------------------------------------------------- cards: velvet in a cast metal frame */
+
+.cer-card__frame {
+    border-width: 5px;
+    background:
+        radial-gradient(ellipse 80% 42% at 50% 20%, color-mix(in srgb, var(--m2) 26%, transparent), transparent 72%) padding-box,
+        linear-gradient(180deg, #2c1c4c, #150b28 72%, #1c1036) padding-box,
+        linear-gradient(160deg, var(--m1) 0%, var(--m2) 22%, var(--m3) 46%, var(--m2) 62%, var(--m1) 74%, var(--m3) 100%) border-box;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 0 2px color-mix(in srgb, var(--m2) 40%, transparent), inset 0 14px 26px rgba(0, 0, 0, 0.35), 0 2px 0 var(--m3), 0 26px 44px -8px rgba(0, 0, 0, 0.7), 0 0 60px var(--mglow);
+}
+.cer-card__plate { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -2px 3px rgba(0, 0, 0, 0.28), 0 5px 12px rgba(0, 0, 0, 0.5); }
+.cer-crest .cer-shield { filter: drop-shadow(0 8px 8px rgba(0, 0, 0, 0.45)); }
+.cer-crest__emblem { font-size: calc(var(--emblem) * 0.4); margin-top: -2%; }
+.cer-medallion__laurel { inset: -20%; width: 140%; height: 140%; }
+.cer-medallion__crown, .cer-crest__crown { width: 66%; aspect-ratio: 4 / 3; top: -24%; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.5)); }
+.cer-medallion__crown .cer-crown, .cer-crest__crown .cer-crown { height: 100%; }
+
+.cer-medal__coin { overflow: hidden; background: url('../assets/ceremony/art/coin-gold.webp') center / 104% 104% no-repeat; box-shadow: 0 6px 12px rgba(0, 0, 0, 0.5), 0 0 22px var(--cglow); }
+.cer-medal--silver .cer-medal__coin { background-image: url('../assets/ceremony/art/coin-silver.webp'); }
+.cer-medal--bronze .cer-medal__coin { background-image: url('../assets/ceremony/art/coin-bronze.webp'); }
+.cer-outro__coin { width: 34px; height: 34px; background: url('../assets/ceremony/art/coin-gold.webp') center / cover no-repeat; box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45); }
+.cer-outro__medal--silver .cer-outro__coin { background-image: url('../assets/ceremony/art/coin-silver.webp'); }
+.cer-outro__medal--bronze .cer-outro__coin { background-image: url('../assets/ceremony/art/coin-bronze.webp'); }
+
+/* The sealed card: dark velvet, a quilted pattern and a real wax seal. */
+.cer-flip__back {
+    border-width: 5px;
+    background: radial-gradient(ellipse 70% 50% at 50% 42%, #5a1a34, #2b0f1e 62%, #140816) padding-box, linear-gradient(160deg, var(--m1) 0%, var(--m2) 22%, var(--m3) 46%, var(--m2) 62%, var(--m1) 74%, var(--m3) 100%) border-box;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5), inset 0 0 46px rgba(0, 0, 0, 0.55), 0 26px 44px -8px rgba(0, 0, 0, 0.7), 0 0 50px var(--mglow);
+}
+.cer-screen[data-realm="violet"] .cer-flip__back { background: radial-gradient(ellipse 70% 50% at 50% 42%, #432a80, #221442 62%, #0f0a24) padding-box, linear-gradient(160deg, var(--m1) 0%, var(--m2) 22%, var(--m3) 46%, var(--m2) 62%, var(--m1) 74%, var(--m3) 100%) border-box; }
+.cer-flip__pattern { background: repeating-linear-gradient(45deg, rgba(255, 226, 160, 0.09) 0 1px, rgba(0, 0, 0, 0.2) 1px 3px, transparent 3px 30px), repeating-linear-gradient(-45deg, rgba(255, 226, 160, 0.09) 0 1px, rgba(0, 0, 0, 0.2) 1px 3px, transparent 3px 30px); }
+.cer-seal { display: block; width: 58%; max-width: 190px; aspect-ratio: 1; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, 0.5)); }
+.cer-seal__half { position: absolute; inset: 0; background-image: url('../assets/ceremony/art/seal.webp'); transform-box: border-box; }
+.cer-seal__half--l { clip-path: polygon(0 0, 54% 0, 46% 22%, 55% 40%, 45% 60%, 54% 80%, 48% 100%, 0 100%); }
+.cer-seal__half--r { clip-path: polygon(54% 0, 100% 0, 100% 100%, 48% 100%, 54% 80%, 45% 60%, 55% 40%, 46% 22%); }
+.cer-reveal.is-breaking .cer-seal__half--l { transform: translate(-22%, 8%) rotate(-20deg); }
+.cer-reveal.is-breaking .cer-seal__half--r { transform: translate(22%, 8%) rotate(20deg); }
+
+/* ---------------------------------------------------------------- the duel */
+
+.cer-swords { inset: -52% -56%; width: 212%; height: 204%; opacity: 1; }
+.cer-vs__ring { inset: 20%; background: radial-gradient(circle at 42% 36%, #7a1f2a, #3b0a14 66%, #22050c); box-shadow: inset 0 0 0 4px #d4a017, inset 0 0 0 6px #6b4308, inset 0 6px 14px rgba(0, 0, 0, 0.6), 0 10px 22px rgba(0, 0, 0, 0.55), 0 0 40px rgba(220, 38, 38, 0.45); }
+.cer-duel.is-tense .cer-vs__ring { animation: none; }
+/* The champion steps forward into the light; the runner-up makes room, still proud. */
+.cer-duel.is-revealed:not(.is-podium) .cer-duelist { transition: transform 0.9s cubic-bezier(.2, 1.1, .3, 1); }
+.cer-duel.is-revealed:not(.is-podium) .cer-duelist.is-winner { z-index: 3; }
+.cer-duel.is-revealed:not(.is-podium) .cer-duelist--left.is-winner { transform: translateX(16%); }
+.cer-duel.is-revealed:not(.is-podium) .cer-duelist--right.is-winner { transform: translateX(-16%); }
+.cer-duel.is-revealed:not(.is-podium) .cer-duelist.is-winner .cer-card { transform: scale(1.06); }
+.cer-duel.is-revealed:not(.is-podium) .cer-duelist.is-runnerup .cer-card { transform: scale(0.84); }
+.cer-duel.is-revealed:not(.is-podium) .cer-duelist.is-winner ~ .cer-duelist.is-winner { transform: none; }
+
+/* ---------------------------------------------------------------- the podium */
+
+.cer-step { width: 100%; margin-top: 0; }
+.cer-step__face { background: url('../assets/ceremony/art/step-1.webp') center / 100% 100% no-repeat !important; box-shadow: none !important; border-radius: 0; padding-top: 7%; overflow: visible; }
+.cer-step__face::after { display: none; }
+.cer-step--2 .cer-step__face { background-image: url('../assets/ceremony/art/step-2.webp') !important; }
+.cer-step--3 .cer-step__face { background-image: url('../assets/ceremony/art/step-3.webp') !important; }
+.cer-step__sheen { display: none; }
+.cer-step__num { background: none; color: color-mix(in srgb, var(--m3) 82%, #000); -webkit-text-fill-color: currentColor; filter: none; text-shadow: 0 1.5px 0 rgba(255, 255, 255, 0.85), 0 -1px 0 rgba(0, 0, 0, 0.25); margin-top: 0; }
+.cer-step__word { color: color-mix(in srgb, var(--m3) 82%, #000); }
+.cer-step--2 .cer-step__word, .cer-step--3 .cer-step__word { display: none; }
+.cer-duel.is-podium { --h1: clamp(84px, 18vh, 170px); --h2: clamp(62px, 13vh, 124px); --h3: clamp(48px, 9.6vh, 92px); column-gap: 0; width: min(980px, 100%); }
+.cer-duel.is-podium.is-duo, .cer-duel.is-podium.is-tie { width: min(700px, 100%); }
+.cer-duel.is-podium .cer-duelist { margin-inline: 10px; }
+.cer-duel.is-podium [data-place="1"], .cer-duel.is-podium [data-place="1b"] { margin-bottom: -10px; }
+.cer-duel.is-podium [data-place="2"] { margin-bottom: calc(var(--h2) - var(--h1) - 9px); }
+.cer-duel.is-podium [data-place="3"] { margin-bottom: calc(var(--h3) - var(--h1) - 8px); }
+.cer-duel.is-podium .cer-duelist.is-winner .cer-card { transform: scale(1.04); transform-origin: 50% 100%; }
+.cer-duel.is-podium .cer-duelist.is-runnerup .cer-card { transform-origin: 50% 100%; }
+
+/* ---------------------------------------------------------------- weak machines, less motion */
+
+.cer-screen[data-tier="lite"] .cer-torch__fire i { animation-duration: 1.9s; }
+.cer-screen[data-tier="lite"] .cer-crest .cer-shield, .cer-screen[data-tier="lite"] .cer-seal { filter: none; }
+@media (prefers-reduced-motion: reduce) {
+    .cer-world { transition: none; transform: none !important; }
+    .cer-torch__fire i, .cer-stands__layer { animation: none !important; }
+}
+@media (max-width: 640px) {
+    .cer-torch { width: 64px; bottom: 12%; }
+    .cer-duel .cer-duelist.is-winner, .cer-duel .cer-duelist { transform: none !important; }
+}
+
+/* ---------------------------------------------------------------- small places for the crown */
+.cer-route-stop .cer-crown { grid-row: span 2; width: 30px; }
+.cer-outro__crowns .cer-crown { width: 30px; }
+.cer-gate__sigil .cer-crown { position: relative; width: 44%; }
+.cer-gate__laurel { inset: 8%; width: 84%; height: 84%; }
+.cer-topbar__crumb { background: rgba(16, 8, 30, 0.88); color: var(--cer-ink); }
+.cer-pennant:nth-of-type(5) { display: none; }
+.cer-keyhint { padding: 5px 12px; border-radius: 999px; background: rgba(16, 8, 30, 0.8); color: var(--cer-ink); }
+.cer-gate__kicker { color: #ddd6fe; }
+.cer-gate__text { color: #f3edff; }
+.cer-intro__stage, .cer-intro__kicker { text-shadow: 0 2px 8px rgba(8, 3, 18, 0.9), 0 0 2px rgba(8, 3, 18, 0.9); }

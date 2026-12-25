@@ -43,46 +43,11 @@
 
 /* ── 1. The board over the stall: the race header's layout (.qh) with the Market's own board ── */
 
-.qh--market {
-    --qh-ink: #fff4d9;
-    --qh-soft: #f8d79a;
-    --qh-face-a: #7a4668;
-    --qh-face-b: #432450;
-    --qh-rim: #e3b260;
-    --qh-edge: #3a1e45;
-    --qh-shadow: rgba(52, 24, 60, 0.36);
-    --qh-accent: #7443c6;
-}
-
-.mm-facade.qh {
-    z-index: 46; /* the board hangs in front of the awning's rod */
-    width: min(100%, 62rem);
-    margin: 0.35rem auto 1.45rem;
-}
-
 .qh__board.mm-board path { fill: none; }
-.qh__board .mm-board__under { stroke: #2c1536; stroke-opacity: 0.55; stroke-width: 5px; translate: 0 3px; }
-.qh__board .mm-board__face { fill: url(#mmb-face) !important; }
-.qh__board .mm-board__glow { fill: url(#mmb-glow) !important; }
-.qh__board .mm-board__grain { stroke: #ffdcc0; stroke-opacity: 0.09; stroke-width: 2.5px; }
-.qh__board .mm-board__gold { stroke: url(#mmb-gold); stroke-width: 4px; }
-.qh__board .mm-board__shine { stroke: #fffbe8; stroke-opacity: 0.55; stroke-width: 1px; translate: 0 -1px; }
 
 /* the month's sprig is shared with the quest map: here its drawn line softens into the paint */
-.qh--market [stroke-width='2.4'] { stroke-opacity: 0.4; stroke-width: 1.2px; }
-
-.app-tab .qh--market h2.qh__name {
-    color: #fff4d9;
-    text-shadow: 0 1px 0 #d79a55, 0 3px 7px rgba(24, 6, 34, 0.6), 0 0 26px rgba(255, 200, 120, 0.35);
-}
 
 /* an amethyst set in gold at each end */
-.qh--market::before,
-.qh--market::after { content: ''; position: absolute; z-index: 1; top: 53%; width: 1.25rem; height: 1.25rem; margin-top: -0.625rem; border-radius: 50%; background: radial-gradient(circle at 36% 28%, #fff 0 7%, #ead0ff 16%, #b071f0 40%, #6b2fae 62%, #45196f 68%, transparent 69%), var(--mm-gilt); box-shadow: 0 2px 5px rgba(30, 8, 40, 0.5); }
-.qh--market::before { left: -0.4rem; }
-.qh--market::after { right: -0.4rem; }
-
-.qh--market .qh__value { overflow: hidden; text-overflow: ellipsis; }
 
 /* an enamel plate: glossy, lit from above */
 .mm-open {
@@ -1223,18 +1188,6 @@
     .mm-shop .shop-catalog { padding-inline: 1.1rem; }
 }
 
-@media (max-width: 1023px) {
-    .mm-facade.qh { width: min(100%, 36rem); margin-bottom: 2.4rem; }
-    .qh--market .qh__title { grid-area: 1 / 1 / auto / 3; }
-    .qh--market .qh__month { grid-area: 2 / 1 / auto / -1; justify-self: start; }
-    .qh--market .qh__value { font-size: 1.15rem; }
-    .qh--market .mm-open { grid-area: 1 / 3; }
-}
-
-@media (max-width: 1023px) {
-    .mm-facade.qh { border: 3px solid transparent; background: radial-gradient(ellipse at 50% 0, rgba(255, 217, 160, 0.34), transparent 65%) padding-box, linear-gradient(180deg, var(--qh-face-a), var(--qh-face-b)) padding-box, var(--mm-gilt) border-box; box-shadow: 0 3px 6px rgba(52, 24, 60, 0.3); }
-}
-
 @media (max-width: 640px) {
     .mm-awning { height: 46px; top: -28px; left: -13px; right: -13px; }
     .mm-awning__canvas, .mm-awning::after { --scallop: 16px; }
@@ -1267,7 +1220,6 @@
 }
 
 @media (max-width: 400px) {
-    .qh--market .mm-open .mk-ico { display: none; }
     .mm-open { padding: 0 0.7rem; }
 }
 

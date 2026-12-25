@@ -5,13 +5,15 @@
 //   then open http://127.0.0.1:3007/ceremony-preview.html
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { createRequire } from 'node:module';
+import { normalizePath } from 'vite';
 import base from './vite.config.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const real = {
-    firebase: path.join(root, 'firebase.js'),
-    queries: path.join(root, 'db', 'queries.js'),
-    api: path.join(root, 'api.js')
+    firebase: normalizePath(path.join(root, 'firebase.js')),
+    queries: normalizePath(path.join(root, 'db', 'queries.js')),
+    api: normalizePath(path.join(root, 'api.js'))
 };
 const STUB = { [real.firebase]: '\0pv-firebase', [real.queries]: '\0pv-queries', [real.api]: '\0pv-api' };
 
@@ -76,6 +78,8 @@ export async function callGeminiApi() { await new Promise((r) => setTimeout(r, 3
 
 export default {
     ...base,
+    // A worktree borrows the main checkout's node_modules (icon fonts live there).
+    server: { ...(base.server || {}), fs: { allow: [root, path.dirname(createRequire(import.meta.url).resolve('vite/package.json')).replace(/[\\/]vite$/, '')] } },
     plugins: [
         ...(base.plugins || []),
         {
@@ -84,7 +88,7 @@ export default {
             async resolveId(source, importer, options) {
                 if (!importer || importer.startsWith('\0pv-')) return null;
                 const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
-                return resolved && STUB[resolved.id.split('?')[0]] ? STUB[resolved.id.split('?')[0]] : null;
+                return resolved && STUB[normalizePath(resolved.id.split('?')[0])] ? STUB[normalizePath(resolved.id.split('?')[0])] : null;
             },
             load(id) {
                 if (id === '\0pv-firebase') return firebaseStub;

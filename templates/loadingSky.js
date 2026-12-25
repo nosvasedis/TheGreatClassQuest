@@ -7,13 +7,13 @@
 // answers while the film is still playing.
 //
 // paintLoadingSky() sets data attributes on #loading-screen that
-// styles/loading-sky.css turns into the sky, the light on the hills, the sun
-// or the moon and stars, and builds the clouds and the weather layer (rain,
-// snow, fog, lightning). Only transform and opacity move.
+// styles/loading-sky.css turns into the moon and stars, and builds the weather
+// layer (rain, snow, fog, lightning). The valley and its sky are Home's own
+// (ui/storyScene.js). Only transform and opacity move.
 
-import { cloudSvg, cloudVariantCount } from '../features/skyWeatherArt.js';
 import { resolveSkyScene } from '../features/skyWeather.mjs';
 import { loadingSkyPlan, rememberSkyReading } from '../features/skyMemory.mjs';
+import { dressStoryScene, storySky } from '../ui/storyScene.js';
 import { openMeteoUrl, readingFromOpenMeteo } from '../features/weatherProviders.mjs';
 
 const LIGHTS = ['dawn', 'day', 'golden', 'twilight', 'night'];
@@ -22,7 +22,6 @@ const FETCH_TIMEOUT_MS = 3000;
 
 const r1 = (n) => Math.round(n * 10) / 10;
 const randomRange = (min, max) => min + Math.random() * (max - min);
-const randomInt = (max) => Math.floor(Math.random() * max);
 
 function reducedMotion() {
     try {
@@ -79,62 +78,6 @@ function skyAttributes(scene) {
         lsMeteors: scene.shootingStars && light !== 'dawn' ? '1' : '0',
         lsMotes: !scene.precip && (light === 'night' || light === 'twilight' || light === 'golden') ? '1' : '0',
     };
-}
-
-// ── Clouds ──────────────────────────────────────────────────────────
-
-function cloudFamilies(scene, light) {
-    const dark = light === 'night' || light === 'twilight';
-    switch (scene.tone) {
-        case 'storm': return ['long', 'fractus', 'long', 'anvil', 'fractus', 'long'];
-        case 'rain':
-        case 'ice': return ['long', 'fractus', 'long', 'cumulus', 'fractus', 'long'];
-        case 'grey': return dark ? ['long', 'long', 'wisp', 'long'] : ['long', 'cumulus', 'long', 'puff', 'long', 'cumulus'];
-        case 'snow':
-        case 'fog': return ['long', 'long', 'wisp'];
-        default: return dark ? ['long', 'wisp', 'long', 'wisp'] : ['cumulus', 'wisp', 'puff', 'twin', 'cumulus', 'wisp'];
-    }
-}
-
-function cloudCount(scene, { mobile, lowPower }) {
-    const cover = Math.max(0, Math.min(100, Number(scene.cover) || 0));
-    let n = Math.round(1 + (cover / 100) * 5);
-    if (scene.tone === 'fog') n = Math.min(n, 3);
-    if (lowPower) n = Math.max(1, Math.round(n * 0.7));
-    if (mobile) n = Math.max(1, Math.ceil(n * 0.6));
-    return n;
-}
-
-function buildCloudSet(scene, light, opts) {
-    const set = document.createElement('div');
-    set.className = 'ls-clouds__set';
-    const families = cloudFamilies(scene, light);
-    const count = cloudCount(scene, opts);
-    const heavy = scene.tone !== 'fair';
-    const drift = scene.wind?.dir < 0 ? -1 : 1;
-    const speed = Math.max(0.6, Math.min(2.2, Number(scene.wind?.factor) || 1));
-    for (let i = 0; i < count; i += 1) {
-        const family = families[i % families.length];
-        const cloud = document.createElement('span');
-        const depth = count === 1 ? 0.5 : i / (count - 1);
-        const duration = (260 - depth * 90 + randomRange(-20, 20)) / speed;
-        cloud.className = `ls-cloud ls-cloud--${family}`;
-        cloud.innerHTML = cloudSvg(family, randomInt(cloudVariantCount(family)));
-        // High enough to stay clear of the title in the middle of the screen.
-        const band = heavy ? [1, 18] : [2, 16];
-        const top = opts.mobile ? randomRange(3, 13) : randomRange(band[0] + depth * 10, band[0] + depth * 10 + (band[1] - band[0]) / 2);
-        cloud.style.top = `${top.toFixed(1)}%`;
-        const base = family === 'long' || family === 'wisp' || family === 'anvil' ? 240 : 170;
-        cloud.style.width = `${Math.round((opts.mobile ? base * 0.65 : base) + depth * (opts.mobile ? 60 : 190))}px`;
-        cloud.style.opacity = (heavy ? 0.7 + depth * 0.25 : 0.45 + depth * 0.35).toFixed(2);
-        // Wind from the east carries them left; the order still alternates a little.
-        const rightward = drift > 0 ? i % 3 !== 2 : i % 3 === 2;
-        cloud.style.animationName = rightward ? 'ls-drift-right' : 'ls-drift-left';
-        cloud.style.animationDuration = `${duration.toFixed(1)}s`;
-        cloud.style.animationDelay = `-${(randomRange(0.1, 0.9) * duration).toFixed(1)}s`;
-        set.appendChild(cloud);
-    }
-    return set;
 }
 
 // ── Weather: rain, snow, fog, lightning ─────────────────────────────
@@ -210,22 +153,14 @@ let _fetchToken = 0;
 function applyScene(screen, scene, opts, { rollIn = false } = {}) {
     const attrs = skyAttributes(scene);
     Object.assign(screen.dataset, attrs);
+    // The valley and its sky wear the same light (ui/storyScene.js).
+    if (rollIn || !document.documentElement.dataset.wxLight) {
+        storySky({ light: attrs.lsLight, tone: attrs.lsWx, isNight: scene.isNight });
+        dressStoryScene(screen);
+    }
     const slant = Math.max(-24, Math.min(24, Number(scene.wind?.slant) || 0));
     screen.style.setProperty('--ls-slant', `${scene.precip === 'snow' ? Math.round(slant / 3) : slant}deg`);
 
-    const clouds = screen.querySelector('.ls-clouds');
-    if (clouds) {
-        const old = [...clouds.children];
-        const set = buildCloudSet(scene, attrs.lsLight, opts);
-        if (rollIn && old.length) {
-            set.classList.add('is-rolling-in');
-            old.forEach((el) => el.classList.add('is-leaving'));
-            setTimeout(() => old.forEach((el) => el.remove()), 3200);
-        } else {
-            old.forEach((el) => el.remove());
-        }
-        clouds.appendChild(set);
-    }
     const weather = screen.querySelector('.ls-weather');
     if (weather) {
         weather.innerHTML = weatherHTML(scene, opts);

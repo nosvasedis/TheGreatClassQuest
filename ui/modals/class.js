@@ -1,5 +1,8 @@
 // /ui/modals/class.js
-import { showAnimatedModal } from './base.js';
+import '../../styles/desk.css';
+import { showAnimatedModal, hideModal } from './base.js';
+import { closeOnEscape } from '../deskKeys.mjs';
+import { paintClassLogo } from '../classLogoRender.js';
 
 export function openCreateClassModal(options = {}) {
     const form = document.getElementById('add-class-form');
@@ -12,7 +15,7 @@ export function openCreateClassModal(options = {}) {
     const levelSelect = document.getElementById('class-level');
 
     if (logoInput) logoInput.value = '📚';
-    if (logoButton) logoButton.innerText = '📚';
+    if (logoButton) paintClassLogo(logoButton, '📚');
     if (suggestions) suggestions.innerHTML = '';
 
     if (levelSelect && options.league) {
@@ -21,8 +24,9 @@ export function openCreateClassModal(options = {}) {
     }
     if (generateButton) generateButton.disabled = !levelSelect?.value;
 
+    closeOnEscape('create-class-modal', { close: hideModal, hasWork: () => Boolean(document.getElementById('class-name')?.value.trim()) });
     showAnimatedModal('create-class-modal');
-    requestAnimationFrame(() => document.getElementById('class-name')?.focus());
+    requestAnimationFrame(() => document.getElementById(levelSelect?.value ? 'class-name' : 'class-level')?.focus());
 }
 
 

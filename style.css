@@ -103,6 +103,7 @@
 /* 14. Loading screen star pulse, spinning rings */
 @import url('./styles/loading.css');
 @import url('./styles/loading-sky.css');
+@import url('./styles/loading-land.css');
 
 /* 15. Scholar's Scroll: chart bars, trial history, bulk-log (Starfall loads styles/starfall.css with its module) */
 @import url('./styles/scholar.css');
@@ -146,9 +147,6 @@
 /* 26. Bounty cards, shop item cards, inventory grid, coin-pill */
 @import url('./styles/shop.css');
 /* styles/mystic_market.css loads with ui/core/shop.js (and the modules sharing its classes) (lazy, not first paint) */
-
-/* 26b. Tab signs: a crafted title piece for every tab, in the Mystic Market's family */
-@import url('./styles/tab_headers.css');
 
 /* 27. Wallpaper enter/exit, celestial day/night, float-card color themes */
 @import url('./styles/wallpaper.css');
@@ -201,6 +199,7 @@
 @import url('./styles/roles.css');
 
 /* 38b. Auth screen revamp: sky backdrop, glass card, icon role tabs & inputs */
+@import url('./styles/story_scene.css');
 @import url('./styles/auth.css');
 
 /* 39. Quiz of the Week: weather button + game-show modal styles */
@@ -298,3 +297,6 @@
 /* 52. Sky weather: one palette, storybook clouds and weather layers for every sky (features/skyWeather*.js) */
 @import url('./styles/sky_weather.css');
 @import url('./styles/home_greeting.css');
+
+/* 53. Nightfall: every piece with a night look turns with the sky, on the same second (after all of them) */
+@import url('./styles/nightfall.css');

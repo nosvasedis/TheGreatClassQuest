@@ -8,7 +8,6 @@ import { isSecretaryOfficeActive, openOfficeModal, closeOfficeModal } from '../.
 // State and Constants
 import * as state from '../../state.js';
 import * as constants from '../../constants.js';
-import { leaguePickerFollowHtml, renderLeaguePickerHtml } from './leaguePickerView.mjs';
 import { loadLeagueControlStyles } from '../leagueControlsStyles.js';
 
 // Actions and Effects
@@ -127,7 +126,12 @@ export function showModal(title, message, onConfirm, confirmText = 'Confirm', ca
     // button) never carries over into the next.
     const { tone, icon } = confirmLook(title);
     const card = confirmBtn.closest('.gcq-confirm');
-    if (card) card.dataset.tone = tone;
+    if (card) {
+        card.dataset.tone = tone;
+        // Settings and the student album have their own wood and paper (styles/desk.css).
+        const onDesk = /^(default|danger)$/.test(tone) && document.querySelector('#options-tab:not(.hidden), #manage-students-tab:not(.hidden)');
+        if (onDesk) card.dataset.look = 'desk'; else delete card.dataset.look;
+    }
     if (iconContainer) {
         iconContainer.innerHTML = `<i class="fas ${icon}"></i>`;
         iconContainer.classList.toggle('hidden', !icon);
@@ -224,6 +228,10 @@ export function showTypedConfirmationModal({ title, message, expectedText, onCon
 }
 
 export function hideModal(modalId) {
+    if (modalId === 'league-picker-modal') {
+        leagueSheet?.closeLeagueSheet();
+        return;
+    }
     if (modalId === 'storybook-viewer-modal') {
         const btn = document.getElementById('storybook-viewer-play-btn');
         if (isSpeaking()) {
@@ -354,78 +362,12 @@ export function hideModal(modalId) {
 
 // --- PICKER MODALS ---
 
-export async function showLeaguePicker(options = {}) {
-    await loadLeagueControlStyles();
-    const scope = options.scope ?? 'leaderboard';
-    const list = document.getElementById('league-picker-list');
-    if (!list) return;
-
-    // `is-selecting` is a short-lived click lock for the selection animation.
-    // The list element itself survives modal closes, so always clear that lock
-    // before rebuilding its buttons for a new picker session.
-    list.classList.remove('is-selecting');
-
-    const currentLeague = scope === 'leaderboard'
-        ? state.getLeaderboardEffectiveLeague()
-        : state.get('globalSelectedLeague');
-    const classCounts = new Map();
-    (state.get('allSchoolClasses') || []).forEach((c) => {
-        if (c?.questLevel) classCounts.set(c.questLevel, (classCounts.get(c.questLevel) || 0) + 1);
-    });
-    const myCounts = new Map();
-    (state.get('allTeachersClasses') || []).forEach((c) => {
-        if (c?.questLevel) myCounts.set(c.questLevel, (myCounts.get(c.questLevel) || 0) + 1);
-    });
-
-    const classId = state.get('globalSelectedClassId');
-    const activeClass = classId
-        ? ((state.get('allSchoolClasses') || []).find((c) => c.id === classId)
-            || (state.get('allTeachersClasses') || []).find((c) => c.id === classId))
-        : null;
-    const followHtml = scope === 'leaderboard'
-        ? leaguePickerFollowHtml({ activeClass, peeking: Boolean(state.get('leaderboardLeagueOverride')), currentLeague })
-        : '';
-    list.innerHTML = renderLeaguePickerHtml({
-        definitions: constants.QUEST_LEAGUE_DEFINITIONS,
-        currentLeague,
-        classCounts,
-        myCounts,
-        followHtml
-    });
-    // Sound: bubbly-button global handler already plays click; avoid doubling.
-    list.querySelector('.league-match-active-btn')?.addEventListener('click', () => {
-        state.setLeaderboardLeagueOverride(null);
-        hideModal('league-picker-modal');
-    });
-    list.querySelectorAll('.league-select-btn').forEach(btn => btn.addEventListener('click', () => {
-        if (list.classList.contains('is-selecting')) return;
-        list.classList.add('is-selecting');
-        btn.classList.add('is-selected');
-        window.setTimeout(() => {
-            try {
-                if (scope === 'leaderboard') {
-                    state.setLeaderboardLeagueOverride(btn.dataset.league);
-                } else {
-                    state.setGlobalSelectedLeague(btn.dataset.league, true);
-                }
-            } finally {
-                hideModal('league-picker-modal');
-            }
-        }, 360);
-    }));
-    showAnimatedModal('league-picker-modal');
-    if (!list.dataset.escBound) {
-        list.dataset.escBound = 'true';
-        document.addEventListener('keydown', (event) => {
-            const modal = document.getElementById('league-picker-modal');
-            if (event.key === 'Escape' && modal && !modal.classList.contains('hidden')) hideModal('league-picker-modal');
-        });
-    }
-    list.scrollTop = 0;
-    // Land keyboard focus on the league being shown, so arrows/Tab start there.
-    window.requestAnimationFrame(() => {
-        list.querySelector('.league-select-btn.is-current')?.focus({ preventScroll: true });
-    });
+// The Quest League picker comes out of the race header and goes back into it (leagueSheet.js).
+let leagueSheet = null;
+export async function showLeaguePicker() {
+    const [sheet] = await Promise.all([import('./leagueSheet.js'), loadLeagueControlStyles()]);
+    leagueSheet = sheet;
+    sheet.openLeagueSheet();
 }
 
 export function showLogoPicker(target) {
@@ -645,7 +587,7 @@ function ensureLogoPickerCatalog() {
             icon: category.icon
         }))
     ].map((chip) => (
-        `<button type="button" class="logo-picker-chip" data-logo-category="${chip.id}" aria-pressed="false"><span data-logo-icon="${escapeLogoPickerText(chip.icon)}" aria-hidden="true">${renderClassIcon(chip.icon)}</span><span>${escapeLogoPickerText(chip.label)}</span></button>`
+        `<button type="button" class="logo-picker-chip dk-pick" data-logo-category="${chip.id}" aria-pressed="false"><span data-logo-icon="${escapeLogoPickerText(chip.icon)}" aria-hidden="true">${renderClassIcon(chip.icon)}</span><span>${escapeLogoPickerText(chip.label)}</span></button>`
     )).join('');
 
     list.innerHTML = constants.classLogoCategories.map((category) => {

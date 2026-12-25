@@ -1,4 +1,4 @@
-// ui/authScreen.js — the Quest Gate's presentation: role copy, friendly error cards,
+// ui/authScreen.js — the sign-in book's presentation: role copy, friendly error cards,
 // password peek, Caps Lock warning, username hint, QR deep link and remembered role.
 // app.js owns the sign-in flow itself; this file only shapes what people see.
 
@@ -8,6 +8,8 @@ import { normalizeUsername, ROLE_PARENT, ROLE_SECRETARY, ROLE_TEACHER } from '..
 import { getFamilyLang, setFamilyLang } from '../utils/familyLang.js';
 import { watchAuthFamilyLanguage, syncAuthFamilyLanguage } from './authFamilyWords.js';
 import { morphAuthGate } from './authRoleMorph.js';
+import { authIcon } from './authIcons.mjs';
+import { charmHtml } from '../features/homeCharms.mjs';
 
 const LAST_ROLE_KEY = 'gcq.lastAuthRole';
 const LAST_USERNAME_KEY = 'gcq_lastAuthUsername';
@@ -28,38 +30,38 @@ const DEEP_LINK_ROLES = {
 
 export const AUTH_ROLE_COPY = {
     [ROLE_TEACHER]: {
-        keystone: 'fa-hat-wizard',
+        keystone: 'book',
         kicker: 'Welcome back, teacher',
         lede: 'Your classes, stars and adventures are waiting beyond the gate.',
         list: [
-            ['fa-star', 'Award stars and watch the class sky light up'],
-            ['fa-book-open', 'Keep the Adventure Log and trials in one place'],
-            ['fa-people-group', 'Guide guilds, quests and ceremonies']
+            ['star', 'Award stars and watch the class sky light up'],
+            ['book', 'Keep the Adventure Log and trials in one place'],
+            ['shields', 'Guide guilds, quests and ceremonies']
         ],
         login: { title: 'Teacher sign in', subtitle: 'Use the email you signed up with.' },
         signup: { title: 'Create your teacher account', subtitle: 'It takes a minute. The school office will see you once you join.' },
         footnote: 'Families: scan the school’s QR code to land straight on the Parent sign-in.'
     },
     [ROLE_PARENT]: {
-        keystone: 'fa-house-chimney-user',
+        keystone: 'cottage',
         kicker: 'Welcome, families',
         lede: 'Follow your child’s quest from home: homework, stars, progress and notes from school.',
         list: [
-            ['fa-scroll', 'See homework and upcoming tests'],
-            ['fa-star', 'Celebrate the stars your child earns'],
-            ['fa-envelope-open-text', 'Send a note to the school office']
+            ['scroll', 'See homework and upcoming tests'],
+            ['star', 'Celebrate the stars your child earns'],
+            ['quill', 'Send a note to the school office']
         ],
         login: { title: 'Family sign in', subtitle: 'Use the username and password the school gave you.' },
         footnote: 'Lost your details? Your child’s teacher or the school office can set a new password in seconds.'
     },
     [ROLE_SECRETARY]: {
-        keystone: 'fa-scroll',
+        keystone: 'scroll',
         kicker: 'School office',
         lede: 'Enrol students, open classes, manage family logins and keep the school year on track.',
         list: [
-            ['fa-folder-open', 'Students, classes and former students'],
-            ['fa-key', 'Family logins for every student'],
-            ['fa-calendar-check', 'School year, holidays and grading']
+            ['faces', 'Students, classes and former students'],
+            ['cottage', 'Family logins for every student'],
+            ['calendar', 'School year, holidays and grading']
         ],
         login: { title: 'Secretary sign in', subtitle: 'Use the username chosen when the school was activated.' },
         footnote: ''
@@ -67,7 +69,7 @@ export const AUTH_ROLE_COPY = {
 };
 
 const ACTIVATION_COPY = {
-    keystone: 'fa-key',
+    keystone: 'castle',
     kicker: 'School activation',
     lede: 'This one-time link creates the school’s administrator account.',
     list: []
@@ -158,15 +160,16 @@ export function paintAuthRoleCopy(role, { mode = 'login', activation = false, ar
     if (kicker) kicker.textContent = copy.kicker;
     if (lede) lede.textContent = copy.lede;
     if (list) {
-        const next = (copy.list || []).map(([icon, text]) => `<li><i class="fas ${icon}" aria-hidden="true"></i><span>${escapeHtml(text)}</span></li>`).join('');
+        const next = (copy.list || []).map(([icon, text]) => `<li><span class="auth-welcome__icon" aria-hidden="true">${charmHtml(icon)}</span><span>${escapeHtml(text)}</span></li>`).join('');
         if (list.dataset.role !== (activation ? 'activation' : role)) {
             list.innerHTML = next;
             list.dataset.role = activation ? 'activation' : role;
         }
     }
     if (footnote) footnote.textContent = activation ? '' : (copy.footnote || '');
-    if (keystone && !keystone.classList.contains(copy.keystone)) {
-        keystone.className = `fas ${copy.keystone}`;
+    if (keystone && keystone.dataset.charm !== copy.keystone) {
+        keystone.dataset.charm = copy.keystone;
+        keystone.innerHTML = charmHtml(copy.keystone);
         const stone = keystone.parentElement;
         stone?.classList.remove('is-turning');
         void stone?.offsetWidth;
@@ -301,10 +304,10 @@ export function showAuthError(problem, { role = ROLE_TEACHER, form = 'login', to
     const submit = activeForm?.querySelector('[type="submit"]');
     if (submit && box.nextElementSibling !== submit) submit.before(box);
 
-    const icon = tone === 'notice' ? 'fa-circle-info' : 'fa-face-frown-open';
+    const icon = tone === 'notice' ? 'note' : 'oops';
     box.className = `auth-error${tone === 'notice' ? ' auth-error--notice' : ''}`;
     box.innerHTML = `
-        <span class="auth-error__icon" aria-hidden="true"><i class="fas ${icon}"></i></span>
+        <span class="auth-error__icon" aria-hidden="true">${authIcon(icon)}</span>
         <span><strong class="auth-error__title">${escapeHtml(details.title)}</strong>${details.text ? escapeHtml(details.text) : ''}</span>`;
 
     const targets = FIELD_IDS[form]?.[details.field] || [];
@@ -327,7 +330,7 @@ function setPeek(button, visible) {
     input.type = visible ? 'text' : 'password';
     button.setAttribute('aria-pressed', visible ? 'true' : 'false');
     button.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
-    button.innerHTML = `<i class="fas ${visible ? 'fa-eye-slash' : 'fa-eye'}" aria-hidden="true"></i>`;
+    button.innerHTML = authIcon(visible ? 'eyeOff' : 'eye');
 }
 
 /** Hides every revealed password again (after a sign-in attempt or sign-out). */

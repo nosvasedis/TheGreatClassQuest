@@ -27,6 +27,26 @@ function clearTimers(modal) {
     clearTimeout(modal.__officeCloseTimer);
 }
 
+// Tab goes round inside the window, and on closing the keyboard is back where it was.
+function keepFocusInside(event) {
+    if (event.key !== 'Tab') return;
+    const modal = event.currentTarget;
+    const stops = [...modal.querySelectorAll('button, input, textarea, select, a[href], summary')]
+        .filter((el) => !el.disabled && el.type !== 'hidden' && el.getClientRects().length);
+    if (!stops.length) return;
+    const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
+    if (document.activeElement !== edge && modal.contains(document.activeElement)) return;
+    event.preventDefault();
+    (event.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
+}
+
+function returnFocus(modal) {
+    const opener = modal.__officeOpener;
+    modal.__officeOpener = null;
+    const here = document.activeElement;
+    if (opener?.isConnected && (!here || here === document.body || modal.contains(here))) opener.focus({ preventScroll: true });
+}
+
 export function isOfficeModalOpen(modal) {
     return Boolean(modal && !modal.classList.contains('hidden') && !modal.classList.contains(CLOSING));
 }
@@ -34,6 +54,13 @@ export function isOfficeModalOpen(modal) {
 export function openOfficeModal(modal, { flex = false } = {}) {
     if (!modal) return;
     clearTimers(modal);
+    if (!modal.contains(document.activeElement)) modal.__officeOpener = document.activeElement;
+    // The newest window lies on top of the others.
+    if (modal.classList.contains('so-veil') && modal.classList.contains('hidden') && modal.nextElementSibling && modal.parentElement === document.body) document.body.append(modal);
+    if (modal.classList.contains('so-veil') && !modal.__officeFocusKept) {
+        modal.__officeFocusKept = true;
+        modal.addEventListener('keydown', keepFocusInside);
+    }
     const panel = findPanel(modal);
     panel?.classList.add('office-modal__panel');
     panel?.classList.remove('modal-origin-start', 'is-modal-exiting', 'pop-out');
@@ -59,6 +86,7 @@ export function closeOfficeModal(modal, { onClosed } = {}) {
     }
     clearTimers(modal);
     const finish = () => {
+        returnFocus(modal);
         modal.classList.add('hidden');
         modal.classList.remove(OPENING, CLOSING);
         if (modal.dataset.officeFlex) {

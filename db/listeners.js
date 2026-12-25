@@ -157,6 +157,8 @@ function wheelLogTime(entry) {
 }
 
 function scheduleHomeRender() {
+    // The School Office never shows the teacher's Home; drawing it there costs a page turn its smoothness.
+    if (activeListenerIsSecretary) return;
     const aboutTab = document.getElementById("about-tab");
     if (aboutTab?.classList.contains("hidden")) return;
     scheduleRender("home", renderHomeTab);

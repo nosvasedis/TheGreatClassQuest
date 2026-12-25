@@ -74,7 +74,7 @@ test('School Classes is an overview cockpit without Edit class', () => {
     assert.doesNotMatch(school, /data-secretary-edit-class/);
     assert.doesNotMatch(school, /Edit class/);
     assert.match(school, /data-secretary-open-class/);
-    assert.match(school, /school-hero-card/);
+    assert.match(school, /so-hero/);
     assert.doesNotMatch(school, /class="role-list-row"/);
     assert.doesNotMatch(cockpit, /getLatestScoresByStudent/);
     assert.match(cockpit, /Award Stars/);
@@ -126,7 +126,6 @@ test('Students & Classes is one path: open a class, then enrol into it', () => {
     const wizard = read('features/studentWizard.js');
     const classWizard = read('features/classWizard.js');
     const console = read('features/secretaryConsole.js');
-    const css = read('styles/secretary_office.css');
     const classIndex = registry.indexOf('data-secretary-new-class');
     const studentIndex = registry.indexOf('school-year-student-desk-open-btn');
     const placementIndex = registry.indexOf('school-year-placement-open-btn');
@@ -154,7 +153,6 @@ test('Students & Classes is one path: open a class, then enrol into it', () => {
     assert.match(classWizard, /STEPS\.CREATED/);
     assert.doesNotMatch(wizard, /<select/);
     assert.doesNotMatch(wizard, /currentUserId/);
-    assert.match(css, /\.office-desks__link/);
 });
 
 test('Office searches swap only their results, never the whole tab', () => {
@@ -167,7 +165,7 @@ test('Office searches swap only their results, never the whole tab', () => {
         assert.doesNotMatch(block, /renderSecretaryTab\(/, `${id} should not rebuild the tab`);
     }
     assert.match(read('features/secretary/registry.js'), /data-secretary-live="registry-results"/);
-    assert.match(read('features/secretary/school.js'), /data-secretary-live="school-students"/);
+    assert.match(read('features/secretary/school.js'), /data-secretary-live="school-\$\{subTab\}"/);
     assert.match(read('features/secretary/gradesBoard.js'), /data-secretary-live="grades-results"/);
 });
 

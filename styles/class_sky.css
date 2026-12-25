@@ -186,15 +186,10 @@
 .csky-cloud {
     position: absolute;
     width: 7rem;
-    height: 3.2rem;
-    background: var(--wx-cloud-lit, #fff);
-    opacity: 0.55;
-    -webkit-mask: var(--cs-cloud) center / 100% 100% no-repeat;
-    mask: var(--cs-cloud) center / 100% 100% no-repeat;
-    --cs-cloud: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 112 50' preserveAspectRatio='none'%3E%3Cpath d='M18 50a16 16 0 0 1-2-31 20 20 0 0 1 34-11 24 24 0 0 1 42 10 16 16 0 0 1 2 32z'/%3E%3C/svg%3E");
+    opacity: 0.8;
 }
 .csky-cloud--a { right: -1.2rem; top: 1.5rem; animation: csky-drift 15s ease-in-out infinite alternate; }
-.csky-cloud--b { right: 6.2rem; top: 4.6rem; width: 4rem; height: 1.8rem; opacity: 0.4; animation: csky-drift 11s ease-in-out -4s infinite alternate-reverse; }
+.csky-cloud--b { right: 6.2rem; top: 4.6rem; width: 4rem; opacity: 0.65; animation: csky-drift 11s ease-in-out -4s infinite alternate-reverse; }
 @keyframes csky-drift {
     from { transform: translateX(-10px); }
     to { transform: translateX(14px); }
@@ -203,14 +198,12 @@
     position: absolute;
     inset: auto 0 0;
     height: 8rem;
-    background: var(--wx-cloud-lit, #fff);
-    opacity: 0.34;
-    -webkit-mask: var(--cs-bank) 0 100% / 34rem 100% repeat-x;
-    mask: var(--cs-bank) 0 100% / 34rem 100% repeat-x;
-    --cs-bank: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 544 67' preserveAspectRatio='none'%3E%3Cpath d='M0 67V46a30 30 0 0 1 46-10 36 36 0 0 1 62-12 30 30 0 0 1 48 12 26 26 0 0 1 40 6 34 34 0 0 1 58-14 40 40 0 0 1 70-6 32 32 0 0 1 50 18 24 24 0 0 1 36 2 34 34 0 0 1 58-8 28 28 0 0 1 44 6 24 24 0 0 1 32 6V67z'/%3E%3C/svg%3E");
+    background: linear-gradient(transparent, var(--cs-bank-tint) 85%);
 }
-html[data-wx-night="1"] .csky-cloud,
-html[data-wx-night="1"] .csky-air__bank { opacity: 0.16; }
+.csky-air__bank > sky-cloud { position: absolute; bottom: -0.6rem; left: -4rem; width: 24rem; opacity: 0.6; }
+.csky-air__bank > sky-cloud[flipped] { left: auto; right: -5rem; bottom: -1.4rem; width: 20rem; transform: scaleX(-1); }
+html[data-wx-night="1"] .csky-cloud { opacity: 0.5; }
+html[data-wx-night="1"] .csky-air__bank > sky-cloud { opacity: 0.4; }
 html[data-wx-night="1"] .csky { --cs-bank-tint: color-mix(in srgb, var(--wx-cloud-lit, #fff) 16%, transparent); }
 html[data-wx-night="1"] .csky-air__glow { opacity: 0.4; }
 

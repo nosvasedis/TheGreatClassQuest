@@ -1,7 +1,7 @@
 // templates/app/header.js
 
 import { resolveSkyScene } from '../../features/skyWeather.mjs';
-import { buildCloudsHtml } from '../../features/skyWeatherArt.js';
+import { buildCloudsHtml, horizonBankHtml } from '../../features/skyWeatherArt.js';
 import { DESKTOP_PINS, drapeHtml } from '../../ui/headerDrape.mjs';
 import {
     HEADER_ICON_BOOK,
@@ -54,7 +54,7 @@ export const svgFiltersHTML = `
 /** A far bank of cloud on the horizon, then the drape: the sky's lower edge hangs between gold stars
  *  on a gold cord (ui/headerDrape.mjs, styles/header_flourish.css). */
 export const headerTrimHTML = `
-            <div class="gcq-horizon" aria-hidden="true"></div>
+            <div class="gcq-horizon" aria-hidden="true">${horizonBankHtml()}</div>
             <div class="gcq-header-trim" aria-hidden="true">
                 ${drapeHtml(DESKTOP_PINS, 'gcq-header-trim__thread')}
                 <span class="gcq-header-trim__bead" style="--x: 9%; --d: -0.4s"></span>

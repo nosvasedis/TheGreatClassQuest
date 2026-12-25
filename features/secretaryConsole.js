@@ -1,4 +1,6 @@
+import '../styles/office_wizards.css';
 import '../styles/secretary_office.css';
+import '../styles/secretary_office_pages.css';
 import '../styles/secretary_office_phone.css';
 import * as state from '../state.js';
 import * as modals from '../ui/modals/index.js';
@@ -49,6 +51,8 @@ import {
     setFormerStudentsListener
 } from './secretary/formerStudents.js';
 import { handleFamilyLoginsClick, setFamilyLoginsListener } from './secretary/familyLogins.js';
+import { wireOfficeFinder } from './secretary/finder.js';
+import { openStudentCard } from './secretary/studentCard.js';
 import { PUBLIC_DATA_PATH } from '../utils/tenant.mjs';
 
 
@@ -105,6 +109,8 @@ function hasFullSecretaryConsole() {
 
 function applySecretaryTierUi() {
     const hasFullAccess = hasFullSecretaryConsole();
+    document.querySelector('[data-secretary-book="grading"]')?.classList.toggle('hidden', !hasFullAccess);
+    document.querySelector('[data-secretary-book="families"]')?.classList.toggle('hidden', !canUseFeature('parentAccess'));
     document.querySelectorAll('[data-secretary-tab="grades"], [data-secretary-tab="messages"]')
         .forEach((button) => button.classList.toggle('hidden', !hasFullAccess));
     document.querySelectorAll('[data-secretary-edit-student]')
@@ -135,8 +141,10 @@ export function activateSecretaryTab(tabKey, options) {
         state.setSecretaryView({ adminSubTab: tabKey === 'settings' ? 'settings' : 'year' });
     }
     state.setSecretaryView({ activeTab: resolved });
+    pageSettledAt = performance.now() + PAGE_TURN_MS;
     activateRoleSecretaryTab(resolved, options);
     renderSecretaryTab(resolved);
+    markShelf(resolved);
 }
 
 export function renderSecretaryTab(tabKey) {
@@ -149,6 +157,7 @@ export function renderSecretaryTab(tabKey) {
     const active = document.activeElement;
     const focusId = active?.id && section.contains(active) ? active.id : '';
     const caret = focusId && typeof active.selectionStart === 'number' ? [active.selectionStart, active.selectionEnd] : null;
+    const before = readPlace(section);
     try {
         section.innerHTML = renderer();
     } catch (error) {
@@ -156,6 +165,8 @@ export function renderSecretaryTab(tabKey) {
         showToast('Could not open that view.', 'error');
         return;
     }
+    restorePlace(section, before);
+    if (resolved === getActiveTabKey()) markShelf(resolved);
     wireAssessmentEditorsForTab(resolved);
     revealActiveChips(section);
     if (resolved === 'admin' && document.getElementById('secretary-school-name-form')) {
@@ -170,9 +181,51 @@ export function renderSecretaryTab(tabKey) {
     }
 }
 
+// Lists keep their scroll over a re-render; a newly opened drawer or area starts at the top and turns in like a page.
+const pageKey = (section) => [section.querySelector('[data-secretary-file]')?.dataset.secretaryFile, section.querySelector('[data-secretary-area]')?.dataset.secretaryArea];
+
+function readPlace(section) {
+    return {
+        keys: pageKey(section),
+        lists: new Map([...section.querySelectorAll('[data-keep-scroll]')].map((el) => [el.dataset.keepScroll, el.scrollTop])),
+        // A new letter arriving must not wipe a half-written answer.
+        drafts: new Map([...section.querySelectorAll('[data-draft]')].map((el) => [el.dataset.draft, el.value]))
+    };
+}
+
+function restorePlace(section, { keys, lists, drafts }) {
+    section.querySelectorAll('[data-draft]').forEach((el) => { el.value = drafts.get(el.dataset.draft) || ''; });
+    section.querySelectorAll('[data-scroll-end]').forEach((el) => { el.scrollTop = el.scrollHeight; });
+    section.querySelectorAll('[data-keep-scroll]').forEach((el) => { el.scrollTop = lists.get(el.dataset.keepScroll) || 0; });
+    const [file, area] = pageKey(section);
+    if (area && keys[1] && area !== keys[1]) {
+        section.closest('.role-main')?.scrollTo({ top: 0 });
+        section.querySelector('[data-secretary-area]')?.classList.add('is-turning');
+    } else if (file && keys[0] && file !== keys[0]) section.querySelector('[data-secretary-file]')?.classList.add('is-turning');
+}
+
+function showPane(group, key) {
+    document.querySelectorAll(`[data-pane^="${group}:"]`).forEach((panel) => { panel.hidden = panel.dataset.pane !== `${group}:${key}`; });
+    document.querySelectorAll(`.so-tab[data-secretary-pane^="${group}:"]`).forEach((tab) => {
+        const on = tab.dataset.secretaryPane === `${group}:${key}`;
+        tab.classList.toggle('is-active', on);
+        tab.setAttribute('aria-selected', String(on));
+    });
+}
+
+/** The shelf shows one open book: a page, or the Admin area that is open. */
+function markShelf(tabKey) {
+    const open = tabKey === 'admin' ? document.querySelector('[data-secretary-section="admin"] [data-secretary-area]')?.dataset.secretaryArea : tabKey;
+    document.querySelectorAll('[data-secretary-book]').forEach((book) => {
+        const on = book.dataset.secretaryBook === open;
+        book.classList.toggle('is-open', on);
+        book.setAttribute('aria-current', on ? 'page' : 'false');
+    });
+}
+
 // On a phone the class views and Admin sections are a sideways chip strip: bring the open
 // one into sight after a render, and drop the edge fade once the strip is scrolled to its end.
-const CHIP_STRIPS = '.pulse-nav, .office-tabs';
+const CHIP_STRIPS = '.so-views, .so-areas';
 function markStripEnd(strip) {
     strip.classList.toggle('is-scrolled', strip.scrollLeft > 4);
     strip.classList.toggle('is-scrolled-end', strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 4);
@@ -251,6 +304,11 @@ function openRegistry(lane = 'students') {
     else activateSecretaryTab('admin');
 }
 
+// New data never lands in the middle of a page turn, and several answers at once make one redraw.
+const PAGE_TURN_MS = 500; // so-page-out and so-page-in together, with the stagger
+let pageSettledAt = 0;
+let liveRender = 0;
+
 export function renderSecretaryConsole(tabKey) {
     const titleEl = document.querySelector('[data-secretary-title]');
     if (titleEl) {
@@ -259,7 +317,15 @@ export function renderSecretaryConsole(tabKey) {
     }
 
     if (tabKey) {
-        renderSecretaryTab(resolveTabKey(tabKey));
+        const resolved = resolveTabKey(tabKey);
+        // A page out of sight is drawn when it is opened (activateSecretaryTab), not each time data lands.
+        // The state knows the new page from the first moment of the turn, before its section shows.
+        const openTab = () => state.get('secretaryView')?.activeTab || getActiveTabKey();
+        if (resolved !== openTab()) return;
+        clearTimeout(liveRender);
+        liveRender = setTimeout(() => {
+            if (resolved === openTab()) renderSecretaryTab(resolved);
+        }, Math.max(30, pageSettledAt - performance.now()));
         return;
     }
 
@@ -384,7 +450,9 @@ export function wireSecretaryConsoleListeners({ onLogout, onSelectThread }) {
 
     document.getElementById('secretary-logout-btn')?.addEventListener('click', () => secretaryCallbacks.onLogout?.());
 
-    document.getElementById('secretary-screen')?.addEventListener('click', async (event) => {
+    wireOfficeFinder();
+
+    const onOfficeClick = async (event) => {
         if (handleSchoolYearConsoleClick(event)) return;
         if (handleFamilyLoginsClick(event)) return;
         if (await handleSchoolCalendarPanelClick(event, SCHOOL_CALENDAR_ACTIONS)) return;
@@ -393,6 +461,45 @@ export function wireSecretaryConsoleListeners({ onLogout, onSelectThread }) {
         if (navBtn) {
             state.setSecretaryView({ messageView: 'inbox' });
             activateSecretaryTab(navBtn.dataset.secretaryTab || 'home');
+            return;
+        }
+
+        // Views of one page that are all drawn: only what shows changes, so half-typed fields stay.
+        const paneBtn = event.target.closest('[data-secretary-pane]');
+        if (paneBtn) {
+            const [group, key] = paneBtn.dataset.secretaryPane.split(':');
+            state.setSecretaryView({ [`${group}Pane`]: key });
+            if (!paneBtn.dataset.secretaryTabLink) {
+                showPane(group, key);
+                return;
+            }
+        }
+
+        const drawerBtn = event.target.closest('[data-secretary-drawer]');
+        if (drawerBtn) {
+            state.setSecretaryView({ [`${drawerBtn.dataset.secretaryCabinet}Drawer`]: drawerBtn.dataset.secretaryDrawer });
+            renderSecretaryTab(getActiveTabKey());
+            return;
+        }
+
+        // The child's own card; its choices carry the same hooks as the buttons on the pages.
+        const cardBtn = event.target.closest('[data-secretary-card]');
+        if (cardBtn) {
+            openStudentCard(cardBtn.dataset.secretaryCard, (choice) => onOfficeClick({ target: choice }));
+            return;
+        }
+
+        const moveBtn = event.target.closest('[data-secretary-move-student]');
+        if (moveBtn) {
+            openOfficeDesk(() => import('./secretary/studentDesk.js'), ({ openStudentMove }) => openStudentMove(moveBtn.dataset.secretaryMoveStudent));
+            return;
+        }
+
+        // A class found by the search: its drawer in Students & Classes.
+        const classDrawerBtn = event.target.closest('[data-secretary-view-drawer]');
+        if (classDrawerBtn) {
+            state.setSecretaryView({ registryDrawer: classDrawerBtn.dataset.secretaryViewDrawer });
+            openRegistry('students');
             return;
         }
 
@@ -674,7 +781,8 @@ export function wireSecretaryConsoleListeners({ onLogout, onSelectThread }) {
         if (billingBtn) {
             await openSecretaryBillingPortal(billingBtn);
         }
-    });
+    };
+    document.getElementById('secretary-screen')?.addEventListener('click', onOfficeClick);
 
     document.getElementById('secretary-screen')?.addEventListener('submit', async (event) => {
         if (event.target.id === 'secretary-message-form') {

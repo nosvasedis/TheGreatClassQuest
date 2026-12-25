@@ -5,6 +5,8 @@
 
 import { escapeHtml as esc } from '../../utils/html.mjs';
 import * as state from '../../state.js';
+import { dayCharmHtml } from '../../ui/dayCharms.mjs';
+import { glyph, officeObject } from './glyphs.mjs';
 import '../../styles/school_calendar_office.css';
 import {
     BREAK_LOOKS,
@@ -19,9 +21,9 @@ import {
 } from '../../utils/schoolCalendar.mjs';
 
 const MODES = [
-    { mode: 'closed', label: 'No lessons', icon: 'fa-umbrella-beach' },
-    { mode: 'marked', label: 'Lessons on', icon: 'fa-school' },
-    { mode: 'off', label: 'Hide', icon: 'fa-eye-slash' },
+    { mode: 'closed', label: 'No lessons' },
+    { mode: 'marked', label: 'Lessons on' },
+    { mode: 'off', label: 'Hide' },
 ];
 
 const KIND_LABELS = {
@@ -60,50 +62,53 @@ export function renderSchoolCalendarPanel() {
     const order = (d) => dated.get(d.key)?.start || '9999';
     defs.sort((a, b) => order(a).localeCompare(order(b)));
 
-    const rows = defs.map((def) => {
+    const row = (def) => {
         const day = dated.get(def.key);
         const mode = modeFor({ ...def }, rules, calendar.localKey);
-        const custom = rules.has(def.key);
         return `
-            <li class="office-cal-row office-cal-row--${esc(mode)}">
-                <span class="office-cal-row__icon" aria-hidden="true">${esc(def.icon)}</span>
-                <span class="office-cal-row__copy">
-                    <strong>${esc(def.name)}</strong>
-                    <small><span lang="el">${esc(def.nameEl)}</span> · ${esc(day ? dateLabel(day) : '')} · ${esc(def.city ? `${def.city} feast` : KIND_LABELS[def.kind] || '')}${custom ? ' · <em>changed</em>' : ''}</small>
+            <li class="so-day so-day--${esc(mode)}">
+                ${dayCharmHtml(def.icon, { key: def.key, className: 'so-day__pic' })}
+                <span class="so-day__copy">
+                    <strong>${esc(def.name)}${rules.has(def.key) ? ' <em>changed</em>' : ''}</strong>
+                    <small>${esc(day ? dateLabel(day) : '')} · <span lang="el">${esc(def.nameEl)}</span>${def.city ? ` · ${esc(def.city)} feast` : ''}</small>
                 </span>
-                <span class="office-cal-modes" role="group" aria-label="${esc(def.name)}">
-                    ${MODES.map((m) => `
-                        <button type="button" class="office-cal-mode${m.mode === mode ? ' is-on' : ''}" data-cal-rule="${esc(def.key)}" data-cal-mode="${m.mode}" data-cal-default="${esc(def.kind === 'local' && def.key === calendar.localKey ? 'closed' : def.defaultMode)}" aria-pressed="${m.mode === mode}">
-                            <i class="fas ${m.icon}" aria-hidden="true"></i><span>${m.label}</span>
-                        </button>`).join('')}
+                <span class="so-day__modes" role="group" aria-label="${esc(def.name)}">
+                    ${MODES.map((m) => `<button type="button" class="${m.mode === mode ? 'is-on' : ''}" data-cal-rule="${esc(def.key)}" data-cal-mode="${m.mode}" data-cal-default="${esc(def.kind === 'local' && def.key === calendar.localKey ? 'closed' : def.defaultMode)}" aria-pressed="${m.mode === mode}">${m.label}</button>`).join('')}
                 </span>
             </li>`;
-    }).join('');
+    };
+    // Days off first; the fun days wait in their own fold, open again if it was open.
+    const isHoliday = (def) => def.kind === 'closure' || def.kind === 'local';
+    const holidays = defs.filter(isHoliday);
+    const funDays = defs.filter((def) => !isHoliday(def));
+    const funOpen = host.querySelector('.so-fundays')?.open;
 
     const openList = [...openDays].sort().map((iso) => `
-        <li class="office-cal-open">
-            <span><i class="fas fa-door-open" aria-hidden="true"></i> ${esc(formatIso(iso, true))} ${esc(iso.slice(0, 4))}</span>
-            <button type="button" class="office-cal-open__remove delete-holiday-btn" data-id="cal-open-${esc(iso)}" aria-label="Remove ${esc(iso)}"><i class="fas fa-times" aria-hidden="true"></i></button>
+        <li>${esc(formatIso(iso, true))} ${esc(iso.slice(0, 4))}
+            <button type="button" class="delete-holiday-btn" data-id="cal-open-${esc(iso)}" aria-label="Remove ${esc(iso)}">${glyph('close')}</button>
         </li>`).join('');
 
     host.innerHTML = `
-        <div class="office-cal-head">
-            <label class="office-cal-switch">
+        <div class="so-cal__top">
+            <label class="so-switch">
                 <input type="checkbox" id="school-calendar-greek-toggle" ${greekOn ? 'checked' : ''}>
-                <span class="office-cal-switch__track" aria-hidden="true"></span>
+                <span class="so-switch__track" aria-hidden="true"></span>
                 <span><strong>Greek school calendar</strong><small>Holidays for frontistiria and language centres, worked out every year (Easter too).</small></span>
             </label>
-            ${suggested ? `<span class="office-cal-city"><i class="fas fa-location-dot" aria-hidden="true"></i> ${esc(suggested.city)}: ${esc(suggested.name)}</span>` : `<span class="office-cal-city office-cal-city--none" title="Set the school's location so the app can find your town's patron saint day."><i class="fas fa-location-dot" aria-hidden="true"></i> No local feast found</span>`}
+            ${suggested ? `<span class="so-mark">${esc(suggested.city)}: ${esc(suggested.name)}</span>` : '<span class="so-hint">Set the weather location and your town’s own holiday appears here.</span>'}
         </div>
-        ${greekOn ? `<ul class="office-cal-list" aria-label="School year ${year}–${year + 1}">${rows}</ul>` : '<p class="office-cal-off">The built-in calendar is off. Only the breaks below close the school.</p>'}
-        <div class="office-cal-openday">
-            <div>
-                <strong>Open the school on a holiday</strong>
-                <small>Lessons run on this date even if the calendar or a break says otherwise.</small>
-            </div>
-            <input type="date" id="school-calendar-open-date">
-            <button type="button" id="school-calendar-open-btn" class="role-btn-primary"><i class="fas fa-door-open" aria-hidden="true"></i> Open this day</button>
-            ${openList ? `<ul class="office-cal-open-list">${openList}</ul>` : ''}
+        ${greekOn ? `
+            <ul class="so-days" aria-label="Holidays, school year ${year}–${year + 1}">${holidays.map(row).join('')}</ul>
+            <details class="so-more so-fundays"${funOpen ? ' open' : ''}>
+                <summary>${officeObject('star')}Celebrations and fun days<b>${funDays.length}</b>${glyph('down')}</summary>
+                <ul class="so-days">${funDays.map(row).join('')}</ul>
+            </details>` : '<p class="so-cal__off">The built-in calendar is off. Only your own breaks below close the school.</p>'}
+        <div class="so-openday">
+            ${officeObject('door')}
+            <div><strong>Open the school on a holiday</strong><small>Lessons run on this date, whatever the calendar or a break says.</small></div>
+            <input type="date" id="school-calendar-open-date" class="so-input" aria-label="Date to open">
+            <button type="button" id="school-calendar-open-btn" class="so-btn so-btn--quiet">Open this day</button>
+            ${openList ? `<ul class="so-openday__list">${openList}</ul>` : ''}
         </div>`;
 }
 
@@ -112,7 +117,7 @@ export async function handleSchoolCalendarPanelClick(event, actions) {
     const modeBtn = event.target.closest('[data-cal-rule]');
     if (modeBtn) {
         const { calRule, calMode, calDefault } = modeBtn.dataset;
-        modeBtn.closest('.office-cal-modes')?.querySelectorAll('button').forEach((b) => b.classList.toggle('is-on', b === modeBtn));
+        modeBtn.closest('.so-day__modes')?.querySelectorAll('button').forEach((b) => b.classList.toggle('is-on', b === modeBtn));
         // Picking the default again clears the choice, so later calendar updates still apply.
         await actions.setRule(calRule, calMode === calDefault ? null : calMode);
         return true;
@@ -169,7 +174,7 @@ export function describeOwnBreak(start, end, { ignoreId = '' } = {}) {
     const replaced = covered.filter((d) => d.break);
     const inside = covered.filter((d) => !d.break);
     if (replaced.length) notes.push({ tone: 'swap', text: `Replaces the app's ${replaced.map((d) => d.name).join(' and ')} (${replaced.map((d) => dateLabel(d)).join(', ')}). Your dates win.` });
-    if (inside.length) notes.push({ tone: 'info', text: `Already includes ${inside.map((d) => `${d.icon} ${d.name}`).join(', ')}. Each day is counted once.` });
+    if (inside.length) notes.push({ tone: 'info', text: `Already includes ${inside.map((d) => d.name).join(', ')}. Each day is counted once.` });
     const clash = parseCalendarSettings(state.get('schoolHolidayRangesRaw') || []).manual
         .filter((m) => m.id !== ignoreId && m.start <= end && m.end >= start);
     if (clash.length) notes.push({ tone: 'warn', text: `Overlaps your ${clash.map((m) => m.name || breakLookFor(m.type).name).join(' and ')}.` });
@@ -177,7 +182,7 @@ export function describeOwnBreak(start, end, { ignoreId = '' } = {}) {
 }
 
 function noteHtml(notes) {
-    return notes.map((n) => `<span class="office-break-note office-break-note--${n.tone}"><i class="fas ${n.tone === 'swap' ? 'fa-right-left' : n.tone === 'warn' ? 'fa-triangle-exclamation' : 'fa-circle-check'}" aria-hidden="true"></i> ${esc(n.text)}</span>`).join('');
+    return notes.map((n) => `<span class="office-break-note office-break-note--${n.tone}">${glyph(n.tone === 'swap' ? 'renew' : n.tone === 'warn' ? 'alert' : 'check')}<span>${esc(n.text)}</span></span>`).join('');
 }
 
 /** The theme chips in the add-a-break form (radio buttons named holiday-type). */
@@ -185,7 +190,7 @@ export function renderBreakLookPicker(selected = 'generic') {
     return BREAK_LOOKS.map((look) => `
         <label class="office-break-look office-break-look--${esc(look.theme)}">
             <input type="radio" name="holiday-type" value="${esc(look.type)}" ${look.type === selected ? 'checked' : ''}>
-            <span><b aria-hidden="true">${esc(look.icon)}</b>${esc(look.label)}</span>
+            <span>${dayCharmHtml(look.icon)}${esc(look.label)}</span>
         </label>`).join('');
 }
 
@@ -203,14 +208,14 @@ export function updateOwnBreakPreview() {
     if (end < start) {
         box.hidden = false;
         box.className = 'office-break-preview office-break-preview--bad';
-        box.innerHTML = '<i class="fas fa-triangle-exclamation" aria-hidden="true"></i> The end date is before the start date.';
+        box.innerHTML = `${glyph('alert')} The last day is before the first day.`;
         return;
     }
     const { days, weekdays, notes } = describeOwnBreak(start, end);
     box.hidden = false;
     box.className = `office-break-preview office-break-look--${look.theme}`;
     box.innerHTML = `
-        <span class="office-break-preview__icon" aria-hidden="true">${esc(look.icon)}</span>
+        ${dayCharmHtml(look.icon, { className: 'office-break-preview__icon' })}
         <span class="office-break-preview__copy">
             <strong>${esc(nameInput?.value.trim() || look.name)}</strong>
             <small>${esc(start === end ? formatIso(start, true) : `${formatIso(start, true)} – ${formatIso(end, true)}`)} · ${days} ${days === 1 ? 'day' : 'days'}, ${weekdays} on weekdays</small>
@@ -224,7 +229,7 @@ export function renderOwnBreaksList() {
     if (!list) return;
     const manual = parseCalendarSettings(state.get('schoolHolidayRangesRaw') || []).manual;
     if (!manual.length) {
-        list.innerHTML = '<p class="office-break-empty">No breaks of your own yet. The Greek calendar above already closes Christmas, Easter and the national holidays; add only what your school does differently, like an autumn break or exam week.</p>';
+        list.innerHTML = '<p class="so-hint">No breaks of your own yet. Christmas, Easter and the national holidays are already closed; add only what your school does differently, like an autumn break or exam week.</p>';
         return;
     }
     const today = toIsoDay(new Date());
@@ -246,13 +251,13 @@ export function renderOwnBreaksList() {
                     : when === 'past' ? '<span class="office-break-tag">Done</span>' : '';
                 return `
                 <li class="office-break office-break-look--${esc(look.theme)} office-break--${when}">
-                    <span class="office-break__icon" aria-hidden="true">${esc(look.icon)}</span>
+                    ${dayCharmHtml(look.icon, { className: 'office-break__icon' })}
                     <span class="office-break__copy">
                         <strong>${esc(m.name || look.name)} ${tag}</strong>
                         <small>${esc(m.start === m.end ? formatIso(m.start, true) : `${formatIso(m.start, true)} – ${formatIso(m.end, true)}`)} · ${days} ${days === 1 ? 'day' : 'days'} · ${esc(look.label)}</small>
                         ${when === 'past' ? '' : noteHtml(notes)}
                     </span>
-                    <button type="button" class="office-break__remove delete-holiday-btn" data-id="${esc(m.id)}" aria-label="Remove ${esc(m.name || look.name)}"><i class="fas fa-trash" aria-hidden="true"></i></button>
+                    <button type="button" class="office-break__remove delete-holiday-btn" data-id="${esc(m.id)}" aria-label="Remove ${esc(m.name || look.name)}">${glyph('trash')}</button>
                 </li>`;
             }).join('')}</ul>
         </section>`).join('');

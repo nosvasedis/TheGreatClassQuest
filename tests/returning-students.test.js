@@ -185,7 +185,8 @@ test('suggestDestinationClasses prefers next league, then same teacher, then sma
 test('secretary September placement wizard never dumps guild IDs or a class select', () => {
     const year = read('features/schoolYearConsole.js');
     const wizard = read('features/placementWizard.js');
-    const css = read('styles/roles.css');
+    const css = read('styles/secretary_office_pages.css');
+    const phone = read('styles/secretary_office_phone.css');
 
     assert.doesNotMatch(year, /school-year-allocation-class/);
     assert.doesNotMatch(year, /school-year-student-check/);
@@ -197,20 +198,22 @@ test('secretary September placement wizard never dumps guild IDs or a class sele
 
     assert.match(wizard, /getGuildHouseDisplay/);
     assert.match(wizard, /getGuildBadgeHtml/);
-    assert.match(wizard, /renderLeagueChip/);
+    assert.match(wizard, /leagueTag\(/);
     assert.doesNotMatch(wizard, /<select/);
     assert.doesNotMatch(wizard, /Guild: \$\{/);
     assert.doesNotMatch(wizard, /student\.guildId \|\|/);
-    assert.match(wizard, /Gather the heroes/);
+    assert.match(wizard, /Who is coming back\?/);
+    assert.match(wizard, /Which class this year\?/);
     assert.match(wizard, /Seat/);
     assert.match(wizard, /Select all/);
     assert.match(wizard, /Unselect all/);
     assert.match(wizard, /data-placement-select-all/);
     assert.match(wizard, /data-placement-select-none/);
 
-    assert.match(css, /\.placement-wizard/);
-    assert.match(css, /\.placement-league-chip/);
-    assert.match(css, /\.placement-wizard--sheet/);
+    assert.match(css, /\.so-seating\s*\{/);
+    // One side at a time on a phone, with a button that turns to the other.
+    assert.match(phone, /\[data-side='students'\]/);
+    assert.match(css + phone, /\.so-seating__turn/);
 });
 
 test('teacher Student setup panel is collapsible and restores search caret', () => {

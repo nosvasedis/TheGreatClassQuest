@@ -15,7 +15,7 @@ import {
     AWARD_CLOUD_HUES,
     buildAwardAttendanceHtml,
     buildAwardBoonButtonHtml,
-    buildAwardCloudSvg,
+    buildAwardCloudArt,
     buildAwardCloudCardHtml,
     buildAwardFinaleHtml,
     buildAwardHonoursHtml,
@@ -798,7 +798,7 @@ function renderAwardClassPicker(listContainer, classes) {
     const clouds = classes.map((c, i) => {
         const heroes = all.filter((s) => s.classId === c.id).length;
         return `<button type="button" class="aw-class-cloud" data-award-class="${escapeHtml(c.id)}">`
-            + `<span class="aw-card aw-class-cloud__art" data-hue="${AWARD_CLOUD_HUES[(i * 2 + 1) % AWARD_CLOUD_HUES.length]}" aria-hidden="true">${buildAwardCloudSvg(AWARD_CLOUD_KEYS[(i * 3 + 4) % AWARD_CLOUD_KEYS.length], `class-${c.id}`)}</span>`
+            + `<span class="aw-card aw-class-cloud__art" data-hue="${AWARD_CLOUD_HUES[(i * 2 + 1) % AWARD_CLOUD_HUES.length]}" aria-hidden="true">${buildAwardCloudArt(AWARD_CLOUD_KEYS[(i * 3 + 4) % AWARD_CLOUD_KEYS.length])}</span>`
             + `<span class="aw-class-cloud__logo" aria-hidden="true">${classLogoHtml(c.logo || '📚')}</span>`
             + `<span class="aw-class-cloud__name font-title">${escapeHtml(c.name)}</span>`
             + `<span class="aw-class-cloud__note">${heroes} ${heroes === 1 ? 'hero' : 'heroes'}</span></button>`;
@@ -814,7 +814,7 @@ function renderAwardClassPicker(listContainer, classes) {
 function renderAwardEmptyState(listContainer, { icon, title, line }) {
     awardCardSignatures.clear();
     listContainer.innerHTML = `<div class="aw-choose aw-empty" role="status"><span class="aw-class-cloud aw-empty__cloud" aria-hidden="true">`
-        + `<span class="aw-card aw-class-cloud__art" data-hue="aqua">${buildAwardCloudSvg('a', 'empty')}</span>${charmHtml(icon, 'aw-empty__charm')}</span>`
+        + `<span class="aw-card aw-class-cloud__art" data-hue="aqua">${buildAwardCloudArt('a')}</span>${charmHtml(icon, 'aw-empty__charm')}</span>`
         + `<p class="aw-choose__title font-title">${title}</p><p class="aw-choose__line">${line}</p></div>`;
 }
 

@@ -5,7 +5,8 @@ import {
     cloudLayout, sceneLayoutKey,
     SHAPE_POOLS, SHAPE_VARIANTS
 } from '../features/skyWeather.mjs';
-import { buildCloudsHtml, buildWeatherFxHtml, weatherGlyphSvg, cloudSvg, CLOUD_SHAPES } from '../features/skyWeatherArt.js';
+import { buildCloudsHtml, buildWeatherFxHtml, weatherGlyphSvg } from '../features/skyWeatherArt.js';
+import { CLOUD_FILES } from '../features/skyCloudFiles.mjs';
 
 const at = (h, m = 0) => new Date(2026, 8, 30, h, m).getTime();
 const SUN = { sunrise: at(7, 20), sunset: at(19, 10) };
@@ -76,25 +77,17 @@ test('cloud layouts are stable per seed and stay inside the sky', () => {
     assert.deepEqual(a, b);
     assert.equal(a.length, 6);
     for (const c of a) {
-        assert.ok(CLOUD_SHAPES[c.shape], c.shape);
+        assert.ok(CLOUD_FILES[c.shape], c.shape);
         assert.ok(c.top >= 0 && c.top <= 100);
         assert.ok(c.duration > 0);
     }
 });
 
-test('cloud art is flat SVG with no filters or gradients (cheap on weak laptops)', () => {
-    for (const shape of Object.keys(CLOUD_SHAPES)) {
-        CLOUD_SHAPES[shape].forEach((_, v) => {
-            const svg = cloudSvg(shape, v);
-            assert.match(svg, /^<svg class="wx-cloud__art"/);
-            assert.doesNotMatch(svg, /filter|Gradient|NaN/);
-            // Kept light: a cloud stays a few dozen flat shapes.
-            assert.ok((svg.match(/<(circle|rect|ellipse)/g) || []).length < 100, `${shape} ${v}`);
-        });
-    }
+test('a sky is written as sculpted clouds, as many as the scene asks for', () => {
     const scene = resolveSkyScene({ code: 2 }, { now: at(12), ...SUN });
     const html = buildCloudsHtml(scene, 'header');
     assert.equal((html.match(/class="wx-cloud /g) || []).length, scene.counts.header);
+    assert.equal((html.match(/<sky-cloud class="wx-cloud__art" name="[a-z]+-\d"/g) || []).length, scene.counts.header);
 });
 
 test('weather layers match the scene, with one rain depth on small windows', () => {
@@ -136,12 +129,21 @@ test('a cloudy night still shows the moon phase, veiled', () => {
 });
 
 test('every cloud family has several variants, and layouts spread them out', () => {
-    for (const [family, variants] of Object.entries(CLOUD_SHAPES)) {
+    for (const [family, variants] of Object.entries(CLOUD_FILES)) {
         assert.ok(variants.length >= 3, family);
         assert.equal(SHAPE_VARIANTS[family], variants.length, family);
     }
-    for (const pool of Object.values(SHAPE_POOLS)) for (const f of pool) assert.ok(CLOUD_SHAPES[f], f);
+    for (const pool of Object.values(SHAPE_POOLS)) for (const f of pool) assert.ok(CLOUD_FILES[f], f);
     const layout = cloudLayout('sky', 8, 'fair', 11);
     const seen = new Set(layout.map((c) => `${c.shape}:${c.variant}`));
     assert.ok(seen.size >= 7, 'clouds in one sky should rarely repeat');
+});
+
+test('every day deals its own sky, and the same day always deals the same one', () => {
+    const on = (day, hour) => resolveSkyScene({ code: 2 }, { now: new Date(2026, 4, day, hour).getTime() });
+    const names = (scene) => buildCloudsHtml(scene, 'sky').match(/name="[^"]+"/g).join();
+    assert.equal(names(on(4, 9)), names(on(4, 15)));
+    const week = new Set([4, 5, 6, 7, 8].map((d) => names(on(d, 9))));
+    assert.ok(week.size >= 4, 'a school week shows different skies');
+    assert.notEqual(sceneLayoutKey(on(4, 9), 'sky'), sceneLayoutKey(on(5, 9), 'sky'));
 });

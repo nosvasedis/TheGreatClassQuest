@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { AWARD_CLOUD_FILES } from '../features/awardCloudFiles.mjs';
 import {
     AWARD_CLOUD_KEYS,
     formatAwardStars,
     buildAwardCloudCardHtml,
-    buildAwardCloudSvg,
+    buildAwardCloudArt,
     buildAwardHonoursHtml,
     resolveAwardAttendanceMode,
     buildAwardBoonButtonHtml,
@@ -38,15 +41,18 @@ test('a sealed cloud shows today\'s award in place of the star buttons', () => {
     assert.ok(!html.includes('post-award-undo-btn aw-undo hidden'));
 });
 
-test('cloud svg ids are unique per hero and every shape builds', () => {
+test('every cloud shape is sculpted, coloured only by the card, and safe to copy', () => {
     for (const key of AWARD_CLOUD_KEYS) {
-        const a = buildAwardCloudSvg(key, 'a');
-        const b = buildAwardCloudSvg(key, 'b');
-        const idsA = [...a.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
-        const idsB = [...b.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
-        assert.ok(idsA.length > 0);
-        assert.ok(idsA.every((id) => !idsB.includes(id)));
+        const art = buildAwardCloudArt(key);
+        for (const layer of ['shadow', 'body', 'shade', 'pearl', 'light', 'ink']) {
+            assert.ok(art.includes(`aw-sculpt--${layer}`), layer);
+            assert.ok(existsSync(fileURLToPath(AWARD_CLOUD_FILES[key][layer])), `${key} ${layer}`);
+        }
+        // The wave and the attendance turn lay a copy over the cloud: no ids to clash, no colours of its own.
+        assert.doesNotMatch(art, / id=|fill=|#[0-9a-f]{3,6}/);
+        assert.match(art, /aw-cloud__rim" style="left:-?[\d.]+%;top:-?[\d.]+%;width:[\d.]+%;height:[\d.]+%"/);
     }
+    assert.equal(buildAwardCloudArt('nonsense'), buildAwardCloudArt('a'));
 });
 
 test('names are escaped', () => {

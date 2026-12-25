@@ -1,110 +1,72 @@
+// features/secretary/home.js — the reception: what needs the Office today, then the everyday jobs.
 import * as state from '../../state.js';
 import { escapeHtml, formatFlexibleDate } from '../roles/shared.js';
 import {
-    getStudentMap,
     getClassMap,
     getLatestScoreSummary,
+    getStudentMap,
+    getThreadStudentLabel,
     getThreadTypeMeta,
-    getThreadStudentLabel
+    isStudentWaiting,
+    isThreadWaiting,
+    liveSchoolClasses,
+    liveStudents,
+    renderOfficeAvatar
 } from './helpers.js';
 import { canUseFeature, getTier } from '../../utils/subscription.js';
 import { DEFAULT_SCHOOL_NAME } from '../../constants.js';
 import { sumLiveYearGoldFromAppState } from '../../utils/yearGold.js';
 import { normalizeSchoolYearState, formatSchoolYearLabel } from '../../utils/schoolYear.js';
 import { getFormerStudents } from './formerStudents.js';
-import { renderOfficeAvatar } from './helpers.js';
+import { glyph, numberPlate, officeObject } from './parts.js';
 
-function getSecretaryHomeTheme() {
-    const hour = new Date().getHours();
-    if (hour >= 5 && hour < 12) {
-        return {
-            greeting: 'Good Morning',
-            greetingGradient: 'from-amber-400 via-orange-400 to-rose-400',
-            weatherBg: 'w-day',
-            weatherIcon: 'fa-school',
-            isNight: false
-        };
-    }
-    if (hour >= 12 && hour < 17) {
-        return {
-            greeting: 'Good Afternoon',
-            greetingGradient: 'from-blue-400 via-cyan-400 to-teal-400',
-            weatherBg: 'w-day',
-            weatherIcon: 'fa-school',
-            isNight: false
-        };
-    }
-    if (hour >= 17 && hour < 21) {
-        return {
-            greeting: 'Good Evening',
-            greetingGradient: 'from-indigo-500 via-purple-500 to-pink-500',
-            weatherBg: 'w-day',
-            weatherIcon: 'fa-school-flag',
-            isNight: false
-        };
-    }
-    return {
-        greeting: 'Good Night',
-        greetingGradient: 'from-indigo-900 via-purple-900 to-slate-800',
-        weatherBg: 'w-night',
-        weatherIcon: 'fa-moon',
-        isNight: true
-    };
+function partOfDay(hour = new Date().getHours()) {
+    if (hour >= 5 && hour < 12) return { key: 'morning', greeting: 'Good Morning' };
+    if (hour >= 12 && hour < 17) return { key: 'day', greeting: 'Good Afternoon' };
+    if (hour >= 17 && hour < 21) return { key: 'evening', greeting: 'Good Evening' };
+    return { key: 'night', greeting: 'Good Night' };
 }
 
-function planBadgeMeta(tier) {
-    const key = String(tier || 'starter').toLowerCase();
-    if (key === 'elite') return { key, label: 'Elite', icon: 'fa-gem' };
-    if (key === 'pro') return { key, label: 'Pro', icon: 'fa-bolt' };
-    if (key === 'expired') return { key, label: 'Expired', icon: 'fa-hourglass-half' };
-    return { key: 'starter', label: 'Starter', icon: 'fa-seedling' };
+const PLAN_NAMES = { elite: 'Elite', pro: 'Pro', expired: 'Expired', starter: 'Starter' };
+
+function planPill(tier) {
+    const key = PLAN_NAMES[String(tier || '').toLowerCase()] ? String(tier).toLowerCase() : 'starter';
+    return `<span class="so-plan so-plan--${key}">${officeObject(key === 'expired' ? 'hourglass' : key === 'elite' ? 'gem' : 'star')}${PLAN_NAMES[key]} plan</span>`;
 }
 
-function planPillHtml(tier) {
-    const plan = planBadgeMeta(tier);
-    return `
-        <span class="secretary-plan-pill secretary-plan-pill--${plan.key}">
-            <span class="secretary-plan-pill__icon" aria-hidden="true"><i class="fas ${plan.icon}"></i></span>
-            <span class="secretary-plan-pill__label">${escapeHtml(plan.label)} plan</span>
-        </span>
-    `;
-}
-
-function todayLabel() {
-    try {
-        return new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-    } catch {
-        return new Date().toDateString();
-    }
-}
-
-// Things on the secretary's desk right now, most urgent first. Each one opens where it gets done.
-function deskTasks({ waitingCount, unreadThreads, hasFullConsole, yearState }) {
+// What waits for the Office right now, most urgent first. Each one opens where it gets done.
+function deskTasks({ classCount, waitingCount, waitingLetters, hasFullConsole, yearState }) {
     const tasks = [];
+    if (!classCount) {
+        tasks.push({
+            object: 'desk',
+            title: 'Open the first class',
+            detail: 'Then enrol the students into it.',
+            action: 'Start here',
+            attrs: 'data-secretary-registry-link="classes"'
+        });
+    }
     if (waitingCount > 0) {
         tasks.push({
-            tone: 'amber',
-            icon: 'fa-chair',
+            object: 'chair',
             title: `Seat ${waitingCount} returning student${waitingCount === 1 ? '' : 's'}`,
             detail: 'They are waiting for a class this year.',
             action: 'Seat them',
             attrs: 'data-secretary-registry-seat="1"'
         });
     }
-    if (hasFullConsole && unreadThreads > 0) {
+    if (hasFullConsole && waitingLetters > 0) {
         tasks.push({
-            tone: 'violet',
-            icon: 'fa-envelope-open-text',
-            title: `${unreadThreads} family message${unreadThreads === 1 ? '' : 's'} waiting`,
-            detail: 'Parents are waiting for an answer.',
+            object: 'letter',
+            title: `${waitingLetters} family message${waitingLetters === 1 ? '' : 's'} waiting`,
+            detail: 'A parent wrote last and has no answer yet.',
             action: 'Open messages',
             attrs: 'data-secretary-tab-link="messages"'
         });
     }
     if (!yearState.closeDate) {
         tasks.push({
-            tone: 'sky',
-            icon: 'fa-calendar-day',
+            object: 'calendar',
             title: 'Set the last school day',
             detail: `${formatSchoolYearLabel(yearState.activeYearKey) || 'This year'} has no end date yet.`,
             action: 'Open School Year',
@@ -114,193 +76,109 @@ function deskTasks({ waitingCount, unreadThreads, hasFullConsole, yearState }) {
     return tasks;
 }
 
-function renderDeskTasks(tasks) {
+function renderTasks(tasks) {
     if (!tasks.length) {
-        return `
-            <div class="office-home-clear">
-                <span class="office-home-clear__icon" aria-hidden="true"><i class="fas fa-mug-hot"></i></span>
-                <div>
-                    <strong>All clear</strong>
-                    <p>Nothing is waiting on you right now.</p>
-                </div>
-            </div>
-        `;
+        return `<div class="so-clear">${officeObject('mug')}<span><strong>All clear</strong><small>Nothing is waiting for you right now.</small></span></div>`;
     }
-    return `
-        <ul class="office-home-tasks">
-            ${tasks.map((task) => `
-                <li>
-                    <button type="button" class="office-home-task office-home-task--${task.tone}" ${task.attrs}>
-                        <span class="office-home-task__icon" aria-hidden="true"><i class="fas ${task.icon}"></i></span>
-                        <span class="office-home-task__copy">
-                            <strong>${escapeHtml(task.title)}</strong>
-                            <small>${escapeHtml(task.detail)}</small>
-                        </span>
-                        <span class="office-home-task__go">${escapeHtml(task.action)}<i class="fas fa-arrow-right" aria-hidden="true"></i></span>
-                    </button>
-                </li>
-            `).join('')}
-        </ul>
-    `;
+    return `<ul class="so-tasks">${tasks.map((task, index) => `
+        <li><button type="button" class="so-task${index ? '' : ' so-task--first'}" ${task.attrs}>
+            ${officeObject(task.object)}
+            <span class="so-task__copy"><strong>${escapeHtml(task.title)}</strong><small>${escapeHtml(task.detail)}</small></span>
+            <span class="so-btn ${index ? 'so-btn--quiet' : 'so-btn--gold'}">${escapeHtml(task.action)}${glyph('arrow')}</span>
+        </button></li>`).join('')}</ul>`;
 }
 
-function renderStatCard({ tone, icon, label, value, note, attrs = '' }) {
-    const tag = attrs ? 'button type="button"' : 'div';
-    const close = attrs ? 'button' : 'div';
+function renderJobs(hasFullConsole) {
+    const jobs = [
+        hasFullConsole && { object: 'person', label: 'Enrol a student', attrs: 'data-secretary-enrol-in=""' },
+        { object: 'cabinet', label: 'Students &amp; Classes', attrs: 'data-secretary-registry-link="students"' },
+        canUseFeature('parentAccess') && { object: 'key', label: 'Family Logins', attrs: 'data-secretary-tab-link="admin" data-secretary-admin-subtab="families"' },
+        { object: 'desk', label: 'How classes are doing', attrs: 'data-secretary-tab-link="school" data-secretary-school-subtab="classes"' },
+        hasFullConsole && { object: 'scroll', label: 'Grades', attrs: 'data-secretary-tab-link="grades"' },
+        { object: 'home', label: 'School Details', attrs: 'data-secretary-tab-link="admin" data-secretary-admin-subtab="settings"' }
+    ].filter(Boolean);
+    return `<div class="so-quick">${jobs.map((job) => `<button type="button" class="so-quick__job" ${job.attrs}>${officeObject(job.object)}<span>${job.label}</span></button>`).join('')}</div>`;
+}
+
+function renderLetters(hasFullConsole) {
+    if (!hasFullConsole) return '<p class="so-quiet-line">Family messages come with the Elite plan.</p>';
+    const threads = (state.get('currentCommunicationThreads') || []).slice(0, 3);
+    if (!threads.length) return '<p class="so-quiet-line">Letters from families will be here when they write.</p>';
+    const studentMap = getStudentMap();
+    const classMap = getClassMap();
+    return threads.map((thread) => {
+        const { studentName, className } = getThreadStudentLabel(thread, studentMap, classMap);
+        return `
+            <button type="button" class="so-news" data-secretary-thread="${escapeHtml(thread.id)}" data-secretary-open-messages="1">
+                ${renderOfficeAvatar(studentMap.get(thread.studentId) || { name: studentName })}
+                <span class="so-news__copy"><strong>${escapeHtml(studentName)}</strong><small>${escapeHtml(getThreadTypeMeta(thread.threadType).label)} · ${escapeHtml(className)}</small><em>${escapeHtml(thread.previewText || 'Open to read it.')}</em></span>
+                ${isThreadWaiting(thread) ? '<b class="so-flag">Waiting</b>' : ''}
+            </button>`;
+    }).join('');
+}
+
+function renderLatestGrade(hasFullConsole) {
+    const latest = getLatestScoreSummary();
+    // Grades are only fetched once the Grades page has been open, so "none here" is not "none at all".
+    if (!latest) return hasFullConsole
+        ? `<button type="button" class="so-news" data-secretary-tab-link="grades">${officeObject('scroll')}<span class="so-news__copy"><strong>Open Grades</strong><small>See the newest results of every class.</small></span></button>`
+        : '<p class="so-quiet-line">New grades will be here when teachers add them.</p>';
+    const tag = hasFullConsole ? 'button' : 'div';
     return `
-        <${tag} class="office-home-stat office-home-stat--${tone}" ${attrs}>
-            <span class="office-home-stat__label"><i class="fas ${icon}" aria-hidden="true"></i>${escapeHtml(label)}</span>
-            <span class="office-home-stat__value font-title">${escapeHtml(value)}</span>
-            <span class="office-home-stat__note">${escapeHtml(note)}</span>
-        </${close}>
-    `;
+        <${tag} class="so-news"${hasFullConsole ? ' type="button" data-secretary-tab-link="grades"' : ''}>
+            ${renderOfficeAvatar(latest.student || {})}
+            <span class="so-news__copy"><strong>${escapeHtml(latest.student?.name || 'Student')}</strong><small>${escapeHtml(latest.classData?.name || 'Class')} · ${escapeHtml(formatFlexibleDate(latest.score.date))}</small><em>${escapeHtml(latest.score.title || latest.score.type || 'Assessment')}</em></span>
+            <b class="so-mark">${escapeHtml(latest.label)}</b>
+        </${tag}>`;
 }
 
 export function renderSecretaryHome() {
-    const classes = state.get('allSchoolClasses') || [];
-    const allStudents = (state.get('allStudents') || []).filter((student) => student.enrollmentStatus !== 'inactive');
+    const students = liveStudents();
+    const classes = liveSchoolClasses();
     const scores = state.get('allStudentScores') || [];
-    const threads = state.get('currentCommunicationThreads') || [];
     const totalStars = scores.reduce((sum, item) => sum + Number(item.totalStars || 0), 0);
     const totalGold = sumLiveYearGoldFromAppState(scores, state);
-    const unreadThreads = threads.filter((t) => !t.lastReadAt || t.lastReadAt < t.lastMessageAt).length;
-    const latestThread = threads[0] || null;
-    const latestScoreInfo = getLatestScoreSummary();
-    const studentMap = getStudentMap();
-    const classMap = getClassMap();
-    const profile = state.get('currentUserProfile') || {};
-    const schoolName = state.get('schoolName') || DEFAULT_SCHOOL_NAME;
     const hasFullConsole = canUseFeature('secretaryAccess');
-    const tier = String(getTier() || 'starter');
-    const secretaryName = profile.displayName || 'Secretary';
-    const theme = getSecretaryHomeTheme();
+    const waitingCount = students.filter(isStudentWaiting).length;
+    const waitingLetters = (state.get('currentCommunicationThreads') || []).filter(isThreadWaiting).length;
     const yearState = normalizeSchoolYearState(state.get('schoolYearState') || {});
-    const waitingCount = allStudents.filter((student) => student.enrollmentStatus === 'pendingPlacement' || !student.classId).length;
-    const seatedCount = allStudents.length - waitingCount;
     const formerCount = getFormerStudents()?.items?.length;
-    const tasks = deskTasks({ waitingCount, unreadThreads, hasFullConsole, yearState });
-
-    const tools = [
-        { icon: 'fa-chalkboard', label: 'Classes', note: 'Timetable and rosters', tone: 'sky', tab: 'school', schoolSub: 'classes' },
-        { icon: 'fa-user-graduate', label: 'Students', note: 'Every hero at school', tone: 'emerald', tab: 'school', schoolSub: 'students' },
-        ...(hasFullConsole ? [
-            { icon: 'fa-chart-simple', label: 'Grades', note: 'Tests and report cards', tone: 'indigo', tab: 'grades' },
-            { icon: 'fa-comments', label: 'Messages', note: 'Talk with families', tone: 'violet', tab: 'messages' }
-        ] : []),
-        { icon: 'fa-folder-open', label: 'Students & Classes', note: 'Enrol, seat, former', tone: 'amber', tab: 'admin', adminSub: 'registry' },
-        { icon: 'fa-cog', label: 'Settings', note: 'School and plan', tone: 'slate', tab: 'admin', adminSub: 'settings' }
-    ];
-
-    const latestGradeHtml = latestScoreInfo
-        ? `<button type="button" class="office-home-note office-home-note--grade"${hasFullConsole ? ' data-secretary-tab-link="grades"' : ''}>
-                <span class="office-home-note__kicker"><i class="fas fa-star" aria-hidden="true"></i>Latest grade</span>
-                <span class="office-home-note__who">
-                    ${renderOfficeAvatar(latestScoreInfo.student || {})}
-                    <span>
-                        <strong>${escapeHtml(latestScoreInfo.student?.name || 'Student')}</strong>
-                        <small>${escapeHtml(latestScoreInfo.classData?.name || 'Class')} · ${escapeHtml(formatFlexibleDate(latestScoreInfo.score.date))}</small>
-                    </span>
-                </span>
-                <span class="office-home-note__line">
-                    <span>${escapeHtml(latestScoreInfo.score.title || latestScoreInfo.score.type || 'Assessment')}</span>
-                    <span class="office-home-note__mark">${escapeHtml(latestScoreInfo.label)}</span>
-                </span>
-           </button>`
-        : `<div class="office-home-note office-home-note--grade is-empty">
-                <span class="office-home-note__kicker"><i class="fas fa-star" aria-hidden="true"></i>Latest grade</span>
-                <p>New grades will appear here when teachers add them.</p>
-           </div>`;
-
-    const latestMessageHtml = latestThread && hasFullConsole
-        ? (() => {
-            const meta = getThreadTypeMeta(latestThread.threadType);
-            const labels = getThreadStudentLabel(latestThread, studentMap, classMap);
-            const student = studentMap.get(latestThread.studentId) || { name: labels.studentName };
-            return `<button type="button" class="office-home-note office-home-note--message" data-secretary-thread="${escapeHtml(latestThread.id)}" data-secretary-open-messages="1">
-                <span class="office-home-note__kicker"><i class="fas ${meta.icon}" aria-hidden="true"></i>${escapeHtml(meta.label)}</span>
-                <span class="office-home-note__who">
-                    ${renderOfficeAvatar(student)}
-                    <span>
-                        <strong>${escapeHtml(labels.studentName)}</strong>
-                        <small>${escapeHtml(labels.className)}</small>
-                    </span>
-                </span>
-                <span class="office-home-note__line"><span>Open the conversation</span><i class="fas fa-arrow-right" aria-hidden="true"></i></span>
-            </button>`;
-        })()
-        : `<div class="office-home-note office-home-note--message is-empty">
-                <span class="office-home-note__kicker"><i class="fas fa-comments" aria-hidden="true"></i>Latest conversation</span>
-                <p>${hasFullConsole ? 'Family conversations will appear here when they begin.' : 'Family messaging is available with the Elite plan.'}</p>
-           </div>`;
+    const tasks = deskTasks({ classCount: classes.length, waitingCount, waitingLetters, hasFullConsole, yearState });
+    const time = partOfDay();
+    const name = state.get('currentUserProfile')?.displayName || 'Secretary';
 
     return `
-    <div class="office-home${theme.isNight ? ' is-night' : ''}">
-        <section class="office-home-desk">
-            <div class="office-home-desk__window" aria-hidden="true">
-                <i class="fas ${theme.weatherIcon}"></i>
-                <span class="office-home-desk__cloud office-home-desk__cloud--a"></span>
-                <span class="office-home-desk__cloud office-home-desk__cloud--b"></span>
-            </div>
-            <div class="office-home-desk__copy">
-                <p class="office-home-desk__date">${escapeHtml(todayLabel())}</p>
-                <h2 class="font-title office-home-desk__greeting">
-                    <span class="office-home-desk__hello bg-linear-to-r ${theme.greetingGradient}">${theme.greeting},</span>
-                    <span class="office-home-desk__name">${escapeHtml(secretaryName)}!</span>
-                </h2>
-                <p class="office-home-desk__school" data-school-name><i class="fas fa-university" aria-hidden="true"></i>${escapeHtml(schoolName)}</p>
-                <div class="office-home-desk__pills">${planPillHtml(tier)}</div>
-            </div>
-            <div class="office-home-desk__plate" aria-hidden="true">
-                <span class="office-home-desk__bell"><i class="fas fa-bell-concierge"></i></span>
-                <span class="office-home-desk__plate-text">Front desk</span>
+    <div class="so-home">
+        <section class="so-desk so-desk--${time.key}">
+            <div class="so-desk__clouds" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="so-desk__room" aria-hidden="true"></div>
+            <div class="so-desk__copy">
+                <h2 class="so-desk__hello">${time.greeting},<span>${escapeHtml(name)}!</span></h2>
+                <p class="so-desk__school"><span data-school-name>${escapeHtml(state.get('schoolName') || DEFAULT_SCHOOL_NAME)}</span>${planPill(getTier() || 'starter')}</p>
             </div>
         </section>
 
-        <section class="office-home-stats" aria-label="School at a glance">
-            ${renderStatCard({ tone: 'sky', icon: 'fa-user-graduate', label: 'Students', value: allStudents.length.toLocaleString(), note: waitingCount ? `${seatedCount} seated · ${waitingCount} waiting` : 'All seated in a class', attrs: 'data-secretary-tab-link="school" data-secretary-school-subtab="students"' })}
-            ${renderStatCard({ tone: 'emerald', icon: 'fa-chalkboard', label: 'Classes', value: classes.length.toLocaleString(), note: 'Across the school', attrs: 'data-secretary-tab-link="school" data-secretary-school-subtab="classes"' })}
-            ${renderStatCard({ tone: 'amber', icon: 'fa-star', label: 'School stars', value: totalStars.toLocaleString(), note: 'Earned so far' })}
-            ${renderStatCard({ tone: 'violet', icon: 'fa-coins', label: 'Treasury', value: totalGold.toLocaleString(), note: 'Gold this year' })}
+        <section class="so-plates" aria-label="School at a glance">
+            ${numberPlate({ object: 'family', label: 'Students', value: students.length.toLocaleString(), note: waitingCount ? `${students.length - waitingCount} seated, ${waitingCount} waiting` : students.length ? 'All seated in a class' : 'Nobody enrolled yet', attrs: 'data-secretary-tab-link="school" data-secretary-school-subtab="students"' })}
+            ${numberPlate({ object: 'desk', label: 'Classes', value: classes.length.toLocaleString(), note: 'This school year', attrs: 'data-secretary-tab-link="school" data-secretary-school-subtab="classes"' })}
+            ${numberPlate({ object: 'star', label: 'School stars', value: totalStars.toLocaleString(), note: 'Earned so far' })}
+            ${numberPlate({ object: 'coin', label: 'Gold', value: totalGold.toLocaleString(), note: 'In the purses this year' })}
         </section>
 
-        <div class="office-home-grid">
-            <section class="office-home-board">
-                <header class="office-home-board__head">
-                    <span class="office-home-board__pin" aria-hidden="true"></span>
-                    <h3>On your desk today</h3>
-                    ${tasks.length ? `<span class="office-home-board__count">${tasks.length}</span>` : ''}
-                </header>
-                ${renderDeskTasks(tasks)}
+        <div class="so-home__grid">
+            <section class="so-sheet so-today">
+                <h3 class="so-h3">Needs you today${tasks.length ? `<b>${tasks.length}</b>` : ''}</h3>
+                ${renderTasks(tasks)}
+                <h3 class="so-h3">Everyday jobs</h3>
+                ${renderJobs(hasFullConsole)}
             </section>
-
-            <section class="office-home-latest">
-                <h3 class="office-home-heading"><i class="fas fa-thumbtack" aria-hidden="true"></i>Latest at school</h3>
-                <div class="office-home-notes">
-                    ${latestGradeHtml}
-                    ${latestMessageHtml}
-                </div>
+            <section class="so-sheet so-latest">
+                <h3 class="so-h3">Letters from families</h3>
+                ${renderLetters(hasFullConsole)}
+                <h3 class="so-h3">Newest grade</h3>
+                ${renderLatestGrade(hasFullConsole)}
+                ${formerCount ? `<p class="so-quiet-line">${formerCount} former student${formerCount === 1 ? '' : 's'} on file. <button type="button" class="so-link" data-secretary-registry-link="former">See them</button></p>` : ''}
             </section>
         </div>
-
-        <section class="office-home-cabinet">
-            <h3 class="office-home-heading"><i class="fas fa-box-archive" aria-hidden="true"></i>Office drawers</h3>
-            <div class="office-home-drawers">
-                ${tools.map((tool) => `
-                    <button type="button" class="office-home-drawer office-home-drawer--${tool.tone}"
-                        data-secretary-tab-link="${tool.tab}"
-                        ${tool.schoolSub ? `data-secretary-school-subtab="${tool.schoolSub}"` : ''}
-                        ${tool.adminSub ? `data-secretary-admin-subtab="${tool.adminSub}"` : ''}
-                        title="${escapeHtml(tool.label)}">
-                        <span class="office-home-drawer__icon" aria-hidden="true"><i class="fas ${tool.icon}"></i></span>
-                        <span class="office-home-drawer__label">
-                            <strong>${escapeHtml(tool.label)}</strong>
-                            <small>${escapeHtml(tool.note)}</small>
-                        </span>
-                        <span class="office-home-drawer__handle" aria-hidden="true"></span>
-                    </button>
-                `).join('')}
-            </div>
-            ${formerCount ? `<p class="office-home-former"><i class="fas fa-box-archive" aria-hidden="true"></i>${formerCount} former student${formerCount === 1 ? '' : 's'} on file. <button type="button" data-secretary-registry-link="former">View them</button></p>` : ''}
-        </section>
     </div>`;
 }

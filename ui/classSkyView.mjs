@@ -36,9 +36,9 @@ export function shellHtml() {
                 <div class="csky-air" aria-hidden="true">
                     <span class="csky-air__glow"></span>
                     <span class="csky-air__stars">${'<i></i>'.repeat(9)}</span>
-                    <span class="csky-cloud csky-cloud--a"></span>
-                    <span class="csky-cloud csky-cloud--b"></span>
-                    <span class="csky-air__bank"></span>
+                    <span class="csky-cloud csky-cloud--a"><sky-cloud name="cumulus-0" far="0.25"></sky-cloud></span>
+                    <span class="csky-cloud csky-cloud--b"><sky-cloud name="puff-1" far="0.5"></sky-cloud></span>
+                    <span class="csky-air__bank"><sky-cloud name="long-0" far="1"></sky-cloud><sky-cloud name="long-2" far="0.75" flipped></sky-cloud></span>
                 </div>
                 <div class="csky-content"></div>
             </div>

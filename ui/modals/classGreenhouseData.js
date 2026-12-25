@@ -67,6 +67,11 @@ async function readRecords(classId) {
     return entry;
 }
 
+/** Preview pages only: marks a class as already read, so its sample records in state are used and nothing is fetched. */
+export function primeRecords(classId, records = {}) {
+    recordCache.set(classId, { at: Date.now(), awards: null, absences: null, trials: null, oaths: [], ...records });
+}
+
 /** Fetched records merged with the live listeners (today's stars land without a re-read). */
 export function gatherInputs(classId) {
     const classData = findClass(classId);

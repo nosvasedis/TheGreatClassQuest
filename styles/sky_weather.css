@@ -10,7 +10,7 @@
  *   data-wx-night  1 | 0,  data-wx-int  light | normal | heavy,  data-wx-dir  e | w
  *   --wx-slant (rain angle from the wind), --wx-wind (drift speed factor)
  *
- * Perf: every animation here is transform/opacity. Clouds are flat SVG fills,
+ * Perf: every animation here is transform/opacity. Clouds are finished pictures (features/skyClouds.js),
  * rain/snow are pre-drawn tiles that slide one tile per loop, no CSS filters.
  */
 
@@ -24,10 +24,7 @@
     --wx-zenith: rgba(37, 99, 235, 0.16);
     --wx-horizon: rgba(224, 242, 254, 0.62);
     --wx-glow: rgba(255, 250, 214, 0.6);
-    --wx-cloud-shade: #afc6e9;
-    --wx-cloud-body: #e4eefb;
     --wx-cloud-lit: #ffffff;
-    --wx-cloud-glint: #ffffff;
     --wx-cloud-alpha: 0.96;
     --wx-drop: rgba(232, 242, 255, 0.78);
     --wx-drop-far: rgba(226, 236, 250, 0.42);
@@ -46,10 +43,7 @@ html[data-wx-light="dawn"] {
     --wx-zenith: rgba(79, 70, 229, 0.22);
     --wx-horizon: rgba(255, 214, 170, 0.66);
     --wx-glow: rgba(255, 196, 150, 0.62);
-    --wx-cloud-shade: #d6b0d2;
-    --wx-cloud-body: #fde6ec;
     --wx-cloud-lit: #fff5e8;
-    --wx-cloud-glint: #fffaf0;
 }
 
 html[data-wx-light="golden"] {
@@ -59,10 +53,7 @@ html[data-wx-light="golden"] {
     --wx-zenith: rgba(67, 56, 202, 0.2);
     --wx-horizon: rgba(253, 186, 116, 0.6);
     --wx-glow: rgba(255, 192, 110, 0.7);
-    --wx-cloud-shade: #dfa1a6;
-    --wx-cloud-body: #ffe3cc;
     --wx-cloud-lit: #fff3d6;
-    --wx-cloud-glint: #fffbe8;
 }
 
 html[data-wx-light="twilight"] {
@@ -72,10 +63,7 @@ html[data-wx-light="twilight"] {
     --wx-zenith: rgba(15, 23, 42, 0.38);
     --wx-horizon: rgba(244, 143, 177, 0.5);
     --wx-glow: rgba(251, 146, 160, 0.42);
-    --wx-cloud-shade: #3a3574;
-    --wx-cloud-body: #7462a6;
     --wx-cloud-lit: #f2b0c7;
-    --wx-cloud-glint: #ffd9e4;
     --wx-cloud-alpha: 0.86;
     --wx-card-ink: #fdf2f8;
 }
@@ -87,10 +75,7 @@ html[data-wx-light="night"] {
     --wx-zenith: rgba(2, 6, 23, 0.42);
     --wx-horizon: rgba(79, 70, 229, 0.3);
     --wx-glow: rgba(186, 198, 255, 0.26);
-    --wx-cloud-shade: #1c2757;
-    --wx-cloud-body: #36457f;
     --wx-cloud-lit: #8fa1dc;
-    --wx-cloud-glint: #c7d2fe;
     --wx-cloud-alpha: 0.74;
     --wx-drop: rgba(191, 208, 245, 0.55);
     --wx-drop-far: rgba(165, 180, 230, 0.3);
@@ -117,10 +102,7 @@ html[data-wx-tone="grey"] {
     --wx-sky-3: #8192a8;
     --wx-zenith: rgba(51, 65, 85, 0.22);
     --wx-horizon: rgba(226, 232, 240, 0.45);
-    --wx-cloud-shade: #8494a9;
-    --wx-cloud-body: #c4cedb;
     --wx-cloud-lit: #d8dfe8;
-    --wx-cloud-glint: #eef2f6;
     --wx-cloud-alpha: 0.96;
 }
 
@@ -130,10 +112,7 @@ html[data-wx-tone="rain"] {
     --wx-sky-3: #4f5b6e;
     --wx-zenith: rgba(30, 41, 59, 0.3);
     --wx-horizon: rgba(203, 213, 225, 0.3);
-    --wx-cloud-shade: #525e73;
-    --wx-cloud-body: #8894a6;
     --wx-cloud-lit: #9ea9b8;
-    --wx-cloud-glint: #c3cad4;
     --wx-cloud-alpha: 0.95;
     --wx-drop: rgba(226, 236, 248, 0.72);
     --wx-drop-far: rgba(214, 226, 240, 0.36);
@@ -146,10 +125,7 @@ html[data-wx-tone="storm"] {
     --wx-zenith: rgba(15, 23, 42, 0.42);
     /* Daylight still glows low under a storm, which keeps it reading as day. */
     --wx-horizon: rgba(214, 222, 214, 0.26);
-    --wx-cloud-shade: #232937;
-    --wx-cloud-body: #434b5d;
     --wx-cloud-lit: #545d70;
-    --wx-cloud-glint: #7d879b;
     --wx-cloud-alpha: 0.97;
     --wx-drop: rgba(220, 230, 245, 0.72);
     --wx-drop-far: rgba(200, 212, 232, 0.34);
@@ -165,10 +141,7 @@ html[data-wx-tone="snow"] {
     --wx-sky-3: #a9b9cc;
     --wx-zenith: rgba(100, 116, 139, 0.2);
     --wx-horizon: rgba(255, 255, 255, 0.55);
-    --wx-cloud-shade: #a7b6c9;
-    --wx-cloud-body: #e7edf4;
     --wx-cloud-lit: #ffffff;
-    --wx-cloud-glint: #ffffff;
     --wx-flake: rgba(255, 255, 255, 0.96);
     --wx-card-ink: #1e293b;
 }
@@ -179,10 +152,7 @@ html[data-wx-tone="fog"] {
     --wx-sky-3: #b4c2d0;
     --wx-zenith: rgba(148, 163, 184, 0.18);
     --wx-horizon: rgba(255, 255, 255, 0.5);
-    --wx-cloud-shade: #b6c2cf;
-    --wx-cloud-body: #e1e8ee;
     --wx-cloud-lit: #f4f7f9;
-    --wx-cloud-glint: #ffffff;
     --wx-cloud-alpha: 0.8;
     --wx-fog: rgba(250, 252, 253, 0.78);
     --wx-card-ink: #1e293b;
@@ -194,10 +164,7 @@ html[data-wx-tone="ice"] {
     --wx-sky-3: #43707b;
     --wx-zenith: rgba(15, 23, 42, 0.24);
     --wx-horizon: rgba(207, 250, 254, 0.35);
-    --wx-cloud-shade: #4c7580;
-    --wx-cloud-body: #93b9c3;
     --wx-cloud-lit: #d3f1f7;
-    --wx-cloud-glint: #f0fdff;
     --wx-drop: rgba(207, 250, 254, 0.82);
     --wx-drop-far: rgba(186, 230, 253, 0.4);
 }
@@ -205,36 +172,36 @@ html[data-wx-tone="ice"] {
 /* Weather tone at night */
 html[data-wx-night="1"][data-wx-tone="grey"] {
     --wx-sky-1: #3a475d; --wx-sky-2: #2f3b50; --wx-sky-3: #222c3e;
-    --wx-cloud-shade: #1a2335; --wx-cloud-body: #334058; --wx-cloud-lit: #445169; --wx-cloud-glint: #66738c;
+    --wx-cloud-lit: #445169;
     --wx-cloud-alpha: 0.9; --wx-horizon: rgba(71, 85, 105, 0.3); --wx-glow: rgba(186, 198, 255, 0.1);
 }
 html[data-wx-night="1"][data-wx-tone="rain"] {
     --wx-sky-1: #253247; --wx-sky-2: #1c273a; --wx-sky-3: #111a2b;
-    --wx-cloud-shade: #0f1726; --wx-cloud-body: #243048; --wx-cloud-lit: #33405a; --wx-cloud-glint: #52607a;
+    --wx-cloud-lit: #33405a;
     --wx-cloud-alpha: 0.92; --wx-horizon: rgba(51, 65, 85, 0.35); --wx-glow: rgba(186, 198, 255, 0.08);
     --wx-drop: rgba(191, 208, 235, 0.55); --wx-drop-far: rgba(160, 180, 215, 0.28);
 }
 html[data-wx-night="1"][data-wx-tone="storm"] {
     --wx-sky-1: #161d2e; --wx-sky-2: #171b33; --wx-sky-3: #0b0f1f;
-    --wx-cloud-shade: #080c18; --wx-cloud-body: #1b2237; --wx-cloud-lit: #283149; --wx-cloud-glint: #465069;
+    --wx-cloud-lit: #283149;
     --wx-cloud-alpha: 0.95; --wx-horizon: rgba(99, 102, 241, 0.16); --wx-glow: rgba(186, 198, 255, 0.06);
     --wx-drop: rgba(191, 208, 235, 0.55); --wx-drop-far: rgba(160, 180, 215, 0.28);
 }
 html[data-wx-night="1"][data-wx-tone="snow"] {
     --wx-sky-1: #3d4d68; --wx-sky-2: #334259; --wx-sky-3: #273449;
-    --wx-cloud-shade: #26334b; --wx-cloud-body: #53637e; --wx-cloud-lit: #9aa9c3; --wx-cloud-glint: #c7d2e4;
+    --wx-cloud-lit: #9aa9c3;
     --wx-cloud-alpha: 0.85; --wx-horizon: rgba(148, 163, 184, 0.25); --wx-glow: rgba(186, 198, 255, 0.12);
     --wx-flake: rgba(236, 241, 255, 0.9); --wx-card-ink: #f8fafc;
 }
 html[data-wx-night="1"][data-wx-tone="fog"] {
     --wx-sky-1: #43505f; --wx-sky-2: #36424f; --wx-sky-3: #222d3b;
-    --wx-cloud-shade: #2b3645; --wx-cloud-body: #4a5767; --wx-cloud-lit: #6d7a8b; --wx-cloud-glint: #8e9aaa;
+    --wx-cloud-lit: #6d7a8b;
     --wx-cloud-alpha: 0.75; --wx-fog: rgba(148, 163, 184, 0.42); --wx-glow: rgba(186, 198, 255, 0.1);
     --wx-card-ink: #f1f5f9;
 }
 html[data-wx-night="1"][data-wx-tone="ice"] {
     --wx-sky-1: #18363f; --wx-sky-2: #112c34; --wx-sky-3: #0b1d24;
-    --wx-cloud-shade: #0c2027; --wx-cloud-body: #1f4550; --wx-cloud-lit: #3f7481; --wx-cloud-glint: #6aa7b4;
+    --wx-cloud-lit: #3f7481;
     --wx-cloud-alpha: 0.9; --wx-glow: rgba(165, 243, 252, 0.1);
     --wx-drop: rgba(165, 243, 252, 0.6); --wx-drop-far: rgba(125, 211, 252, 0.3);
 }
@@ -256,10 +223,7 @@ html[data-wx-dir="w"] { --wx-gust-flip: -1; }
 @property --wx-zenith { syntax: '<color>'; inherits: true; initial-value: rgba(37, 99, 235, 0.16); }
 @property --wx-horizon { syntax: '<color>'; inherits: true; initial-value: rgba(224, 242, 254, 0.62); }
 @property --wx-glow { syntax: '<color>'; inherits: true; initial-value: rgba(255, 250, 214, 0.6); }
-@property --wx-cloud-shade { syntax: '<color>'; inherits: true; initial-value: #afc6e9; }
-@property --wx-cloud-body { syntax: '<color>'; inherits: true; initial-value: #e4eefb; }
 @property --wx-cloud-lit { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
-@property --wx-cloud-glint { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
 @property --wx-cloud-alpha { syntax: '<number>'; inherits: true; initial-value: 0.96; }
 @property --wx-card-ink { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
 
@@ -275,8 +239,7 @@ html[data-wx-dir="w"] { --wx-gust-flip: -1; }
     transition:
         --wx-sky-1 var(--wx-melt) ease-in-out, --wx-sky-2 var(--wx-melt) ease-in-out, --wx-sky-3 var(--wx-melt) ease-in-out,
         --wx-zenith var(--wx-melt) ease-in-out, --wx-horizon var(--wx-melt) ease-in-out, --wx-glow var(--wx-melt) ease-in-out,
-        --wx-cloud-shade var(--wx-melt) ease-in-out, --wx-cloud-body var(--wx-melt) ease-in-out,
-        --wx-cloud-lit var(--wx-melt) ease-in-out, --wx-cloud-glint var(--wx-melt) ease-in-out,
+        --wx-cloud-lit var(--wx-melt) ease-in-out,
         --wx-cloud-alpha var(--wx-melt) ease-in-out, --wx-card-ink var(--wx-melt) ease-in-out;
 }
 /* The Home card keeps its own hover lift (home.css .vibrant-card) alongside the melt. */
@@ -284,8 +247,7 @@ html[data-wx-dir="w"] { --wx-gust-flip: -1; }
     transition:
         --wx-sky-1 var(--wx-melt) ease-in-out, --wx-sky-2 var(--wx-melt) ease-in-out, --wx-sky-3 var(--wx-melt) ease-in-out,
         --wx-zenith var(--wx-melt) ease-in-out, --wx-horizon var(--wx-melt) ease-in-out, --wx-glow var(--wx-melt) ease-in-out,
-        --wx-cloud-shade var(--wx-melt) ease-in-out, --wx-cloud-body var(--wx-melt) ease-in-out,
-        --wx-cloud-lit var(--wx-melt) ease-in-out, --wx-cloud-glint var(--wx-melt) ease-in-out,
+        --wx-cloud-lit var(--wx-melt) ease-in-out,
         --wx-cloud-alpha var(--wx-melt) ease-in-out, --wx-card-ink var(--wx-melt) ease-in-out,
         transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94),
         opacity 0.4s ease;
@@ -434,15 +396,12 @@ html[data-wx="fog"][data-wx-int="heavy"] #award-header-atmosphere::after {
     overflow: visible;
 }
 
+/* <sky-cloud> (features/skyClouds.js): canvases of one cloud, the newest light on top. */
+sky-cloud { display: grid; }
+sky-cloud > canvas { grid-area: 1 / 1; width: 100%; height: 100%; }
+
 .wx-cloud.is-flipped .wx-cloud__art { transform: scaleX(-1); }
 
-.wx-cs { fill: var(--wx-cloud-shade); }
-.wx-cb { fill: var(--wx-cloud-body); }
-.wx-cl { fill: var(--wx-cloud-lit); }
-.wx-cg { fill: var(--wx-cloud-glint); opacity: 0.7; }
-.wx-cloud--wisp .wx-cb { fill: var(--wx-cloud-body); opacity: 0.7; }
-.wx-cloud--wisp .wx-cl { fill: var(--wx-cloud-lit); opacity: 0.8; }
-.wx-cloud.is-far .wx-cs { fill: var(--wx-cloud-body); }
 
 @keyframes wx-drift {
     from { transform: translate3d(-105%, 0, 0); }
@@ -451,16 +410,13 @@ html[data-wx="fog"][data-wx-int="heavy"] #award-header-atmosphere::after {
 
 html[data-wx-dir="w"] .wx-cloud { animation-direction: reverse; }
 
-/* Header band: the clouds live in .header-sky-clouds (nav.css expands it into the Award sky). */
-.header-sky-clouds .wx-cloud.is-far { opacity: calc(var(--wx-a, 1) * var(--wx-cloud-alpha) * 0.8); }
-
 /* Award sky: the far lane, paler so student clouds stay the focus. */
 .wx-clouds--sky {
     position: absolute;
     inset: 0;
     overflow: hidden;
 }
-.wx-clouds--sky .wx-cloud { opacity: calc(var(--wx-a, 1) * var(--wx-cloud-alpha) * 0.62); }
+.wx-clouds--sky .wx-cloud { opacity: calc(var(--wx-a, 1) * var(--wx-cloud-alpha) * 0.9); }
 #app-screen:not(.award-sky-active) .wx-clouds--sky .wx-cloud,
 #app-screen.award-sky-leaving .wx-clouds--sky .wx-cloud { animation-play-state: paused; }
 

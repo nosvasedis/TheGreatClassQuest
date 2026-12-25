@@ -2,6 +2,8 @@
 // Office panel with sample classes, no Firebase.
 // /school-calendar-preview.html?view=calendar|scenes|weekends|office|breaks[&month=2026-10][&mobile=1][&city=Thessaloniki]
 import './styles/quest_header.css';
+import './styles/secretary_office.css';
+import './styles/secretary_office_pages.css';
 import * as state from './state.js';
 import { calendarTabHTML } from './templates/app/tabs/calendar.js';
 import { renderCalendarTab } from './ui/tabs/selectors.js';
@@ -85,22 +87,22 @@ if (view === 'calendar') {
         return `<div class="vibrant-card card-glass-white"><div class="schedule-list-v2">${buildScheduleEmptySceneHtml(empty, { compact: params.has('mobile') })}</div></div>`;
     }).join('')}</div>`;
 } else if (view === 'office') {
-    root.innerHTML = `<div class="pv-office role-shell--secretary office-admin"><article class="role-card secretary-admin-card secretary-settings-card"><div id="school-calendar-panel" class="office-cal"></div></article></div>`;
+    root.innerHTML = `<div class="pv-office"><article class="so-sheet"><div id="school-calendar-panel" class="so-cal"></div></article></div>`;
     import('./features/secretary/schoolCalendarPanel.js').then((m) => m.renderSchoolCalendarPanel());
 } else if (view === 'breaks') {
     // ?view=breaks&ranges=[...]&start=2026-12-21&end=2027-01-08&type=christmas
     const m = await import('./features/secretary/schoolCalendarPanel.js');
-    root.innerHTML = `<div class="pv-office role-shell--secretary office-admin"><article class="role-card secretary-admin-card secretary-settings-card">
-        <h4 class="office-cal-subtitle">Your own breaks <small>Only what your school does differently. They use the same looks as the calendar and win where they overlap it.</small></h4>
-        <div class="office-holiday-form">
-            <label class="role-field office-holiday-form__name"><span>Break name</span><input type="text" id="holiday-name" placeholder="e.g. School break"></label>
-            <label class="role-field"><span>First day off</span><input type="date" id="holiday-start" value="${params.get('start') || ''}"></label>
-            <label class="role-field"><span>Last day off</span><input type="date" id="holiday-end" value="${params.get('end') || ''}"></label>
-            <fieldset class="office-break-looks"><legend>Look</legend>${m.renderBreakLookPicker(params.get('type') || 'generic')}</fieldset>
+    root.innerHTML = `<div class="pv-office"><article class="so-sheet">
+        <h3 class="so-h3">Your own breaks</h3>
+        <div class="office-holiday-form so-breakform">
+            <label class="so-field so-breakform__name"><span>Break name</span><input type="text" id="holiday-name" class="so-input" placeholder="e.g. School break"></label>
+            <label class="so-field"><span>First day off</span><input type="date" id="holiday-start" class="so-input" value="${params.get('start') || ''}"></label>
+            <label class="so-field"><span>Last day off</span><input type="date" id="holiday-end" class="so-input" value="${params.get('end') || ''}"></label>
+            <fieldset class="so-breaklooks"><legend>Look</legend>${m.renderBreakLookPicker(params.get('type') || 'generic')}</fieldset>
             <p id="holiday-preview" class="office-break-preview" hidden></p>
-            <button type="button" id="add-holiday-btn" class="role-btn-primary office-holiday-form__add"><i class="fas fa-plus-circle"></i> Add school break</button>
+            <button type="button" id="add-holiday-btn" class="so-btn so-btn--blue so-breakform__add">Add school break</button>
         </div>
-        <div id="holiday-list" class="office-holiday-list"></div></article></div>`;
+        <div id="holiday-list" class="so-ownbreaks"></div></article></div>`;
     m.updateOwnBreakPreview();
     m.renderOwnBreaksList();
 }

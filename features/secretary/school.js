@@ -1,22 +1,27 @@
+// features/secretary/school.js — how the school is doing: every class at a glance, every student in their class drawer.
+// Read only. Enrolling, moving and editing live in Admin → Students & Classes.
 import * as state from '../../state.js';
-import { escapeHtml, renderSubTabBar } from '../roles/shared.js';
-import { renderOfficeSign } from './signs.js';
+import { escapeHtml } from '../roles/shared.js';
 import {
+    byName,
     filteredClasses,
     filteredStudents,
     formatClassSchedule,
     getClassMap,
     getLatestScoresByStudent,
-    getStudentScoreMap
+    getStudentScoreMap,
+    isStudentWaiting,
+    liveSchoolClasses,
+    renderOfficeAvatar
 } from './helpers.js';
 import { getAssessmentValueLabel } from '../assessmentConfig.js';
 import { canUseFeature } from '../../utils/subscription.js';
 import { getNextLessonDate, parseDDMMYYYY } from '../../utils.js';
-import { getQuestLeagueDefinition } from '../../constants.js';
 import { getGuildHouseDisplay } from '../guilds.js';
 import { getLiveYearGoldFromAppState } from '../../utils/yearGold.js';
-import { renderStudentAvatar } from './gradesBoard.js';
+import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
 import { renderClassCockpit } from './classCockpit.js';
+import { cabinet, classEmblem, emptyNote, glyph, leagueTag, officeObject, pageHead, searchBox, tabRow } from './parts.js';
 
 function formatLessonLabel(dateKey) {
     if (!dateKey) return 'No upcoming lesson';
@@ -25,221 +30,128 @@ function formatLessonLabel(dateKey) {
     return parsed.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-function renderLeagueChip(leagueName) {
-    const definition = getQuestLeagueDefinition(leagueName);
-    if (!definition) {
-        return leagueName
-            ? `<span class="placement-league-chip placement-league-chip--unknown">${escapeHtml(leagueName)}</span>`
-            : '';
-    }
-    return `<span class="placement-league-chip league-picker-option--${escapeHtml(definition.pickerTheme)}">${escapeHtml(definition.name)}</span>`;
-}
-
-function renderSearchBar(id, value, placeholder) {
-    return `
-        <label class="placement-search">
-            <i class="fas fa-search" aria-hidden="true"></i>
-            <input type="search" id="${escapeHtml(id)}" value="${escapeHtml(value)}" placeholder="${escapeHtml(placeholder)}" autocomplete="off">
-        </label>
-    `;
-}
-
 function renderClassesList() {
-    const classes = filteredClasses().slice().sort((a, b) => a.name.localeCompare(b.name));
-    const students = state.get('allStudents') || [];
-    const filter = state.get('secretaryView')?.classFilter || '';
+    const classes = filteredClasses().slice().sort(byName);
     const allSchoolClasses = state.get('allSchoolClasses') || [];
     const overrides = state.get('allScheduleOverrides') || [];
     const holidays = state.get('schoolHolidayRanges') || [];
-
-    return `
-        ${renderSearchBar('secretary-class-filter', filter, 'Search classes by name, league, or teacher…')}
-        <div data-secretary-live="school-classes">
-        ${classes.length
-            ? `<div class="class-overview-grid">
-                ${classes.map((item) => {
-                    const classStudents = students.filter((s) => s.classId === item.id && s.enrollmentStatus !== 'inactive');
-                    const nextLesson = getNextLessonDate(item.id, allSchoolClasses, overrides, holidays, {});
-                    return `
-                        <button type="button" class="class-overview-card" data-secretary-open-class="${escapeHtml(item.id)}" aria-label="Open classroom overview for ${escapeHtml(item.name)}">
-                            <span class="class-overview-card__logo" aria-hidden="true">${escapeHtml(item.logo || '📚')}</span>
-                            <span class="class-overview-card__copy">
-                                <strong>${escapeHtml(item.name)}</strong>
-                                <span class="class-overview-card__meta">
-                                    ${renderLeagueChip(item.questLevel)}
-                                    <span>${escapeHtml(item.createdBy?.name || 'Teacher')}</span>
-                                </span>
-                                <span class="class-overview-card__meta">${classStudents.length} ${classStudents.length === 1 ? 'hero' : 'heroes'} · ${escapeHtml(formatLessonLabel(nextLesson))}</span>
-                                <span class="class-overview-card__meta">${escapeHtml(formatClassSchedule(item))}</span>
-                            </span>
-                            <span class="class-overview-card__go" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
-                        </button>`;
-                }).join('')}
-              </div>`
-            : '<div class="role-empty-state">No classes match your search.</div>'
-        }
-        </div>
-    `;
+    const sizes = new Map();
+    for (const student of state.get('allStudents') || []) {
+        if (student.enrollmentStatus !== 'inactive') sizes.set(student.classId, (sizes.get(student.classId) || 0) + 1);
+    }
+    if (!liveSchoolClasses().length) return emptyNote({ object: 'desk', title: 'No classes yet', line: 'Open the first class under Students & Classes, and it will be here.' });
+    if (!classes.length) return emptyNote({ object: 'desk', title: 'No class matches', line: 'Try a class name, a league or a teacher.' });
+    return `<div class="so-classes">${classes.map((item) => {
+        const count = sizes.get(item.id) || 0;
+        return `
+            <button type="button" class="so-class" data-secretary-open-class="${escapeHtml(item.id)}" aria-label="See how ${escapeHtml(item.name)} is doing">
+                ${classEmblem(item)}
+                <span class="so-class__copy">
+                    <strong>${escapeHtml(item.name)}</strong>
+                    <small>${escapeHtml(item.createdBy?.name || 'Teacher')} · ${count} ${count === 1 ? 'hero' : 'heroes'}</small>
+                    ${leagueTag(item.questLevel)}
+                </span>
+                <span class="so-class__next"><small>Next lesson</small><b>${escapeHtml(formatLessonLabel(getNextLessonDate(item.id, allSchoolClasses, overrides, holidays, {})))}</b></span>
+                <span class="so-class__time">${escapeHtml(formatClassSchedule(item))}</span>
+            </button>`;
+    }).join('')}</div>`;
 }
 
-function studentGroupKey(student) {
-    if (student.enrollmentStatus === 'pendingPlacement' || !student.classId) return '__waiting';
-    return student.classId;
-}
-
-function renderStudentCard(student, classData, scoreMap, latestScores, threads) {
+function renderHero(student, { classMap, scoreMap, showClass, latestScores, threads }) {
     const score = scoreMap.get(student.id) || {};
-    const latestScore = latestScores.get(student.id);
-    const thread = threads.find((item) => item.studentId === student.id);
+    const latest = latestScores.get(student.id);
+    const thread = threads.get(student.id);
     const house = getGuildHouseDisplay(student.guildId);
-    const gold = Math.round(getLiveYearGoldFromAppState(score, state) || 0);
-    const gradeLabel = latestScore
-        ? (getAssessmentValueLabel(latestScore, classData) || latestScore.scoreQualitative || 'Recorded')
-        : 'No grade yet';
+    const id = escapeHtml(student.id);
+    const classData = classMap.get(student.classId);
+    const grade = latest ? (getAssessmentValueLabel(latest, classData) || latest.scoreQualitative || 'Recorded') : 'No grade yet';
     return `
-        <article class="school-hero-card">
-            ${renderStudentAvatar(student)}
-            <div class="school-hero-card__body">
-                <div class="school-hero-card__title">
-                    <strong>${escapeHtml(student.name)}</strong>
-                    ${student.heroClass ? `<span class="school-hero-card__hero-class">${escapeHtml(student.heroClass)}</span>` : ''}
-                </div>
-                <div class="school-hero-card__meta">
-                    ${classData ? renderLeagueChip(classData.questLevel) : '<span class="placement-league-chip placement-league-chip--unknown">Waiting</span>'}
-                    ${house.assigned ? `<span class="school-hero-card__guild">${escapeHtml(house.label)}</span>` : ''}
-                </div>
-                <div class="school-hero-card__stats">
-                    <span><i class="fas fa-star" aria-hidden="true"></i>${Number(score.monthlyStars || 0)} this month</span>
-                    <span><i class="fas fa-coins" aria-hidden="true"></i>${gold} Gold</span>
-                    <span><i class="fas fa-scroll" aria-hidden="true"></i>${escapeHtml(gradeLabel)}</span>
-                </div>
-                <div class="school-hero-card__actions">
-                    <button type="button" class="secretary-chip-btn" data-secretary-edit-student="${escapeHtml(student.id)}">
-                        <i class="fas fa-pen" aria-hidden="true"></i> Edit
-                    </button>
-                    <button type="button" class="secretary-chip-btn secretary-chip-btn--emerald" data-secretary-notes="${escapeHtml(student.id)}">
-                        <i class="fas fa-folder-open" aria-hidden="true"></i> Notes
-                    </button>
-                    ${thread
-                        ? `<button type="button" class="secretary-chip-btn secretary-chip-btn--violet" data-secretary-thread="${escapeHtml(thread.id)}" data-secretary-open-messages="1">
-                            <i class="fas fa-envelope" aria-hidden="true"></i> Message
-                           </button>`
-                        : '<span class="school-hero-card__quiet">No messages yet</span>'}
-                </div>
+        <article class="so-hero">
+            <button type="button" class="so-hero__open" data-secretary-card="${id}">
+                ${renderOfficeAvatar(student, { size: 'lg' })}
+                <span class="so-hero__copy"><strong>${escapeHtml(student.name)}</strong><small>${escapeHtml(showClass ? `${classData?.name || 'Waiting for a class'}${classData?.createdBy?.name ? ` · ${classData.createdBy.name}` : ''}` : [student.heroClass, house.assigned ? house.label : ''].filter(Boolean).join(' · ') || 'Hero path not chosen yet')}</small></span>
+            </button>
+            <p class="so-hero__facts"><span>${officeObject('star')}${Number(score.monthlyStars || 0)}<small>this month</small></span><span>${GOLD_COIN_HTML}${Math.round(getLiveYearGoldFromAppState(score, state) || 0)}</span><span>${officeObject('scroll')}${escapeHtml(grade)}</span></p>
+            <div class="so-hero__jobs">
+                <button type="button" class="so-mini" data-secretary-edit-student="${id}">${officeObject('book')}Record</button>
+                <button type="button" class="so-mini" data-secretary-notes="${id}">${officeObject('pin')}Notes</button>
+                ${thread ? `<button type="button" class="so-mini" data-secretary-thread="${escapeHtml(thread.id)}" data-secretary-open-messages="1">${officeObject('letter')}Message</button>` : ''}
             </div>
-        </article>
-    `;
+        </article>`;
 }
 
 function renderStudentsList() {
-    const students = filteredStudents().slice().sort((a, b) => a.name.localeCompare(b.name));
+    const view = state.get('secretaryView') || {};
     const classMap = getClassMap();
-    const scoreMap = getStudentScoreMap();
-    const latestScores = getLatestScoresByStudent();
-    const threads = state.get('currentCommunicationThreads') || [];
-    const filter = state.get('secretaryView')?.studentFilter || '';
+    const students = filteredStudents().slice().sort(byName);
+    if (!students.length) return emptyNote({ object: 'person', title: 'No student matches', line: 'Try a first name, a class or a teacher.' });
     const groups = new Map();
-
     for (const student of students) {
-        const key = studentGroupKey(student);
+        const key = isStudentWaiting(student) || !classMap.has(student.classId) ? '__waiting' : student.classId;
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(student);
     }
-
-    const orderedKeys = [...groups.keys()].sort((a, b) => {
-        if (a === '__waiting') return -1;
-        if (b === '__waiting') return 1;
-        const nameA = classMap.get(a)?.name || '';
-        const nameB = classMap.get(b)?.name || '';
-        return nameA.localeCompare(nameB);
+    const keys = [...groups.keys()].sort((a, b) => (b === '__waiting') - (a === '__waiting') || byName(classMap.get(a), classMap.get(b)));
+    const searching = Boolean(String(view.studentFilter || '').trim());
+    const picked = groups.has(view.schoolDrawer);
+    const open = picked ? view.schoolDrawer : keys.find((key) => key !== '__waiting') || keys[0];
+    const classData = classMap.get(open) || null;
+    const context = {
+        classMap,
+        scoreMap: getStudentScoreMap(),
+        latestScores: getLatestScoresByStudent(),
+        threads: new Map((state.get('currentCommunicationThreads') || []).map((item) => [item.studentId, item]))
+    };
+    if (searching) {
+        const shown = students.slice(0, 30);
+        return `<div class="so-sheet"><div class="so-heroes">${shown.map((student) => renderHero(student, { ...context, showClass: true })).join('')}</div>${students.length > shown.length ? `<p class="so-hint">Showing the first ${shown.length}. Type a little more to find the right one.</p>` : ''}</div>`;
+    }
+    const file = `
+        <header class="so-file__head">
+            ${classEmblem(classData)}
+            <div class="so-file__copy"><h3>${escapeHtml(classData?.name || 'Waiting for a class')}</h3><p>${classData ? `${escapeHtml(classData.createdBy?.name || 'Teacher')} · ${escapeHtml(formatClassSchedule(classData))}` : 'These heroes still need a class this year.'}</p></div>
+            ${classData ? `<button type="button" class="so-btn so-btn--quiet so-btn--sm" data-secretary-open-class="${escapeHtml(classData.id)}">See the class${glyph('arrow')}</button>` : ''}
+        </header>
+        <div class="so-heroes">${groups.get(open).map((student) => renderHero(student, context)).join('')}</div>`;
+    return cabinet({
+        name: 'school',
+        open,
+        picked,
+        file,
+        drawers: keys.map((key) => {
+            const item = classMap.get(key);
+            return { key, name: item?.name || 'Waiting', line: item?.createdBy?.name || 'No class yet', count: groups.get(key).length, emblem: classEmblem(item), tone: item ? '' : 'waiting' };
+        })
     });
-
-    return `
-        ${renderSearchBar('secretary-student-filter', filter, 'Search heroes by name, class, league, or teacher…')}
-        <div data-secretary-live="school-students">
-        ${students.length
-            ? `<div class="school-hero-groups">
-                ${orderedKeys.map((key) => {
-                    const groupStudents = groups.get(key);
-                    const classData = key === '__waiting' ? null : classMap.get(key);
-                    const title = classData?.name || 'Waiting for a class';
-                    const meta = classData
-                        ? `${escapeHtml(classData.createdBy?.name || 'Teacher')} · ${escapeHtml(formatClassSchedule(classData))}`
-                        : 'These heroes still need a class this year.';
-                    return `
-                        <section class="school-hero-group">
-                            <header class="school-hero-group__header">
-                                <span class="school-hero-group__logo" aria-hidden="true">${escapeHtml(classData?.logo || '⏳')}</span>
-                                <div>
-                                    <h4>${escapeHtml(title)}</h4>
-                                    <p>${meta}</p>
-                                </div>
-                                <div class="school-hero-group__aside">
-                                    <span class="school-hero-group__count">${groupStudents.length}</span>
-                                    ${classData ? `
-                                        <button type="button" class="secretary-chip-btn secretary-chip-btn--soft" data-secretary-open-class="${escapeHtml(classData.id)}">
-                                            View class
-                                        </button>
-                                    ` : ''}
-                                </div>
-                            </header>
-                            <div class="school-hero-grid">
-                                ${groupStudents.map((student) => renderStudentCard(student, classData, scoreMap, latestScores, threads)).join('')}
-                            </div>
-                        </section>
-                    `;
-                }).join('')}
-              </div>`
-            : '<div class="role-empty-state">No students match your search.</div>'
-        }
-        </div>
-    `;
 }
 
 export function renderSecretarySchool() {
     const view = state.get('secretaryView') || {};
     const subTab = view.schoolSubTab || 'classes';
-    const classes = filteredClasses();
-    const students = filteredStudents();
-    const hasFullConsole = canUseFeature('secretaryAccess');
     const selectedClass = subTab === 'classes' && view.selectedClassId
         ? (state.get('allSchoolClasses') || []).find((item) => item.id === view.selectedClassId)
         : null;
+    if (selectedClass) return `<div class="so-page">${renderClassCockpit(selectedClass)}</div>`;
 
+    const isClasses = subTab === 'classes';
     return `
-        ${renderOfficeSign({
-            variant: 'school',
-            kicker: 'Classes · Students',
-            title: 'School',
-            tagline: selectedClass
-                ? `A live look at ${escapeHtml(selectedClass.name)}. Every classroom ritual, read-only.`
-                : (hasFullConsole
-                    ? 'Open a class to see how the Quest is going. Enrol students and manage classes from Admin → Students &amp; Classes.'
-                    : 'A clear, read-only view of every class and student in your school.')
-        })}
-        ${selectedClass ? '' : renderSubTabBar([
-            { key: 'classes', label: 'Classes', icon: 'fa-chalkboard', tone: 'sky' },
-            { key: 'students', label: 'Students', icon: 'fa-users', tone: 'emerald' }
-        ], subTab, 'data-secretary-school-subtab')}
-        <article class="role-card">
-            ${selectedClass
-                ? renderClassCockpit(selectedClass)
-                : `
-                    <div class="role-card__header">
-                        <div>
-                            <p class="role-card__eyebrow">${subTab === 'classes' ? 'Class overview' : 'School roster'}</p>
-                            <h3 class="role-card__title">${subTab === 'classes' ? 'All classes' : 'All students'}</h3>
-                        </div>
-                        <div class="role-card__header-aside">
-                            <div class="role-card__badge" data-secretary-live="school-count">${subTab === 'classes' ? classes.length : students.length} total</div>
-                            <button type="button" class="office-btn office-btn--small office-btn--quiet" data-secretary-registry-link="${subTab === 'classes' ? 'classes' : 'students'}">
-                                <i class="fas fa-folder-open" aria-hidden="true"></i> Manage
-                            </button>
-                        </div>
-                    </div>
-                    <div data-secretary-school-panel="classes" class="${subTab === 'classes' ? '' : 'hidden'}">${renderClassesList()}</div>
-                    <div data-secretary-school-panel="students" class="${subTab === 'students' ? '' : 'hidden'}">${renderStudentsList()}</div>
-                `}
-        </article>
-    `;
+        <div class="so-page">
+            ${pageHead({
+                object: 'school',
+                title: 'School',
+                line: canUseFeature('secretaryAccess') ? 'See how every class is doing. Press one to look inside.' : 'A clear, read-only view of every class and student.',
+                actions: `<button type="button" class="so-btn so-btn--quiet so-btn--sm" data-secretary-registry-link="${isClasses ? 'classes' : 'students'}">${officeObject('cabinet')}Manage</button>`
+            })}
+            <div class="so-bar">
+                ${tabRow([
+                    { key: 'classes', label: 'Classes', object: 'desk' },
+                    { key: 'students', label: 'Students', object: 'family' }
+                ], subTab, 'data-secretary-school-subtab', 'School')}
+                ${isClasses
+                    ? searchBox('secretary-class-filter', view.classFilter, 'Class, league or teacher')
+                    : searchBox('secretary-student-filter', view.studentFilter, 'Student, class or teacher')}
+                <span class="so-total" data-secretary-live="school-count">${isClasses ? filteredClasses().length : filteredStudents().length} ${isClasses ? 'classes' : 'students'}</span>
+            </div>
+            <div data-secretary-school-panel="${subTab}" data-secretary-live="school-${subTab}">${isClasses ? renderClassesList() : renderStudentsList()}</div>
+        </div>`;
 }

@@ -19,110 +19,71 @@ export const heroModalsHTML = `
     <div id="hero-level-up-modal" class="hlu hidden" role="dialog" aria-modal="true" aria-labelledby="hlu-title"></div>
 
     <div id="hero-chronicle-modal"
-        class="hc-overlay fixed inset-0 z-[72] flex items-center justify-center p-3 sm:p-5 hidden"
-        role="dialog" aria-modal="true" aria-labelledby="hero-chronicle-title" data-chronicle-tab="notes">
+        class="hc-overlay fixed inset-0 z-[72] flex items-center justify-center hidden"
+        role="dialog" aria-modal="true" aria-labelledby="hero-chronicle-student-name" data-chronicle-tab="notes">
         <div class="hc-book pop-in">
-            <span class="hc-book__corner hc-book__corner--tl" aria-hidden="true"></span>
-            <span class="hc-book__corner hc-book__corner--tr" aria-hidden="true"></span>
-            <span class="hc-book__bookmark" aria-hidden="true"></span>
 
-            <!-- Cover: the hero's portrait, the book's title and the bookmark tabs -->
+            <!-- Cover: whose book it is, and its three chapters. [data-gi] seats get their drawing from ui/growIcons.mjs -->
             <header class="hc-cover">
-                <div class="hc-cover__hero">
-                    <div class="hc-medallion" aria-hidden="true">
-                        <div id="hero-chronicle-avatar" class="hc-medallion__portrait">
-                            <!-- Avatar injected here -->
-                        </div>
-                    </div>
-                    <div class="hc-cover__titles">
-                        <h2 id="hero-chronicle-title" class="hc-cover__title font-title">Hero's Chronicle</h2>
-                        <p id="hero-chronicle-student-name" class="hc-cover__name"></p>
-                        <button type="button" id="hero-chronicle-greenhouse-btn" class="hc-greenhouse-link" title="See this hero among the whole class">
-                            <span class="hc-greenhouse-link__seed" aria-hidden="true"><i class="fas fa-seedling"></i></span><span data-ribbon-label>In the class</span><i class="fas fa-arrow-right hc-greenhouse-link__go" aria-hidden="true"></i>
-                        </button>
-                    </div>
+                <div id="hero-chronicle-avatar" class="hc-portrait dk-seat"><!-- portrait --></div>
+                <div class="hc-cover__titles">
+                    <p id="hero-chronicle-title" class="hc-cover__kicker">Hero's Chronicle</p>
+                    <h2 id="hero-chronicle-student-name" class="hc-cover__name"></h2>
                 </div>
-
-                <div class="hc-tabs" role="tablist" aria-label="Chronicle sections">
-                    <button type="button" id="chronicle-tab-notes" role="tab" aria-selected="true" aria-controls="hero-chronicle-content-notes"
-                        class="hero-chronicle-tab-btn hc-tab hc-tab--notes active">
-                        <span class="hc-tab__icon" aria-hidden="true"><i class="fas fa-feather-pointed"></i></span>
-                        <span class="hc-tab__text"><span class="hc-tab__label">Notes</span><span class="hc-tab__hint">Deeds you record</span></span>
-                    </button>
-                    <button type="button" id="chronicle-tab-oaths" role="tab" aria-selected="false" aria-controls="hero-chronicle-content-oaths"
-                        class="hero-chronicle-tab-btn hc-tab hc-tab--oaths">
-                        <span class="hc-tab__icon" aria-hidden="true"><i class="fas fa-fire-flame-curved"></i></span>
-                        <span class="hc-tab__text"><span class="hc-tab__label">Oaths</span><span class="hc-tab__hint">Promises they keep</span></span>
-                    </button>
-                    <button type="button" id="chronicle-tab-oracle" role="tab" aria-selected="false" aria-controls="hero-chronicle-content-oracle"
-                        class="hero-chronicle-tab-btn hc-tab hc-tab--oracle">
-                        <span class="hc-tab__icon" aria-hidden="true"><i class="fas fa-wand-sparkles"></i></span>
-                        <span class="hc-tab__text"><span class="hc-tab__label">The Oracle</span><span class="hc-tab__hint">AI counsel</span></span>
-                    </button>
-                </div>
-
-                <button type="button" id="hero-chronicle-close-btn" class="gcq-close gcq-close--dark hc-close" aria-label="Close Hero's Chronicle">
-                    <i class="fas fa-times" aria-hidden="true"></i>
+                <button type="button" id="hero-chronicle-greenhouse-btn" class="hc-greenhouse-link" title="See this hero among the whole class">
+                    <span class="hc-greenhouse-link__seed" data-gi="sprout"></span><span data-ribbon-label>In the class</span>
                 </button>
+                <div class="hc-tabs" role="tablist" aria-label="Chronicle sections">
+                    <button type="button" id="chronicle-tab-notes" role="tab" aria-selected="true" aria-controls="hero-chronicle-content-notes" class="hero-chronicle-tab-btn hc-tab active"><span data-gi="quill"></span>Notes</button>
+                    <button type="button" id="chronicle-tab-oaths" role="tab" aria-selected="false" aria-controls="hero-chronicle-content-oaths" class="hero-chronicle-tab-btn hc-tab"><span data-gi="fire"></span>Oaths</button>
+                    <button type="button" id="chronicle-tab-oracle" role="tab" aria-selected="false" aria-controls="hero-chronicle-content-oracle" class="hero-chronicle-tab-btn hc-tab"><span data-gi="orb"></span>Oracle</button>
+                </div>
+                <button type="button" id="hero-chronicle-close-btn" class="hc-close" aria-label="Close Hero's Chronicle"><span aria-hidden="true">×</span></button>
             </header>
 
-            <!-- Pages -->
             <div class="hc-pages">
 
-                <!-- Notes: history of deeds on the left page, the quill on the right -->
+                <!-- Notes: the child's story on the left page, the quill on the right -->
                 <div id="hero-chronicle-content-notes" role="tabpanel" aria-labelledby="chronicle-tab-notes" class="hc-panel hc-panel--notes">
-                    <section class="hc-page hc-page--history" aria-label="History of deeds">
+                    <section class="hc-page hc-page--history" aria-label="The story so far">
                         <div class="hc-page__head">
-                            <h3 class="hc-page__title"><i class="fas fa-scroll" aria-hidden="true"></i> History of Deeds</h3>
+                            <h3 class="hc-page__title">The story so far</h3>
                             <span id="chronicle-note-count" class="hc-tally">0 Notes</span>
                         </div>
-                        <div id="hero-chronicle-notes-feed" class="hc-feed">
-                            <!-- Notes injected here -->
-                        </div>
+                        <div id="hc-story" class="hc-story" hidden></div>
+                        <div id="hero-chronicle-notes-feed" class="hc-feed"><!-- notes --></div>
                     </section>
 
                     <section class="hc-page hc-page--quill" aria-labelledby="hc-quill-title">
                         <form id="hero-chronicle-note-form" class="hc-quill">
                             <input type="hidden" id="hero-chronicle-note-id">
                             <div class="hc-quill__head">
-                                <span class="hc-quill__nib" aria-hidden="true"><i class="fas fa-pen-nib"></i></span>
+                                <span data-gi="quill"></span>
                                 <div>
-                                    <h3 id="hc-quill-title" class="hc-quill__title font-title">
-                                        <span class="hc-quill__title-new">Write an entry</span>
-                                        <span class="hc-quill__title-edit">Editing an entry</span>
-                                    </h3>
-                                    <p class="hc-quill__sub">Private to you. Parents never see these notes.</p>
+                                    <h3 id="hc-quill-title" class="hc-page__title"><span class="hc-quill__title-new">Write a note</span><span class="hc-quill__title-edit">Change this note</span></h3>
+                                    <p class="hc-quill__sub">Only for teachers. Parents never see it.</p>
                                 </div>
                             </div>
-
-                            <div class="hc-field">
-                                <label for="hero-chronicle-note-category" class="hc-field__label">What is it about?</label>
-                                <div class="hc-cats" role="radiogroup" aria-label="Focus category">
-                                    <button type="button" class="hc-cat hc-cat--general" data-category="General" role="radio" aria-checked="true"><i class="fas fa-bookmark" aria-hidden="true"></i>General</button>
-                                    <button type="button" class="hc-cat hc-cat--academic" data-category="Academic" role="radio" aria-checked="false"><i class="fas fa-graduation-cap" aria-hidden="true"></i>Academic</button>
-                                    <button type="button" class="hc-cat hc-cat--behavior" data-category="Behavior" role="radio" aria-checked="false"><i class="fas fa-masks-theater" aria-hidden="true"></i>Behavior</button>
-                                    <button type="button" class="hc-cat hc-cat--social" data-category="Social" role="radio" aria-checked="false"><i class="fas fa-comments" aria-hidden="true"></i>Social</button>
-                                    <button type="button" class="hc-cat hc-cat--goals" data-category="Goals" role="radio" aria-checked="false"><i class="fas fa-bullseye" aria-hidden="true"></i>Goals</button>
-                                </div>
-                                <select id="hero-chronicle-note-category" class="hc-visually-hidden" tabindex="-1" aria-hidden="true">
-                                    <option value="General">📓 General</option>
-                                    <option value="Academic">🎓 Academic</option>
-                                    <option value="Behavior">🎭 Behavior</option>
-                                    <option value="Social">💬 Social</option>
-                                    <option value="Goals">🎯 Goals</option>
-                                </select>
+                            <label for="hero-chronicle-note-text" class="hc-visually-hidden">What happened?</label>
+                            <textarea id="hero-chronicle-note-text" rows="4" class="hc-lined" placeholder="What happened on today's quest?"></textarea>
+                            <p id="hc-quill-hears" class="hc-hears" aria-live="polite"></p>
+                            <div class="hc-cats" role="radiogroup" aria-label="What is it about?">
+                                <button type="button" class="hc-cat" data-category="General" role="radio" aria-checked="true"><span data-gi="bookmark"></span>General</button>
+                                <button type="button" class="hc-cat" data-category="Academic" role="radio" aria-checked="false"><span data-gi="cap"></span>Academic</button>
+                                <button type="button" class="hc-cat" data-category="Behavior" role="radio" aria-checked="false"><span data-gi="mask"></span>Behavior</button>
+                                <button type="button" class="hc-cat" data-category="Social" role="radio" aria-checked="false"><span data-gi="people"></span>Social</button>
+                                <button type="button" class="hc-cat" data-category="Goals" role="radio" aria-checked="false"><span data-gi="target"></span>Goals</button>
                             </div>
-
-                            <div class="hc-field hc-field--grow">
-                                <label for="hero-chronicle-note-text" class="hc-field__label">What happened?</label>
-                                <textarea id="hero-chronicle-note-text" rows="5" class="hc-lined"
-                                    placeholder="What happened on today's quest?"></textarea>
-                                <p id="hc-quill-hears" class="hc-hears" aria-live="polite"></p>
-                            </div>
-
+                            <select id="hero-chronicle-note-category" class="hc-visually-hidden" tabindex="-1" aria-hidden="true">
+                                <option value="General">General</option>
+                                <option value="Academic">Academic</option>
+                                <option value="Behavior">Behavior</option>
+                                <option value="Social">Social</option>
+                                <option value="Goals">Goals</option>
+                            </select>
                             <div class="hc-quill__actions">
-                                <button type="submit" class="hc-seal-btn font-title">Save Note</button>
-                                <button type="button" id="hero-chronicle-cancel-edit-btn" class="hc-ghost-btn hidden">Cancel Editing</button>
+                                <button type="button" id="hero-chronicle-cancel-edit-btn" class="dk-btn dk-btn--quiet hidden">Cancel</button>
+                                <button type="submit" class="dk-btn dk-btn--gold">Save Note</button>
                             </div>
                         </form>
                     </section>
@@ -131,64 +92,30 @@ export const heroModalsHTML = `
                 <!-- Oaths: rendered by ui/modals/emberOaths.js -->
                 <div id="hero-chronicle-content-oaths" role="tabpanel" aria-labelledby="chronicle-tab-oaths" class="hc-panel hc-panel--oaths hidden"></div>
 
-                <!-- The Oracle: choose a counsel, read the answer -->
+                <!-- The Oracle: ask on the left, read on the right (ui/modals/heroOracle.js) -->
                 <div id="hero-chronicle-content-oracle" role="tabpanel" aria-labelledby="chronicle-tab-oracle" class="hc-panel hc-panel--oracle hidden">
                     <aside class="hc-oracle-side">
                         <div class="hc-oracle-ask">
-                            <span class="hc-orb hc-orb--small" aria-hidden="true"></span>
-                            <div>
-                                <h3 class="hc-oracle-ask__title font-title">Ask the Oracle</h3>
-                                <p class="hc-oracle-ask__sub">It reads what you wrote, then the papers and stars.</p>
-                            </div>
+                            <span data-gi="orb"></span>
+                            <div><h3 class="hc-page__title">Ask the Oracle</h3><p id="oracle-status-badge">From your notes, papers and stars</p></div>
                         </div>
-
                         <div class="hc-counsels">
-                            <button type="button" data-type="teacher" class="ai-insight-btn hc-counsel">
-                                <span class="hc-counsel__glyph" aria-hidden="true">🧑‍🏫</span>
-                                <span class="hc-counsel__text"><span class="hc-counsel__name">Teaching Plan</span><span class="hc-counsel__hint">Moves that answer your notes</span></span>
-                            </button>
-                            <button type="button" data-type="analysis" class="ai-insight-btn hc-counsel">
-                                <span class="hc-counsel__glyph" aria-hidden="true">🔍</span>
-                                <span class="hc-counsel__text"><span class="hc-counsel__name">Deep Reading</span><span class="hc-counsel__hint">Patterns, causes, blind spots</span></span>
-                            </button>
-                            <button type="button" data-type="goal" class="ai-insight-btn hc-counsel">
-                                <span class="hc-counsel__glyph" aria-hidden="true">🎯</span>
-                                <span class="hc-counsel__text"><span class="hc-counsel__name">Hero's Goal</span><span class="hc-counsel__hint">A four-week target and an oath</span></span>
-                            </button>
-                            <button type="button" data-type="parent" class="ai-insight-btn hc-counsel">
-                                <span class="hc-counsel__glyph" aria-hidden="true">👪</span>
-                                <span class="hc-counsel__text"><span class="hc-counsel__name">Parent Summary</span><span class="hc-counsel__hint">Warm, honest, with home tips</span></span>
-                            </button>
+                            <button type="button" data-type="teacher" class="ai-insight-btn hc-counsel"><span data-gi="board"></span><span class="hc-counsel__text"><b>Teaching Plan</b><small>What to do next</small></span></button>
+                            <button type="button" data-type="analysis" class="ai-insight-btn hc-counsel"><span data-gi="glass"></span><span class="hc-counsel__text"><b>Deep Reading</b><small>Patterns and causes</small></span></button>
+                            <button type="button" data-type="goal" class="ai-insight-btn hc-counsel"><span data-gi="target"></span><span class="hc-counsel__text"><b>Hero's Goal</b><small>One target, four weeks</small></span></button>
+                            <button type="button" data-type="parent" class="ai-insight-btn hc-counsel"><span data-gi="envelope"></span><span class="hc-counsel__text"><b>Parent Summary</b><small>Warm, with tips for home</small></span></button>
                         </div>
-
                         <form id="hero-chronicle-ask-form" class="hc-ask" autocomplete="off">
-                            <label for="hero-chronicle-ask-input" class="hc-ask__label">Ask about this hero</label>
+                            <label for="hero-chronicle-ask-input">Your own question</label>
                             <div class="hc-ask__row">
-                                <input id="hero-chronicle-ask-input" class="hc-ask__input" type="text" maxlength="300" placeholder="Why is she quiet in pair work?">
-                                <button type="submit" class="hc-ask__btn" aria-label="Ask the Oracle"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+                                <input id="hero-chronicle-ask-input" class="dk-field" type="text" maxlength="300" placeholder="Why so quiet in pair work?">
+                                <button type="submit" class="dk-btn dk-btn--gold" aria-label="Ask the Oracle"><span data-gi="send"></span></button>
                             </div>
                         </form>
-
-                        <button type="button" id="hero-chronicle-publish-parent-btn" class="hc-publish">
-                            <span class="hc-publish__icon" aria-hidden="true"><i class="fas fa-paper-plane"></i></span>
-                            <span class="hc-publish__text"><span class="hc-publish__name">Publish to Parent Portal</span><span class="hc-publish__hint">Writes a parent-safe summary families can read</span></span>
-                        </button>
+                        <button type="button" id="hero-chronicle-publish-parent-btn" class="hc-publish"><span class="hc-publish__icon" data-gi="house"></span><span class="hc-counsel__text"><b class="hc-publish__name">Publish to Parent Portal</b><small>Sends the Parent Summary</small></span></button>
                     </aside>
-
-                    <section class="hc-oracle-main" aria-label="The Oracle's response">
-                        <div class="hc-oracle-main__head">
-                            <h3 class="hc-page__title"><i class="fas fa-eye" aria-hidden="true"></i> The Oracle's Page</h3>
-                            <div id="oracle-status-badge" class="hc-oracle-badge">
-                                <span aria-hidden="true"></span>
-                                Elite AI Active
-                            </div>
-                        </div>
-                        <div id="hero-chronicle-ai-output" class="hc-oracle-sheet rich-text" aria-live="polite">
-                            <div class="hc-oracle-empty">
-                                <span class="hc-orb" aria-hidden="true"></span>
-                                <p>The Oracle is opening the notes…</p>
-                            </div>
-                        </div>
+                    <section class="hc-oracle-main" aria-label="The Oracle's page">
+                        <div id="hero-chronicle-ai-output" class="hc-oracle-sheet" aria-live="polite"></div>
                     </section>
                 </div>
 

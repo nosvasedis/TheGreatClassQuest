@@ -6,7 +6,7 @@
 // Styles: styles/award_press.css.
 
 import '../styles/award_press.css';
-import { buildAwardCloudSvg } from '../features/awardCloudCard.mjs';
+import { buildAwardCloudArt } from '../features/awardCloudCard.mjs';
 import { arcStops, isFreshPress } from '../features/awardPressPlan.mjs';
 import {
     centerOf, floatLabel, getLayer, isLitePower, isOnScreen, prefersReducedMotion, run, spawn, throwPicture, throwRing
@@ -30,7 +30,7 @@ export function noteAttendancePress(button) {
     pressed = id ? { id, ...at, at: performance.now() } : null;
 }
 
-const CLOUD_PALETTE_VARS = ['--awc-top', '--awc-mid', '--awc-bot', '--awc-rim', '--awc-shelf', '--awc-glint', '--awc-sheen'];
+const CLOUD_PALETTE_VARS = ['--awc-top', '--awc-mid', '--awc-bot', '--awc-belly', '--awc-heart', '--awc-pearl', '--awc-ink', '--awc-shadow', '--awc-glint'];
 
 /** The colours a cloud wears right now, read before it is replaced. */
 export function readCloudPalette(card) {
@@ -54,12 +54,11 @@ function meltOldCloud(card, { toAbsent, wasPalette, cloud }, duration) {
     ghost.setAttribute('aria-hidden', 'true');
     if (cloudEl.style.inset) ghost.style.inset = cloudEl.style.inset;
     for (const [name, value] of Object.entries(wasPalette)) ghost.style.setProperty(name, value);
-    // The same silhouette with its own ids (only ids: the colour variables must stay --awc-*,
-    // or the gradient loses its colours and the whole cloud flashes black), wearing the old colours.
+    // The same sculpture, wearing the old colours.
     const shape = cloudEl.querySelector('.aw-cloud__art');
     ghost.innerHTML = shape
-        ? shape.outerHTML.replace(/(id="|#)awc-/g, '$1awcw-')
-        : buildAwardCloudSvg(cloud, `${card.dataset.studentid || 'x'}-was`);
+        ? shape.outerHTML
+        : buildAwardCloudArt(cloud);
     cloudEl.after(ghost);
     run(ghost, [{ opacity: 1 }, { opacity: 0 }], { duration, easing: 'ease-in-out' });
 }

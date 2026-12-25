@@ -1,0 +1,20 @@
+// Stormwing, the storm owl: a puffball with enormous eyes that ends as a thunderbird.
+export default {
+    fur: 0.85, eye: 1, frame: [1.4, 1.95, 2.5, 3, 3.5], cx: [0, 0, -0.05, -0.08, -0.1],
+    look: { hs: [0.56, 0.53, 0.51, 0.5, 0.49], lg: [0.04, 0.09, 0.13, 0.17, 0.2], neck: [-0.24, -0.1, -0.03, 0.03, 0.08], bw: [0.96, 1.05, 1.1, 1.16, 1.22], th: [0.72, 0.92, 1.05, 1.15, 1.24], ey: [1.4, 1.34, 1.24, 1.16, 1.12], ws: [0.34, 0.62, 0.9, 1.15, 1.42], et: [0.3, 0.6, 0.85, 1.05, 1.25] },
+    glsl: `
+vec3 EARRING;
+vec3 pose(vec3 q) { q.xy *= R(.07); return q; }
+void rig() { birdRig(); EYE = vec3(.4, .04, .74); EARRING = vec3(-.9, .2, .1); }
+M head(vec3 q, float t) { q = pose(q); vec3 a = vec3(abs(q.x), q.yz); M m = mk(ell(q, vec3(1.04, .88, .88)), MAIN); vec2 u = a.xy - vec2(.4, .0); float disc = uVar == 1 ? heart(q.xy * vec2(1., -1.) * vec2(.8, -1.) + vec2(0, .1), .92) : length(u * vec2(1., .92)) - .47; m.d -= .05 * smoothstep(.06, -.02, abs(disc) - .03) * step(0., q.z); dye(m, BEL, smoothstep(.02, -.03, disc) * step(0., q.z)); dye(m, SEC, smoothstep(.05, .01, abs(disc - .03)) * step(0., q.z)); if (disc < 0. && q.z > 0.) m.w *= 1. - .12 * smoothstep(.2, .5, abs(fract(atan(u.y, u.x) * 5.) - .5)) * smoothstep(.25, .45, length(u));
+  M b = sm(bend(q, vec3(0, -.1, .84), vec3(0, -.16, 1.12), vec3(0, -.42, 1.02), .115, .025).x, ACC, .8); m = SU(m, b, .02); ink(m, PINK, .35 * smoothstep(.2, .04, length(a - vec3(.74, -.32, .55))));
+  if (uVar != 1) { M e = mk(cone(a * vec3(1, 1, 1.5), vec3(.5, .58, .0), vec3(.86, .78 + .62 * et, -.18), .24, .02) / 1.5, mix(MAIN, SEC, smoothstep(.8, 1.1, q.y))); e = SU(e, mk(cone(a * vec3(1, 1, 1.5), vec3(.42, .6, .12), vec3(.62, .8 + .36 * et, .0), .18, .02) / 1.5, SEC), .04); m = SU(m, e, .08); m = SU(m, mk(cone(a, vec3(.1, .34, .84), vec3(.74, .72, .5), .07, .03), SEC), .05); }
+  if (uVar == 2) for (int i = ZI; i < 3; i++) { float f = float(i); m = SU(m, mk(bend(q, vec3(0, .78, .2 - .15 * f), vec3(0, 1.1 + .1 * et, .3 - .1 * f), vec3(0, 1.1 + .32 * et - .1 * f, -.1 - .28 * f), .09, .02).x, SEC), .03); }
+  if (form > 3.5) { vec3 k = q - vec3(0, .62, .68); k.yz *= R(-.7); vec2 z = k.xy * R(.2); float bolt = min(max(abs(z.x + .35 * (z.y - .1) - .0) - .05, abs(z.y - .12) - .14), max(abs(z.x + .35 * (z.y + .1) - .03) - .05, abs(z.y + .1) - .14)); m = U(m, glow(slab(bolt, k.z, .05, .015), ACC, .7)); }
+  return m; }
+M tail(vec3 p) { float by = lg + .44 * th; M m = mk(1e3, MAIN); for (int i = ZI; i < 5; i++) { float f = float(i) - 2.; vec3 r0 = vec3(.04 * f, by - .25 * th, -.24 * bw), e = r0 + (.18 + .09 * form) * vec3(.32 * f, -.35 + .02 * abs(f) + .1 * form * .5, -1.); vec3 k = vec3(1, 1.6, 1); M g = mk(cone(p * k, r0 * k, e * k, .07, .06 + .008 * form) / 1.6, mix(MAIN, SEC, smoothstep(.55, .7, dot(p - r0, e - r0) / dot(e - r0, e - r0)))); g.f *= .4; m = SU(m, g, .015); } return m; }
+M torso(vec3 p) { M m = birdTorso(p); vec2 g = vec2(atan(p.x, p.z) * 4.4, p.y * 10. / th); g.x += .5 * mod(floor(g.y), 2.); vec2 f = fract(g) - vec2(.5, .62); dye(m, SEC, .75 * smoothstep(.09, .02, abs(length(f * vec2(1., 1.1)) - .3)) * step(f.y, 0.) * smoothstep(.5, .9, m.w.z)); if (form > 3.5) { vec3 a = vec3(abs(p.x), p.yz); float by = lg + .44 * th; for (int i = ZI; i < 5; i++) { float t = -1.1 + .55 * float(i); vec3 d = vec3(sin(t), 0, cos(t)), c0 = vec3(0, by + .3 * th, .06); m = SU(m, mk(cone(p, c0 + d * .24 * bw, c0 + d * .44 * bw - vec3(0, .2, 0), .12, .02), SEC), .05); } } return m; }
+M leg(vec3 p, float s, float f) { M m = birdLeg(p, s, f, ACC); if (f > .5) { p.x *= s; m = SU(m, mk(ell(p - vec3(.17 * bw, lg + .12, .04), vec3(.11, .12, .12) * bw), MAIN), .03); } return m; }
+M wing(vec3 p, float s) { float by = lg + .44 * th; vec3 q = p - vec3(.36 * bw, by + .24 * th, -.03); float up = form < 2.5 ? -1.05 : form > 4.5 ? .55 : form > 3.5 ? .36 : -.85; q.xy *= R(-up); q.xz *= R(form < 3.5 ? .7 : .3); M m = plumes(vec3(q.z, q.y, q.x), ws, MAIN, SEC, form > 3.5 ? ACC : SEC, 8.); m.f *= .4; return m; }
+M extra(int id, vec3 p) { return mk(1e3, MAIN); }`
+};

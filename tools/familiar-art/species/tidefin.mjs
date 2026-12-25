@@ -1,0 +1,23 @@
+// Tidefin, the river otter: whiskers, a thick swimming tail, and the sea's treasures as it grows.
+export default {
+    fur: 0.6, eye: 1, frame: [1.5, 2, 2.45, 2.85, 3.2], cx: [-0.14, -0.3, -0.38, -0.42, -0.46],
+    look: { hs: [0.5, 0.48, 0.46, 0.45, 0.44], lg: [0.06, 0.1, 0.14, 0.18, 0.21], bl: [0.22, 0.42, 0.56, 0.64, 0.7], neck: [-0.05, 0.06, 0.18, 0.27, 0.35], bw: [0.78, 0.84, 0.88, 0.94, 0.99], tl: [0.45, 0.8, 1, 1.12, 1.25], fn: [0, 0, 0.6, 1, 1.35], th: [0.76, 0.84, 0.92, 0.98, 1.04] },
+    glsl: `
+vec3 EARRING;
+vec3 pose(vec3 q) { q.xy *= R(.07); q.yz *= R(-.08); return q; }
+void rig() { quadRig(); EYE = vec3(.4, .06, .76); EARRING = vec3(-.96, .22, .0); TOP = vec3(0, .76, .05); }
+float fan(vec3 p, vec3 o, vec3 d, vec3 n, float r, float w) { vec3 u = normalize(d), v = normalize(cross(n, u)); vec3 q = p - o; vec2 z = vec2(dot(q, u), dot(q, v)); float a = atan(z.y, z.x), l = length(z); float rib = abs(sin(a * 5. / w * 1.57)); return length(vec2(max(max(l - r * (.82 + .18 * rib) , (abs(a) - w) * l), 0.), max(abs(dot(q, normalize(cross(u, v)))) - .01 - .012 * rib, 0.))) * .7 - .008; }
+M head(vec3 q, float t) { q = pose(q); vec3 a = vec3(abs(q.x), q.yz); M m = mk(ell(q, vec3(1.02, .78, .88)), MAIN); m = SU(m, mk(ell(a - vec3(.46, -.26, .3), vec3(.5, .38, .5)), mix(MAIN, BEL, .55)), .25); m = SU(m, mk(ell(a - vec3(.19, -.24, .8), vec3(.27, .21, .2)), BEL), .08); dye(m, BEL, smoothstep(-.16, -.34, q.y) * step(0., q.z));
+  m = SU(m, mk(ell(q - vec3(0, -.42, .74), vec3(.17, .12, .15)), BEL), .05); vec2 mo = vec2(a.x, q.y) - vec2(.12, -.33); ink(m, INK * 2., smoothstep(.022, .006, max(abs(length(mo) - .12), mo.y)) * step(.7, q.z) * .85); m = U(m, fx(ell(q - vec3(0, -.1, .99), vec3(.17, .11, .08)), INK, 0., 1.)); ink(m, PINK, .35 * smoothstep(.22, .04, length(a - vec3(.7, -.16, .6))));
+  for (int i = ZI; i < 3; i++) { float f = float(i) - 1.; vec2 w = bend(a, vec3(.32, -.24 - .05 * f, .9), vec3(.6, -.22 + .02 * f, .95), vec3(.98, -.26 - .14 * f, .74), .014, .004); m = U(m, fx(w.x, WHITE, .2, .2)); } ink(m, INK * 6., .6 * smoothstep(.02, .01, min(length(a - vec3(.24, -.2, 1.)), length(a - vec3(.3, -.28, .95)))) );
+  if (uVar == 1) { m = SU(m, sm(fan(a, vec3(.78, .3, -.05), vec3(1., .62, -.25), vec3(-.2, .1, 1.), .52 + .12 * form * .5, .75), SEC, .5), .03); } else { M e = mk(max(length(a - vec3(.84, .38, -.02)) - .2, -(length(a - vec3(.88, .39, .15)) - .12)), MAIN); ink(e, PINK, .35 * smoothstep(.16, .13, length(a - vec3(.88, .39, .15)))); m = SU(m, e, .05); }
+  if (uVar == 2) { for (int i = ZI; i < 5; i++) { float an = (float(i) - 2.) * .42; vec3 c = vec3(sin(an) * .72, .1 + cos(an) * .66, .4); m = U(m, fx(length(q - c) - (i == 2 ? .12 : .085), vec3(.95, .9, .92), .05, 1.)); } }
+  if (form > 2.5) { float n = form > 3.5 ? 3. : 1.; for (float i = ZF; i < n; i++) { vec3 b = vec3(.22 * i, .66 - .07 * i, .1 - .1 * i); vec3 c = b + vec3(.1 * i + .02, (.34 + .1 * form) * (1. - .2 * i), -.12); M k = sm(cone(a, b, c, .055, .03), ACC, .3); k = SU(k, sm(cone(a, mix(b, c, .5), mix(b, c, .5) + vec3(.13, .15 + .02 * form, 0), .04, .028), ACC, .3), .03); if (form > 4.4) k = SU(k, sm(cone(a, mix(b, c, .7), mix(b, c, .7) + vec3(-.1, .16, .03), .035, .026), ACC, .3), .03); k.w *= 1. - .25 * smoothstep(.3, .2, dots(a * 16.)); m = SU(m, k, .03); } }
+  return m; }
+M tail(vec3 p) { float by = lg + .3 * th; vec3 A = vec3(0, by - .02, -bl - .08), B = vec3(-.06, by - .2, -bl - .5 * tl), C = vec3(-.3 * tl, by + .3 * tl, -bl - .85 * tl); vec2 b = bend(p, A, B, C, .24 * bw, .07); M m = mk(b.x, mix(MAIN, SEC, smoothstep(.55, .9, b.y))); if (fn > .1) { m = SU(m, sm(fan(p, C - vec3(0, .06, 0), vec3(-.1, .8, -.4), vec3(.25, .2, 1.), .3 + .22 * fn, 1.05), SEC, .5), .04); } return m; }
+M torso(vec3 p) { M m = quadTorso(p); vec3 a = vec3(abs(p.x), p.yz); float by = lg + .3 * th; if (fn > .1) { m = SU(m, sm(fan(p, vec3(0, by + .18, -.22), vec3(0, .8, -.5), vec3(1, 0, 0), .2 + .24 * fn, .8), SEC, .5), .03); }
+  if (form > 3.5) { for (int i = ZI; i < 7; i++) { float t = -1.35 + .45 * float(i); vec3 c = NECK + vec3(sin(t) * NR * 1.12, -.09 - .05 * cos(t), cos(t) * NR * 1.15); M bead = fx(length(p - c) - .04, vec3(.95, .9, .92), .05, 1.); if (i == 3) bead = sm(ell(p - c - vec3(0, -.03, .02), vec3(.1, .085, .04)) + .008 * abs(sin(atan(p.x - c.x, p.y - c.y + .1) * 9.)), ACC, .7); m = U(m, bead); } } return m; }
+M leg(vec3 p, float s, float f) { M m = quadLeg(p, s, f, 1.02, SEC, 1.); if (fn > .1) { p.x *= s; vec3 o = vec3(.24 * bw, .18 + .04 * th, f > .5 ? .13 : -bl - .1); m = SU(m, sm(fan(p, o, vec3(.35, .25, -.9), vec3(.9, .1, .3), .12 + .09 * fn, .7), SEC, .5), .02); } return m; }
+M wing(vec3 p, float s) { return mk(1e3, MAIN); }
+M extra(int id, vec3 p) { return mk(1e3, MAIN); }`
+};

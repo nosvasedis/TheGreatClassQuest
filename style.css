@@ -48,7 +48,7 @@
 /* 3-hod. Hero of the Day: the herald's banner (hod-*) */
 @import url('./styles/hero_of_the_day.css');
 
-/* 3a. Herald notifications — the single notification style (ui/effects.js notify) */
+/* 3a. Lumi's ribbons — the single notification style (ui/herald.js notify) */
 @import url('./styles/notifications.css');
 
 /* 3a-ii. Shared empty state (ui/emptyStateView.mjs) for screens without a themed one */

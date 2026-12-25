@@ -332,6 +332,7 @@ export function announceBoon({ giverName, receiverName, giverAvatar = '', receiv
     whenStageClears(() => notify({
         type: 'praise',
         className: 'herald--boon',
+        mood: 'love',
         title: 'Hero’s Boon',
         icon: `<span class="amx-herald-pair">${heraldFace({ name: giverName, avatar: giverAvatar })}<span class="amx-herald-heart"></span>${heraldFace({ name: receiverName, avatar: receiverAvatar })}</span>`,
         message: `<b>${esc(firstName(giverName))}</b> gave <b>${esc(firstName(receiverName))}</b> <b class="amx-herald-gift">${esc(formatBoonStars(stars))} ★</b>${patron}`,
@@ -486,6 +487,7 @@ export function announceHeroBonus(name, avatar = '') {
     whenStageClears(() => notify({
         type: 'praise',
         className: 'herald--hero',
+        mood: 'wow',
         title: 'Hero of the Day',
         icon: `<span class="amx-herald-crowned">${heraldFace({ name, avatar })}<span class="amx-herald-crown"></span></span>`,
         message: `<b>${esc(firstName(name))}</b> wears the crown: <b class="amx-herald-gift">+1 ★</b> bonus today`,
@@ -505,6 +507,7 @@ export function playTeacherBoonMoment({ name, avatar, reason = '', stars = 2, wi
     const said = () => withNotice && whenStageClears(() => notify({
         type: 'praise',
         className: 'herald--hero',
+        mood: 'cheer',
         title: 'Teacher Boon',
         icon: heraldFace({ name, avatar }),
         message: `<b>${esc(firstName(name))}</b> receives <b class="amx-herald-gift">+${esc(stars)} ★</b>`,

@@ -14,6 +14,7 @@ export function startConnectionNotice() {
         tellGone() {
             card = notify({
                 type: 'warning',
+                mood: 'sorry',
                 icon: '<i class="fas fa-cloud"></i>',
                 title: 'No internet',
                 message: 'New stars and changes may not save until it comes back.',
@@ -24,7 +25,7 @@ export function startConnectionNotice() {
         tellBack() {
             card?.dismiss('back');
             card = null;
-            notify({ type: 'success', title: 'Back online', message: 'The internet is back. You can carry on.', key: 'connection' });
+            notify({ type: 'success', mood: 'cheer', title: 'Back online', message: 'The internet is back. You can carry on.', key: 'connection' });
         }
     });
     window.addEventListener('offline', () => teller.lost());

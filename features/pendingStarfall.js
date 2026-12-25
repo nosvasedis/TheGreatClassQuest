@@ -135,6 +135,7 @@ function announceWaitingStarfall(classId, students) {
     notify({
         type: 'praise',
         className: 'herald--starfall',
+        mood: 'wow',
         key: `starfall-wait-${classId}`,
         title: 'Starfall saved for the lesson',
         icon: '<span class="ssf-herald-star" aria-hidden="true">★</span>',

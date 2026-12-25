@@ -567,8 +567,9 @@ async function refreshNotice() {
     herald = notify({
         key: 'hero-seals',
         type: 'praise',
+        mood: 'wow',
         title: 'Hero Seals',
-        icon: sealArtHtml(current[0].seals[0], { size: 34, className: 'hs-herald-seal' }),
+        icon: sealArtHtml(current[0].seals[0], { size: 46, className: 'hs-herald-seal' }),
         message: `${escSeal(title)}<span class="hs-herald-sub">${escSeal(sub)}</span>`,
         duration: 10000,
         action: { label: 'See who', icon: 'fa-scroll', onClick: () => openHeroSealsSummary() },

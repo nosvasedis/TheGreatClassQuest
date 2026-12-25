@@ -20,7 +20,7 @@ import {
     furthestStationIndex
 } from '../../features/teamQuestStanding.mjs';
 import { beyondShare } from '../../features/questWorld/starwardWay.mjs';
-import { classPhoto, monthNotes } from '../../features/questWorld/partyBook.mjs';
+import { classPhoto, monthNotes, partySealsHtml } from '../../features/questWorld/partyBook.mjs';
 import { PORTAL_SWIRL, REALM_CRESTS } from '../../features/questArt/questCrests.mjs';
 import { powerIconHtml } from '../powerIcons.mjs';
 
@@ -163,6 +163,7 @@ function partyHtml(entry, open) {
                 ${heroes.length ? `<ul class="tqp-heroes">${heroes.map((hero) => `
                     <li class="tqp-hero${hero.leads ? ' is-leading' : ''}"><span${hero.avatar ? '' : heroFaceAttr(hero.id)}>${hero.avatar ? `<img src="${esc(hero.avatar)}" alt="" loading="lazy" decoding="async">` : esc(String(hero.name).charAt(0))}</span><b>${esc(String(hero.name).split(/\s+/)[0])}</b>${hero.leads ? `<small>${formatQuestStars(hero.stars)}★</small>` : ''}</li>`).join('')}</ul>` : '<p>No heroes in this party yet.</p>'}
                 ${notes.length ? `<ul class="tqp-notes">${notes.map((note) => `<li>${powerIconHtml(note.power, note.icon)}<span>${note.big ? `<b>${esc(note.big)}</b> ` : ''}${esc(note.text)}</span></li>`).join('')}</ul>` : ''}
+                ${partySealsHtml(entry.seals, entry.id, 'tqp-seals')}
             </div></div>`;
 }
 

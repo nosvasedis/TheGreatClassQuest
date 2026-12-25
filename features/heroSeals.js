@@ -1,4 +1,4 @@
-// /features/heroSeals.js — Hero Seals runtime: the watcher, the teacher's notice and the summary.
+// /features/heroSeals.js — Hero Seals runtime: the watcher and the teacher's notice.
 //
 // Watches the teacher's own classes that are in play (the selected class, classes with
 // activity today, and any class whose Folio or Trophy Room is opened). For each child it
@@ -10,9 +10,12 @@
 // real dates (`late`). After that the live listeners are enough, plus absences, trials and
 // quiz history read once per session per class.
 //
-// When seals are pressed, the app's ordinary notification says so; its button opens a
-// summary of who pressed what. Seen-ness is kept per teacher in Firestore (teacher_metadata),
-// so each seal is told once, on one computer, and never again after the summary is read.
+// Whatever is not pressed yet is measured too (features/sealProgressCore.mjs): the Seal Book shows how
+// far each seal has come and the class's page who is one step away. That lives in memory only.
+//
+// When seals are pressed, the app's ordinary notification says so; its button opens the
+// pressing (features/sealScene.js). Seen-ness is kept per teacher in Firestore (teacher_metadata),
+// so each seal is told once, on one computer, and never again after the pressing is seen.
 import { quietly } from '../utils/runtimeMetrics.js';
 import '../styles/hero_seals.css';
 import * as state from '../state.js';
@@ -23,9 +26,8 @@ import { getSchoolYearOpeningDay } from '../utils/schoolYearOpening.mjs';
 import { fetchAllTrialsForClass } from '../db/queries.js';
 import { getClassAssessmentUsage, getNormalizedPercentForScore } from './assessmentConfig.js';
 import { normalizeTrialType } from './trialTypesCore.mjs';
-import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
 import { notify } from '../ui/effects.js';
-import { escSeal, heroSealsNoticeCopy, heroSealsSummaryHtml } from './heroSealsView.mjs';
+import { escSeal, heroSealsNoticeCopy } from './heroSealsView.mjs';
 import {
     ATTENDANCE_SEALS,
     HERO_SEALS_VERSION,
@@ -38,6 +40,7 @@ import {
     sealArtHtml,
     sealDateKey,
 } from './heroSealsCore.mjs';
+import { sealOutlook } from './sealProgressCore.mjs';
 import { isTrainingAwardLog } from './trainingGroundsCore.mjs';
 import { PUBLIC_DATA_PATH as ROOT } from '../utils/tenant.mjs';
 
@@ -47,7 +50,6 @@ const DEBOUNCE_MS = 4000;
 const AWARD_SETTLE_MS = 45000;
 const SEEN_KEY = (uid) => `gcq.heroSeals.seen.${uid}`;
 const LESSON_REASONS = new Set([...VIRTUES, 'excellence', 'welcome_back']);
-const LITE = (() => { try { return detectLowPowerTier(); } catch { return false; } })();
 
 let started = false;
 let armedAt = 0;
@@ -57,6 +59,8 @@ const requested = new Set();
 const inflight = new Map();
 /** Per class, read once per session: { absences, trials, quizzes, yearAwards? }. */
 const classCache = new Map();
+/** What each hero's waiting seals still need, by student id (see getSealOutlook). */
+const outlooks = new Map();
 /** Presses written this session, so a slow snapshot never writes one twice. */
 const written = new Set();
 
@@ -324,6 +328,7 @@ async function evaluateClass(classId, { refreshQuiz = false } = {}) {
         };
         const catchingUp = !stored.backfilledAt;
         const proven = evaluateSeals(ids, facts);
+        outlooks.set(student.id, sealOutlook(ids, facts, { ...earned, ...proven }));
         const presses = newSealPresses(ids, proven, earned, { today, found: now, catchingUp });
         Object.keys(presses).forEach((id) => { if (written.has(`${student.id}|${id}`)) delete presses[id]; });
 
@@ -427,6 +432,11 @@ export function ensureHeroSealsForClass(classId) {
     return runClass(classId);
 }
 
+/** How far a hero's waiting seals have come, once their class was read this session; null before. */
+export function getSealOutlook(studentId) {
+    return outlooks.get(studentId) || null;
+}
+
 /** A Quiz Champion was just named: read the class's quiz history again and look. */
 export function noteQuizChampion(classId) {
     if (!classId) return;
@@ -517,8 +527,7 @@ async function raiseMark({ told = 0, seen = 0 } = {}) {
 }
 
 function classLabel(classId) {
-    const c = findClass(classId);
-    return [c?.logo, c?.name].filter(Boolean).join(' ');
+    return findClass(classId)?.name || '';
 }
 
 function pendingGroups() {
@@ -537,9 +546,9 @@ let noticeTimer = 0;
 
 /**
  * New seals ride the app's ordinary notification: one herald that names who pressed
- * what and opens the summary. It covers every seal not yet looked at, and appears again
+ * what and opens the pressing. It covers every seal not yet looked at, and appears again
  * only when a newer seal is pressed. Only one computer (a visible one) tells each piece
- * of news; the others stay quiet, and the herald leaves everywhere once the summary is read.
+ * of news; the others stay quiet, and the herald leaves everywhere once the pressing is seen.
  */
 async function refreshNotice() {
     if (!started) return;
@@ -572,7 +581,7 @@ async function refreshNotice() {
         icon: sealArtHtml(current[0].seals[0], { size: 46, className: 'hs-herald-seal' }),
         message: `${escSeal(title)}<span class="hs-herald-sub">${escSeal(sub)}</span>`,
         duration: 10000,
-        action: { label: 'See who', icon: 'fa-scroll', onClick: () => openHeroSealsSummary() },
+        action: { label: 'See them pressed', icon: 'fa-stamp', onClick: () => openNewSeals() },
     });
 }
 
@@ -589,48 +598,11 @@ function markAllSeen() {
     raiseMark({ seen: newest, told: newest });
 }
 
-// ─── The summary ─────────────────────────────────────────────────────────────
-
-let summaryEl = null;
-
-function closeSummary() {
-    if (!summaryEl) return;
-    const el = summaryEl;
-    summaryEl = null;
-    el.classList.remove('is-in');
-    document.removeEventListener('keydown', onSummaryKey, true);
-    setTimeout(() => el.remove(), 260);
-}
-
-function onSummaryKey(e) {
-    if (e.key === 'Escape' && summaryEl) { e.stopPropagation(); closeSummary(); }
-}
-
-export { heroSealsSummaryHtml };
-
-/** Opens the summary of every unseen seal and marks them seen. */
-export function openHeroSealsSummary() {
+/** Opens the pressing of every seal not looked at yet, and marks them seen. */
+export function openNewSeals() {
     const groups = pendingGroups();
-    if (!groups.length) { hideNotice(); return; }
+    hideNotice();
+    if (!groups.length) return;
     markAllSeen();
-    closeSummary();
-    summaryEl = document.createElement('div');
-    summaryEl.className = `hs-sum${LITE || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? ' hs--still' : ''}`;
-    summaryEl.innerHTML = `<div class="hs-sum__bg" data-hs-close></div>${heroSealsSummaryHtml(groups, { lite: LITE })}`;
-    summaryEl.addEventListener('click', (e) => {
-        if (e.target.closest('[data-hs-close]')) { closeSummary(); return; }
-        const who = e.target.closest('[data-hs-folio]');
-        if (who) {
-            const id = who.dataset.hsFolio;
-            closeSummary();
-            import('../ui/modals/studentAnalytics.js').then((m) => m.openStudentAnalyticsModal(id, null, { tab: 'seals' })).catch(quietly('features/heroSeals.js'));
-        }
-    });
-    document.body.appendChild(summaryEl);
-    document.addEventListener('keydown', onSummaryKey, true);
-    requestAnimationFrame(() => {
-        summaryEl?.classList.add('is-in');
-        summaryEl?.querySelector('.hs-sum__done')?.focus({ preventScroll: true });
-    });
-    import('../audio.js').then(({ playSound }) => playSound('magic_chime')).catch(quietly('features/heroSeals.js'));
+    import('./sealScene.js').then((m) => m.openSealPressing(groups)).catch(quietly('features/heroSeals.js'));
 }

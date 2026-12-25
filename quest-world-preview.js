@@ -9,6 +9,7 @@ import { evaluatePortal } from './features/questRanksCore.mjs';
 import './styles/sky_weather.css';
 import './styles/team_quest_map_living.css';
 import { getActiveLivingQuestMap, initializeLivingQuestMap, renderLeagueMapInto, renderSealedLeagueMapInto, rollUpLivingQuestMap } from './features/worldMap.js';
+import { sealStones } from './features/sealRoadCore.mjs';
 import { applySkyReading, getSkyScene } from './features/skyWeatherStage.js';
 
 const FX_KEY = 'gcq-team-quest-map-fx-choice';
@@ -63,6 +64,12 @@ const overs = new Map((params.get('over') || '').split(',').filter(Boolean).map(
 
 const KIDS = ['Anna', 'Nikos', 'Maria', 'Petros', 'Eleni', 'Alexandros', 'Dafne', 'Leo', 'Zoe', 'Orion', 'Iris', 'Kostas', 'Christina', 'Filippos', 'Melina', 'Stathis', 'Ariadne', 'Vasilis', 'Thalia', 'Minas'];
 
+// Hero Seals of the class in session, on the road behind it (&seals=0 leaves them out).
+const PRESSED = [['virtue_focus', 0.08], ['steadfast', 0.27], ['virtue_creativity', 0.45], ['wild_early_light', 0.46], ['open_hand', 0.63], ['four_winds', 0.85]];
+const sealsFor = (progress) => (params.get('seals') === '0' ? [] : sealStones(PRESSED.map(([sealId, share], i) => ({
+    studentId: `k${i}`, name: KIDS[i], sealId, date: `2026-10-${String(3 + i * 2).padStart(2, '0')}`, found: i, at: Math.min(100, progress) * share
+}))));
+
 function league(leaderPercent) {
     const goal = 140;
     const board = PARTIES.map((party, index) => {
@@ -90,6 +97,7 @@ function league(leaderPercent) {
             topSkill: 'teamwork',
             totalGold: 240,
             adventureCount: 3,
+            seals: sealsFor((stars / goal) * 100),
             // &kids=24 fills the parties, to see big classes in the Party Book.
             heroes: Array.from({ length: Number(params.get('kids') ?? 9) }, (_, i) => ({ id: `k${i}`, name: KIDS[i % KIDS.length] + (i >= KIDS.length ? ' B' : ''), stars: 14 - i }))
         };

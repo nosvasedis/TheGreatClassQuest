@@ -713,7 +713,7 @@ html[data-wx-lite="1"] .hv-flag { animation: none; filter: none; }
 .hv-cards > .hv-aside--book { grid-column: span 7; }
 .hv-cards > .hv-aside--book + .hv-aside { grid-column: span 5; }
 .hv-cards > :is(.hv-wide, .hv-card--lessons) { grid-column: 1 / -1; }
-.hv-page--class .hv-cards > .hv-chronicle { grid-column: span 8; }
+.hv-page--class .hv-cards > .hv-main { grid-column: span 8; display: grid; gap: 2rem; }
 .hv-aside { display: grid; gap: 2rem; }
 .hv-card {
     --rib-a: #b27ad2; --rib-b: #7d4599; --rib-c: #532a6c;
@@ -768,29 +768,65 @@ html[data-wx-lite="1"] .hv-flag { animation: none; filter: none; }
 .hv-card__title > .hv-charm { position: absolute; left: -0.1rem; top: 50%; width: 3.4rem; height: 3.4rem; margin-top: -2rem; filter: drop-shadow(0 3px 3px #1a0d2e66); }
 .hv-card__quiet { margin: 0; padding: 0.4rem 0 0.2rem; text-align: center; color: var(--hv-ink-2); }
 
-/* The race: every class rides its own road to the castle. */
+/* The race: one road for everyone, so the Portals stand in line; past them the sky begins (features/homeRace.mjs). */
 .hv-race, .hv-soon, .hv-virtue__mix { display: grid; gap: 0.55rem; margin: 0; padding: 0; list-style: none; }
-.hv-race li { display: grid; grid-template-columns: 2.5rem 1fr auto; align-items: center; gap: 0.1rem 0.75rem; padding: 0.4rem 0.7rem 0.5rem; border-radius: 1.1rem; }
-.hv-race li.is-mine { background: linear-gradient(100deg, #ffedb0, #ffe08c80 60%, #ffe9b400); box-shadow: inset 0 1px 0 #fffbe6; }
+.hv-race { --gate: 2.7rem; --rider: 1.95rem; --road: calc(100% - var(--gate)); --edge: 0.7rem; }
+.hv-race.has-sky { --road: calc(64% - var(--gate)); }
+.hv-race li { position: relative; display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; align-items: center; gap: 0.1rem 0.75rem; padding: 0.42rem var(--edge) 0.5rem; border-radius: 1.1rem; }
+.hv-race li.is-mine { background: linear-gradient(100deg, #ffedb0, #ffe59d 60%, #fff0c8); box-shadow: inset 0 1px 0 #fffbe6, 0 0 0 1.5px #f0c65f, 0 6px 12px -8px #7a4d10b3; }
 .hv-race__place { --a: #fffdf5; --b: #ecd7a8; --c: #b58d4a; grid-row: 1 / span 2; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; font-family: var(--gcq-font-title); font-size: 1.15rem; color: #6a4513; background: radial-gradient(circle at 34% 22%, var(--a), var(--b) 48%, var(--c)); box-shadow: inset 0 1px 1px #fff, inset 0 -2px 4px #00000024, 0 3px 6px -2px #3a240a80; text-shadow: 0 1px 0 #ffffff80; }
 .hv-race__place[data-place="1"] { --a: #fff7cf; --b: #f7c544; --c: #c07d15; }
 .hv-race__place[data-place="2"] { --a: #ffffff; --b: #cfd9e6; --c: #8595ac; color: #3d4c63; }
 .hv-race__place[data-place="3"] { --a: #ffe6cd; --b: #dd9a62; --c: #97552a; color: #57290d; }
-.hv-race__name { font-family: var(--gcq-font-title); font-size: 1.1rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hv-race__name small { margin-left: 0.5rem; padding: 0.08rem 0.6rem 0.14rem; border-radius: 99px; color: #fff; background: linear-gradient(#e9a83a, #b8700f); font-size: 0.76rem; text-shadow: 0 1px 1px #6b400a99; }
-.hv-race b { font-family: var(--gcq-font-title); font-weight: 400; font-size: 1.1rem; color: #a35d08; }
-.hv-track { position: relative; grid-column: 2 / -1; display: block; padding: 0.35rem 1.9rem 0.35rem 0; }
-.hv-track .hv-bar { height: 0.72rem; }
-.hv-track__run { position: absolute; left: 0; right: 1.9rem; top: 50%; height: 0; transform: translateX(calc(var(--share, 0) * 100%)); transition: transform 1.1s var(--gcq-ease-out); }
-.hv-track__rider { position: absolute; left: calc(-1 * var(--share, 0) * 1.6rem); top: -0.95rem; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; margin-left: -0.15rem; border-radius: 50%; font-size: 1.05rem; line-height: 1; background: radial-gradient(circle at 34% 22%, #fff, #fdf0d2 60%, #e9cf98); box-shadow: 0 0 0 1.5px #d9a53d, 0 4px 6px -2px #3a240a99; }
-.hv-track__end { position: absolute; right: -0.25rem; top: 50%; width: 1.9rem; height: 1.9rem; margin-top: -0.95rem; border-radius: 50%; box-shadow: 0 0 0 2px #cfc3f5, 0 0 0 3px #8f7fd0, 0 2px 4px 2px #3a240a33; }
+.hv-race__name { display: flex; align-items: center; gap: 0.55rem; min-width: 0; font-family: var(--gcq-font-title); font-size: 1.12rem; }
+.hv-race__name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hv-race__name small { flex: none; padding: 0.16rem 0.62rem 0.2rem; border-radius: 99px; color: #fffdf3; background: linear-gradient(#f3b843, #c9780f 60%, #a85c08); box-shadow: inset 0 1px 0 #ffe9ae, 0 0 0 1px #fff3cc, 0 3px 5px -2px #6b400a99; font-size: 0.74rem; line-height: 1.1; letter-spacing: 0.07em; text-shadow: 0 1px 1px #6b400acc; }
+.hv-race b { font-family: var(--gcq-font-title); font-weight: 400; font-size: 1.14rem; color: #9a5606; font-variant-numeric: tabular-nums; }
+.hv-track { position: relative; grid-column: 2 / -1; display: block; height: 2.75rem; }
+.hv-track .hv-bar { position: absolute; left: 0; top: 50%; width: calc(var(--road) + 0.7rem); height: 0.72rem; margin-top: -0.36rem; }
+/* The rider's lane: it slides along the land up to the gate, stands in the light, or climbs the sky past it. */
+.hv-track__run { position: absolute; z-index: 2; left: 0; width: calc(var(--road) - var(--rider)); top: 50%; height: 0; transform: translateX(calc(var(--share, 0) * 100%)); transition: transform 1.1s var(--gcq-ease-out); }
+.hv-track__run[data-on="gate"] { left: calc(var(--road) + (var(--gate) - var(--rider)) / 2); width: 0; }
+.hv-track__run[data-on="sky"] { left: calc(var(--road) + var(--gate) * 0.72); width: calc(100% - var(--road) - var(--gate) * 0.72 - var(--rider)); }
+.hv-track__rider { position: absolute; left: 0; top: calc(var(--rider) / -2); display: grid; place-items: center; width: var(--rider); height: var(--rider); border-radius: 50%; font-size: 1.05rem; line-height: 1; background: radial-gradient(circle at 34% 22%, #fff, #fdf0d2 60%, #e9cf98); box-shadow: 0 0 0 1.5px #d9a53d, 0 4px 6px -2px #3a240a99; }
+.hv-track__gate { position: absolute; z-index: 1; left: var(--road); top: 50%; width: var(--gate); height: var(--gate); margin-top: calc(var(--gate) / -2 - 0.12rem); }
+.hv-track__gate .hv-charm { width: 100%; height: 100%; }
 /* The realms begin where the map says they do. */
-.hv-track__stop { position: absolute; left: calc(var(--at) * (100% - 1.9rem)); top: 50%; width: 0.62rem; height: 0.62rem; margin: -0.31rem 0 0 -0.31rem; rotate: 45deg; border-radius: 0.14rem; background: linear-gradient(135deg, #fff, var(--stop, #a9c4e6)); box-shadow: 0 0 0 1px #8a6a3a66, 0 1px 1px #3a240a33; }
+.hv-track__stop { position: absolute; left: calc(var(--at) * var(--road)); top: 50%; width: 0.62rem; height: 0.62rem; margin: -0.31rem 0 0 -0.31rem; rotate: 45deg; border-radius: 0.14rem; background: linear-gradient(135deg, #fff, var(--stop, #a9c4e6)); box-shadow: 0 0 0 1px #8a6a3a66, 0 1px 1px #3a240a33; }
 .hv-track__stop[data-zone="gold"] { --stop: #f2b533; }
 .hv-track__stop[data-zone="crystal"] { --stop: #a987ef; }
-.hv-race li:not(.is-home) .hv-track__end { filter: saturate(0.55) opacity(0.8); }
-.hv-race li.is-home .hv-bar > i { background: linear-gradient(#c9f7da, #42b67a 45%, #1f7d52); }
-.hv-race li.is-home b { color: #1c7a4d; }
+/* Past the Portal: a ribbon of evening sky, lit as far as the class has climbed. */
+.hv-track__sky { position: absolute; left: calc(var(--road) + var(--gate) * 0.72); right: 0; top: 50%; height: 0.95rem; margin-top: -0.475rem; border-radius: 0 99px 99px 0; overflow: hidden; background: linear-gradient(#d9d2ec, #ebe5f6); box-shadow: inset 0 1px 2px #5b4a8c40, 0 1px 0 #fff9; }
+.hv-track__sky > i { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, #8fd8ff, #8f7bf2 45%, #c58bf4); box-shadow: inset 0 1px 0 #ffffffa6; transform: translateX(calc((var(--share, 0) - 1) * 100%)); transition: transform 1.1s var(--gcq-ease-out); }
+.hv-track__light { position: absolute; left: calc(var(--at) * (100% - var(--rider)) + var(--rider) / 2 - 0.23rem); top: 50%; width: 0.46rem; height: 0.46rem; margin-top: -0.23rem; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #b8acd8); opacity: 0.75; }
+.hv-track__light.is-lit { background: radial-gradient(circle, #fff 30%, #ffe9a0); box-shadow: 0 0 6px 2px #fff6c4b3; opacity: 1; }
+.is-through .hv-track__sky { background: linear-gradient(#3c3682, #5a4aa6); box-shadow: inset 0 1px 3px #1b1550b3, 0 0 0 1px #b9a8ee, 0 1px 0 #fff9; }
+.is-through .hv-track__light:not(.is-lit) { opacity: 0.55; }
+/* The next landmark of the sky floats over its place on the way: pale and small from afar, full of light when it is near. */
+.is-through .hv-track { height: 4.25rem; }
+.is-through .hv-track :is(.hv-bar, .hv-track__run, .hv-track__gate, .hv-track__stop, .hv-track__sky) { top: 2.95rem; }
+.hv-track__mark { --mark: 2.5rem; position: absolute; z-index: 1; left: calc(var(--road) + var(--gate) * 0.72 + var(--at) * (100% - var(--road) - var(--gate) * 0.72 - var(--rider)) + var(--rider) / 2 - var(--mark) / 2); top: calc(2.95rem - var(--rider) / 2 - var(--mark) + 0.1rem); width: var(--mark); height: var(--mark); opacity: calc(0.62 + var(--near) * 0.38); transform: scale(calc(0.8 + var(--near) * 0.28)); transform-origin: 50% 100%; }
+.hv-track__mark::before { content: ''; position: absolute; inset: -0.7rem; border-radius: 50%; background: radial-gradient(circle, #fff6c8, #ffe08a99 38%, transparent 68%); opacity: calc(var(--near) * 0.95); }
+.hv-track__mark .hv-charm { position: relative; width: 100%; height: 100%; animation: hv-mark-float 4.5s ease-in-out infinite; }
+@keyframes hv-mark-float { 50% { transform: translateY(-3px); } }
+/* What the row says about its place. */
+.hv-race__say { grid-column: 2 / -1; display: flex; align-items: center; gap: 0.4rem; width: fit-content; max-width: 100%; margin: 0 0 0.1rem; font-weight: 700; font-size: 0.92rem; line-height: 1.25; color: #7c4b0c; }
+.hv-race__say .hv-charm { flex: none; width: 1.35rem; height: 1.35rem; }
+/* Waiting at a locked gate: the road is done, the gate glints, nothing shines yet. */
+.is-at-sealed .hv-bar > i, .is-at-goal .hv-bar > i, .is-at-gate .hv-bar > i { background: linear-gradient(#ffeaa3, #f6b62f 45%, #d98a12); }
+.is-at-sealed .hv-race__say { padding: 0.16rem 0.8rem 0.22rem 0.35rem; border-radius: 99px; color: #50309c; background: linear-gradient(#f1eaff, #ddd0f8); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #c3b0ec; }
+.is-at-sealed .hv-track__gate { filter: drop-shadow(0 3px 4px #2c176659); }
+/* An open gate calls. */
+.is-at-gate .hv-track__gate { animation: hv-gate-call 2.6s ease-in-out infinite; }
+@keyframes hv-gate-call { 50% { transform: scale(1.09); } }
+.is-at-gate .hv-race__say { padding: 0.16rem 0.8rem 0.22rem 0.35rem; border-radius: 99px; color: #17603f; background: linear-gradient(#e4fbea, #bfecd0); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #8fd3ab; }
+/* Through the Portal: the row wears a little of the sky. */
+.hv-race li.is-through { background: linear-gradient(100deg, #efeaff, #dcebff 62%, #f3e9ff); box-shadow: inset 0 1px 0 #fff, 0 0 0 1.5px #b7a6ee, 0 7px 14px -8px #3f2f8fb3; }
+.hv-race li.is-through.is-mine { background: linear-gradient(100deg, #ffefb9, #e9e2ff 46%, #d9e9ff); box-shadow: inset 0 1px 0 #fff, 0 0 0 1.5px #f0c65f, 0 7px 14px -8px #3f2f8fb3; }
+.is-through .hv-bar > i { background: linear-gradient(#ffeaa3, #f6b62f 45%, #d98a12); }
+.hv-race li.is-through b { color: #5638b8; }
+.is-through .hv-race__say { color: #4a3796; }
+.is-through .hv-track__rider { box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px #a58cf0, 0 0 12px 3px #b9a4ff99; }
 
 /* The story: a page of a real book. */
 .hv-card__by { width: fit-content; margin: 0 auto 0.7rem; padding: 0.12rem 0.9rem 0.18rem; border-radius: 99px; font-family: var(--gcq-font-title); font-size: 0.96rem; color: #6b3789; background: linear-gradient(#f6ecff, #e6d5f7); }
@@ -925,7 +961,7 @@ html[data-wx-lite="1"] .hv-flag { animation: none; filter: none; }
     .hv-road { width: 22rem; padding: 0.6rem 1rem 0.65rem; margin-top: 0.6rem; }
     .hv-road__pct { font-size: 1.6rem; }
     .hv-cards > *, .hv-page:not(.hv-page--class) .hv-cards > .hv-aside { grid-column: 1 / -1; }
-    .hv-page--class .hv-cards > *, .hv-page--class .hv-cards > .hv-chronicle { grid-column: 1 / -1; }
+    .hv-page--class .hv-cards > *, .hv-page--class .hv-cards > .hv-main { grid-column: 1 / -1; }
     .hv-aside { grid-template-columns: 1fr 1fr; align-items: start; }
 }
 
@@ -1064,7 +1100,7 @@ html[data-wx-lite="1"] .hv-flag { animation: none; filter: none; }
 
 /* ---------- Calm and light modes ---------- */
 html[data-wx-lite="1"] .hv-smoke i:nth-child(2), html[data-wx-lite="1"] .hv-smoke:nth-of-type(n + 4) { display: none; }
-html[data-wx-lite="1"] .hv :is(.hv-lit, .hv-sign.is-now::before) { animation: none; }
+html[data-wx-lite="1"] .hv :is(.hv-lit, .hv-sign.is-now::before), html[data-wx-lite="1"] .hv-race .hv-charm, html[data-wx-lite="1"] .hv-track__gate { animation: none; }
 @media (prefers-reduced-motion: reduce) {
     .hv *, .hv-page *, .hv *::before { animation: none !important; transition-duration: 0.01ms !important; }
     .hv-smoke { display: none; }

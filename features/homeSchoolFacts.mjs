@@ -1,5 +1,5 @@
 // Home's living facts, worked out from what the app already has loaded: the school's numbers,
-// the race to the Crystal Portal, what is coming soon, this week's story and the one next thing to do.
+// what is coming soon, this week's story and the one next thing to do.
 // Pure (no app state, no DOM), so tests/home-school-facts.test.js can check every sum by hand.
 import { liveMonthlyStars } from './monthlyStarsCore.mjs';
 import { getAwardLogMonthlyStarCredit } from './awardLogReasonMeta.js';
@@ -43,23 +43,6 @@ export function schoolNumbers({ students = [], classes = [], scores = [], awardL
 /** 1240 → "1,240"; 9.5 → "9.5". */
 export function formatCount(n) {
     return half(n).toLocaleString('en-GB', { maximumFractionDigits: 1 });
-}
-
-/**
- * The race to the Portal: every class by how much of its own goal it has reached. The leaders
- * come first; the teacher's best class always has a place, even when it is further back.
- */
-export function raceBoard(entries = [], { limit = 5 } = {}) {
-    const ranked = entries
-        .filter((e) => e.goal > 0 && e.heroes > 0)
-        .map((e) => ({ ...e, percent: (e.stars / e.goal) * 100 }))
-        .sort((a, b) => b.percent - a.percent || b.stars - a.stars || String(a.name).localeCompare(String(b.name)))
-        .map((e, i) => ({ ...e, place: i + 1 }));
-    const top = ranked.slice(0, limit);
-    const mine = ranked.find((e) => e.mine);
-    if (mine && !top.includes(mine)) top[top.length - 1] = mine;
-    // Never 100 before the goal is really reached.
-    return top.map((e) => ({ ...e, percent: e.percent >= 100 ? Math.floor(e.percent) : Math.min(99, Math.round(e.percent)) }));
 }
 
 /** "Today", "Tomorrow", "Friday" (this week) or "in 8 days". */

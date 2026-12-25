@@ -1,5 +1,5 @@
 // Home's director: the one place that decides what the computer's Home shows in full, what it shows
-// small and what it tucks away. Everything on the first screen asks here; nothing decides for itself.
+// small and what it tucks away, and which cards stand in the lower half. Everything asks here; nothing decides for itself.
 //
 // It weighs four things, in this order:
 //   1. What must never go: the next step, the tools (or "More"), a note that waits for a press today.
@@ -107,3 +107,54 @@ export function directNotes(weights = [], { room = 3, most = 3, least = 0, choic
     const on = new Set(kept.map((n) => n.i));
     return { shown: weights.map((_, i) => on.has(i)), hidden: weights.length - on.size };
 }
+
+/** The lower cards the director may add to the ones that always stand there. */
+export const HOME_CARDS = { school: ['wonder', 'week', 'news', 'board'], class: ['wonder', 'news'] };
+
+/** Which of them help most at each moment. In a lesson: something to use now. After it: what went well and what is next. */
+const WANTED_CARDS = {
+    lesson: ['wonder', 'board', 'news', 'week'], before: ['board', 'wonder', 'week', 'news'],
+    after: ['news', 'week', 'wonder', 'board'], free: ['week', 'news', 'wonder', 'board']
+};
+/** Seven days side by side need the wide column. */
+const WIDE_ONLY = new Set(['week']);
+/** The first of these stands at the top of its column; the rest follow the moment. */
+const LEADS = ['story', 'race'];
+
+/**
+ * The lower half of Home, in two columns that end at about the same height.
+ * `heights` gives each card that has something to say its height in rem, as { main, side } (the two
+ * columns differ in width); a card that is missing has nothing to say and is not shown. The story,
+ * the race and what is coming always stand there when they exist. Of the others the first two for the
+ * moment are always taken; a third or fourth only where it makes the columns end more evenly.
+ * Returns { main: keys, side: keys }.
+ */
+export function directCards({ view = 'school', stepKind = '', heights = {} } = {}) {
+    const wanted = WANTED_CARDS[homeMoment(stepKind)].filter((key) => HOME_CARDS[view].includes(key) && heights[key]);
+    if (view === 'class') return { main: [], side: [], under: wanted };
+    const always = ['story', 'race', 'soon'].filter((key) => heights[key]);
+    // Without a story the wide column begins with what the moment wants most.
+    const order = [...always.filter((k) => LEADS.includes(k)), ...wanted, ...always.filter((k) => !LEADS.includes(k))];
+    const sure = new Set([...always, ...wanted.slice(0, 2)]);
+    const fixed = (key) => (key === 'story' || WIDE_ONLY.has(key) ? 'main' : key === 'race' ? 'side' : '');
+    let best = null;
+    const total = (keys, col) => keys.reduce((sum, key) => sum + heights[key][col] + 2, 0);
+    const weigh = (i, main, side) => {
+        if (i === order.length) {
+            const gap = Math.abs(total(main, 'main') - total(side, 'side'));
+            // An even end is worth more than one more card, but a fuller page wins between two even ones.
+            const cost = gap - (main.length + side.length) * 5 + (main.length ? 0 : 100);
+            if (!best || cost < best.cost) best = { cost, main, side };
+            return;
+        }
+        const key = order[i];
+        if (fixed(key) !== 'side') weigh(i + 1, [...main, key], side);
+        if (fixed(key) !== 'main') weigh(i + 1, main, [...side, key]);
+        if (!sure.has(key)) weigh(i + 1, main, side);
+    };
+    weigh(0, [], []);
+    return { main: best.main, side: best.side };
+}
+
+/** The phone has one column: the most useful cards for the moment, in order. */
+export const directPhoneCards = ({ view = 'school', stepKind = '', heights = {} } = {}) => WANTED_CARDS[homeMoment(stepKind)].filter((key) => HOME_CARDS[view].includes(key) && heights[key]).slice(0, view === 'class' ? 2 : 3);

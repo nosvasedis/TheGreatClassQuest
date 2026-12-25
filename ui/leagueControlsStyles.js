@@ -29,7 +29,7 @@ export function prefetchLeagueControlStyles() {
     // The Hero's Challenge board and its motion come after the header's sheet.
     const go = () => {
         loadLeagueControlStyles()
-            .then(() => Promise.all([import('../styles/hero_board.css'), import('./tabs/heroStandingsMotion.js')]))
+            .then(() => Promise.all([import('./modals/leagueSheet.js').then((sheet) => sheet.warmLeagueSheet()), import('../styles/hero_board.css'), import('./tabs/heroStandingsMotion.js')]))
             .catch(() => { /* the tab loads them itself */ });
     };
     if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(go, { timeout: 4000 });

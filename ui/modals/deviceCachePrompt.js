@@ -1,8 +1,8 @@
 /*
  * The "Keep this device fast?" prompt: the Lantern Keep.
  *
- * Asked once per browser, after the first sign-in settles. A twilight band with a
- * lantern up top, then two big choice cards: "Only me" (the lantern stays lit:
+ * Asked once per browser, after the first sign-in settles. A desk window with a
+ * brass lantern, then two big choice cards: "Only me" (the lantern stays lit:
  * GCQ keeps its protected cache here) and "Other people too" (GCQ tidies up on
  * sign-out). Lazy-loaded by utils/deviceCache.js#offerDeviceCacheChoice so none of
  * this (or its CSS) rides in the startup bundle.
@@ -10,6 +10,8 @@
 import { ROLE_PARENT, ROLE_SECRETARY, ROLE_TEACHER } from '../../utils/roles.js';
 import { saveDeviceCacheChoice } from '../../utils/deviceCache.js';
 import { getFamilyLang } from '../../utils/familyLang.js';
+import { deskIcon, ensureDeskIcons } from '../deskIcons.mjs';
+import '../../styles/desk.css';
 import '../../styles/device_cache_prompt.css';
 
 // Wording adapts to who is actually signed in, since this prompt fires for
@@ -17,41 +19,40 @@ import '../../styles/device_cache_prompt.css';
 // plain everyday words: many parents are not "tech" people.
 const ROLE_COPY = {
     [ROLE_TEACHER]: {
-        title: 'Keep this teacher device fast?',
-        lede: 'One quick choice so GCQ knows how to treat this browser.',
+        title: 'Who uses this device?',
+        lede: 'We ask only once, so the app knows if it may remember things here.',
         yesTitle: 'Only me',
-        yesWho: 'This is my own teacher device.',
-        yesLabel: 'Yes — teacher device',
-        yesPoints: ['Opens faster every time', 'Fewer Firebase reads for your school'],
+        yesWho: 'It is mine. Students and guests never use it.',
+        yesLabel: 'Only me',
+        yesPoints: ['Opens faster every time', 'Works better when the internet is slow'],
         noTitle: 'Other people too',
-        noWho: 'Choose this if students, parents, guests, or unrelated accounts can use this same browser profile.',
-        noLabel: 'No — shared browser',
-        noPoints: ['GCQ tidies up when you sign out', 'Loads fresh each time, a little slower'],
+        noWho: 'Students, parents or other teachers use it as well.',
+        noLabel: 'Other people too',
+        noPoints: ['Nothing stays here after you sign out', 'Opens a little slower'],
     },
     [ROLE_SECRETARY]: {
-        title: 'Keep this secretary device fast?',
-        lede: 'One quick choice so GCQ knows how to treat this browser.',
+        title: 'Who uses this device?',
+        lede: 'We ask only once, so the app knows if it may remember things here.',
         yesTitle: 'Office staff only',
-        yesWho: 'Only school office staff use this device.',
-        yesLabel: 'Yes — secretary device',
-        yesPoints: ['Opens faster every time', 'Remembers your username', 'Fewer Firebase reads for your school'],
-        noTitle: 'Other people too',
-        noWho: 'Choose this if students, parents, guests, or unrelated accounts can use this same browser profile.',
-        noLabel: 'No — shared browser',
-        noPoints: ['GCQ tidies up when you sign out', 'Loads fresh each time, a little slower'],
-    },
-    [ROLE_PARENT]: {
-        title: 'Keep this family device fast?',
-        lede: 'Is this phone or computer just for your family?',
-        ask: 'Who uses this phone or computer?',
-        yesTitle: 'Only our family',
-        yesWho: 'Only our family uses this phone or computer.',
-        yesLabel: 'Yes — family device',
+        yesWho: 'Only the school office uses it.',
+        yesLabel: 'Office staff only',
         yesPoints: ['Opens faster every time', 'Remembers your username'],
         noTitle: 'Other people too',
-        noWho: 'Choose this if other families, guests, or unrelated accounts can use this same browser profile.',
-        noLabel: 'No — shared device',
-        noPoints: ['Nothing is kept after you sign out', 'Loads fresh each time, a little slower'],
+        noWho: 'Students, parents or guests use it as well.',
+        noLabel: 'Other people too',
+        noPoints: ['Nothing stays here after you sign out', 'Opens a little slower'],
+    },
+    [ROLE_PARENT]: {
+        title: 'Who uses this phone or computer?',
+        lede: 'We ask only once, so the app knows if it may remember you here.',
+        yesTitle: 'Only our family',
+        yesWho: 'Nobody else uses it.',
+        yesLabel: 'Only our family',
+        yesPoints: ['Opens faster every time', 'Remembers your username'],
+        noTitle: 'Other people too',
+        noWho: 'Other families or guests use it as well.',
+        noLabel: 'Other people too',
+        noPoints: ['Nothing stays here after you sign out', 'Opens a little slower'],
     },
 };
 
@@ -60,8 +61,6 @@ const ROLE_COPY = {
 const PARENT_COPY_EL = {
     title: 'Ποιος χρησιμοποιεί αυτό το κινητό;',
     lede: 'Μία ερώτηση, μόνο την πρώτη φορά. Έτσι η πύλη ξέρει αν μπορεί να θυμάται τη σύνδεσή σας.',
-    ask: 'Διαλέξτε ό,τι ισχύει για εσάς:',
-    kicker: 'Ρωτάμε μόνο μία φορά',
     badge: 'Προτείνεται',
     safe: 'Δεν αλλάζει τίποτα στον λογαριασμό σας. Αφορά μόνο αυτή τη συσκευή.',
     yesTitle: 'Μόνο η οικογένειά μας',
@@ -90,11 +89,11 @@ function familyCopy(lang) {
 const DONE_COPY = {
     trusted: {
         title: 'All set! The lantern stays lit.',
-        text: 'GCQ will start faster the next time you open it on this device.',
+        text: 'Next time the app opens faster here.',
     },
     shared: {
-        title: 'Got it. This browser stays tidy.',
-        text: 'GCQ clears what it saved here every time you sign out.',
+        title: 'All set! Nothing stays here.',
+        text: 'The app clears this device every time you sign out.',
     },
 };
 
@@ -132,30 +131,6 @@ const LANTERN_SVG = `
     </g>
     <rect x="30" y="117" width="60" height="9" rx="3" fill="url(#dcp-brass)"/>
     <path d="M40 126h40l-6 9H46z" fill="#78350f"/>
-    <g class="dcp-bolt"><path d="M96 30l-9 15h7l-4 13 12-18h-8l5-10z" fill="#fde68a" stroke="#f59e0b" stroke-width="1.5" stroke-linejoin="round"/></g>
-</svg>`;
-
-const HOME_ICON = `
-<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-    <path d="M6 22 24 7l18 15" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M11 19v21h26V19" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
-    <rect class="dcp-window" x="17" y="24" width="14" height="10" rx="2"/>
-    <path d="M24 24v10M17 29h14" stroke="currentColor" stroke-width="1.6" stroke-opacity=".55"/>
-</svg>`;
-
-const DOOR_ICON = `
-<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-    <path d="M12 41V9a3 3 0 0 1 3-3h18a3 3 0 0 1 3 3v32" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M14 8 27 12v32L14 41z" fill="currentColor" fill-opacity=".28" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
-    <circle cx="23.5" cy="27" r="1.8" fill="currentColor"/>
-    <path d="M6 41h36" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-    <path class="dcp-sparkle" d="M39 14l1.4 3.1 3.1 1.4-3.1 1.4L39 23l-1.4-3.1-3.1-1.4 3.1-1.4z" fill="currentColor"/>
-</svg>`;
-
-const SHIELD_ICON = `
-<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <path d="M12 2.5 4.5 5.5v6c0 4.6 3.2 8.5 7.5 10 4.3-1.5 7.5-5.4 7.5-10v-6z" fill="currentColor" fill-opacity=".15" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-    <path d="m8.5 12 2.4 2.4 4.6-4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
 
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (ch) => (
@@ -164,40 +139,33 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (ch) => (
 
 const pointsHtml = (points) => points.map((point) => `<li>${escapeHtml(point)}</li>`).join('');
 
+function choiceHtml({ choice, icon, title, en, who, points, label, badge }) {
+    return `
+        <button type="button" class="dcp-choice" data-cache-choice="${choice}" aria-label="${escapeHtml(label)}. ${escapeHtml(who)}">
+            ${deskIcon(icon)}
+            <span class="dcp-choice-title">${escapeHtml(title)}${en ? `<span class="dcp-en" lang="en">${escapeHtml(en)}</span>` : ''}</span>
+            <span class="dcp-choice-who">${escapeHtml(who)}</span>
+            <ul class="dcp-points">${pointsHtml(points)}</ul>
+            ${badge ? `<span class="dcp-badge">${escapeHtml(badge)}</span>` : ''}
+        </button>`;
+}
+
 function promptHtml(copy) {
     return `
-        <div class="dcp-card" data-stage="ask">
-            <header class="dcp-sky">
-                <span class="dcp-star" style="--x:12%;--y:22%;--d:0s"></span>
-                <span class="dcp-star" style="--x:24%;--y:64%;--d:1.1s"></span>
-                <span class="dcp-star" style="--x:78%;--y:18%;--d:.6s"></span>
-                <span class="dcp-star" style="--x:90%;--y:58%;--d:1.7s"></span>
-                <span class="dcp-star" style="--x:66%;--y:76%;--d:2.3s"></span>
+        <div class="dcp-card dk-win" data-stage="ask">
+            <header class="dk-win__head">
                 ${LANTERN_SVG}
-                <p class="dcp-kicker">${escapeHtml(copy.kicker || 'Asked once on this browser')}</p>
-                <h2 id="gcq-device-cache-title" class="dcp-title">${escapeHtml(copy.title)}${copy.enTitle ? `<span class="dcp-en" lang="en">${escapeHtml(copy.enTitle)}</span>` : ''}</h2>
-                <p class="dcp-lede">${escapeHtml(copy.lede)}</p>
-            </header>
-            <div class="dcp-body">
-                <p class="dcp-ask" id="gcq-device-cache-ask">${escapeHtml(copy.ask || 'Who uses this browser?')}</p>
-                <div class="dcp-choices" role="group" aria-labelledby="gcq-device-cache-ask">
-                    <button type="button" class="dcp-choice" data-cache-choice="trusted" data-tone="home" aria-label="${escapeHtml(copy.yesLabel)}. ${escapeHtml(copy.yesWho)}">
-                        <span class="dcp-badge">${escapeHtml(copy.badge || 'Recommended')}</span>
-                        <span class="dcp-choice-icon">${HOME_ICON}</span>
-                        <span class="dcp-choice-title">${escapeHtml(copy.yesTitle)}${copy.enYesTitle ? `<span class="dcp-en" lang="en">${escapeHtml(copy.enYesTitle)}</span>` : ''}</span>
-                        <span class="dcp-choice-who">${escapeHtml(copy.yesWho)}</span>
-                        <ul class="dcp-points">${pointsHtml(copy.yesPoints)}</ul>
-                        <span class="dcp-choice-cta">${escapeHtml(copy.yesLabel)}</span>
-                    </button>
-                    <button type="button" class="dcp-choice" data-cache-choice="shared" data-tone="shared" aria-label="${escapeHtml(copy.noLabel)}. ${escapeHtml(copy.noWho)}">
-                        <span class="dcp-choice-icon">${DOOR_ICON}</span>
-                        <span class="dcp-choice-title">${escapeHtml(copy.noTitle)}${copy.enNoTitle ? `<span class="dcp-en" lang="en">${escapeHtml(copy.enNoTitle)}</span>` : ''}</span>
-                        <span class="dcp-choice-who">${escapeHtml(copy.noWho)}</span>
-                        <ul class="dcp-points">${pointsHtml(copy.noPoints)}</ul>
-                        <span class="dcp-choice-cta">${escapeHtml(copy.noLabel)}</span>
-                    </button>
+                <div class="dk-win__copy">
+                    <h2 id="gcq-device-cache-title" class="dk-win__title">${escapeHtml(copy.title)}${copy.enTitle ? `<span class="dcp-en" lang="en">${escapeHtml(copy.enTitle)}</span>` : ''}</h2>
+                    <p class="dk-win__sub">${escapeHtml(copy.lede)}</p>
                 </div>
-                <p class="dcp-safe">${SHIELD_ICON}<span>${escapeHtml(copy.safe || 'This changes local caching only, not login, permissions, school-year data, or app features.')}</span></p>
+            </header>
+            <div class="dk-win__body dcp-body">
+                <div class="dcp-choices" role="group" aria-labelledby="gcq-device-cache-title">
+                    ${choiceHtml({ choice: 'trusted', icon: 'access', title: copy.yesTitle, en: copy.enYesTitle, who: copy.yesWho, points: copy.yesPoints, label: copy.yesLabel, badge: copy.badge || 'Best for most people' })}
+                    ${choiceHtml({ choice: 'shared', icon: 'students', title: copy.noTitle, en: copy.enNoTitle, who: copy.noWho, points: copy.noPoints, label: copy.noLabel })}
+                </div>
+                <p class="dcp-safe">${escapeHtml(copy.safe || 'Your account and your classes stay exactly the same.')}</p>
             </div>
         </div>`;
 }
@@ -206,11 +174,11 @@ function doneHtml(choice, greek) {
     const table = greek ? PARENT_DONE_EL : DONE_COPY;
     const done = table[choice] || table.shared;
     return `
-        <header class="dcp-sky dcp-sky--done">
-            ${choice === 'trusted' ? LANTERN_SVG : `<span class="dcp-done-door">${DOOR_ICON}</span>`}
-            <h2 class="dcp-title" id="gcq-device-cache-title">${escapeHtml(done.title)}</h2>
-            <p class="dcp-lede">${escapeHtml(done.text)}</p>
-        </header>`;
+        <div class="dk-win__body dcp-body dcp-done">
+            ${LANTERN_SVG}
+            <h2 class="dcp-done__title" id="gcq-device-cache-title">${escapeHtml(done.title)}</h2>
+            <p>${escapeHtml(done.text)}</p>
+        </div>`;
 }
 
 export function openDeviceCachePrompt(role) {
@@ -229,6 +197,7 @@ export function openDeviceCachePrompt(role) {
     panel.setAttribute('aria-modal', 'true');
     panel.setAttribute('aria-labelledby', 'gcq-device-cache-title');
     panel.lang = greek ? 'el' : 'en';
+    ensureDeskIcons();
     panel.innerHTML = promptHtml(copy);
 
     const card = panel.querySelector('.dcp-card');

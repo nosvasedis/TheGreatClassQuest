@@ -22,6 +22,7 @@ export const PRESS_KINDS = [
     ['honour', '.aw-honour'],
     ['seal', '.aw-seal'],
     ['gift', '#open-teacher-boon-btn'],
+    ['lesson', '.aw-lesson'],
     ['bead', '.aw-roll__bead'],
     ['crest', '.aw-board__crest'],
     ['class', '.aw-class-cloud'],

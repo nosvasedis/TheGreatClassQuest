@@ -21,7 +21,7 @@ Left to right:
 | **Information** (i) | Opens **The Adventurer’s Guide**, a pocket field guide to the Quest (see below). New teachers see it once, on its **Start here** chapter. |
 | **Projector Mode** (TV icon) | Full-screen classroom display. Not available on the phone header. |
 | **Quest Remote** (wand) | Pro and Elite. Opens the rune circle that links your phone as a Wand for the projector (see the Quest Remote chapter). Its colour is the Wand’s status light. |
-| **Settings** (cog) | **Teacher Settings** (classes, roster tools, Family Access, Quiz setup, and more). |
+| **Settings** (cog) | **Teacher Settings** (classes and their students, Family Access, Quiz setup, and more). |
 | **Log out** | Signs you out of this device. |
 
 Behind the header, hand-drawn **clouds** drift across the sky. How many there are, and how fast they move, follows the real cloud cover and wind outside. The sky changes colour with the light: pink at dawn, blue by day, gold before sunset, violet at twilight, starry at night. With live weather it also rains, snows, hails or storms; a rainbow can follow a shower, and freezing rain hangs icicles on the header. On a slower laptop the sky draws fewer clouds so the lesson stays smooth.
@@ -34,13 +34,14 @@ Short **notices** (saved, something went wrong, a word of praise) appear at the 
 
 ### The Adventurer’s Guide (i)
 
-A field guide bound in green cloth, with a brass compass on the cover and a tag naming your plan. It gives the short answer to “what is this, and where is it?”. This guidebook is the long answer.
+An open storybook standing in Home’s painted village. It gives the short answer to “what is this, and where is it?”. This guidebook is the long answer.
 
-- **Chapter tabs** down the side, each in its own colour: **Start here** (a lesson from start to finish, the three races, and names to keep apart), Stars in the lesson, The three races, Gold and the Market, Heroes and identity, End of the lesson, Learning and records, Screens and settings, Families and the Office, and Your plan.
-- Every entry is a **field note**: where the feature lives, what it does, and why it matters.
-- **Search the guide** looks through every entry. Press **/** to jump to the search box.
-- **Take me there** closes the guide and opens that tab or Settings section. Anything your plan does not include carries a lock and names the plan that unlocks it.
-- **For the class** switches to a children’s version in big type, made for the projector: Welcome, hero, Earning stars, Our races, Gold and treasures, Your hero, and Class adventures. **Quest Master** switches back.
+- **Chapters** are on the left: **Start here** (a lesson from start to finish, names that sound alike, the three races and the buttons at the top of the app), Stars in the lesson, The three races, Gold and the Market, Heroes and identity, End of the lesson, Learning and records, Screens and settings, Families and the Office, and Your plan. The village behind the book moves to another corner for each one.
+- A chapter is a page of **pictures**, each with one plain line. Press one and the page turns to its own two pages: what it is and where it lives on the left, how it works in a few numbered steps on the right, and **See also** for what belongs with it. The arrows at the bottom (or **←** and **→**) go to the next page of the chapter.
+- **Right now**, on Start here, suggests up to three pages for this moment: a Realm Raid, a ceremony that is waiting, the last lesson of the week, your Teacher Boon, or the screen you came from.
+- **Search the guide** looks through everything. It does not mind capitals, accents or a small spelling slip, and it knows many Greek words too (*εργασία*, *απουσίες*). Press **/** to jump to it.
+- **Take me there** closes the guide and opens that tab or Settings section. Anything your plan does not include carries a lock and names the plan that opens it; press it to see all three plans.
+- **For the class** switches to a children’s version in big type, made for the projector: Welcome, hero, Earning stars, Our races, Gold and treasures, Your hero, and Class adventures. It only shows what your school has. **Quest Master** switches back.
 - It remembers the chapter you were reading. **Esc**, ✕ or a click outside closes it.
 - On the phone, **Game Guide** opens it as a sheet with the chapters on a scrolling strip.
 
@@ -133,7 +134,7 @@ Open it from the remote or press **D**. Each family has its own drawer. The sett
 
 For writing time, tests or quiet pair work. A dragon falls asleep on its hoard in a moonlit cave, and the class's job is to let it sleep.
 
-Open it from the **dragon** on the projector remote (or press **Q**), or from the header: switch on **Quiet Dragon button in the header** in Teacher Settings → Profile (remembered on that computer). It always works on the class selected in the header.
+Open it from the **dragon** on the projector remote (or press **Q**), or from the small dragon in the header. It always works on the class selected in the header.
 
 The opening board shows three choices, already filled in with what you used last. Press one to change it, or go straight to **Start the quiet time**. The very first time, it asks the three questions one after the other.
 
@@ -223,7 +224,7 @@ Weather is not a toy. It ties the classroom to the real morning outside.
 
 ## Sounds and small treats
 
-With a mouse, a storybook sky-blue and gold **Quest cursor** replaces your normal pointer. It changes shape over buttons, links, text and draggable things, shows a small turning hourglass while something is busy, and gives a brief sparkle when you click an action. It switches itself off on touch screens and in high-contrast mode, and its animations stop if the device asks for reduced motion. To turn it off, go to **Teacher Settings → Profile → Quest cursor**; it takes effect at once, for this browser only, with no Save needed.
+With a mouse, a storybook sky-blue and gold **Quest cursor** replaces your normal pointer. It changes shape over buttons, links, text and draggable things, shows a small turning hourglass while something is busy, and gives a brief sparkle when you click an action. It switches itself off on touch screens and in high-contrast mode, and its animations stop if the device asks for reduced motion. To turn it off, go to **Teacher Settings → My profile → Quest cursor**; it takes effect at once, for this browser only, with no Save needed.
 
 **Before anything that cannot be undone**, the Quest asks first in a small card with a wax seal: rose-red with a ⚠️ for **Delete**, **Purge** or **Reset**, gold with a ⭐ for a story **Milestone**, and blue for everything else. **Cancel** always leaves things as they were.
 
@@ -245,7 +246,7 @@ Other quiet treats you will meet elsewhere in this guidebook:
 | Greeting card with hills and the day ring | The same painted hills and live **day ring** around your class logo, at the top of Home |
 | Projector TV button | **No Projector** |
 | Class dropdown | Tap the **class crest** in the header (it reads *On schedule* while following today’s schedule) to open the **class picker sheet** |
-| Settings cog in the header; section **dropdown** inside Settings | Game Guide (i) and Settings cog in the phone header; Settings sections chosen from a **sheet**, each with its one-line hint |
+| Settings cog in the header; a **shelf of pages** inside Settings | Game Guide (i) and Settings cog in the phone header; Settings sections chosen from a **sheet**, each with its one-line hint |
 | Log out in the header | **Log out** sits at the bottom of the **More** sheet, next to **Game Guide**, so it is never tapped by accident |
 
 **More** opens a sheet of cloud tiles: Mystic Market, Guild Hall, Adventure Log, Scholar’s Scroll, Quest Calendar, Training Grounds, Student Roster, and Settings. Quest Remote has its own tile in **More** on a phone. While one of those tabs is open, the **More** cloud takes its colour, icon and short name (for example *Market*), with three small dots to say it still opens the sheet.

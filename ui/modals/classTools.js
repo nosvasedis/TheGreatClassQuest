@@ -1,5 +1,6 @@
 // ui/modals/classTools.js — shared bits for the two everyday class tools (Team Maker, Fair Picker):
 // which class to open on, who is here today, faces, and saving a small field on the class document.
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import * as state from '../../state.js';
 import { liveMonthlyStars } from '../../features/monthlyStarsCore.mjs';
 import * as utils from '../../utils.js';
@@ -56,7 +57,7 @@ export function classRoster(classId) {
 export function faceHtml(hero, cls = 'ct-face') {
     if (hero?.avatar) return `<span class="${cls}"><img src="${esc(hero.avatar)}" alt="" loading="lazy" decoding="async"></span>`;
     const tone = AVATAR_TONES[utils.simpleHashCode(String(hero?.id || hero?.name || '')) % AVATAR_TONES.length];
-    return `<span class="${cls} ct-face--letter" style="--ct-tone:${tone}">${esc((hero?.name || '?').trim().charAt(0).toUpperCase())}</span>`;
+    return `<span${heroFaceAttr(hero?.id)} class="${cls} ct-face--letter" style="--ct-tone:${tone}">${esc((hero?.name || '?').trim().charAt(0).toUpperCase())}</span>`;
 }
 
 // Fresh values this session, so a reopened window never shows the copy from before the save landed.

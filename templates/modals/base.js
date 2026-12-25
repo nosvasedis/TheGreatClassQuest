@@ -21,62 +21,51 @@ export const baseModalsHTML = `
         </div>
     </div>
 
-    <div id="league-picker-modal"
-        class="lp-backdrop fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4 hidden">
-        <div class="league-picker-shell lp-shell pop-in w-full max-w-5xl flex flex-col max-h-[92vh] overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="league-picker-title" aria-describedby="league-picker-subtitle">
-            <!-- Header: a heraldic plaque with a gold-hemmed banner -->
-            <header class="lp-head">
-                <span class="lp-head__banner" aria-hidden="true"></span>
-                <span class="lp-head__crest" aria-hidden="true">
-                    <i class="fas fa-shield-halved lp-head__shield"></i>
-                    <i class="fas fa-crown lp-head__crown"></i>
-                </span>
-                <div class="lp-head__titles">
-                    <p class="lp-head__kicker">Quest Leagues</p>
-                    <h2 id="league-picker-title" class="lp-head__title font-title">Choose a League</h2>
-                    <p id="league-picker-subtitle" class="lp-head__sub">Classes race only against their own league. Pick whose race to watch.</p>
-                </div>
-                <button id="league-picker-close-btn" type="button" class="lp-close" aria-label="Close the league picker">
-                    <i class="fas fa-xmark" aria-hidden="true"></i>
-                </button>
-            </header>
-            <div id="league-picker-list" class="lp-body flex-1 overflow-y-auto custom-scrollbar"></div>
+    <!-- The Quest League picker: a painted sheet on a rail, let down from the race header (ui/modals/leagueSheet.js) -->
+    <div id="league-picker-modal" class="fixed inset-0 z-[70] hidden">
+        <div class="lp-veil"></div>
+        <div class="lp-window" role="dialog" aria-modal="true" aria-labelledby="league-picker-title" aria-describedby="league-picker-subtitle">
+            <div class="lp-sheet">
+                <img class="lp-land" alt="" aria-hidden="true" draggable="false">
+                <header class="lp-head">
+                    <div class="lp-head__words">
+                        <h2 id="league-picker-title" class="lp-head__title">Choose a League</h2>
+                        <p id="league-picker-subtitle" class="lp-head__sub">Classes race inside their own league. Whose race shall we watch?</p>
+                    </div>
+                    <div class="lp-head__follow"></div>
+                    <button id="league-picker-close-btn" type="button" class="gcq-close lp-close" aria-label="Close the league picker">
+                        <i class="fas fa-xmark" aria-hidden="true"></i>
+                    </button>
+                </header>
+                <div id="league-picker-list" class="lp-stages"></div>
+            </div>
         </div>
+        <svg class="lp-defs" width="0" height="0" aria-hidden="true" focusable="false"><linearGradient id="lp-folds" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#1a0828" stop-opacity=".34"/><stop offset=".14" stop-color="#fff" stop-opacity=".1"/><stop offset=".3" stop-color="#fff" stop-opacity=".26"/><stop offset=".48" stop-color="#1a0828" stop-opacity=".1"/><stop offset=".66" stop-color="#fff" stop-opacity=".2"/><stop offset=".84" stop-color="#1a0828" stop-opacity=".06"/><stop offset="1" stop-color="#1a0828" stop-opacity=".36"/></linearGradient></svg>
+        <span class="lp-rail" aria-hidden="true"></span>
     </div>
 
     <div id="logo-picker-modal"
-        class="logo-picker-backdrop fixed inset-0 z-[2400] flex items-center justify-center p-3 sm:p-4 hidden"
+        class="logo-picker-backdrop dk-veil fixed inset-0 z-[2400] flex items-center justify-center p-3 sm:p-4 hidden"
         role="dialog" aria-modal="true" aria-labelledby="logo-picker-title">
-        <div class="logo-picker-shell pop-in w-full flex flex-col overflow-hidden">
-            <div class="logo-picker-header">
-                <div class="logo-picker-header__glow" aria-hidden="true"></div>
-                <button type="button" id="logo-picker-close-btn"
-                    class="logo-picker-close" aria-label="Close class logo picker">
-                    <i class="fas fa-times" aria-hidden="true"></i>
-                </button>
-                <div class="logo-picker-intro">
-                    <div class="logo-picker-medallion" aria-hidden="true">
-                        <div id="logo-picker-preview" class="logo-picker-preview">📚</div>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <p class="logo-picker-kicker">Class emblem</p>
-                        <h2 id="logo-picker-title" class="logo-picker-title">Choose a Class Logo</h2>
-                        <p class="logo-picker-subtitle">Every emblem rests in the case. Browse a drawer or search by name, then tap one to pin it on your class.</p>
-                    </div>
+        <div class="logo-picker-shell dk-win pop-in">
+            <header class="dk-win__head">
+                <span id="logo-picker-preview" class="logo-picker-preview dk-seat" aria-hidden="true">📚</span>
+                <div class="dk-win__copy">
+                    <h2 id="logo-picker-title" class="dk-win__title">Choose a Class Logo</h2>
+                    <p class="dk-win__sub">Press one and it is yours.</p>
                 </div>
-                <label class="logo-picker-search-wrap" for="logo-picker-search">
-                    <i class="fas fa-search" aria-hidden="true"></i>
-                    <input type="text" id="logo-picker-search" placeholder="Search dragons, rockets, books..."
-                        autocomplete="off" spellcheck="false" role="searchbox" enterkeyhint="search">
-                </label>
-                <div id="logo-picker-categories" class="logo-picker-chips" role="group" aria-label="Logo categories"></div>
-            </div>
+                <button type="button" id="logo-picker-close-btn" class="dk-win__close" aria-label="Close class logo picker">&times;</button>
+            </header>
             <div class="logo-picker-tray">
+                <div class="logo-picker-tools">
+                    <input type="text" id="logo-picker-search" class="dk-field" placeholder="Find a logo: dragon, rocket, book"
+                        aria-label="Find a logo" autocomplete="off" spellcheck="false" role="searchbox" enterkeyhint="search">
+                    <div id="logo-picker-categories" class="logo-picker-chips" role="group" aria-label="Kinds of logo"></div>
+                </div>
                 <div id="logo-picker-list" class="logo-picker-list"></div>
                 <div id="logo-picker-empty" class="logo-picker-empty hidden">
-                    <span aria-hidden="true">🔍</span>
-                    <p>No emblems match that search.</p>
-                    <p>Try another word, or open a different drawer above.</p>
+                    <p>No logo with that name.</p>
+                    <p>Try another word, or press All.</p>
                 </div>
             </div>
         </div>

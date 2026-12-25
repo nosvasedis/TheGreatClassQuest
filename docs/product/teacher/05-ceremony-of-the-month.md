@@ -156,7 +156,7 @@ This ritual is **not**:
 ## Dignity rules for the room
 
 - Never skip the lower ranks on the projector if those children are watching; the ceremony is built to honour the climb.
-- Do not add “just one more star” after the month has closed to change a result. Use Student Tools only to repair true mistakes.
+- Do not add “just one more star” after the month has closed to change a result. Use **Star and gold fixes** in Teacher Settings only to repair true mistakes.
 - Name Co-Prodigies out loud when the app shows two crowns. Shared excellence is the point of the tie-breakers.
 
 ## How this feeds the rest of the Quest

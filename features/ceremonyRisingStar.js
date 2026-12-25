@@ -2,13 +2,14 @@
 // Loaded on demand (with its stylesheet) only when a class has a Rising Star, so the
 // initial bundle stays inside its budget. Pure markup: features/ceremony.js runs it.
 
+import { heroFaceAttr } from '../ui/core/heroFace.mjs';
 import '../styles/ceremony_rising_star.css';
 import { escapeCeremonyHtml as esc } from './ceremonyArenaView.js';
 
 function faceHtml(star) {
     return star.avatar
         ? `<img src="${esc(star.avatar)}" class="cer-rise__face" alt="" decoding="async">`
-        : `<span class="cer-rise__face cer-rise__face--initial">${esc(String(star.name || '?').charAt(0))}</span>`;
+        : `<span${heroFaceAttr(star.id)} class="cer-rise__face cer-rise__face--initial">${esc(String(star.name || '?').charAt(0))}</span>`;
 }
 
 function fmt(value) {

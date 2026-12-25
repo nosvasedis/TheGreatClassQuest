@@ -6,7 +6,7 @@ import { isCompleteShopItem, isCurrentStallItem, shopItemInStock, shopItemShelf,
 import { shopMonthKey, getActiveFestival } from '../../utils/shopCalendar.js';
 import { getLiveYearGold, getLiveYearGoldContextFromState } from '../../utils/yearGold.js';
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
-import { stallInventoryEntry } from '../../features/treasureCharmsCore.mjs';
+import { charmSetPayout, stallInventoryEntry } from '../../features/treasureCharmsCore.mjs';
 
 
 /**
@@ -70,13 +70,18 @@ export async function grantStallTreasure(studentId, candidates = [], { league = 
                     ? { stock: 0, soldOutAt: new Date().toISOString() }
                     : { stock: remaining });
                 const classId = (state.get('allStudents') || []).find((s) => s.id === studentId)?.classId || '';
-                transaction.update(scoreRef, {
-                    inventory: [...inventory, stallInventoryEntry(item, { classId, source })]
-                });
-                return { item, remaining };
+                const nextInventory = [...inventory, stallInventoryEntry(item, { classId, source })];
+                // A won treasure can fill a charm set too, and is paid on the spot.
+                const sets = charmSetPayout(inventory, nextInventory, scoreSnap.data());
+                const update = { inventory: nextInventory, charmSetsPaid: sets.paid };
+                if (sets.gold > 0) {
+                    update.gold = getLiveYearGold(scoreSnap.data(), getLiveYearGoldContextFromState(state)) + sets.gold;
+                }
+                transaction.update(scoreRef, update);
+                return { item, remaining, setGold: sets.gold };
             });
             if (!granted) continue;
-            const { item, remaining } = granted;
+            const { item, remaining, setGold } = granted;
             const shopItems = state.get('currentShopItems') || [];
             state.setCurrentShopItems(shopItems.map((entry) => (entry.id === item.id
                 ? { ...entry, stock: remaining, ...(remaining === 0 ? { soldOutAt: new Date().toISOString() } : {}) }
@@ -85,6 +90,7 @@ export async function grantStallTreasure(studentId, candidates = [], { league = 
                 studentId,
                 kind: 'treasure',
                 item: { id: item.id, name: item.name, image: item.image || null, icon: item.icon || null, description: item.description || '', price: Number(item.price) || 0 },
+                setGold,
                 league
             };
         } catch (error) {

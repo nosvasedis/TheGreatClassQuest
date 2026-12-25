@@ -3,8 +3,10 @@
 //   "Add missed stars": pick a class, the lesson day, a reason and the students; one tap
 //   files a dated row for each of them. The day stays put while students are picked.
 //   "Fix star counts": set one student's today / month / year counters, kept nested.
+import { heroFaceAttr } from '../ui/core/heroFace.mjs';
 import '../styles/teacher_settings.css';
 import * as state from "../state.js";
+import { classLogoHtml } from "../ui/classLogoRender.js";
 import {
     doesClassMeetOnDate,
     getStartOfMonthString,
@@ -119,7 +121,7 @@ function avatarHtml(student) {
         return `<span class="sm-avatar"><img src="${esc(student.avatar)}" alt="" loading="lazy" decoding="async"></span>`;
     }
     const letter = String(student.name || "?").trim().charAt(0).toUpperCase() || "?";
-    return `<span class="sm-avatar sm-avatar--letter" aria-hidden="true">${esc(letter)}</span>`;
+    return `<span${heroFaceAttr(student.id)} class="sm-avatar sm-avatar--letter" aria-hidden="true">${esc(letter)}</span>`;
 }
 
 // ── Day logs (what each student already has on the chosen day) ──────────────
@@ -154,13 +156,6 @@ function dayLogsFor(key) {
 
 function shellHtml() {
     return `
-        <header class="ts-card__head sm-head">
-            <span class="ts-card__icon" aria-hidden="true"><i class="fas fa-star"></i></span>
-            <div>
-                <h3 class="font-title ts-card__title">Student Star Manager</h3>
-                <p class="ts-card__hint">Mend a lesson when stars weren't given, or set one student's star counts.</p>
-            </div>
-        </header>
         <div class="sm-modes" role="tablist" aria-label="What do you need?">
             <button type="button" class="sm-mode" role="tab" data-sm-mode="add">
                 <span class="sm-mode__icon" aria-hidden="true"><i class="fas fa-calendar-plus"></i></span>
@@ -168,7 +163,7 @@ function shellHtml() {
             </button>
             <button type="button" class="sm-mode" role="tab" data-sm-mode="fix">
                 <span class="sm-mode__icon" aria-hidden="true"><i class="fas fa-sliders"></i></span>
-                <span class="sm-mode__text"><strong>Fix star counts</strong><small>Set today, this month and this year</small></span>
+                <span class="sm-mode__text"><strong>Fix star counts</strong><small>Set one student’s today, month and year</small></span>
             </button>
         </div>
         <div class="sm-classes" data-sm-classes></div>
@@ -196,7 +191,7 @@ function renderClasses() {
         <div class="sm-chips" role="radiogroup" aria-label="Class">
             ${classes.map((c) => `
                 <button type="button" class="sm-chip${c.id === ui.classId ? " is-on" : ""}" role="radio" aria-checked="${c.id === ui.classId}" data-sm-class="${esc(c.id)}">
-                    ${c.logo ? `<span class="sm-chip__logo" aria-hidden="true">${esc(c.logo)}</span>` : ""}${esc(c.name)}
+                    ${c.logo ? `<span class="sm-chip__logo" aria-hidden="true">${classLogoHtml(c.logo)}</span>` : ""}${esc(c.name)}
                 </button>`).join("")}
         </div>`;
 }

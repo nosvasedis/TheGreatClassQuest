@@ -21,6 +21,7 @@ import {
     splitOptionGlyph,
     questionLabel,
 } from '../../features/sortingCeremonyCore.mjs';
+import { heroFaceAttr } from '../core/heroFace.mjs';
 
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
 const QUIZ_MODAL_ID = 'sorting-quiz-modal';
@@ -174,7 +175,7 @@ function renderHero(student) {
     const name = student?.name || 'Hero';
     const face = student?.avatar
         ? `<img src="${escapeHtml(student.avatar)}" alt="" class="sq-hero__img" draggable="false">`
-        : `<span class="sq-hero__initial">${escapeHtml(firstName(name).charAt(0).toUpperCase())}</span>`;
+        : `<span${heroFaceAttr(student?.id)} class="sq-hero__initial">${escapeHtml(firstName(name).charAt(0).toUpperCase())}</span>`;
     hero.innerHTML = `<div class="sq-hero__frame">${face}</div><span class="sq-hero__name">${escapeHtml(name)}</span>`;
     const lede = $('sq-intro-lede');
     if (lede) {

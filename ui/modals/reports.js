@@ -1,4 +1,5 @@
 // /ui/modals/reports.js
+import '../../styles/honour_window.css';
 import '../../styles/weekly_report.css';
 import '../../styles/certificate.css';
 import * as state from '../../state.js';
@@ -17,19 +18,54 @@ import { auth } from '../../firebase.js';
 import { getAwardLogMonthlyStarCredit } from '../../features/awardLogReasonMeta.js';
 import { loadPdfTools } from '../../utils/lazyLibraries.js';
 import { HERO_SKILL_TREE } from '../../features/heroSkillTree.js';
+import { villagePicture } from '../../features/homeVillage.mjs';
+import { villageSrc } from '../../features/homeVillageArt.js';
+import { paintClassLogo, loadClassIcons } from '../classLogoRender.js';
+import { honourIconHtml } from '../honourIcons.mjs';
 import {
     buildCertificateModel,
     buildCertificatePrompt,
+    certificateScene,
     certificateStyleVars,
     cleanCitation,
     escapeHtml,
+    honourPicture,
+    monthKeyOf,
     renderCertificateInner,
+    suggestCitation,
     CERTIFICATE_WIDTH,
     CERTIFICATE_HEIGHT,
 } from '../../features/certificateCore.mjs';
 
 let currentCertStudentId = null;
 let currentCertScope = 'monthly';
+
+/** Paint the icons and the village of `month` into a window's shell (templates/modals/reports.js). */
+function dressWindow(modalId, sceneId, month) {
+    document.querySelectorAll(`#${modalId} [data-hw-icon]`).forEach((el) => {
+        if (!el.firstElementChild) el.innerHTML = honourIconHtml(el.dataset.hwIcon);
+    });
+    const img = document.getElementById(sceneId);
+    const src = villageSrc('realm', villagePicture(month, 'day'));
+    if (!img || img.getAttribute('src') === src) return;
+    img.classList.remove('is-in');
+    img.onload = () => img.classList.add('is-in');
+    img.src = src;
+}
+
+/** A button at work: the word changes, the icon breathes, a second press does nothing. Returns the undo. */
+function busyButton(btn, word) {
+    const label = btn.querySelector('.hw-btn__word');
+    const idle = label?.textContent || '';
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    if (label) label.textContent = word;
+    return () => {
+        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
+        if (label) label.textContent = idle;
+    };
+}
 
 // ─── Weekly Report ("The Week's Scroll") ────────────────────────────────────
 // Numbers come from features/weeklyReportCore.mjs (Mon–Sun lesson week, compared with the week
@@ -38,12 +74,15 @@ let currentCertScope = 'monthly';
 // goes back at most three weeks (each week also needs the one before it).
 
 const REPORT_MIN_OFFSET = -3;
+const HISTORY_DAYS = 30; // db/actions/history.js
+const TURN_PAUSE_MS = 900; // leafing through the weeks must not ask the Oracle about each one
 const reportReadings = new Map();
+const reportReadingsAsked = new Map();
+let reportTurnTimer = 0;
 let reportClassId = null;
 let reportOffset = 0;
 let reportModel = null;
 let reportReadingState = { status: 'idle' };
-let reportToken = 0;
 let reportCore = null;
 let reportView = null;
 
@@ -58,26 +97,33 @@ async function loadReportModules() {
 }
 
 function reportReadingKey() {
-    return reportModel ? `${reportModel.classId}:${reportModel.week.key}` : '';
+    return reportModel ? reportCore.weeklyReadingKey(reportModel) : '';
+}
+
+function reportStudents() {
+    return (state.get('allStudents') || []).filter((s) => s.classId === reportClassId && s.enrollmentStatus !== 'inactive');
 }
 
 function buildReportModelFor(classData, offset) {
     const week = reportCore.getReportWeek(new Date(), offset);
-    const students = (state.get('allStudents') || [])
-        .filter((s) => s.classId === classData.id && s.enrollmentStatus !== 'inactive');
+    // The first day whose award logs are wholly loaded: the day after the 30-day window opens.
+    const historyStart = new Date();
+    historyStart.setHours(0, 0, 0, 0);
+    historyStart.setDate(historyStart.getDate() - HISTORY_DAYS + 1);
     return reportCore.buildWeeklyReportModel({
         classData,
-        students,
+        students: reportStudents(),
         awardLogs: state.get('allAwardLogs') || [],
         writtenScores: state.get('allWrittenScores') || [],
         attendance: state.get('allAttendanceRecords') || [],
         adventureLogs: state.get('allAdventureLogs') || [],
         week,
+        historyStart,
+        meetsOn: (day) => utils.doesClassMeetOnDate(classData.id, day, state.get('allSchoolClasses') || [],
+            state.get('allScheduleOverrides') || [], state.get('schoolHolidayRanges') || [], state.get('teacherSettings')?.schoolYearSettings?.classEndDates || {}),
         starCredit: getAwardLogMonthlyStarCredit,
-        scorePercent: (score) => {
-            const pct = getNormalizedPercentForScore(score, classData);
-            return Number.isFinite(Number(pct)) ? Number(pct) : null;
-        },
+        // null (a "?" or an unreadable mark) must stay null: Number(null) would count it as 0%.
+        scorePercent: (score) => getNormalizedPercentForScore(score, classData),
         scoreLabel: (score) => getAssessmentValueLabel(score, classData),
         youngLearners: utils.getAgeCategoryForLeague(classData.questLevel) === 'early',
     });
@@ -91,11 +137,11 @@ function setReportButtonsEnabled(enabled) {
 }
 
 function renderReportHeader(classData) {
-    const logo = document.getElementById('report-modal-logo');
-    if (logo) logo.textContent = classData.logo || '📚';
+    paintClassLogo(document.getElementById('report-modal-logo'), classData.logo || '📚');
     const sub = document.getElementById('report-modal-sub');
     if (sub) sub.textContent = `${classData.name}${classData.questLevel ? ` · ${classData.questLevel}` : ''}`;
     const week = reportCore.getReportWeek(new Date(), reportOffset);
+    dressWindow('report-modal', 'report-scene', week.start.getMonth());
     const name = document.getElementById('report-week-name');
     const label = document.getElementById('report-week-label');
     if (name) name.textContent = week.name;
@@ -111,13 +157,14 @@ function renderReportBody() {
     if (!contentEl || !reportModel) return;
     contentEl.innerHTML = reportView.renderWeeklyReportMarkup(reportModel, reportReadingState, {
         canGoBack: reportOffset > REPORT_MIN_OFFSET,
+        students: reportStudents(),
     });
     setReportButtonsEnabled(!reportModel.isEmpty);
 }
 
 function renderReportReading() {
     const body = document.getElementById('wr-reading-body');
-    if (body) body.innerHTML = reportView.renderReadingMarkup(reportReadingState);
+    if (body) body.innerHTML = reportView.renderReadingMarkup(reportReadingState, { students: reportStudents() });
 }
 
 async function requestReportReading({ force = false } = {}) {
@@ -133,30 +180,40 @@ async function requestReportReading({ force = false } = {}) {
         renderReportReading();
         return;
     }
-    const token = reportToken;
     reportReadingState = { status: 'loading' };
     renderReportReading();
-    try {
+    // One question per week: coming back to a week still being read waits for the same answer.
+    let asked = reportReadingsAsked.get(key);
+    if (!asked) {
         const { system, user } = reportCore.buildWeeklyReportPrompt(reportModel, {
             audience: utils.getLeagueAiAudience?.(reportModel.league) || 'young learners',
         });
-        const reading = reportCore.parseWeeklyReading(await callGeminiApi(system, user));
-        if (!reading) throw new Error('Empty reading');
-        reportReadings.set(key, reading);
-        if (token !== reportToken || key !== reportReadingKey()) return;
-        reportReadingState = { status: 'ready', reading };
+        asked = callGeminiApi(system, user).then((text) => {
+            const reading = reportCore.parseWeeklyReading(text);
+            if (!reading) throw new Error('Empty reading');
+            reportReadings.set(key, reading);
+            return reading;
+        }).finally(() => reportReadingsAsked.delete(key));
+        reportReadingsAsked.set(key, asked);
+    }
+    let next;
+    try {
+        next = { status: 'ready', reading: await asked };
     } catch (error) {
         console.error('AI Report Generation Error:', error);
-        if (token !== reportToken || key !== reportReadingKey()) return;
-        reportReadingState = { status: 'error' };
+        // A new reading that fails keeps the one already written.
+        next = reportReadings.has(key) ? { status: 'ready', reading: reportReadings.get(key) } : { status: 'error' };
+        if (next.reading) showToast('The Oracle is resting. Your last reading is still here.', 'info');
     }
+    if (key !== reportReadingKey()) return;
+    reportReadingState = next;
     renderReportReading();
 }
 
-async function showReportWeek(offset) {
+async function showReportWeek(offset, { opening = false } = {}) {
     const classData = (state.get('allTeachersClasses') || []).find((c) => c.id === reportClassId);
     if (!classData) return;
-    reportToken += 1;
+    const from = reportOffset;
     reportOffset = Math.max(REPORT_MIN_OFFSET, Math.min(0, offset));
     reportModel = buildReportModelFor(classData, reportOffset);
     const cached = reportReadings.get(reportReadingKey());
@@ -164,8 +221,21 @@ async function showReportWeek(offset) {
     renderReportHeader(classData);
     renderReportBody();
     const contentEl = document.getElementById('report-modal-content');
-    if (contentEl) contentEl.scrollTop = 0;
-    if (!cached) requestReportReading();
+    if (contentEl) {
+        contentEl.scrollTop = 0;
+        contentEl.style.setProperty('--turn', reportOffset < from ? -1 : 1);
+        contentEl.classList.remove('is-turning');
+        void contentEl.offsetWidth;
+        if (!opening) contentEl.classList.add('is-turning');
+    }
+    window.clearTimeout(reportTurnTimer);
+    if (cached || reportModel.isEmpty) return;
+    if (opening) { requestReportReading(); return; }
+    const key = reportReadingKey();
+    reportTurnTimer = window.setTimeout(() => {
+        const open = !document.getElementById('report-modal')?.classList.contains('hidden');
+        if (open && key === reportReadingKey() && reportReadingState.status === 'idle') requestReportReading();
+    }, TURN_PAUSE_MS);
 }
 
 async function copyToClipboard(text, okMessage) {
@@ -193,6 +263,7 @@ function wireReportModal() {
         const action = event.target.closest('[data-wr-action]')?.dataset.wrAction;
         if (action === 'reading') requestReportReading({ force: reportReadingState.status === 'ready' });
         else if (action === 'prev') showReportWeek(reportOffset - 1);
+        else if (action === 'reload') openReport(reportClassId);
         else if (action === 'copy-family') {
             const note = reportReadingState.reading?.familyNote;
             if (note) copyToClipboard(note, 'Family note copied.');
@@ -207,93 +278,123 @@ function wireReportModal() {
 
 export async function handleGenerateReport(classId) {
     if (!requireEliteAI({ feature: 'Weekly report' })) return;
+    await openReport(classId);
+}
+
+async function openReport(classId) {
     const classData = (state.get('allTeachersClasses') || []).find(c => c.id === classId);
     if (!classData) return;
     reportClassId = classId;
     reportModel = null;
+    window.clearTimeout(reportTurnTimer);
     const contentEl = document.getElementById('report-modal-content');
     if (contentEl) {
-        contentEl.innerHTML = `<div class="wr-gathering"><i class="fas fa-feather-pointed fa-beat-fade"></i> Gathering the week from the Quest Log…</div>`;
+        contentEl.innerHTML = `<div class="wr-quiet">${honourIconHtml('📜', 'wr-quiet__icon')}<p>Gathering the week from the Quest Log…</p></div>`;
     }
     setReportButtonsEnabled(false);
-    const logo = document.getElementById('report-modal-logo');
-    if (logo) logo.textContent = classData.logo || '📚';
+    paintClassLogo(document.getElementById('report-modal-logo'), classData.logo || '📚');
     const sub = document.getElementById('report-modal-sub');
     if (sub) sub.textContent = classData.name;
-    showAnimatedModal('report-modal');
+    dressWindow('report-modal', 'report-scene', new Date().getMonth());
+    if (document.getElementById('report-modal')?.classList.contains('hidden')) showAnimatedModal('report-modal');
 
-    await Promise.all([ensureHistoryLoaded(), loadReportModules()]);
-    wireReportModal();
+    let ready = false;
+    try {
+        await Promise.all([ensureHistoryLoaded(), loadReportModules()]);
+        ready = !!state.get('hasLoadedCalendarHistory');
+    } catch (error) {
+        console.error('Weekly report could not load:', error);
+    }
     if (reportClassId !== classId) return;
+    if (reportView) wireReportModal();
+    if (!ready) {
+        // Without the log every week would look empty, which is worse than saying so.
+        if (contentEl) contentEl.innerHTML = reportView
+            ? reportView.renderReportProblem()
+            : '<div class="wr-quiet" role="alert"><p>The report could not load. Check the connection, close this window and try again.</p></div>';
+        return;
+    }
 
     // Early in the week there is often nothing yet: open on last week instead.
     const thisWeek = buildReportModelFor(classData, 0);
-    await showReportWeek(thisWeek.isEmpty || thisWeek.lessonCount === 0 ? -1 : 0);
+    await showReportWeek(thisWeek.isEmpty || thisWeek.lessonCount === 0 ? -1 : 0, { opening: true });
+}
+
+const imagesReady = (root, ms = 6000) => Promise.all([...root.querySelectorAll('img')].map((img) => {
+    img.loading = 'eager';
+    if (img.complete && img.naturalWidth) return null;
+    return withTimeout(new Promise((resolve) => {
+        img.addEventListener('load', resolve, { once: true });
+        img.addEventListener('error', resolve, { once: true });
+    }), ms, null);
+}));
+
+/** Lay the report's blocks on A4 pages, a new page whenever the next block would be cut. */
+async function layReportPages(host, model, reading, { portraits, scene, logo }) {
+    const pages = [];
+    const addPage = () => {
+        host.insertAdjacentHTML('beforeend', reportView.renderReportPrintPage(model, { first: !pages.length, scene, logo }));
+        const page = host.lastElementChild;
+        page.style.setProperty('--cols', model.youngLearners ? 4 : 5);
+        pages.push(page);
+        return page.querySelector('.wr-page__body');
+    };
+    let body = addPage();
+    for (const html of reportView.renderReportPrintBlocks(model, reading)) {
+        body.insertAdjacentHTML('beforeend', html);
+        const block = body.lastElementChild;
+        block.querySelectorAll('.wr-avatar img').forEach((img) => {
+            const picture = portraits.get(img.getAttribute('src'));
+            if (picture) { img.src = picture; return; }
+            const letters = document.createElement('span');
+            letters.textContent = img.dataset.initials || '?';
+            img.replaceWith(letters);
+        });
+        const over = block.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 0.5;
+        if (over && body.childElementCount > 1) {
+            body = addPage();
+            body.appendChild(block);
+        }
+    }
+    pages.forEach((page, i) => { page.querySelector('.wr-page__no').textContent = `Page ${i + 1} of ${pages.length}`; });
+    await imagesReady(host);
+    return pages;
 }
 
 async function downloadWeeklyReportPdf() {
     const btn = document.getElementById('report-pdf-btn');
-    const source = document.getElementById('report-modal-content');
-    if (!btn || !source || !reportModel || reportModel.isEmpty) return;
-    const idle = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Preparing…';
+    if (!btn || btn.disabled || !reportModel || reportModel.isEmpty) return;
+    const model = reportModel;
+    const reading = reportReadingState.status === 'ready' ? reportReadingState.reading : null;
+    const done = busyButton(btn, 'Preparing…');
     let host = null;
     try {
-        const { html2canvas, jsPDF } = await loadPdfTools();
-        // Print a detached copy: fixed width, no scroll, cross-origin portraits as initials.
-        const width = 900;
+        const [{ html2canvas, jsPDF }, icons] = await Promise.all([loadPdfTools(), loadClassIcons(), waitForPrintFonts()]);
+        const faces = [...new Set([...model.shining, ...model.unseen].map((h) => h.avatar).filter((src) => /^(https?:|data:image\/)/.test(src || '')))];
+        const portraits = new Map(await Promise.all(faces.map(async (src) => [src, await portraitForPrint(src)])));
         host = document.createElement('div');
-        host.className = 'wr-print-host';
-        Object.assign(host.style, { position: 'fixed', left: '-12000px', top: '0', width: `${width}px`, pointerEvents: 'none', zIndex: '-1' });
-        host.innerHTML = `
-            <div class="wr-print-title">
-                <span class="wr-print-title__logo">${escapeHtml(reportModel.classLogo)}</span>
-                <div><p>Weekly Report · ${escapeHtml(reportModel.week.label)}</p><h1>${escapeHtml(reportModel.className)}</h1></div>
-            </div>`;
-        const clone = source.cloneNode(true);
-        clone.removeAttribute('id');
-        clone.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
-        clone.querySelectorAll('button').forEach((el) => el.remove());
-        clone.querySelectorAll('.wr-avatar img').forEach((img) => {
-            const hero = img.closest('.wr-shine, .wr-unseen__hero');
-            const name = hero?.querySelector('.wr-shine__name')?.textContent || hero?.textContent || '';
-            const span = document.createElement('span');
-            span.textContent = name.trim().charAt(0).toUpperCase();
-            img.replaceWith(span);
-        });
-        clone.className = 'wr-body wr-body--print';
-        host.appendChild(clone);
+        Object.assign(host.style, { position: 'fixed', left: '-12000px', top: '0', width: '794px', pointerEvents: 'none', zIndex: '-1' });
         document.body.appendChild(host);
-        await withTimeout(document.fonts?.ready, 2000, null);
-
-        const canvas = await html2canvas(host, { scale: 2, backgroundColor: '#fbf7ec', logging: false, width, windowWidth: width });
+        const pages = await layReportPages(host, model, reading, {
+            portraits,
+            scene: villageSrc('realm', villagePicture(Number(model.week.key.slice(5, 7)) - 1, 'day')),
+            logo: icons?.classIconSvg(model.classLogo) || escapeHtml(model.classLogo),
+        });
         const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
-        const pageW = pdf.internal.pageSize.getWidth();
-        const pageH = pdf.internal.pageSize.getHeight();
-        const margin = 8;
-        const imgW = pageW - margin * 2;
-        const pxPerMm = canvas.width / imgW;
-        const sliceHpx = Math.floor((pageH - margin * 2) * pxPerMm);
-        for (let y = 0, page = 0; y < canvas.height; y += sliceHpx, page += 1) {
-            const h = Math.min(sliceHpx, canvas.height - y);
-            const slice = document.createElement('canvas');
-            slice.width = canvas.width;
-            slice.height = h;
-            slice.getContext('2d').drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
-            if (page > 0) pdf.addPage();
-            pdf.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', margin, margin, imgW, h / pxPerMm);
+        for (const [i, page] of pages.entries()) {
+            const canvas = await html2canvas(page, { scale: 2.5, backgroundColor: '#fffdf8', logging: false, width: 794, height: 1123, windowWidth: 1280 });
+            if (i > 0) pdf.addPage();
+            pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pdf.internal.pageSize.getWidth(), pdf.internal.pageSize.getHeight());
         }
-        pdf.setProperties({ title: `${reportModel.className}: Weekly Report ${reportModel.week.label}`, creator: 'The Great Class Quest' });
-        const safe = String(reportModel.className).replace(/[^A-Za-z0-9Ͱ-ϿЀ-ӿ]+/g, '_').replace(/^_+|_+$/g, '') || 'Class';
-        pdf.save(`${safe}_Weekly_Report_${reportModel.week.key}.pdf`);
+        pdf.setProperties({ title: `${model.className}: Weekly Report ${model.week.label}`, creator: 'The Great Class Quest' });
+        const safe = String(model.className).replace(/[^A-Za-z0-9Ͱ-ϿЀ-ӿ]+/g, '_').replace(/^_+|_+$/g, '') || 'Class';
+        pdf.save(`${safe}_Weekly_Report_${model.week.key}.pdf`);
     } catch (error) {
         console.error('Weekly report PDF error:', error);
         showToast('Could not create the PDF.', 'error');
     } finally {
         host?.remove();
-        btn.disabled = false;
-        btn.innerHTML = idle;
+        done();
     }
 }
 
@@ -304,19 +405,28 @@ async function downloadWeeklyReportPdf() {
 
 const CERT_CITATION_MAX = 320;
 const certCitations = new Map();
+const certAsked = new Set();
+const certErrors = new Map();
 let certModel = null;
 let certAssets = {};
 let certRenderToken = 0;
-let certGenerating = false;
-let certError = '';
 let certPreviewObserver = null;
 
-function certCitationKey() {
-    return `${currentCertStudentId}:${currentCertScope}:${utils.getLocalMonthKey()}`;
+/** Words belong to one hero and one period: the page on the desk, never the tab just pressed. */
+function certCitationKey(model = certModel) {
+    return model ? `${model.studentId}:${model.scope}:${model.monthKey || model.periodLabel}` : '';
 }
 
 function getCertCitation() {
     return certCitations.get(certCitationKey()) || '';
+}
+
+const isCertAsking = () => certAsked.has(certCitationKey());
+
+/** July and August hold no lessons, so September has no last month to honour. */
+function lastCertMonth(now = new Date()) {
+    const month = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    return [6, 7].includes(month.getMonth()) ? null : month;
 }
 
 function withTimeout(promise, ms, fallback) {
@@ -354,23 +464,49 @@ async function loadCertificateProdigyWins(student) {
     }
 }
 
-async function buildCurrentCertificateModel(student, studentClass) {
-    const scope = currentCertScope;
-    const [oaths, prodigyWins, familiarTypes] = await Promise.all([
+/** What a finished month needs that is not kept in memory: its saved stars and its award logs. */
+async function loadFinishedMonth(student, month) {
+    const { fetchLogsForMonth } = await import('../../db/queries.js');
+    const [logs, saved] = await Promise.all([
+        fetchLogsForMonth(month.getFullYear(), month.getMonth() + 1).catch(() => []),
+        state.fetchMonthlyHistory(monthKeyOf(month)).catch(() => ({})),
+    ]);
+    return { logs: (logs || []).filter((log) => log.studentId === student.id), stars: saved?.[student.id] ?? null };
+}
+
+/** The teacher's open app holds three months of trials; a whole year asks for the hero's own. */
+async function loadYearTrials(student) {
+    const { fetchAllWrittenScoresForStudent } = await import('../../db/queries.js');
+    return withTimeout(fetchAllWrittenScoresForStudent(student.id), 6000, []);
+}
+
+const mergeById = (...lists) => [...new Map(lists.flat().map((row, i) => [row.id || `row-${i}`, row])).values()];
+
+async function buildCurrentCertificateModel(student, studentClass, period) {
+    const scope = period === 'alltime' ? 'alltime' : 'monthly';
+    const now = new Date();
+    const month = (period === 'lastmonth' && lastCertMonth(now)) || now;
+    const [oaths, prodigyWins, familiarTypes, finished, yearTrials] = await Promise.all([
         loadCertificateOaths(),
-        scope === 'alltime' ? loadCertificateProdigyWins(student) : Promise.resolve(0),
+        scope === 'alltime' ? loadCertificateProdigyWins(student) : 0,
         import('../../features/familiars.js').then((m) => m.FAMILIAR_TYPES).catch(() => ({})),
+        month === now ? null : withTimeout(loadFinishedMonth(student, month), 8000, null),
+        scope === 'alltime' ? loadYearTrials(student).catch(() => []) : [],
     ]);
     const heroClass = student.heroClass || '';
+    const yearKey = /^(\d{4})/.exec(String(state.getActiveSchoolYearKey?.() || ''));
     return buildCertificateModel({
         scope,
-        now: new Date(),
+        now,
+        month,
+        archivedStars: finished?.stars ?? null,
+        yearStart: yearKey ? `${yearKey[1]}-09-01` : '',
         student,
         studentClass,
-        scoreData: state.get('allStudentScores').find((sc) => sc.id === student.id) || null,
+        scoreData: (state.get('allStudentScores') || []).find((sc) => sc.id === student.id) || null,
         ageCategory: utils.getAgeCategoryForLeague(studentClass.questLevel),
-        awardLogs: state.get('allAwardLogs') || [],
-        writtenScores: state.get('allWrittenScores') || [],
+        awardLogs: mergeById(finished?.logs || [], state.get('allAwardLogs') || []),
+        writtenScores: mergeById(yearTrials || [], state.get('allWrittenScores') || []),
         oaths,
         prodigyWins,
         guild: student.guildId ? getGuildById(student.guildId) || null : null,
@@ -385,17 +521,36 @@ async function buildCurrentCertificateModel(student, studentClass) {
     });
 }
 
-function resolveCertAssets(model, student) {
+/** The hero's own hatched companion as a still drawing. */
+async function drawFamiliar(student) {
+    const familiar = (state.get('allStudentScores') || []).find((sc) => sc.id === student.id)?.familiar;
+    if (!familiar?.typeId || familiar.state === 'egg') return '';
+    try {
+        const { familiarArtSvg } = await import('../../features/familiars.js');
+        return familiarArtSvg(familiar, student.id);
+    } catch (_) {
+        return '';
+    }
+}
+
+async function resolveCertAssets(model, student) {
+    const scene = certificateScene(model);
     const emblem = student.guildId ? getGuildEmblemUrl(student.guildId) : '';
     return {
         avatar: model.avatar || '',
+        scene: villageSrc('realm', villagePicture(scene.month, scene.light)),
+        familiarSvg: await drawFamiliar(student),
         guildEmblem: emblem ? new URL(emblem, document.baseURI).href : '',
-        appLogo: new URL('../../assets/great-class-quest-logo.svg', import.meta.url).toString(),
     };
 }
 
 function updateCertTabs() {
-    const tabs = { monthly: document.getElementById('cert-tab-monthly'), alltime: document.getElementById('cert-tab-alltime') };
+    const tabs = Object.fromEntries(['monthly', 'lastmonth', 'alltime'].map((id) => [id, document.getElementById(`cert-tab-${id}`)]));
+    const last = lastCertMonth();
+    const monthName = (date) => date.toLocaleDateString('en-GB', { month: 'long' });
+    tabs.monthly?.querySelector('b')?.replaceChildren(monthName(new Date()));
+    if (last) tabs.lastmonth?.querySelector('b')?.replaceChildren(monthName(last));
+    tabs.lastmonth?.classList.toggle('hidden', !last);
     Object.entries(tabs).forEach(([scope, tab]) => {
         if (!tab) return;
         const active = scope === currentCertScope;
@@ -413,24 +568,29 @@ function renderCertificatePage() {
     tpl.setAttribute('style', certificateStyleVars(certModel));
     tpl.innerHTML = renderCertificateInner(certModel, {
         citation: getCertCitation(),
-        placeholder: certGenerating ? 'The Oracle is writing…' : 'The Oracle’s citation will be inscribed here.',
+        placeholder: isCertAsking() ? 'The Oracle is writing…' : 'Your words of praise go here.',
         assets: certAssets,
     });
     fitCertificateText(tpl);
     renderCertificatePreview();
 }
 
-/** Shrink single-line headings (long names, long titles) until they fit their column. */
+/** Shrink the one-line names and titles, then the words of praise, until each fits its place. */
 function fitCertificateText(root) {
-    root.querySelectorAll('.gcq-cert__name, .gcq-cert__title').forEach((el) => {
+    const shrink = (el, floor, tooBig) => {
         el.style.fontSize = '';
         let size = parseFloat(window.getComputedStyle(el).fontSize) || 0;
-        const min = size * 0.5;
-        while (size > min && el.scrollWidth > el.clientWidth + 1) {
+        const min = size * floor;
+        while (size > min && tooBig(el)) {
             size -= 1;
             el.style.fontSize = `${size}px`;
         }
-    });
+    };
+    root.querySelectorAll('.gcq-cert__name, .gcq-cert__sign-name, .gcq-cert__banner-in b, .gcq-cert__honour-value').forEach((el) => el.classList.toggle('is-greek', /[\u0370-\u03ff\u1f00-\u1fff]/.test(el.textContent)));
+    root.querySelectorAll('.gcq-cert__name, .gcq-cert__title, .gcq-cert__sign-name').forEach((el) => shrink(el, 0.4, () => el.scrollWidth > el.clientWidth + 1));
+    root.querySelectorAll('.gcq-cert__banner-in b').forEach((el) => shrink(el, 0.6, () => el.scrollWidth > el.clientWidth + 1 || el.offsetHeight > 40));
+    root.querySelectorAll('.gcq-cert__honour-value').forEach((el) => shrink(el, 0.7, () => el.offsetHeight > 40));
+    root.querySelectorAll('.gcq-cert__citation').forEach((el) => shrink(el, 0.6, () => el.offsetHeight > el.parentElement.clientHeight));
 }
 
 function renderCertificatePreview() {
@@ -456,7 +616,7 @@ function fitCertificatePreview() {
 function renderCertificateHonoursList(model) {
     return model.allHonours.map((h) => `
         <li>
-            <span class="cert-h-icon" aria-hidden="true">${escapeHtml(h.icon)}</span>
+            <span class="cert-h-icon" aria-hidden="true">${honourPicture(h, certAssets)}</span>
             <span class="cert-h-text">
                 <span class="cert-h-value">${escapeHtml(h.value)}</span>
                 <span class="cert-h-label">${escapeHtml(h.label)}</span>
@@ -466,52 +626,59 @@ function renderCertificateHonoursList(model) {
 
 function renderCertificateInscriptionCard() {
     const citation = getCertCitation();
-    const error = certError ? `<p class="cert-inscription__error" role="alert">${escapeHtml(certError)}</p>` : '';
-    if (!citation) {
+    const asking = isCertAsking();
+    const first = escapeHtml(certModel.name.split(/\s+/)[0]);
+    const problem = certErrors.get(certCitationKey());
+    const error = problem ? `<p class="cert-inscription__error" role="alert">${escapeHtml(problem)}</p>` : '';
+    const ask = (words) => `<button id="generate-cert-btn" type="button" class="hw-btn hw-btn--violet" ${asking ? 'disabled aria-busy="true"' : ''}>${honourIconHtml('🔮')}${asking ? 'The Oracle is writing…' : words}</button>`;
+    if (!certCitations.has(certCitationKey())) {
         return `
-            <p class="cert-card__label">The Oracle's citation</p>
-            <p class="cert-inscription__intro">The Oracle reads ${escapeHtml(certModel.name.split(/\s+/)[0])}'s ${certModel.scope === 'monthly' ? 'month' : 'year'} and writes a short citation in words for the ${escapeHtml(certModel.league || 'class')} league. You can edit it before sealing.</p>
-            <button id="generate-cert-btn" type="button" class="cert-btn cert-btn--oracle" ${certGenerating ? 'disabled' : ''}>
-                ${certGenerating ? '<i class="fas fa-feather-alt fa-beat-fade"></i> The Oracle is writing…' : '<i class="fas fa-wand-sparkles"></i> Ask the Oracle'}
-            </button>
+            <h3 class="cert-card__label">${honourIconHtml('✒️')}Words of praise</h3>
+            <p class="cert-inscription__intro">The Oracle can write a short text from ${first}'s ${certModel.scope === 'monthly' ? 'month' : 'year'}, in words that suit ${certModel.league ? `${escapeHtml(certModel.league)}` : 'the class'}. Or write your own. You can change every word before you save.</p>
+            <div class="cert-inscription__actions">${ask('Ask the Oracle')}
+            <button id="own-cert-btn" type="button" class="hw-btn hw-btn--ivory" ${asking ? 'disabled' : ''}>${honourIconHtml('✒️')}Write my own</button></div>
             ${error}`;
     }
     return `
-        <label class="cert-card__label" for="cert-inscription-input">The Oracle's citation</label>
-        <textarea id="cert-inscription-input" class="cert-inscription__input" maxlength="${CERT_CITATION_MAX}" spellcheck="true">${escapeHtml(citation)}</textarea>
-        <div class="cert-inscription__meta"><span>Edit freely; the page updates as you type.</span><span id="cert-inscription-count">${citation.length}/${CERT_CITATION_MAX}</span></div>
-        <div class="cert-inscription__actions">
-            <button id="generate-cert-btn" type="button" class="cert-btn cert-btn--quiet" ${certGenerating ? 'disabled' : ''}>
-                ${certGenerating ? '<i class="fas fa-feather-alt fa-beat-fade"></i> Writing…' : '<i class="fas fa-rotate"></i> Write a new one'}
-            </button>
-        </div>
+        <label class="cert-card__label" for="cert-inscription-input">${honourIconHtml('✒️')}Words of praise</label>
+        <textarea id="cert-inscription-input" class="cert-inscription__input" maxlength="${CERT_CITATION_MAX}" spellcheck="true" ${asking ? 'readonly' : ''}>${escapeHtml(citation)}</textarea>
+        <div class="cert-inscription__meta"><span>The page changes as you type.</span><span id="cert-inscription-count">${citation.length}/${CERT_CITATION_MAX}</span></div>
+        <div class="cert-inscription__actions">${ask('Ask for new words')}</div>
         ${error}`;
+}
+
+function updateCertificateFoot() {
+    const ready = !!getCertCitation().trim() && !isCertAsking();
+    document.getElementById('download-certificate-btn')?.classList.toggle('hidden', !ready);
+    const hint = document.getElementById('certificate-foot-hint');
+    if (hint) hint.textContent = ready ? 'One A4 page, landscape. Ready to print or send.' : 'Add the words of praise, then save the page as a PDF.';
+    document.getElementById('cert-preview')?.classList.toggle('is-inscribing', isCertAsking());
 }
 
 function renderCertificateFolio() {
     const contentEl = document.getElementById('certificate-modal-content');
     if (!contentEl || !certModel) return;
     const studentLine = document.getElementById('certificate-modal-student');
-    if (studentLine) studentLine.textContent = `${certModel.name} · ${certModel.classLogo} ${certModel.className}`;
+    if (studentLine) studentLine.textContent = `${certModel.name} · ${certModel.className}`;
+    dressWindow('certificate-modal', 'certificate-scene', certificateScene(certModel).month);
+    const listed = certModel.allHonours.length;
 
     contentEl.innerHTML = `
         <div class="cert-desk">
-            <div id="cert-preview" class="cert-preview" role="img" aria-label="${escapeHtml(`Preview of ${certModel.name}'s ${certModel.title}`)}"></div>
+            <div id="cert-preview" class="cert-preview is-new" role="img" aria-label="${escapeHtml(`Preview of ${certModel.name}'s ${certModel.title}`)}"></div>
         </div>
         <aside class="cert-scribe">
-            <section class="cert-card">
-                <p class="cert-card__label">Honours on the page</p>
-                <ul class="cert-honours-list">${renderCertificateHonoursList(certModel)}</ul>
-                <p class="cert-honours-note">${certModel.scope === 'monthly'
-                    ? `Counted from ${escapeHtml(certModel.periodLabel)} only.`
-                    : 'Counted across the whole school year.'}${certModel.allHonours.length > certModel.honours.length ? ' The first six are printed.' : ''}</p>
-            </section>
             <section id="cert-inscription" class="cert-card cert-inscription">${renderCertificateInscriptionCard()}</section>
+            <section class="cert-card">
+                <h3 class="cert-card__label">${honourIconHtml('🏅')}Honours on the page</h3>
+                ${listed ? `<ul class="cert-honours-list">${renderCertificateHonoursList(certModel)}</ul>` : ''}
+                <p class="cert-honours-note">${listed ? (certModel.scope === 'monthly' ? `Counted from ${escapeHtml(certModel.periodLabel)} only.` : 'Counted across the whole school year.')
+                    : `Nothing is logged for ${escapeHtml(certModel.periodLabel)} yet.${certModel.thisMonth && certModel.scope === 'monthly' && lastCertMonth() ? ' Last month may be the one you want.' : ''}`}${listed > certModel.honours.length ? ' The first six are printed.' : ''}</p>
+            </section>
         </aside>`;
 
     wireCertificateInscription();
     renderCertificatePage();
-    document.getElementById('cert-preview')?.classList.toggle('is-inscribing', certGenerating);
 
     certPreviewObserver?.disconnect();
     const preview = document.getElementById('cert-preview');
@@ -519,7 +686,7 @@ function renderCertificateFolio() {
         certPreviewObserver = new ResizeObserver(() => fitCertificatePreview());
         certPreviewObserver.observe(preview);
     }
-    document.getElementById('download-certificate-btn')?.classList.toggle('hidden', !getCertCitation() || certGenerating);
+    updateCertificateFoot();
 }
 
 function refreshCertificateInscription() {
@@ -528,13 +695,23 @@ function refreshCertificateInscription() {
     card.innerHTML = renderCertificateInscriptionCard();
     wireCertificateInscription();
     renderCertificatePage();
-    document.getElementById('cert-preview')?.classList.toggle('is-inscribing', certGenerating);
-    document.getElementById('download-certificate-btn')?.classList.toggle('hidden', !getCertCitation() || certGenerating);
+    updateCertificateFoot();
 }
 
 function wireCertificateInscription() {
     const genBtn = document.getElementById('generate-cert-btn');
     if (genBtn) genBtn.onclick = () => executeCertificateGeneration();
+    const ownBtn = document.getElementById('own-cert-btn');
+    if (ownBtn) ownBtn.onclick = () => {
+        // Saving a certificate belongs to the same plan as the Oracle's words.
+        if (!requireEliteAI({ feature: 'Certificate text' })) return;
+        certErrors.delete(certCitationKey());
+        certCitations.set(certCitationKey(), suggestCitation(certModel));
+        refreshCertificateInscription();
+        const box = document.getElementById('cert-inscription-input');
+        box?.focus();
+        box?.select();
+    };
     const input = document.getElementById('cert-inscription-input');
     if (!input) return;
     let frame = 0;
@@ -543,68 +720,76 @@ function wireCertificateInscription() {
         certCitations.set(certCitationKey(), value);
         const count = document.getElementById('cert-inscription-count');
         if (count) count.textContent = `${value.length}/${CERT_CITATION_MAX}`;
-        document.getElementById('download-certificate-btn')?.classList.toggle('hidden', !value.trim());
+        updateCertificateFoot();
         cancelAnimationFrame(frame);
         frame = requestAnimationFrame(() => renderCertificatePage());
     });
 }
 
-export async function handleGenerateCertificate(studentId, scope = 'monthly') {
-    await ensureHistoryLoaded();
-
-    if (studentId) currentCertStudentId = studentId;
-    currentCertScope = scope === 'alltime' ? 'alltime' : 'monthly';
-
-    const student = state.get('allStudents').find(s => s.id === currentCertStudentId);
-    const studentClass = state.get('allSchoolClasses').find(c => c.id === student?.classId);
-    if (!student || !studentClass) return;
-
+/** `period`: 'monthly' (this month), 'lastmonth' or 'alltime'. */
+export async function handleGenerateCertificate(studentId, period = 'monthly') {
     const token = ++certRenderToken;
-    certError = '';
-    certGenerating = false;
+    if (studentId) currentCertStudentId = studentId;
+    currentCertScope = ['alltime', 'lastmonth'].includes(period) ? period : 'monthly';
+    await ensureHistoryLoaded();
+    if (token !== certRenderToken) return;
+
+    const student = (state.get('allStudents') || []).find(s => s.id === currentCertStudentId);
+    const studentClass = (state.get('allSchoolClasses') || []).find(c => c.id === student?.classId);
+    if (!student || !studentClass) return;
     updateCertTabs();
 
     const modal = document.getElementById('certificate-modal');
     const contentEl = document.getElementById('certificate-modal-content');
-    const downloadBtn = document.getElementById('download-certificate-btn');
-    downloadBtn?.classList.add('hidden');
-    if (contentEl && (!certModel || studentId)) {
-        contentEl.innerHTML = `
-            <div class="cert-desk" style="grid-column:1/-1;min-height:240px;">
-                <p class="cert-folio__student"><i class="fas fa-feather-alt fa-beat-fade"></i> Gathering ${escapeHtml(student.name.split(/\s+/)[0])}'s deeds…</p>
-            </div>`;
+    document.getElementById('download-certificate-btn')?.classList.add('hidden');
+    // The old page leaves the desk at once, so nothing typed meanwhile can land on the new one.
+    certModel = null;
+    certPreviewObserver?.disconnect();
+    if (contentEl) contentEl.innerHTML = `<div class="cert-desk cert-desk--waiting"><p>Gathering ${escapeHtml(student.name.split(/\s+/)[0])}'s deeds…</p></div>`;
+    const hint = document.getElementById('certificate-foot-hint');
+    if (hint) hint.textContent = '';
+    if (modal?.classList.contains('hidden')) {
+        dressWindow('certificate-modal', 'certificate-scene', new Date().getMonth());
+        showAnimatedModal('certificate-modal');
     }
-    if (modal?.classList.contains('hidden')) showAnimatedModal('certificate-modal');
 
-    const model = await buildCurrentCertificateModel(student, studentClass);
-    if (token !== certRenderToken) return;
-    certModel = model;
-    certAssets = resolveCertAssets(model, student);
-    renderCertificateFolio();
-    if (contentEl) contentEl.scrollTop = 0;
+    try {
+        const model = await buildCurrentCertificateModel(student, studentClass, currentCertScope);
+        const assets = await resolveCertAssets(model, student);
+        await withTimeout(waitForPrintFonts(), 2500, null); // sizes are fitted to the real letters
+        if (token !== certRenderToken) return;
+        certModel = model;
+        certAssets = assets;
+        renderCertificateFolio();
+        if (contentEl) contentEl.scrollTop = 0;
+    } catch (error) {
+        console.error('Certificate could not be prepared:', error);
+        if (token === certRenderToken && contentEl) contentEl.innerHTML = '<div class="cert-desk cert-desk--waiting"><p role="alert">The certificate could not be prepared. Check the connection and choose the period again.</p></div>';
+    }
 }
 
 export async function executeCertificateGeneration() {
     if (!requireEliteAI({ feature: 'Certificate text' })) return;
-    if (!certModel || certGenerating) return;
+    if (!certModel || isCertAsking()) return;
 
-    const token = certRenderToken;
-    const key = certCitationKey();
-    certGenerating = true;
-    certError = '';
+    const model = certModel;
+    const key = certCitationKey(model);
+    certAsked.add(key);
+    certErrors.delete(key);
     refreshCertificateInscription();
 
     try {
-        const { system, user } = buildCertificatePrompt(certModel);
+        const { system, user } = buildCertificatePrompt(model);
         const text = cleanCitation(await callGeminiApi(system, user), CERT_CITATION_MAX);
         if (!text) throw new Error('Empty citation');
         certCitations.set(key, text);
     } catch (error) {
         console.error("AI Certificate Generation Error:", error);
-        certError = 'The Oracle could not write the citation just now. Please try again.';
+        certErrors.set(key, 'The Oracle could not write just now. Try again, or write your own words.');
     } finally {
-        certGenerating = false;
-        if (token === certRenderToken) refreshCertificateInscription();
+        certAsked.delete(key);
+        // Only the page still on the desk is redrawn; another hero's answer waits in its place.
+        if (certModel && certCitationKey() === key) refreshCertificateInscription();
     }
 }
 
@@ -615,14 +800,58 @@ function certFileName(model) {
     return `${safe(model.name) || 'Hero'}_${safe(suffix)}.pdf`;
 }
 
-async function waitForCertificateFonts() {
+async function waitForPrintFonts() {
     if (!document.fonts?.load) return;
-    const faces = [
-        '700 42px "Cinzel Decorative"', '700 20px "Cinzel"', 'italic 400 17px "Lora"', 'italic 700 19px "Lora"',
-        '400 17px "Lora"', '400 40px "Fredoka One"', '700 11px "Open Sans"', '600 11px "Open Sans"',
-    ];
-    await withTimeout(Promise.all(faces.map((f) => document.fonts.load(f).catch(() => null))), 4000, null);
-    await withTimeout(document.fonts.ready, 2000, null);
+    const faces = ['400 40px "Fredoka One"', '400 20px "Fredoka"', '500 16px "Fredoka"', '600 16px "Fredoka"', '400 20px "Open Sans"', '600 16px "Open Sans"'];
+    // The Greek letters are their own file.
+    await withTimeout(Promise.all(faces.flatMap((f) => [document.fonts.load(f), document.fonts.load(f, 'Ελληνικά')].map((p) => p.catch(() => null)))), 4000, null);
+}
+
+const blobToDataURL = (blob) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+});
+
+/** A picture as data, so the PDF may use it (Firebase Storage goes through the worker proxy). The address itself when it cannot be read. */
+async function toDataURL(url) {
+    if (!url) return '';
+    if (url.startsWith('data:')) return url;
+    const isFirebaseStorageUrl = url.startsWith('gs://') || url.includes('firebasestorage.googleapis.com');
+    if (isFirebaseStorageUrl && constants.certificateImageProxyUrl) {
+        const workerProxyUrl = `${constants.certificateImageProxyUrl}/storage-proxy?url=${encodeURIComponent(url)}`;
+        try {
+            const [idToken, appCheckHeaders] = await Promise.all([
+                auth?.currentUser?.getIdToken?.().catch(() => ''),
+                import('../../firebaseAppCheck.js')
+                    .then(({ getAppCheckHeader }) => getAppCheckHeader())
+                    .catch(() => ({}))
+            ]);
+            const proxiedResponse = await fetch(workerProxyUrl, {
+                headers: idToken ? { 'x-firebase-token': idToken, ...appCheckHeaders } : {},
+            });
+            if (!proxiedResponse.ok) throw new Error(`Proxy status ${proxiedResponse.status}`);
+            return await blobToDataURL(await proxiedResponse.blob());
+        } catch (proxyError) {
+            console.warn('Worker storage proxy unavailable for image URL:', url, proxyError);
+            return url;
+        }
+    }
+    try {
+        const response = await fetch(new URL(url, window.location.href).toString());
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        return await blobToDataURL(await response.blob());
+    } catch (e) {
+        console.warn("Could not convert image to DataURL:", url, e);
+        return url;
+    }
+}
+
+/** A portrait the report's PDF can print, or '' (the hero's initials are printed instead). */
+async function portraitForPrint(src) {
+    const data = await withTimeout(toDataURL(src), 6000, '');
+    return String(data).startsWith('data:') ? data : '';
 }
 
 export async function downloadCertificateAsPdf() {
@@ -630,12 +859,12 @@ export async function downloadCertificateAsPdf() {
     if (!certModel || !btn) return;
     const citation = getCertCitation().trim();
     if (!citation) {
-        showToast('Ask the Oracle for a citation first.', 'info');
+        showToast('Add the words of praise first.', 'info');
         return;
     }
-    const idleLabel = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Sealing the certificate…`;
+    if (btn.disabled) return;
+    const model = certModel;
+    const done = busyButton(btn, 'Sealing the page…');
 
     let captureHost = null;
     try {
@@ -643,7 +872,7 @@ export async function downloadCertificateAsPdf() {
         certCitations.set(certCitationKey(), citation);
         renderCertificatePage();
 
-        const [{ html2canvas, jsPDF }] = await Promise.all([loadPdfTools(), waitForCertificateFonts()]);
+        const [{ html2canvas, jsPDF }] = await Promise.all([loadPdfTools(), waitForPrintFonts()]);
         const certificateElement = document.getElementById('certificate-template');
 
         const waitForImageReady = (imgEl) => new Promise((resolve) => {
@@ -661,47 +890,6 @@ export async function downloadCertificateAsPdf() {
             img.onerror = (err) => reject(err);
             img.src = src;
         });
-
-        const blobToDataURL = (blob) => new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve(reader.result);
-            reader.onerror = reject;
-            reader.readAsDataURL(blob);
-        });
-
-        // Robust Image-to-DataURL conversion (Firebase Storage goes through the worker proxy).
-        const toDataURL = async (url) => {
-            if (!url) return '';
-            if (url.startsWith('data:')) return url;
-            const isFirebaseStorageUrl = url.startsWith('gs://') || url.includes('firebasestorage.googleapis.com');
-            if (isFirebaseStorageUrl && constants.certificateImageProxyUrl) {
-                const workerProxyUrl = `${constants.certificateImageProxyUrl}/storage-proxy?url=${encodeURIComponent(url)}`;
-                try {
-                    const [idToken, appCheckHeaders] = await Promise.all([
-                        auth?.currentUser?.getIdToken?.().catch(() => ''),
-                        import('../../firebaseAppCheck.js')
-                            .then(({ getAppCheckHeader }) => getAppCheckHeader())
-                            .catch(() => ({}))
-                    ]);
-                    const proxiedResponse = await fetch(workerProxyUrl, {
-                        headers: idToken ? { 'x-firebase-token': idToken, ...appCheckHeaders } : {},
-                    });
-                    if (!proxiedResponse.ok) throw new Error(`Proxy status ${proxiedResponse.status}`);
-                    return await blobToDataURL(await proxiedResponse.blob());
-                } catch (proxyError) {
-                    console.warn('Worker storage proxy unavailable for image URL:', url, proxyError);
-                    return url;
-                }
-            }
-            try {
-                const response = await fetch(new URL(url, window.location.href).toString());
-                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-                return await blobToDataURL(await response.blob());
-            } catch (e) {
-                console.warn("Could not convert image to DataURL:", url, e);
-                return url;
-            }
-        };
 
         // Re-draw an image the way CSS shows it (circle crop, cover or contain) for the PDF stamp.
         const toStampPng = async (src, fit, boxW, boxH) => {
@@ -745,7 +933,6 @@ export async function downloadCertificateAsPdf() {
         });
         const captureTemplate = certificateElement.cloneNode(true);
         captureTemplate.removeAttribute('id');
-        captureTemplate.classList.add('gcq-cert--capture');
         captureHost.appendChild(captureTemplate);
         document.body.appendChild(captureHost);
 
@@ -763,7 +950,7 @@ export async function downloadCertificateAsPdf() {
             allowTaint: false,
             logging: false,
             imageTimeout: 20000,
-            backgroundColor: certModel.palette.paper,
+            backgroundColor: model.palette.paper,
             width: CERTIFICATE_WIDTH,
             height: CERTIFICATE_HEIGHT,
         });
@@ -797,18 +984,17 @@ export async function downloadCertificateAsPdf() {
         }
 
         pdf.setProperties({
-            title: `${certModel.name}: ${certModel.title}`,
-            subject: `${certModel.eyebrow} · ${certModel.periodLabel}`,
-            author: certModel.teacherName || 'The Great Class Quest',
+            title: `${model.name}: ${model.title}`,
+            subject: `${model.eyebrow} · ${model.periodLabel}`,
+            author: model.teacherName || 'The Great Class Quest',
             creator: 'The Great Class Quest',
         });
-        pdf.save(certFileName(certModel));
+        pdf.save(certFileName(model));
     } catch (error) {
         console.error("Error generating PDF:", error);
         showToast('Could not generate PDF.', 'error');
     } finally {
         if (captureHost && captureHost.parentNode) captureHost.parentNode.removeChild(captureHost);
-        btn.disabled = false;
-        btn.innerHTML = idleLabel.includes('fa-spinner') ? `<i class="fas fa-stamp"></i> Seal &amp; Download PDF` : idleLabel;
+        done();
     }
 }

@@ -4,6 +4,7 @@
 // Pure strings, no app state (tests/teacher-boon-view.test.mjs).
 // Controller: ui/modals/teacherBoon.js. Styles: styles/boons.css (.tb-*).
 
+import { heroFaceAttr } from '../core/heroFace.mjs';
 import { escapeHtml as esc } from '../../utils/html.mjs';
 
 const STAR = '<i class="fas fa-star" aria-hidden="true"></i>';
@@ -98,7 +99,7 @@ export function hillSvg() {
 
 const faceHtml = (person, cls) => (person.avatar
     ? `<img src="${esc(person.avatar)}" alt="" class="${cls}" decoding="async">`
-    : `<span class="${cls} ${cls}--initial" aria-hidden="true">${esc(String(person.name || '?').trim().charAt(0).toUpperCase())}</span>`);
+    : `<span${heroFaceAttr(person.id)} class="${cls} ${cls}--initial" aria-hidden="true">${esc(String(person.name || '?').trim().charAt(0).toUpperCase())}</span>`);
 
 /** The hero on the hill. `stars` = their month so far, null while the month is sealed. */
 export function heroSlotHtml(hero, { name = '', stars = null, given = false } = {}) {

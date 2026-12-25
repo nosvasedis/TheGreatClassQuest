@@ -1,6 +1,6 @@
 /* The Wand's Hero Duels console (features/questRemote/duelsWandView.mjs) and Show mode's game tabs, in
  * the same materials as the rest of the phone (styles/quest_remote_kit.css): parchment, gold leaf,
- * enamel in each hero's team colour. Transform/opacity only. */
+ * enamel in each hero's team colour, with the projector's sky and isles in it. Transform/opacity only. */
 
 .qwd-games { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 0 0 22px; padding: 5px; border-radius: 30px; background: var(--qk-wood); box-shadow: inset 0 2px 1px #ffdca080, var(--qk-gilt), 0 14px 20px -14px #2a1807b3; }
 .qwd-games__tab { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; min-height: 56px; padding: 4px 12px 5px 10px; border-radius: 26px; text-align: left; font: 400 1.02rem/1.15 var(--qw-title); color: #ffeccd; }
@@ -15,18 +15,28 @@
 .qwd-coin { display: inline-grid; place-items: center; min-width: 2.1em; height: 2.1em; padding: 0 0.3em; border-radius: 99px; font: 400 1rem/1 var(--qw-title); color: var(--qk-gold-ink); background: radial-gradient(circle at 34% 20%, #fff6cf 0%, #fbd05a 46%, #d98f1c 100%); box-shadow: inset 0 1px 1px #fff9, 0 0 0 1.5px #a56f1a, 0 3px 4px -1px #3a240a73; }
 
 /* The launcher, before Hero Duels is on the projector */
-.qwd-launch { display: grid; justify-items: center; gap: 10px; margin-top: 44px; padding: 0 18px 20px; border-radius: 24px; text-align: center; background: var(--qk-paper); box-shadow: var(--qw-card); }
+.qwd-launch { display: grid; justify-items: center; gap: 10px; margin-top: 6px; padding: 0 18px 20px; border-radius: 24px; overflow: hidden; text-align: center; background: var(--qk-paper); box-shadow: var(--qw-card); }
 .qwd-launch p { color: var(--qw-mute); line-height: 1.45; font-size: 0.95rem; }
-.qwd-launch__swords { width: 104px; margin-top: -46px; filter: drop-shadow(0 7px 6px #2a180766); }
-.qwd-launch__swords span { display: block; transform-origin: 50% 90%; animation: qwd-clash 2.4s ease-in-out infinite; }
-@keyframes qwd-clash { 0%, 70%, 100% { transform: rotate(0) scale(1); } 78% { transform: rotate(-12deg) scale(1.12); } 86% { transform: rotate(9deg) scale(1.04); } }
+.qwd-launch__sky { position: relative; justify-self: stretch; height: 168px; margin: 0 -18px; background: radial-gradient(46% 70% at 50% 62%, #fff6d8, #ffe3c899 50%, #fff0), linear-gradient(#5fa9f5, #a6cfff 40%, #dcd3ff 74%, #ffdfe9); }
+.qwd-launch__sky .qwd-isle { position: absolute; width: 124px; left: 5%; top: 44px; animation: qwd-bob 3.6s ease-in-out infinite alternate; }
+.qwd-launch__sky .qwd-isle:last-child { left: auto; right: 5%; top: 26px; animation-delay: -2.2s; }
+.qwd-launch__sky .hd-swords { left: calc(50% - 44px); top: 34px; width: 88px; height: 100px; }
+.hd-swords { position: absolute; display: block; }
+.hd-swords img { position: absolute; left: 50%; top: 0; height: 100%; width: auto; max-width: none; translate: -50% 0; rotate: -42deg; }
+.hd-swords img:first-child { rotate: 42deg; }
+@keyframes qwd-bob { to { transform: translateY(-9px); } }
+.qw .hd-sign { display: inline-block; flex: none; width: 1.3em; height: 1.3em; vertical-align: -0.28em; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.qw .hd-sign .f { fill: currentColor; fill-opacity: 0.24; }
+.qw .hd-crownpic { display: block; width: 100%; height: auto; }
 
 /* Head: the crest, the title, music and undo */
-.qwd-head { display: flex; align-items: center; gap: 9px; margin-top: 4px; padding: 6px 8px 7px 10px; border-radius: 34px; background: var(--qk-paper); box-shadow: var(--qw-card); }
+.qwd-head { display: flex; align-items: center; gap: 9px; margin-top: 4px; padding: 6px 8px 7px 10px; border-radius: 34px; background: radial-gradient(60% 130% at 24% 120%, #fff3d6, #fff0), linear-gradient(#e3f0ff, #efe8ff 60%, #ffeef0); box-shadow: var(--qw-card); }
 .qwd-head > div { flex: 1; min-width: 0; }
 .qwd-head .qw-h2 { font-size: 1.25rem; }
+.qwd-head__crest .hd-swords { inset: 0; }
 .qwd-head p { font-size: 0.88rem; color: var(--qw-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.qwd-head__crest { flex: none; width: 54px; margin: -12px 0 -8px; filter: drop-shadow(0 4px 4px #2a180759); }
+.qwd-head__crest { position: relative; flex: none; width: 50px; height: 52px; margin: -6px 0 -4px; filter: drop-shadow(0 4px 4px #2a180759); }
+.qwd .gcq-cico { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -0.3em; }
 .qwd-iconbtn, .qwd-rename { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; font-size: 0.95rem; color: var(--qk-honey); background: var(--qk-ivory); box-shadow: inset 0 1px 0 #fff, var(--qk-rim), 0 3px 5px -1px #3a240a40; }
 .qwd-iconbtn.is-on { color: #fff; background: radial-gradient(circle at 50% 108%, #e6dbff 0%, transparent 46%), linear-gradient(#a888ea, #5f3fae); box-shadow: inset 0 2px 1px #ffffff80, 0 0 0 2px #f3d48c, 0 4px 6px -1px #3a240a66; }
 :is(.qwd-iconbtn, .qwd-rename):active { transform: scale(0.92); }
@@ -88,7 +98,12 @@
 .qwd-face { position: relative; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 34% 14%, #ffffff99 0%, #ffffff00 46%), var(--team, #9472e2); box-shadow: 0 0 0 3px #fffaf0, 0 0 0 5.5px var(--team, #d9a94b), 0 0 0 6.5px #a87421; }
 .qwd-face img { width: 100%; height: 100%; object-fit: cover; }
 .qwd-face--initial { font: 400 1.5rem/1 var(--qw-title); color: #fff; text-shadow: 0 2px 3px #00000059; }
-.qwd-face--lg { width: 58px; height: 58px; flex: none; margin: 6px; }
+.qwd-face--lg { width: 58px; height: 58px; flex: none; }
+/* A duellist on their isle, as on the projector */
+.qwd-perch { position: relative; flex: none; width: 92px; height: 96px; margin: -8px 0 -14px -6px; }
+.qwd-perch .qwd-isle { position: absolute; left: 0; bottom: -26px; width: 92px; height: auto; -webkit-mask: linear-gradient(#000 58%, #0000 82%); mask: linear-gradient(#000 58%, #0000 82%); }
+.qwd-perch .qwd-face { position: absolute; left: 17px; top: 3px; }
+.qwd-perch .hd-crownpic { position: absolute; left: 30px; top: -15px; width: 34px; rotate: -5deg; animation: qwd-crown-drop 0.6s var(--qw-spring) both; }
 .qwd-hero__name { position: relative; max-width: 100%; margin-top: -5px; padding: 2px 9px 3px; border-radius: 99px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 0.86rem; line-height: 1.2; background: var(--qk-ivory); box-shadow: var(--qk-rim), 0 3px 5px -1px #3a240a59; }
 .qwd-hero__foot { display: flex; align-items: center; gap: 4px; margin-top: 3px; }
 .qwd-hero__pts { display: inline-grid; place-items: center; min-width: 25px; height: 25px; padding: 0 5px; border-radius: 99px; font: 400 0.88rem/1 var(--qw-title); color: var(--qk-gold-ink); background: radial-gradient(circle at 34% 20%, #fff6cf 0%, #fbd05a 46%, #d98f1c 100%); box-shadow: 0 0 0 1px #a56f1a, 0 2px 3px #3a240a59; }
@@ -123,16 +138,20 @@
 .qwd-crown { min-height: 60px; font-size: 1.2rem; }
 
 /* The finale */
-.qwd .qwd-trophy { width: 104px; height: auto; margin-top: -40px; }
+.qwd .qwd-trophy { position: relative; width: 112px; height: 104px; margin-top: -40px; background: none; box-shadow: none; }
+.qwd-trophy img { width: 100%; height: 100%; object-fit: contain; }
+.qwd .qwd-trophy .hd-crownpic { position: absolute; left: 28px; top: 34px; width: 56px; height: auto; }
+.qwd-medal { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font: 400 1.1rem/1 var(--qw-title); color: #5c6684; background: radial-gradient(circle at 35% 25%, #fff, #dfe6f5 45%, #a9b5cf); box-shadow: 0 2px 4px #2a180759; }
+.qwd-medal--1 { color: #7a4204; background: radial-gradient(circle at 35% 25%, #fffbe0, #ffd65c 45%, #e79a1e); }
+.qwd-medal--3 { color: #6d3413; background: radial-gradient(circle at 35% 25%, #ffe9d6, #e9a877 45%, #b96a38); }
 .qwd-podium { display: grid; gap: 8px; width: 100%; margin-top: 6px; }
 .qwd-podium li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 5px 17px 5px 11px; border-radius: 24px; background: linear-gradient(#fffefa, #f8ecd0); box-shadow: inset 0 1px 0 #fff, var(--qk-rim), 0 5px 8px -6px #2a180799; }
-.qwd-podium li > span { font-size: 1.5rem; }
 .qwd-podium li b { flex: 1; text-align: left; }
 .qwd-podium li small { color: var(--qw-mute); font-weight: 600; font-size: 0.88rem; }
 .qwd-pay { display: flex; flex-wrap: wrap; gap: 8px; }
 .qwd-pay small { min-width: 24px; padding: 2px 7px; border-radius: 99px; color: var(--qk-gold-ink); background: var(--qk-gold); box-shadow: 0 0 0 1px #c9952f; font-weight: 700; font-size: 0.82rem; }
 
-.qw-lite .qwd-launch__swords span, .qw-still .qwd-launch__swords span, .qw-lite .qwd.is-rolling .qwd-heroes,
+.qw-lite .qwd-launch__sky *, .qw-still .qwd-launch__sky *, .qw-lite .qwd-perch *, .qw-still .qwd-perch *, .qw-lite .qwd.is-rolling .qwd-heroes,
 .qw-lite .qwd-crowned, .qw-lite .qwd-crowned__crown, .qw-still .qwd-crowned, .qw-still .qwd-crowned__crown { animation: none; }
 .qw-lite .qwd-crowned__confetti, .qw-still .qwd-crowned__confetti { display: none; }
 
@@ -149,4 +168,4 @@
 .qwd-tl__icon.is-on { background: var(--qk-gold); box-shadow: inset 0 1px 0 #fffbe6, 0 0 0 2px #fffaf0, 0 0 0 4px #c9952f; transform: scale(1.08); }
 .qwd-tl__icon:active { transform: scale(0.9); }
 .qwd-tl__foot { display: grid; grid-template-columns: auto 1fr; gap: 9px; margin-top: 4px; }
-.qwd-preview__team .gcq-tico { display: inline-block; width: 1.35em; height: 1.35em; vertical-align: -0.3em; }
+:is(.qwd-preview__team, .qwd-fighter__text, .qwd-crowned__gain small, .qw-showintro h2) .gcq-tico { display: inline-block; width: 1.35em; height: 1.35em; vertical-align: -0.3em; }

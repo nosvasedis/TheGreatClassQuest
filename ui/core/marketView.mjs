@@ -2,10 +2,11 @@
 // Shared by ui/core/shop.js and the guidebook capture (no Firebase / state imports).
 import { shopItemStock } from '../../utils/shopRestock.js';
 import { buildFamiliarEggSvg, describeFamiliar, getFamiliarPresets } from '../../features/familiarForge.mjs';
-import { CHARM_SET_SIZE, charmFor, charmText, treasureTierLabel } from '../../features/treasureCharmsCore.mjs';
+import { CHARM_SETS, charmSetRule, treasureTier, treasureTierLabel } from '../../features/treasureCharmsCore.mjs';
 import { legendaryArtSvg } from '../../features/legendaryArt.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
-import { closedStallSvg, emptyShelfSvg, marketBoardSvg, marketSceneSvg } from '../../features/marketScene.mjs';
+import { closedStallSvg, emptyShelfSvg, marketBoardSvg, marketRoomHtml } from '../../features/marketScene.mjs';
+import { marketIcon, nestArt, satchelArt, soldSealArt } from '../../features/marketIcons.mjs';
 import { monthSprigSvg } from '../../features/questArt/mapTitle.mjs';
 
 /**
@@ -16,11 +17,14 @@ export function dressMarketFront({ date = new Date(), monthLabel = '', collectio
     const sign = document.querySelector('#shop-tab .mm-facade');
     const scene = document.getElementById('shop-scene');
     if (!sign || !scene) return;
+    // The template only marks where an icon goes (data-mk), so the drawings stay out of the first paint.
+    document.querySelectorAll('#shop-tab [data-mk]').forEach((spot) => { spot.outerHTML = marketIcon(spot.dataset.mk); });
     const month = String(date.getMonth());
     if (scene.dataset.month !== month) {
         scene.dataset.month = month;
-        scene.innerHTML = marketSceneSvg({ date });
+        scene.innerHTML = marketRoomHtml({ date });
         if (!sign.querySelector('.qh__board')) sign.insertAdjacentHTML('afterbegin', marketBoardSvg());
+        document.getElementById('shop-satchel-art').innerHTML = satchelArt();
         document.getElementById('shop-sign-emblem').innerHTML = monthSprigSvg(date);
         document.getElementById('shop-empty-icon').innerHTML = emptyShelfSvg();
     }
@@ -32,9 +36,7 @@ export function dressMarketFront({ date = new Date(), monthLabel = '', collectio
     write('shop-sign-collection', collection || name);
 }
 
-export { closedStallSvg };
-
-const YOUNG_LEAGUES = ['Pre-Junior', 'Junior A', 'Junior B'];
+export { closedStallSvg, marketIcon };
 
 const TIER_GEMS = { common: 1, rare: 2, legendary: 3 };
 
@@ -44,23 +46,15 @@ export function charmGemsMarkup(tier) {
     return [1, 2, 3].map((n) => `<i class="mm-charm__gem${n <= lit ? ' is-lit' : ''}"></i>`).join('');
 }
 
-/**
- * The privilege a stall treasure carries: a little hanging charm tag under its blurb.
- * The seal's rim and the gems show the rarity; the words say what it lets the hero do.
- */
+/** The charm set a treasure counts toward: how many fill it and the Gold it pays. */
 export function shopCharmMarkup(item) {
-    const charm = charmFor(item);
-    const words = charmText(charm, { young: YOUNG_LEAGUES.includes(String(item?.league || '')) });
-    const tierLabel = treasureTierLabel(charm.tier);
-    const setSize = CHARM_SET_SIZE[charm.tier];
+    const tier = treasureTier(item);
+    const { need, gold } = CHARM_SETS[tier];
     return `
-                <div class="mm-charm mm-charm--${charm.tier}" title="${escapeShopHtml(`${charm.title}: ${words} Collect ${setSize} ${tierLabel.toLowerCase()} treasures to wake one ${tierLabel.toLowerCase()} charm, then use it from the Satchel; the treasure stays.`)}">
-                    <span class="mm-charm__seal" aria-hidden="true"><span class="mm-charm__icon">${escapeShopHtml(charm.icon)}</span></span>
-                    <span class="mm-charm__body">
-                        <b class="mm-charm__title">${escapeShopHtml(charm.title)}</b>
-                        <span class="mm-charm__text">${escapeShopHtml(words)}</span>
-                        <span class="mm-charm__kicker"><span class="mm-charm__gems" role="img" aria-label="${tierLabel}">${charmGemsMarkup(charm.tier)}</span><span class="mm-charm__set">Set of ${setSize}</span></span>
-                    </span>
+                <div class="mm-charm mm-charm--${tier}" title="${escapeShopHtml(`Fill a set: ${charmSetRule(tier)}. The treasures stay in the Satchel.`)}">
+                    <span class="mm-charm__gems" role="img" aria-label="${treasureTierLabel(tier)}">${charmGemsMarkup(tier)}</span>
+                    <span class="mm-charm__set">Set of ${need}</span>
+                    <b class="mm-charm__gold">+${gold}${GOLD_COIN_HTML}<span class="sr-only"> Gold</span></b>
                 </div>`;
 }
 
@@ -111,17 +105,17 @@ export function shopBuyBtnClass(isFamiliar, variant) {
 }
 
 export const BUY_BTN_ICONS = {
-    waiting: 'fa-hand-pointer',
-    cta: 'fa-shopping-bag',
-    muted: 'fa-piggy-bank',
-    success: 'fa-check',
-    danger: 'fa-hourglass-half'
+    waiting: 'pick',
+    cta: 'bag',
+    muted: 'jar',
+    success: 'check',
+    danger: 'hourglass'
 };
 
 export function shopBuyBtnInner(variant, label) {
     // A label about Gold ends with the coin, so it reads at a glance.
     const coin = variant === 'cta' || variant === 'muted' ? GOLD_COIN_HTML : '';
-    return `<i class="fas ${BUY_BTN_ICONS[variant] || 'fa-tag'}" aria-hidden="true"></i><span>${escapeShopHtml(label)}</span>${coin}`;
+    return `${marketIcon(BUY_BTN_ICONS[variant] || 'tag')}<span>${escapeShopHtml(label)}</span>${coin}`;
 }
 
 export function shopCopiesLabel(item) {
@@ -136,7 +130,7 @@ function wareStage({ id, price, art, stock = '' }) {
             <div class="shop-item-stage mm-ware__display">
                 <span class="mm-ware__sale" aria-hidden="true"></span>
                 <div class="mm-ware__item">${art}</div>
-                <span class="mm-ware__stamp" aria-hidden="true">Sold!</span>
+                <span class="mm-ware__stamp" aria-hidden="true">${soldSealArt()}</span>
             </div>
             <div class="mm-ware__ledge">
                 <div class="shop-price-display mm-tag" data-item-id="${escapeShopHtml(id)}" data-base-price="${Number(price) || 0}">
@@ -222,13 +216,13 @@ export function renderLegendaryRelicCard(family, variants, activeId = '') {
 }
 
 export function renderFamiliarEggCard(fType) {
-    const forms = fType.levelNames.map(n => `<span>${escapeShopHtml(n)}</span>`).join(' <i class="fas fa-caret-right" aria-hidden="true"></i> ');
+    const forms = fType.levelNames.map(n => `<span>${escapeShopHtml(n)}</span>`).join(' <i class="mm-ware__step" aria-hidden="true"></i> ');
     return `
         <article class="shop-item-card shop-item-card--familiar mm-ware mm-ware--familiar" data-kind="familiar" data-item-id="${escapeShopHtml(fType.id)}"
             data-name="${escapeShopHtml(fType.name)}" data-price="${Number(fType.price) || 0}" data-state="waiting"
             style="--egg-color:${fType.eggColor};--egg-accent:${fType.eggAccent};">
             ${wareStage({ id: fType.id, price: fType.price, art: `
-                    <span class="mm-ware__nest" aria-hidden="true"></span>
+                    <span class="mm-ware__nest" aria-hidden="true">${nestArt()}</span>
                     <span class="mm-ware__emoji mm-ware__egg familiar-egg-wobble" aria-hidden="true">${familiarEggArt(fType.id)}</span>` })}
             <div class="shop-item-body mm-ware__body">
                 <h3 class="font-title mm-ware__name">${escapeShopHtml(fType.name)}</h3>
@@ -246,6 +240,16 @@ export function renderFamiliarEggCard(fType) {
         </article>`;
 }
 
+/** A paper note on a shelf with nothing to sell yet. `busy` turns its star while the Keeper unpacks. */
+export function marketNote({ icon, title, text, button = '', busy = false }) {
+    return `
+                <div class="mm-note${busy ? ' is-busy' : ''}">
+                    <span class="mm-note__icon" aria-hidden="true">${marketIcon(icon)}</span>
+                    <div class="mm-note__words"><p class="mm-note__title">${title}</p><p class="mm-note__text">${text}</p></div>
+                    ${button}
+                </div>`;
+}
+
 export function renderShelf(cardsHtml) {
     return `<div class="mm-shelf-grid">${cardsHtml}</div>`;
 }
@@ -259,7 +263,7 @@ export function renderMarketAisle({ id, label, icon, tone, title, month = '', de
         <section class="mm-aisle mm-aisle--${tone}" data-aisle="${id}" data-label="${escapeShopHtml(label)}" data-icon="${icon}" id="shop-aisle-${id}">
             ${before}
             <header class="mm-aisle__sign">
-                <span class="mm-aisle__sign-icon" aria-hidden="true"><i class="fas ${icon}"></i></span>
+                <span class="mm-aisle__sign-icon" aria-hidden="true">${marketIcon(icon)}</span>
                 <div class="mm-aisle__words">
                     <h3 class="mm-aisle__title">${title}${month ? ` <span class="mm-aisle__month">${escapeShopHtml(month)}</span>` : ''}</h3>
                     <p class="mm-aisle__desc">${desc}</p>

@@ -69,7 +69,7 @@ test('choosing a cloud springs it, spills a burst and rings its own chime', () =
   assert.match(dock, /export function chooseCloud\(btn\)/);
   assert.match(dock, /'cloud_nope'/);
   assert.match(read('ui/core/listeners.js'), /playSound\(chooseCloud\(target\)\)/);
-  assert.match(read('audio.js'), /sound\.startsWith\('cloud_'\)/);
+  assert.match(read('utils/sound/cues.mjs'), /row\('cloud', CLOUD_STEPS\)[\s\S]*'cloud_nope'/);
   const css = read('styles/nav.css');
   assert.match(css, /#bottom-nav-bar \.nav-button--chosen \.nav-cloud\s*\{/);
   assert.match(css, /@keyframes nav-cloud-jelly/);

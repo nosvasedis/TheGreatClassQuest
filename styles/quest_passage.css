@@ -1,0 +1,10 @@
+/* The passages between the quest's places (features/questPassage.js): the map's clouds, or the
+   Portal's light, close over the screen and open on the next place. Moved from script, by
+   transform and opacity only. */
+
+.qps { position: fixed; inset: 0; z-index: 9800; overflow: hidden; pointer-events: auto; contain: strict; }
+.qps.is-parting { pointer-events: none; }
+.qps__veil { position: absolute; inset: 0; opacity: 0; background: linear-gradient(180deg, #d5e9fb 0%, #f3f9ff 46%, #fff6e4 100%); will-change: transform, opacity; }
+.qps--light .qps__veil { inset: -75vmax; border-radius: 50%; background: radial-gradient(closest-side, #fff 0 46%, #f3efff 68%, #d9d2ff 86%, rgba(190, 176, 255, 0)); }
+.qps__cloud { position: absolute; max-width: none; opacity: 0; will-change: transform, opacity; }
+.qps__cloud:not([src]) { visibility: hidden; }

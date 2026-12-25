@@ -408,12 +408,6 @@ export async function handleUseItem(studentId, itemIndex) {
         artId: legendaryArtSvg(item.id) ? item.id : '',
     };
     if (!runEffect) {
-        // Market treasures carry a Charm instead of a power.
-        const { isStallTreasure } = await import('./treasureCharmsCore.mjs');
-        if (isStallTreasure(ownedItem)) {
-            const { handleUseCharm } = await import('./treasureCharms.js');
-            return handleUseCharm(studentId, itemIndex);
-        }
         openItemUseRite({
             kind: 'keepsake', student, item: riteItem,
             blockedTitle: `${item.name} is a keepsake`,

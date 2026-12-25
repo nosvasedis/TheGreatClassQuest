@@ -21,7 +21,7 @@ Extra Gold can arrive from:
 | **Fortune’s Wheel** | Gold showers, rushes, and similar segments |
 | **Birthday / nameday** | Stars (and Gold) on the special occasion |
 | **Quiz of the Week** | 2 Gold per first-try answer, 1 per rescue (at most 6), +1 Gold for a brave try; the Quiz Champion takes one treasure from the stall (it leaves the stock) |
-| **Coin Purse** (Teacher Settings) | Fixing a balance by hand |
+| **Star and gold fixes → Gold** (Teacher Settings) | Fixing a balance by hand |
 
 Do not hand out Gold instead of stars. The star is the act of recognition; Gold simply follows it.
 
@@ -64,17 +64,21 @@ The monthly stall follows **this month’s classroom story** (September is harve
 - Per hero per stall: up to 5 common, 2 rare and 1 legendary (Festival Stall: 2 common, 1 rare, 1 legendary).
 - With two or more classes in a league, each class may take its share of each rarity, sized by how many children it has (always at least one). In the **last 7 days of the month** (the last 3 days of a festival) anything left is open to every class.
 
-**How treasures work.** The **How treasures work** button on the Seasonal Treasures sign opens a one-page guide over the Market: the price of each rarity, the charms each rarity can carry, the Hoard ranks, and this league's fair shares in live numbers. With a shopper chosen at the till, it also shows that hero's own Hoard and how far they are from the next rank. It is a good page to put on the projector the first time the class shops.
+**How treasures work.** The **How treasures work** button on the Seasonal Treasures sign opens a one-page guide over the Market: the price of each rarity, the charm sets and the Gold they pay, and this league's fair shares in live numbers. With a shopper chosen at the till, it also shows that hero's own sets and how close each one is. It is a good page to put on the projector the first time the class shops.
 
-## What treasures do: Charms
+## What treasures do: Charm sets
 
-Every seasonal and festival treasure carries a **Charm**: one small classroom privilege, shown on its card in the Market. Common charms are quick (Seat of Choice, Teacher's Helper, Game Chooser, Golden Pen, First Turn, Name Picker). Rare charms are stronger (Partner Pick, Wise Owl's Hint, Music Keeper, Team Captain, Spotlight Share). Legendary charms are the big ones (Teacher for Five, Royal Decree, Teacher's Desk, Wall of Fame). Charms are small lesson moments only: they never touch stars, Glory, Gold, marks, homework or tests. Younger leagues read simpler wording.
+One rule: **fill a set of one rarity and get its Gold.**
 
-**Charms wake in sets.** A hero wakes one charm by collecting a set of treasures of the same rarity: **3 common**, **2 rare** or **2 legendary** treasures wake one charm of that rarity. The charm card in the Market says "set of N", and the Keeper's receipt says how far the set is. Use a charm from the **Trophy Room** (Charms section), where each rarity has a set jar showing its progress; choose any one of the set's treasures to call on its charm. The class sees it in the app's normal notification, and you honour it in the lesson. The treasures stay in the collection; only the charm is spent. One charm per hero per day, and up to 3 per class per day. Charms used before sets existed stay as they were.
+| Set | Pays |
+| --- | --- |
+| 3 Common treasures | +3 Gold |
+| 2 Rare treasures | +6 Gold |
+| 2 Legendary treasures | +12 Gold |
 
-## What treasures count for: the Collector's Hoard
+The Gold arrives by itself the moment a set fills, and the next set begins. Every full set pays, with no limit. The treasures stay in the Satchel for good, and treasures won as quiz or raid prizes count too. Each card in the Market shows its set ("Set of 3, +3"), the Keeper's receipt says how far the set is, and the **Satchel** shows all three sets filling. Charm sets never touch stars, Glory, Team Quest goals or any ranking.
 
-Every treasure (bought or won as a quiz or raid prize) adds Hoard points: common 1, rare 3, legendary 6, plus 1 for a festival piece. New Hoard ranks pay a little Gold once: Trinket Finder (3 points, +3), Treasure Seeker (8, +5), Curator (15, +8), Hoard Keeper (25, +12), Legendary Collector (40, +15), Keeper of Wonders (60, +20). Rank-ups are paid on the hero's next purchase. The Hoard shows in the Trophy Room. Charms and the Hoard never touch stars, Glory, Team Quest goals or any ranking.
+Treasures collected before this rule count too. The first new treasure settles the older sets: a hero gets their Gold, less what the old Collector's Hoard had already paid.
 
 - 5 Common kinds (about 10–18 Gold)
 - 5 Rare kinds (about 35–50)

@@ -38,7 +38,7 @@ function ensureOaths() {
         .catch(quietly('features/homeChronicleContext.js')), 1200);
 }
 
-function sealPresses(students, scores) {
+export function sealPresses(students, scores) {
     const byId = new Map(scores.map((s) => [s.id, s]));
     const presses = [];
     students.forEach((student) => {
@@ -48,7 +48,7 @@ function sealPresses(students, scores) {
             // Same rule as the class diary and the projector: nothing about marks or an absence.
             if (!seal || press?.late || isAcademicSeal(id) || id === 'hearth_return') return;
             const at = Number(press?.found) || toDate(press?.date)?.getTime() || 0;
-            if (at) presses.push({ name: student.name, seal, at });
+            if (at) presses.push({ studentId: student.id, name: student.name, seal, at });
         });
     });
     return presses;

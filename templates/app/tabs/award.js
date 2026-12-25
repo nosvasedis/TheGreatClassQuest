@@ -12,6 +12,7 @@ export const awardTabHTML = `
                         </div>
                         <div id="award-sky-summary" class="aw-sky-summary hidden"></div>
                         <div class="award-stars-toolbar">
+                        <span id="award-lesson-slot" class="aw-lesson-slot hidden"></span>
                         <button id="open-teacher-boon-btn" class="aw-tboon hidden" type="button"
                             title="Teacher Boon: gift 2 stars to one hero this month"
                             aria-label="Teacher Boon: gift 2 stars to one hero this month">
@@ -22,7 +23,6 @@ export const awardTabHTML = `
                         </div>
                     </header>
 
-                    <div id="award-lesson-note" class="aw-lesson-note hidden"></div>
                     <div id="award-phone-dock" class="aw-dock-wrap hidden"></div>
 
                     <div id="award-stars-student-list" class="aw-sky-grid">

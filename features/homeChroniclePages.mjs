@@ -15,6 +15,7 @@
 
 import { TRAINING_GAME_KEYS, knotsTied, trainingProgress } from './trainingGroundsCore.mjs';
 import { powerIconHtml } from '../ui/powerIcons.mjs';
+import { sealArtHtml } from './heroSealsCore.mjs';
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ESC[ch]);
@@ -159,12 +160,12 @@ export function buildOathsPage({ oaths = null, readyIds = [], now = new Date() }
 
 /**
  * Hero Seals pressed in the last 7 days.
- * @param {{ presses: { name: string, seal: { name: string, icon: string, tint: string }, at: number }[] }} facts
+ * @param {{ presses: { name: string, seal: { id: string, name: string }, at: number }[] }} facts
  */
 export function buildSealsPage({ presses = [], now = new Date() } = {}) {
     const list = (presses || []).filter((p) => p?.seal && p.at && now - p.at <= 7 * DAY_MS && p.at <= now.getTime() + DAY_MS)
         .sort((a, b) => b.at - a.at);
-    const chips = list.slice(0, 4).map((p) => `<span class="chx-seal" style="--seal:${esc(p.seal.tint || p.seal.color || '#7c3aed')}" title="${esc(p.seal.name)}"><i class="fas ${esc(p.seal.icon || 'fa-stamp')}" aria-hidden="true"></i></span>`).join('');
+    const chips = list.slice(0, 4).map((p) => `<span class="chx-seal" title="${esc(p.seal.name)}">${sealArtHtml(p.seal, { size: 40 })}</span>`).join('');
     const heroes = [...new Set(list.map((p) => firstName(p.name)).filter(Boolean))];
     return {
         kind: 'seals',
@@ -176,7 +177,7 @@ export function buildSealsPage({ presses = [], now = new Date() } = {}) {
             ? `<span class="chx-seals">${chips}</span><span class="chx-line"><b>${plural(list.length, 'seal', 'seals')}</b> this week, by ${heroes.length === 1 ? esc(heroes[0]) : plural(heroes.length, 'hero', 'heroes')}.</span>`
             : '<span class="chx-line">No seals pressed this week yet. They press themselves as heroes reach a milestone.</span>',
         detail: list.length
-            ? `<ul class="chx-rows">${list.map((p) => `<li class="chx-row"><span class="chx-seal chx-seal--sm" style="--seal:${esc(p.seal.tint || p.seal.color || '#7c3aed')}"><i class="fas ${esc(p.seal.icon || 'fa-stamp')}" aria-hidden="true"></i></span><span class="chx-row__text"><b>${esc(firstName(p.name))}</b><small>${esc(p.seal.name)} · ${esc(whenLabel(new Date(p.at), now))}</small></span></li>`).join('')}</ul>`
+            ? `<ul class="chx-rows">${list.map((p) => `<li class="chx-row"><span class="chx-seal">${sealArtHtml(p.seal, { size: 34 })}</span><span class="chx-row__text"><b>${esc(firstName(p.name))}</b><small>${esc(p.seal.name)} · ${esc(whenLabel(new Date(p.at), now))}</small></span></li>`).join('')}</ul>`
             : '',
         open: { action: 'roster', label: 'Class Roster' }
     };

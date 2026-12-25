@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     buildCertificateModel, buildCertificatePrompt, certificateBand, cleanCitation,
-    leadingVirtue, renderCertificateInner, scopeStars, toMonthKey,
+    leadingVirtue, renderCertificateInner, scopeStars, suggestCitation, toMonthKey,
 } from '../features/certificateCore.mjs';
 import { HERO_CLASSES } from '../features/heroClasses.js';
 import { HERO_SKILL_TREE } from '../features/heroSkillTree.js';
@@ -102,7 +102,7 @@ test('markup escapes names and keeps the stable element ids', () => {
     const html = renderCertificateInner(m, { citation: 'Well done & brave' });
     assert.doesNotMatch(html, /<b>Mira/);
     assert.match(html, /Well done &amp; brave/);
-    for (const id of ['cert-title', 'cert-student-name', 'cert-text', 'cert-avatar', 'cert-guild-emblem', 'cert-teacher-name', 'cert-date', 'cert-app-logo', 'cert-badges']) {
+    for (const id of ['cert-title', 'cert-student-name', 'cert-text', 'cert-avatar', 'cert-guild-emblem', 'cert-teacher-name', 'cert-date', 'cert-badges']) {
         assert.match(html, new RegExp(`id="${id}"`), id);
     }
 });
@@ -111,4 +111,44 @@ test('cleanCitation strips markdown, quotes and runaway length', () => {
     assert.equal(cleanCitation('"**You** were _brave_!"'), 'You were brave!');
     const long = cleanCitation('A sentence here. '.repeat(40), 100);
     assert.ok(long.length <= 100 && long.endsWith('.'));
+});
+
+test('only a trial of 70% or more is printed or told to the Oracle', () => {
+    const at = (scoreNumeric) => model({ writtenScores: [{ studentId: 's1', date: '10-09-2026', scoreNumeric, maxScore: 100, note: 'Spelling needs work' }] });
+    const low = at(69);
+    assert.equal(low.topTrial, null);
+    assert.deepEqual(low.trialNotes, []);
+    assert.ok(!low.honours.some((h) => h.key === 'trial'));
+    assert.doesNotMatch(buildCertificatePrompt(low).user, /trial|Spelling/i);
+    assert.equal(at(70).topTrial.label, '70/100');
+    assert.match(buildCertificatePrompt(low).system, /never mention a weakness/);
+});
+
+test('an unmarkable trial is never the best one', () => {
+    const m = model({ writtenScores: [{ studentId: 's1', date: '10-09-2026', unmarkable: true, normalizedPercent: null, scoreNumeric: null, maxScore: 20 }] });
+    assert.equal(m.topTrial, null);
+});
+
+test('last month has its own stars, deeds and label', () => {
+    const m = model({ month: new Date(2026, 7, 31), archivedStars: 27 });
+    assert.equal(m.stars, 27);
+    assert.equal(m.virtue.key, 'creativity');
+    assert.equal(m.periodLabel, 'August 2026');
+    assert.equal(m.dateLabel, '28 September 2026');
+    assert.equal(m.topTrial.label, '20/20');
+    assert.match(buildCertificatePrompt(m).user, /last month, now over/);
+    // Nothing saved for that month: its award logs are counted, never this month's total.
+    assert.equal(model({ month: new Date(2026, 7, 1) }).stars, 30);
+    assert.equal(model({ month: new Date(2026, 6, 1), awardLogs: [] }).stars, 0);
+});
+
+test('no stars means no star honour, and the plain words stay true', () => {
+    const m = model({ awardLogs: [], writtenScores: [], scoreData: { monthlyStars: 0, totalStars: 0, lastMonthlyResetDate: '2026-09-01' } });
+    assert.ok(!m.honours.some((h) => h.key === 'stars'));
+    assert.doesNotMatch(suggestCitation(m), /star|trial|promise/);
+    assert.match(suggestCitation(model()), /In September you earned 9 stars and showed us wonderful respect/);
+});
+
+test('a Training Grounds star counts for the skill the game trains', () => {
+    assert.equal(leadingVirtue({ scopedLogs: [log('torn_map', 2, ''), log('focus', 1, '')] }).key, 'teamwork');
 });

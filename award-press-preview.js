@@ -1,6 +1,6 @@
 // Dev-only preview: the real Award Stars tab and its two boon windows with sample heroes. Nothing is
 // ever saved: the presses are answered here instead of by ui/core/listeners.js.
-// /award-press-preview.html[?night=1][&mobile=1][&nolead=1]; the page always lives on the 27th (Teacher Boon week).
+// /award-press-preview.html[?night=1][&mobile=1][&nolead=1][&lesson=makeup|off|ask][&many=1]; the page always lives on the 27th (Teacher Boon week).
 import * as state from './state.js';
 import * as utils from './utils.js';
 import { applySubscriptionPreview } from './utils/subscription.js';
@@ -37,15 +37,24 @@ const people = [
     ['iris', 'Iris Markou', 1, '#fecdd3', '#e11d48'], ['alex', 'Alexandros Konstantinidis', 2, '#bae6fd', '#0369a1'], ['sofia', 'Sofia Lazarou', 0.5],
     ['danae', 'Danae Vasiliou', 5, '#ddd6fe', '#7c3aed'], ['petros', 'Petros Alexiou', 4, '#ccfbf1', '#0f766e'], ['yannis', 'Yannis Kostas', 6]
 ];
+if (params.has('many')) for (let i = 0; i < 9; i += 1) people.push([`more${i}`, `Hero ${i + 1}`, i]);
 const cls = { id: 'c1', name: 'The Small Dodos', logo: '🦤', questLevel: 'Junior A', timeStart: '16:30', timeEnd: '18:00', scheduleDays: ['1', '3', '5'], createdBy: { uid: 't1', name: 'Teacher' }, teacherBoons: {} };
 state.setAllSchoolYears([{ id: '2026-2027', startsAt: '2026-09-07', endsAt: '2027-06-25' }]);
 state.setSchoolYearState({ activeYearKey: '2026-2027' });
+// ?lesson: today's lesson-change chip (the 27th is a Friday).
+const lesson = params.get('lesson');
+if (lesson === 'makeup' || lesson === 'ask') cls.scheduleDays = ['1', '3'];
+if (lesson === 'makeup') state.set('allScheduleOverrides', [{ id: 'o1', classId: 'c1', date: '23-11-2026', type: 'cancelled', reason: 'teacher' }, { id: 'o2', classId: 'c1', date: '27-11-2026', type: 'one-time', makeupFor: '23-11-2026' }]);
+if (lesson === 'off') state.set('allScheduleOverrides', [{ id: 'o1', classId: 'c1', date: '27-11-2026', type: 'cancelled', reason: 'teacher' }]);
 state.setAllSchoolClasses([cls]);
 state.setAllTeachersClasses([cls]);
 state.setAllStudents(people.map(([id, name, , bg, fur]) => ({ id, name, classId: 'c1', heroClass: '', avatar: bg ? face(bg, fur) : '' })));
 state.setAllStudentScores(people.map(([id, , stars], i) => ({ id, gold: 18 + i * 5, goldYearKey: '2026-2027', monthlyStars: stars, totalStars: stars * 4, lastMonthlyResetDate: '2026-11-01' })));
 // Iris and Danae missed the lesson before today.
 state.setAllAttendanceRecords(['iris', 'danae'].map((id) => ({ id: `a-${id}`, studentId: id, classId: 'c1', date: '25-11-2026' })));
+// Made-up award logs, so the badges' skies have something to tell (features/awardStarTips.mjs).
+const LOGGED = [['teamwork', 0.4, '25-11-2026'], ['creativity', 0.15, '25-11-2026'], ['focus', 0.25, '20-11-2026'], ['respect', 0.1, '18-11-2026'], ['peer_boon', 0.1, '18-11-2026']];
+state.setAllAwardLogs(people.flatMap(([id, , stars]) => LOGGED.map(([reason, part, date], i) => ({ id: `${id}-${i}`, studentId: id, classId: 'c1', reason, date, stars: Math.round(stars * part * 2) / 2 }))).filter((log) => log.stars));
 state.setGlobalSelectedClass('c1');
 tab.renderAwardStarsTab();
 wireTeacherBoonModal();

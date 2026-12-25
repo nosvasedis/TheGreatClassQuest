@@ -2,6 +2,7 @@
 // weather, melting from one to the next, and the sky that carries on from the header's.
 // The markup is features/homeVillage.mjs, the clouds and weather features/skyWeatherStage.js.
 import '../styles/home_village.css';
+import '../styles/home_sundial.css';
 import { getSkyScene } from './skyWeatherStage.js';
 import { villageLandHtml, villageEarthHtml, villagePicture, towerPicture } from './homeVillage.mjs';
 import { villageSrc } from './homeVillageArt.js';

@@ -37,62 +37,62 @@ const ACADEMIC = new Set(['personal_best', 'quill_rising', 'quill_bright', 'quil
 /** Kept out of the diary too: it would tell the class about an absence. */
 const DIARY_QUIET = new Set([...ACADEMIC, 'hearth_return']);
 
-const seal = (id, family, name, icon, tint, how, told, extra = {}) =>
-    Object.freeze({ id, family, name, icon, tint, how, told, ...extra });
+const seal = (id, family, name, tint, how, told, extra = {}) =>
+    Object.freeze({ id, family, name, tint, how, told, ...extra });
 
 /** The whole catalogue. `how` is how to earn it; `told` finishes "Maria …" in summaries. */
 export const SEALS = Object.freeze({
     // ── Shared by everyone ─────────────────────────────────────────────────
-    virtue_respect: seal('virtue_respect', 'virtue', 'Seal of Respect', 'fa-handshake-angle', '#3563c9', 'A first star for Respect.', 'earned a first star for Respect'),
-    virtue_creativity: seal('virtue_creativity', 'virtue', 'Seal of Creativity', 'fa-palette', '#b2368f', 'A first star for Creativity.', 'earned a first star for Creativity'),
-    virtue_teamwork: seal('virtue_teamwork', 'virtue', 'Seal of Teamwork', 'fa-people-group', '#23895b', 'A first star for Teamwork.', 'earned a first star for Teamwork'),
-    virtue_focus: seal('virtue_focus', 'virtue', 'Seal of Focus', 'fa-bullseye', '#c8711f', 'A first star for Focus.', 'earned a first star for Focus'),
-    four_winds: seal('four_winds', 'milestone', 'The Four Winds', 'fa-wind', '#5b45b8', 'Stars for all four virtues in one month.', 'gathered all four virtues in one month', { rare: true }),
-    steadfast: seal('steadfast', 'milestone', 'Steadfast', 'fa-calendar-check', '#9a6a26', 'Ten lessons present in a row.', 'came to ten lessons in a row'),
-    open_hand: seal('open_hand', 'milestone', 'The Open Hand', 'fa-hand-holding-heart', '#c23f6f', "A first Hero's Boon given to a classmate.", "gave a first Hero's Boon"),
-    oathkeeper: seal('oathkeeper', 'milestone', 'Oathkeeper', 'fa-fire', '#c94f22', 'A first Ember Oath kept.', 'kept a first Ember Oath'),
-    quiz_champion: seal('quiz_champion', 'milestone', "Champion's Laurel", 'fa-trophy', '#b8901c', 'Named Quiz Champion of a Quiz of the Week.', 'was named Quiz Champion', { rare: true }),
-    personal_best: seal('personal_best', 'milestone', 'Personal Best', 'fa-medal', '#22809a', 'A test or dictation better than every one before it.', 'set a personal best'),
+    virtue_respect: seal('virtue_respect', 'virtue', 'Seal of Respect', '#3563c9', 'A first star for Respect.', 'earned a first star for Respect'),
+    virtue_creativity: seal('virtue_creativity', 'virtue', 'Seal of Creativity', '#b2368f', 'A first star for Creativity.', 'earned a first star for Creativity'),
+    virtue_teamwork: seal('virtue_teamwork', 'virtue', 'Seal of Teamwork', '#23895b', 'A first star for Teamwork.', 'earned a first star for Teamwork'),
+    virtue_focus: seal('virtue_focus', 'virtue', 'Seal of Focus', '#c8711f', 'A first star for Focus.', 'earned a first star for Focus'),
+    four_winds: seal('four_winds', 'milestone', 'The Four Winds', '#5b45b8', 'Stars for all four virtues in one month.', 'gathered all four virtues in one month', { rare: true }),
+    steadfast: seal('steadfast', 'milestone', 'Steadfast', '#9a6a26', 'Ten lessons present in a row.', 'came to ten lessons in a row'),
+    open_hand: seal('open_hand', 'milestone', 'The Open Hand', '#c23f6f', "A first Hero's Boon given to a classmate.", "gave a first Hero's Boon"),
+    oathkeeper: seal('oathkeeper', 'milestone', 'Oathkeeper', '#c94f22', 'A first Ember Oath kept.', 'kept a first Ember Oath'),
+    quiz_champion: seal('quiz_champion', 'milestone', "Champion's Laurel", '#b8901c', 'Named Quiz Champion of a Quiz of the Week.', 'was named Quiz Champion', { rare: true }),
+    personal_best: seal('personal_best', 'milestone', 'Personal Best', '#22809a', 'A test or dictation better than every one before it.', 'set a personal best'),
 
     // ── Path: one per Hero Path ────────────────────────────────────────────
-    path_choose: seal('path_choose', 'path', 'First Step', 'fa-signs-post', '#6b6f86', 'Choose a Hero Path.', 'chose a Hero Path'),
-    path_guardian: seal('path_guardian', 'path', 'Unbroken Shield', 'fa-shield-halved', '#2f8f4e', 'Reach level 1 on the Guardian path.', 'reached level 1 as a Guardian'),
-    path_sage: seal('path_sage', 'path', 'Lantern of Ideas', 'fa-hat-wizard', '#8a3fc4', 'Reach level 1 on the Sage path.', 'reached level 1 as a Sage'),
-    path_paladin: seal('path_paladin', 'path', 'Shared Banner', 'fa-flag', '#2c5fc4', 'Reach level 1 on the Paladin path.', 'reached level 1 as a Paladin'),
-    path_artificer: seal('path_artificer', 'path', 'Clockwork Heart', 'fa-gear', '#b8691a', 'Reach level 1 on the Artificer path.', 'reached level 1 as an Artificer'),
-    path_scholar: seal('path_scholar', 'path', 'Inkwell Crest', 'fa-scroll', '#1b7f93', 'Reach level 1 on the Scholar path.', 'reached level 1 as a Scholar'),
-    path_vanguard: seal('path_vanguard', 'path', 'Training Knot', 'fa-crosshairs', '#127c72', 'Reach level 1 on the Vanguard path.', 'reached level 1 as a Vanguard'),
-    path_nomad: seal('path_nomad', 'path', "Wayfarer's Boot", 'fa-shoe-prints', '#6a48c2', 'Reach level 1 on the Nomad path.', 'reached level 1 as a Nomad'),
-    path_patron: seal('path_patron', 'path', "Giver's Ribbon", 'fa-gift', '#c42d58', 'Reach level 1 on the Patron path.', 'reached level 1 as a Patron'),
+    path_choose: seal('path_choose', 'path', 'First Step', '#6b6f86', 'Choose a Hero Path.', 'chose a Hero Path'),
+    path_guardian: seal('path_guardian', 'path', 'Unbroken Shield', '#2f8f4e', 'Reach level 1 on the Guardian path.', 'reached level 1 as a Guardian'),
+    path_sage: seal('path_sage', 'path', 'Lantern of Ideas', '#8a3fc4', 'Reach level 1 on the Sage path.', 'reached level 1 as a Sage'),
+    path_paladin: seal('path_paladin', 'path', 'Shared Banner', '#2c5fc4', 'Reach level 1 on the Paladin path.', 'reached level 1 as a Paladin'),
+    path_artificer: seal('path_artificer', 'path', 'Clockwork Heart', '#b8691a', 'Reach level 1 on the Artificer path.', 'reached level 1 as an Artificer'),
+    path_scholar: seal('path_scholar', 'path', 'Inkwell Crest', '#1b7f93', 'Reach level 1 on the Scholar path.', 'reached level 1 as a Scholar'),
+    path_vanguard: seal('path_vanguard', 'path', 'Training Knot', '#127c72', 'Reach level 1 on the Vanguard path.', 'reached level 1 as a Vanguard'),
+    path_nomad: seal('path_nomad', 'path', "Wayfarer's Boot", '#6a48c2', 'Reach level 1 on the Nomad path.', 'reached level 1 as a Nomad'),
+    path_patron: seal('path_patron', 'path', "Giver's Ribbon", '#c42d58', 'Reach level 1 on the Patron path.', 'reached level 1 as a Patron'),
 
     // ── Quill: set to the child's own pace in trials ───────────────────────
-    quill_rising: seal('quill_rising', 'quill', 'Rising Quill', 'fa-feather', '#4a6fa8', 'Beat your own last result by 10 points or more.', 'beat their own last result by 10 points'),
-    quill_bright: seal('quill_bright', 'quill', 'Bright Quill', 'fa-feather-pointed', '#2a8a7a', 'Score 85% or more on a test or dictation.', 'scored 85% or more on a trial'),
-    quill_golden: seal('quill_golden', 'quill', 'Golden Quill', 'fa-pen-nib', '#b8901c', 'Three trials in a row at 90% or more.', 'wrote three trials in a row at 90% or more', { rare: true }),
-    quill_star: seal('quill_star', 'quill', 'Star of Excellence', 'fa-star', '#b07a12', 'A first star for Excellence.', 'earned a first star for Excellence'),
+    quill_rising: seal('quill_rising', 'quill', 'Rising Quill', '#4a6fa8', 'Beat your own last result by 10 points or more.', 'beat their own last result by 10 points'),
+    quill_bright: seal('quill_bright', 'quill', 'Bright Quill', '#2a8a7a', 'Score 85% or more on a test or dictation.', 'scored 85% or more on a trial'),
+    quill_golden: seal('quill_golden', 'quill', 'Golden Quill', '#b8901c', 'Three trials in a row at 90% or more.', 'wrote three trials in a row at 90% or more', { rare: true }),
+    quill_star: seal('quill_star', 'quill', 'Star of Excellence', '#b07a12', 'A first star for Excellence.', 'earned a first star for Excellence'),
 
     // ── Hearth: shaped by attendance ───────────────────────────────────────
-    hearth_return: seal('hearth_return', 'hearth', 'Welcome Home', 'fa-house-chimney', '#b75a2e', 'Earn a star in the first lesson back after an absence.', 'came back after an absence and earned a star that same lesson'),
-    hearth_full_moon: seal('hearth_full_moon', 'hearth', 'Full Moon', 'fa-moon', '#3f4f96', 'Present at every lesson of a whole month.', 'was there for every lesson of a whole month'),
+    hearth_return: seal('hearth_return', 'hearth', 'Welcome Home', '#b75a2e', 'Earn a star in the first lesson back after an absence.', 'came back after an absence and earned a star that same lesson'),
+    hearth_full_moon: seal('hearth_full_moon', 'hearth', 'Full Moon', '#3f4f96', 'Present at every lesson of a whole month.', 'was there for every lesson of a whole month'),
 
     // ── Guild ──────────────────────────────────────────────────────────────
-    guild_dragon_flame: seal('guild_dragon_flame', 'guild', "Dragon's Ember", 'fa-dragon', '#c4231f', 'Ten stars in one month for Dragon Flame.', 'earned ten stars in one month for Dragon Flame'),
-    guild_grizzly_might: seal('guild_grizzly_might', 'guild', "Grizzly's Paw", 'fa-paw', '#8a4a1a', 'Ten stars in one month for Grizzly Might.', 'earned ten stars in one month for Grizzly Might'),
-    guild_owl_wisdom: seal('guild_owl_wisdom', 'guild', "Owl's Wing", 'fa-crow', '#24479e', 'Ten stars in one month for Owl Wisdom.', 'earned ten stars in one month for Owl Wisdom'),
-    guild_phoenix_rising: seal('guild_phoenix_rising', 'guild', 'Phoenix Plume', 'fa-fire-flame-curved', '#b5195a', 'Ten stars in one month for Phoenix Rising.', 'earned ten stars in one month for Phoenix Rising'),
-    guild_sorted: seal('guild_sorted', 'guild', 'Under a Banner', 'fa-hat-wizard', '#55607a', 'Be sorted into a guild.', 'was sorted into a guild'),
+    guild_dragon_flame: seal('guild_dragon_flame', 'guild', "Dragon's Ember", '#c4231f', 'Ten stars in one month for Dragon Flame.', 'earned ten stars in one month for Dragon Flame'),
+    guild_grizzly_might: seal('guild_grizzly_might', 'guild', "Grizzly's Paw", '#8a4a1a', 'Ten stars in one month for Grizzly Might.', 'earned ten stars in one month for Grizzly Might'),
+    guild_owl_wisdom: seal('guild_owl_wisdom', 'guild', "Owl's Wing", '#24479e', 'Ten stars in one month for Owl Wisdom.', 'earned ten stars in one month for Owl Wisdom'),
+    guild_phoenix_rising: seal('guild_phoenix_rising', 'guild', 'Phoenix Plume', '#b5195a', 'Ten stars in one month for Phoenix Rising.', 'earned ten stars in one month for Phoenix Rising'),
+    guild_sorted: seal('guild_sorted', 'guild', 'Under a Banner', '#55607a', 'Be sorted into a guild.', 'was sorted into a guild'),
 
     // ── Wild: drawn per child ──────────────────────────────────────────────
-    wild_candle: seal('wild_candle', 'wild', 'Candle Star', 'fa-cake-candles', '#cc4f86', 'Earn a star in the lesson on or just after your birthday or nameday.', 'earned a star on their special day'),
-    wild_familiar: seal('wild_familiar', 'wild', "Hatchling's Bond", 'fa-egg', '#3f9670', 'Your familiar hatches from its egg.', "saw their familiar hatch"),
-    wild_early_light: seal('wild_early_light', 'wild', 'Early Light', 'fa-sun', '#d39417', 'Earn the very first star of a lesson.', 'earned the first star of a lesson'),
-    wild_bright_day: seal('wild_bright_day', 'wild', 'Bright Day', 'fa-star', '#c78f12', 'Three stars or more in one lesson.', 'earned three stars in one lesson'),
-    wild_story_hero: seal('wild_story_hero', 'wild', 'Hero of the Story', 'fa-book-open', '#6b43c4', 'Be the Hero of the Day in the class diary.', 'became Hero of the Day'),
-    wild_generous: seal('wild_generous', 'wild', 'Generous Heart', 'fa-heart', '#c43450', "Give three Hero's Boons.", "gave three Hero's Boons"),
-    wild_kindred: seal('wild_kindred', 'wild', 'Kindred Spirit', 'fa-handshake', '#3a87b8', "Receive a Hero's Boon from a classmate.", "received a Hero's Boon from a classmate"),
-    wild_chain: seal('wild_chain', 'wild', 'Unbroken Chain', 'fa-link', '#5d6f8c', 'A star in five lessons in a row.', 'earned a star in five lessons in a row'),
-    wild_training: seal('wild_training', 'wild', 'Yard Ribbon', 'fa-chess-knight', '#2b7f6e', 'A first star from the Training Grounds.', 'earned a first Training Grounds star'),
-    wild_collector: seal('wild_collector', 'wild', "Magpie's Hoard", 'fa-gem', '#2a8eaa', 'Keep three things in your satchel.', 'filled their satchel with three keepsakes')
+    wild_candle: seal('wild_candle', 'wild', 'Candle Star', '#cc4f86', 'Earn a star in the lesson on or just after your birthday or nameday.', 'earned a star on their special day'),
+    wild_familiar: seal('wild_familiar', 'wild', "Hatchling's Bond", '#3f9670', 'Your familiar hatches from its egg.', "saw their familiar hatch"),
+    wild_early_light: seal('wild_early_light', 'wild', 'Early Light', '#d39417', 'Earn the very first star of a lesson.', 'earned the first star of a lesson'),
+    wild_bright_day: seal('wild_bright_day', 'wild', 'Bright Day', '#c78f12', 'Three stars or more in one lesson.', 'earned three stars in one lesson'),
+    wild_story_hero: seal('wild_story_hero', 'wild', 'Hero of the Story', '#6b43c4', 'Be the Hero of the Day in the class diary.', 'became Hero of the Day'),
+    wild_generous: seal('wild_generous', 'wild', 'Generous Heart', '#c43450', "Give three Hero's Boons.", "gave three Hero's Boons"),
+    wild_kindred: seal('wild_kindred', 'wild', 'Kindred Spirit', '#3a87b8', "Receive a Hero's Boon from a classmate.", "received a Hero's Boon from a classmate"),
+    wild_chain: seal('wild_chain', 'wild', 'Unbroken Chain', '#5d6f8c', 'A star in five lessons in a row.', 'earned a star in five lessons in a row'),
+    wild_training: seal('wild_training', 'wild', 'Yard Ribbon', '#2b7f6e', 'A first star from the Training Grounds.', 'earned a first Training Grounds star'),
+    wild_collector: seal('wild_collector', 'wild', "Magpie's Hoard", '#2a8eaa', 'Keep three things in your satchel.', 'filled their satchel with three keepsakes')
 });
 
 export const SHARED_SEALS = Object.freeze([
@@ -170,6 +170,11 @@ export function getSeal(id) {
 
 export function isAcademicSeal(id) {
     return ACADEMIC.has(id);
+}
+
+/** Seals the class never sees as news (marks, an absence): the diary, the map and the class page leave them out. */
+export function isQuietSeal(id) {
+    return DIARY_QUIET.has(id);
 }
 
 // ─── The book ────────────────────────────────────────────────────────────────
@@ -520,8 +525,11 @@ export function newSealPresses(ids, proven, earned = {}, { today = '', found = D
 
 // ─── Views ───────────────────────────────────────────────────────────────────
 
-/** Everything the Seal Book shows for one child. */
-export function buildSealBookView({ student = {}, heroSeals = null } = {}) {
+/**
+ * Everything the Seal Book shows for one child. `outlook` (features/sealProgressCore.mjs) tells how far
+ * each seal still waiting has come; without it the book simply shows no progress.
+ */
+export function buildSealBookView({ student = {}, heroSeals = null, outlook = null } = {}) {
     const stored = heroSeals && typeof heroSeals === 'object' ? heroSeals : {};
     const earned = stored.earned && typeof stored.earned === 'object' ? stored.earned : {};
     const book = stored.book && typeof stored.book === 'object'
@@ -542,7 +550,8 @@ export function buildSealBookView({ student = {}, heroSeals = null } = {}) {
             date: e?.date || '',
             dateLabel: sealDateLabel(e?.date),
             note: e?.note || '',
-            found: Number(e?.found) || 0
+            found: Number(e?.found) || 0,
+            progress: e ? null : outlook?.[id] || null
         };
     };
     const all = ids.filter((id) => SEALS[id]).map(entry);
@@ -555,6 +564,7 @@ export function buildSealBookView({ student = {}, heroSeals = null } = {}) {
         personal: all.filter((s) => s.personal),
         pressed,
         latest: pressed[0] || null,
+        next: all.filter((s) => s.progress).sort((a, b) => b.progress.near - a.progress.near).slice(0, 3),
         earnedCount: pressed.length,
         total: all.length
     };
@@ -588,83 +598,15 @@ export function sealsPressedOn(rows = [], dateKey = '') {
 
 // ─── Art ─────────────────────────────────────────────────────────────────────
 
-function shade(hex, amount) {
-    const raw = String(hex || '#888888').replace('#', '');
-    const full = raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw.padEnd(6, '0');
-    const n = Number.parseInt(full, 16);
-    const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => {
-        const v = amount >= 0 ? c + (255 - c) * amount : c * (1 + amount);
-        return Math.max(0, Math.min(255, Math.round(v)));
-    });
-    return `#${ch.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
-}
-
-/** An organic wax outline: a circle with soft, uneven lobes that are the same for a seal everywhere. */
-export function waxOutlinePath(id, { cx = 50, cy = 50, r = 40, lobes = 9 } = {}) {
-    const seed = sealHash(id);
-    const p1 = (seed % 628) / 100;
-    const p2 = ((seed >>> 10) % 628) / 100;
-    const p3 = ((seed >>> 20) % 628) / 100;
-    const pts = [];
-    const steps = 54;
-    for (let i = 0; i < steps; i += 1) {
-        const a = (i / steps) * Math.PI * 2;
-        // Soft lobes where the wax spread, plus a slow swell so no two seals share an edge.
-        const rr = r
-            + Math.sin(a * lobes + p1) * 1.7
-            + Math.sin(a * 3 + p2) * 1.9
-            + Math.sin(a * 5 + p3) * 0.9;
-        pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]);
-    }
-    // Smooth closed curve through the points (Catmull-Rom → cubic Bézier).
-    const f = (n) => n.toFixed(2);
-    let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
-    for (let i = 0; i < pts.length; i += 1) {
-        const p0 = pts[(i - 1 + pts.length) % pts.length];
-        const p1 = pts[i];
-        const p2 = pts[(i + 1) % pts.length];
-        const p3 = pts[(i + 2) % pts.length];
-        d += ` C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`;
-    }
-    return `${d}Z`;
-}
-
-function escAttr(value) {
-    return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
+/** A picture from assets/hero-seals (drawn by tools/seal-art). */
+export const sealPicture = (name) => new URL(`../assets/hero-seals/${name}.avif`, import.meta.url).href;
 
 /**
- * One seal as HTML: a pressed wax seal (SVG body + Font Awesome emblem), or a faint
- * unpressed impression. `size` is in px; the emblem scales with it.
+ * One seal as HTML: the wax seal, or the die pressed into bare paper while it waits (`earned: false`).
+ * `size` is in px. The size rides on the element itself, so a seal needs no style sheet.
  */
 export function sealArtHtml(sealOrId, { earned = true, size = 72, className = '' } = {}) {
-    const def = typeof sealOrId === 'string' ? SEALS[sealOrId] : sealOrId;
+    const def = SEALS[typeof sealOrId === 'string' ? sealOrId : sealOrId?.id];
     if (!def) return '';
-    const uid = `hs${sealHash(`${def.id}|${earned ? 1 : 0}`).toString(36)}`;
-    const tint = def.tint;
-    const ribbons = earned && def.rare
-        ? `<path d="M34 70 L24 98 L33 92 L39 100 L45 74Z" fill="${shade(tint, -0.25)}"/><path d="M66 70 L76 98 L67 92 L61 100 L55 74Z" fill="${shade(tint, -0.15)}"/>`
-        : '';
-    const body = earned
-        ? `<defs>
-                <radialGradient id="${uid}w" cx="38%" cy="32%" r="75%">
-                    <stop offset="0" stop-color="${shade(tint, 0.38)}"/>
-                    <stop offset="0.55" stop-color="${tint}"/>
-                    <stop offset="1" stop-color="${shade(tint, -0.38)}"/>
-                </radialGradient>
-            </defs>
-            ${ribbons}
-            <path d="${waxOutlinePath(def.id)}" fill="${shade(tint, -0.45)}" transform="translate(1.6 2.4)" opacity="0.55"/>
-            <path d="${waxOutlinePath(def.id)}" fill="url(#${uid}w)"/>
-            <circle cx="50" cy="50" r="29" fill="none" stroke="${shade(tint, -0.3)}" stroke-width="3.2" opacity="0.75"/>
-            <circle cx="50" cy="50" r="29" fill="none" stroke="${shade(tint, 0.45)}" stroke-width="1.1" opacity="0.6" transform="translate(-0.8 -0.8)"/>
-            <circle cx="50" cy="50" r="24.5" fill="${shade(tint, -0.12)}" opacity="0.55"/>
-            <ellipse cx="37" cy="30" rx="11" ry="5.5" fill="#fff" opacity="0.22" transform="rotate(-28 37 30)"/>`
-        : `<path d="${waxOutlinePath(def.id)}" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3.5 4" opacity="0.5"/>
-            <circle cx="50" cy="50" r="29" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.32"/>`;
-    return `<span class="hs-seal${earned ? ' is-pressed' : ' is-unpressed'}${def.rare ? ' is-rare' : ''}${className ? ` ${className}` : ''}"
-        style="--hs-size:${size}px;--hs-tint:${tint};--hs-deep:${shade(tint, -0.55)};--hs-light:${shade(tint, 0.6)}" data-seal="${escAttr(def.id)}" aria-hidden="true">
-        <svg viewBox="0 0 100 104" class="hs-seal__wax" focusable="false">${body}</svg>
-        <i class="fas ${escAttr(def.icon)} hs-seal__emblem"></i>
-    </span>`;
+    return `<span class="hs-seal${earned ? ' is-pressed' : ' is-unpressed'}${def.rare ? ' is-rare' : ''}${className ? ` ${className}` : ''}" style="--hs-size:${size}px;--hs-tint:${def.tint};display:inline-block;flex:none;width:var(--hs-size);height:var(--hs-size)" data-seal="${def.id}" aria-hidden="true"><img src="${sealPicture(earned ? def.id : `${def.id}-blind`)}" alt="" decoding="async" draggable="false" style="display:block;width:100%;height:100%;max-width:none"></span>`;
 }

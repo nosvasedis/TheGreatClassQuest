@@ -27,7 +27,7 @@ export const YEAR_STAGES = [
         plan: 'starter', icon: 'fa-users',
         name: { en: 'Your classes and heroes', el: 'Τα τμήματα και οι ήρωές σου' },
         what: { en: 'Check each class, its league and its days, and that every child is on the roster.', el: 'Έλεγξε κάθε τμήμα, τη league και τις μέρες του, και ότι κάθε παιδί είναι στη λίστα.' },
-        go: { chapter: 'settings', en: 'Manage Students (the roster)', el: 'Manage Students (το μαθητολόγιο)' }
+        go: { chapter: 'settings', en: 'Manage Students (the student album)', el: 'Manage Students (το άλμπουμ των μαθητών)' }
       },
       {
         plan: 'pro', icon: 'fa-house-user',
@@ -277,9 +277,9 @@ export const YEAR_STAGES = [
       },
       {
         plan: 'elite', icon: 'fa-leaf',
-        name: { en: 'Seasonal treasures and Charms', el: 'Εποχιακοί θησαυροί και Charms' },
+        name: { en: 'Seasonal treasures and Charm sets', el: 'Εποχιακοί θησαυροί και Charm sets' },
         what: { en: 'A new stall every month. Treasures collected in sets wake small classroom privileges.', el: 'Νέος πάγκος κάθε μήνα. Οι θησαυροί που μαζεύονται σε σετ ξυπνούν μικρά προνόμια μέσα στην τάξη.' },
-        go: { chapter: 'market', en: 'What treasures do: Charms', el: 'Τι κάνουν οι θησαυροί: Charms' }
+        go: { chapter: 'market', en: 'What treasures do: Charm sets', el: 'Τι κάνουν οι θησαυροί: Charm sets' }
       },
       {
         plan: 'elite', icon: 'fa-chart-column',

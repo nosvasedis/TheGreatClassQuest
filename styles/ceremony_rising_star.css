@@ -114,8 +114,6 @@
     margin: 0;
     font-family: var(--cer-caps-font);
     font-size: 0.8rem;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
     color: #c4b5fd;
     font-weight: 700;
 }
@@ -157,7 +155,7 @@
     font-size: 0.85rem;
 }
 .cer-rise__proof i { color: #a7f3d0; }
-.cer-rise__line { margin: 12px 0 0; font-style: italic; }
+.cer-rise__line { margin: 12px 0 0; font-style: normal; }
 
 /* Little stars drifting upward behind the card. */
 .cer-rise__sparks { position: absolute; inset: 0; pointer-events: none; }
@@ -256,7 +254,7 @@
 .cer-rise.is-climb .cer-rise__col--now .cer-rise__bar i { transform: scaleY(1); }
 .cer-rise__col b { font-family: var(--cer-caps-font); font-size: 1rem; color: #fef3c7; }
 .cer-rise__col--now b { color: #fde68a; }
-.cer-rise__col small { font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--cer-muted); }
+.cer-rise__col small { font-size: 0.78rem; color: var(--cer-muted); }
 .cer-rise__arc { width: 100%; height: clamp(40px, 7vh, 60px); align-self: center; overflow: visible; }
 .cer-rise__arc path {
     fill: none;
@@ -282,7 +280,7 @@
     padding: 4px 11px;
     border-radius: 999px;
     font-family: var(--cer-caps-font);
-    font-size: 0.72rem;
+    font-size: 0.82rem;
     font-weight: 700;
     color: #fef3c7;
     background: rgba(253, 230, 138, 0.1);
@@ -303,7 +301,6 @@
 
 /* The Rising Star row in the Final Standings. */
 .cer-roll__row.is-rising { box-shadow: inset 3px 0 0 #c4b5fd; }
-.cer-roll__row.is-rising .cer-roll__who small { color: #c4b5fd; }
 
 @media (prefers-reduced-motion: reduce) {
     .cer-rise__comet, .cer-rise__sparks { display: none; }
@@ -317,3 +314,43 @@
     .cer-rise.has-climb .cer-rise__plus { font-size: clamp(1.8rem, 5.5vh, 2.6rem); }
     .cer-rise.has-climb .cer-rise__marks { margin-top: 6px; }
 }
+
+/* ---------------------------------------------------------------- storybook dress: a violet night above, cream paper below */
+.cer-rise__card {
+    --cer-ink: #2f2150; --cer-muted: #6f5f86;
+    --emb: clamp(96px, 16vh, 160px);
+    --night: calc(var(--emb) + 24px);
+    border: 6px solid transparent; border-radius: 26px;
+    background:
+        linear-gradient(180deg, transparent calc(var(--night) - 5px), #ffe9a8 calc(var(--night) - 5px), #d99a25 var(--night), rgba(94, 60, 20, 0.25) var(--night), transparent calc(var(--night) + 14px)) padding-box,
+        radial-gradient(circle at 50% 50%, #a57bff 0, #6a3ad0 40%, #361379 100%) 0 0 / 100% var(--night) no-repeat padding-box,
+        linear-gradient(180deg, #fffdf6, #fffaf0 55%, #fbeed4) padding-box,
+        linear-gradient(160deg, #fff7cc, #f5c542 24%, #a86b12 50%, #f5c542 70%, #fff7cc 80%, #a86b12) border-box;
+    box-shadow: 0 3px 0 #a86b12, 0 24px 34px -8px rgba(12, 4, 16, 0.65);
+}
+.cer-rise.cer-rise .cer-rise__card { padding-top: 12px; }
+.cer-rise.cer-rise .cer-rise__emblem { width: var(--emb); margin: 0 auto 22px; }
+.cer-rise__aurora { inset: 0 0 auto; height: var(--night); }
+.cer-rise__kicker { font-weight: 600; font-size: 1.1rem; color: #6a3ad0; }
+.cer-rise__kicker i { color: #f2a91f; }
+.cer-rise__name { font-weight: 400; color: #2f2150; }
+.cer-rise__bar { background: #ecdcbb; box-shadow: inset 0 1px 3px rgba(90, 60, 20, 0.4); }
+.cer-rise__col--now .cer-rise__bar i { box-shadow: none; background: linear-gradient(0deg, #c8650c, #fcc63d 70%, #ffe48c); }
+.cer-rise__col b { font-family: var(--cer-title-font); font-weight: 400; font-size: 1.15rem; color: #5b3aa6; }
+.cer-rise__col--now b { color: #a04e06; }
+.cer-rise__col small { font-weight: 600; font-size: 0.92rem; }
+.cer-rise__arc path { stroke: #f2a91f; stroke-width: 4; filter: none; }
+.cer-rise__plus { font-family: var(--cer-title-font); font-weight: 400; color: #a04e06; text-shadow: none; }
+.cer-rise__plus > i { color: #f2a91f; }
+.cer-rise__gain small, .cer-rise__line { font-weight: 500; font-size: 1.05rem; }
+.cer-rise__gain--soft small { color: #a04e06; }
+.cer-rise__proof li, .cer-rise__marks li { font-weight: 600; font-size: 0.95rem; color: #43327a; background: #fff; border: 1.5px solid #d9c6f5; }
+.cer-rise__proof i { color: #16935a; }
+.cer-rise__marks i { color: #f2a91f; }
+.cer-rise__face { background: #ede2fa; }
+.cer-rise__face--initial { font-family: var(--cer-title-font); color: #5b3aa6; }
+.cer-roll__row.is-rising { box-shadow: inset 0 0 0 2px #c9b2f7; }
+
+/* Small screens: the whole card shrinks a little, so its last line always shows. */
+@media (max-height: 820px) { .cer-rise__card { zoom: 0.92; } }
+@media (max-height: 700px) { .cer-rise__card { zoom: 0.8; } }

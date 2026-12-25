@@ -6,6 +6,8 @@ import { getAwardLogMonthlyStarCredit } from './awardLogReasonMeta.js';
 import { gameForReason } from './trainingGroundsCore.mjs';
 import { getLegendQuest, readLegendRecord } from './legendQuestCore.mjs';
 import { powerIconHtml } from '../ui/powerIcons.mjs';
+import { honourIconHtml } from '../ui/honourIcons.mjs';
+import { escapeHtml } from '../utils/html.mjs';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -24,6 +26,7 @@ export const VIRTUE_META = Object.freeze({
     peer_boon: { label: 'Generosity', emoji: '💝' },
     teacher_boon: { label: "Teacher's Boon", emoji: '🎁' },
     excellence: { label: 'Excellence', emoji: '🌟' },
+    quiet_dragon: { label: 'Quiet Focus', emoji: '🌙' },
     quiz_of_the_week: { label: 'Quiz Mastery', emoji: '🧠' },
     showdown: { label: 'Team Spirit', emoji: '⚡' },
     ember_oath: { label: 'Promise Kept', emoji: '🔥' },
@@ -79,10 +82,13 @@ export function monthLabel(date) {
  * Stars for the certificate's period. Monthly uses the score doc only when it was reset this
  * month; a stale doc (no award yet since the month turned) would print last month's total.
  */
-export function scopeStars({ scope, scoreData, scopedLogs, now }) {
+export function scopeStars({ scope, scoreData, scopedLogs, now, month = now, archivedStars = null }) {
     if (scope !== 'monthly') return Math.max(0, Number(scoreData?.totalStars) || 0);
-    const monthStart = `${monthKeyOf(now)}-01`;
-    const fresh = !scoreData?.lastMonthlyResetDate || scoreData.lastMonthlyResetDate === monthStart;
+    const monthStart = `${monthKeyOf(month)}-01`;
+    const past = monthKeyOf(month) !== monthKeyOf(now);
+    // A finished month was saved when the hero's next one began.
+    if (past && archivedStars !== null && Number.isFinite(Number(archivedStars))) return Math.max(0, Number(archivedStars));
+    const fresh = (!past && !scoreData?.lastMonthlyResetDate) || scoreData.lastMonthlyResetDate === monthStart;
     if (fresh && Number.isFinite(Number(scoreData?.monthlyStars))) return Math.max(0, Number(scoreData.monthlyStars));
     const fromLogs = scopedLogs.reduce((sum, log) => sum + getAwardLogMonthlyStarCredit(log), 0);
     return Math.max(0, Math.round(fromLogs * 10) / 10);
@@ -146,6 +152,9 @@ export function certificatePalette(guild, band) {
     };
 }
 
+/** A certificate is praise: only a mark from here up is printed or told to the Oracle (Nasos, 2026-12-25). */
+export const GOOD_TRIAL_PERCENT = 70;
+
 const TITLES = {
     early: { monthly: 'Little Hero of the Month', alltime: 'Little Legend of the Year' },
     junior: { monthly: 'Hero of the Quest', alltime: 'Ultimate Quest Hero' },
@@ -165,7 +174,10 @@ const PRESENTED = {
  *
  * @param {object} input
  * @param {'monthly'|'alltime'} input.scope
- * @param {Date} input.now
+ * @param {Date} input.now                  the day of issue
+ * @param {Date} [input.month]              any day of the month a monthly certificate is for (default: now)
+ * @param {number|null} [input.archivedStars] the saved stars of that month, once it is over
+ * @param {string} [input.yearStart]        "YYYY-MM-DD", first day of the school year
  * @param {object} input.student            { id, name, avatar, heroClass, guildId }
  * @param {object} input.studentClass       { name, logo, questLevel }
  * @param {object|null} input.scoreData     students_scores doc
@@ -191,15 +203,16 @@ export function buildCertificateModel(input) {
         guild = null, heroDef = null, heroTree = null, familiarTypes = {},
         scorePercent = defaultScorePercent, scoreLabel = defaultScoreLabel,
         teacherName = '', schoolName = '', schoolYearLabel = '',
+        month = now, archivedStars = null, yearStart = '',
     } = input;
     const scope = rawScope === 'alltime' ? 'alltime' : 'monthly';
     const band = certificateBand(ageCategory);
-    const monthKey = monthKeyOf(now);
+    const monthKey = monthKeyOf(month);
     const inScope = (value) => scope !== 'monthly' || toMonthKey(value) === monthKey;
 
     const studentLogs = awardLogs.filter((log) => log && log.studentId === student.id);
     const scopedLogs = studentLogs.filter((log) => inScope(log.date));
-    const stars = scopeStars({ scope, scoreData, scopedLogs, now });
+    const stars = scopeStars({ scope, scoreData, scopedLogs, now, month, archivedStars });
     const totalStars = Math.max(0, Number(scoreData?.totalStars) || 0);
     const virtue = leadingVirtue({ scopedLogs, starsByReason: scope === 'alltime' ? scoreData?.starsByReason : null });
 
@@ -249,7 +262,8 @@ export function buildCertificateModel(input) {
     }
 
     // Ember Oaths kept in the period
-    const keptOaths = oaths.filter((o) => o && o.studentId === student.id && o.status === 'kept' && inScope(o.keptAt || o.updatedAt || o.dueDate));
+    const keptOaths = oaths.filter((o) => o && o.studentId === student.id && o.status === 'kept' && inScope(o.keptAt || o.updatedAt || o.dueDate))
+        .sort((a, b) => toMonthKey(a.keptAt || a.updatedAt || a.dueDate).localeCompare(toMonthKey(b.keptAt || b.updatedAt || b.dueDate)));
     const oath = keptOaths.length ? {
         count: keptOaths.length,
         text: String(keptOaths[keptOaths.length - 1].text || '').trim(),
@@ -257,23 +271,25 @@ export function buildCertificateModel(input) {
 
     // Trophy Room treasures gathered in the period (usable relics included; they are still loot)
     const inventory = Array.isArray(scoreData?.inventory) ? scoreData.inventory.filter((i) => i && i.name) : [];
-    const treasures = scope === 'monthly' ? inventory.filter((i) => toMonthKey(i.acquiredAt) === monthKey).length : inventory.length;
+    const treasures = scope === 'monthly' ? inventory.filter((i) => toMonthKey(i.acquiredAt) === monthKey).length
+        : inventory.filter((i) => !yearStart || !toMonthKey(i.acquiredAt) || toMonthKey(i.acquiredAt) >= String(yearStart).slice(0, 7)).length;
 
     // Best trial in the period
     const trials = writtenScores.filter((s) => s && s.studentId === student.id && inScope(s.date || s.createdAt));
     const bestTrial = [...trials]
         .map((s) => ({ s, p: scorePercent(s) }))
-        .filter((x) => Number.isFinite(x.p))
+        .filter((x) => Number.isFinite(x.p) && x.p >= GOOD_TRIAL_PERCENT)
         .sort((a, b) => b.p - a.p)[0];
     const topTrial = bestTrial ? { label: scoreLabel(bestTrial.s) || `${Math.round(bestTrial.p)}%`, title: bestTrial.s.title || '', percent: bestTrial.p } : null;
-    const trialNotes = trials.map((s) => String(s.note || '').trim()).filter(Boolean).slice(0, 3);
+    const trialNotes = trials.filter((s) => scorePercent(s) >= GOOD_TRIAL_PERCENT)
+        .map((s) => String(s.note || '').trim()).filter(Boolean).slice(0, 3);
 
     const crowns = Math.max(0, Number(prodigyWins) || 0);
     const palette = certificatePalette(guild, band);
-    const periodLabel = scope === 'monthly' ? monthLabel(now) : (schoolYearLabel ? `School Year ${schoolYearLabel}` : `${now.getFullYear()}`);
+    const periodLabel = scope === 'monthly' ? monthLabel(month) : (schoolYearLabel ? `School Year ${schoolYearLabel}` : `${now.getFullYear()}`);
 
     const honours = [];
-    honours.push({ key: 'stars', icon: '⭐', value: formatNumber(stars), label: scope === 'monthly' ? 'Stars this month' : 'Stars on the journey' });
+    if (stars > 0) honours.push({ key: 'stars', icon: '⭐', value: formatNumber(stars), label: scope === 'monthly' ? `Stars in ${MONTHS[month.getMonth()]}` : 'Stars this year' });
     if (virtue) honours.push({ key: 'virtue', icon: virtue.emoji, power: virtue.key, value: virtue.label, label: 'Shining virtue' });
     if (hero) honours.push({ key: 'hero', icon: hero.icon, value: hero.level > 0 ? `Level ${hero.level}` : 'Path begun', label: `${hero.className} path` });
     if (crowns > 0) honours.push({ key: 'prodigy', icon: '👑', value: crowns === 1 ? 'Crowned once' : `Crowned ×${crowns}`, label: 'Prodigy of the Month' });
@@ -284,11 +300,14 @@ export function buildCertificateModel(input) {
 
     return {
         scope,
+        month: scope === 'monthly' ? month.getMonth() : now.getMonth(),
+        monthKey: scope === 'monthly' ? monthKey : '',
+        thisMonth: monthKey === monthKeyOf(now),
+        studentId: student.id,
         band,
         palette,
         title: TITLES[band][scope],
         presentedTo: PRESENTED[band],
-        crestIcon: scope === 'monthly' ? '⭐' : '🏆',
         eyebrow: scope === 'monthly' ? 'Monthly Quest' : "Legend's Journey",
         periodLabel,
         name: String(student.name || '').trim(),
@@ -352,9 +371,9 @@ const VOICE = {
 /** System + user prompt for the citation, built only from facts the certificate also prints. */
 export function buildCertificatePrompt(model) {
     const firstName = model.name.split(/\s+/)[0] || model.name;
-    const period = model.scope === 'monthly' ? `this month (${model.periodLabel})` : `the whole school year${model.periodLabel ? ` (${model.periodLabel})` : ''}`;
+    const period = model.scope === 'monthly' ? `${model.thisMonth ? 'this month' : 'last month, now over'} (${model.periodLabel})` : `the whole school year${model.periodLabel ? ` (${model.periodLabel})` : ''}`;
     const system = `You write the citation on a fantasy-themed classroom achievement certificate in a world called "The Great Class Quest". The reader is ${VOICE[model.band]}
-Speak directly to the student ("you"). Mention one or two of the real deeds you are given, and never invent achievements, numbers, grades or names.
+Speak directly to the student ("you"). Mention one or two of the real deeds you are given, and never invent achievements, numbers, grades or names. This page is praise that goes home: never mention a weakness, a low mark or anything still to improve, even if a teacher note does.
 Plain text only: no markdown, no quotation marks around the text, no emoji, no greeting and no sign-off.`;
 
     const facts = [
@@ -380,6 +399,25 @@ Plain text only: no markdown, no quotation marks around the text, no emoji, no g
     return { system, user };
 }
 
+/**
+ * A plain citation from the same facts, for a teacher who writes the words without the Oracle:
+ * something true to start from, never a blank page.
+ */
+export function suggestCitation(model) {
+    const young = model.band === 'early' || model.band === 'junior';
+    const when = model.scope === 'monthly' ? `In ${MONTHS[model.month]}` : 'This year';
+    const virtue = model.virtue && ['respect', 'teamwork', 'focus', 'creativity'].includes(model.virtue.key) ? model.virtue.label.toLowerCase() : '';
+    const stars = model.stars > 0 ? `${formatNumber(model.stars)} ${model.stars === 1 ? 'star' : 'stars'}` : '';
+    const lines = [];
+    if (stars && virtue) lines.push(young ? `${when} you earned ${stars} and showed us wonderful ${virtue}.` : `${when} you earned ${stars}, and your ${virtue} stood out in every lesson.`);
+    else if (stars) lines.push(`${when} you earned ${stars} with your own hard work.`);
+    else lines.push(`${when} you were a true part of our quest.`);
+    if (model.oath) lines.push(young ? 'You made a promise and you kept it!' : 'You made a promise and you kept it.');
+    else if (model.topTrial) lines.push(young ? 'You did great work in your trials too!' : 'Your trial work showed how carefully you prepare.');
+    lines.push(young ? 'We are so proud of you!' : 'Your class is stronger because you are in it.');
+    return lines.join(' ');
+}
+
 /** Clean a model reply into one printable paragraph. */
 export function cleanCitation(text, maxLength = 320) {
     let t = String(text || '')
@@ -398,27 +436,27 @@ export function cleanCitation(text, maxLength = 320) {
 
 // ─── Markup ──────────────────────────────────────────────────────────────────
 
-export function escapeHtml(value) {
-    return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+export { escapeHtml };
+
+const MEDAL = (c, main, light) => `<svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true"><path d="M60 5l8.500 6.500 10.500-2.500 6 9 10.800 1 2.400 10.500 9.500 5-1.200 10.800 7.500 7.700-4.500 9.800 4.500 9.900-7.500 7.700 1.200 10.800-9.500 5-2.400 10.500-10.800 1-6 9-10.500-2.500L60 115l-8.500-6.500-10.500 2.500-6-9-10.800-1-2.400-10.500-9.500-5 1.200-10.800-7.500-7.700 4.500-9.900-4.500-9.800 7.500-7.700-1.200-10.800 9.500-5 2.400-10.500 10.800-1 6-9 10.500 2.500Z" fill="${mixHex(main, '#000000', 0.28)}"/><circle cx="60" cy="58.500" r="49" fill="${main}"/><path d="M60 9.500a49 49 0 0 0-49 49c0 6 1 11 3 16 6-30 34-48 72-56-7-6-16-9-26-9Z" fill="${light}" opacity=".55"/><circle cx="60" cy="60" r="38.500" fill="${mixHex(main, '#000000', 0.3)}"/><circle cx="60" cy="61.500" r="37.500" fill="${mixHex(main, '#ffffff', 0.1)}"/><circle cx="60" cy="60" r="38.500" fill="none" stroke="${c.goldLight}" stroke-width="2.200"/></svg>`;
+
+const TAILS = (c) => `<svg viewBox="0 0 120 70" width="100%" height="100%" aria-hidden="true"><path d="M28 0h28l-8 68-15-13-16 9Z" fill="${c.primary}"/><path d="M28 0h12L26 60l-9 4Z" fill="#fff" opacity=".18"/><path d="M64 0h28l11 64-16-9-15 13Z" fill="${mixHex(c.primary, '#000000', 0.18)}"/></svg>`;
+
+/** A silk banner on a gilt rod; the picture and the words lie on top of it. */
+const SILK = (main, dark, light) => `<svg viewBox="0 0 150 210" width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true"><path d="M12 9h126v170l-31.500 25L75 184l-31.500 20L12 179Z" fill="${dark}"/><path d="M12 6h126v170l-31.500 25L75 181l-31.500 20L12 176Z" fill="${main}"/><path d="M12 6h24v188.500L12 176Z" fill="${light}" opacity=".3"/><path d="M62 6h16l-3 175-16 10Z" fill="${light}" opacity=".16"/><path d="M116 6h22v170l-22 18Z" fill="#000" opacity=".16"/><path d="M12 170.500l31.500 25L75 175.500l31.500 20 31.500-25v5.500l-31.500 25L75 181l-31.500 20L12 176Z" fill="#e9b949"/><rect x="3" y="0" width="144" height="11" rx="5.500" fill="#a86f16"/><rect x="3" y="0" width="144" height="6" rx="3" fill="#ffe9a8"/><circle cx="5.500" cy="5.500" r="5.500" fill="#e9b949"/><circle cx="144.500" cy="5.500" r="5.500" fill="#e9b949"/></svg>`;
+
+const FLOURISH = (c) => `<svg viewBox="0 0 420 20" width="420" height="20" aria-hidden="true"><path d="M8 10.500C80 7 130 9 188 10.500 130 12 80 14 8 10.500ZM412 10.500C340 7 290 9 232 10.500 290 12 340 14 412 10.500Z" fill="${c.gold}"/><path d="M210 1l3 6.500 7 .800-5.200 4.700 1.500 7-6.300-3.500-6.300 3.500 1.500-7-5.200-4.700 7-.800Z" fill="${c.gold}"/><path d="M210 1v15.500L203.700 20l1.500-7-5.200-4.700 7-.800Z" fill="${c.goldLight}"/></svg>`;
+
+/** Which painted village stands at the head of the page: the month it honours, or June for a whole year. */
+export function certificateScene(model) {
+    return { month: model.scope === 'monthly' ? model.month : 5, light: 'day' };
 }
-
-const CORNER_SVG = (c) => `<svg viewBox="0 0 90 90" width="90" height="90" aria-hidden="true"><path d="M8 84V28Q8 8 28 8h56" fill="none" stroke="${c.gold}" stroke-width="2.2"/><path d="M15 84V31q0-16 16-16h53" fill="none" stroke="${c.gold}" stroke-width=".9" opacity=".7"/><path d="M31 22c9-1 13 6 8 11-3 3-7 0-5-3M22 31c-1 9 6 13 11 8 3-3 0-7-3-5" fill="none" stroke="${c.gold}" stroke-width="1.5" stroke-linecap="round"/><path d="M18 8.5 27.5 18 18 27.5 8.5 18Z" fill="${c.primary}" stroke="${c.goldLight}" stroke-width="1.6"/><circle cx="18" cy="18" r="2.6" fill="${c.goldLight}"/><circle cx="48" cy="11.5" r="1.6" fill="${c.gold}"/><circle cx="11.5" cy="48" r="1.6" fill="${c.gold}"/></svg>`;
-
-const SEAL_SVG = (c) => `<svg viewBox="0 0 120 120" width="118" height="118" aria-hidden="true"><path d="M60 4l9 7 11-3 5 10 11 2 1 11 9 6-4 10 6 9-7 8 2 11-10 4-3 11-11-1-7 9-9-6-10 5-6-9-11 0-2-11-10-4 2-11-7-8 6-9-4-10 9-6 1-11 11-2 5-10 11 3z" fill="${c.primary}"/><circle cx="60" cy="60" r="41" fill="${c.ink}" opacity=".28"/><circle cx="60" cy="60" r="38" fill="none" stroke="${c.goldLight}" stroke-width="2"/><circle cx="60" cy="60" r="33" fill="none" stroke="${c.goldLight}" stroke-width="1" stroke-dasharray="2 3"/></svg>`;
-
-const RIBBON_SVG = (c) => `<svg viewBox="0 0 120 70" width="96" height="56" aria-hidden="true"><path d="M30 0h24l-6 70-15-14-14 10z" fill="${c.secondary}"/><path d="M66 0h24l7 66-14-10-15 14z" fill="${c.primary}"/></svg>`;
-
-const LAUREL_SVG = (c, flip = false) => `<svg viewBox="0 0 60 120" width="46" height="92" aria-hidden="true" style="${flip ? 'transform:scaleX(-1);' : ''}"><path d="M48 116C18 96 10 60 26 8" fill="none" stroke="${c.gold}" stroke-width="2.2" stroke-linecap="round"/>${[18, 34, 50, 66, 82, 98].map((y, i) => `<ellipse cx="${30 - i * 1.6}" cy="${y}" rx="9" ry="4.2" transform="rotate(${-38 + i * 4} ${30 - i * 1.6} ${y})" fill="${i % 2 ? c.gold : c.goldLight}"/><ellipse cx="${40 - i * 0.8}" cy="${y + 6}" rx="8" ry="3.6" transform="rotate(${30 - i * 3} ${40 - i * 0.8} ${y + 6})" fill="${i % 2 ? c.goldLight : c.gold}"/>`).join('')}</svg>`;
 
 /**
  * Inner markup of #certificate-template. Element ids are kept stable (cert-title, cert-student-name,
- * cert-text, cert-avatar, cert-guild-emblem, cert-teacher-name, cert-date, cert-app-logo, …) so
- * callers and the guidebook capture can still find them. `assets` carries resolved image URLs.
+ * cert-text, cert-avatar, cert-guild-emblem, cert-teacher-name, cert-date, …) so
+ * callers and the guidebook capture can still find them. `assets` carries resolved image URLs and,
+ * as ready SVG markup, the hero's own drawn companion (`familiarSvg`).
  */
 export function renderCertificateInner(model, { citation = '', placeholder = '', assets = {} } = {}) {
     const c = model.palette;
@@ -427,7 +465,7 @@ export function renderCertificateInner(model, { citation = '', placeholder = '',
     const guild = model.guild;
     const citationHtml = citation
         ? e(citation)
-        : `<span class="gcq-cert__placeholder">${e(placeholder || 'The Oracle’s citation will be inscribed here.')}</span>`;
+        : `<span class="gcq-cert__placeholder">${e(placeholder || 'The words of praise go here.')}</span>`;
 
     const avatar = model.avatar
         ? `<img id="cert-avatar" data-cert-stamp="circle" src="${e(assets.avatar || model.avatar)}" alt="" loading="eager" decoding="sync" class="gcq-cert__avatar-img">`
@@ -435,84 +473,53 @@ export function renderCertificateInner(model, { citation = '', placeholder = '',
 
     const emblem = guild && assets.guildEmblem
         ? `<img id="cert-guild-emblem" data-cert-stamp="contain" src="${e(assets.guildEmblem)}" alt="" loading="eager" decoding="sync" class="gcq-cert__emblem-img">`
-        : `<img id="cert-guild-emblem" src="" alt="" style="display:none"><span class="gcq-cert__emblem-emoji">${e(guild?.emoji || model.classLogo)}</span>`;
+        : `<img id="cert-guild-emblem" src="" alt="" style="display:none">${honourIconHtml(guild?.emoji || model.classLogo, 'gcq-cert__banner-icon')}`;
 
     const pillIds = { stars: 'cert-stars-pill', virtue: 'cert-virtue-pill', hero: 'cert-hero-pill' };
     const honours = model.honours.map((h) => `
         <div class="gcq-cert__honour"${pillIds[h.key] ? ` id="${pillIds[h.key]}"` : ''}>
-            <span class="gcq-cert__honour-icon">${powerIconHtml(h.power) || e(h.icon)}</span>
-            <span class="gcq-cert__honour-value">${e(h.value)}</span>
-            <span class="gcq-cert__honour-label">${e(h.label)}</span>
+            <span class="gcq-cert__honour-icon">${honourPicture(h, assets)}</span>
+            <span class="gcq-cert__honour-text"><b class="gcq-cert__honour-value">${e(h.value)}</b><span class="gcq-cert__honour-label">${e(h.label)}</span></span>
         </div>`).join('');
 
-    const skills = hero?.skills?.length
-        ? `<span class="gcq-cert__skills-label">Skills mastered</span>${hero.skills.map((s) => `<span class="gcq-cert__skill">${e(s.icon)} ${e(s.name)}</span>`).join('<span class="gcq-cert__skill-sep">✦</span>')}`
-        : '';
+    const lines = [];
+    if (hero?.legend) lines.push(`<p id="cert-legend" class="gcq-cert__legend">${honourIconHtml('👑')}<span><b>${e(hero.legend.name)}</b>, who fulfilled the Legend Quest ${e(hero.legend.quest)}</span></p>`);
+    if (hero?.skills?.length) lines.push(`<p class="gcq-cert__skills">Skills mastered: <b>${hero.skills.map((s) => e(s.name)).join(', ')}</b></p>`);
 
-    const legendLine = hero?.legend
-        ? `<p id="cert-legend" class="gcq-cert__legend"><span class="gcq-cert__legend-crown">👑</span>${e(hero.legend.name)}<span class="gcq-cert__legend-sub">Legend Quest fulfilled: ${e(hero.legend.quest)}</span></p>`
-        : '';
-
-    const metaBits = [
-        `${model.classLogo} ${model.className}`.trim(),
-        model.league ? `${model.league} League` : '',
-        model.scope === 'monthly' && model.totalStars ? `${model.totalStars} stars on the journey` : '',
-    ].filter(Boolean);
+    const place = [model.className, model.league ? `${model.league} League` : ''].filter(Boolean);
+    const heroColour = hero?.accent && /^#[0-9a-f]{6}$/i.test(hero.accent) ? mixHex(hero.accent, '#1c1917', 0.28) : '#33529b';
+    const scene = assets.scene ? `<img class="gcq-cert__village" src="${e(assets.scene)}" alt="" loading="eager" decoding="sync">` : '';
 
     return `
-        <div class="gcq-cert__paper">
-            <div class="gcq-cert__rule gcq-cert__rule--outer"></div>
-            <div class="gcq-cert__rule gcq-cert__rule--gold"></div>
-            <div class="gcq-cert__rule gcq-cert__rule--inner"></div>
-            <div id="cert-corner-tl" class="gcq-cert__corner gcq-cert__corner--tl">${CORNER_SVG(c)}</div>
-            <div id="cert-corner-tr" class="gcq-cert__corner gcq-cert__corner--tr">${CORNER_SVG(c)}</div>
-            <div id="cert-corner-bl" class="gcq-cert__corner gcq-cert__corner--bl">${CORNER_SVG(c)}</div>
-            <div id="cert-corner-br" class="gcq-cert__corner gcq-cert__corner--br">${CORNER_SVG(c)}</div>
-
-            <header class="gcq-cert__head">
-                <div class="gcq-cert__banner">
-                    <img id="cert-app-logo" data-cert-stamp="contain" class="gcq-cert__logo" src="${e(assets.appLogo || '')}" alt="" loading="eager" decoding="sync"${assets.appLogo ? '' : ' style="display:none"'}>
-                    <span>The Great Class Quest</span>
-                    <span class="gcq-cert__banner-dot">•</span>
-                    <span>${e(model.eyebrow)}</span>
-                </div>
-                <div class="gcq-cert__crest-row">
-                    <span class="gcq-cert__laurel">${LAUREL_SVG(c)}</span>
-                    <div id="cert-icon" class="gcq-cert__crest">${e(model.crestIcon)}</div>
-                    <span class="gcq-cert__laurel">${LAUREL_SVG(c, true)}</span>
-                </div>
+        <div class="gcq-cert__gilt"><div class="gcq-cert__band"><div class="gcq-cert__bead"><div class="gcq-cert__paper">
+            <header class="gcq-cert__sky">
+                ${scene}
+                <div class="gcq-cert__glow"></div>
                 <h1 id="cert-title" class="gcq-cert__title">${e(model.title)}</h1>
-                <p class="gcq-cert__period">${e(model.periodLabel)}</p>
             </header>
+            <div class="gcq-cert__rail"></div>
 
-            <section class="gcq-cert__body">
-                <div class="gcq-cert__side gcq-cert__side--hero">
-                    <div class="gcq-cert__medallion">
-                        <div class="gcq-cert__medallion-ring">${avatar}</div>
-                        ${hero ? `<span class="gcq-cert__medallion-badge">${e(hero.icon)}</span>` : ''}
-                    </div>
-                    <p class="gcq-cert__side-title">${e(hero ? hero.title : 'Rising Hero')}</p>
-                    <p class="gcq-cert__side-sub">${e(hero ? `${hero.className}${hero.level > 0 ? ` · Level ${hero.level}` : ''}` : (model.league ? `${model.league} League` : 'Hero of the Quest'))}</p>
-                </div>
+            <div class="gcq-cert__banner gcq-cert__banner--guild" id="cert-guild-pill">
+                ${SILK(c.primary, mixHex(c.primary, '#000000', 0.4), mixHex(c.primary, '#ffffff', 0.6))}
+                <div class="gcq-cert__banner-in">${emblem}<b>${e(guild ? guild.name : model.className)}</b><span>${e(guild ? (guild.motto || 'Guild of the Quest') : 'Class of the Quest')}</span></div>
+            </div>
+            <div class="gcq-cert__banner gcq-cert__banner--hero">
+                ${SILK(heroColour, mixHex(heroColour, '#000000', 0.4), mixHex(heroColour, '#ffffff', 0.6))}
+                <div class="gcq-cert__banner-in">${honourIconHtml(hero ? hero.icon : '⭐', 'gcq-cert__banner-icon')}<b>${e(hero ? hero.title : 'Rising Hero')}</b><span>${e(hero ? `${hero.className}${hero.level > 0 ? `, level ${hero.level}` : ''}` : (model.league ? `${model.league} League` : 'Hero of the Quest'))}</span></div>
+            </div>
+            ${assets.familiarSvg ? `<div class="gcq-cert__familiar">${assets.familiarSvg}</div>` : ''}
+            <div class="gcq-cert__portrait"><div class="gcq-cert__portrait-in">${avatar}</div></div>
+            <p class="gcq-cert__period">${e(model.periodLabel)}</p>
 
-                <div class="gcq-cert__center">
-                    <p class="gcq-cert__presented">${e(model.presentedTo)}</p>
-                    <p id="cert-student-name" class="gcq-cert__name">${e(model.name)}</p>
-                    <div class="gcq-cert__flourish"><span></span><i>❦</i><span></span></div>
-                    <div id="cert-text" class="gcq-cert__citation">${citationHtml}</div>
-                </div>
-
-                <div class="gcq-cert__side gcq-cert__side--guild" id="cert-guild-pill">
-                    <div class="gcq-cert__shield">${emblem}</div>
-                    <p class="gcq-cert__side-title">${e(guild ? guild.name : model.className)}</p>
-                    <p class="gcq-cert__side-sub">${e(guild ? (guild.motto || 'Guild of the Quest') : 'Class of the Quest')}</p>
-                </div>
+            <section class="gcq-cert__main">
+                <p class="gcq-cert__presented">${e(model.presentedTo)}</p>
+                <p id="cert-student-name" class="gcq-cert__name">${e(model.name)}</p>
+                <div class="gcq-cert__flourish">${FLOURISH(c)}</div>
+                <div class="gcq-cert__words"><div id="cert-text" class="gcq-cert__citation">${citationHtml}</div></div>
             </section>
 
             <div id="cert-badges" class="gcq-cert__honours">${honours}</div>
-            <div id="cert-flair-row" class="gcq-cert__skills">${skills}</div>
-            ${legendLine}
-            <p id="cert-meta" class="gcq-cert__meta"><span id="cert-class-name">${e(metaBits[0] || '')}</span>${metaBits.slice(1).map((b, i) => `<span class="gcq-cert__meta-dot">•</span><span${i === 0 && model.league ? ' id="cert-league-pill"' : ''}>${e(b)}</span>`).join('')}</p>
+            <div id="cert-flair-row" class="gcq-cert__lines">${lines.join('')}</div>
 
             <footer class="gcq-cert__foot">
                 <div class="gcq-cert__sign">
@@ -520,16 +527,22 @@ export function renderCertificateInner(model, { citation = '', placeholder = '',
                     <p class="gcq-cert__sign-label">Quest Master</p>
                 </div>
                 <div class="gcq-cert__seal">
-                    <div class="gcq-cert__seal-ribbon">${RIBBON_SVG(c)}</div>
-                    <div class="gcq-cert__seal-wax">${SEAL_SVG(c)}<span class="gcq-cert__seal-mark">${e(guild?.emoji || model.crestIcon)}</span></div>
-                    <p class="gcq-cert__school" data-school-name>${e(model.schoolName || 'Your School')}</p>
+                    <div class="gcq-cert__seal-tails">${TAILS(c)}</div>
+                    <div class="gcq-cert__seal-wax">${MEDAL(c, '#d99a2b', '#fff0bd')}<span class="gcq-cert__seal-mark">${honourIconHtml(model.scope === 'monthly' ? '⭐' : '🏆')}</span></div>
                 </div>
                 <div class="gcq-cert__sign">
                     <p id="cert-date" class="gcq-cert__sign-name">${e(model.dateLabel)}</p>
-                    <p class="gcq-cert__sign-label">Date of Issue</p>
+                    <p class="gcq-cert__sign-label">Date of issue</p>
                 </div>
             </footer>
-        </div>`;
+            <p id="cert-meta" class="gcq-cert__meta">${honourIconHtml(model.classLogo, 'gcq-cert__logo')}<span id="cert-class-name">${e(place.join(' · '))}</span>${model.schoolName ? `<span data-school-name>${e(model.schoolName)}</span>` : ''}</p>
+        </div></div></div></div>`;
+}
+
+/** The picture of one honour: a power's own icon, the hero's own companion, or the logo pack's drawing. */
+export function honourPicture(h, assets = {}) {
+    if (h.key === 'familiar' && assets.familiarSvg) return assets.familiarSvg;
+    return powerIconHtml(h.power) || honourIconHtml(h.icon);
 }
 
 /** CSS custom properties that theme the certificate root. */

@@ -14,7 +14,7 @@ export const BANK_MODES = Object.freeze([
     { key: 'all', label: 'Every point counts', hint: 'Every duellist banks the points they won' },
     { key: 'winner', label: 'Winner takes all', hint: 'Only the crowned hero banks points' }
 ]);
-export const DEFAULT_RULES = Object.freeze({ size: 2, winBonus: 2, target: 0, bank: 'all' });
+export const DEFAULT_RULES = Object.freeze({ size: 2, winBonus: 2, target: 5, bank: 'all' });
 
 const pick = (list, value, fallback) => (list.includes(value) ? value : fallback);
 const n0 = (v) => Math.max(0, Math.round(Number(v) || 0));

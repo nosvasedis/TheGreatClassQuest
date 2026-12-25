@@ -1,79 +1,53 @@
 // /ui/modals/leagueArchive.js
-// League Archive (Team Quest · past months): each closed month is a charted
-// sheet of the atlas. A month rail with waypoint pips, league chips and a class
-// search sit on top; every league gets a race chart (where each party stopped
-// on the road), a champion's pennant and a standings ledger.
-import { escapeHtml as esc } from '../../utils/html.mjs';
+// League Archive (Team Quest · past months): an atlas with a page for each closed month. On the
+// left the living map's own land, painted for that month, with every party standing where it stopped
+// (they can walk the month again); on the right each league's champion and standings, where a
+// class's line opens into the story behind its numbers. The Map Journal shares the window.
+// Numbers: features/leagueArchiveReader.js and leagueArchiveCore.mjs; markup: leagueArchiveView.mjs.
 import '../../styles/league_archive.css';
-import '../../styles/quest_ranks.css';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
-import { questLeagues, getQuestLeagueDefinition } from '../../constants.js';
-import { getAwardLogMonthlyStarCredit, STAR_MANAGER_SOURCE } from '../../features/awardLogReasonMeta.js';
-import {
-    BEYOND_MARKS,
-    QUEST_ROAD_STOPS,
-    buildArchiveMonthEntry,
-    collectArchiveCrossings,
-    describeArchiveSky,
-    listArchiveLostLessons,
-    resolveArchiveHeroStars,
-    sumArchiveLogStarsByStudent,
-    describeArchiveGaps,
-    describeArchiveStretch,
-    describeChampionLine,
-    formatArchiveStars,
-    getArchiveTrackMax,
-    getArchiveTrackPosition,
-    layoutArchiveRaceLanes,
-    summarizeArchiveLeague
-} from '../../features/leagueArchiveCore.mjs';
-import { QUEST_MAP_ZONES } from '../../features/questMapZones.mjs';
-import { db, query, collection, where, getDocs } from '../../firebase.js';
-import { showAnimatedModal, hideModal } from './base.js';
-import { playSound } from '../../audio.js';
+import { questLeagues } from '../../constants.js';
+import { describeArchiveGaps, foldArchiveText, listArchiveClosures } from '../../features/leagueArchiveCore.mjs';
+import { createArchiveReader } from '../../features/leagueArchiveReader.js';
+import { archiveIcon, archiveIconSheet } from '../../features/questArt/archiveIcons.mjs';
 import { getSchoolYearStartMonthDate, getViewableCompletedMonthStart } from '../../utils/schoolYear.js';
-import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
-import { rankForLevel } from '../../features/questRanksCore.mjs';
-import { rankCrestSvg } from '../../features/questRankCrest.mjs';
-import { REALM_CRESTS } from '../../features/questArt/questCrests.mjs';
+import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
+import { quietly } from '../../utils/runtimeMetrics.js';
+import { playSound } from '../../audio.js';
+import { showAnimatedModal, hideModal } from './base.js';
+import {
+    ALL, beforeHtml, foundHtml, leaguesHtml, loadingHtml, mapHtml, mapParties, mapPartiesHtml, messageHtml, missingHtml, monthLong,
+    monthLook, monthsHtml, notesHtml, placeOnMap, retryHtml, sheetHtml, taleHtml, walkedPath
+} from './leagueArchiveView.mjs';
 
 const MODAL_ID = 'league-archive-modal';
-const ALL = 'all';
+/** Leafing quickly through the months paints only the one the teacher stops at. */
+const LAND_AFTER_MS = 320;
+const WALK_MS = 2600;
 
-const ZONE_BADGES = REALM_CRESTS;
+const view = { league: ALL, query: '', monthKey: '', journal: false, open: '' };
+let reader = null;
+/** The month on the page, also when a part of it could not be read. */
+let shown = null;
+/** Every new page takes a number, so a slow answer never lands on a later page. */
+let turn = 0;
+let frame = null;
+let landTimer = 0;
+let landKey = '';
+let openedFrom = null;
 
-const RANK_WORDS = ['1st', '2nd', '3rd'];
-
-// What the teacher is looking at; kept while stepping through months.
-const view = { league: ALL, query: '', monthKey: '', journal: false };
-// Per open: computed standings by month, and the year's quest completions.
-const monthCache = new Map();
-let questHistoryRows = null;
-let starManagerRows = null;
-let archiveToken = 0;
-let bound = false;
-
-function rankWord(rank) {
-    return RANK_WORDS[rank - 1] || `${rank}th`;
-}
-
-function monthLong(monthKey) {
-    const [year, month] = String(monthKey || '').split('-').map(Number);
-    if (!year || !month) return '';
-    return new Date(year, month - 1, 1).toLocaleString('en-GB', { month: 'long', year: 'numeric' });
-}
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const part = (name) => frame.querySelector(`[data-la="${name}"]`);
+const myClasses = () => new Set((state.get('allTeachersClasses') || []).map((c) => c.id));
 
 /** Every closed month of this school year, oldest first (never the live month, never last year's). */
 function listChartedMonths() {
-    const start = getSchoolYearStartMonthDate(state.getActiveSchoolYearStartDate(), state.getActiveSchoolYearKey());
-    const ceiling = getViewableCompletedMonthStart({
-        startsAt: state.getActiveSchoolYearStartDate(),
-        yearKey: state.getActiveSchoolYearKey(),
-        now: new Date()
-    });
+    const startsAt = state.getActiveSchoolYearStartDate();
+    const yearKey = state.getActiveSchoolYearKey();
+    const ceiling = getViewableCompletedMonthStart({ startsAt, yearKey, now: new Date() });
     if (!ceiling) return [];
-    const cursor = start ? new Date(start) : new Date(ceiling);
+    const cursor = new Date(getSchoolYearStartMonthDate(startsAt, yearKey) || ceiling);
     const keys = [];
     while (cursor <= ceiling && keys.length < 24) {
         keys.push(utils.getMonthKey(cursor));
@@ -87,764 +61,412 @@ function getLeaguesWithClasses() {
     return questLeagues.filter((league) => used.has(league));
 }
 
-function getMyClassIds() {
-    return new Set((state.get('allTeachersClasses') || []).map((c) => c.id));
-}
-
-function leagueIcon(league) {
-    return getQuestLeagueDefinition(league)?.pickerIcon || 'fa-shield-halved';
-}
-
-// --- Data -----------------------------------------------------------------
-
-async function loadQuestHistory() {
-    if (questHistoryRows) return questHistoryRows;
-    const yearKey = state.getActiveSchoolYearKey();
-    if (!yearKey) throw new Error('School year unavailable; quest history reads are blocked.');
-    const snap = await getDocs(query(
-        collection(db, `${PUBLIC_DATA_PATH}/quest_history`),
-        where('schoolYearKey', '==', yearKey)
-    ));
-    questHistoryRows = snap.docs.map((d) => d.data());
-    return questHistoryRows;
-}
-
-/**
- * Star Manager rows of the year (Settings › Add Historical Award). They are written
- * later than the lesson they are for, so a read by write time files them in the wrong
- * month: they are matched to their month by their own date instead.
- */
-async function loadStarManagerRows() {
-    if (starManagerRows) return starManagerRows;
-    const yearKey = state.getActiveSchoolYearKey();
-    if (!yearKey) return [];
-    const snap = await getDocs(query(
-        collection(db, `${PUBLIC_DATA_PATH}/award_log`),
-        where('schoolYearKey', '==', yearKey),
-        where('source', '==', STAR_MANAGER_SOURCE)
-    ));
-    starManagerRows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    return starManagerRows;
-}
-
-/** The goals the Ceremony of the Month locked for that month, by class id. */
-async function loadLockedCeremonyGoals(monthKey) {
-    const goals = new Map();
-    const snap = await getDocs(query(
-        collection(db, `${PUBLIC_DATA_PATH}/ceremony_snapshots`),
-        where('monthKey', '==', monthKey)
-    ));
-    snap.docs.forEach((d) => {
-        const data = d.data();
-        if (!['locked', 'completed'].includes(data.status)) return;
-        if (data.schoolYearKey && data.schoolYearKey !== state.getActiveSchoolYearKey()) return;
-        (Array.isArray(data.classResults) ? data.classResults : []).forEach((row) => {
-            const goal = Number(row?.goal);
-            if (row?.id && goal > 0 && !goals.has(row.id)) goals.set(row.id, goal);
-        });
-    });
-    return goals;
-}
-
-function createdAtOf(record) {
-    const at = record?.createdAt;
-    if (!at) return null;
-    const d = typeof at.toDate === 'function' ? at.toDate() : new Date(at?.seconds ? at.seconds * 1000 : at);
-    return Number.isNaN(d.getTime()) ? null : d;
-}
-
-/** Classes and heroes that did not exist yet by the end of that month are left out of it. */
-function existedBy(record, monthEnd) {
-    const created = createdAtOf(record);
-    return !created || created <= monthEnd;
-}
-
-const withinTime = (promise, ms, fallback) => Promise.race([
-    Promise.resolve(promise).catch(() => fallback),
-    new Promise((resolve) => setTimeout(() => resolve(fallback), ms))
-]);
-
-/**
- * Final standings of every league for one closed month, rebuilt from that month's own
- * facts: its heroes and their stars (archived counter, live counter, or the month's
- * award rows by their own date), the class's own Team Quest gifts, the quest level it
- * raced at, its lessons and holidays, and the goal it had to fill. Progress is not
- * clamped at 100%.
- */
-async function computeMonth(monthKey) {
-    if (monthCache.has(monthKey)) return monthCache.get(monthKey);
-
-    const [year, month] = monthKey.split('-').map(Number);
-    const monthStart = new Date(year, month - 1, 1);
-    const monthEnd = new Date(year, month, 0, 23, 59, 59, 999);
-    let logs = [];
-    let history = {};
-    let questHistoryData = [];
-    let lockedGoals = new Map();
-    let readFailed = false;
-    try {
-        const { fetchLogsForMonth } = await import('../../db/queries.js');
-        const { fetchMonthlyHistory } = await import('../../state.js');
-        const [monthLogs, managerRows, archivedRows, records, goals] = await Promise.all([
-            withinTime(fetchLogsForMonth(year, month, { throwOnError: true }), 8000, null),
-            withinTime(loadStarManagerRows(), 6000, []),
-            withinTime(fetchMonthlyHistory(monthKey), 8000, {}),
-            withinTime(loadQuestHistory(), 6000, []),
-            withinTime(loadLockedCeremonyGoals(monthKey), 5000, new Map())
-        ]);
-        if (monthLogs === null) readFailed = true;
-        logs = [...(monthLogs || []), ...(managerRows || [])];
-        history = archivedRows || {};
-        questHistoryData = records || [];
-        lockedGoals = goals || new Map();
-    } catch (error) {
-        console.error('League Archive fetch error:', error);
-        readFailed = true;
-    }
-
-    const ranges = state.get('schoolHolidayRanges') || [];
-    const overrides = state.get('allScheduleOverrides') || [];
-    const allClasses = state.get('allSchoolClasses') || [];
-    const allStudents = state.get('allStudents') || [];
-    const scoresById = new Map((state.get('allStudentScores') || []).map((s) => [s.id, s]));
-    const logTotals = sumArchiveLogStarsByStudent(logs, monthKey, getAwardLogMonthlyStarCredit);
-    const crossings = collectArchiveCrossings(allClasses, questHistoryData);
-    const byLeague = new Map();
-
-    for (const league of questLeagues) {
-        const classesInLeague = allClasses.filter((c) => c.questLevel === league && existedBy(c, monthEnd));
-        if (!classesInLeague.length) continue;
-
-        const entries = classesInLeague.map((c) => {
-            const roster = allStudents.filter((s) => s.classId === c.id && existedBy(s, monthEnd));
-            const heroStars = roster.reduce((sum, s) => sum + resolveArchiveHeroStars({
-                studentId: s.id, monthKey, history, score: scoresById.get(s.id), logTotals
-            }).stars, 0);
-            const crossing = crossings.find((h) => h.classId === c.id && h.monthKey === monthKey) || null;
-            const lessons = utils.getMonthlyLessonBalanceForDate(c, ranges, overrides, monthStart);
-            const entry = buildArchiveMonthEntry({
-                heroStars,
-                classBonus: Number(c.teamQuestBonuses?.[monthKey]) || 0,
-                goal: utils.calculateMonthlyClassGoalForDate(c, roster.length, ranges, overrides, monthStart, crossings),
-                crossing,
-                lockedGoal: lockedGoals.get(c.id) || 0
-            });
-            return {
-                ...c,
-                ...entry,
-                heroes: roster.length,
-                daysLost: lessons.lost,
-                lessonsScheduled: lessons.scheduled,
-                lostLessons: listArchiveLostLessons(c, monthKey, ranges, overrides),
-                goalModifier: utils.getMonthlyGoalModifierForDate(c, ranges, overrides, monthStart),
-                historicalLevel: utils.getHistoricalDifficultyForMonth(c, monthStart, crossings)
-            };
-        }).sort(utils.sortTeamQuestEntries)
-            .map((entry, index) => ({ ...entry, rank: index + 1 }));
-
-        byLeague.set(league, entries);
-    }
-
-    const result = { monthKey, byLeague, readFailed };
-    // A month that could not be read is not kept, so stepping back to it tries again.
-    if (!readFailed) monthCache.set(monthKey, result);
-    return result;
-}
-
-// --- Controls ---------------------------------------------------------------
-
-function controlsHtml(months) {
-    const index = months.indexOf(view.monthKey);
-    const leagues = getLeaguesWithClasses();
-    const myLeagues = new Set((state.get('allTeachersClasses') || []).map((c) => c.questLevel));
-
-    const stops = months.map((key) => {
-        const [year, month] = key.split('-').map(Number);
-        const on = key === view.monthKey;
-        const short = new Date(year, month - 1, 1).toLocaleString('en-GB', { month: 'short' });
-        return `
-            <button type="button" class="la-stop${on ? ' is-active' : ''}" data-la-month="${key}" aria-pressed="${on}" title="${esc(monthLong(key))}">
-                <span class="la-stop__dot" aria-hidden="true">${on ? '<i class="fas fa-flag"></i>' : ''}</span>
-                <span class="la-stop__label">${esc(short)}</span>
-            </button>`;
-    }).join('');
-
-    const chip = (key, icon, label, extra = '') => {
-        const on = view.league === key;
-        return `<button type="button" class="la-pick${on ? ' is-active' : ''}" data-la-league="${esc(key)}" aria-pressed="${on}"><i class="fas ${esc(icon)}" aria-hidden="true"></i><span>${esc(label)}</span>${extra}</button>`;
+/** The school's closures with plain ISO days. */
+function closuresOf(monthKey) {
+    const iso = (raw) => {
+        const day = utils.parseFlexibleDate(raw);
+        return day ? `${utils.getMonthKey(day)}-${String(day.getDate()).padStart(2, '0')}` : '';
     };
-    const picks = [
-        leagues.length > 1 ? chip(ALL, 'fa-earth-europe', 'All leagues') : '',
-        ...leagues.map((league) => chip(
-            league,
-            leagueIcon(league),
-            league,
-            myLeagues.has(league) ? '<span class="la-pick__mine" title="One of your classes races here" aria-label="(your class races here)"></span>' : ''
-        ))
-    ].join('');
+    return listArchiveClosures((state.get('schoolHolidayRanges') || []).map((range) => ({ name: range?.name, icon: range?.icon, start: iso(range?.start), end: iso(range?.end) })), monthKey);
+}
 
-    return `
-        <div class="la-rail">
-            <button type="button" class="la-rail__step" data-la-step="-1" aria-label="Earlier month" ${index <= 0 ? 'disabled' : ''}><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
-            <div class="la-rail__center">
-                <span class="la-rail__pin" aria-hidden="true"><i class="fas fa-map-location-dot"></i></span>
-                <div class="la-rail__label">
-                    <span class="la-rail__kicker">Charted month</span>
-                    <span class="la-rail__month font-title">${esc(monthLong(view.monthKey))}</span>
-                </div>
+// ── The frame ────────────────────────────────────────────────────────────
+
+function buildFrame() {
+    if (frame) return true;
+    const modal = document.getElementById(MODAL_ID);
+    frame = modal?.querySelector('.la-shell') || null;
+    if (!frame) return false;
+    frame.innerHTML = `
+        ${archiveIconSheet()}
+        <header class="la-head">
+            <span class="la-head__atlas">${archiveIcon('atlas')}</span>
+            <div class="la-head__titles">
+                <h2 id="league-archive-title">League Archive</h2>
+                <p data-la="chapter"></p>
             </div>
-            <button type="button" class="la-rail__step" data-la-step="1" aria-label="Later month" ${index < 0 || index >= months.length - 1 ? 'disabled' : ''}><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
-            ${months.length > 1 ? `<div class="la-trail" role="group" aria-label="Jump to a month"><div class="la-trail__inner">${stops}</div></div>` : ''}
+            <label class="la-search">${archiveIcon('search')}<input type="search" data-la="search" placeholder="Find a class" aria-label="Find a class" autocomplete="off" spellcheck="false"></label>
+            <button type="button" class="la-pill la-pill--journal" data-la="journal-btn" aria-pressed="false">${archiveIcon('journal')}<span>Map Journal</span></button>
+            <button type="button" class="la-close" data-la-close aria-label="Close the League Archive">${archiveIcon('close')}</button>
+        </header>
+        <nav class="la-months" data-la="months" aria-label="Month"></nav>
+        <div class="la-leagues" data-la="leagues" role="group" aria-label="League"></div>
+        <div class="la-page" data-la="page">
+            <div class="la-side">
+                <div class="la-map" data-la="map">${mapHtml()}<button type="button" class="la-pill la-map__walk" data-la-walk hidden>${archiveIcon('again')}<span>Walk the month again</span></button></div>
+                <div class="la-notes" data-la="notes"></div>
+            </div>
+            <div class="la-list" data-la="list"></div>
         </div>
-        <div class="la-scope">
-            ${leagues.length ? `<div class="la-picks" role="group" aria-label="League">${picks}</div>` : ''}
-            ${journalButtonHtml()}
-            <label class="la-search">
-                <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
-                <input type="search" class="la-search__input" placeholder="Find a class…" aria-label="Find a class" autocomplete="off" value="${esc(view.query)}">
-            </label>
-        </div>`;
-}
+        <div class="la-journal" data-la="journal" hidden></div>`;
 
-function journalButtonHtml() {
-    return `<button type="button" class="la-pick la-journal-btn${view.journal ? ' is-active' : ''}" data-la-journal aria-pressed="${view.journal}"><i class="fas fa-book-open" aria-hidden="true"></i><span>Map Journal</span></button>`;
-}
-
-/** The Map Journal replaces the month's sheets while it is open. */
-async function showJournal() {
-    const contentEl = document.getElementById('league-archive-content');
-    if (!contentEl) return;
-    const token = ++archiveToken;
-    try {
-        const { renderMapJournalHtml } = await import('./mapJournal.js');
-        if (token !== archiveToken || !view.journal) return;
-        contentEl.innerHTML = renderMapJournalHtml({ league: view.league, query: view.query });
-    } catch (error) {
-        console.error('Map Journal render error:', error);
-        if (token === archiveToken) contentEl.innerHTML = emptyHtml('fa-triangle-exclamation', 'The Map Journal couldn’t open', 'Please try again.', 'error');
-    }
-}
-
-function refreshControls() {
-    const controlsEl = document.getElementById('league-archive-controls');
-    if (!controlsEl) return;
-    const months = listChartedMonths();
-    if (!months.length) { controlsEl.innerHTML = `<div class="la-scope">${journalButtonHtml()}</div>`; return; }
-    const hadFocus = document.activeElement?.classList?.contains('la-search__input');
-    controlsEl.innerHTML = controlsHtml(months);
-    const trail = controlsEl.querySelector('.la-trail');
-    const active = controlsEl.querySelector('.la-stop.is-active');
-    if (trail && active) {
-        requestAnimationFrame(() => {
-            trail.scrollLeft = active.offsetLeft - (trail.clientWidth - active.offsetWidth) / 2;
-        });
-    }
-    if (hadFocus) {
-        const input = controlsEl.querySelector('.la-search__input');
-        input?.focus();
-        input?.setSelectionRange(input.value.length, input.value.length);
-    }
-}
-
-function updateTitles() {
-    const titleEl = document.getElementById('league-archive-title');
-    const subEl = document.getElementById('league-archive-subtitle');
-    if (titleEl) titleEl.textContent = view.league === ALL ? 'League Archive' : `${view.league} League Archive`;
-    if (subEl) {
-        subEl.textContent = view.league === ALL
-            ? 'Every league’s race, charted when its month closes'
-            : 'Every race, charted when its month closes';
-    }
-}
-
-// --- Sheets -----------------------------------------------------------------
-
-function badgeImg(zoneId, extraClass = '') {
-    const src = ZONE_BADGES[zoneId] || ZONE_BADGES.bronze;
-    return `<img class="la-badge${extraClass}" src="${src}" alt="" aria-hidden="true" loading="lazy" decoding="async" draggable="false">`;
-}
-
-/**
- * Where a party stands on the race chart. Only a party that stepped through the Portal
- * climbs on into the Crystal Sky; one whose Portal stayed sealed waits at it.
- */
-function chartProgress(entry) {
-    const pct = Number(entry.progress) || 0;
-    return entry.isQuestComplete ? pct : Math.min(100, pct);
-}
-
-function pctText(progress) {
-    return `${Math.floor(Math.max(0, Number(progress) || 0))}%`;
-}
-
-function dayLabel(iso) {
-    const [y, m, d] = String(iso).split('-').map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-}
-
-function raceChartHtml(entries) {
-    const runners = entries.filter((e) => e.totalStars > 0);
-    if (!runners.length) return '';
-    const trackMax = getArchiveTrackMax(runners.map(chartProgress));
-    const positions = runners.map((e) => getArchiveTrackPosition(chartProgress(e), trackMax));
-    const lanes = layoutArchiveRaceLanes(positions);
-    const laneCount = Math.max(...lanes) + 1;
-    const finish = getArchiveTrackPosition(100, trackMax);
-    const myIds = getMyClassIds();
-    const sky = trackMax > 100;
-
-    const realms = QUEST_ROAD_STOPS.filter((stop) => stop.progress < 100).map((stop) => {
-        const zone = QUEST_MAP_ZONES.find((z) => z.minPercent === stop.progress);
-        return `<span class="la-race__realm" style="--at:${(getArchiveTrackPosition(stop.progress, trackMax) * 100).toFixed(2)}%" title="${esc(stop.label)} (${stop.progress}%)"><span aria-hidden="true">${zone?.icon || '•'}</span></span>`;
-    }).join('');
-
-    const top = Math.max(...runners.filter((e) => e.isQuestComplete).map((e) => Number(e.progress) || 0), 0);
-    const stones = sky ? BEYOND_MARKS.filter((mark) => mark.at <= trackMax).map((mark) => `
-        <span class="la-race__stone${top >= mark.at ? ' is-lit' : ''}" style="--at:${(getArchiveTrackPosition(mark.at, trackMax) * 100).toFixed(2)}%" title="${esc(mark.label)} (${mark.at}%)"><i class="fas ${esc(mark.icon)}" aria-hidden="true"></i></span>`).join('') : '';
-
-    const tokens = runners.map((e, i) => {
-        const x = (positions[i] * 100).toFixed(2);
-        const inSky = e.isQuestComplete && e.progress >= 101;
-        const sealed = !e.isQuestComplete && e.progress >= 100;
-        const cls = ['la-runner', e.rank === 1 ? 'is-leader' : '', myIds.has(e.id) ? 'is-mine' : '', e.progress >= 100 ? 'is-home' : '', inSky ? 'is-sky' : '', sealed ? 'is-sealed' : '']
-            .filter(Boolean).join(' ');
-        const tip = inSky ? `${e.name} · ${pctText(e.progress)} · on the Starward Way`
-            : sealed ? `${e.name} · ${pctText(e.progress)} · the Portal stayed sealed`
-                : `${e.name} · ${pctText(e.progress)}`;
-        return `
-            <span class="${cls}" style="--x:${x}%;--lane:${lanes[i]};--i:${Math.min(i, 10)}">
-                <span class="la-token" title="${esc(tip)}">
-                    <span class="la-token__crest" aria-hidden="true">${esc(e.logo || '📚')}</span>
-                    <span class="la-token__rank">${e.rank}</span>
-                    ${sealed ? '<span class="la-token__seal" aria-hidden="true"><i class="fas fa-lock"></i></span>' : ''}
-                </span>
-            </span>`;
-    }).join('');
-
-    const endMark = BEYOND_MARKS.find((mark) => mark.at === trackMax);
-    const label = runners.map((e) => `${e.rank}. ${e.name} ${pctText(e.progress)}`).join(', ');
-    return `
-        <div class="la-race${sky ? ' has-sky' : ''}" style="--lanes:${laneCount};--finish:${(finish * 100).toFixed(2)}%" role="img" aria-label="Where each party stopped: ${esc(label)}">
-            <div class="la-race__field">
-                ${sky ? '<div class="la-race__sky" aria-hidden="true"><span class="la-race__sky-name">Crystal Sky</span></div>' : ''}
-                <div class="la-race__road" aria-hidden="true"></div>
-                ${realms}
-                ${stones}
-                <span class="la-race__start" aria-hidden="true"></span>
-                <span class="la-race__finish" aria-hidden="true"><i class="fas fa-flag-checkered"></i></span>
-                ${tokens}
-            </div>
-            <div class="la-race__scale" aria-hidden="true">
-                <span>Start</span>
-                <span class="la-race__scale-goal" style="--at:${(finish * 100).toFixed(2)}%">Goal</span>
-                ${sky ? `<span class="la-race__scale-end">${endMark ? `<span class="la-race__scale-name">${esc(endMark.label.replace(/^The /, ''))} </span>` : ''}${trackMax}%</span>` : ''}
-            </div>
-        </div>`;
-}
-
-function rowHtml(entry, index, gaps, trackMax, myIds, showLeague, monthKey) {
-    const isMine = myIds.has(entry.id);
-    const stretch = describeArchiveStretch(entry.progress, entry.totalStars, entry.diamondGoal);
-    const skyInfo = describeArchiveSky(entry.progress, entry.isQuestComplete, entry.totalStars, entry.diamondGoal);
-    const reached = entry.isQuestComplete || entry.progress >= 100;
-    const gap = gaps.get(entry.id);
-    const fill = getArchiveTrackPosition(entry.progress, trackMax);
-    const finish = getArchiveTrackPosition(100, trackMax);
-    const tone = entry.rank <= 3 ? ` la-row--top${entry.rank}` : '';
-    const classes = `la-row${tone}${isMine ? ' is-mine' : ''}${reached ? ' is-complete' : ''}${skyInfo.inSky ? ' is-sky' : ''}`;
-    const level = entry.historicalLevel + 1;
-    const rank = rankForLevel(level);
-    const monthName = monthLong(monthKey).split(' ')[0];
-    const june = Number(String(monthKey).split('-')[1]) === 6;
-
-    const lost = entry.lostLessons || [];
-    const lessonsTip = entry.daysLost > 0
-        ? `${entry.lessonsScheduled - entry.daysLost} of ${entry.lessonsScheduled} lessons ran in ${monthName}. ${lost.length ? `Lost: ${lost.map((l) => `${dayLabel(l.day)} (${l.why})`).join(', ')}.` : ''}${lost.length > entry.daysLost ? ' A make-up lesson gave one back.' : ''} The goal was eased to match.`
-        : '';
-
-    const chips = [
-        showLeague ? `<span class="la-chip la-chip--league"><i class="fas ${esc(leagueIcon(entry.questLevel))}" aria-hidden="true"></i>${esc(entry.questLevel)}</span>` : '',
-        isMine ? '<span class="la-chip la-chip--mine">Your class</span>' : '',
-        entry.isQuestComplete ? '<span class="la-chip la-chip--goal"><i class="fas fa-dungeon" aria-hidden="true"></i>Crossed the Portal</span>'
-            : reached ? '<span class="la-chip la-chip--goal"><i class="fas fa-gem" aria-hidden="true"></i>Goal reached</span>' : '',
-        skyInfo.inSky ? `<span class="la-chip la-chip--sky" title="Past the goal, on the Starward Way above the Crystal Realm"><i class="fas ${esc(skyInfo.mark?.icon || 'fa-star')}" aria-hidden="true"></i>${esc(skyInfo.mark ? skyInfo.mark.label.replace(/^The /, '') : 'Starward Way')}</span>` : '',
-        `<span class="la-chip la-chip--level qr-chip qr-chip--${rank.id}" title="Quest Level ${level} in ${esc(monthName)}${entry.isQuestComplete ? `; it rose to Level ${level + 1} by stepping through the Portal` : ''}">${rankCrestSvg(level, { className: 'qr-chip__crest' })}<span>${esc(rank.title)}</span><b>Lv ${level}</b></span>`,
-        entry.daysLost > 0 ? `<span class="la-chip la-chip--lost" title="${esc(lessonsTip)}"><i class="fas fa-calendar-xmark" aria-hidden="true"></i>${entry.lessonsScheduled - entry.daysLost}/${entry.lessonsScheduled} lessons</span>` : '',
-        june ? '<span class="la-chip la-chip--lost" title="June is a short month: every class needs half its usual goal"><i class="fas fa-sun" aria-hidden="true"></i>Half goal</span>' : ''
-    ].filter(Boolean).join('');
-
-    let where;
-    if (skyInfo.inSky) {
-        const mark = skyInfo.mark;
-        const climbed = skyInfo.palace ? 'reached the Celestial Palace'
-            : mark ? `climbed the Starward Way to ${esc(mark.label.replace(/^The /, 'the '))}` : 'stepped onto the Starward Way';
-        const next = skyInfo.next && !skyInfo.palace ? ` · ${skyInfo.next.starsShort}★ short of ${esc(skyInfo.next.label.replace(/^The /, 'the '))}` : '';
-        where = `${badgeImg('crystal')}<span>Crossed the Portal and ${climbed}${next}</span>`;
-    } else if (entry.isQuestComplete) {
-        where = `${badgeImg('crystal')}<span>Crossed the Portal</span>`;
-    } else if (reached && entry.historicalLevel > 0) {
-        where = `${badgeImg('crystal')}<span>Filled the goal${entry.progress >= 101 ? ` and ran ${formatArchiveStars(entry.totalStars - entry.diamondGoal)}★ past it` : ''} · the Portal stayed sealed</span>`;
-    } else if (reached) {
-        where = `${badgeImg('crystal')}<span>Filled the goal${entry.progress >= 101 ? ` and ran ${formatArchiveStars(entry.totalStars - entry.diamondGoal)}★ past it` : ''}</span>`;
-    } else {
-        where = `${badgeImg(stretch.zone.id)}<span>Stopped in ${esc(stretch.zone.label)} · ${stretch.starsShortOfGoal}★ short of the goal</span>`;
-    }
-    const chase = gap ? `<span class="la-row__gap"><i class="fas fa-person-running" aria-hidden="true"></i>${gap.starsToCatch}★ behind ${esc(gap.name)}</span>` : '';
-
-    const goalWhy = [
-        `${monthName}'s goal: ${formatArchiveStars(entry.diamondGoal)}★`,
-        entry.goalSource === 'crossing' ? 'the goal it filled to open the Portal'
-            : entry.goalSource === 'ceremony' ? 'as locked at the Ceremony of the Month'
-                : `${entry.heroes} ${entry.heroes === 1 ? 'hero' : 'heroes'} at Quest Level ${level}${entry.goalModifier < 1 ? `, eased to ${Math.round(entry.goalModifier * 100)}% for ${june ? 'June' : 'lost lessons'}` : ''}`
-    ].join(', ');
-    const starsWhy = `${formatArchiveStars(entry.totalStars)}★ in ${monthName}${entry.classBonus > 0 ? `: ${formatArchiveStars(entry.heroStars)}★ by the heroes + ${formatArchiveStars(entry.classBonus)}★ Team Quest gifts (Pathfinder’s Map, Realm Raid, Fortune’s Wheel, Ember Oaths)` : ''}. ${goalWhy}.`;
-    const over = entry.progress >= 101;
-    const beyond = over ? Math.max(0, fill - finish) : 0;
-
-    return `
-        <li class="${classes}" id="la-row-${esc(entry.id)}" style="--i:${Math.min(index, 12)}">
-            <span class="la-flag" aria-label="${rankWord(entry.rank)} place"><span class="la-flag__cloth"><span class="font-title">${entry.rank}</span></span></span>
-            <span class="la-crest" aria-hidden="true">${esc(entry.logo || '📚')}</span>
-            <div class="la-row__body">
-                <div class="la-row__line">
-                    <p class="la-row__name">${esc(entry.name)}</p>
-                    ${chips ? `<div class="la-row__chips">${chips}</div>` : ''}
-                </div>
-                <span class="la-road${over ? ' is-over' : ''}" style="--finish:${(finish * 100).toFixed(2)}%" aria-hidden="true">
-                    <span class="la-road__fill" style="--p:${Math.min(fill, finish).toFixed(4)}"></span>
-                    ${over ? `<span class="la-road__beyond" style="--w:${(beyond * 100).toFixed(2)}%"></span>` : ''}
-                    <span class="la-road__goal"></span>
-                </span>
-                <p class="la-row__note"><span class="la-row__where">${where}</span>${chase}</p>
-            </div>
-            <div class="la-row__score" title="${esc(starsWhy)}">
-                <span class="la-row__pct font-title${over ? ' is-over' : ''}">${pctText(entry.progress)}</span>
-                <span class="la-row__stars">${formatArchiveStars(entry.totalStars)} / ${formatArchiveStars(entry.diamondGoal)}<i class="fas fa-star" aria-hidden="true"></i></span>
-                ${entry.classBonus > 0 ? `<span class="la-row__bonus">incl. +${formatArchiveStars(entry.classBonus)}★ team gifts</span>` : ''}
-            </div>
-        </li>`;
-}
-
-function sheetHtml(league, entries, sheetIndex, monthKey) {
-    const myIds = getMyClassIds();
-    const summary = summarizeArchiveLeague(entries);
-    const runners = entries.filter((e) => e.totalStars > 0);
-    const waiting = entries.filter((e) => !(e.totalStars > 0));
-    const trackMax = getArchiveTrackMax(runners.map((e) => e.progress));
-    const gaps = describeArchiveGaps(runners);
-    const champ = summary.champion;
-    const skyward = runners.filter((e) => e.isQuestComplete && e.progress >= 101).length;
-    const crossed = runners.filter((e) => e.isQuestComplete).length;
-
-    const facts = [
-        `<span class="la-fact"><i class="fas fa-people-group" aria-hidden="true"></i><strong>${summary.parties}</strong> ${summary.parties === 1 ? 'party' : 'parties'}</span>`,
-        `<span class="la-fact"><i class="fas fa-gem" aria-hidden="true"></i><strong>${summary.goalsReached}</strong> reached the goal</span>`,
-        crossed ? `<span class="la-fact"><i class="fas fa-dungeon" aria-hidden="true"></i><strong>${crossed}</strong> crossed the Portal</span>` : '',
-        skyward ? `<span class="la-fact la-fact--sky"><i class="fas fa-star" aria-hidden="true"></i><strong>${skyward}</strong> climbed into the Crystal Sky</span>` : '',
-        `<span class="la-fact"><i class="fas fa-star" aria-hidden="true"></i><strong>${formatArchiveStars(summary.totalStars)}</strong> stars</span>`
-    ].join('');
-
-    const champion = champ ? `
-        <div class="la-champ${myIds.has(champ.id) ? ' is-mine' : ''}">
-            <span class="la-champ__pennant" aria-hidden="true"><i class="fas fa-crown"></i></span>
-            <span class="la-champ__crest" aria-hidden="true">${esc(champ.logo || '📚')}</span>
-            <div class="la-champ__text">
-                <span class="la-champ__kicker">Month champion</span>
-                <span class="la-champ__name font-title">${esc(champ.name)}</span>
-                <span class="la-champ__line">${esc(describeChampionLine(summary))}</span>
-            </div>
-        </div>` : '';
-
-    const waitingHtml = waiting.length ? `
-        <details class="la-waiting">
-            <summary><i class="fas fa-campground" aria-hidden="true"></i> Still at the start line <span class="la-waiting__count">${waiting.length}</span><i class="fas fa-chevron-down la-waiting__caret" aria-hidden="true"></i></summary>
-            <ul class="la-waiting__list">${waiting.map((e) => `<li><span aria-hidden="true">${esc(e.logo || '📚')}</span>${esc(e.name)}${myIds.has(e.id) ? ' <em>(your class)</em>' : ''}</li>`).join('')}</ul>
-        </details>` : '';
-
-    return `
-        <section class="la-sheet" data-league="${esc(league)}" style="--s:${Math.min(sheetIndex, 6)}">
-            <header class="la-sheet__head">
-                <span class="la-sheet__medal" aria-hidden="true"><i class="fas ${esc(leagueIcon(league))}"></i></span>
-                <div class="la-sheet__title">
-                    <h3 class="font-title">${esc(league)} League</h3>
-                    <div class="la-sheet__facts">${facts}</div>
-                </div>
-                ${champion}
-            </header>
-            ${runners.length ? raceChartHtml(runners) : ''}
-            ${runners.length
-                ? `<ol class="la-ranks">${runners.map((e, i) => rowHtml(e, i, gaps, trackMax, myIds, false, monthKey)).join('')}</ol>`
-                : '<p class="la-sheet__quiet"><i class="fas fa-wind" aria-hidden="true"></i> No party set out this month.</p>'}
-            ${waitingHtml}
-        </section>`;
-}
-
-function yoursHtml(leagueMap) {
-    const myIds = getMyClassIds();
-    const cards = [];
-    leagueMap.forEach((entries, league) => {
-        const runners = entries.filter((e) => e.totalStars > 0);
-        entries.forEach((e) => {
-            if (!myIds.has(e.id)) return;
-            const ran = e.totalStars > 0;
-            const place = ran ? `${rankWord(e.rank)} of ${runners.length}` : 'Did not set out';
-            const reached = e.isQuestComplete || e.progress >= 100;
-            const pct = `${Math.floor(Math.max(0, Number(e.progress) || 0))}%`;
-            cards.push(`
-                <button type="button" class="la-mine${e.rank === 1 && ran ? ' is-champion' : ''}" ${ran ? `data-la-jump="${esc(e.id)}"` : 'disabled'}>
-                    <span class="la-mine__crest" aria-hidden="true">${esc(e.logo || '📚')}</span>
-                    <span class="la-mine__text">
-                        <span class="la-mine__name">${esc(e.name)}</span>
-                        <span class="la-mine__place">${e.rank === 1 && ran ? '<i class="fas fa-crown" aria-hidden="true"></i> ' : ''}${place} · ${esc(league)} League${ran ? ` · ${pct}` : ''}${reached ? ' · <i class="fas fa-gem" aria-hidden="true"></i>' : ''}</span>
-                    </span>
-                </button>`);
-        });
-    });
-    if (!cards.length) return '';
-    return `
-        <section class="la-yours" aria-label="Your classes this month">
-            <p class="la-yours__label"><i class="fas fa-compass" aria-hidden="true"></i> Your parties</p>
-            <div class="la-yours__cards">${cards.join('')}</div>
-        </section>`;
-}
-
-function emptyHtml(icon, title, text, tone = '') {
-    return `
-        <div class="la-empty${tone ? ` la-empty--${tone}` : ''}">
-            <span class="la-empty__art" aria-hidden="true"><i class="fas ${icon}"></i></span>
-            <p class="la-empty__title font-title">${title}</p>
-            <p class="la-empty__text">${text}</p>
-        </div>`;
-}
-
-/**
- * The month's calendar strip: the school holidays that closed lessons that month, and
- * how they eased each class's goal (only the lessons a class really lost count).
- */
-function monthConditionsHtml(monthKey) {
-    const [year, month] = String(monthKey).split('-').map(Number);
-    if (!year || !month) return '';
-    const first = `${monthKey}-01`;
-    const last = `${monthKey}-${String(new Date(year, month, 0).getDate()).padStart(2, '0')}`;
-    const isoOf = (raw) => {
-        const d = utils.parseFlexibleDate(raw);
-        return d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '';
+    frame.addEventListener('click', onClick);
+    part('search').addEventListener('input', (event) => { view.query = event.target.value; view.open = ''; redraw(); });
+    // The map and the list point at each other.
+    const point = (event) => {
+        const id = event.target.closest?.('[data-la-row], .la-token')?.dataset;
+        light(id?.laRow || id?.laParty || '');
     };
-    const byName = new Map();
-    (state.get('schoolHolidayRanges') || []).forEach((range) => {
-        const start = isoOf(range?.start);
-        const end = isoOf(range?.end);
-        if (!start || !end || end < first || start > last) return;
-        const name = range.name || 'School holiday';
-        const from = start < first ? first : start;
-        const to = end > last ? last : end;
-        const known = byName.get(name);
-        if (known) {
-            if (from < known.from) known.from = from;
-            if (to > known.to) known.to = to;
-        } else byName.set(name, { name, icon: range.icon || '', from, to });
-    });
-    // Only closures that fall on a school day matter.
-    const items = [...byName.values()].filter(({ from, to }) => {
-        const cursor = new Date(`${from}T12:00:00`);
-        const stop = new Date(`${to}T12:00:00`);
-        for (; cursor <= stop; cursor.setDate(cursor.getDate() + 1)) {
-            if (cursor.getDay() !== 0 && cursor.getDay() !== 6) return true;
-        }
-        return false;
-    }).sort((a, b) => a.from.localeCompare(b.from));
-    const june = month === 6;
-    if (!items.length && !june) return '';
-    const fmt = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-    const pills = items.map((h) => `<span class="la-cal__day">${h.icon ? `<span aria-hidden="true">${esc(h.icon)}</span>` : '<i class="fas fa-umbrella-beach" aria-hidden="true"></i>'}${esc(h.name)} <em>${esc(h.from === h.to ? fmt(h.from) : `${fmt(h.from)} – ${fmt(h.to)}`)}</em></span>`).join('');
-    return `
-        <section class="la-cal" aria-label="The month's calendar">
-            <p class="la-cal__label"><i class="fas fa-calendar-days" aria-hidden="true"></i> ${esc(monthLong(monthKey).split(' ')[0])}’s calendar</p>
-            <div class="la-cal__days">${pills}${june ? '<span class="la-cal__day la-cal__day--june"><i class="fas fa-sun" aria-hidden="true"></i>June: every goal is halved</span>' : ''}</div>
-            ${items.length ? '<p class="la-cal__note">Each class’s goal was eased only for the lessons it really lost.</p>' : ''}
-        </section>`;
+    frame.addEventListener('pointerover', point);
+    frame.addEventListener('focusin', point);
+    modal.addEventListener('click', (event) => { if (event.target === modal) close(); });
+    document.addEventListener('keydown', onKey);
+    return true;
 }
 
-function renderSheets(data) {
-    const contentEl = document.getElementById('league-archive-content');
-    if (!contentEl) return;
-    const monthName = monthLong(data.monthKey);
-    const leagues = view.league === ALL ? [...data.byLeague.keys()] : [view.league];
-    const inView = new Map(leagues.filter((l) => data.byLeague.has(l)).map((l) => [l, data.byLeague.get(l)]));
+const isOpen = () => {
+    const modal = document.getElementById(MODAL_ID);
+    return Boolean(frame && modal && !modal.classList.contains('hidden'));
+};
 
-    if (!inView.size) {
-        contentEl.innerHTML = emptyHtml('fa-map', 'No parties in this league', 'No classes race in this league yet.');
-        return;
-    }
-
-    const q = view.query.trim().toLowerCase();
-    if (q) {
-        const myIds = getMyClassIds();
-        const hits = [];
-        inView.forEach((entries) => {
-            const runners = entries.filter((e) => e.totalStars > 0);
-            const trackMax = getArchiveTrackMax(runners.map((e) => e.progress));
-            const gaps = describeArchiveGaps(runners);
-            entries.filter((e) => (e.name || '').toLowerCase().includes(q))
-                .forEach((e) => hits.push(rowHtml(e, hits.length, gaps, trackMax, myIds, true, data.monthKey)));
-        });
-        contentEl.innerHTML = hits.length
-            ? `<p class="la-found">${hits.length} ${hits.length === 1 ? 'class' : 'classes'} found in ${esc(monthName)}</p><ol class="la-ranks la-ranks--found">${hits.join('')}</ol>`
-            : `<p class="la-noresults">No class called “${esc(view.query.trim())}” raced ${view.league === ALL ? 'in any league' : `in the ${esc(view.league)} League`}.</p>`;
-        return;
-    }
-
-    const sheets = [];
-    inView.forEach((entries, league) => {
-        // In "All leagues", a league where nobody earned a star gets no sheet.
-        if (view.league === ALL && !entries.some((e) => e.totalStars > 0)) return;
-        sheets.push(sheetHtml(league, entries, sheets.length, data.monthKey));
-    });
-
-    if (!sheets.length || (view.league !== ALL && !inView.get(view.league).some((e) => e.totalStars > 0))) {
-        contentEl.innerHTML = emptyHtml('fa-wind', 'Calm seas', `No stars were recorded in ${esc(monthName)}, so no race was charted.`);
-        return;
-    }
-
-    const warning = data.readFailed
-        ? '<p class="la-warn"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Part of this month’s star record could not be read just now, so some numbers may be low. Close and reopen the archive to try again.</p>'
-        : '';
-    contentEl.innerHTML = warning + yoursHtml(inView) + monthConditionsHtml(data.monthKey) + sheets.join('');
+function close() {
+    if (!isOpen()) return;
+    turn += 1;
+    clearTimeout(landTimer);
+    hideModal(MODAL_ID);
+    if (openedFrom?.isConnected) openedFrom.focus?.({ preventScroll: true });
+    openedFrom = null;
 }
 
-function loadingHtml(monthKey) {
-    return `
-        <div class="la-loading" aria-live="polite">
-            <p><i class="fas fa-map" aria-hidden="true"></i> Unrolling the ${esc(monthLong(monthKey).split(' ')[0])} map…</p>
-            <div class="la-skel la-skel--race"></div>
-            ${'<div class="la-skel"><span></span><span></span><span></span></div>'.repeat(3)}
-        </div>`;
+/** Another window lies over the archive: its keys are its own. */
+function isCovered() {
+    const box = frame.getBoundingClientRect();
+    const top = document.elementFromPoint(box.left + box.width / 2, box.top + Math.min(box.height / 2, 40));
+    return Boolean(top && !document.getElementById(MODAL_ID).contains(top));
+}
+
+function onKey(event) {
+    if (!isOpen() || event.defaultPrevented || (event.key !== 'Escape' && event.key !== 'Tab') || isCovered()) return;
+    if (event.key === 'Escape') {
+        // The first Escape in a search clears it; the next one closes the archive.
+        if (event.target === part('search') && view.query) { event.preventDefault(); clearSearch(); redraw(); return; }
+        close();
+        return;
+    }
+    const stops = [...frame.querySelectorAll('button, input, summary')].filter((el) => !el.disabled && el.getClientRects().length);
+    const [first, last] = [stops[0], stops.at(-1)];
+    const at = document.activeElement;
+    if (event.shiftKey ? at === first || at === frame || !frame.contains(at) : at === last || !frame.contains(at)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+    }
+}
+
+function clearSearch() {
+    view.query = '';
+    part('search').value = '';
+}
+
+// ── Answering clicks ─────────────────────────────────────────────────────
+
+function onClick(event) {
+    const pressed = (selector) => event.target.closest(selector);
+    if (pressed('[data-la-close]')) { close(); return; }
+    if (pressed('[data-la-retry]')) { playSound('click'); if (view.journal) showJournal(); else showMonth(view.monthKey); return; }
+    if (pressed('[data-la-walk]')) { playSound('click'); walk(); return; }
+    if (pressed('[data-la="journal-btn"]')) {
+        playSound('click');
+        view.journal = !view.journal;
+        drawControls();
+        if (view.journal) showJournal();
+        else if (view.monthKey) showMonth(view.monthKey);
+        else showFirstPage();
+        return;
+    }
+    const months = listChartedMonths();
+    const step = pressed('[data-la-step]');
+    const month = step ? months[months.indexOf(view.monthKey) + Number(step.dataset.laStep)] : pressed('[data-la-month]')?.dataset.laMonth;
+    if (month) {
+        if (month === view.monthKey && !view.journal) return;
+        playSound('click');
+        view.journal = false;
+        showMonth(month);
+        return;
+    }
+    const league = pressed('[data-la-league]')?.dataset.laLeague;
+    if (league) {
+        if (league === view.league) return;
+        playSound('click');
+        view.league = league;
+        view.open = '';
+        if (league !== ALL) state.setGlobalSelectedLeague(league, false);
+        drawControls();
+        redraw();
+        return;
+    }
+    const open = pressed('[data-la-open]')?.dataset.laOpen;
+    if (open) { playSound('click'); toggle(open); return; }
+    const party = pressed('[data-la-party]')?.dataset.laParty;
+    if (party) { playSound('click'); lead(party); }
+}
+
+const rowOf = (id) => [...frame.querySelectorAll('[data-la-row]')].find((row) => row.dataset.laRow === id) || null;
+
+let lit = '';
+/** Lights a class on the map and in the list at once. */
+function light(id) {
+    if (id === lit && (!id || frame.querySelector('.is-lit-up'))) return;
+    lit = id;
+    frame.querySelectorAll('.is-lit-up').forEach((el) => el.classList.remove('is-lit-up'));
+    if (!id) return;
+    [rowOf(id), ...frame.querySelectorAll('.la-token')].forEach((el) => { if (el && (el.dataset.laRow || el.dataset.laParty) === id) el.classList.add('is-lit-up'); });
+}
+
+/** Opens a class's line, wherever it was pressed (the map, "Your parties"). */
+function lead(id) {
+    if (!rowOf(id)) { clearSearch(); redraw(); }
+    if (view.open !== id) toggle(id);
+    const row = rowOf(id);
+    light(id);
+    row?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
+    row?.querySelector('button')?.focus({ preventScroll: true });
+}
+
+function setRowOpen(row, isOpenNow) {
+    row.classList.toggle('is-open', isOpenNow);
+    row.querySelector('[data-la-open]').setAttribute('aria-expanded', String(isOpenNow));
+    row.querySelector('.la-row__tale').hidden = !isOpenNow;
+}
+
+function toggle(id) {
+    const before = view.open && rowOf(view.open);
+    if (before) setRowOpen(before, false);
+    view.open = view.open === id ? '' : id;
+    const row = view.open && rowOf(id);
+    if (!row) return;
+    const found = findEntry(shown, id);
+    if (!found) return;
+    row.querySelector('.la-row__tale').innerHTML = taleHtml(found.entry, { gap: describeArchiveGaps(found.entries).get(id), monthKey: shown.monthKey });
+    setRowOpen(row, true);
+    tellBefore(row, found.entry);
+}
+
+function findEntry(month, id) {
+    for (const entries of month?.byLeague.values() || []) {
+        const entry = entries.find((candidate) => candidate.id === id);
+        if (entry) return { entry, entries: entries.filter((candidate) => candidate.totalStars > 0) };
+    }
+    return null;
+}
+
+/** Adds what changed since the month before, once that month is read. */
+async function tellBefore(row, entry) {
+    const months = listChartedMonths();
+    const beforeKey = months[months.indexOf(shown.monthKey) - 1];
+    const line = row.querySelector('[data-la-before]');
+    if (!beforeKey || !line) return;
+    const month = await reader.month(beforeKey).catch(() => null);
+    if (!line.isConnected || !month || month.missing.length) return;
+    line.innerHTML = beforeHtml(entry, findEntry(month, entry.id)?.entry, beforeKey);
+}
+
+// ── The pages ────────────────────────────────────────────────────────────
+
+function drawControls() {
+    const months = listChartedMonths();
+    const monthsEl = part('months');
+    const leagues = getLeaguesWithClasses();
+    const mine = new Set((state.get('allTeachersClasses') || []).map((c) => c.questLevel));
+    const held = frame.contains(document.activeElement) ? document.activeElement.dataset : null;
+    monthsEl.hidden = !months.length;
+    monthsEl.innerHTML = months.length ? monthsHtml(months, view.journal ? '' : view.monthKey) : '';
+    part('leagues').hidden = !leagues.length;
+    part('leagues').innerHTML = leaguesHtml(leagues, view.league, mine);
+    const look = view.monthKey && !view.journal ? monthLook(view.monthKey) : null;
+    part('chapter').textContent = view.journal ? 'Map Journal · the realms each class reached' : look ? `${monthLong(view.monthKey)} · ${look.chapter}` : 'Team Quest · past months';
+    frame.style.setProperty('--la-a', look?.accent[0] || '#8e62ea');
+    frame.style.setProperty('--la-b', look?.accent[1] || '#4a2599');
+    part('journal-btn').classList.toggle('is-active', view.journal);
+    part('journal-btn').setAttribute('aria-pressed', String(view.journal));
+    part('page').hidden = view.journal;
+    part('journal').hidden = !view.journal;
+    // The pressed button was drawn afresh: the keyboard stays on it.
+    const again = held && (held.laMonth ? `[data-la-month="${held.laMonth}"]` : held.laStep ? `[data-la-step="${held.laStep}"]` : '');
+    if (again || held?.laLeague) {
+        const next = again ? monthsEl.querySelector(again) : [...part('leagues').children].find((el) => el.dataset.laLeague === held.laLeague);
+        (next?.disabled ? monthsEl.querySelector('.la-month.is-active') : next)?.focus({ preventScroll: true });
+    }
+    [monthsEl.querySelector('.la-trail'), part('leagues')].forEach((strip) => {
+        const active = strip?.querySelector('.is-active');
+        if (!active) return;
+        const [box, own] = [strip.getBoundingClientRect(), active.getBoundingClientRect()];
+        strip.scrollLeft += own.left + own.width / 2 - box.left - box.width / 2;
+    });
+}
+
+/** The part of the month in view: a Map of league to ranked entries. */
+function inView() {
+    const leagues = view.league === ALL ? [...shown.byLeague.keys()] : [view.league];
+    return new Map(leagues.filter((league) => shown.byLeague.has(league)).map((league) => [league, shown.byLeague.get(league)]));
+}
+
+function drawMonth({ arriving = false } = {}) {
+    const { monthKey } = shown;
+    const leagueMap = inView();
+    const mine = myClasses();
+    const query = foldArchiveText(view.query);
+    const warning = shown.missing.length ? missingHtml(shown.missing) : '';
+    const list = part('list');
+    const raced = [...leagueMap].filter(([, entries]) => entries.some((entry) => entry.totalStars > 0));
+    const parties = mapParties(leagueMap, { league: view.league, mine });
+
+    if (query) {
+        const hits = [...leagueMap.values()].flat().filter((entry) => foldArchiveText(entry.name).includes(query));
+        list.innerHTML = warning + foundHtml(leagueMap, hits, { query: view.query.trim(), league: view.league, mine, monthKey, open: view.open });
+    } else if (raced.length) {
+        // In "All leagues", a league where nobody earned a star gets no page.
+        list.innerHTML = warning + raced.map(([league, entries]) => sheetHtml(league, entries, { mine, monthKey, open: view.open })).join('');
+    } else {
+        list.innerHTML = warning + (leagueMap.size
+            ? messageHtml('tent', 'The road was quiet', `Nobody gathered a star in ${monthLong(monthKey)}, so no race was drawn.`)
+            : messageHtml('tent', 'No parties here', `No class raced in this league in ${monthLong(monthKey)}.`));
+    }
+    part('notes').innerHTML = notesHtml({ leagueMap, league: view.league, mine, closures: closuresOf(monthKey), monthKey });
+    drawParties(parties, mine);
+    list.classList.toggle('is-arriving', arriving && !query);
+    if (arriving) { list.scrollTop = 0; part('page').scrollTop = 0; walk(); }
+}
+
+/** After a change of league or search, on the page that is open. */
+function redraw() {
+    if (view.journal) { showJournal(); return; }
+    if (!shown || shown.monthKey !== view.monthKey) return;
+    const leagueBefore = part('list').dataset.league;
+    part('list').dataset.league = view.league;
+    drawMonth({ arriving: leagueBefore !== view.league });
 }
 
 async function showMonth(monthKey) {
+    const now = ++turn;
     view.monthKey = monthKey;
-    updateTitles();
-    refreshControls();
-    const contentEl = document.getElementById('league-archive-content');
-    if (!contentEl) return;
-    const token = ++archiveToken;
-    if (!monthCache.has(monthKey)) contentEl.innerHTML = loadingHtml(monthKey);
+    view.open = '';
+    drawControls();
+    // A month already read turns at once; only a real wait shows the waiting page.
+    const reading = reader.month(monthKey);
+    const slow = setTimeout(() => {
+        if (now !== turn) return;
+        part('list').innerHTML = loadingHtml(monthKey);
+        part('notes').innerHTML = '';
+        drawParties([], new Set());
+    }, 90);
+    paintLandSoon(monthKey);
     try {
-        const data = await computeMonth(monthKey);
-        if (token !== archiveToken) return; // a later month was chosen meanwhile
-        renderSheets(data);
-        contentEl.scrollTop = 0;
+        const month = await reading;
+        if (now !== turn) return;
+        shown = month;
+        part('list').dataset.league = view.league;
+        drawMonth({ arriving: true });
     } catch (error) {
-        console.error('League Archive render error:', error);
-        if (token !== archiveToken) return;
-        contentEl.innerHTML = emptyHtml('fa-triangle-exclamation', 'This map couldn’t be unrolled', `${esc(error.message)} · Try another month.`, 'error');
+        console.error('League Archive:', error);
+        if (now !== turn) return;
+        shown = null;
+        part('notes').innerHTML = '';
+        drawParties([], new Set());
+        part('list').innerHTML = messageHtml('warn', 'This page would not open', 'The month could not be read just now.', retryHtml());
+    } finally { clearTimeout(slow); }
+}
+
+/** September: no month has closed yet. */
+function showFirstPage() {
+    turn += 1;
+    shown = null;
+    drawParties([], new Set());
+    paintLandSoon(utils.getMonthKey(new Date()));
+    part('notes').innerHTML = '';
+    part('list').innerHTML = messageHtml('quill', 'The first page is still being drawn', 'Each month’s race is kept here once the month closes. Until then, the Map Journal shows the realms your classes reached.');
+}
+
+/** The Map Journal takes the page while it is open; `classId` is the page to find. */
+async function showJournal(classId = '') {
+    const now = ++turn;
+    const host = part('journal');
+    try {
+        const { renderMapJournalHtml } = await import('./mapJournal.js');
+        if (now !== turn || !view.journal) return;
+        host.innerHTML = renderMapJournalHtml({ league: view.league, query: view.query });
+        host.scrollTop = 0;
+        const page = classId && [...host.querySelectorAll('[data-mj-class]')].find((el) => el.dataset.mjClass === classId);
+        if (page) { page.classList.add('is-found'); page.scrollIntoView({ block: 'center' }); }
+    } catch (error) {
+        console.error('Map Journal:', error);
+        if (now === turn) host.innerHTML = messageHtml('warn', 'The Map Journal would not open', 'Please try again.', retryHtml());
     }
 }
 
-function rerenderCurrent() {
-    if (view.journal) { showJournal(); return; }
-    const data = monthCache.get(view.monthKey);
-    if (data) renderSheets(data);
+// ── The map ──────────────────────────────────────────────────────────────
+
+/** Paints the month's own land (features/questWorld: drawn once, then kept on the device). */
+function paintLandSoon(monthKey) {
+    const season = monthLook(monthKey).key;
+    clearTimeout(landTimer);
+    if (landKey === season) return;
+    const map = part('map');
+    map.classList.remove('is-painted');
+    landTimer = setTimeout(async () => {
+        try {
+            const { paintLand, forgetLands } = await import('../../features/questWorld/worldPainter.js');
+            const { image } = await paintLand({ season, light: 'day', width: 1600, lite: detectLowPowerTier() });
+            if (monthLook(view.monthKey || monthKey).key !== season) return;
+            const canvas = map.querySelector('[data-la-land]');
+            canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+            canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+            landKey = season;
+            map.classList.add('is-painted');
+            // It is on the canvas now: its picture need not stay in memory too.
+            forgetLands((name) => !name.startsWith(`land-${season}-day-`));
+        } catch (error) { quietly('ui/modals/leagueArchive.js')(error); }
+    }, landKey ? LAND_AFTER_MS : 0);
 }
 
-function flashRow(id) {
-    const row = document.getElementById(`la-row-${id}`);
-    if (!row) return;
-    row.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    row.classList.remove('is-flash');
-    void row.offsetWidth;
-    row.classList.add('is-flash');
+let standing = [];
+function drawParties(parties, mine) {
+    const map = part('map');
+    // Medallions keep their size on a small map, so there they stand further apart.
+    const width = map.clientWidth || 640;
+    const spots = placeOnMap(parties, Math.min(150, Math.max(70, (40 / width) * 1600)));
+    standing = parties.map((entry) => ({ entry, spot: spots.get(entry.id) }));
+    map.querySelector('[data-la-parties]').innerHTML = mapPartiesHtml(parties, spots, { mine, league: view.league, width });
+    map.querySelector('[data-la-walk]').hidden = !parties.length || calm();
 }
 
-function bindOnce() {
-    if (bound) return;
-    const controlsEl = document.getElementById('league-archive-controls');
-    const contentEl = document.getElementById('league-archive-content');
-    const modal = document.getElementById(MODAL_ID);
-    if (!controlsEl || !contentEl || !modal) return;
-    bound = true;
-
-    controlsEl.addEventListener('click', (e) => {
-        const months = listChartedMonths();
-        const step = e.target.closest('[data-la-step]');
-        if (step && !step.disabled) {
-            const next = months[months.indexOf(view.monthKey) + Number(step.dataset.laStep)];
-            if (next) { playSound('click'); view.journal = false; showMonth(next); }
-            return;
-        }
-        const stop = e.target.closest('[data-la-month]');
-        if (stop && (stop.dataset.laMonth !== view.monthKey || view.journal)) {
-            playSound('click');
-            view.journal = false;
-            showMonth(stop.dataset.laMonth);
-            return;
-        }
-        if (e.target.closest('[data-la-journal]')) {
-            playSound('click');
-            view.journal = !view.journal;
-            refreshControls();
-            if (view.journal) showJournal();
-            else if (view.monthKey) showMonth(view.monthKey);
-            else showYearEmpty();
-            return;
-        }
-        const pick = e.target.closest('[data-la-league]');
-        if (pick && pick.dataset.laLeague !== view.league) {
-            playSound('click');
-            view.league = pick.dataset.laLeague;
-            if (view.league !== ALL) state.setGlobalSelectedLeague(view.league, false);
-            updateTitles();
-            refreshControls();
-            rerenderCurrent();
-            contentEl.scrollTop = 0;
-        }
-    });
-    controlsEl.addEventListener('input', (e) => {
-        if (!e.target.closest('.la-search__input')) return;
-        view.query = e.target.value;
-        rerenderCurrent();
-    });
-    contentEl.addEventListener('click', (e) => {
-        const jump = e.target.closest('[data-la-jump]');
-        if (jump) flashRow(jump.dataset.laJump);
-    });
-    document.getElementById('league-archive-close-btn')?.addEventListener('click', () => hideModal(MODAL_ID));
-    modal.addEventListener('click', (e) => { if (e.target === modal) hideModal(MODAL_ID); });
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !modal.classList.contains('hidden')) hideModal(MODAL_ID);
+/** Every party walks its month again, from the village to where it stopped. */
+function walk() {
+    if (calm() || !standing.length) return;
+    const world = frame.querySelector('.la-map__world');
+    const { clientWidth: width, clientHeight: height } = world;
+    if (!width) return;
+    const tokens = new Map([...world.querySelectorAll('.la-token')].map((el) => [el.dataset.laParty, el]));
+    const furthest = Math.max(...standing.map(({ entry }) => entry.progress), 1);
+    standing.forEach(({ entry, spot }) => {
+        const token = tokens.get(entry.id);
+        if (!token) return;
+        token.getAnimations().forEach((animation) => animation.cancel());
+        token.animate(walkedPath(entry, spot).map(({ x, y }) => ({ transform: `translate3d(${(x * width).toFixed(1)}px, ${(y * height).toFixed(1)}px, 0)` })), {
+            // Everyone sets out together; who got further walks longer.
+            duration: WALK_MS * (0.45 + 0.55 * Math.min(1, entry.progress / furthest)), delay: 240, easing: 'cubic-bezier(.35,.1,.3,1)', fill: 'backwards'
+        });
     });
 }
 
-function showYearEmpty() {
-    ++archiveToken;
-    const contentEl = document.getElementById('league-archive-content');
-    if (contentEl) {
-        contentEl.innerHTML = emptyHtml('fa-feather-pointed', 'The first map is still being drawn', 'Each month’s race is charted here once the month closes. Last year’s races stay in last year’s archive. The Map Journal already keeps this month’s realms.', 'year');
-    }
-}
-
-/** Opens the League Archive on the latest closed month. `league` preselects a league (else the header's league, else all). */
-export function openLeagueArchive({ league = null } = {}) {
-    bindOnce();
-    monthCache.clear();
-    questHistoryRows = null;
-    starManagerRows = null;
-    view.query = '';
-    view.journal = false;
-
+/**
+ * Opens the League Archive on the latest closed month. `league` preselects a league (else the header's
+ * league, else all). `journal` opens it on the Map Journal, at the page of `classId`. `reads` stands
+ * in for the school's records (the preview page).
+ */
+export function openLeagueArchive({ league = null, journal = false, classId = '', reads } = {}) {
+    if (!buildFrame()) return undefined;
+    if (!isOpen()) openedFrom = document.activeElement;
+    reader = createArchiveReader({ reads });
+    shown = null;
+    clearSearch();
     const leagues = getLeaguesWithClasses();
     const preferred = league || state.get('globalSelectedLeague');
-    view.league = leagues.includes(preferred) ? preferred : (leagues.length === 1 ? leagues[0] : ALL);
-
     const months = listChartedMonths();
+    Object.assign(view, { league: leagues.includes(preferred) ? preferred : leagues.length === 1 ? leagues[0] : ALL, monthKey: months.at(-1) || '', journal, open: '' });
     showAnimatedModal(MODAL_ID);
-
-    if (!months.length) {
-        view.monthKey = '';
-        updateTitles();
-        refreshControls();
-        showYearEmpty();
-        return;
-    }
-    showMonth(months[months.length - 1]);
+    frame.focus({ preventScroll: true });
+    drawControls();
+    if (journal) return showJournal(classId);
+    if (view.monthKey) return showMonth(view.monthKey);
+    return showFirstPage();
 }

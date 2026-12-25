@@ -350,3 +350,7 @@
 .cer-rise__face { background: #ede2fa; }
 .cer-rise__face--initial { font-family: var(--cer-title-font); color: #5b3aa6; }
 .cer-roll__row.is-rising { box-shadow: inset 0 0 0 2px #c9b2f7; }
+
+/* Small screens: the whole card shrinks a little, so its last line always shows. */
+@media (max-height: 820px) { .cer-rise__card { zoom: 0.92; } }
+@media (max-height: 700px) { .cer-rise__card { zoom: 0.8; } }

@@ -78,18 +78,56 @@ test('insights name rising momentum, the gap to the class and missed papers', as
     assert.equal(folio.insights[0].tone, 'good', 'encouraging notes come first');
 });
 
-test('journeyChartSvg places one point per trial inside the plot', async () => {
-    const { buildFolio, journeyChartSvg } = await import('../features/scholarFolioCore.mjs');
+test('the road carries one stone per trial, inside the picture, and the class only when asked', async () => {
+    const { buildFolio } = await import('../features/scholarFolioCore.mjs');
+    const { journeySvg, journeyFloor } = await import('../features/scholarFolioArt.mjs');
     const folio = buildFolio({ studentId: 'ada', classStudentIds: ['ada', 'ben', 'cy'], entries: classFixture() });
-    const { svg, points } = journeyChartSvg(folio.trials, { width: 600, height: 220 });
+    const { svg, points } = journeySvg(folio.trials, { width: 600, height: 220 });
     assert.equal(points.length, 3);
     points.forEach((p) => {
         assert.ok(p.x >= 0 && p.x <= 600);
         assert.ok(p.y >= 0 && p.y <= 220);
     });
-    assert.match(svg, /sf-chart__line/);
-    assert.match(svg, /sf-chart__class/);
-    assert.equal((svg.match(/class="sf-chart__mark"/g) || []).length, 3);
+    assert.ok(points[2].y < points[0].y, 'a better mark stands higher');
+    assert.equal((svg.match(/class="sf-road__mark"/g) || []).length, 3);
+    assert.match(svg, /sf-road__class/);
+    assert.doesNotMatch(journeySvg(folio.trials, { showClass: false }).svg, /sf-road__class/);
+    assert.doesNotMatch(journeySvg([]).svg, /NaN|sf-road__mark/, 'an empty road still draws');
+    assert.equal(journeyFloor([{ pct: 15 }]), 0);
+    assert.equal(journeyFloor([{ pct: 95, classAvg: 80 }]), 40);
+});
+
+test('the headline says how the child is doing and stays kind', async () => {
+    const { buildFolio, folioHeadline } = await import('../features/scholarFolioCore.mjs');
+    const of = (pcts, gentle = false) => {
+        n = 0;
+        const entries = pcts.map((p, i) => entry('ada', 'test', `2026-10-${String(i + 1).padStart(2, '0')}`, p, `Unit ${i}`));
+        return folioHeadline(buildFolio({ studentId: 'ada', firstName: 'Ada', entries, gentle }), 'Ada');
+    };
+    assert.match(of([]).title, /starts here/);
+    assert.match(of([70]).title, /first step/);
+    assert.equal(of([60, 62, 80, 82, 84]).title, 'Ada is climbing');
+    assert.equal(of([80, 82, 60, 58, 55]).title, 'Ada could use a hand');
+    assert.equal(of([98, 97, 90, 91, 90]).title, 'Ada is staying high', 'a small dip high up is no alarm');
+    assert.doesNotMatch(of([60, 62, 80, 82, 84], true).line, /\d/);
+});
+
+test('Pre-Junior reads without marks, places or the class', async () => {
+    const { buildFolio } = await import('../features/scholarFolioCore.mjs');
+    const entries = classFixture();
+    entries.push(entry('ada', 'test', '2026-11-26', 95, 'Unit E'));
+    const folio = buildFolio({ studentId: 'ada', firstName: 'Ada', classStudentIds: ['ada', 'ben', 'cy'], entries, gentle: true, joinedAt: day('2026-09-01') });
+    const text = folio.insights.map((i) => i.text).join(' ');
+    assert.ok(folio.insights.length > 1);
+    assert.doesNotMatch(text, /%|points|class average|Top of/);
+});
+
+test('trials are grouped by month, or in one list from the best down', async () => {
+    const { buildFolio, trialGroups } = await import('../features/scholarFolioCore.mjs');
+    const { trials } = buildFolio({ studentId: 'ada', classStudentIds: ['ada', 'ben', 'cy'], entries: classFixture() });
+    assert.deepEqual(trialGroups(trials).map((g) => [g.label, g.trials.length]), [['November 2026', 1], ['October 2026', 2]]);
+    assert.deepEqual(trialGroups(trials, { sort: 'best' })[0].trials.map((t) => t.pct), [92, 72, 60]);
+    assert.equal(trialGroups(trials, { filter: 'dictation' }).length, 0);
 });
 
 test('folioCsv lists the summary and every trial; oracleMarkdown escapes HTML', async () => {

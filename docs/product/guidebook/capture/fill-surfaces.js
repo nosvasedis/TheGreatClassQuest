@@ -10,7 +10,7 @@ import { HERO_SKILL_TREE } from '../../../../features/heroSkillTree.js';
 import { GUILDS, getGuildEmblemUrl } from '../../../../features/guilds.js';
 import { buildCertificateModel, certificateStyleVars, renderCertificateInner, CERTIFICATE_WIDTH } from '../../../../features/certificateCore.mjs';
 import { hideAppScreen, hideExtras, captureWeatherCardHtml } from './fill-extras.js';
-import { getDayRingEmblemHtml } from '../../../../features/homeGreetingScene.js';
+import { getDayRingEmblemHtml } from '../../../../features/homeSundial.js';
 import { buildVillageHeroesHtml, buildClassVirtueHtml } from '../../../../features/homePartyCard.mjs';
 import { buildRoadPlaqueHtml } from '../../../../features/homeQuestRoadCard.mjs';
 import { homePageHtml } from '../../../../features/homePage.js';

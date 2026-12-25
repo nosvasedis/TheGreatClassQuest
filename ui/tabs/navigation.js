@@ -10,7 +10,7 @@ import { playSound } from '../../audio.js';
 import { renderClassEndDatesList } from '../core/misc.js';
 import { updateCeremonyStatus } from '../../features/ceremonyStatus.js';
 import { renderHomeTab } from '../../features/home.js';
-import { requestDayRingIntro } from '../../features/homeGreetingScene.js';
+import { requestDayRingIntro } from '../../features/homeSundial.js';
 import { refreshFortunesWheelModalFromGlobalClass } from '../../features/fortunesWheel.js';
 import { renderClassLeaderboardTab, renderStudentLeaderboardTab } from './leaderboard.js';
 import { renderGuildsTab } from './guilds.js';

@@ -1,5 +1,5 @@
 // Home's living facts, worked out from what the app already has loaded: the school's numbers,
-// the race to the castle, what is coming soon, this week's story and the one next thing to do.
+// the race to the Crystal Portal, what is coming soon, this week's story and the one next thing to do.
 // Pure (no app state, no DOM), so tests/home-school-facts.test.js can check every sum by hand.
 import { liveMonthlyStars } from './monthlyStarsCore.mjs';
 import { getAwardLogMonthlyStarCredit } from './awardLogReasonMeta.js';
@@ -46,7 +46,7 @@ export function formatCount(n) {
 }
 
 /**
- * The race to the castle: every class by how much of its own goal it has reached. The leaders
+ * The race to the Portal: every class by how much of its own goal it has reached. The leaders
  * come first; the teacher's best class always has a place, even when it is further back.
  */
 export function raceBoard(entries = [], { limit = 5 } = {}) {
@@ -118,6 +118,12 @@ export function dayOnTheGreen({ rest = null, info = null, nextLesson = '' } = {}
         name: special?.name || (back ? 'Welcome back' : ''), icon: special?.icon || (back ? '🔔' : '🎒'), scene: special ? special.theme || 'celebration' : 'celebration',
         words: [special && (opened ? 'A holiday, but your school is open today.' : special.blurb), about].filter(Boolean).join(' '), next: null
     };
+}
+
+/** A day the village celebrates: a hero's birthday or name day, or a special day that is not one to remember quietly. */
+export function isFeastDay({ day = null, soon = [] } = {}) {
+    const quiet = day?.scene === 'remembrance';
+    return !quiet && (Boolean(day?.name) || soon.some((x) => x.inDays <= 0 && (x.icon === '🎂' || x.icon === '🎈')));
 }
 
 /** The newest diary page of the last seven days, the teacher's own classes first. */

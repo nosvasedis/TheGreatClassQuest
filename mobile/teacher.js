@@ -352,7 +352,7 @@ function observeOptionsSubtabs() {
     if (!bar) return;
     if (subtabObserver) subtabObserver.disconnect();
     subtabObserver = new MutationObserver(() => syncOptionsSubtabTrigger());
-    subtabObserver.observe(bar, { attributes: true, attributeFilter: ['class'], subtree: true });
+    subtabObserver.observe(bar, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
     syncOptionsSubtabTrigger();
 }
 

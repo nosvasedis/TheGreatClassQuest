@@ -482,6 +482,11 @@ export function openEditStudentModal(studentId, options = {}) {
     }
 
     if (passportEl) fillDeskIcons(passportEl);
+    // A tool the school's plan does not have says so before it is pressed.
+    [['edit-student-hub-avatar-btn', 'eliteAI', 'Avatar Forge', 'Elite plan'], ['edit-student-hub-skilltree-btn', 'heroProgression', 'Skills they learned', 'Pro plan']].forEach(([id, feature, hint, plan]) => {
+        const hintEl = document.querySelector(`#${id} .sp-tool__hint`);
+        if (hintEl) hintEl.textContent = canUseFeature(feature) ? hint : plan;
+    });
 
     // 9. Unsaved-changes tracking, then bring the requested section into view
     const modalEl = document.getElementById('edit-student-modal');

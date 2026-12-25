@@ -228,7 +228,7 @@ input:checked + .returning-student-card__tick i { transform: none; }
 }
 /* Phones: one page at a time, the page grows and the screen scrolls */
 @media (max-width: 767px) {
-    .sa-album, .sa-album.is-empty { display: block; height: auto; min-height: 0; border-radius: 1.4rem; scroll-margin-top: 7rem; }
+    .sa-album, .sa-album.is-empty { display: block; height: auto; min-height: 0; max-height: none; border-radius: 1.4rem; scroll-margin-top: 7rem; }
     .sa-album::before { display: none; }
     .sa-album[data-view="list"]:not(.is-empty) :is(#student-page, .sa-bar__names), .sa-album[data-view="page"] .sa-left { display: none; }
     .sa-album[data-view="page"] .sa-bar__names { display: inline-flex; }

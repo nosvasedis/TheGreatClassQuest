@@ -19,12 +19,8 @@
     max-width: min(1180px, calc(100% - 1rem));
     margin: 1.5rem auto 0;
     border-radius: 1.4rem;
-    background: linear-gradient(160deg, #5a2121 0%, #3d1418 55%, #2a0d12 100%);
-    box-shadow:
-        0 0 0 1px rgba(245, 201, 90, 0.55),
-        inset 0 0 0 6px #3a1216,
-        inset 0 0 0 7px rgba(245, 201, 90, 0.45),
-        0 18px 40px rgba(20, 6, 10, 0.35);
+    background: radial-gradient(70% 9rem at 26% 0, rgba(255, 208, 190, 0.34), transparent), linear-gradient(170deg, #a5434f 0, #7f2b40 6rem, #5d1d35 100%);
+    box-shadow: 0 0 0 2px #f7dd98, 0 0 0 3.5px #b98432, inset 0 1px 0 rgba(255, 232, 214, 0.5), 0 1.4rem 2.2rem -0.9rem rgba(72, 22, 44, 0.55);
     color: #fdf3d8;
 }
 
@@ -49,36 +45,22 @@
     place-items: center;
     width: 3.2rem;
     height: 3.6rem;
-    border-radius: 0.35rem 0.7rem 0.7rem 0.35rem;
-    background: linear-gradient(90deg, #2a0d12 0 18%, #7a2a2a 18% 100%);
-    box-shadow: inset 0 0 0 2px rgba(245, 201, 90, 0.7), 0 6px 14px rgba(0, 0, 0, 0.35);
-    color: var(--fl-gold);
-    font-size: 1.2rem;
+    font-size: 2.9rem;
+    line-height: 1;
+    filter: drop-shadow(0 6px 7px rgba(50, 8, 26, 0.45));
     transition: transform 0.4s var(--fl-ease);
 }
-.fl-toggle__clasp {
-    position: absolute;
-    right: -0.3rem;
-    top: 50%;
-    width: 0.7rem;
-    height: 1rem;
-    margin-top: -0.5rem;
-    border-radius: 0.2rem;
-    background: linear-gradient(180deg, #fde68a, var(--fl-gold-2));
-    transition: transform 0.4s var(--fl-ease), opacity 0.3s;
-}
 .fl-toggle:hover .fl-toggle__book { transform: rotate(-6deg) translateY(-2px); }
-.fl[data-ledger-expanded="true"] .fl-toggle__clasp { transform: translateX(0.5rem); opacity: 0; }
 .fl-toggle__text { display: grid; min-width: 0; }
-.fl-toggle__kicker { font-size: 0.80rem; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--fl-gold); }
+.fl-toggle__kicker { font-family: var(--gcq-font-display); font-size: 0.92rem; font-weight: 600; color: #ffdf9c; }
 .fl-toggle__title {
     margin: 0.05rem 0 0;
     font-size: clamp(1.5rem, 2.6vw, 2rem);
     line-height: 1.1;
     color: #fff4d6;
-    text-shadow: 0 2px 0 #2a0d12;
+    text-shadow: 0 1px 1px rgba(50, 8, 26, 0.6), 0 3px 10px rgba(50, 8, 26, 0.45);
 }
-.fl-toggle__summary { font-size: 0.86rem; font-weight: 700; color: rgba(253, 243, 216, 0.72); }
+.fl-toggle__summary { font-size: 0.86rem; font-weight: 700; color: rgba(255, 245, 224, 0.88); }
 .fl-peek { display: flex; gap: 0.35rem; }
 .fl-peek:empty { display: none; }
 .fl-peek__g {
@@ -88,11 +70,11 @@
     min-width: 3.1rem;
     padding: 0.35rem 0.4rem;
     border-radius: 0.8rem;
-    background: rgba(0, 0, 0, 0.25);
-    border: 1px solid rgba(245, 201, 90, 0.25);
+    background: rgba(58, 8, 32, 0.38);
+    box-shadow: inset 0 1px 4px rgba(40, 4, 22, 0.5), 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 .fl-peek__g b { font-family: var(--gcq-font-display); font-weight: 600; font-size: 0.84rem; color: #fde68a; }
-.fl-peek__g.is-lucky { border-color: var(--fl-gold); background: rgba(245, 201, 90, 0.16); }
+.fl-peek__g.is-lucky { background: rgba(255, 210, 110, 0.26); box-shadow: 0 0 0 1.5px #ffdf8c; }
 .fl-peek__emblem, .fl-chest__emblem, .fl-card__emblem, .fl-chip__emblem {
     flex: none;
     border-radius: 50%;
@@ -110,9 +92,9 @@
     width: 2.4rem;
     height: 2.4rem;
     border-radius: 50%;
-    border: 1px solid rgba(245, 201, 90, 0.55);
-    background: rgba(0, 0, 0, 0.2);
-    color: var(--fl-gold);
+    background: rgba(58, 8, 32, 0.38);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 0 1px rgba(255, 223, 140, 0.5);
+    font-size: 0.85rem;
     transition: transform 0.4s var(--fl-ease);
 }
 .fl[data-ledger-expanded="true"] .fl-toggle__chev { transform: rotate(180deg); }
@@ -129,7 +111,6 @@
     color: var(--fl-ink);
     background:
         radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.55), transparent 60%),
-        repeating-linear-gradient(180deg, transparent 0 31px, rgba(120, 80, 30, 0.08) 31px 32px),
         linear-gradient(180deg, var(--fl-paper), var(--fl-paper-2));
     box-shadow: inset 0 0 0 1px rgba(120, 80, 30, 0.25), inset 0 0 40px rgba(150, 100, 40, 0.18);
 }
@@ -143,30 +124,29 @@
     padding: 0.55rem 0.8rem;
     border-radius: 0.9rem;
     background: rgba(255, 255, 255, 0.45);
-    border: 1px dashed rgba(120, 80, 30, 0.35);
+    box-shadow: inset 0 1px 0 #fff, 0 2px 6px rgba(120, 80, 30, 0.14);
 }
-.fl-status__icon { color: #9a5b12; }
+.fl-status__icon { font-size: 1.3rem; line-height: 1; }
 .fl-status__class {
     padding: 0.15rem 0.65rem;
     border-radius: 999px;
-    background: #3d1418;
-    color: #fde68a;
-    font-size: 0.83rem;
+    background: linear-gradient(180deg, #96394a, #6b2239);
+    color: #ffe9bd;
+    font-size: 0.86rem;
     font-weight: 800;
 }
 .fl-status__text { flex: 1; min-width: 12rem; margin: 0; font-size: 0.86rem; color: var(--fl-ink-2); }
-.fl[data-state="ready"] .fl-status { background: rgba(187, 247, 208, 0.55); border-color: #16a34a; }
+.fl[data-state="ready"] .fl-status { background: linear-gradient(180deg, #e4fbe9, #c7f0d2); }
 
 /* Treasure count: one chest per guild */
 .fl-tally:empty { display: none; }
 .fl-tally__title, .fl-filter::before {
     display: block;
     margin: 1.1rem 0 0.55rem;
-    font-size: 0.81rem;
-    font-weight: 800;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: #9a5b12;
+    font-family: var(--gcq-font-title);
+    font-size: 1.12rem;
+    font-weight: 400;
+    color: #8a3417;
 }
 .fl-tally__list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.65rem; margin: 0; padding: 0; list-style: none; }
 .fl-chest {
@@ -175,12 +155,10 @@
     gap: 0.3rem;
     padding: 0.75rem 0.8rem 0.8rem;
     border-radius: 1rem;
-    background: linear-gradient(160deg, #fffaf0, #f3e3bd);
-    border: 1px solid rgba(120, 80, 30, 0.22);
-    border-top: 4px solid var(--g1);
-    box-shadow: 0 4px 10px rgba(120, 80, 30, 0.12);
+    background: radial-gradient(100% 3.4rem at 50% 0, color-mix(in srgb, var(--g2) 30%, transparent), transparent), linear-gradient(160deg, #fffdf6, #f6e8c8);
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 1px color-mix(in srgb, var(--g1) 26%, #e6d0a0), 0 8px 16px -9px rgba(120, 80, 30, 0.5);
 }
-.fl-chest.is-lucky { border-color: var(--fl-gold-2); border-top-color: var(--fl-gold); box-shadow: 0 0 0 2px rgba(245, 201, 90, 0.6), 0 6px 16px rgba(183, 121, 31, 0.25); }
+.fl-chest.is-lucky { box-shadow: inset 0 1px 0 #fff, 0 0 0 2px #f2c25a, 0 8px 18px -6px rgba(183, 121, 31, 0.5); }
 .fl-chest__ribbon {
     position: absolute;
     top: -0.75rem;
@@ -190,10 +168,8 @@
     background: linear-gradient(180deg, #fde68a, var(--fl-gold-2));
     color: #3b2412;
     font-size: 0.78rem;
-    font-weight: 900;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    font-weight: 700;
+    box-shadow: inset 0 1px 0 #fffbe0, 0 2px 5px rgba(120, 72, 16, 0.35);
 }
 .fl-chest__head { display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
 .fl-chest__emblem { width: 2rem; height: 2rem; }
@@ -229,8 +205,9 @@
     gap: 0.4rem;
     padding: 0.28rem 0.75rem 0.28rem 0.35rem;
     border-radius: 999px;
-    border: 1px solid rgba(120, 80, 30, 0.3);
-    background: rgba(255, 255, 255, 0.55);
+    border: 0;
+    background: linear-gradient(180deg, #fff, #faeed2);
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #e6d0a0, 0 2px 5px rgba(120, 80, 30, 0.18);
     color: var(--fl-ink);
     font-size: 0.84rem;
     font-weight: 800;
@@ -239,8 +216,8 @@
 }
 .fl-chip:first-child { padding-left: 0.75rem; }
 .fl-chip:hover { transform: translateY(-1px); background: #fff; }
-.fl-chip.is-active { background: #3d1418; border-color: #3d1418; color: #fde68a; }
-.fl-chip.is-active[style] { background: linear-gradient(135deg, var(--g1), color-mix(in srgb, var(--g2) 70%, #000)); border-color: var(--g1); color: #fff; }
+.fl-chip.is-active { background: linear-gradient(180deg, #96394a, #6b2239); color: #ffe9bd; }
+.fl-chip.is-active[style] { background: linear-gradient(180deg, color-mix(in srgb, var(--g2) 55%, var(--g1)), var(--g1)); color: #fff; }
 .fl-chip__emblem { width: 1.4rem; height: 1.4rem; border-width: 1.5px; }
 
 /* The pages: one spin per line */
@@ -252,8 +229,8 @@
     gap: 0.9rem;
     padding: 0.85rem;
     border-radius: 1.1rem;
-    background: rgba(255, 255, 255, 0.5);
-    border: 1px solid rgba(120, 80, 30, 0.2);
+    background: rgba(255, 255, 255, 0.55);
+    box-shadow: inset 0 1px 0 #fff, 0 6px 14px -9px rgba(120, 80, 30, 0.5);
 }
 .fl-entry__date {
     display: grid;
@@ -262,25 +239,25 @@
     width: 3.6rem;
     height: 4rem;
     border-radius: 0.8rem;
-    background: linear-gradient(180deg, #7a2a2a 0 32%, #fffaf0 32%);
-    box-shadow: inset 0 0 0 1px rgba(120, 80, 30, 0.3), 0 3px 8px rgba(120, 80, 30, 0.18);
+    background: linear-gradient(180deg, #b04d5b, #8a3046 32%, #fffdf6 32%, #faeed2);
+    box-shadow: 0 3px 8px rgba(120, 80, 30, 0.3);
     text-align: center;
     line-height: 1.05;
 }
-.fl-entry__date small:first-child { font-size: 0.78rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: #fde68a; margin-top: -0.35rem; margin-bottom: 0.35rem; }
+.fl-entry__date small:first-child { font-size: 0.78rem; font-weight: 700; color: #ffe9bd; margin-top: -0.35rem; margin-bottom: 0.35rem; }
 .fl-entry__date b { font-family: var(--gcq-font-title); font-weight: 400; font-size: 1.35rem; color: var(--fl-ink); }
-.fl-entry__date small:last-child { font-size: 0.79rem; font-weight: 800; color: var(--fl-ink-3); text-transform: uppercase; }
+.fl-entry__date small:last-child { font-size: 0.79rem; font-weight: 800; color: var(--fl-ink-2); }
 .fl-entry__main { min-width: 0; }
 .fl-entry__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; margin-bottom: 0.55rem; }
 .fl-entry__class { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 800; font-size: 0.9rem; }
-.fl-entry__class i { color: #9a5b12; font-size: 0.85rem; }
+.fl-entry__class i { font-size: 1rem; }
 .fl-entry__by { font-size: 0.84rem; font-weight: 600; font-style: italic; color: var(--fl-ink-3); }
 .fl-entry__total {
     margin-left: auto;
     padding: 0.15rem 0.7rem;
     border-radius: 999px;
-    background: #3d1418;
-    color: #fde68a;
+    background: linear-gradient(180deg, #96394a, #6b2239);
+    color: #ffe9bd;
     font-family: var(--gcq-font-display);
     font-weight: 600;
     font-size: 0.85rem;
@@ -315,8 +292,8 @@
     color: #fff;
     background:
         radial-gradient(90% 60% at 50% 35%, color-mix(in srgb, var(--r) 40%, transparent), transparent 70%),
-        linear-gradient(180deg, #221641, #140d2b);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--r) 70%, transparent), 0 6px 14px rgba(40, 20, 10, 0.25);
+        linear-gradient(180deg, #55479a, #2f2562);
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--r) 75%, #fff), 0 8px 14px -5px rgba(60, 30, 50, 0.45);
     transition: transform 0.25s var(--fl-ease);
 }
 .fl-card:hover { transform: translateY(-3px) rotate(-0.6deg); }
@@ -328,7 +305,7 @@
     justify-self: stretch;
     margin: 0 -0.55rem 0.2rem;
     padding: 0.3rem 0.4rem;
-    background: linear-gradient(90deg, var(--g1), color-mix(in srgb, var(--g2) 70%, #000));
+    background: linear-gradient(180deg, color-mix(in srgb, var(--g2) 45%, var(--g1)), var(--g1));
     font-size: 0.81rem;
     font-weight: 800;
     white-space: nowrap;
@@ -338,7 +315,7 @@
 .fl-card__emblem { width: 1.2rem; height: 1.2rem; border-width: 1.5px; border-color: rgba(255, 255, 255, 0.8); }
 .fl-card__icon { font-size: 1.9rem; line-height: 1.2; }
 .fl-card__name { font-family: var(--gcq-font-display); font-weight: 600; font-size: 0.86rem; line-height: 1.15; }
-.fl-card__rarity { font-size: 0.78rem; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; color: color-mix(in srgb, var(--r) 70%, #fff); }
+.fl-card__rarity { font-size: 0.82rem; font-weight: 700; color: color-mix(in srgb, var(--r) 45%, #fff); }
 .fl-card__gifts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem; margin-top: 0.2rem; }
 .fl-gift { padding: 0.08rem 0.45rem; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-size: 0.80rem; font-weight: 800; white-space: nowrap; }
 .fl-gift--glory { background: rgba(245, 201, 90, 0.25); color: #fde68a; }
@@ -356,7 +333,7 @@
 }
 @keyframes fl-sheen { 0%, 65% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
 
-.fl-empty { display: grid; justify-items: center; gap: 0.3rem; padding: 1.6rem 1rem; text-align: center; border-radius: 1rem; border: 1px dashed rgba(120, 80, 30, 0.35); }
+.fl-empty { display: grid; justify-items: center; gap: 0.3rem; padding: 1.6rem 1rem; text-align: center; border-radius: 1rem; background: rgba(255, 255, 255, 0.45); }
 .fl-empty b { font-family: var(--gcq-font-display); font-weight: 600; font-size: 1.05rem; }
 .fl-empty p { max-width: 26rem; margin: 0; font-size: 0.84rem; color: var(--fl-ink-2); }
 .fl-empty__wheel { font-size: 2.2rem; }
@@ -369,9 +346,10 @@
     margin: 0.9rem auto 0;
     padding: 0.5rem 1.2rem;
     border-radius: 999px;
-    border: 1px solid #3d1418;
-    background: #3d1418;
-    color: #fde68a;
+    border: 0;
+    background: linear-gradient(180deg, #96394a, #6b2239);
+    box-shadow: inset 0 1px 0 rgba(255, 220, 210, 0.45), 0 4px 9px -2px rgba(72, 22, 44, 0.5);
+    color: #ffe9bd;
     font-weight: 800;
     font-size: 0.86rem;
     cursor: pointer;
@@ -402,10 +380,13 @@
 @media (max-width: 560px) {
     .fl { max-width: 100%; margin-top: 1rem; }
     .fl-toggle { gap: 0.7rem; padding: 0.85rem 1rem; }
-    .fl-toggle__book { width: 2.5rem; height: 2.9rem; font-size: 1rem; }
+    .fl-toggle__book { width: 2.5rem; height: 2.9rem; font-size: 2.2rem; }
     .fl-panel__body { margin: 0 0.45rem 0.45rem; padding: 0.9rem 0.8rem 1rem; }
     .fl-entry { grid-template-columns: minmax(0, 1fr); padding: 0.7rem; }
     .fl-entry__date { grid-auto-flow: column; width: auto; height: auto; justify-self: start; gap: 0.35rem; padding: 0.25rem 0.6rem; background: #fffaf0; }
     .fl-entry__date small:first-child { color: #7a2a2a; margin: 0; }
     .fl-entry__date b { font-size: 1rem; }
 }
+
+/* On a weak computer the rare pages keep their colour and rest their shine. */
+.guild-hall-scene:has(.gh--lite) ~ .fl .fl-card::after { animation: none; }

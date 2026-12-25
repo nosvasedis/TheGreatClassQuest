@@ -2,6 +2,7 @@
 
 import { heroFaceAttr } from '../core/heroFace.mjs';
 import '../../styles/quest_header.css';
+import '../../styles/guild_icons.css';
 import '../../styles/guild_hall.css';
 import '../../styles/fortune_ledger.css';
 import { quietly } from '../../utils/runtimeMetrics.js';
@@ -16,12 +17,12 @@ import { restWhenCovered } from '../../utils/restWhenCovered.mjs';
 import { createLivePacer, diffStandings, formatGlory, heraldLines, standingsSnapshot } from '../../features/guildLiveCore.mjs';
 import { hideModal, showAnimatedModal } from '../modals/base.js';
 import { openFortunesWheel, advanceWheel, triggerSpin, closeFortunesWheel, canSpinThisWeek, getWheelState } from '../../features/fortunesWheel.js';
-import { GLORY_EMOJI } from '../../constants.js';
 import { tailwindGlyphSvg, tailwindPipsHtml } from '../../features/tailwindArt.js';
 import * as state from '../../state.js';
 import { showToast } from '../effects.js';
 import { isGameplaySeasonLiveFromAppState } from '../../utils/schoolYear.js';
-import { alcoveSvg, bottleSvg, guildHeaderHtml, torchHtml } from './guildHeader.mjs';
+import { bayHtml, candlesHtml, flaskHtml, guildHeaderHtml, lanternHtml } from './guildHeader.mjs';
+import { GLORY_ICON_HTML, guildIconHtml } from '../guildIcons.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
 
 /** Guild scores stay frozen while the school year is sealed. */
@@ -36,23 +37,23 @@ export function guildPowerExplainerCardHtml() {
     const [first, second, third, fourth] = CHAPTER_CROWNS;
     const parts = [
         {
-            key: 'season', icon: '📜', name: 'Every month is a Chapter',
+            key: 'season', icon: 'month', name: 'Every month is a Chapter',
             copy: 'On the 1st every guild starts at 0. The guild whose members earn the most Glory each, on average, wins the Chapter. Size never matters.',
         },
         {
-            key: 'week', icon: '👑', name: 'Chapters pay Crowns',
+            key: 'week', icon: 'crown', name: 'Chapters pay Crowns',
             copy: `When a Chapter ends: 1st ${first} Crowns, 2nd ${second}, 3rd ${third}, 4th ${fourth}. A guild that earned no Glory gets none.`,
         },
         {
-            key: 'active', icon: '🤝', name: 'The Unity Seal: +1 Crown',
+            key: 'active', icon: 'unity', name: 'The Unity Seal: +1 Crown',
             copy: `Any guild where at least 4 in 5 members earned ${UNITY_SEAL.minGlory} Glory (3 stars) that month. Bring the quiet heroes along!`,
         },
         {
-            key: 'wind', icon: '🌬️', name: 'The Tailwind',
+            key: 'wind', icon: 'wind', name: 'The Tailwind',
             copy: `A guild behind in stars per member this month earns a little more on every Glory, up to +${Math.round(TAILWIND.cap * 100)}%. It closes about two thirds of the gap, never all of it, so effort still decides the race.`,
         },
         {
-            key: 'momentum', icon: '🏰', name: 'The June crown',
+            key: 'momentum', icon: 'castle', name: 'The June crown',
             copy: 'Most Crowns at the Grand Guild Ceremony wins the year. A tie goes to the most Glory per member this year.',
         },
     ];
@@ -62,10 +63,10 @@ export function guildPowerExplainerCardHtml() {
                 <i class="fas fa-xmark" aria-hidden="true"></i>
             </button>
             <header class="guild-power-explainer-head">
-                <span class="guild-power-explainer-bolt" aria-hidden="true"><i class="fas fa-crown"></i></span>
+                <span class="guild-power-explainer-bolt" aria-hidden="true">${guildIconHtml('crown')}</span>
                 <h3 id="guild-power-explainer-title" class="guild-power-explainer-title font-title">How the Crown Race works</h3>
                 <p class="guild-power-explainer-copy">
-                    Every star a member earns is <strong>${GLORY_EMOJI}2 Glory</strong> for their guild. Win the month,
+                    Every star a member earns is <strong>${GLORY_ICON_HTML}2 Glory</strong> for their guild. Win the month,
                     take the Crowns, and the guild with the most Crowns is crowned in June.
                 </p>
             </header>
@@ -73,7 +74,7 @@ export function guildPowerExplainerCardHtml() {
             <ul class="guild-power-explainer-list">
                 ${parts.map((p) => `
                 <li class="guild-power-explainer-item guild-power-explainer-item--${p.key}">
-                    <span class="guild-power-explainer-item__icon" aria-hidden="true">${p.icon}</span>
+                    <span class="guild-power-explainer-item__icon" aria-hidden="true">${guildIconHtml(p.icon)}</span>
                     <span class="guild-power-explainer-item__body">
                         <span class="guild-power-explainer-item__name">${p.name}</span>
                         <span class="guild-power-explainer-item__copy">${p.copy}</span>
@@ -236,6 +237,7 @@ export function fillGuildLoreCard(guildId, gData, { seasonLive = isGuildSeasonLi
     const traits = guild?.traits || [];
 
     // The banner cloth, trim and glow are drawn in CSS from the guild's colours
+    card.dataset.guild = guildId;
     card.style.setProperty('--lore-primary', primary);
     card.style.setProperty('--lore-secondary', secondary);
     card.style.setProperty('--lore-glow', glow);
@@ -276,14 +278,14 @@ export function fillGuildLoreCard(guildId, gData, { seasonLive = isGuildSeasonLi
                 <div class="guild-lore-metrics-primary guild-lore-metrics-primary--frozen">
                     <div class="guild-lore-metric-tile guild-lore-metric-tile--power">
                         <div class="guild-lore-metric-tile__label">
-                            <span aria-hidden="true">❄️</span> Season frozen
+                            ${guildIconHtml('snow')} Season frozen
                         </div>
                         <div class="guild-lore-metric-tile__value">—</div>
                         <div class="guild-lore-metric-tile__hint">Guild scores awaken when the school year begins</div>
                     </div>
                 </div>
                 <div class="guild-lore-metrics-secondary">
-                    <span class="guild-lore-stat guild-lore-stat--pill"><span aria-hidden="true">👥</span> <strong>${members}</strong> member${members === 1 ? '' : 's'}</span>
+                    <span class="guild-lore-stat guild-lore-stat--pill">${guildIconHtml('heroes')} <strong>${members}</strong> member${members === 1 ? '' : 's'}</span>
                 </div>`;
         } else {
             const crowns = Number(gData?.crowns) || 0;
@@ -295,7 +297,7 @@ export function fillGuildLoreCard(guildId, gData, { seasonLive = isGuildSeasonLi
                 <div class="guild-lore-metrics-primary">
                     <div class="guild-lore-metric-tile guild-lore-metric-tile--power">
                         <div class="guild-lore-metric-tile__label">
-                            <span aria-hidden="true">👑</span> Crowns
+                            ${guildIconHtml('crown')} Crowns
                             <button type="button" class="guild-lore-power-hint"
                                 aria-label="Explain the Crown Race" data-guild-lore-power-info="true">?</button>
                         </div>
@@ -304,16 +306,16 @@ export function fillGuildLoreCard(guildId, gData, { seasonLive = isGuildSeasonLi
                     </div>
                     <div class="guild-lore-metric-tile guild-lore-metric-tile--glory">
                         <div class="guild-lore-metric-tile__label">
-                            <span aria-hidden="true">${GLORY_EMOJI}</span> ${chapter}
+                            ${GLORY_ICON_HTML} ${chapter}
                         </div>
                         <div class="guild-lore-metric-tile__value">${_fmtGlory(live.perMember)}</div>
                         <div class="guild-lore-metric-tile__hint">Glory per member this Chapter${live.place ? ` · ${_ordinal(live.place)} place` : ''}</div>
                     </div>
                 </div>
                 <div class="guild-lore-metrics-secondary">
-                    <span class="guild-lore-stat guild-lore-stat--pill" title="Unity Seal: +${UNITY_SEAL.crowns} Crown when at least ${unity.needed} of ${unity.members} members earn ${UNITY_SEAL.minGlory} Glory (3 stars) this month"><span aria-hidden="true">🤝</span> ${live.unity && live.counts !== false ? `<strong>Unity sealed</strong> · ${unity.ready} of ${unity.members}` : `Unity <strong>${unity.ready} of ${unity.members}</strong> ready · ${unity.missing ? `${unity.needed} needed` : 'enough to seal'}`}</span>
-                    <span class="guild-lore-stat guild-lore-stat--pill"><span aria-hidden="true">${GLORY_EMOJI}</span> <strong>${_fmtGlory(gData?.yearGloryPerMember)}</strong> per member this year</span>
-                    <span class="guild-lore-stat guild-lore-stat--pill"><span aria-hidden="true">👥</span> <strong>${members}</strong> member${members === 1 ? '' : 's'}</span>
+                    <span class="guild-lore-stat guild-lore-stat--pill" title="Unity Seal: +${UNITY_SEAL.crowns} Crown when at least ${unity.needed} of ${unity.members} members earn ${UNITY_SEAL.minGlory} Glory (3 stars) this month">${guildIconHtml('unity')} ${live.unity && live.counts !== false ? `<strong>Unity sealed</strong> · ${unity.ready} of ${unity.members}` : `Unity <strong>${unity.ready} of ${unity.members}</strong> ready · ${unity.missing ? `${unity.needed} needed` : 'enough to seal'}`}</span>
+                    <span class="guild-lore-stat guild-lore-stat--pill">${GLORY_ICON_HTML} <strong>${_fmtGlory(gData?.yearGloryPerMember)}</strong> per member this year</span>
+                    <span class="guild-lore-stat guild-lore-stat--pill">${guildIconHtml('heroes')} <strong>${members}</strong> member${members === 1 ? '' : 's'}</span>
                 </div>`;
         }
     }
@@ -456,7 +458,7 @@ function _actionButtonsHtml(seasonLive) {
                 ${seasonLive
         ? `<span class="gh-action__icon gh-wheelmini" aria-hidden="true"><i class="gh-wheelmini__face"></i><i class="gh-wheelmini__hub"></i><i class="gh-wheelmini__pin"></i></span>
                 <span class="gh-wheelbtn__sheen" aria-hidden="true"></span>`
-        : '<span class="gh-action__icon" aria-hidden="true"><i class="fa-solid fa-snowflake"></i></span>'}
+        : `<span class="gh-action__icon" aria-hidden="true">${guildIconHtml('snow')}</span>`}
                 <span class="gh-action__text">
                     <span class="gh-action__title">Fortune's Wheel</span>
                     <span id="fortunes-wheel-window" class="gh-action__sub" data-state="${seasonLive ? 'waiting' : 'locked'}">${seasonLive ? 'Pick a class first' : 'Season frozen'}</span>
@@ -470,19 +472,23 @@ function _statsButtonHtml(seasonLive) {
             <button type="button" id="guild-stats-expand-toggle" class="gh-action gh-action--stats${seasonLive ? '' : ' is-season-frozen'}"
                     ${seasonLive ? '' : 'disabled'} aria-expanded="${open ? 'true' : 'false'}"
                     aria-label="${seasonLive ? (open ? 'Hide' : 'Show') + ' Guild Stats' : 'Guild Stats wake with the school year.'}">
-                <span class="gh-action__icon" aria-hidden="true"><i class="fas ${seasonLive ? 'fa-ranking-star' : 'fa-snowflake'}"></i></span>
+                <span class="gh-action__icon" aria-hidden="true">${guildIconHtml(seasonLive ? 'stats' : 'snow')}</span>
                 <span class="gh-action__text">
                     <span class="gh-action__title">Guild Stats</span>
                     <span class="gh-action__sub" data-gh="statsSub">${seasonLive ? (open ? 'Fold them away' : 'Heroes and numbers') : 'Season frozen'}</span>
                 </span>
-                <span class="gh-action__chev" aria-hidden="true"><i class="fas fa-chevron-down"></i></span>
+                <span class="gh-action__chev" aria-hidden="true">${guildIconHtml('down')}</span>
             </button>`;
 }
 
+/** A minted coin with a place on it: gold, silver, bronze, then moonstone. */
+function _coinHtml(place, cls = '') {
+    return `<span class="gh-coin gh-coin--${PLACE_CLASS[place - 1] || 'iron'}${cls ? ` ${cls}` : ''}">${place}</span>`;
+}
+
 function _payoutHtml() {
-    const medals = ['🥇', '🥈', '🥉', '4th'];
-    return CHAPTER_CROWNS.map((c, i) => `<li class="gh-payout__item gh-payout__item--${PLACE_CLASS[i]}"><span class="gh-payout__place">${medals[i]}</span><b>${c}</b><i class="fas fa-crown" aria-hidden="true"></i></li>`).join('')
-        + `<li class="gh-payout__item gh-payout__item--unity" title="Unity Seal: at least 4 in 5 members earn ${UNITY_SEAL.minGlory} Glory (3 stars) this month"><span class="gh-payout__place">🤝</span><b>+${UNITY_SEAL.crowns}</b><i class="fas fa-crown" aria-hidden="true"></i></li>`;
+    return CHAPTER_CROWNS.map((c, i) => `<li class="gh-payout__item">${_coinHtml(i + 1)}<b>${c}</b>${guildIconHtml('crown')}</li>`).join('')
+        + `<li class="gh-payout__item gh-payout__item--unity" title="Unity Seal: at least 4 in 5 members earn ${UNITY_SEAL.minGlory} Glory (3 stars) this month">${guildIconHtml('unity')}<b>+${UNITY_SEAL.crowns}</b>${guildIconHtml('crown')}</li>`;
 }
 
 function _bannerShellHtml(guildId, i, seasonLive) {
@@ -491,17 +497,19 @@ function _bannerShellHtml(guildId, i, seasonLive) {
     return `
             <article class="gh-banner${seasonLive ? '' : ' is-frozen'}" data-guild="${guildId}"
                      style="--g1:${g.primary || '#6b7280'};--g2:${g.secondary || '#9ca3af'};--gg:${g.glow || '#e5e7eb'};--i:${i};">
-                ${alcoveSvg()}${torchHtml()}
+                ${bayHtml()}${lanternHtml()}
                 <span class="gh-banner__rod" aria-hidden="true"></span>
+                <span class="gh-banner__halo" aria-hidden="true"></span>
                 <div class="gh-banner__cloth">
+                    <span class="gh-banner__silk" aria-hidden="true"></span>
                     <span class="gh-banner__burst" aria-hidden="true"></span>
-                    <span class="gh-banner__place" data-gh="place" aria-live="polite"></span>
                     <span class="gh-banner__move" data-gh="move" aria-hidden="true"></span>
                     <div class="gh-banner__crest" data-guild-id="${guildId}" role="button" tabindex="0" aria-label="Unfurl the ${_escapeHtml(name)} banner">
-                        <span class="gh-banner__crown" aria-hidden="true">👑</span>
+                        <span class="gh-banner__crown" aria-hidden="true">${guildIconHtml('crown')}</span>
                         ${_emblemBadge(guildId, name, 'gh-banner__emblem')}
-                        <button type="button" class="gh-banner__anthem" data-anthem-guild="${guildId}" aria-label="Watch the ${_escapeHtml(name)} anthem music video"><i class="fas fa-music" aria-hidden="true"></i></button>
+                        <button type="button" class="gh-banner__anthem" data-anthem-guild="${guildId}" aria-label="Watch the ${_escapeHtml(name)} anthem music video">${guildIconHtml('note')}</button>
                     </div>
+                    <span class="gh-banner__place" data-gh="place" aria-live="polite"></span>
                     <h3 class="gh-banner__name">${_escapeHtml(name)}</h3>
                     <div class="gh-vial" aria-hidden="true">
                         <div class="gh-vial__body">
@@ -514,15 +522,15 @@ function _bannerShellHtml(guildId, i, seasonLive) {
                         </div>
                         <span class="gh-vial__frost"></span>
                         </div>
-                        ${bottleSvg()}
+                        ${flaskHtml()}
                     </div>
                     <div class="gh-banner__score">
                         <span class="gh-banner__num-wrap"><b class="gh-banner__num" data-gh="num">${seasonLive ? '0' : '—'}</b><span class="gh-banner__gain" data-gh="gain" aria-hidden="true"></span></span>
-                        <span class="gh-banner__unit">${GLORY_EMOJI} Glory per member</span>
+                        <span class="gh-banner__unit">${GLORY_ICON_HTML}Glory per member</span>
                     </div>
-                    <div class="gh-banner__prize" data-gh="prize">${seasonLive ? '' : '<span class="gh-prize__big"><i class="fas fa-snowflake" aria-hidden="true"></i></span><span class="gh-prize__small">wakes with the school year</span>'}</div>
+                    <div class="gh-banner__prize" data-gh="prize">${seasonLive ? '' : `<span class="gh-prize__big">${guildIconHtml('snow')}</span><span class="gh-prize__small">wakes with the school year</span>`}</div>
                     <div class="gh-unity" data-gh="unity">
-                        <span class="gh-unity__seal" data-gh="unitySeal" aria-hidden="true"><span>🤝</span></span>
+                        <span class="gh-unity__seal" data-gh="unitySeal" aria-hidden="true"><span>${guildIconHtml('unity')}</span></span>
                         <span class="gh-unity__text"><b>Unity Seal</b><small data-gh="unityText"></small></span>
                     </div>
                     <div class="gh-banner__wind" data-gh="wind"></div>
@@ -540,7 +548,7 @@ function _heraldShellHtml() {
     return `
             <div class="gh-herald is-quiet" data-gh="herald">
                 <span class="gh-herald__live">Guild news</span>
-                <span class="gh-herald__horn" aria-hidden="true">📯</span>
+                <span class="gh-herald__horn" aria-hidden="true">${guildIconHtml('horn')}</span>
                 <span class="gh-herald__stage" data-gh="heraldStage" role="status" aria-live="polite">
                     <span class="gh-herald__line is-idle">${HERALD_IDLE}</span>
                 </span>
@@ -556,20 +564,20 @@ function _raceShellHtml(model) {
                     <span class="gh-race__place" data-gh="rplace"></span>
                     <span class="gh-race__guild">${_emblemBadge(r.guildId, r.guildName, 'gh-race__emblem')}<span class="gh-race__name">${_escapeHtml(r.guildName)}</span></span>
                     <span class="gh-race__track" data-gh="track"></span>
-                    <span class="gh-race__total" title="Crowns from finished months"><i class="fas fa-crown" aria-hidden="true"></i><b data-gh="rcrowns">0</b></span>
+                    <span class="gh-race__total" title="Crowns from finished months">${guildIconHtml('crown')}<b data-gh="rcrowns">0</b></span>
                 </li>`;
     }).join('');
     return `
             <section class="gh-race" aria-label="The Crown Race" style="--months:${Math.max(1, model.roadKeys.length)};">
                 <header class="gh-race__head">
-                    <h3 class="gh-race__title"><i class="fas fa-crown" aria-hidden="true"></i>The Crown Race</h3>
+                    <h3 class="gh-race__title">${guildIconHtml('crown')}The Crown Race</h3>
                     <p class="gh-race__summary" data-gh="raceSummary"></p>
                 </header>
                 <div class="gh-race__board">
                     <div class="gh-race__row gh-race__row--head" aria-hidden="true">
                         <span class="gh-race__place"></span><span class="gh-race__guild">Guild</span>
                         <span class="gh-race__track">${months}</span>
-                        <span class="gh-race__total"><i class="fas fa-crown"></i></span>
+                        <span class="gh-race__total">${guildIconHtml('crown')}</span>
                     </div>
                     <ol class="gh-race__rows" data-gh="raceRows">${rows}</ol>
                 </div>
@@ -594,6 +602,7 @@ function _hallShellHtml(model) {
         info: '<button type="button" class="gh-info" data-guild-power-info="true" aria-label="How the Crown Race works" title="How the Crown Race works">?</button>',
     })}
             <div class="gh-scene">
+                ${candlesHtml()}
                 <div class="guild-hall-motes" aria-hidden="true">${_MOTES.map(([x, d, dl]) => `<span style="--x:${x}%;--d:${d}s;--dl:${dl}s"></span>`).join('')}</div>
                 <div class="gh-banners">${GUILD_IDS.map((id, i) => _bannerShellHtml(id, i, live)).join('')}</div>
                 ${live ? `<div class="gh-lower">${_raceShellHtml(model)}
@@ -690,7 +699,7 @@ function _prizeHtml(model, live, tied) {
     if (!model.counts) return '<span class="gh-prize__big">Warm-up</span><span class="gh-prize__small">no Crowns this month</span>';
     if (!live.place) return '<span class="gh-prize__big">—</span><span class="gh-prize__small">no Glory yet this month</span>';
     const crowns = Number(live.crowns) || 0;
-    return `<span class="gh-prize__big">+${crowns} <i class="fas fa-crown" aria-hidden="true"></i></span><span class="gh-prize__small">${tied ? 'tied, ' : ''}if the month ended now</span>`;
+    return `<span class="gh-prize__big">+${crowns}${guildIconHtml('crown')}</span><span class="gh-prize__small">${tied ? 'tied, ' : ''}if the month ended now</span>`;
 }
 
 function _detailsHtml(row) {
@@ -709,32 +718,32 @@ function _detailsHtml(row) {
     const stars = (row.chapterTop || []).slice(0, 3);
     const podium = [1, 0, 2].filter((i) => stars[i]).map((i) => `
                             <li class="gh-ds__step gh-ds__step--${i + 1}">
-                                ${i === 0 ? '<span class="gh-ds__crown" aria-hidden="true">👑</span>' : ''}
+                                ${i === 0 ? guildIconHtml('crown', 'gh-ds__crown') : ''}
                                 ${face(stars[i], 'gh-ds__face')}
                                 <span class="gh-ds__who">${_escapeHtml(stars[i].name)}</span>
-                                <span class="gh-ds__pts">${_fmtGlory(stars[i].glory)} ${GLORY_EMOJI}</span>
+                                <span class="gh-ds__pts">${_fmtGlory(stars[i].glory)} ${GLORY_ICON_HTML}</span>
                                 <span class="gh-ds__block" aria-hidden="true">${i + 1}</span>
                             </li>`).join('');
     const legends = (row.topContributors || []).slice(0, 3).map((p, i) => `
                             <li class="gh-ds__legend">
-                                <span class="gh-ds__medal" aria-hidden="true">${['🥇', '🥈', '🥉'][i]}</span>
+                                ${_coinHtml(i + 1, 'gh-ds__medal')}
                                 ${face(p, 'gh-ds__face gh-ds__face--sm')}
                                 <span class="gh-ds__who">${_escapeHtml(p.name)}</span>
-                                <span class="gh-ds__pts">${_fmtGlory(p.gloryEstimate)} ${GLORY_EMOJI}</span>
+                                <span class="gh-ds__pts">${_fmtGlory(p.gloryEstimate)} ${GLORY_ICON_HTML}</span>
                             </li>`).join('');
     return `
                         <ul class="gh-ds__facts">
-                            <li style="--k:0"><span aria-hidden="true">${GLORY_EMOJI}</span><b>${_fmtGlory(live.glory)}</b><small>Glory in ${month}</small></li>
-                            <li style="--k:1"><span aria-hidden="true">🙋</span><b>${earning}<i>/${members}</i></b><small>heroes earning</small></li>
-                            <li style="--k:2"><span aria-hidden="true">📈</span><b>${_fmtGlory(row.yearGloryPerMember)}</b><small>year, per member</small></li>
-                            <li style="--k:3"><span aria-hidden="true">🏆</span><b>${wins.length ? wins.join(' ') : '—'}</b><small>${wins.length === 1 ? 'month won' : 'months won'}</small></li>
+                            <li style="--k:0">${GLORY_ICON_HTML}<b>${_fmtGlory(live.glory)}</b><small>Glory in ${month}</small></li>
+                            <li style="--k:1">${guildIconHtml('heroes')}<b>${earning}<i>/${members}</i></b><small>heroes earning</small></li>
+                            <li style="--k:2">${guildIconHtml('growth')}<b>${_fmtGlory(row.yearGloryPerMember)}</b><small>year, per member</small></li>
+                            <li style="--k:3">${guildIconHtml('trophy')}<b>${wins.length ? wins.join(' ') : '—'}</b><small>${wins.length === 1 ? 'month won' : 'months won'}</small></li>
                         </ul>
                         <div class="gh-ds__earning" title="${earning} of ${members} members have earned Glory in ${month}"><span style="transform:scaleX(${members ? (earning / members).toFixed(3) : 0})"></span></div>
                         <h4 class="gh-ds__title" style="--k:4">Stars of ${month}</h4>
                         ${podium ? `<ol class="gh-ds__podium" style="--k:5">${podium}</ol>` : '<p class="gh-ds__empty" style="--k:5">The first star this month takes the top step.</p>'}
                         <h4 class="gh-ds__title" style="--k:6">Legends of the year</h4>
                         ${legends ? `<ol class="gh-ds__legends" style="--k:7">${legends}</ol>` : '<p class="gh-ds__empty" style="--k:7">No Glory earned yet this year.</p>'}
-                        <button type="button" class="gh-ds__spotlight" data-top-heroes-guild="${row.guildId}" style="--k:8"><i class="fas fa-star" aria-hidden="true"></i>Open the ${_escapeHtml(g.name || 'guild')} Spotlight</button>`;
+                        <button type="button" class="gh-ds__spotlight" data-top-heroes-guild="${row.guildId}" style="--k:8">${guildIconHtml('star')}Open the ${_escapeHtml(g.name || 'guild')} Spotlight</button>`;
 }
 
 function _patchBanner(el, row, model, { fresh }) {
@@ -771,13 +780,13 @@ function _patchBanner(el, row, model, { fresh }) {
         unity.title = `Unity Seal: +${UNITY_SEAL.crowns} Crown when at least ${up.needed} of ${up.members} members earn ${UNITY_SEAL.minGlory} Glory (3 stars) this month. ${up.ready} of ${up.members} have it now.`;
     }
     q('unitySeal')?.style.setProperty('--p', String(up.fill));
-    _setText(q('unityText'), sealed ? `Sealed! +${UNITY_SEAL.crowns} Crown · ${up.ready} of ${up.members}` : unityProgressLabel(up));
+    _setText(q('unityText'), sealed ? `Sealed! +${UNITY_SEAL.crowns}\u00a0Crown\u00a0· ${up.ready}\u00a0of\u00a0${up.members}` : unityProgressLabel(up).replace(' · ', '\u00a0· '));
 
     _setHtml(q('wind'), _windChipHtml(row.tailwind));
 
     const names = [...new Set((row.standards || []).map((s) => s?.name).filter(Boolean))];
     _setHtml(q('standards'), names.length
-        ? `<span class="gh-standard" title="Raised with a Guild Standard from the Mystic Market"><i class="fas fa-flag" aria-hidden="true"></i>${names.slice(0, 2).map(_escapeHtml).join(' · ')}${names.length > 2 ? ` +${names.length - 2}` : ''}</span>`
+        ? `<span class="gh-standard" title="Raised with a Guild Standard from the Mystic Market">${guildIconHtml('flag')}${names.slice(0, 2).map(_escapeHtml).join(' · ')}${names.length > 2 ? ` +${names.length - 2}` : ''}</span>`
         : '');
 
     _morph(q('detailsInner'), _detailsHtml(row));
@@ -816,7 +825,7 @@ function _stonesHtml(row, model) {
             const tip = p
                 ? `${chapterName(k)}: ${_ordinal(p)} place${sealed.unity ? ' + Unity Seal' : ''}, ${sealed.crowns} Crown${sealed.crowns === 1 ? '' : 's'}`
                 : `${chapterName(k)}: no Glory, no Crowns`;
-            return `<span class="gh-stone is-${p ? PLACE_CLASS[p - 1] : 'empty'}${sealed.unity ? ' has-unity' : ''}" data-chronicle-key="${k}" role="button" tabindex="0" aria-label="${tip}. Open its chronicle." title="${tip}. Tap for its chronicle.">${p === 1 ? '<i class="fas fa-crown gh-stone__crown" aria-hidden="true"></i>' : ''}<b>${sealed.crowns || '·'}</b></span>`;
+            return `<span class="gh-stone is-${p ? PLACE_CLASS[p - 1] : 'empty'}${sealed.unity ? ' has-unity' : ''}" data-chronicle-key="${k}" role="button" tabindex="0" aria-label="${tip}. Open its chronicle." title="${tip}. Tap for its chronicle.">${p === 1 ? guildIconHtml('crown', 'gh-stone__crown') : ''}<b>${sealed.crowns || '·'}</b></span>`;
         }
         if (k === model.liveKey) {
             const c = model.counts ? Number(row.live?.crowns) || 0 : 0;
@@ -837,7 +846,7 @@ function _patchRace(hall, model, { fresh }) {
         if (!li) return;
         const place = model.places[i];
         li.classList.toggle('is-leader', anyCrowns && place === 0);
-        _setHtml(li.querySelector('[data-gh="rplace"]'), anyCrowns ? `<span class="gh-medal gh-medal--${PLACE_CLASS[place] || 'iron'}">${place + 1}</span>` : '<span class="gh-medal gh-medal--none">·</span>');
+        _setHtml(li.querySelector('[data-gh="rplace"]'), anyCrowns ? _coinHtml(place + 1) : '<span class="gh-coin gh-coin--none">·</span>');
         const track = li.querySelector('[data-gh="track"]');
         const liveBefore = track?.querySelector('.gh-stone.is-live')?.textContent;
         _morph(track, _stonesHtml(r, model));
@@ -930,11 +939,11 @@ function _syncChronicleRead(hall) {
     const shown = hall.querySelector('[data-chronicle-shown]')?.dataset.chronicleShown;
     const phase = _chronicleSpeech && _chronicleSpeech.key === shown ? _chronicleSpeech.phase : '';
     const label = phase === 'waiting' ? 'Finding a voice…' : phase === 'reading' ? 'Stop reading' : 'Read aloud';
-    const icon = phase === 'waiting' ? 'fa-circle-notch fa-spin' : phase === 'reading' ? 'fa-stop' : 'fa-volume-high';
+    const icon = phase === 'waiting' ? guildIconHtml('sparkle', 'gh-chron__wait') : guildIconHtml(phase === 'reading' ? 'stop' : 'speaker');
     if (button.dataset.phase === phase) return;
     button.dataset.phase = phase;
     button.setAttribute('aria-pressed', phase ? 'true' : 'false');
-    button.innerHTML = `<i class="fas ${icon}" aria-hidden="true"></i>${label}`;
+    button.innerHTML = `${icon}${label}`;
 }
 
 function _readChronicle(hall, c) {
@@ -1030,6 +1039,10 @@ function _heraldSwap(stage, html, cls, style = '') {
     stage.appendChild(next);
 }
 
+/** features/guildLiveCore.mjs names each kind of news with an emoji; the Hall shows its own picture for it. */
+const HERALD_ICONS = { '👑': 'crown', '⬆️': 'climb', '🤝': 'unity', '✨': 'sparkle', '🌩️': 'storm', '⬇️': 'slip' };
+const _heraldIcon = (mark) => guildIconHtml(HERALD_ICONS[mark] || 'sparkle');
+
 function _heraldNext(stage) {
     clearTimeout(_herald.timer);
     const line = _herald.queue.shift();
@@ -1048,7 +1061,7 @@ function _heraldNext(stage) {
     const style = `--g1:${g.primary || '#6b7280'};--g2:${g.secondary || '#9ca3af'};--gg:${g.glow || '#e5e7eb'};`;
     stage.closest('[data-gh="herald"]')?.setAttribute('style', style);
     const kicker = line.since ? '<small class="gh-herald__since">Since you last looked</small>' : '';
-    _heraldSwap(stage, `${kicker}<span class="gh-herald__icon" aria-hidden="true">${line.icon}</span><span class="gh-herald__text">${_escapeHtml(line.text)}</span>`, `is-${line.tone}`, style);
+    _heraldSwap(stage, `${kicker}<span class="gh-herald__icon" aria-hidden="true">${_heraldIcon(line.icon)}</span><span class="gh-herald__text">${_escapeHtml(line.text)}</span>`, `is-${line.tone}`, style);
     _herald.timer = setTimeout(() => (stage.isConnected ? _heraldNext(stage) : (_herald.showing = false)), _herald.queue.length ? 3200 : 4200);
 }
 
@@ -1440,16 +1453,16 @@ function _ledgerGifts(r) {
         if (!v) return;
         out.push(`<span class="fl-gift${cls}${v < 0 ? ' fl-gift--loss' : ''}">${_signed(v)} ${what}</span>`);
     };
-    chip(r.gloryDelta, GLORY_EMOJI, ' fl-gift--glory');
+    chip(r.gloryDelta, GLORY_ICON_HTML, ' fl-gift--glory');
     Object.entries(r.gloryByGuild || {}).forEach(([gid, n]) => {
         if (gid === r.guildId && !r.envoy) return;
-        chip(n, `${GLORY_EMOJI} ${_escapeHtml(getGuildById(gid)?.name || '')}`, ' fl-gift--glory');
+        chip(n, `${GLORY_ICON_HTML} ${_escapeHtml(getGuildById(gid)?.name || '')}`, ' fl-gift--glory');
     });
-    chip(r.starsDelta, '⭐');
+    chip(r.starsDelta, guildIconHtml('star'));
     chip(r.goldDelta, GOLD_COIN_HTML);
-    if (Number(r.artifactsGranted) > 0) out.push(`<span class="fl-gift">+${_fmtNumber(r.artifactsGranted)} 🎁</span>`);
-    chip(r.classQuestDelta, 'Team Quest ⭐');
-    if (r.braved) out.push('<span class="fl-gift fl-gift--braved">🛡️ Braved</span>');
+    if (Number(r.artifactsGranted) > 0) out.push(`<span class="fl-gift">+${_fmtNumber(r.artifactsGranted)} ${guildIconHtml('gift')}</span>`);
+    chip(r.classQuestDelta, `Team Quest ${guildIconHtml('star')}`);
+    if (r.braved) out.push(`<span class="fl-gift fl-gift--braved">${guildIconHtml('shield')} Braved</span>`);
     else if (r.decision) out.push(`<span class="fl-gift fl-gift--quiet">${_escapeHtml(r.decision)}</span>`);
     if (!out.length) out.push(`<span class="fl-gift fl-gift--quiet">${r.segmentId === 'trickster' || r.rarity === 'cursed' ? 'A harmless trick' : r.rarity === 'storm' ? 'The storm found nothing' : r.envoy ? 'A laugh for the class' : 'A little magic'}</span>`);
     return out.join('');
@@ -1504,15 +1517,15 @@ function _renderLedgerChrome(logs, tallies) {
                                     <li class="fl-chest${isLucky(id) ? ' is-lucky' : ''}" style="--g1:${g.primary || '#666'};--g2:${g.secondary || '#999'};--i:${i};">
                                         ${isLucky(id) ? '<span class="fl-chest__ribbon">Luckiest guild</span>' : ''}
                                         <span class="fl-chest__head">${_emblemBadge(id, g.name, 'fl-chest__emblem')}<span class="fl-chest__name">${_escapeHtml(g.name || id)}</span></span>
-                                        <span class="fl-chest__glory"><b>${_signed(t.glory)}</b> ${GLORY_EMOJI} Glory</span>
-                                        <span class="fl-chest__more">${t.finds} spin${t.finds === 1 ? '' : 's'} · ${_signed(t.stars)} ⭐ · ${_signed(t.gold)} ${GOLD_COIN_HTML}${t.braved ? ` · 🛡️ ${t.braved}` : ''}</span>
+                                        <span class="fl-chest__glory"><b>${_signed(t.glory)}</b> ${GLORY_ICON_HTML} Glory</span>
+                                        <span class="fl-chest__more">${t.finds} spin${t.finds === 1 ? '' : 's'} · ${_signed(t.stars)} ${guildIconHtml('star')} · ${_signed(t.gold)} ${GOLD_COIN_HTML}${t.braved ? ` · ${guildIconHtml('shield')} ${t.braved}` : ''}</span>
                                         ${t.best ? `<span class="fl-chest__best fl-r--${_escapeHtml(t.best.rarity || 'common')}" title="Best find"><span aria-hidden="true">${bestIcon}</span>${_escapeHtml(bestName)}</span>` : ''}
                                     </li>`;
     }).join('')}</ul>` : '');
 
     if (!logs.length) { _setHtml(filterEl, ''); return; }
     const chip = (id, label, extra = '') => `<button type="button" class="fl-chip${_ledgerGuild === id ? ' is-active' : ''}" data-ledger-guild="${id}" aria-pressed="${_ledgerGuild === id}"${extra}>${label}</button>`;
-    _setHtml(filterEl, chip('all', '<i class="fa-solid fa-book-open" aria-hidden="true"></i>All guilds') + GUILD_IDS.map((id) => {
+    _setHtml(filterEl, chip('all', `${guildIconHtml('book')}All guilds`) + GUILD_IDS.map((id) => {
         const g = getGuildById(id) || {};
         return chip(id, `${_emblemBadge(id, g.name, 'fl-chip__emblem')}${_escapeHtml(g.name || id)}`, ` style="--g1:${g.primary || '#666'};--g2:${g.secondary || '#999'};"`);
     }).join(''));
@@ -1533,9 +1546,9 @@ function _ledgerEntryHtml(entry, i, classNames) {
                     </span>
                     <div class="fl-entry__main">
                         <header class="fl-entry__head">
-                            ${className ? `<span class="fl-entry__class"><i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i>${_escapeHtml(className)}</span>` : ''}
+                            ${className ? `<span class="fl-entry__class">${guildIconHtml('class')}${_escapeHtml(className)}</span>` : ''}
                             ${by ? `<span class="fl-entry__by">spun with ${_escapeHtml(by)}</span>` : ''}
-                            <span class="fl-entry__total${total < 0 ? ' is-loss' : ''}">${_signed(total)} ${GLORY_EMOJI}</span>
+                            <span class="fl-entry__total${total < 0 ? ' is-loss' : ''}">${_signed(total)} ${GLORY_ICON_HTML}</span>
                         </header>
                         <ul class="fl-cards${results.length === 1 ? ' fl-cards--one' : ''}">${results.map((r, k) => {
         const g = getGuildById(r.guildId) || {};
@@ -1571,7 +1584,7 @@ function _renderFortunesLog() {
     if (!logs.length) {
         _setHtml(listEl, `
             <li class="fl-empty">
-                <span class="fl-empty__wheel" aria-hidden="true">🎡</span>
+                <span class="fl-empty__wheel" aria-hidden="true">${guildIconHtml('wheel')}</span>
                 <b>The first page is still blank</b>
                 <p>Spin Fortune’s Wheel in a class’s last lesson of the week. Every guild’s treasure is written here.</p>
             </li>`);

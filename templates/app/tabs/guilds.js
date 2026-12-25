@@ -1,9 +1,10 @@
 // templates/app/tabs/guilds.js — Guild Hall
+import { guildIconHtml } from '../../../ui/guildIcons.mjs';
 
 export const guildsTabHTML = `
             <div id="guilds-tab" class="app-tab hidden">
 
-                <!-- The header, the four alcoves and the Crown Race, built by ui/tabs/guilds.js -->
+                <!-- The header, the four painted bays and the Crown Race, built by ui/tabs/guilds.js -->
                 <div class="guild-hall-scene">
                     <div id="guilds-leaderboard-list" class="guild-hall-scene-content"></div>
                 </div>
@@ -16,21 +17,21 @@ export const guildsTabHTML = `
                             aria-expanded="false"
                             aria-controls="fortune-ledger-panel"
                             aria-label="Open the Fortune Ledger">
-                        <span class="fl-toggle__book" aria-hidden="true"><i class="fa-solid fa-book"></i><span class="fl-toggle__clasp"></span></span>
+                        <span class="fl-toggle__book" aria-hidden="true">${guildIconHtml('book')}</span>
                         <span class="fl-toggle__text">
                             <span class="fl-toggle__kicker">Every fortune the Wheel brought this year</span>
                             <h3 id="fortune-ledger-heading" class="fl-toggle__title font-title">Fortune Ledger</h3>
                             <span id="fortune-ledger-summary" class="fl-toggle__summary">No spins yet this year</span>
                         </span>
                         <span id="fortune-ledger-peek" class="fl-peek" aria-hidden="true"></span>
-                        <span class="fl-toggle__chev" aria-hidden="true"><i class="fa-solid fa-chevron-down"></i></span>
+                        <span class="fl-toggle__chev" aria-hidden="true">${guildIconHtml('down')}</span>
                     </button>
 
                     <div id="fortune-ledger-panel" class="fl-panel" role="region" aria-labelledby="fortune-ledger-heading" aria-hidden="true" inert>
                         <div class="fl-panel__clip">
                             <div class="fl-panel__body">
                                 <div class="fl-status">
-                                    <span class="fl-status__icon" aria-hidden="true"><i class="fa-solid fa-dharmachakra"></i></span>
+                                    <span class="fl-status__icon" aria-hidden="true">${guildIconHtml('wheel')}</span>
                                     <span id="fortunes-wheel-class" class="fl-status__class">No class selected</span>
                                     <p id="fortunes-wheel-status" class="fl-status__text"></p>
                                 </div>
@@ -38,7 +39,7 @@ export const guildsTabHTML = `
                                 <div id="fortune-ledger-filter" class="fl-filter" role="group" aria-label="Show one guild"></div>
                                 <div id="fortunes-log-section" class="fl-book">
                                     <ol id="fortunes-log-list" class="fl-list"></ol>
-                                    <button type="button" id="fortune-ledger-more" class="fl-more" hidden><i class="fa-solid fa-angles-down" aria-hidden="true"></i><span>Show older spins</span></button>
+                                    <button type="button" id="fortune-ledger-more" class="fl-more" hidden>${guildIconHtml('down')}<span>Show older spins</span></button>
                                 </div>
                             </div>
                         </div>
@@ -56,7 +57,7 @@ export const guildsTabHTML = `
                         </div>
                         <button class="guild-lore-close" id="guild-lore-close" aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
                         <div class="guild-lore-sparkles" aria-hidden="true">
-                            <span>✦</span><span>✧</span><span>✦</span><span>✧</span><span>✦</span>
+                            <span></span><span></span><span></span><span></span><span></span>
                         </div>
                         <div class="guild-lore-emblem-wrap" id="guild-lore-emblem-wrap"></div>
                         <div class="guild-lore-emoji" id="guild-lore-emoji"></div>

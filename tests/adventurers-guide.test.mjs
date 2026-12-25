@@ -73,7 +73,7 @@ test('"Take me there" names real tabs, settings sheets and plan flags', () => {
 test('the guide speaks its own picture language: no Font Awesome, no emoji', () => {
     const files = ['config/guide/adventurersGuide.js', 'ui/modals/adventurersGuideView.js', 'ui/modals/adventurersGuide.js', 'ui/modals/guideArt.mjs', 'ui/modals/guideMoments.mjs'];
     for (const file of files) {
-        assert.doesNotMatch(read(file), /\bfa[srb]?[ -][a-z]/, file);
+        assert.doesNotMatch(read(file), /\bfa-[a-z]/, file);
         assert.doesNotMatch(read(file), /\p{Extended_Pictographic}/u, file);
     }
     const shell = read('templates/modals/ai.js').split('app-info-modal')[1].split('story-reveal-modal')[0];

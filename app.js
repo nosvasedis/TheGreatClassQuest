@@ -394,11 +394,12 @@ function showInitializationRecovery(error) {
     if (!loadingScreen || document.getElementById('gcq-initialization-recovery')) return;
     const recovery = document.createElement('div');
     recovery.id = 'gcq-initialization-recovery';
-    recovery.className = 'absolute inset-x-4 bottom-6 z-[30] mx-auto max-w-xl rounded-3xl border border-rose-200 bg-white/95 p-5 text-center shadow-2xl backdrop-blur';
+    recovery.className = 'loading-recovery loading-parchment';
+    recovery.setAttribute('role', 'alert');
     recovery.innerHTML = `
-        <h2 class="font-title text-xl text-rose-700">GCQ could not finish loading</h2>
-        <p class="mt-2 text-sm text-slate-600">Your data was not changed. Check the connection and try again; year-scoped writes remain blocked until configuration is available.</p>
-        <button type="button" class="mt-4 rounded-xl bg-rose-600 px-5 py-2.5 font-bold text-white hover:bg-rose-700 focus:outline-none focus:ring-4 focus:ring-rose-200">Retry safely</button>`;
+        <h2>GCQ could not finish loading</h2>
+        <p>Your data was not changed. Check the connection and try again; year-scoped writes remain blocked until configuration is available.</p>
+        <button type="button" class="loading-recovery__btn">Retry safely</button>`;
     recovery.querySelector('button')?.addEventListener('click', () => window.location.reload());
     loadingScreen.appendChild(recovery);
     console.error('GCQ initialization failed:', error);

@@ -500,6 +500,9 @@
     display: block;
 }
 
+.loading-title__ink { position: relative; z-index: 1; }
+.loading-title__pen { z-index: 2; }
+
 .loading-title__glow {
     position: absolute;
     inset: 0;

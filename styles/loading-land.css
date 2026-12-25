@@ -88,6 +88,32 @@
     box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #dfc590, 0 0 0 2px #f7dd98, 0 0 0 3px #c9952f, 0 10px 18px -10px #2a1806b3;
 }
 
+/* ── When the app cannot finish loading (app.js#showInitializationRecovery) ── */
+.loading-recovery {
+    position: absolute;
+    inset: auto 1rem max(1.5rem, env(safe-area-inset-bottom));
+    z-index: 30;
+    max-width: 36rem;
+    margin: 0 auto;
+    padding: 1.2rem 1.6rem 1.4rem;
+    border-radius: 1.4rem;
+    text-align: center;
+}
+.loading-recovery h2 { font: 400 1.4rem/1.2 var(--gcq-font-title); color: #7b2333; }
+.loading-recovery p { margin: 0.45rem 0 1rem; font: 500 1rem/1.45 var(--gcq-font-display); }
+.loading-recovery__btn {
+    min-height: 2.9rem;
+    padding: 0.4rem 1.8rem 0.5rem;
+    border-radius: 0.95rem;
+    color: #fff;
+    background: linear-gradient(#ffffff47, transparent 48%), linear-gradient(#b8304f, #761730);
+    box-shadow: inset 0 1px 0 #ffffff8c, inset 0 -7px 10px -7px #000a, 0 0 0 2px #f7dd98, 0 0 0 3px #b98328, 0 9px 14px -9px #1c0e05cc;
+    font: 400 1.12rem/1.15 var(--gcq-font-title);
+    text-shadow: 0 1px 2px #0009;
+}
+.loading-recovery__btn:focus-visible { outline: 3px solid #17467f; outline-offset: 5px; }
+#loading-screen:has(.loading-recovery) :is(.loading-lower, .pls-lower) { visibility: hidden; }
+
 @media (max-width: 1023px) {
     .loading-land { --land-x: 69.5vw; --land-y: calc(var(--story-top) + var(--story-pic) * 0.3); }
 }

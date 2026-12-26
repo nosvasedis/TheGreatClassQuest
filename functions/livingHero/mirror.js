@@ -27,11 +27,13 @@ function createMirrorHandlers({ db, FieldValue, HttpsError, dataRoot, requireLin
   const face = (student) => ({ avatar: student.avatar || null, hero: student.livingHero && student.avatar === student.livingPortrait ? student.livingHero : null });
   const used = (score, op) => (Array.isArray(score.mirrorSaves) ? score.mirrorSaves : []).includes(op);
 
-  /** What the hero may show: the child's class, level and guild, the legendary treasures in the satchel, and the clothes bought in the Market. */
-  const records = (student, score) => ({
+  /** What the hero may show: the child's class, level and guild, the legendary treasures in the satchel, the clothes and treasures bought in the Market, and the stars of this year. */
+  const records = (student, score, treasuresOf) => ({
     standing: { heroClass: student.heroClass || '', heroLevel: Number(score.heroLevel) || 0, guildId: student.guildId || '' },
     owned: [...new Set((Array.isArray(score.inventory) ? score.inventory : []).map((item) => String(item?.id || '')).filter((id) => id.startsWith('leg_')))],
-    wardrobe: Array.isArray(student.heroWardrobe) ? student.heroWardrobe.map(String) : []
+    wardrobe: Array.isArray(student.heroWardrobe) ? student.heroWardrobe.map(String) : [],
+    treasures: treasuresOf(score.inventory),
+    stars: Number(score.totalStars) || 0
   });
 
   /** Opening the Mirror costs nothing. `done` answers a phone that lost the reply to its last save. */
@@ -41,8 +43,9 @@ function createMirrorHandlers({ db, FieldValue, HttpsError, dataRoot, requireLin
     const [student, score] = await Promise.all([at.student.get(), at.score.get()]);
     if (!student.exists) throw new HttpsError('not-found', 'That student could not be found.');
     const s = score.exists ? score.data() : {};
+    const { treasuresOf } = await import('./treasures.mjs');
     const op = String(request.data?.op || '');
-    return { ...face(student.data()), ...records(student.data(), s), mirrors: countMirrors(s.inventory), done: Boolean(op && used(s, op)) };
+    return { ...face(student.data()), ...records(student.data(), s, treasuresOf), mirrors: countMirrors(s.inventory), done: Boolean(op && used(s, op)) };
   }
 
   async function saveFamilyMirror(request) {

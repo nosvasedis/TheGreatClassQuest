@@ -26,7 +26,7 @@ const bare = params.get('bare') === '1';
 if (params.get('mirror')) {
     let mirrors = 1; let spent = ''; let face = { avatar: null, hero: null };
     window.__gcqMirrorPreview = async (name, data) => {
-        await new Promise((ok) => { setTimeout(ok, 350); }); if (name === 'openFamilyMirror') return { ...face, mirrors, done: Boolean(data.op) && spent === data.op };
+        await new Promise((ok) => { setTimeout(ok, 350); }); if (name === 'openFamilyMirror') return { ...face, stars: Number(params.get('stars') ?? 47), wardrobe: [], treasures: (params.get('treasures') || '').split(',').filter(Boolean).map((f, i) => ({ id: `t${i}`, name: f.replace(/[_.].*/, ''), pic: new URL(f, `${location.origin}/scratch-treasures/`).href })), mirrors, done: Boolean(data.op) && spent === data.op };
         const { heroPicture } = await import('./features/heroArt/element.js'); const { heroFromPreset } = await import('./features/heroArt/recipe.mjs'); const refuse = (details) => { throw Object.assign(new Error(details.reason), { details }); };
         if (params.get('mirror') === 'none') refuse({ reason: 'no-mirror' }); if (params.get('mirror') === 'changed' && !data.seen) { const hero = heroFromPreset('robot'); face = { avatar: URL.createObjectURL(await heroPicture(hero, 256)), hero }; refuse({ reason: 'changed', ...face }); }
         face = { avatar: URL.createObjectURL(await heroPicture(data.hero, 256)), hero: data.hero }; mirrors = 0; spent = data.op; if (params.get('mirror') === 'lost') throw new Error('lost answer'); return { ...face, mirrors, done: true };

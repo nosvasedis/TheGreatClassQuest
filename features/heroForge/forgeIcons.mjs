@@ -22,14 +22,12 @@ const note = (x, y, s, fill) => at(x, y, s, `${p('M-3 10V-14L14 -18V5H10.500V-9L
 const bolt = (x, y, s, fill = '{gold}') => at(x, y, s, p('M4 -24L-14 4H-2L-6 24L15 -6H3L11 -24Z', fill));
 const snow = (x, y, s) => at(x, y, s, `<g stroke="#5aa9e6" stroke-width="5" stroke-linecap="round">${[0, 60, 120].map((t) => `<path d="M0 -22V22M-7 -18L0 -11L7 -18M-7 18L0 11L7 18" fill="none" transform="rotate(${t})"/>`).join('')}</g><g stroke="#fff" stroke-width="2" stroke-linecap="round">${[0, 60, 120].map((t) => `<path d="M0 -22V22M-7 -18L0 -11L7 -18M-7 18L0 11L7 18" fill="none" transform="rotate(${t})"/>`).join('')}</g>`);
 const bow = (r, colours, w) => colours.map((c, i) => `<path d="M${32 - r + i * w} 46A${r - i * w} ${r - i * w} 0 0 1 ${32 + r - i * w} 46" fill="none" stroke="${c}" stroke-width="${w + 0.4}"/>`).join('');
-const medal = (fill = '{gold*}') => `${shade(32, 60, 15)}${p('M17 4H29L34 28H25Z', '{sapphire}')}${p('M47 4H35L30 28H39Z', '{ruby}')}${o(32, 41, 17.500, fill)}${o(32, 41, 12.500, '#fff6cf')}${star(32, 41, 9, '{gold}')}${glint(24, 32, 4.500, 2)}`;
 
 const ART = {
     // The shelves
     ready: `${shade(32, 60, 18)}${p('M14 60C13 44 20 37 32 37C44 37 51 44 50 60Z', '{sapphire}')}${p('M19 41C27 47 37 47 45 41L49 50C38 56 26 56 15 50Z', '{ruby}')}${o(32, 24, 17, '{honey*}', 16)}${o(26, 25, 2.300, '#4a2412', 3)}${o(38, 25, 2.300, '#4a2412', 3)}${line('M27 31C30 34 34 34 37 31', '#7a3b16', 2.400)}${p('M14 21C13 8 22 3 32 3C43 3 51 9 50 21C42 17 25 18 14 21Z', '{wood}')}${star(32, 47, 6.500, '{gold}')}${glint(24, 9, 5, 2)}`,
     kind: `${shade(32, 59, 21)}${twice(o(13, 26, 8, '{honey*}', 9.500) + o(24.500, 14, 7.500, '{honey*}', 9.500))}${p('M32 27C45 27 53 40 50 49C47 58 38 53 32 53C26 53 17 58 14 49C11 40 19 27 32 27Z', '{honey*}')}${glint(25, 35, 6, 3)}`,
     gear: `${shade(32, 59, 24)}${p('M8 30C8 15 16 9 32 9S56 15 56 30Z', '{wood}')}${p('M8 30H56V52C56 56 54 58 50 58H14C10 58 8 56 8 52Z', '{wood}')}${p('M8 27H56V34H8Z', '{gold}')}${p('M14 12L20 10V58H14ZM44 10L50 12V58H44Z', '{gold}')}<rect x="25.500" y="25" width="13" height="15" rx="4" fill="{gold*}"/>${o(32, 31.500, 2.500, '#6b3f1f')}${p('M31 32H33L34 37H30Z', '#6b3f1f')}${glint(26, 14, 7, 2, -8)}`,
-    honours: medal(),
     // Body
     trait: `${shade(32, 60, 17)}${twice(p('M12 42C4 24 8 6 15 4C22 6 30 17 31 32Z', '{ember}') + p('M15 33C11 21 13 13 16 12C20 15 24 21 25 29Z', '{rose}'))}${p('M10 40C14 28 50 28 54 40C54 52 44 59 32 59S10 52 10 40Z', '{ember}')}${glint(23, 38, 6, 2.500)}`,
     mane: `${shade(32, 60, 18)}${Array.from({ length: 12 }, (_, i) => `<ellipse cx="32" cy="10" rx="7" ry="10" fill="{ember}" transform="rotate(${i * 30} 32 33)"/>`).join('')}${o(32, 34, 17, '{honey*}')}${o(26, 33, 2.200, '#4a2412', 3)}${o(38, 33, 2.200, '#4a2412', 3)}${p('M29 38H35L32 42Z', '#7a3b16')}`,
@@ -65,6 +63,11 @@ const ART = {
     guild: `${shade(32, 60, 24)}${p('M22 8C27 13 37 13 42 8C54 14 60 36 60 54C52 61 42 55 32 60C22 55 12 61 4 54C4 36 10 14 22 8Z', '{ruby}')}${line('M32 13V57M22 11C17 24 15 42 16 56M42 11C47 24 49 42 48 56', '#ffd79a', 2.200, 0.75)}${p('M20 9C26 17 38 17 44 9L47 13C40 24 24 24 17 13Z', '{gold}')}${o(32, 20, 7, '{gold*}')}${o(32, 20, 3.800, '{ruby*}')}`,
     charm: `${line('M10 6C10 30 22 38 32 39C42 38 54 30 54 6', '#d9992b', 4.500)}${line('M10 6C10 29 22 37 32 38', '#fff1b8', 1.500, 0.8)}${o(32, 47, 14, '{gold*}')}${heart(32, 48, 0.95, '{ruby*}')}${glint(26, 39, 4, 1.800)}`,
     relic: `${o(32, 32, 31, '{glow*}')}${shade(32, 60, 14)}${p('M18 58H46L42 52H22Z', '{gold}')}${p('M28 42H36V54H28Z', '{gold}')}${p('M13 7H51C51 32 43 45 32 45S13 32 13 7Z', '{gold}')}${line('M13 12C4 11 4 27 17 30M51 12C60 11 60 27 47 30', '#d9992b', 4)}${o(32, 7.500, 19, '#fff1b8', 3.500)}${p('M32 15L39 23L32 34L25 23Z', '{ruby*}')}`,
+    // Treasures from the Market
+    treasures: `${shade(32, 60, 20)}${p('M8 30H56V54C56 57 54 58 51 58H13C10 58 8 57 8 54Z', '{wood}')}${p('M8 30C8 15 18 9 32 9S56 15 56 30Z', '{ruby}')}${line('M8 31H56', '#ffc93f', 5)}${line('M17 14V57M47 14V57', '#ffc93f', 4)}${o(32, 36, 7.500, '{gold*}')}${star(32, 36, 4.200, '#fff6d8')}`,
+    globe: `${shade(32, 60, 18)}${o(32, 27, 22, '{sapphire*}')}${star(32, 29, 11, '{gold}')}${p('M15 48H49L53 58H11Z', '{wood}')}${line('M15 48H49', '#ffc93f', 4)}${glint(22, 15, 7, 2.800)}`,
+    locket: `${line('M10 5C11 24 22 26 32 28C42 26 53 24 54 5', '#d9992b', 4.500)}${o(32, 43, 17, '{gold*}')}${o(32, 43, 12, '#fff1d6')}${star(32, 43, 8, '{ruby}')}${glint(25, 35, 4, 1.800)}`,
+    shield: `${shade(32, 60, 18)}${o(32, 32, 27, '{gold*}')}${o(32, 32, 23, '{sapphire*}')}${o(32, 32, 15.500, '{gold*}')}${o(32, 32, 12.500, '#efe6ff')}${star(32, 32, 8.500, '{ruby}')}${glint(19, 17, 6, 2.200)}`,
     // Magic
     magic: `${star(25, 34, 19, '{gold}')}${star(49, 15, 9, '{gold}')}${star(51, 47, 7, '{gold}')}${glint(19, 27, 4, 2)}${o(9, 11, 2.500, '#ffd257')}${o(35, 6, 1.800, '#ffd257')}`,
     aura: `${o(32, 32, 32, '{glow*}')}${Array.from({ length: 12 }, (_, i) => `<path d="M29.500 4H34.500L33.500 16H30.500Z" fill="{gold}" transform="rotate(${i * 30} 32 32)"/>`).join('')}${o(32, 32, 14, '{gold*}')}${glint(26, 25, 4, 2)}`,
@@ -77,7 +80,6 @@ const ART = {
     indigo: `${o(32, 32, 28, '{ink*}')}${p('M40 12C26 14 20 28 26 40C31 49 42 51 50 45C40 60 14 54 11 34C10 20 24 8 40 12Z', '{gold}')}${star(43, 27, 6, '#fff')}${o(50, 38, 1.800, '#fff')}${o(35, 21, 1.500, '#fff')}`,
     flint: `${shade(32, 59, 22)}${p('M10 52L4 34L18 12L38 6L56 22L60 42L46 57Z', '{mist}')}${p('M18 12L38 6L34 26L20 32L4 34Z', '#fff', 'opacity=".42"')}${p('M34 26L56 22L60 42L42 44Z', '#5a4c96', 'opacity=".3"')}${flame(34, 35, 0.62)}`,
     reed: `${shade(32, 60, 16)}${line('M22 60C23 42 22 28 18 12M40 60C40 44 42 32 47 18', '#2f8f57', 4)}<rect x="11" y="4" width="11" height="24" rx="5.500" fill="{wood}" transform="rotate(-8 16 16)"/><rect x="42" y="10" width="11" height="22" rx="5.500" fill="{wood}" transform="rotate(12 47 21)"/>${leaf(31, 44, 1, 12)}${leaf(14, 48, 0.7, -34)}`,
-    hush: `${p('M8 26H19L34 13V51L19 38H8C6 38 5 37 5 35V29C5 27 6 26 8 26Z', '{sapphire}')}${line('M42 23C47 28 47 36 42 41M49 16C58 25 58 39 49 48', '#4d97e4', 4.500)}${star(20, 32, 6, '{gold}')}`,
     // Great moments
     'p-starburst': `${star(32, 33, 23, '{gold}')}${star(32, 33, 11, '#fff')}`, 'p-fire': flame(32, 33, 1.120), 'p-rainbow': `${bow(29, ['#ff7a8a', '#ffc04a', '#ffe98a', '#6fd99a', '#69b8ff', '#a98bff'], 3.600)}${o(10, 48, 9, '#fff', 7)}${o(54, 48, 9, '#fff', 7)}`,
     'p-vanish': `<g opacity=".45">${o(32, 24, 14, '#fff')}${p('M12 58C12 44 20 38 32 38S52 44 52 58Z', '#fff')}</g>${star(14, 15, 7, '{gold}')}${star(51, 14, 5, '{gold}')}${star(48, 44, 8, '{gold}')}`, 'p-sparks': `${bolt(20, 26, 0.7)}${bolt(44, 38, 0.85, '{sapphire}')}${star(47, 12, 6, '#fff')}${star(15, 52, 5, '#fff')}`,

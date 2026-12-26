@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { PRESETS, VOICES } from '../functions/livingHero/catalogue.mjs';
 import { heroFromPreset } from '../functions/livingHero/recipe.mjs';
@@ -36,7 +36,9 @@ test('every hero has all four voices, distinct audio and matching captions', () 
     }
 });
 
-test('voice cards describe all four sounds and preserve the speech-free choice', () => {
+test('the voice shelf holds the four voices and nothing else', () => {
     const html = shelfHtml(heroFromPreset('dragon'), 'voice', {});
-    for (const label of ['Only sounds', 'Girl · Bright', 'Woman · Warm', 'Man · Deep', 'Boy · Playful']) assert.ok(html.includes(label));
+    for (const label of ['Girl · Bright', 'Woman · Warm', 'Man · Deep', 'Boy · Playful']) assert.ok(html.includes(label));
+    assert.equal(html.match(/data-hf-key="voice"/g).length, 4);
+    assert.deepEqual(readdirSync(new URL('../', dir)).filter((f) => f.endsWith('.mp3')), ['mirror.mp3']);
 });

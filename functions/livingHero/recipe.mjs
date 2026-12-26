@@ -3,13 +3,17 @@
 import { AURAS, BACKS, BARE, BEARDS, BROWS, CHARMS, CHEEKS, EYES, FACES, FINS, GUILDS, HAIRS, HAIR_MIXES, HATS, IRISES, KINDS, LEDS, MAGICS, MANES, MARKS, MOODS, mouthsFor, OUTFITS, PATTERNS, POWERS, presetById, PRESETS, PROPS, RELICS, SCENES, TAILS, traitsFor, VOICES, WINGS } from './catalogue.mjs';
 import { wardrobeOf, withoutUnpaid } from './boutique.mjs';
 import { CALLINGS, dressed, withStanding } from './classClothes.mjs';
+import { withoutLocked } from './starRoad.mjs';
 import { grownParts } from './teacher.mjs';
+import { heldTreasure, HOLDER_IDS, HOLDERS, pictureName, withOwnTreasures } from './treasures.mjs';
 
 export { withStanding } from './classClothes.mjs';
-/** What the server saves: a checked recipe in the clothes the records give, with only the treasures and Market clothes the student owns. */
+/** What the server saves: a checked recipe in the clothes the records give, with only the treasures and Market clothes the student owns
+ * and what this year's stars have opened (starRoad.mjs). What the saved hero already wears stays. */
 export function settleHero(raw, student = {}, score = {}) {
     const hero = { ...normalizeHero(raw) }; if (hero.relic && !(Array.isArray(score.inventory) && score.inventory.some((item) => item?.id === hero.relic))) delete hero.relic;
-    return normalizeHero(withStanding(withoutUnpaid(hero, wardrobeOf(student)), { heroClass: student.heroClass, heroLevel: score.heroLevel, guildId: student.guildId }));
+    const own = withoutLocked(withoutUnpaid(withOwnTreasures(hero, score.inventory, student.livingHero), wardrobeOf(student)), Number(score.totalStars) || 0, student.livingHero || null);
+    return normalizeHero(withStanding(own, { heroClass: student.heroClass, heroLevel: score.heroLevel, guildId: student.guildId }));
 }
 
 /** 2: wings of a winged kind belong to its body (`wings`); before that they were worn on the back. */
@@ -39,6 +43,7 @@ export function normalizeHero(raw) {
     if (outfit === 'seashell') maybe('fin', FINS);
     if (!BARE.has(outfit)) maybe('pattern', PATTERNS, 'patternColour', wear[2]); else if (src.bare === true) out.bare = true;
     maybe('cheek', CHEEKS, 'cheekColour', '#f2849a'); maybe('voice', VOICES); maybe('relic', RELICS);
+    for (const at of HOLDER_IDS) { const held = heldTreasure(src[at]); if (held) out[at] = held; }
     // Wings that grow: a kind born with them has them on its body, everyone else wears wings on the back.
     let backIn = src.back;
     if (K.wings) {
@@ -88,7 +93,9 @@ function heroParts(hero, { giving = true } = {}) {
     const mark = (where, on) => (h.mark ? { dye: { art: h.mark, colour: h.markColour, on, where } } : {}); const cloths = h.pattern ? { dye: { art: h.pattern, colour: h.patternColour, on: [0], where: 'cloth' } } : bare ? mark('body', [0, 3]) : {}; const fur = mark('body', [0]);
     const hat = h.hat && HATS[h.hat]; const cut = hat?.rim ? rimCut(hat.rim) : null; const hairId = h.hair && (hat?.rim ? HAIRS[h.hair].under || h.hair : h.hair); const hair = [h.hairColour, h.wear[0], h.wear[2]];
     const mix = h.hairMix ? { dye: { art: h.hairMix, colour: h.mixColour, on: [0], where: hairId && HAIRS[hairId].up ? 'up' : 'down' } } : {};
-    const head = `head_${K.head || h.kind}`; const holds = Boolean(h.prop); const dark = K.hair ? h.hairColour : coat[2]; const dim = [dark, dark, dark]; const lidTint = [coat[K.lid ?? 0], coat[K.lid ?? 0]];
+    const head = `head_${K.head || h.kind}`; const holds = Boolean(h.prop || h.shield);
+    // A treasure from the Market: its picture behind the glass, the holder around it in the hero's own colour.
+    const treasure = (at) => [[pictureName(h[at].pic), [], { glass: at }], [HOLDERS[at].picture, h.wear, { shade: 0 }]]; const dark = K.hair ? h.hairColour : coat[2]; const dim = [dark, dark, dark]; const lidTint = [coat[K.lid ?? 0], coat[K.lid ?? 0]];
     // Ears, horns and crests: the usual ones, or the one the hero chose.
     const T = h.trait && traitsFor(h.kind)[h.trait]; const own = T && !K.hair ? [`trait_${h.kind}_${h.trait}`, tinted(T.tint, coat), { shade: T.front ? 0.35 : 0, ...fur }] : T ? [T.file, T.hair ? [h.hairColour, coat[0], '#f7b8c4'] : T.wear ? h.wear : T.tint] : null;
     const instead = Boolean(own) && !K.hair && h.kind !== 'unicorn'; const front = [];
@@ -100,8 +107,8 @@ function heroParts(hero, { giving = true } = {}) {
     if (h.hat) front.push([`hat_${h.hat}`, h.hatWear, h.hat === 'bubble' ? { alpha: 0.55 } : { shade: h.hat === 'halo' ? 0 : 0.5 }]);
     if (h.crest) front.push([`crest_${h.crest}`, h.regaliaWear, { shade: 0.4 }]);
     if (K.horn && !hat?.rim) front.push(own ? [own[0], [coat[0], coat[2], coat[1]], { shade: 0.3 }] : ['horn_unicorn', coat, { shade: 0.3 }]);
-    const arm = (side, pose) => [`arm_${h.outfit}_${side}_${pose}`, cloth, cloths]; const thing = holds ? [[`prop_${h.prop}`, h.propWear]] : [];
-    const way = holds && PROPS[h.prop].held; // in the open hand, on the arm, or in the fist
+    const arm = (side, pose) => [`arm_${h.outfit}_${side}_${pose}`, cloth, cloths]; const thing = h.shield ? treasure('shield') : holds ? [[`prop_${h.prop}`, h.propWear]] : [];
+    const way = h.shield ? 'arm' : holds && PROPS[h.prop].held; // in the open hand, on the arm, or in the fist
     const holding = !holds ? [] : way === 'cup' ? [arm('r', 'cup'), ...thing, [`grip_${h.outfit}`, cloth, cloths]] : way === 'arm' ? [arm('r', 'hold'), ...thing] : [...thing, arm('r', 'hold')];
     const tail = h.tail || K.tail; const tailCoat = K.hair ? [h.hairColour, h.wear[0], h.wear[2]] : coat;
     const mouth = (name) => [mouthPicture(K, name), coat]; const brow = (way) => (led || h.brow === 'none' ? [] : [[`brow_${h.brow}_${way}`, dim]]); const lid = (way) => (way ? [[led ? (['brave', 'gentle', 'sleepy'].includes(way) ? `led_${way}` : 'led_joy') : `lid_${h.eyes}_${way}`, led ? [h.eye, h.eye, h.eye] : lidTint]] : []);
@@ -118,7 +125,7 @@ function heroParts(hero, { giving = true } = {}) {
         ['armR', holds ? [] : [arm('r', 'rest')]],
         // A raised arm begins under the clothes, as a hanging one does; its forearm is cut off at the elbow and laid in front (compose.mjs).
         ...(giving ? [['upL', [arm('l', 'up')]], ['upR', holds ? [] : [arm('r', 'up')]]] : []),
-        ['top', [...(h.bare ? [] : [[`top_${h.outfit}`, top, bare ? {} : cloths]]), ...(h.mantle ? [[`mantle_${h.mantle}`, h.mantleWear, { shade: 0.4 }]] : []), ...(h.charm ? [[`charm_${h.charm}`, h.charmWear, { shade: 0.35 }]] : []), ...(h.regalia ? [[`regalia_${h.regalia}`, h.regaliaWear, { shade: 0.45 }]] : []), ...(h.badge && h.house ? [[`badge_${h.house}`, GUILDS[h.house].wear, { shade: 0.4 }]] : [])]],
+        ['top', [...(h.bare ? [] : [[`top_${h.outfit}`, top, bare ? {} : cloths]]), ...(h.mantle ? [[`mantle_${h.mantle}`, h.mantleWear, { shade: 0.4 }]] : []), ...(h.charm && !h.locket ? [[`charm_${h.charm}`, h.charmWear, { shade: 0.35 }]] : []), ...(h.regalia ? [[`regalia_${h.regalia}`, h.regaliaWear, { shade: 0.45 }]] : []), ...(h.badge && h.house ? [[`badge_${h.house}`, GUILDS[h.house].wear, { shade: 0.4 }]] : []), ...(h.locket ? treasure('locket') : [])]],
         ['ears', [...(K.ears && !instead ? [[`ears_${K.ears}`, coat, fur]] : []), ...(own && !T.front && h.kind !== 'unicorn' ? [own] : [])]],
         ['head', [[head, coat, mark('head', [0])], ...(h.cheek ? [[`cheek_${h.cheek}`, [h.cheekColour, h.cheekColour, h.cheekColour], { alpha: h.cheek === 'rosy' ? 0.6 : 1 }]] : [])]],
         ['eyes', led ? [[light, [h.eye, h.eye, h.eye]]] : [[`white_${h.eyes}`, []]]],
@@ -133,7 +140,8 @@ function heroParts(hero, { giving = true } = {}) {
         ['tender', [...lid('gentle'), ...brow('worried'), mouth('small')]],
         ['front', front],
         ['hold', holding],
-        ['relic', h.relic ? [[`relic_${h.relic}`, [], { raw: RELIC_PLACE }]] : []]
+        ['relic', h.relic ? [[`relic_${h.relic}`, [], { raw: RELIC_PLACE }]] : []],
+        ['globe', h.globe ? treasure('globe') : []]
     ].filter(([, list]) => list.length);
 }
 /** How far the eyes can turn, on paper; and where a legendary treasure floats: x, y, size. */

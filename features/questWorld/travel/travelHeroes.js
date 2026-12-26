@@ -23,7 +23,7 @@ async function cutOut(hero, { cell, lite }) {
     if (cut.has(key)) return cut.get(key);
     const canvas = sheet(cell[0], cell[1]); const ctx = canvas.getContext('2d'); ctx.imageSmoothingQuality = 'high'; const spots = {};
     if (lite) {
-        const picture = await createImageBitmap(await heroPicture(hero, cell[0], { frame: 'whole', bare: true, keep: true }));
+        const picture = await createImageBitmap(await heroPicture({ ...hero, globe: undefined }, cell[0], { frame: 'whole', bare: true, keep: true }));
         ctx.drawImage(picture, 0, 0, cell[0], cell[1]); picture.close?.();
         spots.flat = [0, 0, cell[0], cell[1], 0, 0, 1, 1];
     } else {

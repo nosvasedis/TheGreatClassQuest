@@ -1,13 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import * as C from '../functions/livingHero/catalogue.mjs';
 import { heroFromPreset, heroKey, JOINTS, normalizeHero, partsOf, picturesOf, settleHero, withStanding } from '../functions/livingHero/recipe.mjs';
 import { CALLINGS, callingName, classClothes, dressed, stepOf } from '../functions/livingHero/classClothes.mjs';
 import { poseHero } from '../features/questWorld/travel/heroPose.mjs';
 import * as F from '../features/heroForge/forgeCore.mjs';
 import { FORGE_ICON_NAMES, forgeIcon } from '../features/heroForge/forgeIcons.mjs';
-import { FORGE_GREEK } from '../features/heroForge/forgeGreek.mjs';
 
 const book = JSON.parse(readFileSync(new URL('../assets/heroes/book.json', import.meta.url), 'utf8'));
 const seeded = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
@@ -24,7 +23,6 @@ test('any kind in any clothes, hat, hair and thing is drawable', () => {
     for (const hat of ['', ...Object.keys(C.HATS)]) for (const hair of ['', ...Object.keys(C.HAIRS)]) drawable(normalizeHero({ ...base, hat, hair }));
     for (const [slot, list] of [['face', C.FACES], ['back', C.BACKS], ['prop', C.PROPS], ['beard', C.BEARDS], ['eyes', C.EYES], ['iris', C.IRISES], ['brow', C.BROWS], ['mood', C.MOODS], ['mouth', C.MOUTHS], ['cheek', C.CHEEKS], ['tail', C.TAILS], ['charm', C.CHARMS], ['relic', C.RELICS], ['pattern', C.PATTERNS], ['aura', C.AURAS]]) for (const id of Object.keys(list)) drawable(normalizeHero({ ...base, [slot]: id }));
     for (const scene of Object.keys(C.SCENES)) for (const house of Object.keys(C.GUILDS)) assert.ok(files.has(C.sceneOf({ scene, house })), scene);
-    for (const p of C.PRESETS) assert.ok(existsSync(new URL(`../assets/heroes/sound/cheer-${p.id}.mp3`, import.meta.url)), p.id);
 });
 test('a recipe keeps only what the catalogue knows', () => {
     for (const bad of [null, 'x', [], { kind: '__proto__', hat: 'constructor', outfit: 5 }, { wear: ['red', 'url(x)'], scene: '<b>', note: 'hello', coat: {} }]) { const h = normalizeHero(bad); drawable(h); assert.equal(h.note, undefined); for (const c of [...h.wear, ...h.coat, h.eye]) assert.match(c, /^#[0-9a-f]{6}$/); }
@@ -49,8 +47,8 @@ test('surprises and rerolls are always whole heroes, and a reroll touches one ta
 test('every card of every tab puts on exactly what it shows', () => {
     for (const p of C.PRESETS) { const h = normalizeHero(withStanding(heroFromPreset(p.id), { guildId: 'owl_wisdom' })); for (const s of F.shelvesFor(h)) for (const t of F.tabsFor(h, s.id)) { if (t === 'ready' || t === 'looks') continue; for (const x of F.itemsFor(h, t, { season: 'winter' })) { const g = F.tryOn(h, t, x.id); assert.equal(F.wornIn(g, t), x.id, `${p.id} ${t} ${x.id}`); drawable(g); } } }
 });
-test('every shelf and tab has a drawing, and Greek words', () => {
-    for (const p of C.PRESETS) for (const st of [{}, { heroClass: 'Sage', heroLevel: 5, guildId: 'owl_wisdom' }]) { const h = normalizeHero(withStanding(heroFromPreset(p.id), st)); for (const s of F.shelvesFor(h)) { assert.ok(forgeIcon(s.id)); assert.ok(FORGE_GREEK[s.name], s.name); for (const t of F.tabsFor(h, s.id)) { assert.ok(FORGE_ICON_NAMES.includes(t), t); assert.ok(t === 'dress' || FORGE_GREEK[F.tabName(h, t)], t); } } }
+test('every shelf and tab has a drawing', () => {
+    for (const p of C.PRESETS) for (const st of [{}, { heroClass: 'Sage', heroLevel: 5, guildId: 'owl_wisdom' }]) { const h = normalizeHero(withStanding(heroFromPreset(p.id), st)); for (const s of F.shelvesFor(h)) { assert.ok(forgeIcon(s.id)); for (const t of F.tabsFor(h, s.id)) { assert.ok(FORGE_ICON_NAMES.includes(t), t); } } }
     for (const id of Object.keys(C.POWERS)) assert.ok(forgeIcon(`p-${id}`), id); for (const id of Object.keys(C.VOICES)) assert.ok(forgeIcon(id), id);
 });
 test('a Hero Class dresses its hero, grander with every level, over the clothes the child chose', () => {

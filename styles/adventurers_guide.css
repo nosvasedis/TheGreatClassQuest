@@ -145,8 +145,6 @@
     margin: 0 -0.25rem;
     padding: 0.2rem 0.25rem 0.5rem;
     overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: #d9b56c transparent;
 }
 
 .ag-tab {
@@ -317,8 +315,6 @@
     height: 100%;
     overflow: hidden auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: #d0a558 transparent;
 }
 
 .ag-page > .is-fresh { animation: ag-page-in 0.24s ease-out; }

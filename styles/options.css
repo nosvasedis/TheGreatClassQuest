@@ -26,7 +26,6 @@
     overflow-x: auto;
     overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
 }
 
 /* Teacher Settings has its own shelf of books: styles/teacher_settings.css */

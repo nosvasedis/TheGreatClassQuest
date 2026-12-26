@@ -4,7 +4,7 @@
    waits folded. Loads after styles/desk.css and styles/chronicle.css. */
 
 .hc-panel--oracle { display: grid; grid-template-columns: 19.5rem minmax(0, 1fr); }
-.hc-oracle-side { display: flex; flex-direction: column; gap: .7rem; min-height: 0; overflow: auto; padding: 1rem 1rem 1rem 1.1rem; background: linear-gradient(180deg, #f3ecff, #e6dcfa); box-shadow: inset -9px 0 10px -10px rgba(70, 40, 140, .5); scrollbar-width: thin; }
+.hc-oracle-side { display: flex; flex-direction: column; gap: .7rem; min-height: 0; overflow: auto; padding: 1rem 1rem 1rem 1.1rem; background: linear-gradient(180deg, #f3ecff, #e6dcfa); box-shadow: inset -9px 0 10px -10px rgba(70, 40, 140, .5); }
 .hc-oracle-ask { display: flex; align-items: center; gap: .6rem; --i: 2.5rem; }
 .hc-oracle-ask .hc-page__title { color: #4c3594; }
 .hc-oracle-ask p { color: #5b4d80; line-height: 1.25; }
@@ -29,7 +29,7 @@
 .hc-ask .dk-btn { flex: none; width: 2.9rem; padding: 0; --i: 1.5rem; }
 
 .hc-oracle-main { min-width: 0; min-height: 0; }
-.hc-oracle-sheet { height: 100%; overflow: auto; overscroll-behavior: contain; padding: 1.1rem 1.4rem 1.3rem; user-select: text; scrollbar-width: thin; scrollbar-color: #cdbde6 transparent; }
+.hc-oracle-sheet { height: 100%; overflow: auto; overscroll-behavior: contain; padding: 1.1rem 1.4rem 1.3rem; user-select: text; }
 :where(.hc-oracle-sheet) :where(blockquote) { margin: 0; }
 
 /* ---------- The story ---------- */

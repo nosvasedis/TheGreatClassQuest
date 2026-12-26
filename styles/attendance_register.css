@@ -134,7 +134,7 @@ button.ar-away { cursor: pointer; transition: transform 0.15s ease; }
 /* ---------- The wall ---------- */
 
 .ar-wall { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border: 1.5px solid var(--ar-rim-dark); border-radius: 1.2rem; background: var(--ar-wall); box-shadow: inset 0 0 0 1px rgba(240, 200, 120, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 20px -8px rgba(8, 28, 34, 0.5); color: #fff; }
-.ar-wall__scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-color: #4d8c9c transparent; }
+.ar-wall__scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .ar-table { width: 100%; height: 100%; border-collapse: separate; border-spacing: 0; }
 .ar-table :is(th, td) { padding: 0; background: var(--ar-wall); font-weight: 600; text-align: center; vertical-align: middle; }
 .ar-table tbody tr:nth-child(even) > * { background-color: var(--ar-wall-2); }

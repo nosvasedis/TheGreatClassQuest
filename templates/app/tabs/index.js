@@ -14,7 +14,7 @@ import { optionsTabHTML } from './options.js';
 import { shopTabHTML } from './shop.js';
 
 export const mainContentHTML = `
-        <main class="flex-1 overflow-y-auto p-4 md:p-6">
+        <main class="quest-railed flex-1 overflow-y-auto p-4 md:p-6">
             <div id="bounty-board-container" class="max-w-7xl mx-auto mb-4 empty:hidden"></div>
             ${homeTabHTML}
             ${leaderboardTabHTML}

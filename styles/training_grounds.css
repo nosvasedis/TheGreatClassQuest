@@ -229,7 +229,7 @@
 .app-tab .tg-below__head h3 { margin: 0; color: inherit; font: 400 1.35rem/1.15 var(--gcq-font-title); }
 .tg-below__head p { margin: 0; font-size: 1rem; }
 .tg-shelf .tg-below__head p { color: var(--tg-soft); }
-.tg-keepsakes { display: flex; align-items: flex-end; gap: 1.1rem; overflow-x: auto; padding: 0.7rem 0.4rem 0.3rem; scrollbar-width: thin; scrollbar-color: var(--tg-rim) transparent; }
+.tg-keepsakes { display: flex; align-items: flex-end; gap: 1.1rem; overflow-x: auto; padding: 0.7rem 0.4rem 0.3rem; }
 .tg-keep { flex: none; width: 9.6rem; margin: 0; text-align: center; animation: tg-land 520ms var(--gcq-ease-spring) calc(var(--i) * 60ms) both; }
 .tg-keep__art { display: grid; place-items: end center; height: 8.2rem; padding-bottom: calc(0.5rem + 10px); border-bottom: 0; box-shadow: 0 9px 10px -6px rgb(var(--tg-shade) / 0.85); transition: transform var(--gcq-dur-med) var(--gcq-ease-spring); background: linear-gradient(180deg, #fff3c8, var(--tg-rim) 34%, color-mix(in srgb, var(--tg-rim) 52%, var(--tg-line))) 0 100% / 100% 11px no-repeat; }
 .tg-keep__art svg { max-width: 100%; max-height: 7.6rem; transition: transform var(--gcq-dur-slow) var(--gcq-ease-spring); transform-origin: 50% 100%; }
@@ -275,7 +275,7 @@ html.tg-board-open *:has(.is-board) { animation: none !important; transform: non
 .tg-stage:is(:fullscreen, .is-board)::after { display: none; }
 :is([data-tg-board]:fullscreen, [data-tg-board].is-board) .tg-bar { flex: none; padding-block: 0.5rem; }
 :is([data-tg-board]:fullscreen, [data-tg-board].is-board) .tg-bar__name p { display: none; }
-:is([data-tg-board]:fullscreen, [data-tg-board].is-board) [data-tg-fit]:not(.hidden) { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; align-items: start; scrollbar-width: thin; }
+:is([data-tg-board]:fullscreen, [data-tg-board].is-board) [data-tg-fit]:not(.hidden) { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; align-items: start; }
 /* Auto margins centre the round but never push its top out of reach when it is tall. */
 :is([data-tg-board]:fullscreen, [data-tg-board].is-board) .tg-arena > * { margin-block: auto; }
 :is([data-tg-board]:fullscreen, [data-tg-board].is-board) .tg-knotbar { flex: none; min-height: 0; padding-block: 0.35rem; }

@@ -159,8 +159,6 @@
     -webkit-mask-image: linear-gradient(#000 calc(100% - 1.3em), transparent);
     mask-image: linear-gradient(#000 calc(100% - 1.3em), transparent);
     overflow: hidden auto;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(201, 149, 47, 0.5) transparent;
 }
 .itw-words > * { margin: 0; flex: none; min-width: 0; }
 .itw-kicker { display: flex; align-items: center; gap: 0.5em; padding-right: 2.6em; font-size: 1em; font-weight: 600; line-height: 1.25; color: color-mix(in srgb, var(--deep) 82%, #46311f); }

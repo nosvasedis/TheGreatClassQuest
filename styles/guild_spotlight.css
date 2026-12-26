@@ -139,7 +139,7 @@
 .gsp-tab.is-active { color: #fffaf0; background: linear-gradient(180deg, color-mix(in srgb, var(--g1) 70%, var(--g2)), var(--g1)); box-shadow: inset 0 1.5px 0 rgba(255, 236, 184, 0.75); }
 .gsp-tab__icon { font-size: 1.25rem; line-height: 1; }
 
-.gsp-body { grid-area: body; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.1rem 1.4rem 1.5rem; scrollbar-width: thin; scrollbar-color: #cba765 transparent; }
+.gsp-body { grid-area: body; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.1rem 1.4rem 1.5rem; }
 
 /* ═══ Pages ═══════════════════════════════════════════════════════════════════ */
 

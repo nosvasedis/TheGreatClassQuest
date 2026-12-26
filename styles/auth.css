@@ -42,8 +42,6 @@
     overflow: hidden auto;
     padding: 0.9rem;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: #c79a55 transparent;
 }
 
 /* ── The book ──────────────────────────────────────────────────────────── */

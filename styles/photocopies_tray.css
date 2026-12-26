@@ -26,7 +26,7 @@
 .qbp-btn:active { transform: translateY(2px); }
 @media (hover: hover) { :is(.qbp-btn, .qbp-add__btn):hover { transform: translateY(-2px); } }
 
-.qbp-sheets { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 0.8rem; min-height: 0; margin: 0 -0.5rem; padding: 0.6rem 0.5rem 0.4rem; overflow: hidden auto; list-style: none; scrollbar-width: thin; scrollbar-color: #a26d1d transparent; }
+.qbp-sheets { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 0.8rem; min-height: 0; margin: 0 -0.5rem; padding: 0.6rem 0.5rem 0.4rem; overflow: hidden auto; list-style: none; }
 .qbp-sheet { position: relative; min-width: 0; animation: qbp-drop 420ms var(--gcq-ease-spring) both; }
 @keyframes qbp-drop { from { opacity: 0; transform: translateY(-1rem) rotate(-5deg) scale(0.9); } }
 .qbp-sheet__paper { position: relative; display: block; width: 100%; aspect-ratio: 210 / 262; padding: 0; overflow: hidden; border: 1.5px solid rgba(112, 80, 44, 0.38); border-radius: 0.5rem; background: #fff; box-shadow: 0 4px 10px -4px rgba(48, 30, 10, 0.3); cursor: zoom-in; }

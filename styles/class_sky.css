@@ -452,8 +452,6 @@ html[data-wx-night="1"] .csky-air__glow { opacity: 0.4; }
     overscroll-behavior: contain;
     margin: 0 -0.5rem;
     padding: 0.55rem 0.5rem 0.85rem;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.85) transparent;
 }
 .csky-tile {
     position: relative;

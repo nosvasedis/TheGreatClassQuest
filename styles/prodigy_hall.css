@@ -88,7 +88,7 @@
 
 /* ── the story on the wall ────────────────────────────────────────────────── */
 .pgy-story { position: absolute; left: calc(50cqw + var(--h) * 0.345); right: max(1.1rem, 1.6cqw); top: calc(100cqh - var(--h) * 0.87); bottom: calc(var(--floor) + var(--h) * 0.022); max-width: 46rem; display: flex; flex-direction: column; justify-content: center; }
-.pgy-paper { box-sizing: border-box; max-height: 100%; overflow: hidden auto; overscroll-behavior: contain; padding: 1.05em 1.25em 1.1em; border-radius: 0.95em; font-size: clamp(0.86rem, min(var(--h) * 0.0235, 1.1cqw), 1.62rem); line-height: 1.28; scrollbar-width: thin; scrollbar-color: #cda960 transparent;
+.pgy-paper { box-sizing: border-box; max-height: 100%; overflow: hidden auto; overscroll-behavior: contain; padding: 1.05em 1.25em 1.1em; border-radius: 0.95em; font-size: clamp(0.86rem, min(var(--h) * 0.0235, 1.1cqw), 1.62rem); line-height: 1.28;
     background: linear-gradient(180deg, #fffdf6, #fdf3df 60%, #f7e6c6);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), inset 0 0 0 0.22em #f3dba6, inset 0 0 1.6em rgba(196, 140, 62, 0.2), 0 0.2em 0.5em rgba(66, 34, 60, 0.22), 0 1em 2.2em -0.6em rgba(66, 34, 60, 0.5); }
 .pgy-paper:focus-visible, .pgy-step:focus-visible, .pgy-mini:focus-visible { outline: 3px solid #7b3fa0; outline-offset: 3px; }

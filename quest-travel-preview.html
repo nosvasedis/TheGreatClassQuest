@@ -3,30 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Quest World: the travelling map (trial)</title>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <title>Travelling Team Quest map preview</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Fredoka+One&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    body { background: linear-gradient(to bottom, #F0F9FF 0%, #E0F2FE 50%, #D6F9E3 100%); }
+    #app-root { height: 100%; }
+    .pv-toolbar { display: none; }
+  </style>
 </head>
 <body>
-  <main class="tv" id="tv" aria-label="Team Quest map" tabindex="0">
-    <canvas class="tv__land" id="tv-land"></canvas>
-    <div class="tv__scroll" id="tv-scroll" data-scroll="rolled">
-      <div class="tq-living-map__ink" hidden><img data-qw-prop="ink" alt=""></div>
-      <canvas data-quest-scroll></canvas>
-    </div>
-    <div class="tv__veil" id="tv-veil" aria-hidden="true"></div>
-    <div class="tv__parties" id="tv-parties"></div>
-    <div class="tv__edges" id="tv-edges"></div>
-    <p class="tv__say" id="tv-say" role="status"></p>
-    <nav class="tv__near" id="tv-steps" aria-label="How close"></nav>
-    <div class="tv__do" id="tv-do"></div>
-    <p class="tv__wait" id="tv-wait">Painting the land…</p>
-  </main>
-  <div class="tv-bench" id="tv-bench">
-    <label>Time <select id="tv-time"><option value="golden">Golden hour</option><option value="day">Day</option><option value="dawn">Dawn</option><option value="twilight">Twilight</option><option value="night">Night</option></select></label>
-    <label>Month <select id="tv-month"><option value="early">Early</option><option value="middle">Middle</option><option value="late">Late: two classes past the Portal</option></select></label>
-    <label>Computer <select id="tv-tier"><option value="full">Strong</option><option value="lite">Weak</option></select></label>
-    <span id="tv-fps">– fps</span>
-  </div>
-  <script type="module" src="./quest-travel-preview.js"></script>
+  <div id="app-root"></div>
+  <div class="pv-toolbar" id="pv-toolbar"></div>
+  <script type="module" src="/quest-travel-preview.js"></script>
 </body>
 </html>

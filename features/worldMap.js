@@ -1,4 +1,6 @@
 // features/worldMap.js
+import { canTravel, restTravel } from './questWorld/travel/travelGate.mjs';
+import { travelShellHtml } from './questWorld/travel/travelShell.mjs';
 import { isMapFlying, isMapFull, setMapFull, syncMapStage } from './questWorld/mapStage.js';
 import { cubicBezier, assignStableMapLanes, getRoutePoint } from './questWorld/mapRouteCore.mjs';
 import { quietly } from '../utils/runtimeMetrics.js';
@@ -543,6 +545,7 @@ export function generateLeagueMapHtml(classes, options = {}) {
 export function renderLeagueMapInto(slot, classes, options = {}) {
     if (!slot) return null;
     const root = slot.querySelector('[data-living-quest-map]');
+    if (root ? root.__travel : canTravel()) return renderTravelInto(slot, root, classes, options);
     if (!root) {
         slot.innerHTML = generateLeagueMapHtml(classes, options);
         return arrive(slot.querySelector('[data-living-quest-map]'));
@@ -577,6 +580,73 @@ export function renderLeagueMapInto(slot, classes, options = {}) {
     return root;
 }
 
+/**
+ * On a wide window with a real graphics card the map is the travelling one: a living land that fills the tab
+ * (questWorld/travel/travelMap.js, fetched when it is first needed). It shows the same parties, books and memory;
+ * where it cannot run, or stops, the scroll map below draws the very same league.
+ */
+function openTravelIn(slot) {
+    slot.innerHTML = travelShellHtml({ lite: shouldUseLiteMapFx() });
+    const root = slot.querySelector('[data-living-quest-map]');
+    root.__travel = import('./questWorld/travel/travelMap.js')
+        .then(({ mountTravel }) => { root.__stage = mountTravel(root, { memory: mapMemory, story: openPartyStory, fail: () => backToScroll(root) }); return root.__stage; })
+        .catch((error) => { console.warn('The travelling map could not load; the scroll map opens instead.', error); restTravel(); backToScroll(root); return null; });
+    return root;
+}
+
+function renderTravelInto(slot, root, classes, options) {
+    root = root || openTravelIn(slot);
+    const items = buildMapItems(classes, options);
+    root.__again = { slot, classes, options };
+    root.__data = { items, cardsHtml: items.map(renderTokenCard).join(''), sealsHtml: renderSealStones(items) };
+    return root;
+}
+
+/** The travelling map gave up: the scroll map takes its place with the same league. */
+function backToScroll(root) {
+    const { slot, classes, options, init, note } = root.__again || {};
+    if (!slot || !root.isConnected) return;
+    const wasActive = activeLivingMapController?.root === root;
+    root.__stage?.destroy();
+    if (wasActive) activeLivingMapController = null;
+    slot.replaceChildren();
+    if (note !== undefined) { renderSealedLeagueMapInto(slot, note); return; }
+    renderLeagueMapInto(slot, classes, options);
+    if (init) initializeLivingQuestMap(slot, init);
+}
+
+/** What the rest of the app holds while the travelling map is on screen; its wishes wait for the map to arrive. */
+function startTravel(root, options) {
+    let map = null;
+    let gone = false;
+    root.__again.init = options;
+    const ready = root.__travel.then((stage) => { if (stage && !gone) map = stage.enter(root.__data, options); });
+    const controller = {
+        root,
+        get view() { return map?.view || mapMemory.view || 'land'; },
+        showView: (...wish) => ready.then(() => map?.showView(...wish)),
+        focusClass(classId) {
+            if (map) return map.focusClass(classId);
+            void ready.then(() => map?.focusClass(classId));
+            return Boolean(root.__data?.items.some((item) => String(item.c.id) === String(classId)));
+        },
+        rollUp: (how) => ready.then(() => (map ? map.rollUp(how) : true)),
+        destroy() {
+            gone = true;
+            map?.leave();
+            if (activeLivingMapController === controller) activeLivingMapController = null;
+        }
+    };
+    activeLivingMapController = controller;
+    return controller;
+}
+
+/** The story of a class that has crossed the Portal, told again from its Party Book. */
+function openPartyStory(classId) {
+    const classData = insideClasses.get(classId);
+    if (classData) import('./portalMoments.js').then(({ openCrossingStory }) => openCrossingStory(classData)).catch(quietly('features/worldMap.js'));
+}
+
 /** A freshly drawn scroll floats down into place instead of popping in. */
 function arrive(root) {
     if (!root || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return root;
@@ -592,6 +662,12 @@ function arrive(root) {
 export function renderSealedLeagueMapInto(slot, note = '') {
     if (!slot) return null;
     let root = slot.querySelector('[data-living-quest-map]');
+    if (root ? root.__travel : canTravel()) {
+        root = root || openTravelIn(slot);
+        root.__again = { slot, note };
+        root.__travel.then((stage) => { if (root.__again.note === note) stage?.idle(note); });
+        return root;
+    }
     if (!root) {
         slot.innerHTML = generateLeagueMapHtml([], {});
         root = slot.querySelector('[data-living-quest-map]');
@@ -724,6 +800,7 @@ export function initializeLivingQuestMap(scope, { leagueKey = '', replay = false
     if (!scope) syncMapStage(false);
 
     const root = scope?.querySelector?.('[data-living-quest-map]');
+    if (root?.__travel) return startTravel(root, { leagueKey, replay, peeking, viewer });
     const frame = root?.querySelector('.tq-living-map__frame');
     if (root) {
         setIdleNote(root, '');

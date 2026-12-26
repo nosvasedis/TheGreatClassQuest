@@ -1,13 +1,26 @@
-/* The travelling Team Quest map (a trial: quest-travel-preview.html, features/questWorld/travel/). */
-html, body { margin: 0; height: 100%; overflow: hidden; background: #efe3c8; font-family: 'Fredoka', system-ui, sans-serif; }
-.tv { position: fixed; inset: 0; overflow: hidden; outline: 0; background: radial-gradient(ellipse at 50% 45%, #fbf3df, #e8d8b4 75%, #d9c49a); touch-action: none; user-select: none; cursor: grab; }
+/* The travelling Team Quest map (features/questWorld/travel/): the land fills the tab, the scroll opens in it, and the
+   parties, the milestones and the buttons lie on top. Only transforms and opacity move; the land itself is drawn. */
+.tv { position: relative; isolation: isolate; box-sizing: border-box; overflow: hidden; outline: 0; contain: layout style; color: #55310f; font-family: 'Fredoka', system-ui, sans-serif; background: radial-gradient(ellipse 70% 78% at 50% 48%, #8a74c4 0%, #57509a 46%, #2b2759 100%); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.tv.is-full { position: fixed; inset: 0; z-index: 60; width: 100vw; height: 100dvh; }
+/* A few still stars in the dusk the scroll waits in. */
+.tv::before { content: ''; position: absolute; inset: 0; background: radial-gradient(1.6px 1.6px at 6% 22%, #fff6d8 98%, transparent), radial-gradient(1.2px 1.2px at 13% 61%, #ffffffb0 98%, transparent), radial-gradient(1.8px 1.8px at 4% 84%, #ffe7a8 98%, transparent), radial-gradient(1.4px 1.4px at 21% 12%, #ffffffa0 98%, transparent), radial-gradient(1.5px 1.5px at 93% 27%, #ffffffc0 98%, transparent), radial-gradient(1.8px 1.8px at 97% 66%, #fff0c0 98%, transparent), radial-gradient(1.2px 1.2px at 86% 90%, #ffffffa0 98%, transparent), radial-gradient(1.5px 1.5px at 79% 9%, #ffe7a8 98%, transparent); }
+.tv.is-open::before { display: none; }
+.tv:focus-visible { outline: 0; }
+/* The app's own dock floats over its foot. */
+@media (min-width: 1024px) {
+    #class-leaderboard-tab .qh:has(~ * [data-travel]), #class-leaderboard-tab:has([data-travel]) .qh { position: relative; z-index: 5; }
+    .tq-board--map .tq-board__race:has([data-travel]) { display: block; width: 100%; margin: 0; }
+    body.is-map-full .tq-board--map .tq-board__race:has([data-travel])::before { visibility: hidden; }
+}
 .tv.is-dragging { cursor: grabbing; }
 .tv__land { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
+.tv__land.is-under { cursor: pointer; }
 .tv.is-awake .tv__land { visibility: visible; }
-.tv__scroll { position: absolute; left: 50%; top: 50%; transform-origin: 50% 50%; pointer-events: none; aspect-ratio: 16 / 9; }
-.tv__scroll canvas { position: absolute; left: -7%; top: -9.778%; width: 114%; height: 123.111%; }
-.tv__wait { position: absolute; left: 50%; bottom: 7%; margin: 0; transform: translateX(-50%); color: #7a5226; font-size: 1.05rem; font-weight: 600; transition: opacity 300ms; }
-.tv.is-awake .tv__wait { opacity: 0; }
+.tv .tv__scroll { position: absolute; left: 50%; top: 50%; z-index: 1; max-width: none; margin: 0; aspect-ratio: 16 / 9; pointer-events: none; transform-origin: 50% 50%; will-change: transform; contain: layout style; }
+.tv.is-open .tv__scroll { will-change: auto; }
+.tv .tq-living-map__ink { display: none; }
+.tv .tq-idle-note { z-index: 6; top: 70%; pointer-events: auto; cursor: default; }
+.tv__world { display: none; }
 
 /* ── The parties ── */
 .tv__parties, .tv__edges { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 500ms ease; }
@@ -17,7 +30,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #efe3c8; fon
 .tv-party__body { position: absolute; inset: 0; display: block; transform-origin: 50% 90%; transition: scale 240ms cubic-bezier(0.3, 1.5, 0.5, 1); }
 .tv-party:is(:hover, :focus-visible) .tv-party__body { scale: 1.12; }
 .tv-party:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 50%; }
-.tv-party.is-running .tv-party__body { animation: tv-hop 300ms ease-in-out infinite alternate; }
+.tv-party[data-gait='run'] .tv-party__body { animation: tv-hop 260ms ease-in-out infinite alternate; }
+.tv-party[data-gait='jog'] .tv-party__body { animation: tv-hop 330ms ease-in-out infinite alternate; }
+.tv-party[data-gait='walk'] .tv-party__body { animation: tv-stroll 460ms ease-in-out infinite alternate; }
+.tv-party[data-gait='ready'] .tv-party__body { animation: tv-ready 420ms ease-in-out infinite alternate; }
+@keyframes tv-stroll { from { transform: translateY(0) rotate(-2.5deg); } to { transform: translateY(-6%) rotate(2.5deg); } }
+@keyframes tv-ready { from { transform: scale(1.03, 0.96); } to { transform: translateY(-5%) scale(0.98, 1.04); } }
 @keyframes tv-hop { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-13%) rotate(4deg); } }
 .tv-party__rose { position: absolute; inset: -17%; width: 134%; height: 134%; }
 .tv-party.is-mine .tv-party__rose { animation: tv-turn 26s linear infinite; }
@@ -39,29 +57,22 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #efe3c8; fon
 .tv-edge__way { position: absolute; left: 50%; top: 50%; width: 74px; height: 74px; margin: -37px; pointer-events: none; }
 
 /* ── The buttons ── */
-.tv__near, .tv__do { position: absolute; bottom: 1.1rem; display: flex; gap: 0.45rem; opacity: 0; translate: 0 130%; transition: opacity 500ms ease, translate 600ms cubic-bezier(0.2, 1.2, 0.4, 1); }
-.tv.is-open :is(.tv__near, .tv__do) { opacity: 1; translate: 0 0; }
+.tv__near, .tv__do, .tv__book-side { position: absolute; bottom: calc(var(--tv-foot, 0px) + 0.9rem); display: flex; gap: 0.45rem; opacity: 0; translate: 0 130%; transition: opacity 500ms ease, translate 600ms cubic-bezier(0.2, 1.2, 0.4, 1); }
+.tv.is-open :is(.tv__near, .tv__do, .tv__book-side) { opacity: 1; translate: 0 0; }
 .tv__near { left: 50%; padding: 0.35rem; transform: translateX(-50%); border-radius: 1.4rem; background: linear-gradient(#80502c, #573116); box-shadow: 0 5px 16px rgba(40, 18, 3, 0.45), inset 0 1px 0 rgba(255, 214, 150, 0.45); }
 .tv__do { right: 1.1rem; }
+.tv__book-side { left: 1.1rem; }
 .tv-btn { display: grid; justify-items: center; gap: 0.1rem; min-width: 5.1rem; padding: 0.4rem 0.75rem 0.45rem; color: #ffeccb; border: 0; border-radius: 1.1rem; background: none; font: 600 0.88rem 'Fredoka', system-ui, sans-serif; cursor: pointer; transition: background 200ms, color 200ms; }
 .tv-btn svg { width: 1.9rem; height: 1.9rem; }
 .tv-btn:hover { background: rgba(255, 226, 170, 0.16); }
 .tv-btn[aria-pressed='true'] { color: #5b3210; background: linear-gradient(#fff6dd, #f5d793); box-shadow: 0 2px 5px rgba(40, 18, 3, 0.4), inset 0 1px 0 #fff; }
 .tv-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.tv__do .tv-btn { background: linear-gradient(#80502c, #573116); box-shadow: 0 5px 16px rgba(40, 18, 3, 0.45), inset 0 1px 0 rgba(255, 214, 150, 0.45); }
-.tv__do .tv-btn:hover { background: linear-gradient(#935f36, #663b1c); }
+.tv :is(.tv__do, .tv__book-side) .tv-btn { background: linear-gradient(#80502c, #573116); box-shadow: 0 5px 16px rgba(40, 18, 3, 0.45), inset 0 1px 0 rgba(255, 214, 150, 0.45); }
+.tv :is(.tv__do, .tv__book-side) .tv-btn:hover { background: linear-gradient(#935f36, #663b1c); }
 .tv__do .tv-btn:disabled { opacity: 0.55; cursor: default; }
-.tv__say { position: absolute; left: 50%; top: 1.4rem; margin: 0; padding: 0.4rem 1.5rem 0.5rem; transform: translate(-50%, -320%); color: #55310f; font-size: 1.45rem; font-weight: 600; white-space: nowrap; border-radius: 99px; background: linear-gradient(#fffaf0, #f6e2b2); box-shadow: 0 5px 18px rgba(50, 25, 5, 0.4), inset 0 -2px 0 rgba(150, 95, 30, 0.28); transition: transform 460ms cubic-bezier(0.2, 1.2, 0.4, 1); }
-.tv__say.is-on { transform: translate(-50%, 0); }
 
-.tv-bench { position: fixed; left: 10px; top: 10px; z-index: 9; display: flex; gap: 10px; align-items: center; padding: 6px 10px; color: #fff; border-radius: 12px; background: rgba(20, 24, 40, 0.8); font: 600 12px system-ui; }
-.tv-bench select { font: inherit; color: #111; border-radius: 6px; }
-@media (prefers-reduced-motion: reduce) { .tv-party__rose, .tv-party.is-running .tv-party__body { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .tv-party__rose, .tv-party[data-gait] .tv-party__body { animation: none !important; } }
 
-/* ── Through the Portal ── */
-.tv__veil { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(circle at 50% 50%, #fff 0 12%, #eadcff 34%, #a98af0 72%, #6b4fc4); transition: opacity 620ms ease; }
-.tv__veil.is-on { opacity: 1; transition-duration: 420ms; }
-.tv-party[hidden] { display: none; }
 
 /* ── The milestones and their cards ── */
 .tv__marks { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 500ms ease; }
@@ -75,7 +86,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #efe3c8; fon
 .tv-mark.is-lit .tv-mark__plate { color: #6a430c; background: linear-gradient(#fff8dd, #ffdf8f); }
 .tv-mark:hover .tv-mark__plate { scale: 1.07; }
 .tv__parties { z-index: 1; }
-.tv__edges, .tv__near, .tv__do, .tv__say { z-index: 2; }
+.tv__edges, .tv__near, .tv__do, .tv__book-side { z-index: 2; }
 
 .tv-card { position: absolute; left: 0; top: 0; z-index: 4; display: grid; grid-template-columns: 3.4rem 1fr; column-gap: 0.7rem; box-sizing: border-box; width: 19rem; padding: 0.8rem 0.95rem 0.85rem; color: #55310f; text-align: left; pointer-events: none; border-radius: 1.3rem; background: linear-gradient(#fffdf6, #fbeecb); box-shadow: 0 10px 28px rgba(45, 22, 4, 0.42), inset 0 1px 0 #fff; animation: tv-rise 180ms ease-out; }
 @keyframes tv-rise { from { opacity: 0; translate: 0 8px; } }
@@ -87,7 +98,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #efe3c8; fon
 .tv-card__who { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.3rem; padding: 0.35rem 0.6rem; font-size: 0.95rem; font-weight: 600; border-radius: 0.8rem; background: rgba(214, 160, 70, 0.2); }
 .tv-card__who svg { flex: none; width: 1.4rem; height: 1.4rem; }
 
-.tv-page { position: absolute; right: 1.1rem; top: 1.1rem; bottom: 6.4rem; z-index: 5; display: flex; flex-direction: column; box-sizing: border-box; width: min(23rem, calc(100% - 2.2rem)); padding: 1.1rem 1.2rem 0.8rem; color: #55310f; cursor: default; border-radius: 1.6rem; background: linear-gradient(#fffdf6, #f8e6bb); box-shadow: 0 14px 40px rgba(45, 22, 4, 0.5), inset 0 1px 0 #fff; animation: tv-page 340ms cubic-bezier(0.2, 1, 0.4, 1); touch-action: auto; }
+.tv-page { position: absolute; right: 1.1rem; top: calc(var(--tv-top, 0px) + 1rem); bottom: calc(var(--tv-foot, 0px) + 1rem); z-index: 5; display: flex; flex-direction: column; box-sizing: border-box; width: min(23rem, calc(100% - 2.2rem)); padding: 1.1rem 1.2rem 0.8rem; color: #55310f; cursor: default; border-radius: 1.6rem; background: linear-gradient(#fffdf6, #f8e6bb); box-shadow: 0 14px 40px rgba(45, 22, 4, 0.5), inset 0 1px 0 #fff; animation: tv-page 340ms cubic-bezier(0.2, 1, 0.4, 1); touch-action: auto; }
 @keyframes tv-page { from { opacity: 0; translate: 40px 0; } }
 .tv-page header { display: grid; grid-template-columns: 4.4rem 1fr; column-gap: 0.8rem; padding-right: 2.2rem; }
 .tv-page header img { grid-row: span 2; width: 4.4rem; height: 4.4rem; object-fit: contain; }
@@ -114,6 +125,83 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #efe3c8; fon
 .tv-page button:focus-visible { outline: 3px solid #4f9be8; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .tv-card, .tv-page { animation: none; } }
 
+.tv-party[hidden] { display: none; }
+/* Its place in the race, a small coin on its shoulder. */
+.tv-party__rank { position: absolute; right: -4%; bottom: 0; z-index: 1; display: grid; place-items: center; width: 34%; height: 34%; color: #6a3f14; font-size: calc(var(--size) * 0.22); font-weight: 700; line-height: 1; border-radius: 50%; background: radial-gradient(circle at 36% 28%, #fffdf2, #ffe39a 60%, #e0a63f); box-shadow: 0 2px 5px rgba(45, 22, 4, 0.45), inset 0 0 0 1.5px rgba(255, 255, 255, 0.75); }
+.tv-party__lock { position: absolute; left: -4%; bottom: 0; z-index: 1; display: grid; place-items: center; width: 34%; height: 34%; border-radius: 50%; background: radial-gradient(circle at 36% 28%, #8f7bd6, #54439b); box-shadow: 0 2px 5px rgba(30, 18, 70, 0.5), inset 0 0 0 1.5px rgba(255, 255, 255, 0.5); }
+.tv-party__lock svg { width: 68%; height: 68%; }
+.tv-party.is-selected { z-index: 3000 !important; }
+.tv-party.is-beacon .tv-party__body { animation: tv-beacon 640ms cubic-bezier(0.3, 0.7, 0.4, 1) 4 alternate; }
+@keyframes tv-beacon { from { transform: scale(1); } to { transform: scale(1.22) translateY(-7%); } }
+.tv-party__gain { position: absolute; left: 50%; bottom: 150%; padding: 0.1em 0.7em 0.16em; color: #7a4300; font-size: 1.15rem; font-weight: 700; white-space: nowrap; border-radius: 99px; background: linear-gradient(#fff9df, #ffd766); box-shadow: 0 4px 12px rgba(70, 35, 0, 0.4); animation: tv-gain 2.1s ease-out both; pointer-events: none; }
+@keyframes tv-gain { 0% { opacity: 0; transform: translate(-50%, 60%) scale(0.6); } 16% { opacity: 1; transform: translate(-50%, 0) scale(1.12); } 26% { transform: translate(-50%, 0); } 72% { opacity: 1; transform: translate(-50%, -20%); } 100% { opacity: 0; transform: translate(-50%, -90%); } }
+/* From far off the name plates of others step back, so nobody's covers a neighbour. */
+.tv-party__name { transition: opacity 260ms ease; }
+.tv.has-many[data-step='whole']:not(.is-racing) .tv-party:not(.is-mine, :hover, :focus-visible, .is-selected) .tv-party__name { opacity: 0; }
+
+/* What stands on the land: the leading class's flag and the seals of your class. */
+.tv__seals { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 400ms ease; }
+.tv.is-settled .tv__seals { opacity: 1; }
+.tv.has-page .tv__seals, .tv.is-racing .tv__seals { opacity: 0; }
+.tv__seals .tq-wax { width: 2.5rem; }
+.tv__seals .tq-wax[hidden] { display: none; }
+.tv[data-peek='true'] .tq-wax { pointer-events: none; }
+.tv-flag { position: absolute; left: 0; top: 0; z-index: 1; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity 500ms ease; }
+.tv.is-settled .tv-flag { opacity: 1; }
+.tv-flag[hidden] { display: none; }
+.tv-flag i { position: absolute; left: -2px; bottom: 0; width: 4px; height: 58px; border-radius: 3px; background: linear-gradient(90deg, #f7d79a, #a86a2c); box-shadow: 0 0 0 0.5px rgba(70, 36, 8, 0.4); }
+.tv-flag b { position: absolute; left: 1px; bottom: 28px; display: grid; place-items: center; width: 42px; height: 30px; font-size: 17px; font-weight: 400; line-height: 1; clip-path: polygon(0 0, 100% 6%, 88% 50%, 100% 94%, 0 100%); background: linear-gradient(100deg, #c22f3f, #ef6a5a 38%, #cf3a45 62%, #e9604f); transform-origin: 0 50%; animation: tv-flag 2.4s ease-in-out infinite alternate; }
+.tv-flag svg { width: 22px; height: 22px; }
+@keyframes tv-flag { from { transform: skewY(-4deg) scaleX(1); } to { transform: skewY(5deg) scaleX(0.93); } }
+
+/* Who is that child? And how far is this spot? */
+.tv-kid, .tv-pin { position: absolute; left: 0; top: 0; z-index: 3; width: max-content; pointer-events: none; }
+.tv-kid { max-width: 15rem; margin-left: 0; padding: 0.1rem 0.75rem 0.18rem; color: #3f2a78; font-size: 1.02rem; font-weight: 600; text-align: center; border-radius: 1rem; background: linear-gradient(#fff, #efe9ff); box-shadow: 0 3px 10px rgba(35, 20, 80, 0.4); translate: -50% -100%; }
+.tv-kid.is-saying { padding: 0.4rem 0.95rem 0.5rem; line-height: 1.3; }
+.tv-kid[hidden], .tv-pin[hidden] { display: none; }
+.tv-pin { display: grid; padding: 0.28rem 0.85rem 0.36rem; translate: -50% calc(-100% - 16px); font-size: 0.95rem; line-height: 1.25; text-align: center; border-radius: 1rem; background: linear-gradient(#fffdf6, #fbeecb); box-shadow: 0 4px 13px rgba(45, 22, 4, 0.4); }
+.tv-pin b { font-weight: 600; }
+.tv-pin::after { content: ''; position: absolute; left: 50%; top: calc(100% + 5px); width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: radial-gradient(circle, #fff 0 32%, #ffcf5a 36% 100%); box-shadow: 0 1px 4px rgba(45, 22, 4, 0.5); }
+.tv.is-on-kid { cursor: pointer; }
+.tv.is-on-kid .tv-mark { cursor: pointer; }
+
+/* The month's plaque hangs under the roof when the map has the whole window. */
+.tv .tq-map-title { display: none; }
+.tv.is-full.is-settled:not(.is-racing, .has-page) .tq-map-title { display: block; top: 0.9rem; z-index: 3; opacity: 1; visibility: visible; }
+
+/* A realm's own door, on its page. */
+.tv-page__door { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.9rem; margin-top: 0.7rem; padding: 0.4rem 1rem 0.5rem; color: #fff6e0; font: 600 1.08rem 'Fredoka', system-ui, sans-serif; border: 0; border-radius: 1.1rem; background: linear-gradient(#4f9be8, #2766b8); box-shadow: 0 0.2rem 0 #1b4a8a, 0 0.5rem 0.9rem rgba(20, 50, 110, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45); cursor: pointer; transition: transform 120ms ease; }
+.tv-page__door:hover { transform: translateY(-1px); }
+.tv-page__door:active { transform: translateY(2px); }
+
+/* Peeking at another league: its milestones neither light up nor open. */
+.tv[data-peek='true'] .tv-mark { pointer-events: none; }
+.tv.is-book-open .tv__marks { pointer-events: none; }
+.tv.is-book-open .tv-mark { pointer-events: none; }
+.tv .tq-popover { cursor: default; touch-action: auto; }
+.tv .tq-popover[data-mode='tag'] { pointer-events: none; }
+
 /* The race has the window to itself, and tells nobody's place before they are home. */
-.tv.is-open.is-racing :is(.tv__near, .tv__do) { opacity: 0; translate: 0 130%; pointer-events: none; }
-.tv-party.is-running .tv-party__name small { display: none; }
+.tv.is-open:is(.is-racing, .is-race-ahead, .is-passing) :is(.tv__near, .tv__do, .tv__book-side) { opacity: 0; translate: 0 130%; pointer-events: none; }
+.tv.is-open:is(.is-race-ahead, .is-passing):not(.is-racing) .tv__marks, .tv.is-passing .tv__parties, .tv.is-passing .tv__edges { opacity: 0; transition-duration: 220ms; }
+.tv.is-racing .tv__edges { visibility: hidden; }
+.tv:is(.is-racing, .is-race-ahead) .tv-party :is(small, .tv-party__rank) { visibility: hidden; }
+.tv.is-racing .tv-party { cursor: default; }
+
+@media (max-width: 1150px) {
+    .tv-btn { min-width: 4.3rem; padding-inline: 0.5rem; font-size: 0.84rem; }
+    .tv-btn svg { width: 1.7rem; height: 1.7rem; }
+    .tv__near { padding: 0.25rem; }
+}
+@media (max-width: 760px) {
+    .tv__near, .tv__do, .tv__book-side { bottom: calc(var(--tv-foot, 0px) + 0.4rem); }
+    .tv-btn span { display: none; }
+    .tv-btn { min-width: 2.9rem; padding: 0.4rem; }
+    .tv__do { right: 0.4rem; flex-direction: column; }
+    .tv__book-side { left: 0.4rem; }
+}
+@media (max-height: 640px) { .tv-btn { padding-block: 0.25rem 0.3rem; } .tv-btn svg { width: 1.6rem; height: 1.6rem; } }
+@media (prefers-reduced-motion: reduce) {
+    .tv *, .tv *::before { animation: none !important; }
+    .tv :is(.tv__parties, .tv__marks, .tv__near, .tv__do, .tv__book-side, .tv__seals, .tv-flag) { transition: none; }
+}

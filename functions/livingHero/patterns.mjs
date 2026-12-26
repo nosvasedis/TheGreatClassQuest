@@ -36,6 +36,29 @@ const CLOTH = {
     diamonds: (g) => grid(g, 48, (x, y) => { g.beginPath(); g.moveTo(x, y - 19); g.lineTo(x + 13, y); g.lineTo(x, y + 19); g.lineTo(x - 13, y); g.fill(); }), waves: (g) => { g.lineWidth = 9; g.lineCap = 'round'; for (let y = 120; y < 1080; y += 34) { g.beginPath(); for (let x = 0; x <= 1080; x += 8) g.lineTo(x, y + Math.sin(x / 13) * 7); g.stroke(); } }
 };
 const HAIR = {
+    temples(g) {
+        for (const [x, y] of [[392, 533], [722, 520]]) {
+            const fade = g.createRadialGradient(x, y, 22, x, y, 133);
+            fade.addColorStop(0, '#000');
+            fade.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = fade;
+            g.fillRect(x - 134, y - 134, 268, 268);
+        }
+    },
+    pepper(g) {
+        // Fixed, fine tapered strands so the highlights stay put through every pose.
+        for (let i = 0; i < 104; i++) {
+            const x = 540 + Math.sin(i * 2.4) * 263;
+            const y = 250 + (i * 43) % 150;
+            g.globalAlpha = .3 + (i % 7) * .1;
+            g.beginPath();
+            g.moveTo(540 + (x - 540) * .34, y);
+            g.quadraticCurveTo(x, 434, x, 850);
+            g.quadraticCurveTo(x + 4 + i % 6, 434, 540 + (x - 540) * .34, y);
+            g.fill();
+        }
+        g.globalAlpha = 1;
+    },
     tips(g, up) { const l = up ? g.createLinearGradient(0, 372, 0, 250) : g.createLinearGradient(0, 470, 0, 690); l.addColorStop(0, 'rgb(0 0 0 / 0)'); l.addColorStop(1, 'rgb(0 0 0 / 1)'); g.fillStyle = l; g.fillRect(0, 0, 1080, 1080); },
     streaks(g) { for (const [a, w] of [[-1.18, 17], [-0.72, 13], [-0.3, 18], [0.16, 12], [0.56, 18], [0.98, 13], [1.35, 16]]) { const x = 540 + Math.sin(a) * 215; g.beginPath(); g.moveTo(540 + Math.sin(a) * 26, 250); g.quadraticCurveTo(x - w, 380, x - w, 900); g.lineTo(x + w, 900); g.quadraticCurveTo(x + w, 380, 540 + Math.sin(a) * 26 + w * 0.7, 250); g.fill(); } },
     halves(g) { const l = g.createLinearGradient(534, 0, 552, 0); l.addColorStop(0, 'rgb(0 0 0 / 0)'); l.addColorStop(1, 'rgb(0 0 0 / 1)'); g.fillStyle = l; g.fillRect(0, 0, 1080, 1080); }

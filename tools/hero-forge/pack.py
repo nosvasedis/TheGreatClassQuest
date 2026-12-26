@@ -13,6 +13,11 @@ def one(a):
     def band(b):   # colours are averaged by how solid they are, so edges never go dark
         c = np.asarray(b.convert('RGB'), np.float32); ch = [np.asarray(Image.fromarray(c[..., i] * al).resize((W0, H0), Image.LANCZOS), np.float32) for i in range(3)]; q = np.maximum(np.asarray(Image.fromarray(al).resize((W0, H0), Image.LANCZOS), np.float32), 1e-3); return np.clip(np.stack(ch, -1) / q[..., None], 0, 255)
     A = np.asarray(k); parts = []
+    if n == 'gm_beard_stubble':
+        # A soft undercoat with scattered bristles, baked once at the shipped pixel scale.
+        rng = np.random.default_rng(42)
+        grain = rng.random(A.shape)
+        A = (A * np.where(grain > .81, 1, .36 + .23 * grain)).astype(np.uint8)
     for i, b in enumerate((light, mask, fix)):
         c = band(b); c[A < 3] = 0; parts.append(np.dstack([c, np.where(A < 3, 0, A) if i == 0 else np.where(A < 3, 0, 255)]).astype(np.uint8))
     s = Image.fromarray(np.vstack(parts)); s.save(f'{out}/{n}.webp', quality=86, alpha_quality=92, method=6); return n, [round(x, 1), round(y, 1), w, h, W0, H0]

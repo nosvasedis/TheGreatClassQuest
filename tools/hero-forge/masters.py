@@ -118,6 +118,20 @@ def keeper():
 def keeper_top(): return [turned([(.350, 1.33), (.325, 1.42), (.235, 1.54), (.185, 1.60), (.215, 1.66)], velvet('B'), squash=.90, thick=.026, ripple=.010, folds=6, trim=gold(), rows=1)] + star_pin((0, -.300, 1.46), .058)
 outfit('keeper', keeper, keeper_top, lambda: velvet('A'), r=(.100, .092, .090), flare=.050, cuff=lambda: mat('C', rough=.6))
 
+def campus():
+    return trousers(linen('B')) + shoes(leather('#593b32')) + [neck()] + shirt(linen('A'), velvet('C'), .86) + belt(.90)
+def campus_top():
+    return [box((.117,.027,.105), tuple(on(.145,1.31,.016)), (0,0,.37), linen('A'), .012)] + star_pin(on(.14,1.32,.04),.026)
+outfit('campus', campus, campus_top, lambda: linen('A'), short=.53)
+
+def pullover():
+    return trousers(linen('B')) + shoes(leather('#45384c')) + [neck(), torso(knit(), .80, .018),
+        ring(.178,.048,(0,0,1.595),m=knit('C'),scale=(1,.90,1.45)),
+        ring(.312,.027,(0,0,.82),m=knit('A'),scale=(1,.78,1.6))]
+def pullover_top():
+    return [tube([on(x,1.28+.17*abs(x),.008,.02) for x in (-.26,-.19,-.10,0,.10,.19,.26)],.026,knit('C'),flat=.45,up=(0,-1,0))] + star_pin(on(0,1.28,.05),.042)
+outfit('pullover', pullover, pullover_top, knit, r=(.108,.094,.086), cuff=lambda: knit('C'))
+
 def make_arm(n, s, pose):
     k = dict(OUT[n][2]); m = k.pop('m')(); return arm(s, pose, m, **{a: (b() if callable(b) else b) for a, b in k.items()})
 
@@ -132,6 +146,10 @@ def mug():
     c = Vector((gr.X, gr.Y_, gr.H_)); m = shiny('A'); return [turned([(.10, -.13), (.135, -.10), (.140, .10), (.145, .13)], m, tuple(c), thick=.022), ball(1, tuple(c + Vector((0, 0, .095))), mat('#7a4526', rough=.2, coat=.6), (.128, .128, .012)), tube([c + Vector((.13, -.02, .07)), c + Vector((.225, -.03, .06)), c + Vector((.225, -.03, -.05)), c + Vector((.13, -.02, -.07))], .022, m), plate(round_star(.055, .030), .008, mat('B', rough=.4), .007, tuple(c + Vector((-.015, -.150, .0))))]
 def pointer(): X, Y, H = gr.X, gr.Y_, gr.H_; return [tube([(X + .01, Y, H - .20), (X, Y, H + .10), (X + .05, Y, H + .62)], [.026, .022, .012], leather('#6b3f25')), ring(.028, .011, (X, Y, H + .12), m=gold()), plate(round_star(.085, .048), .03, mat('A', rough=.25, coat=.7, emit=.35), .022, (X + .055, Y, H + .70))]
 PROP = dict(book=moved(gr.PROP['book'][0], PALM, .78, (0, 0, .13)), mug=moved(mug, PALM, .84, (0, 0, .115)), lantern=moved(gr.PROP['lantern'][0], FIST, .95), quill=moved(tl.PROP2['quill'][0], FIST, .78), pointer=moved(pointer, FIST, .9))
+for name in ('paintbrush','magnifier','microphone','staff','wand','flask','trophy','apple','snowglobe'):
+    palm = name in ('apple','snowglobe','flask','trophy')
+    lift = -.063 if name == 'flask' else .115 if palm else 0
+    PROP[name] = moved({**gr.PROP, **tl.PROP2}[name][0], PALM if palm else FIST, .75, (0, 0, lift))
 G = {}
 for n, (body, top, _) in OUT.items():
     G[f'gm_body_{n}'] = (body, [ghosts])
@@ -149,3 +167,95 @@ def trimmed():
             t = j / (nv - 1); el = low + (top - low) * t; edge = min(1, (1 - t) / .22) ** .6; side = min(1, (1.42 - a) / .25) ** .7; V.append(skull_at(az, el, .004 + .052 * edge * side + .006 * math.sin(az * 46 + el * 9)))
     F = [(i * nv + j, (i + 1) * nv + j, (i + 1) * nv + j + 1, i * nv + j + 1) for i in range(nu - 1) for j in range(nv - 1)]; return [mesh(V, F, hr.hm())]
 G['gm_beard_trim'] = (trimmed, [])
+
+# Separate jaw and lip sculptures. The lower edge rolls under the chin, while
+# the centre of the cheek line dips below even the open laughing mouth.
+def jaw(style):
+    import hair as hr
+    width, lift, drop, edge = {
+        'stubble': (1.42, .011, .0, -.67),
+        'boxed': (1.40, .061, .041, -.64),
+        'full': (1.42, .090, .113, -.64),
+        'goatee': (.43, .052, .031, -.65),
+        'strap': (1.42, .032, .01, -.91),
+    }[style]
+    nu, nv = 133, 34
+    vertices = []
+    for i in range(nu):
+        az = width * (2 * i / (nu - 1) - 1)
+        a = abs(az)
+        side = min(1, (width - a) / min(.22, width * .4)) ** .6
+        top = edge + (.16 * (a / width) ** 2 if style == 'goatee' else
+                      (.84 if style == 'strap' else .59) * max(0, (a - .19) / (width - .19)) ** 1.4)
+        if style in ('boxed', 'full'):
+            top += .19 * math.exp(-((a - .34) / .145) ** 2)
+        if style == 'goatee':
+            top -= .27 * (a / width) ** 5
+        for j in range(nv):
+            t = j / (nv - 1)
+            el = -1.42 + (top + 1.42) * t
+            taper = min(1, (1 - t) / .19, t / .22) ** .65 * side
+            grain = .047 * math.sin(az * 59 + 4 * el) + .032 * math.sin(az * 97 - 5 * el)
+            if style == 'stubble': grain = random.uniform(-.45, .45)
+            angle = az * (1.45 - .45 * t) if style == 'goatee' else az
+            p = skull_at(angle, el, .003 + lift * taper * (1 + grain))
+            p.z -= drop * taper * (1 - t) ** .7
+            vertices.append(p)
+    faces = [(i*nv+j, (i+1)*nv+j, (i+1)*nv+j+1, i*nv+j+1)
+             for i in range(nu-1) for j in range(nv-1)]
+    return [mesh(vertices, faces, hr.hm(rough=.61 if style == 'stubble' else .44))]
+
+def lip(style):
+    import hair as hr
+    # azimuth, elevation, lift, radius. Taper at the smile corners.
+    path = {
+        'neat': [(0,-.398,.014,.017),(.105,-.392,.026,.032),(.21,-.415,.022,.028),(.29,-.45,.013,.006)],
+        'pencil': [(0,-.41,.012,.008),(.09,-.405,.018,.016),(.205,-.421,.015,.013),(.32,-.44,.012,.003)],
+        'chevron': [(0,-.40,.018,.03),(.11,-.397,.03,.046),(.23,-.431,.032,.049),(.345,-.53,.014,.009)],
+        'horseshoe': [(0,-.394,.014,.025),(.147,-.40,.025,.039),(.254,-.455,.029,.036),(.29,-.574,.023,.032),(.32,-.714,.01,.009)],
+    }[style]
+    return [tube([skull_at(s*a, el, lift) for a, el, lift, r in path],
+                 [r for a, el, lift, r in path], hr.hm(), flat=.78, groove=.09, grooves=4)
+            for s in (-1, 1)]
+
+def long_jaw():
+    import hair as hr
+    return hr.beard(.62, 11, .125, with_moustache=False)
+
+G['gm_beard_long'] = (long_jaw, [])
+for style in ('stubble', 'boxed', 'full', 'goatee', 'strap'):
+    G['gm_beard_' + style] = (lambda style=style: jaw(style), [])
+for style in ('neat', 'pencil', 'chevron', 'horseshoe'):
+    G['gm_beard_' + style] = (lambda style=style: lip(style), [])
+
+def grown_hair(style):
+    import hair as hr
+    if style == 'buzz': return [hr.cap(hr.short,.026,hr.coil())]
+    if style == 'receding':
+        def line(a):
+            return hr.short(a) + .36 * math.exp(-((abs(a)-.56)/.38)**2) + .09 * math.exp(-(a/.7)**2)
+        return [hr.cap(line,.04)] + hr.sides(.01,4,.063)
+    if style == 'fringe':
+        return [hr.cap(lambda a: min(1.54, hr.short(a) + 1.24 * max(0,min(1,(1.27-abs(a))/.52))),.025)] + hr.sides(.02,4,.055,1.21)
+    return [hr.cap(hr.short,.056)] + hr.sides(-.07,4,.064) + [
+        hr.lock([(a,.59+.06*abs(a),.018),(a+.09,.88,.133),(a+.20,1.24,.15),(a+.32,1.53,.10),(a+.40,1.85,.055)],
+                [.025,.096,.105,.065,.012]) for a in np.linspace(-.9,.9,11)]
+for style in ('buzz','receding','fringe','slick'):
+    G['gm_hair_' + style] = (lambda style=style: grown_hair(style), [])
+
+def frames(style):
+    m = mat('A',rough=.28,coat=.7)
+    if style == 'round_glasses': return gr.specs(gr.CIRC,m)
+    if style == 'oval': return gr.specs([(x,z*.72) for x,z in gr.CIRC],m,r=.23)
+    if style == 'circle': return gr.specs(gr.CIRC,m,r=.245)
+    if style == 'reader': return gr.specs([(-1,.34),(0,.39),(1,.34),(.92,-.42),(0,-.59),(-.92,-.42)],m)
+    if style == 'hex': return gr.specs([(-1,.05),(-.57,.82),(.57,.82),(1,.05),(.57,-.8),(-.57,-.8)],m,r=.23)
+    out = []
+    for s in (-1,1):
+        c = gr.lens(s)
+        shape = [(-.98,.2),(-.66,.61),(.12,.77),(1.18,.99),(.91,-.16),(.38,-.69),(-.39,-.68)]
+        out += [tube([c+Vector((s*x*.22,.08*max(0,x)**2,z*.22)) for x,z in shape],.023,m,closed=True),
+                tube([c+Vector((s*.23,.085,.12)),(s*.60,-.40,Z+.04),(s*.70,-.08,Z+.02)],.016,m)]
+    return out+[tube([gr.lens(-1)+Vector((.21,0,.04)),(0,-.70,Z+.016),gr.lens(1)+Vector((-.21,0,.04))],.018,m)]
+for style in ('round_glasses','oval','circle','reader','hex','cat'):
+    G['gm_specs_' + style] = (lambda style=style: frames(style), [])

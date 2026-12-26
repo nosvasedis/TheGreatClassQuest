@@ -71,4 +71,4 @@ for n, f in wn.W.items():
 import regalia as rg
 for n, f in rg.G.items(): put(n, f, veil=HEAD_VEIL if n.startswith('crest') else [])
 import masters as ms
-for n, (f, shade) in ms.G.items(): put(n, f, shade=shade, veil=HEAD_VEIL if 'beard' in n else [])
+for n, (f, shade) in ms.G.items(): put(n, f, shade=shade, veil=HEAD_VEIL if n.startswith(('gm_beard_', 'gm_hair_')) else [])

@@ -502,8 +502,8 @@ export function announceHeroBonus(name, avatar = '') {
 async function standTeacher(scene, teacher, beat) {
     try {
         const [, { normalizeTeacher }] = await Promise.all([import('../features/heroArt/element.js'), import('../functions/livingHero/teacher.mjs')]); if (!scene.isConnected) return;
-        const figure = document.createElement('living-hero'); if (isLitePower()) figure.classList.add('lh--lite'); figure.hero = normalizeTeacher(teacher); figure.setAttribute('aria-hidden', 'true'); scene.querySelector('.amx-master').append(figure);
-        await figure.ready; figure.parentElement.classList.add('is-here'); figure.play('wave'); setTimeout(() => figure.isConnected && figure.play('cheer'), Math.max(0, beat.second * 1000 + 500));
+        const figure = document.createElement('living-hero'); if (isLitePower()) figure.classList.add('lh--lite'); const master = normalizeTeacher(teacher); figure.hero = master; figure.setAttribute('aria-hidden', 'true'); scene.querySelector('.amx-master').append(figure);
+        await figure.ready; figure.parentElement.classList.add('is-here'); figure.play(master.look.greeting); setTimeout(() => figure.isConnected && figure.play('cheer'), Math.max(0, beat.second * 1000 + 500));
     } catch (error) { quietly('teacher figure at the boon')(error); }
 }
 

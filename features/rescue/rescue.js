@@ -1,0 +1,318 @@
+// features/rescue/rescue.js — The Great Rescue, live: which week is near, every class's part, the ending, the Gold.
+// Shared record `world_boss/great_rescue_<rescueId>`: { parts: { <classId>: { steps: { <by>_<day>: { by, name, on, kind, spoke } }, readyAt } },
+// tries: { <by>_<day>: { on } }, outcome: 'won' | 'lost' (locked once, after the week's last lesson), outcomeAt }.
+// Each teacher's app pays its own classes, once, with a receipt on the class: `rescues.<rescueId>` { season, outcome, partAt, winAt, gold }.
+// Rules: rescueCore.mjs, dates: rescueDates.mjs. The stage: ui/modals/rescueStage.js. Nothing here ever opens it by itself.
+import { quietly } from '../../utils/runtimeMetrics.js';
+import * as state from '../../state.js';
+import * as utils from '../../utils.js';
+import { db, doc, getDoc, setDoc, onSnapshot, runTransaction, serverTimestamp } from '../../firebase.js';
+import { getAwardLogMonthlyStarCredit } from '../awardLogReasonMeta.js';
+import { getLiveYearGold, getLiveYearGoldContextFromState } from '../../utils/yearGold.js';
+import { dataPath } from '../../utils/tenant.mjs';
+import { RESCUE_NAME, findRescue, rescueById, rescueOn, rescuesOfYear, addDays, dayKey, startOfDay } from './rescueDates.mjs';
+import { planParts, rescueStatus, endingAt, outcomeOf, owedGold, stepKey, daysWords, markOnHome } from './rescueCore.mjs';
+
+const SETTLE_MS = 6000;
+const DEBOUNCE_MS = 1200;
+/** A Rescue that ended this many days ago or less is still checked for Gold that was not paid. */
+const CATCH_UP_DAYS = 75;
+
+let started = false;
+let startedAt = 0;
+let timer = null;
+let view = null;
+let recordUnsub = null;
+let recordFor = '';
+const listeners = new Set();
+const records = new Map(); // rescueId → record data (missing = not read yet)
+const busy = new Set();
+
+const recordRef = (rescueId) => doc(db, dataPath('world_boss'), `great_rescue_${rescueId}`);
+const uid = () => state.get('currentUserId') || '';
+
+export function rescueOptions() {
+    return { holidays: state.get('schoolHolidayRanges') || [], closeDate: state.get('schoolYearState')?.closeDate || null };
+}
+
+function schoolClasses() { return (state.get('allSchoolClasses') || []).filter((c) => c?.id && c.status !== 'archived'); }
+const isMine = (c) => Boolean(uid() && c?.createdBy?.uid === uid());
+
+function heroCounts() {
+    const counts = {};
+    (state.get('allStudents') || []).forEach((s) => { if (s?.classId) counts[s.classId] = (counts[s.classId] || 0) + 1; });
+    return counts;
+}
+
+// ─── The view ────────────────────────────────────────────────────────────────
+
+/** Everything the stage, Home, the projector and the Calendar show, for one Rescue seen from `now`. */
+export function buildRescueView(rescue, now = new Date()) {
+    if (!rescue) return null;
+    const classes = schoolClasses();
+    const overrides = state.get('allScheduleOverrides') || [];
+    const holidays = state.get('schoolHolidayRanges') || [];
+    const plan = planParts({ rescue, classes, heroCounts: heroCounts(), meets: (id, date) => utils.doesClassMeetOnDate(id, date, classes, overrides, holidays, {}) });
+    const record = records.get(rescue.rescueId) || {};
+    const status = rescueStatus({ plan, record });
+    const endsAt = endingAt(rescue, plan, Object.fromEntries(classes.map((c) => [c.id, c.timeEnd || ''])));
+    const byId = new Map(classes.map((c) => [c.id, c]));
+    const row = (id) => { const c = byId.get(id) || {}; return { classId: id, name: c.name || 'A class', logo: c.logo || '', league: c.questLevel || '', own: isMine(c), receipt: c.rescues?.[rescue.rescueId] || null }; };
+    return { rescue, record, loaded: records.has(rescue.rescueId), status, endsAt, over: now >= endsAt, outcome: outcomeOf(status, { now, endsAt }), rows: status.parts.map((p) => ({ ...p, ...row(p.classId) })), others: classes.filter(isMine).map((c) => row(c.id)) };
+}
+
+export function getRescueView() { return view; }
+
+/** Any Rescue of the year seen from today (opened from the Calendar). */
+export async function rescueViewById(rescueId, now = new Date()) {
+    const window = rescueById(rescueId, rescueOptions());
+    if (!window) return null;
+    const rescue = rescueOn(window, now);
+    if (rescue.phase !== 'news') await readRecord(rescueId);
+    return buildRescueView(rescue, now);
+}
+
+async function readRecord(rescueId) {
+    if (records.has(rescueId)) return;
+    try {
+        const snap = await getDoc(recordRef(rescueId));
+        records.set(rescueId, snap.exists() ? snap.data() : {});
+    } catch (error) { console.warn('The Great Rescue: record unavailable.', error?.code || error?.message); }
+}
+
+function watchRecord(rescue) {
+    const id = rescue?.rescueId || '';
+    if (id === recordFor) return;
+    recordUnsub?.(); recordUnsub = null; recordFor = id;
+    if (!id) return;
+    recordUnsub = onSnapshot(recordRef(id), (snap) => { records.set(id, snap.exists() ? snap.data() : {}); schedule(30); },
+        (error) => console.warn('The Great Rescue: record unavailable.', error?.code || error?.message));
+}
+
+/** Today's stars of a class and who is here: { stars, byHero, present: [studentId] }. The lantern is lit with them. */
+export function todayInClass(classId) {
+    const today = utils.getTodayDateString();
+    const away = new Set((state.get('allAttendanceRecords') || []).filter((r) => r.classId === classId && r.date === today).map((r) => r.studentId));
+    const heroes = (state.get('allStudents') || []).filter((s) => s.classId === classId && !away.has(s.id));
+    const byHero = {};
+    (state.get('allAwardLogs') || []).forEach((log) => {
+        if (log.classId !== classId || log.date !== today) return;
+        const stars = Number(getAwardLogMonthlyStarCredit(log)) || 0;
+        if (stars > 0) byHero[log.studentId] = (byHero[log.studentId] || 0) + stars;
+    });
+    return { heroes: heroes.map((s) => ({ id: s.id, name: String(s.name || 'Hero'), avatar: s.avatar || '' })), byHero, stars: Object.values(byHero).reduce((a, b) => a + b, 0) };
+}
+
+// ─── Saving a mission ────────────────────────────────────────────────────────
+
+/** Puts a finished mission on a part. Returns { saved, ready, late }: `late` = the week's ending was already decided. */
+export async function saveMission({ rescueId, targetId, classId, className, missions, kind, spoke = [], now = new Date() }) {
+    const ref = recordRef(rescueId);
+    const result = await runTransaction(db, async (transaction) => {
+        const snap = await transaction.get(ref);
+        const data = snap.exists() ? snap.data() : {};
+        if (data.outcome) return { saved: false, ready: false, late: true };
+        const key = stepKey(classId, now);
+        const steps = { ...(data.parts?.[targetId]?.steps || {}) };
+        steps[key] = { by: classId, name: className, on: dayKey(now), kind, spoke: spoke.slice(0, 30) };
+        const ready = Object.keys(steps).length >= missions;
+        const year = state.getActiveSchoolYearKey?.() || null;
+        transaction.set(ref, {
+            rescueId, ...(year ? { schoolYearKey: year } : {}), updatedAt: serverTimestamp(),
+            parts: { [targetId]: { steps: { [key]: steps[key] }, ...(ready && !data.parts?.[targetId]?.readyAt ? { readyAt: serverTimestamp() } : {}) } }
+        }, { merge: true });
+        return { saved: true, ready, late: false };
+    });
+    schedule(30);
+    return result;
+}
+
+/** The lantern went out: the class rests until its next lesson. */
+export async function saveTry({ rescueId, classId, now = new Date() }) {
+    const year = state.getActiveSchoolYearKey?.() || null;
+    await setDoc(recordRef(rescueId), { rescueId, ...(year ? { schoolYearKey: year } : {}), updatedAt: serverTimestamp(), tries: { [stepKey(classId, now)]: { on: dayKey(now) } } }, { merge: true });
+}
+
+// ─── The ending and the Gold ─────────────────────────────────────────────────
+
+/** Decides the week once, for everybody. The record is read again inside, so a part finished a second ago counts. */
+async function lockOutcome(v) {
+    const key = `lock|${v.rescue.rescueId}`;
+    if (busy.has(key)) return;
+    busy.add(key);
+    try {
+        await runTransaction(db, async (transaction) => {
+            const ref = recordRef(v.rescue.rescueId);
+            const snap = await transaction.get(ref);
+            const data = snap.exists() ? snap.data() : {};
+            if (data.outcome) return;
+            const s = rescueStatus({ plan: v.status.parts, record: data });
+            const year = state.getActiveSchoolYearKey?.() || null;
+            transaction.set(ref, { rescueId: v.rescue.rescueId, ...(year ? { schoolYearKey: year } : {}), outcome: s.enough ? 'won' : 'lost', ready: s.ready, total: s.total, needed: s.needed, outcomeAt: serverTimestamp() }, { merge: true });
+        });
+    } catch (error) {
+        if (error?.code !== 'permission-denied') busy.delete(key);
+        console.warn('The Great Rescue: the ending could not be saved.', error?.code || error?.message);
+    }
+}
+
+async function payClass(v, classId) {
+    const id = v.rescue.rescueId;
+    const classRef = doc(db, dataPath('classes'), classId);
+    const students = (state.get('allStudents') || []).filter((s) => s.classId === classId);
+    const goldContext = getLiveYearGoldContextFromState(state);
+    return runTransaction(db, async (transaction) => {
+        const snap = await transaction.get(classRef);
+        if (!snap.exists()) return null;
+        const receipt = snap.data()?.rescues?.[id] || {};
+        const owed = owedGold({ status: v.status, outcome: v.outcome, classId, receipt });
+        if (!owed.gold && (!v.outcome || receipt.outcome === v.outcome)) return null;
+        const reads = owed.gold ? await Promise.all(students.map(async (s) => { const ref = doc(db, dataPath('student_scores'), s.id); return { ref, snap: await transaction.get(ref) }; })) : [];
+        reads.forEach(({ ref, snap: score }) => { if (score.exists()) transaction.update(ref, { gold: getLiveYearGold(score.data(), goldContext) + owed.gold }); });
+        const base = `rescues.${id}`;
+        transaction.update(classRef, {
+            [`${base}.season`]: v.rescue.season.id, [`${base}.gold`]: (Number(receipt.gold) || 0) + owed.gold,
+            ...(v.outcome ? { [`${base}.outcome`]: v.outcome } : {}), ...(owed.part ? { [`${base}.partAt`]: serverTimestamp() } : {}), ...(owed.win ? { [`${base}.winAt`]: serverTimestamp() } : {})
+        });
+        return owed.gold ? owed : null;
+    });
+}
+
+function announce(v, name, paid) {
+    if (!paid) return;
+    const why = paid.part && paid.win ? 'our part is ready and the school won' : paid.win ? 'the school won together' : 'our part is ready';
+    import('../../ui/effects.js').then(({ notify }) => notify({ type: 'praise', title: RESCUE_NAME, duration: 7000, message: `${name}: ${why}. +${paid.gold} Gold for every hero.` })).catch(quietly('features/rescue/rescue.js'));
+}
+
+function settle(v) {
+    if (state.get('currentUserRole') !== 'teacher' || !v?.loaded) return;
+    for (const row of v.rows) {
+        if (!row.own) continue;
+        const owed = owedGold({ status: v.status, outcome: v.outcome, classId: row.classId, receipt: row.receipt || {} });
+        if (!owed.gold && (!v.outcome || row.receipt?.outcome === v.outcome)) continue;
+        const key = `pay|${v.rescue.rescueId}|${row.classId}|${owed.part}|${owed.win}|${v.outcome}`;
+        if (busy.has(key)) continue;
+        busy.add(key);
+        payClass(v, row.classId).then((paid) => announce(v, row.name, paid)).catch((error) => {
+            if (error?.code !== 'permission-denied') busy.delete(key);
+            console.warn('The Great Rescue: Gold not paid.', error?.code || error?.message);
+        });
+    }
+}
+
+/** A Rescue whose days of glory are over but whose Gold somebody's app never paid. */
+async function catchUp(now) {
+    if (state.get('currentUserRole') !== 'teacher') return;
+    const today = startOfDay(now);
+    const seen = new Set();
+    for (const window of [...rescuesOfYear(addDays(today, -CATCH_UP_DAYS), rescueOptions()), ...rescuesOfYear(today, rescueOptions())]) {
+        const id = window.rescueId;
+        if (seen.has(id) || window.afterUntil >= today || addDays(window.end, CATCH_UP_DAYS) < today) continue;
+        seen.add(id);
+        if (busy.has(`catch|${id}`) || !schoolClasses().some((c) => isMine(c) && !c.rescues?.[id]?.outcome)) continue;
+        busy.add(`catch|${id}`);
+        await readRecord(id);
+        const v = buildRescueView({ ...window, phase: 'over' }, now);
+        // Nobody played: nothing to pay and nothing to remember.
+        if (!Object.keys(v.record.parts || {}).length) continue;
+        if (!v.record.outcome) await lockOutcome(v);
+        settle(v);
+    }
+}
+
+// ─── Home ────────────────────────────────────────────────────────────────────
+
+const SEEN_KEY = 'gcq.rescue.seen';
+function seenMap() { try { return JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {}; } catch { return {}; } }
+/** Has this class watched the opening ('open') or the ending ('end') on this computer? */
+export function hasSeen(rescueId, classId, what) { return Boolean(seenMap()[`${rescueId}|${classId || 'all'}|${what}`]); }
+export function markSeen(rescueId, classId, what) {
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify({ ...Object.fromEntries(Object.entries(seenMap()).slice(-150)), [`${rescueId}|${classId || 'all'}|${what}`]: 1 })); } catch { /* private window: it simply plays again */ }
+    emit();
+}
+
+/** Which story waits for this class: 'open', 'end' or ''. */
+export function waitingStory(v = view, classId = state.get('globalSelectedClassId') || '') {
+    if (!v || v.rescue.phase === 'news') return '';
+    if (v.outcome) return hasSeen(v.rescue.rescueId, classId, 'end') ? '' : 'end';
+    return hasSeen(v.rescue.rescueId, classId, 'open') ? '' : 'open';
+}
+
+/** The note on Home: { title, line, story, tone } or null. */
+export function rescueNote(v = view) {
+    if (!v) return null;
+    const { rescue, status, outcome } = v;
+    if (rescue.phase === 'news') return { title: rescue.season.news, line: `${RESCUE_NAME} starts ${daysWords(rescue.daysToStart)}`, story: false, tone: 'news' };
+    if (outcome) return { title: rescue.season[outcome], line: waitingStory(v) ? 'Watch how it ended' : RESCUE_NAME, story: Boolean(waitingStory(v)), tone: outcome };
+    if (!status.total) return null;
+    return { title: `${status.ready} of ${status.total} parts are ready`, line: status.missing ? `${RESCUE_NAME} · we need ${status.needed}` : `${RESCUE_NAME} · enough to win!`, story: Boolean(waitingStory(v)), tone: 'live' };
+}
+
+/** What the last finished Rescue left in the village, from the classes' own receipts (no extra reads). */
+export function rescueMark(now = new Date()) {
+    const outcomes = {};
+    schoolClasses().forEach((c) => Object.entries(c.rescues || {}).forEach(([id, r]) => { if (r?.outcome) outcomes[id] = r.outcome; }));
+    return markOnHome({ rescues: rescuesOfYear(now, rescueOptions()), outcomes, now });
+}
+
+let chip = { uid: '', closed: '', ready: false };
+function readChip() {
+    if (view?.rescue.phase !== 'after' || !uid() || chip.uid === uid()) return;
+    const mine = chip = { uid: uid(), closed: '', ready: false };
+    getDoc(doc(db, 'teacher_metadata', mine.uid)).then((snap) => { mine.closed = mine.closed || snap.data()?.raidChipClosed || ''; })
+        .catch((error) => console.warn('The Great Rescue: note choice unavailable.', error?.code || error?.message))
+        .finally(() => { mine.ready = true; if (chip === mine) emit(); });
+}
+/** Once the week is over its note has a ✕; the choice follows the teacher to every computer. */
+export function canCloseNote() { return view?.rescue.phase === 'after'; }
+export function isNoteClosed() { return canCloseNote() && (chip.uid !== uid() || !chip.ready || chip.closed === view.rescue.rescueId); }
+export function closeNote() {
+    if (!uid() || !canCloseNote()) return;
+    chip = { uid: uid(), closed: view.rescue.rescueId, ready: true };
+    setDoc(doc(db, 'teacher_metadata', chip.uid), { raidChipClosed: chip.closed }, { merge: true }).catch((error) => console.warn('The Great Rescue: note choice not saved.', error?.code || error?.message));
+    emit();
+}
+
+/** Opens the stage. Always from a press. */
+export async function openRescue({ rescueId = '' } = {}) {
+    const v = rescueId && rescueId !== view?.rescue.rescueId ? await rescueViewById(rescueId) : view;
+    if (!v) return;
+    const { openRescueStage } = await import('../../ui/modals/rescueStage.js');
+    openRescueStage(v);
+}
+
+// ─── The loop ────────────────────────────────────────────────────────────────
+
+export function subscribeRescue(callback) { listeners.add(callback); return () => listeners.delete(callback); }
+function emit() { listeners.forEach((cb) => { try { cb(view); } catch (error) { console.warn('The Great Rescue: listener failed.', error); } }); }
+
+function evaluate() {
+    timer = null;
+    const now = new Date();
+    if (!uid() || !(state.get('allSchoolClasses') || []).length) return;
+    const rescue = findRescue(now, rescueOptions());
+    watchRecord(rescue);
+    view = rescue ? buildRescueView(rescue, now) : null;
+    readChip();
+    emit();
+    if (Date.now() - startedAt < SETTLE_MS) { schedule(SETTLE_MS); return; }
+    if (view?.loaded && view.rescue.phase !== 'news' && (state.get('allStudents') || []).length) {
+        if (view.over && !view.record.outcome && view.status.total && state.get('currentUserRole') === 'teacher') lockOutcome(view);
+        // Gold for the ending waits for the locked word, so two apps can never disagree.
+        settle({ ...view, outcome: view.record.outcome || null });
+    }
+    if ((state.get('allStudents') || []).length) catchUp(now).catch((error) => console.warn('The Great Rescue: catch-up failed.', error));
+}
+
+function schedule(ms = DEBOUNCE_MS) { clearTimeout(timer); timer = setTimeout(evaluate, ms); }
+
+/** Starts watching (once per page). Safe to call before sign-in. */
+export function startRescue() {
+    if (started) return;
+    started = true; startedAt = Date.now();
+    state.subscribe(['allSchoolClasses', 'allStudents', 'schoolHolidayRanges', 'allScheduleOverrides', 'currentUserId'], () => schedule());
+    state.subscribe(['globalSelectedClassId'], emit);
+    // The news, the week and its ending change with the clock; a projector left on all week stays honest.
+    setInterval(() => schedule(10), 5 * 60 * 1000);
+    schedule();
+}

@@ -1,6 +1,8 @@
 // features/heroForge/forgeGreek.mjs: the Forge's own lines in Greek, for the Mirror of Many Faces at home. The
 // names of the things to wear stay in English on purpose: the child reads them under each picture.
 export const FORGE_GREEK = {
+    'Girl · Bright': 'Κορίτσι · Φωτεινή', 'Woman · Warm': 'Γυναίκα · Ζεστή', 'Man · Deep': 'Άντρας · Βαθιά', 'Boy · Playful': 'Αγόρι · Παιχνιδιάρικη',
+    'Tap a voice to say hello. Tap it again to hear your hero cheer!': 'Πάτησε μια φωνή για να σε χαιρετήσει. Πάτησέ την ξανά για να ακούσεις τον ήρωά σου να πανηγυρίζει!',
     'The Mirror of Many Faces': 'Ο Καθρέφτης με τα Πολλά Πρόσωπα', 'Try anything you like. The Mirror is used only when you save.': 'Δοκίμασε ό,τι θέλεις. Ο Καθρέφτης ξοδεύεται μόνο όταν αποθηκεύσεις.',
     Close: 'Κλείσιμο', 'Surprise me': 'Κάνε μου έκπληξη', 'Look in the Mirror': 'Κοίτα στον Καθρέφτη', 'Start again': 'Από την αρχή',
     'The hero': 'Ο ήρωας', 'Press the hero to see them move': 'Πάτησε τον ήρωα για να κουνηθεί', Undo: 'Πίσω', 'Do it again': 'Ξανά', Shelves: 'Ράφια', Colours: 'Χρώματα', 'Another one': 'Κάτι άλλο',

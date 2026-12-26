@@ -2,6 +2,7 @@
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from organic import *
+DRESS = next((a for a in sys.argv if a in ('winter', 'summer')), 'carnival')  # what he wears; mountain.py sets it to 'winter'
 COAT, DEEP, CREAM = '#a8622f', '#6d3a1f', '#f6e3c4'
 # He looks towards -y. The head is turned a little to the class with `face`.
 
@@ -39,7 +40,7 @@ def deer():
         return k + .24 * chest + (.12 if p.y > 1.72 else 0)
     fur(b, 330000, L, lambda p, n: V((0, .75, -.45)) if p.z > 1.6 and p.y > -.4 else V((0, .12, -1)), .72, .0052)
     head, _ = group('head', face); head.location = (0, -1.05, 3.66); head.rotation_euler = (.05, -.05, -.42); head.scale = (1.16,) * 3
-    ruff()
+    {'carnival': ruff, 'winter': scarf, 'summer': garland}[DRESS]()
 
 
 def face():
@@ -85,9 +86,54 @@ def antler(s):
     at = lambda t: tuple(J[int(t * 59)])
     for t, d, r in ((.1, ((.06, -.3, .2), (.02, -.52, .52)), .07), (.42, ((-.1, -.22, .36), (-.22, -.28, .9)), .07), (.56, ((.34, .02, .16), (.7, -.1, .62)), .068), (.76, ((.22, -.02, .2), (.5, -.14, .62)), .055), (.8, ((-.18, -.1, .22), (-.36, -.16, .62)), .052)):
         a = V(at(t)); branch([a, a + V(d[0]), a + V(d[1])], r)
-    # little carnival lanterns
+    # little things that hang from the antlers: carnival lanterns, snow stars, flowers
     for t, c, L in ((.46, '#ff4f8b', .24), (.66, '#22c7b8', .3)):
-        a = V(at(t)); lantern((s * a.x, a.y, a.z - L - .1), c if s > 0 else {'#ff4f8b': '#8b5cf6', '#22c7b8': '#ff9d2e'}[c], L)
+        a = V(at(t)); hang = a + V((0, 0, -L - .1)); at_ = (s * hang.x, hang.y, hang.z)
+        if DRESS == 'carnival': lantern(at_, c if s > 0 else {'#ff4f8b': '#8b5cf6', '#22c7b8': '#ff9d2e'}[c], L)
+        elif DRESS == 'winter': snow_star(at_, L)
+        else: flower(V((s * a.x, a.y - .08, a.z)), V((.3 * s, -1, .15)), '#ff6fa3' if t < .5 else '#fff3e0', .15)
+
+
+def snow_star(at, L, r=.15):
+    a = V(at); m = mat('snowstar', '#dff3ff', .15, emit=.9); tube([a, a + V((0, 0, r + L))], .007, mat('silver', '#dfe8f5', .25, 1)); ball(.035, a, m)
+    for k in range(6):
+        d = V((math.sin(k * math.pi / 3), 0, math.cos(k * math.pi / 3))); tube([a, a + d * r], .016, m); ball(.026, a + d * r, m)
+        for q in (-1, 1): e = V((math.sin(k * math.pi / 3 + q * .8), 0, math.cos(k * math.pi / 3 + q * .8))); tube([a + d * r * .55, a + d * r * .55 + e * r * .3], .012, m)
+
+
+def flower(at, facing, col, r=.13):
+    """Five soft petals and a golden heart, looking where `facing` points."""
+    n = V(facing).normalized(); a = V((0, 0, 1)).cross(n).normalized(); b = n.cross(a); c = V(at)
+    for k in range(5):
+        w = math.tau * k / 5; d = a * math.cos(w) + b * math.sin(w); o = ball(r * .52, c + d * r * .62, mat('petal' + col, col, .55, sss=.2), (1, 1, .34), seg=20); o.rotation_euler = (n + d * .35).to_track_quat('Z', 'Y').to_euler()
+    ball(r * .3, c + n * r * .16, mat('heart', '#ffc83d', .5), seg=16)
+
+
+def neck():
+    ax = V((0, -.5, .86)).normalized(); sx = V((1, 0, 0)); return ax, V((0, -.72, 2.98)), sx, ax.cross(sx)
+
+
+def scarf():
+    """A long woollen scarf in fat stripes, for the snow."""
+    ax, c, sx, sy = neck(); cols = [mat('wool0', '#d8303f', .95, sss=.12), mat('wool1', '#fff1dc', .95, sss=.12)]
+    ring = lambda u, R, h: c + sx * R * math.sin(math.tau * u) + sy * R * math.cos(math.tau * u) + ax * (h + .05 * math.sin(math.tau * u * 2))
+    for R, h, n in ((.53, -.06, 22), (.49, .16, 20)):
+        for k in range(n): tube([ring((k + t / 6) / n, R, h) for t in range(7)], .15, cols[k % 2])
+    knot = c + V((.2, -.72, -.2)); ball(.2, knot, cols[0], (1, .8, .95))
+    for dx, L in ((-.1, 1.0), (.2, .78)):
+        for k in range(7):
+            a, b = (knot + V((dx * t, -.08 + .05 * math.sin(t * 3), -L * t)) for t in (k / 7, (k + 1.02) / 7)); o = tube([a, b], .125, cols[k % 2])
+        for q in range(-2, 3): e = knot + V((dx + q * .045, -.05, -L)); tube([e, e + V((q * .01, 0, -.15))], .017, cols[0])
+
+
+def garland():
+    """Summer: a thick wreath of flowers and leaves."""
+    ax, c, sx, sy = neck(); r = random.Random(5); green = mat('leaf', '#4fa84f', .6, sss=.1)
+    tube([c + sx * .56 * math.sin(math.tau * i / 60) + sy * .56 * math.cos(math.tau * i / 60) for i in range(60)], .07, green, True)
+    for k in range(44):
+        w = math.tau * k / 44; out = sx * math.sin(w) + sy * math.cos(w); h = (-.13, .02, .13)[k % 3]; at = c + out * (.62 + .05 * (k % 2)) + ax * h
+        flower(at + out * .05, out + ax * h * 2.2 + V((0, -.2, 0)), ('#ff6fa3', '#fff3e0', '#ffb03a', '#f0506e', '#b79bff')[r.randrange(5)], r.uniform(.13, .17))
+        if k % 2: o = ball(.12, c + out * .66 - ax * .2 + sx * .04, green, (.45, 1, .16), seg=16); o.rotation_euler = (out - ax * .8).to_track_quat('Y', 'Z').to_euler()
 
 
 def lantern(at, c, L=.2, r=.12):
@@ -112,4 +158,4 @@ def ruff():
 if __name__ == '__main__':
     reset(200); set_world((.42, .4, .72), .6); deer()
     area((-3.6, -6, 6.5), (0, -.3, 2.6), 3, 620, (1, .88, .68)); area((4.6, 3, 5.5), (0, 0, 2.6), 2.6, 900, (.62, .6, 1)); area((-4.5, 3.4, 3.5), (0, 0, 2.6), 2.4, 600, (1, .5, .75)); area((3.5, -6.5, 1.4), (0, -.4, 2.2), 5, 170, (.85, .82, 1))
-    camera((-6.4, -11.2, 3.1), (.0, -.1, 3.05), fov=30.5, size=(1400, 1600)); shoot('eldhorn')
+    camera((-6.4, -11.2, 3.1), (.0, -.1, 3.05), fov=30.5, size=(1400, 1600)); shoot('eldhorn' + ('' if DRESS == 'carnival' else '-' + DRESS))

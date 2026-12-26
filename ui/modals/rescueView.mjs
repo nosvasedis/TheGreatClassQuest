@@ -43,6 +43,9 @@ export function placeOf(season, ids, classId) {
     return { x: spots.reduce((s, c) => s + c.tx, 0) / Math.max(1, spots.length), y: mid.ty, corners: row.corners };
 }
 
+/** Names stay above the words and the button at the bottom. */
+const LOWEST = 69;
+
 /** Where every name hangs, in percent of the picture: near its corner, and never on top of another name. */
 export function tagSpots(season, rows, mine = '') {
     const ids = rows.map((r) => r.classId);
@@ -55,7 +58,7 @@ export function tagSpots(season, rows, mine = '') {
             const h = (r.ready && r.helpers.length ? 6.6 : 4.8) * size;
             const x = Math.min(99 - w / 2, Math.max(1 + w / 2, at.x));
             const free = (y) => taken.every((t) => Math.abs(t.x - x) > (t.w + w) / 2 + 0.4 || Math.abs(t.y - y) > (t.h + h) / 2);
-            const y = [0, 1, -1, 2, -2, 3, -3, 4].map((k) => at.y + 4 + k * 5).find((q) => q > 27 && free(q)) ?? at.y + 4;
+            const y = [0, 1, -1, 2, -2, 3, -3, 4].map((k) => Math.min(LOWEST, at.y + 4) + k * 5).find((q) => q > 27 && q <= LOWEST && free(q)) ?? Math.min(LOWEST, at.y + 4);
             taken.push({ x, y, w, h });
             return { r, x, y };
         });
@@ -154,8 +157,8 @@ export function hudHtml(m) {
 
 /** Clue cards show the thing itself: a round peephole on a guest that has it. [guest, x%, y%, zoom] */
 export const CLUE_CROP = Object.freeze({
-    hat: ['fox', 49, 6, 3.1], glasses: ['cat', 47, 33, 3], scarf: ['mouse', 44, 55, 3.1], crown: ['mouse', 49, 8, 3.2], balloon: ['rabbit', 84, 15, 2.9], drum: ['bear', 48, 74, 2.9],
-    flower: ['fox', 88, 40, 3.2], lollipop: ['mouse', 85, 38, 3.2], ears: ['donkey', 47, 8, 2.1], wings: ['parrot', 14, 50, 2.6], horns: ['goat', 47, 9, 2.3], spots: ['ladybird', 50, 30, 2.2]
+    hat: ['fox', 45, 25, 2.7], glasses: ['cat', 45, 43, 2.5], scarf: ['mouse', 43, 61, 2.6], crown: ['mouse', 44, 27, 2.8], balloon: ['rabbit', 72, 22, 3], drum: ['bear', 44, 76, 2.9],
+    flower: ['fox', 67, 48, 3.4], lollipop: ['mouse', 67, 46, 3.6], ears: ['donkey', 44, 22, 2.1], wings: ['parrot', 21, 56, 2.9], horns: ['goat', 44, 27, 2.1], spots: ['ladybird', 47, 42, 2.4]
 });
 export const SWATCH = Object.freeze({ white: '#fbf7f2', brown: '#96582f', green: '#4fb648', orange: '#ee7a26', grey: '#9a9caa', red: '#e0342c' });
 function clueArt(clue) {
@@ -218,7 +221,7 @@ function buildUi(m, t, ctx) {
     if (t.step === 'done') return doneStep(m, 'It holds!', `Thank you, ${firstName(hero)}.`);
     const gap = ctx.season === 'summer' && /___/.test(t.ask);
     const words = gap ? esc(t.ask).replace('___', '<i class="grc-gap" aria-label="missing word"></i>') : esc(t.ask);
-    return `<section class="grc-panel" data-morph-key="b-${m.at}">${turnHtml(m, hero, gap ? 'The fog ate a word. Say the whole sentence!' : isLittle(m.league) ? 'Say it!' : 'Answer with a full sentence.')}<div class="grc-big"><b>${words}</b></div>${ctx.help ? help(true, t.say) : ''}${judge('Yes!', ctx.help ? '' : help(false, t.say, 'Show an answer'))}</section>`;
+    return `<section class="grc-panel" data-morph-key="b-${m.at}">${turnHtml(m, hero, gap ? (isLittle(m.league) ? 'Listen! Say the missing word!' : 'The fog ate a word. Say the whole sentence!') : isLittle(m.league) ? 'Listen and say it!' : 'Answer with a full sentence.')}<div class="grc-big"><b>${words}</b></div>${ctx.help ? help(true, t.say) : ''}${judge('Yes!', ctx.help ? '' : help(false, t.say, 'Show an answer'))}</section>`;
 }
 
 function guideSet(m, t, ctx) {
@@ -289,13 +292,13 @@ function firstShots(v) {
     ];
     if (v.rescue.season.id === 'winter') return [
         { cam: [50, 50, 1.2], light: 'saved', say: 'Every winter, Eldhorn brings the stars down from the mountain.' },
-        { cam: [50, 44, 1.5], light: 'lost', drain: true, say: 'This year the stars did not come. And Eldhorn did not come home.' },
-        { cam: [50, 34, 2.1], light: 'lost', say: 'Look! He is inside the frozen waterfall!' },
-        { cam: [50, 60, 1.3], light: 'lost', say: 'The path is broken and the fires are cold. Nobody can reach him alone.' },
+        { cam: [50, 34, 1.4], light: 'lost', drain: true, say: 'This year the stars did not come. And Eldhorn did not come home.' },
+        { cam: [50, 24, 1.9], light: 'lost', say: 'Look! He is inside the frozen waterfall!' },
+        { cam: [50, 68, 1.6], light: 'lost', say: 'The path is broken and the fires are cold. Nobody can reach him alone.' },
         rule
     ];
     return [
-        { cam: [50, 50, 1.2], light: 'saved', say: 'It is the last week of school. The harbour is full of songs.' },
+        { cam: [50, 50, 1.2], light: 'saved', say: 'Summer is almost here. The harbour is full of songs.' },
         { cam: [42, 60, 1.5], light: 'saved', cast: E(30), say: 'Eldhorn hears something. The wind has changed …' },
         { cam: [50, 45, 1.15], light: 'lost', drain: true, cast: E(30, 62, 'alert'), say: 'A strange fog comes from the sea. It is the Forgetting Fog. It eats words!' },
         { cam: [40, 62, 1.6], light: 'lost', cast: E(30, 62, 'sad'), who: 'eldhorn', say: '“Quick, we must … we must … Oh no. What is the word?”' },
@@ -323,7 +326,7 @@ export function endingShots(v) {
         if (id === 'winter') return [
             { cam: [50, 55, 1], light: 'live', tags: true, say: `The week is over. We needed ${needed} of ${total} parts of the path …` },
             { cam: [50, 50, 1.2], light: 'saved', burst: true, say: `… and we have ${ready}! Every fire burns. The ice begins to sing.` },
-            { cam: [50, 40, 1.9], light: 'saved', say: 'Crack! Crack! CRASH!' },
+            { cam: [50, 26, 1.8], light: 'saved', say: 'Crack! Crack! CRASH!' },
             { cam: [46, 62, 1.6], light: 'saved', cast: E(46, 'pop'), who: 'eldhorn', say: '“Brrr! I heard you. I heard every word you said.”' },
             { ...gold, cast: E(50, 'dance') }
         ];
@@ -338,8 +341,8 @@ export function endingShots(v) {
     return [
         { cam: [50, 55, 1], light: 'live', tags: true, say: `The week is over. We needed ${needed} of ${total}.` },
         { cam: [50, 52, 1.15], light: 'live', tags: true, say: `We have ${ready}. It is not enough.` },
-        { cam: [53, 56, 1.35], light: 'live', dim: true, cast: id === 'carnival' ? { ...E(30, 'sad'), thief: [74, 95, 50, 'run'] } : {}, say: lost[0] },
-        { cam: id === 'winter' ? [50, 34, 2] : [36, 62, 1.5], light: 'live', dim: true, cast: id === 'winter' ? {} : E(30, 'sad'), who: id === 'winter' ? '' : 'eldhorn', say: lost[1] },
+        { cam: id === 'winter' ? [50, 32, 1.4] : [53, 56, 1.35], light: 'live', dim: true, cast: id === 'carnival' ? { ...E(30, 'sad'), thief: [74, 95, 50, 'run'] } : {}, say: lost[0] },
+        { cam: id === 'winter' ? [50, 24, 1.9] : [36, 62, 1.5], light: 'live', dim: true, cast: id === 'winter' ? {} : E(30, 'sad'), who: id === 'winter' ? '' : 'eldhorn', say: lost[1] },
         { cam: [50, 55, 1], light: 'live', tags: true, say: ready ? `${count(ready, 'part stays', 'parts stay')} bright. Nobody can take ${ready === 1 ? 'it' : 'them'} away. Next time, together!` : 'Next time, together!' }
     ];
 }
@@ -354,8 +357,11 @@ export function filmUi(shot, i, all) {
         <div class="grc-row">${last ? btn('film-done', 'To the place', { cls: 'grc-btn--main is-new', icon: 'castle' }) : btn('film-next', 'Next', { cls: 'grc-btn--quiet' })}${last ? '' : '<button type="button" class="grc-link" data-grc="film-done" data-remote="Skip"><span>Skip</span></button>'}</div></div>`;
 }
 
-export function actorsHtml(cast = {}) {
-    return Object.entries(cast).map(([who, [x, foot, h, pose]]) => `<div class="grc-actor grc-actor--${who} is-${pose || 'calm'}" data-morph-key="a-${who}" style="left:${x}%;bottom:${100 - foot}%;height:${h}%"><i class="grc-actor__shadow"></i><img src="${pic(`cast/${who}`)}" alt=""></div>`).join('');
+/** Eldhorn dresses for the season: lanterns at carnival, a scarf in winter, flowers in summer. */
+const dressed = (who, season) => (who === 'eldhorn' && (season === 'winter' || season === 'summer') ? `eldhorn-${season}` : who);
+
+export function actorsHtml(cast = {}, season = '') {
+    return Object.entries(cast).map(([who, [x, foot, h, pose]]) => `<div class="grc-actor grc-actor--${who} is-${pose || 'calm'}" data-morph-key="a-${who}" style="left:${x}%;bottom:${100 - foot}%;height:${h}%"><i class="grc-actor__shadow"></i><img src="${pic(`cast/${dressed(who, season)}`)}" alt=""></div>`).join('');
 }
 
 /** The lights of the place now: every corner by its classes, the heart when enough are ready. */

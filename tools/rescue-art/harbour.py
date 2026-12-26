@@ -118,7 +118,7 @@ if __name__ == '__main__':
         for k, (x, y, r) in enumerate(((-14, 40, 9), (16, 46, 11), (-30, 60, 14))): ball(1, (x, y, -1), mat('is%d' % k, ('#8ab56a', '#7fae62', '#9abf78')[k], 1, vary=.2, scale=4, bump=.5), (r, r * .6, r * .32), seg=48)
         e, _ = group('lh', lambda: lighthouse(step_, step_ == 6)); e.location = (0, 6, 0); e.scale = (.88,) * 3
         b = rot(group('b1', lambda: boat(1.55, .62, '#e2453c', '#fffaf0', '#f7b52c')), .3, (-6.4, 7.5, 0)); b2 = rot(group('b2', lambda: boat(1.55, .62, '#fffaf0', '#2f7fc4', None, True)), 2.7, (5.6, 5.0, 0))
-        camera((0, -17.5, 4.4), (0, 6, 1.75), fov=50, size=(1600, 762)); shoot('build-summer-%d' % step_)
+        camera((0, -17.5, 4.4), (0, 6, 2.25), fov=53, size=(1600, 762)); shoot('build-summer-%d' % step_)
     elif FORK:  # three little jetties lead away from one quay
         S.LIVE = True; water(True); daylight(True); wd = M('#b8794a', .75, bump=.5, scale=6, vary=.2); st = M('#e0cda8', .92, bump=.55, scale=3, vary=.16)
         lathe([(0, .3), (3.1, .3), (3.25, .2), (3.3, -.6)], st, (0, 1.2, 0), 80); torus(3.12, .09, (0, 1.2, .3), m=M('#f2e4c8', .9, bump=.4, scale=4))

@@ -31,7 +31,7 @@
 .grc-tag__logo { display: grid; place-items: center; width: 1.6em; height: 1.6em; font-size: 1.05em; flex: none; }
 .grc-tag__logo svg, .grc-tag__logo img { width: 100%; height: 100%; }
 .grc-tag__name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.grc-tag__help { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; font-size: .76em; font-weight: 600; color: #fff; text-shadow: 0 1px 3px rgba(38, 18, 74, .9); }
+.grc-tag__help { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; margin-top: .18em; padding: .12em .6em; border-radius: 99px; background: rgba(72, 38, 122, .88); font-size: .78em; font-weight: 600; color: #fff; }
 .grc-tag.is-open { background: rgba(72, 58, 108, .82); color: #e9e2fb; box-shadow: none; }
 .grc-tag.is-open .grc-tag__logo { opacity: .75; }
 .grc-tag.is-half { background: linear-gradient(90deg, rgba(255, 250, 240, .96) 50%, rgba(72, 58, 108, .86) 50%); color: #3b2266; }
@@ -42,6 +42,8 @@
 .grc-ui { z-index: 4; pointer-events: none; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
 .grc-ui > * { pointer-events: auto; }
 .grc-head { position: absolute; top: 0; left: 0; right: 0; padding: clamp(.7rem, 2.2vh, 1.5rem) 5rem 3.4rem; display: flex; flex-direction: column; align-items: center; gap: .55rem; background: linear-gradient(180deg, rgba(34, 16, 84, .78), rgba(34, 16, 84, .42) 55%, transparent); pointer-events: none; text-align: center; }
+/* In winter Eldhorn stands in the ice at the top of the picture: the words step aside for him. */
+@media (min-width: 761px) { .grc[data-season='winter'] .grc-head { right: 56%; padding-left: clamp(1rem, 2vw, 2rem); padding-right: 0; align-items: flex-start; text-align: left; background: radial-gradient(90% 100% at 0% 0%, rgba(34, 16, 84, .8), transparent); } .grc[data-season='winter'] .grc-count b { white-space: nowrap; } }
 .grc-title { margin: 0; font-family: var(--gcq-font-title, 'Fredoka One', sans-serif); font-weight: 400; font-size: clamp(1.6rem, 3.1vw, 3.1rem); line-height: 1; color: #fff6dc; text-shadow: 0 .14em .3em rgba(30, 10, 70, .55); }
 .grc-count { display: flex; align-items: center; gap: .9rem; color: #fff; font-size: clamp(1rem, 1.45vw, 1.5rem); text-shadow: 0 2px 6px rgba(30, 10, 70, .7); }
 .grc-count b { font-weight: 600; }
@@ -151,10 +153,10 @@
 .grc-ways { position: absolute; left: 4vw; right: 4vw; top: 13%; display: flex; justify-content: space-around; gap: 2vw; }
 .grc-way { flex: 0 1 25vw; display: flex; flex-direction: column; align-items: center; gap: .4rem; padding: 0; border: 0; background: none; cursor: pointer; font: 600 clamp(1rem, 1.5vw, 1.55rem)/1.15 var(--gcq-font-round, 'Fredoka', sans-serif); color: var(--grc-ink); transition: transform .3s ease, opacity .5s ease; }
 .grc-way img { width: min(16vw, 34vh); aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 .5rem .6rem rgba(24, 16, 64, .35)); }
-.grc-way b { padding: .3em .8em; border-radius: 1.2rem; background: var(--grc-paper); box-shadow: 0 .3rem .9rem rgba(38, 18, 74, .3); font-weight: 600; }
+.grc-way b { position: relative; z-index: 1; padding: .3em .8em; border-radius: 1.2rem; background: var(--grc-paper); box-shadow: 0 .3rem .9rem rgba(38, 18, 74, .3); font-weight: 600; }
 .grc-way:not(:disabled):hover { transform: translateY(-.4rem); }
 .grc-way.is-tried { opacity: .34; } .grc-way.is-right { transform: scale(1.12); }
-.grc-walker { position: absolute; left: 50%; bottom: 27%; height: 27%; transform: translateX(-50%); transform-origin: 50% 100%; transition: transform 1.5s cubic-bezier(.45, 0, .4, 1); }
+.grc-walker { position: absolute; left: 50%; bottom: 27%; height: 22%; transform: translateX(-50%); transform-origin: 50% 100%; transition: transform 1.5s cubic-bezier(.45, 0, .4, 1); }
 .grc-walker.is-gone-0 { transform: translate(-50%, 0) translate(-31vw, -23vh) scale(.6); } .grc-walker.is-gone-1 { transform: translate(-50%, -23vh) scale(.6); } .grc-walker.is-gone-2 { transform: translate(-50%, 0) translate(31vw, -23vh) scale(.6); }
 
 /* ── a slip: funny, and one spark less ── */
@@ -167,7 +169,7 @@
 .grc-flying-spark.is-puff { animation-name: grc-puff; }
 @keyframes grc-steal { from { opacity: 1; } 90% { opacity: 1; } to { transform: translate(68vw, 58vh) scale(.6) rotate(300deg); opacity: 0; } }
 @keyframes grc-puff { from { opacity: 1; } to { transform: translate(7rem, -2rem) scale(1.8); opacity: 0; } }
-.grc-gust { position: absolute; left: -60%; top: 0; width: 60%; height: 100%; background: linear-gradient(100deg, transparent, rgba(238, 243, 255, .75) 45%, transparent); animation: grc-gust 1.5s ease-in both; }
+.grc-gust { position: absolute; left: -60%; top: 0; width: 60%; height: 100%; background: radial-gradient(50% 42% at 50% 30%, rgba(238, 243, 255, .92), transparent), radial-gradient(44% 40% at 42% 66%, rgba(238, 243, 255, .85), transparent), radial-gradient(40% 34% at 60% 88%, rgba(238, 243, 255, .8), transparent); animation: grc-gust 1.5s ease-in both; }
 @keyframes grc-gust { to { transform: translateX(290%); } }
 
 /* ── the films ── */
@@ -206,7 +208,7 @@
 @media (max-width: 760px) {
     .grc-head { padding: .8rem 3.6rem 2.6rem; }
     .grc-count { flex-direction: column; gap: .4rem; }
-    .grc-foot { padding-bottom: 4.6rem; }
+    .grc-foot { padding-bottom: 5.2rem; } .grc-foot > p { max-width: calc(100vw - 2.4rem); text-align: center; text-wrap: balance; }
     .grc-crowd { left: 0; right: 0; bottom: 47%; flex-wrap: wrap; }
     .grc-guest { flex: 0 0 25%; margin: 0; } .grc-guest:nth-child(even) { transform: none; } .grc-guest.is-gone { transform: scale(.6); } .grc-guest.is-found { transform: scale(1.15); }
     .grc-asker { display: none; }

@@ -13,6 +13,8 @@ G = dict(rabbit=('#f8f2ee', '#e9b8bd', '#ffffff', '#c2578a', 'ears hat balloon')
 SUIT = dict(rabbit='#2f8fa8', owl='#7a3fd0', frog='#d6246e', fox='#3558c8', bear='#1597a5', cat='#c2347f', goat='#7a35c4', parrot='#d6428e', ladybird='#3f55b8', donkey='#d6246e', bull='#3558c8', mouse='#7a3fd0')
 ONLY = next((a[5:].split(',') for a in ARGS if a.startswith('only=')), None)
 
+SPOT = dict(frog='#1c5a2a', donkey='#3f3d4d')  # bold enough to be seen from the back row
+
 
 def guest(k):
     C, D, P, I, tr = G[k]; tr = tr.split(); fuzzy = k not in ('frog', 'ladybird'); bird = k in ('owl', 'parrot'); long = {'goat': 1, 'donkey': 1.25, 'bull': 1.05, 'fox': .9}.get(k, 0)
@@ -21,8 +23,8 @@ def guest(k):
     def coat(p, n):
         c = C
         if 'spots' in tr and k != 'ladybird':
-            for a, b, q in ((-.42, 1.9, .1), (.44, 1.82, .12), (-.5, 1.55, .09), (.3, 2.02, .07), (.52, 1.56, .07), (-.2, 2.05, .06)):
-                if p.y < .25: c = mix(c, D, step(1.15, .9, math.hypot(p.x - a, p.z - b) / q))
+            for a, b, q in ((-.4, 1.86, .13), (.4, 1.84, .14), (-.47, 1.52, .12), (.27, 2.03, .1), (.47, 1.52, .11), (-.16, 2.04, .1), (0, 1.86, .085)):
+                if p.y < .25: c = mix(c, SPOT[k], step(1.12, .94, math.hypot(p.x - a, p.z - b) / q))
         return c
     def hc(p, n):
         x, z = abs(p.x), p.z - hz; c = coat(p, n)

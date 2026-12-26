@@ -137,6 +137,6 @@ if __name__ == '__main__':
     else:
         mountain(not GREY); snowland(not GREY); peaks(); night(not GREY)
         if GREY:
-            import eldhorn; q = set(bpy.data.objects); g, _ = group('deer', eldhorn.deer); g.location = (.1, 22.0, 6.8); g.scale = (1.42,) * 3
+            import eldhorn; eldhorn.DRESS = 'winter'; q = set(bpy.data.objects); g, _ = group('deer', eldhorn.deer); g.location = (.1, 22.0, 6.8); g.scale = (1.42,) * 3
         camera((0, -20.5, 13.6), (0, 13, 6.5), fov=61, size=(1920, 914)); shoot('mountain-' + ('grey' if GREY else 'won'))
         if WON: idpass('mountain-id', lambda: land(own=mat('own', '#ffffff'), lift=.03))

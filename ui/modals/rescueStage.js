@@ -131,7 +131,7 @@ function draw() {
     if (mode === 'brief' || mode === 'result') $('.grc-names').replaceChildren();
 }
 
-function setCast(cast) { morphInto($('.grc-cast'), V.actorsHtml(cast)); }
+function setCast(cast) { morphInto($('.grc-cast'), V.actorsHtml(cast, v.rescue.season.id)); }
 
 function setLights(next) {
     el.querySelectorAll('.grc-part[data-corner]').forEach((img) => img.style.setProperty('--on', next.light[Number(img.dataset.corner)] || 0));

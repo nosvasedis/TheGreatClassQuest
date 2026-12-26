@@ -9,7 +9,7 @@ SCENES = {'carnival': 'square', 'summer': 'harbour', 'winter': 'mountain'}
 SKY = {
     'carnival': ([(0, (34, 32, 66)), (.12, (66, 60, 104)), (.24, (112, 98, 138)), (.36, (150, 128, 156)), (1, (150, 128, 156))], [(0, (38, 30, 98)), (.1, (78, 52, 150)), (.18, (158, 88, 176)), (.26, (240, 138, 158)), (.34, (255, 190, 150)), (1, (255, 200, 150))]),
     'summer': ([(0, (120, 134, 158)), (.2, (164, 176, 192)), (.4, (206, 212, 218)), (1, (214, 218, 222))], [(0, (46, 132, 214)), (.16, (104, 182, 236)), (.3, (190, 228, 240)), (.4, (255, 232, 190)), (1, (255, 232, 190))]),
-    'winter': ([(0, (26, 34, 78)), (.2, (58, 76, 130)), (.42, (128, 150, 192)), (1, (150, 170, 206))], [(0, (20, 24, 84)), (.14, (52, 54, 142)), (.28, (120, 96, 182)), (.42, (240, 160, 168)), (1, (255, 204, 170))]),
+    'winter': ([(0, (26, 34, 78)), (.2, (58, 76, 130)), (.42, (128, 150, 192)), (1, (150, 170, 206))], [(0, (20, 24, 84)), (.14, (52, 54, 142)), (.28, (120, 96, 182)), (.42, (240, 160, 168)), (.55, (178, 136, 196)), (.72, (104, 96, 172)), (1, (62, 60, 126))]),
 }
 
 
@@ -20,10 +20,13 @@ def sky(season, saved, w=W, h=H, moonlit=True):
         n = 140 if saved else 50; t = Image.new('RGBA', (w, h)); p = t.load()
         for _ in range(n): x, z = r.integers(w), int(r.random() ** 1.6 * h * .2); p[int(x), z] = (255, 246, 220, int(r.integers(90, 255) * (1 if saved else .5)))
         o.alpha_composite(t.filter(ImageFilter.GaussianBlur(1.1))); o.alpha_composite(t)
-    cx, cy, rad, col = {'carnival': (1300 * w / W, 118 * h / H, 36 * h / H, (255, 243, 214)), 'summer': (1500 * w / W, 120 * h / H, 46 * h / H, (255, 250, 224)), 'winter': (1430 * w / W, 120 * h / H, 40 * h / H, (255, 243, 214))}[season]
+    cx, cy, rad, col = {'carnival': (1580 * w / W, 118 * h / H, 36 * h / H, (255, 243, 214)), 'summer': (1500 * w / W, 120 * h / H, 46 * h / H, (255, 250, 224)), 'winter': (1430 * w / W, 120 * h / H, 40 * h / H, (255, 243, 214))}[season]
     Y, X = np.mgrid[0:h * 2, 0:w * 2]; m = np.clip(rad * 2 - np.hypot(X - cx * 2, Y - cy * 2), 0, 1); q = np.zeros((h * 2, w * 2, 4), np.uint8); q[..., :3] = col; q[..., 3] = (m * (255 if saved else 120)).astype(np.uint8)
     if not moonlit or (season == 'carnival' and not saved): return o
-    moon = Image.fromarray(q).resize((w, h), Image.LANCZOS); glow = moon.filter(ImageFilter.GaussianBlur(26)); o.alpha_composite(glow); o.alpha_composite(moon)
+    disc = Image.fromarray(q[..., 3]).resize((w, h), Image.LANCZOS)
+    # The colour stays whole and only the alpha is blurred: blurring all four channels gave a black ring.
+    def lit(alpha, c=col): im = Image.new('RGBA', (w, h), c + (0,)); im.putalpha(alpha); return im
+    moon = lit(disc); glow = lit(disc.filter(ImageFilter.GaussianBlur(26 if not day else 44)), (255, 236, 170) if day else col); o.alpha_composite(glow); o.alpha_composite(moon)
     if saved: o.alpha_composite(glow)
     return o
 
@@ -88,7 +91,7 @@ for k in KINDS:
             if f.startswith('way-'):
                 i = cut(load(f[:-4]), 4); z = 340 / max(i.size); i = i.resize((round(i.width * z), round(i.height * z)), Image.LANCZOS); o = Image.new('RGBA', (360, 360)); o.alpha_composite(i, ((360 - i.width) // 2, 350 - i.height)); save(o, f'ways/{f[4:-4]}.webp', 84)
     if k == 'cast':
-        for n in ('thief', 'thief-bare', 'eldhorn'): figure(n, f'cast/{n}.webp', 900)
+        for n in ('thief', 'thief-bare', 'eldhorn', 'eldhorn-winter', 'eldhorn-summer'): figure(n, f'cast/{n}.webp', 900)
     if k == 'guests':
         for f in sorted(os.listdir(A)):
             if f.startswith('guest-'): i = load(f[:-4]).crop((60, 20, 530, 610)); save(i.resize((351, 440), Image.LANCZOS), f'guests/{f[6:-4]}.webp', 84)

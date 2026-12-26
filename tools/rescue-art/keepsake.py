@@ -5,7 +5,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import square as S
 import harbour as H
-import eldhorn
+import eldhorn; eldhorn.DRESS = 'winter'
 from square import *
 
 

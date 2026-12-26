@@ -1,5 +1,5 @@
 """Turns the renders into the app's pictures (assets/rescue) and writes features/rescue/places.mjs.
-python tools/rescue-art/pack.py <rendered-dir> <carnival|summer|winter|cast|guests|things> ..."""
+python tools/rescue-art/pack.py <rendered-dir> <carnival|summer|winter|cast|guests|theatre|crowd|ways> ..."""
 import sys, os, json, re, numpy as np
 from PIL import Image, ImageFilter
 A, KINDS = sys.argv[1], sys.argv[2:]; ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); O = os.path.join(ROOT, 'assets', 'rescue')
@@ -28,12 +28,20 @@ def sky(season, saved, w=W, h=H, moonlit=True):
     return o
 
 
+def fog(im, k=.62):
+    """The Forgetting Fog: long soft banks of mist, thickest over the water and the far houses."""
+    w, h = im.size; r = np.random.default_rng(21); m = np.zeros((h, w))
+    for step, a in ((9, 1), (18, .5), (36, .25)): m += a * np.array(Image.fromarray((r.random((step, step)) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC)).astype(float) / 255
+    m = (m - m.min()) / (m.max() - m.min()); y = np.linspace(0, 1, h)[:, None]; a = np.clip((.35 + .8 * m) * (.5 + .75 * np.exp(-((y - .46) / .2) ** 2)) * k, 0, .88)
+    o = np.zeros((h, w, 4), np.uint8); o[..., :3] = (226, 231, 238); o[..., 3] = (a * 255).astype(np.uint8); im.alpha_composite(Image.fromarray(o, 'RGBA').filter(ImageFilter.GaussianBlur(9)))
+
+
 def load(n): return Image.open(f'{A}/{n}.png').convert('RGBA')
 def save(im, path, q=82, **k): p = os.path.join(O, path); os.makedirs(os.path.dirname(p), exist_ok=True); im.save(p, 'WEBP', quality=q, method=6, **k); print(path, im.size, os.path.getsize(p) // 1024, 'KB')
 
 
 def scene(season):
-    base = SCENES[season]; lost = sky(season, 0); s = load(base + '-grey').resize((W, H), Image.LANCZOS); lost.alpha_composite(s); won = sky(season, 1); land = load(base + '-won').resize((W, H), Image.LANCZOS); won.alpha_composite(land)
+    base = SCENES[season]; lost = sky(season, 0); s = load(base + '-grey').resize((W, H), Image.LANCZOS); lost.alpha_composite(s); fog(lost) if season == 'summer' else None; won = sky(season, 1); land = load(base + '-won').resize((W, H), Image.LANCZOS); won.alpha_composite(land)
     save(lost.convert('RGB'), f'{season}/lost.webp', 80); save(won.convert('RGB'), f'{season}/saved.webp', 80)
     ids = np.array(load(base + '-id').resize((W, H), Image.NEAREST)); part = np.where(ids[..., 3] > 128, np.round(ids[..., 0] / 16), 0).astype(int); ground = (ids[..., 2] > 128) & (ids[..., 3] > 128); rgb = np.array(won.convert('RGB')); places = []
     for i in list(range(1, 13)) + [13]:
@@ -63,8 +71,19 @@ def figure(name, out, h):
     i = cut(load(name)); save(i.resize((round(i.width * h / i.height), h), Image.LANCZOS), out, 86)
 
 
+def frame(name, season, out, q=78):
+    s = sky(season, 1, 1600, 762); s.alpha_composite(load(name).resize((1600, 762), Image.LANCZOS)); save(s.convert('RGB'), out, q)
+
+
 for k in KINDS:
     if k in SCENES: scene(k)
+    if k in ('summer', 'winter'):
+        frame(f'fork-{k}', k, f'{k}/fork.webp', 74)
+        for n in range(7): frame(f'build-{k}-{n}', k, f'{k}/build-{n}.webp')
+    if k == 'ways':
+        for f in sorted(os.listdir(A)):
+            if f.startswith('way-'):
+                i = cut(load(f[:-4]), 4); z = 340 / max(i.size); i = i.resize((round(i.width * z), round(i.height * z)), Image.LANCZOS); o = Image.new('RGBA', (360, 360)); o.alpha_composite(i, ((360 - i.width) // 2, 350 - i.height)); save(o, f'ways/{f[4:-4]}.webp', 84)
     if k == 'cast':
         for n in ('thief', 'thief-bare', 'eldhorn'): figure(n, f'cast/{n}.webp', 900)
     if k == 'guests':

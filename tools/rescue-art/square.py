@@ -219,10 +219,10 @@ def sectors():
     return out
 
 
-def castle():
+def castle(hills=('#6a5a94', '#7a62a2', '#7a62a2'), wall='#e2bfc0', roof='#c65a48', lit=1.8):
     """Home's castle on its hill, small and far behind the roofs."""
-    st = mat('cst', '#e2bfc0', .9, bump=.3, scale=.8, vary=.1); rf = mat('crf', '#c65a48', .7, bump=.3, scale=2, vary=.15); lt = mat('clt', '#ffc45a', .4, emit=1.8); X, Y = -13, 76
-    for x, y, a, c in ((X, Y + 7, (26, 14, 12.5), '#6a5a94'), (-52, Y + 22, (40, 16, 13.5), '#7a62a2'), (34, Y + 20, (46, 16, 12.5), '#7a62a2')): ball(1, (x, y, -2), mat('hill', c, 1, vary=.18, scale=5, bump=.6), a, seg=64)
+    st = mat('cst', wall, .9, bump=.3, scale=.8, vary=.1); rf = mat('crf', roof, .7, bump=.3, scale=2, vary=.15); lt = mat('clt', '#ffc45a', .4, emit=lit); X, Y = -13, 76
+    for x, y, a, c in ((X, Y + 7, (26, 14, 12.5), hills[0]), (-52, Y + 22, (40, 16, 13.5), hills[1]), (34, Y + 20, (46, 16, 12.5), hills[2])): ball(1, (x, y, -2), mat('hill', c, 1, vary=.18, scale=5, bump=.6), a, seg=64)
     def build():
         for x, y, r, h, c in ((0, 2, 2.3, 11, 7), (-4.6, 0, 1.7, 7, 5), (4.6, 0, 1.7, 7.6, 5), (-2.4, -1.5, 1.2, 8.5, 4.4), (2.5, -1.5, 1.2, 9.4, 4.4), (-7.4, 1, 1.3, 5.4, 4), (7.4, 1, 1.3, 5.6, 4)):
             lathe([(r * 1.08, -3), (r, 1), (r, h - .8), (r * 1.18, h - .3), (r * 1.18, h)], st, (x, y, 0), 40); lathe([(r * 1.32, 0), (r * .7, c * .42), (r * .3, c * .76), (.03, c)], rf, (x, y, h), 40)

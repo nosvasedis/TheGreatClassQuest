@@ -117,7 +117,7 @@
 .hc-panel.hidden { display: none; }
 .hc-panel:not(.hidden) { animation: hc-turn .32s var(--gcq-ease-out); }
 @keyframes hc-turn { from { opacity: 0; transform: translateY(10px); } }
-.hc-panel--oaths { overflow: auto; overscroll-behavior: contain; padding: 1.3rem 1.5rem; scrollbar-width: thin; }
+.hc-panel--oaths { overflow: auto; overscroll-behavior: contain; padding: 1.3rem 1.5rem; }
 .hc-page__title { color: var(--hc-title); font-family: var(--gcq-font-title); font-size: 1.3rem; font-weight: 400; line-height: 1.2; }
 
 .hc-panel--notes { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(20rem, 1fr); }
@@ -136,7 +136,7 @@
 @media (hover: hover) { .hc-story__more:hover { text-decoration: underline; text-underline-offset: 3px; } }
 
 /* the notes, newest first */
-.hc-feed { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 1.2rem 1.2rem; scrollbar-width: thin; scrollbar-color: #dcb9a0 transparent; }
+.hc-feed { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 1.2rem 1.2rem; }
 .hc-month { padding: .7rem .2rem .35rem; color: var(--hc-soft); font-size: .98rem; font-weight: 600; }
 .hc-entry { position: relative; display: flex; gap: .75rem; padding-bottom: .7rem; content-visibility: auto; contain-intrinsic-size: auto 7rem; }
 .hc-entry::before { content: ''; position: absolute; left: 1.2rem; top: 2.6rem; bottom: -.1rem; width: 2px; border-radius: 1px; background: linear-gradient(#e7cba4, rgba(231, 203, 164, .35)); }
@@ -152,7 +152,7 @@
 .hc-feed-empty { display: grid; justify-items: center; gap: .5rem; max-width: 26rem; margin: 0 auto; padding: clamp(1.5rem, 9vh, 5rem) 1rem; color: var(--hc-soft); font-size: 1.08rem; text-align: center; --i: 5.5rem; }
 
 /* ---------- Writing ---------- */
-.hc-page--quill { position: relative; overflow: auto; background: linear-gradient(90deg, rgba(150, 90, 50, .2), rgba(150, 90, 50, 0) 1.6rem); scrollbar-width: thin; }
+.hc-page--quill { position: relative; overflow: auto; background: linear-gradient(90deg, rgba(150, 90, 50, .2), rgba(150, 90, 50, 0) 1.6rem); }
 .hc-quill { display: flex; flex-direction: column; gap: .75rem; min-height: 100%; padding: 1rem 1.3rem 1.1rem 1.7rem; }
 .hc-quill__head { display: flex; align-items: center; gap: .65rem; --i: 2.2rem; }
 .hc-quill__sub { color: var(--hc-soft); line-height: 1.25; }

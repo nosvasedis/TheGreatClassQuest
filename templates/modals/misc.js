@@ -1,6 +1,8 @@
 // templates/modals/misc.js
 // Realm / Portal window (#milestone-details-modal), celebration bonus, quest assignment,
 // starfall, overview, bounty, bestow boon
+import { folioIcon } from '../../features/scholarFolioArt.mjs';
+import { studySign } from '../../features/scholarStudyArt.mjs';
 import { planPriceCopy } from '../../config/tiers/pricing.mjs';
 
 // Pricing modal header price: the school-year price first, then the monthly option.
@@ -35,32 +37,18 @@ export const miscModalsHTML = `
         class="fixed inset-0 z-[72] flex items-center justify-center p-4 hidden"
         role="dialog" aria-modal="true" aria-labelledby="quest-board-title">
         <div class="qb-board pop-in">
-            <button id="quest-assignment-close-x-btn" type="button" class="qb-x" aria-label="Close the Quest Board"><i class="fas fa-times" aria-hidden="true"></i></button>
-            <header class="qb-roof">
-                <span class="qb-roof__tiles" aria-hidden="true"></span>
-                <span class="qb-lantern" aria-hidden="true"><svg viewBox="0 0 40 74" focusable="false"><path d="M20 0v13" stroke="#6e6257" stroke-width="2.4"/><path d="M8 24 20 12l12 12z" fill="#9a6034" stroke="#5f3416" stroke-width="1.1" stroke-linejoin="round"/><path d="M20 12l12 12H20z" fill="#2a1408" opacity=".26"/><path d="M9 25h22l3 32H6z" fill="#ffe08a" stroke="#c08a30" stroke-width="1.1" stroke-linejoin="round"/><path d="M24 25h7l3 32h-8z" fill="#c9780f" opacity=".28"/><path d="M11 27h4l-2 28H8.500z" fill="#fff" opacity=".55"/><path d="M20 32c6 8 8 12 5 18-2 4-8 4-10 0-3-6-1-10 5-18z" fill="#ff9a2e"/><path d="M20 39c3 5 4 7 2.500 10-1 2-4 2-5 0-1.500-3-.5-5 2.500-10z" fill="#fff3b8"/><path d="M4 57h32v8H4z" fill="#9a6034" stroke="#5f3416" stroke-width="1.1" stroke-linejoin="round"/><path d="M5 58h30v2H5z" fill="#fff" opacity=".28"/><path d="M4 62h32v3H4z" fill="#2a1408" opacity=".25"/></svg></span>
-                <span class="qb-lantern qb-lantern--right" aria-hidden="true"><svg viewBox="0 0 40 74" focusable="false"><path d="M20 0v13" stroke="#6e6257" stroke-width="2.4"/><path d="M8 24 20 12l12 12z" fill="#9a6034" stroke="#5f3416" stroke-width="1.1" stroke-linejoin="round"/><path d="M20 12l12 12H20z" fill="#2a1408" opacity=".26"/><path d="M9 25h22l3 32H6z" fill="#ffe08a" stroke="#c08a30" stroke-width="1.1" stroke-linejoin="round"/><path d="M24 25h7l3 32h-8z" fill="#c9780f" opacity=".28"/><path d="M11 27h4l-2 28H8.500z" fill="#fff" opacity=".55"/><path d="M20 32c6 8 8 12 5 18-2 4-8 4-10 0-3-6-1-10 5-18z" fill="#ff9a2e"/><path d="M20 39c3 5 4 7 2.500 10-1 2-4 2-5 0-1.500-3-.5-5 2.500-10z" fill="#fff3b8"/><path d="M4 57h32v8H4z" fill="#9a6034" stroke="#5f3416" stroke-width="1.1" stroke-linejoin="round"/><path d="M5 58h30v2H5z" fill="#fff" opacity=".28"/><path d="M4 62h32v3H4z" fill="#2a1408" opacity=".25"/></svg></span>
-                <div class="qb-sign">
-                    <h2 id="quest-board-title" class="qb-sign__title">Quest Board</h2>
-                    <span id="quest-board-class" class="qb-sign__class"></span>
-                </div>
+            <button id="quest-assignment-close-x-btn" type="button" class="qb-x" aria-label="Close the Quest Board">${studySign('close')}</button>
+            <header class="qb-head">
+                <h2 id="quest-board-title" class="qb-title">Quest Board</h2>
+                <span id="quest-board-class" class="qb-head__class"></span>
             </header>
 
             <div class="qb-wall">
                 <input type="hidden" id="quest-assignment-class-id">
 
-                <!-- The homework already on the board -->
-                <section class="qb-col qb-col--last" aria-labelledby="qb-previous-heading">
-                    <div class="qb-card qb-hang" style="--h:0">
-                        <span class="qb-pin" aria-hidden="true"></span>
-                        <h3 id="qb-previous-heading" class="qb-sheet-title">Last homework</h3>
-                        <div id="previous-assignment-text" class="qb-card__body"></div>
-                    </div>
-                </section>
-
-                <!-- The new sheet for next lesson -->
-                <section class="qb-col qb-col--next" aria-labelledby="qb-next-heading">
-                    <div class="notebook-container qb-notepad qb-hang" style="--h:1">
+                <!-- What goes up now: the homework first, then what goes with it -->
+                <div class="qb-col qb-col--next">
+                    <section class="notebook-container qb-notepad qb-hang" style="--h:0" aria-labelledby="qb-next-heading">
                         <span class="qb-pin qb-pin--gold" aria-hidden="true"></span>
                         <div class="qb-notepad__head">
                             <div id="quest-assignment-date-chip" class="qb-notepad__date">
@@ -71,47 +59,52 @@ export const miscModalsHTML = `
                             <button id="qb-league-import-btn" type="button" class="qb-import-btn hidden"
                                 aria-expanded="false" aria-controls="qb-league-import-panel" aria-label="Copy from league"
                                 title="Copy the homework another class in this league has right now">
-                                <i class="fas fa-copy" aria-hidden="true"></i><span>Copy from league</span>
+                                ${studySign('copy')}<span>Copy from league</span>
                             </button>
                         </div>
                         <label for="quest-assignment-textarea" class="sr-only">Assignment for next lesson</label>
                         <textarea id="quest-assignment-textarea" rows="6"
                             class="notebook-textarea"
                             placeholder="1.&#10;2.&#10;3."></textarea>
-                    </div>
-                </section>
+                    </section>
 
-                <!-- What goes with it -->
-                <div class="qb-col qb-col--side">
-                    <!-- Photocopies for the families (features/photocopies/questBoardTray.js) -->
-                    <section id="qb-photocopies" class="qbp is-empty qb-hang" style="--h:2" aria-label="Photocopies for the families"></section>
+                    <div class="qb-extras">
+                        <!-- Photocopies for the families (features/photocopies/questBoardTray.js) -->
+                        <section id="qb-photocopies" class="qbp is-empty qb-hang" style="--h:1" aria-label="Photocopies for the families"></section>
 
-                    <button id="open-quest-test-modal-btn" type="button" class="qb-test-tag">
-                        <i class="fas fa-calendar-check" aria-hidden="true"></i>
-                        <strong>Schedule a test</strong>
-                        <small>Families see it with the homework.</small>
-                        <span id="quest-header-test-badge" class="qb-test-tag__badge hidden"></span>
-                    </button>
-                    <!-- The test that will be pinned with this homework -->
-                    <div id="quest-test-summary-card" class="qb-notice hidden">
-                        <span class="qb-pin qb-pin--blue" aria-hidden="true"></span>
-                        <div>
-                            <h3 id="quest-test-summary-title" class="qb-notice__title"></h3>
-                            <p id="quest-test-summary-details" class="qb-notice__details"></p>
-                        </div>
-                        <button id="edit-quest-test-btn" type="button" class="qb-notice__edit" aria-label="Edit test">
-                            <i class="fas fa-pen" aria-hidden="true"></i> Edit
+                        <button id="open-quest-test-modal-btn" type="button" class="qb-test-tag qb-hang" style="--h:2">
+                            ${folioIcon('calendar')}
+                            <span><strong>Schedule a test</strong><small>Families see it with the homework.</small></span>
+                            <span id="quest-header-test-badge" class="qb-test-tag__badge hidden"></span>
                         </button>
+                        <!-- The test that will be pinned with this homework -->
+                        <div id="quest-test-summary-card" class="qb-notice hidden">
+                            ${folioIcon('test')}
+                            <div>
+                                <h3 id="quest-test-summary-title" class="qb-notice__title"></h3>
+                                <p id="quest-test-summary-details" class="qb-notice__details"></p>
+                            </div>
+                            <button id="edit-quest-test-btn" type="button" class="qb-notice__edit" aria-label="Edit test">${studySign('pen')} Edit</button>
+                        </div>
                     </div>
                 </div>
 
-                <!-- The neighbours' boards (ui/modals/questBoardImport.js) -->
+                <!-- To look at: the homework already on the board -->
+                <section class="qb-col qb-col--last" aria-labelledby="qb-previous-heading">
+                    <div class="qb-card qb-hang" style="--h:2">
+                        <span class="qb-pin" aria-hidden="true"></span>
+                        <h3 id="qb-previous-heading" class="qb-sheet-title">Last homework</h3>
+                        <div id="previous-assignment-text" class="qb-card__body"></div>
+                    </div>
+                </section>
+
+                <!-- The neighbours' boards, beside the notepad (ui/modals/questBoardImport.js) -->
                 <div id="qb-league-import-panel" class="qb-import hidden" role="region" aria-label="Homework from other classes in this league"></div>
             </div>
 
             <footer class="qb-ledge">
                 <p class="qb-ledge__note">Families see it when you save.</p>
-                <button id="quest-assignment-cancel-btn" type="button" class="qb-btn qb-btn--ghost">Cancel</button>
+                <button id="quest-assignment-cancel-btn" type="button" class="qb-btn">Cancel</button>
                 <button id="quest-assignment-confirm-btn" type="button" class="qb-btn qb-btn--pin">Save Assignment</button>
             </footer>
         </div>
@@ -122,7 +115,7 @@ export const miscModalsHTML = `
         class="fixed inset-0 z-[75] flex items-center justify-center p-4 hidden"
         role="dialog" aria-modal="true" aria-labelledby="quest-test-title-heading">
         <div class="qb-test-card pop-in">
-            <button type="button" id="quest-test-close-x-btn" class="qb-x" aria-label="Back to the board"><i class="fas fa-times" aria-hidden="true"></i></button>
+            <button type="button" id="quest-test-close-x-btn" class="qb-x" aria-label="Back to the board">${studySign('close')}</button>
             <div class="qb-test-card__calendar"><div id="quest-test-calendar" class="qdp-inline"></div></div>
             <div class="qb-test-card__form">
                 <div>
@@ -133,7 +126,7 @@ export const miscModalsHTML = `
                 <div id="quest-test-day" class="qb-test-day is-empty" aria-live="polite">
                     <span class="qb-date-trigger__page" aria-hidden="true">
                         <span class="qb-date-trigger__month" id="quest-test-date-month"></span>
-                        <span class="qb-date-trigger__day" id="quest-test-date-day"><i class="fas fa-calendar-plus"></i></span>
+                        <span class="qb-date-trigger__day" id="quest-test-date-day">${studySign('plus')}</span>
                     </span>
                     <span class="qb-date-trigger__text" id="quest-test-date-text">Pick the day on the calendar</span>
                 </div>
@@ -146,7 +139,7 @@ export const miscModalsHTML = `
                     <input type="text" id="quest-test-curriculum" placeholder="Past simple, words p. 40-45" autocomplete="off">
                 </div>
                 <div class="qb-test-card__actions">
-                    <button id="quest-test-clear-btn" type="button" class="qb-btn qb-btn--ghost">Clear</button>
+                    <button id="quest-test-clear-btn" type="button" class="qb-btn">Clear</button>
                     <button id="quest-test-done-btn" type="button" class="qb-btn qb-btn--test">Done</button>
                 </div>
             </div>
@@ -487,7 +480,7 @@ export const miscModalsHTML = `
                             <h4 class="font-semibold text-gray-700 mb-3">All Pro +:</h4>
                             <ul class="space-y-2 text-sm">
                                 <li class="flex items-start gap-2"><i class="fas fa-check text-green-500 mt-0.5"></i><span>🏆 AI-powered Quiz of the Week</span></li>
-                                <li class="flex items-start gap-2"><i class="fas fa-check text-green-500 mt-0.5"></i><span>🤖 Personalised Adventure Log from your class activity, with AI pictures</span></li>
+                                <li class="flex items-start gap-2"><i class="fas fa-check text-green-500 mt-0.5"></i><span>🤖 Personalised Adventure Log from your class activity, with pictures starring your own heroes</span></li>
                                 <li class="flex items-start gap-2"><i class="fas fa-check text-green-500 mt-0.5"></i><span>✏️ Edit AI-generated entries</span></li>
                                 <li class="flex items-start gap-2"><i class="fas fa-check text-green-500 mt-0.5"></i><span>🎯 Training Grounds: four class games, one for each hero skill</span></li>
                                 <li class="flex items-start gap-2"><i class="fas fa-check text-green-500 mt-0.5"></i><span>🐉 Familiars (magical companions)</span></li>

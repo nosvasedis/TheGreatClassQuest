@@ -8,7 +8,7 @@ import './styles/hero_board.css';
 import './styles/guild_hall.css';
 import './styles/mystic_market.css';
 import './styles/quest_almanac.css';
-import './styles/performance_chart.css';
+import './styles/scholar_study.css';
 import './styles/training_grounds.css';
 import './styles/diary_book.css';
 import './styles/award_stars.css';

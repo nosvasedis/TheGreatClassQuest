@@ -155,7 +155,6 @@
     #scholars-scroll-tab, #attendance-chronicle-modal, #adventure-log-tab,
     .adventure-log-editor-overlay, #note-modal, #award-note-modal, #trial-history-modal, .qdp-layer {
         --dc-hand: 'Fredoka', 'Open Sans', sans-serif !important;
-        --qb-hand: 'Fredoka', 'Open Sans', sans-serif !important;
         --ar-hand: 'Fredoka', 'Open Sans', sans-serif !important;
         --dl-hand: 'Fredoka', 'Open Sans', sans-serif !important;
         --qdp-hand: 'Fredoka', 'Open Sans', sans-serif !important;

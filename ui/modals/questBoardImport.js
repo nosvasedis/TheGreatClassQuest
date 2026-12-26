@@ -7,6 +7,7 @@ import * as state from '../../state.js';
 import { db, query, collection, where, getDocs } from '../../firebase.js';
 import { showToast } from '../effects.js';
 import { escapeHtml } from '../../features/roles/shared.js';
+import { studySign } from '../../features/scholarStudyArt.mjs';
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
 import { PHOTOCOPY_ONLY_TEXT } from '../../features/photocopies/photocopyCore.mjs';
 
@@ -80,13 +81,13 @@ function closePanel() {
 const panelHead = (hint) => `
     <header class="qb-import__head">
         <div><h3 class="qb-import__title">What did the others set?</h3>${hint ? `<p>${hint}</p>` : ''}</div>
-        <button type="button" class="qb-btn" data-import-back><i class="fas fa-arrow-left" aria-hidden="true"></i> Back</button>
+        <button type="button" class="qb-btn" data-import-back>${studySign('left')} Back</button>
     </header>`;
-const stateHtml = (icon, text, loading = false) => `<p class="qb-import__state${loading ? ' is-loading' : ''}"><i class="fas ${icon}" aria-hidden="true"></i>${text}</p>`;
+const stateHtml = (icon, text, loading = false) => `<p class="qb-import__state${loading ? ' is-loading' : ''}">${studySign(icon)}<span>${text}</span></p>`;
 
 function renderRows(panel, rows, leagueName) {
     if (!rows.length) {
-        panel.innerHTML = panelHead('') + stateHtml('fa-thumbtack', `No other ${escapeHtml(leagueName)} class has homework on its board right now.`);
+        panel.innerHTML = panelHead('') + stateHtml('pin', `No other ${escapeHtml(leagueName)} class has homework on its board right now.`);
         return;
     }
     panel.innerHTML = `${panelHead('Nothing is saved until you press Save.')}
@@ -105,9 +106,9 @@ function renderRows(panel, rows, leagueName) {
                         <span class="qb-import__body">
                             <span class="qb-import__meta">${escapeHtml(meta)}</span>
                             ${text ? `<span class="qb-import__preview">${escapeHtml(text)}</span>` : ''}
-                            ${copies ? `<span class="qb-import__copies"><i class="fas fa-copy" aria-hidden="true"></i> ${copies}</span>` : ''}
+                            ${copies ? `<span class="qb-import__copies">${studySign('copy')} ${copies}</span>` : ''}
                         </span>
-                        <span class="qb-import__go"><i class="fas fa-copy" aria-hidden="true"></i> Copy this</span>
+                        <span class="qb-import__go">${studySign('copy')} Copy this</span>
                     </button>
                 </li>`;
             }).join('')}
@@ -156,7 +157,7 @@ async function openPanel(classId) {
     btn.setAttribute('aria-expanded', 'true');
     btn.classList.add('is-open');
     panel.classList.remove('hidden');
-    panel.innerHTML = panelHead('') + stateHtml('fa-person-walking', `Walking to the other ${escapeHtml(leagueName)} boards…`, true);
+    panel.innerHTML = panelHead('') + stateHtml('wait', `Walking to the other ${escapeHtml(leagueName)} boards…`, true);
     try {
         const rows = await loadLeagueHomework(siblings);
         if (token !== loadToken) return;
@@ -164,7 +165,7 @@ async function openPanel(classId) {
     } catch (error) {
         console.error('Could not load league homework:', error);
         if (token !== loadToken) return;
-        panel.innerHTML = panelHead('') + stateHtml('fa-cloud', 'Could not reach the other boards. Go back and try again.');
+        panel.innerHTML = panelHead('') + stateHtml('alert', 'Could not reach the other boards. Go back and try again.');
     }
 }
 

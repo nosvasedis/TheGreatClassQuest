@@ -97,7 +97,7 @@
 
 /* ---------- The heroes on the hill ---------- */
 
-.sfl-hill { flex: 1; width: 100%; min-height: 0; padding: 0 1.5rem; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #ffde8c99 transparent; container-type: size; }
+.sfl-hill { flex: 1; width: 100%; min-height: 0; padding: 0 1.5rem; overscroll-behavior: contain; container-type: size; }
 .sfl-heroes { display: flex; flex-wrap: wrap; align-content: flex-end; justify-content: center; min-height: 100%; }
 .sfl-hero { --h: max(6.6rem, min(calc((100cqh / var(--sfl-rows) - 4.3rem) / 1.32), calc(94cqw / var(--sfl-cols) * 1.15), 25rem)); --hang: calc(var(--h) * 0.32); position: relative; display: flex; flex-direction: column; align-items: center; flex: 0 0 calc(97cqw / var(--sfl-cols)); max-width: 17rem; margin: 0; padding-top: var(--hang); }
 [data-mode="single"] .sfl-hero { --h: max(9rem, min(calc((100cqh - 5rem) / 1.32), 25rem)); max-width: none; }

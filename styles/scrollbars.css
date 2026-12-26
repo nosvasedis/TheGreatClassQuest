@@ -1,165 +1,112 @@
-/**
- * App-wide scrollbars — soft “fluffy” pills (Fredoka / pastel game UI).
- * Firefox: scrollbar-color. WebKit: rounded tracks + gradient thumbs + inset highlights.
- * Dark surfaces (wheel, guild ledger) use a warm gold variant so bars stay legible.
+/*
+ * The app's scrollbars, in the Quest cursor's own material: a bead of violet glass in a fine gold
+ * setting, on a thread of gold. One look on every screen; a sheet of its own never colours a scrollbar,
+ * it may only hide one (`scrollbar-width: none`).
+ *
+ * The page itself (<main class="quest-railed">) wears the Quest rail (ui/questRail.js): the same bead,
+ * floating over the page, so it takes no room and the painted village reaches both edges of the screen.
  */
 
-:root {
-    --app-scrollbar-size: 11px;
-    --app-scrollbar-track-top: #eef2ff;
-    --app-scrollbar-track-bottom: #f8fafc;
-    --app-scrollbar-thumb-top: #ede9fe;
-    --app-scrollbar-thumb-mid: #c4b5fd;
-    --app-scrollbar-thumb-bottom: #a78bfa;
-    --app-scrollbar-thumb-hover-top: #ddd6fe;
-    --app-scrollbar-thumb-hover-mid: #a78bfa;
-    --app-scrollbar-thumb-hover-bottom: #8b5cf6;
-    --app-scrollbar-thumb-active: #7c3aed;
-    --app-scrollbar-fg-firefox: #c4b5fd;
-    --app-scrollbar-bg-firefox: #eef2ff;
+/* Browsers without ::-webkit-scrollbar, and touch devices, keep their own bar in our violet.
+   (In Chrome these two properties switch the drawn bar off, so they must not reach a computer.) */
+@supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-width: thin; scrollbar-color: #8d68e6 transparent; }
+}
+@media not all and (any-pointer: fine) {
+    * { scrollbar-width: thin; scrollbar-color: #8d68e6 transparent; }
 }
 
-/* ----- Default: light pastel (most of the app) ----- */
-* {
-    scrollbar-width: thin;
-    scrollbar-color: var(--app-scrollbar-fg-firefox) var(--app-scrollbar-bg-firefox);
+@media (any-pointer: fine) {
+    ::-webkit-scrollbar { width: 13px; height: 13px; background: transparent; }
+    ::-webkit-scrollbar-track { background: linear-gradient(#d3a24661, #d3a24661) center / 2px 100% no-repeat; border-radius: 99px; margin-block: 8px; }
+    ::-webkit-scrollbar-track:horizontal { background-size: 100% 2px; margin: 0 8px; }
+    ::-webkit-scrollbar-thumb {
+        --bead: 90deg;
+        min-height: 40px;
+        min-width: 40px;
+        border: 2px solid transparent;
+        border-radius: 99px;
+        background:
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -6 12 12'%3E%3Cpath d='M0-5.4Q.8-.8 5.4 0 .8.8 0 5.4-.8.8-5.4 0-.8-.8 0-5.4z' fill='%23ffe9a6'/%3E%3C/svg%3E") center / 7px 7px no-repeat padding-box,
+            linear-gradient(var(--bead), #dccfff 0%, #ae90f5 34%, #8559dc 74%, #7044c4 100%) padding-box;
+        box-shadow: inset 0 0 0 1px #f0c768;
+    }
+    ::-webkit-scrollbar-thumb:horizontal { --bead: 180deg; }
+    ::-webkit-scrollbar-thumb:hover {
+        background:
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -6 12 12'%3E%3Cpath d='M0-5.4Q.8-.8 5.4 0 .8.8 0 5.4-.8.8-5.4 0-.8-.8 0-5.4z' fill='%23fff8dc'/%3E%3C/svg%3E") center / 9px 9px no-repeat padding-box,
+            linear-gradient(var(--bead), #ece4ff 0%, #bfa3ff 34%, #9466ec 74%, #7c4dd4 100%) padding-box;
+        box-shadow: inset 0 0 0 1px #ffe08f;
+    }
+    ::-webkit-scrollbar-thumb:active { box-shadow: inset 0 0 0 1.5px #ffeeb8; }
+    ::-webkit-scrollbar-corner { background: transparent; }
 }
 
-*::-webkit-scrollbar {
-    width: var(--app-scrollbar-size);
-    height: var(--app-scrollbar-size);
+/* ---------- The Quest rail (ui/questRail.js) ---------- */
+.quest-railed { scrollbar-width: none; }
+.quest-railed::-webkit-scrollbar { display: none; }
+.quest-rail {
+    position: fixed;
+    right: 2px;
+    z-index: 57; /* over the page (Award Stars lifts it to 56), under the header and the clouds */
+    width: 18px;
+    touch-action: none;
+    user-select: none;
+    transition: opacity 0.6s ease;
 }
-
-*::-webkit-scrollbar-track {
-    background: linear-gradient(
-        180deg,
-        var(--app-scrollbar-track-top) 0%,
-        var(--app-scrollbar-track-bottom) 100%
-    );
-    border-radius: 999px;
-    margin-block: 4px;
-    margin-inline: 2px;
+.quest-rail[hidden] { display: block; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.3s ease, visibility 0s 0.3s; }
+/* The thread it runs on: only there while the rail is in use. */
+.quest-rail::before {
+    content: '';
+    position: absolute;
+    inset: 0 8px;
+    border-radius: 9px;
+    background: linear-gradient(transparent, #f3cf7a 9%, #d9a640 50%, #f3cf7a 91%, transparent);
+    box-shadow: 0 0 5px #4b2c0a59;
+    opacity: 0;
+    transition: opacity 0.35s ease;
 }
-
-*::-webkit-scrollbar-thumb {
-    border-radius: 999px;
-    background: linear-gradient(
-        180deg,
-        var(--app-scrollbar-thumb-top) 0%,
-        var(--app-scrollbar-thumb-mid) 42%,
-        var(--app-scrollbar-thumb-bottom) 100%
-    );
-    border: 3px solid var(--app-scrollbar-track-bottom);
-    box-shadow:
-        0 1px 4px rgba(139, 92, 246, 0.2),
-        inset 0 1px 0 rgba(255, 255, 255, 0.75);
+.quest-rail:is(:hover, .is-moving, .is-held)::before { opacity: 0.9; }
+.quest-rail__bead { position: absolute; inset: 0 0 auto; cursor: grab; will-change: transform; }
+.quest-rail.is-held .quest-rail__bead { cursor: grabbing; }
+.quest-rail__glass {
+    position: absolute;
+    inset: 0 5.5px;
+    border-radius: 99px;
+    /* A light down the left side, small gold caps at both ends. */
+    background:
+        linear-gradient(90deg, transparent 14%, #ffffffb8 24%, #ffffff1f 42%, transparent 50%) center / 100% calc(100% - 16px) no-repeat,
+        linear-gradient(#ffe9ac, #d79c2f 6px, transparent 6px) top / 100% 7px no-repeat,
+        linear-gradient(0deg, #b77a1c, #f3cf7a 6px, transparent 6px) bottom / 100% 7px no-repeat,
+        linear-gradient(90deg, #cdb8ff, #a583f2 40%, #7d53d6 76%, #9a76ea);
+    box-shadow: 0 0 0 1px #f4d283, 0 3px 8px -1px #2c12528c;
+    opacity: 0.82;
+    transition: inset 0.22s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.3s ease, box-shadow 0.3s ease;
 }
+.quest-rail:is(:hover, .is-moving, .is-held) .quest-rail__glass { opacity: 1; }
+.quest-rail:is(:hover, .is-held) .quest-rail__glass { inset: 0 3px; box-shadow: 0 0 0 1px #ffe19a, 0 0 12px #a47cff99, 0 3px 9px -1px #2c12528c; }
+/* The star in its middle turns as the page travels. */
+.quest-rail__star { position: absolute; left: 50%; top: 50%; width: 17px; height: 17px; margin: -8.5px 0 0 -8.5px; overflow: visible; filter: drop-shadow(0 1px 1.5px #2c125299); }
 
-*::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(
-        180deg,
-        var(--app-scrollbar-thumb-hover-top) 0%,
-        var(--app-scrollbar-thumb-hover-mid) 45%,
-        var(--app-scrollbar-thumb-hover-bottom) 100%
-    );
-    box-shadow:
-        0 2px 8px rgba(139, 92, 246, 0.28),
-        inset 0 1px 0 rgba(255, 255, 255, 0.65);
+/* Coming home from the loading screen the rail waits for Lumi with everything else, then slides out from under the header. */
+html.is-lumi-on-her-way .quest-rail { opacity: 0; translate: 0 -18px; pointer-events: none; }
+html.is-lumi-waking .quest-rail { transition: opacity 0.7s ease 0.5s, translate 0.8s cubic-bezier(0.2, 0.9, 0.25, 1) 0.5s; }
+html.is-lumi-on-her-way .quest-rail { transition: none; }
+body:is(.is-map-full, .is-map-landing) .quest-rail { opacity: 0; pointer-events: none; }
+
+/* Touch screens: a quiet mark of where the page stands, only while it moves. */
+@media not all and (any-pointer: fine) {
+    .quest-rail { right: 0; pointer-events: none; }
+    .quest-rail:not(.is-moving) { opacity: 0; }
+    .quest-rail::before, .quest-rail__star { display: none; }
+    .quest-rail__glass { inset: 0 6px; }
 }
-
-*::-webkit-scrollbar-thumb:active {
-    background: linear-gradient(
-        180deg,
-        var(--app-scrollbar-thumb-hover-mid) 0%,
-        var(--app-scrollbar-thumb-active) 100%
-    );
+@media (prefers-reduced-motion: reduce) {
+    .quest-rail, .quest-rail::before, .quest-rail__glass { transition: opacity 0.2s ease !important; }
+    html.is-lumi-on-her-way .quest-rail { translate: none; }
 }
-
-*::-webkit-scrollbar-corner {
-    background: transparent;
-}
-
-/* ----- Dark / cinematic panels: warm gold fluffy thumb ----- */
-.fw-controls-section,
-.fw-custom-dropdown,
-.fw-reveal-card,
-.fl-list {
-    scrollbar-color: rgba(253, 230, 138, 0.95) rgba(15, 23, 42, 0.45);
-}
-
-.fw-controls-section::-webkit-scrollbar-track,
-.fw-custom-dropdown::-webkit-scrollbar-track,
-.fw-reveal-card::-webkit-scrollbar-track,
-.fl-list::-webkit-scrollbar-track {
-    background: linear-gradient(
-        180deg,
-        rgba(15, 23, 42, 0.55) 0%,
-        rgba(30, 27, 75, 0.35) 100%
-    );
-    border-radius: 999px;
-}
-
-.fw-controls-section::-webkit-scrollbar-thumb,
-.fw-custom-dropdown::-webkit-scrollbar-thumb,
-.fw-reveal-card::-webkit-scrollbar-thumb,
-.fl-list::-webkit-scrollbar-thumb {
-    background: linear-gradient(
-        180deg,
-        #fde68a 0%,
-        #fbbf24 45%,
-        #d97706 100%
-    );
-    border: 3px solid rgba(15, 23, 42, 0.5);
-    box-shadow:
-        0 1px 5px rgba(251, 191, 36, 0.35),
-        inset 0 1px 0 rgba(255, 255, 255, 0.55);
-}
-
-.fw-controls-section::-webkit-scrollbar-thumb:hover,
-.fw-custom-dropdown::-webkit-scrollbar-thumb:hover,
-.fw-reveal-card::-webkit-scrollbar-thumb:hover,
-.fl-list::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(
-        180deg,
-        #fef3c7 0%,
-        #f59e0b 50%,
-        #b45309 100%
-    );
-    box-shadow:
-        0 2px 10px rgba(251, 191, 36, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.45);
-}
-
-/* Guild anthem card: frosted light thumb on deep panel */
-.guild-anthem-card {
-    scrollbar-color: rgba(255, 255, 255, 0.65) rgba(0, 0, 0, 0.25);
-}
-
-.guild-anthem-card::-webkit-scrollbar-track {
-    background: linear-gradient(
-        180deg,
-        rgba(0, 0, 0, 0.25) 0%,
-        rgba(30, 27, 75, 0.2) 100%
-    );
-    border-radius: 999px;
-}
-
-.guild-anthem-card::-webkit-scrollbar-thumb {
-    background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.95) 0%,
-        rgba(226, 232, 240, 0.85) 100%
-    );
-    border: 3px solid rgba(15, 23, 42, 0.35);
-    box-shadow:
-        0 1px 4px rgba(0, 0, 0, 0.2),
-        inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-.guild-anthem-card::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(
-        180deg,
-        #ffffff 0%,
-        #e2e8f0 100%
-    );
+@media (forced-colors: active) {
+    .quest-railed { scrollbar-width: auto; }
+    .quest-railed::-webkit-scrollbar { display: block; }
+    .quest-rail { display: none; }
 }

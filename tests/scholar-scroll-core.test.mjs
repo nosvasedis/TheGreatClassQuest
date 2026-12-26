@@ -101,6 +101,10 @@ test('Scholar\'s Scroll keeps its hooks for listeners and the title header', () 
     ['trial-history-modal', 'trial-history-close-btn', 'trial-history-view-toggle', 'trial-history-content', 'trial-history-search']
         .forEach((id) => assert.match(modal, new RegExp(`id="${id}"`)));
     const js = readFileSync(new URL('../features/scholarScroll.js', import.meta.url), 'utf8');
-    assert.match(js, /chart-label-button/);
-    assert.match(js, /actions\.handleDeleteTrial\(trialId/);
+    assert.match(js, /renderTrialHistoryContent/); // db/listeners.js redraws the open window through this module
+    const view = readFileSync(new URL('../features/scholarStudyView.mjs', import.meta.url), 'utf8');
+    assert.match(view, /chart-label-button/);
+    const history = readFileSync(new URL('../features/trialHistory.js', import.meta.url), 'utf8');
+    assert.match(history, /actions\.handleDeleteTrial\(id/);
+    assert.doesNotMatch(modal + history, /full archive/i);
 });

@@ -35,7 +35,7 @@ import '../../../../styles/guild_hall.css';
 import '../../../../styles/guild_spotlight.css';
 import '../../../../styles/fortune_ledger.css';
 import '../../../../styles/story.css';
-import '../../../../styles/performance_chart.css';
+import '../../../../styles/scholar_study.css';
 import '../../../../styles/student_analytics.css';
 import '../../../../styles/bulk_trial.css';
 import '../../../../styles/mystic_market.css';

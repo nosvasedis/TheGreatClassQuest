@@ -46,9 +46,11 @@ function pictureOf(hero, tab, x, sheets, o) {
     return `<span class="hfg-drawn hfg-drawn--${T.drawn}">${icon(T.drawn === 'power' ? `p-${x.id}` : x.id || 'hush')}</span>`;
 }
 const LOOKS = { hero: 'hfg-card--hero', scene: 'hfg-card--place' };
+const VOICE_HINTS = { sunny: 'Girl · Bright', indigo: 'Woman · Warm', flint: 'Man · Deep', reed: 'Boy · Playful' };
 function cardHtml(hero, tab, x, now, sheets, o) {
     const T = tabOf(tab); const look = T.scene ? LOOKS.scene : T.look === 'hero' ? LOOKS.hero : '';
-    return `<button type="button" class="hfg-card ${look}" data-morph-key="${tab}-${x.id || 'none'}" data-hf-key="${tab}" data-hf-value="${x.id}" aria-pressed="${x.id === now}">${pictureOf(hero, tab, x, sheets, o)}<span class="hfg-card__name">${escapeHtml(say(x.name))}</span></button>`;
+    const hint = tab === 'voice' && VOICE_HINTS[x.id];
+    return `<button type="button" class="hfg-card ${look}" data-morph-key="${tab}-${x.id || 'none'}" data-hf-key="${tab}" data-hf-value="${x.id}" aria-pressed="${x.id === now}">${pictureOf(hero, tab, x, sheets, o)}<span class="hfg-card__name">${escapeHtml(say(x.name))}</span>${hint ? `<small>${escapeHtml(say(hint))}</small>` : ''}</button>`;
 }
 /** The clothes of the class: what the hero wears now, and what is still to come. */
 function dressHtml(hero, o) {
@@ -58,6 +60,7 @@ function dressHtml(hero, o) {
 /** o = { group, owned, season, urlOf } */
 export function shelfHtml(hero, tab, sheets, o = {}) {
     if (tab === 'dress') return dressHtml(hero, o); const T = tabOf(tab); let list = itemsFor(hero, tab, o); let before = '';
+    if (tab === 'voice') before = `<p class="hfg-lead">${escapeHtml(say('Tap a voice to say hello. Tap it again to hear your hero cheer!'))}</p>`;
     if (tab === 'ready') { list = list.filter((x) => x.group === o.group); before = `<div class="hfg-words" role="group" aria-label="${say('Heroes')}">${PRESET_GROUPS.map(([id, name]) => `<button type="button" class="dk-pick" data-hf-group="${id}" aria-pressed="${id === o.group}">${escapeHtml(say(name))}</button>`).join('')}</div>`; }
     const now = wornIn(hero, tab); const size = T.look === 'hero' || T.scene || T.relic || T.live === 'aura' || list.length < 8 ? 'hfg-grid--big' : T.look === 'tall' ? 'hfg-grid--tall' : '';
     return `${before}<div class="hfg-grid ${size}">${list.map((x) => cardHtml(hero, tab, x, now, sheets, o)).join('')}</div>`;

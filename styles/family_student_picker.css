@@ -262,8 +262,6 @@
     padding: 0 0.6rem 0.4rem;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: #dccaa8 transparent;
 }
 .fsp-list:focus { outline: none; }
 

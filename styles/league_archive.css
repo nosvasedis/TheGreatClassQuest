@@ -94,7 +94,7 @@
 
 /* ── The open page ────────────────────────────────────────────────────── */
 .la-page { display: grid; flex: 1 1 auto; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); min-height: 0; border-top: 1px solid var(--la-hair); }
-.la-side, .la-list, .la-journal { min-height: 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #d9b271 transparent; }
+.la-side, .la-list, .la-journal { min-height: 0; overflow: hidden auto; }
 .la-side { padding: 1rem 0.9rem 1.2rem 1.1rem; }
 .la-list { position: relative; padding: 1rem 1.1rem 1.4rem 0.9rem; background: linear-gradient(90deg, rgba(138, 90, 30, 0.16), transparent 1.4rem); }
 

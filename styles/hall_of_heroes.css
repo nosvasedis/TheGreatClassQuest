@@ -30,7 +30,7 @@
 #history-modal .hoh-shell.modal-origin-start { transform: translate(calc(var(--modal-from-x, 0px) * 2.4), calc(var(--modal-from-y, 18px) * 2)) scale(0.55); }
 
 /* ─── the stone ────────────────────────────────────────────────────────────── */
-.hoh-scroll { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-color: var(--hoh-stone-3) transparent; }
+.hoh-scroll { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; }
 
 .hoh-hall {
     position: relative;
@@ -339,7 +339,7 @@
 .hoh-ladder__step--golden.is-reached i { color: #a86b12; }
 .hoh-ladder__step--mythic.is-reached i { color: #8a3fc0; }
 
-.hoh-days { flex: 1 1 auto; min-height: 5.5em; margin: 0 -0.4em; padding: 0.2em 0.4em; overflow: hidden auto; list-style: none; scrollbar-color: var(--hoh-stone-3) transparent; }
+.hoh-days { flex: 1 1 auto; min-height: 5.5em; margin: 0 -0.4em; padding: 0.2em 0.4em; overflow: hidden auto; list-style: none; }
 .hoh-day { display: flex; align-items: center; gap: 0.9em; box-sizing: border-box; width: 100%; padding: 0.4em 0.5em; border: 0; border-top: 1px solid #ead9b5; background: none; color: inherit; font: inherit; text-align: left; }
 button.hoh-day { cursor: pointer; transition: transform 0.16s ease; }
 .hoh-day__date { flex: none; width: 3.1em; text-align: center; line-height: 1.05; font-size: 0.95em; color: var(--hoh-soft); }

@@ -36,6 +36,7 @@ function lazyOpen(loading, open) {
 }
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
 import { setupLeagueHomeworkImport } from './questBoardImport.js';
+import { studySign } from '../../features/scholarStudyArt.mjs';
 import { PHOTOCOPY_ONLY_TEXT } from '../../features/photocopies/photocopyCore.mjs';
 import { prepareStarfall } from './starfall.js';
 import { goldAmountHtml } from '../../utils/goldCoin.js';
@@ -84,7 +85,7 @@ export function closePinnedQuestBoard() {
     const board = document.querySelector('#quest-assignment-modal:not(.hidden) .qb-board');
     if (!board) return;
     board.querySelector('.qb-pinned')?.remove();
-    board.insertAdjacentHTML('beforeend', '<div class="qb-pinned" role="status"><i class="fas fa-thumbtack" aria-hidden="true"></i>Pinned!</div>');
+    board.insertAdjacentHTML('beforeend', `<div class="qb-pinned" role="status">${studySign('pin')}Pinned!</div>`);
     setTimeout(() => {
         board.querySelector('.qb-pinned')?.remove();
         hideModal('quest-assignment-modal');
@@ -103,7 +104,7 @@ function syncQuestTestDateTrigger(iso) {
     btn.classList.toggle('is-empty', !d);
     if (!d) {
         if (monthEl) monthEl.textContent = '';
-        if (dayEl) dayEl.innerHTML = '<i class="fas fa-calendar-plus"></i>';
+        if (dayEl) dayEl.innerHTML = studySign('plus');
         if (textEl) textEl.textContent = 'Pick the day on the calendar';
         return;
     }
@@ -135,7 +136,7 @@ export function refreshQuestTestPanelSummary() {
                 pieces.push(d ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : testDate.value);
             }
             if (testCurriculum?.value?.trim()) pieces.push(testCurriculum.value.trim());
-            summaryDetails.textContent = pieces.join(' • ');
+            summaryDetails.textContent = pieces.join(', ');
         }
     }
 }
@@ -654,7 +655,7 @@ function photocopiesChipHtml(photocopies) {
     const fan = pages.slice(0, 3).map((p) => `<img src="${escapeHtml(p.thumb || p.url)}" alt="" loading="lazy">`).join('');
     const label = pages.length ? `${pages.length} ${pages.length === 1 ? 'page' : 'pages'}` : `${files.length} PDF`;
     return `<button type="button" class="qb-card__copies" data-qb-copies>
-        <span class="qb-card__copies-fan" aria-hidden="true">${fan || '<i class="fas fa-file-pdf"></i>'}</span>
+        <span class="qb-card__copies-fan" aria-hidden="true">${fan || studySign('page')}</span>
         <span>Photocopy, ${label}<small>Tap to look</small></span>
     </button>`;
 }
@@ -686,7 +687,7 @@ export async function openQuestAssignmentModal() {
     const currentAssignmentTextarea = document.getElementById('quest-assignment-textarea');
     const dateChipEl = document.getElementById('quest-assignment-date-chip');
 
-    previousAssignmentTextEl.innerHTML = '<p class="qb-card__empty is-loading"><i class="fas fa-feather-pointed" aria-hidden="true"></i>Looking at the board…</p>';
+    previousAssignmentTextEl.innerHTML = `<p class="qb-card__empty is-loading">${studySign('pen')}Looking at the board…</p>`;
     const classNameEl = document.getElementById('quest-board-class');
     if (classNameEl) classNameEl.textContent = `${classData?.logo || ''} ${classData?.name || ''}`.trim();
     currentAssignmentTextarea.value = '';
@@ -733,7 +734,7 @@ export async function openQuestAssignmentModal() {
                 } else if (scheduledStatus.isConcluded) {
                     testBadgeHtml = `
                         <div class="qb-test-slip qb-test-slip--done pop-in">
-                            <span class="qb-test-slip__icon" aria-hidden="true"><i class="fas fa-check"></i></span>
+                            <span class="qb-test-slip__icon" aria-hidden="true">${studySign('check')}</span>
                             <div class="qb-test-slip__text">
                                 <span class="qb-test-slip__kicker">Test done</span>
                                 <strong>${escapeHtml(lastAssignment.testData.title)}</strong>
@@ -746,7 +747,7 @@ export async function openQuestAssignmentModal() {
                         : 'Date TBD';
                     testBadgeHtml = `
                         <div class="qb-test-slip qb-test-slip--upcoming pop-in">
-                            <span class="qb-test-slip__icon" aria-hidden="true"><i class="fas fa-bolt"></i></span>
+                            <span class="qb-test-slip__icon" aria-hidden="true">${studySign('wait')}</span>
                             <div class="qb-test-slip__text">
                                 <span class="qb-test-slip__kicker">Test scheduled · ${dateDisplay}</span>
                                 <strong>${escapeHtml(lastAssignment.testData.title)}</strong>
@@ -758,7 +759,7 @@ export async function openQuestAssignmentModal() {
                     const daysLate = Math.abs(scheduledStatus.dayDiff);
                     testBadgeHtml = `
                         <div class="qb-test-slip qb-test-slip--late pop-in">
-                            <span class="qb-test-slip__icon" aria-hidden="true"><i class="fas fa-exclamation"></i></span>
+                            <span class="qb-test-slip__icon" aria-hidden="true">${studySign('alert')}</span>
                             <div class="qb-test-slip__text">
                                 <span class="qb-test-slip__kicker">Results still missing</span>
                                 <strong>${escapeHtml(lastAssignment.testData.title)}</strong>
@@ -803,7 +804,7 @@ export async function openQuestAssignmentModal() {
                 <div class="qb-card__head">
                     <span class="qb-card__date">${dateLabel}</span>
                     <button id="edit-last-assignment-btn" type="button" class="qb-card__edit" title="Edit this assignment">
-                        <i class="fas fa-pen-nib" aria-hidden="true"></i><span>Edit</span>
+                        ${studySign('pen')}<span>Edit</span>
                     </button>
                 </div>
                 ${testBadgeHtml}
@@ -833,12 +834,12 @@ export async function openQuestAssignmentModal() {
                 currentAssignmentTextarea.focus();
             };
         } else {
-            previousAssignmentTextEl.innerHTML = '<p class="qb-card__empty"><i class="fas fa-thumbtack" aria-hidden="true"></i>Nothing pinned yet. This homework will hang here next time.</p>';
+            previousAssignmentTextEl.innerHTML = `<p class="qb-card__empty">${studySign('pin')}Nothing pinned yet. This homework will hang here next time.</p>`;
         }
 
     } catch (error) {
         console.error("Error loading previous assignment:", error);
-        previousAssignmentTextEl.innerHTML = '<p class="qb-card__empty"><i class="fas fa-cloud" aria-hidden="true"></i>The last homework could not be loaded. You can still write a new one.</p>';
+        previousAssignmentTextEl.innerHTML = `<p class="qb-card__empty">${studySign('alert')}The last homework could not be loaded. You can still write a new one.</p>`;
     }
 }
 

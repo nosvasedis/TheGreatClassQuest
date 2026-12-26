@@ -1,35 +1,18 @@
 /**
- * The class diary as an open book: the pure parts. The month's trail is a path drawn over the
- * hills of the left page, with one stop for every page of the month (oldest first) and the crowned
- * hero's face on it. Drawn by ui/tabs/log.js, styled in styles/diary_book.css.
+ * The class diary as an open book: the pure parts. The book lies open at one page; the month hangs under it as small
+ * pictures. Drawn by ui/tabs/log.js, styled in styles/diary_book.css.
  */
 
-/** Height of the path (percent from the top) at x percent across the page. */
-export function trailHeight(x) {
-    return Math.round((68 + 7 * Math.sin(x / 11) - x * 0.1) * 10) / 10;
-}
-
-/** Where the stops stand: twelve percent apart, closer only when a full month needs it. */
-export function trailPoints(count) {
-    const step = count > 1 ? Math.min(12, 62 / (count - 1)) : 0;
-    return Array.from({ length: Math.max(0, count) }, (_, i) => {
-        const x = Math.round((9 + i * step) * 10) / 10;
-        return { x, y: trailHeight(x) };
-    });
-}
-
-/** The dashed line itself, in a 100 × 100 box, up to the castle gate. */
-export function trailPath(from = 0, to = 80) {
-    let d = '';
-    for (let x = from; x <= to; x += 4) d += `${d ? 'L' : 'M'}${x} ${trailHeight(x)}`;
-    return d;
-}
-
 /** The month's pages in the order they happened. `timeOf` turns a page into a sortable number. */
-export function trailStops(logs, timeOf) {
-    const sorted = [...(logs || [])].sort((a, b) => timeOf(a) - timeOf(b));
-    const points = trailPoints(sorted.length);
-    return sorted.map((log, i) => ({ log, ...points[i] }));
+export const monthPages = (logs, timeOf) => [...(logs || [])].sort((a, b) => timeOf(a) - timeOf(b));
+
+/** Which page lies open: the one asked for, else today's, else the newest. `pages` runs from the oldest to the newest. */
+export function openAt(pages, wanted, today) {
+    const at = (test) => pages.findIndex(test);
+    let i = wanted ? at((p) => p.id === wanted) : -1;
+    if (i < 0) i = at((p) => p.date === today);
+    if (i < 0) i = pages.length - 1;
+    return { index: i, page: pages[i] || null, before: pages[i - 1] || null, after: pages[i + 1] || null };
 }
 
 /** Which way the leaf turns from one month ("12-2026") to another: 1 later, -1 earlier, 0 the same. */

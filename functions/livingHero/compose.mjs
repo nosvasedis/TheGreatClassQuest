@@ -2,7 +2,7 @@
 // hero's colours (the familiars' own formula), lays the soft shadows and hands back moving parts or one portrait.
 // Runs in a worker of the browser, or on the server (portrait.js passes its own canvas and files); keeps the painted parts of the last heroes, so one new colour repaints one part.
 import { linear, paintLayer } from './paint.mjs';
-import { PAPER, partsOf, RESTING } from './recipe.mjs';
+import { GAZE, PAPER, partsOf, RESTING } from './recipe.mjs';
 import { paintAura, paintMagic } from './magic.mjs';
 import { dressed } from './classClothes.mjs';
 import { HEAD_PARTS, raised } from './teacher.mjs';
@@ -20,8 +20,13 @@ const BROWSER = {
 };
 /** The eyes are two: the picture of the irises is cut at the nose, and each iris is set a little towards it, as eyes that look at you are. */
 const NOSE = 586; const TOGETHER = [5, -3.5];
-/** Close looks: the middle and the size on paper. */
-const CLOSE = { face: [545, 562, 372], eyes: [556, 524, 352], iris: [508, 532, 176] };
+/** Close looks: the middle and the size on paper. 'stand' is the whole paper, exactly where the living hero stands on it. */
+const CLOSE = { face: [545, 562, 372], eyes: [556, 524, 352], iris: [508, 532, 176], stand: [540, 540, 1080] };
+/** A still pose. up: 'L', 'R' or 'LR' raises the arms; face: 'joy', 'wow', 'fierce' or 'tender'; gaze: where the eyes look, -1 to 1; head and arms: degrees. */
+const FACELESS = { joy: ['eyes', 'iris', 'lids', 'brows', 'mouth'], wow: ['lids', 'brows', 'mouth'], fierce: ['lids', 'brows', 'mouth'], tender: ['lids', 'brows', 'mouth'] };
+function posed(all, { up = '', face = '' }) { const add = new Set([...up].map((s) => `up${s}`).concat(face)); const gone = new Set([...[...up].map((s) => `arm${s}`), ...(FACELESS[face] || [])]); return all.filter(([n]) => (RESTING.has(n) ? add.has(n) : !gone.has(n))); }
+/** The joint a part turns on, and how far. */
+function turnOf(name, pose) { if (HEAD_PARTS.has(name)) return pose.head ? [540, 648, pose.head] : null; const right = ['armR', 'upR', 'hold'].includes(name); const by = right ? pose.right : ['armL', 'upL'].includes(name) ? pose.left : 0; return by ? [right ? 664 : 416, 686, by] : null; }
 /** What the head's shadow falls on, and how strongly. */
 const UNDER_HEAD = { body: 0.34, top: 0.4, armL: 0.2, armR: 0.2, hairBack: 0.25 };
 
@@ -80,10 +85,10 @@ export function createComposer({ canvas, book: readBook, picture: readPicture, p
      * All parts of a hero, back to front. The hair and hat throw their shade on the bare head too.
      * which: 'still' (one picture), 'rest' (what moves at rest) or 'later' (the other faces and the raised arms).
      */
-    async function build(hero, which) {
-        const { scale: k } = await openBook(); const still = which === 'still'; const all = partsOf(hero, { giving: !still }); const list = all.filter(([n]) => RESTING.has(n) === (which === 'later')); const head = await part('head', all.find(([n]) => n === 'head')[1], k);
+    async function build(hero, which, pose = null) {
+        const { scale: k } = await openBook(); const still = which === 'still'; const all = partsOf(hero, { giving: !still || Boolean(pose) }); const list = pose ? posed(all, pose) : all.filter(([n]) => RESTING.has(n) === (which === 'later')); const head = await part('head', all.find(([n]) => n === 'head')[1], k);
         const parts = (await Promise.all(list.map(([n, l]) => (n === 'head' ? head : part(n, l, k, hero.gm && !HEAD_PARTS.has(n) ? { part: raised(head), key: `gm|${head.key}` } : { part: head, key: head?.key }))))).filter(Boolean);
-        if (still) { const e = parts.findIndex((p) => p.name === 'eyes'); const i = parts.findIndex((p) => p.name === 'iris'); if (i >= 0) { const [dx, dy] = list.find(([n]) => n === 'iris')[1][0][2].at; parts[e] = { ...parts[e], cv: eyesOf(canvas, parts[e], parts[i], k, dx, dy) }; parts.splice(i, 1); } }
+        if (still) { const e = parts.findIndex((p) => p.name === 'eyes'); const i = parts.findIndex((p) => p.name === 'iris'); if (i >= 0) { const [dx, dy] = pose?.gaze ? [pose.gaze[0] * GAZE[0], pose.gaze[1] * GAZE[1]] : list.find(([n]) => n === 'iris')[1][0][2].at; parts[e] = { ...parts[e], cv: eyesOf(canvas, parts[e], parts[i], k, dx, dy) }; parts.splice(i, 1); } }
         const front = parts.find((p) => p.name === 'front');
         if (front && head) { const i = parts.indexOf(head); const key = `shaded|${head.key}|${front.key}`; let made = painted.get(key); if (!made) { const cv = canvas(head.cv.width, head.cv.height); const g = cv.getContext('2d'); g.drawImage(head.cv, 0, 0); shadow(g, front, k, head.x, head.y, 0.34); made = { ...head, cv, key }; painted.set(key, made); } parts[i] = made; }
         return hero.gm ? parts.map((p) => (HEAD_PARTS.has(p.name) ? raised(p) : p)) : parts;
@@ -99,13 +104,16 @@ export function createComposer({ canvas, book: readBook, picture: readPicture, p
      * Forge's small choices 'face', 'eyes' and 'iris' (close), 'head' and 'body' (all of it).
      * `bare` leaves the background out.
      */
-    async function flat(hero, px, where, { frame = 'bust', bare = false } = {}) {
-        Object.assign(known, where); const parts = await build(hero, 'still'); const cv = canvas(px, px); const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
+    async function flat(hero, px, where, { frame = 'bust', bare = false, pose = null } = {}) {
+        Object.assign(known, where); const parts = await build(hero, 'still', pose); const cv = canvas(px, px); const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
         const near = CLOSE[frame]; const all = frame === 'head' ? parts.filter((p) => ['head', 'front', 'ears'].includes(p.name)) : parts; const x0 = Math.min(...all.map((p) => p.x)); const x1 = Math.max(...all.map((p) => p.x + p.w)); const y0 = Math.min(...all.map((p) => p.y)); const y1 = Math.max(...all.map((p) => p.y + p.h)); const reach = 2 * Math.max(540 - x0, x1 - 540); const chin = hero.gm ? 560 : 730;
         const wide = frame === 'head' ? Math.max(hero.gm ? 330 : 480, reach * 0.98, (chin - y0) * 1.04) : Math.max(reach * 1.06, (y1 - y0) * 1.1); const { left, top, size } = near ? { left: near[0] - near[2] / 2, top: near[1] - near[2] / 2, size: near[2] } : frame === 'bust' ? bustOf(parts) : { left: 540 - wide / 2, top: frame === 'head' ? chin - wide : y1 - wide * 0.955, size: wide }; const z = px / size;
         if (!bare) { const scene = await readPicture(known[sceneOf(hero)], false); const s = frame === 'bust' ? 1.35 : 1.25; const foot = frame === 'bust' ? 1.0 : 0.93; g.drawImage(scene, (px - px * s) / 2, px * foot - px * s * 0.765, px * s, px * s); const glow = g.createRadialGradient(px / 2, px * 0.45, px * 0.1, px / 2, px * 0.45, px * 0.62); glow.addColorStop(0, 'rgb(255 250 235 / .42)'); glow.addColorStop(1, 'rgb(255 250 235 / 0)'); g.fillStyle = glow; g.fillRect(0, 0, px, px); paintAura(g, dressed(hero).aura, px, Shape, frame === 'bust' ? [0.5, 0.52, 0.62] : [0.5, 0.52, 0.5]); paintMagic(g, hero.magic, px, Shape); }
         if (frame === 'whole' || frame === 'body') { g.save(); g.translate(px / 2, (1012 - top) * z); g.scale(1, 0.2); const r = g.createRadialGradient(0, 0, 0, 0, 0, 190 * z); r.addColorStop(0, 'rgb(35 25 60 / .45)'); r.addColorStop(1, 'rgb(35 25 60 / 0)'); g.fillStyle = r; g.fillRect(-200 * z, -200 * z, 400 * z, 400 * z); g.restore(); }
-        for (const p of parts) g.drawImage(p.cv, (p.x - left) * z, (p.y - top) * z, p.w * z, p.h * z);
+        for (const p of parts) {
+            const turn = pose && turnOf(p.name, pose); if (turn) { g.save(); g.translate((turn[0] - left) * z, (turn[1] - top) * z); g.rotate((turn[2] * Math.PI) / 180); g.translate((left - turn[0]) * z, (top - turn[1]) * z); }
+            g.drawImage(p.cv, (p.x - left) * z, (p.y - top) * z, p.w * z, p.h * z); if (turn) g.restore();
+        }
         return { blob: await webp(cv) };
     }
     return { full, flat };

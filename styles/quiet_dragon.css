@@ -118,8 +118,6 @@ body.qdr-open { overflow: hidden; }
     border-radius: 2rem;
     background: var(--qdr-paper);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .9), var(--qdr-shadow);
-    scrollbar-width: thin;
-    scrollbar-color: #d8c295 transparent;
 }
 .qdr-stage[data-phase="setup"] .qdr-panel { height: 100%; display: grid; align-content: center; }
 .qdr-page.is-turn-next { animation: qdr-turn .34s var(--gcq-ease-out) both; --from: 2.2rem; }

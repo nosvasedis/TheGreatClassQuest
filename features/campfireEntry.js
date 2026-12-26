@@ -60,7 +60,7 @@ export function oathsButtonMarkup({ ready = 0, variant = 'log', disabled = false
     // My Classes card tool (styles/class_cards.css): name plus a hint, like its neighbours.
     if (variant === 'class') return '<button type="button" data-campfire-oaths class="mc-tool mc-tool--oaths campfire-class-oaths" title="' + (escapeHtml(line) || 'Ember Oaths: the promises each student is keeping') + '"' + off + '><span class="mc-tool__icon" aria-hidden="true">' + deskIcon('oaths') + '</span><span class="mc-tool__text"><span class="mc-tool__name">Ember Oaths</span></span>' + badge + '</button>';
     // The Adventure Log card: same shape as Attendance and Quest Assignment beside it (styles/diary_book.css).
-    return '<button type="button" data-campfire-oaths class="al-tool al-tool--oaths"' + off + '><span class="al-tool__icon" aria-hidden="true"><i class="fas fa-fire-alt"></i></span><span class="al-tool__title">Ember Oaths</span><span class="al-tool__status">' + (escapeHtml(line) || 'The heroes\' promises') + '</span>' + badge + '</button>';
+    return '<button type="button" data-campfire-oaths class="al-tool al-tool--oaths"' + off + '><span class="al-tool__icon" aria-hidden="true">' + deskIcon('oaths') + '</span><span class="al-tool__title">Ember Oaths</span><span class="al-tool__status">' + (escapeHtml(line) || 'The heroes\' promises') + '</span>' + badge + '</button>';
 }
 
 /** Warm the scene and its service before the tap, so opening only waits for today's lesson. */

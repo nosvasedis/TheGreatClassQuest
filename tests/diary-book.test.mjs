@@ -1,25 +1,22 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { pageTurn, patchList, trailPath, trailPoints, trailStops } from '../ui/tabs/diaryBook.mjs';
+import { monthPages, openAt, pageTurn, patchList } from '../ui/tabs/diaryBook.mjs';
 
-test('stops walk left to right and stay on the page, even in a full month', () => {
-    for (const count of [1, 3, 9, 23]) {
-        const points = trailPoints(count);
-        assert.equal(points.length, count);
-        points.forEach((p, i) => {
-            assert.ok(p.x >= 8 && p.x <= 72 && p.y > 20 && p.y < 80);
-            if (i) assert.ok(p.x > points[i - 1].x);
-        });
-    }
-    assert.deepEqual(trailPoints(0), []);
-    assert.match(trailPath(), /^M0 [\d.]+(L\d+ [\d.]+){20}$/);
+test('a month reads from its first page to its newest, without touching the list it was given', () => {
+    const logs = [{ id: 'c', t: 3 }, { id: 'a', t: 1 }, { id: 'b', t: 2 }];
+    assert.deepEqual(monthPages(logs, (l) => l.t).map((l) => l.id), ['a', 'b', 'c']);
+    assert.equal(logs[0].id, 'c');
+    assert.deepEqual(monthPages(null, () => 0), []);
 });
 
-test('the trail runs from the first page to the newest without touching the list it was given', () => {
-    const logs = [{ id: 'c', t: 3 }, { id: 'a', t: 1 }, { id: 'b', t: 2 }];
-    assert.deepEqual(trailStops(logs, (l) => l.t).map((s) => s.log.id), ['a', 'b', 'c']);
-    assert.equal(logs[0].id, 'c');
-    assert.deepEqual(trailStops(null, () => 0), []);
+test('the book opens at the page asked for, else at today, else at the newest, and knows its neighbours', () => {
+    const pages = monthPages([{ id: 'a', t: 1 }, { id: 'b', t: 2 }, { id: 'c', t: 3 }], (l) => l.t);
+    const middle = openAt(pages, 'b');
+    assert.equal(middle.page.id, 'b'); assert.equal(middle.index, 1);
+    assert.ok(middle.before && middle.after);
+    const newest = openAt(pages, 'gone', 'no such day');
+    assert.equal(newest.page.id, 'c'); assert.ok(!newest.after);
+    assert.ok(!openAt([], 'a', 'x').page);
 });
 
 test('the leaf turns forward for a later month, back for an earlier one, also over New Year', () => {

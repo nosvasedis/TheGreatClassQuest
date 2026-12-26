@@ -73,7 +73,7 @@ export function getCrownControlState({ classId = '', hasStarsToday = false, toda
             label: "Open Today's Page",
             icon: 'fa-book-open',
             disabled: false,
-            hint: `Today's page is written. Hero of the Day: ${heroDisplayName(todayLog.hero)}.`
+            hint: `Today's page is written. Hero of the Day: ${heroDisplayName(todayLog.hero).replace(/\.$/, '')}.`
         };
     }
     if (!hasStarsToday) {

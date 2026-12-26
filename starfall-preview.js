@@ -4,7 +4,7 @@
 import { miscModalsHTML } from './templates/modals/misc.js';
 import { prepareStarfall } from './ui/modals/starfall.js';
 import { starfallCallHtml, playStarfallSummon } from './ui/starfallCall.js';
-import './styles/performance_chart.css';
+import './styles/scholar_study.css';
 
 const params = new URLSearchParams(location.search);
 const view = params.get('view') || 'batch';

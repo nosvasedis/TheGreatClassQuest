@@ -45,7 +45,7 @@ document.getElementById('pv-bar').addEventListener('click', async (e) => {
     if (pv === 'sheet') {
         openTrialHistoryExport({
             ...ctxBase, mount: document.getElementById('pv-book'), view: 'test', kindsAvailable: ['test', 'dictation'],
-            loadedScores: () => scores, needsArchive: () => false, fetchArchive: async () => scores,
+            loadedScores: () => scores, needsMonths: () => false, fetchMonths: async () => scores,
             toast: (m, t) => console.log('toast', t, m)
         });
         return;

@@ -752,11 +752,11 @@ function headingWidgets(id, lang = 'en', print = false) {
   }
   if (id === 'adventure-log') {
     return [
-      { match: ['Crown Today’s Hero, then write', 'Crown Today’s Hero και μετά', 'Log Today’s Adventure', "Log Today's Adventure"], html: uiShot('adventure-log.png', 'Adventure Log as the class diary: month tabs and This month in the diary on the desk, Crown Today’s Hero, Hall of Heroes and Ember Oaths, then today’s diary page. Quest Assignment and Attendance sit in the corners. Pressing Crown Today’s Hero chooses the Hero of the Day automatically.') },
+      { match: ['Crown Today’s Hero, then write', 'Crown Today’s Hero και μετά', 'Log Today’s Adventure', "Log Today's Adventure"], html: uiShot('adventure-log.png', 'Adventure Log: today at the top with Crown Today’s Hero, Attendance, Quest Board and Ember Oaths, then the diary open at one page, picture on the left and story on the right. Pressing Crown Today’s Hero chooses the Hero of the Day automatically.') },
       { match: ['Hero of the Day'], html: uiShot('hero-of-the-day.png', 'The Hero of the Day show after you press Crown Today’s Hero: the sun rises for today’s hero and the classmates shine around them. You do not pick the name by hand.') },
-      { match: ['Gather at the Campfire'], html: uiShot('campfire-entry.png', 'After you close Huzzah!, Gather at the Campfire lights up under the diary buttons. Optional: Not today hides it until the next lesson.') },
+      { match: ['Gather at the Campfire'], html: uiShot('campfire-entry.png', 'After you close Huzzah!, Gather at the Campfire lights up at the top, beside the big button. Optional: Not today hides it until the next lesson.') },
       { match: ['Hall of Heroes'], html: uiShot('hall-of-heroes.png', 'Hall of Heroes: every child has a stained-glass window, and each Hero of the Day crown this year lights one pane of it. Below each name: the crowns, the legend rank and its Market discount. Not the Hall of Prodigies.') },
-      { match: ['Attendance Chronicle'], html: uiShot('attendance-chronicle.png', 'Attendance Chronicle: the class register as a wall of lanterns. Lit means here, a rain cloud means away; tap one to change it. The calendar shows the month, and the card below it tells you about the day you picked.') }
+      { match: ['Attendance Chronicle'], html: uiShot('attendance-chronicle.png', 'Attendance Chronicle: the class register. Roll call shows every hero of one lesson; tap whoever is away. The month shows every lesson on one page.') }
     ];
   }
   if (id === 'scholars-scroll') {

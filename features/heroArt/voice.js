@@ -12,12 +12,24 @@ export function hushHero() { turn++; now.forEach((a) => a.pause()); now = []; }
 export async function heroLine(id) { words ||= fetch(heroWordsFile()).then((r) => (r.ok ? r.json() : {})).catch(() => ({})); return (await words)[id] || ''; }
 /**
  * The great moment: the hero's own cheer, and its words if it has a voice. `say(text)` shows the caption.
- * greet: a short hello instead (only for heroes with a voice).
+ * preview plays the named introduction. greet rotates the regular greetings.
  */
-export function cheerFor(hero, { greet = false, say } = {}) {
-    hushHero(); const mine = turn; if (!greet) sound(heroSound(`cheer-${hero.preset}`), hero.voice ? 0.3 : 0.55); if (!hero.voice) return;
-    const line = `${hero.voice}-${greet ? LINES[Math.floor(Math.random() * LINES.length)] : `cheer-${hero.preset}`}`; const a = sound(heroVoice(line), 0.85);
-    if (say && a) void heroLine(line).then((text) => { if (mine !== turn || !text) return; say(text); a.addEventListener('ended', () => mine === turn && setTimeout(() => mine === turn && say(''), 900), { once: true }); });
+export function cheerFor(hero, { greet = false, preview = false, say } = {}) {
+    hushHero(); const mine = turn;
+    if (!greet && !preview) sound(heroSound(`cheer-${hero.preset}`), hero.voice ? 0.3 : 0.55);
+    if (!hero.voice) return;
+    const cue = preview ? 'preview' : greet ? LINES[Math.floor(Math.random() * LINES.length)] : `cheer-${hero.preset}`;
+    const line = `${hero.voice}-${cue}`; const a = sound(heroVoice(line), 0.85);
+    if (say && a) void heroLine(line).then((text) => {
+        if (mine !== turn || !text) return;
+        say(text);
+        const clear = () => setTimeout(() => mine === turn && say(''), 900);
+        if (a.ended || a.error || a.paused) clear();
+        else {
+            a.addEventListener('ended', clear, { once: true });
+            a.addEventListener('error', clear, { once: true });
+        }
+    });
 }
 /** Glass magic: the Mirror has kept a hero. */
 export function mirrorSeal() { hushHero(); sound(heroSound('mirror'), 0.6); }

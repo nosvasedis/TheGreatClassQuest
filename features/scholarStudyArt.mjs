@@ -1,7 +1,7 @@
 /**
  * The drawn pieces of the scholar's study (Scholar's Scroll and its windows): the header crest,
  * the shelf's ornaments, the owl who keeps the papers, the roll's rods. Pure SVG strings, no state.
- * Colours are fixed on purpose (they are paint); sizes come from styles/performance_chart.css.
+ * Colours are fixed on purpose (they are paint); sizes come from styles/scholar_study.css.
  */
 
 /** A thin edge in the object's own deeper colour. Shapes come from the light and shade laid on them. */
@@ -66,3 +66,15 @@ export const DICTATION_ART = `<svg viewBox="0 0 64 56" aria-hidden="true" focusa
 
 /** The Oracle's crystal ball on its brass stand. */
 export const ORACLE_ORB = `<svg viewBox="0 0 80 84" focusable="false">${ground(40, 80, 29, 4)}<path d="M20 64h40l7 16H13z" fill="#e2a338" ${edge('#7d4f10')}/>${shade('M40 64h20l7 16H40z', 0.24)}${light('M21 66h38l.8 2H20.200z', 0.55)}<circle cx="40" cy="36" r="31" fill="#7344cc" ${edge('#43209a')}/>${shade('M62 14A31 31 0 1 1 13 51A36 36 0 0 0 62 14Z', 0.32, '#1d0a5c')}<path d="M15 44c10-9 17 5 27-2 9-6 15-3 23 1-3 12-13 19-25 19S19 55 15 44z" fill="#b893f5" opacity=".85"/><path class="sf-orb__star" d="m41 17 4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#ffe27a"/>${light('M14 32A27 27 0 0 1 38 10Q22 17 18 33Z', 0.7)}<path d="M58 58A28 28 0 0 0 67 40" fill="none" stroke="#e6d6ff" stroke-width="2.400" stroke-linecap="round" opacity=".6"/></svg>`;
+
+/** Line signs for buttons: drawn in the button's own ink and as tall as its letters. */
+const SIGNS = {
+    close: 'M6 6l12 12M18 6L6 18', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', check: 'M5 13l4.5 4.500L19 7',
+    pen: 'M4.500 19.500l1-4.500L16 4.500a2 2 0 0 1 3.500 3.500L9 18.500zM14 6.500l3.500 3.500', search: 'M10.500 4.500a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM15 15l5 5',
+    bin: 'M5 7h14M10 7V4.500h4V7M7 7l1 12.500h8L17 7M10.500 11v5M13.500 11v5', lock: 'M7 11h10v8.500H7zM9 11V8a3 3 0 0 1 6 0v3', plus: 'M12 5v14M5 12h14',
+    clip: 'M17.500 11l-6 6a3.500 3.500 0 0 1-5-5l7-7a2.400 2.400 0 0 1 3.500 3.500l-6.800 6.800a1 1 0 0 1-1.600-1.600L14 8', camera: 'M4 8.500h3.500L9 6h6l1.500 2.500H20v10H4zM12 10.500a3 3 0 1 1 0 6 3 3 0 0 1 0-6z',
+    pin: 'M9 4.500h6l-1 6 3 3H7l3-3zM12 13.500v6', up: 'M12 19V5M6 11l6-6 6 6', fall: 'M12 5v14M6 13l6 6 6-6', level: 'M5 12h14', copy: 'M9 9h10v10.500H9zM5 15V4.500h10',
+    turn: 'M18.500 12a6.500 6.500 0 1 1-2-4.700M17 3.500v4h-4', wand: 'M5 19L15 9M17.500 3.500v4M15.500 5.500h4M19 11v3M17.500 12.500h3', send: 'M12 16V6M8 9.500L12 5.500l4 4M5 18.500h14',
+    page: 'M7 4h7l4 4v12H7zM10 12h5M10 15.500h5', wait: 'M12 5a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM12 8.500V12l2.500 2', alert: 'M12 5.500v8M12 18v.1'
+};
+export const studySign = (name) => `<svg class="ss-sign" viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="${SIGNS[name] || ''}"/></svg>`;

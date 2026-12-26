@@ -173,7 +173,7 @@
 
 /* ─── The class shelf ─────────────────────────────────────────────────────── */
 .sw-library .tg-below__head .tg-ghost { margin-left: auto; }
-.sw-shelf__books { display: flex; align-items: flex-end; gap: 1.4rem; overflow-x: auto; padding: 0.9rem 0.6rem 0; scrollbar-width: thin; scrollbar-color: var(--tg-rim) transparent; }
+.sw-shelf__books { display: flex; align-items: flex-end; gap: 1.4rem; overflow-x: auto; padding: 0.9rem 0.6rem 0; }
 .sw-shelf__plank { height: 1.1rem; border: 0; border-radius: 0.35rem; background: linear-gradient(180deg, #f0bd80, #c17b3e 30%, #7c431b); box-shadow: 0 10px 14px -5px rgba(50, 14, 26, 0.75); }
 .sw-shelf-book { flex: none; padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 100%; animation: sws-stand 520ms var(--gcq-ease-spring) calc(var(--i) * 70ms) both; transition: transform var(--gcq-dur-med) var(--gcq-ease-spring); }
 .sw-shelf-book:hover { transform: translateY(-0.6rem) rotate(-2deg); }

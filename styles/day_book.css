@@ -94,7 +94,7 @@
 
 .qd-spread { position: relative; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; padding: 0 0.7rem 0.82rem; }
 .qd-spread::after { content: ''; position: absolute; z-index: 3; top: 1rem; bottom: 1.6rem; left: 50%; width: 2.9rem; margin-left: -1.45rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 62'%3E%3Cellipse cx='23' cy='34.5' rx='18' ry='4.5' fill='%23544028' fill-opacity='.18'/%3E%3Ccircle cx='6' cy='31' r='4.2' fill='%235a4834' fill-opacity='.62'/%3E%3Ccircle cx='40' cy='31' r='4.2' fill='%235a4834' fill-opacity='.62'/%3E%3Cpath d='M5 25.5h36a4.5 4.5 0 0 1 0 9H5a4.5 4.5 0 0 1 0-9z' fill='%23cbc4b8' stroke='%236c6154' stroke-opacity='.58' stroke-width='1.1'/%3E%3Cpath d='M5 31h36a3.5 3.5 0 0 1-1.5 3.3H6.5A3.5 3.5 0 0 1 5 31z' fill='%238c8276' fill-opacity='.42'/%3E%3Cpath d='M8.5 28h29' stroke='%23fffdf6' stroke-opacity='.88' stroke-width='2.1' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 100% 3.9rem repeat-y; pointer-events: none; }
-.qd-page { display: flex; flex-direction: column; gap: 0.85rem; min-width: 0; min-height: 0; padding: 1.1rem 1.2rem 1.2rem; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #cdbb8d transparent; background: var(--qd-paper); }
+.qd-page { display: flex; flex-direction: column; gap: 0.85rem; min-width: 0; min-height: 0; padding: 1.1rem 1.2rem 1.2rem; overflow: hidden auto; background: var(--qd-paper); }
 .qd-page--left { padding-right: 2.1rem; border-radius: 0 0 0 1.05rem; background: linear-gradient(90deg, transparent calc(100% - 3.6rem), rgba(96, 66, 22, 0.06) calc(100% - 1.8rem), rgba(82, 52, 16, 0.25) 100%), linear-gradient(180deg, #fffdf4 0%, #faf3e0 100%); box-shadow: inset -1px 0 0 rgba(96, 66, 22, 0.14), 0 3px 0 -1px #f3e6c8, 0 6px 0 -2px #d8c294; }
 .qd-page--right { padding-left: 2.1rem; border-left: 1px solid rgba(138, 104, 68, 0.28); border-radius: 0 0 1.05rem 0; background: linear-gradient(270deg, transparent calc(100% - 3.6rem), rgba(96, 66, 22, 0.06) calc(100% - 1.8rem), rgba(82, 52, 16, 0.22) 100%), linear-gradient(180deg, #fffdf4 0%, #faf3e0 100%); box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.5), 0 3px 0 -1px #f3e6c8, 0 6px 0 -2px #d8c294; }
 .qd-title { display: flex; align-items: center; gap: 0.6rem; margin: 0; color: #2b3f9e; font-family: var(--gcq-font-title); font-size: 1.4rem; font-weight: 400; line-height: 1.2; }
@@ -211,7 +211,7 @@
 .qd-mark.day-planner-tab-btn--active { border-color: rgba(30, 44, 118, 0.45); background: linear-gradient(180deg, #4b62d8, #3044ad); box-shadow: inset 0 -2px 0 #233386, 0 5px 10px -4px rgba(24, 34, 96, 0.4); color: #fff; transform: translateY(0.3rem); }
 .qd-mark[data-tab='event'].day-planner-tab-btn--active { border-color: rgba(78, 26, 120, 0.45); background: linear-gradient(180deg, #9844d8, #7b2cb6); box-shadow: inset 0 -2px 0 #5b1d8b, 0 5px 10px -4px rgba(68, 22, 108, 0.4); }
 .qd-mark:disabled { opacity: 0.5; cursor: not-allowed; }
-.day-planner-tab-content { flex: 1; min-height: 0; margin: 0 -1.2rem 0 -0.5rem; padding: 0.5rem 1.2rem 1.2rem 0.5rem; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #cdbb8d transparent; }
+.day-planner-tab-content { flex: 1; min-height: 0; margin: 0 -1.2rem 0 -0.5rem; padding: 0.5rem 1.2rem 1.2rem 0.5rem; overflow: hidden auto; }
 .day-planner-tab-content.hidden { display: none; }
 .day-planner-tab-content.animate-fade-in { animation: qd-pane 260ms var(--gcq-ease-out) both; }
 @keyframes qd-pane { from { opacity: 0; transform: translateY(0.7rem); } }

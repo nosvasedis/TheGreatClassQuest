@@ -52,7 +52,7 @@
 .roster-todo__chip b { display: grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 .35rem; border-radius: 1rem; color: #5a2f04; text-shadow: none; background: var(--dk-goldface); font-weight: 600; }
 
 /* ---------- The names ---------- */
-.roster-register { flex: 1; min-height: 0; margin: 0 -.6rem; padding: .3rem .6rem 1.2rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #d3b77f transparent; mask-image: linear-gradient(180deg, transparent, #000 .5rem, #000 calc(100% - 1.4rem), transparent); }
+.roster-register { flex: 1; min-height: 0; margin: 0 -.6rem; padding: .3rem .6rem 1.2rem; overflow-y: auto; overscroll-behavior: contain; mask-image: linear-gradient(180deg, transparent, #000 .5rem, #000 calc(100% - 1.4rem), transparent); }
 .roster-row { animation: sa-name .36s calc(var(--row-i) * 26ms) var(--gcq-ease-out) backwards; }
 @keyframes sa-name { from { opacity: 0; transform: translateX(-14px); } }
 .roster-name {
@@ -95,7 +95,7 @@
 @keyframes sa-drop { from { opacity: 0; transform: translateY(-10px); } }
 
 /* the parts slide in from the side: hidden sideways, so the slide never brings up a scrollbar */
-.sa-page { flex: 1; min-height: 0; margin: 0 -.7rem; padding: 0 .7rem .5rem; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #d3b77f transparent; }
+.sa-page { flex: 1; min-height: 0; margin: 0 -.7rem; padding: 0 .7rem .5rem; overflow: hidden auto; overscroll-behavior: contain; }
 .sa-child { display: flex; flex-direction: column; min-height: 100%; }
 /* a new child is a new page: the parts settle one after the other */
 .sa-child > * { animation: sa-part .4s var(--gcq-ease-out) backwards; }
@@ -191,7 +191,7 @@ div.roster-tool { background: rgba(255, 255, 255, .45); box-shadow: inset 0 0 0 
 .returning-students-shell__actions { display: flex; align-items: center; gap: .9rem; }
 .returning-students-selected { font-size: 1.05rem; font-weight: 600; }
 .returning-students-selected.is-empty { color: #70521c; font-weight: 500; }
-.returning-students-body { max-height: 24rem; padding: 1rem 1.2rem 1.2rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #d3b77f transparent; animation: sa-drop .3s var(--gcq-ease-out); }
+.returning-students-body { max-height: 24rem; padding: 1rem 1.2rem 1.2rem; overflow-y: auto; overscroll-behavior: contain; animation: sa-drop .3s var(--gcq-ease-out); }
 .returning-students-search { max-width: 26rem; margin-bottom: 1rem; }
 .returning-students-group + .returning-students-group { margin-top: 1.1rem; }
 .returning-students-group__title { margin: 0 0 .5rem; color: #7a5210; font-size: 1.05rem; font-weight: 600; }

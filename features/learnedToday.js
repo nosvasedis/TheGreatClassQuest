@@ -1,6 +1,7 @@
 // /features/learnedToday.js — gathers "What we learned today" for the Adventure Log automatically.
 // Reads what the class actually did today (Quiz of the Week, the four Training Grounds games, Special Quests,
 // Scholar's Scroll, Quest Assignment). The pure shaping lives in learnedTodayCore.mjs.
+import { diarySign } from './diarySigns.mjs';
 import { db, doc, getDoc } from '../firebase.js';
 import * as state from '../state.js';
 import * as utils from '../utils.js';
@@ -182,7 +183,7 @@ export function renderLearnedTodayHtml(learned) {
     const wordChips = words.map((word) => `<span class="learned-today-word">${escapeLearnedHtml(word)}</span>`).join('');
     return `
         <div class="learned-today" aria-label="What we learned today">
-            <p class="learned-today-title"><i class="fas fa-graduation-cap" aria-hidden="true"></i> What we learned today</p>
+            <p class="learned-today-title">${diarySign('words')} What we learned today</p>
             ${itemChips ? `<div class="learned-today-chips">${itemChips}</div>` : ''}
             ${wordChips ? `<div class="learned-today-words"><span class="learned-today-words-label">Words:</span>${wordChips}</div>` : ''}
         </div>`;

@@ -34,7 +34,7 @@ function autoCardHtml(model) {
             <span class="dc-choice__icon" aria-hidden="true"><i class="fas fa-wand-magic-sparkles"></i></span>
             <span class="dc-choice__name">Auto</span>
             <span class="dc-choice__tag">The Chronicler writes it</span>
-            <span class="dc-choice__body">Weaves today's stars, lessons and moments into a full page, then paints a picture for it. You can edit it afterwards.</span>
+            <span class="dc-choice__body">Weaves today's stars, lessons and moments into a full page, then your heroes act it out in a picture. You can edit it afterwards.</span>
             <span class="dc-choice__key" aria-hidden="true">A</span>
         </button>`;
 }

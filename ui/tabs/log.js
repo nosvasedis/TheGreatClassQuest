@@ -11,7 +11,10 @@ import { getQuestLeagueDefinition } from '../../constants.js';
 import '../../styles/quest_header.css';
 import { chevron, setQuestHeaderLeague } from './questHeader.mjs';
 import { renderLearnedTodayHtml } from '../../features/learnedToday.js';
-import { pageTurn, patchList, trailPath, trailStops } from './diaryBook.mjs';
+import { monthPages, openAt, pageTurn, patchList } from './diaryBook.mjs';
+import { diarySign } from '../../features/diarySigns.mjs';
+import { ensureDeskIcons } from '../deskIcons.mjs';
+import { describePage } from '../../features/livingPage/director.mjs';
 import { restWhenCovered } from '../../utils/restWhenCovered.mjs';
 import { alsoToday, diaryEvidence, WORD_KINDS } from '../../features/diaryWords.mjs';
 import { classNames, diaryTextHtml } from '../../features/diaryPageText.mjs';
@@ -53,13 +56,13 @@ function getAdventureLogGenerationBadge(log) {
     if (!status || status === 'ready') return '';
 
     const statusMap = {
-        generating: { label: 'Being written', icon: 'fa-feather-alt', tone: 'ink' },
-        retrying: { label: 'Rewriting', icon: 'fa-rotate', tone: 'amber' },
-        pending: { label: 'Waiting for the Chronicler', icon: 'fa-hourglass-half', tone: 'violet' },
-        failed: { label: 'Needs a retry', icon: 'fa-triangle-exclamation', tone: 'rose' }
+        generating: { label: 'Being written', icon: 'quill', tone: 'ink' },
+        retrying: { label: 'Rewriting', icon: 'again', tone: 'amber' },
+        pending: { label: 'Waiting for the Chronicler', icon: 'waiting', tone: 'violet' },
+        failed: { label: 'Needs a retry', icon: 'alert', tone: 'rose' }
     };
     const meta = statusMap[status] || statusMap.pending;
-    return `<span class="diary-stamp diary-stamp--${meta.tone}"><i class="fas ${meta.icon}" aria-hidden="true"></i>${meta.label}</span>`;
+    return `<span class="diary-stamp diary-stamp--${meta.tone}">${diarySign(meta.icon)}${meta.label}</span>`;
 }
 
 function shouldShowAdventureLogRetry(log) {
@@ -83,7 +86,7 @@ function findHeroStudent(log) {
 function heroFaceHtml(student) {
     return student?.avatar
         ? `<img src="${escapeDiaryHtml(student.avatar)}" alt="" class="diary-hero__img" loading="lazy" decoding="async">`
-        : `<span${heroFaceAttr(student?.id)} class="diary-hero__initial">${student ? escapeDiaryHtml(String(student.name || '?').trim().charAt(0).toUpperCase()) : '<i class="fas fa-users"></i>'}</span>`;
+        : `<span${heroFaceAttr(student?.id)} class="diary-hero__initial">${student ? escapeDiaryHtml(String(student.name || '?').trim().charAt(0).toUpperCase()) : diarySign('team')}</span>`;
 }
 
 /** Under the day's picture: the hero's face in a laurel wreath, a ribbon and the name. */
@@ -91,7 +94,7 @@ function renderHeroMedal(log) {
     const heroLabel = escapeDiaryHtml(log.hero || 'The Class Team');
     return `
         <div class="diary-hero">
-            <span class="diary-hero__medal"><span class="diary-hero__face">${heroFaceHtml(findHeroStudent(log))}</span><i class="fas fa-crown diary-hero__crown" aria-hidden="true"></i></span>
+            <span class="diary-hero__medal"><span class="diary-hero__face">${heroFaceHtml(findHeroStudent(log))}</span><span class="diary-hero__crown" aria-hidden="true">${diarySign('crown')}</span></span>
             <span class="diary-hero__text">
                 <span class="diary-hero__ribbon">Hero of the Day</span>
                 <span class="diary-hero__name">${heroLabel}</span>
@@ -99,35 +102,35 @@ function renderHeroMedal(log) {
         </div>`;
 }
 
+const namesOf = (id) => String((state.get('allStudents') || []).find((s) => s.id === id)?.name || '').trim().split(/\s+/)[0];
+
 function renderDiaryArtwork(log, entryMode) {
     const imageSrc = log.imageUrl || log.imageBase64 || '';
     if (imageSrc) {
+        const living = Boolean(log.livingPage);
+        const label = living ? describePage(log.livingPage, namesOf) : `Picture for ${(log.keywords || []).join(', ') || log.title || 'this day'}`;
         return `
-            <figure class="diary-image-container diary-polaroid">
-                <span class="diary-tape diary-tape--tl" aria-hidden="true"></span>
-                <span class="diary-tape diary-tape--br" aria-hidden="true"></span>
-                <img src="${escapeDiaryHtml(imageSrc)}" alt="Picture for ${escapeDiaryHtml((log.keywords || []).join(', ') || log.title || 'this day')}" class="diary-image" loading="lazy" decoding="async">
-                <figcaption class="diary-polaroid__caption">${escapeDiaryHtml(log.title || 'Our day')}</figcaption>
+            <figure class="diary-image-container ${living ? 'lp' : 'diary-picture'}"${living ? ` data-lp="${escapeDiaryHtml(log.id)}"` : ''}>
+                <img src="${escapeDiaryHtml(imageSrc)}" alt="${escapeDiaryHtml(label)}" class="diary-image${living ? ' lp__flat' : ''}" decoding="async">
             </figure>
-            ${renderHeroMedal(log)}`;
+            <div class="diary-under">
+                ${renderHeroMedal(log)}
+                <div class="diary-under__tools">
+                    <button type="button" class="diary-show" data-al-show="${escapeDiaryHtml(log.id)}">${diarySign('show')}<span>Show the class</span></button>
+                    ${living ? `<button type="button" class="diary-redraw" data-al-redraw="${escapeDiaryHtml(log.id)}" title="Watch the heroes draw this page again">${diarySign('draw')}<span>Draw it again</span></button>` : ''}
+                </div>
+            </div>`;
     }
 
     const status = String(log?.generationStatus || '').toLowerCase();
     const isWaitingOnAi = entryMode === 'ai' && status && status !== 'ready' && status !== 'failed';
-    const icon = entryMode === 'manual'
-        ? 'fa-pen-fancy'
-        : isWaitingOnAi
-            ? 'fa-feather-alt diary-doodle__icon--writing'
-            : status === 'failed'
-                ? 'fa-hourglass-end'
-                : 'fa-paintbrush';
     const artworkStatus = String(log.artworkStatus || '');
     const helperCopy = artworkStatus === 'removed'
         ? 'This page has no picture. Add one in Edit.'
         : artworkStatus === 'failed'
             ? 'The picture did not finish. Retry it or upload your own in Edit.'
         : artworkStatus === 'generating'
-            ? 'A picture is being painted for this page.'
+            ? 'The heroes are taking their places for this picture.'
         : entryMode === 'manual'
         ? 'Written by hand by the teacher.'
         : status === 'retrying'
@@ -137,18 +140,16 @@ function renderDiaryArtwork(log, entryMode) {
                 : status === 'failed'
                     ? 'The picture did not finish. Use Retry below.'
                     : isWaitingOnAi
-                        ? 'The Chronicler is writing and painting this page.'
+                        ? 'The Chronicler is writing. The heroes draw the picture next.'
                         : '';
     // A page without a picture shows its hero, framed like the other photographs: the frame is the hero's badge.
     if (!isWaitingOnAi && artworkStatus !== 'generating') {
         const news = entryMode === 'manual' && !['removed', 'failed'].includes(artworkStatus) ? '' : helperCopy;
         return `
         <figure class="diary-image-container diary-polaroid diary-polaroid--hero">
-            <span class="diary-tape diary-tape--tl" aria-hidden="true"></span>
-            <span class="diary-tape diary-tape--br" aria-hidden="true"></span>
             <div class="diary-portrait" aria-hidden="true">
                 <span class="diary-portrait__face">${heroFaceHtml(findHeroStudent(log))}</span>
-                <i class="fas fa-crown diary-portrait__crown"></i>
+                <span class="diary-portrait__crown">${diarySign('crown')}</span>
             </div>
             <figcaption class="diary-portrait__plate">
                 <span class="diary-hero__ribbon">Hero of the Day</span>
@@ -159,9 +160,8 @@ function renderDiaryArtwork(log, entryMode) {
     }
     return `
         <figure class="diary-image-container diary-doodle ${isWaitingOnAi ? 'is-waiting' : ''}">
-            <span class="diary-tape diary-tape--tl" aria-hidden="true"></span>
-            <div class="diary-doodle__art" aria-hidden="true">
-                <i class="fas ${icon}"></i>
+            <div class="diary-doodle__art diary-doodle__icon--writing" aria-hidden="true">
+                ${diarySign(isWaitingOnAi ? 'quill' : 'draw')}
             </div>
             <figcaption class="diary-doodle__caption">${helperCopy}</figcaption>
         </figure>
@@ -190,47 +190,51 @@ function renderDiaryMonthStats(logs) {
     const heroes = new Set(list.map((log) => String(log.hero || '').trim()).filter((name) => name && name !== 'The Class Team'));
     const words = new Set(list.flatMap((log) => log.learnedToday?.words || []).map((w) => String(w).trim().toLowerCase()).filter(Boolean));
     const notes = list.filter((log) => String(log.note || '').trim()).length;
-    const stat = (value, label, icon) => `<span class="al-desk-stat"><i class="fas ${icon}" aria-hidden="true"></i><strong>${value}</strong> ${label}</span>`;
+    const stat = (value, label, icon) => `<span class="al-desk-stat">${diarySign(icon)}<strong>${value}</strong> ${label}</span>`;
     paintDiaryHead(list.length);
     statsEl.innerHTML = [
-        stat(heroes.size, heroes.size === 1 ? 'hero crowned' : 'heroes crowned', 'fa-crown'),
-        stat(words.size, words.size === 1 ? 'new word' : 'new words', 'fa-spell-check'),
-        stat(notes, notes === 1 ? 'teacher note' : 'teacher notes', 'fa-sticky-note')
+        stat(heroes.size, heroes.size === 1 ? 'hero crowned' : 'heroes crowned', 'crown'),
+        stat(words.size, words.size === 1 ? 'new word' : 'new words', 'words'),
+        stat(notes, notes === 1 ? 'teacher note' : 'teacher notes', 'note')
     ].join('');
 }
 
-/** The month's trail on the left page: one stop per page, the hero's face on it; a tap opens the page. */
-function renderDiaryTrail(logs) {
-    const trailEl = document.getElementById('adventure-log-trail');
-    if (!trailEl) return;
-    const stops = trailStops(canUseFeature('adventureLog') ? logs : [], (log) => Number(utils.parseFlexibleDate(log.date)) || 0);
+// The month as the book has it now (oldest page first), and the page a teacher turned to.
+let pages = [];
+let wantedPage = '';
+const timeOfLog = (log) => Number(utils.parseFlexibleDate(log.date)) || 0;
+const openNow = () => openAt(pages, wantedPage, utils.getTodayDateString());
+
+/** The month in pictures under the book: one small picture for every lesson; a tap opens the book there. */
+function renderMonthWall() {
+    const wall = document.getElementById('adventure-log-trail');
+    if (!wall) return;
     const today = utils.getTodayDateString();
-    const html = `<svg class="al-trail__line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${trailPath()}" vector-effect="non-scaling-stroke"/></svg>` +
-        stops.map(({ log, x, y }, i) => {
-            const date = utils.parseFlexibleDate(log.date);
-            const day = date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : log.date;
-            const label = escapeDiaryHtml(`${day} · ${log.hero || 'The Class Team'}${isAwaitingAdventurePage(log) ? ' · blank page' : ''}`);
-            return `<button type="button" class="al-stop${log.date === today ? ' is-today' : ''}${isAwaitingAdventurePage(log) ? ' is-blank' : ''}" data-trail-log="${escapeDiaryHtml(log.id)}" style="--x:${x}%;--y:${y}%;--i:${i}" title="${label}" aria-label="${label}"><span class="al-stop__face">${heroFaceHtml(findHeroStudent(log))}</span><b class="al-stop__day">${date?.getDate?.() || ''}</b></button>`;
-        }).join('');
-    if (trailEl.__html !== html) {
-        trailEl.classList.toggle('is-long', stops.length > 7);
-        trailEl.innerHTML = html;
-        trailEl.__html = html;
-    }
-    if (!trailEl.dataset.bound) {
-        trailEl.dataset.bound = '1';
-        trailEl.addEventListener('click', (event) => {
-            const stop = event.target.closest('[data-trail-log]');
-            if (stop) focusDiaryPage(stop.dataset.trailLog);
-        });
-    }
+    const open = openNow().page?.id;
+    patchList(wall, pages.map((log) => {
+        const date = utils.parseFlexibleDate(log.date);
+        const blank = isAwaitingAdventurePage(log);
+        const image = blank ? '' : log.imageUrl || log.imageBase64 || '';
+        const day = date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }) : log.date;
+        const title = blank ? 'Waiting for its story' : log.title || 'Our day';
+        const face = `<span class="al-shot__face">${heroFaceHtml(findHeroStudent(log))}</span>`;
+        return { id: log.id, html: `<button type="button" class="al-shot${log.date === today ? ' is-today' : ''}${blank ? ' is-blank' : ''}${log.id === open ? ' is-open' : ''}" data-log-id="${escapeDiaryHtml(log.id)}" data-al-open="${escapeDiaryHtml(log.id)}"${log.id === open ? ' aria-current="page"' : ''} aria-label="${escapeDiaryHtml(`${day}, ${title}, ${log.hero || 'The Class Team'}`)}">
+                <span class="al-shot__art">${image ? `<img src="${escapeDiaryHtml(image)}" alt="" loading="lazy" decoding="async">` : ''}${face}</span>
+                <b class="al-shot__day">${escapeDiaryHtml(log.date === today ? 'Today' : day)}</b><span class="al-shot__title">${escapeDiaryHtml(title)}</span>
+            </button>` };
+    }), elementOf);
 }
+const elementOf = (html) => { const holder = document.createElement('template'); holder.innerHTML = html.trim(); return holder.content.firstElementChild; };
 
 /** One leaf turns when another month is opened: forward for a later month, back for an earlier one. */
 let shownMonth = '';
 function turnDiaryLeaf(month) {
     const way = pageTurn(shownMonth, month);
+    if (month !== shownMonth) wantedPage = '';
     shownMonth = month;
+    turnLeaf(way);
+}
+function turnLeaf(way) {
     const page = document.querySelector('#adventure-log-tab .al-desk-page');
     if (!way || !page) return;
     page.classList.remove('is-turning', 'is-turning-back');
@@ -348,7 +352,7 @@ function questBoardStatusHtml(classId) {
 
     const testDate = latest.testData?.date ? utils.parseFlexibleDate(latest.testData.date) : null;
     const chip = testDate instanceof Date && !Number.isNaN(testDate.getTime()) && startOfLocalDay(testDate) >= startOfLocalDay(new Date())
-        ? `<span class="al-tool__chip" title="${escapeDiaryHtml(latest.testData.title || 'Test')}">📝 Test ${escapeDiaryHtml(testDate.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }))}</span>`
+        ? `<span class="al-tool__chip" title="${escapeDiaryHtml(latest.testData.title || 'Test')}">Test ${escapeDiaryHtml(testDate.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }))}</span>`
         : '';
     return `${chip}${parts.join(' · ') || 'Homework and tests for the next lesson'}`;
 }
@@ -430,7 +434,7 @@ export function syncAdventureLogTodayControls() {
         if (logBtn.dataset.busy !== '1') {
             logBtn.disabled = control.disabled;
             logBtn.dataset.mode = control.mode;
-            logBtn.innerHTML = `<i class="fas ${control.icon}" aria-hidden="true"></i><span>${control.label}</span>`;
+            logBtn.innerHTML = `${diarySign({ written: 'book', write: 'quill' }[control.mode] || 'crown')}<span>${control.label}</span>`;
         }
     }
     if (hintEl) hintEl.textContent = hasAdventureLog ? control.hint : '';
@@ -440,19 +444,50 @@ export function syncAdventureLogTodayControls() {
     const stampHtml = dateStampHtml(now);
     if (stamp && stamp.__html !== stampHtml) { stamp.innerHTML = stampHtml; stamp.__html = stampHtml; }
     const title = document.getElementById('adventure-log-today-title');
-    if (title) title.textContent = `Today, ${now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`;
+    if (title) title.textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
-/** Scrolls the diary to a page and lets it glow for a moment (used after crowning / writing). */
-export function focusDiaryPage(logId) {
-    const page = logId ? document.querySelector(`#adventure-log-feed .diary-page[data-log-id="${CSS.escape(logId)}"]`) : null;
+/** Turns the book to a page of the open month. Returns its element. */
+function turnToPage(logId) {
+    const from = openNow().index;
+    const to = pages.findIndex((p) => p.id === logId);
+    if (to < 0) return null;
+    wantedPage = logId;
+    if (to !== from) turnLeaf(to > from ? 1 : -1);
+    layPage();
+    return document.querySelector('#adventure-log-feed .diary-page');
+}
+
+/** Opens the book at a page and lets it glow for a moment (after crowning / writing, or from the month's pictures). */
+export function focusDiaryPage(logId, { glow = true } = {}) {
+    const page = logId ? turnToPage(logId) : null;
     if (!page) return;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    page.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    document.querySelector('#adventure-log-tab .al-book')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    if (!glow) return;
     page.classList.remove('is-spotlit');
     void page.offsetWidth;
     page.classList.add('is-spotlit');
     setTimeout(() => page.classList.remove('is-spotlit'), 2200);
+}
+
+/** The buttons of the book itself: the arrows, the month's pictures, "Draw it again" and "Show the class". */
+function bindBook(tab) {
+    if (tab.dataset.bookBound) return;
+    tab.dataset.bookBound = '1';
+    tab.addEventListener('click', (event) => {
+        const el = event.target.closest('[data-al-flip], [data-al-open], [data-al-redraw], [data-al-show]');
+        if (!el) return;
+        const now = openNow();
+        if (el.dataset.alFlip) { const next = el.dataset.alFlip === '1' ? now.after : now.before; if (next) turnToPage(next.id); return; }
+        if (el.dataset.alOpen) { focusDiaryPage(el.dataset.alOpen, { glow: false }); return; }
+        if (el.dataset.alRedraw) {
+            const picture = tab.querySelector('[data-lp]');
+            import('../../features/livingPage/stage.js').then((m) => { m.drawAgain(picture); picture.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }).catch(quietly('ui/tabs/log.js'));
+            return;
+        }
+        import('../modals/pageTheatre.js').then((m) => m.openPageTheatre({ pages: pages.filter((p) => !isAwaitingAdventurePage(p) && (p.imageUrl || p.imageBase64)), id: el.dataset.alShow, names: namesOf, story: storyOf })).catch(quietly('ui/tabs/log.js'));
+    });
 }
 
 /** Opens the month of a page and goes to it (from the Hall of Heroes, which reads the whole year). */
@@ -471,7 +506,10 @@ export async function renderAdventureLogTab() {
 
     if (!monthFilter) return;
 
-    restWhenCovered(document.getElementById('adventure-log-tab'));
+    const tabEl = document.getElementById('adventure-log-tab');
+    restWhenCovered(tabEl);
+    ensureDeskIcons();
+    bindBook(tabEl);
     const classVal = state.get('globalSelectedClassId');
     mountCampfireEntry(document.querySelector('.al-primary-actions'), classVal);
     state.get('currentLogFilter').classId = classVal;
@@ -544,35 +582,41 @@ function renderAwaitingDiaryEntry(log) {
     const canWrite = isOwnActiveLog(log) && canUseFeature('adventureLog');
     const writeButtons = canWrite ? `
         <div class="diary-awaiting__actions">
-            ${canUseFeature('eliteAI') ? `<button type="button" class="log-write-btn diary-awaiting__btn diary-awaiting__btn--auto" data-log-id="${log.id}" data-write-mode="choose"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i><span>Auto or Manual</span></button>` : ''}
-            <button type="button" class="log-write-btn diary-awaiting__btn diary-awaiting__btn--manual" data-log-id="${log.id}" data-write-mode="manual"><i class="fas fa-feather-alt" aria-hidden="true"></i><span>Write it myself</span></button>
+            ${canUseFeature('eliteAI') ? `<button type="button" class="log-write-btn diary-awaiting__btn diary-awaiting__btn--auto" data-log-id="${log.id}" data-write-mode="choose">${diarySign('wand')}<span>Auto or Manual</span></button>` : ''}
+            <button type="button" class="log-write-btn diary-awaiting__btn diary-awaiting__btn--manual" data-log-id="${log.id}" data-write-mode="manual">${diarySign('quill')}<span>Write it myself</span></button>
         </div>` : '';
     return `
         <article class="diary-page diary-page--awaiting${isToday ? ' is-today' : ''}" data-log-id="${log.id}" data-entry-mode="awaiting">
             <div class="diary-side diary-side--left">
+                ${renderDiaryArtwork({ ...log, imageUrl: '', imageBase64: '', artworkStatus: '', generationStatus: '' }, 'manual')}
+            </div>
+            <div class="diary-side diary-side--right">
                 <header class="diary-header">
                     <div class="diary-datestamp" aria-hidden="true">${dateStampHtml(validDate ? dateObj : null)}</div>
                     <div class="diary-heading">
                         <p class="diary-date">${isToday ? 'Today · ' : ''}${displayDate}</p>
                         <h3 class="diary-title">${isToday ? 'A page waiting for its story' : 'This page was never written'}</h3>
-                        <div class="diary-meta"><span class="diary-stamp diary-stamp--amber"><i class="fas fa-bookmark" aria-hidden="true"></i>Blank page</span></div>
+                        <div class="diary-meta"><span class="diary-stamp diary-stamp--amber">${diarySign('quill')}Blank page</span></div>
                     </div>
                 </header>
-                ${renderDiaryArtwork({ ...log, imageUrl: '', imageBase64: '', artworkStatus: '', generationStatus: '' }, 'manual')}
-            </div>
-            <div class="diary-side diary-side--right">
                 <div class="diary-awaiting">
-                    <span class="diary-awaiting__quill" aria-hidden="true"><i class="fas fa-feather-alt"></i></span>
+                    <span class="diary-awaiting__quill" aria-hidden="true">${diarySign('quill')}</span>
                     <p class="diary-awaiting__text">${hero} wears the crown${isToday ? ' today' : ''}. ${canWrite ? 'How shall this page be written?' : 'The story has not been written yet.'}</p>
                     ${writeButtons}
                 </div>
                 <footer class="diary-footer">
                     <div class="diary-actions">
-                        <button type="button" class="log-delete-btn diary-action bubbly-button" data-log-id="${log.id}" title="Remove this page"><i class="fas fa-trash-alt" aria-hidden="true"></i><span>Remove</span></button>
+                        <button type="button" class="log-delete-btn diary-action bubbly-button" data-log-id="${log.id}" title="Remove this page">${diarySign('bin')}<span>Remove</span></button>
                     </div>
                 </footer>
             </div>
         </article>`;
+}
+
+/** A page's story with its living words (the book, and the big view for the class). */
+function storyOf(log, { evidence = null, fold = false } = {}) {
+    const early = (state.get('allTeachersClasses') || []).find((c) => c.id === log.classId)?.questLevel === 'Pre-Junior';
+    return diaryTextHtml(log.text, { evidence: evidence || diaryEvidence(log, { early }), names: classNames(state.get('allStudents'), log.classId), tap: true, fold });
 }
 
 function renderDiaryEntry(log) {
@@ -590,16 +634,17 @@ function renderDiaryEntry(log) {
 
     // The words that mean something today wear their colour; an old, long page opens with its first lines.
     const evidence = diaryEvidence(log, { early: league === 'Pre-Junior' });
-    const storyHtml = diaryTextHtml(log.text, { evidence, names: classNames(state.get('allStudents'), log.classId), tap: true, fold: entryMode === 'ai' });
+    const storyHtml = storyOf(log, { evidence, fold: entryMode === 'ai' });
     const isStory = !['generating', 'retrying', 'pending', 'failed'].includes(String(log.generationStatus || '').toLowerCase());
     const also = isStory ? alsoToday(log, evidence) : [];
     const toolsHtml = isStory && log.text ? `
                     ${also.length ? `<ul class="dt-also" aria-label="Also today"><li class="dt-also__label">Also today:</li>${also.map((a) => `<li style="--dw:${WORD_KINDS[a.kind].ink}"><i class="fas ${WORD_KINDS[a.kind].icon}" aria-hidden="true"></i>${escapeDiaryHtml(a.label)}</li>`).join('')}</ul>` : ''}
                     <div class="dt-tools">
-                        ${storyHtml.includes('class="dt-rest"') ? '<button type="button" class="dt-btn dt-more"><i class="fas fa-chevron-down" aria-hidden="true"></i><span>Read more</span></button>' : ''}
-                        <button type="button" class="dt-btn dt-read" title="Lights one line at a time, so the class can read it aloud"><i class="fas fa-book-open-reader" aria-hidden="true"></i><span>Read together</span></button>
+                        ${storyHtml.includes('class="dt-rest"') ? `<button type="button" class="dt-btn dt-more">${diarySign('more')}<span>Read more</span></button>` : ''}
+                        <button type="button" class="dt-btn dt-read" title="Lights one line at a time, so the class can read it aloud">${diarySign('book')}<span>Read together</span></button>
                     </div>` : '';
 
+    const learnedHtml = renderLearnedTodayHtml(log.learnedToday);
     const noteHtml = log.note ? `
         <aside class="diary-note" aria-label="Teacher's note">
             <span class="diary-note__pin" aria-hidden="true"></span>
@@ -608,11 +653,15 @@ function renderDiaryEntry(log) {
         </aside>
     ` : '';
 
-    const actionBtn = (cls, icon, label, title) => `<button type="button" class="${cls} diary-action bubbly-button" data-log-id="${log.id}" title="${title}"><i class="fas ${icon}" aria-hidden="true"></i><span>${label}</span></button>`;
+    const actionBtn = (cls, icon, label, title) => `<button type="button" class="${cls} diary-action bubbly-button" data-log-id="${log.id}" title="${title}">${diarySign(icon)}<span>${label}</span></button>`;
 
     return `
         <article class="diary-page${isToday ? ' is-today' : ''}" data-log-id="${log.id}" data-entry-mode="${entryMode}">
             <div class="diary-side diary-side--left">
+                ${renderDiaryArtwork(log, entryMode)}
+                ${learnedHtml || (keywordsHtml ? `<div class="diary-keywords">${keywordsHtml}</div>` : '')}
+            </div>
+            <div class="diary-side diary-side--right">
                 <header class="diary-header">
                     <div class="diary-datestamp" aria-hidden="true">${dateStampHtml(validDate ? dateObj : null)}</div>
                     <div class="diary-heading">
@@ -620,28 +669,23 @@ function renderDiaryEntry(log) {
                         <h3 class="diary-title">${title}</h3>
                         <div class="diary-meta">
                             ${getAdventureLogGenerationBadge(log)}
-                            <span class="diary-meta__item"><i class="fas ${entryMode === 'ai' ? 'fa-wand-magic-sparkles' : 'fa-pen-nib'}" aria-hidden="true"></i>${entryMode === 'ai' ? 'Written by the Chronicler' : 'Written by hand'}</span>
-                            ${totalStars ? `<span class="diary-meta__item"><i class="fas fa-star" aria-hidden="true"></i>${totalStars} stars earned</span>` : ''}
+                            <span class="diary-meta__item">${diarySign(entryMode === 'ai' ? 'wand' : 'quill')}${entryMode === 'ai' ? 'Written by the Chronicler' : 'Written by hand'}</span>
+                            ${totalStars ? `<span class="diary-meta__item">${diarySign('star')}${totalStars} stars earned</span>` : ''}
                         </div>
                     </div>
                 </header>
-                ${renderDiaryArtwork(log, entryMode)}
-                ${keywordsHtml ? `<div class="diary-keywords">${keywordsHtml}</div>` : ''}
-            </div>
-            <div class="diary-side diary-side--right">
                 <div class="diary-text-content">
                     <p class="diary-text" data-dt="${log.id}:${String(log.text || '').length}">${storyHtml}</p>
                     ${toolsHtml}
                     ${highlightsHtml ? `<ul class="diary-highlights" aria-label="Highlights">${highlightsHtml}</ul>` : ''}
-                    ${renderLearnedTodayHtml(log.learnedToday)}
                     ${noteHtml}
                 </div>
                 <footer class="diary-footer">
                     <div class="diary-actions">
-                        ${shouldShowAdventureLogRetry(log) ? actionBtn('log-retry-btn', 'fa-rotate-right', 'Retry', 'Ask the Chronicler to try again') : ''}
-                        ${canEditAdventureLog(log) ? actionBtn('log-edit-btn', 'fa-pen', 'Edit', 'Edit this page') : ''}
-                        ${actionBtn('log-note-btn', 'fa-sticky-note', log.note ? 'Note' : 'Add note', log.note ? 'Edit your note' : 'Add a note')}
-                        ${actionBtn('log-delete-btn', 'fa-trash-alt', 'Remove', 'Remove this page')}
+                        ${shouldShowAdventureLogRetry(log) ? actionBtn('log-retry-btn', 'again', 'Retry', 'Ask the Chronicler to try again') : ''}
+                        ${canEditAdventureLog(log) ? actionBtn('log-edit-btn', 'pen', 'Edit', 'Edit this page') : ''}
+                        ${actionBtn('log-note-btn', 'note', log.note ? 'Note' : 'Add note', log.note ? 'Edit your note' : 'Add a note')}
+                        ${actionBtn('log-delete-btn', 'bin', 'Remove', 'Remove this page')}
                     </div>
                 </footer>
             </div>
@@ -652,7 +696,7 @@ function renderDiaryEmptyPage(icon, title, body) {
     return `
         <div class="diary-page empty">
             <div class="diary-empty">
-                <span class="diary-empty__icon" aria-hidden="true"><i class="fas ${icon}"></i></span>
+                <span class="diary-empty__icon" aria-hidden="true">${diarySign(icon)}</span>
                 <p class="diary-empty__title">${title}</p>
                 ${body ? `<p class="diary-empty__body">${body}</p>` : ''}
             </div>
@@ -669,8 +713,8 @@ export async function renderAdventureLog() {
 
     if (!currentLogFilter.classId) {
         renderDiaryMonthStats([]);
-        renderDiaryTrail([]);
-        feed.innerHTML = renderDiaryEmptyPage('fa-book', 'Choose a class', 'Pick a class from the header to open its diary.');
+        showMonth([]);
+        feed.innerHTML = renderDiaryEmptyPage('book', 'Choose a class', 'Pick a class from the header to open its diary.');
         return;
     }
 
@@ -694,7 +738,7 @@ export async function renderAdventureLog() {
         });
     } else {
         // Fetch from Firestore on-demand for older months
-        feed.innerHTML = renderDiaryEmptyPage('fa-spinner fa-spin', `Turning back to ${formatMonthKey(currentLogFilter.month, 'long')}…`, '');
+        feed.innerHTML = renderDiaryEmptyPage('waiting', `Turning back to ${formatMonthKey(currentLogFilter.month, 'long')}…`, '');
         try {
             const { fetchAdventureLogsForMonth } = await import('../../db/queries.js');
             logsForClass = await fetchAdventureLogsForMonth(currentLogFilter.classId, year, month);
@@ -707,35 +751,48 @@ export async function renderAdventureLog() {
     if (state.get('currentLogFilter').classId !== wanted.classId || state.get('currentLogFilter').month !== wanted.month) return;
 
     renderDiaryMonthStats(logsForClass);
-    renderDiaryTrail(logsForClass);
+    showMonth(logsForClass);
 
     if (logsForClass.length === 0) {
         const selectedMonthDisplay = formatMonthKey(currentLogFilter.month, 'long');
-        feed.innerHTML = renderDiaryEmptyPage('fa-feather-alt', `No pages yet for ${selectedMonthDisplay}`, 'Award some stars in a lesson, then press Crown Today\'s Hero to begin the first page.');
+        feed.innerHTML = renderDiaryEmptyPage('quill', `No pages yet for ${selectedMonthDisplay}`, 'Award some stars in a lesson, then press Crown Today\'s Hero to begin the first page.');
         return;
     }
 
-    // Sort descending by date
-    logsForClass.sort((a, b) => utils.parseFlexibleDate(b.date) - utils.parseFlexibleDate(a.date));
+    layPage();
+}
 
-    // Only a page that is new or changed is drawn; the others keep their elements.
-    const fresh = patchList(feed, logsForClass.map((log) => ({ id: log.id, html: renderDiaryEntry(log) })), (html) => {
-        const holder = document.createElement('template');
-        holder.innerHTML = html.trim();
-        return holder.content.firstElementChild;
-    });
+/** Puts a month's pages under the book. */
+function showMonth(logs) {
+    pages = monthPages(canUseFeature('adventureLog') ? logs : [], timeOfLog);
+    renderMonthWall();
+    document.querySelector('#adventure-log-tab .al-month')?.classList.toggle('is-empty', !pages.length);
+    if (!pages.length) showArrows(null, null);
+}
+function showArrows(before, after) {
+    document.querySelectorAll('#adventure-log-tab [data-al-flip]').forEach((b) => { b.hidden = !(b.dataset.alFlip === '1' ? after : before); });
+}
 
+/** Lays the open page in the book. Drawn again only when it has changed, so its living picture is left in peace. */
+function layPage() {
+    const feed = document.getElementById('adventure-log-feed');
+    const { page, before, after } = openNow();
+    if (!feed || !page) return;
+    const fresh = patchList(feed, [{ id: page.id, html: renderDiaryEntry(page) }], elementOf);
+    renderMonthWall();
+    showArrows(before, after);
     bindDiaryText(feed);
     wakeDiaryText(feed);
-
-    // New pages are laid down one after the other; those further down are simply there.
+    if (page.livingPage) {
+        import('../../features/livingPage/stage.js')
+            .then((m) => m.watchLivingPages(feed, (id) => { const log = pages.find((p) => p.id === id); return log ? { log, names: namesOf, fresh: log.date === utils.getTodayDateString() } : null; }))
+            .catch(quietly('ui/tabs/log.js'));
+    }
     // Without motion the entrance never ends and the page would stay invisible, so it is not started.
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    [...feed.children].filter((page) => fresh.includes(page.dataset.logId)).slice(0, 3).forEach((page, index) => {
-        page.style.setProperty('--i', index);
-        page.classList.add('pop-in-start');
-        page.addEventListener('animationend', (event) => { if (event.target === page) page.classList.remove('pop-in-start'); });
-    });
+    if (!fresh.length || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const el = feed.firstElementChild;
+    el.classList.add('pop-in-start');
+    el.addEventListener('animationend', (event) => { if (event.target === el) el.classList.remove('pop-in-start'); });
 }
 
 // --- GLOBAL UI SYNC FUNCTIONS ---

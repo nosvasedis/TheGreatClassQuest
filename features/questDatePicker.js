@@ -4,6 +4,7 @@
 // on phones (openQuestDatePicker). Lesson days carry a pin, closures are hatched, today is ringed and
 // the picked day is stamped. Lazy-loaded with its CSS. Day arithmetic: features/questDateCore.mjs.
 import * as state from '../state.js';
+import { studySign } from './scholarStudyArt.mjs';
 import { addDays, inRange, isoOf, monthWeeks, noon, parseIso, quickPicks, relativeWords, sameDay, sameDayInMonth } from './questDateCore.mjs';
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
@@ -38,11 +39,11 @@ function buildCalendar(panel, { input, classId, mode = 'plan', min = '', max = '
     panel.innerHTML = `
         <div class="qdp-binding" aria-hidden="true">${'<span></span>'.repeat(8)}</div>
         <div class="qdp-head">
-            <button type="button" class="qdp-nav" data-qdp-step="-1" aria-label="Previous month"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+            <button type="button" class="qdp-nav" data-qdp-step="-1" aria-label="Previous month">${studySign('left')}</button>
             <div class="qdp-title" aria-live="polite"><span class="qdp-title__month"></span><span class="qdp-title__year"></span></div>
-            <button type="button" class="qdp-nav" data-qdp-step="1" aria-label="Next month"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+            <button type="button" class="qdp-nav" data-qdp-step="1" aria-label="Next month">${studySign('right')}</button>
         </div>
-        <div class="qdp-quick">${picks.map((p) => `<button type="button" class="qdp-chip${p.lesson ? ' qdp-chip--lesson' : ''}" data-qdp-pick="${isoOf(p.date)}">${p.lesson ? '<i class="fas fa-thumbtack" aria-hidden="true"></i>' : ''}${p.label}</button>`).join('')}</div>
+        <div class="qdp-quick">${picks.map((p) => `<button type="button" class="qdp-chip${p.lesson ? ' qdp-chip--lesson' : ''}" data-qdp-pick="${isoOf(p.date)}">${p.lesson ? studySign('pin') : ''}${p.label}</button>`).join('')}</div>
         <div class="qdp-weekdays" aria-hidden="true">${WEEKDAYS.map((w, i) => `<span${i > 4 ? ' class="is-weekend"' : ''}>${w}</span>`).join('')}</div>
         <div class="qdp-grid-wrap"><div class="qdp-grid" role="grid"></div></div>
         <div class="qdp-foot">

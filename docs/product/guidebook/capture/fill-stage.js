@@ -26,7 +26,7 @@ import {
 } from '../../../../features/grandCeremonyView.js';
 import { GUILD_IDS, getGuildById as liveGuild } from '../../../../features/guilds.js';
 import { buildRegister } from '../../../../features/attendanceRegisterCore.mjs';
-import { attendanceRegisterHtml, duskSceneSvg } from '../../../../ui/modals/attendanceView.mjs';
+import { attendanceRegisterHtml, classroomSceneHtml } from '../../../../ui/modals/attendanceView.mjs';
 import { getQuestMapZoneForProgressPercent } from '../../../../features/questMapZones.mjs';
 
 // The stage page lives under docs/, so root-relative asset paths need a leading slash.
@@ -334,9 +334,9 @@ export function showAttendanceChronicle() {
   if (!modal || !content) return;
   modal.classList.remove('hidden');
   modal.classList.add('capture-ac');
-  if (title) title.textContent = 'Attendance Chronicle';
+  if (title) title.textContent = 'Attendance';
   document.getElementById('attendance-chronicle-class').textContent = '🦉 Junior B Owls';
-  document.getElementById('attendance-chronicle-scene').innerHTML = duskSceneSvg();
+  document.getElementById('attendance-chronicle-scene').innerHTML = classroomSceneHtml(new URL('../../../../assets/pages/at-classroom.webp', import.meta.url).href);
   content.innerHTML = attendanceChronicleInnerHtml();
 }
 

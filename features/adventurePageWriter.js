@@ -174,10 +174,10 @@ export async function openAdventurePageWriter(logId) {
         heroHtml: diaryEditorHeroHtml(log.hero || 'The Class Team'),
         pictureHtml: diaryPictureControlsHtml({
             canGenerate: canPaint,
-            generateLabel: 'Paint it from my words',
-            generateIcon: 'fa-palette',
+            generateLabel: 'Draw it from my words',
+            generateIcon: 'fa-paintbrush',
             hint: canPaint
-                ? 'Upload a JPG, PNG or WebP (up to 8 MB), or write your story and let the Chronicler paint it.'
+                ? 'Upload a JPG, PNG or WebP (up to 8 MB), or write your story and let your heroes act it out.'
                 : 'Upload a JPG, PNG or WebP, up to 8 MB. A picture is optional.'
         }),
         learnedHtml: buildLearnedHtml(learned),

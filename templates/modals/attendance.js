@@ -1,13 +1,14 @@
 // templates/modals/attendance.js
 // Log New Trial marking board, attendance chronicle, trial history, hidden print templates
-import { DICTATION_ART, TEST_ART, owlSvg } from '../../features/scholarStudyArt.mjs';
+import { folioIcon } from '../../features/scholarFolioArt.mjs';
+import { DICTATION_ART, TEST_ART, owlSvg, studySign } from '../../features/scholarStudyArt.mjs';
 
 export const attendanceModalsHTML = `
     <div id="bulk-trial-modal"
         class="tl-overlay fixed inset-0 z-[73] flex items-center justify-center p-2 sm:p-4 hidden"
         role="dialog" aria-modal="true" aria-labelledby="bulk-trial-title">
         <div id="bulk-trial-shell" class="tl-board pop-in" data-mode="sheet">
-            <button type="button" class="tl-x" data-tl-close aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+            <button type="button" class="tl-x" data-tl-close aria-label="Close">${studySign('close')}</button>
             <!-- The cover: which trial this is -->
             <aside class="tl-cover">
                 <span class="tl-cover__owl" aria-hidden="true">${owlSvg('calm')}</span>
@@ -23,9 +24,9 @@ export const attendanceModalsHTML = `
                     <div class="tl-field tl-field--date">
                         <span class="tl-field__label">Date</span>
                         <button id="bulk-trial-date-chip" type="button" class="tl-date" aria-haspopup="dialog" aria-expanded="false">
-                            <i class="fas fa-calendar-day" aria-hidden="true"></i>
+                            ${folioIcon('calendar')}
                             <span id="bulk-trial-date-display" class="tl-date__text">--/--/----</span>
-                            <i class="fas fa-chevron-down dp-chevron" aria-hidden="true"></i>
+                            <span class="dp-chevron" aria-hidden="true">${studySign('down')}</span>
                         </button>
                         <input type="date" id="bulk-trial-date" class="sr-only" tabindex="-1" aria-hidden="true">
                     </div>
@@ -56,10 +57,10 @@ export const attendanceModalsHTML = `
                 <div class="tl-sheet__foot">
                     <button id="bulk-trial-close-btn" type="button" class="tl-btn tl-btn--ghost">Cancel</button>
                     <button id="bulk-trial-save-btn" type="button" class="tl-btn tl-btn--save">
-                        <i class="fas fa-stamp" aria-hidden="true"></i> Save results
+                        ${studySign('check')} Save results
                     </button>
                 </div>
-                <span class="tl-saved" aria-hidden="true"><i class="fas fa-check"></i>Marked!</span>
+                <span class="tl-saved" aria-hidden="true">${studySign('check')}Marked!</span>
             </div>
         </div>
     </div>
@@ -70,10 +71,10 @@ export const attendanceModalsHTML = `
         role="dialog" aria-modal="true" aria-labelledby="attendance-chronicle-title">
         <div class="attendance-chronicle-modal-panel ar-house pop-in">
             <button id="attendance-chronicle-close-btn" type="button" class="ar-close"
-                aria-label="Close attendance chronicle"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                aria-label="Close attendance">${studySign('close')}</button>
             <div id="attendance-chronicle-scene" class="ar-sky" aria-hidden="true"></div>
             <header class="ar-plaque">
-                <h2 id="attendance-chronicle-title" class="ar-plaque__title">Attendance Chronicle</h2>
+                <h2 id="attendance-chronicle-title" class="ar-plaque__title">Attendance</h2>
                 <p id="attendance-chronicle-class" class="ar-plaque__class"></p>
             </header>
             <div id="attendance-chronicle-content" class="ar-content"></div>
@@ -84,29 +85,26 @@ export const attendanceModalsHTML = `
         class="th-overlay fixed inset-0 z-[71] flex items-center justify-center p-2 sm:p-4 hidden"
         role="dialog" aria-modal="true" aria-labelledby="trial-history-title">
         <div class="th-book pop-in">
-            <button id="trial-history-close-btn" type="button" class="th-x" aria-label="Close trial history"><i class="fas fa-xmark" aria-hidden="true"></i></button>
-            <!-- The filing cabinet: pull a drawer, choose how the papers lie -->
-            <aside class="th-cabinet">
-                <h2 id="trial-history-title" class="th-title">Trial History</h2>
-                <div id="trial-history-view-toggle" class="th-drawers" role="tablist" aria-label="Kind of trial"></div>
-                <div id="trial-history-controls-container" class="th-tray">
-                    <div id="trial-history-mode-toggle" class="th-seg" role="group" aria-label="Arrange records"></div>
-                    <div id="trial-history-sort-row" class="th-sortbar"></div>
-                </div>
-                <div id="trial-history-actions" class="th-cabinet__actions"></div>
-            </aside>
-            <!-- The papers from that drawer -->
+            <button id="trial-history-close-btn" type="button" class="th-x" aria-label="Close trial history">${studySign('close')}</button>
+            <header class="th-head">
+                <h2 id="trial-history-title" class="th-title">Trial History<small id="trial-history-class"></small></h2>
+                <div id="trial-history-view-toggle" class="th-kinds" role="tablist" aria-label="Kind of trial"></div>
+                <label class="th-search">
+                    ${studySign('search')}
+                    <input id="trial-history-search" type="search" autocomplete="off" spellcheck="false"
+                        placeholder="Find a scholar or trial" aria-label="Find a scholar or trial">
+                </label>
+                <div id="trial-history-actions" class="th-head__actions"></div>
+            </header>
+            <!-- The road of months: a closed month opens in its own place when the teacher reaches it -->
+            <nav class="th-side" aria-label="Months"><ol id="trial-history-road" class="th-road"></ol></nav>
             <div class="th-page">
-                <header class="th-page__head">
-                    <p id="trial-history-summary" class="th-summary"></p>
-                    <label class="th-search">
-                        <i class="fas fa-search" aria-hidden="true"></i>
-                        <input id="trial-history-search" type="search" autocomplete="off" spellcheck="false"
-                            placeholder="Find a scholar or trial" aria-label="Find a scholar or trial">
-                    </label>
-                </header>
-                <div id="trial-history-content" class="th-pages scrollbar-custom"></div>
-                <p id="trial-history-range" class="th-range"></p>
+                <div id="trial-history-controls-container" class="th-tray">
+                    <p id="trial-history-summary" class="th-summary" aria-live="polite"></p>
+                    <div id="trial-history-mode-toggle"></div>
+                    <div id="trial-history-sort-row"></div>
+                </div>
+                <div id="trial-history-content" class="th-pages scrollbar-custom" tabindex="0" aria-label="Marked papers"></div>
             </div>
         </div>
     </div>

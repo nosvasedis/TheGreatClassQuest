@@ -3,7 +3,7 @@
 // so the app and the guidebook capture render the exact same rows.
 
 import { heroFaceAttr } from '../ui/core/heroFace.mjs';
-import { owlSvg } from './scholarStudyArt.mjs';
+import { owlSvg, studySign } from './scholarStudyArt.mjs';
 
 const esc = (value) => String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -87,14 +87,27 @@ export function trialDateLabel(isoDate, todayIso) {
     return sameYear ? pretty : `${pretty} ${y}`;
 }
 
-/** Legend under the sheet heading: the grade stamps, or the score it is out of. */
-export function trialScaleLegendHtml(scheme) {
+/** What the present/absent button of a row shows. */
+export const trialAttendHtml = (isAbsent) => `${studySign(isAbsent ? 'close' : 'check')}<span>${isAbsent ? 'Absent' : 'Present'}</span>`;
+
+/**
+ * Legend over the sheet: the score it is out of, or the grade stamps.
+ * fill: the stamps are buttons that give the same mark to everyone still without one.
+ * undo: how many marks the last press filled in ("Undo 6").
+ */
+export function trialScaleLegendHtml(scheme, { fill = false, undo = 0 } = {}) {
     if (!scheme) return '';
     if (scheme.mode === 'qualitative') {
         const stamps = (scheme.scale || [])
-            .map((entry) => `<span class="tl-legend__stamp tl-ink--${gradeToneForPercent(entry.normalizedPercent)}">${esc(entry.label)}</span>`)
+            .map((entry) => {
+                const tone = `tl-legend__stamp tl-ink--${gradeToneForPercent(entry.normalizedPercent)}`;
+                return fill
+                    ? `<button type="button" class="${tone}" data-tl-fill="${esc(entry.label)}" title="Give ${esc(entry.label)} to everyone without a mark">${esc(entry.label)}</button>`
+                    : `<span class="${tone}">${esc(entry.label)}</span>`;
+            })
             .join('');
-        return `${stamps}`;
+        if (!fill) return stamps;
+        return `<span class="tl-legend__word">Give the rest</span>${stamps}${undo ? `<button type="button" class="tl-legend__undo" data-tl-undo>Undo ${undo}</button>` : ''}`;
     }
     const max = Number(scheme.maxScore) || 100;
     return `<span class="tl-legend__score">Marks out of <b>${max}</b></span>`;
@@ -143,8 +156,7 @@ export function trialRowHtml({ student, scheme, isAbsent = false, wasAbsent = is
         ? `<button type="button" class="toggle-absent-btn hidden" tabindex="-1" aria-hidden="true" data-was-absent="false"></button>`
         : `<button type="button" class="tl-attend toggle-absent-btn${isAbsent ? ' is-absent' : ''}" data-was-absent="${wasAbsent ? 'true' : 'false'}"
                 aria-pressed="${isAbsent ? 'true' : 'false'}" title="${isAbsent ? 'Mark present' : 'Mark absent'}">
-                <i class="fas ${isAbsent ? 'fa-user-slash' : 'fa-user-check'}" aria-hidden="true"></i>
-                <span>${isAbsent ? 'Absent' : 'Present'}</span>
+                ${trialAttendHtml(isAbsent)}
             </button>`;
 
     const unmark = `<button type="button" class="tl-unmark${unmarkable ? ' active' : ''}" data-unmarkable-toggle
@@ -279,10 +291,10 @@ export function pendingTestPromptHtml({ classData = {}, pendingTests = [], hasDi
                     ${item.chipLabel ? `<span class="ptp-slip__chip">${esc(item.chipLabel)}</span>` : ''}
                 </span>
                 <strong class="ptp-slip__title">${esc(item.title || 'Scheduled Test')}</strong>
-                ${item.dateLabel ? `<span class="ptp-slip__date"><i class="far fa-calendar" aria-hidden="true"></i> ${esc(item.dateLabel)}</span>` : ''}
+                ${item.dateLabel ? `<span class="ptp-slip__date">${esc(item.dateLabel)}</span>` : ''}
                 ${item.curriculum ? `<span class="ptp-slip__topics"><b>Topics</b> ${esc(item.curriculum)}</span>` : ''}
             </span>
-            ${multiple ? `<span class="ptp-slip__check" aria-hidden="true"><i class="fas fa-check"></i></span>` : ''}`;
+            ${multiple ? `<span class="ptp-slip__check" aria-hidden="true">${studySign('check')}</span>` : ''}`;
         if (multiple) {
             return `<button type="button" class="ptp-slip ptp-slip--pickable${selected ? ' is-selected' : ''}" data-ptp-index="${idx}" aria-pressed="${selected ? 'true' : 'false'}">${inner}</button>`;
         }
@@ -291,14 +303,14 @@ export function pendingTestPromptHtml({ classData = {}, pendingTests = [], hasDi
 
     return `
         <div class="ptp-card pop-in" role="dialog" aria-modal="true" aria-labelledby="pending-test-prompt-title">
-            <button type="button" class="tl-x" data-ptp-action="dismiss" aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+            <button type="button" class="tl-x" data-ptp-action="dismiss" aria-label="Close">${studySign('close')}</button>
             <div class="ptp-perch" aria-hidden="true">${owlSvg('letter')}<span class="ptp-perch__branch"></span></div>
             <div class="ptp-letter">
                 <p class="ptp-class"><span aria-hidden="true">${esc(classLogo)}</span><span>${esc(className)}</span></p>
                 <h2 id="pending-test-prompt-title" class="ptp-title">${esc(heading)}</h2>
                 <div class="ptp-slips" role="${multiple ? 'radiogroup' : 'group'}" aria-label="Pending tests">${slipsHtml}</div>
                 <div class="ptp-actions">
-                    <button type="button" class="tl-btn tl-btn--save" data-ptp-action="log"><i class="fas fa-feather-pointed" aria-hidden="true"></i><span>Mark this test</span></button>
+                    <button type="button" class="tl-btn tl-btn--save" data-ptp-action="log">${studySign('pen')}<span>Mark this test</span></button>
                     <button type="button" class="tl-btn tl-btn--ghost" data-ptp-action="other"><span>${esc(otherLabel)}</span></button>
                 </div>
             </div>

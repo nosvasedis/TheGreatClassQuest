@@ -63,7 +63,7 @@ export function skyNews(news, from) {
     const own = news.entries.find((e) => e.mine);
     if (news.kind !== 'since' || !own?.up || own.from <= 100) return news;
     const entries = news.entries.map((e) => {
-        const start = !e.up ? e.to : e.from <= 100 ? 100 : Math.min(e.to, Math.max(from, e.from)); const moved = Boolean(e.up) && (e.to - start >= SMALLEST_STEP || e.capRankChanged);
+        const start = !e.up ? e.to : e.from <= 100 ? 100 : Math.min(e.to, Math.max(from, e.from)); const moved = Boolean(e.up && (e.to - start >= SMALLEST_STEP || e.capRankChanged));
         return { ...e, from: moved ? start : e.to, moved };
     });
     return { ...news, kind: entries.some((e) => e.moved) ? 'since' : 'none', entries };
@@ -94,4 +94,12 @@ export const raceWords = (quiet = false) => ({
 export function gentleStory(told, entries) {
     const mine = entries.find((e) => e.mine);
     return { ...told, hero: mine?.key || told.hero, style: 'onward', top: 'What a journey!', ending: mine ? `Well done, ${mine.name}!` : 'Well done, everyone!', sub: '', own: null };
+}
+
+/** Where the postcard hangs: over its place, else under it, else beside it; never under the header or the dock. */
+export function cardPlace(spot, rx, ry, [w, h], room, head = 0, foot = 0) {
+    const top = head + 12; const low = room.height - foot - h - 12; const x = Math.max(12, Math.min(room.width - w - 12, spot.x - w / 2));
+    const over = spot.y - ry - h - 10; if (over >= top) return { x, y: over };
+    const under = spot.y + ry + 44; if (under <= low) return { x, y: under };
+    const right = spot.x + rx + 14; return { x: right + w + 12 <= room.width ? right : Math.max(12, spot.x - rx - w - 14), y: Math.max(top, Math.min(low, spot.y - h / 2)) };
 }

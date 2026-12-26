@@ -539,6 +539,3 @@ export function openBestowBoonModal(receiverId) {
 
     showAnimatedModal('bestow-boon-modal');
 }
-
-// The Team Quest realm overview lives in its own module.
-export { openZoneOverviewModal } from './realmOverview.js';

@@ -72,7 +72,7 @@ test('in the view of the whole race nobody is hidden: not the start by the butto
 
 test('a milestone has one card and one page: no second window for the realms, no counts for the youngest', () => {
     const cards = read('features/questWorld/travel/travelCards.js');
-    assert.doesNotMatch(cards, /zone-trigger/); assert.equal(cards.match(/portal-trigger/g).length, 1); assert.match(cards, /ownSound/);
+    assert.doesNotMatch(cards, /zone-trigger|portal-trigger/); assert.match(cards, /ownSound/);
     const parties = [{ id: 'a', name: 'Bees', at: 10, stars: 10, goal: 100, mine: true }, { id: 'b', name: 'Ants', at: 5, stars: 5, goal: 100 }]; const silver = milestoneInfo('silver', parties);
     assert.equal(milestoneLine(silver), 'Bees: 20 stars to go'); assert.equal(milestoneLine(silver, true), 'Bees and others are on the way');
     assert.equal(milestoneWhere(silver), '30% of the month’s goal'); assert.doesNotMatch(milestoneWhere(silver, true), /\d/);

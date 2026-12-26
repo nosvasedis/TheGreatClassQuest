@@ -2,11 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     buildKeepers,
-    buildPortalView,
     completedThisMonth,
-    describeMine,
-    orderThroughPortal,
-    partiesAtThreshold
+    orderThroughPortal
 } from '../features/crystalPortalCore.mjs';
 
 const at = (day) => new Date(2026, 9, day, 12).getTime();
@@ -33,13 +30,6 @@ test('a completion from another month is not this month\'s', () => {
     assert.equal(order[0].first, false);
 });
 
-test('the threshold holds Crystal Realm parties with the stars they still need', () => {
-    const near = partiesAtThreshold([party('a', 84), party('b', 85), party('c', 97.5), party('d', 100)]);
-    assert.deepEqual(near.map((p) => p.id), ['c', 'b']);
-    assert.equal(near[0].starsToGo, 3);
-    assert.equal(near[1].starsToGo, 15);
-});
-
 test('keepers count each month once and include this month live', () => {
     const keepers = buildKeepers(
         [party('a', 100), party('b', 50)],
@@ -51,25 +41,4 @@ test('keepers count each month once and include this month live', () => {
     assert.equal(keepers[0].count, 2);
     assert.equal(keepers[1].count, 1);
     assert.equal(keepers[1].months[1].done, false);
-});
-
-test('your class reads as through, at the threshold or on the road', () => {
-    const through = orderThroughPortal([party('a', 100, { completedAt: at(2) })], '2026-10');
-    assert.equal(describeMine(party('a', 100), through).state, 'through');
-    assert.equal(describeMine(party('b', 90), through).state, 'threshold');
-    const road = describeMine(party('c', 40), through);
-    assert.equal(road.state, 'road');
-    assert.equal(road.starsToGo, 60);
-    assert.equal(describeMine(null, through), null);
-});
-
-test('the view is sealed until a class steps through, and waits for the year record', () => {
-    const sealed = buildPortalView({ parties: [party('a', 60), party('b', 90)], monthKey: '2026-10' });
-    assert.equal(sealed.open, false);
-    assert.equal(sealed.road, 1);
-    assert.equal(sealed.keepers, null);
-    const open = buildPortalView({ parties: [party('a', 100)], activeClassId: 'a', history: [], monthKey: '2026-10', monthKeys: ['2026-10'] });
-    assert.equal(open.open, true);
-    assert.equal(open.mine.state, 'through');
-    assert.equal(open.yearOpenings, 1);
 });

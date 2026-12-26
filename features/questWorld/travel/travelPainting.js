@@ -70,8 +70,8 @@ export async function keptLike(job) {
 
 // ── The clearing round a class's campfire ──
 const CAMPS_KEPT = 16;
-const campName = ({ season, realm, cloth, light, soft, width }) => `/__quest-travel/${VERSION}/${season}-camp-${realm}-${cloth}-${light}${soft ? '-soft' : ''}-${width}`;
-/** { back, front }: the clearing and the leaves before it, kept on this device or painted now. */
+const campName = ({ season, realm, cloth, place, light, soft, width }) => `/__quest-travel/${VERSION}/${season}-${place ? `place-${place}` : `camp-${realm}-${cloth}`}-${light}${soft ? '-soft' : ''}-${width}`;
+/** { back, front }: the clearing (or a milestone: `place`, see land/placePlan.mjs) and the leaves before it, kept on this device or painted now. */
 export async function getCampPainting(job) {
     const name = campName(job);
     try {
@@ -89,7 +89,7 @@ export async function getCampPainting(job) {
             try {
                 const store = await openStore(); if (!store || !data.blobs) return;
                 await store.put(`${name}.back.webp`, new Response(data.blobs[0])); await store.put(`${name}.front.webp`, new Response(data.blobs[1]));
-                const kept = (await store.keys()).filter((r) => r.url.includes('-camp-')); for (const old of kept.slice(0, Math.max(0, kept.length - CAMPS_KEPT * 2))) await store.delete(old);
+                const kept = (await store.keys()).filter((r) => r.url.includes(job.place ? '-place-' : '-camp-')); for (const old of kept.slice(0, Math.max(0, kept.length - CAMPS_KEPT * 2))) await store.delete(old);
             } catch (error) { quietly('travelPainting camp store')(error); }
         };
         worker.postMessage({ camp: true, ...job, detail: job.width > 1500 ? 1.5 : 1.1 });

@@ -1,0 +1,28 @@
+/**
+ * The badge a class wears on the Team Quest map: an enamel medal in the class's own colour with a beaded gold edge, a
+ * crown for whoever leads, a seal with the place. The class's emblem lies under the ring, in its open middle. Data
+ * URLs, so one picture serves every badge of a colour. Pure.
+ */
+export const CLASS_CLOTHS = Object.freeze([['#c8413b', '#f4806f', '#7f1f22'], ['#2f74bd', '#74b4f2', '#174576'], ['#3a9a63', '#7cd69c', '#1c5b39'], ['#8a55c4', '#c09af0', '#512a82'], ['#d98a1f', '#ffc966', '#8a510a'], ['#1f9a9a', '#69d8d3', '#0c5b60']]);
+const SLATE = ['#77748c', '#b0adc2', '#45425c'];
+const url = (svg) => `data:image/svg+xml,${encodeURIComponent(svg.replace(/\s*\n\s*/g, ''))}`;
+const once = (make) => { const made = new Map(); return (...key) => { const k = key.join('|'); if (!made.has(k)) made.set(k, make(...key)); return made.get(k); }; };
+const n = (v) => Number(v.toFixed(2));
+const round = (count, r, draw) => Array.from({ length: count }, (_, i) => { const a = (i / count) * Math.PI * 2; return draw(n(50 + Math.cos(a) * r), n(50 + Math.sin(a) * r), i); }).join('');
+const GOLD = '<linearGradient id="g" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#fff6cf"/><stop offset=".35" stop-color="#ffd65e"/><stop offset=".7" stop-color="#d9962a"/><stop offset="1" stop-color="#a4660f"/></linearGradient><radialGradient id="b" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fffbe4"/><stop offset=".45" stop-color="#ffd968"/><stop offset="1" stop-color="#b9771a"/></radialGradient>';
+
+/** The ring: `cloth` 0–5, or 'slate' while a race still keeps the place secret. */
+export const medalSrc = once((cloth) => {
+    const [mid, lit, deep] = cloth === 'slate' ? SLATE : CLASS_CLOTHS[Number(cloth) % 6 || 0];
+    const ring = (r, inner) => `M${50 - r} 50a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0-${r * 2} 0ZM${50 - inner} 50a${inner} ${inner} 0 1 1 ${inner * 2} 0a${inner} ${inner} 0 1 1-${inner * 2} 0Z`;
+    return url(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>${GOLD}<linearGradient id="e" x1=".2" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="${lit}"/><stop offset=".5" stop-color="${mid}"/><stop offset="1" stop-color="${deep}"/></linearGradient><radialGradient id="s" cx=".5" cy=".5" r=".5"><stop offset=".78" stop-color="#3a1c08" stop-opacity="0"/><stop offset="1" stop-color="#3a1c08" stop-opacity=".42"/></radialGradient></defs>
+        <path d="${ring(49, 44)}" fill="url(#g)"/>${round(32, 46.6, (x, y) => `<circle cx="${x}" cy="${y}" r="2.900" fill="url(#b)"/>`)}
+        <path d="${ring(44.2, 32)}" fill="url(#e)"/><path d="M12.500 43A38.500 38.500 0 0 1 60 12.800" fill="none" stroke="#fff" stroke-width="4.200" stroke-linecap="round" opacity=".5"/><path d="M80 74a38.500 38.500 0 0 1-15 11.500" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".28"/>
+        ${round(4, 38.200, (x, y, i) => `<path d="M0-4.600 1.500-1.500 4.600 0 1.500 1.500 0 4.600-1.500 1.500-4.600 0-1.500-1.500Z" transform="translate(${x} ${y}) rotate(${i * 90})" fill="#fff3c4"/>`)}
+        <path d="${ring(33.500, 30.200)}" fill="url(#g)"/><circle cx="50" cy="50" r="30.500" fill="url(#s)"/></svg>`);
+});
+/** Rays of light behind the class in view. */
+export const medalRays = once(() => url(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="r"><stop offset=".55" stop-color="#ffdc6a"/><stop offset="1" stop-color="#ffdc6a" stop-opacity="0"/></radialGradient><radialGradient id="h"><stop offset=".6" stop-color="#fff2b0" stop-opacity=".95"/><stop offset="1" stop-color="#ffd24a" stop-opacity="0"/></radialGradient></defs><circle cx="50" cy="50" r="47" fill="url(#h)"/>${Array.from({ length: 16 }, (_, i) => `<path d="M${i % 2 ? 46.8 : 45.5} 50 50 ${i % 2 ? 6 : 0} ${i % 2 ? 53.2 : 54.5} 50Z" transform="rotate(${i * 22.5} 50 50)" fill="url(#r)"/>`).join('')}</svg>`));
+export const medalCrown = once((cloth) => { const [mid, lit] = CLASS_CLOTHS[Number(cloth) % 6 || 0]; return url(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 44"><defs>${GOLD}</defs><path d="M9 38Q5 22 3 11.500q8 6.500 13.500 9.500Q24 14 30 3.500 36 14 43.500 21 49 18 57 11.500 55 22 51 38q-21 5.500-42 0Z" fill="url(#g)"/><path d="M9 38q-1-5-2-9.500 23 6.500 46 0-1 4.500-2 9.500-21 5.500-42 0Z" fill="#8f560c" opacity=".28"/><path d="M10 35.500q20 5 40 0" fill="none" stroke="#fff3bd" stroke-width="1.600" stroke-linecap="round"/>${[[3.6, 10.5], [30, 4], [56.4, 10.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.500" fill="url(#b)"/>`).join('')}<circle cx="30" cy="27" r="4.600" fill="${mid}"/><circle cx="28.600" cy="25.500" r="1.900" fill="${lit}"/><circle cx="17" cy="27.500" r="2.600" fill="#fff6dc"/><circle cx="43" cy="27.500" r="2.600" fill="#fff6dc"/></svg>`); });
+const SEALS = { 1: ['#fff3b8', '#ffc93c', '#b8730c'], 2: ['#ffffff', '#c9d3e2', '#74829a'], 3: ['#ffe3c4', '#e0965a', '#8f4d20'] };
+export const medalSeal = once((rank) => { const [hi, mid, low] = SEALS[rank] || ['#fffdf5', '#f1dfb8', '#a8854c']; return url(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><defs><radialGradient id="a" cx=".36" cy=".28" r=".9"><stop offset="0" stop-color="${hi}"/><stop offset=".55" stop-color="${mid}"/><stop offset="1" stop-color="${low}"/></radialGradient></defs><path d="M${Array.from({ length: 24 }, (_, i) => { const a = (i / 24) * Math.PI * 2; const r = i % 2 ? 17 : 19.5; return `${n(20 + Math.cos(a) * r)} ${n(20 + Math.sin(a) * r)}`; }).join('L')}Z" fill="${low}"/><circle cx="20" cy="20" r="16.500" fill="url(#a)"/><circle cx="20" cy="20" r="13.600" fill="none" stroke="#fff" stroke-width="1.200" opacity=".6"/></svg>`); });

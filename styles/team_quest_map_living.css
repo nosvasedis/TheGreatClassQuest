@@ -397,7 +397,7 @@
     animation: tq-portal-glow 3.2s ease-in-out infinite;
 }
 
-/* The Portal is a button: tapping it opens the Crystal Portal modal (ui/modals/crystalPortal.js). */
+/* The Portal is a button: tapping it opens the Portal's own place (ui/modals/questPlace.js). */
 .tq-route-finish__button {
     position: absolute;
     inset: 0;

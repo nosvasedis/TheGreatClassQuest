@@ -265,7 +265,7 @@ export function mountCamp({ root, look, map, book, left, wake, lite = () => fals
 
     /** Its page is laid once where nobody sees it, so that its pictures are ready when it opens. */
     async function drawPage(p) {
-        const page = document.createElement('div'); page.className = 'tv-camp__ahead'; page.setAttribute('aria-hidden', 'true'); page.inert = true; page.innerHTML = campPageHtml(p.item.model, { many: true, quiet: quiet() }); root.append(page);
+        const page = document.createElement('div'); page.className = 'tv-camp__ahead'; page.setAttribute('aria-hidden', 'true'); page.inert = true; page.innerHTML = campPageHtml(p.item.model, { many: true, quiet: quiet(), cloth: p.cloth || 0 }); root.append(page);
         await Promise.all([...page.querySelectorAll('img')].map((img) => img.decode().catch(() => {}))); await new Promise((r) => { setTimeout(r, 400); }); page.remove();
     }
 

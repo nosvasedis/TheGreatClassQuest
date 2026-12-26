@@ -11,6 +11,7 @@ import * as prop from './monthProps.mjs';
 import { modelMesh } from './landPlan.mjs';
 import { CAMP_CLOTHS } from './campModel.mjs';
 import { lookOf } from '../monthLook.mjs';
+import { PLACE_REALM, dressPlace } from './placePlan.mjs';
 
 /** The picture is 1600 × 900 units, as the map is; the fire's foot lies at CAMP_FIRE on it. */
 export const CAMP_SIZE = Object.freeze({ width: 1600, height: 900 });
@@ -150,14 +151,14 @@ const SCENES = {
     }
 };
 
-/** Everything of the clearing, in the shape of buildLandPlan(). `front`: only the leaves nearest to the eye. */
-export function buildCampPlan({ season = 'october', realm = 'bronze', cloth = 0, front = false } = {}) {
+/** Everything of the clearing, in the shape of buildLandPlan(). `front`: only the leaves nearest to the eye. `place`: a milestone (placePlan.mjs) instead of a camp. */
+export function buildCampPlan({ season = 'october', place = '', realm = PLACE_REALM[place] || 'bronze', cloth = 0, front = false } = {}) {
     const look = { ...lookOf(season) }; if (look.snow > 0.8) look.snow = 1; if (realm === 'silver' && look.snow < 0.5) look.snow = 0.42;
     if (realm === 'sky') Object.assign(look, { snow: 0, grass: ['#9bd8b4', '#7fc7a4', '#c3ecc8'], leafy: ['#f0a9d0', '#d9a4f2', '#f7c4dc'], bush: ['#e6a2d8', '#b8a0ee'], flowers: ['#fff3b8', '#ffd0ea', '#ffffff'] });
     const m = new Mesh(front ? 256 : 90000); const rand = seeded(31 + CAMP_REALMS.indexOf(realm) * 7); const beds = new Map(); const height = campGround(realm);
     const pick = (list) => list[Math.floor(rand() * list.length) % list.length];
     const put = (name, x, y, z, s, hex) => { if (!beds.has(name)) beds.set(name, []); beds.get(name).push(x, y, z, s, rand() * 6.283, ...rgb(hex).map((v) => v / 255)); };
-    const done = () => ({ look, meshes: m.count ? [m] : [], plants: [...beds].map(([name, list]) => ({ name, mesh: modelMesh(name), instances: new Float32Array(list) })), lamps: [...(front ? [] : [[0, 1.5, 0.6]]), ...m.anchors.filter((a) => a.name === 'lamp').map((a) => a.at)] });
+    const done = () => ({ look, meshes: m.count ? [m] : [], plants: [...beds].map(([name, list]) => ({ name, mesh: modelMesh(name), instances: new Float32Array(list) })), lamps: [...(front || place ? [] : [[0, 1.5, 0.6]]), ...m.anchors.filter((a) => a.name === 'lamp').map((a) => a.at)] });
     if (front) {
         // Grass and leaves right before the eye, tall at both sides and low in the middle.
         for (let i = 0; i < 620; i += 1) { const x = (rand() - 0.5) * 21; const k = smooth(3.4, 8.2, Math.abs(x)); const z = 9.4 + rand() * 2.4; if (rand() > 0.2 + k) continue; const y = height(x, z) - 0.5 + k * 0.55; put('tuft', x, y, z, 0.7 + k * 0.7 + rand() * 0.4, shade(pick(look.grass), 0.72 + rand() * 0.24)); }
@@ -165,7 +166,7 @@ export function buildCampPlan({ season = 'october', realm = 'bronze', cloth = 0,
         if (look.snow < 0.5) for (let i = 0; i < 26; i += 1) { const side = i % 2 ? 1 : -1; const x = side * (4.2 + rand() * 4.6); put('flower', x, height(x, 10) + 0.1, 9.8 + rand(), 0.55 + rand() * 0.3, pick(look.flowers)); }
         return done();
     }
-    ground(m, realm, look); camp(m, CAMP_CLOTHS[cloth % CAMP_CLOTHS.length], height, look, realm);
+    ground(m, realm, look); if (!place) camp(m, CAMP_CLOTHS[cloth % CAMP_CLOTHS.length], height, look, realm);
     const on = (x, z, draw, more = {}) => m.at({ x, z, y: height(x, z) - 0.1, ...more }, draw); on.y = height;
     const plant = ({ leafy, far }) => {
         const tree = (x, z, s) => { const y = height(x, z) - 0.15; if (rand() > leafy) put(rand() < 0.5 ? 'fir0' : 'fir1', x, y, z, s, shade(pick(look.fir), 0.86 + rand() * 0.28)); else if (rand() < (look.bare || 0)) put('bare', x, y, z, s, look.snow > 0.5 ? '#d0c8cf' : '#e0b896'); else put(`leafy${Math.floor(rand() * 3)}`, x, y, z, s, shade(pick(look.leafy), 0.9 + rand() * 0.2)); };
@@ -174,12 +175,12 @@ export function buildCampPlan({ season = 'october', realm = 'bronze', cloth = 0,
         for (let i = 0; i < 150; i += 1) { const z = -13 - rand() * 40; const x = (rand() - 0.5) * (56 - z * 1.1); const open = 7 + -z * 0.34; if (Math.abs(x - 4) < open && rand() < 0.93) continue; if (Math.abs(x + 17.5) < 6 && z > -26) continue; if (Math.abs(x - 15.5) < 6 && z > -31 && z < -18) continue; tree(x, z, 0.8 + rand() * 0.6); }
         for (let i = 0; i < far; i += 1) { const x = -34 + (i / far) * 70; tree(x, -48 - rand() * 10, 0.9 + rand() * 0.4); }
     };
-    SCENES[realm](m, { on, look, plant, rand });
+    if (place) dressPlace(place, m, { on, look, plant, rand, peak, season }); else SCENES[realm](m, { on, look, plant, rand });
     const clear = (x, z) => Math.hypot(x, z * 1.15) > 5.6 && Math.hypot(x + 6.6, z + 5.2) > 3.6;
     for (let i = 0; i < 2600; i += 1) { const x = (rand() - 0.5) * 50; const z = 10 - rand() * 30; if (!clear(x, z) && rand() < 0.93) continue; if (Math.hypot(x, z) < 3 || (z > 1.5 && z < 7 && Math.abs(x) < 8 && rand() < 0.7)) continue; const y = height(x, z); if (y < -1.4) continue; put('tuft', x, y - 0.03, z, 0.42 + rand() * 0.5, shade(pick(look.grass), 0.86 + rand() * 0.26)); }
     for (let i = 0; i < 60; i += 1) { const a = rand() * 6.28; const q = 8.4 + rand() * 9; const x = Math.sin(a) * q; const z = Math.cos(a) * q * 0.7 - 2; if (!clear(x, z) || (z > -3 && Math.abs(x) < 9.6) || z > 6 || height(x, z) < -1) continue; put('bush', x, height(x, z) - 0.05, z, 0.7 + rand() * 0.7, pick(look.bush)); }
     for (let i = 0; i < Math.min(190, look.flowerCount || 120); i += 1) { const x = (rand() - 0.5) * 34; const z = 8 - rand() * 22; if (!clear(x, z) || height(x, z) < -1) continue; put('flower', x, height(x, z), z, 0.42 + rand() * 0.3, pick(look.flowers)); }
     [[-7.6, 3.6, 0.5], [8.2, 3.9, 0.42], [-12.6, -2, 0.8], [12.7, -1.4, 0.7]].forEach(([x, z, s]) => put('boulder', x, height(x, z) + s * 0.1, z, s, pick(['#a39a92', '#8f8781', '#b3a99d'])));
-    if (realm === 'sky') for (let i = 0; i < 12; i += 1) { const a = rand() * 6.28; const x = Math.sin(a) * 12.4; const z = Math.cos(a) * 9 - 4; if (z < 3) put(`leafy${i % 3}`, x, height(x, z) - 0.2, z, 0.75 + rand() * 0.35, pick(look.leafy)); }
+    if (realm === 'sky') for (let i = 0; i < 12; i += 1) { const a = rand() * 6.28; const x = Math.sin(a) * 12.4; const z = Math.cos(a) * 9 - 4; if (z < 3 && !(place && Math.abs(x) < 9.5)) put(`leafy${i % 3}`, x, height(x, z) - 0.2, z, 0.75 + rand() * 0.35, pick(look.leafy)); }
     return done();
 }

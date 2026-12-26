@@ -13,7 +13,7 @@
 import '../../../styles/quest_world.css';
 import '../../../styles/quest_travel.css';
 import '../../../styles/seal_stones.css';
-import { TOKEN_RIMS, TOKEN_ROSES } from '../../questArt/questCrests.mjs';
+import { medalCrown, medalRays, medalSeal, medalSrc } from '../../questArt/classMedal.mjs';
 import { getSkyScene, computeSkyScene, getLastSkyReading } from '../../skyWeatherStage.js';
 import { formatQuestStars } from '../../teamQuestRace.mjs';
 import { classLogoHtml } from '../../../ui/classLogoRender.js';
@@ -45,7 +45,10 @@ import { createCampHeroes } from './travelHeroes.js';
 import { easeLook, lookFor } from './travelLook.mjs';
 import { getPainting, keptLike, widthFor } from './travelPainting.js';
 import { atlasFor, campSpot, piecesFor } from './travelPieces.js';
-import { gentleStory, skyNews } from './travelMilestones.mjs';
+import { realmMonthKey } from '../../realmMomentsCore.mjs';
+import { hangPlace, placeSmall, warmPlace } from '../places/placePictures.js';
+import { MILESTONES, gentleStory, skyNews } from './travelMilestones.mjs';
+import { mountPin, pinModel } from './travelPin.js';
 import { buttonFace } from './travelShell.mjs';
 import { paintSkyAtlas, skyPiecesFor } from './travelSky.js';
 import { travelSound, warmTravelSounds } from './travelSounds.js';
@@ -82,19 +85,19 @@ export function mountTravel(root, { memory, story, fail }) {
     };
     readSky();
     look.gust = [0, 1];
-    const skyChanged = () => { readSky(); void repaint(); void camp?.relight(); wake(); };
+    const skyChanged = () => { readSky(); void repaint(); void camp?.relight(); cards?.renew(); wake(); };
     on(window, 'gcq:sky-scene', (event) => { if (!clock) { sceneNow = event.detail?.scene || null; skyChanged(); } });
     const skyTimer = setInterval(() => { if (!clock) skyChanged(); }, 60000);
     worldEl.__questScene = { setSky(scene, at = null) { sceneNow = scene; clock = at; skyChanged(); } };
 
     // ── The parties ───────────────────────────────────────────────────────
-    let camp = null; let parties = []; let data = null; let options = {}; let quietNumbers = false;
+    let camp = null; let cards = null; let parties = []; let data = null; let options = {}; let quietNumbers = false;
     const mine = () => parties.find((p) => p.mine) || null;
     const heading = () => mine() || parties.find((p) => p.leader) || parties[0] || null;
     const percent = (p) => `${Math.floor(Math.max(0, p.reach))}%`;
     const numberOf = (p) => (quietNumbers ? '' : `<small>${percent(p)}</small>`);
     function dressParty(p) {
-        const stamp = JSON.stringify([p.name, p.logo, p.rim, p.mine, p.sealed, p.rank, percent(p), quietNumbers]);
+        const stamp = JSON.stringify([p.name, p.logo, p.rim, p.mine, p.sealed, p.rank, p.leader, p.cloth, percent(p), quietNumbers]);
         if (p.stamp === stamp) return;
         p.stamp = stamp;
         if (!p.el) {
@@ -110,8 +113,8 @@ export function mountTravel(root, { memory, story, fail }) {
             on(p.edge, 'click', () => { if (!moved) goTo(p, 'travel'); });
             edgeLayer.append(p.edge);
         }
-        p.el.className = `tv-party${p.mine ? ' is-mine' : ''}${p.leader ? ' is-leader' : ''}${p.sealed ? ' is-sealed' : ''}`; p.el.dataset.rim = p.rim;
-        p.el.innerHTML = `<span class="tv-party__body"><img class="tv-party__rose" src="${TOKEN_ROSES[p.rim]}" alt="" draggable="false"><span class="tv-party__logo">${classLogoHtml(p.logo)}</span><img class="tv-party__rim" src="${TOKEN_RIMS[p.rim]}" alt="" draggable="false">${quietNumbers ? '' : `<span class="tv-party__rank">${p.rank}</span>`}${p.sealed ? '<span class="tv-party__lock"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.500 9V6.500a4.500 4.500 0 0 1 9 0V9" fill="none" stroke="#fff3d0" stroke-width="2.400"/><rect x="3.500" y="8.500" width="13" height="9" rx="2.500" fill="#f4c24c"/><circle cx="10" cy="12.500" r="1.700" fill="#7a4a10"/></svg></span>' : ''}</span><span class="tv-party__name">${escapeHtml(p.name)}${numberOf(p)}</span>`;
+        p.el.className = `tv-party${p.mine ? ' is-mine' : ''}${p.leader ? ' is-leader' : ''}${p.sealed ? ' is-sealed' : ''}`; p.el.dataset.cloth = p.cloth; p.edge.dataset.cloth = p.cloth;
+        p.el.innerHTML = `<span class="tv-party__body">${p.mine ? `<img class="tv-party__rose" src="${medalRays()}" alt="" draggable="false">` : ''}<span class="tv-party__logo">${classLogoHtml(p.logo)}</span><img class="tv-party__rim" src="${medalSrc(p.cloth)}" alt="" draggable="false">${p.leader && !quietNumbers ? `<img class="tv-party__crown" src="${medalCrown(p.cloth)}" alt="" draggable="false">` : ''}${quietNumbers ? '' : `<span class="tv-party__rank" style="background-image:url('${medalSeal(p.rank > 3 ? 4 : p.rank).replace(/'/g, '%27')}')">${p.rank}</span>`}${p.sealed ? '<span class="tv-party__lock"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.500 9V6.500a4.500 4.500 0 0 1 9 0V9" fill="none" stroke="#fff3d0" stroke-width="2.400"/><rect x="3.500" y="8.500" width="13" height="9" rx="2.500" fill="#f4c24c"/><circle cx="10" cy="12.500" r="1.700" fill="#7a4a10"/></svg></span>' : ''}</span><span class="tv-party__name"><span>${escapeHtml(p.name)}${numberOf(p)}</span></span>`;
         p.el.setAttribute('aria-label', `${p.name}: ${quietNumbers ? '' : `place ${p.rank}, ${percent(p)} of the monthly quest, `}${formatQuestStars(p.stars)} of ${formatQuestStars(p.goal)} stars${p.up ? ', in the Crystal Sky' : ''}.`);
         p.edge.setAttribute('aria-label', `Go to ${p.name}`);
         p.edge.innerHTML = `<svg class="tv-edge__way" viewBox="-37 -37 74 74" aria-hidden="true"><path d="M24 -8 36 0 24 8z" fill="#fff3d0"/></svg>${classLogoHtml(p.logo)}`;
@@ -139,7 +142,7 @@ export function mountTravel(root, { memory, story, fail }) {
         const through = parties.filter((p) => p.up); const lanes = beyondLanes(through.map((p) => ({ key: p.key, reach: p.at }))); through.forEach((p) => { p.upLane = lanes.get(p.key) || 0; });
         root.classList.toggle('has-mine', Boolean(mine())); dressPass();
         $('[data-token-cards]').innerHTML = data.cardsHtml;
-        layCamps(); laySeals(); camp?.renew(parties);
+        layCamps(); laySeals(); camp?.renew(parties); cards?.renew();
     }
 
     // ── What the parties stand beside ─────────────────────────────────────
@@ -238,14 +241,18 @@ export function mountTravel(root, { memory, story, fail }) {
 
     // ── What answers a hand ───────────────────────────────────────────────
     let peekedAt = 0;
-    const cards = mountCards({ root, parties: () => parties.map((p) => ({ ...p, at: p.up ? p.at : Math.min(p.sealed ? 99.99 : 100, p.at) })), quiet: () => quietNumbers, peeked() { if (performance.now() - peekedAt > 500) travelSound('peek'); peekedAt = performance.now(); }, visit(mark) {
+    cards = mountCards({ root, parties: () => parties.map((p) => ({ ...p, at: p.up ? p.at : Math.min(p.sealed ? 99.99 : 100, p.at) })), quiet: () => quietNumbers, peeked() { if (performance.now() - peekedAt > 500) travelSound('peek'); peekedAt = performance.now(); },
+        air: () => ({ ...aim, season }), records: { now: () => realmMonthKey(new Date()), read: () => import('../places/placeRecords.js').then((m) => m.readKeepers()) }, lite: () => lite, calm: () => calm,
+        // Out of the place again: the camera steps back from it.
+        closed(id) { if (over || race || phase !== 'open' || !shown) return; const mark = MILESTONES.find((m) => m.id === id); isCovered = false; wake(); flyTo(keep({ x: mark.x, y: mark.y + lift(wholeZoom()) * 0.2, zoom: wholeZoom() * DISTANCES.travel }), 1300); }, visit(mark, { turned = false } = {}) {
         book.close();
         const there = () => { const zoom = wholeZoom() * mark.near; return keep({ x: mark.x + Math.min(210, view.width * 0.16) / zoom, y: mark.y + (mark.look || 0) + lift(zoom) * 0.4, zoom }); };
-        const to = mark.place === 'sky' ? SKY_PLACE : LAND_PLACE; travelSound(`mark-${mark.id}`, { wait: to === place ? 0 : 1700 });
-        if (to === place) flyTo(there()); else pass(to, there);
+        const to = mark.place === 'sky' ? SKY_PLACE : LAND_PLACE; travelSound(`mark-${mark.id}`);
+        // From one place to the next nobody sees the map: it is simply there.
+        if (turned) { if (to === SKY_PLACE) void skyStands(); if (to !== place) turnTo(to); camera = there(); goal = { ...camera }; fly = null; wake(); } else flyTo(there(), 1100);
     } });
     on(cards.layer, 'click', (e) => { const id = e.target.closest('[data-mark]')?.dataset.mark; if (id && !moved && !race && !options.peeking) cards.open(id); });
-    const book = mountBook({ root, story, parties: () => parties, spotOf: (p) => (p.up ? { x: PORTAL.x, y: PORTAL.y + 40 } : pointAtProgress(Math.min(100, p.at))), still: () => calm, remember: (key) => { memory.pinnedKey = key; },
+    const book = mountBook({ root, story, paint: (box, id) => hangPlace(box, id, { ...aim, season }, { lite }), parties: () => parties, spotOf: (p) => (p.up ? { x: PORTAL.x, y: PORTAL.y + 40 } : pointAtProgress(Math.min(100, p.at))), still: () => calm, remember: (key) => { memory.pinnedKey = key; },
         modelOf: (p) => p.item.model, quiet: () => quietNumbers,
         opened(p, { turn: turned } = {}) { cards.close(); if (camp?.active) { if (turned) void camp.open(p, { withBook: true }); } else if (placeOf(p) === place && !passing) flyTo(seat(p.at, 'near'), 1500); }, closed() { if (camp?.docked) camp.showBook(false); wake(); } });
 
@@ -277,7 +284,7 @@ export function mountTravel(root, { memory, story, fail }) {
     const canMove = () => phase === 'open' && !passing && !race && !camp.active;
     const touches = new Map(); let speed = [0, 0]; let last = 0;
     on(root, 'pointerdown', (e) => {
-        if (!canMove() || e.button > 0 || e.target.closest('nav, .tv__do, .tv__book-side, .tv-edge, .tv-page, .tq-popover, .tq-wax')) return;
+        if (!canMove() || e.button > 0 || e.target.closest('nav, .tv__do, .tv__book-side, .tv-edge, .qpl, .tq-popover, .tq-wax')) return;
         // A hand on the map: it is in sight, whatever was thought before. And a mouse has one hand only.
         isCovered = false; wake(); if (e.pointerType === 'mouse') touches.clear();
         touches.set(e.pointerId, spotOf(e)); moved = false; speed = [0, 0]; last = performance.now();
@@ -302,14 +309,14 @@ export function mountTravel(root, { memory, story, fail }) {
         if (moved && performance.now() - last < 60) goal = keep({ x: goal.x - (speed[0] * 260) / goal.zoom, y: goal.y - (speed[1] * 260) / goal.zoom, zoom: goal.zoom });
     }));
     on(root, 'wheel', (e) => {
-        if (e.target.closest('.tv-page, .tq-popover')) return;
+        if (e.target.closest('.qpl, .tq-popover')) return;
         if (phase !== 'open') return;
         if (camp.covers && e.deltaY > 30) { e.preventDefault(); camp.close(); return; }
         e.preventDefault(); if (canMove()) { if (!book.pinned) book.close(); zoomAt(...spotOf(e), Math.exp(-clamp(e.deltaY * (e.deltaMode ? 30 : 1), -160, 160) * 0.0021)); }
     }, { passive: false });
     on(root, 'keydown', (e) => {
         if (e.key === 'Escape' && (book.party || camp.active)) { e.stopPropagation(); e.preventDefault(); if (book.party) book.close({ focus: !camp.active }); else camp.close(); return; }
-        if (!canMove() || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('.tv-page, .tq-popover')) return;
+        if (!canMove() || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('.qpl, .tq-popover')) return;
         const push = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
         if (push) { e.preventDefault(); fly = null; goal = keep({ x: goal.x + (push[0] * view.width * 0.22) / goal.zoom, y: goal.y + (push[1] * view.height * 0.22) / goal.zoom, zoom: goal.zoom }); wake(); }
         if (e.key === '+' || e.key === '=') zoomAt(view.width / 2, view.height / 2, 1.3);
@@ -322,7 +329,7 @@ export function mountTravel(root, { memory, story, fail }) {
     /** The map spot under a spot of the screen. */
     const under = (px, py) => { if (!seen) return null; let x = camera.x + (px - view.width / 2) / camera.zoom; let y = camera.y + (py - view.height / 2) / camera.zoom; for (let i = 0; i < 5; i += 1) { const s = onScreen(seen, x, y, depthAt(x, y)); x += (px - s.x) / s.size; y += (py - s.y) / s.size; } return { x, y }; };
     // The children: their name when a hand comes near, a trick and a cheer when they are pressed.
-    let kidNow = null; let kidWords = 0; let pinAt = '';
+    let kidNow = null; let kidWords = 0; const pin = mountPin(pinEl, { air: () => ({ ...aim, season }), lite: () => lite });
     function kidOff() { if (kidNow || !kidEl.hidden) { kidNow = null; kidEl.hidden = true; root.classList.remove('is-on-kid'); } if (!pinEl.hidden) pinEl.hidden = true; }
     const showKid = (found, words = '') => { kidNow = found; kidEl.hidden = false; kidEl.classList.toggle('is-saying', Boolean(words)); kidEl.textContent = words || String(found.kid.name || '').split(' ')[0]; };
     const campUnder = (px, py) => parties.find((p) => p.camp && p.show > 0.9 && placeOf(p) === place && (() => { const s = onScreen(seen, p.camp[0] + 4, p.camp[1] - 12, depthAt(...p.camp)); return Math.hypot((px - s.x) / (44 * s.size), (py - s.y) / (28 * s.size)) < 1; })()) || null;
@@ -341,9 +348,7 @@ export function mountTravel(root, { memory, story, fail }) {
         let near = null; for (let at = 0; at <= 100; at += 0.5) { const w = pointAtProgress(at); const s = onScreen(seen, w.x, w.y, relief.at(w.x, w.y)); const d = Math.hypot(s.x - px, s.y - py); if (!near || d < near.d) near = { d, at, s }; }
         if (near.d > 20) { pinEl.hidden = true; return; }
         const who = heading(); const spot = describeRoadSpot(near.at, who && { name: who.name, progress: Math.min(100, who.at), stars: who.stars, goal: who.goal });
-        const words = `<b>${escapeHtml(spot.realm)}</b>${who ? `<span>${escapeHtml(who.name)}: ${spot.passed ? 'already been here' : `${spot.starsLabel} to go`}</span>` : ''}`;
-        if (words !== pinAt) { pinEl.innerHTML = words; pinAt = words; }
-        pinEl.hidden = false; pinEl.style.transform = `translate(${near.s.x.toFixed(0)}px, ${near.s.y.toFixed(0)}px)`;
+        pin.show(pinModel(near.at, spot, who && { name: who.name, logo: who.logo, at: who.at }, quietNumbers), near.s, view);
     }
     const toPage = (px, py) => { const box = root.getBoundingClientRect(); return [px + box.left, py + box.top]; };
     on(root, 'click', (e) => {
@@ -606,7 +611,7 @@ export function mountTravel(root, { memory, story, fail }) {
         const s = pointAtProgress(at); return { x: s.x, y: s.y, nx: s.normalX, ny: s.normalY, lane: p.lane, at, run: p.walk ? 0.8 : 0 };
     };
     function arrange(l, busy) {
-        const reach = reachedNow(); if (!race) cards.arrange(l, place.id, depthAt, reach, busy, view.foot);
+        const reach = reachedNow(); if (!race) cards.arrange(l, place.id, depthAt, reach, busy, view.foot, view.top);
         const me = mine(); const zoomed = stepNow(); const far = String(zoomed === 'whole'); if (cards.layer.dataset.far !== far) cards.layer.dataset.far = far; const c = me && standAt(me.at);
         const step = zoomed === 'near' && (!me || placeOf(me) !== place || Math.hypot(c.x - camera.x, c.y - camera.y) * camera.zoom > view.width * 0.4) ? 'close' : zoomed;
         if (ownStep !== step) { ownStep = step; root.dataset.step = step; steps.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.step === step))); }
@@ -650,6 +655,8 @@ export function mountTravel(root, { memory, story, fail }) {
             if (fly) { camera = { ...fly.to }; goal = { ...camera }; fly = null; }
             camp.frame(now, dt, { sharp, gust: look.gust }); if (!camp.covers) return; govern(now, gap, busy); if (calm && !camp.moving) { cancelAnimationFrame(ticking); ticking = 0; } return;
         }
+        // Inside a milestone the map rests altogether.
+        if (cards.covers) { if (fly) { camera = { ...fly.to }; goal = { ...camera }; fly = null; } cancelAnimationFrame(ticking); ticking = 0; return; }
         race?.frame(now); if (!travel) return; stepWalks(now);
         if (passing) runPass(now);
         const from = camera;
@@ -748,8 +755,14 @@ export function mountTravel(root, { memory, story, fail }) {
     }
     /** Your own class's fire is painted while the map lies open, so a press finds it ready. */
     let campSoon = 0; const readyCamp = () => { clearTimeout(campSoon); campSoon = setTimeout(() => { if (!over && shown && phase === 'open' && !race && !fly) void camp.warm(mine() || heading()); else if (!over && shown) readyCamp(); }, 2200); };
-    /** What the open map will want next is got ready while nobody waits for it: the sky, then the fire. */
-    const readyNext = () => { setTimeout(() => { if (!over && shown && travel && phase === 'open') void skyStands(); }, 900); readyCamp(); };
+    /** The postcards of the milestones, one after the other, whenever the map has a quiet moment. */
+    let placesSoon = 0; const readyPlaces = (wait_ = 2600) => { clearTimeout(placesSoon); if (lite) return; placesSoon = setTimeout(async () => {
+        if (over || !shown) return; const quietNow = phase === 'open' && !race && !fly && !passing && !motion && !camp.active && !document.hidden;
+        if (quietNow) { const now = { ...aim, season }; const at = heading()?.at ?? 0; const next = MILESTONES.filter((m) => (m.place === 'land' || skyReady) && !placeSmall(m.id, now)).sort((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))[0]; if (!next) return; try { await warmPlace(next.id, now); } catch { return; } }
+        readyPlaces(quietNow ? 900 : 1600);
+    }, wait_); };
+    /** What the open map will want next is got ready while nobody waits for it: the sky, then the fire, then the places. */
+    const readyNext = () => { setTimeout(() => { if (!over && shown && travel && phase === 'open') void skyStands(); }, 900); readyCamp(); readyPlaces(); };
     /** The classes and the buttons come in one after another (styles/quest_travel.css). */
     let fresh = 0; const welcome = () => { mark('is-fresh', true); clearTimeout(fresh); fresh = setTimeout(() => mark('is-fresh', false), 1700); };
     /** Out of sight for a while: the map stays open behind the other tabs, and its things wait to come in again. */
@@ -778,8 +791,8 @@ export function mountTravel(root, { memory, story, fail }) {
         if (!el) { el = document.createElement('p'); el.className = 'tq-idle-note'; root.append(el); } el.innerHTML = note;
     }
     function destroy() {
-        if (over) return; over = true; race?.stop('left'); motion?.finish(false); passing?.finish(); cancelAnimationFrame(ticking); cancelAnimationFrame(fitting); clearInterval(skyTimer); clearTimeout(sleeping); clearTimeout(kidWords); clearTimeout(campSoon); clearTimeout(fresh); camp.destroy();
-        listeners.abort(); watcher.disconnect(); sizes.disconnect(); book.destroy(); heroes?.destroy(); travel?.destroy(); travel = null; root.classList.remove('is-awake');
+        if (over) return; over = true; race?.stop('left'); motion?.finish(false); passing?.finish(); cancelAnimationFrame(ticking); cancelAnimationFrame(fitting); clearInterval(skyTimer); clearTimeout(sleeping); clearTimeout(kidWords); clearTimeout(campSoon); clearTimeout(placesSoon); clearTimeout(fresh); camp.destroy();
+        listeners.abort(); watcher.disconnect(); sizes.disconnect(); book.destroy(); cards.destroy(); heroes?.destroy(); travel?.destroy(); travel = null; root.classList.remove('is-awake');
     }
 
     // ── The door ──────────────────────────────────────────────────────────

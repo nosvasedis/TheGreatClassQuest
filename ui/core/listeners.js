@@ -1049,12 +1049,6 @@ export function setupUIListeners() {
     // Other Modals
     document.getElementById('report-modal-close-btn').addEventListener('click', () => modals.hideModal('report-modal'));
     document.getElementById('certificate-modal-close-btn').addEventListener('click', () => modals.hideModal('certificate-modal'));
-    document.getElementById('milestone-modal-close-btn').addEventListener('click', () => modals.hideModal('milestone-details-modal'));
-    document.getElementById('milestone-details-modal').addEventListener('click', (e) => {
-        if (e.target.id === 'milestone-details-modal') {
-            modals.hideModal('milestone-details-modal');
-        }
-    });
     document.getElementById('download-certificate-btn').addEventListener('click', downloadCertificateAsPdf);
 
 

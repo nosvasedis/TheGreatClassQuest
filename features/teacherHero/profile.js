@@ -14,7 +14,8 @@ export async function drawProfileFigure() {
     const mine = state.get('teacherHero'); badge.classList.toggle('has-master', Boolean(mine?.look)); button.querySelector('span').textContent = mine?.look ? 'Change my figure' : 'Make my figure';
     button.onclick = () => void openMine().catch((error) => { quietly('teacher maker')(error); showToast('The workshop could not open. Please try again.', 'error'); });
     const seat = badge.querySelector('.ts-badge__figure'); if (!mine?.look) { seat.replaceChildren(); return; }
-    await import('../heroArt/element.js'); let el = seat.querySelector('living-hero'); const t = normalizeTeacher(mine); if (!el) { el = document.createElement('living-hero'); el.setAttribute('scene', ''); seat.replaceChildren(el); el.addEventListener('hero-shown', () => el.play('wave'), { once: true }); seat.onclick = () => el.play(['wave', 'nod', 'wink'][Math.floor(Math.random() * 3)]); }
+    await import('../heroArt/element.js'); let el = seat.querySelector('living-hero'); const t = normalizeTeacher(mine); if (!el) { el = document.createElement('living-hero'); el.setAttribute('scene', ''); seat.replaceChildren(el); el.addEventListener('hero-shown', () => el.play(t.look.greeting), { once: true }); }
+    seat.onclick = () => el.play(t.look.greeting);
     el.setAttribute('label', `Your figure: ${teacherWords(t)}`); if (JSON.stringify(el.hero?.look) !== JSON.stringify(t.look)) el.hero = t;
     void import('./teacherHero.js').then((m) => m.refreshClassPortraits()).catch(quietly('teacher portrait on classes'));
 }

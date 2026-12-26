@@ -77,6 +77,29 @@ test('every teacher beard and moustache pair saves, paints and follows the selec
     assert.equal(seen.size, (1 + T.GM_BEARDS.length) * (1 + T.GM_MOUSTACHES.length));
 });
 
+test('new face features, colourable frames and highlights paint with existing reactions', () => {
+    const base = T.normalizeTeacher({ hair: 'slick', frame: 2, hairMix: 'pepper', glasses: 'round_glasses' });
+    for (const [key, list] of Object.entries({ ...T.GM_FEATURES, hair: T.GM_HAIRS, glasses: T.GM_GLASSES })) {
+        for (const id of list) {
+            const t = chosen(base, key, id);
+            assert.deepEqual(T.normalizeTeacher(T.teacherRecord(t)), t);
+            for (const n of files(picturesOf(t, false))) {
+                assert.ok(book.at[n] && existsSync(new URL('../assets/heroes/' + n + '.webp', import.meta.url)), n);
+            }
+        }
+    }
+});
+
+test('saved outfits are bounded, survive a save and never replace facial identity', () => {
+    const t = T.normalizeTeacher({ hair: 'buzz', eyes: 'soft', cheek: 'freckles', beard: 'stubble', greeting: 'wink' });
+    const outfit = T.outfitOf({ outfit: 'campus', cloth: 'sky', thing: 'flask', trim: 2, place: 'gm_tower' });
+    const saved = T.teacherRecord({ ...t, wardrobe: [{ ...outfit, hair: 'bob' }, null, { outfit: 'constructor' }, outfit] });
+    assert.deepEqual(saved.wardrobe, [outfit, null, null]);
+    const dressed = T.wearOutfit(t, saved.wardrobe[0]);
+    assert.deepEqual(dressed.look, { ...t.look, ...outfit });
+    assert.deepEqual(T.teacherRecord(JSON.parse(JSON.stringify(saved))), saved);
+});
+
 test('a class shows its own teacher only', () => {
     const url = 'https://x/avatars/t1/t1/quest-master.webp?a=1&b=2'; const mine = { id: 'a', createdBy: { uid: 't1' }, teacherPortrait: { uid: 't1', url } };
     assert.equal(teacherPortraitOf(mine), url); assert.equal(teacherPortraitOf({ ...mine, createdBy: { uid: 't2' } }), '', 'handed over to a colleague'); assert.equal(teacherPortraitOf({ createdBy: {} }), '');

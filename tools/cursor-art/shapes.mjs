@@ -187,7 +187,9 @@ export function melt(a, b, t) {
     const x0 = mix(ha.x, hb.x, t), y0 = mix(ha.y, hb.y, t), swellBy = Math.sin(Math.PI * t);
     // On a long way the star gathers the glass round itself into a drop, then pours it out again.
     const drop = disc(x0, y0, 6.6 * swellBy), k = 3.5 * swellBy + .01;
-    const flow = (x, y) => { const p = mix(Math.min(4, from.d(x, y)), Math.min(4, to.d(x, y)), t), q = drop(x, y), m = Math.max(k - Math.abs(p - q), 0) / k; return Math.min(p, q) - m * m * k / 4; };
+    const rough = (x, y) => { const p = mix(Math.min(4, from.d(x, y)), Math.min(4, to.d(x, y)), t), q = drop(x, y), m = Math.max(k - Math.abs(p - q), 0) / k; return Math.min(p, q) - m * m * k / 4; };
+    // Between two shapes the field runs flat; measured by its own slope the gold edge stays thin everywhere.
+    const flow = (x, y) => { const v = rough(x, y); if (v > 4) return v; const e = .15, slope = Math.hypot(rough(x + e, y) - rough(x - e, y), rough(x, y + e) - rough(x, y - e)) / (2 * e); return v / clamp(slope, .22, 1); };
     return {
         hot: [Math.round(mix(a.hot[0], b.hot[0], t)), Math.round(mix(a.hot[1], b.hot[1], t))],
         layers: [{ mat: 'glass', rim: mix(from.rim, to.rim, t), rose: mix(from.rose || 0, to.rose || 0, t), clear: mix(from.clear ?? 1, to.clear ?? 1, t),

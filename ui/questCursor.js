@@ -16,9 +16,19 @@ const BUSY = '[aria-busy="true"], [data-cursor-busy="true"]';
 // Two beloved places where the hand offers what the button is about.
 const GIFTS = [['star', '.aw-stars button'], ['coin', '.shop-buy-btn']];
 const MEDIA = '(any-hover: hover) and (any-pointer: fine) and (forced-colors: none)';
-// The cursor is inherited, so a new picture on a huge container restyles all it holds: no show there.
+// The cursor is inherited, so a new picture on a huge container restyles all it holds: a short show there.
 const HEAVY = 1800;
 const HEAVY_LITE = 600;
+// How much of the page around the mouse carries the present picture: the wider part only a form at
+// rest, the closer one every in-between as well.
+const AROUND = 1800;
+const AROUND_LITE = 600;
+const CLOSE = 500;
+// After a press, for so long, whatever the page opens or redraws elsewhere gets the present picture too:
+// a window that slides in under a resting mouse.
+const ANSWER_MS = 1500;
+const GUESTS = 24;
+const KEYWORDS = [...new Set(Object.values(FORMS).map(form => form[2]))];
 // Leaving and re-entering a busy place quickly keeps the hourglass where it was.
 const HOURGLASS_MEMORY = 1500;
 const GLINT = { rest: 7000, again: 15000, step: 60, times: 3 };
@@ -28,6 +38,7 @@ const ART = {
     48: [() => import('./questCursorArt/first48.js'), () => import('./questCursorArt/more48.js')],
     64: [() => import('./questCursorArt/first64.js'), () => import('./questCursorArt/more64.js')],
 };
+const HALFWAY = />\w+\.3$|^seed$/;
 let teardown;
 
 // text_selection.css marks selectable regions with --gcq-select because Firefox reports a
@@ -45,7 +56,8 @@ function cursorRules(art, size, imageSet) {
         const css = cursorCss(picture, size, keywordOf(name), imageSet);
         // Until its own picture has arrived, a form that carries something is the plain arrow or hand.
         for (const state of Object.keys(FORMS)) if (restFrame(state) === name || CARRIED[state] === name) rules.push(`[data-gcq-cursor="${state}"] { cursor: ${css} !important; }`);
-        rules.push(`[data-gcq-cursor][data-gcq-frame="${name}"] { cursor: ${css} !important; }`);
+        rules.push(`[data-gcq-cursor][data-gcq-frame="${name}"] { cursor: ${css} !important; }`,
+            `[data-gcq-now="${name}"] { --gcq-cursor-now: ${css.slice(0, css.lastIndexOf(',') + 1)}; }`);
     }
     return `@media ${MEDIA} {\n${rules.join('\n')}\n}`;
 }
@@ -93,8 +105,12 @@ export function setupQuestCursor() {
     let revision = 0;
     let dragging = false;
     let pressed = false;
+    const regions = new Map(); // the parts of the page round the target that carry the present picture: size limit -> element
+    const guests = new Set(); // what a press has just opened elsewhere on the page, likewise
+    let pressedAt = -Infinity;
     let bare = false; // the plain arrow the page already has: nothing to mark
     let timer = 0; // the one clock: a change of form, the sand or the glint
+    let painted = 0; // ... which waits for the screen, so a busy page delays the pictures and never drops them
     let waiting = 0; // the patience before a change of form
     let movedAt = 0;
     let glints = 0;
@@ -110,7 +126,8 @@ export function setupQuestCursor() {
     function show(next) {
         frame = next;
         if (!target) return;
-        if (bare && next === null && !edges) { unmark(); return; }
+        surround();
+        if (bare && goal === 'default' && next === null && !edges) { unmark(); return; }
         if (target.getAttribute('data-gcq-cursor') !== goal) target.setAttribute('data-gcq-cursor', goal);
         if (next === null) target.removeAttribute('data-gcq-frame');
         else if (target.getAttribute('data-gcq-frame') !== next) target.setAttribute('data-gcq-frame', next);
@@ -120,10 +137,59 @@ export function setupQuestCursor() {
     function unmark() {
         for (const name of ['data-gcq-cursor', 'data-gcq-frame', 'data-gcq-edge']) target?.removeAttribute(name);
     }
+    const presentPicture = () => [frame, restFrame(goal), CARRIED[goal], 'default'].find(item => ready.has(item));
+    /** The browser picks the cursor of a new element before the page hears of it, and a click may put new
+        elements under the mouse. So everything around the target carries the present picture too. */
+    function surround() {
+        const name = presentPicture();
+        if (name === 'default') { leaveRegions(); dismissGuests(); return; } // the page itself rests as the arrow
+        for (const [limit, region] of regions) if (region === target || !region.contains(target)) leaveRegion(limit);
+        for (const limit of [lite() ? AROUND_LITE : AROUND, CLOSE]) {
+            let region = regions.get(limit);
+            if (region) {
+                if ((limit === CLOSE || frame === null || HALFWAY.test(frame)) && region.getAttribute('data-gcq-now') !== name) region.setAttribute('data-gcq-now', name);
+            } else {
+                for (let up = target.parentElement; up && !up.getElementsByTagName('*')[limit]; up = up.parentElement) region = up;
+                if (!region || [...regions.values()].includes(region)) continue;
+                const own = getComputedStyle(region).cursor.split(',').at(-1).trim(), keyword = own === 'auto' ? 'default' : own;
+                if (!KEYWORDS.includes(keyword)) continue;
+                regions.set(limit, region);
+                region.setAttribute('data-gcq-around', keyword);
+                region.setAttribute('data-gcq-now', name);
+            }
+            region.toggleAttribute('data-gcq-edge', Boolean(edges));
+        }
+        for (const guest of guests) if (guest.getAttribute('data-gcq-now') !== name) guest.setAttribute('data-gcq-now', name);
+    }
+    function welcome(records) {
+        if (!target || goal === 'default' && !frame || performance.now() - pressedAt > ANSWER_MS) return;
+        const name = presentPicture();
+        for (const { type, target: changed, addedNodes } of records) for (const node of type === 'childList' ? addedNodes : [changed]) {
+            if (guests.size >= GUESTS) return;
+            if (!(node instanceof HTMLElement) || guests.has(node) || !node.isConnected || node.contains(target) ||
+                [...regions.values()].some(region => region.contains(node)) || node.getElementsByTagName('*')[AROUND]) continue;
+            guests.add(node);
+            node.setAttribute('data-gcq-guest', '');
+            node.setAttribute('data-gcq-now', name);
+        }
+    }
+    function dismissGuests() {
+        for (const guest of guests) {
+            guest.removeAttribute('data-gcq-guest');
+            if (!guest.hasAttribute('data-gcq-around')) guest.removeAttribute('data-gcq-now');
+        }
+        guests.clear();
+    }
+    function leaveRegion(limit) {
+        for (const name of ['data-gcq-around', 'data-gcq-now', 'data-gcq-edge']) regions.get(limit).removeAttribute(name);
+        regions.delete(limit);
+    }
+    function leaveRegions() {
+        for (const limit of [...regions.keys()]) leaveRegion(limit);
+    }
     /** Near an edge of the window: the same picture with cuts that still fit (see edgeCuts). */
     function showEdge() {
-        const name = [frame, restFrame(goal), CARRIED[goal], 'default'].find(item => ready.has(item));
-        const key = `${name} ${edges}`;
+        const name = presentPicture(), key = `${name} ${edges}`;
         if (!edgeRules.has(key)) edgeRules.set(key, cutRule(name));
         if (edgeRule !== key) sheets[2].textContent = edgeRules.get(key);
         edgeRule = key;
@@ -139,12 +205,14 @@ export function setupQuestCursor() {
         });
     }
     function cutRule(name) {
-        const { picture } = ready.get(name), cuts = cutsOf(ready.get(name), edges);
-        return `@media ${MEDIA} {\n[data-gcq-cursor][data-gcq-edge] { cursor: ${edgeCss(picture, cuts, artSize, keywordOf(name), imageSet)} !important; }\n}`;
+        const { picture } = ready.get(name);
+        const css = edgeCss(picture, cutsOf(ready.get(name), edges), artSize, keywordOf(name), imageSet);
+        return `@media ${MEDIA} {\n[data-gcq-cursor][data-gcq-edge] { cursor: ${css} !important; }\n[data-gcq-now][data-gcq-edge] { --gcq-cursor-now: ${css.slice(0, css.lastIndexOf(',') + 1)}; }\n}`;
     }
     function stop() {
         clearTimeout(timer);
-        timer = 0;
+        cancelAnimationFrame(painted);
+        timer = painted = 0;
     }
     /** Shows pictures one after another, then the resting form, or `stay` until something else happens. */
     function play(frames, step = STEP_MS, stay = null) {
@@ -154,7 +222,7 @@ export function setupQuestCursor() {
             timer = 0;
             if (queue.length) {
                 show(queue.shift());
-                timer = setTimeout(next, step);
+                timer = setTimeout(() => { painted = requestAnimationFrame(next); }, step - 10);
                 return;
             }
             show(ready.has(stay) ? stay : null);
@@ -173,7 +241,8 @@ export function setupQuestCursor() {
         const from = goal, now = performance.now(), shown = frame || restFrame(from);
         goal = mode;
         if (ANIMATED_STATES.has(from)) sandLeft = now;
-        const between = from === 'native' || !animate() || heavy() ? [] : cursorPath(shown, goal, lite());
+        const between = from === 'native' || !animate() || heavy() && lite() ? [] : cursorPath(shown, goal, lite());
+        if (heavy()) between.splice(0, Infinity, ...between.filter((_, i) => i % 3 === 1));
         if (ANIMATED_STATES.has(goal) && now - sandLeft > HOURGLASS_MEMORY) sandBegan = now + between.length * STEP_MS;
         play(between);
     }
@@ -206,6 +275,8 @@ export function setupQuestCursor() {
         mode = nextMode;
         bare = plain;
         if (!target) {
+            leaveRegions();
+            dismissGuests();
             stop();
             clearTimeout(waiting);
             waiting = 0;
@@ -314,6 +385,8 @@ export function setupQuestCursor() {
     }
     function press(event) {
         move(event);
+        pressedAt = performance.now();
+        dismissGuests();
         if (!allowed() || event.pointerType !== 'mouse' || event.button !== 0) return;
         refresh();
         if (!target || !animate()) return;
@@ -332,7 +405,10 @@ export function setupQuestCursor() {
             pressed = false;
             if (target && frame?.includes('!')) play([`${goal}!soft`, `${goal}!spring`], 70);
         }
-        if (event.type === 'pointerup') schedule();
+        if (event.type === 'pointerup') {
+            pressedAt = performance.now();
+            schedule();
+        }
     }
     /** Light in water: one soft ring and a few motes of gold. The sand's burst falls instead. */
     function sparkle(x, y, kind = '') {
@@ -392,6 +468,9 @@ export function setupQuestCursor() {
         const changes = records.filter(record => !effects.contains(record.target) &&
             !(record.type === 'attributes' && record.oldValue === record.target.getAttribute(record.attributeName)));
         if (!changes.length) return;
+        // A click redrew what was under the mouse: go on with what stands there now, before anything is shown.
+        if (target && !target.isConnected) refresh();
+        welcome(changes);
         const affected = target || pointerHit;
         if (changes.some(record => affected &&
             (record.target.contains(affected) || affected.contains(record.target)))) {
@@ -405,9 +484,9 @@ export function setupQuestCursor() {
     observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true,
         attributeFilter: ['class', 'style', 'disabled', 'readonly', 'aria-disabled', 'aria-busy', 'hidden', 'inert', 'data-cursor-busy'] });
 
-    /** The names the app's own style sheets use (scripts/postcss-quest-cursor.cjs), for whatever is not
-        marked yet. The two everyday forms bring their cuts for the bottom edge, where the tabs are.
-        Short blob addresses, because every button on the page reads them. */
+    /** The page at rest shows the arrow, also on everything the app gives another cursor: that form comes
+        with its change. It brings its cuts for the bottom edge, where the tabs are, and short blob
+        addresses, because every button on the page reads them (scripts/postcss-quest-cursor.cjs). */
     function plainRule() {
         const made = [];
         const blob = data => {
@@ -418,15 +497,11 @@ export function setupQuestCursor() {
             made.push([url, img]);
             return url;
         };
-        const lines = [];
-        for (const [state, [,, keyword]] of Object.entries(FORMS)) {
-            const item = ready.get(restFrame(state));
-            if (!item || ['star', 'coin', 'quill'].includes(state)) continue;
-            const [x, y, data] = item.picture;
-            const cuts = ['default', 'pointer'].includes(state) ? cutsOf(item, 'b') : [];
-            lines.push(`--gcq-cursor-${keyword}: ${edgeCss([x, y, blob(`data:image/webp;base64,${data}`)], cuts.map(([hx, hy, url]) => [hx, hy, blob(url)]), artSize, keyword, imageSet)};`);
-        }
-        return { made, rule: `@media ${MEDIA} {\nhtml.gcq-quest-cursor { ${lines.join('\n')} cursor: var(--gcq-cursor-default); }\n}` };
+        const item = ready.get('default'), [x, y, data] = item.picture;
+        const cuts = cutsOf(item, 'b').map(([hx, hy, url]) => [hx, hy, blob(url)]);
+        const css = edgeCss([x, y, blob(`data:image/webp;base64,${data}`)], cuts, artSize, '', imageSet).trim();
+        const around = KEYWORDS.map(keyword => `[data-gcq-around="${keyword}"] { cursor: var(--gcq-cursor-now, var(--gcq-cursor-rest,)) ${keyword} !important; }`);
+        return { made, rule: `@media ${MEDIA} {\nhtml.gcq-quest-cursor { --gcq-cursor-rest: ${css}; cursor: var(--gcq-cursor-rest) default; }\n${around.join('\n')}\n@layer base { [data-gcq-guest] { cursor: var(--gcq-cursor-now, var(--gcq-cursor-rest,)) default; } }\n}` };
     }
     function dropBlobs(old) {
         for (const [url] of old) URL.revokeObjectURL(url);
@@ -441,6 +516,7 @@ export function setupQuestCursor() {
         if (!part) { sheets[1].textContent = ''; ready = new Map(); edgeRules.clear(); edgeRule = ''; }
         sheets[part].textContent = cursorRules(art, size, imageSet);
         names.forEach((name, i) => ready.set(name, { picture: art[name], img: images[i] }));
+        if (part) { schedule(); return true; }
         const { rule, made } = plainRule();
         await Promise.all(made.map(([, img]) => img.decode().catch(() => {})));
         if (abort.signal.aborted || mine !== revision) { dropBlobs(made); return false; }
@@ -473,6 +549,8 @@ export function setupQuestCursor() {
         stop();
         clearTimeout(waiting);
         unmark();
+        leaveRegions();
+        dismissGuests();
         effects.remove();
         sheets.forEach(sheet => sheet.remove());
         dropBlobs(blobs);

@@ -55,14 +55,14 @@ export function loopFrameAt(state, elapsed) {
 // ---------------------------------------------------------------- one form becoming another
 /** Arrow and hands are close relatives: the glass itself flows from one to the other. */
 export const ROADS = ['default>pointer', 'pointer>grab', 'grab>grabbing'];
-export const ROAD_STEPS = [.14, .32, .5, .68, .86];
+export const ROAD_STEPS = [.08, .2, .35, .5, .65, .8, .92];
 /** Every other change folds up into its little star, right at the aiming point, and opens again. */
 export const FOLDS = Object.keys(FORMS).filter(name => !['star', 'coin', 'help', 'progress'].includes(name));
-export const FOLD_SIZES = [.8, .52];
+export const FOLD_SIZES = [.86, .66, .42];
 export const SEED = 'seed';
 /** The arrow or the hand with something extra, which grows out of the form named here. */
 export const CARRIED = { star: 'pointer', coin: 'pointer', help: 'default', progress: 'default' };
-export const CARRY_SIZES = [.5, 1.14];
+export const CARRY_SIZES = [.35, .75, 1.1];
 /** Forms that answer a press, by giving way and springing back. */
 export const PRESSED = ['default', 'pointer', 'star', 'coin', 'grab', 'help', 'zoom-in', 'zoom-out'];
 export const PRESS = { soft: { size: .935, glow: 1.4 }, press: { size: .87, glow: 1.9 }, spring: { size: 1.045, glow: 1.3 } };
@@ -72,7 +72,7 @@ export const NUDGES = { nudge1: { tilt: -13 }, nudge2: { tilt: 10 } };
 export const GLINTS = { default: [4, 9, 14, 20], pointer: [4, 10, 16, 22] };
 
 /** How long each in-between picture stays. */
-export const STEP_MS = 42;
+export const STEP_MS = 32;
 const roadFrames = road => ROAD_STEPS.map((_, i) => `${road}.${i}`);
 const foldFrames = name => FOLD_SIZES.map((_, i) => `${name}~${i}`);
 const carryFrames = name => CARRY_SIZES.map((_, i) => `${name}+${i}`);

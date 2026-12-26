@@ -178,6 +178,45 @@ test('at the edge of the window the browser is offered pictures that fit there',
   await expect(surface).not.toHaveAttribute('data-gcq-edge');
 });
 
+test('leaving a button, or a window opening under the mouse, never shows another form first', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile', 'Changes of form need a mouse');
+  await page.evaluate(() => {
+    document.getElementById('cursor-test-surface').remove();
+    const field = document.createElement('div');
+    field.id = 'cursor-field';
+    field.style.cssText = 'position:fixed;inset:0;z-index:2000000001;background:#fff;user-select:none';
+    field.innerHTML = '<button style="position:absolute;left:200px;top:200px;width:200px;height:80px">.</button>';
+    const sheet = document.createElement('div');
+    sheet.id = 'cursor-sheet';
+    sheet.hidden = true;
+    sheet.style.cssText = 'position:fixed;inset:0;z-index:2000000002;background:#eef;user-select:none';
+    sheet.innerHTML = '<button style="position:absolute;inset:100px">.</button>';
+    field.firstChild.onclick = () => { sheet.hidden = false; };
+    document.body.append(field, sheet);
+  });
+  const field = page.locator('#cursor-field'), button = field.locator('button');
+  const now = locator => locator.evaluate(element => getComputedStyle(element).getPropertyValue('--gcq-cursor-now').length);
+  await page.mouse.move(300, 240);
+  await expect(button).toHaveAttribute('data-gcq-cursor', 'pointer');
+  await expect(button).not.toHaveAttribute('data-gcq-frame');
+  expect(await now(field)).toBeGreaterThan(0); // The ground around the button already carries the hand ...
+  // ... and keeps it until the change begins: marked as the hand first, never bare.
+  const first = page.evaluate(() => new Promise(resolve => {
+    const field = document.getElementById('cursor-field');
+    new MutationObserver((_, watch) => { watch.disconnect(); resolve(field.dataset.gcqCursor); }).observe(field, { attributes: true, attributeFilter: ['data-gcq-cursor'] });
+  }));
+  await page.mouse.move(600, 500);
+  expect(await first).toBe('pointer');
+  await expect(field).not.toHaveAttribute('data-gcq-cursor', 'pointer');
+  await expect(page.locator('[data-gcq-now]')).toHaveCount(0); // The page rests as the arrow again.
+  await page.mouse.move(300, 240);
+  await expect(button).toHaveAttribute('data-gcq-cursor', 'pointer');
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(page.locator('#cursor-sheet')).toBeVisible();
+  expect(await now(page.locator('#cursor-sheet'))).toBeGreaterThan(0);
+});
+
 test('busy controls, reduced motion, contrast and preference keep usable cursors', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === 'mobile', 'Native cursor preferences require a mouse');
   const surface = page.locator('#cursor-test-surface');

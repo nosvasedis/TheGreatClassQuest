@@ -718,7 +718,7 @@ async function drawTab(tabId) {
                 planningLocked.addEventListener('click', () => {
                     showUpgradePrompt({ feature: 'My Planning', tier: 'Pro', message: getUpgradeMessage('Pro', 'schoolYearPlanner') });
                 });
-                planningLocked.style.cursor = 'pointer';
+                planningLocked.style.cursor = 'var(--gcq-cursor-now, var(--gcq-cursor-rest,)) pointer';
             }
             const saveAssessmentSettingsBtn = document.getElementById('save-assessment-settings-btn');
             if (saveAssessmentSettingsBtn) {

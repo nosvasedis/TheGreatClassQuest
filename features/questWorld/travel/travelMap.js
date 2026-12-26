@@ -35,6 +35,7 @@ import { PORTAL, REALM_LANDMARKS, REALM_PLACES, furthestRealm, pointAtProgress }
 import { dressProps } from '../worldPainter.js';
 import { mountBook } from './travelBook.js';
 import { DISTANCES, LAND_PLACE, MAX_STEP, PAINTED, SKY_PLACE, WAY_DEPTH, farZoom, flight, keepInside as inside, lens, onScreen, reliefFrom, wholeZoom as wholeOf } from './travelCamera.mjs';
+import { heroNow } from '../../heroForge/heroClothes.js';
 import { mountCards } from './travelCards.js';
 import { createFx } from './travelFx.js';
 import { restTravel } from './travelGate.mjs';
@@ -123,7 +124,7 @@ export function mountTravel(root, { memory, story, fail }) {
                 id: String(c.id || ''), name: c.name || 'Class', logo: c.logo || '📚', mine: item.isMine, leader: item.isLeader, rank: item.rankPosition, rim: item.pinTier,
                 pct: item.pct, reach: item.reach, stars: item.liveMonthlyStars, goal: item.goal, inside: item.inside, up: Boolean(item.beyond), sealed: item.pct >= 100 && !item.inside && Boolean(item.portal) && !item.portal.open,
                 at: item.beyond ? Math.min(BEYOND_MAX, item.reach) : item.pct, lane: item.lane || 0, upLane: item.beyondLane || 0, seat: item.insideIndex || 0, seats: item.insideCount || 1,
-                cloth: order.indexOf(item) % 6, heroes: (c.heroes || []).filter((h) => h.hero)
+                cloth: order.indexOf(item) % 6, heroes: (c.heroes || []).map((h) => (h.hero || !h.living ? h : { ...h, hero: heroNow(h.id) })).filter((h) => h.hero)
             });
             dressParty(p);
             return p;
@@ -218,7 +219,7 @@ export function mountTravel(root, { memory, story, fail }) {
     const setWord = (button, icon, word) => { button.innerHTML = `${TRAVEL_ICONS[icon]}<span>${word}</span>`; };
     function dressPass() {
         setWord($('[data-sky-go]'), inSky() ? 'land' : 'sky', inSky() ? 'Back to land' : 'Crystal Sky');
-        steps.querySelector('[data-step="whole"] span').textContent = inSky() ? 'Whole sky' : 'Whole race'; steps.querySelector('[data-step="travel"] span').textContent = inSky() ? 'The Way' : 'The road';
+        steps.querySelector('button[data-step="whole"] span').textContent = inSky() ? 'Whole sky' : 'Whole race'; steps.querySelector('button[data-step="travel"] span').textContent = inSky() ? 'The Way' : 'The road';
     }
 
     // ── What answers a hand ───────────────────────────────────────────────
@@ -366,6 +367,8 @@ export function mountTravel(root, { memory, story, fail }) {
         book.close(); const step = stepNow(); const at = { ...camera }; const k = camera.zoom / wholeZoom();
         void setMapFull(next, { fit: () => { fit(); camera = keep({ ...at, zoom: wholeZoom() * k }); goal = { ...camera }; } }).then(() => { if (over) return; nameFill(); fit(); flyTo(step === 'whole' ? wholeLand() : keep({ ...at, zoom: wholeZoom() * k }), 700); });
     };
+    // A press while the scroll opens flies straight in.
+    on(root, 'pointerdown', () => { if (motion?.kind === 'open' && !motion.flying) motion.since = Math.min(motion.since, performance.now() - motion.flyAt); });
     nameFill();
     on(fillButton, 'click', (e) => { e.stopPropagation(); fill(!isMapFull()); });
     on(document, 'fullscreenchange', () => { nameFill(); refit(); });
@@ -417,6 +420,8 @@ export function mountTravel(root, { memory, story, fail }) {
     function opened() {
         phase = 'open'; setScroll('open'); scrollEl.style.visibility = 'hidden';
         ['is-unsealing', 'is-blooming'].forEach((name) => mark(name, false)); ['is-awake', 'is-open', 'is-settled'].forEach((name) => mark(name, true));
+        // The dock may still have been on its way when the window was measured.
+        refit(); setTimeout(() => { if (phase === 'open' && !race && !over) refit(); }, 900);
     }
     /** Breaks the seal and flies in. Resolves with true once the camera has landed (false: it was stopped). */
     function unroll(rest) {
@@ -502,7 +507,7 @@ export function mountTravel(root, { memory, story, fail }) {
         relief = reliefFrom(painting.relief, lite ? 160 : 256); atlas = sheet;
         travel = createTravelView({ canvas: landEl, picture: painting.picture, relief, atlas: atlas.canvas, look, skyWay: { pointAt: beyondPoint, depth: WAY_DEPTH } });
         keepForBook(painting.picture); painting.picture.close?.(); hung = stampOf(kept ? job : quick);
-        fx = createFx({ view: travel, few: lite ? 0.45 : 1 }); heroes = createCampHeroes({ view: travel, look, lite, calm });
+        fx = createFx({ view: travel, few: lite ? 0.45 : 1 }); heroes = createCampHeroes({ view: travel, look, lite, calm, changed: () => { if (calm) wake(); } });
         dressPieces(); layCamps();
         skyReady = hangSky();
         if (inSky()) await skyReady;
@@ -559,7 +564,7 @@ export function mountTravel(root, { memory, story, fail }) {
         const s = pointAtProgress(at); return { x: s.x, y: s.y, nx: s.normalX, ny: s.normalY, lane: p.lane, at, run: p.walk ? 0.8 : 0 };
     };
     function arrange(l, busy) {
-        const reach = reachedNow(); if (!race) cards.arrange(l, place.id, depthAt, reach, busy);
+        const reach = reachedNow(); if (!race) cards.arrange(l, place.id, depthAt, reach, busy, view.foot);
         const me = mine(); const zoomed = stepNow(); const c = me && standAt(me.at);
         const step = zoomed === 'near' && (!me || placeOf(me) !== place || Math.hypot(c.x - camera.x, c.y - camera.y) * camera.zoom > view.width * 0.4) ? 'close' : zoomed;
         if (ownStep !== step) { ownStep = step; root.dataset.step = step; steps.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.step === step))); }
@@ -627,7 +632,7 @@ export function mountTravel(root, { memory, story, fail }) {
         travel.draw(l, {
             t, place: place.id, reached, calm, sharp, lite, gust: look.gust, flash, bolt: bolt && age < 0.4 ? [bolt.x, bolt.seed, bolt.foot, Math.max(0, 1 - age * 2.6)] : null, drift,
             mix: fading ? clamp((now - fading.since) / Math.max(1, fading.ms), 0, 1) : 0, dusk: race?.dusk() || null, lit: race?.lit() || null, pass: passing ? [passing.go || 0, passing.up ? 1 : -1, ...gateAt] : null, road: 1,
-            behind: () => { here?.behind(t); if (inSky()) glowOn(t); },
+            behind: () => { here?.behind(t, zoomStep); if (inSky()) glowOn(t); },
             before: () => {
                 if (!inSky()) glowOn(t);
                 here?.before(t, { reached, zoomStep, camps, heroes: heroes ? (...a) => heroes.draw(...a) : null });

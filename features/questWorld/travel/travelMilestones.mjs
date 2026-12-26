@@ -22,7 +22,7 @@ const TALES = {
     palace: 'The end of the Starward Way: twice the month’s goal.'
 };
 /** Where each stands: the middle of what is pointed at, how wide and tall it is, and how near the camera comes. */
-const LAND = REALM_PLACES.map((p) => ({ id: p.id, at: p.progress, label: p.label, x: p.x, y: p.y, rx: p.rx, ry: p.ry, near: p.id === 'silver' || p.id === 'crystal' ? 3.2 : 2.3 }));
+const LAND = REALM_PLACES.map((p) => ({ id: p.id, zone: p.zone, at: p.progress, label: p.label, x: p.x, y: p.y, rx: p.rx, ry: p.ry, near: p.id === 'silver' || p.id === 'crystal' ? 3.2 : 2.3 }));
 const SKY_SHAPES = { moonstep: [0, -28, 104, 98, 2.7], comet: [0, 32, 112, 98, 2.7], crown: [-104, 44, 118, 116, 2.7], aurora: [0, -56, 205, 92, 2.3], palace: [0, -54, 180, 150, 2.3] };
 export const MILESTONES = Object.freeze([
     ...LAND.map((m) => Object.freeze({ ...m, place: 'land', tale: TALES[m.id] })),

@@ -65,12 +65,14 @@ export function skyPiecesFor({ view, atlas, look, glass, lite = false }) {
     const D = WAY_DEPTH;
     const camp = campDrawer({ view, atlas, look, lite, gust: () => 0.35 });
     return {
-        behind(t) {
+        behind(t, zoomStep = 1) {
             const night = look.night;
             // The heavens already wear the hour's light.
             const own = look.skyAir.map((v) => 1 / v);
-            put('heavens', 800, 450, 520, 1800, { tint: [...own, 1] });
-            put('aurora', 800 + Math.sin(t * 0.11) * 26, 450, 440, 1800, { tint: [1, 1, 1, (0.3 + night * 0.5) * (0.85 + 0.15 * Math.sin(t * 0.3))] });
+            // Seen from far off in a wide window, the heavens still reach from side to side.
+            const wide = 1800 * Math.max(1, 1.06 / zoomStep);
+            put('heavens', 800, 450, 520, wide, { tint: [...own, 1] });
+            put('aurora', 800 + Math.sin(t * 0.11) * 26, 450, 440, wide, { tint: [1, 1, 1, (0.3 + night * 0.5) * (0.85 + 0.15 * Math.sin(t * 0.3))] });
             TWINKLES.forEach(([x, y], i) => glow(x, y, 430, 9, STARLIGHT, (0.3 + night * 0.5) * (0.5 + 0.5 * Math.sin(t * 1.4 + i * 2.3)) ** 2));
             if (!lite && night > 0.4) { const life = mod(t / 9, 1) * 9; if (life < 0.8) glow(930 + life * -260, 110 + life * 118, 430, 74, STARLIGHT, Math.sin((life / 0.8) * Math.PI) * 0.9, 1.8, -0.43); }
             [[1052, 446, 196, 26, 262], [1196, 498, 84, 21, 300]].forEach(([x, y, w, s, depth], i) => put('whale', x + Math.sin(t * 0.045 + i) * 88, y + bob(t, s / 3, i) * 9, depth, w, { turn: Math.cos(t * 0.21 + i) * 0.05 }));

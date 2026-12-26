@@ -53,7 +53,7 @@ async function cutOut(hero, { cell, lite }) {
     return made;
 }
 
-export function createCampHeroes({ view, look, lite = false, calm = false }) {
+export function createCampHeroes({ view, look, lite = false, calm = false, changed = () => {} }) {
     const cell = lite ? [128, 128] : [512, 256]; const grid = lite ? [8, 4] : [4, 10];
     const size = [cell[0] * grid[0], cell[1] * grid[1]]; const room = grid[0] * grid[1];
     view.openHeroes(...size);
@@ -70,7 +70,7 @@ export function createCampHeroes({ view, look, lite = false, calm = false }) {
                 const slot = slots; slots += 1; const x = (slot % grid[0]) * cell[0]; const y = Math.floor(slot / grid[0]) * cell[1];
                 view.layHero(canvas, x, y);
                 kid.spots = Object.fromEntries(Object.entries(spots).map(([n, [u, v, w, h, ...at]]) => [n, { part: [(x + u) / size[0], (y + v) / size[1], (x + u + w) / size[0], (y + v + h) / size[1]], at }]));
-                kid.since = performance.now() / 1000; runners -= 1; if (runners <= 0) told?.();
+                kid.since = performance.now() / 1000; runners -= 1; if (runners <= 0) told?.(); changed();
             } catch (error) { quietly('campfire heroes')(error); }
             // One at a time, with a breath between them, so the camera never waits for a hero.
             await new Promise((r) => { setTimeout(r, 30); });

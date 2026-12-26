@@ -12,6 +12,7 @@ import { getHeroTitle, HERO_SKILL_TREE } from '../../features/heroSkillTree.js';
 import { isLegendHero, getLegendQuest } from '../../features/legendQuestCore.mjs';
 import { renderFamiliarSprite } from '../../features/familiars.js';
 import { getEggAlertState } from '../../features/familiarProgression.mjs';
+import { hasLivingHero } from '../../features/heroForge/heroFacts.mjs';
 import { canUseFeature } from '../../utils/subscription.js';
 import { getNormalizedPercentForScore } from '../../features/assessmentConfig.js';
 import { monthSprigSvg } from '../../features/questArt/mapTitle.mjs';
@@ -330,6 +331,7 @@ export async function renderClassLeaderboardTab({ freshVisit = false } = {}) {
                     id: s.id,
                     name: s.name,
                     avatar: s.avatar,
+                    living: hasLivingHero(s),
                     stars: currentMonthStarsFromScore(scoreData, utils.getStartOfMonthString())
                 };
             })
@@ -392,7 +394,7 @@ export async function renderClassLeaderboardTab({ freshVisit = false } = {}) {
             c.portal?.state, c.portal?.level, c.portal?.runes.map((r) => `${r.id}${r.met ? 1 : 0}${r.have}`).join(','), c.portal?.guardian?.triedToday,
             c.seals.map((stone) => stone.seals.map((s) => `${s.studentId}.${s.sealId}`)),
             c.topHeroes.map((h) => [h.name, h.stars]),
-            c.heroes.map((h) => `${h.name}${String(h.avatar || '').slice(-24)}`).sort()
+            c.heroes.map((h) => `${h.name}${h.living ? '*' : ''}${String(h.avatar || '').slice(-24)}`).sort()
         ])
     ]);
 

@@ -41,13 +41,15 @@ export function mountCards({ root, parties, visit }) {
     const row = (p, text, share) => `<li class="${p.mine ? 'is-mine' : ''}"><span class="tv-page__logo">${classLogoHtml(p.logo)}</span><b>${safe(p.name)}</b><small>${text}</small>${share === null ? '' : `<i style="--share:${share.toFixed(3)}"></i>`}</li>`;
     const list = (title, rows) => (rows.length ? `<h3>${title}</h3><ul>${rows.join('')}</ul>` : '');
     const turn = (id, side) => { const mark = MILESTONES.find((m) => m.id === id); return mark ? `<button type="button" class="tv-page__turn tv-page__turn--${side}" data-open="${id}" aria-label="${side === 'back' ? 'Before' : 'Next'}: ${safe(mark.label)}">${ARROW}<span>${safe(mark.label)}</span></button>` : '<span></span>'; };
+    // What the realm itself has to show: its window, and the Portal's own (the tab opens them, ui/tabs/leaderboard.js).
+    const door = (info) => (info.place === 'sky' ? '' : `<button type="button" class="tv-page__door ${info.id === 'portal' ? 'portal-trigger' : 'zone-trigger'}"${info.zone ? ` data-zone="${info.zone}"` : ''}>${info.id === 'portal' ? 'Open the Portal' : 'Open the realm'}</button>`);
     const open = (id) => {
         const info = milestoneInfo(id, parties()); if (!info) return;
         point(null); opened = id; page.hidden = false; root.classList.add('has-page');
         page.innerHTML = `<button type="button" class="tv-page__close" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
             <header><img src="${art(id)}" alt=""><h2 id="tv-page-name" tabindex="-1">${safe(info.label)}</h2><small>${where(info)}</small></header><p>${safe(info.tale)}</p>
             <div class="tv-page__lists">${list('Here now', info.here.map((p) => row(p, `${formatQuestStars(p.stars)} stars`, null)))}${list('On the way', info.coming.map((p) => row(p, starsLine(p.starsLeft), Math.min(1, p.at / info.at))))}${list('Been here', info.passed.map((p) => row(p, `${formatQuestStars(p.stars)} stars`, null)))}</div>
-            <footer>${turn(info.before, 'back')}${turn(info.after, 'on')}</footer>`;
+            <footer>${turn(info.before, 'back')}${door(info)}${turn(info.after, 'on')}</footer>`;
         page.querySelector('h2').focus({ preventScroll: true });
         visit(info);
     };
@@ -66,7 +68,7 @@ export function mountCards({ root, parties, visit }) {
         /** The milestone that should glow. */
         lit: () => MILESTONES.find((m) => m.id === pointed && m.place === place) || null,
         /** Follows the camera. */
-        arrange(l, now, depthAt, reached, busy) {
+        arrange(l, now, depthAt, reached, busy, foot = 0) {
             place = now;
             spots.forEach((s) => {
                 const { mark, el } = s; const here = mark.place === place;
@@ -79,6 +81,8 @@ export function mountCards({ root, parties, visit }) {
                 if (!s.rx || (!busy && Math.abs(s.rx - rx) > 0.5)) { s.rx = rx; s.ry = ry; el.style.width = `${rx * 2}px`; el.style.height = `${ry * 2}px`; }
                 el.style.transform = `translate(${(spot.x - s.rx).toFixed(1)}px, ${(spot.y + (ry - s.ry) - s.ry).toFixed(1)}px)`;
                 const lit = reached >= mark.at; if (s.lit !== lit) { s.lit = lit; el.classList.toggle('is-lit', lit); }
+                // A name that would slip under the dock waits until there is room.
+                const low = spot.y + ry * 0.76 + 26 > l.height - foot * 0.8; if (s.low !== low) { s.low = low; el.classList.toggle('is-low', low); }
                 if (pointed !== mark.id) return;
                 const [w, h] = cardBox; const x = Math.max(12, Math.min(l.width - w - 12, spot.x - w / 2));
                 const above = spot.y - ry - h - 10; const y = above > 12 ? above : Math.min(l.height - h - 118, spot.y + ry + 10);
